@@ -4,7 +4,7 @@
 
 #include "systems/trade/recipes/recipes_ask/src/recipes_ask_glue.h"
 
-enum { PREFIX_DIGIT = 11 };
+enum { PREFIX_DIGIT = sizeof "components[" - 1, PREFIX_ITEM_END = sizeof "components[0]" - 1 };
 
 static const char *const recipes_ask_set_keys[] = {"product", "components"};
 static const char *const recipes_ask_part_keys[] = {"stock", "amount", "unit"};
@@ -33,11 +33,11 @@ typedef struct part_read {
 
 static bool part_shape(const part_read *read, const json_value_t *item) {
     char prefix[] = "components[0].";
-    args_keys keys = {.names = recipes_ask_part_keys, .count = 3, .echo = ARGS_ECHO_MARK_CUT, .before = "unknown argument: ",
-                      .after = "."};
+    args_keys keys = {.names = recipes_ask_part_keys, .count = sizeof recipes_ask_part_keys / sizeof recipes_ask_part_keys[0],
+                      .echo = ARGS_ECHO_MARK_CUT, .before = "unknown argument: ", .after = "."};
     prefix[PREFIX_DIGIT] = recipes_ask_index_digits[read->index];
     if (json_type(item) != JSON_OBJECT) {
-        prefix[PREFIX_DIGIT + 2] = 0;
+        prefix[PREFIX_ITEM_END] = 0;
         args_fail(read->run->reader, prefix);
         core_buf_put_str(read->run->reader->text, core_str_from_cstr(" must be an object with stock, amount and unit"));
         return false;
@@ -133,7 +133,7 @@ void recipes_ask_set(const recipes_ask_run *run) {
     trade_drain_recipe recipe;
     recipes_ask_shown shown = {.book = run->book, .recipe = &recipe, .head = "Recipe set: "};
     memset(&recipe, 0, sizeof recipe);
-    recipes_ask_known(run, recipes_ask_set_keys, 2);
+    recipes_ask_known(run, recipes_ask_set_keys, sizeof recipes_ask_set_keys / sizeof recipes_ask_set_keys[0]);
     (void)recipes_ask_product(run->reader, &product_field, &recipe.product);
     read_parts(run, &recipe);
     product_holds(run, recipe.product);

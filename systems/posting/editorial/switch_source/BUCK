@@ -15,6 +15,7 @@ c_library(
         "src/switch_source_internal.h",
     ],
     deps = [
+        "//lib/base/core:core",
         "//lib/fmt/sha256:sha256",
         "//systems/posting/shared/posting_book:posting_book",
         "//systems/posting/shared/posting_last_look:posting_last_look",

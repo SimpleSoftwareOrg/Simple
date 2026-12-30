@@ -3,6 +3,7 @@
 #include "lib/ds/shread/src/shread_internal.h"
 
 enum { LONG = 1, ALL = 2, DEEP = 8, ITSELF = 16, ABOVE_THE_TOP = 3, BLOCK = 4096, BLOCK_KILO = 4, TROUBLE = 2 };
+enum { LINKS_OF_EMPTY_FOLDER = 2, NAMED_WITH_HEADINGS = 2, DOUBLE_SLASH = sizeof "//" - 1 };
 
 typedef struct list_facts {
     const char *mode;
@@ -24,7 +25,7 @@ static uint64_t links_of(shread_run *run, const shread_spot *spot) {
     const treerows_port *tree = run->call.tree;
     treerows_cursor *cursor = &run->walk.cursor;
     treerows_entry entry = {0};
-    uint64_t links = 2;
+    uint64_t links = LINKS_OF_EMPTY_FOLDER;
     cursor->length = 0;
     if (spot->row != NULL) return links;
     while (tree->list(tree->context, shread_path(spot), cursor, &entry)) {
@@ -157,7 +158,7 @@ static void heading(shread_run *run) {
     list->links_width = 0;
     list->size_width = 0;
     enter_stage(run, has(run, LONG) ? SHREAD_LIST_MEASURE : SHREAD_LIST_ROWS);
-    if (!has(run, DEEP) && list->named < 2) return;
+    if (!has(run, DEEP) && list->named < NAMED_WITH_HEADINGS) return;
     if (list->headed) shread_put_word(run, "\n");
     list->headed = true;
     shread_put(run, shread_shown(run));
@@ -217,7 +218,7 @@ static void rows(shread_run *run, bool print) {
 }
 
 static void cut_slashes(core_str_t *start) {
-    while (start->len > 1 && start->ptr[start->len - 1u] == '/' && start->ptr[start->len - 2u] == '/') start->len--;
+    while (start->len > 1 && start->ptr[start->len - 1u] == '/' && start->ptr[start->len - DOUBLE_SLASH] == '/') start->len--;
 }
 
 static void onward(shread_run *run) {

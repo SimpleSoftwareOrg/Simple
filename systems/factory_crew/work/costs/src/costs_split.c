@@ -3,9 +3,10 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/factory_crew/work/costs/src/costs_glue.h"
 
-static const int64_t reset_moved_us = (int64_t)COSTS_RESET_MOVED_S * INT64_C(1000000);
+static const int64_t reset_moved_us = (int64_t)COSTS_RESET_MOVED_S * CORE_MICROS_PER_SECOND;
 
 void costs_clear_work(costs_book *book) {
     memset(&book->work, 0, sizeof book->work);

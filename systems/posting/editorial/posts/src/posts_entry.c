@@ -176,12 +176,12 @@ static bool valid_note_actor(uint8_t req_actor, uint8_t fact_actor, uint32_t per
     return true;
 }
 
-static bool valid_note_fields(uint16_t note_bytes, const char *note, const uint8_t reserved[4], uint8_t *reason) {
+static bool valid_note_fields(uint16_t note_bytes, const char *note, const uint8_t reserved[POSTS_NOTE_RESERVED_BYTES], uint8_t *reason) {
     if (note_bytes > EDITORIAL_NOTE_MAX) {
         *reason = EDITORIAL_REJECTED_TOO_LONG;
         return false;
     }
-    if ((note_bytes > 0 && note == NULL) || !posts_is_zero(reserved, 4)) {
+    if ((note_bytes > 0 && note == NULL) || !posts_is_zero(reserved, POSTS_NOTE_RESERVED_BYTES)) {
         *reason = EDITORIAL_REJECTED_BAD_RULE;
         return false;
     }

@@ -7,7 +7,7 @@ c_library(
         "src/sys.c",
     ],
     headers = ["posix_clock.h"],
-    deps = [],
+    deps = ["//lib/base/core:core"],
     exported_deps = [
         "//lib/base/ports:ports",
     ],
@@ -22,3 +22,5 @@ c_test(
         "//lib/base/ports:ports",
     ],
 )
+
+c_test(name = "clock_micros_test", srcs = ["tests/clock_micros_test.c"], deps = [":posix_clock"])

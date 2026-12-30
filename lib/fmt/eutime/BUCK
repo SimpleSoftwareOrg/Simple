@@ -81,6 +81,12 @@ c_test(
 )
 
 c_test(
+    name = "clock_test",
+    srcs = ["tests/clock_test.c"],
+    deps = [":eutime"],
+)
+
+c_test(
     name = "utc_test",
     srcs = ["tests/utc_test.c"],
     deps = [":eutime"],

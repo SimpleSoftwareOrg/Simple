@@ -31,11 +31,12 @@ static const char DEFAULT_LOCAL_EMAIL[] = "local@localhost";
 static const char NO_CREDENTIALS[] = "cannot read the credentials file";
 
 static bool split_path(char *dir, core_str_t path, core_str_t *name) {
+    static const char here[] = ".";
     size_t cut = path.len;
     while (cut > 0 && path.ptr[cut - 1u] != '/') cut--;
     *name = (core_str_t){path.ptr + cut, path.len - cut};
     if (cut == 0) {
-        memcpy(dir, ".", 2);
+        memcpy(dir, here, sizeof here);
     } else {
         size_t dir_len = cut == 1 ? 1u : cut - 1u;
         memcpy(dir, path.ptr, dir_len);

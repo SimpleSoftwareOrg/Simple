@@ -10,6 +10,7 @@
 #include <unistd.h>
 
 #include "lib/base/core/narrow.h"
+#include "lib/base/core/parse.h"
 #include "lib/io/posix_fs/posix_fs.h"
 #include "lib/io/posix_fs/src/ops_at.h"
 #define SEAM_ENTRIES 18u
@@ -39,7 +40,7 @@ static int64_t sys_openat(void *c, int dir_fd, const char *name, posix_fs_open_k
         O_WRONLY | O_APPEND | O_CLOEXEC,
     };
     (void)c;
-    return neg(openat(dir_fd, name, flags[kind], (mode_t)0600));
+    return neg(openat(dir_fd, name, flags[kind], (mode_t)(S_IRUSR | S_IWUSR)));
 }
 
 static int64_t sys_fsize(void *c, int fd) {
@@ -135,7 +136,7 @@ static bool name_ok(core_str_t s) {
     }
     for (size_t i = 0; i < s.len; i++) {
         unsigned char ch = (unsigned char)s.ptr[i];
-        if (ch < 0x20u || ch == 0x7fu || ch == (unsigned char)'/') {
+        if (core_ascii_control(ch) || ch == '/') {
             return false;
         }
     }
@@ -403,7 +404,7 @@ static ports_kfs_err_t op_free_bytes(void *c, uint64_t *out) {
     return PORTS_KFS_OK;
 }
 
-static const ports_kfs_ops_t k_ops = {
+const ports_kfs_ops_t posix_fs_ops = {
     op_read_all, posix_fs_op_read_at, posix_fs_op_truncate, posix_fs_op_replace, op_append, op_list, op_remove,
     op_free_bytes};
 static bool sys_file_calls_complete(const posix_fs_sys_t *sys) {
@@ -439,7 +440,7 @@ ports_kfs_err_t posix_fs_open(posix_fs_t *fs, const posix_fs_sys_t *sys, void *c
     }
     r = open_dir_retry(fs, dir);
     if (r == -ENOENT) {
-        do { r = sys->mkdir(ctx, dir, (unsigned)mode & 0777u); } while (r == -EINTR);
+        do { r = sys->mkdir(ctx, dir, mode & POSIX_FS_PERMISSION_BITS); } while (r == -EINTR);
         r = r < 0 ? r : open_dir_retry(fs, dir);
     }
     if (r < 0) {
@@ -450,7 +451,7 @@ ports_kfs_err_t posix_fs_open(posix_fs_t *fs, const posix_fs_sys_t *sys, void *c
 }
 
 ports_kfs_t posix_fs_port(posix_fs_t *fs) {
-    return (ports_kfs_t){&k_ops, fs};
+    return (ports_kfs_t){&posix_fs_ops, fs};
 }
 
 void posix_fs_close(posix_fs_t *fs) {

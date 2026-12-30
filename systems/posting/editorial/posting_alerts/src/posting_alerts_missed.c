@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/posting/editorial/posting_alerts/src/posting_alerts_internal.h"
 #include "systems/posting/editorial/missed_words/missed_words.h"
 #include "systems/posting/shared/posting_missed/posting_missed.h"
@@ -50,7 +51,7 @@ static uint8_t why_missed(const posting_alerts_state *state, const editorial_pos
     if (cause == POSTING_STOPS_OFF) return MISSED_WORDS_CHANNEL_OFF;
     if (cause == POSTING_STOPS_HALTED) return MISSED_WORDS_CHANNEL_STOPPED;
     if (state->has_started == 0) return MISSED_WORDS_LATE;
-    return state->started_us / 1000000 > last_utc ? MISSED_WORDS_SERVER_DOWN : MISSED_WORDS_LATE;
+    return state->started_us / CORE_MICROS_PER_SECOND > last_utc ? MISSED_WORDS_SERVER_DOWN : MISSED_WORDS_LATE;
 }
 
 void posting_alerts_list_on_post_missed(posting_alerts_state *state, const ev_head *head,
@@ -64,7 +65,7 @@ void posting_alerts_list_on_post_missed(posting_alerts_state *state, const ev_he
         posting_alerts_note_unapplied(state);
         return;
     }
-    req.reason = why_missed(state, event, head->time_us / 1000000);
+    req.reason = why_missed(state, event, head->time_us / CORE_MICROS_PER_SECOND);
     posting_alerts_close_subject(state, POSTING_ALERT_POST_FAILED, event->post_id);
     posting_alerts_raise(state, &req);
 }

@@ -2,6 +2,10 @@
 
 #include <string.h>
 
+#include "lib/base/core/units.h"
+
+enum { DEFAULT_LIMIT_MINUTES = 240, MILLIS_PER_MINUTE = CORE_SECONDS_PER_MINUTE * CORE_MILLIS_PER_SECOND };
+
 static bool stage_needs_approval_page(stagetable_step stage) {
     return stage == STAGETABLE_APPROVAL || stage == STAGETABLE_TO_MORE_PEOPLE;
 }
@@ -142,7 +146,7 @@ static itemsim_error fold_item_move(itemsim_state *state, const itemsim_fact *fa
 static itemsim_error close_item_asks(itemsim_state *state, uint64_t item) {
     askbook_fact close_asks = {.kind = ASKBOOK_ITEM_CLOSED,
                                .item = {.seq = item, .cluster = 1, .epoch = 1},
-                               .time_s = (uint64_t)state->minute * 60u};
+                               .time_s = (uint64_t)state->minute * CORE_SECONDS_PER_MINUTE};
     askbook_rc ask_rc = askbook_apply(&state->asks, &close_asks);
     return (ask_rc == ASKBOOK_APPLIED || ask_rc == ASKBOOK_NOTHING_OPEN) ? ITEMSIM_OK : ITEMSIM_E_ASK_REFUSED;
 }
@@ -165,7 +169,7 @@ static itemsim_error fold_item_closed(itemsim_state *state, const itemsim_fact *
     itembook book = itemsim_book_of(state);
     itembook_close close_fact = {.item = itemsim_key(fact->item), .other = itemsim_key(fact->other),
                                  .version = {.number = 1, .kind = 1},
-                                 .time_ms = (uint64_t)state->minute * 60000u, .how = fact->close_how};
+                                 .time_ms = (uint64_t)state->minute * MILLIS_PER_MINUTE, .how = fact->close_how};
     itemsim_error err = ITEMSIM_OK;
     if (meta == 0 || !meta->open) return ITEMSIM_E_CLOSED_CHANGED;
     err = check_close_rules(state, meta, close_fact.how);
@@ -242,7 +246,7 @@ static itemsim_error fold_book_limit_or_need(itemsim_state *state, const itemsim
         itembook_limit limit = {.item = itemsim_key(fact->item),
                                 .tokens = fact->limit_tokens,
                                 .money = UINT64_MAX,
-                                .minutes = fact->value == 0 ? 240u : fact->value};
+                                .minutes = fact->value == 0 ? DEFAULT_LIMIT_MINUTES : fact->value};
         return itembook_limited(&book, &limit) == ITEMBOOK_APPLIED ? ITEMSIM_OK : ITEMSIM_E_BOOK_REFUSED;
     }
     itembook_need need = {.item = itemsim_key(fact->item),

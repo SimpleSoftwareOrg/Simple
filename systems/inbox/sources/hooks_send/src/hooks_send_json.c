@@ -1,6 +1,10 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
+#include "lib/base/core/parse.h"
 #include "systems/inbox/sources/hooks_send/src/hooks_send_internal.h"
+
+enum { U32_DIGITS_MAX = sizeof "4294967295" - 1 };
 
 enum {
     HOOKS_SEND_CTX_ROOT = 1,
@@ -27,18 +31,9 @@ static bool hooks_send_key_eq(core_str_t slice, const char *literal) {
 }
 
 static bool hooks_send_parse_u32(core_str_t text, uint32_t *value) {
-    uint32_t acc = 0U;
-    if (text.ptr == NULL || text.len == 0U || text.len > 10U) return false;
-    for (size_t pos = 0U; pos < text.len; pos++) {
-        unsigned char sym = (unsigned char)text.ptr[pos];
-        uint32_t digit;
-        if (sym < (unsigned char)'0' || sym > (unsigned char)'9') return false;
-        digit = (uint32_t)(sym - (unsigned char)'0');
-        if (acc > (UINT32_MAX - digit) / 10U) return false;
-        acc = acc * 10U + digit;
-    }
-    *value = acc;
-    return true;
+    uint64_t wide = 0U;
+    if (text.ptr == NULL || text.len > U32_DIGITS_MAX) return false;
+    return core_parse_u64(text, &wide) && core_narrow_u32(wide, value);
 }
 
 static uint8_t hooks_send_key_of(uint8_t context, core_str_t key) {

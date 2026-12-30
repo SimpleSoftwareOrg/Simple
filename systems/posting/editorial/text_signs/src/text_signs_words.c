@@ -37,12 +37,15 @@ static const char *name_of(uint32_t code) {
     return "it shows as nothing";
 }
 
+enum { CODE_DIGITS_LEAST = 4, CODE_DIGITS_MOST = 6, CODE_DIGIT_BITS = 4, CODE_DIGIT_MASK = 0x0F };
+
 static void put_code(posting_view_buf *buf, uint32_t code) {
     static const char digits[] = "0123456789ABCDEF";
-    const uint32_t places = code > 0xFFFFFu ? 6u : code > 0xFFFFu ? 5u : 4u;
+    uint32_t places = CODE_DIGITS_LEAST;
+    while (places < CODE_DIGITS_MOST && code >> (CODE_DIGIT_BITS * places) != 0u) places += 1u;
     posting_view_buf_cstr(buf, "U+");
     for (uint32_t place = places; place > 0u; place--) {
-        posting_view_buf_raw(buf, &digits[(code >> (4u * (place - 1u))) & 0x0Fu], 1u);
+        posting_view_buf_raw(buf, &digits[(code >> (CODE_DIGIT_BITS * (place - 1u))) & CODE_DIGIT_MASK], 1u);
     }
 }
 

@@ -56,17 +56,19 @@ static bool format_ok(core_str_t format, bool *takes) {
     while (index < format.len) {
         if (index + 1u == format.len || !is_sign_ok(format.ptr[index], format.ptr[index + 1u])) return false;
         *takes = *takes || (format.ptr[index] == '%' && format.ptr[index + 1u] != '%');
-        index += 2u + plain_length(shread_behind(format, index + 2u));
+        index += SHREAD_FORMAT_SIGN + plain_length(shread_behind(format, index + SHREAD_FORMAT_SIGN));
     }
     return true;
 }
 
+enum { FORMAT_WORD = 1, FIRST_VALUE_WORD };
+
 bool shread_print_ready(shread_run *run) {
     bool takes = false;
-    if (run->call.count < 2 || shread_begins(run->call.words[1], '-')) return false;
-    run->value = run->call.words[1];
-    run->operands.index = 2;
-    return format_ok(run->value, &takes) && (takes || run->call.count == 2);
+    if (run->call.count < FIRST_VALUE_WORD || shread_begins(run->call.words[FORMAT_WORD], '-')) return false;
+    run->value = run->call.words[FORMAT_WORD];
+    run->operands.index = FIRST_VALUE_WORD;
+    return format_ok(run->value, &takes) && (takes || run->call.count == FIRST_VALUE_WORD);
 }
 
 static bool is_number(core_str_t text) {
@@ -105,7 +107,7 @@ void shread_print_step(shread_run *run) {
         return;
     }
     put_sign(run, rest.ptr[plain], rest.ptr[plain + 1u]);
-    run->mark += plain + 2u;
+    run->mark += plain + SHREAD_FORMAT_SIGN;
 }
 
 void shread_true_step(shread_run *run) {

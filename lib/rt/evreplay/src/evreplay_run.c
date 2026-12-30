@@ -5,6 +5,8 @@
 
 #include "lib/rt/evreplay/src/evreplay_internal.h"
 
+enum { SLOTS_BEFORE_WINDOWS = 2 };
+
 static bool aligned(const void *pointer) {
     return ((uintptr_t)pointer % EVREPLAY_ALIGN) == 0;
 }
@@ -35,7 +37,7 @@ size_t evreplay_memory_bytes(const evreplay_config *config) {
     if (config == NULL || config->application == NULL || !sizes_hold(config)) return 0;
     if (!evplan_need(config->application, &counts) || config->application->system_count > EV_MAX_SYSTEMS) return 0;
     if (config->application->systems == NULL || !steps_fit(config->application, config->group_bytes)) return 0;
-    total = 2u * evreplay_slot_bytes(config->group_bytes);
+    total = SLOTS_BEFORE_WINDOWS * evreplay_slot_bytes(config->group_bytes);
     total += ((uint64_t)config->application->system_count + 1u) * config->window_bytes;
     return total > SIZE_MAX ? 0 : (size_t)total;
 }
@@ -45,7 +47,7 @@ unsigned char *evreplay_walk_buffer(const evreplay *replay) {
 }
 
 unsigned char *evreplay_windows(const evreplay *replay) {
-    return replay->config.memory + 2u * evreplay_slot_bytes(replay->config.group_bytes);
+    return replay->config.memory + SLOTS_BEFORE_WINDOWS * evreplay_slot_bytes(replay->config.group_bytes);
 }
 
 unsigned char *evreplay_spare(const evreplay *replay) {

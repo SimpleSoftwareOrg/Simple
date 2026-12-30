@@ -2,13 +2,14 @@
 
 #include "lib/ds/shread/src/shread_internal.h"
 
-enum { WORDS_WITH_COUNT = 3 };
+enum { COUNT_WORD = 1, FILE_WORD, WORDS_WITH_COUNT };
+enum { LINES_USUAL = 10 };
 
 static bool read_need(shread_run *run) {
     core_str_t text = run->value;
     if (run->letter == '\0') {
         run->letter = 'n';
-        run->ends.need = 10;
+        run->ends.need = LINES_USUAL;
         return true;
     }
     if (run->ends.backward && shread_begins(text, '-')) text = shread_behind(text, 1);
@@ -23,14 +24,14 @@ bool shread_head_ready(shread_run *run) {
 
 static bool is_short_count(const shread_run *run) {
     uint64_t number = 0;
-    core_str_t word = run->call.count > 1 ? run->call.words[1] : (core_str_t){0};
+    core_str_t word = run->call.count > COUNT_WORD ? run->call.words[COUNT_WORD] : (core_str_t){0};
     return shread_is_option(word) && shread_number(shread_behind(word, 1), &number);
 }
 
 static bool is_short_form_ok(const shread_run *run) {
     const shread_call *call = &run->call;
     if (!is_short_count(run) || call->count < WORDS_WITH_COUNT) return true;
-    return call->count == WORDS_WITH_COUNT && !shread_is_option(call->words[2]);
+    return call->count == WORDS_WITH_COUNT && !shread_is_option(call->words[FILE_WORD]);
 }
 
 bool shread_tail_ready(shread_run *run) {

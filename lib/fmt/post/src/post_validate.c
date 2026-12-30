@@ -2,12 +2,11 @@
 
 #include <string.h>
 
+#include "lib/fmt/eutime/eutime.h"
 #include "lib/fmt/jutf8/jutf8.h"
 
 enum {
     POST_MONTHS_COUNT = 12,
-    POST_MONTH_FEB = 2,
-    POST_LEAP_FEB_DAYS = 29,
     POST_WEEKDAY_MAX = 6,
     POST_HOUR_MAX = 23,
     POST_MINUTE_MAX = 59,
@@ -15,10 +14,6 @@ enum {
     POST_URL_ASCII_MIN = 0x21,
     POST_URL_ASCII_MAX = 0x7E,
     POST_UTF8_CHUNK = 4
-};
-
-static const uint8_t post_month_lengths[POST_MONTHS_COUNT] = {
-    31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31
 };
 
 bool post_valid_utf8(const char *bytes, size_t len) {
@@ -56,20 +51,6 @@ size_t post_utf8_prefix(const char *bytes, size_t len, size_t max_bytes) {
     return offset;
 }
 
-static bool post_is_leap_year(uint16_t year) {
-    if (year % 400u == 0u) {
-        return true;
-    }
-    return year % 4u == 0u && year % 100u != 0u;
-}
-
-static uint8_t post_days_in_month(uint16_t year, uint8_t month) {
-    if (month == POST_MONTH_FEB && post_is_leap_year(year)) {
-        return POST_LEAP_FEB_DAYS;
-    }
-    return post_month_lengths[month - 1u];
-}
-
 static post_status post_validate_date(const post_local_date *date) {
     bool bad_year = date->year < POST_YEAR_MIN || date->year > POST_YEAR_MAX;
     bool bad_month = date->month < 1u || date->month > POST_MONTHS_COUNT;
@@ -77,7 +58,7 @@ static post_status post_validate_date(const post_local_date *date) {
     if (bad_year || bad_month || bad_clock || date->weekday > POST_WEEKDAY_MAX) {
         return POST_ERR_DATE;
     }
-    if (date->day < 1u || date->day > post_days_in_month(date->year, date->month)) {
+    if (date->day < 1u || date->day > eutime_days_in_month(date->year, date->month)) {
         return POST_ERR_DATE;
     }
     return POST_OK;

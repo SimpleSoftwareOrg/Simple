@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/pictures/shared/nights/src/nights_internal.h"
 
@@ -7,22 +8,19 @@ enum { READ_TAG_BYTES = 6 };
 
 static const uint8_t read_tag[READ_TAG_BYTES] = {'N', 'I', 'G', 'H', 'T', 1};
 
-static uint32_t read_put(uint8_t *out, uint32_t used, uint64_t value, uint32_t bytes) {
-    for (uint32_t index = 0; index < bytes; index++) out[used + index] = (value >> (index * 8u)) & UINT8_MAX;
-    return used + bytes;
-}
-
-static uint32_t read_text(uint8_t *out, uint32_t used, const char *text, uint32_t bytes) {
-    used = read_put(out, used, bytes, 2);
-    if (bytes > 0) memcpy(out + used, text, bytes);
-    return used + bytes;
+static uint32_t read_text(uint8_t *out, uint32_t used, const char *text, uint16_t bytes) {
+    uint32_t text_at = used + sizeof bytes;
+    core_store_le16(out + used, bytes);
+    if (bytes > 0) memcpy(out + text_at, text, bytes);
+    return text_at + bytes;
 }
 
 void nights_hash(nights_book *book, nights_night *night) {
     memset(night->facts, 0, sizeof night->facts);
     if ((night->parts & NIGHTS_HAS_CORE) == 0 || night->name_bytes > NIGHTS_NAME || night->djs_bytes > NIGHTS_DJS) return;
     memcpy(book->scratch, read_tag, READ_TAG_BYTES);
-    uint32_t used = read_put(book->scratch, READ_TAG_BYTES, (uint64_t)night->start_s, 8);
+    core_store_le64(book->scratch + READ_TAG_BYTES, (uint64_t)night->start_s);
+    uint32_t used = READ_TAG_BYTES + sizeof night->start_s;
     used = read_text(book->scratch, used, night->name, night->name_bytes);
     used = read_text(book->scratch, used, night->djs, night->djs_bytes);
     if (!sha256_of(book->scratch, used, night->facts)) nights_count(&book->unapplied);

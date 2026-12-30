@@ -3,13 +3,12 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/fmt/eutime/eutime.h"
 #include "systems/money/money/costs_rules/costs_rules.h"
 
 enum {
     COSTS_WEEK_DAYS = 7,
-    COSTS_FIRST_WEEKDAY_SHIFT = 3,
-    COSTS_DAYS_TO_MARCH_ZERO = 719468,
-    COSTS_ERA_DAYS = 146097
+    COSTS_FIRST_WEEKDAY_SHIFT = 3
 };
 
 bool costs_same_id(const uint8_t left[MONEY_COSTS_ID_BYTES], const uint8_t right[MONEY_COSTS_ID_BYTES]) {
@@ -29,13 +28,7 @@ uint8_t costs_weekday(int32_t day) {
 }
 
 bool costs_month_start(int32_t day) {
-    int64_t shifted = (int64_t)day + COSTS_DAYS_TO_MARCH_ZERO;
-    int64_t era = (shifted >= 0 ? shifted : shifted - (COSTS_ERA_DAYS - 1)) / COSTS_ERA_DAYS;
-    int64_t of_era = shifted - era * COSTS_ERA_DAYS;
-    int64_t year = (of_era - of_era / 1460 + of_era / 36524 - of_era / (COSTS_ERA_DAYS - 1)) / 365;
-    int64_t of_year = of_era - (365 * year + year / 4 - year / 100);
-    int64_t month = (5 * of_year + 2) / 153;
-    return of_year - (153 * month + 2) / 5 == 0;
+    return eutime_date_of_day(day).day == 1;
 }
 
 typedef struct rates {

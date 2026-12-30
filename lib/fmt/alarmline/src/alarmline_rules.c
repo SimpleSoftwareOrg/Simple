@@ -31,7 +31,7 @@ bool alarmline_name_ok(core_str_t name) {
 }
 
 static bool is_control(const unsigned char *here, size_t length) {
-    if (length == 2u) return here[0] == LAST_CONTROL_LEAD && here[1] < FIRST_AFTER_CONTROL;
+    if (length == UTF8_MULTIBYTE_MIN_LENGTH) return here[0] == LAST_CONTROL_LEAD && here[1] < FIRST_AFTER_CONTROL;
     return here[0] < FIRST_PRINTED || here[0] == DELETE_SIGN;
 }
 

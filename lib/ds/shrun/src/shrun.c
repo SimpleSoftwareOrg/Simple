@@ -89,7 +89,7 @@ void shrun_begin(shrun *run, const shrun_call *call) {
     }
     run->captures[0] = (shrun_capture){0};
     run->captures[1] = (shrun_capture){0};
-    run->capture_count = 2;
+    run->capture_count = SHRUN_CHANNELS;
     *root = (shrun_frame){.stage = SHRUN_OPEN, .node = 0, .at = 1, .sinks = {0, 1}, .high = SHRUN_POOL};
     run->depth = 1;
     if (call->has_input && !shrun_take_input(run, root, call->input, false)) return;

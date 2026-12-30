@@ -236,7 +236,8 @@ bool hands_uint_ok(const char *text, size_t len) {
 
 static bool segment_ok(const char *text, size_t len) {
     if (len == 0u) return false;
-    if (text[0] == '.' && (len == 1u || (len == 2u && text[1] == '.'))) return false;
+    const core_str_t part = {text, len};
+    if (core_str_eq(part, core_str_from_cstr(".")) || core_str_eq(part, core_str_from_cstr(".."))) return false;
     for (size_t index = 0u; index < len; index++) {
         if (!word_byte(byte_at(text, index))) return false;
     }

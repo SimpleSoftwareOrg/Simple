@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/units.h"
 #include "lib/ds/linematch/src/linematch_internal.h"
 
 enum { NUMBER_MOST = 1000, CONTROL_END = 0x20, DELETE_SIGN = 0x7F };
@@ -43,7 +44,7 @@ static bool read_number(core_str_t text, size_t *place, uint32_t *number) {
     size_t begin = *place;
     uint32_t value = 0;
     for (uint32_t sign = linematch_byte(text, *place); is_digit(sign); sign = linematch_byte(text, *place)) {
-        value = value * 10u + sign - '0';
+        value = value * CORE_DECIMAL_BASE + sign - '0';
         value = value < NUMBER_MOST ? value : NUMBER_MOST;
         ++*place;
     }

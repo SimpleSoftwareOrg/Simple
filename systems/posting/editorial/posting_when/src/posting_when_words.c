@@ -8,13 +8,14 @@ static const char *const MONTHS[12] = {"January", "February", "March", "April", 
                                        "September", "October", "November", "December"};
 
 static bool has_local(const posting_when_moment *moment) {
-    return moment->is_local != 0 && moment->weekday < 7u && moment->month >= 1u && moment->month <= 12u;
+    return moment->is_local != 0 && moment->weekday < sizeof WEEKDAYS / sizeof WEEKDAYS[0] &&
+           moment->month >= 1u && moment->month <= sizeof MONTHS / sizeof MONTHS[0];
 }
 
 static void put_clock(posting_view_buf *buf, const posting_when_moment *moment) {
-    posting_view_buf_digits(buf, moment->hour, 2u);
+    posting_view_buf_digits(buf, moment->hour, POSTING_VIEW_CLOCK_DIGITS);
     posting_view_buf_cstr(buf, ":");
-    posting_view_buf_digits(buf, moment->minute, 2u);
+    posting_view_buf_digits(buf, moment->minute, POSTING_VIEW_CLOCK_DIGITS);
 }
 
 static void put_utc(posting_view_buf *buf, const posting_when_moment *moment) {

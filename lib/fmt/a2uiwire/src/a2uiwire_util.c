@@ -1,5 +1,7 @@
 #include "lib/fmt/a2uiwire/src/a2uiwire_priv.h"
 
+enum { ESCAPE_PAIR = sizeof "\\n" - 1, TRUE_OR_NULL = sizeof "true" - 1, FALSE_BYTES = sizeof "false" - 1 };
+
 #include <string.h>
 
 #include "lib/fmt/jutf8/jutf8.h"
@@ -63,7 +65,7 @@ bool a2ui_str_eq_cstr(core_str_t text, const char *literal) {
 
 static size_t trim_utf8_boundary(const char *bytes, size_t max_len) {
     size_t cut = max_len;
-    while (cut > 0 && (((unsigned char)bytes[cut]) & 0xC0u) == 0x80u) {
+    while (cut > 0 && (unsigned char)bytes[cut] >= UTF8_CONTINUATION && (unsigned char)bytes[cut] <= UTF8_CONTINUATION_LAST) {
         cut--;
     }
     return cut;
@@ -119,7 +121,7 @@ static size_t scan_json_string_end(core_str_t line, size_t start) {
     while (pos < line.len) {
         char ch_val = line.ptr[pos];
         if (ch_val == '\\') {
-            pos += 2u;
+            pos += ESCAPE_PAIR;
         } else if (ch_val == '"') {
             return pos + 1u;
         } else {
@@ -175,10 +177,10 @@ static size_t scalar_end_offset(core_str_t line, const jpull_tok_t *first) {
         return scan_json_number_end(line, start);
     }
     if (first->kind == JP_TRUE || first->kind == JP_NULL) {
-        return start + 4u;
+        return start + TRUE_OR_NULL;
     }
     if (first->kind == JP_FALSE) {
-        return start + 5u;
+        return start + FALSE_BYTES;
     }
     return start;
 }

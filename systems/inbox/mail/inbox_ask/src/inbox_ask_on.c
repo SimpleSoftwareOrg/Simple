@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/inbox/mail/inbox_ask/src/inbox_ask_internal.h"
 
 typedef struct inbox_ask_work {
@@ -111,7 +112,7 @@ void inbox_ask_on_call_asked(const ev_view *view, const ev_head *head,
     uint32_t scratch_bytes = 0;
     inbox_ask_scratch *scratch = ev_scratch(out, &scratch_bytes);
     inbox_ask_work work;
-    int64_t secs = head->time_us / 1000000;
+    int64_t secs = head->time_us / CORE_MICROS_PER_SECOND;
     mail_inbox_answered ans;
     mail_inbox_viewed viewed;
     inbox_ask_run run;
@@ -122,7 +123,7 @@ void inbox_ask_on_call_asked(const ev_view *view, const ev_head *head,
                           .replies = inbox_ask_read_replies(view), .roles = inbox_ask_read_roles(view),
                           .access = inbox_ask_read_access(view), .audit = inbox_ask_read_audit(view),
                           .reader = &work.reader, .answer = &ans, .viewed = &viewed, .out = out,
-                          .now_utc = head->time_us % 1000000 < 0 ? secs - 1 : secs};
+                          .now_utc = head->time_us % CORE_MICROS_PER_SECOND < 0 ? secs - 1 : secs};
     inbox_ask_run_call(&run, &work, view, scratch_bytes < sizeof *scratch ? NULL : scratch);
     inbox_ask_emit_inbox_viewed(out, &viewed);
     inbox_ask_emit_inbox_answered(out, &ans);

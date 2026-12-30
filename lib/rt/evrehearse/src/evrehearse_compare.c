@@ -3,6 +3,7 @@
 typedef enum { COMPARE_ALL = 0, COMPARE_FRESH, COMPARE_BESIDE, COMPARE_OTHERS } compare_part;
 
 enum { COMPARE_KIND_BITS = 16 };
+enum { COMPARED_MADE, COMPARED_STORED, COMPARED_SPARE };
 
 typedef struct compare_side {
     const evrehearse *run;
@@ -67,11 +68,11 @@ static uint32_t compare_records(const compare_side *stored, const compare_side *
 }
 
 static compare_side compare_open(evrehearse *run, compare_part part, bool stored) {
-    compare_side side = {.run = run, .record = &run->compared[0], .spare = &run->compared[2], .part = part};
+    compare_side side = {.run = run, .record = &run->compared[COMPARED_MADE], .spare = &run->compared[COMPARED_SPARE], .part = part};
     side.bytes = run->step.made;
     side.count = run->step.made_bytes;
     if (!stored) return side;
-    side.record = &run->compared[1];
+    side.record = &run->compared[COMPARED_STORED];
     side.bytes = run->step.stored;
     side.count = run->step.stored_bytes;
     return side;

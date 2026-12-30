@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "lib/rt/evcat/src/evcat_internal.h"
 
 enum { HASH_HEX_DIGITS = 2 * EVCAT_HASH_BYTES };
@@ -53,8 +54,8 @@ bool evcat_token_unsigned(const evcat_token *token, uint64_t limit, uint64_t *va
     if (token->len == 0 || (token->len > 1 && token->bytes[0] == '0')) return false;
     for (size_t position = 0; position < token->len; position++) {
         uint64_t digit = (uint64_t)(token->bytes[position] - (uint8_t)'0');
-        if (!digit_at(token, position) || digit > limit || total > (limit - digit) / 10) return false;
-        total = total * 10 + digit;
+        if (!digit_at(token, position) || digit > limit || total > (limit - digit) / CORE_DECIMAL_BASE) return false;
+        total = total * CORE_DECIMAL_BASE + digit;
     }
     *value = total;
     return true;

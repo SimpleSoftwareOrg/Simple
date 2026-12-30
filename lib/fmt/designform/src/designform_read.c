@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/hex.h"
 #include "lib/base/core/parse.h"
 #include "lib/fmt/designform/src/designform_internal.h"
 
@@ -45,13 +46,8 @@ static bool read_hash(designform_cursor *cursor, designform_line *line) {
     size_t start = cursor->at;
     core_str_t token;
     if (!read_token(cursor, &token)) return false;
-    if (token.len != 2u * sizeof line->hash || designform_check_token(SLOT_ID, token) != DESIGNFORM_OK) {
+    if (designform_check_token(SLOT_ID, token) != DESIGNFORM_OK || !core_hex_read(line->hash, token, sizeof line->hash)) {
         return designform_refuse(cursor, DESIGNFORM_BAD_HASH, start);
-    }
-    for (size_t place = 0; place < sizeof line->hash; place++) {
-        int high = core_parse_hex_nibble(token.ptr[2u * place]);
-        int low = core_parse_hex_nibble(token.ptr[2u * place + 1u]);
-        line->hash[place] = (((uint32_t)high << 4u) | (uint32_t)low) & UINT8_MAX;
     }
     return true;
 }

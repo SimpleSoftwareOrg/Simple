@@ -142,14 +142,16 @@ static bool is_setting_arg(const buckread_target *raw, const buckread_argument *
     return !core_str_eq(arg->name, core_str_from_cstr("name"));
 }
 
+typedef enum raw_pass { PASS_PARTS, PASS_USES, PASS_SETTINGS } raw_pass;
+
 static bool add_raw_arg_items(buildgraph_maker *maker, buildgraph_target *target, const buckread_argument *arg,
-                              uint32_t pass) {
+                              raw_pass pass) {
     for (uint32_t index = 0; index < arg->item_count; index++) {
         const buckread_item *item = &maker->work->items[arg->first_item + index];
-        if (pass == 0u) {
+        if (pass == PASS_PARTS) {
             uint32_t field = arg->field == BUCKREAD_HEADERS ? BUCKREAD_HEADERS : BUCKREAD_SRCS;
             if (!add_part(maker, target, item, field)) return false;
-        } else if (pass == 1u) {
+        } else if (pass == PASS_USES) {
             uint32_t exported = arg->field == BUCKREAD_EXPORTED_DEPS ? 1u : 0u;
             if (!add_use(maker, target, item, exported)) return false;
         } else if (!add_setting(maker, target, arg->name, item)) {
@@ -159,10 +161,10 @@ static bool add_raw_arg_items(buildgraph_maker *maker, buildgraph_target *target
     return true;
 }
 
-static bool add_raw_pass(buildgraph_maker *maker, buildgraph_target *target, const buckread_target *raw, uint32_t pass) {
+static bool add_raw_pass(buildgraph_maker *maker, buildgraph_target *target, const buckread_target *raw, raw_pass pass) {
     for (uint32_t offset = 0; offset < raw->argument_count; offset++) {
         const buckread_argument *arg = &maker->work->arguments[raw->first_argument + offset];
-        bool wanted = pass == 0u ? is_part_arg(raw, arg) : (pass == 1u ? is_use_arg(arg) : is_setting_arg(raw, arg));
+        bool wanted = pass == PASS_PARTS ? is_part_arg(raw, arg) : (pass == PASS_USES ? is_use_arg(arg) : is_setting_arg(raw, arg));
         if (wanted && !add_raw_arg_items(maker, target, arg, pass)) return false;
     }
     return true;
@@ -170,11 +172,11 @@ static bool add_raw_pass(buildgraph_maker *maker, buildgraph_target *target, con
 
 static bool fill_raw_rows(buildgraph_maker *maker, buildgraph_target *target, const buckread_target *raw) {
     target->first_part = maker->graph->part_count;
-    if (!add_raw_pass(maker, target, raw, 0u)) return false;
+    if (!add_raw_pass(maker, target, raw, PASS_PARTS)) return false;
     target->first_use = maker->graph->use_count;
-    if (!add_raw_pass(maker, target, raw, 1u)) return false;
+    if (!add_raw_pass(maker, target, raw, PASS_USES)) return false;
     target->first_setting = maker->graph->setting_count;
-    return add_raw_pass(maker, target, raw, 2u) && buildgraph_declare_target(maker, target);
+    return add_raw_pass(maker, target, raw, PASS_SETTINGS) && buildgraph_declare_target(maker, target);
 }
 
 static bool add_raw_target(buildgraph_maker *maker, uint32_t package_index, const buckread_target *raw,

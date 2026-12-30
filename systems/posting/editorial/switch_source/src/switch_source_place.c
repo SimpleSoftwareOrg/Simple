@@ -1,9 +1,13 @@
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/posting/editorial/switch_source/src/switch_source_internal.h"
 
-enum { SWITCH_SOURCE_PLACE_ROOM = POSTING_ROUTE_IDS * (2 + POSTING_ROUTE_ID_BYTES) + 1 };
+enum {
+    SWITCH_SOURCE_PLACE_KIND_AND_LENGTH = 2,
+    SWITCH_SOURCE_PLACE_ROOM = POSTING_ROUTE_IDS * (SWITCH_SOURCE_PLACE_KIND_AND_LENGTH + POSTING_ROUTE_ID_BYTES) + 1
+};
 
 static bool switch_source_place_digest(const posting_route_ids *ids, uint8_t account,
                                        uint8_t digest[SHA256_BYTES]) {
@@ -14,23 +18,21 @@ static bool switch_source_place_digest(const posting_route_ids *ids, uint8_t acc
         const core_str_t value = posting_route_id_of(ids, kind);
         uint8_t length = 0;
         if (value.len == 0u || value.len > POSTING_ROUTE_ID_BYTES) continue;
-        if (used + 2u + value.len > sizeof joined) continue;
+        if (used + SWITCH_SOURCE_PLACE_KIND_AND_LENGTH + value.len > sizeof joined) continue;
         memcpy(&length, &value.len, 1u);
         joined[used] = kind;
         joined[used + 1u] = length;
-        memcpy(joined + used + 2u, value.ptr, length);
-        used += 2u + length;
+        memcpy(joined + used + SWITCH_SOURCE_PLACE_KIND_AND_LENGTH, value.ptr, length);
+        used += SWITCH_SOURCE_PLACE_KIND_AND_LENGTH + length;
     }
     return sha256_of(joined, used, digest);
 }
 
 static uint64_t switch_source_place_value(const posting_route_ids *ids, uint8_t account) {
     uint8_t digest[SHA256_BYTES];
-    uint64_t value = 0;
     if (ids == NULL || !posting_route_names_place(ids)) return 0u;
     if (!switch_source_place_digest(ids, account, digest)) return 0u;
-    for (uint32_t index = 0u; index < 8u; index++) value = (value << 8) | digest[index];
-    return value;
+    return core_load_be64(digest);
 }
 
 static uint64_t switch_source_place_of_post(const switch_source_facts *source, const posting_book_post *post) {

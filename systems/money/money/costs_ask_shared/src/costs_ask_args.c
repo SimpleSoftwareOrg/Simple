@@ -7,7 +7,7 @@
 #include "systems/money/money/costs_ask_shared/costs_ask_shared.h"
 #include "systems/money/money/costs_words/costs_words.h"
 
-enum { COSTS_ASK_DAYS_AHEAD = 400, COSTS_ASK_YEAR_DIGITS = 4 };
+enum { COSTS_ASK_DAYS_AHEAD = 400, COSTS_ASK_YEAR_DIGITS = 4, COSTS_ASK_DAY_LETTERS = 3 };
 
 bool costs_ask_known(costs_ask_work *work, const char *const *names, uint8_t count) {
     args_keys keys = {.names = names, .count = count, .echo = ARGS_ECHO_KEEP_CONTROL, .before = "unknown argument: ",
@@ -64,7 +64,7 @@ bool costs_ask_words(costs_ask_work *work, const char *name, uint32_t most, core
 
 static uint32_t day_bit(const char *word) {
     static const char *const names[MONEY_COSTS_WEEKDAYS] = {"mon", "tue", "wed", "thu", "fri", "sat", "sun"};
-    core_str_t given = {.ptr = word, .len = 3};
+    core_str_t given = {.ptr = word, .len = COSTS_ASK_DAY_LETTERS};
     for (uint32_t day = 0; day < MONEY_COSTS_WEEKDAYS; day++) {
         if (costs_words_same(given, core_str_from_cstr(names[day]))) return 1u << day;
     }
@@ -75,11 +75,11 @@ static uint8_t days_of(core_str_t value) {
     uint32_t days = 0;
     size_t offset = 0;
     if (costs_words_same(value, core_str_from_cstr("all"))) return MONEY_COSTS_WEEKDAYS_ALL;
-    while (offset + 3 <= value.len) {
+    while (offset + COSTS_ASK_DAY_LETTERS <= value.len) {
         uint32_t bit = day_bit(value.ptr + offset);
-        if (bit == 0 || (offset + 3 < value.len && value.ptr[offset + 3] != ',')) return 0;
+        if (bit == 0 || (offset + COSTS_ASK_DAY_LETTERS < value.len && value.ptr[offset + COSTS_ASK_DAY_LETTERS] != ',')) return 0;
         days |= bit;
-        offset += 4;
+        offset += COSTS_ASK_DAY_LETTERS + 1u;
     }
     return offset >= value.len ? (days & UINT8_MAX) : 0;
 }

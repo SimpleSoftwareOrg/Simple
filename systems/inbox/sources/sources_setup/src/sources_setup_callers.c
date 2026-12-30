@@ -247,7 +247,7 @@ static void sources_setup_caller_hooks(sources_setup_run *run, bool add) {
     bool prod_given = false;
     sources_setup_hook_req req = {.add = add};
     if (!sources_setup_read_u64_opt(run, "product", &prod_raw, &prod_given) || !prod_given ||
-        (prod_raw != 1U && prod_raw != 2U) || !sources_setup_narrow_u8(prod_raw, &req.product)) {
+        (prod_raw != SOURCES_HOOK_PRODUCT_PAGE && prod_raw != SOURCES_HOOK_PRODUCT_INSTAGRAM) || !sources_setup_narrow_u8(prod_raw, &req.product)) {
         sources_setup_reply(run, "Refused: product must be 1 or 2.\n", 1U, SOURCES_SETUP_AUDIT_INVALID);
         return;
     }
@@ -285,7 +285,7 @@ static void sources_setup_caller_telegram(sources_setup_run *run, bool add) {
 
 void sources_setup_handle_caller(sources_setup_run *run, bool add) {
     uint8_t source_id = 0;
-    if (!sources_setup_keys_ok(run, sources_setup_caller_keys, 6U)) return;
+    if (!sources_setup_keys_ok(run, sources_setup_caller_keys, sizeof sources_setup_caller_keys / sizeof sources_setup_caller_keys[0])) return;
     if (!sources_setup_read_source(run, &source_id)) {
         sources_setup_reply(run, "Refused: invalid source name.\n", 1U, SOURCES_SETUP_AUDIT_INVALID);
         return;

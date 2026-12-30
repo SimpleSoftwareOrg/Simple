@@ -6,7 +6,7 @@
  * module is testable with a scripted seam.
  *
  * Level L2.
- * Memory: sizeof(plis_t) <= 128 bytes of caller storage. Never allocates, never uses a thread, uses almost no
+ * Memory: sizeof(plis_t) <= 136 bytes of caller storage. Never allocates, never uses a thread, uses almost no
  * stack. One thread at a time per plis_t; two plis_t are independent.
  *
  * ---- Address -------------------------------------------------------------------------------------------
@@ -156,8 +156,12 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define PLIS_MAX_CONN 4u /* accepted connections held at once, unless plis_set_limits gave another number */
-#define PLIS_BACKLOG 4   /* the backlog passed to the seam's listen, unless plis_set_limits gave another */
+#include "lib/base/core/str.h"
+
+enum {
+    PLIS_MAX_CONN = 4, /* accepted connections held at once, unless plis_set_limits gave another number */
+    PLIS_BACKLOG = 4   /* the backlog passed to the seam's listen, unless plis_set_limits gave another */
+};
 
 enum { PLIS_ROOM_CONN = 24, PLIS_ROOM_BACKLOG = 64 };
 
@@ -182,7 +186,9 @@ typedef enum { PLIS_OK = 0, PLIS_AGAIN, PLIS_NET, PLIS_ARG, PLIS_INUSE } plis_rc
 
 typedef enum { PLIS_READABLE = 1, PLIS_WRITABLE = 2 } plis_want_t;
 
-/* Caller-provided storage (<= 128 bytes). Treat the fields as opaque; use only the functions. */
+/* Caller-provided storage (<= 136 bytes). Treat the fields as opaque; use only the functions. */
+struct reqtime_line;
+
 typedef struct plis_t {
     const plis_sys_t *sys;
     void *sys_ctx;
@@ -190,6 +196,7 @@ typedef struct plis_t {
     int32_t fd[PLIS_ROOM_CONN]; /* accepted fds, -1 = free slot */
     uint32_t connections;
     uint32_t backlog;
+    struct reqtime_line *times;
 } plis_t;
 
 /* Initialise over `sys`/`sys_ctx`: not listening, every slot free. Returns false and leaves *p untouched when
@@ -204,6 +211,12 @@ __attribute__((warn_unused_result)) bool plis_is_listening(const plis_t *p);
 
 /* True iff p is non-NULL and slot `conn` holds an open connection. */
 __attribute__((warn_unused_result)) bool plis_conn_open(const plis_t *p, uint32_t conn);
+
+/* Gives the listener a line of lib/io/reqtime that notes when each request came, waited and went; NULL ends it. Without a line
+ * plis_begins (the work on the request of `conn` begins now) and plis_named (what the request is called) do nothing. */
+void plis_times(plis_t *listener, struct reqtime_line *line);
+void plis_begins(const plis_t *listener, uint32_t conn);
+void plis_named(const plis_t *listener, uint32_t conn, core_str_t name);
 
 __attribute__((warn_unused_result)) plis_rc_t plis_set_limits(plis_t *listener, uint32_t connections, uint32_t backlog);
 

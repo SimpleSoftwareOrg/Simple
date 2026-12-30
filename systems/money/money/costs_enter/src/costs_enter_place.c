@@ -3,29 +3,22 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/hex.h"
 #include "systems/money/money/costs_enter/src/costs_enter_part.h"
 
 static const money_venue_event *calendar_of(const costs_enter_call *call, const uint8_t event[MONEY_COSTS_ID_BYTES]) {
     return money_venue_event_of(call->work.input->venue, event);
 }
 
-static void digits_of(const uint8_t *event, char digits[COSTS_ENTER_DIGITS]) {
-    static const char hex[] = "0123456789abcdef";
-    for (uint32_t index = 0; index < COSTS_ENTER_DIGITS; index++) {
-        uint32_t byte = event[index / 2u];
-        digits[index] = hex[index % 2u == 0 ? byte >> 4 : byte & 15u];
-    }
-}
-
 void costs_enter_digits(core_buf_t *text, const uint8_t event[MONEY_COSTS_ID_BYTES]) {
     char digits[COSTS_ENTER_DIGITS];
-    digits_of(event, digits);
+    core_hex_write(digits, event, COSTS_ENTER_DIGITS / CORE_HEX_SIGNS_OF_BYTE);
     core_buf_put(text, digits, COSTS_ENTER_DIGITS);
 }
 
 bool costs_enter_digits_are(const uint8_t event[MONEY_COSTS_ID_BYTES], core_str_t given) {
     char digits[COSTS_ENTER_DIGITS];
-    digits_of(event, digits);
+    core_hex_write(digits, event, COSTS_ENTER_DIGITS / CORE_HEX_SIGNS_OF_BYTE);
     return costs_words_same((core_str_t){.ptr = digits, .len = COSTS_ENTER_DIGITS}, given);
 }
 

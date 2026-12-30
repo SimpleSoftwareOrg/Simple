@@ -55,7 +55,7 @@ static size_t text_rules_skip_optional_year(text_rules_cursor *cursor, size_t af
         return after_date;
     }
     year_end = text_rules_read_small_num(cursor, pos, &year_len, &year_val);
-    if (year_len == 4u && text_rules_right_boundary_ok(cursor->text, year_end)) {
+    if (year_len == TEXT_RULES_YEAR_DIGITS && text_rules_right_boundary_ok(cursor->text, year_end)) {
         return year_end;
     }
     return after_date;
@@ -65,7 +65,7 @@ size_t text_rules_exempt_day_month(text_rules_cursor *cursor, size_t after_first
                                    uint32_t first_val) {
     size_t month_pos = text_rules_skip_horiz(cursor, after_first);
     size_t month_end = 0;
-    if (first_len == 0 || first_len > 2u || first_val < 1u || first_val > 31u || month_pos == after_first) {
+    if (first_len == 0 || first_len > TEXT_RULES_DAY_DIGITS_MAX || first_val < 1u || first_val > TEXT_RULES_DAY_LAST || month_pos == after_first) {
         return 0;
     }
     month_end = text_rules_match_month(cursor, month_pos);
@@ -89,7 +89,7 @@ size_t text_rules_exempt_month_day(text_rules_cursor *cursor, size_t offset) {
         return month_end;
     }
     day_end = text_rules_read_small_num(cursor, day_pos, &day_len, &day_val);
-    if (day_len == 0 || day_len > 2u || day_val < 1u || day_val > 31u ||
+    if (day_len == 0 || day_len > TEXT_RULES_DAY_DIGITS_MAX || day_val < 1u || day_val > TEXT_RULES_DAY_LAST ||
         !text_rules_right_boundary_ok(cursor->text, day_end)) {
         return month_end;
     }

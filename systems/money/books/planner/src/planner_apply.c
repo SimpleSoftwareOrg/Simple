@@ -96,7 +96,10 @@ static void planner_apply_range(planner_run *run, int32_t first, uint8_t account
 
 static bool planner_apply_holds(const books_apply_suggestions *event, int32_t first) {
     if (!planner_call_holds(&event->call) || first == 0 || event->account > BOOKS_ACCOUNTS_MAX) return false;
-    return event->reserved[0] == 0u && event->reserved[1] == 0u && event->reserved[2] == 0u;
+    for (size_t place = 0; place < sizeof event->reserved; place++) {
+        if (event->reserved[place] != 0u) return false;
+    }
+    return true;
 }
 
 static bool planner_apply_refused(planner_run *run, books_answered *answered, const books_apply_suggestions *event,

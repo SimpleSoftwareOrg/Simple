@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "lib/ds/shwrite/src/shwrite_internal.h"
 
 typedef struct hunk_match {
@@ -17,7 +18,7 @@ static bool read_digits(core_str_t text, size_t *pos, size_t *value) {
         uint8_t byte = (uint8_t)text.ptr[*pos];
         if (byte < (uint8_t)'0' || byte > (uint8_t)'9') break;
         if (digits == SHWRITE_DIGITS_MAX) return false;
-        sum = sum * 10u + (size_t)(byte - (uint8_t)'0');
+        sum = sum * CORE_DECIMAL_BASE + (size_t)(byte - (uint8_t)'0');
         (*pos)++;
         digits++;
     }
@@ -35,17 +36,22 @@ static bool read_span(core_str_t text, size_t *pos, size_t *first, size_t *count
     return true;
 }
 
+static const char hunk_begin[] = "@@ -";
+static const char hunk_end[] = " @@";
+
+enum { HUNK_BEGIN = sizeof hunk_begin - 1, HUNK_PLUS = sizeof " +" - 1, HUNK_END = sizeof hunk_end - 1, EMPTY_ROW = sizeof "+\n" - 1 };
+
 bool shwrite_hunk_head(core_str_t line, size_t line_num, shwrite_hunk *hunk, bool *matched) {
-    size_t pos = 4;
+    size_t pos = HUNK_BEGIN;
     size_t old_start = 0;
     size_t new_start = 0;
     *matched = false;
-    if (!core_str_starts_with(line, core_str_from_cstr("@@ -"))) return false;
+    if (!core_str_starts_with(line, core_str_from_cstr(hunk_begin))) return false;
     if (!read_span(line, &pos, &old_start, &hunk->old_count)) return false;
-    if (pos + 2u > line.len || line.ptr[pos] != ' ' || line.ptr[pos + 1u] != '+') return false;
-    pos += 2u;
+    if (pos + HUNK_PLUS > line.len || line.ptr[pos] != ' ' || line.ptr[pos + 1u] != '+') return false;
+    pos += HUNK_PLUS;
     if (!read_span(line, &pos, &new_start, &hunk->new_count)) return false;
-    if (pos + 3u > line.len || memcmp(line.ptr + pos, " @@", 3) != 0) return false;
+    if (pos + HUNK_END > line.len || memcmp(line.ptr + pos, hunk_end, HUNK_END) != 0) return false;
     hunk->old_start = (int64_t)old_start;
     hunk->patch_line = line_num;
     *matched = true;
@@ -104,7 +110,7 @@ bool shwrite_hunk_body(shwrite_work *work, core_str_t input, size_t *offset, shw
         if (!shwrite_line_next(input, offset, &line)) return refuse_counts(work, hunk->patch_line);
         if (!step_counts(row_sign(line.text), &old_left, &new_left)) return refuse_counts(work, hunk->patch_line);
         if (*offset < input.len && input.ptr[*offset] == '\\') {
-            if (line.text.len <= 2) return refuse_bare(work, hunk->patch_line);
+            if (line.text.len <= EMPTY_ROW) return refuse_bare(work, hunk->patch_line);
             (void)shwrite_line_next(input, offset, &line);
         }
     }

@@ -199,8 +199,8 @@ static bool fold_scheduled(posts_state *state, const ev_head *head, const unsign
     return true;
 }
 
-static bool valid_note_head(uint8_t actor, uint32_t person, uint16_t note_bytes, const uint8_t reserved[4]) {
-    if (note_bytes > EDITORIAL_NOTE_MAX || !posts_is_zero(reserved, 4)) return false;
+static bool valid_note_head(uint8_t actor, uint32_t person, uint16_t note_bytes, const uint8_t reserved[POSTS_NOTE_RESERVED_BYTES]) {
+    if (note_bytes > EDITORIAL_NOTE_MAX || !posts_is_zero(reserved, POSTS_NOTE_RESERVED_BYTES)) return false;
     if (actor != EDITORIAL_ORIGIN_SYSTEM && actor != EDITORIAL_ORIGIN_PERSON) return false;
     return (actor == EDITORIAL_ORIGIN_PERSON) == (person != 0);
 }

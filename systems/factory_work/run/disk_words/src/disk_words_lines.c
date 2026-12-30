@@ -103,8 +103,8 @@ void disk_words_put_place_line(core_buf_t *buf, const disk_words_view *view, uin
     const disk_book_root *info;
     if (buf == NULL || view == NULL || view->book == NULL || root >= DISK_BOOK_ROOTS) return;
     info = &view->book->roots[root];
-    if (disk_words_trouble(info) == 2u) dwords_put_cstr(buf, "Low space, below the limit: ");
-    if (disk_words_trouble(info) == 1u) dwords_put_cstr(buf, "Space is getting low: ");
+    if (disk_words_trouble(info) == DISK_WORDS_BELOW_LIMIT) dwords_put_cstr(buf, "Low space, below the limit: ");
+    if (disk_words_trouble(info) == DISK_WORDS_GETTING_LOW) dwords_put_cstr(buf, "Space is getting low: ");
     disk_words_put_place(buf, view->book, root);
     dwords_put_place_head(buf, info, view->now_us);
     dwords_put_place_tail(buf, info, view->now_us);

@@ -2,9 +2,46 @@
 
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/posting/editorial/text_rules/text_rules.h"
 
-enum { TEXT_LOOK_PHONE_MIN = 8, TEXT_LOOK_PHONE_MAX = 14, TEXT_LOOK_PHONE_BARE_MIN = 11 };
+enum {
+    TEXT_LOOK_PHONE_MIN = 8,
+    TEXT_LOOK_PHONE_MAX = 14,
+    TEXT_LOOK_PHONE_BARE_MIN = 11,
+    TEXT_LOOK_PHONE_SPACED_DASH_GROUP_MIN = 3,
+    TEXT_LOOK_PHONE_GROUPS_KEPT = 4,
+    TEXT_LOOK_GROUP_DIGITS_READ = 4,
+    TEXT_LOOK_GROUP_LEN_TOP = TEXT_LOOK_GROUP_DIGITS_READ + 1
+};
+
+enum { TEXT_LOOK_HYPHEN = 0x2010, TEXT_LOOK_MINUS_SIGN = 0x2212 };
+
+enum {
+    TEXT_LOOK_DAY_GROUP = 0,
+    TEXT_LOOK_MONTH_GROUP = 1,
+    TEXT_LOOK_YEAR_GROUP = 2,
+    TEXT_LOOK_DATE_GROUPS = 3,
+    TEXT_LOOK_DAY_DIGITS = 2,
+    TEXT_LOOK_MONTH_DIGITS = 2,
+    TEXT_LOOK_YEAR_DIGITS = 4,
+    TEXT_LOOK_DAY_LAST = 31,
+    TEXT_LOOK_MONTH_LAST = 12,
+    TEXT_LOOK_YEAR_FIRST = 1900,
+    TEXT_LOOK_YEAR_LAST = 2199
+};
+
+enum {
+    TEXT_LOOK_FROM_GROUP = 0,
+    TEXT_LOOK_FROM_MINUTE_GROUP = 1,
+    TEXT_LOOK_TO_GROUP = 2,
+    TEXT_LOOK_TO_MINUTE_GROUP = 3,
+    TEXT_LOOK_PERIOD_GROUPS = 4,
+    TEXT_LOOK_PERIOD_DIGITS = 2,
+    TEXT_LOOK_MINUTE_LAST = 59
+};
+
+enum { TEXT_LOOK_PRICE_TAIL_MAX = 16, TEXT_LOOK_PRICE_DIGITS_MAX = 9 };
 
 typedef struct text_look_phone_state {
     size_t pos;
@@ -13,9 +50,9 @@ typedef struct text_look_phone_state {
     size_t first_len;
     uint32_t digits;
     uint32_t groups;
-    uint32_t group_lens[4];
-    uint32_t group_vals[4];
-    uint8_t seps[4];
+    uint32_t group_lens[TEXT_LOOK_PHONE_GROUPS_KEPT];
+    uint32_t group_vals[TEXT_LOOK_PHONE_GROUPS_KEPT];
+    uint8_t seps[TEXT_LOOK_PHONE_GROUPS_KEPT];
     uint8_t has_plus;
     uint8_t has_paren;
     uint8_t reserved[2];
@@ -40,7 +77,7 @@ static size_t text_look_sep_sign(const text_look_ctx *ctx, size_t cur, uint8_t *
     width = text_look_decode(ctx->bytes, ctx->valid_len, cur, &point);
     if (width == 0u) return 0u;
     if (text_look_is_horiz_space(ctx->bytes + cur, width, point)) *sep = ' ';
-    else if (point == '-' || (point >= 0x2010u && point <= 0x2015u) || point == 0x2212u) *sep = '-';
+    else if (point == '-' || text_look_in_range(point, TEXT_LOOK_HYPHEN, TEXT_LOOK_HORIZONTAL_BAR) || point == TEXT_LOOK_MINUS_SIGN) *sep = '-';
     else if (point == '.' || point == '/') *sep = ctx->bytes[cur];
     else return 0u;
     return width;
@@ -63,12 +100,12 @@ static size_t text_look_sep_run(const text_look_ctx *ctx, size_t cur, bool space
 }
 
 static uint32_t text_look_cap_group_len(uint32_t len) {
-    return len < 5u ? len : 5u;
+    return len < TEXT_LOOK_GROUP_LEN_TOP ? len : TEXT_LOOK_GROUP_LEN_TOP;
 }
 
 static void text_look_phone_note(text_look_phone_state *state, uint32_t len, uint32_t val) {
     if (state->groups == 0u) state->first_len = len;
-    if (state->groups < 4u) {
+    if (state->groups < TEXT_LOOK_PHONE_GROUPS_KEPT) {
         state->group_lens[state->groups] = text_look_cap_group_len(len);
         state->group_vals[state->groups] = val;
     }
@@ -81,7 +118,7 @@ static bool text_look_phone_group(text_look_ctx *ctx, text_look_phone_state *sta
     uint32_t val = 0u;
     while (text_look_digit_at(ctx, state->cur)) {
         ctx->out->looks += 1u;
-        if (len < 4u) val = val * 10u + (uint32_t)(ctx->bytes[state->cur] - '0');
+        if (len < TEXT_LOOK_GROUP_DIGITS_READ) val = val * CORE_DECIMAL_BASE + (uint32_t)(ctx->bytes[state->cur] - '0');
         len += 1u;
         state->cur += 1u;
     }
@@ -95,9 +132,11 @@ static bool text_look_phone_group(text_look_ctx *ctx, text_look_phone_state *sta
 }
 
 static bool text_look_is_ddmm(const uint8_t *bytes, size_t len, size_t start, size_t dot_pos) {
-    if (dot_pos - start > 2u || dot_pos + 2u >= len || bytes[dot_pos] != '.') return false;
-    if (!text_look_is_ascii_digit(bytes[dot_pos + 1u]) || !text_look_is_ascii_digit(bytes[dot_pos + 2u])) return false;
-    return dot_pos + 3u >= len || !text_look_is_dom_char(bytes[dot_pos + 3u]);
+    const size_t month = dot_pos + 1u;
+    const size_t end = month + TEXT_LOOK_MONTH_DIGITS;
+    if (dot_pos - start > TEXT_LOOK_DAY_DIGITS || end > len || bytes[dot_pos] != '.') return false;
+    if (!text_look_is_ascii_digit(bytes[month]) || !text_look_is_ascii_digit(bytes[month + 1u])) return false;
+    return end >= len || !text_look_is_dom_char(bytes[end]);
 }
 
 static bool text_look_next_is_time_or_price(text_look_ctx *ctx, size_t start) {
@@ -109,7 +148,7 @@ static bool text_look_next_is_time_or_price(text_look_ctx *ctx, size_t start) {
     if (cur == start) return false;
     if (text_look_byte_is(ctx, cur, ':')) return true;
     if (text_look_is_ddmm(ctx->bytes, ctx->valid_len, start, cur)) return true;
-    if (tail > (cur - start) + 16u) tail = (cur - start) + 16u;
+    if (tail > (cur - start) + TEXT_LOOK_PRICE_TAIL_MAX) tail = (cur - start) + TEXT_LOOK_PRICE_TAIL_MAX;
     text_rules_scan_prices((text_rules_span){ctx->bytes + start, tail}, &ans);
     ctx->out->looks += ans.steps;
     return ans.allowed == 0u && ans.reason == TEXT_RULES_REFUSE_PRICE && ans.match_offset == 0u;
@@ -143,14 +182,14 @@ static bool text_look_next_number(text_look_ctx *ctx, size_t cur) {
 
 static bool text_look_phone_sep(text_look_ctx *ctx, text_look_phone_state *state) {
     uint8_t sep = 0u;
-    size_t width = text_look_sep_run(ctx, state->cur, state->first_len >= 3u, &sep);
+    size_t width = text_look_sep_run(ctx, state->cur, state->first_len >= TEXT_LOOK_PHONE_SPACED_DASH_GROUP_MIN, &sep);
     size_t next = state->cur + width;
     if (width == 0u) return ctx->bytes[state->cur - 1u] == ')' || text_look_byte_is(ctx, state->cur, '(');
     if (state->digits >= TEXT_LOOK_PHONE_MIN && (sep == ' ' || sep == '/')) {
         if (text_look_next_number(ctx, next)) return false;
         if (sep == ' ' && text_look_next_is_time_or_price(ctx, next)) return false;
     }
-    if (state->groups <= 4u) state->seps[state->groups - 1u] = sep;
+    if (state->groups <= TEXT_LOOK_PHONE_GROUPS_KEPT) state->seps[state->groups - 1u] = sep;
     state->cur = next;
     return true;
 }
@@ -174,10 +213,14 @@ static bool text_look_phone_step(text_look_ctx *ctx, text_look_phone_state *stat
     return true;
 }
 
+static bool text_look_stands_before(const uint8_t *bytes, size_t pos, const char *sign) {
+    const size_t length = strlen(sign);
+    return pos >= length && memcmp(bytes + (pos - length), sign, length) == 0;
+}
+
 static bool text_look_prev_currency(const uint8_t *bytes, size_t pos) {
-    if (pos >= 1u && bytes[pos - 1u] == '$') return true;
-    if (pos >= 2u && bytes[pos - 2u] == 0xC2u && bytes[pos - 1u] == 0xA3u) return true;
-    return pos >= 3u && bytes[pos - 3u] == 0xE2u && bytes[pos - 2u] == 0x82u && bytes[pos - 1u] == 0xACu;
+    return text_look_stands_before(bytes, pos, "$") || text_look_stands_before(bytes, pos, "\xC2\xA3") ||
+           text_look_stands_before(bytes, pos, "\xE2\x82\xAC");
 }
 
 static bool text_look_joins_digits(uint8_t byte) {
@@ -187,12 +230,14 @@ static bool text_look_joins_digits(uint8_t byte) {
 
 static bool text_look_phone_prev_ok(const text_look_ctx *ctx, size_t pos) {
     uint8_t prev = 0u;
+    size_t before = 0u;
     if (pos == 0u) return true;
-    prev = ctx->bytes[pos - 1u];
+    before = pos - 1u;
+    prev = ctx->bytes[before];
     if (ctx->bytes[pos] == '+') return prev != '+';
     if (text_look_is_ascii_digit(prev)) return false;
     if (!text_look_joins_digits(prev)) return true;
-    return pos == 1u || pos - 1u == ctx->phone_end || !text_look_is_ascii_digit(ctx->bytes[pos - 2u]);
+    return before == 0u || before == ctx->phone_end || !text_look_is_ascii_digit(ctx->bytes[before - 1u]);
 }
 
 static bool text_look_phone_lead_ok(text_look_ctx *ctx, size_t pos) {
@@ -203,31 +248,37 @@ static bool text_look_phone_lead_ok(text_look_ctx *ctx, size_t pos) {
 }
 
 static bool text_look_phone_is_date(const text_look_phone_state *state) {
-    if (state->groups != 3u || state->seps[0] != state->seps[1]) return false;
-    if (state->group_lens[0] != 2u || state->group_lens[1] != 2u || state->group_lens[2] != 4u) return false;
-    return text_look_in_range(state->group_vals[0], 1u, 31u) &&
-           text_look_in_range(state->group_vals[1], 1u, 12u) &&
-           text_look_in_range(state->group_vals[2], 1900u, 2199u);
+    const uint32_t *lens = state->group_lens;
+    const uint32_t *vals = state->group_vals;
+    if (state->groups != TEXT_LOOK_DATE_GROUPS) return false;
+    if (state->seps[TEXT_LOOK_DAY_GROUP] != state->seps[TEXT_LOOK_MONTH_GROUP]) return false;
+    if (lens[TEXT_LOOK_DAY_GROUP] != TEXT_LOOK_DAY_DIGITS || lens[TEXT_LOOK_MONTH_GROUP] != TEXT_LOOK_MONTH_DIGITS) return false;
+    if (lens[TEXT_LOOK_YEAR_GROUP] != TEXT_LOOK_YEAR_DIGITS) return false;
+    return text_look_in_range(vals[TEXT_LOOK_DAY_GROUP], 1u, TEXT_LOOK_DAY_LAST) &&
+           text_look_in_range(vals[TEXT_LOOK_MONTH_GROUP], 1u, TEXT_LOOK_MONTH_LAST) &&
+           text_look_in_range(vals[TEXT_LOOK_YEAR_GROUP], TEXT_LOOK_YEAR_FIRST, TEXT_LOOK_YEAR_LAST);
 }
 
 static bool text_look_four_pairs(const text_look_phone_state *state) {
-    for (size_t idx = 0u; idx < 4u; idx++) {
-        if (state->group_lens[idx] != 2u) return false;
+    for (size_t idx = 0u; idx < TEXT_LOOK_PERIOD_GROUPS; idx++) {
+        if (state->group_lens[idx] != TEXT_LOOK_PERIOD_DIGITS) return false;
     }
     return true;
 }
 
 static bool text_look_phone_is_time(const text_look_phone_state *state) {
-    if (state->groups != 4u || !text_look_four_pairs(state)) return false;
-    if (state->seps[0] != '.' || state->seps[2] != '.' || state->seps[1] == '.') return false;
-    return state->group_vals[0] <= 31u && state->group_vals[1] <= 59u &&
-           state->group_vals[2] <= 31u && state->group_vals[3] <= 59u;
+    const uint8_t *seps = state->seps;
+    const uint32_t *vals = state->group_vals;
+    if (state->groups != TEXT_LOOK_PERIOD_GROUPS || !text_look_four_pairs(state)) return false;
+    if (seps[TEXT_LOOK_FROM_GROUP] != '.' || seps[TEXT_LOOK_TO_GROUP] != '.' || seps[TEXT_LOOK_FROM_MINUTE_GROUP] == '.') return false;
+    return vals[TEXT_LOOK_FROM_GROUP] <= TEXT_LOOK_DAY_LAST && vals[TEXT_LOOK_FROM_MINUTE_GROUP] <= TEXT_LOOK_MINUTE_LAST &&
+           vals[TEXT_LOOK_TO_GROUP] <= TEXT_LOOK_DAY_LAST && vals[TEXT_LOOK_TO_MINUTE_GROUP] <= TEXT_LOOK_MINUTE_LAST;
 }
 
 static bool text_look_phone_is_price(text_look_ctx *ctx, const text_look_phone_state *state) {
     text_rules_answer ans = {0};
     size_t tail = ctx->valid_len - state->pos;
-    if (tail > (state->end - state->pos) + 16u) tail = (state->end - state->pos) + 16u;
+    if (tail > (state->end - state->pos) + TEXT_LOOK_PRICE_TAIL_MAX) tail = (state->end - state->pos) + TEXT_LOOK_PRICE_TAIL_MAX;
     text_rules_scan_prices((text_rules_span){ctx->bytes + state->pos, tail}, &ans);
     ctx->out->looks += ans.steps;
     return ans.allowed == 0u && ans.reason == TEXT_RULES_REFUSE_PRICE && ans.match_offset == 0u;
@@ -237,7 +288,7 @@ static bool text_look_phone_excluded(text_look_ctx *ctx, const text_look_phone_s
     if (state->has_plus != 0u) return false;
     if (state->group_lens[0] == 1u && state->seps[0] == '.') return true;
     if (state->has_paren == 0u && (text_look_phone_is_date(state) || text_look_phone_is_time(state))) return true;
-    return state->digits <= 9u && text_look_phone_is_price(ctx, state);
+    return state->digits <= TEXT_LOOK_PRICE_DIGITS_MAX && text_look_phone_is_price(ctx, state);
 }
 
 static bool text_look_phone_first_ok(const text_look_ctx *ctx, const text_look_phone_state *state) {

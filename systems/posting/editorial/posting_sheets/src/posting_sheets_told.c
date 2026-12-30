@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/fmt/jutf8/jutf8.h"
 #include "systems/posting/editorial/posting_sheets/src/posting_sheets_internal.h"
 
 enum { TOLD_NUMBER_LEAST = 9, TOLD_OWN_NUMBER = 32, TOLD_WORD_LEAST = 24, TOLD_WIDE_DIGIT = 3, TOLD_SENTENCE_BYTES = 400 };
@@ -42,6 +43,8 @@ static bool has_form(core_str_t text, size_t pos, const char *form) {
     return true;
 }
 
+enum { TOLD_MONTH_AT = sizeof "2000-" - 1u, TOLD_DAY_AT = sizeof "2000-00-" - 1u };
+
 static size_t own_date(core_str_t text, size_t pos) {
     static const char form[] = "2000-00-00 00:00";
     size_t bytes = sizeof form - 1u;
@@ -49,7 +52,7 @@ static size_t own_date(core_str_t text, size_t pos) {
     if (!has_form(text, pos, form)) return 0u;
     if (pos + bytes < text.len && text.ptr[pos + bytes] == 'Z') bytes += 1u;
     if (is_in_word(text, pos + bytes)) return 0u;
-    return is_between(text.ptr[pos + 5u], '0', '1') && is_between(text.ptr[pos + 8u], '0', '3') ? bytes : 0u;
+    return is_between(text.ptr[pos + TOLD_MONTH_AT], '0', '1') && is_between(text.ptr[pos + TOLD_DAY_AT], '0', '3') ? bytes : 0u;
 }
 
 static size_t digit_bytes(core_str_t text, size_t pos) {
@@ -88,7 +91,7 @@ static bool is_long_word(core_str_t text, size_t pos) {
     if (pos > 0u && !is_blank(text, pos - 1u)) return false;
     while (!is_blank(text, end)) {
         const size_t own = own_number(text, end);
-        if (own == 0u && ((unsigned char)text.ptr[end] & 0xC0u) != 0x80u) signs += 1u;
+        if (own == 0u && !json_utf8_continues((unsigned char)text.ptr[end])) signs += 1u;
         end += own > 0u ? own : 1u;
     }
     return signs >= TOLD_WORD_LEAST && !is_plain_address((core_str_t){text.ptr + pos, end - pos});

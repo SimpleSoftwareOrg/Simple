@@ -9,6 +9,7 @@
 
 enum {
     COSTS_LINES_CAP = 48,
+    COSTS_LINE_STARTS = COSTS_LINES_CAP + 2,
     COSTS_POSITIONS_CAP = 512,
     COSTS_RATES_CAP = 512,
     COSTS_USUAL_CAP = 512,
@@ -130,8 +131,8 @@ typedef struct costs_shift {
 } costs_shift;
 
 typedef struct costs_picked {
-    uint32_t entry_from[COSTS_LINES_CAP + 2];
-    uint32_t bill_from[COSTS_LINES_CAP + 2];
+    uint32_t entry_from[COSTS_LINE_STARTS];
+    uint32_t bill_from[COSTS_LINE_STARTS];
     uint16_t entry[COSTS_ENTRIES_CAP];
     uint16_t bill[COSTS_BILLS_CAP];
     uint8_t skipped[COSTS_ENTRIES_CAP];

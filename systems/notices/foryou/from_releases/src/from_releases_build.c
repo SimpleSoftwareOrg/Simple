@@ -231,7 +231,7 @@ static void write_over_what(from_releases_writer *writer, uint32_t over_what) {
     static const uint32_t bits[] = {FROM_RELEASES_OVER_PRICE, FROM_RELEASES_OVER_SIZE, FROM_RELEASES_OVER_DAYS};
     static const char *const names[] = {"price", "size", "days"};
     bool first = true;
-    for (size_t index = 0; index < 3; index++) {
+    for (size_t index = 0; index < sizeof bits / sizeof bits[0]; index++) {
         if ((over_what & bits[index]) == 0) continue;
         if (!first) from_releases_writer_text(writer, "/");
         from_releases_writer_text(writer, names[index]);
