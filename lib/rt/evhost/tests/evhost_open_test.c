@@ -11,7 +11,7 @@ static evhost_config config;
 static evhost_config second;
 
 static void expect_open(ctest_t *test, const evhost_config *wanted, evhost_rc expected) {
-    evhost_rc result = evhost_kit_open(wanted, &report);
+    evhost_rc result = kit_open(wanted, &report);
     CHECK_EQ_I64(test, result, expected);
     CHECK_EQ_I64(test, report.result, expected);
     CHECK_EQ_I64(test, evhost_is_open(&kit_host), expected == EVHOST_OK);
@@ -39,8 +39,8 @@ static void t_open_creates_a_new_file_and_starts_both_systems(ctest_t *test) {
 static void t_open_reopen_recovers_states_by_folding(ctest_t *test) {
     evhost_kit_reset();
     CHECK_EQ_I64(test, kit_open_app(&pair_application), EVHOST_OK);
-    CHECK_EQ_I64(test, evhost_kit_ask(5, ACT_ORDER), EVHOST_OK);
-    CHECK_EQ_I64(test, evhost_kit_job(7), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_ask(5, ACT_ORDER), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_job(7), EVHOST_OK);
     CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
     evhost_close(&kit_host);
     memset(pair_front_state(), 0x7A, sizeof(desk_tally));
@@ -325,8 +325,8 @@ static void t_open_refuses_a_second_writer_with_locked_touching_nothing(ctest_t 
 static void t_open_refuses_an_open_host_with_arg(ctest_t *test) {
     evhost_kit_reset();
     config = evhost_kit_config(&pair_application);
-    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_OK);
-    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), EVHOST_ARG);
+    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_ARG);
     CHECK(test, evhost_is_open(&kit_host));
 }
 

@@ -88,13 +88,13 @@ static void begin(void) {
 
 static evhost_rc open_as(const ev_application *application) {
     evhost_config config = evhost_kit_config(application);
-    return evhost_kit_open(&config, &report);
+    return kit_open(&config, &report);
 }
 
 static void order_and_close(ctest_t *test, const ev_application *application, uint64_t value) {
     CHECK_EQ_I64(test, open_as(application), EVHOST_OK);
     CHECK_EQ_U64(test, report.skipped, 0);
-    CHECK_EQ_I64(test, evhost_kit_ask(value, ACT_ORDER), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_ask(value, ACT_ORDER), EVHOST_OK);
     CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
     CHECK_EQ_U64(test, evlink_pending(&kit_host.links, AUDIT), 0);
     evhost_close(&kit_host);

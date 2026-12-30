@@ -38,7 +38,7 @@ static void open_as(ctest_t *test, const ev_application *application) {
     press_books_clear();
     config = evhost_kit_config(application);
     config.group_steps = 1;
-    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
 }
 
 static void push_at(ctest_t *test, uint16_t kind, press_fact fact, int64_t shift) {

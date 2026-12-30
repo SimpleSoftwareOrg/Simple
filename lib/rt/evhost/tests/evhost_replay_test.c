@@ -45,7 +45,7 @@ static bool first_second(void) {
 
 static bool scenario(void) {
     bool pushed = true;
-    if (evhost_kit_open(&config, NULL) != EVHOST_OK) return false;
+    if (kit_open(&config, NULL) != EVHOST_OK) return false;
     pushed = first_second() && kit_drain(NULL) == EVHOST_IDLE;
     pushed = pushed && push_bulk(7) == EVHOST_OK && push_tick(VENUE, 8) == EVHOST_OK;
     pushed = pushed && push_tick(LOBBY, 9) == EVHOST_OK && push_bulk(10) == EVHOST_OK;

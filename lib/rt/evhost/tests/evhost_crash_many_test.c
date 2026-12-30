@@ -30,7 +30,7 @@ static evplan_tables tables_of(many_room *room) {
 static evhost_rc open_on(const ev_application *application) {
     config = evhost_kit_config(application);
     config.tables = tables_of(&host_room);
-    return evhost_kit_open(&config, NULL);
+    return kit_open(&config, NULL);
 }
 
 static void push_notes(const uint16_t *notes, uint32_t count) {

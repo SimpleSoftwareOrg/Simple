@@ -80,7 +80,7 @@ static void t_the_build_before_reads_the_file(ctest_t *test) {
     CHECK(test, version_kit_rename(EV_KIND_VERSION, KIND_LATER));
     pair_reset();
     config = evhost_kit_config(&pair_application);
-    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_OK);
     CHECK_EQ_U64(test, report.skipped, 4);
     CHECK_EQ_U64(test, report.ahead_catalogs, VERSION_SYSTEMS);
     CHECK_EQ_U64(test, report.skipped_kind_count, VERSION_SYSTEMS);

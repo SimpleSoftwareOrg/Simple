@@ -119,7 +119,7 @@ static bool limit_free(uint64_t free_bytes) {
 }
 
 static bool crash_at_commit_append(kit_tear_seen *seen) {
-    if (evhost_kit_open(&config, &report) != EVHOST_OK || evhost_kit_ask(1, ACT_REPLY) != EVHOST_OK) return false;
+    if (kit_open(&config, &report) != EVHOST_OK || kit_ask(1, ACT_REPLY) != EVHOST_OK) return false;
     seen->synced = evhost_synced_end(&kit_host);
     if (!simfs_fault(&kit_fs, &(simfs_fault_t){SIMFS_FAULT_DIE, COMMIT_APPEND_STEP})) return false;
     if (evhost_run(&kit_host, NULL) != EVHOST_IO || !simfs_revive(&kit_fs)) return false;
@@ -158,13 +158,13 @@ static void t_open_reports_the_saved_cut(ctest_t *test) {
     evhost_kit_reset();
     config = evhost_kit_config(&pair_application);
     CHECK(test, crash_at_commit_append(&seen));
-    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_OK);
     check_saved(test, &seen, 0);
     evhost_close(&kit_host);
     side = size_of(side_name());
     CHECK_EQ_U64(test, side, HEAD_BYTES + seen.size - seen.synced);
     CHECK(test, crash_at_commit_append(&seen));
-    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_OK);
     check_saved(test, &seen, side);
     CHECK(test, side_record_holds(side, seen.synced, seen.size - seen.synced));
 }
@@ -189,10 +189,10 @@ static void t_open_fails_unsaved_and_releases_the_lock(ctest_t *test) {
     CHECK(test, crash_at_commit_append(&seen));
     kit_clear_outlet();
     CHECK(test, simfs_fault(&kit_fs, &(simfs_fault_t){SIMFS_FAULT_FSYNC_IO, 1}));
-    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), EVHOST_UNSAVED);
+    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_UNSAVED);
     check_unsaved(test, &seen);
     CHECK_EQ_U64(test, size_of(side_name()), UINT64_MAX);
-    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_OK);
     check_saved(test, &seen, 0);
 }
 
@@ -203,17 +203,17 @@ static void t_a_disk_filled_by_others_gives_unsaved(ctest_t *test) {
     evhost_kit_reset();
     config = evhost_kit_config(&pair_application);
     CHECK(test, crash_at_commit_append(&seen));
-    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_OK);
     evhost_close(&kit_host);
     CHECK(test, crash_at_commit_append(&seen));
     CHECK(test, read_into(side_name(), g_wide, &side_size) && side_size > 0 && limit_free(0));
     kit_clear_outlet();
-    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), EVHOST_UNSAVED);
+    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_UNSAVED);
     check_unsaved(test, &seen);
     CHECK(test, read_into(side_name(), g_now, &side_after) && side_after == side_size);
     CHECK(test, memcmp(g_now, g_wide, side_size) == 0);
     CHECK(test, simfs_fault(&kit_fs, &(simfs_fault_t){SIMFS_FAULT_NONE, 0}));
-    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_OK);
     check_saved(test, &seen, side_size);
 }
 
@@ -238,7 +238,7 @@ static void floor_after_a_host_crash(ctest_t *test) {
     config = evhost_kit_config(&pair_application);
     CHECK(test, crash_at_commit_append(&seen));
     CHECK(test, limit_free(PAIR_FLOOR));
-    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_OK);
     check_saved(test, &seen, 0);
     CHECK_EQ_U64(test, kit_host.floor_bytes, PAIR_FLOOR);
 }
@@ -248,16 +248,16 @@ static void t_the_floor_leaves_room_for_one_saved_cut(ctest_t *test) {
     CHECK_EQ_U64(test, PAIR_CUT, 66680);
     floor_after_a_host_crash(test);
     evhost_kit_reset();
-    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_OK);
     evhost_close(&kit_host);
     CHECK(test, append_wide_group(&seen));
     CHECK_EQ_U64(test, seen.size - seen.synced, KIT_GROUP_BYTES);
     CHECK(test, limit_free(PAIR_FLOOR - PAIR_CUT));
-    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), EVHOST_UNSAVED);
+    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_UNSAVED);
     CHECK(test, event_unchanged());
     CHECK_EQ_U64(test, size_of(side_name()), HEAD_BYTES);
     CHECK(test, limit_free(PAIR_FLOOR));
-    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_OK);
     check_saved(test, &seen, HEAD_BYTES);
     CHECK_EQ_U64(test, report.torn_bytes, KIT_GROUP_BYTES);
 }
@@ -300,7 +300,7 @@ static void t_replay_never_reads_the_side_file(ctest_t *test) {
     evhost_kit_reset();
     config = evhost_kit_config(&pair_application);
     CHECK(test, crash_at_commit_append(&seen));
-    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_OK);
     evhost_close(&kit_host);
     CHECK(test, crash_at_commit_append(&seen));
     CHECK(test, size_of(side_name()) != UINT64_MAX);

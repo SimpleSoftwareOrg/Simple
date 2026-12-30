@@ -33,8 +33,8 @@ static bool effect_delivered_from(uint32_t first) {
 static void open_effect_and_close(ctest_t *test) {
     evhost_kit_reset();
     config = evhost_kit_config(&pair_application);
-    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_OK);
-    CHECK_EQ_I64(test, evhost_kit_ask(1, ACT_EFFECT), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_ask(1, ACT_EFFECT), EVHOST_OK);
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_OK);
     CHECK_EQ_U64(test, kit_outlet.effects, 1);
     effect_seq = kit_outlet.seen[0].seq;
@@ -54,7 +54,7 @@ static void expect_answer_lost(ctest_t *test, uint64_t redelivered) {
     pair_knob.started_refuse = false;
     kit_outlet.refuse_at = 0;
     config = evhost_kit_config(&pair_application);
-    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_OK);
     CHECK_EQ_U64(test, report.redelivered, redelivered);
     CHECK(test, !effect_delivered_from(first));
     CHECK_EQ_U64(test, kit_outlet.unknowns, 1);
@@ -75,7 +75,7 @@ static void t_a_pushed_answer_is_lost_when_a_start_group_outlet_is_refused(ctest
     open_effect_and_close(test);
     pair_knob.started_reply = true;
     kit_outlet.refuse_at = kit_outlet.count + 2u;
-    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), EVHOST_OUTLET);
+    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_OUTLET);
     CHECK(test, !evhost_is_open(&kit_host));
     expect_answered_in_memory(test);
     CHECK(test, kit_outlet.seen[kit_outlet.count - 1u].kind == DESK_REPLY && !kit_outlet.seen[kit_outlet.count - 1u].again);
@@ -87,7 +87,7 @@ static void t_a_pushed_answer_is_lost_when_start_group_refusals_hit_the_limit(ct
     open_effect_and_close(test);
     pair_knob.started_refuse = true;
     config.refusal_limit = 1;
-    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), EVHOST_REFUSALS);
+    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_REFUSALS);
     CHECK(test, !evhost_is_open(&kit_host));
     CHECK_EQ_U64(test, kit_outlet.unknowns, 1);
     CHECK_EQ_I64(test, kit_outlet.pushed, EVHOST_OK);
@@ -98,7 +98,7 @@ static void t_a_pushed_answer_is_lost_when_start_group_refusals_hit_the_limit(ct
 
 static void t_a_pushed_answer_is_lost_when_closed_before_the_first_run_commits(ctest_t *test) {
     open_effect_and_close(test);
-    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_OK);
     expect_answered_in_memory(test);
     CHECK_EQ_U64(test, evinbox_count(&kit_host.inboxes[FRONT]), 1);
     evhost_close(&kit_host);
@@ -113,16 +113,16 @@ static void leave_free(ctest_t *test, uint64_t free_bytes) {
 static void t_a_pushed_answer_is_lost_when_a_low_space_restart_finds_push_full(ctest_t *test) {
     evhost_kit_reset();
     config = evhost_kit_config(&pair_application);
-    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_OK);
-    CHECK_EQ_I64(test, evhost_kit_ask(1, ACT_EFFECT), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_ask(1, ACT_EFFECT), EVHOST_OK);
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_OK);
     effect_seq = kit_outlet.seen[0].seq;
-    CHECK_EQ_I64(test, evhost_kit_ask(2, ACT_QUIET), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_ask(2, ACT_QUIET), EVHOST_OK);
     leave_free(test, PAIR_STEP_MARK - 1u);
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_LOW_SPACE);
     evhost_close(&kit_host);
     kit_outlet.push_unknown = true;
-    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_OK);
     CHECK_EQ_U64(test, kit_outlet.unknowns, 1);
     CHECK_EQ_I64(test, kit_outlet.pushed, EVHOST_FULL);
     CHECK(test, kit_host.free_bytes < kit_host.step_mark && kit_host.step_mark < kit_host.push_mark);

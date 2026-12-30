@@ -127,12 +127,12 @@ static void t_nothing_is_left_after_a_look(ctest_t *test) {
             kit_made.fault = (made_fault)fault;
             scrub();
             for (uint32_t round = 0; round < 40; round++) {
-                keystore_kit_turn();
+                kit_turn();
                 simclock_advance(&kit_clock, 500);
             }
             for (uint32_t round = 0; round < LOOK_ROUNDS && kit_keystore.job.stage != KEYSTORE_IDLE; round++) {
                 simclock_advance(&kit_clock, 500);
-                keystore_kit_turn();
+                kit_turn();
             }
             CHECK_EQ_I64(test, kit_keystore.job.stage, KEYSTORE_IDLE);
             check_nothing(test);
@@ -151,7 +151,7 @@ static void t_the_sign_in_is_gone_as_soon_as_it_is_sent(ctest_t *test) {
     CHECK(test, keystore_kit_start());
     kit_made.fault_at = MADE_LOGIN;
     kit_made.fault = MADE_SILENT;
-    while (kit_made.asked[MADE_LOGIN] == 0) keystore_kit_turn();
+    while (kit_made.asked[MADE_LOGIN] == 0) kit_turn();
     CHECK_EQ_I64(test, kit_keystore.job.stage, KEYSTORE_ASK_TOKEN);
     CHECK(test, !left_in_driver());
 }
@@ -160,7 +160,7 @@ static void t_a_look_that_is_broken_off_leaves_nothing(ctest_t *test) {
     CHECK(test, keystore_kit_start());
     kit_made.piece = 1;
     kit_made.naps = 1;
-    while (kit_made.asked[MADE_VALUE] == 0 || kit_made.answer_sent + 20u < kit_made.answer_len) keystore_kit_turn();
+    while (kit_made.asked[MADE_VALUE] == 0 || kit_made.answer_sent + 20u < kit_made.answer_len) kit_turn();
     CHECK(test, left_in_driver());
     CHECK(test, piece_is_zero());
     kit_made.down = true;
@@ -173,8 +173,8 @@ static void t_a_wiped_driver_is_zero_and_closed(ctest_t *test) {
     CHECK(test, keystore_kit_start());
     kit_made.fault_at = MADE_LOGIN;
     kit_made.fault = MADE_SILENT;
-    keystore_kit_turn();
-    keystore_kit_turn();
+    kit_turn();
+    kit_turn();
     CHECK_EQ_U64(test, kit_made.open, 1);
     keystore_wipe(&kit_keystore);
     CHECK_EQ_U64(test, kit_made.open, 0);

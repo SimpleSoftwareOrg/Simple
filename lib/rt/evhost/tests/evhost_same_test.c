@@ -80,7 +80,7 @@ static same_tally compare_application(ctest_t *test, const ev_application *appli
     evhost_kit_reset();
     wide_reset();
     config = evhost_kit_config(application);
-    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
     for (uint16_t system = 0; system < kit_host.plan.system_count; system++) compare_system(system, &tally);
     evhost_close(&kit_host);
     return tally;

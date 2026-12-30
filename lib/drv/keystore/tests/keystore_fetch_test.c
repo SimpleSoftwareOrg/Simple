@@ -250,7 +250,7 @@ static void fetch_all_the_time(uint32_t first_ms, uint32_t later_ms) {
     while (now() < RUN_MS) {
         kit_made.slow_ms = now() % KEYSTORE_HOLD_WINDOW_MS < KEYSTORE_HOLD_WINDOW_MS - KEYSTORE_LIMIT_MS ? first_ms : later_ms;
         (void)fetch_and_mark();
-        keystore_kit_turn();
+        kit_turn();
         simclock_advance(&kit_clock, 1);
     }
 }

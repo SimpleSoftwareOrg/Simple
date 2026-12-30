@@ -22,7 +22,7 @@ static evhost_rc open_wide(const evhost_wait_kind *waits, uint16_t count) {
     config.wait_kinds = waits;
     config.wait_kind_count = count;
     if (count <= EVHOST_MAX_WAIT_KINDS && (waits != NULL || count == 0)) config.reserve_bytes = evhost_drain_bytes(&config);
-    return evhost_kit_open(&config, NULL);
+    return kit_open(&config, NULL);
 }
 
 static evhost_rc push_tick(uint16_t system, uint64_t value) {
@@ -191,7 +191,7 @@ static void t_a_waiting_close_is_written_when_the_host_closes(ctest_t *test) {
     evhost_close(&kit_host);
     CHECK(test, !kit_lock_held());
     wide_reset();
-    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
     CHECK_EQ_U64(test, wide_hall_state()->bulks, 1);
     CHECK(test, !kit_host.waits[VENUE].held);
 }

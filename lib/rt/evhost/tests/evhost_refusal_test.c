@@ -12,7 +12,7 @@ static void open_checked(ctest_t *test, uint16_t limit) {
     evhost_kit_reset();
     config = evhost_kit_config(&pair_application);
     config.refusal_limit = limit;
-    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
     kit_outlet.check_states = true;
 }
 
@@ -20,7 +20,7 @@ static void t_refusal_stores_the_input_and_one_refusal_delivered_as_an_outlet(ct
     evhost_ran ran;
     uint32_t count;
     open_checked(test, 4);
-    CHECK_EQ_I64(test, evhost_kit_ask(8, ACT_REFUSE), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_ask(8, ACT_REFUSE), EVHOST_OK);
     CHECK_EQ_I64(test, evhost_run(&kit_host, &ran), EVHOST_OK);
     CHECK_EQ_U64(test, ran.refused, 1);
     CHECK_EQ_U64(test, ran.outlets, 1);
@@ -38,7 +38,7 @@ static void t_refusal_stores_the_input_and_one_refusal_delivered_as_an_outlet(ct
 
 static void t_refusal_refolds_the_system_before_anything_is_delivered(ctest_t *test) {
     open_checked(test, 4);
-    CHECK_EQ_I64(test, evhost_kit_ask(8, ACT_REFUSE), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_ask(8, ACT_REFUSE), EVHOST_OK);
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_OK);
     CHECK_EQ_U64(test, kit_outlet.count, 1);
     CHECK(test, kit_outlet.seen[0].states_folded);
@@ -51,7 +51,7 @@ static void t_refusal_of_a_routed_input_comes_back_to_its_origin(ctest_t *test) 
     uint32_t refused_back = UINT32_MAX;
     uint32_t refused_front = UINT32_MAX;
     open_checked(test, 4);
-    CHECK_EQ_I64(test, evhost_kit_ask(REFUSED_VALUE, ACT_ORDER), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_ask(REFUSED_VALUE, ACT_ORDER), EVHOST_OK);
     CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
     for (uint32_t index = 0; index < kit_outlet.count; index++) {
         if (kit_outlet.seen[index].kind != EV_KIND_STEP_REFUSED) continue;
@@ -71,9 +71,9 @@ static void t_refusal_of_a_routed_input_comes_back_to_its_origin(ctest_t *test) 
 
 static void t_refusal_limit_stops_the_host_after_delivering(ctest_t *test) {
     open_checked(test, 2);
-    CHECK_EQ_I64(test, evhost_kit_ask(1, ACT_REFUSE), EVHOST_OK);
-    CHECK_EQ_I64(test, evhost_kit_ask(2, ACT_REFUSE), EVHOST_OK);
-    CHECK_EQ_I64(test, evhost_kit_ask(3, ACT_REPLY), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_ask(1, ACT_REFUSE), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_ask(2, ACT_REFUSE), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_ask(3, ACT_REPLY), EVHOST_OK);
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_OK);
     CHECK(test, evhost_is_open(&kit_host));
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_REFUSALS);
@@ -86,12 +86,12 @@ static void t_refusal_limit_stops_the_host_after_delivering(ctest_t *test) {
 
 static void t_refusal_count_starts_again_at_every_open(ctest_t *test) {
     open_checked(test, 2);
-    CHECK_EQ_I64(test, evhost_kit_ask(1, ACT_REFUSE), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_ask(1, ACT_REFUSE), EVHOST_OK);
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_OK);
     evhost_close(&kit_host);
-    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
     CHECK_EQ_U64(test, kit_host.refusals, 0);
-    CHECK_EQ_I64(test, evhost_kit_ask(2, ACT_REFUSE), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_ask(2, ACT_REFUSE), EVHOST_OK);
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_OK);
     CHECK(test, evhost_is_open(&kit_host));
 }

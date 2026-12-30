@@ -27,21 +27,21 @@ static const crash_input SECOND_INPUTS[] = {
 static void push_all(const crash_input *inputs, uint32_t count) {
     for (uint32_t index = 0; index < count; index++) {
         const crash_input *input = &inputs[index];
-        if (input->system == BACK) (void)evhost_kit_job(input->value);
-        if (input->system == FRONT) (void)evhost_kit_ask(input->value, input->act);
+        if (input->system == BACK) (void)kit_job(input->value);
+        if (input->system == FRONT) (void)kit_ask(input->value, input->act);
     }
 }
 
 void crash_first_process(void) {
     crash_config = evhost_kit_config(&pair_application);
     kit_outlet.push_unknown = true;
-    (void)evhost_kit_open(&crash_config, NULL);
+    (void)kit_open(&crash_config, NULL);
     push_all(FIRST_INPUTS, sizeof FIRST_INPUTS / sizeof FIRST_INPUTS[0]);
     (void)kit_drain(NULL);
     push_all(LAST_INPUTS, sizeof LAST_INPUTS / sizeof LAST_INPUTS[0]);
     (void)evhost_run(&kit_host, NULL);
     evhost_close(&kit_host);
-    (void)evhost_kit_open(&crash_config, NULL);
+    (void)kit_open(&crash_config, NULL);
     push_all(SECOND_INPUTS, sizeof SECOND_INPUTS / sizeof SECOND_INPUTS[0]);
     (void)kit_drain(NULL);
     evhost_close(&kit_host);
@@ -151,7 +151,7 @@ void crash_second_process(crash_findings *findings) {
     uint32_t count;
     crash_config = evhost_kit_config(&pair_application);
     memset(findings, 0, sizeof *findings);
-    findings->reopened = evhost_kit_open(&crash_config, NULL) == EVHOST_OK && kit_drain(NULL) == EVHOST_IDLE;
+    findings->reopened = kit_open(&crash_config, NULL) == EVHOST_OK && kit_drain(NULL) == EVHOST_IDLE;
     findings->states_match = kit_states_match();
     count = kit_walk();
     if (!findings->reopened || count == UINT32_MAX) return;

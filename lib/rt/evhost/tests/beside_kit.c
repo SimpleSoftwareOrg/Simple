@@ -109,7 +109,7 @@ const beside_states *beside_states_of(beside_box box) {
 }
 
 static bool wrote_before(void) {
-    if (kit_open_app(&pair_application) != EVHOST_OK || evhost_kit_ask(BESIDE_VALUE, ACT_ORDER) != EVHOST_OK) return false;
+    if (kit_open_app(&pair_application) != EVHOST_OK || kit_ask(BESIDE_VALUE, ACT_ORDER) != EVHOST_OK) return false;
     if (kit_drain(NULL) != EVHOST_IDLE) return false;
     evhost_close(&kit_host);
     kit_clear_outlet();
@@ -128,13 +128,13 @@ bool beside_start(beside_change change) {
     if (change == BESIDE_LOUD_FOLD) boxes[BESIDE_NEW].instances[FRONT][0].module = loud_clerk();
     config = beside_config(BESIDE_OLD);
     if (change == BESIDE_FEWER_SYSTEMS && !wrote_before()) return false;
-    return evhost_kit_open(&config, NULL) == EVHOST_OK;
+    return kit_open(&config, NULL) == EVHOST_OK;
 }
 
 static evhost_rc push_one(uint64_t value) {
     static const uint16_t acts[SORTS] = {ACT_REPLY, ACT_ORDER, ACT_EFFECT, ACT_QUIET, ACT_ORDER};
-    if (value % (SORTS + 1u) == SORTS) return evhost_kit_job(BESIDE_VALUE + value);
-    return evhost_kit_ask(BESIDE_VALUE + value, acts[value % SORTS]);
+    if (value % (SORTS + 1u) == SORTS) return kit_job(BESIDE_VALUE + value);
+    return kit_ask(BESIDE_VALUE + value, acts[value % SORTS]);
 }
 
 static bool went_on(evhost_rc result) {
@@ -225,7 +225,7 @@ static bool ended(beside_ending *end, evhost_beside *resume) {
     config.resume = resume;
     memset(end, 0, sizeof *end);
     kit_clear_outlet();
-    end->result = evhost_kit_open(&config, &report);
+    end->result = kit_open(&config, &report);
     keep_report(end, &report);
     if (end->result == EVHOST_OK && !(drained() && beside_traffic(0, AFTER) && drained())) return false;
     keep_ending(end);

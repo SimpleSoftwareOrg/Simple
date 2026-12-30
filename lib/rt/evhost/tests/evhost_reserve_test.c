@@ -17,7 +17,7 @@ static void open_wide(ctest_t *test, uint32_t group_extra) {
     wide_reset();
     config = evhost_kit_config(&wide_application);
     config.group_bytes += group_extra;
-    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
 }
 
 static evhost_rc push_tick(uint16_t system, uint64_t value) {

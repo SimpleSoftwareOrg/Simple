@@ -21,8 +21,8 @@ static uint32_t seen_before;
 static void open_with_one_ask(ctest_t *test) {
     evhost_kit_reset();
     config = evhost_kit_config(&pair_application);
-    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_OK);
-    CHECK_EQ_I64(test, evhost_kit_ask(1, ACT_REPLY), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_ask(1, ACT_REPLY), EVHOST_OK);
     CHECK(test, evinbox_sound(&kit_host.inboxes[FRONT]));
     CHECK(test, kit_read_file(file_before, sizeof file_before, &size_before));
     steps_before = simfs_steps(&kit_fs);
@@ -39,7 +39,7 @@ static void expect_stopped_untouched(ctest_t *test, evhost_rc result) {
     CHECK_EQ_MEM(test, file_after, size_after, file_before, size_before);
     CHECK_EQ_U64(test, kit_outlet.count, seen_before);
     CHECK_EQ_U64(test, evinbox_count(&kit_host.inboxes[FRONT]), 0);
-    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_OK);
     CHECK_EQ_U64(test, report.torn_bytes, 0);
     CHECK_EQ_U64(test, kit_count_kind(kit_walk(), FRONT, DESK_ASK), 0);
     CHECK(test, kit_states_match());
@@ -53,7 +53,7 @@ static void expect_both_stops(ctest_t *test, damage_fn damage) {
     expect_stopped_untouched(test, evhost_run(&kit_host, NULL));
     open_with_one_ask(test);
     damage(&kit_host.inboxes[FRONT]);
-    expect_stopped_untouched(test, evhost_kit_ask(2, ACT_QUIET));
+    expect_stopped_untouched(test, kit_ask(2, ACT_QUIET));
 }
 
 static void unaligned_first(evinbox *inbox) {
@@ -140,8 +140,8 @@ static void t_inbox_full_and_wrapped_inboxes_are_sound_and_run(ctest_t *test) {
     evinbox *inbox = &kit_host.inboxes[FRONT];
     evhost_kit_reset();
     CHECK_EQ_I64(test, kit_open_app(&pair_application), EVHOST_OK);
-    for (uint64_t value = 1; value <= FRONT_INBOX_INPUTS; value++) CHECK_EQ_I64(test, evhost_kit_ask(value, ACT_QUIET), EVHOST_OK);
-    CHECK_EQ_I64(test, evhost_kit_ask(99, ACT_QUIET), EVHOST_FULL);
+    for (uint64_t value = 1; value <= FRONT_INBOX_INPUTS; value++) CHECK_EQ_I64(test, kit_ask(value, ACT_QUIET), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_ask(99, ACT_QUIET), EVHOST_FULL);
     CHECK(test, evinbox_sound(inbox));
     for (uint32_t cycle = 0; cycle < 15; cycle++) {
         evinbox_take(inbox);
@@ -167,7 +167,7 @@ static void t_inbox_damage_seen_by_a_push_in_deliver_stops_the_next_run(ctest_t 
     CHECK(test, !evhost_is_open(&kit_host));
     CHECK_EQ_U64(test, simfs_steps(&kit_fs), steps_before);
     CHECK_EQ_U64(test, kit_file_size(), size);
-    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_OK);
     CHECK_EQ_U64(test, kit_count_kind(kit_walk(), FRONT, DESK_ASK), 1);
     CHECK(test, kit_states_match());
 }
