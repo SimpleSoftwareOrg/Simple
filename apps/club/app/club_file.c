@@ -34,4 +34,5 @@ const evhost_config club_file_host = {
     .group_steps = CLUB_GROUP_STEPS,
     .wait_kinds = club_waits,
     .wait_kind_count = CLUB_HOST_WAITS,
+    .head_cap = CLUB_HEAD_ROWS,
 };

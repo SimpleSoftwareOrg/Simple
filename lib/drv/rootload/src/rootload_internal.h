@@ -34,5 +34,6 @@ __attribute__((warn_unused_result)) uint32_t rootload_user(void);
 __attribute__((warn_unused_result)) bool rootload_text(int32_t file, char *text, size_t *length);
 void rootload_shut(int32_t file);
 __attribute__((warn_unused_result)) bool rootload_say(rootload *load, rootload_told told);
+__attribute__((warn_unused_result)) rootapp_host rootload_given(const rootload *load, const rootload_host *host);
 
 #endif

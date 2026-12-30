@@ -66,45 +66,66 @@ static void moved_line(const cwm_input *input, cwm_expect *expect, const moved_c
     cwm_append(expect, "\n");
 }
 
+typedef struct collect_state {
+    int64_t night;
+    int64_t balance;
+    uint32_t taken;
+    bool seen;
+    bool more;
+} collect_state;
+
+static bool record_moved_count(const money_ledger_shared_ledger *ledger, uint32_t index, moved_count *held,
+                               collect_state *state) {
+    if (index >= LEDGER_SHARED_COUNTS_CAP || ledger->counts[index].night < state->night) return true;
+    if (state->taken == COUNTS_SHOWN) {
+        state->more = true;
+        return false;
+    }
+    held[state->taken] = (moved_count){.count = index + 1u,
+                                       .now = (int64_t)ledger->counts[index].counted_cents - state->balance,
+                                       .follows = state->seen};
+    state->taken++;
+    return true;
+}
+
 static uint32_t collect(const cwm_input *input, uint32_t entry, moved_count *held, bool *more) {
     const money_ledger_shared_ledger *ledger = input->ledger;
-    int64_t night = ledger->entries[entry - 1u].night;
-    int64_t balance = 0;
-    uint32_t taken = 0;
-    bool seen = false;
-    *more = false;
+    collect_state state = {.night = ledger->entries[entry - 1u].night};
     for (uint32_t slot = 0; slot < lines_used(ledger); slot++) {
         uint16_t line = ledger->order[slot];
-        uint32_t index = (uint32_t)(line - LEDGER_SHARED_ORDER_COUNT_BASE);
         if (line < LEDGER_SHARED_ORDER_COUNT_BASE) {
-            balance += signed_cents(&ledger->entries[line]);
-            if ((uint32_t)line + 1u == entry) seen = true;
-        } else if (index < LEDGER_SHARED_COUNTS_CAP && ledger->counts[index].night >= night) {
-            if (taken == COUNTS_SHOWN) { *more = true; break; }
-            held[taken] = (moved_count){.count = index + 1u, .now = (int64_t)ledger->counts[index].counted_cents - balance, .follows = seen};
-            taken++;
+            state.balance += signed_cents(&ledger->entries[line]);
+            if ((uint32_t)line + 1u == entry) state.seen = true;
+        } else if (!record_moved_count(ledger, (uint32_t)(line - LEDGER_SHARED_ORDER_COUNT_BASE), held, &state)) {
+            break;
         }
     }
-    return taken;
+    *more = state.more;
+    return state.taken;
+}
+
+static void put_moved_lines(const cwm_input *input, cwm_expect *block, const moved_count *held, uint32_t taken) {
+    uint32_t entry = input->answered->subject;
+    bool voiding = input->answered->call.ticket.tool == MONEY_TOOL_VOID_CASH_ENTRY;
+    const money_ledger_shared_record *record = &input->ledger->entries[entry - 1u];
+    int64_t effect = record->direction == LEDGER_SHARED_OUT ? -(int64_t)record->amount_cents : (int64_t)record->amount_cents;
+    for (uint32_t index = 0; index < taken; index++) {
+        int64_t before = voiding ? held[index].now - effect : held[index].now + effect;
+        if (held[index].follows && before != held[index].now) moved_line(input, block, &held[index], before);
+    }
 }
 
 void cwm_moved(const cwm_input *input, cwm_expect *expect) {
     static moved_count held[COUNTS_SHOWN];
     static cwm_expect block;
     uint32_t entry = input->answered->subject;
-    bool voiding = input->answered->call.ticket.tool == MONEY_TOOL_VOID_CASH_ENTRY;
-    const money_ledger_shared_record *record = &input->ledger->entries[entry - 1u];
-    int64_t effect = record->direction == LEDGER_SHARED_OUT ? -(int64_t)record->amount_cents : (int64_t)record->amount_cents;
     bool more = false;
     uint32_t taken = 0;
     block.length = 0;
     expect->moved[0] = 0;
     if ((input->answered->flags & 2u) == 0u || input->answered->call.ticket.tool == MONEY_TOOL_RECORD_CASH_COUNT) return;
     taken = collect(input, entry, held, &more);
-    for (uint32_t index = 0; index < taken; index++) {
-        int64_t before = voiding ? held[index].now - effect : held[index].now + effect;
-        if (held[index].follows && before != held[index].now) moved_line(input, &block, &held[index], before);
-    }
+    put_moved_lines(input, &block, held, taken);
     if (more) cwm_append(&block, "Other counts after it may have changed too; see list_cash_counts.\n");
     memcpy(expect->moved, block.text, block.length);
     expect->moved[block.length] = 0;

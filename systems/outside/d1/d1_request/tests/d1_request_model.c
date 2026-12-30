@@ -149,6 +149,19 @@ static bool changed_params(model_request *out, const outcall_go *outgoing) {
     return true;
 }
 
+static size_t append_quoted_id(char *list, size_t len, const uint8_t identity[D1_ID_BYTES], bool comma) {
+    if (comma) {
+        list[len] = ',';
+        len++;
+    }
+    list[len] = '"';
+    len++;
+    len += d1_request_model_uuid(identity, list + len);
+    list[len] = '"';
+    len++;
+    return len;
+}
+
 static bool missing_params(model_request *out, const outside_venue_venue *venue, const outcall_go *outgoing) {
     static uint8_t ids[MISSING_MOST][D1_ID_BYTES];
     static char list[LIST_ROOM];
@@ -160,15 +173,7 @@ static bool missing_params(model_request *out, const outside_venue_venue *venue,
     list[len] = '[';
     len++;
     for (size_t place = 0; place < got && memcmp(ids[place], missing.upto, D1_ID_BYTES) <= 0; place++) {
-        if (place > 0) {
-            list[len] = ',';
-            len++;
-        }
-        list[len] = '"';
-        len++;
-        len += d1_request_model_uuid(ids[place], list + len);
-        list[len] = '"';
-        len++;
+        len = append_quoted_id(list, len, ids[place], place > 0);
     }
     if (len == 1) return false;
     list[len] = ']';

@@ -141,10 +141,19 @@ static bool entry_accepted(const model *held, const money_ledger_entry_added *fi
     return fixed->entry == held->n_entries + 1u && held->n_entries < MODEL_ENTRIES && entry_fact_ok(fixed);
 }
 
-void model_entry_fact(model *held, const model_input *input, const money_ledger_entry_added *fixed) {
-    model_entry *entry;
+static void store_entry_text(model *held, model_text *text, const model_input *input, const money_ledger_entry_added *fixed) {
     bool text_fits = fixed->counterparty_bytes <= 32 && fixed->note_bytes <= 768 &&
                      input->tail_length == (uint32_t)fixed->counterparty_bytes + fixed->note_bytes;
+    if (!text_fits) {
+        refuse_text(held, text);
+        return;
+    }
+    keep_text(held, text, input, fixed->counterparty_bytes);
+    mark_partial(text, fixed->text_missing);
+}
+
+void model_entry_fact(model *held, const model_input *input, const money_ledger_entry_added *fixed) {
+    model_entry *entry;
     if (fixed->entry <= held->n_entries) return;
     if (!entry_accepted(held, fixed)) {
         bump(&held->n_rejected);
@@ -155,12 +164,7 @@ void model_entry_fact(model *held, const model_input *input, const money_ledger_
     held->n_entries++;
     *entry = entry_of(fixed, input->time_us);
     link_replacement(held, fixed->replaces, fixed->entry);
-    if (!text_fits) {
-        refuse_text(held, &entry->text);
-        return;
-    }
-    keep_text(held, &entry->text, input, fixed->counterparty_bytes);
-    mark_partial(&entry->text, fixed->text_missing);
+    store_entry_text(held, &entry->text, input, fixed);
 }
 
 static bool void_accepted(const model *held, const money_ledger_entry_voided *fixed) {

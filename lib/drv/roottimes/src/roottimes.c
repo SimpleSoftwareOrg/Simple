@@ -86,12 +86,14 @@ void root_times_start(const root_crew *crew, bool wanted) {
 
 static void live(const root_crew *crew, timelife_kind kind) {
     const ports_kfs_t *data = &crew->memory->data;
+    const root_times *watch = &crew->memory->times;
     timelife life = {.kind = kind & UINT8_MAX, .ended = TIMEROW_WHOLE};
     size_t bytes = 0;
     ports_kfs_err_t looked = data->ops->read_all(data->ctx, core_str_from_cstr(EVENTS), NULL, 0, &bytes);
     if (looked == PORTS_KFS_OK || looked == PORTS_KFS_E_TOO_BIG) life.log_bytes = bytes;
-    memcpy(life.host, crew->memory->times.version, sizeof life.host);
-    memcpy(life.application, crew->memory->times.version, sizeof life.application);
+    memcpy(life.host, watch->version, sizeof life.host);
+    memcpy(life.application, watch->version, sizeof life.application);
+    if (watch->application.len > 0) timelife_digits(life.application, watch->application);
     reqtime_live(&crew->memory->times.times, &life);
 }
 

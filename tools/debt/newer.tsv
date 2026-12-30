@@ -837,7 +837,6 @@
 1	1000000	magic-literal	//systems/posting/editorial/posting_view:posting_view	systems/posting/editorial/posting_view/src/posting_view_waiting.c		{}
 1	2	magic-literal	//systems/posting/editorial/posts:posts	systems/posting/editorial/posts/src/posts_glue.c		{}
 3	4	magic-literal	//systems/posting/editorial/pub_follow:pub_follow	systems/posting/editorial/pub_follow/src/pub_follow_glue.c		{}
-2	3	magic-literal	//systems/posting/editorial/publications:publications	systems/posting/editorial/publications/src/publications_glue.c		{}
 3	4	magic-literal	//systems/posting/editorial/schedule:schedule	systems/posting/editorial/schedule/src/schedule_glue.c		{}
 2	3	magic-literal	//systems/posting/editorial/week_batch:week_batch	systems/posting/editorial/week_batch/src/week_batch_glue.c		{}
 1	2	magic-literal	//systems/posting/shared/switch_list:switch_list	systems/posting/shared/switch_list/src/switch_list_order.c		{}

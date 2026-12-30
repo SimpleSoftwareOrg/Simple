@@ -19,10 +19,12 @@ static bool pairs_by_card(const money_sales_shared_kept *receipt) {
 
 static void list_fiscal(const money_sales_shared_sales *sales, cardpay_match *match) {
     const money_sales_shared_night *record = money_sales_shared_night_of(sales, match->night);
-    size_t listed;
+    size_t given;
+    uint32_t listed;
     uint32_t kept = 0;
     if (record == NULL) return;
-    listed = money_sales_shared_night_receipts(sales, match->night, match->fiscal, CARDPAY_NIGHT_RECEIPTS_MAX);
+    given = money_sales_shared_night_receipts(sales, match->night, match->fiscal, CARDPAY_NIGHT_RECEIPTS_MAX);
+    listed = core_at_most_u32(given, CARDPAY_NIGHT_RECEIPTS_MAX);
     for (size_t position = 0; position < listed; position++) {
         if (!pairs_by_card(match->fiscal[position])) continue;
         match->fiscal[kept] = match->fiscal[position];
