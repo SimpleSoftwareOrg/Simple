@@ -52,7 +52,7 @@ static evwire_finding unresolved(evwire_walk *walk, uint16_t kind, uint16_t othe
     return evwire_fail(walk, EVWIRE_SLOT, kind, other);
 }
 
-static evwire_finding slot_row(evwire_walk *walk, const evwire_row *row) {
+evwire_finding evwire_slot_row(evwire_walk *walk, const evwire_row *row) {
     const ev_module *module = walk->module;
     uint16_t slot = row->kind % EV_SCOPE_KINDS;
     if (!evwire_is_slot(row->kind)) return EVWIRE_OK;
@@ -148,7 +148,7 @@ static evwire_finding slots_resolve(evwire_walk *walk) {
 static evwire_finding instance_slots(const evwire_visit *visit) {
     evwire_walk *walk = visit->walk;
     evwire_finding finding;
-    walk->row_rule = slot_row;
+    walk->row_mode = EVWIRE_CHECK_SLOT;
     finding = evwire_instance_rows(visit);
     for (uint16_t bind = 0; finding == EVWIRE_OK && bind < walk->instance_decl->bind_count; bind++) {
         finding = bind_holds(walk, bind);

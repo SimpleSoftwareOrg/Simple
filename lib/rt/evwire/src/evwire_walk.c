@@ -19,7 +19,7 @@ void evwire_report_clear(evwire_report *report) {
 void evwire_walk_start(evwire_walk *walk, const evwire_args *args) {
     walk->application = args == NULL ? NULL : args->application;
     walk->mode = args == NULL ? EVWIRE_STRICT : args->mode;
-    walk->row_rule = NULL;
+    walk->row_mode = EVWIRE_CHECK_NONE;
     walk->system_decl = NULL;
     walk->subsystem_decl = NULL;
     walk->instance_decl = NULL;
@@ -157,16 +157,30 @@ evwire_finding evwire_each_instance(evwire_walk *walk, evwire_visitor visitor) {
     return EVWIRE_OK;
 }
 
+static evwire_finding apply_row(evwire_walk *walk, const evwire_row *row) {
+    switch (walk->row_mode) {
+        case EVWIRE_CHECK_ARG: return evwire_row_arg(walk, row);
+        case EVWIRE_CHECK_CAPS: return evwire_row_caps(walk, row);
+        case EVWIRE_CHECK_UNKNOWN: return evwire_unknown_row(walk, row);
+        case EVWIRE_CHECK_MISMATCH: return evwire_mismatch_row(walk, row);
+        case EVWIRE_CHECK_RUNTIME: return evwire_runtime_row(walk, row);
+        case EVWIRE_CHECK_CROSSING: return evwire_crossing_row(walk, row);
+        case EVWIRE_CHECK_SLOT: return evwire_slot_row(walk, row);
+        case EVWIRE_CHECK_NONE:
+        default: return EVWIRE_OK;
+    }
+}
+
 static evwire_finding handler_rows(evwire_walk *walk) {
     const ev_module *module = walk->module;
     for (uint16_t handler = 0; handler < module->handler_count; handler++) {
         evwire_row row;
         evwire_finding finding;
         evwire_handler_row(module, handler, &row);
-        finding = walk->row_rule(walk, &row);
+        finding = apply_row(walk, &row);
         for (uint16_t emit = 0; finding == EVWIRE_OK && emit < module->handlers[handler].emit_count; emit++) {
             evwire_emit_row(module, handler, emit, &row);
-            finding = walk->row_rule(walk, &row);
+            finding = apply_row(walk, &row);
         }
         if (finding != EVWIRE_OK) return finding;
     }
@@ -180,7 +194,7 @@ static evwire_finding selector_rows(evwire_walk *walk) {
             evwire_row row;
             evwire_finding finding;
             evwire_fold_row(module, selector, fold, &row);
-            finding = walk->row_rule(walk, &row);
+            finding = apply_row(walk, &row);
             if (finding != EVWIRE_OK) return finding;
         }
     }
@@ -190,14 +204,14 @@ static evwire_finding selector_rows(evwire_walk *walk) {
 evwire_finding evwire_instance_rows(const evwire_visit *visit) {
     evwire_walk *walk = visit->walk;
     evwire_finding finding;
-    if (walk->module == NULL || walk->row_rule == NULL) return EVWIRE_OK;
+    if (walk->module == NULL || walk->row_mode == EVWIRE_CHECK_NONE) return EVWIRE_OK;
     finding = handler_rows(walk);
     if (finding != EVWIRE_OK) return finding;
     return selector_rows(walk);
 }
 
-evwire_finding evwire_each_row(evwire_walk *walk, evwire_row_rule rule) {
-    walk->row_rule = rule;
+evwire_finding evwire_each_row(evwire_walk *walk, evwire_row_mode mode) {
+    walk->row_mode = mode;
     return evwire_each_instance(walk, evwire_instance_rows);
 }
 
