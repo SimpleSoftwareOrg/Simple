@@ -4,7 +4,7 @@
 
 #include "apps/club/reads/club_reads.h"
 
-enum { DIFF_PASSES = 0, DIFF_ASKS = 1, DIFF_ERROR = 2, DIFF_REFUSED = 3, DIFF_ARGUMENTS = 3 };
+enum { DIFF_PASSES = 0, DIFF_ASKS = 1, DIFF_ERROR = 2, DIFF_AFTER_ARG = 2, DIFF_REFUSED = 3, DIFF_ARGUMENTS = 3 };
 
 static char before_bytes[CLUB_READS_BYTES];
 static char after_bytes[CLUB_READS_BYTES];
@@ -46,6 +46,6 @@ int main(int argc, char **argv) {
     core_str_t before;
     core_str_t after;
     if (argc != DIFF_ARGUMENTS) return DIFF_ERROR;
-    if (!read_answers(argv[1], before_bytes, &before) || !read_answers(argv[2], after_bytes, &after)) return DIFF_ERROR;
+    if (!read_answers(argv[1], before_bytes, &before) || !read_answers(argv[DIFF_AFTER_ARG], after_bytes, &after)) return DIFF_ERROR;
     return codes[club_reads_compare(before, after, &teller)];
 }

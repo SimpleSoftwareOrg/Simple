@@ -623,16 +623,6 @@
 1	0	kept-stack-address	//systems/venue/staff/ask_shifts:ask_shifts_fuzz	systems/venue/staff/ask_shifts/tests/ask_shifts_fuzz.c	run_structured	{"callee":"model_expect_of","into":"static storage","parameter":3,"path":["systems/venue/staff/ask_shifts/tests/ask_shifts_fuzz.c run_structured","systems/venue/staff/ask_shifts/tests/ask_shifts_model.c model_expect_of"]}
 1	0	kept-stack-address	//systems/venue/staff/labourwatch:labourwatch_direct_test	systems/venue/staff/labourwatch/tests/labourwatch_direct_test.c	tick_matches_model	{"callee":"model_tick","into":"static storage","parameter":1,"path":["systems/venue/staff/labourwatch/tests/labourwatch_direct_test.c tick_matches_model","systems/venue/staff/labourwatch/tests/labourwatch_model_tick.c model_tick","systems/venue/staff/labourwatch/tests/labourwatch_model_tick.c scene_of"]}
 1	0	kept-stack-address	//systems/venue/staff/labourwatch:labourwatch_fuzz	systems/venue/staff/labourwatch/tests/labourwatch_fuzz.c	deliver_tick	{"callee":"model_tick","into":"static storage","parameter":1,"path":["systems/venue/staff/labourwatch/tests/labourwatch_fuzz.c deliver_tick","systems/venue/staff/labourwatch/tests/labourwatch_model_tick.c model_tick","systems/venue/staff/labourwatch/tests/labourwatch_model_tick.c scene_of"]}
-1	2	magic-literal	//apps/club/app:club_shape_diff	apps/club/app/club_shape_diff.c		{}
-1	2	magic-literal	//apps/club/app:club_shape_print	apps/club/app/club_shape_print.c		{}
-1	2	magic-literal	//apps/club/app:shape	apps/club/app/club_shape_compare.c		{}
-1	2	magic-literal	//apps/club/clubd/press_ask:press_ask	apps/club/clubd/press_ask/src/press_ask_sheet.c		{}
-6	127	magic-literal	//apps/club/clubd/press_ask:press_ask	apps/club/clubd/press_ask/src/press_ask_text.c		{}
-6	8	magic-literal	//apps/club/clubd/press_ends:press_ends	apps/club/clubd/press_ends/press_ends.c		{}
-2	15	magic-literal	//apps/club/clubd:status	apps/club/clubd/clubd_states.c		{}
-4	4	magic-literal	//apps/club/clubd:status	apps/club/clubd/clubd_status_main.c		{}
-1	2	magic-literal	//apps/club/reads:club_reads_diff	apps/club/reads/club_reads_diff.c		{}
-4	3	magic-literal	//apps/club/venue:venue	apps/club/venue/src/club_venue_settings.c		{}
 1	90	magic-literal	//apps/demo/exit:bench	apps/demo/exit/bench/bench_probe.c		{}
 1	10	magic-literal	//apps/demo/exit:demo_bench	apps/demo/exit/bench/demo_bench.c		{}
 1	26	magic-literal	//apps/demo/exit:load	apps/demo/exit/load/demo_load.c		{}
