@@ -19,7 +19,7 @@ typedef struct cases_ask_work {
 
 static bool envelope_holds(const call_request *call) {
     if (call->ticket.tool > CALL_TOOL_MAX || call->ticket.reserved != 0u || call->args_bytes > CALL_ARGS_MAX) return false;
-    if (call->ticket.caller < CALL_CALLER_PERSON || call->ticket.caller > CALL_CALLER_LOGGED) return false;
+    if (call->ticket.caller < CALL_CALLER_PERSON || call->ticket.caller > CALL_CALLER_MAX) return false;
     if (call->address.system < 1u || call->address.system > CALL_SYSTEM_MAX) return false;
     return call->address.slot >= 1u && call->address.slot <= CALL_SLOT_MAX;
 }

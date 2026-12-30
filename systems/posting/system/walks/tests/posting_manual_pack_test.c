@@ -179,7 +179,7 @@ static void t_a_waiting_pack_is_never_called_a_lost_answer(ctest_t *test) {
     CHECK(test, manual_pack_says(manual_pack_waiting, "action=manual_skip do=the post has a newer text, do not post this one"));
     CHECK(test, manual_pack_says(manual_pack_waiting, "settle the older text first, its row in waiting says how; then plan this one"));
     CHECK(test, manual_pack_says(manual_pack_show, "not settled: an older text of this post still waits in its pack"));
-    CHECK(test, !manual_pack_says(manual_pack_waiting, "still looking") && !manual_pack_says(manual_pack_show, "answer was lost"));
+    CHECK(test, !manual_pack_says(manual_pack_waiting, "still looking") && !manual_pack_says(manual_pack_show, "gave no clear answer"));
     manual_pack_check_no_old_step(test);
 }
 

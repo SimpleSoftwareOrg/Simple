@@ -6,7 +6,7 @@
 static desk_ask_bench desk_ask_audit_report_ids_bench;
 
 static void desk_ask_audit_report_ids_expect(ctest_t *test, const char *args) {
-    desk_ask_bench_call call = {.tool = 1u, .caller = 2u, .person = DESK_ASK_BENCH_WORKER,
+    desk_ask_bench_call call = {.tool = 1u, .caller = 4u, .person = DESK_ASK_BENCH_WORKER,
                                 .conn = 1u, .args = args};
     assist_desk_audited audit;
     CHECK(test, desk_ask_bench_open(&desk_ask_audit_report_ids_bench));

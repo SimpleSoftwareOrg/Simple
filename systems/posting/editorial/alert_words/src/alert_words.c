@@ -143,7 +143,7 @@ static const char STOP_ACTIONS[12][POSTING_ALERT_STOP_ACTION_BYTES] = {
     "Check the guest and network, then clear the stop."
 };
 
-static const char LOST_ANSWER_POST[] = "the channel's answer was lost; the post may be online";
+static const char LOST_ANSWER_POST[] = "the channel gave no clear answer; the post may be online";
 static const char LOST_ANSWER_EDIT[] = "the channel's answer was lost; the old text is online, the new one may be";
 static const char SEEN_NOT_FOUND[] = "the channel does not find this message, but a person saw it: look there";
 

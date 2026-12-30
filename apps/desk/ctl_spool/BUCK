@@ -20,7 +20,6 @@ c_library(
         "//apps/desk/ctl_status:ctl_status",
         "//lib/base/core:core",
         "//lib/base/ports:ports",
-        "//systems/desk/work/evidence:evidence",
         "//systems/desk/work/site_rest:site_rest",
     ],
     visibility = ["PUBLIC"],

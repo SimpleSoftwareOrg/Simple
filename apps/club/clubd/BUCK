@@ -76,7 +76,6 @@ c_library(
         "clubd_page_system.h",
     ],
     deps = [
-        "//apps/club/clubd/figures:figures",
         "//apps/club/face/keycard:keycard",
         "//systems/front/system:table",
         "//systems/money/money/view_month:view_month",
@@ -103,6 +102,7 @@ c_library(
         "//systems/venue/shared/venue_calendar:venue_calendar",
     ],
     exported_deps = [
+        "//apps/club/clubd/figures:figures",
         "//apps/club/clubd/plan:plan",
         "//apps/club/clubd/press:press",
         "//apps/club/clubd/press_ends:press_ends",

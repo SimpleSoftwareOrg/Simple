@@ -38,11 +38,13 @@ static core_str_t ports_audience(void *context) {
 static root_page_times ports_times(void *context) {
     const root_memory *memory = context;
     const root_times *times = &memory->times;
-    return (root_page_times){.sums = &times->times.follow.sums, .version = {times->version, times->versioned ? sizeof times->version : 0},
-                             .known = times->running && reqtime_caught_up(&times->times)};
+    const core_str_t version = {times->version, times->versioned ? sizeof times->version : 0};
+    const bool known = times->running && reqtime_caught_up(&times->times);
+    return (root_page_times){.sums = &times->times.follow.sums, .version = version, .known = known};
 }
 
 root_page_ports root_pages_ports(root_memory *memory, const root_world *world) {
     return (root_page_ports){.context = memory, .state = ports_state, .system = ports_system, .events = ports_events, .push = ports_push,
-                             .store_serves = ports_store_serves, .audience = ports_audience, .times = ports_times, .mono = world->mono, .random = world->random};
+                             .store_serves = ports_store_serves, .audience = ports_audience, .times = ports_times,
+                             .mono = world->mono, .random = world->random};
 }

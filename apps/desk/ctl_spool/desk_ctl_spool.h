@@ -8,7 +8,6 @@
 #include "apps/desk/app/desk_app.h"
 #include "apps/desk/ctl_cfg/desk_ctl_cfg.h"
 #include "apps/desk/ctl_status/desk_ctl_status.h"
-#include "systems/desk/work/evidence/evidence.h"
 #include "systems/desk/work/site_rest/site_rest.h"
 
 typedef struct desk_ctl_clear_req {
@@ -61,8 +60,7 @@ typedef struct desk_ctl_pending_clear {
 
 enum {
     DESK_CTL_REFUSAL_RING_CAP = 256,
-    DESK_CTL_SETTINGS_REASON_MAX = 128,
-    DESK_CTL_EVIDENCE_ITEMS_MAX = 64
+    DESK_CTL_SETTINGS_REASON_MAX = 128
 };
 
 typedef struct desk_ctl_status_obs {
@@ -140,7 +138,6 @@ typedef struct desk_ctl_state {
     char status_site_buf[1024];
     ports_kfs_dirent_t spool_list[DESK_CTL_SPOOL_LIST_CAP];
     site_rest_item_info open_items[SITE_REST_MAX_ITEMS];
-    evidence_item ev_items[DESK_CTL_EVIDENCE_ITEMS_MAX];
 } desk_ctl_state;
 
 __attribute__((warn_unused_result)) const char *desk_ctl_request_name(uint8_t kind);
