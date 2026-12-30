@@ -4,7 +4,7 @@
 #include "lib/view/rows/rows.h"
 #include "systems/posting/assist/desk_setup/src/desk_setup_internal.h"
 
-static const char DESK_SETUP_DIGITS[10] = "0123456789";
+enum { DESK_SETUP_NUMBER_ROOM = sizeof "18446744073709551615" };
 
 bool desk_setup_all_zero(const uint8_t *bytes, size_t count) {
     for (size_t idx = 0u; idx < count; idx++) {
@@ -47,29 +47,8 @@ bool desk_setup_valid_playbook_name(core_str_t text) {
     return true;
 }
 
-static uint8_t desk_setup_hex_digit(unsigned char byte) {
-    uint32_t value = 255u;
-    uint8_t out = 255u;
-    if (byte >= '0' && byte <= '9') value = (uint32_t)byte - '0';
-    if (byte >= 'a' && byte <= 'f') value = (uint32_t)byte - 'a' + 10u;
-    memcpy(&out, &value, 1u);
-    return out;
-}
-
 bool desk_setup_parse_hex_hash(core_str_t text, uint8_t out[ASSIST_HASH_BYTES]) {
-    if (text.ptr == NULL || text.len != ASSIST_HASH_BYTES * 2u) return false;
-    for (size_t idx = 0u; idx < ASSIST_HASH_BYTES; idx++) {
-        unsigned char first = 0u, second = 0u;
-        uint32_t combined;
-        memcpy(&first, text.ptr + idx * 2u, 1u);
-        memcpy(&second, text.ptr + idx * 2u + 1u, 1u);
-        uint8_t high_nib = desk_setup_hex_digit(first);
-        uint8_t low_nib = desk_setup_hex_digit(second);
-        if (high_nib == 255u || low_nib == 255u) return false;
-        combined = ((uint32_t)high_nib << 4) | (uint32_t)low_nib;
-        memcpy(&out[idx], &combined, 1u);
-    }
-    return !desk_setup_all_zero(out, ASSIST_HASH_BYTES);
+    return core_hex_read(out, text, ASSIST_HASH_BYTES) && !desk_setup_all_zero(out, ASSIST_HASH_BYTES);
 }
 
 typedef struct desk_setup_reply_ctx {
@@ -134,18 +113,11 @@ void desk_setup_buf_cstr(desk_setup_buf *buf, const char *text) {
 }
 
 void desk_setup_buf_u64(desk_setup_buf *buf, uint64_t value) {
-    char digits[20];
-    size_t count = 0u;
-    if (value == 0u) { desk_setup_buf_raw(buf, "0", 1u); return; }
-    while (value > 0u && count < sizeof digits) {
-        digits[count] = DESK_SETUP_DIGITS[value % 10u];
-        count += 1u;
-        value /= 10u;
-    }
-    while (count > 0u) {
-        count -= 1u;
-        desk_setup_buf_raw(buf, &digits[count], 1u);
-    }
+    char room[DESK_SETUP_NUMBER_ROOM];
+    core_buf_t digits;
+    CORE_BUF_START(&digits, room);
+    core_buf_put_u64(&digits, value);
+    for (size_t idx = 0u; idx < core_buf_len(&digits); idx++) desk_setup_buf_raw(buf, &room[idx], 1u);
 }
 
 void desk_setup_buf_kv(desk_setup_buf *buf, const char *label, uint64_t value) {

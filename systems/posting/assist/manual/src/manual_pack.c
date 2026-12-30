@@ -5,6 +5,8 @@
 
 #include "systems/posting/assist/manual/src/manual_internal.h"
 
+enum { FIELDS_TITLE_AND_BODY = 2, CHECKS_WITH_IMAGES = MANUAL_CHECK_MAX, CHECKS_WITHOUT_IMAGES = MANUAL_CHECK_MAX - 1 };
+
 typedef struct manual_pack_ctx {
     const manual_state *state;
     const manual_pack_req *request;
@@ -135,7 +137,7 @@ static bool format_title_part(const manual_pack_ctx *ctx, const post_limits *lim
     }
     ctx->pack_view->title.offset = 0;
     ctx->pack_view->title.length = title_res.length;
-    ctx->pack_view->field_count = 2;
+    ctx->pack_view->field_count = FIELDS_TITLE_AND_BODY;
     merge_text_flags(ctx->pack_view, &title_res);
     return true;
 }
@@ -161,7 +163,7 @@ static bool format_pack_fields(const manual_pack_ctx *ctx, post_limits *limits) 
 }
 
 static bool fill_checklist(manual_pack_buf *buf, manual_pack_view *pack_view) {
-    uint8_t needed = pack_view->image_count > 0 ? 4u : 3u;
+    uint8_t needed = pack_view->image_count > 0 ? CHECKS_WITH_IMAGES : CHECKS_WITHOUT_IMAGES;
     uint8_t cursor = 0;
     if (buf->checklist == NULL || buf->checklist_cap < needed) {
         return fail_pack(pack_view, ASSIST_REJECTED_BAD_FIELD, POST_ERR_SPACE);

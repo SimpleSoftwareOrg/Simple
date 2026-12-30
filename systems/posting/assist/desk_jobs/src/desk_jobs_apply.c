@@ -5,6 +5,8 @@
 
 #include "systems/posting/assist/desk_jobs/src/desk_jobs_internal.h"
 
+enum { EMITS_JOB_AND_PUBLICATION = 2 };
+
 typedef struct desk_claim_ctx {
     const desk_jobs_state *state;
     const desk_claim_req *request;
@@ -283,7 +285,7 @@ static bool emit_stopped_failed(const desk_open_job *job, const char *text, uint
     memcpy(dest + fixed, text, text_len);
     outcome->emits[1].kind = EDITORIAL_PUB_FAILED;
     outcome->emits[1].len = fixed + (uint32_t)text_len;
-    outcome->emit_count = 2;
+    outcome->emit_count = EMITS_JOB_AND_PUBLICATION;
     return true;
 }
 
@@ -303,7 +305,7 @@ static bool emit_stopped_wait(const desk_open_job *job, const desk_report_req *r
     memcpy(dest + fixed, text, text_len);
     outcome->emits[1].kind = EDITORIAL_PUB_WAITS_PERSON;
     outcome->emits[1].len = fixed + (uint32_t)text_len;
-    outcome->emit_count = 2;
+    outcome->emit_count = EMITS_JOB_AND_PUBLICATION;
     return true;
 }
 
@@ -322,7 +324,7 @@ static bool emit_live_pub(const desk_open_job *job, const desk_report_req *reque
     if (request->url_bytes > 0) memcpy(dest + fixed, request->url, request->url_bytes);
     outcome->emits[1].kind = EDITORIAL_PUB_LIVE;
     outcome->emits[1].len = fixed + (uint32_t)request->url_bytes;
-    outcome->emit_count = 2;
+    outcome->emit_count = EMITS_JOB_AND_PUBLICATION;
     return true;
 }
 

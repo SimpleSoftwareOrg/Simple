@@ -86,10 +86,10 @@ static void desk_ask_put_kv(json_writer_t *writer, const char *key, core_str_t v
 }
 
 static void desk_ask_put_hex(json_writer_t *writer, const char *key, const uint8_t *bytes, size_t len) {
-    char hex[64];
-    if (len > 32u) return;
+    char hex[ASSIST_HASH_BYTES * CORE_HEX_SIGNS_OF_BYTE];
+    if (len > ASSIST_HASH_BYTES) return;
     core_hex_write(hex, bytes, len);
-    desk_ask_put_kv(writer, key, (core_str_t){hex, len * 2u});
+    desk_ask_put_kv(writer, key, (core_str_t){hex, len * CORE_HEX_SIGNS_OF_BYTE});
 }
 
 bool desk_ask_build_none_json(char *buf, size_t cap, core_str_t *out) {

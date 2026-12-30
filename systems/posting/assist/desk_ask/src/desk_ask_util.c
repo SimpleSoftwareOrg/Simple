@@ -1,5 +1,8 @@
 #include <string.h>
 
+#include "lib/base/core/hex.h"
+#include "lib/base/core/parse.h"
+#include "lib/base/core/units.h"
 #include "systems/posting/assist/desk_ask/src/desk_ask_internal.h"
 
 bool desk_ask_all_zero(const void *bytes, size_t len) {
@@ -10,29 +13,8 @@ bool desk_ask_all_zero(const void *bytes, size_t len) {
     return true;
 }
 
-static uint8_t desk_ask_hex_nibble(unsigned char byte) {
-    uint32_t value;
-    uint8_t out = 255u;
-    if (byte >= '0' && byte <= '9') {
-        value = (uint32_t)(byte - '0');
-        (void)desk_ask_narrow_u8(value, &out);
-    } else if (byte >= 'a' && byte <= 'f') {
-        value = (uint32_t)(byte - 'a') + 10u;
-        (void)desk_ask_narrow_u8(value, &out);
-    }
-    return out;
-}
-
 bool desk_ask_parse_hex(core_str_t text, uint8_t *out, size_t out_bytes, bool allow_zero) {
-    if (text.ptr == NULL || out == NULL || text.len != out_bytes * 2u) return false;
-    for (size_t idx = 0; idx < out_bytes; idx++) {
-        uint8_t high = desk_ask_hex_nibble((unsigned char)text.ptr[idx * 2u]);
-        uint8_t low = desk_ask_hex_nibble((unsigned char)text.ptr[idx * 2u + 1u]);
-        uint32_t joined;
-        if (high == 255u || low == 255u) return false;
-        joined = ((uint32_t)high << 4) | (uint32_t)low;
-        if (!desk_ask_narrow_u8(joined, &out[idx])) return false;
-    }
+    if (!core_hex_read(out, text, out_bytes)) return false;
     return allow_zero || !desk_ask_all_zero(out, out_bytes);
 }
 
@@ -60,14 +42,14 @@ bool desk_ask_url_valid(const char *url, uint16_t url_bytes) {
     for (uint16_t idx = 0; idx < url_bytes; idx++) {
         unsigned char byte;
         memcpy(&byte, &url[idx], 1);
-        if (byte < 0x20u || byte >= 0x7Fu) return false;
+        if (byte < ' ' || byte >= CORE_ASCII_DELETE) return false;
     }
     return true;
 }
 
 int64_t desk_ask_now_utc(const ev_head *head) {
     if (head == NULL || head->time_us <= 0) return -1;
-    return head->time_us / 1000000;
+    return head->time_us / CORE_MICROS_PER_SECOND;
 }
 
 uint32_t desk_ask_effective_lease_minutes(const desk_ask_state *state) {

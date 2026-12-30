@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/base/core/bytes.h"
+#include "lib/base/core/parse.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/posting/assist/desk_jobs/src/desk_jobs_internal.h"
 
@@ -89,7 +90,7 @@ bool desk_url_valid(const char *url, uint16_t url_bytes) {
     for (uint16_t index = 0; index < url_bytes; index++) {
         unsigned char byte;
         memcpy(&byte, &url[index], 1);
-        if (byte < 0x20u || byte >= 0x7Fu) return false;
+        if (byte < ' ' || byte >= CORE_ASCII_DELETE) return false;
     }
     return true;
 }
