@@ -81,6 +81,7 @@ static void print_result(const bench_args *args, const bench_result *result) {
 }
 
 static int bench_runs(const bench_args *args) {
+    bool removed;
     if (!bench_open_disk(args->directory)) return 1;
     for (uint32_t run = 0; run < BENCH_RUNS; run++) {
         if (!run_once(args, &results[run])) {
@@ -88,8 +89,9 @@ static int bench_runs(const bench_args *args) {
             return 1;
         }
     }
-    (void)bench_remove(demo_load_file_name());
+    removed = bench_remove(demo_load_file_name());
     posix_fs_close(&bench_disk);
+    if (!removed) return 1;
     qsort(results, BENCH_RUNS, sizeof results[0], by_time);
     print_result(args, &results[BENCH_RUNS / 2]);
     return 0;

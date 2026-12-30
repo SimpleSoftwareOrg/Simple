@@ -61,11 +61,12 @@ static bool probe_calls(core_str_t name) {
 int bench_sync_probe(const char *directory) {
     core_str_t name = {.ptr = PROBE_NAME, .len = sizeof PROBE_NAME - 1u};
     bool done;
+    bool removed;
     if (!bench_open_disk(directory) || !bench_remove(name)) return 1;
     done = probe_calls(name);
-    (void)bench_remove(name);
+    removed = bench_remove(name);
     posix_fs_close(&bench_disk);
-    if (!done) return 1;
+    if (!done || !removed) return 1;
     printf("{\"probe\":\"append_sync\",\"calls\":%u,\"us_4096\":%.1f,\"us_40\":%.1f}\n", (uint32_t)PROBE_SIZES * PROBE_CALLS,
            median_us(large_ns, PROBE_CALLS), median_us(small_ns, PROBE_CALLS));
     return 0;
