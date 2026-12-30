@@ -1,14 +1,13 @@
 #include "apps/club/clubd/plan/clubd_page_reads.h"
 #include "apps/club/clubd/press_form/src/press_form_internal.h"
-#include "apps/club/screens/clubd_screens.h"
 #include "lib/mod/screenbook/catalog/screenbook_book.h"
 #include "systems/front/system/front_needs.h"
 
-static bool screens_page_need(const screenbook_found *held, screenblock_need *need) {
+static bool screens_page_need(clubd_screens_room *screens, const screenbook_found *held, screenblock_need *need) {
     core_arena_t room;
     core_arena_t scratch;
     screenfile_desk desk;
-    clubd_screens_desk(&desk, &room, &scratch);
+    clubd_screens_desk_in(screens, &desk, &room, &scratch);
     const screenfile_page *page = screenfile_page_read(&desk, &(screenfile_ask){.name = held->name, .text = held->text});
     if (page != NULL) *need = page->need;
     return page != NULL;
@@ -45,26 +44,26 @@ bool press_form_say_rights(core_buf_t *words, const may_areas *areas, const scre
     return true;
 }
 
-static bool screens_say_who(core_buf_t *words, const screenbook_found *held) {
+static bool screens_say_who(clubd_screens_room *screens, core_buf_t *words, const screenbook_found *held) {
     screenblock_need need = {0};
     if (held->version->kind != SCREENBOOK_PAGE) {
         press_form_say(words, "\nEverybody who may open a page with it sees it so at once.");
         return true;
     }
-    if (!screens_page_need(held, &need)) return false;
+    if (!screens_page_need(screens, held, &need)) return false;
     if (need.kind == SCREENBLOCK_AREA) return press_form_say_rights(words, front_needs.areas, &need);
     press_form_say(words, need.kind == SCREENBLOCK_OWNER ? "\nOnly owners may open it. They see it so at once."
                                                          : "\nEverybody on the list may open it and sees it so at once.");
     return true;
 }
 
-static bool screens_say_try(core_buf_t *words, const screenbook_found *held, bool stands) {
+static bool screens_say_try(clubd_screens_room *screens, core_buf_t *words, const screenbook_found *held, bool stands) {
     press_form_say(words, "Try ");
     core_buf_put_u64(words, held->number);
     press_form_say(words, held->version->kind == SCREENBOOK_PAGE ? " of the page " : " of the block ");
     core_buf_put_str(words, held->name);
     press_form_say(words, stands ? " takes the place of what stands now." : " is new.");
-    if (!screens_say_who(words, held)) return false;
+    if (!screens_say_who(screens, words, held)) return false;
     if (held->reason.len == 0) return true;
     press_form_say(words, "\nWhy: ");
     core_buf_put_str(words, held->reason);
@@ -83,7 +82,7 @@ static bool screens_find_try(const press_form_looking *looking, const screenbook
 
 bool press_form_keep_look(const press_form_looking *looking) {
     press_form_room *room = looking->room;
-    const screenbook_book *book = clubd_page_state(looking->memory, screenbook_state_name, sizeof(screenbook_book));
+    const screenbook_book *book = clubd_page_state(looking->ports, screenbook_state_name, sizeof(screenbook_book));
     screenbook_found held;
     screenbook_found stands;
     if (!screens_find_try(looking, book, &held)) return false;
@@ -92,7 +91,7 @@ bool press_form_keep_look(const press_form_looking *looking) {
     if (held.version->made_from != stands.number) {
         return press_form_look_refuse(looking, "Something newer stands meanwhile, and this try was made from an older one. Nothing changed.");
     }
-    if (!screens_say_try(&room->words, &held, stored || held.version->standard != 0)) {
+    if (!screens_say_try(looking->screens, &room->words, &held, stored || held.version->standard != 0)) {
         return press_form_look_refuse(looking, "Who may open this page cannot be read now, so it cannot be kept. Nothing changed.");
     }
     press_form_say(&room->sets, "{\"confirm\":true,\"seen\":");

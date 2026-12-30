@@ -13,7 +13,7 @@ static const int64_t NIGHT_AFTER = 1800090000;
 static const int64_t NIGHT_LOOK_AT = 1800050000;
 
 static venue_calendar_calendar *past_cal(void) {
-    return (venue_calendar_calendar *)(uintptr_t)clubd_page_state(&clubd_kit_sim.memory, "venue.calendar",
+    return (venue_calendar_calendar *)(uintptr_t)clubd_page_state(&clubd_kit_sim.memory.pages.ports, "venue.calendar",
                                                                    sizeof(venue_calendar_calendar));
 }
 

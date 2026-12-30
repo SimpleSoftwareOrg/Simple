@@ -4,4 +4,5 @@ callbacks = [
     "press_ends_host.is_on",
     "press_ends_host.rights",
     "press_ends_host.state",
+    "root_page_ports.audience",
 ]

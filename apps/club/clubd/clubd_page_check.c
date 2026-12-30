@@ -1,8 +1,7 @@
-#include "apps/club/clubd/clubd_page_blocks.h"
-#include "apps/club/screens/clubd_screens.h"
+#include "apps/club/clubd/clubd_page_blocks_desk.h"
 
-bool clubd_blocks_check(size_t room, char *problem, uint32_t capacity) {
-    core_str_t name = clubd_screens_unfit(room);
+bool clubd_blocks_check_in(clubd_screens_room *screens, size_t room, char *problem, uint32_t capacity) {
+    core_str_t name = clubd_screens_unfit_in(screens, room);
     core_buf_t line;
     if (name.len == 0) return true;
     if (!core_buf_init(&line, problem, capacity)) return false;

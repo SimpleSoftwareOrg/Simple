@@ -17,7 +17,7 @@ c_library(
         "//lib/base/ports:ports",
         "//lib/drv/pageserve:pageserve",
         "//lib/mod/press:press",
-        "//lib/rt/evhost:evhost",
+        "//lib/drv/rootsetup:rootsetup",
     ],
     visibility = ["//apps/club/clubd/..."],
 )
