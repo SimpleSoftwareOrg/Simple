@@ -185,7 +185,7 @@ function paint() {
   byId("notice-link").hidden = !note?.label;
   byId("notice-ok").hidden = note?.label !== "Open";
   stage.inert = alone;
-  stage.ariaHidden = alone ? "true" : null;
+  stage.ariaHidden = alone || null;
 }
 
 function say(kind, words, label, press, low) {
@@ -207,9 +207,7 @@ function parsed(text) {
   }
 }
 
-function trouble(kind) {
-  if (!told.has(kind)) troubles.add(kind);
-}
+const trouble = (kind) => told.has(kind) || troubles.add(kind);
 
 function stored() {
   const all = new Map(spare);
@@ -359,7 +357,7 @@ async function probeEmoji() {
     const { probe, roll } = await import("./emoji.js");
     roll(byId);
     const told = await probe(request, uiBase());
-    if (emoji === null) emoji = told;
+    emoji ??= told;
   } catch {
     emojiLost++;
   }
@@ -472,7 +470,7 @@ async function take(text, sent, began, tag) {
   learn(page);
   const ended = mine().filter(([number, note]) => note.o === "done" && (note.p === page.at || things.get(number)?.address === plain(page.at)));
   if (tag) lines.push(answeredTo(tag));
-  if (lines.length > 0) await feed(lines);
+  if (lines.length) await feed(lines);
   for (const [number] of ended) drawn.add(number);
   settle(sent, began);
 }
@@ -492,16 +490,14 @@ function refused(status) {
     stored().forEach((note, number) => keep(number, Object.assign(note, { n: "" })));
     return say("over", OVER, "Sign in again", reload);
   }
-  if (status === 429) return many();
+  if (status === 429) {
+    say("away", MANY, "Try now", look);
+    return tries++ || later(MANY_MS);
+  }
   if (status === 0 && !navigator.onLine) return away(`${OFFLINE}${seen()}`);
   if (status === 0 || status >= 500) return away(`${AWAY}${seen()}`);
   goal = { at: top()?.at ?? goal.at };
   return fail("refused", REFUSED);
-}
-
-function many() {
-  say("away", MANY, "Try now", look);
-  if (tries++ === 0) later(MANY_MS);
 }
 
 function answered(asked) {
@@ -658,10 +654,7 @@ function back() {
   }, BACK_MS);
 }
 
-function judged(error) {
-  if (error.code !== "VALIDATION_FAILED") return "other";
-  return NOTED.find(([form]) => form.test(error.message))?.[1] ?? "other";
-}
+const judged = ({ code, message }) => (code === "VALIDATION_FAILED" && NOTED.find(([form]) => form.test(message))?.[1]) || "other";
 
 const hex = () => [...crypto.getRandomValues(new Uint8Array(16))].map((val) => val.toString(16).padStart(2, 0)).join("");
 
@@ -702,11 +695,11 @@ async function press(sent, tag, { named, kind }) {
   let told = false;
   if (end === "done") {
     for (const [number, old] of mine()) if (note.s && old.s === note.s && (!old.o || old.o === "unknown")) forget(number);
-    told = await look(goal, top()?.at === here.at ? tag : null);
+    told = await look(goal, top()?.at === here.at && tag);
   }
   tell();
   plan();
-  return release(here, told ? null : tag, end === "done");
+  return release(here, !told && tag, end === "done");
 }
 
 async function filled(action) {
@@ -805,13 +798,10 @@ function turned() {
     return;
   }
   back();
-  if (notes.away || Date.now() - hidden > AWAY_MS) look();
-  else ask();
+  return notes.away || Date.now() - hidden > AWAY_MS ? look() : ask();
 }
 
-function waits(words, wait) {
-  setTimeout(() => (shown ? null : say("wait", words)), wait);
-}
+const waits = (words, wait) => setTimeout(() => shown || say("wait", words), wait);
 
 goal = { at: own() };
 place(`${location.origin}${goal.at}`);
@@ -821,8 +811,8 @@ byId("screen").addEventListener("pointerdown", back);
 matchMedia("(forced-colors: active)").addEventListener("change", () => setTimeout(tint, DRAWN_MS, FRAMES));
 document.addEventListener("visibilitychange", turned);
 addEventListener("popstate", came);
-addEventListener("online", () => (notes.away ? look() : null));
-addEventListener("pageshow", (event) => (event.persisted ? look() : null));
+addEventListener("online", () => notes.away && look());
+addEventListener("pageshow", ({ persisted }) => persisted && look());
 say("wait", LOADING);
 waits(SLOW, SLOW_MS);
 setInterval(watched, MANY_MS);

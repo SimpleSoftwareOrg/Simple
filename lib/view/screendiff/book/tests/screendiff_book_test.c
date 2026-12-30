@@ -46,7 +46,7 @@ static void t_titles_come_from_what_stands(ctest_t *test) {
 static void t_deeds_come_from_the_program(ctest_t *test) {
     CHECK_EQ_STR(test, diff_told(SCREENBOOK_BLOCK, "{\"document\":[{\"id\":\"go\",\"action\":{\"event\":{\"name\":\"post.approve\"}}}]}",
                                  "{\"document\":[{\"id\":\"go\",\"action\":{\"event\":{\"name\":\"post.stop\"}}}]}"),
-                 "\n- The button \"go\" does \"Stop now\" now, before: does \"Approves a post\".");
+                 "\n- A button does \"Stop now\" now, before: does \"Approves a post\". (go)");
 }
 
 static void t_what_is_no_document_gives_nothing(ctest_t *test) {

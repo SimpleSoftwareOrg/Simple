@@ -22,7 +22,6 @@ function makeElement(tagName) {
       remove(name) { classes.delete(name); },
       toggle(name, on) { if (on) classes.add(name); else classes.delete(name); },
       contains(name) { return classes.has(name); },
-      toggle(name, on) { return on ? classes.add(name) : classes.delete(name); },
     },
     addEventListener(name, handler) { this.listeners.set(name, handler); },
     querySelector() { return null; },
