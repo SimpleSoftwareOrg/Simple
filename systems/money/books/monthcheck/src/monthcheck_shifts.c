@@ -4,33 +4,25 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/books/monthcheck/src/monthcheck_inner.h"
 
-static void tally_night(const money_venue_venue *venue, int32_t night, monthcheck_tally *tally) {
-    money_venue_shifts_event events[MONTHCHECK_EVENTS_PER_NIGHT];
-    money_venue_span span = {.from_utc = eutime_night_start_utc(night, MONTHCHECK_UTC_OFFSET_S),
-                             .to_utc = eutime_night_start_utc(night + 1, MONTHCHECK_UTC_OFFSET_S)};
-    size_t found = money_venue_shifts_events_between(venue, &span, events, MONTHCHECK_EVENTS_PER_NIGHT);
-    size_t count = found < MONTHCHECK_EVENTS_PER_NIGHT ? found : MONTHCHECK_EVENTS_PER_NIGHT;
-    memset(tally, 0, sizeof *tally);
-    for (size_t index = 0; index < count; index++) monthcheck_tally_event(venue, &events[index], tally);
-}
-
 static bool night_has_receipts(const money_sales_shared_sales *sales, int32_t night) {
     const money_sales_shared_night *record = money_sales_shared_night_of(sales, night);
     return record != NULL && (record->receipts != 0 || record->bar_cents != 0 || record->door_cents != 0);
 }
 
 static void add_night(const monthcheck_scope *scope, int32_t night, monthcheck_staffing *result) {
-    monthcheck_tally tally;
-    tally_night(scope->inputs->venue, night, &tally);
-    result->pay_cents += tally.pay_cents;
-    result->staffed += tally.staffed;
-    if (tally.staffed == 0 && night_has_receipts(scope->inputs->sales, night)) {
+    money_venue_shifts_total total;
+    money_venue_span span = {.from_utc = eutime_night_start_utc(night, MONTHCHECK_UTC_OFFSET_S),
+                             .to_utc = eutime_night_start_utc(night + 1, MONTHCHECK_UTC_OFFSET_S)};
+    money_venue_shifts_total_between(scope->inputs->venue, &span, &total);
+    result->pay_cents += total.pay_cents;
+    result->staffed += total.staffed;
+    if (total.staffed == 0 && night_has_receipts(scope->inputs->sales, night)) {
         if (result->unstaffed_night == 0) result->unstaffed_day = night;
         result->unstaffed_night++;
     }
-    if (tally.unfixed != 0) {
+    if (total.unfixed != 0) {
         if (result->unfixed == 0) result->unfixed_day = night;
-        result->unfixed += tally.unfixed;
+        result->unfixed += total.unfixed;
     }
 }
 

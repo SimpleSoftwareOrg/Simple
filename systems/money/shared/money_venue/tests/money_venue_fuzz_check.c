@@ -58,6 +58,41 @@ static void check_between(const uint8_t *bytes) {
     }
 }
 
+static void add_shown(money_venue_shifts_total *expected, const money_venue_shifts_event *event) {
+    size_t count = money_venue_shifts_view(money_venue_bench_state(), event, shown, MONEY_VENUE_PER_EVENT);
+    for (size_t index = 0; index < count; index++) {
+        if ((shown[index].flags & STAFF_ROW_TIMES_FIXED) == 0) expected->unfixed++;
+        if (shown[index].person == 0) continue;
+        expected->staffed++;
+        if (shown[index].pay_cents > 0) expected->pay_cents += shown[index].pay_cents;
+    }
+}
+
+static void expect_event(money_venue_shifts_total *expected, const money_venue_span *span, const uint8_t *identity,
+                         bool in_calendar) {
+    money_venue_shifts_event event;
+    if (!money_venue_shifts_event_of(money_venue_bench_state(), identity, &event)) return;
+    if ((event.calendar != NULL) != in_calendar || event.state == MONEY_VENUE_STATE_ORPHAN) return;
+    if (event.start_utc >= span->from_utc && event.start_utc < span->to_utc) add_shown(expected, &event);
+}
+
+static void check_total(const uint8_t *bytes) {
+    money_venue_span span = {.from_utc = money_venue_fuzz_extreme(bytes[0]), .to_utc = money_venue_fuzz_extreme(bytes[1])};
+    const money_venue_venue *state = money_venue_bench_state();
+    money_venue_shifts_total expected = {0};
+    money_venue_shifts_total total;
+    for (size_t index = 0; index < MONEY_VENUE_EVENTS_CAP; index++) {
+        const money_venue_event *known = money_venue_event_at(state, index);
+        if (known != NULL) expect_event(&expected, &span, known->core.event_id, true);
+    }
+    for (size_t index = 0; index < MONEY_VENUE_ROSTER_EVENTS_CAP; index++) {
+        const money_venue_held *entry = &state->roster.event[index];
+        if (entry->state != MONEY_VENUE_ENTRY_FREE) expect_event(&expected, &span, entry->identity, false);
+    }
+    money_venue_shifts_total_between(state, &span, &total);
+    money_venue_fuzz_require(memcmp(&total, &expected, sizeof total) == 0);
+}
+
 static void check_positions(const money_venue_venue *model) {
     for (unsigned number = 0; number <= MONEY_VENUE_POSITIONS_CAP + 1u; number++) {
         const money_venue_position *held = money_venue_position_of(money_venue_bench_state(), testfit_u8(number));
@@ -72,5 +107,6 @@ void money_venue_fuzz_check_reads(const money_venue_venue *model, const uint8_t 
     check_person(model, (uint32_t)bytes[5] + 120u);
     check_shifts(bytes + 6);
     check_between(bytes);
+    check_total(bytes);
     check_positions(model);
 }

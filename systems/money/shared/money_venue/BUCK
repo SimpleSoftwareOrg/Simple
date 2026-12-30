@@ -101,6 +101,12 @@ c_test(
 )
 
 c_test(
+    name = "money_venue_shifts_total_test",
+    srcs = ["tests/money_venue_shifts_total_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
     name = "money_venue_range_test",
     srcs = ["tests/money_venue_range_test.c"],
     deps = [":bench"],

@@ -184,6 +184,12 @@ typedef struct money_venue_shifts_shift {
     int16_t end_offset;
 } money_venue_shifts_shift;
 
+typedef struct money_venue_shifts_total {
+    uint32_t staffed;
+    uint32_t unfixed;
+    int64_t pay_cents;
+} money_venue_shifts_total;
+
 extern const ev_module money_venue_module;
 
 __attribute__((warn_unused_result)) const money_venue_event *money_venue_event_of(const money_venue_venue *state, const uint8_t identity[16]);
@@ -207,6 +213,8 @@ __attribute__((warn_unused_result)) size_t money_venue_shifts_events_between(con
                                                                              money_venue_shifts_event *out, size_t cap);
 __attribute__((warn_unused_result)) size_t money_venue_shifts_view(const money_venue_venue *state, const money_venue_shifts_event *event,
                                                                    money_venue_shifts_shift *out, size_t cap);
+void money_venue_shifts_total_between(const money_venue_venue *state, const money_venue_span *span,
+                                      money_venue_shifts_total *total);
 __attribute__((warn_unused_result)) const money_venue_position *money_venue_position_of(const money_venue_venue *state, uint8_t number);
 __attribute__((warn_unused_result)) const money_venue_defaults *money_venue_defaults_of(const money_venue_venue *state, const uint8_t series[16]);
 

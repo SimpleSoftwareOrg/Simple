@@ -61,6 +61,7 @@ All take `const money_venue_venue *` and treat NULL as empty.
 | `money_venue_shifts_event_of` | `shifts_event` | planned, started or orphan, with times and the calendar entry |
 | `money_venue_shifts_events_between` | `shifts_events_between` | events by start then id; at most 64 calendar events considered, in windows of 48 |
 | `money_venue_shifts_view` | `shifts_view` | the shifts of an event by position then slot, rows first, at most 16 |
+| `money_venue_shifts_total_between` | (none) | the sums over every shift of every event that starts in a span: shifts with a person, shifts whose times are not fixed, the pay of the shifts with a person. It has no room to fill, so no event and no shift is left out; a started event counts by the time it started with, also when the calendar moved or dropped it since |
 | `money_venue_position_of`, `_defaults_of` | `shifts_position`, `shifts_defaults` | a position by number; the set of a series |
 
 The signatures with five old parameters take a `money_venue_span` (the limit of four parameters).
@@ -81,6 +82,7 @@ The signatures with five old parameters take a `money_venue_span` (the limit of 
 | `tests/money_venue_calendar_{fold,select}_test.c` | the old `cal_fold` and `cal_select` cases for the five facts (same names where the case is kept) |
 | `tests/money_venue_people_{fold,select,range,capacity}_test.c` | the people cases, one test per entry |
 | `tests/money_venue_shifts_{fold,select}_test.c` | one test per shifts entry, the old view and range cases |
+| `tests/money_venue_shifts_total_test.c` | the sums over the shifts of a night: a full event, a crowded night, a moved and a dropped event |
 | `tests/money_venue_refused_test.c` | `a_refused_step_still_copies_the_fact`, one test per entry |
 | `tests/money_venue_{range,stored,capacity}_test.c` | stored extremes, counts past the arrays, the edge of time, the limits |
 | `tests/money_venue_model_*.c`, `money_venue_fuzz*.c` | a model in standard C and the fuzz target: stored facts with extreme fields first (the kit), then one more fact (the kit or the fold directly with a tail that does not fit), compared with the model, then reads, then a refold |
