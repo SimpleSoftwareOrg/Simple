@@ -189,6 +189,8 @@ function say(kind, words, label, press, low) {
   paint();
 }
 
+const calm = () => say("refused", "");
+const busied = (on) => byId("stage").classList.toggle("busy", on);
 const pressed = (stay) => notes[ORDER.find((kind) => notes[kind])].press(stay);
 
 function trouble(kind) {
@@ -239,12 +241,13 @@ function forget(number) {
   }
 }
 
-const mine = () => [...stored()].filter(([, note]) => (me === null ? note.m === "" : me !== "" && note.m === me)).sort((one, other) => one[1].t - other[1].t);
+const oldest = () => [...stored()].sort((one, other) => one[1].t - other[1].t);
+const mine = () => oldest().filter(([, note]) => me !== "" && note.m === (me ?? ""));
 const pending = (note) => !note.o || note.o === "waits";
 
 function wanted() {
   if (older || me === "") return "";
-  const all = me === null ? [...stored()].sort((one, other) => one[1].t - other[1].t) : mine();
+  const all = me === null ? oldest() : mine();
   const due = all.filter(([number, note]) => pending(note) || !things.has(number));
   return due.sort((one, other) => pending(other[1]) - pending(one[1])).slice(0, 8).map(([number]) => number).join(".");
 }
@@ -263,7 +266,7 @@ function learn(head) {
     else continue;
     keep(one.number, note);
   }
-  if (notes.refused?.label === "OK" && [...all.values()].every((note) => note.o)) say("refused", "");
+  if (notes.refused?.label === "OK" && [...all.values()].every((note) => note.o)) calm();
 }
 
 function tell() {
@@ -288,7 +291,7 @@ function tell() {
       tell();
     });
   }
-  if (notes.refused?.label === "OK") say("refused", "");
+  if (notes.refused?.label === "OK") calm();
   const here = !there && note.s && [undefined, "unknown"].includes(note.o);
   const words = `${name}${here ? UNSURE_HERE : note.w ?? UNSURE}${due.length > 1 ? ` (1 of ${due.length})` : ""}`;
   return say("was", words, there ? "Open" : ({ done: "Show", not_done: "Load again" }[note.o] ?? "OK"), (stay) => {
@@ -338,6 +341,7 @@ function holding() {
 }
 
 let emoji = null;
+let charts = "&charts=1";
 let emojiLost = 0;
 
 const uiBase = () => document.querySelector("meta[name=\"jui\"]").content;
@@ -360,7 +364,7 @@ function address(quiet) {
   const line = Math.min(Math.max(Math.round(wide / SIGN_WIDTH), 6), 80);
   const report = quiet ? "" : [...troubles].map((kind) => TROUBLE[kind]).sort().join(",");
   const was = wanted();
-  return `/look?at=${goal.at}${holding()}&wide=${wide}&line=${line}&ground=${coarse() ? 1 : 0}${emoji ? "&emoji=1" : ""}${report ? `&trouble=${report}` : ""}${was ? `&was=${was}` : ""}`;
+  return `/look?at=${goal.at}${holding()}&wide=${wide}&line=${line}&ground=${+coarse()}${emoji ? "&emoji=1" : ""}${charts}${report ? `&trouble=${report}` : ""}${was ? `&was=${was}` : ""}`;
 }
 
 async function request(target, stop, full, body, tag) {
@@ -499,7 +503,7 @@ function settled() {
   asking = null;
   clearTimeout(retry);
   slow.forEach(clearTimeout);
-  byId("stage").classList.remove("busy");
+  busied(false);
   if (shown) say("wait", "");
 }
 
@@ -512,13 +516,15 @@ async function look(next, tag) {
   const claimed = emoji === true;
   const sent = address();
   const began = Date.now();
-  slow = [setTimeout(() => byId("stage").classList.add("busy"), LINE_MS), setTimeout(() => shown && say("wait", LONG), LONG_MS)];
+  slow = [setTimeout(() => busied(true), LINE_MS), setTimeout(() => shown && say("wait", LONG), LONG_MS)];
   const answer = await request(sent, stop, 0, undefined, tag);
   if (stop !== asking) return felt("ended", tag, "left");
   settled();
-  if (answer.status === 400 && (claimed || sent.includes("&was="))) {
+  const asks = claimed || sent.includes("&was=");
+  if (answer.status === 400 && (asks || charts)) {
     if (claimed) emoji = false;
     older ||= sent.includes("&was=");
+    if (!asks) charts = "";
     return look(goal, tag);
   }
   if (answer.status !== 200) {
@@ -641,7 +647,6 @@ function release(here, tag, done) {
 async function press(sent, tag, { named, kind }) {
   if (notes.cannot) return;
   const here = top();
-  const calm = () => say("refused", "");
   if (busy) {
     say("refused", BUSY, "OK", calm);
     return release(here, tag);
@@ -652,13 +657,13 @@ async function press(sent, tag, { named, kind }) {
     say("refused", NO_NOTE, "Load again", reload);
     return release(here, tag);
   }
-  const bar = setTimeout(() => byId("stage").classList.add("busy"), LINE_MS);
+  const bar = setTimeout(() => busied(true), LINE_MS);
   busy = sent.number;
   const { status, text } = await request("/press", new AbortController(), 0, JSON.stringify(here.me ? { ...sent, who: here.me } : sent), tag);
   if (status !== 200) felt("broke", tag);
   clearTimeout(bar);
   busy = 0;
-  if (!asking) byId("stage").classList.remove("busy");
+  if (!asking) busied(false);
   let data;
   try {
     data = JSON.parse(text);
@@ -743,14 +748,18 @@ function failing(message) {
 }
 
 function heard(source, message) {
-  if (message.type === "a11y") pictured();
-  if (message.type === "streamed") streamed(message);
-  if (message.type === "error") failing(message);
-  if (message.type === "felt") felt("drawn", message);
-  if (message.type === "action") message.json.split("\n").filter(Boolean).forEach((line) => acted(JSON.parse(line)));
-  if (message.type === "package" && message.loaded === false) {
+  const { type } = message;
+  if (type === "a11y") pictured();
+  if (type === "streamed") streamed(message);
+  if (type === "error") failing(message);
+  if (type === "felt") felt("drawn", message);
+  if (type === "action") message.json.split("\n").filter(Boolean).forEach((line) => acted(JSON.parse(line)));
+  if (type === "package" && message.loaded === false) {
     trouble("package");
-    say("left", LEFT, "Load again", reload);
+    if (/chart/.test(message.catalog)) {
+      charts = "";
+      look(goal);
+    } else say("left", LEFT, "Load again", reload);
   }
 }
 

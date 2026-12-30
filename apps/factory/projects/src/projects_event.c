@@ -124,7 +124,7 @@ static const project_row *gone(const projects_list *list, uint32_t place, const 
 
 static bool put_part(projects_event *event, core_str_t text) {
     uint16_t stored = 0;
-    if (event->tail_bytes >= PROJECT_TAIL_MOST) return false;
+    if (event->tail_bytes > PROJECT_TAIL_MOST) return false;
     if (!core_narrow_u16(text.len, &stored) || stored > PROJECT_TAIL_MOST - event->tail_bytes) return false;
     memcpy(event->tail + event->tail_bytes, text.ptr, stored);
     event->tail_bytes += stored;

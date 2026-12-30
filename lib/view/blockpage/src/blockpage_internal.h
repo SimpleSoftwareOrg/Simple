@@ -4,6 +4,7 @@
 #include "lib/view/blockpage/blockpage.h"
 #include "lib/view/blockpage/rename/blockpage_put.h"
 #include "lib/view/blockpage/rename/blockpage_rename.h"
+#include "lib/view/screenchart/screenchart.h"
 #include "lib/view/screenframe/screenframe_put.h"
 
 typedef enum {
@@ -33,9 +34,12 @@ typedef struct blockpage_work {
     core_buf_t words;
     core_buf_t text;
     blockpage_rename rename;
+    screenchart chart;
+    screenchart_out charts;
     char *parts_bytes;
     size_t mark;
     size_t rows_text[SCREENDOC_SOURCES_MAX];
+    screenchart_out rows_charts[SCREENDOC_SOURCES_MAX];
     screenframe_member members[SCREENFRAME_MEMBERS_MAX];
     core_str_t top;
     core_str_t route;
@@ -74,7 +78,6 @@ __attribute__((warn_unused_result)) bool blockpage_rule_waits(const blockpage_wo
 __attribute__((warn_unused_result)) bool blockpage_ruled(const blockpage_work *work);
 __attribute__((warn_unused_result)) bool blockpage_pair_asked(const blockpage *build);
 __attribute__((warn_unused_result)) bool blockpage_lead_active(const blockpage_block *block);
-void blockpage_lead_box(blockpage_work *work, bool quiet);
 void blockpage_lead_data(blockpage_work *work);
 void blockpage_block_data(blockpage_work *work);
 void blockpage_line_data(blockpage_work *work, core_str_t line, bool open);
