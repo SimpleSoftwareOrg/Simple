@@ -148,20 +148,25 @@ static void refuse(const prediction *made, const money_sales_rejected *rejected)
     push_and_fold(made, MONEY_SALES_REJECTED, rejected, sizeof *rejected);
 }
 
-void sales_fmodel_put(const money_sales_shared_sales *part, const money_sales_receipt *receipt, direct_sink *predicted,
-                money_sales_shared_sales *after) {
+static money_sales_receipt receipt_fact(const money_sales_receipt *receipt) {
     money_sales_receipt fact = *receipt;
-    const money_sales_shared_kept *kept = find_kept(part, receipt->receipt);
-    money_sales_rejected rejected = {.receipt = receipt->receipt, .night = receipt->night, .command = 1};
-    prediction made = {.sink = predicted, .after = after};
-    memset(predicted, 0, sizeof *predicted);
-    memcpy(after, part, sizeof *after);
     if (fact.status == 3) {
         fact.cash_cents = 0;
         fact.card_cents = 0;
         fact.other_cents = 0;
         fact.tip_cents = 0;
     }
+    return fact;
+}
+
+void sales_fmodel_put(const money_sales_shared_sales *part, const money_sales_receipt *receipt, direct_sink *predicted,
+                money_sales_shared_sales *after) {
+    money_sales_receipt fact = receipt_fact(receipt);
+    const money_sales_shared_kept *kept = find_kept(part, receipt->receipt);
+    money_sales_rejected rejected = {.receipt = receipt->receipt, .night = receipt->night, .command = 1};
+    prediction made = {.sink = predicted, .after = after};
+    memset(predicted, 0, sizeof *predicted);
+    memcpy(after, part, sizeof *after);
     rejected.reason = refusal_of(part, &fact);
     if (rejected.reason != 0) {
         refuse(&made, &rejected);
