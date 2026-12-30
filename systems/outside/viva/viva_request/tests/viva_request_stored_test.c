@@ -6,15 +6,15 @@
 static void t_difference_on_a_stored_window_past_the_limit_is_refused(ctest_t *test) {
     viva_arg arg;
     CHECK(test, viva_request_bench_open());
-    arg = bench_window(BENCH_WINTER_NOW, INT64_MIN, INT64_MAX);
+    arg = viva_request_bench_window(BENCH_WINTER_NOW, INT64_MIN, INT64_MAX);
     CHECK(test, bench_refused_go(VIVA_OP_SALES, &arg));
-    arg = bench_window(BENCH_WINTER_NOW, INT64_MAX, INT64_MIN);
+    arg = viva_request_bench_window(BENCH_WINTER_NOW, INT64_MAX, INT64_MIN);
     CHECK(test, bench_refused_go(VIVA_OP_SALES, &arg));
-    arg = bench_window(BENCH_WINTER_NOW, 1, VIVA_REQUEST_UTC_MAX - 1);
+    arg = viva_request_bench_window(BENCH_WINTER_NOW, 1, VIVA_REQUEST_UTC_MAX - 1);
     CHECK(test, bench_refused_go(VIVA_OP_SALES, &arg));
-    arg = bench_window(BENCH_WINTER_NOW, VIVA_REQUEST_UTC_MAX - 1, 1);
+    arg = viva_request_bench_window(BENCH_WINTER_NOW, VIVA_REQUEST_UTC_MAX - 1, 1);
     CHECK(test, bench_refused_go(VIVA_OP_SALES, &arg));
-    arg = bench_window(BENCH_WINTER_NOW, 1, 1 + VIVA_REQUEST_WINDOW_LIMIT_S);
+    arg = viva_request_bench_window(BENCH_WINTER_NOW, 1, 1 + VIVA_REQUEST_WINDOW_LIMIT_S);
     CHECK(test, !bench_refused_go(VIVA_OP_SALES, &arg));
 }
 
@@ -32,7 +32,7 @@ static void t_extreme_clock_values_are_refused(ctest_t *test) {
 
 static void t_the_largest_page_and_wallet_are_written_whole(ctest_t *test) {
     static bench_sent sent;
-    viva_arg arg = bench_window(BENCH_WINTER_NOW, BENCH_WINTER_FROM, BENCH_WINTER_TO);
+    viva_arg arg = viva_request_bench_window(BENCH_WINTER_NOW, BENCH_WINTER_FROM, BENCH_WINTER_TO);
     CHECK(test, viva_request_bench_open());
     arg.page = UINT32_MAX;
     arg.wallet = UINT64_MAX;
@@ -61,7 +61,7 @@ static void t_a_stored_start_day_at_the_extremes_is_refused(ctest_t *test) {
 
 static void t_the_head_time_decides_nothing(ctest_t *test) {
     static unsigned char first[DIRECT_OUT_BYTES];
-    viva_arg arg = bench_window(BENCH_WINTER_NOW, BENCH_WINTER_FROM, BENCH_WINTER_TO);
+    viva_arg arg = viva_request_bench_window(BENCH_WINTER_NOW, BENCH_WINTER_FROM, BENCH_WINTER_TO);
     outcall_go outgoing = viva_request_bench_go_of(VIVA_OP_SALES, &arg);
     direct_setup setup = direct_default();
     const unsigned char *bytes;
@@ -81,7 +81,7 @@ static void t_the_head_time_decides_nothing(ctest_t *test) {
 static void t_stored_gos_with_extreme_fields_change_nothing(ctest_t *test) {
     static bench_sent before;
     static bench_sent after;
-    viva_arg arg = bench_window(BENCH_WINTER_NOW, BENCH_WINTER_FROM, BENCH_WINTER_TO);
+    viva_arg arg = viva_request_bench_window(BENCH_WINTER_NOW, BENCH_WINTER_FROM, BENCH_WINTER_TO);
     outcall_go stored = viva_request_bench_go_of(VIVA_OP_ACCOUNT_TXNS, &arg);
     CHECK(test, viva_request_bench_open());
     CHECK(test, viva_request_bench_built(VIVA_OP_SALES, &arg, &before));

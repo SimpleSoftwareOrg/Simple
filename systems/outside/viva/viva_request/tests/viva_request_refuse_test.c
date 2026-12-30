@@ -5,14 +5,14 @@
 #include "systems/outside/viva/viva_request/tests/viva_request_direct.h"
 
 static viva_arg sales_arg(int64_t from_utc, int64_t to_utc) {
-    return bench_window(BENCH_WINTER_NOW, from_utc, to_utc);
+    return viva_request_bench_window(BENCH_WINTER_NOW, from_utc, to_utc);
 }
 
 static bool refused_service(uint16_t service) {
     viva_arg arg = sales_arg(BENCH_WINTER_FROM, BENCH_WINTER_TO);
     outcall_go outgoing = viva_request_bench_go_of(VIVA_OP_SALES, &arg);
     outgoing.service = service;
-    return bench_step_go(&outgoing) == EVTEST_OK && viva_request_bench_refused();
+    return viva_request_bench_step_go(&outgoing) == EVTEST_OK && viva_request_bench_refused();
 }
 
 static void t_another_adapter_an_unknown_op_or_no_clock_is_refused(ctest_t *test) {
