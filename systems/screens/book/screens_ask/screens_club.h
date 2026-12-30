@@ -6,9 +6,19 @@
 
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
+#include "lib/mod/screenbook/catalog/screenbook_book.h"
 #include "lib/view/screendoc/screendoc.h"
 
-typedef bool (*screens_check_fn)(uint8_t kind, core_str_t name, core_str_t text, core_buf_t *why);
+typedef struct screens_change {
+    const screenbook_book *book;
+    core_str_t name;
+    core_str_t text;
+    uint8_t kind;
+    bool back;
+    uint8_t reserved[6];
+} screens_change;
+
+typedef bool (*screens_check_fn)(const screens_change *change, core_buf_t *why);
 typedef bool (*screens_standard_fn)(uint8_t kind, core_str_t name, core_str_t *text);
 typedef bool (*screens_standard_at_fn)(uint8_t kind, uint32_t index, core_str_t *name, core_str_t *text);
 

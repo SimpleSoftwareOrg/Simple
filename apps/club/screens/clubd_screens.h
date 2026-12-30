@@ -6,6 +6,7 @@
 
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
+#include "lib/mod/screenbook/catalog/screenbook_book.h"
 #include "lib/view/screenfile/screenfile.h"
 
 typedef struct clubd_screens_try {
@@ -16,7 +17,16 @@ typedef struct clubd_screens_try {
     uint8_t reserved[3];
 } clubd_screens_try;
 
-__attribute__((warn_unused_result)) bool clubd_screens_check(uint8_t kind, core_str_t name, core_str_t text, core_buf_t *why);
+typedef struct clubd_screens_change {
+    const screenbook_book *book;
+    core_str_t name;
+    core_str_t text;
+    uint8_t kind;
+    bool back;
+    uint8_t reserved[6];
+} clubd_screens_change;
+
+__attribute__((warn_unused_result)) bool clubd_screens_check(const clubd_screens_change *change, core_buf_t *why);
 __attribute__((warn_unused_result)) bool clubd_screens_standard(uint8_t kind, core_str_t name, core_str_t *text);
 __attribute__((warn_unused_result)) uint32_t clubd_screens_standard_number(uint8_t kind, core_str_t name);
 __attribute__((warn_unused_result)) bool clubd_screens_standard_at(uint8_t kind, uint32_t index, core_str_t *name, core_str_t *text);

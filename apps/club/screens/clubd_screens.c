@@ -5,6 +5,7 @@
 #include "apps/club/face/screens_texts.h"
 #include "apps/club/screens/clubd_pages.h"
 #include "apps/club/screens/clubd_program.h"
+#include "apps/club/screens/clubd_screens_blocks.h"
 #include "lib/base/core/parse.h"
 
 enum { SCREENS_ROOM_BYTES = 65536, SCREENS_SCRATCH_BYTES = 1048576, SCREENS_LINES_MOST = 256 };
@@ -87,7 +88,7 @@ void clubd_screens_desk(screenfile_desk *desk, core_arena_t *room, core_arena_t 
     CORE_ARENA_START(scratch, screens_scratch);
 }
 
-static bool screens_page_fits(const screenfile_page *page, core_arena_t *scratch, core_buf_t *why) {
+static bool screens_place_fits(const screenfile_page *page, const screenbook_book *book, const screenfile_desk *desk) {
     static const char *const faults[] = {
         [PAGEADDRESS_SOUND] = "",
         [PAGEADDRESS_BAD_ROW] = "address: this page has no sound name, title or address. One that comes with the program keeps its 'address' and its 'thing'.",
@@ -98,25 +99,34 @@ static bool screens_page_fits(const screenfile_page *page, core_arena_t *scratch
         [PAGEADDRESS_TOO_LONG] = "address: is too long, or there are too many pages.",
         [PAGEADDRESS_CIRCLE] = "parent: the pages lead back to themselves.",
     };
-    if (!clubd_pages_fresh(&screens_pages, NULL, scratch)) return false;
+    if (!clubd_pages_fresh(&screens_pages, book, desk->scratch)) return false;
     pageaddress_fault fault = clubd_pages_fits(&screens_pages, page);
-    if (fault != PAGEADDRESS_SOUND && why != NULL) core_buf_put_str(why, core_str_from_cstr(faults[fault]));
+    if (fault != PAGEADDRESS_SOUND && desk->why != NULL) core_buf_put_str(desk->why, core_str_from_cstr(faults[fault]));
     return fault == PAGEADDRESS_SOUND;
 }
 
-static bool screens_fits(const screenfile_desk *desk, uint8_t kind, const screenfile_ask *ask) {
-    if (kind == SCREENBOOK_BLOCK) return screenfile_block_check(desk, ask);
-    const screenfile_page *page = kind == SCREENBOOK_PAGE ? screenfile_page_read(desk, ask) : NULL;
-    return page != NULL && screens_page_fits(page, desk->scratch, desk->why);
+static bool screens_first_open(const screenfile_page *page, core_buf_t *why) {
+    if (!core_str_eq(core_str_from_cstr(page->address.pattern), core_str_from_cstr("/")) || page->need.kind == SCREENBLOCK_BASIC) return true;
+    if (why != NULL) core_buf_put_str(why, core_str_from_cstr("need: the first page stays open to everybody: [\"basic\"]."));
+    return false;
 }
 
-bool clubd_screens_check(uint8_t kind, core_str_t name, core_str_t text, core_buf_t *why) {
+static bool screens_fits(const screenfile_desk *desk, const clubd_screens_change *change) {
+    const screenfile_ask ask = {.name = change->name, .text = change->text};
+    if (change->kind == SCREENBOOK_BLOCK) return screenfile_block_check(desk, &ask);
+    const screenfile_page *page = change->kind == SCREENBOOK_PAGE ? screenfile_page_read(desk, &ask) : NULL;
+    if (page == NULL || !screens_first_open(page, desk->why) || !screens_place_fits(page, change->book, desk)) return false;
+    return clubd_screens_blocks_there(page, change, desk->why);
+}
+
+bool clubd_screens_check(const clubd_screens_change *change, core_buf_t *why) {
     core_arena_t room;
     core_arena_t scratch;
     screenfile_desk desk;
     clubd_screens_desk(&desk, &room, &scratch);
+    if (change->back && change->text.len == 0) return clubd_screens_may_leave(&desk, change, why);
     desk.why = why;
-    bool good = screens_fits(&desk, kind, &(screenfile_ask){.name = name, .text = text});
+    bool good = screens_fits(&desk, change);
     if (!good && why != NULL && core_buf_len(why) == 0) core_buf_put_str(why, core_str_from_cstr("document: does not fit this program."));
     return good;
 }
@@ -170,7 +180,7 @@ static bool screens_line_fits(const screens_line *line, size_t bytes) {
     screenfile_desk desk;
     clubd_screens_desk(&desk, &room, &scratch);
     if (!core_arena_init(&room, screens_room, bytes)) return false;
-    return screens_fits(&desk, line->kind, &(screenfile_ask){.name = line->name, .text = line->text});
+    return screens_fits(&desk, &(clubd_screens_change){.name = line->name, .text = line->text, .kind = line->kind});
 }
 
 core_str_t clubd_screens_unfit(size_t room) {

@@ -29,6 +29,7 @@ c_library(
     headers = ["screens_club.h"],
     exported_deps = [
         "//lib/base/core:core",
+        "//lib/mod/screenbook/catalog:book",
         "//lib/view/screendoc:screendoc",
     ],
     visibility = ["PUBLIC"],

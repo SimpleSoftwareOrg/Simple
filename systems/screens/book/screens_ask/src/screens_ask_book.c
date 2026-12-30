@@ -39,11 +39,23 @@ screenbook_name screens_ask_name_of(const screenbook_found *found) {
 }
 
 bool screens_ask_fits(screens_ask_run *run, const screenbook_name *name, core_str_t text) {
+    const screens_change change = {.book = run->book, .name = name->name, .text = text, .kind = name->kind};
     core_buf_truncate(&run->why, 0);
-    if (screens_of_the_club.check(name->kind, name->name, text, &run->why)) return true;
+    if (screens_of_the_club.check(&change, &run->why)) return true;
     screens_ask_refuse(run, "Refused: the document of the ");
     screens_ask_thing(run, name);
     screens_ask_say(run, " does not fit this program. Nothing changed.\n");
+    screens_ask_put(run, core_buf_str(&run->why));
+    return false;
+}
+
+bool screens_ask_goes_back(screens_ask_run *run, const screenbook_name *name, core_str_t text) {
+    const screens_change change = {.book = run->book, .name = name->name, .text = text, .kind = name->kind, .back = true};
+    core_buf_truncate(&run->why, 0);
+    if (screens_of_the_club.check(&change, &run->why)) return true;
+    screens_ask_refuse(run, "Refused: the ");
+    screens_ask_thing(run, name);
+    screens_ask_say(run, text.len == 0 ? " cannot be taken away now. Nothing changed.\n" : " cannot go back to this number now. Nothing changed.\n");
     screens_ask_put(run, core_buf_str(&run->why));
     return false;
 }

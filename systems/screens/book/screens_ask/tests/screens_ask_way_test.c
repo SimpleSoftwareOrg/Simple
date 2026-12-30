@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
@@ -109,7 +110,40 @@ static void t_history_and_drop(ctest_t *test) {
                  "2 | 2026-12-29 | Olga Example | kept | before 0 | Shorter words");
 }
 
-CTEST_SUITE("screens_ask_way", {"try_look_keep_undo", t_try_look_keep_undo},
+static bool added(const char *name) {
+    static char arguments[256];
+    static const char form[] = "{\"kind\":\"block\",\"name\":\"%s\",\"document\":{\"name\":\"%s\"},\"reason\":\"A new one\"}";
+    int written = snprintf(arguments, sizeof arguments, form, name, name);
+    return written > 0 && (size_t)written < sizeof arguments && screens_bench_done(SCREENS_TOOL_TRY, arguments, "") &&
+           screens_bench_done(SCREENS_TOOL_KEEP, "{\"number\":1,\"confirm\":true,\"seen\":0}", "");
+}
+
+static void t_what_a_page_needs_is_not_taken_away(ctest_t *test) {
+    CHECK(test, screens_bench_reset() && added("needed"));
+    CHECK_EQ_STR(test, screens_bench_ask(SCREENS_TOOL_UNDO, "{\"kind\":\"block\",\"name\":\"needed\"}"),
+                 "Refused: the block needed cannot be taken away now. Nothing changed.\nThese pages need it: nights.");
+    CHECK(test, screens_bench_failed() && screens_bench_outputs() == 1u);
+    CHECK_EQ_U64(test, screens_bench_current(SCREENBOOK_BLOCK, "needed"), 1);
+    CHECK(test, screens_bench_reset() && added("shared"));
+    CHECK_EQ_STR(test, screens_bench_ask(SCREENS_TOOL_UNDO, "{\"kind\":\"block\",\"name\":\"shared\"}"),
+                 "Done. The block shared is taken away: it is not in the program, so nothing stands now. It is gone from these pages: nights.\n"
+                 "Forward again: undo with number 1.");
+    CHECK_EQ_U64(test, screens_bench_current(SCREENBOOK_BLOCK, "shared"), 0);
+}
+
+static void t_a_page_does_not_go_back_to_nothing(ctest_t *test) {
+    static const char gone[] = "{\"kind\":\"page\",\"name\":\"nights\",\"document\":{\"name\":\"nights\",\"says\":\"all_gone\"},\"reason\":\"One\"}";
+    CHECK(test, screens_bench_reset() && screens_bench_done(SCREENS_TOOL_TRY, gone, ""));
+    CHECK(test, screens_bench_done(SCREENS_TOOL_KEEP, "{\"number\":1,\"confirm\":true,\"seen\":0}", ""));
+    CHECK(test, screens_bench_done(SCREENS_TOOL_UNDO, "{\"kind\":\"page\",\"name\":\"nights\"}", "is again the one in the program (0)."));
+    CHECK_EQ_STR(test, screens_bench_ask(SCREENS_TOOL_UNDO, "{\"kind\":\"page\",\"name\":\"nights\",\"number\":1}"),
+                 "Refused: the page nights cannot go back to this number now. Nothing changed.\nThese pages need it: nights.");
+    CHECK_EQ_U64(test, screens_bench_current(SCREENBOOK_PAGE, "nights"), 0);
+}
+
+CTEST_SUITE("screens_ask_way", {"what_a_page_needs_is_not_taken_away", t_what_a_page_needs_is_not_taken_away},
+            {"a_page_does_not_go_back_to_nothing", t_a_page_does_not_go_back_to_nothing},
+            {"try_look_keep_undo", t_try_look_keep_undo},
             {"an_outdated_change_is_refused", t_an_outdated_change_is_refused},
             {"a_look_that_is_outdated_is_refused", t_a_look_that_is_outdated_is_refused},
             {"only_an_owners_press_keeps_a_new_page", t_only_an_owners_press_keeps_a_new_page},

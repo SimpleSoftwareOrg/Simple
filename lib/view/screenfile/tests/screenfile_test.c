@@ -290,6 +290,7 @@ static void t_what_a_page_may_not_say(ctest_t *test) {
         {"\"block\":\"days\"", "\"block\":\"\"", "blocks[1].block: is needed here as text."},
         {"\"need\":[\"basic\"]", "\"need\":[\"all\"]", "need: is"},
         {"\"blocks\":[", "\"blocks\":7,\"more\":[", "blocks: is a list"},
+        {"\"blocks\":[", "\"blocks\":[],\"more\":[", "blocks: names no block, so the page would be empty."},
         {"{\"block\":\"days\"",
          "{\"block\":\"loans\"},{\"block\":\"loans\"},{\"block\":\"loans\"},"
          "{\"block\":\"loans\"},{\"block\":\"loans\"},{\"block\":\"loans\"},"

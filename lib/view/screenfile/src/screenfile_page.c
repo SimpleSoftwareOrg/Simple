@@ -92,6 +92,7 @@ static void page_entry(screenfile_work *work, const json_value_t *given, screenf
 static void page_entries(screenfile_work *work, const json_value_t *root, screenfile_page *page) {
     const json_value_t *list = screenfile_list(work, root, "blocks", SCREENFILE_ENTRIES);
     if (json_type(list) != JSON_ARRAY) screenfile_say(work, "blocks", "is a list of at most 12 blocks.");
+    if (json_type(list) == JSON_ARRAY && json_len(list) == 0) screenfile_say(work, "blocks", "names no block, so the page would be empty.");
     for (size_t index = 0; index < json_len(list); index++) {
         screenfile_at(work, "blocks", index);
         page_entry(work, json_at(list, index), &page->entries[index]);
