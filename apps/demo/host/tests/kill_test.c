@@ -72,7 +72,7 @@ static bool client_ends(void) {
 
 static bool share_seen(void) {
     static const client_seen nothing = {.over = false};
-    char path[PATH_BYTES];
+    static char path[PATH_BYTES];
     int32_t file;
     void *shared;
     (void)snprintf(path, sizeof path, "%s/seen", order_kit_folder);
@@ -156,8 +156,8 @@ static void check_share(ctest_t *test, uint32_t share) {
     uint32_t point = share + 1u;
     CHECK(test, lay_one_with_a_system_more());
     while (steps.killed && point < POINTS_MOST) {
-        char told[SHOWN * 2];
-        char wanted[SHOWN];
+        static char told[SHOWN * 2];
+        static char wanted[SHOWN];
         const char *found = killed_at((steps_order){.kill_at = point, .after_exchange = AFTER_EXCHANGE, .files_before = FILES_BEFORE}, &steps);
         (void)snprintf(told, sizeof told, "step %u: %s", point, found);
         (void)snprintf(wanted, sizeof wanted, "step %u: right", point);

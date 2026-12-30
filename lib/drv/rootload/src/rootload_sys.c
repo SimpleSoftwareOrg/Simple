@@ -34,7 +34,7 @@ bool rootload_text(int32_t file, char *text, size_t *length) {
 
 bool rootload_read_file(const char *folder, const char *name, core_buf_t *into) {
     char bytes[ROOTORDER_TEXT_BYTES];
-    int32_t place = open(folder, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    int32_t place = pdl_folder(folder);
     int32_t file = pdl_source(place, name);
     ssize_t taken = file < 0 ? -1 : read(file, bytes, sizeof bytes);
     while (taken > 0) {
