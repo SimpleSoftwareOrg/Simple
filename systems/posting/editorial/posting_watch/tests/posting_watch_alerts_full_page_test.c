@@ -2,8 +2,6 @@
 
 #include "posting_watch_page_kit.h"
 
-/* The stores of 512 alerts among the 300 of the page test. Every answer for one is dear under the sanitizers,
-   so their offsets stand here, a few to a case: 0 and 40, then 1 and 41, then 42 and the last two. */
 enum {
     POSTING_WATCH_FULL_PAGE_FIRST = 0x05,
     POSTING_WATCH_FULL_PAGE_SECOND = 0x0a,

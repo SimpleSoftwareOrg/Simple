@@ -29,7 +29,6 @@ uint32_t posting_watch_page_category(uint32_t store) __attribute__((warn_unused_
 uint32_t posting_watch_page_sort_store(ctest_t *test) __attribute__((warn_unused_result));
 void posting_watch_page_run(uint32_t offset, uint16_t limit);
 void posting_watch_page_check_slot_at(ctest_t *test, uint32_t offset, uint32_t slot, uint32_t count);
-/* Bit n of which picks the n-th of the offsets 0, 1, 40, 41, 42, last, one before last. */
 void posting_watch_page_check_store(ctest_t *test, uint32_t store, uint32_t which);
 uint64_t posting_watch_page_looked_at(uint32_t offset, uint16_t limit) __attribute__((warn_unused_result));
 
