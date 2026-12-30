@@ -93,16 +93,12 @@ static void t_pending_state_is_bounded_to_sent_or_parked(ctest_t *test) {
     }
 }
 
-static void t_pending_reader_is_bounded_to_zero_through_three(ctest_t *test) {
+static void t_pending_reader_is_bounded_to_zero_or_one(ctest_t *test) {
     uint32_t length = pending_build((mcpserve_pending){0});
-    for (uint8_t reader = 0; reader <= MCPSERVE_READER_MAX; reader++) {
-        payload[offsetof(mcpserve_pending, reader)] = reader;
-        CHECK_EQ_I64(test, evcat_values(&mcpserve_pending_entry, payload, length), EVCAT_VALID);
-    }
-    payload[offsetof(mcpserve_pending, reader)] = MCPSERVE_READER_MAX + 1;
+    payload[offsetof(mcpserve_pending, reader)] = 2;
     CHECK_EQ_I64(test, evcat_values(&mcpserve_pending_entry, payload, length), EVCAT_OUT_OF_RANGE);
-    payload[offsetof(mcpserve_pending, reader)] = UINT8_MAX;
-    CHECK_EQ_I64(test, evcat_values(&mcpserve_pending_entry, payload, length), EVCAT_OUT_OF_RANGE);
+    payload[offsetof(mcpserve_pending, reader)] = 1;
+    CHECK_EQ_I64(test, evcat_values(&mcpserve_pending_entry, payload, length), EVCAT_VALID);
 }
 
 static void t_pending_table_indexes_are_bounded_by_the_endpoint_table(ctest_t *test) {
@@ -176,7 +172,7 @@ CTEST_SUITE("mcpserve_payload",
             {"pending_with_a_part_above_its_bound_fails_the_value_check", t_pending_with_a_part_above_its_bound_fails_the_value_check},
             {"pending_parts_beyond_the_tail_maximum_are_long", t_pending_parts_beyond_the_tail_maximum_are_long},
             {"pending_state_is_bounded_to_sent_or_parked", t_pending_state_is_bounded_to_sent_or_parked},
-            {"pending_reader_is_bounded_to_zero_through_three", t_pending_reader_is_bounded_to_zero_through_three},
+            {"pending_reader_is_bounded_to_zero_or_one", t_pending_reader_is_bounded_to_zero_or_one},
             {"pending_table_indexes_are_bounded_by_the_endpoint_table", t_pending_table_indexes_are_bounded_by_the_endpoint_table},
             {"pending_reserved_bytes_must_be_zero", t_pending_reserved_bytes_must_be_zero},
             {"pending_headers_above_seven_are_out_of_range", t_pending_headers_above_seven_are_out_of_range},

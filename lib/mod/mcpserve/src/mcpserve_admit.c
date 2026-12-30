@@ -15,18 +15,11 @@ uint8_t mcpserve_service_caller(uint8_t identity) {
     return 0;
 }
 
-static uint8_t pending_reader_of(uint8_t caller) {
-    if (caller == CALL_CALLER_READER) return MCPSERVE_CALLER_READER;
-    if (caller == CALL_CALLER_DESK) return MCPSERVE_CALLER_DESK;
-    if (caller == CALL_CALLER_INBOX) return MCPSERVE_CALLER_INBOX;
-    return MCPSERVE_CALLER_PERSON;
-}
-
 static void identify(mcpserve_work *work, mcpserve_taking *call, const caller_admission *admission) {
     uint32_t person = 0;
     bool service = admission->kind == CALLER_ADMIT_SERVICE;
+    call->reader = service ? 1u : 0u;
     call->caller = service ? mcpserve_service_caller(call->event->check.identity) : CALL_CALLER_PERSON;
-    call->reader = service ? pending_reader_of(call->caller) : MCPSERVE_CALLER_PERSON;
     if (!service && call->event->check.mode == MODE_LOG) call->caller = CALL_CALLER_LOGGED;
     call->email = admission->email;
     if (work->table->menu.server.has_directory != 1u) {

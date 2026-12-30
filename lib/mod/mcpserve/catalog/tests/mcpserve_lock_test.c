@@ -17,7 +17,7 @@ static const range_expect range_lines[] = {
     {"range field action 0 319\n", 2},
     {"range field tool 0 319\n", 1},
     {"range field state 1 2\n", 1},
-    {"range field reader 0 3\n", 1},
+    {"range field reader 0 1\n", 1},
     {"range field id_bytes 0 256\n", 1},
     {"range field version_bytes 0 3328\n", 1},
     {"range field method_bytes 0 3328\n", 1},

@@ -13,10 +13,10 @@ merged catalogs `lib/mod/mcpserve/catalog`, `http`, `call`, `caller`, `clock` an
 | module name | `mcpserve.serve`; descriptor `mcpserve_module` |
 | handles | `http.received`, `caller.known`, `caller.refused`, `clock.tick` (all through slots), a routed `rt.step_refused` |
 | emits | `http.send` (at most 5 per request, 1 per known or tick, 4 per refusal), `mcpserve.pending` 1, `caller.ask` 1 (per request or known), `mcpserve.resumed` (1, or 4 per refusal), one envelope `call.request_<n>` through the open slot of system `n` (1 to 12), at most one `clock.wake`; for a kept answer (below) one `http.send_blob` instead of the parts, or after the parts (second sighting) up to 5 `io.blob_part` and one `io.blob_close`; then one `mcpserve.answer_kept` |
-| folds | `http.received` (damage count), `http.send` with `last`, `http.closed`, `clock.tick`, `caller.ask`, `mcpserve.pending`, `mcpserve.resumed`, its own `call.request_1` to `_13`, its own `clock.wake`, `rt.step_refused`, `rt.started` into `mcpserve.calls`; `mcpserve.answer_kept`, `io.blob_stored`, `http.closed` and `rt.started` into `mcpserve.kept` |
+| folds | `http.received` (damage count, last request seq, conn and service caller class), `http.send` with `last`, `http.closed`, `clock.tick`, `caller.ask`, `mcpserve.pending`, `mcpserve.resumed`, its own `call.request_1` to `_13`, its own `clock.wake`, `rt.step_refused`, `rt.started` into `mcpserve.calls`; `mcpserve.answer_kept`, `io.blob_stored`, `http.closed` and `rt.started` into `mcpserve.kept` |
 | reads | `endpoints.table`, `caller.emails`, `mcpserve.calls`, `declare.table` (Front's own table, ruling BN2), `mcpserve.kept` |
 | slots | 0 received, 1 closed, 2 send, 3 tick, 4 ask, 5 known, 6 refused, 7 pending, 8 resumed, 9 to 21 `call.request_1` to `_13` (named, folded), 22 to 34 the envelope of system 1 to 13 (open; the subsystem binds each to its `call.request_<n>`; slot 34 is no longer emitted), 35 `clock.wake`, 36 `io.blob_part` and 37 `io.blob_close` (open; Front binds them), 38 `io.blob_stored` (named, folded), 39 `http.send_blob` (open; Front binds it), 40 `mcpserve.answer_kept` (named, folded) |
-| state | `mcpserve_state`, 263,128 bytes: one `mcpserve_calls` of 262,224 bytes (`mcpserve.h`): `wake_s` at 262,216 and `held_timeouts` at 262,220 follow the calls; then `mcpserve_kept` (904 bytes) at 262,224 |
+| state | `mcpserve_state`, 263,152 bytes: one `mcpserve_calls` of 262,248 bytes (`mcpserve.h`): `wake_s` at 262,216, `held_timeouts` at 262,220, `seen_seq` at 262,224, `seen_conn` at 262,232, `seen_caller` at 262,240 and 7 reserved bytes follow the calls; then `mcpserve_kept` (904 bytes) at 262,248 |
 | scratch | `mcpserve_scratch`, 1,716,480 bytes: arena 1 MiB, text 32,768, body 262,144, arguments 65,536, answer 262,400 and the server view |
 
 The module is pure: no writable data, no I/O, no allocation, no recursion. Handlers see the state before their own
@@ -59,12 +59,21 @@ record is folded.
    `tools/list`, `ping`, an unknown method, tool or action, an old tool name and a broken body included, is a bare 403,
    and so is every such request of another service token (`mcpserve_may_hear`, `src/mcpserve_hear.c`). People, callers
    without a verified sign-in and log mode hear what they always heard. The reader is caller 2, the desk worker 4 and
-   the inbox worker 5 (each with the service email); a logged caller is 3, a signed-in person 1. A parked call
-   stores its caller in `pending.reader` (0 person, 1 reader, 2 desk worker, 3 inbox worker); old 0..1 records read as
-   before and nothing new is written while no desk or inbox id is set. On resume, `parked_service_caller` maps the
-   stored value and checks it against the current table (permitted for that service, or an audited refusal tool),
-   giving the normal service refusal if no longer allowed; `ask_for_the_next` uses the stored caller for `caller.ask`
-   so a disallowed queued call is still asked and answered, and `caller.ask` uses `caller_service_name(caller)`.
+   the inbox worker 5 (each with the service email); a logged caller is 3, a signed-in person 1. `pending.reader` stays
+   0 (person) or 1 (service). The fold of `http.received` keeps its `seq`, connection and service caller class from
+   `check.identity` (`seen_seq`, `seen_conn`, `seen_caller`) for service identities only, and the fold of
+   `mcpserve.pending` copies that class into
+   `call.caller` (at offset 75, from the call's 5 reserved bytes) when `reader` is 1, `head->cause` matches `seen_seq`
+   and the connection matches `seen_conn`; it clears those three fields right after, and also on a matching `http.send`
+   with `last` or a non-zero-cause `rt.step_refused` whose `head->cause` matches `seen_seq`. `evstep_run` processes one
+   step
+   synchronously and breadth-first in `evstep_process`, calling `evstep_fold_step` on `http.received` right after its
+   handlers run and before any later step, and no Front module emits `http.received`, so no other request is folded
+   between a request and its `mcpserve.pending`. On resume, `parked_service_caller` reads `call.caller` and checks it
+   against the current table (permitted for that service, or an audited refusal tool), giving the normal service refusal
+   when the class is unknown or no longer allowed (never sending as another service); `ask_for_the_next` uses
+   `call.caller` for `caller.ask` (skipping a row whose service class is unknown so the wake fires and the next tick
+   refuses it), and `caller.ask` uses `caller_service_name(caller)`.
 7. A caller in `caller.emails` gets the envelope at once: `call.request {ticket {conn, person, tool row, caller},
    starts, address, args}` on the slot of the tool's system, then `mcpserve.pending {state 1}`. A caller not in the
    list is parked: `mcpserve.pending {state 2}` with the email and the arguments, and `caller.ask` unless another
@@ -87,9 +96,10 @@ answer and `mcpserve.resumed {2}`.
 
 `mcpserve.calls` changes only in folds of the subsystem's own records (AE1): the fold of `mcpserve.pending` opens a
 call with `left_s` 100 and `fresh`, keeping the pending record and its tail (the id, the three header values, the
-email and the arguments); the fold of the envelope keeps its `seq` (adopted by the pending fold, which follows it in
-the same step); the fold of `caller.ask` keeps the ask's `seq`; `mcpserve.resumed` moves a parked call on or frees
-it. A call is closed by the fold of an `http.send` with `last` for its `conn` (from this module, `mcpserve.reply` or
+email and the arguments); it copies the service caller class kept by the `http.received` fold into `call.caller` when
+`reader` is 1 and `head->cause` and `conn` match; the fold of the envelope keeps its `seq` (adopted by the pending
+fold, which follows it in the same step); the fold of `caller.ask` keeps the ask's `seq`; `mcpserve.resumed` moves a
+parked call on or frees it. A call is closed by the fold of an `http.send` with `last` for its `conn` (from this module, `mcpserve.reply` or
 `http.route`), and gone at `http.closed` and `rt.started` (which also sets `starts`). Every `clock.tick` clears
 `fresh`, or lowers `left_s` by `1 + missed`, saturating at 0 (D18, AE2): the wall clock is never read. An
 `rt.step_refused` with `cause` 0 (routed back) whose `origin_seq` is a call's envelope or ask `seq` marks it

@@ -12,7 +12,7 @@ static const ev_field mcpserve_pending_fields[] = {
     {.name = "state", .scalar = EV_U8, .offset = offsetof(mcpserve_pending, state), .count = 1,
      .bounded = true, .low = MCPSERVE_SENT, .high = MCPSERVE_PARKED},
     {.name = "reader", .scalar = EV_U8, .offset = offsetof(mcpserve_pending, reader), .count = 1,
-     .bounded = true, .low = 0, .high = MCPSERVE_READER_MAX},
+     .bounded = true, .low = 0, .high = 1},
     {.name = "id_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(mcpserve_pending, id_bytes), .count = 1,
      .bounded = true, .low = 0, .high = MCPSERVE_ID_MAX},
     {.name = "version_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(mcpserve_pending, version_bytes),

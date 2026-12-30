@@ -35,19 +35,16 @@ bool mcpserve_answer_stored(mcpserve_work *work, const mcpserve_call *call, uint
     return mcpserve_send_reply(work, &reply);
 }
 
-static uint8_t stored_caller_of(uint8_t reader) {
-    if (reader == MCPSERVE_CALLER_PERSON) return CALL_CALLER_PERSON;
-    if (reader == MCPSERVE_CALLER_READER) return CALL_CALLER_READER;
-    if (reader == MCPSERVE_CALLER_DESK) return CALL_CALLER_DESK;
-    if (reader == MCPSERVE_CALLER_INBOX) return CALL_CALLER_INBOX;
-    return 0u;
+static uint8_t stored_caller_of(const mcpserve_call *call) {
+    if (call->pending.reader == 0u) return CALL_CALLER_PERSON;
+    return mcpserve_service_caller(call->caller);
 }
 
 static uint8_t parked_service_caller(const mcpserve_work *work, const mcpserve_call *call) {
     const declare_table *front = mcpserve_read_front(work->view);
-    uint8_t caller = stored_caller_of(call->pending.reader);
+    uint8_t caller = mcpserve_service_caller(call->caller);
     core_str_t name = {NULL, 0};
-    if (caller < CALL_CALLER_READER || call->pending.tool >= ENDPOINTS_TOOLS_MAX) return 0u;
+    if (caller == 0u || call->pending.tool >= ENDPOINTS_TOOLS_MAX) return 0u;
     if (!served_text(work->table, work->table->menu.tools[call->pending.tool].name, &name)) return 0u;
     if (declare_service_may_as(front, caller, name) || declare_service_system_refuses(front, name)) return caller;
     return 0u;
@@ -63,7 +60,7 @@ void mcpserve_resume(mcpserve_work *work, uint32_t index, uint32_t person) {
     const mcpserve_call *call = &work->calls->calls[index];
     mcpserve_stored stored;
     bool sound = mcpserve_call_parts(call, &stored);
-    uint8_t caller = call->pending.reader != MCPSERVE_CALLER_PERSON ? parked_service_caller(work, call) : CALL_CALLER_PERSON;
+    uint8_t caller = call->pending.reader != 0u ? parked_service_caller(work, call) : CALL_CALLER_PERSON;
     mcpserve_dispatch dispatch = {call->pending.conn, person, call->pending.tool, caller, 0, {empty_text, 0}};
     mcpserve_resumed resumed = {call->pending.conn, person, MCPSERVE_RESUMED_SENT, {0}};
     work->conn = call->pending.conn;
@@ -99,7 +96,7 @@ static void ask_for_the_next(mcpserve_work *work, core_str_t email, uint64_t aft
     uint8_t caller = 0;
     if (index >= MCPSERVE_CALLS_MAX) return;
     call = &work->calls->calls[index];
-    caller = stored_caller_of(call->pending.reader);
+    caller = stored_caller_of(call);
     if (caller == 0u) return;
     work->conn = call->pending.conn;
     mcpserve_ask(work, email, caller);

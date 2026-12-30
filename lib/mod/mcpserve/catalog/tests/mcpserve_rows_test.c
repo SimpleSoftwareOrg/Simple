@@ -24,7 +24,7 @@ static const row_expect pending_rows[] = {
     {"action", EV_U16, EV_PLAIN, offsetof(mcpserve_pending, action), 1, true, 0, MCPSERVE_ACTION_MAX},
     {"tool", EV_U16, EV_PLAIN, offsetof(mcpserve_pending, tool), 1, true, 0, MCPSERVE_TOOL_MAX},
     {"state", EV_U8, EV_PLAIN, offsetof(mcpserve_pending, state), 1, true, MCPSERVE_SENT, MCPSERVE_PARKED},
-    {"reader", EV_U8, EV_PLAIN, offsetof(mcpserve_pending, reader), 1, true, 0, MCPSERVE_READER_MAX},
+    {"reader", EV_U8, EV_PLAIN, offsetof(mcpserve_pending, reader), 1, true, 0, 1},
     {"id_bytes", EV_U16, EV_TAIL_PART, offsetof(mcpserve_pending, id_bytes), 1, true, 0, MCPSERVE_ID_MAX},
     {"version_bytes", EV_U16, EV_TAIL_PART, offsetof(mcpserve_pending, version_bytes), 1, true, 0, MCPSERVE_HEAD_PARTS_MAX},
     {"method_bytes", EV_U16, EV_TAIL_PART, offsetof(mcpserve_pending, method_bytes), 1, true, 0, MCPSERVE_HEAD_PARTS_MAX},
