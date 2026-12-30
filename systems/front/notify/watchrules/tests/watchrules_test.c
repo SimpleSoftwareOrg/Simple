@@ -32,7 +32,8 @@ static void check_begins_once(ctest_t *test, watchbook_state *book, const watchr
     CHECK_EQ_U64(test, told(book, figures, 5), 1);
     CHECK_EQ_U64(test, told(book, figures, 6), 0);
     row = watchbook_open_at(book, 0);
-    REQUIRE(test, row != NULL);
+    CHECK(test, row != NULL);
+    if (row == NULL) return;
     CHECK_EQ_U64(test, row->rule, rule);
     CHECK_EQ_I64(test, row->value, value);
     CHECK_EQ_U64(test, row->program[0], 0xab);
