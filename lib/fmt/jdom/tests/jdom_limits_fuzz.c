@@ -76,7 +76,7 @@ static void jdom_limits_fuzz_parse_small(void) {
     g_jdom_limits_fuzz_root = NULL;
     g_jdom_limits_fuzz_small_offset = 0;
     g_jdom_limits_fuzz_small_status = json_parse(&arena, g_jdom_limits_fuzz_document, &g_jdom_limits_fuzz_limits,
-                                                 &g_jdom_limits_fuzz_root, &g_jdom_limits_fuzz_small_offset);
+                                                 (json_output_t){&g_jdom_limits_fuzz_root, &g_jdom_limits_fuzz_small_offset});
     if (g_jdom_limits_fuzz_small_status != JSON_OK) {
         jdom_limits_fuzz_require(g_jdom_limits_fuzz_root == NULL);
         jdom_limits_fuzz_require(g_jdom_limits_fuzz_small_offset <= g_jdom_limits_fuzz_document.len);
@@ -115,8 +115,8 @@ static void jdom_limits_fuzz_parse_large(void) {
                                              JDOM_LIMITS_FUZZ_ARENA_BYTES));
     g_jdom_limits_fuzz_root = NULL;
     g_jdom_limits_fuzz_offset = 0;
-    status = json_parse(&arena, g_jdom_limits_fuzz_document, NULL, &g_jdom_limits_fuzz_root,
-                        &g_jdom_limits_fuzz_offset);
+    status = json_parse(&arena, g_jdom_limits_fuzz_document, NULL,
+                        (json_output_t){&g_jdom_limits_fuzz_root, &g_jdom_limits_fuzz_offset});
     if (status != JSON_OK) {
         jdom_limits_fuzz_check_large_failure(&arena, status, g_jdom_limits_fuzz_root, g_jdom_limits_fuzz_offset);
         return;

@@ -48,6 +48,8 @@ const work_control_check *verify_client_control_record(const verify_client_state
     return verify_client_rules_control_record(state->controls.records, state->controls.count, event->step_index);
 }
 
+static const uint32_t VERIFY_CENTER_DIVISOR = 2u;
+
 static void verify_client_control_pending_set(verify_client_state *state, const work_verify_asked *event,
                                               const work_control_check *record, uint64_t request) {
     verify_client_pending *pending = &state->pending;
@@ -63,8 +65,8 @@ static void verify_client_control_pending_set(verify_client_state *state, const 
     pending->control = 1u;
     pending->label_len = record->label_len;
     memcpy(pending->label, record->label, WORK_CONTROL_LABEL_BYTES);
-    pending->point_x = verify_client_rules_control_u16((uint32_t)record->left + (uint32_t)record->width / 2u);
-    pending->point_y = verify_client_rules_control_u16((uint32_t)record->top + (uint32_t)record->height / 2u);
+    pending->point_x = verify_client_rules_control_u16((uint32_t)record->left + (uint32_t)record->width / VERIFY_CENTER_DIVISOR);
+    pending->point_y = verify_client_rules_control_u16((uint32_t)record->top + (uint32_t)record->height / VERIFY_CENTER_DIVISOR);
     state->frame_request_num = request;
 }
 

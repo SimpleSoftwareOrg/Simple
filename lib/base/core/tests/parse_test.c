@@ -103,36 +103,20 @@ static void t_u64_overflow_with_leading_zeros(ctest_t *t) {
 }
 
 static void t_u64_malformed_rejected(ctest_t *t) {
-    ok_case(t, LIT("5"), 5);   /* control: valid input is accepted */
-    bad_case(t, LIT(""));
-    bad_case(t, (core_str_t){NULL, 0});
-    bad_case(t, LIT("+1"));
-    bad_case(t, LIT("-1"));
-    bad_case(t, LIT("-0"));
-    bad_case(t, LIT("+"));
-    bad_case(t, LIT("-"));
-    bad_case(t, LIT(" 1"));
-    bad_case(t, LIT("1 "));
-    bad_case(t, LIT("1 2"));
-    bad_case(t, LIT(" "));
-    bad_case(t, LIT("\t1"));
-    bad_case(t, LIT("1\n"));
-    bad_case(t, LIT("1\r\n"));
-    bad_case(t, LIT("1a"));
-    bad_case(t, LIT("a1"));
-    bad_case(t, LIT("12a45"));
-    bad_case(t, LIT("0x10"));
-    bad_case(t, LIT("0b1"));
-    bad_case(t, LIT("1.5"));
-    bad_case(t, LIT("1."));
-    bad_case(t, LIT(".5"));
-    bad_case(t, LIT("1e3"));
-    bad_case(t, LIT("1_000"));
-    bad_case(t, LIT("1,000"));
-    bad_case(t, LIT("abc"));
-    bad_case(t, LIT("\xd9\xa1"));      /* Arabic-indic digit one (UTF-8) */
-    bad_case(t, LIT("\xb1"));
-    bad_case(t, LIT("12\xb3"));
+    static const core_str_t bad[] = {
+        LIT(""),       {NULL, 0},    LIT("+1"),      LIT("-1"),
+        LIT("-0"),     LIT("+"),     LIT("-"),       LIT(" 1"),
+        LIT("1 "),     LIT("1 2"),   LIT(" "),       LIT("\t1"),
+        LIT("1\n"),    LIT("1\r\n"), LIT("1a"),      LIT("a1"),
+        LIT("12a45"),  LIT("0x10"),  LIT("0b1"),     LIT("1.5"),
+        LIT("1."),     LIT(".5"),    LIT("1e3"),     LIT("1_000"),
+        LIT("1,000"),  LIT("abc"),   LIT("\xd9\xa1"), LIT("\xb1"),
+        LIT("12\xb3"),
+    };
+    ok_case(t, LIT("5"), 5);
+    for (size_t i = 0; i < sizeof bad / sizeof bad[0]; i++) {
+        bad_case(t, bad[i]);
+    }
 }
 
 static void t_u64_chars_adjacent_to_digits_rejected(ctest_t *t) {

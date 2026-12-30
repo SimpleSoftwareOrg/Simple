@@ -104,9 +104,9 @@ static void default_kinds(void) {
 
 static void reset_all(void) {
     memset(&room, 0, sizeof room);
-    testfit_sure(simfs_init(&https_fx_event_fs, event_storage, sizeof event_storage, EVENT_FILES, EVENT_DATA_BYTES));
-    testfit_sure(simfs_init(&https_fx_blob_fs, blob_storage, sizeof blob_storage, BLOB_FILES, BLOB_DATA_BYTES));
-    testfit_sure(simfs_init(&secret_fs, secret_storage, sizeof secret_storage, SECRET_FILES, SECRET_DATA_BYTES));
+    testfit_sure(simfs_init(&https_fx_event_fs, (simfs_storage){event_storage, sizeof event_storage}, EVENT_FILES, EVENT_DATA_BYTES));
+    testfit_sure(simfs_init(&https_fx_blob_fs, (simfs_storage){blob_storage, sizeof blob_storage}, BLOB_FILES, BLOB_DATA_BYTES));
+    testfit_sure(simfs_init(&secret_fs, (simfs_storage){secret_storage, sizeof secret_storage}, SECRET_FILES, SECRET_DATA_BYTES));
     simclock_init(&https_fx_clock, FX_CLOCK_START_MS);
     simclock_wall_set(&https_fx_clock, FX_WALL_SECONDS, 0);
     simrng_seed(&rng, RANDOM_SEED);
@@ -155,29 +155,37 @@ static bool outlet_deliver(const evhost_outlet *outlet, const evhost_delivery *d
     return true;
 }
 
+static void fill_host_ports(evhost_config *config) {
+    config->application = &https_fx_application;
+    config->files = simfs_port(&https_fx_event_fs);
+    config->file_name = (core_str_t){.ptr = FILE_NAME, .len = sizeof FILE_NAME - 1u};
+    config->lock = (ports_lock_t){.ops = &lock_ops, .ctx = NULL};
+    config->lock_key = (core_str_t){.ptr = LOCK_KEY, .len = sizeof LOCK_KEY - 1u};
+    config->wall = simclock_wall_port(&https_fx_clock);
+    config->random = simrng_port(&rng);
+    config->outlet = (evhost_outlet){.context = NULL, .deliver = outlet_deliver};
+    config->guard = &guard;
+}
+
+static void fill_host_limits(evhost_config *config) {
+    config->tables = (evplan_tables){room.kinds, TABLE_KINDS, room.refs, TABLE_REFS, room.instances, TABLE_INSTANCES};
+    config->memory = (evhost_memory){.bytes = room.memory, .size = sizeof room.memory};
+    config->scratch = room.scratch;
+    config->scratch_bytes = sizeof room.scratch;
+    config->group_bytes = FX_STEP_BYTES;
+    config->window_bytes = RAWFILE_MIN_WINDOW_BYTES;
+    config->block_bytes = BLOCK_BYTES;
+    config->group_steps = GROUP_STEPS;
+    config->refusal_limit = REFUSAL_LIMIT;
+    config->reserve_bytes = (uint64_t)FX_INBOX_INPUTS * FX_STEP_BYTES;
+    config->check_states = true;
+}
+
 static evhost_config host_config(void) {
     evhost_config config;
     memset(&config, 0, sizeof config);
-    config.application = &https_fx_application;
-    config.files = simfs_port(&https_fx_event_fs);
-    config.file_name = (core_str_t){.ptr = FILE_NAME, .len = sizeof FILE_NAME - 1u};
-    config.lock = (ports_lock_t){.ops = &lock_ops, .ctx = NULL};
-    config.lock_key = (core_str_t){.ptr = LOCK_KEY, .len = sizeof LOCK_KEY - 1u};
-    config.wall = simclock_wall_port(&https_fx_clock);
-    config.random = simrng_port(&rng);
-    config.outlet = (evhost_outlet){.context = NULL, .deliver = outlet_deliver};
-    config.guard = &guard;
-    config.tables = (evplan_tables){room.kinds, TABLE_KINDS, room.refs, TABLE_REFS, room.instances, TABLE_INSTANCES};
-    config.memory = (evhost_memory){.bytes = room.memory, .size = sizeof room.memory};
-    config.scratch = room.scratch;
-    config.scratch_bytes = sizeof room.scratch;
-    config.group_bytes = FX_STEP_BYTES;
-    config.window_bytes = RAWFILE_MIN_WINDOW_BYTES;
-    config.block_bytes = BLOCK_BYTES;
-    config.group_steps = GROUP_STEPS;
-    config.refusal_limit = REFUSAL_LIMIT;
-    config.reserve_bytes = (uint64_t)FX_INBOX_INPUTS * FX_STEP_BYTES;
-    config.check_states = true;
+    fill_host_ports(&config);
+    fill_host_limits(&config);
     return config;
 }
 

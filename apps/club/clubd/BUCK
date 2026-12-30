@@ -103,6 +103,7 @@ c_library(
         "//systems/venue/shared/venue_calendar:venue_calendar",
     ],
     exported_deps = [
+        "//apps/club/clubd/system:system",
         "//apps/club/clubd/plan:plan",
         "//apps/club/clubd/press:press",
         "//apps/club/clubd/press_ends:press_ends",
@@ -236,7 +237,7 @@ c_test(name = "access_test", srcs = ["tests/access_test.c"], deps = [":kit"])
 
 c_test(name = "start_test", srcs = ["tests/start_test.c"], deps = [":kit"])
 
-c_test(name = "ready_test", srcs = ["tests/ready_test.c"], deps = [":kit"])
+c_test(name = "ready_test", srcs = ["tests/ready_test.c"], deps = [":kit", "//apps/club/app:app", "//lib/mod/declare:declare"])
 
 c_test(name = "exit_test", srcs = ["tests/exit_test.c"], deps = [":kit"])
 
@@ -791,6 +792,12 @@ c_test(
 )
 
 c_test(
+    name = "page_system_reads_test",
+    srcs = ["tests/page_system_reads_test.c", "tests/page_screens_kit.c"],
+    deps = [":page_screens_kit", "//apps/club/app:app", "//lib/mod/screenbook/catalog:book"],
+)
+
+c_test(
     name = "page_screens_shelf_test",
     srcs = ["tests/page_screens_shelf_test.c", "tests/page_screens_kit.c"],
     deps = [":page_screens_kit", "//apps/club/app:app", "//lib/mod/screenbook/catalog:book"],
@@ -919,7 +926,7 @@ c_test(
 c_test(
     name = "club_page_test",
     srcs = ["tests/club_page_test.c"],
-    deps = [":club_emoji", ":club_page", ":club_script", ":club_style", ":club_style_wide", "//lib/base/core:core", "//lib/view/drawnsigns:drawnsigns"],
+    deps = [":club_emoji", ":club_page", ":club_script", ":club_style", ":club_style_wide", "//lib/base/core:core", "//lib/io/reqtime/sums:sums", "//lib/view/drawnsigns:drawnsigns"],
 )
 
 c_test(

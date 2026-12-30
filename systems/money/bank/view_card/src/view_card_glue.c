@@ -51,5 +51,6 @@ const money_sales_shared_sales *view_card_read_sales(const ev_view *view) {
 }
 
 const wallet_book *view_card_read_wallet(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(wallet_book));
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(wallet_book));
 }

@@ -10,7 +10,7 @@ enum { DEC_04_2200 = 1796414400, DEC_05_0600 = 1796443200, FIELD = VENUE_CALENDA
 static const char invalid_text[] = "the calendar holds text that is not valid UTF-8";
 
 static bool setup(void) {
-    return vb_open() && vb_brand(1, "Party Hall", "https://events.example/e/");
+    return calendar_view_vb_open() && vb_brand(1, "Party Hall", "https://events.example/e/");
 }
 
 static bool upcoming_has(const char *part) {

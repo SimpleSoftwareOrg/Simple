@@ -4,27 +4,23 @@
 
 enum { HEX_LETTER_A = 0xA };
 
-bool core_parse_u64(core_str_t s, uint64_t *out) {
+static bool parse_u64_digits(core_str_t s, uint64_t *out) {
     uint64_t v = 0;
-    size_t i;
-
-    if (out == NULL || s.len == 0) {
-        return false;
-    }
-    for (i = 0; i < s.len; i++) {
+    if (s.len == 0) return false;
+    for (size_t i = 0; i < s.len; i++) {
         unsigned char c = (unsigned char)s.ptr[i];
         uint64_t d;
-        if (c < '0' || c > '9') {
-            return false;
-        }
+        if (c < '0' || c > '9') return false;
         d = (uint64_t)(c - '0');
-        if (v > (UINT64_MAX - d) / CORE_DECIMAL_BASE) {
-            return false;
-        }
+        if (v > (UINT64_MAX - d) / CORE_DECIMAL_BASE) return false;
         v = v * CORE_DECIMAL_BASE + d;
     }
     *out = v;
     return true;
+}
+
+bool core_parse_u64(core_str_t s, uint64_t *out) {
+    return out != NULL && parse_u64_digits(s, out);
 }
 
 int32_t core_parse_hex_nibble(char c) {

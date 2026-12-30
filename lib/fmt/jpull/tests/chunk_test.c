@@ -84,32 +84,46 @@ static void render(jpull_kind_t k, const jpull_tok_t *tok) {
     }
 }
 
-static bool feed_next(jpull_t *p, core_str_t in, const cfg_t *c, size_t *ci, size_t *fed) {
-    size_t end = *ci < c->ncuts ? c->cuts[*ci] : in.len;
-    bool last = *ci >= c->ncuts;
+typedef struct feed_state_t {
+    size_t ci;
+    size_t fed;
+} feed_state_t;
+
+static bool feed_next(jpull_t *p, core_str_t in, const cfg_t *c, feed_state_t *fs) {
+    size_t end = fs->ci < c->ncuts ? c->cuts[fs->ci] : in.len;
+    bool last = fs->ci >= c->ncuts;
     if (end > in.len) {
         end = in.len;
     }
-    if (end < *fed) {
-        end = *fed;
+    if (end < fs->fed) {
+        end = fs->fed;
     }
-    core_str_t ch = {in.ptr, end - *fed};
+    core_str_t ch = {in.ptr, end - fs->fed};
     if (ch.len > 0) {
-        ch.ptr += *fed;
+        ch.ptr += fs->fed;
     }
     if (!jpull_feed(p, ch, last)) {
         put("FEEDFAIL");
         return false;
     }
-    *fed = end;
-    (*ci)++;
+    fs->fed = end;
+    fs->ci++;
     return true;
+}
+
+static bool handle_more(jpull_t *p, core_str_t in, const cfg_t *c, feed_state_t *fs) {
+    if (fs->ci > c->ncuts) {
+        put("STUCK");
+        return false;
+    }
+    return feed_next(p, in, c, fs);
 }
 
 static void run(core_str_t in, const cfg_t *c) {
     jpull_t p;
     jpull_tok_t tok;
-    size_t ci = 0, fed = 0, guard;
+    feed_state_t fs = {0, 0};
+    size_t guard;
     g_n = 0;
     g_tr[0] = '\0';
     if (!jpull_init(&p, g_scratch, c->cap, c->lim)) {
@@ -119,22 +133,12 @@ static void run(core_str_t in, const cfg_t *c) {
     for (guard = 0; guard < 200000u; guard++) {
         jpull_kind_t k = jpull_next(&p, &tok);
         if (k == JP_NEED_MORE) {
-            if (ci > c->ncuts) {
-                put("STUCK");
-                return;
-            }
-            if (!feed_next(&p, in, c, &ci, &fed)) {
-                return;
-            }
+            if (!handle_more(&p, in, c, &fs)) return;
             continue;
         }
-        if (g_n > 0) {
-            put(" ");
-        }
+        if (g_n > 0) put(" ");
         render(k, &tok);
-        if (k == JP_END || k == JP_ERROR) {
-            return;
-        }
+        if (k == JP_END || k == JP_ERROR) return;
     }
     put(" LOOP");
 }
@@ -156,9 +160,14 @@ static bool clean(const char *tr) {
            (strstr(tr, "END@") != NULL || strstr(tr, " E") != NULL || tr[0] == 'E');
 }
 
-/* Runs `in` with the given cuts and checks the transcript equals g_ref. */
-static void same_as_ref(ctest_t *t, core_str_t in, const size_t *cuts, size_t ncuts, size_t cap) {
-    cfg_t c = {cap, NULL, cuts, ncuts};
+typedef struct cut_spec_t {
+    const size_t *cuts;
+    size_t ncuts;
+    size_t cap;
+} cut_spec_t;
+
+static void same_as_ref(ctest_t *t, core_str_t in, cut_spec_t spec) {
+    cfg_t c = {spec.cap, NULL, spec.cuts, spec.ncuts};
     run(in, &c);
     if (strcmp(g_tr, g_ref) != 0) {
         CHECK_EQ_STR(t, g_tr, g_ref);
@@ -167,36 +176,43 @@ static void same_as_ref(ctest_t *t, core_str_t in, const size_t *cuts, size_t nc
     }
 }
 
-/* Every single split point (stride apart for long inputs), byte-at-a-time, fixed chunk sizes, and (short inputs)
- * every pair of split points. */
-static void invariance(ctest_t *t, core_str_t in) {
-    size_t i, j, stride = in.len > 200 ? in.len / 97 + 1 : 1, k;
-    CHECK(t, clean(whole(in)));
-    (void)snprintf(g_ref, sizeof g_ref, "%s", g_tr);
+static void check_stride_splits(ctest_t *t, core_str_t in) {
+    size_t i, k;
+    size_t stride = in.len > 200 ? in.len / 97 + 1 : 1;
     for (i = 0; i <= in.len; i += stride) {
         g_cuts[0] = i;
-        same_as_ref(t, in, g_cuts, 1, 4096);
+        same_as_ref(t, in, (cut_spec_t){g_cuts, 1, 4096});
     }
     for (i = 0; i < in.len && i < 1024; i++) {
         g_cuts[i] = i + 1;
     }
-    same_as_ref(t, in, g_cuts, in.len < 1024 ? in.len : 1024, 4096);
+    same_as_ref(t, in, (cut_spec_t){g_cuts, in.len < 1024 ? in.len : 1024, 4096});
     for (k = 2; k <= 7; k += 2) {
         size_t n = 0;
         for (i = k; i < in.len && n < 1024; i += k) {
             g_cuts[n++] = i;
         }
-        same_as_ref(t, in, g_cuts, n, 4096);
+        same_as_ref(t, in, (cut_spec_t){g_cuts, n, 4096});
     }
-    if (in.len <= 36) {
-        for (i = 0; i <= in.len; i++) {
-            for (j = i; j <= in.len; j++) {
-                g_cuts[0] = i;
-                g_cuts[1] = j;
-                same_as_ref(t, in, g_cuts, 2, 4096);
-            }
+}
+
+static void check_pair_splits(ctest_t *t, core_str_t in) {
+    size_t i, j;
+    if (in.len > 36) return;
+    for (i = 0; i <= in.len; i++) {
+        for (j = i; j <= in.len; j++) {
+            g_cuts[0] = i;
+            g_cuts[1] = j;
+            same_as_ref(t, in, (cut_spec_t){g_cuts, 2, 4096});
         }
     }
+}
+
+static void invariance(ctest_t *t, core_str_t in) {
+    CHECK(t, clean(whole(in)));
+    (void)snprintf(g_ref, sizeof g_ref, "%s", g_tr);
+    check_stride_splits(t, in);
+    check_pair_splits(t, in);
 }
 
 static void all_docs(ctest_t *t, const core_str_t *docs, size_t n) {
@@ -329,26 +345,31 @@ static size_t build_big(void) {
     return n + 2;
 }
 
+static bool check_code_tok(const jpull_tok_t *tok, size_t index) {
+    char want[8];
+    (void)snprintf(want, sizeof want, "%06zu", index * 7u % 1000000u);
+    return tok->text.len == 6 && memcmp(tok->text.ptr, want, 6) == 0;
+}
+
+static bool feed_big(jpull_t *p, size_t n, size_t chunk, size_t *fed) {
+    size_t m = n - *fed < chunk ? n - *fed : chunk;
+    if (!jpull_feed(p, (core_str_t){g_big + *fed, m}, *fed + m == n)) return false;
+    *fed += m;
+    return true;
+}
+
 static bool stream_big(size_t chunk, size_t *count) {
     size_t n = build_big(), fed = 0, bad = 0;
-    char want[8];
     jpull_t p;
     jpull_tok_t tok;
     *count = 0;
-    if (!jpull_init(&p, g_scratch, 8, NULL)) {
-        return false;
-    }
+    if (!jpull_init(&p, g_scratch, 8, NULL)) return false;
     for (;;) {
         jpull_kind_t k = jpull_next(&p, &tok);
         if (k == JP_NEED_MORE) {
-            size_t m = n - fed < chunk ? n - fed : chunk;
-            if (!jpull_feed(&p, (core_str_t){g_big + fed, m}, fed + m == n)) {
-                return false;
-            }
-            fed += m;
+            if (!feed_big(&p, n, chunk, &fed)) return false;
         } else if (k == JP_STRING) {
-            (void)snprintf(want, sizeof want, "%06zu", *count * 7u % 1000000u);
-            bad += !(tok.text.len == 6 && memcmp(tok.text.ptr, want, 6) == 0);
+            bad += !check_code_tok(&tok, *count);
             (*count)++;
         } else if (k == JP_END || k == JP_ERROR) {
             return k == JP_END && bad == 0 && tok.offset == n;
@@ -374,66 +395,71 @@ static void same(ctest_t *t, const char *got, const char *want) {
     }
 }
 
-/* The whole transcript must equal `want` exactly, in one chunk, split at every point, and one byte per chunk. */
-static void exact(ctest_t *t, core_str_t in, size_t cap, const jpull_limits_t *lim, const char *want) {
-    cfg_t c = {cap, lim, g_cuts, 0};
+typedef struct exact_cfg_t {
+    size_t cap;
+    const jpull_limits_t *lim;
+    const char *want;
+} exact_cfg_t;
+
+static void exact(ctest_t *t, core_str_t in, exact_cfg_t spec) {
+    cfg_t c = {spec.cap, spec.lim, g_cuts, 0};
     size_t i;
     run(in, &c);
-    same(t, g_tr, want);
+    same(t, g_tr, spec.want);
     for (i = 0; i <= in.len && i < 512; i++) {
         g_cuts[0] = i;
         c.ncuts = 1;
         run(in, &c);
-        same(t, g_tr, want);
+        same(t, g_tr, spec.want);
     }
     for (i = 0; i < in.len && i < 512; i++) {
         g_cuts[i] = i + 1;
     }
     c.ncuts = in.len < 512 ? in.len : 512;
     run(in, &c);
-    same(t, g_tr, want);
+    same(t, g_tr, spec.want);
 }
 
 static void t_exact_string_errors(ctest_t *t) {
-    exact(t, LIT("\"\\q\""), 16, NULL, "E1@2");
-    exact(t, LIT("\"\x01"), 16, NULL, "E1@1");
-    exact(t, LIT("\"\x01\""), 16, NULL, "E1@1");
-    exact(t, LIT("\"\xff\""), 16, NULL, "E5@1");
-    exact(t, LIT("\"\\u12g4\""), 16, NULL, "E1@5");
-    exact(t, LIT("\"\\udc00\""), 16, NULL, "E5@1");
-    exact(t, LIT("\"\\ud800A\""), 16, NULL, "E5@1");
-    exact(t, LIT("\"\xe2\x82"), 16, NULL, "E5@1");
-    exact(t, LIT("\"\\ud800"), 16, NULL, "E5@1");
-    exact(t, LIT("[1,\"\\q\"]"), 16, NULL, "[@0 N@1<1> E1@5");
-    exact(t, LIT("{\"a\":\"\xff\"}"), 16, NULL, "{@0 K@1<a> E5@6");
-    exact(t, LIT("\"abc"), 16, NULL, "E1@4");
+    exact(t, LIT("\"\\q\""), (exact_cfg_t){16, NULL, "E1@2"});
+    exact(t, LIT("\"\x01"), (exact_cfg_t){16, NULL, "E1@1"});
+    exact(t, LIT("\"\x01\""), (exact_cfg_t){16, NULL, "E1@1"});
+    exact(t, LIT("\"\xff\""), (exact_cfg_t){16, NULL, "E5@1"});
+    exact(t, LIT("\"\\u12g4\""), (exact_cfg_t){16, NULL, "E1@5"});
+    exact(t, LIT("\"\\udc00\""), (exact_cfg_t){16, NULL, "E5@1"});
+    exact(t, LIT("\"\\ud800A\""), (exact_cfg_t){16, NULL, "E5@1"});
+    exact(t, LIT("\"\xe2\x82"), (exact_cfg_t){16, NULL, "E5@1"});
+    exact(t, LIT("\"\\ud800"), (exact_cfg_t){16, NULL, "E5@1"});
+    exact(t, LIT("[1,\"\\q\"]"), (exact_cfg_t){16, NULL, "[@0 N@1<1> E1@5"});
+    exact(t, LIT("{\"a\":\"\xff\"}"), (exact_cfg_t){16, NULL, "{@0 K@1<a> E5@6"});
+    exact(t, LIT("\"abc"), (exact_cfg_t){16, NULL, "E1@4"});
 }
 
 static void t_exact_number_errors(ctest_t *t) {
-    exact(t, LIT("-"), 16, NULL, "E6@1");
-    exact(t, LIT("1."), 16, NULL, "E6@2");
-    exact(t, LIT("1e"), 16, NULL, "E6@2");
-    exact(t, LIT("[-]"), 16, NULL, "[@0 E6@2");
-    exact(t, LIT("[1e,2]"), 16, NULL, "[@0 E6@3");
-    exact(t, LIT("01"), 16, NULL, "E6@1");
-    exact(t, LIT("1e+"), 16, NULL, "E6@3");
+    exact(t, LIT("-"), (exact_cfg_t){16, NULL, "E6@1"});
+    exact(t, LIT("1."), (exact_cfg_t){16, NULL, "E6@2"});
+    exact(t, LIT("1e"), (exact_cfg_t){16, NULL, "E6@2"});
+    exact(t, LIT("[-]"), (exact_cfg_t){16, NULL, "[@0 E6@2"});
+    exact(t, LIT("[1e,2]"), (exact_cfg_t){16, NULL, "[@0 E6@3"});
+    exact(t, LIT("01"), (exact_cfg_t){16, NULL, "E6@1"});
+    exact(t, LIT("1e+"), (exact_cfg_t){16, NULL, "E6@3"});
 }
 
 static void t_exact_limit_errors(ctest_t *t) {
     jpull_limits_t d1 = {1, SIZE_MAX, false}, s2 = {64, 2, false};
-    exact(t, LIT("123"), 2, NULL, "E4@0");
-    exact(t, LIT("[[") , 16, &d1, "[@0 E2@1");
-    exact(t, LIT("[\"abc\"]"), 16, &s2, "[@0 E3@1");
-    exact(t, LIT("[\"abc\"]"), 2, NULL, "[@0 E4@1");
-    exact(t, LIT("{\"abc\":1}"), 2, NULL, "{@0 E4@1");
+    exact(t, LIT("123"), (exact_cfg_t){2, NULL, "E4@0"});
+    exact(t, LIT("[["), (exact_cfg_t){16, &d1, "[@0 E2@1"});
+    exact(t, LIT("[\"abc\"]"), (exact_cfg_t){16, &s2, "[@0 E3@1"});
+    exact(t, LIT("[\"abc\"]"), (exact_cfg_t){2, NULL, "[@0 E4@1"});
+    exact(t, LIT("{\"abc\":1}"), (exact_cfg_t){2, NULL, "{@0 E4@1"});
 }
 
 static void t_zero_with_exponent(ctest_t *t) {
-    exact(t, LIT("0e+1"), 16, NULL, "N@0<0e+1> END@4");
-    exact(t, LIT("0E-1"), 16, NULL, "N@0<0E-1> END@4");
-    exact(t, LIT("0e1"), 16, NULL, "N@0<0e1> END@3");
-    exact(t, LIT("-0e+1"), 16, NULL, "N@0<-0e+1> END@5");
-    exact(t, LIT("[0e+1,0.5E+0]"), 16, NULL, "[@0 N@1<0e+1> N@6<0.5E+0> ]@12 END@13");
+    exact(t, LIT("0e+1"), (exact_cfg_t){16, NULL, "N@0<0e+1> END@4"});
+    exact(t, LIT("0E-1"), (exact_cfg_t){16, NULL, "N@0<0E-1> END@4"});
+    exact(t, LIT("0e1"), (exact_cfg_t){16, NULL, "N@0<0e1> END@3"});
+    exact(t, LIT("-0e+1"), (exact_cfg_t){16, NULL, "N@0<-0e+1> END@5"});
+    exact(t, LIT("[0e+1,0.5E+0]"), (exact_cfg_t){16, NULL, "[@0 N@1<0e+1> N@6<0.5E+0> ]@12 END@13"});
 }
 
 CTEST_SUITE("chunk",

@@ -54,7 +54,7 @@ static void t_a_count_records_the_book_balance_and_books_a_shortfall_out(ctest_t
     bench_count pieces = with_pieces(NIGHT, 184930, 430);
     money_ledger_count_recorded counted;
     money_ledger_entry_added correction;
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     CHECK_EQ_U64(test, bench_add_cash(LEDGER_SHARED_IN, 185380, NIGHT), 1);
     CHECK_EQ_U64(test, bench_record_count(&pieces), 1);
     CHECK_EQ_U64(test, ledger_bench_outputs(), 3);
@@ -79,7 +79,7 @@ static void t_a_count_records_the_book_balance_and_books_a_shortfall_out(ctest_t
 
 static void t_a_surplus_is_booked_in_and_an_exact_count_books_nothing(ctest_t *test) {
     bench_count exact = bench_counting(NIGHT, 123500, true);
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     CHECK_EQ_U64(test, bench_add_cash(LEDGER_SHARED_IN, 121600, NIGHT), 1);
     CHECK_EQ_U64(test, bench_record_cash(NIGHT, 123500, true), 1);
     CHECK_EQ_U64(test, bench_added_at(1).direction, LEDGER_SHARED_IN);
@@ -91,7 +91,7 @@ static void t_a_surplus_is_booked_in_and_an_exact_count_books_nothing(ctest_t *t
 }
 
 static void t_a_count_without_settle_leaves_the_book(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     CHECK_EQ_U64(test, bench_add_cash(LEDGER_SHARED_IN, 1000, NIGHT), 1);
     CHECK_EQ_U64(test, bench_record_cash(NIGHT, 900, false), 1);
     CHECK_EQ_U64(test, bench_counted().correction_entry, 0);
@@ -120,7 +120,7 @@ static void t_count_nights_and_amounts_are_checked(ctest_t *test) {
     bench_count ahead = bench_counting(NIGHT + 1, 1000, false);
     bench_count below = bench_counting(NIGHT, -1, false);
     bench_count above = bench_counting(NIGHT, LEDGER_SHARED_COUNT_MAX_CENTS + 1, false);
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     ledger_bench_at(bench_time_of(NIGHT));
     CHECK_EQ_U64(test, bench_count_refusal(&early), LEDGER_REASON_BAD_NIGHT);
     CHECK_EQ_U64(test, bench_count_refusal(&late), LEDGER_REASON_BAD_NIGHT);
@@ -148,7 +148,7 @@ static void t_pieces_and_coins_must_sum_to_the_counted_cash(ctest_t *test) {
 
 static void t_a_difference_above_one_entry_cannot_be_settled(ctest_t *test) {
     bench_count above = bench_counting(NIGHT, LEDGER_SHARED_ENTRY_MAX_CENTS + 1, true);
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     CHECK_EQ_U64(test, bench_count_refusal(&above), LEDGER_REASON_BAD_AMOUNT);
     CHECK_EQ_U64(test, bench_record_cash(NIGHT, LEDGER_SHARED_ENTRY_MAX_CENTS + 1, false), 1);
     CHECK_EQ_U64(test, bench_record_cash(NIGHT, LEDGER_SHARED_ENTRY_MAX_CENTS, true), 2);
@@ -193,14 +193,14 @@ static void t_a_void_needs_a_known_entry_not_voided_yet(ctest_t *test) {
     bench_void unknown = bench_voiding(2, "typo");
     bench_void again = bench_voiding(1, "typo");
     money_ledger_rejected rejected;
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     CHECK_EQ_U64(test, bench_add_cash(LEDGER_SHARED_IN, 1000, NIGHT), 1);
     CHECK_EQ_U64(test, bench_void_refusal(&unknown), LEDGER_REASON_UNKNOWN);
     rejected = ledger_bench_rejected();
     CHECK_EQ_U64(test, rejected.subject, 2);
     CHECK_EQ_I64(test, rejected.night, 0);
     CHECK_EQ_U64(test, rejected.command, MONEY_LEDGER_COMMAND_VOID_ENTRY);
-    CHECK_EQ_U64(test, ledger_bench_answered().subject, 2);
+    CHECK_EQ_U64(test, cash_ledger_bench_answered().subject, 2);
     CHECK_EQ_U64(test, bench_void_entry(1, 0), 1);
     CHECK_EQ_U64(test, bench_void_refusal(&again), LEDGER_REASON_ALREADY_VOIDED);
     CHECK_EQ_U64(test, bench_ledger()->n_voids, 1);
@@ -209,7 +209,7 @@ static void t_a_void_needs_a_known_entry_not_voided_yet(ctest_t *test) {
 static void t_a_void_keeps_the_entry_and_takes_it_out_of_the_balance(ctest_t *test) {
     bench_void voiding = bench_voiding(2, "wrong amount");
     const money_ledger_shared_void *record;
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     CHECK_EQ_U64(test, bench_add_cash(LEDGER_SHARED_IN, 10000, NIGHT), 1);
     CHECK_EQ_U64(test, bench_add_cash(LEDGER_SHARED_OUT, 6000, NIGHT), 2);
     ledger_bench_person(BENCH_OTHER_PERSON);

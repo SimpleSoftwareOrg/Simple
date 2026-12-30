@@ -52,5 +52,6 @@ const outside_venue_venue *sync_view_read_venue(const ev_view *view) {
 }
 
 const outside_money_money *sync_view_read_money(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(outside_money_money));
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(outside_money_money));
 }

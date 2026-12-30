@@ -47,8 +47,9 @@ signin_fetch_status signin_fetch_ended_of(const signin_pace *pace, const outcall
 }
 
 static core_str_t issuer_of(void *context, core_str_t key) {
+    const core_str_t *issuer = context;
     if (!core_str_eq(key, core_str_from_cstr(issuer_key))) return (core_str_t){"", 0};
-    return *(const core_str_t *)context;
+    return *issuer;
 }
 
 static core_str_t issuer_written(const signin_pace *pace, unsigned char *scratch) {

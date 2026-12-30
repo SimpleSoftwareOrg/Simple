@@ -87,9 +87,9 @@ static void t_an_answer_is_read_once_and_only_for_its_go(ctest_t *test) {
     CHECK_EQ_I64(test, d1_parse_bench_answered(&fixed, series_body(1)), EVTEST_OK);
     CHECK_EQ_U64(test, bench_total(), 0);
     CHECK_EQ_I64(test, d1_parse_bench_answer(BENCH_HTTP_OK, series_body(1)), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_count(D1_OUTCALL_RESULT), 1);
+    CHECK_EQ_U64(test, d1_parse_bench_count(D1_OUTCALL_RESULT), 1);
     CHECK_EQ_I64(test, d1_parse_bench_answer(BENCH_HTTP_OK, series_body(1)), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_count(D1_OUTCALL_RESULT), 1);
+    CHECK_EQ_U64(test, d1_parse_bench_count(D1_OUTCALL_RESULT), 1);
     CHECK_EQ_U64(test, d1_parse_bench_walk()->calls[0].answered, 1);
 }
 
@@ -125,16 +125,16 @@ static void t_each_tick_reads_one_slice_in_a_parse_slice_step(ctest_t *test) {
     CHECK(test, d1_parse_bench_open());
     CHECK(test, d1_parse_bench_go(D1_OP_SERIES, &arg) != 0);
     CHECK_EQ_I64(test, d1_parse_bench_answer_blob(BENCH_HTTP_OK, series_body(D1_PARSE_SERIES_PAGE)), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_count(D1_PARSE_NEXT), 1);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_SERIES), D1_PARSE_SLICE_ROWS);
+    CHECK_EQ_U64(test, d1_parse_bench_count(D1_PARSE_NEXT), 1);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_SERIES), D1_PARSE_SLICE_ROWS);
     CHECK_EQ_I64(test, d1_parse_bench_tick(), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_count(D1_PARSE_SLICE), 1);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_SERIES), 2 * D1_PARSE_SLICE_ROWS);
+    CHECK_EQ_U64(test, d1_parse_bench_count(D1_PARSE_SLICE), 1);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_SERIES), 2 * D1_PARSE_SLICE_ROWS);
     CHECK_EQ_U64(test, bench_ticks_until_result(D1_PARSE_SLICES_MAX), 2);
     CHECK(test, bench_result(&result));
     CHECK_EQ_U64(test, result.outcome, OUTCALL_OUTCOME_OK);
-    CHECK_EQ_U64(test, bench_count(D1_PARSE_SLICE), 3);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_SERIES), D1_PARSE_SERIES_PAGE);
+    CHECK_EQ_U64(test, d1_parse_bench_count(D1_PARSE_SLICE), 3);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_SERIES), D1_PARSE_SERIES_PAGE);
     CHECK_EQ_U64(test, d1_parse_bench_walk()->walking, 0);
 }
 
@@ -150,7 +150,7 @@ static void t_an_answer_to_an_earlier_go_in_the_table_is_read(ctest_t *test) {
     CHECK(test, bench_result(&result));
     CHECK_EQ_U64(test, result.go_seq, fixed.go_seq);
     CHECK_EQ_U64(test, result.outcome, OUTCALL_OUTCOME_OK);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_SERIES), 1);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_SERIES), 1);
 }
 
 static uint64_t first_put_seq(void) {

@@ -164,27 +164,31 @@ static void card_income(const model_call *call, const call_request *prefix, cons
     put_card(want, prefix, &answered, text);
 }
 
-static void wallet(const model_call *call, const call_request *prefix, const model_world *world, model_expect *want) {
-    bank_answered_card answered;
-    model_text *text = fresh_text();
+static void fill_wallet_answer(const model_call *call, const model_world *world, bank_answered_card *answered,
+                               model_text *text) {
     const model_pick *from = &call->dates[MODEL_WALLET_FROM];
     const model_pick *until = &call->dates[MODEL_WALLET_UNTIL];
     int64_t first = from->shape == MODEL_GOOD ? from->number : BANK_DAY_MIN;
     int64_t last = until->shape == MODEL_GOOD ? until->number : kept_day(world->today);
+    if (last < first) bank_ask_model_fail(text, "to_date: must not be before from_date.");
+    answered->outcome = text->failed ? BANK_OUTCOME_BAD_ARGUMENTS : BANK_OUTCOME_READ;
+    if (text->failed) return;
+    answered->from_day = testfit_signed_i32(first);
+    answered->to_day = testfit_signed_i32(last);
+    answered->include_archived = testfit_signed_u8(call->archived->number);
+    answered->dates_given = ((from->shape == MODEL_GOOD ? BANK_DATES_FROM : 0) |
+                             (until->shape == MODEL_GOOD ? BANK_DATES_TO : 0));
+}
+
+static void wallet(const model_call *call, const call_request *prefix, const model_world *world, model_expect *want) {
+    bank_answered_card answered;
+    model_text *text = fresh_text();
     memset(&answered, 0, sizeof answered);
     model_unknown(text, call);
     if (call->archived->shape == MODEL_WRONG) bank_ask_model_fail(text, "include_archived: give true or false.");
-    date_checked(text, from, "from_date");
-    date_checked(text, until, "to_date");
-    if (last < first) bank_ask_model_fail(text, "to_date: must not be before from_date.");
-    answered.outcome = text->failed ? BANK_OUTCOME_BAD_ARGUMENTS : BANK_OUTCOME_READ;
-    if (!text->failed) {
-        answered.from_day = testfit_signed_i32(first);
-        answered.to_day = testfit_signed_i32(last);
-        answered.include_archived = testfit_signed_u8(call->archived->number);
-        answered.dates_given = ((from->shape == MODEL_GOOD ? BANK_DATES_FROM : 0) |
-                                         (until->shape == MODEL_GOOD ? BANK_DATES_TO : 0));
-    }
+    date_checked(text, &call->dates[MODEL_WALLET_FROM], "from_date");
+    date_checked(text, &call->dates[MODEL_WALLET_UNTIL], "to_date");
+    fill_wallet_answer(call, world, &answered, text);
     put_card(want, prefix, &answered, text);
 }
 
@@ -255,20 +259,10 @@ static int64_t paid_checked(const model_call *call, const model_world *world, mo
     return day;
 }
 
-static void mark_paid(const model_call *call, const call_request *prefix, const model_world *world, model_expect *want) {
+static void emit_mark_paid(const call_request *prefix, uint32_t request, int64_t day, model_expect *want) {
     bank_answered_requests refused;
     bank_payreq_mark_paid paid;
     model_text *text = fresh_text();
-    uint32_t request = 0;
-    int64_t day = 0;
-    model_unknown(text, call);
-    request = request_checked(call, world, text, true);
-    day = paid_checked(call, world, text);
-    if (text->failed) {
-        closing_refused(prefix, text, want);
-        return;
-    }
-    if (!still_open(prefix, world, request, want)) return;
     memset(&refused, 0, sizeof refused);
     memset(&paid, 0, sizeof paid);
     paid.call = *prefix;
@@ -281,6 +275,21 @@ static void mark_paid(const model_call *call, const call_request *prefix, const 
     refused.refusal = BANK_REFUSAL_NOT_VALID;
     refused.module_reason = BANK_PAYREQ_REJECT_BAD_DATE;
     model_put_requests(want, prefix, &refused, text);
+}
+
+static void mark_paid(const model_call *call, const call_request *prefix, const model_world *world, model_expect *want) {
+    model_text *text = fresh_text();
+    uint32_t request = 0;
+    int64_t day = 0;
+    model_unknown(text, call);
+    request = request_checked(call, world, text, true);
+    day = paid_checked(call, world, text);
+    if (text->failed) {
+        closing_refused(prefix, text, want);
+        return;
+    }
+    if (!still_open(prefix, world, request, want)) return;
+    emit_mark_paid(prefix, request, day, want);
 }
 
 static void cancel_request(const model_call *call, const call_request *prefix, const model_world *world,

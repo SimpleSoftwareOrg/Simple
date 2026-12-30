@@ -8,6 +8,7 @@
 #include "apps/club/clubd/clubd_page_blocks.h"
 #include "apps/club/clubd/clubd_page_desk.h"
 #include "apps/club/clubd/clubd_page_kept.h"
+#include "apps/club/clubd/system/clubd_page_system.h"
 #include "apps/club/clubd/plan/clubd_page_plan_desk.h"
 #include "apps/club/clubd/press/clubd_press_desk.h"
 #include "apps/club/clubd/press_ends/press_ends_desk.h"
@@ -46,6 +47,7 @@ typedef struct clubd_blocks_desk {
     bool bound;
     face_day_scratch scratch;
     clubd_page_kept kept;
+    clubd_page_system system;
     screenshelf shelf;
     clubd_press_desk press;
     press_ends_desk ends;

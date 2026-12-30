@@ -3,7 +3,7 @@
 
 #include "lib/sim/placesim/src/placesim_internal.h"
 
-enum { BEYOND_CORES = 30, PERCENT = 100 };
+enum { BEYOND_CORES = 30, PERCENT = 100, STOPPED_RUN_PARTS = 2 };
 
 static uint32_t clipped(uint64_t amount) {
     return placesim_smaller(amount, UINT32_MAX) & UINT32_MAX;
@@ -138,7 +138,7 @@ void placesim_begin(placesim *sim, uint32_t machine, const placerule_job *job) {
     if (state->stop == PLACESIM_ENDED && placesim_sessions_peak_passes(sim, job->number)) {
         state->stop = PLACESIM_STOPPED_FOR_MEMORY;
     }
-    state->left = (uint64_t)placesim_run_of(&plan->truth) * PLACESIM_MILLION / (state->stop == PLACESIM_ENDED ? 1u : 2u);
+    state->left = (uint64_t)placesim_run_of(&plan->truth) * PLACESIM_MILLION / (state->stop == PLACESIM_ENDED ? 1u : STOPPED_RUN_PARTS);
     state->next = host->first;
     host->first = job->number;
     placesim_files_begin(sim, machine, job->number);

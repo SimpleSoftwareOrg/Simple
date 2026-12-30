@@ -73,6 +73,7 @@ __attribute__((warn_unused_result)) lost_words_step lost_words_with_number(lost_
 __attribute__((warn_unused_result)) core_str_t lost_words_number(const lost_words_step *step);
 void lost_words_why(posting_view_buf *buf, const lost_words_plan *plan);
 __attribute__((warn_unused_result)) bool lost_words_rule_why(posting_view_buf *buf, const lost_words_rule *rule);
+void lost_words_rule_write_why(posting_view_buf *buf, const lost_words_rule *rule);
 __attribute__((warn_unused_result)) bool lost_words_rule_parts(posting_view_buf *buf, const lost_words_rule *rule);
 __attribute__((warn_unused_result)) uint8_t lost_words_rule_sends(const lost_words_rule *rule);
 __attribute__((warn_unused_result)) bool lost_words_rule_todo_of(const lost_words_rule *rule, const char **out_todo);

@@ -30,7 +30,7 @@ static bool refused(const money_sales_night_income *income, int64_t time_us, uin
 }
 
 static int64_t over(int32_t night) {
-    return bench_start(night + 1) * MICROS;
+    return sales_bench_start(night + 1) * MICROS;
 }
 
 static void t_a_new_night_stores_totals_visitors_and_figures(ctest_t *test) {
@@ -116,7 +116,7 @@ static void t_a_night_that_is_not_over_is_refused(ctest_t *test) {
     money_sales_night_income income = bench_income(NIGHT, 98000, 28000, 120);
     CHECK(test, sales_bench_open());
     CHECK(test, refused(&income, over(NIGHT) - 1, SALES_REJECT_BAD_TIME));
-    CHECK(test, refused(&income, bench_start(NIGHT) * MICROS, SALES_REJECT_BAD_TIME));
+    CHECK(test, refused(&income, sales_bench_start(NIGHT) * MICROS, SALES_REJECT_BAD_TIME));
     CHECK_EQ_I64(test, bench_put_income_at(&income, over(NIGHT)), EVTEST_OK);
     CHECK_EQ_U64(test, bench_income_answer_at(3).outcome, MONEY_OUTCOME_CHANGED);
 }

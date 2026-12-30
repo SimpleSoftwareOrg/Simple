@@ -343,7 +343,7 @@ const ev_module chan_watch_module = {
 };
 
 const chan_sync_book *chan_watch_read_sync(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(chan_sync_book));
+    enum { row = 2 }; return ev_view_state(view, row, sizeof(chan_sync_book));
 }
 
 const chan_watch_book *chan_watch_read_book(const ev_view *view) {

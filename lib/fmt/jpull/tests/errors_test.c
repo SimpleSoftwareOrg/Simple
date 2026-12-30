@@ -85,32 +85,46 @@ static void render(jpull_kind_t k, const jpull_tok_t *tok) {
     }
 }
 
-static bool feed_next(jpull_t *p, core_str_t in, const cfg_t *c, size_t *ci, size_t *fed) {
-    size_t end = *ci < c->ncuts ? c->cuts[*ci] : in.len;
-    bool last = *ci >= c->ncuts;
+typedef struct feed_state_t {
+    size_t ci;
+    size_t fed;
+} feed_state_t;
+
+static bool feed_next(jpull_t *p, core_str_t in, const cfg_t *c, feed_state_t *fs) {
+    size_t end = fs->ci < c->ncuts ? c->cuts[fs->ci] : in.len;
+    bool last = fs->ci >= c->ncuts;
     if (end > in.len) {
         end = in.len;
     }
-    if (end < *fed) {
-        end = *fed;
+    if (end < fs->fed) {
+        end = fs->fed;
     }
-    core_str_t ch = {in.ptr, end - *fed};
+    core_str_t ch = {in.ptr, end - fs->fed};
     if (ch.len > 0) {
-        ch.ptr += *fed;
+        ch.ptr += fs->fed;
     }
     if (!jpull_feed(p, ch, last)) {
         put("FEEDFAIL");
         return false;
     }
-    *fed = end;
-    (*ci)++;
+    fs->fed = end;
+    fs->ci++;
     return true;
+}
+
+static bool handle_more(jpull_t *p, core_str_t in, const cfg_t *c, feed_state_t *fs) {
+    if (fs->ci > c->ncuts) {
+        put("STUCK");
+        return false;
+    }
+    return feed_next(p, in, c, fs);
 }
 
 static void run(core_str_t in, const cfg_t *c) {
     jpull_t p;
     jpull_tok_t tok;
-    size_t ci = 0, fed = 0, guard;
+    feed_state_t fs = {0, 0};
+    size_t guard;
     g_n = 0;
     g_tr[0] = '\0';
     if (!jpull_init(&p, g_scratch, c->cap, c->lim)) {
@@ -120,22 +134,12 @@ static void run(core_str_t in, const cfg_t *c) {
     for (guard = 0; guard < 200000u; guard++) {
         jpull_kind_t k = jpull_next(&p, &tok);
         if (k == JP_NEED_MORE) {
-            if (ci > c->ncuts) {
-                put("STUCK");
-                return;
-            }
-            if (!feed_next(&p, in, c, &ci, &fed)) {
-                return;
-            }
+            if (!handle_more(&p, in, c, &fs)) return;
             continue;
         }
-        if (g_n > 0) {
-            put(" ");
-        }
+        if (g_n > 0) put(" ");
         render(k, &tok);
-        if (k == JP_END || k == JP_ERROR) {
-            return;
-        }
+        if (k == JP_END || k == JP_ERROR) return;
     }
     put(" LOOP");
 }
@@ -341,28 +345,38 @@ static void t_last_decides_the_end(ctest_t *t) {
     CHECK_EQ_U64(t, tok.offset, 5);
 }
 
+static size_t drain_until(ctest_t *t, jpull_t *p, jpull_tok_t *tok, jpull_kind_t stop) {
+    size_t k;
+    for (k = 0; k < 16 && jpull_next(p, tok) != stop; k++) {
+        CHECK(t, tok->kind != JP_END);
+    }
+    return k;
+}
+
+static void check_incomplete(ctest_t *t, const char *tmpl) {
+    jpull_t p;
+    jpull_tok_t tok;
+    char buf[32];
+    size_t at, k, n = unmark(tmpl, buf, &at);
+    CHECK(t, jpull_init(&p, g_scratch, 16, NULL));
+    CHECK_EQ_I64(t, jpull_next(&p, &tok), JP_NEED_MORE);
+    CHECK(t, jpull_feed(&p, (core_str_t){buf, n}, false));
+    k = drain_until(t, &p, &tok, JP_NEED_MORE);
+    CHECK(t, k < 16);
+    CHECK_EQ_I64(t, tok.kind, JP_NEED_MORE);
+    CHECK_EQ_U64(t, tok.offset, n);
+    CHECK(t, jpull_feed(&p, LIT(""), true));
+    k = drain_until(t, &p, &tok, JP_ERROR);
+    CHECK(t, k < 16);
+    CHECK_EQ_I64(t, tok.kind, JP_ERROR);
+    CHECK_EQ_U64(t, tok.offset, at);
+}
+
 static void t_last_ends_an_incomplete_document(ctest_t *t) {
     static const char *const bad[] = {"[1^", "{\"a\":^", "\"ab^", "tru^", "-^", "1.^", "1e^", "\"\\u00^", "[^"};
     size_t i;
     for (i = 0; i < NELEM(bad); i++) {
-        jpull_t p;
-        jpull_tok_t tok;
-        char buf[32];
-        size_t at, k, n = unmark(bad[i], buf, &at);
-        CHECK(t, jpull_init(&p, g_scratch, 16, NULL));
-        CHECK_EQ_I64(t, jpull_next(&p, &tok), JP_NEED_MORE);
-        CHECK(t, jpull_feed(&p, (core_str_t){buf, n}, false));
-        for (k = 0; k < 16 && jpull_next(&p, &tok) != JP_NEED_MORE; k++) {
-            CHECK(t, tok.kind != JP_ERROR && tok.kind != JP_END);   /* nothing is wrong yet */
-        }
-        CHECK(t, k < 16);
-        CHECK_EQ_U64(t, tok.offset, n);
-        CHECK(t, jpull_feed(&p, LIT(""), true));
-        for (k = 0; k < 16 && jpull_next(&p, &tok) != JP_ERROR; k++) {
-            CHECK(t, tok.kind != JP_END && tok.kind != JP_NEED_MORE);
-        }
-        CHECK(t, k < 16);
-        CHECK_EQ_U64(t, tok.offset, at);
+        check_incomplete(t, bad[i]);
     }
 }
 

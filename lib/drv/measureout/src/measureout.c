@@ -4,6 +4,8 @@
 
 const char measureout_place[] = "/run/measure/sources.sock";
 
+static const uint32_t MEASUREOUT_WAIT_FACTOR = 2u;
+
 static size_t least_of(size_t left, size_t right) {
     return left < right ? left : right;
 }
@@ -79,7 +81,7 @@ static void hang_up(measureout *out) {
     out->taken = 0;
     out->source_taken = 0;
     out->try_at_ms = out->now_ms + out->wait_ms;
-    out->wait_ms = out->wait_ms < MEASUREOUT_LAST_WAIT_MS / 2 ? 2u * out->wait_ms : MEASUREOUT_LAST_WAIT_MS;
+    out->wait_ms = out->wait_ms < MEASUREOUT_LAST_WAIT_MS / MEASUREOUT_WAIT_FACTOR ? MEASUREOUT_WAIT_FACTOR * out->wait_ms : MEASUREOUT_LAST_WAIT_MS;
 }
 
 static bool is_connected(measureout *out) {

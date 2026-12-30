@@ -45,7 +45,7 @@ typedef struct ask_bench_request {
 } ask_bench_request;
 
 __attribute__((warn_unused_result)) bool feedback_ask_bench_open(void);
-__attribute__((warn_unused_result)) bool ask_bench_reset(void);
+__attribute__((warn_unused_result)) bool feedback_ask_bench_reset(void);
 __attribute__((warn_unused_result)) evtest_kit *feedback_ask_bench_kit(void);
 __attribute__((warn_unused_result)) const requests_book *ask_bench_book_state(void);
 void ask_bench_as(uint32_t person);
@@ -72,7 +72,7 @@ __attribute__((warn_unused_result)) bool feedback_ask_bench_output_payload(uint3
 void feedback_ask_bench_direct(const ask_bench_scene *scene, const call_request *call, ask_bench_book *book);
 
 __attribute__((warn_unused_result)) const char *ask_bench_repeat(const char *unit, size_t times);
-__attribute__((warn_unused_result)) const char *ask_bench_join(const char *first, const char *second);
+__attribute__((warn_unused_result)) const char *feedback_ask_bench_join(const char *first, const char *second);
 __attribute__((warn_unused_result)) const char *ask_bench_quoted(const char *raw);
 
 #endif

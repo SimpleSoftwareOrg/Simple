@@ -83,7 +83,7 @@ uint32_t bench_add_at(int64_t seen_s) {
     uint32_t invoice = next_invoice();
     evtest_event event = {.kind = INVOICES_FILE_ADDED, .payload = packed, .time_us = watch_bench_us(seen_s), .stored = true};
     event.len = pack_file(invoice, seen_s);
-    if (evtest_kit_fold(bench_kit(), &event) != EVTEST_OK) return 0;
+    if (evtest_kit_fold(watch_bench_kit(), &event) != EVTEST_OK) return 0;
     return money_invoices_count(watch_bench_invoices()) == invoice ? invoice : 0u;
 }
 
@@ -115,7 +115,7 @@ bool watch_bench_read(const invoices_reading_set *reading, const bench_words *wo
     made.vat_no_len = put_word(&place, words->vat_no);
     memcpy(packed, &made, sizeof made);
     event.len = place;
-    return evtest_kit_fold(bench_kit(), &event) == EVTEST_OK;
+    return evtest_kit_fold(watch_bench_kit(), &event) == EVTEST_OK;
 }
 
 uint32_t watch_bench_invoice(int32_t issued_day, int32_t due_day) {
@@ -134,7 +134,7 @@ bool watch_bench_link(uint32_t invoice, uint8_t paid_by, uint32_t reference) {
     invoices_payment_set payment = {.invoice = invoice, .reference = reference, .person = 7, .paid_by = paid_by};
     evtest_event event = {.kind = INVOICES_PAYMENT_SET, .len = sizeof payment, .payload = &payment,
                           .time_us = watch_bench_us(BENCH_NOW_S), .stored = true};
-    return evtest_kit_fold(bench_kit(), &event) == EVTEST_OK;
+    return evtest_kit_fold(watch_bench_kit(), &event) == EVTEST_OK;
 }
 
 void bench_put_overdue(money_invoices_slice *slice, uint32_t invoice) {

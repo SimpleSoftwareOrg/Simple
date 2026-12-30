@@ -54,7 +54,7 @@ bool bench_preset_image(void) {
     return evtest_kit_preset(&kit, "feedback.book", &image.book, sizeof image.book) == EVTEST_OK;
 }
 
-void bench_set_time(int64_t time_us) {
+void requests_bench_set_time(int64_t time_us) {
     step_time_us = time_us;
 }
 
@@ -194,7 +194,7 @@ const unsigned char *bench_payload(uint32_t index) {
     return output_of(index, &head);
 }
 
-uint32_t bench_length(uint32_t index) {
+uint32_t requests_bench_length(uint32_t index) {
     ev_head head;
     return output_of(index, &head) == NULL ? UINT32_MAX : head.len;
 }
@@ -206,7 +206,7 @@ bool bench_only_kind(uint16_t kind) {
 bool bench_answered_as(uint32_t index, uint16_t tool, uint8_t outcome, uint32_t request) {
     feedback_answered answered;
     const unsigned char *payload = bench_payload(index);
-    if (payload == NULL || requests_bench_kind(index) != FEEDBACK_ANSWERED || bench_length(index) != sizeof answered) return false;
+    if (payload == NULL || requests_bench_kind(index) != FEEDBACK_ANSWERED || requests_bench_length(index) != sizeof answered) return false;
     memcpy(&answered, payload, sizeof answered);
     return answered.call.ticket.tool == tool && answered.outcome == outcome && answered.request == request;
 }

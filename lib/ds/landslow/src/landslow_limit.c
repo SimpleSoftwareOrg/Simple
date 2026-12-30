@@ -2,6 +2,8 @@
 
 #include <stdint.h>
 
+enum { MEDIAN_HALVES = 2 };
+
 static uint32_t middle_of(const landslow_times *times) {
     uint32_t sorted[LANDSLOW_TIMES] = {0};
     for (uint32_t index = 0; index < times->count; index++) {
@@ -12,7 +14,7 @@ static uint32_t middle_of(const landslow_times *times) {
         }
         sorted[place] = times->seconds[index];
     }
-    return sorted[times->count / 2u];
+    return sorted[times->count / MEDIAN_HALVES];
 }
 
 void landslow_add(landslow_times *times, uint32_t took_s) {

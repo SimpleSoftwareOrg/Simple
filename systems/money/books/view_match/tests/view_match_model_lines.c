@@ -99,6 +99,12 @@ static void aggregate(const books_bankbook_line_set *line) {
     match_model_date(line->value_day);
 }
 
+static void bank_line_parts(const bankbook_book *book, uint32_t line) {
+    part(book, line, BOOKS_TEXT_NAME);
+    part(book, line, BOOKS_TEXT_REFERENCE);
+    part(book, line, BOOKS_TEXT_PARTY_ACCOUNT);
+}
+
 static void bank_line(const model_state *state, uint32_t line) {
     const books_bankbook_line_set *held = bankbook_line_of(state->book, line);
     if (held == NULL) return;
@@ -113,34 +119,34 @@ static void bank_line(const model_state *state, uint32_t line) {
     match_model_put(" | ");
     core_str_t kind = bankbook_kind_name(held->kind);
     model_put_bytes(kind.ptr, kind.len);
-    part(state->book, line, BOOKS_TEXT_NAME);
-    part(state->book, line, BOOKS_TEXT_REFERENCE);
-    part(state->book, line, BOOKS_TEXT_PARTY_ACCOUNT);
+    bank_line_parts(state->book, line);
     line_state(state, held);
     aggregate(held);
     match_model_put("\n");
 }
 
-static void cash_line(const model_state *state, uint32_t entry) {
-    const money_ledger_shared_record *record = money_ledger_shared_entry(state->ledger, entry);
-    core_str_t who;
-    core_str_t category;
-    if (record == NULL) return;
-    who = money_ledger_shared_counterparty(state->ledger, entry);
-    match_model_put("Cash ");
-    match_model_u64(entry);
-    match_model_put(" | night ");
-    match_model_date(record->night);
-    match_model_put(record->direction == LEDGER_SHARED_IN ? " | in " : " | out ");
-    model_eur(record->amount_cents);
+static void cash_line_tail(const model_state *state, uint32_t entry, const money_ledger_shared_record *record) {
+    core_str_t who = money_ledger_shared_counterparty(state->ledger, entry);
+    core_str_t category = money_ledger_shared_category_name(record->category);
     match_model_put(" | ");
-    category = money_ledger_shared_category_name(record->category);
     model_put_bytes(category.ptr, category.len);
     match_model_put(" | ");
     if (who.len == 0u) match_model_put("(none)"); else model_put_bytes(who.ptr, who.len);
     match_model_put(" | ");
     if ((record->flags & LEDGER_SHARED_FLAG_VOIDED) != 0u) match_model_put("voided"); else state_text(state, BOOKS_MEMBER_CASH, entry);
     match_model_put("\n");
+}
+
+static void cash_line(const model_state *state, uint32_t entry) {
+    const money_ledger_shared_record *record = money_ledger_shared_entry(state->ledger, entry);
+    if (record == NULL) return;
+    match_model_put("Cash ");
+    match_model_u64(entry);
+    match_model_put(" | night ");
+    match_model_date(record->night);
+    match_model_put(record->direction == LEDGER_SHARED_IN ? " | in " : " | out ");
+    model_eur(record->amount_cents);
+    cash_line_tail(state, entry, record);
 }
 
 void model_money_line(const model_state *state, uint8_t kind, uint32_t ref) {

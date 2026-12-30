@@ -160,7 +160,7 @@ bool watch_bench_open(void) {
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
-evtest_kit *bench_kit(void) {
+evtest_kit *watch_bench_kit(void) {
     return &kit;
 }
 

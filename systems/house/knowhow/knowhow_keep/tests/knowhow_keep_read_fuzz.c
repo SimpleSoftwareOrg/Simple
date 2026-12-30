@@ -102,7 +102,7 @@ static void knowhow_read_fuzz_check_links(const rows_data *data, rows_place plac
     knowhow_read_fuzz_require(json_w_init(&writer, &buffer));
     knowhow_read_fuzz_require(rows_data_write(data, place, &words, &writer) && json_w_done(&writer));
     knowhow_read_fuzz_require(core_arena_init(&arena, fuzz_arena, sizeof fuzz_arena));
-    knowhow_read_fuzz_require(json_parse(&arena, core_buf_str(&buffer), NULL, &root, NULL) == JSON_OK);
+    knowhow_read_fuzz_require(json_parse(&arena, core_buf_str(&buffer), NULL, (json_output_t){&root, NULL}) == JSON_OK);
     links = json_obj_get(root, core_str_from_cstr("links"));
     for (size_t index = 0; index < json_len(links); index++) {
         core_str_t link_id = {0};

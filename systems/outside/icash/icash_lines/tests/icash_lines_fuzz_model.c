@@ -13,11 +13,11 @@ typedef struct digit_number {
     uint8_t digits[PRODUCT_DIGITS];
 } digit_number;
 
-void fuzz_require(bool holds) {
+void icash_lines_fuzz_require(bool holds) {
     if (!holds) abort();
 }
 
-uint8_t fuzz_byte(fuzz_source *source) {
+uint8_t icash_lines_fuzz_byte(fuzz_source *source) {
     uint8_t value = 0;
     if (source->offset < source->size) {
         value = source->data[source->offset];
@@ -36,7 +36,7 @@ bool fuzz_to_i32(int64_t value, int32_t *out) {
 }
 
 uint8_t fuzz_below(fuzz_source *source, uint8_t bound) {
-    uint8_t value = fuzz_byte(source);
+    uint8_t value = icash_lines_fuzz_byte(source);
     if (bound == 0) return 0;
     while (value >= bound) value -= bound;
     return value;

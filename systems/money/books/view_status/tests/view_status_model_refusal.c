@@ -49,18 +49,17 @@ static void closing_words(model_buffer *buffer, const books_answered *answered, 
 }
 
 static void words(model_buffer *buffer, const books_answered *answered, uint8_t object) {
-    switch (answered->reason) {
-    case BOOKS_MONTHEND_REJECT_BAD_FIELD: bad_field_words(buffer, object); return;
-    case BOOKS_MONTHEND_REJECT_BAD_MONTH: bad_month_words(buffer, answered, object); return;
-    case BOOKS_MONTHEND_REJECT_UNKNOWN: model_text(buffer, "the account or device is not known"); return;
-    case BOOKS_MONTHEND_REJECT_CLOSED:
-    case BOOKS_MONTHEND_REJECT_NOT_CLOSED:
-    case BOOKS_MONTHEND_REJECT_ALREADY:
-    case BOOKS_MONTHEND_REJECT_TOO_EARLY: closing_words(buffer, answered, object); return;
-    case BOOKS_MONTHEND_REJECT_NOT_MARKED: not_marked_words(buffer, answered); return;
-    case BOOKS_MONTHEND_REJECT_FULL: model_text(buffer, "the month-end store is full (240 months, 2048 marks or 512 classes)"); return;
-    default: default_words(buffer, answered);
-    }
+    uint8_t reason = answered->reason;
+    if (reason == BOOKS_MONTHEND_REJECT_BAD_FIELD) bad_field_words(buffer, object);
+    else if (reason == BOOKS_MONTHEND_REJECT_BAD_MONTH) bad_month_words(buffer, answered, object);
+    else if (reason == BOOKS_MONTHEND_REJECT_UNKNOWN) model_text(buffer, "the account or device is not known");
+    else if (reason == BOOKS_MONTHEND_REJECT_CLOSED || reason == BOOKS_MONTHEND_REJECT_NOT_CLOSED ||
+             reason == BOOKS_MONTHEND_REJECT_ALREADY || reason == BOOKS_MONTHEND_REJECT_TOO_EARLY) {
+        closing_words(buffer, answered, object);
+    } else if (reason == BOOKS_MONTHEND_REJECT_NOT_MARKED) not_marked_words(buffer, answered);
+    else if (reason == BOOKS_MONTHEND_REJECT_FULL) {
+        model_text(buffer, "the month-end store is full (240 months, 2048 marks or 512 classes)");
+    } else default_words(buffer, answered);
 }
 
 void view_status_model_refusal(model_buffer *buffer, const books_answered *answered, uint8_t object) {

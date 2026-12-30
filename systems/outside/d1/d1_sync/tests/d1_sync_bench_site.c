@@ -23,25 +23,27 @@ static uint32_t next_above(int64_t key_ms, uint32_t key_tag) {
     return best;
 }
 
+static void walk_changed_rows(int64_t key_ms, uint32_t key_tag, d1_done_changed *done) {
+    for (uint32_t tag = next_above(key_ms, key_tag); tag != 0 && done->rows < D1_SYNC_RESV_PAGE;
+         tag = next_above(key_ms, key_tag)) {
+        key_ms = scene_world()->row_ms[tag];
+        key_tag = tag;
+        done->rows++;
+        testfit_sure(d1_sync_bench_mirror(testfit_u8(tag), key_ms / 1000, BENCH_PARTY));
+    }
+    done->last_ms = key_ms;
+    if (done->rows > 0) d1_sync_bench_id(testfit_u8(key_tag), done->last_id);
+}
+
 static void changed_page(const scene_call *call, d1_ended *ended) {
     d1_arg_changed arg;
     d1_done_changed done;
     uint32_t key_tag;
-    int64_t key_ms;
     memcpy(&arg, call->arg, sizeof arg);
     memset(&done, 0, sizeof done);
     done.verdict = D1_DONE_ROWS;
-    key_ms = arg.from_ms;
     key_tag = arg.from_id[0] == ID_MARK ? arg.from_id[1] : 0u;
-    for (uint32_t tag = next_above(key_ms, key_tag); tag != 0 && done.rows < D1_SYNC_RESV_PAGE;
-         tag = next_above(key_ms, key_tag)) {
-        key_ms = scene_world()->row_ms[tag];
-        key_tag = tag;
-        done.rows++;
-        testfit_sure(d1_sync_bench_mirror(testfit_u8(tag), key_ms / 1000, BENCH_PARTY));
-    }
-    done.last_ms = key_ms;
-    if (done.rows > 0) d1_sync_bench_id(testfit_u8(key_tag), done.last_id);
+    walk_changed_rows(arg.from_ms, key_tag, &done);
     memcpy(ended->done, &done, sizeof done);
 }
 

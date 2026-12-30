@@ -239,6 +239,20 @@ static bool deliver(const evhost_outlet *outlet, const evhost_delivery *delivery
     return true;
 }
 
+static void set_config_limits(evhost_config *config) {
+    config->tables = (evplan_tables){kinds, KINDS, refs, REFS, instances, INSTANCES};
+    config->memory = (evhost_memory){.bytes = memory, .size = sizeof memory};
+    config->scratch = scratch;
+    config->scratch_bytes = sizeof scratch;
+    config->group_bytes = front_system.step_bytes;
+    config->window_bytes = RAWFILE_MIN_WINDOW_BYTES;
+    config->block_bytes = BLOCK_BYTES;
+    config->group_steps = GROUP_STEPS;
+    config->refusal_limit = REFUSAL_LIMIT;
+    config->reserve_bytes = (uint64_t)front_system.inbox_inputs * front_system.step_bytes +
+                            (uint64_t)rig_standin_system.inbox_inputs * rig_standin_system.step_bytes;
+}
+
 static evhost_config make_config(const ev_application *application) {
     evhost_config config;
     memset(&config, 0, sizeof config);
@@ -251,17 +265,7 @@ static evhost_config make_config(const ev_application *application) {
     config.random = simrng_port(&random_sim);
     config.outlet = (evhost_outlet){.context = NULL, .deliver = deliver};
     config.guard = &guard;
-    config.tables = (evplan_tables){kinds, KINDS, refs, REFS, instances, INSTANCES};
-    config.memory = (evhost_memory){.bytes = memory, .size = sizeof memory};
-    config.scratch = scratch;
-    config.scratch_bytes = sizeof scratch;
-    config.group_bytes = front_system.step_bytes;
-    config.window_bytes = RAWFILE_MIN_WINDOW_BYTES;
-    config.block_bytes = BLOCK_BYTES;
-    config.group_steps = GROUP_STEPS;
-    config.refusal_limit = REFUSAL_LIMIT;
-    config.reserve_bytes = (uint64_t)front_system.inbox_inputs * front_system.step_bytes +
-                           (uint64_t)rig_standin_system.inbox_inputs * rig_standin_system.step_bytes;
+    set_config_limits(&config);
     return config;
 }
 
@@ -290,7 +294,7 @@ bool rig_open_as(const ev_application *application, bool declared) {
     guard.poisoned = false;
     part_count = 0;
     arena_used = 0;
-    if (!simfs_init(&files, fs_storage, sizeof fs_storage, FILES, DATA_BYTES)) return false;
+    if (!simfs_init(&files, (simfs_storage){fs_storage, sizeof fs_storage}, FILES, DATA_BYTES)) return false;
     simclock_init(&clock_sim, 1);
     simclock_wall_set(&clock_sim, 1700000000, 0);
     simrng_seed(&random_sim, 5);
@@ -303,14 +307,25 @@ bool rig_open(void) {
     return rig_open_as(rig_app(), true);
 }
 
-bool rig_reopen(const ev_application *application) {
+static bool open_again(const ev_application *application) {
     evhost_config config = make_config(application);
     evhost_close(&host);
     memset(&host, 0, sizeof host);
     memset(&lock_state, 0, sizeof lock_state);
     guard.poisoned = false;
-    if (evhost_open(&host, &config, NULL) != EVHOST_OK) return false;
-    return rig_run_idle() == EVHOST_OK;
+    return evhost_open(&host, &config, NULL) == EVHOST_OK;
+}
+
+bool rig_reopen(const ev_application *application) {
+    return open_again(application) && rig_run_idle() == EVHOST_OK;
+}
+
+bool rig_reopen_for(const ev_application *application, uint32_t groups, bool *idle) {
+    evhost_rc result = EVHOST_OK;
+    if (!open_again(application)) return false;
+    for (uint32_t count = 0; count < groups && result == EVHOST_OK; count++) result = evhost_run(&host, NULL);
+    *idle = result == EVHOST_IDLE;
+    return *idle || result == EVHOST_OK;
 }
 
 bool rig_rest_until_declared(uint32_t *ticks) {
@@ -330,27 +345,32 @@ evhost *rig_host(void) {
     return &host;
 }
 
-static uint32_t pack_call(unsigned char *payload, uint64_t conn, const char *body) {
+static uint32_t pack_fixed_head(unsigned char *payload, const http_received *fixed) {
     static const char path[] = "/mcp";
     static const char kid[] = "kid-invented";
     static const char email[] = "member@example.test";
+    uint32_t used = sizeof *fixed;
+    memcpy(payload, fixed, sizeof *fixed);
+    memcpy(payload + used, path, fixed->path_bytes);
+    used += fixed->path_bytes;
+    memcpy(payload + used, kid, fixed->kid_bytes);
+    used += fixed->kid_bytes;
+    memcpy(payload + used, email, fixed->email_bytes);
+    return used + fixed->email_bytes;
+}
+
+static uint32_t pack_call(unsigned char *payload, uint64_t conn, const char *body) {
     http_received fixed;
-    uint32_t used = sizeof fixed;
+    uint32_t used;
     memset(&fixed, 0, sizeof fixed);
     fixed.conn = conn;
     fixed.check = (caller_check){.present = 1, .checked = 1, .mode = 1, .identity = 1};
-    fixed.path_bytes = sizeof path - 1u;
-    fixed.kid_bytes = sizeof kid - 1u;
-    fixed.email_bytes = sizeof email - 1u;
+    fixed.path_bytes = sizeof "/mcp" - 1u;
+    fixed.kid_bytes = sizeof "kid-invented" - 1u;
+    fixed.email_bytes = sizeof "member@example.test" - 1u;
     fixed.body_bytes = testfit_u32(strlen(body));
     fixed.verb = 1;
-    memcpy(payload, &fixed, sizeof fixed);
-    memcpy(payload + used, path, fixed.path_bytes);
-    used += fixed.path_bytes;
-    memcpy(payload + used, kid, fixed.kid_bytes);
-    used += fixed.kid_bytes;
-    memcpy(payload + used, email, fixed.email_bytes);
-    used += fixed.email_bytes;
+    used = pack_fixed_head(payload, &fixed);
     memcpy(payload + used, body, fixed.body_bytes);
     return used + fixed.body_bytes;
 }

@@ -12,7 +12,7 @@ bool press_form_merge(const press_form_looking *looking, press_form_command *com
     core_buf_t out;
     const json_value_t *sets = NULL;
     core_str_t given = core_buf_str(&looking->room->sets);
-    if (given.len > 0 && json_parse(&looking->room->arena, given, NULL, &sets, NULL) != JSON_OK) return false;
+    if (given.len > 0 && json_parse(&looking->room->arena, given, NULL, (json_output_t){&sets, NULL}) != JSON_OK) return false;
     core_buf_start(&out, command->args, sizeof command->args);
     core_buf_put_char(&out, '{');
     for (size_t index = 0; index < json_len(looking->args); index++) {

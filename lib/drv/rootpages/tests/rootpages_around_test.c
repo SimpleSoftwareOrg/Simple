@@ -81,7 +81,7 @@ static bool around_ready(const char *more) {
     around_memory.args.port = 8080;
     around_memory.access.edge.issuer = core_str_from_cstr("https://team.example.com");
     around_memory.access.edge.audience = core_str_from_cstr("connector");
-    if (!simfs_init(&around_disk, around_room, sizeof around_room, AROUND_FILES, AROUND_DATA)) return false;
+    if (!simfs_init(&around_disk, (simfs_storage){around_room, sizeof around_room}, AROUND_FILES, AROUND_DATA)) return false;
     files = simfs_port(&around_disk);
     if (!core_buf_init(&text, around_text, sizeof around_text) || !core_buf_init(&reason, why, sizeof why)) return false;
     core_buf_put_str(&text, core_str_from_cstr(AROUND_PAGES));

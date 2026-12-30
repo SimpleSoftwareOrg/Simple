@@ -117,8 +117,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     input = (reader){data, size, 0, (uint32_t)size * 2654435761u};
     for (size_t place = 0; place < size && place < 32u; place++) input.mix = input.mix * 31u + data[place];
     prelude();
-    stored = fuzz_byte(&input) % (STORED_MAX + 1u);
-    operations = fuzz_byte(&input) % (OPS_MAX + 1u);
+    stored = requests_fuzz_byte(&input) % (STORED_MAX + 1u);
+    operations = requests_fuzz_byte(&input) % (OPS_MAX + 1u);
     for (uint32_t index = 0; index < stored; index++) stored_record();
     for (uint32_t index = 0; index < operations; index++) operation();
     require(requests_model_matches(&model, &book));

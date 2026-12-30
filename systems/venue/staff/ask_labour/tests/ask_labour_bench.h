@@ -83,7 +83,7 @@ __attribute__((warn_unused_result)) bool labour_bench_refused(uint16_t tool, con
 __attribute__((warn_unused_result)) bool labour_bench_broken(uint16_t tool, const char *arguments);
 __attribute__((warn_unused_result)) bool ask_labour_bench_records(uint16_t tool, const char *arguments, const staff_answered_records *answered);
 __attribute__((warn_unused_result)) bool bench_overlap(const char *arguments, uint32_t person, uint16_t other, const char *first_shared);
-__attribute__((warn_unused_result)) bool bench_report(uint16_t tool, const char *arguments, const staff_answered_report *answered);
+__attribute__((warn_unused_result)) bool ask_labour_bench_report(uint16_t tool, const char *arguments, const staff_answered_report *answered);
 __attribute__((warn_unused_result)) bool labour_bench_put_is(const char *arguments, const staff_contract *contract);
 __attribute__((warn_unused_result)) bool bench_role_is(const char *arguments, uint8_t position, uint8_t role);
 __attribute__((warn_unused_result)) bool bench_approve_is(const char *arguments, const staff_approve *request, const staff_schedule_row *rows);

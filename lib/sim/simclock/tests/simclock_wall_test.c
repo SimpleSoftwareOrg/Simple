@@ -10,14 +10,14 @@ static ports_wall_err_t wall(simclock_t *c, ports_wall_time_t *out) {
     return p.ops->now_utc(p.ctx, out);
 }
 
-/* Checks the wall reading is exactly (sec, ms). */
-#define CHECK_WALL(t, c, s, m)                                    \
-    do {                                                          \
-        ports_wall_time_t w_ = {-999, 999};                       \
-        CHECK_EQ_I64((t), wall((c), &w_), PORTS_WALL_OK);         \
-        CHECK_EQ_I64((t), w_.sec, (s));                           \
-        CHECK_EQ_I64((t), w_.ms, (m));                            \
-    } while (0)
+static void check_wall(ctest_t *t, simclock_t *c, int64_t sec, int64_t ms) {
+    ports_wall_time_t w = {-999, 999};
+    CHECK_EQ_I64(t, wall(c, &w), PORTS_WALL_OK);
+    CHECK_EQ_I64(t, w.sec, sec);
+    CHECK_EQ_I64(t, w.ms, ms);
+}
+
+#define CHECK_WALL(t, c, s, m) check_wall((t), (c), (s), (m))
 
 static void t_unsynced_after_init(ctest_t *t) {
     simclock_t c;

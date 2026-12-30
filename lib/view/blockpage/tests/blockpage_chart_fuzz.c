@@ -112,7 +112,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     source = (screenframe_source){.name = {"The figures", 11}, .area = {"the program", 11}, .calm = {"Nothing.", 8}, .one = {"row", 3}, .many = {"rows", 4},
                                   .state = SCREENFRAME_ROWS};
     fuzz_require(core_arena_init(&arena, fuzz_read, sizeof fuzz_read));
-    fuzz_require(json_parse(&arena, core_str_from_cstr(fuzz_rows(data, size)), NULL, &source.rows, NULL) == JSON_OK);
+    fuzz_require(json_parse(&arena, core_str_from_cstr(fuzz_rows(data, size)), NULL, (json_output_t){&source.rows, NULL}) == JSON_OK);
     block = (blockpage_block){.key = {"b1", 2}, .title = {"Figures", 7}, .doc = screendoc_kit_read(), .sources = &source, .source_count = 1};
     fuzz_drawn(&block, data);
     return 0;

@@ -24,7 +24,7 @@ static json_err_t run(core_str_t in, const json_limits_t *lim, const json_value_
     }
     *root = SENTINEL;
     *off = OFF_MARK;
-    return json_parse(&g_a, in, lim, root, off);
+    return json_parse(&g_a, in, lim, (json_output_t){root, off});
 }
 
 /* Parses `in` with default limits, expects success and returns the root (NULL after a failed check). */
@@ -50,38 +50,37 @@ static void t_limits_default_values(ctest_t *t) {
     CHECK_EQ_U64(t, JSON_MAX_INPUT, 8388608u);
 }
 
+static void check_parser_error_codes(ctest_t *t) {
+    const json_value_t *r;
+    size_t off;
+    json_limits_t l = json_limits_default();
+    CHECK_EQ_I64(t, run(LIT("[1"), NULL, &r, &off), JSON_E_SYNTAX);
+    CHECK_EQ_I64(t, run(LIT("-"), NULL, &r, &off), JSON_E_NUMBER);
+    CHECK_EQ_I64(t, run(LIT("\"\xff\""), NULL, &r, &off), JSON_E_UTF8);
+    l.max_depth = 0;
+    CHECK_EQ_I64(t, run(LIT("[]"), &l, &r, &off), JSON_E_DEPTH);
+    l = json_limits_default();
+    l.max_input = 1;
+    CHECK_EQ_I64(t, run(LIT("[]"), &l, &r, &off), JSON_E_LIMIT);
+    CHECK_EQ_I64(t, json_parse(&g_a, LIT("[]"), NULL, (json_output_t){NULL, &off}), JSON_E_ARG);
+    CHECK(t, core_arena_init(&g_a, g_mem, 0));
+    CHECK_EQ_I64(t, json_parse(&g_a, LIT("[]"), NULL, (json_output_t){&r, &off}), JSON_E_NOMEM);
+    CHECK_EQ_I64(t, run(LIT("[]"), NULL, &r, &off), JSON_OK);
+}
+
 static void t_error_codes_distinct(ctest_t *t) {
+    static const json_err_t codes[] = {
+        JSON_OK, JSON_E_SYNTAX, JSON_E_DEPTH, JSON_E_LIMIT, JSON_E_NOMEM, JSON_E_UTF8, JSON_E_NUMBER, JSON_E_ARG
+    };
+    size_t count = sizeof codes / sizeof codes[0];
     CHECK_EQ_I64(t, JSON_OK, 0);
     CHECK_EQ_I64(t, JSON_NONE, 0);
-    CHECK(t, JSON_E_SYNTAX != JSON_OK && JSON_E_DEPTH != JSON_OK && JSON_E_LIMIT != JSON_OK);
-    CHECK(t, JSON_E_NOMEM != JSON_OK && JSON_E_UTF8 != JSON_OK && JSON_E_NUMBER != JSON_OK);
-    CHECK(t, JSON_E_ARG != JSON_OK);
-    CHECK(t, JSON_E_SYNTAX != JSON_E_DEPTH && JSON_E_SYNTAX != JSON_E_LIMIT && JSON_E_SYNTAX != JSON_E_NOMEM);
-    CHECK(t, JSON_E_SYNTAX != JSON_E_UTF8 && JSON_E_SYNTAX != JSON_E_NUMBER && JSON_E_SYNTAX != JSON_E_ARG);
-    CHECK(t, JSON_E_DEPTH != JSON_E_LIMIT && JSON_E_DEPTH != JSON_E_NOMEM && JSON_E_DEPTH != JSON_E_UTF8);
-    CHECK(t, JSON_E_DEPTH != JSON_E_NUMBER && JSON_E_DEPTH != JSON_E_ARG);
-    CHECK(t, JSON_E_LIMIT != JSON_E_NOMEM && JSON_E_LIMIT != JSON_E_UTF8 && JSON_E_LIMIT != JSON_E_NUMBER);
-    CHECK(t, JSON_E_LIMIT != JSON_E_ARG && JSON_E_NOMEM != JSON_E_UTF8 && JSON_E_NOMEM != JSON_E_NUMBER);
-    CHECK(t, JSON_E_NOMEM != JSON_E_ARG && JSON_E_UTF8 != JSON_E_NUMBER && JSON_E_UTF8 != JSON_E_ARG);
-    CHECK(t, JSON_E_NUMBER != JSON_E_ARG);
-    /* and the parser really reports each of them (inputs chosen to be unambiguous) */
-    {
-        const json_value_t *r;
-        size_t off;
-        json_limits_t l = json_limits_default();
-        CHECK_EQ_I64(t, run(LIT("[1"), NULL, &r, &off), JSON_E_SYNTAX);
-        CHECK_EQ_I64(t, run(LIT("-"), NULL, &r, &off), JSON_E_NUMBER);
-        CHECK_EQ_I64(t, run(LIT("\"\xff\""), NULL, &r, &off), JSON_E_UTF8);
-        l.max_depth = 0;
-        CHECK_EQ_I64(t, run(LIT("[]"), &l, &r, &off), JSON_E_DEPTH);
-        l = json_limits_default();
-        l.max_input = 1;
-        CHECK_EQ_I64(t, run(LIT("[]"), &l, &r, &off), JSON_E_LIMIT);
-        CHECK_EQ_I64(t, json_parse(&g_a, LIT("[]"), NULL, NULL, &off), JSON_E_ARG);
-        CHECK(t, core_arena_init(&g_a, g_mem, 0));
-        CHECK_EQ_I64(t, json_parse(&g_a, LIT("[]"), NULL, &r, &off), JSON_E_NOMEM);
-        CHECK_EQ_I64(t, run(LIT("[]"), NULL, &r, &off), JSON_OK);
+    for (size_t i = 0; i < count; i++) {
+        for (size_t j = i + 1; j < count; j++) {
+            CHECK(t, codes[i] != codes[j]);
+        }
     }
+    check_parser_error_codes(t);
 }
 
 static void t_literals(ctest_t *t) {
@@ -183,35 +182,40 @@ static void t_single_element_array(ctest_t *t) {
     CHECK(t, json_at(v, 1) == NULL);
 }
 
-static void t_object_members_in_source_order(ctest_t *t) {
+static void check_member_num(ctest_t *t, const json_value_t *v, size_t i, int64_t want) {
     int64_t n = 0;
+    CHECK(t, json_get_i64(json_at(v, i), &n));
+    CHECK_EQ_I64(t, n, want);
+}
+
+static void t_object_members_in_source_order(ctest_t *t) {
     const json_value_t *v = ok_parse(t, LIT("{\"z\":1,\"a\":2,\"m\":3}"));
     CHECK_EQ_U64(t, json_len(v), 3);
     CHECK(t, str_is(json_key_at(v, 0), LIT("z")));
     CHECK(t, str_is(json_key_at(v, 1), LIT("a")));
     CHECK(t, str_is(json_key_at(v, 2), LIT("m")));
     CHECK_EQ_U64(t, json_key_at(v, 3).len, 0);
-    CHECK(t, json_get_i64(json_at(v, 0), &n) && n == 1);
-    CHECK(t, json_get_i64(json_at(v, 1), &n) && n == 2);
-    CHECK(t, json_get_i64(json_at(v, 2), &n) && n == 3);
+    check_member_num(t, v, 0, 1);
+    check_member_num(t, v, 1, 2);
+    check_member_num(t, v, 2, 3);
     CHECK(t, json_at(v, 3) == NULL);
     CHECK(t, json_at(v, 1) == json_obj_get(v, LIT("a")));
 }
 
-static void t_object_lookup(ctest_t *t) {
+static void check_lookup_i64(ctest_t *t, const json_value_t *v, core_str_t key, int64_t want) {
     int64_t n = 0;
+    CHECK(t, json_get_i64(json_obj_get(v, key), &n));
+    CHECK_EQ_I64(t, n, want);
+}
+
+static void t_object_lookup(ctest_t *t) {
+    static const struct { core_str_t key; int64_t want; } cases[] = {
+        {LIT("a"), 1}, {LIT("ab"), 2}, {LIT("abc"), 3}, {LIT("A"), 4}, {LIT(""), 5}, {{NULL, 0}, 5}, {LIT(" a"), 6},
+    };
+    static const char *const misses[] = {"abcd", "b", "a ", "aB"};
     const json_value_t *v = ok_parse(t, LIT("{\"a\":1,\"ab\":2,\"abc\":3,\"A\":4,\"\":5,\" a\":6}"));
-    CHECK(t, json_get_i64(json_obj_get(v, LIT("a")), &n) && n == 1);
-    CHECK(t, json_get_i64(json_obj_get(v, LIT("ab")), &n) && n == 2);
-    CHECK(t, json_get_i64(json_obj_get(v, LIT("abc")), &n) && n == 3);
-    CHECK(t, json_get_i64(json_obj_get(v, LIT("A")), &n) && n == 4);
-    CHECK(t, json_get_i64(json_obj_get(v, LIT("")), &n) && n == 5);
-    CHECK(t, json_get_i64(json_obj_get(v, (core_str_t){NULL, 0}), &n) && n == 5);
-    CHECK(t, json_get_i64(json_obj_get(v, LIT(" a")), &n) && n == 6);
-    CHECK(t, json_obj_get(v, LIT("abcd")) == NULL);
-    CHECK(t, json_obj_get(v, LIT("b")) == NULL);
-    CHECK(t, json_obj_get(v, LIT("a ")) == NULL);
-    CHECK(t, json_obj_get(v, LIT("aB")) == NULL);
+    for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) check_lookup_i64(t, v, cases[i].key, cases[i].want);
+    for (size_t i = 0; i < sizeof misses / sizeof misses[0]; i++) CHECK(t, json_obj_get(v, core_str_from_cstr(misses[i])) == NULL);
     CHECK(t, json_obj_get(v, (core_str_t){"abcdef", 3}) == json_obj_get(v, LIT("abc")));
 }
 
@@ -252,30 +256,38 @@ static void t_siblings_are_independent(ctest_t *t) {
     CHECK_EQ_U64(t, json_len(json_at(v, 3)), 3);
 }
 
+static void check_wrong_number(ctest_t *t, const json_value_t *v, size_t i) {
+    core_str_t nt = {"zz", 2};
+    int64_t n = 77;
+    uint64_t u = 88;
+    CHECK(t, json_number_text(v, &nt) == (i == 2));
+    CHECK_EQ_U64(t, nt.len, i == 2 ? 1u : 2u);
+    CHECK(t, json_get_i64(v, &n) == (i == 2));
+    CHECK_EQ_I64(t, n, i == 2 ? 1 : 77);
+    CHECK(t, json_get_u64(v, &u) == (i == 2));
+    CHECK_EQ_U64(t, u, i == 2 ? 1u : 88u);
+}
+
+static void check_wrong_scalars(ctest_t *t, const json_value_t *v, size_t i) {
+    bool b = true;
+    core_str_t s = {"zz", 2};
+    CHECK(t, json_get_bool(v, &b) == (i == 1));
+    CHECK(t, i == 1 || b);
+    CHECK(t, json_get_str(v, &s) == (i == 3));
+    CHECK_EQ_U64(t, s.len, i == 3 ? 1u : 2u);
+    check_wrong_number(t, v, i);
+}
+
 static void t_wrong_type_accessors(ctest_t *t) {
     static const char *const docs[6] = {"null", "true", "1", "\"s\"", "[1]", "{\"k\":1}"};
-    size_t i;
-    for (i = 0; i < 6; i++) {
+    for (size_t i = 0; i < 6; i++) {
         const json_value_t *v = ok_parse(t, core_str_from_cstr(docs[i]));
-        bool b = true, want_b = (i == 1);
-        core_str_t s = {"zz", 2}, nt = {"zz", 2};
-        int64_t n = 77;
-        uint64_t u = 88;
         bool container = (i >= 4);
         CHECK_EQ_U64(t, json_len(v), container ? 1u : 0u);
         CHECK(t, (json_at(v, 0) != NULL) == container);
         CHECK_EQ_U64(t, json_key_at(v, 0).len, i == 5 ? 1u : 0u);
         CHECK(t, json_obj_get(v, LIT("k")) == (i == 5 ? json_at(v, 0) : NULL));
-        CHECK(t, json_get_bool(v, &b) == want_b);
-        CHECK(t, i == 1 || b);
-        CHECK(t, json_get_str(v, &s) == (i == 3));
-        CHECK_EQ_U64(t, s.len, i == 3 ? 1u : 2u);
-        CHECK(t, json_number_text(v, &nt) == (i == 2));
-        CHECK_EQ_U64(t, nt.len, i == 2 ? 1u : 2u);
-        CHECK(t, json_get_i64(v, &n) == (i == 2));
-        CHECK_EQ_I64(t, n, i == 2 ? 1 : 77);
-        CHECK(t, json_get_u64(v, &u) == (i == 2));
-        CHECK_EQ_U64(t, u, i == 2 ? 1u : 88u);
+        check_wrong_scalars(t, v, i);
     }
 }
 
@@ -310,25 +322,13 @@ static void t_null_out_parameters(ctest_t *t) {
     CHECK(t, !json_get_u64(json_at(v, 2), NULL));
 }
 
-static void t_many_elements_and_members(ctest_t *t) {
-    static char text[8192];
+static void check_many_object(ctest_t *t, char *text, size_t cap) {
     size_t i, n = 0;
     int64_t x;
     const json_value_t *v;
-    text[n++] = '[';
-    for (i = 0; i < 1000; i++) {
-        n += (size_t)snprintf(text + n, sizeof text - n, "%s%zu", i ? "," : "", i * 7);
-    }
-    text[n++] = ']';
-    v = ok_parse(t, (core_str_t){text, n});
-    CHECK_EQ_U64(t, json_len(v), 1000);
-    for (i = 0; i < 1000; i++) {
-        CHECK(t, json_get_i64(json_at(v, i), &x) && x == (int64_t)(i * 7));
-    }
-    n = 0;
     text[n++] = '{';
     for (i = 0; i < 200; i++) {
-        n += (size_t)snprintf(text + n, sizeof text - n, "%s\"key%zu\":%zu", i ? "," : "", i, i);
+        n += (size_t)snprintf(text + n, cap - n, "%s\"key%zu\":%zu", i ? "," : "", i, i);
     }
     text[n++] = '}';
     v = ok_parse(t, (core_str_t){text, n});
@@ -339,6 +339,21 @@ static void t_many_elements_and_members(ctest_t *t) {
         CHECK(t, json_get_i64(json_obj_get(v, (core_str_t){k, (size_t)kl}), &x) && x == (int64_t)i);
         CHECK(t, str_is(json_key_at(v, i), (core_str_t){k, (size_t)kl}));
     }
+}
+
+static void t_many_elements_and_members(ctest_t *t) {
+    static char text[8192];
+    size_t i, n = 0;
+    const json_value_t *v;
+    text[n++] = '[';
+    for (i = 0; i < 1000; i++) {
+        n += (size_t)snprintf(text + n, sizeof text - n, "%s%zu", i ? "," : "", i * 7);
+    }
+    text[n++] = ']';
+    v = ok_parse(t, (core_str_t){text, n});
+    CHECK_EQ_U64(t, json_len(v), 1000);
+    for (i = 0; i < 1000; i++) check_member_num(t, v, i, (int64_t)(i * 7));
+    check_many_object(t, text, sizeof text);
 }
 
 static void t_another_value_when_the_type_differs(ctest_t *t) {

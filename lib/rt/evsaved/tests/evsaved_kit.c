@@ -32,7 +32,7 @@ bool evsaved_kit_start(void) {
     for (uint32_t index = 0; index < sizeof kit_long; index++) kit_long[index] = (index * 7u) & 0xFFu;
     for (uint32_t index = 0; index < sizeof kit_short; index++) kit_short[index] = index & 0xFFu;
     if (simfs_storage_bytes(DISK_FILES, DISK_BYTES) > sizeof kit_store) return false;
-    return simfs_init(&kit_disk, kit_store, sizeof kit_store, DISK_FILES, DISK_BYTES);
+    return simfs_init(&kit_disk, (simfs_storage){kit_store, sizeof kit_store}, DISK_FILES, DISK_BYTES);
 }
 
 simfs_t *evsaved_kit_disk(void) {

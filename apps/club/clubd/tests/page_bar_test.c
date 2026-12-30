@@ -74,7 +74,7 @@ static bool bar_collected(const bar_read *read) {
     face_day_ask ask = {.look = read->look, .rows = 40, .now_utc = hostsim_wall_ms(&clubd_kit_sim) / 1000, .person = 1, .owner = true};
     core_arena_t arena;
     if (!core_arena_init(&arena, bar_arena, sizeof bar_arena)) return false;
-    if (json_parse(&arena, core_str_from_cstr(read->arguments), NULL, &ask.arguments, NULL) != JSON_OK) return false;
+    if (json_parse(&arena, core_str_from_cstr(read->arguments), NULL, (json_output_t){&ask.arguments, NULL}) != JSON_OK) return false;
     bar_declared_count = face_states_of(read->look, &bar_declared);
     bar_asked = 0;
     bar_missing = 0;

@@ -28,15 +28,19 @@ static unsigned char probe_bytes[PROBE_LARGE_BYTES];
 static int64_t large_ns[PROBE_CALLS];
 static int64_t small_ns[PROBE_CALLS];
 
+static const uint32_t PROBE_MEDIAN_DIVISOR = 2u;
+
 static int by_value(const void *left, const void *right) {
-    int64_t first = *(const int64_t *)left;
-    int64_t second = *(const int64_t *)right;
+    int64_t first;
+    int64_t second;
+    memcpy(&first, left, sizeof first);
+    memcpy(&second, right, sizeof second);
     return (first > second) - (first < second);
 }
 
 static double median_us(int64_t *values, uint32_t count) {
     qsort(values, count, sizeof values[0], by_value);
-    return (double)values[count / 2u] / NS_PER_US;
+    return (double)values[count / PROBE_MEDIAN_DIVISOR] / NS_PER_US;
 }
 
 static bool timed_append(core_str_t name, uint32_t bytes, int64_t *spent) {

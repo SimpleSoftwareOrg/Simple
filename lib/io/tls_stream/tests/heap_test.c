@@ -192,46 +192,45 @@ static void release_all(size_t count)
     }
 }
 
-static void t_neighbouring_free_blocks_merge_and_an_exact_fit_is_reused(ctest_t *t)
+static void check_hole_reuse_and_split(ctest_t *t, size_t first)
 {
-    ports_stream_t p;
-    size_t count = 0;
-    size_t a;
-    unsigned char *pa;
-    void *big;
+    unsigned char *pa = g_ptr[first];
     void *again;
-    CHECK_EQ_I64(t, open_on(g_arena, ARENA_MAX, &p), PORTS_STREAM_OK);
-    a = four_in_a_row(&count);
-    CHECK(t, a < PTR_MAX);
-    if (a == PTR_MAX) {
-        release_all(count);
-        CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_OK);
-        kit_done(&g_s);
-        return;
-    }
-    pa = g_ptr[a];
-    /* a hole of exactly one block is reused by a request of exactly its size */
-    mbedtls_free(g_ptr[a + 1]);
+    void *big;
+    mbedtls_free(g_ptr[first + 1]);
     again = mbedtls_calloc(1, 16);
     CHECK(t, again == pa + 32);
-    /* two neighbouring holes become one block: a request for both fits there, not elsewhere */
     mbedtls_free(again);
-    mbedtls_free(g_ptr[a + 2]);
+    mbedtls_free(g_ptr[first + 2]);
     big = mbedtls_calloc(1, 48);
     CHECK(t, big == pa + 32);
     mbedtls_free(big);
-    /* the merged block is split again: a block of one size leaves the rest for the next one */
     again = mbedtls_calloc(1, 16);
     CHECK(t, again == pa + 32);
     big = mbedtls_calloc(1, 16);
     CHECK(t, big == pa + 64);
     mbedtls_free(again);
     mbedtls_free(big);
-    g_ptr[a + 1] = NULL;
-    g_ptr[a + 2] = NULL;
+    g_ptr[first + 1] = NULL;
+    g_ptr[first + 2] = NULL;
+}
+
+static void t_neighbouring_free_blocks_merge_and_an_exact_fit_is_reused(ctest_t *t)
+{
+    ports_stream_t p;
+    size_t count = 0;
+    size_t a;
+    CHECK_EQ_I64(t, open_on(g_arena, ARENA_MAX, &p), PORTS_STREAM_OK);
+    a = four_in_a_row(&count);
+    CHECK(t, a < PTR_MAX);
+    if (a < PTR_MAX) {
+        check_hole_reuse_and_split(t, a);
+    }
     release_all(count);
     CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_OK);
-    CHECK_EQ_U64(t, tls_stream_heap_used(&g_s), 0);
+    if (a < PTR_MAX) {
+        CHECK_EQ_U64(t, tls_stream_heap_used(&g_s), 0);
+    }
     kit_done(&g_s);
 }
 

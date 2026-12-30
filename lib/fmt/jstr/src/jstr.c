@@ -63,7 +63,14 @@ static void put(char *dst, size_t at, unsigned char c) {
     }
 }
 
-/* Writes code point cp as UTF-8 at dst[at]; returns the byte count. */
+static size_t put_four(char *dst, size_t at, uint32_t cp) {
+    put(dst, at, (UTF8_FOUR_BYTE_LEAD | (cp >> UTF8_THREE_CONTINUATIONS_BITS)) & UINT8_MAX);
+    put(dst, at + 1, UTF8_CONTINUATION | ((cp >> UTF8_TWO_CONTINUATIONS_BITS) & UTF8_CONTINUATION_MASK));
+    put(dst, at + THIRD_BYTE_AT, UTF8_CONTINUATION | ((cp >> UTF8_CONTINUATION_BITS) & UTF8_CONTINUATION_MASK));
+    put(dst, at + FOURTH_BYTE_AT, UTF8_CONTINUATION | (cp & UTF8_CONTINUATION_MASK));
+    return UTF8_MAX_LENGTH;
+}
+
 static size_t put_cp(char *dst, size_t at, uint32_t cp) {
     if (cp < UTF8_ONE_BYTE_LIMIT) {
         put(dst, at, cp & UINT8_MAX);
@@ -80,11 +87,7 @@ static size_t put_cp(char *dst, size_t at, uint32_t cp) {
         put(dst, at + THIRD_BYTE_AT, UTF8_CONTINUATION | (cp & UTF8_CONTINUATION_MASK));
         return UTF8_BMP_MAX_LENGTH;
     }
-    put(dst, at, (UTF8_FOUR_BYTE_LEAD | (cp >> UTF8_THREE_CONTINUATIONS_BITS)) & UINT8_MAX);
-    put(dst, at + 1, UTF8_CONTINUATION | ((cp >> UTF8_TWO_CONTINUATIONS_BITS) & UTF8_CONTINUATION_MASK));
-    put(dst, at + THIRD_BYTE_AT, UTF8_CONTINUATION | ((cp >> UTF8_CONTINUATION_BITS) & UTF8_CONTINUATION_MASK));
-    put(dst, at + FOURTH_BYTE_AT, UTF8_CONTINUATION | (cp & UTF8_CONTINUATION_MASK));
-    return UTF8_MAX_LENGTH;
+    return put_four(dst, at, cp);
 }
 
 /* A well-formed "\uDC00..\uDFFF" escape at pos? */
@@ -198,22 +201,22 @@ static jstr_err_t str_step(jstr_cur_t *p, char *dst, size_t *o) {
     return JSTR_OK;
 }
 
-jstr_err_t jstr_decode(jstr_span_t in, size_t start, size_t max_len, char *dst, jstr_result_t *res) {
+jstr_err_t jstr_decode(jstr_span_t in, size_t start, size_t max_len, jstr_output_t output) {
     jstr_cur_t c = {.s = in.s, .n = in.n, .i = start + 1, .max = max_len};
     size_t o = 0;
     jstr_err_t e = JSTR_OK;
     while (e == JSTR_OK) {
-        plain_run(&c, dst, &o);
+        plain_run(&c, output.destination, &o);
         if (byte_is(&c, c.i, '"')) {
-            res->end = c.i + 1;
-            res->out_len = o;
+            output.result->end = c.i + 1;
+            output.result->out_len = o;
             return JSTR_OK;
         }
-        e = c.i < c.n ? str_step(&c, dst, &o) : fail(&c, JSTR_E_SYNTAX, c.n);
+        e = c.i < c.n ? str_step(&c, output.destination, &o) : fail(&c, JSTR_E_SYNTAX, c.n);
         if (e == JSTR_OK && o > c.max) {
             e = fail(&c, JSTR_E_LIMIT, start);
         }
     }
-    res->err = c.err;
+    output.result->err = c.err;
     return e;
 }

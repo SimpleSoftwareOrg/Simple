@@ -3,6 +3,8 @@
 
 #include "lib/ds/guardfiles/src/guardfiles_internal.h"
 
+enum { HEAP_ARITY = 2 };
+
 static bool is_lines(const guardfiles_rule *rule) {
     return rule->way == GUARDFILES_LINES_OPEN || rule->way == GUARDFILES_LINES_SHUT;
 }
@@ -28,18 +30,18 @@ static void swap(guardfiles_row *left, guardfiles_row *right) {
 
 static void sink(const guardfiles_rule *rule, guardfiles_side *side, uint32_t root, uint32_t count) {
     guardfiles_row *rows = side->rows;
-    uint32_t child = 2 * root + 1;
+    uint32_t child = HEAP_ARITY * root + 1;
     while (child < count) {
         if (child + 1 < count && row_order(rule, side, &rows[child], &rows[child + 1]) < 0) child++;
         if (row_order(rule, side, &rows[root], &rows[child]) >= 0) return;
         swap(&rows[root], &rows[child]);
         root = child;
-        child = 2 * root + 1;
+        child = HEAP_ARITY * root + 1;
     }
 }
 
 static void sort(const guardfiles_rule *rule, guardfiles_side *side) {
-    for (uint32_t root = side->row_count / 2; root > 0; root--) sink(rule, side, root - 1, side->row_count);
+    for (uint32_t root = side->row_count / HEAP_ARITY; root > 0; root--) sink(rule, side, root - 1, side->row_count);
     for (uint32_t last = side->row_count; last > 1; last--) {
         swap(&side->rows[0], &side->rows[last - 1]);
         sink(rule, side, 0, last - 1);

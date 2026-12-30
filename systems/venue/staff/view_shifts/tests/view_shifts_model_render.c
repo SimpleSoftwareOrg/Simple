@@ -73,26 +73,30 @@ static void positions(vm_model *model) {
     }
 }
 
+static void missing_series_text(vm_model *model, const uint8_t series[16]) {
+    static const uint8_t zero[16] = {0};
+    core_str_t name = venue_calendar_series_name(model->input.calendar, series);
+    if (memcmp(series, zero, 16) == 0) {
+        vm_text(model, "none");
+        return;
+    }
+    if (name.len == 0) vm_text(model, "(no name)");
+    if (name.len != 0) vm_put(model, name.ptr, name.len);
+    vm_text(model, " (series ");
+    vm_uuid(model, series);
+    vm_text(model, ")");
+}
+
 static void chosen_series(vm_model *model) {
     const staff_answered_shifts *answered = model->input.answered;
     const shifts_series *held = shifts_defaults_of(model->input.roster, answered->series);
-    static const uint8_t zero[16] = {0};
-    core_str_t name = venue_calendar_series_name(model->input.calendar, answered->series);
     if (held != NULL) {
         vm_text(model, "1 series with default shifts.\n");
         vm_defaults(model, held);
         return;
     }
     vm_text(model, "0 series with default shifts: ");
-    if (memcmp(answered->series, zero, 16) == 0) {
-        vm_text(model, "none");
-    } else {
-        if (name.len == 0) vm_text(model, "(no name)");
-        if (name.len != 0) vm_put(model, name.ptr, name.len);
-        vm_text(model, " (series ");
-        vm_uuid(model, answered->series);
-        vm_text(model, ")");
-    }
+    missing_series_text(model, answered->series);
     vm_text(model, " has none.\n");
 }
 

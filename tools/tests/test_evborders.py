@@ -761,6 +761,11 @@ class Family(unittest.TestCase):
         self.assertEqual(found(open_slot() + [member(2, [(ROLL_EMIT_LINE, ROLL_EMIT_LINE + "\n    {.kind = ROLL_SLOT_PRESENT, "
                                                                            ".most = 1, .entry = NULL},")])]), [])
 
+    def test_an_emit_row_may_name_bytes_and_must_name_most(self):
+        named = (ROLL_EMIT_LINE, "{.kind = ROLL_SLOT_PRESENT, .most = 1, .bytes = 64, .entry = &roll_present_entry},")
+        self.assertEqual(found([member(2, [named])]), [])
+        self.only("glue-shape", [member(2, [(ROLL_EMIT_LINE, "{.kind = ROLL_SLOT_PRESENT, .bytes = 64, .entry = &roll_present_entry},")])])
+
     def test_an_absolute_kind_in_a_generic_member_is_generic_absolute_kind(self):
         row = (ROLL_EMIT_LINE, ROLL_EMIT_LINE + "\n    {.kind = 4099, .most = 1, .entry = &roll_present_entry},")
         self.only("generic-absolute-kind", [member(2, [row])])

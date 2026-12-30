@@ -39,7 +39,7 @@ static void t_names_without_an_end_and_a_huge_count_stay_bounded(ctest_t *test) 
     people->n_people = UINT32_MAX;
     CHECK(test, evtest_kit_preset(labour_bench_kit(), "venue.people", people, sizeof *people) == EVTEST_OK);
     CHECK(test, bench_overlap(k_new, BENCH_BAR_A, 1, "2026-10-01"));
-    CHECK(test, bench_report(STAFF_TOOL_GET_LABOUR_REPORT, "{\"person\":128}", &wanted));
+    CHECK(test, ask_labour_bench_report(STAFF_TOOL_GET_LABOUR_REPORT, "{\"person\":128}", &wanted));
     CHECK(test, labour_bench_refused(STAFF_TOOL_GET_LABOUR_REPORT, "{\"person\":129}",
                               "person: give a person id or email from people."));
     CHECK(test, labour_bench_refused(STAFF_TOOL_GET_LABOUR_REPORT, "{\"person\":4294967295}",

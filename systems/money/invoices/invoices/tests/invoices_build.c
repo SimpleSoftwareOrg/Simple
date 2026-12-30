@@ -52,6 +52,20 @@ bench_file bench_file_of(uint32_t number) {
     return file;
 }
 
+static void fill_bench_codes(bench_reading *made) {
+    memset(made->reading.confidence, 90, sizeof made->reading.confidence);
+    made->reading.eik_len = 9;
+    memcpy(made->reading.eik, "201234567", 9);
+    made->reading.bic_len = 8;
+    memcpy(made->reading.bic, "TSTBBGSF", 8);
+    made->reading.iban_len = 22;
+    memcpy(made->reading.iban, "BG00TSTB00000000000001", 22);
+    made->supplier = "Velvet Supplies Ltd";
+    made->number = "VS-2026-0042";
+    made->vat_no = "BG201234567";
+    made->note = "";
+}
+
 bench_reading bench_read_of(uint32_t invoice) {
     bench_reading made;
     memset(&made, 0, sizeof made);
@@ -68,17 +82,7 @@ bench_reading bench_read_of(uint32_t invoice) {
     made.reading.kind = INVOICES_KIND_INVOICE;
     made.reading.method = INVOICES_METHOD_BANK;
     made.reading.flags = INVOICES_FLAG_CLAUDE;
-    memset(made.reading.confidence, 90, sizeof made.reading.confidence);
-    made.reading.eik_len = 9;
-    memcpy(made.reading.eik, "201234567", 9);
-    made.reading.bic_len = 8;
-    memcpy(made.reading.bic, "TSTBBGSF", 8);
-    made.reading.iban_len = 22;
-    memcpy(made.reading.iban, "BG00TSTB00000000000001", 22);
-    made.supplier = "Velvet Supplies Ltd";
-    made.number = "VS-2026-0042";
-    made.vat_no = "BG201234567";
-    made.note = "";
+    fill_bench_codes(&made);
     return made;
 }
 

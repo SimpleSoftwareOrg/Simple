@@ -48,9 +48,11 @@ static bool press_ask_is_all_seen(press_ask_sheet *sheet) {
     return press_ask_is_clean(sheet, sheet->question.text, true) && press_ask_are_rows_clean(sheet);
 }
 
+static const size_t PRESS_ASK_HEX_PER_BYTE = 2u;
+
 static bool press_ask_is_seen(const pageserve_press *press, const press_ask_sheet *sheet) {
     const core_str_t hash = sheet->question.shown_hex;
-    return hash.len == (size_t)EDITORIAL_HASH_BYTES * 2u && core_str_eq(hash, press->seen);
+    return hash.len == (size_t)EDITORIAL_HASH_BYTES * PRESS_ASK_HEX_PER_BYTE && core_str_eq(hash, press->seen);
 }
 
 static const char *press_ask_text_words(const pageserve_press *press, press_ask_sheet *sheet) {

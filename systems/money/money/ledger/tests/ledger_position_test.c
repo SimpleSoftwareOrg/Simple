@@ -16,7 +16,7 @@ static int64_t difference_of(uint32_t count) {
 }
 
 static void t_an_entry_before_a_later_count_needs_the_flag(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     CHECK_EQ_U64(test, bench_add_cash(LEDGER_SHARED_IN, 10000, NIGHT), 1);
     CHECK_EQ_U64(test, bench_record_cash(NIGHT + 1, 9400, false), 1);
     CHECK_EQ_I64(test, difference_of(1), -600);
@@ -24,14 +24,14 @@ static void t_an_entry_before_a_later_count_needs_the_flag(ctest_t *test) {
     CHECK_EQ_U64(test, bench_last_reason(), LEDGER_REASON_BEFORE_COUNT);
     CHECK_EQ_U64(test, bench_ledger()->n_entries, 1);
     CHECK_EQ_U64(test, add_flagged(LEDGER_SHARED_OUT, 600, NIGHT), 2);
-    CHECK_EQ_U64(test, ledger_bench_answered().flags, LEDGER_SHARED_FLAG_BEFORE_COUNT);
+    CHECK_EQ_U64(test, cash_ledger_bench_answered().flags, LEDGER_SHARED_FLAG_BEFORE_COUNT);
     CHECK_EQ_STR(test, bench_order(), "e1 e2 c1");
     CHECK_EQ_I64(test, difference_of(1), 0);
     CHECK_EQ_I64(test, money_ledger_shared_count_of(bench_ledger(), 1)->book_cents, 10000);
 }
 
 static void t_a_count_goes_at_the_end_and_not_before_a_later_line(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     CHECK_EQ_U64(test, bench_add_cash(LEDGER_SHARED_IN, 1000, NIGHT), 1);
     CHECK_EQ_U64(test, bench_add_cash(LEDGER_SHARED_IN, 1000, NIGHT + 2), 2);
     CHECK_EQ_U64(test, bench_record_cash(NIGHT + 1, 1000, false), 0);
@@ -44,7 +44,7 @@ static void t_a_count_goes_at_the_end_and_not_before_a_later_line(ctest_t *test)
 }
 
 static void t_a_void_before_a_count_needs_the_flag(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     CHECK_EQ_U64(test, bench_add_cash(LEDGER_SHARED_IN, 5000, NIGHT), 1);
     CHECK_EQ_U64(test, bench_add_cash(LEDGER_SHARED_OUT, 700, NIGHT), 2);
     CHECK_EQ_U64(test, bench_record_cash(NIGHT, 5000, true), 1);

@@ -29,7 +29,7 @@ __attribute__((warn_unused_result)) bool model_is_open(uint8_t status);
 void model_emit_refusal(model_output *output, const model_ask *ask, uint32_t subject, const model_problem *problem);
 void model_emit_answer(model_output *output, const model_ask *ask, uint32_t request);
 void model_add(model_output *output, uint16_t kind, const void *fixed, uint32_t fixed_bytes);
-__attribute__((warn_unused_result)) model_record *model_begin(model_output *output, uint16_t kind, const void *fixed, uint32_t fixed_bytes);
+__attribute__((warn_unused_result)) model_record *requests_model_begin(model_output *output, uint16_t kind, const void *fixed, uint32_t fixed_bytes);
 void requests_model_append(model_record *record, const void *bytes, uint32_t count);
 
 __attribute__((warn_unused_result)) model_problem model_open_problem(const model_ask *ask, const feedback_open *event);

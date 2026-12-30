@@ -58,19 +58,17 @@ static void apply_name(venue_calendar_calendar *model, bool slug, const unsigned
     put_text(slug ? entry->slug : entry->name, VENUE_CALENDAR_TEXT, payload + sizeof head, head.text_bytes);
 }
 
+static bool brand_set_valid(const calendar_brand_set *head, uint32_t length) {
+    if (head->brand < 1 || head->brand > VENUE_CALENDAR_BRANDS_CAP) return false;
+    if (head->name_bytes > VENUE_CALENDAR_BRAND_NAME || head->url_bytes > VENUE_CALENDAR_BRAND_URL) return false;
+    return (uint32_t)head->name_bytes + head->url_bytes <= length - sizeof *head;
+}
+
 static void apply_brand(venue_calendar_calendar *model, const unsigned char *payload, uint32_t length) {
     calendar_brand_set head;
     venue_calendar_brand *brand;
     memcpy(&head, payload, sizeof head);
-    if (head.brand < 1 || head.brand > VENUE_CALENDAR_BRANDS_CAP) {
-        reject(model);
-        return;
-    }
-    if (head.name_bytes > VENUE_CALENDAR_BRAND_NAME || head.url_bytes > VENUE_CALENDAR_BRAND_URL) {
-        reject(model);
-        return;
-    }
-    if ((uint32_t)head.name_bytes + head.url_bytes > length - sizeof head) {
+    if (!brand_set_valid(&head, length)) {
         reject(model);
         return;
     }

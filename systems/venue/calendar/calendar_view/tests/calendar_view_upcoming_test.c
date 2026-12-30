@@ -10,7 +10,7 @@ enum { FILLER_START = 1000, FILLER_END = 5000 };
 static const char url_base[] = "https://events.example/e/";
 
 static bool setup(void) {
-    return vb_open() && vb_brand(1, "Party Hall", url_base) && vb_brand(2, "Quiet Room", "");
+    return calendar_view_vb_open() && vb_brand(1, "Party Hall", url_base) && vb_brand(2, "Quiet Room", "");
 }
 
 static bool add_many(unsigned count) {

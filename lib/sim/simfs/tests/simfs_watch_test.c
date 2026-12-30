@@ -24,7 +24,7 @@ static core_str_t text_of(const char *text) {
 
 static bool start_disk(simfs_t *disk, unsigned char *store, ports_kfs_t *port) {
     if (simfs_storage_bytes(FILE_SLOTS, DATA_CAP) > STORE_BYTES) return false;
-    if (!simfs_init(disk, store, STORE_BYTES, FILE_SLOTS, DATA_CAP)) return false;
+    if (!simfs_init(disk, (simfs_storage){store, STORE_BYTES}, FILE_SLOTS, DATA_CAP)) return false;
     *port = simfs_port(disk);
     return true;
 }

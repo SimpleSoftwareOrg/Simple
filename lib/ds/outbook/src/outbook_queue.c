@@ -6,6 +6,8 @@
 #include "lib/ds/outbook/outbook.h"
 #include "lib/ds/outbook/src/outbook_internal.h"
 
+enum { HEAP_ARITY = 2 };
+
 static uint32_t *spot_of(outbook *book, uint32_t queue, uint32_t link) {
     return &outbook_row_at(book, link)->spots[queue == OUTBOOK_OWNED ? 1 : 0];
 }
@@ -30,16 +32,16 @@ static void put_at(outbook *book, uint32_t queue, uint32_t place, uint32_t link)
 static void rise(outbook *book, uint32_t queue, uint32_t place) {
     const uint32_t *links = book->memory.queues[queue];
     uint32_t link = links[place];
-    while (place != 0 && goes_first(book, queue, link, links[(place - 1u) / 2u])) {
-        put_at(book, queue, place, links[(place - 1u) / 2u]);
-        place = (place - 1u) / 2u;
+    while (place != 0 && goes_first(book, queue, link, links[(place - 1u) / HEAP_ARITY])) {
+        put_at(book, queue, place, links[(place - 1u) / HEAP_ARITY]);
+        place = (place - 1u) / HEAP_ARITY;
     }
     put_at(book, queue, place, link);
 }
 
 static uint32_t first_child(const outbook *book, uint32_t queue, uint32_t place) {
     const uint32_t *links = book->memory.queues[queue];
-    uint32_t child = 2u * place + 1u;
+    uint32_t child = HEAP_ARITY * place + 1u;
     if (child + 1u < book->lengths[queue] && goes_first(book, queue, links[child + 1u], links[child])) return child + 1u;
     return child;
 }

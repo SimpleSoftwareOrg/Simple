@@ -30,7 +30,7 @@ static const char HEX_DIGITS[] = "0123456789abcdef";
 
 bool mediakit_start(size_t part_bytes, uint64_t reserve_bytes) {
     media_store_config config;
-    if (!simfs_init(&mediakit_fs, storage, sizeof storage, MEDIAKIT_FILES, MEDIAKIT_DATA_BYTES)) return false;
+    if (!simfs_init(&mediakit_fs, (simfs_storage){storage, sizeof storage}, MEDIAKIT_FILES, MEDIAKIT_DATA_BYTES)) return false;
     config = (media_store_config){.files = simfs_port(&mediakit_fs), .reserve_bytes = reserve_bytes,
                                   .cap_bytes = MEDIAKIT_CAP_BYTES, .part_bytes = part_bytes};
     return media_store_init(&mediakit_store, &config);

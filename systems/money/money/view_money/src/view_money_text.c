@@ -40,6 +40,8 @@ static uint64_t magnitude(int64_t value) {
     return value < 0 ? (uint64_t)0 - (uint64_t)value : (uint64_t)value;
 }
 
+static const uint64_t view_money_round_half = 2u;
+
 static uint64_t rounded_tenths(uint64_t part, uint64_t whole) {
     uint64_t quotient;
     uint64_t rest;
@@ -52,7 +54,7 @@ static uint64_t rounded_tenths(uint64_t part, uint64_t whole) {
     rest = part % whole;
     if (quotient >= UINT64_MAX / WHOLE_IN_TENTHS - 1u) return UINT64_MAX / WHOLE_IN_PERCENT;
     tenths = quotient * WHOLE_IN_TENTHS + (rest * WHOLE_IN_TENTHS) / whole;
-    if (((rest * WHOLE_IN_TENTHS) % whole) * 2u >= whole) tenths++;
+    if (((rest * WHOLE_IN_TENTHS) % whole) * view_money_round_half >= whole) tenths++;
     return tenths;
 }
 

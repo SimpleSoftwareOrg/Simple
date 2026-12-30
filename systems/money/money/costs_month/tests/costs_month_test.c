@@ -20,7 +20,7 @@ static void picture_nights(uint32_t night_line) {
 
 static void two_missing_on_thursday(void) {
     for (uint8_t position = KIT_BAR; position <= KIT_DOORMAN; position++) {
-        uint32_t line = kit_line(MONEY_COSTS_PER_PERSON_NIGHT, MONEY_COSTS_IS_COST);
+        uint32_t line = costs_night_kit_line(MONEY_COSTS_PER_PERSON_NIGHT, MONEY_COSTS_IS_COST);
         (void)kit_position(line, position);
         for (uint8_t event = 1; event <= NIGHTS; event++) kit_shift(event, position, position, event == 6 ? -1 : 0);
     }
@@ -31,7 +31,7 @@ static void picture_month(void) {
     uint32_t once;
     uint32_t desk;
     kit_month_reset();
-    night_line = kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_COST);
+    night_line = costs_night_kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_COST);
     picture_nights(night_line);
     two_missing_on_thursday();
     (void)kit_vat(0, 0, MONEY_COSTS_INCOME_ALL);
@@ -81,7 +81,7 @@ static void t_a_night_to_come_waits_with_its_deposit(ctest_t *test) {
     const costs_month *month;
     uint32_t line;
     kit_month_reset();
-    line = kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_COST);
+    line = costs_night_kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_COST);
     kit_event(1, LATER, 1);
     (void)kit_entry((kit_said){line, LATER, 0, 0, MONEY_COSTS_ENTRY_REAL, 900});
     month = kit_month(KIT_JANUARY, KIT_JANUARY + 3);
@@ -103,8 +103,8 @@ static void t_a_cost_of_a_later_day_is_said_apart(ctest_t *test) {
     uint32_t desk;
     kit_month_reset();
     (void)kit_vat(0, 0, MONEY_COSTS_INCOME_ALL);
-    line = kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_COST);
-    desk = kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_INVESTMENT);
+    line = costs_night_kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_COST);
+    desk = costs_night_kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_INVESTMENT);
     kit_night_income(KIT_JANUARY + 2, 1, 5000);
     (void)kit_entry((kit_said){line, KIT_JANUARY + 2, 0, 0, MONEY_COSTS_ENTRY_REAL, 1000});
     (void)kit_entry((kit_said){line, KIT_JANUARY + 27, 0, 0, MONEY_COSTS_ENTRY_REAL, 30000});
@@ -128,10 +128,10 @@ static void t_only_what_was_entered_for_a_night_to_come_is_said(ctest_t *test) {
     const costs_month *month;
     uint32_t crew;
     kit_month_reset();
-    crew = kit_line(MONEY_COSTS_PER_PERSON_NIGHT, MONEY_COSTS_IS_COST);
+    crew = costs_night_kit_line(MONEY_COSTS_PER_PERSON_NIGHT, MONEY_COSTS_IS_COST);
     (void)kit_rate(crew, 400, 0);
     (void)kit_position(crew, KIT_BAR);
-    (void)kit_rate(kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_COST), 5000, 0);
+    (void)kit_rate(costs_night_kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_COST), 5000, 0);
     kit_event(1, LATER, 1);
     kit_shift(1, KIT_BAR, 1, 0);
     kit_shift(1, KIT_BAR, 2, 0);
@@ -159,7 +159,7 @@ static void t_a_month_not_begun_has_no_result(ctest_t *test) {
 static void t_a_deposit_follows_its_moved_event_to_the_next_month(ctest_t *test) {
     uint32_t line;
     kit_month_reset();
-    line = kit_line(MONEY_COSTS_PER_PERSON_EVENT, MONEY_COSTS_IS_COST);
+    line = costs_night_kit_line(MONEY_COSTS_PER_PERSON_EVENT, MONEY_COSTS_IS_COST);
     kit_event(1, KIT_JANUARY + 5, 1);
     (void)kit_entry((kit_said){line, KIT_JANUARY + 5, 1, 0, MONEY_COSTS_ENTRY_REAL, 700});
     kit_move(1, KIT_FEBRUARY + 2);
@@ -171,7 +171,7 @@ static void t_a_cancelled_night_with_a_real_cost_is_a_row(ctest_t *test) {
     const costs_month *month;
     uint32_t line;
     kit_month_reset();
-    line = kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_COST);
+    line = costs_night_kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_COST);
     kit_event(1, KIT_JANUARY + 2, 1);
     kit_cancel(1);
     CHECK_EQ_U64(test, kit_month(KIT_JANUARY, KIT_MARCH)->n_nights, 0);
@@ -235,8 +235,8 @@ static void t_only_nights_that_add_a_gap_are_incomplete(ctest_t *test) {
     uint32_t line;
     uint32_t desk;
     kit_month_reset();
-    line = kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_COST);
-    desk = kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_INVESTMENT);
+    line = costs_night_kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_COST);
+    desk = costs_night_kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_INVESTMENT);
     kit_event(1, KIT_JANUARY + 2, 1);
     kit_cancel(1);
     (void)kit_entry((kit_said){line, KIT_JANUARY + 2, 0, 0, MONEY_COSTS_ENTRY_REAL, 250});
@@ -253,7 +253,7 @@ static void t_a_past_night_without_sales_counts_its_costs(ctest_t *test) {
     const costs_month *month;
     uint32_t line;
     kit_month_reset();
-    line = kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_COST);
+    line = costs_night_kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_COST);
     (void)kit_rate(line, 400, 0);
     kit_event(1, KIT_JANUARY, 1);
     month = kit_month(KIT_JANUARY, KIT_MARCH);

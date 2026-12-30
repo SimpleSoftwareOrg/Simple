@@ -23,35 +23,35 @@ static uint32_t outputs_of_tick(int64_t now_s, uint32_t missed) {
 
 static void t_a_wall_clock_set_back_does_not_delay_a_deadline(ctest_t *test) {
     bool quiet = true;
-    CHECK(test, viva_sync_bench_reset() && bench_call(VIVA_OP_WALLETS));
+    CHECK(test, viva_sync_bench_reset() && viva_sync_bench_call(VIVA_OP_WALLETS));
     for (int64_t back = 0; back < VIVA_SYNC_GIVE_UP_S - 1; back++) {
         viva_sync_bench_at(BENCH_EVENING - back * 100);
         quiet = viva_sync_bench_tick_deliver(0) == EVTEST_OK && viva_sync_bench_outputs() == 0 && quiet;
-        quiet = bench_tick(0) && quiet;
+        quiet = viva_sync_bench_tick(0) && quiet;
     }
     CHECK(test, quiet);
     CHECK_EQ_U64(test, state()->left_s[VIVA_SYNC_COUNT_CALL], 1);
     CHECK_EQ_U64(test, outputs_of_tick(BENCH_EVENING - 7000, 0), 1);
-    CHECK_EQ_U64(test, bench_output_kind(0), VIVA_ENDED);
+    CHECK_EQ_U64(test, viva_sync_bench_output_kind(0), VIVA_ENDED);
 }
 
 static void t_a_wall_clock_set_forward_does_not_end_one_early(ctest_t *test) {
-    CHECK(test, viva_sync_bench_reset() && bench_call(VIVA_OP_WALLETS) && bench_tick(0));
+    CHECK(test, viva_sync_bench_reset() && viva_sync_bench_call(VIVA_OP_WALLETS) && viva_sync_bench_tick(0));
     CHECK_EQ_U64(test, outputs_of_tick(BENCH_EVENING + FAR_S, 0), 0);
-    CHECK(test, bench_tick(0));
+    CHECK(test, viva_sync_bench_tick(0));
     CHECK_EQ_U64(test, state()->left_s[VIVA_SYNC_COUNT_CALL], VIVA_SYNC_GIVE_UP_S - 2u);
     CHECK_EQ_U64(test, outputs_of_tick(BENCH_EVENING + 2 * FAR_S, VIVA_SYNC_GIVE_UP_S - 4u), 0);
     CHECK_EQ_U64(test, outputs_of_tick(BENCH_EVENING + 2 * FAR_S, VIVA_SYNC_GIVE_UP_S - 3u), 1);
 }
 
 static void t_a_long_stall_ends_every_deadline_at_the_first_tick(ctest_t *test) {
-    CHECK(test, viva_sync_bench_reset() && bench_call(VIVA_OP_WALLETS) && bench_tick(0));
+    CHECK(test, viva_sync_bench_reset() && viva_sync_bench_call(VIVA_OP_WALLETS) && viva_sync_bench_tick(0));
     image = *state();
     for (uint32_t count = 1; count < VIVA_SYNC_COUNTS; count++) image.left_s[count] = VIVA_SYNC_RETRY_CAP_S;
     CHECK(test, viva_sync_bench_preset(&image));
     CHECK_EQ_U64(test, outputs_of_tick(BENCH_EVENING + STALL_S, STALL_S), 1);
-    CHECK_EQ_U64(test, bench_output_kind(0), VIVA_ENDED);
-    CHECK(test, bench_tick(STALL_S));
+    CHECK_EQ_U64(test, viva_sync_bench_output_kind(0), VIVA_ENDED);
+    CHECK(test, viva_sync_bench_tick(STALL_S));
     CHECK_EQ_U64(test, state()->operation, VIVA_OP_NONE);
     CHECK_EQ_U64(test, state()->left_s[VIVA_SYNC_COUNT_RETRY], VIVA_SYNC_RETRY_BASE_S);
     for (uint32_t count = VIVA_SYNC_COUNT_CONFIG; count < VIVA_SYNC_COUNTS; count++) {
@@ -60,10 +60,10 @@ static void t_a_long_stall_ends_every_deadline_at_the_first_tick(ctest_t *test) 
 }
 
 static void t_a_count_set_outside_a_tick_starts_at_the_next_tick(ctest_t *test) {
-    CHECK(test, viva_sync_bench_reset() && bench_call(VIVA_OP_WALLETS) && viva_sync_bench_finish(NULL, OUTCALL_OUTCOME_TIMEOUT));
+    CHECK(test, viva_sync_bench_reset() && viva_sync_bench_call(VIVA_OP_WALLETS) && viva_sync_bench_finish(NULL, OUTCALL_OUTCOME_TIMEOUT));
     CHECK_EQ_U64(test, state()->left_s[VIVA_SYNC_COUNT_RETRY], VIVA_SYNC_RETRY_BASE_S);
     CHECK_EQ_U64(test, outputs_of_tick(BENCH_EVENING + 1, STALL_S), 0);
-    CHECK(test, bench_tick(STALL_S));
+    CHECK(test, viva_sync_bench_tick(STALL_S));
     CHECK_EQ_U64(test, state()->left_s[VIVA_SYNC_COUNT_RETRY], VIVA_SYNC_RETRY_BASE_S);
     CHECK_EQ_U64(test, viva_sync_left_after(state(), VIVA_SYNC_COUNT_RETRY, 1), VIVA_SYNC_RETRY_BASE_S - 1);
     CHECK_EQ_U64(test, outputs_of_tick(BENCH_EVENING + 2, VIVA_SYNC_RETRY_BASE_S - 2u), 0);
@@ -73,32 +73,32 @@ static void t_a_count_set_outside_a_tick_starts_at_the_next_tick(ctest_t *test) 
 }
 
 static void t_the_failing_age_counts_ticks_not_the_wall_clock(ctest_t *test) {
-    CHECK(test, viva_sync_bench_reset() && bench_call(VIVA_OP_WALLETS) && viva_sync_bench_finish(NULL, OUTCALL_OUTCOME_TIMEOUT));
+    CHECK(test, viva_sync_bench_reset() && viva_sync_bench_call(VIVA_OP_WALLETS) && viva_sync_bench_finish(NULL, OUTCALL_OUTCOME_TIMEOUT));
     CHECK_EQ_U64(test, state()->failing_age_s, 0);
     viva_sync_bench_at(BENCH_EVENING + 3 * DAY);
-    CHECK(test, bench_tick(0));
+    CHECK(test, viva_sync_bench_tick(0));
     CHECK_EQ_U64(test, state()->failing_age_s, 0);
     viva_sync_bench_at(BENCH_EVENING - DAY);
-    CHECK(test, bench_tick(0) && bench_tick(DAY - 3u));
+    CHECK(test, viva_sync_bench_tick(0) && viva_sync_bench_tick(DAY - 3u));
     CHECK_EQ_U64(test, state()->failing_age_s, DAY - 1u);
     CHECK(test, !viva_sync_failing_due(state()));
-    CHECK(test, bench_tick(0));
+    CHECK(test, viva_sync_bench_tick(0));
     CHECK(test, viva_sync_failing_due(state()));
 }
 
 static void t_a_step_of_unknown_time_decides_nothing_that_needs_it(ctest_t *test) {
     CHECK(test, viva_sync_bench_reset());
     CHECK_EQ_U64(test, outputs_of_tick(0, 0), 0);
-    CHECK(test, bench_tick(0));
+    CHECK(test, viva_sync_bench_tick(0));
     CHECK_EQ_U64(test, state()->call, 0);
-    CHECK(test, bench_call(VIVA_OP_WALLETS) && viva_sync_bench_finish(NULL, OUTCALL_OUTCOME_TIMEOUT));
+    CHECK(test, viva_sync_bench_call(VIVA_OP_WALLETS) && viva_sync_bench_finish(NULL, OUTCALL_OUTCOME_TIMEOUT));
     CHECK_EQ_U64(test, state()->night_known, 0);
     CHECK(test, !viva_sync_failing_due(state()));
     CHECK_EQ_U64(test, state()->last_outcome, OUTCALL_OUTCOME_TIMEOUT);
     CHECK_EQ_U64(test, state()->left_s[VIVA_SYNC_COUNT_RETRY], VIVA_SYNC_RETRY_BASE_S);
     viva_sync_bench_at(NOON);
-    CHECK(test, bench_call(VIVA_OP_WALLETS) && viva_sync_bench_finish(NULL, OUTCALL_OUTCOME_TIMEOUT));
-    CHECK_EQ_I64(test, state()->failing_night, bench_night(NOON));
+    CHECK(test, viva_sync_bench_call(VIVA_OP_WALLETS) && viva_sync_bench_finish(NULL, OUTCALL_OUTCOME_TIMEOUT));
+    CHECK_EQ_I64(test, state()->failing_night, viva_sync_bench_night(NOON));
 }
 
 static void t_refold_gives_the_same_state(ctest_t *test) {
@@ -106,9 +106,9 @@ static void t_refold_gives_the_same_state(ctest_t *test) {
     CHECK(test, viva_sync_bench_reset() && bench_mark(NOON - 3 * DAY) && bench_run_wanted(SYNC_ADAPTER_VIVA));
     for (uint32_t second = 0; second < 12; second++) {
         viva_sync_bench_at(BENCH_EVENING + second);
-        CHECK(test, bench_tick(0));
+        CHECK(test, viva_sync_bench_tick(0));
         if (bench_chosen().operation != VIVA_OP_NONE) {
-            CHECK_EQ_I64(test, bench_answer(OUTCALL_OUTCOME_OK, NULL), EVTEST_OK);
+            CHECK_EQ_I64(test, viva_sync_bench_answer(OUTCALL_OUTCOME_OK, NULL), EVTEST_OK);
         }
     }
     folded = *state();
@@ -166,7 +166,7 @@ static void t_a_scene_woken_by_need_matches_one_ticked_every_second(ctest_t *tes
 
 static void t_every_wait_starts_after_the_idle_time(ctest_t *test) {
     evtest_idle_clock clock = {.time_us = (int64_t)BENCH_EVENING * 1000000, .tick_kind = VIVA_CLOCK_TICK, .wake_kind = VIVA_CLOCK_WAKE};
-    CHECK(test, viva_sync_bench_reset() && bench_call(VIVA_OP_WALLETS));
+    CHECK(test, viva_sync_bench_reset() && viva_sync_bench_call(VIVA_OP_WALLETS));
     CHECK(test, viva_sync_bench_finish(NULL, OUTCALL_OUTCOME_TIMEOUT));
     CHECK_EQ_U64(test, evtest_kit_idle(viva_sync_bench_kit(), &clock), EVTEST_IDLE_OK);
 }

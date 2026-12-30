@@ -84,7 +84,7 @@ static const char *all_columns(void) {
     if (!core_arena_init(&arena, bytes, sizeof bytes)) return "no room";
     while (core_str_split_once(rest, core_str_from_cstr("\n"), &line, &rest)) {
         const json_value_t *root = NULL;
-        if (json_parse(&arena, line, &limits, &root, NULL) != JSON_OK) return "no lines";
+        if (json_parse(&arena, line, &limits, (json_output_t){&root, NULL}) != JSON_OK) return "no lines";
         all_walk(json_obj_get(json_obj_get(root, core_str_from_cstr("createSurface")), core_str_from_cstr("dataModel")), "", 0);
     }
     for (uint32_t index = 0; index < all_path_count; index++) {

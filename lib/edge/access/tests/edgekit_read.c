@@ -29,15 +29,8 @@ static core_str_t take(edgekit_cursor *cursor, uint32_t bytes) {
     return part;
 }
 
-static bool read_received(edgekit_cursor *cursor, edgekit_outcome *outcome) {
+static void take_received_parts(edgekit_cursor *cursor, edgekit_outcome *outcome) {
     const http_received *fixed = &outcome->received;
-    uint32_t tail;
-    memcpy(&outcome->received, cursor->bytes, sizeof outcome->received);
-    tail = (uint32_t)fixed->path_bytes + fixed->kid_bytes + fixed->email_bytes + fixed->claim_bytes +
-           fixed->version_bytes + fixed->method_bytes + fixed->name_bytes + fixed->body_bytes;
-    if (cursor->len != HTTP_RECEIVED_BYTES + tail) {
-        return false;
-    }
     cursor->offset = HTTP_RECEIVED_BYTES;
     outcome->path = take(cursor, fixed->path_bytes);
     outcome->kid = take(cursor, fixed->kid_bytes);
@@ -48,6 +41,18 @@ static bool read_received(edgekit_cursor *cursor, edgekit_outcome *outcome) {
     outcome->name = take(cursor, fixed->name_bytes);
     outcome->body = take(cursor, fixed->body_bytes);
     outcome->check = fixed->check;
+}
+
+static bool read_received(edgekit_cursor *cursor, edgekit_outcome *outcome) {
+    const http_received *fixed = &outcome->received;
+    uint32_t tail;
+    memcpy(&outcome->received, cursor->bytes, sizeof outcome->received);
+    tail = (uint32_t)fixed->path_bytes + fixed->kid_bytes + fixed->email_bytes + fixed->claim_bytes +
+           fixed->version_bytes + fixed->method_bytes + fixed->name_bytes + fixed->body_bytes;
+    if (cursor->len != HTTP_RECEIVED_BYTES + tail) {
+        return false;
+    }
+    take_received_parts(cursor, outcome);
     return true;
 }
 

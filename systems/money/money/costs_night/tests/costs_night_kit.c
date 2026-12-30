@@ -16,7 +16,7 @@ static costs_picked kit_picked;
 static costs_night_scratch kit_scratch;
 static costs_night kit_answer;
 
-void kit_reset(void) {
+void costs_night_kit_reset(void) {
     memset(&kit_book, 0, sizeof kit_book);
     memset(&kit_venue, 0, sizeof kit_venue);
     memset(&kit_sales_state, 0, sizeof kit_sales_state);
@@ -30,7 +30,7 @@ static uint32_t kit_fact(void) {
     return ++kit_book.last_fact;
 }
 
-uint32_t kit_line(uint8_t how, uint8_t result) {
+uint32_t costs_night_kit_line(uint8_t how, uint8_t result) {
     costs_line *line = &kit_book.line[kit_book.n_lines];
     kit_book.n_lines++;
     line->how = how;
@@ -195,7 +195,7 @@ const costs_night *kit_reckon(int32_t day) {
     return &kit_answer;
 }
 
-const costs_night_row *kit_row(const costs_night *night, uint32_t line) {
+const costs_night_row *costs_night_kit_row(const costs_night *night, uint32_t line) {
     static const costs_night_row none;
     for (uint32_t index = 0; index < night->n_rows; index++)
         if (night->row[index].line == line) return &night->row[index];

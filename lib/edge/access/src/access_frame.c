@@ -144,8 +144,9 @@ void edge_frame_request(edge_job *job) {
     size_t consumed = 0;
     uint32_t used = 0;
     httpsrv_rc_t outcome;
+    httpsrv_input_t input = {(char *)frame->bytes, frame->len, EDGE_BODY_MAX};
     job->work.used = sizeof *parsed;
-    outcome = httpsrv_parse((char *)frame->bytes, frame->len, EDGE_BODY_MAX, parsed, &consumed);
+    outcome = httpsrv_parse(&input, parsed, &consumed);
     if (outcome != HTTPSRV_DONE || consumed > frame->len || !core_narrow_u32(consumed, &used)) {
         settle_unframed(job, outcome == HTTPSRV_DONE ? HTTPSRV_BAD_REQUEST : outcome);
         return;

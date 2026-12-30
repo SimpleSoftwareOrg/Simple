@@ -39,7 +39,7 @@ static perf_rc drive_text(const char *text) {
     size_t disk = (size_t)perf_sim_disk_bytes(room.root, 0);
     size_t need = disk == 0 ? 0 : simfs_storage_bytes(SIM_FILES, disk);
     if (!core_buf_init(&why, why_room, sizeof why_room) || need == 0 || need > sizeof store ||
-        !simfs_init(&simulated, store, need, SIM_FILES, disk) ||
+        !simfs_init(&simulated, (simfs_storage){store, need}, SIM_FILES, disk) ||
         case_read(&file, core_str_from_cstr(text), &why) != CASE_OK) {
         return PERF_E_ARG;
     }
@@ -109,9 +109,9 @@ static void t_a_group_out_of_range_is_refused(ctest_t *test) {
 static void t_a_disk_left_below_the_push_mark_is_reported(ctest_t *test) {
     uint64_t mark = hostsim_push_mark(&clubd_root_config);
     CHECK(test, simfs_storage_bytes(SIM_FILES, mark) <= sizeof store);
-    CHECK(test, simfs_init(&simulated, store, simfs_storage_bytes(SIM_FILES, mark), SIM_FILES, mark));
+    CHECK(test, simfs_init(&simulated, (simfs_storage){store, simfs_storage_bytes(SIM_FILES, mark)}, SIM_FILES, mark));
     CHECK(test, perf_sim_room_kept(simfs_port(&simulated), NULL));
-    CHECK(test, simfs_init(&simulated, store, simfs_storage_bytes(SIM_FILES, mark - 1u), SIM_FILES, mark - 1u));
+    CHECK(test, simfs_init(&simulated, (simfs_storage){store, simfs_storage_bytes(SIM_FILES, mark - 1u)}, SIM_FILES, mark - 1u));
     CHECK(test, !perf_sim_room_kept(simfs_port(&simulated), NULL));
     CHECK(test, !perf_sim_room_kept((ports_kfs_t){NULL, NULL}, NULL));
 }

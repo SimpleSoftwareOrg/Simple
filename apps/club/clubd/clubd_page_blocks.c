@@ -66,6 +66,8 @@ void clubd_blocks_told(void *context, const root_page_facts *facts) {
     blocks_press_told(desk, facts);
     clubd_plan_off_set_in(desk->plan, facts->off);
     desk->seated = 0;
+    desk->system.taken_utc = 0;
+    desk->system.plan = desk->plan;
     desk->bound = clubd_screens_stand_in(desk->plan->screens, &desk->shelf).len == 0 && clubd_plan_fresh_in(desk->plan, blocks_book(desk));
     for (uint32_t place = 0; place < PAGESERVE_CONNECTIONS; place++) {
         desk->seats[place].turn = CLUBD_SEAT_FREE;
@@ -265,6 +267,7 @@ static pageblocks_state blocks_read_open(clubd_blocks_desk *desk, const pagebloc
     uint64_t since = blocks_clock(desk);
     const keycard_ask keys = blocks_keys_of(desk);
     day.keys = &keys;
+    clubd_page_system_told(&desk->system, desk->facts.ports, &day);
     const uint32_t homes = blocks_seat_of(desk)->homes;
     const clubd_page_kept_read kept = {.from = &from, .ask = &day, .homes = homes, .events = clubd_page_store(desk->facts.ports, homes)};
     bool whole = source->only.len == 0 && clubd_page_kept_collect(&desk->kept, &kept, &read);

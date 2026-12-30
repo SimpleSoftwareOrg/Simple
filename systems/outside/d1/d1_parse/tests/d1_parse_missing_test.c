@@ -63,7 +63,7 @@ static void t_from_lowest_ignores_the_lower_bound(ctest_t *test) {
     rows[1] = id_row(fx_quoted(fx_numbered_id(prefix, 2)));
     CHECK_EQ_U64(test, parse_missing((window){9, 2, true}, fx_answer(rows, 2), &done), OUTCALL_OUTCOME_OK);
     CHECK_EQ_U64(test, done.dropped, 2);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_RESERVATIONS_DROP), 2);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_RESERVATIONS_DROP), 2);
 }
 
 static void t_thirty_two_are_dropped_and_thirty_three_are_refused(ctest_t *test) {
@@ -81,7 +81,7 @@ static void t_thirty_two_are_dropped_and_thirty_three_are_refused(ctest_t *test)
     CHECK_EQ_U64(test, parse_missing((window){0, MANY, true}, fx_answer(rows, D1_PARSE_MISSING_DROP_MAX), &done),
                  OUTCALL_OUTCOME_OK);
     CHECK_EQ_U64(test, done.dropped, D1_PARSE_MISSING_DROP_MAX);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_RESERVATIONS_DROP), D1_PARSE_MISSING_DROP_MAX);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_RESERVATIONS_DROP), D1_PARSE_MISSING_DROP_MAX);
 }
 
 static void t_more_than_128_ids_are_refused_in_one_slice(ctest_t *test) {
@@ -94,7 +94,7 @@ static void t_more_than_128_ids_are_refused_in_one_slice(ctest_t *test) {
                  OUTCALL_OUTCOME_OK);
     CHECK_EQ_U64(test, done.refused, 1);
     CHECK_EQ_U64(test, bench_total(), 1);
-    CHECK_EQ_U64(test, bench_count(D1_PARSE_NEXT), 0);
+    CHECK_EQ_U64(test, d1_parse_bench_count(D1_PARSE_NEXT), 0);
 }
 
 static void t_nothing_is_dropped_on_a_bad_answer(ctest_t *test) {

@@ -42,7 +42,7 @@ static void t_a_mixed_batch_answers_each_line_in_order(ctest_t *test) {
     CHECK_EQ_U64(test, bankbook_bench_result(3).booked_day, bench_day("2026-10-14"));
     CHECK_EQ_U64(test, bankbook_bench_count_of(BOOKS_BANKBOOK_LINE_SET), 2);
     CHECK_EQ_U64(test, bankbook_bench_count_of(BOOKS_BANKBOOK_REJECTED), 1);
-    CHECK_EQ_U64(test, bench_book()->n_lines, 5);
+    CHECK_EQ_U64(test, bankbook_bench_book()->n_lines, 5);
     CHECK_EQ_U64(test, bench_batch_answer().statement, 1);
     CHECK_EQ_U64(test, bench_batch_answer().line_count, 4);
 }
@@ -60,7 +60,7 @@ static void t_a_ref_twice_in_one_batch_is_held_by_the_first(ctest_t *test) {
     CHECK_EQ_U64(test, bench_put_lines(1, lines, 2), BOOKS_OUTCOME_DONE);
     CHECK_EQ_U64(test, bankbook_bench_result(1).outcome, BOOKS_LINE_REFUSED);
     CHECK_EQ_U64(test, bankbook_bench_result(1).reason, BOOKS_BANKBOOK_REJECT_CHANGED);
-    CHECK_EQ_U64(test, bench_book()->n_lines, 6);
+    CHECK_EQ_U64(test, bankbook_bench_book()->n_lines, 6);
 }
 
 static void t_a_batch_of_fifty_lines_is_recorded_in_one_step(ctest_t *test) {
@@ -72,10 +72,10 @@ static void t_a_batch_of_fifty_lines_is_recorded_in_one_step(ctest_t *test) {
     }
     CHECK_EQ_U64(test, bench_put_lines(1, lines, BATCH_FULL), BOOKS_OUTCOME_DONE);
     CHECK_EQ_U64(test, bankbook_bench_count_of(BOOKS_BANKBOOK_LINE_SET), BATCH_FULL);
-    CHECK_EQ_U64(test, bench_book()->n_lines, 3 + BATCH_FULL);
+    CHECK_EQ_U64(test, bankbook_bench_book()->n_lines, 3 + BATCH_FULL);
     CHECK_EQ_U64(test, bankbook_bench_result(BATCH_FULL - 1).line, 3 + BATCH_FULL);
-    CHECK_EQ_U64(test, bankbook_text(bench_book(), 3 + BATCH_FULL, BOOKS_TEXT_PARTY_ACCOUNT).len, 24);
-    CHECK_EQ_U64(test, bench_book()->pool_used, BATCH_FULL * (22u + 29u + 24u));
+    CHECK_EQ_U64(test, bankbook_text(bankbook_bench_book(), 3 + BATCH_FULL, BOOKS_TEXT_PARTY_ACCOUNT).len, 24);
+    CHECK_EQ_U64(test, bankbook_bench_book()->pool_used, BATCH_FULL * (22u + 29u + 24u));
 }
 
 static void t_a_bad_text_is_stopped_but_its_line_is_recorded(ctest_t *test) {
@@ -93,8 +93,8 @@ static void t_a_bad_text_is_stopped_but_its_line_is_recorded(ctest_t *test) {
     CHECK_EQ_U64(test, made.name_len, 6);
     CHECK_EQ_U64(test, made.reference_len, 0);
     CHECK_EQ_U64(test, fact.length, sizeof made + 6u);
-    CHECK_EQ_U64(test, bankbook_text(bench_book(), 4, BOOKS_TEXT_NAME).len, 6);
-    CHECK_EQ_U64(test, bankbook_text(bench_book(), 4, BOOKS_TEXT_REFERENCE).len, 0);
+    CHECK_EQ_U64(test, bankbook_text(bankbook_bench_book(), 4, BOOKS_TEXT_NAME).len, 6);
+    CHECK_EQ_U64(test, bankbook_text(bankbook_bench_book(), 4, BOOKS_TEXT_REFERENCE).len, 0);
 }
 
 static void t_a_party_account_with_small_letters_is_stopped(ctest_t *test) {
@@ -104,8 +104,8 @@ static void t_a_party_account_with_small_letters_is_stopped(ctest_t *test) {
     CHECK_EQ_U64(test, bench_put_line(1, &lines[0]), BENCH_ACCEPTED);
     CHECK_EQ_U64(test, bankbook_bench_result(0).stopped_field, BOOKS_TEXT_PARTY_ACCOUNT);
     CHECK_EQ_U64(test, bankbook_bench_rejected().field, BOOKS_TEXT_PARTY_ACCOUNT);
-    CHECK_EQ_U64(test, bankbook_line_of(bench_book(), 4)->text_missing, BOOKS_MISSING_PARTY_ACCOUNT);
-    CHECK_EQ_U64(test, bankbook_text(bench_book(), 4, BOOKS_TEXT_REFERENCE).len, 10);
+    CHECK_EQ_U64(test, bankbook_line_of(bankbook_bench_book(), 4)->text_missing, BOOKS_MISSING_PARTY_ACCOUNT);
+    CHECK_EQ_U64(test, bankbook_text(bankbook_bench_book(), 4, BOOKS_TEXT_REFERENCE).len, 10);
 }
 
 static void t_a_text_that_is_not_utf8_is_left_missing_quietly(ctest_t *test) {
@@ -151,7 +151,7 @@ static void t_a_batch_that_does_not_hold_is_dropped(ctest_t *test) {
     record.length += sizeof batch.lines[0];
     (void)bankbook_bench_send(&record);
     CHECK_EQ_U64(test, bankbook_bench_outputs(), 0);
-    CHECK_EQ_U64(test, bench_book()->n_lines, 3);
+    CHECK_EQ_U64(test, bankbook_bench_book()->n_lines, 3);
 }
 
 static void t_a_batch_wholly_refused_answers_refused(ctest_t *test) {
@@ -161,7 +161,7 @@ static void t_a_batch_wholly_refused_answers_refused(ctest_t *test) {
     CHECK_EQ_U64(test, bankbook_bench_result(0).reason, BOOKS_BANKBOOK_REJECT_UNKNOWN);
     CHECK_EQ_U64(test, bankbook_bench_result(1).reason, BOOKS_BANKBOOK_REJECT_UNKNOWN);
     CHECK_EQ_U64(test, bankbook_bench_count_of(BOOKS_BANKBOOK_REJECTED), 2);
-    CHECK_EQ_U64(test, bench_book()->n_rejected, 2);
+    CHECK_EQ_U64(test, bankbook_bench_book()->n_rejected, 2);
     CHECK(test, bankbook_bench_direct() || bankbook_bench_caused_by_the_request());
 }
 

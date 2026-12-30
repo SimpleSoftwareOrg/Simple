@@ -24,7 +24,7 @@ static bool posts_collect(face_day_ask ask, const char *arguments) {
     face_day_from from = {.state = face_posts_stage_state, .scratch = &posts_scratch};
     core_arena_t arena;
     if (!core_arena_init(&arena, posts_arena, sizeof posts_arena)) return false;
-    if (json_parse(&arena, core_str_from_cstr(arguments), NULL, &ask.arguments, NULL) != JSON_OK) return false;
+    if (json_parse(&arena, core_str_from_cstr(arguments), NULL, (json_output_t){&ask.arguments, NULL}) != JSON_OK) return false;
     if (ask.rows == 0) ask.rows = 5u;
     ask.now_utc = POSTING_VIEW_WAIT_KIT_NOW;
     posts_answer = (face_day_answer){.place = posts_place, .capacity = sizeof posts_place};
@@ -328,16 +328,18 @@ static bool posts_keys_none(face_day_ask ask, bool read) {
 static void t_only_a_looking_owner_gets_the_card_of_the_keys(ctest_t *test) {
     const keycard_ask keys = {.state = KEYCARD_LOCKED, .linked = true};
     const face_day_ask owner = {.look = &club_look_posting_key_store, .keys = &keys, .owner = true};
-    face_day_ask viewer = owner;
-    face_day_ask staff = owner;
-    viewer.viewer = true;
-    staff.owner = false;
     CHECK_EQ_U64(test, face_look_check(owner.look), FACE_SOUND);
     CHECK(test, face_shows_keys(&owner) && posts_collect(owner, "{\"show\":0}"));
     CHECK(test, posts_answer.bytes > 0u);
     CHECK(test, !posts_collect(owner, "{\"show\":3}") && !posts_collect(owner, "{}"));
+}
+
+static void t_nobody_else_gets_the_card_of_the_keys(ctest_t *test) {
+    const keycard_ask keys = {.state = KEYCARD_LOCKED, .linked = true};
+    face_day_ask viewer = {.look = &club_look_posting_key_store, .keys = &keys, .owner = true, .viewer = true};
     CHECK(test, posts_keys_none(viewer, false));
-    CHECK(test, posts_keys_none(staff, false));
+    viewer = (face_day_ask){.look = &club_look_posting_key_store, .keys = &keys};
+    CHECK(test, posts_keys_none(viewer, false));
 }
 
 static void t_without_a_store_there_is_no_card_of_the_keys(ctest_t *test) {
@@ -349,6 +351,7 @@ static void t_without_a_store_there_is_no_card_of_the_keys(ctest_t *test) {
 CTEST_SUITE("face_collect_posts", {"a_colleague_cannot_tell_that_a_post_waits", t_a_colleague_cannot_tell_that_a_post_waits},
             {"who_may_not_approve_gets_no_count", t_who_may_not_approve_gets_no_count},
             {"only_a_looking_owner_gets_the_card_of_the_keys", t_only_a_looking_owner_gets_the_card_of_the_keys},
+            {"nobody_else_gets_the_card_of_the_keys", t_nobody_else_gets_the_card_of_the_keys},
             {"without_a_store_there_is_no_card_of_the_keys", t_without_a_store_there_is_no_card_of_the_keys},
             {"the_looks_are_sound_and_quiet", t_the_looks_are_sound_and_quiet},
             {"only_an_owner_with_a_role_reads", t_only_an_owner_with_a_role_reads},

@@ -2,6 +2,8 @@
 
 #include "lib/drv/keystore/src/keystore_internal.h"
 
+static const uint32_t KEYSTORE_PAUSE_FACTOR = 2u;
+
 static uint64_t past(uint64_t now, uint32_t wait_ms) { return now + wait_ms; }
 
 static void look_start(keystore *store, uint64_t now) {
@@ -110,7 +112,7 @@ static void look_go_on(keystore *store, uint64_t now) {
     }
     if (!waits) look_settle(store, now);
     if (store->job.stage != before || store->job.row != row) store->clockwork.pause_ms = 1;
-    else if (store->clockwork.pause_ms < KEYSTORE_PAUSE_MOST_MS) store->clockwork.pause_ms *= 2u;
+    else if (store->clockwork.pause_ms < KEYSTORE_PAUSE_MOST_MS) store->clockwork.pause_ms *= KEYSTORE_PAUSE_FACTOR;
 }
 
 static void turn(void *self, const drv_turn *now_turn) {

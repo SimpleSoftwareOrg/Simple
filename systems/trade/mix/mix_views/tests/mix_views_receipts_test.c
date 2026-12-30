@@ -103,6 +103,14 @@ static void t_other_tools_are_not_answered_here(ctest_t *test) {
     CHECK_EQ_U64(test, answer.outputs, 0);
 }
 
+static void t_a_receipt_with_more_lines_than_were_read_says_so(ctest_t *test) {
+    mix_sales_book *book = stock_night();
+    CHECK(test, strstr(views_ask(book, MIX_TOOL_RECEIPTS, "{\"date\":\"2026-01-09\"}").text, "more lines") == NULL);
+    book->rows[0].flags |= MIX_ROW_MORE;
+    CHECK(test, strstr(views_ask(book, MIX_TOOL_RECEIPTS, "{\"date\":\"2026-01-09\"}").text,
+                       "\n  (more lines than these 3: the rest was not read)\n") != NULL);
+}
+
 CTEST_SUITE("mix_views_receipts",
             {"a_night_lists_every_receipt_by_time_with_its_lines", t_a_night_lists_every_receipt_by_time_with_its_lines},
             {"register_and_hour_narrow_the_list", t_register_and_hour_narrow_the_list},
@@ -111,4 +119,5 @@ CTEST_SUITE("mix_views_receipts",
             {"lines_out_of_the_ring_are_said", t_lines_out_of_the_ring_are_said},
             {"a_receipt_with_a_payment_and_no_lines_says_so", t_a_receipt_with_a_payment_and_no_lines_says_so},
             {"a_deleted_line_is_listed_as_deleted", t_a_deleted_line_is_listed_as_deleted},
+            {"a_receipt_with_more_lines_than_were_read_says_so", t_a_receipt_with_more_lines_than_were_read_says_so},
             {"other_tools_are_not_answered_here", t_other_tools_are_not_answered_here})

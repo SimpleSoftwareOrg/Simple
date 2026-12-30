@@ -95,17 +95,21 @@ const recon_matches *ask_match_read_matches(const ev_view *view) {
 }
 
 const money_ledger_shared_ledger *ask_match_read_ledger(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(money_ledger_shared_ledger));
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(money_ledger_shared_ledger));
 }
 
 const money_invoices_slice *ask_match_read_invoices(const ev_view *view) {
-    return ev_view_state(view, 3, sizeof(money_invoices_slice));
+    enum { row = 3 };
+    return ev_view_state(view, row, sizeof(money_invoices_slice));
 }
 
 const money_bank_bank *ask_match_read_bank(const ev_view *view) {
-    return ev_view_state(view, 4, sizeof(money_bank_bank));
+    enum { row = 4 };
+    return ev_view_state(view, row, sizeof(money_bank_bank));
 }
 
 const money_venue_venue *ask_match_read_venue(const ev_view *view) {
-    return ev_view_state(view, 5, sizeof(money_venue_venue));
+    enum { row = 5 };
+    return ev_view_state(view, row, sizeof(money_venue_venue));
 }

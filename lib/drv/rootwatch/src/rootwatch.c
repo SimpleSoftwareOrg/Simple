@@ -36,6 +36,19 @@ void root_watch_begin(const root_crew *crew, const root_watch_plan *plan) {
     watch->inlet = (drv_inlet){.host = &crew->memory->host, .bytes = watch->held, .capacity = sizeof watch->held};
 }
 
+static void say_unread(const root_crew *crew) {
+    const reqtime *times = &crew->memory->times.times;
+    root_watch *watch = &crew->memory->watch;
+    const bool unread = reqtime_days_unread(times) != 0;
+    core_buf_t line;
+    if (unread == watch->unread) return;
+    watch->unread = unread;
+    if (!unread) return;
+    root_line_open(crew, &line);
+    root_line_put(&line, "the request times of a day cannot be read, until then only full tables raise an alarm: ");
+    if (reqtime_unread_name(times, &line)) root_line_say(crew, &line, true);
+}
+
 static bool look_due(root_watch *watch, bool known, uint64_t now_ms) {
     const bool waits = watch->again || (watch->blind && known);
     if (!waits && now_ms >= watch->looked_ms && now_ms - watch->looked_ms < ROOT_WATCH_EVERY_MS) return false;
@@ -65,6 +78,7 @@ bool root_watch_turn(const root_crew *crew) {
     root_watch_look look = {.room = watch->room, .sums = &memory->times.times.follow.sums, .program = program,
                             .payload = watch->payload, .capacity = sizeof watch->payload, .sums_known = reqtime_sums_known(&memory->times.times)};
     if (!look_ready(crew)) return true;
+    say_unread(crew);
     if (drv_inlet_holding(&watch->inlet)) return drv_inlet_retry(&watch->inlet) != DRV_STOPPED;
     look.now_us = posix_clock_utc_us(crew->world->times.clock);
     watch->plan->piece(watch->room, &memory->host, look.now_us);

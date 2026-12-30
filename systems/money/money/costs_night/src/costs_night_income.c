@@ -7,6 +7,7 @@
 enum { COSTS_NIGHT_WHOLE = 10000 };
 
 static const int64_t COSTS_NIGHT_SALES_MAX = 100000000000000;
+static const int64_t COSTS_NIGHT_ROUND_HALF = 2;
 
 static bool too_much(int64_t cents) {
     return cents > COSTS_NIGHT_SALES_MAX || cents < -COSTS_NIGHT_SALES_MAX;
@@ -15,7 +16,7 @@ static bool too_much(int64_t cents) {
 static int64_t without_vat(int64_t gross, uint16_t vat) {
     int64_t whole = (int64_t)COSTS_NIGHT_WHOLE + vat;
     int64_t scaled = gross * COSTS_NIGHT_WHOLE;
-    return (scaled + (scaled < 0 ? -whole : whole) / 2) / whole;
+    return (scaled + (scaled < 0 ? -whole : whole) / COSTS_NIGHT_ROUND_HALF) / whole;
 }
 
 void costs_night_take_till(costs_night_till *till, int64_t gross, uint16_t vat, bool said) {

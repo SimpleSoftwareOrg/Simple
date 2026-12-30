@@ -105,7 +105,7 @@ static void t_unknown_keys_and_later_results_are_skipped_at_any_depth(ctest_t *t
     memcpy(&page, done, sizeof page);
     CHECK_EQ_U64(test, page.rows, 2);
     CHECK_EQ_U64(test, page.skipped, 1);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_SERIES), 1);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_SERIES), 1);
 }
 
 static void t_an_unparsed_operation_is_unclaimed_and_a_bad_window_is_bad(ctest_t *test) {
@@ -122,7 +122,7 @@ static void t_an_unparsed_operation_is_unclaimed_and_a_bad_window_is_bad(ctest_t
     memset(arg, 0, sizeof arg);
     CHECK_EQ_U64(test, d1_parse_bench_call(D1_OP_PUSH, arg, BENCH_HTTP_OK, fx_answer(NULL, 0)), OUTCALL_OUTCOME_BAD_ANSWER);
     CHECK_EQ_U64(test, call_op(D1_OP_EVENTS, BENCH_HTTP_OK, fx_answer(NULL, 0), done), OUTCALL_OUTCOME_OK);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_BRAND), BRANDS);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_BRAND), BRANDS);
 }
 
 static void t_a_missing_blob_or_short_tail_is_a_bad_answer(ctest_t *test) {

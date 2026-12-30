@@ -73,36 +73,33 @@ static void tr_pair(tr_t *r, const char *tag, const http_event_t *ev) {
     tr_str(r, "]\n");
 }
 
-static void tr_event(tr_t *r, const http_event_t *ev) {
+static void tr_status(tr_t *r, const http_event_t *ev) {
     char num[64];
+    snprintf(num, sizeof num, "S%d.%d[", ev->status, ev->minor);
+    tr_str(r, num);
+    tr_slice(r, ev->reason);
+    tr_str(r, "]\n");
+}
+
+static void tr_headers_end(tr_t *r, const http_event_t *ev) {
+    char num[64];
+    snprintf(num, sizeof num, "E%d:%llu\n", (int)ev->framing, (unsigned long long)ev->content_length);
+    tr_str(r, num);
+}
+
+static void tr_event(tr_t *r, const http_event_t *ev) {
     if (ev->kind == HTTP_EV_BODY) {
         tr_body(r, ev->data);
         return;
     }
     tr_flush(r);
     switch (ev->kind) {
-    case HTTP_EV_STATUS:
-        snprintf(num, sizeof num, "S%d.%d[", ev->status, ev->minor);
-        tr_str(r, num);
-        tr_slice(r, ev->reason);
-        tr_str(r, "]\n");
-        break;
-    case HTTP_EV_HEADER:
-        tr_pair(r, "H", ev);
-        break;
-    case HTTP_EV_TRAILER:
-        tr_pair(r, "T", ev);
-        break;
-    case HTTP_EV_HEADERS_END:
-        snprintf(num, sizeof num, "E%d:%llu\n", (int)ev->framing, (unsigned long long)ev->content_length);
-        tr_str(r, num);
-        break;
-    case HTTP_EV_END:
-        tr_str(r, "Z\n");
-        break;
-    default:
-        tr_str(r, "?\n");
-        break;
+    case HTTP_EV_STATUS: tr_status(r, ev); break;
+    case HTTP_EV_HEADER: tr_pair(r, "H", ev); break;
+    case HTTP_EV_TRAILER: tr_pair(r, "T", ev); break;
+    case HTTP_EV_HEADERS_END: tr_headers_end(r, ev); break;
+    case HTTP_EV_END: tr_str(r, "Z\n"); break;
+    default: tr_str(r, "?\n"); break;
     }
 }
 
@@ -144,12 +141,44 @@ static bool pump(core_str_t in, tr_t *r) {
     return false;
 }
 
-/* Feeds d[0..n) as pieces [0,c1) [c1,c2) and then `step`-byte pieces (0 = the rest in one piece),
- * optionally signals end of stream, and leaves the merged transcript in *r. */
-static void run(const char *d, size_t n, size_t c1, size_t c2, size_t step, int eof, tr_t *r) {
-    size_t off, take;
+typedef struct run_plan_t {
+    size_t c1;
+    size_t c2;
+    size_t step;
+    int eof;
+} run_plan_t;
+
+static void run_eof(tr_t *r) {
     http_event_t ev;
     http_status_t rc;
+    memset(&ev, 0xA5, sizeof ev);
+    rc = http_parser_eof(&g_p, &ev);
+    if (rc != HTTP_OK) {
+        tr_err(r, (int)rc);
+    } else if (ev.kind == HTTP_EV_END) {
+        tr_str(r, "Z\n");
+    } else {
+        tr_str(r, ev.kind == HTTP_EV_NONE ? "eofnone\n" : "?\n");
+    }
+}
+
+static bool pump_rest(const char *d, size_t n, const run_plan_t *plan, tr_t *r) {
+    size_t c1 = plan->c1 < n ? plan->c1 : n;
+    size_t c2 = plan->c2 < c1 ? c1 : (plan->c2 < n ? plan->c2 : n);
+    size_t off, take;
+    if (!pump((core_str_t){d, c1}, r) || !pump((core_str_t){d + c1, c2 - c1}, r)) {
+        return false;
+    }
+    for (off = c2; off < n; off += take) {
+        take = (plan->step == 0 || plan->step > n - off) ? n - off : plan->step;
+        if (!pump((core_str_t){d + off, take}, r)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static void run(const char *d, size_t n, const run_plan_t *plan, tr_t *r) {
     r->n = 0;
     r->bn = 0;
     r->full = false;
@@ -158,32 +187,16 @@ static void run(const char *d, size_t n, size_t c1, size_t c2, size_t step, int 
         tr_str(r, "!init\n");
         return;
     }
-    c1 = c1 < n ? c1 : n;
-    c2 = c2 < c1 ? c1 : (c2 < n ? c2 : n);
-    if (!pump((core_str_t){d, c1}, r) || !pump((core_str_t){d + c1, c2 - c1}, r)) {
+    if (!pump_rest(d, n, plan, r)) {
         return;
     }
-    for (off = c2; off < n; off += take) {
-        take = (step == 0 || step > n - off) ? n - off : step;
-        if (!pump((core_str_t){d + off, take}, r)) {
-            return;
-        }
-    }
     tr_flush(r);
-    if (eof) {
-        memset(&ev, 0xA5, sizeof ev);
-        rc = http_parser_eof(&g_p, &ev);
-        if (rc != HTTP_OK) {
-            tr_err(r, (int)rc);
-        } else if (ev.kind == HTTP_EV_END) {
-            tr_str(r, "Z\n");
-        } else if (ev.kind == HTTP_EV_NONE) {
-            tr_str(r, "eofnone\n");
-        } else {
-            tr_str(r, "?\n");
-        }
+    if (plan->eof) {
+        run_eof(r);
     }
 }
+
+#define RUN(d, n, c1, c2, step, eof, r) run((d), (n), &(run_plan_t){(c1), (c2), (step), (eof)}, (r))
 
 static bool tr_same(const tr_t *a, const tr_t *b) {
     return !a->full && !b->full && a->n == b->n && memcmp(a->b, b->b, a->n) == 0;
@@ -270,11 +283,11 @@ static void reset(void) {
 /* Runs g_msg whole, byte by byte and split in the middle; all three transcripts must be the expectation. */
 static void check_msg(ctest_t *t, int eof, int code) {
     CHECK(t, !g_over);
-    run(g_msg, g_len, 0, 0, 0, eof, &g_ta);
+    RUN(g_msg, g_len, 0, 0, 0, eof, &g_ta);
     tr_expect(t, &g_ta, g_pre, code);
-    run(g_msg, g_len, 0, 0, 1, eof, &g_tb);
+    RUN(g_msg, g_len, 0, 0, 1, eof, &g_tb);
     CHECK(t, tr_same(&g_ta, &g_tb));
-    run(g_msg, g_len, g_len / 2, g_len / 2, 0, eof, &g_tb);
+    RUN(g_msg, g_len, g_len / 2, g_len / 2, 0, eof, &g_tb);
     CHECK(t, tr_same(&g_ta, &g_tb));
 }
 
@@ -301,45 +314,30 @@ static void line_prefix(int kind) {
 }
 
 /* A message whose line under test has exactly `len` content bytes (without its CRLF). */
+typedef struct line_shape_t {
+    const char *prefix;
+    size_t prefix_len;
+    const char *tail;
+} line_shape_t;
+
+static const line_shape_t k_line_shapes[] = {
+    {"HTTP/1.1 200 ", 13, "Content-Length: 0\r\n\r\n"},
+    {"x-long: ", 8, "\r\n"},
+    {"1;", 2, "z\r\n0\r\n\r\n"},
+    {"x: ", 3, "\r\n"},
+};
+
 static void build_line(int kind, size_t len, bool complete) {
+    const line_shape_t *shape = &k_line_shapes[kind == K_STATUS ? 0 : (kind == K_HEADER ? 1 : (kind == K_CHUNK ? 2 : 3))];
     reset();
     line_prefix(kind);
-    switch (kind) {
-    case K_STATUS:
-        m_str("HTTP/1.1 200 ");
-        m_rep('a', len - 13);
-        break;
-    case K_HEADER:
-        m_str("x-long: ");
-        m_rep('a', len - 8);
-        break;
-    case K_CHUNK:
-        m_str("1;");
-        m_rep('a', len - 2);
-        break;
-    default:
-        m_str("x: ");
-        m_rep('a', len - 3);
-        break;
-    }
+    m_str(shape->prefix);
+    m_rep('a', len - shape->prefix_len);
     if (!complete) {
         return;
     }
     m_str("\r\n");
-    switch (kind) {
-    case K_STATUS:
-        m_str("Content-Length: 0\r\n\r\n");
-        break;
-    case K_HEADER:
-        m_str("\r\n");
-        break;
-    case K_CHUNK:
-        m_str("z\r\n0\r\n\r\n");
-        break;
-    default:
-        m_str("\r\n");
-        break;
-    }
+    m_str(shape->tail);
 }
 
 /* Expectation for a complete line that is accepted. */

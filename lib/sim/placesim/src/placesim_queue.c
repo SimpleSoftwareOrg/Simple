@@ -4,8 +4,10 @@
 
 #include "lib/sim/placesim/src/placesim_internal.h"
 
+enum { CLAIM_GROWTH = 2 };
+
 static uint32_t raised(uint32_t safe_kib, uint32_t allowed_kib, uint32_t largest_kib) {
-    uint64_t least_kib = allowed_kib == 0 ? 1u : 2u * (uint64_t)allowed_kib;
+    uint64_t least_kib = allowed_kib == 0 ? 1u : CLAIM_GROWTH * (uint64_t)allowed_kib;
     if (safe_kib == DEMAND_UNKNOWN || allowed_kib == DEMAND_UNKNOWN) return safe_kib;
     if (least_kib > largest_kib) least_kib = largest_kib;
     return safe_kib > least_kib ? safe_kib : least_kib & UINT32_MAX;

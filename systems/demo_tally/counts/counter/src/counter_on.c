@@ -5,12 +5,12 @@
 
 static void refuse(ev_out *out, const counts_add *event, uint16_t reason) {
     counts_refused refused = {.ticket = event->ticket, .counter = event->counter, .reason = reason};
-    (void)counter_emit_refused(out, &refused);
+    counter_emit_refused(out, &refused);
 }
 
 static void confirm(ev_out *out, const counts_add *event, int64_t total) {
     counts_added added = {.ticket = event->ticket, .total = total, .counter = event->counter};
-    (void)counter_emit_added(out, &added);
+    counter_emit_added(out, &added);
 }
 
 bool counter_total_fits(int64_t total) {

@@ -84,12 +84,15 @@ static uint8_t desk_pb_screen_qid(const playbook_screen_t *screen) {
     return WORK_QID_NONE;
 }
 
+static const uint32_t PLAYBOOK_CENTER_DIVISOR = 2u;
+static const uint32_t PLAYBOOK_PREVIEW_MIN_GATE = 2u;
+
 static bool desk_pb_fill_control(const playbook_t *book, uint8_t ctrl_idx, work_step *step) {
     const playbook_control_t *ctrl;
     if (ctrl_idx >= book->control_count) return false;
     ctrl = &book->controls[ctrl_idx];
-    step->pos_x = (uint32_t)ctrl->region.pos_x + (uint32_t)ctrl->region.width / 2u;
-    step->pos_y = (uint32_t)ctrl->region.pos_y + (uint32_t)ctrl->region.height / 2u;
+    step->pos_x = (uint32_t)ctrl->region.pos_x + (uint32_t)ctrl->region.width / PLAYBOOK_CENTER_DIVISOR;
+    step->pos_y = (uint32_t)ctrl->region.pos_y + (uint32_t)ctrl->region.height / PLAYBOOK_CENTER_DIVISOR;
     desk_pb_copy_name(step->target, ctrl->name, ctrl->name_len);
     return true;
 }
@@ -205,7 +208,7 @@ static void desk_pb_derive_readback(const playbook_t *book, const uint8_t digest
 }
 
 static void desk_pb_mark_preview(const playbook_t *book, const playbook_step_t *src, work_step *dst) {
-    if (book->gate.step_seq < 2u || src->seq + 1u != book->gate.step_seq) return;
+    if (book->gate.step_seq < PLAYBOOK_PREVIEW_MIN_GATE || src->seq + 1u != book->gate.step_seq) return;
     dst->flags |= WORK_STEP_FLAG_PREVIEW;
     dst->question_code = book->preview.qid <= WORK_QID_MAX ? book->preview.qid : WORK_QID_PREVIEW_MATCHES;
 }

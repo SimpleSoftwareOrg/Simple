@@ -420,31 +420,38 @@ const bankbook_book *monthchange_read_book(const ev_view *view) {
 }
 
 const monthend_months *monthchange_read_months(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(monthend_months));
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(monthend_months));
 }
 
 const recon_matches *monthchange_read_matches(const ev_view *view) {
-    return ev_view_state(view, 3, sizeof(recon_matches));
+    enum { row = 3 };
+    return ev_view_state(view, row, sizeof(recon_matches));
 }
 
 const fiscal_book *monthchange_read_fiscal(const ev_view *view) {
-    return ev_view_state(view, 4, sizeof(fiscal_book));
+    enum { row = 4 };
+    return ev_view_state(view, row, sizeof(fiscal_book));
 }
 
 const money_ledger_shared_ledger *monthchange_read_ledger(const ev_view *view) {
-    return ev_view_state(view, 5, sizeof(money_ledger_shared_ledger));
+    enum { row = 5 };
+    return ev_view_state(view, row, sizeof(money_ledger_shared_ledger));
 }
 
 const money_invoices_slice *monthchange_read_invoices(const ev_view *view) {
-    return ev_view_state(view, 6, sizeof(money_invoices_slice));
+    enum { row = 6 };
+    return ev_view_state(view, row, sizeof(money_invoices_slice));
 }
 
 const money_sales_shared_sales *monthchange_read_sales(const ev_view *view) {
-    return ev_view_state(view, 7, sizeof(money_sales_shared_sales));
+    enum { row = 7 };
+    return ev_view_state(view, row, sizeof(money_sales_shared_sales));
 }
 
 const money_venue_venue *monthchange_read_venue(const ev_view *view) {
-    return ev_view_state(view, 8, sizeof(money_venue_venue));
+    enum { row = 8 };
+    return ev_view_state(view, row, sizeof(money_venue_venue));
 }
 
 unsigned char *monthchange_emit_notify_raise(ev_out *out, const notify_raise *event, uint32_t tail_bytes) {

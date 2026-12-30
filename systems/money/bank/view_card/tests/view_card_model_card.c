@@ -59,27 +59,31 @@ static void count_nights(const model_state *state, const bank_answered_card *ans
     }
 }
 
-void model_card_income(const model_state *state, const bank_answered_card *answered) {
-    size_t nights;
-    int64_t sums[2];
-    count_nights(state, answered, &nights, sums);
+static void put_card_head(const bank_answered_card *answered, size_t nights, const int64_t sums[2]) {
     view_card_model_put(nights == 0 ? "No card income from " : "Card income ");
     model_date(answered->from_day);
     view_card_model_put(" to ");
     model_date(answered->to_day);
     if (nights == 0) {
         view_card_model_put(".\n");
-    } else {
-        view_card_model_put(": ");
-        model_count(nights, "night with card money", "nights with card money");
-        view_card_model_put(", Viva ");
-        view_card_model_eur(sums[0]);
-        view_card_model_put(", receipts ");
-        view_card_model_eur(sums[1]);
-        view_card_model_put(", ");
-        model_difference(view_card_model_subtract(sums[0], sums[1]), false);
-        view_card_model_put(".\n");
+        return;
     }
+    view_card_model_put(": ");
+    model_count(nights, "night with card money", "nights with card money");
+    view_card_model_put(", Viva ");
+    view_card_model_eur(sums[0]);
+    view_card_model_put(", receipts ");
+    view_card_model_eur(sums[1]);
+    view_card_model_put(", ");
+    model_difference(view_card_model_subtract(sums[0], sums[1]), false);
+    view_card_model_put(".\n");
+}
+
+void model_card_income(const model_state *state, const bank_answered_card *answered) {
+    size_t nights;
+    int64_t sums[2];
+    count_nights(state, answered, &nights, sums);
+    put_card_head(answered, nights, sums);
     for (int32_t night = answered->to_day; night >= answered->from_day; night--) {
         const money_bank_night *viva = money_bank_night_of(state->bank, night);
         const money_sales_shared_night *fiscal = money_sales_shared_night_of(state->sales, night);

@@ -17,16 +17,28 @@ enum {
     DIGEST_HEX_LENGTH = HEX_DIGITS_PER_BYTE * SHA256_DIGEST_BYTES
 };
 
-/* SHA-256 of a[0..an) || b[0..bn) into out[0..32). True on success. A zero length is never read. */
-static bool sha256_cat(const uint8_t *a, size_t an, const uint8_t *b, size_t bn, uint8_t out[SHA256_DIGEST_BYTES]) {
+typedef struct sha256_pair {
+    const uint8_t *first;
+    size_t first_len;
+    const uint8_t *second;
+    size_t second_len;
+} sha256_pair;
+
+typedef struct hmac_work {
+    uint8_t k0[SHA256_BLOCK_BYTES];
+    uint8_t pad[SHA256_BLOCK_BYTES];
+    uint8_t inner[SHA256_DIGEST_BYTES];
+} hmac_work;
+
+static bool sha256_cat(sha256_pair pair, uint8_t out[SHA256_DIGEST_BYTES]) {
     mbedtls_sha256_context ctx;
     mbedtls_sha256_init(&ctx);
     int rc = mbedtls_sha256_starts(&ctx, 0);
     if (rc == 0) {
-        rc = mbedtls_sha256_update(&ctx, a, an);
+        rc = mbedtls_sha256_update(&ctx, pair.first, pair.first_len);
     }
     if (rc == 0) {
-        rc = mbedtls_sha256_update(&ctx, b, bn);
+        rc = mbedtls_sha256_update(&ctx, pair.second, pair.second_len);
     }
     if (rc == 0) {
         rc = mbedtls_sha256_finish(&ctx, out);
@@ -35,8 +47,6 @@ static bool sha256_cat(const uint8_t *a, size_t an, const uint8_t *b, size_t bn,
     return rc == 0;
 }
 
-/* The RFC 2104 key block K0 into k0, which is all zero on entry: the key, or its digest when it is longer than the
- * 64-byte block; the zero bytes after it are the padding. */
 static bool key_block(const uint8_t *key, size_t kl, uint8_t k0[SHA256_BLOCK_BYTES]) {
     if (kl > SHA256_BLOCK_BYTES) {
         return mbedtls_sha256(key, kl, k0, 0) == 0;
@@ -53,26 +63,32 @@ static void xor_pad(const uint8_t k0[SHA256_BLOCK_BYTES], uint8_t v, uint8_t pad
     }
 }
 
+static void hmac_wipe(hmac_work *work) {
+    mbedtls_platform_zeroize(work->k0, sizeof work->k0);
+    mbedtls_platform_zeroize(work->pad, sizeof work->pad);
+    mbedtls_platform_zeroize(work->inner, sizeof work->inner);
+}
+
+static bool hmac_digest_pads(hmac_work *work, const uint8_t *msg, size_t ml, uint8_t out[SHA256_DIGEST_BYTES]) {
+    xor_pad(work->k0, INNER_PAD_BYTE, work->pad);
+    if (!sha256_cat((sha256_pair){work->pad, sizeof work->pad, msg, ml}, work->inner)) {
+        return false;
+    }
+    xor_pad(work->k0, OUTER_PAD_BYTE, work->pad);
+    return sha256_cat((sha256_pair){work->pad, sizeof work->pad, work->inner, sizeof work->inner}, out);
+}
+
 bool hmac_sha256(const uint8_t *key, size_t kl, const uint8_t *msg, size_t ml, uint8_t out[SHA256_DIGEST_BYTES]) {
     if (out == NULL || (key == NULL && kl > 0) || (msg == NULL && ml > 0)) {
         return false;
     }
-    uint8_t k0[SHA256_BLOCK_BYTES];
-    uint8_t pad[SHA256_BLOCK_BYTES];
-    uint8_t inner[SHA256_DIGEST_BYTES];
-    memset(k0, 0, sizeof k0);
-    bool ok = key_block(key, kl, k0);
+    hmac_work work;
+    memset(work.k0, 0, sizeof work.k0);
+    bool ok = key_block(key, kl, work.k0);
     if (ok) {
-        xor_pad(k0, INNER_PAD_BYTE, pad);
-        ok = sha256_cat(pad, sizeof pad, msg, ml, inner);
+        ok = hmac_digest_pads(&work, msg, ml, out);
     }
-    if (ok) {
-        xor_pad(k0, OUTER_PAD_BYTE, pad);
-        ok = sha256_cat(pad, sizeof pad, inner, sizeof inner, out);
-    }
-    mbedtls_platform_zeroize(k0, sizeof k0);
-    mbedtls_platform_zeroize(pad, sizeof pad);
-    mbedtls_platform_zeroize(inner, sizeof inner);
+    hmac_wipe(&work);
     return ok;
 }
 

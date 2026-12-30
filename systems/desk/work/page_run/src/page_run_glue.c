@@ -358,7 +358,7 @@ const run_state *page_run_read_run(const ev_view *view) {
 }
 
 const site_rest_state *page_run_read_rest(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(site_rest_state));
+    enum { row = 2 }; return ev_view_state(view, row, sizeof(site_rest_state));
 }
 
 void page_run_emit_work_rejected(ev_out *out, const work_rejected *event) {

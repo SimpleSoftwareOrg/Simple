@@ -9,11 +9,13 @@ static uint32_t count_of(const d1_seen_rows *seen) {
     return seen->booking_count < D1_SEEN_BOOKINGS ? seen->booking_count : D1_SEEN_BOOKINGS;
 }
 
+static const uint32_t d1_seen_bookings_midpoint_divisor = 2u;
+
 static uint32_t above(const d1_seen_rows *seen, const uint8_t *ident) {
     uint32_t low = 0;
     uint32_t high = count_of(seen);
     while (low < high) {
-        uint32_t middle = low + (high - low) / 2u;
+        uint32_t middle = low + (high - low) / d1_seen_bookings_midpoint_divisor;
         if (memcmp(ident, seen->bookings[middle].ident, D1_ID_BYTES) >= 0) low = middle + 1u;
         else high = middle;
     }

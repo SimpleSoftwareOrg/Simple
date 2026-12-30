@@ -71,25 +71,29 @@ static bool put_any(model_text *text, const model_world *world, uint32_t invoice
     return put_rest(text, record, field);
 }
 
-void model_put_field_lines(model_text *text, const model_world *world, uint32_t invoice) {
+static void put_field_line(model_text *text, const model_world *world, uint32_t invoice, uint8_t field) {
     const money_invoices_record *record = money_invoices_record_of(world->invoices, invoice);
+    uint16_t bit = testfit_u16(1u << (field - 1u));
+    size_t before;
+    view_list_model_put_str(text, model_field_name(field));
+    view_list_model_put(text, ": ");
+    before = text->len;
+    if (!put_any(text, world, invoice, field)) {
+        text->len = before;
+        view_list_model_put(text, "not read");
+    }
+    if ((record->corrected & bit) == 0 && record->confidence[field - 1u] > 0) {
+        view_list_model_put(text, " (confidence ");
+        model_put_u64(text, record->confidence[field - 1u]);
+        view_list_model_put(text, "%)");
+    }
+    view_list_model_put(text, (record->review & bit) != 0 ? " NEEDS CHECK" : ((record->corrected & bit) != 0 ? " (corrected)" : ""));
+    view_list_model_put(text, "\n");
+}
+
+void model_put_field_lines(model_text *text, const model_world *world, uint32_t invoice) {
     for (uint8_t field = 1; field <= 16u; field++) {
-        uint16_t bit = testfit_u16(1u << (field - 1u));
-        size_t before;
-        view_list_model_put_str(text, model_field_name(field));
-        view_list_model_put(text, ": ");
-        before = text->len;
-        if (!put_any(text, world, invoice, field)) {
-            text->len = before;
-            view_list_model_put(text, "not read");
-        }
-        if ((record->corrected & bit) == 0 && record->confidence[field - 1u] > 0) {
-            view_list_model_put(text, " (confidence ");
-            model_put_u64(text, record->confidence[field - 1u]);
-            view_list_model_put(text, "%)");
-        }
-        view_list_model_put(text, (record->review & bit) != 0 ? " NEEDS CHECK" : ((record->corrected & bit) != 0 ? " (corrected)" : ""));
-        view_list_model_put(text, "\n");
+        put_field_line(text, world, invoice, field);
     }
 }
 
@@ -105,9 +109,20 @@ int64_t model_linked_euro(const model_world *world, uint32_t entry) {
     return sum;
 }
 
+static void put_linked_invoices(model_text *text, const model_world *world, uint32_t entry) {
+    bool first = true;
+    view_list_model_put(text, "; it pays invoices ");
+    for (uint32_t invoice = 1; invoice <= money_invoices_count(world->invoices); invoice++) {
+        if (!linked(money_invoices_record_of(world->invoices, invoice), entry)) continue;
+        if (!first) view_list_model_put(text, ", ");
+        model_put_u64(text, invoice);
+        first = false;
+    }
+    view_list_model_put(text, ".\n");
+}
+
 void model_put_cash_entry(model_text *text, const model_world *world, uint32_t entry, bool show_voided) {
     const money_ledger_shared_record *record = money_ledger_shared_entry(world->ledger, entry);
-    bool first = true;
     view_list_model_put(text, "Cash entry ");
     model_put_u64(text, entry);
     if (record == NULL) {
@@ -121,14 +136,7 @@ void model_put_cash_entry(model_text *text, const model_world *world, uint32_t e
     view_list_model_put(text, " | ");
     view_list_model_put_str(text, money_ledger_shared_counterparty(world->ledger, entry));
     if (show_voided && (record->flags & LEDGER_SHARED_FLAG_VOIDED) != 0) view_list_model_put(text, " | VOIDED");
-    view_list_model_put(text, "; it pays invoices ");
-    for (uint32_t invoice = 1; invoice <= money_invoices_count(world->invoices); invoice++) {
-        if (!linked(money_invoices_record_of(world->invoices, invoice), entry)) continue;
-        if (!first) view_list_model_put(text, ", ");
-        model_put_u64(text, invoice);
-        first = false;
-    }
-    view_list_model_put(text, ".\n");
+    put_linked_invoices(text, world, entry);
 }
 
 static bool taken(const model_world *world, uint32_t entry) {
@@ -178,6 +186,20 @@ static size_t nearest(const model_world *world, uint32_t invoice, uint32_t *foun
     return count;
 }
 
+static void put_cash_candidate(model_text *text, const model_world *world, uint32_t entry, size_t position) {
+    const money_ledger_shared_record *line = money_ledger_shared_entry(world->ledger, entry);
+    view_list_model_put(text, position > 0 ? ", entry " : "entry ");
+    model_put_u64(text, entry);
+    view_list_model_put(text, " (");
+    view_list_model_put(text, line->direction == LEDGER_SHARED_OUT ? "out " : "in ");
+    model_put_euro(text, line->amount_cents);
+    view_list_model_put(text, " on ");
+    model_put_date(text, line->night);
+    view_list_model_put(text, ", ");
+    view_list_model_put_str(text, money_ledger_shared_counterparty(world->ledger, entry));
+    view_list_model_put(text, ")");
+}
+
 void model_put_cash_candidates(model_text *text, const model_world *world, uint32_t invoice) {
     uint32_t found[6] = {0};
     size_t count = nearest(world, invoice, found);
@@ -189,17 +211,7 @@ void model_put_cash_candidates(model_text *text, const model_world *world, uint3
     }
     view_list_model_put(text, "Possible cash entries: ");
     for (size_t position = 0; position < count; position++) {
-        const money_ledger_shared_record *line = money_ledger_shared_entry(world->ledger, found[position]);
-        view_list_model_put(text, position > 0 ? ", entry " : "entry ");
-        model_put_u64(text, found[position]);
-        view_list_model_put(text, " (");
-        view_list_model_put(text, line->direction == LEDGER_SHARED_OUT ? "out " : "in ");
-        model_put_euro(text, line->amount_cents);
-        view_list_model_put(text, " on ");
-        model_put_date(text, line->night);
-        view_list_model_put(text, ", ");
-        view_list_model_put_str(text, money_ledger_shared_counterparty(world->ledger, found[position]));
-        view_list_model_put(text, ")");
+        put_cash_candidate(text, world, found[position], position);
     }
     view_list_model_put(text, "\n");
 }

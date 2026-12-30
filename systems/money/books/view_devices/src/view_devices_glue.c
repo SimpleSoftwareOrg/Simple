@@ -51,5 +51,6 @@ const monthend_months *view_devices_read_months(const ev_view *view) {
 }
 
 const money_sales_shared_sales *view_devices_read_sales(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(money_sales_shared_sales));
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(money_sales_shared_sales));
 }

@@ -80,7 +80,7 @@ static void t_tap_then_yes_approves_once_with_no_event_before_yes(ctest_t *test)
     CHECK(test, page_ask_open_waiting(page_ask_on_lines));
     calls_before = page_ask_in_log(MCP_CALL_REQUEST_7);
     (void)core_arena_init(&arena, page_ask_test_arena, sizeof page_ask_test_arena);
-    CHECK_EQ_I64(test, json_parse(&arena, core_str_from_cstr(page_kit_reply), NULL, &root, NULL), JSON_OK);
+    CHECK_EQ_I64(test, json_parse(&arena, core_str_from_cstr(page_kit_reply), NULL, (json_output_t){&root, NULL}), JSON_OK);
     CHECK(test, page_ask_check_card_fields(test, root));
     CHECK_EQ_U64(test, page_ask_in_log(MCP_PRESS_ASKED), 0);
     CHECK(test, page_ask_post_state(posts_kit_numbers[POSTS_KIT_WAITING], &state) && state == EDITORIAL_POST_DRAFT);

@@ -214,15 +214,18 @@ const d1_parse_brands *d1_parse_read_brands(const ev_view *view) {
 }
 
 const d1_seen_rows *d1_parse_read_seen(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(d1_seen_rows));
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(d1_seen_rows));
 }
 
 const outside_venue_venue *d1_parse_read_venue(const ev_view *view) {
-    return ev_view_state(view, 3, sizeof(outside_venue_venue));
+    enum { row = 3 };
+    return ev_view_state(view, row, sizeof(outside_venue_venue));
 }
 
 const d1_content_base *d1_parse_read_image_base(const ev_view *view) {
-    return ev_view_state(view, 4, sizeof(d1_content_base));
+    enum { row = 4 };
+    return ev_view_state(view, row, sizeof(d1_content_base));
 }
 
 bool d1_parse_emit_calendar_put_event(ev_out *out, const calendar_put_event *event) {

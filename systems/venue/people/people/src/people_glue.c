@@ -220,7 +220,8 @@ const venue_people_people *people_read_people(const ev_view *view) {
 }
 
 const people_owners *people_read_owners(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(people_owners));
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(people_owners));
 }
 
 unsigned char *people_emit_people_added(ev_out *out, const people_added *event, uint32_t tail_bytes) {

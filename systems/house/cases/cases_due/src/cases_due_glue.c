@@ -75,11 +75,11 @@ const cases_book *cases_due_read_cases(const ev_view *view) {
 }
 
 const cases_people *cases_due_read_people(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(cases_people));
+    enum { row = 2 }; return ev_view_state(view, row, sizeof(cases_people));
 }
 
 const cases_actions *cases_due_read_actions(const ev_view *view) {
-    return ev_view_state(view, 3, sizeof(cases_actions));
+    enum { row = 3 }; return ev_view_state(view, row, sizeof(cases_actions));
 }
 
 unsigned char *cases_due_emit_notify_raise(ev_out *out, const notify_raise *event, uint32_t tail_bytes) {

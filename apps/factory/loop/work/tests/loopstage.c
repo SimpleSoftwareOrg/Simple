@@ -380,7 +380,7 @@ static const loopworld_ops loopstage_ops = {
 };
 
 static void loopstage_empty(loopstage_files *files) {
-    testfit_sure(simfs_init(&files->files, files->storage, sizeof files->storage, LOOPSTAGE_FILES, LOOPSTAGE_FILE_BYTES));
+    testfit_sure(simfs_init(&files->files, (simfs_storage){files->storage, sizeof files->storage}, LOOPSTAGE_FILES, LOOPSTAGE_FILE_BYTES));
 }
 
 static void loopstage_put_answer(const loopstage *stage, core_buf_t *into, const loopstage_verdict *said) {

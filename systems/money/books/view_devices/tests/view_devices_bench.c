@@ -331,20 +331,7 @@ static bool november_bar(void) {
     return devices_report(&october_payments) && devices_report(&october_vat) && devices_report(&november_vat);
 }
 
-bool devices_door(void) {
-    devices_device_seed door = {.label = "door-1", .serial = "XD000201", .memory = "02000201", .vendor = BOOKS_VENDOR_DATECS,
-                                .register_kind = BOOKS_REGISTER_DOOR, .mirror = BOOKS_MIRROR_NONE, .from = "2026-02-01"};
-    uint8_t door_id = devices_device(&door);
-    devices_report_seed october_payments = seed_of(door_id, BOOKS_REPORT_PAYMENTS, "2026-10-01");
-    devices_report_seed october_vat = seed_of(door_id, BOOKS_REPORT_VAT, "2026-10-01");
-    devices_report_seed november_payments = seed_of(door_id, BOOKS_REPORT_PAYMENTS, "2026-11-01");
-    devices_report_seed november_vat = seed_of(door_id, BOOKS_REPORT_VAT, "2026-11-01");
-    memcpy(october_payments.amounts, (int64_t[BOOKS_AMOUNTS]){100000, 0, 0, 100000, 0}, sizeof october_payments.amounts);
-    memcpy(october_vat.amounts, (int64_t[BOOKS_AMOUNTS]){0, 100000, 0, 0, 16667}, sizeof october_vat.amounts);
-    memcpy(november_payments.amounts, (int64_t[BOOKS_AMOUNTS]){152040, 131020, 0, 283060, 0}, sizeof november_payments.amounts);
-    memcpy(november_vat.amounts, (int64_t[BOOKS_AMOUNTS]){0, 283060, 0, 0, 47177}, sizeof november_vat.amounts);
-    devices_report_seed *all[4] = {&october_payments, &october_vat, &november_payments, &november_vat};
-    if (door_id == 0u) return false;
+static bool seed_door_reports(devices_report_seed *const all[4]) {
     for (size_t index = 0; index < 4; index++) {
         all[index]->source = BOOKS_REPORT_ZSUM;
         all[index]->first_z = index < 2 ? 160 : 191;
@@ -353,6 +340,22 @@ bool devices_door(void) {
         if (!devices_report(all[index])) return false;
     }
     return true;
+}
+
+bool devices_door(void) {
+    devices_device_seed door = {.label = "door-1", .serial = "XD000201", .memory = "02000201", .vendor = BOOKS_VENDOR_DATECS,
+                                .register_kind = BOOKS_REGISTER_DOOR, .mirror = BOOKS_MIRROR_NONE, .from = "2026-02-01"};
+    uint8_t door_id = devices_device(&door);
+    devices_report_seed october_payments = seed_of(door_id, BOOKS_REPORT_PAYMENTS, "2026-10-01");
+    devices_report_seed october_vat = seed_of(door_id, BOOKS_REPORT_VAT, "2026-10-01");
+    devices_report_seed november_payments = seed_of(door_id, BOOKS_REPORT_PAYMENTS, "2026-11-01");
+    devices_report_seed november_vat = seed_of(door_id, BOOKS_REPORT_VAT, "2026-11-01");
+    devices_report_seed *all[4] = {&october_payments, &october_vat, &november_payments, &november_vat};
+    memcpy(october_payments.amounts, (int64_t[BOOKS_AMOUNTS]){100000, 0, 0, 100000, 0}, sizeof october_payments.amounts);
+    memcpy(october_vat.amounts, (int64_t[BOOKS_AMOUNTS]){0, 100000, 0, 0, 16667}, sizeof october_vat.amounts);
+    memcpy(november_payments.amounts, (int64_t[BOOKS_AMOUNTS]){152040, 131020, 0, 283060, 0}, sizeof november_payments.amounts);
+    memcpy(november_vat.amounts, (int64_t[BOOKS_AMOUNTS]){0, 283060, 0, 0, 47177}, sizeof november_vat.amounts);
+    return door_id != 0u && seed_door_reports(all);
 }
 
 bool devices_november(void) {

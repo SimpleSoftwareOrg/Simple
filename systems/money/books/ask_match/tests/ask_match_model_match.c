@@ -258,18 +258,22 @@ static void why_fields(const model_run *run, books_match *request) {
 
 static model_plan plan_space;
 
-void model_match(model_run *run) {
-    model_plan *plan = &plan_space;
-    memset(plan, 0, sizeof *plan);
-    plan->request.call = *run->prefix;
-    if (!ask_match_model_formats(run, 0, MODEL_SLOTS)) return;
-    why_fields(run, &plan->request);
+static void check_match_rules(model_run *run, model_plan *plan) {
     money_given(run);
     if (!run->failed) all_exist(run);
     if (!run->failed) build(run, plan);
     if (!run->failed) why_rules(run, &plan->request);
     if (!run->failed) each_rule(run, &plan->request);
     if (!run->failed) amounts_named(run, plan);
+}
+
+void model_match(model_run *run) {
+    model_plan *plan = &plan_space;
+    memset(plan, 0, sizeof *plan);
+    plan->request.call = *run->prefix;
+    if (!ask_match_model_formats(run, 0, MODEL_SLOTS)) return;
+    why_fields(run, &plan->request);
+    check_match_rules(run, plan);
     if (run->failed) return;
     plan->request.member_count = testfit_u8(plan->count);
     ask_match_model_put(run->want, BOOKS_MATCH, &plan->request, sizeof plan->request);

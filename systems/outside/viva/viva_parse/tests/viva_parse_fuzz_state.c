@@ -247,22 +247,25 @@ static bool ends_the_step(uint32_t outputs) {
 }
 
 static void check_answer(uint32_t outputs) {
-    const outcall_answered *answered = (const outcall_answered *)(const void *)final_bytes;
+    outcall_answered answered;
     uint16_t operation = 0;
-    if (!model_claims(&state, answered->go_seq, &operation)) {
+    memcpy(&answered, final_bytes, sizeof answered);
+    if (!model_claims(&state, answered.go_seq, &operation)) {
         viva_parse_fuzz_require(outputs == 0);
         return;
     }
     viva_parse_fuzz_require(ends_the_step(outputs));
-    if (answered->outcome != 0 || operation == VIVA_OP_TOKEN) viva_parse_fuzz_require(outputs == 1);
+    if (answered.outcome != 0 || operation == VIVA_OP_TOKEN) viva_parse_fuzz_require(outputs == 1);
 }
 
 static void check_refusal(uint32_t outputs) {
-    const ev_step_refused *refused = (const ev_step_refused *)(const void *)final_bytes;
+    ev_step_refused refused;
     viva_pull_again again;
     ev_head head = {0};
     const unsigned char *bytes = NULL;
-    bool pulls = refused->origin_system == BENCH_SYSTEM && viva_parse_model_refusal(&state, refused->origin_seq, &again);
+    bool pulls;
+    memcpy(&refused, final_bytes, sizeof refused);
+    pulls = refused.origin_system == BENCH_SYSTEM && viva_parse_model_refusal(&state, refused.origin_seq, &again);
     viva_parse_fuzz_require(outputs == (pulls ? 1u : 0u));
     if (!pulls) return;
     viva_parse_fuzz_require(evtest_output(&viva_parse_bench_kit()->bench, 0, &head, &bytes) && head.kind == VIVA_PULL_AGAIN);
@@ -270,10 +273,11 @@ static void check_refusal(uint32_t outputs) {
 }
 
 static void check_slice(uint32_t outputs) {
-    const viva_parse_slice *slice = (const viva_parse_slice *)(const void *)final_bytes;
+    viva_parse_slice slice;
+    memcpy(&slice, final_bytes, sizeof slice);
     if (outputs == 0) return;
     viva_parse_fuzz_require(state.walking != 0);
-    viva_parse_fuzz_require(slice->go_seq == state.next.go_seq && ends_the_step(outputs));
+    viva_parse_fuzz_require(slice.go_seq == state.next.go_seq && ends_the_step(outputs));
     if (state.slices >= VIVA_PARSE_SLICES_MAX - 1) viva_parse_fuzz_require(output_kind(outputs - 1u) == VIVA_OUTCALL_RESULT);
 }
 

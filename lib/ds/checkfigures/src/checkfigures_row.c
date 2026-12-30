@@ -4,6 +4,8 @@
 #include "lib/ds/checkfigures/checkfigures.h"
 #include "lib/ds/checkfigures/src/checkfigures_internal.h"
 
+enum { SEARCH_HALVES = 2 };
+
 enum { HASH_SHIFT = 32 };
 
 static const uint64_t golden_ratio = 0x9E3779B97F4A7C15u;
@@ -75,7 +77,7 @@ uint32_t checkfigures_count(const checkfigures_row *rows, uint32_t capacity) {
     uint32_t low = 0;
     uint32_t high = usable(capacity);
     while (low < high) {
-        uint32_t middle = (low + high) / 2u;
+        uint32_t middle = (low + high) / SEARCH_HALVES;
         if (rows[middle].check != 0) low = middle + 1u;
         else high = middle;
     }

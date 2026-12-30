@@ -394,7 +394,7 @@ static void t_the_article_block_fits_a_page(ctest_t *test) {
     screenweight weight = {0};
     const json_value_t *data = NULL;
     CHECK(test, know_article_checked(&arena, &doc) && know_article_weighed(&doc, &weight));
-    CHECK(test, json_parse(&arena, core_str_from_cstr(sample), NULL, &data, NULL) == JSON_OK);
+    CHECK(test, json_parse(&arena, core_str_from_cstr(sample), NULL, (json_output_t){&data, NULL}) == JSON_OK);
     const screendoc_feed feed = {.data = data, .rows = {1}};
     CHECK(test, doc.part_count <= SCREENFRAME_ROOM_COMPONENTS && weight.kept <= SCREENFRAME_ROOM_KEPT);
     CHECK(test, screendoc_drawn(&doc, &feed) <= SCREENDOC_DRAWN_MAX);

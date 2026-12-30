@@ -89,7 +89,8 @@ const nodeplace_setup *nodeplace_read_setup(const ev_view *view) {
 }
 
 const nodeplace_arrivals *nodeplace_read_arrivals(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(nodeplace_arrivals));
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(nodeplace_arrivals));
 }
 
 void nodeplace_emit_placed(ev_out *out, const nodework_placed *event) {

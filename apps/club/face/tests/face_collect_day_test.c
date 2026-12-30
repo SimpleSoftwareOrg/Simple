@@ -22,7 +22,7 @@ static bool day_collect(face_day_ask ask, const char *arguments) {
     core_arena_t arena;
     if (arguments != NULL) {
         if (!core_arena_init(&arena, day_arena, sizeof day_arena)) return false;
-        if (json_parse(&arena, core_str_from_cstr(arguments), NULL, &ask.arguments, NULL) != JSON_OK) return false;
+        if (json_parse(&arena, core_str_from_cstr(arguments), NULL, (json_output_t){&ask.arguments, NULL}) != JSON_OK) return false;
     }
     if (ask.rows == 0) ask.rows = DAY_ROWS;
     day_answer = (face_day_answer){.place = day_place, .capacity = sizeof day_place, .bytes = 1, .before = 1};

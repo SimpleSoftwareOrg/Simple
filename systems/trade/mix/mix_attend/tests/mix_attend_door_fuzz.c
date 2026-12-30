@@ -141,7 +141,7 @@ static void check_sum(uint32_t bytes, int64_t door_cents) {
     if (!core_buf_init(&buffer, json, sizeof json) || !json_w_init(&writer, &buffer)) abort();
     if (!rows_data_write(&data, row, &words, &writer)) abort();
     (void)core_arena_init(&arena, arena_bytes, sizeof arena_bytes);
-    if (json_parse(&arena, core_buf_str(&buffer), NULL, &night, NULL) != JSON_OK) abort();
+    if (json_parse(&arena, core_buf_str(&buffer), NULL, (json_output_t){&night, NULL}) != JSON_OK) abort();
     check_door_sums(night, door_cents);
 }
 

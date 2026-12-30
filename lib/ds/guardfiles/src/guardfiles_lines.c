@@ -105,8 +105,8 @@ static int32_t one_number_order(const guardfiles_rule *rule, uint32_t column, gu
     uint64_t left_number = 0;
     uint64_t right_number = 0;
     if (!counts(rule, column)) return 0;
-    (void)number_of(rule, guardfiles_text_of(left), column, &left_number);
-    (void)number_of(rule, guardfiles_text_of(right), column, &right_number);
+    if (!number_of(rule, guardfiles_text_of(left), column, &left_number)) return 0;
+    if (!number_of(rule, guardfiles_text_of(right), column, &right_number)) return 0;
     return (left_number > right_number) - (left_number < right_number);
 }
 

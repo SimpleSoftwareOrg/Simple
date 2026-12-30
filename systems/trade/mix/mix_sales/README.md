@@ -26,7 +26,10 @@ them and a sum per night, in one selector, `mix.book`. It has no handlers and em
 
 The whole state is 7,960,360 bytes. A duplicate receipt replaces the earlier one: its lines and its count leave the night first,
 unless those lines have already left the ring (`unsubtracted` counts that). A receipt evicted from `rows` keeps its night sums
-(`evicted` counts it). Only part 0 is kept; later parts, a short tail and receipt 0 count in `parts_dropped`. The hour is local
+(`evicted` counts it). A receipt may come in parts of
+64 lines: part 0 replaces what was kept, a later part adds its lines when it follows directly on the kept ones, up to 255 lines. A
+part out of place is dropped and marks its receipt (`MIX_ROW_MORE`, lines are missing). Dropped parts, a short tail and receipt 0
+count in `parts_dropped`. Whether the lines of a refund are turned round is decided on part 0 (`MIX_ROW_TURNED`). The hour is local
 (`eutime_offset_s` with base 7200).
 
 A line the point of sale deleted is kept, marked (`MIX_KEPT_VOID`), and counts nowhere (`mix_sales_line_counts`).

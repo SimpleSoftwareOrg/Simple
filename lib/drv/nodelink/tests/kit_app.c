@@ -72,7 +72,7 @@ static const ev_entry kit_order_entry = {
     .fixed_bytes = sizeof(kit_order), .fields = kit_order_fields, .field_count = 4,
 };
 
-static const ev_emit kit_order_emits[] = {{KIT_WANT, 1, &nodework_want_entry}};
+static const ev_emit kit_order_emits[] = {{.kind = KIT_WANT, .most = 1, .entry = &nodework_want_entry}};
 
 static const ev_handler kit_handlers[] = {
     {KIT_REPORT, sizeof(nodework_report), &nodework_report_entry, kit_on_input, NULL, 0},

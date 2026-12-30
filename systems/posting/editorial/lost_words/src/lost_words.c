@@ -125,11 +125,12 @@ static size_t lost_words_rule_quote(const lost_words_rule *rule, char out[LOST_W
     return answer_words_quote(&refusal, out, LOST_WORDS_QUOTE_ROOM);
 }
 
-bool lost_words_rule_why(posting_view_buf *buf, const lost_words_rule *rule) {
+static void lost_words_rule_why_into(posting_view_buf *buf, const lost_words_rule *rule, bool *wrote) {
     char quoted[LOST_WORDS_QUOTE_ROOM];
     size_t len = lost_words_rule_quote(rule, quoted);
     size_t mark;
-    if (buf == NULL || buf->overflow || len == 0u) return false;
+    if (wrote != NULL) *wrote = false;
+    if (buf == NULL || buf->overflow || len == 0u) return;
     mark = buf->used;
     posting_view_buf_cstr(buf, "the text contains \"");
     lost_words_put_escaped(buf, quoted, len);
@@ -137,9 +138,19 @@ bool lost_words_rule_why(posting_view_buf *buf, const lost_words_rule *rule) {
     if (buf->overflow) {
         buf->used = mark;
         buf->overflow = false;
-        return false;
+        return;
     }
-    return true;
+    if (wrote != NULL) *wrote = true;
+}
+
+bool lost_words_rule_why(posting_view_buf *buf, const lost_words_rule *rule) {
+    bool wrote = false;
+    lost_words_rule_why_into(buf, rule, &wrote);
+    return wrote;
+}
+
+void lost_words_rule_write_why(posting_view_buf *buf, const lost_words_rule *rule) {
+    lost_words_rule_why_into(buf, rule, NULL);
 }
 
 bool lost_words_rule_parts(posting_view_buf *buf, const lost_words_rule *rule) {

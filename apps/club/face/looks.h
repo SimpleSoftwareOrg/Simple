@@ -32,5 +32,11 @@ extern const face_look club_look_money_night_door;
 extern const face_look club_look_money_night_costs;
 extern const face_look club_look_money_night_tips;
 extern const face_look club_look_money_month;
+extern const face_look club_look_system_now;
+extern const face_look club_look_system_requests;
+extern const face_look club_look_system_outside;
+extern const face_look club_look_system_room;
+extern const face_look club_look_system_slowest;
+extern const face_look club_look_system_tables;
 
 #endif

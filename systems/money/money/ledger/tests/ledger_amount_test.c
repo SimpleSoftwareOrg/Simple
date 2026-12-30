@@ -29,7 +29,7 @@ static int64_t difference_of(uint32_t count) {
 static void t_the_largest_amounts_are_accepted_and_one_cent_more_refused(ctest_t *test) {
     bench_entry entry = bench_cash(LEDGER_SHARED_OUT, LEDGER_SHARED_ENTRY_MAX_CENTS + 1, NIGHT);
     bench_entry taking = bench_cash(LEDGER_SHARED_IN, LEDGER_SHARED_ENTRY_MAX_CENTS + 1, NIGHT);
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     CHECK_EQ_U64(test, bench_entry_refusal(&entry), LEDGER_REASON_BAD_AMOUNT);
     CHECK_EQ_U64(test, bench_entry_refusal(&taking), LEDGER_REASON_BAD_AMOUNT);
     entry.add.amount_cents = LEDGER_SHARED_ENTRY_MAX_CENTS;
@@ -45,7 +45,7 @@ static void t_the_largest_amounts_are_accepted_and_one_cent_more_refused(ctest_t
 
 static void t_pieces_up_to_the_count_limit_are_summed_in_64_bits(ctest_t *test) {
     bench_count count = bench_counting(NIGHT, LEDGER_SHARED_COUNT_MAX_CENTS, false);
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     count.count.flags = LEDGER_SHARED_COUNT_HAS_PIECES;
     for (uint32_t slot = 0; slot < LEDGER_SHARED_DENOMINATIONS; slot++) count.count.pieces[slot] = LEDGER_PIECES_MAX;
     CHECK_EQ_U64(test, bench_count_refusal(&count), LEDGER_REASON_BAD_AMOUNT);
@@ -61,7 +61,7 @@ static void t_pieces_up_to_the_count_limit_are_summed_in_64_bits(ctest_t *test) 
 }
 
 static void t_a_balance_may_go_negative_and_a_count_settles_it(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     CHECK_EQ_U64(test, bench_add_cash(LEDGER_SHARED_OUT, 5000, NIGHT), 1);
     CHECK_EQ_I64(test, money_ledger_shared_balance(bench_ledger()), -5000);
     CHECK_EQ_I64(test, money_ledger_shared_balance_after(bench_ledger(), NIGHT), -5000);
@@ -74,7 +74,7 @@ static void t_a_balance_may_go_negative_and_a_count_settles_it(ctest_t *test) {
 }
 
 static void t_a_difference_of_exactly_the_limit_settles_both_ways(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     CHECK_EQ_U64(test, bench_record_cash(NIGHT, LEDGER_SHARED_ENTRY_MAX_CENTS, true), 1);
     CHECK_EQ_I64(test, money_ledger_shared_balance(bench_ledger()), LEDGER_SHARED_ENTRY_MAX_CENTS);
     CHECK_EQ_U64(test, bench_record_cash(NIGHT, 0, true), 2);
@@ -89,7 +89,7 @@ static void t_a_difference_of_exactly_the_limit_settles_both_ways(ctest_t *test)
 }
 
 static void t_a_full_ledger_of_the_largest_takings_stays_exact_beyond_32_bits(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     CHECK(test, fill_with(LEDGER_SHARED_IN, LEDGER_SHARED_ENTRY_MAX_CENTS));
     CHECK(test, full_of_max > INT32_MAX);
     CHECK_EQ_I64(test, money_ledger_shared_balance(bench_ledger()), full_of_max);
@@ -104,7 +104,7 @@ static void t_a_full_ledger_of_the_largest_takings_stays_exact_beyond_32_bits(ct
 }
 
 static void t_a_full_ledger_of_the_largest_payouts_stays_exact_and_negative(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     CHECK(test, fill_with(LEDGER_SHARED_OUT, LEDGER_SHARED_ENTRY_MAX_CENTS));
     CHECK_EQ_I64(test, money_ledger_shared_balance(bench_ledger()), -full_of_max);
     CHECK_EQ_U64(test, bench_record_cash(NIGHT, 0, true), 0);

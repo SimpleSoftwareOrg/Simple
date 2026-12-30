@@ -2,10 +2,12 @@
 
 #include "systems/posting/editorial/posting_request/posting_request.h"
 
+static const size_t EDIT_ESCAPE_PARITY = 2u;
+
 static bool edit_quote_escaped(core_str_t args, size_t quote) {
     size_t slashes = 0;
     while (slashes < quote && args.ptr[quote - slashes - 1u] == '\\') slashes += 1u;
-    return slashes % 2u != 0;
+    return slashes % EDIT_ESCAPE_PARITY != 0;
 }
 
 static size_t edit_opening_quote(core_str_t args, size_t offset) {
@@ -36,7 +38,7 @@ bool posting_request_text_not_utf8(core_str_t args, core_arena_t *arena) {
     const json_value_t *root = NULL;
     size_t offset = 0;
     size_t quote;
-    if (json_parse(arena, args, NULL, &root, &offset) != JSON_E_UTF8 || offset > args.len) return false;
+    if (json_parse(arena, args, NULL, (json_output_t){&root, &offset}) != JSON_E_UTF8 || offset > args.len) return false;
     quote = edit_opening_quote(args, offset);
     return quote < args.len && edit_value_of_text(args, quote);
 }

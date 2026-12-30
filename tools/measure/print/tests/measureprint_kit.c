@@ -91,7 +91,7 @@ static uint32_t kit_fill_tail(const ev_entry *entry) {
 static void kit_reset(void) {
     kit_close();
     kit_require(simfs_storage_bytes(KIT_FILES, KIT_DATA_BYTES) <= sizeof kit_storage);
-    kit_require(simfs_init(&kit_files, kit_storage, sizeof kit_storage, KIT_FILES, KIT_DATA_BYTES));
+    kit_require(simfs_init(&kit_files, (simfs_storage){kit_storage, sizeof kit_storage}, KIT_FILES, KIT_DATA_BYTES));
     simrng_seed(&kit_rng, KIT_SEED);
     memcpy(kit_name, "m.raw", 6);
     kit_guard.poisoned = false;

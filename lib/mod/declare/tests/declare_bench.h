@@ -18,7 +18,11 @@ enum { BENCH_ROUTED_TAIL = 16 };
 
 enum { BENCH_HUGE_TOOLS = 328, BENCH_HUGE_FAMILIES = 40, BENCH_HUGE_ACTIONS = 328, BENCH_HUGE_ENDPOINTS = 12 };
 
-typedef enum { BENCH_SMALL = 1, BENCH_MANY, BENCH_FRONT, BENCH_BAD, BENCH_HUGE, BENCH_WIDE } bench_set;
+enum { BENCH_CROWD_ACTIONS = 246, BENCH_CROWD_FAMILIES = 23, BENCH_CROWD_ROWS = 2 + BENCH_CROWD_FAMILIES + BENCH_CROWD_ACTIONS + 2 };
+
+enum { BENCH_FAT_TOOLS = 12, BENCH_FAT_DESCRIPTION = 8000, BENCH_FAT_SCHEMA = 16000 };
+
+typedef enum { BENCH_SMALL = 1, BENCH_MANY, BENCH_FRONT, BENCH_BAD, BENCH_HUGE, BENCH_WIDE, BENCH_CROWD, BENCH_FAT } bench_set;
 
 typedef struct bench_wire {
     unsigned char bytes_of[DECLARE_WIRE_MAX];
@@ -31,6 +35,7 @@ extern const int64_t declare_bench_t0;
 
 __attribute__((warn_unused_result)) call_address bench_own(void);
 __attribute__((warn_unused_result)) const declare_table *declare_bench_table(bench_set set);
+void declare_bench_reword(uint32_t actions);
 __attribute__((warn_unused_result)) bool declare_bench_open(bench_set set, call_address own);
 __attribute__((warn_unused_result)) evtest_kit *declare_bench_kit(void);
 __attribute__((warn_unused_result)) const declare_progress *bench_progress(void);

@@ -380,6 +380,7 @@ enum {
     EV_MAX_HANDLERS = 64,
     EV_MAX_EMITS = 16,
     EV_MAX_MOST = 64,
+    EV_MAX_MOST_IN_BYTES = 512,
     EV_MAX_READS = 16,
     EV_MAX_SELECTORS = 8,
     EV_MAX_FOLDS = 64,
@@ -493,6 +494,7 @@ struct ev_catalog {
 typedef struct {
     uint16_t kind;
     uint16_t most;
+    uint32_t bytes;
     const ev_entry *entry;
 } ev_emit;
 
@@ -624,7 +626,7 @@ _Static_assert(EV_STEP_REFUSAL_BYTES == EV_RECORD_EVENT_OVERHEAD + 32, "a refusa
 | `ev_entry` | `fixed_bytes` is at most 256 and a multiple of 8 when the entry has a tail; `use = EV_RECORDED_ONLY` exempts the kind from "every emitted kind has a consumer" |
 | `ev_catalog.scope` | 0 for `rt`; 1 to 5, the subsystem's slot in its system, for a subsystem catalog; 15 for a foreign catalog; `EV_SCOPE_LIBRARY` for a library catalog. Part of every stored kind; never changes |
 | `ev_catalog.libraries` | the library catalogs whose entries this subsystem catalog may list; empty for the other forms |
-| `ev_emit` | one handler call emits at most `most` (1 to 64) records of `kind`; `kind` may be a slot |
+| `ev_emit` | one handler call emits at most `most` (1 to 64) records of `kind`; `kind` may be a slot. `bytes` 0 says no more; another number is the most payload bytes of these records together, and `most` may then be 1 to 512; one row of a handler may name it |
 | `ev_handler` | a handler row: the instance handles `kind` (absolute or a slot), whose entry is `entry` and whose least length is `least` (`entry->fixed_bytes`); `handle` is the row's typed thunk; `emits` is everything the call may emit |
 | `ev_fold` | a fold row of a selector: `kind`, `entry`, `least` as above; `fold` is the typed thunk |
 | `ev_read` | a selector the module reads, by name, and the size it expects. Position `k` in the list is index `k` of the view |
@@ -1465,7 +1467,7 @@ The step's `ev_out`:
 |---|---|---|
 | `reserve` | `EV_REFUSED_OPEN_RESERVATION` | a reservation of this call is still open |
 | `reserve` | `EV_REFUSED_UNDECLARED_EMIT` | `kind`, a slot relocated for the instance first, is not in this handler row's emits |
-| `reserve` | `EV_REFUSED_TOO_MANY_EMITS` | this call already committed `most` records of `kind` |
+| `reserve` | `EV_REFUSED_TOO_MANY_EMITS` | this call already committed `most` records of `kind`, or this one passes the `bytes` of the row |
 | `reserve` | `EV_REFUSED_BAD_LENGTH` | `len` outside `[fixed_bytes, fixed_bytes + tail_max_bytes]` of the kind's entry |
 | `reserve` | `EV_REFUSED_OVER_BUDGET` | the record would pass `start + reservation - EV_STEP_REFUSAL_BYTES` (the step's reservation, below; `step_bytes` before P714) |
 | `reserve` | success | writes frame and head (`len`, real `kind`, `reserved` 0, `seq` 0, `cause` = handled record's `seq`, `time_us` = step time), zeroes payload and padding, returns the payload |
@@ -4195,7 +4197,7 @@ pointer.
 |---|---|
 | handler thunk | `static void <module>_thunk_<event>(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out)`: `<entry> event; memcpy(&event, payload, sizeof event); <module>_on_<event>(view, head, &event, out);` |
 | fold thunk | `static void <module>_<selector>_thunk_<event>(void *state, const ev_head *head, const unsigned char *payload)`: the same copy, then the typed fold; for a tail entry it also takes `uint32_t fixed = sizeof event;` and builds `ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};` (exact text below) |
-| emit table per handler | `static const ev_emit <module>_<event>_emits[]`, rows `{.kind, .most, .entry}` |
+| emit table per handler | `static const ev_emit <module>_<event>_emits[]`, rows `{.kind, .most, .entry}`, with `.bytes` where the records share a number of bytes |
 | handler table | `static const ev_handler <module>_handlers[]`, rows `{.kind, .least = sizeof(<entry>), .entry = &<entry>_entry, .handle = <thunk>, .emits, .emit_count}` |
 | fold table per selector | `static const ev_fold <module>_<selector>_folds[]`, rows `{.kind, .least, .entry, .fold}` |
 | selector table | `static const ev_selector <module>_selectors[]`, rows `{.name, .offset = offsetof(<module>_state, <member>), .bytes = sizeof(<type>), .folds, .fold_count}`; no folds for a constant selector |
@@ -4260,7 +4262,7 @@ generator writes both glue files from them.
 | emitting a kind that has no emit function | build: the function does not exist |
 | an emit function for a kind that no emit row declares | `tools/evborders.py`, rule `glue-emit-undeclared`; at run time the step is refused with `EV_REFUSED_UNDECLARED_EMIT`, stored, and the module's tests fail |
 | emitting a declared kind from a handler whose row does not declare it | run time: `EV_REFUSED_UNDECLARED_EMIT` (the check is per row) |
-| emitting more than `most` | run time: `EV_REFUSED_TOO_MANY_EMITS` |
+| emitting more than `most`, or past `bytes` | run time: `EV_REFUSED_TOO_MANY_EMITS` |
 | changing an emitted record after `ev_commit` | impossible through the glue: the handler holds only its local copy; a raw write into a record of the same call fails at the return check; one into an earlier record of the step (the handled record included), even resealed by the module, fails the digest of the step's bytes after the call, `EV_REFUSED_SEAL_BROKEN`; one into an earlier step of the group fails the host's digest before commit, `EVHOST_DAMAGED`; in every test (decision 45, section 3.8) |
 | writing state through a view pointer | `-Wcast-qual` for a cast; any other route: `EV_REFUSED_STATE_CHANGED` in every test (decision 45), for the states of every system |
 | writing past its reservation into the rest of the area | in every test: a byte in the 4,096-byte guard window past what the call committed is refused when the call returns, `EV_REFUSED_INVALID_EMIT` naming the call; a byte farther away when the step ends, naming no instance; in production the bytes are zeroed at the next `reserve` over them and never reach a record (3.8) |
@@ -4474,7 +4476,7 @@ findings 16 to 24 to 17 to 25.
 | # | Finding | Name | When |
 |---|---|---|---|
 | 1 | `EVWIRE_ARG` | `declaration-malformed` | NULL where a pointer is needed; a list NULL with a count; a row with a NULL thunk; a row with a NULL entry other than an emit row of an open slot; an instance with a NULL state and `state_bytes > 0` |
-| 2 | `EVWIRE_TOO_MANY` | `too-many` | a limit of `evdecl.h` passed: systems, subsystems, instances per subsystem, system-scope instances, handlers, emits, `most` 0 or above 64, reads, selectors, folds per selector, slots, binds, routes, inputs, outlets; `state_bytes` or `scratch_bytes` above the cap |
+| 2 | `EVWIRE_TOO_MANY` | `too-many` | a limit of `evdecl.h` passed: systems, subsystems, instances per subsystem, system-scope instances, handlers, emits, `most` 0 or above 64 (512 in a row with `bytes`), `bytes` above `EV_MAX_STEP_BYTES` or in two emit rows of a handler, reads, selectors, folds per selector, slots, binds, routes, inputs, outlets; `state_bytes` or `scratch_bytes` above the cap |
 | 3 | `EVWIRE_NAME` | `name-malformed` | a system, subsystem, module or selector name breaks the grammar or its prefix rule (section 6.3): a system-scope module's first word is not its system's name, in bench mode too; a subsystem catalog's name does not end in `.<subsystem>`; a subsystem named like a library its system's catalogs list |
 | 4 | `EVWIRE_NAME_TWICE` | `name-twice` | two systems or two subsystems of a system with one name; two instances with one module name in a subsystem or at system scope; two selectors with one name in a subsystem; a system-scope selector named like any other selector of the system |
 | 5 | `EVWIRE_CATALOG` | `catalog-layout` | `evcat_check` fails on `rt`, a subsystem catalog or a foreign catalog (`report.catalog`) |
