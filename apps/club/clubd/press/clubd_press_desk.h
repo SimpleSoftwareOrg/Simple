@@ -13,6 +13,7 @@ enum { CLUBD_PRESS_ARGS_BYTES = PRESS_FORM_ARGS_MAX };
 typedef struct clubd_press_facts {
     evhost *host;
     const root_memory *memory;
+    clubd_screens_room *screens;
     clubd_press_rules rules;
 } clubd_press_facts;
 

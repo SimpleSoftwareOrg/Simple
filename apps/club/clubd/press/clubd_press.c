@@ -44,7 +44,7 @@ void clubd_press_desk_told(clubd_press_desk *desk, const clubd_press_facts *fact
     desk->host = facts->host;
     desk->rules = facts->rules;
     press_ask_desk_clear(&desk->asks);
-    press_form_told(&desk->form, facts->memory, &desk->asks);
+    press_form_told(&desk->form, facts->memory, &desk->asks, facts->screens);
 }
 
 void clubd_press_desk_ports(clubd_press_desk *desk, const ports_clock_t *mono, const ports_random_t *random) {

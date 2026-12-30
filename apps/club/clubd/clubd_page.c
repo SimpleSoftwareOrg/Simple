@@ -1,20 +1,16 @@
-#include "apps/club/clubd/clubd_page.h"
+#include "apps/club/clubd/clubd_page_desk.h"
 
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
 #include "apps/club/clubd/club_emoji.h"
-#include "apps/club/clubd/club_page.h"
 #include "apps/club/clubd/club_script.h"
 #include "apps/club/clubd/club_style.h"
-#include "apps/club/clubd/clubd_page_blocks.h"
 #include "apps/club/clubd/plan/clubd_page_need.h"
-#include "apps/club/clubd/plan/clubd_page_reads.h"
 #include "apps/club/clubd/page_first.h"
 #include "apps/club/clubd/page_first_narrow.h"
 #include "lib/view/may/may.h"
-#include "lib/view/words/words.h"
 #include "systems/front/system/front_needs.h"
 
 _Static_assert((int)PAGESERVE_HOLD_COMPONENTS == (int)SCREENFRAME_ALL_COMPONENTS && (int)PAGESERVE_HOLD_VALUES == (int)SCREENFRAME_ALL_VALUES,
@@ -23,33 +19,14 @@ _Static_assert((int)PAGESERVE_HOLD_BYTES == (int)SCREENFRAME_ALL_BYTES && (int)P
                "the server takes back every weight a page may have");
 
 enum {
-    CLUB_NOTES = 2,
     CLUB_NARROW_BELOW = 360,
     CLUB_MICROS = 1000,
     CLUB_UTC_OFFSET_S = 7200
 };
 
-enum { CLUBD_PAGE_TONIGHT = 1, CLUBD_PAGE_SOURCES = 4, CLUBD_PAGE_AREAS = 5, CLUBD_PAGE_VIEWER_COLUMNS = 6, CLUBD_PAGE_WORDED_LINKS = 4 };
+enum { CLUBD_PAGE_TONIGHT = 1, CLUBD_PAGE_AREAS = 5, CLUBD_PAGE_VIEWER_COLUMNS = 6, CLUBD_PAGE_WORDED_LINKS = 4 };
 
 _Static_assert(ROOT_PAGE_LINK_BYTES <= SCREENFRAME_LINK_BYTES, "a link that the settings take fits on the page");
-
-typedef struct clubd_page_desk {
-    const root_memory *memory;
-    const root_page_link *links;
-    size_t link_count;
-    core_str_t note;
-    core_str_t name;
-    pageserve_read slowest;
-    const char *area_words;
-    bool viewer;
-    screenframe_note notes[CLUB_NOTES];
-    screenframe_link shown[ROOT_PAGE_LINKS];
-    pagelook_words words[CLUBD_PAGE_SOURCES];
-    char title[WORDS_LONG_DAY_BYTES];
-    char clock[WORDS_CLOCK_BYTES];
-    pagelook look;
-    _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char arena[PAGELOOK_ARENA_BYTES];
-} clubd_page_desk;
 
 typedef struct clubd_link_words {
     const char *name;
@@ -93,8 +70,6 @@ static const pagelook_words clubd_page_sources[CLUBD_PAGE_SOURCES] = {
      .one = "shift", .many = "shifts"},
 };
 
-static clubd_page_desk clubd_page_place;
-
 void clubd_page_told(void *context, const root_page_facts *facts) {
     clubd_page_desk *desk = context;
     pagelook_drop(&desk->look);
@@ -105,12 +80,12 @@ void clubd_page_told(void *context, const root_page_facts *facts) {
     (void)pagelook_open(&desk->look, desk->arena, sizeof desk->arena);
 }
 
-static bool clubd_page_owned(void *context) {
+bool clubd_page_owned(void *context) {
     const clubd_page_desk *desk = context;
     return clubd_page_has_owner(desk->memory);
 }
 
-static pageserve_person clubd_page_person(void *context, core_str_t email) {
+pageserve_person clubd_page_person(void *context, core_str_t email) {
     const clubd_page_desk *desk = context;
     return clubd_page_person_of(desk->memory, email);
 }
@@ -165,7 +140,7 @@ static core_str_t clubd_page_document(uint32_t wide) {
 }
 
 static const pagelook_words *clubd_page_put_words(clubd_page_desk *desk, int64_t now_utc) {
-    bool over = clubd_page_evening_over(desk->memory, now_utc);
+    bool over = clubd_page_evening_over(&desk->reads, desk->memory, now_utc);
     for (size_t index = 0; index < CLUBD_PAGE_SOURCES; index++) {
         desk->words[index] = clubd_page_sources[index];
         if (!desk->viewer) continue;
@@ -230,7 +205,7 @@ static pagelook_state clubd_page_asked(void *context, const pagelook_ask *ask, c
     clubd_page_desk *desk = context;
     if (!clubd_page_open(desk, ask, source)) return PAGELOOK_DENIED;
     uint64_t start = clubd_page_now(desk);
-    pagelook_state state = clubd_page_read(desk->memory, ask, source, answer);
+    pagelook_state state = clubd_page_read(&desk->reads, desk->memory, ask, source, answer);
     uint64_t micros = (clubd_page_now(desk) - start) * CLUB_MICROS;
     if (desk->slowest.name.len == 0 || micros > desk->slowest.micros) {
         desk->slowest.name = core_str_from_cstr(source->read->name);
@@ -269,7 +244,7 @@ static bool clubd_page_names(clubd_page_desk *desk, core_str_t names, core_str_t
     return clubd_page_after(names, after);
 }
 
-static bool clubd_page_begin(void *context, const pageserve_ask *ask) {
+bool clubd_page_begin(void *context, const pageserve_ask *ask) {
     clubd_page_desk *desk = context;
     const pagelook_asks asks = {.context = desk, .read = clubd_page_asked};
     core_str_t path = ask->address;
@@ -301,33 +276,18 @@ void clubd_page_drop(void *context) {
     pagelook_drop(&desk->look);
 }
 
-static core_str_t clubd_page_name(void *context) {
+core_str_t clubd_page_name(void *context) {
     const clubd_page_desk *desk = context;
     return desk->name;
 }
 
-static pageserve_read clubd_page_slowest(void *context) {
+pageserve_read clubd_page_slowest(void *context) {
     const clubd_page_desk *desk = context;
     return desk->slowest;
 }
 
-static const pageserve_file clubd_page_files[] = {
+const pageserve_file clubd_page_files[CLUBD_PAGE_FILES] = {
     {.name = "club.js", .type = "text/javascript; charset=utf-8", .bytes = clubd_club_script, .len = CLUBD_CLUB_SCRIPT_BYTES},
     {.name = "club.css", .type = "text/css; charset=utf-8", .bytes = clubd_club_style, .len = CLUBD_CLUB_STYLE_BYTES},
     {.name = "emoji.js", .type = "text/javascript; charset=utf-8", .bytes = clubd_club_emoji, .len = CLUBD_CLUB_EMOJI_BYTES},
-};
-
-const root_club_page clubd_app_page = {
-    .asks = {.context = &clubd_page_place, .person = clubd_page_person, .begin = clubd_page_begin, .step = clubd_page_step,
-             .drop = clubd_page_drop, .page_name = clubd_page_name, .slowest_read = clubd_page_slowest},
-    .told = clubd_page_told,
-    .owned = clubd_page_owned,
-    .need_of = clubd_page_need_of,
-    .switched = &clubd_blocks_page,
-    .shell = {.bytes = clubd_club_page, .len = CLUBD_CLUB_SHELL_BYTES},
-    .files = clubd_page_files,
-    .file_count = sizeof clubd_page_files / sizeof clubd_page_files[0],
-    .files_mark = "000000000000",
-    .base_offset_s = CLUB_UTC_OFFSET_S,
-    .viewers = true,
 };

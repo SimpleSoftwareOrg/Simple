@@ -19,7 +19,6 @@ c_library(
         "//apps/club/app:app",
         "//apps/club/clubd/plan:plan",
         "//apps/club/face/deeds:deeds",
-        "//apps/club/screens:screens",
         "//lib/fmt/eutime:eutime",
         "//lib/fmt/jw:jw",
         "//lib/fmt/sha256:sha256",
@@ -32,6 +31,7 @@ c_library(
     ],
     exported_deps = [
         "//apps/club/clubd/press_ask:press_ask",
+        "//apps/club/screens:screens",
         "//lib/base/core:core",
         "//lib/drv/pageserve:pageserve",
         "//lib/drv/rootsetup:rootsetup",

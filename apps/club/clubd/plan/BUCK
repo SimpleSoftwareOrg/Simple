@@ -11,8 +11,6 @@ c_library(
         "//lib/fmt/eutime:eutime",
         "//systems/money/money/view_month:view_month",
         "//lib/view/words:words",
-        "//systems/venue/calendar/calendar_view:calendar_view",
-        "//systems/venue/staff/view_shifts:view_shifts",
     ],
     exported_deps = [
         "//apps/club/face:pages",
@@ -30,9 +28,11 @@ c_library(
         "//lib/view/screenfile:screenfile",
         "//lib/view/screenfile/shelf:shelf",
         "//systems/front/system:needs",
+        "//systems/venue/calendar/calendar_view:calendar_view",
         "//systems/venue/people/people:people",
         "//systems/venue/shared/venue_calendar:venue_calendar",
         "//systems/venue/shared/venue_people:venue_people",
+        "//systems/venue/staff/view_shifts:view_shifts",
     ],
     visibility = ["//apps/club/clubd/..."],
 )
