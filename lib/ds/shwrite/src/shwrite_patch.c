@@ -135,8 +135,9 @@ static core_str_t strip_prefix(core_str_t name, bool letters) {
 static bool read_names(shwrite_work *work, patch_run *run) {
     shwrite_line first = {0};
     shwrite_line second = {0};
-    (void)shwrite_line_next(run->input, &run->pos, &first);
-    (void)shwrite_line_next(run->input, &run->pos, &second);
+    if (!shwrite_line_next(run->input, &run->pos, &first) || !shwrite_line_next(run->input, &run->pos, &second)) {
+        return refuse_lost(work, run->line_num);
+    }
     core_str_t one = shwrite_behind(strip_nl(first.text), NAME_MARK);
     core_str_t two = shwrite_behind(strip_nl(second.text), NAME_MARK);
     if (shwrite_begins(one, '"')) return refuse_quoted(work, run->line_num);
@@ -351,7 +352,7 @@ static bool handle_hunk(shwrite_work *work, patch_run *run) {
     size_t scan = run->pos;
     shwrite_line line = {0};
     bool matched = false;
-    (void)shwrite_line_next(run->input, &scan, &line);
+    if (!shwrite_line_next(run->input, &scan, &line)) return refuse_lost(work, run->line_num);
     if (!shwrite_hunk_head(strip_nl(line.text), run->line_num, &hunk, &matched)) {
         return refuse_line(work, run->line_num, "line ", " of the patch is no hunk head; write @@ -LINE,COUNT +LINE,COUNT @@");
     }
@@ -395,7 +396,7 @@ static bool step_meta_or_skip(shwrite_work *work, patch_run *run, core_str_t str
 static bool step_section(shwrite_work *work, patch_run *run) {
     size_t scan = run->pos;
     shwrite_line line = {0};
-    (void)shwrite_line_next(run->input, &scan, &line);
+    if (!shwrite_line_next(run->input, &scan, &line)) return refuse_lost(work, run->line_num);
     core_str_t stripped = strip_nl(line.text);
     if (shwrite_is(stripped, "-- ")) {
         if (!check_signature(work, run, scan)) return false;
@@ -413,7 +414,7 @@ static bool step_section(shwrite_work *work, patch_run *run) {
 static bool take_git_header(shwrite_work *work, patch_run *run) {
     if (!core_str_starts_with(shwrite_behind(run->input, run->pos), core_str_from_cstr(git_header))) return true;
     shwrite_line line = {0};
-    (void)shwrite_line_next(run->input, &run->pos, &line);
+    if (!shwrite_line_next(run->input, &run->pos, &line)) return refuse_lost(work, run->line_num);
     core_str_t whole = shwrite_behind(strip_nl(line.text), sizeof git_header - 1u);
     if (shwrite_begins(whole, '"')) return refuse_quoted(work, run->line_num);
     run->flags.whole = whole;
@@ -455,7 +456,7 @@ static bool say_done(shwrite_work *work, const patch_run *run) {
 
 static bool step_front(shwrite_work *work, patch_run *run) {
     shwrite_line line = {0};
-    (void)shwrite_line_next(run->input, &run->pos, &line);
+    if (!shwrite_line_next(run->input, &run->pos, &line)) return refuse_lost(work, run->line_num);
     core_str_t stripped = strip_nl(line.text);
     if (core_str_starts_with(stripped, core_str_from_cstr("@@ -"))) return refuse_lost(work, run->line_num);
     if (is_binary_pair(stripped)) return refuse_binary(work, run->line_num);

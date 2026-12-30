@@ -71,7 +71,7 @@ static findingform_reason take_line(findingform_cursor *cursor, findingform *for
     core_str_t name;
     core_str_t rest;
     if (cursor->number == 1u) return findingform_is(cursor->line, "reading 1") ? FINDINGFORM_FINE : FINDINGFORM_BAD_VERSION;
-    (void)findingform_split(cursor->line, &name, &rest);
+    core_str_halve(cursor->line, core_str_from_cstr(" "), &name, &rest);
     findingform_word word = word_of(name);
     if (word == FINDINGFORM_WORDS) return FINDINGFORM_UNKNOWN_WORD;
     if (word == FINDINGFORM_WORD_END) return take_end(cursor, rest, form);

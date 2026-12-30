@@ -84,6 +84,7 @@ void shtext_put_number(shtext_run *run, uint64_t number, size_t width);
 __attribute__((warn_unused_result)) size_t shtext_number_width(uint64_t number);
 
 __attribute__((warn_unused_result)) bool shtext_options(shtext_run *run);
+void shtext_input_for_none(shtext_run *run);
 __attribute__((warn_unused_result)) bool shtext_is_plain_files(shtext_run *run);
 __attribute__((warn_unused_result)) core_str_t shtext_norm_path(core_str_t place, core_str_t path);
 void shtext_open_file(shtext_run *run);

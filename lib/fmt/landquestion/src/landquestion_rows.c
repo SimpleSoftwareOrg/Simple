@@ -99,7 +99,7 @@ static landquestion_refusal landquestion_end_check(core_str_t rest) {
     if (rest.len == 0u) {
         return LANDQUESTION_FINE;
     }
-    (void)landquestion_line_next(&rest, &line);
+    core_str_halve(rest, core_str_from_cstr("\n"), &line, NULL);
     return landquestion_row_of(line) < LANDQUESTION_ROWS ? LANDQUESTION_LINE_TWICE : LANDQUESTION_TEXT_AFTER_END;
 }
 

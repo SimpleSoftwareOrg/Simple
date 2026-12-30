@@ -62,10 +62,13 @@ bool shtext_options(shtext_run *run) {
     return true;
 }
 
+void shtext_input_for_none(shtext_run *run) {
+    if (run->file_count != 0) return;
+    run->call.memory->files[0].path = core_str_from_cstr("-");
+    run->file_count = 1;
+}
+
 bool shtext_is_plain_files(shtext_run *run) {
-    if (run->file_count == 0) {
-        run->call.memory->files[0].path = core_str_from_cstr("-");
-        run->file_count = 1;
-    }
+    shtext_input_for_none(run);
     return true;
 }

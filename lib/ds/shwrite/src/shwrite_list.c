@@ -21,20 +21,14 @@ static shwrite_change *store_slot(shwrite_list *list, shwrite_kind kind, core_st
     return change;
 }
 
+static bool may_add(shwrite_work *work, core_str_t path) {
+    if (shwrite_find_change(work->list, path) != NULL) return shwrite_refuse_path(work, path, " stands twice");
+    if (work->list->count == SHWRITE_CHANGES) return shwrite_refuse(work, "more than 512 files");
+    return (path.len != 0 && path.len <= TREEROWS_PATH_MOST) || shwrite_refuse_path(work, path, " is no path");
+}
+
 shwrite_change *shwrite_add(shwrite_work *work, shwrite_kind kind, core_str_t path) {
-    if (shwrite_find_change(work->list, path) != NULL) {
-        (void)shwrite_refuse_path(work, path, " stands twice");
-        return NULL;
-    }
-    if (work->list->count == SHWRITE_CHANGES) {
-        (void)shwrite_refuse(work, "more than 512 files");
-        return NULL;
-    }
-    if (path.len == 0 || path.len > TREEROWS_PATH_MOST) {
-        (void)shwrite_refuse_path(work, path, " is no path");
-        return NULL;
-    }
-    return store_slot(work->list, kind, path);
+    return may_add(work, path) ? store_slot(work->list, kind, path) : NULL;
 }
 
 static bool refuse_parent_file(shwrite_work *work, core_str_t path, core_str_t parent) {
@@ -79,12 +73,11 @@ static bool check_change(shwrite_work *work, const shwrite_change *change) {
     return true;
 }
 
-bool shwrite_settle(shwrite_work *work) {
-    if (core_buf_overflow(&work->list->made)) return shwrite_refuse(work, "more than 16 MiB");
-    for (size_t index = 0; index < work->list->count; index++) {
-        if (!check_change(work, &work->list->changes[index])) return false;
+void shwrite_settle(shwrite_work *work) {
+    bool fits = !core_buf_overflow(&work->list->made) || shwrite_refuse(work, "more than 16 MiB");
+    for (size_t index = 0; fits && index < work->list->count; index++) {
+        fits = check_change(work, &work->list->changes[index]);
     }
-    return true;
 }
 
 core_str_t shwrite_made_from(const shwrite_list *list, size_t start) {

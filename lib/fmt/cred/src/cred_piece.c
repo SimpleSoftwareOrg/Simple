@@ -6,33 +6,34 @@
 
 enum { ESCAPE_BYTES = 6, FIRST_VISIBLE = 0x21, LAST_VISIBLE = 0x7E };
 
-static unsigned char escaped_symbol(core_str_t text, uint64_t offset, uint64_t *used) {
+static cred_symbol escaped_symbol(core_str_t text, uint64_t offset) {
+    cred_symbol symbol = {.bytes = 1, .value = 0};
     unsigned value = 0;
     if (text.len - offset < CRED_SHORT_ESCAPE_BYTES) {
-        *used = 1;
-        return 0;
+        return symbol;
     }
-    *used = CRED_SHORT_ESCAPE_BYTES;
+    symbol.bytes = CRED_SHORT_ESCAPE_BYTES;
     if (text.ptr[offset + 1] != 'u') {
-        return strchr("\"\\/", text.ptr[offset + 1]) != NULL ? (unsigned char)text.ptr[offset + 1] : 0;
+        symbol.value = strchr("\"\\/", text.ptr[offset + 1]) != NULL ? (unsigned char)text.ptr[offset + 1] : 0;
+        return symbol;
     }
     for (uint64_t index = CRED_ESCAPE_DIGITS_FROM; index < ESCAPE_BYTES && offset + index < text.len; index++) {
         int digit = core_parse_hex_nibble(text.ptr[offset + index]);
         if (digit < 0) {
-            return 0;
+            return symbol;
         }
         value = value * CRED_HEX_BASE + (unsigned)digit;
-        *used = index + 1;
+        symbol.bytes = index + 1;
     }
-    return *used == ESCAPE_BYTES && value >= FIRST_VISIBLE && value <= LAST_VISIBLE ? value & UINT8_MAX : 0;
+    symbol.value = symbol.bytes == ESCAPE_BYTES && value >= FIRST_VISIBLE && value <= LAST_VISIBLE ? value & UINT8_MAX : 0;
+    return symbol;
 }
 
-unsigned char cred_decoded_symbol(core_str_t text, uint64_t offset, uint64_t *used) {
+cred_symbol cred_symbol_at(core_str_t text, uint64_t offset) {
     if (text.ptr[offset] == '\\') {
-        return escaped_symbol(text, offset, used);
+        return escaped_symbol(text, offset);
     }
-    *used = 1;
-    return (unsigned char)text.ptr[offset];
+    return (cred_symbol){.bytes = 1, .value = (unsigned char)text.ptr[offset]};
 }
 
 static bool decimal_symbol(unsigned char symbol) {
@@ -64,18 +65,15 @@ bool cred_piece_read(cred_piece *piece, core_str_t returned) {
     }
     piece->text = returned;
     while (offset < returned.len) {
-        uint64_t used = 0;
-        (void)cred_decoded_symbol(returned, offset, &used);
         piece->offset[piece->symbols] = core_at_most_u8(offset, UINT8_MAX);
         piece->symbols++;
-        offset += used;
+        offset += cred_symbol_at(returned, offset).bytes;
     }
     return true;
 }
 
 static unsigned char piece_symbol(const cred_piece *piece, uint64_t index) {
-    uint64_t used = 0;
-    return cred_decoded_symbol(piece->text, piece->offset[index], &used);
+    return cred_symbol_at(piece->text, piece->offset[index]).value;
 }
 
 static bool run_reaches_minimum(cred_run *run, unsigned char symbol) {
@@ -125,11 +123,11 @@ static bool decoded_equal(core_str_t text, core_str_t secret) {
     uint64_t offset = 0;
     uint64_t matched = 0;
     while (matched < secret.len && offset < text.len) {
-        uint64_t used = 0;
-        if (cred_decoded_symbol(text, offset, &used) != (unsigned char)secret.ptr[matched]) {
+        cred_symbol symbol = cred_symbol_at(text, offset);
+        if (symbol.value != (unsigned char)secret.ptr[matched]) {
             return false;
         }
-        offset += used;
+        offset += symbol.bytes;
         matched++;
     }
     return matched == secret.len && offset == text.len;
