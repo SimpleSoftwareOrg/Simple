@@ -4,6 +4,7 @@
 
 #include "apps/factory/starter/starter.h"
 #include "lib/base/core/parse.h"
+#include "lib/io/posix_signal/posix_signal.h"
 
 enum {
     MOST_MS = 500,
@@ -25,8 +26,6 @@ static const char usage[] =
     "                          [--system NAME]... [-- WORD...]\n"
     "       starter FOLDER status | back | freeze | thaw | lift | take DIGEST\n";
 
-extern void (*sigset(int32_t number, void (*handler)(int32_t)))(int32_t);
-
 static volatile sig_atomic_t stop_asked;
 
 static void on_signal(int32_t number) {
@@ -39,8 +38,8 @@ static void on_lost_output(int32_t number) {
 }
 
 static bool take_signals(void) {
-    if (sigset(SIGTERM, on_signal) == SIG_ERR || sigset(SIGINT, on_signal) == SIG_ERR) return false;
-    return sigset(SIGPIPE, on_lost_output) != SIG_ERR;
+    if (!posix_signal_catch(SIGTERM, on_signal) || !posix_signal_catch(SIGINT, on_signal)) return false;
+    return posix_signal_catch(SIGPIPE, on_lost_output);
 }
 
 static uint64_t *time_of(starter_times *times, const char *word) {

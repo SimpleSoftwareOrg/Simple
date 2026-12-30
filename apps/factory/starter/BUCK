@@ -32,7 +32,7 @@ c_library(
         "src/starter_shelf.h",
         "starter.h",
     ],
-    deps = ["//lib/fmt/sha256:sha256"],
+    deps = ["//lib/fmt/sha256:sha256", "//lib/io/posix_signal:posix_signal"],
     exported_deps = [
         ":rules",
         "//lib/drv/verstore:verstore",

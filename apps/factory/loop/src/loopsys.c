@@ -8,8 +8,7 @@
 
 #include "apps/factory/loop/read/looptext.h"
 #include "apps/factory/loop/src/loopsys_parts.h"
-
-extern void (*sigset(int32_t number, void (*handler)(int32_t)))(int32_t);
+#include "lib/io/posix_signal/posix_signal.h"
 
 enum { LOOPSYS_STAMP_BYTES = 64, LOOPSYS_MILLI = 1000, LOOPSYS_HOME_MOST = 900, LOOPSYS_HOME_MODE = 0700, LOOPSYS_ONE_TRY = 1 };
 
@@ -21,7 +20,7 @@ static void loopsys_on_signal(int32_t number) {
 }
 
 bool loopsys_catch_signals(void) {
-    return sigset(SIGTERM, loopsys_on_signal) != SIG_ERR && sigset(SIGINT, loopsys_on_signal) != SIG_ERR;
+    return posix_signal_catch(SIGTERM, loopsys_on_signal) && posix_signal_catch(SIGINT, loopsys_on_signal);
 }
 
 int32_t loopsys_narrow(int64_t number) {
