@@ -216,6 +216,17 @@ static void t_nobody_sees_the_running_shift_of_another(ctest_t *test) {
     CHECK(test, !face_day_kit_says("Paper Moon") && !face_day_kit_says(test_still));
 }
 
+static void t_a_closed_page_of_the_nights_takes_the_link_and_not_the_event(ctest_t *test) {
+    face_day_kit *kit = test_at_eight("tonight");
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_says("night/2027-01-14"));
+    test_leads(test);
+    kit = test_at_eight("tonight");
+    kit->closed_page = "/night/{night}";
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+    test_leads(test);
+    CHECK(test, !face_day_kit_says("/night/2027") && !face_day_kit_says("night:2027"));
+}
+
 CTEST_SUITE("face_day_running", {"a_shift_that_still_runs_is_the_first_of_my_shifts", t_a_shift_that_still_runs_is_the_first_of_my_shifts},
             {"a_shift_is_marked_only_while_it_runs_after_seven", t_a_shift_is_marked_only_while_it_runs_after_seven},
             {"a_page_with_tonight_tells_the_running_shift_once", t_a_page_with_tonight_tells_the_running_shift_once},
@@ -230,4 +241,5 @@ CTEST_SUITE("face_day_running", {"a_shift_that_still_runs_is_the_first_of_my_shi
             {"tonight_without_a_next_event_says_it_once", t_tonight_without_a_next_event_says_it_once},
             {"the_page_of_an_empty_night_keeps_the_whole_sentence", t_the_page_of_an_empty_night_keeps_the_whole_sentence},
             {"a_cancelled_evening_reads_as_before", t_a_cancelled_evening_reads_as_before},
+            {"a_closed_page_of_the_nights_takes_the_link_and_not_the_event", t_a_closed_page_of_the_nights_takes_the_link_and_not_the_event},
             {"nobody_sees_the_running_shift_of_another", t_nobody_sees_the_running_shift_of_another})

@@ -347,6 +347,25 @@ static const words_case words_other[] = {
      "06:00|Cancelled|You work: barman, 22:00 to 06:00|This event is cancelled."},
 };
 
+static const words_case words_closed[] = {
+    {"tonight",
+     "\"events_count\":1,\"lead\":[{\"like\":\"lead\",\"end_at\":\"2026-12-05T11:30\",\"to_night\":null,"
+     "\"from_before\":true,\"begun\":true,\"wait_hours_count\":null,\"wait_minutes_count\":null,\"more_count\":2,"
+     "\"my_state\":\"none\"}],\"events\":[{\"like\":\"event\",\"leads\":true}]",
+     "Since Friday 4 December, 22:00|Velvet|Open until 11:30. 2 more events tonight.|You do not work "
+     "tonight."},
+    {"tonight",
+     "\"events_count\":1,\"lead\":[{\"like\":\"lead\",\"to_night\":null}],\"events\":[{\"like\":\"event\",\"leads\":true}]",
+     "Friday 4 December, 22:00 to 06:00|Velvet|Opens in 10 h|You: barman, 22:00 to 06:00."},
+    {"tonight",
+     "\"next_title\":\"Late Velvet\",\"next_day\":\"2027-01-22\",\"next_other_year\":false,\"next_in_days_count\":6,"
+     "\"lead\":[{\"like\":\"next\",\"to_night\":null}]",
+     "No event tonight. Next: Friday 22 January, 21:30 to 03:00|Late Velvet|In 6 days"},
+    {"tonight",
+     "\"lead\":[{\"like\":\"none\"}]",
+     "No event tonight."},
+};
+
 static void words_check(ctest_t *test, const words_case *cases, size_t count) {
     for (size_t index = 0; index < count; index++) {
         const screenfile_block *block = face_day_kit_read(cases[index].block, SCREENFILE_WIDE);
@@ -389,6 +408,10 @@ static void t_the_other_events_of_tonight(ctest_t *test) {
     words_check(test, words_other, sizeof words_other / sizeof words_other[0]);
 }
 
+static void t_a_closed_page_of_the_nights_hides_no_event(ctest_t *test) {
+    words_check(test, words_closed, sizeof words_closed / sizeof words_closed[0]);
+}
+
 CTEST_SUITE("face_night_words",
             {"the_line_of_tonight_s_event", t_the_line_of_tonight_s_event},
             {"nothing_left_tonight_names_the_next_event", t_nothing_left_tonight_names_the_next_event},
@@ -397,4 +420,5 @@ CTEST_SUITE("face_night_words",
             {"events_left_out_are_said", t_events_left_out_are_said},
             {"a_night_has_only_cards_with_something_in_them", t_a_night_has_only_cards_with_something_in_them},
             {"a_night_without_an_event_names_the_next_one", t_a_night_without_an_event_names_the_next_one},
-            {"the_other_events_of_tonight", t_the_other_events_of_tonight})
+            {"the_other_events_of_tonight", t_the_other_events_of_tonight},
+            {"a_closed_page_of_the_nights_hides_no_event", t_a_closed_page_of_the_nights_hides_no_event})
