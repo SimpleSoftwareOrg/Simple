@@ -46,15 +46,15 @@ static size_t put_since(const money_ledger_shared_ledger *ledger, uint32_t slot,
     uint32_t first = previous == NO_SLOT ? 0 : previous + 1u;
     uint32_t left_out = previous == NO_SLOT ? 0 : ledger->counts[ledger->order[previous] - ENTRY_SLOTS].correction_entry;
     window_sums sums = add_window(ledger, first, slot, left_out);
-    size_t used = model_put_str(out, 0, " | since ");
-    if (previous == NO_SLOT) used = model_put_str(out, used, "the start: in ");
-    else used = model_put_str(out, model_put_u64(out, model_put_str(out, used, "count "), (uint64_t)(ledger->order[previous] - ENTRY_SLOTS) + 1u), ": in ");
+    size_t used = cash_put_str(out, 0, " | since ");
+    if (previous == NO_SLOT) used = cash_put_str(out, used, "the start: in ");
+    else used = cash_put_str(out, cash_put_u64(out, cash_put_str(out, used, "count "), (uint64_t)(ledger->order[previous] - ENTRY_SLOTS) + 1u), ": in ");
     used = model_cents(out, used, sums.in_cents);
-    used = model_put_str(out, used, ", out ");
+    used = cash_put_str(out, used, ", out ");
     used = model_cents(out, used, sums.out_cents);
-    used = model_put_u64(out, model_put_str(out, used, " in "), sums.entries);
-    used = model_put_str(out, used, sums.entries == 1u ? " entry" : " entries");
-    if (sums.voided > 0) used = model_put_str(out, model_put_u64(out, model_put_str(out, used, " ("), sums.voided), " voided)");
+    used = cash_put_u64(out, cash_put_str(out, used, " in "), sums.entries);
+    used = cash_put_str(out, used, sums.entries == 1u ? " entry" : " entries");
+    if (sums.voided > 0) used = cash_put_str(out, cash_put_u64(out, cash_put_str(out, used, " ("), sums.voided), " voided)");
     return used;
 }
 
@@ -64,12 +64,12 @@ static void check_count(const model_state *state, uint32_t slot, const char *lin
     int64_t book = model_balance_before(state->ledger, slot);
     int64_t difference = (int64_t)state->ledger->counts[count].counted_cents - book;
     size_t since;
-    used = model_put_str(want, model_put_u64(want, model_put_str(want, used, " count "), count + 1u), ": counted ");
+    used = cash_put_str(want, cash_put_u64(want, cash_put_str(want, used, " count "), count + 1u), ": counted ");
     used = model_cents(want, used, state->ledger->counts[count].counted_cents);
     view_cash_books_model_require((size_t)(stop - line) >= used && memcmp(line, want, used) == 0);
-    used = model_put_str(want, 0, " | book ");
+    used = cash_put_str(want, 0, " | book ");
     used = model_cents(want, used, book);
-    used = model_put_str(want, used, difference < 0 ? " | difference " : " | difference +");
+    used = cash_put_str(want, used, difference < 0 ? " | difference " : " | difference +");
     used = model_cents(want, used, difference);
     want[used] = 0;
     view_cash_books_model_require(strstr(line, want) != NULL);
@@ -78,20 +78,20 @@ static void check_count(const model_state *state, uint32_t slot, const char *lin
 }
 
 static size_t put_header(const money_answered_cash_books *answered) {
-    size_t used = model_put_u64(expected, 0, model_chosen.matched);
-    used = model_put_str(expected, used, model_chosen.matched == 1u ? " count from " : " counts from ");
+    size_t used = cash_put_u64(expected, 0, model_chosen.matched);
+    used = cash_put_str(expected, used, model_chosen.matched == 1u ? " count from " : " counts from ");
     used = view_cash_books_model_date(expected, used, answered->first_night);
-    used = model_put_str(expected, used, " to ");
+    used = cash_put_str(expected, used, " to ");
     used = view_cash_books_model_date(expected, used, answered->last_night);
-    return model_put_str(expected, used, ". Amounts in EUR.\n");
+    return cash_put_str(expected, used, ". Amounts in EUR.\n");
 }
 
 static void check_empty(const money_answered_cash_books *answered, core_str_t text) {
-    size_t used = model_put_str(expected, 0, "No counts from ");
+    size_t used = cash_put_str(expected, 0, "No counts from ");
     used = view_cash_books_model_date(expected, used, answered->first_night);
-    used = model_put_str(expected, used, " to ");
+    used = cash_put_str(expected, used, " to ");
     used = view_cash_books_model_date(expected, used, answered->last_night);
-    used = model_put_str(expected, used, ".\n");
+    used = cash_put_str(expected, used, ".\n");
     view_cash_books_model_require(text.len == used && memcmp(text.ptr, expected, used) == 0);
 }
 
@@ -121,9 +121,9 @@ static parsed check_lines(const model_state *state, const money_answered_cash_bo
 static void check_cut(const money_answered_cash_books *answered, core_str_t text, size_t start, uint32_t shown) {
     uint64_t next = (uint64_t)answered->offset + shown;
     uint64_t left = model_chosen.matched > next ? model_chosen.matched - next : 0;
-    size_t used = model_put_u64(expected, 0, left);
-    used = model_put_str(expected, used, left == 1u ? " more count not shown; call again with offset " : " more counts not shown; call again with offset ");
-    used = model_put_str(expected, model_put_u64(expected, used, next), " to see them.\n");
+    size_t used = cash_put_u64(expected, 0, left);
+    used = cash_put_str(expected, used, left == 1u ? " more count not shown; call again with offset " : " more counts not shown; call again with offset ");
+    used = cash_put_str(expected, cash_put_u64(expected, used, next), " to see them.\n");
     if (left == 0) {
         view_cash_books_model_require(start == text.len);
         view_cash_books_model_require(answered->offset >= model_chosen.matched || shown == model_chosen.matched - answered->offset);
