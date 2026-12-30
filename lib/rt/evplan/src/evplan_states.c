@@ -18,8 +18,11 @@ static uint16_t match_in(const evplan_instance *instance, const char *name, uint
     uint16_t found = EVPLAN_NONE;
     for (uint16_t selector = 0; selector < selectors_of(instance->module); selector++) {
         if (!evplan_same_name(instance->module->selectors[selector].name, name)) continue;
-        if (*matches == 0) found = (uint16_t)(instance->first_selector + selector);
-        *matches = (uint16_t)(*matches + 1u);
+        if (*matches == 0) {
+            found = instance->first_selector;
+            found += selector;
+        }
+        (*matches)++;
     }
     return found;
 }

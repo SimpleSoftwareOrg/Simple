@@ -78,7 +78,7 @@ static bool head_parts_true(const edgekit_form *form, const edgekit_outcome *out
 
 bool edgekit_parts_true(const edgekit_case *item, const edgekit_outcome *outcome) {
     const edgekit_form *form = &edgekit_forms[item->form];
-    core_str_t token = edgekit_token_text((edgekit_token)item->token);
+    core_str_t token = edgekit_token_text(item->token);
     if (!part_is(outcome->path, path_of(form)) || !part_is(outcome->kid, claim_of(token, CLAIMS_HEADER, "kid"))) {
         return false;
     }
@@ -115,5 +115,5 @@ bool edgekit_secret_absent(core_str_t token, const unsigned char *bytes, size_t 
 }
 
 bool edgekit_run_case(const edgekit_case *item, edgekit_outcome *outcome) {
-    return edgekit_build_case(item) && edgekit_run(outcome) != (edge_rc)3;
+    return edgekit_build_case(item) && (uint32_t)edgekit_run(outcome) != 3u;
 }

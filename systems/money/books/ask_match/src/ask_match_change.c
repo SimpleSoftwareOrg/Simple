@@ -56,8 +56,9 @@ static void ask_match_id(const ask_match_run *run, const args_field *field, uint
 
 static void ask_match_void_reason(const ask_match_run *run, uint8_t *reason) {
     argpick_choice choice = {.words = &ask_match_void_reasons};
+    uint8_t picked = 0;
     if (argpick_exact_word(run->reader, &ask_match_void_reason_field, &choice) != ARGS_GIVEN) return;
-    *reason = (uint8_t)(choice.choice + BOOKS_VOID_DUPLICATE);
+    if (core_narrow_u8(choice.choice + BOOKS_VOID_DUPLICATE, &picked)) *reason = picked;
 }
 
 static void ask_match_target(const ask_match_run *run, uint32_t line, uint32_t statement, books_void *request) {

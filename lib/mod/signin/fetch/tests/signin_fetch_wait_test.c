@@ -60,13 +60,13 @@ static void t_a_call_in_flight_at_a_restart_ends_on_its_unknown_done(ctest_t *te
 
 static void t_a_wait_with_no_answer_ends_at_its_deadline(ctest_t *test) {
     CHECK(test, signin_fetch_bench_begin());
-    CHECK_EQ_U64(test, signin_fetch_bench_ticks_until_ended(40), 31);
+    CHECK_EQ_U64(test, signin_fetch_end_ticks(40), 31);
     CHECK_EQ_U64(test, book()->ended, 1);
     CHECK_EQ_U64(test, book()->last_ended.outcome, OUTCALL_OUTCOME_LOST);
     CHECK_EQ_U64(test, signin_fetch_bench_pace()->failures, 1);
     CHECK_EQ_U64(test, signin_fetch_bench_pace()->failure_age_s, 0);
     CHECK_EQ_U64(test, signin_fetch_bench_pace()->start_age_s, 31);
-    CHECK_EQ_U64(test, signin_fetch_bench_ticks_until_started(100), 29);
+    CHECK_EQ_U64(test, signin_fetch_start_ticks(100), 29);
     CHECK_EQ_U64(test, book()->last_started.reason, SIGNIN_SCHEDULE);
     CHECK_EQ_U64(test, book()->last_started.call, 2);
 }
@@ -75,7 +75,7 @@ static void t_an_answer_after_the_wait_ended_changes_nothing(ctest_t *test) {
     uint64_t go_seq;
     CHECK(test, signin_fetch_bench_begin());
     go_seq = book()->last_go_seq;
-    CHECK_EQ_U64(test, signin_fetch_bench_ticks_until_ended(40), 31);
+    CHECK_EQ_U64(test, signin_fetch_end_ticks(40), 31);
     memcpy(&before, signin_fetch_bench_pace(), sizeof before);
     signin_fetch_doc_of(&doc, two_kids, 2);
     CHECK_EQ_I64(test, signin_fetch_bench_answer(200, doc.text, doc.bytes), EVTEST_OK);
@@ -157,13 +157,13 @@ static void t_a_refused_step_leaves_the_conversation_open(ctest_t *test) {
     CHECK_EQ_U64(test, signin_fetch_bench_keys()->store.n_keys, 0);
     CHECK_EQ_U64(test, signin_fetch_bench_calls()->count, 1);
     signin_fetch_bench_refuse(false);
-    CHECK_EQ_U64(test, signin_fetch_bench_ticks_until_ended(40), 31);
+    CHECK_EQ_U64(test, signin_fetch_end_ticks(40), 31);
     CHECK_EQ_U64(test, book()->ended, 1);
     CHECK_EQ_U64(test, book()->dones, 1);
     CHECK_EQ_U64(test, book()->last_ended.outcome, OUTCALL_OUTCOME_LOST);
     CHECK_EQ_U64(test, signin_fetch_bench_pace()->in_flight, 0);
-    CHECK_EQ_U64(test, signin_fetch_bench_ticks_until_started(100), 29);
-    CHECK_EQ_U64(test, signin_fetch_bench_ticks_until_ended(3), 0);
+    CHECK_EQ_U64(test, signin_fetch_start_ticks(100), 29);
+    CHECK_EQ_U64(test, signin_fetch_end_ticks(3), 0);
     CHECK_EQ_U64(test, book()->ended, 1);
 }
 

@@ -83,7 +83,12 @@ static uint32_t kept_slot(outside_money_sales *sales, uint32_t number) {
 
 static void receipt_set(outside_money_sales *sales, money_sales_receipt receipt) {
     uint32_t used = at_most(sales->n_nights, OUTSIDE_MONEY_SALES_NIGHTS_CAP);
-    if (receipt.status == MONEY_RECEIPT_VOID) receipt.cash_cents = receipt.card_cents = receipt.other_cents = receipt.tip_cents = 0;
+    if (receipt.status == MONEY_RECEIPT_VOID) {
+        receipt.cash_cents = 0;
+        receipt.card_cents = 0;
+        receipt.other_cents = 0;
+        receipt.tip_cents = 0;
+    }
     bool room = used < OUTSIDE_MONEY_SALES_NIGHTS_CAP || holds_night(sales->nights, used, receipt.night);
     if (!receipt_ok(&receipt) || !room) {
         sales->n_rejected = model_count_up(sales->n_rejected);
@@ -225,7 +230,8 @@ size_t model_open_receipts(const outside_money_sales *sales, uint32_t *out, size
     while (count < cap) {
         after = smallest_above(after, found);
         if (after == 0) break;
-        out[count++] = after;
+        out[count] = after;
+        count++;
     }
     return count;
 }

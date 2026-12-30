@@ -109,7 +109,7 @@ bool edgekit_read(const unsigned char *event, uint32_t len, edge_rc returned, ed
         write_answer(outcome);
     }
     if (!fine) {
-        outcome->returned = (edge_rc)BAD_RC;
+        outcome->returned = BAD_RC;
     }
     return fine;
 }

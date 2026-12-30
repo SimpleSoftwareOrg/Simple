@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/rt/evstep/src/evstep_internal.h"
 
 static bool refused(const evstep_work *work) {
@@ -36,7 +37,7 @@ static bool record_at(const evstep_work *work, uint32_t offset, rawfile_record *
 const evplan_ref *evstep_ref_at(const evplan *plan, uint32_t first, uint32_t index) {
     uint64_t position = (uint64_t)first + index;
     if (position > UINT32_MAX) return NULL;
-    return evplan_ref_at(plan, (uint32_t)position);
+    return evplan_ref_at(plan, core_at_most_u32(position, UINT32_MAX));
 }
 
 static void handle_all(evstep_work *work, const ev_head *head, const unsigned char *payload) {

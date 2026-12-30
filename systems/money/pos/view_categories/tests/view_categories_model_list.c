@@ -7,7 +7,8 @@ static size_t vcm_listed(vcm_model *model) {
     for (size_t index = 0; index < count; index++) {
         if (!items_category_describe(model->input.menu, model->ids[index], &info)) continue;
         if ((info.flags & POS_CATEGORY_FLAG_GONE) != 0u) continue;
-        model->ids[kept++] = model->ids[index];
+        model->ids[kept] = model->ids[index];
+        kept++;
     }
     return kept;
 }

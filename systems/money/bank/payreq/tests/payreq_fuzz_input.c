@@ -9,7 +9,11 @@
 enum { MILLION = 1000000, SMALL_IDS = 8, BYTE_BITS = 8 };
 
 uint8_t payreq_fuzz_byte(fuzz_reader *input) {
-    return input->place < input->size ? input->data[input->place++] : 0u;
+    uint8_t byte;
+    if (input->place >= input->size) return 0u;
+    byte = input->data[input->place];
+    input->place++;
+    return byte;
 }
 
 uint32_t fuzz_u32(fuzz_reader *input) {

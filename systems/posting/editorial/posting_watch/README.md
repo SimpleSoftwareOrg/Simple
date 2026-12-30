@@ -37,6 +37,7 @@ sends `"Failed: the posting tool is not available; nothing was changed.\n"`.
 | `posting_watch_where.c` | formatting and inline-or-blob rendering of `where` |
 
 Search bounds:
+- `where` lists every publication of a post: the first 16 from one pass over `PUBLICATIONS_CAP` (4096), each later one by a pass of its own (`publications_next_view`), at most 496 for one answer because the list ends at 512 rows; it then says `truncated=1`.
 - `posting_watch_prepare` runs one linear pass each over `POSTS_CAP` (2048), `PUBLICATIONS_CAP` (4096), `POSTING_ALERTS_CAP` (512), and `POSTING_WATCH_PLANNED_GROUPS` (272), plus `draft_join` over at most `EDITORIAL_CHANNELS_MAX` (16) channels and a single-pass count fill over `POSTING_ALERTS_CAP` and `PUBLICATIONS_CAP`.
 - `posting_watch_walk_next` steps linearly through `POSTING_ALERTS_CAP` (512), `POSTS_CAP` (2048), `PUBLICATIONS_CAP` (4096), and `POSTING_WATCH_PLANNED_GROUPS` (272), recorded in `alert_steps`, `post_steps`, `pub_steps`, and `planned_steps`.
 - `posting_watch_offer_alerts` runs one walk pass over those 6,928 places and offers each candidate to `posting_order_page_offer`; every pass is counted in `order.looked_at`.

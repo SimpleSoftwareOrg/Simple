@@ -62,9 +62,10 @@ typedef struct view_export_explaining {
 
 static void view_export_put_own_transfer(const view_export_explaining *explaining) {
     const view_export_inputs *reads = explaining->reads;
-    const books_bankbook_line_set *other_line;
     if (explaining->subject.kind == BOOKS_MEMBER_LINE) {
-        for (uint32_t other = 1; (other_line = bankbook_line_of(reads->book, other)) != NULL; other++) {
+        for (uint32_t other = 1;; other++) {
+            const books_bankbook_line_set *other_line = bankbook_line_of(reads->book, other);
+            if (other_line == NULL) break;
             if (other == explaining->subject.ref || !view_export_paired_line(reads, explaining->subject.ref, other)) continue;
             core_buf_put_str(explaining->text, core_str_from_cstr("own transfer "));
             view_export_put_account_text(explaining->text, reads->book, other_line->account);

@@ -84,19 +84,25 @@ const char *ask_bench_join(const char *first, const char *second) {
 
 static size_t put_escaped(char *slot, size_t used, unsigned char byte) {
     if (byte < CONTROL_BELOW) return used + (size_t)snprintf(slot + used, 8, "\\u%04x", byte);
-    if (byte == '"' || byte == '\\') slot[used++] = '\\';
-    slot[used++] = (char)byte;
+    if (byte == '"' || byte == '\\') {
+        slot[used] = '\\';
+        used++;
+    }
+    slot[used] = (char)byte;
+    used++;
     return used;
 }
 
 const char *ask_bench_quoted(const char *raw) {
     char *slot = ring_slot();
     size_t used = 0;
-    slot[used++] = '"';
+    slot[used] = '"';
+    used++;
     for (size_t index = 0; raw[index] != '\0' && used + 8u < ASK_BENCH_JOIN_BYTES; index++) {
         used = put_escaped(slot, used, (unsigned char)raw[index]);
     }
-    slot[used++] = '"';
+    slot[used] = '"';
+    used++;
     slot[used] = '\0';
     return slot;
 }

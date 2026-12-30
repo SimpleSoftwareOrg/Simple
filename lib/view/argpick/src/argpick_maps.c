@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/argpick/src/argpick_internal.h"
 
 typedef bool (*pair_key)(const argpick_map *map, core_str_t key, argpick_pair *pair);
@@ -55,7 +56,7 @@ static args_rc keep_pairs(const map_walk *walk, const map_rule *rule) {
         if (!read_pair(walk, rule, index, &pairs[index])) return argpick_broken(walk->reader);
     }
     walk->map->pairs = pairs;
-    walk->map->used = (uint32_t)count;
+    if (!core_narrow_u32(count, &walk->map->used)) return argpick_broken(walk->reader);
     return ARGS_GIVEN;
 }
 
@@ -81,8 +82,7 @@ static bool id_after(core_str_t key, size_t prefix, argpick_pair *pair) {
     core_str_t rest = {key.ptr + prefix, key.len - prefix};
     uint64_t number = 0;
     if (rest.ptr[0] == '0' || !argpick_digits(rest, ARGPICK_KEY_ID_DIGITS, UINT64_MAX, &number)) return false;
-    pair->number = (uint32_t)number;
-    return true;
+    return core_narrow_u32(number, &pair->number);
 }
 
 static int amount_word(core_str_t key, const char *word, argpick_pair *pair) {

@@ -61,7 +61,10 @@ static bool changed_body(d1_request_work *work, const outcall_go *event) {
     size_t len = 0;
     d1_arg_changed changed;
     memcpy(&changed, event->arg, sizeof changed);
-    if (changed.from_ms > 0 && (len = d1_request_key_text(changed.from_ms, key)) == 0) return false;
+    if (changed.from_ms > 0) {
+        len = d1_request_key_text(changed.from_ms, key);
+        if (len == 0) return false;
+    }
     d1_request_body_open(work, d1_request_statement(event->operation, 0));
     json_w_string(&work->writer, (core_str_t){key, len});
     json_w_string(&work->writer, (core_str_t){key, len});

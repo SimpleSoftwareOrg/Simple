@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/argnum/argnum.h"
 #include "lib/view/argpick/argpick.h"
 #include "systems/venue/staff/ask_labour/src/ask_labour_glue.h"
@@ -64,10 +65,10 @@ static void ask_labour_kind_and_hours(const ask_labour_run *run, ask_labour_cont
     argpick_choice choice = {.words = &ask_labour_kinds};
     uint16_t quarters = 0;
     args_rc given = argpick_exact_word(run->reader, &ask_labour_kind_field, &choice);
-    if (given == ARGS_GIVEN) args->values.kind = (uint8_t)(choice.choice + STAFF_KIND_PART_TIME);
+    if (given == ARGS_GIVEN) args->values.kind = core_at_most_u8((uint64_t)(choice.choice + STAFF_KIND_PART_TIME), STAFF_KIND_CIVIL);
     ask_labour_mark(args, given, ASK_LABOUR_GIVEN_KIND);
     given = argnum_daily_hours(run->reader, &ask_labour_daily_field, &quarters);
-    if (given == ARGS_GIVEN) args->values.daily_minutes = (uint16_t)(quarters * ASK_LABOUR_QUARTER_MINUTES);
+    if (given == ARGS_GIVEN) args->values.daily_minutes = core_at_most_u16((uint64_t)quarters * ASK_LABOUR_QUARTER_MINUTES, UINT16_MAX);
     ask_labour_mark(args, given, ASK_LABOUR_GIVEN_DAILY);
 }
 

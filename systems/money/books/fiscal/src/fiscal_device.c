@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/books/fiscal/src/fiscal_glue.h"
 
 static void take_code(char *field, uint8_t *length, const char *given, uint8_t given_len) {
@@ -110,7 +111,7 @@ static void set_device(ev_out *out, const fiscal_book *book, const books_monthen
         fiscal_answer(out, asked, BOOKS_OUTCOME_UNCHANGED, 0);
         return;
     }
-    if (held == NULL) record.device = (uint8_t)(fiscal_devices_used(book) + 1u);
+    if (held == NULL && !core_narrow_u8(fiscal_devices_used(book) + 1u, &record.device)) return;
     asked->device = record.device;
     if (!fiscal_emit_device_set(out, &record)) return;
     fiscal_answer(out, asked, BOOKS_OUTCOME_DONE, 0);

@@ -142,8 +142,8 @@ bool edgekit_build(const edgekit_form *form, edgekit_token token) {
 }
 
 bool edgekit_build_case(const edgekit_case *item) {
-    if (item->form >= edgekit_form_count || !edgekit_setup((edgekit_variant)item->variant, item->mode)) {
+    if (item->form >= edgekit_form_count || !edgekit_setup(item->variant, item->mode)) {
         return false;
     }
-    return edgekit_build(&edgekit_forms[item->form], (edgekit_token)item->token);
+    return edgekit_build(&edgekit_forms[item->form], item->token);
 }

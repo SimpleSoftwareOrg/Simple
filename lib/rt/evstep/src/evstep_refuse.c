@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/rt/evstep/src/evstep_internal.h"
 
 enum { RECORDS_OF_REFUSED_STEP = 2 };
@@ -48,7 +49,7 @@ static ev_step_refused refusal_payload(const evstep_work *work, const evstep_inp
     memset(&refusal, 0, sizeof refusal);
     refusal.at_seq = work->fault.at_seq;
     refusal.origin_seq = input->origin == NULL ? 0 : input->origin->seq;
-    refusal.reason = (uint16_t)work->fault.reason;
+    refusal.reason = core_at_most_u16(work->fault.reason, UINT16_MAX);
     refusal.module = work->fault.instance;
     refusal.kind = work->fault.kind;
     refusal.emit_kind = work->fault.emit_kind;

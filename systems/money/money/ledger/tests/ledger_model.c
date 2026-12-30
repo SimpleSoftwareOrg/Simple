@@ -18,7 +18,8 @@ typedef struct model_ask {
 static bench_record *model_push(model_output *output, uint16_t kind, const void *fixed, uint32_t bytes) {
     bench_record *record;
     if (output->count >= BENCH_RECORDS) return NULL;
-    record = &output->record[output->count++];
+    record = &output->record[output->count];
+    output->count++;
     memset(record, 0, sizeof *record);
     record->kind = kind;
     record->length = bytes;

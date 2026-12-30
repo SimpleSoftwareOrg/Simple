@@ -126,7 +126,10 @@ model_answer bankbook_model_put_account(model_book *book, const books_set_accoun
     if (request->account > book->n_accounts) return answer_of(book, BOOKS_BANKBOOK_REJECT_UNKNOWN);
     if (request->account != 0u) command = changed_account(&book->accounts[request->account - 1u], request, side);
     problem = request->account == 0u ? add_problem(book, &command) : change_problem(book, request->account, &command);
-    if (problem == BANKBOOK_VALID && request->account == 0u) book->accounts[book->n_accounts++] = command;
+    if (problem == BANKBOOK_VALID && request->account == 0u) {
+        book->accounts[book->n_accounts] = command;
+        book->n_accounts++;
+    }
     if (problem == BANKBOOK_VALID && request->account != 0u) book->accounts[request->account - 1u] = command;
     return answer_of(book, problem);
 }
@@ -191,14 +194,18 @@ model_answer model_put_statement(model_book *book, const books_submit_statement 
     if (problem == BANKBOOK_VALID && request->statement != 0u) {
         book->statements[request->statement - 1u].file = request->file;
     } else if (problem == BANKBOOK_VALID) {
-        book->statements[book->n_statements++] = made;
+        book->statements[book->n_statements] = made;
+        book->n_statements++;
     }
     return answer_of(book, problem);
 }
 
 void bankbook_model_close(model_book *book, int32_t month) {
     if (month == 0 || eutime_month_first(month) != month || model_month_closed(book, month)) return;
-    if (book->n_closed < MODEL_MONTHS) book->closed[book->n_closed++] = month;
+    if (book->n_closed < MODEL_MONTHS) {
+        book->closed[book->n_closed] = month;
+        book->n_closed++;
+    }
 }
 
 void bankbook_model_reopen(model_book *book, int32_t month) {

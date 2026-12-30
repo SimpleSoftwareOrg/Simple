@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "lib/base/core/bytes.h"
+#include "lib/base/core/narrow.h"
 #include "lib/rt/rawfile/src/rawfile_internal.h"
 
 static ev_head head_from(const unsigned char *bytes) {
@@ -22,8 +23,7 @@ static bool frame_fits(const unsigned char *bytes, uint32_t available) {
     size = core_load_le32(bytes + RAWFILE_SIZE_AT);
     if (size < RAWFILE_FRAME_BYTES || size % RAWFILE_ALIGN != 0) return false;
     if (size > RAWFILE_MAX_RECORD_BYTES || size > available) return false;
-    return bytes[RAWFILE_ZERO_AT] == 0 && bytes[RAWFILE_TYPE_AT] >= RAWFILE_EVENT &&
-           bytes[RAWFILE_TYPE_AT] <= RAWFILE_IMPORT;
+    return bytes[RAWFILE_ZERO_AT] == 0;
 }
 
 static bool decode_head(const unsigned char *bytes, rawfile_record *record, uint32_t head_offset) {
@@ -40,7 +40,7 @@ static bool decode_head(const unsigned char *bytes, rawfile_record *record, uint
 static bool decode_received(const unsigned char *bytes, rawfile_record *record, uint32_t detail) {
     if (detail == 0 || detail > UINT16_MAX || detail == record->system) return false;
     if (record->size < RAWFILE_RECEIVED_HEAD_AT) return false;
-    record->origin.system = (uint16_t)detail;
+    record->origin.system = core_at_most_u16(detail, UINT16_MAX);
     record->origin.seq = core_load_le64(bytes + RAWFILE_ORIGIN_SEQ_AT);
     record->origin.offset = core_load_le64(bytes + RAWFILE_ORIGIN_OFFSET_AT);
     return decode_head(bytes, record, RAWFILE_RECEIVED_HEAD_AT);
@@ -61,11 +61,19 @@ static bool decode_commit(const unsigned char *bytes, rawfile_record *record, ui
     return true;
 }
 
+static bool decode_by_type(unsigned char type, const unsigned char *bytes, rawfile_record *record, uint32_t detail) {
+    if (type == RAWFILE_EVENT) { record->type = RAWFILE_EVENT; return detail == 0 && decode_head(bytes, record, RAWFILE_EVENT_HEAD_AT); }
+    if (type == RAWFILE_RECEIVED) { record->type = RAWFILE_RECEIVED; return decode_received(bytes, record, detail); }
+    if (type == RAWFILE_COMMIT) { record->type = RAWFILE_COMMIT; return decode_commit(bytes, record, detail); }
+    if (type == RAWFILE_OPEN) { record->type = RAWFILE_OPEN; return decode_body(bytes, record, detail); }
+    if (type == RAWFILE_IMPORT) { record->type = RAWFILE_IMPORT; return decode_body(bytes, record, detail); }
+    return false;
+}
+
 bool rawfile_decode(const unsigned char *bytes, uint32_t available, uint64_t offset, rawfile_record *record) {
     uint32_t detail;
     if (record == NULL || !frame_fits(bytes, available)) return false;
     memset(record, 0, sizeof *record);
-    record->type = (rawfile_type)bytes[RAWFILE_TYPE_AT];
     record->system = core_load_le16(bytes + RAWFILE_SYSTEM_AT);
     record->size = core_load_le32(bytes + RAWFILE_SIZE_AT);
     record->crc = core_load_le32(bytes);
@@ -73,10 +81,7 @@ bool rawfile_decode(const unsigned char *bytes, uint32_t available, uint64_t off
     record->group = offset;
     record->bytes = bytes;
     detail = core_load_le32(bytes + RAWFILE_DETAIL_AT);
-    if (record->type == RAWFILE_EVENT) return detail == 0 && decode_head(bytes, record, RAWFILE_EVENT_HEAD_AT);
-    if (record->type == RAWFILE_RECEIVED) return decode_received(bytes, record, detail);
-    if (record->type == RAWFILE_COMMIT) return decode_commit(bytes, record, detail);
-    return decode_body(bytes, record, detail);
+    return decode_by_type(bytes[RAWFILE_TYPE_AT], bytes, record, detail);
 }
 
 bool rawfile_parse(const unsigned char *bytes, uint32_t available, uint64_t offset, rawfile_record *record) {
