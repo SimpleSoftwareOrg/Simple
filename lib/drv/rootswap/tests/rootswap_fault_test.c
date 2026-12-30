@@ -278,8 +278,7 @@ static void t_a_full_disk_at_settled_keeps_the_order_open(ctest_t *test) {
     arm_settled_io = true;
     CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_GOING);
     CHECK(test, watch.hit && swap_kit.end == ROOTSWAP_BACK && swap_kit_running() == 0);
-    CHECK(test, plan.answer.state == ROOTANSWER_TRYING && plan.answer.begun.offset == 0);
-    CHECK(test, plan.answer.tries == 0 && plan.after == 1);
+    CHECK(test, plan.answer.state == ROOTANSWER_TRYING && plan.answer.begun.offset == 0 && plan.answer.tries == 0 && plan.after == 1);
     clear_watches();
 }
 
@@ -291,8 +290,7 @@ static void t_a_failing_beside_open_keeps_the_order_open(ctest_t *test) {
     CHECK(test, watch.hit && swap_kit.ends == 0 && rootswap_one.step == ROOTSWAP_BEGINNING);
     clear_watches();
     simclock_advance(&fx_clock, ROOTSWAP_AGAIN_MS);
-    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_GOING);
-    CHECK(test, swap_kit.end == ROOTSWAP_SWITCHED && swap_kit_running() == 1);
+    CHECK(test, swap_kit_turns_until(1) == ROOT_GOING && swap_kit.end == ROOTSWAP_SWITCHED && swap_kit_running() == 1);
 }
 
 static void t_a_failing_beside_fold_keeps_the_order_open(ctest_t *test) {
@@ -304,8 +302,7 @@ static void t_a_failing_beside_fold_keeps_the_order_open(ctest_t *test) {
     CHECK(test, watch.hit && swap_kit.ends == 0 && rootswap_one.step == ROOTSWAP_FOLDING);
     clear_watches();
     simclock_advance(&fx_clock, ROOTSWAP_AGAIN_MS);
-    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_GOING);
-    CHECK(test, swap_kit.end == ROOTSWAP_SWITCHED && swap_kit_running() == 1);
+    CHECK(test, swap_kit_turns_until(1) == ROOT_GOING && swap_kit.end == ROOTSWAP_SWITCHED && swap_kit_running() == 1);
 }
 
 static void t_a_failing_credentials_read_keeps_the_order_open(ctest_t *test) {
@@ -316,8 +313,7 @@ static void t_a_failing_credentials_read_keeps_the_order_open(ctest_t *test) {
     CHECK(test, secret_watch.hit && swap_kit.ends == 0 && rootswap_one.step == ROOTSWAP_SEATING);
     clear_watches();
     simclock_advance(&fx_clock, ROOTSWAP_AGAIN_MS);
-    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_GOING);
-    CHECK(test, swap_kit.end == ROOTSWAP_SWITCHED && swap_kit_running() == 1);
+    CHECK(test, swap_kit_turns_until(1) == ROOT_GOING && swap_kit.end == ROOTSWAP_SWITCHED && swap_kit_running() == 1);
 }
 
 static void t_a_failing_blob_sweep_at_open_keeps_the_order_open(ctest_t *test) {
