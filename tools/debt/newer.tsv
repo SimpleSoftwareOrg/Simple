@@ -607,18 +607,5 @@
 1	0	kept-stack-address	//systems/venue/staff/labourwatch:labourwatch_direct_test	systems/venue/staff/labourwatch/tests/labourwatch_direct_test.c	tick_matches_model	{"callee":"model_tick","into":"static storage","parameter":1,"path":["systems/venue/staff/labourwatch/tests/labourwatch_direct_test.c tick_matches_model","systems/venue/staff/labourwatch/tests/labourwatch_model_tick.c model_tick","systems/venue/staff/labourwatch/tests/labourwatch_model_tick.c scene_of"]}
 1	0	kept-stack-address	//systems/venue/staff/labourwatch:labourwatch_fuzz	systems/venue/staff/labourwatch/tests/labourwatch_fuzz.c	deliver_tick	{"callee":"model_tick","into":"static storage","parameter":1,"path":["systems/venue/staff/labourwatch/tests/labourwatch_fuzz.c deliver_tick","systems/venue/staff/labourwatch/tests/labourwatch_model_tick.c model_tick","systems/venue/staff/labourwatch/tests/labourwatch_model_tick.c scene_of"]}
 1	64	magic-literal	//apps/desk/ctl_cfg:ctl_cfg	lib/base/ports/ports.h		{}
-1	2	magic-literal	//apps/fleet/list:list	apps/fleet/list/src/fleetlist_main.c		{}
 1	64	magic-literal	//lib/base/core:core	lib/base/core/arena.h		{}
-6	3	magic-literal	//lib/draw/ink:ink	lib/draw/ink/src/ink.c		{}
-4	2	magic-literal	//lib/draw/ink:ink	lib/draw/ink/src/ink_raster.c		{}
-1	64	magic-literal	//systems/money/books/fiscal:fiscal	systems/money/books/fiscal/src/fiscal_select.c		{}
-1	1000	magic-literal	//systems/money/money/view_money:view_money	systems/money/money/view_money/src/view_money_text.c		{}
-1	2	magic-literal	//systems/money/shared/money_venue:money_venue	systems/money/shared/money_venue/src/money_venue_shifts_scan.c		{}
-1	2	magic-literal	//systems/trade/mix/mix_attend:mix_attend	systems/trade/mix/mix_attend/src/mix_attend_glue.c		{}
-1	2	magic-literal	//systems/trade/mix/mix_views:mix_views	systems/trade/mix/mix_views/src/mix_views_scan.c		{}
-1	2	magic-literal	//systems/trade/recipes/recipes_drained:recipes_drained	systems/trade/recipes/recipes_drained/src/recipes_drained_due.c		{}
-1	2	magic-literal	//systems/trade/recipes/recipes_drained:recipes_drained	systems/trade/recipes/recipes_drained/src/recipes_drained_glue.c		{}
-1	2	magic-literal	//systems/trade/recipes/recipes_keep:recipes_keep	systems/trade/recipes/recipes_keep/src/recipes_keep_span.c		{}
-2	2	magic-literal	//systems/trade/recipes/trade_drain:trade_drain	systems/trade/recipes/trade_drain/src/trade_drain_run.c		{}
-1	2	magic-literal	//systems/trade/supply/supply_report:supply_report	systems/trade/supply/supply_report/src/supply_report_glue.c		{}
 1	0	missing-warn-unused-result	//lib/drv/agebox:agebox	gate/third_party/mbedtls/gate_mbedtls_config.h	mbedtls_gate_time_unset	{}
