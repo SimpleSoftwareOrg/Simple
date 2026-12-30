@@ -66,15 +66,14 @@ static evseat_rc copy_routes(evseat *seat, evseat_report *report) {
     const ev_application *foreign = seat->foreign->application;
     size_t bytes = ((size_t)foreign->route_count + foreign->retired_count) * sizeof(ev_route);
     ev_route *routes = seat->room.tables;
-    evseat_size size = {.needed = bytes, .room = seat->room.table_bytes};
-    if (evseat_fits(report, EVSEAT_TABLES, size) != EVSEAT_OK) return EVSEAT_TABLES;
+    seat->tables_used = bytes;
+    if (bytes > seat->room.table_bytes) return evseat_whole(seat, report);
     if (foreign->route_count > 0) memcpy(routes, foreign->routes, foreign->route_count * sizeof *routes);
     if (foreign->retired_count > 0) {
         memcpy(routes + foreign->route_count, foreign->retired, foreign->retired_count * sizeof *routes);
     }
     seat->application.routes = foreign->route_count > 0 ? routes : NULL;
     seat->application.retired = foreign->retired_count > 0 ? routes + foreign->route_count : NULL;
-    seat->tables_used = bytes;
     return EVSEAT_OK;
 }
 

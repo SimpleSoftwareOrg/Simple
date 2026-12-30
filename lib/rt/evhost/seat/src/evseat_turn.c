@@ -3,17 +3,7 @@
 #include "lib/rt/evhost/seat/src/evseat_internal.h"
 
 static evseat_rc graft_failed(evseat *seat, evseat_report *report) {
-    evgraft_need_args asked = {.foreign = seat->foreign->application->systems[seat->seated], .apps = seat->apps,
-                               .app_count = seat->seated + 1};
-    evgraft_need_bytes need;
-    evseat_size states = {.room = seat->room.state_bytes};
-    evseat_size tables = {.room = seat->room.table_bytes};
-    if (report->graft.result != EVGRAFT_MEMORY) return evseat_fail(report, EVSEAT_GRAFT, seat->seated);
-    if (evgraft_need(&asked, &need, &report->graft) != EVGRAFT_OK) return evseat_fail(report, EVSEAT_GRAFT, seat->seated);
-    states.needed = seat->states_used + need.state_bytes;
-    tables.needed = seat->tables_used + need.table_bytes;
-    if (evseat_fits(report, EVSEAT_STATES, states) != EVSEAT_OK) return EVSEAT_STATES;
-    return evseat_fits(report, EVSEAT_TABLES, tables);
+    return report->graft.result == EVGRAFT_MEMORY ? evseat_whole(seat, report) : evseat_fail(report, EVSEAT_GRAFT, seat->seated);
 }
 
 static evseat_rc seat_one(evseat *seat, evseat_report *report) {

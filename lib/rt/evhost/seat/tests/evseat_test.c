@@ -120,6 +120,12 @@ static void t_routes_and_tables_name_the_entries_of_the_program(ctest_t *test) {
     CHECK(test, seats->routes[1].entry == seats->systems[SEAT_KIOSK]->foreign->entries[1]);
 }
 
+static bool never(const evhost_outlet *outlet, const evhost_delivery *delivery) {
+    (void)outlet;
+    (void)delivery;
+    return false;
+}
+
 typedef struct room_part {
     evseat_rc wanted;
     evseat_room smaller;
@@ -147,12 +153,17 @@ static void t_each_part_of_the_room_that_is_too_small_is_named_with_both_sizes(c
         {EVSEAT_HOST, {.memory = {.size = SEAT_FEW}}},
         {EVSEAT_SCRATCH, {.scratch_bytes = SEAT_FEW}},
     };
+    CHECK_EQ_I64(test, fresh_seated(), EVSEAT_OK);
+    const size_t whole_states = seat.states_used;
+    const size_t whole_tables = seat.tables_used;
     for (size_t part = 0; part < sizeof parts / sizeof parts[0]; part++) {
         take_file();
         take_room();
         room = smaller_of(&parts[part].smaller);
         CHECK_EQ_I64(test, seated(), parts[part].wanted);
         CHECK(test, report.needed > report.room && report.room > 0);
+        if (parts[part].wanted == EVSEAT_STATES) CHECK_EQ_U64(test, report.needed, whole_states);
+        if (parts[part].wanted == EVSEAT_TABLES) CHECK_EQ_U64(test, report.needed, whole_tables);
         CHECK(test, !seat.done);
     }
 }
@@ -164,9 +175,70 @@ static void t_head_rows_and_route_rows_count_too(ctest_t *test) {
     CHECK_EQ_I64(test, seated(), EVSEAT_HEADS);
     CHECK_EQ_U64(test, report.needed, SEAT_FEW);
     foreign.head_cap = 0;
+    CHECK_EQ_I64(test, fresh_seated(), EVSEAT_OK);
+    const size_t whole_tables = seat.tables_used;
     room.table_bytes = sizeof(ev_route);
     CHECK_EQ_I64(test, seated(), EVSEAT_TABLES);
-    CHECK_EQ_U64(test, report.needed, sizeof(ev_route) * SEAT_ROUTES);
+    CHECK_EQ_U64(test, report.needed, whole_tables);
+}
+
+static void t_a_retired_route_gets_a_seat_too(ctest_t *test) {
+    static ev_route retired;
+    take_file();
+    take_room();
+    retired = routes[0];
+    application.retired = &retired;
+    application.retired_count = 1;
+    application.route_count = SEAT_ROUTES - 1;
+    application.routes = routes + 1;
+    CHECK_EQ_I64(test, seated(), EVSEAT_OK);
+    CHECK_EQ_U64(test, seat.application.retired_count, 1);
+    CHECK(test, holds(tables, sizeof tables, seat.application.retired));
+    CHECK(test, seat.application.retired[0].entry == &evgraft_app_add_entry);
+    CHECK_EQ_U64(test, seat.application.retired[0].from_kind, retired.from_kind);
+}
+
+static void t_nothing_that_belongs_to_the_program_is_taken_from_a_file(ctest_t *test) {
+    static const ports_kfs_ops_t files;
+    static const ports_lock_ops_t lock;
+    static const ports_wall_ops_t wall;
+    static const ports_random_ops_t bytes;
+    static const evhost_code code;
+    static rawfile_guard guard;
+    static evhost_beside beside;
+    static evlink_head head;
+    const evhost_config brought[] = {
+        {.memory = {.bytes = memory}}, {.scratch = scratch}, {.head_rows = &head}, {.tables = {.kinds = kinds}}, {.tables = {.refs = refs}},
+        {.tables = {.instances = instances}}, {.files = {.ops = &files}}, {.lock = {.ops = &lock}}, {.wall = {.ops = &wall}},
+        {.random = {.ops = &bytes}}, {.outlet = {.deliver = never}}, {.guard = &guard}, {.resume = &beside}, {.codes = &code}};
+    for (size_t index = 0; index < sizeof brought / sizeof brought[0]; index++) {
+        take_file();
+        take_room();
+        foreign = brought[index];
+        foreign.application = &application;
+        CHECK_EQ_I64(test, seated(), EVSEAT_MEMORY_GIVEN);
+    }
+}
+
+static void t_more_systems_or_routes_than_there_can_be_are_refused(ctest_t *test) {
+    static const ev_system *many[EV_MAX_SYSTEMS + 1];
+    static ev_route rows[EV_MAX_ROUTES + 1];
+    take_file();
+    take_room();
+    for (size_t index = 0; index < sizeof many / sizeof many[0]; index++) many[index] = &tally;
+    for (size_t index = 0; index < sizeof rows / sizeof rows[0]; index++) rows[index] = routes[0];
+    application.systems = many;
+    application.system_count = EV_MAX_SYSTEMS + 1;
+    CHECK_EQ_I64(test, seated(), EVSEAT_NOT_WHOLE);
+    take_file();
+    application.routes = rows;
+    application.route_count = EV_MAX_ROUTES + 1;
+    room.table_bytes = sizeof(ev_route);
+    CHECK_EQ_I64(test, seated(), EVSEAT_NOT_WHOLE);
+    take_file();
+    application.retired = rows;
+    application.retired_count = EV_MAX_ROUTES + 1;
+    CHECK_EQ_I64(test, seated(), EVSEAT_NOT_WHOLE);
 }
 
 static void t_a_file_that_brings_memory_or_ports_is_refused(ctest_t *test) {
@@ -220,6 +292,9 @@ CTEST_SUITE("evseat",
             {"each_part_of_the_room_that_is_too_small_is_named_with_both_sizes",
              t_each_part_of_the_room_that_is_too_small_is_named_with_both_sizes},
             {"head_rows_and_route_rows_count_too", t_head_rows_and_route_rows_count_too},
+            {"a_retired_route_gets_a_seat_too", t_a_retired_route_gets_a_seat_too},
+            {"nothing_that_belongs_to_the_program_is_taken_from_a_file", t_nothing_that_belongs_to_the_program_is_taken_from_a_file},
+            {"more_systems_or_routes_than_there_can_be_are_refused", t_more_systems_or_routes_than_there_can_be_are_refused},
             {"a_file_that_brings_memory_or_ports_is_refused", t_a_file_that_brings_memory_or_ports_is_refused},
             {"an_application_that_is_not_whole_is_refused", t_an_application_that_is_not_whole_is_refused},
             {"wrong_calls_are_refused", t_wrong_calls_are_refused})
