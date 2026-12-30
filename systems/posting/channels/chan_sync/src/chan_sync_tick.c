@@ -122,8 +122,12 @@ static uint32_t pick_past_picture(chan_sync_after *after, uint8_t channel, uint3
     return chan_sync_pick_follow(&after->book, channel);
 }
 
+static uint16_t leaves_by(const chan_sync_channel *chan, const chan_sync_item *item) {
+    const bool is_whole = item->operation == CHANNELS_OP_PUBLISH_STEP && chan_sync_send_step(chan->service) == CHANNELS_STEP_SINGLE;
+    return is_whole ? CHANNELS_OP_SEND : item->operation;
+}
+
 static void pick_ready_call(chan_sync_after *after, const chan_sync_channel *chan, uint8_t channel, ev_out *out) {
-    uint16_t operation;
     uint32_t index = chan_sync_pick_check(&after->book, channel);
     if (index < CHAN_SYNC_QUEUE_CAP) {
         start_with_token(after, index, CHANNELS_OP_CHECK, out);
@@ -135,8 +139,7 @@ static void pick_ready_call(chan_sync_after *after, const chan_sync_channel *cha
     if (index == CHAN_SYNC_QUEUE_CAP) return;
     index = pick_past_picture(after, channel, index, out);
     if (index == CHAN_SYNC_QUEUE_CAP) return;
-    operation = after->book.items[index].operation;
-    start_with_token(after, index, operation, out);
+    start_with_token(after, index, leaves_by(chan, &after->book.items[index]), out);
 }
 
 static void tell_late_behind_key(chan_sync_after *after, const chan_sync_channel *chan, uint8_t channel, ev_out *out) {
