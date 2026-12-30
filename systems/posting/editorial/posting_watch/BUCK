@@ -36,6 +36,12 @@ c_test(
 )
 
 c_test(
+    name = "posting_watch_where_many_test",
+    srcs = ["tests/posting_watch_where_many_test.c"],
+    deps = ["//systems/posting/editorial/posting_view:bench"],
+)
+
+c_test(
     name = "posting_watch_late_test",
     srcs = ["tests/posting_watch_late_test.c"],
     deps = [

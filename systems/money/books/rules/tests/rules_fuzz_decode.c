@@ -115,6 +115,19 @@ static void fuzz_request(fuzz_reader *reader, const model_world *world, model_re
     request->allocated = fuzz_allocated(fuzz_take(reader), request->amount);
 }
 
+static void fuzz_crowd(model_world *world) {
+    for (uint32_t place = 0; place < world->n_invoices; place++) {
+        world->invoices[place].iban = world->lines[0].party;
+        world->invoices[place].kind = INVOICES_KIND_INVOICE;
+        world->invoices[place].allocated = 0;
+    }
+}
+
+static void fuzz_invoices(fuzz_reader *reader, model_world *world, uint8_t flags) {
+    for (uint32_t place = 0; place < world->n_invoices; place++) fuzz_invoice(reader, world, &world->invoices[place]);
+    if ((flags & 64u) != 0) fuzz_crowd(world);
+}
+
 static void fuzz_drafted(fuzz_reader *reader, model_drafted *drafted) {
     uint8_t shape = fuzz_take(reader);
     drafted->kind = 1u + shape % 4u;
@@ -154,7 +167,7 @@ void fuzz_decode(fuzz_reader *reader, model_world *world, model_range *range) {
     fuzz_decode_counts(reader, world, range);
     for (uint32_t place = 0; place < world->n_lines; place++) fuzz_line(reader, &world->lines[place]);
     for (uint32_t place = 0; place < world->n_entries; place++) fuzz_entry(reader, &world->entries[place]);
-    for (uint32_t place = 0; place < world->n_invoices; place++) fuzz_invoice(reader, world, &world->invoices[place]);
+    fuzz_invoices(reader, world, flags);
     for (uint32_t place = 0; place < world->n_requests; place++) fuzz_request(reader, world, &world->requests[place]);
     for (uint32_t place = 0; place < world->n_draft; place++) fuzz_drafted(reader, &world->draft[place]);
 }
