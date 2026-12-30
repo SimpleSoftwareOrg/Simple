@@ -47,7 +47,7 @@ void designform_start(kit_text *into, designform_kind kind) {
     core_buf_put_str(&into->buf, core_str_from_cstr(kit_starts[kind]));
 }
 
-void kit_repeat(kit_text *into, const char *pattern, uint32_t count) {
+void designform_repeat(kit_text *into, const char *pattern, uint32_t count) {
     for (uint32_t number = 1; number <= count; number++) {
         for (const char *sign = pattern; *sign != '\0'; sign++) {
             if (*sign == '#') core_buf_put_u64(&into->buf, number);

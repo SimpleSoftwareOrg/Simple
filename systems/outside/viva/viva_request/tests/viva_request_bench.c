@@ -86,7 +86,7 @@ viva_arg viva_request_bench_arg(int64_t now_utc) {
     return arg;
 }
 
-viva_arg bench_window(int64_t now_utc, int64_t from_utc, int64_t to_utc) {
+viva_arg viva_request_bench_window(int64_t now_utc, int64_t from_utc, int64_t to_utc) {
     viva_arg arg = viva_request_bench_arg(now_utc);
     arg.from_utc = from_utc;
     arg.to_utc = to_utc;
@@ -114,7 +114,7 @@ outcall_go viva_request_bench_go_of(uint16_t operation, const viva_arg *arg) {
     return outgoing;
 }
 
-evtest_rc bench_step_go(const outcall_go *outgoing) {
+evtest_rc viva_request_bench_step_go(const outcall_go *outgoing) {
     evtest_event event = {.kind = VIVA_OUTCALL_GO, .len = sizeof *outgoing, .payload = outgoing,
                           .time_us = bench_now_s * BENCH_MICROS, .stored = false};
     last_go_seq = evtest_next_seq(&kit.bench);
@@ -123,7 +123,7 @@ evtest_rc bench_step_go(const outcall_go *outgoing) {
 
 evtest_rc viva_request_bench_go(uint16_t operation, const viva_arg *arg) {
     outcall_go outgoing = viva_request_bench_go_of(operation, arg);
-    return bench_step_go(&outgoing);
+    return viva_request_bench_step_go(&outgoing);
 }
 
 uint64_t bench_go_seq(void) { return last_go_seq; }

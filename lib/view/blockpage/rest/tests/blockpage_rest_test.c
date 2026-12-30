@@ -16,7 +16,7 @@ static const json_value_t *blockpage_rest_test_json(const char *text) {
     core_arena_t arena;
     const json_value_t *value = NULL;
     (void)core_arena_init(&arena, rest_test_arena_bytes, sizeof rest_test_arena_bytes);
-    if (json_parse(&arena, core_str_from_cstr(text), NULL, &value, NULL) != JSON_OK) return NULL;
+    if (json_parse(&arena, core_str_from_cstr(text), NULL, (json_output_t){&value, NULL}) != JSON_OK) return NULL;
     return value;
 }
 

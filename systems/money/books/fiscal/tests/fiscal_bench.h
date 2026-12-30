@@ -68,7 +68,7 @@ __attribute__((warn_unused_result)) bool fiscal_bench_output_at(uint32_t index, 
 __attribute__((warn_unused_result)) uint16_t fiscal_bench_kind(uint32_t index);
 __attribute__((warn_unused_result)) books_answered fiscal_bench_answered(void);
 __attribute__((warn_unused_result)) books_fiscal_rejected fiscal_bench_rejected(void);
-__attribute__((warn_unused_result)) bool bench_answer_is(uint8_t outcome, uint8_t reason);
+__attribute__((warn_unused_result)) bool fiscal_bench_answer_is(uint8_t outcome, uint8_t reason);
 
 __attribute__((warn_unused_result)) int32_t bench_month(const char *text);
 __attribute__((warn_unused_result)) int32_t fiscal_bench_day(const char *text);
@@ -78,7 +78,7 @@ __attribute__((warn_unused_result)) bench_where bench_at_month(uint8_t device, i
 __attribute__((warn_unused_result)) books_fiscal_report_set bench_payments(bench_where where, int64_t cash, int64_t card);
 __attribute__((warn_unused_result)) books_fiscal_report_set bench_vat(bench_where where, int64_t group_a, int64_t group_b);
 void bench_z(books_fiscal_report_set *report, uint32_t first_z, uint32_t last_z, uint8_t z_count);
-__attribute__((warn_unused_result)) fiscal_key bench_key(uint8_t device, uint8_t kind, int32_t month_day, uint8_t source);
+__attribute__((warn_unused_result)) fiscal_key fiscal_bench_key(uint8_t device, uint8_t kind, int32_t month_day, uint8_t source);
 __attribute__((warn_unused_result)) const books_fiscal_report_set *fiscal_bench_report(const fiscal_key *key);
 
 __attribute__((warn_unused_result)) call_request fiscal_bench_call(void);

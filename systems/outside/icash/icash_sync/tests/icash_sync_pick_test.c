@@ -65,7 +65,7 @@ static void everything_running(void) {
 }
 
 static void t_the_rows_apply_in_priority_order(ctest_t *test) {
-    CHECK(test, bench_reset() && bench_pos_change(BENCH_CHANGE, BENCH_REV, BENCH_KEY, POS_CHANGE_ADD));
+    CHECK(test, icash_sync_bench_reset() && bench_pos_change(BENCH_CHANGE, BENCH_REV, BENCH_KEY, POS_CHANGE_ADD));
     everything_running();
     CHECK_EQ_U64(test, op_after(1), ICASH_OP_ITEMS);
     CHECK_EQ_U64(test, picked.offset, 100);
@@ -95,7 +95,7 @@ static void t_the_rows_apply_in_priority_order(ctest_t *test) {
 }
 
 static void t_a_later_page_goes_on_without_the_mark(ctest_t *test) {
-    CHECK(test, bench_reset());
+    CHECK(test, icash_sync_bench_reset());
     fresh();
     quiet();
     image.pass_active = 1;
@@ -112,7 +112,7 @@ static void t_a_later_page_goes_on_without_the_mark(ctest_t *test) {
 }
 
 static void t_a_pick_numbers_the_next_call_and_carries_the_time(ctest_t *test) {
-    CHECK(test, bench_reset());
+    CHECK(test, icash_sync_bench_reset());
     everything_running();
     image.call = 41;
     CHECK(test, pick_after(1));
@@ -124,7 +124,7 @@ static void t_a_pick_numbers_the_next_call_and_carries_the_time(ctest_t *test) {
 }
 
 static void t_a_running_pull_continues_with_its_cursor_and_flags(ctest_t *test) {
-    CHECK(test, bench_reset());
+    CHECK(test, icash_sync_bench_reset());
     fresh();
     image.pull_active = 1;
     image.pull_phase = ICASH_SYNC_PHASE_ITEMS;
@@ -143,7 +143,7 @@ static void t_a_running_pull_continues_with_its_cursor_and_flags(ctest_t *test) 
 }
 
 static void t_no_push_goes_out_before_a_first_pull_or_after_a_lost_add(ctest_t *test) {
-    CHECK(test, bench_reset() && bench_pos_change(BENCH_CHANGE, BENCH_REV, BENCH_KEY, POS_CHANGE_ADD));
+    CHECK(test, icash_sync_bench_reset() && bench_pos_change(BENCH_CHANGE, BENCH_REV, BENCH_KEY, POS_CHANGE_ADD));
     fresh();
     CHECK_EQ_U64(test, op_after(1), ICASH_OP_GROUPS);
     CHECK_EQ_U64(test, picked.offset, 0);
@@ -157,7 +157,7 @@ static void t_no_push_goes_out_before_a_first_pull_or_after_a_lost_add(ctest_t *
 }
 
 static void t_a_change_of_an_item_on_the_pos_is_an_update(ctest_t *test) {
-    CHECK(test, bench_reset() && bench_pos_item(BENCH_KEY, BENCH_POS_ID));
+    CHECK(test, icash_sync_bench_reset() && bench_pos_item(BENCH_KEY, BENCH_POS_ID));
     CHECK(test, bench_pos_change(BENCH_CHANGE, BENCH_REV, BENCH_KEY, POS_CHANGE_UPDATE));
     fresh();
     image.pulled = 1;
@@ -166,7 +166,7 @@ static void t_a_change_of_an_item_on_the_pos_is_an_update(ctest_t *test) {
 }
 
 static void t_no_push_runs_inside_a_pull(ctest_t *test) {
-    CHECK(test, bench_reset() && bench_pos_change(BENCH_CHANGE, BENCH_REV, BENCH_KEY, POS_CHANGE_ADD));
+    CHECK(test, icash_sync_bench_reset() && bench_pos_change(BENCH_CHANGE, BENCH_REV, BENCH_KEY, POS_CHANGE_ADD));
     fresh();
     image.pulled = 1;
     image.pull_active = 1;
@@ -177,7 +177,7 @@ static void t_no_push_runs_inside_a_pull(ctest_t *test) {
 }
 
 static void t_calls_start_only_in_ticks_of_known_time(ctest_t *test) {
-    CHECK(test, bench_reset());
+    CHECK(test, icash_sync_bench_reset());
     fresh();
     icash_sync_bench_at(0);
     CHECK(test, !pick_after(1));
@@ -191,14 +191,14 @@ static void t_calls_start_only_in_ticks_of_known_time(ctest_t *test) {
 
 static void t_nothing_starts_while_a_call_is_in_flight(ctest_t *test) {
     icash_arg arg = bench_arg(BENCH_NOON, 0);
-    CHECK(test, bench_reset() && bench_in_flight(ICASH_OP_DELETED, &arg));
+    CHECK(test, icash_sync_bench_reset() && bench_in_flight(ICASH_OP_DELETED, &arg));
     image = *bench_sync();
     CHECK(test, !pick_after(1));
     CHECK(test, !pick_after(BENCH_LONG));
 }
 
 static void t_a_back_off_holds_every_call_until_its_end(ctest_t *test) {
-    CHECK(test, bench_reset());
+    CHECK(test, icash_sync_bench_reset());
     fresh();
     image.left_s[ICASH_SYNC_COUNT_RETRY] = 60;
     CHECK(test, !pick_after(59));
@@ -206,20 +206,20 @@ static void t_a_back_off_holds_every_call_until_its_end(ctest_t *test) {
 }
 
 static void t_a_missing_configuration_is_tried_again_after_fifteen_min(ctest_t *test) {
-    CHECK(test, bench_reset());
+    CHECK(test, icash_sync_bench_reset());
     fresh();
     image.not_configured = 1;
     image.config_set = 1;
     image.left_s[ICASH_SYNC_COUNT_CONFIG] = ICASH_SYNC_CONFIG_RETRY_S;
     CHECK(test, !pick_after(ICASH_SYNC_CONFIG_RETRY_S - 1));
     CHECK(test, pick_after(ICASH_SYNC_CONFIG_RETRY_S));
-    CHECK(test, bench_preset(&image) && icash_sync_bench_run_wanted(SYNC_ADAPTER_ICASH));
+    CHECK(test, icash_sync_bench_preset(&image) && icash_sync_bench_run_wanted(SYNC_ADAPTER_ICASH));
     image = *bench_sync();
     CHECK(test, pick_after(1));
 }
 
 static void t_details_wait_for_a_pause_and_the_hourly_budget(ctest_t *test) {
-    CHECK(test, bench_reset());
+    CHECK(test, icash_sync_bench_reset());
     fresh();
     quiet();
     queue_one(31);
@@ -238,7 +238,7 @@ static void t_details_wait_for_a_pause_and_the_hourly_budget(ctest_t *test) {
 }
 
 static void t_the_catalog_is_pulled_every_ten_minutes(ctest_t *test) {
-    CHECK(test, bench_reset());
+    CHECK(test, icash_sync_bench_reset());
     fresh();
     quiet();
     image.left_s[ICASH_SYNC_COUNT_PULL] = ICASH_SYNC_CATALOG_S;
@@ -247,7 +247,7 @@ static void t_the_catalog_is_pulled_every_ten_minutes(ctest_t *test) {
 }
 
 static void t_receipts_are_read_every_fifteen_minutes_on_a_quiet_day(ctest_t *test) {
-    CHECK(test, bench_reset());
+    CHECK(test, icash_sync_bench_reset());
     icash_sync_bench_at(BENCH_NOON);
     fresh();
     quiet();
@@ -259,7 +259,7 @@ static void t_receipts_are_read_every_fifteen_minutes_on_a_quiet_day(ctest_t *te
 }
 
 static void t_receipts_are_read_every_two_minutes_on_a_running_night(ctest_t *test) {
-    CHECK(test, bench_reset());
+    CHECK(test, icash_sync_bench_reset());
     CHECK(test, icash_sync_bench_cal_event(1, BENCH_EVENING, BENCH_EVENING + 6 * 3600, BENCH_CAL_PUBLISHED));
     icash_sync_bench_at(BENCH_EVENING + 1);
     fresh();
@@ -272,7 +272,7 @@ static void t_receipts_are_read_every_two_minutes_on_a_running_night(ctest_t *te
 
 static void t_a_pass_starts_from_the_mark_minus_the_overlap(ctest_t *test) {
     icash_sync_world blind = {.money = NULL, .venue = NULL};
-    CHECK(test, bench_reset());
+    CHECK(test, icash_sync_bench_reset());
     fresh();
     quiet();
     image.pass_wanted = 1;
@@ -286,7 +286,7 @@ static void t_a_pass_starts_from_the_mark_minus_the_overlap(ctest_t *test) {
 }
 
 static int64_t pass_starts_at(int64_t mark_utc) {
-    if (!bench_reset() || !bench_sales_taken(mark_utc)) return 0;
+    if (!icash_sync_bench_reset() || !bench_sales_taken(mark_utc)) return 0;
     fresh();
     quiet();
     image.pass_wanted = 1;
@@ -294,7 +294,7 @@ static int64_t pass_starts_at(int64_t mark_utc) {
 }
 
 static int64_t deleted_start_at(int64_t now_utc) {
-    if (!bench_reset()) return 0;
+    if (!icash_sync_bench_reset()) return 0;
     icash_sync_bench_at(now_utc);
     fresh();
     quiet();
@@ -324,7 +324,7 @@ static void t_the_deleted_list_starts_before_the_repeated_hour(ctest_t *test) {
 }
 
 static void t_a_mark_goes_out_only_with_an_empty_queue(ctest_t *test) {
-    CHECK(test, bench_reset());
+    CHECK(test, icash_sync_bench_reset());
     fresh();
     quiet();
     image.pass_wanted = 1;
@@ -338,7 +338,7 @@ static void t_a_mark_goes_out_only_with_an_empty_queue(ctest_t *test) {
 }
 
 static void t_the_side_passes_read_the_last_day_and_the_open_list(ctest_t *test) {
-    CHECK(test, bench_reset());
+    CHECK(test, icash_sync_bench_reset());
     fresh();
     quiet();
     image.deleted_wanted = 1;
@@ -360,7 +360,7 @@ static void t_null_arguments(ctest_t *test) {
     icash_sync_world blind = {.money = NULL, .venue = NULL};
     icash_sync_clock clock = {.now_utc = BENCH_EVENING, .step_s = 1};
     icash_sync_world world = {.money = bench_money(), .venue = icash_sync_bench_venue()};
-    CHECK(test, bench_reset() && bench_pos_change(BENCH_CHANGE, BENCH_REV, BENCH_KEY, POS_CHANGE_ADD));
+    CHECK(test, icash_sync_bench_reset() && bench_pos_change(BENCH_CHANGE, BENCH_REV, BENCH_KEY, POS_CHANGE_ADD));
     fresh();
     image.pulled = 1;
     CHECK(test, !icash_sync_pick(NULL, &world, &clock, &chosen));

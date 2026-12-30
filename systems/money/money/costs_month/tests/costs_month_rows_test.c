@@ -159,7 +159,7 @@ static void t_an_investment_on_a_night_and_in_the_month_is_below(ctest_t *test) 
     uint32_t month_line;
     const costs_month *month;
     kit_month_reset();
-    night_line = kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_INVESTMENT);
+    night_line = costs_night_kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_INVESTMENT);
     month_line = kit_month_line(MONEY_COSTS_IS_INVESTMENT, 700);
     kit_event(1, KIT_JANUARY + 1, 1);
     (void)kit_entry((kit_said){night_line, KIT_JANUARY + 1, 0, 0, MONEY_COSTS_ENTRY_REAL, 300});
@@ -177,7 +177,7 @@ static void t_an_investment_on_a_night_and_in_the_month_is_below(ctest_t *test) 
 static void t_months_end_where_the_calendar_does(ctest_t *test) {
     uint32_t line;
     kit_month_reset();
-    line = kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_COST);
+    line = costs_night_kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_COST);
     (void)kit_entry((kit_said){line, KIT_MARCH - 1, 0, 0, MONEY_COSTS_ENTRY_REAL, 28});
     (void)kit_entry((kit_said){line, KIT_MARCH, 0, 0, MONEY_COSTS_ENTRY_REAL, 1});
     (void)kit_entry((kit_said){line, KIT_JANUARY - 1, 0, 0, MONEY_COSTS_ENTRY_REAL, 31});

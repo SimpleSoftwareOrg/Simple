@@ -56,8 +56,10 @@ void webhead_nobody(webhead_person *person) {
 static bool names_a_client(const webhead_signer *signer, core_str_t token) {
     char room[WEBHEAD_NAME_ROOM];
     size_t len = 0;
-    claims_rc_t found = claims_string(token, CLAIMS_PAYLOAD, core_str_from_cstr(CLIENT_CLAIM), signer->scratch, signer->scratch_cap, room,
-                                      sizeof room, &len);
+    claims_query_t query = {token, CLAIMS_PAYLOAD, core_str_from_cstr(CLIENT_CLAIM)};
+    claims_scratch_t scratch = {signer->scratch, signer->scratch_cap};
+    claims_buf_t out = {room, sizeof room, &len};
+    claims_rc_t found = claims_string(query, scratch, out);
     return found != CLAIMS_E_MISSING;
 }
 

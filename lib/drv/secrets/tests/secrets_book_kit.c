@@ -41,7 +41,7 @@ secrets_keys_config book_kit_config(void) {
 
 bool book_kit_disk_clear(void) {
     simrng_seed(&book_kit_random, 41);
-    return simfs_init(&book_kit_files, book_kit_memory, sizeof book_kit_memory, BOOK_KIT_FILES, BOOK_KIT_DATA);
+    return simfs_init(&book_kit_files, (simfs_storage){book_kit_memory, sizeof book_kit_memory}, BOOK_KIT_FILES, BOOK_KIT_DATA);
 }
 
 bool book_kit_disk_put(const void *bytes, size_t len) {

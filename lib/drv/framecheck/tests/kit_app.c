@@ -65,7 +65,7 @@ static const ev_entry kit_ask_wanted_entry = {
     .fixed_bytes = sizeof(framecheck_wanted), .fields = kit_ask_wanted_fields, .field_count = 11,
 };
 
-static const ev_emit kit_emits_wanted[] = {{KIT_OUT_WANTED, 1, &framecheck_wanted_entry}};
+static const ev_emit kit_emits_wanted[] = {{.kind = KIT_OUT_WANTED, .most = 1, .entry = &framecheck_wanted_entry}};
 
 static const ev_handler kit_handlers[] = {
     {KIT_ASK_WANTED, sizeof(framecheck_wanted), &kit_ask_wanted_entry, kit_on_wanted, kit_emits_wanted, 1},

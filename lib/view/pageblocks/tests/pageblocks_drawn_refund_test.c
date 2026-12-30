@@ -178,7 +178,7 @@ static void pbref_parse_lines(void) {
     while (core_str_split_once(rest, core_str_from_cstr("\n"), &line, &rest)) {
         const json_value_t *root = NULL;
         (void)core_arena_init(&arena, pbref_parse, sizeof pbref_parse);
-        if (json_parse(&arena, line, NULL, &root, NULL) != JSON_OK) continue;
+        if (json_parse(&arena, line, NULL, (json_output_t){&root, NULL}) != JSON_OK) continue;
         const json_value_t *model = json_obj_get(json_obj_get(root, core_str_from_cstr("createSurface")), core_str_from_cstr("dataModel"));
         if (model == NULL) continue;
         pbref_take_block(model, "b1", 0);
@@ -205,7 +205,7 @@ static void pbref_prepare_rules(void) {
         .classes = pbref_classes,
         .class_words = pbref_class_words,
         .letters = &pbref_one.letters,
-        .drawn = drawnsigns_of(core_str_from_cstr("6ea492a61057")),
+        .drawn = drawnsigns_of(core_str_from_cstr("fe7ce213f137")),
         .base_offset_s = 7200,
     };
 }
@@ -351,7 +351,7 @@ static bool pbref_run_compose(core_str_t input, bool use_drawn, bool *lost) {
     pbref_reset_outputs();
     pbref_prepare_rules();
     pbref_one.rules.letters = &pbref_compose_face;
-    pbref_one.rules.drawn = use_drawn ? drawnsigns_of(core_str_from_cstr("6ea492a61057")) : NULL;
+    pbref_one.rules.drawn = use_drawn ? drawnsigns_of(core_str_from_cstr("fe7ce213f137")) : NULL;
     pageblocks_ask ask = {.asking = &pbref_one.asking, .address = core_str_from_cstr("/"), .now_utc = PBREF_NOW, .wide = 900};
     pageblocks_asks asks = {.context = &pbref_one, .rules = &pbref_one.rules, .now = pbref_now, .plan = pbref_plan, .read = pbref_read};
     memset(pbref_lines, 0, sizeof pbref_lines);

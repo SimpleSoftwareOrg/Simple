@@ -386,7 +386,7 @@ static bool view_products_data_test_write_json(const rows_data *data, const json
     json_w_end_array(&writer);
     if (!json_w_done(&writer)) return false;
     (void)core_arena_init(&arena, data_arena_buf, sizeof data_arena_buf);
-    return json_parse(&arena, core_buf_str(&buffer), NULL, root, NULL) == JSON_OK;
+    return json_parse(&arena, core_buf_str(&buffer), NULL, (json_output_t){root, NULL}) == JSON_OK;
 }
 
 static bool view_products_data_test_json_name_eq(const json_value_t *array, size_t index, const char *expected) {

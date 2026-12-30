@@ -73,7 +73,7 @@ extern const ev_application *fix_served;
 
 __attribute__((warn_unused_result)) bool fix_init(void);
 __attribute__((warn_unused_result)) bool fix_init_with(const hostsim_config *given);
-__attribute__((warn_unused_result)) int fix_start(void);
+__attribute__((warn_unused_result)) int32_t fix_start(void);
 __attribute__((warn_unused_result)) const fix_book *fix_book_of(void);
 __attribute__((warn_unused_result)) const signin_store *fix_keys(void);
 __attribute__((warn_unused_result)) const signin_pace *fix_pace(void);

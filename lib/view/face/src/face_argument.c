@@ -106,7 +106,7 @@ face_fault face_schema_check(const face_look *look, const char *schema, core_are
     size_t mark = core_arena_mark(arena);
     size_t offset = 0;
     face_fault fault = FACE_SCHEMA_BROKEN;
-    if (json_parse(arena, core_str_from_cstr(schema), &limits, &root, &offset) == JSON_OK && json_type(root) == JSON_OBJECT) {
+    if (json_parse(arena, core_str_from_cstr(schema), &limits, (json_output_t){&root, &offset}) == JSON_OK && json_type(root) == JSON_OBJECT) {
         fault = face_schema_fits(look, root);
     }
     return core_arena_reset_to(arena, mark) ? fault : FACE_SCHEMA_BROKEN;

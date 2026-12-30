@@ -16,7 +16,7 @@ char *model_buffer(void) {
     return buffer;
 }
 
-int64_t model_add(int64_t first, int64_t second) {
+int64_t view_pnl_model_add(int64_t first, int64_t second) {
     int64_t sum;
     if (!__builtin_add_overflow(first, second, &sum)) return sum;
     return second > 0 ? INT64_MAX : INT64_MIN;
@@ -27,7 +27,7 @@ int64_t model_negate(int64_t value) {
 }
 
 int64_t model_sub(int64_t first, int64_t second) {
-    return model_add(first, model_negate(second));
+    return view_pnl_model_add(first, model_negate(second));
 }
 
 void view_pnl_model_put(model_text *out, const char *text) {

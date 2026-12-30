@@ -5,6 +5,8 @@
 
 #include "lib/ds/buildgraph/src/buildgraph_internal.h"
 
+enum { SEARCH_HALVES = 2 };
+
 static bool port_has(void *context, core_str_t path) {
     return buildgraph_file_at(context, path) != BUILDGRAPH_NONE;
 }
@@ -49,7 +51,7 @@ static uint32_t find_prefix(const buildgraph *graph, core_str_t prefix) {
     uint32_t low = 0;
     uint32_t high = graph->file_count;
     while (low < high) {
-        uint32_t middle = low + (high - low) / 2u;
+        uint32_t middle = low + (high - low) / SEARCH_HALVES;
         if (buildgraph_compare(buildgraph_text(graph, graph->files[middle].path), prefix) == BUILDGRAPH_BEFORE) low = middle + 1u;
         else high = middle;
     }

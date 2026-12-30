@@ -2,6 +2,8 @@
 
 #include "lib/view/spanrows/src/spanrows_internal.h"
 
+enum { MERGE_FACTOR = 2 };
+
 static uint32_t order_least(uint32_t number, uint32_t most) {
     return number < most ? number : most;
 }
@@ -24,8 +26,8 @@ static void order_merge(const spanrows_work *work, uint32_t low, uint32_t width)
 static void order_sort(const spanrows_work *work) {
     uint32_t *order = work->room->order;
     for (uint32_t index = 0; index < work->count; index++) order[index] = index;
-    for (uint32_t width = 1; width < work->count; width *= 2) {
-        for (uint32_t low = 0; low < work->count; low += 2 * width) order_merge(work, low, width);
+    for (uint32_t width = 1; width < work->count; width *= MERGE_FACTOR) {
+        for (uint32_t low = 0; low < work->count; low += MERGE_FACTOR * width) order_merge(work, low, width);
         memcpy(order, work->room->spare, work->count * sizeof *order);
     }
 }

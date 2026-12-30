@@ -130,14 +130,8 @@ static size_t others_of(vm_model *model, const shifts_event *event, const shifts
     return kept;
 }
 
-static void overlaps(vm_model *model, const shifts_event *event, uint8_t position, uint8_t slot) {
-    shifts_shift found = {0};
-    vm_refusal place = {.position = position, .slot = slot};
-    size_t kept;
+static void show_overlaps(vm_model *model, size_t kept) {
     size_t shown = 0;
-    if (!held_shift(model, event, &place, &found) || found.person == 0u) return;
-    if (event->state == SHIFTS_STATE_ORPHAN) return;
-    kept = others_of(model, event, &found);
     for (; shown < kept; shown++) {
         size_t mark = model->used;
         overlap_line(model, &model->mine[shown]);
@@ -150,6 +144,14 @@ static void overlaps(vm_model *model, const shifts_event *event, uint8_t positio
     vm_text(model, "More not shown: ");
     vm_count(model, kept - shown, "overlap", "overlaps");
     vm_text(model, "; list_shifts with person shows them.\n");
+}
+
+static void overlaps(vm_model *model, const shifts_event *event, uint8_t position, uint8_t slot) {
+    shifts_shift found = {0};
+    vm_refusal place = {.position = position, .slot = slot};
+    if (!held_shift(model, event, &place, &found) || found.person == 0u) return;
+    if (event->state == SHIFTS_STATE_ORPHAN) return;
+    show_overlaps(model, others_of(model, event, &found));
 }
 
 static void event_after(vm_model *model, bool with_overlaps) {
@@ -271,11 +273,23 @@ static size_t kept_lines(vm_model *model, const shifts_event *event, bool *cut) 
     return shown;
 }
 
+static void show_kept_followers(vm_model *model, size_t kept) {
+    size_t shown = 0;
+    bool cut = false;
+    shifts_event event;
+    vm_text(model, "Kept outside the set:\n");
+    for (size_t index = 0; index < following.count && !cut; index++) {
+        if (follows(model, following.found[index], &event)) shown += kept_lines(model, &event, &cut);
+    }
+    if (shown == kept) return;
+    vm_text(model, "More not shown: ");
+    vm_count(model, kept - shown, "kept shift", "kept shifts");
+    vm_text(model, "; list_shifts with from_date and to_date shows them.\n");
+}
+
 static void followers(vm_model *model) {
     size_t planned = 0;
     size_t kept = 0;
-    size_t shown = 0;
-    bool cut = false;
     shifts_event event;
     follow_load(model);
     for (size_t index = 0; index < following.count; index++) {
@@ -285,15 +299,7 @@ static void followers(vm_model *model) {
     }
     vm_number(model, planned);
     vm_text(model, planned == 1u ? " planned event of this series follows it.\n" : " planned events of this series follow it.\n");
-    if (kept == 0u) return;
-    vm_text(model, "Kept outside the set:\n");
-    for (size_t index = 0; index < following.count && !cut; index++) {
-        if (follows(model, following.found[index], &event)) shown += kept_lines(model, &event, &cut);
-    }
-    if (shown == kept) return;
-    vm_text(model, "More not shown: ");
-    vm_count(model, kept - shown, "kept shift", "kept shifts");
-    vm_text(model, "; list_shifts with from_date and to_date shows them.\n");
+    if (kept != 0u) show_kept_followers(model, kept);
 }
 
 static void set_defaults(vm_model *model) {

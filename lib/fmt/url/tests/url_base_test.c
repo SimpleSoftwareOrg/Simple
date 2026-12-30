@@ -16,14 +16,14 @@ static void fresh(size_t cap) {
     (void)core_buf_init(&B, store, cap);
 }
 
-static void norm_ok(ctest_t *t, const char *in, size_t inlen, const char *ex, size_t exlen) {
+static void norm_ok(ctest_t *t, core_str_t in, core_str_t ex) {
     fresh(sizeof store);
-    CHECK_EQ_I64(t, url_base_normalize((core_str_t){in, inlen}, &B), URL_OK);
-    CHECK_EQ_U64(t, core_buf_len(&B), exlen);
-    CHECK_EQ_MEM(t, core_buf_cstr(&B), core_buf_len(&B), ex, exlen);
+    CHECK_EQ_I64(t, url_base_normalize(in, &B), URL_OK);
+    CHECK_EQ_U64(t, core_buf_len(&B), ex.len);
+    CHECK_EQ_MEM(t, core_buf_cstr(&B), core_buf_len(&B), ex.ptr, ex.len);
     CHECK(t, !core_buf_overflow(&B));
 }
-#define OK(t, in, ex) norm_ok((t), (in), sizeof(in) - 1, (ex), sizeof(ex) - 1)
+#define OK(t, in, ex) norm_ok((t), LIT(in), LIT(ex))
 
 /* Invalid: URL_E_INVALID and a buffer holding "pre" is left exactly as it was. */
 static void norm_bad(ctest_t *t, const char *in, size_t inlen) {
@@ -75,41 +75,17 @@ static void t_scheme_and_trailing_slash_stripped(ctest_t *t) {
 }
 
 static void t_invalid_domains(ctest_t *t) {
-    BAD(t, "Example.org");
-    BAD(t, "example.ORG");
-    BAD(t, "HTTPS://example.org");
-    BAD(t, "Https://example.org");
-    BAD(t, "HTTP://example.org");
-    BAD(t, "x_y.org");
-    BAD(t, "x.test:8080");
-    BAD(t, "https://x.test:8080");
-    BAD(t, "x.test/path");
-    BAD(t, "https://x.test/path/");
-    BAD(t, "x.test//");
-    BAD(t, "https://x.test//");
-    BAD(t, "//x.test");
-    BAD(t, "ftp://x.test");
-    BAD(t, "https:/x.test");
-    BAD(t, "https//x.test");
-    BAD(t, "https:x.test");
-    BAD(t, "httpx://y");
-    BAD(t, "https://http://x.test");
-    BAD(t, "https://https://x.test");
-    BAD(t, "http://https://x.test");
-    BAD(t, "x.test?q=1");
-    BAD(t, "x.test#frag");
-    BAD(t, "user@x.test");
-    BAD(t, "https://user:pw@x.test");
-    BAD(t, "[::1]");
-    BAD(t, "x org");
-    BAD(t, "x.test\\");
-    BAD(t, "x.test%2f");
-    BAD(t, "x.test;y");
-    BAD(t, "x.test,y");
-    BAD(t, "x+y.test");
-    BAD(t, "x=y.test");
-    BAD(t, "\xc3\xa9.test");
-    BAD(t, "x.\xff");
+    static const char *const cases[] = {
+        "Example.org", "example.ORG", "HTTPS://example.org", "Https://example.org", "HTTP://example.org",
+        "x_y.org", "x.test:8080", "https://x.test:8080", "x.test/path", "https://x.test/path/",
+        "x.test//", "https://x.test//", "//x.test", "ftp://x.test", "https:/x.test", "https//x.test",
+        "https:x.test", "httpx://y", "https://http://x.test", "https://https://x.test", "http://https://x.test",
+        "x.test?q=1", "x.test#frag", "user@x.test", "https://user:pw@x.test", "[::1]", "x org",
+        "x.test\\", "x.test%2f", "x.test;y", "x.test,y", "x+y.test", "x=y.test", "\xc3\xa9.test", "x.\xff"
+    };
+    for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
+        norm_bad(t, cases[i], strlen(cases[i]));
+    }
 }
 
 static void t_nothing_left_after_stripping(ctest_t *t) {
@@ -139,12 +115,15 @@ static void t_whitespace_and_nul_are_not_trimmed(ctest_t *t) {
     BAD(t, "https://x.test/\0");
 }
 
+static bool base_byte_allowed(uint32_t c) {
+    return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '.' || c == '-';
+}
+
 static void t_validity_per_byte(ctest_t *t) {
-    unsigned c;
-    for (c = 0; c < 256; c++) {
+    for (uint32_t c = 0; c < 256; c++) {
         char one[1] = {(char)c};
         char mid[3] = {'a', (char)c, 'b'};
-        int ok = (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '.' || c == '-';
+        bool ok = base_byte_allowed(c);
         CHECK_EQ_I64(t, url_base_is_valid((core_str_t){one, 1}), ok);
         CHECK_EQ_I64(t, url_base_is_valid((core_str_t){mid, 3}), ok);
     }
@@ -152,7 +131,7 @@ static void t_validity_per_byte(ctest_t *t) {
     CHECK(t, !url_base_is_valid(LIT("")));
     CHECK(t, !url_base_is_valid((core_str_t){"abc", 0}));
     CHECK(t, url_base_is_valid(LIT("www.example.test")));
-    CHECK(t, url_base_is_valid((core_str_t){"ab.test!", 7}));   /* only len bytes count */
+    CHECK(t, url_base_is_valid((core_str_t){"ab.test!", 7}));
     CHECK(t, !url_base_is_valid(LIT("a/")));
     CHECK(t, !url_base_is_valid(LIT("https://a")));
     CHECK(t, !url_base_is_valid(LIT("a\0b")));

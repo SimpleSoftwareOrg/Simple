@@ -136,7 +136,7 @@ static void t_a_folded_brands_set_names_the_brand_of_each_event(ctest_t *test) {
     CHECK_EQ_I64(test, fold_brands(1, &brand, 1), EVTEST_OK);
     rows[0] = evening_row(7);
     CHECK_EQ_U64(test, parse_events(&arg, fx_answer(rows, 1), &done), OUTCALL_OUTCOME_OK);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_BRAND), 1);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_BRAND), 1);
     CHECK(test, brand_at(0, 5, "Example Club", "https://club.example/events"));
     core.brand = 5;
     CHECK(test, d1_parse_bench_is(1, &(bench_expect){OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT, sizeof core, &core, fx_text("")}));
@@ -150,8 +150,8 @@ static void t_an_empty_brands_set_skips_the_events_of_an_unknown_brand(ctest_t *
     CHECK_EQ_I64(test, fold_brands(0, NULL, 0), EVTEST_OK);
     rows[0] = evening_row(7);
     CHECK_EQ_U64(test, parse_events(&arg, fx_answer(rows, 1), &done), OUTCALL_OUTCOME_OK);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_BRAND), 0);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT), 0);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_BRAND), 0);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT), 0);
 }
 
 static void t_a_later_page_puts_no_brands(ctest_t *test) {
@@ -163,7 +163,7 @@ static void t_a_later_page_puts_no_brands(ctest_t *test) {
     fx_id(fx_numbered_id(prefix, 2), arg.after_issued);
     rows[0] = evening_row(7);
     CHECK_EQ_U64(test, parse_events(&arg, fx_answer(rows, 1), &done), OUTCALL_OUTCOME_OK);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_BRAND), 0);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_BRAND), 0);
     CHECK(test, row_records_at(0, 7, fx_numbered_id(prefix, 2)));
     CHECK_EQ_U64(test, bench_total(), PER_ROW + 1 + 1);
 }
@@ -225,8 +225,8 @@ static void t_a_row_out_of_order_stops_every_later_gap(ctest_t *test) {
     rows[2] = evening_row(3);
     CHECK_EQ_U64(test, parse_events(&arg, fx_answer(rows, 3), &done), OUTCALL_OUTCOME_OK);
     CHECK_EQ_U64(test, bench_total(), BRANDS + PER_ROW + PER_ROW + PER_ROW - 1 + 1);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_DROP_EVENT_GAP), 2);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT), 3);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_DROP_EVENT_GAP), 2);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT), 3);
     CHECK_EQ_U64(test, done.flags, D1_PAGE_ISSUED_ANY);
 }
 

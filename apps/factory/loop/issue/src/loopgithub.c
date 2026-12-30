@@ -16,7 +16,7 @@ bool loopgithub_text(const json_value_t *root, const char *name, core_str_t *tex
 
 const json_value_t *loopgithub_root(core_arena_t *arena, core_str_t text) {
     const json_value_t *root = NULL;
-    return json_parse(arena, text, NULL, &root, NULL) == JSON_OK ? root : NULL;
+    return json_parse(arena, text, NULL, (json_output_t){&root, NULL}) == JSON_OK ? root : NULL;
 }
 
 static bool loopgithub_body(const json_value_t *root, core_str_t *body) {

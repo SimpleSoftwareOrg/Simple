@@ -29,7 +29,7 @@ static bool know_collect(face_day_ask ask, const char *arguments) {
     face_day_from from = {.context = know_stage, .state = face_day_stage_state, .scratch = &know_scratch};
     core_arena_t arena;
     if (!core_arena_init(&arena, know_arena, sizeof know_arena)) return false;
-    if (json_parse(&arena, core_str_from_cstr(arguments), NULL, &ask.arguments, NULL) != JSON_OK) return false;
+    if (json_parse(&arena, core_str_from_cstr(arguments), NULL, (json_output_t){&ask.arguments, NULL}) != JSON_OK) return false;
     know_table = ask.look->thing;
     if (ask.rows == 0) ask.rows = KNOW_ROWS;
     if (ask.person == 0) ask.person = KNOW_STAGE_STAFF;

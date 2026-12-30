@@ -43,6 +43,8 @@ static int32_t whole_minutes(int64_t seconds) {
     return minutes;
 }
 
+static const int32_t worktime_round_half = 2;
+
 bool worktime_shift_minutes(int64_t start_utc, int64_t end_utc, uint8_t break_minutes, worktime_minutes *result) {
     int32_t length;
     if (result == NULL) return false;
@@ -53,6 +55,8 @@ bool worktime_shift_minutes(int64_t start_utc, int64_t end_utc, uint8_t break_mi
     result->night = whole_minutes(night_seconds(start_utc, end_utc));
     if (result->night > result->worked) result->night = result->worked;
     result->converted = result->worked;
-    if (result->night >= NIGHT_CONVERT_MINUTES) result->converted += (result->night + NIGHT_DIVISOR / 2) / NIGHT_DIVISOR;
+    if (result->night >= NIGHT_CONVERT_MINUTES) {
+        result->converted += (result->night + NIGHT_DIVISOR / worktime_round_half) / NIGHT_DIVISOR;
+    }
     return true;
 }

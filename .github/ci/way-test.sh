@@ -462,6 +462,19 @@ same("the signing never begins: clubd alone", ALONE, promoted())
 application()
 answer("foreign-clubd", "")
 same("clubd with a foreign signature, the two others good", (1, []), promoted()[:2])
+# group.sh by itself: `ci green` has to be there and have succeeded, and only the two names it leaves out are left out.
+def group(jobs):
+    stand()
+    answer("repos/o/r/actions/runs/22/jobs", {"jobs": [{"name": name, "conclusion": end} for name, end in jobs]})
+    code, out, _ = run(ci / "group.sh", c, cwd=tree)
+    return code, out.strip()
+GREEN, NOBODY = ("ci green", "success"), (1, "")
+same("group.sh: a group that passed", (0, f"22 {b}"), group([GREEN, ("reproducible", "success")]))
+for what, listed in (("no job at all", []), ("no ci green", [("reproducible", "success")]), ("a ci green of another name", [("ci green 1", "success")]),
+                   *((f"a ci green that ended as {end}", [("ci green", end), ("reproducible", "success")]) for end in ("skipped", "failure", "cancelled", "neutral", None)),
+                   *((f"{name} that ended as {end}", [GREEN, (name, end)]) for name in ("club-app-main", "club-app 1", "club-app-missing 1", "my club-app", "club-ap", "Club-app")
+                     for end in ("failure", "cancelled", None))):
+    same(f"group.sh: {what}", NOBODY, group(listed))
 # What the signing jobs do says nothing about the commit; any other job that is not over, or red, does.
 for switch in ("", "on"):
     for job in ("club-app", "club-app-missing"):

@@ -35,7 +35,7 @@ static json_err_t parse_lim(size_t n, const json_limits_t *lim, const json_value
     if (!core_arena_init(&g_a, g_arena_mem, sizeof g_arena_mem)) {
         return JSON_E_ARG;
     }
-    return json_parse(&g_a, S(g_in, n), lim, root, off);
+    return json_parse(&g_a, S(g_in, n), lim, (json_output_t){root, off});
 }
 
 static json_err_t parse(size_t n, const json_value_t **root, size_t *off) { return parse_lim(n, NULL, root, off); }
@@ -414,44 +414,51 @@ static void t_array_over_element_cap(ctest_t *t) {
 
 /* Number text is bounded only by max_input: 3 runs of 2,000,000 digits (integer, fraction, exponent) =
  * 6000003 bytes plus ".", "e+". It is copied once, kept verbatim, and is not an integer. */
+static size_t fill_digits(size_t n, size_t count) {
+    for (size_t i = 0; i < count; i++) g_in[n++] = (char)('0' + (int)(i % 10u));
+    return n;
+}
+
 static void t_long_number(ctest_t *t) {
     const json_value_t *root = NULL;
-    size_t off, n = 0, i;
+    size_t off, n = 0;
     core_str_t txt = {NULL, 0};
     uint64_t u;
     int64_t s;
     g_in[n++] = '9';
-    for (i = 1; i < 2000000u; i++) {
-        g_in[n++] = (char)('0' + (int)(i % 10u));
-    }
+    n = fill_digits(n, 1999999u);
     g_in[n++] = '.';
-    for (i = 0; i < 2000000u; i++) {
-        g_in[n++] = (char)('0' + (int)(i % 10u));
-    }
+    n = fill_digits(n, 2000000u);
     n = put_lit(n, "e+");
-    for (i = 0; i < 2000000u; i++) {
-        g_in[n++] = (char)('0' + (int)(i % 10u));
-    }
+    n = fill_digits(n, 2000000u);
     CHECK_EQ_I64(t, parse(n, &root, &off), JSON_OK);
     CHECK(t, json_number_text(root, &txt));
     CHECK_EQ_U64(t, txt.len, n);
     CHECK_EQ_MEM(t, txt.ptr, txt.len, g_in, n);
-    CHECK(t, !json_get_u64(root, &u));
-    CHECK(t, !json_get_i64(root, &s));
-    /* A pure 6,000,000-digit integer: still not convertible (out of range), still verbatim. */
+    CHECK(t, !json_get_u64(root, &u) && !json_get_i64(root, &s));
     memset(g_in, '7', 6000000u);
     CHECK_EQ_I64(t, parse(6000000u, &root, &off), JSON_OK);
     CHECK(t, json_number_text(root, &txt));
     CHECK_EQ_U64(t, txt.len, 6000000u);
-    CHECK(t, !json_get_u64(root, &u));
-    CHECK(t, !json_get_i64(root, &s));
+    CHECK(t, !json_get_u64(root, &u) && !json_get_i64(root, &s));
 }
 
-/* The streaming writer: an object of 200000 members (hex key, i64 value), plus a 900000-byte string value
- * that needs an escape for every 9th byte. The expected text is built with snprintf, independently. */
+static void check_writer_long_string(ctest_t *t) {
+    json_writer_t w;
+    size_t n = 0, u;
+    CHECK(t, core_buf_init(&g_b, g_out, sizeof g_out));
+    CHECK(t, json_w_init(&w, &g_b));
+    for (u = 0; u < UNITS; u++, n += 9) memcpy(g_in + n, "\nabcdefgh", 9);
+    json_w_string(&w, S(g_in, n));
+    CHECK(t, json_w_done(&w));
+    CHECK_EQ_U64(t, core_buf_len(&g_b), UNITS * 14u + 2u);
+    CHECK_EQ_MEM(t, g_out + 1, 14, "\\u000aabcdefgh", 14);
+    CHECK_EQ_MEM(t, g_out + 1 + (UNITS - 1) * 14u, 14, "\\u000aabcdefgh", 14);
+}
+
 static void t_writer_wide(ctest_t *t) {
     json_writer_t w;
-    size_t i, n = 0, u;
+    size_t i, n = 0;
     char key[16];
     CHECK(t, core_buf_init(&g_b, g_out, sizeof g_out));
     CHECK(t, json_w_init(&w, &g_b));
@@ -472,19 +479,7 @@ static void t_writer_wide(ctest_t *t) {
     CHECK(t, json_w_done(&w));
     CHECK_EQ_U64(t, core_buf_len(&g_b), n);
     CHECK_EQ_MEM(t, g_out, core_buf_len(&g_b), g_in, n);
-    /* Long escaped string through the writer: 100000 x ("\n" + 8 plain bytes). */
-    CHECK(t, core_buf_init(&g_b, g_out, sizeof g_out));
-    CHECK(t, json_w_init(&w, &g_b));
-    n = 0;
-    for (u = 0; u < UNITS; u++) {
-        memcpy(g_in + n, "\nabcdefgh", 9);
-        n += 9;
-    }
-    json_w_string(&w, S(g_in, n));
-    CHECK(t, json_w_done(&w));
-    CHECK_EQ_U64(t, core_buf_len(&g_b), UNITS * 14u + 2u);
-    CHECK_EQ_MEM(t, g_out + 1, 14, "\\u000aabcdefgh", 14);
-    CHECK_EQ_MEM(t, g_out + 1 + (UNITS - 1) * 14u, 14, "\\u000aabcdefgh", 14);
+    check_writer_long_string(t);
 }
 
 CTEST_SUITE("json_complexity", { "wide_distinct", t_wide_distinct }, { "wide_repeat_last", t_wide_repeat_last },

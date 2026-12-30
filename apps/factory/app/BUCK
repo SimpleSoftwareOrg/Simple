@@ -71,6 +71,7 @@ c_test(
     deps = [
         ":app",
         "//lib/mod/declare/catalog:catalog",
+        "//lib/mod/declare:declare",
         "//lib/rt/evreplay:evreplay",
         "//lib/sim/simclock:simclock",
         "//lib/sim/simfs:simfs",

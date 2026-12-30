@@ -144,8 +144,8 @@ static void t_without_the_fiscal_slice_every_register_is_incomplete(ctest_t *tes
 
 static void t_the_clock_change_night_is_marked_and_counted_in_elapsed_hours(ctest_t *test) {
     CHECK(test, staff());
-    CHECK(test, shift_between(1, bench_at("2026-10-24", 22, 0), bench_at("2026-10-25", 6, 0)));
-    CHECK(test, shift_between(2, bench_at("2026-10-17", 22, 0), bench_at("2026-10-18", 6, 0)));
+    CHECK(test, shift_between(1, contracts_bench_at("2026-10-24", 22, 0), contracts_bench_at("2026-10-25", 6, 0)));
+    CHECK(test, shift_between(2, contracts_bench_at("2026-10-17", 22, 0), contracts_bench_at("2026-10-18", 6, 0)));
     CHECK(test, cover("2026-10-24", bench_money_to_change()));
     CHECK_EQ_U64(test, g_coverage.clock_change, 1);
     CHECK_EQ_U64(test, bar()->hours[H_0600].declared, 1);

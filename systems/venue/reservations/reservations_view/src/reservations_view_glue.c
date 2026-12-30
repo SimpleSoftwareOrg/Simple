@@ -52,5 +52,6 @@ const venue_calendar_calendar *reservations_view_read_calendar(const ev_view *vi
 }
 
 const venue_people_people *reservations_view_read_people(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(venue_people_people));
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(venue_people_people));
 }

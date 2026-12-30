@@ -24,14 +24,16 @@ static json_err_t run(core_str_t in, const json_limits_t *lim, const json_value_
     }
     *root = SENTINEL;
     *off = OFF_MARK;
-    return json_parse(&g_a, in, lim, root, off);
+    return json_parse(&g_a, in, lim, (json_output_t){root, off});
 }
 
-static void expect_err(ctest_t *t, core_str_t in, const json_limits_t *lim, json_err_t code, size_t at) {
+typedef struct err_want_t { json_err_t code; size_t at; } err_want_t;
+
+static void expect_err(ctest_t *t, core_str_t in, const json_limits_t *lim, err_want_t want) {
     const json_value_t *root;
     size_t off;
-    CHECK_EQ_I64(t, run(in, lim, &root, &off), code);
-    CHECK_EQ_U64(t, off, at);
+    CHECK_EQ_I64(t, run(in, lim, &root, &off), want.code);
+    CHECK_EQ_U64(t, off, want.at);
     CHECK(t, root == NULL);
 }
 
@@ -69,12 +71,12 @@ static void t_number_ends_at_input_end(ctest_t *t) {
 }
 
 static void t_exponent_sign_after_input_end(ctest_t *t) {
-    expect_err(t, cut_of("1e+5", 4, 2), NULL, JSON_E_NUMBER, 2);
-    expect_err(t, cut_of("1E-5", 4, 2), NULL, JSON_E_NUMBER, 2);
-    expect_err(t, cut_of("1.5e+7", 6, 4), NULL, JSON_E_NUMBER, 4);
-    expect_err(t, cut_of("1.5E-7", 6, 4), NULL, JSON_E_NUMBER, 4);
-    expect_err(t, cut_of("1.5", 3, 2), NULL, JSON_E_NUMBER, 2);
-    expect_err(t, cut_of("[1.5", 4, 3), NULL, JSON_E_NUMBER, 3);
+    expect_err(t, cut_of("1e+5", 4, 2), NULL, (err_want_t){JSON_E_NUMBER, 2});
+    expect_err(t, cut_of("1E-5", 4, 2), NULL, (err_want_t){JSON_E_NUMBER, 2});
+    expect_err(t, cut_of("1.5e+7", 6, 4), NULL, (err_want_t){JSON_E_NUMBER, 4});
+    expect_err(t, cut_of("1.5E-7", 6, 4), NULL, (err_want_t){JSON_E_NUMBER, 4});
+    expect_err(t, cut_of("1.5", 3, 2), NULL, (err_want_t){JSON_E_NUMBER, 2});
+    expect_err(t, cut_of("[1.5", 4, 3), NULL, (err_want_t){JSON_E_NUMBER, 3});
 }
 
 /* ---- an invalid first byte of a value is a syntax error even when the element limit is exhausted ---- */
@@ -90,50 +92,52 @@ static void t_invalid_start_byte_beats_element_limit(ctest_t *t) {
             continue;
         }
         doc[0] = bad[i];
-        expect_err(t, (core_str_t){doc, 1}, &lim, JSON_E_SYNTAX, 0);
+        expect_err(t, (core_str_t){doc, 1}, &lim, (err_want_t){JSON_E_SYNTAX, 0});
     }
     lim.max_elements = 2;
-    expect_err(t, LIT("[1,x]"), &lim, JSON_E_SYNTAX, 3);
-    expect_err(t, LIT("[1,+]"), &lim, JSON_E_SYNTAX, 3);
-    expect_err(t, LIT("[1,2]"), &lim, JSON_E_LIMIT, 3);
-    expect_err(t, LIT("{\"a\":x}"), &lim, JSON_E_SYNTAX, 5);
+    expect_err(t, LIT("[1,x]"), &lim, (err_want_t){JSON_E_SYNTAX, 3});
+    expect_err(t, LIT("[1,+]"), &lim, (err_want_t){JSON_E_SYNTAX, 3});
+    expect_err(t, LIT("[1,2]"), &lim, (err_want_t){JSON_E_LIMIT, 3});
+    expect_err(t, LIT("{\"a\":x}"), &lim, (err_want_t){JSON_E_SYNTAX, 5});
     lim.max_elements = 1;
-    expect_err(t, LIT("{\"a\":x}"), &lim, JSON_E_SYNTAX, 5);
+    expect_err(t, LIT("{\"a\":x}"), &lim, (err_want_t){JSON_E_SYNTAX, 5});
 }
 
-/* ---- json_parse argument checks ---- */
+static void check_null_arg_calls(ctest_t *t) {
+    const json_value_t *root = SENTINEL;
+    size_t off = OFF_MARK;
+    CHECK_EQ_I64(t, json_parse(&g_a, LIT("1"), NULL, (json_output_t){NULL, &off}), JSON_E_ARG);
+    CHECK_EQ_U64(t, off, 0);
+    off = OFF_MARK;
+    CHECK_EQ_I64(t, json_parse(&g_a, LIT("1"), NULL, (json_output_t){NULL, NULL}), JSON_E_ARG);
+    CHECK_EQ_I64(t, json_parse(NULL, LIT("1"), NULL, (json_output_t){NULL, &off}), JSON_E_ARG);
+    CHECK_EQ_U64(t, off, 0);
+    off = OFF_MARK;
+    CHECK_EQ_I64(t, json_parse(NULL, LIT("1"), NULL, (json_output_t){&root, &off}), JSON_E_ARG);
+    CHECK(t, root == NULL);
+    CHECK_EQ_U64(t, off, 0);
+}
 
 static void t_parse_arguments(ctest_t *t) {
     const json_value_t *root = SENTINEL;
     size_t off = OFF_MARK;
     static const char one[] = "1";
     CHECK(t, core_arena_init(&g_a, g_mem, sizeof g_mem));
-    CHECK_EQ_I64(t, json_parse(&g_a, LIT("1"), NULL, NULL, &off), JSON_E_ARG);
-    CHECK_EQ_U64(t, off, 0);
-    off = OFF_MARK;
-    CHECK_EQ_I64(t, json_parse(&g_a, LIT("1"), NULL, NULL, NULL), JSON_E_ARG);
-    CHECK_EQ_I64(t, json_parse(NULL, LIT("1"), NULL, NULL, &off), JSON_E_ARG);
-    CHECK_EQ_U64(t, off, 0);
-    off = OFF_MARK;
-    CHECK_EQ_I64(t, json_parse(NULL, LIT("1"), NULL, &root, &off), JSON_E_ARG);
+    check_null_arg_calls(t);
+    CHECK_EQ_I64(t, json_parse(&g_a, (core_str_t){NULL, 1}, NULL, (json_output_t){&root, &off}), JSON_E_ARG);
     CHECK(t, root == NULL);
     CHECK_EQ_U64(t, off, 0);
     root = SENTINEL;
     off = OFF_MARK;
-    CHECK_EQ_I64(t, json_parse(&g_a, (core_str_t){NULL, 1}, NULL, &root, &off), JSON_E_ARG);
-    CHECK(t, root == NULL);
+    CHECK_EQ_I64(t, json_parse(&g_a, (core_str_t){NULL, 2}, NULL, (json_output_t){&root, &off}), JSON_E_ARG);
     CHECK_EQ_U64(t, off, 0);
     root = SENTINEL;
     off = OFF_MARK;
-    CHECK_EQ_I64(t, json_parse(&g_a, (core_str_t){NULL, 2}, NULL, &root, &off), JSON_E_ARG);
-    CHECK_EQ_U64(t, off, 0);
-    root = SENTINEL;
-    off = OFF_MARK;
-    CHECK_EQ_I64(t, json_parse(&g_a, (core_str_t){NULL, 0}, NULL, &root, &off), JSON_E_SYNTAX);
+    CHECK_EQ_I64(t, json_parse(&g_a, (core_str_t){NULL, 0}, NULL, (json_output_t){&root, &off}), JSON_E_SYNTAX);
     CHECK(t, root == NULL);
     CHECK_EQ_U64(t, off, 0);
     root = SENTINEL;
-    CHECK_EQ_I64(t, json_parse(&g_a, (core_str_t){one, 1}, NULL, &root, NULL), JSON_OK);
+    CHECK_EQ_I64(t, json_parse(&g_a, (core_str_t){one, 1}, NULL, (json_output_t){&root, NULL}), JSON_OK);
     CHECK_EQ_I64(t, json_type(root), JSON_NUMBER);
 }
 
@@ -148,14 +152,14 @@ static bool same_text(const json_value_t *v, core_str_t want) {
 }
 
 /* Parses `in` over g_reg[0..cap) with a guard band behind it; returns the error; checks the band. */
-static json_err_t parse_guarded(ctest_t *t, core_str_t in, size_t cap, const json_value_t **root, size_t *off) {
+static json_err_t parse_guarded(ctest_t *t, core_str_t in, size_t cap, json_output_t output) {
     json_err_t e;
     size_t i;
     memset(g_reg + cap, 0xA5, GUARD);
     CHECK(t, core_arena_init(&g_a, g_reg, cap));
-    *root = SENTINEL;
-    *off = OFF_MARK;
-    e = json_parse(&g_a, in, NULL, root, off);
+    *output.root = SENTINEL;
+    *output.err_offset = OFF_MARK;
+    e = json_parse(&g_a, in, NULL, output);
     for (i = 0; i < GUARD; i++) {
         if (g_reg[cap + i] != 0xA5) {
             CHECK(t, g_reg[cap + i] == 0xA5);
@@ -165,29 +169,28 @@ static json_err_t parse_guarded(ctest_t *t, core_str_t in, size_t cap, const jso
     return e;
 }
 
-/* `check` verifies the parsed DOM of `in`. */
 typedef void (*dom_check_fn)(ctest_t *t, const json_value_t *root);
+
+static void check_sweep_ok(ctest_t *t, size_t cap, const json_value_t *root, dom_check_fn check) {
+    CHECK(t, root != NULL && root != SENTINEL);
+    CHECK(t, core_arena_used(&g_a) <= cap);
+    if (root != NULL && root != SENTINEL) {
+        check(t, root);
+    }
+}
 
 static void sweep(ctest_t *t, core_str_t in, dom_check_fn check) {
     const json_value_t *root;
     size_t off, cap, ok_from = SIZE_MAX;
     for (cap = 0; cap <= 1024; cap++) {
-        json_err_t e = parse_guarded(t, in, cap, &root, &off);
+        json_err_t e = parse_guarded(t, in, cap, (json_output_t){&root, &off});
         if (e == JSON_OK) {
-            if (ok_from == SIZE_MAX) {
-                ok_from = cap;
-            }
+            if (ok_from == SIZE_MAX) ok_from = cap;
             CHECK_EQ_U64(t, off, 0);
-            CHECK(t, root != NULL && root != SENTINEL);
-            CHECK(t, core_arena_used(&g_a) <= cap);
-            if (root != NULL && root != SENTINEL) {
-                check(t, root);
-            }
+            check_sweep_ok(t, cap, root, check);
         } else {
             CHECK_EQ_I64(t, e, JSON_E_NOMEM);
-            CHECK(t, root == NULL);
-            CHECK(t, off <= in.len);
-            CHECK_EQ_U64(t, core_arena_used(&g_a), 0);
+            CHECK(t, root == NULL && off <= in.len && core_arena_used(&g_a) == 0);
             CHECK(t, ok_from == SIZE_MAX);
         }
     }

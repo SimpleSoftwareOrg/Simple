@@ -110,10 +110,17 @@ static const char *blocked(const items_menu *menu, int slot, const pos_put_categ
     return "its POS name is too long to send back; give a new name too";
 }
 
+static void fail_blocked_listing(const model_scene *scene, const items_category_entry *entry, const char *reason) {
+    pos_failure failed = {0};
+    failed.change = entry->change;
+    failed.rev = entry->rev;
+    memcpy(failed.reason, reason, strlen(reason));
+    changes_model_push(scene->out, POS_CATEGORY_FAILED, &failed, sizeof failed);
+}
+
 void model_listing(const model_scene *scene, const pos_put_category *put) {
     const items_menu *menu = scene->menu;
     pos_category_set set = {.group = put->group, .order = put->order, .stand = put->stand, .flags = put->flags};
-    pos_failure failed = {0};
     const char *reason;
     int slot;
     if (listing_bad(put)) {
@@ -129,11 +136,7 @@ void model_listing(const model_scene *scene, const pos_put_category *put) {
     memcpy(set.stand_name, put->stand_name, sizeof set.stand_name);
     if (listing_differs(&menu->categories.entries[slot], put)) changes_model_push(scene->out, POS_CATEGORY_SET, &set, sizeof set);
     reason = blocked(menu, slot, put);
-    if (reason == NULL) return;
-    failed.change = menu->categories.entries[slot].change;
-    failed.rev = menu->categories.entries[slot].rev;
-    memcpy(failed.reason, reason, strlen(reason));
-    changes_model_push(scene->out, POS_CATEGORY_FAILED, &failed, sizeof failed);
+    if (reason != NULL) fail_blocked_listing(scene, &menu->categories.entries[slot], reason);
 }
 
 void model_complete(const model_scene *scene, const pos_categories_complete *done) {

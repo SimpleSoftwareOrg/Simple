@@ -119,8 +119,8 @@ void pageread_kit_reset(void) {
     pageread_kit.blob_stream = 0u;
     readsim_reset(&pageread_kit.reader);
     pageread_kit.sys = readsim_sys();
-    testfit_sure(simfs_init(&pageread_kit.event_fs, kit_event_mem, sizeof kit_event_mem, 4u, KIT_EVENT_DATA));
-    testfit_sure(simfs_init(&pageread_kit.blob_fs, kit_blob_mem, sizeof kit_blob_mem, 16u, KIT_BLOB_DATA));
+    testfit_sure(simfs_init(&pageread_kit.event_fs, (simfs_storage){kit_event_mem, sizeof kit_event_mem}, 4u, KIT_EVENT_DATA));
+    testfit_sure(simfs_init(&pageread_kit.blob_fs, (simfs_storage){kit_blob_mem, sizeof kit_blob_mem}, 16u, KIT_BLOB_DATA));
     simclock_init(&pageread_kit.clock, 1000u);
     simclock_wall_set(&pageread_kit.clock, 1700000000, 0u);
     simrng_seed(&kit_rng, 42u);

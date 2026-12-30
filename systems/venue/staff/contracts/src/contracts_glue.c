@@ -132,7 +132,8 @@ const shifts_roster *contracts_read_roster(const ev_view *view) {
 }
 
 const venue_people_people *contracts_read_people(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(venue_people_people));
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(venue_people_people));
 }
 
 bool contracts_emit_contract_set(ev_out *out, const staff_contract *event) {

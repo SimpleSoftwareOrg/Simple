@@ -116,17 +116,19 @@ static void place_raises(fuzz_reader *input) {
     raises->nights[payreq_fuzz_byte(input) % PAYREQ_NIGHT_WORDS] |= (uint64_t)1 << (payreq_fuzz_byte(input) % WORD);
 }
 
+static void place_world_part(fuzz_reader *input, int64_t time_us, uint8_t choice) {
+    if (choice == 1u) place_counts(input);
+    else if (choice == 2u) place_viva(input, time_us);
+    else if (choice == 3u) place_fiscal(input, time_us);
+    else if (choice == 4u) place_invoice(input);
+    else if (choice == 5u) place_entry(input);
+    else place_raises(input);
+}
+
 void payreq_fuzz_place(fuzz_reader *input, int64_t time_us) {
-    switch (payreq_fuzz_byte(input) % PLACES) {
-    case 0: place_request(input, time_us); break;
-    case 1: place_counts(input); break;
-    case 2: place_viva(input, time_us); break;
-    case 3: place_fiscal(input, time_us); break;
-    case 4: place_invoice(input); break;
-    case 5: place_entry(input); break;
-    case 6: place_raises(input); break;
-    default: place_request(input, time_us); break;
-    }
+    uint8_t choice = payreq_fuzz_byte(input) % PLACES;
+    if (choice >= 1u && choice <= 6u) place_world_part(input, time_us, choice);
+    else place_request(input, time_us);
 }
 
 static void make_call(fuzz_reader *input, call_request *call) {

@@ -69,7 +69,7 @@ static void t_put_event_series_for_a_new_event_on_a_full_calendar_is_full(ctest_
     CHECK_EQ_I64(test, bench_put_event_series(NEW_EVENT, 7), EVTEST_OK);
     CHECK(test, full_for(identity));
     CHECK_EQ_I64(test, bench_put_event_series(NEW_EVENT, 0), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_U64(test, cal_bench_outputs(), 0);
     CHECK_EQ_I64(test, bench_put_event_series(4, 7), EVTEST_OK);
     CHECK(test, cal_bench_only_kind(CALENDAR_EVENT_SERIES_SET));
     CHECK_EQ_U64(test, bench_calendar()->n_events, VENUE_CALENDAR_EVENTS_CAP);

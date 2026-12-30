@@ -6,7 +6,8 @@
 
 core_str_t fx_s(const char *c);
 const mcp_server_t *fx_server_with_flags(uint8_t flags);
-bool fx_post(const mcp_server_t *srv, const char *version, const char *method, const char *name, const char *body);
+mcp_in_t fx_in(const char *version, const char *method, const char *name, const char *body);
+bool fx_post(const mcp_server_t *srv, mcp_in_t in);
 uint16_t fx_status(void);
 bool fx_has_body(void);
 core_str_t fx_body(void);
@@ -32,9 +33,9 @@ static const char k_both[] = "{\"readOnlyHint\":false,\"destructiveHint\":true,\
 static void expect_listed_text(ctest_t *t, uint8_t flags, bool modern, const char *annotations) {
     const char *want = fx_join(k_head, annotations, modern ? k_modern_tail : k_legacy_tail);
     if (modern) {
-        CHECK(t, fx_post(fx_server_with_flags(flags), "2026-07-28", "tools/list", NULL, k_modern_list));
+        CHECK(t, fx_post(fx_server_with_flags(flags), fx_in("2026-07-28", "tools/list", NULL, k_modern_list)));
     } else {
-        CHECK(t, fx_post(fx_server_with_flags(flags), "2025-11-25", NULL, NULL, k_list));
+        CHECK(t, fx_post(fx_server_with_flags(flags), fx_in("2025-11-25", NULL, NULL, k_list)));
     }
     CHECK_EQ_I64(t, fx_status(), 200);
     CHECK(t, core_str_eq(fx_body(), fx_s(want)));
@@ -68,7 +69,7 @@ static void t_destructive_idempotent_tool_states_both_true(ctest_t *t) {
 static void t_read_only_with_another_flag_or_an_unknown_bit_is_invalid(ctest_t *t) {
     static const uint8_t invalid[] = {3, 5, 7, 8, 9, 16, 128, 255};
     for (size_t k = 0; k < sizeof invalid; k++) {
-        CHECK(t, !fx_post(fx_server_with_flags(invalid[k]), "2025-11-25", NULL, NULL, k_list));
+        CHECK(t, !fx_post(fx_server_with_flags(invalid[k]), fx_in("2025-11-25", NULL, NULL, k_list)));
         CHECK_EQ_I64(t, fx_status(), 500);
         CHECK(t, !fx_has_body());
         CHECK_EQ_U64(t, fx_body().len, 0);

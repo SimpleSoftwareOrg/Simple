@@ -17,11 +17,19 @@ static void put(size_t i, const char *k) {
     g_n[i].key.len = 1;
 }
 
-/* After inserting `first`, `second`, `third` (single-character keys), the tree is the middle key as a black root
- * with the other two as red leaves, on its smaller and larger side. The checks stop at the first wrong link. */
+static bool root_ready(const jkidx_node_t *r, char mid) {
+    return r != NULL && r->key.ptr[0] == mid && !r->red && r->kid[0] != NULL && r->kid[1] != NULL;
+}
+
+static void check_leaf(ctest_t *t, const jkidx_node_t *leaf, char want) {
+    CHECK(t, leaf->key.ptr[0] == want);
+    CHECK(t, leaf->red);
+    CHECK(t, leaf->kid[0] == NULL);
+    CHECK(t, leaf->kid[1] == NULL);
+}
+
 static void shape(ctest_t *t, const char *first, const char *second, const char *third) {
     static const char lo = '1', mid = '2', hi = '3';
-    jkidx_node_t *r;
     g_root = NULL;
     put(0, first);
     put(1, second);
@@ -29,17 +37,12 @@ static void shape(ctest_t *t, const char *first, const char *second, const char 
     CHECK(t, jkidx_insert(&g_root, &g_n[0]));
     CHECK(t, jkidx_insert(&g_root, &g_n[1]));
     CHECK(t, jkidx_insert(&g_root, &g_n[2]));
-    r = g_root;
-    if (r == NULL || r->key.ptr[0] != mid || r->red || r->kid[0] == NULL || r->kid[1] == NULL) {
+    if (!root_ready(g_root, mid)) {
         CHECK(t, false);
         return;
     }
-    CHECK(t, r->kid[0]->key.ptr[0] == lo);
-    CHECK(t, r->kid[1]->key.ptr[0] == hi);
-    CHECK(t, r->kid[0]->red);
-    CHECK(t, r->kid[1]->red);
-    CHECK(t, r->kid[0]->kid[0] == NULL && r->kid[0]->kid[1] == NULL);
-    CHECK(t, r->kid[1]->kid[0] == NULL && r->kid[1]->kid[1] == NULL);
+    check_leaf(t, g_root->kid[0], lo);
+    check_leaf(t, g_root->kid[1], hi);
 }
 
 static void t_one_three_two(ctest_t *t) { shape(t, "1", "3", "2"); }

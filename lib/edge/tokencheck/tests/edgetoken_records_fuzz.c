@@ -67,7 +67,8 @@ static bool record_intact(const keyset_key_t *record, const char *kid, const uin
     memset(expected, 0, sizeof *expected);
     memcpy(expected->kid, kid, strlen(kid));
     expected->kid_len = (uint8_t)strlen(kid);
-    if (rs256_key_set(&expected->key, modulus, modulus_len, exponent_65537, EXPONENT_BYTES) != RS256_OK) {
+    if (rs256_key_set(&expected->key, (rs256_bytes_t){modulus, modulus_len},
+                      (rs256_bytes_t){exponent_65537, EXPONENT_BYTES}) != RS256_OK) {
         return false;
     }
     return record->kid_len == expected->kid_len && memcmp(record->kid, kid, expected->kid_len) == 0 &&

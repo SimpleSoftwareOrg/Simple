@@ -34,7 +34,7 @@ static uint8_t outcome_of(const books_fiscal_report_set *report) {
 }
 
 static const books_fiscal_report_set *held(uint8_t device, uint8_t kind, uint16_t currency, uint8_t source) {
-    fiscal_key key = bench_key(device, kind, november(), source);
+    fiscal_key key = fiscal_bench_key(device, kind, november(), source);
     key.currency = currency;
     return fiscal_bench_report(&key);
 }

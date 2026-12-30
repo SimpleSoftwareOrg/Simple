@@ -57,6 +57,7 @@ __attribute__((warn_unused_result)) uint32_t testrows_word_of(core_str_t key);
 __attribute__((warn_unused_result)) uint32_t testrows_bits(uint32_t first, uint32_t last);
 __attribute__((warn_unused_result)) bool testrows_is_wanted(const testrows_scan *scan);
 void testrows_keep_text(testrows_scan *scan, uint32_t word, core_str_t text);
+__attribute__((warn_unused_result)) bool testrows_can_keep(const testrows_scan *scan, const jpull_tok_t *token);
 __attribute__((warn_unused_result)) bool testrows_keep(testrows_scan *scan, const jpull_tok_t *token);
 __attribute__((warn_unused_result)) core_str_t testrows_kept(const testrows_scan *scan, uint32_t word);
 

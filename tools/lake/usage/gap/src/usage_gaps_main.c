@@ -23,7 +23,7 @@ static posix_fs_t gaps_state;
 
 static usage_gaps_rc run_in(const char *directory) {
     usage_gaps_rc result;
-    if (posix_fs_open(&gaps_state, &posix_fs_sys_libc, NULL, directory, USAGE_GAPS_STATE_MODE) != PORTS_KFS_OK) {
+    if (posix_fs_open(&gaps_state, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){directory, USAGE_GAPS_STATE_MODE}) != PORTS_KFS_OK) {
         return USAGE_GAPS_OUTPUT;
     }
     gaps_now.state = posix_fs_port(&gaps_state);

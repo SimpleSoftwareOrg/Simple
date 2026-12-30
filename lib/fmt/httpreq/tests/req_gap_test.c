@@ -124,11 +124,49 @@ static void arg_one(ctest_t *t, const http_url_t *u, const http_req_t *r) {
     CHECK_EQ_I64(t, write_overflowed(u, r), HTTP_E_ARG);
 }
 
-static void t_arg_cases(ctest_t *t) {
+static void check_arg_fields(ctest_t *t, const http_req_t *r) {
     http_field_t ok = {{"X", 1}, {"1", 1}}, bn = {{NULL, 1}, {"1", 1}}, bv = {{"X", 1}, {NULL, 1}};
+    http_req_t c = *r;
+    c.extra = NULL;
+    c.n_extra = 1;
+    arg_one(t, &g_url, &c);
+    c = *r;
+    c.extra = &bn;
+    c.n_extra = 1;
+    arg_one(t, &g_url, &c);
+    c = *r;
+    c.extra = &bv;
+    c.n_extra = 1;
+    arg_one(t, &g_url, &c);
+    c = *r;
+    c.extra = &ok;
+    c.n_extra = 1;
+    (void)core_buf_init(&g_b, g_store, sizeof g_store);
+    CHECK_EQ_I64(t, http_request_write_req(&g_b, &g_url, &c), HTTP_OK);
+}
+
+static void check_arg_slices(ctest_t *t, const http_req_t *r) {
+    http_req_t c = *r;
+    c.product = (core_str_t){NULL, 1};
+    arg_one(t, &g_url, &c);
+    c = *r;
+    c.version = (core_str_t){NULL, 1};
+    arg_one(t, &g_url, &c);
+    c = *r;
+    c.content_type = (core_str_t){NULL, 1};
+    arg_one(t, &g_url, &c);
+    c = *r;
+    c.body = (core_str_t){NULL, 1};
+    arg_one(t, &g_url, &c);
+    c = *r;
+    c.method = HTTP_METHOD_PUT;
+    c.body = (core_str_t){NULL, 1};
+    arg_one(t, &g_url, &c);
+}
+
+static void t_arg_cases(ctest_t *t) {
     http_url_t bh = {{NULL, 1}, 443, {"/", 1}}, bt = {{"h", 1}, 443, {NULL, 1}};
     http_req_t r = mk(HTTP_METHOD_POST, LIT("a/b"), LIT("x"));
-    http_req_t c = r;
     (void)core_buf_init(&g_b, g_store, sizeof g_store);
     CHECK_EQ_I64(t, http_request_write_req(&g_b, &g_url, &r), HTTP_OK);
     arg_one(t, &g_url, NULL);
@@ -136,17 +174,8 @@ static void t_arg_cases(ctest_t *t) {
     CHECK_EQ_I64(t, http_request_write_req(NULL, &g_url, &r), HTTP_E_ARG);
     arg_one(t, &bh, &r);
     arg_one(t, &bt, &r);
-    c = r; c.product = (core_str_t){NULL, 1}; arg_one(t, &g_url, &c);
-    c = r; c.version = (core_str_t){NULL, 1}; arg_one(t, &g_url, &c);
-    c = r; c.content_type = (core_str_t){NULL, 1}; arg_one(t, &g_url, &c);
-    c = r; c.body = (core_str_t){NULL, 1}; arg_one(t, &g_url, &c);
-    c = r; c.method = HTTP_METHOD_PUT; c.body = (core_str_t){NULL, 1}; arg_one(t, &g_url, &c);
-    c = r; c.extra = NULL; c.n_extra = 1; arg_one(t, &g_url, &c);
-    c = r; c.extra = &bn; c.n_extra = 1; arg_one(t, &g_url, &c);
-    c = r; c.extra = &bv; c.n_extra = 1; arg_one(t, &g_url, &c);
-    c = r; c.extra = &ok; c.n_extra = 1;
-    (void)core_buf_init(&g_b, g_store, sizeof g_store);
-    CHECK_EQ_I64(t, http_request_write_req(&g_b, &g_url, &c), HTTP_OK);
+    check_arg_slices(t, &r);
+    check_arg_fields(t, &r);
 }
 
 /* GET with a {NULL, len > 0} content type or body is ARG (not INVALID); ARG beats every INVALID. */

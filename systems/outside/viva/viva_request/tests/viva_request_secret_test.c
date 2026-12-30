@@ -24,7 +24,7 @@ static bool holds_no_secret(const unsigned char *payload, uint32_t length) {
 }
 
 static void t_no_secret_in_any_event(ctest_t *test) {
-    viva_arg arg = bench_window(BENCH_WINTER_NOW, BENCH_WINTER_FROM, BENCH_WINTER_TO);
+    viva_arg arg = viva_request_bench_window(BENCH_WINTER_NOW, BENCH_WINTER_FROM, BENCH_WINTER_TO);
     const unsigned char *payload = NULL;
     uint32_t length = 0;
     static bench_sent sent;
@@ -51,7 +51,7 @@ static bool bearer_fills_from_the_driver(core_str_t template_bytes) {
 }
 
 static void t_token_never_in_an_event(ctest_t *test) {
-    viva_arg arg = bench_window(BENCH_WINTER_NOW, BENCH_WINTER_FROM, 0);
+    viva_arg arg = viva_request_bench_window(BENCH_WINTER_NOW, BENCH_WINTER_FROM, 0);
     const unsigned char *payload = NULL;
     uint32_t length = 0;
     static bench_sent sent;
@@ -65,7 +65,7 @@ static void t_token_never_in_an_event(ctest_t *test) {
 }
 
 static void t_the_token_call_holds_no_token_either(ctest_t *test) {
-    viva_arg arg = bench_window(BENCH_WINTER_NOW, BENCH_WINTER_FROM, 0);
+    viva_arg arg = viva_request_bench_window(BENCH_WINTER_NOW, BENCH_WINTER_FROM, 0);
     const unsigned char *payload = NULL;
     uint32_t length = 0;
     CHECK(test, viva_request_bench_open());
@@ -79,7 +79,7 @@ static void t_the_token_capture_puts_the_lifetime_where_viva_parse_reads_it(ctes
     static const char answer[] = "{\"access_token\":\"fake-token-not-real-01\",\"expires_in\":3600,\"token_type\":\"Bearer\"}";
     static bench_sent sent;
     static cred_captured captured;
-    viva_arg arg = bench_window(BENCH_WINTER_NOW, BENCH_WINTER_FROM, 0);
+    viva_arg arg = viva_request_bench_window(BENCH_WINTER_NOW, BENCH_WINTER_FROM, 0);
     CHECK(test, viva_request_bench_open());
     arg.page = 1;
     CHECK(test, viva_request_bench_built(VIVA_OP_TOKEN, &arg, &sent));
@@ -96,7 +96,7 @@ static void t_a_lifetime_above_a_day_is_not_given(ctest_t *test) {
     static const char answer[] = "{\"access_token\":\"fake-token-not-real-01\",\"expires_in\":86401}";
     static bench_sent sent;
     static cred_captured captured;
-    viva_arg arg = bench_window(BENCH_WINTER_NOW, BENCH_WINTER_FROM, 0);
+    viva_arg arg = viva_request_bench_window(BENCH_WINTER_NOW, BENCH_WINTER_FROM, 0);
     CHECK(test, viva_request_bench_open());
     arg.page = 1;
     CHECK(test, viva_request_bench_built(VIVA_OP_TOKEN, &arg, &sent));
@@ -106,7 +106,7 @@ static void t_a_lifetime_above_a_day_is_not_given(ctest_t *test) {
 
 static void t_only_the_token_call_has_capture_rules(ctest_t *test) {
     static bench_sent sent;
-    viva_arg arg = bench_window(BENCH_WINTER_NOW, BENCH_WINTER_FROM, BENCH_WINTER_TO);
+    viva_arg arg = viva_request_bench_window(BENCH_WINTER_NOW, BENCH_WINTER_FROM, BENCH_WINTER_TO);
     CHECK(test, viva_request_bench_open());
     arg.page = 1;
     for (uint16_t operation = VIVA_OP_SALES; operation <= VIVA_OP_ACCOUNT_TXNS; operation++) {

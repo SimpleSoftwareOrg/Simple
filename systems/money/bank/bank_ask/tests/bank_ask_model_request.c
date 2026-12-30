@@ -233,6 +233,18 @@ static bool allowed(const model_world *world, const model_asking *asking, model_
     return false;
 }
 
+static void finish_payment_request(const call_request *prefix, model_expect *want) {
+    if (asked.text.failed) {
+        refused.answered.outcome = BANK_OUTCOME_BAD_ARGUMENTS;
+        model_put_requests(want, prefix, &refused.answered, &asked.text);
+        return;
+    }
+    refused.answered.outcome = BANK_OUTCOME_REFUSED;
+    refused.answered.iban_len = asked.request.iban_len;
+    memcpy(refused.answered.iban, asked.request.iban, BANK_IBAN_MAX);
+    model_put_requests(want, prefix, &refused.answered, &refused.named);
+}
+
 void model_request_payment(const model_call *call, const call_request *prefix, const model_world *world,
                            model_expect *want) {
     memset(&asked, 0, sizeof asked);
@@ -243,16 +255,8 @@ void model_request_payment(const model_call *call, const call_request *prefix, c
     amount_reason(call, &asked);
     due(call, world, &asked);
     invoices(call, world, &asked);
-    if (asked.text.failed) {
-        refused.answered.outcome = BANK_OUTCOME_BAD_ARGUMENTS;
-        model_put_requests(want, prefix, &refused.answered, &asked.text);
-        return;
-    }
-    if (!allowed(world, &asked, &refused)) {
-        refused.answered.outcome = BANK_OUTCOME_REFUSED;
-        refused.answered.iban_len = asked.request.iban_len;
-        memcpy(refused.answered.iban, asked.request.iban, BANK_IBAN_MAX);
-        model_put_requests(want, prefix, &refused.answered, &refused.named);
+    if (asked.text.failed || !allowed(world, &asked, &refused)) {
+        finish_payment_request(prefix, want);
         return;
     }
     asked.request.reason_len = testfit_u16(strlen(asked.reason));

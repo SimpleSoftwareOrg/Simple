@@ -89,7 +89,7 @@ const json_value_t *page_kit_rows(const char *unit, uint32_t first, uint32_t cou
         }
     }
     core_buf_put_char(&rows, ']');
-    return json_parse(&kit_rows_arena, core_buf_str(&rows), NULL, &read, NULL) == JSON_OK ? read : NULL;
+    return json_parse(&kit_rows_arena, core_buf_str(&rows), NULL, (json_output_t){&read, NULL}) == JSON_OK ? read : NULL;
 }
 
 static const json_value_t *kit_read(core_str_t lines, const char *message, const char *field) {
@@ -98,7 +98,7 @@ static const json_value_t *kit_read(core_str_t lines, const char *message, const
         const json_value_t *line = NULL;
         if (lines.ptr[place] != '\n') continue;
         core_str_t one = {.ptr = lines.ptr + from, .len = place - from};
-        if (json_parse(&kit_read_arena, one, NULL, &line, NULL) != JSON_OK) return NULL;
+        if (json_parse(&kit_read_arena, one, NULL, (json_output_t){&line, NULL}) != JSON_OK) return NULL;
         const json_value_t *found = json_obj_get(line, kit_str(message));
         if (found != NULL) return json_obj_get(found, kit_str(field));
         from = place + 1;

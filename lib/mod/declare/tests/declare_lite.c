@@ -3,8 +3,9 @@
 #include <string.h>
 
 #include "lib/mod/declare/src/declare_glue.h"
+#include "lib/sim/testfit/testfit.h"
 
-enum { OUT_MAX = 16, OUT_BYTES = 8 * (DECLARE_ROW_BYTES + DECLARE_WIRE_MAX) };
+enum { OUT_MAX = DECLARE_SEND_MAX, OUT_BYTES = DECLARE_SEND_BYTES + 8 * DECLARE_SEND_MAX };
 
 enum { WAKE_NONE = 0, WAKE_RESERVED = 1, WAKE_COMMITTED = 2 };
 
@@ -22,6 +23,7 @@ static _Alignas(16) unsigned char buffer[OUT_BYTES];
 static lite_record records[OUT_MAX];
 static uint32_t record_count;
 static uint32_t used;
+static uint32_t row_bytes;
 static uint64_t next_seq;
 static bench_set current_set;
 static _Alignas(8) unsigned char wake_bytes[sizeof(clock_wake)];
@@ -40,7 +42,8 @@ static unsigned char *lite_reserve(ev_out *out, uint16_t kind, uint32_t length) 
     (void)out;
     if (kind == DECLARE_SLOT_WAKE) return reserve_wake(length);
     last_wake = false;
-    if (record_count >= OUT_MAX || length > OUT_BYTES || used > OUT_BYTES - room) return NULL;
+    testfit_sure(record_count < OUT_MAX && length <= DECLARE_SEND_BYTES - row_bytes);
+    row_bytes += length;
     records[record_count] = (lite_record){.kind = kind, .committed = 0, .offset = used, .bytes = length, .reserved = 0};
     used += room;
     return buffer + records[record_count++].offset;
@@ -106,6 +109,7 @@ static bool handle(uint32_t which, const void *payload, uint32_t bytes) {
     last_wake = false;
     record_count = 0;
     used = 0;
+    row_bytes = 0;
     declare_module.handlers[which].handle(&view, &head, payload, &out);
     return true;
 }

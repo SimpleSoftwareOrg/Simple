@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "systems/money/books/ask_close/src/ask_close_glue.h"
 #include "systems/money/books/ask_close/tests/ask_close_bench.h"
 
 enum { LAST_OF_DECEMBER = 20818, LAST_OF_MARCH = 20908 };
@@ -211,7 +212,26 @@ static void t_report_counters_reach_their_limits(ctest_t *test) {
                                   "figures.cash: give an amount with at most two decimals, at most 100000000 in size."));
 }
 
+static void t_a_rate_that_does_not_fit_is_not_marked_given(ctest_t *test) {
+    books_monthend_submit_fiscal_report request;
+    memset(&request, 0, sizeof request);
+    request.rates[1] = 777;
+    ask_close_keep_pair(&request, &(argpick_pair){.index = BOOKS_AMOUNTS + 1, .amount = (int64_t)UINT16_MAX + 1});
+    CHECK_EQ_U64(test, request.figures_given, 0);
+    CHECK_EQ_U64(test, request.rates[1], 777);
+    ask_close_keep_pair(&request, &(argpick_pair){.index = BOOKS_AMOUNTS + 1, .amount = -1});
+    CHECK_EQ_U64(test, request.figures_given, 0);
+    CHECK_EQ_U64(test, request.rates[1], 777);
+    ask_close_keep_pair(&request, &(argpick_pair){.index = BOOKS_AMOUNTS + 1, .amount = 2000});
+    CHECK_EQ_U64(test, request.rates[1], 2000);
+    CHECK_EQ_U64(test, request.figures_given, 1u << (BOOKS_AMOUNTS + 1));
+    ask_close_keep_pair(&request, &(argpick_pair){.index = 2, .amount = -500});
+    CHECK_EQ_I64(test, request.amounts[2], -500);
+    CHECK_EQ_U64(test, request.figures_given, (1u << (BOOKS_AMOUNTS + 1)) | (1u << 2));
+}
+
 CTEST_SUITE("ask_close_device", {"a_device_changes_only_what_may_change", t_a_device_changes_only_what_may_change},
+            {"a_rate_that_does_not_fit_is_not_marked_given", t_a_rate_that_does_not_fit_is_not_marked_given},
             {"held_codes_may_be_given_again", t_held_codes_may_be_given_again},
             {"a_new_device_needs_its_fields_and_a_free_serial", t_a_new_device_needs_its_fields_and_a_free_serial},
             {"a_serial_is_free_after_its_last_day", t_a_serial_is_free_after_its_last_day},

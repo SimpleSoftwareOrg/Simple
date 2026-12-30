@@ -141,6 +141,15 @@ static void note_room(model_run *run, const model_shift *shift) {
     model_fail(run, "Refused: the note store is full (512 notes); clear notes with an empty note.");
 }
 
+static void emit_put_shift(model_run *run, uint16_t kind, const model_shift *shift, staff_put_shift *put) {
+    put->note_given = shift->note_given ? 1u : 0u;
+    put->note_bytes = testfit_u16(strlen(shift->note));
+    run->want->kind = kind;
+    run->want->bytes = testfit_u32(sizeof *put + put->note_bytes);
+    memcpy(run->want->payload, put, sizeof *put);
+    memcpy(run->want->payload + sizeof *put, shift->note, put->note_bytes);
+}
+
 static void send(model_run *run, uint16_t kind, const model_shift *shift) {
     staff_put_shift put;
     memset(&put, 0, sizeof put);
@@ -153,13 +162,7 @@ static void send(model_run *run, uint16_t kind, const model_shift *shift) {
     if (shift->pay_given) put.pay_cents = shift->pay;
     times(run, shift, &put);
     note_room(run, shift);
-    if (run->failed) return;
-    put.note_given = shift->note_given ? 1u : 0u;
-    put.note_bytes = testfit_u16(strlen(shift->note));
-    run->want->kind = kind;
-    run->want->bytes = testfit_u32(sizeof put + put.note_bytes);
-    memcpy(run->want->payload, &put, sizeof put);
-    memcpy(run->want->payload + sizeof put, shift->note, put.note_bytes);
+    if (!run->failed) emit_put_shift(run, kind, shift, &put);
 }
 
 static void send_key(model_run *run, uint16_t kind, const model_shift *shift) {

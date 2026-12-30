@@ -23,7 +23,7 @@ static core_str_t name_of(guardfiles_item item) {
 static uint64_t number_of(guardfiles_item item) {
     core_str_t name;
     uint64_t number = 0;
-    (void)split_line(guardfiles_text_of(item), &name, &number);
+    if (!split_line(guardfiles_text_of(item), &name, &number)) return 0;
     return number;
 }
 

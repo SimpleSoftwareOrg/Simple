@@ -1,27 +1,27 @@
-/* posix_fs: read_at and truncate (see lib/io/posix_fs/posix_fs.h). */
 #define _POSIX_C_SOURCE 200809L
 #include <errno.h>
 #include <unistd.h>
 
 #include "lib/io/posix_fs/src/ops_at.h"
 
-int64_t posix_fs_sys_pread(void *ctx, int fd, void *buf, size_t len, uint64_t offset) {
+int64_t posix_fs_sys_pread(void *ctx, int32_t fd, posix_fs_span_t span, uint64_t offset) {
     ssize_t r;
     (void)ctx;
-    r = pread(fd, buf, len, (off_t)offset);
+    r = pread(fd, span.buf, span.len, (off_t)offset);
     return r < 0 ? -(int64_t)errno : (int64_t)r;
 }
 
-/* pread loop: exactly `want` bytes at offset + done; a short pread continues, 0 or too many is E_IO. */
-static ports_kfs_err_t pread_fill(const posix_fs_t *f, int fd, unsigned char *buf, size_t want, uint64_t offset) {
+static ports_kfs_err_t pread_fill(const posix_fs_t *f, int32_t fd, posix_fs_span_t span, uint64_t offset) {
+    unsigned char *buf = span.buf;
     size_t done = 0;
-    while (done < want) {
+    while (done < span.len) {
+        posix_fs_span_t rest = {buf + done, span.len - done};
         int64_t r;
-        do { r = f->sys->pread(f->sys_ctx, fd, buf + done, want - done, offset + done); } while (r == -EINTR);
+        do { r = f->sys->pread(f->sys_ctx, fd, rest, offset + done); } while (r == -EINTR);
         if (r <= 0) {
             return posix_fs_map(r);
         }
-        if ((uint64_t)r > want - done) {
+        if ((uint64_t)r > span.len - done) {
             return PORTS_KFS_E_IO;
         }
         done += (size_t)r;
@@ -29,7 +29,6 @@ static ports_kfs_err_t pread_fill(const posix_fs_t *f, int fd, unsigned char *bu
     return PORTS_KFS_OK;
 }
 
-/* The open of both operations: -ENOENT is NOT_FOUND here only. */
 static ports_kfs_err_t open_existing(const posix_fs_t *f, const char *nm, posix_fs_open_kind_t kind, int *fd) {
     int64_t r = posix_fs_c_openat(f, nm, kind, fd);
     if (r < 0) {
@@ -38,12 +37,31 @@ static ports_kfs_err_t open_existing(const posix_fs_t *f, const char *nm, posix_
     return PORTS_KFS_OK;
 }
 
+typedef struct read_at_req_t {
+    uint64_t offset;
+    void *buf;
+    size_t cap;
+} read_at_req_t;
+
+static ports_kfs_err_t read_at_window(const posix_fs_t *f, int32_t fd, read_at_req_t req, size_t *n) {
+    int64_t size = posix_fs_c_fsize(f, fd);
+    if (size < 0) {
+        return posix_fs_map(size);
+    }
+    size_t want = req.offset >= (uint64_t)size ? 0u : (size_t)((uint64_t)size - req.offset);
+    want = want < req.cap ? want : req.cap;
+    ports_kfs_err_t st = pread_fill(f, fd, (posix_fs_span_t){req.buf, want}, req.offset);
+    if (st == PORTS_KFS_OK) {
+        *n = want;
+    }
+    return st;
+}
+
 ports_kfs_err_t posix_fs_op_read_at(void *ctx, core_str_t name, uint64_t offset, void *buf, size_t cap, size_t *n) {
     const posix_fs_t *f = ctx;
     char nm[PORTS_KFS_NAME_MAX + 1u];
     ports_kfs_err_t st;
-    int fd;
-    int64_t size;
+    int fd = -1;
     if (f == NULL || n == NULL || (cap > 0u && buf == NULL)) {
         return PORTS_KFS_E_ARG;
     }
@@ -54,23 +72,12 @@ ports_kfs_err_t posix_fs_op_read_at(void *ctx, core_str_t name, uint64_t offset,
     if (st != PORTS_KFS_OK) {
         return st;
     }
-    size = posix_fs_c_fsize(f, fd);
-    if (size < 0) {
-        st = posix_fs_map(size);
-    } else {
-        size_t want = offset >= (uint64_t)size ? 0u : (size_t)((uint64_t)size - offset);
-        want = want < cap ? want : cap;
-        st = pread_fill(f, fd, buf, want, offset);
-        if (st == PORTS_KFS_OK) {
-            *n = want;
-        }
-    }
+    st = read_at_window(f, fd, (read_at_req_t){offset, buf, cap}, n);
     posix_fs_c_close(f, fd);
     return st;
 }
 
-/* ftruncate then fsync on the opened file, each repeated on EINTR. */
-static ports_kfs_err_t shrink_sync(const posix_fs_t *f, int fd, uint64_t size) {
+static ports_kfs_err_t shrink_sync(const posix_fs_t *f, int32_t fd, uint64_t size) {
     int64_t r;
     do { r = f->sys->ftruncate(f->sys_ctx, fd, size); } while (r == -EINTR);
     if (r < 0) {
@@ -80,12 +87,19 @@ static ports_kfs_err_t shrink_sync(const posix_fs_t *f, int fd, uint64_t size) {
     return r < 0 ? posix_fs_map(r) : PORTS_KFS_OK;
 }
 
+static ports_kfs_err_t truncate_open(const posix_fs_t *f, int32_t fd, uint64_t size) {
+    int64_t cur = posix_fs_c_fsize(f, fd);
+    if (cur < 0) {
+        return posix_fs_map(cur);
+    }
+    return size > (uint64_t)cur ? PORTS_KFS_E_ARG : shrink_sync(f, fd, size);
+}
+
 ports_kfs_err_t posix_fs_op_truncate(void *ctx, core_str_t name, uint64_t size) {
     const posix_fs_t *f = ctx;
     char nm[PORTS_KFS_NAME_MAX + 1u];
     ports_kfs_err_t st;
-    int fd;
-    int64_t cur;
+    int fd = -1;
     if (f == NULL) {
         return PORTS_KFS_E_ARG;
     }
@@ -96,12 +110,7 @@ ports_kfs_err_t posix_fs_op_truncate(void *ctx, core_str_t name, uint64_t size) 
     if (st != PORTS_KFS_OK) {
         return st;
     }
-    cur = posix_fs_c_fsize(f, fd);
-    if (cur < 0) {
-        st = posix_fs_map(cur);
-    } else {
-        st = size > (uint64_t)cur ? PORTS_KFS_E_ARG : shrink_sync(f, fd, size);
-    }
+    st = truncate_open(f, fd, size);
     posix_fs_c_close(f, fd);
     return st;
 }

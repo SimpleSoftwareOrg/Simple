@@ -105,7 +105,7 @@ static void t_the_data_files_may_be_any_port(ctest_t *test) {
     ports_kfs_t files;
     uint64_t free_bytes = 0;
     CHECK(test, fix_init());
-    CHECK(test, simfs_init(&other_files, other_storage, sizeof other_storage, OTHER_FILES, OTHER_BYTES));
+    CHECK(test, simfs_init(&other_files, (simfs_storage){other_storage, sizeof other_storage}, OTHER_FILES, OTHER_BYTES));
     config.data = simfs_port(&other_files);
     CHECK(test, hostsim_init(&fix_sim, &config));
     CHECK_EQ_I64(test, fix_start(), HOSTSIM_RUNNING);

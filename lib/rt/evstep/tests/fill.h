@@ -12,6 +12,7 @@ enum {
     PUMP_OUT = EV_SCOPE_KINDS + 1,
     PUMP_QUIET = EV_SCOPE_KINDS + 2,
     PUMP_SPOIL = EV_SCOPE_KINDS + 3,
+    PUMP_SHARE = EV_SCOPE_KINDS + 4,
     FILL_NOTE = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 0,
     FILL_POST_NOTE = EV_SCOPE_KINDS + 0
 };
@@ -30,6 +31,8 @@ enum {
     QUIET_BOUND = 56,
     SPOIL_BOUND = 56
 };
+
+enum { SHARE_MOST = 5, SHARE_BYTES = 100, SHARE_BOUND = 472, SHARE_SWELL = 1 };
 
 typedef struct pump_order {
     uint64_t value;

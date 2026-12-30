@@ -83,7 +83,7 @@ static bool feed(const char *input, size_t count, demo_load_tally *tally) {
 
 static bool open_fresh(void) {
     evhost_config config;
-    if (!simfs_init(&files, storage, sizeof storage, PERF_FILES, PERF_DATA_BYTES)) return false;
+    if (!simfs_init(&files, (simfs_storage){storage, sizeof storage}, PERF_FILES, PERF_DATA_BYTES)) return false;
     simclock_init(&wall_clock, 1);
     simclock_wall_set(&wall_clock, PERF_WALL_SECONDS, PERF_WALL_MS);
     config = demo_load_config(&room, &demo_application, simfs_port(&files), simclock_wall_port(&wall_clock));

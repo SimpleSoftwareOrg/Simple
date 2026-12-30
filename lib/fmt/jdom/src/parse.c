@@ -41,7 +41,7 @@ static const json_err_t g_str_err[] = {JSON_OK, JSON_E_SYNTAX, JSON_E_UTF8, JSON
 static json_err_t decode_str(json_parser_t *p, char *dst, size_t *out_len) {
     jstr_span_t in = {p->s, p->n};
     jstr_result_t res = {.end = p->i, .err = p->err};
-    jstr_err_t e = jstr_decode(in, p->i, p->lim.max_string, dst, &res);
+    jstr_err_t e = jstr_decode(in, p->i, p->lim.max_string, (jstr_output_t){dst, &res});
     p->i = res.end;
     p->err = res.err;
     *out_len = res.out_len;
@@ -86,7 +86,7 @@ static json_err_t read_str(json_parser_t *p, core_str_t *out) {
 static json_err_t literal(json_parser_t *p, const char *rest, size_t len) {
     jtok_rest_t r = {rest, len};
     jtok_lit_result_t res = {p->i, p->err};
-    bool ok = jtok_literal(p->s, p->n, p->i + 1, r, &res);
+    bool ok = jtok_literal((jtok_span_t){p->s, p->n}, p->i + 1, r, &res);
     p->i = res.end;
     p->err = res.err;
     return ok ? JSON_OK : JSON_E_SYNTAX;
@@ -94,10 +94,13 @@ static json_err_t literal(json_parser_t *p, const char *rest, size_t len) {
 
 static json_err_t read_number(json_parser_t *p, core_str_t *out) {
     size_t start = p->i;
+    jnum_out_t res = {p->i, p->err};
     char *buf;
-    if (!jnum_scan(p->s, p->n, start, &p->i, &p->err)) {
+    if (!jnum_scan((jnum_span_t){p->s, p->n}, start, &res)) {
+        p->err = res.err;
         return JSON_E_NUMBER;
     }
+    p->i = res.end;
     buf = core_arena_alloc(p->a, p->i - start, 1);
     if (buf == NULL) {
         return nomem(p);
@@ -232,26 +235,38 @@ static member_t *new_member(json_parser_t *p, core_str_t key) {
     return m;
 }
 
-static json_err_t member(json_parser_t *p) {
-    core_str_t key;
-    size_t start;
-    json_err_t e;
-    member_t *m;
+static json_err_t read_member_key(json_parser_t *p, core_str_t *key, size_t *start) {
     skip_ws(p);
     if (!jtok_byte_is(p->s, p->n, p->i, '"')) {
         return fail(p, JSON_E_SYNTAX, p->i);
     }
-    start = p->i;
-    e = read_str(p, &key);
-    if (e != JSON_OK) {
-        return e;
-    }
-    m = new_member(p, key);
+    *start = p->i;
+    return read_str(p, key);
+}
+
+static json_err_t insert_member(json_parser_t *p, core_str_t key, size_t start, member_t **out) {
+    member_t *m = new_member(p, key);
     if (m == NULL) {
         return nomem(p);
     }
     if (!jkidx_insert(&p->cur->u.c.tree, &m->idx)) {
         return fail(p, JSON_E_SYNTAX, start);
+    }
+    *out = m;
+    return JSON_OK;
+}
+
+static json_err_t member(json_parser_t *p) {
+    core_str_t key;
+    size_t start;
+    member_t *m;
+    json_err_t e = read_member_key(p, &key, &start);
+    if (e != JSON_OK) {
+        return e;
+    }
+    e = insert_member(p, key, start, &m);
+    if (e != JSON_OK) {
+        return e;
     }
     skip_ws(p);
     if (!jtok_byte_is(p->s, p->n, p->i, ':')) {
@@ -261,8 +276,7 @@ static json_err_t member(json_parser_t *p) {
     return value_start(p, &m->v);
 }
 
-static json_err_t close_container(json_parser_t *p) {
-    json_value_t *c = p->cur;
+static json_err_t collect_items(json_parser_t *p, json_value_t *c) {
     json_value_t *const *items = NULL;
     if (c->u.c.n > 0) {
         json_value_t **w = core_arena_alloc(p->a, c->u.c.n * sizeof *w, _Alignof(json_value_t *));
@@ -276,6 +290,15 @@ static json_err_t close_container(json_parser_t *p) {
         }
     }
     c->u.c.items = items;
+    return JSON_OK;
+}
+
+static json_err_t close_container(json_parser_t *p) {
+    json_value_t *c = p->cur;
+    json_err_t e = collect_items(p, c);
+    if (e != JSON_OK) {
+        return e;
+    }
     p->cur = c->parent;
     p->depth--;
     p->i++;
@@ -303,8 +326,7 @@ static json_err_t next_step(json_parser_t *p) {
     return p->cur->type == JSON_ARRAY ? value_start(p, NULL) : member(p);
 }
 
-static json_err_t run(core_arena_t *a, core_str_t in, const json_limits_t *lim, const json_value_t **root,
-                      size_t *off) {
+static json_err_t run(core_arena_t *a, core_str_t in, const json_limits_t *lim, json_output_t output) {
     json_parser_t p;
     json_err_t e;
     memset(&p, 0, sizeof p);
@@ -320,40 +342,42 @@ static json_err_t run(core_arena_t *a, core_str_t in, const json_limits_t *lim, 
         skip_ws(&p);
         e = p.i < p.n ? fail(&p, JSON_E_SYNTAX, p.i) : JSON_OK;
     }
-    *off = e == JSON_OK ? 0 : p.err;
-    *root = e == JSON_OK ? p.root : NULL;
+    *output.err_offset = e == JSON_OK ? 0 : p.err;
+    *output.root = e == JSON_OK ? p.root : NULL;
     return e;
 }
 
-json_err_t json_parse(core_arena_t *a, core_str_t in, const json_limits_t *lim, const json_value_t **root,
-                      size_t *err_offset) {
+static json_err_t check_parse_args(core_arena_t *a, core_str_t in, const json_limits_t *l, size_t *off) {
+    if (a == NULL || (in.ptr == NULL && in.len > 0)) {
+        return JSON_E_ARG;
+    }
+    if (l->max_depth > JSON_MAX_DEPTH || l->max_input > JSON_MAX_INPUT) {
+        return JSON_E_LIMIT;
+    }
+    if (in.len > l->max_input) {
+        *off = l->max_input;
+        return JSON_E_LIMIT;
+    }
+    return JSON_OK;
+}
+
+json_err_t json_parse(core_arena_t *a, core_str_t in, const json_limits_t *lim, json_output_t output) {
     json_limits_t l = lim != NULL ? *lim : json_limits_default();
     size_t off = 0, mark;
     json_err_t e;
-    if (root == NULL) {
-        if (err_offset != NULL) {
-            *err_offset = 0;
-        }
+    if (output.root == NULL) {
+        if (output.err_offset != NULL) *output.err_offset = 0;
         return JSON_E_ARG;
     }
-    *root = NULL;
-    if (a == NULL || (in.ptr == NULL && in.len > 0)) {
-        e = JSON_E_ARG;
-    } else if (l.max_depth > JSON_MAX_DEPTH || l.max_input > JSON_MAX_INPUT) {
-        e = JSON_E_LIMIT;
-    } else if (in.len > l.max_input) {
-        e = JSON_E_LIMIT;
-        off = l.max_input;
-    } else {
+    *output.root = NULL;
+    e = check_parse_args(a, in, &l, &off);
+    if (e == JSON_OK) {
         mark = core_arena_mark(a);
-        e = run(a, in, &l, root, &off);
-        if (e != JSON_OK) {
-            /* mark came from this arena a moment ago and the arena only grew since, so the rewind is valid. */
-            (void)core_arena_reset_to(a, mark);
+        e = run(a, in, &l, (json_output_t){output.root, &off});
+        if (e != JSON_OK && !core_arena_reset_to(a, mark)) {
+            e = JSON_E_ARG;
         }
     }
-    if (err_offset != NULL) {
-        *err_offset = off;
-    }
+    if (output.err_offset != NULL) *output.err_offset = off;
     return e;
 }

@@ -24,7 +24,7 @@ static const char SALES_WITH_FORM[] = "{\"Transactions\":[],\"Echo\":\"OkZha2UvQ
 static bench_sent g_sent;
 
 static bool built_for_the_driver(uint16_t operation, fx_call *call) {
-    viva_arg arg = bench_window(BENCH_WINTER_NOW, BENCH_WINTER_FROM, BENCH_WINTER_TO);
+    viva_arg arg = viva_request_bench_window(BENCH_WINTER_NOW, BENCH_WINTER_FROM, BENCH_WINTER_TO);
     arg.page = 1;
     if (!viva_request_bench_open() || !viva_request_bench_built(operation, &arg, &g_sent)) return false;
     memset(call, 0, sizeof *call);

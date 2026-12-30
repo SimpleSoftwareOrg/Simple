@@ -5,6 +5,7 @@
 #include <errno.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/resource.h>
 #include <sys/stat.h>
 #include <sys/statvfs.h>
 #include <unistd.h>
@@ -42,7 +43,7 @@ static ports_kfs_err_t rm(const char *name) {
 
 static void begin(ctest_t *t) {
     kit_tmpdir_make(t, g_dir);
-    CHECK_EQ_I64(t, posix_fs_open(&g_fs, &posix_fs_sys_libc, NULL, g_dir, 0700u), PORTS_KFS_OK);
+    CHECK_EQ_I64(t, posix_fs_open(&g_fs, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){g_dir, 0700u}), PORTS_KFS_OK);
 }
 
 static void end(ctest_t *t, size_t leftover) {
@@ -56,11 +57,35 @@ static unsigned mode_of(const char *name) {
     return stat(g_path, &st) != 0 ? 0xffffu : (unsigned)(st.st_mode & 07777u);
 }
 
+static bool table_file_ops_present(const posix_fs_sys_t *s) {
+    return s->open_dir != NULL && s->mkdir != NULL && s->openat != NULL && s->read != NULL && s->write != NULL &&
+           s->fsize != NULL && s->stat_size != NULL;
+}
+
+static bool table_dir_ops_present(const posix_fs_sys_t *s) {
+    return s->ftruncate != NULL && s->fchmod != NULL && s->fsync != NULL && s->renameat != NULL &&
+           s->unlinkat != NULL && s->statvfs != NULL && s->dir_begin != NULL && s->dir_next != NULL &&
+           s->dir_end != NULL && s->close != NULL;
+}
+
 static void t_real_table_is_complete(ctest_t *t) {
     const posix_fs_sys_t *s = &posix_fs_sys_libc;
-    CHECK(t, s->open_dir && s->mkdir && s->openat && s->read && s->write && s->fsize && s->stat_size);
-    CHECK(t, s->ftruncate && s->fchmod && s->fsync && s->renameat && s->unlinkat && s->statvfs);
-    CHECK(t, s->dir_begin && s->dir_next && s->dir_end && s->close);
+    CHECK(t, table_file_ops_present(s));
+    CHECK(t, table_dir_ops_present(s));
+}
+
+static void check_seam_file_ops(ctest_t *t, const posix_fs_sys_t *s, int d, int f) {
+    CHECK_EQ_I64(t, s->openat(NULL, d, "f", POSIX_FS_OPEN_APPEND_NEW), -EEXIST);
+    CHECK_EQ_I64(t, s->write(NULL, f, "abc", 3), 3);
+    CHECK_EQ_I64(t, s->fsize(NULL, f), 3);
+    CHECK_EQ_I64(t, s->stat_size(NULL, d, "f"), 3);
+    CHECK_EQ_I64(t, s->stat_size(NULL, d, "nope"), -ENOENT);
+    CHECK_EQ_I64(t, s->fchmod(NULL, f, 0640u), 0);
+    CHECK_EQ_I64(t, s->ftruncate(NULL, f, 1), 0);
+    CHECK_EQ_I64(t, s->fsync(NULL, f), 0);
+    CHECK_EQ_I64(t, s->fsync(NULL, d), 0);
+    CHECK_EQ_I64(t, s->renameat(NULL, d, "f", "g"), 0);
+    CHECK_EQ_I64(t, s->renameat(NULL, d, "f", "h"), -ENOENT);
 }
 
 static void t_real_seam_calls_and_negative_errno(ctest_t *t) {
@@ -74,17 +99,7 @@ static void t_real_seam_calls_and_negative_errno(ctest_t *t) {
     CHECK_EQ_I64(t, s->openat(NULL, (int)d, "f", POSIX_FS_OPEN_APPEND), -ENOENT);
     int64_t f = s->openat(NULL, (int)d, "f", POSIX_FS_OPEN_APPEND_NEW);
     CHECK(t, f >= 0);
-    CHECK_EQ_I64(t, s->openat(NULL, (int)d, "f", POSIX_FS_OPEN_APPEND_NEW), -EEXIST);
-    CHECK_EQ_I64(t, s->write(NULL, (int)f, "abc", 3), 3);
-    CHECK_EQ_I64(t, s->fsize(NULL, (int)f), 3);
-    CHECK_EQ_I64(t, s->stat_size(NULL, (int)d, "f"), 3);
-    CHECK_EQ_I64(t, s->stat_size(NULL, (int)d, "nope"), -ENOENT);
-    CHECK_EQ_I64(t, s->fchmod(NULL, (int)f, 0640u), 0);
-    CHECK_EQ_I64(t, s->ftruncate(NULL, (int)f, 1), 0);
-    CHECK_EQ_I64(t, s->fsync(NULL, (int)f), 0);
-    CHECK_EQ_I64(t, s->fsync(NULL, (int)d), 0);
-    CHECK_EQ_I64(t, s->renameat(NULL, (int)d, "f", "g"), 0);
-    CHECK_EQ_I64(t, s->renameat(NULL, (int)d, "f", "h"), -ENOENT);
+    check_seam_file_ops(t, s, (int)d, (int)f);
     CHECK_EQ_I64(t, s->close(NULL, (int)f), 0);
     CHECK_EQ_I64(t, s->close(NULL, (int)f), -EBADF);
     CHECK_EQ_I64(t, s->fsize(NULL, (int)f), -EBADF);
@@ -124,55 +139,46 @@ static void t_real_closed_or_bad_descriptors_are_ebadf(ctest_t *t) {
     CHECK_EQ_U64(t, kit_tmpdir_remove(t, g_dir), 1);
 }
 
+static void check_scan_round(ctest_t *t, const posix_fs_sys_t *s, int d) {
+    char name[POSIX_FS_NAME_BUF];
+    void *it = NULL;
+    unsigned dots = 0, files = 0, other = 0;
+    CHECK_EQ_I64(t, s->dir_begin(NULL, d, &it), 0);
+    for (int guard = 0; guard < 10; guard++) {
+        int64_t r = s->dir_next(NULL, it, name);
+        if (r != 1) {
+            CHECK_EQ_I64(t, r, 0);
+            break;
+        }
+        dots += (strcmp(name, ".") == 0 || strcmp(name, "..") == 0) ? 1u : 0u;
+        files += (strcmp(name, "one") == 0 || strcmp(name, "two") == 0) ? 1u : 0u;
+        other += 1u;
+    }
+    s->dir_end(NULL, it);
+    CHECK_EQ_U64(t, dots, 2);
+    CHECK_EQ_U64(t, files, 2);
+    CHECK_EQ_U64(t, other, 4);
+}
+
 static void t_real_scan_yields_every_entry_once(ctest_t *t) {
     const posix_fs_sys_t *s = &posix_fs_sys_libc;
-    char name[POSIX_FS_NAME_BUF];
-    unsigned dots = 0, files = 0, other = 0;
     kit_tmpdir_make(t, g_dir);
     CHECK(t, kit_dir_put(g_dir, "one", "1", 1));
     CHECK(t, kit_dir_put(g_dir, "two", "22", 2));
     int64_t d = s->open_dir(NULL, g_dir);
-    void *it = NULL;
     CHECK(t, d >= 0);
-    for (int round = 0; round < 2; round++) { /* a second scan starts again from the first entry */
-        dots = files = other = 0;
-        CHECK_EQ_I64(t, s->dir_begin(NULL, (int)d, &it), 0);
-        for (int guard = 0; guard < 10; guard++) {
-            int64_t r = s->dir_next(NULL, it, name);
-            if (r != 1) {
-                CHECK_EQ_I64(t, r, 0);
-                break;
-            }
-            dots += (strcmp(name, ".") == 0 || strcmp(name, "..") == 0) ? 1u : 0u;
-            files += (strcmp(name, "one") == 0 || strcmp(name, "two") == 0) ? 1u : 0u;
-            other += 1u;
-        }
-        s->dir_end(NULL, it);
-        CHECK_EQ_U64(t, dots, 2);
-        CHECK_EQ_U64(t, files, 2);
-        CHECK_EQ_U64(t, other, 4);
+    for (int round = 0; round < 2; round++) {
+        check_scan_round(t, s, (int)d);
     }
     CHECK_EQ_I64(t, s->close(NULL, (int)d), 0);
     CHECK_EQ_U64(t, kit_tmpdir_remove(t, g_dir), 2);
 }
 
-static void t_real_replace_append_read_list_remove(ctest_t *t) {
+static void check_list_and_remove(ctest_t *t, ports_kfs_t k) {
     ports_kfs_dirent_t ent[4];
-    ports_kfs_t k;
     uint32_t cnt = 0;
     bool more = true;
     size_t n = 0;
-    size_t fds = kit_fd_count();
-    begin(t);
-    k = posix_fs_port(&g_fs);
-    CHECK_EQ_I64(t, rep("book", "v1", 2, 0600u), PORTS_KFS_OK);
-    CHECK_EQ_I64(t, rep("book", "version-2", 9, 0600u), PORTS_KFS_OK);
-    CHECK_EQ_I64(t, app("audit", "line1\n", 6), PORTS_KFS_OK);
-    CHECK_EQ_I64(t, app("audit", "line2\n", 6), PORTS_KFS_OK);
-    CHECK_EQ_I64(t, rd("book", g_got, sizeof g_got, &n), PORTS_KFS_OK);
-    CHECK(t, n == 9u && memcmp(g_got, "version-2", 9) == 0);
-    CHECK_EQ_I64(t, rd("audit", g_got, sizeof g_got, &n), PORTS_KFS_OK);
-    CHECK(t, n == 12u && memcmp(g_got, "line1\nline2\n", 12) == 0);
     CHECK_EQ_I64(t, k.ops->list(k.ctx, NM(""), ent, 4, &cnt, &more), PORTS_KFS_OK);
     CHECK_EQ_U64(t, cnt, 2);
     CHECK(t, !more);
@@ -182,12 +188,27 @@ static void t_real_replace_append_read_list_remove(ctest_t *t) {
     CHECK_EQ_U64(t, ent[1].size, 9);
     CHECK_EQ_I64(t, k.ops->list(k.ctx, NM("audit"), ent, 1, &cnt, &more), PORTS_KFS_OK);
     CHECK(t, cnt == 1u && !more && strcmp(ent[0].name, "book") == 0);
-    CHECK_EQ_U64(t, kit_dir_count(g_dir), 2); /* no temp file is left */
+    CHECK_EQ_U64(t, kit_dir_count(g_dir), 2);
     CHECK_EQ_I64(t, rm("audit"), PORTS_KFS_OK);
     CHECK_EQ_I64(t, rm("audit"), PORTS_KFS_E_NOT_FOUND);
     CHECK_EQ_I64(t, rd("audit", g_got, sizeof g_got, &n), PORTS_KFS_E_NOT_FOUND);
+}
+
+static void t_real_replace_append_read_list_remove(ctest_t *t) {
+    size_t n = 0;
+    size_t fds = kit_fd_count();
+    begin(t);
+    CHECK_EQ_I64(t, rep("book", "v1", 2, 0600u), PORTS_KFS_OK);
+    CHECK_EQ_I64(t, rep("book", "version-2", 9, 0600u), PORTS_KFS_OK);
+    CHECK_EQ_I64(t, app("audit", "line1\n", 6), PORTS_KFS_OK);
+    CHECK_EQ_I64(t, app("audit", "line2\n", 6), PORTS_KFS_OK);
+    CHECK_EQ_I64(t, rd("book", g_got, sizeof g_got, &n), PORTS_KFS_OK);
+    CHECK(t, n == 9u && memcmp(g_got, "version-2", 9) == 0);
+    CHECK_EQ_I64(t, rd("audit", g_got, sizeof g_got, &n), PORTS_KFS_OK);
+    CHECK(t, n == 12u && memcmp(g_got, "line1\nline2\n", 12) == 0);
+    check_list_and_remove(t, posix_fs_port(&g_fs));
     end(t, 1);
-    CHECK_EQ_U64(t, kit_fd_count(), fds); /* no descriptor leaked by any of it */
+    CHECK_EQ_U64(t, kit_fd_count(), fds);
 }
 
 static void t_real_modes_do_not_depend_on_the_umask(ctest_t *t) {
@@ -212,7 +233,7 @@ static void t_real_open_creates_a_missing_directory(ctest_t *t) {
     size_t fds = kit_fd_count();
     kit_tmpdir_make(t, g_dir);
     (void)snprintf(g_path, sizeof g_path, "%s/sub", g_dir);
-    CHECK_EQ_I64(t, posix_fs_open(&g_fs, &posix_fs_sys_libc, NULL, g_path, 0750u), PORTS_KFS_OK);
+    CHECK_EQ_I64(t, posix_fs_open(&g_fs, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){g_path, 0750u}), PORTS_KFS_OK);
     CHECK_EQ_I64(t, rep("k", "x", 1, 0600u), PORTS_KFS_OK);
     posix_fs_close(&g_fs);
     CHECK_EQ_U64(t, mode_of("sub"), 0750u);
@@ -230,11 +251,11 @@ static void t_real_open_failures(ctest_t *t) {
     kit_tmpdir_make(t, g_dir);
     CHECK(t, kit_dir_put(g_dir, "plain", "x", 1));
     (void)snprintf(g_path, sizeof g_path, "%s/plain", g_dir);
-    CHECK_EQ_I64(t, posix_fs_open(&g_fs, &posix_fs_sys_libc, NULL, g_path, 0700u), PORTS_KFS_E_IO);
+    CHECK_EQ_I64(t, posix_fs_open(&g_fs, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){g_path, 0700u}), PORTS_KFS_E_IO);
     (void)snprintf(g_path, sizeof g_path, "%s/no/parent", g_dir);
-    CHECK_EQ_I64(t, posix_fs_open(&g_fs, &posix_fs_sys_libc, NULL, g_path, 0700u), PORTS_KFS_E_IO);
-    CHECK_EQ_I64(t, rep("k", "x", 1, 0600u), PORTS_KFS_E_IO); /* closed after a failed open */
-    CHECK_EQ_I64(t, posix_fs_open(&g_fs, &posix_fs_sys_libc, NULL, "", 0700u), PORTS_KFS_E_ARG);
+    CHECK_EQ_I64(t, posix_fs_open(&g_fs, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){g_path, 0700u}), PORTS_KFS_E_IO);
+    CHECK_EQ_I64(t, rep("k", "x", 1, 0600u), PORTS_KFS_E_IO);
+    CHECK_EQ_I64(t, posix_fs_open(&g_fs, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){"", 0700u}), PORTS_KFS_E_ARG);
     CHECK_EQ_U64(t, kit_dir_count(g_dir), 1); /* nothing was created */
     CHECK_EQ_U64(t, kit_tmpdir_remove(t, g_dir), 1);
     CHECK_EQ_U64(t, kit_fd_count(), fds);
@@ -254,7 +275,7 @@ static void t_real_leftover_temp_and_foreign_names(ctest_t *t) {
     CHECK_EQ_I64(t, rep("a", "new", 3, 0600u), PORTS_KFS_OK);
     CHECK_EQ_U64(t, kit_dir_count(g_dir), 3); /* the temp was reused and renamed away; ".other" stays */
     size_t n = 0;
-    CHECK(t, kit_dir_read(g_dir, "a", g_got, sizeof g_got, &n) && n == 3u && memcmp(g_got, "new", 3) == 0);
+    CHECK(t, kit_dir_read(g_dir, "a", (kit_buf_t){g_got, sizeof g_got}, &n) && n == 3u && memcmp(g_got, "new", 3) == 0);
     end(t, 3);
 }
 
@@ -318,10 +339,33 @@ static void t_real_the_object_follows_its_directory_descriptor(ctest_t *t) {
     CHECK_EQ_U64(t, kit_tmpdir_remove(t, moved), 1);
 }
 
+static void t_real_dir_begin_keeps_openat_errno(ctest_t *t) {
+    const posix_fs_sys_t *s = &posix_fs_sys_libc;
+    int sentinel = 0;
+    void *it = &sentinel;
+    struct rlimit saved;
+    kit_tmpdir_make(t, g_dir);
+    int64_t d = s->open_dir(NULL, g_dir);
+    CHECK(t, d >= 0);
+    int have = getrlimit(RLIMIT_NOFILE, &saved);
+    struct rlimit none = {0, have == 0 ? saved.rlim_max : 0};
+    int lowered = have == 0 ? setrlimit(RLIMIT_NOFILE, &none) : -1;
+    int64_t r = lowered == 0 ? s->dir_begin(NULL, (int)d, &it) : 0;
+    int restored = lowered == 0 ? setrlimit(RLIMIT_NOFILE, &saved) : -1;
+    CHECK_EQ_I64(t, have, 0);
+    CHECK_EQ_I64(t, lowered, 0);
+    CHECK_EQ_I64(t, restored, 0);
+    CHECK_EQ_I64(t, r, -EMFILE);
+    CHECK(t, it == &sentinel);
+    CHECK_EQ_I64(t, s->close(NULL, (int)d), 0);
+    CHECK_EQ_U64(t, kit_tmpdir_remove(t, g_dir), 0);
+}
+
 CTEST_SUITE("posix_fs_real",
     {"real_table_is_complete", t_real_table_is_complete},
     {"real_seam_calls_and_negative_errno", t_real_seam_calls_and_negative_errno},
     {"real_closed_or_bad_descriptors_are_ebadf", t_real_closed_or_bad_descriptors_are_ebadf},
+    {"real_dir_begin_keeps_openat_errno", t_real_dir_begin_keeps_openat_errno},
     {"real_scan_yields_every_entry_once", t_real_scan_yields_every_entry_once},
     {"real_replace_append_read_list_remove", t_real_replace_append_read_list_remove},
     {"real_modes_do_not_depend_on_the_umask", t_real_modes_do_not_depend_on_the_umask},

@@ -187,9 +187,12 @@ bool blobcopy_kit_restart(uint32_t side_id, uint32_t room_bytes) {
 }
 
 static void init_side_disks(blobcopy_kit_side *side) {
-    testfit_sure(simfs_init(&side->disks[BLOBCOPY_KIT_DOCS], side->docs_mem, sizeof side->docs_mem, BLOBCOPY_KIT_FILES, BLOBCOPY_KIT_DOCS_BYTES));
-    testfit_sure(simfs_init(&side->disks[BLOBCOPY_KIT_PROGS], side->progs_mem, sizeof side->progs_mem, BLOBCOPY_KIT_FILES, BLOBCOPY_KIT_PROGS_BYTES));
-    testfit_sure(simfs_init(&side->disks[BLOBCOPY_KIT_PARTS], side->parts_mem, sizeof side->parts_mem, BLOBCOPY_KIT_FILES, BLOBCOPY_KIT_PARTS_BYTES));
+    testfit_sure(simfs_init(&side->disks[BLOBCOPY_KIT_DOCS], 
+        (simfs_storage){side->docs_mem, sizeof side->docs_mem}, BLOBCOPY_KIT_FILES, BLOBCOPY_KIT_DOCS_BYTES));
+    testfit_sure(simfs_init(&side->disks[BLOBCOPY_KIT_PROGS], 
+        (simfs_storage){side->progs_mem, sizeof side->progs_mem}, BLOBCOPY_KIT_FILES, BLOBCOPY_KIT_PROGS_BYTES));
+    testfit_sure(simfs_init(&side->disks[BLOBCOPY_KIT_PARTS], 
+        (simfs_storage){side->parts_mem, sizeof side->parts_mem}, BLOBCOPY_KIT_FILES, BLOBCOPY_KIT_PARTS_BYTES));
 }
 
 static void reset_world_fields(void) {

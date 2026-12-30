@@ -66,12 +66,14 @@ void testrows_keep_text(testrows_scan *scan, uint32_t word, core_str_t text) {
     scan->met |= 1u << word;
 }
 
-bool testrows_keep(testrows_scan *scan, const jpull_tok_t *token) {
+bool testrows_can_keep(const testrows_scan *scan, const jpull_tok_t *token) {
     bool is_text = token->kind == JP_STRING || token->kind == JP_NUMBER;
     bool is_met = (scan->met & (1u << scan->word)) != 0u;
-    if (!is_text || is_met || token->overlong || token->text.len > TESTROWS_VALUE_BYTES) {
-        return false;
-    }
+    return is_text && !is_met && !token->overlong && token->text.len <= TESTROWS_VALUE_BYTES;
+}
+
+bool testrows_keep(testrows_scan *scan, const jpull_tok_t *token) {
+    if (!testrows_can_keep(scan, token)) return false;
     testrows_keep_text(scan, scan->word, token->text);
     return true;
 }

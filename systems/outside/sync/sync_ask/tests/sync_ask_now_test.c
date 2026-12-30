@@ -20,7 +20,7 @@ static void check_unknown_name(ctest_t *test, const char *arguments, const char 
 }
 
 static void t_one_system_named_in_another_case(ctest_t *test) {
-    CHECK(test, ask_bench_open());
+    CHECK(test, sync_ask_bench_open());
     CHECK(test, ask_bench_requested("{\"system\":\"PoS\"}", SYNC_SYSTEM_POS));
     CHECK(test, ask_bench_requested("{\"system\":\"ACCESS\"}", SYNC_SYSTEM_ACCESS));
     CHECK(test, ask_bench_requested("{\"system\":\"WebSite\"}", SYNC_SYSTEM_D1));
@@ -28,7 +28,7 @@ static void t_one_system_named_in_another_case(ctest_t *test) {
 }
 
 static void t_all_systems_in_registry_order(ctest_t *test) {
-    CHECK(test, ask_bench_open());
+    CHECK(test, sync_ask_bench_open());
     CHECK_EQ_I64(test, sync_ask_bench_ask(SYNC_TOOL_NOW, "{}"), EVTEST_OK);
     CHECK_EQ_U64(test, evtest_output_count(ask_bench_get()), 5);
     CHECK(test, ask_bench_wanted_is(0, SYNC_ADAPTER_ICASH));
@@ -38,12 +38,12 @@ static void t_all_systems_in_registry_order(ctest_t *test) {
 }
 
 static void t_empty_arguments_sync_all(ctest_t *test) {
-    CHECK(test, ask_bench_open());
+    CHECK(test, sync_ask_bench_open());
     CHECK(test, ask_bench_requested("{}", SYNC_SYSTEMS_ALL));
 }
 
 static void t_asking_again_asks_again(ctest_t *test) {
-    CHECK(test, ask_bench_open());
+    CHECK(test, sync_ask_bench_open());
     CHECK(test, ask_bench_requested("{\"system\":\"website\"}", SYNC_SYSTEM_D1));
     CHECK(test, ask_bench_requested("{\"system\":\"website\"}", SYNC_SYSTEM_D1));
     CHECK(test, ask_bench_requested("{}", SYNC_SYSTEMS_ALL));
@@ -54,14 +54,14 @@ static void t_system_must_be_a_string(ctest_t *test) {
     static const char *const arguments[] = {"{\"system\":3}", "{\"system\":null}", "{\"system\":true}",
                                             "{\"system\":[\"pos\"]}", "{\"system\":{\"name\":\"pos\"}}",
                                             "{\"system\":-1.5e3}"};
-    CHECK(test, ask_bench_open());
+    CHECK(test, sync_ask_bench_open());
     for (size_t index = 0; index < sizeof arguments / sizeof arguments[0]; index++) {
         CHECK(test, sync_ask_bench_refused(SYNC_TOOL_NOW, arguments[index], type_text));
     }
 }
 
 static void t_unknown_system_lists_the_names(ctest_t *test) {
-    CHECK(test, ask_bench_open());
+    CHECK(test, sync_ask_bench_open());
     check_unknown_name(test, "{\"system\":\"bar\"}", "bar");
     check_unknown_name(test, "{\"system\":\"\"}", "");
     check_unknown_name(test, "{\"system\":\"web-site\"}", "web-site");
@@ -70,7 +70,7 @@ static void t_unknown_system_lists_the_names(ctest_t *test) {
 }
 
 static void t_unknown_system_is_cut_in_the_answer(ctest_t *test) {
-    CHECK(test, ask_bench_open());
+    CHECK(test, sync_ask_bench_open());
     check_unknown_name(test, "{\"system\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"}",
                        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb");
     check_unknown_name(test, "{\"system\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\\u00e9\"}",
@@ -78,7 +78,7 @@ static void t_unknown_system_is_cut_in_the_answer(ctest_t *test) {
 }
 
 static void t_a_name_that_differs_by_more_than_case_is_unknown(ctest_t *test) {
-    CHECK(test, ask_bench_open());
+    CHECK(test, sync_ask_bench_open());
     check_unknown_name(test, "{\"system\":\"pos \"}", "pos ");
     check_unknown_name(test, "{\"system\":\" viva\"}", " viva");
     check_unknown_name(test, "{\"system\":\"a\\nb\\u0001\"}", "a\nb\x01");
@@ -86,7 +86,7 @@ static void t_a_name_that_differs_by_more_than_case_is_unknown(ctest_t *test) {
 }
 
 static void t_another_key_is_refused_first(ctest_t *test) {
-    CHECK(test, ask_bench_open());
+    CHECK(test, sync_ask_bench_open());
     CHECK(test, sync_ask_bench_refused(SYNC_TOOL_NOW, "{\"systems\":\"pos\"}",
                                   "Bad argument systems: sync_now takes only system."));
     CHECK(test, sync_ask_bench_refused(SYNC_TOOL_NOW, "{\"force\":true,\"system\":\"pos\"}",
@@ -102,13 +102,13 @@ static void t_unbound_fails_before_submitting(ctest_t *test) {
     call_request call = ask_bench_call(SYNC_TOOL_NOW, scene.tail_bytes);
     ask_bench_direct(&scene, &call, &book);
     CHECK(test, ask_bench_book_broken(&book, &call));
-    CHECK(test, ask_bench_open());
+    CHECK(test, sync_ask_bench_open());
     CHECK(test, sync_ask_bench_refused(SYNC_TOOL_NOW, arguments, type_text));
 }
 
 static void t_bad_call_arguments_return_false(ctest_t *test) {
     static const char *const tails[] = {"[\"till\"]", "\"till\"", "null", "[]", "7"};
-    CHECK(test, ask_bench_open());
+    CHECK(test, sync_ask_bench_open());
     for (size_t index = 0; index < sizeof tails / sizeof tails[0]; index++) {
         CHECK(test, sync_ask_bench_broken(SYNC_TOOL_NOW, tails[index]));
     }

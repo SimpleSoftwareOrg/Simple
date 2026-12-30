@@ -197,7 +197,7 @@ static bool wt_extract_rows(wt_state *state) {
     while (core_str_split_once(rest, core_str_from_cstr("\n"), &line, &rest)) {
         const json_value_t *root = NULL;
         if (!core_arena_init(&arena, wt_parse_arena, sizeof wt_parse_arena)) return false;
-        if (json_parse(&arena, line, NULL, &root, NULL) != JSON_OK) return false;
+        if (json_parse(&arena, line, NULL, (json_output_t){&root, NULL}) != JSON_OK) return false;
         const json_value_t *model = json_obj_get(json_obj_get(root, core_str_from_cstr("createSurface")), core_str_from_cstr("dataModel"));
         const json_value_t *notes = json_obj_get(json_obj_get(model, core_str_from_cstr("b1")), core_str_from_cstr("notes"));
         const json_value_t *rows = json_obj_get(notes, core_str_from_cstr("rows"));

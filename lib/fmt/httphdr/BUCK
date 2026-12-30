@@ -13,3 +13,5 @@ c_library(
 )
 
 c_test(name = "httphdr_test", srcs = ["tests/httphdr_test.c"], deps = [":httphdr", "//lib/base/core:core"])
+
+c_test(name = "httphdr_framing_test", srcs = ["tests/httphdr_framing_test.c"], deps = [":httphdr", "//lib/base/core:core"])

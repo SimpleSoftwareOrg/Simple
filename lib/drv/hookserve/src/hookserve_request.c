@@ -28,7 +28,7 @@ void hookserve_read_head(hookserve *driver, uint32_t index) {
     while (slot->phase == HOOKSERVE_PHASE_HEAD) {
         size_t got = 0;
         size_t room = sizeof slot->head - slot->head_len;
-        plis_rc_t received = plis_recv(driver->config.listener, index, slot->head + slot->head_len, room, &got);
+        plis_rc_t received = plis_recv(driver->config.listener, index, (plis_room_t){slot->head + slot->head_len, room}, &got);
         if (received == PLIS_AGAIN) return;
         if (received != PLIS_OK || got == 0 || got > room) {
             hookserve_close(driver, index);
@@ -64,7 +64,7 @@ void hookserve_read_body(hookserve *driver, uint32_t index) {
     while (slot->phase == HOOKSERVE_PHASE_BODY && slot->received < slot->request.body_bytes) {
         size_t got = 0;
         size_t room = slot->request.body_bytes - slot->received;
-        plis_rc_t received = plis_recv(driver->config.listener, index, slot->body + slot->received, room, &got);
+        plis_rc_t received = plis_recv(driver->config.listener, index, (plis_room_t){slot->body + slot->received, room}, &got);
         if (received == PLIS_AGAIN) return;
         if (received != PLIS_OK || got == 0 || got > room) {
             hookserve_close(driver, index);

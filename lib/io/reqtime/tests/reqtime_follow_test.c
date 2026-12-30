@@ -59,7 +59,7 @@ static void t_a_row_is_counted_once_when_it_is_in_the_file(ctest_t *test) {
     rows(1);
     CHECK(test, flushed());
     CHECK_EQ_U64(test, counted(TODAY), 4);
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static void t_the_next_program_has_the_same_sums(ctest_t *test) {
@@ -83,7 +83,7 @@ static void t_the_next_program_has_the_same_sums(ctest_t *test) {
     CHECK_EQ_U64(test, seen()->life.row.log_bytes, 77);
     CHECK_EQ_U64(test, seen()->life.row.whole_us, 4000000);
     CHECK_EQ_U64(test, counted(TODAY + 1), 2);
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static void t_a_long_file_is_read_in_pieces(ctest_t *test) {
@@ -96,20 +96,24 @@ static void t_a_long_file_is_read_in_pieces(ctest_t *test) {
     CHECK_EQ_U64(test, counted(TODAY), 2 * REQTIME_READ_ROWS);
     catch_up();
     CHECK_EQ_U64(test, counted(TODAY), MANY);
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static bool known(void) { return reqtime_sums_known(&reqtime_kit_times); }
 
+static void read_all_days_but_one(void) {
+    for (uint32_t day = 0; day + 1 < TIMESUMS_DAYS; day++) reqtime_catch_up(&reqtime_kit_times);
+}
+
 static void t_the_sums_are_known_once_every_day_was_read(ctest_t *test) {
     CHECK(test, reqtime_kit_start(TIMEROW_CALL) && !known());
-    for (uint32_t day = 0; day + 1 < TIMESUMS_DAYS; day++) reqtime_catch_up(&reqtime_kit_times);
+    read_all_days_but_one();
     CHECK(test, !known());
     reqtime_catch_up(&reqtime_kit_times);
     CHECK(test, known());
     CHECK(test, written(1) && known());
     CHECK(test, again() && !known());
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static bool readable_again(void) {
@@ -125,7 +129,7 @@ static void t_a_day_that_cannot_be_read_at_the_start_leaves_the_sums_not_known(c
     catch_up();
     CHECK(test, known());
     CHECK_EQ_U64(test, counted(TODAY), 2);
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static void t_sums_that_were_known_are_not_while_a_day_cannot_be_read(ctest_t *test) {
@@ -138,7 +142,7 @@ static void t_sums_that_were_known_are_not_while_a_day_cannot_be_read(ctest_t *t
     catch_up();
     CHECK(test, known());
     CHECK_EQ_U64(test, counted(TODAY), 2);
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static bool appended(size_t len) {
@@ -179,8 +183,9 @@ static void t_a_tap_is_counted_as_a_tap_and_as_no_request(ctest_t *test) {
     CHECK(test, flushed());
     CHECK(test, taps_of(TODAY)->count == 1 && taps_of(TODAY)->unknown == 0 && taps_of(TODAY)->slow == 1);
     CHECK(test, taps_of(TODAY)->known_us == 9000000 && taps_of(TODAY)->server_us == 2000);
-    CHECK(test, seen()->requests == 1 && counted(TODAY) == 1);
-    reqtime_kit_end();
+    CHECK_EQ_U64(test, seen()->requests, 1);
+    CHECK_EQ_U64(test, counted(TODAY), 1);
+    CHECK(test, reqtime_kit_end());
 }
 
 static bool taps_around_midnight(void) {
@@ -209,9 +214,9 @@ static void t_the_next_program_has_the_same_taps(ctest_t *test) {
     CHECK(test, taps_of(TODAY + 1)->count == 4 && taps_of(TODAY + 1)->unknown == 2);
     CHECK(test, again());
     catch_up();
-    CHECK(test, memcmp(first.days, seen()->days, sizeof first.days) == 0);
-    CHECK(test, memcmp(first.answers, seen()->answers, sizeof first.answers) == 0);
-    reqtime_kit_end();
+    CHECK_EQ_I64(test, memcmp(first.days, seen()->days, sizeof first.days), 0);
+    CHECK_EQ_I64(test, memcmp(first.answers, seen()->answers, sizeof first.answers), 0);
+    CHECK(test, reqtime_kit_end());
 }
 
 static uint32_t taps_until_full(uint32_t most) {
@@ -238,14 +243,15 @@ static void t_taps_have_an_eighth_of_a_day_and_requests_the_rest(ctest_t *test) 
     uint32_t lost;
     uint64_t size;
     CHECK(test, reqtime_kit_start(TIMEROW_CALL) && share_of(share));
-    CHECK(test, taps_until_full(MANY * TURNS) <= share && taps_until_full(1) == 0);
+    CHECK(test, taps_until_full(MANY * TURNS) <= share);
+    CHECK_EQ_U64(test, taps_until_full(1), 0);
     CHECK(test, flushed());
     size = reqtime_kit_size(FILE_TODAY) / TIMEROW_BYTES;
     CHECK(test, size > share / 2 && size <= share);
     lost = reqtime_kit_times.store.lost;
     CHECK(test, lost > 0 && written(MANY));
     CHECK_EQ_U64(test, reqtime_kit_times.store.lost, lost);
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static void t_the_next_program_knows_the_taps_of_the_day(ctest_t *test) {
@@ -257,7 +263,7 @@ static void t_the_next_program_knows_the_taps_of_the_day(ctest_t *test) {
     CHECK_EQ_U64(test, taps_until_full(1), 0);
     reqtime_kit_day();
     CHECK_EQ_U64(test, taps_until_full(1), 1);
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static void t_a_torn_row_and_a_row_of_another_kind_are_passed_over(ctest_t *test) {
@@ -272,7 +278,7 @@ static void t_a_torn_row_and_a_row_of_another_kind_are_passed_over(ctest_t *test
     rows(1);
     CHECK(test, flushed());
     CHECK_EQ_U64(test, counted(TODAY), 4);
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static void t_a_row_of_yesterday_that_comes_late_is_counted(ctest_t *test) {
@@ -287,7 +293,7 @@ static void t_a_row_of_yesterday_that_comes_late_is_counted(ctest_t *test) {
     CHECK(test, flushed());
     CHECK_EQ_U64(test, counted(TODAY + 1), 2);
     CHECK_EQ_U64(test, seen()->requests, 1);
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 CTEST_SUITE("reqtime_follow", {"a_row_is_counted_once_when_it_is_in_the_file", t_a_row_is_counted_once_when_it_is_in_the_file},

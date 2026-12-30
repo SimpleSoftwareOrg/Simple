@@ -150,7 +150,8 @@ const money_ledger_shared_ledger *invoices_read_ledger(const ev_view *view) {
 }
 
 const money_bank_bank *invoices_read_bank(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(money_bank_bank));
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(money_bank_bank));
 }
 
 unsigned char *invoices_emit_file_added(ev_out *out, const invoices_file_added *event, uint32_t tail_bytes) {

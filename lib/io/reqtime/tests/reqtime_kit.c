@@ -62,7 +62,7 @@ static bool folder_ready(void) {
     if (len < 0 || len >= KIT_PATH_BYTES || mkdtemp(kit_path) == NULL) return false;
     kit_system = posix_fs_sys_libc;
     kit_system.write = write_or_full;
-    return posix_fs_open(&reqtime_kit_folder, &kit_system, NULL, kit_path, KIT_FOLDER_MODE) == PORTS_KFS_OK;
+    return posix_fs_open(&reqtime_kit_folder, &kit_system, NULL, (posix_fs_dir_t){kit_path, KIT_FOLDER_MODE}) == PORTS_KFS_OK;
 }
 
 bool reqtime_kit_start(timerow_kind kind) {
@@ -80,21 +80,29 @@ bool reqtime_kit_subfolder(const char *name) { return mkdirat(reqtime_kit_folder
 
 bool reqtime_kit_unreadable(const char *name) { return symlinkat(name, reqtime_kit_folder.dir_fd, name) == 0; }
 
-uint32_t reqtime_kit_count(void) {
+static uint32_t list_entries(bool *listed) {
     uint32_t count = 0;
     bool more = false;
     ports_kfs_err_t result = posix_fs_ops.list(&reqtime_kit_folder, (core_str_t){NULL, 0}, kit_entries, KIT_FILES, &count, &more);
+    if (listed != NULL) *listed = result == PORTS_KFS_OK && !more;
     return result == PORTS_KFS_OK ? count : 0;
 }
 
-void reqtime_kit_end(void) {
-    uint32_t count = reqtime_kit_count();
+uint32_t reqtime_kit_count(void) {
+    return list_entries(NULL);
+}
+
+bool reqtime_kit_end(void) {
+    bool removed = true;
+    uint32_t count = list_entries(&removed);
     for (uint32_t index = 0; index < count; index++) {
         const char *name = kit_entries[index].name;
-        if (unlinkat(reqtime_kit_folder.dir_fd, name, 0) != 0 && unlinkat(reqtime_kit_folder.dir_fd, name, AT_REMOVEDIR) != 0) return;
+        if (unlinkat(reqtime_kit_folder.dir_fd, name, 0) != 0 && unlinkat(reqtime_kit_folder.dir_fd, name, AT_REMOVEDIR) != 0) {
+            removed = false;
+        }
     }
     posix_fs_close(&reqtime_kit_folder);
-    if (rmdir(kit_path) != 0) return;
+    return rmdir(kit_path) == 0 && removed;
 }
 
 void reqtime_kit_take(uint32_t conn, const char *bytes) { reqtime_taken(reqtime_kit_line, conn, core_str_from_cstr(bytes)); }

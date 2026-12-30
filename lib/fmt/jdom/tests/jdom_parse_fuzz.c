@@ -386,7 +386,7 @@ static void jdom_parse_fuzz_run(const uint8_t *data, size_t size) {
     g_jdom_parse_fuzz_input_length = size;
     jdom_parse_fuzz_require(core_arena_init(&arena, g_jdom_parse_fuzz_arena_storage,
                                             JDOM_PARSE_FUZZ_ARENA_BYTES));
-    status = json_parse(&arena, (core_str_t){(const char *)data, size}, NULL, &root, &offset);
+    status = json_parse(&arena, (core_str_t){(const char *)data, size}, NULL, (json_output_t){&root, &offset});
     if (!jdom_parse_fuzz_accept(&arena, status, root, offset)) {
         return;
     }

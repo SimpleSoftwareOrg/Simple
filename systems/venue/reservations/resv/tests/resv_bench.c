@@ -136,7 +136,7 @@ evtest_rc resv_bench_step_at(uint16_t kind, const void *payload, uint32_t length
     return evtest_kit_step(&kit, &event);
 }
 
-uint32_t bench_send(uint16_t kind, const void *payload, uint32_t length) {
+uint32_t resv_bench_send(uint16_t kind, const void *payload, uint32_t length) {
     if (resv_bench_step_at(kind, payload, length, bench_time_us(BENCH_NOW)) != EVTEST_OK) return 1000;
     return evtest_output_count(&kit.bench);
 }
@@ -277,7 +277,7 @@ static uint32_t core_payload(const reservations_core *core, const bench_texts *t
 }
 
 uint32_t resv_bench_put(const reservations_core *core, const bench_texts *texts) {
-    return bench_send(RESERVATIONS_PUT, payload_buffer, core_payload(core, texts));
+    return resv_bench_send(RESERVATIONS_PUT, payload_buffer, core_payload(core, texts));
 }
 
 static uint8_t texts_bits(const bench_texts *texts) {

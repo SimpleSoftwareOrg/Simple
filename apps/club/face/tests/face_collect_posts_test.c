@@ -24,7 +24,7 @@ static bool posts_collect(face_day_ask ask, const char *arguments) {
     face_day_from from = {.state = face_posts_stage_state, .scratch = &posts_scratch};
     core_arena_t arena;
     if (!core_arena_init(&arena, posts_arena, sizeof posts_arena)) return false;
-    if (json_parse(&arena, core_str_from_cstr(arguments), NULL, &ask.arguments, NULL) != JSON_OK) return false;
+    if (json_parse(&arena, core_str_from_cstr(arguments), NULL, (json_output_t){&ask.arguments, NULL}) != JSON_OK) return false;
     if (ask.rows == 0) ask.rows = 5u;
     ask.now_utc = POSTING_VIEW_WAIT_KIT_NOW;
     posts_answer = (face_day_answer){.place = posts_place, .capacity = sizeof posts_place};

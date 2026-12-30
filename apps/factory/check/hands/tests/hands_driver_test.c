@@ -224,8 +224,8 @@ static bool drv_lock_held(void *ctx) {
 
 static void setup_sim(void) {
     guard.poisoned = false;
-    (void)simfs_init(&event_fs, event_mem, sizeof event_mem, 4u, DRV_TEST_EVENT_CAP);
-    (void)simfs_init(&blob_fs, blob_mem, sizeof blob_mem, 8u, DRV_TEST_BLOB_CAP);
+    (void)simfs_init(&event_fs, (simfs_storage){event_mem, sizeof event_mem}, 4u, DRV_TEST_EVENT_CAP);
+    (void)simfs_init(&blob_fs, (simfs_storage){blob_mem, sizeof blob_mem}, 8u, DRV_TEST_BLOB_CAP);
     simclock_init(&sim_clock, 1000u);
     simrng_seed(&sim_rng, 7u);
     memset(&host, 0, sizeof host);

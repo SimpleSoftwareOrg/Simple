@@ -10,7 +10,7 @@ another module, no allocation, no recursion; it uses the pure `lib/view/declare`
 |---|---|
 | module name | `declare.rows`; descriptor `declare_module` (`declare.h`) |
 | handles | `clock.tick` (slot 2), `rt.started` |
-| emits | `declare.row` (slot 0): at most 8 per `rt.started` step and at most 8 per `clock.tick` step |
+| emits | `declare.row` (slot 0): in one `rt.started` step and in one `clock.tick` step at most 512 (`DECLARE_SEND_MAX`) with at most 229,376 bytes together (`DECLARE_SEND_BYTES`, 48 bytes and the wire of each row) |
 | folds | `declare.progress`: its own `declare.row` (slot 0), `endpoints.verdict` (slot 1, fold only), `clock.tick`, `rt.step_refused`, `rt.started` |
 | selectors | `declare.table` (constant, `declare_table`, 48 bytes), `declare.progress` (`declare_progress`, 38,144 bytes) |
 | reads | both, in that order |
@@ -22,12 +22,18 @@ another module, no allocation, no recursion; it uses the pure `lib/view/declare`
 A row is the triple (kind, index) of the table: endpoints, the server row (index 0), tools, families and actions, in
 that order, each in index order. The table's counts are capped by the endpoint table's caps (320 tools, 32 families,
 320 actions, 1 server, 8 endpoints), so no row index is above 319 and every row has one place in `declare.progress`
-(417 places).
+(681 places).
 
 | Step | Rows it emits |
 |---|---|
-| `rt.started` | the first 8 rows not accepted |
-| `clock.tick` | the first 8 rows not accepted that are (a) not sent in this start, or (b) sent, with no verdict seen for that send, and either marked refused or past their count |
+| `rt.started` | the rows not accepted, as many as the step takes |
+| `clock.tick` | the rows not accepted, as many as the step takes, that are (a) not sent in this start, or (b) sent, with no verdict seen for that send, and either marked refused or past their count |
+
+The scan ends at the first row that has no room left in the step; that row and those after it go at the next tick, one
+second later. So a table of up to 512 rows and 224 KB is asked whole in the `rt.started` step, and Front's own rows, whose
+verdicts come back inside the same step, are accepted when that step is committed: one group, one write to the disk. The
+module counts the rows and bytes itself and never asks for more than its emit row grants; `evstep` would refuse the whole
+step otherwise.
 
 A row is accepted when the last verdict seen for the hash it last sent was `ACCEPTED` and that hash is the hash of
 the row the table holds now. A row the writer cannot write (`declare_wire_write` gives 0) is never sent. `own`
@@ -101,7 +107,8 @@ hook leaves it off and hashes every row, so the kit checks the shortcut.
 
 | File | Proves |
 |---|---|
-| `tests/declare_send_test.c` | the rows, their wire and hash, the address, 8 per step, the order of kinds (endpoints and the server row first), no early resend, the resend after 60 seconds |
+| `tests/declare_send_test.c` | the rows, their wire and hash, the address, every row in the start, the rest at the next tick past 229,376 bytes and past 512 rows, the order of kinds (endpoints and the server row first), no early resend, the resend after 60 seconds |
+| `tests/declare_start_test.c` | 0, 1, 8, 9, 17, 193 and 246 changed rows are sent and accepted in the start, and the next start sends none; a refused row stops no other and is asked again only at the next start; a refused step of the start loses its rows until the next tick |
 | `tests/declare_verdict_test.c` | accepted, refused and unknown verdicts, sending after every start, a changed hash |
 | `tests/declare_stray_test.c` | rows of other systems, verdicts for other addresses, rows never sent and places outside the table change nothing |
 | `tests/declare_refused_test.c` | a refused step leaves the conversation open, a refusal routed back, the `seq` book |

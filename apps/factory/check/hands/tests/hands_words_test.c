@@ -47,7 +47,7 @@ static bool write_one_event(void) {
     const hands_kit_start_spec spec = {1u, "docker", "work", NULL, NULL};
     uint32_t len = hands_kit_pack_start(words_payload, sizeof words_payload, &spec);
     const hands_kit_event item = {(uint16_t)(FACTORY_TASK + 1u), RUN_PROC_START_WANTED, 1u, words_payload, len};
-    if (posix_fs_open(&words_fs, &posix_fs_sys_libc, NULL, temp_dir, 0700) != PORTS_KFS_OK) return false;
+    if (posix_fs_open(&words_fs, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){temp_dir, 0700}) != PORTS_KFS_OK) return false;
     bool good = len > 0u && hands_kit_log_begin(&words_log, posix_fs_port(&words_fs), words_group, sizeof words_group);
     good = good && hands_kit_log_event(&words_log, &item);
     good = hands_kit_log_finish(&words_log) && good;

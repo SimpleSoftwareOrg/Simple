@@ -65,8 +65,8 @@ static void card_note(const model_state *state, model_text *out, int32_t month) 
     for (int32_t night = month; night < eutime_month_next(month); night++) {
         const money_bank_night *acquired = money_bank_night_of(state->bank, night);
         const money_sales_shared_night *sold = money_sales_shared_night_of(state->sales, night);
-        if (acquired != NULL) bank = model_add(bank, model_add(acquired->amount_cents, acquired->other_cents));
-        if (sold != NULL) receipts = model_add(receipts, sold->card_cents);
+        if (acquired != NULL) bank = view_pnl_model_add(bank, view_pnl_model_add(acquired->amount_cents, acquired->other_cents));
+        if (sold != NULL) receipts = view_pnl_model_add(receipts, sold->card_cents);
     }
     if (bank == 0 && receipts == 0) return;
     view_pnl_model_put(out, "Card income received by the bank: ");

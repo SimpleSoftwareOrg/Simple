@@ -83,6 +83,20 @@ static void vm_counts(vm_model *model, uint32_t waiting, uint32_t failed) {
     vm_words(model, " failed");
 }
 
+static void vm_product_counts(vm_model *model, size_t count) {
+    uint32_t product_waiting = 0;
+    uint32_t product_failed = 0;
+    if (count == 0u) {
+        vm_words(model, "0 changes: no product change is waiting for the POS.");
+        return;
+    }
+    items_change_counts(model->input.menu, &product_waiting, &product_failed);
+    view_products_vm_number(model, count);
+    vm_words(model, count == 1u ? " change: " : " changes: ");
+    vm_counts(model, product_waiting, product_failed);
+    vm_words(model, ".");
+}
+
 static void vm_head(vm_model *model, size_t count) {
     uint32_t waiting = 0;
     uint32_t failed = 0;
@@ -91,17 +105,7 @@ static void vm_head(vm_model *model, size_t count) {
         vm_words(model, "0 changes: nothing is waiting for the POS.");
         return;
     }
-    if (count == 0u) {
-        vm_words(model, "0 changes: no product change is waiting for the POS.");
-    } else {
-        uint32_t product_waiting = 0;
-        uint32_t product_failed = 0;
-        items_change_counts(model->input.menu, &product_waiting, &product_failed);
-        view_products_vm_number(model, count);
-        vm_words(model, count == 1u ? " change: " : " changes: ");
-        vm_counts(model, product_waiting, product_failed);
-        vm_words(model, ".");
-    }
+    vm_product_counts(model, count);
     if (waiting == 0u && failed == 0u) return;
     vm_words(model, "\nCategory changes: ");
     vm_counts(model, waiting, failed);

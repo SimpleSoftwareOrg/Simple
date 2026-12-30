@@ -106,7 +106,7 @@ static void t_a_file_shorter_than_its_size_is_told(ctest_t *test) {
 static void t_a_table_of_the_state_folder_is_read(ctest_t *test) {
     static const core_str_t name = {"table", 5};
     static const core_str_t other = {"other", 5};
-    CHECK(test, simfs_init(&files, store, sizeof store, 2, 1024));
+    CHECK(test, simfs_init(&files, (simfs_storage){store, sizeof store}, 2, 1024));
     state = simfs_port(&files);
     CHECK_EQ_U64(test, simfs_append_sync(&files, name, "one\ntwo\n", 8), PORTS_KFS_OK);
     memset(&lines, 0, sizeof lines);

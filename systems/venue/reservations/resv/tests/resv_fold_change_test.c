@@ -43,7 +43,7 @@ static void t_applied_writes_an_update_into_the_mirror_once(ctest_t *test) {
     CHECK_EQ_U64(test, resv_entry_of(resv_bench_book(), 1)->state, RESV_ENTRY_APPLIED);
     CHECK_EQ_U64(test, bench_mirror(1)->core.party, 6);
     CHECK_EQ_U64(test, bench_mirror(1)->core.texts, RESERVATIONS_TEXT_BIT_NOTES);
-    CHECK(test, bench_str_is(bench_text(1, RESERVATIONS_FIELD_NOTES), "Window seat"));
+    CHECK(test, resv_bench_str_is(resv_bench_text(1, RESERVATIONS_FIELD_NOTES), "Window seat"));
     CHECK_EQ_U64(test, resv_bench_book()->n_blobs, 1);
     memcpy(&before, resv_bench_book(), sizeof before);
     fold_outcome(RESERVATIONS_APPLIED, 1, 1);
@@ -72,7 +72,7 @@ static void t_applied_cancel_and_reinstate_move_status_and_reason(ctest_t *test)
     fold_outcome(RESERVATIONS_APPLIED, 1, 1);
     CHECK_EQ_U64(test, bench_mirror(1)->core.status, RESERVATIONS_STATUS_CANCELLED);
     CHECK_EQ_I64(test, bench_mirror(1)->cancelled_utc, BENCH_NOW);
-    CHECK(test, bench_str_is(bench_text(1, RESERVATIONS_FIELD_REASON), "Guest called to cancel"));
+    CHECK(test, resv_bench_str_is(resv_bench_text(1, RESERVATIONS_FIELD_REASON), "Guest called to cancel"));
     fold_requested(&back, 2, NULL);
     fold_outcome(RESERVATIONS_APPLIED, 2, 1);
     CHECK_EQ_U64(test, bench_mirror(1)->core.status, RESERVATIONS_STATUS_ACTIVE);
@@ -92,7 +92,7 @@ static void t_applied_book_creates_a_record_with_used_only(ctest_t *test) {
     CHECK_EQ_U64(test, bench_mirror(90)->flags, RESV_RECORD_USED);
     CHECK_EQ_U64(test, bench_mirror(90)->core.party, 2);
     CHECK_EQ_I64(test, bench_mirror(90)->core.created_utc, BENCH_NOW);
-    CHECK(test, bench_str_is(bench_text(90, RESERVATIONS_FIELD_NAME), "Ben Sample"));
+    CHECK(test, resv_bench_str_is(resv_bench_text(90, RESERVATIONS_FIELD_NAME), "Ben Sample"));
     CHECK_EQ_U64(test, resv_bench_book()->pool[16], RESV_OWNER_RECORD);
 }
 

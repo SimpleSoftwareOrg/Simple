@@ -155,8 +155,10 @@ static uint64_t number_of(uint8_t how, const shift_tally *tally) {
     }
 }
 
+static const int64_t costs_round_half = 2;
+
 static int64_t rounded(int64_t value, int64_t divisor) {
-    int64_t half = divisor / 2;
+    int64_t half = divisor / costs_round_half;
     if (value < 0) return -((half - value) / divisor);
     return (value + half) / divisor;
 }

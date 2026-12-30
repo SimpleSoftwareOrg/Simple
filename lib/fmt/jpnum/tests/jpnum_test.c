@@ -11,19 +11,37 @@
 
 static bool digit(unsigned c) { return c >= '0' && c <= '9'; }
 
-/* The grammar -?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)? as a model: the result of byte c in `state`. */
-static jpnum_t model(jpnum_t state, unsigned c) {
-    bool e = c == 'e' || c == 'E';
-    switch (state) {
-    case JPNUM_SIGN: return c == '0' ? JPNUM_ZERO : digit(c) ? JPNUM_INT : JPNUM_BAD;
-    case JPNUM_FRAC0: return digit(c) ? JPNUM_FRAC : JPNUM_BAD;
-    case JPNUM_EXP0: return digit(c) ? JPNUM_EXP : (c == '+' || c == '-') ? JPNUM_EXPS : JPNUM_BAD;
-    case JPNUM_EXPS: return digit(c) ? JPNUM_EXP : JPNUM_BAD;
-    case JPNUM_ZERO: return digit(c) ? JPNUM_BAD : c == '.' ? JPNUM_FRAC0 : e ? JPNUM_EXP0 : JPNUM_END;
-    case JPNUM_INT: return digit(c) ? JPNUM_INT : c == '.' ? JPNUM_FRAC0 : e ? JPNUM_EXP0 : JPNUM_END;
-    case JPNUM_FRAC: return digit(c) ? JPNUM_FRAC : e ? JPNUM_EXP0 : JPNUM_END;
-    default: return digit(c) ? JPNUM_EXP : JPNUM_END;
+static jpnum_t model_incomplete(jpnum_t state, unsigned c) {
+    if (state == JPNUM_SIGN) {
+        return c == '0' ? JPNUM_ZERO : (digit(c) ? JPNUM_INT : JPNUM_BAD);
     }
+    if (state == JPNUM_EXP0 && (c == '+' || c == '-')) {
+        return JPNUM_EXPS;
+    }
+    if (!digit(c)) {
+        return JPNUM_BAD;
+    }
+    return state == JPNUM_FRAC0 ? JPNUM_FRAC : JPNUM_EXP;
+}
+
+static jpnum_t model_complete(jpnum_t state, unsigned c) {
+    if (digit(c)) {
+        return state == JPNUM_ZERO ? JPNUM_BAD : state;
+    }
+    if (state == JPNUM_EXP) {
+        return JPNUM_END;
+    }
+    if (state != JPNUM_FRAC && c == '.') {
+        return JPNUM_FRAC0;
+    }
+    return (c == 'e' || c == 'E') ? JPNUM_EXP0 : JPNUM_END;
+}
+
+static jpnum_t model(jpnum_t state, unsigned c) {
+    if (state == JPNUM_SIGN || state == JPNUM_FRAC0 || state == JPNUM_EXP0 || state == JPNUM_EXPS) {
+        return model_incomplete(state, c);
+    }
+    return model_complete(state, c);
 }
 
 /* Feeds s (s[0] starts the number) and stops at the first END or BAD. *used = bytes taken into the number
@@ -126,6 +144,19 @@ static void t_complete(ctest_t *t) {
     CHECK(t, jpnum_complete(JPNUM_EXP));
 }
 
+static void check_whole_rejects(ctest_t *t) {
+    static const struct { const char *text; jpnum_t want; size_t used; } cases[] = {
+        {"-.5", JPNUM_BAD, 1}, {"01", JPNUM_BAD, 1}, {"-01", JPNUM_BAD, 2}, {"00", JPNUM_BAD, 1},
+        {"1.e5", JPNUM_BAD, 2}, {"1e+-5", JPNUM_BAD, 3}, {"1e.5", JPNUM_BAD, 2}, {"--1", JPNUM_BAD, 1},
+        {"-+1", JPNUM_BAD, 1}, {"0.e1", JPNUM_BAD, 2}, {"0x1", JPNUM_END, 1}
+    };
+    for (size_t i = 0; i < NELEM(cases); i++) {
+        size_t used = 0;
+        CHECK_EQ_I64(t, scan(cases[i].text, &used), cases[i].want);
+        CHECK_EQ_U64(t, used, cases[i].used);
+    }
+}
+
 static void t_whole_numbers(ctest_t *t) {
     static const char *const good[] = {"0", "-0", "7", "10", "-10", "123456789", "0.5", "-0.5", "1.0", "10.01", "0e0",
                                        "0E0", "1e5", "1E5", "1e+5", "1e-5", "1E-05", "-1.5e10", "0.0e-0", "9.99E+99"};
@@ -143,30 +174,13 @@ static void t_whole_numbers(ctest_t *t) {
         jpnum_t r = scan(bad[i], &used);
         CHECK(t, r != JPNUM_END && r != JPNUM_BAD);
         CHECK_EQ_U64(t, used, strlen(bad[i]));
-        CHECK(t, !jpnum_complete(r));   /* cut off: not a number at the end of the input */
+        CHECK(t, !jpnum_complete(r));
     }
     for (i = 0; i < NELEM(stop); i++) {
-        jpnum_t r = scan(stop[i], &used);
-        CHECK_EQ_I64(t, r, JPNUM_END);
+        CHECK_EQ_I64(t, scan(stop[i], &used), JPNUM_END);
         CHECK_EQ_U64(t, used, strlen(stop_at[i]));
     }
-    CHECK_EQ_I64(t, scan("-.5", &used), JPNUM_BAD);
-    CHECK_EQ_U64(t, used, 1);
-    CHECK_EQ_I64(t, scan("01", &used), JPNUM_BAD);
-    CHECK_EQ_U64(t, used, 1);
-    CHECK_EQ_I64(t, scan("-01", &used), JPNUM_BAD);
-    CHECK_EQ_U64(t, used, 2);
-    CHECK_EQ_I64(t, scan("00", &used), JPNUM_BAD);
-    CHECK_EQ_I64(t, scan("1.e5", &used), JPNUM_BAD);
-    CHECK_EQ_U64(t, used, 2);
-    CHECK_EQ_I64(t, scan("1e+-5", &used), JPNUM_BAD);
-    CHECK_EQ_U64(t, used, 3);
-    CHECK_EQ_I64(t, scan("1e.5", &used), JPNUM_BAD);
-    CHECK_EQ_I64(t, scan("--1", &used), JPNUM_BAD);
-    CHECK_EQ_I64(t, scan("-+1", &used), JPNUM_BAD);
-    CHECK_EQ_I64(t, scan("0.e1", &used), JPNUM_BAD);
-    CHECK_EQ_I64(t, scan("0x1", &used), JPNUM_END);
-    CHECK_EQ_U64(t, used, 1);
+    check_whole_rejects(t);
 }
 
 CTEST_SUITE("jpnum",
