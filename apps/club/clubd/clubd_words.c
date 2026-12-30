@@ -8,6 +8,8 @@
 #include "tools/fill/fill.h"
 #include "tools/lake/names/lakenames_program.h"
 
+enum { ALONE = 2 };
+
 static const char NAMES[] = "names";
 
 const char clubd_names_folder[] = "apps/club/app";
@@ -20,7 +22,7 @@ static int32_t fill_of(ports_kfs_t files, clubd_status_sink sink) {
 static const clubd_read_command fill_command = {"fill", "usage: clubd fill --dir D", "clubd fill", fill_of};
 
 static int32_t say_names(int32_t count) {
-    if (count == 2) return lakenames_program_plain(&club_application, clubd_names_folder);
+    if (count == ALONE) return lakenames_program_plain(&club_application, clubd_names_folder);
     (void)fputs("usage: clubd names\n", stderr);
     return CLUBD_STATUS_USAGE;
 }

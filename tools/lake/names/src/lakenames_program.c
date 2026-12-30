@@ -12,7 +12,7 @@ static bool write_out(void *context, const char *text, size_t length) {
     return fwrite(text, 1, length, stdout) == length;
 }
 
-int lakenames_program(const ev_application *application, const lakenames_place *places, uint32_t place_count) {
+int32_t lakenames_program(const ev_application *application, const lakenames_place *places, uint32_t place_count) {
     const lakenames_request request = {application, places, place_count, write_out, NULL};
     const ev_catalog *missing = lakenames_without_folder(&request);
     if (missing != NULL) {
@@ -42,7 +42,7 @@ lakenames_rc lakenames_print_plain(const ev_application *application, const char
     return lakenames_print(&request);
 }
 
-int lakenames_program_plain(const ev_application *application, const char *folder) {
+int32_t lakenames_program_plain(const ev_application *application, const char *folder) {
     static lakenames_place places[LAKENAMES_CATALOGS];
     return lakenames_program(application, places, fill_plain(application, folder, places));
 }

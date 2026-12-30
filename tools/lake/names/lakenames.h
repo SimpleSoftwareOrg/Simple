@@ -24,7 +24,7 @@ typedef struct lakenames_request {
     void *context;
 } lakenames_request;
 
-const ev_catalog *lakenames_without_folder(const lakenames_request *request);
-lakenames_rc lakenames_print(const lakenames_request *request);
+__attribute__((warn_unused_result)) const ev_catalog *lakenames_without_folder(const lakenames_request *request);
+__attribute__((warn_unused_result)) lakenames_rc lakenames_print(const lakenames_request *request);
 
 #endif
