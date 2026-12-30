@@ -81,9 +81,8 @@ void clubd_screens_desk_in(clubd_screens_room *held, screenfile_desk *desk, core
 }
 
 static bool screens_pages_fresh(clubd_screens_room *held, const screenbook_book *book, core_arena_t *scratch) {
-    held->work.program = &held->program.program;
-    held->work.scratch = scratch;
-    return clubd_pages_fresh(&held->pages, book, &held->work);
+    const clubd_pages_work work = {.program = &held->program.program, .scratch = scratch, .room = &held->work};
+    return clubd_pages_fresh(&held->pages, book, &work);
 }
 
 const clubd_pages *clubd_pages_live_in(clubd_screens_room *held, const screenbook_book *book) {
