@@ -1,6 +1,7 @@
 #ifndef SYSTEMS_POSTING_CHANNELS_CHAN_SYNC_FOLD_CHAN_SYNC_FOLD_H
 #define SYSTEMS_POSTING_CHANNELS_CHAN_SYNC_FOLD_CHAN_SYNC_FOLD_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "lib/rt/evdecl/evdecl.h"
@@ -27,5 +28,9 @@ void chan_sync_book_on_check_wanted(chan_sync_book *book, const ev_head *head, c
 void chan_sync_book_on_check_result(chan_sync_book *book, const ev_head *head, const channels_check_result *event,
                                     ev_bytes tail);
 void chan_sync_book_on_alert(chan_sync_book *book, const ev_head *head, const channels_alert *event);
+void chan_sync_book_on_outcall_go(chan_sync_book *book, const ev_head *head, const outcall_go *event);
+__attribute__((warn_unused_result)) bool chan_sync_ends_at_start(const chan_sync_item *item);
+void chan_sync_book_on_picture_wanted(chan_sync_book *book, const ev_head *head, const channels_picture_wanted *event);
+void chan_sync_book_on_picture_said(chan_sync_book *book, const ev_head *head, const channels_picture_said *event);
 
 #endif
