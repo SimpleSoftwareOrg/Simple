@@ -61,7 +61,7 @@ void manual_ask_do_list(const manual_ask_run *run) {
     if (!manual_ask_parse_list(run->reader, &offset, &limit)) {
         manual_ask_refuse(run, NULL, "invalid_argument", &audit); return;
     }
-    (void)manual_open_list(run->facts.manual, &all_page);
+    all_page.total = manual_open_list(run->facts.manual, &all_page);
     if (!manual_ask_list_json_of(run, &all_page, offset, limit)) {
         audit = (manual_ask_audit_spec){.outcome = ASSIST_AUDIT_REFUSED, .reason = MANUAL_ASK_REASON_UNAVAILABLE};
         manual_ask_refuse(run, NULL, "unavailable", &audit);
@@ -213,8 +213,8 @@ static void manual_ask_commit_posted(const manual_ask_run *run, const uint8_t pu
     req.person = run->call->ticket.person;
     req.url_bytes = url_len;
     req.url = run->scratch->url;
-    (void)manual_record_link(run->facts.manual, &req, &run->scratch->link_view, &run->scratch->outcome);
-    if (run->scratch->outcome.status != MANUAL_OUTCOME_ACCEPTED) {
+    if (!manual_record_link(run->facts.manual, &req, &run->scratch->link_view, &run->scratch->outcome) ||
+        run->scratch->outcome.status != MANUAL_OUTCOME_ACCEPTED) {
         manual_ask_refuse(run, pub_id, "not_found", &audit);
         return;
     }
@@ -279,8 +279,8 @@ static void manual_ask_commit_skip(const manual_ask_run *run, const uint8_t pub_
     manual_close_req req = {.now_utc = run->now_utc, .person = run->call->ticket.person, .close_reason = reason};
     manual_ask_audit_spec audit = {.outcome = ASSIST_AUDIT_NOT_FOUND, .reason = MANUAL_ASK_REASON_NOT_FOUND};
     memcpy(req.pub_id, pub_id, ASSIST_ID_BYTES);
-    (void)manual_close_unposted(run->facts.manual, &req, &run->scratch->outcome);
-    if (run->scratch->outcome.status != MANUAL_OUTCOME_ACCEPTED) {
+    if (!manual_close_unposted(run->facts.manual, &req, &run->scratch->outcome) ||
+        run->scratch->outcome.status != MANUAL_OUTCOME_ACCEPTED) {
         manual_ask_refuse(run, pub_id, "not_found", &audit);
         return;
     }

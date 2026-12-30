@@ -106,19 +106,11 @@ static void apply_post_id(const posting_content_view *item, const channels_call_
     }
 }
 
-static uint32_t fill_send_content(const posting_content_view *item, const channels_call_arg *arg,
-                                  facebook_request_input *input) {
-    if (item == NULL || !content_matches(item, arg) || item->approved == 0) {
-        return CHANNELS_REFUSE_CONTENT_MISSING;
-    }
+static void fill_send_content(const posting_content_view *item, facebook_request_input *input) {
     input->message = item->text;
-    if (item->image_count > 0) {
-        const posting_content_image *img = &item->images[0];
-        if (img->has_url == 0 || img->url_len == 0) return CHANNELS_REFUSE_CONTENT_MISSING;
-        input->is_photo = true;
-        input->image_url = (core_str_t){img->url, img->url_len};
-    }
-    return CHANNELS_REFUSE_NONE;
+    if (item->image_count == 0) return;
+    input->is_photo = true;
+    input->image_url = (core_str_t){item->images[0].url, item->images[0].url_len};
 }
 
 static uint32_t check_send_view(const posting_content_view *item, const channels_call_arg *arg) {
@@ -159,8 +151,9 @@ static void populate_request_input(const outcall_go *event, const channels_call_
     input->operation = event->operation;
     apply_page_id(item, input);
     apply_post_id(item, arg, input);
-    if (event->operation == CHANNELS_OP_SEND) (void)fill_send_content(item, arg, input);
-    if (event->operation == CHANNELS_OP_EDIT && item != NULL) input->message = item->text;
+    if (item == NULL) return;
+    if (event->operation == CHANNELS_OP_SEND) fill_send_content(item, input);
+    if (event->operation == CHANNELS_OP_EDIT) input->message = item->text;
 }
 
 static void run_go_build(const ev_head *head, const outcall_go *event, facebook_scratch *scratch, ev_out *evout) {

@@ -92,8 +92,8 @@ uint32_t desk_ask_find_open_job(const desk_jobs_state *jobs, const uint8_t job_i
 bool desk_ask_job_active_for(const desk_ask_run *run, const uint8_t job_id[ASSIST_ID_BYTES],
                              desk_job_summary *out_job) {
     desk_summary_page page = {.items = run->scratch->summaries, .cap = DESK_JOBS_OPEN_CAP};
-    (void)desk_jobs_open_list(run->facts.jobs, &page);
-    for (size_t idx = 0; idx < page.total && idx < page.cap; idx++) {
+    const size_t listed = desk_jobs_open_list(run->facts.jobs, &page);
+    for (size_t idx = 0; idx < listed; idx++) {
         if (memcmp(page.items[idx].job_id, job_id, ASSIST_ID_BYTES) != 0) continue;
         *out_job = page.items[idx];
         return true;

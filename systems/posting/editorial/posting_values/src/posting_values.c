@@ -77,8 +77,7 @@ bool posting_values_parse_hex_id(core_str_t text, uint8_t out[EDITORIAL_ID_BYTES
 }
 
 void posting_values_hash_bytes(const void *bytes, size_t len, uint8_t out[EDITORIAL_HASH_BYTES]) {
-    memset(out, 0, EDITORIAL_HASH_BYTES);
-    (void)sha256_of(bytes, len, out);
+    if (!sha256_of(bytes, len, out)) memset(out, 0, EDITORIAL_HASH_BYTES);
 }
 
 static bool posting_values_month_ok(uint8_t month, uint8_t hour) {
