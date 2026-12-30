@@ -5,7 +5,7 @@
 #include "lib/drv/root/tests/fixture.h"
 #include "lib/drv/rootapp/rootapp.h"
 
-enum { ROOMS = 2, STATE_BYTES = 8388608, TABLE_BYTES = 1048576, BUFFER_BYTES = 4194304, SCRATCH = 65536, PLAN_ROWS = 512 };
+enum { ROOMS = 2, STATE_BYTES = 8388608, TABLE_BYTES = 4194304, BUFFER_BYTES = 4194304, SCRATCH = 65536, PLAN_ROWS = 512 };
 enum { WORDS = 8, WORD_BYTES = 64, SEAT_TURNS = 64, INSTANCES = 4 };
 
 typedef struct kit_room {
