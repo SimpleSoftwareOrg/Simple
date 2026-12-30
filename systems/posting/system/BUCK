@@ -28,6 +28,18 @@ c_library(
 )
 
 c_library(
+    name = "head",
+    headers = ["posting_system.h"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/keybook:keybook",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/view/declare:declare",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
     name = "rows",
     srcs = ["src/posting_system_tables.c", "src/posting_tools_tables.c"],
     headers = ["posting_rows.h", "posting_system.h", "src/posting_system_tables.h"],
