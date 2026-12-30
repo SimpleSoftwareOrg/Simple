@@ -23,7 +23,7 @@ static void note_emit_time(exploreplan_book *book, uint32_t target, int64_t emit
 void exploreplan_book_on_target(exploreplan_book *book, const ev_head *head, const explore_target *event) {
     note_emit_time(book, event->target, head->time_us);
     if (event->is_on == 0) {
-        (void)exploreplan_remove_stop(book, event->target, event->version);
+        exploreplan_remove_stop(book, event->target, event->version);
         return;
     }
     uint32_t row_idx = exploreplan_row_index_by_target_version(book, event->target, event->version);

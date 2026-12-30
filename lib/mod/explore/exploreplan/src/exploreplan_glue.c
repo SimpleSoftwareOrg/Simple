@@ -178,12 +178,11 @@ const exploreplan_book *exploreplan_read_book(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(exploreplan_book));
 }
 
-bool exploreplan_emit_refused(ev_out *out, const explore_refused *event) {
+void exploreplan_emit_refused(ev_out *out, const explore_refused *event) {
     unsigned char *payload = ev_reserve(out, EXPLOREPLAN_SLOT_REFUSED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *exploreplan_emit_target_raw(ev_out *out, const explore_target *event, uint32_t tail_bytes) {
