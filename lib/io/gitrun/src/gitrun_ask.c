@@ -58,17 +58,12 @@ gitrun_result gitrun_is_before(gitrun *git, const gitrun_id *older, const gitrun
     }
     add_before_words(git, older, newer);
     gitrun_result result = gitrun_run(git);
+    bool silent = git->output_used == 0u && git->said_used == 0u;
     if (result == GITRUN_OK) {
-        if (git->output_used != 0u || git->said_used != 0u) {
-            return GITRUN_STRANGE_ANSWER;
-        }
-        *before = true;
-        return GITRUN_OK;
+        *before = silent;
+        return silent ? GITRUN_OK : GITRUN_STRANGE_ANSWER;
     }
-    if (result == GITRUN_SAID_NO && git->code == 1 && git->said_used == 0u && git->output_used == 0u) {
-        return GITRUN_OK;
-    }
-    return result;
+    return silent && result == GITRUN_SAID_NO && git->code == 1 ? GITRUN_OK : result;
 }
 
 static bool paths_valid(core_str_t rest) {
