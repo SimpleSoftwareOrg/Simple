@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "rt/require.h"
 #include "lib/view/rows/rows.h"
 
 enum { SETUP_STUBS = 11, SETUP_AREA = 131072, SETUP_JOURNAL = 262144, SETUP_SCRATCH = 98304, SETUP_STEP = 65536 };
@@ -107,7 +108,7 @@ static void setup_reply(notice_setup_bench *bench, const ev_head *head, const un
     bench->replies += 1u;
     memset(bench->reply, 0, sizeof bench->reply);
     CORE_BUF_START(&text, bench->reply);
-    (void)rows_render(payload + CALL_REPLY_BYTES, head->len - CALL_REPLY_BYTES, &text);
+    rigor_require(rows_render(payload + CALL_REPLY_BYTES, head->len - CALL_REPLY_BYTES, &text) == ROWS_RENDERED);
 }
 
 static void setup_take_one(notice_setup_bench *bench, const ev_head *head, const unsigned char *payload) {

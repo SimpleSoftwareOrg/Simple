@@ -76,13 +76,16 @@ static void t_place_names_the_id_of_its_service(ctest_t *test) {
     message_number_place place;
     for (size_t index = 0; index < sizeof services / sizeof services[0]; index++) {
         place_sent_to(test, "100001", kinds[index]);
-        CHECK(test, sent_place_of(&PLACE_SOURCE, &place_record, services[index], &place));
+        CHECK(test, sent_place_holds(&PLACE_SOURCE, &place_record));
+        sent_place_of(&PLACE_SOURCE, &place_record, services[index], &place);
         CHECK(test, core_str_eq(place.home, core_str_from_cstr("100001")) && place.is_unknown == 0);
     }
     place_sent_to(test, "100001", EDITORIAL_ROUTE_ID_ACCOUNT);
-    CHECK(test, sent_place_of(&PLACE_SOURCE, &place_record, MESSAGE_NUMBER_BOT, &place) && place.is_unknown == 1u);
+    sent_place_of(&PLACE_SOURCE, &place_record, MESSAGE_NUMBER_BOT, &place);
+    CHECK(test, sent_place_holds(&PLACE_SOURCE, &place_record) && place.is_unknown == 1u);
     place_id("100002", EDITORIAL_ROUTE_ID_ACCOUNT);
-    CHECK(test, !sent_place_of(&PLACE_SOURCE, &place_record, MESSAGE_NUMBER_BUSINESS, &place));
+    CHECK(test, !sent_place_holds(&PLACE_SOURCE, &place_record));
+    sent_place_of(&PLACE_SOURCE, &place_record, MESSAGE_NUMBER_BUSINESS, &place);
     CHECK(test, place.is_unknown == 1u && core_str_eq(place.home, core_str_from_cstr("100001")));
 }
 

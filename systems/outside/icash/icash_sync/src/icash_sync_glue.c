@@ -413,12 +413,11 @@ void icash_sync_emit_change_done(ev_out *out, const pos_change_done *event) {
     ev_commit(out);
 }
 
-bool icash_sync_emit_change_refused(ev_out *out, const pos_failure *event) {
+void icash_sync_emit_change_refused(ev_out *out, const pos_failure *event) {
     unsigned char *payload = ev_reserve(out, OUTSIDE_FOREIGN_POS_CHANGE_REFUSED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 bool icash_sync_emit_change_held(ev_out *out, const pos_failure *event) {
@@ -436,12 +435,11 @@ void icash_sync_emit_category_done(ev_out *out, const pos_category_done *event) 
     ev_commit(out);
 }
 
-bool icash_sync_emit_category_refused(ev_out *out, const pos_failure *event) {
+void icash_sync_emit_category_refused(ev_out *out, const pos_failure *event) {
     unsigned char *payload = ev_reserve(out, OUTSIDE_FOREIGN_POS_CATEGORY_REFUSED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 bool icash_sync_emit_category_held(ev_out *out, const pos_failure *event) {

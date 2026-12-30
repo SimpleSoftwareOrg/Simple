@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/sim/testfit/testfit.h"
+#include "rt/require.h"
 #include "systems/money/books/view_lines/tests/view_lines_bench.h"
 #include "systems/money/books/view_lines/tests/view_lines_fuzz_seed.h"
 
@@ -59,7 +60,7 @@ static void seed_accounts(fuzz_cursor *source) {
             seed.label = text;
         }
         seed.iban = view_lines_fuzz_byte(source) % 2u == 0 ? "BG80BNBG96611020345678" : NULL;
-        (void)lines_account(&seed);
+        rigor_require(lines_account(&seed) != 0u);
     }
 }
 
@@ -123,7 +124,7 @@ void fuzz_seed_cash(fuzz_cursor *source) {
     uint32_t count = view_lines_fuzz_byte(source) % ENTRIES_MAX;
     for (uint32_t slot = 0; slot < count; slot++) {
         lines_entry_seed seed = entry_seed(source);
-        (void)lines_entry(&seed);
+        rigor_require(lines_entry(&seed) != 0u);
     }
 }
 

@@ -134,5 +134,5 @@ void icash_request_tail_of(const icash_request_work *work, unsigned char *tail) 
     place = put_part(place, work->path_room, core_buf_len(&work->path));
     place = put_part(place, content_type, sizeof content_type - 1);
     place = put_part(place, work->capture_room, core_buf_len(&work->capture));
-    (void)put_part(place, work->body_room, core_buf_len(&work->body));
+    memcpy(place, work->body_room, core_buf_len(&work->body));
 }

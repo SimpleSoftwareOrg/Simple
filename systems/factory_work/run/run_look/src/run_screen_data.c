@@ -15,7 +15,7 @@ typedef a2ui_view_rc_t (*run_screen_part)(const uiscreens_draw *draw, const run_
 static json_writer_t *json_open(const uiscreens_draw *draw, core_buf_t *json) {
     json_writer_t *writer = &draw->scratch->wire.writer;
     core_buf_start(json, (char *)draw->scratch->wire.room, RUN_SCREEN_JSON_MAX);
-    (void)json_w_init(writer, json);
+    json_w_start(writer, json);
     return writer;
 }
 
@@ -252,7 +252,7 @@ static a2ui_view_rc_t data_disk(const uiscreens_draw *draw, const run_screen_sig
     core_buf_t json;
     a2ui_view_rc_t step_rc;
     core_buf_truncate(words, 0);
-    (void)run_screen_say_free(words, sight);
+    run_screen_say_free(words, sight);
     step_rc = put_words(draw, "/free", words);
     if (step_rc != A2UI_VIEW_OK) return step_rc;
     run_screen_put_disk(json_open(draw, &json), sight, words);

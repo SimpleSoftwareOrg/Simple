@@ -104,7 +104,7 @@ c_library(
 c_library(
     name = "seed",
     srcs = ["tests/view_pnl_fuzz_seed.c"],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = ["//lib/sim/testfit:testfit", "gate//rt:require"],
     headers = ["tests/view_pnl_fuzz_seed.h"],
     exported_deps = [":bench"],
 )

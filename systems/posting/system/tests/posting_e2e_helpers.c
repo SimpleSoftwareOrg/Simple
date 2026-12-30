@@ -3,6 +3,7 @@
 #include "lib/fmt/sha256/sha256.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
+#include "rt/require.h"
 #include "systems/posting/system/tests/posting_e2e_helpers.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 #include "systems/posting/system/tests/posting_bench_approval.h"
@@ -265,7 +266,7 @@ evstep_rc e2e_tick_channels_only(posting_bench *bench, uint32_t advance_s) {
 }
 
 void e2e_drain_editorial(posting_bench *bench, uint32_t ticks) {
-    for (uint32_t idx = 0; idx < ticks; idx++) (void)e2e_tick_kind(bench, EDITORIAL_CLOCK_TICK, 1u);
+    for (uint32_t idx = 0; idx < ticks; idx++) rigor_require(e2e_tick_kind(bench, EDITORIAL_CLOCK_TICK, 1u) == EVSTEP_DONE);
 }
 
 uint64_t e2e_latest_go_seq(const posting_bench *bench, uint16_t service) {
@@ -381,5 +382,5 @@ bool e2e_area_has_alert(const posting_bench *bench, uint8_t channel, uint8_t rea
 void e2e_pub_id_of(uint32_t num, uint32_t rev, uint8_t channel, uint8_t out_id[EDITORIAL_ID_BYTES]) {
     uint8_t post_id[EDITORIAL_ID_BYTES];
     posting_bench_id(post_id, 0x10u, num);
-    (void)publications_key(post_id, rev, channel, out_id);
+    rigor_require(publications_key(post_id, rev, channel, out_id));
 }

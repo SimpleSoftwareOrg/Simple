@@ -63,7 +63,7 @@ static void bank_account(fuzz_cursor *cursor) {
     fact.currency = monthcheck_fuzz_byte(cursor) < 200u ? WORLD_EUR : WORLD_BGN;
     fact.opened_day = fuzz_day(cursor);
     fact.closed_day = monthcheck_fuzz_byte(cursor) < 200u ? 0 : fuzz_day(cursor);
-    (void)world_fold(WORLD_TO_BANK, BOOKS_BANKBOOK_ACCOUNT_SET, &fact, sizeof fact);
+    monthcheck_fuzz_require(world_fold(WORLD_TO_BANK, BOOKS_BANKBOOK_ACCOUNT_SET, &fact, sizeof fact));
 }
 
 static void bank_statement(fuzz_cursor *cursor) {
@@ -77,7 +77,7 @@ static void bank_statement(fuzz_cursor *cursor) {
     fact.opening_cents = monthcheck_fuzz_amount(cursor);
     fact.closing_cents = monthcheck_fuzz_amount(cursor);
     fact.n_lines = monthcheck_fuzz_byte(cursor) % 4u;
-    (void)world_fold(WORLD_TO_BANK, BOOKS_BANKBOOK_STATEMENT_SET, &fact, sizeof fact);
+    monthcheck_fuzz_require(world_fold(WORLD_TO_BANK, BOOKS_BANKBOOK_STATEMENT_SET, &fact, sizeof fact));
 }
 
 static void bank_line(fuzz_cursor *cursor) {
@@ -91,7 +91,7 @@ static void bank_line(fuzz_cursor *cursor) {
     fact.amount_cents = monthcheck_fuzz_amount(cursor);
     fact.balance_cents = monthcheck_fuzz_amount(cursor);
     fact.rows = 1;
-    (void)world_fold(WORLD_TO_BANK, BOOKS_BANKBOOK_LINE_SET, &fact, sizeof fact);
+    monthcheck_fuzz_require(world_fold(WORLD_TO_BANK, BOOKS_BANKBOOK_LINE_SET, &fact, sizeof fact));
 }
 
 static void bank_lines(fuzz_cursor *cursor) {
@@ -101,7 +101,7 @@ static void bank_lines(fuzz_cursor *cursor) {
     uint8_t count = 2u + monthcheck_fuzz_byte(cursor) % 3u;
     int32_t day = fuzz_day(cursor);
     if (world_now()->bankbook.book.n_accounts == 0u) {
-        (void)world_fold(WORLD_TO_BANK, BOOKS_BANKBOOK_ACCOUNT_SET, &account, sizeof account);
+        monthcheck_fuzz_require(world_fold(WORLD_TO_BANK, BOOKS_BANKBOOK_ACCOUNT_SET, &account, sizeof account));
     }
     for (uint8_t index = 0; index < count; index++) {
         memset(&fact, 0, sizeof fact);
@@ -111,7 +111,7 @@ static void bank_lines(fuzz_cursor *cursor) {
         fact.value_day = day;
         fact.amount_cents = monthcheck_fuzz_amount(cursor);
         fact.rows = 1;
-        (void)world_fold(WORLD_TO_BANK, BOOKS_BANKBOOK_LINE_SET, &fact, sizeof fact);
+        monthcheck_fuzz_require(world_fold(WORLD_TO_BANK, BOOKS_BANKBOOK_LINE_SET, &fact, sizeof fact));
     }
 }
 
@@ -129,7 +129,7 @@ static void stored_report(fuzz_cursor *cursor) {
     fact.source = BOOKS_REPORT_PRINTED;
     for (uint32_t index = 0; index < BOOKS_AMOUNTS; index++) fact.amounts[index] = monthcheck_fuzz_amount(cursor);
     if (fact.kind == BOOKS_REPORT_VAT) fact.rates[FISCAL_GROUP_B] = FISCAL_RATE_STANDARD;
-    (void)world_fold(WORLD_TO_FISCAL, BOOKS_FISCAL_REPORT_SET, &fact, sizeof fact);
+    monthcheck_fuzz_require(world_fold(WORLD_TO_FISCAL, BOOKS_FISCAL_REPORT_SET, &fact, sizeof fact));
 }
 
 static void month_mark(fuzz_cursor *cursor) {
@@ -142,7 +142,7 @@ static void month_mark(fuzz_cursor *cursor) {
     fact.report = monthcheck_fuzz_byte(cursor) % 4u;
     fact.person = monthcheck_fuzz_byte(cursor) < 240u ? WORLD_PERSON : 0u;
     if (fact.action != BOOKS_MARK_WITHDRAW) memcpy(fact.note, "fuzz", 4);
-    (void)world_fold(WORLD_TO_MONTHS, BOOKS_MONTHEND_MARKED, &fact, sizeof fact);
+    monthcheck_fuzz_require(world_fold(WORLD_TO_MONTHS, BOOKS_MONTHEND_MARKED, &fact, sizeof fact));
 }
 
 static void month_close(fuzz_cursor *cursor) {
@@ -154,13 +154,13 @@ static void month_close(fuzz_cursor *cursor) {
     closed.person = WORLD_PERSON;
     fuzz_bytes(cursor, &closed.figures, sizeof closed.figures);
     if (monthcheck_fuzz_byte(cursor) < 200u) {
-        (void)world_fold(WORLD_TO_MONTHS, BOOKS_MONTHEND_CLOSED, &closed, sizeof closed);
+        monthcheck_fuzz_require(world_fold(WORLD_TO_MONTHS, BOOKS_MONTHEND_CLOSED, &closed, sizeof closed));
         return;
     }
     reopened.month_day = closed.month_day;
     reopened.person = WORLD_PERSON;
     memcpy(reopened.note, "fuzz", 4);
-    (void)world_fold(WORLD_TO_MONTHS, BOOKS_MONTHEND_REOPENED, &reopened, sizeof reopened);
+    monthcheck_fuzz_require(world_fold(WORLD_TO_MONTHS, BOOKS_MONTHEND_REOPENED, &reopened, sizeof reopened));
 }
 
 static void stored_member(fuzz_cursor *cursor) {
@@ -174,20 +174,25 @@ static void stored_member(fuzz_cursor *cursor) {
     fact.person = WORLD_PERSON;
     fact.night = fuzz_day(cursor);
     fact.amount_cents = monthcheck_fuzz_amount(cursor);
-    (void)world_fold(WORLD_TO_RECON, BOOKS_RECON_MEMBER_ADDED, &fact, sizeof fact);
+    monthcheck_fuzz_require(world_fold(WORLD_TO_RECON, BOOKS_RECON_MEMBER_ADDED, &fact, sizeof fact));
+}
+
+static void outside_cash(const char *night, int32_t amount) {
+    bool taken = monthcheck_world_cash(night, LEDGER_SHARED_OUT, amount) != 0u;
+    monthcheck_fuzz_require(taken == (amount >= 0 && amount <= LEDGER_SHARED_ENTRY_MAX_CENTS));
 }
 
 static void outside_money(fuzz_cursor *cursor) {
     const char *night = nights[monthcheck_fuzz_byte(cursor) % (sizeof nights / sizeof nights[0])];
     int32_t amount = small_amounts[monthcheck_fuzz_byte(cursor) % (sizeof small_amounts / sizeof small_amounts[0])];
     uint8_t pick = monthcheck_fuzz_byte(cursor) % 4u;
-    if (pick == 0u) (void)monthcheck_world_cash(night, LEDGER_SHARED_OUT, amount);
+    if (pick == 0u) outside_cash(night, amount);
     if (pick == 1u) (void)world_receipt(night, BOOKS_REGISTER_BAR, amount, amount);
     if (pick == 2u) {
-        (void)world_shift(&(world_shift_spec){.night = night, .slot = 1, .person = WORLD_PERSON,
-                                              .flags = STAFF_ROW_TIMES_FIXED | STAFF_ROW_PAY_FIXED, .pay = amount});
+        monthcheck_fuzz_require(world_shift(&(world_shift_spec){.night = night, .slot = 1, .person = WORLD_PERSON,
+                                              .flags = STAFF_ROW_TIMES_FIXED | STAFF_ROW_PAY_FIXED, .pay = amount}));
     }
-    if (pick == 3u) (void)world_count(night);
+    if (pick == 3u) monthcheck_fuzz_require(world_count(night));
 }
 
 void monthcheck_stored_fold(fuzz_cursor *cursor, uint8_t choice) {

@@ -237,13 +237,20 @@ void press_ends_write(core_buf_t *out, const press_ends_from *from, core_str_t w
     if (!json_w_done(&writer)) core_buf_truncate(out, 0);
 }
 
-bool press_ends_splice(core_buf_t *lines, size_t most, core_str_t ends) {
-    core_str_t all = core_buf_str(lines);
+static size_t ends_head_len(core_str_t all) {
     const char *end = all.len == 0 ? NULL : memchr(all.ptr, '\n', all.len);
-    size_t head = end == NULL ? 0 : (size_t)(end - all.ptr);
+    return end == NULL ? 0 : (size_t)(end - all.ptr);
+}
+
+bool press_ends_fit(const core_buf_t *lines, size_t most, core_str_t ends) {
+    core_str_t all = core_buf_str(lines);
+    size_t head = ends_head_len(all);
     if (ends.len < 3 || head < 2 || all.ptr[head - 1u] != '}') return false;
-    if (all.len > PAGESERVE_TEXT_BYTES || ends.len > most || all.len > most - ends.len + 1u) return false;
+    return all.len <= PAGESERVE_TEXT_BYTES && ends.len <= most && all.len <= most - ends.len + 1u;
+}
+
+void press_ends_splice(core_buf_t *lines, core_str_t ends) {
+    size_t head = ends_head_len(core_buf_str(lines));
     core_buf_insert(lines, head - 1u, ends.ptr + 1, ends.len - ENDS_BRACES);
     core_buf_insert(lines, head - 1u, ",", 1u);
-    return true;
 }

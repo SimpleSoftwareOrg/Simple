@@ -72,11 +72,14 @@ static void t_null_arena(ctest_t *t) {
     /* Control: a real arena works, so "always NULL" cannot pass this test. */
     CHECK(t, core_arena_init(&a, ab.b, 8));
     CHECK(t, core_arena_alloc(&a, 8, 1) == ab.b);
+    core_arena_empty(&a);
+    CHECK(t, core_arena_used(&a) == 0 && core_arena_alloc(&a, 8, 1) == ab.b);
     CHECK(t, core_arena_alloc(NULL, 1, 1) == NULL);
     CHECK_EQ_U64(t, core_arena_used(NULL), 0);
     CHECK_EQ_U64(t, core_arena_capacity(NULL), 0);
     CHECK_EQ_U64(t, core_arena_mark(NULL), 0);
     CHECK(t, !core_arena_reset_to(NULL, 0));
+    core_arena_empty(NULL);
 }
 
 static void t_alloc_sequential_exact_addresses(ctest_t *t) {

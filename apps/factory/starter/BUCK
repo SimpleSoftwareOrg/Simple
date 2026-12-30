@@ -32,7 +32,7 @@ c_library(
         "src/starter_shelf.h",
         "starter.h",
     ],
-    deps = ["//lib/fmt/sha256:sha256"],
+    deps = ["//lib/fmt/sha256:sha256", "//lib/io/posix_signal:posix_signal"],
     exported_deps = [
         ":rules",
         "//lib/drv/verstore:verstore",
@@ -61,7 +61,7 @@ c_library(
     name = "starterkit",
     srcs = ["tests/starterkit.c"],
     headers = ["tests/starterkit.h"],
-    deps = ["//lib/fmt/sha256:sha256"],
+    deps = ["//lib/fmt/sha256:sha256", "//lib/sim/testfit:testfit"],
     exported_deps = [":app"],
 )
 

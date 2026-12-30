@@ -66,6 +66,6 @@ desk_ask_content_result desk_ask_build_content_json(const posting_content_state 
     return desk_ask_cj_map_result(&built);
 }
 
-void desk_ask_format_untypeable(uint32_t count, char *buf, size_t cap) {
-    (void)posting_desk_json_format_untypeable(count, buf, cap);
+const char *desk_ask_format_untypeable(uint32_t count, char *buf, size_t cap) {
+    return posting_desk_json_format_untypeable(count, buf, cap) > 0u ? buf : "bad_content";
 }

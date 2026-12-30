@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "apps/club/app/tests/club_life_kit.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     LIFE_GOOGLE_ANSWER = 16384,
@@ -202,7 +203,7 @@ static void life_google_list(const https_exchange *call, char *answer, size_t ro
         used += life_google_one(answer + used, room - used, number - 1u);
         first = false;
     }
-    (void)life_google_put(answer, room, used, "]}");
+    testfit_sure(life_google_put(answer, room, used, "]}") > used);
 }
 
 static https_outcome life_google_refuse(const https_exchange *call, https_reply *reply) {

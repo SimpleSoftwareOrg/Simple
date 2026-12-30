@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/posting/editorial/answer_words/answer_words.h"
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/post_names/post_names.h"
@@ -319,7 +320,7 @@ bool posting_view_count_waiting(const posting_view_facts *facts, posting_view_sc
     ctx.facts.approve_ask = &scratch->approve_ask;
     posting_approve_reset(&scratch->approve_ask);
     total = posting_view_prepare_waiting_list(&ctx, &ask, &left);
-    return posting_view_narrow_u32(total, count);
+    return core_narrow_u32(total, count);
 }
 
 void posting_view_visit_waiting(const posting_view_facts *facts, posting_view_scratch *scratch, const posting_view_waiting_ask *ask) {
@@ -374,8 +375,8 @@ static void render_waiting_blob_with_rights(const posting_view_ctx *ctx, const p
     uint32_t list_len = 0u;
     size_t listed = collect_waiting_rows(ctx, pages->offset, POSTING_REPLY_PAGES_BLOB_ROWS_MAX, &list);
     size_t shown;
-    if (!posting_view_narrow_u32(list.used, &list_len)) return;
-    (void)posting_reply_pages_emit_blob(ctx->reply_io, ctx->scratch->list_buf, list_len, ctx->scratch->blob_hash);
+    if (!core_narrow_u32(list.used, &list_len)) return;
+    if (!posting_reply_pages_emit_blob(ctx->reply_io, ctx->scratch->list_buf, list_len, ctx->scratch->blob_hash)) return;
     put_waiting_blob_head(ctx, pages, &reply, list_len);
     if (pages->offset + listed < pages->total) posting_view_buf_cstr(&reply, " truncated=1");
     posting_view_buf_raw(&reply, "\n", 1u);

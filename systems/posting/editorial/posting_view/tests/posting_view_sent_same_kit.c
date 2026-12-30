@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "rt/require.h"
 #include "systems/posting/editorial/alert_book/alert_book_write.h"
 #include "systems/posting/editorial/posting_view/tests/posting_view_waiting_kit.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
@@ -73,7 +74,7 @@ void sent_same_reset(sent_same_state *state) {
     state->alerts = 0u;
     state->actions = 0u;
     state->marks = 0u;
-    (void)sent_same_configure(state);
+    rigor_require(sent_same_configure(state));
 }
 
 static void sent_same_event_times(uint8_t event_mode, uint32_t random, int64_t *start, int64_t *entry_start) {
@@ -119,7 +120,8 @@ static void sent_same_content_post(sent_same_state *state, uint32_t slot) {
     memcpy(fact.post_id, entry->post_id, EDITORIAL_ID_BYTES);
     memcpy(fact.event_id, entry->event_id, EDITORIAL_ID_BYTES);
     if (!posting_content_kit_post(content, &fact, "Post body")) return;
-    (void)posting_content_kit_approve(content, entry->post_id);
+    rigor_require(posting_content_kit_approve(content, entry->post_id) ||
+                  posting_content_kit_misses_event(content, entry->post_id));
     {
         uint32_t found = posting_book_find_post(content->posts, entry->post_id);
         if (found < POSTING_CONTENT_POSTS_CAP) content->posts[found].state = entry->state;
@@ -196,7 +198,7 @@ static bool sent_same_fill_pub_row(sent_same_state *state, const sent_same_pub_s
     memcpy(rec->post_id, post_id, EDITORIAL_ID_BYTES);
     if (!publications_key(post_id, spec->revision, spec->channel, rec->pub_id)) return false;
     sent_same_fill_pub_meta(state, spec, rec, slot);
-    (void)posting_pub_index_insert(pubs->index, rec->pub_id, slot);
+    rigor_require(posting_pub_index_insert(pubs->index, rec->pub_id, slot));
     return true;
 }
 
@@ -324,7 +326,7 @@ void sent_same_add_quiet_today(sent_same_state *state) {
     editorial_rule_quiet_date date = {.local_day = rules_local_day(&posting_view_bench_rules()->zone, SENT_SAME_NOW)};
     ev_head head = {.len = sizeof date, .kind = EDITORIAL_RULE_QUIET_DATE_SET, .seq = 500u + (uint64_t)state->alerts};
     (void)state;
-    (void)rules_fold(posting_view_bench_rules(), &head, &date);
+    rigor_require(rules_fold(posting_view_bench_rules(), &head, &date));
 }
 
 void sent_same_add_plan(uint32_t post_number, uint8_t channel, uint32_t revision, uint8_t fired) {

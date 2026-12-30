@@ -19,12 +19,12 @@ static void people_add_run(ev_out *out, const venue_people_people *people, const
     people_problem problem = {0};
     problem.reason = people_add_problem(people, texts->first, texts->second, &problem.holder);
     if (problem.reason != 0) {
-        (void)people_refuse(out, request, &problem);
+        people_refuse(out, request, &problem);
         return;
     }
     problem.person = venue_people_count(people) + 1u;
     if (!people_emit_new_person(out, problem.person, texts->first, texts->second)) return;
-    (void)people_answer(out, request, PEOPLE_OUTCOME_CHANGED, &problem);
+    people_answer(out, request, PEOPLE_OUTCOME_CHANGED, &problem);
 }
 
 void people_on_add(const ev_view *view, const ev_head *head, const people_add *event, ev_out *out) {
@@ -37,7 +37,7 @@ void people_on_add(const ev_view *view, const ev_head *head, const people_add *e
     if (people_owner_refused(view, &request, out)) return;
     if (!people_texts_fit(event->name_bytes, event->email_bytes) ||
         !people_split(view, event->name_bytes, event->email_bytes, &texts)) {
-        (void)people_refuse(out, &request, &broken);
+        people_refuse(out, &request, &broken);
         return;
     }
     request.text = texts.second;

@@ -28,6 +28,8 @@ and pushes again after a restart when that set is missing or names another playb
 loaded control set pushes nothing, and a playbook with no control record pushes no such event. The packed event
 fits `pack_buf` (at most `40 + 64 * 112` bytes).
 
+A playbook that is set while a run is active waits for the end of the run: the settings stay to be applied until every one of them is.
+
 ## Landmarks
 
 The event log keeps the landmarks of earlier starts, also those of a build that took a playbook which this one refuses.

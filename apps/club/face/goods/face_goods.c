@@ -160,7 +160,8 @@ static bool begin(const face_goods_states *states, face_goods_scratch *scratch, 
     if (!supply_goods_span(&books, span, &scratch->sum, &scratch->total) || scratch->total.known == 0u) return false;
     if (states->menu == NULL || states->entries == NULL) return true;
     memset(scratch->tickets, 0, sizeof scratch->tickets);
-    scratch->ticket_count = mix_attend_mark_entries(states->menu, states->entries, scratch->tickets);
+    mix_attend_mark_entries(states->menu, states->entries, scratch->tickets);
+    scratch->ticket_count = mix_attend_marked(scratch->tickets);
     return true;
 }
 

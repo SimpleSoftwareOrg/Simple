@@ -84,7 +84,7 @@ static void posting_watch_fill_counts(const posting_watch_ctx *ctx) {
 }
 
 void posting_watch_prepare(const posting_watch_ctx *ctx) {
-    (void)posting_watch_more_alerts(ctx);
+    posting_watch_more_alerts(ctx);
     posting_watch_rank_alerts(ctx);
     for (uint8_t channel = 1u; channel <= EDITORIAL_CHANNELS_MAX; channel++) {
         posting_watch_join_drafts(ctx->facts.order, channel);

@@ -36,7 +36,8 @@ void costs_ask_usual_back(costs_ask_work *work);
 void costs_ask_vat_back(costs_ask_work *work);
 __attribute__((warn_unused_result)) uint32_t costs_ask_newest_income(const costs_book *book);
 
-__attribute__((warn_unused_result)) uint32_t costs_ask_rate_effect(costs_ask_work *work, const money_costs_rate_set *said);
+__attribute__((warn_unused_result)) costs_ask_old costs_ask_rate_changes(const costs_ask_work *work, const money_costs_rate_set *said);
+void costs_ask_put_rate_changes(costs_ask_work *work, const money_costs_rate_set *said, const costs_ask_old *old);
 void costs_ask_usual_effect(costs_ask_work *work, const money_costs_usual_set *said);
 void costs_ask_position_effect(costs_ask_work *work, const money_costs_position_set *said);
 void costs_ask_person_effect(costs_ask_work *work, const money_costs_person_set *said);

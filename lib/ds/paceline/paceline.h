@@ -86,6 +86,7 @@ typedef struct paceline_answer {
 
 __attribute__((warn_unused_result)) paceline_rule paceline_usual(void);
 __attribute__((warn_unused_result)) paceline_forecast paceline_forecast_of(const paceline_rule *rule, const paceline_reading *reading, int64_t now_us);
+void paceline_note(const paceline_rule *rule, paceline_state *state, const paceline_reading *reading, int64_t now_us);
 __attribute__((warn_unused_result)) paceline_pace paceline_follow(const paceline_rule *rule, paceline_state *state, const paceline_reading *reading,
                                                                   int64_t now_us);
 __attribute__((warn_unused_result)) paceline_answer paceline_may_start(const paceline_rule *rule, const paceline_reading *reading,

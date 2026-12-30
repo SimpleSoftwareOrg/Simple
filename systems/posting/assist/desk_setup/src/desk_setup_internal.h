@@ -77,9 +77,6 @@ void desk_setup_emit_setup_audited(ev_out *out, const assist_setup_audited *even
 __attribute__((warn_unused_result)) unsigned char *desk_setup_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 
 __attribute__((warn_unused_result)) bool desk_setup_all_zero(const uint8_t *bytes, size_t count);
-__attribute__((warn_unused_result)) bool desk_setup_narrow_u8(uint64_t value, uint8_t *out);
-__attribute__((warn_unused_result)) bool desk_setup_narrow_u16(uint64_t value, uint16_t *out);
-__attribute__((warn_unused_result)) bool desk_setup_narrow_u32(uint64_t value, uint32_t *out);
 __attribute__((warn_unused_result)) bool desk_setup_valid_playbook_name(core_str_t text);
 __attribute__((warn_unused_result)) bool desk_setup_parse_hex_hash(core_str_t text, uint8_t out[ASSIST_HASH_BYTES]);
 void desk_setup_send_reply(ev_out *out, uint64_t conn, core_str_t text, uint8_t is_error);

@@ -88,7 +88,7 @@ static loopworld_tree loopsys_hear_beside(loopsys *system, uint64_t *bytes) {
     system->beside.at_work = false;
     if (result != PPROC_OK) return LOOPWORLD_BROKEN;
     *bytes = loopsys_bytes_said(&system->beside.process);
-    (void)pproc_close(&system->beside.process);
+    pproc_drop(&system->beside.process);
     return loopsys_tree_of(&ended);
 }
 
@@ -112,5 +112,5 @@ void loopsys_leave(void *context) {
     loopsys *system = context;
     if (!system->beside.at_work) return;
     system->beside.left = true;
-    (void)pproc_kill_step(&system->beside.process, (uint64_t)loopsys_steady_ms(system), LOOPSYS_NO_GRACE);
+    pproc_kill_ask(&system->beside.process, (uint64_t)loopsys_steady_ms(system), LOOPSYS_NO_GRACE);
 }

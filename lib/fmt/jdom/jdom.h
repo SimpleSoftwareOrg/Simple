@@ -136,9 +136,11 @@ __attribute__((warn_unused_result)) const json_value_t *json_obj_get(const json_
 
 /* true/false of a JSON_BOOL. */
 __attribute__((warn_unused_result)) bool json_get_bool(const json_value_t *v, bool *out);
+__attribute__((warn_unused_result)) bool json_bool_or(const json_value_t *value, bool other);
 
 /* Decoded UTF-8 bytes of a JSON_STRING (may contain NUL; not NUL-terminated). */
 __attribute__((warn_unused_result)) bool json_get_str(const json_value_t *v, core_str_t *out);
+__attribute__((warn_unused_result)) core_str_t json_str_or(const json_value_t *value, core_str_t other);
 
 /* Verbatim source text of a JSON_NUMBER, e.g. "-0", "1.50", "1E+2". */
 __attribute__((warn_unused_result)) bool json_number_text(const json_value_t *v, core_str_t *out);
@@ -149,6 +151,7 @@ __attribute__((warn_unused_result)) bool json_number_text(const json_value_t *v,
  * including "-0". Out-of-range fails; `*out` is untouched on failure. */
 __attribute__((warn_unused_result)) bool json_get_i64(const json_value_t *v, int64_t *out);
 __attribute__((warn_unused_result)) bool json_get_u64(const json_value_t *v, uint64_t *out);
+__attribute__((warn_unused_result)) int64_t json_i64_or(const json_value_t *value, int64_t other);
 
 /* ---- Compact serialiser of a DOM (no whitespace, members in source order, numbers verbatim, strings
  * escaped as the writer below does). Appends to `b`. Returns false if `v` is NULL, `b` is NULL, or the

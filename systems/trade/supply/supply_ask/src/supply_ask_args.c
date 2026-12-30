@@ -91,9 +91,7 @@ void supply_ask_scaled(args_reader *reader, const supply_ask_rule *rule, int64_t
 }
 
 uint32_t supply_ask_offset(const supply_ask_run *run) {
-    uint64_t offset = 0;
-    (void)args_u64(run->reader, &offset_field, &offset);
-    return offset & UINT32_MAX;
+    return args_u64_or(run->reader, &offset_field, 0) & UINT32_MAX;
 }
 
 void supply_ask_fail_id(args_reader *reader, const char *head, uint32_t number, const char *rest) {

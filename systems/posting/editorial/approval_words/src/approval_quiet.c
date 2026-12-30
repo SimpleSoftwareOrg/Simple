@@ -35,8 +35,9 @@ bool approval_words_stays_withdrawn(const approval_words_post *post) {
 void approval_words_say_schedule_state(posting_view_buf *buf, const approval_words_post *post,
                                        posting_content_approval *found, bool all_quiet) {
     if (post->state == EDITORIAL_POST_DRAFT || approval_words_event_hidden(post)) {
-        const bool refused = all_quiet ? approval_words_refuse_quiet(buf, post, "Not planned: ", found)
-                                       : approval_words_refuse(buf, post, "Not planned: ", found);
+        const approval_words_case said = {.lead = "Not planned: ", .all_quiet = 1u};
+        const bool refused = all_quiet ? approval_words_refuse_sending(buf, post, &said, found)
+                                       : approval_words_refuse(buf, post, said.lead, found);
         if (refused) return;
     }
     approval_words_say_state(buf, post->state, post->reason, all_quiet);

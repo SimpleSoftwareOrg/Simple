@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "rt/require.h"
 #include "lib/rt/evcat/evcat.h"
 #include "systems/posting/editorial/posting_ask/posting_ask.h"
 #include "systems/posting/editorial/posting_columns/posting_columns.h"
@@ -71,7 +72,7 @@ static void a1_kit_seed_live_rev1(posts_entry *entry, posting_content_post *held
         .channel = 1u, .revision = 1u, .state = EDITORIAL_PUB_LIVE_STATE,
         .mode = EDITORIAL_MODE_API, .changed_us = POSTING_VIEW_BENCH_BASE_US};
     memcpy(posting_view_bench_pubs()->records[0].post_id, entry->post_id, EDITORIAL_ID_BYTES);
-    (void)publications_key(entry->post_id, 1u, 1u, posting_view_bench_pubs()->records[0].pub_id);
+    rigor_require(publications_key(entry->post_id, 1u, 1u, posting_view_bench_pubs()->records[0].pub_id));
     posting_view_bench_pubs()->count = 1u;
     posting_view_bench_content()->pubs[0] = (posting_content_pub){
         .used = 1u, .revision = 1u, .channel = 1u, .state = EDITORIAL_PUB_LIVE_STATE,
@@ -89,15 +90,15 @@ static void a1_kit_fold_alerts(const posts_entry *entry) {
     ev_head head = {.kind = EDITORIAL_POST_SCHEDULED, .len = sizeof sched, .time_us = POSTING_VIEW_BENCH_BASE_US};
     memcpy(sched.post_id, entry->post_id, EDITORIAL_ID_BYTES);
     memcpy(due.post_id, entry->post_id, EDITORIAL_ID_BYTES);
-    (void)publications_key(entry->post_id, 2u, 1u, due.pub_id);
-    (void)publications_key(entry->post_id, 2u, 1u, fail.pub_id);
-    (void)posting_alerts_fold(posting_view_bench_alerts(), &head, &sched);
+    rigor_require(publications_key(entry->post_id, 2u, 1u, due.pub_id));
+    rigor_require(publications_key(entry->post_id, 2u, 1u, fail.pub_id));
+    rigor_require(posting_alerts_fold(posting_view_bench_alerts(), &head, &sched));
     head.kind = EDITORIAL_PUB_DUE;
     head.len = sizeof due;
-    (void)posting_alerts_fold(posting_view_bench_alerts(), &head, &due);
+    rigor_require(posting_alerts_fold(posting_view_bench_alerts(), &head, &due));
     head.kind = EDITORIAL_PUB_FAILED;
     head.len = sizeof fail;
-    (void)posting_alerts_fold(posting_view_bench_alerts(), &head, &fail);
+    rigor_require(posting_alerts_fold(posting_view_bench_alerts(), &head, &fail));
 }
 
 static void a1_kit_fold_failed_change(bool can_edit, bool cancel_event) {
@@ -108,7 +109,7 @@ static void a1_kit_fold_failed_change(bool can_edit, bool cancel_event) {
     a1_kit_seed_live_rev1(entry, held);
     a1_kit_fold_alerts(entry);
     if (cancel_event) posting_view_bench_content()->events[0].status = POSTING_CONTENT_STATUS_CANCELLED;
-    (void)posts_post_content_hash(posting_view_bench_posts(), entry->post_id, entry->content_hash);
+    rigor_require(posts_post_content_hash(posting_view_bench_posts(), entry->post_id, entry->content_hash));
 }
 
 static void a1_kit_seed_show_case(uint32_t which) {

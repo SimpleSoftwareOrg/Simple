@@ -44,7 +44,7 @@ __attribute__((warn_unused_result)) bool people_emit_people_rejected(ev_out *out
 __attribute__((warn_unused_result)) unsigned char *people_emit_people_answered(ev_out *out, const people_answered *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) bool people_emit_people_seed_next(ev_out *out, const people_seed_next *event);
 __attribute__((warn_unused_result)) unsigned char *people_emit_caller_known(ev_out *out, const caller_known *event, uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool people_emit_caller_gone(ev_out *out, const caller_gone *event);
+void people_emit_caller_gone(ev_out *out, const caller_gone *event);
 __attribute__((warn_unused_result)) unsigned char *people_emit_caller_refused(ev_out *out, const caller_refused *event, uint32_t tail_bytes);
 
 void people_on_add(const ev_view *view, const ev_head *head, const people_add *event, ev_out *out);
@@ -71,10 +71,10 @@ __attribute__((warn_unused_result)) bool people_texts_fit(uint32_t name_bytes, u
 __attribute__((warn_unused_result)) uint8_t people_add_problem(const venue_people_people *people, core_str_t name, core_str_t email, uint32_t *holder);
 __attribute__((warn_unused_result)) bool people_emit_new_person(ev_out *out, uint32_t person, core_str_t name, core_str_t email);
 __attribute__((warn_unused_result)) bool people_reject(ev_out *out, const people_request *request, const people_problem *problem);
-__attribute__((warn_unused_result)) bool people_refuse(ev_out *out, const people_request *request, const people_problem *problem);
-__attribute__((warn_unused_result)) bool people_answer(ev_out *out, const people_request *request, uint8_t outcome, const people_problem *problem);
-__attribute__((warn_unused_result)) bool people_known(ev_out *out, uint64_t conn, uint32_t person, core_str_t email);
-__attribute__((warn_unused_result)) bool people_gone(ev_out *out, uint32_t person);
+void people_refuse(ev_out *out, const people_request *request, const people_problem *problem);
+void people_answer(ev_out *out, const people_request *request, uint8_t outcome, const people_problem *problem);
+void people_known(ev_out *out, uint64_t conn, uint32_t person, core_str_t email);
+void people_gone(ev_out *out, uint32_t person);
 __attribute__((warn_unused_result)) bool people_announceable(const venue_people_people *people, uint32_t person, core_str_t email);
 __attribute__((warn_unused_result)) uint32_t people_limit(const venue_people_people *people);
 __attribute__((warn_unused_result)) bool people_owner_listed(const people_owners *owners, core_str_t email);

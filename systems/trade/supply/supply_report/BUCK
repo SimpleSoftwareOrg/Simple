@@ -64,7 +64,7 @@ c_library(
     name = "random",
     srcs = ["tests/supply_report_goods_random.c"],
     headers = ["tests/supply_report_goods_random.h"],
-    deps = [":bench"],
+    deps = ["//lib/sim/testfit:testfit", ":bench"],
 )
 
 c_test(

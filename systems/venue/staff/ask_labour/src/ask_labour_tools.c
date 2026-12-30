@@ -71,12 +71,13 @@ void ask_labour_set_contract(const ask_labour_run *run) {
 
 void ask_labour_set_role(const ask_labour_run *run) {
     argpick_choice choice = {.words = &ask_labour_roles};
+    args_rc chosen;
     staff_put_role put;
     memset(&put, 0, sizeof put);
     if (!ask_labour_begin(run, &ask_labour_role_keys)) return;
     ask_labour_position(run, true, &put.position);
-    (void)argpick_exact_word(run->reader, &ask_labour_role_field, &choice);
-    if (ask_labour_refused(run)) return;
+    chosen = argpick_exact_word(run->reader, &ask_labour_role_field, &choice);
+    if (ask_labour_refused(run) || chosen != ARGS_GIVEN) return;
     put.call = *run->call;
     put.role = choice.choice;
     ask_labour_emit_staff_contracts_put_role(run->out, &put);
@@ -84,12 +85,14 @@ void ask_labour_set_role(const ask_labour_run *run) {
 
 void ask_labour_export(const ask_labour_run *run) {
     argpick_choice choice = {.words = &ask_labour_parts};
+    args_rc read;
+    args_rc chosen;
     staff_answered_records answered = {.outcome = STAFF_OUTCOME_READ};
     if (!ask_labour_begin(run, &ask_labour_export_keys)) return;
-    (void)ask_labour_month(run, "month", true, &answered.month_day);
-    (void)argpick_exact_word(run->reader, &ask_labour_part_field, &choice);
+    read = ask_labour_month(run, "month", true, &answered.month_day);
+    chosen = argpick_exact_word(run->reader, &ask_labour_part_field, &choice);
     ask_labour_offset(run, &answered.offset);
-    if (ask_labour_refused(run)) return;
+    if (ask_labour_refused(run) || read != ARGS_GIVEN || chosen != ARGS_GIVEN) return;
     answered.part = (uint8_t)(choice.choice + STAFF_PART_SCHEDULE);
     ask_labour_records(run, &answered);
 }

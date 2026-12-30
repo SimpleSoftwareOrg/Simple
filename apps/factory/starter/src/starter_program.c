@@ -137,27 +137,26 @@ bool starter_program_begin(starter_program *program, const pproc_start_t *start,
     return said == PPROC_OK;
 }
 
-static bool begun(starter_program *program) {
+static void wait_begun(starter_program *program) {
     pproc_rc_t said = pproc_start_poll(&program->child);
     while (said == PPROC_AGAIN) {
         (void)poll(NULL, 0, 1);
         said = pproc_start_poll(&program->child);
     }
-    if (said == PPROC_OK) return true;
-    program->process = -1;
-    return false;
+    if (said != PPROC_OK) program->process = -1;
 }
 
 bool starter_program_release(starter_program *program) {
     int32_t gate = 0;
     const bool open = pproc_int32_of(program->gate_write, &gate) && pproc_sys_libc.write(NULL, gate, "g", 1) == 1;
     shut(&program->gate_write);
-    return begun(program) && open;
+    wait_begun(program);
+    return open && program->process >= 0;
 }
 
 void starter_program_drop(starter_program *program) {
     shut(&program->gate_write);
-    (void)begun(program);
+    wait_begun(program);
 }
 
 static bool read_mark(const pproc_found_t *found, starter_mark *mark) {
@@ -242,8 +241,9 @@ starter_finding starter_program_find(starter_program *program, const starter_mar
     if (found == STARTER_FOUND_IT && program->watch >= 0) {
         program->process = mark->process;
         program->mark = *mark;
-        (void)open_pipe(program);
-        return found;
+        if (open_pipe(program) || program->pipe == -(int64_t)ENOENT) return found;
+        starter_program_forget(program);
+        return STARTER_UNSURE;
     }
     if (found == STARTER_FOUND_IT) {
         signal_group(mark->process, SIGKILL);
@@ -267,7 +267,7 @@ starter_life starter_program_look(starter_program *program) {
         return STARTER_ENDED_ALONE;
     }
     if (pproc_poll_exit(&program->child, &ended) != PPROC_OK) return STARTER_LIVES;
-    (void)pproc_close(&program->child);
+    pproc_drop(&program->child);
     program->process = -1;
     return life_of(&ended);
 }
@@ -279,7 +279,7 @@ static void ask_found(const starter_program *program, int32_t signal_number) {
 void starter_program_ask(starter_program *program, uint64_t now_ms, uint64_t grace_ms) {
     if (program->process < 0) return;
     if (program->watch < 0) {
-        (void)pproc_kill_step(&program->child, now_ms, grace_ms);
+        pproc_kill_ask(&program->child, now_ms, grace_ms);
         return;
     }
     if (program->asked == NOT_ASKED) {

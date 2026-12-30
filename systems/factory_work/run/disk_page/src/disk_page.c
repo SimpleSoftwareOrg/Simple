@@ -136,10 +136,9 @@ static void dpage_garbage_head_text(core_buf_t *words, const dpage_sum *total) {
     if (total->count > 0u) core_buf_put_str(words, core_str_from_cstr(". Nothing is deleted from here."));
 }
 
-static size_t dpage_more_garbage_text(core_buf_t *words, const dpage_sum *rem) {
+static void dpage_more_garbage_text(core_buf_t *words, const dpage_sum *rem) {
     core_buf_truncate(words, 0);
     disk_words_put_more(words, rem->count, rem->bytes);
-    return core_buf_len(words);
 }
 
 static void dpage_fmt_largest_where(dpage_ctx *ctx, const disk_book_row *row) {
@@ -243,7 +242,7 @@ static void dpage_emit_garbage_row(dpage_ctx *ctx, const disk_book_row *row) {
 static void dpage_put_garbage_more(dpage_ctx *ctx, const dpage_sum *rem) {
     if (rem->count == 0u) return;
     dpage_begin_more(ctx);
-    (void)dpage_more_garbage_text(ctx->words, rem);
+    dpage_more_garbage_text(ctx->words, rem);
     dpage_put_said(ctx, "w");
     json_w_end_object(ctx->writer);
 }
@@ -264,7 +263,9 @@ static bool dpage_step_garbage(dpage_ctx *ctx, dpage_sum *listed, disk_words_cur
     row = &ctx->view->book->rows[best.row_idx];
     next = dpage_add_sum(listed, row);
     rem = dpage_rem_sum(&ctx->garbage, &next);
-    if (!dpage_fits(ctx, dpage_measure_garbage(ctx, row) + dpage_more_garbage_text(ctx->words, &rem))) return false;
+    size_t row_len = dpage_measure_garbage(ctx, row);
+    dpage_more_garbage_text(ctx->words, &rem);
+    if (!dpage_fits(ctx, row_len + core_buf_len(ctx->words))) return false;
     dpage_emit_garbage_row(ctx, row);
     *listed = next;
     *prev = best;

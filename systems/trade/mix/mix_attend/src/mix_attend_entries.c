@@ -52,19 +52,22 @@ static bool is_entry(const mix_sales_book *book, const mix_attend_book *entries,
     return false;
 }
 
-uint32_t mix_attend_mark_entries(const mix_sales_book *book, const mix_attend_book *entries, uint8_t marks[MIX_SALES_ITEMS + 1]) {
-    uint32_t found = 0;
+void mix_attend_mark_entries(const mix_sales_book *book, const mix_attend_book *entries, uint8_t marks[MIX_SALES_ITEMS + 1]) {
     memset(marks, 0, MIX_SALES_ITEMS + 1u);
     for (uint32_t item = 1; item <= book->item_count && item <= MIX_SALES_ITEMS; item++) {
-        if (!is_entry(book, entries, &book->items[item - 1u])) continue;
-        marks[item] = 1;
-        found++;
+        if (is_entry(book, entries, &book->items[item - 1u])) marks[item] = 1;
     }
+}
+
+uint32_t mix_attend_marked(const uint8_t marks[MIX_SALES_ITEMS + 1]) {
+    uint32_t found = 0;
+    for (uint32_t item = 0; item <= MIX_SALES_ITEMS; item++) found += marks[item];
     return found;
 }
 
 void mix_attend_mark(mix_attend_run *run) {
-    run->scratch->totals.entry_count = mix_attend_mark_entries(run->book, run->entries, run->scratch->totals.entry);
+    mix_attend_mark_entries(run->book, run->entries, run->scratch->totals.entry);
+    run->scratch->totals.entry_count = mix_attend_marked(run->scratch->totals.entry);
 }
 
 void mix_attend_put_category(rows *builder) {

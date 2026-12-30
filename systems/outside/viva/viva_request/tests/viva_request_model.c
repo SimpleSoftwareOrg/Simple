@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/viva/viva_request/tests/viva_request_bench.h"
 #include "systems/outside/viva/viva_request/tests/viva_request_model.h"
 
@@ -37,8 +38,8 @@ static bool search_window(const viva_arg *arg, int64_t start, model_window *wind
 static void sales_path(const model_window *window, model_request *expected) {
     char from[MODEL_LOCAL_BYTES + 1];
     char until[MODEL_LOCAL_BYTES + 1];
-    (void)model_local(window->from_utc, from);
-    (void)model_local(window->to_utc, until);
+    testfit_sure(model_local(window->from_utc, from));
+    testfit_sure(model_local(window->to_utc, until));
     (void)snprintf(expected->path, sizeof expected->path, "/api/transactions?dateFrom=%s&dateTo=%s", from, until);
 }
 
@@ -46,8 +47,8 @@ static void search(const viva_arg *arg, const model_window *window, model_reques
     char from[MODEL_ZONED_BYTES + 1];
     char until[MODEL_ZONED_BYTES + 1];
     char wallet[48] = "";
-    (void)model_zoned(window->from_utc, from);
-    (void)model_zoned(window->to_utc, until);
+    testfit_sure(model_zoned(window->from_utc, from));
+    testfit_sure(model_zoned(window->to_utc, until));
     if (arg->wallet != 0) (void)snprintf(wallet, sizeof wallet, ",\"WalletId\":%llu", (unsigned long long)arg->wallet);
     (void)snprintf(expected->path, sizeof expected->path,
                    "/dataservices/v2/accounttransactions/Search?PageSize=500&Page=%u&OrderBy=Ascending", arg->page);

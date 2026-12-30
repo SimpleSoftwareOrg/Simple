@@ -90,7 +90,7 @@ void ask_match_suggest(const ask_match_run *run) {
     request.source = BOOKS_FROM_BANK;
     request.month_given = 1;
     if (ask_match_keys(run, ask_match_suggest_names, ASK_MATCH_SUGGEST_KEYS)) {
-        (void)argday_month(run->reader, &ask_match_month_field, &month);
+        month = argday_month_or(run->reader, &ask_match_month_field, 0);
         ask_match_account(run, &request.account);
         ask_match_source(run, &request.source);
         ask_match_offset(run, &request.offset);
@@ -105,7 +105,7 @@ void ask_match_apply(const ask_match_run *run) {
     memset(&request, 0, sizeof request);
     request.call = *run->call;
     if (ask_match_keys(run, ask_match_apply_names, ASK_MATCH_APPLY_KEYS)) {
-        (void)argday_month(run->reader, &ask_match_month_required, &request.month_day);
+        request.month_day = argday_month_or(run->reader, &ask_match_month_required, 0);
         ask_match_account(run, &request.account);
     }
     if (ask_match_settled(run)) return;

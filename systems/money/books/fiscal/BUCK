@@ -21,7 +21,7 @@ c_library(
     name = "bench",
     srcs = ["tests/fiscal_bench.c", "tests/fiscal_fixture.c"],
     headers = ["tests/fiscal_bench.h"],
-    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit", "gate//rt:require"],
     exported_deps = [
         ":fiscal",
         "//lib/rt/evtest:evtest",

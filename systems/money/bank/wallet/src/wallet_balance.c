@@ -21,7 +21,7 @@ void wallet_on_put_balance(const ev_view *view, const ev_head *head, const bank_
         reason = BANK_WALLET_REJECT_FULL;
     }
     if (reason != WALLET_NO_PROBLEM) {
-        (void)wallet_reject(out, NULL, BANK_WALLET_COMMAND_PUT_BALANCE, reason);
+        wallet_reject(out, NULL, BANK_WALLET_COMMAND_PUT_BALANCE, reason);
         return;
     }
     if (known && balance_same(&book->wallets[place], event)) return;

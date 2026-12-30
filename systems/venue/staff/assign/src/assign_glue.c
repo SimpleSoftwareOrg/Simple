@@ -120,10 +120,9 @@ bool assign_emit_rejected(ev_out *out, const staff_shift_refusal *event) {
     return true;
 }
 
-bool assign_emit_answered(ev_out *out, const staff_answered_shifts *event) {
+void assign_emit_answered(ev_out *out, const staff_answered_shifts *event) {
     unsigned char *payload = ev_reserve(out, STAFF_ANSWERED_SHIFTS, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

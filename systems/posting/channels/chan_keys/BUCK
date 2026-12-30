@@ -25,6 +25,7 @@ c_library(
     srcs = ["tests/chan_keys_bench.c"],
     headers = ["tests/chan_keys_bench.h"],
     deps = [
+        "gate//rt:require",
         "//lib/mod/call/catalog:catalog",
         "//lib/view/rows:rows",
         "//systems/venue/people/catalog:catalog",

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/posting/assist/manual_ask/src/manual_ask_internal.h"
 
 typedef struct manual_ask_work {
@@ -92,11 +93,11 @@ static void manual_ask_dispatch_call(const ev_view *view, manual_ask_run *run, m
 void manual_ask_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out) {
     manual_ask_work work;
     manual_ask_run run;
-    uint8_t action = ASSIST_MANUAL_ACTION_UNKNOWN;
+    uint8_t action;
     if (view == NULL || head == NULL || event == NULL || out == NULL) return;
     if (!manual_ask_ticket_valid(event) || !manual_ask_address_own(view, event)) return;
     if (event->ticket.tool < ASSIST_MANUAL_TOOL_FIRST || event->ticket.tool > ASSIST_MANUAL_TOOL_LAST) return;
-    (void)manual_ask_narrow_u8(event->ticket.tool - ASSIST_MANUAL_TOOL_FIRST, &action);
+    action = core_at_most_u8(event->ticket.tool - ASSIST_MANUAL_TOOL_FIRST, ASSIST_MANUAL_ACTION_UNKNOWN);
     run = (manual_ask_run){.call = event, .out = out, .now_utc = manual_ask_now_utc(head), .action = action};
     manual_ask_dispatch_call(view, &run, &work);
 }

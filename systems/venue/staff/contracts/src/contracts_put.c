@@ -38,7 +38,7 @@ static void put_decide(ev_out *out, const contracts_scene *scene, const contract
         result.outcome = STAFF_OUTCOME_UNCHANGED;
     } else if (held == NULL && contracts_used(scene->book) >= CONTRACTS_CAP) {
         result.reason = STAFF_CONTRACT_REASON_FULL;
-        (void)contracts_refuse(out, request, &result);
+        contracts_refuse(out, request, &result);
         return;
     } else {
         if (held == NULL) contract->contract = (uint16_t)(contracts_used(scene->book) + 1u);
@@ -47,7 +47,7 @@ static void put_decide(ev_out *out, const contracts_scene *scene, const contract
         result.contract = contract->contract;
         result.shifts = held == NULL ? 1u : 0u;
     }
-    (void)contracts_answer(out, request, &result);
+    contracts_answer(out, request, &result);
 }
 
 void contracts_on_put(const ev_view *view, const ev_head *head, const staff_put_contract *event, ev_out *out) {
@@ -60,7 +60,7 @@ void contracts_on_put(const ev_view *view, const ev_head *head, const staff_put_
     if (!contracts_open_scene(&scene, view) || !contracts_call_holds(&event->call)) return;
     result.reason = put_problem(&scene, &contract, &result);
     if (result.reason != CONTRACTS_VALID) {
-        (void)contracts_refuse(out, &request, &result);
+        contracts_refuse(out, &request, &result);
         return;
     }
     put_decide(out, &scene, &request, &contract);
@@ -87,7 +87,7 @@ static void role_decide(ev_out *out, const contracts_scene *scene, const contrac
     } else {
         return;
     }
-    (void)contracts_answer(out, request, &result);
+    contracts_answer(out, request, &result);
 }
 
 void contracts_on_put_role(const ev_view *view, const ev_head *head, const staff_put_role *event, ev_out *out) {
@@ -99,7 +99,7 @@ void contracts_on_put_role(const ev_view *view, const ev_head *head, const staff
     if (!contracts_open_scene(&scene, view) || !contracts_call_holds(&event->call)) return;
     result.reason = role_problem(&scene, event);
     if (result.reason != CONTRACTS_VALID) {
-        (void)contracts_refuse(out, &request, &result);
+        contracts_refuse(out, &request, &result);
         return;
     }
     role_decide(out, &scene, &request, event);

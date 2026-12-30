@@ -45,15 +45,13 @@ static uint8_t ask_close_device_named(const fiscal_book *book, core_str_t name) 
     return 0;
 }
 
-args_rc ask_close_device(const ask_close_run *run, const char *missing, uint8_t *device) {
+void ask_close_device(const ask_close_run *run, const char *missing, uint8_t *device) {
     args_field field = {.name = "device", .missing = missing, .wrong = ask_close_device_text, .low = 1,
                         .high = BOOKS_DEVICES_MAX};
     args_ref given = {0};
-    args_rc got = argpick_device(run->reader, &field, &given);
-    if (got != ARGS_GIVEN) return got;
+    if (argpick_device(run->reader, &field, &given) != ARGS_GIVEN) return;
     *device = given.by_name != 0u ? ask_close_device_named(run->reads->fiscal, given.name) : (uint8_t)given.number;
-    if (*device != 0u && fiscal_device(run->reads->fiscal, *device) != NULL) return ARGS_GIVEN;
+    if (*device != 0u && fiscal_device(run->reads->fiscal, *device) != NULL) return;
     *device = 0;
     args_fail(run->reader, ask_close_device_text);
-    return ARGS_FAILED;
 }

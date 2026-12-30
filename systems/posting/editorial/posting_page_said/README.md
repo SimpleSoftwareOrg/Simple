@@ -52,9 +52,9 @@ Every line before `text:` or `text: none` (with any following `| ` continuation 
 | `do: ` | `posting_view_put_no_step`, `posting_view_put_need`, `posting_view_put_lost_plan` | part `step` (exact match) |
 | `proposed: ` | `posting_view_say_proposed` | part `leaves_words` (exact match, bit 2 clear) |
 | `after approve: ` | `approval_words_put_after` | part `deed_words` (exact match, bit 512 clear) |
-| `content_hash: ` | `approval_words_show` | part `hash` (exact match, bit 1024 clear) |
-| `button: ` | `approval_words_show` | part `button` (exact match, bit 64 clear) |
-| `place: ` | `approval_words_place_line`, `approval_words_show` | part `goes_to` (exact match, bit 1 clear) |
+| `content_hash: ` | `approval_words_show_top` | part `hash` (exact match, bit 1024 clear) |
+| `button: ` | `approval_words_show_rest` | part `button` (exact match, bit 64 clear) |
+| `place: ` | `approval_words_place_line`, `approval_words_show_rest` | part `goes_to` (exact match, bit 1 clear) |
 | `written: ` | `posting_answer_lines_put_written` | part `written` (exact match) |
 | `post: ` | `posting_answer_lines_put_show_head` | fact `post` (exact 32-hex id) |
 | `event: ` | `posting_answer_lines_put_show_head` | fact `event` (exact 32-hex id) |
@@ -72,16 +72,16 @@ Every line before `text:` or `text: none` (with any following `| ` continuation 
 | `pub ` | `append_pub_row`, `posting_answer_lines_put_pub_prefix` | fact `places` (matching `id`, `version`, non-empty `says`) |
 | `more_publications=` | `posting_answer_lines_put_more_pubs` | fact `rows_rest` of `places` (exact count) |
 | `plan lost` | `posting_view_put_lost_plan` | note `plan_lost` |
-| `not sent` | `posting_view_put_lost_plan`, `approval_words_show` | note `not_sent` |
+| `not sent` | `posting_view_put_lost_plan`, `approval_words_show_rest` | note `not_sent` |
 | `refused: ` | `posting_view_put_refused` | note `refused` |
 | `week: ` | `posting_view_put_week` | note `week` |
 | `unseen: ` | `text_signs_say_unseen` | note `unseen` |
-| `hidden: ` | `approval_words_show` | note `hidden` |
-| `online: ` | `approval_words_show`, `posting_page_put_taken_down`, `posting_answer_lines_put_wanted_again` | note `online` |
+| `hidden: ` | `approval_words_show_rest` | note `hidden` |
+| `online: ` | `approval_words_show_rest`, `posting_page_put_taken_down`, `posting_answer_lines_put_wanted_again` | note `online` |
 | `no room: ` | `approval_words_refuse` (never in the answer of `posting.show`) | note `no_room` |
-| `not settled: ` | `approval_words_show` | note `not_settled` |
-| `wait: ` | `approval_words_show` | note `wait` |
-| `cannot go out: ` | `approval_words_show` | note `cannot_go_out` |
+| `not settled: ` | `approval_words_show_rest` | note `not_settled` |
+| `wait: ` | `approval_words_show_rest` | note `wait` |
+| `cannot go out: ` | `approval_words_show_rest` | note `cannot_go_out` |
 | `This post has no text, as the form of its route says:` | `approval_words_bare` | note `no_text` |
 | `picture: ` | `approval_words_picture_stays`, `approval_words_picture_unknown` | note `picture` |
 | `cut: ` | `answer_words_cuts` | note `cut` |
@@ -90,7 +90,7 @@ Every line before `text:` or `text: none` (with any following `| ` continuation 
 | `check: ` | `answer_words_choose` | note `check` |
 | `edited_text_new_time` | `answer_words_new_time` | note `edited_text_new_time` |
 | `new_text` | `answer_words_new_text`, `answer_words_no_new_text` | note `new_text` |
-| `look first: ` | `approval_words_show` | note `look_first` |
-| `settle first: ` | `approval_words_show` | note `settle_first` |
+| `look first: ` | `approval_words_show_rest` | note `look_first` |
+| `settle first: ` | `approval_words_show_rest` | note `settle_first` |
 | (anything else) | fallback | note `other` |
 | (post made without an event) | `posting_approval_has_no_event` | note `no_event` (`no event: this post was made without one`), bits 4/8/16/32 not set |

@@ -117,11 +117,11 @@ void cal_on_put_tickets(const ev_view *view, const ev_head *head, const calendar
     (void)head;
     if (content == NULL) return;
     if (!tickets_valid(event, tail, tail_bytes)) {
-        (void)cal_reject(out, event->event_id, CALENDAR_REJECTED_BAD_TEXT);
+        cal_reject(out, event->event_id, CALENDAR_REJECTED_BAD_TEXT);
         return;
     }
     if (!content_lists_room_ok(content, event->event_id)) {
-        (void)cal_reject(out, event->event_id, CALENDAR_REJECTED_FULL);
+        cal_reject(out, event->event_id, CALENDAR_REJECTED_FULL);
         return;
     }
     if (tickets_unchanged(venue_calendar_content_of(content, event->event_id), event, tail, tail_bytes)) return;
@@ -135,11 +135,11 @@ void cal_on_put_images(const ev_view *view, const ev_head *head, const calendar_
     (void)head;
     if (content == NULL) return;
     if (!images_valid(event, tail, tail_bytes)) {
-        (void)cal_reject(out, event->event_id, CALENDAR_REJECTED_BAD_TEXT);
+        cal_reject(out, event->event_id, CALENDAR_REJECTED_BAD_TEXT);
         return;
     }
     if (!content_lists_room_ok(content, event->event_id)) {
-        (void)cal_reject(out, event->event_id, CALENDAR_REJECTED_FULL);
+        cal_reject(out, event->event_id, CALENDAR_REJECTED_FULL);
         return;
     }
     if (images_unchanged(venue_calendar_content_of(content, event->event_id), event, tail, tail_bytes)) return;

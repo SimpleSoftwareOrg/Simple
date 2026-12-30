@@ -3,6 +3,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "rt/require.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/editorial_rules/rules.h"
@@ -242,7 +243,7 @@ static void seed_pub_values(const uint8_t pub_id[EDITORIAL_ID_BYTES], const uint
     record->remote_id_bytes = bench_u16(len);
     if (len > 0) memcpy(book->remote_ids[slot], remote, len);
     book->count = slot + 1u;
-    (void)posting_pub_index_insert(book->index, pub_id, slot);
+    rigor_require(posting_pub_index_insert(book->index, pub_id, slot));
     seed_place(record);
 }
 

@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/sim/testfit/testfit.h"
+#include "rt/require.h"
 #include "systems/venue/staff/view_report/tests/view_report_fuzz.h"
 
 enum { POOL = 8, DAYS = 9 };
@@ -21,11 +22,11 @@ uint32_t vf_draw(vf_source *source, uint32_t bound) {
 }
 
 static void build_people(vf_source *source) {
-    for (uint32_t number = 1; number <= 5u; number++) (void)vr_person(number, names[vf_draw(source, POOL)]);
+    for (uint32_t number = 1; number <= 5u; number++) rigor_require(vr_person(number, names[vf_draw(source, POOL)]));
     if (vf_draw(source, 8) == 0u) vr_people()->n_people = vf_draw(source, 2) == 0u ? 100000u : 3u;
     for (uint8_t number = 1; number <= 4u; number++) {
-        if (vf_draw(source, 5) != 0u) (void)vr_position(number, names[1u + vf_draw(source, POOL - 1u)]);
-        if (vf_draw(source, 3) == 0u) (void)vr_role(number, testfit_u8(vf_draw(source, 4)));
+        if (vf_draw(source, 5) != 0u) rigor_require(vr_position(number, names[1u + vf_draw(source, POOL - 1u)]));
+        if (vf_draw(source, 3) == 0u) rigor_require(vr_role(number, testfit_u8(vf_draw(source, 4))));
     }
 }
 
@@ -37,7 +38,7 @@ static void build_contracts(vf_source *source) {
         contract.period_start_day = contract.reference_months == 0u ? 0 : vr_day("2026-11-01");
         contract.flags = testfit_u8(vf_draw(source, 2));
         if (vf_draw(source, 4) == 0u) contract.end_day = vr_day("2026-11-20");
-        (void)vr_put(&contract);
+        rigor_require(vr_put(&contract));
     }
 }
 
@@ -47,7 +48,7 @@ static void build_shifts(vf_source *source) {
         vr_shift_spec spec = {1u + index, nights[vf_draw(source, DAYS)], (int)(8u + vf_draw(source, 16)), (int)vf_draw(source, 4) * 15,
                               (int)(60u + vf_draw(source, 10) * 60u), testfit_u8(1u + vf_draw(source, 4)), person_pool[vf_draw(source, 7)],
                               vf_draw(source, 3) != 0u};
-        (void)vr_shift(&spec);
+        rigor_require(vr_shift(&spec));
     }
 }
 
@@ -55,9 +56,9 @@ static void build_money(vf_source *source) {
     unsigned count = vf_draw(source, 12);
     for (unsigned index = 0; index < count; index++) {
         vr_cell cell = {testfit_u8(vf_draw(source, 2)), vf_draw(source, 24)};
-        (void)vr_figures(vr_day(nights[vf_draw(source, DAYS)]), cell, 1u + vf_draw(source, 70), (int32_t)(vf_draw(source, 5) * 1500u));
+        rigor_require(vr_figures(vr_day(nights[vf_draw(source, DAYS)]), cell, 1u + vf_draw(source, 70), (int32_t)(vf_draw(source, 5) * 1500u)));
     }
-    if (vf_draw(source, 3) == 0u) (void)vr_device(testfit_u8(1u + vf_draw(source, 3)), vr_day("2026-10-01"), names[vf_draw(source, POOL)]);
+    if (vf_draw(source, 3) == 0u) rigor_require(vr_device(testfit_u8(1u + vf_draw(source, 3)), vr_day("2026-10-01"), names[vf_draw(source, POOL)]));
 }
 
 static void build_approval(vf_source *source) {
@@ -119,7 +120,7 @@ static void extreme_places(vf_source *source) {
     extreme.person = person_pool[1u + vf_draw(source, 5)];
     extreme.position = testfit_u8(1u + vf_draw(source, 4));
     extreme.slot = 1;
-    (void)vr_fold(STAFF_SHIFTS_ROW_SET, &extreme, sizeof extreme);
+    rigor_require(vr_fold(STAFF_SHIFTS_ROW_SET, &extreme, sizeof extreme));
 }
 
 static void extreme_money(vf_source *source) {

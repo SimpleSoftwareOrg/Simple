@@ -79,11 +79,11 @@ static bool emit_defaults(ev_out *out, const defaults_run *run) {
 static void settle(ev_out *out, const defaults_run *run, const shifts_request *request) {
     shifts_problem problem = defaults_problem(run);
     if (problem.reason != 0) {
-        (void)shifts_refuse(out, request, &problem);
+        shifts_refuse(out, request, &problem);
     } else if (!changes_defaults(run)) {
-        (void)shifts_answer(out, request, STAFF_OUTCOME_UNCHANGED, &problem);
+        shifts_answer(out, request, STAFF_OUTCOME_UNCHANGED, &problem);
     } else if (emit_defaults(out, run)) {
-        (void)shifts_answer(out, request, STAFF_OUTCOME_CHANGED, &problem);
+        shifts_answer(out, request, STAFF_OUTCOME_CHANGED, &problem);
     }
 }
 
@@ -107,7 +107,7 @@ void shifts_on_put_defaults(const ev_view *view, const ev_head *head, const staf
     }
     if (!read_lines(view, event, lines)) {
         shifts_problem malformed = {.reason = STAFF_SHIFT_REASON_MALFORMED};
-        (void)shifts_refuse(out, &request, &malformed);
+        shifts_refuse(out, &request, &malformed);
         return;
     }
     run.lines = lines;

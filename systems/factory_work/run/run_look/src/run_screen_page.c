@@ -158,7 +158,7 @@ static void disk_children(run_screen_children *list, const run_screen_sight *sig
 static uint8_t tone_of_free(const uiscreens_draw *draw, const run_screen_sight *sight) {
     core_buf_t words;
     core_buf_start(&words, (char *)draw->scratch->wire.room, RUN_SCREEN_WORDS_MAX);
-    return run_screen_say_free(&words, sight);
+    return run_screen_free_tone(&words, sight);
 }
 
 static const char *free_variant(uint8_t tone) {

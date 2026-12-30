@@ -45,8 +45,8 @@ void feedback_ask_withdraw(const feedback_ask_run *run) {
     feedback_set_status request = {.call = *run->call, .status = FEEDBACK_STATUS_WITHDRAWN};
     core_str_t note = {NULL, 0};
     args_known(run->reader, &feedback_ask_withdraw_keys);
-    (void)feedback_ask_request(run, &feedback_ask_id_field, &request.request);
-    (void)argtext_feedback_line(run->reader, &feedback_ask_note_field, &note);
+    request.request = feedback_ask_request(run, &feedback_ask_id_field);
+    note = argtext_feedback_line_or(run->reader, &feedback_ask_note_field, note);
     if (feedback_ask_settled(run, request.request, 0u)) return;
     feedback_ask_send_status(run, &request, note);
 }
@@ -76,7 +76,7 @@ static void feedback_ask_itself(args_reader *reader, uint32_t request) {
 }
 
 static void feedback_ask_duplicate(const feedback_ask_run *run, feedback_set_status *request) {
-    bool given = false;
+    bool given;
     bool duplicate = request->status == FEEDBACK_STATUS_DUPLICATE;
     if (args_failing(run->reader)) return;
     given = args_value(run->reader, "duplicate_of") != NULL;
@@ -84,9 +84,9 @@ static void feedback_ask_duplicate(const feedback_ask_run *run, feedback_set_sta
         args_fail(run->reader, "duplicate_of is required when status is duplicate");
     } else if (!duplicate && given) {
         args_fail(run->reader, "duplicate_of is allowed only with status duplicate");
-    } else if (given && feedback_ask_request(run, &feedback_ask_duplicate_field, &request->duplicate_of) == ARGS_GIVEN &&
-               request->duplicate_of == request->request) {
-        feedback_ask_itself(run->reader, request->request);
+    } else if (given) {
+        request->duplicate_of = feedback_ask_request(run, &feedback_ask_duplicate_field);
+        if (request->duplicate_of == request->request) feedback_ask_itself(run->reader, request->request);
     }
 }
 
@@ -94,10 +94,10 @@ void feedback_ask_status(const feedback_ask_run *run) {
     feedback_set_status request = {.call = *run->call};
     core_str_t note = {NULL, 0};
     args_known(run->reader, &feedback_ask_status_keys);
-    (void)feedback_ask_request(run, &feedback_ask_id_field, &request.request);
+    request.request = feedback_ask_request(run, &feedback_ask_id_field);
     feedback_ask_status_word(run, &request.status);
     feedback_ask_duplicate(run, &request);
-    (void)argtext_feedback_line(run->reader, &feedback_ask_note_field, &note);
+    note = argtext_feedback_line_or(run->reader, &feedback_ask_note_field, note);
     if (feedback_ask_settled(run, request.request, request.duplicate_of)) return;
     feedback_ask_send_status(run, &request, note);
 }

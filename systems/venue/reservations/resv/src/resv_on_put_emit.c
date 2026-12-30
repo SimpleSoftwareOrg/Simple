@@ -58,15 +58,14 @@ bool resv_put_emit_core_or_texts(const resv_put_run *run, ev_out *out) {
     return true;
 }
 
-bool resv_put_emit_refusals(const resv_put_run *run, ev_out *out) {
+void resv_put_emit_refusals(const resv_put_run *run, ev_out *out) {
     for (uint8_t field = RESERVATIONS_FIELD_NAME; field <= RESERVATIONS_FIELD_REASON; field++) {
         reservations_rejected rejected;
         if (run->actions[field - 1u] != RESV_TEXT_REFUSED) continue;
         rejected = resv_rejection(run->core.reservation, RESERVATIONS_COMMAND_PUT_TEXT, run->reasons[field - 1u]);
         rejected.field = field;
-        if (!resv_emit_rejected(out, &rejected)) return false;
+        resv_emit_rejected(out, &rejected);
     }
-    return true;
 }
 
 static uint8_t changed_fields(const resv_core *old, const resv_core *now) {

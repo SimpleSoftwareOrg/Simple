@@ -153,6 +153,7 @@ typedef struct hands_text_view {
     size_t len;
 } hands_text_view;
 
+void hands_put_escaped(FILE *out, const char *src, size_t len, bool escape_space);
 __attribute__((warn_unused_result)) bool hands_write_escaped(FILE *out, const char *src, size_t len, bool escape_space);
 __attribute__((warn_unused_result)) size_t hands_escape_step(const char *src, size_t left, bool escape_space);
 __attribute__((warn_unused_result)) bool hands_match_hex(unsigned char byte, const char *encoded, size_t enc_len, size_t *enc_pos);

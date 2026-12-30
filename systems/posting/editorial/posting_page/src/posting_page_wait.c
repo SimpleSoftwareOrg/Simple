@@ -106,36 +106,34 @@ static core_str_t posting_page_refuse_step(core_str_t full) {
     return (core_str_t){NULL, 0u};
 }
 
-static bool posting_page_put_cannot(const posting_page_wait_row *input, posting_view_buf *buf,
+static void posting_page_put_cannot(const posting_page_wait_row *input, posting_view_buf *buf,
                                     posting_columns_item *item) {
     posting_when_plan none = {0};
     static const char lead[] = "after approve: ";
     const size_t start = sizeof lead - 1u;
     size_t len;
-    if (input->refuse_post->will.kind != APPROVAL_WORDS_CANNOT) return false;
+    if (input->refuse_post->will.kind != APPROVAL_WORDS_CANNOT) return;
     approval_words_put_after(buf, &input->refuse_post->will, &none);
-    if (buf->overflow || buf->used <= start || memcmp(buf->data, lead, start) != 0) return false;
+    if (buf->overflow || buf->used <= start || memcmp(buf->data, lead, start) != 0) return;
     len = buf->used - start;
     if (buf->data[buf->used - 1u] == '\n') len -= 1u;
-    if (len == 0u) return false;
-    item->needs = (core_str_t){buf->data + start, len};
-    return true;
+    if (len > 0u) item->needs = (core_str_t){buf->data + start, len};
 }
 
-static bool posting_page_put_refuse(const posting_page_wait_row *input, const posting_view_buf *text_buf,
+static void posting_page_put_refuse(const posting_page_wait_row *input, const posting_view_buf *text_buf,
                                     posting_page_room *room, posting_columns_item *item) {
     posting_view_buf buf;
     if (input->refuse_post == NULL || input->refuse_found == NULL ||
-        input->refuse_post->content == NULL || input->refuse_post->post_id == NULL) return false;
-    if (text_buf->used >= room->row_text_cap) return false;
+        input->refuse_post->content == NULL || input->refuse_post->post_id == NULL) return;
+    if (text_buf->used >= room->row_text_cap) return;
     buf = (posting_view_buf){.data = room->row_text + text_buf->used, .cap = room->row_text_cap - text_buf->used};
     if (!approval_words_refuse(&buf, input->refuse_post, "", input->refuse_found)) {
-        return posting_page_put_cannot(input, &buf, item);
+        posting_page_put_cannot(input, &buf, item);
+        return;
     }
-    if (buf.overflow || buf.used == 0u) return false;
+    if (buf.overflow || buf.used == 0u) return;
     item->needs = (core_str_t){buf.data, buf.used};
     if (item->step.len == 0u) item->step = posting_page_refuse_step(item->needs);
-    return true;
 }
 
 static bool posting_page_event_missing(const posting_page_wait_row *input) {
@@ -146,13 +144,11 @@ static bool posting_page_event_missing(const posting_page_wait_row *input) {
 
 const char posting_page_missing_event_text[] = "The event of this post cannot be read here; look at the post before you decide.";
 
-static bool posting_page_apply_missing_event(const posting_page_wait_row *input, posting_columns_item *item) {
-    if (!posting_page_event_missing(input)) return false;
-    if (item->can_approve == 0u && item->state != POSTING_COLUMNS_STATE_NEEDS_YES) return false;
+static void posting_page_apply_missing_event(const posting_page_wait_row *input, posting_columns_item *item) {
+    if (!posting_page_event_missing(input)) return;
+    if (item->can_approve == 0u && item->state != POSTING_COLUMNS_STATE_NEEDS_YES) return;
     item->can_approve = 0u;
-    if (item->needs.len > 0u) return false;
-    item->needs = core_str_from_cstr(posting_page_missing_event_text);
-    return true;
+    if (item->needs.len == 0u) item->needs = core_str_from_cstr(posting_page_missing_event_text);
 }
 
 static void posting_page_put_needs(const posting_page_wait_row *input, const posting_view_buf *text_buf,
@@ -160,8 +156,8 @@ static void posting_page_put_needs(const posting_page_wait_row *input, const pos
     core_str_t reason = posting_view_buf_part_of(text_buf, POSTING_PART_REASON);
     const char *fallback = posting_columns_state_waiting(item->state);
     if (reason.len > 0u) item->needs = reason;
-    else (void)posting_page_put_refuse(input, text_buf, room, item);
-    (void)posting_page_apply_missing_event(input, item);
+    else posting_page_put_refuse(input, text_buf, room, item);
+    posting_page_apply_missing_event(input, item);
     if (item->needs.len == 0u) item->needs = posting_view_buf_part_of(text_buf, POSTING_PART_ONLINE);
     if (item->needs.len == 0u && fallback != NULL) item->needs = core_str_from_cstr(fallback);
 }

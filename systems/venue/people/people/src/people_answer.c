@@ -11,40 +11,38 @@ bool people_reject(ev_out *out, const people_request *request, const people_prob
     return people_emit_people_rejected(out, &rejected);
 }
 
-bool people_answer(ev_out *out, const people_request *request, uint8_t outcome, const people_problem *problem) {
+void people_answer(ev_out *out, const people_request *request, uint8_t outcome, const people_problem *problem) {
     bool taken = problem->reason == PEOPLE_REJECT_EMAIL_TAKEN;
     core_str_t text = taken ? request->text : (core_str_t){NULL, 0};
     people_answered answered = {.call = *request->call, .person = problem->person, .holder = problem->holder,
                                 .outcome = outcome, .reason = problem->reason,
                                 .name_given = request->name_given, .email_given = request->email_given};
     unsigned char *tail;
-    if (!core_narrow_u16(text.len, &answered.text_bytes)) return false;
+    if (!core_narrow_u16(text.len, &answered.text_bytes)) return;
     tail = people_emit_people_answered(out, &answered, answered.text_bytes);
-    if (tail == NULL) return false;
+    if (tail == NULL) return;
     if (answered.text_bytes > 0) memcpy(tail, text.ptr, answered.text_bytes);
     ev_commit(out);
-    return true;
 }
 
-bool people_refuse(ev_out *out, const people_request *request, const people_problem *problem) {
-    if (!people_reject(out, request, problem)) return false;
-    return people_answer(out, request, PEOPLE_OUTCOME_REFUSED, problem);
+void people_refuse(ev_out *out, const people_request *request, const people_problem *problem) {
+    if (!people_reject(out, request, problem)) return;
+    people_answer(out, request, PEOPLE_OUTCOME_REFUSED, problem);
 }
 
-bool people_known(ev_out *out, uint64_t conn, uint32_t person, core_str_t email) {
+void people_known(ev_out *out, uint64_t conn, uint32_t person, core_str_t email) {
     caller_known known = {.conn = conn, .person = person};
     unsigned char *tail;
-    if (!core_narrow_u16(email.len, &known.email_bytes)) return false;
+    if (!core_narrow_u16(email.len, &known.email_bytes)) return;
     tail = people_emit_caller_known(out, &known, known.email_bytes);
-    if (tail == NULL) return false;
+    if (tail == NULL) return;
     if (known.email_bytes > 0) memcpy(tail, email.ptr, known.email_bytes);
     ev_commit(out);
-    return true;
 }
 
-bool people_gone(ev_out *out, uint32_t person) {
+void people_gone(ev_out *out, uint32_t person) {
     caller_gone gone = {.person = person};
-    return people_emit_caller_gone(out, &gone);
+    people_emit_caller_gone(out, &gone);
 }
 
 bool people_emit_new_person(ev_out *out, uint32_t person, core_str_t name, core_str_t email) {

@@ -20,7 +20,7 @@ static uint8_t within(uint8_t value, uint8_t high) {
     return value <= high ? value : 0;
 }
 
-bool fiscal_answer(ev_out *out, const fiscal_asked *asked, uint8_t outcome, uint8_t reason) {
+void fiscal_answer(ev_out *out, const fiscal_asked *asked, uint8_t outcome, uint8_t reason) {
     books_answered answered;
     unsigned char *tail;
     memset(&answered, 0, sizeof answered);
@@ -33,12 +33,11 @@ bool fiscal_answer(ev_out *out, const fiscal_asked *asked, uint8_t outcome, uint
     answered.report_source = within(asked->source, BOOKS_REPORT_ZSUM);
     answered.month_day = asked->month_day >= 0 && asked->month_day <= BOOKS_DAY_MAX ? asked->month_day : 0;
     tail = fiscal_emit_answered(out, &answered, 0);
-    if (tail == NULL) return false;
+    if (tail == NULL) return;
     ev_commit(out);
-    return true;
 }
 
-bool fiscal_refuse(ev_out *out, const fiscal_asked *asked, uint16_t request, uint8_t reason) {
+void fiscal_refuse(ev_out *out, const fiscal_asked *asked, uint16_t request, uint8_t reason) {
     books_fiscal_rejected rejected;
     memset(&rejected, 0, sizeof rejected);
     rejected.month_day = asked->month_day;
@@ -47,8 +46,7 @@ bool fiscal_refuse(ev_out *out, const fiscal_asked *asked, uint16_t request, uin
     rejected.kind = asked->kind;
     rejected.source = asked->source;
     rejected.reason = reason;
-    if (!fiscal_emit_rejected(out, &rejected)) return false;
-    return fiscal_answer(out, asked, BOOKS_OUTCOME_REFUSED, reason);
+    if (fiscal_emit_rejected(out, &rejected)) fiscal_answer(out, asked, BOOKS_OUTCOME_REFUSED, reason);
 }
 
 void fiscal_book_on_rejected(fiscal_book *book, const ev_head *head, const books_fiscal_rejected *event) {
