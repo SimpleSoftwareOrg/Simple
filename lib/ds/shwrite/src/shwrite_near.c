@@ -1,5 +1,7 @@
 #include "lib/ds/shwrite/src/shwrite_internal.h"
 
+enum { HALF_LENGTH_FACTOR = 2 };
+
 typedef struct near_run {
     size_t best_same;
     size_t best_start;
@@ -137,7 +139,7 @@ static void find_alike(core_str_t text, core_str_t first, near_like *best) {
 }
 
 static void put_alike(shwrite_work *work, core_str_t first, const near_like *like) {
-    if (like->best_score == 0 || like->best_score * 2u < first.len) {
+    if (like->best_score == 0 || like->best_score * HALF_LENGTH_FACTOR < first.len) {
         shwrite_say_put(work, "no line is alike");
         return;
     }

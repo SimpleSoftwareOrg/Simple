@@ -18,14 +18,14 @@ void mcpi_key_str_if_any(json_writer_t *w, const char *key, core_str_t value) {
 }
 
 void mcpi_reject(mcpi_call_t *c, uint16_t status, int32_t code, const char *message) {
-    jsonrpc_error(c->w, &c->req.id, code, mcpi_cstr(message), NULL, 0);
+    jsonrpc_error(c->w, &c->req.id, (jsonrpc_err_t){code, mcpi_cstr(message), NULL, 0});
     c->status = status;
 }
 
 void mcpi_reject_version(mcpi_call_t *c) {
     size_t n = 0;
     const core_str_t *served = mcpi_versions(&n);
-    jsonrpc_error(c->w, &c->req.id, MCPI_UNSUPPORTED_VERSION, mcpi_cstr("Unsupported protocol version"), served, n);
+    jsonrpc_error(c->w, &c->req.id, (jsonrpc_err_t){MCPI_UNSUPPORTED_VERSION, mcpi_cstr("Unsupported protocol version"), served, n});
     c->status = MCPI_HTTP_BAD_REQUEST;
 }
 

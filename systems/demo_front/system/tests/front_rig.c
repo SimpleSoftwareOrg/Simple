@@ -162,7 +162,7 @@ bool demo_front_rig_open(void) {
     guard.poisoned = false;
     part_count = 0;
     arena_used = 0;
-    if (!simfs_init(&files, fs_storage, sizeof fs_storage, FILES, DATA_BYTES)) return false;
+    if (!simfs_init(&files, (simfs_storage){fs_storage, sizeof fs_storage}, FILES, DATA_BYTES)) return false;
     simclock_init(&clock_sim, 1);
     simclock_wall_set(&clock_sim, 1700000000, 0);
     simrng_seed(&random_sim, 5);

@@ -82,7 +82,7 @@ static bool open_inputs(const postshadow_cli_args *parsed, size_t *export_size, 
         (void)err_sink.write_line(err_sink.context, core_str_from_cstr("cannot open log file"));
         return false;
     }
-    if (posix_fs_open(&main_dir, &posix_fs_sys_libc, NULL, main_dir_path, MAIN_DIR_MODE) != PORTS_KFS_OK) {
+    if (posix_fs_open(&main_dir, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){main_dir_path, MAIN_DIR_MODE}) != PORTS_KFS_OK) {
         (void)err_sink.write_line(err_sink.context, core_str_from_cstr("cannot open log directory"));
         return false;
     }

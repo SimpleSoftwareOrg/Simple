@@ -95,7 +95,7 @@ static void default_settings(void) {
 }
 
 void fx_reset_unsynced(void) {
-    testfit_sure(simfs_init(&fx_fs, fs_storage, sizeof fs_storage, FX_FILES, FX_DATA_BYTES));
+    testfit_sure(simfs_init(&fx_fs, (simfs_storage){fs_storage, sizeof fs_storage}, FX_FILES, FX_DATA_BYTES));
     simclock_init(&fx_wall, FIXTURE_MONO_START);
     mono_now = FIXTURE_MONO_START;
     simrng_seed(&rng, FX_SEED);

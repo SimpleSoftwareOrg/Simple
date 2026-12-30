@@ -172,8 +172,9 @@ static void same_as_with(ctest_t *t, const http_url_t *u, const http_field_t *f,
     http_req_t r = mk(HTTP_METHOD_GET, "", "");
     r.extra = f;
     r.n_extra = n;
+    http_get_options_t options = {LIT("p"), LIT("v"), f, n};
     (void)core_buf_init(&o, other, sizeof other);
-    CHECK_EQ_I64(t, http_request_write_with(&o, u, LIT("p"), LIT("v"), f, n), HTTP_OK);
+    CHECK_EQ_I64(t, http_request_write_with(&o, u, &options), HTTP_OK);
     CHECK(t, core_buf_len(&o) > 20);
     expect_ok(t, u, &r, core_buf_cstr(&o));
 }

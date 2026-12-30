@@ -77,7 +77,7 @@ static bool make_place(void) {
     (void)snprintf(place.recorded, sizeof place.recorded, "%s", "/tmp/handback-old-XXXXXX");
     (void)snprintf(place.work, sizeof place.work, "%s", "/tmp/handback-new-XXXXXX");
     if (mkdtemp(place.recorded) == NULL || mkdtemp(place.work) == NULL) return false;
-    if (posix_fs_open(&seed_files, &posix_fs_sys_libc, NULL, place.recorded, REAL_DIR_MODE) != PORTS_KFS_OK) return false;
+    if (posix_fs_open(&seed_files, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){place.recorded, REAL_DIR_MODE}) != PORTS_KFS_OK) return false;
     if (!handback_side_init(&seed, &factory_host) || !seed_file()) return false;
     place.bytes = file_bytes();
     return place.bytes > 0;

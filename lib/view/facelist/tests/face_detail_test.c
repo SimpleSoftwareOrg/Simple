@@ -123,7 +123,7 @@ static screendoc_feed detail_make_feed(const char *json_text, uint8_t rows_count
     core_arena_t arena;
     screendoc_feed feed = {0};
     if (!core_arena_init(&arena, detail_feed_arena, sizeof detail_feed_arena)) return feed;
-    if (json_parse(&arena, core_str_from_cstr(json_text), NULL, &feed.data, NULL) != JSON_OK) return feed;
+    if (json_parse(&arena, core_str_from_cstr(json_text), NULL, (json_output_t){&feed.data, NULL}) != JSON_OK) return feed;
     feed.rows[0] = rows_count;
     return feed;
 }

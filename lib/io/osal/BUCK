@@ -12,11 +12,45 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
+c_library(
+    name = "testkit",
+    srcs = [],
+    headers = ["tests/osal_kit.h"],
+    deps = [],
+    exported_deps = [
+        ":osal",
+        "//lib/base/ports:ports",
+    ],
+)
+
 c_test(
     name = "osal_test",
-    srcs = ["tests/osal_test.c"],
+    srcs = ["tests/osal_test.c", "tests/osal_kit.c"],
     deps = [
         ":osal",
+        ":testkit",
+        "//lib/base/ports:ports",
+    ],
+    threads = True,
+)
+
+c_test(
+    name = "osal_sync_test",
+    srcs = ["tests/osal_sync_test.c", "tests/osal_kit.c"],
+    deps = [
+        ":osal",
+        ":testkit",
+        "//lib/base/ports:ports",
+    ],
+    threads = True,
+)
+
+c_test(
+    name = "osal_prio_test",
+    srcs = ["tests/osal_prio_test.c", "tests/osal_kit.c"],
+    deps = [
+        ":osal",
+        ":testkit",
         "//lib/base/ports:ports",
     ],
     threads = True,

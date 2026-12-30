@@ -19,12 +19,11 @@ static core_buf_t g_b;
 static const http_url_t g_url = {{"h", 1}, 443, {"/", 1}};
 
 static http_status_t call(core_str_t value) {
-    http_field_t f;
-    f.name = LIT("X-V");
-    f.value = value;
+    http_field_t f = {LIT("X-V"), value};
+    http_get_options_t options = {LIT("p"), LIT("v"), &f, 1};
     (void)core_buf_init(&g_b, g_store, sizeof g_store);
     core_buf_put(&g_b, "pre", 3);
-    return http_request_write_with(&g_b, &g_url, LIT("p"), LIT("v"), &f, 1);
+    return http_request_write_with(&g_b, &g_url, &options);
 }
 
 /* Accepted: the request is "pre" + PRE + "X-V: " + value + CRLF + POST, byte for byte. */
@@ -131,50 +130,51 @@ static void t_nothing_appended_on_bad_value_in_list(ctest_t *t) {
     size_t pos, k;
     for (k = 0; k < 8; k++) f[k] = (http_field_t){{nm[k], 2}, {"ok", 2}};
     for (pos = 0; pos < 8; pos++) {
+        http_get_options_t options = {LIT("p"), LIT("v"), f, 8};
         (void)core_buf_init(&g_b, g_store, sizeof g_store);
         core_buf_put(&g_b, "pre", 3);
-        CHECK_EQ_I64(t, http_request_write_with(&g_b, &g_url, LIT("p"), LIT("v"), f, 8), HTTP_OK);
+        CHECK_EQ_I64(t, http_request_write_with(&g_b, &g_url, &options), HTTP_OK);
         f[pos].value = LIT("a\r\nb");
         (void)core_buf_init(&g_b, g_store, sizeof g_store);
         core_buf_put(&g_b, "pre", 3);
-        CHECK_EQ_I64(t, http_request_write_with(&g_b, &g_url, LIT("p"), LIT("v"), f, 8), HTTP_E_INVALID);
+        CHECK_EQ_I64(t, http_request_write_with(&g_b, &g_url, &options), HTTP_E_INVALID);
         CHECK_EQ_STR(t, core_buf_cstr(&g_b), "pre");
         CHECK(t, !core_buf_overflow(&g_b));
         f[pos].value = LIT("ok");
     }
 }
 
-/* Largest request: 8 fields of 64-byte names and 1024-byte values fit and are exact. */
+static void check_largest_fields(ctest_t *t, const char *s, const char names[8][64], const char vals[1024]) {
+    size_t k, off = strlen(PRE);
+    for (k = 0; k < 8; k++) {
+        CHECK(t, memcmp(s + off, names[k], 64) == 0);
+        CHECK(t, memcmp(s + off + 64, ": ", 2) == 0);
+        CHECK(t, memcmp(s + off + 66, vals, 1024) == 0);
+        CHECK(t, memcmp(s + off + 66 + 1024, "\r\n", 2) == 0);
+        off += 64 + 2 + 1024 + 2;
+    }
+    CHECK(t, memcmp(s + off, POST, strlen(POST)) == 0);
+}
+
 static void t_largest_request(ctest_t *t) {
     static char names[8][64];
     static char vals[1024];
+    static char big[9600];
     http_field_t f[8];
-    size_t k, off;
-    const char *s;
+    http_get_options_t options = {LIT("p"), LIT("v"), f, 8};
+    size_t k;
     memset(vals, 'v', sizeof vals);
     for (k = 0; k < 8; k++) {
         memset(names[k], (int)('A' + k), 64);
         f[k] = (http_field_t){{names[k], 64}, {vals, 1024}};
     }
     (void)core_buf_init(&g_b, g_store, sizeof g_store);
-    CHECK_EQ_I64(t, http_request_write_with(&g_b, &g_url, LIT("p"), LIT("v"), f, 8), HTTP_E_OVERFLOW); /* 4 KiB is too small */
+    CHECK_EQ_I64(t, http_request_write_with(&g_b, &g_url, &options), HTTP_E_OVERFLOW);
     CHECK(t, core_buf_overflow(&g_b));
-    {
-        static char big[9600];
-        (void)core_buf_init(&g_b, big, sizeof big);
-        CHECK_EQ_I64(t, http_request_write_with(&g_b, &g_url, LIT("p"), LIT("v"), f, 8), HTTP_OK);
-        CHECK_EQ_U64(t, core_buf_len(&g_b), strlen(PRE) + 8 * (64 + 2 + 1024 + 2) + strlen(POST));
-        s = core_buf_cstr(&g_b);
-        off = strlen(PRE);
-        for (k = 0; k < 8; k++) {
-            CHECK(t, memcmp(s + off, names[k], 64) == 0);
-            CHECK(t, memcmp(s + off + 64, ": ", 2) == 0);
-            CHECK(t, memcmp(s + off + 66, vals, 1024) == 0);
-            CHECK(t, memcmp(s + off + 66 + 1024, "\r\n", 2) == 0);
-            off += 64 + 2 + 1024 + 2;
-        }
-        CHECK(t, memcmp(s + off, POST, strlen(POST)) == 0);
-    }
+    (void)core_buf_init(&g_b, big, sizeof big);
+    CHECK_EQ_I64(t, http_request_write_with(&g_b, &g_url, &options), HTTP_OK);
+    CHECK_EQ_U64(t, core_buf_len(&g_b), strlen(PRE) + 8 * (64 + 2 + 1024 + 2) + strlen(POST));
+    check_largest_fields(t, core_buf_cstr(&g_b), names, vals);
 }
 
 CTEST_SUITE("http_request_with_value",

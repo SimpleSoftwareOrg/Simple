@@ -51,7 +51,8 @@ leave its environment readable (`/proc/PID/environ`) and stay in its process gro
 - **A starter that dies leaves the app alone.** The next one finds it by process number, number of the start and a mark in its environment; a
   process or thread that only has the same number is never touched. The trial goes on, and so does an end that had begun: `TERM` comes once more, `KILL` when
   `end-ms` have passed since the first starter began the end, and then the same happens as with the first one. When nobody asked for an end, the
-  end of a found app is a crash, because its exit code is not known.
+  end of a found app is a crash, because its exit code is not known. When the file `pipe` is gone, the new starter hears the app through the
+  pipe that the app still holds.
 - **What is left of the app ends with it**, as far as it is in its process group: `KILL` to the group when its first process has ended. The group of a
   found app is ended only when a living process in it carries the mark of this start.
 - **The process number is on disk before the program begins.** The new process waits until then and ends when the starter dies first. So there is

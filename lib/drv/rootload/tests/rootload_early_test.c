@@ -63,7 +63,7 @@ static void note_start(void) {
 
 static void begin(void) {
     simclock_init(&sim, (uint64_t)BEGAN_S * SECOND_MS);
-    disk_works = simfs_init(&disk, bytes, sizeof bytes, FILES, FILE_BYTES);
+    disk_works = simfs_init(&disk, (simfs_storage){bytes, sizeof bytes}, FILES, FILE_BYTES);
     start_count = 0;
     early_ends = 0;
     most_in_window = 0;

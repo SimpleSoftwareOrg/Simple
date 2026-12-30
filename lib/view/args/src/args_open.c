@@ -6,7 +6,7 @@ bool args_open(args_reader *reader, core_arena_t *arena, core_str_t tail, core_b
     if (reader == NULL) return false;
     *reader = (args_reader){.arena = arena, .text = text, .failed = true};
     if (arena == NULL || text == NULL) return false;
-    if (json_parse(arena, tail, &limits, &root, NULL) != JSON_OK) return false;
+    if (json_parse(arena, tail, &limits, (json_output_t){&root, NULL}) != JSON_OK) return false;
     if (json_type(root) != JSON_OBJECT) return false;
     reader->root = root;
     reader->failed = false;

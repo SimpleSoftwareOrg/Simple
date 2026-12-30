@@ -24,7 +24,7 @@ bool verbench_open(verbench *bench) {
         for (size_t place = 0; place < sizeof bench->programs[which]; place += LETTERS) bench->programs[which][place] = '\n';
         good = sha256_of(bytes.ptr, bytes.len, bench->digests[which]) && good;
     }
-    good = simfs_init(&bench->disk, bench->storage, sizeof bench->storage, VERBENCH_FILES, VERBENCH_CONTENT) && good;
+    good = simfs_init(&bench->disk, (simfs_storage){bench->storage, sizeof bench->storage}, VERBENCH_FILES, VERBENCH_CONTENT) && good;
     return good && verbench_again(bench);
 }
 

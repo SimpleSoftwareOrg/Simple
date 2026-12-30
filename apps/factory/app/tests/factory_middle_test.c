@@ -145,7 +145,7 @@ static bool begin(void) {
     simclock_init(&wall, 1);
     simclock_wall_set(&wall, MIDDLE_WALL_SECONDS, 0);
     simrng_seed(&numbers, 1);
-    return simfs_init(&files, storage, sizeof storage, MIDDLE_FILES, MIDDLE_DATA_BYTES);
+    return simfs_init(&files, (simfs_storage){storage, sizeof storage}, MIDDLE_FILES, MIDDLE_DATA_BYTES);
 }
 
 static bool open_as(const ev_application *application) {

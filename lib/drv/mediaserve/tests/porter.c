@@ -172,7 +172,7 @@ static bool keep_items(void) {
 static bool stores_start(void) {
     media_store_config storing;
     if (!mediakit_start(MEDIA_PART_BYTES_MAX, 0)) return false;
-    if (!simfs_init(&export_files, export_storage, sizeof export_storage, EXPORT_FILES, EXPORT_DATA_BYTES)) return false;
+    if (!simfs_init(&export_files, (simfs_storage){export_storage, sizeof export_storage}, EXPORT_FILES, EXPORT_DATA_BYTES)) return false;
     storing = (media_store_config){.files = simfs_port(&export_files), .cap_bytes = EXPORT_DATA_BYTES, .part_bytes = MEDIA_PART_BYTES_MAX};
     return media_store_init(&exports, &storing) && keep_items();
 }
@@ -192,7 +192,7 @@ static bool process_start(void) {
 }
 
 bool porter_start(void) {
-    if (!simfs_init(&event_files, event_storage, sizeof event_storage, EVENT_FILES, EVENT_DATA_BYTES)) return false;
+    if (!simfs_init(&event_files, (simfs_storage){event_storage, sizeof event_storage}, EVENT_FILES, EVENT_DATA_BYTES)) return false;
     simclock_init(&ticks, CLOCK_START_MS);
     simclock_wall_set(&ticks, MEDIAKIT_NOW, 0);
     simrng_seed(&rng, RANDOM_SEED);

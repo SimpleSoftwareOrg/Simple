@@ -21,7 +21,7 @@ static rootswap_sight sight_of(uint64_t now_ms) {
     static posix_fs_t files;
     static ports_kfs_t data;
     posix_fs_close(&files);
-    if (posix_fs_open(&files, &posix_fs_sys_libc, NULL, order_kit_folder, FOLDER_MODE) == PORTS_KFS_OK) data = posix_fs_port(&files);
+    if (posix_fs_open(&files, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){order_kit_folder, FOLDER_MODE}) == PORTS_KFS_OK) data = posix_fs_port(&files);
     return (rootswap_sight){.now_ms = now_ms, .skipped = next_kit_skipped, .data = &data};
 }
 

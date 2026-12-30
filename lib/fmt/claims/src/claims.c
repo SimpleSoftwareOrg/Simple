@@ -32,12 +32,12 @@ static bool request_ok(claims_segment_t segment, core_str_t name) {
     return segment_known && name.ptr != NULL && name.len > 0;
 }
 
-static bool scratch_ok(const void *scratch, size_t scratch_cap) {
-    return scratch != NULL && scratch_cap >= CLAIMS_SCRATCH_BYTES;
+static bool scratch_ok(claims_scratch_t scratch) {
+    return scratch.bytes != NULL && scratch.cap >= CLAIMS_SCRATCH_BYTES;
 }
 
-static bool storage_ok(const void *scratch, size_t scratch_cap, const char *out, size_t cap, const size_t *len) {
-    return len != NULL && out != NULL && cap > 0 && scratch_ok(scratch, scratch_cap);
+static bool storage_ok(claims_scratch_t scratch, claims_buf_t out) {
+    return out.len != NULL && out.out != NULL && out.cap > 0 && scratch_ok(scratch);
 }
 
 static void note_key(member_scan_t *scan, core_str_t key) {
@@ -63,20 +63,28 @@ static void note_string(member_scan_t *scan, const jpull_tok_t *tok) {
     scan->first_value = CLAIMS_OK;
 }
 
+static bool parse_magnitude(core_str_t text, size_t start, uint64_t limit, uint64_t *magnitude) {
+    uint64_t value = 0;
+    if (start == text.len) {
+        return false;
+    }
+    for (size_t at = start; at < text.len; at++) {
+        uint64_t digit = (uint64_t)(uint8_t)text.ptr[at] - (uint64_t)'0';
+        if (digit > LAST_DIGIT || value > (limit - digit) / DECIMAL_BASE) {
+            return false;
+        }
+        value = value * DECIMAL_BASE + digit;
+    }
+    *magnitude = value;
+    return true;
+}
+
 static bool parse_i64(core_str_t text, int64_t *value) {
     bool negative = text.len > 0 && text.ptr[0] == '-';
     uint64_t limit = negative ? (uint64_t)INT64_MAX + 1u : (uint64_t)INT64_MAX;
     uint64_t magnitude = 0;
-    size_t at = negative ? 1 : 0;
-    if (at == text.len) {
+    if (!parse_magnitude(text, negative ? 1u : 0u, limit, &magnitude)) {
         return false;
-    }
-    for (; at < text.len; at++) {
-        uint64_t digit = (uint64_t)(uint8_t)text.ptr[at] - (uint64_t)'0';
-        if (digit > LAST_DIGIT || magnitude > (limit - digit) / DECIMAL_BASE) {
-            return false;
-        }
-        magnitude = magnitude * DECIMAL_BASE + digit;
     }
     if (!negative) {
         *value = (int64_t)magnitude;
@@ -200,57 +208,54 @@ static claims_rc_t find_member(core_str_t token, claims_segment_t segment, uint8
     return scan_object((core_str_t){(const char *)scratch, json_len}, scratch + CLAIMS_SEGMENT_MAX, scan);
 }
 
-claims_rc_t claims_string(core_str_t token, claims_segment_t segment, core_str_t name, void *scratch,
-                          size_t scratch_cap, char *out, size_t cap, size_t *len) {
-    member_scan_t scan = {.name = name, .want = WANT_STRING, .out = out, .cap = cap, .first_value = CLAIMS_E_MISSING};
+claims_rc_t claims_string(claims_query_t query, claims_scratch_t scratch, claims_buf_t out) {
+    member_scan_t scan = {.name = query.name, .want = WANT_STRING, .out = out.out, .cap = out.cap, .first_value = CLAIMS_E_MISSING};
     claims_rc_t rc;
-    if (len != NULL) {
-        *len = 0;
+    if (out.len != NULL) {
+        *out.len = 0;
     }
-    if (!storage_ok(scratch, scratch_cap, out, cap, len) || !request_ok(segment, name)) {
+    if (!storage_ok(scratch, out) || !request_ok(query.segment, query.name)) {
         return CLAIMS_E_ARG;
     }
-    rc = find_member(token, segment, scratch, &scan);
+    rc = find_member(query.token, query.segment, scratch.bytes, &scan);
     if (rc != CLAIMS_OK) {
-        out[0] = 0;
+        out.out[0] = 0;
         return rc;
     }
-    out[scan.value_len] = 0;
-    *len = scan.value_len;
+    out.out[scan.value_len] = 0;
+    *out.len = scan.value_len;
     return CLAIMS_OK;
 }
 
-claims_rc_t claims_i64(core_str_t token, claims_segment_t segment, core_str_t name, void *scratch,
-                       size_t scratch_cap, int64_t *out) {
-    member_scan_t scan = {.name = name, .want = WANT_INTEGER, .first_value = CLAIMS_E_MISSING};
+claims_rc_t claims_i64(claims_query_t query, claims_scratch_t scratch, int64_t *out) {
+    member_scan_t scan = {.name = query.name, .want = WANT_INTEGER, .first_value = CLAIMS_E_MISSING};
     claims_rc_t rc;
     if (out != NULL) {
         *out = 0;
     }
-    if (out == NULL || !scratch_ok(scratch, scratch_cap) || !request_ok(segment, name)) {
+    if (out == NULL || !scratch_ok(scratch) || !request_ok(query.segment, query.name)) {
         return CLAIMS_E_ARG;
     }
-    rc = find_member(token, segment, scratch, &scan);
+    rc = find_member(query.token, query.segment, scratch.bytes, &scan);
     if (rc == CLAIMS_OK) {
         *out = scan.number;
     }
     return rc;
 }
 
-claims_rc_t claims_has_string(core_str_t token, claims_segment_t segment, core_str_t name, core_str_t value,
-                              void *scratch, size_t scratch_cap, bool *found) {
-    member_scan_t scan = {.name = name, .want = WANT_TAG, .tag = value, .first_value = CLAIMS_E_MISSING};
+claims_rc_t claims_has_string(claims_query_t query, core_str_t value, claims_scratch_t scratch, bool *found) {
+    member_scan_t scan = {.name = query.name, .want = WANT_TAG, .tag = value, .first_value = CLAIMS_E_MISSING};
     claims_rc_t rc;
     if (found != NULL) {
         *found = false;
     }
-    if (found == NULL || !scratch_ok(scratch, scratch_cap) || !request_ok(segment, name)) {
+    if (found == NULL || !scratch_ok(scratch) || !request_ok(query.segment, query.name)) {
         return CLAIMS_E_ARG;
     }
     if (value.ptr == NULL && value.len > 0) {
         return CLAIMS_E_ARG;
     }
-    rc = find_member(token, segment, scratch, &scan);
+    rc = find_member(query.token, query.segment, scratch.bytes, &scan);
     if (rc == CLAIMS_OK) {
         *found = scan.tag_seen;
     }

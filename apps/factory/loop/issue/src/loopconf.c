@@ -102,7 +102,7 @@ static bool loopconf_read_optional(const json_value_t *root, loopconf *conf) {
 bool loopconf_read(core_arena_t *arena, core_str_t text, loopconf *conf) {
     const json_value_t *root = NULL;
     memset(conf, 0, sizeof *conf);
-    if (json_parse(arena, text, NULL, &root, NULL) != JSON_OK || !loopconf_read_fields(root, conf)) return false;
+    if (json_parse(arena, text, NULL, (json_output_t){&root, NULL}) != JSON_OK || !loopconf_read_fields(root, conf)) return false;
     if (conf->number[LOOPCONF_STARTS_A_DAY] > LOOPCONF_STARTS_MOST) return false;
     if (!loopconf_read_optional(root, conf)) return false;
     return loopconf_read_words(loopconf_get(root, "authors"), &conf->authors)
@@ -113,7 +113,7 @@ bool loopconf_read(core_arena_t *arena, core_str_t text, loopconf *conf) {
 bool loopconf_read_order(core_arena_t *arena, core_str_t text, loopconf_order *order) {
     const json_value_t *root = NULL;
     order->count = 0;
-    if (json_parse(arena, text, NULL, &root, NULL) != JSON_OK || json_type(root) != JSON_ARRAY) return false;
+    if (json_parse(arena, text, NULL, (json_output_t){&root, NULL}) != JSON_OK || json_type(root) != JSON_ARRAY) return false;
     if (json_len(root) > LOOPCONF_ORDER) return false;
     for (size_t index = 0; index < json_len(root); index++) {
         loopconf_ticket *ticket = &order->ticket[index];

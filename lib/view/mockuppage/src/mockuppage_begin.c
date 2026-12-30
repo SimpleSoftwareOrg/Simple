@@ -2,7 +2,7 @@
 
 #include "lib/view/mockuppage/src/mockuppage_internal.h"
 
-enum { SECOND_VARIANT = 2 };
+enum { SECOND_VARIANT = 2, SPLIT_WINDOW_PARTS = 2 };
 
 _Static_assert((size_t)MOCKUP_NAME_MAX <= (size_t)MARKS_NAME_MAX, "the name of a part fits a mark");
 
@@ -26,7 +26,7 @@ bool mockuppage_has_pair(const mockuppage_state *state, const mockup_set *set, u
 }
 
 uint32_t mockuppage_seen_width(const mockuppage_state *state) {
-    uint32_t half = state->window > 1 ? state->window / 2 : 1;
+    uint32_t half = state->window > 1 ? state->window / SPLIT_WINDOW_PARTS : 1;
     if (state->width != 0) return state->width;
     return state->second != 0 ? half : state->window;
 }

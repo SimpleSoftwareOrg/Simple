@@ -66,7 +66,7 @@ notice_send_verdict notice_send_judge(const notice_send_answer *answer, void *ar
     if (answer->event->outcome != 0u) return judge_driver(answer->event);
     if (status >= HTTP_STATUS_SERVER_ERROR_FIRST) return verdict_of(CHANNELS_NOTICE_UNSURE, CHANNELS_NOTICE_WHY_NO_ANSWER);
     if (!core_arena_init(&room, arena, arena_bytes)) return verdict_of(CHANNELS_NOTICE_UNSURE, CHANNELS_NOTICE_WHY_UNREADABLE);
-    if (json_parse(&room, answer->body, NULL, &root, NULL) == JSON_OK &&
+    if (json_parse(&room, answer->body, NULL, (json_output_t){&root, NULL}) == JSON_OK &&
         json_get_bool(json_obj_get(root, core_str_from_cstr("ok")), &said_ok)) {
         if (said_ok && status == HTTP_STATUS_OK) return judge_sent(root, answer->chat_id);
         if (!said_ok && status >= HTTP_STATUS_BAD_REQUEST) return judge_refused(root, status);

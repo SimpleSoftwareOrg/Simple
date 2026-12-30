@@ -98,7 +98,7 @@ static void fuzz_sound(const char *head, const char *text, const char *end) {
     core_buf_put_str(&json, core_str_from_cstr(head));
     core_buf_put_str(&json, core_str_from_cstr(text));
     core_buf_put_str(&json, core_str_from_cstr(end));
-    fuzz_require(!core_buf_overflow(&json) && json_parse(&arena, core_buf_str(&json), NULL, &read, NULL) == JSON_OK);
+    fuzz_require(!core_buf_overflow(&json) && json_parse(&arena, core_buf_str(&json), NULL, (json_output_t){&read, NULL}) == JSON_OK);
 }
 
 static void fuzz_drawn(const char *row, bool told) {

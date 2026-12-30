@@ -150,7 +150,7 @@ static bool load_line(mockup_work *work, core_str_t line) {
     const json_value_t *json = NULL;
     if (core_str_trim(line).len == 0) return true;
     work->part = load_none;
-    if (json_parse(&work->room->arena, line, &limits, &json, NULL) != JSON_OK) {
+    if (json_parse(&work->room->arena, line, &limits, (json_output_t){&json, NULL}) != JSON_OK) {
         return mockup_refuse(work, load_none, "a line is not JSON, too deep or too large");
     }
     return load_message(work, json);

@@ -58,7 +58,7 @@ e2e_runner *newkit_runner(void) {
 bool newkit_fresh_files(void) {
     size_t disk = e2e_disk_bytes();
     size_t need = disk == 0 ? 0 : simfs_storage_bytes(KIT_FILES, disk);
-    return need != 0 && need <= sizeof store && simfs_init(&sim, store, need, KIT_FILES, disk);
+    return need != 0 && need <= sizeof store && simfs_init(&sim, (simfs_storage){store, need}, KIT_FILES, disk);
 }
 
 ports_kfs_t newkit_files(void) {

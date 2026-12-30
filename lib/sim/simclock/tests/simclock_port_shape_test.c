@@ -1,9 +1,18 @@
 /* Tests for simclock.h: the shape of the two ports, asserted before anything is called through them (so a
  * broken port reports failed checks instead of crashing a binary that has other tests). Public header only. */
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "lib/sim/simclock/simclock.h"
 #include "ctest/ctest.h"
+
+static bool mono_ready(ports_clock_t port) {
+    return port.ops != NULL && port.ops->now_ms != NULL;
+}
+
+static bool wall_ready(ports_wall_t port) {
+    return port.ops != NULL && port.ops->now_utc != NULL;
+}
 
 static void t_mono_port(ctest_t *t) {
     simclock_t c, d;
@@ -17,11 +26,10 @@ static void t_mono_port(ctest_t *t) {
     CHECK(t, a.ctx == (void *)&c);
     CHECK(t, b.ctx == (void *)&d);
     CHECK(t, a.ops == b.ops);
-    if (a.ops == NULL || a.ops->now_ms == NULL) {
-        CHECK(t, a.ops != NULL && a.ops->now_ms != NULL);
+    if (!mono_ready(a)) {
+        CHECK(t, mono_ready(a));
         return;
     }
-    CHECK(t, a.ops->now_ms != NULL);
     CHECK_EQ_U64(t, a.ops->now_ms(a.ctx), 10);
 }
 
@@ -39,11 +47,10 @@ static void t_wall_port(ctest_t *t) {
     CHECK(t, a.ctx == (void *)&c);
     CHECK(t, b.ctx == (void *)&d);
     CHECK(t, a.ops == b.ops);
-    if (a.ops == NULL || a.ops->now_utc == NULL) {
-        CHECK(t, a.ops != NULL && a.ops->now_utc != NULL);
+    if (!wall_ready(a)) {
+        CHECK(t, wall_ready(a));
         return;
     }
-    CHECK(t, a.ops->now_utc != NULL);
     CHECK_EQ_I64(t, a.ops->now_utc(a.ctx, &w), PORTS_WALL_OK);
     CHECK_EQ_I64(t, w.sec, 10);
 }
@@ -55,12 +62,10 @@ static void t_null_object_ports(ctest_t *t) {
     CHECK(t, q.ops != NULL);
     CHECK(t, p.ctx == NULL);
     CHECK(t, q.ctx == NULL);
-    if (p.ops == NULL || p.ops->now_ms == NULL || q.ops == NULL || q.ops->now_utc == NULL) {
-        CHECK(t, p.ops != NULL && p.ops->now_ms != NULL && q.ops != NULL && q.ops->now_utc != NULL);
+    if (!mono_ready(p) || !wall_ready(q)) {
+        CHECK(t, mono_ready(p) && wall_ready(q));
         return;
     }
-    CHECK(t, p.ops->now_ms != NULL);
-    CHECK(t, q.ops->now_utc != NULL);
     CHECK_EQ_U64(t, p.ops->now_ms(p.ctx), 1);
 }
 

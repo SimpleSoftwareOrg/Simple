@@ -190,32 +190,41 @@ static unsigned clean_letter(char letter, unsigned from) {
     return 0;
 }
 
+static bool bytes_match(const unsigned char *c, size_t len, const char *want, size_t want_len) {
+    return len == want_len && memcmp(c, want, want_len) == 0;
+}
+
+static void check_truncate_bytes(ctest_t *t, unsigned k, unsigned tcall, ports_kfs_err_t st) {
+    size_t len = 0;
+    const unsigned char *c = kf_content(&g_rig.kf, "k", &len);
+    CHECK(t, c != NULL);
+    if (c == NULL) {
+        return;
+    }
+    bool is_new = bytes_match(c, len, "0123", 4u);
+    if (st == PORTS_KFS_OK) {
+        CHECK(t, is_new);
+    } else {
+        CHECK(t, bytes_match(c, len, OLD, OLDN) || is_new);
+        CHECK(t, k > tcall || len == OLDN);
+    }
+}
+
+static void check_truncate_fault(ctest_t *t, unsigned k, unsigned tcall, ports_kfs_err_t st) {
+    CHECK_EQ_I64(t, st, g_clean[k - 1u] == 'C' ? PORTS_KFS_OK : PORTS_KFS_E_IO);
+    CHECK_EQ_U64(t, kf_open_fds(&g_rig.kf), 0);
+    CHECK_EQ_U64(t, g_rig.kf.bad_calls, 0);
+    CHECK(t, kf_is(&g_rig.kf, "o", "other", 5));
+    check_truncate_bytes(t, k, tcall, st);
+}
+
 static void t_a_fault_at_every_seam_call(ctest_t *t) {
-    unsigned total, tcall;
     record_clean(t);
-    total = (unsigned)strlen(g_clean);
-    tcall = clean_letter('T', 0);
+    unsigned total = (unsigned)strlen(g_clean);
+    unsigned tcall = clean_letter('T', 0);
     CHECK(t, total >= 3u && tcall > 0u);
     for (unsigned k = 1; k <= total; k++) {
-        size_t len = 0;
-        ports_kfs_err_t st = faulted(t, k, EIO);
-        const unsigned char *c = kf_content(&g_rig.kf, "k", &len);
-        /* a close error never changes the result; every other failing call surfaces as E_IO */
-        CHECK_EQ_I64(t, st, g_clean[k - 1u] == 'C' ? PORTS_KFS_OK : PORTS_KFS_E_IO);
-        CHECK_EQ_U64(t, kf_open_fds(&g_rig.kf), 0);
-        CHECK_EQ_U64(t, g_rig.kf.bad_calls, 0);
-        CHECK(t, kf_is(&g_rig.kf, "o", "other", 5));
-        CHECK(t, c != NULL);
-        if (c == NULL) {
-            continue;
-        }
-        if (st == PORTS_KFS_OK) {
-            CHECK(t, len == 4u && memcmp(c, "0123", 4) == 0);
-        } else {
-            /* the old length or the new one, the prefix intact; the old one if the truncation had not happened */
-            CHECK(t, (len == OLDN && memcmp(c, OLD, OLDN) == 0) || (len == 4u && memcmp(c, "0123", 4) == 0));
-            CHECK(t, k > tcall || len == OLDN);
-        }
+        check_truncate_fault(t, k, tcall, faulted(t, k, EIO));
     }
 }
 
@@ -365,6 +374,17 @@ static void t_read_at_a_fault_at_every_seam_call(ctest_t *t) {
     }
 }
 
+static void check_read_at_fault(ctest_t *t, unsigned at, int err, ports_kfs_err_t want) {
+    size_t n = 99u;
+    fresh(t);
+    kf_fail(&g_rig.kf, at, 1, err);
+    CHECK_EQ_I64(t, rat(&n), want);
+    if (want == PORTS_KFS_E_NOT_FOUND) {
+        CHECK_EQ_U64(t, n, 99u);
+        CHECK_EQ_U64(t, g_buf[0], 0xEEu);
+    }
+}
+
 static void t_read_at_errno_mapping_and_not_found(ctest_t *t) {
     unsigned op = 0;
     size_t n = 99u;
@@ -373,25 +393,13 @@ static void t_read_at_errno_mapping_and_not_found(ctest_t *t) {
         op = g_clean[i] == 'r' ? i + 1u : 0u;
     }
     CHECK(t, op > 0u);
+    check_read_at_fault(t, op, ENOENT, PORTS_KFS_E_NOT_FOUND);
+    check_read_at_fault(t, op, EACCES, PORTS_KFS_E_IO);
+    check_read_at_fault(t, op, EMFILE, PORTS_KFS_E_IO);
+    check_read_at_fault(t, op + 1u, ENOENT, PORTS_KFS_E_IO);
+    check_read_at_fault(t, op + 1u, ENOSPC, PORTS_KFS_E_NO_SPACE);
     fresh(t);
-    kf_fail(&g_rig.kf, op, 1, ENOENT);
-    CHECK_EQ_I64(t, rat(&n), PORTS_KFS_E_NOT_FOUND); /* the open says no, though the key is there */
-    CHECK_EQ_U64(t, n, 99u);
-    CHECK_EQ_U64(t, g_buf[0], 0xEEu);
-    fresh(t);
-    kf_fail(&g_rig.kf, op, 1, EACCES);
-    CHECK_EQ_I64(t, rat(&n), PORTS_KFS_E_IO);
-    fresh(t);
-    kf_fail(&g_rig.kf, op, 1, EMFILE);
-    CHECK_EQ_I64(t, rat(&n), PORTS_KFS_E_IO);
-    fresh(t);
-    kf_fail(&g_rig.kf, op + 1u, 1, ENOENT); /* ENOENT after the open is E_IO */
-    CHECK_EQ_I64(t, rat(&n), PORTS_KFS_E_IO);
-    fresh(t);
-    kf_fail(&g_rig.kf, op + 1u, 1, ENOSPC); /* the errno mapping is the common one */
-    CHECK_EQ_I64(t, rat(&n), PORTS_KFS_E_NO_SPACE);
-    fresh(t);
-    CHECK_EQ_I64(t, rat(&n), PORTS_KFS_OK); /* control */
+    CHECK_EQ_I64(t, rat(&n), PORTS_KFS_OK);
     CHECK_EQ_U64(t, n, WIN_CAP);
     fresh(t);
     CHECK_EQ_I64(t, g_rig.port.ops->read_at(g_rig.port.ctx, (core_str_t){"nope", 4}, 0, g_buf, 4, &n),

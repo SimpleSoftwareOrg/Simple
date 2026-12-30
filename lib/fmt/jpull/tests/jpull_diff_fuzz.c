@@ -199,7 +199,7 @@ static void jpull_diff_fuzz_check(core_str_t input) {
     jpull_diff_fuzz_scan(input, &result);
     jpull_diff_fuzz_require(result.ended && !g_jpull_diff_fuzz_keys.lost);
     jpull_diff_fuzz_require(core_arena_init(&arena, g_jpull_diff_fuzz_arena, sizeof g_jpull_diff_fuzz_arena));
-    jdom_error = json_parse(&arena, input, &g_jpull_diff_fuzz_limits, &root, &jdom_offset);
+    jdom_error = json_parse(&arena, input, &g_jpull_diff_fuzz_limits, (json_output_t){&root, &jdom_offset});
     jpull_diff_fuzz_compare(&result, jdom_error, jdom_offset);
     jpull_diff_fuzz_require((jdom_error == JSON_OK) == (root != NULL));
 }

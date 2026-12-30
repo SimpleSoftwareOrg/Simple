@@ -6,6 +6,8 @@
 #include "lib/base/core/hash.h"
 #include "lib/ds/checkrule/checkrule.h"
 
+enum { HEAP_ARITY = 2 };
+
 enum { SURE = 1000000 };
 
 typedef enum { MUST_RUN, TRIES, STAYS_OUT } turn;
@@ -54,8 +56,8 @@ static void swap(checkpick_pick *left, checkpick_pick *right) {
 }
 
 static void sink(const checkpick_check *checks, checkpick_pick *picks, uint32_t place, uint32_t count) {
-    while (place * 2 + 1 < count) {
-        uint32_t child = place * 2 + 1;
+    while (place * HEAP_ARITY + 1 < count) {
+        uint32_t child = place * HEAP_ARITY + 1;
         if (child + 1 < count && goes_before(checks, picks[child], picks[child + 1])) child++;
         if (!goes_before(checks, picks[place], picks[child])) return;
         swap(&picks[place], &picks[child]);
@@ -64,7 +66,7 @@ static void sink(const checkpick_check *checks, checkpick_pick *picks, uint32_t 
 }
 
 static void put_in_order(const checkpick_question *question, checkpick_pick *picks) {
-    for (uint32_t start = question->count / 2; start > 0; start--) sink(question->checks, picks, start - 1, question->count);
+    for (uint32_t start = question->count / HEAP_ARITY; start > 0; start--) sink(question->checks, picks, start - 1, question->count);
     for (uint32_t end = question->count; end > 1; end--) {
         swap(&picks[0], &picks[end - 1]);
         sink(question->checks, picks, 0, end - 1);

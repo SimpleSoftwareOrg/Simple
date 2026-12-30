@@ -94,6 +94,21 @@ for name in ("test", "fuzz"):
 outside = {"supersede", "timings", "ci-green", "promote", "deploy", "deploy-again", "deploy-fallback", "club-app", "club-app-main", "club-app-missing", "main-red"} | {name for name in jobs if name.startswith("stop-")}
 if set(jobs) - outside != set(jobs["ci-green"]["needs"]):
     bad.append(f"ci green must need every job but {' '.join(sorted(outside))}: {' '.join(sorted((set(jobs) - outside) ^ set(jobs['ci-green']['needs'])))}")
+shown = {"ci green": "ci-green", "club-app": "club-app", "club-app-missing": "club-app-missing", "club-app-main": "club-app-main"}
+def names(jobs): # group.sh, promote.sh and deploy.sh find these jobs by the name GitHub shows, so nobody else may carry it and none may lose its own
+    have = {}
+    for key, job in jobs.items(): have.setdefault(str(job.get("name", key)), []).append(key)
+    wrong = [f"the name '{name}' must belong to the job {key} alone: {' '.join(have.get(name, ['none']))}" for name, key in shown.items() if have.get(name) != [key]]
+    made = {key: str(job.get("name", key)) for key, job in jobs.items() if "${{" in str(job.get("name", key))}
+    return wrong + [f"the job {key} makes its name while it runs, and it may become one of {' '.join(shown.values())}: {name}"
+                    for key, name in made.items() if any(one.startswith(name.split("${{")[0]) for one in shown)]
+bad += names(jobs)
+for what, key, name in (("another job named ci green", "timings", "ci green"), ("another job named club-app", "test", "club-app"),
+                        ("another job named club-app-missing", "fuzz", "club-app-missing"), ("ci green under another name", "ci-green", "green"),
+                        ("club-app under another name", "club-app", "club-app 1"), ("a job whose name is made up while it runs", "test", "${{ github.head_ref }}"),
+                        ("a leg that may be called club-app", "test", "club-${{ matrix.mode }}")):
+    if not names({**jobs, key: {**jobs[key], "name": name}}):
+        bad.append(f"{what} is not refused")
 for name, job in jobs.items():
     if job["steps"][1].get("run") != ".github/ci/guard.sh" or "if" in job["steps"][1]:
         bad.append(f"{name} must begin with the checkout and guard.sh")

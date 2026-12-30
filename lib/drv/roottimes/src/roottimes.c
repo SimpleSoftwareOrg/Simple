@@ -49,7 +49,7 @@ static bool times_open(const root_crew *crew) {
                                    .limits = {.day_bytes = REQTIME_DAY_BYTES, .folder_bytes = REQTIME_FOLDER_BYTES}};
     *system = *ports->system;
     system->fsync = fsync_skipped;
-    if (!folder_path(memory) || posix_fs_open(ports->folder, system, NULL, memory->path, FOLDER_MODE) != PORTS_KFS_OK) return false;
+    if (!folder_path(memory) || posix_fs_open(ports->folder, system, NULL, (posix_fs_dir_t){memory->path, FOLDER_MODE}) != PORTS_KFS_OK) return false;
     return reqtime_init(&memory->times.times, &config);
 }
 

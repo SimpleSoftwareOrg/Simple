@@ -166,9 +166,9 @@ static void reset_counters(void) {
 }
 
 static void reset_files(void) {
-    testfit_sure(simfs_init(&fx_data_fs, data_storage, sizeof data_storage, DATA_FILES, DATA_BYTES));
-    testfit_sure(simfs_init(&drv_root_fx_blob_fs, blob_storage, sizeof blob_storage, BLOB_FILES, BLOB_BYTES));
-    testfit_sure(simfs_init(&fx_secret_fs, secret_storage, sizeof secret_storage, SECRET_FILES, SECRET_BYTES));
+    testfit_sure(simfs_init(&fx_data_fs, (simfs_storage){data_storage, sizeof data_storage}, DATA_FILES, DATA_BYTES));
+    testfit_sure(simfs_init(&drv_root_fx_blob_fs, (simfs_storage){blob_storage, sizeof blob_storage}, BLOB_FILES, BLOB_BYTES));
+    testfit_sure(simfs_init(&fx_secret_fs, (simfs_storage){secret_storage, sizeof secret_storage}, SECRET_FILES, SECRET_BYTES));
 }
 
 void root_fx_reset(void) {

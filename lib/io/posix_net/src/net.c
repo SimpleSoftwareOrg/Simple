@@ -1,4 +1,3 @@
-/* posix_net: TCP client connections over a seam table, one absolute deadline per call. See posix_net.h. */
 #include <errno.h>
 #include <stdint.h>
 
@@ -6,15 +5,24 @@
 #include "lib/io/posix_net/posix_net.h"
 #include "lib/io/posix_net/src/look_up.h"
 
-typedef struct pnet_goal {
-    uint64_t deadline_ms;
+typedef struct pnet_dial_t {
+    const pnet_addr_t *addr;
     uint16_t port;
-} pnet_goal;
+    uint64_t deadline_ms;
+} pnet_dial_t;
+
+typedef enum { STEP_DONE = 0, STEP_WAIT, STEP_RETRY, STEP_FAIL } step_rc_t;
+
+static bool net_setup_ops_ok(const pnet_sys_t *sys) {
+    return sys->resolve != NULL && sys->socket != NULL && sys->connect != NULL && sys->so_error != NULL;
+}
+
+static bool net_io_ops_ok(const pnet_sys_t *sys) {
+    return sys->poll != NULL && sys->send != NULL && sys->recv != NULL && sys->close != NULL && sys->now_ms != NULL;
+}
 
 bool pnet_init(pnet_t *p, const pnet_sys_t *sys, void *sys_ctx) {
-    if (p == NULL || sys == NULL || sys->resolve == NULL || sys->socket == NULL || sys->connect == NULL ||
-        sys->so_error == NULL || sys->poll == NULL || sys->send == NULL || sys->recv == NULL ||
-        sys->close == NULL || sys->now_ms == NULL) {
+    if (p == NULL || sys == NULL || !net_setup_ops_ok(sys) || !net_io_ops_ok(sys)) {
         return false;
     }
     p->sys = sys;
@@ -53,16 +61,25 @@ static void say(const pnet_t *p, pnet_step_t step, const pnet_addr_t *addr) {
     }
 }
 
-/* WAIT of the header: ready (PNET_OK), PNET_E_TIMEOUT or PNET_E_NET. */
+static bool poll_timeout_of(const pnet_t *p, uint64_t deadline_ms, int64_t *timeout_ms) {
+    if (deadline_ms == PORTS_NO_DEADLINE) {
+        *timeout_ms = -1;
+        return true;
+    }
+    uint64_t now = now_of(p);
+    if (now >= deadline_ms) {
+        return false;
+    }
+    uint64_t left = deadline_ms - now;
+    *timeout_ms = (int64_t)(left < INT32_MAX ? left : INT32_MAX);
+    return true;
+}
+
 static pnet_rc_t wait_fd(const pnet_t *p, int fd, uint32_t events, uint64_t deadline_ms) {
     for (;;) {
         int64_t timeout_ms = -1;
-        if (deadline_ms != PORTS_NO_DEADLINE) {
-            uint64_t t = now_of(p);
-            if (t >= deadline_ms) {
-                return PNET_E_TIMEOUT;
-            }
-            timeout_ms = (int64_t)(deadline_ms - t < INT32_MAX ? deadline_ms - t : INT32_MAX);
+        if (!poll_timeout_of(p, deadline_ms, &timeout_ms)) {
+            return PNET_E_TIMEOUT;
         }
         int64_t r = p->sys->poll(p->sys_ctx, fd, events, timeout_ms);
         if (r > 0) {
@@ -77,7 +94,6 @@ static pnet_rc_t wait_fd(const pnet_t *p, int fd, uint32_t events, uint64_t dead
     }
 }
 
-/* The end of a connect that returned c: PNET_OK, PNET_E_NET or PNET_E_TIMEOUT. The caller closes fd. */
 static pnet_rc_t end_connect(const pnet_t *p, int fd, int64_t c, uint64_t deadline_ms) {
     pnet_rc_t rc = c == 0 ? PNET_OK : PNET_E_NET;
     if (c == -EINPROGRESS || c == -EINTR) {
@@ -89,17 +105,16 @@ static pnet_rc_t end_connect(const pnet_t *p, int fd, int64_t c, uint64_t deadli
     return rc;
 }
 
-/* One address: PNET_OK (connected, *fd_out set), PNET_E_NET (failed, fd closed) or PNET_E_TIMEOUT (fd closed). */
-static pnet_rc_t try_addr(const pnet_t *p, const pnet_addr_t *a, uint16_t port, uint64_t deadline_ms, int *fd_out) {
-    int64_t s = p->sys->socket(p->sys_ctx, a->family);
+static pnet_rc_t try_addr(const pnet_t *p, pnet_dial_t dial, int *fd_out) {
+    int64_t s = p->sys->socket(p->sys_ctx, dial.addr->family);
     int fd = -1;
     if (s < 0 || !core_narrow_i32(s, &fd)) {
         return PNET_E_NET;
     }
-    say(p, PNET_TRYING, a);
-    pnet_rc_t rc = end_connect(p, fd, p->sys->connect(p->sys_ctx, fd, a, port), deadline_ms);
+    say(p, PNET_TRYING, dial.addr);
+    pnet_rc_t rc = end_connect(p, fd, p->sys->connect(p->sys_ctx, fd, dial.addr, dial.port), dial.deadline_ms);
     if (rc == PNET_OK) {
-        say(p, PNET_REACHED, a);
+        say(p, PNET_REACHED, dial.addr);
         *fd_out = fd;
     } else {
         (void)p->sys->close(p->sys_ctx, fd);
@@ -107,7 +122,6 @@ static pnet_rc_t try_addr(const pnet_t *p, const pnet_addr_t *a, uint16_t port, 
     return rc;
 }
 
-/* Copy host into name (NUL-terminated); false when the host has a NUL byte. */
 static bool copy_host(char *name, core_str_t host) {
     for (size_t i = 0; i < host.len; i++) {
         if (host.ptr[i] == '\0') {
@@ -119,7 +133,6 @@ static bool copy_host(char *name, core_str_t host) {
     return true;
 }
 
-/* The addresses to try, at most PNET_ADDR_MAX; false when there is none. */
 static bool find_addrs(const pnet_t *p, const char *name, pnet_addr_t *addrs, size_t *n) {
     const pnet_addr_t *known = p->watch != NULL ? p->watch->known(p->watch->ctx, name) : NULL;
     bool found = true;
@@ -128,7 +141,7 @@ static bool find_addrs(const pnet_t *p, const char *name, pnet_addr_t *addrs, si
         addrs[0] = *known;
     } else {
         say(p, PNET_LOOKING, NULL);
-        found = p->sys->resolve(p->sys_ctx, name, addrs, PNET_ADDR_MAX, n) >= 0 && *n > 0u;
+        found = p->sys->resolve(p->sys_ctx, name, (pnet_addr_buf_t){addrs, PNET_ADDR_MAX}, n) >= 0 && *n > 0u;
         pnet_look_up_most(UINT64_MAX);
     }
     say(p, PNET_FOUND, NULL);
@@ -141,32 +154,72 @@ static uint64_t time_left(const pnet_t *p, uint64_t deadline_ms) {
     return now < deadline_ms ? deadline_ms - now : 0;
 }
 
-static bool is_name(core_str_t host) {
-    return host.ptr != NULL && host.len > 0u && host.len <= PNET_HOST_MAX;
+static bool connect_args_ok(const pnet_t *p, core_str_t host, uint16_t port, char *name) {
+    return p != NULL && host.ptr != NULL && host.len > 0u && host.len <= PNET_HOST_MAX && port != 0u &&
+           copy_host(name, host);
 }
 
-static pnet_rc_t connect_one_of(pnet_t *p, const pnet_addr_t *addrs, size_t n, const pnet_goal *goal) {
-    for (size_t i = 0; i < n; i++) {
-        int fd;
-        pnet_rc_t rc = try_addr(p, &addrs[i], goal->port, goal->deadline_ms, &fd);
-        if (rc == PNET_OK) p->fd = fd;
-        if (rc == PNET_OK || rc == PNET_E_TIMEOUT) return rc;
+static pnet_rc_t connect_addrs(pnet_t *p, const pnet_addr_t *addrs, size_t count, pnet_dial_t base) {
+    for (size_t i = 0; i < count; i++) {
+        int fd = -1;
+        pnet_dial_t dial = {&addrs[i], base.port, base.deadline_ms};
+        pnet_rc_t rc = try_addr(p, dial, &fd);
+        if (rc == PNET_OK) {
+            p->fd = fd;
+            return PNET_OK;
+        }
+        if (rc == PNET_E_TIMEOUT) {
+            return PNET_E_TIMEOUT;
+        }
     }
     return PNET_E_NET;
 }
 
 pnet_rc_t pnet_connect(pnet_t *p, core_str_t host, uint16_t port, uint64_t deadline_ms) {
-    const pnet_goal goal = {.deadline_ms = deadline_ms, .port = port};
     char name[PNET_HOST_MAX + 1u];
     pnet_addr_t addrs[PNET_ADDR_MAX];
-    size_t n;
+    size_t n = 0;
     uint64_t left_ms;
-    if (p == NULL || !is_name(host) || port == 0u || !copy_host(name, host)) return PNET_E_ARG;
-    if (p->fd >= 0) return PNET_E_OPEN;
+    if (!connect_args_ok(p, host, port, name)) {
+        return PNET_E_ARG;
+    }
+    if (p->fd >= 0) {
+        return PNET_E_OPEN;
+    }
     left_ms = time_left(p, deadline_ms);
-    if (left_ms == 0) return PNET_E_TIMEOUT;
+    if (left_ms == 0) {
+        return PNET_E_TIMEOUT;
+    }
     pnet_look_up_most(left_ms);
-    return find_addrs(p, name, addrs, &n) ? connect_one_of(p, addrs, n, &goal) : PNET_E_NET;
+    if (!find_addrs(p, name, addrs, &n)) {
+        return PNET_E_NET;
+    }
+    return connect_addrs(p, addrs, n, (pnet_dial_t){NULL, port, deadline_ms});
+}
+
+static step_rc_t send_step(const pnet_t *p, const unsigned char *data, size_t len, size_t *sent) {
+    int64_t r = p->sys->send(p->sys_ctx, p->fd, data + *sent, len - *sent);
+    if (r == -EINTR) {
+        return STEP_RETRY;
+    }
+    if (r >= 0) {
+        *sent += (size_t)r;
+        return *sent >= len ? STEP_DONE : STEP_WAIT;
+    }
+    return r == -EAGAIN ? STEP_WAIT : STEP_FAIL;
+}
+
+static pnet_rc_t send_loop(const pnet_t *p, const unsigned char *data, size_t len, uint64_t deadline_ms) {
+    size_t sent = 0;
+    for (;;) {
+        step_rc_t step = send_step(p, data, len, &sent);
+        if (step == STEP_DONE) return PNET_OK;
+        if (step == STEP_FAIL) return PNET_E_NET;
+        if (step == STEP_WAIT) {
+            pnet_rc_t w = wait_fd(p, p->fd, PNET_POLL_OUT, deadline_ms);
+            if (w != PNET_OK) return w;
+        }
+    }
 }
 
 pnet_rc_t pnet_send(pnet_t *p, const void *buf, size_t len, uint64_t deadline_ms) {
@@ -179,56 +232,48 @@ pnet_rc_t pnet_send(pnet_t *p, const void *buf, size_t len, uint64_t deadline_ms
     if (p->fd < 0) {
         return PNET_E_CLOSED;
     }
-    const unsigned char *b = buf;
-    size_t sent = 0;
+    return send_loop(p, buf, len, deadline_ms);
+}
+
+static step_rc_t recv_step(const pnet_t *p, pnet_room_t room, size_t *n, pnet_rc_t *done_rc) {
+    int64_t r = p->sys->recv(p->sys_ctx, p->fd, room.data, room.cap);
+    if (r > 0) {
+        *n = (size_t)r;
+        *done_rc = PNET_OK;
+        return STEP_DONE;
+    }
+    if (r == 0) {
+        *n = 0u;
+        *done_rc = PNET_PEER_CLOSED;
+        return STEP_DONE;
+    }
+    if (r == -EINTR) {
+        return STEP_RETRY;
+    }
+    return r == -EAGAIN ? STEP_WAIT : STEP_FAIL;
+}
+
+static pnet_rc_t recv_loop(const pnet_t *p, pnet_room_t room, size_t *n, uint64_t deadline_ms) {
     for (;;) {
-        int64_t r = p->sys->send(p->sys_ctx, p->fd, b + sent, len - sent);
-        if (r == -EINTR) {
-            continue;
-        }
-        if (r >= 0) {
-            sent += (size_t)r;
-            if (sent >= len) {
-                return PNET_OK;
-            }
-        } else if (r != -EAGAIN) {
-            return PNET_E_NET;
-        }
-        pnet_rc_t w = wait_fd(p, p->fd, PNET_POLL_OUT, deadline_ms);
-        if (w != PNET_OK) {
-            return w;
+        pnet_rc_t done_rc = PNET_OK;
+        step_rc_t step = recv_step(p, room, n, &done_rc);
+        if (step == STEP_DONE) return done_rc;
+        if (step == STEP_FAIL) return PNET_E_NET;
+        if (step == STEP_WAIT) {
+            pnet_rc_t w = wait_fd(p, p->fd, PNET_POLL_IN, deadline_ms);
+            if (w != PNET_OK) return w;
         }
     }
 }
 
-pnet_rc_t pnet_recv(pnet_t *p, void *buf, size_t cap, size_t *n, uint64_t deadline_ms) {
-    if (p == NULL || buf == NULL || cap == 0u || n == NULL) {
+pnet_rc_t pnet_recv(pnet_t *p, pnet_room_t room, size_t *n, uint64_t deadline_ms) {
+    if (p == NULL || room.data == NULL || room.cap == 0u || n == NULL) {
         return PNET_E_ARG;
     }
     if (p->fd < 0) {
         return PNET_E_CLOSED;
     }
-    for (;;) {
-        int64_t r = p->sys->recv(p->sys_ctx, p->fd, buf, cap);
-        if (r > 0) {
-            *n = (size_t)r;
-            return PNET_OK;
-        }
-        if (r == 0) {
-            *n = 0u;
-            return PNET_PEER_CLOSED;
-        }
-        if (r == -EINTR) {
-            continue;
-        }
-        if (r != -EAGAIN) {
-            return PNET_E_NET;
-        }
-        pnet_rc_t w = wait_fd(p, p->fd, PNET_POLL_IN, deadline_ms);
-        if (w != PNET_OK) {
-            return w;
-        }
-    }
+    return recv_loop(p, room, n, deadline_ms);
 }
 
 pnet_rc_t pnet_wait(pnet_t *p, uint32_t events, uint64_t deadline_ms) {
@@ -241,33 +286,34 @@ pnet_rc_t pnet_wait(pnet_t *p, uint32_t events, uint64_t deadline_ms) {
     return wait_fd(p, p->fd, events, deadline_ms);
 }
 
+typedef struct drain_out_t {
+    size_t total;
+    pnet_rc_t rc;
+} drain_out_t;
+
+static bool drain_step(const pnet_t *p, unsigned char *scratch, size_t left, drain_out_t *out) {
+    size_t want = left < PNET_DRAIN_CHUNK ? left : PNET_DRAIN_CHUNK;
+    int64_t r = p->sys->recv(p->sys_ctx, p->fd, scratch, want);
+    if (r > 0) {
+        out->total += (size_t)r;
+        return true;
+    }
+    if (r == -EINTR) {
+        return true;
+    }
+    out->rc = r == 0 ? PNET_PEER_CLOSED : (r == -EAGAIN ? PNET_OK : PNET_E_NET);
+    return false;
+}
+
 pnet_rc_t pnet_drain(pnet_t *p, size_t max, size_t *removed) {
     unsigned char scratch[PNET_DRAIN_CHUNK];
-    size_t total = 0;
-    if (p == NULL) {
-        return PNET_E_ARG;
+    if (p == NULL) return PNET_E_ARG;
+    if (p->fd < 0) return PNET_E_CLOSED;
+    drain_out_t out = {0u, PNET_OK};
+    while (out.total < max && drain_step(p, scratch, max - out.total, &out)) {
     }
-    if (p->fd < 0) {
-        return PNET_E_CLOSED;
-    }
-    pnet_rc_t rc = PNET_OK;
-    while (total < max) {
-        size_t want = max - total < PNET_DRAIN_CHUNK ? max - total : PNET_DRAIN_CHUNK;
-        int64_t r = p->sys->recv(p->sys_ctx, p->fd, scratch, want);
-        if (r > 0) {
-            total += (size_t)r;
-        } else if (r == 0) {
-            rc = PNET_PEER_CLOSED;
-            break;
-        } else if (r != -EINTR) {
-            rc = r == -EAGAIN ? PNET_OK : PNET_E_NET;
-            break;
-        }
-    }
-    if (removed != NULL) {
-        *removed = total;
-    }
-    return rc;
+    if (removed != NULL) *removed = out.total;
+    return out.rc;
 }
 
 pnet_rc_t pnet_close(pnet_t *p) {
@@ -317,7 +363,7 @@ static ports_stream_err_t s_write(void *ctx, const void *buf, size_t len) {
 
 static ports_stream_err_t s_read(void *ctx, void *buf, size_t cap, size_t *n) {
     pnet_t *p = ctx;
-    return map_rc(pnet_recv(p, buf, cap, n, p != NULL ? p->deadline_ms : PORTS_NO_DEADLINE));
+    return map_rc(pnet_recv(p, (pnet_room_t){buf, cap}, n, p != NULL ? p->deadline_ms : PORTS_NO_DEADLINE));
 }
 
 static ports_stream_err_t s_close(void *ctx) { return map_rc(pnet_close(ctx)); }

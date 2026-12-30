@@ -81,7 +81,7 @@ bool linelink_kit_start(void) {
 void linelink_kit_reset(void) {
     guard.poisoned = false;
     locked = false;
-    testfit_sure(simfs_init(&linelink_kit.files, disk, sizeof disk, 4, DISK_BYTES));
+    testfit_sure(simfs_init(&linelink_kit.files, (simfs_storage){disk, sizeof disk}, 4, DISK_BYTES));
     simclock_init(&linelink_kit.clock, KIT_START_MS);
     simclock_wall_set(&linelink_kit.clock, 1700000000, 0);
     simrng_seed(&random_source, 42);

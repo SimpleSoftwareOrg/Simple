@@ -52,7 +52,7 @@ laketickets_sides_code laketickets_head_read(laketickets_head *head, core_str_t 
     if (head == NULL || (line.ptr == NULL && line.len > 0)) return LAKETICKETS_SIDES_BROKEN;
     head->project_count = 0;
     if (!core_arena_init(&head->arena, head->bytes, sizeof head->bytes)) return LAKETICKETS_SIDES_BROKEN;
-    if (json_parse(&head->arena, line, &limits, &root, NULL) != JSON_OK) return LAKETICKETS_SIDES_BROKEN;
+    if (json_parse(&head->arena, line, &limits, (json_output_t){&root, NULL}) != JSON_OK) return LAKETICKETS_SIDES_BROKEN;
     if (json_type(root) != JSON_OBJECT || json_len(root) != 2) return LAKETICKETS_SIDES_BROKEN;
     if (!json_get_u64(json_obj_get(root, (core_str_t){"made", 4}), &made)) return LAKETICKETS_SIDES_BROKEN;
     if (!read_projects(head, json_obj_get(root, (core_str_t){"projects", 8}))) return LAKETICKETS_SIDES_BROKEN;

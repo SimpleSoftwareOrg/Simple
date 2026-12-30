@@ -3,7 +3,7 @@
 
 #include <string.h>
 
-enum { JOIN_PARTS_LEAST = 2, TONES_COMPARED = 2 };
+enum { JOIN_PARTS_LEAST = 2, TONES_COMPARED = 2, SEARCH_HALVES = 2 };
 
 enum {
     DRAWNSIGNS_REG_BASE = 0x1F1E6,
@@ -14,7 +14,7 @@ static bool drawnsigns_range_has(const drawnsigns_range *ranges, uint32_t count,
     uint32_t low = 0;
     uint32_t high = count;
     while (low < high) {
-        uint32_t mid = low + (high - low) / 2;
+        uint32_t mid = low + (high - low) / SEARCH_HALVES;
         if (point < ranges[mid].first) {
             high = mid;
         } else if (point > ranges[mid].last) {
@@ -30,7 +30,7 @@ static bool drawnsigns_flag_has(uint32_t key) {
     uint32_t low = 0;
     uint32_t high = drawnsigns_flag_pair_count;
     while (low < high) {
-        uint32_t mid = low + (high - low) / 2;
+        uint32_t mid = low + (high - low) / SEARCH_HALVES;
         if (key < drawnsigns_flag_pairs[mid]) {
             high = mid;
         } else if (key > drawnsigns_flag_pairs[mid]) {
@@ -57,7 +57,7 @@ static const drawnsigns_join_row *drawnsigns_join_find(const drawnsigns_join_que
     uint32_t low = 0;
     uint32_t high = drawnsigns_join_row_count;
     while (low < high) {
-        uint32_t mid = low + (high - low) / 2;
+        uint32_t mid = low + (high - low) / SEARCH_HALVES;
         int order = drawnsigns_join_cmp(query, &drawnsigns_join_rows[mid]);
         if (order < 0) {
             high = mid;
@@ -74,7 +74,7 @@ static const drawnsigns_compose_pair *drawnsigns_compose_find(uint32_t base, uin
     uint32_t low = 0;
     uint32_t high = drawnsigns_compose_pair_count;
     while (low < high) {
-        uint32_t mid = low + (high - low) / 2;
+        uint32_t mid = low + (high - low) / SEARCH_HALVES;
         const drawnsigns_compose_pair *pair = &drawnsigns_compose_pairs[mid];
         if (base < pair->base || (base == pair->base && mark < pair->mark)) {
             high = mid;

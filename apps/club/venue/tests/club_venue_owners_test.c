@@ -29,7 +29,7 @@ static const char sixty_five[] = "owner.with.a.long.local.part.of.many.letters@e
 static secrets_rc owners_load(const char *text) {
     core_buf_t why;
     ports_kfs_t files;
-    if (!simfs_init(&disk, disk_memory, sizeof disk_memory, DISK_FILES, DISK_DATA)) return SECRETS_E_ARG;
+    if (!simfs_init(&disk, (simfs_storage){disk_memory, sizeof disk_memory}, DISK_FILES, DISK_DATA)) return SECRETS_E_ARG;
     files = simfs_port(&disk);
     if (files.ops->replace(files.ctx, core_str_from_cstr("credentials"), text, strlen(text), 0600) != PORTS_KFS_OK) {
         return SECRETS_E_ARG;

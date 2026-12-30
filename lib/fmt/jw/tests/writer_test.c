@@ -23,31 +23,43 @@ static void fresh(ctest_t *t) {
 
 static bool out_is(const char *want) { return core_str_eq(core_buf_str(&g_b), core_str_from_cstr(want)); }
 
-/* Mini interpreter: one op per character.
- *  O/o begin/end object   A/a begin/end array   k/K/q key "k" / "K" / "\n"
- *  s string "s"   e string "\n"   m string "e-acute"   z string `"\`   i int 1   j int -1   u u64 2
- *  t true   f false   n null */
+static void play_container(json_writer_t *w, char op) {
+    if (op == 'O') json_w_begin_object(w);
+    else if (op == 'o') json_w_end_object(w);
+    else if (op == 'A') json_w_begin_array(w);
+    else if (op == 'a') json_w_end_array(w);
+}
+
+static bool play_key_or_str(json_writer_t *w, char op) {
+    static const struct { char op; bool key; const char *text; size_t len; } map[] = {
+        {'k', true, "k", 1}, {'K', true, "K", 1}, {'q', true, "\n", 1},
+        {'s', false, "s", 1}, {'e', false, "\n", 1}, {'m', false, "\xc3\xa9", 2}, {'z', false, "\"\\", 2}
+    };
+    for (size_t i = 0; i < sizeof map / sizeof map[0]; i++) {
+        if (map[i].op == op) {
+            core_str_t s = {map[i].text, map[i].len};
+            if (map[i].key) json_w_key(w, s);
+            else json_w_string(w, s);
+            return true;
+        }
+    }
+    return false;
+}
+
+static void play_scalar(json_writer_t *w, char op) {
+    if (play_key_or_str(w, op)) return;
+    if (op == 'i') json_w_i64(w, 1);
+    else if (op == 'j') json_w_i64(w, -1);
+    else if (op == 'u') json_w_u64(w, 2);
+    else if (op == 't') json_w_bool(w, true);
+    else if (op == 'f') json_w_bool(w, false);
+    else json_w_null(w);
+}
+
 static void play(json_writer_t *w, const char *ops) {
     for (; *ops != '\0'; ops++) {
-        switch (*ops) {
-        case 'O': json_w_begin_object(w); break;
-        case 'o': json_w_end_object(w); break;
-        case 'A': json_w_begin_array(w); break;
-        case 'a': json_w_end_array(w); break;
-        case 'k': json_w_key(w, LIT("k")); break;
-        case 'K': json_w_key(w, LIT("K")); break;
-        case 'q': json_w_key(w, LIT("\n")); break;
-        case 's': json_w_string(w, LIT("s")); break;
-        case 'e': json_w_string(w, LIT("\n")); break;
-        case 'm': json_w_string(w, LIT("\xc3\xa9")); break;
-        case 'z': json_w_string(w, LIT("\"\\")); break;
-        case 'i': json_w_i64(w, 1); break;
-        case 'j': json_w_i64(w, -1); break;
-        case 'u': json_w_u64(w, 2); break;
-        case 't': json_w_bool(w, true); break;
-        case 'f': json_w_bool(w, false); break;
-        default: json_w_null(w); break;
-        }
+        if (*ops == 'O' || *ops == 'o' || *ops == 'A' || *ops == 'a') play_container(w, *ops);
+        else play_scalar(w, *ops);
     }
 }
 
@@ -334,31 +346,33 @@ static void t_depth_limit_of_64(ctest_t *t) {
     }
 }
 
+static void check_overflow_cap(ctest_t *t, const char *prog, size_t len, size_t cap) {
+    char small[64];
+    core_buf_t b;
+    json_writer_t w;
+    CHECK(t, core_buf_init(&b, small, cap));
+    CHECK(t, json_w_init(&w, &b));
+    play(&w, prog);
+    if (cap == len + 1) {
+        CHECK(t, json_w_ok(&w));
+        CHECK(t, json_w_done(&w));
+        CHECK(t, !core_buf_overflow(&b));
+        CHECK_EQ_U64(t, core_buf_len(&b), len);
+        return;
+    }
+    CHECK(t, !json_w_ok(&w));
+    CHECK(t, !json_w_done(&w));
+    CHECK(t, core_buf_overflow(&b));
+}
+
 static void t_buffer_overflow_boundaries(ctest_t *t) {
     static const char *const progs[] = {"n", "Okio", "OkAiutfnao", "Asemza", "Oqio", "e", "AOkioOKuoa"};
-    size_t p;
-    for (p = 0; p < sizeof progs / sizeof progs[0]; p++) {
-        size_t len, cap;
+    for (size_t p = 0; p < sizeof progs / sizeof progs[0]; p++) {
         fresh(t);
         play(&g_w, progs[p]);
         CHECK(t, json_w_done(&g_w));
-        len = core_buf_len(&g_b);
-        for (cap = 0; cap <= len + 1; cap++) {
-            char small[64];
-            core_buf_t b;
-            json_writer_t w;
-            CHECK(t, core_buf_init(&b, small, cap));
-            CHECK(t, json_w_init(&w, &b));
-            play(&w, progs[p]);
-            if (cap == len + 1) {
-                CHECK(t, json_w_ok(&w) && json_w_done(&w) && !core_buf_overflow(&b));
-                CHECK_EQ_U64(t, core_buf_len(&b), len);
-            } else {
-                CHECK(t, !json_w_ok(&w));
-                CHECK(t, !json_w_done(&w));
-                CHECK(t, core_buf_overflow(&b));
-            }
-        }
+        size_t len = core_buf_len(&g_b);
+        for (size_t cap = 0; cap <= len + 1; cap++) check_overflow_cap(t, progs[p], len, cap);
     }
 }
 
@@ -397,205 +411,11 @@ static void t_null_writer_is_harmless(ctest_t *t) {
     CHECK(t, json_w_done(&g_w));
 }
 
-/* ---- number text as a value, refused states, slice ends (cases added for the mutant findings) ---- */
-
-static void num_text(json_writer_t *w, const char *text) { json_w_number_text(w, (core_str_t){text, strlen(text)}); }
-
-/* One op per character: those of play(), plus N = number text "12". */
-static void step(json_writer_t *w, char op) {
-    if (op == 'N') {
-        num_text(w, "12");
-    } else {
-        char one[2] = {op, '\0'};
-        play(w, one);
-    }
-}
-
-static void t_number_text_as_a_value(ctest_t *t) {
-    static const struct { const char *ops; const char *out; } c[] = {
-        {"", "12"}, {"A", "[12"}, {"Ai", "[1,12"}, {"Aii", "[1,1,12"}, {"AN", "[12,12"}, {"AA", "[[12"},
-        {"AAa", "[[],12"}, {"AOo", "[{},12"}, {"Ok", "{\"k\":12"}, {"OkiK", "{\"k\":1,\"K\":12"}, {"AOk", "[{\"k\":12"},
-    };
-    size_t i;
-    for (i = 0; i < sizeof c / sizeof c[0]; i++) {
-        const char *ops = c[i].ops;
-        fresh(t);
-        for (; *ops != '\0'; ops++) {
-            step(&g_w, *ops);
-        }
-        num_text(&g_w, "12");
-        CHECK(t, json_w_ok(&g_w));
-        CHECK_EQ_STR(t, core_buf_cstr(&g_b), c[i].out);
-    }
-}
-
-static void t_number_text_root_and_what_follows(ctest_t *t) {
-    fresh(t);
-    CHECK(t, !json_w_done(&g_w));
-    num_text(&g_w, "-0.5e+10");
-    CHECK(t, json_w_ok(&g_w));
-    CHECK(t, json_w_done(&g_w));           /* a root number text completes the document */
-    CHECK_EQ_STR(t, core_buf_cstr(&g_b), "-0.5e+10");
-    num_text(&g_w, "1");                   /* a second root value is refused and writes nothing */
-    CHECK(t, !json_w_ok(&g_w));
-    CHECK(t, !json_w_done(&g_w));
-    CHECK_EQ_STR(t, core_buf_cstr(&g_b), "-0.5e+10");
-    fresh(t);                              /* inside containers: separators, then closing */
-    play(&g_w, "A");
-    num_text(&g_w, "1");
-    num_text(&g_w, "2.5e3");
-    json_w_i64(&g_w, 3);
-    num_text(&g_w, "-0");
-    play(&g_w, "a");
-    CHECK(t, json_w_done(&g_w));
-    CHECK_EQ_STR(t, core_buf_cstr(&g_b), "[1,2.5e3,3,-0]");
-    fresh(t);
-    play(&g_w, "Ok");
-    num_text(&g_w, "7");
-    play(&g_w, "K");
-    num_text(&g_w, "8");
-    play(&g_w, "o");
-    CHECK(t, json_w_done(&g_w));
-    CHECK_EQ_STR(t, core_buf_cstr(&g_b), "{\"k\":7,\"K\":8}");
-    fresh(t);                              /* after key + number text a second value needs a new key */
-    play(&g_w, "Ok");
-    num_text(&g_w, "7");
-    CHECK(t, json_w_ok(&g_w));
-    CHECK(t, !json_w_done(&g_w));
-    num_text(&g_w, "8");
-    CHECK(t, !json_w_ok(&g_w));
-    CHECK_EQ_STR(t, core_buf_cstr(&g_b), "{\"k\":7");
-    fresh(t);                              /* closing an object whose last value is number text */
-    play(&g_w, "Ok");
-    num_text(&g_w, "7");
-    play(&g_w, "o");
-    CHECK(t, json_w_done(&g_w));
-    fresh(t);                              /* a key right after number text is a key, not a refusal */
-    play(&g_w, "Ok");
-    num_text(&g_w, "7");
-    play(&g_w, "k");
-    CHECK(t, json_w_ok(&g_w));
-    CHECK_EQ_STR(t, core_buf_cstr(&g_b), "{\"k\":7,\"k\":");
-}
-
-/* Runs `setup`, then one more op; the op must be refused: nothing written, depth and root flag as before, error. */
-static void refuse_case(ctest_t *t, const char *setup, char op) {
-    char snap[64];
-    size_t n, depth;
-    bool root;
-    fresh(t);
-    for (; *setup != '\0'; setup++) {
-        step(&g_w, *setup);
-    }
-    CHECK(t, json_w_ok(&g_w));
-    n = core_buf_len(&g_b);
-    CHECK(t, n < sizeof snap);
-    memcpy(snap, core_buf_cstr(&g_b), n);
-    depth = g_w.depth;
-    root = g_w.root_done;
-    step(&g_w, op);
-    CHECK(t, !json_w_ok(&g_w));
-    CHECK(t, !json_w_done(&g_w));
-    CHECK_EQ_U64(t, core_buf_len(&g_b), n);
-    CHECK_EQ_MEM(t, core_buf_cstr(&g_b), n, snap, n);
-    CHECK_EQ_U64(t, g_w.depth, depth);
-    CHECK_EQ_U64(t, g_w.root_done, root);
-}
-
-static void t_refused_values_write_nothing(ctest_t *t) {
-    static const char *const roots[] = {"n", "i", "s", "t", "N", "Aa", "Oo"};
-    static const char *const nokey[] = {"O", "Oki", "OkAa", "AOki", "OkN"};
-    static const char ops[] = "tfijusemznAON";
-    size_t i, j;
-    for (i = 0; i < sizeof roots / sizeof roots[0]; i++) {
-        for (j = 0; ops[j] != '\0'; j++) {
-            refuse_case(t, roots[i], ops[j]);   /* a second root value */
-        }
-    }
-    for (i = 0; i < sizeof nokey / sizeof nokey[0]; i++) {
-        for (j = 0; ops[j] != '\0'; j++) {
-            refuse_case(t, nokey[i], ops[j]);   /* an object value without a key */
-        }
-    }
-}
-
-/* The slice is followed in memory by more plain bytes: only the length may decide where the text ends. */
-static void t_string_and_key_end_at_the_length(ctest_t *t) {
-    static const char back[] = "abcdefgh";
-    static const char esc[] = "ab\"cd\\ef\n";
-    size_t n;
-    for (n = 0; n <= 7; n++) {
-        char want[16] = "\"";
-        memcpy(want + 1, back, n);
-        want[n + 1] = '"';
-        fresh(t);
-        json_w_string(&g_w, (core_str_t){back, n});
-        CHECK(t, json_w_done(&g_w));
-        CHECK_EQ_U64(t, core_buf_len(&g_b), n + 2);
-        CHECK_EQ_MEM(t, core_buf_cstr(&g_b), n + 2, want, n + 2);
-        fresh(t);
-        json_w_begin_object(&g_w);
-        json_w_key(&g_w, (core_str_t){back, n});
-        CHECK(t, json_w_ok(&g_w));
-        CHECK_EQ_U64(t, core_buf_len(&g_b), n + 4);
-        CHECK_EQ_MEM(t, core_buf_cstr(&g_b) + 1, n + 2, want, n + 2);
-    }
-    fresh(t);   /* a slice that stops right after an escaped byte, and one that stops inside a plain run */
-    json_w_string(&g_w, (core_str_t){esc, 3});
-    CHECK_EQ_STR(t, core_buf_cstr(&g_b), "\"ab\\\"\"");
-    fresh(t);
-    json_w_string(&g_w, (core_str_t){esc, 5});
-    CHECK_EQ_STR(t, core_buf_cstr(&g_b), "\"ab\\\"cd\"");
-    fresh(t);
-    json_w_string(&g_w, (core_str_t){esc, 6});
-    CHECK_EQ_STR(t, core_buf_cstr(&g_b), "\"ab\\\"cd\\\\\"");
-    fresh(t);
-    json_w_string(&g_w, (core_str_t){esc, 8});
-    CHECK_EQ_STR(t, core_buf_cstr(&g_b), "\"ab\\\"cd\\\\ef\"");
-}
-
-/* A multi-byte sequence at the end of the input: complete is valid, short by one or more bytes is an error, even
- * though the bytes that would complete it follow in memory. A plain prefix puts the sequence at a non-zero offset. */
-static void t_utf8_sequence_at_the_end(ctest_t *t) {
-    static const char two[] = "abc\xc3\xa9zzzz";
-    static const char three[] = "abc\xe2\x82\xac" "zzzz";
-    static const char four[] = "abc\xf0\x9f\x98\x80" "zzzz";
-    static const struct { const char *p; size_t seq; } c[] = {{two, 2}, {three, 3}, {four, 4}};
-    size_t i, cut;
-    for (i = 0; i < 3; i++) {
-        for (cut = 0; cut < c[i].seq; cut++) {   /* cut = bytes of the sequence missing from the end */
-            size_t len = 3 + c[i].seq - cut;
-            if (cut == 0) {
-                char want[16] = "\"";
-                memcpy(want + 1, c[i].p, len);
-                want[len + 1] = '"';
-                fresh(t);
-                json_w_string(&g_w, (core_str_t){c[i].p, len});
-                CHECK(t, json_w_done(&g_w));
-                CHECK_EQ_MEM(t, core_buf_cstr(&g_b), len + 2, want, len + 2);
-                fresh(t);
-                json_w_begin_object(&g_w);
-                json_w_key(&g_w, (core_str_t){c[i].p, len});
-                CHECK(t, json_w_ok(&g_w));
-                continue;
-            }
-            fresh(t);
-            json_w_begin_array(&g_w);
-            json_w_string(&g_w, (core_str_t){c[i].p, len});
-            CHECK(t, !json_w_ok(&g_w));
-            CHECK_EQ_STR(t, core_buf_cstr(&g_b), "[");
-            fresh(t);
-            json_w_string(&g_w, (core_str_t){c[i].p, len});
-            CHECK(t, !json_w_ok(&g_w));
-            CHECK_EQ_U64(t, core_buf_len(&g_b), 0);
-            fresh(t);
-            json_w_begin_object(&g_w);
-            json_w_key(&g_w, (core_str_t){c[i].p, len});
-            CHECK(t, !json_w_ok(&g_w));
-            CHECK_EQ_STR(t, core_buf_cstr(&g_b), "{");
-        }
-    }
-}
+void jw_test_number_text_as_a_value(ctest_t *t);
+void jw_test_number_text_root_and_what_follows(ctest_t *t);
+void jw_test_refused_values_write_nothing(ctest_t *t);
+void jw_test_string_and_key_end_at_the_length(ctest_t *t);
+void jw_test_utf8_sequence_at_the_end(ctest_t *t);
 
 CTEST_SUITE("writer",
     {"scalars", t_scalars},
@@ -616,8 +436,8 @@ CTEST_SUITE("writer",
     {"buffer_overflow_boundaries", t_buffer_overflow_boundaries},
     {"init_rejects_null", t_init_rejects_null},
     {"null_writer_is_harmless", t_null_writer_is_harmless},
-    {"number_text_as_a_value", t_number_text_as_a_value},
-    {"number_text_root_and_what_follows", t_number_text_root_and_what_follows},
-    {"refused_values_write_nothing", t_refused_values_write_nothing},
-    {"string_and_key_end_at_the_length", t_string_and_key_end_at_the_length},
-    {"utf8_sequence_at_the_end", t_utf8_sequence_at_the_end})
+    {"number_text_as_a_value", jw_test_number_text_as_a_value},
+    {"number_text_root_and_what_follows", jw_test_number_text_root_and_what_follows},
+    {"refused_values_write_nothing", jw_test_refused_values_write_nothing},
+    {"string_and_key_end_at_the_length", jw_test_string_and_key_end_at_the_length},
+    {"utf8_sequence_at_the_end", jw_test_utf8_sequence_at_the_end})

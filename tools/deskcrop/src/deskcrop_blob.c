@@ -54,8 +54,7 @@ bool deskcrop_store_blob(deskcrop_work *work, const char *directory_path,
     if (!deskcrop_access_output_dir(directory_path, error)) {
         return false;
     }
-    if (posix_fs_open(&directory, &posix_fs_sys_libc, NULL, directory_path,
-                      (uint16_t)0700u) != PORTS_KFS_OK) {
+    if (posix_fs_open(&directory, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){directory_path, (uint16_t)0700u}) != PORTS_KFS_OK) {
         return deskcrop_fail(error, "output directory is not a directory");
     }
     files = posix_fs_port(&directory);

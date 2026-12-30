@@ -16,12 +16,25 @@ uint64_t fleetsim_own_ms(fleetsim *fleet, uint16_t host) {
     return clock.ops->now_ms(clock.ctx);
 }
 
-bool fleetsim_send(fleetsim *fleet, netsim_path path, uint32_t len) {
+static void send_frame(fleetsim *fleet, netsim_path path, uint32_t len, bool *sent) {
+    bool ok;
     fleet->sent.path = path;
     fleet->sent.len = len;
     fleetsim_tell(fleet, &(fleetsim_note){.what = FLEETSIM_SENT, .host = path.from, .number = path.into, .bytes = fleet->sent.bytes,
                                           .len = len});
-    return netsim_send(&fleet->net, &fleet->sent, fleet->world_ms) == NETSIM_OK;
+    ok = netsim_send(&fleet->net, &fleet->sent, fleet->world_ms) == NETSIM_OK;
+    if (!ok) fleet->refused_sends++;
+    if (sent != NULL) *sent = ok;
+}
+
+bool fleetsim_send(fleetsim *fleet, netsim_path path, uint32_t len) {
+    bool sent = false;
+    send_frame(fleet, path, len, &sent);
+    return sent;
+}
+
+void fleetsim_send_counted(fleetsim *fleet, netsim_path path, uint32_t len) {
+    send_frame(fleet, path, len, NULL);
 }
 
 void fleetsim_kill(fleetsim *fleet, uint16_t host) {
@@ -39,15 +52,26 @@ void fleetsim_fail(fleetsim *fleet, uint16_t host) {
     fleetsim_kill(fleet, host);
 }
 
-bool fleetsim_start(fleetsim *fleet, uint16_t host) {
+static void open_host(fleetsim *fleet, uint16_t host, bool *opened) {
     bool good;
-    if (host >= fleet->setup.hosts || is_up(fleet, host) || !machinesim_runs(&fleet->machines[host])) return false;
     fleetsim_tell(fleet, &(fleetsim_note){.what = FLEETSIM_OPENED, .host = host, .number = fleet->machines[host].boot});
     fleetsim_enter(fleet, host);
     good = host == FLEETSIM_HEAD ? fleetsim_head_open(fleet) : fleetsim_node_open(&fleet->nodes[host]);
     if (!good) fleetsim_fail(fleet, host);
     fleetsim_leave(fleet, host);
-    return good;
+    if (opened != NULL) *opened = good;
+}
+
+bool fleetsim_start(fleetsim *fleet, uint16_t host) {
+    bool opened = false;
+    if (host >= fleet->setup.hosts || is_up(fleet, host) || !machinesim_runs(&fleet->machines[host])) return false;
+    open_host(fleet, host, &opened);
+    return opened;
+}
+
+void fleetsim_start_or_fail(fleetsim *fleet, uint16_t host) {
+    if (host >= fleet->setup.hosts || is_up(fleet, host) || !machinesim_runs(&fleet->machines[host])) return;
+    open_host(fleet, host, NULL);
 }
 
 static bool make_machine(fleetsim *fleet, uint16_t host, const simrng_t *root) {

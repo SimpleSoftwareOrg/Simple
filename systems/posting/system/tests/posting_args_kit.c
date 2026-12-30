@@ -24,7 +24,7 @@ const char *posting_args_kit_schema(uint16_t slot, uint16_t tool) {
 static const json_value_t *args_kit_parse(core_arena_t *arena, const char *text) {
     const json_value_t *root = NULL;
     size_t offset = 0;
-    return json_parse(arena, core_str_from_cstr(text), NULL, &root, &offset) == JSON_OK ? root : NULL;
+    return json_parse(arena, core_str_from_cstr(text), NULL, (json_output_t){&root, &offset}) == JSON_OK ? root : NULL;
 }
 
 static bool args_kit_all_named(const json_value_t *given, const json_value_t *named) {

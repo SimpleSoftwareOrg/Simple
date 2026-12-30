@@ -112,7 +112,7 @@ static void test_weigh(ctest_t *test, uint32_t block, test_weight *page) {
     screenweight weight = {0};
     const json_value_t *data = NULL;
     const screendoc *doc = test_checked(test_blocks[block]);
-    CHECK(test, doc != NULL && json_parse(&test_arena, core_str_from_cstr(test_three[block]), NULL, &data, NULL) == JSON_OK);
+    CHECK(test, doc != NULL && json_parse(&test_arena, core_str_from_cstr(test_three[block]), NULL, (json_output_t){&data, NULL}) == JSON_OK);
     const screendoc_feed feed = {.data = data, .rows = {3, 3, 3}};
     for (uint32_t part = 0; doc != NULL && part < doc->part_count; part++) CHECK(test, screenweight_add(&weight, doc->parts[part].value));
     page->parts += test_doc.part_count;
@@ -294,7 +294,7 @@ static void t_ten_posts_of_each_list_fit_the_page_weight(ctest_t *test) {
     for (uint32_t index = 0; index < 3; index++) {
         const json_value_t *data = NULL;
         const screendoc *doc = test_checked(lists[index]);
-        CHECK(test, doc != NULL && json_parse(&test_arena, core_str_from_cstr(ten), NULL, &data, NULL) == JSON_OK);
+        CHECK(test, doc != NULL && json_parse(&test_arena, core_str_from_cstr(ten), NULL, (json_output_t){&data, NULL}) == JSON_OK);
         const screendoc_feed feed = {.data = data, .rows = {10, 10, 10}};
         CHECK(test, screendoc_drawn(&test_doc, &feed) <= SCREENDOC_DRAWN_MAX);
         total_kept += test_kept_of(lists[index]);
@@ -464,7 +464,7 @@ static void fday_check_long_name(ctest_t *test, const fday_row_ids *ids, bool na
                    fday_long_name);
     test_narrow = narrow;
     const screendoc *doc = test_checked(ids->block);
-    CHECK(test, doc != NULL && json_parse(&test_arena, core_str_from_cstr(fday_long_payload), NULL, &data, NULL) == JSON_OK);
+    CHECK(test, doc != NULL && json_parse(&test_arena, core_str_from_cstr(fday_long_payload), NULL, (json_output_t){&data, NULL}) == JSON_OK);
     const screendoc_feed feed = {.data = data, .rows = {1, 0, 0}};
     CHECK(test, screendoc_drawn(&test_doc, &feed) <= SCREENDOC_DRAWN_MAX);
     const json_value_t *row = test_part(doc, ids->row);

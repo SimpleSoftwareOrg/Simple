@@ -129,7 +129,7 @@ static int64_t straykit_read_text(void *ctx, const char *path, char *into, size_
 const hwread_ops straykit_reading = {.read_text = straykit_read_text};
 
 ports_kfs_t straykit_folder(void) {
-    straykit_require(simfs_init(&kit_files, kit_storage, sizeof kit_storage, KIT_FILES, KIT_BYTES));
+    straykit_require(simfs_init(&kit_files, (simfs_storage){kit_storage, sizeof kit_storage}, KIT_FILES, KIT_BYTES));
     return straykit_again();
 }
 

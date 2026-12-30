@@ -28,7 +28,7 @@ void mserve_body_read(mserve *driver, uint32_t index) {
     while (slot->received < slot->request.body_bytes) {
         size_t got = 0;
         size_t room = slot->request.body_bytes - slot->received;
-        plis_rc_t heard = plis_recv(driver->config.listener, index, slot->window.bytes + slot->received, room, &got);
+        plis_rc_t heard = plis_recv(driver->config.listener, index, (plis_room_t){slot->window.bytes + slot->received, room}, &got);
         if (heard == PLIS_AGAIN) return;
         if (heard != PLIS_OK || got == 0 || got > room) {
             mserve_close(driver, index);

@@ -37,7 +37,7 @@ static const same_piece same_pieces[] = {
 static same_answer same_ours(const same_input *input, const unsigned char *bytes, char *into) {
     same_answer answer = {.result = {.end = SAME_MARK, .out_len = SAME_MARK, .err = SAME_MARK}};
     jstr_span_t span = {.s = bytes, .n = input->length};
-    answer.error = jstr_decode(span, input->start, input->max, into, &answer.result);
+    answer.error = jstr_decode(span, input->start, input->max, (jstr_output_t){into, &answer.result});
     return answer;
 }
 

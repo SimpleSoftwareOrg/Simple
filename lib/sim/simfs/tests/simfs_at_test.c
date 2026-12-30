@@ -35,7 +35,7 @@ static core_str_t S(const char *c) {
 static void rig(ctest_t *t) {
     size_t b = simfs_storage_bytes(NF, DCAP);
     CHECK(t, b > 0 && b <= sizeof g_raw);
-    CHECK(t, simfs_init(&g_fs, g_raw, b, NF, DCAP));
+    CHECK(t, simfs_init(&g_fs, (simfs_storage){g_raw, b}, NF, DCAP));
     g_k = simfs_port(&g_fs);
 }
 
@@ -50,33 +50,44 @@ static ports_kfs_err_t at(const char *nm, uint64_t off, size_t cap, size_t *n) {
     return g_k.ops->read_at(g_k.ctx, S(nm), off, g_buf, cap, n);
 }
 
-/* Window check: OK, n == want_n, bytes == data[off..off+want_n), and every byte after n untouched. */
-static void window(ctest_t *t, const char *nm, uint64_t off, size_t cap, const void *data, size_t want_n) {
+typedef struct window_expect {
+    uint64_t off;
+    size_t cap;
+    const void *data;
+    size_t want_n;
+} window_expect;
+
+static void window(ctest_t *t, const char *nm, window_expect expect) {
     size_t n = 0;
-    CHECK_EQ_I64(t, at(nm, off, cap, &n), E_OK);
-    CHECK_EQ_U64(t, n, want_n);
-    if (n == want_n && want_n > 0) {
-        CHECK_EQ_MEM(t, g_buf, want_n, (const unsigned char *)data + off, want_n);
+    CHECK_EQ_I64(t, at(nm, expect.off, expect.cap, &n), E_OK);
+    CHECK_EQ_U64(t, n, expect.want_n);
+    if (n == expect.want_n && expect.want_n > 0) {
+        CHECK_EQ_MEM(t, g_buf, expect.want_n, (const unsigned char *)expect.data + expect.off, expect.want_n);
     }
-    for (size_t i = want_n; i < want_n + 8u; i++) {
+    for (size_t i = expect.want_n; i < expect.want_n + 8u; i++) {
         CHECK_EQ_U64(t, g_buf[i], SENT);
     }
+}
+
+static void check_win(ctest_t *t, const char *nm, uint64_t off, window_expect rest) {
+    rest.off = off;
+    window(t, nm, rest);
 }
 
 static void t_window_basics(ctest_t *t) {
     const char *d = "0123456789";
     rig(t);
     CHECK_EQ_I64(t, put("k", d, 10), E_OK);
-    window(t, "k", 0, 4, d, 4);   /* offset 0, cap smaller than the file */
-    window(t, "k", 3, 4, d, 4);   /* middle */
-    window(t, "k", 0, 1, d, 1);   /* cap 1 */
-    window(t, "k", 9, 1, d, 1);   /* the last byte: control for the at-size case */
-    window(t, "k", 8, 4, d, 2);   /* cap larger than the remainder: short, OK */
-    window(t, "k", 0, 10, d, 10); /* cap == size */
-    window(t, "k", 0, 11, d, 10); /* cap > size */
-    window(t, "k", 5, 5, d, 5);   /* cap == remainder */
-    window(t, "k", 5, 6, d, 5);   /* cap == remainder + 1 */
-    window(t, "k", 5, 4, d, 4);   /* cap == remainder - 1 */
+    check_win(t, "k", 0, (window_expect){.cap = 4, .data = d, .want_n = 4});
+    check_win(t, "k", 3, (window_expect){.cap = 4, .data = d, .want_n = 4});
+    check_win(t, "k", 0, (window_expect){.cap = 1, .data = d, .want_n = 1});
+    check_win(t, "k", 9, (window_expect){.cap = 1, .data = d, .want_n = 1});
+    check_win(t, "k", 8, (window_expect){.cap = 4, .data = d, .want_n = 2});
+    check_win(t, "k", 0, (window_expect){.cap = 10, .data = d, .want_n = 10});
+    check_win(t, "k", 0, (window_expect){.cap = 11, .data = d, .want_n = 10});
+    check_win(t, "k", 5, (window_expect){.cap = 5, .data = d, .want_n = 5});
+    check_win(t, "k", 5, (window_expect){.cap = 6, .data = d, .want_n = 5});
+    check_win(t, "k", 5, (window_expect){.cap = 4, .data = d, .want_n = 4});
 }
 
 static void t_offset_at_and_past_the_size(ctest_t *t) {
@@ -84,14 +95,14 @@ static void t_offset_at_and_past_the_size(ctest_t *t) {
     size_t n;
     rig(t);
     CHECK_EQ_I64(t, put("k", d, 10), E_OK);
-    window(t, "k", 9, 4, d, 1);  /* control: one byte before the end still reads */
-    window(t, "k", 10, 4, d, 0); /* at the size: OK, 0 bytes, *n written */
-    window(t, "k", 11, 4, d, 0);
-    window(t, "k", 4096, 4, d, 0);
-    window(t, "k", 0xffffffffull, 4, d, 0);
-    window(t, "k", 0x100000000ull, 4, d, 0);
-    window(t, "k", UINT64_MAX, 4, d, 0);
-    window(t, "k", UINT64_MAX, 1, d, 0);
+    window(t, "k", (window_expect){9, 4, d, 1});
+    window(t, "k", (window_expect){10, 4, d, 0});
+    window(t, "k", (window_expect){11, 4, d, 0});
+    window(t, "k", (window_expect){4096, 4, d, 0});
+    window(t, "k", (window_expect){0xffffffffull, 4, d, 0});
+    window(t, "k", (window_expect){0x100000000ull, 4, d, 0});
+    window(t, "k", (window_expect){UINT64_MAX, 4, d, 0});
+    window(t, "k", (window_expect){UINT64_MAX, 1, d, 0});
     CHECK_EQ_I64(t, at("k", 10, 4, &n), E_OK);
     CHECK_EQ_U64(t, n, 0);
 }
@@ -100,10 +111,10 @@ static void t_empty_file(ctest_t *t) {
     size_t n;
     rig(t);
     CHECK_EQ_I64(t, put("e", "", 0), E_OK);
-    CHECK_EQ_I64(t, put("k", "x", 1), E_OK); /* control: a one-byte file reads */
-    window(t, "k", 0, 4, "x", 1);
-    window(t, "e", 0, 4, "", 0);
-    window(t, "e", 1, 4, "", 0);
+    CHECK_EQ_I64(t, put("k", "x", 1), E_OK);
+    window(t, "k", (window_expect){0, 4, "x", 1});
+    window(t, "e", (window_expect){0, 4, "", 0});
+    window(t, "e", (window_expect){1, 4, "", 0});
     CHECK_EQ_I64(t, at("e", 0, 4, &n), E_OK);
     CHECK_EQ_U64(t, n, 0);
 }
@@ -176,7 +187,7 @@ static void t_arg_errors(ctest_t *t) {
     CHECK_EQ_I64(t, g_k.ops->read_at(g_k.ctx, S("k"), 0, g_buf, (size_t)SIMFS_MAX_IO + 1u, &n), E_ARG);
     CHECK_EQ_U64(t, n, 99u);
     CHECK_EQ_U64(t, g_buf[0], SENT);
-    window(t, "k", 0, 4, "abc", 3); /* control: the same call with valid arguments */
+    window(t, "k", (window_expect){0, 4, "abc", 3});
 }
 
 static void t_last_4096_bytes_window(ctest_t *t) {
@@ -188,13 +199,13 @@ static void t_last_4096_bytes_window(ctest_t *t) {
     }
     CHECK_EQ_I64(t, put("day", g_big, BIGN), E_OK);
     off = BIGN - 4096u;
-    window(t, "day", off, 4096, g_big, 4096);
-    window(t, "day", off, 8192, g_big, 4096);   /* a bigger buffer still gets only the tail */
-    window(t, "day", off - 1u, 4096, g_big, 4096);
-    window(t, "day", off + 1u, 4096, g_big, 4095);
-    window(t, "day", 0, 4096, g_big, 4096);     /* the head */
-    window(t, "day", 4096, 4096, g_big, 4096);  /* the next block */
-    window(t, "day", 8192, 4096, g_big, 1808);  /* the partial last block */
+    window(t, "day", (window_expect){off, 4096, g_big, 4096});
+    window(t, "day", (window_expect){off, 8192, g_big, 4096});
+    window(t, "day", (window_expect){off - 1u, 4096, g_big, 4096});
+    window(t, "day", (window_expect){off + 1u, 4096, g_big, 4095});
+    window(t, "day", (window_expect){0, 4096, g_big, 4096});
+    window(t, "day", (window_expect){4096, 4096, g_big, 4096});
+    window(t, "day", (window_expect){8192, 4096, g_big, 1808});
     /* the whole file in two reads equals read_all */
     CHECK_EQ_I64(t, at("day", 0, 5000, &n), E_OK);
     CHECK_EQ_U64(t, n, 5000);
@@ -259,7 +270,7 @@ static void t_sees_replace_append_remove(ctest_t *t) {
     size_t n;
     rig(t);
     CHECK_EQ_I64(t, put("k", "AAAAAAAA", 8), E_OK);
-    window(t, "k", 2, 4, "AAAAAAAA", 4);
+    window(t, "k", (window_expect){2, 4, "AAAAAAAA", 4});
     CHECK_EQ_I64(t, put("k", "BBBB", 4), E_OK); /* a shorter replacement: no bytes of the old version */
     CHECK_EQ_I64(t, at("k", 2, 8, &n), E_OK);
     CHECK_EQ_U64(t, n, 2);
@@ -278,10 +289,10 @@ static void t_keys_are_independent(ctest_t *t) {
     rig(t);
     CHECK_EQ_I64(t, put("a", "aaaa", 4), E_OK);
     CHECK_EQ_I64(t, put("b", "bbbbbb", 6), E_OK);
-    window(t, "a", 1, 8, "aaaa", 3);
-    window(t, "b", 1, 8, "bbbbbb", 5);
-    window(t, "a", 4, 8, "aaaa", 0);
-    window(t, "b", 4, 8, "bbbbbb", 2);
+    window(t, "a", (window_expect){1, 8, "aaaa", 3});
+    window(t, "b", (window_expect){1, 8, "bbbbbb", 5});
+    window(t, "a", (window_expect){4, 8, "aaaa", 0});
+    window(t, "b", (window_expect){4, 8, "bbbbbb", 2});
 }
 
 CTEST_SUITE("simfs_read_at",

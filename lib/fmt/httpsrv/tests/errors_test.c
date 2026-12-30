@@ -9,9 +9,10 @@ static httpsrv_req_t g_req;
 
 static httpsrv_rc_t parse_bytes(const char *text, size_t len, size_t max_body) {
     size_t used = 99;
+    httpsrv_input_t input = {g_buf, len, max_body};
     memcpy(g_buf, text, len);
     memcpy(g_copy, text, len);
-    httpsrv_rc_t rc = httpsrv_parse(g_buf, len, max_body, &g_req, &used);
+    httpsrv_rc_t rc = httpsrv_parse(&input, &g_req, &used);
     return used == 0 && memcmp(g_buf, g_copy, len) == 0 ? rc : HTTPSRV_DONE;
 }
 

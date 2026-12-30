@@ -6,7 +6,7 @@ _Static_assert(sizeof "application.try" == MARK_NAME_BYTES + 1, "the watch knows
 _Static_assert(sizeof "application" == ANSWER_NAME_BYTES + 1, "the watch knows the answer by the length of its name");
 
 bool walk_disk_begin(walk_disk *disk) {
-    if (!simfs_init(&disk->files, disk->bytes, sizeof disk->bytes, FILES, ROOTANSWER_TEXT_BYTES * 2)) return false;
+    if (!simfs_init(&disk->files, (simfs_storage){disk->bytes, sizeof disk->bytes}, FILES, ROOTANSWER_TEXT_BYTES * 2)) return false;
     disk->port = simfs_port(&disk->files);
     return true;
 }

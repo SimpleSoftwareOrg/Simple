@@ -96,7 +96,7 @@ static bool open_place(void *context, uint8_t place, const char *path, ports_kfs
     }
     opened = place_of(self, place, &sys);
     posix_fs_close(opened);
-    if (posix_fs_open(opened, sys, self, path, DIRECTORY_MODE) != PORTS_KFS_OK) return false;
+    if (posix_fs_open(opened, sys, self, (posix_fs_dir_t){path, DIRECTORY_MODE}) != PORTS_KFS_OK) return false;
     *files = posix_fs_port(opened);
     return true;
 }

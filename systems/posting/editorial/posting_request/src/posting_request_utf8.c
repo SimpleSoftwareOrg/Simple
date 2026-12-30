@@ -36,7 +36,7 @@ bool posting_request_text_not_utf8(core_str_t args, core_arena_t *arena) {
     const json_value_t *root = NULL;
     size_t offset = 0;
     size_t quote;
-    if (json_parse(arena, args, NULL, &root, &offset) != JSON_E_UTF8 || offset > args.len) return false;
+    if (json_parse(arena, args, NULL, (json_output_t){&root, &offset}) != JSON_E_UTF8 || offset > args.len) return false;
     quote = edit_opening_quote(args, offset);
     return quote < args.len && edit_value_of_text(args, quote);
 }

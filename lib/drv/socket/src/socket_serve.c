@@ -9,7 +9,7 @@ typedef enum { SOCK_HEARD_NOTHING = 0, SOCK_HEARD_BYTES, SOCK_HEARD_END, SOCK_HE
 static sock_heard listen_once(sock *driver, uint32_t index) {
     sock_connection *slot = &driver->connections[index];
     size_t got = 0;
-    plis_rc_t received = plis_recv(driver->config.listener, index, slot->read, sizeof slot->read, &got);
+    plis_rc_t received = plis_recv(driver->config.listener, index, (plis_room_t){slot->read, sizeof slot->read}, &got);
     if (received == PLIS_AGAIN) return SOCK_HEARD_NOTHING;
     if (received != PLIS_OK || got > sizeof slot->read) return SOCK_HEARD_ERROR;
     memset(slot->read, 0, got);

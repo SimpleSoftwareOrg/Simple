@@ -32,7 +32,7 @@ static usage_report_rc read_prices(const char *path) {
 
 static usage_report_rc report_on(const char *directory) {
     usage_report_rc result;
-    if (posix_fs_open(&report_state, &posix_fs_sys_libc, NULL, directory, USAGE_REPORT_STATE_MODE) != PORTS_KFS_OK) {
+    if (posix_fs_open(&report_state, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){directory, USAGE_REPORT_STATE_MODE}) != PORTS_KFS_OK) {
         return USAGE_REPORT_OUTPUT;
     }
     report_now.state = posix_fs_port(&report_state);
