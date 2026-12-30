@@ -38,7 +38,6 @@ typedef struct notify_view_layout {
     notify_view_subject_writer write;
 } notify_view_layout;
 
-
 static uint32_t notify_view_number(const uint8_t *subject, size_t offset) {
     uint32_t value = 0;
     for (size_t place = 0; place < NOTIFY_VIEW_BYTES_PER_NUMBER; place++) {

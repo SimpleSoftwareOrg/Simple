@@ -21,7 +21,7 @@ uint32_t mockuppage_partner(const mockup_set *set, uint32_t variant) {
 
 bool mockuppage_has_pair(const mockuppage_state *state, const mockup_set *set, uint32_t variant) {
     if (state->phone || state->agreed != 0 || variant == 0 || variant > set->variant_count) return false;
-    if (set->variant_count == SECOND_VARIANT && variant == SECOND_VARIANT) return false;
+    if (variant == set->variant_count && variant == SECOND_VARIANT) return false;
     return mockuppage_fits(set, variant, mockuppage_partner(set, variant));
 }
 
