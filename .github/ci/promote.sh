@@ -11,6 +11,7 @@
 # different concurrency groups and the later one gets ready on the VM while the earlier one is watched. When they cannot be counted it is 0.
 # With APP, after found=true: the club.so and club_host of the same run (artifact club-app), checked as clubd is, into APP, each with its .sha256.
 # With them comes host-now.txt, when that run has it (then mark=true). Prints app=true for all of them, else app=false with the reason and an empty APP. Nothing about these two files ever stops clubd.
+# The job promote does not ask for them; the job club-app-main does, after it.
 set -euo pipefail
 dir="$1" sha="$2" before="${3:-}" app="${4:-}"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -74,8 +75,17 @@ vouched() { # vouched NAME: APP/NAME is the file that merge group run built, by 
     --signer-workflow "$repo/.github/workflows/ci.yml" --source-ref "refs/heads/$branch" --source-digest "$sha" \
     --deny-self-hosted-runners > /dev/null || { no_app "the provenance of $1 does not verify"; return 1; }
 }
+signed() { # the job that signs the files is not one that main waits for, so it may still run: at most 20 times 15 s
+  local status _
+  for _ in {1..20}; do
+    status="$(gh api "repos/$repo/actions/runs/$id/jobs?per_page=100" --paginate --jq '.jobs[] | select(.name == "club-app") | .status')" || return 0
+    [ -n "$status" ] && [ "$status" != completed ] || return 0
+    sleep 15
+  done
+}
 application() {
   rm -rf "$app" && mkdir -p "$app" || { no_app "no folder for them"; return 1; }
+  signed
   timeout 120 gh run download "$id" -R "$repo" -n club-app -D "$app" > /dev/null 2>&1 || { no_app "merge group run $id has no artifact club-app"; return 1; }
   vouched club.so && vouched club_host || return 1
   if compgen -G "$app/host-now.txt*" > /dev/null; then vouched host-now.txt || return 1; fi

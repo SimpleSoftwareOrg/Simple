@@ -877,58 +877,23 @@ jobs:
             ${{ runner.temp }}/clubd/clubd.sigstore.json
           retention-days: 90
           if-no-files-found: error
-      # The club's application as one shared file and the program that loads it. Nothing delivers them yet, and no fault of theirs stops clubd here.
-      - name: The released pair answers like clubd and runs like it (tools/pair); on main only a warning, and the pair stays here
-        id: pair
+      # The club's application as one shared file and the program that loads it. Nothing delivers them yet, and on main no fault of theirs stops
+      # clubd. The job club-app signs them.
+      - name: The released pair answers like clubd and runs like it (tools/pair); on main only a warning
         if: steps.build.outputs.app != ''
-        continue-on-error: ${{ github.event_name == 'push' }}
-        timeout-minutes: 3
         run: |
-          sudo python3 -B tools/pair/pair.py "$RUNNER_TEMP/clubd/clubd" "$RUNNER_TEMP/club-app/club_host" "$RUNNER_TEMP/club-app/club.so" \
-            tools/e2e/seeds/full_venue.raw "$RUNNER_TEMP/club-pair/club_forms" | tee -a "$GITHUB_STEP_SUMMARY"
-      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        id: attest-so
-        if: ${{ !inputs.full && steps.pair.outcome == 'success' }}
-        continue-on-error: true
-        timeout-minutes: 2
-        with:
-          subject-path: ${{ runner.temp }}/club-app/club.so
-      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        id: attest-host
-        if: steps.attest-so.outcome == 'success'
-        continue-on-error: true
-        timeout-minutes: 2
-        with:
-          subject-path: ${{ runner.temp }}/club-app/club_host
-      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        id: attest-mark
-        if: steps.attest-host.outcome == 'success' && steps.build.outputs.mark == 'true'
-        continue-on-error: true
-        timeout-minutes: 2
-        with:
-          subject-path: ${{ runner.temp }}/club-app/host-now.txt
-      - name: The provenance bundles of the application's files go with them
-        id: app
-        if: steps.attest-host.outcome == 'success' && (steps.attest-mark.outcome == 'success' || steps.build.outputs.mark != 'true')
-        continue-on-error: true
-        env:
-          SO: ${{ steps.attest-so.outputs.bundle-path }}
-          HOST: ${{ steps.attest-host.outputs.bundle-path }}
-          MARK: ${{ steps.attest-mark.outputs.bundle-path }}
-        run: |
-          cd "$RUNNER_TEMP/club-app"
-          for file in "$SO" "$HOST" ${MARK:+"$MARK"}; do [ "$(jq -s length "$file")" = 1 ] || exit 1; done
-          cp "$SO" club.so.sigstore.json
-          cp "$HOST" club_host.sigstore.json
-          [ -z "$MARK" ] || cp "$MARK" host-now.txt.sigstore.json
+          timeout -k 10 180 sudo python3 -B tools/pair/pair.py "$RUNNER_TEMP/clubd/clubd" "$RUNNER_TEMP/club-app/club_host" "$RUNNER_TEMP/club-app/club.so" \
+            tools/e2e/seeds/full_venue.raw "$RUNNER_TEMP/club-pair/club_forms" | tee -a "$GITHUB_STEP_SUMMARY" || {
+            why="club.so with club_host does not do what clubd does: see the lines DIFFERENT in this step"
+            [ "$GITHUB_EVENT_NAME" = push ] || { echo "::error::$why"; exit 1; }
+            echo "::warning::$why"
+          }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: steps.app.outcome == 'success'
-        continue-on-error: true
-        timeout-minutes: 2
+        if: github.event_name == 'merge_group' && steps.build.outputs.app != ''
         with:
-          name: club-app
+          name: club-app-built
           path: ${{ runner.temp }}/club-app
-          retention-days: 90
+          retention-days: 1
           if-no-files-found: error
 
   release-twin:
@@ -1005,6 +970,74 @@ jobs:
             echo "$why" >> "$GITHUB_STEP_SUMMARY"
             if [ "$GITHUB_EVENT_NAME" = push ]; then echo "::warning::$why"; else echo "::error::$why"; exit 1; fi
           fi
+
+  # The signing of club.so and club_host stands in two jobs of its own that ci green does not wait for: a wrong or not reproducible file is red in
+  # release and reproducible, only the signing is outside, so that it never holds up clubd.
+  club-app:
+    needs: [release, reproducible]
+    if: github.event_name == 'merge_group'
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && ((endsWith(format('{0}', github.run_id), '0') || endsWith(format('{0}', github.run_id), '1') || endsWith(format('{0}', github.run_id), '2')) && 'prod-release-twin-0' || (endsWith(format('{0}', github.run_id), '3') || endsWith(format('{0}', github.run_id), '4') || endsWith(format('{0}', github.run_id), '5')) && 'prod-release-twin-1' || 'prod-release-twin-2') || 'pr-checks-1' }}
+      queue: max
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/ci
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: club-app-built
+          path: ${{ runner.temp }}/club-app
+      - name: They are the files that release built and its twin built again
+        id: files
+        env:
+          BUILT: ${{ needs.release.outputs.app }}
+        run: |
+          cd "$RUNNER_TEMP/club-app"
+          [ -n "$BUILT" ] && [ "$(find . -name '*.sha256' | sort | xargs cut -c1-64 | paste -sd ' ')" = "$BUILT" ]
+          sha256sum -c ./*.sha256
+          [ ! -f host-now.txt ] || echo mark=true >> "$GITHUB_OUTPUT"
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        id: attest-so
+        with:
+          subject-path: ${{ runner.temp }}/club-app/club.so
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        id: attest-host
+        with:
+          subject-path: ${{ runner.temp }}/club-app/club_host
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        id: attest-mark
+        if: steps.files.outputs.mark == 'true'
+        with:
+          subject-path: ${{ runner.temp }}/club-app/host-now.txt
+      - name: Each file gets its bundle
+        env:
+          SO: ${{ steps.attest-so.outputs.bundle-path }}
+          HOST: ${{ steps.attest-host.outputs.bundle-path }}
+          MARK: ${{ steps.attest-mark.outputs.bundle-path }}
+        run: |
+          cd "$RUNNER_TEMP/club-app"
+          for bundle in "$SO" "$HOST" ${MARK:+"$MARK"}; do [ "$(jq -s length "$bundle")" = 1 ] || exit 1; done
+          cp "$SO" club.so.sigstore.json
+          cp "$HOST" club_host.sigstore.json
+          [ -z "$MARK" ] || cp "$MARK" host-now.txt.sigstore.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: club-app
+          path: ${{ runner.temp }}/club-app
+          retention-days: 90
+          if-no-files-found: error
 
   timings:
     needs: [test, fuzz]
@@ -1328,7 +1361,6 @@ jobs:
     outputs:
       found: ${{ steps.fetch.outputs.found }}
       turn: ${{ steps.fetch.outputs.turn }}
-      app: ${{ steps.fetch.outputs.app }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1345,7 +1377,7 @@ jobs:
           CI_PROMOTE: ${{ vars.CI_PROMOTE }}
           QUEUE_SELECTS: ${{ vars.CI_QUEUE_SELECTS }}
           BEFORE: ${{ github.event.before }}
-        run: .github/ci/promote.sh "$RUNNER_TEMP/clubd" "$GITHUB_SHA" "$BEFORE" "$RUNNER_TEMP/club-app" >> "$GITHUB_OUTPUT"
+        run: .github/ci/promote.sh "$RUNNER_TEMP/clubd" "$GITHUB_SHA" "$BEFORE" >> "$GITHUB_OUTPUT"
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         if: steps.fetch.outputs.found == 'true'
         id: attest
@@ -1368,46 +1400,73 @@ jobs:
             ${{ runner.temp }}/clubd/clubd.sigstore.json
           retention-days: 90
           if-no-files-found: error
-      # The queue's club.so and club_host, attested for main like clubd. Nothing delivers them yet, and no fault of theirs stops clubd.
+
+  club-app-main:
+    needs: promote
+    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && ((endsWith(format('{0}', github.run_id), '0') || endsWith(format('{0}', github.run_id), '1') || endsWith(format('{0}', github.run_id), '2')) && 'prod-release-twin-0' || (endsWith(format('{0}', github.run_id), '3') || endsWith(format('{0}', github.run_id), '4') || endsWith(format('{0}', github.run_id), '5')) && 'prod-release-twin-1' || 'prod-release-twin-2') || 'pr-checks-1' }}
+      queue: max
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/ci
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - name: The club.so and club_host that the merge queue built, twinned and attested for this commit
+        id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_PROMOTE: ${{ vars.CI_PROMOTE }}
+          QUEUE_SELECTS: ${{ vars.CI_QUEUE_SELECTS }}
+          BEFORE: ${{ github.event.before }}
+          FOUND: ${{ needs.promote.outputs.found }}
+        run: |
+          [ "$FOUND" != true ] || .github/ci/promote.sh "$RUNNER_TEMP/clubd" "$GITHUB_SHA" "$BEFORE" "$RUNNER_TEMP/club-app" >> "$GITHUB_OUTPUT"
+          grep -qx app=true "$GITHUB_OUTPUT" || {
+            why="there is no signed club.so and club_host for this commit, so it is not deployable as a pair; the next commit carries it"
+            echo "$why" >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::$why"
+          }
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         id: attest-so
-        if: steps.fetch.outputs.app == 'true'
-        continue-on-error: true
-        timeout-minutes: 2
+        if: steps.files.outputs.app == 'true'
         with:
           subject-path: ${{ runner.temp }}/club-app/club.so
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         id: attest-host
-        if: steps.attest-so.outcome == 'success'
-        continue-on-error: true
-        timeout-minutes: 2
+        if: steps.files.outputs.app == 'true'
         with:
           subject-path: ${{ runner.temp }}/club-app/club_host
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         id: attest-mark
-        if: steps.attest-host.outcome == 'success' && steps.fetch.outputs.mark == 'true'
-        continue-on-error: true
-        timeout-minutes: 2
+        if: steps.files.outputs.app == 'true' && steps.files.outputs.mark == 'true'
         with:
           subject-path: ${{ runner.temp }}/club-app/host-now.txt
-      - name: The provenance bundles of the application's files go with them
-        id: app
-        if: steps.attest-host.outcome == 'success' && (steps.attest-mark.outcome == 'success' || steps.fetch.outputs.mark != 'true')
-        continue-on-error: true
+      - name: Each file gets its bundle
+        if: steps.files.outputs.app == 'true'
         env:
           SO: ${{ steps.attest-so.outputs.bundle-path }}
           HOST: ${{ steps.attest-host.outputs.bundle-path }}
           MARK: ${{ steps.attest-mark.outputs.bundle-path }}
         run: |
           cd "$RUNNER_TEMP/club-app"
-          for file in "$SO" "$HOST" ${MARK:+"$MARK"}; do [ "$(jq -s length "$file")" = 1 ] || exit 1; done
+          for bundle in "$SO" "$HOST" ${MARK:+"$MARK"}; do [ "$(jq -s length "$bundle")" = 1 ] || exit 1; done
           cp "$SO" club.so.sigstore.json
           cp "$HOST" club_host.sigstore.json
           [ -z "$MARK" ] || cp "$MARK" host-now.txt.sigstore.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: steps.app.outcome == 'success'
-        continue-on-error: true
-        timeout-minutes: 2
+        if: steps.files.outputs.app == 'true'
         with:
           name: club-app-main
           path: ${{ runner.temp }}/club-app

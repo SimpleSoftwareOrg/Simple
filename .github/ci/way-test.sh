@@ -45,6 +45,10 @@ filter=.
 while [ $# -gt 0 ]; do [ "$1" != --jq ] || filter="$2"; shift; done
 jq -r "$filter" "$ANSWERS/$name"
 """)
+# A stand-in sleep: what the queue's run was still doing is done after the first one.
+executable(work / "bin/sleep", """#!/usr/bin/env bash
+[ ! -e "$ANSWERS/later" ] || { cp -r "$ANSWERS"/later/. "$ANSWERS/" && rm -r "$ANSWERS/later"; }
+""")
 answers = work / "answers"
 
 
@@ -359,6 +363,15 @@ for name in APP:
     same(f"{name} with a foreign signature: clubd alone", ALONE, promoted())
 stand()
 same("a queue run without them: clubd alone", ALONE, promoted())
+signing = lambda status: {"jobs": passed["jobs"] + [{"name": "club-app", "status": status, "conclusion": None}]}
+application()
+answer("repos/o/r/actions/runs/20/jobs", signing("in_progress"))
+answer("later/repos/o/r/actions/runs/20/jobs", signing("completed"))
+shutil.move(answers / "artifact-club-app", answers / "later/artifact-club-app")
+same("the queue's run still signs them", ALL, promoted())
+stand()
+answer("repos/o/r/actions/runs/20/jobs", signing("queued"))
+same("the signing never begins: clubd alone", ALONE, promoted())
 application()
 answer("foreign-clubd", "")
 same("clubd with a foreign signature, the two others good", (1, []), promoted()[:2])
