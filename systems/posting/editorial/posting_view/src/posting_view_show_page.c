@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/posting/editorial/post_names/post_names.h"
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
 
@@ -179,7 +180,7 @@ bool posting_view_visit_show(const posting_view_facts *facts, void *room, const 
     posting_view_show_scratch *area = room;
     posting_view_ctx ctx = {.facts = *facts, .scratch = scratch, .show_work = &area->work,
                             .show_input = &area->show_input,
-                            .show_prices = area->show_prices, .now_us = facts->now_utc * 1000000};
+                            .show_prices = area->show_prices, .now_us = facts->now_utc * CORE_MICROS_PER_SECOND};
     const posts_entry *entry = posts_find(facts->posts, ask->post_id);
     if (entry == NULL) return false;
     ctx.facts.order = &scratch->order;
