@@ -6,17 +6,10 @@
 #include <stdint.h>
 
 #include "apps/club/clubd/press_ask/press_ask.h"
+#include "apps/club/clubd/press_ask/press_ask_desk.h"
 #include "lib/fmt/jw/jw.h"
-#include "systems/posting/editorial/posting_view/posting_view_question.h"
 
-enum { PRESS_ASK_LINE_BYTES = POSTING_VIEW_SHOW_MAX + 128, PRESS_ASK_MARK_BYTES = 2 };
-
-typedef struct press_ask_sheet {
-    posting_view_scratch *room;
-    posting_view_question_post question;
-    posting_content_approval found;
-    char line[PRESS_ASK_LINE_BYTES];
-} press_ask_sheet;
+enum { PRESS_ASK_MARK_BYTES = 2 };
 
 typedef struct press_ask_out {
     json_writer_t *writer;
@@ -38,19 +31,6 @@ typedef struct press_ask_card {
     const posting_view_facts *facts;
     press_ask_sheet *sheet;
 } press_ask_card;
-
-typedef struct press_ask_desk {
-    screenasks_book book;
-    posting_view_scratch view_room;
-    press_ask_sheet sheet;
-    screenasks_question pending;
-    screenasks_number last;
-    ports_clock_t mono;
-    ports_random_t random;
-    bool has_mono;
-    bool has_random;
-    uint8_t reserved[6];
-} press_ask_desk;
 
 extern const char press_ask_too_long[];
 extern const char press_ask_unseen[];
