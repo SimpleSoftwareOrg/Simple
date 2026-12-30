@@ -113,7 +113,7 @@ __attribute__((warn_unused_result)) uint32_t invoices_shown(uint32_t value, uint
 __attribute__((warn_unused_result)) bool invoices_reject(ev_out *out, const invoices_request *request, uint8_t reason);
 __attribute__((warn_unused_result)) bool invoices_refused(ev_out *out, const invoices_request *request, uint8_t problem);
 __attribute__((warn_unused_result)) invoices_answered_list invoices_list_answer(const call_request *call, uint32_t invoice, uint8_t problem);
-__attribute__((warn_unused_result)) bool invoices_commit_tail(ev_out *out, unsigned char *tail, const invoices_texts *texts);
+void invoices_commit_tail(ev_out *out, unsigned char *tail, const invoices_texts *texts);
 void invoices_answer_files(ev_out *out, const invoices_answered_files *answer, const invoices_texts *texts);
 __attribute__((warn_unused_result)) uint8_t invoices_payment_problem(const invoices_sources *reads, const invoices_payment *payment, int64_t seconds);
 __attribute__((warn_unused_result)) bool invoices_emit_payment(ev_out *out, const invoices_payment *payment);
