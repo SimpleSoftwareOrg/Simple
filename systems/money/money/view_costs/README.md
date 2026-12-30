@@ -14,6 +14,7 @@ figure, and `costs_cents` is its own total. The words and what is left are in th
   most (not wholly known first, then the largest), `below` 3, and `more` and `more_below` have every other cost with its
   name and its amount. No cost is left out: one that is not known at all is named in `gaps` (8), or else in `more`.
 - Each amount says whether it is `known` and whether it is `estimated`, above and below the result.
+- A cost below the result also has `left_out`; its `source`, its `why` and its `number_quarters` are not told.
 - `costs_cents`, `unknown_count` and `estimated_count` count every cost of the result, wherever it is named.
 - A night with a figure outside what a page can hold (2^53) is refused as a whole.
 
