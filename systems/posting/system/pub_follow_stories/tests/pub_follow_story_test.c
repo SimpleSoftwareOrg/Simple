@@ -15,7 +15,7 @@ static const uint16_t follow_rights[FOLLOW_RIGHTS] = {
     EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE, EDITORIAL_CHAN_CAN_EDIT, EDITORIAL_CHAN_CAN_DELETE,
     EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE};
 
-typedef struct {
+typedef struct follow_hand {
     ctest_draw_t *draw;
     uint32_t seed;
     uint32_t drawn;
