@@ -94,6 +94,14 @@ static void put_no_lines(rows *builder, const mix_sales_row *row) {
     }
 }
 
+static void put_more(rows *builder, const mix_sales_row *row) {
+    if ((row->flags & MIX_ROW_MORE) == 0u) return;
+    rows_begin(builder, MIX_VIEWS_SHAPE_LINE);
+    rows_literal(builder, "  (more lines than these ");
+    rows_unsigned(builder, MIX_VIEWS_KEY_COUNT, row->line_count);
+    rows_literal(builder, ": the rest was not read)\n");
+}
+
 static void put_lines(rows *builder, const mix_sales_book *book, const mix_sales_row *row) {
     if ((row->flags & MIX_ROW_LINES) == 0u) {
         put_no_lines(builder, row);
@@ -108,6 +116,7 @@ static void put_lines(rows *builder, const mix_sales_book *book, const mix_sales
         }
         put_line(builder, book, line);
     }
+    put_more(builder, row);
 }
 
 void mix_views_fill_receipts(rows *builder, const void *subject) {

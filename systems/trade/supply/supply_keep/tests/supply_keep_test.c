@@ -4,7 +4,7 @@
 #include "ctest/ctest.h"
 #include "systems/trade/supply/supply_keep/tests/supply_keep_kit.h"
 
-enum { DAY = 20820 };
+enum { DAY = 20820, WEEK = 7 };
 
 static const char first_eik[] = "175000001";
 static const kit_article bottle = {.eik = first_eik, .code = "B-07", .unit = SUPPLY_UNIT_ML, .pack_milli = 700000};
@@ -19,7 +19,7 @@ static void t_the_module_is_pinned(ctest_t *test) {
     const ev_selector *selector = &supply_keep_module.selectors[0];
     CHECK_EQ_STR(test, supply_keep_module.name, "supply.keep");
     CHECK_EQ_STR(test, selector->name, "supply.book");
-    CHECK_EQ_U64(test, supply_keep_module.state_bytes, 368928);
+    CHECK_EQ_U64(test, supply_keep_module.state_bytes, 3326240);
     CHECK_EQ_U64(test, selector->fold_count, 4);
     CHECK_EQ_U64(test, selector->folds[0].kind, SUPPLY_SUPPLIER_SET);
     CHECK_EQ_U64(test, selector->folds[2].kind, SUPPLY_PRICES_SET);
@@ -82,21 +82,57 @@ static void t_prices_are_kept_newest_first(ctest_t *test) {
     CHECK_EQ_I64(test, latest_cents("B-07"), 1600);
 }
 
-static void t_eight_prices_are_kept_and_older_ones_leave(ctest_t *test) {
-    kit_row row = {.code = "B-07", .cents = 100, .vat_permille = 200};
+static void put_price(int32_t effective, int32_t cents) {
+    const kit_row row = {.code = "B-07", .cents = cents, .vat_permille = 200};
+    kit_prices(first_eik, effective, &row, 1);
+}
+
+static void open_bottle(void) {
     supply_keep_kit_reset();
     kit_supplier(first_eik, "First");
     kit_article_set(&bottle);
-    for (int32_t step = 0; step < 9; step++) {
-        row.cents = 100 + step;
-        kit_prices(first_eik, DAY + step, &row, 1);
+}
+
+static int32_t cents_on(int32_t day) {
+    const supply_price *price = supply_book_price_on(kit_find(first_eik, "B-07"), day);
+    return price == NULL ? -1 : price->net_pack_cents;
+}
+
+static void t_later_prices_leave_an_earlier_day_as_it_was(ctest_t *test) {
+    open_bottle();
+    put_price(DAY, 100);
+    for (int32_t week = 1; week < SUPPLY_KEEP_PRICES; week++) {
+        put_price(DAY + week * WEEK, 100 + week);
+        CHECK_EQ_I64(test, cents_on(DAY), 100);
+        CHECK(test, !supply_book_price_left(kit_find(first_eik, "B-07"), DAY));
     }
-    CHECK_EQ_U64(test, kit_find(first_eik, "B-07")->price_count, 8);
-    CHECK(test, supply_book_price_on(kit_find(first_eik, "B-07"), DAY) == NULL);
-    row.cents = 1;
-    kit_prices(first_eik, DAY - 5, &row, 1);
-    CHECK_EQ_I64(test, kit_find(first_eik, "B-07")->prices[7].effective, DAY + 1);
-    CHECK_EQ_I64(test, latest_cents("B-07"), 108);
+    CHECK_EQ_I64(test, cents_on(DAY + 60 * WEEK), 160);
+}
+
+static void t_a_price_that_comes_late_takes_its_place_in_time(ctest_t *test) {
+    open_bottle();
+    for (int32_t week = 0; week < 60; week++) put_price(DAY + week * WEEK, 100 + week);
+    put_price(DAY - 5, 1);
+    CHECK_EQ_I64(test, cents_on(DAY - 1), 1);
+    CHECK_EQ_I64(test, cents_on(DAY), 100);
+    CHECK_EQ_I64(test, latest_cents("B-07"), 159);
+}
+
+static void t_a_price_that_leaves_is_counted_and_said(ctest_t *test) {
+    open_bottle();
+    for (int32_t step = 0; step <= SUPPLY_KEEP_PRICES; step++) put_price(DAY + step, 100 + step);
+    const supply_article *kept = kit_find(first_eik, "B-07");
+    CHECK_EQ_U64(test, kept->price_count, SUPPLY_KEEP_PRICES);
+    CHECK_EQ_U64(test, kept->prices_left, 1);
+    CHECK_EQ_I64(test, cents_on(DAY), -1);
+    CHECK(test, supply_book_price_left(kept, DAY) && !supply_book_price_left(kept, DAY + 1));
+    put_price(DAY - 5, 1);
+    CHECK_EQ_U64(test, kept->prices_left, 2);
+    CHECK_EQ_I64(test, kept->prices[SUPPLY_KEEP_PRICES - 1].effective, DAY + 1);
+    put_price(DAY + 1, 77);
+    CHECK_EQ_U64(test, kept->prices_left, 2);
+    CHECK_EQ_I64(test, cents_on(DAY + 1), 77);
+    CHECK_EQ_I64(test, latest_cents("B-07"), 100 + SUPPLY_KEEP_PRICES);
 }
 
 static void t_unknown_codes_and_broken_lists_are_counted(ctest_t *test) {
@@ -151,7 +187,9 @@ CTEST_SUITE("supply_keep", {"the_module_is_pinned", t_the_module_is_pinned},
             {"suppliers_are_added_renamed_and_capped_at_four", t_suppliers_are_added_renamed_and_capped_at_four},
             {"articles_are_kept_per_supplier", t_articles_are_kept_per_supplier},
             {"prices_are_kept_newest_first", t_prices_are_kept_newest_first},
-            {"eight_prices_are_kept_and_older_ones_leave", t_eight_prices_are_kept_and_older_ones_leave},
+            {"later_prices_leave_an_earlier_day_as_it_was", t_later_prices_leave_an_earlier_day_as_it_was},
+            {"a_price_that_comes_late_takes_its_place_in_time", t_a_price_that_comes_late_takes_its_place_in_time},
+            {"a_price_that_leaves_is_counted_and_said", t_a_price_that_leaves_is_counted_and_said},
             {"unknown_codes_and_broken_lists_are_counted", t_unknown_codes_and_broken_lists_are_counted},
             {"invoice_lines_become_pack_prices", t_invoice_lines_become_pack_prices},
             {"lines_that_say_no_price_are_skipped", t_lines_that_say_no_price_are_skipped})

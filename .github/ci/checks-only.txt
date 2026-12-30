@@ -24,12 +24,14 @@ tools/evborders.py
 tools/evlimits.py
 tools/evlock.py
 tools/evscopes.toml
+tools/evshape.py
 tools/graphask/**/*.py
 tools/lake/**/*.py
 tools/screenblocks.py
 tools/tagtypedefs.py
 tools/tests/**
 tools/wave5-check.sh
+**/callbacks.toml
 tools/librarysheet/librarysheet.sh
 tools/librarysheet/purpose.awk
 tools/librarysheet/signatures.awk

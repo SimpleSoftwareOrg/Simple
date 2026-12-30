@@ -9,6 +9,7 @@
 extern int64_t times_kit_micros_a_look;
 
 __attribute__((warn_unused_result)) bool times_kit_ready(hostsim *sim);
+__attribute__((warn_unused_result)) bool times_kit_unreadable(const char *name);
 __attribute__((warn_unused_result)) bool times_kit_end(void);
 
 #endif

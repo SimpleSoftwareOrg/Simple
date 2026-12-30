@@ -36,11 +36,13 @@ mapfile -t lines < <(grep -vE '^(#|$)' "$list")
 [ "${#lines[@]}" -gt 0 ] || { fail "$list names no file"; exit 1; }
 : > "$work/files"
 : > "$work/folders"
+: > "$work/names"
 for line in "${lines[@]}"; do
   git ls-files -s -- ":(glob)$line" | awk -F'\t' '$1 ~ /^100/ { print $2 }' > "$work/these"
   [ -s "$work/these" ] || fail "'$line' names no file of the repository"
   cat "$work/these" >> "$work/files"
-  [[ "$line" != *'*'* ]] || sed -n 's#/[^/]*$##p' "$work/these" >> "$work/folders"
+  if [[ "${line##*/}" == *'*'* ]]; then sed -n 's#/[^/]*$##p' "$work/these" >> "$work/folders"
+  elif [[ "$line" == *'*'* ]]; then echo "${line##*/}" >> "$work/names"; fi
 done
 sort -u -o "$work/files" "$work/files"
 [ "$(wc -l < "$work/files")" -le 2000 ] || { fail "$(wc -l < "$work/files") files: a pattern stands for far too many"; exit 1; }
@@ -48,7 +50,12 @@ sort -u -o "$work/folders" "$work/folders"
 mapfile -t files < "$work/files"
 .github/ci/checks-only-named.sh < "$work/files" > "$work/named" || fail "cannot look for the names of the files"
 [ ! -s "$work/named" ] || fail "a file is named by $(head -n 3 "$work/named" | cut -c 1-300)"
-# A folder by itself ("a/b", "a/b/%s.json"), not as a part of a longer path ("a/b/c.h") or of a label ("//a/b:c").
+# A pattern that ends in a whole name ("**/callbacks.toml"): who reads such a file, by a path put together while it runs too, says that name.
+if [ -s "$work/names" ]; then
+  git grep -nFw -f "$work/names" -- '*BUCK' '*.bzl' '*.c' '*.h' ':!tools/tests' > "$work/said" || [ $? = 1 ] || fail "cannot look for the names of a pattern"
+  [ ! -s "$work/said" ] || fail "the name of a pattern is said by $(head -n 3 "$work/said" | cut -c 1-300)"
+fi
+# Any other pattern stands for what a folder holds. A folder by itself ("a/b", "a/b/%s.json"), not as a part of a longer path ("a/b/c.h") or of a label ("//a/b:c").
 git grep -nF -f "$work/folders" -- '*BUCK' '*.bzl' '*.c' '*.h' ':!tools/tests' > "$work/lines" || [ $? = 1 ] || fail "cannot look for the names of the folders"
 sed -E 's/[.]/[.]/g; s#.*#(^|[^/]|[^/]/)&(/?([^A-Za-z0-9_./:-]|$)|/[A-Za-z0-9_.-]*[%*])#' "$work/folders" > "$work/whole"
 if named="$(cut -d: -f3- "$work/lines" | grep -E -f "$work/whole")"; then fail "the folder of a pattern is named: $(head -n 3 <<< "$named" | cut -c 1-300)"; fi

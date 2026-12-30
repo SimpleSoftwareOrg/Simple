@@ -141,6 +141,7 @@ c_library(
     deps = [
         "//systems/front/shared/front_posting:front_posting",
         "//systems/front/shared/front_screens:front_screens",
+        "//systems/front/shared/front_watch:front_watch",
         "//systems/venue/people/catalog:areas",
     ],
     exported_deps = ["//lib/view/may:may"],

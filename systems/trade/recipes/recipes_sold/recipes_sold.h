@@ -1,6 +1,7 @@
 #ifndef SYSTEMS_TRADE_RECIPES_RECIPES_SOLD_RECIPES_SOLD_H
 #define SYSTEMS_TRADE_RECIPES_RECIPES_SOLD_RECIPES_SOLD_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "lib/rt/evdecl/evdecl.h"
@@ -38,5 +39,6 @@ extern const ev_module recipes_sold_module;
 __attribute__((warn_unused_result)) uint32_t recipes_sold_slot(int32_t night);
 __attribute__((warn_unused_result)) int32_t recipes_sold_oldest(const recipes_sold_book *book);
 __attribute__((warn_unused_result)) const recipes_sold_night *recipes_sold_night_of(const recipes_sold_book *book, int32_t night);
+__attribute__((warn_unused_result)) bool recipes_sold_full(const recipes_sold_night *night);
 
 #endif

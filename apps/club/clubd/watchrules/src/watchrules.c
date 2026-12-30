@@ -103,6 +103,7 @@ static rule_judged judge_growth(const watchbook_state *book, const watchrules_fi
     const watchbook_row *row = watchbook_find(book, NOTIFY_WATCH_GROWTH, (core_str_t){NULL, 0});
     const int64_t begins = row == NULL ? growth_limit(book, figures->grown_usual) : row->limit;
     rule_judged judged = {.begins = above(figures->grown_today, begins), .over = below(figures->grown_yesterday, growth_over(begins))};
+    judged.over.holds = judged.over.holds && below(figures->grown_usual, growth_over(begins)).holds;
     if (!judged.over.holds && growth_usual(row, figures, growth_over(begins))) {
         judged.over = (rule_side){.value = figures->grown_usual.value, .limit = growth_begins(figures->grown_usual.value), .holds = true};
         judged.begins.holds = false;

@@ -1,5 +1,6 @@
 #include <stdbool.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "ctest/ctest.h"
 #include "systems/trade/recipes/recipes_ask/tests/recipes_ask_bench.h"
@@ -208,6 +209,30 @@ static void t_the_old_night_names_are_still_read(ctest_t *test) {
                                  "give to_date or to, not both\n"));
 }
 
+static bool sold_products(uint16_t count) {
+    static mix_sold_product lines[MIX_SOLD_MAX];
+    if (!recipes_ask_bench_reset()) return false;
+    bench_recipe(BENCH_GIN_TONIC, 2, gin_tonic);
+    for (uint16_t index = 0; index < count; index++) lines[index] = (mix_sold_product){5000u + index, 1000, 100};
+    lines[0] = night_sales[0];
+    bench_night(BENCH_NIGHT, count, lines);
+    return bench_menu();
+}
+
+static bool says(uint16_t tool, const char *part) {
+    bool is_error = true;
+    const char *reply = recipes_ask_bench_ask(tool, "{\"date\":\"2026-12-05\"}") == EVTEST_OK ? recipes_ask_bench_reply(&is_error) : NULL;
+    return reply != NULL && !is_error && strstr(reply, part) != NULL;
+}
+
+static void t_a_night_with_the_most_products_misses_the_others(ctest_t *test) {
+    static const char missing[] = "1 night sold 256 products or more; products past the 256th, if any, are missing here.\n";
+    CHECK(test, sold_products(MIX_SOLD_MAX - 1));
+    CHECK(test, says(RECIPES_TOOL_DRAIN, "House gin: 800 ml") && !says(RECIPES_TOOL_DRAIN, missing) && !says(RECIPES_TOOL_MISSING, missing));
+    CHECK(test, sold_products(MIX_SOLD_MAX));
+    CHECK(test, says(RECIPES_TOOL_DRAIN, missing) && says(RECIPES_TOOL_MISSING, missing));
+}
+
 CTEST_SUITE("recipes_ask_sold", {"drain_shows_one_night_per_stock_category", t_drain_shows_one_night_per_stock_category},
             {"drain_adds_the_nights_of_a_range", t_drain_adds_the_nights_of_a_range},
             {"a_refund_drains_back", t_a_refund_drains_back},
@@ -221,4 +246,5 @@ CTEST_SUITE("recipes_ask_sold", {"drain_shows_one_night_per_stock_category", t_d
             {"a_product_its_own_article_restocks_drains_itself", t_a_product_its_own_article_restocks_drains_itself},
             {"missing_lists_what_has_neither_a_recipe_nor_an_article", t_missing_lists_what_has_neither_a_recipe_nor_an_article},
             {"a_recipe_part_may_be_a_supplier_article", t_a_recipe_part_may_be_a_supplier_article},
+            {"a_night_with_the_most_products_misses_the_others", t_a_night_with_the_most_products_misses_the_others},
             {"the_old_night_names_are_still_read", t_the_old_night_names_are_still_read})

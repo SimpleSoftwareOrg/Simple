@@ -98,11 +98,15 @@ static bool goods_stage(void) {
     return till_kit_club(goods_registers) && goods_priced() && goods_vat();
 }
 
-static bool goods_club(uint32_t receipts) {
-    if (!goods_stage() || !month_kit_line("Rent", "cost", 10)) return false;
+static bool goods_run(uint32_t receipts) {
+    if (!month_kit_line("Rent", "cost", 10)) return false;
     goods_night = eutime_local_day((int64_t)(hostsim_wall_ms(&clubd_kit_sim) / 1000), 7200) - 3;
     keys_kit_sent.till_form = goods_till;
     return goods_ring(receipts, GOODS_LATE_MS);
+}
+
+static bool goods_club(uint32_t receipts) {
+    return goods_stage() && goods_run(receipts);
 }
 
 static bool goods_look(const char *token) {
@@ -118,6 +122,39 @@ static void t_all_that_was_sold_has_a_recipe_and_a_price(ctest_t *test) {
     CHECK(test, goods_club(1) && goods_look("page01"));
     CHECK(test, page_kit_says("\"goods_cents\":1470,\"goods_whole\":true,\"sold_count\":14,\"covered_count\":14,"));
     CHECK(test, page_kit_says("\"known\":true,\"whole\":true,"));
+}
+
+static bool goods_beer_priced(void) {
+    return month_kit_call("supply", "\"action\":\"set_article\",\"supplier\":\"123456786\",\"code\":\"BEER\",\"name\":\"Beer\",\"unit\":\"piece\","
+                                "\"pack\":1,\"stock\":\"104\"") &&
+           month_kit_call("supply", "\"action\":\"submit_prices\",\"supplier\":\"123456786\",\"effective\":\"2026-01-01\","
+                                "\"rows\":[{\"code\":\"BEER\",\"net_price\":\"1.00\",\"vat_percent\":20}]");
+}
+
+static bool goods_priced_again(uint32_t week) {
+    static char arguments[GOODS_BYTES];
+    char date[WORDS_DATE_BYTES + 1];
+    goods_date(goods_night + 7 * (int32_t)week, date);
+    (void)snprintf(arguments, sizeof arguments,
+                   "\"action\":\"submit_prices\",\"supplier\":\"123456786\",\"effective\":\"%s\","
+                   "\"rows\":[{\"code\":\"GIN\",\"net_price\":\"15.%02u\",\"vat_percent\":20}]", date, (unsigned)week);
+    return month_kit_call("supply", arguments);
+}
+
+static bool goods_priced_weekly(uint32_t weeks) {
+    for (uint32_t week = 1; week <= weeks; week++) {
+        if (!goods_priced_again(week)) return false;
+    }
+    return true;
+}
+
+static void t_later_prices_leave_the_month_as_it_was(ctest_t *test) {
+    static const char goods[] = "\"goods_cents\":1770,\"goods_whole\":true,\"sold_count\":17,\"covered_count\":17,\"no_price_count\":0,";
+    CHECK(test, goods_stage() && goods_beer_priced() && goods_run(2) && goods_look("page01"));
+    CHECK(test, page_kit_says(goods));
+    CHECK(test, goods_priced_weekly(9));
+    CHECK(test, goods_look("page01"));
+    CHECK(test, page_kit_says(goods) && page_kit_says("\"known\":true,\"whole\":true,"));
 }
 
 static void t_what_has_no_recipe_is_never_shown_as_the_whole(ctest_t *test) {
@@ -171,6 +208,7 @@ static void t_sales_after_midnight_belong_to_the_fullest_month(ctest_t *test) {
 }
 
 CTEST_SUITE("page_month_goods", {"all_that_was_sold_has_a_recipe_and_a_price", t_all_that_was_sold_has_a_recipe_and_a_price},
+            {"later_prices_leave_the_month_as_it_was", t_later_prices_leave_the_month_as_it_was},
             {"what_has_no_recipe_is_never_shown_as_the_whole", t_what_has_no_recipe_is_never_shown_as_the_whole},
             {"a_night_typed_in_by_hand_is_said_to_be_missing", t_a_night_typed_in_by_hand_is_said_to_be_missing},
             {"sales_after_midnight_belong_to_the_fullest_month", t_sales_after_midnight_belong_to_the_fullest_month},
