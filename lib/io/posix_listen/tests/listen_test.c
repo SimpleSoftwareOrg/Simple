@@ -68,7 +68,8 @@ static plis_sys_t table_without(int i) {
 
 static void check_incomplete_tables(ctest_t *t, plis_t *p, const plis_t *before) {
     for (int i = 0; i < TOTAL_OPS_COUNT; i++) {
-        plis_sys_t bad = table_without(i);
+        static plis_sys_t bad;
+        bad = table_without(i);
         CHECK(t, !plis_init(p, &bad, &k_token));
         CHECK_EQ_MEM(t, p, sizeof *p, before, sizeof *before);
     }

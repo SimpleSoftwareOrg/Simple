@@ -21,15 +21,20 @@ static void t_mutex_init_without_inheritance_is_one_seam_call(ctest_t *t) {
     OSAL_SEQ(t, OP_MUTEX_INIT);
 }
 
+static void check_inheritance_log(ctest_t *t, const ports_mutex_t *m) {
+    CHECK(t, osal_fake.log[0].p0 != 0);
+    CHECK(t, osal_fake.log[1].p0 == osal_fake.log[0].p0 && osal_fake.log[2].p0 == (uintptr_t)m);
+    CHECK(t, osal_fake.log[2].p1 == osal_fake.log[0].p0 && osal_fake.log[3].p0 == osal_fake.log[0].p0);
+}
+
 static void t_mutex_init_with_inheritance_sequence(ctest_t *t) {
     ports_mutex_t m;
     bool inh = false;
     osal_setup(t);
     CHECK_EQ_I64(t, OSAL_CALL(mutex_init, &m, true, &inh), PORTS_OS_OK);
     OSAL_SEQ(t, OP_MATTR_INIT, OP_MATTR_PI, OP_MUTEX_INIT, OP_MATTR_DESTROY);
-    CHECK(t, inh && osal_fake.log[0].p0 != 0);
-    CHECK(t, osal_fake.log[1].p0 == osal_fake.log[0].p0 && osal_fake.log[2].p0 == (uintptr_t)&m);
-    CHECK(t, osal_fake.log[2].p1 == osal_fake.log[0].p0 && osal_fake.log[3].p0 == osal_fake.log[0].p0);
+    CHECK(t, inh);
+    check_inheritance_log(t, &m);
     osal_clear_log();
     CHECK_EQ_I64(t, OSAL_CALL(mutex_init, &m, true, NULL), PORTS_OS_OK);
     OSAL_SEQ(t, OP_MATTR_INIT, OP_MATTR_PI, OP_MUTEX_INIT, OP_MATTR_DESTROY);
@@ -76,6 +81,23 @@ static void check_mutex_init_fault(ctest_t *t, bool want, bool sentinel, emap_t 
     CHECK(t, osal_bytes_are(&m, sizeof m, 0x5A) && inh == sentinel);
 }
 
+static void check_mutex_attribute_fault(ctest_t *t, emap_t entry) {
+    ports_mutex_t m;
+    bool inh = true;
+    osal_setup(t);
+    memset(&m, 0x5A, sizeof m);
+    osal_fake.err[OP_MATTR_INIT] = entry.e;
+    CHECK_EQ_I64(t, OSAL_CALL(mutex_init, &m, true, &inh), entry.r);
+    OSAL_SEQ(t, OP_MATTR_INIT);
+    CHECK(t, osal_bytes_are(&m, sizeof m, 0x5A) && inh);
+    osal_setup(t);
+    inh = false;
+    osal_fake.err[OP_MATTR_DESTROY] = entry.e;
+    CHECK_EQ_I64(t, OSAL_CALL(mutex_init, &m, true, &inh), PORTS_OS_OK);
+    OSAL_SEQ(t, OP_MATTR_INIT, OP_MATTR_PI, OP_MUTEX_INIT, OP_MATTR_DESTROY);
+    CHECK(t, inh);
+}
+
 static void t_mutex_init_error_at_each_seam_call(ctest_t *t) {
     for (int mode = 0; mode < 4; mode++) {
         for (size_t i = 0; i < OSAL_ARR_LEN(osal_map_g); i++) {
@@ -83,20 +105,7 @@ static void t_mutex_init_error_at_each_seam_call(ctest_t *t) {
         }
     }
     for (size_t i = 0; i < OSAL_ARR_LEN(osal_map_g); i++) {
-        ports_mutex_t m;
-        bool inh = true;
-        osal_setup(t);
-        memset(&m, 0x5A, sizeof m);
-        osal_fake.err[OP_MATTR_INIT] = osal_map_g[i].e;
-        CHECK_EQ_I64(t, OSAL_CALL(mutex_init, &m, true, &inh), osal_map_g[i].r);
-        OSAL_SEQ(t, OP_MATTR_INIT);
-        CHECK(t, osal_bytes_are(&m, sizeof m, 0x5A) && inh);
-        osal_setup(t);
-        inh = false;
-        osal_fake.err[OP_MATTR_DESTROY] = osal_map_g[i].e;
-        CHECK_EQ_I64(t, OSAL_CALL(mutex_init, &m, true, &inh), PORTS_OS_OK);
-        OSAL_SEQ(t, OP_MATTR_INIT, OP_MATTR_PI, OP_MUTEX_INIT, OP_MATTR_DESTROY);
-        CHECK(t, inh);
+        check_mutex_attribute_fault(t, osal_map_g[i]);
     }
 }
 
@@ -150,7 +159,7 @@ static void t_cond_init_sequence(ctest_t *t) {
     CHECK(t, osal_fake.log[3].p0 == osal_fake.log[0].p0);
 }
 
-static void check_cond_init_entry(ctest_t *t, emap_t entry) {
+static void check_cond_attribute_entry(ctest_t *t, emap_t entry) {
     ports_cond_t c;
     osal_setup(t);
     memset(&c, 0x5A, sizeof c);
@@ -163,7 +172,12 @@ static void check_cond_init_entry(ctest_t *t, emap_t entry) {
     CHECK_EQ_I64(t, OSAL_CALL(cond_init, &c), entry.r);
     OSAL_SEQ(t, OP_CATTR_INIT, OP_CATTR_CLOCK, OP_CATTR_DESTROY);
     CHECK(t, osal_bytes_are(&c, sizeof c, 0x5A));
+}
+
+static void check_cond_init_entry(ctest_t *t, emap_t entry) {
+    ports_cond_t c;
     osal_setup(t);
+    memset(&c, 0x5A, sizeof c);
     osal_fake.err[OP_COND_INIT] = entry.e;
     CHECK_EQ_I64(t, OSAL_CALL(cond_init, &c), entry.r);
     OSAL_SEQ(t, OP_CATTR_INIT, OP_CATTR_CLOCK, OP_COND_INIT, OP_CATTR_DESTROY);
@@ -176,6 +190,7 @@ static void check_cond_init_entry(ctest_t *t, emap_t entry) {
 
 static void t_cond_init_error_at_each_seam_call(ctest_t *t) {
     for (size_t i = 0; i < OSAL_ARR_LEN(osal_map_g); i++) {
+        check_cond_attribute_entry(t, osal_map_g[i]);
         check_cond_init_entry(t, osal_map_g[i]);
     }
     osal_setup(t);

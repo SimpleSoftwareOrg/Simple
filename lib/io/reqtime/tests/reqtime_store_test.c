@@ -35,7 +35,7 @@ static void t_a_flush_is_due_after_ten_seconds_or_at_half_full(ctest_t *test) {
     reqtime_kit_pass(REQTIME_FLUSH_US);
     reqtime_turn_begin(&reqtime_kit_times);
     CHECK(test, reqtime_flush_due(&reqtime_kit_times));
-    CHECK(test, reqtime_flush(&reqtime_kit_times) == REQTIME_KEPT);
+    CHECK_EQ_I64(test, reqtime_flush(&reqtime_kit_times), REQTIME_KEPT);
     CHECK(test, !reqtime_flush_due(&reqtime_kit_times));
     for (uint32_t row = 0; row < REQTIME_ROWS / 2; row++) {
         reqtime_kit_times.flushed_us = reqtime_kit_times.book.sums.at_us;

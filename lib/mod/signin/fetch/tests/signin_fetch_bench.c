@@ -239,16 +239,22 @@ static void note_done(const unsigned char *payload) {
     memcpy(&ledger.last_done, payload, sizeof ledger.last_done);
 }
 
+static void note_answer(const ev_head *head, const unsigned char *payload) {
+    switch (head->kind) {
+    case SIGNIN_FETCH_BENCH_RESULT: note_result(payload); break;
+    case SIGNIN_FETCH_BENCH_FETCHED: note_fetched(head, payload); break;
+    case SIGNIN_FETCH_BENCH_DONE: note_done(payload); break;
+    default: break;
+    }
+}
+
 static void note_one(const ev_head *head, const unsigned char *payload) {
     switch (head->kind) {
     case SIGNIN_FETCH_BENCH_STATUS: note_status(payload); break;
     case SIGNIN_FETCH_BENCH_WANT: note_want(payload); break;
     case SIGNIN_FETCH_BENCH_GO: ledger.gos++; ledger.last_go_seq = head->seq; break;
     case SIGNIN_FETCH_BENCH_REQUEST: note_request(head, payload); break;
-    case SIGNIN_FETCH_BENCH_RESULT: note_result(payload); break;
-    case SIGNIN_FETCH_BENCH_FETCHED: note_fetched(head, payload); break;
-    case SIGNIN_FETCH_BENCH_DONE: note_done(payload); break;
-    default: break;
+    default: note_answer(head, payload); break;
     }
 }
 

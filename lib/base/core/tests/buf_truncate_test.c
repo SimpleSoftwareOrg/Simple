@@ -35,11 +35,7 @@ static void check_content(ctest_t *t, const core_buf_t *b, const char *want, siz
     }
 }
 
-typedef struct buf_start_t {
-    size_t cap;
-    const char *init;
-    size_t len;
-} buf_start_t;
+typedef struct buf_start_t { size_t cap; const char *init; size_t len; } buf_start_t;
 
 static void start(ctest_t *t, store_t *st, core_buf_t *b, buf_start_t spec) {
     store_fill(st);

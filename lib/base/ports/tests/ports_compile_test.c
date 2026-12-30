@@ -255,12 +255,12 @@ static void t_stream(ctest_t *t) {
 }
 
 static void check_kfs_tail(ctest_t *t, ports_kfs_t k, probe_t *pr, core_str_t nm) {
-    unsigned char b[8];
+    static const unsigned char one[1] = {7};
     uint32_t cnt = 0;
     bool more = false;
     uint64_t freeb = 0;
     ports_kfs_dirent_t ents[2];
-    CHECK_EQ_I64(t, k.ops->append_sync(k.ctx, nm, b, 1), PORTS_KFS_E_NO_SPACE);
+    CHECK_EQ_I64(t, k.ops->append_sync(k.ctx, nm, one, sizeof one), PORTS_KFS_E_NO_SPACE);
     CHECK_EQ_I64(t, k.ops->list(k.ctx, (core_str_t){NULL, 0}, ents, 2, &cnt, &more), PORTS_KFS_OK);
     CHECK_EQ_U64(t, cnt, 2);
     CHECK(t, more);
