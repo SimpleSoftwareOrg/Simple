@@ -151,6 +151,110 @@ static void t_a_waiver_at_the_door_does_not_silence_the_bar(ctest_t *test) {
     CHECK(test, !fiscal_state_is(MONTHCHECK_OPEN));
 }
 
+static const int64_t payments_500_over[BOOKS_AMOUNTS] = {60000, 20000, 0, 80000, 0};
+static const int64_t group_900_over[BOOKS_AMOUNTS] = {0, 30000, 0, 90000, 5000};
+
+static bool bar_report(uint8_t kind, const int64_t *amounts) {
+    return reported(1, kind, BOOKS_REPORT_PRINTED, amounts);
+}
+
+static bool ready_is(uint8_t ready) {
+    return world_check("2026-11-01", "2026-12-09", &list) && list.ready == ready;
+}
+
+static void t_a_waived_vat_report_leaves_the_payments_compared(ctest_t *test) {
+    CHECK(test, world_clean_month() && bar_report(BOOKS_REPORT_PAYMENTS, payments_500_over));
+    CHECK(test, waive(1, BOOKS_REPORT_VAT));
+    CHECK(test, receipts_differ(BOOKS_REGISTER_BAR, 50000));
+    CHECK(test, ready_is(0));
+    CHECK(test, waive(1, BOOKS_REPORT_PAYMENTS));
+    CHECK(test, fiscal_state_is(MONTHCHECK_WAIVED));
+    CHECK(test, ready_is(1));
+}
+
+static void t_a_waived_payments_report_leaves_the_vat_compared(ctest_t *test) {
+    CHECK(test, world_clean_month() && bar_report(BOOKS_REPORT_VAT, group_900_over));
+    CHECK(test, waive(1, BOOKS_REPORT_PAYMENTS));
+    CHECK(test, receipts_differ(BOOKS_REGISTER_BAR, 90000));
+    CHECK(test, waive(1, BOOKS_REPORT_VAT));
+    CHECK(test, fiscal_state_is(MONTHCHECK_WAIVED));
+}
+
+static bool both_reports_differ_with(uint8_t waived) {
+    return world_clean_month() && bar_report(BOOKS_REPORT_PAYMENTS, payments_500_over) &&
+           bar_report(BOOKS_REPORT_VAT, group_900_over) && waive(1, waived);
+}
+
+static void t_the_amount_is_of_the_part_that_is_not_waived(ctest_t *test) {
+    CHECK(test, both_reports_differ_with(BOOKS_REPORT_VAT));
+    CHECK(test, receipts_differ(BOOKS_REGISTER_BAR, 50000));
+    CHECK(test, both_reports_differ_with(BOOKS_REPORT_PAYMENTS));
+    CHECK(test, receipts_differ(BOOKS_REGISTER_BAR, 90000));
+    CHECK(test, both_reports_differ_with(BOOKS_REPORT_BOTH));
+    CHECK(test, fiscal_state_is(MONTHCHECK_WAIVED));
+}
+
+static void t_a_waived_report_entered_later_is_done_only_when_it_agrees(ctest_t *test) {
+    CHECK(test, world_clean_month() && waive(1, BOOKS_REPORT_VAT));
+    CHECK(test, fiscal_state_is(MONTHCHECK_DONE));
+    CHECK(test, bar_report(BOOKS_REPORT_VAT, group_900_over));
+    CHECK(test, fiscal_state_is(MONTHCHECK_WAIVED));
+    CHECK(test, bar_report(BOOKS_REPORT_VAT, clean_vat));
+    CHECK(test, fiscal_state_is(MONTHCHECK_DONE));
+}
+
+static bool second_bar_till(void) {
+    static const int64_t cash_only[BOOKS_AMOUNTS] = {10000, 0, 0, 10000, 0};
+    static const int64_t cash_vat[BOOKS_AMOUNTS] = {0, 10000, 0, 0, 1667};
+    return world_clean_month() && world_device(BOOKS_REGISTER_BAR, BOOKS_MIRROR_POS, "2026-01-01") == 2 &&
+           bar_report(BOOKS_REPORT_PAYMENTS, cash_only) && bar_report(BOOKS_REPORT_VAT, cash_vat);
+}
+
+static void t_two_tills_with_one_vat_report_waived_are_compared_by_payments(ctest_t *test) {
+    static const int64_t card_only[BOOKS_AMOUNTS] = {0, 20000, 0, 20000, 0};
+    static const int64_t card_short[BOOKS_AMOUNTS] = {0, 17000, 0, 17000, 0};
+    CHECK(test, second_bar_till() && waive(2, BOOKS_REPORT_VAT));
+    CHECK(test, reported(2, BOOKS_REPORT_PAYMENTS, BOOKS_REPORT_PRINTED, card_only));
+    CHECK(test, fiscal_state_is(MONTHCHECK_WAIVED));
+    CHECK(test, reported(2, BOOKS_REPORT_PAYMENTS, BOOKS_REPORT_PRINTED, card_short));
+    CHECK(test, receipts_differ(BOOKS_REGISTER_BAR, -3000));
+}
+
+static bool missing_report(uint8_t device, uint8_t kind) {
+    return fiscal_state_is(MONTHCHECK_OPEN) && fiscal_item()->code == MONTHCHECK_CODE_REPORT_MISSING &&
+           fiscal_item()->subject == device && fiscal_item()->count == kind * 4u + BOOKS_REPORT_PRINTED;
+}
+
+static void t_a_missing_report_nobody_waived_is_named_before_the_comparison(ctest_t *test) {
+    CHECK(test, second_bar_till() && waive(2, BOOKS_REPORT_VAT));
+    CHECK(test, missing_report(2, BOOKS_REPORT_PAYMENTS));
+    CHECK(test, second_bar_till() && waive(1, BOOKS_REPORT_VAT) && waive(2, BOOKS_REPORT_PAYMENTS));
+    CHECK(test, missing_report(2, BOOKS_REPORT_VAT));
+}
+
+static void t_a_waived_journal_device_does_not_silence_the_till_beside_it(ctest_t *test) {
+    CHECK(test, world_clean_month() && bar_report(BOOKS_REPORT_PAYMENTS, payments_500_over));
+    CHECK(test, world_device(BOOKS_REGISTER_BAR, BOOKS_MIRROR_NONE, "2026-01-01") == JOURNAL);
+    CHECK(test, waive(JOURNAL, BOOKS_REPORT_BOTH));
+    CHECK(test, receipts_differ(BOOKS_REGISTER_BAR, 50000));
+    CHECK(test, bar_report(BOOKS_REPORT_PAYMENTS, clean_payments));
+    CHECK(test, fiscal_state_is(MONTHCHECK_WAIVED));
+}
+
+static bool closed_and_unchanged(int64_t cents) {
+    return receipts_differ(BOOKS_REGISTER_BAR, cents) && list.closed == 1 && list.changed == 0;
+}
+
+static void t_a_closed_month_stays_closed_and_shows_the_difference(ctest_t *test) {
+    CHECK(test, world_clean_month() && bar_report(BOOKS_REPORT_PAYMENTS, payments_500_over));
+    CHECK(test, waive(1, BOOKS_REPORT_VAT) && world_close("2026-11-01", world_utc("2026-12-08", WORLD_NOON)));
+    CHECK(test, closed_and_unchanged(50000));
+    world_replay();
+    world_use(WORLD_SECOND);
+    CHECK(test, closed_and_unchanged(50000));
+    world_use(WORLD_FIRST);
+}
+
 static bool month_with_reports_of_zero(const char *month, const char *night) {
     world_reset();
     if (world_account("2025-10-01", NULL) != 1 ||
@@ -200,5 +304,18 @@ CTEST_SUITE("monthcheck_waiver",
             {"a_difference_in_refunds_or_in_a_vat_group_is_named",
              t_a_difference_in_refunds_or_in_a_vat_group_is_named},
             {"a_waiver_at_the_door_does_not_silence_the_bar", t_a_waiver_at_the_door_does_not_silence_the_bar},
+            {"a_waived_vat_report_leaves_the_payments_compared", t_a_waived_vat_report_leaves_the_payments_compared},
+            {"a_waived_payments_report_leaves_the_vat_compared", t_a_waived_payments_report_leaves_the_vat_compared},
+            {"the_amount_is_of_the_part_that_is_not_waived", t_the_amount_is_of_the_part_that_is_not_waived},
+            {"a_waived_report_entered_later_is_done_only_when_it_agrees",
+             t_a_waived_report_entered_later_is_done_only_when_it_agrees},
+            {"two_tills_with_one_vat_report_waived_are_compared_by_payments",
+             t_two_tills_with_one_vat_report_waived_are_compared_by_payments},
+            {"a_missing_report_nobody_waived_is_named_before_the_comparison",
+             t_a_missing_report_nobody_waived_is_named_before_the_comparison},
+            {"a_waived_journal_device_does_not_silence_the_till_beside_it",
+             t_a_waived_journal_device_does_not_silence_the_till_beside_it},
+            {"a_closed_month_stays_closed_and_shows_the_difference",
+             t_a_closed_month_stays_closed_and_shows_the_difference},
             {"receipts_are_compared_from_february_2026", t_receipts_are_compared_from_february_2026},
             {"a_later_device_alone_in_use_is_enough", t_a_later_device_alone_in_use_is_enough})
