@@ -22,17 +22,16 @@ static signin_fetch_after *after_room(ev_out *out) {
     return &room->after;
 }
 
-static signin_fetch_after *begin(const ev_view *view, const ev_head *head, ev_out *out) {
+static void begin(const ev_view *view, const ev_head *head, ev_out *out) {
     signin_fetch_after *after = after_room(out);
     const signin_pace *pace = fetch_read_pace(view);
-    if (after == NULL) return NULL;
+    if (after == NULL) return;
     after->begun = 0;
     after->gave_keys = 0;
-    if (pace == NULL) return NULL;
+    if (pace == NULL) return;
     after->pace = *pace;
     after->head = *head;
     after->begun = 1;
-    return after;
 }
 
 signin_fetch_after *fetch_after_of(ev_out *out) {
@@ -40,12 +39,11 @@ signin_fetch_after *fetch_after_of(ev_out *out) {
     return after != NULL && after->begun != 0u ? after : NULL;
 }
 
-bool fetch_send_status(ev_out *out, const signin_fetch_status *event) {
+void fetch_send_status(ev_out *out, const signin_fetch_status *event) {
     signin_fetch_after *after;
-    if (!fetch_emit_fetch_status(out, event)) return false;
+    if (!fetch_emit_fetch_status(out, event)) return;
     after = fetch_after_of(out);
     if (after != NULL) fetch_pace_on_fetch_status(&after->pace, &after->head, event);
-    return true;
 }
 
 void fetch_note_keys(ev_out *out) {
@@ -65,7 +63,8 @@ static void post_step(const ev_view *view, ev_out *out) {
 }
 
 void fetch_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
-    signin_fetch_after *after = begin(view, head, out);
+    begin(view, head, out);
+    signin_fetch_after *after = fetch_after_of(out);
     if (after != NULL) fetch_pace_on_tick(&after->pace, head, event);
     fetch_tick_decide(view, head, event, out);
     after = fetch_after_of(out);
@@ -73,7 +72,8 @@ void fetch_on_tick(const ev_view *view, const ev_head *head, const clock_tick *e
 }
 
 void fetch_on_issuer(const ev_view *view, const ev_head *head, const signin_issuer *event, ev_out *out) {
-    signin_fetch_after *after = begin(view, head, out);
+    begin(view, head, out);
+    signin_fetch_after *after = fetch_after_of(out);
     uint32_t tail_bytes = 0;
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
     ev_bytes host = {.bytes = tail, .len = tail_bytes};
@@ -84,38 +84,41 @@ void fetch_on_issuer(const ev_view *view, const ev_head *head, const signin_issu
 
 void fetch_on_keys_wanted(const ev_view *view, const ev_head *head, const signin_keys_wanted *event,
                           ev_out *out) {
-    (void)begin(view, head, out);
+    begin(view, head, out);
     fetch_wanted_decide(view, head, event, out);
     post_step(view, out);
 }
 
 void fetch_on_go(const ev_view *view, const ev_head *head, const outcall_go *event, ev_out *out) {
-    signin_fetch_after *after = begin(view, head, out);
+    begin(view, head, out);
+    signin_fetch_after *after = fetch_after_of(out);
     if (after != NULL) fetch_pace_on_go(&after->pace, head, event);
     fetch_go_decide(view, head, event, out);
     post_step(view, out);
 }
 
 void fetch_on_answered(const ev_view *view, const ev_head *head, const outcall_answered *event, ev_out *out) {
-    (void)begin(view, head, out);
+    begin(view, head, out);
     fetch_answered_decide(view, head, event, out);
     post_step(view, out);
 }
 
 void fetch_on_done(const ev_view *view, const ev_head *head, const outcall_done *event, ev_out *out) {
-    (void)begin(view, head, out);
+    begin(view, head, out);
     fetch_done_decide(view, head, event, out);
     post_step(view, out);
 }
 
 void fetch_on_fetch_now(const ev_view *view, const ev_head *head, const signin_fetch_now *event, ev_out *out) {
-    signin_fetch_after *after = begin(view, head, out);
+    begin(view, head, out);
+    signin_fetch_after *after = fetch_after_of(out);
     if (after != NULL) fetch_pace_on_fetch_now(&after->pace, head, event);
     post_step(view, out);
 }
 
 void fetch_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
-    signin_fetch_after *after = begin(view, head, out);
+    begin(view, head, out);
+    signin_fetch_after *after = fetch_after_of(out);
     if (after == NULL) return;
     fetch_pace_on_started(&after->pace, head, event);
     clockwake_after_start(out, FETCH_SLOT_WAKE, fetch_need_at(&after->pace, head->time_us));

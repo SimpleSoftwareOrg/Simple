@@ -37,8 +37,8 @@ __attribute__((warn_unused_result)) uint32_t people_yes_held(const people_agreed
 
 __attribute__((warn_unused_result)) uint64_t people_news_conn(const people_run *run);
 __attribute__((warn_unused_result)) bool people_all_told(const people_members *members, const people_run *run);
-__attribute__((warn_unused_result)) bool people_say_known(ev_out *out, const people_person *row, const people_news *news);
+void people_say_known(ev_out *out, const people_person *row, const people_news *news);
 __attribute__((warn_unused_result)) uint32_t people_tell(const people_members *members, const people_owners *owners, const people_run *run, ev_out *out);
-__attribute__((warn_unused_result)) bool people_do_one(const people_lists *lists, people_agreed *agreed, const ev_head *head, ev_out *out);
+void people_do_one(const people_lists *lists, people_agreed *agreed, const ev_head *head, ev_out *out);
 
 #endif

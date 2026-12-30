@@ -8,19 +8,19 @@ static void serve_request(mcpserve_work *work, const http_received *event, const
     mcp_in_t request = mcpserve_request_of(event->headers, parts);
     if (!mcpserve_work_fresh(work) || !served_build(&work->scratch->server, work->table, mcpserve_served_systems(work->view),
                                                     mcpserve_read_front(work->view)->action_count)) {
-        (void)mcpserve_send_bare(work, MCPSERVE_STATUS_FAILED);
+        mcpserve_send_bare(work, MCPSERVE_STATUS_FAILED);
         return;
     }
     switch (mcpwrap_route(&work->scratch->server, &request, &work->wrap)) {
     case MCPWRAP_ANSWERED:
         work->keep = 1;
-        (void)mcpserve_send_routed(work);
+        mcpserve_send_routed(work);
         return;
     case MCPWRAP_CALL:
         mcpserve_take_call(work, event, parts, &request);
         return;
     default:
-        (void)mcpserve_send_bare(work, MCPSERVE_STATUS_FAILED);
+        mcpserve_send_bare(work, MCPSERVE_STATUS_FAILED);
         return;
     }
 }
@@ -35,7 +35,7 @@ void mcpserve_on_received(const ev_view *view, const ev_head *head, const http_r
     if (!mcpserve_serves(work.table, parts.path, event->verb)) return;
     work.conn = event->conn;
     if (mcpserve_headers_damaged(event->headers, event->version_bytes, event->method_bytes, event->name_bytes)) {
-        (void)mcpserve_send_bare(&work, MCPSERVE_STATUS_FAILED);
+        mcpserve_send_bare(&work, MCPSERVE_STATUS_FAILED);
         return;
     }
     serve_request(&work, event, &parts);

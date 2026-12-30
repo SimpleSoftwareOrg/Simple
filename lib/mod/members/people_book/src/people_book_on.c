@@ -25,14 +25,14 @@ static bool sit_down(const ev_view *view, ev_out *out, desk *own) {
     return people_read_lists(view, &own->lists) && own->agreed != NULL && own->run != NULL && own->room != NULL;
 }
 
-static bool say_removed(ev_out *out, uint32_t person) {
+static void say_removed(ev_out *out, uint32_t person) {
     people_person_removed removed = {.person = person, .by_person = person, .why = PEOPLE_TAKEN_OUT};
-    return people_book_emit_person_removed(out, &removed);
+    people_book_emit_person_removed(out, &removed);
 }
 
 static void say_news(const desk *own, const people_person *row, bool is_owner, ev_out *out) {
     people_news news = {.conn = people_news_conn(own->run), .is_owner = is_owner ? CALLER_IS_OWNER : CALLER_IS_NO_OWNER};
-    if (news.conn != 0u) (void)people_say_known(out, row, &news);
+    if (news.conn != 0u) people_say_known(out, row, &news);
 }
 
 void people_book_on_owners_set(const ev_view *view, const ev_head *head, const people_owners_set *event, ev_out *out) {
@@ -61,7 +61,7 @@ void people_book_on_owner_accepted(const ev_view *view, const ev_head *head, con
     (void)head;
     if (!sit_down(view, out, &own) || !people_acceptance_counts(own.lists.members, event)) return;
     if (people_may_own(&own.lists, event->person, event->how) != PEOPLE_ALLOWED || !touch_was_agreed(&own, event)) {
-        (void)say_removed(out, event->person);
+        say_removed(out, event->person);
         return;
     }
     if (event->person <= own.run->told) say_news(&own, people_person_of(own.lists.members, event->person), true, out);
@@ -75,26 +75,25 @@ void people_book_on_person_added(const ev_view *view, const ev_head *head, const
     if (!sit_down(view, out, &own) || !people_text_fits(&text)) return;
     if (people_room_for(own.lists.members, event) != PEOPLE_ALLOWED) return;
     if (people_may_come(&own.lists, event, head->time_us) != PEOPLE_ALLOWED) {
-        (void)say_removed(out, event->person);
+        say_removed(out, event->person);
         return;
     }
-    if (event->invite != 0u && !people_book_emit_invite_ended(out, &used)) return;
+    if (event->invite != 0u) people_book_emit_invite_ended(out, &used);
     if (!people_all_told(own.lists.members, own.run)) return;
     people_write_person(&own.room->row, event, &text);
     say_news(&own, &own.room->row, false, out);
 }
 
-static bool leave_teams(const people_teams *teams, const people_person_removed *event, ev_out *out) {
+static void leave_teams(const people_teams *teams, const people_person_removed *event, ev_out *out) {
     people_team_left left = {.person = event->person, .by_person = event->by_person, .why = PEOPLE_TEAM_REMOVED};
     for (uint32_t index = 0; index < people_team_rows_held(teams); index++) {
         if (teams->rows[index].person != event->person) continue;
         left.project = teams->rows[index].project;
-        if (!people_book_emit_team_left(out, &left)) return false;
+        people_book_emit_team_left(out, &left);
     }
-    return true;
 }
 
-static bool end_invites_of(const people_lists *lists, const ev_head *head, const people_person_removed *event, ev_out *out) {
+static void end_invites_of(const people_lists *lists, const ev_head *head, const people_person_removed *event, ev_out *out) {
     const people_person *gone = people_person_of(lists->members, event->person);
     people_address address = {gone->address_digest, gone->digest_key};
     bool taken_back = people_takes_back(gone, head, event);
@@ -106,16 +105,16 @@ static bool end_invites_of(const people_lists *lists, const ev_head *head, const
         if (!made && (!same || taken_back)) continue;
         ended.invite = row->invite;
         ended.why = made ? PEOPLE_INVITE_INVITER_GONE : PEOPLE_INVITE_BY_HAND;
-        if (!people_book_emit_invite_ended(out, &ended)) return false;
+        people_book_emit_invite_ended(out, &ended);
     }
-    return true;
 }
 
 void people_book_on_person_removed(const ev_view *view, const ev_head *head, const people_person_removed *event, ev_out *out) {
     caller_gone gone = {.person = event->person};
     people_lists lists;
     if (!people_read_lists(view, &lists) || !people_removal_counts(lists.members, head, event)) return;
-    if (!leave_teams(lists.teams, event, out) || !end_invites_of(&lists, head, event, out)) return;
+    leave_teams(lists.teams, event, out);
+    end_invites_of(&lists, head, event, out);
     people_book_emit_gone(out, &gone);
 }
 
@@ -129,10 +128,10 @@ void people_book_on_team_joined(const ev_view *view, const ev_head *head, const 
     yes = people_yes_for(own.agreed, event->act, ACTS_INTO_TEAM);
     if (yes != NULL && yes->accepted.reference == ((uint64_t)event->project << CORE_BITS_OF_32 | event->person) &&
         people_may_join(&own.lists, event->person, event->project) == PEOPLE_ALLOWED) return;
-    (void)people_book_emit_team_left(out, &left);
+    people_book_emit_team_left(out, &left);
 }
 
-static bool end_replaced(const people_invites *invites, const people_invite_made *event, int64_t now_us, ev_out *out) {
+static void end_replaced(const people_invites *invites, const people_invite_made *event, int64_t now_us, ev_out *out) {
     people_address address = {event->address_digest, event->digest_key};
     for (uint32_t index = 0; index < people_invites_held(invites); index++) {
         const people_invite *row = &invites->rows[index];
@@ -142,9 +141,8 @@ static bool end_replaced(const people_invites *invites, const people_invite_made
             ended = (people_invite_ended){.invite = row->invite, .by_person = event->by_person,
                                           .how = PEOPLE_INVITE_WITHDRAWN, .why = PEOPLE_INVITE_REPLACED};
         }
-        if (!people_book_emit_invite_ended(out, &ended)) return false;
+        people_book_emit_invite_ended(out, &ended);
     }
-    return true;
 }
 
 static void ask_for_clock(const desk *own, const ev_head *head, ev_out *out) {
@@ -161,13 +159,13 @@ void people_book_on_invite_made(const ev_view *view, const ev_head *head, const 
     text.bytes = ev_view_tail(view, &text.length);
     if (!sit_down(view, out, &own) || !people_text_fits(&text)) return;
     if (people_room_for_invite(own.lists.invites, event, head->time_us) != PEOPLE_ALLOWED) return;
-    if (!end_replaced(own.lists.invites, event, head->time_us, out)) return;
+    end_replaced(own.lists.invites, event, head->time_us, out);
     own.room->invites = *own.lists.invites;
     own.room->agreed = *own.agreed;
     people_book_invites_on_made(&own.room->invites, head, event, (ev_bytes){.bytes = text.bytes, .len = text.length});
     inviter = people_person_of(own.lists.members, event->by_person);
     if (inviter == NULL || inviter->owner == 0u) {
-        if (!people_book_emit_invite_ended(out, &refused)) return;
+        people_book_emit_invite_ended(out, &refused);
         people_book_invites_on_ended(&own.room->invites, head, &refused);
     }
     ask_for_clock(&own, head, out);
@@ -195,7 +193,7 @@ void people_book_on_invite_sealed(const ev_view *view, const ev_head *head, cons
     (void)head;
     text.bytes = ev_view_tail(view, &text.length);
     if (!people_read_lists(view, &lists) || !people_text_fits(&text)) return;
-    if (people_may_seal_invite(&lists, event) == PEOPLE_NOT_AN_OWNER) (void)people_book_emit_invite_ended(out, &refused);
+    if (people_may_seal_invite(&lists, event) == PEOPLE_NOT_AN_OWNER) people_book_emit_invite_ended(out, &refused);
 }
 
 void people_book_on_act_accepted(const ev_view *view, const ev_head *head, const acts_accepted *event, ev_out *out) {
@@ -209,13 +207,13 @@ void people_book_on_act_accepted(const ev_view *view, const ev_head *head, const
     if (own.room->agreed.count == own.agreed->count) return;
     agreer = people_person_of(own.lists.members, event->person);
     if (agreer == NULL || agreer->owner == 0u) {
-        if (!people_book_emit_act_ended(out, &failed)) return;
+        people_book_emit_act_ended(out, &failed);
         people_book_agreed_on_ended(&own.room->agreed, head, &failed);
     }
     ask_for_clock(&own, head, out);
 }
 
-static bool end_late(people_invites *after, const ev_head *head, ev_out *out) {
+static void end_late(people_invites *after, const ev_head *head, ev_out *out) {
     uint32_t place = 0;
     while (ev_time_known(head) && place < people_invites_held(after)) {
         people_invite_ended ended = {.invite = after->rows[place].invite, .how = PEOPLE_INVITE_LATE};
@@ -223,10 +221,9 @@ static bool end_late(people_invites *after, const ev_head *head, ev_out *out) {
             place++;
             continue;
         }
-        if (!people_book_emit_invite_ended(out, &ended)) return false;
+        people_book_emit_invite_ended(out, &ended);
         people_book_invites_on_ended(after, head, &ended);
     }
-    return true;
 }
 
 void people_book_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
@@ -237,9 +234,9 @@ void people_book_on_tick(const ev_view *view, const ev_head *head, const clock_t
     own.room->invites = *own.lists.invites;
     own.room->agreed = *own.agreed;
     run = *own.run;
-    if (!end_late(&own.room->invites, head, out)) return;
+    end_late(&own.room->invites, head, out);
     run.told = people_tell(own.lists.members, own.lists.owners, &run, out);
-    if (run.heard != 0u) (void)people_do_one(&own.lists, &own.room->agreed, head, out);
+    if (run.heard != 0u) people_do_one(&own.lists, &own.room->agreed, head, out);
     people_book_agreed_on_tick(&own.room->agreed, head, event);
     open = (people_open){own.lists.members, &own.room->invites, &own.room->agreed, &run};
     clockwake_after_tick(out, PEOPLE_BOOK_SLOT_WAKE, people_book_need(&open, head->time_us), event);

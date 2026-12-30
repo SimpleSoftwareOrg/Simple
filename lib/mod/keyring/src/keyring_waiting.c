@@ -159,21 +159,20 @@ static void put_text(core_buf_t *text, const keyring_asked *row, const char *sho
     core_buf_put_str(text, core_str_from_cstr(". Agree only when the same stands where it was made."));
 }
 
-bool keyring_ask_act(const keyring_openers *openers, uint64_t reference, keyring_scratch *room, ev_out *out) {
+void keyring_ask_act(const keyring_openers *openers, uint64_t reference, keyring_scratch *room, ev_out *out) {
     const keyring_asked *row = &room->row;
     char short_form[KEYRING_SHORT_FORM_BYTES];
     unsigned char *tail = NULL;
     core_buf_t text;
     acts_asked asked = {.until_us = INT64_MAX, .reference = reference, .asker = row->person, .kind = keyring_act_kind(row->kind),
                         .asker_class = row->asker_class, .asking_part = ACTS_PART_KEYS};
-    if (!keyring_question_digest(openers, row, room, asked.subject_digest)) return false;
-    if (!keyring_short_form(row->public_part, row->public_bytes, short_form)) return false;
-    if (!core_buf_init(&text, room->text, sizeof room->text)) return false;
+    if (!keyring_question_digest(openers, row, room, asked.subject_digest)) return;
+    if (!keyring_short_form(row->public_part, row->public_bytes, short_form)) return;
+    if (!core_buf_init(&text, room->text, sizeof room->text)) return;
     put_text(&text, row, short_form);
     asked.text_bytes = core_buf_str(&text).len & UINT16_MAX;
     tail = keyring_emit_act_asked(out, &asked, asked.text_bytes);
-    if (tail == NULL) return false;
+    if (tail == NULL) return;
     memcpy(tail, room->text, asked.text_bytes);
     ev_commit(out);
-    return true;
 }

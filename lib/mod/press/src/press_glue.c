@@ -180,12 +180,11 @@ const press_book *press_read_book(const ev_view *view) {
     return ev_view_state(view, 1, sizeof(press_book));
 }
 
-bool press_emit_answered(ev_out *out, const press_answered *event) {
+void press_emit_answered(ev_out *out, const press_answered *event) {
     unsigned char *payload = ev_reserve(out, PRESS_SLOT_ANSWERED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *press_emit_slot(ev_out *out, const ev_view *view, uint16_t slot, uint32_t bytes) {

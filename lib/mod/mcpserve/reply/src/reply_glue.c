@@ -69,10 +69,9 @@ unsigned char *reply_emit_send(ev_out *out, const http_send *event, uint32_t tai
     return payload + sizeof *event;
 }
 
-bool reply_emit_answer_mended(ev_out *out, const mcpserve_answer_mended *event) {
+void reply_emit_answer_mended(ev_out *out, const mcpserve_answer_mended *event) {
     unsigned char *payload = ev_reserve(out, REPLY_SLOT_ANSWER_MENDED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
