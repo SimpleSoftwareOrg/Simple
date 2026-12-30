@@ -186,8 +186,8 @@ static void t_every_button_of_the_server_does_something(ctest_t *test) {
 }
 
 static const char *const club_steps[] = {"  settled();\n  const stop = asking = new AbortController();\n",
-                                         "  const answer = await request(sent, stop, 0, undefined, tag);\n"
-                                         "  if (stop !== asking) return felt(\"ended\", tag, \"left\");\n  settled();\n",
+                                         ("  const answer = await request(sent, stop, 0, undefined, tag);\n"
+                                          "  if (stop !== asking) return felt(\"ended\", tag, \"left\");\n  settled();\n"),
                                          "function settled() {\n  asking?.abort();\n  asking = null;\n  clearTimeout(retry);\n"};
 
 static void t_a_press_during_a_look_ends_it_and_a_late_answer_is_dropped(ctest_t *test) {
