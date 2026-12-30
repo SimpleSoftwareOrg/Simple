@@ -57,6 +57,31 @@ c_shared(name = "demo_late_so", deps = [":file_late"], symbol = "simple_applicat
 
 c_shared(name = "demo_small_so", deps = [":file_small"], symbol = "simple_application", max_bytes = 1048576, visibility = ["//apps/demo/..."])
 
+# Two that serve pages on a listener of their own.
+c_library(
+    name = "page",
+    srcs = ["demo_page.c"],
+    headers = ["demo_page.h"],
+    exported_deps = ["//lib/drv/root:root"],
+)
+
+_PAGE_DEPS = [
+    ":page",
+    ":parts",
+    "//apps/demo/app:sizes",
+    "//apps/demo/app:wires",
+    "//lib/drv/rootapp:export",
+    "//systems/demo_front/mcp/catalog:catalog",
+]
+
+c_library(name = "page_one", srcs = ["demo_page_one.c"], deps = _PAGE_DEPS)
+
+c_library(name = "page_two", srcs = ["demo_page_two.c"], deps = _PAGE_DEPS)
+
+c_shared(name = "demo_page_one_so", deps = [":page_one"], symbol = "simple_application", max_bytes = 1048576, visibility = ["//apps/demo/..."])
+
+c_shared(name = "demo_page_two_so", deps = [":page_two"], symbol = "simple_application", max_bytes = 1048576, visibility = ["//apps/demo/..."])
+
 # An application of the next boundary, which the program has to refuse.
 c_library(name = "file_other", srcs = ["demo_file_other.c"], deps = ["//lib/drv/rootapp:export"])
 

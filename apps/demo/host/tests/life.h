@@ -13,6 +13,7 @@ typedef struct life_answer {
 } life_answer;
 
 extern const char life_hello[];
+extern const char *life_access;
 
 __attribute__((warn_unused_result)) bool life_start(void);
 __attribute__((warn_unused_result)) int32_t life_start_traced(void);
@@ -20,6 +21,8 @@ __attribute__((warn_unused_result)) bool life_save(void);
 __attribute__((warn_unused_result)) bool life_restore(void);
 __attribute__((warn_unused_result)) const char *life_counter(const char *action, uint32_t counter);
 __attribute__((warn_unused_result)) bool life_serves(void);
+__attribute__((warn_unused_result)) uint16_t life_free_port(void);
+__attribute__((warn_unused_result)) int32_t life_connect(uint16_t wanted);
 __attribute__((warn_unused_result)) bool life_said(const char *text);
 __attribute__((warn_unused_result)) const char *life_words(void);
 __attribute__((warn_unused_result)) int32_t life_send(const char *body);

@@ -4,5 +4,6 @@
 #include "lib/rt/evdecl/evdecl.h"
 
 extern const ev_application demo_parts_application;
+extern const ev_application demo_parts_first_application;
 
 #endif

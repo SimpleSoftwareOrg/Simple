@@ -15,3 +15,13 @@ const ev_application demo_parts_application = {
     .routes = demo_served_routes,
     .route_count = DEMO_SERVED_ROUTES,
 };
+
+static const ev_system *const first_systems[] = {&kiosk_file_system, &tally_served_file_system, &demo_front_file_system};
+
+const ev_application demo_parts_first_application = {
+    .name = "demo",
+    .systems = first_systems,
+    .system_count = sizeof first_systems / sizeof first_systems[0],
+    .routes = demo_served_routes,
+    .route_count = DEMO_SERVED_ROUTES,
+};

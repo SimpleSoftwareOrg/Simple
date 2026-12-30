@@ -26,6 +26,9 @@ static const char TOKEN[] = "made-up-credential-for-tests-0001";
 const char life_hello[] = "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-03-26\","
                           "\"capabilities\":{},\"clientInfo\":{\"name\":\"sample\",\"version\":\"1.0\"}}}";
 
+static const char LOCAL[] = "ACCESS_MODE=local\nACCESS_LOCAL_TOKEN=made-up-credential-for-tests-0001\n";
+const char *life_access = LOCAL;
+
 static char said[LIFE_SAID];
 static char said_path[LIFE_PATH];
 static char data_path[LIFE_PATH];
@@ -46,29 +49,31 @@ static struct sockaddr_in here(uint16_t wanted) {
     return place;
 }
 
-static bool take_port(void) {
+uint16_t life_free_port(void) {
     struct sockaddr_in place = here(0);
     socklen_t size = sizeof place;
     int descriptor = socket(AF_INET, SOCK_STREAM, 0);
     bool found = descriptor >= 0 && bind(descriptor, (struct sockaddr *)&place, sizeof place) == 0 &&
                  getsockname(descriptor, (struct sockaddr *)&place, &size) == 0;
     if (descriptor >= 0) (void)close(descriptor);
-    port = ntohs(place.sin_port);
+    return found ? ntohs(place.sin_port) : 0;
+}
+
+static bool take_port(void) {
+    port = life_free_port();
     (void)snprintf(port_text, sizeof port_text, "%u", port);
-    return found;
+    return port != 0;
 }
 
 static bool lay(void) {
-    static char text[256];
     FILE *file;
     (void)snprintf(said_path, sizeof said_path, "%s/said", order_kit_folder);
     (void)snprintf(data_path, sizeof data_path, "%s/data", order_kit_folder);
     (void)snprintf(credentials, sizeof credentials, "%s/credentials", order_kit_folder);
-    (void)snprintf(text, sizeof text, "ACCESS_MODE=local\nACCESS_LOCAL_TOKEN=%s\n", TOKEN);
     (void)mkdir(data_path, 0700);
     file = fopen(credentials, "wb");
     if (file == NULL) return false;
-    bool whole = fputs(text, file) >= 0;
+    bool whole = fputs(life_access, file) >= 0;
     return fclose(file) == 0 && whole && chmod(credentials, 0600) == 0;
 }
 
@@ -178,8 +183,8 @@ static int32_t write_request(const char *body) {
                     "Content-Length: %zu\r\n\r\n%s", TOKEN, strlen(body), body);
 }
 
-static int32_t connected(void) {
-    struct sockaddr_in place = here(port);
+int32_t life_connect(uint16_t wanted) {
+    struct sockaddr_in place = here(wanted);
     struct timeval limit = {.tv_sec = LIFE_WAIT_S};
     int32_t client = socket(AF_INET, SOCK_STREAM, 0);
     if (client < 0) return -1;
@@ -194,7 +199,7 @@ static bool sent(int32_t client, const char *bytes, size_t size) {
 }
 
 int32_t life_send(const char *body) {
-    int32_t client = connected();
+    int32_t client = life_connect(port);
     int32_t size = write_request(body);
     if (size > 0 && sent(client, request, (size_t)size)) return client;
     if (client >= 0) (void)close(client);
@@ -202,7 +207,7 @@ int32_t life_send(const char *body) {
 }
 
 int32_t life_send_half(const char *body) {
-    int32_t client = connected();
+    int32_t client = life_connect(port);
     size_t size = write_request(body) > 0 ? strlen(request) : 0;
     half = size / 2u;
     memcpy(rest, request + half, size - half + 1u);

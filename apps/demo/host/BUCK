@@ -81,6 +81,18 @@ c_test(
 )
 
 c_test(
+    name = "page_test",
+    srcs = ["tests/life.c", "tests/page_test.c"],
+    deps = [
+        ":life_kit",
+        ":order_kit",
+        ":rooms",
+        "//apps/demo/file:demo_page_one_so_bytes",
+        "//apps/demo/file:demo_page_two_so_bytes",
+    ],
+)
+
+c_test(
     name = "life_test",
     srcs = ["tests/life.c", "tests/life_test.c"],
     deps = [

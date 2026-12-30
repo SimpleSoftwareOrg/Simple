@@ -1,0 +1,87 @@
+#include <stdio.h>
+#include <string.h>
+#include <sys/socket.h>
+#include <unistd.h>
+
+#include "apps/demo/file/demo_page_one_so_bytes.h"
+#include "apps/demo/file/demo_page_two_so_bytes.h"
+#include "apps/demo/host/tests/life.h"
+#include "apps/demo/host/tests/order_kit.h"
+#include "ctest/ctest.h"
+
+extern int usleep(unsigned int micros);
+
+enum { ACCESS_ROOM = 700, LONG_ENOUGH_US = 700000, HALF = 20 };
+
+static const char ASKED[] = "GET /app/ HTTP/1.1\r\nHost: page.example.org\r\n\r\n";
+static const char NOT_SIGNED_IN[] = "HTTP/1.1 401 ";
+
+static life_answer answer;
+static uint16_t page_port;
+
+static bool begin_with_pages(void) {
+    static char access[ACCESS_ROOM];
+    const order_kit_file one = {.bytes = demo_page_one_so_bytes, .size = demo_page_one_so_bytes_len, .number = 1};
+    page_port = life_free_port();
+    (void)snprintf(access, sizeof access,
+                   "ACCESS_MODE=log\nACCESS_ISSUER=https://issuer.invalid\nACCESS_AUDIENCE=connector\n"
+                   "PAGE_PORT=%u\nPAGE_ORIGIN=https://page.example.org\n"
+                   "PAGE_AUDIENCE=4af4f55d12dbe7fc2bf819ebf6f420147b1998dcd6d2da85103528d8da44a29c\n", page_port);
+    life_access = access;
+    return page_port != 0 && order_kit_give(one) && life_start() && life_serves() && life_said("serving pages on ");
+}
+
+static bool order_the_second(void) {
+    const order_kit_file two = {.bytes = demo_page_two_so_bytes, .size = demo_page_two_so_bytes_len, .number = 2};
+    return order_kit_give(two);
+}
+
+static bool writes(int32_t client, const char *bytes, size_t size) {
+    return client >= 0 && send(client, bytes, size, 0) == (ssize_t)size;
+}
+
+static bool told_to_sign_in(int32_t client) {
+    return life_answer_of(client, &answer) && strncmp(answer.text, NOT_SIGNED_IN, sizeof NOT_SIGNED_IN - 1u) == 0;
+}
+
+static bool page_answers(int32_t client) {
+    return writes(client, ASKED, sizeof ASKED - 1u) && told_to_sign_in(client);
+}
+
+static uint32_t times_said(const char *text) {
+    uint32_t count = 0;
+    for (const char *place = strstr(life_words(), text); place != NULL; place = strstr(place + 1, text)) count++;
+    return count;
+}
+
+static void t_the_pages_go_on_through_an_exchange(ctest_t *test) {
+    int32_t silent;
+    CHECK(test, begin_with_pages());
+    CHECK(test, page_answers(life_connect(page_port)));
+    silent = life_connect(page_port);
+    CHECK(test, silent >= 0 && order_the_second());
+    CHECK(test, life_said("exchanged; "));
+    CHECK(test, page_answers(silent));
+    CHECK(test, page_answers(life_connect(page_port)));
+    CHECK(test, life_ask(life_hello, &answer) && strstr(answer.text, "\"0.2.0\"") != NULL);
+    CHECK_EQ_U64(test, times_said("serving pages on "), 1);
+    CHECK_EQ_I64(test, life_stop(), 0);
+}
+
+static void t_half_a_request_for_a_page_is_waited_for(ctest_t *test) {
+    int32_t slow;
+    CHECK(test, begin_with_pages());
+    slow = life_connect(page_port);
+    CHECK(test, writes(slow, ASKED, HALF));
+    (void)usleep(LONG_ENOUGH_US);
+    CHECK(test, order_the_second());
+    (void)usleep(LONG_ENOUGH_US);
+    CHECK_EQ_U64(test, times_said("exchanged; "), 0);
+    CHECK(test, life_ask(life_hello, &answer));
+    CHECK(test, writes(slow, ASKED + HALF, sizeof ASKED - 1u - HALF) && told_to_sign_in(slow));
+    CHECK(test, life_said("exchanged; "));
+    CHECK_EQ_I64(test, life_stop(), 0);
+}
+
+CTEST_SUITE("page", {"the_pages_go_on_through_an_exchange", t_the_pages_go_on_through_an_exchange},
+            {"half_a_request_for_a_page_is_waited_for", t_half_a_request_for_a_page_is_waited_for})
