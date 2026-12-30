@@ -222,7 +222,7 @@ bool assign_bench_event(uint32_t number, int64_t start, int64_t end) {
     return place_event(number, start, end, 1);
 }
 
-bool bench_draft(unsigned number) {
+bool bench_draft(uint32_t number) {
     return place_event(number, 0, 0, 0);
 }
 
@@ -336,7 +336,7 @@ evtest_rc bench_send_key(uint16_t kind, const staff_shift_key *request) {
     return send(kind, request, sizeof *request, NULL);
 }
 
-evtest_rc bench_assign(unsigned event, uint8_t position, uint8_t slot, uint32_t person) {
+evtest_rc bench_assign(uint32_t event, uint8_t position, uint8_t slot, uint32_t person) {
     staff_put_shift request = assign_bench_shift(event, &(bench_put){.position = position, .slot = slot, .person = person});
     return bench_send_shift(STAFF_SHIFTS_ASSIGN, &request, NULL);
 }
@@ -347,7 +347,7 @@ evtest_rc assign_bench_add(uint32_t event, uint8_t position, uint32_t person) {
     return bench_send_shift(STAFF_SHIFTS_ADD, &request, NULL);
 }
 
-evtest_rc bench_unassign(unsigned event, uint8_t position, uint8_t slot) {
+evtest_rc bench_unassign(uint32_t event, uint8_t position, uint8_t slot) {
     staff_shift_key key = assign_bench_key(event, position, slot);
     return bench_send_key(STAFF_SHIFTS_UNASSIGN, &key);
 }
@@ -468,11 +468,11 @@ size_t assign_bench_view(uint32_t event, shifts_shift *shifts, size_t cap) {
     return shifts_view(assign_bench_roster(), &found, shifts, cap);
 }
 
-unsigned bench_code(const shifts_shift *shift) {
+uint32_t bench_code(const shifts_shift *shift) {
     return shift->position * 1000u + shift->slot * 10u + shift->source;
 }
 
-uint32_t bench_person_on(unsigned event, uint8_t position, uint8_t slot) {
+uint32_t bench_person_on(uint32_t event, uint8_t position, uint8_t slot) {
     static shifts_shift shown[SHIFTS_PER_EVENT];
     size_t count = assign_bench_view(event, shown, SHIFTS_PER_EVENT);
     for (size_t index = 0; index < count; index++) {
@@ -481,7 +481,7 @@ uint32_t bench_person_on(unsigned event, uint8_t position, uint8_t slot) {
     return 0;
 }
 
-core_str_t bench_note_text(unsigned event, uint8_t position, uint8_t slot) {
+core_str_t bench_note_text(uint32_t event, uint8_t position, uint8_t slot) {
     uint8_t identity[STAFF_ID_BYTES];
     assign_bench_id(identity, event);
     return shifts_note_of(assign_bench_roster(), identity, position, slot);

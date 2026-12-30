@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/pos/view_categories/src/view_categories_glue.h"
 
 static const rows_fill_fn view_categories_fills[POS_TOOL_REMOVE_CATEGORY + 1][POS_OUTCOME_NOT_REMOVABLE + 1] = {
@@ -79,7 +80,7 @@ static view_categories_subject view_categories_subject_of(const ev_view *view, c
 
 void view_categories_on_answered(const ev_view *view, const ev_head *head, const pos_answered_categories *event, ev_out *out) {
     view_categories_subject subject = view_categories_subject_of(view, event, out);
-    view_categories_plan plan = view_categories_plan_for(&subject, (uint32_t)subject.text.len);
+    view_categories_plan plan = view_categories_plan_for(&subject, core_at_most_u32(subject.text.len, UINT32_MAX));
     rows_reply reply = {.fill = plan.fill, .subject = &subject, .is_error = plan.is_error,
                         .fill_data = plan.fill_data, .table = plan.table};
     call_reply fixed = {0};

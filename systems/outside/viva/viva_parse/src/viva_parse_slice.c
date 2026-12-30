@@ -26,7 +26,7 @@ static bool resumable(const viva_parse_job *job, const viva_parse_walker *walker
     return element_at(job->body, start_of(job, walker), before);
 }
 
-static int read_slice(const viva_parse_job *job, viva_parse_walker *walker) {
+static viva_parse_end read_slice(const viva_parse_job *job, viva_parse_walker *walker) {
     if (!viva_parse_reader_open(&walker->reader, job->body, start_of(job, walker))) return VIVA_PARSE_BROKEN;
     if (job->operation == VIVA_OP_SALES) return viva_parse_sales(walker, job);
     if (job->operation == VIVA_OP_WALLETS) return viva_parse_wallets(walker);
@@ -60,7 +60,7 @@ static void malformed(const viva_parse_job *job, viva_parse_walker *walker, ev_o
 }
 
 void viva_parse_walk_slice(const viva_parse_job *job, viva_parse_walker *walker, ev_out *out) {
-    int read = resumable(job, walker) ? read_slice(job, walker) : VIVA_PARSE_BROKEN;
+    viva_parse_end read = resumable(job, walker) ? read_slice(job, walker) : VIVA_PARSE_BROKEN;
     if (read == VIVA_PARSE_FAILED || walker->failed) return;
     if (read == VIVA_PARSE_PAUSED && emit_next(job, walker, out)) return;
     if (read != VIVA_PARSE_ENDED) {

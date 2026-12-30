@@ -95,7 +95,7 @@ uint32_t cardpay_bench_put_sale(const bank_cardpay_sale *sale) {
     return cardpay_bench_send(BANK_CARDPAY_PUT_SALE, sale, sizeof *sale);
 }
 
-unsigned bench_put_mark(int64_t up_to_utc) {
+uint32_t bench_put_mark(int64_t up_to_utc) {
     bank_cardpay_mark mark = {.up_to_utc = up_to_utc};
     return cardpay_bench_send(BANK_CARDPAY_PUT_TAKEN_UP_TO, &mark, sizeof mark);
 }

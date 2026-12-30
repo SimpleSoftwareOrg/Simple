@@ -89,7 +89,7 @@ _Static_assert(sizeof(outside_status_line) == 48, "outside_status_line has no im
 
 extern const ev_module outside_status_module;
 
-__attribute__((warn_unused_result)) const outside_status_adapter *outside_status_adapter_of(const outside_status_status *state, unsigned adapter);
-__attribute__((warn_unused_result)) bool outside_status_line_of(const outside_status_status *state, unsigned adapter, outside_status_line *line);
+__attribute__((warn_unused_result)) const outside_status_adapter *outside_status_adapter_of(const outside_status_status *state, uint32_t adapter);
+__attribute__((warn_unused_result)) bool outside_status_line_of(const outside_status_status *state, uint32_t adapter, outside_status_line *line);
 
 #endif

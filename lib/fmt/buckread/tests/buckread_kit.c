@@ -109,13 +109,17 @@ const buckread_memory *buckread_kit_memory(void) {
     return &kit_memory;
 }
 
-buckread_answer buckread_kit_read(core_str_t text, core_str_t package) {
+static void read_text(core_str_t text, core_str_t package) {
     kit_answer = buckread_read(text, package, &kit_memory);
+}
+
+buckread_answer buckread_kit_read(core_str_t text, core_str_t package) {
+    read_text(text, package);
     return kit_answer;
 }
 
 const char *buckread_kit_whole(const char *text, const char *package) {
-    (void)buckread_kit_read(core_str_from_cstr(text), core_str_from_cstr(package));
+    read_text(core_str_from_cstr(text), core_str_from_cstr(package));
     return show_answer();
 }
 

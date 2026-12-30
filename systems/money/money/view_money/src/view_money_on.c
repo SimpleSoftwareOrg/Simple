@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/money/view_money/src/view_money_glue.h"
 
 static view_money_plan view_money_broken(void) {
@@ -84,7 +85,7 @@ void view_money_send(ev_out *out, const rows_reply *reply, uint64_t conn) {
 void view_money_on_answered_money(const ev_view *view, const ev_head *head, const money_answered_money *event,
                                   ev_out *out) {
     view_money_subject subject = view_money_subject_of(view, head, event);
-    view_money_plan plan = view_money_plan_for(&subject, (uint32_t)subject.text.len);
+    view_money_plan plan = view_money_plan_for(&subject, core_at_most_u32(subject.text.len, UINT32_MAX));
     rows_reply reply = {.fill = plan.fill, .subject = &subject, .is_error = plan.is_error};
     view_money_send(out, &reply, event->call.ticket.conn);
 }

@@ -31,7 +31,7 @@ c_library(
         "tests/view_card_story.c",
     ],
     headers = ["tests/view_card_bench.h"],
-    deps = ["//lib/fmt/eutime:eutime"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
     exported_deps = [
         ":view_card",
         "//lib/base/core:core",
@@ -115,7 +115,7 @@ c_library(
         "tests/view_card_model_wallet.c",
     ],
     headers = ["tests/view_card_model.h"],
-    deps = ["//lib/fmt/eutime:eutime"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
     exported_deps = [
         "//lib/base/core:core",
         "//systems/money/bank/cardpay:cardpay",

@@ -14,7 +14,7 @@ static void pageread_wipe(pageread *driver) {
 }
 
 static void pageread_close(pageread *driver) {
-    (void)qmp_io_close(&driver->line);
+    qmp_io_drop(&driver->line);
     pageread_wipe(driver);
     driver->stage = PAGEREAD_STAGE_NONE;
 }
@@ -43,8 +43,7 @@ static void pageread_take_header(pageread *driver, core_str_t line) {
     if (line.len < sizeof opening - 1u || memcmp(line.ptr, opening, sizeof opening - 1u) != 0) {
         return;
     }
-    (void)pagetree_begin(&driver->reader, &driver->doc);
-    if (pagetree_feed_line(&driver->reader, &driver->doc, line) != PAGETREE_OK) {
+    if (pagetree_begin(&driver->reader, &driver->doc) != PAGETREE_OK || pagetree_feed_line(&driver->reader, &driver->doc, line) != PAGETREE_OK) {
         return;
     }
     if (driver->doc.ask != driver->number) {

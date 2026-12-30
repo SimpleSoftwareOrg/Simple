@@ -2,6 +2,7 @@
 
 #include "lib/drv/framecheck/tests/kit.h"
 #include "lib/sim/simrng/simrng.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     KIT_EVENT_DATA = 1024 * 1024,
@@ -117,8 +118,8 @@ void framecheck_kit_reset(void) {
     kit_lock_held = false;
     kit_delivery_seq = 0u;
     framecheck_kit.blob_stream = 0u;
-    (void)simfs_init(&framecheck_kit.event_fs, kit_event_mem, sizeof kit_event_mem, 4u, KIT_EVENT_DATA);
-    (void)simfs_init(&framecheck_kit.blob_fs, kit_blob_mem, sizeof kit_blob_mem, 16u, KIT_BLOB_DATA);
+    testfit_sure(simfs_init(&framecheck_kit.event_fs, kit_event_mem, sizeof kit_event_mem, 4u, KIT_EVENT_DATA));
+    testfit_sure(simfs_init(&framecheck_kit.blob_fs, kit_blob_mem, sizeof kit_blob_mem, 16u, KIT_BLOB_DATA));
     simclock_init(&framecheck_kit.clock, 1000u);
     simclock_wall_set(&framecheck_kit.clock, 1700000000, 0u);
     simrng_seed(&kit_rng, 42u);
@@ -146,7 +147,7 @@ bool framecheck_kit_run(void) {
 }
 
 void framecheck_kit_turn(void) {
-    (void)drvloop_turn(&framecheck_kit.loop);
+    testfit_sure(drvloop_turn(&framecheck_kit.loop) != DRVLOOP_ARG);
 }
 
 bool framecheck_kit_push_wanted(const framecheck_wanted *wanted) {

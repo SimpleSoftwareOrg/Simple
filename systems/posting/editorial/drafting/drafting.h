@@ -46,7 +46,7 @@ typedef struct drafting_scratch {
     draft_form_draft made;
 } drafting_scratch;
 
-_Static_assert(sizeof(drafting_scratch) == 34800, "drafting_scratch is 34,800 bytes");
+_Static_assert(sizeof(drafting_scratch) == 36848, "drafting_scratch is 36,848 bytes");
 
 extern const ev_module drafting_module;
 

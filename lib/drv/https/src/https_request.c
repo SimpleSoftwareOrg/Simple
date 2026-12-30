@@ -37,8 +37,7 @@ bool https_request_read(const unsigned char *bytes, uint32_t len, https_request 
     if (bytes == NULL || len < OUTCALL_REQUEST_BYTES || len > HTTPS_REQUEST_MAX) return false;
     memcpy(&request->fixed, bytes, sizeof request->fixed);
     if (!fixed_valid(&request->fixed) || tail_bytes(&request->fixed) != (uint64_t)len - OUTCALL_REQUEST_BYTES) return false;
-    (void)fill_parts(bytes, OUTCALL_REQUEST_BYTES, request);
-    return true;
+    return fill_parts(bytes, OUTCALL_REQUEST_BYTES, request) == len;
 }
 
 bool https_blob_request_read(const unsigned char *bytes, uint32_t len, https_request *request) {
@@ -50,8 +49,7 @@ bool https_blob_request_read(const unsigned char *bytes, uint32_t len, https_req
         return false;
     }
     request->raw = bytes;
-    (void)fill_parts(bytes, OUTCALL_REQUEST_BLOBS_BYTES, request);
-    return true;
+    return fill_parts(bytes, OUTCALL_REQUEST_BLOBS_BYTES, request) == len;
 }
 
 static uint64_t header_base_bytes(const outcall_request_headers *fixed) {
@@ -131,9 +129,7 @@ bool https_request_headers_read(const unsigned char *bytes, uint32_t len, https_
     if (!header_fixed_read(bytes, len, &fixed, request)) return false;
     tail_len = (size_t)len - OUTCALL_REQUEST_HEADERS_BYTES;
     if (fixed.header_count > OUTCALL_HEADER_COUNT_MAX) {
-        if (header_base_bytes(&fixed) > tail_len) return false;
-        (void)fill_parts(bytes, OUTCALL_REQUEST_HEADERS_BYTES, request);
-        return true;
+        return header_base_bytes(&fixed) <= tail_len && fill_parts(bytes, OUTCALL_REQUEST_HEADERS_BYTES, request) <= len;
     }
     if (header_base_bytes(&fixed) + header_extra_bytes(&fixed) != tail_len) return false;
     return header_parts(bytes, OUTCALL_REQUEST_HEADERS_BYTES, &fixed, request);

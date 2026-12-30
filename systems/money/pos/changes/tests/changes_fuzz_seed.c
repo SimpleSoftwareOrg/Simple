@@ -76,7 +76,7 @@ static void worn_revs(items_menu *menu) {
     }
 }
 
-void fuzz_seed(items_menu *menu, unsigned variant) {
+void fuzz_seed(items_menu *menu, uint32_t variant) {
     if (variant % FUZZ_VARIANTS == 0 || variant % FUZZ_VARIANTS == 4u) {
         changes_fuzz_require(bench_open_listed());
         apply();

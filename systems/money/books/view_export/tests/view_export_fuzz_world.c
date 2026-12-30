@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/view_export/tests/view_export_bench.h"
 #include "systems/money/books/view_export/tests/view_export_fuzz_seed.h"
 
@@ -10,7 +11,7 @@ static const uint16_t match_flags[] = {0, RECON_MATCH_BALANCED, RECON_MATCH_BALA
 
 static void seed_member(fuzz_cursor *source, uint32_t match) {
     recon_member member = {.kind = member_kinds[fuzz_pick(source, sizeof member_kinds)], .ref = 1u + fuzz_pick(source, 9),
-                           .reason = (uint8_t)fuzz_pick(source, 15), .amount_cents = fuzz_modest(source)};
+                           .reason = testfit_u8(fuzz_pick(source, 15)), .amount_cents = fuzz_modest(source)};
     if (fuzz_pick(source, 4) != 0u) member.night = export_day(fuzz_night(source));
     export_member(match, &member);
 }
@@ -34,7 +35,7 @@ static void seed_pair(fuzz_cursor *source) {
     export_line_seed mine = {.account = 1, .kind = 1, .rows = 1, .booked = "2026-11-03", .amount_cents = -cents,
                              .balance_cents = BANKBOOK_NO_BALANCE};
     export_line_seed theirs = mine;
-    theirs.account = (uint8_t)(1u + fuzz_pick(source, 3));
+    theirs.account = testfit_u8(1u + fuzz_pick(source, 3));
     theirs.booked = days[fuzz_pick(source, 5)];
     theirs.amount_cents = fuzz_pick(source, 4) == 0u ? -cents : cents;
     own_transfer(export_line(&mine));
@@ -63,18 +64,18 @@ static void seed_report(fuzz_cursor *source, uint8_t device) {
     books_fiscal_report_set report;
     memset(&report, 0, sizeof report);
     report.device = device;
-    report.kind = (uint8_t)(fuzz_pick(source, 10) == 0u ? fuzz_pick(source, 4) : 1u + fuzz_pick(source, 2));
-    report.source = (uint8_t)(1u + fuzz_pick(source, 2));
+    report.kind = testfit_u8(fuzz_pick(source, 10) == 0u ? fuzz_pick(source, 4) : 1u + fuzz_pick(source, 2));
+    report.source = testfit_u8(1u + fuzz_pick(source, 2));
     report.currency = fuzz_pick(source, 4) == 0u ? EXPORT_BGN : EXPORT_EUR;
     report.month_day = export_day(fuzz_month(source));
     report.file = fuzz_pick(source, 3) == 0u ? 0u : 1u + fuzz_pick(source, 8);
-    report.flags = (uint8_t)fuzz_pick(source, 4);
+    report.flags = testfit_u8(fuzz_pick(source, 4));
     report.review = view_export_fuzz_byte(source);
     report.first_z = fuzz_pick(source, 200);
     report.last_z = report.first_z + fuzz_pick(source, 30);
-    report.z_count = fuzz_pick(source, 3) == 0u ? 0u : (uint8_t)(report.last_z - report.first_z + 1u);
+    report.z_count = fuzz_pick(source, 3) == 0u ? 0u : testfit_u8(report.last_z - report.first_z + 1u);
     for (size_t slot = 0; slot < BOOKS_AMOUNTS; slot++) report.amounts[slot] = fuzz_modest(source);
-    for (size_t slot = 0; slot < BOOKS_RATES; slot++) report.rates[slot] = (uint16_t)fuzz_pick(source, 251) * 10u + (uint16_t)fuzz_pick(source, 10);
+    for (size_t slot = 0; slot < BOOKS_RATES; slot++) report.rates[slot] = testfit_u16(fuzz_pick(source, 251) * 10u + fuzz_pick(source, 10));
     export_report(&report);
 }
 
@@ -84,18 +85,18 @@ void fuzz_seed_fiscal(fuzz_cursor *source) {
     uint32_t total = fuzz_pick(source, 4);
     for (uint32_t place = 0; place < total; place++) {
         export_device_seed seed = {.label = device_labels[fuzz_pick(source, 4)], .serial = fuzz_pick(source, 2) == 0u ? "XB000101" : NULL,
-                                   .from = froms[fuzz_pick(source, 4)], .vendor = (uint8_t)fuzz_pick(source, 5),
-                                   .register_kind = (uint8_t)fuzz_pick(source, 5),
+                                   .from = froms[fuzz_pick(source, 4)], .vendor = testfit_u8(fuzz_pick(source, 5)),
+                                   .register_kind = testfit_u8(fuzz_pick(source, 5)),
                                    .mirror = fuzz_pick(source, 2) == 0u ? BOOKS_MIRROR_POS : BOOKS_MIRROR_NONE,
-                                   .pos_register = (uint16_t)fuzz_pick(source, 4)};
+                                   .pos_register = testfit_u16(fuzz_pick(source, 4))};
         uint8_t device = export_device(&seed);
         uint32_t reports = fuzz_pick(source, 6);
         for (uint32_t index = 0; index < reports; index++) seed_report(source, device);
     }
     total = fuzz_pick(source, 4);
     for (uint32_t place = 0; place < total; place++) {
-        (void)export_receipt(fuzz_night(source), (uint8_t)(1u + fuzz_pick(source, 3)), (int32_t)(fuzz_modest(source) % 90000),
-                             (int32_t)(fuzz_modest(source) % 90000));
+        (void)export_receipt(fuzz_night(source), testfit_u8(1u + fuzz_pick(source, 3)), fuzz_modest(source) % 90000,
+                             fuzz_modest(source) % 90000);
     }
 }
 
@@ -103,8 +104,8 @@ static void seed_waivers(fuzz_cursor *source) {
     static const char *const notes[] = {"Checked by hand", "", "a; b"};
     uint32_t total = fuzz_pick(source, 5);
     for (uint32_t place = 0; place < total; place++) {
-        monthend_mark_row mark = {.item = (uint8_t)(1u + fuzz_pick(source, 8)), .subject = (uint8_t)fuzz_pick(source, 4),
-                                  .report = (uint8_t)fuzz_pick(source, 3), .person = fuzz_pick(source, 3) == 0u ? 0u : EXPORT_PERSON + fuzz_pick(source, 2),
+        monthend_mark_row mark = {.item = testfit_u8(1u + fuzz_pick(source, 8)), .subject = testfit_u8(fuzz_pick(source, 4)),
+                                  .report = testfit_u8(fuzz_pick(source, 3)), .person = fuzz_pick(source, 3) == 0u ? 0u : EXPORT_PERSON + fuzz_pick(source, 2),
                                   .decided_utc = export_utc(fuzz_night(source), (int32_t)fuzz_pick(source, 86400u / 64u) * 64)};
         const char *note = notes[fuzz_pick(source, 3)];
         memcpy(mark.note, note, strlen(note));
@@ -120,7 +121,7 @@ static void seed_closed(fuzz_cursor *source, const char *month) {
     monthend_month_row *row;
     export_closed(month, export_utc("2026-12-09", (int32_t)fuzz_pick(source, 24) * 3600 + (int32_t)fuzz_pick(source, 60) * 60), &figures);
     row = &export_months()->months[export_months()->n_months - 1u];
-    row->closes = (uint8_t)(1u + fuzz_pick(source, 3));
+    row->closes = testfit_u8(1u + fuzz_pick(source, 3));
     row->closed_by = fuzz_pick(source, 4) == 0u ? 0u : EXPORT_PERSON + fuzz_pick(source, 2);
 }
 
@@ -130,6 +131,6 @@ void fuzz_seed_months(fuzz_cursor *source) {
     if (fuzz_pick(source, 3) == 0u) seed_closed(source, "2026-10-01");
     seed_waivers(source);
     for (size_t place = 0; place < 3u; place++) {
-        if (fuzz_pick(source, 2) == 0u) export_class(eiks[place], (uint8_t)fuzz_pick(source, 12));
+        if (fuzz_pick(source, 2) == 0u) export_class(eiks[place], testfit_u8(fuzz_pick(source, 12)));
     }
 }

@@ -44,6 +44,7 @@ c_library(
     deps = [
         "//lib/sim/simfs:simfs",
         "//lib/sim/simrng:simrng",
+        "//lib/sim/testfit:testfit",
     ],
     exported_deps = [
         ":keystore",

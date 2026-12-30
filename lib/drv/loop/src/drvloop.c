@@ -124,12 +124,7 @@ uint32_t drvloop_wait_ms(const drvloop *loop) {
 }
 
 void drvloop_offer_first(drvloop *loop) {
-    drv_inlet *inlet;
-    evhost_rc result = EVHOST_OK;
-    if (loop->config.driver_count == 0) return;
-    inlet = loop->drivers[0].inlet;
-    if (inlet == NULL || !inlet->holding) return;
-    (void)drvport_resend(inlet, &result);
+    if (loop->config.driver_count > 0) drv_inlet_give_again(loop->drivers[0].inlet);
 }
 
 static bool take_bound(const drvloop *loop, const evhost_delivery *delivery) {

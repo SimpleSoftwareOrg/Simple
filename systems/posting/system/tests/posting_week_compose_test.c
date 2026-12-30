@@ -298,6 +298,20 @@ static void t_week_compose_missing_title_over_and_cap(ctest_t *test) {
     CHECK(test, strstr(week_reply, "and 5 more\n") != NULL);
 }
 
+static void t_week_compose_a_week_that_fills_the_book_is_whole(ctest_t *test) {
+    int64_t fri_22 = WEEK_MON_11_UTC + 4 * WEEK_DAY_S + 20 * WEEK_HOUR_S;
+    char events[32];
+    week_setup(test, 4096u, 1024u);
+    for (uint32_t num = 1u; num <= POSTING_EVENT_SEATS; num++) {
+        week_event_cfg one = {num, fri_22 + num * 30, 1u, 1u, "N", NULL, 0u};
+        week_add_event(test, &one);
+    }
+    (void)snprintf(events, sizeof events, "events: %u\n", (unsigned)POSTING_EVENT_SEATS);
+    CHECK(test, week_ask(test, "{\"week\":\"2027-01-11\",\"channel\":1,\"lang\":\"en\"}"));
+    CHECK(test, strstr(week_reply, events) != NULL);
+    CHECK(test, strstr(week_reply, "not in the text") == NULL);
+}
+
 static void t_week_compose_forbidden_word_and_plain_skip(ctest_t *test) {
     static const char term[] = "bannedword";
     int64_t fri_22 = WEEK_MON_11_UTC + 4 * WEEK_DAY_S + 20 * WEEK_HOUR_S;
@@ -423,7 +437,7 @@ static void t_week_compose_local_time_and_unapplied(ctest_t *test) {
     week_event_cfg late = {1u, fri_2230_utc, 1u, 1u, "Late Local", NULL, 0u};
     week_setup(test, 1024u, 512u);
     week_add_event(test, &late);
-    for (uint32_t num = 2u; num <= 65u; num++) {
+    for (uint32_t num = 2u; num <= POSTING_EVENT_SEATS + 1u; num++) {
         week_event_cfg extra = {num, fri_2230_utc + (int64_t)(num + 10u) * WEEK_DAY_S, 1u, 1u, NULL, NULL, 0u};
         week_add_event(test, &extra);
     }
@@ -442,6 +456,7 @@ CTEST_SUITE("posting_week_compose",
             {"empty_and_cancelled", t_week_compose_empty_and_cancelled},
             {"over_ahead_and_bad_date", t_week_compose_over_ahead_and_bad_date},
             {"missing_title_over_and_cap", t_week_compose_missing_title_over_and_cap},
+            {"a_week_that_fills_the_book_is_whole", t_week_compose_a_week_that_fills_the_book_is_whole},
             {"forbidden_word_and_plain_skip", t_week_compose_forbidden_word_and_plain_skip},
             {"round_trip_all_channels", t_week_compose_round_trip_all_channels},
             {"repeatable_and_no_state", t_week_compose_repeatable_and_no_state},

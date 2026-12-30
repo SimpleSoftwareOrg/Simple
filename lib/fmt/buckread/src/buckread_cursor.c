@@ -55,22 +55,29 @@ static void skip_comment(buckread_reader *reader) {
     }
 }
 
-char buckread_sign(buckread_reader *reader) {
-    while (reader->cur < reader->stop) {
-        char byte = reader->bytes[reader->cur];
-        if (byte == '#') {
+static bool is_blank(const buckread_reader *reader) {
+    char byte = reader->bytes[reader->cur];
+    return byte == ' ' || byte == '#' || (byte == '\n' && reader->depth > 0u);
+}
+
+static void skip_blanks(buckread_reader *reader) {
+    while (reader->cur < reader->stop && is_blank(reader)) {
+        if (reader->bytes[reader->cur] == '#') {
             skip_comment(reader);
-        } else if (byte == ' ' || (byte == '\n' && reader->depth > 0u)) {
-            buckread_take(reader);
         } else {
-            return byte;
+            buckread_take(reader);
         }
     }
+}
+
+char buckread_sign(buckread_reader *reader) {
+    skip_blanks(reader);
+    if (reader->cur < reader->stop) return reader->bytes[reader->cur];
     return '\0';
 }
 
 uint32_t buckread_line(buckread_reader *reader) {
-    (void)buckread_sign(reader);
+    skip_blanks(reader);
     return reader->line;
 }
 

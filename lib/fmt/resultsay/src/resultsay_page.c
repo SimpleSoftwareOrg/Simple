@@ -71,11 +71,10 @@ void resultsay_line_end(resultsay_page *page) {
     page->cut = false;
 }
 
-bool resultsay_block_end(resultsay_page *page) {
+void resultsay_block_end(resultsay_page *page) {
     if (page->over) {
         core_buf_truncate(page->into, page->block);
-        return false;
+    } else {
+        page->left[RESULTSAY_LEFT_LINES] += page->cuts;
     }
-    page->left[RESULTSAY_LEFT_LINES] += page->cuts;
-    return true;
 }

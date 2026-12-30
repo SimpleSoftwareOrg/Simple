@@ -1,3 +1,4 @@
+#include <stdlib.h>
 #include <string.h>
 
 #include "lib/ds/shwrite/tests/shwrite_kit.h"
@@ -136,7 +137,7 @@ static size_t split_words(const char *words) {
 
 const shwrite_kit_state *shwrite_kit_ask_str(const char *words, core_str_t input) {
     uint8_t before[TREEROWS_DIGEST_BYTES] = {0};
-    (void)treerows_digest(&g_tree.view, before);
+    if (!treerows_digest(&g_tree.view, before)) abort();
     shwrite_call call = {
         .words = g_words,
         .count = split_words(words),
@@ -156,7 +157,7 @@ const shwrite_kit_state *shwrite_kit_ask(const char *words, const char *input) {
 
 const shwrite_kit_state *shwrite_kit_store(const char *word, const shwrite_save *save) {
     uint8_t before[TREEROWS_DIGEST_BYTES] = {0};
-    (void)treerows_digest(&g_tree.view, before);
+    if (!treerows_digest(&g_tree.view, before)) abort();
     g_words[0] = core_str_from_cstr(word);
     shwrite_call call = {.words = g_words, .count = 1, .place = {"/tree", 5}, .tree = &g_port};
     g_state.list = &g_list;

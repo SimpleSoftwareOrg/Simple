@@ -78,7 +78,8 @@ static void put_error_block(resultsay_page *page, const testrows_row *row, uint3
     }
     resultsay_line_end(page);
     put_quote(page, row->text);
-    if (!resultsay_block_end(page)) {
+    resultsay_block_end(page);
+    if (page->over) {
         page->left[RESULTSAY_LEFT_ERRORS] += (uint64_t)more + 1u;
     }
 }
@@ -127,7 +128,8 @@ static void put_test(resultsay_page *page, const testrows_row *row, size_t kind,
     if (kind == RESULTSAY_LEFT_RED) {
         put_quote(page, row->text);
     }
-    if (!resultsay_block_end(page)) {
+    resultsay_block_end(page);
+    if (page->over) {
         page->left[kind]++;
     }
 }

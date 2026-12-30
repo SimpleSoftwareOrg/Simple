@@ -138,7 +138,7 @@ static evdry_rc fill_need(const evdry_need_args *args, const evgraft_need_bytes 
     evdry_standin_counts counts;
     size_t graft_bytes = 0;
     size_t total_bytes = 0;
-    if (!evdry_foreign_counts(args->system, args->system_index, &counts, report)) {
+    if (!evdry_foreign_counts(args->system, args->system_index, &counts)) {
         return evdry_fail(report, EVDRY_LIMIT);
     }
     if (!evdry_align8_add(0, graft->table_bytes, &graft_bytes)) return evdry_fail(report, EVDRY_LIMIT);

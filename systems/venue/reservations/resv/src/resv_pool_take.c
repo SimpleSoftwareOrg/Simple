@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/venue/reservations/resv/src/resv_part.h"
 
 static void relabel(resv_book *book, uint32_t offset, const uint8_t *record) {
@@ -29,7 +30,7 @@ static void take_fields(resv_book *book, uint32_t record_at, uint32_t change_at,
         old = resv_blob_length(book, record_at, field);
         resv_pool_set_text(book, record_at, field, (core_str_t){NULL, 0});
         if (change_at == RESV_NO_SLOT) continue;
-        change_at -= (uint32_t)old;
+        change_at -= core_at_most_u32(old, UINT32_MAX);
         change_at = move_text_across(book, record_at, change_at, field);
     }
 }

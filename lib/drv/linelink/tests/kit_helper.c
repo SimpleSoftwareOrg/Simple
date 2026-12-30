@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/drv/linelink/tests/kit.h"
+#include "lib/sim/testfit/testfit.h"
 
 static unsigned char out_bytes[LINEWIRE_MOST];
 static unsigned char out_text[LINE_TEXT_MOST];
@@ -21,7 +22,7 @@ static void connect_again(kit_helper *helper) {
 
 void linelink_helper_cut(kit_helper *helper) {
     if (helper->client != 0) {
-        (void)hostsim_unix_client_end(&linelink_kit.net, helper->client, linelink_kit.clock.mono_ms);
+        testfit_sure(hostsim_unix_client_end(&linelink_kit.net, helper->client, linelink_kit.clock.mono_ms));
     }
     helper->client = 0;
     helper->have = 0;

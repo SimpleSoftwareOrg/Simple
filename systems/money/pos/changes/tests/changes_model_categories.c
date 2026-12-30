@@ -56,7 +56,7 @@ void model_category_add(const model_scene *scene, const pos_request_category_add
 
 typedef struct model_category_edit {
     pos_request_category_change request;
-    int slot;
+    int32_t slot;
 } model_category_edit;
 
 static bool change_bad(const pos_request_category_change *request) {

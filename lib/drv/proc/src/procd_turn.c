@@ -7,7 +7,7 @@
 
 static void run_clear(procd *driver, procd_run *run) {
     memset(run, 0, offsetof(procd_run, text));
-    (void)pproc_init(&run->proc, driver->config.sys, driver->config.sys_ctx);
+    if (!pproc_init(&run->proc, driver->config.sys, driver->config.sys_ctx)) driver->ready = false;
     run->cwd_fd = -1;
 }
 
@@ -61,7 +61,7 @@ static void ladder(procd *driver, procd_run *run, uint64_t now) {
         run->cause = PROCD_CAUSE_TIMEOUT;
         run->grace_ms = driver->config.kill_grace_ms;
     }
-    if (run->cause != PROCD_CAUSE_NONE) (void)pproc_kill_step(&run->proc, now, run->grace_ms);
+    if (run->cause != PROCD_CAUSE_NONE) pproc_kill_ask(&run->proc, now, run->grace_ms);
 }
 
 static void lose(procd *driver, procd_run *run) {
@@ -94,7 +94,7 @@ static bool drained(const procd *driver, procd_run *run, uint64_t now) {
 
 static void close_run(procd *driver, procd_run *run) {
     if (run->state == PROCD_RUNNING) procd_finish(driver, run);
-    (void)pproc_close(&run->proc);
+    pproc_drop(&run->proc);
     run_clear(driver, run);
 }
 

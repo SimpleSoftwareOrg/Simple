@@ -6,6 +6,7 @@
 #include "lib/base/core/str.h"
 #include "lib/mod/nodework/catalog/nodebook_book.h"
 #include "lib/sim/fleetsim/src/fleetsim_internal.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { FILE_MODE = 0600, KIBIBYTE = 1024 };
 
@@ -31,7 +32,7 @@ static bool store(fleetsim_node *node, const attemptfile_key *key, attemptfile_k
     const bool good = attemptfile_name_write(name, key, kind) &&
                       disk.ops->replace(disk.ctx, core_str_from_cstr(name), node->fleet->record, len, FILE_MODE) == PORTS_KFS_OK;
     node->turn_at_ms = node->fleet->world_ms;
-    (void)fleetsim_writes(node->fleet, node->host, before);
+    fleetsim_now_writes(node->fleet, node->host, before);
     return good;
 }
 
@@ -76,7 +77,7 @@ static bool port_start(void *context, const attemptfile_spec *spec) {
 
 static void port_stop(void *context, const attemptfile_key *key) {
     fleetsim_node *node = context;
-    (void)boxsim_stop(&node->boxes, key->seq);
+    testfit_sure(boxsim_stop(&node->boxes, key->seq));
 }
 
 static nodekeep_box port_state(void *context, const attemptfile_key *key) {
@@ -142,7 +143,7 @@ void fleetsim_node_pass(fleetsim_node *node, uint64_t milliseconds) {
 void fleetsim_node_take(fleetsim_node *node) {
     const netsim_frame *frame = &node->fleet->taken;
     node->turn_at_ms = node->fleet->world_ms;
-    (void)nodekeep_take(&node->keep, frame->bytes, frame->len);
+    if (!nodekeep_take(&node->keep, frame->bytes, frame->len)) fleetsim_fail(node->fleet, node->host);
 }
 
 void fleetsim_node_turn(fleetsim_node *node) {

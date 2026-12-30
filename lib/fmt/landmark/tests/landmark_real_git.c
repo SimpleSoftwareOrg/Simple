@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "lib/fmt/landmark/landmark.h"
@@ -50,7 +51,7 @@ static core_str_t read_offer_case(void) {
         "Co-Authored-By: Bob <bob@example.invalid>\n"
         "Landing-breaks: tools/beta\n";
     CORE_BUF_START(&author_buf, author_room);
-    (void)landmark_read_offer(core_str_from_cstr(offer), &mark, &author_buf);
+    if (landmark_read_offer(core_str_from_cstr(offer), &mark, &author_buf).fault != LANDMARK_FINE) abort();
     fill_figures();
     return core_buf_str(&author_buf);
 }

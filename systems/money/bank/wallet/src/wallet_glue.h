@@ -38,8 +38,8 @@ void wallet_book_on_rejected(wallet_book *book, const ev_head *head, const bank_
 
 __attribute__((warn_unused_result)) bool wallet_bytes_zero(const void *bytes, size_t count);
 __attribute__((warn_unused_result)) bool wallet_account_zero(const uint8_t account[BANK_ID_BYTES]);
-__attribute__((warn_unused_result)) int wallet_account_order(const uint8_t left[BANK_ID_BYTES], const uint8_t right[BANK_ID_BYTES]);
-__attribute__((warn_unused_result)) int wallet_text_order(core_str_t left, core_str_t right);
+__attribute__((warn_unused_result)) int32_t wallet_account_order(const uint8_t left[BANK_ID_BYTES], const uint8_t right[BANK_ID_BYTES]);
+__attribute__((warn_unused_result)) int32_t wallet_text_order(core_str_t left, core_str_t right);
 
 __attribute__((warn_unused_result)) uint8_t wallet_balance_problem(const bank_wallet_balance *balance);
 __attribute__((warn_unused_result)) uint8_t wallet_beneficiary_problem(const bank_wallet_beneficiary *beneficiary, uint8_t allowed_flags);

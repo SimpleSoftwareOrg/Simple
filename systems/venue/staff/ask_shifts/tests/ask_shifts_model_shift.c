@@ -107,7 +107,7 @@ static bool within(int64_t later, int64_t earlier, int16_t *minutes) {
     if (gap > bound || gap < -bound) return false;
     exact = (later - earlier) / MINUTE;
     if (exact > DAY_MINUTES || exact < -DAY_MINUTES) return false;
-    *minutes = (int16_t)exact;
+    *minutes = testfit_signed_i16(exact);
     return true;
 }
 

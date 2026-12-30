@@ -1,6 +1,7 @@
+#include "lib/base/core/units.h"
 #include "lib/mod/advicebook/catalog/src/advicebook_inner.h"
 
-static const uint64_t rest_us = (uint64_t)ADVICEBOOK_REST_DAYS * 24u * 3600u * 1000000u;
+static const uint64_t rest_us = (uint64_t)ADVICEBOOK_REST_DAYS * CORE_SECONDS_PER_DAY * CORE_MICROS_PER_SECOND;
 
 static bool rested(const advicebook_entry *entry, int64_t now_us) {
     if (entry->state != ADVICEBOOK_NOT_NOW || now_us < entry->answered_us) return false;

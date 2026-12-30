@@ -37,15 +37,23 @@ bool intake_has_room_for(const intake_book *book, uint32_t project) {
     return false;
 }
 
-intake_latest *intake_project_row(intake_book *book, uint32_t project) {
+static uint32_t place_of_project(const intake_book *book, uint32_t project) {
     for (uint32_t index = 0; index < INTAKE_PROJECTS && project != 0; index++) {
-        intake_latest *latest = &book->projects[index];
-        if (latest->project == project) return latest;
-        if (latest->project != 0) continue;
-        latest->project = project;
-        return latest;
+        if (book->projects[index].project == project || book->projects[index].project == 0) return index;
     }
-    return NULL;
+    return INTAKE_PROJECTS;
+}
+
+void intake_open_project(intake_book *book, uint32_t project) {
+    uint32_t place = place_of_project(book, project);
+    if (place < INTAKE_PROJECTS) book->projects[place].project = project;
+}
+
+intake_latest *intake_project_row(intake_book *book, uint32_t project) {
+    uint32_t place = place_of_project(book, project);
+    if (place >= INTAKE_PROJECTS) return NULL;
+    book->projects[place].project = project;
+    return &book->projects[place];
 }
 
 uint32_t intake_project_of_order(const intake_book *book, uint64_t order) {

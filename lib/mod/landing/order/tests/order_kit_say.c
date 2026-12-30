@@ -313,13 +313,13 @@ bool order_kit_stands_at(uint32_t change, order_stage stage) {
 }
 
 const landing_told *order_kit_last_told(void) {
+    static const landing_told nothing;
     static landing_told told;
-    (void)order_kit_out(ORDER_WORLD_TOLD, 0, &told, sizeof told);
-    return &told;
+    return order_kit_out(ORDER_WORLD_TOLD, 0, &told, sizeof told) ? &told : &nothing;
 }
 
 const landing_left *order_kit_last_left(void) {
+    static const landing_left nothing;
     static landing_left left;
-    (void)order_kit_out(ORDER_WORLD_LEFT, 0, &left, sizeof left);
-    return &left;
+    return order_kit_out(ORDER_WORLD_LEFT, 0, &left, sizeof left) ? &left : &nothing;
 }

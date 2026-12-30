@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+enum { INK_QUAD_CTRL_WEIGHT = 2, INK_CUBIC_CTRL_WEIGHT = 3 };
+
 typedef struct ink_curve_step {
     uint32_t step;
     uint32_t steps;
@@ -83,7 +85,7 @@ static ink_point ink_quad_eval(const ink_quad_pts *curve, ink_curve_step param) 
     int64_t inv = (int64_t)(param.steps - param.step);
     int64_t den = (int64_t)param.steps * (int64_t)param.steps;
     int64_t w_start = inv * inv;
-    int64_t w_ctrl = 2 * inv * fwd;
+    int64_t w_ctrl = INK_QUAD_CTRL_WEIGHT * inv * fwd;
     int64_t w_end = fwd * fwd;
     int64_t num_x = w_start * curve->start.pos_x + w_ctrl * curve->ctrl.pos_x + w_end * curve->end.pos_x;
     int64_t num_y = w_start * curve->start.pos_y + w_ctrl * curve->ctrl.pos_y + w_end * curve->end.pos_y;
@@ -96,8 +98,8 @@ static ink_point ink_cubic_eval(const ink_cubic_pts *curve, ink_curve_step param
     int64_t inv = (int64_t)(param.steps - param.step);
     int64_t den = (int64_t)param.steps * (int64_t)param.steps * (int64_t)param.steps;
     int64_t w_start = inv * inv * inv;
-    int64_t w_first = 3 * inv * inv * fwd;
-    int64_t w_second = 3 * inv * fwd * fwd;
+    int64_t w_first = INK_CUBIC_CTRL_WEIGHT * inv * inv * fwd;
+    int64_t w_second = INK_CUBIC_CTRL_WEIGHT * inv * fwd * fwd;
     int64_t w_end = fwd * fwd * fwd;
     int64_t num_x = w_start * curve->start.pos_x + w_first * curve->first.pos_x +
                     w_second * curve->second.pos_x + w_end * curve->end.pos_x;

@@ -47,15 +47,15 @@ void exit_run_to_failure(exit_failed_run *failed) {
 }
 
 uint64_t exit_clean_steps(void) {
-    (void)exit_clean_run();
+    exit_need(exit_clean_run() == EVHOST_IDLE);
     evhost_close(&exit_host);
     return simfs_steps(&exit_fs);
 }
 
 void exit_first_process(void) {
     if (exit_open_app(&demo_application, NULL) == EVHOST_OK) {
-        (void)exit_push_all(exit_scenario, EXIT_ASKS);
-        (void)exit_run_idle(NULL);
+        exit_need(exit_push_all(exit_scenario, EXIT_ASKS) == EXIT_ASKS || exit_simfs_dead());
+        exit_need(exit_run_idle(NULL) == EVHOST_IDLE || exit_simfs_dead());
     }
     evhost_close(&exit_host);
 }
@@ -107,10 +107,10 @@ uint32_t exit_stand_ins_stored(uint32_t count, uint32_t from, uint32_t upto) {
 static void check_reopen(exit_crash_findings *findings) {
     static evreplay_report report;
     uint32_t count;
-    (void)exit_host_states(&exit_host, &reopened_states);
+    exit_need(exit_host_states(&exit_host, &reopened_states));
     findings->replayed = exit_replay(&demo_application, false, &report);
     if (findings->replayed == EVREPLAY_SAME) {
-        (void)exit_replay_states(exit_replayed(), &replay_states);
+        exit_need(exit_replay_states(exit_replayed(), &replay_states));
         findings->replay_states_differ = exit_states_differ(&reopened_states, &replay_states);
     }
     count = exit_walk();
@@ -121,7 +121,7 @@ static void check_reopen(exit_crash_findings *findings) {
 static void check_final(exit_crash_findings *findings) {
     uint32_t count = exit_walk();
     findings->records = count;
-    (void)exit_host_states(&exit_host, &final_states);
+    exit_need(exit_host_states(&exit_host, &final_states));
     exit_fold(count, &folded_states);
     findings->final_states_differ = exit_states_differ(&final_states, &folded_states);
     exit_model_outcomes(exit_scenario, EXIT_ASKS, model_outcomes, &model_totals);
@@ -142,7 +142,7 @@ void exit_second_process(exit_crash_findings *findings) {
     if (!findings->reopened) return;
     check_reopen(findings);
     findings->repushed = exit_repush();
-    (void)exit_run_idle(NULL);
+    exit_need(exit_run_idle(NULL) == EVHOST_IDLE);
     check_final(findings);
     evhost_close(&exit_host);
 }
@@ -156,7 +156,7 @@ void exit_middle_process(exit_crash_findings *findings) {
     if (findings->reopened) {
         check_reopen(findings);
         findings->repushed = exit_repush();
-        (void)exit_run_idle(NULL);
+        exit_need(exit_run_idle(NULL) == EVHOST_IDLE || exit_simfs_dead());
     }
     evhost_close(&exit_host);
 }
@@ -232,17 +232,20 @@ bool exit_last_step_group_outlets(uint32_t count, uint32_t *first, uint32_t *out
     return group != UINT64_MAX;
 }
 
-uint32_t exit_expect_redelivery(void) {
+void exit_expect_redelivery(void) {
     uint32_t count = exit_walk();
     uint32_t first = EXIT_NOT_FOUND;
     uint32_t outlets = 0;
     expected_count = 0;
-    if (count == EXIT_NOT_FOUND || !exit_last_step_group_outlets(count, &first, &outlets)) return 0;
+    if (count == EXIT_NOT_FOUND || !exit_last_step_group_outlets(count, &first, &outlets)) return;
     for (uint32_t index = first; index < count && expected_count < outlets && expected_count < KNOWN_OUTLETS; index++) {
         const exit_record *record = &exit_records[index];
         if (record->group != exit_records[first].group || !exit_is_outlet(record)) continue;
         expected[expected_count++] = (known_outlet){record->system, record->seq, record->time_us};
     }
+}
+
+uint32_t exit_expected_redeliveries(void) {
     return expected_count;
 }
 

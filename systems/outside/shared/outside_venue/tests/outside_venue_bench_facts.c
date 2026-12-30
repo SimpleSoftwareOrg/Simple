@@ -11,7 +11,7 @@ static bool fold(uint16_t kind, const void *bytes, uint32_t length) {
     return outside_venue_bench_fold(kind, bytes, length, true) == EVTEST_OK;
 }
 
-calendar_event_set outside_venue_bench_core(unsigned number, int64_t start, int64_t end, uint8_t brand) {
+calendar_event_set outside_venue_bench_core(uint32_t number, int64_t start, int64_t end, uint8_t brand) {
     calendar_event_set core = {.start_utc = start, .end_utc = end, .brand = brand, .status = 1, .kind = 1};
     outside_venue_bench_id(core.event_id, number);
     return core;
@@ -21,12 +21,12 @@ bool outside_venue_bench_event_set(const calendar_event_set *core) {
     return fold(OUTSIDE_FOREIGN_CALENDAR_EVENT_SET, core, sizeof *core);
 }
 
-bool outside_venue_bench_event(unsigned number, int64_t start, int64_t end) {
+bool outside_venue_bench_event(uint32_t number, int64_t start, int64_t end) {
     calendar_event_set core = outside_venue_bench_core(number, start, end, 1);
     return outside_venue_bench_event_set(&core);
 }
 
-bool outside_venue_bench_text(uint16_t kind, unsigned number, const char *text) {
+bool outside_venue_bench_text(uint16_t kind, uint32_t number, const char *text) {
     calendar_put_name head = {.text_bytes = testfit_u16(strlen(text))};
     outside_venue_bench_id(head.event_id, number);
     memcpy(fact_payload, &head, sizeof head);
@@ -34,20 +34,20 @@ bool outside_venue_bench_text(uint16_t kind, unsigned number, const char *text) 
     return fold(kind, fact_payload, testfit_u32(sizeof head) + head.text_bytes);
 }
 
-bool outside_venue_bench_remove_event(unsigned number) {
+bool outside_venue_bench_remove_event(uint32_t number) {
     calendar_drop_event gone;
     outside_venue_bench_id(gone.event_id, number);
     return fold(OUTSIDE_FOREIGN_CALENDAR_EVENT_REMOVED, &gone, sizeof gone);
 }
 
-bool outside_venue_bench_link(unsigned event, unsigned series) {
+bool outside_venue_bench_link(uint32_t event, uint32_t series) {
     calendar_put_event_series link;
     outside_venue_bench_id(link.event_id, event);
     outside_venue_bench_series_id(link.series_id, series);
     return fold(OUTSIDE_FOREIGN_CALENDAR_EVENT_SERIES_SET, &link, sizeof link);
 }
 
-bool outside_venue_bench_series(unsigned number, const char *name) {
+bool outside_venue_bench_series(uint32_t number, const char *name) {
     calendar_put_series head = {.name_bytes = testfit_u16(strlen(name))};
     outside_venue_bench_series_id(head.series_id, number);
     memcpy(fact_payload, &head, sizeof head);
@@ -55,19 +55,19 @@ bool outside_venue_bench_series(unsigned number, const char *name) {
     return fold(OUTSIDE_FOREIGN_CALENDAR_SERIES_SET, fact_payload, testfit_u32(sizeof head) + head.name_bytes);
 }
 
-bool outside_venue_bench_drop_series(unsigned number) {
+bool outside_venue_bench_drop_series(uint32_t number) {
     calendar_drop_series gone;
     outside_venue_bench_series_id(gone.series_id, number);
     return fold(OUTSIDE_FOREIGN_CALENDAR_SERIES_REMOVED, &gone, sizeof gone);
 }
 
-const outside_venue_event *outside_venue_bench_entry(unsigned number) {
+const outside_venue_event *outside_venue_bench_entry(uint32_t number) {
     uint8_t identity[OUTSIDE_VENUE_ID_BYTES];
     outside_venue_bench_id(identity, number);
     return outside_venue_event_of(outside_venue_bench_state(), identity);
 }
 
-reservations_core outside_venue_bench_record(unsigned number, unsigned event, const char *table) {
+reservations_core outside_venue_bench_record(uint32_t number, uint32_t event, const char *table) {
     reservations_core core = {.created_utc = BENCH_NOW, .updated_utc = BENCH_NOW, .arrival_min = 1320, .party = 4,
                               .status = RESERVATIONS_STATUS_ACTIVE};
     outside_venue_bench_resv_id(core.reservation, number);
@@ -81,18 +81,18 @@ bool outside_venue_bench_set(const reservations_core *core) {
     return fold(OUTSIDE_FOREIGN_RESERVATIONS_SET, core, sizeof *core);
 }
 
-bool outside_venue_bench_seed(unsigned number, const char *table) {
+bool outside_venue_bench_seed(uint32_t number, const char *table) {
     reservations_core core = outside_venue_bench_record(number, 1, table);
     return outside_venue_bench_set(&core);
 }
 
-bool outside_venue_bench_removed(unsigned number) {
+bool outside_venue_bench_removed(uint32_t number) {
     reservations_removal gone;
     outside_venue_bench_resv_id(gone.reservation, number);
     return fold(OUTSIDE_FOREIGN_RESERVATIONS_REMOVED, &gone, sizeof gone);
 }
 
-reservations_requested outside_venue_bench_request(unsigned resv, uint32_t change, uint8_t kind, uint8_t fields) {
+reservations_requested outside_venue_bench_request(uint32_t resv, uint32_t change, uint8_t kind, uint8_t fields) {
     reservations_requested request = {.change = change, .kind = kind, .fields = fields, .person = 1, .party = 4,
                                       .arrival_min = 1320};
     outside_venue_bench_resv_id(request.resv, resv);
@@ -133,7 +133,7 @@ bool outside_venue_bench_forgotten(uint32_t change) {
     return fold(OUTSIDE_FOREIGN_RESERVATIONS_CHANGE_FORGOTTEN, &forgotten, sizeof forgotten);
 }
 
-const outside_venue_record *outside_venue_bench_mirror(unsigned number) {
+const outside_venue_record *outside_venue_bench_mirror(uint32_t number) {
     uint8_t identity[OUTSIDE_VENUE_ID_BYTES];
     outside_venue_bench_resv_id(identity, number);
     return outside_venue_record_of(outside_venue_bench_state(), identity);

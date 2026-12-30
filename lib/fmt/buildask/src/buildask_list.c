@@ -40,9 +40,10 @@ bool buildask_list_holds(core_str_t list, core_str_t wanted) {
     while (more) {
         core_str_t target;
         core_str_t word = {"", 0};
+        bool left = list.len > 0u;
         more = buildask_next(&wanted, &target);
-        while (list.len > 0u && buildask_before(word, target)) {
-            (void)buildask_next(&list, &word);
+        while (left && buildask_before(word, target)) {
+            left = buildask_next(&list, &word);
         }
         if (!core_str_eq(word, target)) {
             return false;

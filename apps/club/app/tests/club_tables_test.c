@@ -235,19 +235,19 @@ static const club_list *padded(uint16_t tools) {
     return &list;
 }
 
-static void t_the_club_takes_256_tools_and_names_the_limit_at_257(ctest_t *test) {
+static void t_the_club_takes_320_tools_and_names_the_limit_at_321(ctest_t *test) {
     static club_list list;
     char problem[128] = "untouched";
-    list = *padded(256);
+    list = *padded(320);
     CHECK(test, club_check(&list, problem, sizeof problem));
     CHECK_EQ_STR(test, problem, "untouched");
-    list = *padded(257);
+    list = *padded(321);
     CHECK(test, !club_check(&list, problem, sizeof problem));
-    CHECK_EQ_STR(test, problem, "the tool tables do not fit: tools 257 of 256, actions 257 of 256, families 23 of 24, tables 24 of 80");
+    CHECK_EQ_STR(test, problem, "the tool tables do not fit: tools 321 of 320, actions 321 of 320, families 23 of 32, tables 24 of 80");
 }
 
 static void t_the_start_line_counts_the_declared_rows(ctest_t *test) {
-    static const char start[] = "tools 246 of 256, actions 246 of 256, families 23 of 24, list bytes ";
+    static const char start[] = "tools 246 of 320, actions 246 of 320, families 23 of 32, list bytes ";
     char text[128] = "";
     club_counts(NULL, text, sizeof text);
     CHECK_EQ_MEM(test, text, sizeof start - 1u, start, sizeof start - 1u);
@@ -255,23 +255,25 @@ static void t_the_start_line_counts_the_declared_rows(ctest_t *test) {
     CHECK_EQ_U64(test, club_tools(), 246);
 }
 
-static void t_the_25th_family_stops_the_check(ctest_t *test) {
-    static declare_family extra[4];
-    static char names[4][8];
-    static declare_table more = {.families = extra, .family_count = 1};
+enum { EXTRA_FAMILIES = 10 };
+
+static void t_the_33rd_family_stops_the_check(ctest_t *test) {
+    static declare_family extra[EXTRA_FAMILIES];
+    static char names[EXTRA_FAMILIES][8];
+    static declare_table more = {.families = extra, .family_count = EXTRA_FAMILIES - 1};
     static const declare_table *tables[CLUB_TABLES + 1];
     club_list list = {.tables = tables, .count = CLUB_TABLES + 1};
     char problem[128] = "untouched";
-    for (uint16_t index = 0; index < 4; index++) {
+    for (uint16_t index = 0; index < EXTRA_FAMILIES; index++) {
         (void)snprintf(names[index], sizeof names[index], "more_%u", (unsigned)index);
         extra[index] = (declare_family){.name = names[index], .title = "More", .summary = "More."};
     }
     for (uint16_t index = 0; index < CLUB_TABLES; index++) tables[index] = club_tables[index];
     tables[CLUB_TABLES] = &more;
     CHECK(test, club_check(&list, problem, sizeof problem));
-    more.family_count = 2;
+    more.family_count = EXTRA_FAMILIES;
     CHECK(test, !club_check(&list, problem, sizeof problem));
-    CHECK_EQ_STR(test, problem, "the tool tables do not fit: tools 246 of 256, actions 246 of 256, families 25 of 24, tables 24 of 80");
+    CHECK_EQ_STR(test, problem, "the tool tables do not fit: tools 246 of 320, actions 246 of 320, families 33 of 32, tables 24 of 80");
 }
 
 static void t_a_table_of_161_tools_stops_the_check(ctest_t *test) {
@@ -288,7 +290,7 @@ static void t_no_tables_stop_the_check_as_a_count(ctest_t *test) {
     club_list list = {.tables = club_tables, .count = 0};
     char problem[128];
     CHECK(test, !club_check(&list, problem, sizeof problem));
-    CHECK_EQ_STR(test, problem, "the tool tables do not fit: tools 0 of 256, actions 0 of 256, families 0 of 24, tables 0 of 80");
+    CHECK_EQ_STR(test, problem, "the tool tables do not fit: tools 0 of 320, actions 0 of 320, families 0 of 32, tables 0 of 80");
 }
 
 static bool takes_away(const char *action) {
@@ -362,9 +364,9 @@ CTEST_SUITE("club_tables",
             {"a_list_without_a_money_table_stops_the_check", t_a_list_without_a_money_table_stops_the_check},
             {"a_list_without_the_sync_table_stops_the_check", t_a_list_without_the_sync_table_stops_the_check},
             {"the_start_line_counts_the_declared_rows", t_the_start_line_counts_the_declared_rows},
-            {"the_25th_family_stops_the_check", t_the_25th_family_stops_the_check},
+            {"the_33rd_family_stops_the_check", t_the_33rd_family_stops_the_check},
             {"a_table_of_161_tools_stops_the_check", t_a_table_of_161_tools_stops_the_check},
-            {"the_club_takes_256_tools_and_names_the_limit_at_257", t_the_club_takes_256_tools_and_names_the_limit_at_257},
+            {"the_club_takes_320_tools_and_names_the_limit_at_321", t_the_club_takes_320_tools_and_names_the_limit_at_321},
             {"an_action_that_takes_away_is_marked_destructive", t_an_action_that_takes_away_is_marked_destructive},
             {"the_tool_list_keeps_room_for_the_next_tools", t_the_tool_list_keeps_room_for_the_next_tools},
             {"no_schema_repeats_the_end_that_front_writes_for_the_family", t_no_schema_repeats_the_end_that_front_writes_for_the_family},

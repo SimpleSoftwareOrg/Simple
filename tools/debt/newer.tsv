@@ -31,23 +31,6 @@
 1	0	discarded-result	//apps/club/face:day_kit	apps/club/face/tests/face_day_kit.c	pageblocks_bind	{}
 2	0	discarded-result	//apps/club/face:money_stage	apps/club/face/tests/face_money_stage.c	sheet_kit_night	{}
 1	0	discarded-result	//apps/club/face:posts_stage	apps/club/face/tests/face_posts_stage.c	posting_view_facts_pub_id	{}
-1	0	discarded-result	//apps/demo/exit:bench	apps/demo/exit/bench/bench_probe.c	bench_remove	{}
-1	0	discarded-result	//apps/demo/exit:demo_bench	apps/demo/exit/bench/demo_bench.c	bench_remove	{}
-1	0	discarded-result	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_crash.c	exit_clean_run	{}
-2	0	discarded-result	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_crash.c	exit_host_states	{}
-1	0	discarded-result	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_crash.c	exit_push_all	{}
-1	0	discarded-result	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_crash.c	exit_replay_states	{}
-3	0	discarded-result	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_crash.c	exit_run_idle	{}
-1	0	discarded-result	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_damage.c	exit_file_write	{}
-1	0	discarded-result	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_damage.c	exit_host_states	{}
-1	0	discarded-result	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_damage.c	rawfile_seal	{}
-1	0	discarded-result	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_reopen.c	exit_deliveries_of	{}
-1	0	discarded-result	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_reopen.c	simfs_fault	{}
-3	0	discarded-result	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_reopen.c	simfs_revive	{}
-2	0	discarded-result	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_rig.c	simfs_fault	{}
-1	0	discarded-result	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_rig.c	simfs_init	{}
-1	0	discarded-result	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_twice.c	simfs_fault	{}
-2	0	discarded-result	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_twice.c	simfs_revive	{}
 1	0	discarded-result	//apps/desk/app:app	apps/desk/app/desk_app.c	desk_media_clear	{}
 1	0	discarded-result	//apps/desk/app:app	apps/desk/app/desk_bridge.c	desk_app_enqueue_mon	{}
 2	0	discarded-result	//apps/desk/app:app	apps/desk/app/desk_bridge.c	desk_media_clear	{}
@@ -162,443 +145,49 @@
 1	0	discarded-result	//apps/factory/starter:starterkit	apps/factory/starter/tests/starterkit.c	posix_clock_init_real	{}
 3	0	discarded-result	//apps/factory/starter:starterkit	apps/factory/starter/tests/starterkit.c	starter_turn	{}
 1	0	discarded-result	//apps/factory/starter:starterkit	apps/factory/starter/tests/starterkit.c	starterkit_stop	{}
-1	0	discarded-result	//lib/drv/agebox:agebox	lib/drv/agebox/src/agebox_run.c	pproc_close	{}
-1	0	discarded-result	//lib/drv/agebox:agebox	lib/drv/agebox/src/agebox_run.c	pproc_end_input	{}
-2	0	discarded-result	//lib/drv/agebox:agebox	lib/drv/agebox/src/agebox_run.c	pproc_kill_step	{}
-1	0	discarded-result	//lib/drv/agebox:agebox_kit	lib/drv/agebox/tests/agebox_kit.c	simproc_init	{}
-1	0	discarded-result	//lib/drv/agebox:agebox_kit	lib/drv/agebox/tests/agebox_kit.c	simproc_program_add	{}
 1	0	discarded-result	//lib/drv/alivebeat:alivebeat	lib/drv/alivebeat/src/alivebeat.c	say	{}
-1	0	discarded-result	//lib/drv/blobcopy:blobcopy	lib/drv/blobcopy/src/blobcopy_look.c	blobcopy_name	{}
-1	0	discarded-result	//lib/drv/blobcopy:blobcopy_kit	lib/drv/blobcopy/tests/blobcopy_kit.c	blobcopy_kit_feed	{}
-1	0	discarded-result	//lib/drv/blobcopy:blobcopy_kit	lib/drv/blobcopy/tests/blobcopy_kit.c	blobcopy_kit_restart	{}
-2	0	discarded-result	//lib/drv/blobcopy:blobcopy_kit	lib/drv/blobcopy/tests/blobcopy_kit.c	blobcopy_source	{}
-2	0	discarded-result	//lib/drv/blobcopy:blobcopy_kit	lib/drv/blobcopy/tests/blobcopy_kit.c	blobcopy_turn	{}
-3	0	discarded-result	//lib/drv/blobcopy:blobcopy_kit	lib/drv/blobcopy/tests/blobcopy_kit.c	simfs_init	{}
-1	0	discarded-result	//lib/drv/blobs:blobs	lib/drv/blobs/src/blobs_answer.c	push_pending	{}
 1	0	discarded-result	//lib/drv/blobs:blobs	lib/drv/blobs/src/blobs_parts.c	drop_staging	{}
 1	0	discarded-result	//lib/drv/blobs:blobs_kit	lib/drv/blobs/tests/crash_kit.c	fx_close	{}
 1	0	discarded-result	//lib/drv/blobs:blobs_kit	lib/drv/blobs/tests/crash_kit.c	fx_part	{}
-1	0	discarded-result	//lib/drv/blobs:blobs_kit	lib/drv/blobs/tests/fixture_files.c	simfs_fault	{}
-1	0	discarded-result	//lib/drv/blobs:blobs_kit	lib/drv/blobs/tests/fixture_files.c	simfs_init	{}
-1	0	discarded-result	//lib/drv/blobs:blobs_kit	lib/drv/blobs/tests/fixture_host.c	simfs_init	{}
-2	0	discarded-result	//lib/drv/blobs:blobs_kit	lib/drv/blobs/tests/fixture_host.c	simfs_revive	{}
 1	0	discarded-result	//lib/drv/boxgroup:boxgroup	lib/drv/boxgroup/src/boxgroup.c	boxgroup_clear	{}
 1	0	discarded-result	//lib/drv/boxgroup:boxgroup	lib/drv/boxgroup/src/boxgroup_limit.c	boxgroup_put	{}
-1	0	discarded-result	//lib/drv/boxgroup:boxgroup_kit	lib/drv/boxgroup/tests/boxgroupkit.c	boxgroupkit_add	{}
-1	0	discarded-result	//lib/drv/boxkeep:boxkeep	lib/drv/boxkeep/src/boxkeep_clear.c	boxkeep_save	{}
-1	0	discarded-result	//lib/drv/boxkeep:boxkeep	lib/drv/boxkeep/src/boxkeep_clear.c	pproc_close	{}
-1	0	discarded-result	//lib/drv/boxkeep:boxkeep	lib/drv/boxkeep/src/boxkeep_clear.c	pproc_kill_step	{}
-1	0	discarded-result	//lib/drv/boxkeep:boxkeep	lib/drv/boxkeep/src/boxkeep_end.c	pproc_close	{}
-1	0	discarded-result	//lib/drv/boxkeep:boxkeep	lib/drv/boxkeep/src/boxkeep_program.c	boxkeep_save	{}
-2	0	discarded-result	//lib/drv/boxkeep:boxkeep	lib/drv/boxkeep/src/boxkeep_program.c	pproc_kill_step	{}
-1	0	discarded-result	//lib/drv/boxkeep:boxkeep_kit	lib/drv/boxkeep/tests/keepkit.c	attemptfile_spec_write	{}
-1	0	discarded-result	//lib/drv/boxkeep:boxkeep_kit	lib/drv/boxkeep/tests/keepkit.c	sha256_of	{}
-1	0	discarded-result	//lib/drv/boxkeep:boxkeep_kit	lib/drv/boxkeep/tests/keepkit.c	simfs_free_bytes	{}
-1	0	discarded-result	//lib/drv/boxkeep:boxkeep_kit	lib/drv/boxkeep/tests/keepkit.c	simfs_init	{}
-1	0	discarded-result	//lib/drv/boxkeep:boxkeep_kit	lib/drv/boxkeep/tests/keepkit.c	simfs_remove	{}
-1	0	discarded-result	//lib/drv/boxkeep:boxkeep_kit	lib/drv/boxkeep/tests/keepkit.c	simproc_init	{}
-2	0	discarded-result	//lib/drv/boxkeep:boxkeep_kit	lib/drv/boxkeep/tests/keepkit.c	simproc_program_add	{}
-2	0	discarded-result	//lib/drv/clock:clock_kit	lib/drv/clock/tests/kit_app.c	ev_reserve	{}
-2	0	discarded-result	//lib/drv/clock:clock_kit	lib/drv/clock/tests/kit_host.c	simfs_fault	{}
-1	0	discarded-result	//lib/drv/clock:clock_kit	lib/drv/clock/tests/kit_host.c	simfs_init	{}
-1	0	discarded-result	//lib/drv/clock:clock_kit	lib/drv/clock/tests/kit_host.c	simfs_revive	{}
-1	0	discarded-result	//lib/drv/consolelock:consolelock	lib/drv/consolelock/src/consolelock.c	consolelock_push_entry	{}
-1	0	discarded-result	//lib/drv/consolelock:consolelock_kit	lib/drv/consolelock/tests/kit_host.c	drvloop_turn	{}
-2	0	discarded-result	//lib/drv/consolelock:consolelock_kit	lib/drv/consolelock/tests/kit_host.c	simfs_init	{}
 1	0	discarded-result	//lib/drv/exports:exports	lib/drv/exports/src/exports_make.c	media_drop	{}
 1	0	discarded-result	//lib/drv/exports:exports	lib/drv/exports/src/exports_make.c	media_sweep	{}
-1	0	discarded-result	//lib/drv/exports:exports_kit	lib/drv/exports/tests/desk.c	media_store_init	{}
-2	0	discarded-result	//lib/drv/exports:exports_kit	lib/drv/exports/tests/desk.c	simfs_init	{}
-2	0	discarded-result	//lib/drv/exports:exports_kit	lib/drv/exports/tests/desk.c	simfs_revive	{}
-1	0	discarded-result	//lib/drv/figurefile:figurefile_kit	lib/drv/figurefile/tests/figurefilehost.c	drv_inlet_push	{}
-1	0	discarded-result	//lib/drv/figurefile:figurefile_kit	lib/drv/figurefile/tests/figurefilehost.c	simfs_init	{}
-1	0	discarded-result	//lib/drv/figurefile:figurefile_kit	lib/drv/figurefile/tests/figurefilekit.c	simclock_wall_now	{}
-1	0	discarded-result	//lib/drv/framecheck:framecheck	lib/drv/framecheck/src/framecheck_emit.c	framecheck_push_entry	{}
-1	0	discarded-result	//lib/drv/framecheck:framecheck_kit	lib/drv/framecheck/tests/kit_host.c	drvloop_turn	{}
-2	0	discarded-result	//lib/drv/framecheck:framecheck_kit	lib/drv/framecheck/tests/kit_host.c	simfs_init	{}
-1	0	discarded-result	//lib/drv/guestmon:guestmon	lib/drv/guestmon/src/guestmon_emit.c	guestmon_push_entry	{}
-1	0	discarded-result	//lib/drv/guestmon:guestmon_kit	lib/drv/guestmon/tests/kit_host.c	drvloop_turn	{}
-1	0	discarded-result	//lib/drv/guestmon:guestmon_kit	lib/drv/guestmon/tests/kit_host.c	qmpsim_init	{}
-1	0	discarded-result	//lib/drv/guestmon:guestmon_kit	lib/drv/guestmon/tests/kit_host.c	simforeign_picture_head	{}
-3	0	discarded-result	//lib/drv/guestmon:guestmon_kit	lib/drv/guestmon/tests/kit_host.c	simfs_init	{}
-3	0	discarded-result	//lib/drv/hookserve:hookserve	lib/drv/hookserve/src/hookserve_slots.c	plis_close_conn	{}
-2	0	discarded-result	//lib/drv/hookserve:hookserve_kit	lib/drv/hookserve/tests/fixture.c	simfs_revive	{}
-2	0	discarded-result	//lib/drv/https:https	lib/drv/https/src/https_answer.c	https_push_call	{}
-3	0	discarded-result	//lib/drv/https:https	lib/drv/https/src/https_answer.c	https_push_fixed	{}
-1	0	discarded-result	//lib/drv/https:https	lib/drv/https/src/https_blobs.c	hblob_put_bytes	{}
-1	0	discarded-result	//lib/drv/https:https	lib/drv/https/src/https_capture.c	https_push_call	{}
-1	0	discarded-result	//lib/drv/https:https	lib/drv/https/src/https_exchange.c	https_push_fixed	{}
-1	0	discarded-result	//lib/drv/https:https	lib/drv/https/src/https_fill.c	add_one	{}
-1	0	discarded-result	//lib/drv/https:https	lib/drv/https/src/https_queue.c	https_push_mode	{}
-3	0	discarded-result	//lib/drv/https:https	lib/drv/https/src/https_request.c	fill_parts	{}
-4	0	discarded-result	//lib/drv/https:https	lib/drv/https/src/https_serve.c	https_push_fixed	{}
-3	0	discarded-result	//lib/drv/https:https_kit	lib/drv/https/tests/fixture_host.c	simfs_init	{}
-1	0	discarded-result	//lib/drv/keyserve:keyserve	lib/drv/keyserve/src/keyserve_answer.c	keyserve_discard_ended	{}
-2	0	discarded-result	//lib/drv/keyserve:keyserve	lib/drv/keyserve/src/keyserve_slots.c	plis_close_conn	{}
-2	0	discarded-result	//lib/drv/keyserve:keyserve_kit	lib/drv/keyserve/tests/keyserve_kit.c	simfs_revive	{}
-1	0	discarded-result	//lib/drv/keystore:keystore	lib/drv/keystore/src/keystore_look.c	drv_inlet_push	{}
-1	0	discarded-result	//lib/drv/keystore:keystore	lib/drv/keystore/src/keystore_look.c	drv_inlet_retry	{}
-1	0	discarded-result	//lib/drv/keystore:keystore_kit	lib/drv/keystore/tests/kit.c	simfs_init	{}
-1	0	discarded-result	//lib/drv/linelink:linelink	lib/drv/linelink/src/linelink_session.c	drv_inlet_push	{}
-1	0	discarded-result	//lib/drv/linelink:linelink	lib/drv/linelink/src/linelink_session.c	punix_close_conn	{}
-1	0	discarded-result	//lib/drv/linelink:linelink_kit	lib/drv/linelink/tests/kit_app.c	ev_reserve	{}
-1	0	discarded-result	//lib/drv/linelink:linelink_kit	lib/drv/linelink/tests/kit_helper.c	hostsim_unix_client_end	{}
-1	0	discarded-result	//lib/drv/linelink:linelink_kit	lib/drv/linelink/tests/kit_host.c	simfs_init	{}
-1	0	discarded-result	//lib/drv/loop:loop	lib/drv/loop/src/drvloop.c	drvport_resend	{}
-1	0	discarded-result	//lib/drv/loop:loop	lib/drv/loop/src/drvloop_run.c	report_one	{}
-2	0	discarded-result	//lib/drv/loop:loop_kit	lib/drv/loop/tests/fixture_app.c	ev_reserve	{}
-2	0	discarded-result	//lib/drv/loop:loop_kit	lib/drv/loop/tests/fixture_host.c	simfs_fault	{}
-1	0	discarded-result	//lib/drv/loop:loop_kit	lib/drv/loop/tests/fixture_host.c	simfs_init	{}
-2	0	discarded-result	//lib/drv/measureout:measureout	lib/drv/measureout/src/measureout.c	qmp_io_close	{}
-1	0	discarded-result	//lib/drv/measureout:measureout	lib/drv/measureout/src/measureout.c	send_buffer	{}
-1	0	discarded-result	//lib/drv/media:media	lib/drv/media/src/media_space.c	media_size	{}
-1	0	discarded-result	//lib/drv/mediaserve:mediaserve	lib/drv/mediaserve/src/mserve_json.c	next	{}
 1	0	discarded-result	//lib/drv/mediaserve:mediaserve	lib/drv/mediaserve/src/mserve_keep.c	media_drop	{}
 1	0	discarded-result	//lib/drv/mediaserve:mediaserve	lib/drv/mediaserve/src/mserve_keep.c	media_reap_step	{}
 2	0	discarded-result	//lib/drv/mediaserve:mediaserve	lib/drv/mediaserve/src/mserve_keep.c	media_sweep	{}
-2	0	discarded-result	//lib/drv/mediaserve:mediaserve	lib/drv/mediaserve/src/mserve_slots.c	plis_close_conn	{}
-1	0	discarded-result	//lib/drv/mediaserve:mediaserve	lib/drv/mediaserve/src/mserve_upload.c	mbook_upload_mark	{}
-1	0	discarded-result	//lib/drv/mediaserve:porter	lib/drv/mediaserve/tests/porter.c	simfs_revive	{}
-1	0	discarded-result	//lib/drv/nodekeep:nodekeep	lib/drv/nodekeep/src/nodekeep.c	nodekeep_deny	{}
-1	0	discarded-result	//lib/drv/nodekeep:nodekeep	lib/drv/nodekeep/src/nodekeep.c	nodekeep_look	{}
-1	0	discarded-result	//lib/drv/nodekeep:nodekeep	lib/drv/nodekeep/src/nodekeep_files.c	nodekeep_look	{}
-1	0	discarded-result	//lib/drv/nodekeep:nodekeep	lib/drv/nodekeep/src/nodekeep_files.c	store	{}
-2	0	discarded-result	//lib/drv/nodekeep:nodekeep	lib/drv/nodekeep/src/nodekeep_orders.c	nodekeep_deny	{}
 2	0	discarded-result	//lib/drv/nodekeep:nodekeep	lib/drv/nodekeep/src/nodekeep_send.c	send	{}
-1	0	discarded-result	//lib/drv/nodekeep:nodekeep_kit	lib/drv/nodekeep/tests/nodekeep_world.c	boxsim_stop	{}
-1	0	discarded-result	//lib/drv/nodekeep:nodekeep_kit	lib/drv/nodekeep/tests/nodekeep_world.c	start_over	{}
-1	0	discarded-result	//lib/drv/nodelink:link_kit	lib/drv/nodelink/tests/kit_host.c	simfs_init	{}
-1	0	discarded-result	//lib/drv/outindex:outindex	lib/drv/outindex/src/outindex_file.c	outindex_catch_up	{}
-1	0	discarded-result	//lib/drv/outindex:outindex	lib/drv/outindex/src/outindex_file.c	write_anew	{}
-1	0	discarded-result	//lib/drv/outindex:outindex_kit	lib/drv/outindex/tests/outindex_kit.c	simfs_init	{}
-1	0	discarded-result	//lib/drv/outindex:outindex_kit	lib/drv/outindex/tests/outindex_kit.c	simfs_read_all	{}
 1	0	discarded-result	//lib/drv/outstore:outstore	lib/drv/outstore/src/outstore_book.c	outbook_done	{}
-1	0	discarded-result	//lib/drv/outstore:outstore	lib/drv/outstore/src/outstore_book.c	outbook_pin	{}
-1	0	discarded-result	//lib/drv/outstore:outstore	lib/drv/outstore/src/outstore_book.c	outbook_put	{}
-1	0	discarded-result	//lib/drv/outstore:outstore	lib/drv/outstore/src/outstore_carry.c	outbook_lose	{}
 1	0	discarded-result	//lib/drv/outstore:outstore	lib/drv/outstore/src/outstore_put.c	outindex_unpin	{}
-3	0	discarded-result	//lib/drv/outstore:outstore_kit	lib/drv/outstore/tests/outstore_kit.c	outstore_kit_init_store	{}
-3	0	discarded-result	//lib/drv/outstore:outstore_kit	lib/drv/outstore/tests/outstore_kit.c	outstore_kit_open_index	{}
-1	0	discarded-result	//lib/drv/outstore:outstore_kit	lib/drv/outstore/tests/outstore_kit.c	sha256_of	{}
-3	0	discarded-result	//lib/drv/outstore:outstore_kit	lib/drv/outstore/tests/outstore_kit.c	simfs_init	{}
-1	0	discarded-result	//lib/drv/outstore:outstore_kit	lib/drv/outstore/tests/outstore_kit.c	simfs_revive	{}
-1	0	discarded-result	//lib/drv/pageread:pageread	lib/drv/pageread/src/pageread_driver.c	pageread_narrow_u32	{}
-1	0	discarded-result	//lib/drv/pageread:pageread	lib/drv/pageread/src/pageread_emit.c	pageread_push	{}
-2	0	discarded-result	//lib/drv/pageread:pageread	lib/drv/pageread/src/pageread_judge.c	pageread_narrow_u16	{}
-1	0	discarded-result	//lib/drv/pageread:pageread	lib/drv/pageread/src/pageread_judge.c	pageread_narrow_u32	{}
-2	0	discarded-result	//lib/drv/pageread:pageread	lib/drv/pageread/src/pageread_judge.c	pageread_role_of	{}
-1	0	discarded-result	//lib/drv/pageread:pageread	lib/drv/pageread/src/pageread_line.c	pagetree_begin	{}
-1	0	discarded-result	//lib/drv/pageread:pageread	lib/drv/pageread/src/pageread_line.c	qmp_io_close	{}
-2	0	discarded-result	//lib/drv/pageread:pageread_kit	lib/drv/pageread/tests/kit_ask.c	kit_append	{}
-1	0	discarded-result	//lib/drv/pageread:pageread_kit	lib/drv/pageread/tests/kit_ask.c	pageread_kit_run	{}
-1	0	discarded-result	//lib/drv/pageread:pageread_kit	lib/drv/pageread/tests/kit_ask.c	pageread_kit_store	{}
-2	0	discarded-result	//lib/drv/pageread:pageread_kit	lib/drv/pageread/tests/kit_ask.c	pageread_narrow_u16	{}
-1	0	discarded-result	//lib/drv/pageread:pageread_kit	lib/drv/pageread/tests/kit_ask.c	pageread_narrow_u32	{}
-1	0	discarded-result	//lib/drv/pageread:pageread_kit	lib/drv/pageread/tests/kit_ask.c	pageread_narrow_u8	{}
-1	0	discarded-result	//lib/drv/pageread:pageread_kit	lib/drv/pageread/tests/kit_ask.c	readsim_asked	{}
-1	0	discarded-result	//lib/drv/pageread:pageread_kit	lib/drv/pageread/tests/kit_host.c	drvloop_turn	{}
-2	0	discarded-result	//lib/drv/pageread:pageread_kit	lib/drv/pageread/tests/kit_host.c	simfs_init	{}
-1	0	discarded-result	//lib/drv/pageserve:pageserve	lib/drv/pageserve/src/pageserve_answer.c	pageserve_discard_ended	{}
-2	0	discarded-result	//lib/drv/pageserve:pageserve	lib/drv/pageserve/src/pageserve_slots.c	plis_close_conn	{}
-1	0	discarded-result	//lib/drv/personkeys:personkeys_kit	lib/drv/personkeys/tests/personkeys_kit.c	sha256_of	{}
-2	0	discarded-result	//lib/drv/personkeys:personkeys_kit	lib/drv/personkeys/tests/personkeys_kit.c	simfs_revive	{}
-1	0	discarded-result	//lib/drv/proc:proc	lib/drv/proc/src/procd_emit.c	push_answer	{}
-1	0	discarded-result	//lib/drv/proc:proc	lib/drv/proc/src/procd_output.c	store_stream	{}
-1	0	discarded-result	//lib/drv/proc:proc	lib/drv/proc/src/procd_turn.c	pproc_close	{}
-1	0	discarded-result	//lib/drv/proc:proc	lib/drv/proc/src/procd_turn.c	pproc_init	{}
-1	0	discarded-result	//lib/drv/proc:proc	lib/drv/proc/src/procd_turn.c	pproc_kill_step	{}
-2	0	discarded-result	//lib/drv/proc:proc_kit	lib/drv/proc/tests/kit_host.c	simfs_init	{}
-1	0	discarded-result	//lib/drv/proc:proc_kit	lib/drv/proc/tests/kit_host.c	simproc_init	{}
-1	0	discarded-result	//lib/drv/proc:proc_kit	lib/drv/proc/tests/kit_host.c	simproc_program_add	{}
-1	0	discarded-result	//lib/drv/proc:proc_kit	lib/drv/proc/tests/kit_lab.c	kit_put	{}
-1	0	discarded-result	//lib/drv/root:root	lib/drv/root/src/root_keydir.c	entry_removed	{}
-2	0	discarded-result	//lib/drv/root:root	lib/drv/root/src/root_main.c	posix_signal_catch	{}
-1	0	discarded-result	//lib/drv/root:root_beat_kit	lib/drv/root/tests/fixture_beat.c	ev_reserve	{}
-1	0	discarded-result	//lib/drv/root:root_beat_kit	lib/drv/root/tests/fixture_beat.c	plis_init	{}
-1	0	discarded-result	//lib/drv/root:root_kit	lib/drv/root/tests/fixture_run.c	fx_listener_init	{}
-1	0	discarded-result	//lib/drv/root:root_kit	lib/drv/root/tests/fixture_run.c	fx_write_credentials	{}
-1	0	discarded-result	//lib/drv/root:root_kit	lib/drv/root/tests/fixture_run.c	simfs_fault	{}
-3	0	discarded-result	//lib/drv/root:root_kit	lib/drv/root/tests/fixture_run.c	simfs_init	{}
-1	0	discarded-result	//lib/drv/rootkeys:rootkeys	lib/drv/rootkeys/src/rootkeys_plan.c	root_fail_on	{}
-1	0	discarded-result	//lib/drv/rootkeys:rootkeys	lib/drv/rootkeys/src/rootkeys_plan.c	secrets_keys_shut	{}
-1	0	discarded-result	//lib/drv/rootkeys:rootkeys	lib/drv/rootkeys/src/rootkeys_run.c	plis_close	{}
-3	0	discarded-result	//lib/drv/rootpages:rootpages	lib/drv/rootpages/src/rootpages_plan.c	root_fail	{}
-3	0	discarded-result	//lib/drv/rootpages:rootpages	lib/drv/rootpages/src/rootpages_plan.c	root_fail_on	{}
-1	0	discarded-result	//lib/drv/rootpages:rootpages	lib/drv/rootpages/src/rootpages_run.c	plis_close	{}
-1	0	discarded-result	//lib/drv/rootserve:rootserve	lib/drv/rootserve/src/rootserve_hooks.c	root_fail	{}
-1	0	discarded-result	//lib/drv/rootserve:rootserve	lib/drv/rootserve/src/rootserve_media.c	root_fail	{}
-1	0	discarded-result	//lib/drv/rootserve:rootserve	lib/drv/rootserve/src/rootserve_media.c	root_fail_on	{}
-1	0	discarded-result	//lib/drv/rootserve:rootserve	lib/drv/rootserve/src/rootserve_turn.c	evhost_space_read	{}
-3	0	discarded-result	//lib/drv/rootserve:rootserve	lib/drv/rootserve/src/rootserve_turn.c	plis_close	{}
-1	0	discarded-result	//lib/drv/rootserve:rootserve	lib/drv/rootserve/src/rootserve_turn.c	root_fail	{}
-1	0	discarded-result	//lib/drv/rootserve:rootserve	lib/drv/rootserve/src/rootserve_turn.c	root_fail_on	{}
-1	0	discarded-result	//lib/drv/rootsetup:rootsetup	lib/drv/rootsetup/src/rootsetup_say.c	root_fail_on	{}
 1	0	discarded-result	//lib/drv/secrets:secrets	lib/drv/secrets/src/secrets_settle.c	keybook_remove	{}
-1	0	discarded-result	//lib/drv/secrets:secrets_fuzz_kit	lib/drv/secrets/tests/secrets_fuzz_book.c	simfs_remove	{}
-1	0	discarded-result	//lib/drv/socket:socket	lib/drv/socket/src/socket_accept.c	plis_close_conn	{}
 1	0	discarded-result	//lib/drv/socket:socket	lib/drv/socket/src/socket_accept.c	plis_wait_conn	{}
 1	0	discarded-result	//lib/drv/socket:socket	lib/drv/socket/src/socket_accept.c	plis_wait_some	{}
-1	0	discarded-result	//lib/drv/socket:socket	lib/drv/socket/src/socket_close.c	plis_close_conn	{}
-1	0	discarded-result	//lib/drv/socket:socket	lib/drv/socket/src/socket_keys.c	sock_frame	{}
-1	0	discarded-result	//lib/drv/socket:socket	lib/drv/socket/src/socket_read.c	sock_frame	{}
-1	0	discarded-result	//lib/drv/socket:socket	lib/drv/socket/src/socket_slots.c	plis_close_conn	{}
-2	0	discarded-result	//lib/drv/socket:socket_kit	lib/drv/socket/tests/fixture_app.c	ev_reserve	{}
-2	0	discarded-result	//lib/drv/socket:socket_kit	lib/drv/socket/tests/fixture_host.c	simfs_fault	{}
-1	0	discarded-result	//lib/drv/socket:socket_kit	lib/drv/socket/tests/fixture_host.c	simfs_init	{}
-1	0	discarded-result	//lib/drv/socket:socket_kit	lib/drv/socket/tests/fixture_host.c	simfs_revive	{}
 2	0	discarded-result	//lib/drv/tailcopy:tailcopy	lib/drv/tailcopy/src/tailcopy.c	tailcopy_out	{}
-1	0	discarded-result	//lib/drv/tailcopy:tailcopy	lib/drv/tailcopy/src/tailcopy_book.c	sha256_of	{}
-1	0	discarded-result	//lib/drv/tailcopy:tailcopy	lib/drv/tailcopy/src/tailcopy_hash.c	sha256_of	{}
-1	0	discarded-result	//lib/drv/tailcopy:tailcopy_kit	lib/drv/tailcopy/tests/tailcopy_kit.c	simfs_init	{}
-1	0	discarded-result	//lib/drv/tailcopy:tailcopy_kit	lib/drv/tailcopy/tests/tailcopy_kit.c	tailcopy_kit_erase	{}
-1	0	discarded-result	//lib/drv/tailcopy:tailcopy_kit	lib/drv/tailcopy/tests/tailcopy_kit.c	tailcopy_kit_start	{}
-1	0	discarded-result	//lib/drv/tailcopy:tailcopy_kit	lib/drv/tailcopy/tests/tailcopy_kit.c	tailcopy_turn	{}
-1	0	discarded-result	//lib/drv/treeput:treeput_kit	lib/drv/treeput/tests/treeput_kit.c	treeputkit_set	{}
-1	0	discarded-result	//lib/drv/uistream:uistream	lib/drv/uistream/src/uistream_session.c	punix_close_conn	{}
-2	0	discarded-result	//lib/drv/uistream:uistream	lib/drv/uistream/src/uistream_session.c	uistream_push	{}
-1	0	discarded-result	//lib/drv/usekey:usekey	lib/drv/usekey/src/usekey_line.c	qmp_io_close	{}
-1	0	discarded-result	//lib/drv/verstore:verstore	lib/drv/verstore/src/verstore.c	verstore_book_stands	{}
 1	0	discarded-result	//lib/drv/verstore:verstore	lib/drv/verstore/src/verstore.c	verstore_settle	{}
-1	0	discarded-result	//lib/drv/verstore:verstore	lib/drv/verstore/src/verstore_book.c	cut	{}
-1	0	discarded-result	//lib/drv/verstore:verstore	lib/drv/verstore/src/verstore_book.c	sha256_of	{}
-1	0	discarded-result	//lib/ds/buildgraph:buildgraph_kit	lib/ds/buildgraph/tests/buildgraph_kit.c	sha256_of	{}
-1	0	discarded-result	//lib/ds/faultbook:faultbook_model	lib/ds/faultbook/tests/faultbook_model_agrees.c	faultbook_apply	{}
 1	0	discarded-result	//lib/ds/goodline:goodline	lib/ds/goodline/src/goodline_question.c	begin_at_landing	{}
-1	0	discarded-result	//lib/ds/goodline:goodline_kit	lib/ds/goodline/tests/goodline_kit.c	goodline_kit_land	{}
 2	0	discarded-result	//lib/ds/guardfiles:guardfiles	lib/ds/guardfiles/src/guardfiles_lines.c	number_of	{}
-2	0	discarded-result	//lib/ds/guardfiles:guardfiles	lib/ds/guardfiles/src/guardfiles_numbers.c	split_line	{}
-1	0	discarded-result	//lib/ds/guardfiles:guardfiles	lib/ds/guardfiles/src/guardfiles_toml.c	eat	{}
-1	0	discarded-result	//lib/ds/landowed:landowed	lib/ds/landowed/src/landowed_apply.c	drop_offer	{}
-1	0	discarded-result	//lib/ds/landproof:landproof	lib/ds/landproof/src/landproof_judge.c	landproof_lines_clear	{}
-1	0	discarded-result	//lib/ds/measurering:measurering_plain	lib/ds/measurering/tests/measurering_plain.c	measurering_after	{}
-1	0	discarded-result	//lib/ds/pickrule:pickrule	lib/ds/pickrule/src/pickrule_choose.c	attempt	{}
-1	0	discarded-result	//lib/ds/rulesteps:rulesteps	lib/ds/rulesteps/src/rulesteps_make.c	rulesteps_reach	{}
-1	0	discarded-result	//lib/ds/rulesteps:rulesteps	lib/ds/rulesteps/src/rulesteps_spell.c	rulesteps_reach	{}
-2	0	discarded-result	//lib/ds/rulesteps:rulesteps_kit	lib/ds/rulesteps/tests/rulesteps_kit.c	sha256_of	{}
-1	0	discarded-result	//lib/ds/shfind:shfind	lib/ds/shfind/src/shfind_path.c	shfind_climb	{}
-2	0	discarded-result	//lib/ds/shfind:shfind	lib/ds/shfind/src/shfind_walk.c	shfind_climb	{}
-6	0	discarded-result	//lib/ds/shgit:shgit_kit	lib/ds/shgit/tests/shgit_apply.c	next_line	{}
-1	0	discarded-result	//lib/ds/shgit:shgit_kit	lib/ds/shgit/tests/shgit_kit.c	sha256_of	{}
-2	0	discarded-result	//lib/ds/shread:shread	lib/ds/shread/src/shread_names.c	shread_operand	{}
-1	0	discarded-result	//lib/ds/shread:shread	lib/ds/shread/src/shread_path.c	shread_climb	{}
-1	0	discarded-result	//lib/ds/shread:shread	lib/ds/shread/src/shread_walk.c	shread_climb	{}
-3	0	discarded-result	//lib/ds/shtext:shtext	lib/ds/shtext/src/shtext_pattern.c	begin_part	{}
-1	0	discarded-result	//lib/ds/shtext:shtext	lib/ds/shtext/src/shtext_pattern.c	end_branch	{}
-1	0	discarded-result	//lib/ds/shtext:shtext	lib/ds/shtext/src/shtext_script.c	shtext_is_plain_files	{}
-1	0	discarded-result	//lib/ds/shtext:shtext	lib/ds/shtext/src/shtext_script.c	take_byte	{}
-2	0	discarded-result	//lib/ds/shwrite:shwrite	lib/ds/shwrite/src/shwrite.c	shwrite_settle	{}
-1	0	discarded-result	//lib/ds/shwrite:shwrite	lib/ds/shwrite/src/shwrite_hunk.c	locate_empty	{}
-3	0	discarded-result	//lib/ds/shwrite:shwrite	lib/ds/shwrite/src/shwrite_hunk.c	shwrite_line_next	{}
-1	0	discarded-result	//lib/ds/shwrite:shwrite	lib/ds/shwrite/src/shwrite_list.c	shwrite_refuse	{}
-2	0	discarded-result	//lib/ds/shwrite:shwrite	lib/ds/shwrite/src/shwrite_list.c	shwrite_refuse_path	{}
-6	0	discarded-result	//lib/ds/shwrite:shwrite	lib/ds/shwrite/src/shwrite_patch.c	shwrite_line_next	{}
-1	0	discarded-result	//lib/ds/shwrite:shwrite	lib/ds/shwrite/src/shwrite_replace.c	take_operand	{}
-1	0	discarded-result	//lib/ds/shwrite:shwrite	lib/ds/shwrite/src/shwrite_say.c	shwrite_line_next	{}
-2	0	discarded-result	//lib/ds/shwrite:shwrite_kit	lib/ds/shwrite/tests/shwrite_kit.c	treerows_digest	{}
-1	0	discarded-result	//lib/ds/textpool:model	lib/ds/textpool/tests/textpool_model.c	sha256_of	{}
+1	0	discarded-result	//lib/ds/guardfiles:guardfiles	lib/ds/guardfiles/src/guardfiles_numbers.c	split_line	{}
 1	0	discarded-result	//lib/ds/wholeask:wholeask	lib/ds/wholeask/src/wholeask_split.c	wholeask_deal	{}
-1	0	discarded-result	//lib/ds/wholeask:wholeask	lib/ds/wholeask/src/wholeask_split.c	wholeask_next	{}
-1	0	discarded-result	//lib/ds/wholeask:wholeask_kit	lib/ds/wholeask/tests/wholeask_kit.c	wholeask_kit_next	{}
-2	0	discarded-result	//lib/edge/access:door_kit	lib/edge/access/tests/access_door_kit.c	access_door_send	{}
-1	0	discarded-result	//lib/edge/dooradd:kit	lib/edge/dooradd/tests/dooradd_kit.c	dooradd_kit_yes	{}
-1	0	discarded-result	//lib/edge/doorsign:talk	lib/edge/doorsign/src/doortalk_body.c	jpull_next	{}
-1	0	discarded-result	//lib/edge/doorsign:talk	lib/edge/doorsign/src/doortalk_session.c	doortalk_text	{}
-4	0	discarded-result	//lib/edge/passkeycheck:testkit	lib/edge/passkeycheck/tests/passkeycheck_kit.c	passkeycheck_kit_bytes	{}
-1	0	discarded-result	//lib/edge/sessioncheck:kit	lib/edge/sessioncheck/tests/sessioncheck_kit.c	sessioncheck_kit_fill	{}
-1	0	discarded-result	//lib/edge/sessioncheck:sessioncheck	lib/edge/sessioncheck/src/sessioncheck_wipe.c	signs_taken	{}
-1	0	discarded-result	//lib/fmt/buckread:buckread	lib/fmt/buckread/src/buckread_cursor.c	buckread_sign	{}
-1	0	discarded-result	//lib/fmt/buckread:buckread_kit	lib/fmt/buckread/tests/buckread_kit.c	buckread_kit_read	{}
-1	0	discarded-result	//lib/fmt/buildask:buildask	lib/fmt/buildask/src/buildask_list.c	buildask_next	{}
-1	0	discarded-result	//lib/fmt/buildask:buildaskkit	lib/fmt/buildask/tests/buildaskkit.c	sha256_of	{}
-7	0	discarded-result	//lib/fmt/cardform:cardform_kit	lib/fmt/cardform/tests/cardform_kit.c	cardform_kit_repeat	{}
-1	0	discarded-result	//lib/fmt/checkreport:checkreportkit	lib/fmt/checkreport/tests/checkreportkit.c	sha256_of	{}
 1	0	discarded-result	//lib/fmt/cred:cred	lib/fmt/cred/src/cred_index.c	cred_index_order	{}
 1	0	discarded-result	//lib/fmt/cred:cred	lib/fmt/cred/src/cred_index.c	cred_index_search	{}
-1	0	discarded-result	//lib/fmt/cred:cred	lib/fmt/cred/src/cred_piece.c	cred_decoded_symbol	{}
-1	0	discarded-result	//lib/fmt/cred:cred	lib/fmt/cred/src/cred_rules.c	cred_read_segment	{}
-1	0	discarded-result	//lib/fmt/findingform:findingform	lib/fmt/findingform/src/findingform_read.c	findingform_split	{}
-5	0	discarded-result	//lib/fmt/includes:includes	lib/fmt/includes/src/includes_cursor.c	includes_take	{}
-5	0	discarded-result	//lib/fmt/includes:includes	lib/fmt/includes/src/includes_read.c	includes_take	{}
 1	0	discarded-result	//lib/fmt/jdom:jdom	lib/fmt/jdom/src/parse.c	core_arena_reset_to	{}
-1	0	discarded-result	//lib/fmt/jdom:jdom	lib/fmt/jdom/src/parse.c	decode_str	{}
-1	0	discarded-result	//lib/fmt/kerntables:kerntables	lib/fmt/kerntables/src/kerntables.c	kerntables_take_field	{}
-1	0	discarded-result	//lib/fmt/landmark:landmark_real_git	lib/fmt/landmark/tests/landmark_real_git.c	landmark_read_offer	{}
-1	0	discarded-result	//lib/fmt/landorder:landorder_kit	lib/fmt/landorder/tests/landorder_kit.c	landorder_walk_lines	{}
-1	0	discarded-result	//lib/fmt/landquestion:landquestion	lib/fmt/landquestion/src/landquestion_rows.c	landquestion_line_next	{}
-1	0	discarded-result	//lib/fmt/landquestion:landquestionkit	lib/fmt/landquestion/tests/landquestionkit.c	sha256_of	{}
-1	0	discarded-result	//lib/fmt/relplan:relplan	lib/fmt/relplan/src/relplan_read.c	relplan_refuse	{}
-5	0	discarded-result	//lib/fmt/resultsay:resultsay	lib/fmt/resultsay/src/resultsay.c	resultsay_block_end	{}
-2	0	discarded-result	//lib/fmt/said:said	lib/fmt/said/src/said.c	take	{}
-6	0	discarded-result	//lib/fmt/shline:shline	lib/fmt/shline/src/shline_command.c	shline_take	{}
-1	0	discarded-result	//lib/fmt/shline:shline	lib/fmt/shline/src/shline_for.c	shline_take	{}
-6	0	discarded-result	//lib/fmt/shline:shline	lib/fmt/shline/src/shline_form.c	shline_take	{}
-1	0	discarded-result	//lib/fmt/shline:shline	lib/fmt/shline/src/shline_here.c	shline_take	{}
-8	0	discarded-result	//lib/fmt/shline:shline	lib/fmt/shline/src/shline_pattern.c	shline_take	{}
-6	0	discarded-result	//lib/fmt/shline:shline	lib/fmt/shline/src/shline_word.c	shline_take	{}
-1	0	discarded-result	//lib/fmt/testrows:testrows	lib/fmt/testrows/src/testrows_fuzz.c	testrows_place	{}
 1	0	discarded-result	//lib/fmt/testrows:testrows	lib/fmt/testrows/src/testrows_report.c	testrows_keep	{}
-1	0	discarded-result	//lib/fmt/textdiff:textdiff	lib/fmt/textdiff/src/textdiff_groups.c	move_up	{}
-2	0	discarded-result	//lib/fmt/textdiff:textdiff	lib/fmt/textdiff/src/textdiff_groups.c	step_on	{}
-2	0	discarded-result	//lib/fmt/textdiff:textdiff_kit	lib/fmt/textdiff/tests/textdiff_kit.c	take	{}
-3	0	discarded-result	//lib/fmt/treepack:treepack	lib/fmt/treepack/src/treepack_read.c	take	{}
-8	0	discarded-result	//lib/fmt/treepack:treepack_kit	lib/fmt/treepack/tests/treepack_kit.c	treepack_kit_put	{}
-2	0	discarded-result	//lib/fmt/useline:useline	lib/fmt/useline/src/useline_line.c	take_text	{}
-2	0	discarded-result	//lib/io/gitrun:gitrun	lib/io/gitrun/src/gitrun_run.c	pproc_close	{}
-1	0	discarded-result	//lib/io/gitrun:gitrun	lib/io/gitrun/src/gitrun_run.c	pproc_end_input	{}
-2	0	discarded-result	//lib/io/gitrun:gitrun	lib/io/gitrun/src/gitrun_run.c	pproc_kill_step	{}
-2	0	discarded-result	//lib/io/gitrun:gitrun_kit	lib/io/gitrun/tests/gitrun_kit.c	gitrun_kit_append_line	{}
-1	0	discarded-result	//lib/io/httpsx:httpsx	lib/io/httpsx/src/answer.c	http_parser_init	{}
-2	0	discarded-result	//lib/io/ownroom:ownroom	lib/io/ownroom/src/ownroom.c	empty_folder	{}
-1	0	discarded-result	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/posix_fs.c	posix_fs_c_unlinkat	{}
-1	0	discarded-result	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/replace.c	posix_fs_c_unlinkat	{}
 1	0	discarded-result	//lib/io/posix_twin:posix_twin	lib/io/posix_twin/src/twin.c	put_plain_memory	{}
-1	0	discarded-result	//lib/io/posix_unix:posix_unix	lib/io/posix_unix/src/unix.c	fail_stage	{}
-1	0	discarded-result	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c	port_close	{}
-1	0	discarded-result	//lib/mod/acts:acts	lib/mod/acts/src/acts_on.c	acts_emit_ended	{}
-1	0	discarded-result	//lib/mod/consentbook:bench	lib/mod/consentbook/tests/consentbook_bench.c	sha256_of	{}
-1	0	discarded-result	//lib/mod/declare:bench	lib/mod/declare/tests/declare_fixture.c	ev_reserve	{}
-1	0	discarded-result	//lib/mod/endpoints:bench	lib/mod/endpoints/tests/endpoints_model.c	pool_put	{}
-1	0	discarded-result	//lib/mod/explore/explorebook:explorebook	lib/mod/explore/explorebook/src/explorebook_case.c	explorebook_send_case_opened	{}
-1	0	discarded-result	//lib/mod/explore/explorebook:explorebook	lib/mod/explore/explorebook/src/explorebook_on.c	close_case_from_said	{}
-1	0	discarded-result	//lib/mod/explore/explorebook:explorebook	lib/mod/explore/explorebook/src/explorebook_on.c	explorebook_emit_rule_changed	{}
-1	0	discarded-result	//lib/mod/explore/explorebook:explorebook	lib/mod/explore/explorebook/src/explorebook_rule.c	sync_rule	{}
-1	0	discarded-result	//lib/mod/explore/explorebook:explorebook_kit	lib/mod/explore/explorebook/tests/explorebook_kit_events.c	explorebook_test_checked	{}
-1	0	discarded-result	//lib/mod/explore/explorebook:explorebook_kit	lib/mod/explore/explorebook/tests/explorebook_kit_events.c	explorebook_test_judged	{}
-1	0	discarded-result	//lib/mod/explore/explorebook:explorebook_kit	lib/mod/explore/explorebook/tests/explorebook_kit_events.c	explorebook_test_open	{}
-1	0	discarded-result	//lib/mod/explore/explorebook:explorebook_kit	lib/mod/explore/explorebook/tests/explorebook_kit_events.c	explorebook_test_start	{}
-1	0	discarded-result	//lib/mod/explore/explorebook:explorebook_kit	lib/mod/explore/explorebook/tests/explorebook_kit_events.c	explorebook_test_switch	{}
-2	0	discarded-result	//lib/mod/explore/explorebook:explorebook_kit	lib/mod/explore/explorebook/tests/explorebook_kit_events.c	explorebook_test_target	{}
-1	0	discarded-result	//lib/mod/explore/exploreplan:exploreplan	lib/mod/explore/exploreplan/src/exploreplan_fold.c	exploreplan_remove_stop	{}
 1	0	discarded-result	//lib/mod/explore/exploreplan:exploreplan	lib/mod/explore/exploreplan/src/exploreplan_fold.c	exploreplan_take_told	{}
-2	0	discarded-result	//lib/mod/explore/exploreplan:exploreplan	lib/mod/explore/exploreplan/src/exploreplan_on.c	exploreplan_emit_refused	{}
-1	0	discarded-result	//lib/mod/keyring:bench	lib/mod/keyring/tests/keyring_bench.c	keyring_out_digest	{}
-1	0	discarded-result	//lib/mod/keyring:keyring	lib/mod/keyring/src/keyring_on.c	keyring_ask_act	{}
-1	0	discarded-result	//lib/mod/keyring:keyring	lib/mod/keyring/src/keyring_on.c	keyring_do_one	{}
-3	0	discarded-result	//lib/mod/keyring:keyring	lib/mod/keyring/src/keyring_on.c	keyring_want_lock	{}
-2	0	discarded-result	//lib/mod/landing/hands:hands	lib/mod/landing/hands/src/hands_fit.c	hands_id	{}
-3	0	discarded-result	//lib/mod/landing/hands:hands	lib/mod/landing/hands/src/hands_fit.c	put_name	{}
-1	0	discarded-result	//lib/mod/landing/hands:hands	lib/mod/landing/hands/src/hands_on.c	end_rows	{}
-1	0	discarded-result	//lib/mod/landing/hands:hands	lib/mod/landing/hands/src/hands_step.c	start	{}
-1	0	discarded-result	//lib/mod/landing/hands:hands_kit	lib/mod/landing/hands/tests/hands_kit_say.c	sha256_of	{}
-1	0	discarded-result	//lib/mod/landing/intake:intake	lib/mod/landing/intake/src/intake_fold.c	intake_project_row	{}
-1	0	discarded-result	//lib/mod/landing/intake:intake_kit	lib/mod/landing/intake/tests/intake_kit_say.c	intake_kit_out	{}
-1	0	discarded-result	//lib/mod/landing/order:order	lib/mod/landing/order/src/order_answer.c	order_ask_build	{}
-1	0	discarded-result	//lib/mod/landing/order:order	lib/mod/landing/order/src/order_answer.c	order_leave	{}
-1	0	discarded-result	//lib/mod/landing/order:order	lib/mod/landing/order/src/order_answer.c	order_put_tail	{}
-1	0	discarded-result	//lib/mod/landing/order:order	lib/mod/landing/order/src/order_answer.c	order_tell_silence	{}
-2	0	discarded-result	//lib/mod/landing/order:order	lib/mod/landing/order/src/order_answer.c	tell	{}
-1	0	discarded-result	//lib/mod/landing/order:order	lib/mod/landing/order/src/order_on.c	order_say_door	{}
-3	0	discarded-result	//lib/mod/landing/order:order	lib/mod/landing/order/src/order_on.c	order_shut	{}
-2	0	discarded-result	//lib/mod/landing/order:order_kit	lib/mod/landing/order/tests/order_kit_say.c	order_kit_out	{}
-1	0	discarded-result	//lib/mod/mcpserve/reply:bench	lib/mod/mcpserve/reply/tests/reply_fixture.c	ev_reserve	{}
-1	0	discarded-result	//lib/mod/mcpserve/reply:reply	lib/mod/mcpserve/reply/src/reply_on.c	answer_rendered	{}
-1	0	discarded-result	//lib/mod/mcpserve/reply:reply	lib/mod/mcpserve/reply/src/reply_on.c	reply_answer_call	{}
-1	0	discarded-result	//lib/mod/mcpserve:bench	lib/mod/mcpserve/tests/mcpserve_bench.c	ev_reserve	{}
-1	0	discarded-result	//lib/mod/mcpserve:mcpserve	lib/mod/mcpserve/src/mcpserve_admit.c	mcpserve_send_bare	{}
-3	0	discarded-result	//lib/mod/mcpserve:mcpserve	lib/mod/mcpserve/src/mcpserve_keep.c	note	{}
-1	0	discarded-result	//lib/mod/mcpserve:mcpserve	lib/mod/mcpserve/src/mcpserve_park.c	mcpserve_emit_call	{}
-1	0	discarded-result	//lib/mod/mcpserve:mcpserve	lib/mod/mcpserve/src/mcpserve_park.c	mcpserve_send_reply	{}
-3	0	discarded-result	//lib/mod/mcpserve:mcpserve	lib/mod/mcpserve/src/mcpserve_received.c	mcpserve_send_bare	{}
-1	0	discarded-result	//lib/mod/mcpserve:mcpserve	lib/mod/mcpserve/src/mcpserve_received.c	mcpserve_send_routed	{}
-1	0	discarded-result	//lib/mod/mcpserve:mcpserve	lib/mod/mcpserve/src/mcpserve_resume.c	mcpserve_emit_resumed	{}
-1	0	discarded-result	//lib/mod/members/people_book:bench	lib/mod/members/people_book/tests/people_book_bench.c	sha256_of	{}
-1	0	discarded-result	//lib/mod/members/people_book:people_book	lib/mod/members/people_book/src/people_book_news.c	people_say_known	{}
-1	0	discarded-result	//lib/mod/members/people_book:people_book	lib/mod/members/people_book/src/people_book_on.c	people_book_emit_invite_ended	{}
-1	0	discarded-result	//lib/mod/members/people_book:people_book	lib/mod/members/people_book/src/people_book_on.c	people_book_emit_team_left	{}
-1	0	discarded-result	//lib/mod/members/people_book:people_book	lib/mod/members/people_book/src/people_book_on.c	people_do_one	{}
-1	0	discarded-result	//lib/mod/members/people_book:people_book	lib/mod/members/people_book/src/people_book_on.c	people_say_known	{}
-2	0	discarded-result	//lib/mod/members/people_book:people_book	lib/mod/members/people_book/src/people_book_on.c	say_removed	{}
-1	0	discarded-result	//lib/mod/nodework/nodebook:nodebook	lib/mod/nodework/nodebook/src/nodebook_on.c	nodebook_emit_ended	{}
-1	0	discarded-result	//lib/mod/notice/keep:bench	lib/mod/notice/keep/tests/notice_keep_sender.c	ev_reserve	{}
-1	0	discarded-result	//lib/mod/notice/keep:bench	lib/mod/notice/keep/tests/notice_keep_sender.c	notice_keep_say_write	{}
 1	0	discarded-result	//lib/mod/notice/keep:keep	lib/mod/notice/keep/src/notice_keep_take.c	keep_entry	{}
-1	0	discarded-result	//lib/mod/outcall:bench	lib/mod/outcall/tests/outcall_codec.c	ev_reserve	{}
-2	0	discarded-result	//lib/mod/outcall:outcall	lib/mod/outcall/src/outcall_on.c	outcall_send_done	{}
-4	0	discarded-result	//lib/mod/press:bench	lib/mod/press/tests/press_bench.c	press_settings_add	{}
-1	0	discarded-result	//lib/mod/press:bench	lib/mod/press/tests/press_bench.c	press_settings_init	{}
-2	0	discarded-result	//lib/mod/press:press	lib/mod/press/src/press_on.c	press_answer_row	{}
-1	0	discarded-result	//lib/mod/relbook/catalog:book	lib/mod/relbook/catalog/src/relbook_end.c	new_entry	{}
-1	0	discarded-result	//lib/mod/signin/fetch:bench	lib/mod/signin/fetch/tests/signin_fetch_bench.c	ev_reserve	{}
-1	0	discarded-result	//lib/mod/signin/fetch:fetch	lib/mod/signin/fetch/src/signin_fetch_answer.c	fetch_send_status	{}
-3	0	discarded-result	//lib/mod/signin/fetch:fetch	lib/mod/signin/fetch/src/signin_fetch_wake.c	begin	{}
-1	0	discarded-result	//lib/mod/signin:bench	lib/mod/signin/tests/signin_model.c	limiter_writes	{}
-2	0	discarded-result	//lib/mod/signin:signin	lib/mod/signin/src/signin_fold.c	signin_limiter_take	{}
-1	0	discarded-result	//lib/mod/signin:signin	lib/mod/signin/src/signin_wake.c	signin_limiter_take	{}
-1	0	discarded-result	//lib/mod/stepguard:guardbench	lib/mod/stepguard/tests/guardbench_refuser.c	ev_reserve	{}
-1	0	discarded-result	//lib/rt/evdry:evdry	lib/rt/evdry/src/evdry_standin.c	evdry_fail	{}
-1	0	discarded-result	//lib/rt/evgraft:evgraft	lib/rt/evgraft/src/evgraft_need.c	catalog_tree_seen_step	{}
-1	0	discarded-result	//lib/rt/evgraft:evgraft	lib/rt/evgraft/src/evgraft_need.c	evgraft_find_app_entry	{}
-1	0	discarded-result	//lib/rt/evhandback:evhandback_kit	lib/rt/evhandback/tests/evhandback_kit.c	evhandback_kit_append_refusal	{}
-1	0	discarded-result	//lib/rt/evhost:evhost	lib/rt/evhost/src/evhost_recover.c	evhost_layout	{}
-1	0	discarded-result	//lib/rt/evhost:host_kit	lib/rt/evhost/tests/kit.c	simfs_init	{}
 1	0	discarded-result	//lib/rt/evhost:host_kit	lib/rt/evhost/tests/kit_crash.c	evhost_run	{}
 1	0	discarded-result	//lib/rt/evhost:host_kit	lib/rt/evhost/tests/kit_crash.c	kit_ask	{}
-3	0	discarded-result	//lib/rt/evhost:host_kit	lib/rt/evhost/tests/kit_crash.c	kit_drain	{}
+2	0	discarded-result	//lib/rt/evhost:host_kit	lib/rt/evhost/tests/kit_crash.c	kit_drain	{}
 1	0	discarded-result	//lib/rt/evhost:host_kit	lib/rt/evhost/tests/kit_crash.c	kit_job	{}
 2	0	discarded-result	//lib/rt/evhost:host_kit	lib/rt/evhost/tests/kit_crash.c	kit_open	{}
-2	0	discarded-result	//lib/rt/evhost:host_kit	lib/rt/evhost/tests/pair_modules.c	ev_reserve	{}
-1	0	discarded-result	//lib/rt/evhost:host_kit	lib/rt/evhost/tests/pair_modules.c	ev_view_blob	{}
-1	0	discarded-result	//lib/rt/evhost:host_kit	lib/rt/evhost/tests/pair_modules.c	rawfile_seal	{}
-1	0	discarded-result	//lib/rt/evhost:press	lib/rt/evhost/tests/press.c	ev_reserve	{}
-1	0	discarded-result	//lib/rt/evlink:evlink	lib/rt/evlink/src/evlink_load.c	evlink_init	{}
-1	0	discarded-result	//lib/rt/evreach:evreach	lib/rt/evreach/src/evreach_links.c	evreach_system_instances	{}
-1	0	discarded-result	//lib/rt/evreplay:evreplay	lib/rt/evreplay/src/evreplay_run.c	evreplay_sums_hold	{}
-1	0	discarded-result	//lib/rt/evreplay:evreplay	lib/rt/evreplay/src/evreplay_step.c	rawfile_seal	{}
-1	0	discarded-result	//lib/rt/evreplay:replay_kit	lib/rt/evreplay/tests/replay_kit_files.c	rawfile_seal	{}
 3	0	discarded-result	//lib/rt/evstep:lab	lib/rt/evstep/tests/lab_acts.c	ev_reserve	{}
-1	0	discarded-result	//lib/rt/evstep:lab	lib/rt/evstep/tests/lab_cheats.c	rawfile_seal	{}
-1	0	discarded-result	//lib/rt/evtest:rest	lib/rt/evtest/tests/rest_host.c	simfs_init	{}
-1	0	discarded-result	//lib/rt/evtest:rest	lib/rt/evtest/tests/rest_modules.c	ev_reserve	{}
-1	0	discarded-result	//lib/sim/accountsim:accountsim_kit	lib/sim/accountsim/tests/accountsim_week.c	accountsim_go_on	{}
-1	0	discarded-result	//lib/sim/accountsim:accountsim_kit	lib/sim/accountsim/tests/accountsim_week.c	accountsim_init	{}
-2	0	discarded-result	//lib/sim/accountsim:accountsim_kit	lib/sim/accountsim/tests/accountsim_week.c	accountsim_start	{}
 1	0	discarded-result	//lib/sim/appjudge:appjudge_kit	lib/sim/appjudge/tests/appjudge_toy_run.c	hostsim_run_for	{}
-1	0	discarded-result	//lib/sim/appjudge:appjudge_kit	lib/sim/appjudge/tests/appjudge_toy_run.c	hostsim_unix_client_drain	{}
-1	0	discarded-result	//lib/sim/appjudge:appjudge_kit	lib/sim/appjudge/tests/appjudge_toy_run.c	hostsim_unix_client_end	{}
-1	0	discarded-result	//lib/sim/appjudge:appjudge_kit	lib/sim/appjudge/tests/appjudge_toy_run.c	hostsim_unix_client_more	{}
-2	0	discarded-result	//lib/sim/appjudge:appjudge_kit	lib/sim/appjudge/tests/appjudge_toy_run.c	judgetoy_press	{}
 1	0	discarded-result	//lib/sim/appjudge:appjudge_kit	lib/sim/appjudge/tests/appjudge_toy_run.c	judgetoy_step	{}
-1	0	discarded-result	//lib/sim/checksim:checksim	lib/sim/checksim/src/checksim_keeper.c	checkfigures_back	{}
-1	0	discarded-result	//lib/sim/checksim:checksim	lib/sim/checksim/src/checksim_keeper.c	checkfigures_put	{}
-1	0	discarded-result	//lib/sim/checksim:checksim	lib/sim/checksim/src/checksim_leaks.c	tell	{}
 1	0	discarded-result	//lib/sim/fleetsim:fleetsim	lib/sim/fleetsim/src/fleetsim_fault.c	fleetsim_start	{}
-1	0	discarded-result	//lib/sim/fleetsim:fleetsim	lib/sim/fleetsim/src/fleetsim_fault.c	machinesim_start	{}
-1	0	discarded-result	//lib/sim/fleetsim:fleetsim	lib/sim/fleetsim/src/fleetsim_fault.c	netsim_link_set	{}
 1	0	discarded-result	//lib/sim/fleetsim:fleetsim	lib/sim/fleetsim/src/fleetsim_head.c	fleetsim_send	{}
-2	0	discarded-result	//lib/sim/fleetsim:fleetsim	lib/sim/fleetsim/src/fleetsim_head.c	push	{}
-1	0	discarded-result	//lib/sim/fleetsim:fleetsim	lib/sim/fleetsim/src/fleetsim_node.c	boxsim_stop	{}
-1	0	discarded-result	//lib/sim/fleetsim:fleetsim	lib/sim/fleetsim/src/fleetsim_node.c	fleetsim_writes	{}
-1	0	discarded-result	//lib/sim/fleetsim:fleetsim	lib/sim/fleetsim/src/fleetsim_node.c	nodekeep_take	{}
 1	0	discarded-result	//lib/sim/fleetsim:fleetsim	lib/sim/fleetsim/src/fleetsim_node.c	store	{}
-3	0	discarded-result	//lib/sim/fleetsim:fleetsim	lib/sim/fleetsim/src/fleetsim_steps.c	fleetsim_writes	{}
-1	0	discarded-result	//lib/sim/fleetsim:fleetsim	lib/sim/fleetsim/src/fleetsim_steps.c	machinesim_crash	{}
-1	0	discarded-result	//lib/sim/fleetsim:fleetsim	lib/sim/fleetsim/src/fleetsim_steps.c	simfs_fault	{}
-1	0	discarded-result	//lib/sim/fleetsim:fleetsim	lib/sim/fleetsim/src/fleetsim_steps.c	simfs_revive	{}
-1	0	discarded-result	//lib/sim/fleetsim:fleetsweep	lib/sim/fleetsim/tests/fleetsweep_main.c	fleetsweep_say	{}
 1	0	discarded-result	//lib/sim/fleetsim:fleetsweep_kit	lib/sim/fleetsim/tests/fleetsweep.c	simrng_u64	{}
-1	0	discarded-result	//lib/sim/fleetsim:fleetsweep_kit	lib/sim/fleetsim/tests/fleetsweep_plant.c	netsim_send	{}
-1	0	discarded-result	//lib/sim/fleetsim:fleetsweep_kit	lib/sim/fleetsim/tests/fleetsweep_plant.c	simfs_fault	{}
-2	0	discarded-result	//lib/sim/fleetsim:fleetsweep_kit	lib/sim/fleetsim/tests/fleetsweep_plant.c	simfs_remove	{}
-1	0	discarded-result	//lib/sim/guardhost:guardhost	lib/sim/guardhost/tests/guardhost_app.c	ev_reserve	{}
-1	0	discarded-result	//lib/sim/hostsim:hostsim	lib/sim/hostsim/src/hostsim_clients.c	add_chunk	{}
-3	0	discarded-result	//lib/sim/hostsim:hostsim	lib/sim/hostsim/src/hostsim_file.c	simfs_fault	{}
-1	0	discarded-result	//lib/sim/hostsim:hostsim	lib/sim/hostsim/src/hostsim_file.c	simfs_revive	{}
-1	0	discarded-result	//lib/sim/hostsim:hostsim	lib/sim/hostsim/src/hostsim_life.c	plis_close	{}
-3	0	discarded-result	//lib/sim/hostsim:hostsim	lib/sim/hostsim/src/hostsim_life.c	plis_init	{}
-4	0	discarded-result	//lib/sim/hostsim:hostsim	lib/sim/hostsim/src/hostsim_life.c	simfs_init	{}
-1	0	discarded-result	//lib/sim/hostsim:hostsim_kit	lib/sim/hostsim/tests/storm.c	fix_call	{}
-1	0	discarded-result	//lib/sim/hostsim:hostsim_unix	lib/sim/hostsim/src/hostsim_unix.c	add_chunk	{}
-1	0	discarded-result	//lib/sim/hostsim:hostsim_wake_kit	lib/sim/hostsim/tests/wake.c	ev_reserve	{}
-1	0	discarded-result	//lib/sim/landline:world	lib/sim/landline/tests/landline_world.c	simfs_init	{}
-3	0	discarded-result	//lib/sim/machinesim:machinesim	lib/sim/machinesim/src/machinesim.c	simclock_wall_now	{}
-1	0	discarded-result	//lib/sim/machinesim:machinesim_kit	lib/sim/machinesim/tests/machinekit.c	simclock_wall_now	{}
-1	0	discarded-result	//lib/sim/nastyserve:nastyserve	lib/sim/nastyserve/src/nastyserve.c	wait_for	{}
-1	0	discarded-result	//lib/sim/nastyserve:nastyserve	lib/sim/nastyserve/src/nastyserve_choose.c	sha256_of	{}
-2	0	discarded-result	//lib/sim/nastyserve:nastyserve	lib/sim/nastyserve/src/nastyserve_done.c	sha256_of	{}
-1	0	discarded-result	//lib/sim/nastyserve:nastyserve	lib/sim/nastyserve/src/nastyserve_strange.c	places_of	{}
-1	0	discarded-result	//lib/sim/passkeysim:passkeysim	lib/sim/passkeysim/src/passkeysim_bytes.c	sha256_of	{}
 1	0	discarded-result	//lib/sim/simfs:simfs	lib/sim/simfs/src/simfs.c	step	{}
-2	0	discarded-result	//lib/sim/stepdisk:stepdisk	lib/sim/stepdisk/src/stepdisk.c	comes_now	{}
 1	0	discarded-result	//lib/view/shell:shell	lib/view/shell/src/shell_follow.c	follow_one	{}
 1	0	discarded-result	//systems/demo_kiosk/desk/desk:desk	systems/demo_kiosk/desk/desk/src/desk_on.c	desk_emit_answer	{}
 1	0	discarded-result	//systems/demo_kiosk/desk/desk:desk	systems/demo_kiosk/desk/desk/src/desk_on.c	desk_emit_waiting	{}
@@ -1533,7 +1122,6 @@
 1	0	fnptr-not-constant	//lib/drv/tailcopy:tailcopy_kit	lib/drv/tailcopy/tests/tailcopy_kit.c	kit_send_from	{"source":"mutable"}
 1	0	fnptr-not-constant	//lib/drv/usekey:usekey	lib/drv/usekey/src/usekey.c	usekey_tell_why	{"source":"mutable"}
 1	0	fnptr-not-constant	//lib/fmt/landorder:landorder	lib/fmt/landorder/src/landorder_walk.c	landorder_one_row	{"source":"mutable"}
-1	0	fnptr-not-constant	//lib/fmt/mcpwrap:wrapkit	lib/fmt/mcpwrap/tests/wrapkit.c	work_elsewhere	{"source":"mutable"}
 1	0	fnptr-not-constant	//lib/mod/call:bench	lib/mod/call/tests/call_bench.c	call_bench_run_direct	{"source":"mutable"}
 1	0	fnptr-not-constant	//lib/mod/caller:bench	lib/mod/caller/tests/caller_bench.c	caller_bench_fold_directly	{"source":"mutable"}
 1	0	fnptr-not-constant	//lib/mod/declare:bench	lib/mod/declare/tests/declare_lite.c	fold	{"callback":"ev_fold.fold","source":"port"}
@@ -2149,11 +1737,9 @@
 4	4	magic-literal	//apps/club/clubd:status	apps/club/clubd/clubd_status_main.c		{}
 1	2	magic-literal	//apps/club/reads:club_reads_diff	apps/club/reads/club_reads_diff.c		{}
 4	3	magic-literal	//apps/club/venue:venue	apps/club/venue/src/club_venue_settings.c		{}
-3	90	magic-literal	//apps/demo/exit:bench	apps/demo/exit/bench/bench_probe.c		{}
-13	10	magic-literal	//apps/demo/exit:demo_bench	apps/demo/exit/bench/demo_bench.c		{}
-2	26	magic-literal	//apps/demo/exit:load	apps/demo/exit/load/demo_load.c		{}
-1	255	magic-literal	//apps/demo/exit:variant	apps/demo/exit/variant/variant_counter.c		{}
-11	3	magic-literal	//apps/demo/exit:variant	apps/demo/exit/variant/variant_systems.c		{}
+1	90	magic-literal	//apps/demo/exit:bench	apps/demo/exit/bench/bench_probe.c		{}
+1	10	magic-literal	//apps/demo/exit:demo_bench	apps/demo/exit/bench/demo_bench.c		{}
+1	26	magic-literal	//apps/demo/exit:load	apps/demo/exit/load/demo_load.c		{}
 3	2	magic-literal	//apps/desk/ctl_cfg:ctl_cfg	apps/desk/ctl_cfg/desk_ctl_playbook.c		{}
 1	64	magic-literal	//apps/desk/ctl_cfg:ctl_cfg	lib/base/ports/ports.h		{}
 1	3	magic-literal	//apps/factory/loop/issue:issue	apps/factory/loop/issue/src/loopissue_fit.c		{}
@@ -2163,7 +1749,7 @@
 1	2	magic-literal	//apps/factory/starter:app	apps/factory/starter/src/starter.c		{}
 1	2	magic-literal	//apps/fleet/list:list	apps/fleet/list/src/fleetlist_main.c		{}
 1	64	magic-literal	//lib/base/core:core	lib/base/core/arena.h		{}
-9	3	magic-literal	//lib/draw/ink:ink	lib/draw/ink/src/ink.c		{}
+6	3	magic-literal	//lib/draw/ink:ink	lib/draw/ink/src/ink.c		{}
 4	2	magic-literal	//lib/draw/ink:ink	lib/draw/ink/src/ink_raster.c		{}
 4	2	magic-literal	//lib/drv/boxuse:boxuse	lib/drv/boxuse/src/boxuse_memory.c		{}
 1	2	magic-literal	//lib/drv/keystore:keystore	lib/drv/keystore/src/keystore_look.c		{}
@@ -2213,13 +1799,6 @@
 1	1800	magic-literal	//lib/ds/waitrule:waitrule	lib/ds/waitrule/src/waitrule.c		{}
 1	2	magic-literal	//lib/ds/wholeask:wholeask	lib/ds/wholeask/src/wholeask_deal.c		{}
 3	2	magic-literal	//lib/ds/wholeask:wholeask	lib/ds/wholeask/src/wholeask_sort.c		{}
-1	2	magic-literal	//lib/edge/dooradd:dooradd	lib/edge/dooradd/src/dooradd_begin.c		{}
-2	1000000	magic-literal	//lib/edge/dooradd:dooradd	lib/edge/dooradd/src/dooradd_code.c		{}
-4	1000000	magic-literal	//lib/edge/dooradd:dooradd	lib/edge/dooradd/src/dooradd_second.c		{}
-2	1000000	magic-literal	//lib/edge/doorsign:talk	lib/edge/doorsign/src/doortalk_open.c		{}
-1	9	magic-literal	//lib/edge/runmeter:runmeter	lib/edge/runmeter/src/runmeter_money.c		{}
-1	32	magic-literal	//lib/edge/sessioncheck:sessioncheck	lib/edge/sessioncheck/src/sessioncheck_wipe.c		{}
-4	2	magic-literal	//lib/edge/usemark:usemark	lib/edge/usemark/src/usemark_ticket.c		{}
 1	2	magic-literal	//lib/fmt/buildask:buildask	lib/fmt/buildask/src/buildask_judge.c		{}
 1	2	magic-literal	//lib/fmt/buildask:buildask	lib/fmt/buildask/src/buildask_question.c		{}
 38	7	magic-literal	//lib/fmt/jpegwrite:jpegwrite	lib/fmt/jpegwrite/src/jpegwrite_dct.c		{}
@@ -2229,40 +1808,18 @@
 3	2	magic-literal	//lib/fmt/textdiff:textdiff	lib/fmt/textdiff/src/textdiff_kinds.c		{}
 3	2	magic-literal	//lib/fmt/textdiff:textdiff	lib/fmt/textdiff/src/textdiff_walk.c		{}
 4	2	magic-literal	//lib/fmt/treepack:treepack	lib/fmt/treepack/src/treepack_missing.c		{}
-4	1000000	magic-literal	//lib/mod/acts/catalog:rules	lib/mod/acts/catalog/src/acts_rules_open.c		{}
-2	1000000	magic-literal	//lib/mod/acts/catalog:rules	lib/mod/acts/catalog/src/acts_rules_use.c		{}
 3	4	magic-literal	//lib/mod/acts:acts	lib/mod/acts/src/acts_glue.c		{}
-3	1000000	magic-literal	//lib/mod/advicebook/catalog:book	lib/mod/advicebook/catalog/src/advicebook_read.c		{}
 1	2	magic-literal	//lib/mod/buildwork/catalog:read	lib/mod/buildwork/catalog/src/buildwork_rules.c		{}
-1	2	magic-literal	//lib/mod/clock/catalog:wake	lib/mod/clock/catalog/src/clockwake_need.c		{}
-2	122	magic-literal	//lib/mod/consentbook/catalog:book	lib/mod/consentbook/catalog/src/consentbook_read.c		{}
-1	3	magic-literal	//lib/mod/endpoints:endpoints	lib/mod/endpoints/src/endpoints_decide.c		{}
-2	3	magic-literal	//lib/mod/endpoints:endpoints	lib/mod/endpoints/src/endpoints_room.c		{}
-20	5	magic-literal	//lib/mod/endpoints:endpoints	lib/mod/endpoints/src/endpoints_run.c		{}
-1	3	magic-literal	//lib/mod/endpoints:endpoints	lib/mod/endpoints/src/endpoints_slot.c		{}
-6	64	magic-literal	//lib/mod/explore/explorebook:explorebook	lib/mod/explore/explorebook/src/explorebook_book.c		{}
-8	240	magic-literal	//lib/mod/explore/explorebook:explorebook	lib/mod/explore/explorebook/src/explorebook_table.c		{}
-2	10	magic-literal	//lib/mod/explore/exploreplan:exploreplan	lib/mod/explore/exploreplan/src/exploreplan_util.c		{}
-1	2	magic-literal	//lib/mod/keyring:keyring	lib/mod/keyring/src/keyring_waiting.c		{}
 1	2	magic-literal	//lib/mod/landing/catalog:checks	lib/mod/landing/catalog/src/landing_line_pairs.c		{}
-1	2	magic-literal	//lib/mod/landing/hands:hands	lib/mod/landing/hands/src/hands_fold.c		{}
-3	2	magic-literal	//lib/mod/landing/hands:hands	lib/mod/landing/hands/src/hands_text.c		{}
-1	2	magic-literal	//lib/mod/landing/order:order	lib/mod/landing/order/src/order_ask.c		{}
 2	3	magic-literal	//lib/mod/landing/order:order	lib/mod/landing/order/src/order_glue.c		{}
 3	4	magic-literal	//lib/mod/mcpserve:mcpserve	lib/mod/mcpserve/src/mcpserve_glue.c		{}
-1	63	magic-literal	//lib/mod/measure/catalog:catalog	lib/mod/measure/catalog/measure_catalog.c		{}
-2	1000000	magic-literal	//lib/mod/members/catalog:rules	lib/mod/members/catalog/src/members_rules_come.c		{}
 4	5	magic-literal	//lib/mod/members/people_book:people_book	lib/mod/members/people_book/src/people_book_glue.c		{}
-1	32	magic-literal	//lib/mod/members/people_book:people_book	lib/mod/members/people_book/src/people_book_on.c		{}
 1	2	magic-literal	//lib/mod/nodework/nodeplace:nodeplace	lib/mod/nodework/nodeplace/src/nodeplace_glue.c		{}
 1	2	magic-literal	//lib/mod/notice/keep:keep	lib/mod/notice/keep/src/keep_glue.c		{}
-1	2	magic-literal	//lib/mod/notice/keep:keep	lib/mod/notice/keep/src/notice_keep_take.c		{}
-2	1000000	magic-literal	//lib/mod/passkeys/catalog:rules	lib/mod/passkeys/catalog/src/passkeys_rules_sessions.c		{}
 1	2	magic-literal	//lib/mod/passkeys:passkeys	lib/mod/passkeys/src/passkeys_glue.c		{}
 1	2	magic-literal	//lib/mod/relbook:relbook	lib/mod/relbook/src/relbook_glue.c		{}
 1	2	magic-literal	//lib/mod/signin/fetch:fetch	lib/mod/signin/fetch/src/signin_fetch_pace.c		{}
 1	2	magic-literal	//lib/mod/signin:signin	lib/mod/signin/src/signin_line.c		{}
-3	1000000	magic-literal	//lib/mod/switches/catalog:book	lib/mod/switches/catalog/src/switches_read.c		{}
 1	2	magic-literal	//lib/rt/evstep:evstep	lib/rt/evstep/src/evstep_near.c		{}
 1	2	magic-literal	//lib/sim/landplain:landplain	lib/sim/landplain/src/landplain.c		{}
 2	2	magic-literal	//lib/sim/landsim:landsim	lib/sim/landsim/src/landsim_machines.c		{}

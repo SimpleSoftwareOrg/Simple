@@ -25,8 +25,8 @@ static uint8_t change_gate(const changes_category_edit *edit) {
     return CHANGES_ACCEPTED;
 }
 
-static unsigned merged_mask(const changes_category_edit *edit) {
-    unsigned old = edit->entry->change != 0 ? edit->entry->mask : 0u;
+static uint8_t merged_mask(const changes_category_edit *edit) {
+    uint8_t old = edit->entry->change != 0 ? edit->entry->mask : 0u;
     return old | edit->request.mask;
 }
 
@@ -77,7 +77,7 @@ static void emit_change(const changes_reply *reply, const changes_category_edit 
     pos_category_change_set set = {.change = open ? entry->change : changes_first_category_change(reply->menu),
                                    .rev = open ? entry->rev + 1u : 1u, .group = reply->menu->groups[edit->slot].group,
                                    .order = open ? entry->want_order : 0,
-                                   .kind = open ? entry->kind : POS_CHANGE_UPDATE, .mask = (uint8_t)merged_mask(edit)};
+                                   .kind = open ? entry->kind : POS_CHANGE_UPDATE, .mask = merged_mask(edit)};
     if (open) memcpy(set.name, entry->want_name, sizeof set.name);
     if ((request->mask & POS_CATEGORY_FIELD_NAME) != 0) memcpy(set.name, request->name, sizeof set.name);
     if ((request->mask & POS_CATEGORY_FIELD_ORDER) != 0) set.order = request->order;

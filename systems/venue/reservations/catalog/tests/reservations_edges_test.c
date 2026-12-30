@@ -7,83 +7,83 @@
 #include "systems/venue/reservations/catalog/tests/reservations_kit.h"
 
 static void t_put_edges(ctest_t *test) {
-    CHECK_EQ_I64(test, reservations_kit_edges(&reservations_put_entry), 0);
+    CHECK_EQ_U64(test, reservations_kit_edges(&reservations_put_entry), 0);
 }
 
 static void t_put_cancelled_edges(ctest_t *test) {
-    CHECK_EQ_I64(test, reservations_kit_edges(&reservations_put_cancelled_entry), 0);
+    CHECK_EQ_U64(test, reservations_kit_edges(&reservations_put_cancelled_entry), 0);
 }
 
 static void t_drop_edges(ctest_t *test) {
-    CHECK_EQ_I64(test, reservations_kit_edges(&reservations_drop_entry), 0);
+    CHECK_EQ_U64(test, reservations_kit_edges(&reservations_drop_entry), 0);
 }
 
 static void t_apply_edges(ctest_t *test) {
-    CHECK_EQ_I64(test, reservations_kit_edges(&reservations_apply_entry), 0);
+    CHECK_EQ_U64(test, reservations_kit_edges(&reservations_apply_entry), 0);
 }
 
 static void t_fail_edges(ctest_t *test) {
-    CHECK_EQ_I64(test, reservations_kit_edges(&reservations_fail_entry), 0);
+    CHECK_EQ_U64(test, reservations_kit_edges(&reservations_fail_entry), 0);
 }
 
 static void t_set_edges(ctest_t *test) {
-    CHECK_EQ_I64(test, reservations_kit_edges(&reservations_set_entry), 0);
+    CHECK_EQ_U64(test, reservations_kit_edges(&reservations_set_entry), 0);
 }
 
 static void t_cancelled_at_edges(ctest_t *test) {
-    CHECK_EQ_I64(test, reservations_kit_edges(&reservations_cancelled_at_entry), 0);
+    CHECK_EQ_U64(test, reservations_kit_edges(&reservations_cancelled_at_entry), 0);
 }
 
 static void t_text_set_edges(ctest_t *test) {
-    CHECK_EQ_I64(test, reservations_kit_edges(&reservations_text_set_entry), 0);
+    CHECK_EQ_U64(test, reservations_kit_edges(&reservations_text_set_entry), 0);
 }
 
 static void t_removed_edges(ctest_t *test) {
-    CHECK_EQ_I64(test, reservations_kit_edges(&reservations_removed_entry), 0);
+    CHECK_EQ_U64(test, reservations_kit_edges(&reservations_removed_entry), 0);
 }
 
 static void t_changed_outside_edges(ctest_t *test) {
-    CHECK_EQ_I64(test, reservations_kit_edges(&reservations_changed_outside_entry), 0);
+    CHECK_EQ_U64(test, reservations_kit_edges(&reservations_changed_outside_entry), 0);
 }
 
 static void t_requested_edges(ctest_t *test) {
-    CHECK_EQ_I64(test, reservations_kit_edges(&reservations_requested_entry), 0);
+    CHECK_EQ_U64(test, reservations_kit_edges(&reservations_requested_entry), 0);
 }
 
 static void t_applied_edges(ctest_t *test) {
-    CHECK_EQ_I64(test, reservations_kit_edges(&reservations_applied_entry), 0);
+    CHECK_EQ_U64(test, reservations_kit_edges(&reservations_applied_entry), 0);
 }
 
 static void t_failed_edges(ctest_t *test) {
-    CHECK_EQ_I64(test, reservations_kit_edges(&reservations_failed_entry), 0);
+    CHECK_EQ_U64(test, reservations_kit_edges(&reservations_failed_entry), 0);
 }
 
 static void t_change_forgotten_edges(ctest_t *test) {
-    CHECK_EQ_I64(test, reservations_kit_edges(&reservations_change_forgotten_entry), 0);
+    CHECK_EQ_U64(test, reservations_kit_edges(&reservations_change_forgotten_entry), 0);
 }
 
 static void t_rejected_edges(ctest_t *test) {
-    CHECK_EQ_I64(test, reservations_kit_edges(&reservations_rejected_entry), 0);
+    CHECK_EQ_U64(test, reservations_kit_edges(&reservations_rejected_entry), 0);
 }
 
 static void t_book_edges(ctest_t *test) {
-    CHECK_EQ_I64(test, reservations_kit_edges(&reservations_book_entry), 0);
+    CHECK_EQ_U64(test, reservations_kit_edges(&reservations_book_entry), 0);
 }
 
 static void t_update_edges(ctest_t *test) {
-    CHECK_EQ_I64(test, reservations_kit_edges(&reservations_update_entry), 0);
+    CHECK_EQ_U64(test, reservations_kit_edges(&reservations_update_entry), 0);
 }
 
 static void t_cancel_edges(ctest_t *test) {
-    CHECK_EQ_I64(test, reservations_kit_edges(&reservations_cancel_entry), 0);
+    CHECK_EQ_U64(test, reservations_kit_edges(&reservations_cancel_entry), 0);
 }
 
 static void t_reinstate_edges(ctest_t *test) {
-    CHECK_EQ_I64(test, reservations_kit_edges(&reservations_reinstate_entry), 0);
+    CHECK_EQ_U64(test, reservations_kit_edges(&reservations_reinstate_entry), 0);
 }
 
 static void t_answered_edges(ctest_t *test) {
-    CHECK_EQ_I64(test, reservations_kit_edges(&reservations_answered_entry), 0);
+    CHECK_EQ_U64(test, reservations_kit_edges(&reservations_answered_entry), 0);
 }
 
 CTEST_SUITE("reservations_edges",

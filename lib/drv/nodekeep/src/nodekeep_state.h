@@ -26,6 +26,7 @@ void nodekeep_remove(nodekeep *node, const attemptfile_key *key);
 
 __attribute__((warn_unused_result)) nodekeep_try *nodekeep_find(nodekeep *node, const attemptfile_key *key);
 __attribute__((warn_unused_result)) nodekeep_try *nodekeep_look(nodekeep *node, const attemptfile_key *key);
+void nodekeep_meet(nodekeep *node, const attemptfile_key *key);
 void nodekeep_settle(nodekeep *node, nodekeep_try *row);
 __attribute__((warn_unused_result)) bool nodekeep_is_idle(const nodekeep_try *row);
 __attribute__((warn_unused_result)) bool nodekeep_never_ran(const nodekeep_try *row);
@@ -33,7 +34,7 @@ __attribute__((warn_unused_result)) bool nodekeep_has_room(const nodekeep *node,
 void nodekeep_drop(nodekeep *node, nodekeep_try *row);
 
 void nodekeep_order(nodekeep *node, const nodework_want *want);
-__attribute__((warn_unused_result)) nodekeep_try *nodekeep_deny(nodekeep *node, const attemptfile_key *key, uint8_t reason);
+void nodekeep_deny(nodekeep *node, const attemptfile_key *key, uint8_t reason);
 
 void nodekeep_send_refused(nodekeep *node, const attemptfile_key *key, uint8_t reason);
 void nodekeep_send_signs(nodekeep *node, uint64_t now_ms);

@@ -178,7 +178,7 @@ bool outside_money_bench_sales_mark(int64_t up_to_utc) {
     return fold(OUTSIDE_FOREIGN_MONEY_SALES_TAKEN_UP_TO, &mark, sizeof mark);
 }
 
-bank_cardpay_sale outside_money_bench_sale(unsigned number, int64_t ins_utc) {
+bank_cardpay_sale outside_money_bench_sale(uint32_t number, int64_t ins_utc) {
     bank_cardpay_sale made;
     memset(&made, 0, sizeof made);
     made.sale_id[0] = 0xCA;
@@ -218,7 +218,7 @@ bool outside_money_bench_balance_set(const bank_wallet_balance *balance) {
     return fold(OUTSIDE_FOREIGN_BANK_WALLET_BALANCE_SET, balance, sizeof *balance);
 }
 
-bank_wallet_txn outside_money_bench_txn(unsigned number, int64_t created_utc) {
+bank_wallet_txn outside_money_bench_txn(uint32_t number, int64_t created_utc) {
     bank_wallet_txn made;
     memset(&made, 0, sizeof made);
     made.txn_id[0] = 0x7A;

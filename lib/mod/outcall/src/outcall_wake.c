@@ -83,10 +83,9 @@ bool outcall_send_go(ev_out *out, const outcall_go *event) {
     return true;
 }
 
-bool outcall_send_done(ev_out *out, const outcall_done *event) {
+void outcall_send_done(ev_out *out, const outcall_done *event) {
     outcall_after *after;
-    if (!outcall_emit_done(out, event)) return false;
+    if (!outcall_emit_done(out, event)) return;
     after = outcall_after_of(out);
     if (after != NULL) outcall_calls_on_done(&after->calls, &after->head, event);
-    return true;
 }

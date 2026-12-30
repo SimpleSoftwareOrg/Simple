@@ -57,7 +57,7 @@ __attribute__((warn_unused_result)) uint32_t changes_first_change(const items_me
 __attribute__((warn_unused_result)) uint32_t changes_first_category_key(const items_menu *menu);
 __attribute__((warn_unused_result)) uint32_t changes_first_category_change(const items_menu *menu);
 __attribute__((warn_unused_result)) bool changes_item_has_group(const items_item *item, uint32_t group);
-__attribute__((warn_unused_result)) bool changes_entry_is(const items_category_entry *entry, unsigned flag);
+__attribute__((warn_unused_result)) bool changes_entry_is(const items_category_entry *entry, uint32_t flag);
 __attribute__((warn_unused_result)) bool changes_category_gone(const items_menu *menu, uint32_t group);
 __attribute__((warn_unused_result)) uint32_t changes_item_key_naming(const items_menu *menu, uint32_t group);
 

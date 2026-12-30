@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/staff/view_records/tests/view_records_model.h"
 
 #include <stdio.h>
@@ -328,7 +329,7 @@ static void rule_names(rm_buf *buf, uint32_t person, const worktime_range *range
     for (unsigned rule = 1; rule < 16u; rule++) {
         if ((seen & (1u << rule)) == 0u) continue;
         if (any) rm_text(buf, " ");
-        rm_text(buf, rm_rule_word((uint8_t)rule));
+        rm_text(buf, rm_rule_word(testfit_u8(rule)));
         any = true;
     }
 }

@@ -189,7 +189,7 @@ static void t_a_rule_nobody_saw_can_be_said_live(ctest_t *test) {
 }
 
 static void t_a_case_of_another_rule_is_not_closed_by_a_wrong_rule(ctest_t *test) {
-    explorebook_rule_ref ref = {.rule_part = 56, .rule_family = EXPLORE_FAMILY_PLATFORM};
+    explorebook_rule_ref ref = {.rule_part = 56, .target = 1, .rule_family = EXPLORE_FAMILY_PLATFORM};
     explorebook_test_said_args said = {.rule_part = 56, .person = 1, .rule_family = EXPLORE_FAMILY_PLATFORM,
                                        .say = EXPLORE_SAY_OFF, .caller = EXPLORE_CALLER_PERSON, .with_reason = 1};
     open_refused_base();

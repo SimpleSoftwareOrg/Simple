@@ -241,7 +241,7 @@ __attribute__((warn_unused_result)) uint32_t shifts_row_index(const shifts_entry
 __attribute__((warn_unused_result)) bool shifts_find_shift(const shifts_scope *scope, shifts_place place, shifts_item *out);
 __attribute__((warn_unused_result)) size_t shifts_count_shifts(const shifts_scope *scope);
 __attribute__((warn_unused_result)) bool shifts_other_holder(const shifts_scope *scope, uint32_t person, shifts_place place, shifts_item *out);
-__attribute__((warn_unused_result)) unsigned shifts_top_slot(const shifts_scope *scope, uint8_t position);
+__attribute__((warn_unused_result)) uint32_t shifts_top_slot(const shifts_scope *scope, uint8_t position);
 __attribute__((warn_unused_result)) bool shifts_takes_work(const shifts_scope *scope);
 __attribute__((warn_unused_result)) uint8_t shifts_room_problem(const shifts_scope *scope);
 __attribute__((warn_unused_result)) shifts_row shifts_row_for(const shifts_scope *scope, const shifts_item *item);
