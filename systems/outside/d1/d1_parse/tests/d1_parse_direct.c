@@ -156,6 +156,16 @@ static void fold_outputs(uint32_t first) {
     }
 }
 
+static void begin_handle(const unsigned char *payload, uint32_t length) {
+    handled = payload;
+    handled_bytes = length;
+    fresh_call();
+    windows = 0;
+    reserves = 0;
+    refused = false;
+    pending = false;
+}
+
 static bool handle(const ev_head *head, const unsigned char *payload) {
     ev_view_read reads[2] = {{.state = &state.walk, .bytes = sizeof state.walk},
                              {.state = &state.brands, .bytes = sizeof state.brands}};
@@ -166,13 +176,7 @@ static bool handle(const ev_head *head, const unsigned char *payload) {
     if (calling == NULL || head->len < calling->least) return false;
     view.tail = payload + calling->least;
     view.tail_bytes = head->len - calling->least;
-    handled = payload;
-    handled_bytes = head->len;
-    fresh_call();
-    windows = 0;
-    reserves = 0;
-    refused = false;
-    pending = false;
+    begin_handle(payload, head->len);
     calling->handle(&view, head, payload, &out);
     if (!refused && !pending) return true;
     record_count = first;

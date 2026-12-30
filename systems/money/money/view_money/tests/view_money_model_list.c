@@ -217,13 +217,22 @@ static void put_trailer(vm_result *result, const vm_input *input, const totals *
     view_money_vm_put(result, "Tips: tips recorded at the bar's POS; tips given on the card terminal's own prompt are not included.\n");
 }
 
+static bool put_line_fitting(vm_result *result, const vm_night *view, size_t limit) {
+    size_t mark = result->used;
+    put_line(result, view);
+    if (result->used > limit) {
+        result->used = mark;
+        return false;
+    }
+    return true;
+}
+
 static void put_lines(vm_result *result, const vm_input *input, size_t limit, uint32_t *shown) {
     const money_answered_money *answered = input->answered;
     uint32_t index = 0;
     vm_night view;
     *shown = 0;
     for (int32_t night = answered->first_night; night <= answered->last_night; night++) {
-        size_t mark = result->used;
         vm_night_of(input, night, &view);
         if (!vm_listed(&view)) continue;
         if (index < answered->offset) {
@@ -231,11 +240,7 @@ static void put_lines(vm_result *result, const vm_input *input, size_t limit, ui
             continue;
         }
         index++;
-        put_line(result, &view);
-        if (result->used > limit) {
-            result->used = mark;
-            return;
-        }
+        if (!put_line_fitting(result, &view, limit)) return;
         (*shown)++;
     }
 }
