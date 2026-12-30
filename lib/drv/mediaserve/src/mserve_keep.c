@@ -50,8 +50,8 @@ static void store_one(mserve *driver, uint32_t row) {
     if (outcome != MEDIA_OK || media_finish_ended(&job->finish)) mserve_upload_kept(driver, row, outcome);
 }
 
-static bool elapsed(uint64_t now, uint64_t at, uint64_t span) {
-    return now >= at && now - at >= span;
+static bool elapsed(uint64_t now, uint64_t start_ms, uint64_t span) {
+    return now >= start_ms && now - start_ms >= span;
 }
 
 void mserve_owed_arm(mserve *driver, uint64_t now) {
@@ -115,16 +115,13 @@ mserve_left mserve_let_go(mserve *driver, const unsigned char *hash, bool uncert
 
 static bool clear_step(mserve *driver, uint32_t row, uint64_t now, bool solo) {
     mserve_job *job = &driver->jobs[row];
-    bool added;
-    bool touched;
-    mserve_left left;
     if (job->cleared >= job->finish.stored) {
         forget(driver, row);
         return false;
     }
-    added = (job->stored.added >> job->cleared & 1u) != 0;
-    left = added ? mserve_let_go(driver, job->stored.parts[job->cleared], job->uncertain) : MSERVE_NOTHING_LEFT;
-    touched = added && (left == MSERVE_NOTHING_LEFT || left == MSERVE_LEFT_ON_DISK);
+    bool added = (job->stored.added >> job->cleared & 1u) != 0;
+    mserve_left left = added ? mserve_let_go(driver, job->stored.parts[job->cleared], job->uncertain) : MSERVE_NOTHING_LEFT;
+    bool touched = added && (left == MSERVE_NOTHING_LEFT || left == MSERVE_LEFT_ON_DISK);
     if (left == MSERVE_NOTHING_LEFT || mserve_owe(driver, job->stored.parts[job->cleared], left)) {
         job->cleared++;
         job->wait = MSERVE_NOTHING_LEFT;
