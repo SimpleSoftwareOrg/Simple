@@ -7,12 +7,13 @@
 #include "lib/mod/screenbook/catalog/screenbook_book.h"
 #include "lib/view/screendiff/screendiff.h"
 #include "lib/view/screendoc/screendoc.h"
-#include "systems/screens/book/screens_ask/screens_club.h"
+
+typedef bool (*screens_diff_standard_fn)(uint8_t kind, core_str_t name, core_str_t *text);
 
 typedef struct screens_diff_ask {
     const screenbook_book *book;
     const screendoc_rules *rules;
-    screens_standard_fn standard;
+    screens_diff_standard_fn standard;
     core_str_t before;
     core_str_t after;
     uint8_t kind;

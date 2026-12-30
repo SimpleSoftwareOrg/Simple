@@ -9,7 +9,6 @@ c_library(
         "//lib/mod/screenbook/catalog:book",
         "//lib/view/screendiff:screendiff",
         "//lib/view/screendoc:screendoc",
-        "//systems/screens/book/screens_ask:screens_club",
     ],
     visibility = ["PUBLIC"],
 )
