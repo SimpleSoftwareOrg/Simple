@@ -361,6 +361,20 @@ static bool delivers(const uint8_t *data, size_t size) {
     return mixed % DELIVER_EVERY == 0u;
 }
 
+static void maybe_switch_front(uint8_t first) {
+    if ((first / 9u) % 2u != 1u) return;
+    active_front = front_of((first / 3u) % 3u);
+    require(bench_front(active_front));
+}
+
+static size_t run_prelude(const uint8_t *data, size_t size, size_t offset) {
+    for (uint32_t record = 0; record < PRELUDE_MAX && offset + PRELUDE_BYTES <= size && data[offset] < 96u; record++) {
+        prelude(data + offset);
+        offset += PRELUDE_BYTES;
+    }
+    return offset;
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     uint8_t first = size > 0u ? data[0] : 0u;
     size_t offset = 1;
@@ -370,20 +384,14 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     active_front = front_of(first % 3u);
     require(bench_front(active_front));
     require(mcpserve_bench_fold(BENCH_KNOWN, packed, pack_caller((const uint8_t[]){0, 0, 0, 40}, BENCH_KNOWN)) == EVTEST_OK);
-    for (uint32_t record = 0; record < PRELUDE_MAX && offset + PRELUDE_BYTES <= size && data[offset] < 96u; record++) {
-        prelude(data + offset);
-        offset += PRELUDE_BYTES;
-    }
+    offset = run_prelude(data, size, offset);
     for (uint32_t round = 0; round < OPS_MAX && offset + 2u * OP_BYTES <= size && data[offset] < 160u; round++) {
         fold_op(data + offset);
         check_calls();
         offset += OP_BYTES;
     }
     if (offset + OP_BYTES <= size && delivers(data, size)) {
-        if ((first / 9u) % 2u == 1u) {
-            active_front = front_of((first / 3u) % 3u);
-            require(bench_front(active_front));
-        }
+        maybe_switch_front(first);
         deliver(data + offset, data + offset + OP_BYTES, size - offset - OP_BYTES);
         check_calls();
     }

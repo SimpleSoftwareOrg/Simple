@@ -159,17 +159,19 @@ static void t_the_viewer_is_taken_only_where_the_program_knows_viewers(ctest_t *
 }
 
 static void t_a_wrong_viewer_is_left_out_and_the_pages_run(ctest_t *test) {
-    CHECK_EQ_STR(test, around_viewer("PAGE_VIEWER_CLIENT_ID=*\n", true), AROUND_VIEWER);
-    CHECK(test, around_memory.pages.planned && around_memory.pages.viewer.len == 0);
-    CHECK_EQ_STR(test, around_viewer("PAGE_VIEWER_CLIENT_ID=0123456789abcdef0123456789abcdef.access\n"
-                                     "ACCESS_READER_CLIENT_ID=0123456789abcdef0123456789abcdef.access\n", true), AROUND_VIEWER);
-    CHECK(test, around_memory.pages.planned && around_memory.pages.viewer.len == 0);
-    CHECK_EQ_STR(test, around_viewer("PAGE_VIEWER_CLIENT_ID=0123456789abcdef0123456789abcdef.access\n"
-                                     "ACCESS_DESK_CLIENT_ID=0123456789abcdef0123456789abcdef.access\n", true), AROUND_VIEWER);
-    CHECK(test, around_memory.pages.planned && around_memory.pages.viewer.len == 0);
-    CHECK_EQ_STR(test, around_viewer("PAGE_VIEWER_CLIENT_ID=0123456789abcdef0123456789abcdef.access\n"
-                                     "ACCESS_INBOX_CLIENT_ID=0123456789abcdef0123456789abcdef.access\n", true), AROUND_VIEWER);
-    CHECK(test, around_memory.pages.planned && around_memory.pages.viewer.len == 0);
+    static const char *const bad[] = {
+        "PAGE_VIEWER_CLIENT_ID=*\n",
+        "PAGE_VIEWER_CLIENT_ID=0123456789abcdef0123456789abcdef.access\n"
+        "ACCESS_READER_CLIENT_ID=0123456789abcdef0123456789abcdef.access\n",
+        "PAGE_VIEWER_CLIENT_ID=0123456789abcdef0123456789abcdef.access\n"
+        "ACCESS_DESK_CLIENT_ID=0123456789abcdef0123456789abcdef.access\n",
+        "PAGE_VIEWER_CLIENT_ID=0123456789abcdef0123456789abcdef.access\n"
+        "ACCESS_INBOX_CLIENT_ID=0123456789abcdef0123456789abcdef.access\n",
+    };
+    for (size_t index = 0; index < sizeof bad / sizeof bad[0]; index++) {
+        CHECK_EQ_STR(test, around_viewer(bad[index], true), AROUND_VIEWER);
+        CHECK(test, around_memory.pages.planned && around_memory.pages.viewer.len == 0);
+    }
     CHECK_EQ_STR(test, around_viewer("", true), "");
     CHECK(test, around_memory.pages.planned && around_memory.pages.viewer.len == 0);
 }

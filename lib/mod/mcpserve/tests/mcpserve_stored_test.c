@@ -37,6 +37,7 @@ static void t_stored_pending_extremes_open_nothing(ctest_t *test) {
     mcpserve_pending pending = pending_of(121);
     const uint16_t families[] = {MCPSERVE_FAMILY_MAX + 1u, UINT16_MAX};
     const uint16_t tools[] = {MCPSERVE_TOOL_MAX + 1u, UINT16_MAX};
+    const uint8_t readers[] = {MCPSERVE_READER_MAX + 1u, UINT8_MAX};
     uint32_t ignored = 0;
     CHECK(test, mcpserve_bench_open());
     for (uint32_t state = 0; state < 4u; state++) {
@@ -44,14 +45,10 @@ static void t_stored_pending_extremes_open_nothing(ctest_t *test) {
         CHECK_EQ_I64(test, fold_pending(&pending, pending.email_bytes), EVTEST_OK);
         CHECK_EQ_U64(test, bench_calls()->ignored, ++ignored);
     }
-    pending = pending_of(121);
-    pending.reader = MCPSERVE_READER_MAX + 1u;
-    CHECK_EQ_I64(test, fold_pending(&pending, pending.email_bytes), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_calls()->ignored, ++ignored);
-    pending = pending_of(121);
-    pending.reader = UINT8_MAX;
-    CHECK_EQ_I64(test, fold_pending(&pending, pending.email_bytes), EVTEST_OK);
     for (uint32_t pick = 0; pick < 2u; pick++) {
+        pending = pending_of(121);
+        pending.reader = readers[pick];
+        CHECK_EQ_I64(test, fold_pending(&pending, pending.email_bytes), EVTEST_OK);
         pending = pending_of(121);
         pending.family = families[pick];
         CHECK_EQ_I64(test, fold_pending(&pending, pending.email_bytes), EVTEST_OK);
@@ -62,7 +59,7 @@ static void t_stored_pending_extremes_open_nothing(ctest_t *test) {
     pending = pending_of(121);
     pending.email_bytes = MCPSERVE_EMAIL_MAX + 1u;
     CHECK_EQ_I64(test, fold_pending(&pending, pending.email_bytes), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_calls()->ignored, ignored + 6u);
+    CHECK_EQ_U64(test, bench_calls()->ignored, ignored + 7u);
     CHECK_EQ_U64(test, bench_used(), 0);
 }
 

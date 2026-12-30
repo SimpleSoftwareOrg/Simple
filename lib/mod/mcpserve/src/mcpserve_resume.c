@@ -68,19 +68,10 @@ void mcpserve_resume(mcpserve_work *work, uint32_t index, uint32_t person) {
     mcpserve_resumed resumed = {call->pending.conn, person, MCPSERVE_RESUMED_SENT, {0}};
     work->conn = call->pending.conn;
     work->moved = index;
-    if (!sound) {
-        answer_refused(work, call, person, 1u);
-        return;
-    }
-    if (caller == 0u) {
-        answer_refused(work, call, person, 0u);
-        return;
-    }
+    if (!sound) return answer_refused(work, call, person, 1u);
+    if (caller == 0u) return answer_refused(work, call, person, 0u);
     dispatch.args = stored.parts[MCPSERVE_PART_ARGS];
-    if (!mcpserve_dispatch_possible(work, &dispatch)) {
-        answer_refused(work, call, person, 1u);
-        return;
-    }
+    if (!mcpserve_dispatch_possible(work, &dispatch)) return answer_refused(work, call, person, 1u);
     if (mcpserve_emit_envelope(work, &dispatch) && mcpserve_emit_resumed(work->out, &resumed)) work->moved_sent = 1;
 }
 
