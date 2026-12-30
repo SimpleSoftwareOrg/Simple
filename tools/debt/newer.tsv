@@ -794,7 +794,6 @@
 1	2	magic-literal	//lib/sim/placesim:placesim	lib/sim/placesim/src/placesim_machine.c		{}
 1	2	magic-literal	//lib/sim/placesim:placesim	lib/sim/placesim/src/placesim_queue.c		{}
 1	2	magic-literal	//lib/sim/placesim:placesim	lib/sim/placesim/src/placesim_session.c		{}
-6	3	magic-literal	//lib/sim/simrng:simrng	lib/sim/simrng/src/simrng.c		{}
 1	2	magic-literal	//lib/view/answerbar:answerbar	lib/view/answerbar/src/answerbar_words.c		{}
 1	2	magic-literal	//lib/view/blockpage:blockpage	lib/view/blockpage/src/blockpage_block.c		{}
 1	3	magic-literal	//lib/view/blockpage:blockpage	lib/view/blockpage/src/blockpage_menu.c		{}
