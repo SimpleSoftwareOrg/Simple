@@ -16,6 +16,7 @@ c_library(
     ],
     deps = [
         "//lib/fmt/cred:cred",
+        "//lib/fmt/httpdef:httpdef",
         "//lib/fmt/jpull:jpull",
         "//lib/fmt/jw:jw",
         "//lib/fmt/sha256:sha256",

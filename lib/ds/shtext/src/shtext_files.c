@@ -3,12 +3,14 @@
 #include "lib/ds/shtext/src/shtext_internal.h"
 #include "lib/fmt/jutf8/jutf8.h"
 
+enum { THIS_FOLDER = sizeof "./" - 1 };
+
 core_str_t shtext_norm_path(core_str_t place, core_str_t path) {
     if (place.len != 0 && path.len > place.len && core_str_starts_with(path, place) && path.ptr[place.len] == '/') {
         path = shtext_behind(path, place.len + 1u);
     }
-    while (path.len >= 2u && path.ptr[0] == '.' && path.ptr[1] == '/') {
-        path = shtext_behind(path, 2u);
+    while (path.len >= THIS_FOLDER && path.ptr[0] == '.' && path.ptr[1] == '/') {
+        path = shtext_behind(path, THIS_FOLDER);
     }
     return path;
 }

@@ -2,6 +2,7 @@
 
 #include <stddef.h>
 
+#include "lib/base/core/hex.h"
 #include "lib/base/core/parse.h"
 
 static bool split(core_str_t text, core_str_t *head, core_str_t *tail) {
@@ -17,22 +18,8 @@ static bool split_last(core_str_t text, core_str_t *head, core_str_t *tail) {
     return true;
 }
 
-static bool take_nibble(char sign, uint32_t *nibble) {
-    int value = core_parse_hex_nibble(sign);
-    if (value < 0 || core_ascii_lower(sign) != sign) return false;
-    *nibble = (uint32_t)value;
-    return true;
-}
-
 bool checkreport_take_hash(core_str_t text, uint8_t hash[CHECKREPORT_HASH_BYTES]) {
-    uint32_t high = 0;
-    uint32_t low = 0;
-    if (text.len != 2u * CHECKREPORT_HASH_BYTES) return false;
-    for (size_t place = 0; place < CHECKREPORT_HASH_BYTES; place++) {
-        if (!take_nibble(text.ptr[2u * place], &high) || !take_nibble(text.ptr[2u * place + 1u], &low)) return false;
-        hash[place] = (high << 4u | low) & UINT8_MAX;
-    }
-    return true;
+    return core_hex_read(hash, text, CHECKREPORT_HASH_BYTES);
 }
 
 static bool take_number(core_str_t text, uint64_t *number) {

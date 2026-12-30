@@ -2,11 +2,10 @@
 
 #include <string.h>
 
+#include "lib/base/core/hex.h"
 #include "lib/base/core/parse.h"
 
-enum { BUILDASK_FIRST_PRINTED = 0x20, BUILDASK_DELETE = 0x7f, BUILDASK_HEX_BYTES = 2 * BUILDASK_DIGEST_BYTES, BUILDASK_NIBBLE = 4, BUILDASK_HEX_DIGITS = 16 };
-
-static const char buildask_hex[] = "0123456789abcdef";
+enum { BUILDASK_FIRST_PRINTED = 0x20, BUILDASK_DELETE = 0x7f };
 
 bool buildask_digest_same(const buildask_digest *left, const buildask_digest *right) {
     return memcmp(left->bytes, right->bytes, sizeof left->bytes) == 0;
@@ -29,11 +28,10 @@ static bool buildask_plain(core_str_t text, const buildask_field *field) {
 
 static bool buildask_put_digest(core_buf_t *into, const void *from) {
     buildask_digest digest;
+    char signs[sizeof digest.bytes * CORE_HEX_SIGNS_OF_BYTE];
     memcpy(&digest, from, sizeof digest);
-    for (size_t place = 0; place < BUILDASK_DIGEST_BYTES; place++) {
-        core_buf_put_char(into, buildask_hex[digest.bytes[place] >> BUILDASK_NIBBLE]);
-        core_buf_put_char(into, buildask_hex[digest.bytes[place] % BUILDASK_HEX_DIGITS]);
-    }
+    core_hex_write(signs, digest.bytes, sizeof digest.bytes);
+    core_buf_put(into, signs, sizeof signs);
     return true;
 }
 
@@ -88,26 +86,10 @@ bool buildask_put(core_buf_t *into, const void *record, buildask_line line) {
     return !core_buf_overflow(into);
 }
 
-static uint32_t buildask_nibble(char digit) {
-    uint32_t value = 0;
-    while (value < BUILDASK_HEX_DIGITS && buildask_hex[value] != digit) {
-        value++;
-    }
-    return value;
-}
-
 static bool buildask_take_digest(core_str_t value, void *to) {
     buildask_digest digest;
-    if (value.len != BUILDASK_HEX_BYTES) {
+    if (!core_hex_read(digest.bytes, value, sizeof digest.bytes)) {
         return false;
-    }
-    for (size_t place = 0; place < BUILDASK_DIGEST_BYTES; place++) {
-        uint32_t high = buildask_nibble(value.ptr[2u * place]);
-        uint32_t low = buildask_nibble(value.ptr[2u * place + 1u]);
-        if (high == BUILDASK_HEX_DIGITS || low == BUILDASK_HEX_DIGITS) {
-            return false;
-        }
-        digest.bytes[place] = (high << BUILDASK_NIBBLE | low) & UINT8_MAX;
     }
     memcpy(to, &digest, sizeof digest);
     return true;

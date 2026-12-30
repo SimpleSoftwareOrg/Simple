@@ -64,13 +64,13 @@ const char *posting_view_reason_text(uint8_t reason) {
 }
 
 const char *posting_view_post_state_name(uint8_t state) {
-    static const char *const names[7] = {"unknown", "draft", "stale", "approved", "scheduled", "rejected", "withdrawn"};
-    return state >= 1u && state <= 6u ? names[state] : names[0];
+    static const char *const names[] = {"unknown", "draft", "stale", "approved", "scheduled", "rejected", "withdrawn"};
+    return state >= 1u && state < sizeof names / sizeof names[0] ? names[state] : names[0];
 }
 
 const char *posting_view_pub_state_name(uint8_t state) {
-    static const char *const names[7] = {"none", "due", "in_flight", "live", "failed", "unknown", "waits_person"};
-    return state >= 1u && state <= 6u ? names[state] : names[0];
+    static const char *const names[] = {"none", "due", "in_flight", "live", "failed", "unknown", "waits_person"};
+    return state >= 1u && state < sizeof names / sizeof names[0] ? names[state] : names[0];
 }
 
 const char *posting_view_pub_action_name(uint8_t state, uint8_t reason) {

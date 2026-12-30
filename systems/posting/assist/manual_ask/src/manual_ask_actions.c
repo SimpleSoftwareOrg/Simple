@@ -24,7 +24,7 @@ static bool manual_ask_read_pub_id(args_reader *reader, uint8_t pub_id[ASSIST_ID
 }
 
 static bool manual_ask_parse_list(args_reader *reader, uint64_t *offset, uint64_t *limit) {
-    args_keys keys = {.names = MANUAL_ASK_LIST_KEYS, .count = 2u};
+    args_keys keys = {.names = MANUAL_ASK_LIST_KEYS, .count = sizeof MANUAL_ASK_LIST_KEYS / sizeof MANUAL_ASK_LIST_KEYS[0]};
     args_rc got_off;
     args_rc got_lim;
     *offset = 0u;
@@ -138,7 +138,7 @@ void manual_ask_do_pack(const manual_ask_run *run) {
 }
 
 static bool manual_ask_parse_posted(const manual_ask_run *run, uint8_t pub_id[ASSIST_ID_BYTES], uint16_t *url_len) {
-    args_keys keys = {.names = MANUAL_ASK_POSTED_KEYS, .count = 3u};
+    args_keys keys = {.names = MANUAL_ASK_POSTED_KEYS, .count = sizeof MANUAL_ASK_POSTED_KEYS / sizeof MANUAL_ASK_POSTED_KEYS[0]};
     core_str_t url = {0};
     bool checked = true;
     args_rc got_checked;
@@ -243,7 +243,7 @@ void manual_ask_do_posted(const manual_ask_run *run) {
 }
 
 static bool manual_ask_parse_skip(const manual_ask_run *run, uint8_t pub_id[ASSIST_ID_BYTES], uint8_t *reason) {
-    args_keys keys = {.names = MANUAL_ASK_SKIP_KEYS, .count = 2u};
+    args_keys keys = {.names = MANUAL_ASK_SKIP_KEYS, .count = sizeof MANUAL_ASK_SKIP_KEYS / sizeof MANUAL_ASK_SKIP_KEYS[0]};
     uint64_t raw = 0u;
     args_known(run->reader, &keys);
     if (!manual_ask_read_pub_id(run->reader, pub_id)) return false;

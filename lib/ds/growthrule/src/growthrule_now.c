@@ -4,7 +4,8 @@
 #include "lib/ds/growthrule/growthrule.h"
 
 growthrule_rule growthrule_usual(void) {
-    return (growthrule_rule){.short_ms = 60000, .enough_ms = 20000, .minutes = 60, .least_jobs = 10};
+    static const growthrule_rule usual = {.short_ms = 60000, .enough_ms = 20000, .minutes = 60, .least_jobs = 10};
+    return usual;
 }
 
 static uint64_t plus(uint64_t left, uint64_t right) {

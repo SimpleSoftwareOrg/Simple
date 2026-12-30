@@ -8,6 +8,10 @@ typedef struct pagetree_rect {
     int64_t bottom;
 } pagetree_rect;
 
+int32_t pagetree_half(int32_t length) {
+    return length / 2;
+}
+
 static pagetree_rect pagetree_box_rect(pagetree_box box) {
     int64_t left = (int64_t)box.left;
     int64_t top = (int64_t)box.top;
@@ -64,8 +68,8 @@ pagetree_find_result pagetree_place_box(pagetree_box box) {
     if (!pagetree_rect_inside(pagetree_screen(), rect)) {
         return (pagetree_find_result){PAGETREE_FIND_PARTLY_VISIBLE, 0u, 0u, 0u, PAGETREE_OUTSIDE_NONE};
     }
-    uint32_t center_x = (uint32_t)(box.left + box.width / 2);
-    uint32_t center_y = (uint32_t)(box.top + box.height / 2);
+    uint32_t center_x = (uint32_t)(box.left + pagetree_half(box.width));
+    uint32_t center_y = (uint32_t)(box.top + pagetree_half(box.height));
     return (pagetree_find_result){PAGETREE_FIND_FOUND, 0u, center_x, center_y, PAGETREE_OUTSIDE_NONE};
 }
 
@@ -89,8 +93,8 @@ static bool pagetree_is_own_part(pagetree_role target, pagetree_role other) {
 }
 
 static bool pagetree_holds_center(pagetree_box target, pagetree_rect other) {
-    int64_t center_x = (int64_t)target.left + (int64_t)(target.width / 2);
-    int64_t center_y = (int64_t)target.top + (int64_t)(target.height / 2);
+    int64_t center_x = (int64_t)target.left + (int64_t)pagetree_half(target.width);
+    int64_t center_y = (int64_t)target.top + (int64_t)pagetree_half(target.height);
     return pagetree_rects_overlap(other, (pagetree_rect){center_x, center_y, center_x + 1, center_y + 1});
 }
 

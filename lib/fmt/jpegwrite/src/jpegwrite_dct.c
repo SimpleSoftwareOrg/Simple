@@ -13,33 +13,52 @@ enum {
     JPEGWRITE_DCT_C7 = 1598
 };
 
+/* The shares of red, green and blue in Y, Cb and Cr, in 65536ths: JFIF gives 0.299, 0.587 and so on. */
+enum {
+    JPEGWRITE_LUMA_OF_RED = 19595,
+    JPEGWRITE_LUMA_OF_GREEN = 38470,
+    JPEGWRITE_LUMA_OF_BLUE = 7471,
+    JPEGWRITE_CB_OF_RED = 11059,
+    JPEGWRITE_CB_OF_GREEN = 21709,
+    JPEGWRITE_CB_OF_BLUE = 32768,
+    JPEGWRITE_CR_OF_RED = 32768,
+    JPEGWRITE_CR_OF_GREEN = 27439,
+    JPEGWRITE_CR_OF_BLUE = 5329,
+    JPEGWRITE_LEVEL_SHIFT = 128
+};
+
+enum { JPEGWRITE_COEFFICIENT_MAX = 1023, JPEGWRITE_COEFFICIENT_NEGATIVE_MAX = 1024, JPEGWRITE_COEFFICIENT_BITS = 11 };
+
+enum { JPEGWRITE_PIXEL_RED, JPEGWRITE_PIXEL_GREEN, JPEGWRITE_PIXEL_BLUE };
+
 static const int64_t JPEGWRITE_DCT_SCALE_SQ = 268435456;
 
 static int32_t jpegwrite_clamp_byte(int32_t value) {
     if (value < 0) {
         return 0;
     }
-    if (value > 255) {
-        return 255;
+    if (value > UINT8_MAX) {
+        return UINT8_MAX;
     }
     return value;
 }
 
 static int32_t jpegwrite_rgb_to_channel(const uint8_t *pixel, uint32_t channel) {
-    int32_t red = pixel[0];
-    int32_t green = pixel[1];
-    int32_t blue = pixel[2];
+    int32_t red = pixel[JPEGWRITE_PIXEL_RED];
+    int32_t green = pixel[JPEGWRITE_PIXEL_GREEN];
+    int32_t blue = pixel[JPEGWRITE_PIXEL_BLUE];
     int32_t total = 0;
     if (channel == JPEGWRITE_COLOR_LUMA) {
-        total = (19595 * red) + (38470 * green) + (7471 * blue) + JPEGWRITE_COLOR_ROUND;
+        total = (JPEGWRITE_LUMA_OF_RED * red) + (JPEGWRITE_LUMA_OF_GREEN * green) + (JPEGWRITE_LUMA_OF_BLUE * blue)
+            + JPEGWRITE_COLOR_ROUND;
     } else if (channel == JPEGWRITE_COLOR_CB) {
-        total = (-11059 * red) - (21709 * green) + (32768 * blue)
+        total = (-JPEGWRITE_CB_OF_RED * red) - (JPEGWRITE_CB_OF_GREEN * green) + (JPEGWRITE_CB_OF_BLUE * blue)
             + JPEGWRITE_COLOR_BIAS + JPEGWRITE_COLOR_ROUND;
     } else {
-        total = (32768 * red) - (27439 * green) - (5329 * blue)
+        total = (JPEGWRITE_CR_OF_RED * red) - (JPEGWRITE_CR_OF_GREEN * green) - (JPEGWRITE_CR_OF_BLUE * blue)
             + JPEGWRITE_COLOR_BIAS + JPEGWRITE_COLOR_ROUND;
     }
-    return jpegwrite_clamp_byte(total / JPEGWRITE_COLOR_DIV) - 128;
+    return jpegwrite_clamp_byte(total / JPEGWRITE_COLOR_DIV) - JPEGWRITE_LEVEL_SHIFT;
 }
 
 void jpegwrite_fill_block(const jpegwrite_work_t *work, jpegwrite_block_pos_t pos,
@@ -61,7 +80,7 @@ void jpegwrite_fill_block(const jpegwrite_work_t *work, jpegwrite_block_pos_t po
 static int32_t jpegwrite_i32_from_small_u64(uint64_t value) {
     int32_t result = 0;
     int32_t step = 1;
-    for (uint32_t bit = 0u; bit < 11u; bit++) {
+    for (uint32_t bit = 0u; bit < JPEGWRITE_COEFFICIENT_BITS; bit++) {
         if ((value & ((uint64_t)1u << bit)) != 0u) {
             result += step;
         }
@@ -74,7 +93,7 @@ static int32_t jpegwrite_round_div(int64_t numerator, int64_t divisor) {
     uint64_t abs_num = (numerator >= 0) ? (uint64_t)numerator : (0u - (uint64_t)numerator);
     uint64_t abs_div = (uint64_t)divisor;
     uint64_t quot = (abs_num + (abs_div / 2u)) / abs_div;
-    uint64_t limit = (numerator >= 0) ? 1023u : 1024u;
+    uint64_t limit = (numerator >= 0) ? JPEGWRITE_COEFFICIENT_MAX : JPEGWRITE_COEFFICIENT_NEGATIVE_MAX;
     if (quot > limit) {
         quot = limit;
     }

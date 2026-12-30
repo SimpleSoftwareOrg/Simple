@@ -7,6 +7,8 @@
 
 #include "lib/ds/shgit/shgit.h"
 
+enum { SHGIT_WORDS_WITH_COMMAND = 2 };
+
 typedef struct shgit_say_row {
     const char *word;
     const char *verb;

@@ -2,6 +2,11 @@
 
 #include "lib/fmt/playbook/src/playbook_internal.h"
 
+enum { HEADER_NAME, HEADER_VERSION, HEADER_WIDTH, HEADER_HEIGHT, HEADER_TOKENS };
+enum { CONTROL_NAME, CONTROL_REGION, CONTROL_CROP, CONTROL_QID, CONTROL_TOKENS };
+enum { CHECK_SCREEN, CHECK_KIND, CHECK_REGION, CHECK_TOKENS };
+enum { CROP_TOLERANCE_LEAST = sizeof ":0" - 1 };
+
 bool playbook_find_control(const playbook_t *book, playbook_span_t span, uint8_t *out) {
     for (uint8_t idx = 0; idx < book->control_count; idx++) {
         if (playbook_span_eq(span, book->controls[idx].name)) {
@@ -39,35 +44,35 @@ static bool take_exact(playbook_parser_t *parser, playbook_span_t *rest, playboo
     return true;
 }
 
-static bool check_header_frame(playbook_parser_t *parser, const playbook_span_t toks[4]) {
+static bool check_header_frame(playbook_parser_t *parser, const playbook_span_t toks[HEADER_TOKENS]) {
     uint32_t width = 0;
     uint32_t height = 0;
-    if (!playbook_parse_uint(parser, toks[2], UINT32_MAX, &width) ||
-        !playbook_parse_uint(parser, toks[3], UINT32_MAX, &height)) {
+    if (!playbook_parse_uint(parser, toks[HEADER_WIDTH], UINT32_MAX, &width) ||
+        !playbook_parse_uint(parser, toks[HEADER_HEIGHT], UINT32_MAX, &height)) {
         return false;
     }
     if (width != PLAYBOOK_FRAME_W) {
-        return playbook_fail(parser, PLAYBOOK_REFUSED_FRAME, toks[2].col);
+        return playbook_fail(parser, PLAYBOOK_REFUSED_FRAME, toks[HEADER_WIDTH].col);
     }
     if (height != PLAYBOOK_FRAME_H) {
-        return playbook_fail(parser, PLAYBOOK_REFUSED_FRAME, toks[3].col);
+        return playbook_fail(parser, PLAYBOOK_REFUSED_FRAME, toks[HEADER_HEIGHT].col);
     }
     return playbook_store_u16(width, &parser->book->frame_width) &&
            playbook_store_u16(height, &parser->book->frame_height);
 }
 
 bool playbook_on_header(playbook_parser_t *parser, playbook_span_t rest) {
-    playbook_span_t toks[4] = {{NULL, 0, 0}};
+    playbook_span_t toks[HEADER_TOKENS] = {{NULL, 0, 0}};
     uint32_t ver = 0;
-    if (!take_exact(parser, &rest, toks, 4) || rest.len != 0) {
+    if (!take_exact(parser, &rest, toks, HEADER_TOKENS) || rest.len != 0) {
         return rest.len != 0 ? playbook_fail(parser, PLAYBOOK_REFUSED_SYNTAX, rest.col) : false;
     }
-    if (!playbook_parse_name(parser, toks[0], parser->book->name, &parser->book->name_len) ||
-        !playbook_parse_uint(parser, toks[1], UINT32_MAX, &ver)) {
+    if (!playbook_parse_name(parser, toks[HEADER_NAME], parser->book->name, &parser->book->name_len) ||
+        !playbook_parse_uint(parser, toks[HEADER_VERSION], UINT32_MAX, &ver)) {
         return false;
     }
     if (ver != PLAYBOOK_FORMAT_VER) {
-        return playbook_fail(parser, PLAYBOOK_REFUSED_VERSION, toks[1].col);
+        return playbook_fail(parser, PLAYBOOK_REFUSED_VERSION, toks[HEADER_VERSION].col);
     }
     parser->book->format_ver = ver;
     if (!check_header_frame(parser, toks)) {
@@ -206,7 +211,7 @@ static bool parse_crop_ref(playbook_parser_t *parser, playbook_span_t span, play
         ctrl->crop_delta = 0;
         return true;
     }
-    if (span.len < PLAYBOOK_HEX_LEN + 2u || span.ptr[PLAYBOOK_HEX_LEN] != ':') {
+    if (span.len < PLAYBOOK_HEX_LEN + CROP_TOLERANCE_LEAST || span.ptr[PLAYBOOK_HEX_LEN] != ':') {
         return playbook_fail(parser, PLAYBOOK_REFUSED_HASH, span.col);
     }
     return parse_crop_hash(parser, span, ctrl);
@@ -239,25 +244,25 @@ static bool parse_control_label(playbook_parser_t *parser, playbook_span_t span,
     return true;
 }
 
-static bool fill_control(playbook_parser_t *parser, const playbook_span_t toks[4], playbook_span_t label,
+static bool fill_control(playbook_parser_t *parser, const playbook_span_t toks[CONTROL_TOKENS], playbook_span_t label,
                          playbook_control_t *ctrl) {
     uint8_t existing = 0;
-    if (!playbook_parse_name(parser, toks[0], ctrl->name, &ctrl->name_len)) {
+    if (!playbook_parse_name(parser, toks[CONTROL_NAME], ctrl->name, &ctrl->name_len)) {
         return false;
     }
-    if (playbook_find_control(parser->book, toks[0], &existing)) {
-        return playbook_fail(parser, PLAYBOOK_REFUSED_DUPLICATE, toks[0].col);
+    if (playbook_find_control(parser->book, toks[CONTROL_NAME], &existing)) {
+        return playbook_fail(parser, PLAYBOOK_REFUSED_DUPLICATE, toks[CONTROL_NAME].col);
     }
-    return playbook_parse_rect(parser, toks[1], &ctrl->region) && parse_crop_ref(parser, toks[2], ctrl) &&
-           parse_control_qid(parser, toks[3], &ctrl->fallback_qid) && parse_control_label(parser, label, ctrl);
+    return playbook_parse_rect(parser, toks[CONTROL_REGION], &ctrl->region) && parse_crop_ref(parser, toks[CONTROL_CROP], ctrl) &&
+           parse_control_qid(parser, toks[CONTROL_QID], &ctrl->fallback_qid) && parse_control_label(parser, label, ctrl);
 }
 
 bool playbook_on_control(playbook_parser_t *parser, playbook_span_t rest) {
-    playbook_span_t toks[4] = {{NULL, 0, 0}};
+    playbook_span_t toks[CONTROL_TOKENS] = {{NULL, 0, 0}};
     if (parser->book->control_count >= PLAYBOOK_CONTROLS_MAX) {
         return playbook_fail(parser, PLAYBOOK_REFUSED_BOUND, rest.col);
     }
-    if (!take_exact(parser, &rest, toks, 4)) {
+    if (!take_exact(parser, &rest, toks, CONTROL_TOKENS)) {
         return false;
     }
     if (!fill_control(parser, toks, rest, &parser->book->controls[parser->book->control_count])) {
@@ -343,28 +348,28 @@ static bool parse_check_tail(playbook_parser_t *parser, playbook_span_t rest, ui
     return playbook_lookup_qid(first, &check->qid) ? true : playbook_fail(parser, PLAYBOOK_REFUSED_QID, first.col);
 }
 
-static bool resolve_check_slot(playbook_parser_t *parser, const playbook_span_t toks[3], playbook_screen_t *screen,
+static bool resolve_check_slot(playbook_parser_t *parser, const playbook_span_t toks[CHECK_TOKENS], playbook_screen_t *screen,
                                uint8_t *kind_out) {
-    if (!playbook_span_eq(toks[0], screen->name)) {
-        return playbook_fail(parser, PLAYBOOK_REFUSED_REF, toks[0].col);
+    if (!playbook_span_eq(toks[CHECK_SCREEN], screen->name)) {
+        return playbook_fail(parser, PLAYBOOK_REFUSED_REF, toks[CHECK_SCREEN].col);
     }
-    if (!playbook_lookup_check_kind(toks[1], kind_out)) {
-        return playbook_fail(parser, PLAYBOOK_REFUSED_CHECK_KIND, toks[1].col);
+    if (!playbook_lookup_check_kind(toks[CHECK_KIND], kind_out)) {
+        return playbook_fail(parser, PLAYBOOK_REFUSED_CHECK_KIND, toks[CHECK_KIND].col);
     }
     if (screen->checks[*kind_out].present != 0) {
-        return playbook_fail(parser, PLAYBOOK_REFUSED_DUPLICATE, toks[1].col);
+        return playbook_fail(parser, PLAYBOOK_REFUSED_DUPLICATE, toks[CHECK_KIND].col);
     }
     return true;
 }
 
 static bool fill_check(playbook_parser_t *parser, playbook_span_t rest, playbook_screen_t *screen) {
-    playbook_span_t toks[3] = {{NULL, 0, 0}};
+    playbook_span_t toks[CHECK_TOKENS] = {{NULL, 0, 0}};
     uint8_t kind = 0;
-    if (!take_exact(parser, &rest, toks, 3) || !resolve_check_slot(parser, toks, screen, &kind)) {
+    if (!take_exact(parser, &rest, toks, CHECK_TOKENS) || !resolve_check_slot(parser, toks, screen, &kind)) {
         return false;
     }
     playbook_check_t *check = &screen->checks[kind];
-    if (!playbook_parse_rect(parser, toks[2], &check->region) || !parse_check_tail(parser, rest, kind, check)) {
+    if (!playbook_parse_rect(parser, toks[CHECK_REGION], &check->region) || !parse_check_tail(parser, rest, kind, check)) {
         return false;
     }
     check->present = 1;

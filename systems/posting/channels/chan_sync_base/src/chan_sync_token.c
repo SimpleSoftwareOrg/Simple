@@ -8,6 +8,10 @@ bool chan_sync_takes_token(uint8_t service) {
     return service == CHANNELS_SERVICE_BUSINESS;
 }
 
+uint8_t chan_sync_send_step(uint8_t service) {
+    return service == CHANNELS_SERVICE_PHOTO_NET ? CHANNELS_STEP_CONTAINER : CHANNELS_STEP_SINGLE;
+}
+
 uint16_t chan_sync_token_use(uint32_t life_s) {
     uint32_t use_s = CHAN_SYNC_TOKEN_USE_MIN_S;
     uint16_t out = 0;

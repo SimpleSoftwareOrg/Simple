@@ -237,7 +237,7 @@ The build modes:
 | dev | one `.so` per module, `dlopen`, hot swap | the agent inner loop, running app | 0.12 s, 1 step, no relink |
 | check | static link, no LTO, sanitizers | tests, CI | 0.39 s |
 | release | static link with LTO, one binary | shipping | 5.7 s / 80 CPU-s per edit, so never in the inner loop |
-| system file | one `.so` for one system, with the flags of release | shipping one system without the rest of the program; not built yet | not measured |
+| system file | one `.so` for one system, with the flags of release | shipping one system without the rest of the program; the file is built (`c_shared`), no program opens one yet | not measured |
 
 - **The edit costs were measured in a prototype of the earlier design** (Appendix).
 - **LTO is for release builds only.** It makes every edit cost a whole-program link.
@@ -248,18 +248,19 @@ The build modes:
 **A system as a file of its own.** A system is the smallest part with its own events, its own order and its own place
 in the log, so it is the smallest part that is released alone. The program can link it in as today, or open the same
 system as one `.so`. In both forms it has the same tables but for the addresses of its states, writes the same events
-and answers the same. The rules of the tables are built (`lib/rt/evgraft`). The file itself, its opening and its
-exchange are not built yet; the last column names the issue.
+and answers the same. The rules of the tables are built (`lib/rt/evgraft`), and so are the file itself (`c_shared` of the gate, for `systems/demo_tally/system`) and the
+package that opens it (`lib/io/posix_dl`). A program that starts with such a file and the exchange are not built yet; the
+last column names the issue.
 
 | The file | What refuses anything else | Built |
 |---|---|---|
-| shows one symbol, `simple_system`: a row of numbers (the contract, the sizes of the tables) and the address of the system | the gate, when the file is made; `evgraft_check_export` for other numbers, before a table is read | the check of the numbers; the file: gate issue 851 |
-| needs nothing from outside but `memcpy`, `memset`, `memmove` and `memcmp`; so it opens no file, asks no clock, starts no thread and allocates nothing | the gate, when the file is made | gate issue 851 |
-| holds no writable data. Its states are memory of the host: `state` is empty and `state_bytes` says how much | the gate, when the file is made; `evgraft_graft` (`EVGRAFT_STATE_GIVEN`) | the second; the first: gate issue 851 |
+| shows one symbol, `simple_system`: a row of numbers (the contract, the sizes of the tables) and the address of the system | the gate, when the file is made; `evgraft_check_export` for other numbers, before a table is read | yes |
+| needs nothing from outside but `memcpy`, `memset`, `memmove` and `memcmp`; so it opens no file, asks no clock, starts no thread and allocates nothing | the gate, when the file is made | yes |
+| holds no writable data. Its states are memory of the host: `state` is empty and `state_bytes` says how much | the gate, when the file is made; `evgraft_graft` (`EVGRAFT_STATE_GIVEN`) | yes |
 | keeps the catalogs of the program: the same name has the same layout, and a catalog only grows at its end | `evgraft_graft` (`EVGRAFT_ENTRY_CHANGED`, `EVGRAFT_CATALOG_SHORT`, `EVGRAFT_CATALOG_MISMATCH`) and, as for a system that is linked in, `evplan_build` and the open of the event file | yes |
 | keeps no address in a part of a state that has folds. A part without folds is a constant of the version that runs (§5) | nothing at a start; before an exchange `evgraft_drop` (`EVGRAFT_IN_USE`) refuses while a table or a word of a state points into the old file. It counts names and does not look at code addresses | the check; the exchange: #1685 |
 | asks for no more memory than a system that is linked in: states, scratch, step and inbox. The rules for time are those of a linked-in system | `evgraft_graft` (`EVGRAFT_LIMIT`) for states and scratch, `evplan_build` for step and inbox | yes |
-| is exactly the one that was ordered: the start file of the program names it by its SHA-256, its system name and its place in the list. Only who may order a release writes the start file; the system file cannot name itself | the program, which reads the digest and opens the same bytes it has read; it refuses another digest, name or place | #1632 |
+| is exactly the one that was ordered: the start file of the program names it by its SHA-256, its system name and its place in the list. Only who may order a release writes the start file; the system file cannot name itself | `lib/io/posix_dl`, which opens the same bytes whose digest it has compared, and no link; the program, which reads the digest and refuses another name or place | the first; the program: #1632 |
 
 - **What the file does not decide.** Its place in the list of systems, its routes and its bindings to drivers stay with
   the application. A file therefore cannot give itself a new route or a driver.
@@ -276,8 +277,13 @@ exchange are not built yet; the last column names the issue.
   folded again from the log by the file that runs. Going back is a start with the file before; the rules of §6.4 hold
   for it as for any older build. A file that a start file still names is kept (not built).
 - **The form from the start.** Every new system keeps its states in a file apart from its tables
-  (`systems/demo_tally/system` will be the pattern, #1635), so that it can be shipped alone later without a rewrite.
-- **The one exception for loading.** Only the package that opens such files may call `dlopen` (#1632). A program that is
+  (`systems/demo_tally/system` is the pattern), so that it can be shipped alone later without a rewrite.
+- **The one exception for loading.** Only the package that opens such files, `lib/io/posix_dl`, may ask for `dlopen` or another function
+  of the C library that opens a library (`.buckconfig`, `dl_packages`). The gate reads the tests, fuzz runs, models, cost runs and
+  simulations, and each program whose `<name>_needed` is built, and refuses one in which another part asks for it. Inside the package one
+  function opens files, and it compares the digest itself, on a copy that can no longer change. The digest is the one that its caller
+  gives: this keeps a wrong file out, not wrong code of our own program. `getaddrinfo` is allowed everywhere (`lib/io/posix_net` needs it);
+  it opens the machine's libraries that `/etc/nsswitch.conf` names (`gate/docs/toolchain.md`, "What may open a library"). A program that is
   linked without the dynamic loader (a static libc) cannot; it runs with the systems that are linked in. "Static link"
   in the table above is about our own modules.
 

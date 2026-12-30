@@ -149,10 +149,9 @@ static void emit_item_with_total(chan_sync_done_ctx *ctx, uint8_t total, uint8_t
     emit_carousel_item_ready(ctx, total, index);
 }
 
-static bool carousel_next_item(chan_sync_done_ctx *ctx, const chan_sync_channel *chan) {
+static bool carousel_next_item(chan_sync_done_ctx *ctx) {
     uint8_t total;
     uint8_t index;
-    if ((chan->flags & EDITORIAL_CHAN_TWO_STEP) == 0 || ctx->item.stage == CHAN_STAGE_PUBLISH) return false;
     if (ctx->item.stage == CHAN_STAGE_FIRST) {
         total = ctx->parsed.media_count;
         index = 0;
@@ -162,16 +161,15 @@ static bool carousel_next_item(chan_sync_done_ctx *ctx, const chan_sync_channel 
     } else {
         return false;
     }
-    if (total < 2) return false;
+    if (total < CHANNELS_CAROUSEL_MIN) return false;
     emit_item_with_total(ctx, total, index);
     return true;
 }
 
 static bool handle_check_present(chan_sync_done_ctx *ctx) {
-    const chan_sync_channel *chan = &ctx->after->book.channels[ctx->item.channel - 1];
     if (ctx->item.step == CHANNELS_STEP_CONTAINER) {
         if (ctx->parsed.remote_bytes == 0 || ctx->parsed.remote_bytes > CHANNELS_CALL_REF_MAX) return false;
-        if (carousel_next_item(ctx, chan)) return true;
+        if (carousel_next_item(ctx)) return true;
         ctx->parsed.result = CHANNELS_RESULT_CONTAINER_READY;
     } else {
         ctx->parsed.result = CHANNELS_RESULT_LIVE;
@@ -420,9 +418,11 @@ static void handle_publish_done(chan_sync_done_ctx *ctx) { channels_story_refuse
         handle_refreshable_publish(ctx, chan);
         return;
     }
-    if (ctx->parsed.result == CHANNELS_RESULT_CONTAINER_READY && carousel_next_item(ctx, chan)) return;
+    if (ctx->parsed.result == CHANNELS_RESULT_CONTAINER_READY && carousel_next_item(ctx)) return;
     emit_ended_and_fold(ctx);
-    memcpy(ref.pub_id, ctx->item.pub_id, CHANNELS_ID_BYTES); ref.channel = ctx->item.channel; ref.reason = err == CHANNELS_REFUSE_STORY_NO_IMAGE ? 1u : 2u;
+    memcpy(ref.pub_id, ctx->item.pub_id, CHANNELS_ID_BYTES);
+    ref.channel = ctx->item.channel;
+    ref.reason = err == CHANNELS_REFUSE_STORY_NO_IMAGE ? CHANNELS_STORY_REFUSED_NO_IMAGE : CHANNELS_STORY_REFUSED_MANY_IMAGES;
     if (ctx->arg.flags == CHANNELS_DONE_FLAG_NOT_SENT && (err - CHANNELS_REFUSE_STORY_NO_IMAGE) <= 1u) { chan_sync_emit_refused(ctx->out, &ref); }
     handle_publish_after(ctx, chan);
 }
@@ -454,7 +454,7 @@ static void dispatch_done(const ev_view *view, chan_sync_done_ctx *ctx) {
     chan_whose_look look = {.content = chan_sync_read_content(view), .pub_id = ctx->item.pub_id};
     ctx->helps_until = chan_sync_helps_until(&ctx->after->book, &ctx->item, chan_whose_event_start(&look));
     memcpy(&ctx->arg, ctx->event->done_arg, sizeof ctx->arg);
-    chan_sync_classify_done(&ctx->after->book.channels[ctx->item.channel - 1], &ctx->item, ctx->event, &ctx->parsed);
+    chan_sync_classify_done(&ctx->item, ctx->event, &ctx->parsed);
     if (lacked_its_key(ctx->event)) emit_ended_and_fold(ctx);
     else if (ctx->item.operation == CHANNELS_OP_TOKEN_REFRESH) handle_refresh_done(ctx);
     else if (ctx->item.operation == CHANNELS_OP_CHECK) handle_check_done(ctx);

@@ -3,6 +3,9 @@
 #include "lib/ds/shfind/src/shfind_internal.h"
 
 enum { GLOB_MOST = 200, GLOB_ROOM = 256 };
+enum { BEHIND_RANGE_FROM_DASH = 2, HIGH_FROM_LOW = 2, DOUBLE_STAR = sizeof "**" - 1, ESCAPED_SIGN = sizeof "\\*" - 1 };
+
+enum { NO_RANGE_SIGN, DIGIT, SMALL_LETTER, CAPITAL_LETTER };
 
 typedef struct glob_match {
     size_t sign;
@@ -23,16 +26,16 @@ static size_t class_end(core_str_t glob, size_t open) {
 }
 
 static uint8_t kind_of(uint8_t byte) {
-    if (shfind_is_digit(byte)) return 1;
-    if (!shfind_is_letter(byte)) return 0;
-    return byte >= 'a' ? 2 : 3;
+    if (shfind_is_digit(byte)) return DIGIT;
+    if (!shfind_is_letter(byte)) return NO_RANGE_SIGN;
+    return byte >= 'a' ? SMALL_LETTER : CAPITAL_LETTER;
 }
 
 static bool range_ok(core_str_t glob, size_t dash, size_t end) {
     uint8_t low = shfind_byte(glob, dash - 1u);
     uint8_t high = shfind_byte(glob, dash + 1u);
-    if (kind_of(low) == 0 || kind_of(low) != kind_of(high) || low > high) return false;
-    return dash + 2u >= end || glob.ptr[dash + 2u] != '-';
+    if (kind_of(low) == NO_RANGE_SIGN || kind_of(low) != kind_of(high) || low > high) return false;
+    return dash + BEHIND_RANGE_FROM_DASH >= end || glob.ptr[dash + BEHIND_RANGE_FROM_DASH] != '-';
 }
 
 static bool class_ok(core_str_t glob, size_t open) {
@@ -82,7 +85,7 @@ static bool stars_ok(core_str_t glob) {
     for (size_t index = 0; index + 1u < glob.len; index++) {
         if (glob.ptr[index] != '*' || glob.ptr[index + 1u] != '*') continue;
         if (index != 0 && glob.ptr[index - 1u] != '/') return false;
-        if (index + 2u < glob.len && glob.ptr[index + 2u] != '/') return false;
+        if (index + DOUBLE_STAR < glob.len && glob.ptr[index + DOUBLE_STAR] != '/') return false;
         index++;
     }
     return true;
@@ -114,8 +117,8 @@ static bool in_class(core_str_t glob, size_t open, uint8_t byte) {
     for (size_t index = begin; index < end; index++) {
         uint8_t low = shfind_byte(glob, index);
         uint8_t high = low;
-        if (index + 2u < end && glob.ptr[index + 1u] == '-') {
-            index += 2u;
+        if (index + HIGH_FROM_LOW < end && glob.ptr[index + 1u] == '-') {
+            index += HIGH_FROM_LOW;
             high = shfind_byte(glob, index);
         }
         found = found || (byte >= low && byte <= high);
@@ -128,7 +131,7 @@ static size_t match_one(core_str_t glob, size_t sign, uint8_t byte) {
     char wanted = glob.ptr[sign];
     if (wanted == '?') return 1;
     if (wanted == '[') return in_class(glob, sign, byte) ? class_end(glob, sign) + 1u - sign : 0;
-    if (wanted == '\\') return shfind_byte(glob, sign + 1u) == byte ? 2 : 0;
+    if (wanted == '\\') return shfind_byte(glob, sign + 1u) == byte ? ESCAPED_SIGN : 0;
     return shfind_byte(glob, sign) == byte ? 1 : 0;
 }
 

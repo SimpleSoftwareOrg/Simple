@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/posting/editorial/goes_out/goes_out.h"
 #include "systems/posting/editorial/notice_setup/src/notice_setup_internal.h"
 #include "systems/posting/editorial/switch_look/switch_look.h"
@@ -19,7 +20,7 @@ static bool read_room(const ev_view *view, const ev_head *head, switch_room *roo
     goes->refuses = rules_refuse_text;
     goes->held.alerts = notice_setup_read_alerts(view);
     goes->held.follow = notice_setup_read_follow(view);
-    goes->held.now_utc = ev_time_known(head) ? head->time_us / 1000000 : 0;
+    goes->held.now_utc = ev_time_known(head) ? head->time_us / CORE_MICROS_PER_SECOND : 0;
     if (pubs == NULL || goes->content == NULL || goes->rules == NULL) return false;
     if (goes->held.alerts == NULL || goes->held.follow == NULL || goes->held.now_utc <= 0) return false;
     goes->held.channels = pubs->channels;

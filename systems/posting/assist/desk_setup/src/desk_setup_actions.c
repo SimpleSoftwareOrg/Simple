@@ -57,7 +57,7 @@ static void desk_setup_emit_caller(desk_setup_run *run, const assist_desk_caller
 }
 
 void desk_setup_do_caller(desk_setup_run *run) {
-    args_keys keys = {.names = CALLER_KEYS, .count = 2u};
+    args_keys keys = {.names = CALLER_KEYS, .count = sizeof CALLER_KEYS / sizeof CALLER_KEYS[0]};
     uint64_t raw_person = 0u;
     bool enabled = false;
     assist_desk_caller_set item = {0};
@@ -74,7 +74,7 @@ void desk_setup_do_caller(desk_setup_run *run) {
 }
 
 void desk_setup_do_site(desk_setup_run *run) {
-    args_keys keys = {.names = SITE_KEYS, .count = 3u};
+    args_keys keys = {.names = SITE_KEYS, .count = sizeof SITE_KEYS / sizeof SITE_KEYS[0]};
     uint64_t raw_ch = 0u, raw_site = 0u, raw_flags = 0u;
     assist_desk_site_set item = {0};
     desk_setup_audit_spec spec = {.outcome = ASSIST_SETUP_OUTCOME_ALLOWED, .text = "Updated desk site.\n"};
@@ -121,7 +121,7 @@ static void desk_setup_emit_playbook(desk_setup_run *run, const assist_playbook_
 }
 
 void desk_setup_do_playbook(desk_setup_run *run) {
-    args_keys keys = {.names = PLAYBOOK_KEYS, .count = 3u};
+    args_keys keys = {.names = PLAYBOOK_KEYS, .count = sizeof PLAYBOOK_KEYS / sizeof PLAYBOOK_KEYS[0]};
     uint64_t raw_ch = 0u;
     core_str_t name = {0}, hex = {0};
     assist_playbook_set item = {0};
@@ -151,7 +151,7 @@ enum {
 };
 
 _Static_assert(DESK_SHOW_HEAD_BYTES + DESK_ASK_CALLERS_CAP * DESK_SHOW_CALLER_BYTES + ASSIST_CHANNELS_MAX * DESK_SHOW_CHANNEL_BYTES
-                       <= DESK_SETUP_REPLY_BYTES - 16u,
+                       <= DESK_SETUP_REPLY_TEXT_MAX,
                "every caller and every channel fit the answer");
 
 static void desk_setup_show_channel(desk_setup_buf *buf, const desk_setup_facts *facts, uint8_t channel) {
@@ -192,7 +192,7 @@ void desk_setup_do_show(desk_setup_run *run) {
     uint64_t raw_ch = 0u;
     uint8_t filter = 0u;
     args_rc got_ch;
-    desk_setup_buf buf = {.data = run->scratch->reply_buf, .cap = DESK_SETUP_REPLY_BYTES - 16u};
+    desk_setup_buf buf = {.data = run->scratch->reply_buf, .cap = DESK_SETUP_REPLY_TEXT_MAX};
     desk_setup_audit_spec spec = {.outcome = ASSIST_SETUP_OUTCOME_ALLOWED, .text = run->scratch->reply_buf};
     args_known(run->reader, &keys);
     got_ch = args_u64(run->reader, &FIELD_CHANNEL_OPT, &raw_ch);
