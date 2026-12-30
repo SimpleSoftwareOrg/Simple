@@ -26,8 +26,8 @@ static const ev_entry kit_ask_kill_entry = {
     .name = "lab.ask_kill", .border = EV_INTERNAL, .use = EV_CONSUMED,
     .fixed_bytes = sizeof(proc_kill_wanted), .fields = kit_ask_kill_fields, .field_count = 5};
 
-static const ev_emit kit_emits_start[] = {{KIT_OUT_START, 1, &proc_start_wanted_entry}};
-static const ev_emit kit_emits_kill[] = {{KIT_OUT_KILL, 1, &proc_kill_wanted_entry}};
+static const ev_emit kit_emits_start[] = {{.kind = KIT_OUT_START, .most = 1, .entry = &proc_start_wanted_entry}};
+static const ev_emit kit_emits_kill[] = {{.kind = KIT_OUT_KILL, .most = 1, .entry = &proc_kill_wanted_entry}};
 
 static const ev_handler kit_handlers[] = {
     {KIT_ASK_START, sizeof(kit_ask), &kit_ask_start_entry, kit_on_ask, kit_emits_start, 1},

@@ -40,12 +40,12 @@ that pinned that cadence (`hostsim_cadence_test`) went with P751 on 12-15.
 | Start kind | Bound in bytes |
 |---|---|
 | routed `call.request_1` | 2,402,768 (the largest) |
-| `rt.started` | 1,335,656 |
-| `clock.tick` of `calendar` | 263,032 |
-| `clock.tick` of `people` | 283,624 |
-| `clock.tick` of `reservations` | 263,328 |
-| `clock.tick` of `staff` | 263,560 |
-| `clock.tick` of `feedback` | 263,032 |
+| `rt.started` | 1,308,776 |
+| `clock.tick` of `calendar` | 257,656 |
+| `clock.tick` of `people` | 278,248 |
+| `clock.tick` of `reservations` | 257,952 |
+| `clock.tick` of `staff` | 258,184 |
+| `clock.tick` of `feedback` | 257,656 |
 | routed `money.sales_night_figures` | 512 |
 | routed `books.fiscal_device_set` | 192 |
 | routed `notify.opened` | 184 |
