@@ -1,10 +1,14 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "apps/club/app/club_screens.h"
 #include "apps/club/clubd/clubd_page_blocks.h"
+#include "apps/club/clubd/plan/clubd_page_plan.h"
 #include "apps/club/clubd/tests/page_press_ask_kit.h"
 #include "apps/club/clubd/tests/page_screens_kit.h"
 #include "lib/drv/pageserve/pageserve.h"
+#include "lib/mod/call/catalog/call_catalog.h"
+#include "lib/mod/screenbook/catalog/screenbook_book.h"
 
 enum { MENU_TARGET_BYTES = 128, MENU_LOOKS = 4, MENU_STEPS = 512, MENU_SEATS = 3, MENU_OPEN_STEPS = 3, MENU_REST_MS = 61000 };
 
@@ -17,6 +21,8 @@ static const char menu_new_page[] = "{\"name\":\"plans\",\"title\":\"Plans\",\"a
 static const char menu_closed[] = "{\"name\":\"knowhow\",\"title\":\"Know-how\",\"address\":\"/knowhow\",\"need\":[\"owner\"],"
                                   "\"menu\":{\"place\":6,\"icon\":\"help\"},\"blocks\":[{\"block\":\"articles\"}]}";
 
+static const char menu_open_money[] = "{\"name\":\"money\",\"title\":\"Open to all\",\"address\":\"/money\",\"need\":[\"basic\"],"
+                                      "\"menu\":{\"place\":3,\"icon\":\"payment\"},\"blocks\":[{\"block\":\"month_left\"}]}";
 static const char menu_other_blocks[] = "{\"name\":\"shifts\",\"title\":\"My shifts\",\"address\":\"/shifts\",\"need\":[\"basic\"],"
                                         "\"menu\":{\"place\":3,\"icon\":\"person\"},\"blocks\":[{\"block\":\"categories\"}]}";
 
@@ -155,6 +161,33 @@ static void t_nobody_else_sees_the_menu_of_a_try(ctest_t *test) {
     CHECK(test, page_screens_shows("/nights?try=2", "page02", "/knowhow"));
 }
 
+static const screenbook_book *menu_book(void) {
+    uint32_t bytes = 0;
+    const screenbook_book *book = hostsim_state(&clubd_kit_sim, CLUB_SCREENS, screenbook_state_name, &bytes);
+    return bytes == sizeof *book ? book : NULL;
+}
+
+static bool menu_money_leads(uint32_t person, uint8_t flags) {
+    const may_person who = {.person = person, .flags = flags};
+    const may_asking asking = {.person = &who, .caller = CALL_CALLER_PERSON, .door = MAY_DOOR_PAGE};
+    return clubd_plan_leads(&asking, clubd_plan_row("money"));
+}
+
+static void t_a_try_opens_no_way_to_a_page_that_is_closed(ctest_t *test) {
+    const screenbook_asker owner = {.person = 1, .owner = true};
+    clubd_try tried;
+    CHECK(test, page_screens_start());
+    CHECK_EQ_STR(test, menu_tried("money", menu_open_money) ? "tried" : keys_kit_reply, "tried");
+    clubd_try_read(&tried, menu_book(), &owner, core_str_from_cstr("/money?try=1"));
+    CHECK(test, clubd_plan_fresh(menu_book()));
+    clubd_plan_look(&tried);
+    CHECK_EQ_STR(test, clubd_plan_row("money")->title, "Open to all");
+    CHECK(test, menu_money_leads(1, MAY_IS_ACTIVE | MAY_IS_OWNER));
+    CHECK(test, !menu_money_leads(2, MAY_IS_ACTIVE));
+    clubd_plan_looked();
+    CHECK_EQ_STR(test, clubd_plan_row("money")->title, "Money");
+}
+
 static const pageserve_asks *menu_asks(void) {
     return &clubd_blocks_page.asks;
 }
@@ -257,5 +290,6 @@ CTEST_SUITE("page_screens_menu", {"a_try_shows_place_icon_title_and_words_of_the
             {"a_try_shows_a_new_page_in_the_menu", t_a_try_shows_a_new_page_in_the_menu},
             {"a_try_reads_what_its_own_blocks_ask_for", t_a_try_reads_what_its_own_blocks_ask_for},
             {"nobody_else_sees_the_menu_of_a_try", t_nobody_else_sees_the_menu_of_a_try},
+            {"a_try_opens_no_way_to_a_page_that_is_closed", t_a_try_opens_no_way_to_a_page_that_is_closed},
             {"looks_with_two_tries_and_none_step_in_turn", t_looks_with_two_tries_and_none_step_in_turn},
             {"a_keep_between_two_steps_of_an_open_try", t_a_keep_between_two_steps_of_an_open_try})
