@@ -139,7 +139,7 @@ void bench_event_starts(const uint8_t pub_id[CHANNELS_ID_BYTES], int64_t start_u
     bench_content_state.events[0].start_utc = start_utc;
 }
 
-const chan_sync_book *bench_book(void) {
+const chan_sync_book *chan_sync_bench_book(void) {
     return &bench_state.book;
 }
 
@@ -151,11 +151,11 @@ void bench_set_unknown_time(void) {
     bench_time_us = INT64_MIN;
 }
 
-bool bench_preset(const chan_sync_book *book) {
+bool chan_sync_bench_preset(const chan_sync_book *book) {
     return opened && evtest_kit_preset(&kit, "channels.sync", book, sizeof *book) == EVTEST_OK;
 }
 
-bool bench_refold(void) {
+bool chan_sync_bench_refold(void) {
     bool folded;
     memcpy(kept_pubs, bench_content_state.pubs, sizeof kept_pubs);
     folded = opened && evtest_kit_refold(&kit) == EVTEST_OK;
@@ -163,12 +163,12 @@ bool bench_refold(void) {
     return folded;
 }
 
-bool bench_fold(uint16_t kind, const void *payload, uint32_t len) {
+bool chan_sync_bench_fold(uint16_t kind, const void *payload, uint32_t len) {
     evtest_event event = {.kind = kind, .len = len, .payload = payload, .time_us = bench_time_us, .stored = true};
     return opened && evtest_kit_fold(&kit, &event) == EVTEST_OK;
 }
 
-bool bench_step(uint16_t kind, const void *payload, uint32_t len) {
+bool chan_sync_bench_step(uint16_t kind, const void *payload, uint32_t len) {
     evtest_event event = {.kind = kind, .len = len, .payload = payload, .time_us = bench_time_us, .stored = true};
     return opened && evtest_kit_step(&kit, &event) == EVTEST_OK;
 }
@@ -180,7 +180,7 @@ bool bench_leaves(uint8_t channel) {
     event.call = item->call;
     event.operation = item->operation;
     event.service = bench_state.book.channels[channel - 1u].service;
-    return bench_step(CHANNELS_OUTCALL_GO, &event, sizeof event);
+    return chan_sync_bench_step(CHANNELS_OUTCALL_GO, &event, sizeof event);
 }
 
 bool chan_sync_bench_start(uint64_t starts) {
@@ -195,7 +195,7 @@ bool bench_tick(uint32_t missed) {
     clock_tick tick = {.missed = missed, .at_s = bench_at_s, .asked_s = 0, .reserved = 0};
     bench_at_s += 1u + missed;
     if (bench_time_us != INT64_MIN) bench_time_us += (int64_t)(1u + missed) * BENCH_MICROS;
-    return bench_step(CHANNELS_CLOCK_TICK, &tick, sizeof tick);
+    return chan_sync_bench_step(CHANNELS_CLOCK_TICK, &tick, sizeof tick);
 }
 
 bool bench_tick_or_idle(uint32_t missed) {
@@ -223,7 +223,7 @@ bool bench_add_tokenless_channel(uint8_t channel, uint8_t service, uint8_t outco
     desc.flags = flags;
     memcpy(buf, &desc, sizeof desc);
     memcpy(buf + sizeof desc, "test", 4);
-    return bench_step(BENCH_CHANNEL_DESC_KIND, buf, sizeof buf);
+    return chan_sync_bench_step(BENCH_CHANNEL_DESC_KIND, buf, sizeof buf);
 }
 
 static bool bench_hold_token(uint8_t channel, uint8_t service) {
@@ -233,8 +233,8 @@ static bool bench_hold_token(uint8_t channel, uint8_t service) {
     int64_t now_us = bench_time_us;
     bool folded;
     bench_time_us = now_us - (int64_t)BENCH_TOKEN_AGE_S * BENCH_MICROS;
-    folded = bench_fold(CHANNELS_STARTED, &started, sizeof started);
-    folded = bench_fold(CHANNELS_ENDED, &ended, sizeof ended) && folded;
+    folded = chan_sync_bench_fold(CHANNELS_STARTED, &started, sizeof started);
+    folded = chan_sync_bench_fold(CHANNELS_ENDED, &ended, sizeof ended) && folded;
     bench_time_us = now_us;
     return folded;
 }
@@ -259,17 +259,17 @@ bool bench_add_mode_channel(uint8_t channel, uint8_t mode, uint8_t outcome_class
     desc.name_bytes = 4;
     memcpy(buf, &desc, sizeof desc);
     memcpy(buf + sizeof desc, "non1", 4);
-    return bench_step(BENCH_CHANNEL_DESC_KIND, buf, sizeof buf);
+    return chan_sync_bench_step(BENCH_CHANNEL_DESC_KIND, buf, sizeof buf);
 }
 
 bool bench_store_seen(uint8_t state) {
     const channels_store_seen event = {.at_utc = 1, .state = state};
-    return bench_step(CHANNELS_STORE_SEEN, &event, sizeof event);
+    return chan_sync_bench_step(CHANNELS_STORE_SEEN, &event, sizeof event);
 }
 
 bool bench_set_switch(uint8_t channel, uint8_t enabled) {
     channels_switch_set toggle = {.person = 42, .channel = channel, .enabled = enabled};
-    return bench_step(CHANNELS_SWITCH_SET, &toggle, sizeof toggle);
+    return chan_sync_bench_step(CHANNELS_SWITCH_SET, &toggle, sizeof toggle);
 }
 
 bool bench_set_channel_enabled(uint8_t channel, uint8_t enabled) {
@@ -283,7 +283,7 @@ bool bench_set_channel_enabled(uint8_t channel, uint8_t enabled) {
     set.name_bytes = 4;
     memcpy(buf, &set, sizeof set);
     memcpy(buf + sizeof set, "chan", 4);
-    return bench_step(BENCH_CHANNEL_SET_KIND, buf, sizeof buf);
+    return chan_sync_bench_step(BENCH_CHANNEL_SET_KIND, buf, sizeof buf);
 }
 
 bool bench_set_gap(uint8_t channel, uint32_t min_gap_s) {
@@ -293,13 +293,13 @@ bool bench_set_gap(uint8_t channel, uint32_t min_gap_s) {
     unsigned char buf[sizeof desc + 4];
     memcpy(buf, &desc, sizeof desc);
     memcpy(buf + sizeof desc, "test", 4);
-    return bench_step(BENCH_CHANNEL_DESC_KIND, buf, sizeof buf);
+    return chan_sync_bench_step(BENCH_CHANNEL_DESC_KIND, buf, sizeof buf);
 }
 
 bool bench_set_missed_limit(uint32_t limit_s) {
     editorial_missed_limit_set event = {.limit_s = limit_s};
     bench_content_state.last_look.missed_limit_s = limit_s;
-    return bench_step(BENCH_MISSED_LIMIT_KIND, &event, sizeof event);
+    return chan_sync_bench_step(BENCH_MISSED_LIMIT_KIND, &event, sizeof event);
 }
 
 posting_last_look_book *bench_last_look(void) {
@@ -343,7 +343,7 @@ bool bench_queue_pub(uint32_t pub_num, uint8_t channel, uint8_t mode) {
     if (posting_book_find_pub(bench_content_state.pubs, due.pub_id) >= POSTING_BOOK_PUBS) {
         bench_fill_message(bench_row_for(pub_num), pub_num, pub_num + 1000, channel);
     }
-    return bench_step(BENCH_PUB_DUE_KIND, &due, sizeof due);
+    return chan_sync_bench_step(BENCH_PUB_DUE_KIND, &due, sizeof due);
 }
 
 outcall_done bench_make_done(uint32_t call, uint8_t service, uint16_t operation, uint8_t outcome) {
@@ -364,7 +364,7 @@ outcall_done bench_done_with_arg(const outcall_done *base, const channels_done_a
 }
 
 bool bench_answer(const outcall_done *done) {
-    return bench_step(CHANNELS_OUTCALL_DONE, done, sizeof *done);
+    return chan_sync_bench_step(CHANNELS_OUTCALL_DONE, done, sizeof *done);
 }
 
 uint32_t chan_sync_bench_out_count(void) {

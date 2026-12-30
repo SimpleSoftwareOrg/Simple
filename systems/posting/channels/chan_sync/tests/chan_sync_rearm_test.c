@@ -61,7 +61,7 @@ static void t_chan_sync_rearm_rate_limited_clears_used(ctest_t *test) {
     chan_sync_rearm_capture(test, &next);
     chan_sync_rearm_next_send(test, &next);
     chan_sync_rearm_answer(test, &next, &reply);
-    CHECK_EQ_U64(test, chan_sync_channel_of(bench_book(), 1u)->refresh_used, 0u);
+    CHECK_EQ_U64(test, chan_sync_channel_of(chan_sync_bench_book(), 1u)->refresh_used, 0u);
 }
 
 static void t_chan_sync_rearm_local_refusal_keeps_used(ctest_t *test) {
@@ -72,7 +72,7 @@ static void t_chan_sync_rearm_local_refusal_keeps_used(ctest_t *test) {
     chan_sync_rearm_capture(test, &next);
     chan_sync_rearm_next_send(test, &next);
     chan_sync_rearm_answer(test, &next, &reply);
-    CHECK_EQ_U64(test, chan_sync_channel_of(bench_book(), 1u)->refresh_used, 1u);
+    CHECK_EQ_U64(test, chan_sync_channel_of(chan_sync_bench_book(), 1u)->refresh_used, 1u);
 }
 
 static void t_chan_sync_rearm_queue_busy_keeps_used(ctest_t *test) {
@@ -83,7 +83,7 @@ static void t_chan_sync_rearm_queue_busy_keeps_used(ctest_t *test) {
     chan_sync_rearm_capture(test, &next);
     chan_sync_rearm_next_send(test, &next);
     chan_sync_rearm_answer(test, &next, &reply);
-    CHECK_EQ_U64(test, chan_sync_channel_of(bench_book(), 1u)->refresh_used, 1u);
+    CHECK_EQ_U64(test, chan_sync_channel_of(chan_sync_bench_book(), 1u)->refresh_used, 1u);
 }
 
 CTEST_SUITE("chan_sync_rearm",
