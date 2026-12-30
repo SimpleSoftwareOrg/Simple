@@ -140,7 +140,7 @@ static void t_the_day_that_cannot_be_read_is_told(ctest_t *test) {
     CHECK(test, readable_again());
     catch_up();
     CHECK_EQ_U64(test, reqtime_days_unread(&reqtime_kit_times), 0);
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static void t_a_day_that_cannot_be_read_at_the_start_leaves_the_sums_not_known(ctest_t *test) {
