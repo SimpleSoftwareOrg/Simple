@@ -1,3 +1,4 @@
+#include "lib/base/core/parse.h"
 #include "systems/posting/editorial/lost_words/lost_words.h"
 
 #include "systems/posting/editorial/answer_words/answer_words.h"
@@ -105,25 +106,27 @@ static void lost_words_put_escaped(posting_view_buf *buf, const char *quote, siz
         unsigned char byte = (unsigned char)quote[index];
         char shown = quote[index];
         if (byte == '"') {
-            posting_view_buf_raw(buf, "\\\"", 2u);
+            posting_view_buf_cstr(buf, "\\\"");
         } else {
-            if (byte < 0x20u || byte == 0x7Fu) shown = ' ';
+            if (core_ascii_control(byte)) shown = ' ';
             posting_view_buf_raw(buf, &shown, 1u);
         }
     }
 }
 
-static size_t lost_words_rule_quote(const lost_words_rule *rule, char out[256]) {
+enum { LOST_WORDS_QUOTE_ROOM = 256 };
+
+static size_t lost_words_rule_quote(const lost_words_rule *rule, char out[LOST_WORDS_QUOTE_ROOM]) {
     answer_words_refusal refusal;
     if (rule == NULL || rule->text == NULL || rule->match_len == 0u) return 0u;
     if (rule->reason != POSTING_REASON_RESTRICTED_TERM && rule->reason != POSTING_REASON_FORBIDDEN_PRICE) return 0u;
     refusal = (answer_words_refusal){.text = {rule->text, rule->text_len}, .match_offset = rule->match_offset,
                                      .match_len = rule->match_len, .reason = rule->reason};
-    return answer_words_quote(&refusal, out, 256u);
+    return answer_words_quote(&refusal, out, LOST_WORDS_QUOTE_ROOM);
 }
 
 bool lost_words_rule_why(posting_view_buf *buf, const lost_words_rule *rule) {
-    char quoted[256];
+    char quoted[LOST_WORDS_QUOTE_ROOM];
     size_t len = lost_words_rule_quote(rule, quoted);
     size_t mark;
     if (buf == NULL || buf->overflow || len == 0u) return false;
@@ -140,7 +143,7 @@ bool lost_words_rule_why(posting_view_buf *buf, const lost_words_rule *rule) {
 }
 
 bool lost_words_rule_parts(posting_view_buf *buf, const lost_words_rule *rule) {
-    char quoted[256];
+    char quoted[LOST_WORDS_QUOTE_ROOM];
     size_t len = lost_words_rule_quote(rule, quoted);
     size_t mark;
     if (buf == NULL || buf->overflow || len == 0u) return false;

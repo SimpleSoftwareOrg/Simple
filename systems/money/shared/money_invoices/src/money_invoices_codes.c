@@ -3,7 +3,7 @@
 
 #include "systems/money/shared/money_invoices/src/money_invoices_part.h"
 
-enum { EIK_SHORT = 9, EIK_LONG = 13, BIC_SHORT = 8, BIC_LONG = 11, BIC_BANK_LETTERS = 4, IBAN_HEAD = 4 };
+enum { EIK_SHORT = 9, EIK_LONG = 13, BIC_SHORT = 8, BIC_LONG = 11, BIC_BANK_LETTERS = 4, IBAN_CHECK_AT = 2, IBAN_HEAD = 4 };
 
 static bool is_digit(char letter) {
     return letter >= '0' && letter <= '9';
@@ -30,7 +30,7 @@ static bool eik_shape(const char *text, size_t length) {
 
 static bool iban_shape(const char *text, size_t length) {
     if (length < MONEY_INVOICES_IBAN_MIN || length > INVOICES_IBAN_MAX) return false;
-    return is_upper(text[0]) && is_upper(text[1]) && is_digit(text[2]) && is_digit(text[3]) &&
+    return is_upper(text[0]) && is_upper(text[1]) && is_digit(text[IBAN_CHECK_AT]) && is_digit(text[IBAN_CHECK_AT + 1]) &&
            upper_or_digit(text, IBAN_HEAD, length);
 }
 

@@ -19,6 +19,8 @@ enum {
     DESK_SETUP_REASON_FULL = 6
 };
 
+enum { DESK_SETUP_REPLY_SPARE = 16, DESK_SETUP_REPLY_TEXT_MAX = DESK_SETUP_REPLY_BYTES - DESK_SETUP_REPLY_SPARE };
+
 typedef struct desk_setup_facts {
     const desk_setup_state *owners;
     const desk_ask_state *ask;

@@ -1,4 +1,5 @@
 #include "lib/fmt/deskplan/names/src/desknames_internal.h"
+#include "lib/fmt/jutf8/jutf8.h"
 
 typedef struct desknames_case_t {
     uint32_t first;
@@ -131,7 +132,7 @@ bool desknames_hides(core_str_t name) {
     size_t pos = 0;
     while (pos < name.len) {
         desknames_letter_t letter = desknames_letter(name, pos);
-        bool line_space = letter.code != ' ' && letter.code < 0x80u && desknames_is_space(letter.code);
+        bool line_space = letter.code != ' ' && letter.code < UTF8_ONE_BYTE_LIMIT && desknames_is_space(letter.code);
         if (line_space || desknames_is_unseen(name, pos, letter)) {
             return true;
         }

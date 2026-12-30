@@ -1,8 +1,11 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "lib/fmt/deskplan/address/deskaddress.h"
 #include "lib/fmt/deskplan/names/desknames.h"
 #include "lib/fmt/deskplan/src/deskplan_internal.h"
+
+enum { QUOTES = sizeof "\"\"" - 1 };
 
 bool deskplan_fail(deskplan_parser_t *parser, deskplan_rc reason, uint32_t col) {
     parser->err->reason = reason;
@@ -120,10 +123,10 @@ static bool deskplan_step_digit(unsigned char byte, uint32_t limit, uint32_t *ac
         return false;
     }
     uint32_t digit = (uint32_t)(byte - '0');
-    if (digit > limit || *acc > (limit - digit) / 10u) {
+    if (digit > limit || *acc > (limit - digit) / CORE_DECIMAL_BASE) {
         return false;
     }
-    *acc = *acc * 10u + digit;
+    *acc = *acc * CORE_DECIMAL_BASE + digit;
     return true;
 }
 
@@ -196,10 +199,10 @@ bool deskplan_check_path(deskplan_parser_t *parser, deskplan_span_t span, deskpl
 }
 
 bool deskplan_unquote(deskplan_parser_t *parser, deskplan_span_t span, deskplan_span_t *inner) {
-    if (span.len < 2u || span.ptr == NULL || span.ptr[0] != '"' || span.ptr[span.len - 1u] != '"') {
+    if (span.len < QUOTES || span.ptr == NULL || span.ptr[0] != '"' || span.ptr[span.len - 1u] != '"') {
         return deskplan_fail(parser, DESKPLAN_REFUSED_SYNTAX, span.col);
     }
-    *inner = (deskplan_span_t){span.ptr + 1u, span.len - 2u, span.col + 1u};
+    *inner = (deskplan_span_t){span.ptr + 1u, span.len - QUOTES, span.col + 1u};
     return true;
 }
 

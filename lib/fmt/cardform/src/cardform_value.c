@@ -1,7 +1,9 @@
 #include "lib/base/core/parse.h"
+#include "lib/base/core/units.h"
 #include "lib/fmt/cardform/src/cardform_internal.h"
 
 enum { SMALL_MOST = 9999, WHOLE_DIGITS = 15, PART_DIGITS = 6, MONTH_AT = 5, DAY_AT = 8, HOUR_AT = 11, MINUTE_AT = 14 };
+enum { PAIR_DIGITS = 2, MONTHS = 12, LONGEST_MONTH = 31 };
 
 static core_str_t rest_of(const cardform_scan *scan) {
     return (core_str_t){scan->line.ptr + scan->place, scan->line.len - scan->place};
@@ -67,7 +69,7 @@ static bool decimal_valid(core_str_t text) {
 
 static bool pair_within(core_str_t text, size_t place, uint64_t least, uint64_t most) {
     uint64_t number = 0;
-    return core_parse_u64((core_str_t){text.ptr + place, 2}, &number) && number >= least && number <= most;
+    return core_parse_u64((core_str_t){text.ptr + place, PAIR_DIGITS}, &number) && number >= least && number <= most;
 }
 
 static bool time_valid(core_str_t text) {
@@ -76,8 +78,8 @@ static bool time_valid(core_str_t text) {
     for (size_t place = 0; place < text.len; place++) {
         if (shape[place] == '0' ? !is_digit(sign_at(text, place)) : text.ptr[place] != shape[place]) return false;
     }
-    return pair_within(text, MONTH_AT, 1, 12) && pair_within(text, DAY_AT, 1, 31) && pair_within(text, HOUR_AT, 0, 23) &&
-           pair_within(text, MINUTE_AT, 0, 59);
+    return pair_within(text, MONTH_AT, 1, MONTHS) && pair_within(text, DAY_AT, 1, LONGEST_MONTH) && pair_within(text, HOUR_AT, 0, CORE_HOURS_PER_DAY - 1) &&
+           pair_within(text, MINUTE_AT, 0, CORE_MINUTES_PER_HOUR - 1);
 }
 
 static bool read_quote(cardform_scan *scan, cardform_line *line, cardform_type type) {

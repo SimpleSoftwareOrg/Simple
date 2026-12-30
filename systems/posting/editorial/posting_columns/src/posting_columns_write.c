@@ -3,22 +3,12 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/hex.h"
 #include "systems/posting/editorial/posting_columns/src/posting_columns_internal.h"
 
 enum {
-    POSTING_COLUMNS_NIBBLE_BITS = 4,
-    POSTING_COLUMNS_NIBBLE_MASK = 0x0F,
     POSTING_COLUMNS_OPEN_ROOM = 40
 };
-
-static void posting_columns_hex_encode(const uint8_t value[POSTING_COLUMNS_ID_BYTES],
-                                       char hex[POSTING_COLUMNS_ID_HEX_BYTES]) {
-    static const char digits[] = "0123456789abcdef";
-    for (size_t index = 0; index < POSTING_COLUMNS_ID_BYTES; index++) {
-        hex[index * 2u] = digits[(value[index] >> POSTING_COLUMNS_NIBBLE_BITS) & POSTING_COLUMNS_NIBBLE_MASK];
-        hex[index * 2u + 1u] = digits[value[index] & POSTING_COLUMNS_NIBBLE_MASK];
-    }
-}
 
 static void posting_columns_put_id(rows *builder, uint8_t key, uint8_t present,
                                    const uint8_t value[POSTING_COLUMNS_ID_BYTES]) {
@@ -26,7 +16,7 @@ static void posting_columns_put_id(rows *builder, uint8_t key, uint8_t present,
     if (present == 0u) {
         return;
     }
-    posting_columns_hex_encode(value, hex);
+    core_hex_write(hex, value, POSTING_COLUMNS_ID_BYTES);
     rows_text(builder, key, (core_str_t){hex, sizeof hex});
 }
 
@@ -39,7 +29,7 @@ static void posting_columns_put_open_post(rows *builder, uint8_t present,
         return;
     }
     memcpy(link, prefix, prefix_len);
-    posting_columns_hex_encode(post_id, link + prefix_len);
+    core_hex_write(link + prefix_len, post_id, POSTING_COLUMNS_ID_BYTES);
     rows_text(builder, POSTING_COLUMNS_KEY_OPEN, (core_str_t){link, prefix_len + POSTING_COLUMNS_ID_HEX_BYTES});
 }
 

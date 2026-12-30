@@ -1,5 +1,6 @@
 #include <stdint.h>
 
+#include "lib/fmt/jutf8/jutf8.h"
 #include "systems/posting/shared/posting_utf8/posting_utf8.h"
 
 typedef struct utf8_range {
@@ -15,37 +16,8 @@ static const utf8_range UTF8_UNSEEN[] = {
     {0x1D173u, 0x1D17Au}, {0xE0000u, 0xE0FFFu}
 };
 
-static size_t utf8_two(const unsigned char *bytes, size_t len, size_t offset) {
-    return offset + 2u <= len && (bytes[offset + 1u] & 0xC0u) == 0x80u ? 2u : 0u;
-}
-
-static size_t utf8_three(const unsigned char *bytes, size_t len, size_t offset) {
-    unsigned char lead = bytes[offset];
-    unsigned char second;
-    if (offset + 3u > len) return 0u;
-    second = bytes[offset + 1u];
-    if ((lead == 0xE0u && second < 0xA0u) || (lead == 0xEDu && second > 0x9Fu)) return 0u;
-    if ((second & 0xC0u) != 0x80u || (bytes[offset + 2u] & 0xC0u) != 0x80u) return 0u;
-    return 3u;
-}
-
-static size_t utf8_four(const unsigned char *bytes, size_t len, size_t offset) {
-    unsigned char lead = bytes[offset];
-    unsigned char second;
-    if (offset + 4u > len) return 0u;
-    second = bytes[offset + 1u];
-    if ((lead == 0xF0u && second < 0x90u) || (lead == 0xF4u && second > 0x8Fu)) return 0u;
-    if ((second & 0xC0u) != 0x80u || (bytes[offset + 2u] & 0xC0u) != 0x80u) return 0u;
-    return (bytes[offset + 3u] & 0xC0u) == 0x80u ? 4u : 0u;
-}
-
-static size_t utf8_step(const unsigned char *bytes, size_t len, size_t offset) {
-    unsigned char lead = bytes[offset];
-    if (lead < 0x80u) return 1u;
-    if (lead >= 0xC2u && lead <= 0xDFu) return utf8_two(bytes, len, offset);
-    if (lead >= 0xE0u && lead <= 0xEFu) return utf8_three(bytes, len, offset);
-    if (lead >= 0xF0u && lead <= 0xF4u) return utf8_four(bytes, len, offset);
-    return 0u;
+static size_t utf8_step(const unsigned char *bytes, size_t len) {
+    return bytes[0] < UTF8_ONE_BYTE_LIMIT ? 1u : json_utf8_seq_len(bytes, len);
 }
 
 size_t posting_utf8_prefix(const char *bytes, size_t len, size_t limit) {
@@ -54,18 +26,11 @@ size_t posting_utf8_prefix(const char *bytes, size_t len, size_t limit) {
     size_t offset = 0;
     if (bytes == NULL || bound == 0) return 0;
     while (offset < bound) {
-        size_t width = utf8_step(raw, bound, offset);
+        size_t width = utf8_step(raw + offset, bound - offset);
         if (width == 0 || raw[offset] == 0) break;
         offset += width;
     }
     return offset;
-}
-
-static uint32_t utf8_code(const unsigned char *bytes, size_t width) {
-    static const uint32_t lead_bits[5] = {0u, 0x7Fu, 0x1Fu, 0x0Fu, 0x07u};
-    uint32_t code = bytes[0] & lead_bits[width];
-    for (size_t index = 1u; index < width; index++) code = (code << 6) | (bytes[index] & 0x3Fu);
-    return code;
 }
 
 static bool utf8_unseen(uint32_t code) {
@@ -80,8 +45,8 @@ bool posting_utf8_says_something(const char *bytes, size_t len) {
     size_t offset = 0;
     if (bytes == NULL) return false;
     while (offset < len) {
-        size_t width = utf8_step(raw, len, offset);
-        if (width == 0u || !utf8_unseen(utf8_code(raw + offset, width))) return true;
+        size_t width = utf8_step(raw + offset, len - offset);
+        if (width == 0u || !utf8_unseen(json_utf8_character(raw + offset, width))) return true;
         offset += width;
     }
     return false;

@@ -22,6 +22,7 @@ Every address needs an owner who is signed in through Cloudflare Access for this
 
 The writer gets the caller, the run and, for each rule, the key's facts. It never gets a value.
 It runs on the driver's thread, keeps nothing after it returns, and writes into the connection's text room (32,767 bytes), wiped like the list's.
+`view.room` (`KEYSERVE_ROOM_BYTES`, aligned to 16) is the driver's memory for the writer to work in. It is the writer's during one call; what lies in it before is not defined.
 Without a writer the screen addresses, and without a shell `shell.js`, answer 404.
 A writer that returns false, a text that does not fit, or a key book that cannot be read gives 503 with `{}`: no part of the text is sent.
 Reading has no rate limit; the limits count changes.

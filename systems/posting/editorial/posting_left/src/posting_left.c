@@ -34,12 +34,7 @@ static void view_left_write_u16(unsigned char *work, size_t offset, uint32_t val
 }
 
 static uint32_t view_left_hash(const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    uint32_t part[4];
-    uint32_t mixed;
-    memcpy(part, post_id, sizeof part);
-    mixed = part[0] ^ (part[1] * 0x9E3779B1u) ^ (part[2] * 0x85EBCA77u) ^ (part[3] * 0xC2B2AE3Du);
-    mixed ^= mixed >> 16u;
-    return mixed & VIEW_LEFT_MAP_MASK;
+    return posting_page_id_mix(post_id) & VIEW_LEFT_MAP_MASK;
 }
 
 static bool view_left_is_taken_back(const posting_content_post *post) {
@@ -51,7 +46,7 @@ static uint32_t view_left_map_find(const posting_content_state *content, const u
     uint32_t bucket = view_left_hash(post_id);
     *found = false;
     for (uint32_t step = 0u; step < VIEW_LEFT_MAP_SLOTS; step++) {
-        uint16_t entry = view_left_read_u16(work, VIEW_LEFT_MAP_OFF + (size_t)bucket * 2u);
+        uint16_t entry = view_left_read_u16(work, VIEW_LEFT_MAP_OFF + (size_t)bucket * sizeof(uint16_t));
         if (entry == 0u) return bucket;
         if (entry <= POSTING_CONTENT_POSTS_CAP && memcmp(content->posts[entry - 1u].post_id, post_id, EDITORIAL_ID_BYTES) == 0) {
             *found = true;
@@ -69,7 +64,7 @@ static void view_left_index_posts(const posting_content_state *content, unsigned
         if (content->posts[slot].used == 0u) continue;
         bucket = view_left_map_find(content, work, content->posts[slot].post_id, &found);
         if (!found && bucket < VIEW_LEFT_MAP_SLOTS) {
-            view_left_write_u16(work, VIEW_LEFT_MAP_OFF + (size_t)bucket * 2u, slot + 1u);
+            view_left_write_u16(work, VIEW_LEFT_MAP_OFF + (size_t)bucket * sizeof(uint16_t), slot + 1u);
         }
     }
 }
@@ -86,10 +81,10 @@ static void view_left_store_best(const posting_content_state *content, unsigned 
                                  uint32_t post_slot, uint32_t pub_slot) {
     const posting_content_pub *pub = &content->pubs[pub_slot];
     const uint8_t out = view_left_live_out(pub);
-    const uint16_t prev = view_left_read_u16(work, VIEW_LEFT_PUB_OFF + (size_t)post_slot * 2u);
+    const uint16_t prev = view_left_read_u16(work, VIEW_LEFT_PUB_OFF + (size_t)post_slot * sizeof(uint16_t));
     const uint8_t prev_out = work[VIEW_LEFT_OUT_OFF + post_slot];
     if (prev != 0u && (out < prev_out || (out == prev_out && pub->revision <= content->pubs[prev - 1u].revision))) return;
-    view_left_write_u16(work, VIEW_LEFT_PUB_OFF + (size_t)post_slot * 2u, pub_slot + 1u);
+    view_left_write_u16(work, VIEW_LEFT_PUB_OFF + (size_t)post_slot * sizeof(uint16_t), pub_slot + 1u);
     work[VIEW_LEFT_OUT_OFF + post_slot] = out;
 }
 
@@ -97,7 +92,7 @@ static uint32_t view_left_post_slot(const posting_content_state *content, const 
     bool found = false;
     const uint32_t bucket = view_left_map_find(content, work, post_id, &found);
     if (!found || bucket >= VIEW_LEFT_MAP_SLOTS) return POSTING_CONTENT_POSTS_CAP;
-    return (uint32_t)(view_left_read_u16(work, VIEW_LEFT_MAP_OFF + (size_t)bucket * 2u) - 1u);
+    return (uint32_t)(view_left_read_u16(work, VIEW_LEFT_MAP_OFF + (size_t)bucket * sizeof(uint16_t)) - 1u);
 }
 
 static uint32_t view_left_call_bits(const posting_content_pub *pub, bool is_online) {
@@ -124,7 +119,7 @@ static void view_left_weigh_pub(const posting_content_state *content, unsigned c
 static uint8_t view_left_message(const posting_sheets_viewer *viewer, const unsigned char *work, uint32_t slot,
                                  bool needed) {
     const posting_content_state *content = viewer->goes.content;
-    const uint16_t pub_mark = view_left_read_u16(work, VIEW_LEFT_PUB_OFF + (size_t)slot * 2u);
+    const uint16_t pub_mark = view_left_read_u16(work, VIEW_LEFT_PUB_OFF + (size_t)slot * sizeof(uint16_t));
     if (!needed || pub_mark == 0u || pub_mark > POSTING_CONTENT_PUBS_CAP) return POSTING_COLUMNS_STATE_NONE;
     return posting_sheets_state_of_pub(content, &content->pubs[pub_mark - 1u], work[VIEW_LEFT_OUT_OFF + slot], viewer);
 }

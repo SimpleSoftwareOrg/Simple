@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/posting/editorial/form_setup/src/form_setup_internal.h"
 #include "systems/posting/editorial/posting_values/posting_values.h"
 
@@ -36,11 +37,11 @@ static const char *form_setup_shape(form_setup_run *run, editorial_route_form_se
     if (refusal == NULL) refusal = form_setup_switch(run, form);
     if (refusal != NULL) return refusal;
     if (form->enabled == 0u) {
-        return form_setup_only(run, REMOVE_KEYS, 4u)
+        return form_setup_only(run, REMOVE_KEYS, sizeof REMOVE_KEYS / sizeof REMOVE_KEYS[0])
                    ? NULL
                    : "Refused: enabled false removes the form; give only route_id and channel with it.\n";
     }
-    if (!form_setup_only(run, FORM_KEYS, 10u)) {
+    if (!form_setup_only(run, FORM_KEYS, sizeof FORM_KEYS / sizeof FORM_KEYS[0])) {
         return "Refused: route_form takes only route_id, channel, enabled, parts, date_style, lang_two, "
                "text_max_chars, image_max and variants.\n";
     }
@@ -63,7 +64,7 @@ static void form_setup_answer(form_setup_run *run, const editorial_route_form_se
 
 static void form_setup_say_ahead(form_setup_run *run, const editorial_route_form_set *form) {
     posting_route_form next;
-    drafting_outlook look = {.state = run->drafting, .content = run->content, .form = &next, .now_utc = run->now_us / 1000000};
+    drafting_outlook look = {.state = run->drafting, .content = run->content, .form = &next, .now_utc = run->now_us / CORE_MICROS_PER_SECOND};
     drafting_ahead ahead;
     memcpy(&next, form, sizeof next);
     ahead = drafting_look_ahead(&look);

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/post_names/post_names.h"
 #include "systems/posting/editorial/posting_setup/src/posting_setup_switch.h"
@@ -18,7 +19,7 @@ typedef struct posting_setup_switch_due {
 
 static bool has_begun(const posting_setup_switch *facts, const posts_entry *entry) {
     const int64_t start = posting_phase_start_of(entry->event_id, entry->event_start_utc);
-    return posting_phase_of(start, 0, facts->now_us / 1000000) != POSTING_PHASE_AHEAD;
+    return posting_phase_of(start, 0, facts->now_us / CORE_MICROS_PER_SECOND) != POSTING_PHASE_AHEAD;
 }
 
 static posting_setup_switch_due due_of(const posting_setup_switch *facts, const posts_entry *entry) {
@@ -28,7 +29,8 @@ static posting_setup_switch_due due_of(const posting_setup_switch *facts, const 
     if (entry->channel != facts->channel) return due;
     if (entry->state != EDITORIAL_POST_APPROVED_STATE && entry->state != EDITORIAL_POST_SCHEDULED_STATE) return due;
     if (pub != NULL) return (posting_setup_switch_due){.due_utc = pub->due_utc, .stay = channel_side_stay_of(pub)};
-    if (plan == NULL || !schedule_due_utc(facts->from->schedule, entry->post_id, &due.due_utc) || due.due_utc > facts->now_us / 1000000) return due;
+    if (plan == NULL || !schedule_due_utc(facts->from->schedule, entry->post_id, &due.due_utc) ||
+        due.due_utc > facts->now_us / CORE_MICROS_PER_SECOND) return due;
     due.stay = has_begun(facts, entry) ? CHANNEL_SIDE_LATE_BEGUN : CHANNEL_SIDE_LATE;
     return due;
 }

@@ -37,9 +37,11 @@ static bool is_ignored_above(shfind_run *run) {
     return false;
 }
 
+enum { DOUBLE_SLASH = sizeof "//" - 1 };
+
 void shfind_walk_begin(shfind_run *run, core_str_t start) {
     shfind_walk *walk = &run->walk;
-    bool doubled = start.len > 1 && start.ptr[start.len - 1u] == '/' && start.ptr[start.len - 2u] == '/';
+    bool doubled = start.len > 1 && start.ptr[start.len - 1u] == '/' && start.ptr[start.len - DOUBLE_SLASH] == '/';
     run->shown_length = 0;
     if (doubled || !show(run, start) || is_ignored_above(run)) run->not_ours = true;
     walk->active = true;

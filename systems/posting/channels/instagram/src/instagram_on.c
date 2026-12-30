@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/posting/channels/instagram/src/instagram_glue.h"
 
 static instagram_request_work *req_work_of(ev_out *out) {
@@ -202,7 +203,7 @@ static void save_call_slot(instagram_call_record *slot, const ev_head *head, con
                            const channels_call_arg *arg) {
     memset(slot, 0, sizeof *slot);
     slot->go_seq = head->seq;
-    slot->start_utc = ev_time_known(head) ? head->time_us / 1000000 : 0;
+    slot->start_utc = ev_time_known(head) ? head->time_us / CORE_MICROS_PER_SECOND : 0;
     memcpy(slot->pub_id, arg->pub_id, CHANNELS_ID_BYTES);
     slot->call = event->call;
     slot->operation = event->operation;

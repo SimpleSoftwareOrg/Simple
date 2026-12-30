@@ -22,6 +22,8 @@ enum {
     TELEGRAM_SEND_TAIL_BYTES = 512,
     TELEGRAM_SEND_PREIMAGE_BYTES = 64,
     TELEGRAM_SEND_JSON_DEPTH = 64,
+    TELEGRAM_SEND_SAID_OK = 1,
+    TELEGRAM_SEND_SAID_NOT_OK = 2,
     TELEGRAM_SEND_HTTP_OK = 200,
     TELEGRAM_SEND_HTTP_BAD_REQUEST = 400,
     TELEGRAM_SEND_HTTP_UNAUTHORIZED = 401,
@@ -73,7 +75,7 @@ __attribute__((warn_unused_result)) bool telegram_send_go_arg_matches(const tele
 void telegram_send_bump(uint32_t *counter);
 __attribute__((warn_unused_result)) uint32_t telegram_send_next_call(uint32_t current_call);
 __attribute__((warn_unused_result)) uint32_t telegram_send_clamp_retry(uint32_t first, uint32_t second);
-__attribute__((warn_unused_result)) uint32_t telegram_send_find_slot_reply(const telegram_send_book *book, const uint8_t reply_id[16]);
+__attribute__((warn_unused_result)) uint32_t telegram_send_find_slot_reply(const telegram_send_book *book, const uint8_t reply_id[SOURCES_REPLY_ID_BYTES]);
 __attribute__((warn_unused_result)) uint32_t telegram_send_find_slot_call(const telegram_send_book *book, uint32_t call);
 __attribute__((warn_unused_result)) uint32_t telegram_send_find_slot_go(const telegram_send_book *book, uint64_t go_seq);
 __attribute__((warn_unused_result)) uint32_t telegram_send_find_free_slot(const telegram_send_book *book);

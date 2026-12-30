@@ -82,7 +82,7 @@ static bool read_new(costs_ask_work *work, core_str_t *name) {
 void costs_ask_add(costs_ask_work *work) {
     static const char *const names[] = {"name", "how", "result", "confirm", "seen"};
     core_str_t name = {0};
-    if (!costs_ask_known(work, names, 5) || !read_new(work, &name) || !name_free(work, name, 0)) return;
+    if (!costs_ask_known(work, names, sizeof names / sizeof names[0]) || !read_new(work, &name) || !name_free(work, name, 0)) return;
     if (!costs_ask_room(work, work->input->book->n_lines, COSTS_LINES_CAP, 1)) return;
     describe_new(work, name, &work->plan->added);
     if (costs_ask_settle(work, work->input->book->last_fact)) write_new(work, name);
@@ -117,7 +117,7 @@ void costs_ask_rename(costs_ask_work *work) {
     static const char *const names[] = {"line", "name", "confirm", "seen"};
     core_str_t name = {0};
     uint32_t line = 0;
-    if (!costs_ask_known(work, names, 4)) return;
+    if (!costs_ask_known(work, names, sizeof names / sizeof names[0])) return;
     line = costs_ask_line(work, "line");
     if (line == 0 || !read_renamed(work, line, &name)) return;
     if (core_str_eq(costs_words_name(work->input->book, line), name)) {

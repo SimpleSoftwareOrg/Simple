@@ -100,7 +100,7 @@ __attribute__((warn_unused_result)) bool hooks_send_route_valid(uint16_t service
 __attribute__((warn_unused_result)) bool hooks_send_want_arg_matches(const hooks_send_item *item, const outcall_want *event);
 __attribute__((warn_unused_result)) bool hooks_send_go_arg_matches(const hooks_send_item *item, const outcall_go *event);
 __attribute__((warn_unused_result)) bool hooks_send_window_closed(const hooks_send_item *item, const ev_head *head);
-__attribute__((warn_unused_result)) uint32_t hooks_send_find_slot_reply(const hooks_send_book *book, const uint8_t reply_id[16]);
+__attribute__((warn_unused_result)) uint32_t hooks_send_find_slot_reply(const hooks_send_book *book, const uint8_t reply_id[SOURCES_REPLY_ID_BYTES]);
 __attribute__((warn_unused_result)) uint32_t hooks_send_find_slot_call(const hooks_send_book *book, uint32_t call);
 __attribute__((warn_unused_result)) uint32_t hooks_send_find_slot_go(const hooks_send_book *book, uint64_t go_seq);
 __attribute__((warn_unused_result)) uint32_t hooks_send_find_free_slot(const hooks_send_book *book);

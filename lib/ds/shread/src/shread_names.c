@@ -28,12 +28,14 @@ static size_t operand_count(const shread_run *run) {
     return operands.given;
 }
 
+enum { NAME_ALONE = 1, NAME_AND_ENDING = 2, WORD_BEHIND_FIRST = 2 };
+
 bool shread_base_ready(shread_run *run) {
     size_t count = operand_count(run);
-    for (size_t index = 2; index < run->call.count; index++) {
+    for (size_t index = WORD_BEHIND_FIRST; index < run->call.count; index++) {
         if (shread_is(run->call.words[index], "--")) return false;
     }
-    return count == 1 || count == 2;
+    return count == NAME_ALONE || count == NAME_AND_ENDING;
 }
 
 void shread_base_step(shread_run *run) {
@@ -96,7 +98,7 @@ static void put_format(shread_run *run) {
     if (sign[1] == 's') shread_put_number(run, shread_size(run->spot.row), 0);
     if (sign[1] == 'n') shread_put(run, run->name);
     if (sign[1] == '%') shread_put_word(run, "%");
-    run->mark += plain + 2u;
+    run->mark += plain + SHREAD_FORMAT_SIGN;
 }
 
 void shread_stat_step(shread_run *run) {

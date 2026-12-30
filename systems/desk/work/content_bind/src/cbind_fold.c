@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/fmt/httpdef/httpdef.h"
 #include "systems/desk/work/content_bind/src/cbind_internal.h"
 
 static bool cbind_images_valid(const unsigned char *tail, uint8_t count) {
@@ -7,7 +8,7 @@ static bool cbind_images_valid(const unsigned char *tail, uint8_t count) {
     for (uint8_t idx = 0u; idx < count; idx++) {
         memcpy(&ref, tail + (size_t)idx * WORK_CLUB_IMAGE_REF_BYTES, sizeof ref);
         if (ref.byte_len > WORK_CONTENT_IMAGE_BYTES_MAX) return false;
-        if (ref.reserved[0] != 0u || ref.reserved[1] != 0u || ref.reserved[2] != 0u || ref.reserved[3] != 0u) return false;
+        if (!cbind_all_zero(ref.reserved, sizeof ref.reserved)) return false;
     }
     return true;
 }
@@ -162,7 +163,7 @@ void content_bind_state_on_job_content(content_bind_state *state, const ev_head 
 static bool cbind_answered_ok(const content_bind_state *state, const outcall_answered_headers *event) {
     return state != NULL && state->has_job != 0u && state->call_in_flight != 0u &&
            event->go_seq == state->active_go_seq && event->outcome == OUTCALL_OUTCOME_OK &&
-           event->status == 200u && event->in_blob != 0u;
+           event->status == HTTP_STATUS_OK && event->in_blob != 0u;
 }
 
 static void cbind_store_text_envelope(content_bind_state *state, const outcall_answered_headers *event) {

@@ -47,9 +47,11 @@ static text_time_number read_number(core_str_t text, size_t offset, uint32_t mos
 }
 
 static bool starts_alone(core_str_t text, size_t offset) {
+    size_t before = 0u;
     if (offset == 0) return true;
-    if (is_digit(byte_at(text, offset - 1u))) return false;
-    return !is_mark(byte_at(text, offset - 1u)) || offset < 2u || !is_digit(byte_at(text, offset - 2u));
+    before = offset - 1u;
+    if (is_digit(byte_at(text, before))) return false;
+    return !is_mark(byte_at(text, before)) || before == 0u || !is_digit(byte_at(text, before - 1u));
 }
 
 static bool ends_alone(core_str_t text, size_t offset) {
@@ -69,8 +71,8 @@ static bool read_pair(core_str_t text, size_t offset, text_time_pair *pair) {
 
 static bool hour_word_follows(core_str_t text, size_t offset) {
     size_t next = byte_at(text, offset) == ' ' ? offset + 1u : offset;
-    if (byte_at(text, next) == 'h') return true;
-    return byte_at(text, next) == 0xD1u && byte_at(text, next + 1u) == 0x87u;
+    if (next >= text.len) return false;
+    return text.ptr[next] == 'h' || core_str_starts_with((core_str_t){text.ptr + next, text.len - next}, core_str_from_cstr("\xD1\x87"));
 }
 
 static bool is_old_clock(core_str_t text, const text_time_pair *pair, const post_local_date *old_date) {

@@ -1,6 +1,8 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "lib/ds/shrun/src/shrun_internal.h"
+#include "lib/fmt/jutf8/jutf8.h"
 
 static uint8_t byte_at(const shrun_said *said, size_t place) {
     if (place < said->output.len) return (uint8_t)said->output.ptr[place];
@@ -12,9 +14,9 @@ static size_t find_end(const shrun_said *said) {
     for (size_t place = SHRUN_SIDE; place >= limit; place--) {
         if (byte_at(said, place - 1u) == '\n') return place;
     }
-    for (size_t step = 0; step < 4u; step++) {
+    for (size_t step = 0; step < UTF8_MAX_LENGTH; step++) {
         size_t place = SHRUN_SIDE - step;
-        if ((byte_at(said, place) & 0xC0u) != 0x80u) return place;
+        if ((byte_at(said, place) & ~UTF8_CONTINUATION_MASK) != UTF8_CONTINUATION) return place;
     }
     return SHRUN_SIDE;
 }
@@ -25,9 +27,9 @@ static size_t find_begin(const shrun_said *said, size_t total) {
     for (size_t place = start; place < limit; place++) {
         if (byte_at(said, place) == '\n') return place + 1u;
     }
-    for (size_t step = 0; step < 4u; step++) {
+    for (size_t step = 0; step < UTF8_MAX_LENGTH; step++) {
         size_t place = start + step;
-        if ((byte_at(said, place) & 0xC0u) != 0x80u) return place;
+        if ((byte_at(said, place) & ~UTF8_CONTINUATION_MASK) != UTF8_CONTINUATION) return place;
     }
     return start;
 }
@@ -61,9 +63,9 @@ static void emit_number(shrun_text *into, size_t value) {
     char digits[SHRUN_DIGITS_ROOM];
     size_t count = 0;
     do {
-        digits[count] = table[value % 10u];
+        digits[count] = table[value % CORE_DECIMAL_BASE];
         count++;
-        value /= 10u;
+        value /= CORE_DECIMAL_BASE;
     } while (value != 0);
     while (count > 0) {
         count--;
@@ -88,6 +90,7 @@ static void emit_how(const shrun_said *said, shrun_text *into, size_t end, size_
 static void emit_mark(const shrun_said *said, shrun_text *into, size_t end, size_t begin) {
     static const char bytes_word[] = " bytes and ";
     static const char lines_word[] = " lines left out here; ";
+    static const char end_word[] = "]\n";
     size_t left = begin - end;
     emit_bytes(into, "[", 1);
     emit_number(into, left);
@@ -95,7 +98,7 @@ static void emit_mark(const shrun_said *said, shrun_text *into, size_t end, size
     emit_number(into, count_lines(said, end, begin));
     emit_bytes(into, lines_word, sizeof lines_word - 1u);
     emit_how(said, into, end, left);
-    emit_bytes(into, "]\n", 2);
+    emit_bytes(into, end_word, sizeof end_word - 1u);
 }
 
 void shrun_show(const shrun_said *said, shrun_text *into) {

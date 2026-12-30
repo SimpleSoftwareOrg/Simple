@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/fmt/pagetree/src/pagetree_internal.h"
 
 enum {
@@ -64,7 +65,7 @@ static bool pagetree_url_header_bytes_ok(core_str_t url) {
     }
     for (size_t index = 0u; index < url.len; index++) {
         unsigned char byte = (unsigned char)url.ptr[index];
-        if (byte <= 0x20u || byte == 0x7Fu) {
+        if (byte <= ' ' || byte == CORE_ASCII_DELETE) {
             return false;
         }
     }

@@ -7,6 +7,15 @@
 
 #include "systems/posting/editorial/text_rules/text_rules.h"
 
+enum {
+    TEXT_RULES_DAY_DIGITS_MAX = 2,
+    TEXT_RULES_MONTH_DIGITS_MAX = 2,
+    TEXT_RULES_YEAR_DIGITS = 4,
+    TEXT_RULES_SHORT_YEAR_DIGITS = 2,
+    TEXT_RULES_DAY_LAST = 31,
+    TEXT_RULES_MONTH_LAST = 12
+};
+
 typedef enum text_rules_sign_kind {
     TEXT_RULES_SIGN_OTHER = 0,
     TEXT_RULES_SIGN_HARD_SPACE = 1,

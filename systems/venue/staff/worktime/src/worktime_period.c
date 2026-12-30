@@ -39,11 +39,8 @@ int32_t worktime_norm_minutes(const staff_contract *contract, int32_t from_day, 
 }
 
 static int32_t month_index(int32_t day) {
-    int32_t year;
-    int32_t month;
-    int32_t day_of_month;
-    worktime_civil_of(day, &year, &month, &day_of_month);
-    return year * MONTHS_PER_YEAR + month - 1;
+    eutime_date date = eutime_date_of_day(day);
+    return date.year * MONTHS_PER_YEAR + date.month - 1;
 }
 
 static int32_t first_of_month_index(int32_t index) {

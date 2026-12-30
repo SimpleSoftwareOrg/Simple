@@ -9,6 +9,8 @@
 
 enum { ROWEDIT_HAS_KEY = 1u, ROWEDIT_HAS_OLD = 2u, ROWEDIT_HAS_NEW = 4u };
 
+enum { ROWEDIT_BREAK_BEFORE, ROWEDIT_NEW_ROW, ROWEDIT_BREAK_BEHIND };
+
 core_str_t rowedit_part(core_str_t text, size_t from, size_t to) {
     return from < to ? (core_str_t){text.ptr + from, to - from} : (core_str_t){NULL, 0u};
 }
@@ -56,9 +58,9 @@ static rowedit_answer rowedit_plan_end(core_str_t text, const rowedit_row *row, 
     }
     plan->from = text.len;
     plan->to = text.len;
-    plan->piece[0] = core_str_from_cstr(text.len == 0u || text.ptr[text.len - 1u] == '\n' ? "" : "\n");
-    plan->piece[1] = row->new_text;
-    plan->piece[2] = core_str_from_cstr("\n");
+    plan->piece[ROWEDIT_BREAK_BEFORE] = core_str_from_cstr(text.len == 0u || text.ptr[text.len - 1u] == '\n' ? "" : "\n");
+    plan->piece[ROWEDIT_NEW_ROW] = row->new_text;
+    plan->piece[ROWEDIT_BREAK_BEHIND] = core_str_from_cstr("\n");
     return (rowedit_answer){ROWEDIT_CHANGED, 0u};
 }
 
