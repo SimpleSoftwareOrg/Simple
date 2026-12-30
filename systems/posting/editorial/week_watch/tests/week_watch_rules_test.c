@@ -15,12 +15,13 @@ static const int64_t WEEK_RULES_NOW_US = INT64_C(1800230400) * 1000000;
 static week_watch_state week_rules_state;
 static uint64_t week_rules_source;
 
-static void week_rules_id(uint8_t num, uint8_t out[WEEK_WATCH_ID_BYTES]) {
+static void week_rules_id(uint16_t num, uint8_t out[WEEK_WATCH_ID_BYTES]) {
     memset(out, 0, WEEK_WATCH_ID_BYTES);
-    out[0] = num;
+    out[0] = (uint8_t)(num & UINT8_MAX);
+    out[1] = (uint8_t)(num >> 8);
 }
 
-static void week_rules_core(uint8_t num, int64_t start_utc, int64_t end_utc, uint8_t status) {
+static void week_rules_core(uint16_t num, int64_t start_utc, int64_t end_utc, uint8_t status) {
     week_watch_event core = {.start_utc = start_utc, .end_utc = end_utc, .status = status, .brand = 1u};
     week_rules_id(num, core.event_id);
     week_rules_source += 1u;
@@ -29,7 +30,7 @@ static void week_rules_core(uint8_t num, int64_t start_utc, int64_t end_utc, uin
     week_watch_event_core(&week_rules_state, &fact, &core);
 }
 
-static void week_rules_name(uint8_t num, const char *name, uint32_t len) {
+static void week_rules_name(uint16_t num, const char *name, uint32_t len) {
     uint8_t event_id[WEEK_WATCH_ID_BYTES];
     week_rules_id(num, event_id);
     week_rules_source += 1u;
@@ -38,7 +39,7 @@ static void week_rules_name(uint8_t num, const char *name, uint32_t len) {
     week_watch_event_name(&week_rules_state, &fact, name, len);
 }
 
-static void week_rules_remove(uint8_t num) {
+static void week_rules_remove(uint16_t num) {
     uint8_t event_id[WEEK_WATCH_ID_BYTES];
     week_rules_id(num, event_id);
     week_rules_source += 1u;
@@ -47,7 +48,7 @@ static void week_rules_remove(uint8_t num) {
     week_watch_event_removed(&week_rules_state, &fact);
 }
 
-static const week_watch_event *week_rules_find(uint8_t num) {
+static const week_watch_event *week_rules_find(uint16_t num) {
     uint8_t event_id[WEEK_WATCH_ID_BYTES];
     week_rules_id(num, event_id);
     for (uint32_t index = 0; index < WEEK_WATCH_EVENTS; index++) {
@@ -58,7 +59,7 @@ static const week_watch_event *week_rules_find(uint8_t num) {
     return NULL;
 }
 
-static bool week_rules_gone(uint8_t num) {
+static bool week_rules_gone(uint16_t num) {
     uint8_t event_id[WEEK_WATCH_ID_BYTES];
     week_rules_id(num, event_id);
     for (uint32_t index = 0; index < WEEK_WATCH_GONE; index++) {
@@ -74,7 +75,7 @@ static void week_rules_reset(void) {
 
 static void week_rules_fill_coming(uint32_t first, uint32_t count) {
     for (uint32_t offset = 0; offset < count; offset++) {
-        uint8_t num = (uint8_t)(first + offset);
+        uint16_t num = (uint16_t)(first + offset);
         int64_t start_utc = (int64_t)WEEK_RULES_NOW_S + (int64_t)(offset + 1u) * WEEK_RULES_HOUR_S;
         week_rules_core(num, start_utc, start_utc + WEEK_RULES_HOUR_S, WEEK_RULES_PUBLISHED);
     }
@@ -193,16 +194,16 @@ static void t_a_name_of_56_bytes_fits_and_57_does_not(ctest_t *test) {
     if (held != NULL) CHECK_EQ_U64(test, held->name_len, 56u);
 }
 
-static void t_the_nearest_coming_event_survives_65_coming_events(ctest_t *test) {
+static void t_the_nearest_coming_event_survives_a_full_table(ctest_t *test) {
     week_rules_reset();
     week_rules_fill_coming(1u, WEEK_WATCH_EVENTS);
     CHECK(test, week_rules_find(1u) != NULL);
-    CHECK(test, week_rules_find((uint8_t)WEEK_WATCH_EVENTS) != NULL);
+    CHECK(test, week_rules_find(WEEK_WATCH_EVENTS) != NULL);
     int64_t start_utc = (int64_t)WEEK_RULES_NOW_S + 10 * WEEK_RULES_HOUR_S + 1800;
-    week_rules_core(65u, start_utc, start_utc + WEEK_RULES_HOUR_S, WEEK_RULES_PUBLISHED);
+    week_rules_core(WEEK_WATCH_EVENTS + 1, start_utc, start_utc + WEEK_RULES_HOUR_S, WEEK_RULES_PUBLISHED);
     CHECK(test, week_rules_find(1u) != NULL);
-    CHECK(test, week_rules_find(65u) != NULL);
-    CHECK(test, week_rules_find((uint8_t)WEEK_WATCH_EVENTS) == NULL);
+    CHECK(test, week_rules_find(WEEK_WATCH_EVENTS + 1) != NULL);
+    CHECK(test, week_rules_find(WEEK_WATCH_EVENTS) == NULL);
 }
 
 static void t_an_over_event_is_evicted_first_and_the_longest_over_first(ctest_t *test) {
@@ -215,33 +216,33 @@ static void t_an_over_event_is_evicted_first_and_the_longest_over_first(ctest_t 
     CHECK(test, week_rules_find(1u) != NULL);
     CHECK(test, week_rules_find(2u) != NULL);
     int64_t start_utc = (int64_t)WEEK_RULES_NOW_S + WEEK_RULES_HOUR_S;
-    week_rules_core(65u, start_utc, start_utc + WEEK_RULES_HOUR_S, WEEK_RULES_PUBLISHED);
+    week_rules_core(WEEK_WATCH_EVENTS + 1, start_utc, start_utc + WEEK_RULES_HOUR_S, WEEK_RULES_PUBLISHED);
     CHECK(test, week_rules_find(2u) == NULL);
     CHECK(test, week_rules_find(1u) != NULL);
-    CHECK(test, week_rules_find(65u) != NULL);
-    CHECK(test, week_rules_find(64u) != NULL);
+    CHECK(test, week_rules_find(WEEK_WATCH_EVENTS + 1) != NULL);
+    CHECK(test, week_rules_find(WEEK_WATCH_EVENTS) != NULL);
 }
 
 static void t_an_event_without_a_core_loses_its_seat_first(ctest_t *test) {
     week_rules_reset();
     week_rules_fill_coming(1u, WEEK_WATCH_EVENTS - 1u);
-    week_rules_name(64u, "Only a Name", 11u);
-    CHECK(test, week_rules_find(64u) != NULL);
-    int64_t start_utc = (int64_t)WEEK_RULES_NOW_S + 64 * WEEK_RULES_HOUR_S;
-    week_rules_core(65u, start_utc, start_utc + WEEK_RULES_HOUR_S, WEEK_RULES_PUBLISHED);
-    CHECK(test, week_rules_find(64u) == NULL);
-    CHECK(test, week_rules_find(65u) != NULL);
-    CHECK(test, week_rules_find(63u) != NULL);
+    week_rules_name(WEEK_WATCH_EVENTS, "Only a Name", 11u);
+    CHECK(test, week_rules_find(WEEK_WATCH_EVENTS) != NULL);
+    int64_t start_utc = (int64_t)WEEK_RULES_NOW_S + WEEK_WATCH_EVENTS * WEEK_RULES_HOUR_S;
+    week_rules_core(WEEK_WATCH_EVENTS + 1, start_utc, start_utc + WEEK_RULES_HOUR_S, WEEK_RULES_PUBLISHED);
+    CHECK(test, week_rules_find(WEEK_WATCH_EVENTS) == NULL);
+    CHECK(test, week_rules_find(WEEK_WATCH_EVENTS + 1) != NULL);
+    CHECK(test, week_rules_find(WEEK_WATCH_EVENTS - 1) != NULL);
 }
 
 static void t_a_new_farthest_event_gets_no_seat(ctest_t *test) {
     week_rules_reset();
     week_rules_fill_coming(1u, WEEK_WATCH_EVENTS);
-    int64_t start_utc = (int64_t)WEEK_RULES_NOW_S + 65 * WEEK_RULES_HOUR_S;
-    week_rules_core(65u, start_utc, start_utc + WEEK_RULES_HOUR_S, WEEK_RULES_PUBLISHED);
-    CHECK(test, week_rules_find(65u) == NULL);
+    int64_t start_utc = (int64_t)WEEK_RULES_NOW_S + (WEEK_WATCH_EVENTS + 1) * WEEK_RULES_HOUR_S;
+    week_rules_core(WEEK_WATCH_EVENTS + 1, start_utc, start_utc + WEEK_RULES_HOUR_S, WEEK_RULES_PUBLISHED);
+    CHECK(test, week_rules_find(WEEK_WATCH_EVENTS + 1) == NULL);
     CHECK(test, week_rules_find(1u) != NULL);
-    CHECK(test, week_rules_find((uint8_t)WEEK_WATCH_EVENTS) != NULL);
+    CHECK(test, week_rules_find(WEEK_WATCH_EVENTS) != NULL);
     CHECK_EQ_U64(test, week_rules_state.events_lost, 1u);
 }
 
@@ -252,8 +253,8 @@ CTEST_SUITE("week_watch_rules",
             {"a_late_removal_leaves_the_newer_name", t_a_late_removal_leaves_the_newer_name},
             {"a_bad_core_is_not_taken", t_a_bad_core_is_not_taken},
             {"a_name_of_56_bytes_fits_and_57_does_not", t_a_name_of_56_bytes_fits_and_57_does_not},
-            {"the_nearest_coming_event_survives_65_coming_events",
-             t_the_nearest_coming_event_survives_65_coming_events},
+            {"the_nearest_coming_event_survives_a_full_table",
+             t_the_nearest_coming_event_survives_a_full_table},
             {"an_over_event_is_evicted_first_and_the_longest_over_first",
              t_an_over_event_is_evicted_first_and_the_longest_over_first},
             {"an_event_without_a_core_loses_its_seat_first", t_an_event_without_a_core_loses_its_seat_first},

@@ -7,6 +7,7 @@
 #include "lib/drv/nodeframe/nodeframe.h"
 #include "lib/mod/nodework/nodeplace/nodeplace.h"
 #include "lib/sim/fleetsim/tests/fleetsweep_ledger.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { SLOT_LOOK = EV_SCOPE_SLOT * EV_SCOPE_KINDS, SLOT_PLACED = SLOT_LOOK + 1, FILE_MODE = 0600, SYNC_LATE_MS = 2000,
        LOST_EVERY = 4 };
@@ -76,7 +77,7 @@ static void hold_started_back(fleetsweep_world *world, const fleetsim_note *note
     char name[ATTEMPTFILE_NAME_BYTES];
     if (!name_started(name, note->number)) return;
     row->owed_at_ms = note->world_ms + SYNC_LATE_MS;
-    (void)simfs_remove(&world->fleet.machines[note->host].disk, core_str_from_cstr(name));
+    testfit_sure(simfs_remove(&world->fleet.machines[note->host].disk, core_str_from_cstr(name)) == PORTS_KFS_OK);
 }
 
 static void sync_started(fleetsweep_world *world, fleetsweep_try *row) {
@@ -106,12 +107,13 @@ static void forge_forget(fleetsweep_world *world, const fleetsim_note *note) {
                                 .verb = NODEWORK_FORGET};
     const nodeframe_body body = {(const unsigned char *)&want, sizeof want, NODEFRAME_WANT};
     forged.path = (netsim_path){FLEETSIM_HEAD, note->host};
-    if (nodeframe_write(forged.bytes, &forged.len, &body) == NODEFRAME_OK) (void)netsim_send(&world->fleet.net, &forged, note->world_ms);
+    testfit_sure(nodeframe_write(forged.bytes, &forged.len, &body) == NODEFRAME_OK);
+    testfit_sure(netsim_send(&world->fleet.net, &forged, note->world_ms) == NETSIM_OK);
 }
 
 static void lose_end(fleetsweep_world *world, const fleetsim_note *note) {
     if (note->number % LOST_EVERY != 0) return;
-    (void)simfs_fault(&world->fleet.machines[note->host].disk, &(simfs_fault_t){SIMFS_FAULT_FSYNC_IO, 1});
+    testfit_sure(simfs_fault(&world->fleet.machines[note->host].disk, &(simfs_fault_t){SIMFS_FAULT_FSYNC_IO, 1}));
 }
 
 static bool keep_group(void *context, const rawfile_record *record) {
@@ -133,10 +135,15 @@ static nodekeep_box gone_until_alive(void *context, const attemptfile_key *key) 
     return boxsim_state_of(&node->boxes, key->seq) == BOXSIM_RUNNING ? NODEKEEP_BOX_ALIVE : NODEKEEP_BOX_GONE;
 }
 
+static void lose_closed(fleetsweep_world *world, uint16_t host) {
+    const ports_kfs_err_t said = simfs_remove(&world->fleet.machines[host].disk, core_str_from_cstr("closed"));
+    testfit_sure(said == PORTS_KFS_OK || said == PORTS_KFS_E_NOT_FOUND);
+}
+
 static void plant_on_node(fleetsweep_world *world, const fleetsim_note *note) {
     fleetsim_node *node = &world->fleet.nodes[note->host];
     if (world->plant == FLEETSWEEP_CLOSED_LOST && note->what == FLEETSIM_OPENED) {
-        (void)simfs_remove(&world->fleet.machines[note->host].disk, core_str_from_cstr("closed"));
+        lose_closed(world, note->host);
     }
     if (world->plant == FLEETSWEEP_FORGED_FORGET && note->what == FLEETSIM_ENDED) forge_forget(world, note);
     if (world->plant == FLEETSWEEP_END_LOST && note->what == FLEETSIM_ENDED) lose_end(world, note);

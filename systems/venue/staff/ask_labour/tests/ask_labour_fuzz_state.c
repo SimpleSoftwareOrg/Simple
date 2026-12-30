@@ -15,7 +15,7 @@ static const int32_t day_values[] = {INT32_MIN, -1, 0, STAFF_DAY_MIN, 20727, 207
 static const uint32_t person_values[] = {0, 1, 2, 3, 4, 128, UINT32_MAX};
 static const uint16_t minute_values[] = {0, 59, 60, 240, 465, 479, 480, UINT16_MAX};
 static const int16_t offset_values[] = {INT16_MIN, -1441, -60, 0, 60, 1440, INT16_MAX};
-static const unsigned event_numbers[] = {1, 2, 3, 4, 5, 6, 7, 256};
+static const uint32_t event_numbers[] = {1, 2, 3, 4, 5, 6, 7, 256};
 
 static contracts_book base_book;
 static shifts_state base_roster;

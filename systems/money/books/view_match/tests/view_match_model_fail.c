@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/view_match/tests/view_match_model.h"
 
 static const char usable_words[] = " cannot take money (voided, not read, a proforma, no euro amount, or a cancelled request)";
@@ -8,7 +9,7 @@ void model_failure_of(const model_state *state, const books_answered *answered, 
     const recon_match *held = recon_match_of(state->matches, answered->match);
     memset(failure, 0, sizeof *failure);
     failure->kind = answered->refusal;
-    failure->reject = (uint8_t)answered->reopens;
+    failure->reject = testfit_u8(answered->reopens);
     failure->member_kind = answered->item_kind;
     failure->plan_reason = answered->reason;
     failure->member_ref = answered->subject;

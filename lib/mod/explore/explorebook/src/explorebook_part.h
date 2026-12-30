@@ -41,10 +41,10 @@ typedef struct explorebook_found_pack {
 __attribute__((warn_unused_result)) const explorebook_book *explorebook_read_book(const ev_view *view);
 void explorebook_emit_refused(ev_out *out, const explore_refused *event);
 void explorebook_emit_paused(ev_out *out, const explore_paused *event);
-__attribute__((warn_unused_result)) bool explorebook_emit_rule_changed(ev_out *out, const explore_rule_changed *event);
+void explorebook_emit_rule_changed(ev_out *out, const explore_rule_changed *event);
 __attribute__((warn_unused_result)) unsigned char *explorebook_emit_case_opened(ev_out *out, const explore_case_opened *event, uint32_t tail_bytes);
 void explorebook_emit_case_seen(ev_out *out, const explore_case_seen *event);
-__attribute__((warn_unused_result)) bool explorebook_emit_case_closed(ev_out *out, const explore_case_closed *event);
+void explorebook_emit_case_closed(ev_out *out, const explore_case_closed *event);
 
 __attribute__((warn_unused_result)) explorebook_scratch *explorebook_take_scratch(ev_out *out, const explorebook_book *book);
 __attribute__((warn_unused_result)) ev_bytes explorebook_view_tail(const ev_view *view);
@@ -83,7 +83,7 @@ void explorebook_set_coverage(explorebook_book *book, uint32_t target_idx, uint3
 __attribute__((warn_unused_result)) uint8_t explorebook_get_coverage(const explorebook_book *book, uint32_t target_idx, uint32_t rule_idx);
 
 void explorebook_refuse(const explorebook_step_ctx *ctx, uint8_t reason, const explorebook_refusal_args *args);
-__attribute__((warn_unused_result)) bool explorebook_send_case_opened(ev_out *out, const explore_case_opened *event, const unsigned char *tail,
+void explorebook_send_case_opened(ev_out *out, const explore_case_opened *event, const unsigned char *tail,
                                                                       uint32_t tail_bytes);
 void explorebook_sync_rules(const explorebook_step_ctx *ctx);
 void explorebook_sync_rule(const explorebook_step_ctx *ctx, uint32_t rule_idx);

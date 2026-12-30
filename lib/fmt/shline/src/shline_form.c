@@ -166,7 +166,7 @@ static shline_sign shline_sign_at(shline_reader *reader, uint8_t byte) {
     if (byte != '(') {
         return shline_keyword(&reader->cursor);
     }
-    (void)shline_take(&reader->cursor);
+    shline_pass(&reader->cursor);
     return shline_look(&reader->cursor) == '(' ? SHLINE_SIGN_FOREIGN : SHLINE_SIGN_GROUP;
 }
 
@@ -191,7 +191,7 @@ static bool shline_starts(shline_reader *reader, uint8_t byte) {
 
 static bool shline_joins(shline_reader *reader, shline_join join, size_t place) {
     shline_frame *frame = shline_top(reader);
-    (void)shline_take(&reader->cursor);
+    shline_pass(&reader->cursor);
     if (!shline_ended(frame)) {
         return shline_stray(reader, place);
     }
@@ -203,7 +203,7 @@ static bool shline_joins(shline_reader *reader, shline_join join, size_t place) 
 static bool shline_ampersand(shline_reader *reader) {
     size_t place = reader->cursor.cur;
     uint8_t byte;
-    (void)shline_take(&reader->cursor);
+    shline_pass(&reader->cursor);
     byte = shline_look(&reader->cursor);
     if (byte == '&') {
         return shline_joins(reader, SHLINE_AND, place);
@@ -217,7 +217,7 @@ static bool shline_ampersand(shline_reader *reader) {
 static bool shline_bar(shline_reader *reader) {
     size_t place = reader->cursor.cur;
     uint8_t byte;
-    (void)shline_take(&reader->cursor);
+    shline_pass(&reader->cursor);
     byte = shline_look(&reader->cursor);
     if (byte == '|') {
         return shline_joins(reader, SHLINE_OR, place);
@@ -234,7 +234,7 @@ static bool shline_bar(shline_reader *reader) {
 
 static bool shline_semicolon(shline_reader *reader) {
     size_t place = reader->cursor.cur;
-    (void)shline_take(&reader->cursor);
+    shline_pass(&reader->cursor);
     if (!shline_ended(shline_top(reader)) || shline_one_of(shline_look(&reader->cursor), ";&")) {
         return shline_stray(reader, place);
     }
@@ -247,7 +247,7 @@ static bool shline_paren_ends(shline_reader *reader) {
     if (frame->part != SHLINE_INSIDE || !(shline_ended(frame) || frame->state == SHLINE_NEXT)) {
         return shline_stray(reader, reader->cursor.cur);
     }
-    (void)shline_take(&reader->cursor);
+    shline_pass(&reader->cursor);
     shline_form_ends(reader);
     return true;
 }

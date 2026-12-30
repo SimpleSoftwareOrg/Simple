@@ -1,9 +1,11 @@
+#include "rt/require.h"
 #include "systems/money/books/view_status/tests/view_status_bench.h"
 
 #include <stddef.h>
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { AREA_BYTES = 65536, JOURNAL_BYTES = 16777216, STEP_BYTES = 65536, SENT_BYTES = 8192, MICROSECONDS = 1000000 };
 
@@ -193,11 +195,11 @@ uint8_t status_account(const status_account_seed *seed) {
     if (book->n_accounts >= BOOKS_ACCOUNTS_MAX || label > BOOKS_LABEL_MAX) return 0;
     held = &book->accounts[book->n_accounts];
     memset(held, 0, sizeof *held);
-    held->account = (uint8_t)(book->n_accounts + 1u);
-    held->currency = seed->currency == 0u ? (uint16_t)STATUS_EUR : seed->currency;
+    held->account = testfit_u8(book->n_accounts + 1u);
+    held->currency = seed->currency == 0u ? STATUS_EUR : seed->currency;
     held->opened_day = status_day(seed->opened);
     held->closed_day = status_day(seed->closed);
-    held->label_len = (uint8_t)label;
+    held->label_len = testfit_u8(label);
     memcpy(held->label, seed->label, label);
     book->n_accounts++;
     return held->account;
@@ -209,7 +211,7 @@ uint16_t status_statement(const status_statement_seed *seed) {
     if (book->n_statements >= BOOKS_STATEMENTS_MAX) return 0;
     held = &book->statements[book->n_statements];
     memset(held, 0, sizeof *held);
-    held->statement = (uint16_t)(book->n_statements + 1u);
+    held->statement = testfit_u16(book->n_statements + 1u);
     held->account = seed->account;
     held->source = BOOKS_STATEMENT_TYPED;
     held->from_day = status_day(seed->from);
@@ -229,11 +231,11 @@ uint8_t status_device(const status_device_seed *seed) {
     if (book->n_devices >= FISCAL_DEVICES_CAP || label > BOOKS_DEVICE_LABEL_MAX) return 0;
     held = &book->devices[book->n_devices];
     memset(held, 0, sizeof *held);
-    held->device = (uint8_t)(book->n_devices + 1u);
+    held->device = testfit_u8(book->n_devices + 1u);
     held->register_kind = seed->register_kind;
     held->mirror = seed->mirror;
     held->from_day = status_day(seed->from);
-    held->label_len = (uint8_t)label;
+    held->label_len = testfit_u8(label);
     memcpy(held->label, seed->label, label);
     book->n_devices++;
     return held->device;
@@ -328,11 +330,11 @@ evtest_rc status_deliver(const books_answered *answered, const void *tail, uint3
     evtest_event event = {.kind = BOOKS_ANSWERED_STATUS, .payload = sent, .time_us = clock_us, .stored = stored};
     evtest_rc result;
     if (tail_bytes > SENT_BYTES - sizeof fixed) return EVTEST_ARG;
-    fixed.text_bytes = (uint16_t)tail_bytes;
+    fixed.text_bytes = testfit_u16(tail_bytes);
     memset(sent, 0, sizeof sent);
     memcpy(sent, &fixed, sizeof fixed);
     if (tail_bytes > 0) memcpy(sent + sizeof fixed, tail, tail_bytes);
-    event.len = (uint32_t)sizeof fixed + tail_bytes;
+    event.len = testfit_u32(sizeof fixed + tail_bytes);
     result = publish();
     if (result != EVTEST_OK) return result;
     return evtest_kit_deliver(&kit, &event);
@@ -366,7 +368,7 @@ bool status_rendered(core_str_t *text, bool *is_error) {
 
 const char *status_text(const books_answered *answered, const char *tail, bool *is_error) {
     core_str_t text;
-    if (status_deliver(answered, tail, (uint32_t)strlen(tail), false) != EVTEST_OK || !status_rendered(&text, is_error)) {
+    if (status_deliver(answered, tail, testfit_u32(strlen(tail)), false) != EVTEST_OK || !status_rendered(&text, is_error)) {
         return "(no reply)";
     }
     return rendered;
@@ -386,7 +388,7 @@ bool status_error_is(const books_answered *answered, const char *tail, const cha
 bool status_broken_reply(const books_answered *answered, const char *tail, bool stored) {
     core_str_t text;
     bool is_error = false;
-    if (status_deliver(answered, tail, (uint32_t)strlen(tail), stored) != EVTEST_OK || !status_rendered(&text, &is_error)) {
+    if (status_deliver(answered, tail, testfit_u32(strlen(tail)), stored) != EVTEST_OK || !status_rendered(&text, &is_error)) {
         return false;
     }
     return is_error && strcmp(rendered, status_not_available) == 0;
@@ -434,7 +436,7 @@ static bool direct_without_scratch;
 
 static void *direct_scratch(ev_out *out, uint32_t *bytes) {
     (void)out;
-    *bytes = direct_without_scratch ? 0 : (uint32_t)sizeof scratch;
+    *bytes = direct_without_scratch ? 0 : sizeof scratch;
     return direct_without_scratch ? NULL : scratch;
 }
 
@@ -449,7 +451,7 @@ void status_direct_run(const books_answered *answered, const status_direct *give
         {.state = &sales_live.sales, .bytes = sizeof sales_live.sales},
         {.state = given->without_venue ? NULL : &venue_live.venue, .bytes = sizeof venue_live.venue}};
     ev_view view = {.tail = given->tail, .tail_bytes = given->tail_bytes, .reads = reads, .read_count = 8};
-    ev_head head = {.len = (uint32_t)sizeof *answered + given->tail_bytes, .kind = BOOKS_ANSWERED_STATUS, .seq = 1,
+    ev_head head = {.len = testfit_u32(sizeof *answered + given->tail_bytes), .kind = BOOKS_ANSWERED_STATUS, .seq = 1,
                     .time_us = given->time_us != 0 ? given->time_us : clock_us};
     memset(capture, 0, sizeof *capture);
     direct_without_scratch = given->without_scratch;
@@ -482,7 +484,7 @@ static void status_inject_fill(rows_fill_fn fill, const view_status_subject *sub
     if (bytes > sizeof injected) return;
     rows_fill(&reply, injected, bytes);
     core_buf_start(&buffer, rendered, ROWS_TEXT_MAX);
-    (void)rows_render(injected, bytes, &buffer);
+    rigor_require(rows_render(injected, bytes, &buffer) == ROWS_RENDERED);
     rendered[core_buf_len(&buffer)] = 0;
 }
 

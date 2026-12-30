@@ -33,7 +33,7 @@ c_library(
     name = "bench",
     srcs = ["tests/view_status_bench.c"],
     headers = ["tests/view_status_bench.h"],
-    deps = ["//lib/fmt/eutime:eutime"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit", "gate//rt:require"],
     exported_deps = [
         ":view_status",
         "//lib/base/core:core",
@@ -108,6 +108,7 @@ c_library(
     deps = [
         "//lib/fmt/euro:euro",
         "//lib/fmt/eutime:eutime",
+        "//lib/sim/testfit:testfit",
         "//systems/money/books/monthend:monthend",
         "//systems/money/shared/money_venue:money_venue",
     ],
@@ -123,6 +124,7 @@ c_library(
 c_library(
     name = "seed",
     srcs = ["tests/view_status_fuzz_seed.c"],
+    deps = ["//lib/sim/testfit:testfit", "gate//rt:require"],
     headers = ["tests/view_status_fuzz_seed.h"],
     exported_deps = [":bench"],
 )

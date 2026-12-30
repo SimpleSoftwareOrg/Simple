@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/pos/view_products/tests/view_products_bench.h"
 
 #include <string.h>
@@ -65,10 +66,10 @@ pos_answered_products vp_answered(uint16_t tool, uint8_t outcome) {
 
 evtest_rc vp_deliver(const pos_answered_products *answered, const unsigned char *tail, uint32_t length) {
     pos_answered_products fixed = *answered;
-    evtest_event event = {.kind = POS_ANSWERED_PRODUCTS, .len = (uint32_t)sizeof fixed + length, .payload = sent,
+    evtest_event event = {.kind = POS_ANSWERED_PRODUCTS, .len = testfit_u32(sizeof fixed + length), .payload = sent,
                           .time_us = 1000, .stored = true};
     if (length > VP_TAIL_MAX) return EVTEST_ARG;
-    fixed.text_bytes = (uint16_t)length;
+    fixed.text_bytes = testfit_u16(length);
     memset(sent, 0, sizeof sent);
     memcpy(sent, &fixed, sizeof fixed);
     if (length > 0u) memcpy(sent + sizeof fixed, tail, length);
@@ -91,7 +92,7 @@ static void direct_commit(ev_out *out) {
 
 static void *direct_scratch(ev_out *out, uint32_t *bytes) {
     const vp_direct_run *run = out->host;
-    *bytes = run->with_scratch ? (uint32_t)sizeof scratch : 0u;
+    *bytes = run->with_scratch ? sizeof scratch : 0u;
     if (!run->with_scratch) return NULL;
     memset(scratch, 0, sizeof scratch);
     return scratch;
@@ -103,7 +104,7 @@ const vp_direct_run *vp_direct(const vp_direct_input *input) {
     ev_view view = {.reads = reads, .read_count = input->menu == NULL ? 0u : 1u, .tail = input->tail,
                     .tail_bytes = input->tail_bytes};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = &run, .scratch = direct_scratch};
-    ev_head head = {.len = (uint32_t)sizeof(pos_answered_products) + input->tail_bytes, .kind = POS_ANSWERED_PRODUCTS,
+    ev_head head = {.len = testfit_u32(sizeof(pos_answered_products) + input->tail_bytes), .kind = POS_ANSWERED_PRODUCTS,
                     .seq = 1, .time_us = 1};
     unsigned char payload[sizeof(pos_answered_products)];
     memcpy(payload, input->answered, sizeof payload);

@@ -7,6 +7,7 @@
 
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
+#include "lib/base/core/units.h"
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/rt/evcontract/evcontract.h"

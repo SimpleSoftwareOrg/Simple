@@ -79,7 +79,7 @@ static bool pos_ask_changes_something(const pos_ask_product_fields *fields) {
 
 static void pos_ask_update_args(const pos_ask_run *run, pos_ask_product_fields *fields, uint64_t *product) {
     args_known(run->reader, &pos_ask_update_keys);
-    (void)argtext_product_id(run->reader, &pos_ask_product_required, product);
+    if (argtext_product_id(run->reader, &pos_ask_product_required, product) != ARGS_GIVEN) return;
     fields->name_given = pos_ask_name(run, &pos_ask_name_optional, &fields->name);
     fields->category_given = argpick_category(run->reader, &pos_ask_category_optional, &fields->category);
     pos_ask_prices(run, fields);
@@ -122,8 +122,7 @@ static void pos_ask_sales(const pos_ask_run *run, uint8_t forbid) {
     pos_request_change request = {.call = *run->call, .mask = POS_FIELD_SALES, .forbid = forbid};
     uint64_t product = 0;
     args_known(run->reader, &pos_ask_product_keys);
-    (void)argtext_product_id(run->reader, &pos_ask_product_required, &product);
-    if (!args_failing(run->reader)) request.key = pos_ask_find_product(run, product);
+    if (argtext_product_id(run->reader, &pos_ask_product_required, &product) == ARGS_GIVEN) request.key = pos_ask_find_product(run, product);
     if (args_failing(run->reader)) {
         pos_ask_refuse(run);
         return;

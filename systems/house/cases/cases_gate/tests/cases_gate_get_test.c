@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/house/cases/cases_gate/tests/cases_gate_bench.h"
 
 static const int64_t permit_us = (int64_t)CASES_MEDIA_PERMIT_MS * 1000;
@@ -96,7 +97,7 @@ static void t_a_permit_is_held_until_its_sent_event(ctest_t *test) {
     CHECK_EQ_U64(test, gate_why(), CASES_WHY_FULL);
     sent.conn = serve.conn;
     sent.media = media;
-    (void)gate_fold(CASES_UPLOAD_SENT, &sent, sizeof sent);
+    testfit_sure(gate_fold(CASES_UPLOAD_SENT, &sent, sizeof sent) == EVTEST_OK);
     CHECK_EQ_U64(test, cases_media_permits_left(gate_desk(), gate_time_us), 1);
     gate_ask(UPLOAD_ASK_GET, media, gate_emails[GATE_OWNER]);
     CHECK_EQ_U64(test, gate_count(CASES_UPLOAD_SERVE), 1);

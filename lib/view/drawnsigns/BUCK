@@ -28,6 +28,7 @@ c_library(
     name = "drawnsigns_kit",
     srcs = ["tests/drawnsigns_kit.c"],
     headers = ["tests/drawnsigns_kit.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [":drawnsigns"],
 )
 

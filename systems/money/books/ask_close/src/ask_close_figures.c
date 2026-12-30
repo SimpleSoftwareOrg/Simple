@@ -48,9 +48,7 @@ void ask_close_read_figures(const ask_close_run *run, books_monthend_submit_fisc
 
 static uint64_t ask_close_whole(const ask_close_run *run, const char *name, const char *wrong, int64_t most) {
     args_field field = {.name = name, .wrong = wrong, .low = 0, .high = most};
-    uint64_t given = 0;
-    (void)args_u64(run->reader, &field, &given);
-    return given;
+    return args_u64_or(run->reader, &field, 0);
 }
 
 static void ask_close_z_numbers(const ask_close_run *run, books_monthend_submit_fiscal_report *request) {

@@ -1,5 +1,7 @@
 #include "systems/money/books/recon/src/recon_part.h"
 
+#include "lib/base/core/narrow.h"
+
 enum { KIND_WORDS = 6, REASON_WORDS = 13, UNDOCUMENTED_WORDS = 4 };
 
 static const char *const kind_words[KIND_WORDS] = {"", "line", "cash", "invoice", "request", "reason"};
@@ -21,7 +23,7 @@ static bool value_of(const char *const *words, size_t count, core_str_t name, ui
     if (name.ptr == NULL || name.len == 0 || value == NULL) return false;
     for (size_t position = 1; position < count; position++) {
         if (core_str_eq(name, core_str_from_cstr(words[position]))) {
-            *value = (uint8_t)position;
+            *value = core_at_most_u8(position, UINT8_MAX);
             return true;
         }
     }

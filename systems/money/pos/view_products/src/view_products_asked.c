@@ -4,6 +4,7 @@
 
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
+#include "lib/fmt/jutf8/jutf8.h"
 #include "systems/money/pos/view_products/src/view_products_glue.h"
 
 enum {
@@ -18,27 +19,11 @@ typedef struct view_products_asked_out {
     uint8_t reserved[6];
 } view_products_asked_out;
 
-static size_t view_products_utf8_lead_len(unsigned char lead) {
-    if (lead < 0x80u) return 1u;
-    if (lead >= 0xC2u && lead <= 0xDFu) return 2u;
-    if (lead >= 0xE0u && lead <= 0xEFu) return 3u;
-    if (lead >= 0xF0u && lead <= 0xF4u) return 4u;
-    return 1u;
-}
-
-static bool view_products_utf8_seq_ok(const unsigned char *bytes, size_t len, size_t step) {
-    if (step > len) return false;
-    for (size_t index = 1u; index < step; index++) {
-        if ((bytes[index] & 0xC0u) != 0x80u) return false;
-    }
-    return true;
-}
-
 static size_t view_products_utf8_fit(const unsigned char *bytes, size_t len, size_t room) {
     size_t position = 0u;
     while (position < len && position < room) {
-        size_t step = view_products_utf8_lead_len(bytes[position]);
-        if (step > 1u && !view_products_utf8_seq_ok(bytes + position, len - position, step)) step = 1u;
+        size_t step = json_utf8_seq_len(bytes + position, len - position);
+        if (step == 0u) step = 1u;
         if (position + step > room) break;
         position += step;
     }

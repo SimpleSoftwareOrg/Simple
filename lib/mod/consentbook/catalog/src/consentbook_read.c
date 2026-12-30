@@ -79,7 +79,7 @@ void consentbook_look(const consentbook_reading *from, const consentbook_person 
 }
 
 static bool is_small_letter(uint8_t sign) {
-    return sign >= 0x61 && sign <= 0x7A;
+    return sign >= 'a' && sign <= 'z';
 }
 
 bool consentbook_is_language(const char *signs) {

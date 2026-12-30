@@ -30,11 +30,12 @@ static void follow_put(char *room, size_t size, core_str_t text) {
     memcpy(room, text.ptr, text.len);
 }
 
-static void follow_place(shell_screen *screen, const shell_standard *row, shell_room *room) {
+static bool follow_place(shell_screen *screen, const shell_standard *row, shell_room *room) {
     memset(screen, 0, sizeof *screen);
-    (void)layouthistory_begin(&screen->history, row->layout, &room->changing);
+    if (layouthistory_begin(&screen->history, row->layout, &room->changing) != LAYOUT_OK) return false;
     follow_put(screen->name, sizeof screen->name, row->name);
     follow_put(screen->key, sizeof screen->key, row->key);
+    return true;
 }
 
 static bool follow_is_same(const shell_screens *screens, const shell_standards *standards, shell_room *room) {
@@ -42,7 +43,7 @@ static bool follow_is_same(const shell_screens *screens, const shell_standards *
     for (uint32_t index = 0; index < standards->count; index++) {
         const shell_standard *row = &standards->rows[index];
         const shell_screen *screen = &screens->rows[index];
-        (void)layouthistory_begin(&room->fresh, row->layout, &room->changing);
+        if (layouthistory_begin(&room->fresh, row->layout, &room->changing) != LAYOUT_OK) return false;
         if (!shell_is(row->key, screen->key) || !shell_is(row->name, screen->name)) return false;
         if (memcmp(room->fresh.standard, screen->history.standard, sizeof room->fresh.standard) != 0) return false;
     }
@@ -55,8 +56,8 @@ static bool follow_all(shell_screens *screens, const shell_standards *standards,
     if (follow_is_same(screens, standards, room)) return false;
     memcpy(key, screens->rows[screens->open].key, sizeof key);
     for (uint32_t index = 0; index < SHELL_SCREENS_MAX; index++) {
-        if (index < standards->count) follow_place(&screens->rows[index], &standards->rows[index], room);
-        else memset(&screens->rows[index], 0, sizeof screens->rows[index]);
+        if (index < standards->count && follow_place(&screens->rows[index], &standards->rows[index], room)) continue;
+        memset(&screens->rows[index], 0, sizeof screens->rows[index]);
     }
     place = follow_find(standards, shell_str(key));
     screens->count = standards->count;
@@ -77,7 +78,7 @@ static bool follow_one(shell_screen *screen, const shell_standards *standards, s
         memset(screen->key, 0, sizeof screen->key);
         return true;
     }
-    (void)layouthistory_begin(&room->fresh, standards->rows[row].layout, &room->changing);
+    if (layouthistory_begin(&room->fresh, standards->rows[row].layout, &room->changing) != LAYOUT_OK) return false;
     if (memcmp(room->fresh.standard, screen->history.standard, sizeof room->fresh.standard) == 0) return false;
     if (!screen->own) {
         follow_anew(screen, &room->fresh);
@@ -110,7 +111,7 @@ static bool follow_new(shell_screens *screens, const shell_standards *standards,
     for (uint32_t index = 0; index < standards->count; index++) {
         const shell_standard *row = &standards->rows[index];
         if (follow_is_known(screens, row->key) || screens->count >= most || !follow_name_free(screens, row->name)) continue;
-        follow_place(&screens->rows[screens->count], row, room);
+        if (!follow_place(&screens->rows[screens->count], row, room)) continue;
         screens->count++;
         changed = true;
     }

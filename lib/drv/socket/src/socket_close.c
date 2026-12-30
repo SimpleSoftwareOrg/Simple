@@ -100,7 +100,7 @@ bool sock_retry(sock *driver) {
 
 static void close_socket(sock *driver, uint32_t index) {
     sock_connection *slot = &driver->connections[index];
-    (void)plis_close_conn(driver->config.listener, index);
+    plis_drop_conn(driver->config.listener, index);
     memset(slot->read, 0, sizeof slot->read);
     memset(slot->send, 0, sizeof slot->send);
     slot->read_len = 0;

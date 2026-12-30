@@ -38,6 +38,7 @@ c_library(
     ],
     headers = ["tests/payreq_bench.h", "tests/payreq_direct.h", "tests/payreq_sales.h"],
     deps = [
+        "gate//rt:require",
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evcat:evcat",
         "//lib/sim/testfit:testfit",

@@ -1,7 +1,9 @@
+#include "rt/require.h"
 #include "systems/money/books/view_export/tests/view_export_fuzz_seed.h"
 
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/view_export/tests/view_export_bench.h"
 
 enum { MONTHS = 5, NIGHTS = 8, NAMES = 6, BULK_LINES = 450, USD = 840 };
@@ -27,11 +29,11 @@ uint8_t view_export_fuzz_byte(fuzz_cursor *source) {
     source->state ^= source->state << 13;
     source->state ^= source->state >> 7;
     source->state ^= source->state << 17;
-    return (uint8_t)(source->state >> 24);
+    return (source->state >> 24) & UINT8_MAX;
 }
 
 uint32_t fuzz_pick(fuzz_cursor *source, size_t count) {
-    return (uint32_t)(view_export_fuzz_byte(source) % count);
+    return view_export_fuzz_byte(source) % count;
 }
 
 int64_t fuzz_modest(fuzz_cursor *source) {
@@ -66,7 +68,7 @@ static void seed_statements(fuzz_cursor *source) {
     static const char *const ends[] = {"2026-10-31", "2026-11-15", "2026-11-30", "2026-12-31", "2026-11-30"};
     uint32_t total = fuzz_pick(source, 6);
     for (uint32_t place = 0; place < total; place++) {
-        uint16_t statement = export_statement((uint8_t)(1u + fuzz_pick(source, 3)), ends[fuzz_pick(source, 5)], fuzz_modest(source),
+        uint16_t statement = export_statement(testfit_u8(1u + fuzz_pick(source, 3)), ends[fuzz_pick(source, 5)], fuzz_modest(source),
                                               fuzz_pick(source, 3) == 0u ? 0u : 1u + fuzz_pick(source, 6));
         books_bankbook_statement_set *held = &export_book()->statements[statement - 1u];
         if (fuzz_pick(source, 3) == 0u) held->source_file = 1u + fuzz_pick(source, 8);
@@ -75,8 +77,8 @@ static void seed_statements(fuzz_cursor *source) {
 }
 
 static void seed_line(fuzz_cursor *source, const char *booked) {
-    export_line_seed seed = {.account = (uint8_t)(1u + fuzz_pick(source, 3)), .kind = (uint8_t)fuzz_pick(source, 16),
-                             .rows = (uint16_t)fuzz_pick(source, 3), .booked = booked, .amount_cents = fuzz_modest(source),
+    export_line_seed seed = {.account = testfit_u8(1u + fuzz_pick(source, 3)), .kind = testfit_u8(fuzz_pick(source, 16)),
+                             .rows = testfit_u16(fuzz_pick(source, 3)), .booked = booked, .amount_cents = fuzz_modest(source),
                              .balance_cents = fuzz_pick(source, 2) == 0u ? BANKBOOK_NO_BALANCE : fuzz_modest(source),
                              .name = view_export_fuzz_name(source), .party = view_export_fuzz_name(source), .reference = view_export_fuzz_name(source),
                              .ref = refs[fuzz_pick(source, 3)]};
@@ -101,10 +103,10 @@ static void seed_invoice(fuzz_cursor *source) {
     export_invoice_seed seed = {.issued = fuzz_pick(source, 6) == 0u ? NULL : fuzz_night(source), .due = fuzz_night(source),
                                 .eik = eiks[fuzz_pick(source, 4)], .number = numbers[fuzz_pick(source, 4)],
                                 .supplier = view_export_fuzz_name(source), .vat_no = view_export_fuzz_name(source), .path = paths[fuzz_pick(source, 7)],
-                                .drive_id = view_export_fuzz_name(source), .net_cents = (int32_t)fuzz_modest(source),
-                                .vat_cents = (int32_t)fuzz_modest(source), .gross_cents = (int32_t)fuzz_modest(source),
-                                .currency = currencies[fuzz_pick(source, 4)], .kind = (uint8_t)fuzz_pick(source, 6),
-                                .mime = (uint8_t)fuzz_pick(source, 8), .paid_by = (uint8_t)fuzz_pick(source, 5),
+                                .drive_id = view_export_fuzz_name(source), .net_cents = testfit_signed_i32(fuzz_modest(source)),
+                                .vat_cents = testfit_signed_i32(fuzz_modest(source)), .gross_cents = testfit_signed_i32(fuzz_modest(source)),
+                                .currency = currencies[fuzz_pick(source, 4)], .kind = testfit_u8(fuzz_pick(source, 6)),
+                                .mime = testfit_u8(fuzz_pick(source, 8)), .paid_by = testfit_u8(fuzz_pick(source, 5)),
                                 .paid_ref = fuzz_pick(source, 9)};
     uint32_t invoice;
     if (fuzz_pick(source, 3) == 0u) seed.tax = fuzz_night(source);
@@ -115,14 +117,16 @@ static void seed_invoice(fuzz_cursor *source) {
 static void seed_ledger(fuzz_cursor *source) {
     uint32_t total = fuzz_pick(source, 8);
     for (uint32_t place = 0; place < total; place++) {
-        export_entry_seed seed = {.night = fuzz_night(source), .direction = (uint8_t)(1u + fuzz_pick(source, 2)),
-                                  .kind = (uint8_t)fuzz_pick(source, 8), .category = (uint8_t)fuzz_pick(source, 12),
-                                  .amount_cents = (int32_t)fuzz_modest(source), .counterparty = view_export_fuzz_name(source)};
+        export_entry_seed seed = {.night = fuzz_night(source), .direction = testfit_u8(1u + fuzz_pick(source, 2)),
+                                  .kind = testfit_u8(fuzz_pick(source, 8)), .category = testfit_u8(fuzz_pick(source, 12)),
+                                  .amount_cents = testfit_signed_i32(fuzz_modest(source)), .counterparty = view_export_fuzz_name(source)};
         if (fuzz_pick(source, 8) == 0u) seed.flags = LEDGER_SHARED_FLAG_VOIDED;
-        (void)export_entry(&seed);
+        rigor_require(export_entry(&seed) != 0u);
     }
     total = fuzz_pick(source, 4);
-    for (uint32_t place = 0; place < total; place++) (void)export_count(fuzz_night(source), (int32_t)fuzz_modest(source), fuzz_modest(source));
+    for (uint32_t place = 0; place < total; place++) {
+        rigor_require(export_count(fuzz_night(source), testfit_signed_i32(fuzz_modest(source)), fuzz_modest(source)) != 0u);
+    }
 }
 
 void fuzz_seed_money(fuzz_cursor *source) {

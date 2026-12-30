@@ -28,7 +28,7 @@ static void reseal(unsigned char *payload) {
     unsigned char *record = payload - EV_RECORD_EVENT_OVERHEAD;
     uint32_t size;
     memcpy(&size, record + sizeof(uint32_t), sizeof size);
-    (void)rawfile_seal(record, size);
+    testfit_sure(rawfile_seal(record, size));
 }
 
 void lab_change(unsigned char *payload, uint32_t offset) {

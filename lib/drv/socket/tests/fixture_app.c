@@ -91,7 +91,7 @@ static void answer_plan(ev_out *out, uint64_t conn, const unsigned char *body, u
     uint32_t size = kit_override != NULL ? kit_override_len : plan_size(body, body_bytes);
     if (plan == 'S') return;
     if (plan == 'R') {
-        (void)ev_reserve(out, KIND_CLOSED, HTTP_CLOSED_BYTES);
+        testfit_sure(ev_reserve(out, KIND_CLOSED, HTTP_CLOSED_BYTES) == NULL);
         return;
     }
     if (plan == 'Z') {
@@ -135,7 +135,7 @@ static void on_refused(const ev_view *view, const ev_head *head, const unsigned 
     (void)head;
     memcpy(&record, payload, sizeof record);
     if (record.reason == HTTP_REFUSED_ENDPOINT && path_is(&record, payload, broken_path, sizeof broken_path - 1u)) {
-        (void)ev_reserve(out, KIND_CLOSED, HTTP_CLOSED_BYTES);
+        testfit_sure(ev_reserve(out, KIND_CLOSED, HTTP_CLOSED_BYTES) == NULL);
         return;
     }
     status = status_for(&record, payload);

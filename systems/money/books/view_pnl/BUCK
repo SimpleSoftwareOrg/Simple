@@ -42,6 +42,7 @@ c_library(
     headers = ["tests/view_pnl_bench.h"],
     deps = [
         "//lib/fmt/eutime:eutime",
+        "//lib/sim/testfit:testfit",
         "//systems/money/foreign:foreign",
     ],
     exported_deps = [
@@ -84,11 +85,18 @@ c_test(
 
 c_library(
     name = "model",
-    srcs = glob(["tests/view_pnl_model*.c"]),
+    srcs = [
+        "tests/view_pnl_model.c",
+        "tests/view_pnl_model_class.c",
+        "tests/view_pnl_model_figures.c",
+        "tests/view_pnl_model_month.c",
+        "tests/view_pnl_model_notes.c",
+    ],
     headers = ["tests/view_pnl_model.h"],
     deps = [
         "//lib/fmt/euro:euro",
         "//lib/fmt/eutime:eutime",
+        "//lib/sim/testfit:testfit",
     ],
     exported_deps = [":view_pnl"],
 )
@@ -96,6 +104,7 @@ c_library(
 c_library(
     name = "seed",
     srcs = ["tests/view_pnl_fuzz_seed.c"],
+    deps = ["//lib/sim/testfit:testfit", "gate//rt:require"],
     headers = ["tests/view_pnl_fuzz_seed.h"],
     exported_deps = [":bench"],
 )

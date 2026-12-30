@@ -1,5 +1,6 @@
 #include "lib/fmt/euro/euro.h"
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "lib/view/words/words.h"
 #include "systems/money/books/view_export/tests/view_export_model.h"
 
@@ -55,7 +56,7 @@ static void put_account_line(model_text *out, const model_state *state, const ba
 void view_export_model_accounts(model_text *out, const model_state *state, int32_t month) {
     bankbook_range range = {.from_day = month, .to_day = eutime_month_next(month) - 1};
     for (uint32_t account = 1; bankbook_account(state->book, account) != NULL; account++) {
-        range.account = (uint8_t)account;
+        range.account = testfit_u8(account);
         if (bankbook_active(state->book, &range)) put_account_line(out, state, &range);
     }
 }
@@ -123,7 +124,7 @@ static void put_device_line(model_text *out, const model_state *state, uint8_t d
 }
 
 void model_devices(model_text *out, const model_state *state, int32_t month) {
-    for (uint32_t device = 1; device <= UINT8_MAX && fiscal_device(state->fiscal, (uint8_t)device) != NULL; device++) {
-        if (fiscal_active(state->fiscal, (uint8_t)device, month)) put_device_line(out, state, (uint8_t)device, month);
+    for (uint32_t device = 1; device <= UINT8_MAX && fiscal_device(state->fiscal, testfit_u8(device)) != NULL; device++) {
+        if (fiscal_active(state->fiscal, testfit_u8(device), month)) put_device_line(out, state, testfit_u8(device), month);
     }
 }

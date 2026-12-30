@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/sim/testfit/testfit.h"
+#include "rt/require.h"
 #include "systems/money/bank/wallet/tests/wallet_bench.h"
 
 enum { AREA_BYTES = 65536, STEP_BYTES = 16384, JOURNAL_BYTES = 8388608, MICROSECONDS = 1000000 };
@@ -26,7 +27,7 @@ static void refuser_on_fact(const ev_view *view, const ev_head *head, const unsi
     (void)view;
     (void)head;
     (void)payload;
-    if (refusing) (void)ev_reserve(out, BANK_WALLET_PUT_BALANCE, 8);
+    if (refusing) rigor_require(ev_reserve(out, BANK_WALLET_PUT_BALANCE, 8) == NULL);
 }
 
 static const ev_handler refuser_handlers[] = {
@@ -181,7 +182,7 @@ void wallet_bench_account(uint8_t account[BANK_ID_BYTES], uint32_t number) {
     memcpy(account + 2, account_tail, sizeof account_tail);
 }
 
-const char *bench_iban(unsigned number) {
+const char *bench_iban(uint32_t number) {
     return ibans[number % BENCH_IBANS];
 }
 
@@ -197,7 +198,7 @@ bank_wallet_balance bench_balance(uint64_t wallet, int64_t amount_cents, uint16_
     return balance;
 }
 
-bank_wallet_beneficiary bench_beneficiary(unsigned number, unsigned previous, const char *iban) {
+bank_wallet_beneficiary bench_beneficiary(uint32_t number, uint32_t previous, const char *iban) {
     bank_wallet_beneficiary beneficiary;
     size_t length = strlen(iban);
     memset(&beneficiary, 0, sizeof beneficiary);
@@ -216,7 +217,7 @@ bank_wallet_beneficiary wallet_bench_end(uint32_t previous) {
     return marker;
 }
 
-bank_wallet_name bench_name(unsigned number, uint8_t field, const char *text) {
+bank_wallet_name bench_name(uint32_t number, uint8_t field, const char *text) {
     bank_wallet_name name;
     size_t length = strlen(text);
     memset(&name, 0, sizeof name);
@@ -227,7 +228,7 @@ bank_wallet_name bench_name(unsigned number, uint8_t field, const char *text) {
     return name;
 }
 
-bank_wallet_txn bench_txn(unsigned number, int64_t created_utc, int64_t amount_cents) {
+bank_wallet_txn bench_txn(uint32_t number, int64_t created_utc, int64_t amount_cents) {
     static const char text[] = "Test payout";
     bank_wallet_txn txn;
     memset(&txn, 0, sizeof txn);
@@ -248,28 +249,28 @@ static unsigned stepped(uint16_t kind, const void *payload, uint32_t bytes) {
     return wallet_bench_send(kind, payload, bytes) == EVTEST_OK ? wallet_bench_outputs() : BENCH_STEP_FAILED;
 }
 
-unsigned bench_put_balance(const bank_wallet_balance *balance) {
+uint32_t bench_put_balance(const bank_wallet_balance *balance) {
     return stepped(BANK_WALLET_PUT_BALANCE, balance, sizeof *balance);
 }
 
-unsigned bench_put_beneficiary(const bank_wallet_beneficiary *beneficiary) {
+uint32_t bench_put_beneficiary(const bank_wallet_beneficiary *beneficiary) {
     return stepped(BANK_WALLET_PUT_BENEFICIARY, beneficiary, sizeof *beneficiary);
 }
 
-unsigned bench_put_name_of(const bank_wallet_name *name) {
+uint32_t bench_put_name_of(const bank_wallet_name *name) {
     return stepped(BANK_WALLET_PUT_BENEFICIARY_NAME, name, sizeof *name);
 }
 
-unsigned bench_put_name(unsigned number, uint8_t field, const char *text) {
+uint32_t bench_put_name(uint32_t number, uint8_t field, const char *text) {
     bank_wallet_name name = bench_name(number, field, text);
     return bench_put_name_of(&name);
 }
 
-unsigned bench_put_txn(const bank_wallet_txn *txn) {
+uint32_t bench_put_txn(const bank_wallet_txn *txn) {
     return stepped(BANK_WALLET_PUT_TXN, txn, sizeof *txn);
 }
 
-unsigned bench_pull(const unsigned *numbers, size_t count) {
+uint32_t bench_pull(const uint32_t *numbers, size_t count) {
     bank_wallet_beneficiary beneficiary;
     unsigned previous = 0;
     unsigned facts = 0;
@@ -298,7 +299,7 @@ bool bench_seed_txn(const bank_wallet_txn *txn) {
     return wallet_bench_fold_stored(BANK_WALLET_TXN_SET, txn, sizeof *txn);
 }
 
-const wallet_payee *bench_payee(unsigned number) {
+const wallet_payee *bench_payee(uint32_t number) {
     uint8_t account[BANK_ID_BYTES];
     wallet_bench_account(account, number);
     return wallet_payee_find(wallet_bench_book(), account);

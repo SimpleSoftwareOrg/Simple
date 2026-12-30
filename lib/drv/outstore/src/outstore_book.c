@@ -84,15 +84,15 @@ static outstore_rc pin_all(outstore *store) {
         if (said != OUTSTORE_OK) return said;
         for (size_t spot = 0; spot < pinned.count; spot++) {
             const outbook_digest digest = outstore_book_digest(&pinned.digests[spot]);
-            (void)outbook_pin(&store->book, &digest);
+            if (outbook_find(&store->book, &digest) != NULL && !outbook_pin(&store->book, &digest)) return OUTSTORE_FAILED;
         }
     }
     return OUTSTORE_OK;
 }
 
-static void add_entry_to_book(outstore *store, const outstore_entry *entry) {
-    if (entry->gone) return;
-    if (store->tight && entry->rows == 0u) return;
+static bool add_entry_to_book(outstore *store, const outstore_entry *entry) {
+    if (entry->gone) return true;
+    if (store->tight && entry->rows == 0u) return true;
     const outbook_output output = {
         .digest = outstore_book_digest(&entry->digest),
         .size = entry->size,
@@ -100,13 +100,16 @@ static void add_entry_to_book(outstore *store, const outstore_entry *entry) {
         .used_s = entry->rows == 0u ? store->config.start_s : entry->used_s,
         .place = entry->place,
     };
-    (void)outbook_put(&store->book, &output);
+    const outbook_rc said = outbook_put(&store->book, &output);
+    return said == OUTBOOK_ADDED || said == OUTBOOK_KNOWN;
 }
 
 outstore_rc outstore_fill_book(outstore *store, const outstore_round *round) {
     const uint64_t unlimited[OUTBOOK_PLACES] = {UINT64_MAX, UINT64_MAX};
     outbook_init(&store->book, &store->book_memory, store->tight ? unlimited : store->config.limits);
-    for (uint32_t spot = 0; spot < store->entry_count; spot++) add_entry_to_book(store, &store->entries[spot]);
+    for (uint32_t spot = 0; spot < store->entry_count; spot++) {
+        if (!add_entry_to_book(store, &store->entries[spot])) return OUTSTORE_FAILED;
+    }
     if (!store->tight) {
         for (uint32_t spot = 0; spot < round->ended_count; spot++) {
             const outstore_ended *ended = &round->ended[spot];

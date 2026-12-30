@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "lib/view/mockup/tests/mockup_kit.h"
 
 #include <string.h>
@@ -39,7 +40,7 @@ void mockup_kit_begin(void) {
     static const a2ui_view_caps_t caps = {KIT_COMPONENTS, KIT_PROPS, KIT_DATA, MOCKUP_KIT_BYTES};
     for (uint32_t index = 0; index < 2; index++) {
         a2ui_view_mem_t memory = {kit_storages[index].comps, kit_storages[index].props, kit_storages[index].data, kit_storages[index].text};
-        (void)a2ui_view_init(&kit_surfaces[index], &caps, &memory);
+        testfit_sure(a2ui_view_init(&kit_surfaces[index], &caps, &memory) == A2UI_VIEW_OK);
     }
     CORE_BUF_START(&kit_text, kit_texts);
     CORE_BUF_START(&kit_fault, kit_fault_bytes);

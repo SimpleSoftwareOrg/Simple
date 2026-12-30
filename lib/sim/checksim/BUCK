@@ -22,6 +22,7 @@ c_library(
         "//lib/sim/simrng:simrng",
     ],
     visibility = ["PUBLIC"],
+    deps = ["//lib/sim/testfit:testfit"],
 )
 
 c_test(name = "checksim_rules_test", srcs = ["tests/checksim_rules_test.c"], deps = [":checksim"])

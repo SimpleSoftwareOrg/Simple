@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "rt/require.h"
 #include "systems/venue/reservations/resv/tests/resv_bench.h"
 #include "lib/sim/testfit/testfit.h"
 #include "systems/venue/reservations/resv/src/resv_part.h"
@@ -25,7 +26,7 @@ static uint16_t refused_kind;
 static void refuser_on_record(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     (void)view;
     (void)payload;
-    if (refused_kind != 0 && head->kind == refused_kind) (void)ev_reserve(out, RESERVATIONS_ANSWERED, 8);
+    if (refused_kind != 0 && head->kind == refused_kind) rigor_require(ev_reserve(out, RESERVATIONS_ANSWERED, 8) == NULL);
 }
 
 static const ev_handler refuser_handlers[] = {
@@ -215,7 +216,7 @@ reservations_outside bench_outside(uint32_t index) {
     return outside;
 }
 
-void bench_id(uint8_t identity[16], unsigned number) {
+void bench_id(uint8_t identity[16], uint32_t number) {
     static const uint8_t base[16] = {0x2b, 0x7e, 0x15, 0x16, 0x28, 0xae, 0x4d, 0x2a,
                                      0x9f, 0x15, 0x88, 0x09, 0x4f, 0x3c, 0x00, 0x00};
     memcpy(identity, base, sizeof base);
@@ -223,7 +224,7 @@ void bench_id(uint8_t identity[16], unsigned number) {
     identity[15] = number & UINT8_MAX;
 }
 
-void bench_event_id(uint8_t identity[16], unsigned number) {
+void bench_event_id(uint8_t identity[16], uint32_t number) {
     memset(identity, 0, 16);
     identity[0] = 0x6f;
     identity[6] = 0x4c;
@@ -294,7 +295,7 @@ uint32_t bench_put_row(const reservations_core *core, const bench_texts *texts) 
     return resv_bench_put(&made, texts);
 }
 
-uint32_t bench_seed_row(unsigned resv, unsigned event, const char *table) {
+uint32_t bench_seed_row(uint32_t resv, uint32_t event, const char *table) {
     reservations_core core = resv_bench_core(resv, event, table, 4);
     bench_texts texts = {{"Mira Example", "+000 000 0101", "mira@example.com", NULL, NULL}};
     return bench_put_row(&core, &texts);

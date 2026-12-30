@@ -25,9 +25,9 @@ describes, so its `seq` minus 1 is the envelope's `seq`; folded into `mcpserve.c
 |---|---|---|---|
 | 0 | `conn` | u64 | connection |
 | 8 | `due_us` | i64 | step time plus 100 s, or 0 when the time is unknown |
-| 16 | `family` | u16, 0..23 | index into `endpoints.rows` |
-| 18 | `action` | u16, 0..191 | index into `endpoints.rows` |
-| 20 | `tool` | u16, 0..191 | index into `endpoints.rows` |
+| 16 | `family` | u16, 0..31 | index into `endpoints.rows` |
+| 18 | `action` | u16, 0..319 | index into `endpoints.rows` |
+| 20 | `tool` | u16, 0..319 | index into `endpoints.rows` |
 | 22 | `state` | u8, 1..2 | 1 sent, 2 parked |
 | 23 | `reader` | u8, 0..1 | 1 for the reader client |
 | 24 | `id_bytes` | u16, 0..256 | tail part 1 |
@@ -87,7 +87,7 @@ was sent as `?`; nothing folds it. It carries no text: the stored `call.reply` j
 |---|---|---|---|
 | 0 | `conn` | u64 | connection |
 | 8 | `replaced` | u32, 1..32,768 | bytes sent as `?` |
-| 12 | `family` | u16, 0..23 | the call's index into `endpoints.rows` |
-| 14 | `action` | u16, 0..191 | the call's index into `endpoints.rows` |
+| 12 | `family` | u16, 0..31 | the call's index into `endpoints.rows` |
+| 14 | `action` | u16, 0..319 | the call's index into `endpoints.rows` |
 
 No tail.

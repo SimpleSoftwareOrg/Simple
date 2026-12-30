@@ -51,9 +51,8 @@ void run_on_input_done(const ev_view *view, const ev_head *head, const work_gues
     started.step_kind = state->steps[state->step_index].kind;
     started.phase = WORK_PHASE_CAPTURE;
     started.attempt = state->step_attempts;
-    (void)run_emit_work_step_started(out, &started);
-    (void)run_emit_capture_for_step(state->step_index, out);
-    run_wake_after_step(state, out);
+    run_emit_work_step_started(out, &started);
+    if (run_emit_capture_for_step(state->step_index, out)) run_wake_after_step(state, out);
 }
 
 void run_on_monitor_down(const ev_view *view, const ev_head *head, const work_guest_monitor_down *event, ev_out *out) {

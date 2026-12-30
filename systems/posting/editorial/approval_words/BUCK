@@ -92,6 +92,7 @@ c_test(
     srcs = ["tests/approval_words_advice_test.c"],
     deps = [
         ":approval_words",
+        "//systems/posting/shared/posting_event_times:posting_event_times",
         "//systems/posting/shared/posting_phase:posting_phase",
     ],
 )

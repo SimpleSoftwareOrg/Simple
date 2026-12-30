@@ -1,6 +1,9 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/inbox/mail/inbox_view/src/inbox_view_internal.h"
+
+enum { REPLY_TAG_NONE = 0, REPLY_TAG_RESOLVE = 1, REPLY_TAG_NOT_SUPPORTED = 2, REPLY_TAG_WINDOW_CLOSED = 3 };
 
 static bool inbox_view_wait_less(int64_t left_utc, const uint8_t left_id[MAIL_ID_BYTES],
                                  int64_t right_utc, const uint8_t right_id[MAIL_ID_BYTES]) {
@@ -20,14 +23,14 @@ static bool inbox_view_thread_has_draft(const mail_replies_book *replies,
 
 static uint8_t inbox_view_thread_reply_tag(const mail_replies_book *replies,
                                            const uint8_t thread_id[MAIL_ID_BYTES]) {
-    uint8_t tag = 0U;
+    uint8_t tag = REPLY_TAG_NONE;
     for (uint32_t index = 0; index < MAIL_REPLIES_CAP; index++) {
         const mail_reply_slot *slot = &replies->replies[index];
         if (slot->swept != 0U || memcmp(slot->thread_id, thread_id, MAIL_ID_BYTES) != 0) continue;
-        if (slot->state == MAIL_REPLY_STATE_UNKNOWN) return 1U;
-        if (slot->state == MAIL_REPLY_STATE_APPROVED) tag = 2U;
-        if (slot->state == MAIL_REPLY_STATE_FAILED && tag == 0U &&
-            slot->fail_reason == MAIL_REPLY_FAIL_WINDOW_CLOSED) tag = 3U;
+        if (slot->state == MAIL_REPLY_STATE_UNKNOWN) return REPLY_TAG_RESOLVE;
+        if (slot->state == MAIL_REPLY_STATE_APPROVED) tag = REPLY_TAG_NOT_SUPPORTED;
+        if (slot->state == MAIL_REPLY_STATE_FAILED && tag == REPLY_TAG_NONE &&
+            slot->fail_reason == MAIL_REPLY_FAIL_WINDOW_CLOSED) tag = REPLY_TAG_WINDOW_CLOSED;
     }
     return tag;
 }
@@ -82,9 +85,9 @@ static bool inbox_view_next_waiting(const inbox_view_ctx *ctx, const inbox_view_
 }
 
 static void inbox_view_put_wait_tag(inbox_view_writer *writer, const inbox_view_wait_item *item) {
-    if (item->reply_tag == 1U) inbox_view_put_cstr(writer, " | action=inbox_reply_resolve");
-    else if (item->reply_tag == 2U) inbox_view_put_cstr(writer, " | status=not supported");
-    else if (item->reply_tag == 3U) inbox_view_put_cstr(writer, " | status=window closed");
+    if (item->reply_tag == REPLY_TAG_RESOLVE) inbox_view_put_cstr(writer, " | action=inbox_reply_resolve");
+    else if (item->reply_tag == REPLY_TAG_NOT_SUPPORTED) inbox_view_put_cstr(writer, " | status=not supported");
+    else if (item->reply_tag == REPLY_TAG_WINDOW_CLOSED) inbox_view_put_cstr(writer, " | status=window closed");
     inbox_view_put_cstr(writer, "\n");
 }
 
@@ -171,7 +174,6 @@ void inbox_view_render_waiting(const inbox_view_ctx *ctx) {
     uint32_t total = 0;
     uint32_t shown = 0;
     uint32_t inline_bytes = 0;
-    uint16_t rows_u16 = 0;
     inbox_view_writer_init(&writer, ctx->scratch->blob, INBOX_VIEW_BLOB_CAP);
     shown = inbox_view_collect_waiting(ctx, &writer, ctx->answer->offset, &total);
     if (writer.overflow || shown > INBOX_VIEW_INLINE_ROWS || writer.used > INBOX_VIEW_INLINE_BYTES) {
@@ -180,6 +182,5 @@ void inbox_view_render_waiting(const inbox_view_ctx *ctx) {
         return;
     }
     shown = inbox_view_format_waiting_inline(ctx, ctx->answer->offset, total, &inline_bytes);
-    (void)inbox_view_narrow_u16(shown, &rows_u16);
-    inbox_view_reply_buf(ctx, ctx->scratch->blob, inline_bytes, rows_u16);
+    inbox_view_reply_buf(ctx, ctx->scratch->blob, inline_bytes, core_at_most_u16(shown, UINT16_MAX));
 }

@@ -24,6 +24,7 @@ c_library(
     srcs = ["tests/boxgroupkit.c"],
     headers = ["tests/boxgroupkit.h"],
     exported_deps = [":boxgroup"],
+    deps = ["//lib/sim/testfit:testfit"],
 )
 
 _DEPS = [

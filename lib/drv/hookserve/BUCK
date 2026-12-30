@@ -41,6 +41,7 @@ c_library(
         "//lib/base/ports:ports",
         "//lib/fmt/hmac:hmac",
         "//lib/fmt/sha256:sha256",
+        "//lib/sim/testfit:testfit",
     ],
     exported_deps = [
         ":hookserve",

@@ -179,9 +179,8 @@ static bool compute_cmt_ext_hash(const hooks_in_parse_work *work, int64_t item_u
 
 static void save_deferred_edit(hooks_in_parse_work *work, uint16_t slot, bool defer_edit) {
     work->need_entry_time[slot] = work->cmt_item.has_time == 0 ? 1U : 0U;
-    if (!defer_edit) return;
+    if (!defer_edit || !hooks_in_size_to_u16(work->cmt_item.comment_len, HOOKS_IN_ID_MAX_BYTES, &work->edit_id_lens[slot])) return;
     memcpy(work->edit_ids[slot], work->cmt_item.comment_id, work->cmt_item.comment_len);
-    (void)hooks_in_size_to_u16(work->cmt_item.comment_len, HOOKS_IN_ID_MAX_BYTES, &work->edit_id_lens[slot]);
 }
 
 static bool cmt_text_hash(const hooks_in_comment_fields *item, uint8_t text_hash[SOURCES_HASH_BYTES]) {

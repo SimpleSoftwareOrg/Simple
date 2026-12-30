@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     AREA_BYTES = 65536,
@@ -191,15 +192,15 @@ static evtest_rc publish(void) {
     evtest_rc result;
     kit.journal_used = 0;
     kit.bench.next_seq = 1;
-    result = publish_one("books.months", &months_live.months, (uint32_t)sizeof months_live.months);
-    if (result == EVTEST_OK) result = publish_one("books.book", &book_live.book, (uint32_t)sizeof book_live.book);
-    if (result == EVTEST_OK) result = publish_one("books.matches", &matches_live.matches, (uint32_t)sizeof matches_live.matches);
-    if (result == EVTEST_OK) result = publish_one("books.fiscal", &fiscal_live.book, (uint32_t)sizeof fiscal_live.book);
-    if (result == EVTEST_OK) result = publish_one("money.ledger_shared", &ledger_live.ledger, (uint32_t)sizeof ledger_live.ledger);
-    if (result == EVTEST_OK) result = publish_one("money.invoices", &invoices_live.invoices, (uint32_t)sizeof invoices_live.invoices);
-    if (result == EVTEST_OK) result = publish_one("money.sales_shared", &sales_live.sales, (uint32_t)sizeof sales_live.sales);
-    if (result == EVTEST_OK) result = publish_one("money.venue", &venue_live.venue, (uint32_t)sizeof venue_live.venue);
-    if (result == EVTEST_OK) result = publish_one("money.bank", &bank_live.bank, (uint32_t)sizeof bank_live.bank);
+    result = publish_one("books.months", &months_live.months, sizeof months_live.months);
+    if (result == EVTEST_OK) result = publish_one("books.book", &book_live.book, sizeof book_live.book);
+    if (result == EVTEST_OK) result = publish_one("books.matches", &matches_live.matches, sizeof matches_live.matches);
+    if (result == EVTEST_OK) result = publish_one("books.fiscal", &fiscal_live.book, sizeof fiscal_live.book);
+    if (result == EVTEST_OK) result = publish_one("money.ledger_shared", &ledger_live.ledger, sizeof ledger_live.ledger);
+    if (result == EVTEST_OK) result = publish_one("money.invoices", &invoices_live.invoices, sizeof invoices_live.invoices);
+    if (result == EVTEST_OK) result = publish_one("money.sales_shared", &sales_live.sales, sizeof sales_live.sales);
+    if (result == EVTEST_OK) result = publish_one("money.venue", &venue_live.venue, sizeof venue_live.venue);
+    if (result == EVTEST_OK) result = publish_one("money.bank", &bank_live.bank, sizeof bank_live.bank);
     return result;
 }
 
@@ -209,11 +210,11 @@ evtest_rc view_pnl_vp_deliver(const books_answered *answered, const void *tail, 
                           .stored = stored};
     evtest_rc result;
     if (tail_bytes > SENT_BYTES - sizeof fixed) return EVTEST_ARG;
-    fixed.text_bytes = (uint16_t)tail_bytes;
+    fixed.text_bytes = testfit_u16(tail_bytes);
     memset(sent, 0, sizeof sent);
     memcpy(sent, &fixed, sizeof fixed);
     if (tail_bytes > 0) memcpy(sent + sizeof fixed, tail, tail_bytes);
-    event.len = (uint32_t)sizeof fixed + tail_bytes;
+    event.len = testfit_u32(sizeof fixed + tail_bytes);
     result = publish();
     if (result != EVTEST_OK) return result;
     return evtest_kit_deliver(&kit, &event);
@@ -257,7 +258,7 @@ bool vp_overflowed(void) {
 
 const char *vp_text(const books_answered *answered, const char *tail, bool *is_error) {
     core_str_t text;
-    uint32_t length = tail == NULL ? 0u : (uint32_t)strlen(tail);
+    uint32_t length = tail == NULL ? 0u : testfit_u32(strlen(tail));
     if (view_pnl_vp_deliver(answered, tail, length, false) != EVTEST_OK || !view_pnl_vp_rendered(&text, is_error)) return "(no reply)";
     return rendered;
 }
@@ -276,7 +277,7 @@ bool vp_error_is(const books_answered *answered, const char *tail, const char *e
 bool vp_broken_reply(const books_answered *answered, const char *tail, bool stored) {
     core_str_t text;
     bool is_error = false;
-    uint32_t length = tail == NULL ? 0u : (uint32_t)strlen(tail);
+    uint32_t length = tail == NULL ? 0u : testfit_u32(strlen(tail));
     if (view_pnl_vp_deliver(answered, tail, length, stored) != EVTEST_OK || !view_pnl_vp_rendered(&text, &is_error)) return false;
     return is_error && strcmp(rendered, vp_not_available) == 0;
 }
@@ -299,7 +300,7 @@ static bool direct_without_scratch;
 
 static void *direct_scratch(ev_out *out, uint32_t *bytes) {
     (void)out;
-    *bytes = direct_without_scratch ? 0 : (uint32_t)sizeof scratch;
+    *bytes = direct_without_scratch ? 0 : sizeof scratch;
     return direct_without_scratch ? NULL : scratch;
 }
 
@@ -315,7 +316,7 @@ void vp_direct_run(const books_answered *answered, const vp_direct *given, vp_ca
         {.state = &venue_live.venue, .bytes = sizeof venue_live.venue},
         {.state = &bank_live.bank, .bytes = sizeof bank_live.bank}};
     ev_view view = {.tail = given->tail, .tail_bytes = given->tail_bytes, .reads = reads, .read_count = VP_READS};
-    ev_head head = {.len = (uint32_t)sizeof *answered + given->tail_bytes, .kind = BOOKS_ANSWERED_PNL, .seq = 1};
+    ev_head head = {.len = testfit_u32(sizeof *answered + given->tail_bytes), .kind = BOOKS_ANSWERED_PNL, .seq = 1};
     ev_out out;
     memset(capture, 0, sizeof *capture);
     direct_without_scratch = given->without_scratch;

@@ -11,27 +11,27 @@
 
 enum { STEPDISK_FOLDER_MODE = 0700 };
 
-static bool comes_now(stepdisk_plan *plan) {
-    if (plan->left == 0) return false;
+static void comes_now(stepdisk_plan *plan) {
+    if (plan->left == 0) return;
     plan->left--;
-    if (plan->left != 0) return false;
-    if (plan->call != NULL) plan->call();
-    return true;
+    if (plan->left == 0 && plan->call != NULL) plan->call();
 }
 
 static int64_t step_size(void *context, int32_t descriptor) {
     stepdisk *disk = context;
     struct stat found;
-    (void)comes_now(&disk->step);
+    comes_now(&disk->step);
     if (fstat(descriptor, &found) != 0) return -(int64_t)errno;
-    (void)comes_now(&disk->step);
+    comes_now(&disk->step);
     return (int64_t)found.st_size + disk->longer;
 }
 
 static int64_t step_sync(void *context, int32_t descriptor) {
     stepdisk *disk = context;
+    const bool fails = disk->sync.left == 1;
     (void)descriptor;
-    return comes_now(&disk->sync) ? -(int64_t)EIO : 0;
+    comes_now(&disk->sync);
+    return fails ? -(int64_t)EIO : 0;
 }
 
 bool stepdisk_open(stepdisk *disk) {

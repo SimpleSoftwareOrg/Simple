@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/venue/staff/contracts/src/contracts_glue.h"
 
 static staff_schedule_row row_at(const contracts_approval_run *run, uint32_t index) {
@@ -75,13 +76,15 @@ static uint8_t approve_problem(const contracts_scene *scene, const contracts_app
     return room_for(scene->book, run->request) ? CONTRACTS_VALID : STAFF_CONTRACT_REASON_FULL;
 }
 
+enum { ROW_BYTES = sizeof(staff_schedule_row) };
+
 static bool emit_batches(ev_out *out, const contracts_approval_run *run) {
     uint32_t count = run->request->row_count;
     for (uint32_t offset = 0; offset < count; offset += CONTRACTS_BATCH_ROWS) {
         uint32_t part = count - offset < CONTRACTS_BATCH_ROWS ? count - offset : CONTRACTS_BATCH_ROWS;
-        staff_planned planned = {.month_day = run->request->month_day, .index = (uint16_t)offset,
-                                 .row_count = (uint16_t)part};
-        unsigned char *tail = contracts_emit_planned(out, &planned, part * (uint32_t)sizeof(staff_schedule_row));
+        staff_planned planned = {.month_day = run->request->month_day, .index = core_at_most_u16(offset, UINT16_MAX),
+                                 .row_count = core_at_most_u16(part, UINT16_MAX)};
+        unsigned char *tail = contracts_emit_planned(out, &planned, part * ROW_BYTES);
         if (tail == NULL) return false;
         memcpy(tail, run->tail + (size_t)offset * sizeof(staff_schedule_row), part * sizeof(staff_schedule_row));
         ev_commit(out);
@@ -97,7 +100,7 @@ static void approve_decided(ev_out *out, const contracts_request *request, const
                                .month_day = asked->month_day, .shifts = asked->row_count,
                                .minutes = asked->minutes, .late = asked->late};
     if (!emit_batches(out, run) || !contracts_emit_approved(out, &approval)) return;
-    (void)contracts_answer(out, request, &result);
+    contracts_answer(out, request, &result);
 }
 
 void contracts_on_approve(const ev_view *view, const ev_head *head, const staff_approve *event, ev_out *out) {
@@ -111,7 +114,7 @@ void contracts_on_approve(const ev_view *view, const ev_head *head, const staff_
     run.tail = ev_view_tail(view, &run.tail_bytes);
     result.reason = approve_problem(&scene, &run);
     if (result.reason != CONTRACTS_VALID) {
-        (void)contracts_refuse(out, &request, &result);
+        contracts_refuse(out, &request, &result);
         return;
     }
     approve_decided(out, &request, &run);

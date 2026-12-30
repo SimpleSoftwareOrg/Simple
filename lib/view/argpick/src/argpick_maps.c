@@ -23,7 +23,7 @@ static void refuse_value(const map_walk *walk, const map_rule *rule, const argpi
     const argpick_map *map = walk->map;
     const char *after = rule->rated && pair->index >= map->rates_from ? map->rate_text : map->amount_text;
     if (after == NULL) {
-        (void)argpick_refuse(walk->reader, walk->field);
+        argpick_tell_bad(walk->reader, walk->field);
         return;
     }
     argpick_tell(walk->reader, map->keys, pair->key, after);
@@ -51,7 +51,9 @@ static args_rc keep_pairs(const map_walk *walk, const map_rule *rule) {
     if (count > UINT32_MAX) return argpick_broken(walk->reader);
     pairs = argpick_room(walk->reader, count, sizeof *pairs, _Alignof(argpick_pair));
     if (count > 0 && pairs == NULL) return argpick_broken(walk->reader);
-    for (size_t index = 0; index < count; index++) (void)read_pair(walk, rule, index, &pairs[index]);
+    for (size_t index = 0; index < count; index++) {
+        if (!read_pair(walk, rule, index, &pairs[index])) return argpick_broken(walk->reader);
+    }
     walk->map->pairs = pairs;
     walk->map->used = (uint32_t)count;
     return ARGS_GIVEN;

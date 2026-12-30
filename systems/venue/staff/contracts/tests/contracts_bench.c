@@ -3,6 +3,7 @@
 
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/sim/testfit/testfit.h"
+#include "rt/require.h"
 #include "systems/venue/staff/contracts/tests/contracts_bench.h"
 #include "systems/venue/staff/shifts/tests/shifts_calendar.h"
 
@@ -138,7 +139,7 @@ int32_t contracts_bench_month(const char *text) {
     return month_first;
 }
 
-int64_t bench_at(const char *day, int hour, int minute) {
+int64_t bench_at(const char *day, int32_t hour, int32_t minute) {
     return eutime_local_to_utc(contracts_bench_day(day), hour * BENCH_HOUR + minute * 60, CONTRACTS_UTC_OFFSET_S);
 }
 
@@ -234,7 +235,7 @@ static uint8_t next_slot(unsigned event, uint8_t position) {
     return testfit_u8(taken + 1u);
 }
 
-bool bench_shift_at(unsigned event, int64_t start_utc, int64_t end_utc, const bench_shift_spec *who) {
+bool bench_shift_at(uint32_t event, int64_t start_utc, int64_t end_utc, const bench_shift_spec *who) {
     staff_shift_row row = {.position = who->position, .slot = 1, .person = who->person,
                            .flags = STAFF_ROW_ADDED | (who->fixed ? STAFF_ROW_TIMES_FIXED : 0),
                            .pay_cents = STAFF_PAY_NONE};
@@ -351,7 +352,7 @@ static evtest_rc direct_step(const evtest_event *event, uint32_t fixed_bytes) {
         ev_head fact = {.len = seen[index].len, .kind = seen[index].kind, .seq = 1, .time_us = event->time_us};
         seen[index].time_us = event->time_us;
         if (fast_fold) {
-            (void)fold_head(&contracts_instance_state.book, &fact, seen[index].bytes);
+            rigor_require(fold_head(&contracts_instance_state.book, &fact, seen[index].bytes));
         } else if (!contracts_bench_fold_at(seen[index].kind, seen[index].bytes, seen[index].len, event->time_us)) {
             return EVTEST_INVALID;
         }
@@ -409,7 +410,7 @@ bool bench_replay_into(contracts_book *state, bool twice) {
     for (uint32_t index = 0; index < logged_count; index++) {
         ev_head head = {.len = logged[index].len, .kind = logged[index].kind, .seq = 1, .time_us = logged[index].time_us};
         if (!fold_head(state, &head, logged[index].bytes)) continue;
-        if (twice && logged[index].kind != STAFF_CONTRACTS_REJECTED) (void)fold_head(state, &head, logged[index].bytes);
+        if (twice && logged[index].kind != STAFF_CONTRACTS_REJECTED) rigor_require(fold_head(state, &head, logged[index].bytes));
     }
     return true;
 }

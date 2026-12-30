@@ -2,6 +2,8 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
+#include "rt/require.h"
 #include "systems/money/books/view_export/tests/view_export_bench.h"
 
 enum { MICROSECONDS = 1000000, COPY_BYTES = 4096, RECEIPT_AT_S = 39600, OPENED = 10957 };
@@ -19,11 +21,11 @@ uint8_t export_account(const char *label, uint16_t currency, const char *iban) {
     bankbook_book *book = export_book();
     books_bankbook_account_set *held = &book->accounts[book->n_accounts];
     memset(held, 0, sizeof *held);
-    held->account = (uint8_t)(book->n_accounts + 1u);
+    held->account = testfit_u8(book->n_accounts + 1u);
     held->currency = currency;
     held->opened_day = OPENED;
-    held->label_len = (uint8_t)length_of(label);
-    held->iban_len = (uint8_t)length_of(iban);
+    held->label_len = testfit_u8(length_of(label));
+    held->iban_len = testfit_u8(length_of(iban));
     if (label != NULL) memcpy(held->label, label, held->label_len);
     if (iban != NULL) memcpy(held->iban, iban, held->iban_len);
     book->n_accounts++;
@@ -34,7 +36,7 @@ uint16_t export_statement(uint8_t account, const char *until, int64_t closing_ce
     bankbook_book *book = export_book();
     books_bankbook_statement_set *held = &book->statements[book->n_statements];
     memset(held, 0, sizeof *held);
-    held->statement = (uint16_t)(book->n_statements + 1u);
+    held->statement = testfit_u16(book->n_statements + 1u);
     held->account = account;
     held->source = BOOKS_STATEMENT_TYPED;
     held->to_day = export_day(until);
@@ -49,8 +51,8 @@ static uint8_t put_pool(bankbook_book *book, bankbook_line *record, uint8_t fiel
     size_t length = length_of(text);
     record->text_at[field - 1u] = book->pool_used;
     if (length > 0u) memcpy(book->pool + book->pool_used, text, length);
-    book->pool_used += (uint32_t)length;
-    return (uint8_t)length;
+    book->pool_used += testfit_u32(length);
+    return testfit_u8(length);
 }
 
 uint32_t export_line(const export_line_seed *seed) {
@@ -69,7 +71,7 @@ uint32_t export_line(const export_line_seed *seed) {
     held->name_len = put_pool(book, record, BOOKS_TEXT_NAME, seed->name);
     held->reference_len = put_pool(book, record, BOOKS_TEXT_REFERENCE, seed->reference);
     held->party_account_len = put_pool(book, record, BOOKS_TEXT_PARTY_ACCOUNT, seed->party);
-    if (seed->ref != NULL) (void)bankbook_ref_from_text(core_str_from_cstr(seed->ref), held->bank_ref);
+    if (seed->ref != NULL) rigor_require(bankbook_ref_from_text(core_str_from_cstr(seed->ref), held->bank_ref));
     book->n_lines++;
     return held->line;
 }
@@ -82,14 +84,14 @@ uint8_t export_device(const export_device_seed *seed) {
     fiscal_book *book = export_fiscal();
     books_fiscal_device_set *held = &book->devices[book->n_devices];
     memset(held, 0, sizeof *held);
-    held->device = (uint8_t)(book->n_devices + 1u);
+    held->device = testfit_u8(book->n_devices + 1u);
     held->vendor = seed->vendor;
     held->register_kind = seed->register_kind;
     held->mirror = seed->mirror;
     held->pos_register = seed->pos_register;
     held->from_day = export_day(seed->from);
-    held->label_len = (uint8_t)length_of(seed->label);
-    held->serial_len = (uint8_t)length_of(seed->serial);
+    held->label_len = testfit_u8(length_of(seed->label));
+    held->serial_len = testfit_u8(length_of(seed->serial));
     if (seed->label != NULL) memcpy(held->label, seed->label, held->label_len);
     if (seed->serial != NULL) memcpy(held->serial, seed->serial, held->serial_len);
     book->n_devices++;
@@ -113,10 +115,10 @@ uint32_t export_entry(const export_entry_seed *seed) {
     held->kind = seed->kind;
     held->category = seed->category;
     held->flags = seed->flags;
-    *text = (money_ledger_shared_text){.offset = ledger->pool_used, .counterparty_len = (uint8_t)length,
+    *text = (money_ledger_shared_text){.offset = ledger->pool_used, .counterparty_len = testfit_u8(length),
                                        .state = LEDGER_SHARED_TEXT_STORED};
     if (length > 0u) memcpy(ledger->pool + ledger->pool_used, seed->counterparty, length);
-    ledger->pool_used += (uint32_t)length;
+    ledger->pool_used += testfit_u32(length);
     return ++ledger->n_entries;
 }
 
@@ -133,10 +135,10 @@ uint32_t export_count(const char *night, int32_t counted_cents, int64_t book_cen
 
 static void put_invoice_text(money_invoices_slice *slice, money_invoices_record *record, uint8_t slot, const char *text) {
     size_t length = length_of(text);
-    record->text[slot] = (money_invoices_text){.offset = slice->text_used, .length = (uint16_t)length,
-                                               .capacity = (uint16_t)length};
+    record->text[slot] = (money_invoices_text){.offset = slice->text_used, .length = testfit_u16(length),
+                                               .capacity = testfit_u16(length)};
     if (length > 0u) memcpy(slice->pool + slice->text_used, text, length);
-    slice->text_used += (uint32_t)length;
+    slice->text_used += testfit_u32(length);
 }
 
 static void put_invoice_texts(money_invoices_slice *slice, money_invoices_record *record, const export_invoice_seed *seed) {
@@ -195,9 +197,9 @@ void export_note(uint32_t match, const char *note) {
     recon_matches *matches = export_matches();
     size_t length = length_of(note);
     matches->texts[match - 1u][BOOKS_RECON_TEXT_NOTE - 1u] =
-        (recon_text_ref){.start = matches->pool_used, .length = (uint8_t)length, .state = RECON_TEXT_STORED};
+        (recon_text_ref){.start = matches->pool_used, .length = testfit_u8(length), .state = RECON_TEXT_STORED};
     memcpy(matches->pool + matches->pool_used, note, length);
-    matches->pool_used += (uint32_t)length;
+    matches->pool_used += testfit_u32(length);
 }
 
 void export_person(uint32_t number, const char *name) {

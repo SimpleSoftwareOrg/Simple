@@ -342,12 +342,11 @@ void input_emit_blob_key(ev_out *out, const guest_input_blob_key *event) {
     ev_commit(out);
 }
 
-bool input_emit_guest_input_refused(ev_out *out, const guest_input_refused *event) {
+void input_emit_guest_input_refused(ev_out *out, const guest_input_refused *event) {
     unsigned char *payload = ev_reserve(out, GUEST_INPUT_REFUSED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 void input_emit_input_done(ev_out *out, const guest_input_done *event) {

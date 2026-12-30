@@ -21,6 +21,7 @@ c_library(
     name = "bench",
     srcs = ["tests/messages_bench.c"],
     headers = ["tests/messages_bench.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [
         ":messages",
         "//lib/mod/clock/catalog:catalog",

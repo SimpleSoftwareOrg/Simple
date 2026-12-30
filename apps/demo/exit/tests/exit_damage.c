@@ -88,10 +88,10 @@ static void seal_header(void) {
 static void write_damaged(const exit_damage *damage) {
     memcpy(damaged, base_bytes, exit_damage_base.size);
     damaged[damage->offset] = damaged[damage->offset] ^ damage->flip;
-    if (damage->seal == EXIT_SEAL_RECORD) (void)rawfile_seal(damaged + damage->record_at, damage->record_bytes);
+    if (damage->seal == EXIT_SEAL_RECORD) exit_need(rawfile_seal(damaged + damage->record_at, damage->record_bytes));
     if (damage->seal == EXIT_SEAL_HEADER) seal_header();
     exit_reset();
-    (void)exit_file_write(damaged, exit_damage_base.size);
+    exit_need(exit_file_write(damaged, exit_damage_base.size));
 }
 
 bool exit_file_equals_damaged(void) {
@@ -122,7 +122,7 @@ static void judge_refusal(exit_damage_findings *found, uint64_t steps) {
 static void judge_opened(exit_damage_findings *found) {
     found->state_shown = true;
     found->poisoned = exit_guard.poisoned || poison_mark_present();
-    (void)exit_host_states(&exit_host, &hosted);
+    exit_need(exit_host_states(&exit_host, &hosted));
     exit_fold(exit_walk(), &folded);
     found->states_differ = exit_states_differ(&hosted, &folded);
     evhost_close(&exit_host);

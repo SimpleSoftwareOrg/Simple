@@ -2,42 +2,42 @@
 
 #include "systems/money/pos/changes/tests/changes_model.h"
 
-int model_item_slot(const items_menu *menu, uint32_t key) {
+int32_t model_item_slot(const items_menu *menu, uint32_t key) {
     for (int slot = 0; slot < POS_ITEMS_CAP; slot++) {
         if (menu->items[slot].key == key) return slot;
     }
     return MODEL_NONE;
 }
 
-int model_pos_slot(const items_menu *menu, uint32_t pos_id) {
+int32_t model_pos_slot(const items_menu *menu, uint32_t pos_id) {
     for (int slot = 0; pos_id != 0 && slot < POS_ITEMS_CAP; slot++) {
         if (menu->items[slot].key != 0 && menu->items[slot].pos_id == pos_id) return slot;
     }
     return MODEL_NONE;
 }
 
-int model_change_slot(const items_menu *menu, uint32_t change) {
+int32_t model_change_slot(const items_menu *menu, uint32_t change) {
     for (int slot = 0; slot < POS_CHANGES_CAP; slot++) {
         if (menu->changes[slot].change == change) return slot;
     }
     return MODEL_NONE;
 }
 
-int model_change_of_key(const items_menu *menu, uint32_t key) {
+int32_t model_change_of_key(const items_menu *menu, uint32_t key) {
     for (int slot = 0; key != 0 && slot < POS_CHANGES_CAP; slot++) {
         if (menu->changes[slot].change != 0 && menu->changes[slot].key == key) return slot;
     }
     return MODEL_NONE;
 }
 
-int model_group_slot(const items_menu *menu, uint32_t group) {
+int32_t model_group_slot(const items_menu *menu, uint32_t group) {
     for (int slot = 0; slot < POS_GROUPS_CAP; slot++) {
         if (menu->groups[slot].group == group) return slot;
     }
     return MODEL_NONE;
 }
 
-int model_category_of_change(const items_menu *menu, uint32_t change) {
+int32_t model_category_of_change(const items_menu *menu, uint32_t change) {
     for (int slot = 0; change != 0 && slot < POS_GROUPS_CAP; slot++) {
         if (menu->groups[slot].group != 0 && menu->categories.entries[slot].change == change) return slot;
     }
@@ -105,14 +105,14 @@ uint32_t model_clash(const items_menu *menu, const model_shown *wanted) {
     return best;
 }
 
-void model_category_name(const items_menu *menu, int slot, char *name) {
+void model_category_name(const items_menu *menu, int32_t slot, char *name) {
     const items_category_entry *entry = &menu->categories.entries[slot];
     bool wanted = (entry->flags & POS_CATEGORY_FLAG_LOCAL) != 0 ||
                   (entry->change != 0 && entry->state == POS_STATE_WAITING && (entry->mask & POS_CATEGORY_FIELD_NAME) != 0);
     memcpy(name, wanted ? entry->want_name : menu->groups[slot].name, POS_NAME_BYTES);
 }
 
-bool model_category_order(const items_menu *menu, int slot, int32_t *order) {
+bool model_category_order(const items_menu *menu, int32_t slot, int32_t *order) {
     const items_category_entry *entry = &menu->categories.entries[slot];
     bool local = (entry->flags & POS_CATEGORY_FLAG_LOCAL) != 0;
     bool waiting = entry->change != 0 && entry->state == POS_STATE_WAITING && (entry->mask & POS_CATEGORY_FIELD_ORDER) != 0;
@@ -124,7 +124,7 @@ bool model_category_order(const items_menu *menu, int slot, int32_t *order) {
     return local || (entry->flags & POS_CATEGORY_FLAG_LISTED) != 0;
 }
 
-uint32_t model_category_clash(const items_menu *menu, const char *name, int except) {
+uint32_t model_category_clash(const items_menu *menu, const char *name, int32_t except) {
     uint32_t best = 0;
     char other[POS_NAME_BYTES];
     for (int slot = 0; slot < POS_GROUPS_CAP; slot++) {
@@ -153,7 +153,7 @@ static bool goes_first(const items_menu *menu, int slot, int best) {
     return menu->groups[slot].group < menu->groups[best].group;
 }
 
-int model_evictable_group(const items_menu *menu) {
+int32_t model_evictable_group(const items_menu *menu) {
     int best = MODEL_NONE;
     for (int slot = 0; slot < POS_GROUPS_CAP; slot++) {
         const items_category_entry *entry = &menu->categories.entries[slot];

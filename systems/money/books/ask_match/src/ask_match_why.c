@@ -62,7 +62,7 @@ void ask_match_why(const ask_match_run *run, ask_match_plan *plan) {
     bool each = false;
     ask_match_reason(run, &plan->request);
     ask_match_class(run, &plan->request);
-    (void)argday_day_2000(run->reader, &ask_match_night_field, &plan->request.night);
+    plan->request.night = argday_day_2000_or(run->reader, &ask_match_night_field, 0);
     ask_match_payee(run, &plan->request);
     ask_match_note(run, &plan->request);
     if (args_bool(run->reader, &ask_match_each_field, &each) == ARGS_GIVEN) plan->request.each = each ? 1u : 0u;

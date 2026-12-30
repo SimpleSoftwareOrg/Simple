@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "rt/require.h"
 #include "systems/money/bank/cardpay/tests/cardpay_bench.h"
 
 enum { AREA_BYTES = 65536, STEP_BYTES = 16384, JOURNAL_BYTES = 16777216 };
@@ -17,7 +18,7 @@ static void refuser_on_fact(const ev_view *view, const ev_head *head, const unsi
     (void)view;
     (void)head;
     (void)payload;
-    if (refusing) (void)ev_reserve(out, BANK_CARDPAY_PUT_SALE, 8);
+    if (refusing) rigor_require(ev_reserve(out, BANK_CARDPAY_PUT_SALE, 8) == NULL);
 }
 
 static const ev_handler refuser_handlers[] = {
@@ -95,7 +96,7 @@ uint32_t cardpay_bench_put_sale(const bank_cardpay_sale *sale) {
     return cardpay_bench_send(BANK_CARDPAY_PUT_SALE, sale, sizeof *sale);
 }
 
-unsigned bench_put_mark(int64_t up_to_utc) {
+uint32_t bench_put_mark(int64_t up_to_utc) {
     bank_cardpay_mark mark = {.up_to_utc = up_to_utc};
     return cardpay_bench_send(BANK_CARDPAY_PUT_TAKEN_UP_TO, &mark, sizeof mark);
 }

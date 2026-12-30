@@ -2,6 +2,8 @@
 
 #include "lib/view/mockup/src/mockup_internal.h"
 
+enum { VARIANT_BYTES = sizeof "1/" - 1 };
+
 static const core_str_t read_none = {0};
 
 static bool read_is_screen(core_str_t name) {
@@ -16,14 +18,14 @@ static bool read_is_screen(core_str_t name) {
 
 static bool read_page_name(core_str_t name, uint32_t *variant, core_str_t *screen) {
     static const char tail[] = ".jsonl";
-    size_t frame = 2 + sizeof tail - 1;
+    size_t frame = VARIANT_BYTES + sizeof tail - 1;
     unsigned char first;
     if (name.len <= frame || name.ptr[1] != '/') return false;
     first = (unsigned char)name.ptr[0];
     if (first < '1' || first > '0' + MOCKUP_VARIANTS_MAX) return false;
     if (!mockup_is((core_str_t){.ptr = name.ptr + name.len - sizeof tail + 1, .len = sizeof tail - 1}, tail)) return false;
     *variant = (uint32_t)(first - '1');
-    *screen = (core_str_t){.ptr = name.ptr + 2, .len = name.len - frame};
+    *screen = (core_str_t){.ptr = name.ptr + VARIANT_BYTES, .len = name.len - frame};
     return read_is_screen(*screen);
 }
 

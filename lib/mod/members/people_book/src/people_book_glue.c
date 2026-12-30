@@ -435,12 +435,11 @@ bool people_book_emit_owner_accepted(ev_out *out, const people_owner_accepted *e
     return true;
 }
 
-bool people_book_emit_person_removed(ev_out *out, const people_person_removed *event) {
+void people_book_emit_person_removed(ev_out *out, const people_person_removed *event) {
     unsigned char *payload = ev_reserve(out, PEOPLE_BOOK_SLOT_PERSON_REMOVED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 bool people_book_emit_team_joined(ev_out *out, const people_team_joined *event) {
@@ -451,28 +450,25 @@ bool people_book_emit_team_joined(ev_out *out, const people_team_joined *event) 
     return true;
 }
 
-bool people_book_emit_team_left(ev_out *out, const people_team_left *event) {
+void people_book_emit_team_left(ev_out *out, const people_team_left *event) {
     unsigned char *payload = ev_reserve(out, PEOPLE_BOOK_SLOT_TEAM_LEFT, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool people_book_emit_invite_ended(ev_out *out, const people_invite_ended *event) {
+void people_book_emit_invite_ended(ev_out *out, const people_invite_ended *event) {
     unsigned char *payload = ev_reserve(out, PEOPLE_BOOK_SLOT_INVITE_ENDED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool people_book_emit_act_ended(ev_out *out, const acts_ended *event) {
+void people_book_emit_act_ended(ev_out *out, const acts_ended *event) {
     unsigned char *payload = ev_reserve(out, PEOPLE_BOOK_SLOT_ACT_ENDED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 void people_book_emit_gone(ev_out *out, const caller_gone *event) {

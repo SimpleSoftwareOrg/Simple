@@ -1,5 +1,6 @@
 #include "lib/fmt/checkreport/tests/checkreportkit.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 #include "lib/fmt/sha256/sha256.h"
@@ -52,7 +53,7 @@ core_str_t checkreportkit_write(checkreportkit_text *text, const checkreport *re
 static core_str_t close_text(checkreportkit_text *text) {
     static const char signs[] = "0123456789abcdef";
     uint8_t hash[SHA256_BYTES] = {0};
-    (void)sha256_of(text->bytes, core_buf_len(&text->into), hash);
+    if (!sha256_of(text->bytes, core_buf_len(&text->into), hash)) abort();
     core_buf_put_str(&text->into, text_of("end "));
     for (uint32_t place = 0; place < SHA256_BYTES; place++) {
         core_buf_put_char(&text->into, signs[hash[place] / 16u]);

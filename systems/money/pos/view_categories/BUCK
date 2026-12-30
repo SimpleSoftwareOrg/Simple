@@ -25,6 +25,7 @@ c_library(
         "tests/view_categories_bench_reply.c",
         "tests/view_categories_seed.c",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/view_categories_bench.h"],
     exported_deps = [
         ":view_categories",

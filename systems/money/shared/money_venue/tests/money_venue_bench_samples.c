@@ -92,7 +92,7 @@ static void roster_sample(money_venue_bench_sample *sample, unsigned index) {
     else pack(sample, MONEY_FOREIGN_STAFF_SHIFTS_ROW_SET, &row, sizeof row);
 }
 
-void money_venue_bench_sample_of(unsigned index, money_venue_bench_sample *sample) {
+void money_venue_bench_sample_of(uint32_t index, money_venue_bench_sample *sample) {
     if (index < 6) calendar_sample(sample, index);
     else if (index < 10) people_sample(sample, index);
     else if (index == 10) position_sample(sample);

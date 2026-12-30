@@ -6,6 +6,8 @@ Each reader has the shape `args_rc <reader>(args_reader *reader, const args_fiel
 follows `lib/view/args`: it starts with `args_string` (presence, `missing`, `wrong` for any JSON type but a
 string, `null` included), does nothing once the reader is failing, writes nothing when it passes and leaves the
 value as it was when it does not. A NULL reader, field, field name or value pointer fails with no text.
+`argday_day_1970_or`, `argday_day_2000_or` and `argday_month_or` read the same way and return the day, or `other` when the
+field is absent or refused, as the `args_*_or` of `lib/view/args` do: the ask must look at `args_failing` before it uses it.
 
 The module is pure: no writable static data, no I/O, no allocation. Days and months are parsed by
 `lib/fmt/eutime` (`eutime_day_from_text`, `eutime_month_from_text`), as today's helpers do; the readers only

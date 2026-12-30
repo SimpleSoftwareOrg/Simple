@@ -187,12 +187,12 @@ edge_rc access_door_send(const access_door_ask *ask, edgekit_outcome *outcome) {
 }
 
 bool access_door_same_shut(access_door_ask ask) {
+    edge_rc before;
     ask.shut = false;
-    (void)access_door_send(&ask, &outcome_before);
+    before = access_door_send(&ask, &outcome_before);
     memcpy(event_before, edgekit_event(), sizeof event_before);
     ask.shut = true;
-    (void)access_door_send(&ask, &outcome_shut);
-    return outcome_before.returned == outcome_shut.returned && outcome_before.len == outcome_shut.len &&
+    return before == access_door_send(&ask, &outcome_shut) && outcome_before.returned == outcome_shut.returned && outcome_before.len == outcome_shut.len &&
            memcmp(event_before, edgekit_event(), sizeof event_before) == 0;
 }
 

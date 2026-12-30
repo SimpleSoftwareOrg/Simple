@@ -26,7 +26,7 @@ c_library(
     name = "bench",
     srcs = ["tests/view_devices_bench.c"],
     headers = ["tests/view_devices_bench.h"],
-    deps = ["//lib/fmt/eutime:eutime"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
     exported_deps = [
         ":view_devices",
         "//lib/base/core:core",
@@ -83,6 +83,7 @@ c_library(
         "tests/view_devices_model_register.c",
         "tests/view_devices_model_write.c",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/view_devices_model.h"],
     exported_deps = [
         "//lib/base/core:core",
@@ -97,6 +98,7 @@ c_library(
 c_library(
     name = "seed",
     srcs = ["tests/view_devices_fuzz_seed.c"],
+    deps = ["//lib/sim/testfit:testfit", "gate//rt:require"],
     headers = ["tests/view_devices_fuzz_seed.h"],
     exported_deps = [":bench"],
 )

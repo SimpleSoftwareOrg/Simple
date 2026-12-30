@@ -9,7 +9,7 @@ static void hooks_send_emit_ended(ev_out *out, const uint8_t reply_id[SOURCES_RE
     hooks_send_emit_send_ended(out, &ended);
 }
 
-static bool hooks_send_emit_item_want(ev_out *out, uint32_t last_call,
+static void hooks_send_emit_item_want(ev_out *out, uint32_t last_call,
                                       const hooks_send_item *item, uint32_t from_s) {
     hooks_send_arg arg;
     outcall_want want;
@@ -24,8 +24,8 @@ static bool hooks_send_emit_item_want(ev_out *out, uint32_t last_call,
     want.budget_ms = HOOKS_SEND_BUDGET_MS;
     want.attempts_max = 1U;
     memcpy(want.arg, &arg, sizeof arg);
-    if (!hooks_send_emit_want(out, &want)) return false;
-    return hooks_send_emit_wake(out, &wake);
+    hooks_send_emit_want(out, &want);
+    hooks_send_emit_wake(out, &wake);
 }
 
 static bool hooks_send_emit_refusal(ev_out *out, const uint8_t reply_id[SOURCES_REPLY_ID_BYTES], uint8_t refusal) {
@@ -57,7 +57,7 @@ void hooks_send_on_send_wanted(const ev_view *view, const ev_head *head,
     staged.send_seq = event->send_seq;
     memcpy(staged.reply_id, event->reply_id, SOURCES_REPLY_ID_BYTES);
     staged.operation = hooks_send_comment_operation(event->channel);
-    (void)hooks_send_emit_item_want(out, book->last_call, &staged, 0U);
+    hooks_send_emit_item_want(out, book->last_call, &staged, 0U);
 }
 
 static uint8_t hooks_send_page_refusal(const hooks_send_book *book,
@@ -83,7 +83,7 @@ void hooks_send_on_send_wanted_page(const ev_view *view, const ev_head *head,
     staged.send_seq = event->send_seq;
     memcpy(staged.reply_id, event->reply_id, SOURCES_REPLY_ID_BYTES);
     staged.operation = hooks_send_message_operation(event->channel);
-    (void)hooks_send_emit_item_want(out, book->last_call, &staged, 0U);
+    hooks_send_emit_item_want(out, book->last_call, &staged, 0U);
 }
 
 void hooks_send_on_send_cancel(const ev_view *view, const ev_head *head,
@@ -135,12 +135,12 @@ void hooks_send_on_clock_tick(const ev_view *view, const ev_head *head,
     if (book == NULL || event == NULL || out == NULL || hooks_send_has_active(book)) return;
     ready_slot = hooks_send_pick_ready(book, event, &min_wait);
     if (ready_slot != HOOKS_SEND_NO_SLOT) {
-        (void)hooks_send_emit_item_want(out, book->last_call, &book->items[ready_slot], event->at_s);
+        hooks_send_emit_item_want(out, book->last_call, &book->items[ready_slot], event->at_s);
         return;
     }
     if (min_wait != UINT32_MAX) {
         clock_wake wake = {.after_s = min_wait, .from_s = event->at_s};
-        (void)hooks_send_emit_wake(out, &wake);
+        hooks_send_emit_wake(out, &wake);
     }
 }
 
@@ -212,11 +212,11 @@ void hooks_send_on_outcall_done(const ev_view *view, const ev_head *head,
     wake.from_s = book->tick_seen != 0U ? book->last_tick_s : 0U;
     if (hooks_send_should_retry(event, &book->items[slot])) {
         wake.after_s = hooks_send_clamp_retry(event->retry_after_s, 0U);
-        (void)hooks_send_emit_wake(out, &wake);
+        hooks_send_emit_wake(out, &wake);
         return;
     }
     hooks_send_finish_done(out, &book->items[slot], event, hooks_send_time_seconds(head->time_us));
-    if (hooks_send_other_waiting(book, slot)) (void)hooks_send_emit_wake(out, &wake);
+    if (hooks_send_other_waiting(book, slot)) hooks_send_emit_wake(out, &wake);
 }
 
 void hooks_send_on_started(const ev_view *view, const ev_head *head,

@@ -24,7 +24,7 @@ int64_t view_match_magnitude(int64_t value) {
 
 uint16_t view_match_currency_of(const bankbook_book *book, uint32_t account) {
     const books_bankbook_account_set *held = bankbook_account(book, account);
-    return held == NULL ? (uint16_t)VIEW_MATCH_CURRENCY_EUR : held->currency;
+    return held == NULL ? VIEW_MATCH_CURRENCY_EUR : held->currency;
 }
 
 void view_match_put_label(rows *builder, const bankbook_book *book, uint32_t account) {

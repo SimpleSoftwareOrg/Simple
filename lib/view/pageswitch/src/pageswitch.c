@@ -1,3 +1,4 @@
+#include "lib/base/core/parse.h"
 #include "lib/view/pageswitch/pageswitch.h"
 
 #include <string.h>
@@ -25,7 +26,7 @@ static core_str_t pageswitch_trim(core_str_t entry) {
 static bool pageswitch_printable(core_str_t entry) {
     for (size_t index = 0; index < entry.len; index++) {
         unsigned char sign = (unsigned char)entry.ptr[index];
-        if (sign < 0x20u || sign > 0x7eu) return false;
+        if (core_ascii_control(sign) || sign > CORE_ASCII_DELETE) return false;
     }
     return true;
 }
@@ -38,17 +39,16 @@ static void pageswitch_set_bad(pageswitch_result *result, core_str_t text) {
     result->bad[shown] = '\0';
 }
 
-static bool pageswitch_fail(pageswitch_result *result, core_str_t entry) {
+static void pageswitch_fail(pageswitch_result *result, core_str_t entry) {
     if (entry.len == 0) {
         pageswitch_set_bad(result, core_str_from_cstr(PAGESWITCH_EMPTY));
-        return false;
+        return;
     }
     if (!pageswitch_printable(entry)) {
         pageswitch_set_bad(result, core_str_from_cstr(PAGESWITCH_UNREADABLE));
-        return false;
+        return;
     }
     pageswitch_set_bad(result, entry);
-    return false;
 }
 
 static size_t pageswitch_find(core_str_t entry, const char *const *names, size_t count) {
@@ -61,9 +61,10 @@ static size_t pageswitch_find(core_str_t entry, const char *const *names, size_t
 static bool pageswitch_valid_args(core_str_t line, const char *const *names, size_t count, pageswitch_result *result) {
     if (result == NULL) return false;
     memset(result, 0, sizeof *result);
-    if (count > PAGESWITCH_MAX_NAMES || (count > 0 && names == NULL)) return pageswitch_fail(result, core_str_from_cstr(PAGESWITCH_UNREADABLE));
-    if (line.len > 0 && line.ptr == NULL) return pageswitch_fail(result, core_str_from_cstr(PAGESWITCH_UNREADABLE));
-    return true;
+    bool bad_names = count > PAGESWITCH_MAX_NAMES || (count > 0 && names == NULL);
+    bool bad_line = line.len > 0 && line.ptr == NULL;
+    if (bad_names || bad_line) pageswitch_fail(result, core_str_from_cstr(PAGESWITCH_UNREADABLE));
+    return !bad_names && !bad_line;
 }
 
 static bool pageswitch_step(core_str_t *rest, bool *saw_comma, core_str_t *entry) {
@@ -87,7 +88,7 @@ bool pageswitch_read_known(core_str_t line, const char *const *names, size_t cou
         if (entry.len == 0 && !saw_comma) break;
         size_t found = entry.len == 0 ? count : pageswitch_find(entry, names, count);
         if (found < count) result->bits |= UINT64_C(1) << found;
-        if (found == count && result->understood) (void)pageswitch_fail(result, entry);
+        if (found == count && result->understood) pageswitch_fail(result, entry);
     }
     return result->understood;
 }

@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/argpick/argpick.h"
 #include "systems/money/books/ask_lines/src/ask_lines_glue.h"
 
@@ -20,9 +21,9 @@ static void ask_lines_belongs(const ask_lines_run *run, const books_submit_lines
 static void ask_lines_batch_statement(const ask_lines_run *run, books_submit_lines *batch) {
     args_field field = {.name = "statement_id", .missing = "statement_id: required."};
     const json_value_t *value = NULL;
-    (void)ask_lines_account(run, &batch->account);
-    if (args_presence(run->reader, &field, &value) == ARGS_GIVEN) (void)ask_lines_statement(run, &batch->statement);
-    ask_lines_belongs(run, batch);
+    ask_lines_account(run, &batch->account);
+    if (args_presence(run->reader, &field, &value) != ARGS_GIVEN) return;
+    if (ask_lines_statement(run, &batch->statement) == ARGS_GIVEN) ask_lines_belongs(run, batch);
 }
 
 static void ask_lines_batch_lines(const ask_lines_run *run, books_submit_lines *batch) {
@@ -48,7 +49,7 @@ void ask_lines_submit_lines(const ask_lines_run *run) {
     ask_lines_batch_statement(run, &batch);
     ask_lines_batch_lines(run, &batch);
     if (ask_lines_refused(run)) return;
-    tail_bytes = (uint32_t)(batch.line_count * sizeof(books_line_put));
+    tail_bytes = core_at_most_u32(batch.line_count * sizeof(books_line_put), UINT32_MAX);
     tail = ask_lines_emit_books_submit_lines(run->out, &batch, tail_bytes);
     if (tail == NULL) return;
     memcpy(tail, run->scratch->lines, tail_bytes);

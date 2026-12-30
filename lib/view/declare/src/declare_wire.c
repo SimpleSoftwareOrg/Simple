@@ -1,17 +1,13 @@
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/view/declare/src/declare_internal.h"
-
-static void declare_put_u16(unsigned char *wire, uint16_t value) {
-    wire[0] = value & 0xFFu;
-    wire[1] = value >> 8;
-}
 
 static void declare_put_header(const declare_view *view, unsigned char *wire) {
     for (uint8_t index = 0; index < DECLARE_TEXTS; index++) {
-        declare_put_u16(wire + index * DECLARE_LENGTH_BYTES, (uint16_t)view->texts[index].len);
+        core_store_le16(wire + index * DECLARE_LENGTH_BYTES, (uint16_t)view->texts[index].len);
     }
-    declare_put_u16(wire + DECLARE_ORDER_AT, view->order);
+    core_store_le16(wire + DECLARE_ORDER_AT, view->order);
     wire[DECLARE_ANNOTATIONS_AT] = view->annotations;
     wire[DECLARE_DIRECTORY_AT] = view->has_directory;
     wire[DECLARE_VERBS_AT] = view->verbs;

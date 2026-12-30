@@ -1,10 +1,12 @@
 #include <string.h>
 
+#include "lib/base/core/buf.h"
+#include "lib/base/core/bytes.h"
+#include "lib/base/core/hex.h"
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "lib/view/rows/rows.h"
 #include "systems/inbox/mail/inbox_view/src/inbox_view_internal.h"
-
-static const char inbox_view_hex_digits[] = "0123456789abcdef";
 
 static const char *const inbox_view_actions[] = {
     "unknown", "waiting", "get", "seen", "dismiss", "reply_draft", "reply_draft_model",
@@ -31,12 +33,6 @@ bool inbox_view_all_zero(const uint8_t *bytes, size_t count) {
     uint8_t seen = 0;
     for (size_t index = 0; index < count; index++) seen |= bytes[index];
     return seen == 0U;
-}
-
-bool inbox_view_narrow_u16(uint64_t value, uint16_t *out) {
-    if (value > UINT16_MAX || out == NULL) return false;
-    memcpy(out, &value, sizeof *out);
-    return true;
 }
 
 bool inbox_view_narrow_u32(uint64_t value, uint32_t *out) {
@@ -93,19 +89,11 @@ void inbox_view_put_cstr(inbox_view_writer *writer, const char *text) {
 }
 
 void inbox_view_put_u64(inbox_view_writer *writer, uint64_t value) {
-    static const char decimal[] = "0123456789";
-    char digits[20];
-    size_t pos = sizeof digits;
-    if (value == 0U) {
-        inbox_view_put_bytes(writer, "0", 1U);
-        return;
-    }
-    while (value > 0U && pos > 0U) {
-        pos -= 1U;
-        digits[pos] = decimal[value % 10U];
-        value /= 10U;
-    }
-    inbox_view_put_bytes(writer, digits + pos, sizeof digits - pos);
+    char digits[ROWS_DIGITS_BYTES];
+    core_buf_t text;
+    core_buf_start(&text, digits, sizeof digits);
+    core_buf_put_u64(&text, value);
+    inbox_view_put_bytes(writer, digits, core_buf_len(&text));
 }
 
 void inbox_view_put_i64(inbox_view_writer *writer, int64_t value) {
@@ -120,27 +108,27 @@ void inbox_view_put_i64(inbox_view_writer *writer, int64_t value) {
 }
 
 void inbox_view_put_hex(inbox_view_writer *writer, const uint8_t *bytes, size_t count) {
-    char pair[2];
+    char pair[CORE_HEX_SIGNS_OF_BYTE];
     for (size_t index = 0; index < count; index++) {
-        pair[0] = inbox_view_hex_digits[(bytes[index] >> 4U) & 0x0FU];
-        pair[1] = inbox_view_hex_digits[bytes[index] & 0x0FU];
-        inbox_view_put_bytes(writer, pair, 2U);
+        core_hex_write(pair, &bytes[index], 1U);
+        inbox_view_put_bytes(writer, pair, sizeof pair);
     }
 }
 
 static unsigned char *inbox_view_call_tail(const inbox_view_ctx *ctx, const call_reply *call, uint32_t len) {
-    static const unsigned char head[4] = {ROWS_TAG_ROW, 0, 0, ROWS_TAG_LITERAL};
+    static const unsigned char head[] = {ROWS_TAG_ROW, 0, 0, ROWS_TAG_LITERAL};
+    enum { TEXT_AT = sizeof head + sizeof(uint16_t) };
     call_reply fixed = *call;
     unsigned char *tail;
     uint16_t len16 = 0;
-    if (len > CALL_REPLY_MAX - 6U) return NULL;
+    if (len > CALL_REPLY_MAX - TEXT_AT) return NULL;
     memcpy(&len16, &len, sizeof len16);
-    fixed.bytes = len + 6U;
-    tail = inbox_view_emit_call_reply(ctx->out, &fixed, len + 6U);
+    fixed.bytes = len + TEXT_AT;
+    tail = inbox_view_emit_call_reply(ctx->out, &fixed, len + TEXT_AT);
     if (tail == NULL) return NULL;
     memcpy(tail, head, sizeof head);
-    memcpy(tail + 4, &len16, sizeof len16);
-    return tail + 6U;
+    memcpy(tail + sizeof head, &len16, sizeof len16);
+    return tail + TEXT_AT;
 }
 
 void inbox_view_reply_buf(const inbox_view_ctx *ctx, const unsigned char *bytes, uint32_t len, uint16_t rows) {
@@ -160,14 +148,6 @@ void inbox_view_reply_text(const inbox_view_ctx *ctx, const char *text, uint8_t 
     if (tail == NULL) return;
     if (len > 0U) memcpy(tail, text, len);
     ev_commit(ctx->out);
-}
-
-static uint64_t inbox_view_stream_of(const uint8_t hash[SHA256_BYTES]) {
-    uint64_t stream = 0;
-    for (uint32_t index = 0; index < 8U; index++) {
-        stream |= ((uint64_t)hash[index]) << (index * 8U);
-    }
-    return stream;
 }
 
 static uint32_t inbox_view_emit_blob_parts(const inbox_view_ctx *ctx, uint64_t stream, uint32_t total) {
@@ -209,7 +189,7 @@ static void inbox_view_put_blob_reply(const inbox_view_ctx *ctx, const uint8_t d
     inbox_view_put_cstr(&writer, " of ");
     inbox_view_put_u64(&writer, stats->matching);
     inbox_view_put_cstr(&writer, " rows)\n");
-    (void)inbox_view_narrow_u16(stats->shown <= UINT16_MAX ? stats->shown : UINT16_MAX, &shown_u16);
+    shown_u16 = core_at_most_u16(stats->shown, UINT16_MAX);
     inbox_view_reply_buf(ctx, writer.bytes, writer.used, shown_u16);
 }
 
@@ -220,7 +200,7 @@ void inbox_view_reply_blob(const inbox_view_ctx *ctx, uint32_t len, uint32_t sho
     io_blob_close close;
     inbox_view_list_stats stats = {.matching = matching, .shown = shown};
     if (len == 0U || !sha256_of(ctx->scratch->blob, len, digest)) return;
-    stream = inbox_view_stream_of(digest);
+    stream = core_load_le64(digest);
     parts = inbox_view_emit_blob_parts(ctx, stream, len);
     close = (io_blob_close){.starts = ctx->answer->call.starts, .stream = stream,
                             .parts = parts, .bytes = len};

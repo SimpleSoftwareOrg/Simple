@@ -38,10 +38,9 @@ cred_rc cred_rules_read(core_str_t rules, cred_ruleset *set) {
     while (offset < rules.len) {
         cred_rule rule;
         cred_segment segment;
-        if (!cred_read_rule(rules, offset, &rule) || add_rule(set, &rule) != CRED_OK) {
+        if (!cred_read_segment(rules, offset, &segment) || !cred_read_rule(rules, offset, &rule) || add_rule(set, &rule) != CRED_OK) {
             return CRED_MALFORMED;
         }
-        (void)cred_read_segment(rules, offset, &segment);
         offset += CRED_HEADER_BYTES + segment.bytes;
     }
     return CRED_OK;

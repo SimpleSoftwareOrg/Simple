@@ -132,9 +132,9 @@ static void mutate_request(staff_approve *request, const uint8_t *seed) {
     switch (seed[12] % 16u) {
     case 1: request->shifts += 1; break;
     case 2: request->hash ^= 1; break;
-    case 3: request->late = (uint8_t)(1 - request->late); break;
+    case 3: request->late = testfit_signed_u8(1 - request->late); break;
     case 4: request->call.ticket.person = contracts_fuzz_pick_person(seed[13]); break;
-    case 5: request->row_count = (uint16_t)(request->row_count + 1); break;
+    case 5: request->row_count = testfit_signed_u16(request->row_count + 1); break;
     case 6: request->reserved = 1; break;
     case 7: request->call.ticket.reserved = 1; break;
     default: break;

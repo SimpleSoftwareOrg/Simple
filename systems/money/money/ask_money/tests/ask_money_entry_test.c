@@ -412,6 +412,19 @@ static void t_a_move_names_the_event_it_leaves(ctest_t *test) {
                       "only with moved_from"));
 }
 
+static void t_a_rate_is_not_read_from_a_part_of_the_night(ctest_t *test) {
+    static const char number[] = "\"line\":\"DJ\",\"date\":\"2026-11-06\",\"number\":2,\"vat\":0";
+    char uuid[] = "44444444-4444-4444-8444-444444444440";
+    CHECK(test, lines() && done(RATE, "\"line\":\"DJ\",\"from\":\"2026-11-01\",\"amount\":40,\"vat\":0", 1));
+    for (char last = '1'; last <= '7'; last++) {
+        uuid[sizeof uuid - 2u] = last;
+        CHECK(test, ask_money_bench_event(uuid, "2026-11-06", 20, 2));
+    }
+    CHECK(test, looks(number, "With this: 80.00 EUR"));
+    CHECK(test, ask_money_bench_event("55555555-5555-4555-8555-555555555555", "2026-11-06", 20, 2));
+    CHECK(test, refuses(number, "more events than are looked at for a rate. Give amount. Nothing changed."));
+}
+
 CTEST_SUITE("ask_money_entry", {"yes_as_told", t_a_yes_as_the_look_words_it_is_taken},
             {"swap_takes_nothing_back", t_a_swap_before_the_yes_takes_nothing_back},
             {"swap_enters_nothing", t_a_swap_before_the_yes_enters_nothing},
@@ -422,6 +435,7 @@ CTEST_SUITE("ask_money_entry", {"yes_as_told", t_a_yes_as_the_look_words_it_is_t
             {"the_yes_writes_once", t_the_yes_writes_it_once},
             {"two_yeses_one_seen", t_two_yeses_with_one_seen_write_once},
             {"a_rate_between", t_a_rate_between_the_look_and_the_yes},
+            {"a_rate_from_a_part_of_the_night", t_a_rate_is_not_read_from_a_part_of_the_night},
             {"move_then_take_back", t_a_move_then_a_take_back},
             {"move_onto_taken", t_a_move_onto_a_taken_place_is_refused},
             {"event_found_or_asked", t_the_event_is_found_or_asked},

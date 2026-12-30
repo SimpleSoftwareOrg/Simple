@@ -73,7 +73,7 @@ __attribute__((warn_unused_result)) bool fiscal_receipts_of(const money_sales_sh
 
 __attribute__((warn_unused_result)) bool fiscal_call_holds(const call_request *call);
 void fiscal_count_rejected(fiscal_book *book);
-__attribute__((warn_unused_result)) bool fiscal_answer(ev_out *out, const fiscal_asked *asked, uint8_t outcome, uint8_t reason);
-__attribute__((warn_unused_result)) bool fiscal_refuse(ev_out *out, const fiscal_asked *asked, uint16_t request, uint8_t reason);
+void fiscal_answer(ev_out *out, const fiscal_asked *asked, uint8_t outcome, uint8_t reason);
+void fiscal_refuse(ev_out *out, const fiscal_asked *asked, uint16_t request, uint8_t reason);
 
 #endif

@@ -4,6 +4,8 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/staff/view_report/src/view_report_glue.h"
 
+enum { MARGIN_NIGHTS = 1 };
+
 typedef struct week_walk {
     const view_report_subject *subject;
     view_report_week *totals;
@@ -70,8 +72,8 @@ int32_t view_report_period_converted(const view_report_subject *subject, const s
                                      const worktime_range *period) {
     period_walk walk = {.subject = subject, .contract = contract, .period = period};
     view_report_scan scan = {.subject = subject, .person = contract->person, .visit = take_period_shift, .context = &walk, .buffer = 1};
-    scan.window.from_utc = view_report_night_start(period->from_day - 1);
-    scan.window.to_utc = view_report_night_start(period->to_day + 2);
+    scan.window.from_utc = view_report_night_start(period->from_day - MARGIN_NIGHTS);
+    scan.window.to_utc = view_report_night_start(period->to_day + 1 + MARGIN_NIGHTS);
     view_report_each_shift(&scan);
     return walk.converted;
 }

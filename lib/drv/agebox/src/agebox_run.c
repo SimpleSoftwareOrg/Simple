@@ -43,7 +43,7 @@ static void agebox_give(agebox *box, agebox_job *job) {
     if (said == PPROC_OK) {
         return;
     }
-    (void)pproc_end_input(&box->program);
+    pproc_drop_input(&box->program);
     job->input_closed = true;
 }
 
@@ -157,9 +157,7 @@ static agebox_rc agebox_judge(const agebox_job *job) {
 }
 
 static bool agebox_reap(agebox *box, agebox_job *job) {
-    uint64_t now_ms = agebox_now(box);
-    (void)pproc_kill_step(&box->program, now_ms, 0);
-    (void)pproc_kill_step(&box->program, now_ms, 0);
+    pproc_kill_now(&box->program, agebox_now(box));
     for (uint32_t turn = 0; turn < AGEBOX_STOP_TURNS; turn++) {
         if (pproc_poll_exit(&box->program, &job->exit) == PPROC_OK) {
             return true;
@@ -186,6 +184,6 @@ agebox_rc agebox_run(agebox *box, agebox_job *job) {
         box->ready = false;
         return code;
     }
-    (void)pproc_close(&box->program);
+    pproc_drop(&box->program);
     return code;
 }

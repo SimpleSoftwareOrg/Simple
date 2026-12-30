@@ -106,7 +106,9 @@ uint64_t wholeask_kit_next(core_str_t *words) {
 uint64_t wholeask_kit_pairs(const wholeask_kit *kit, uint32_t place) {
     static const uint64_t counts[] = {0, 1, 1, 2, 1, 2, 2, 3};
     uint64_t names = 0;
-    for (core_str_t words = wholeask_kit_words(kit, place); words.len > 0; names++) (void)wholeask_kit_next(&words);
+    for (core_str_t words = wholeask_kit_words(kit, place); words.len > 0; names++) {
+        core_str_halve(words, core_str_from_cstr(" "), NULL, &words);
+    }
     return names * counts[kit->cut.questions[place].modes % (sizeof counts / sizeof counts[0])];
 }
 

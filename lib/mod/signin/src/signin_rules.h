@@ -33,7 +33,8 @@ typedef struct signin_line_input {
 
 __attribute__((warn_unused_result)) bool signin_logged(const caller_check *check);
 __attribute__((warn_unused_result)) uint8_t signin_wanted_reason(const caller_check *check);
-__attribute__((warn_unused_result)) bool signin_limiter_take(signin_limiter *limiter, uint32_t *shown);
+__attribute__((warn_unused_result)) bool signin_limiter_open(const signin_limiter *limiter);
+void signin_limiter_note(signin_limiter *limiter);
 void signin_limiter_count(signin_limiter *limiter, uint32_t missed);
 __attribute__((warn_unused_result)) core_str_t signin_part(const unsigned char *tail, uint32_t tail_bytes, uint32_t offset, uint32_t bytes);
 __attribute__((warn_unused_result)) bool signin_issuer_readable(const signin_issuer *event, ev_bytes tail);

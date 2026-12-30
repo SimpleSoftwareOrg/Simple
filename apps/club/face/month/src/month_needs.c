@@ -7,6 +7,9 @@ enum {
     MONTH_DUE_MASK = MONTH_DUE_SLOTS - 1
 };
 
+static const uint32_t month_fnv_offset_basis = 2166136261u;
+static const uint32_t month_fnv_prime = 16777619u;
+
 typedef struct month_due_slot {
     uint16_t start;
     uint16_t end;
@@ -18,10 +21,10 @@ typedef struct month_due_table {
 } month_due_table;
 
 static uint32_t month_due_hash(core_str_t text) {
-    uint32_t hash = UINT32_C(2166136261);
+    uint32_t hash = month_fnv_offset_basis;
     for (size_t index = 0; index < text.len; index++) {
         hash ^= (unsigned char)text.ptr[index];
-        hash *= UINT32_C(16777619);
+        hash *= month_fnv_prime;
     }
     return hash;
 }

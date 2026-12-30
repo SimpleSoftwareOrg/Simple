@@ -352,14 +352,19 @@ static secrets_rc fuzz_book_open_real(secrets *store) {
     return secrets_keys_open(store, &config, &why);
 }
 
+static void fuzz_book_remove(void) {
+    const ports_kfs_err_t said = simfs_remove(&book_disk, core_str_from_cstr(fuzz_book_name));
+    secrets_fuzz_require(said == PORTS_KFS_OK || said == PORTS_KFS_E_NOT_FOUND);
+    book_model.disk = FUZZ_BOOK_ABSENT;
+}
+
 static void fuzz_book_file(secrets *store, const unsigned char *operation) {
     switch (operation[1] % 4u) {
     case 0:
         fuzz_book_break(((size_t)operation[2] * 281u + operation[1]) % KEYBOOK_FILE_BYTES);
         break;
     case 1:
-        (void)simfs_remove(&book_disk, core_str_from_cstr(fuzz_book_name));
-        book_model.disk = FUZZ_BOOK_ABSENT;
+        fuzz_book_remove();
         break;
     default:
         secrets_fuzz_require(fuzz_book_open_real(store) == fuzz_book_model_open());

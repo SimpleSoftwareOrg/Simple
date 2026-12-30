@@ -84,6 +84,6 @@ bool people_owner_refused(const ev_view *view, const people_request *request, ev
     const venue_people_people *people = people_read_people(view);
     people_problem problem = {.reason = PEOPLE_REJECT_NOT_OWNER};
     if (owners != NULL && people != NULL && people_owner_allows(owners, people, &request->call->ticket)) return false;
-    (void)people_refuse(out, request, &problem);
+    people_refuse(out, request, &problem);
     return true;
 }

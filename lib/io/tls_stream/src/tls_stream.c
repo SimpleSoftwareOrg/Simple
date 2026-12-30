@@ -247,6 +247,16 @@ static ports_stream_err_t port_read(void *ctx, void *buf, size_t cap, size_t *n)
     return o->sticky;
 }
 
+static void shut(tls_obj_t *o)
+{
+    if (o->sticky == PORTS_STREAM_OK) {
+        /* best effort: the peer may be gone, and close() still releases everything */
+        int rc = mbedtls_ssl_close_notify(&o->ssl);
+        (void) rc;
+    }
+    teardown(o);
+}
+
 static ports_stream_err_t port_close(void *ctx)
 {
     tls_obj_t *o = obj_of(ctx);
@@ -256,12 +266,7 @@ static ports_stream_err_t port_close(void *ctx)
     if (!o->open) {
         return PORTS_STREAM_E_CLOSED;
     }
-    if (o->sticky == PORTS_STREAM_OK) {
-        /* best effort: the peer may be gone, and close() still releases everything */
-        int rc = mbedtls_ssl_close_notify(&o->ssl);
-        (void) rc;
-    }
-    teardown(o);
+    shut(o);
     return PORTS_STREAM_OK;
 }
 
@@ -307,8 +312,9 @@ void tls_stream_deinit(tls_stream_t *s)
     if (s == NULL) {
         return;
     }
-    if (obj_of(s) != NULL) {
-        (void) port_close(s); /* CLOSED when not open: nothing to do */
+    tls_obj_t *o = obj_of(s);
+    if (o != NULL && o->open) {
+        shut(o);
     }
     memset(s, 0, sizeof *s);
 }

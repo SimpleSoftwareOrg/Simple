@@ -50,10 +50,9 @@ static bool face_choices_fit(const face_argument *argument, const json_value_t *
     static const char *const switches[] = {"true", "false"};
     const json_value_t *list = face_member(property, "enum");
     core_str_t type = {0};
-    (void)json_get_str(face_member(property, "type"), &type);
     if (argument->kind != FACE_ARGUMENT_CHOICE) return list == NULL;
-    bool either = list == NULL && core_str_eq(type, core_str_from_cstr("boolean"));
-    if (argument->choice_count != (either ? 2u : json_len(list))) return false;
+    bool either = list == NULL && json_get_str(face_member(property, "type"), &type) && core_str_eq(type, core_str_from_cstr("boolean"));
+    if (argument->choice_count != (either ? sizeof switches / sizeof switches[0] : json_len(list))) return false;
     for (uint32_t index = 0; index < argument->choice_count; index++) {
         const char *choice = argument->choices[index];
         bool there = either ? face_same(choice, switches[0]) || face_same(choice, switches[1]) : face_listed(list, core_str_from_cstr(choice));

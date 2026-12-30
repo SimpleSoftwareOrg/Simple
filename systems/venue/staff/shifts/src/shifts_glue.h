@@ -119,7 +119,7 @@ void shifts_drop_stale_notes(shifts_roster *state, uint32_t index);
 void shifts_freeze_entry(shifts_roster *state, uint32_t index, const staff_frozen *frozen);
 __attribute__((warn_unused_result)) uint32_t shifts_claim_entry(shifts_roster *state, const uint8_t identity[STAFF_ID_BYTES]);
 
-__attribute__((warn_unused_result)) bool shifts_refuse(ev_out *out, const shifts_request *request, const shifts_problem *problem);
-__attribute__((warn_unused_result)) bool shifts_answer(ev_out *out, const shifts_request *request, uint8_t outcome, const shifts_problem *problem);
+void shifts_refuse(ev_out *out, const shifts_request *request, const shifts_problem *problem);
+void shifts_answer(ev_out *out, const shifts_request *request, uint8_t outcome, const shifts_problem *problem);
 
 #endif

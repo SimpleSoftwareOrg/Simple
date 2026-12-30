@@ -5,6 +5,7 @@
 
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/rt/evcat/evcat.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     AREA_BYTES = 65536,
@@ -186,10 +187,9 @@ evtest_rc vfb_deliver_bytes(const invoices_answered_files *answered, const unsig
     return evtest_kit_deliver(&kit, &event);
 }
 
-static size_t put_part(unsigned char *target, size_t used, const char *part) {
+static void put_part(unsigned char *target, size_t used, const char *part) {
     size_t length = part == NULL ? 0u : strlen(part);
     if (length > 0u) memcpy(target + used, part, length);
-    return length;
 }
 
 evtest_rc vfb_deliver(const invoices_answered_files *answered, const vfb_tail *given) {
@@ -199,13 +199,13 @@ evtest_rc vfb_deliver(const invoices_answered_files *answered, const vfb_tail *g
     size_t path_bytes = given->path == NULL ? 0u : strlen(given->path);
     size_t drive_bytes = given->drive_id == NULL ? 0u : strlen(given->drive_id);
     if (text_bytes + path_bytes + drive_bytes > sizeof tail) return EVTEST_ARG;
-    fixed.text_bytes = (uint16_t)text_bytes;
-    fixed.path_len = (uint16_t)path_bytes;
-    fixed.drive_id_len = (uint16_t)drive_bytes;
-    (void)put_part(tail, 0, given->text);
-    (void)put_part(tail, text_bytes, given->path);
-    (void)put_part(tail, text_bytes + path_bytes, given->drive_id);
-    return vfb_deliver_bytes(&fixed, tail, (uint32_t)(text_bytes + path_bytes + drive_bytes));
+    fixed.text_bytes = testfit_u16(text_bytes);
+    fixed.path_len = testfit_u16(path_bytes);
+    fixed.drive_id_len = testfit_u16(drive_bytes);
+    put_part(tail, 0, given->text);
+    put_part(tail, text_bytes, given->path);
+    put_part(tail, text_bytes + path_bytes, given->drive_id);
+    return vfb_deliver_bytes(&fixed, tail, testfit_u32(text_bytes + path_bytes + drive_bytes));
 }
 
 static bool render_payload(const unsigned char *payload, uint32_t bytes, core_str_t *text, bool *is_error) {
@@ -343,7 +343,7 @@ void vfb_direct(const invoices_answered_files *answered, const char *tail, uint3
     ev_view view = {.tail = (const unsigned char *)tail, .tail_bytes = tail_bytes, .reads = reads, .read_count = read_count};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = run};
     unsigned char payload[sizeof *answered];
-    ev_head head = {.len = (uint32_t)sizeof *answered + tail_bytes, .kind = INVOICES_ANSWERED_FILES, .seq = 1, .time_us = now_us};
+    ev_head head = {.len = testfit_u32(sizeof *answered + tail_bytes), .kind = INVOICES_ANSWERED_FILES, .seq = 1, .time_us = now_us};
     memcpy(payload, answered, sizeof payload);
     memset(run, 0, sizeof *run);
     run->reads_missing = reads_missing;

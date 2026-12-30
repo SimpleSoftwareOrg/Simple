@@ -1,0 +1,16 @@
+#ifndef LIB_DRV_ROOTTIMES_ROOTTIMES_H
+#define LIB_DRV_ROOTTIMES_ROOTTIMES_H
+
+#include "lib/drv/rootsetup/rootsetup.h"
+
+enum { ROOT_TIMES_RUN = DRVLOOP_DRIVERS };
+
+void root_times_start(const root_crew *crew, bool wanted);
+void root_times_turn_begin(root_memory *memory);
+__attribute__((warn_unused_result)) uint8_t root_times_ran(root_memory *memory);
+void root_times_turn_end(const root_crew *crew, core_str_t longest);
+void root_times_end(const root_crew *crew);
+
+__attribute__((warn_unused_result)) bool root_times_deliver(const evhost_outlet *outlet, const evhost_delivery *delivery);
+
+#endif

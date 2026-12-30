@@ -6,6 +6,8 @@
 #include "systems/posting/shared/posting_phase/posting_phase.h"
 #include "systems/posting/shared/posting_zone/posting_zone.h"
 
+_Static_assert((int)WEEK_TEXT_EVENTS_MAX >= (int)DRAFTING_EVENTS_CAP, "a round-up has room for every event of the book");
+
 static const char *const COMPOSE_WEEK_DAYS[WEEK_TEXT_DAYS] = {
     "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"};
 static const char *const COMPOSE_WEEK_MONTHS[12] = {
@@ -149,7 +151,7 @@ static core_str_t posting_compose_week_link(const posting_compose_run *run, cons
     return (core_str_t){room->links[row_index], button.len};
 }
 
-static void posting_compose_week_add_skip(const posting_compose_run *run, uint8_t slot,
+static void posting_compose_week_add_skip(const posting_compose_run *run, uint16_t slot,
                                           const post_local_date *start, const char *reason) {
     const drafting_event *event = &run->drafting->events[slot];
     posting_compose_week_room *room = &run->scratch->week;
@@ -199,7 +201,7 @@ static bool posting_compose_week_in_week(const post_local_date *start, int32_t w
 }
 
 static __attribute__((noinline)) void posting_compose_week_take_row(const posting_compose_run *run,
-                                                                    uint8_t slot,
+                                                                    uint16_t slot,
                                                                     const posting_compose_input *input,
                                                                     const posting_zone_setting *zone) {
     const drafting_event *event = &run->drafting->events[slot];
@@ -239,7 +241,7 @@ static __attribute__((noinline)) void posting_compose_week_collect(const posting
                                                                    const posting_compose_input *input,
                                                                    const posting_zone_setting *zone) {
     memset(&run->scratch->week, 0, sizeof run->scratch->week);
-    for (uint8_t slot = 0u; slot < DRAFTING_EVENTS_CAP; slot++) {
+    for (uint16_t slot = 0u; slot < DRAFTING_EVENTS_CAP; slot++) {
         posting_compose_week_take_row(run, slot, input, zone);
     }
     posting_compose_week_sort_skips(&run->scratch->week);

@@ -1,5 +1,9 @@
 #include "lib/view/shell/src/shell_internal.h"
 
+enum { ACT_NAME, ACT_NEW, ACT_COPY, ACT_CLOSE };
+
+enum { OPEN_NUMBER_AT = sizeof "screen open " - 1 };
+
 typedef struct data_act {
     const char *change;
     const char *words;
@@ -22,8 +26,7 @@ static void data_words(shell_pen *pen, const char *path, core_str_t words, size_
     shell_set_data(pen, path);
 }
 
-static void data_row(shell_pen *pen, core_str_t words) {
-    json_writer_t *writer = &pen->writer;
+static void data_row(shell_pen *pen, json_writer_t *writer, core_str_t words) {
     json_w_begin_array(writer);
     if (words.len > 0) {
         json_w_begin_object(writer);
@@ -34,8 +37,7 @@ static void data_row(shell_pen *pen, core_str_t words) {
 }
 
 static void data_line(shell_pen *pen, const char *path, core_str_t words) {
-    (void)shell_open_json(pen);
-    data_row(pen, words);
+    data_row(pen, shell_open_json(pen), words);
     shell_set_data(pen, path);
 }
 
@@ -52,7 +54,7 @@ static void data_alarm(shell_pen *pen) {
         json_w_begin_object(writer);
         data_pair(pen, "words", core_buf_str(&words), SHELL_LINE_BYTES);
         json_w_key(writer, shell_str("stop"));
-        data_row(pen, page->stop);
+        data_row(pen, writer, page->stop);
         json_w_end_object(writer);
     }
     json_w_end_array(writer);
@@ -64,7 +66,7 @@ static void data_screens(shell_pen *pen, const char *path, uint32_t first, uint3
     json_w_begin_array(writer);
     for (uint32_t index = first; index < end; index++) {
         char change[] = "screen open 1";
-        change[sizeof change - 2] = "12345678"[index];
+        change[OPEN_NUMBER_AT] = "12345678"[index];
         json_w_begin_object(writer);
         data_pair(pen, "words", shell_str(pen->page->screens->rows[index].name), SHELL_NAME_MAX);
         data_pair(pen, "change", shell_str(change), sizeof change);
@@ -76,13 +78,16 @@ static void data_screens(shell_pen *pen, const char *path, uint32_t first, uint3
 
 static void data_acts(shell_pen *pen) {
     static const data_act acts[] = {
-        {"screen name", "Change the name"}, {"screen new", "New screen"}, {"screen copy", "Copy this screen"}, {"screen close", "Close this screen"}};
+        [ACT_NAME] = {"screen name", "Change the name"},
+        [ACT_NEW] = {"screen new", "New screen"},
+        [ACT_COPY] = {"screen copy", "Copy this screen"},
+        [ACT_CLOSE] = {"screen close", "Close this screen"}};
     uint32_t count = pen->page->screens->count;
     json_writer_t *writer = shell_open_json(pen);
     json_w_begin_array(writer);
     for (size_t index = 0; index < sizeof acts / sizeof *acts; index++) {
-        bool adds = index == 1 || index == 2;
-        if ((adds && count == SHELL_SCREENS_MAX) || (index == 3 && count == 1)) continue;
+        bool adds = index == ACT_NEW || index == ACT_COPY;
+        if ((adds && count == SHELL_SCREENS_MAX) || (index == ACT_CLOSE && count == 1)) continue;
         json_w_begin_object(writer);
         data_pair(pen, "words", shell_str(acts[index].words), SHELL_LABEL_MAX);
         data_pair(pen, "change", shell_str(acts[index].change), SHELL_LABEL_MAX);

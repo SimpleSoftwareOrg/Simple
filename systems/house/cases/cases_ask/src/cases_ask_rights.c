@@ -56,17 +56,18 @@ static void fail_answer(const cases_ask_run *run, uint32_t case_id, uint8_t answ
     cases_ask_fail_number(run->reader, "Refused: you may not do this with case ", case_id, "; nothing was changed.");
 }
 
-const cases_keep_case *cases_ask_case(const cases_ask_run *run, uint32_t case_id, const house_case_ask *ask) {
-    const cases_keep_case *found = NULL;
+void cases_ask_check_case(const cases_ask_run *run, uint32_t case_id, const house_case_ask *ask) {
     house_verdict verdict;
-    if (args_failing(run->reader)) return NULL;
-    found = cases_keep_find(run->facts.book, case_id);
-    verdict = verdict_of(run, found, ask);
+    if (args_failing(run->reader)) return;
+    verdict = verdict_of(run, cases_keep_find(run->facts.book, case_id), ask);
     run->seen->case_id = case_id;
     cases_ask_outcome(run, verdict.audit);
-    if (verdict.answer == HOUSE_ALLOWED) return found;
-    fail_answer(run, case_id, verdict.answer, ask->action);
-    return NULL;
+    if (verdict.answer != HOUSE_ALLOWED) fail_answer(run, case_id, verdict.answer, ask->action);
+}
+
+const cases_keep_case *cases_ask_case(const cases_ask_run *run, uint32_t case_id, const house_case_ask *ask) {
+    cases_ask_check_case(run, case_id, ask);
+    return args_failing(run->reader) ? NULL : cases_keep_find(run->facts.book, case_id);
 }
 
 bool cases_ask_may_see(const cases_ask_run *run, const cases_keep_case *found) {

@@ -266,6 +266,10 @@ qmp_io_rc qmp_io_close(qmp_io *client) {
     return QMP_IO_OK;
 }
 
+void qmp_io_drop(qmp_io *client) {
+    if (client != NULL && client->state != QMP_STATE_CLOSED) drop_descriptor(client);
+}
+
 static qmp_io_rc port_connect(void *context, core_str_t socket_path) {
     qmp_io *client = context;
     return qmp_io_connect(client, socket_path);

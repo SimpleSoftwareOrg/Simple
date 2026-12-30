@@ -88,14 +88,14 @@ static evreplay_rc end_step(evreplay *replay, const rawfile_record *record) {
     return evreplay_refold(replay, replay->step_system, record->offset + record->size);
 }
 
-static void take_version(evreplay *replay, const rawfile_record *record) {
+static bool take_version(evreplay *replay, const rawfile_record *record) {
     unsigned char *made = replay->area + replay->compared;
     uint32_t made_bytes = replay->produced - replay->compared;
     uint32_t head_at = record->type == RAWFILE_RECEIVED ? RAWFILE_RECEIVED_HEAD_AT : RAWFILE_EVENT_HEAD_AT;
     uint16_t version = ev_head_version(&record->head);
-    if (version == 0 || made_bytes < head_at + EV_HEAD_BYTES) return;
+    if (version == 0 || made_bytes < head_at + EV_HEAD_BYTES) return true;
     memcpy(made + head_at + offsetof(ev_head, reserved), &version, sizeof version);
-    (void)rawfile_seal(made, made_bytes);
+    return rawfile_seal(made, made_bytes);
 }
 
 evreplay_rc evreplay_compare(evreplay *replay, const rawfile_record *record) {
@@ -104,7 +104,7 @@ evreplay_rc evreplay_compare(evreplay *replay, const rawfile_record *record) {
     if (record->offset != replay->report.offset || record->bytes == NULL) {
         return evreplay_differ(replay, record->offset, 0);
     }
-    take_version(replay, record);
+    if (!take_version(replay, record)) return evreplay_differ(replay, record->offset, 0);
     differs = first_difference(record->bytes, replay->area + replay->compared, record->size, made_bytes);
     if (differs < record->size) return evreplay_differ(replay, record->offset, differs);
     replay->compared += record->size;

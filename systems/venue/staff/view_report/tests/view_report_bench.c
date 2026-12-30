@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/staff/shifts/shifts.h"
 #include "systems/venue/staff/shifts/tests/shifts_calendar.h"
 
@@ -146,7 +147,7 @@ int32_t vr_month(const char *text) {
     return eutime_month_from_text(core_str_from_cstr(text), &month_first) ? month_first : 0;
 }
 
-int64_t vr_local(const char *date, int hour, int minute) {
+int64_t vr_local(const char *date, int32_t hour, int32_t minute) {
     return eutime_local_to_utc(vr_day(date), hour * 3600 + minute * 60, VENUE_CALENDAR_UTC_OFFSET_S);
 }
 
@@ -178,9 +179,9 @@ bool vr_people_up_to(uint32_t last) {
     for (uint32_t number = people_image.people.n_people + 1u; number <= last; number++) {
         memset(name, 0, sizeof name);
         memcpy(name, "Filler 000", 10);
-        name[7] = (char)('0' + number / 100u % 10u);
-        name[8] = (char)('0' + number / 10u % 10u);
-        name[9] = (char)('0' + number % 10u);
+        name[7] = '0' + number / 100u % 10u;
+        name[8] = '0' + number / 10u % 10u;
+        name[9] = '0' + number % 10u;
         if (!vr_person(number, name)) return false;
     }
     return true;
@@ -209,16 +210,16 @@ staff_contract vr_contract(uint32_t person, uint8_t kind, const char *start_day,
 
 bool vr_put(const staff_contract *contract) {
     staff_contract fact = *contract;
-    fact.contract = (uint16_t)(contracts_instance_state.book.n_contracts + 1u);
+    fact.contract = testfit_u16(contracts_instance_state.book.n_contracts + 1u);
     return vr_fold(STAFF_CONTRACTS_CONTRACT_SET, &fact, sizeof fact);
 }
 
 static void event_id(uint8_t identity[STAFF_ID_BYTES], unsigned number) {
     memset(identity, 0, STAFF_ID_BYTES);
     identity[0] = EVENT_MARK;
-    identity[1] = (uint8_t)number;
-    identity[2] = (uint8_t)(number >> 8);
-    identity[15] = (uint8_t)number;
+    identity[1] = number & UINT8_MAX;
+    identity[2] = (number >> 8) & UINT8_MAX;
+    identity[15] = number & UINT8_MAX;
 }
 
 static venue_calendar_entry *calendar_slot(unsigned number) {
@@ -261,7 +262,7 @@ static uint8_t next_slot(unsigned event, uint8_t position) {
             if (entry->row[row].position == position) taken++;
         }
     }
-    return (uint8_t)(taken + 1u);
+    return testfit_u8(taken + 1u);
 }
 
 bool vr_publish(void) {
@@ -273,7 +274,7 @@ bool vr_publish(void) {
 bool vr_shift(const vr_shift_spec *spec) {
     int64_t start_utc = vr_local(spec->night, spec->hour, spec->minute);
     staff_shift_row row = {.position = spec->position, .person = spec->person, .pay_cents = SHIFTS_NO_PAY,
-                           .flags = (uint8_t)(STAFF_ROW_ADDED | (spec->fixed ? STAFF_ROW_TIMES_FIXED : 0))};
+                           .flags = STAFF_ROW_ADDED | (spec->fixed ? STAFF_ROW_TIMES_FIXED : 0)};
     venue_calendar_entry *entry = calendar_slot(spec->event);
     if (entry == NULL) return false;
     if (entry->used == 0 && !place_event(spec->event, start_utc, start_utc + (int64_t)spec->minutes * 60)) return false;
@@ -294,9 +295,9 @@ static venue_money_night *night_slot(int32_t night) {
     return &money->night[place];
 }
 
-bool vr_figures(int32_t night, vr_cell cell, unsigned receipts, int32_t cents) {
+bool vr_figures(int32_t night, vr_cell cell, uint32_t receipts, int32_t cents) {
     venue_money_hour *bucket = &night_slot(night)->hours[cell.lane][cell.hour];
-    bucket->receipts = (uint16_t)(bucket->receipts + receipts);
+    bucket->receipts = testfit_u16(bucket->receipts + receipts);
     bucket->cents += cents;
     return true;
 }
@@ -305,11 +306,11 @@ bool vr_device(uint8_t register_kind, int32_t from_day, const char *label) {
     venue_money_money *money = &money_image.money;
     venue_money_device *device = &money->device[money->n_devices];
     memset(device, 0, sizeof *device);
-    device->device = (uint8_t)(money->n_devices + 1u);
+    device->device = testfit_u8(money->n_devices + 1u);
     device->register_kind = register_kind;
     device->mirror = BOOKS_MIRROR_NONE;
     device->from_day = from_day;
-    device->label_len = (uint8_t)strlen(label);
+    device->label_len = testfit_u8(strlen(label));
     memcpy(device->label, label, device->label_len);
     money->n_devices++;
     return true;
@@ -318,17 +319,17 @@ bool vr_device(uint8_t register_kind, int32_t from_day, const char *label) {
 static unsigned char planned_bytes[sizeof(staff_planned) + PLANNED_ROWS_MAX * sizeof(staff_schedule_row)];
 
 static uint32_t build_planned(int32_t month_day, uint32_t person, uint32_t count) {
-    staff_planned planned = {.month_day = month_day, .index = 0, .row_count = (uint16_t)count};
+    staff_planned planned = {.month_day = month_day, .index = 0, .row_count = testfit_u16(count)};
     staff_schedule_row row = {.person = person, .position = 1};
     memset(planned_bytes, 0, sizeof planned_bytes);
     memcpy(planned_bytes, &planned, sizeof planned);
     for (uint32_t index = 0; index < count; index++) {
         row.start_utc = vr_local("2026-01-01", 12, 0) + (int64_t)index * 3600;
         row.end_utc = row.start_utc + 3600;
-        row.slot = (uint8_t)(index + 1u);
+        row.slot = testfit_u8(index + 1u);
         memcpy(planned_bytes + sizeof planned + index * sizeof row, &row, sizeof row);
     }
-    return (uint32_t)(sizeof planned + count * sizeof row);
+    return testfit_u32(sizeof planned + count * sizeof row);
 }
 
 static bool fold_approval(int32_t month_day, uint32_t person, uint8_t late, const contracts_print *print) {

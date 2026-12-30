@@ -72,18 +72,18 @@ static bool posts_history_image(uint32_t number, uint64_t source_seq) {
 
 static void t_posts_history_ended_events_push_out_nothing_known(ctest_t *test) {
     test_reset();
-    posts_rows_set_source(1000);
-    for (uint32_t number = 1; number <= 64; number++) {
+    posts_rows_set_source(10000);
+    for (uint32_t number = 1; number <= POSTS_EVENTS_CAP; number++) {
         CHECK(test, posts_rows_event_at(number, POSTS_HISTORY_NOW_S + 60, POSTS_HISTORY_NOW_S));
         CHECK(test, posts_rows_image_at(number, POSTS_HISTORY_NOW_S));
     }
-    for (uint32_t number = 100; number <= 700; number++) {
+    for (uint32_t number = 1000; number <= 1600; number++) {
         int64_t end_utc = POSTS_HISTORY_NOW_S - 1000000 + (int64_t)number;
         posts_rows_set_source(number);
         CHECK(test, posts_rows_event_at(number, end_utc, end_utc - 100));
         CHECK(test, posts_rows_image_at(number, end_utc - 100));
     }
-    CHECK_EQ_U64(test, posts_rows_held(1, 64), 64);
+    CHECK_EQ_U64(test, posts_rows_held(1, POSTS_EVENTS_CAP), POSTS_EVENTS_CAP);
     CHECK_EQ_U64(test, test_state.unapplied, 0);
 }
 

@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "lib/base/core/hex.h"
 #include "lib/edge/usemark/usemark.h"
 #include "lib/fmt/hmac/hmac.h"
 
@@ -24,9 +25,8 @@ enum {
     MARKED_BYTES = 17
 };
 
-enum { SUM_BYTES = 32, NUMBER_BYTES = 4, BYTE_BITS = 8, LOW_BYTE = 0xFF, DIGITS = 16, DIGIT_BITS = 4 };
+enum { SUM_BYTES = 32, NUMBER_BYTES = 4, BYTE_BITS = 8, LOW_BYTE = 0xFF };
 
-static const char digit_signs[] = "0123456789abcdef";
 static const char mark_word[] = "mark";
 
 _Static_assert(SEAL_PLACE + USEMARK_SEAL_BYTES == USEMARK_TICKET_BYTES, "the seal ends the ticket");
@@ -101,30 +101,6 @@ static usemark_answer ticket_filled(const uint8_t *key, const usemark_wish *wish
     return USEMARK_OK;
 }
 
-static void signs_put(const uint8_t bytes[USEMARK_TICKET_BYTES], char text[USEMARK_TICKET_SIGNS]) {
-    for (size_t index = 0; index < USEMARK_TICKET_BYTES; index++) {
-        text[2u * index] = digit_signs[bytes[index] / DIGITS];
-        text[2u * index + 1u] = digit_signs[bytes[index] % DIGITS];
-    }
-}
-
-static uint32_t digit_of(char sign) {
-    uint32_t digit = 0;
-    while (digit < DIGITS && digit_signs[digit] != sign) digit++;
-    return digit;
-}
-
-static bool signs_read(core_str_t text, uint8_t bytes[USEMARK_TICKET_BYTES]) {
-    if (text.len != USEMARK_TICKET_SIGNS) return false;
-    for (size_t index = 0; index < USEMARK_TICKET_BYTES; index++) {
-        uint32_t high = digit_of(text.ptr[2u * index]);
-        uint32_t low = digit_of(text.ptr[2u * index + 1u]);
-        if (high == DIGITS || low == DIGITS) return false;
-        bytes[index] = ((high << DIGIT_BITS) | low) & LOW_BYTE;
-    }
-    return true;
-}
-
 static bool sealed_fields_known(const uint8_t bytes[USEMARK_TICKET_BYTES]) {
     if (bytes[0] != USEMARK_VERSION || !class_and_sort_known(bytes[CLASS_PLACE], bytes[SORT_PLACE])) return false;
     return bytes[SORT_PLACE] == USEMARK_USE || all_zero(bytes + MARK_PLACE, USEMARK_MARK_BYTES);
@@ -132,7 +108,7 @@ static bool sealed_fields_known(const uint8_t bytes[USEMARK_TICKET_BYTES]) {
 
 static usemark_answer ticket_checked(const uint8_t *key, core_str_t text, uint8_t bytes[USEMARK_TICKET_BYTES]) {
     uint8_t sum[SUM_BYTES];
-    if (!signs_read(text, bytes)) return USEMARK_BAD_SHAPE;
+    if (!core_hex_read(bytes, text, USEMARK_TICKET_BYTES)) return USEMARK_BAD_SHAPE;
     if (!summed(key, bytes, SEAL_PLACE, sum)) return USEMARK_NO_KEY;
     if (!same_seal(bytes + SEAL_PLACE, sum)) return USEMARK_BAD_SEAL;
     return sealed_fields_known(bytes) ? USEMARK_OK : USEMARK_BAD_FIELD;
@@ -142,7 +118,7 @@ usemark_answer usemark_ticket(const uint8_t key[USEMARK_KEY_BYTES], const usemar
     uint8_t bytes[USEMARK_TICKET_BYTES] = {0};
     usemark_answer answer = ticket_filled(key, wish, bytes);
     memset(text, 0, USEMARK_TICKET_SIGNS);
-    if (answer == USEMARK_OK) signs_put(bytes, text);
+    if (answer == USEMARK_OK) core_hex_write(text, bytes, USEMARK_TICKET_BYTES);
     return answer;
 }
 

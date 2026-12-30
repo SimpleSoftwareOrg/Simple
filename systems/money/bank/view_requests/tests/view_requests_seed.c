@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/euro/euro.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/bank/view_requests/tests/view_requests_bench.h"
 
 enum { FOLD_BYTES = 512, MICROSECONDS = 1000000 };
@@ -35,7 +36,7 @@ static bool fold_with_tail(const fold_target *target, uint16_t kind, const void 
     static _Alignas(8) unsigned char payload[FOLD_BYTES];
     const ev_fold *fold = fold_of(target->selector, kind);
     size_t length = strlen(tail);
-    ev_head head = {.len = fold == NULL ? 0u : fold->least + (uint32_t)length, .kind = kind, .seq = 1,
+    ev_head head = {.len = fold == NULL ? 0u : fold->least + testfit_u32(length), .kind = kind, .seq = 1,
                     .time_us = rqb_now() * MICROSECONDS};
     if (fold == NULL || head.len > sizeof payload) return false;
     memcpy(payload, fixed, fold->least);
@@ -61,7 +62,7 @@ static bool payee_named(const char *account, uint8_t field, const char *text) {
     memset(&name, 0, sizeof name);
     if (!wallet_id_from_text(core_str_from_cstr(account), name.account) || strlen(text) > BANK_NAME_MAX) return false;
     name.field = field;
-    name.len = (uint8_t)strlen(text);
+    name.len = testfit_u8(strlen(text));
     memcpy(name.text, text, name.len);
     return fold_bytes(&wallet_module.selectors[0], rqb_wallet(), BANK_WALLET_BENEFICIARY_NAMED, &name);
 }
@@ -70,7 +71,7 @@ bool rqb_payee_flagged(const char *account, const char *iban, uint8_t flags) {
     bank_wallet_beneficiary payee;
     memset(&payee, 0, sizeof payee);
     if (!wallet_id_from_text(core_str_from_cstr(account), payee.account)) return false;
-    payee.iban_len = (uint8_t)strlen(iban);
+    payee.iban_len = testfit_u8(strlen(iban));
     memcpy(payee.iban, iban, payee.iban_len);
     payee.flags = flags;
     payee.currency = EURO_CURRENCY_EUR;
@@ -89,8 +90,8 @@ bool rqb_add(const rqb_new *made) {
     added.requested_by = made->person;
     added.amount_cents = made->cents;
     added.due_day = rqb_day(made->due);
-    added.reason_len = (uint16_t)strlen(made->reason);
-    added.iban_len = (uint8_t)strlen(made->iban);
+    added.reason_len = testfit_u16(strlen(made->reason));
+    added.iban_len = testfit_u8(strlen(made->iban));
     memcpy(added.iban, made->iban, added.iban_len);
     fold_target target = {&money_bank_module.selectors[0], rqb_bank()};
     return fold_with_tail(&target, BANK_PAYREQ_ADDED, &added, made->reason);
@@ -117,7 +118,7 @@ bool rqb_cancel(uint32_t request, uint32_t person) {
 }
 
 bool rqb_reason_set(uint32_t request, const char *text) {
-    bank_payreq_reason_set set = {.request = request, .text_bytes = (uint16_t)strlen(text)};
+    bank_payreq_reason_set set = {.request = request, .text_bytes = testfit_u16(strlen(text))};
     fold_target target = {&payreq_module.selectors[1], rqb_reasons()};
     return fold_with_tail(&target, BANK_PAYREQ_REASON_SET, &set, text);
 }

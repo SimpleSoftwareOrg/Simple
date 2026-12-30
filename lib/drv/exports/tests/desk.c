@@ -8,6 +8,7 @@
 #include "lib/drv/exports/src/exports_internal.h"
 #include "lib/sim/simclock/simclock.h"
 #include "lib/sim/simrng/simrng.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     EVENT_FILES = 4,
@@ -111,8 +112,8 @@ static void process_gone(void) {
 }
 
 void desk_reset(void) {
-    (void)simfs_init(&event_files, event_storage, sizeof event_storage, EVENT_FILES, EVENT_DATA_BYTES);
-    (void)simfs_init(&desk_files, export_storage, sizeof export_storage, DESK_FILES, EXPORT_DATA_BYTES);
+    testfit_sure(simfs_init(&event_files, event_storage, sizeof event_storage, EVENT_FILES, EVENT_DATA_BYTES));
+    testfit_sure(simfs_init(&desk_files, export_storage, sizeof export_storage, DESK_FILES, EXPORT_DATA_BYTES));
     simclock_init(&desk_clock, CLOCK_START_MS);
     simclock_wall_set(&desk_clock, WALL_SECONDS, 0);
     simrng_seed(&rng, RANDOM_SEED);
@@ -132,18 +133,23 @@ media_store_config desk_store_config(void) {
                                 .part_bytes = EXPORT_BYTES_LIMIT};
 }
 
+static bool files_live(void) {
+    uint64_t free_bytes = 0;
+    return simfs_free_bytes(&desk_files, &free_bytes) == PORTS_KFS_OK;
+}
+
 bool desk_start(void) {
     media_store_config storing = desk_store_config();
     exports_config config = desk_config();
     evhost_config hosting = host_config();
-    (void)media_store_init(&desk_store, &storing);
+    testfit_sure(media_store_init(&desk_store, &storing) == files_live());
     if (!exports_init(&desk_driver, &config)) return false;
     return evhost_open(&desk_host, &hosting, NULL) == EVHOST_OK;
 }
 
 bool desk_restart(void) {
-    (void)simfs_revive(&desk_files);
-    (void)simfs_revive(&event_files);
+    testfit_sure(simfs_revive(&desk_files));
+    testfit_sure(simfs_revive(&event_files));
     process_gone();
     return desk_start();
 }

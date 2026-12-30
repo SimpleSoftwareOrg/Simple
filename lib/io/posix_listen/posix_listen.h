@@ -6,7 +6,7 @@
  * module is testable with a scripted seam.
  *
  * Level L2.
- * Memory: sizeof(plis_t) <= 128 bytes of caller storage. Never allocates, never uses a thread, uses almost no
+ * Memory: sizeof(plis_t) <= 136 bytes of caller storage. Never allocates, never uses a thread, uses almost no
  * stack. One thread at a time per plis_t; two plis_t are independent.
  *
  * ---- Address -------------------------------------------------------------------------------------------
@@ -139,11 +139,13 @@
  * ---- plis_close_conn(conn) -----------------------------------------------------------------------------
  * ARG: p NULL, conn not an open slot. Otherwise close(fd of conn) EXACTLY once, the slot is
  * free, PLIS_OK (whatever close returned). The listener is unaffected.
+ * plis_drop_conn does the same and says nothing: a slot that is not open stays as it is.
  *
  * ---- plis_close() --------------------------------------------------------------------------------------
  * ARG: p NULL or not listening. Otherwise close is called exactly once for each open connection in ascending
  * slot order, then exactly once for the listener, in that order; the plis_t is then not listening with every
  * slot free (it may listen again); PLIS_OK. close results are ignored.
+ * plis_drop does the same and says nothing: a plis_t that is not listening stays as it is.
  *
  * ---- init and accessors --------------------------------------------------------------------------------
  * plis_init makes no seam call. Re-initialising a listening plis_t leaks its descriptors: close it first.
@@ -155,6 +157,8 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+
+#include "lib/base/core/str.h"
 
 enum {
     PLIS_MAX_CONN = 4, /* accepted connections held at once, unless plis_set_limits gave another number */
@@ -184,7 +188,9 @@ typedef enum { PLIS_OK = 0, PLIS_AGAIN, PLIS_NET, PLIS_ARG, PLIS_INUSE } plis_rc
 
 typedef enum { PLIS_READABLE = 1, PLIS_WRITABLE = 2 } plis_want_t;
 
-/* Caller-provided storage (<= 128 bytes). Treat the fields as opaque; use only the functions. */
+/* Caller-provided storage (<= 136 bytes). Treat the fields as opaque; use only the functions. */
+struct reqtime_line;
+
 typedef struct plis_t {
     const plis_sys_t *sys;
     void *sys_ctx;
@@ -192,6 +198,7 @@ typedef struct plis_t {
     int32_t fd[PLIS_ROOM_CONN]; /* accepted fds, -1 = free slot */
     uint32_t connections;
     uint32_t backlog;
+    struct reqtime_line *times;
 } plis_t;
 
 /* Initialise over `sys`/`sys_ctx`: not listening, every slot free. Returns false and leaves *p untouched when
@@ -207,6 +214,12 @@ __attribute__((warn_unused_result)) bool plis_is_listening(const plis_t *p);
 /* True iff p is non-NULL and slot `conn` holds an open connection. */
 __attribute__((warn_unused_result)) bool plis_conn_open(const plis_t *p, uint32_t conn);
 
+/* Gives the listener a line of lib/io/reqtime that notes when each request came, waited and went; NULL ends it. Without a line
+ * plis_begins (the work on the request of `conn` begins now) and plis_named (what the request is called) do nothing. */
+void plis_times(plis_t *listener, struct reqtime_line *line);
+void plis_begins(const plis_t *listener, uint32_t conn);
+void plis_named(const plis_t *listener, uint32_t conn, core_str_t name);
+
 __attribute__((warn_unused_result)) plis_rc_t plis_set_limits(plis_t *listener, uint32_t connections, uint32_t backlog);
 
 /* *port in-out: the port to bind (0 = kernel picks) on entry, the bound port on PLIS_OK; see above. */
@@ -215,6 +228,7 @@ __attribute__((warn_unused_result)) plis_rc_t plis_accept(plis_t *p, uint32_t *c
 __attribute__((warn_unused_result)) plis_rc_t plis_recv(plis_t *p, uint32_t conn, void *buf, size_t cap, size_t *n);
 __attribute__((warn_unused_result)) plis_rc_t plis_send(plis_t *p, uint32_t conn, const void *buf, size_t len, size_t *n);
 __attribute__((warn_unused_result)) plis_rc_t plis_close_conn(plis_t *p, uint32_t conn);
+void plis_drop_conn(plis_t *p, uint32_t conn);
 __attribute__((warn_unused_result)) plis_rc_t plis_wait(plis_t *p, uint32_t timeout_ms);
 
 enum { PLIS_WATCH_LISTENER = 1u << PLIS_ROOM_CONN };
@@ -223,5 +237,6 @@ __attribute__((warn_unused_result)) plis_rc_t plis_wait_some(plis_t *p, uint32_t
 
 __attribute__((warn_unused_result)) plis_rc_t plis_wait_conn(plis_t *p, uint32_t conn, plis_want_t want, uint32_t timeout_ms);
 __attribute__((warn_unused_result)) plis_rc_t plis_close(plis_t *p);
+void plis_drop(plis_t *p);
 
 #endif

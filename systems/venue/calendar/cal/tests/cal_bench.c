@@ -2,6 +2,7 @@
 
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/sim/testfit/testfit.h"
+#include "rt/require.h"
 #include "systems/venue/calendar/cal/tests/cal_bench.h"
 
 enum {
@@ -27,7 +28,7 @@ static void refuser_on_event_set(const ev_view *view, const ev_head *head, const
     (void)view;
     (void)head;
     (void)payload;
-    if (refusing) (void)ev_reserve(out, CALENDAR_PUT_EVENT, 8);
+    if (refusing) rigor_require(ev_reserve(out, CALENDAR_PUT_EVENT, 8) == NULL);
 }
 
 static const ev_handler refuser_handlers[] = {
@@ -117,7 +118,7 @@ void cal_bench_id(uint8_t identity[16], uint32_t number) {
     identity[15] = number & UINT8_MAX;
 }
 
-void bench_series_id(uint8_t identity[16], unsigned number) {
+void bench_series_id(uint8_t identity[16], uint32_t number) {
     memset(identity, 0, 16);
     if (number == 0) return;
     identity[0] = SERIES_MARK;
@@ -129,13 +130,13 @@ uint32_t cal_bench_number_of(const unsigned char *identity) {
     return ((unsigned)identity[14] << 8) | identity[15];
 }
 
-calendar_put_event bench_core(unsigned number, int64_t start, int64_t end, uint8_t brand) {
+calendar_put_event bench_core(uint32_t number, int64_t start, int64_t end, uint8_t brand) {
     calendar_put_event core = {.start_utc = start, .end_utc = end, .brand = brand, .status = 1, .kind = 1};
     cal_bench_id(core.event_id, number);
     return core;
 }
 
-const venue_calendar_entry *bench_entry(unsigned number) {
+const venue_calendar_entry *bench_entry(uint32_t number) {
     uint8_t identity[16];
     cal_bench_id(identity, number);
     return venue_calendar_event(&calendar_state.calendar, identity);
@@ -170,19 +171,19 @@ bool bench_seed_event(const calendar_put_event *core) {
     return cal_bench_fold_stored(CALENDAR_EVENT_SET, &fact, sizeof fact);
 }
 
-bool bench_seed_text(uint16_t kind, unsigned number, const char *text) {
+bool bench_seed_text(uint16_t kind, uint32_t number, const char *text) {
     calendar_put_name head = {.text_bytes = testfit_u16(strlen(text))};
     cal_bench_id(head.event_id, number);
     return fold_with_tail(kind, &head, sizeof head, text);
 }
 
-bool bench_seed_series(unsigned number, const char *name) {
+bool bench_seed_series(uint32_t number, const char *name) {
     calendar_put_series head = {.name_bytes = testfit_u16(strlen(name))};
     bench_series_id(head.series_id, number);
     return fold_with_tail(CALENDAR_SERIES_SET, &head, sizeof head, name);
 }
 
-bool bench_seed_event_series(unsigned event, unsigned series) {
+bool bench_seed_event_series(uint32_t event, uint32_t series) {
     calendar_put_event_series link;
     cal_bench_id(link.event_id, event);
     bench_series_id(link.series_id, series);
@@ -205,7 +206,7 @@ bool cal_bench_fill_events(uint32_t count) {
     return cal_bench_preset(place);
 }
 
-bool bench_fill_series(unsigned count) {
+bool bench_fill_series(uint32_t count) {
     venue_calendar_calendar *place = &image.calendar;
     memcpy(place, &calendar_state.calendar, sizeof *place);
     for (unsigned number = 1; number <= count && number <= VENUE_CALENDAR_SERIES_CAP; number++) {

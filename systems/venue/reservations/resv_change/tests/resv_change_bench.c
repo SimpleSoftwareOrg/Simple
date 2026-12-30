@@ -3,6 +3,7 @@
 
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/sim/testfit/testfit.h"
+#include "rt/require.h"
 #include "systems/venue/reservations/resv_change/tests/resv_change_bench.h"
 
 enum { AREA_BYTES = 65536, STEP_BYTES = 16384, JOURNAL_BYTES = 4194304, MICROSECONDS = 1000000, ARRIVAL_DEFAULT = 1290 };
@@ -21,7 +22,7 @@ static void refuser_on_requested(const ev_view *view, const ev_head *head, const
     (void)view;
     (void)head;
     (void)payload;
-    if (refusing) (void)ev_reserve(out, RESERVATIONS_PUT, 8);
+    if (refusing) rigor_require(ev_reserve(out, RESERVATIONS_PUT, 8) == NULL);
 }
 
 static const ev_handler refuser_handlers[] = {
@@ -129,13 +130,13 @@ static bool place_event(const calendar_event_set *core) {
     return evtest_kit_preset(&kit, "venue.calendar", image, sizeof *image) == EVTEST_OK;
 }
 
-bool bench_add_event(unsigned number, int64_t start, int64_t end) {
+bool bench_add_event(uint32_t number, int64_t start, int64_t end) {
     calendar_event_set core = {.start_utc = start, .end_utc = end, .brand = 1, .status = 1, .kind = 1};
     resv_change_bench_event_id(core.event_id, number);
     return place_event(&core);
 }
 
-bool bench_add_draft_event(unsigned number) {
+bool bench_add_draft_event(uint32_t number) {
     calendar_event_set core = {.start_utc = BENCH_EVENT_START, .end_utc = BENCH_EVENT_END, .brand = 0};
     resv_change_bench_event_id(core.event_id, number);
     return place_event(&core);
@@ -157,7 +158,7 @@ static reservations_core core_of(unsigned reservation, unsigned event, const cha
     return core;
 }
 
-bool bench_seed_with_status(unsigned reservation, unsigned event, uint8_t status) {
+bool bench_seed_with_status(uint32_t reservation, uint32_t event, uint8_t status) {
     reservations_core core = core_of(reservation, event, "booth-1", status);
     return resv_change_bench_fold_stored(RESERVATIONS_SET, &core, sizeof core);
 }
@@ -167,7 +168,7 @@ bool resv_change_bench_seed_row(uint32_t reservation, uint32_t event, const char
     return resv_change_bench_fold_stored(RESERVATIONS_SET, &core, sizeof core);
 }
 
-bool bench_seed_cancelled(unsigned reservation, unsigned event, const char *table) {
+bool bench_seed_cancelled(uint32_t reservation, uint32_t event, const char *table) {
     reservations_core core = core_of(reservation, event, table, RESERVATIONS_STATUS_CANCELLED);
     return resv_change_bench_fold_stored(RESERVATIONS_SET, &core, sizeof core);
 }
@@ -176,7 +177,7 @@ bool bench_open_night(void) {
     return resv_change_bench_open() && bench_add_event(1, BENCH_EVENT_START, BENCH_EVENT_END) && resv_change_bench_seed_row(1, 1, "booth-1");
 }
 
-bool bench_seed_many(unsigned first, unsigned last) {
+bool bench_seed_many(uint32_t first, uint32_t last) {
     for (unsigned reservation = first; reservation <= last; reservation++) {
         char table[16];
         (void)snprintf(table, sizeof table, "seat-%u", reservation);
@@ -247,13 +248,13 @@ evtest_rc bench_cancel_identity(const uint8_t identity[16], const char *reason) 
     return bench_send_payload(RESERVATIONS_CANCEL, &request, sizeof request, reason);
 }
 
-evtest_rc bench_cancel_request(unsigned reservation, const char *reason) {
+evtest_rc bench_cancel_request(uint32_t reservation, const char *reason) {
     reservations_cancel request = {.call = resv_change_bench_call(RESERVATIONS_TOOL_CANCEL), .reason_bytes = length_of(reason)};
     target_id(request.reservation, reservation);
     return bench_send_payload(RESERVATIONS_CANCEL, &request, sizeof request, reason);
 }
 
-evtest_rc bench_reinstate_request(unsigned reservation) {
+evtest_rc bench_reinstate_request(uint32_t reservation) {
     reservations_reinstate request = {.call = resv_change_bench_call(RESERVATIONS_TOOL_REINSTATE)};
     target_id(request.reservation, reservation);
     return bench_send_payload(RESERVATIONS_REINSTATE, &request, sizeof request, NULL);

@@ -4,14 +4,13 @@
 
 #include "lib/drv/nodekeep/src/nodekeep_state.h"
 
-nodekeep_try *nodekeep_deny(nodekeep *node, const attemptfile_key *key, uint8_t reason) {
+void nodekeep_deny(nodekeep *node, const attemptfile_key *key, uint8_t reason) {
     const bool closed = nodekeep_close(node, key);
     nodekeep_try *row = nodekeep_look(node, key);
     if (closed && !node->failed && nodekeep_never_ran(row)) {
         nodekeep_send_refused(node, key, reason);
         nodekeep_drop(node, row);
     }
-    return row;
 }
 
 static bool is_other_work(const nodekeep_try *row, const nodework_want *want) {
@@ -38,11 +37,11 @@ static void run(nodekeep *node, const nodework_want *want) {
     } else if (!nodekeep_never_ran(row)) {
         return;
     } else if (attemptfile_is_closed(&node->closed, &key)) {
-        (void)nodekeep_deny(node, &key, NODEWORK_CLOSED);
+        nodekeep_deny(node, &key, NODEWORK_CLOSED);
     } else if (row->seen.phase == NODEWORK_ACCEPTED) {
         start(node, row);
     } else if (!nodekeep_has_room(node, row, &want->demand)) {
-        (void)nodekeep_deny(node, &key, NODEWORK_NO_ROOM);
+        nodekeep_deny(node, &key, NODEWORK_NO_ROOM);
     } else if (nodekeep_store_spec(node, want)) {
         nodekeep_settle(node, row);
         if (nodekeep_is_idle(row)) start(node, row);
@@ -51,7 +50,7 @@ static void run(nodekeep *node, const nodework_want *want) {
 
 static void stop(nodekeep *node, const attemptfile_key *key) {
     nodekeep_try *row = nodekeep_look(node, key);
-    if (!node->failed && nodekeep_never_ran(row)) row = nodekeep_deny(node, key, NODEWORK_STOPPED);
+    if (!node->failed && nodekeep_never_ran(row)) nodekeep_deny(node, key, NODEWORK_STOPPED);
     if (node->failed || row->box == NODEKEEP_BOX_GONE || row->seen.phase == NODEWORK_ENDED) return;
     row->stopping = true;
     node->setup.boxes.stop(node->setup.boxes.context, key);

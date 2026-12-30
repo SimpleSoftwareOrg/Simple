@@ -5,7 +5,7 @@
 #include "ctest/ctest.h"
 #include "lib/mod/declare/tests/declare_bench.h"
 
-enum { ROUND_MAX = 80, WAIT_SILENT = 70, EXPECTED_ROWS = DECLARE_PLACES };
+enum { ROUND_MAX = 90, WAIT_SILENT = 70, EXPECTED_ROWS = DECLARE_PLACES };
 
 static uint8_t seen_tools[BENCH_HUGE_TOOLS];
 static uint8_t seen_families[BENCH_HUGE_FAMILIES];
@@ -54,9 +54,9 @@ static void t_a_row_a_verdict_cannot_name_is_never_sent(ctest_t *test) {
         accept_sent(test);
     }
     CHECK_EQ_U64(test, count_seen(), EXPECTED_ROWS);
-    CHECK_EQ_U64(test, seen_tools[256], 0);
-    CHECK_EQ_U64(test, seen_actions[256], 0);
-    CHECK_EQ_U64(test, seen_families[24], 0);
+    CHECK_EQ_U64(test, seen_tools[320], 0);
+    CHECK_EQ_U64(test, seen_actions[320], 0);
+    CHECK_EQ_U64(test, seen_families[32], 0);
     CHECK_EQ_U64(test, seen_endpoints[8], 0);
     CHECK(test, bench_silent(1));
 }

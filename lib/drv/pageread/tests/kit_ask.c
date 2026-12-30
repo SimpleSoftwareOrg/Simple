@@ -3,6 +3,7 @@
 #include "lib/base/core/buf.h"
 #include "lib/drv/pageread/tests/kit.h"
 #include "lib/drv/pageread/src/pageread_narrow.h"
+#include "lib/sim/testfit/testfit.h"
 
 static unsigned char kit_wire[sizeof(kit_ask_head) + PAGEREAD_WANTED_MOST];
 static char kit_page[READSIM_INBOUND_CAP];
@@ -11,17 +12,10 @@ kit_ask pageread_kit_question(uint8_t kind, uint8_t role, const char *name) {
     return (kit_ask){.kind = kind, .role = role, .name = name, .host = "form.test.example", .path = "/new"};
 }
 
-static uint16_t kit_append(unsigned char *out, uint32_t *used, const char *text) {
-    size_t len = text != NULL ? strlen(text) : 0u;
-    if (len > 0u) {
-        memcpy(out + *used, text, len);
-    }
-    uint32_t grown = 0u;
-    uint16_t put = 0u;
-    (void)pageread_narrow_u32(len, &grown);
-    (void)pageread_narrow_u16(len, &put);
-    *used += grown;
-    return put;
+static void kit_append_text(unsigned char *out, uint32_t *used, const char *text) {
+    size_t len = strlen(text);
+    memcpy(out + *used, text, len);
+    *used += testfit_u32(len);
 }
 
 static void kit_append_byte(unsigned char *out, uint32_t *used, uint8_t byte) {
@@ -30,15 +24,17 @@ static void kit_append_byte(unsigned char *out, uint32_t *used, uint8_t byte) {
 }
 
 static void kit_append_length(unsigned char *out, uint32_t *used, const char *text) {
-    uint8_t len = 0u;
-    (void)pageread_narrow_u8(strlen(text), &len);
-    kit_append_byte(out, used, len);
+    kit_append_byte(out, used, testfit_u8(strlen(text)));
 }
 
 static uint16_t kit_since(uint32_t from, uint32_t used) {
-    uint16_t len = 0u;
-    (void)pageread_narrow_u16(used - from, &len);
-    return len;
+    return testfit_u16(used - from);
+}
+
+static uint16_t kit_append(unsigned char *out, uint32_t *used, const char *text) {
+    uint32_t from = *used;
+    if (text != NULL) kit_append_text(out, used, text);
+    return kit_since(from, *used);
 }
 
 static uint16_t kit_append_items(unsigned char *out, uint32_t *used, const kit_ask *ask) {
@@ -46,7 +42,7 @@ static uint16_t kit_append_items(unsigned char *out, uint32_t *used, const kit_a
     for (size_t index = 0u; index <= PAGEREAD_ITEMS_MOST && ask->items[index].name != NULL; index++) {
         kit_append_byte(out, used, ask->items[index].role);
         kit_append_length(out, used, ask->items[index].name);
-        (void)kit_append(out, used, ask->items[index].name);
+        kit_append_text(out, used, ask->items[index].name);
     }
     return kit_since(from, *used);
 }
@@ -55,7 +51,7 @@ static uint16_t kit_append_frame(unsigned char *out, uint32_t *used, const char 
     uint32_t from = *used;
     if (frame != NULL) {
         kit_append_length(out, used, frame);
-        (void)kit_append(out, used, frame);
+        kit_append_text(out, used, frame);
     }
     return kit_since(from, *used);
 }
@@ -76,7 +72,7 @@ static void kit_fill_fixed(const kit_ask *ask, pageread_wanted *fixed) {
     fixed->text_offset = ask->text_offset;
     fixed->text_len = ask->text_len;
     if (ask->text != NULL) {
-        (void)pageread_kit_store(ask->text, fixed->text_hash);
+        testfit_sure(pageread_kit_store(ask->text, fixed->text_hash));
     }
 }
 
@@ -116,8 +112,7 @@ bool pageread_kit_cancel(void) {
 
 uint32_t pageread_kit_number(void) {
     uint32_t number = 0u;
-    (void)readsim_asked(&pageread_kit.reader, &number);
-    return number;
+    return readsim_asked(&pageread_kit.reader, &number) > 0u ? number : 0u;
 }
 
 static size_t kit_line_count(const char *items) {
@@ -189,7 +184,7 @@ uint8_t pageread_kit_judge(const kit_ask *ask, const char *url, const char *item
         return 0u;
     }
     pageread_kit_turn();
-    (void)pageread_kit_run();
+    if (!pageread_kit_run()) return 0u;
     bool one = pageread_kit_state()->count == before + 1u && pageread_kit_last()->request_num == request_num;
     return one ? pageread_kit_last()->outcome : 0u;
 }

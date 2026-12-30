@@ -29,21 +29,22 @@ static bool only_change(const reservations_outcome *event) {
            resv_bytes_zero(event->resv, sizeof event->resv);
 }
 
-static bool emit_failed(ev_out *out, const resv_entry *entry, const char *reason, size_t length) {
+static void emit_failed(ev_out *out, const resv_entry *entry, const char *reason, size_t length) {
     reservations_outcome failed = outcome_of(entry);
     memcpy(failed.reason, reason, length);
-    return resv_emit_failed(out, &failed);
+    resv_emit_failed(out, &failed);
 }
 
 static void refuse(ev_out *out, const reservations_outcome *event, const resv_entry *entry,
                    reservations_rejected *rejected) {
     rejected->change = event->change;
-    if (!resv_emit_rejected(out, rejected) || values_known(event)) return;
+    resv_emit_rejected(out, rejected);
+    if (values_known(event)) return;
     if (entry == NULL || entry->state != RESV_ENTRY_WAITING) return;
     if (resv_padded_text_ok(event->reason, sizeof event->reason)) {
-        (void)emit_failed(out, entry, event->reason, sizeof event->reason);
+        emit_failed(out, entry, event->reason, sizeof event->reason);
     } else {
-        (void)emit_failed(out, entry, "", 0);
+        emit_failed(out, entry, "", 0);
     }
 }
 
@@ -108,14 +109,15 @@ void resv_on_fail(const ev_view *view, const ev_head *head, const reservations_o
         refuse(out, event, entry, &rejected);
         return;
     }
-    if (entry->state == RESV_ENTRY_WAITING) (void)emit_failed(out, entry, event->reason, sizeof event->reason);
+    if (entry->state == RESV_ENTRY_WAITING) emit_failed(out, entry, event->reason, sizeof event->reason);
 }
 
 static uint32_t fail_incomplete(const resv_book *book, ev_out *out) {
     uint32_t after = 0;
     for (uint32_t failures = 0; failures < RESV_TICK_FAILS; failures++) {
         const resv_entry *entry = resv_next_incomplete(book, after);
-        if (entry == NULL || !emit_failed(out, entry, texts_incomplete, sizeof texts_incomplete - 1u)) return after;
+        if (entry == NULL) return after;
+        emit_failed(out, entry, texts_incomplete, sizeof texts_incomplete - 1u);
         after = entry->request.change;
     }
     return after;

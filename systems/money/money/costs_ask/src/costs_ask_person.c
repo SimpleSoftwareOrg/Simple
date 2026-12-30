@@ -190,7 +190,7 @@ void costs_ask_person(costs_ask_work *work) {
     if (!costs_ask_known(work, names, sizeof names / sizeof names[0])) return;
     said.whom = asked_person(work);
     if (said.whom == 0) return;
-    (void)costs_ask_date(work, "from", &said.since_day);
+    costs_ask_date(work, "from", &said.since_day);
     if (!read_monthly(work, &said) || !read_replaced(work, &said)) return;
     if (!args_failing(work->input->reader)) apply(work, said);
 }

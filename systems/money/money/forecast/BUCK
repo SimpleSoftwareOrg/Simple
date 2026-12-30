@@ -18,6 +18,7 @@ c_library(
     name = "bench",
     srcs = ["tests/forecast_bench.c", "tests/forecast_direct.c"],
     headers = ["tests/forecast_bench.h", "tests/forecast_direct.h"],
+    deps = ["gate//rt:require"],
     exported_deps = [
         ":forecast",
         "//lib/rt/evtest:evtest",

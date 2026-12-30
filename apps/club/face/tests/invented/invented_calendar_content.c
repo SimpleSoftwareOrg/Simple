@@ -149,7 +149,7 @@ static void invented_calendar_fill_full_extras(venue_calendar_content_entry *ent
 
 static void invented_calendar_fill_content(venue_calendar_content *content, const invented_calendar_content_spec *spec,
                                            invented_words words, uint32_t *turn) {
-    if (content->n_entries >= VENUE_CALENDAR_CONTENT_CAP) {
+    if (content->n_entries >= VENUE_CALENDAR_CONTENT_ROWS) {
         return;
     }
     venue_calendar_content_entry *entry = &content->entries[content->n_entries];

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "rt/require.h"
 #include "systems/money/books/fiscal/tests/fiscal_bench.h"
 
 enum { AREA_BYTES = 262144, STEP_BYTES = 65536, JOURNAL_BYTES = 8388608, NIGHT_TIME_US = 1795600000 };
@@ -22,7 +23,7 @@ static void refuser_on_fact(const ev_view *view, const ev_head *head, const unsi
     (void)view;
     (void)head;
     (void)payload;
-    if (refusing) (void)ev_reserve(out, BOOKS_MONTHEND_SET_DEVICE, 8);
+    if (refusing) rigor_require(ev_reserve(out, BOOKS_MONTHEND_SET_DEVICE, 8) == NULL);
 }
 
 static const ev_handler refuser_handlers[] = {
@@ -161,7 +162,8 @@ static evtest_rc direct_send(uint16_t kind, const void *payload, uint32_t bytes)
     memcpy(copy, payload, bytes);
     handler->handle(&view, &head, copy, &out);
     for (uint32_t index = 0; index < sink_commits && index < BENCH_RECORDS; index++) {
-        (void)direct_fold(sink[index].kind, sink[index].bytes, sink[index].length);
+        if (fold_of(sink[index].kind) == NULL) continue;
+        rigor_require(direct_fold(sink[index].kind, sink[index].bytes, sink[index].length));
     }
     return EVTEST_OK;
 }

@@ -1,7 +1,9 @@
+#include "rt/require.h"
 #include "systems/money/books/view_status/tests/view_status_fuzz_seed.h"
 
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/view_status/tests/view_status_bench.h"
 
 enum { LABEL_CHOICES = 7, NOTE_CHOICES = 5, EXTREMES = 8, PERSONS = 8 };
@@ -23,11 +25,11 @@ uint8_t view_status_fuzz_byte(fuzz_cursor *source) {
     source->state ^= source->state << 13;
     source->state ^= source->state >> 7;
     source->state ^= source->state << 17;
-    return (uint8_t)(source->state >> 24);
+    return (source->state >> 24) & UINT8_MAX;
 }
 
 uint32_t view_status_fuzz_pick(fuzz_cursor *source, size_t count) {
-    return (uint32_t)(view_status_fuzz_byte(source) % count);
+    return view_status_fuzz_byte(source) % count;
 }
 
 uint32_t view_status_fuzz_word(fuzz_cursor *source) {
@@ -51,18 +53,18 @@ static void seed_accounts(fuzz_cursor *source) {
         status_account_seed seed = {.label = labels[view_status_fuzz_pick(source, LABEL_CHOICES)], .opened = days[view_status_fuzz_pick(source, 3)],
                                     .closed = view_status_fuzz_byte(source) % 6u == 0 ? days[3 + view_status_fuzz_pick(source, 4)] : NULL,
                                     .currency = currencies[view_status_fuzz_pick(source, sizeof currencies / sizeof currencies[0])]};
-        (void)status_account(&seed);
+        rigor_require(status_account(&seed) != 0u);
     }
 }
 
 static void seed_statements(fuzz_cursor *source) {
     uint32_t count = view_status_fuzz_pick(source, 6);
     for (uint32_t place = 0; place < count; place++) {
-        status_statement_seed seed = {.account = (uint8_t)(1u + view_status_fuzz_pick(source, 4)), .from = days[1 + view_status_fuzz_pick(source, 4)],
+        status_statement_seed seed = {.account = testfit_u8(1u + view_status_fuzz_pick(source, 4)), .from = days[1 + view_status_fuzz_pick(source, 4)],
                                       .until = days[3 + view_status_fuzz_pick(source, 5)], .opening_cents = view_status_fuzz_wide(source),
                                       .closing_cents = view_status_fuzz_wide(source), .n_lines = view_status_fuzz_pick(source, 4),
                                       .file = view_status_fuzz_pick(source, 2)};
-        (void)status_statement(&seed);
+        rigor_require(status_statement(&seed) != 0u);
     }
 }
 
@@ -70,8 +72,8 @@ static void seed_devices(fuzz_cursor *source) {
     uint32_t count = view_status_fuzz_pick(source, 4);
     for (uint32_t place = 0; place < count; place++) {
         status_device_seed seed = {.label = device_labels[view_status_fuzz_pick(source, LABEL_CHOICES)], .from = days[view_status_fuzz_pick(source, 3)],
-                                   .register_kind = (uint8_t)view_status_fuzz_pick(source, 4), .mirror = (uint8_t)view_status_fuzz_pick(source, 2)};
-        (void)status_device(&seed);
+                                   .register_kind = testfit_u8(view_status_fuzz_pick(source, 4)), .mirror = testfit_u8(view_status_fuzz_pick(source, 2))};
+        rigor_require(status_device(&seed) != 0u);
     }
 }
 
@@ -96,10 +98,10 @@ void fuzz_seed_marks(fuzz_cursor *source) {
     uint32_t count = view_status_fuzz_byte(source) % 4u == 0 ? view_status_fuzz_pick(source, 11) : view_status_fuzz_pick(source, 4);
     for (uint32_t place = 0; place < count; place++) {
         status_mark_seed seed = {.month = days[3],
-                                 .item = (uint8_t)(view_status_fuzz_byte(source) % 8u == 0 ? view_status_fuzz_pick(source, 12)
+                                 .item = testfit_u8(view_status_fuzz_byte(source) % 8u == 0 ? view_status_fuzz_pick(source, 12)
                                          : 1u + view_status_fuzz_pick(source, 9)),
-                                 .action = (uint8_t)(1u + view_status_fuzz_pick(source, 3)), .subject = (uint8_t)view_status_fuzz_pick(source, 4),
-                                 .report = (uint8_t)view_status_fuzz_pick(source, 4), .person = view_status_fuzz_pick(source, PERSONS + 2u),
+                                 .action = testfit_u8(1u + view_status_fuzz_pick(source, 3)), .subject = testfit_u8(view_status_fuzz_pick(source, 4)),
+                                 .report = testfit_u8(view_status_fuzz_pick(source, 4)), .person = view_status_fuzz_pick(source, PERSONS + 2u),
                                  .decided_utc = mark_time(source), .note = notes[view_status_fuzz_pick(source, NOTE_CHOICES)]};
         status_mark(&seed);
     }
@@ -108,7 +110,7 @@ void fuzz_seed_marks(fuzz_cursor *source) {
 void fuzz_seed_closed(fuzz_cursor *source) {
     if (view_status_fuzz_byte(source) % 3u != 0) return;
     status_close_seed seed = {.month = days[view_status_fuzz_byte(source) % 4u == 0 ? 1 : 3], .person = view_status_fuzz_pick(source, PERSONS + 2u),
-                              .closes = (uint8_t)view_status_fuzz_pick(source, 4), .reopens = (uint8_t)view_status_fuzz_pick(source, 3),
+                              .closes = testfit_u8(view_status_fuzz_pick(source, 4)), .reopens = testfit_u8(view_status_fuzz_pick(source, 3)),
                               .closed_utc = mark_time(source),
                               .figures = {view_status_fuzz_wide(source), view_status_fuzz_wide(source), view_status_fuzz_wide(source),
                                           view_status_fuzz_wide(source),
@@ -131,8 +133,8 @@ static int32_t pick_day(fuzz_cursor *source) {
 }
 
 static void list_item(fuzz_cursor *source, monthcheck_item *item) {
-    item->state = view_status_fuzz_byte(source) % 16u == 0 ? view_status_fuzz_byte(source) : (uint8_t)(1u + view_status_fuzz_pick(source, 6));
-    item->code = view_status_fuzz_byte(source) % 12u == 0 ? view_status_fuzz_byte(source) : (uint8_t)view_status_fuzz_pick(source, 26);
+    item->state = view_status_fuzz_byte(source) % 16u == 0 ? view_status_fuzz_byte(source) : testfit_u8(1u + view_status_fuzz_pick(source, 6));
+    item->code = view_status_fuzz_byte(source) % 12u == 0 ? view_status_fuzz_byte(source) : testfit_u8(view_status_fuzz_pick(source, 26));
     item->subject = view_status_fuzz_byte(source) % 4u == 0 ? view_status_fuzz_word(source) : view_status_fuzz_pick(source, 6);
     item->day = pick_day(source);
     item->count = view_status_fuzz_byte(source) % 4u == 0 ? view_status_fuzz_word(source) : view_status_fuzz_pick(source, 30);
@@ -145,7 +147,7 @@ void fuzz_list(fuzz_cursor *source, monthcheck_list *list) {
     for (uint32_t place = 0; place < MONTHCHECK_ITEMS; place++) list_item(source, &list->items[place]);
     list->month_day = pick_day(source);
     list->close_from_day = pick_day(source);
-    list->closed = (uint8_t)view_status_fuzz_pick(source, 2);
-    list->ready = (uint8_t)view_status_fuzz_pick(source, 2);
-    list->changed = (uint8_t)view_status_fuzz_pick(source, 2);
+    list->closed = testfit_u8(view_status_fuzz_pick(source, 2));
+    list->ready = testfit_u8(view_status_fuzz_pick(source, 2));
+    list->changed = testfit_u8(view_status_fuzz_pick(source, 2));
 }

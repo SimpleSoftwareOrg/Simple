@@ -66,7 +66,7 @@ static bool word_set(const wish_reader *reader, uint32_t field, mserve_wish *wis
 static bool field_set(wish_reader *reader, mserve_wish *wish) {
     uint32_t field = field_of(reader->token.text);
     uint64_t number = 0;
-    (void)next(reader);
+    if (next(reader) == JP_ERROR) return false;
     if (field == WISH_BYTES) return number_of(reader, UINT64_MAX, &wish->bytes);
     if (field != WISH_CASE) return word_set(reader, field, wish);
     if (!number_of(reader, UINT32_MAX, &number)) return false;

@@ -92,12 +92,11 @@ void panels_wrap(panels_pen *pen) {
     set_children(pen, "children", &writer, &json);
 }
 
-static core_str_t path_of(const panels_pen *pen, const char *path, core_buf_t *place) {
+static void put_path(const panels_pen *pen, const char *path, core_buf_t *place) {
     core_buf_put_char(place, '/');
     core_buf_put_str(place, core_str_from_cstr(pen->panel));
     core_buf_put_str(place, core_str_from_cstr("C/"));
     core_buf_put_str(place, core_str_from_cstr(path));
-    return core_buf_str(place);
 }
 
 void panels_list(panels_pen *pen, const char *path, const char *part) {
@@ -109,7 +108,8 @@ void panels_list(panels_pen *pen, const char *path, const char *part) {
     if (!core_buf_init(&place, bytes, sizeof bytes)) return;
     json_w_begin_object(&writer);
     json_w_key(&writer, core_str_from_cstr("path"));
-    json_w_string(&writer, path_of(pen, path, &place));
+    put_path(pen, path, &place);
+    json_w_string(&writer, core_buf_str(&place));
     json_w_key(&writer, core_str_from_cstr("componentId"));
     put_id(pen, &writer, core_str_from_cstr(part));
     json_w_end_object(&writer);
@@ -121,7 +121,7 @@ void panels_data(panels_pen *pen, const char *path, core_str_t json) {
     char bytes[PANELS_ID_MAX];
     core_buf_t place;
     if (pen->fault != A2UI_VIEW_OK || !core_buf_init(&place, bytes, sizeof bytes)) return;
-    (void)path_of(pen, path, &place);
+    put_path(pen, path, &place);
     pen->fault = core_buf_overflow(&place) ? A2UI_VIEW_BAD_ARG
                                            : a2ui_view_set_data_json(pen->surface, pen->scratch, core_buf_str(&place), json);
 }

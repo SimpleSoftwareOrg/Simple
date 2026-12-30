@@ -74,7 +74,7 @@ ports_kfs_err_t posix_fs_op_replace(void *c, core_str_t name, const void *p, siz
         st = r < 0 ? posix_fs_map(r) : PORTS_KFS_OK;
     }
     if (st != PORTS_KFS_OK) {
-        (void)posix_fs_c_unlinkat(f, tmp);
+        posix_fs_c_take_back(f, tmp);
         return st;
     }
     r = posix_fs_c_fsync(f, f->dir_fd);

@@ -69,13 +69,15 @@ static bool ask_labour_rows_ready(const ask_labour_run *run, ask_labour_rows *ro
     return rows->rows != NULL && rows->view != NULL;
 }
 
+enum { ROW_BYTES = sizeof(staff_schedule_row) };
+
 static void ask_labour_send_approve(const ask_labour_run *run, int32_t month, const contracts_print *print,
                                     const ask_labour_rows *rows) {
     int32_t today = eutime_local_day(run->now_s, CONTRACTS_UTC_OFFSET_S);
     staff_approve request = {.call = *run->call, .hash = print->hash, .month_day = month, .shifts = print->shifts,
                              .minutes = print->minutes, .row_count = (uint16_t)rows->count,
                              .late = today >= month ? 1u : 0u};
-    uint32_t bytes = rows->count * (uint32_t)sizeof(staff_schedule_row);
+    uint32_t bytes = rows->count * ROW_BYTES;
     unsigned char *tail = ask_labour_emit_staff_contracts_approve(run->out, &request, bytes);
     if (tail == NULL) return;
     if (bytes > 0u) memcpy(tail, rows->rows, bytes);
@@ -104,8 +106,9 @@ static void ask_labour_approve_month(const ask_labour_run *run, int32_t month) {
 
 void ask_labour_approve_schedule(const ask_labour_run *run) {
     int32_t month = 0;
+    args_rc read;
     if (!ask_labour_begin(run, &ask_labour_approve_keys)) return;
-    (void)ask_labour_month(run, "month", true, &month);
-    if (ask_labour_refused(run)) return;
+    read = ask_labour_month(run, "month", true, &month);
+    if (ask_labour_refused(run) || read != ARGS_GIVEN) return;
     ask_labour_approve_month(run, month);
 }

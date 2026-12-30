@@ -31,7 +31,7 @@ no allocation, and no sending.
 - **Characters written:** only caller bytes plus digits, weekday and month names, `:`, `,`, `(`, `)`, spaces, and `\n`.
 - **Refusals:** `WEEK_TEXT_EMPTY`, `WEEK_TEXT_TOO_LONG`, `WEEK_TEXT_DUPLICATE_ID`, `WEEK_TEXT_NO_TITLE`,
   `WEEK_TEXT_BAD_TEXT` (invalid UTF-8, line break, or unseen sign via `jutf8` and `text_signs`),
-  `WEEK_TEXT_BAD_LANGUAGE`, `WEEK_TEXT_TOO_MANY_EVENTS` (more than 64 rows), `WEEK_TEXT_NO_SPACE`,
+  `WEEK_TEXT_BAD_LANGUAGE`, `WEEK_TEXT_TOO_MANY_EVENTS` (more than 128 rows, `POSTING_EVENT_SEATS`: every event posting holds fits), `WEEK_TEXT_NO_SPACE`,
   `WEEK_TEXT_BAD_DATE`, `WEEK_TEXT_BAD_ARG`, `WEEK_TEXT_LINE_TOO_LONG` (opening or closing over 300 bytes).
 - **Date names:** `lib/fmt/post` does not export its weekday/month tables or a standalone date formatter and holds only
   short names. `week_text` holds English and Bulgarian long and short tables matching `lib/fmt/post`'s short names
@@ -39,9 +39,9 @@ no allocation, and no sending.
 
 ## Search and loop bounds
 
-- Duplicate `event_id` scan (`week_text_has_duplicate_id`): pairwise loop over at most `64` rows (at most `2,016`
+- Duplicate `event_id` scan (`week_text_has_duplicate_id`): pairwise loop over at most `128` rows (at most `8,128`
   comparisons).
-- Event ordering (`week_text_sort`): insertion sort over at most `64` picked rows (at most `2,016` comparisons).
+- Event ordering (`week_text_sort`): insertion sort over at most `128` picked rows (at most `8,128` comparisons).
 - Line checks (`week_text_valid_utf8_line`, `text_signs_look`): single forward pass per string; `json_utf8_in_emoji`
   looks at most two signs back and one ahead.
 - Form selection (`week_text_pick_form`): at most `3` render passes.

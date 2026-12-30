@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/fmt/sha256/sha256.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     STORAGE_SPARE = 65536,
@@ -227,9 +228,9 @@ static void init_locks(size_t program) {
 static void reset_disks(void) {
     memset(die_armed, 0, sizeof die_armed);
     memset(die_target, 0, sizeof die_target);
-    (void)simfs_init(&disks[OUTBOOK_MEMORY], memory_storage, sizeof memory_storage, OUTSTORE_KIT_STORE_FILES, OUTSTORE_KIT_STORE_BYTES);
-    (void)simfs_init(&disks[OUTBOOK_DISK], disk_storage, sizeof disk_storage, OUTSTORE_KIT_STORE_FILES, OUTSTORE_KIT_STORE_BYTES);
-    (void)simfs_init(&disks[OUTSTORE_KIT_INDEX], index_storage, sizeof index_storage, OUTSTORE_KIT_INDEX_FILES, OUTSTORE_KIT_INDEX_BYTES);
+    testfit_sure(simfs_init(&disks[OUTBOOK_MEMORY], memory_storage, sizeof memory_storage, OUTSTORE_KIT_STORE_FILES, OUTSTORE_KIT_STORE_BYTES));
+    testfit_sure(simfs_init(&disks[OUTBOOK_DISK], disk_storage, sizeof disk_storage, OUTSTORE_KIT_STORE_FILES, OUTSTORE_KIT_STORE_BYTES));
+    testfit_sure(simfs_init(&disks[OUTSTORE_KIT_INDEX], index_storage, sizeof index_storage, OUTSTORE_KIT_INDEX_FILES, OUTSTORE_KIT_INDEX_BYTES));
     wrap_ops = *simfs_port(&disks[0]).ops;
     wrap_ops.truncate = wrap_truncate;
     wrap_ops.append_sync = wrap_append;
@@ -250,10 +251,10 @@ void outstore_kit_reset(void) {
         opener_ctxs[program].program = program;
         indexes[program].ready = false;
     }
-    (void)outstore_kit_open_index(0);
-    (void)outstore_kit_open_index(1);
-    (void)outstore_kit_init_store(0, 1000u, 1000u);
-    (void)outstore_kit_init_store(1, 1000u, 1000u);
+    testfit_sure(outstore_kit_open_index(0) == OUTINDEX_OK);
+    testfit_sure(outstore_kit_open_index(1) == OUTINDEX_OK);
+    testfit_sure(outstore_kit_init_store(0, 1000u, 1000u));
+    testfit_sure(outstore_kit_init_store(1, 1000u, 1000u));
 }
 
 outindex_rc outstore_kit_open_index(size_t program) {
@@ -305,12 +306,12 @@ void outstore_kit_revive(size_t dead_program) {
     all_dead = false;
     for (uint32_t folder = 0; folder < OUTSTORE_KIT_FOLDERS; folder++) {
         die_armed[folder] = false;
-        (void)simfs_revive(&disks[folder]);
+        testfit_sure(simfs_revive(&disks[folder]));
     }
     init_locks(dead_program);
     indexes[dead_program].ready = false;
-    (void)outstore_kit_open_index(dead_program);
-    (void)outstore_kit_init_store(dead_program, stores[dead_program].config.limits[0], stores[dead_program].config.limits[1]);
+    testfit_sure(outstore_kit_open_index(dead_program) == OUTINDEX_OK);
+    testfit_sure(outstore_kit_init_store(dead_program, stores[dead_program].config.limits[0], stores[dead_program].config.limits[1]));
 }
 
 bool outstore_kit_fault(uint32_t folder, simfs_fault_kind_t kind, uint64_t arg) {
@@ -335,7 +336,7 @@ void outstore_kit_hook_lock(size_t program, uint32_t call_number, outstore_kit_h
 
 outindex_digest outstore_kit_digest(const void *bytes, size_t len) {
     outindex_digest digest = {{0}};
-    (void)sha256_of(len == 0u ? "" : bytes, len, digest.bytes);
+    sha256_must(len == 0u ? "" : bytes, len, digest.bytes);
     return digest;
 }
 
