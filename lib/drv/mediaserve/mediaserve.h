@@ -26,6 +26,8 @@ enum {
     MSERVE_LISTEN_MS = 50,
     MSERVE_POLL_MS = 10,
     MSERVE_TELLS = 3,
+    MSERVE_OWED = 256,
+    MSERVE_AGAIN_MS = 60000,
     MSERVE_TOLD_BYTES = UPLOAD_FINISHED_BYTES + UPLOAD_PARTS_MAX * UPLOAD_HASH_BYTES
 };
 
@@ -130,13 +132,17 @@ typedef struct mserve_flight {
 typedef struct mserve_job {
     media_finish finish;
     media_stored stored;
-    uint64_t owed;
     uint64_t again_ms;
     uint32_t cleared;
     uint8_t outcome;
     uint8_t tells;
     bool begun;
 } mserve_job;
+
+typedef struct mserve_file {
+    unsigned char hash[UPLOAD_HASH_BYTES];
+    bool failed;
+} mserve_file;
 
 typedef struct mserve {
     mserve_config config;
@@ -151,6 +157,10 @@ typedef struct mserve {
     media_reap reap;
     uint64_t reap_again_ms;
     uint32_t missed;
+    uint32_t owed_count;
+    uint32_t owed_at;
+    uint64_t owed_again_ms;
+    mserve_file owed[MSERVE_OWED];
     unsigned char told[MSERVE_TOLD_BYTES];
     media_work work;
     mserve_slot slots[MSERVE_CONNECTIONS];

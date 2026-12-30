@@ -5,7 +5,7 @@
 
 #include "lib/drv/mediaserve/src/mserve_internal.h"
 
-enum { CLEAR_AGAIN_MS = 60000, SWEEP_AGAIN_MS = 3600000 };
+enum { SWEEP_AGAIN_MS = 3600000 };
 
 static uint32_t fate_of(const mserve *driver, const unsigned char *hash) {
     const mserve_fate *fate = &driver->config.fate;
@@ -42,15 +42,20 @@ static void store_one(mserve *driver, uint32_t row) {
     if (outcome != MEDIA_OK || media_finish_ended(&job->finish)) mserve_upload_kept(driver, row, outcome);
 }
 
-static void forget(mserve *driver, uint32_t row) {
+static void sweep_parts(mserve *driver) {
     uint32_t open[MBOOK_UPLOADS];
     uint32_t count = 0;
-    mbook_upload_free(&driver->uploads, row);
-    for (uint32_t other = 0; other < MBOOK_UPLOADS; other++) {
-        open[count] = driver->uploads.rows[other].upload;
-        count += open[count] != 0 ? 1u : 0u;
+    for (uint32_t row = 0; row < MBOOK_UPLOADS; row++) {
+        const mbook_upload *upload = &driver->uploads.rows[row];
+        open[count] = upload->upload;
+        count += upload->upload != 0 && upload->stage != MBOOK_STAGE_CLEARING ? 1u : 0u;
     }
     (void)media_sweep(driver->config.media, open, count);
+}
+
+static void forget(mserve *driver, uint32_t row) {
+    mbook_upload_free(&driver->uploads, row);
+    sweep_parts(driver);
 }
 
 static uint32_t clearing_due(const mserve *driver, uint64_t now) {
@@ -60,33 +65,32 @@ static uint32_t clearing_due(const mserve *driver, uint64_t now) {
     return MBOOK_NONE;
 }
 
-static bool stays(mserve *driver, const mserve_job *job, uint64_t file) {
-    const unsigned char *hash = job->stored.parts[job->cleared];
-    if ((job->stored.added & file) == 0 || fate_of(driver, hash) == MSERVE_FATE_USED) return false;
-    if (held(driver, hash)) return (job->owed & file) != 0;
-    return media_drop(driver->config.media, hash) != MEDIA_OK;
+mserve_left mserve_let_go(mserve *driver, const unsigned char *hash) {
+    if (fate_of(driver, hash) == MSERVE_FATE_USED) return MSERVE_NOTHING_LEFT;
+    if (held(driver, hash)) return MSERVE_LEFT_HELD;
+    return media_drop(driver->config.media, hash) == MEDIA_OK ? MSERVE_NOTHING_LEFT : MSERVE_LEFT_ON_DISK;
 }
 
-static void clear_one(mserve *driver, uint32_t row) {
-    mserve_job *job = &driver->jobs[row];
-    const uint64_t file = (uint64_t)1 << job->cleared;
-    job->owed = stays(driver, job, file) ? job->owed | file : job->owed & ~file;
-    job->cleared++;
+static bool cleared_one(mserve *driver, const mserve_job *job) {
+    const unsigned char *hash = job->stored.parts[job->cleared];
+    const bool added = (job->stored.added >> job->cleared & 1u) != 0;
+    const mserve_left left = added ? mserve_let_go(driver, hash) : MSERVE_NOTHING_LEFT;
+    return left == MSERVE_NOTHING_LEFT || mserve_owe(driver, hash, left);
 }
 
 static void clear_on(mserve *driver, uint32_t row, uint64_t now) {
     mserve_job *job = &driver->jobs[row];
-    if (job->cleared < job->finish.stored) {
-        clear_one(driver, row);
-        return;
-    }
-    if (job->owed == 0) {
+    if (job->cleared >= job->finish.stored) {
         forget(driver, row);
         return;
     }
-    job->stored.added = job->owed;
-    job->cleared = 0;
-    job->again_ms = mserve_later(now, CLEAR_AGAIN_MS);
+    if (cleared_one(driver, job)) {
+        job->cleared++;
+        job->again_ms = 0;
+        return;
+    }
+    job->again_ms = mserve_later(now, MSERVE_AGAIN_MS);
+    sweep_parts(driver);
 }
 
 static uint32_t missed_by_now(const mserve *driver) {
@@ -94,6 +98,7 @@ static uint32_t missed_by_now(const mserve *driver) {
 }
 
 void mserve_sweep_begin(mserve *driver) {
+    if (!driver->config.media->ready) return;
     driver->missed = missed_by_now(driver);
     driver->reap_again_ms = 0;
     media_reap_begin(&driver->reap);
@@ -106,15 +111,15 @@ static void sweep_on(mserve *driver, uint64_t now) {
     if (!driver->reap.running) return;
     outcome = media_reap_step(driver->config.media, &driver->reap, &index);
     if (driver->reap.running) return;
-    driver->missed = driver->reap.missed + (outcome == MEDIA_OK ? 0u : 1u);
-    if (driver->missed > 0) driver->reap_again_ms = mserve_later(now, SWEEP_AGAIN_MS);
+    driver->missed = outcome == MEDIA_OK ? driver->reap.missed : missed_by_now(driver);
+    if (driver->missed > 0 || outcome != MEDIA_OK) driver->reap_again_ms = mserve_later(now, SWEEP_AGAIN_MS);
 }
 
 uint32_t mserve_owed(const mserve *driver) {
-    uint32_t files = missed_by_now(driver);
+    uint32_t files = missed_by_now(driver) + mserve_owed_files(driver);
     for (uint32_t row = 0; row < MBOOK_UPLOADS; row++) {
-        if (driver->uploads.rows[row].stage != MBOOK_STAGE_CLEARING) continue;
-        for (uint64_t left = driver->jobs[row].owed; left != 0; left &= left - 1u) files++;
+        bool waits = driver->uploads.rows[row].stage == MBOOK_STAGE_CLEARING && driver->jobs[row].again_ms != 0;
+        files += waits ? 1u : 0u;
     }
     return files;
 }
@@ -133,7 +138,7 @@ static void end_stale(mserve *driver) {
 
 bool mserve_storing(const mserve *driver) {
     if (driver->reap.running || mbook_upload_at(&driver->uploads, MBOOK_STAGE_STORING) != MBOOK_NONE) return true;
-    return clearing_due(driver, mserve_now(driver)) != MBOOK_NONE;
+    return mserve_owed_due(driver, mserve_now(driver)) || clearing_due(driver, mserve_now(driver)) != MBOOK_NONE;
 }
 
 void mserve_store_turn(mserve *driver) {
@@ -143,6 +148,7 @@ void mserve_store_turn(mserve *driver) {
     end_stale(driver);
     if (storing != MBOOK_NONE) store_one(driver, storing);
     if (clearing != MBOOK_NONE) clear_on(driver, clearing, now);
+    mserve_owed_on(driver, now);
     sweep_on(driver, now);
 }
 
