@@ -25,12 +25,10 @@ static folder after;
 static uint32_t said_lines;
 static uint32_t said_errors;
 
-static bool count_line(void *context, bool error, core_str_t text) {
+static void count_line(void *context, clubd_line *line) {
     (void)context;
-    (void)text;
     said_lines++;
-    said_errors += error ? 1u : 0u;
-    return true;
+    said_errors += line->error ? 1u : 0u;
 }
 
 static bool look(folder *seen) {
