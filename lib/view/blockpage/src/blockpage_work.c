@@ -53,6 +53,7 @@ void blockpage_work_again(blockpage_work *work) {
     piece->pictures = 0;
     piece->filled = false;
     work->extra = 0;
+    work->charts = (screenchart_out){.json = &work->data, .text = &work->text};
     work_before(work);
     work->broken = !work_buffers(work) || !core_arena_reset_to(work->arena, work->mark);
 }

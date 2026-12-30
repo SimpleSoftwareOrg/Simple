@@ -6,7 +6,7 @@
 
 #include "lib/base/core/str.h"
 
-enum { FACE_WORDS_BYTES = 40, FACE_WORDS_CLOCK_MINUTES = 1440 };
+enum { FACE_WORDS_BYTES = 40, FACE_WORDS_CLOCK_MINUTES = 1440, FACE_WORDS_DECIMALS_MOST = 3 };
 
 typedef struct face_words {
     int32_t today;
@@ -15,6 +15,7 @@ typedef struct face_words {
 } face_words;
 
 __attribute__((warn_unused_result)) core_str_t face_words_number(face_words *words, int64_t value);
+__attribute__((warn_unused_result)) core_str_t face_words_decimal(face_words *words, int64_t value, uint32_t decimals);
 __attribute__((warn_unused_result)) core_str_t face_words_money(face_words *words, int64_t cents);
 __attribute__((warn_unused_result)) core_str_t face_words_day(face_words *words, int64_t day);
 __attribute__((warn_unused_result)) core_str_t face_words_clock(face_words *words, int64_t minutes);

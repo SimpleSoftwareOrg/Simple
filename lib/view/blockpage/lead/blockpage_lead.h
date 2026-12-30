@@ -19,5 +19,7 @@ typedef struct blockpage_lead_sum {
 __attribute__((warn_unused_result)) uint64_t blockpage_lead_add(uint64_t left, uint64_t right);
 void blockpage_lead_tally(const screenframe_source *sources, uint32_t count, blockpage_lead_sum *sum);
 void blockpage_lead_words(core_buf_t *out, const core_str_t leads[2], const blockpage_lead_sum *sum, size_t limit);
+void blockpage_lead_box(core_buf_t *parts, core_str_t key, bool quiet);
+__attribute__((warn_unused_result)) uint32_t blockpage_lead_calm(core_buf_t *data, core_str_t key, const screenframe_source *sources, uint32_t count);
 
 #endif

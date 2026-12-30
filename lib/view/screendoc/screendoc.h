@@ -14,6 +14,7 @@ extern const char screendoc_answers[];
 extern const char screendoc_form[];
 __attribute__((warn_unused_result)) size_t screendoc_computed(screendoc *doc, const screendoc_feed *feed);
 __attribute__((warn_unused_result)) size_t screendoc_spoken(screendoc *doc, const screendoc_feed *feed);
+__attribute__((warn_unused_result)) core_str_t screendoc_form_named(const screendoc *doc, core_str_t name);
 void screendoc_found(screendoc *doc, const screendoc_feed *feed, core_str_t read, uint64_t found[SCREENDOC_SOURCES_MAX]);
 
 #endif

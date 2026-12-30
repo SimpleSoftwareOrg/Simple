@@ -5,7 +5,7 @@
 
 enum { BLOCKS_LOANS = 0, BLOCKS_DAYS, BLOCKS_DUTY, BLOCKS_CASE, BLOCKS_READS };
 enum { PART_NEXT = 0, PART_LOANS, PART_TEAM, PART_ALL, PART_CASE, PART_NIGHT, PART_WIDE, PART_GO, PART_BOTH, PART_SET, PART_GIVEN, PART_LINKS,
-       PART_EXTRA, PART_COUNT };
+       PART_EXTRA, PART_CHART, PART_COUNT };
 enum { BLOCKS_SHELVES = 1, BLOCKS_MONEY = 2, BLOCKS_READERS = 3, BLOCKS_AREAS = 3 };
 enum { BLOCKS_STEPS_MAX = 200, BLOCKS_ASKED_BYTES = 128, BLOCKS_CLASS_ROWS = 9, BLOCKS_WAIT_MS = 10 };
 
@@ -18,6 +18,7 @@ typedef struct blocks_kit_read {
     uint32_t count;
     uint32_t rest;
     uint32_t readers;
+    uint32_t days_lent;
     uint32_t calls;
     uint32_t later;
     uint32_t before;
