@@ -192,7 +192,8 @@ bool dwords_names_a_run(const disk_book_row *row) {
     if (row->root != DWORDS_RUNS_ROOT || row->hidden != 0u || row->cut != 0u) return false;
     if (row->name_bytes == 0u || row->name_bytes > RUN_DISK_NAME_MAX || row->name[0] == '0') return false;
     for (size_t index = 0u; index < row->name_bytes; index++) {
-        if (row->name[index] < '0' || row->name[index] > '9') return false;
+        const unsigned char letter = (unsigned char)row->name[index];
+        if (letter < '0' || letter > '9') return false;
     }
     return true;
 }
