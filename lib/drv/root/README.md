@@ -60,7 +60,8 @@ LOCK_NB)`; the root calls no `open` of its own.
 `root_config.check` when it is not NULL: false prints `<program>: the start check found: <problem>` and exits 1
 before any data directory, lock or file is touched. The checks are today's for every app: an app that does not set
 `root_config.local_access` ignores `ACCESS_LOCAL_TOKEN` and `ACCESS_LOCAL_EMAIL` and still requires `ACCESS_ISSUER`
-and `ACCESS_AUDIENCE`; an app that sets it may use `ACCESS_MODE=local` with `ACCESS_LOCAL_TOKEN` (32 to 128 printable
+and `ACCESS_AUDIENCE`; `ACCESS_READER_CLIENT_ID`, `ACCESS_DESK_CLIENT_ID` and `ACCESS_INBOX_CLIENT_ID` are optional, each 1 to
+128 printable ASCII bytes, and must be distinct when set. An app that sets `local_access` may use `ACCESS_MODE=local` with `ACCESS_LOCAL_TOKEN` (32 to 128 printable
 ASCII bytes) and optionally `ACCESS_LOCAL_EMAIL` (see `lib/edge/access/README.md`). Then each row of `root_config.settings` (at most `ROOT_SETTINGS`
 8, `lib/drv/rootsetup/rootsetting.h`) runs its `make` on the loaded store without a state: `ROOT_SETTING_REFUSED`
 prints `<program>: the configuration value is invalid: <problem>` and exits 1, also before the open. 3. Wiring: each binding must fit its driver (a misfit is

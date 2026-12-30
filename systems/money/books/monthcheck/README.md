@@ -19,6 +19,27 @@ here: they are read from `books.bankbook` and `books.monthend`, and the close ru
 
 The module is pure: no writable data, no I/O, no allocation, no recursion. Time is the head's: `head->time_us / 1,000,000`, and an unknown time is 0.
 
+## The fiscal item and its waivers
+
+The item looks at each device first (`fiscal_device_check_of`), then compares each register with its receipts
+(`fiscal_compare_of`, from February 2026). The comparison has two parts, payments and VAT, and a waiver switches off only
+its own part: a waived VAT report leaves the payments of that register compared, a waived payments report leaves the VAT
+compared, a waiver of both reports or of the whole item covers both.
+
+- One mirrored device with a waived part is enough to leave that part of the whole register out, because the reports of
+  the other devices alone cannot equal the receipts of the register. The other part needs the reports of all its devices:
+  one that is missing and not waived keeps the item open as `REPORT_MISSING`, before any comparison.
+- Only a mirrored device in use that month can switch a part off. The reports of a device outside the mirror are never in
+  the comparison, so a waiver for one covers that device's own checks and nothing else.
+- A waiver counts as used only where something is wrong. A part that is in order is done, waiver or not; a part that is
+  not in order (a report missing, without a scan, or away from the receipts) makes the item waived, never done. So a
+  waived report that is entered later is done when it agrees and waived when it does not.
+- The amount of `RECEIPTS_DIFFER` is the largest difference of the parts that are not waived.
+- The comparison of a printed report with the Z sums of a device outside the mirror already followed the waived kind and is as it was.
+
+The checklist is computed when somebody asks, nothing of it is stored. A month closed earlier with such a waiver stays
+closed and its stored figures count as unchanged, but its fiscal item can now show a difference.
+
 ## The wake (P744, `perf-ticks.md` K)
 
 `monthcheck_need(world, time)` is the need of rules M2 to M9: none without the raises or any read, with a full pending

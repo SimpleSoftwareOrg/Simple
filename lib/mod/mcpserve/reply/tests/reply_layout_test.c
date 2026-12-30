@@ -6,7 +6,7 @@
 #include "lib/mod/mcpserve/reply/reply.h"
 
 static void t_the_calls_layout_is_pinned_to_the_readme_table(ctest_t *test) {
-    CHECK_EQ_U64(test, sizeof(reply_calls), 262224);
+    CHECK_EQ_U64(test, sizeof(reply_calls), 262248);
     CHECK_EQ_U64(test, offsetof(reply_calls, starts), 0);
     CHECK_EQ_U64(test, offsetof(reply_calls, stash_conn), 8);
     CHECK_EQ_U64(test, offsetof(reply_calls, stash_seq), 16);
@@ -17,6 +17,11 @@ static void t_the_calls_layout_is_pinned_to_the_readme_table(ctest_t *test) {
     CHECK_EQ_U64(test, offsetof(reply_calls, calls), 40);
     CHECK_EQ_U64(test, offsetof(reply_calls, wake_s), 262216);
     CHECK_EQ_U64(test, offsetof(reply_calls, held_timeouts), 262220);
+    CHECK_EQ_U64(test, offsetof(reply_calls, seen_seq), 262224);
+    CHECK_EQ_U64(test, offsetof(reply_calls, seen_conn), 262232);
+    CHECK_EQ_U64(test, offsetof(reply_calls, seen_caller), 262240);
+    CHECK_EQ_U64(test, offsetof(reply_calls, seen_reserved), 262241);
+    CHECK_EQ_U64(test, sizeof(((reply_calls *)0)->seen_reserved), 7);
     CHECK_EQ_U64(test, sizeof(((reply_calls *)0)->calls) / sizeof(reply_call), 4);
 }
 
@@ -32,8 +37,9 @@ static void t_the_call_layout_is_pinned_to_the_readme_table(ctest_t *test) {
     CHECK_EQ_U64(test, offsetof(reply_call, used), 72);
     CHECK_EQ_U64(test, offsetof(reply_call, fresh), 73);
     CHECK_EQ_U64(test, offsetof(reply_call, refused), 74);
-    CHECK_EQ_U64(test, offsetof(reply_call, reserved), 75);
-    CHECK_EQ_U64(test, sizeof(((reply_call *)0)->reserved), 5);
+    CHECK_EQ_U64(test, offsetof(reply_call, caller), 75);
+    CHECK_EQ_U64(test, offsetof(reply_call, reserved), 76);
+    CHECK_EQ_U64(test, sizeof(((reply_call *)0)->reserved), 4);
     CHECK_EQ_U64(test, offsetof(reply_call, tail), 80);
     CHECK_EQ_U64(test, sizeof(((reply_call *)0)->tail), MCPSERVE_PENDING_TAIL_MAX);
 }

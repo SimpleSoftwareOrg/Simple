@@ -19,6 +19,10 @@ static bool same_bytes(core_str_t left, core_str_t right) {
     return memcmp(left.ptr, right.ptr, left.len) == 0;
 }
 
+static bool matches_client(core_str_t client_id, core_str_t configured) {
+    return configured.len > 0 && same_bytes(client_id, configured);
+}
+
 static uint8_t identity_of(const edge_access_config *config, const edgetoken_result_t *result) {
     size_t client_id_bytes = result->client_id_len < EDGETOKEN_CLIENT_ID_BYTES ? result->client_id_len : 0u;
     core_str_t client_id = {result->client_id, client_id_bytes};
@@ -28,8 +32,14 @@ static uint8_t identity_of(const edge_access_config *config, const edgetoken_res
     if (result->identity != EDGETOKEN_IDENTITY_SERVICE) {
         return 0;
     }
-    if (config->reader_client_id.len > 0 && same_bytes(client_id, config->reader_client_id)) {
+    if (matches_client(client_id, config->reader_client_id)) {
         return EDGE_IDENTITY_READER;
+    }
+    if (matches_client(client_id, config->desk_client_id)) {
+        return HTTP_IDENTITY_DESK;
+    }
+    if (matches_client(client_id, config->inbox_client_id)) {
+        return HTTP_IDENTITY_INBOX;
     }
     return EDGE_IDENTITY_OTHER;
 }
