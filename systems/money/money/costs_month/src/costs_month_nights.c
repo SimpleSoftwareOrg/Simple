@@ -46,9 +46,11 @@ static void fill_night(costs_month_night *night, const costs_night *reckoned) {
     night->estimated = reckoned->n_estimated != 0;
 }
 
-static void note_tips(const costs_month_input *input, costs_month *out, int32_t day) {
-    const money_sales_shared_night *sales = money_sales_shared_night_of(input->sales, day);
-    if (sales != NULL && sales->source == MONEY_SOURCE_TOTALS) out->n_tips_unknown++;
+static void note_tips(const costs_month_input *input, costs_month *out, const costs_month_night *night) {
+    const money_sales_shared_night *sales = money_sales_shared_night_of(input->sales, night->day);
+    const bool came = sold(input, night->day);
+    if (came && sales->source != MONEY_SOURCE_TOTALS) out->n_tips_known++;
+    if (came ? sales->source == MONEY_SOURCE_TOTALS : night->took_place) out->n_tips_unknown++;
 }
 
 static void note_final(const costs_month_input *input, costs_month *out, costs_month_night *night) {
@@ -59,7 +61,7 @@ static void note_final(const costs_month_input *input, costs_month *out, costs_m
 }
 
 static void note_sales(const costs_month_input *input, costs_month *out, costs_month_night *night) {
-    note_tips(input, out, night->day);
+    note_tips(input, out, night);
     note_final(input, out, night);
 }
 

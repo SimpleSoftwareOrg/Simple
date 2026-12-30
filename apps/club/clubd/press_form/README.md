@@ -24,7 +24,7 @@ The number of the question comes from `press_ask_open_one`; without one no quest
 now, nothing is done and the person is told so. Questions live in memory only; a restart ends them.
 
 `screens.keep` is the only way in which a new page is kept. Its question names who may open the page, read from the `need` of the try; when this
-cannot be read, no question opens. The tool looks at the mark of the press in the number of the connection. Only `clubd_press`
+cannot be read, no question opens. Rights whose area is not in use (`may_area.armed`) open a page to nobody, and the question says so. The tool looks at the mark of the press in the number of the connection. Only `clubd_press`
 sets it; a call over MCP has the number of its socket and no argument for it (`page_press_keep_test`). No document can place this button: it is not
 in `club_presses`.
 

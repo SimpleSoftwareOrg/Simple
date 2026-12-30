@@ -5,7 +5,18 @@
 #include "ctest/ctest.h"
 #include "lib/view/screenfile/tests/screenfile_kit.h"
 
+enum { SHELF_STEP_BYTES = 256, SHELF_OVER_BYTES = 8192 };
+
 static screenshelf shelf_one;
+
+static const char shelf_twice[] =
+    "{\"name\":\"loans\",\"title\":\"Loans\",\"says\":\"Two equal lists\",\"need\":[\"basic\"],\"card\":true,"
+    "\"sources\":[{\"name\":\"loans\",\"read\":\"library.loans\",\"also\":[\"id\"]}],"
+    "\"document\":[{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"first\",\"second\"]},"
+    "{\"id\":\"first\",\"component\":\"Column\",\"children\":{\"path\":\"/loans/rows\",\"componentId\":\"one\"}},"
+    "{\"id\":\"second\",\"component\":\"Column\",\"children\":{\"path\":\"/loans/rows\",\"componentId\":\"two\"}},"
+    "{\"id\":\"one\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"title\"}},"
+    "{\"id\":\"two\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"title\"}}]}";
 
 static screenfile_ask shelf_ask(core_str_t text, uint32_t number) {
     return (screenfile_ask){.name = core_str_from_cstr("loans"), .text = text, .number = number};
@@ -126,6 +137,61 @@ static void t_what_stands_is_never_made_room_of(ctest_t *test) {
     CHECK(test, shelf_one.full && shelf_one.count == 1 && shelf_read(desk, core_str_from_cstr(file_kit_block), 0) == first);
 }
 
+static void t_room_is_made_only_of_a_full_shelf(ctest_t *test) {
+    const screenfile_desk *desk = shelf_begin();
+    CHECK(test, shelf_read(desk, core_str_from_cstr(file_kit_block), 0) != NULL);
+    screenshelf_stand(&shelf_one);
+    const screenfile_block *late = shelf_read(desk, shelf_renamed("\"title\":\"Late\""), 0);
+    size_t used = core_arena_mark(&shelf_one.arena);
+    screenshelf_make_room(&shelf_one);
+    CHECK_EQ_U64(test, shelf_one.count, 2);
+    CHECK_EQ_U64(test, core_arena_mark(&shelf_one.arena), used);
+    CHECK(test, shelf_holds(late) && shelf_read(desk, shelf_renamed("\"title\":\"Late\""), 0) == late);
+}
+
+static void t_a_text_under_another_name_is_no_answer(ctest_t *test) {
+    const screenfile_desk *desk = shelf_begin();
+    const screenfile_ask other = {.name = core_str_from_cstr("lent"), .text = core_str_from_cstr(file_kit_block)};
+    const screenfile_block *first = shelf_read(desk, other.text, 0);
+    CHECK(test, first != NULL && screenshelf_block(&shelf_one, desk, &other) == NULL);
+    const screenfile_block *numbered = shelf_read(desk, other.text, 4);
+    CHECK(test, shelf_holds(numbered) && numbered != first);
+    CHECK_EQ_U64(test, shelf_one.count, 2);
+}
+
+static void t_a_page_is_no_block_and_a_block_no_page(ctest_t *test) {
+    const screenfile_desk *desk = shelf_begin();
+    const screenfile_ask page = {.name = core_str_from_cstr("shelf"), .text = core_str_from_cstr(file_kit_page)};
+    const screenfile_ask block = shelf_ask(core_str_from_cstr(file_kit_block), 0);
+    screenfile_ask narrow = page;
+    narrow.form = SCREENFILE_NARROW;
+    CHECK(test, shelf_holds(screenshelf_page(&shelf_one, desk, &page)) && shelf_holds(screenshelf_block(&shelf_one, desk, &block)));
+    CHECK(test, screenshelf_block(&shelf_one, desk, &page) == NULL && screenshelf_page(&shelf_one, desk, &block) == NULL);
+    CHECK(test, screenshelf_block(&shelf_one, desk, &narrow) == NULL);
+    CHECK_EQ_U64(test, shelf_one.count, 2);
+}
+
+static uint32_t shelf_spares(const screenfile_block *block) {
+    uint32_t spares = 0;
+    for (uint32_t index = 0; block != NULL && index < block->bound.doc->part_count; index++) spares += block->bound.doc->parts[index].spare ? 1u : 0u;
+    return spares;
+}
+
+static void t_an_almost_full_shelf_keeps_the_same_document(ctest_t *test) {
+    const core_str_t text = core_str_from_cstr(shelf_twice);
+    CHECK_EQ_U64(test, shelf_spares(shelf_read(shelf_begin(), text, 0)), 1);
+    const size_t most = core_arena_mark(&shelf_one.arena) + SHELF_OVER_BYTES;
+    uint32_t kept = 0;
+    for (size_t left = 1; left < most; left += SHELF_STEP_BYTES) {
+        const screenfile_desk *desk = shelf_begin();
+        CHECK(test, core_arena_alloc(&shelf_one.arena, SCREENSHELF_BYTES - left, 1) != NULL);
+        const screenfile_block *found = shelf_read(desk, text, 0);
+        CHECK(test, found != NULL && (shelf_one.count == 0 || shelf_spares(found) == 1));
+        kept += shelf_one.count;
+    }
+    CHECK(test, kept > 0 && kept < most / SHELF_STEP_BYTES);
+}
+
 static void t_what_is_unsound_is_not_kept(ctest_t *test) {
     const screenfile_desk *desk = shelf_begin();
     const screenfile_ask page = {.name = core_str_from_cstr("shelf"), .text = core_str_from_cstr("{}")};
@@ -149,4 +215,8 @@ CTEST_SUITE("screenshelf", {"one_text_is_read_once", t_one_text_is_read_once},
             {"a_full_shelf_makes_room", t_a_full_shelf_makes_room},
             {"without_bytes_left_it_reads_as_without_one", t_without_bytes_left_it_reads_as_without_one},
             {"what_stands_is_never_made_room_of", t_what_stands_is_never_made_room_of},
+            {"room_is_made_only_of_a_full_shelf", t_room_is_made_only_of_a_full_shelf},
+            {"a_text_under_another_name_is_no_answer", t_a_text_under_another_name_is_no_answer},
+            {"a_page_is_no_block_and_a_block_no_page", t_a_page_is_no_block_and_a_block_no_page},
+            {"an_almost_full_shelf_keeps_the_same_document", t_an_almost_full_shelf_keeps_the_same_document},
             {"what_is_unsound_is_not_kept", t_what_is_unsound_is_not_kept}, {"without_a_shelf_it_is_read", t_without_a_shelf_it_is_read})
