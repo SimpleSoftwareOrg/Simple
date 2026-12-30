@@ -134,20 +134,15 @@ static void mail_actor_fill_wanted(mail_send_wanted *wanted, const mail_actor_ct
     wanted->disclosure = ready->disclosure;
 }
 
-static bool mail_actor_window_closes(const mail_actor_ctx *ctx, const uint8_t thread_id[MAIL_ID_BYTES],
-                                     int64_t *out_closes) {
+static int64_t mail_actor_window_closes(const mail_actor_ctx *ctx, const uint8_t thread_id[MAIL_ID_BYTES]) {
     const mail_reply_thread_slot *thread = mail_replies_find_thread(ctx->replies, thread_id);
-    if (!mail_replies_window_closes_utc(ctx->replies, thread, out_closes)) {
-        *out_closes = 0;
-        return false;
-    }
-    return true;
+    int64_t closes = 0;
+    return mail_replies_window_closes_utc(ctx->replies, thread, &closes) ? closes : 0;
 }
 
 static bool mail_actor_window_closed_at(const mail_actor_ctx *ctx, const uint8_t thread_id[MAIL_ID_BYTES],
                                         int64_t now_utc) {
-    int64_t closes = 0;
-    if (!mail_actor_window_closes(ctx, thread_id, &closes)) return false;
+    int64_t closes = mail_actor_window_closes(ctx, thread_id);
     return closes > 0 && now_utc >= closes;
 }
 
@@ -175,8 +170,7 @@ static void mail_actor_emit_wanted(const mail_actor_ctx *ctx, const mail_reply_r
     }
     if (mail_actor_channel_is_message(ready->channel)) {
         mail_send_wanted_page page;
-        int64_t closes = 0;
-        (void)mail_actor_window_closes(ctx, ready->thread_id, &closes);
+        int64_t closes = mail_actor_window_closes(ctx, ready->thread_id);
         mail_actor_fill_wanted_page(&page, &wanted, closes);
         mail_actor_emit_send_wanted_page(ctx->out, &page);
         return;
