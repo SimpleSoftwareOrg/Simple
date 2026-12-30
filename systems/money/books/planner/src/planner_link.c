@@ -6,6 +6,9 @@
 
 enum { PLANNER_VALID = 0 };
 
+static const char planner_bank_words[] = "bank ";
+static const char planner_match_words[] = ", match ";
+
 void planner_notes_clear(planner_run *run) {
     memset(run->scratch->notes, 0, sizeof run->scratch->notes);
     memset(run->scratch->codes, 0, sizeof run->scratch->codes);
@@ -55,7 +58,7 @@ static void planner_put_label(core_buf_t *written, const bankbook_book *book, ui
         core_buf_put(written, held->label, held->label_len < BOOKS_LABEL_MAX ? held->label_len : BOOKS_LABEL_MAX);
         return;
     }
-    core_buf_put(written, "account ", 8);
+    core_buf_put_str(written, core_str_from_cstr("account "));
     core_buf_put_u64(written, account);
 }
 
@@ -64,11 +67,11 @@ static core_str_t planner_bank_note(planner_run *run, const planner_money *money
     core_buf_t written;
     core_str_t none = {NULL, 0};
     if (!core_buf_init(&written, run->scratch->bank_note, sizeof run->scratch->bank_note)) return none;
-    core_buf_put(&written, "bank ", 5);
+    core_buf_put_str(&written, core_str_from_cstr(planner_bank_words));
     planner_put_label(&written, run->rules.book, line == NULL ? 0u : line->account);
-    core_buf_put(&written, " line ", 6);
+    core_buf_put_str(&written, core_str_from_cstr(" line "));
     core_buf_put_u64(&written, money->first_line);
-    core_buf_put(&written, ", match ", 8);
+    core_buf_put_str(&written, core_str_from_cstr(planner_match_words));
     core_buf_put_u64(&written, money->match);
     return core_buf_overflow(&written) ? none : core_buf_str(&written);
 }
@@ -151,8 +154,8 @@ static bool planner_names_match(core_str_t note, uint32_t match) {
     char tail[PLANNER_BANK_NOTE_BYTES];
     core_buf_t written;
     core_str_t expected;
-    if (note.len < 5u || memcmp(note.ptr, "bank ", 5u) != 0 || !core_buf_init(&written, tail, sizeof tail)) return false;
-    core_buf_put(&written, ", match ", 8);
+    if (!core_str_starts_with(note, core_str_from_cstr(planner_bank_words)) || !core_buf_init(&written, tail, sizeof tail)) return false;
+    core_buf_put_str(&written, core_str_from_cstr(planner_match_words));
     core_buf_put_u64(&written, match);
     expected = core_buf_str(&written);
     return note.len > expected.len && memcmp(note.ptr + note.len - expected.len, expected.ptr, expected.len) == 0;

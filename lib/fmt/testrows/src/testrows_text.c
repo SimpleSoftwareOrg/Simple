@@ -5,6 +5,7 @@
 
 #include "lib/base/core/parse.h"
 #include "lib/fmt/testrows/src/testrows_internal.h"
+#include "lib/fmt/jutf8/jutf8.h"
 
 enum { SIGN_BYTES = 4, DECIMAL = 10 };
 
@@ -63,7 +64,7 @@ static size_t root_here(const testrows_scan *scan, core_str_t source, size_t pla
 }
 
 static bool goes_on(char byte) {
-    return ((uint8_t)byte & 0xC0u) == 0x80u;
+    return (uint8_t)byte >= UTF8_CONTINUATION && (uint8_t)byte <= UTF8_CONTINUATION_LAST;
 }
 
 static size_t whole_signs(const char *copy, size_t length, char next) {
@@ -140,7 +141,7 @@ static bool number_at_end(core_str_t *word, uint32_t *number) {
 static core_str_t without_front(const testrows_scan *scan, core_str_t path) {
     path = testrows_behind(path, root_here(scan, path, 0));
     while (testrows_starts(path, "./")) {
-        path = testrows_behind(path, 2);
+        path = testrows_behind(path, sizeof "./" - 1u);
     }
     return path;
 }

@@ -4,11 +4,11 @@
 #include "lib/ds/folderhold/folderhold.h"
 #include "lib/ds/folderhold/src/folderhold_internal.h"
 
-enum { LOWEST_SIGN = 0x20 };
+enum { LOWEST_SIGN = 0x20, FOLDER_ABOVE = sizeof ".." - 1 };
 
 static bool is_part(const unsigned char *part, size_t length) {
     if (length == 0) return false;
-    return part[0] != '.' || length > 2 || (length == 2 && part[1] != '.');
+    return part[0] != '.' || length > FOLDER_ABOVE || (length == FOLDER_ABOVE && part[1] != '.');
 }
 
 bool folderhold_sound(core_str_t path) {

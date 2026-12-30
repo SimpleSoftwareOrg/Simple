@@ -6,6 +6,8 @@
 #include <stdint.h>
 
 #include "lib/fmt/shline/shline.h"
+enum { SHLINE_ESCAPED_BYTES = sizeof "\\n" - 1 };
+
 
 typedef enum shline_state {
     SHLINE_OPENED = 0,

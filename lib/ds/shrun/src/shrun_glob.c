@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/ds/shrun/src/shrun_internal.h"
+#include "lib/fmt/jutf8/jutf8.h"
 
 typedef struct shrun_part {
     size_t from;
@@ -58,7 +59,7 @@ static bool split_parts(shrun *run, core_str_t pattern, shrun_glob_state *state)
 
 static bool has_wide_name(core_str_t name) {
     for (size_t index = 0; index < name.len; index++) {
-        if ((uint8_t)name.ptr[index] > 127u) return true;
+        if ((uint8_t)name.ptr[index] >= UTF8_ONE_BYTE_LIMIT) return true;
     }
     return false;
 }
@@ -68,7 +69,7 @@ static bool has_qmark_or_class(core_str_t part) {
     while (spot < part.len) {
         char sign = part.ptr[spot];
         if (sign == '?' || sign == '[') return true;
-        spot += sign == '\\' ? 2u : 1u;
+        spot += sign == '\\' ? SHRUN_ESCAPED_SIGN : 1u;
     }
     return false;
 }
@@ -193,12 +194,14 @@ static void sift_word(core_str_t *words, size_t index, size_t gap) {
     words[spot] = hold;
 }
 
+enum { KNUTH_GAP_FACTOR = 3 };
+
 static void sort_words(core_str_t *words, size_t count) {
     size_t gap = 1;
-    while (gap < count / 3u) gap = gap * 3u + 1u;
+    while (gap < count / KNUTH_GAP_FACTOR) gap = gap * KNUTH_GAP_FACTOR + 1u;
     while (gap >= 1u) {
         for (size_t index = gap; index < count; index++) sift_word(words, index, gap);
-        gap /= 3u;
+        gap /= KNUTH_GAP_FACTOR;
     }
 }
 

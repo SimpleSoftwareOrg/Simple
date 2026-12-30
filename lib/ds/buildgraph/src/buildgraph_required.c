@@ -5,6 +5,8 @@
 #include "lib/ds/buildgraph/src/buildgraph_internal.h"
 #include "lib/fmt/sha256/sha256.h"
 
+enum { PAIR_RELEASE, PAIR_SANITIZER, PAIR_FUZZ };
+
 static void put_label(const buildgraph *graph, uint32_t target_index, core_buf_t *buffer) {
     const buildgraph_target *target = &graph->targets[target_index];
     core_buf_put_str(buffer, core_str_from_cstr("//"));
@@ -19,13 +21,13 @@ static void add_required(const buildgraph *graph, uint32_t target_index, buildgr
     put_label(graph, target_index, list->names);
     list->name_count++;
     if (target->kind == BUCKREAD_FUZZ) {
-        list->pairs[2]++;
+        list->pairs[PAIR_FUZZ]++;
         put_label(graph, target_index, list->outside);
         core_buf_put_str(list->outside, core_str_from_cstr(" the search for new cases: it has no end\n"));
         list->outside_count++;
     } else {
-        list->pairs[0]++;
-        list->pairs[1]++;
+        list->pairs[PAIR_RELEASE]++;
+        list->pairs[PAIR_SANITIZER]++;
     }
 }
 

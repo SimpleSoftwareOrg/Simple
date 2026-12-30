@@ -1,23 +1,14 @@
+#include "lib/base/core/hex.h"
+#include "lib/base/core/parse.h"
 #include "lib/fmt/deskplan/address/deskaddress.h"
 #include "lib/fmt/desksite/src/desksite_internal.h"
+
+enum { DESKSITE_NIBBLE_BITS = 4 };
 
 typedef struct desksite_normal_t {
     char text[DESKSITE_PATH_CAP];
     size_t len;
 } desksite_normal_t;
-
-static bool desksite_hex_digit(unsigned char byte, uint32_t *value) {
-    if (byte >= '0' && byte <= '9') {
-        *value = (uint32_t)byte - '0';
-        return true;
-    }
-    unsigned char lower = byte | 0x20u;
-    if (lower < 'a' || lower > 'f') {
-        return false;
-    }
-    *value = (uint32_t)lower - 'a' + 10u;
-    return true;
-}
 
 static const char desksite_free_bytes[] = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._~-";
 
@@ -32,15 +23,15 @@ static bool desksite_free_byte(uint32_t byte, char *out) {
 }
 
 static bool desksite_hidden_byte(core_str_t digits, char *out) {
-    uint32_t high = 0;
-    uint32_t low = 0;
-    if (digits.len < 2u) {
+    if (digits.len < CORE_HEX_SIGNS_OF_BYTE) {
         return false;
     }
-    if (!desksite_hex_digit((unsigned char)digits.ptr[0], &high) || !desksite_hex_digit((unsigned char)digits.ptr[1], &low)) {
+    int high = core_parse_hex_nibble(digits.ptr[0]);
+    int low = core_parse_hex_nibble(digits.ptr[1]);
+    if (high < 0 || low < 0) {
         return false;
     }
-    return desksite_free_byte(high * 16u + low, out);
+    return desksite_free_byte((uint32_t)high << DESKSITE_NIBBLE_BITS | (uint32_t)low, out);
 }
 
 static bool desksite_unescape(core_str_t path, size_t *pos, char *out) {
@@ -51,7 +42,7 @@ static bool desksite_unescape(core_str_t path, size_t *pos, char *out) {
     if (!desksite_hidden_byte((core_str_t){path.ptr + *pos + 1u, path.len - *pos - 1u}, out)) {
         return false;
     }
-    *pos += 2u;
+    *pos += CORE_HEX_SIGNS_OF_BYTE;
     return true;
 }
 
@@ -75,17 +66,12 @@ bool desksite_path_is_normal(core_str_t path) {
     return deskaddress_path(path, &bad_at);
 }
 
-static unsigned char desksite_lower(char byte) {
-    unsigned char value = (unsigned char)byte;
-    return value >= 'A' && value <= 'Z' ? value | 0x20u : value;
-}
-
 static bool desksite_starts_with(core_str_t text, core_str_t head) {
     if (text.len < head.len) {
         return false;
     }
     for (size_t idx = 0; idx < head.len; idx++) {
-        if (desksite_lower(text.ptr[idx]) != desksite_lower(head.ptr[idx])) {
+        if (core_ascii_lower(text.ptr[idx]) != core_ascii_lower(head.ptr[idx])) {
             return false;
         }
     }

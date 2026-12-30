@@ -1,8 +1,10 @@
 #include <string.h>
 
+#include "lib/base/core/hex.h"
+#include "lib/base/core/units.h"
 #include "lib/fmt/playbook/src/playbook_internal.h"
 
-static const char hex_chars[] = "0123456789abcdef";
+enum { RECT_X, RECT_Y, RECT_WIDTH, RECT_HEIGHT, RECT_FIELDS };
 
 bool playbook_fail(playbook_parser_t *parser, playbook_rc reason, uint32_t col) {
     parser->err->reason = reason;
@@ -111,10 +113,10 @@ static bool step_digit(unsigned char byte, uint32_t limit, uint32_t *acc) {
         return false;
     }
     uint32_t digit = (uint32_t)(byte - '0');
-    if (digit > limit || *acc > (limit - digit) / 10u) {
+    if (digit > limit || *acc > (limit - digit) / CORE_DECIMAL_BASE) {
         return false;
     }
-    *acc = *acc * 10u + digit;
+    *acc = *acc * CORE_DECIMAL_BASE + digit;
     return true;
 }
 
@@ -166,24 +168,24 @@ static bool take_csv_part(playbook_span_t *rest, char sep, playbook_span_t *part
     return advance_csv(rest, pos);
 }
 
-static bool rect_in_frame(const uint32_t vals[4]) {
-    if (vals[2] == 0 || vals[3] == 0) {
+static bool rect_in_frame(const uint32_t vals[RECT_FIELDS]) {
+    if (vals[RECT_WIDTH] == 0 || vals[RECT_HEIGHT] == 0) {
         return false;
     }
-    return vals[0] <= PLAYBOOK_FRAME_W - vals[2] && vals[1] <= PLAYBOOK_FRAME_H - vals[3];
+    return vals[RECT_X] <= PLAYBOOK_FRAME_W - vals[RECT_WIDTH] && vals[RECT_Y] <= PLAYBOOK_FRAME_H - vals[RECT_HEIGHT];
 }
 
-static bool store_rect(const uint32_t vals[4], playbook_rect_t *out) {
-    return playbook_store_u16(vals[0], &out->pos_x) && playbook_store_u16(vals[1], &out->pos_y) &&
-           playbook_store_u16(vals[2], &out->width) && playbook_store_u16(vals[3], &out->height);
+static bool store_rect(const uint32_t vals[RECT_FIELDS], playbook_rect_t *out) {
+    return playbook_store_u16(vals[RECT_X], &out->pos_x) && playbook_store_u16(vals[RECT_Y], &out->pos_y) &&
+           playbook_store_u16(vals[RECT_WIDTH], &out->width) && playbook_store_u16(vals[RECT_HEIGHT], &out->height);
 }
 
 bool playbook_parse_rect(playbook_parser_t *parser, playbook_span_t span, playbook_rect_t *out) {
     playbook_span_t rest = span;
     playbook_span_t part = {NULL, 0, 0};
-    uint32_t vals[4] = {0, 0, 0, 0};
-    for (uint32_t idx = 0; idx < 4; idx++) {
-        uint32_t lim = (idx == 0 || idx == 2) ? PLAYBOOK_FRAME_W : PLAYBOOK_FRAME_H;
+    uint32_t vals[RECT_FIELDS] = {0, 0, 0, 0};
+    for (uint32_t idx = 0; idx < RECT_FIELDS; idx++) {
+        uint32_t lim = (idx == RECT_X || idx == RECT_WIDTH) ? PLAYBOOK_FRAME_W : PLAYBOOK_FRAME_H;
         if (!take_csv_part(&rest, ',', &part) || !read_decimal(part, lim, &vals[idx])) {
             return playbook_fail(parser, PLAYBOOK_REFUSED_RECT, part.ptr != NULL ? part.col : span.col);
         }
@@ -194,30 +196,14 @@ bool playbook_parse_rect(playbook_parser_t *parser, playbook_span_t span, playbo
     return store_rect(vals, out);
 }
 
-static bool hex_nibble(unsigned char byte, uint8_t *out) {
-    for (uint8_t idx = 0; idx < 16u; idx++) {
-        if ((unsigned char)hex_chars[idx] == byte) {
-            *out = idx;
-            return true;
-        }
-    }
-    return false;
-}
-
 bool playbook_parse_hex(playbook_parser_t *parser, playbook_span_t span, uint8_t out[PLAYBOOK_HASH_BYTES]) {
     if (span.len != PLAYBOOK_HEX_LEN || span.ptr == NULL) {
         return playbook_fail(parser, PLAYBOOK_REFUSED_HASH, span.col);
     }
     for (uint32_t idx = 0; idx < PLAYBOOK_HASH_BYTES; idx++) {
-        uint8_t high = 0;
-        uint8_t low = 0;
-        if (!hex_nibble((unsigned char)span.ptr[idx * 2u], &high) ||
-            !hex_nibble((unsigned char)span.ptr[idx * 2u + 1u], &low)) {
-            return playbook_fail(parser, PLAYBOOK_REFUSED_HASH, span.col + idx * 2u);
-        }
-        uint32_t packed = ((uint32_t)high << 4) | (uint32_t)low;
-        if (!playbook_store_u8(packed, &out[idx])) {
-            return playbook_fail(parser, PLAYBOOK_REFUSED_HASH, span.col + idx * 2u);
+        uint32_t place = idx * CORE_HEX_SIGNS_OF_BYTE;
+        if (!core_hex_read(&out[idx], (core_str_t){span.ptr + place, CORE_HEX_SIGNS_OF_BYTE}, 1)) {
+            return playbook_fail(parser, PLAYBOOK_REFUSED_HASH, span.col + place);
         }
     }
     return true;

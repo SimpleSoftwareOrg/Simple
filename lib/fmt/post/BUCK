@@ -11,7 +11,10 @@ c_library(
         "post.h",
         "src/post_internal.h",
     ],
-    deps = ["//lib/fmt/jutf8:jutf8"],
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jutf8:jutf8",
+    ],
     exported_deps = ["//lib/base/core:core"],
     visibility = ["PUBLIC"],
 )

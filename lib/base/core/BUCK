@@ -13,6 +13,7 @@ c_library(
         "arena.h",
         "buf.h",
         "bytes.h",
+        "hash.h",
         "hex.h",
         "narrow.h",
         "parse.h",
@@ -34,6 +35,8 @@ c_test(name = "buf_truncate_test", srcs = ["tests/buf_truncate_test.c"], deps = 
 c_test(name = "start_test", srcs = ["tests/start_test.c"], deps = [":core"])
 
 c_test(name = "bytes_test", srcs = ["tests/bytes_test.c"], deps = [":core"])
+
+c_test(name = "hash_test", srcs = ["tests/hash_test.c"], deps = [":core"])
 
 c_test(name = "hex_test", srcs = ["tests/hex_test.c"], deps = [":core"])
 

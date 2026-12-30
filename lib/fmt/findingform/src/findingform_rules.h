@@ -19,7 +19,6 @@ extern const char *const findingform_verdicts[FINDINGFORM_REPAIR + 1];
 
 __attribute__((warn_unused_result)) bool findingform_is(core_str_t text, const char *wanted);
 __attribute__((warn_unused_result)) bool findingform_split(core_str_t text, core_str_t *head, core_str_t *tail);
-__attribute__((warn_unused_result)) bool findingform_take_hex(core_str_t text, uint8_t *bytes, size_t count);
 __attribute__((warn_unused_result)) bool findingform_take_place(core_str_t text, uint32_t *place);
 __attribute__((warn_unused_result)) bool findingform_nonzero(const uint8_t *bytes, size_t count);
 __attribute__((warn_unused_result)) bool findingform_is_path(core_str_t path);

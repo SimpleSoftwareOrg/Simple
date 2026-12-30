@@ -3,9 +3,68 @@
 
 #include "lib/fmt/cff/cff.h"
 
+/* Numbers of a DICT and of a charstring begin with the same lead bytes: one byte, two bytes up to 1131 and down to -1131, a short. */
+enum {
+    CFF_NUM_SHORT = 28,
+    CFF_NUM_BYTE_FIRST = 32,
+    CFF_NUM_BYTE_ZERO = 139,
+    CFF_NUM_BYTE_LAST = 246,
+    CFF_NUM_PLUS_FIRST = 247,
+    CFF_NUM_PLUS_LAST = 250,
+    CFF_NUM_MINUS_FIRST = 251,
+    CFF_NUM_MINUS_LAST = 254,
+    CFF_NUM_PAIR_STEP = 256,
+    CFF_NUM_PAIR_LEAST = 108,
+    CFF_NUM_SHORT_SIZE = 2,
+    CFF_NUM_LONG_SIZE = 4
+};
+
 enum {
     CFF_DICT_KEEP_MAX = 6
 };
+
+/* The arguments of a curve: two control points and the end, each with x before y. */
+enum {
+    CFF_X1,
+    CFF_Y1,
+    CFF_X2,
+    CFF_Y2,
+    CFF_X3,
+    CFF_Y3,
+    CFF_CURVE_COORDS,
+    CFF_POINT_COORDS = 2
+};
+
+/* Operators of a Type 2 charstring. */
+enum {
+    CFF_OP_HSTEM = 1,
+    CFF_OP_VSTEM = 3,
+    CFF_OP_VMOVETO = 4,
+    CFF_OP_RLINETO = 5,
+    CFF_OP_HLINETO = 6,
+    CFF_OP_VLINETO = 7,
+    CFF_OP_RRCURVETO = 8,
+    CFF_OP_CALLSUBR = 10,
+    CFF_OP_RETURN = 11,
+    CFF_OP_ESCAPE = 12,
+    CFF_OP_ENDCHAR = 14,
+    CFF_OP_HSTEMHM = 18,
+    CFF_OP_HINTMASK = 19,
+    CFF_OP_CNTRMASK = 20,
+    CFF_OP_RMOVETO = 21,
+    CFF_OP_HMOVETO = 22,
+    CFF_OP_VSTEMHM = 23,
+    CFF_OP_RCURVELINE = 24,
+    CFF_OP_RLINECURVE = 25,
+    CFF_OP_VVCURVETO = 26,
+    CFF_OP_HHCURVETO = 27,
+    CFF_OP_CALLGSUBR = 29,
+    CFF_OP_VHCURVETO = 30,
+    CFF_OP_HVCURVETO = 31
+};
+
+/* 16.16 numbers. */
+enum { CFF_FIXED_ONE = 65536 };
 
 typedef struct cff_span_t {
     size_t start;

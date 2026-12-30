@@ -136,7 +136,7 @@ pagetree_find_result pagetree_find(const pagetree_doc *doc, pagetree_role role, 
 }
 
 static bool pagetree_centre_is(int32_t start, int32_t length, uint32_t point) {
-    return length > 0 && (int64_t)start + length / 2 == (int64_t)point;
+    return length > 0 && (int64_t)start + pagetree_half(length) == (int64_t)point;
 }
 
 pagetree_reach_status pagetree_reaches(const pagetree_doc *doc, uint32_t index, uint32_t point_x, uint32_t point_y) {
