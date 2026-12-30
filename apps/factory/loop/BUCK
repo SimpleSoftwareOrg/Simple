@@ -41,7 +41,6 @@ c_library(
     deps = [
         "//apps/factory/loop/read:read",
         "//lib/fmt/kernkeys:kernkeys",
-        "gate//rt:require",
     ],
     exported_deps = [
         "//apps/factory/loop/change:change",

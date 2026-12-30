@@ -65,3 +65,7 @@ bool core_arena_reset_to(core_arena_t *a, size_t mark) {
     a->used = mark;
     return true;
 }
+
+void core_arena_empty(core_arena_t *arena) {
+    if (arena != NULL) arena->used = 0;
+}

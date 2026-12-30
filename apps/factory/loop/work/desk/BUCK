@@ -12,7 +12,6 @@ c_library(
     deps = [
         "//lib/fmt/jw:jw",
         "//lib/fmt/sha256:sha256",
-        "gate//rt:require",
     ],
     exported_deps = [
         "//apps/factory/loop/book:book",

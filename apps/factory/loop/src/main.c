@@ -21,8 +21,8 @@ int main(int count, char **words) {
     loopsys_init(&loop_system, environ);
     if (loopsys_is_beside(count, words)) return loopsys_clear_here(&loop_system, words);
     if (count < LOOP_FIRST_WORD) return (int)loopcli_usage(&loop_system.world);
+    if (!loopsys_catch_signals()) return (int)loopcli_trouble(&cli, "the signals cannot be caught");
     if (!loopsys_open(&loop_system, words[1])) return (int)loopcli_trouble(&cli, "the folder cannot be opened");
-    loopsys_catch_signals();
     more = (loopcli_words){.count = (uint32_t)(count - LOOP_FIRST_WORD), .word = (const char *const *)(words + LOOP_FIRST_WORD)};
     end = loopcli_run(&cli, words[LOOP_ORDER_WORD], &more);
     loopsys_close(&loop_system);

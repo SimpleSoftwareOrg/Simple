@@ -4,7 +4,6 @@
 
 #include "apps/factory/starter/starter.h"
 #include "lib/base/core/parse.h"
-#include "rt/require.h"
 
 enum {
     MOST_MS = 500,
@@ -39,10 +38,9 @@ static void on_lost_output(int32_t number) {
     (void)number;
 }
 
-static void take_signals(void) {
-    rigor_require(sigset(SIGTERM, on_signal) != SIG_ERR);
-    rigor_require(sigset(SIGINT, on_signal) != SIG_ERR);
-    rigor_require(sigset(SIGPIPE, on_lost_output) != SIG_ERR);
+static bool take_signals(void) {
+    if (sigset(SIGTERM, on_signal) == SIG_ERR || sigset(SIGINT, on_signal) == SIG_ERR) return false;
+    return sigset(SIGPIPE, on_lost_output) != SIG_ERR;
 }
 
 static uint64_t *time_of(starter_times *times, const char *word) {
@@ -75,15 +73,21 @@ static bool read_setup(starter_setup *setup, char **word) {
     return true;
 }
 
+static bool open_starter(starter *self, const starter_setup *setup) {
+    if (!take_signals()) {
+        (void)fputs("starter: the signals cannot be caught\n", stderr);
+        return false;
+    }
+    if (starter_open(self, setup)) return true;
+    (void)fprintf(stderr, "starter: cannot open %s: wrong folder, or another starter holds it\n", setup->folder);
+    starter_close(self);
+    return false;
+}
+
 static int32_t run(starter *self, const starter_setup *setup) {
     starter_state state = STARTER_WAITS;
     bool asked = false;
-    take_signals();
-    if (!starter_open(self, setup)) {
-        (void)fprintf(stderr, "starter: cannot open %s: wrong folder, or another starter holds it\n", setup->folder);
-        starter_close(self);
-        return CODE_REFUSED;
-    }
+    if (!open_starter(self, setup)) return CODE_REFUSED;
     while (state != STARTER_DONE) {
         if (stop_asked != 0 && !asked) {
             asked = true;

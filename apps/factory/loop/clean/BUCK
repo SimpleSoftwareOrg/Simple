@@ -11,7 +11,6 @@ c_library(
     deps = [
         "//apps/factory/loop/read:read",
         "//lib/fmt/jdom:jdom",
-        "gate//rt:require",
     ],
     exported_deps = [
         "//apps/factory/loop/change:change",

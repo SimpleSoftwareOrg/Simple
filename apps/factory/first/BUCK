@@ -13,7 +13,6 @@ c_library(
         "//apps/factory/panels/news:news",
         "//lib/base/core:core",
         "//lib/mod/project/catalog:book",
-        "gate//rt:require",
     ],
     exported_deps = [
         "//apps/factory/panels/panel:panel",

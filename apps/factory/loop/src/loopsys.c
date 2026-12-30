@@ -8,7 +8,6 @@
 
 #include "apps/factory/loop/read/looptext.h"
 #include "apps/factory/loop/src/loopsys_parts.h"
-#include "rt/require.h"
 
 extern void (*sigset(int32_t number, void (*handler)(int32_t)))(int32_t);
 
@@ -21,9 +20,8 @@ static void loopsys_on_signal(int32_t number) {
     loopsys_ends = 1;
 }
 
-void loopsys_catch_signals(void) {
-    rigor_require(sigset(SIGTERM, loopsys_on_signal) != SIG_ERR);
-    rigor_require(sigset(SIGINT, loopsys_on_signal) != SIG_ERR);
+bool loopsys_catch_signals(void) {
+    return sigset(SIGTERM, loopsys_on_signal) != SIG_ERR && sigset(SIGINT, loopsys_on_signal) != SIG_ERR;
 }
 
 int32_t loopsys_narrow(int64_t number) {

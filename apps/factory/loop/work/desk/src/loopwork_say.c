@@ -3,7 +3,6 @@
 #include "apps/factory/loop/read/looptext.h"
 #include "apps/factory/loop/work/desk/loopdesk.h"
 #include "lib/fmt/jw/jw.h"
-#include "rt/require.h"
 
 enum { LOOPWORK_SECOND = 1000, LOOPWORK_SAID = 200, LOOPWORK_BEAT_MS = 10000, LOOPWORK_NUMBER_BYTES = 32 };
 
@@ -35,7 +34,7 @@ int64_t loopwork_now(const loopwork *work) {
 }
 
 void loopwork_empty_arena(loopwork *work, loopwork_store store) {
-    rigor_require(core_arena_reset_to(&work->arena[store], 0));
+    core_arena_empty(&work->arena[store]);
 }
 
 core_arena_t *loopwork_arena(loopwork *work, loopwork_store store) {

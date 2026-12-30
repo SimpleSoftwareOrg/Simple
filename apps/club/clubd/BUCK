@@ -95,7 +95,6 @@ c_library(
         "//systems/front/system:needs",
         "//systems/front/system:system",
         "//systems/venue/shared/venue_calendar:venue_calendar",
-        "gate//rt:require",
     ],
     exported_deps = ["//apps/club/clubd/press:press", "//lib/drv/rootsetup:rootsetup"],
 )

@@ -43,7 +43,6 @@ c_library(
         "//systems/factory_work/run/run_screen:look",
         "//systems/factory_work/screen/catalog:catalog",
         "//systems/factory_work/screen/screen_press:screen_press",
-        "gate//rt:require",
     ],
     exported_deps = [
         "//apps/factory/app:programs",

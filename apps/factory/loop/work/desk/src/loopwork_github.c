@@ -2,7 +2,6 @@
 
 #include "apps/factory/loop/read/looptext.h"
 #include "apps/factory/loop/work/desk/loopdesk.h"
-#include "rt/require.h"
 
 enum { LOOPWORK_GITHUB_SECONDS = 45 };
 
@@ -54,7 +53,7 @@ bool loopwork_read_pulls(loopwork *work) {
     loopwork_add_repo(work);
     loopcommand_add_words(&work->command, "--state open --limit 100 --json number,isDraft,body,files");
     if (!loopwork_call(work)) return false;
-    rigor_require(core_arena_reset_to(&work->large, 0));
+    core_arena_empty(&work->large);
     if (!loopgithub_read_pulls(&work->large, work->answer.out, &work->pulls)) return loopwork_unread(work, "pull requests");
     work->pulls_known = true;
     loopwork_compare_pulls(work);

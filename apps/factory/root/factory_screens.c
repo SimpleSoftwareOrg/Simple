@@ -7,7 +7,6 @@
 #include "apps/factory/first/first.h"
 #include "apps/factory/root/factory_stream.h"
 #include "lib/view/uiscreens/uiscreens.h"
-#include "rt/require.h"
 #include "systems/factory_work/run/run_disk/run_disk.h"
 #include "systems/factory_work/run/run_screen/run_screen_look.h"
 #include "systems/factory_work/screen/screen_press/screen_press.h"
@@ -102,10 +101,10 @@ static a2ui_view_rc_t factory_screens_render(const uiscreens_draw *draw) {
 
 static const uiscreens_look factory_screens_look = {.render = factory_screens_render};
 
-static void factory_screens_arena(a2ui_view_surface_t *surface, factory_look_arena *arena) {
+static bool factory_screens_arena(a2ui_view_surface_t *surface, factory_look_arena *arena) {
     a2ui_view_caps_t caps = {FACTORY_LOOK_COMPS, FACTORY_LOOK_PROPS, FACTORY_LOOK_DATA, FACTORY_LOOK_TEXT};
     a2ui_view_mem_t mem = {arena->comps, arena->props, arena->data, arena->text};
-    rigor_require(a2ui_view_init(surface, &caps, &mem) == A2UI_VIEW_OK);
+    return a2ui_view_init(surface, &caps, &mem) == A2UI_VIEW_OK;
 }
 
 bool factory_screens_ready(const evhost *host) {
@@ -117,8 +116,8 @@ bool factory_screens_ready(const evhost *host) {
     memset(factory_look.cursors, 0, sizeof factory_look.cursors);
     factory_look.host = host;
     for (uint32_t index = 0; index < FACTORY_LOOK_SURFACES; index++) {
-        factory_screens_arena(&factory_look.held[index], &factory_look.held_arenas[index]);
-        factory_screens_arena(&factory_look.next[index], &factory_look.next_arenas[index]);
+        if (!factory_screens_arena(&factory_look.held[index], &factory_look.held_arenas[index])) return false;
+        if (!factory_screens_arena(&factory_look.next[index], &factory_look.next_arenas[index])) return false;
     }
     return uiscreens_init(&factory_screens, &config);
 }

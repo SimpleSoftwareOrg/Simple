@@ -3,7 +3,6 @@
 #include "apps/factory/first/first.h"
 #include "lib/base/core/buf.h"
 #include "lib/mod/project/catalog/project_book.h"
-#include "rt/require.h"
 
 enum { FACTS_SECOND_US = 1000000, FACTS_GOOD_S = 3600, FACTS_NAME_ROOM = 48, FACTS_SAYS_ROOM = 256 };
 
@@ -113,13 +112,11 @@ static void facts_project(panel_project *project, const first_from *from, const 
     const project_row *known = from->sight->projects == NULL ? NULL : project_find(from->sight->projects, number);
     char room[FACTS_NAME_ROOM];
     core_buf_t name;
-    memset(project, 0, sizeof *project);
-    if (number == 0) return;
     if (known != NULL && panel_project_set(project, number, project_texts_of(known).name)) return;
     CORE_BUF_START(&name, room);
     core_buf_put_str(&name, core_str_from_cstr("project "));
     core_buf_put_u64(&name, number);
-    rigor_require(panel_project_set(project, number, core_buf_str(&name)));
+    *project = panel_project_of(number, core_buf_str(&name));
 }
 
 static bool facts_recall(panel_says *says, const first_memory *memory, const uint8_t *hash) {
