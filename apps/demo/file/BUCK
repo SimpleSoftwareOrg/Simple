@@ -14,9 +14,9 @@ c_library(name = "file_a", srcs = ["demo_file_a.c"], deps = _DEPS, visibility = 
 
 c_library(name = "file_b", srcs = ["demo_file_b.c"], deps = _DEPS, visibility = ["//apps/demo/..."])
 
-c_shared(name = "demo_a_so", deps = [":file_a", "//lib/base/barec:barec"], symbol = "simple_application", max_bytes = 1048576, visibility = ["//apps/demo/..."])
+c_shared(name = "demo_a_so", deps = [":file_a"], symbol = "simple_application", max_bytes = 1048576, visibility = ["//apps/demo/..."])
 
-c_shared(name = "demo_b_so", deps = [":file_b", "//lib/base/barec:barec"], symbol = "simple_application", max_bytes = 1048576, visibility = ["//apps/demo/..."])
+c_shared(name = "demo_b_so", deps = [":file_b"], symbol = "simple_application", max_bytes = 1048576, visibility = ["//apps/demo/..."])
 
 # An application of the next boundary, which the program has to refuse.
 c_library(name = "file_other", srcs = ["demo_file_other.c"], deps = ["//lib/drv/rootapp:export"])
