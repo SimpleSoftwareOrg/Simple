@@ -43,6 +43,8 @@ const ev_route demo_served_routes[DEMO_MORE_ROUTES] = {
      .into_kind = DESK_ROLL_PRESENT, .entry = &roll_present_entry},
 };
 
+const evhost_wait_kind demo_served_waits[DEMO_SERVED_WAITS] = {{.system = DEMO_SERVED_FRONT, .kind = MCP_HTTP_CLOSED}};
+
 const root_binding demo_served_bindings[DEMO_SERVED_BINDINGS] = {
     {.system = DEMO_SERVED_FRONT, .kind = MCP_HTTP_SEND, .driver = ROOT_DRIVER_SOCKET},
     {.system = DEMO_SERVED_FRONT, .kind = MCP_HTTP_RECEIVED, .driver = ROOT_DRIVER_SOCKET},

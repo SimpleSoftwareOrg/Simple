@@ -89,11 +89,10 @@ static bool hold_place(rootswap *swap) {
     return port->begins(port->context, &sight, &swap->beside.reader.place);
 }
 
-static int32_t give_up_place(rootswap *swap) {
-    static const char SENTENCE[] = "the place of the exchange cannot be written";
-    const rootswap_ended how = {.end = ROOTSWAP_REFUSED, .sentence = SENTENCE};
+static int32_t give_up_place(rootswap *swap, const char *sentence) {
+    const rootswap_ended how = {.end = ROOTSWAP_REFUSED, .sentence = sentence};
     int32_t code = settle(swap, &how);
-    return code == ROOT_GOING ? rootswap_refuse_for(swap, SENTENCE, EVHOST_OK) : code;
+    return code == ROOT_GOING ? rootswap_refuse_for(swap, sentence, EVHOST_OK) : code;
 }
 
 static int32_t open_new(rootswap *swap) {
@@ -114,7 +113,8 @@ int32_t rootswap_switch(rootswap *swap) {
     if (evhost_beside_turn(&swap->beside, UINT64_MAX, &behind) != EVHOST_OK || behind.bytes > 0) {
         return rootswap_refuse_for(swap, "the new application cannot read the event file: ", swap->beside.report.result);
     }
-    if (!hold_place(swap)) return give_up_place(swap);
+    if (!hold_place(swap)) return give_up_place(swap, "the place of the exchange cannot be written");
+    if (evhost_written_late(&swap->running.memory->host)) return give_up_place(swap, "the old application would write behind the place of the exchange");
     code = open_new(swap);
     if (code == ROOT_GOING) return wait_for_ready(swap);
     return code == ROOT_EXIT_OK ? code : rootswap_back(swap, false);

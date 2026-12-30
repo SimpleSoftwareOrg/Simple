@@ -49,7 +49,8 @@ typedef enum {
     EVHOST_UNREAD,
     EVHOST_STATES,
     EVHOST_PLACE,
-    EVHOST_STRANGER
+    EVHOST_STRANGER,
+    EVHOST_SEALED
 } evhost_rc;
 
 typedef struct evhost_delivery {
@@ -227,6 +228,9 @@ typedef struct evhost {
     bool flushing;
     bool stopping;
     bool searching;
+    bool hurried;
+    bool sealed;
+    bool written_late;
     evhost_waits waits[EV_MAX_SYSTEMS];
     evhost_skipped skipped_kinds[EVHOST_MAX_SKIPPED_KINDS];
     uint16_t skipped_kind_count;
@@ -261,6 +265,10 @@ __attribute__((warn_unused_result)) evhost_rc evhost_beside_open(evhost_beside *
 __attribute__((warn_unused_result)) evhost_rc evhost_beside_turn(evhost_beside *beside, uint64_t cost, evhost_behind *behind);
 void evhost_beside_close(evhost_beside *beside);
 __attribute__((warn_unused_result)) evhost_rc evhost_put_back(const evhost_config *config, const evhost_left *left);
+void evhost_hurry(evhost *host, bool hurry);
+__attribute__((warn_unused_result)) bool evhost_seal(evhost *host);
+__attribute__((warn_unused_result)) bool evhost_written_late(const evhost *host);
+void evhost_unseal(evhost *host);
 void evhost_stop(evhost *host);
 void evhost_close(evhost *host);
 __attribute__((warn_unused_result)) bool evhost_is_open(const evhost *host);

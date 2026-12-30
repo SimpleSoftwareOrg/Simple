@@ -33,6 +33,8 @@ c_test(
     deps = [
         ":rooms",
         ":run_kit",
+        "//apps/demo/app:app",
+        "//apps/demo/file:settings",
         "//apps/demo/file:file_a",
         "//apps/demo/root:kit",
         "//apps/demo/root:root",
@@ -47,6 +49,8 @@ c_test(
         ":order_kit",
         ":rooms",
         ":run_kit",
+        "//apps/demo/app:app",
+        "//apps/demo/file:settings",
         "//apps/demo/file:demo_a_so_bytes",
         "//apps/demo/file:demo_b_so_bytes",
         "//apps/demo/file:demo_other_so_bytes",

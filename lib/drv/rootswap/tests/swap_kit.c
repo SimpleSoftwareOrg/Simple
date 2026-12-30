@@ -72,6 +72,11 @@ static bool instead(void *context, const root_config **config) {
     return false;
 }
 
+static void write_late(swap_kit_book *book) {
+    const evhost_input input = {.system = 0};
+    if (book->writes_late) book->late = evhost_push(&rootswap_one.running.memory->host, &input);
+}
+
 static bool begins(void *context, const rootswap_sight *sight, const rawfile_place *place) {
     swap_kit_book *book = context;
     const uint8_t other = 1u - swap_kit_running();
@@ -81,6 +86,7 @@ static bool begins(void *context, const rootswap_sight *sight, const rawfile_pla
     book->begun_ms = sight->now_ms;
     book->left.place = *place;
     memcpy(book->left.digest, codes[other].digest, sizeof book->left.digest);
+    write_late(book);
     return true;
 }
 

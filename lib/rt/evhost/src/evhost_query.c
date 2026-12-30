@@ -15,6 +15,9 @@ void evhost_shut(evhost *host) {
     host->open = false;
     host->starting = false;
     host->delivering = false;
+    host->hurried = false;
+    host->sealed = false;
+    host->written_late = false;
     (void)lock->ops->release(lock->ctx);
 }
 

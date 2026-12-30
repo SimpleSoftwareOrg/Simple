@@ -93,9 +93,10 @@ static evhost_rc tell_version(evhost *host, uint16_t system) {
     return evhost_group_finish(&group);
 }
 
-static evhost_rc swap_ready(const evhost *host) {
+static evhost_rc swap_ready(evhost *host) {
     if (host == NULL) return EVHOST_ARG;
     if (!host->open) return EVHOST_NOT_OPEN;
+    if (host->sealed) return evhost_refuse_late(host);
     return host->delivering || host->starting ? EVHOST_ARG : EVHOST_OK;
 }
 

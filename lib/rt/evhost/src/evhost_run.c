@@ -206,9 +206,10 @@ static void allow_search(evhost *host, uint64_t cost, uint64_t times) {
     host->search = (evlink_allowance){.left = left, .record_cost = EVHOST_FOLD_RECORD_COST, .byte_cost = EVHOST_FOLD_BYTE_COST};
 }
 
-static evhost_rc may_run(const evhost *host) {
+static evhost_rc may_run(evhost *host) {
     if (host == NULL) return EVHOST_ARG;
     if (!host->open) return EVHOST_NOT_OPEN;
+    if (host->sealed) return evhost_refuse_late(host);
     return host->delivering || host->starting ? EVHOST_ARG : EVHOST_OK;
 }
 

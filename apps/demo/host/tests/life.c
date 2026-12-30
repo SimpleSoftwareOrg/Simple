@@ -1,6 +1,7 @@
 #include "apps/demo/host/tests/life.h"
 
 #include <arpa/inet.h>
+#include <errno.h>
 #include <fcntl.h>
 #include <signal.h>
 #include <stdio.h>
@@ -19,8 +20,15 @@
 extern int32_t usleep(uint32_t micros);
 extern int32_t kill(pid_t process, int32_t signal_number);
 
-enum { LIFE_PATH = 1500, LIFE_SAID = 65536, LIFE_WORDS = 12, LIFE_REQUEST = 4096, LIFE_TRIES = 400, LIFE_PAUSE_US = 10000, LIFE_WAIT_S = 8 };
-enum { LIFE_FILE = 4194304 };
+enum { LIFE_PATH = 1500, LIFE_SAID = 65536, LIFE_WORDS = 12, LIFE_REQUEST = 4096, LIFE_PAUSE_US = 10000 };
+enum { LIFE_FILE = 4194304, LIFE_STATUS = 512, LIFE_IDLE_LOOKS = 400, LIFE_IDLE_ANSWER_LOOKS = 800 };
+
+typedef struct patience {
+    uint64_t worked;
+    uint32_t idle;
+    uint32_t most;
+} patience;
+
 
 static const char TOKEN[] = "made-up-credential-for-tests-0001";
 const char life_hello[] = "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-03-26\","
@@ -169,12 +177,43 @@ void life_pause(uint32_t micros) {
     if (usleep(micros) != 0) return;
 }
 
+static bool at_work(uint64_t *worked) {
+    static char path[LIFE_STATUS];
+    static char text[LIFE_STATUS];
+    unsigned long long user = 0;
+    unsigned long long system = 0;
+    char state = 'X';
+    const char *rest_of_it;
+    FILE *file;
+    (void)snprintf(path, sizeof path, "/proc/%d/stat", process);
+    file = fopen(path, "rb");
+    if (file == NULL) return false;
+    memset(text, 0, sizeof text);
+    if (fread(text, 1, sizeof text - 1u, file) == 0) text[0] = '\0';
+    (void)fclose(file);
+    rest_of_it = strrchr(text, ')');
+    if (rest_of_it == NULL) return false;
+    if (sscanf(rest_of_it, ") %c %*d %*d %*d %*d %*d %*u %*u %*u %*u %*u %llu %llu", &state, &user, &system) != 3) return false;
+    *worked = user + system;
+    return state != 'S' && state != 'Z' && state != 'X';
+}
+
+/* Waiting ends when the program does nothing for as many looks, not after a time: a slow computer is no fault of the program. */
+static bool still_waits(patience *waited) {
+    uint64_t worked = waited->worked;
+    const bool works = at_work(&worked) || worked != waited->worked;
+    waited->worked = worked;
+    waited->idle = works ? 0 : waited->idle + 1u;
+    return waited->idle < waited->most;
+}
+
 bool life_said(const char *text) {
-    for (uint32_t attempt = 0; attempt < LIFE_TRIES; attempt++) {
-        if (strstr(life_words(), text) != NULL) return true;
+    patience waited = {.most = LIFE_IDLE_LOOKS};
+    while (strstr(life_words(), text) == NULL) {
+        if (!still_waits(&waited)) return false;
         life_pause(LIFE_PAUSE_US);
     }
-    return false;
+    return true;
 }
 
 static bool has_ended(void) {
@@ -187,7 +226,8 @@ static bool has_ended(void) {
 }
 
 bool life_serves(void) {
-    for (uint32_t attempt = 0; attempt < LIFE_TRIES; attempt++) {
+    patience waited = {.most = LIFE_IDLE_LOOKS};
+    while (still_waits(&waited)) {
         const bool ended = has_ended();
         if (strstr(life_words(), "\nready\n") != NULL) return true;
         if (ended) return false;
@@ -205,7 +245,7 @@ static int32_t write_request(const char *body) {
 
 static int32_t connected(void) {
     struct sockaddr place = here(port);
-    struct timeval limit = {.tv_sec = LIFE_WAIT_S};
+    struct timeval limit = {.tv_usec = LIFE_PAUSE_US};
     int32_t client = socket(AF_INET, SOCK_STREAM, 0);
     if (client < 0) return -1;
     (void)setsockopt(client, SOL_SOCKET, SO_RCVTIMEO, &limit, sizeof limit);
@@ -238,12 +278,22 @@ bool life_send_rest(int32_t client) {
     return sent(client, rest, strlen(rest));
 }
 
+static ssize_t received(int32_t client, char *into, size_t room) {
+    patience waited = {.most = LIFE_IDLE_ANSWER_LOOKS};
+    ssize_t taken;
+    do {
+        errno = 0;
+        taken = recv(client, into, room, 0);
+    } while (taken < 0 && (errno == EAGAIN || errno == EINTR) && still_waits(&waited));
+    return taken;
+}
+
 bool life_answer_of(int32_t client, life_answer *answer) {
     ssize_t taken = 1;
     memset(answer, 0, sizeof *answer);
     if (client < 0) return false;
     while (taken > 0 && answer->length + 1u < sizeof answer->text) {
-        taken = recv(client, answer->text + answer->length, sizeof answer->text - 1u - answer->length, 0);
+        taken = received(client, answer->text + answer->length, sizeof answer->text - 1u - answer->length);
         if (taken > 0) answer->length += (size_t)taken;
     }
     (void)close(client);
@@ -255,7 +305,8 @@ bool life_ask(const char *body, life_answer *answer) {
 }
 
 static void wait_for_the_end(void) {
-    for (uint32_t attempt = 0; attempt < LIFE_TRIES && !has_ended(); attempt++) life_pause(LIFE_PAUSE_US);
+    patience waited = {.most = LIFE_IDLE_LOOKS};
+    while (!has_ended() && still_waits(&waited)) life_pause(LIFE_PAUSE_US);
 }
 
 int32_t life_ended(void) {

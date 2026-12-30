@@ -269,7 +269,9 @@ is folded from the first event with the new wiring. Nothing calls it in producti
 evhost_config config = config_of_the_new_version;                 /* application, states, memory, tables, head_rows of its own */
 evhost_beside_open(&beside, &host, &config);                      /* beside the open host, same files and name */
 evhost_beside_turn(&beside, EVHOST_TURN_COST, &behind);           /* again and again between two runs; behind.bytes: what is left */
-evhost_close(&host);                                              /* drained by the caller; its last groups are written here */
+evhost_hurry(&host, true);                                        /* what waits for the next group is due, until evhost_has_input is false */
+if (!evhost_seal(&host)) return;                                  /* something still waits in it: run on and try again later */
+evhost_close(&host);                                              /* writes nothing any more */
 config.resume = &beside;
 if (evhost_open(&host, &config, &report) == EVHOST_PLACE) {       /* folds the rest, then goes on as any open */
     config.resume = NULL;                                         /* does not fit: nothing was written, fold everything */
@@ -292,8 +294,11 @@ configuration has no `head_rows`, and that is not in the estimate: give the new 
 
 **The last piece.** What the serving host wrote since the last turn is folded by the open itself, or by one more turn with `UINT64_MAX`.
 One `evhost_run` writes one group. So with a turn after every run that reaches `behind.bytes == 0`, the piece is what the caller writes
-after that turn: at most (`group_max` + 40) bytes for each run of the drain, and at most 64 runs in `evhost_close` when an input waits
-(`wait_kinds`). In practice it is a few records.
+after that turn: at most (`group_max` + 40) bytes for each run of the drain. In practice it is a few records.
+
+**The seal.** `evhost_close` alone writes what still waits (`wait_kinds`). Who has noted the end of the file for a way back cannot use that. `evhost_hurry` lets the
+next runs write it, and `evhost_seal` succeeds only when no inbox, no wait and no search holds anything. A sealed host refuses `evhost_push`, `evhost_run` and
+`evhost_swap` with `EVHOST_SEALED`, `evhost_written_late` says that somebody tried, and `evhost_close` writes nothing. `evhost_unseal` lets it go on.
 
 **What the open takes over**, and why nothing is missing. "Same" means: the same value as after a full fold of the same file.
 
@@ -318,7 +323,8 @@ the open read the file up to the next record for this target, in pieces of `EVHO
 `EVHOST_LINKS` while a record of a newer route waits. Keep `beside.reader.place` and the digest of the new version (`evhost_left`) before it is opened. As long as nobody was answered,
 `evhost_put_back(&config, &left)` on the closed file puts everything behind that place into `<file>.cut` (`rawfile_set_aside`) and cuts the event file back, so
 the version before finds the file as it left it. It reads only what stands behind the place. Whether somebody was answered only the caller knows.
-A second call does nothing. It cuts only what begins with a start of that version: an OPEN group, and behind it a group whose first record is the `rt.version` with that digest.
+A second call does nothing. Groups before the first OPEN group were written by the version before, which held the lock: they stay, and without an OPEN group nothing is cut.
+From the first OPEN group on it cuts only a start of the new version: behind it stands a group whose first record is the `rt.version` with that digest.
 Otherwise `EVHOST_STRANGER` and nothing is cut, because then somebody else wrote there and may have been answered. `EVHOST_PLACE`: the place is not in this file, nothing is cut. `EVHOST_UNSAVED`: the side file is full or cannot be written, nothing is cut.
 
 **What is checked.** For the fold: the serving host is open; same `files`, same name, same file value (`EVHOST_ARG`, `EVHOST_PLACE`);

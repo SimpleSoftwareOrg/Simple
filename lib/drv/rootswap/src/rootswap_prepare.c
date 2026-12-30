@@ -67,9 +67,16 @@ void rootswap_forget(rootswap *swap, rootswap_ended ended) {
     memset(&swap->heard, 0, sizeof swap->heard);
 }
 
+void rootswap_shut(rootswap *swap, bool shut) {
+    root_memory *memory = swap->running.memory;
+    drvloop_shut(&memory->loop, shut);
+    evhost_hurry(&memory->host, shut);
+    if (!shut) evhost_unseal(&memory->host);
+}
+
 void rootswap_refuse(rootswap *swap, bool wanted) {
     drvloop_hurry(&swap->running.memory->loop, false);
-    drvloop_shut(&swap->running.memory->loop, false);
+    rootswap_shut(swap, false);
     rootswap_forget(swap, (rootswap_ended){.end = ROOTSWAP_REFUSED, .wanted = wanted, .sentence = swap->heard.text});
 }
 
