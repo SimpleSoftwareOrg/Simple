@@ -44,7 +44,7 @@ void recipes_ask_missing(const recipes_ask_run *run) {
     recipes_ask_nights nights;
     recipes_ask_unsold unsold = {.run = run, .nights = &nights};
     if (!recipes_ask_read_nights(run, &nights)) {
-        (void)recipes_ask_refused(run);
+        recipes_ask_say_failure(run);
         return;
     }
     if (!recipes_ask_drained(run, &nights)) return;
