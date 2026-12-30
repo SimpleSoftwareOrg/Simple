@@ -77,7 +77,7 @@ static int64_t growth_over(int64_t begins) { return begins / GROWTH_OF_BEGINS * 
 
 static int64_t growth_begins(int64_t usual) { return usual / GROWTH_USUAL_PARTS * GROWTH_BEGINS_PARTS; }
 
-static int64_t growth_limit(const watchbook_state *book) {
+static int64_t growth_kept(const watchbook_state *book) {
     for (uint32_t back = 0; back < book->past_count; back++) {
         const watchbook_row *row = watchbook_past_at(book, back);
         if (row == NULL) break;
@@ -87,12 +87,23 @@ static int64_t growth_limit(const watchbook_state *book) {
     return WATCHRULES_GROWTH_BEGINS_BYTES;
 }
 
+static int64_t growth_limit(const watchbook_state *book, watchrules_figure usual) {
+    const int64_t kept = growth_kept(book);
+    const int64_t seen = figure_known(usual) ? growth_begins(usual.value) : 0;
+    const int64_t least = seen > WATCHRULES_GROWTH_BEGINS_BYTES ? seen : WATCHRULES_GROWTH_BEGINS_BYTES;
+    return kept < least ? kept : least;
+}
+
+static bool growth_usual(const watchbook_row *row, const watchrules_figures *figures, int64_t over) {
+    return row != NULL && open_seconds(row, figures->now_us) >= WATCHRULES_GROWTH_USUAL_S && at_least(figures->grown_usual, over).holds;
+}
+
 static rule_judged judge_growth(const watchbook_state *book, const watchrules_figures *figures) {
     const watchbook_row *row = watchbook_find(book, NOTIFY_WATCH_GROWTH, (core_str_t){NULL, 0});
-    const int64_t begins = row == NULL ? growth_limit(book) : row->limit;
+    const int64_t begins = row == NULL ? growth_limit(book, figures->grown_usual) : row->limit;
     rule_judged judged = {.begins = above(figures->grown_today, begins), .over = below(figures->grown_yesterday, growth_over(begins))};
-    if (row != NULL && open_seconds(row, figures->now_us) >= WATCHRULES_GROWTH_USUAL_S && figure_known(figures->grown_yesterday) && !judged.over.holds) {
-        judged.over = (rule_side){.value = figures->grown_yesterday.value, .limit = growth_begins(figures->grown_yesterday.value), .holds = true};
+    if (!judged.over.holds && growth_usual(row, figures, growth_over(begins))) {
+        judged.over = (rule_side){.value = figures->grown_usual.value, .limit = growth_begins(figures->grown_usual.value), .holds = true};
         judged.begins.holds = false;
     }
     judged.over.holds = judged.over.holds && figure_known(figures->grown_today);

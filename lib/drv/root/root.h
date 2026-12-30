@@ -12,6 +12,7 @@
 #include "lib/drv/rootsetup/rootkeypage.h"
 #include "lib/drv/rootsetup/rootkeystore.h"
 #include "lib/drv/rootsetup/rootsetting.h"
+#include "lib/drv/rootsetup/rootwatch.h"
 #include "lib/rt/evhost/evhost.h"
 
 typedef struct root_binding {
@@ -52,6 +53,7 @@ typedef struct root_config {
     const root_key_page *key_page;
     const root_key_store *key_store;
     const root_club_page *club_page;
+    const root_watch_plan *watch;
     const char *const *identifiers;
     const char *application;
     uint16_t identifier_count;

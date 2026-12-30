@@ -11,7 +11,7 @@
 #include "systems/money/shared/money_invoices/money_invoices.h"
 #include "systems/money/shared/money_ledger_shared/money_ledger_shared.h"
 #include "systems/money/shared/money_sales_shared/money_sales_shared.h"
-#include "tools/fill/fill.h"
+#include "tools/fill/fill_tables.h"
 
 static const fill_table tables[] = {
     {"money", "money.costs", "line", sizeof(costs_book), offsetof(costs_book, line),
