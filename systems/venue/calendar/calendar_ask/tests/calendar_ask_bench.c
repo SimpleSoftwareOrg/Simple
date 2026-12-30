@@ -57,7 +57,7 @@ const venue_calendar_calendar *ask_bench_calendar(void) {
     return &calendar_state.calendar;
 }
 
-evtest_rc ask_bench_fold(uint16_t kind, const void *bytes, uint32_t length, bool stored) {
+evtest_rc calendar_ask_bench_fold(uint16_t kind, const void *bytes, uint32_t length, bool stored) {
     evtest_event event = {.kind = kind, .len = length, .payload = bytes, .time_us = 900, .stored = stored};
     return evtest_kit_fold(&kit, &event);
 }
