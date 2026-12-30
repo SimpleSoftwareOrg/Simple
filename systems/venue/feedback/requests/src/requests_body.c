@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/venue/feedback/requests/src/requests_glue.h"
 
 static void requests_copy(char *place, const unsigned char *bytes, uint32_t count) {
@@ -31,8 +32,7 @@ static void requests_shift_later(requests_book *book, uint32_t index, uint32_t f
     for (uint32_t later = index + 1u; later < known; later++) {
         int64_t moved = (int64_t)book->request[later].body_at + added - freed;
         if (moved < 0) moved = 0;
-        if (moved > REQUESTS_BODY_POOL_BYTES) moved = REQUESTS_BODY_POOL_BYTES;
-        book->request[later].body_at = (uint32_t)moved;
+        book->request[later].body_at = core_at_most_u32((uint64_t)moved, REQUESTS_BODY_POOL_BYTES);
     }
 }
 

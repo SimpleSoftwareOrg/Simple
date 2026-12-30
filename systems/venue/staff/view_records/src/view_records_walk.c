@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/staff/view_records/src/view_records_glue.h"
 
@@ -52,7 +53,7 @@ size_t view_records_collect(const view_records_subject *subject, uint32_t person
     for (size_t index = 0; index < found && index < VIEW_RECORDS_MINE_CAP; index++) {
         int64_t start = scratch->mine[index].shift.start_utc;
         if (start < from_utc || start >= to_utc) continue;
-        view_records_insert(scratch, kept, (uint16_t)index);
+        view_records_insert(scratch, kept, core_at_most_u16(index, UINT16_MAX));
         kept++;
     }
     return kept;
