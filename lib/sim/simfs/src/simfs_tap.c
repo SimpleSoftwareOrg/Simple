@@ -61,6 +61,11 @@ static ports_kfs_err_t tap_list(void *context, core_str_t after, ports_kfs_diren
     simfs_tap *tap = context;
     tap->lists++;
     if (tap->fail_lists) return PORTS_KFS_E_IO;
+    if (tap->empty_more) {
+        *count = 0;
+        *more = true;
+        return PORTS_KFS_OK;
+    }
     if (should_fail(tap, SIMFS_TAP_LIST, 0, false)) return PORTS_KFS_E_IO;
     return tap->base.ops->list(tap->base.ctx, after, out, capacity, count, more);
 }

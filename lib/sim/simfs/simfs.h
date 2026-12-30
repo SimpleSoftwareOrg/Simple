@@ -201,6 +201,7 @@ typedef struct simfs_tap {
     bool probe_only;
     bool fail_lists;
     bool fail_removes;
+    bool empty_more;
     bool hit;
 } simfs_tap;
 
