@@ -1,0 +1,4 @@
+[module."//apps/club/clubd/figures:figures"]
+callbacks = [
+    "clubd_figures_ask.title",
+]

@@ -51,7 +51,8 @@ or a CI file (but those below), when a changed file belongs to no changed target
 Documentation that no target reads, the files of `.github/ci/checks-only.txt` (a line is a file or a pattern) and the two tables of measured
 seconds (`fuzz-seconds.tsv`, `timings.tsv`) select nothing: only the `checks` jobs run. Three things hold that such a file cannot change a result.
 `.github/ci/checks-only-test.sh` in `checks` asks for every file behind every line, on every run, that no target owns it and no source file
-and no other job names it. `select.sh` itself runs everything when a BUCK or source file names a changed one. And every `test` and `fuzz` job
+and no other job names it. For a pattern it asks more: one that ends in a whole name (`**/callbacks.toml`) is refused when a source file says that name, which a
+reader that puts the path together must do; any other when one names a folder of its files. `select.sh` itself runs everything when a BUCK or source file names a changed one. And every `test` and `fuzz` job
 takes these files out of its checkout before it builds (`.github/ci/checks-only-away.sh`), so a test that reads one, undeclared and
 unnoticed, fails. The tables only divide the work over the jobs: `fuzz-test.sh`, `timings-test.sh` and `width-test.sh` hold that each target or package stays
 in exactly one job, whatever stands in them (and by the seconds a fuzz smoke may make fewer tries, never under 4000: "Fewer tries", below). A file that a target reads does not go onto the list: declare it as an input of that target.

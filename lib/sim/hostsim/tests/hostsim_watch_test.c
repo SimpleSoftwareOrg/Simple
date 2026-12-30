@@ -174,6 +174,16 @@ static void t_a_program_without_a_plan_says_so(ctest_t *test) {
     CHECK(test, ended());
 }
 
+static void t_a_day_that_cannot_be_read_is_said_once(ctest_t *test) {
+    static const char SAID[] = "the request times of a day cannot be read, until then only full tables raise an alarm: times-2027-01-14.rows";
+    CHECK(test, prepared(true) && times_kit_unreadable("times-2027-01-14.rows"));
+    CHECK_EQ_I64(test, hostsim_start(&j1_sim), HOSTSIM_RUNNING);
+    CHECK(test, run(MINUTES * MINUTE_MS));
+    CHECK(test, looks > 1 && !known_seen);
+    CHECK_EQ_U64(test, hostsim_said(&j1_sim, SAID), 1);
+    CHECK(test, ended());
+}
+
 static void t_every_event_of_one_look_is_kept_at_once(ctest_t *test) {
     const uint32_t before = kept_after_saying(0, 0);
     CHECK(test, before < UINT32_MAX);
@@ -221,6 +231,7 @@ CTEST_SUITE("hostsim_watch",
             {"a_plan_that_needs_more_room_does_not_start", t_a_plan_that_needs_more_room_does_not_start},
             {"a_plan_whose_state_is_not_there_does_not_start", t_a_plan_whose_state_is_not_there_does_not_start},
             {"a_program_without_a_plan_says_so", t_a_program_without_a_plan_says_so},
+            {"a_day_that_cannot_be_read_is_said_once", t_a_day_that_cannot_be_read_is_said_once},
             {"a_write_of_the_times_takes_no_look_away", t_a_write_of_the_times_takes_no_look_away},
             {"a_new_application_finds_the_room_empty", t_a_new_application_finds_the_room_empty},
             {"every_event_of_one_look_is_kept_at_once", t_every_event_of_one_look_is_kept_at_once},

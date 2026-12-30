@@ -40,7 +40,7 @@ c_library(
 c_test(
     name = "supply_report_restock_test",
     srcs = ["tests/supply_report_restock_test.c"],
-    deps = [":bench"],
+    deps = [":bench", "//systems/trade/supply/supply_keep:kit"],
 )
 
 c_test(

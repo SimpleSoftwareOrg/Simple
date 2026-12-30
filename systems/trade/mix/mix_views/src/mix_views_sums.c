@@ -83,6 +83,7 @@ static void put_gap(rows *builder, const mix_views_totals *totals) {
 
 static void put_left_out(rows *builder, const mix_views_totals *totals) {
     mix_views_put_gone(builder, totals->lines_gone);
+    mix_views_put_more(builder, totals->lines_more);
     mix_views_put_paid_only(builder, totals->paid_only);
 }
 
