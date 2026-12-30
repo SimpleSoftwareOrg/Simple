@@ -11,11 +11,11 @@ supply_book *kit_book(void) {
     return &state.book;
 }
 
-void kit_reset(void) {
+void supply_keep_kit_reset(void) {
     memset(&state, 0, sizeof state);
 }
 
-void kit_fold(uint16_t kind, const void *bytes, uint32_t length) {
+void supply_keep_kit_fold(uint16_t kind, const void *bytes, uint32_t length) {
     const ev_selector *selector = &supply_keep_module.selectors[0];
     ev_head head = {.len = length, .kind = kind, .seq = 1};
     for (uint32_t index = 0; index < selector->fold_count; index++) {
@@ -33,7 +33,7 @@ void kit_supplier(const char *eik, const char *name) {
     memset(&event, 0, sizeof event);
     put_text(event.eik, sizeof event.eik, eik);
     put_text(event.name, sizeof event.name, name);
-    kit_fold(SUPPLY_SUPPLIER_SET, &event, sizeof event);
+    supply_keep_kit_fold(SUPPLY_SUPPLIER_SET, &event, sizeof event);
 }
 
 void kit_article_set(const kit_article *article) {
@@ -45,7 +45,7 @@ void kit_article_set(const kit_article *article) {
     event.unit = article->unit;
     event.pack_milli = article->pack_milli;
     event.stock = 7;
-    kit_fold(SUPPLY_ARTICLE_SET, &event, sizeof event);
+    supply_keep_kit_fold(SUPPLY_ARTICLE_SET, &event, sizeof event);
 }
 
 void kit_prices(const char *eik, int32_t effective, const kit_row *rows, uint8_t count) {
@@ -58,10 +58,10 @@ void kit_prices(const char *eik, int32_t effective, const kit_row *rows, uint8_t
         put_text(row.code, sizeof row.code, rows[index].code);
         memcpy(payload + sizeof event + index * sizeof row, &row, sizeof row);
     }
-    kit_fold(SUPPLY_PRICES_SET, payload, (sizeof event + count * sizeof(supply_price_row)) & UINT32_MAX);
+    supply_keep_kit_fold(SUPPLY_PRICES_SET, payload, (sizeof event + count * sizeof(supply_price_row)) & UINT32_MAX);
 }
 
-void kit_lines(const char *eik, int32_t issued, const kit_line *lines, uint8_t count) {
+void supply_keep_kit_lines(const char *eik, int32_t issued, const kit_line *lines, uint8_t count) {
     invoices_lines_set event = {.invoice = 3, .parts = 1, .count = count, .issued = issued};
     memset(payload, 0, sizeof payload);
     put_text(event.eik, sizeof event.eik, eik);
@@ -73,7 +73,7 @@ void kit_lines(const char *eik, int32_t issued, const kit_line *lines, uint8_t c
         put_text(line.name, sizeof line.name, "Line");
         memcpy(payload + sizeof event + index * sizeof line, &line, sizeof line);
     }
-    kit_fold(TRADE_FOREIGN_INVOICES_LINES_SET, payload, (sizeof event + count * sizeof(invoices_line)) & UINT32_MAX);
+    supply_keep_kit_fold(TRADE_FOREIGN_INVOICES_LINES_SET, payload, (sizeof event + count * sizeof(invoices_line)) & UINT32_MAX);
 }
 
 const supply_article *kit_find(const char *eik, const char *code) {
