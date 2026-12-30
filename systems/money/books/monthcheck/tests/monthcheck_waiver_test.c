@@ -241,6 +241,17 @@ static void t_a_waived_journal_device_does_not_silence_the_till_beside_it(ctest_
     CHECK(test, fiscal_state_is(MONTHCHECK_WAIVED));
 }
 
+static void t_a_waiver_of_a_till_no_longer_in_use_silences_nothing(ctest_t *test) {
+    books_fiscal_device_set second;
+    CHECK(test, world_clean_month() && bar_report(BOOKS_REPORT_PAYMENTS, payments_500_over));
+    CHECK(test, world_device(BOOKS_REGISTER_BAR, BOOKS_MIRROR_POS, "2026-01-01") == 2);
+    second = world_now()->fiscal.book.devices[1];
+    second.to_day = world_day("2026-10-31");
+    CHECK(test, world_fold(WORLD_TO_FISCAL, BOOKS_FISCAL_DEVICE_SET, &second, sizeof second));
+    CHECK(test, waive(2, BOOKS_REPORT_BOTH));
+    CHECK(test, receipts_differ(BOOKS_REGISTER_BAR, 50000));
+}
+
 static bool closed_and_unchanged(int64_t cents) {
     return receipts_differ(BOOKS_REGISTER_BAR, cents) && list.closed == 1 && list.changed == 0;
 }
@@ -315,6 +326,8 @@ CTEST_SUITE("monthcheck_waiver",
              t_a_missing_report_nobody_waived_is_named_before_the_comparison},
             {"a_waived_journal_device_does_not_silence_the_till_beside_it",
              t_a_waived_journal_device_does_not_silence_the_till_beside_it},
+            {"a_waiver_of_a_till_no_longer_in_use_silences_nothing",
+             t_a_waiver_of_a_till_no_longer_in_use_silences_nothing},
             {"a_closed_month_stays_closed_and_shows_the_difference",
              t_a_closed_month_stays_closed_and_shows_the_difference},
             {"receipts_are_compared_from_february_2026", t_receipts_are_compared_from_february_2026},
