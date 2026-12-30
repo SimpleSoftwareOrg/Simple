@@ -399,7 +399,6 @@
 1	5	parameter-count	//lib/fmt/hmac:hmac	lib/fmt/hmac/src/hmac.c	sha256_cat	{"limit":4}
 1	6	parameter-count	//lib/fmt/hmac:rfc4231_test	lib/fmt/hmac/tests/rfc4231_test.c	expect	{"limit":4}
 1	6	parameter-count	//lib/fmt/jsonrpc:jsonrpc	lib/fmt/jsonrpc/src/jsonrpc.c	jsonrpc_error	{"limit":4}
-1	5	parameter-count	//lib/fmt/jtok:jtok	lib/fmt/jtok/src/jtok.c	jtok_literal	{"limit":4}
 1	5	parameter-count	//lib/io/httpsx:deadline_test	lib/io/httpsx/tests/kit_net.c	net_resolve	{"limit":4}
 1	6	parameter-count	//lib/io/httpsx:httpsx	lib/io/httpsx/src/httpsx.c	httpsx_exchange	{"limit":4}
 1	5	parameter-count	//lib/io/osal:osal	lib/io/osal/src/osal.c	create_on	{"limit":4}

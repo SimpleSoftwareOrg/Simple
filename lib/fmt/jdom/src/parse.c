@@ -86,7 +86,7 @@ static json_err_t read_str(json_parser_t *p, core_str_t *out) {
 static json_err_t literal(json_parser_t *p, const char *rest, size_t len) {
     jtok_rest_t r = {rest, len};
     jtok_lit_result_t res = {p->i, p->err};
-    bool ok = jtok_literal(p->s, p->n, p->i + 1, r, &res);
+    bool ok = jtok_literal((jtok_span_t){p->s, p->n}, p->i + 1, r, &res);
     p->i = res.end;
     p->err = res.err;
     return ok ? JSON_OK : JSON_E_SYNTAX;
