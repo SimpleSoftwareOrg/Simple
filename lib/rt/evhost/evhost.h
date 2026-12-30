@@ -84,7 +84,7 @@ typedef struct evhost_code {
     uint16_t form;
 } evhost_code;
 
-enum { EVHOST_FOLD_RECORD_COST = 3000, EVHOST_FOLD_BYTE_COST = 3, EVHOST_TURN_COST = 40000000 };
+enum { EVHOST_FOLD_RECORD_COST = 3000, EVHOST_FOLD_BYTE_COST = 3, EVHOST_TURN_COST = 8000000 };
 
 typedef struct evhost_beside evhost_beside;
 
