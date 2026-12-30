@@ -241,6 +241,82 @@ static void t_media_hooks_and_the_key_page_need_keys_in_every_mode(ctest_t *test
     }
 }
 
+static bool reaches_folding(void) {
+    while (rootswap_one.step < ROOTSWAP_FOLDING) {
+        if (swap_kit_turns(1) != ROOT_GOING) return false;
+    }
+    return true;
+}
+
+static bool opens_pages(bool on_running, bool on_other) {
+    if (on_running) rootswap_one.running.memory->pages.port = 1;
+    if (!on_other) return true;
+    if (!reaches_folding()) return false;
+    rootswap_one.other.memory->pages.port = 1;
+    return true;
+}
+
+static bool page_goes_on_without_keys(bool on_running, bool on_other) {
+    if (!serves_and_falls_silent("ACCESS_MODE=log\n") || !opens_pages(on_running, on_other)) return false;
+    if (swap_kit_turns_until(1) != ROOT_GOING || swap_kit.end != ROOTSWAP_SWITCHED || swap_kit_running() != 1) return false;
+    if (strcmp(swap_kit.sentence, UNPROVEN) != 0 || fx_said_count(UNPROVEN) != 1) return false;
+    if (fx_exchanges != 2 || swap_kit_keys() != 0) return false;
+    return !is_at_hand(rootswap_one.signin.wire.host, rootswap_one.signin.path_written);
+}
+
+static void t_a_page_port_in_log_mode_goes_on_after_one_ask(ctest_t *test) {
+    CHECK(test, page_goes_on_without_keys(true, false));
+    CHECK(test, page_goes_on_without_keys(false, true));
+    CHECK(test, page_goes_on_without_keys(true, true));
+}
+
+static bool strict_page_waits(const char *first_mode, const char *second_mode) {
+    if (!serves_and_falls_silent(first_mode) || !has_settings(second_mode)) return false;
+    return opens_pages(true, true) && is_kept_waiting();
+}
+
+static void t_a_page_port_in_strict_mode_waits_for_keys(ctest_t *test) {
+    CHECK(test, strict_page_waits("", ""));
+    CHECK(test, strict_page_waits("ACCESS_MODE=enforce\n", "ACCESS_MODE=enforce\n"));
+    CHECK(test, strict_page_waits("ACCESS_MODE=enforce\n", "ACCESS_MODE=log\n"));
+    CHECK(test, strict_page_waits("ACCESS_MODE=log\n", "ACCESS_MODE=enforce\n"));
+}
+
+static void t_a_page_port_on_the_way_back_in_log_mode_goes_on(ctest_t *test) {
+    CHECK(test, serves_and_falls_silent("ACCESS_MODE=log\n") && opens_pages(true, true));
+    swap_kit.settles_that_fail = 1;
+    CHECK(test, swap_kit_turns_until(1) == ROOT_GOING && swap_kit.end == ROOTSWAP_BACK && swap_kit_running() == 0);
+    CHECK(test, fx_exchanges == 2 && swap_kit_keys() == 0);
+}
+
+static bool reaches_returning(void) {
+    for (uint32_t turn = 0; turn < SWAP_KIT_TURNS && rootswap_one.step != ROOTSWAP_RETURNING; turn++) {
+        if (rootswap_one.step == ROOTSWAP_OPENING) simclock_advance(&fx_clock, ROOTSWAP_READY_MS);
+        if (swap_kit_turns(1) != ROOT_GOING) return false;
+    }
+    return rootswap_one.step == ROOTSWAP_RETURNING;
+}
+
+static void t_a_page_port_on_the_way_back_in_strict_mode_waits_for_keys(ctest_t *test) {
+    uint64_t deadline;
+    CHECK(test, serves_with_keys() && opens_pages(true, true));
+    fx_requests = 0;
+    CHECK(test, reaches_returning() && rootswap_signin_misses(&rootswap_one));
+    deadline = rootswap_one.until_ms;
+    CHECK(test, deadline == rootswap_now(&rootswap_one) + ROOTSWAP_READY_MS && fx_said_count("has no sign-in keys yet") == 0);
+    while (rootswap_one.step == ROOTSWAP_RETURNING && swap_kit_turns(1) == ROOT_GOING) continue;
+    CHECK(test, rootswap_now(&rootswap_one) >= deadline && rootswap_one.step == ROOTSWAP_ANSWERING &&
+                fx_said_error("the application before has no sign-in keys yet; who asks now may be refused"));
+}
+
+static void t_a_page_port_on_the_way_back_in_strict_mode_holds_keys(ctest_t *test) {
+    CHECK(test, serves_with_keys() && opens_pages(true, true));
+    swap_kit.settles_that_fail = 1;
+    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_GOING);
+    CHECK(test, swap_kit.end == ROOTSWAP_BACK && swap_kit_running() == 0);
+    CHECK(test, swap_kit_keys() == 1 && fx_exchanges == 2 && fx_said_count("has no sign-in keys") == 0);
+}
+
 CTEST_SUITE("rootswap_signin",
             {"the_new_one_holds_its_keys_before_requests_are_read", t_the_new_one_holds_its_keys_before_requests_are_read},
             {"on_the_way_back_the_old_one_holds_its_keys_too", t_on_the_way_back_the_old_one_holds_its_keys_too},
@@ -254,4 +330,9 @@ CTEST_SUITE("rootswap_signin",
             {"the_way_back_does_not_wait_for_keys_nobody_needs", t_the_way_back_does_not_wait_for_keys_nobody_needs},
             {"only_the_word_log_in_both_settings_goes_on", t_only_the_word_log_in_both_settings_goes_on},
             {"a_mode_nobody_knows_is_refused", t_a_mode_nobody_knows_is_refused},
-            {"media_hooks_and_the_key_page_need_keys_in_every_mode", t_media_hooks_and_the_key_page_need_keys_in_every_mode})
+            {"media_hooks_and_the_key_page_need_keys_in_every_mode", t_media_hooks_and_the_key_page_need_keys_in_every_mode},
+            {"a_page_port_in_log_mode_goes_on_after_one_ask", t_a_page_port_in_log_mode_goes_on_after_one_ask},
+            {"a_page_port_in_strict_mode_waits_for_keys", t_a_page_port_in_strict_mode_waits_for_keys},
+            {"a_page_port_on_the_way_back_in_log_mode_goes_on", t_a_page_port_on_the_way_back_in_log_mode_goes_on},
+            {"a_page_port_on_the_way_back_in_strict_mode_waits_for_keys", t_a_page_port_on_the_way_back_in_strict_mode_waits_for_keys},
+            {"a_page_port_on_the_way_back_in_strict_mode_holds_keys", t_a_page_port_on_the_way_back_in_strict_mode_holds_keys})

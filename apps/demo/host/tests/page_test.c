@@ -40,20 +40,31 @@ static bool writes(int32_t client, const char *bytes, size_t size) {
     return client >= 0 && send(client, bytes, size, 0) == (ssize_t)size;
 }
 
+static bool empty_503(void) {
+    static const char EMPTY[] = "\r\n\r\n{}";
+    const size_t need = sizeof EMPTY - 1u;
+    if (strncmp(answer.text, NO_KEYS_YET, sizeof NO_KEYS_YET - 1u) != 0 || answer.length < need) return false;
+    if (strcmp(answer.text + answer.length - need, EMPTY) != 0) return false;
+    return strstr(answer.text, "<html") == NULL && strstr(answer.text, "<!doctype") == NULL && strstr(answer.text, "demo page") == NULL;
+}
+
 static bool told_that_no_keys_are_there(int32_t client) {
-    return life_answer_of(client, &answer) && strncmp(answer.text, NO_KEYS_YET, sizeof NO_KEYS_YET - 1u) == 0;
+    return life_answer_of(client, &answer) && empty_503();
 }
 
 static bool no_address_shows_anything(void) {
-    static const char *const places[] = {"/", "/app/", "/app/in", "/press", "/look?at=/&wide=412&line=38", "/anything"};
+    static const char *const places[] = {"/", "/app/", "/app/in", "/app/000000000000/demo.js", "/files/000000000000/demo.js",
+                                         "/press", "/look?at=/&wide=412&line=38", "/anything"};
+    static const char PRESS[] = "POST /press HTTP/1.1\r\nHost: page.example.org\r\nOrigin: https://page.example.org\r\n"
+                                "Content-Type: application/json\r\nContent-Length: 2\r\n\r\n{}";
     static char asked[ACCESS_ROOM];
     for (size_t index = 0; index < sizeof places / sizeof places[0]; index++) {
         const int32_t length = snprintf(asked, sizeof asked, "GET %s HTTP/1.1\r\nHost: page.example.org\r\n\r\n", places[index]);
         const int32_t client = life_connect(page_port);
         if (length <= 0 || !writes(client, asked, (size_t)length) || !told_that_no_keys_are_there(client)) return false;
-        if (strstr(answer.text, "<html") != NULL || strstr(answer.text, "<!doctype") != NULL) return false;
     }
-    return true;
+    const int32_t client = life_connect(page_port);
+    return writes(client, PRESS, sizeof PRESS - 1u) && told_that_no_keys_are_there(client);
 }
 
 static bool page_answers(int32_t client) {
