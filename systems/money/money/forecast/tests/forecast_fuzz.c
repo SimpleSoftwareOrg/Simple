@@ -97,7 +97,7 @@ static void stored_record(reader *input) {
         model_fold_cleared(&expected, record.night);
     } else {
         require(forecast_bench_reject());
-        model_fold_rejected(&expected);
+        forecast_model_fold_rejected(&expected);
     }
 }
 

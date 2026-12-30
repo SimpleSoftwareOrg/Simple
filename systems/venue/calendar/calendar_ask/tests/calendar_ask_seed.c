@@ -24,7 +24,7 @@ bool ask_bench_brand(uint8_t brand, const char *name) {
     calendar_brand_set fixed = {.brand = brand, .name_bytes = testfit_u8(length)};
     memcpy(buffer, &fixed, sizeof fixed);
     memcpy(buffer + sizeof fixed, name, length);
-    return ask_bench_fold(CALENDAR_BRAND_SET, buffer, testfit_u32(sizeof fixed + length), false) == EVTEST_OK;
+    return calendar_ask_bench_fold(CALENDAR_BRAND_SET, buffer, testfit_u32(sizeof fixed + length), false) == EVTEST_OK;
 }
 
 bool ask_bench_series(uint32_t number, const char *name) {
@@ -34,7 +34,7 @@ bool ask_bench_series(uint32_t number, const char *name) {
     ask_bench_series_id(fixed.series_id, number);
     memcpy(buffer, &fixed, sizeof fixed);
     memcpy(buffer + sizeof fixed, name, length);
-    return ask_bench_fold(CALENDAR_SERIES_SET, buffer, testfit_u32(sizeof fixed + length), false) == EVTEST_OK;
+    return calendar_ask_bench_fold(CALENDAR_SERIES_SET, buffer, testfit_u32(sizeof fixed + length), false) == EVTEST_OK;
 }
 
 bool calendar_ask_bench_event(uint32_t number, uint32_t series) {
@@ -43,8 +43,8 @@ bool calendar_ask_bench_event(uint32_t number, uint32_t series) {
     event_id(core.event_id, number);
     event_id(link.event_id, number);
     ask_bench_series_id(link.series_id, series);
-    if (ask_bench_fold(CALENDAR_EVENT_SET, &core, sizeof core, false) != EVTEST_OK) return false;
-    return ask_bench_fold(CALENDAR_EVENT_SERIES_SET, &link, sizeof link, false) == EVTEST_OK;
+    if (calendar_ask_bench_fold(CALENDAR_EVENT_SET, &core, sizeof core, false) != EVTEST_OK) return false;
+    return calendar_ask_bench_fold(CALENDAR_EVENT_SERIES_SET, &link, sizeof link, false) == EVTEST_OK;
 }
 
 bool calendar_ask_bench_standard(void) {

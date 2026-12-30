@@ -92,7 +92,7 @@ static void t_extreme_times_are_compared_not_computed(ctest_t *test) {
     CHECK_EQ_I64(test, bench_put_event(&top), EVTEST_OK);
     CHECK(test, cal_bench_only_kind(CALENDAR_EVENT_SET));
     CHECK_EQ_I64(test, bench_put_event(&widest), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_U64(test, cal_bench_outputs(), 0);
 }
 
 static void t_a_stored_series_record_with_a_zero_id_is_never_matched(ctest_t *test) {
@@ -102,9 +102,9 @@ static void t_a_stored_series_record_with_a_zero_id_is_never_matched(ctest_t *te
     image.calendar.n_series = 1;
     CHECK(test, preset_image());
     CHECK_EQ_I64(test, bench_drop_series(0), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_U64(test, cal_bench_outputs(), 0);
     CHECK_EQ_I64(test, bench_series_gap(0, 0, CALENDAR_GAP_FROM_LOWEST | CALENDAR_GAP_TO_HIGHEST), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_U64(test, cal_bench_outputs(), 0);
 }
 
 CTEST_SUITE("cal_stored",

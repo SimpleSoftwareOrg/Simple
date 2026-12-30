@@ -53,7 +53,7 @@ __attribute__((warn_unused_result)) bool bench_figures_at(uint32_t index, sales_
 __attribute__((warn_unused_result)) bool bench_figures_follow(uint32_t index, int32_t night);
 __attribute__((warn_unused_result)) uint32_t sales_bench_count_of(uint16_t kind);
 
-__attribute__((warn_unused_result)) int64_t bench_start(int32_t night);
+__attribute__((warn_unused_result)) int64_t sales_bench_start(int32_t night);
 __attribute__((warn_unused_result)) money_sales_receipt sales_bench_receipt(const bench_given *given);
 __attribute__((warn_unused_result)) money_sales_receipt bench_sale(uint32_t receipt, int32_t night);
 __attribute__((warn_unused_result)) money_sales_receipt bench_in_state(uint32_t receipt, uint8_t status);

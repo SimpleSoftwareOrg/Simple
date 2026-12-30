@@ -7,11 +7,13 @@ typedef struct outstore_listed {
     bool more;
 } outstore_listed;
 
+static const uint32_t HALF_DIVISOR = 2u;
+
 static uint32_t find_index(const outstore_entry *entries, uint32_t start, uint32_t end, const outindex_digest *digest) {
     uint32_t left = start;
     uint32_t right = end;
     while (left < right) {
-        const uint32_t middle = left + (right - left) / 2u;
+        const uint32_t middle = left + (right - left) / HALF_DIVISOR;
         const int32_t order = memcmp(entries[middle].digest.bytes, digest->bytes, OUTINDEX_DIGEST_BYTES);
         if (order == 0) return middle;
         if (order < 0) left = middle + 1u;

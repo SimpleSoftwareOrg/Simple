@@ -323,9 +323,9 @@ const drafting_state *drafting_read_state(const ev_view *view) { return ev_view_
 
 const posting_content_state *drafting_read_content(const ev_view *view) { return ev_view_state(view, 1, sizeof(posting_content_state)); }
 
-const rules_state *drafting_read_rules(const ev_view *view) { return ev_view_state(view, 2, sizeof(rules_state)); }
+const rules_state *drafting_read_rules(const ev_view *view) { enum { row = 2 }; return ev_view_state(view, row, sizeof(rules_state)); }
 
-const posts_state *drafting_read_posts(const ev_view *view) { return ev_view_state(view, 3, sizeof(posts_state)); }
+const posts_state *drafting_read_posts(const ev_view *view) { enum { row = 3 }; return ev_view_state(view, row, sizeof(posts_state)); }
 
 unsigned char *drafting_emit_draft(ev_out *out, const editorial_draft_wanted *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, EDITORIAL_DRAFT_WANTED, EDITORIAL_DRAFT_WANTED_BYTES + tail_bytes);

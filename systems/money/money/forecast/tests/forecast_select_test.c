@@ -8,7 +8,7 @@
 static void fill_every_other_night(uint32_t nights) {
     for (uint32_t index = 0; index < nights; index++) {
         forecast_record record = bench_record(BENCH_NIGHT + 2 * (int32_t)index, 7000 + index, BENCH_MADE);
-        (void)bench_store(&record);
+        (void)forecast_bench_store(&record);
     }
 }
 

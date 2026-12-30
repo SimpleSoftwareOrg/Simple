@@ -124,7 +124,7 @@ void world_eik_of(uint32_t seed, char eik[MONTHEND_EIK_BYTES]) {
     eik[EIK_BODY] = testfit_ascii('0' + check);
 }
 
-books_monthend_marked world_key(int32_t month_first, uint8_t item, uint8_t subject, uint8_t report) {
+books_monthend_marked monthend_world_key(int32_t month_first, uint8_t item, uint8_t subject, uint8_t report) {
     books_monthend_marked key;
     memset(&key, 0, sizeof key);
     key.month_day = month_first;
@@ -135,7 +135,7 @@ books_monthend_marked world_key(int32_t month_first, uint8_t item, uint8_t subje
 }
 
 books_monthend_marked world_marked(const world_mark *mark) {
-    books_monthend_marked fact = world_key(mark->request.month_day, mark->request.item, mark->request.subject,
+    books_monthend_marked fact = monthend_world_key(mark->request.month_day, mark->request.item, mark->request.subject,
                                            mark->request.report);
     fact.action = mark->request.action;
     fact.person = mark->request.call.ticket.person;
@@ -144,6 +144,6 @@ books_monthend_marked world_marked(const world_mark *mark) {
 }
 
 const monthend_mark_row *world_held(int32_t month_first, uint8_t item, uint8_t subject, uint8_t report) {
-    books_monthend_marked key = world_key(month_first, item, subject, report);
+    books_monthend_marked key = monthend_world_key(month_first, item, subject, report);
     return monthend_mark_of(bench_months(), &key);
 }

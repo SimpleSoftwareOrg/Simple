@@ -119,7 +119,7 @@ void bench_copy(char *field, size_t bytes, const char *text) {
     memcpy(field, text, length < bytes ? length : bytes);
 }
 
-pos_put_item bench_item(uint32_t pos_id, uint32_t prev_pos_id, int32_t price_cents, uint32_t group) {
+pos_put_item items_bench_item(uint32_t pos_id, uint32_t prev_pos_id, int32_t price_cents, uint32_t group) {
     pos_put_item put = {.pos_id = pos_id, .prev_pos_id = prev_pos_id, .price_cents = price_cents,
                         .tax_group = BENCH_TAX, .unit = BENCH_UNIT};
     char inv[32];
@@ -131,7 +131,7 @@ pos_put_item bench_item(uint32_t pos_id, uint32_t prev_pos_id, int32_t price_cen
 }
 
 void items_bench_pull(uint32_t pos_id, uint32_t prev_pos_id, int32_t price_cents, uint32_t group) {
-    pos_put_item put = bench_item(pos_id, prev_pos_id, price_cents, group);
+    pos_put_item put = items_bench_item(pos_id, prev_pos_id, price_cents, group);
     rigor_require(bench_put_item(&put) == EVTEST_OK);
 }
 

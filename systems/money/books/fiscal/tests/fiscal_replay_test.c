@@ -104,7 +104,7 @@ static bool replay(void) {
 }
 
 static void t_the_session_logs_facts_and_refusals(ctest_t *test) {
-    fiscal_key key = bench_key(3, BOOKS_REPORT_PAYMENTS, bench_month("2026-10"), BOOKS_REPORT_PRINTED);
+    fiscal_key key = fiscal_bench_key(3, BOOKS_REPORT_PAYMENTS, bench_month("2026-10"), BOOKS_REPORT_PRINTED);
     CHECK(test, a_year_of_requests());
     CHECK(test, logged < LOG_CAP);
     CHECK_EQ_U64(test, live.n_devices, 3);

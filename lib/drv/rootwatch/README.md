@@ -18,5 +18,5 @@ Nothing is judged before the program knows its own version (`lib/drv/roottimes` 
 disk is short of space, and nothing at all without request times (`REQUEST_TIMES=off`). The sums are figures, so
 they never enter the event file; what was decided from them is an ordinary event (`docs/measurements.md`, R1 and R2). `sums_known` is false
 until every file of the last days was read back after a start, and while one of them cannot be read; only the rooms are judged then, and the next look
-comes in the turn in which the sums are known. A write of the times takes no look away: the sums are then one write behind the requests and still
-known, because a program so slow that it writes in every turn is the one that must be seen.
+comes in the turn in which the sums are known. A day that cannot be read is said once, with the name of its file, and again when it happens
+anew. A write of the times takes no look away: the sums are then one write behind the requests and still known, because a program so slow that it writes in every turn is the one that must be seen.

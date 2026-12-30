@@ -25,7 +25,7 @@ __attribute__((warn_unused_result)) payments_book *payments_begin(const ev_view 
 __attribute__((warn_unused_result)) uint32_t payments_place(const payments_book *book, uint32_t payment);
 __attribute__((warn_unused_result)) uint32_t payments_next_due(const payments_book *book);
 __attribute__((warn_unused_result)) bool payments_waits_for(const payments_item *item, uint16_t operation);
-__attribute__((warn_unused_result)) bool payments_send_request(ev_out *out, const ev_head *head, const outcall_go *event, const payments_item *item);
+void payments_send_request(ev_out *out, const ev_head *head, const outcall_go *event, const payments_item *item);
 __attribute__((warn_unused_result)) outcall_result payments_result_of(const outcall_answered *event);
 
 __attribute__((warn_unused_result)) const payments_book *payments_read_book(const ev_view *view);

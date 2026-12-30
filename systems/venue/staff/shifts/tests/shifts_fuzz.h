@@ -17,7 +17,7 @@ typedef struct fuzz_record {
 
 extern _Alignas(8) unsigned char shifts_fuzz_payload[FUZZ_PAYLOAD_CAP];
 
-void fuzz_require(bool holds);
+void shifts_fuzz_require(bool holds);
 void fuzz_outputs_of_kit(void);
 void fuzz_outputs_of_sink(const direct_sink *sink);
 __attribute__((warn_unused_result)) bool fuzz_folded(void);

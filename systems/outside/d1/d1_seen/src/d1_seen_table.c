@@ -27,11 +27,13 @@ static int order_of(uint8_t family, const uint8_t *ident, const d1_seen_row *row
     return memcmp(ident, row->ident, D1_ID_BYTES);
 }
 
+static const uint32_t d1_seen_table_midpoint_divisor = 2u;
+
 uint32_t d1_seen_above(const d1_seen_rows *seen, uint8_t family, const uint8_t *ident) {
     uint32_t low = 0;
     uint32_t high = seen->count < D1_SEEN_CAP ? seen->count : D1_SEEN_CAP;
     while (low < high) {
-        uint32_t middle = low + (high - low) / 2u;
+        uint32_t middle = low + (high - low) / d1_seen_table_midpoint_divisor;
         if (order_of(family, ident, &seen->rows[middle]) >= 0) low = middle + 1u;
         else high = middle;
     }

@@ -15,7 +15,7 @@ static bool pull_ten(void) {
 }
 
 static void t_a_gap_marks_the_skipped_items_at_most_six_per_put(ctest_t *test) {
-    pos_put_item put = bench_item(90, 0, 100, BENCH_SOFT);
+    pos_put_item put = items_bench_item(90, 0, 100, BENCH_SOFT);
     CHECK(test, pull_ten());
     CHECK_EQ_I64(test, bench_put_item(&put), EVTEST_OK);
     CHECK_EQ_U64(test, items_bench_outputs(), 6);
@@ -32,7 +32,7 @@ static void t_a_gap_marks_the_skipped_items_at_most_six_per_put(ctest_t *test) {
 }
 
 static void t_the_same_gap_put_again_marks_the_rest_then_nothing(ctest_t *test) {
-    pos_put_item put = bench_item(100, 10, 100, BENCH_SOFT);
+    pos_put_item put = items_bench_item(100, 10, 100, BENCH_SOFT);
     CHECK(test, pull_ten());
     CHECK_EQ_I64(test, bench_put_item(&put), EVTEST_OK);
     CHECK_EQ_U64(test, items_bench_outputs(), 6);
@@ -47,7 +47,7 @@ static void t_the_same_gap_put_again_marks_the_rest_then_nothing(ctest_t *test) 
 }
 
 static void t_prev_at_or_above_the_put_marks_nothing(ctest_t *test) {
-    pos_put_item put = bench_item(50, 50, 100, BENCH_SOFT);
+    pos_put_item put = items_bench_item(50, 50, 100, BENCH_SOFT);
     CHECK(test, pull_ten());
     CHECK_EQ_I64(test, bench_put_item(&put), EVTEST_OK);
     CHECK_EQ_U64(test, items_bench_outputs(), 0);
@@ -87,7 +87,7 @@ static void t_local_and_never_pulled_items_are_never_marked(ctest_t *test) {
 }
 
 static void t_a_gone_item_put_again_is_back(ctest_t *test) {
-    pos_put_item put = bench_item(100, 90, 100, BENCH_SOFT);
+    pos_put_item put = items_bench_item(100, 90, 100, BENCH_SOFT);
     CHECK(test, pull_ten());
     CHECK_EQ_I64(test, bench_pull_complete(90, 9), EVTEST_OK);
     CHECK_EQ_U64(test, items_bench_view(10).sale, ITEMS_SALE_GONE);
@@ -107,7 +107,7 @@ static void t_an_item_gone_while_its_change_waits_ends_the_change(ctest_t *test)
 }
 
 static void t_a_refused_step_leaves_the_conversation_open(ctest_t *test) {
-    pos_put_item put = bench_item(60, BENCH_MOJITO, 450, BENCH_SOFT);
+    pos_put_item put = items_bench_item(60, BENCH_MOJITO, 450, BENCH_SOFT);
     CHECK(test, items_bench_open_menu());
     CHECK(test, bench_local_add(1, 5, "Айрян"));
     bench_copy(put.inv, sizeof put.inv, "CLUB-5");

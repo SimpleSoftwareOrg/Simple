@@ -3,6 +3,8 @@
 
 enum { ANSWER_BYTES = 40, ANSWERS_A_TURN = 4, DIGIT_BITS = 4, LOW_DIGIT = 15 };
 
+static const uint32_t WAIT_FACTOR = 2u;
+
 void usekey_cut(usekey *key, usekey_why why) {
     qmp_io_drop(&key->line);
     usekey_wipe(key->text, sizeof key->text);
@@ -17,7 +19,7 @@ void usekey_cut(usekey *key, usekey_why why) {
 static void hang_up(usekey *key, usekey_why why) {
     usekey_cut(key, why);
     key->try_at_ms = key->now_ms + key->wait_ms;
-    key->wait_ms = key->wait_ms < USEKEY_LAST_WAIT_MS / 2 ? 2u * key->wait_ms : USEKEY_LAST_WAIT_MS;
+    key->wait_ms = key->wait_ms < USEKEY_LAST_WAIT_MS / WAIT_FACTOR ? WAIT_FACTOR * key->wait_ms : USEKEY_LAST_WAIT_MS;
 }
 
 static bool is_connected(usekey *key) {

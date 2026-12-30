@@ -87,7 +87,7 @@ static bool stage_long_names(unsigned count) {
     name[VENUE_CALENDAR_TEXT] = '\0';
     memset(base, 1, VENUE_CALENDAR_BRAND_URL);
     base[VENUE_CALENDAR_BRAND_URL] = '\0';
-    if (!vb_open() || !vb_brand(1, name, base)) return false;
+    if (!calendar_view_vb_open() || !vb_brand(1, name, base)) return false;
     for (unsigned number = 1; number <= count; number++) {
         venue_calendar_entry *entry = vb_event(number, 100 + (int64_t)number, 900, name);
         if (entry == NULL) return false;

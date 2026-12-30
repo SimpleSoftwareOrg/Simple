@@ -91,25 +91,51 @@ static void put_line(mix_sales_book *book, const mix_sales_row *row, const mix_r
 }
 
 static bool part_fits(const mix_put_receipt_lines *event, ev_bytes tail) {
-    return event->part == 0 && event->line_count <= MIX_LINES_MAX && tail.len >= event->line_count * sizeof(mix_receipt_line);
+    return event->line_count <= MIX_LINES_MAX && tail.len >= event->line_count * sizeof(mix_receipt_line);
 }
 
-void mix_sales_book_on_lines(mix_sales_book *book, const ev_head *head, const mix_put_receipt_lines *event, ev_bytes tail) {
-    mix_sales_row *row = part_fits(event, tail) ? mix_sales_take_row(book, event->receipt) : NULL;
-    bool turn;
-    (void)head;
-    if (row == NULL) {
-        if (book->parts_dropped < UINT32_MAX) book->parts_dropped++;
-        return;
-    }
-    take_back(book, row);
-    head_into(row, event, book->lines_written);
-    mix_sales_night_count(book, row->night, 1);
-    turn = row->kind == MIX_KIND_REFUND && gives(event, tail);
+static void put_lines(mix_sales_book *book, const mix_sales_row *row, const mix_put_receipt_lines *event, ev_bytes tail) {
+    bool turn = (row->flags & MIX_ROW_TURNED) != 0;
     for (uint32_t index = 0; index < event->line_count; index++) {
         mix_receipt_line line = as_given_back(line_of(event, tail, index), row->kind, turn);
         put_line(book, row, &line);
     }
+}
+
+static bool put_first(mix_sales_book *book, const mix_put_receipt_lines *event, ev_bytes tail) {
+    mix_sales_row *row = part_fits(event, tail) ? mix_sales_take_row(book, event->receipt) : NULL;
+    if (row == NULL) return false;
+    take_back(book, row);
+    head_into(row, event, book->lines_written);
+    if (row->kind == MIX_KIND_REFUND && gives(event, tail)) row->flags |= MIX_ROW_TURNED;
+    mix_sales_night_count(book, row->night, 1);
+    put_lines(book, row, event, tail);
+    return true;
+}
+
+static bool follows(const mix_sales_book *book, const mix_sales_row *row, const mix_put_receipt_lines *event) {
+    if (row->night != event->night || row->complete_utc != event->complete_utc) return false;
+    if (row->line_count != event->part * MIX_LINES_MAX || row->line_count + event->line_count > UINT8_MAX) return false;
+    return row->line_first + row->line_count == book->lines_written;
+}
+
+static bool put_next(mix_sales_book *book, const mix_put_receipt_lines *event, ev_bytes tail) {
+    uint32_t found = event->receipt != 0 ? mix_sales_find(book, event->receipt) : 0u;
+    mix_sales_row *row = found != 0 ? &book->rows[found - 1u] : NULL;
+    if (row == NULL || (row->flags & MIX_ROW_LINES) == 0) return false;
+    if (!part_fits(event, tail) || !follows(book, row, event)) {
+        row->flags |= MIX_ROW_MORE;
+        return false;
+    }
+    row->line_count = (row->line_count + event->line_count) & UINT8_MAX;
+    put_lines(book, row, event, tail);
+    return true;
+}
+
+void mix_sales_book_on_lines(mix_sales_book *book, const ev_head *head, const mix_put_receipt_lines *event, ev_bytes tail) {
+    bool kept = event->part == 0 ? put_first(book, event, tail) : put_next(book, event, tail);
+    (void)head;
+    if (!kept && book->parts_dropped < UINT32_MAX) book->parts_dropped++;
 }
 
 const mix_sales_line *mix_sales_line_at(const mix_sales_book *book, uint32_t absolute) {

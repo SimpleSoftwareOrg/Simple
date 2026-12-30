@@ -139,7 +139,7 @@ int32_t contracts_bench_month(const char *text) {
     return month_first;
 }
 
-int64_t bench_at(const char *day, int32_t hour, int32_t minute) {
+int64_t contracts_bench_at(const char *day, int32_t hour, int32_t minute) {
     return eutime_local_to_utc(contracts_bench_day(day), hour * BENCH_HOUR + minute * 60, CONTRACTS_UTC_OFFSET_S);
 }
 
@@ -246,7 +246,7 @@ bool bench_shift_at(uint32_t event, int64_t start_utc, int64_t end_utc, const be
 }
 
 bool bench_shift(const bench_shift_spec *spec) {
-    int64_t start_utc = bench_at(spec->night, spec->start_hour, spec->start_minute);
+    int64_t start_utc = contracts_bench_at(spec->night, spec->start_hour, spec->start_minute);
     return bench_shift_at(spec->event, start_utc, start_utc + (int64_t)spec->minutes * 60, spec);
 }
 
@@ -337,12 +337,19 @@ static const ev_handler *handler_of(uint16_t kind) {
     return NULL;
 }
 
-static bool fold_seen(uint32_t index, int64_t time_us) {
-    ev_head fact = {.len = seen[index].len, .kind = seen[index].kind, .seq = 1, .time_us = time_us};
-    seen[index].time_us = time_us;
-    if (!fast_fold) return contracts_bench_fold_at(seen[index].kind, seen[index].bytes, seen[index].len, time_us);
-    if (seen[index].kind != STAFF_ANSWERED_RECORDS) rigor_require(fold_head(&contracts_instance_state.book, &fact, seen[index].bytes));
-    return true;
+static evtest_rc replay_direct_outputs(int64_t time_us) {
+    for (uint32_t index = 0; index < seen_count; index++) {
+        ev_head fact = {.len = seen[index].len, .kind = seen[index].kind, .seq = 1, .time_us = time_us};
+        seen[index].time_us = time_us;
+        if (fast_fold) {
+            if (seen[index].kind != STAFF_ANSWERED_RECORDS) {
+                rigor_require(fold_head(&contracts_instance_state.book, &fact, seen[index].bytes));
+            }
+        } else if (!contracts_bench_fold_at(seen[index].kind, seen[index].bytes, seen[index].len, time_us)) {
+            return EVTEST_INVALID;
+        }
+    }
+    return EVTEST_OK;
 }
 
 static evtest_rc direct_step(const evtest_event *event, uint32_t fixed_bytes) {
@@ -356,10 +363,7 @@ static evtest_rc direct_step(const evtest_event *event, uint32_t fixed_bytes) {
     seen_count = 0;
     if (handler == NULL) return EVTEST_NOT_HANDLED;
     handler->handle(&view, &head, sent, &out);
-    for (uint32_t index = 0; index < seen_count; index++) {
-        if (!fold_seen(index, event->time_us)) return EVTEST_INVALID;
-    }
-    return EVTEST_OK;
+    return replay_direct_outputs(event->time_us);
 }
 
 static uint32_t fixed_bytes_of(uint16_t kind) {

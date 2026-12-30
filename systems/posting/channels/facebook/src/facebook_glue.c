@@ -100,7 +100,7 @@ const posting_content_state *facebook_read_content(const ev_view *view) {
 }
 
 const chan_sends_state *facebook_read_sends(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(chan_sends_state));
+    enum { row = 2 }; return ev_view_state(view, row, sizeof(chan_sends_state));
 }
 
 const facebook_book *facebook_read_book(const ev_view *view) {

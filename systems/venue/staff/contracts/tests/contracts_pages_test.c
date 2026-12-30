@@ -34,7 +34,7 @@ static bool crowded(int nights) {
 static bool twin_events(void) {
     for (uint8_t event = 1; event <= TWINS; event++) {
         staff_shift_row row = {.position = BENCH_DOOR, .slot = 1, .person = BENCH_BEN, .flags = STAFF_ROW_ADDED, .pay_cents = STAFF_PAY_NONE};
-        staff_frozen frozen = {.start_utc = bench_at("2026-11-02", 22, 0), .end_utc = bench_at("2026-11-02", 23, 0)};
+        staff_frozen frozen = {.start_utc = contracts_bench_at("2026-11-02", 22, 0), .end_utc = contracts_bench_at("2026-11-02", 23, 0)};
         contracts_bench_event_id(row.event, 9999);
         row.event[14] = event;
         memcpy(frozen.event, row.event, sizeof frozen.event);

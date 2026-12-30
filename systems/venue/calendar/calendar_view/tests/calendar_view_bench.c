@@ -39,7 +39,7 @@ static const ev_instance instances[] = {{.module = &calendar_view_module}};
 static const ev_subsystem subsystem = {.name = "calendar", .catalog = &calendar_catalog, .instances = instances,
                                        .instance_count = 1};
 
-bool vb_open(void) {
+bool calendar_view_vb_open(void) {
     evtest_config config = {.system_name = "venue", .subsystem = &subsystem, .shared = shared, .shared_count = 2,
                             .module = "calendar.view", .area = area, .area_bytes = sizeof area, .scratch = scratch,
                             .scratch_bytes = sizeof scratch, .system_number = 1};
@@ -54,7 +54,7 @@ bool vb_open(void) {
 bool vb_reset(void) {
     static bool opened;
     if (!opened || evtest_kit_spoiled(&kit)) {
-        opened = vb_open();
+        opened = calendar_view_vb_open();
         return opened;
     }
     memset(&staged, 0, sizeof staged);
@@ -195,7 +195,7 @@ bool vb_link(uint32_t event, uint32_t series) {
 }
 
 bool vb_standard(void) {
-    return vb_open() && vb_brand(1, "Party Hall", "https://events.example/e/") && vb_brand(2, "Garden Stage", "");
+    return calendar_view_vb_open() && vb_brand(1, "Party Hall", "https://events.example/e/") && vb_brand(2, "Garden Stage", "");
 }
 
 calendar_answered calendar_view_vb_answered(uint16_t tool, uint8_t outcome) {

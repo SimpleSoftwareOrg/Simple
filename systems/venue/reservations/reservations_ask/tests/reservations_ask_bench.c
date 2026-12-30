@@ -95,11 +95,11 @@ evtest_rc ask_bench_ask(uint16_t tool, const char *arguments) {
     return reserve_ask_bench_send(&call, arguments, length, false);
 }
 
-uint32_t ask_bench_outputs(void) {
+uint32_t reservations_ask_bench_outputs(void) {
     return evtest_output_count(&kit.bench);
 }
 
-uint16_t ask_bench_output_kind(uint32_t index) {
+uint16_t reservations_ask_bench_output_kind(uint32_t index) {
     ev_head head;
     const unsigned char *payload = NULL;
     if (!evtest_output(&kit.bench, index, &head, &payload)) return EV_NO_KIND;

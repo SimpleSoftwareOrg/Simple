@@ -10,7 +10,7 @@ enum { NIGHT = SCENE_NIGHT };
 static void t_an_entry_added_fact_stores_the_entry(ctest_t *test) {
     const money_ledger_shared_record *record;
     ledger_scene_entry given = ledger_scene_given(LEDGER_SHARED_OUT, 1850, NIGHT);
-    CHECK(test, ledger_bench_open());
+    CHECK(test, ledger_shared_bench_open());
     given.note = "Crates of lemons";
     CHECK_EQ_I64(test, ledger_bench_entry(&given), EVTEST_OK);
     record = money_ledger_shared_entry(ledger_bench_ledger(), 1);
@@ -28,7 +28,7 @@ static void t_an_entry_added_fact_stores_the_entry(ctest_t *test) {
 
 static void t_an_entry_added_fact_keeps_its_texts(ctest_t *test) {
     ledger_scene_entry given = ledger_scene_given(LEDGER_SHARED_OUT, 1850, NIGHT);
-    CHECK(test, ledger_bench_open());
+    CHECK(test, ledger_shared_bench_open());
     given.note = "Crates of lemons";
     CHECK_EQ_I64(test, ledger_bench_entry(&given), EVTEST_OK);
     CHECK(test, ledger_scene_text_is(money_ledger_shared_counterparty(ledger_bench_ledger(), 1), "Lemon Stall"));
@@ -40,7 +40,7 @@ static void t_an_entry_added_fact_keeps_its_texts(ctest_t *test) {
 
 static void t_the_head_time_gives_the_recorded_time_in_seconds(ctest_t *test) {
     ledger_scene_entry given = ledger_scene_given(LEDGER_SHARED_IN, 100, NIGHT);
-    CHECK(test, ledger_bench_open());
+    CHECK(test, ledger_shared_bench_open());
     ledger_bench_time(12345678);
     CHECK_EQ_I64(test, ledger_bench_entry(&given), EVTEST_OK);
     CHECK_EQ_I64(test, money_ledger_shared_entry(ledger_bench_ledger(), 1)->recorded_utc, 12);
@@ -52,7 +52,7 @@ static void t_the_head_time_gives_the_recorded_time_in_seconds(ctest_t *test) {
 static void t_an_entry_voided_fact_voids_the_entry(ctest_t *test) {
     const money_ledger_shared_void *voiding;
     ledger_scene_entry given = ledger_scene_given(LEDGER_SHARED_OUT, 1850, NIGHT);
-    CHECK(test, ledger_bench_open());
+    CHECK(test, ledger_shared_bench_open());
     CHECK_EQ_I64(test, ledger_bench_entry(&given), EVTEST_OK);
     CHECK_EQ_I64(test, ledger_bench_void(1, "wrong till"), EVTEST_OK);
     voiding = money_ledger_shared_void_of(ledger_bench_ledger(), 1);
@@ -67,7 +67,7 @@ static void t_an_entry_voided_fact_voids_the_entry(ctest_t *test) {
 static void t_a_count_recorded_fact_stores_the_count(ctest_t *test) {
     const money_ledger_shared_count *count;
     ledger_scene_count given = ledger_scene_count_given(NIGHT, 164930);
-    CHECK(test, ledger_bench_open());
+    CHECK(test, ledger_shared_bench_open());
     given.note = "drawer and safe";
     given.book_cents = 165380;
     CHECK_EQ_I64(test, ledger_bench_count(&given), EVTEST_OK);
@@ -85,17 +85,17 @@ static void t_a_count_recorded_fact_stores_the_count(ctest_t *test) {
 static void t_a_rejected_fact_is_counted_and_nothing_else_changes(ctest_t *test) {
     static money_ledger_shared_ledger before;
     const ledger_scene_fact *fact = ledger_scene_rejected_fact();
-    CHECK(test, ledger_bench_open());
+    CHECK(test, ledger_shared_bench_open());
     before = *ledger_bench_ledger();
-    CHECK_EQ_I64(test, ledger_bench_fold(fact, true), EVTEST_OK);
-    CHECK_EQ_I64(test, ledger_bench_fold(fact, true), EVTEST_OK);
+    CHECK_EQ_I64(test, ledger_shared_bench_fold(fact, true), EVTEST_OK);
+    CHECK_EQ_I64(test, ledger_shared_bench_fold(fact, true), EVTEST_OK);
     before.n_rejected = 2;
     CHECK_EQ_MEM(test, ledger_bench_ledger(), sizeof before, &before, sizeof before);
 }
 
 static void t_a_replacement_entry_marks_the_voided_entry_replaced(ctest_t *test) {
     ledger_scene_entry given = ledger_scene_given(LEDGER_SHARED_OUT, 600, NIGHT);
-    CHECK(test, ledger_bench_open());
+    CHECK(test, ledger_shared_bench_open());
     CHECK_EQ_I64(test, ledger_bench_entry(&given), EVTEST_OK);
     CHECK_EQ_I64(test, ledger_bench_void(1, "typo"), EVTEST_OK);
     given.replaces = 1;

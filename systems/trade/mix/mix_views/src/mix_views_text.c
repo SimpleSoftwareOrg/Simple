@@ -77,6 +77,14 @@ void mix_views_put_gone(rows *builder, uint32_t receipts) {
     rows_literal(builder, receipts == 1u ? " receipt; the sums leave them out.\n" : " receipts; the sums leave them out.\n");
 }
 
+void mix_views_put_more(rows *builder, uint32_t receipts) {
+    if (receipts == 0u) return;
+    rows_begin(builder, MIX_VIEWS_SHAPE_LINE);
+    rows_unsigned(builder, MIX_VIEWS_KEY_COUNT, receipts);
+    rows_literal(builder, receipts == 1u ? " receipt has" : " receipts have");
+    rows_literal(builder, " more lines than were read; the sums miss those lines.\n");
+}
+
 void mix_views_put_paid_only(rows *builder, uint32_t receipts) {
     if (receipts == 0u) return;
     rows_begin(builder, MIX_VIEWS_SHAPE_LINE);

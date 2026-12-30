@@ -46,6 +46,6 @@ __attribute__((warn_unused_result)) model_raise watch_model_refusal(const model_
 void model_fold_raise(watch_raises *raises, uint16_t kind, const uint8_t *subject, uint64_t seq);
 void model_fold_opened(watch_raises *raises, uint16_t kind, const uint8_t *subject);
 void model_fold_release(watch_raises *raises, uint16_t kind, const uint8_t *subject);
-__attribute__((warn_unused_result)) bool model_fold_rejected(watch_raises *raises, uint16_t kind, const uint8_t *subject);
+__attribute__((warn_unused_result)) bool watch_model_fold_rejected(watch_raises *raises, uint16_t kind, const uint8_t *subject);
 
 #endif

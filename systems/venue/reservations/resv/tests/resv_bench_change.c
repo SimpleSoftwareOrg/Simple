@@ -98,7 +98,7 @@ evtest_rc bench_fold_requested(const resv_request *request, const bench_texts *t
     return bench_wake_after(RESERVATIONS_REQUESTED, requested_buffer, length, time_us);
 }
 
-uint32_t bench_ask(const resv_request *request, const bench_texts *texts) {
+uint32_t resv_bench_ask(const resv_request *request, const bench_texts *texts) {
     resv_request made = *request;
     made.change = resv_bench_book()->last_change + 1u;
     if (made.kind == RESERVATIONS_KIND_BOOK) bench_id(made.resv, BENCH_BOOKING_BASE + made.change);
@@ -118,17 +118,17 @@ reservations_outcome resv_bench_result(uint32_t change, const char *reason) {
 
 uint32_t bench_apply(uint32_t change) {
     reservations_outcome outcome = resv_bench_result(change, NULL);
-    return bench_send(RESERVATIONS_APPLY, &outcome, sizeof outcome);
+    return resv_bench_send(RESERVATIONS_APPLY, &outcome, sizeof outcome);
 }
 
 uint32_t bench_fail(uint32_t change, const char *reason) {
     reservations_outcome outcome = resv_bench_result(change, reason);
-    return bench_send(RESERVATIONS_FAIL, &outcome, sizeof outcome);
+    return resv_bench_send(RESERVATIONS_FAIL, &outcome, sizeof outcome);
 }
 
 uint32_t resv_bench_tick(void) {
     clock_tick tick = {.missed = 0, .reserved = 0};
-    return bench_send(RESERVATIONS_CLOCK_TICK, &tick, sizeof tick);
+    return resv_bench_send(RESERVATIONS_CLOCK_TICK, &tick, sizeof tick);
 }
 
 const resv_record *bench_mirror(uint32_t resv) {
@@ -148,13 +148,13 @@ const resv_view_row *resv_bench_view(uint32_t resv) {
     return &view_row;
 }
 
-core_str_t bench_text(uint32_t resv, uint8_t field) {
+core_str_t resv_bench_text(uint32_t resv, uint8_t field) {
     uint8_t identity[16];
     bench_id(identity, resv);
     return resv_view_text(resv_bench_book(), identity, field);
 }
 
-bool bench_str_is(core_str_t text, const char *expected) {
+bool resv_bench_str_is(core_str_t text, const char *expected) {
     size_t length = strlen(expected);
     return text.len == length && (length == 0 || memcmp(text.ptr, expected, length) == 0);
 }

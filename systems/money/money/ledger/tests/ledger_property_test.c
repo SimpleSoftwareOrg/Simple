@@ -133,7 +133,7 @@ static void run_steps(uint64_t seed, uint32_t steps) {
 }
 
 static void t_a_long_mixed_sequence_matches_the_live_entries(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     run_steps(0x9E3779B97F4A7C15u, KIT_STEPS);
     CHECK_EQ_U64(test, mismatches, 0);
     CHECK(test, changed > 300u);

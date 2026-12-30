@@ -26,6 +26,8 @@ static cases_audit_row *rest_of(cases_audit_book *state, const cases_audit_row *
     return NULL;
 }
 
+static const uint32_t CASES_AUDIT_WRAP_FACTOR = 2u;
+
 static void put_refused(cases_audit_book *state, cases_audit_row row) {
     uint32_t singles = 0;
     cases_audit_row *place = NULL;
@@ -43,7 +45,7 @@ static void put_refused(cases_audit_book *state, cases_audit_row row) {
     if (state->refused_rows >= CASES_AUDIT_REFUSED_ROWS) state->refused_older += place->calls;
     *place = row;
     state->refused_rows++;
-    if (state->refused_rows >= 2u * CASES_AUDIT_REFUSED_ROWS) state->refused_rows -= CASES_AUDIT_REFUSED_ROWS;
+    if (state->refused_rows >= CASES_AUDIT_WRAP_FACTOR * CASES_AUDIT_REFUSED_ROWS) state->refused_rows -= CASES_AUDIT_REFUSED_ROWS;
 }
 
 static void count_older(cases_audit_book *state, uint32_t case_id) {

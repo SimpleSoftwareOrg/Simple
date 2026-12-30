@@ -63,15 +63,15 @@ static void t_night_totals_for_new_night_in_full_table_is_refused_full(ctest_t *
 static void t_first_mark_is_a_fact(ctest_t *test) {
     money_sales_mark mark;
     CHECK(test, sales_bench_open());
-    CHECK(test, marked(bench_start(BENCH_NIGHT) + 3600, 1));
+    CHECK(test, marked(sales_bench_start(BENCH_NIGHT) + 3600, 1));
     CHECK_EQ_U64(test, sales_bench_kind(0), MONEY_SALES_TAKEN_UP_TO);
     CHECK(test, sales_bench_output(0, &mark, sizeof mark));
-    CHECK_EQ_I64(test, mark.up_to_utc, bench_start(BENCH_NIGHT) + 3600);
-    CHECK_EQ_I64(test, bench_part()->taken_up_to_utc, bench_start(BENCH_NIGHT) + 3600);
+    CHECK_EQ_I64(test, mark.up_to_utc, sales_bench_start(BENCH_NIGHT) + 3600);
+    CHECK_EQ_I64(test, bench_part()->taken_up_to_utc, sales_bench_start(BENCH_NIGHT) + 3600);
 }
 
 static void t_mark_step_under_600_s_in_one_night_emits_nothing(ctest_t *test) {
-    int64_t first = bench_start(BENCH_NIGHT) + 3600;
+    int64_t first = sales_bench_start(BENCH_NIGHT) + 3600;
     CHECK(test, sales_bench_open());
     CHECK(test, marked(first, 1));
     CHECK(test, marked(first + SALES_TAKEN_STEP_S - 1, 0));
@@ -79,7 +79,7 @@ static void t_mark_step_under_600_s_in_one_night_emits_nothing(ctest_t *test) {
 }
 
 static void t_mark_step_of_600_s_is_a_fact(ctest_t *test) {
-    int64_t first = bench_start(BENCH_NIGHT) + 3600;
+    int64_t first = sales_bench_start(BENCH_NIGHT) + 3600;
     CHECK(test, sales_bench_open());
     CHECK(test, marked(first, 1));
     CHECK(test, marked(first + SALES_TAKEN_STEP_S, 1));
@@ -87,7 +87,7 @@ static void t_mark_step_of_600_s_is_a_fact(ctest_t *test) {
 }
 
 static void t_mark_crossing_a_night_end_under_600_s_is_a_fact(ctest_t *test) {
-    int64_t end = bench_start(BENCH_NIGHT + 1);
+    int64_t end = sales_bench_start(BENCH_NIGHT + 1);
     CHECK(test, sales_bench_open());
     CHECK(test, marked(end - 100, 1));
     CHECK(test, marked(end, 1));
@@ -95,7 +95,7 @@ static void t_mark_crossing_a_night_end_under_600_s_is_a_fact(ctest_t *test) {
 }
 
 static void t_earlier_or_equal_mark_emits_nothing(ctest_t *test) {
-    int64_t first = bench_start(BENCH_NIGHT) + 3600;
+    int64_t first = sales_bench_start(BENCH_NIGHT) + 3600;
     CHECK(test, sales_bench_open());
     CHECK(test, marked(first, 1));
     CHECK(test, marked(first, 0));
@@ -103,7 +103,7 @@ static void t_earlier_or_equal_mark_emits_nothing(ctest_t *test) {
 }
 
 static void t_bad_time_refuses_marks_outside_the_valid_range(ctest_t *test) {
-    int64_t last_end = bench_start(MONEY_NIGHT_MAX + 1);
+    int64_t last_end = sales_bench_start(MONEY_NIGHT_MAX + 1);
     money_sales_rejected rejected;
     CHECK(test, sales_bench_open());
     CHECK(test, marked(0, 1) && bench_refused_with(SALES_REJECT_BAD_TIME));

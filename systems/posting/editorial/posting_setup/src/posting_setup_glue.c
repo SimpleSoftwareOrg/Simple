@@ -151,27 +151,27 @@ const posting_ask_access *posting_setup_read_access(const ev_view *view) {
 }
 
 const rules_state *posting_setup_read_rules(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(rules_state));
+    enum { row = 2 }; return ev_view_state(view, row, sizeof(rules_state));
 }
 
 const drafting_state *posting_setup_read_drafting(const ev_view *view) {
-    return ev_view_state(view, 3, sizeof(drafting_state));
+    enum { row = 3 }; return ev_view_state(view, row, sizeof(drafting_state));
 }
 
 const schedule_state *posting_setup_read_schedule(const ev_view *view) {
-    return ev_view_state(view, 4, sizeof(schedule_state));
+    enum { row = 4 }; return ev_view_state(view, row, sizeof(schedule_state));
 }
 
 const posting_content_state *posting_setup_read_content(const ev_view *view) {
-    return ev_view_state(view, 5, sizeof(posting_content_state));
+    enum { row = 5 }; return ev_view_state(view, row, sizeof(posting_content_state));
 }
 
 const posts_state *posting_setup_read_posts(const ev_view *view) {
-    return ev_view_state(view, 6, sizeof(posts_state));
+    enum { row = 6 }; return ev_view_state(view, row, sizeof(posts_state));
 }
 
 const week_batch_state *posting_setup_read_week_batch(const ev_view *view) {
-    return ev_view_state(view, 7, sizeof(week_batch_state));
+    enum { row = 7 }; return ev_view_state(view, row, sizeof(week_batch_state));
 }
 
 unsigned char *posting_setup_emit_channel_set(ev_out *out, const editorial_channel_set *event, uint32_t tail_bytes) {

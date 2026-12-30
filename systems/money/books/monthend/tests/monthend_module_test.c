@@ -80,7 +80,7 @@ static void t_the_kit_refuses_a_request_with_a_reserved_byte(ctest_t *test) {
 }
 
 static void t_a_short_fact_is_refused_by_the_kit(ctest_t *test) {
-    books_monthend_marked fact = world_key(world_month("2026-10"), BOOKS_ITEM_CASH, 0, 0);
+    books_monthend_marked fact = monthend_world_key(world_month("2026-10"), BOOKS_ITEM_CASH, 0, 0);
     CHECK(test, monthend_bench_open());
     CHECK(test, !monthend_bench_fold(BOOKS_MONTHEND_MARKED, &fact, sizeof fact - 8u, 1));
     CHECK_EQ_U64(test, bench_months()->n_rejected, 0);

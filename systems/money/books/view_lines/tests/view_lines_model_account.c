@@ -61,18 +61,7 @@ static void balance_text(const bankbook_book *book, const books_bankbook_account
     view_lines_model_date(last->to_day);
 }
 
-void model_account_line(const bankbook_book *book, uint32_t account) {
-    const books_bankbook_account_set *held;
-    if (account == 0u || account > book->n_accounts || account > BOOKS_ACCOUNTS_MAX) return;
-    held = &book->accounts[account - 1u];
-    view_lines_model_put("Account ");
-    view_lines_model_u64(held->account);
-    view_lines_model_put(" ");
-    model_account_label(book, account);
-    view_lines_model_put(" | ");
-    kind_text(held->kind);
-    view_lines_model_put(" | ");
-    model_code(held->currency);
+static void account_dates_text(const bankbook_book *book, const books_bankbook_account_set *held) {
     if (held->iban_len > 0u) {
         view_lines_model_put(" | IBAN ");
         view_lines_model_put_bytes(held->iban, held->iban_len < BOOKS_IBAN_MAX ? held->iban_len : BOOKS_IBAN_MAX);
@@ -86,6 +75,21 @@ void model_account_line(const bankbook_book *book, uint32_t account) {
     view_lines_model_put(" | ");
     balance_text(book, held);
     view_lines_model_put("\n");
+}
+
+void model_account_line(const bankbook_book *book, uint32_t account) {
+    const books_bankbook_account_set *held;
+    if (account == 0u || account > book->n_accounts || account > BOOKS_ACCOUNTS_MAX) return;
+    held = &book->accounts[account - 1u];
+    view_lines_model_put("Account ");
+    view_lines_model_u64(held->account);
+    view_lines_model_put(" ");
+    model_account_label(book, account);
+    view_lines_model_put(" | ");
+    kind_text(held->kind);
+    view_lines_model_put(" | ");
+    model_code(held->currency);
+    account_dates_text(book, held);
 }
 
 static void incomplete_text(const bankbook_book *book, const bankbook_coverage *cover, uint16_t currency) {
@@ -140,29 +144,38 @@ static void state_text(const bankbook_book *book, const books_bankbook_account_s
     }
 }
 
+static void put_space_warning(const char *name, uint32_t used, uint32_t spare) {
+    uint64_t cap = (uint64_t)used + spare;
+    uint64_t percent = cap == 0u ? 0u : (uint64_t)used * 100u / cap;
+    if (percent < PERCENT_WARN) return;
+    view_lines_model_put("Warning: the ");
+    view_lines_model_put(name);
+    view_lines_model_put(" of the bank books are ");
+    view_lines_model_u64(percent);
+    view_lines_model_put(" % full (");
+    view_lines_model_u64(used);
+    view_lines_model_put(" of ");
+    view_lines_model_u64(cap);
+    view_lines_model_put(").\n");
+}
+
 static void warnings(const bankbook_book *book) {
     bankbook_space space;
-    const char *names[PARTS] = {"accounts", "statements", "lines", "text store"};
-    uint32_t usedv[PARTS];
-    uint32_t freev[PARTS];
     if (!bankbook_space_of(book, &space)) return;
-    usedv[0] = space.accounts_used; freev[0] = space.accounts_free;
-    usedv[1] = space.statements_used; freev[1] = space.statements_free;
-    usedv[2] = space.lines_used; freev[2] = space.lines_free;
-    usedv[3] = space.pool_used; freev[3] = space.pool_free;
-    for (size_t part = 0; part < PARTS; part++) {
-        uint64_t cap = (uint64_t)usedv[part] + freev[part];
-        uint64_t percent = cap == 0u ? 0u : (uint64_t)usedv[part] * 100u / cap;
-        if (percent < PERCENT_WARN) continue;
-        view_lines_model_put("Warning: the ");
-        view_lines_model_put(names[part]);
-        view_lines_model_put(" of the bank books are ");
-        view_lines_model_u64(percent);
-        view_lines_model_put(" % full (");
-        view_lines_model_u64(usedv[part]);
-        view_lines_model_put(" of ");
-        view_lines_model_u64(cap);
-        view_lines_model_put(").\n");
+    put_space_warning("accounts", space.accounts_used, space.accounts_free);
+    put_space_warning("statements", space.statements_used, space.statements_free);
+    put_space_warning("lines", space.lines_used, space.lines_free);
+    put_space_warning("text store", space.pool_used, space.pool_free);
+}
+
+static void account_months_text(const bankbook_book *book, uint32_t account, const int32_t *months, size_t shown) {
+    model_account_line(book, account);
+    for (size_t place = 0; place < shown; place++) {
+        view_lines_model_put("  ");
+        view_lines_model_month(months[place]);
+        view_lines_model_put(": ");
+        state_text(book, &book->accounts[account - 1u], months[place]);
+        view_lines_model_put("\n");
     }
 }
 
@@ -181,15 +194,6 @@ void model_accounts(const model_state *state, const books_answered *answered) {
     view_lines_model_put("Accounts: ");
     view_lines_model_u64(count);
     view_lines_model_put(".\n");
-    for (uint32_t account = 1; account <= count; account++) {
-        model_account_line(book, account);
-        for (size_t place = 0; place < shown; place++) {
-            view_lines_model_put("  ");
-            view_lines_model_month(months[place]);
-            view_lines_model_put(": ");
-            state_text(book, &book->accounts[account - 1u], months[place]);
-            view_lines_model_put("\n");
-        }
-    }
+    for (uint32_t account = 1; account <= count; account++) account_months_text(book, account, months, shown);
     if (count > 0u) warnings(book);
 }

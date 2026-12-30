@@ -31,9 +31,11 @@ bool viva_text_digits_u64(core_str_t text, uint64_t *value) {
     return text.ptr != NULL && text.len <= U64_DIGITS_MAX && core_parse_u64(text, value);
 }
 
+static const uint64_t viva_text_round_factor = 2u;
+
 static int64_t rounded_cents(bool negative, uint64_t whole, uint32_t micro) {
     uint64_t magnitude = whole * CENTS_PER_WHOLE + micro / MICRO_PER_CENT;
-    if ((micro % MICRO_PER_CENT) * 2u >= MICRO_PER_CENT) magnitude++;
+    if ((micro % MICRO_PER_CENT) * viva_text_round_factor >= MICRO_PER_CENT) magnitude++;
     return negative ? -(int64_t)magnitude : (int64_t)magnitude;
 }
 

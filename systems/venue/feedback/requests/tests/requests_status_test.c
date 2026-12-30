@@ -54,9 +54,9 @@ static void t_set_status_duplicate_names_the_original(ctest_t *test) {
 static void t_set_status_malformed(ctest_t *test) {
     bench_status change = {BENCH_TEO, 1, 0, FEEDBACK_STATUS_PLANNED, NULL};
     CHECK(test, start());
-    bench_set_time(0);
+    requests_bench_set_time(0);
     CHECK(test, refused(&change, FEEDBACK_REJECT_MALFORMED));
-    bench_set_time(bench_seconds(BENCH_NOW));
+    requests_bench_set_time(bench_seconds(BENCH_NOW));
     change.duplicate_of = 2;
     CHECK(test, refused(&change, FEEDBACK_REJECT_MALFORMED));
     CHECK_EQ_U64(test, requests_bench_book()->n_rejected, 2);
@@ -171,9 +171,9 @@ static void t_set_status_checks_run_in_the_listed_order(ctest_t *test) {
     bench_status change = {0, 3, 0, 0, "a\tb"};
     CHECK(test, start());
     CHECK(test, changes_full());
-    bench_set_time(0);
+    requests_bench_set_time(0);
     CHECK(test, refused(&change, FEEDBACK_REJECT_MALFORMED));
-    bench_set_time(bench_seconds(BENCH_NOW));
+    requests_bench_set_time(bench_seconds(BENCH_NOW));
     CHECK(test, refused(&change, FEEDBACK_REJECT_NOBODY));
     change.person = BENCH_TEO;
     CHECK(test, refused(&change, FEEDBACK_REJECT_UNKNOWN));

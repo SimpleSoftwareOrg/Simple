@@ -64,8 +64,8 @@ static void t_text_set_assembles_and_commits_the_text(ctest_t *test) {
     fold_set(1, 4, RESERVATIONS_TEXT_BIT_NAME | RESERVATIONS_TEXT_BIT_NOTES, NULL);
     fold_text_set(1, RESERVATIONS_FIELD_NAME, "Mira Example");
     fold_text_set(1, RESERVATIONS_FIELD_NOTES, notes);
-    CHECK(test, bench_str_is(bench_text(1, RESERVATIONS_FIELD_NAME), "Mira Example"));
-    CHECK(test, bench_str_is(bench_text(1, RESERVATIONS_FIELD_NOTES), notes));
+    CHECK(test, resv_bench_str_is(resv_bench_text(1, RESERVATIONS_FIELD_NAME), "Mira Example"));
+    CHECK(test, resv_bench_str_is(resv_bench_text(1, RESERVATIONS_FIELD_NOTES), notes));
     CHECK_EQ_U64(test, resv_bench_book()->n_blobs, 1);
     CHECK_EQ_U64(test, resv_bench_book()->used, RESV_BLOB_HEADER + 12 + 130);
 }
@@ -75,10 +75,10 @@ static void t_set_carries_its_texts_and_an_empty_one_keeps_the_stored(ctest_t *t
     uint8_t bits = RESERVATIONS_TEXT_BIT_NAME | RESERVATIONS_TEXT_BIT_NOTES;
     CHECK(test, resv_bench_open());
     fold_set(1, 4, bits, &texts);
-    CHECK(test, bench_str_is(bench_text(1, RESERVATIONS_FIELD_NOTES), "Window seat"));
+    CHECK(test, resv_bench_str_is(resv_bench_text(1, RESERVATIONS_FIELD_NOTES), "Window seat"));
     texts.text[3] = NULL;
     fold_set(1, 5, bits, &texts);
-    CHECK(test, bench_str_is(bench_text(1, RESERVATIONS_FIELD_NOTES), "Window seat"));
+    CHECK(test, resv_bench_str_is(resv_bench_text(1, RESERVATIONS_FIELD_NOTES), "Window seat"));
     CHECK_EQ_U64(test, resv_bench_book()->used, RESV_BLOB_HEADER + 12 + 11);
 }
 
@@ -111,8 +111,8 @@ static void t_set_without_a_text_bit_clears_that_text(ctest_t *test) {
     CHECK(test, resv_bench_open());
     fold_set(1, 4, RESERVATIONS_TEXT_BIT_NAME | RESERVATIONS_TEXT_BIT_PHONE, &texts);
     fold_set(1, 4, RESERVATIONS_TEXT_BIT_NAME, NULL);
-    CHECK(test, bench_str_is(bench_text(1, RESERVATIONS_FIELD_NAME), "Mira Example"));
-    CHECK_EQ_U64(test, bench_text(1, RESERVATIONS_FIELD_PHONE).len, 0);
+    CHECK(test, resv_bench_str_is(resv_bench_text(1, RESERVATIONS_FIELD_NAME), "Mira Example"));
+    CHECK_EQ_U64(test, resv_bench_text(1, RESERVATIONS_FIELD_PHONE).len, 0);
     CHECK_EQ_U64(test, resv_bench_book()->used, RESV_BLOB_HEADER + 12);
 }
 

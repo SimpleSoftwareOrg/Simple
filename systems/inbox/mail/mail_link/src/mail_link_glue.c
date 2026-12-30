@@ -69,11 +69,11 @@ const inbox_view_roles_book *mail_link_read_roles(const ev_view *view) {
 }
 
 const inbox_view_access_book *mail_link_read_access(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(inbox_view_access_book));
+    enum { row = 2 }; return ev_view_state(view, row, sizeof(inbox_view_access_book));
 }
 
 const mail_link_audit_book *mail_link_read_audit(const ev_view *view) {
-    return ev_view_state(view, 3, sizeof(mail_link_audit_book));
+    enum { row = 3 }; return ev_view_state(view, row, sizeof(mail_link_audit_book));
 }
 
 bool mail_link_emit_thread_linked(ev_out *out, const mail_thread_linked *event) {

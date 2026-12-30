@@ -15,15 +15,21 @@ uint8_t model_driver_outcome(uint8_t outcome) {
     return outcome < 10 ? driver_map[outcome] : 9;
 }
 
-static viva_parse_book *book_of(viva_parse_walk *walk, uint64_t go_seq) {
+static uint32_t slot_of(const viva_parse_walk *walk, uint64_t go_seq) {
     for (uint32_t slot = 0; go_seq != 0 && slot < SLOTS; slot++) {
-        if (walk->calls[slot].go_seq == go_seq) return &walk->calls[slot];
+        if (walk->calls[slot].go_seq == go_seq) return slot;
     }
-    return NULL;
+    return SLOTS;
+}
+
+static viva_parse_book *book_of(viva_parse_walk *walk, uint64_t go_seq) {
+    uint32_t slot = slot_of(walk, go_seq);
+    return slot < SLOTS ? &walk->calls[slot] : NULL;
 }
 
 bool model_claims(const viva_parse_walk *walk, uint64_t go_seq, uint16_t *operation) {
-    const viva_parse_book *book = book_of((viva_parse_walk *)(uintptr_t)walk, go_seq);
+    uint32_t slot = slot_of(walk, go_seq);
+    const viva_parse_book *book = slot < SLOTS ? &walk->calls[slot] : NULL;
     if (book == NULL || book->answered != 0 || walk->walking != 0) return false;
     if (book->operation < VIVA_OP_SALES || book->operation > VIVA_OP_TOKEN) return false;
     *operation = book->operation;

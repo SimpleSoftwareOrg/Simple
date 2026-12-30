@@ -35,16 +35,18 @@ static void check_content(ctest_t *t, const core_buf_t *b, const char *want, siz
     }
 }
 
-static void start(store_t *st, core_buf_t *b, size_t cap, const char *init, size_t n, ctest_t *t) {
+typedef struct buf_start_t { size_t cap; const char *init; size_t len; } buf_start_t;
+
+static void start(ctest_t *t, store_t *st, core_buf_t *b, buf_start_t spec) {
     store_fill(st);
-    CHECK(t, core_buf_init(b, st->s, cap));
-    core_buf_put(b, init, n);
+    CHECK(t, core_buf_init(b, st->s, spec.cap));
+    core_buf_put(b, spec.init, spec.len);
 }
 
 static void t_shrinks_to_exact_prefix(ctest_t *t) {
     store_t st;
     core_buf_t b = {0};
-    start(&st, &b, 16, "abcdef", 6, t);
+    start(t, &st, &b, (buf_start_t){16, "abcdef", 6});
     check_content(t, &b, "abcdef", 6);   /* positive control: content before */
     core_buf_truncate(&b, 3);
     check_content(t, &b, "abc", 3);
@@ -62,7 +64,7 @@ static void t_every_length_from_full_down_to_zero(ctest_t *t) {
     for (n = 0; n <= 10; n++) {
         store_t st;
         core_buf_t b = {0};
-        start(&st, &b, 16, full, 10, t);
+        start(t, &st, &b, (buf_start_t){16, full, 10});
         core_buf_truncate(&b, n);
         check_content(t, &b, full, n);
         CHECK(t, !core_buf_overflow(&b));
@@ -73,7 +75,7 @@ static void t_every_length_from_full_down_to_zero(ctest_t *t) {
 static void t_truncate_by_one(ctest_t *t) {
     store_t st;
     core_buf_t b = {0};
-    start(&st, &b, 8, "xyz", 3, t);
+    start(t, &st, &b, (buf_start_t){8, "xyz", 3});
     core_buf_truncate(&b, 2);
     check_content(t, &b, "xy", 2);
     core_buf_truncate(&b, 1);
@@ -85,7 +87,7 @@ static void t_truncate_by_one(ctest_t *t) {
 static void t_zero_empties(ctest_t *t) {
     store_t st;
     core_buf_t b = {0};
-    start(&st, &b, 8, "abc", 3, t);
+    start(t, &st, &b, (buf_start_t){8, "abc", 3});
     CHECK_EQ_U64(t, core_buf_len(&b), 3);
     core_buf_truncate(&b, 0);
     CHECK_EQ_U64(t, core_buf_len(&b), 0);
@@ -99,7 +101,7 @@ static void t_zero_empties(ctest_t *t) {
 static void t_equal_length_is_noop(ctest_t *t) {
     store_t st;
     core_buf_t b = {0};
-    start(&st, &b, 16, "abcde", 5, t);
+    start(t, &st, &b, (buf_start_t){16, "abcde", 5});
     core_buf_truncate(&b, 5);
     check_content(t, &b, "abcde", 5);
     CHECK(t, !core_buf_overflow(&b));
@@ -109,7 +111,7 @@ static void t_equal_length_is_noop(ctest_t *t) {
 static void t_longer_than_content_is_noop(ctest_t *t) {
     store_t st;
     core_buf_t b = {0};
-    start(&st, &b, 16, "abcde", 5, t);
+    start(t, &st, &b, (buf_start_t){16, "abcde", 5});
     core_buf_truncate(&b, 6);
     check_content(t, &b, "abcde", 5);
     core_buf_truncate(&b, 15);              /* up to cap-1 */
@@ -128,7 +130,7 @@ static void t_longer_than_content_is_noop(ctest_t *t) {
 static void t_truncate_empty_builder(ctest_t *t) {
     store_t st;
     core_buf_t b = {0};
-    start(&st, &b, 8, "", 0, t);
+    start(t, &st, &b, (buf_start_t){8, "", 0});
     core_buf_truncate(&b, 0);
     check_content(t, &b, "", 0);
     core_buf_truncate(&b, 3);
@@ -140,8 +142,8 @@ static void t_truncate_empty_builder(ctest_t *t) {
 static void t_idempotent(ctest_t *t) {
     store_t st1, st2;
     core_buf_t b1 = {0}, b2 = {0};
-    start(&st1, &b1, 16, "hello world", 11, t);
-    start(&st2, &b2, 16, "hello world", 11, t);
+    start(t, &st1, &b1, (buf_start_t){16, "hello world", 11});
+    start(t, &st2, &b2, (buf_start_t){16, "hello world", 11});
     core_buf_truncate(&b1, 5);
     core_buf_truncate(&b2, 5);
     core_buf_truncate(&b2, 5);
@@ -154,7 +156,7 @@ static void t_idempotent(ctest_t *t) {
 static void t_cstr_terminator_after_shrink(ctest_t *t) {
     store_t st;
     core_buf_t b = {0};
-    start(&st, &b, 16, "abcdef", 6, t);
+    start(t, &st, &b, (buf_start_t){16, "abcdef", 6});
     core_buf_truncate(&b, 2);
     CHECK_EQ_U64(t, (unsigned char)core_buf_cstr(&b)[2], 0);
     CHECK_EQ_U64(t, strlen(core_buf_cstr(&b)), 2);
@@ -168,7 +170,7 @@ static void t_binary_content_with_nul(ctest_t *t) {
     store_t st;
     core_buf_t b = {0};
     static const char data[] = {'a', 0, 'b', 0, 'c'};
-    start(&st, &b, 16, data, 5, t);
+    start(t, &st, &b, (buf_start_t){16, data, 5});
     CHECK_EQ_U64(t, core_buf_len(&b), 5);
     core_buf_truncate(&b, 4);
     check_content(t, &b, data, 4);          /* embedded NULs kept */
@@ -181,7 +183,7 @@ static void t_binary_content_with_nul(ctest_t *t) {
 static void t_overflow_not_set_by_truncate(ctest_t *t) {
     store_t st;
     core_buf_t b = {0};
-    start(&st, &b, 8, "abc", 3, t);
+    start(t, &st, &b, (buf_start_t){8, "abc", 3});
     core_buf_truncate(&b, 1);
     core_buf_truncate(&b, 0);
     core_buf_truncate(&b, 100);
@@ -191,7 +193,7 @@ static void t_overflow_not_set_by_truncate(ctest_t *t) {
 static void t_overflow_stays_set(ctest_t *t) {
     store_t st;
     core_buf_t b = {0};
-    start(&st, &b, 8, "abc", 3, t);
+    start(t, &st, &b, (buf_start_t){8, "abc", 3});
     core_buf_put(&b, "too long for it", 15);
     CHECK(t, core_buf_overflow(&b));        /* positive control */
     check_content(t, &b, "abc", 3);         /* all-or-nothing kept the old content */
@@ -208,7 +210,7 @@ static void t_overflow_stays_set(ctest_t *t) {
 static void t_appends_ignored_after_overflowed_truncate(ctest_t *t) {
     store_t st;
     core_buf_t b = {0};
-    start(&st, &b, 8, "abc", 3, t);
+    start(t, &st, &b, (buf_start_t){8, "abc", 3});
     core_buf_put(&b, "0123456789", 10);
     core_buf_truncate(&b, 1);
     core_buf_put(&b, "x", 1);               /* would fit, but overflow is sticky */
@@ -226,7 +228,7 @@ static void t_appends_ignored_after_overflowed_truncate(ctest_t *t) {
 static void t_append_after_truncate(ctest_t *t) {
     store_t st;
     core_buf_t b = {0};
-    start(&st, &b, 16, "abcdef", 6, t);
+    start(t, &st, &b, (buf_start_t){16, "abcdef", 6});
     core_buf_truncate(&b, 3);
     core_buf_put(&b, "XY", 2);
     check_content(t, &b, "abcXY", 5);
@@ -242,7 +244,7 @@ static void t_append_after_truncate(ctest_t *t) {
 static void t_truncate_frees_room_for_append(ctest_t *t) {
     store_t st;
     core_buf_t b = {0};
-    start(&st, &b, 6, "abcde", 5, t);       /* full: 5 = cap-1 */
+    start(t, &st, &b, (buf_start_t){6, "abcde", 5});       /* full: 5 = cap-1 */
     core_buf_put(&b, "f", 1);               /* positive control: no room */
     CHECK(t, core_buf_overflow(&b));
     CHECK_EQ_U64(t, core_buf_len(&b), 5);
@@ -260,7 +262,7 @@ static void t_truncate_frees_room_for_append(ctest_t *t) {
 static void t_capacity_boundary(ctest_t *t) {
     store_t st;
     core_buf_t b = {0};
-    start(&st, &b, 4, "abc", 3, t);         /* content at cap-1 */
+    start(t, &st, &b, (buf_start_t){4, "abc", 3});         /* content at cap-1 */
     check_content(t, &b, "abc", 3);
     core_buf_truncate(&b, 3);
     check_content(t, &b, "abc", 3);
@@ -325,8 +327,8 @@ static void t_null_builder(ctest_t *t) {
 static void t_truncate_only_affects_given_builder(ctest_t *t) {
     store_t s1, s2;
     core_buf_t a = {0}, b = {0};
-    start(&s1, &a, 16, "aaaa", 4, t);
-    start(&s2, &b, 16, "bbbb", 4, t);
+    start(t, &s1, &a, (buf_start_t){16, "aaaa", 4});
+    start(t, &s2, &b, (buf_start_t){16, "bbbb", 4});
     core_buf_truncate(&a, 1);
     check_content(t, &a, "a", 1);
     check_content(t, &b, "bbbb", 4);
@@ -336,7 +338,7 @@ static void t_dot_segment_cursor_usage(ctest_t *t) {
     /* the intended use: write cursor, on ".." drop back to the previous '/' */
     store_t st;
     core_buf_t b = {0};
-    start(&st, &b, 32, "/a/b/c", 6, t);
+    start(t, &st, &b, (buf_start_t){32, "/a/b/c", 6});
     core_buf_truncate(&b, 4);               /* drop "/c" -> "/a/b" */
     check_content(t, &b, "/a/b", 4);
     core_buf_truncate(&b, 2);               /* drop "/b" -> "/a" */
@@ -383,40 +385,54 @@ static void compare(ctest_t *t, const core_buf_t *b, const model_t *m, const sto
     check_guards(t, st, m->cap);
 }
 
-static void run_sequence(ctest_t *t, uint32_t seed, size_t cap, int steps) {
-    static const char alpha[] = "ab/.\0Q9";
+typedef struct seq_run_t {
     store_t st;
-    core_buf_t b = {0};
+    core_buf_t b;
     model_t m;
-    uint32_t rng = seed;
-    int i;
-    size_t trunc_real = 0;
-    memset(&m, 0, sizeof m);
-    m.cap = cap;
-    store_fill(&st);
-    CHECK(t, core_buf_init(&b, st.s, cap));
-    for (i = 0; i < steps; i++) {
-        uint32_t r = rng_next(&rng);
-        if (r % 3 == 0) {
-            char tmp[8];
-            size_t n = (r >> 4) % 6, k;
-            for (k = 0; k < n; k++) tmp[k] = alpha[rng_next(&rng) % 7];
-            core_buf_put(&b, tmp, n);
-            model_put(&m, tmp, n);
-        } else if (r % 3 == 1) {
-            size_t len = (r >> 4) % (m.len + 3);   /* below, at and above current len */
-            size_t before = m.len;
-            core_buf_truncate(&b, len);
-            model_truncate(&m, len);
-            if (m.len < before) trunc_real++;
-        } else {
-            char c = alpha[(r >> 4) % 7];
-            core_buf_put_char(&b, c);
-            model_put(&m, &c, 1);
-        }
-        compare(t, &b, &m, &st);
+    uint32_t rng;
+    size_t trunc_real;
+} seq_run_t;
+
+static void step_put(seq_run_t *run, uint32_t r, const char *alpha) {
+    char tmp[8];
+    size_t n = (r >> 4) % 6;
+    for (size_t k = 0; k < n; k++) {
+        tmp[k] = alpha[rng_next(&run->rng) % 7];
     }
-    if (cap >= 8) CHECK(t, trunc_real > 0);        /* positive control: real shrinks happened */
+    core_buf_put(&run->b, tmp, n);
+    model_put(&run->m, tmp, n);
+}
+
+static void step_apply(seq_run_t *run) {
+    static const char alpha[] = "ab/.\0Q9";
+    uint32_t r = rng_next(&run->rng);
+    if (r % 3 == 0) {
+        step_put(run, r, alpha);
+    } else if (r % 3 == 1) {
+        size_t len = (r >> 4) % (run->m.len + 3);
+        size_t before = run->m.len;
+        core_buf_truncate(&run->b, len);
+        model_truncate(&run->m, len);
+        if (run->m.len < before) run->trunc_real++;
+    } else {
+        char c = alpha[(r >> 4) % 7];
+        core_buf_put_char(&run->b, c);
+        model_put(&run->m, &c, 1);
+    }
+}
+
+static void run_sequence(ctest_t *t, uint32_t seed, size_t cap, int steps) {
+    seq_run_t run;
+    memset(&run, 0, sizeof run);
+    run.m.cap = cap;
+    run.rng = seed;
+    store_fill(&run.st);
+    CHECK(t, core_buf_init(&run.b, run.st.s, cap));
+    for (int i = 0; i < steps; i++) {
+        step_apply(&run);
+        compare(t, &run.b, &run.m, &run.st);
+    }
+    if (cap >= 8) CHECK(t, run.trunc_real > 0);
 }
 
 static void t_model_sequences(ctest_t *t) {

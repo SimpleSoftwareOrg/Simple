@@ -184,7 +184,7 @@ bool ask_labour_bench_records(uint16_t tool, const char *arguments, const staff_
     return only(STAFF_ANSWERED_RECORDS, (bench_piece){&fixed, sizeof fixed}, (bench_piece){NULL, 0});
 }
 
-bool bench_report(uint16_t tool, const char *arguments, const staff_answered_report *answer) {
+bool ask_labour_bench_report(uint16_t tool, const char *arguments, const staff_answered_report *answer) {
     staff_answered_report fixed = *answer;
     fixed.call = labour_bench_call(tool, testfit_u32(strlen(arguments)));
     fixed.outcome = STAFF_OUTCOME_READ;

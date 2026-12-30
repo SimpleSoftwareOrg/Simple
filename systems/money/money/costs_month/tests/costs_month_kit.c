@@ -10,13 +10,13 @@ static costs_month_scratch kit_scratch;
 static costs_month kit_answer;
 
 void kit_month_reset(void) {
-    kit_reset();
+    costs_night_kit_reset();
     memset(&kit_goods, 0, sizeof kit_goods);
     kit_goods.known = true;
 }
 
 uint32_t kit_month_line(uint8_t result, int64_t cents) {
-    uint32_t line = kit_line(MONEY_COSTS_PER_MONTH, result);
+    uint32_t line = costs_night_kit_line(MONEY_COSTS_PER_MONTH, result);
     if (cents != 0 && kit_rate(line, cents, 0) == 0) return 0;
     return line;
 }

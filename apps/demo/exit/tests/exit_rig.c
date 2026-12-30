@@ -186,6 +186,20 @@ bool exit_lock_free(void) {
     return lock_owner == NULL;
 }
 
+static void config_limits(evhost_config *config, rig_room *room) {
+    config->tables = (evplan_tables){room->kinds, RIG_KINDS, room->refs, RIG_REFS, room->instances, RIG_INSTANCES};
+    config->memory = (evhost_memory){.bytes = room->memory, .size = sizeof room->memory};
+    config->scratch = room->scratch;
+    config->scratch_bytes = sizeof room->scratch;
+    config->group_bytes = EXIT_GROUP_BYTES;
+    config->window_bytes = EXIT_WINDOW_BYTES;
+    config->block_bytes = EXIT_BLOCK_BYTES;
+    config->group_steps = EXIT_GROUP_STEPS;
+    config->refusal_limit = EXIT_REFUSAL_LIMIT;
+    config->reserve_bytes = EXIT_RESERVE_BYTES;
+    config->check_states = true;
+}
+
 static evhost_config config_in(const ev_application *application, rig_room *room, rig_lock *lock) {
     evhost_config config;
     memset(&config, 0, sizeof config);
@@ -198,17 +212,7 @@ static evhost_config config_in(const ev_application *application, rig_room *room
     config.random = simrng_port(&file_rng);
     config.outlet = exit_driver_outlet();
     config.guard = &exit_guard;
-    config.tables = (evplan_tables){room->kinds, RIG_KINDS, room->refs, RIG_REFS, room->instances, RIG_INSTANCES};
-    config.memory = (evhost_memory){.bytes = room->memory, .size = sizeof room->memory};
-    config.scratch = room->scratch;
-    config.scratch_bytes = sizeof room->scratch;
-    config.group_bytes = EXIT_GROUP_BYTES;
-    config.window_bytes = EXIT_WINDOW_BYTES;
-    config.block_bytes = EXIT_BLOCK_BYTES;
-    config.group_steps = EXIT_GROUP_STEPS;
-    config.refusal_limit = EXIT_REFUSAL_LIMIT;
-    config.reserve_bytes = EXIT_RESERVE_BYTES;
-    config.check_states = true;
+    config_limits(&config, room);
     return config;
 }
 

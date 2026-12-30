@@ -1,18 +1,7 @@
-1	0	discarded-result	//apps/factory/loop/box:box	apps/factory/loop/box/src/loopbox.c	loopbox_try	{}
-1	0	discarded-result	//apps/factory/loop/box:box	apps/factory/loop/box/src/loopbox_step.c	loopbox_drop	{}
-1	0	discarded-result	//apps/factory/loop/work/desk:desk	apps/factory/loop/work/desk/src/loopwork_say.c	loopwork_alive	{}
-1	0	discarded-result	//apps/factory/loop/work/desk:desk	apps/factory/loop/work/desk/src/loopwork_say.c	loopwork_print	{}
-1	0	discarded-result	//apps/factory/loop/work:work	apps/factory/loop/work/src/loopwork_old.c	loopwork_alive	{}
-3	0	discarded-result	//apps/factory/loop/work:work	apps/factory/loop/work/src/loopwork_round.c	loopwork_alive	{}
-1	0	discarded-result	//apps/factory/loop:loopsys	apps/factory/loop/src/loopsys_beside.c	syscall	{}
 1	0	discarded-result	//lib/drv/alivebeat:alivebeat	lib/drv/alivebeat/src/alivebeat.c	say	{}
 1	0	discarded-result	//lib/drv/blobs:blobs	lib/drv/blobs/src/blobs_parts.c	drop_staging	{}
-1	0	discarded-result	//lib/drv/blobs:blobs_kit	lib/drv/blobs/tests/crash_kit.c	fx_close	{}
-1	0	discarded-result	//lib/drv/blobs:blobs_kit	lib/drv/blobs/tests/crash_kit.c	fx_part	{}
 1	0	discarded-result	//lib/drv/boxgroup:boxgroup	lib/drv/boxgroup/src/boxgroup.c	boxgroup_clear	{}
 1	0	discarded-result	//lib/drv/boxgroup:boxgroup	lib/drv/boxgroup/src/boxgroup_limit.c	boxgroup_put	{}
-1	0	discarded-result	//lib/drv/exports:exports	lib/drv/exports/src/exports_make.c	media_sweep	{}
-2	0	discarded-result	//lib/drv/mediaserve:mediaserve	lib/drv/mediaserve/src/mserve_keep.c	media_sweep	{}
 2	0	discarded-result	//lib/drv/nodekeep:nodekeep	lib/drv/nodekeep/src/nodekeep_send.c	send	{}
 1	0	discarded-result	//lib/drv/outstore:outstore	lib/drv/outstore/src/outstore_book.c	outbook_done	{}
 1	0	discarded-result	//lib/drv/outstore:outstore	lib/drv/outstore/src/outstore_put.c	outindex_unpin	{}
@@ -34,93 +23,40 @@
 3	0	discarded-result	//lib/rt/evstep:lab	lib/rt/evstep/tests/lab_acts.c	ev_reserve	{}
 1	0	discarded-result	//lib/sim/appjudge:appjudge_kit	lib/sim/appjudge/tests/appjudge_toy_run.c	hostsim_run_for	{}
 1	0	discarded-result	//lib/sim/fleetsim:fleetsweep_kit	lib/sim/fleetsim/tests/fleetsweep.c	simrng_u64	{}
-1	0	discarded-result	//systems/demo_kiosk/desk/desk:desk	systems/demo_kiosk/desk/desk/src/desk_on.c	desk_emit_answer	{}
-1	0	discarded-result	//systems/demo_kiosk/desk/desk:desk	systems/demo_kiosk/desk/desk/src/desk_on.c	desk_emit_waiting	{}
+1	0	discarded-result	//apps/factory/loop:loopsys	apps/factory/loop/src/loopsys_beside.c	syscall	{}
 1	0	discarded-result	//systems/demo_shop/till/payments:payments	systems/demo_shop/till/payments/src/payments_on.c	payments_emit_payment_ended	{}
-1	0	discarded-result	//systems/demo_shop/till/payments:payments	systems/demo_shop/till/payments/src/payments_on.c	payments_send_request	{}
-1	0	discarded-result	//systems/demo_tally/counts/counter:counter	systems/demo_tally/counts/counter/src/counter_on.c	counter_emit_added	{}
-1	0	discarded-result	//systems/demo_tally/counts/counter:counter	systems/demo_tally/counts/counter/src/counter_on.c	counter_emit_refused	{}
-1	0	discarded-result	//systems/demo_tally/counts/counts_ask:counts_ask	systems/demo_tally/counts/counts_ask/src/counts_ask_tools.c	args_i64	{}
-2	0	discarded-result	//systems/demo_tally/counts/counts_ask:counts_ask	systems/demo_tally/counts/counts_ask/src/counts_ask_tools.c	args_u64	{}
 1	0	discarded-result	//systems/money/books/monthcheck:fuzz_model	systems/money/books/monthcheck/tests/monthcheck_fuzz_stored.c	world_receipt	{}
 1	0	discarded-result	//systems/money/books/view_devices:seed	systems/money/books/view_devices/tests/view_devices_fuzz_seed.c	devices_report	{}
 1	0	discarded-result	//systems/money/books/view_export:seed	systems/money/books/view_export/tests/view_export_fuzz_world.c	export_receipt	{}
 1	0	discarded-result	//systems/money/books/view_pnl:seed	systems/money/books/view_pnl/tests/view_pnl_fuzz_seed.c	vp_close	{}
 1	0	discarded-result	//systems/money/books/view_pnl:seed	systems/money/books/view_pnl/tests/view_pnl_fuzz_seed.c	vp_receipt	{}
 1	0	discarded-result	//systems/money/books/view_pnl:seed	systems/money/books/view_pnl/tests/view_pnl_fuzz_seed.c	vp_report	{}
-1	0	discarded-result	//systems/posting/editorial/editorial_rules:rules	systems/posting/editorial/editorial_rules/src/rules_on.c	rules_apply_quiet_date_remove	{}
-1	0	discarded-result	//systems/posting/editorial/editorial_rules:rules	systems/posting/editorial/editorial_rules/src/rules_on.c	rules_apply_slot_remove	{}
-1	0	discarded-result	//systems/posting/editorial/editorial_rules:rules	systems/posting/editorial/editorial_rules/src/rules_on.c	rules_apply_slot_set	{}
-1	0	discarded-result	//systems/posting/editorial/editorial_rules:rules	systems/posting/editorial/editorial_rules/src/rules_on.c	rules_apply_term_add	{}
-1	0	discarded-result	//systems/posting/editorial/editorial_rules:rules	systems/posting/editorial/editorial_rules/src/rules_on.c	rules_apply_term_remove	{}
-1	0	discarded-result	//systems/posting/editorial/editorial_rules:rules	systems/posting/editorial/editorial_rules/src/rules_on.c	rules_apply_week_batch	{}
-1	0	discarded-result	//systems/posting/editorial/editorial_rules:rules	systems/posting/editorial/editorial_rules/src/rules_on.c	rules_apply_zone	{}
-1	0	discarded-result	//systems/posting/editorial/post_known:post_known	systems/posting/editorial/post_known/src/post_known_lost.c	week_words_put	{}
-1	0	discarded-result	//systems/posting/editorial/posting_facts:posting_facts	systems/posting/editorial/posting_facts/src/posting_facts_wait_row.c	post_known_put_rule_why	{}
-1	0	discarded-result	//systems/posting/editorial/posting_view:posting_view	systems/posting/editorial/posting_view/src/posting_view_period.c	posting_view_put_week	{}
-1	0	discarded-result	//systems/posting/system/walks:advice_kit	systems/posting/system/walks/tests/posting_advice_kit_run.c	advice_run_step	{}
-1	0	discarded-result	//systems/posting/system/walks:advice_kit	systems/posting/system/walks/tests/posting_advice_kit_run.c	walk_take_first	{}
-1	0	discarded-result	//systems/posting/system/walks:advice_kit	systems/posting/system/walks/tests/posting_advice_kit_stats.c	advice_run_step	{}
-1	0	discarded-result	//systems/venue/staff/view_report:fuzz_kit	systems/venue/staff/view_report/tests/view_report_fuzz_state.c	vr_approve	{}
-1	0	duplicate-definition			ask_bench_fold	{"locations":["systems/house/cases/cases_ask/tests/cases_ask_bench.c","systems/venue/calendar/calendar_ask/tests/calendar_ask_bench.c"]}
-1	0	duplicate-definition			ask_bench_join	{"locations":["systems/house/cases/cases_ask/tests/cases_ask_bench.c","systems/venue/feedback/feedback_ask/tests/feedback_ask_seed.c"]}
-1	0	duplicate-definition			ask_bench_open	{"locations":["systems/house/cases/cases_ask/tests/cases_ask_bench.c","systems/outside/sync/sync_ask/tests/sync_ask_bench.c"]}
-1	0	duplicate-definition			ask_bench_output_kind	{"locations":["systems/house/cases/cases_ask/tests/cases_ask_bench.c","systems/venue/reservations/reservations_ask/tests/reservations_ask_bench.c"]}
-1	0	duplicate-definition			ask_bench_outputs	{"locations":["systems/house/cases/cases_ask/tests/cases_ask_bench.c","systems/venue/reservations/reservations_ask/tests/reservations_ask_bench.c"]}
-1	0	duplicate-definition			ask_bench_reset	{"locations":["systems/house/cases/cases_ask/tests/cases_ask_bench.c","systems/venue/feedback/feedback_ask/tests/feedback_ask_bench.c"]}
-1	0	duplicate-definition			ask_bench_send	{"locations":["systems/house/cases/cases_ask/tests/cases_ask_bench.c","systems/outside/sync/sync_ask/tests/sync_ask_bench.c"]}
-1	0	duplicate-definition			bench_answer	{"locations":["systems/outside/viva/viva_sync/tests/viva_sync_bench_records.c","systems/posting/channels/chan_sync/tests/chan_sync_bench.c"]}
 1	0	duplicate-definition			bench_answer_is	{"locations":["systems/house/knowhow/knowhow_ask/tests/knowhow_ask_bench.c","systems/money/books/fiscal/tests/fiscal_bench.c","systems/trade/recipes/recipes_ask/tests/recipes_ask_bench.c"]}
 1	0	duplicate-definition			bench_ask	{"locations":["systems/house/knowhow/knowhow_ask/tests/knowhow_ask_bench.c","systems/trade/recipes/recipes_ask/tests/recipes_ask_bench.c","systems/venue/reservations/resv/tests/resv_bench_change.c"]}
 1	0	duplicate-definition			bench_ask_as	{"locations":["systems/house/knowhow/knowhow_ask/tests/knowhow_ask_bench.c","systems/trade/recipes/recipes_ask/tests/recipes_ask_bench.c"]}
-1	0	duplicate-definition			bench_at	{"locations":["systems/house/knowhow/knowhow_ask/tests/knowhow_ask_bench.c","systems/venue/staff/contracts/tests/contracts_bench.c"]}
 1	0	duplicate-definition			bench_book	{"locations":["lib/mod/nodework/nodebook/tests/nodebook_bench.c","systems/house/knowhow/knowhow_ask/tests/knowhow_ask_bench.c","systems/money/books/bankbook/tests/bankbook_bench.c","systems/posting/channels/chan_sync/tests/chan_sync_bench.c","systems/posting/editorial/publications/tests/publications_bench.c","systems/trade/recipes/recipes_ask/tests/recipes_ask_bench.c"]}
-1	0	duplicate-definition			bench_book_same	{"locations":["systems/money/bank/payreq/tests/payreq_bench_out.c","systems/venue/staff/labourwatch/tests/labourwatch_bench_out.c"]}
-1	0	duplicate-definition			bench_call	{"locations":["systems/outside/viva/viva_sync/tests/viva_sync_bench_records.c","systems/trade/recipes/recipes_ask/tests/recipes_ask_bench.c"]}
-1	0	duplicate-definition			bench_category	{"locations":["systems/money/pos/changes/tests/changes_bench.c","systems/trade/recipes/recipes_ask/tests/recipes_ask_bench.c"]}
-1	0	duplicate-definition			bench_change	{"locations":["systems/house/knowhow/knowhow_ask/tests/knowhow_ask_bench.c","systems/money/pos/changes/tests/changes_bench.c"]}
-1	0	duplicate-definition			bench_content	{"locations":["systems/posting/channels/facebook/tests/facebook_bench.c","systems/venue/calendar/cal/tests/cal_bench.c"]}
-1	0	duplicate-definition			bench_count	{"locations":["lib/mod/nodework/nodebook/tests/nodebook_bench.c","systems/outside/d1/d1_parse/tests/d1_parse_bench.c"]}
 1	0	duplicate-definition			bench_deliver	{"locations":["lib/mod/nodework/nodebook/tests/nodebook_bench.c","systems/house/knowhow/knowhow_ask/tests/knowhow_ask_bench.c","systems/outside/icash/icash_sync/tests/icash_sync_bench.c"]}
 1	0	duplicate-definition			bench_fold	{"locations":["systems/house/knowhow/knowhow_ask/tests/knowhow_ask_bench.c","systems/outside/icash/icash_sync/tests/icash_sync_bench.c","systems/posting/channels/chan_sync/tests/chan_sync_bench.c","systems/trade/recipes/recipes_ask/tests/recipes_ask_bench.c"]}
 1	0	duplicate-definition			bench_fold_outputs	{"locations":["systems/house/knowhow/knowhow_ask/tests/knowhow_ask_bench.c","systems/trade/recipes/recipes_ask/tests/recipes_ask_bench.c"]}
-1	0	duplicate-definition			bench_item	{"locations":["systems/money/pos/items/tests/items_bench.c","systems/trade/recipes/recipes_ask/tests/recipes_ask_bench.c"]}
-1	0	duplicate-definition			bench_key	{"locations":["systems/desk/guest/input/tests/input_bench.c","systems/money/books/fiscal/tests/fiscal_fixture.c"]}
 1	0	duplicate-definition			bench_kit	{"locations":["lib/mod/nodework/nodebook/tests/nodebook_bench.c","systems/desk/guest/input/tests/input_bench.c","systems/money/invoices/watch/tests/watch_bench.c","systems/posting/editorial/publications/tests/publications_bench.c"]}
 1	0	duplicate-definition			bench_length	{"locations":["systems/house/knowhow/knowhow_ask/tests/knowhow_ask_bench.c","systems/trade/recipes/recipes_ask/tests/recipes_ask_bench.c","systems/venue/feedback/requests/tests/requests_bench.c"]}
-1	0	duplicate-definition			bench_menu	{"locations":["systems/money/pos/changes/tests/changes_bench.c","systems/trade/recipes/recipes_ask/tests/recipes_ask_bench.c"]}
-1	0	duplicate-definition			bench_night	{"locations":["systems/outside/viva/viva_sync/tests/viva_sync_bench_money.c","systems/trade/recipes/recipes_ask/tests/recipes_ask_bench.c"]}
 1	0	duplicate-definition			bench_open	{"locations":["lib/mod/nodework/nodebook/tests/nodebook_bench.c","systems/desk/guest/input/tests/input_bench.c","systems/money/money/ledger/tests/ledger_bench.c","systems/posting/channels/facebook/tests/facebook_bench.c","systems/posting/editorial/publications/tests/publications_bench.c"]}
-1	0	duplicate-definition			bench_output	{"locations":["lib/mod/nodework/nodebook/tests/nodebook_bench.c","systems/outside/icash/icash_sync/tests/icash_sync_bench.c"]}
 1	0	duplicate-definition			bench_output_kind	{"locations":["systems/house/knowhow/knowhow_ask/tests/knowhow_ask_bench.c","systems/outside/viva/viva_sync/tests/viva_sync_bench.c","systems/trade/recipes/recipes_ask/tests/recipes_ask_bench.c"]}
 1	0	duplicate-definition			bench_output_payload	{"locations":["systems/house/knowhow/knowhow_ask/tests/knowhow_ask_bench.c","systems/money/money/ask_money/tests/ask_money_bench.c","systems/trade/recipes/recipes_ask/tests/recipes_ask_bench.c"]}
 1	0	duplicate-definition			bench_outputs	{"locations":["systems/desk/guest/input/tests/input_bench.c","systems/house/knowhow/knowhow_ask/tests/knowhow_ask_bench.c","systems/trade/recipes/recipes_ask/tests/recipes_ask_bench.c","systems/venue/calendar/cal/tests/cal_bench_send.c"]}
 1	0	duplicate-definition			bench_preset	{"locations":["systems/desk/guest/input/tests/input_bench.c","systems/house/knowhow/knowhow_ask/tests/knowhow_ask_bench.c","systems/outside/icash/icash_sync/tests/icash_sync_bench.c","systems/posting/channels/chan_sync/tests/chan_sync_bench.c","systems/posting/editorial/publications/tests/publications_bench.c","systems/trade/recipes/recipes_ask/tests/recipes_ask_bench.c"]}
-1	0	duplicate-definition			bench_receipts	{"locations":["systems/house/knowhow/knowhow_ask/tests/knowhow_ask_bench.c","systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_bench.c"]}
 1	0	duplicate-definition			bench_refold	{"locations":["apps/demo/exit/bench/bench_probe.c","systems/posting/channels/chan_sync/tests/chan_sync_bench.c"]}
 1	0	duplicate-definition			bench_refuse	{"locations":["lib/mod/declare/tests/declare_bench.c","lib/mod/nodework/nodebook/tests/nodebook_bench.c"]}
 1	0	duplicate-definition			bench_refused_is	{"locations":["systems/house/knowhow/knowhow_ask/tests/knowhow_ask_bench.c","systems/trade/recipes/recipes_ask/tests/recipes_ask_bench.c"]}
 1	0	duplicate-definition			bench_reply	{"locations":["lib/mod/mcpserve/reply/tests/reply_bench_help.c","systems/house/knowhow/knowhow_ask/tests/knowhow_ask_bench.c","systems/trade/recipes/recipes_ask/tests/recipes_ask_bench.c"]}
-1	0	duplicate-definition			bench_report	{"locations":["lib/mod/nodework/nodebook/tests/nodebook_bench.c","systems/venue/staff/ask_labour/tests/ask_labour_bench.c"]}
 1	0	duplicate-definition			bench_reset	{"locations":["systems/house/knowhow/knowhow_ask/tests/knowhow_ask_bench.c","systems/outside/icash/icash_sync/tests/icash_sync_bench.c","systems/trade/recipes/recipes_ask/tests/recipes_ask_bench.c"]}
 1	0	duplicate-definition			bench_send	{"locations":["systems/house/knowhow/knowhow_ask/tests/knowhow_ask_bench.c","systems/trade/recipes/recipes_ask/tests/recipes_ask_bench.c","systems/venue/reservations/resv/tests/resv_bench.c"]}
 1	0	duplicate-definition			bench_sent	{"locations":["lib/mod/declare/tests/declare_bench.c","systems/desk/guest/input/tests/input_bench.c"]}
 1	0	duplicate-definition			bench_set_time	{"locations":["systems/desk/guest/input/tests/input_bench.c","systems/posting/editorial/publications/tests/publications_bench.c","systems/venue/feedback/requests/tests/requests_bench.c"]}
 1	0	duplicate-definition			bench_start	{"locations":["lib/mod/nodework/nodebook/tests/nodebook_bench.c","systems/money/money/sales/tests/sales_bench.c","systems/posting/channels/facebook/tests/facebook_bench.c"]}
 1	0	duplicate-definition			bench_step	{"locations":["lib/mod/nodework/nodebook/tests/nodebook_bench.c","systems/money/pos/changes/tests/changes_bench.c","systems/posting/channels/chan_sync/tests/chan_sync_bench.c"]}
-1	0	duplicate-definition			bench_step_go	{"locations":["systems/outside/viva/viva_request/tests/viva_request_bench.c","systems/posting/channels/facebook/tests/facebook_bench.c"]}
-1	0	duplicate-definition			bench_store	{"locations":["systems/house/knowhow/knowhow_ask/tests/knowhow_ask_bench.c","systems/money/money/forecast/tests/forecast_bench.c"]}
-1	0	duplicate-definition			bench_str_is	{"locations":["systems/posting/channels/facebook/tests/facebook_bench.c","systems/venue/reservations/resv/tests/resv_bench_change.c"]}
-1	0	duplicate-definition			bench_text	{"locations":["systems/house/knowhow/knowhow_ask/tests/knowhow_ask_bench.c","systems/venue/reservations/resv/tests/resv_bench_change.c"]}
-1	0	duplicate-definition			bench_tick	{"locations":["systems/outside/viva/viva_sync/tests/viva_sync_bench_records.c","systems/posting/channels/chan_sync/tests/chan_sync_bench.c"]}
-1	0	duplicate-definition			bench_window	{"locations":["lib/mod/mcpserve/tests/mcpserve_blobs.c","systems/outside/viva/viva_request/tests/viva_request_bench.c"]}
 1	0	duplicate-definition			book_kit_apply	{"locations":["lib/drv/secrets/tests/secrets_book_kit.c","systems/factory_checks/book/catalog/tests/book_kit.c"]}
 1	0	duplicate-definition			book_kit_set	{"locations":["lib/drv/secrets/tests/secrets_book_kit.c","systems/factory_checks/book/catalog/tests/book_kit.c"]}
-1	0	duplicate-definition			fuzz_below	{"locations":["systems/money/invoices/view_list/tests/view_list_fuzz_world.c","systems/outside/icash/icash_lines/tests/icash_lines_fuzz_model.c"]}
-1	0	duplicate-definition			fuzz_byte	{"locations":["systems/outside/icash/icash_lines/tests/icash_lines_fuzz_model.c","systems/venue/feedback/requests/tests/requests_fuzz_records.c"]}
-1	0	duplicate-definition			fuzz_host_venue	{"locations":["systems/outside/d1/d1_sync/tests/d1_sync_fuzz_host.c","systems/outside/icash/icash_sync/tests/icash_sync_fuzz_host.c"]}
-1	0	duplicate-definition			fuzz_require	{"locations":["systems/outside/icash/icash_lines/tests/icash_lines_fuzz_model.c","systems/venue/staff/shifts/tests/shifts_fuzz_records.c"]}
-1	0	duplicate-definition			fuzz_wakes	{"locations":["systems/outside/d1/d1_sync/tests/d1_sync_fuzz_host.c","systems/outside/icash/icash_sync/tests/icash_sync_fuzz_host.c","systems/outside/viva/viva_sync/tests/viva_sync_fuzz_host.c"]}
 1	0	duplicate-definition			kit_add	{"locations":["lib/ds/costbook/tests/costbook_kit.c","lib/ds/treerows/tests/treerows_kit.c"]}
 1	0	duplicate-definition			kit_ask	{"locations":["lib/ds/askbook/tests/askbook_kit.c","lib/ds/costbook/tests/costbook_kit.c","lib/ds/landblame/tests/landblame_kit.c","lib/rt/evhost/tests/kit.c"]}
 1	0	duplicate-definition			kit_ask_kind	{"locations":["lib/ds/askbook/tests/askbook_kit.c","lib/ds/costbook/tests/costbook_kit.c"]}
@@ -134,13 +70,11 @@
 1	0	duplicate-definition			kit_job	{"locations":["lib/ds/placerule/tests/placerule_kit.c","lib/rt/evhost/tests/kit.c"]}
 1	0	duplicate-definition			kit_join	{"locations":["lib/ds/landline/tests/landline_kit.c","lib/view/args/tests/kit.c"]}
 1	0	duplicate-definition			kit_last	{"locations":["lib/drv/keystore/tests/kit.c","lib/view/argday/tests/kit.c"]}
-1	0	duplicate-definition			kit_line	{"locations":["lib/ds/designfit/tests/designfit_kit.c","systems/money/money/costs_night/tests/costs_night_kit.c"]}
 1	0	duplicate-definition			kit_lines	{"locations":["systems/trade/mix/mix_sales/tests/mix_sales_kit.c","systems/trade/supply/supply_keep/tests/supply_keep_kit.c"]}
 1	0	duplicate-definition			kit_memory	{"locations":["lib/ds/costbook/tests/costbook_kit.c","lib/rt/evreplay/tests/replay_kit_check.c"]}
 1	0	duplicate-definition			kit_next	{"locations":["lib/sim/landsim/tests/landsim_kit.c","lib/view/words/tests/kit.c"]}
 1	0	duplicate-definition			kit_open	{"locations":["lib/drv/nodekeep/tests/nodekeep_kit.c","lib/rt/evhost/tests/kit.c"]}
 1	0	duplicate-definition			kit_question	{"locations":["lib/ds/askbook/tests/askbook_kit.c","lib/ds/costbook/tests/costbook_kit.c"]}
-1	0	duplicate-definition			kit_repeat	{"locations":["lib/fmt/designform/tests/designform_kit.c","lib/view/args/tests/kit.c"]}
 1	0	duplicate-definition			kit_reset	{"locations":["lib/drv/nodelink/tests/kit_host.c","lib/rt/evhost/tests/kit.c","lib/view/served/tests/kit.c","systems/money/money/costs_night/tests/costs_night_kit.c","systems/trade/mix/mix_sales/tests/mix_sales_kit.c","systems/trade/supply/supply_keep/tests/supply_keep_kit.c"]}
 1	0	duplicate-definition			kit_restart	{"locations":["lib/drv/nodekeep/tests/nodekeep_kit.c","lib/drv/socket/tests/fixture_host.c"]}
 1	0	duplicate-definition			kit_row	{"locations":["lib/ds/treerows/tests/treerows_kit.c","lib/view/panels/tests/panels_kit.c","systems/money/money/costs_night/tests/costs_night_kit.c"]}
@@ -150,25 +84,14 @@
 1	0	duplicate-definition			kit_view	{"locations":["lib/drv/secrets/tests/secrets_kit.c","lib/ds/designfit/tests/designfit_kit.c"]}
 1	0	duplicate-definition			kit_wire	{"locations":["lib/drv/nodelink/tests/kit_wire.c","lib/view/declare/tests/kit.c"]}
 1	0	duplicate-definition			kit_write	{"locations":["lib/drv/secrets/tests/secrets_kit.c","lib/view/layout/tests/layout_kit.c"]}
-1	0	duplicate-definition			ledger_bench_answered	{"locations":["systems/factory_work/run/run_ledger/tests/ledger_bench.c","systems/money/money/ledger/tests/ledger_build.c"]}
-1	0	duplicate-definition			ledger_bench_fold	{"locations":["systems/factory_work/run/run_ledger/tests/ledger_bench.c","systems/money/shared/money_ledger_shared/tests/ledger_bench.c"]}
-1	0	duplicate-definition			ledger_bench_open	{"locations":["systems/factory_work/run/run_ledger/tests/ledger_bench.c","systems/money/shared/money_ledger_shared/tests/ledger_bench.c"]}
 1	0	duplicate-definition			look_kit_begin	{"locations":["apps/club/clubd/tests/look_kit.c","lib/view/pagelook/tests/pagelook_kit.c"]}
 1	0	duplicate-definition			look_kit_lines	{"locations":["apps/club/clubd/tests/look_kit.c","lib/view/pagelook/tests/pagelook_kit.c"]}
-1	0	duplicate-definition			model_add	{"locations":["systems/money/books/view_pnl/tests/view_pnl_model.c","systems/venue/feedback/requests/tests/requests_model_run.c"]}
-1	0	duplicate-definition			model_begin	{"locations":["lib/ds/textpool/tests/textpool_model.c","systems/venue/feedback/requests/tests/requests_model_run.c"]}
-1	0	duplicate-definition			model_fold_rejected	{"locations":["systems/money/invoices/watch/tests/watch_model_fold.c","systems/money/money/forecast/tests/forecast_model.c"]}
-1	0	duplicate-definition			model_rejected	{"locations":["systems/money/books/monthcheck/tests/monthcheck_fuzz_model.c","systems/money/shared/money_sales_shared/tests/money_sales_shared_model.c"]}
-1	0	duplicate-definition			model_value	{"locations":["lib/drv/secrets/tests/secrets_fuzz_model.c","systems/money/money/ask_cash/tests/ask_cash_model.c"]}
 1	0	duplicate-definition			press_bench_open	{"locations":["lib/mod/press/tests/press_bench.c","systems/factory_work/screen/screen_press/tests/press_bench.c"]}
 1	0	duplicate-definition			run_bench_open	{"locations":["systems/desk/work/run/tests/run_bench.c","systems/factory_work/run/run_keep/tests/run_bench.c"]}
 1	0	duplicate-definition			run_bench_restart	{"locations":["systems/desk/work/run/tests/run_bench.c","systems/factory_work/run/run_keep/tests/run_bench.c"]}
 1	0	duplicate-definition			run_bench_tick	{"locations":["systems/desk/work/run/tests/run_bench.c","systems/factory_work/run/run_keep/tests/run_bench.c"]}
 1	0	duplicate-definition			run_bench_want	{"locations":["systems/desk/work/run/tests/run_bench.c","systems/factory_work/run/run_keep/tests/run_bench.c"]}
 1	0	duplicate-definition			sheet_kit_start	{"locations":["apps/club/clubd/tests/page_press_ask_sheet_kit.c","systems/posting/system/tests/posting_sheet_kit.c"]}
-1	0	duplicate-definition			vb_kit	{"locations":["systems/desk/work/verify/tests/verify_bench.c","systems/venue/staff/view_shifts/tests/view_shifts_bench.c"]}
-1	0	duplicate-definition			vb_open	{"locations":["systems/desk/work/verify/tests/verify_bench.c","systems/venue/calendar/calendar_view/tests/calendar_view_bench.c"]}
-1	0	duplicate-definition			world_key	{"locations":["lib/drv/nodekeep/tests/nodekeep_world.c","systems/money/books/monthend/tests/monthend_world.c"]}
 26	0	fnptr-not-constant	//apps/club/app:app	lib/rt/evcontract/evcontract.h	ev_commit	{"source":"mutable"}
 26	0	fnptr-not-constant	//apps/club/app:app	lib/rt/evcontract/evcontract.h	ev_reserve	{"source":"mutable"}
 26	0	fnptr-not-constant	//apps/club/app:app	lib/rt/evcontract/evcontract.h	ev_scratch	{"source":"mutable"}
@@ -682,198 +605,7 @@
 1	0	kept-stack-address	//systems/venue/staff/ask_shifts:ask_shifts_fuzz	systems/venue/staff/ask_shifts/tests/ask_shifts_fuzz.c	run_structured	{"callee":"model_expect_of","into":"static storage","parameter":3,"path":["systems/venue/staff/ask_shifts/tests/ask_shifts_fuzz.c run_structured","systems/venue/staff/ask_shifts/tests/ask_shifts_model.c model_expect_of"]}
 1	0	kept-stack-address	//systems/venue/staff/labourwatch:labourwatch_direct_test	systems/venue/staff/labourwatch/tests/labourwatch_direct_test.c	tick_matches_model	{"callee":"model_tick","into":"static storage","parameter":1,"path":["systems/venue/staff/labourwatch/tests/labourwatch_direct_test.c tick_matches_model","systems/venue/staff/labourwatch/tests/labourwatch_model_tick.c model_tick","systems/venue/staff/labourwatch/tests/labourwatch_model_tick.c scene_of"]}
 1	0	kept-stack-address	//systems/venue/staff/labourwatch:labourwatch_fuzz	systems/venue/staff/labourwatch/tests/labourwatch_fuzz.c	deliver_tick	{"callee":"model_tick","into":"static storage","parameter":1,"path":["systems/venue/staff/labourwatch/tests/labourwatch_fuzz.c deliver_tick","systems/venue/staff/labourwatch/tests/labourwatch_model_tick.c model_tick","systems/venue/staff/labourwatch/tests/labourwatch_model_tick.c scene_of"]}
-1	2	magic-literal	//apps/club/app:club_shape_diff	apps/club/app/club_shape_diff.c		{}
-1	2	magic-literal	//apps/club/app:club_shape_print	apps/club/app/club_shape_print.c		{}
-1	2	magic-literal	//apps/club/app:shape	apps/club/app/club_shape_compare.c		{}
-1	2	magic-literal	//apps/club/clubd/press_ask:press_ask	apps/club/clubd/press_ask/src/press_ask_sheet.c		{}
-6	127	magic-literal	//apps/club/clubd/press_ask:press_ask	apps/club/clubd/press_ask/src/press_ask_text.c		{}
-6	8	magic-literal	//apps/club/clubd/press_ends:press_ends	apps/club/clubd/press_ends/press_ends.c		{}
-2	15	magic-literal	//apps/club/clubd:status	apps/club/clubd/clubd_states.c		{}
-4	4	magic-literal	//apps/club/clubd:status	apps/club/clubd/clubd_status_main.c		{}
-1	2	magic-literal	//apps/club/reads:club_reads_diff	apps/club/reads/club_reads_diff.c		{}
-4	3	magic-literal	//apps/club/venue:venue	apps/club/venue/src/club_venue_settings.c		{}
-1	90	magic-literal	//apps/demo/exit:bench	apps/demo/exit/bench/bench_probe.c		{}
-1	10	magic-literal	//apps/demo/exit:demo_bench	apps/demo/exit/bench/demo_bench.c		{}
-1	26	magic-literal	//apps/demo/exit:load	apps/demo/exit/load/demo_load.c		{}
-3	2	magic-literal	//apps/desk/ctl_cfg:ctl_cfg	apps/desk/ctl_cfg/desk_ctl_playbook.c		{}
 1	64	magic-literal	//apps/desk/ctl_cfg:ctl_cfg	lib/base/ports/ports.h		{}
-1	3	magic-literal	//apps/factory/loop/issue:issue	apps/factory/loop/issue/src/loopissue_fit.c		{}
-1	15	magic-literal	//apps/factory/loop/read:read	apps/factory/loop/read/src/looprules.c		{}
-1	2	magic-literal	//apps/factory/loop/work:work	apps/factory/loop/work/src/loopwork_round.c		{}
-1	2	magic-literal	//apps/factory/loop:loopsys	apps/factory/loop/src/loopsys_run.c		{}
-1	2	magic-literal	//apps/factory/starter:app	apps/factory/starter/src/starter.c		{}
-1	2	magic-literal	//apps/fleet/list:list	apps/fleet/list/src/fleetlist_main.c		{}
 1	64	magic-literal	//lib/base/core:core	lib/base/core/arena.h		{}
-6	3	magic-literal	//lib/draw/ink:ink	lib/draw/ink/src/ink.c		{}
-4	2	magic-literal	//lib/draw/ink:ink	lib/draw/ink/src/ink_raster.c		{}
-4	2	magic-literal	//lib/drv/boxuse:boxuse	lib/drv/boxuse/src/boxuse_memory.c		{}
-1	2	magic-literal	//lib/drv/keystore:keystore	lib/drv/keystore/src/keystore_look.c		{}
-1	2	magic-literal	//lib/drv/measureout:measureout	lib/drv/measureout/src/measureout.c		{}
-1	2	magic-literal	//lib/drv/outindex:outindex	lib/drv/outindex/src/outindex_file.c		{}
-1	2	magic-literal	//lib/drv/outstore:outstore	lib/drv/outstore/src/outstore_list.c		{}
-2	2	magic-literal	//lib/drv/pageread:pageread	lib/drv/pageread/src/pageread_judge.c		{}
-1	2	magic-literal	//lib/drv/personkeys:personkeys	lib/drv/personkeys/src/personkeys_rows.c		{}
 1	2	magic-literal	//lib/drv/rootserve:rootserve	lib/drv/rootserve/src/rootserve_places.c		{}
-1	2	magic-literal	//lib/drv/usekey:usekey	lib/drv/usekey/src/usekey_line.c		{}
-3	4	magic-literal	//lib/mod/acts:acts	lib/mod/acts/src/acts_glue.c		{}
-1	2	magic-literal	//lib/mod/buildwork/catalog:read	lib/mod/buildwork/catalog/src/buildwork_rules.c		{}
-1	2	magic-literal	//lib/mod/landing/catalog:checks	lib/mod/landing/catalog/src/landing_line_pairs.c		{}
-2	3	magic-literal	//lib/mod/landing/order:order	lib/mod/landing/order/src/order_glue.c		{}
-3	4	magic-literal	//lib/mod/mcpserve:mcpserve	lib/mod/mcpserve/src/mcpserve_glue.c		{}
-4	5	magic-literal	//lib/mod/members/people_book:people_book	lib/mod/members/people_book/src/people_book_glue.c		{}
-1	2	magic-literal	//lib/mod/nodework/nodeplace:nodeplace	lib/mod/nodework/nodeplace/src/nodeplace_glue.c		{}
-1	2	magic-literal	//lib/mod/notice/keep:keep	lib/mod/notice/keep/src/keep_glue.c		{}
-1	2	magic-literal	//lib/mod/passkeys:passkeys	lib/mod/passkeys/src/passkeys_glue.c		{}
-1	2	magic-literal	//lib/mod/relbook:relbook	lib/mod/relbook/src/relbook_glue.c		{}
-1	2	magic-literal	//lib/mod/signin/fetch:fetch	lib/mod/signin/fetch/src/signin_fetch_pace.c		{}
-1	2	magic-literal	//lib/mod/signin:signin	lib/mod/signin/src/signin_line.c		{}
-1	2	magic-literal	//lib/rt/evstep:evstep	lib/rt/evstep/src/evstep_near.c		{}
-7	8	magic-literal	//systems/access/work/access_ask:access_ask	systems/access/work/access_ask/src/access_ask_glue.c		{}
-8	9	magic-literal	//systems/access/work/access_view:access_view	systems/access/work/access_view/src/access_view_glue.c		{}
-1	64	magic-literal	//systems/demo_kiosk/desk/desk:desk	systems/demo_kiosk/desk/desk/src/desk_fold.c		{}
-1	64	magic-literal	//systems/demo_kiosk/desk/desk:desk	systems/demo_kiosk/desk/desk/src/desk_on.c		{}
-2	2	magic-literal	//systems/desk/guest/screen:screen	systems/desk/guest/screen/src/screen_coords.c		{}
-2	2	magic-literal	//systems/desk/work/club_calls:club_calls	systems/desk/work/club_calls/src/club_calls_math.c		{}
-1	2	magic-literal	//systems/desk/work/page_run:page_run	systems/desk/work/page_run/src/page_run_glue.c		{}
-1	255	magic-literal	//systems/desk/work/site_rest:site_rest	systems/desk/work/site_rest/src/site_rest_lookup.c		{}
-2	2	magic-literal	//systems/desk/work/verify_client:verify_client	systems/desk/work/verify_client/src/verify_client_control.c		{}
-1	10	magic-literal	//systems/factory_crew/work/marks:marks	systems/factory_crew/work/marks/src/marks_book.c		{}
-1	2	magic-literal	//systems/factory_work/run/disk_book:disk_book	systems/factory_work/run/disk_book/src/disk_book_fold.c		{}
-1	2	magic-literal	//systems/factory_work/run/run_brief:run_brief	systems/factory_work/run/run_brief/src/run_brief_glue.c		{}
-2	3	magic-literal	//systems/factory_work/run/run_order:run_order	systems/factory_work/run/run_order/src/run_order_glue.c		{}
-1	2	magic-literal	//systems/factory_work/run/run_publish:run_publish	systems/factory_work/run/run_publish/src/run_publish_glue.c		{}
-2	3	magic-literal	//systems/factory_work/run/run_screen:run_screen	systems/factory_work/run/run_screen/src/run_screen_glue.c		{}
-6	7	magic-literal	//systems/factory_work/run/run_tools:run_tools	systems/factory_work/run/run_tools/src/run_tools_glue.c		{}
-1	2	magic-literal	//systems/factory_work/run/run_words:run_words	systems/factory_work/run/run_words/src/run_words.c		{}
-6	7	magic-literal	//systems/house/cases/cases_ask:cases_ask	systems/house/cases/cases_ask/src/cases_ask_glue.c		{}
-1	2	magic-literal	//systems/house/cases/cases_audit:cases_audit	systems/house/cases/cases_audit/src/cases_audit_fold.c		{}
-2	3	magic-literal	//systems/house/cases/cases_due:cases_due	systems/house/cases/cases_due/src/cases_due_glue.c		{}
-2	3	magic-literal	//systems/house/cases/cases_gate:cases_gate	systems/house/cases/cases_gate/src/cases_gate_glue.c		{}
-2	3	magic-literal	//systems/house/knowhow/knowhow_ask:knowhow_ask	systems/house/knowhow/knowhow_ask/src/knowhow_ask_glue.c		{}
-4	2	magic-literal	//systems/house/knowhow/knowhow_columns:knowhow_columns	systems/house/knowhow/knowhow_columns/src/knowhow_columns_order.c		{}
-1	2	magic-literal	//systems/house/knowhow/knowhow_store:knowhow_store	systems/house/knowhow/knowhow_store/src/knowhow_store_glue.c		{}
-3	4	magic-literal	//systems/inbox/mail/inbox_ask:inbox_ask	systems/inbox/mail/inbox_ask/src/inbox_ask_glue.c		{}
-3	4	magic-literal	//systems/inbox/mail/inbox_setup:inbox_setup	systems/inbox/mail/inbox_setup/src/inbox_setup_glue.c		{}
-3	4	magic-literal	//systems/inbox/mail/inbox_view:inbox_view	systems/inbox/mail/inbox_view/src/inbox_view_glue.c		{}
-2	3	magic-literal	//systems/inbox/mail/mail_actor:mail_actor	systems/inbox/mail/mail_actor/src/mail_actor_glue.c		{}
-2	3	magic-literal	//systems/inbox/mail/mail_link:mail_link	systems/inbox/mail/mail_link/src/mail_link_glue.c		{}
-1	2	magic-literal	//systems/inbox/mail/waiting_summary:waiting_summary	systems/inbox/mail/waiting_summary/src/waiting_summary_glue.c		{}
-5	6	magic-literal	//systems/inbox/sources/sources_setup:sources_setup	systems/inbox/sources/sources_setup/src/sources_setup_glue.c		{}
-2	3	magic-literal	//systems/money/bank/bank_ask:bank_ask	systems/money/bank/bank_ask/src/bank_ask_glue.c		{}
-3	4	magic-literal	//systems/money/bank/payreq:payreq	systems/money/bank/payreq/src/payreq_glue.c		{}
-1	2	magic-literal	//systems/money/bank/view_card:view_card	systems/money/bank/view_card/src/view_card_glue.c		{}
-3	4	magic-literal	//systems/money/bank/view_requests:view_requests	systems/money/bank/view_requests/src/view_requests_glue.c		{}
-1	2	magic-literal	//systems/money/bank/wallet:wallet	systems/money/bank/wallet/src/wallet_find.c		{}
-4	5	magic-literal	//systems/money/books/ask_match:ask_match	systems/money/books/ask_match/src/ask_match_glue.c		{}
-1	64	magic-literal	//systems/money/books/fiscal:fiscal	systems/money/books/fiscal/src/fiscal_select.c		{}
-1	2	magic-literal	//systems/money/books/fiscal:fiscal	systems/money/books/fiscal/src/fiscal_vat.c		{}
-7	8	magic-literal	//systems/money/books/monthchange:monthchange	systems/money/books/monthchange/src/monthchange_glue.c		{}
-7	8	magic-literal	//systems/money/books/monthcheck:monthcheck	systems/money/books/monthcheck/src/monthcheck_glue.c		{}
-2	2	magic-literal	//systems/money/books/monthend:monthend	systems/money/books/monthend/src/monthend_table.c		{}
-4	5	magic-literal	//systems/money/books/planner:planner	systems/money/books/planner/src/planner_glue.c		{}
-3	4	magic-literal	//systems/money/books/rules:rules	systems/money/books/rules/src/rules_glue.c		{}
-1	2	magic-literal	//systems/money/books/view_devices:view_devices	systems/money/books/view_devices/src/view_devices_glue.c		{}
-6	7	magic-literal	//systems/money/books/view_export:view_export	systems/money/books/view_export/src/view_export_glue.c		{}
-1	2	magic-literal	//systems/money/books/view_lines:view_lines	systems/money/books/view_lines/src/view_lines_glue.c		{}
-2	2	magic-literal	//systems/money/books/view_lines:view_lines	systems/money/books/view_lines/src/view_lines_sort.c		{}
-4	5	magic-literal	//systems/money/books/view_match:view_match	systems/money/books/view_match/src/view_match_glue.c		{}
-7	8	magic-literal	//systems/money/books/view_pnl:view_pnl	systems/money/books/view_pnl/src/view_pnl_glue.c		{}
-6	7	magic-literal	//systems/money/books/view_status:view_status	systems/money/books/view_status/src/view_status_glue.c		{}
-2	3	magic-literal	//systems/money/invoices/view_files:view_files	systems/money/invoices/view_files/src/view_files_glue.c		{}
-3	4	magic-literal	//systems/money/invoices/view_list:view_list	systems/money/invoices/view_list/src/view_list_glue.c		{}
-2	3	magic-literal	//systems/money/invoices/watch:watch	systems/money/invoices/watch/src/watch_glue.c		{}
-1	2	magic-literal	//systems/money/money/ask_money:ask_money	systems/money/money/ask_money/src/ask_money_glue.c		{}
-1	2	magic-literal	//systems/money/money/costs_enter:costs_enter	systems/money/money/costs_enter/src/costs_enter_build.c		{}
-1	2	magic-literal	//systems/money/money/costs_night:costs_night	systems/money/money/costs_night/src/costs_night_gather.c		{}
-1	2	magic-literal	//systems/money/money/costs_night:costs_night	systems/money/money/costs_night/src/costs_night_income.c		{}
-1	2	magic-literal	//systems/money/money/costs_rules:costs_rules	systems/money/money/costs_rules/src/costs_pick.c		{}
-1	2	magic-literal	//systems/money/money/costs_rules:costs_rules	systems/money/money/costs_rules/src/costs_source.c		{}
-1	2	magic-literal	//systems/money/money/view_cash_books:view_cash_books	systems/money/money/view_cash_books/src/view_cash_books_glue.c		{}
-1	2	magic-literal	//systems/money/money/view_cash_write:view_cash_write	systems/money/money/view_cash_write/src/view_cash_write_glue.c		{}
-1	2	magic-literal	//systems/money/money/view_money:view_money	systems/money/money/view_money/src/view_money_glue.c		{}
-1	1000	magic-literal	//systems/money/money/view_money:view_money	systems/money/money/view_money/src/view_money_text.c		{}
-1	2	magic-literal	//systems/money/pos/items:items	systems/money/pos/items/src/items_select.c		{}
-1	2	magic-literal	//systems/money/shared/money_bank:money_bank	systems/money/shared/money_bank/src/money_bank_find.c		{}
-1	2	magic-literal	//systems/money/shared/money_ledger_shared:money_ledger_shared	systems/money/shared/money_ledger_shared/src/money_ledger_shared_order.c		{}
-1	2	magic-literal	//systems/money/shared/money_sales_shared:money_sales_shared	systems/money/shared/money_sales_shared/src/money_sales_shared_find.c		{}
-1	2	magic-literal	//systems/money/shared/money_venue:money_venue	systems/money/shared/money_venue/src/money_venue_shifts_scan.c		{}
-3	4	magic-literal	//systems/outside/d1/d1_parse:d1_parse	systems/outside/d1/d1_parse/src/d1_parse_glue.c		{}
-1	2	magic-literal	//systems/outside/d1/d1_seen:d1_seen	systems/outside/d1/d1_seen/src/d1_seen_bookings.c		{}
-1	2	magic-literal	//systems/outside/d1/d1_seen:d1_seen	systems/outside/d1/d1_seen/src/d1_seen_table.c		{}
-1	2	magic-literal	//systems/outside/d1/d1_sync:d1_sync	systems/outside/d1/d1_sync/src/d1_sync_count.c		{}
-1	2	magic-literal	//systems/outside/icash/icash_backfill:icash_backfill	systems/outside/icash/icash_backfill/src/icash_backfill_pace.c		{}
-2	30	magic-literal	//systems/outside/icash/icash_lines:icash_lines	systems/outside/icash/icash_lines/src/icash_lines_number.c		{}
-1	2	magic-literal	//systems/outside/icash/icash_parse_menu:icash_parse_menu	systems/outside/icash/icash_parse_menu/src/icash_parse_menu_glue.c		{}
-1	2	magic-literal	//systems/outside/icash/icash_parse_receipts:icash_parse_receipts	systems/outside/icash/icash_parse_receipts/src/icash_parse_receipts_receipt.c		{}
-1	2	magic-literal	//systems/outside/icash/icash_seen:icash_seen	systems/outside/icash/icash_seen/src/icash_seen_rows.c		{}
-1	2	magic-literal	//systems/outside/icash/icash_sync:icash_sync	systems/outside/icash/icash_sync/src/icash_sync_glue.c		{}
-1	2	magic-literal	//systems/outside/icash/icash_text:icash_text	systems/outside/icash/icash_text/src/icash_text.c		{}
-1	2	magic-literal	//systems/outside/shared/outside_money:outside_money	systems/outside/shared/outside_money/src/outside_money_nights.c		{}
-1	2	magic-literal	//systems/outside/sync/sync_view:sync_view	systems/outside/sync/sync_view/src/sync_view_glue.c		{}
-1	2	magic-literal	//systems/outside/viva/viva_sync:viva_sync	systems/outside/viva/viva_sync/src/viva_sync_count.c		{}
-2	2	magic-literal	//systems/outside/viva/viva_sync:viva_sync	systems/outside/viva/viva_sync/src/viva_sync_end.c		{}
-1	2	magic-literal	//systems/outside/viva/viva_sync:viva_sync	systems/outside/viva/viva_sync/src/viva_sync_glue.c		{}
-1	2	magic-literal	//systems/outside/viva/viva_sync:viva_sync	systems/outside/viva/viva_sync/src/viva_sync_need.c		{}
-1	59	magic-literal	//systems/outside/viva/viva_text:viva_text	systems/outside/viva/viva_text/src/viva_text.c		{}
-1	2	magic-literal	//systems/posting/assist/desk_ask:desk_ask	systems/posting/assist/desk_ask/src/desk_ask_glue.c		{}
-1	2	magic-literal	//systems/posting/assist/desk_setup:desk_setup	systems/posting/assist/desk_setup/src/desk_setup_glue.c		{}
-2	3	magic-literal	//systems/posting/assist/manual_ask:manual_ask	systems/posting/assist/manual_ask/src/manual_ask_glue.c		{}
-2	3	magic-literal	//systems/posting/channels/chan_setup:chan_setup	systems/posting/channels/chan_setup/src/chan_setup_glue.c		{}
-1	2	magic-literal	//systems/posting/channels/chan_watch:chan_watch	systems/posting/channels/chan_watch/src/chan_watch_glue.c		{}
-1	2	magic-literal	//systems/posting/channels/facebook:facebook	systems/posting/channels/facebook/src/facebook_glue.c		{}
-1	2	magic-literal	//systems/posting/channels/gbp:gbp	systems/posting/channels/gbp/src/gbp_glue.c		{}
-1	2	magic-literal	//systems/posting/channels/instagram:instagram	systems/posting/channels/instagram/src/instagram_glue.c		{}
-2	3	magic-literal	//systems/posting/editorial/drafting:drafting	systems/posting/editorial/drafting/src/drafting_glue.c		{}
-2	3	magic-literal	//systems/posting/editorial/form_setup:form_setup	systems/posting/editorial/form_setup/src/form_setup_glue.c		{}
-8	9	magic-literal	//systems/posting/editorial/notices:notices	systems/posting/editorial/notices/src/notices_glue.c		{}
-9	10	magic-literal	//systems/posting/editorial/posting_ask:posting_ask	systems/posting/editorial/posting_ask/src/posting_ask_glue.c		{}
-7	8	magic-literal	//systems/posting/editorial/posting_compose:posting_compose	systems/posting/editorial/posting_compose/src/posting_compose_glue.c		{}
-1	2	magic-literal	//systems/posting/editorial/posting_order:posting_order	systems/posting/editorial/posting_order/src/posting_order.c		{}
-1	2	magic-literal	//systems/posting/editorial/posting_request:posting_request	systems/posting/editorial/posting_request/src/posting_request_utf8.c		{}
-6	7	magic-literal	//systems/posting/editorial/posting_setup:posting_setup	systems/posting/editorial/posting_setup/src/posting_setup_glue.c		{}
-11	12	magic-literal	//systems/posting/editorial/posting_view:posting_view	systems/posting/editorial/posting_view/src/posting_view_glue.c		{}
-1	1000000	magic-literal	//systems/posting/editorial/posting_view:posting_view	systems/posting/editorial/posting_view/src/posting_view_waiting.c		{}
-1	2	magic-literal	//systems/posting/editorial/posts:posts	systems/posting/editorial/posts/src/posts_glue.c		{}
-3	4	magic-literal	//systems/posting/editorial/pub_follow:pub_follow	systems/posting/editorial/pub_follow/src/pub_follow_glue.c		{}
-3	4	magic-literal	//systems/posting/editorial/schedule:schedule	systems/posting/editorial/schedule/src/schedule_glue.c		{}
-2	3	magic-literal	//systems/posting/editorial/week_batch:week_batch	systems/posting/editorial/week_batch/src/week_batch_glue.c		{}
-1	2	magic-literal	//systems/posting/shared/switch_list:switch_list	systems/posting/shared/switch_list/src/switch_list_order.c		{}
-1	2	magic-literal	//systems/trade/mix/mix_attend:mix_attend	systems/trade/mix/mix_attend/src/mix_attend_glue.c		{}
-1	2	magic-literal	//systems/trade/mix/mix_views:mix_views	systems/trade/mix/mix_views/src/mix_views_scan.c		{}
-1	2	magic-literal	//systems/trade/recipes/recipes_drained:recipes_drained	systems/trade/recipes/recipes_drained/src/recipes_drained_due.c		{}
-1	2	magic-literal	//systems/trade/recipes/recipes_drained:recipes_drained	systems/trade/recipes/recipes_drained/src/recipes_drained_glue.c		{}
-1	2	magic-literal	//systems/trade/recipes/recipes_keep:recipes_keep	systems/trade/recipes/recipes_keep/src/recipes_keep_span.c		{}
-2	2	magic-literal	//systems/trade/recipes/trade_drain:trade_drain	systems/trade/recipes/trade_drain/src/trade_drain_run.c		{}
-1	2	magic-literal	//systems/trade/supply/supply_report:supply_report	systems/trade/supply/supply_report/src/supply_report_glue.c		{}
-1	2	magic-literal	//systems/venue/people/people:people	systems/venue/people/people/src/people_glue.c		{}
-1	2	magic-literal	//systems/venue/reservations/reservations_view:reservations_view	systems/venue/reservations/reservations_view/src/reservations_view_glue.c		{}
-1	255	magic-literal	//systems/venue/reservations/resv:resv	systems/venue/reservations/resv/src/resv_pool.c		{}
-1	2	magic-literal	//systems/venue/shared/venue_money:venue_money	systems/venue/shared/venue_money/src/venue_money_find.c		{}
-2	3	magic-literal	//systems/venue/staff/ask_labour:ask_labour	systems/venue/staff/ask_labour/src/ask_labour_glue.c		{}
-1	2	magic-literal	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_glue.c		{}
-1	2	magic-literal	//systems/venue/staff/assign:assign	systems/venue/staff/assign/src/assign_glue.c		{}
-1	2	magic-literal	//systems/venue/staff/contracts:contracts	systems/venue/staff/contracts/src/contracts_glue.c		{}
-3	4	magic-literal	//systems/venue/staff/labourwatch:labourwatch	systems/venue/staff/labourwatch/src/labourwatch_glue.c		{}
-2	3	magic-literal	//systems/venue/staff/view_records:view_records	systems/venue/staff/view_records/src/view_records_glue.c		{}
-3	4	magic-literal	//systems/venue/staff/view_report:view_report	systems/venue/staff/view_report/src/view_report_glue.c		{}
-1	2	magic-literal	//systems/venue/staff/view_shifts:view_shifts	systems/venue/staff/view_shifts/src/view_shifts_glue.c		{}
-1	2	magic-literal	//systems/venue/staff/worktime:worktime	systems/venue/staff/worktime/src/worktime_minutes.c		{}
 1	0	missing-warn-unused-result	//lib/drv/agebox:agebox	gate/third_party/mbedtls/gate_mbedtls_config.h	mbedtls_gate_time_unset	{}
-1	28	statement-count	//lib/mod/signin/fetch:bench	lib/mod/signin/fetch/tests/signin_fetch_bench.c	note_one	{"limit":20}
-1	25	statement-count	//systems/money/bank/payreq:model	systems/money/bank/payreq/tests/payreq_fuzz_world.c	payreq_fuzz_place	{"limit":20}
-1	26	statement-count	//systems/money/books/fiscal:model	systems/money/books/fiscal/tests/fiscal_fuzz_records.c	spoil_device	{"limit":20}
-1	29	statement-count	//systems/money/books/fiscal:model	systems/money/books/fiscal/tests/fiscal_fuzz_records.c	spoil_report	{"limit":20}
-1	22	statement-count	//systems/money/books/fiscal:model	systems/money/books/fiscal/tests/fiscal_fuzz_records.c	spoil_texts	{"limit":20}
-1	21	statement-count	//systems/money/books/view_match:model	systems/money/books/view_match/tests/view_match_model_fail.c	item_words	{"limit":20}
-1	27	statement-count	//systems/money/books/view_match:model	systems/money/books/view_match/tests/view_match_model_fail.c	matched_words	{"limit":20}
-1	24	statement-count	//systems/money/books/view_match:model	systems/money/books/view_match/tests/view_match_model_fail.c	plan_words	{"limit":20}
-1	24	statement-count	//systems/money/books/view_status:model	systems/money/books/view_status/tests/view_status_model_refusal.c	words	{"limit":20}
-1	22	statement-count	//systems/money/invoices/watch:model	systems/money/invoices/watch/tests/watch_fuzz_input.c	fuzz_place	{"limit":20}
-1	23	statement-count	//systems/money/shared/money_bank:model	systems/money/shared/money_bank/tests/money_bank_fuzz_event.c	fuzz_event_build	{"limit":20}
-1	24	statement-count	//systems/money/shared/money_invoices:model	systems/money/shared/money_invoices/tests/money_invoices_model.c	money_invoices_model_apply	{"limit":20}
-1	23	statement-count	//systems/money/shared/money_venue:bench	systems/money/shared/money_venue/tests/money_venue_bench_samples.c	calendar_sample	{"limit":20}
-1	21	statement-count	//systems/outside/shared/outside_venue:bench	systems/outside/shared/outside_venue/tests/outside_venue_bench_samples.c	calendar_sample	{"limit":20}
-1	24	statement-count	//systems/outside/shared/outside_venue:bench	systems/outside/shared/outside_venue/tests/outside_venue_bench_samples.c	reservation_sample	{"limit":20}
-1	23	statement-count	//systems/posting/shared/posting_event_times:history_kit	systems/posting/shared/posting_event_times/tests/posting_history_kit.c	history_kit_fill	{"limit":20}
-1	23	statement-count	//systems/venue/staff/view_records:model	systems/venue/staff/view_records/tests/view_records_model.c	body	{"limit":20}
-1	25	statement-count	//systems/venue/staff/view_records:model	systems/venue/staff/view_records/tests/view_records_model.c	refusal_words	{"limit":20}

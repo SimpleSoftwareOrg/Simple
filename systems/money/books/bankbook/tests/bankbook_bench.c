@@ -69,7 +69,7 @@ evtest_kit *bankbook_bench_kit(void) {
     return &kit;
 }
 
-const bankbook_book *bench_book(void) {
+const bankbook_book *bankbook_bench_book(void) {
     return direct_mode ? bankbook_direct_book() : &instance_state.book;
 }
 

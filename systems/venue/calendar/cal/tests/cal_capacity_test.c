@@ -55,9 +55,9 @@ static void t_full_refuses(ctest_t *test) {
     CHECK_EQ_I64(test, bench_put_event_series(NEW_NUMBER, 7), EVTEST_OK);
     CHECK(test, bench_only_rejected(CALENDAR_REJECTED_FULL, identity));
     CHECK_EQ_I64(test, bench_put_event_series(NEW_NUMBER, 0), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_U64(test, cal_bench_outputs(), 0);
     CHECK_EQ_I64(test, cal_bench_drop_event(NEW_NUMBER), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_U64(test, cal_bench_outputs(), 0);
     CHECK_EQ_U64(test, bench_calendar()->n_events, VENUE_CALENDAR_EVENTS_CAP);
     CHECK_EQ_U64(test, bench_calendar()->n_rejected, 2);
 }
@@ -91,11 +91,11 @@ static void t_drop_frees_a_slot_for_a_new_id(ctest_t *test) {
 static void t_drop_of_unknown_id_emits_nothing(ctest_t *test) {
     CHECK(test, fill_with_events(3));
     CHECK_EQ_I64(test, cal_bench_drop_event(42), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_U64(test, cal_bench_outputs(), 0);
     CHECK_EQ_I64(test, cal_bench_drop_event(1), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 1);
+    CHECK_EQ_U64(test, cal_bench_outputs(), 1);
     CHECK_EQ_I64(test, cal_bench_drop_event(1), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_U64(test, cal_bench_outputs(), 0);
     CHECK_EQ_U64(test, bench_calendar()->n_events, 2);
 }
 

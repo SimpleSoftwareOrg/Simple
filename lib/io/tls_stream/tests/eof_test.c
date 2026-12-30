@@ -196,6 +196,28 @@ static void t_complete_record_before_the_cut_is_delivered_tls12(ctest_t *t)
  * sanitizers). Shard 0 also runs the control. */
 #define TRUNC_PARTS 4U
 
+static void check_truncated_at(ctest_t *t, bool tls12, size_t limit)
+{
+    ports_stream_t p;
+    tls_stream_kit_reset();
+    kit()->inbound_limit = limit;
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, tls12, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE}), PORTS_STREAM_E_NET);
+    CHECK_EQ_U64(t, kit()->calls[KIT_OP_CLOSE], 1);
+    CHECK_EQ_U64(t, tls_stream_heap_used(&g_s), 0);
+    CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_E_CLOSED);
+    kit_done(&g_s);
+}
+
+static void check_full_control(ctest_t *t, bool tls12, size_t total)
+{
+    ports_stream_t p;
+    tls_stream_kit_reset();
+    kit()->inbound_limit = total + 64U;
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, tls12, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE}), PORTS_STREAM_OK);
+    CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_OK);
+    kit_done(&g_s);
+}
+
 static void truncated_handshake(ctest_t *t, bool tls12, size_t part)
 {
     ports_stream_t p;
@@ -204,30 +226,17 @@ static void truncated_handshake(ctest_t *t, bool tls12, size_t part)
     size_t idx = 0;
     tls_stream_kit_reset();
     CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, tls12, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE}), PORTS_STREAM_OK);
-    total = kit()->delivered_total; /* everything the server sends during a complete handshake */
+    total = kit()->delivered_total;
     CHECK(t, total > 200);
     finish(t, p);
-    /* the signature length varies by a byte or two from run to run: stay clear of the very end */
     for (k = 0; k + 16U < total; k += (k < 120 ? 1 : 83), idx++) {
-        if (idx % TRUNC_PARTS != part) {
-            continue;
+        if (idx % TRUNC_PARTS == part) {
+            check_truncated_at(t, tls12, k);
         }
-        tls_stream_kit_reset();
-        kit()->inbound_limit = k;
-        CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, tls12, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE}), PORTS_STREAM_E_NET);
-        CHECK_EQ_U64(t, kit()->calls[KIT_OP_CLOSE], 1);
-        CHECK_EQ_U64(t, tls_stream_heap_used(&g_s), 0);
-        CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_E_CLOSED);
-        kit_done(&g_s);
     }
-    if (part != 0) {
-        return;
+    if (part == 0) {
+        check_full_control(t, tls12, total);
     }
-    tls_stream_kit_reset();
-    kit()->inbound_limit = total + 64U; /* control: a limit beyond the whole handshake changes nothing */
-    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, tls12, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE}), PORTS_STREAM_OK);
-    CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_OK);
-    kit_done(&g_s);
 }
 
 static void t_truncated_handshake_is_net_tls13(ctest_t *t) { truncated_handshake(t, false, 0); }

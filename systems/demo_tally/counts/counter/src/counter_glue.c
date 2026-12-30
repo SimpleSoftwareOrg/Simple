@@ -84,20 +84,18 @@ const counter_totals *counter_read_totals(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(counter_totals));
 }
 
-bool counter_emit_added(ev_out *out, const counts_added *event) {
+void counter_emit_added(ev_out *out, const counts_added *event) {
     unsigned char *payload = ev_reserve(out, COUNTS_ADDED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool counter_emit_refused(ev_out *out, const counts_refused *event) {
+void counter_emit_refused(ev_out *out, const counts_refused *event) {
     unsigned char *payload = ev_reserve(out, COUNTS_REFUSED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 void counter_emit_answered(ev_out *out, const counts_answered *event) {

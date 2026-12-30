@@ -22,7 +22,7 @@ enum {
 
 enum { MIX_KEPT_VOID = 2 };
 
-enum { MIX_ROW_LINES = 1, MIX_ROW_MONEY = 2, MIX_ROW_MORE = 4, MIX_ROW_TOTAL = 8 };
+enum { MIX_ROW_LINES = 1, MIX_ROW_MONEY = 2, MIX_ROW_MORE = 4, MIX_ROW_TOTAL = 8, MIX_ROW_TURNED = 16 };
 
 typedef struct mix_sales_item {
     char inventory[MIX_INVENTORY_BYTES];

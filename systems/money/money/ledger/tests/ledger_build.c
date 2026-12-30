@@ -124,7 +124,7 @@ static void payload_at(uint32_t index, void *payload, uint32_t bytes) {
     if (bench_output_at(index, &record) && record.length >= bytes) memcpy(payload, record.bytes, bytes);
 }
 
-money_answered_cash_write ledger_bench_answered(void) {
+money_answered_cash_write cash_ledger_bench_answered(void) {
     money_answered_cash_write answered;
     uint32_t count = ledger_bench_outputs();
     payload_at(count == 0u ? BENCH_RECORDS : count - 1u, &answered, sizeof answered);
@@ -161,7 +161,7 @@ money_ledger_entry_voided bench_voided(void) {
 }
 
 static uint32_t changed_subject(evtest_rc sent) {
-    money_answered_cash_write answered = ledger_bench_answered();
+    money_answered_cash_write answered = cash_ledger_bench_answered();
     if (sent != EVTEST_OK || answered.outcome != MONEY_WRITE_CHANGED) return 0;
     return answered.subject;
 }
@@ -191,7 +191,7 @@ uint32_t bench_void_entry(uint32_t entry, uint8_t flags) {
 }
 
 uint8_t bench_last_reason(void) {
-    money_answered_cash_write answered = ledger_bench_answered();
+    money_answered_cash_write answered = cash_ledger_bench_answered();
     return answered.outcome == MONEY_WRITE_REFUSED ? answered.reason : 0u;
 }
 

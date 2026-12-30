@@ -80,8 +80,8 @@ static void t_the_whole_log_folded_again_changes_only_the_rejection_count(ctest_
 static void t_the_kit_refold_gives_the_state_the_deliveries_gave(ctest_t *test) {
     static money_ledger_shared_ledger kept;
     build_the_log();
-    CHECK(test, ledger_bench_open());
-    for (uint32_t index = 0; index < log_size; index++) CHECK_EQ_I64(test, ledger_bench_fold(&log_facts[index], true), EVTEST_OK);
+    CHECK(test, ledger_shared_bench_open());
+    for (uint32_t index = 0; index < log_size; index++) CHECK_EQ_I64(test, ledger_shared_bench_fold(&log_facts[index], true), EVTEST_OK);
     memcpy(&kept, ledger_bench_ledger(), sizeof kept);
     CHECK_EQ_I64(test, evtest_kit_refold(ledger_bench_kit()), EVTEST_OK);
     CHECK_EQ_MEM(test, ledger_bench_ledger(), sizeof kept, &kept, sizeof kept);

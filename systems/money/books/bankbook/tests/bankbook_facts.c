@@ -34,7 +34,7 @@ bool bench_reopen_month(int32_t month_first) {
 uint8_t bench_void(uint8_t what, uint32_t target, uint8_t reason) {
     bankbook_voiding voiding = {.target = target, .what = what, .reason = reason, .person = BENCH_PERSON};
     books_bankbook_voided voided = {.target = target, .what = what, .reason = reason, .person = BENCH_PERSON};
-    uint8_t problem = bankbook_void_problem(bench_book(), &voiding);
+    uint8_t problem = bankbook_void_problem(bankbook_bench_book(), &voiding);
     if (problem != BANKBOOK_VALID) return problem;
     return bench_fold_fact(BOOKS_BANKBOOK_VOIDED, &voided, sizeof voided) ? BENCH_ACCEPTED : BENCH_ODD;
 }
@@ -64,7 +64,7 @@ static bool october_lines(void) {
     bench_line(&lines[2], bench_day("2026-10-20"), 1500, 3);
     lines[1].seq = 2;
     lines[2].seq = 3;
-    return bench_put_lines(1, lines, OCTOBER_LINES) == BOOKS_OUTCOME_DONE && bench_book()->n_lines == OCTOBER_LINES;
+    return bench_put_lines(1, lines, OCTOBER_LINES) == BOOKS_OUTCOME_DONE && bankbook_bench_book()->n_lines == OCTOBER_LINES;
 }
 
 bool bench_october(void) {

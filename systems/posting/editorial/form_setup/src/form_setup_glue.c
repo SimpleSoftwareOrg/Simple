@@ -51,11 +51,11 @@ const posting_content_state *form_setup_read_content(const ev_view *view) {
 }
 
 const drafting_state *form_setup_read_drafting(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(drafting_state));
+    enum { row = 2 }; return ev_view_state(view, row, sizeof(drafting_state));
 }
 
 const rules_state *form_setup_read_rules(const ev_view *view) {
-    return ev_view_state(view, 3, sizeof(rules_state));
+    enum { row = 3 }; return ev_view_state(view, row, sizeof(rules_state));
 }
 
 bool form_setup_emit_rule_set(ev_out *out, const editorial_rule_week_batch *event) {

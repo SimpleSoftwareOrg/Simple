@@ -27,7 +27,7 @@ static uint32_t outputs_of_tick(int64_t now_s, uint32_t missed) {
 
 static void t_a_wall_clock_set_back_does_not_delay_a_deadline(ctest_t *test) {
     bool quiet = true;
-    CHECK(test, bench_reset() && start(ICASH_OP_ITEMS));
+    CHECK(test, icash_sync_bench_reset() && start(ICASH_OP_ITEMS));
     for (int64_t back = 0; back <= ICASH_SYNC_GIVE_UP_S - 1; back++) {
         icash_sync_bench_at(BENCH_EVENING - back * 100);
         quiet = bench_tick_deliver(0) == EVTEST_OK && icash_sync_bench_outputs() == 0 && quiet;
@@ -40,7 +40,7 @@ static void t_a_wall_clock_set_back_does_not_delay_a_deadline(ctest_t *test) {
 }
 
 static void t_a_wall_clock_set_forward_does_not_end_one_early(ctest_t *test) {
-    CHECK(test, bench_reset() && start(ICASH_OP_ITEMS) && icash_sync_bench_tick(0));
+    CHECK(test, icash_sync_bench_reset() && start(ICASH_OP_ITEMS) && icash_sync_bench_tick(0));
     CHECK_EQ_U64(test, outputs_of_tick(BENCH_EVENING + FAR_S, 0), 0);
     CHECK(test, icash_sync_bench_tick(0));
     CHECK_EQ_U64(test, state()->left_s[ICASH_SYNC_COUNT_CALL], ICASH_SYNC_GIVE_UP_S - 1);
@@ -49,10 +49,10 @@ static void t_a_wall_clock_set_forward_does_not_end_one_early(ctest_t *test) {
 }
 
 static void t_a_long_stall_ends_every_deadline_at_the_first_tick(ctest_t *test) {
-    CHECK(test, bench_reset() && start(ICASH_OP_ITEMS) && icash_sync_bench_tick(0));
+    CHECK(test, icash_sync_bench_reset() && start(ICASH_OP_ITEMS) && icash_sync_bench_tick(0));
     image = *state();
     for (uint32_t count = 1; count < ICASH_SYNC_COUNTS; count++) image.left_s[count] = ICASH_SYNC_RETRY_CAP_S;
-    CHECK(test, bench_preset(&image));
+    CHECK(test, icash_sync_bench_preset(&image));
     CHECK_EQ_U64(test, outputs_of_tick(BENCH_EVENING + STALL_S, STALL_S), 1);
     CHECK_EQ_U64(test, icash_sync_bench_output_kind(0), ICASH_ENDED);
     CHECK(test, icash_sync_bench_tick(STALL_S));
@@ -64,7 +64,7 @@ static void t_a_long_stall_ends_every_deadline_at_the_first_tick(ctest_t *test) 
 }
 
 static void t_a_count_set_outside_a_tick_starts_at_the_next_tick(ctest_t *test) {
-    CHECK(test, bench_reset() && start(ICASH_OP_ITEMS));
+    CHECK(test, icash_sync_bench_reset() && start(ICASH_OP_ITEMS));
     CHECK_EQ_U64(test, outputs_of_tick(BENCH_EVENING + 1, STALL_S), 0);
     CHECK(test, icash_sync_bench_tick(STALL_S));
     CHECK_EQ_U64(test, state()->left_s[ICASH_SYNC_COUNT_CALL], ICASH_SYNC_GIVE_UP_S);
@@ -77,7 +77,7 @@ static void t_a_count_set_outside_a_tick_starts_at_the_next_tick(ctest_t *test) 
 static void t_a_step_older_than_the_last_is_handled(ctest_t *test) {
     icash_done done = bench_done(ICASH_ANSWER_DATA, ICASH_DONE_END, 0);
     icash_arg arg = bench_arg(BENCH_EVENING, 0);
-    CHECK(test, bench_reset() && bench_in_flight(ICASH_OP_COMPLETED, &arg) && bench_finish(&done, OUTCALL_OUTCOME_OK));
+    CHECK(test, icash_sync_bench_reset() && bench_in_flight(ICASH_OP_COMPLETED, &arg) && bench_finish(&done, OUTCALL_OUTCOME_OK));
     CHECK_EQ_I64(test, state()->mark_utc, BENCH_EVENING - ICASH_SYNC_COMPLETE_LAG_S);
     arg.now_utc = BENCH_NOON;
     done.newest_utc = BENCH_NOON;
@@ -91,7 +91,7 @@ static void t_a_step_older_than_the_last_is_handled(ctest_t *test) {
 
 static void t_a_step_of_unknown_time_decides_nothing_that_needs_it(ctest_t *test) {
     icash_done done = bench_done(ICASH_ANSWER_NONE, 0, 0);
-    CHECK(test, bench_reset());
+    CHECK(test, icash_sync_bench_reset());
     CHECK_EQ_U64(test, outputs_of_tick(0, 0), 0);
     CHECK(test, icash_sync_bench_tick(0));
     CHECK_EQ_U64(test, state()->call, 0);
@@ -105,7 +105,7 @@ static void t_a_step_of_unknown_time_decides_nothing_that_needs_it(ctest_t *test
 static void t_refold_gives_the_same_state(ctest_t *test) {
     const uint32_t ids[] = {801, 802, 803};
     static icash_sync_sync folded;
-    CHECK(test, bench_reset() && bench_pos_change(BENCH_CHANGE, BENCH_REV, BENCH_KEY, POS_CHANGE_ADD));
+    CHECK(test, icash_sync_bench_reset() && bench_pos_change(BENCH_CHANGE, BENCH_REV, BENCH_KEY, POS_CHANGE_ADD));
     CHECK(test, bench_queued(ICASH_LISTING_COMPLETED, ids, 3, 0) && icash_sync_bench_run_wanted(SYNC_ADAPTER_ICASH));
     for (uint32_t second = 0; second < 6; second++) {
         icash_sync_bench_at(BENCH_EVENING + second);
@@ -120,7 +120,7 @@ static void t_refold_gives_the_same_state(ctest_t *test) {
 
 static void t_every_wait_starts_after_the_idle_time(ctest_t *test) {
     evtest_idle_clock clock = {.time_us = (int64_t)BENCH_EVENING * 1000000, .tick_kind = ICASH_CLOCK_TICK, .wake_kind = ICASH_CLOCK_WAKE};
-    CHECK(test, bench_reset() && start(ICASH_OP_ITEMS));
+    CHECK(test, icash_sync_bench_reset() && start(ICASH_OP_ITEMS));
     CHECK_EQ_U64(test, evtest_kit_idle(icash_sync_bench_kit(), &clock), EVTEST_IDLE_OK);
 }
 

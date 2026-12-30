@@ -69,7 +69,7 @@ static void run_kit(fuzz_input *input, size_t count) {
     }
     outgoing = fuzz_go(input);
     if (outgoing.budget_ms > OUTCALL_BUDGET_MAX_MS) outgoing.budget_ms = OUTCALL_BUDGET_MAX_MS;
-    require(bench_step_go(&outgoing) == EVTEST_OK);
+    require(viva_request_bench_step_go(&outgoing) == EVTEST_OK);
     require(viva_request_bench_outputs() == 1);
     if (!model_build(viva_request_bench_config(), &outgoing, &expected)) {
         require(viva_request_bench_refused());

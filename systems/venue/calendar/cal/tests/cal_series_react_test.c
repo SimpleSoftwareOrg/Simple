@@ -34,14 +34,14 @@ static void t_put_event_series_unchanged_emits_nothing(ctest_t *test) {
     CHECK(test, reset_with_event(1));
     for (size_t index = 0; index < sizeof series / sizeof series[0]; index++) {
         CHECK_EQ_I64(test, bench_put_event_series(1, series[index]), EVTEST_OK);
-        CHECK_EQ_U64(test, bench_outputs(), emitted[index]);
+        CHECK_EQ_U64(test, cal_bench_outputs(), emitted[index]);
     }
 }
 
 static void t_put_event_series_for_an_unknown_event_with_zero_emits_nothing(ctest_t *test) {
     CHECK(test, reset_with_event(1));
     CHECK_EQ_I64(test, bench_put_event_series(2, 0), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_U64(test, cal_bench_outputs(), 0);
     CHECK_EQ_U64(test, bench_calendar()->n_events, 1);
     CHECK_EQ_I64(test, bench_put_event_series(2, 7), EVTEST_OK);
     CHECK(test, cal_bench_only_kind(CALENDAR_EVENT_SERIES_SET));
@@ -63,7 +63,7 @@ static void t_put_series_emits_the_set_then_nothing_when_unchanged(ctest_t *test
     CHECK(test, cal_bench_only_kind(CALENDAR_SERIES_SET));
     CHECK_EQ_U64(test, cal_bench_payload(0)[offsetof(calendar_put_series, name_bytes)], strlen("Invented Monthly"));
     CHECK_EQ_I64(test, bench_put_series(7, "Invented Monthly"), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_U64(test, cal_bench_outputs(), 0);
     CHECK_EQ_I64(test, bench_put_series(7, "Invented Weekly"), EVTEST_OK);
     CHECK(test, cal_bench_only_kind(CALENDAR_SERIES_SET));
     CHECK_EQ_U64(test, bench_calendar()->n_series, 1);
@@ -104,19 +104,19 @@ static void t_drop_series_removes_a_known_series_only(ctest_t *test) {
     bench_series_id(identity, 7);
     CHECK(test, reset_with_event(1));
     CHECK_EQ_I64(test, bench_drop_series(7), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_U64(test, cal_bench_outputs(), 0);
     CHECK_EQ_I64(test, bench_put_series(7, "Invented Monthly"), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 1);
+    CHECK_EQ_U64(test, cal_bench_outputs(), 1);
     CHECK_EQ_I64(test, bench_drop_series(8), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_U64(test, cal_bench_outputs(), 0);
     CHECK_EQ_I64(test, bench_drop_series(0), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_U64(test, cal_bench_outputs(), 0);
     CHECK_EQ_I64(test, bench_drop_series(7), EVTEST_OK);
     CHECK(test, cal_bench_only_kind(CALENDAR_SERIES_REMOVED));
     CHECK_EQ_MEM(test, cal_bench_payload(0), 16, identity, 16);
     CHECK_EQ_U64(test, bench_calendar()->n_series, 0);
     CHECK_EQ_I64(test, bench_drop_series(7), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_U64(test, cal_bench_outputs(), 0);
 }
 
 static void t_new_commands_of_a_wrong_version_emit_nothing(ctest_t *test) {
