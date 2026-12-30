@@ -4,6 +4,7 @@
 
 #include "lib/fmt/euro/euro.h"
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/invoices/view_list/tests/view_list_model.h"
 
 static const char *const field_names[] = {
@@ -56,7 +57,7 @@ void model_put_euro(model_text *text, int64_t cents) {
 void model_put_date(model_text *text, int64_t day) {
     char shown[EUTIME_DAY_TEXT_BYTES];
     int64_t clamped = day < 0 ? 0 : (day > 84005 ? 84005 : day);
-    size_t length = eutime_day_to_text((int32_t)clamped, shown, sizeof shown);
+    size_t length = eutime_day_to_text(testfit_signed_i32(clamped), shown, sizeof shown);
     view_list_model_put_bytes(text, shown, length);
 }
 
@@ -65,7 +66,7 @@ void model_put_time(model_text *text, int64_t utc) {
     int32_t day = eutime_local_day(clamped, 7200);
     int64_t second = clamped + eutime_offset_s(clamped, 7200) - (int64_t)day * 86400;
     char clock[6] = {'0' + (second / 3600 / 10) % 10, '0' + (second / 3600) % 10, ':',
-                     (char)('0' + ((second % 3600) / 60) / 10), '0' + ((second % 3600) / 60) % 10, 0};
+                     testfit_ascii('0' + ((second % 3600) / 60) / 10), '0' + ((second % 3600) / 60) % 10, 0};
     model_put_date(text, day);
     view_list_model_put(text, " ");
     view_list_model_put_bytes(text, clock, 5);

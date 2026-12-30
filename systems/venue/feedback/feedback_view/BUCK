@@ -107,7 +107,7 @@ c_library(
     name = "model",
     srcs = glob(["tests/feedback_view_model_*.c"]),
     headers = ["tests/feedback_view_model.h"],
-    deps = ["//lib/fmt/eutime:eutime"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
     exported_deps = [
         "//systems/venue/feedback/catalog:catalog",
         "//systems/venue/feedback/requests:requests",

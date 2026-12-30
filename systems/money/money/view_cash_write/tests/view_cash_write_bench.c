@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "lib/view/rows/rows.h"
 #include "systems/money/money/ask_cash/ask_cash.h"
 #include "systems/money/foreign/money_foreign.h"
@@ -240,7 +241,7 @@ static call_request call_of(uint16_t tool, uint32_t args_bytes) {
 }
 
 const char *cwb_call(uint16_t tool, const char *arguments, bool *is_error) {
-    uint32_t length = (uint32_t)strlen(arguments);
+    uint32_t length = testfit_u32(strlen(arguments));
     call_request call = call_of(tool, length);
     evtest_event event = {.kind = MONEY_CALL_ASKED, .len = CALL_REQUEST_BYTES + length, .payload = sent,
                           .time_us = now_us};
@@ -299,8 +300,8 @@ static void fold_ledger(uint16_t kind, uint32_t length, int64_t utc) {
 }
 
 static uint32_t put_texts(uint32_t used, const char *first, const char *second) {
-    uint32_t first_bytes = first == NULL ? 0u : (uint32_t)strlen(first);
-    uint32_t second_bytes = second == NULL ? 0u : (uint32_t)strlen(second);
+    uint32_t first_bytes = first == NULL ? 0u : testfit_u32(strlen(first));
+    uint32_t second_bytes = second == NULL ? 0u : testfit_u32(strlen(second));
     if (first_bytes > 0u) memcpy(fact + used, first, first_bytes);
     if (second_bytes > 0u) memcpy(fact + used + first_bytes, second, second_bytes);
     return used + first_bytes + second_bytes;
@@ -320,8 +321,8 @@ uint32_t cwb_stage_entry(const cwb_entry *entry) {
         .entry = before + 1u, .night = cwb_day(entry->date), .amount_cents = entry->amount_cents,
         .recorded_by = entry->person, .direction = entry->direction, .kind = entry->kind,
         .category = entry->category, .till = entry->till,
-        .counterparty_bytes = entry->counterparty == NULL ? 0u : (uint16_t)strlen(entry->counterparty),
-        .note_bytes = entry->note == NULL ? 0u : (uint16_t)strlen(entry->note), .flags = entry->flags,
+        .counterparty_bytes = entry->counterparty == NULL ? 0u : testfit_u16(strlen(entry->counterparty)),
+        .note_bytes = entry->note == NULL ? 0u : testfit_u16(strlen(entry->note)), .flags = entry->flags,
         .text_missing = entry->text_missing};
     memset(fact, 0, sizeof fact);
     memcpy(fact, &fixed, sizeof fixed);
@@ -331,8 +332,8 @@ uint32_t cwb_stage_entry(const cwb_entry *entry) {
 
 bool cwb_stage_void(uint32_t entry, uint32_t person, int64_t utc, const char *reason) {
     uint32_t before = staged_ledger.n_voids;
-    money_ledger_entry_voided fixed = {.entry = entry, .voided_by = person, .number = (uint16_t)(before + 1u),
-                                       .reason_bytes = (uint8_t)(reason == NULL ? 0u : strlen(reason))};
+    money_ledger_entry_voided fixed = {.entry = entry, .voided_by = person, .number = testfit_u16(before + 1u),
+                                       .reason_bytes = testfit_u8(reason == NULL ? 0u : strlen(reason))};
     memset(fact, 0, sizeof fact);
     memcpy(fact, &fixed, sizeof fixed);
     fold_ledger(MONEY_LEDGER_ENTRY_VOIDED, put_texts(sizeof fixed, reason, NULL), utc);
@@ -341,7 +342,7 @@ bool cwb_stage_void(uint32_t entry, uint32_t person, int64_t utc, const char *re
 
 static void stage_correction(const char *date, int64_t difference) {
     cwb_entry entry = cwb_plain(date, difference > 0 ? LEDGER_SHARED_IN : LEDGER_SHARED_OUT,
-                                (int32_t)(difference > 0 ? difference : -difference));
+                                testfit_signed_i32(difference > 0 ? difference : -difference));
     entry.kind = LEDGER_SHARED_KIND_CORRECTION;
     entry.category = LEDGER_SHARED_CATEGORY_COUNT_RECONCILIATION;
     entry.flags = LEDGER_SHARED_FLAG_FROM_COUNT;
@@ -406,12 +407,12 @@ money_answered_cash_write cwb_answered(uint16_t tool, uint8_t outcome) {
 
 static uint32_t put_answer(const money_answered_cash_write *answered, const char *tail) {
     money_answered_cash_write fixed = *answered;
-    uint32_t length = tail == NULL ? 0u : (uint32_t)strlen(tail);
-    fixed.text_bytes = (uint16_t)length;
+    uint32_t length = tail == NULL ? 0u : testfit_u32(strlen(tail));
+    fixed.text_bytes = testfit_u16(length);
     memset(answer, 0, sizeof answer);
     memcpy(answer, &fixed, sizeof fixed);
     if (length > 0u) memcpy(answer + sizeof fixed, tail, length);
-    return (uint32_t)sizeof fixed + length;
+    return testfit_u32(sizeof fixed + length);
 }
 
 evtest_rc cwb_answer(const money_answered_cash_write *answered, const char *tail, bool stored) {
@@ -423,9 +424,9 @@ evtest_rc cwb_answer(const money_answered_cash_write *answered, const char *tail
 
 evtest_rc cwb_answer_bytes(const money_answered_cash_write *answered, const unsigned char *tail_bytes, uint32_t length) {
     money_answered_cash_write fixed = *answered;
-    evtest_event event = {.kind = MONEY_ANSWERED_CASH_WRITE, .len = (uint32_t)sizeof fixed + length, .payload = answer,
+    evtest_event event = {.kind = MONEY_ANSWERED_CASH_WRITE, .len = testfit_u32(sizeof fixed + length), .payload = answer,
                           .time_us = now_us, .stored = true};
-    fixed.text_bytes = (uint16_t)length;
+    fixed.text_bytes = testfit_u16(length);
     memset(answer, 0, sizeof answer);
     memcpy(answer, &fixed, sizeof fixed);
     if (length > 0u) memcpy(answer + sizeof fixed, tail_bytes, length);
@@ -472,7 +473,7 @@ const cwb_direct_run *cwb_direct(const cwb_direct_spec *spec) {
         {.state = spec->venue != NULL ? spec->venue : evtest_state(&kit.bench, "money.venue", NULL),
          .bytes = sizeof(money_venue_venue)}};
     ev_view view = {.tail = spec->tail, .tail_bytes = spec->tail_bytes, .reads = held,
-                    .read_count = (uint16_t)spec->reads};
+                    .read_count = testfit_u16(spec->reads)};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = run, .scratch = direct_scratch};
     ev_head head = {.len = MONEY_ANSWERED_WRITE_BYTES + spec->tail_bytes, .kind = MONEY_ANSWERED_CASH_WRITE, .seq = 1,
                     .time_us = now_us};
@@ -487,8 +488,8 @@ const cwb_direct_run *cwb_direct(const cwb_direct_spec *spec) {
 const cwb_direct_run *cwb_direct_plain(const money_answered_cash_write *answered, const char *tail) {
     money_answered_cash_write fixed = *answered;
     cwb_direct_spec spec = {.answered = &fixed, .tail = (const unsigned char *)tail,
-                            .tail_bytes = tail == NULL ? 0u : (uint32_t)strlen(tail), .reads = 3, .with_scratch = true};
-    fixed.text_bytes = (uint16_t)spec.tail_bytes;
+                            .tail_bytes = tail == NULL ? 0u : testfit_u32(strlen(tail)), .reads = 3, .with_scratch = true};
+    fixed.text_bytes = testfit_u16(spec.tail_bytes);
     return cwb_direct(&spec);
 }
 

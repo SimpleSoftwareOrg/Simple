@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { AREA_BYTES = 65536, JOURNAL_BYTES = 16777216, STEP_BYTES = 65536, SENT_BYTES = 8192, MICROSECONDS = 1000000 };
 
@@ -125,14 +126,14 @@ uint8_t lines_account(const lines_account_seed *seed) {
     if (book->n_accounts >= BOOKS_ACCOUNTS_MAX || label > BOOKS_LABEL_MAX || iban > BOOKS_IBAN_MAX) return 0;
     held = &book->accounts[book->n_accounts];
     memset(held, 0, sizeof *held);
-    held->account = (uint8_t)(book->n_accounts + 1u);
+    held->account = testfit_u8(book->n_accounts + 1u);
     held->kind = seed->kind;
     held->currency = seed->currency;
     held->opened_day = lines_day(seed->opened);
     held->closed_day = lines_day(seed->closed);
-    held->label_len = (uint8_t)label;
+    held->label_len = testfit_u8(label);
     memcpy(held->label, seed->label, label);
-    held->iban_len = (uint8_t)iban;
+    held->iban_len = testfit_u8(iban);
     if (iban > 0) memcpy(held->iban, seed->iban, iban);
     book->n_accounts++;
     return held->account;
@@ -144,7 +145,7 @@ uint16_t lines_statement(const lines_statement_seed *seed) {
     if (book->n_statements >= BOOKS_STATEMENTS_MAX) return 0;
     held = &book->statements[book->n_statements];
     memset(held, 0, sizeof *held);
-    held->statement = (uint16_t)(book->n_statements + 1u);
+    held->statement = testfit_u16(book->n_statements + 1u);
     held->account = seed->account;
     held->source = BOOKS_STATEMENT_TYPED;
     held->from_day = lines_day(seed->from);
@@ -162,8 +163,8 @@ static uint32_t put_text(bankbook_book *book, bankbook_line *record, uint8_t fie
     if (length == 0 || book->pool_used + length > BANKBOOK_POOL_BYTES) return 0;
     memcpy(book->pool + book->pool_used, text, length);
     record->text_at[field - 1u] = book->pool_used;
-    book->pool_used += (uint32_t)length;
-    return (uint32_t)length;
+    book->pool_used += testfit_u32(length);
+    return testfit_u32(length);
 }
 
 uint32_t lines_line(const lines_line_seed *seed) {
@@ -179,9 +180,9 @@ uint32_t lines_line(const lines_line_seed *seed) {
     record->line.booked_day = lines_day(seed->booked);
     record->line.amount_cents = seed->amount_cents;
     record->line.seq = seed->seq;
-    record->line.name_len = (uint8_t)put_text(book, record, BOOKS_TEXT_NAME, seed->name);
-    record->line.reference_len = (uint8_t)put_text(book, record, BOOKS_TEXT_REFERENCE, seed->reference);
-    record->line.party_account_len = (uint8_t)put_text(book, record, BOOKS_TEXT_PARTY_ACCOUNT, seed->party_account);
+    record->line.name_len = testfit_u8(put_text(book, record, BOOKS_TEXT_NAME, seed->name));
+    record->line.reference_len = testfit_u8(put_text(book, record, BOOKS_TEXT_REFERENCE, seed->reference));
+    record->line.party_account_len = testfit_u8(put_text(book, record, BOOKS_TEXT_PARTY_ACCOUNT, seed->party_account));
     book->n_lines++;
     return record->line.line;
 }
@@ -199,9 +200,9 @@ uint32_t lines_entry(const lines_entry_seed *seed) {
     record->category = seed->category;
     record->flags = seed->flags;
     ledger->entry_text[ledger->n_entries] = (money_ledger_shared_text){
-        .offset = ledger->pool_used, .counterparty_len = (uint8_t)length, .state = LEDGER_SHARED_TEXT_STORED};
+        .offset = ledger->pool_used, .counterparty_len = testfit_u8(length), .state = LEDGER_SHARED_TEXT_STORED};
     if (length > 0) memcpy(ledger->pool + ledger->pool_used, seed->counterparty, length);
-    ledger->pool_used += (uint32_t)length;
+    ledger->pool_used += testfit_u32(length);
     ledger->n_entries++;
     return ledger->n_entries;
 }
@@ -274,8 +275,7 @@ uint32_t lines_transfer(uint32_t line, int64_t cents, int32_t month) {
 books_answered lines_answered(uint16_t tool, uint8_t outcome) {
     books_answered answered;
     memset(&answered, 0, sizeof answered);
-    answered.call = (call_request){.ticket = {.conn = 0x2233445566778899u, .person = 0x0a0b0c0du, .tool = tool,
-                                              .caller = CALL_CALLER_PERSON},
+    answered.call = (call_request){.ticket = {.conn = 0x2233445566778899u, .person = 0x0a0b0c0du, .tool = tool, .caller = CALL_CALLER_PERSON},
                                    .starts = 0x1112131415161718u, .address = {.system = LINES_SYSTEM, .slot = LINES_SLOT}};
     answered.outcome = outcome;
     return answered;
@@ -296,7 +296,7 @@ books_answered_batch lines_batch_answered(uint16_t statement, uint16_t count, ui
     memset(&answered, 0, sizeof answered);
     answered.call = base.call;
     answered.statement = statement;
-    answered.line_count = (uint8_t)count;
+    answered.line_count = testfit_u8(count);
     answered.outcome = outcome;
     return answered;
 }
@@ -333,11 +333,11 @@ static evtest_rc deliver_kind(uint16_t kind, uint32_t length, bool stored) {
 evtest_rc lines_deliver(const books_answered *answered, const void *tail, uint32_t tail_bytes, bool stored) {
     books_answered fixed = *answered;
     if (tail_bytes > SENT_BYTES - sizeof fixed) return EVTEST_ARG;
-    fixed.text_bytes = (uint16_t)tail_bytes;
+    fixed.text_bytes = testfit_u16(tail_bytes);
     memset(sent, 0, sizeof sent);
     memcpy(sent, &fixed, sizeof fixed);
     if (tail_bytes > 0) memcpy(sent + sizeof fixed, tail, tail_bytes);
-    return deliver_kind(BOOKS_ANSWERED_LINES, (uint32_t)sizeof fixed + tail_bytes, stored);
+    return deliver_kind(BOOKS_ANSWERED_LINES, testfit_u32(sizeof fixed + tail_bytes), stored);
 }
 
 evtest_rc lines_deliver_batch(const books_answered_batch *answered, const books_line_result *results, bool stored) {
@@ -346,7 +346,7 @@ evtest_rc lines_deliver_batch(const books_answered_batch *answered, const books_
     memset(sent, 0, sizeof sent);
     memcpy(sent, answered, sizeof *answered);
     memcpy(sent + sizeof *answered, results, bytes);
-    return deliver_kind(BOOKS_ANSWERED_BATCH, (uint32_t)sizeof *answered + bytes, stored);
+    return deliver_kind(BOOKS_ANSWERED_BATCH, testfit_u32(sizeof *answered + bytes), stored);
 }
 
 bool lines_render_payload(const unsigned char *payload, uint32_t bytes, core_str_t *text, bool *is_error) {
@@ -396,14 +396,14 @@ const char *lines_batch_text(const books_answered_batch *answered, const books_l
 bool lines_error_is(const books_answered *answered, const char *tail, const char *expected) {
     core_str_t text;
     bool is_error = false;
-    if (lines_deliver(answered, tail, (uint32_t)strlen(tail), false) != EVTEST_OK || !lines_rendered(&text, &is_error)) return false;
+    if (lines_deliver(answered, tail, testfit_u32(strlen(tail)), false) != EVTEST_OK || !lines_rendered(&text, &is_error)) return false;
     return is_error && strcmp(rendered, expected) == 0;
 }
 
 bool lines_broken_reply(const books_answered *answered, const char *tail, bool stored) {
     core_str_t text;
     bool is_error = false;
-    if (lines_deliver(answered, tail, (uint32_t)strlen(tail), stored) != EVTEST_OK || !lines_rendered(&text, &is_error)) {
+    if (lines_deliver(answered, tail, testfit_u32(strlen(tail)), stored) != EVTEST_OK || !lines_rendered(&text, &is_error)) {
         return false;
     }
     return is_error && strcmp(rendered, lines_not_available) == 0;

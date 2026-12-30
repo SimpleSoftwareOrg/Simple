@@ -177,7 +177,7 @@ staff_schedule_row labour_bench_row(uint32_t event, const char *night, int32_t h
 }
 
 static uint64_t mix(uint64_t hash, uint64_t value, int bytes) {
-    for (int index = 0; index < bytes; index++) hash = (hash ^ (uint8_t)(value >> (8 * index))) * 1099511628211u;
+    for (int index = 0; index < bytes; index++) hash = (hash ^ ((value >> (8 * index)) & UINT8_MAX)) * 1099511628211u;
     return hash;
 }
 

@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { AREA_BYTES = 65536, JOURNAL_BYTES = 16777216, STEP_BYTES = 65536, SENT_BYTES = 8192, MICROSECONDS = 1000000 };
 
@@ -194,11 +195,11 @@ evtest_rc export_deliver(const books_answered *answered, const void *tail, uint3
     evtest_event event = {.kind = BOOKS_ANSWERED_EXPORT, .payload = sent, .time_us = (int64_t)1796112000 * MICROSECONDS};
     evtest_rc result;
     if (tail_bytes > SENT_BYTES - sizeof fixed) return EVTEST_ARG;
-    fixed.text_bytes = (uint16_t)tail_bytes;
+    fixed.text_bytes = testfit_u16(tail_bytes);
     memset(sent, 0, sizeof sent);
     memcpy(sent, &fixed, sizeof fixed);
     if (tail_bytes > 0) memcpy(sent + sizeof fixed, tail, tail_bytes);
-    event.len = (uint32_t)sizeof fixed + tail_bytes;
+    event.len = testfit_u32(sizeof fixed + tail_bytes);
     result = publish();
     if (result != EVTEST_OK) return result;
     return evtest_kit_deliver(&kit, &event);
@@ -232,7 +233,7 @@ bool export_rendered(core_str_t *text, bool *is_error) {
 
 const char *export_text(const books_answered *answered, const char *tail, bool *is_error) {
     core_str_t text;
-    if (export_deliver(answered, tail, (uint32_t)strlen(tail)) != EVTEST_OK || !export_rendered(&text, is_error)) {
+    if (export_deliver(answered, tail, testfit_u32(strlen(tail))) != EVTEST_OK || !export_rendered(&text, is_error)) {
         return "(no reply)";
     }
     return rendered;
@@ -315,7 +316,7 @@ void export_direct_run(const books_answered *answered, const export_direct *give
         {.state = direct_state(given, 6, &sales_live.sales), .bytes = sizeof sales_live.sales},
         {.state = direct_state(given, 7, &venue_live.venue), .bytes = sizeof venue_live.venue}};
     ev_view view = {.tail = given->tail, .tail_bytes = given->tail_bytes, .reads = reads, .read_count = 8};
-    ev_head head = {.len = (uint32_t)sizeof *answered + given->tail_bytes, .kind = BOOKS_ANSWERED_EXPORT, .seq = 1,
+    ev_head head = {.len = testfit_u32(sizeof *answered + given->tail_bytes), .kind = BOOKS_ANSWERED_EXPORT, .seq = 1,
                     .time_us = (int64_t)1796112000 * MICROSECONDS};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = capture, .scratch = direct_scratch};
     memset(capture, 0, sizeof *capture);

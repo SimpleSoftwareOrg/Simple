@@ -25,7 +25,7 @@ c_library(
     name = "bench",
     srcs = ["tests/view_cash_write_bench.c"],
     headers = ["tests/view_cash_write_bench.h"],
-    deps = ["//lib/fmt/eutime:eutime"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
     exported_deps = [
         ":view_cash_write",
         "//lib/rt/evtest:evtest",

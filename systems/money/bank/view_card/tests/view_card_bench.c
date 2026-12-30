@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/foreign/money_foreign.h"
 
 enum {
@@ -215,13 +216,13 @@ static evtest_rc card_publish(void) {
 }
 
 evtest_rc card_deliver(const bank_answered_card *answered, const char *tail, bool stored) {
-    uint32_t length = (uint32_t)strlen(tail);
+    uint32_t length = testfit_u32(strlen(tail));
     bank_answered_card fixed = *answered;
-    evtest_event event = {.kind = BANK_ANSWERED_CARD, .len = (uint32_t)sizeof fixed + length, .payload = sent,
+    evtest_event event = {.kind = BANK_ANSWERED_CARD, .len = testfit_u32(sizeof fixed + length), .payload = sent,
                           .time_us = now_utc * MICROSECONDS, .stored = stored};
     evtest_rc result = card_publish();
     if (result != EVTEST_OK) return result;
-    fixed.text_bytes = (uint16_t)length;
+    fixed.text_bytes = testfit_u16(length);
     memset(sent, 0, sizeof sent);
     memcpy(sent, &fixed, sizeof fixed);
     memcpy(sent + sizeof fixed, tail, length);
@@ -322,7 +323,7 @@ void card_direct_run(const bank_answered_card *answered, const card_direct *give
                     .read_count = SHARED_COUNT};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = book, .scratch = direct_scratch};
     unsigned char payload[sizeof(bank_answered_card)];
-    ev_head head = {.len = (uint32_t)sizeof payload + given->tail_bytes, .kind = BANK_ANSWERED_CARD, .seq = 1,
+    ev_head head = {.len = testfit_u32(sizeof payload + given->tail_bytes), .kind = BANK_ANSWERED_CARD, .seq = 1,
                     .time_us = given->time_us};
     memcpy(payload, answered, sizeof payload);
     memset(book, 0, sizeof *book);

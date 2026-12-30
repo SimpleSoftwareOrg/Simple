@@ -1,4 +1,5 @@
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/monthend/monthend.h"
 #include "systems/money/books/view_status/tests/view_status_model.h"
 
@@ -24,8 +25,8 @@ static bool before_books(const monthcheck_list *list) {
 static void clock_text(model_buffer *buffer, int64_t utc) {
     int64_t held = utc < 0 ? 0 : (utc > last_utc_second ? last_utc_second : utc);
     int64_t second = (held + eutime_offset_s(held, OFFSET_SECONDS)) % SECONDS_PER_DAY;
-    char shown[6] = {(char)('0' + second / 36000), '0' + second / 3600 % 10, ':', (char)('0' + second % 3600 / 600),
-                     (char)('0' + second % 600 / 60), 0};
+    char shown[6] = {testfit_ascii('0' + second / 36000), '0' + second / 3600 % 10, ':', testfit_ascii('0' + second % 3600 / 600),
+                     testfit_ascii('0' + second % 600 / 60), 0};
     model_text(buffer, shown);
 }
 

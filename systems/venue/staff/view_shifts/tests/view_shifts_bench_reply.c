@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/staff/view_shifts/tests/view_shifts_bench.h"
 
 enum { SENT_BYTES = STAFF_ANSWERED_SHIFTS_BYTES + VB_TEXT_MAX + 16, SYSTEM_NUMBER = 1, STAFF_SLOT = 4 };
@@ -32,11 +33,11 @@ void vb_on_shift(staff_answered_shifts *answered, uint8_t position, uint8_t slot
 }
 
 evtest_rc vb_deliver(const staff_answered_shifts *answered, const char *tail, int64_t now_utc, bool stored) {
-    uint32_t length = (uint32_t)strlen(tail);
+    uint32_t length = testfit_u32(strlen(tail));
     staff_answered_shifts fixed = *answered;
     evtest_event event = {.kind = STAFF_ANSWERED_SHIFTS, .len = STAFF_ANSWERED_SHIFTS_BYTES + length, .payload = sent,
                           .time_us = now_utc * 1000000, .stored = stored};
-    fixed.text_bytes = (uint16_t)length;
+    fixed.text_bytes = testfit_u16(length);
     memset(sent, 0, sizeof sent);
     memcpy(sent, &fixed, sizeof fixed);
     memcpy(sent + sizeof fixed, tail, length);
@@ -47,7 +48,7 @@ evtest_rc vb_deliver_bytes(const staff_answered_shifts *answered, const unsigned
     staff_answered_shifts fixed = *answered;
     evtest_event event = {.kind = STAFF_ANSWERED_SHIFTS, .len = STAFF_ANSWERED_SHIFTS_BYTES + length, .payload = sent,
                           .time_us = now_utc * 1000000, .stored = true};
-    fixed.text_bytes = (uint16_t)length;
+    fixed.text_bytes = testfit_u16(length);
     memset(sent, 0, sizeof sent);
     memcpy(sent, &fixed, sizeof fixed);
     if (length > 0) memcpy(sent + sizeof fixed, tail, length);
@@ -154,7 +155,7 @@ static void *direct_scratch(ev_out *out, uint32_t *bytes) {
     vb_direct_run *run = out->host;
     size_t size = 0;
     unsigned char *memory = vb_scratch(&size);
-    *bytes = run->with_scratch ? (uint32_t)size : 0u;
+    *bytes = run->with_scratch ? testfit_u32(size) : 0u;
     memset(memory, 0, size);
     return run->with_scratch ? memory : NULL;
 }
@@ -201,8 +202,8 @@ bool vb_direct_text(const vb_direct_run *run, core_str_t *text, bool *is_error) 
 static void identity_of(uint8_t identity[16], unsigned number) {
     memset(identity, 0, 16);
     identity[0] = 0xE7;
-    identity[14] = (uint8_t)(number >> 8);
-    identity[15] = (uint8_t)number;
+    identity[14] = (number >> 8) & UINT8_MAX;
+    identity[15] = number & UINT8_MAX;
 }
 
 bool vb_fill_entries(unsigned count) {
@@ -216,7 +217,7 @@ bool vb_fill_entries(unsigned count) {
 
 bool vb_add_doors(const char *event, unsigned count) {
     for (unsigned slot = 1; slot <= count; slot++) {
-        vb_row_spec row = {event, VB_DOOR, (uint8_t)slot, STAFF_ROW_ADDED, 0};
+        vb_row_spec row = {event, VB_DOOR, testfit_u8(slot), STAFF_ROW_ADDED, 0};
         if (!vb_row(&row)) return false;
     }
     return true;

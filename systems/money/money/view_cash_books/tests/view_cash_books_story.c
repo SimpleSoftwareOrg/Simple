@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/money/view_cash_books/tests/view_cash_books_bench.h"
 
 enum {
@@ -77,7 +78,7 @@ static books_entry early_entry(uint32_t index) {
 }
 
 static bool count_exact(int32_t night) {
-    books_count count = books_count_of(NULL, (int32_t)money_ledger_shared_balance(books_ledger()));
+    books_count count = books_count_of(NULL, testfit_signed_i32(money_ledger_shared_balance(books_ledger())));
     count.night = night;
     count.person = BOOKS_BORIS;
     count.at_utc = eutime_night_start_utc(night, BOOKS_UTC_OFFSET) + EXACT_COUNT_AFTER_S;
@@ -103,7 +104,7 @@ static bool settle_to_count_39(void) {
     int64_t surplus = money_ledger_shared_balance(books_ledger()) - COUNT_39_CENTS;
     books_entry entry = books_entry_typed("2026-11-21", LEDGER_SHARED_OUT, LEDGER_SHARED_KIND_TRANSFER,
                                           LEDGER_SHARED_CATEGORY_OWNER_TRANSFER);
-    entry.amount_cents = (int32_t)surplus;
+    entry.amount_cents = testfit_signed_i32(surplus);
     entry.counterparty = "Owner";
     entry.note = "cash to the owner";
     return books_add(&entry) == 386u && count_exact(books_day("2026-11-22"));

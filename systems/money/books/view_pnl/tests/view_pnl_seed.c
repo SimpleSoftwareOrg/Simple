@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/view_pnl/tests/view_pnl_bench.h"
 #include "systems/money/foreign/money_foreign.h"
 
@@ -76,8 +77,8 @@ static void put_supplier(money_invoices_slice *slice, money_invoices_record *rec
     if (length == 0) return;
     memcpy(slice->pool + slice->text_used, text, length);
     record->text[MONEY_INVOICES_SLOT_SUPPLIER] = (money_invoices_text){
-        .offset = slice->text_used, .length = (uint16_t)length, .capacity = (uint16_t)length};
-    slice->text_used += (uint32_t)length;
+        .offset = slice->text_used, .length = testfit_u16(length), .capacity = testfit_u16(length)};
+    slice->text_used += testfit_u32(length);
 }
 
 uint32_t vp_invoice(const vp_invoice_seed *seed) {
@@ -142,7 +143,7 @@ static void put_text(char *field, size_t capacity, uint8_t *length, const char *
     size_t size = strlen(text) < capacity ? strlen(text) : capacity;
     memset(field, 0, capacity);
     memcpy(field, text, size);
-    *length = (uint8_t)size;
+    *length = testfit_u8(size);
 }
 
 uint8_t vp_device(uint8_t register_kind, uint8_t mirror, const char *from) {
@@ -150,9 +151,9 @@ uint8_t vp_device(uint8_t register_kind, uint8_t mirror, const char *from) {
     char serial[] = "DT000770";
     char label[] = "till0";
     memset(&device, 0, sizeof device);
-    device.device = (uint8_t)(vp_fiscal()->n_devices + 1u);
-    serial[sizeof serial - 2u] = (char)('0' + device.device);
-    label[sizeof label - 2u] = (char)('0' + device.device);
+    device.device = testfit_u8(vp_fiscal()->n_devices + 1u);
+    serial[sizeof serial - 2u] = testfit_ascii('0' + device.device);
+    label[sizeof label - 2u] = testfit_ascii('0' + device.device);
     device.register_kind = register_kind;
     device.mirror = mirror;
     device.pos_register = mirror == BOOKS_MIRROR_POS ? (device.device + POS_BASE) : 0;

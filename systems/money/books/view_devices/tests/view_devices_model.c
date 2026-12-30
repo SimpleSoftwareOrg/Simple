@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { LAST_DAY = 84005, FIRST_TOOL = 12, LAST_TOOL = 15, DAY_TEXT = 16, MONTH_TEXT = 8 };
 
@@ -53,7 +54,7 @@ void model_rate(uint16_t rate) {
 
 static int32_t shown(int64_t day) {
     if (day < 0) return 0;
-    return day > LAST_DAY ? LAST_DAY : (int32_t)day;
+    return day > LAST_DAY ? LAST_DAY : testfit_signed_i32(day);
 }
 
 void devices_model_date(int64_t day) {

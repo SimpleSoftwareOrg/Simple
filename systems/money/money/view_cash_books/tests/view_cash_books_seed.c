@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/money/view_cash_books/tests/view_cash_books_bench.h"
 
 enum { FACT_BYTES = 2048, DEFAULT_CORRECTION_FLAGS = LEDGER_SHARED_FLAG_FROM_COUNT };
@@ -17,11 +18,11 @@ static void deliver(const ev_module *module, void *state, uint16_t kind, uint32_
 }
 
 static uint32_t text_length(const char *text) {
-    return text == NULL ? 0 : (uint32_t)strlen(text);
+    return text == NULL ? 0 : testfit_u32(strlen(text));
 }
 
 static uint16_t entry_text_bytes(const char *text, uint16_t given) {
-    return given != 0 ? given : (uint16_t)text_length(text);
+    return given != 0 ? given : testfit_u16(text_length(text));
 }
 
 static uint32_t put_texts(uint32_t used, const char *first, const char *second) {
@@ -80,8 +81,8 @@ uint32_t books_add(const books_entry *given) {
 bool books_void(uint32_t entry, const char *reason, uint32_t person, int64_t at_utc) {
     money_ledger_shared_ledger *ledger = books_ledger();
     uint32_t before = ledger->n_voids;
-    money_ledger_entry_voided fixed = {.entry = entry, .voided_by = person, .number = (uint16_t)(before + 1u),
-                                       .reason_bytes = (uint8_t)text_length(reason)};
+    money_ledger_entry_voided fixed = {.entry = entry, .voided_by = person, .number = testfit_u16(before + 1u),
+                                       .reason_bytes = testfit_u8(text_length(reason))};
     memset(fact, 0, sizeof fact);
     memcpy(fact, &fixed, sizeof fixed);
     fact_utc = at_utc;
@@ -106,7 +107,7 @@ static int64_t count_utc(const books_count *given) {
 static void correct(const books_count *given, int64_t difference, uint32_t person) {
     books_entry correction = books_entry_typed(given->date, difference > 0 ? LEDGER_SHARED_IN : LEDGER_SHARED_OUT,
                                                LEDGER_SHARED_KIND_CORRECTION, LEDGER_SHARED_CATEGORY_COUNT_RECONCILIATION);
-    correction.amount_cents = (int32_t)(difference > 0 ? difference : -difference);
+    correction.amount_cents = testfit_signed_i32(difference > 0 ? difference : -difference);
     correction.flags = DEFAULT_CORRECTION_FLAGS | (given->flags & LEDGER_SHARED_COUNT_IMPORTED);
     correction.person = person;
     correction.at_utc = count_utc(given);
@@ -124,7 +125,7 @@ uint32_t books_record(const books_count *given) {
     money_ledger_count_recorded fixed = {
         .count = before + 1u, .night = count_night(given), .counted_cents = given->counted_cents, .recorded_by = person,
         .book_cents = book, .import_key = given->import_key, .correction_entry = settles ? ledger->n_entries + 1u : 0u,
-        .coins_cents = given->coins_cents, .note_bytes = (uint16_t)text_length(given->note), .flags = given->flags,
+        .coins_cents = given->coins_cents, .note_bytes = testfit_u16(text_length(given->note)), .flags = given->flags,
         .text_missing = given->text_missing};
     memcpy(fixed.pieces, given->pieces, sizeof fixed.pieces);
     memset(fact, 0, sizeof fact);
