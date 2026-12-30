@@ -89,8 +89,8 @@ static void reads_two_alarms(watchbook_state *book) {
 static void t_an_open_alarm_marks_the_menu_of_the_owners(ctest_t *test) {
     static const page_screens_look_case well[] = {{"/nights", "page01", "/system", "badge__"}};
     static const page_screens_look_case alarm[] = {
-        {"/nights", "page01", "\"badge__", "could not be read"},
-        {"/system", "page01", "\"badge__", "could not be read"},
+        {"/nights", "page01", "\"badge__", "Some of this could not be read"},
+        {"/system", "page01", "\"badge__", "Some of this could not be read"},
         {"/nights", "page02", "Earlier nights", "badge__"},
         {"/nights", "page02", "Earlier nights", "/system"},
     };
