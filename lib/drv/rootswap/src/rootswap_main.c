@@ -2,6 +2,7 @@
 #include <stdint.h>
 
 #include "lib/drv/rootswap/src/rootswap_internal.h"
+#include "lib/io/posix_own/posix_own.h"
 
 typedef struct part {
     size_t start;
@@ -36,12 +37,10 @@ static const char *memory_part(size_t offset) {
     return "the root";
 }
 
-const char *rootswap_part(const void *place) {
-    uintptr_t from_swap = (uintptr_t)place - (uintptr_t)&rootswap_one;
-    uintptr_t from_memories = (uintptr_t)place - (uintptr_t)rootswap_memories;
-    if (from_swap < sizeof rootswap_one) return "the exchange";
-    if (from_memories < sizeof rootswap_memories) return memory_part(from_memories % sizeof rootswap_memories[0]);
-    return NULL;
+const char *rootswap_part(uintptr_t place) {
+    if (pown_holds(&rootswap_one, sizeof rootswap_one, place)) return "the exchange";
+    if (!pown_holds(rootswap_memories, sizeof rootswap_memories, place)) return NULL;
+    return memory_part((place - pown_address(rootswap_memories)) % sizeof rootswap_memories[0]);
 }
 
 int32_t rootswap_main(const root_config *config, const rootswap_port *port, const root_words *words) {

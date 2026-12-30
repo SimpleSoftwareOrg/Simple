@@ -18,6 +18,7 @@ c_library(
         "//lib/drv/rootsetup:rootsetup",
         "//lib/drv/roottimes:roottimes",
         "//lib/io/posix_listen:posix_listen",
+        "//lib/io/posix_own:posix_own",
     ],
     exported_deps = [
         "//lib/drv/root:root",

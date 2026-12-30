@@ -10,4 +10,6 @@ inside `span`. `POWN_FOUND` gives the first place, `POWN_NOTHING` means there is
   loaded last, so that file is found until another one has been loaded. A release build has no stack walker.
 - `report->words` is the number of words looked at. The buffer for it is zero again afterwards.
 
+`pown_address(place)` is a place as a number, `pown_holds(start, bytes, address)` says whether a number lies in a room.
+
 `pown_give_back(pages, size)` hands whole pages back to the kernel. They are zero from then on and take no memory until they are written again.

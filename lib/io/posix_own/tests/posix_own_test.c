@@ -9,7 +9,7 @@ static _Alignas(PAGE) unsigned char pages[BYTES];
 static uintptr_t started = 1;
 
 static pown_span far_away(void) {
-    uintptr_t start = (uintptr_t)&started / PAGE * PAGE + ((uintptr_t)AWAY << 20);
+    uintptr_t start = pown_address(&started) / PAGE * PAGE + ((uintptr_t)AWAY << 20);
     return (pown_span){start, start + WIDE};
 }
 
@@ -17,7 +17,7 @@ static void t_nothing_is_found_where_nothing_is(ctest_t *test) {
     pown_report report;
     CHECK_EQ_I64(test, pown_search(far_away(), &report), POWN_NOTHING);
     CHECK(test, report.words > 0);
-    CHECK(test, report.where == NULL);
+    CHECK_EQ_U64(test, report.where, 0);
 }
 
 static void t_an_address_is_found_wherever_it_lies(ctest_t *test) {
@@ -27,12 +27,12 @@ static void t_an_address_is_found_wherever_it_lies(ctest_t *test) {
     for (size_t index = 0; index < sizeof inside / sizeof inside[0]; index++) {
         memcpy(pages + PLACE, &inside[index], sizeof inside[index]);
         CHECK_EQ_I64(test, pown_search(wanted, &report), POWN_FOUND);
-        CHECK(test, report.where == pages + PLACE);
+        CHECK_EQ_U64(test, report.where, pown_address(pages + PLACE));
     }
     memset(pages + PLACE, 0, sizeof wanted.start);
     started = inside[0];
     CHECK_EQ_I64(test, pown_search(wanted, &report), POWN_FOUND);
-    CHECK(test, report.where == &started);
+    CHECK_EQ_U64(test, report.where, pown_address(&started));
     started = 1;
 }
 
@@ -68,10 +68,17 @@ static void t_what_is_no_whole_page_is_refused(ctest_t *test) {
     CHECK_EQ_I64(test, pown_search((pown_span){WIDE, WIDE}, &report), POWN_FAILED);
 }
 
+static void t_a_place_lies_in_a_room_or_beside_it(ctest_t *test) {
+    CHECK(test, pown_holds(pages, sizeof pages, pown_address(pages)) && pown_holds(pages, sizeof pages, pown_address(pages + BYTES - 1)));
+    CHECK(test, !pown_holds(pages, sizeof pages, pown_address(pages) + BYTES) && !pown_holds(pages, sizeof pages, pown_address(pages) - 1u));
+    CHECK(test, !pown_holds(NULL, 0, 0) && !pown_holds(pages, 0, pown_address(pages)));
+}
+
 CTEST_SUITE("posix_own",
             {"nothing_is_found_where_nothing_is", t_nothing_is_found_where_nothing_is},
             {"an_address_is_found_wherever_it_lies", t_an_address_is_found_wherever_it_lies},
             {"an_address_beside_the_file_is_not_meant", t_an_address_beside_the_file_is_not_meant},
             {"pages_that_nobody_touched_cost_nothing", t_pages_that_nobody_touched_cost_nothing},
             {"pages_given_back_are_zero", t_pages_given_back_are_zero},
+            {"a_place_lies_in_a_room_or_beside_it", t_a_place_lies_in_a_room_or_beside_it},
             {"what_is_no_whole_page_is_refused", t_what_is_no_whole_page_is_refused})

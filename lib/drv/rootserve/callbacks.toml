@@ -6,6 +6,7 @@ callbacks = [
     "ports_lock_ops_t.acquire",
     "ports_lock_ops_t.release",
     "root_club_page.under_way",
+    "root_driver_spec.inlet",
     "root_driver_spec.port",
     "root_driver_spec.start",
     "root_kept.wanted",

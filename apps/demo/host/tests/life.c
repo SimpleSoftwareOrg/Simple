@@ -40,22 +40,25 @@ static size_t half;
 static uint16_t port;
 static pid_t process;
 
-static struct sockaddr_in here(uint16_t wanted) {
+static struct sockaddr here(uint16_t wanted) {
     struct sockaddr_in place;
+    struct sockaddr plain;
     memset(&place, 0, sizeof place);
     place.sin_family = AF_INET;
     place.sin_port = htons(wanted);
     place.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-    return place;
+    memcpy(&plain, &place, sizeof plain);
+    return plain;
 }
 
 uint16_t life_free_port(void) {
-    struct sockaddr_in place = here(0);
-    socklen_t size = sizeof place;
+    struct sockaddr plain = here(0);
+    struct sockaddr_in place;
+    socklen_t size = sizeof plain;
     int descriptor = socket(AF_INET, SOCK_STREAM, 0);
-    bool found = descriptor >= 0 && bind(descriptor, (struct sockaddr *)&place, sizeof place) == 0 &&
-                 getsockname(descriptor, (struct sockaddr *)&place, &size) == 0;
+    bool found = descriptor >= 0 && bind(descriptor, &plain, sizeof plain) == 0 && getsockname(descriptor, &plain, &size) == 0;
     if (descriptor >= 0) (void)close(descriptor);
+    memcpy(&place, &plain, sizeof place);
     return found ? ntohs(place.sin_port) : 0;
 }
 
@@ -185,12 +188,12 @@ static int32_t write_request(const char *body) {
 }
 
 int32_t life_connect(uint16_t wanted) {
-    struct sockaddr_in place = here(wanted);
+    struct sockaddr place = here(wanted);
     struct timeval limit = {.tv_sec = LIFE_WAIT_S};
     int32_t client = socket(AF_INET, SOCK_STREAM, 0);
     if (client < 0) return -1;
     (void)setsockopt(client, SOL_SOCKET, SO_RCVTIMEO, &limit, sizeof limit);
-    if (connect(client, (struct sockaddr *)&place, sizeof place) == 0) return client;
+    if (connect(client, &place, sizeof place) == 0) return client;
     (void)close(client);
     return -1;
 }

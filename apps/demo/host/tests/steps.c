@@ -33,7 +33,7 @@ static bool begins_a_call(int32_t process, int64_t *call) {
 
 static bool next_stop(int32_t process, int32_t *signal_number) {
     int status = 0;
-    if (ptrace(PTRACE_SYSCALL, process, NULL, (void *)(intptr_t)*signal_number) != 0) return false;
+    if (ptrace(PTRACE_SYSCALL, process, NULL, (intptr_t)*signal_number) != 0) return false;
     if (waitpid(process, &status, __WALL) != process || !WIFSTOPPED(status)) return false;
     *signal_number = WSTOPSIG(status);
     return true;
@@ -46,7 +46,7 @@ static bool is_exchanged(int64_t call, bool before) {
 static bool begin(int32_t process) {
     int status = 0;
     if (process <= 0 || waitpid(process, &status, __WALL) != process || !WIFSTOPPED(status)) return false;
-    return ptrace(PTRACE_SETOPTIONS, process, NULL, (void *)(intptr_t)(PTRACE_O_TRACESYSGOOD | PTRACE_O_EXITKILL)) == 0;
+    return ptrace(PTRACE_SETOPTIONS, process, NULL, (intptr_t)(PTRACE_O_TRACESYSGOOD | PTRACE_O_EXITKILL)) == 0;
 }
 
 static bool is_counted(int32_t process, steps_order *order, int64_t *call) {
