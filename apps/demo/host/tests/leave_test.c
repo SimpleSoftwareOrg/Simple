@@ -129,7 +129,9 @@ static void t_an_order_that_changes_while_it_is_read_is_refused(ctest_t *test) {
     again.number = 4;
     CHECK(test, order_kit_give(again) && next_kit_look(4 * LOOK) == ROOTSWAP_NOTHING);
     CHECK_EQ_STR(test, next_kit_answer()->sentence, "the order changed while it was read");
-    CHECK(test, next_kit_answer()->number == 3 && next_kit_look(5 * LOOK) == ROOTSWAP_FOUND);
+    CHECK_EQ_U64(test, next_kit_answer()->number, 3);
+    CHECK_EQ_I64(test, next_kit_look(5 * LOOK), ROOTSWAP_FOUND);
+    CHECK_EQ_STR(test, next_kit_answer()->sentence, "");
 }
 
 CTEST_SUITE("leave",
