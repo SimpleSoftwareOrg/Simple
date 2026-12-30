@@ -20,7 +20,7 @@ The rules stand in `lib/drv/rootload/README.md`, "The answer".
 
 ## The test
 
-`rootplan_walk_test` walks through every sequence of up to DEPTH steps out of 24 (orders, looks, kills at every write of the two files, stops, a full disk, a taken port, files that are
+`rootplan_walk_test` walks through every sequence of up to DEPTH steps out of 25 (orders, looks, kills at every write of the two files, stops, a full disk, a taken port, files that are
 gone, applications that cannot start or that crash, a small file that cannot be written) over a made-up folder (`lib/sim/simfs`) and a made-up clock. States that were seen before are
 not followed twice. After every sequence the outside trouble ends, and then:
 

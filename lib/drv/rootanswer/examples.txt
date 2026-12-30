@@ -122,6 +122,18 @@ place none
 state refused
 skipped 0
 said the application is refused: it was built for the boundary 2, this program has 1
+== answer good the new one waits for the next start
+application 1
+running 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+served none
+number 18
+tries 1
+ends 0
+begun none
+place none
+state waits
+skipped 0
+said a new system has old records to look through; it is taken at the next start of the program
 == answer good the program ended twice with the new one
 application 1
 running 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef

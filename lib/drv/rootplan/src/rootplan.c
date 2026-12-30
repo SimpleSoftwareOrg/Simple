@@ -104,6 +104,8 @@ static void switches(rootplan *plan, const rootplan_ended *how) {
 }
 
 void rootplan_ends(rootplan *plan, const rootplan_ended *how) {
+    const bool waits = how->end == ROOTPLAN_AT_START && !rootplan_same(how->digest, plan->answer.running);
     if (how->end == ROOTPLAN_SWITCHED) switches(plan, how);
+    else if (waits) rootplan_state(plan, ROOTANSWER_WAITS, how->sentence);
     else rootplan_state(plan, how->end == ROOTPLAN_CAME_BACK ? ROOTANSWER_KEPT : ROOTANSWER_REFUSED, how->sentence);
 }

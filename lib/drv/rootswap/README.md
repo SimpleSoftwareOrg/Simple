@@ -5,8 +5,9 @@ other in two memories; listener, data directory and lock are handed over.
 
 | Step | What happens | If it fails |
 |---|---|---|
-| looking | the port seats the next application, a part a turn; then wiring, outlets, settings, all that can be judged without an exchange | refused, the old one never stopped |
-| folding | the new one folds the event file beside the old one, at most `ROOTSWAP_FOLD_COST` a turn; the port was told before that it is tried | refused |
+| looking | the port seats the next application, a part a turn | refused, the old one never stopped |
+| seating, beginning | wiring, outlets, settings, all that can be judged without an exchange; then the fold beside is opened. Each in a turn of its own, so that requests are answered in between | refused |
+| folding | the new one folds the event file beside the old one, at most `ROOTSWAP_FOLD_COST` a turn; the port was told before that it is tried | refused; or left to the next start, see "Old records" |
 | draining | it begins when the running one holds no input, waits for nobody outside and searches nothing in the event file (`evhost_searching`); no driver takes work; what was accepted is finished and what waited for the next group (`wait_kinds`) is written (`evhost_hurry`) within 1 s, else everybody is served again and the next try comes 5 s later, for 10 minutes | refused |
 | the exchange | the old host is sealed (`evhost_seal`): from here on it writes nothing; the last piece of the file, the port keeps the place where the file ends (`begins`), the old host closes, the new one opens on the fold, its drivers start | the way back |
 | opening | the tool table is accepted; the requests are served as soon as it is, what else the start still writes comes beside them; if it is not after 1 s, the line says how many rows are missing and which is the first; the port settles the exchange (`settled`) | the way back |
@@ -49,4 +50,11 @@ Behind `settled` nothing is cut any more. If the application before is started l
 
 From the first request on there is no way back but another order. `wants_back` ends a try at any step before.
 
-An application with more than one listener is refused so far.
+A start whose application cannot start, or cannot read the file, may be given another one by the port (`instead`), whatever the fault is, but not when the disk, the port, the lock or the
+credentials are the reason, and not when somebody else wrote behind the place.
+
+**Old records.** A system that is new, or a new route with `backfill`, gets the records that were written before it. The runtime looks for them through the whole event file, and until it is
+through no step runs, so the tool table would not be complete and everybody would wait. When the file is above `ROOTSWAP_READ_BACK_COST` (about 2,500 records) such an application is not taken
+while the program runs: the old one serves on, one line says so, and the port keeps the order for the next start (`ROOTSWAP_AT_START`).
+
+An application is not exchanged while the running one has more than one listener: the order is refused and the running one serves on.

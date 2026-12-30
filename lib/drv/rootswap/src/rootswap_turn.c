@@ -52,6 +52,12 @@ static int32_t begin_drain(rootswap *swap) {
     return drain(swap);
 }
 
+static bool reads_back_long(const rootswap *swap) {
+    const rawfile_reader *reader = &swap->beside.reader;
+    const uint64_t cost = reader->opened.records * EVHOST_FOLD_RECORD_COST + reader->start * EVHOST_FOLD_BYTE_COST;
+    return cost > swap->read_back_most && evlink_reads_back(&swap->beside.folding.links);
+}
+
 static int32_t fold(rootswap *swap) {
     uint64_t now = rootswap_now(swap);
     evhost_behind behind;
@@ -60,6 +66,10 @@ static int32_t fold(rootswap *swap) {
     }
     if (now >= swap->give_up_ms) return rootswap_refuse_for(swap, "no quiet moment for the new application", EVHOST_OK);
     drvloop_hurry(loop_of(swap), behind.bytes > 0);
+    if (behind.bytes == 0 && reads_back_long(swap)) {
+        rootswap_leave_to_a_start(swap);
+        return ROOT_GOING;
+    }
     if (behind.bytes > 0 || now < swap->again_ms || !root_calm(swap->running.memory)) return ROOT_GOING;
     return begin_drain(swap);
 }

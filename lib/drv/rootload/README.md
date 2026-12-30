@@ -55,12 +55,16 @@ and whoever stands there serves at the next start, also when another order was r
 | after it, within 60 seconds, by a stop (SIGTERM), because the disk took no write, or for another reason outside (the port, the lock, the credentials) | `served`, at once: `running` may not read what it wrote | no |
 | after it, within 60 seconds, by anything else | `served`, at once | yes, after the second one the order is refused and `running` serves |
 | after the 60 seconds | `running`, which is the new one by then | there is nothing to count |
+| while the state is `waits` (see below) | the ordered one, as a try | yes |
 
 A start with `served` begins its 60 seconds anew. A newer order that waits in the folder is looked at after them, as in a program that never stopped.
 
 When `running` serves again after two ends, it leaves out the records that only the new one knows. They stay in the event file. How many there are stands in `skipped`
 (0 when there are none), in one line on standard output, and pages can ask for it (`root_page_ports.skipped`). Another order that knows them brings them back.
 
+- `waits`: the ordered application has old records to look through (`lib/drv/rootswap`, "Old records"), which takes too long with every request held. The running one serves on, and the next
+  start of the program, for whatever reason, takes the ordered one. Whoever ordered it stops and starts the program when it suits.
+- `place` is where the last exchange that settled took place (`lib/drv/rootanswer`).
 - `begun` is the place where the application before stopped (`lib/drv/rootswap`, "The way back"). It is written before that one closes and taken away
   before the first request is accepted. A start that finds it puts everything behind the place aside into `events.raw.cut`, a piece after the other, and nothing in
   that file is ever overwritten.

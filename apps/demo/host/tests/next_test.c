@@ -188,6 +188,10 @@ static void t_a_new_one_that_is_gone_gives_way_to_the_one_before(ctest_t *test) 
     CHECK(test, next_kit_runs(file_a(1)));
 }
 
+static bool b_is(uint64_t now_ms, rootanswer_state state, uint64_t tries) {
+    return order_kit_give(file_b(2)) && next_kit_look(now_ms) == ROOTSWAP_NOTHING && answer_is(state, 2, tries);
+}
+
 static bool b_goes_on(void) {
     return strcmp(next_kit_start_again(), "started") == 0 && next_kit_runs(file_b(2)) && next_kit_counts();
 }
@@ -199,6 +203,19 @@ static void t_a_refused_way_back_goes_on_with_the_new_one(ctest_t *test) {
     CHECK(test, next_kit_look(5 * LOOK) == ROOTSWAP_NOTHING && answer_is(ROOTANSWER_REFUSED, 3, 0));
     CHECK(test, next_kit_stop(6 * LOOK) && b_goes_on());
     CHECK(test, order_kit_give(file_a(3)) && next_kit_look(LOOK) == ROOTSWAP_NOTHING && answer_is(ROOTANSWER_REFUSED, 3, 0));
+}
+
+static bool b_serves_and_is_kept(void) {
+    if (!b_is(LOOK, ROOTANSWER_SERVING, 0) || !names(file_a(1))) return false;
+    return b_is(2 * LOOK + KEEP, ROOTANSWER_KEPT, 0) && names(file_b(2));
+}
+
+static void t_what_waits_for_a_start_is_taken_by_it(ctest_t *test) {
+    CHECK(test, started_with_a() && found_b(2, 2 * LOOK));
+    next_kit_end((rootswap_ended){.end = ROOTSWAP_AT_START, .sentence = "at a start"});
+    CHECK(test, order_kit_give(file_b(2)) && looked_and(3 * LOOK, ROOTANSWER_WAITS) && next_kit_runs(file_a(1)));
+    CHECK(test, next_kit_stop(4 * LOOK) && b_goes_on());
+    CHECK(test, b_serves_and_is_kept());
 }
 
 static void t_a_way_back_that_is_killed_goes_on_with_the_new_one(ctest_t *test) {
@@ -291,7 +308,7 @@ static void t_a_stop_in_an_exchange_keeps_the_place(ctest_t *test) {
 static void t_a_stop_takes_back_only_its_own_try(ctest_t *test) {
     CHECK(test, exchanged_for_b());
     CHECK(test, starts_again_with(file_b(2)) && next_kit_stop(LOOK) && answer_is(ROOTANSWER_SERVING, 2, 1));
-    CHECK(test, starts_again_with(file_b(2)) && next_kit_stop(LOOK) && answer_is(ROOTANSWER_SERVING, 2, 1));
+    CHECK(test, starts_again_with(file_b(2)) && !next_kit_instead() && next_kit_stop(LOOK) && answer_is(ROOTANSWER_SERVING, 2, 1));
 }
 
 static bool starts_not_because(const char *text, size_t length, const char *sentence) {
@@ -316,10 +333,6 @@ static void t_an_answer_file_that_cannot_be_read_stops_the_start(ctest_t *test) 
     CHECK_EQ_STR(test, next_kit_start_again(), "started");
 }
 
-static bool b_is(uint64_t now_ms, rootanswer_state state, uint64_t tries) {
-    return order_kit_give(file_b(2)) && next_kit_look(now_ms) == ROOTSWAP_NOTHING && answer_is(state, 2, tries);
-}
-
 static bool b_runs_instead(void) {
     return order_kit_give(file_b(2)) && next_kit_instead() && next_kit_runs(file_b(2));
 }
@@ -329,10 +342,6 @@ static void t_the_ordered_one_runs_when_the_one_before_cannot(ctest_t *test) {
     CHECK(test, starts_again_with(file_a(1)) && b_runs_instead());
     CHECK(test, b_is(LOOK, ROOTANSWER_SERVING, 1) && names(file_a(1)));
     CHECK(test, b_is(2 * LOOK + KEEP, ROOTANSWER_KEPT, 1) && names(file_b(2)));
-}
-
-static void t_nothing_runs_instead_of_the_one_that_served(ctest_t *test) {
-    CHECK(test, exchanged_for_b() && starts_again_with(file_b(2)) && !next_kit_instead() && next_kit_runs(file_b(2)));
 }
 
 static void t_nothing_else_runs_when_the_order_names_the_one_before(ctest_t *test) {
@@ -370,7 +379,7 @@ CTEST_SUITE("next",
             {"a_way_back_without_its_file_goes_on_with_the_new_one", t_a_way_back_without_its_file_goes_on_with_the_new_one},
             {"a_start_that_cannot_be_counted_goes_on", t_a_start_that_cannot_be_counted_goes_on},
             {"the_answer_says_how_many_records_are_skipped", t_the_answer_says_how_many_records_are_skipped},
-            {"nothing_runs_instead_of_the_one_that_served", t_nothing_runs_instead_of_the_one_that_served},
+            {"what_waits_for_a_start_is_taken_by_it", t_what_waits_for_a_start_is_taken_by_it},
             {"an_answer_that_cannot_be_written_stops_the_exchange", t_an_answer_that_cannot_be_written_stops_the_exchange},
             {"the_place_stays_until_it_is_settled", t_the_place_stays_until_it_is_settled},
             {"the_place_names_the_new_application", t_the_place_names_the_new_application},

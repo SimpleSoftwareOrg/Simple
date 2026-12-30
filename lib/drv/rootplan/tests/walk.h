@@ -30,6 +30,8 @@ typedef struct walk_app {
     uint8_t ends;
 } walk_app;
 
+typedef enum { WALK_GOES = 0, WALK_IS_REFUSED, WALK_IS_LEFT } walk_way;
+
 typedef struct walk_world {
     walk_disk disk;
     rootplan plan;
@@ -46,6 +48,7 @@ typedef struct walk_world {
     bool reads_on;
     bool port_taken;
     bool is_counted;
+    bool was_left;
     walk_process process;
     const char *fault;
 } walk_world;
@@ -75,6 +78,7 @@ typedef enum {
     WALK_LAST_GONE,
     WALK_MARK_STUCK,
     WALK_READS,
+    WALK_LOOK_LEFT,
     WALK_STEPS
 } walk_step;
 
@@ -97,7 +101,7 @@ void walk_now_last(walk_world *world, uint8_t app);
 void walk_dies(walk_world *world, walk_process how);
 
 void walk_start(walk_world *world);
-void walk_look(walk_world *world, bool refused);
+void walk_look(walk_world *world, walk_way way);
 
 void walk_begin(walk_world *world, bool reads_on);
 void walk_take(walk_world *world, walk_step step);

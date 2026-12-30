@@ -102,6 +102,7 @@ void walk_start(walk_world *world) {
     world->now_ms = 1;
     if (rootplan_load(&world->plan, &world->disk.port) != ROOTPLAN_LOADED) walk_blame(world, "the answer is damaged");
     walk_judge_refused(world);
+    world->was_left = world->plan.answer.state == ROOTANSWER_WAITS;
     app = taken(world);
     if (is_dead(world)) return;
     if (app != WALK_NOBODY) walk_judge_start(world, app);
@@ -134,23 +135,24 @@ static void switch_to(walk_world *world, uint8_t app) {
     if (!is_dead(world) && !settle(world, app, false)) fail_start(world, true);
 }
 
-static void exchange(walk_world *world, bool refused) {
+static void exchange(walk_world *world, walk_way way) {
     const uint8_t app = world->ordered;
     world->trying = app;
     count(world);
     if (is_dead(world)) return;
-    if (!world->is_counted || refused || walk_is_gone(world, app) || !walk_can_read(world, app)) rootplan_refuses(&world->plan, "it is refused");
+    if (!world->is_counted || way == WALK_IS_REFUSED || walk_is_gone(world, app) || !walk_can_read(world, app)) rootplan_refuses(&world->plan, "it is refused");
+    else if (way == WALK_IS_LEFT) rootplan_ends(&world->plan, &(rootplan_ended){.end = ROOTPLAN_AT_START, .digest = walk_digest(app), .sentence = "left"});
     else switch_to(world, app);
     if (!is_dead(world)) world->trying = WALK_NOBODY;
 }
 
-static void see_order(walk_world *world, bool refused) {
+static void see_order(walk_world *world, walk_way way) {
     const rootplan_order order = order_of(world);
     const bool is_another = order.number != world->plan.answer.number;
     rootplan_sight sight;
     if (order.number <= world->plan.after) return;
     sight = rootplan_sees(&world->plan, &order, world->now_ms);
-    if (sight == ROOTPLAN_TRIES_IT) exchange(world, refused);
+    if (sight == ROOTPLAN_TRIES_IT) exchange(world, way);
     if (sight != ROOTPLAN_HAS_IT) return;
     if (is_another) world->apps[world->last].ends = 0;
     count(world);
@@ -160,11 +162,11 @@ static void keep(walk_world *world) {
     if (world->plan.unwritten && !rootplan_keep(&world->plan, &world->disk.port) && !is_dead(world)) walk_blame(world, UNWRITTEN);
 }
 
-void walk_look(walk_world *world, bool refused) {
+void walk_look(walk_world *world, walk_way way) {
     rootplan_serves(&world->plan, world->now_ms);
     world->trying = WALK_NOBODY;
     if (walk_app_of(world->plan.answer.running) == world->last) world->before = WALK_NOBODY;
-    see_order(world, refused);
+    see_order(world, way);
     if (!is_dead(world)) keep(world);
     if (is_dead(world)) return;
     walk_judge_told(world);

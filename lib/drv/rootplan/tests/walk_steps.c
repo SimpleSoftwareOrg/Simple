@@ -35,6 +35,7 @@ static const char *const names[WALK_STEPS] = {
     [WALK_LAST_GONE] = "the last file is gone",
     [WALK_MARK_STUCK] = "the mark cannot be written",
     [WALK_READS] = "who can read changes",
+    [WALK_LOOK_LEFT] = "look, left to a start",
 };
 
 const char *walk_step_name(walk_step step) {
@@ -67,11 +68,11 @@ static void is_up(walk_world *world) {
     if (world->process != WALK_RUNS && world->process != WALK_STAYS_DOWN) walk_start(world);
 }
 
-static void look_at(walk_world *world, uint64_t after_ms, bool refused) {
+static void look_at(walk_world *world, uint64_t after_ms, walk_way way) {
     is_up(world);
     if (world->process != WALK_RUNS) return;
     world->now_ms += after_ms;
-    walk_look(world, refused);
+    walk_look(world, way);
 }
 
 static void look_killed(walk_world *world, uint32_t write) {
@@ -79,7 +80,7 @@ static void look_killed(walk_world *world, uint32_t write) {
     if (world->process != WALK_RUNS) return;
     walk_disk_dies_at(&world->disk, (uint64_t)write * WALK_STEPS_PER_WRITE);
     world->now_ms += LOOK_MS;
-    walk_look(world, false);
+    walk_look(world, WALK_GOES);
     if (world->process == WALK_RUNS) walk_dies(world, WALK_ENDED_BADLY);
     calm(world);
 }
@@ -148,9 +149,14 @@ static bool took_kill(walk_world *world, walk_step step) {
     return true;
 }
 
+static walk_way way_of(walk_step step) {
+    if (step == WALK_LOOK_LEFT) return WALK_IS_LEFT;
+    return step == WALK_LOOK_REFUSED ? WALK_IS_REFUSED : WALK_GOES;
+}
+
 static bool took_look(walk_world *world, walk_step step) {
-    if (step != WALK_LOOK && step != WALK_LOOK_REFUSED && step != WALK_MINUTE) return false;
-    look_at(world, step == WALK_MINUTE ? ROOTPLAN_KEEP_MS : LOOK_MS, step == WALK_LOOK_REFUSED);
+    if (step != WALK_LOOK && step != WALK_LOOK_REFUSED && step != WALK_LOOK_LEFT && step != WALK_MINUTE) return false;
+    look_at(world, step == WALK_MINUTE ? ROOTPLAN_KEEP_MS : LOOK_MS, way_of(step));
     return true;
 }
 
@@ -179,5 +185,5 @@ void walk_begin(walk_world *world, bool reads_on) {
     order(world, 0);
     walk_start(world);
     world->now_ms += LOOK_MS;
-    walk_look(world, false);
+    walk_look(world, WALK_GOES);
 }

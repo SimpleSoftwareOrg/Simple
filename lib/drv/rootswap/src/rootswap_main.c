@@ -50,6 +50,7 @@ int32_t rootswap_main(const root_config *config, const rootswap_port *port, cons
     if (world == NULL || plis_set_limits(world->listener, SOCK_CONNECTIONS, ROOTSWAP_BACKLOG) != PLIS_OK) return ROOT_EXIT_FAILED;
     rootswap_one.port = *port;
     rootswap_one.words = *words;
+    rootswap_one.read_back_most = ROOTSWAP_READ_BACK_COST;
     rootswap_watch(&rootswap_one, world);
     rootswap_one.running = (root_job){.world = &rootswap_one.world, .memory = &rootswap_memories[0], .config = config};
     rootswap_one.other = (root_job){.world = &rootswap_one.world, .memory = &rootswap_memories[1]};

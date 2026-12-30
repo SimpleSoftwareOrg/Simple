@@ -11,6 +11,7 @@
 
 enum {
     ROOTSWAP_FOLD_COST = 20000000,
+    ROOTSWAP_READ_BACK_COST = 10000000,
     ROOTSWAP_DRAIN_MS = 1000,
     ROOTSWAP_AGAIN_MS = 5000,
     ROOTSWAP_GIVE_UP_MS = 600000,
@@ -20,7 +21,7 @@ enum {
 
 typedef enum { ROOTSWAP_NOTHING = 0, ROOTSWAP_GOING, ROOTSWAP_FOUND } rootswap_found;
 
-typedef enum { ROOTSWAP_REFUSED = 0, ROOTSWAP_SWITCHED, ROOTSWAP_BACK } rootswap_end;
+typedef enum { ROOTSWAP_REFUSED = 0, ROOTSWAP_SWITCHED, ROOTSWAP_BACK, ROOTSWAP_AT_START } rootswap_end;
 
 typedef struct rootswap_sight {
     uint64_t now_ms;
@@ -62,6 +63,7 @@ typedef struct rootswap {
     rootswap_step step;
     uint32_t rows_waited;
     bool is_strange;
+    uint64_t read_back_most;
     uint64_t again_ms;
     uint64_t give_up_ms;
     uint64_t until_ms;

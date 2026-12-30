@@ -5,10 +5,10 @@
 #include "lib/base/core/narrow.h"
 #include "lib/base/core/parse.h"
 
-enum { STATES = 5, FIRST_PRINTED = 32 };
+enum { STATES = 6, FIRST_PRINTED = 32 };
 
-static const char *const state_words[STATES] = {"none", "trying", "serving", "kept", "refused"};
-static const rootanswer_state states[STATES] = {ROOTANSWER_NONE, ROOTANSWER_TRYING, ROOTANSWER_SERVING, ROOTANSWER_KEPT, ROOTANSWER_REFUSED};
+static const char *const state_words[STATES] = {"none", "trying", "serving", "kept", "refused", "waits"};
+static const rootanswer_state states[STATES] = {ROOTANSWER_NONE, ROOTANSWER_TRYING, ROOTANSWER_SERVING, ROOTANSWER_KEPT, ROOTANSWER_REFUSED, ROOTANSWER_WAITS};
 static const char HEX_DIGITS[] = "0123456789abcdef";
 static const char NOTHING[] = "none";
 

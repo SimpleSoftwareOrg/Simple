@@ -78,10 +78,19 @@ void rootswap_shut(rootswap *swap, bool shut) {
     if (!shut) evhost_unseal(&memory->host);
 }
 
-void rootswap_refuse(rootswap *swap, bool wanted) {
+static void give_way(rootswap *swap, rootswap_ended how) {
     drvloop_hurry(&swap->running.memory->loop, false);
     rootswap_shut(swap, false);
-    rootswap_forget(swap, (rootswap_ended){.end = ROOTSWAP_REFUSED, .wanted = wanted, .sentence = swap->heard.text});
+    rootswap_forget(swap, how);
+}
+
+void rootswap_refuse(rootswap *swap, bool wanted) {
+    give_way(swap, (rootswap_ended){.end = ROOTSWAP_REFUSED, .wanted = wanted, .sentence = swap->heard.text});
+}
+
+void rootswap_leave_to_a_start(rootswap *swap) {
+    rootswap_say(swap, "a new system has old records to look through; it is taken at the next start of the program");
+    give_way(swap, (rootswap_ended){.end = ROOTSWAP_AT_START, .sentence = swap->heard.text});
 }
 
 int32_t rootswap_refuse_for(rootswap *swap, const char *sentence, evhost_rc result) {

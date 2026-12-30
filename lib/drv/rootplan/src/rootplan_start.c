@@ -48,7 +48,13 @@ static rootplan_source other_than_running(const rootplan *plan, const rootplan_o
     return is_ordered && !is_kept ? ROOTPLAN_ORDERED : ROOTPLAN_NOBODY;
 }
 
+static bool waits_for_a_start(const rootplan *plan, const rootplan_order *order) {
+    if (plan->answer.state != ROOTANSWER_WAITS || order == NULL || order->number != plan->answer.number) return false;
+    return rootplan_can(plan, ROOTPLAN_ORDERED);
+}
+
 rootplan_source rootplan_first(const rootplan *plan, const rootplan_order *order) {
+    if (waits_for_a_start(plan, order)) return ROOTPLAN_ORDERED;
     if (rootplan_can(plan, ROOTPLAN_SERVED) && plan->answer.ends < ROOTPLAN_TRIES) return ROOTPLAN_SERVED;
     return rootplan_can(plan, ROOTPLAN_RUNNING) ? ROOTPLAN_RUNNING : other_than_running(plan, order);
 }

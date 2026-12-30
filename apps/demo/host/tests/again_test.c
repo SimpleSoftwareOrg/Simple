@@ -1,7 +1,5 @@
-#include <arpa/inet.h>
 #include <stdio.h>
 #include <string.h>
-#include <sys/socket.h>
 #include <unistd.h>
 
 #include "apps/demo/file/demo_a_so_bytes.h"
@@ -68,24 +66,10 @@ static void t_after_two_kills_the_one_before_says_what_it_skips(ctest_t *test) {
     CHECK_EQ_I64(test, life_stop(), 0);
 }
 
-static int32_t hold_port(void) {
-    struct sockaddr_in place;
-    struct sockaddr plain;
-    const int32_t held = socket(AF_INET, SOCK_STREAM, 0);
-    const int32_t again = 1;
-    memset(&place, 0, sizeof place);
-    place.sin_family = AF_INET;
-    place.sin_port = htons(life_port());
-    place.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-    memcpy(&plain, &place, sizeof plain);
-    if (held < 0 || setsockopt(held, SOL_SOCKET, SO_REUSEADDR, &again, sizeof again) != 0) return -1;
-    return bind(held, &plain, sizeof plain) == 0 && listen(held, 1) == 0 ? held : -1;
-}
-
 static void t_a_taken_port_is_no_verdict_on_the_new_one(ctest_t *test) {
     int32_t held;
     CHECK(test, harm_lay_settled());
-    held = hold_port();
+    held = life_hold_port();
     CHECK(test, held >= 0);
     for (uint32_t start = 0; start < FULL_ENDS; start++) {
         CHECK(test, life_start());

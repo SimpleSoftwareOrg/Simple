@@ -45,7 +45,7 @@ static bool may_be_given_up(const walk_world *world) {
 }
 
 void walk_judge_start(walk_world *world, uint8_t app) {
-    if (app == world->last || app == WALK_NOBODY) return;
+    if (app == world->last || app == WALK_NOBODY || (world->was_left && app == world->ordered)) return;
     if (!may_be_given_up(world)) walk_blame(world, "another one starts than the one that served last");
     else if (!walk_cannot_start(world, world->before) && app != world->before) walk_blame(world, "neither the last one starts nor the one before");
 }
@@ -75,7 +75,7 @@ static bool somebody_could(const walk_world *world) {
 static bool stays(walk_world *world) {
     for (uint8_t look = 0; look < 2 && world->process == WALK_RUNS; look++) {
         world->now_ms += look == 0 ? LOOK_MS : ROOTPLAN_KEEP_MS;
-        walk_look(world, false);
+        walk_look(world, WALK_GOES);
         if (world->process != WALK_RUNS || !world->apps[world->last].crashes) continue;
         walk_dies(world, WALK_ENDED_BADLY);
     }
