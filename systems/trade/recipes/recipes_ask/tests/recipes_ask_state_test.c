@@ -64,7 +64,7 @@ static void recipes_ask_state_test_table_meta(ctest_t *test) {
 
 static bool recipes_ask_state_test_seed(void) {
     static const recipes_part gin_tonic[] = {{BENCH_GIN, 40000}, {BENCH_TONIC, 100000}};
-    if (!bench_reset()) return false;
+    if (!recipes_ask_bench_reset()) return false;
     bench_recipe(BENCH_GIN_TONIC, 2, gin_tonic);
     bench_recipe(BENCH_ENTRY, 0, NULL);
     return bench_menu();

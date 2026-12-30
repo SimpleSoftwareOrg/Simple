@@ -5,13 +5,13 @@
 #include "lib/view/words/tests/kit.h"
 
 static const char *date_of(int64_t day) {
-    words_put_date(kit_begin(), KIT_KEY, day);
-    return kit_end();
+    words_put_date(words_kit_begin(), KIT_KEY, day);
+    return words_kit_end();
 }
 
 static const char *month_of(int64_t day) {
-    words_put_month(kit_begin(), KIT_KEY, day);
-    return kit_end();
+    words_put_month(words_kit_begin(), KIT_KEY, day);
+    return words_kit_end();
 }
 
 static void t_a_day_is_written_as_year_month_day(ctest_t *test) {

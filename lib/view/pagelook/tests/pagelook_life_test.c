@@ -12,21 +12,21 @@ static pagelook_turn life_run(look_kit *kit) {
 }
 
 static bool life_title(const char *title, const char *shown) {
-    look_kit *kit = look_kit_begin();
+    look_kit *kit = pagelook_look_kit_begin();
     kit->reads[KIT_NIGHTS].title = title;
     return life_run(kit) == PAGELOOK_DONE && look_kit_says(shown);
 }
 
 static void t_nothing_of_a_look_stays_behind(ctest_t *test) {
-    look_kit *kit = look_kit_begin();
+    look_kit *kit = pagelook_look_kit_begin();
     CHECK(test, life_run(kit) == PAGELOOK_DONE && look_kit_clean(PAGELOOK_ARENA_BYTES));
-    kit = look_kit_begin();
+    kit = pagelook_look_kit_begin();
     kit->page.document = core_str_from_cstr("{}");
     CHECK(test, life_run(kit) == PAGELOOK_BROKEN && look_kit_clean(PAGELOOK_ARENA_BYTES));
 }
 
 static void t_a_dropped_look_leaves_nothing_and_gives_no_page(ctest_t *test) {
-    look_kit *kit = look_kit_begin();
+    look_kit *kit = pagelook_look_kit_begin();
     pagelook *look = look_kit_look(PAGELOOK_ARENA_BYTES);
     CHECK(test, core_buf_init(&kit->lines, (char[64]){0}, 64));
     CHECK(test, pagelook_begin(look, &kit->page, &kit->ask, &kit->asks));
@@ -39,7 +39,7 @@ static void t_a_dropped_look_leaves_nothing_and_gives_no_page(ctest_t *test) {
 }
 
 static void t_a_new_look_takes_the_place_of_an_unfinished_one(ctest_t *test) {
-    look_kit *kit = look_kit_begin();
+    look_kit *kit = pagelook_look_kit_begin();
     pagelook *look = look_kit_look(PAGELOOK_ARENA_BYTES);
     static char lines[KIT_LINES_BYTES];
     CHECK(test, core_buf_init(&kit->lines, lines, sizeof lines));
@@ -53,7 +53,7 @@ static void t_a_new_look_takes_the_place_of_an_unfinished_one(ctest_t *test) {
 
 static void t_lines_that_once_ran_over_make_no_page_until_begun_anew(ctest_t *test) {
     static char lines[KIT_LINES_BYTES];
-    look_kit *kit = look_kit_begin();
+    look_kit *kit = pagelook_look_kit_begin();
     for (uint32_t round = 0; round < 2; round++) {
         pagelook *look = look_kit_look(PAGELOOK_ARENA_BYTES);
         pagelook_turn turn = PAGELOOK_MORE;
@@ -66,7 +66,7 @@ static void t_lines_that_once_ran_over_make_no_page_until_begun_anew(ctest_t *te
 }
 
 static void t_an_incomplete_question_does_not_begin(ctest_t *test) {
-    look_kit *kit = look_kit_begin();
+    look_kit *kit = pagelook_look_kit_begin();
     pagelook *look = look_kit_look(PAGELOOK_ARENA_BYTES);
     pagelook_ask ask = kit->ask;
     ask.person = (core_str_t){0};
@@ -85,7 +85,7 @@ static void t_an_incomplete_question_does_not_begin(ctest_t *test) {
 }
 
 static void t_a_page_the_phone_holds_is_taken_away_first(ctest_t *test) {
-    look_kit *kit = look_kit_begin();
+    look_kit *kit = pagelook_look_kit_begin();
     kit->ask.held = true;
     CHECK(test, life_run(kit) == PAGELOOK_DONE);
     CHECK(test, look_kit_says("\"surface\":\"page\"}\n{\"version\":\"1.0\",\"deleteSurface\":{\"surfaceId\":\"page\"}}\n"));
@@ -95,7 +95,7 @@ static void t_a_page_the_phone_holds_is_taken_away_first(ctest_t *test) {
 static void t_a_page_of_words_needs_no_document(ctest_t *test) {
     static const screenframe_note note = {.name = {"unknown", 7}, .words = {"There is no such page for you.", 30},
                                           .button = {"To Tonight", 10}, .action = {"_go./", 5}};
-    look_kit *kit = look_kit_begin();
+    look_kit *kit = pagelook_look_kit_begin();
     kit->page = (pagelook_page){.screen = core_str_from_cstr("unknown"), .notes = &note, .note_count = 1};
     CHECK(test, life_run(kit) == PAGELOOK_DONE);
     CHECK_EQ_U64(test, kit->steps, 2);
@@ -105,7 +105,7 @@ static void t_a_page_of_words_needs_no_document(ctest_t *test) {
 
 static void t_links_come_from_the_caller(ctest_t *test) {
     static const screenframe_link link = {.words = {"Staff app", 9}, .address = {"https://staff.example/", 22}};
-    look_kit *kit = look_kit_begin();
+    look_kit *kit = pagelook_look_kit_begin();
     kit->page.links = &link;
     kit->page.link_count = 1;
     CHECK(test, life_run(kit) == PAGELOOK_DONE && look_kit_says("\"url\":\"https://staff.example/\""));
@@ -120,7 +120,7 @@ static void t_words_lose_hidden_marks_and_line_ends(ctest_t *test) {
 }
 
 static void t_words_past_1020_bytes_end_with_a_sign_for_more(ctest_t *test) {
-    look_kit *kit = look_kit_begin();
+    look_kit *kit = pagelook_look_kit_begin();
     memset(life_long, 'm', 1020);
     kit->reads[KIT_NIGHTS].title = life_long;
     kit->reads[KIT_NIGHTS].count = 1;
@@ -130,7 +130,7 @@ static void t_words_past_1020_bytes_end_with_a_sign_for_more(ctest_t *test) {
 }
 
 static void t_the_advice_of_an_empty_page_comes_from_the_caller(ctest_t *test) {
-    look_kit *kit = look_kit_begin();
+    look_kit *kit = pagelook_look_kit_begin();
     kit->reads[KIT_NEXT].count = 0;
     kit->reads[KIT_NIGHTS].count = 0;
     kit->page.advice = core_str_from_cstr("Ask the harbour.");

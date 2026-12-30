@@ -11,7 +11,7 @@ static void ends(ctest_t *test, const kit_world *world, landblame_answer wanted,
     simrng_t random;
     kit_result result;
     simrng_seed(&random, 1);
-    result = kit_ask(world, &random);
+    result = landblame_kit_ask(world, &random);
     CHECK_EQ_U64(test, result.answer.kind, wanted.kind);
     CHECK_EQ_U64(test, result.answer.step, wanted.step);
     CHECK_EQ_STR(test, result.runs_asked, runs_asked);

@@ -26,7 +26,7 @@ static void check_safe(uint32_t safe, uint32_t expected, uint32_t stopped_at, co
 }
 
 static void ask(const uint8_t *record) {
-    costbook_question question = kit_question(record[0] % KINDS);
+    costbook_question question = costbook_kit_question(record[0] % KINDS);
     uint32_t stopped_memory = wide(record[2], record[3]);
     uint32_t stopped_space = wide(record[4], record[3]);
     kit_answer answer;
@@ -35,13 +35,13 @@ static void ask(const uint8_t *record) {
     question.stopped_at_space_kib = stopped_space;
     question.largest_memory_kib = wide(record[5], record[6]);
     question.largest_space_kib = wide(record[7], record[6]);
-    answer = kit_ask(&question);
+    answer = costbook_kit_ask(&question);
     check_safe(answer.value.safe_memory_kib, answer.value.memory_kib, stopped_memory, answer.source.of[COSTBOOK_SAFE_MEMORY]);
     check_safe(answer.value.safe_space_kib, answer.value.space_kib, stopped_space, answer.source.of[COSTBOOK_SAFE_SPACE]);
 }
 
 static void add(const uint8_t *record) {
-    costbook_end end = kit_end(record[0] % KINDS, kit_nothing());
+    costbook_end end = costbook_kit_end(record[0] % KINDS, kit_nothing());
     uint32_t before = kit_used_rows();
     bool pushed_out;
     end.job_class = record[1] % CLASSES;
@@ -50,12 +50,12 @@ static void add(const uint8_t *record) {
     end.used.run_ms = wide(record[4], record[5]);
     end.used.memory_kib = wide(record[6], record[7]);
     end.used.space_kib = wide(record[7], record[6]);
-    pushed_out = kit_add(&end);
+    pushed_out = costbook_kit_add(&end);
     require(kit_used_rows() >= before && (end.stop == COSTBOOK_NOT_STOPPED || (!pushed_out && kit_used_rows() == before)));
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
-    kit_begin(size == 0 ? 1 : data[0] % KINDS);
+    costbook_kit_begin(size == 0 ? 1 : data[0] % KINDS);
     for (size_t at = 1; at + RECORD <= size; at += RECORD) {
         add(data + at);
         ask(data + at);

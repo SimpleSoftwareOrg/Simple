@@ -71,12 +71,12 @@ secrets_rc book_kit_reopen(void) {
 
 bool book_kit_fresh(void) { return book_kit_disk_clear() && book_kit_reopen() == SECRETS_OK; }
 
-secrets_key_rc book_kit_apply(secrets_key_kind kind, uint32_t number, const char *value) {
+secrets_key_rc secrets_book_kit_apply(secrets_key_kind kind, uint32_t number, const char *value) {
     secrets_change change = {kind, number, core_str_from_cstr(value), 6, 1700000000};
     return secrets_key_change(kit_store(), &change, &book_kit_fact);
 }
 
-secrets_key_rc book_kit_set(uint32_t number, const char *value) { return book_kit_apply(SECRETS_KEY_SET, number, value); }
+secrets_key_rc secrets_book_kit_set(uint32_t number, const char *value) { return secrets_book_kit_apply(SECRETS_KEY_SET, number, value); }
 
 const keybook_fact *book_kit_facts(void) { return &book_kit_fact; }
 

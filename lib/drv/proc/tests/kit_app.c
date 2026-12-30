@@ -43,14 +43,14 @@ static const ev_handler kit_handlers[] = {
 };
 
 static const ev_fold kit_folds[] = {
-    {KIT_IN_STARTED, sizeof(proc_started), &proc_started_entry, kit_fold},
-    {KIT_IN_EXITED, sizeof(proc_exited), &proc_exited_entry, kit_fold},
-    {KIT_IN_KILLED, sizeof(proc_killed), &proc_killed_entry, kit_fold},
-    {KIT_IN_TIMED_OUT, sizeof(proc_timed_out), &proc_timed_out_entry, kit_fold},
-    {KIT_IN_UNKNOWN, sizeof(proc_unknown), &proc_unknown_entry, kit_fold},
-    {KIT_IN_REFUSED, sizeof(proc_start_refused), &proc_start_refused_entry, kit_fold},
-    {KIT_IN_OUTPUT, sizeof(proc_output_stored), &proc_output_stored_entry, kit_fold},
-    {KIT_IN_BLOB_STORED, sizeof(io_blob_stored), &io_blob_stored_entry, kit_fold},
+    {KIT_IN_STARTED, sizeof(proc_started), &proc_started_entry, proc_kit_fold},
+    {KIT_IN_EXITED, sizeof(proc_exited), &proc_exited_entry, proc_kit_fold},
+    {KIT_IN_KILLED, sizeof(proc_killed), &proc_killed_entry, proc_kit_fold},
+    {KIT_IN_TIMED_OUT, sizeof(proc_timed_out), &proc_timed_out_entry, proc_kit_fold},
+    {KIT_IN_UNKNOWN, sizeof(proc_unknown), &proc_unknown_entry, proc_kit_fold},
+    {KIT_IN_REFUSED, sizeof(proc_start_refused), &proc_start_refused_entry, proc_kit_fold},
+    {KIT_IN_OUTPUT, sizeof(proc_output_stored), &proc_output_stored_entry, proc_kit_fold},
+    {KIT_IN_BLOB_STORED, sizeof(io_blob_stored), &io_blob_stored_entry, proc_kit_fold},
 };
 
 static const ev_selector kit_selectors[] = {

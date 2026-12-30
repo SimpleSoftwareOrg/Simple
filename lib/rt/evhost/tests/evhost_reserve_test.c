@@ -13,9 +13,9 @@ static evhost_config config;
 static _Alignas(8) unsigned char bulk_payload[BULK_BYTES_MOST];
 
 static void open_wide(ctest_t *test, uint32_t group_extra) {
-    kit_reset();
+    evhost_kit_reset();
     wide_reset();
-    config = kit_config(&wide_application);
+    config = evhost_kit_config(&wide_application);
     config.group_bytes += group_extra;
     CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
 }

@@ -31,8 +31,8 @@ static bool effect_delivered_from(uint32_t first) {
 }
 
 static void open_effect_and_close(ctest_t *test) {
-    kit_reset();
-    config = kit_config(&pair_application);
+    evhost_kit_reset();
+    config = evhost_kit_config(&pair_application);
     CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
     CHECK_EQ_I64(test, kit_ask(1, ACT_EFFECT), EVHOST_OK);
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_OK);
@@ -53,7 +53,7 @@ static void expect_answer_lost(ctest_t *test, uint64_t redelivered) {
     pair_knob.started_reply = false;
     pair_knob.started_refuse = false;
     kit_outlet.refuse_at = 0;
-    config = kit_config(&pair_application);
+    config = evhost_kit_config(&pair_application);
     CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_OK);
     CHECK_EQ_U64(test, report.redelivered, redelivered);
     CHECK(test, !effect_delivered_from(first));
@@ -111,8 +111,8 @@ static void leave_free(ctest_t *test, uint64_t free_bytes) {
 }
 
 static void t_a_pushed_answer_is_lost_when_a_low_space_restart_finds_push_full(ctest_t *test) {
-    kit_reset();
-    config = kit_config(&pair_application);
+    evhost_kit_reset();
+    config = evhost_kit_config(&pair_application);
     CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
     CHECK_EQ_I64(test, kit_ask(1, ACT_EFFECT), EVHOST_OK);
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_OK);

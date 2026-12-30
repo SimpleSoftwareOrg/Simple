@@ -17,18 +17,18 @@ static void build_mixed(ctest_t *test) {
     askbook_giving *giving = askbook_grant_kit_giving(ASKBOOK_GRANT_KIT_NUMBER, ASKBOOK_START_THIS);
     askbook_question question = askbook_grant_kit_question(SECOND, ASKBOOK_START_THIS, ASKBOOK_MAY_STAND);
     memset(&g_book, 0, sizeof g_book);
-    CHECK_EQ_U64(test, kit_ask_kind(&g_book, FIRST, ASKBOOK_CHOOSE), ASKBOOK_APPLIED);
+    CHECK_EQ_U64(test, askbook_kit_ask_kind(&g_book, FIRST, ASKBOOK_CHOOSE), ASKBOOK_APPLIED);
     g_fact = kit_decision(FIRST, 1);
     CHECK_EQ_U64(test, askbook_apply(&g_book, &g_fact), ASKBOOK_APPLIED);
     giving->grant.over = ASKBOOK_ALL_PROJECTS;
     giving->grant.project = 0;
     CHECK_EQ_U64(test, askbook_give(&g_book, giving), ASKBOOK_APPLIED);
     CHECK_EQ_U64(test, askbook_grant_kit_ask_at(&g_book, &question, KIT_START_S), ASKBOOK_APPLIED);
-    CHECK_EQ_U64(test, kit_ask_kind(&g_book, THIRD, ASKBOOK_CONFIRM_EXAMPLES), ASKBOOK_APPLIED);
+    CHECK_EQ_U64(test, askbook_kit_ask_kind(&g_book, THIRD, ASKBOOK_CONFIRM_EXAMPLES), ASKBOOK_APPLIED);
     CHECK_EQ_U64(test, kit_silent(&g_book, THIRD, DUE_S), ASKBOOK_APPLIED);
-    CHECK_EQ_U64(test, kit_ask_kind(&g_book, FOURTH, ASKBOOK_CONFIRM_EXAMPLES), ASKBOOK_APPLIED);
+    CHECK_EQ_U64(test, askbook_kit_ask_kind(&g_book, FOURTH, ASKBOOK_CONFIRM_EXAMPLES), ASKBOOK_APPLIED);
     CHECK_EQ_U64(test, kit_say(&g_book, FOURTH, ASKBOOK_YES), ASKBOOK_APPLIED);
-    CHECK_EQ_U64(test, kit_ask_kind(&g_book, FIFTH, ASKBOOK_APPROVE), ASKBOOK_APPLIED);
+    CHECK_EQ_U64(test, askbook_kit_ask_kind(&g_book, FIFTH, ASKBOOK_APPROVE), ASKBOOK_APPLIED);
     g_fact = (askbook_fact){.kind = ASKBOOK_WITHDRAWN, .asker = KIT_ASKER, .time_s = KIT_START_S, .ask = kit_key(FIFTH)};
     CHECK_EQ_U64(test, askbook_apply(&g_book, &g_fact), ASKBOOK_APPLIED);
 }
@@ -90,12 +90,12 @@ static void t_what_lasts_has_no_way_back(ctest_t *test) {
     askbook_key third = kit_key(THIRD);
     question = askbook_grant_kit_question(SECOND, ASKBOOK_VERSION_FOR_ALL, ASKBOOK_MAY_STAND);
     memset(&g_book, 0, sizeof g_book);
-    CHECK_EQ_U64(test, kit_ask_kind(&g_book, FIRST, ASKBOOK_CHOOSE), ASKBOOK_APPLIED);
+    CHECK_EQ_U64(test, askbook_kit_ask_kind(&g_book, FIRST, ASKBOOK_CHOOSE), ASKBOOK_APPLIED);
     g_fact = kit_decision(FIRST, 1);
     CHECK_EQ_U64(test, askbook_apply(&g_book, &g_fact), ASKBOOK_APPLIED);
     CHECK_EQ_U64(test, askbook_give(&g_book, askbook_grant_kit_giving(900, ASKBOOK_VERSION_FOR_ALL)), ASKBOOK_APPLIED);
     CHECK_EQ_U64(test, askbook_grant_kit_ask_at(&g_book, &question, KIT_START_S), ASKBOOK_APPLIED);
-    CHECK_EQ_U64(test, kit_ask_kind(&g_book, THIRD, ASKBOOK_CHOOSE), ASKBOOK_APPLIED);
+    CHECK_EQ_U64(test, askbook_kit_ask_kind(&g_book, THIRD, ASKBOOK_CHOOSE), ASKBOOK_APPLIED);
     CHECK(test, !askbook_has_way_back(askbook_find(&g_book, &second)));
     CHECK(test, askbook_has_way_back(askbook_find(&g_book, &first)));
     CHECK(test, !askbook_has_way_back(askbook_find(&g_book, &third)));

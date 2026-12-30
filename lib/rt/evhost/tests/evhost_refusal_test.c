@@ -9,8 +9,8 @@
 static evhost_config config;
 
 static void open_checked(ctest_t *test, uint16_t limit) {
-    kit_reset();
-    config = kit_config(&pair_application);
+    evhost_kit_reset();
+    config = evhost_kit_config(&pair_application);
     config.refusal_limit = limit;
     CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
     kit_outlet.check_states = true;

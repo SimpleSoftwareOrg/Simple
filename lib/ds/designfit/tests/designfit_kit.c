@@ -98,7 +98,7 @@ void kit_shuffle(kit_tree *tree, simrng_t *random) {
     }
 }
 
-designfit_tree kit_view(const kit_tree *tree) {
+designfit_tree designfit_kit_view(const kit_tree *tree) {
     return (designfit_tree){.parts = tree->parts, .lines = tree->lines, .gives = tree->gives, .part_count = tree->part_count,
                             .line_count = tree->line_count, .give_count = tree->give_count};
 }

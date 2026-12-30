@@ -96,7 +96,7 @@ static const ev_application *new_of(beside_change change) {
 
 evhost_config beside_config(beside_box box) {
     made_box *made = &boxes[box];
-    evhost_config config = box == BESIDE_OLD ? kit_config(&made->application) : kit_second_config(&made->application);
+    evhost_config config = box == BESIDE_OLD ? evhost_kit_config(&made->application) : kit_second_config(&made->application);
     config.codes = made->codes;
     config.code_count = made->application.system_count;
     config.head_rows = made->heads;
@@ -118,7 +118,7 @@ static bool wrote_before(void) {
 
 bool beside_start(beside_change change) {
     static evhost_config config;
-    kit_reset();
+    evhost_kit_reset();
     memset(&beside_fold, 0, sizeof beside_fold);
     memset(evhost_unread_wanted, 0, sizeof evhost_unread_wanted);
     evhost_unread_wanted[0] = 1;

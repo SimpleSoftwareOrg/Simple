@@ -39,7 +39,7 @@ static void t_a_change_makes_a_check_red(ctest_t *test) {
 
 static void t_a_red_result_is_never_kept(ctest_t *test) {
     kit_plan_small();
-    CHECK(test, kit_start_small() && kit_build(1, both, 1, &answer));
+    CHECK(test, kit_start_small() && landworld_kit_build(1, both, 1, &answer));
     CHECK_EQ_U64(test, answer.reds, 0);
     plant(KIT_BOTTOM, LANDWORLD_BREAKS, KIT_TOP, 0);
     CHECK(test, kit_start_small());
@@ -105,7 +105,7 @@ static void t_a_sick_machine_is_red_for_some_checks(ctest_t *test) {
     CHECK_EQ_U64(test, answer.red[0], KIT_BOTTOM);
     CHECK_EQ_U64(test, answer.red[1], KIT_TOP);
     CHECK(test, !is_red(1, both, KIT_TOP));
-    CHECK(test, kit_build(1, both, 1, &answer));
+    CHECK(test, landworld_kit_build(1, both, 1, &answer));
     CHECK_EQ_U64(test, answer.reds, 0);
     CHECK_EQ_U64(test, answer.work_s, 50);
 }
@@ -123,7 +123,7 @@ static void check_machine(ctest_t *test, landworld_health health, landworld_end 
     CHECK_EQ_I64(test, landworld_run(&kit_world, &order, 0, &answer), LANDWORLD_OK);
     CHECK_EQ_I64(test, answer.end, end);
     CHECK_EQ_U64(test, answer.reds, 0);
-    CHECK(test, kit_build(1, both, 1, &answer));
+    CHECK(test, landworld_kit_build(1, both, 1, &answer));
     CHECK_EQ_I64(test, answer.end, LANDWORLD_DONE);
     CHECK_EQ_U64(test, answer.work_s, 91);
 }

@@ -19,17 +19,17 @@ static void extend(icash_parse_menu_menu *state, const ev_head *head) {
     }
 }
 
-void icash_parse_menu_menu_on_put_group(icash_parse_menu_menu *state, const ev_head *head, const pos_group *event) {
+void icash_parse_menu_menu_on_set_group(icash_parse_menu_menu *state, const ev_head *head, const pos_group *event) {
     (void)event;
     extend(state, head);
 }
 
-void icash_parse_menu_menu_on_put_item(icash_parse_menu_menu *state, const ev_head *head, const pos_put_item *event) {
+void icash_parse_menu_menu_on_set_item(icash_parse_menu_menu *state, const ev_head *head, const pos_put_item *event) {
     (void)event;
     extend(state, head);
 }
 
-void icash_parse_menu_menu_on_put_item_name(icash_parse_menu_menu *state, const ev_head *head,
+void icash_parse_menu_menu_on_name_item(icash_parse_menu_menu *state, const ev_head *head,
                                             const pos_put_name *event) {
     (void)event;
     extend(state, head);
@@ -41,13 +41,13 @@ void icash_parse_menu_menu_on_pull_complete(icash_parse_menu_menu *state, const 
     extend(state, head);
 }
 
-void icash_parse_menu_menu_on_put_category_name(icash_parse_menu_menu *state, const ev_head *head,
+void icash_parse_menu_menu_on_name_category(icash_parse_menu_menu *state, const ev_head *head,
                                                 const pos_group *event) {
     (void)event;
     extend(state, head);
 }
 
-void icash_parse_menu_menu_on_put_category(icash_parse_menu_menu *state, const ev_head *head,
+void icash_parse_menu_menu_on_set_category(icash_parse_menu_menu *state, const ev_head *head,
                                            const pos_put_category *event) {
     (void)event;
     extend(state, head);

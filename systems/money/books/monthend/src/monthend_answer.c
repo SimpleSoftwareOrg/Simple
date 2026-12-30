@@ -24,7 +24,7 @@ void monthend_answer(ev_out *out, const monthend_asked *asked, const books_answe
 
 void monthend_refuse(ev_out *out, const monthend_asked *asked, books_answered *answered, uint8_t reason) {
     books_monthend_rejected rejected = monthend_rejected_of(asked->request, asked->month_day, reason, asked->item);
-    if (!monthend_emit_books_monthend_rejected(out, &rejected)) return;
+    if (!monthend_emit_rejected(out, &rejected)) return;
     answered->outcome = BOOKS_OUTCOME_REFUSED;
     answered->reason = reason;
     monthend_answer(out, asked, answered);

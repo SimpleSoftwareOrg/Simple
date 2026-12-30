@@ -58,7 +58,7 @@ static void t_module_builds_check_without_leaking_credentials(ctest_t *test) {
     outcall_request fixed;
     bench_filled_request filled;
     outcall_go check_go = make_go(4, 4, NULL);
-    CHECK(test, bench_open());
+    CHECK(test, facebook_bench_open());
     CHECK(test, bench_step_go(&check_go, NULL));
     CHECK_EQ_U64(test, bench_out_count(), 1);
     CHECK(test, bench_out_at(0, &head, &payload));
@@ -79,7 +79,7 @@ static void t_module_leaves_a_message_of_another_place_alone(ctest_t *test) {
         outcall_go change_go = make_go(4, operations[index / 2u], FX_POST_ID);
         ev_head head;
         const unsigned char *payload = NULL;
-        CHECK(test, bench_open());
+        CHECK(test, facebook_bench_open());
         load_send_view(FX_PAGE_ID, "Approved text", 1u);
         if (is_moved) bench_content()->pubs[1].sent.place.items[0].value[0] ^= 1;
         CHECK(test, bench_step_go(&change_go, NULL));
@@ -93,7 +93,7 @@ static void t_module_builds_delete_without_leaking_credentials(ctest_t *test) {
     ev_head head;
     const unsigned char *payload = NULL;
     outcall_go delete_go = make_go(4, 3, FX_POST_ID);
-    CHECK(test, bench_open());
+    CHECK(test, facebook_bench_open());
     load_send_view(FX_PAGE_ID, "Approved text", 1u);
     CHECK(test, bench_step_go(&delete_go, NULL));
     CHECK_EQ_U64(test, bench_out_count(), 1);
@@ -108,7 +108,7 @@ static void t_module_send_uses_posting_content_and_route_page_id(ctest_t *test) 
     outcall_request fixed;
     bench_filled_request filled;
     outcall_go send_go = make_go(4, 1, NULL);
-    CHECK(test, bench_open());
+    CHECK(test, facebook_bench_open());
     load_send_view(FX_PAGE_ID, "Approved show text", 1u);
     CHECK(test, bench_step_go(&send_go, NULL));
     CHECK_EQ_U64(test, bench_out_count(), 1);
@@ -130,7 +130,7 @@ static void t_module_refuses_unsupported_ops_and_ignores_other_services(ctest_t 
     outcall_go refresh_go = make_go(4, 5, NULL);
     outcall_go other_go = make_go(1, 4, NULL);
     outcall_go send_go = make_go(4, 1, NULL);
-    CHECK(test, bench_open());
+    CHECK(test, facebook_bench_open());
     CHECK(test, bench_step_go(&other_go, NULL));
     CHECK_EQ_U64(test, bench_out_count(), 0);
     CHECK(test, bench_step_go(&refresh_go, NULL));
@@ -160,7 +160,7 @@ static void t_module_refusal_emits_refusal_text_before_result(ctest_t *test) {
     outcall_result result;
     outcall_go send_go = make_go(4, 1, NULL);
     outcall_answered answered;
-    CHECK(test, bench_open());
+    CHECK(test, facebook_bench_open());
     load_send_view(FX_PAGE_ID, "Approved show text", 1u);
     CHECK(test, bench_step_go(&send_go, &go_seq));
     memset(&answered, 0, sizeof answered);
@@ -227,7 +227,7 @@ static void t_module_send_photo_posts_to_photos_and_parses_photo_answer(ctest_t 
     ev_head head;
     const unsigned char *payload = NULL;
     outcall_go send_go = make_go(4, 1, NULL);
-    CHECK(test, bench_open());
+    CHECK(test, facebook_bench_open());
     load_send_view(FX_PAGE_ID, "Photo show tonight", 1u);
     fb_view.image_count = 1u;
     add_view_image(&fb_view, 0u, "poster", FX_IMAGE_URL);
@@ -251,7 +251,7 @@ static void t_module_send_multiple_images_is_refused(ctest_t *test) {
     outcall_result result;
     channels_done_arg done;
     outcall_go send_go = make_go(4, 1, NULL);
-    CHECK(test, bench_open());
+    CHECK(test, facebook_bench_open());
     load_send_view(FX_PAGE_ID, "Two photos", 1u);
     fb_view.image_count = 2u;
     add_view_image(&fb_view, 0u, "poster", FX_IMAGE_URL);
@@ -275,7 +275,7 @@ static void t_module_parses_delete_answer_and_ignores_after_restart(ctest_t *tes
     outcall_result result;
     outcall_go delete_go = make_go(4, 3, FX_POST_ID);
     outcall_answered answered;
-    CHECK(test, bench_open());
+    CHECK(test, facebook_bench_open());
     CHECK(test, bench_step_go(&delete_go, &go_seq));
     memset(&answered, 0, sizeof answered);
     answered.go_seq = go_seq;
@@ -289,7 +289,7 @@ static void t_module_parses_delete_answer_and_ignores_after_restart(ctest_t *tes
     CHECK_EQ_U64(test, head.kind, CHANNELS_OUTCALL_RESULT);
     memcpy(&result, payload, sizeof result);
     CHECK_EQ_U64(test, result.outcome, 0);
-    CHECK(test, bench_start(2));
+    CHECK(test, facebook_bench_start(2));
     CHECK(test, bench_step_answered(&answered, core_str_from_cstr("{\"success\":true}")));
     CHECK_EQ_U64(test, bench_out_count(), 0);
 }
@@ -302,7 +302,7 @@ static void t_facebook_module_answer_without_url_emits_no_address(ctest_t *test)
     outcall_result result;
     outcall_go send_go = make_go(4, 1, NULL);
     outcall_answered answered;
-    CHECK(test, bench_open());
+    CHECK(test, facebook_bench_open());
     load_send_view(FX_PAGE_ID, "Approved show text", 1u);
     CHECK(test, bench_step_go(&send_go, &go_seq));
     memset(&answered, 0, sizeof answered);
@@ -322,7 +322,7 @@ static void t_module_edit_carries_no_picture(ctest_t *test) {
     ev_head head;
     const unsigned char *payload = NULL;
     outcall_go edit_go = make_go(4, CHANNELS_OP_EDIT, FX_POST_ID);
-    CHECK(test, bench_open());
+    CHECK(test, facebook_bench_open());
     load_send_view(FX_PAGE_ID, "Corrected show text", 1u);
     fb_view.image_count = 1u;
     add_view_image(&fb_view, 0u, "poster", FX_IMAGE_URL);
@@ -342,7 +342,7 @@ static void t_module_second_request_has_nothing_of_the_first(ctest_t *test) {
     bench_filled_request filled;
     outcall_go first_photo = make_go(4, CHANNELS_OP_SEND, first_ref);
     outcall_go second_plain = make_go(4, CHANNELS_OP_SEND, NULL);
-    CHECK(test, bench_open());
+    CHECK(test, facebook_bench_open());
     load_send_view(FX_PAGE_ID, "First photo text", 1u);
     fb_view.image_count = 1u;
     add_view_image(&fb_view, 0u, "poster", FX_IMAGE_URL);
@@ -368,7 +368,7 @@ static void t_module_second_delete_has_no_ref_from_first(ctest_t *test) {
     const unsigned char *payload = NULL;
     outcall_go first_del = make_go(4, CHANNELS_OP_DELETE, first_ref);
     outcall_go second_del = make_go(4, CHANNELS_OP_DELETE, second_ref);
-    CHECK(test, bench_open());
+    CHECK(test, facebook_bench_open());
     load_send_view(FX_PAGE_ID, "Approved text", 1u);
     CHECK(test, bench_step_go(&first_del, NULL));
     CHECK(test, bench_step_go(&second_del, NULL));
@@ -391,7 +391,7 @@ static void t_module_refused_request_leaves_no_arg_for_later_request(ctest_t *te
     memcpy(&arg, refused_del.arg, sizeof arg);
     arg.step = CHANNELS_STEP_CONTAINER;
     memcpy(refused_del.arg, &arg, sizeof arg);
-    CHECK(test, bench_open());
+    CHECK(test, facebook_bench_open());
     load_send_view(FX_PAGE_ID, "Approved text", 1u);
     CHECK(test, bench_step_go(&refused_del, NULL));
     CHECK_EQ_U64(test, bench_out_count(), 1);

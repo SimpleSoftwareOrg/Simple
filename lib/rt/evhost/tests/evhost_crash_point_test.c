@@ -23,7 +23,7 @@ static void expect_sound(ctest_t *test) {
 static void t_crash_point_at_every_step_then_the_same_process_goes_on(ctest_t *test) {
     uint64_t steps = crash_scenario_steps();
     for (uint64_t step = 1; step <= steps; step++) {
-        kit_reset();
+        evhost_kit_reset();
         CHECK(test, simfs_fault(&kit_fs, &(simfs_fault_t){SIMFS_FAULT_CRASH, step}));
         crash_first_process();
         kit_process_died();
@@ -34,11 +34,11 @@ static void t_crash_point_at_every_step_then_the_same_process_goes_on(ctest_t *t
 
 static void t_crash_sync_failure_at_every_fsync_then_reopen(ctest_t *test) {
     uint64_t fsyncs;
-    kit_reset();
+    evhost_kit_reset();
     crash_first_process();
     fsyncs = simfs_fsyncs(&kit_fs);
     for (uint64_t fsync = 1; fsync <= fsyncs; fsync++) {
-        kit_reset();
+        evhost_kit_reset();
         CHECK(test, simfs_fault(&kit_fs, &(simfs_fault_t){SIMFS_FAULT_FSYNC_IO, fsync}));
         crash_first_process();
         kit_process_died();

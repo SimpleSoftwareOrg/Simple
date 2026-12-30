@@ -100,7 +100,7 @@ static void t_withdrawn_and_live_count_a_draft_does_not(ctest_t *test) {
 }
 
 static void t_a_live_post_whose_channel_moved_opens_no_question(ctest_t *test) {
-    CHECK(test, sheet_kit_start() && sheet_kit_live_correction(place_post));
+    CHECK(test, clubd_sheet_kit_start() && sheet_kit_live_correction(place_post));
     CHECK(test, place_route("-1001118887776") && sheet_kit_show_post(place_post));
     CHECK(test, strstr(sheet_kit_show, "after approve: Simple changes nothing online") != NULL);
     CHECK_EQ_U64(test, page_ask_tap_post(place_post, sheet_kit_hash, "page01"), 200);
@@ -108,7 +108,7 @@ static void t_a_live_post_whose_channel_moved_opens_no_question(ctest_t *test) {
 }
 
 static void t_a_post_that_leaves_by_itself_says_so(ctest_t *test) {
-    CHECK(test, sheet_kit_start() && sheet_kit_event(place_post));
+    CHECK(test, clubd_sheet_kit_start() && sheet_kit_event(place_post));
     CHECK(test, sheet_kit_call("\"action\":\"rule_set\",\"kind\":\"week_batch_add\",\"channel\":1"));
     CHECK(test, sheet_kit_ask(place_post));
     CHECK(test, place_says("|After your yes: it goes out by itself"));

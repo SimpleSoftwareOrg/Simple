@@ -76,7 +76,7 @@ static void t_book_reservation_row_is_todays(ctest_t *test) {
     bool intact = false;
     uint32_t bytes = kit_write_guarded(&examples_reservations_table, kit_ref(DECLARE_TOOL, 5), DECLARE_WIRE_MAX, &intact);
     CHECK(test, intact);
-    CHECK(test, declare_wire_read(kit_wire(), bytes, DECLARE_TOOL, &view));
+    CHECK(test, declare_wire_read(view_declare_kit_wire(), bytes, DECLARE_TOOL, &view));
     CHECK_EQ_MEM(test, view.texts[0].ptr, view.texts[0].len, "book_reservation", 16);
     CHECK_EQ_MEM(test, view.texts[1].ptr, view.texts[1].len, "Book a table", 12);
     CHECK_EQ_U64(test, view.texts[2].len, strlen(examples_reservations_table.tools[5].description));
@@ -89,7 +89,7 @@ static void t_endpoint_row_of_section_five_is_written(ctest_t *test) {
     bool intact = false;
     uint32_t bytes = kit_write_guarded(&examples_front_table, kit_ref(DECLARE_ENDPOINT, 0), DECLARE_WIRE_MAX, &intact);
     CHECK(test, intact);
-    CHECK_EQ_MEM(test, kit_wire(), bytes, expected, sizeof expected);
+    CHECK_EQ_MEM(test, view_declare_kit_wire(), bytes, expected, sizeof expected);
 }
 
 static void t_annotations_are_the_mcp_flags(ctest_t *test) {

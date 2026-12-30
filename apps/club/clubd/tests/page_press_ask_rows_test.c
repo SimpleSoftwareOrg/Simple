@@ -152,7 +152,7 @@ static bool kinds_channel(const char *flags) {
 }
 
 static bool kinds_live_event(void) {
-    if (!sheet_kit_start() || !sheet_kit_event(kinds_post) || !kinds_channel("3")) return false;
+    if (!clubd_sheet_kit_start() || !sheet_kit_event(kinds_post) || !kinds_channel("3")) return false;
     if (!kinds_edit(",\"text\":\"Lanterns at nine.\",\"images\":[]") || !kinds_plan(KINDS_SOON_S)) return false;
     return sheet_kit_run(SHEET_KIT_HOUR_MS) && kinds_edit(",\"text\":\"Lanterns at ten.\"");
 }
@@ -168,14 +168,14 @@ static void t_the_event_of_a_live_post_moved(ctest_t *test) {
 }
 
 static void t_a_lost_plan_is_said(ctest_t *test) {
-    CHECK(test, sheet_kit_start() && sheet_kit_event(kinds_post) && kinds_plan(KINDS_DAY_S) && kinds_move("T19:30", "T20:30"));
+    CHECK(test, clubd_sheet_kit_start() && sheet_kit_event(kinds_post) && kinds_plan(KINDS_DAY_S) && kinds_move("T19:30", "T20:30"));
     CHECK(test, kinds_edit(",\"text\":\"Lanterns at ten.\"") && sheet_kit_ask(kinds_post));
     CHECK(test, strstr(sheet_kit_lines, "|Plan lost, it was planned for ") != NULL);
 }
 
 static void t_a_message_on_its_way_down_is_said(ctest_t *test) {
     static const char off[] = "\"action\":\"switch_set\",\"channel\":1,\"enabled\":false,\"old_publisher_stopped\":true";
-    CHECK(test, sheet_kit_start() && sheet_kit_live_correction(kinds_post) && sheet_kit_call(off));
+    CHECK(test, clubd_sheet_kit_start() && sheet_kit_live_correction(kinds_post) && sheet_kit_call(off));
     CHECK(test, sheet_kit_on_post("withdraw", kinds_post, ""));
     CHECK(test, kinds_edit(",\"text\":\"Doors open at eleven.\""));
     CHECK(test, sheet_kit_ask(kinds_post));
@@ -187,7 +187,7 @@ static bool kinds_is_offered(const char *words) {
 }
 
 static void t_a_held_post_can_be_approved_again(ctest_t *test) {
-    CHECK(test, sheet_kit_start() && sheet_kit_event(kinds_post) && sheet_kit_compose("held", "Lanterns at seven.", kinds_post));
+    CHECK(test, clubd_sheet_kit_start() && sheet_kit_event(kinds_post) && sheet_kit_compose("held", "Lanterns at seven.", kinds_post));
     CHECK(test, kinds_plan(KINDS_DAY_S) && kinds_move("T19:30", "T20:30") && sheet_kit_ask(kinds_post));
     CHECK(test, kinds_is_offered("To post it after all, approve it again, then call schedule."));
     CHECK(test, strstr(sheet_kit_lines, "|In the week: Simple follows the events from Wednesday, 20 January 2027 to ") != NULL);
@@ -196,14 +196,14 @@ static void t_a_held_post_can_be_approved_again(ctest_t *test) {
 
 static void t_a_held_correction_can_be_approved_again(ctest_t *test) {
     static const char off[] = "\"action\":\"switch_set\",\"channel\":1,\"enabled\":false,\"old_publisher_stopped\":true";
-    CHECK(test, sheet_kit_start() && sheet_kit_live_correction(kinds_post) && sheet_kit_call(off) && sheet_kit_approve(kinds_post));
+    CHECK(test, clubd_sheet_kit_start() && sheet_kit_live_correction(kinds_post) && sheet_kit_call(off) && sheet_kit_approve(kinds_post));
     CHECK(test, kinds_move("T19:30", "T20:30") && sheet_kit_ask(kinds_post));
     CHECK(test, kinds_is_offered("It waits for a new yes: if it is right, approve it again; if it is wrong, call edit, then approve."));
     CHECK(test, strstr(sheet_kit_lines, "The text below is not online. It waits for a new yes.|") != NULL);
 }
 
 static bool kinds_wanted_again(void) {
-    if (!sheet_kit_start() || !sheet_kit_live_correction(kinds_post) || !kinds_channel("1")) return false;
+    if (!clubd_sheet_kit_start() || !sheet_kit_live_correction(kinds_post) || !kinds_channel("1")) return false;
     if (!sheet_kit_on_post("withdraw", kinds_post, "") || !kinds_edit(",\"text\":\"Doors open at eleven.\"")) return false;
     return sheet_kit_approve(kinds_post) && sheet_kit_run(SHEET_KIT_HOUR_MS) && kinds_edit(",\"text\":\"Doors open at twelve.\"");
 }
@@ -215,7 +215,7 @@ static void t_a_post_wanted_again_is_said(ctest_t *test) {
 }
 
 static void t_a_late_post_says_that_no_time_is_left(ctest_t *test) {
-    CHECK(test, sheet_kit_start() && sheet_kit_event(kinds_post) && kinds_move("01-18T19:30", "01-15T14:30"));
+    CHECK(test, clubd_sheet_kit_start() && sheet_kit_event(kinds_post) && kinds_move("01-18T19:30", "01-15T14:30"));
     CHECK(test, sheet_kit_ask(kinds_post));
     CHECK(test, strstr(sheet_kit_lines, "|Proposed: no free time is left before the start|") != NULL);
 }

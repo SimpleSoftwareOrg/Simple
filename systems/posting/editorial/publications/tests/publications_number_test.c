@@ -49,7 +49,7 @@ static const number_step number_typed[][NUMBER_STEPS] = {
 
 static const publications_record *number_record(const number_step *step) {
     const editorial_pub_due due = bench_make_due(step->post, step->revision, step->channel, EDITORIAL_MODE_API);
-    return publications_by_id(bench_book(), due.pub_id);
+    return publications_by_id(publications_bench_book(), due.pub_id);
 }
 
 static bool number_ends(const number_step *step) {
@@ -80,7 +80,7 @@ static bool number_told(const number_step *step) {
 }
 
 static void number_story_holds(ctest_t *test, const number_step (*story)[NUMBER_STEPS]) {
-    CHECK(test, bench_open());
+    CHECK(test, publications_bench_open());
     for (uint32_t index = 0; index < NUMBER_STEPS && (*story)[index].number != NULL; index++) {
         const number_step *step = &(*story)[index];
         CHECK(test, number_told(step));
@@ -105,11 +105,11 @@ static char number_tail_buf[EDITORIAL_LIVE_TAIL_MAX];
 static bool number_tick_emitted_live(editorial_pub_live *out_live, char out_tail[EDITORIAL_LIVE_TAIL_MAX]) {
     clock_tick tick = {.at_s = 10, .missed = 0};
     evtest_event event = {.kind = EDITORIAL_CLOCK_TICK, .len = sizeof tick, .payload = &tick, .time_us = 1797000600000000};
-    if (evtest_kit_deliver(bench_kit(), &event) != EVTEST_OK) return false;
-    for (uint32_t idx = 0; idx < evtest_output_count(&bench_kit()->bench); idx++) {
+    if (evtest_kit_deliver(publications_bench_kit(), &event) != EVTEST_OK) return false;
+    for (uint32_t idx = 0; idx < evtest_output_count(&publications_bench_kit()->bench); idx++) {
         ev_head head;
         const unsigned char *payload = NULL;
-        if (!evtest_output(&bench_kit()->bench, idx, &head, &payload)) continue;
+        if (!evtest_output(&publications_bench_kit()->bench, idx, &head, &payload)) continue;
         if (head.kind != EDITORIAL_PUB_LIVE || head.len < EDITORIAL_PUB_LIVE_BYTES || payload == NULL) continue;
         memcpy(out_live, payload, sizeof *out_live);
         if (head.len > EDITORIAL_PUB_LIVE_BYTES && head.len - EDITORIAL_PUB_LIVE_BYTES <= EDITORIAL_LIVE_TAIL_MAX) {
@@ -129,7 +129,7 @@ static bool number_preset_follow_edit(const editorial_pub_due *first, const edit
     memcpy(number_follow_state.actions[0].old_pub_id, first->pub_id, sizeof first->pub_id);
     memcpy(number_follow_state.actions[0].post_id, second->post_id, sizeof second->post_id);
     memcpy(number_follow_state.actions[0].remote_id, req_number, strlen(req_number));
-    return evtest_kit_preset(bench_kit(), "editorial.pub_follow", &number_follow_state, sizeof number_follow_state) == EVTEST_OK;
+    return evtest_kit_preset(publications_bench_kit(), "editorial.pub_follow", &number_follow_state, sizeof number_follow_state) == EVTEST_OK;
 }
 
 static bool number_fold_first_live(const editorial_pub_due *first, uint8_t start_state, uint8_t actor, const char *number) {
@@ -153,7 +153,7 @@ static bool number_setup_edit_fallback(const char *old_number, const char *req_n
     editorial_pub_due second = bench_make_due(1u, 2u, 1u, EDITORIAL_MODE_API);
     channels_ended ended = {.call = 9u, .operation = CHANNELS_OP_EDIT, .attempt = 1u, .channel = 1u, .result = CHANNELS_RESULT_LIVE};
     second.due_utc = 0;
-    if (!bench_open()) return false;
+    if (!publications_bench_open()) return false;
     if (keep_old && !number_fold_first_live(&first, EDITORIAL_PUB_IN_FLIGHT_STATE, EDITORIAL_PUB_ACTOR_SYSTEM, old_number)) return false;
     if (!bench_seed_to_state(&second, EDITORIAL_PUB_IN_FLIGHT_STATE, 0u)) return false;
     if (url != NULL && !number_fold_address(second.pub_id, url)) return false;
@@ -197,16 +197,16 @@ static void t_number_step_typed_keeps_number_and_mark(ctest_t *test) {
     editorial_pub_live live = {0};
     const publications_record *edited;
     second.due_utc = 0;
-    CHECK(test, bench_open() && number_fold_first_live(&first, EDITORIAL_PUB_UNKNOWN_STATE, EDITORIAL_PUB_ACTOR_PERSON, typed_num));
-    CHECK_EQ_U64(test, publications_by_id(bench_book(), first.pub_id)->is_number_typed, 1u);
+    CHECK(test, publications_bench_open() && number_fold_first_live(&first, EDITORIAL_PUB_UNKNOWN_STATE, EDITORIAL_PUB_ACTOR_PERSON, typed_num));
+    CHECK_EQ_U64(test, publications_by_id(publications_bench_book(), first.pub_id)->is_number_typed, 1u);
     CHECK(test, bench_seed_to_state(&second, EDITORIAL_PUB_IN_FLIGHT_STATE, 0u));
     CHECK(test, number_preset_follow_edit(&first, &second, typed_num));
     memcpy(ended.pub_id, second.pub_id, sizeof ended.pub_id);
     CHECK(test, bench_fold_event(CHANNELS_ENDED, &ended, sizeof ended));
     memset(number_tail_buf, 0, sizeof number_tail_buf);
     CHECK(test, number_tick_emitted_live(&live, number_tail_buf));
-    CHECK_EQ_I64(test, evtest_kit_fold_outputs(bench_kit()), EVTEST_OK);
-    edited = publications_by_id(bench_book(), second.pub_id);
+    CHECK_EQ_I64(test, evtest_kit_fold_outputs(publications_bench_kit()), EVTEST_OK);
+    edited = publications_by_id(publications_bench_book(), second.pub_id);
     CHECK(test, edited != NULL);
     if (edited == NULL) return;
     CHECK_EQ_U64(test, edited->state, EDITORIAL_PUB_LIVE_STATE);
@@ -220,10 +220,10 @@ static void t_number_step_keeps_number_when_tail_would_overflow(ctest_t *test) {
     memset(long_num, '9', EDITORIAL_REMOTE_ID_MAX);
     long_num[EDITORIAL_REMOTE_ID_MAX] = '\0';
     CHECK(test, number_setup_edit_fallback(long_num, long_num, NULL, true));
-    memcpy(&number_book_snapshot, bench_book(), sizeof number_book_snapshot);
+    memcpy(&number_book_snapshot, publications_bench_book(), sizeof number_book_snapshot);
     number_book_snapshot.pending[0].tail_len = EDITORIAL_URL_MAX + 1u;
     number_book_snapshot.pending[0].url_bytes = EDITORIAL_URL_MAX + 1u;
-    CHECK_EQ_I64(test, evtest_kit_preset(bench_kit(), "editorial.publications", &number_book_snapshot, sizeof number_book_snapshot), EVTEST_OK);
+    CHECK_EQ_I64(test, evtest_kit_preset(publications_bench_kit(), "editorial.publications", &number_book_snapshot, sizeof number_book_snapshot), EVTEST_OK);
     memset(number_tail_buf, 0, sizeof number_tail_buf);
     CHECK(test, number_tick_emitted_live(&live, number_tail_buf));
     CHECK_EQ_U64(test, live.remote_id_bytes, EDITORIAL_REMOTE_ID_MAX);

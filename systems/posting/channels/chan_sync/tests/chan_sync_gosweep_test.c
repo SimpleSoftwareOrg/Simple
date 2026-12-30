@@ -42,7 +42,7 @@ static outcall_go chan_sync_gosweep_make_go(const chan_sync_gosweep_spec *spec) 
 }
 
 static bool chan_sync_gosweep_step_go(const outcall_go *event) {
-    return bench_step(CHANNELS_OUTCALL_GO, event, sizeof *event);
+    return chan_sync_bench_step(CHANNELS_OUTCALL_GO, event, sizeof *event);
 }
 
 static bool chan_sync_gosweep_queue(ctest_t *test, uint8_t channel, uint32_t pub_number) {
@@ -55,7 +55,7 @@ static bool chan_sync_gosweep_queue(ctest_t *test, uint8_t channel, uint32_t pub
 static void chan_sync_gosweep_expect_next_goes(ctest_t *test, uint8_t channel) {
     outcall_want want;
     CHECK(test, bench_tick(0));
-    CHECK(test, chan_sync_in_flight(bench_book(), channel) != NULL);
+    CHECK(test, chan_sync_in_flight(chan_sync_bench_book(), channel) != NULL);
     CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, &want, sizeof want));
     CHECK_EQ_U64(test, want.service, channel);
     CHECK_EQ_U64(test, want.operation, CHANNELS_OP_SEND);
@@ -65,8 +65,8 @@ static void chan_sync_gosweep_expect_go_ignored(ctest_t *test, const outcall_go 
     CHECK(test, chan_sync_gosweep_queue(test, 1, 10));
     CHECK(test, chan_sync_gosweep_step_go(event));
     CHECK_EQ_U64(test, chan_sync_bench_out_count(), 0);
-    CHECK(test, chan_sync_in_flight(bench_book(), 1) == NULL);
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 1).total, 1);
+    CHECK(test, chan_sync_in_flight(chan_sync_bench_book(), 1) == NULL);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), 1).total, 1);
     chan_sync_gosweep_expect_next_goes(test, 1);
 }
 
@@ -79,13 +79,13 @@ static void chan_sync_gosweep_answer_started(ctest_t *test, uint8_t channel, uin
     CHECK(test, chan_sync_gosweep_queue(test, channel, pub_number));
     CHECK(test, bench_tick(0));
     CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, &want, sizeof want));
-    CHECK(test, chan_sync_in_flight(bench_book(), channel) != NULL);
+    CHECK(test, chan_sync_in_flight(chan_sync_bench_book(), channel) != NULL);
     done = bench_make_done(want.call, channel, want.operation, reply->outcome);
     done.http_status = reply->http_status;
     done.attempts = reply->attempts;
     done = bench_done_with_arg(&done, &arg);
     CHECK(test, bench_answer(&done));
-    CHECK(test, chan_sync_in_flight(bench_book(), channel) == NULL);
+    CHECK(test, chan_sync_in_flight(chan_sync_bench_book(), channel) == NULL);
 }
 
 static void chan_sync_gosweep_start_refresh(ctest_t *test, uint32_t pub_number) {
@@ -152,8 +152,8 @@ static void t_chan_sync_gosweep_go_reserved_nonzero_rejected(ctest_t *test) {
     CHECK(test, chan_sync_gosweep_queue(test, 1, 10));
     CHECK(test, !chan_sync_gosweep_step_go(&event));
     CHECK_EQ_U64(test, chan_sync_bench_out_count(), 0);
-    CHECK(test, chan_sync_in_flight(bench_book(), 1) == NULL);
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 1).total, 1);
+    CHECK(test, chan_sync_in_flight(chan_sync_bench_book(), 1) == NULL);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), 1).total, 1);
     chan_sync_gosweep_expect_next_goes(test, 1);
 }
 
@@ -166,23 +166,23 @@ static void t_chan_sync_gosweep_go_earlier_item_sequence_ignored(ctest_t *test) 
     outcall_want want;
     chan_sync_gosweep_answer_started(test, 1, 20, &reply);
     CHECK(test, bench_queue_pub(21, 1, EDITORIAL_MODE_API));
-    CHECK(test, chan_sync_in_flight(bench_book(), 1) == NULL);
+    CHECK(test, chan_sync_in_flight(chan_sync_bench_book(), 1) == NULL);
     CHECK(test, chan_sync_gosweep_step_go(&event));
     CHECK_EQ_U64(test, chan_sync_bench_out_count(), 0);
-    CHECK(test, chan_sync_in_flight(bench_book(), 1) == NULL);
+    CHECK(test, chan_sync_in_flight(chan_sync_bench_book(), 1) == NULL);
     CHECK(test, bench_tick(0));
     CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, &want, sizeof want));
     CHECK_EQ_U64(test, want.call, 2);
-    CHECK(test, chan_sync_in_flight(bench_book(), 1) != NULL);
+    CHECK(test, chan_sync_in_flight(chan_sync_bench_book(), 1) != NULL);
 }
 
 static void t_chan_sync_gosweep_answered_event_ignored(ctest_t *test) {
     outcall_answered event;
     memset(&event, 0, sizeof event);
     CHECK(test, chan_sync_gosweep_queue(test, 1, 11));
-    CHECK(test, bench_step(CHANNELS_OUTCALL_ANSWERED, &event, sizeof event));
+    CHECK(test, chan_sync_bench_step(CHANNELS_OUTCALL_ANSWERED, &event, sizeof event));
     CHECK_EQ_U64(test, chan_sync_bench_out_count(), 0);
-    CHECK(test, chan_sync_in_flight(bench_book(), 1) == NULL);
+    CHECK(test, chan_sync_in_flight(chan_sync_bench_book(), 1) == NULL);
     chan_sync_gosweep_expect_next_goes(test, 1);
 }
 
@@ -265,10 +265,10 @@ static void t_chan_sync_gosweep_done_outcome_above_max_frees_slot(ctest_t *test)
 static void t_chan_sync_gosweep_restart_frees_in_flight(ctest_t *test) {
     CHECK(test, chan_sync_gosweep_queue(test, 1, 40));
     CHECK(test, bench_tick(0));
-    CHECK(test, chan_sync_in_flight(bench_book(), 1) != NULL);
+    CHECK(test, chan_sync_in_flight(chan_sync_bench_book(), 1) != NULL);
     CHECK(test, bench_leaves(1));
     CHECK(test, chan_sync_bench_start(2));
-    CHECK(test, chan_sync_in_flight(bench_book(), 1) == NULL);
+    CHECK(test, chan_sync_in_flight(chan_sync_bench_book(), 1) == NULL);
 }
 
 static void t_chan_sync_gosweep_second_go_in_flight_not_counted_twice(ctest_t *test) {
@@ -282,12 +282,12 @@ static void t_chan_sync_gosweep_second_go_in_flight_not_counted_twice(ctest_t *t
     CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, &want, sizeof want));
     spec.call = want.call;
     event = chan_sync_gosweep_make_go(&spec);
-    flying = chan_sync_in_flight(bench_book(), 1);
+    flying = chan_sync_in_flight(chan_sync_bench_book(), 1);
     CHECK(test, flying != NULL);
     CHECK(test, chan_sync_gosweep_step_go(&event));
     CHECK(test, chan_sync_gosweep_step_go(&event));
     CHECK_EQ_U64(test, chan_sync_bench_out_count(), 0);
-    CHECK(test, chan_sync_in_flight(bench_book(), 1) == flying);
+    CHECK(test, chan_sync_in_flight(chan_sync_bench_book(), 1) == flying);
     CHECK(test, bench_tick(0));
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_OUTCALL_WANT), 0);
 }
@@ -308,11 +308,11 @@ static void t_chan_sync_gosweep_go_on_one_channel_does_not_block_another(ctest_t
     outcall_go event = chan_sync_gosweep_make_go(&spec);
     chan_sync_gosweep_open_two_channels(test);
     CHECK(test, chan_sync_gosweep_step_go(&event));
-    CHECK(test, chan_sync_in_flight(bench_book(), 1) == NULL);
-    CHECK(test, chan_sync_in_flight(bench_book(), 2) == NULL);
+    CHECK(test, chan_sync_in_flight(chan_sync_bench_book(), 1) == NULL);
+    CHECK(test, chan_sync_in_flight(chan_sync_bench_book(), 2) == NULL);
     CHECK(test, bench_tick(0));
-    CHECK(test, chan_sync_in_flight(bench_book(), 1) != NULL);
-    CHECK(test, chan_sync_in_flight(bench_book(), 2) != NULL);
+    CHECK(test, chan_sync_in_flight(chan_sync_bench_book(), 1) != NULL);
+    CHECK(test, chan_sync_in_flight(chan_sync_bench_book(), 2) != NULL);
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_OUTCALL_WANT), 2);
 }
 
@@ -321,43 +321,43 @@ static void t_chan_sync_gosweep_refresh_go_ignored_before_tick(ctest_t *test) {
                                    .operation = CHANNELS_OP_TOKEN_REFRESH};
     outcall_go event = chan_sync_gosweep_make_go(&spec);
     chan_sync_gosweep_start_refresh(test, 70);
-    CHECK(test, chan_sync_in_flight(bench_book(), 1) == NULL);
+    CHECK(test, chan_sync_in_flight(chan_sync_bench_book(), 1) == NULL);
     CHECK(test, chan_sync_gosweep_step_go(&event));
-    CHECK(test, chan_sync_in_flight(bench_book(), 1) == NULL);
-    CHECK_EQ_U64(test, chan_sync_channel_of(bench_book(), 1)->refresh_pending, 1);
+    CHECK(test, chan_sync_in_flight(chan_sync_bench_book(), 1) == NULL);
+    CHECK_EQ_U64(test, chan_sync_channel_of(chan_sync_bench_book(), 1)->refresh_pending, 1);
     CHECK(test, bench_tick(0));
-    CHECK(test, chan_sync_in_flight(bench_book(), 1) != NULL);
-    CHECK_EQ_U64(test, chan_sync_in_flight(bench_book(), 1)->operation, CHANNELS_OP_TOKEN_REFRESH);
+    CHECK(test, chan_sync_in_flight(chan_sync_bench_book(), 1) != NULL);
+    CHECK_EQ_U64(test, chan_sync_in_flight(chan_sync_bench_book(), 1)->operation, CHANNELS_OP_TOKEN_REFRESH);
 }
 
 static void t_chan_sync_gosweep_refresh_done_captured_frees_slot(ctest_t *test) {
     chan_sync_gosweep_start_refresh(test, 71);
     CHECK(test, bench_tick(0));
-    CHECK(test, chan_sync_in_flight(bench_book(), 1) != NULL);
+    CHECK(test, chan_sync_in_flight(chan_sync_bench_book(), 1) != NULL);
     chan_sync_gosweep_answer_refresh(test, OUTCALL_OUTCOME_OK, CHANNELS_DONE_FLAG_CAPTURED);
-    CHECK(test, chan_sync_in_flight(bench_book(), 1) == NULL);
-    CHECK_EQ_U64(test, chan_sync_channel_of(bench_book(), 1)->halted, 0);
+    CHECK(test, chan_sync_in_flight(chan_sync_bench_book(), 1) == NULL);
+    CHECK_EQ_U64(test, chan_sync_channel_of(chan_sync_bench_book(), 1)->halted, 0);
 }
 
 static void t_chan_sync_gosweep_refresh_done_failure_frees_slot(ctest_t *test) {
     chan_sync_gosweep_start_refresh(test, 72);
     CHECK(test, bench_tick(0));
-    CHECK(test, chan_sync_in_flight(bench_book(), 1) != NULL);
+    CHECK(test, chan_sync_in_flight(chan_sync_bench_book(), 1) != NULL);
     chan_sync_gosweep_answer_refresh(test, OUTCALL_OUTCOME_TIMEOUT, 0);
-    CHECK(test, chan_sync_in_flight(bench_book(), 1) == NULL);
-    CHECK_EQ_U64(test, chan_sync_channel_of(bench_book(), 1)->halted, 1);
+    CHECK(test, chan_sync_in_flight(chan_sync_bench_book(), 1) == NULL);
+    CHECK_EQ_U64(test, chan_sync_channel_of(chan_sync_bench_book(), 1)->halted, 1);
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_ALERT), 1);
 }
 
 static void t_chan_sync_gosweep_refresh_restart_frees_slot(ctest_t *test) {
     chan_sync_gosweep_start_refresh(test, 73);
     CHECK(test, bench_tick(0));
-    CHECK(test, chan_sync_in_flight(bench_book(), 1) != NULL);
+    CHECK(test, chan_sync_in_flight(chan_sync_bench_book(), 1) != NULL);
     CHECK(test, bench_leaves(1));
     CHECK(test, chan_sync_bench_start(2));
-    CHECK(test, chan_sync_in_flight(bench_book(), 1) == NULL);
-    CHECK_EQ_U64(test, chan_sync_channel_of(bench_book(), 1)->halted, 1);
-    CHECK_EQ_U64(test, chan_sync_channel_of(bench_book(), 1)->refresh_used, 1);
+    CHECK(test, chan_sync_in_flight(chan_sync_bench_book(), 1) == NULL);
+    CHECK_EQ_U64(test, chan_sync_channel_of(chan_sync_bench_book(), 1)->halted, 1);
+    CHECK_EQ_U64(test, chan_sync_channel_of(chan_sync_bench_book(), 1)->refresh_used, 1);
     CHECK(test, bench_tick(0));
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_OUTCALL_WANT), 0);
 }

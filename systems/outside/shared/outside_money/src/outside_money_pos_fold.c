@@ -7,7 +7,7 @@ static void unapplied(outside_money_pos *pos) {
     pos->n_unapplied = outside_money_up(pos->n_unapplied);
 }
 
-void outside_money_money_on_pos_group_set(outside_money_money *state, const ev_head *head, const pos_group *event) {
+void outside_money_all_on_group_set(outside_money_money *state, const ev_head *head, const pos_group *event) {
     outside_money_pos *pos = &state->pos;
     (void)head;
     if (event->group == 0) return;
@@ -23,7 +23,7 @@ void outside_money_money_on_pos_group_set(outside_money_money *state, const ev_h
     pos->groups[slot] = *event;
 }
 
-void outside_money_money_on_pos_group_dropped(outside_money_money *state, const ev_head *head, const pos_group_id *event) {
+void outside_money_all_on_group_dropped(outside_money_money *state, const ev_head *head, const pos_group_id *event) {
     outside_money_pos *pos = &state->pos;
     (void)head;
     uint32_t slot = event->group == 0 ? OUTSIDE_MONEY_MISSING : outside_money_group_at(pos, event->group);
@@ -63,7 +63,7 @@ static void record_change(outside_money_pos *pos, const pos_change_set *event, u
     write_change(&pos->changes[slot], event);
 }
 
-void outside_money_money_on_pos_change_set(outside_money_money *state, const ev_head *head, const pos_change_set *event) {
+void outside_money_all_on_change_set(outside_money_money *state, const ev_head *head, const pos_change_set *event) {
     outside_money_pos *pos = &state->pos;
     (void)head;
     if (event->change == 0 || event->key == 0) return;
@@ -89,13 +89,13 @@ static outside_money_item *held_item(outside_money_pos *pos, uint32_t key) {
     return slot == OUTSIDE_MONEY_MISSING ? NULL : &pos->items[slot];
 }
 
-void outside_money_money_on_pos_change_named(outside_money_money *state, const ev_head *head, const pos_change_named *event) {
+void outside_money_all_on_change_named(outside_money_money *state, const ev_head *head, const pos_change_named *event) {
     (void)head;
     outside_money_change *change = held_change(&state->pos, event->change);
     if (change != NULL) memcpy(change->name, event->name, sizeof change->name);
 }
 
-void outside_money_money_on_pos_change_applied(outside_money_money *state, const ev_head *head, const pos_change_applied *event) {
+void outside_money_all_on_change_applied(outside_money_money *state, const ev_head *head, const pos_change_applied *event) {
     outside_money_pos *pos = &state->pos;
     (void)head;
     outside_money_change *change = held_change(pos, event->change);
@@ -113,7 +113,7 @@ void outside_money_money_on_pos_change_applied(outside_money_money *state, const
     memset(change->reason, 0, sizeof change->reason);
 }
 
-void outside_money_money_on_pos_change_failed(outside_money_money *state, const ev_head *head, const pos_failure *event) {
+void outside_money_all_on_change_failed(outside_money_money *state, const ev_head *head, const pos_failure *event) {
     (void)head;
     outside_money_change *change = held_change(&state->pos, event->change);
     if (change == NULL) return;

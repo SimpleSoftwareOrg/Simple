@@ -68,7 +68,7 @@ static void input_audit_blob_type_valid_emits_keys_and_done(ctest_t *test) {
     guest_input_blob_type_wanted event = input_audit_blob_base();
     guest_input_blob_key key_item;
     memset(&audit_trace, 0, sizeof audit_trace);
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     CHECK_EQ_I64(test, bench_set_seed(23), EVTEST_OK);
     CHECK_EQ_I64(test, input_audit_blob_type(&event), EVTEST_OK);
     CHECK_EQ_U64(test, bench_out_kind(0), GUEST_INPUT_BLOB_KEY);
@@ -95,7 +95,7 @@ static void input_audit_blob_type_boundaries_accepted(ctest_t *test) {
         event.offset = audit_valid_cases[index].offset;
         event.length = audit_valid_cases[index].length;
         event.key_events = audit_valid_cases[index].key_events;
-        CHECK(test, bench_open());
+        CHECK(test, input_bench_open());
         CHECK_EQ_I64(test, input_audit_blob_type(&event), EVTEST_OK);
         CHECK_EQ_U64(test, bench_out_kind(0), GUEST_INPUT_BLOB_KEY);
     }
@@ -103,7 +103,7 @@ static void input_audit_blob_type_boundaries_accepted(ctest_t *test) {
 
 static void input_audit_blob_type_bad_hash_or_length_refused(ctest_t *test) {
     uint32_t count = (uint32_t)(sizeof audit_length_cases / sizeof audit_length_cases[0]);
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     memcpy(&audit_saved, bench_state(), sizeof audit_saved);
     for (uint32_t index = 0; index < count; index++) {
         guest_input_blob_type_wanted event = input_audit_blob_base();
@@ -118,7 +118,7 @@ static void input_audit_blob_type_bad_hash_or_length_refused(ctest_t *test) {
 
 static void input_audit_blob_type_bad_range_refused(ctest_t *test) {
     uint32_t count = (uint32_t)(sizeof audit_range_cases / sizeof audit_range_cases[0]);
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     memcpy(&audit_saved, bench_state(), sizeof audit_saved);
     for (uint32_t index = 0; index < count; index++) {
         guest_input_blob_type_wanted event = input_audit_blob_base();

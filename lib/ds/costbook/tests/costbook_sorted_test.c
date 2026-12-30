@@ -78,7 +78,7 @@ static uint32_t safe_wanted(uint32_t kind, uint32_t figure) {
 
 static uint32_t wrong_answers(uint32_t kind) {
     uint32_t figures[COSTBOOK_ANSWERS];
-    kit_answer answer = kit_ask_kind(kind + 1);
+    kit_answer answer = costbook_kit_ask_kind(kind + 1);
     uint32_t wrong = 0;
     memcpy(figures, &answer.value, sizeof figures);
     for (uint32_t figure = 0; figure < COSTBOOK_FIGURES; figure++) {
@@ -93,7 +93,7 @@ static uint32_t wrong_answers(uint32_t kind) {
 
 static void t_median_and_highest_agree_with_a_sorted_copy(ctest_t *test) {
     uint32_t wrong = 0;
-    kit_begin(64);
+    costbook_kit_begin(64);
     simrng_seed(&g_random, SEED);
     for (uint32_t index = 0; index < ENDS; index++) {
         demand used = random_demand();

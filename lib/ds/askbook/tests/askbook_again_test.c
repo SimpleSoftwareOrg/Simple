@@ -13,7 +13,7 @@ static askbook_fact g_fact;
 
 static void begin(askbook_kind kind) {
     memset(&g_book, 0, sizeof g_book);
-    (void)kit_ask_kind(&g_book, FIRST, kind);
+    (void)askbook_kit_ask_kind(&g_book, FIRST, kind);
 }
 
 static void refused(ctest_t *test, const askbook_fact *fact, askbook_rc wanted) {

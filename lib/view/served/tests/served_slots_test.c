@@ -6,7 +6,7 @@
 
 static served_list shop(void) {
     kit_shop();
-    (void)kit_build(SERVED_EVERY_SYSTEM, SERVED_EVERY_ACTION);
+    (void)served_kit_build(SERVED_EVERY_SYSTEM, SERVED_EVERY_ACTION);
     return kit_list();
 }
 
@@ -47,7 +47,7 @@ static void t_a_row_that_is_not_listed_has_no_place(ctest_t *test) {
     CHECK(test, !served_places_of(&list, (served_pair){0, ENDPOINTS_ACTIONS_MAX}, &places));
     CHECK(test, !served_places_of(&list, (served_pair){0, 0}, &places));
     CHECK(test, !served_places_of(&list, (served_pair){3, 0}, &places));
-    CHECK(test, kit_build(SERVED_EVERY_SYSTEM, 2));
+    CHECK(test, served_kit_build(SERVED_EVERY_SYSTEM, 2));
     CHECK(test, served_places_of(&list, (served_pair){1, 0}, &places));
     CHECK(test, !served_places_of(&list, (served_pair){1, 2}, &places));
 }

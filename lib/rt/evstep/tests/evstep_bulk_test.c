@@ -20,7 +20,7 @@ static bool refused_for(lab_kit *kit, const bulk_culprit *culprit, uint16_t stat
     bulk_write write = {.state = state, .offset = offset, .mask = FLIP};
     bulk_prepare(kit, STEP_SEQ);
     bulk_arm(culprit->writer, &write);
-    return bulk_refused_by(kit, kit_run(kit), culprit->instance);
+    return bulk_refused_by(kit, evstep_kit_run(kit), culprit->instance);
 }
 
 static uint32_t spots_of(const bulk_state *state, uint32_t *spots) {
@@ -81,7 +81,7 @@ static void t_a_fold_writing_its_own_bytes_is_not_refused(ctest_t *test) {
         bulk_write write = {.state = BULK_KEEP_STATE, .offset = BULK_OWNED_AT + index, .mask = FLIP};
         bulk_prepare(kit, STEP_SEQ);
         bulk_arm(BULK_BY_FOLD, &write);
-        CHECK_EQ_U64(test, kit_run(kit), EVSTEP_DONE);
+        CHECK_EQ_U64(test, evstep_kit_run(kit), EVSTEP_DONE);
         CHECK_EQ_U64(test, kit->result.records, 1);
     }
 }
@@ -94,7 +94,7 @@ static void t_a_write_undone_by_a_later_call_is_refused_at_the_first(ctest_t *te
     before = bulk_small.states[BULK_LATE_STATE].bytes[write.offset];
     bulk_arm(BULK_BY_HANDLER, &write);
     bulk_arm(BULK_BY_FOLD, &write);
-    CHECK(test, bulk_refused_by(kit, kit_run(kit), BULK_HAND_INSTANCE));
+    CHECK(test, bulk_refused_by(kit, evstep_kit_run(kit), BULK_HAND_INSTANCE));
     CHECK_EQ_U64(test, bulk_small.states[BULK_LATE_STATE].bytes[write.offset], before ^ FLIP);
 }
 
@@ -124,7 +124,7 @@ static void t_a_stray_write_deep_in_a_large_state_is_refused(ctest_t *test) {
     CHECK(test, refused_for(kit, &by_fold, BULK_FAR_STATE, 6u * 1024u * 1024u + 1u));
     CHECK(test, refused_for(kit, &by_fold, BULK_KEEP_STATE, bulk_large.states[BULK_KEEP_STATE].count - 1u));
     bulk_prepare(kit, STEP_SEQ);
-    CHECK_EQ_U64(test, kit_run(kit), EVSTEP_DONE);
+    CHECK_EQ_U64(test, evstep_kit_run(kit), EVSTEP_DONE);
     CHECK_EQ_U64(test, bulk_large.states[BULK_KEEP_STATE].bytes[BULK_OWNED_AT], bulk_initial_byte(BULK_OWNED_AT) + 1u);
 }
 

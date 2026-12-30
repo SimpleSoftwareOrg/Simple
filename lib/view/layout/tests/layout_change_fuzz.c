@@ -33,7 +33,7 @@ static void check(layout *tree, core_str_t change) {
         if (memcmp(tree, &before, sizeof before) != 0) abort();
         return;
     }
-    if (layout_read(&spare, core_str_from_cstr(kit_write(tree))) != LAYOUT_OK) abort();
+    if (layout_read(&spare, core_str_from_cstr(layout_kit_write(tree))) != LAYOUT_OK) abort();
     if (memcmp(tree, &spare, sizeof spare) != 0) abort();
 }
 

@@ -28,7 +28,7 @@ static void room_delete(ctest_t *test, uint32_t num, uint8_t channel) {
     bench_make_id(event.post_id, num);
     memcpy(room, &event, sizeof event);
     memcpy(room + sizeof event, "42", 2);
-    CHECK(test, bench_step(BENCH_PUB_FOLLOW_KIND, room, sizeof room));
+    CHECK(test, chan_sync_bench_step(BENCH_PUB_FOLLOW_KIND, room, sizeof room));
 }
 
 static void room_finish_one(ctest_t *test) {
@@ -55,13 +55,13 @@ static void t_room_a_change_waits_for_its_order(ctest_t *test) {
     CHECK(test, bench_set_switch(1, 1));
     bench_make_id(due.pub_id, 7);
     bench_make_id(due.post_id, 7);
-    CHECK(test, bench_step(BENCH_PUB_DUE_KIND, &due, sizeof due));
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 1).total, 0);
+    CHECK(test, chan_sync_bench_step(BENCH_PUB_DUE_KIND, &due, sizeof due));
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), 1).total, 0);
     room_tick(test);
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_OUTCALL_WANT), 0);
-    CHECK_EQ_U64(test, bench_book()->dropped, 0);
+    CHECK_EQ_U64(test, chan_sync_bench_book()->dropped, 0);
     room_delete(test, 7, 1);
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 1).total, 1);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), 1).total, 1);
     room_tick(test);
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_OUTCALL_WANT), 1);
     CHECK_EQ_U64(test, room_want.operation, CHANNELS_OP_DELETE);
@@ -69,28 +69,28 @@ static void t_room_a_change_waits_for_its_order(ctest_t *test) {
 
 static void t_room_sixteen_places_are_kept_for_edits_and_deletes(ctest_t *test) {
     room_fill(test, ROOM_SENDS + 1);
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 1).total, 48);
-    CHECK_EQ_U64(test, bench_book()->dropped, 1);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), 1).total, 48);
+    CHECK_EQ_U64(test, chan_sync_bench_book()->dropped, 1);
     for (uint32_t num = 1; num <= 8; num++) room_delete(test, 1000 + num, 2);
     for (uint32_t num = 1; num <= 7; num++) room_delete(test, 2000 + num, 3);
     room_delete(test, 1, 1);
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 2).total, 8);
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 3).total, 7);
-    CHECK_EQ_U64(test, bench_book()->dropped, 1);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), 2).total, 8);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), 3).total, 7);
+    CHECK_EQ_U64(test, chan_sync_bench_book()->dropped, 1);
     room_delete(test, 3000, 2);
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 2).total, 8);
-    CHECK_EQ_U64(test, bench_book()->dropped, 2);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), 2).total, 8);
+    CHECK_EQ_U64(test, chan_sync_bench_book()->dropped, 2);
 }
 
 static void t_room_one_channel_holds_15_edits_and_deletes(ctest_t *test) {
     room_fill(test, 0);
     for (uint32_t num = 1; num <= 15; num++) room_delete(test, 1000 + num, 2);
-    CHECK_EQ_U64(test, bench_book()->dropped, 0);
+    CHECK_EQ_U64(test, chan_sync_bench_book()->dropped, 0);
     room_delete(test, 1016, 2);
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 2).total, 15);
-    CHECK_EQ_U64(test, bench_book()->dropped, 1);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), 2).total, 15);
+    CHECK_EQ_U64(test, chan_sync_bench_book()->dropped, 1);
     room_delete(test, 2001, 3);
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 3).total, 1);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), 3).total, 1);
 }
 
 static void t_room_a_repeated_delete_keeps_its_place_and_wait(ctest_t *test) {
@@ -104,11 +104,11 @@ static void t_room_a_repeated_delete_keeps_its_place_and_wait(ctest_t *test) {
     done = bench_make_done(room_want.call, 1, room_want.operation, OUTCALL_OUTCOME_UNREACHABLE);
     done = bench_done_with_arg(&done, &arg);
     CHECK(test, bench_answer(&done));
-    before = bench_book()->items[0];
+    before = chan_sync_bench_book()->items[0];
     CHECK(test, before.wait_s > 0);
     room_delete(test, 1001, 1);
-    CHECK_EQ_MEM(test, &bench_book()->items[0], sizeof before, &before, sizeof before);
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 1).total, 1);
+    CHECK_EQ_MEM(test, &chan_sync_bench_book()->items[0], sizeof before, &before, sizeof before);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), 1).total, 1);
 }
 
 static void t_room_a_full_queue_says_nothing_until_there_is_room(ctest_t *test) {
@@ -126,9 +126,9 @@ static void t_room_is_told_once_when_a_place_is_free(ctest_t *test) {
     CHECK(test, bench_tick(0));
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_ENDED), 1);
     CHECK(test, room_told(0, 1, CHANNELS_OP_SEND));
-    CHECK_EQ_U64(test, bench_book()->channels[0].fail_streak, 0);
-    CHECK_EQ_U64(test, bench_book()->channels[0].last_fail_set, 0);
-    CHECK(test, bench_refold());
+    CHECK_EQ_U64(test, chan_sync_bench_book()->channels[0].fail_streak, 0);
+    CHECK_EQ_U64(test, chan_sync_bench_book()->channels[0].last_fail_set, 0);
+    CHECK(test, chan_sync_bench_refold());
     CHECK(test, bench_tick(120));
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_ENDED), 0);
 }
@@ -152,7 +152,7 @@ static void t_room_is_told_at_most_once_a_minute(ctest_t *test) {
 static void t_room_for_a_delete_is_told_apart(ctest_t *test) {
     room_fill(test, 0);
     for (uint32_t num = 1; num <= 16; num++) room_delete(test, 1000 + num, 1);
-    CHECK_EQ_U64(test, bench_book()->dropped, 1);
+    CHECK_EQ_U64(test, chan_sync_bench_book()->dropped, 1);
     CHECK(test, bench_set_switch(1, 1));
     room_tick(test);
     room_finish_one(test);
@@ -164,7 +164,7 @@ static void t_room_for_a_delete_is_told_apart(ctest_t *test) {
 static void t_room_every_channel_that_lost_is_told(ctest_t *test) {
     room_fill(test, ROOM_SENDS + 40);
     for (uint32_t num = 501; num <= 540; num++) CHECK(test, bench_queue_pub(num, 2, EDITORIAL_MODE_API));
-    CHECK_EQ_U64(test, bench_book()->dropped, 80);
+    CHECK_EQ_U64(test, chan_sync_bench_book()->dropped, 80);
     CHECK(test, bench_set_switch(1, 1));
     room_tick(test);
     room_finish_one(test);
@@ -180,16 +180,16 @@ static void t_room_a_stopped_channel_leaves_a_share_to_each_other(ctest_t *test)
     room_fill(test, 0);
     for (uint8_t channel = 2; channel <= 5; channel++) CHECK(test, bench_set_gap(channel, 0));
     for (uint32_t num = 1; num <= 60; num++) CHECK(test, bench_queue_pub(num, 1, EDITORIAL_MODE_API));
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 1).total, 36);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), 1).total, 36);
     for (uint32_t num = 101; num <= 120; num++) CHECK(test, bench_queue_pub(num, 2, EDITORIAL_MODE_API));
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 2).total, 3);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), 2).total, 3);
     for (uint32_t num = 201; num <= 203; num++) CHECK(test, bench_queue_pub(num, 5, EDITORIAL_MODE_API));
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 5).total, 3);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), 5).total, 3);
     for (uint32_t num = 1; num <= 20; num++) room_delete(test, 1000 + num, 1);
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 1).total, 48);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), 1).total, 48);
     room_delete(test, 2001, 3);
     room_delete(test, 2002, 3);
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 3).total, 1);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), 3).total, 1);
 }
 
 static void t_room_a_channel_with_a_share_left_still_sends(ctest_t *test) {

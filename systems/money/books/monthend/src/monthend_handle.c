@@ -70,7 +70,7 @@ void monthend_on_confirm(const ev_view *view, const ev_head *head, const books_m
     decision = BOOKS_MONTHEND_REJECT_BAD_FIELD;
     if (confirm_shape_valid(event)) decision = monthend_mark_check(months, &mark, monthend_seconds(head));
     answered.what = withdrawn_action(months, &mark);
-    if (decision == MONTHEND_EMIT && !monthend_emit_books_monthend_marked(out, &mark)) return;
+    if (decision == MONTHEND_EMIT && !monthend_emit_marked(out, &mark)) return;
     answer_decision(out, &asked, &answered, decision);
 }
 
@@ -103,7 +103,7 @@ void monthend_on_set_supplier_class(const ev_view *view, const ev_head *head,
     (void)head;
     if (months == NULL || !monthend_call_holds(&event->call)) return;
     decision = class_decision(months, event, &entry);
-    if (decision == MONTHEND_EMIT && !monthend_emit_books_monthend_class_set(out, &entry)) return;
+    if (decision == MONTHEND_EMIT && !monthend_emit_class_set(out, &entry)) return;
     answer_decision(out, &asked, &answered, decision);
 }
 
@@ -142,6 +142,6 @@ void monthend_on_reopen(const ev_view *view, const ev_head *head, const books_mo
     if (months == NULL || !monthend_call_holds(&event->call)) return;
     decision = reopen_decision(months, event, monthend_seconds(head));
     answered.reopens = reopens_after(months, event->month_day, decision);
-    if (decision == MONTHEND_EMIT && !monthend_emit_books_monthend_reopened(out, &reopen)) return;
+    if (decision == MONTHEND_EMIT && !monthend_emit_reopened(out, &reopen)) return;
     answer_decision(out, &asked, &answered, decision);
 }

@@ -20,7 +20,7 @@ static void armed(ctest_t *test, uint8_t in_flight, uint8_t slots) {
     edge_access_config *named;
     socket_kit_reset();
     CHECK(test, edgekit_setup(EDGEKIT_NORMAL, EDGEKIT_MODE_ENFORCE));
-    CHECK(test, kit_start());
+    CHECK(test, socket_kit_start());
     named = edgekit_config();
     kit_sock.config.edge.issuer = named->issuer;
     kit_sock.config.edge.audience = named->audience;
@@ -42,7 +42,7 @@ static net_conn *token_client(edgekit_token token) {
 }
 
 static void turn_until(uint64_t moment) {
-    for (uint32_t turn = 0; turn < TURNS_MOST && socket_kit_now() < moment; turn++) (void)kit_turn();
+    for (uint32_t turn = 0; turn < TURNS_MOST && socket_kit_now() < moment; turn++) (void)socket_kit_turn();
 }
 
 static net_conn *held(ctest_t *test, edgekit_token token) {
@@ -84,7 +84,7 @@ static void a_failed_fetch_releases_the_held_slot_at_that_turn(ctest_t *test) {
     conn = held(test, EDGEKIT_PERSON);
     pace.in_flight = 0;
     ended = socket_kit_now();
-    (void)kit_turn();
+    (void)socket_kit_turn();
     CHECK_EQ_U64(test, kit_front.received, 1);
     CHECK_EQ_U64(test, kit_front.verdict_of[1], EDGETOKEN_E_NO_KEYS);
     CHECK(test, socket_kit_now() - ended < SECOND_MS);
@@ -172,7 +172,7 @@ static void after_a_restart_the_file_holds_only_the_final_received(ctest_t *test
     CHECK_EQ_U64(test, kit_turns(6), 6);
     CHECK_EQ_U64(test, kit_front.received, 1);
     kit_reset_front();
-    CHECK(test, kit_restart());
+    CHECK(test, socket_kit_restart());
     CHECK_EQ_U64(test, kit_front.received, 1);
     CHECK_EQ_U64(test, kit_front.verdict_of[1], EDGETOKEN_OK);
 }

@@ -52,18 +52,18 @@ static void t_feedback_shows_control_bytes_as_question_marks(ctest_t *test) {
 }
 
 static void t_feedback_cuts_a_long_key_on_a_character_and_marks_it(ctest_t *test) {
-    const char *key = kit_join(kit_repeat("k", 63), "\xd0\xb6\xd0\xb6");
+    const char *key = args_kit_join(kit_repeat("k", 63), "\xd0\xb6\xd0\xb6");
     CHECK_EQ_STR(test, kit_unknown(kit_object(key, "1"), &list_keys),
-                 kit_join(kit_join("unknown argument ", kit_repeat("k", 63)),
+                 args_kit_join(args_kit_join("unknown argument ", kit_repeat("k", 63)),
                           "...; the arguments are status, kind, mine and offset"));
 }
 
 static void t_feedback_marks_no_cut_at_exactly_64_bytes(ctest_t *test) {
     CHECK_EQ_STR(test, kit_unknown(kit_object(kit_repeat("k", 64), "1"), &list_keys),
-                 kit_join(kit_join("unknown argument ", kit_repeat("k", 64)),
+                 args_kit_join(args_kit_join("unknown argument ", kit_repeat("k", 64)),
                           "; the arguments are status, kind, mine and offset"));
     CHECK_EQ_STR(test, kit_unknown(kit_object(kit_repeat("k", 65), "1"), &list_keys),
-                 kit_join(kit_join("unknown argument ", kit_repeat("k", 64)),
+                 args_kit_join(args_kit_join("unknown argument ", kit_repeat("k", 64)),
                           "...; the arguments are status, kind, mine and offset"));
 }
 

@@ -31,7 +31,7 @@ const icash_parse_receipts_go *icash_parse_receipts_go_of(const icash_parse_rece
     return NULL;
 }
 
-void icash_parse_receipts_receipts_on_go(icash_parse_receipts_receipts *state, const ev_head *head,
+void icash_parse_receipts_run_on_go(icash_parse_receipts_receipts *state, const ev_head *head,
                                          const outcall_go *event) {
     icash_parse_receipts_go *sent = &state->gos[state->go_next % ICASH_PARSE_RECEIPTS_GOS];
     if (!icash_parse_receipts_is_mine(event->operation) || head->seq == 0) return;
@@ -69,7 +69,7 @@ static void open_walk(icash_parse_receipts_walk *walk, const icash_parse_next *e
     memcpy(walk->done, event->done, sizeof walk->done);
 }
 
-void icash_parse_receipts_receipts_on_parse_next(icash_parse_receipts_receipts *state, const ev_head *head,
+void icash_parse_receipts_run_on_next(icash_parse_receipts_receipts *state, const ev_head *head,
                                                  const icash_parse_next *event) {
     icash_parse_receipts_walk *walk = &state->walk;
     bool same = walk->open != 0 && walk->go_seq == event->go_seq;
@@ -88,7 +88,7 @@ static void close_range(icash_parse_receipts_receipts *state) {
     memset(&state->current, 0, sizeof state->current);
 }
 
-void icash_parse_receipts_receipts_on_result(icash_parse_receipts_receipts *state, const ev_head *head,
+void icash_parse_receipts_run_on_result(icash_parse_receipts_receipts *state, const ev_head *head,
                                              const outcall_result *event) {
     icash_parse_receipts_go *sent = go_in(state, event->go_seq);
     bool walk_ends = state->walk.open != 0 && state->walk.go_seq == event->go_seq;
@@ -108,14 +108,14 @@ static void again_if(icash_parse_receipts_range *range, const icash_pull_again *
     if (memcmp(range->arg, event->arg, sizeof range->arg) == 0) range->again = 1;
 }
 
-void icash_parse_receipts_receipts_on_pull_again(icash_parse_receipts_receipts *state, const ev_head *head,
+void icash_parse_receipts_run_on_pull(icash_parse_receipts_receipts *state, const ev_head *head,
                                                  const icash_pull_again *event) {
     (void)head;
     again_if(&state->current, event);
     again_if(&state->last, event);
 }
 
-void icash_parse_receipts_receipts_on_rt_started(icash_parse_receipts_receipts *state, const ev_head *head,
+void icash_parse_receipts_run_on_started(icash_parse_receipts_receipts *state, const ev_head *head,
                                                  const ev_started *event) {
     (void)head;
     (void)event;

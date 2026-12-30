@@ -30,13 +30,13 @@ static const answered_row answered_rows[] = {
 };
 
 static const publications_record *answered_record(void) {
-    return publications_at(bench_book(), 0u);
+    return publications_at(publications_bench_book(), 0u);
 }
 
 static bool answered_open(const answered_row *row) {
     editorial_pub_due due = bench_make_due(1u, 1u, 1u, EDITORIAL_MODE_API);
     due.due_utc = row->due_utc;
-    return bench_open() && bench_seed_to_state(&due, row->state, 0u);
+    return publications_bench_open() && bench_seed_to_state(&due, row->state, 0u);
 }
 
 static bool answered_ends(const answered_row *row, const char *number) {

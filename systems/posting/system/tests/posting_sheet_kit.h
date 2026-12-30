@@ -33,7 +33,7 @@ void sheet_kit_hidden(ctest_t *test, uint8_t channel);
 void sheet_kit_over(ctest_t *test, uint8_t channel);
 void sheet_kit_rhythm(ctest_t *test, uint8_t channel, uint8_t hour);
 void sheet_kit_batch(ctest_t *test, uint8_t channel, uint8_t enabled);
-void sheet_kit_start(ctest_t *test, uint8_t channel);
+void posting_sheet_kit_start(ctest_t *test, uint8_t channel);
 void sheet_kit_end(ctest_t *test, uint8_t channel);
 void sheet_kit_brand(ctest_t *test, uint8_t channel);
 void sheet_kit_title(ctest_t *test, uint8_t channel);

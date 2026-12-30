@@ -103,7 +103,7 @@ extern kit_lab_state kit_lab_mem;
 
 void kit_on_ask(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out);
 void kit_on_answer(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out);
-void kit_fold(void *state_ptr, const ev_head *head, const unsigned char *payload);
+void proc_kit_fold(void *state_ptr, const ev_head *head, const unsigned char *payload);
 void procd_kit_reset(void);
 __attribute__((warn_unused_result)) bool procd_kit_start(void);
 __attribute__((warn_unused_result)) bool procd_kit_ready(void);

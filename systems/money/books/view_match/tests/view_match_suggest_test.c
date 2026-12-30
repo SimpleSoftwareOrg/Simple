@@ -404,6 +404,19 @@ static void t_two_made_matches_list_each_line(ctest_t *test) {
     CHECK(test, holds(text, ", reason fee\n"));
 }
 
+static void t_a_correction_with_linked_invoices_is_maybe(ctest_t *test) {
+    books_answered answered = month(BOOKS_FROM_CASH, 1, 0);
+    bool agrees = false;
+    const char *text;
+    CHECK(test, accounts() &&
+                    cash("2026-11-21", -450, LEDGER_SHARED_KIND_CORRECTION, LEDGER_SHARED_CATEGORY_COUNT_RECONCILIATION) == 1);
+    CHECK(test, invoice(400, "C1", NULL) == 1);
+    link_cash(1, 1);
+    text = says(&answered, &agrees);
+    CHECK(test, agrees);
+    CHECK(test, holds(text, "  -> maybe: reason count_difference (R9 cash correction with linked invoices)"));
+}
+
 CTEST_SUITE("view_match_suggest",
             {"one_counterpart_is_certain_and_two_are_maybes_in_order", t_one_counterpart_is_certain_and_two_are_maybes_in_order},
             {"a_fee_row_is_certain_and_a_bare_payment_has_no_suggestion",
@@ -415,5 +428,6 @@ CTEST_SUITE("view_match_suggest",
             {"nine_equal_requests_show_four_maybes_and_count_five", t_nine_equal_requests_show_four_maybes_and_count_five},
             {"card_deposit_and_transit_explain_their_lines", t_card_deposit_and_transit_explain_their_lines},
             {"cash_entries_follow_their_links_and_kinds", t_cash_entries_follow_their_links_and_kinds},
+            {"a_correction_with_linked_invoices_is_maybe", t_a_correction_with_linked_invoices_is_maybe},
             {"a_partly_matched_line_shows_its_share", t_a_partly_matched_line_shows_its_share},
             {"two_made_matches_list_each_line", t_two_made_matches_list_each_line})

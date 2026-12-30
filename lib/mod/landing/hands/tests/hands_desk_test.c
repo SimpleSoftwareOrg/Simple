@@ -251,6 +251,29 @@ static void t_a_late_fit_says_what_it_was_about(ctest_t *test) {
     CHECK_EQ_U64(test, fitted_at(0)->takes_back, 1);
 }
 
+static void t_late_fits_wait_for_overdue_orders(ctest_t *test) {
+    CHECK_EQ_U64(test, hands_kit_open(), true);
+    for (uint32_t index = 0; index < HANDS_FITS; index++) CHECK_EQ_U64(test, state_of(want(9)), HANDS_IS_NEW);
+    uint64_t late = want(9);
+    CHECK_EQ_U64(test, state_of(late), HANDS_FREE);
+    CHECK_EQ_U64(test, hands_kit_book()->desk.late[0].order, late);
+    for (uint32_t round = 0; round < HANDS_FITS / HANDS_ENDS_MOST; round++) {
+        CHECK_EQ_U64(test, hands_kit_tick(1), true);
+        CHECK_EQ_U64(test, hands_kit_count(HANDS_BIND_FITTED), HANDS_ENDS_MOST);
+        CHECK_EQ_U64(test, hands_kit_book()->desk.late[0].order, late);
+        CHECK_EQ_U64(test, hands_kit_book()->desk.wake_s, 1);
+    }
+    for (uint32_t index = 0; index < HANDS_ORDERS; index++) {
+        CHECK_EQ_U64(test, hands_kit_book()->desk.orders[index].state, HANDS_FREE);
+    }
+    CHECK_EQ_U64(test, hands_kit_tick(1), true);
+    CHECK_EQ_U64(test, hands_kit_count(HANDS_BIND_FITTED), 1);
+    CHECK_EQ_U64(test, fit_not_known(), late);
+    CHECK_EQ_U64(test, hands_kit_book()->desk.late[0].order, 0);
+    CHECK_EQ_U64(test, hands_kit_book()->desk.wake_s, 0);
+    CHECK_EQ_U64(test, hands_kit_folds_again(), true);
+}
+
 static void t_a_text_from_another_source(ctest_t *test) {
     uint64_t order = 0;
     CHECK_EQ_U64(test, hands_kit_open() && waits(1, 1, &order), true);
@@ -283,6 +306,7 @@ CTEST_SUITE("hands_desk", {"sixteen_fits_at_a_time", t_sixteen_fits_at_a_time}, 
             {"the_oldest_question_makes_room", t_the_oldest_question_makes_room},
             {"each_late_fit_gets_one_answer", t_each_late_fit_gets_one_answer},
             {"a_late_fit_says_what_it_was_about", t_a_late_fit_says_what_it_was_about},
+            {"late_fits_wait_for_overdue_orders", t_late_fits_wait_for_overdue_orders},
             {"a_text_from_another_source", t_a_text_from_another_source},
             {"a_question_about_one_check_takes_no_room", t_a_question_about_one_check_takes_no_room},
             {"a_quiet_project_keeps_its_question", t_a_quiet_project_keeps_its_question},

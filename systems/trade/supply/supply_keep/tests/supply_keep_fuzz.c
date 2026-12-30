@@ -28,7 +28,7 @@ static void step(const uint8_t *bytes) {
     case 1: kit_article_set(&article); break;
     case 2: kit_prices(eik, DAY + bytes[5], &row, 1); break;
     case 3: put_many(eik, &row, bytes[5]); break;
-    default: kit_lines(eik, DAY + bytes[5], &line, 1); break;
+    default: supply_keep_kit_lines(eik, DAY + bytes[5], &line, 1); break;
     }
 }
 
@@ -62,7 +62,7 @@ static bool book_holds(const supply_book *book) {
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
-    kit_reset();
+    supply_keep_kit_reset();
     for (size_t place = 0; place + STEP_BYTES <= size; place += STEP_BYTES) step(data + place);
     if (!book_holds(kit_book())) abort();
     return 0;

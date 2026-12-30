@@ -43,12 +43,12 @@ typedef struct ask_close_device_wanted {
     uint8_t reserved[6];
 } ask_close_device_wanted;
 
-void ask_close_emit_books_monthend_confirm(ev_out *out, const books_monthend_confirm *event);
-void ask_close_emit_books_monthend_set_device(ev_out *out, const books_monthend_set_device *event);
-void ask_close_emit_books_monthend_submit_fiscal_report(ev_out *out, const books_monthend_submit_fiscal_report *event);
-void ask_close_emit_books_monthend_set_supplier_class(ev_out *out, const books_monthend_set_supplier_class *event);
-void ask_close_emit_books_monthend_close(ev_out *out, const books_monthend_close *event);
-void ask_close_emit_books_monthend_reopen(ev_out *out, const books_monthend_reopen *event);
+void ask_close_emit_monthend_confirm(ev_out *out, const books_monthend_confirm *event);
+void ask_close_emit_monthend_set_device(ev_out *out, const books_monthend_set_device *event);
+void ask_close_emit_monthend_submit_fiscal_report(ev_out *out, const books_monthend_submit_fiscal_report *event);
+void ask_close_emit_monthend_set_supplier_class(ev_out *out, const books_monthend_set_supplier_class *event);
+void ask_close_emit_monthend_close(ev_out *out, const books_monthend_close *event);
+void ask_close_emit_monthend_reopen(ev_out *out, const books_monthend_reopen *event);
 __attribute__((warn_unused_result)) unsigned char *ask_close_emit_books_answered_status(ev_out *out, const books_answered *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *ask_close_emit_books_answered_pnl(ev_out *out, const books_answered *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *ask_close_emit_books_answered_devices(ev_out *out, const books_answered *event, uint32_t tail_bytes);

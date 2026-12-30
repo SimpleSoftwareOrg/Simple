@@ -41,7 +41,7 @@ static pagelook_state fuzz_read(void *context, const pagelook_ask *ask, const pa
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
-    look_kit *kit = look_kit_begin();
+    look_kit *kit = pagelook_look_kit_begin();
     fuzz_answer raw = {.data = data, .size = size < PAGELOOK_ANSWER_BYTES ? size : PAGELOOK_ANSWER_BYTES, .whole = kit->asks};
     kit->asks = (pagelook_asks){.context = &raw, .read = fuzz_read};
     fuzz_require(look_kit_run(kit, PAGELOOK_ARENA_BYTES) == PAGELOOK_DONE);

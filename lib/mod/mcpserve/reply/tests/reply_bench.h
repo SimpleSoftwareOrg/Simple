@@ -88,7 +88,7 @@ typedef struct bench_text {
 } bench_text;
 
 __attribute__((warn_unused_result)) uint32_t bench_reply_tail(const bench_text *spec, call_reply *fixed, unsigned char *tail);
-__attribute__((warn_unused_result)) evtest_rc bench_reply(uint64_t conn, const char *text, uint8_t is_error);
+__attribute__((warn_unused_result)) evtest_rc reply_bench_reply(uint64_t conn, const char *text, uint8_t is_error);
 __attribute__((warn_unused_result)) evtest_rc bench_reply_raw(const call_reply *fixed, const unsigned char *tail, uint32_t tail_bytes);
 
 __attribute__((warn_unused_result)) uint32_t reply_bench_count(uint16_t kind);

@@ -21,9 +21,9 @@ enum {
 
 extern evtest_kit run_bench_kit;
 
-__attribute__((warn_unused_result)) bool run_bench_open(void);
+__attribute__((warn_unused_result)) bool run_keep_bench_open(void);
 __attribute__((warn_unused_result)) const evtest *run_bench_view(void);
-__attribute__((warn_unused_result)) evtest_rc run_bench_want(uint64_t run_id, uint64_t task_id);
+__attribute__((warn_unused_result)) evtest_rc run_keep_bench_want(uint64_t run_id, uint64_t task_id);
 typedef struct run_bench_ask {
     uint64_t run_id;
     uint64_t task_id;
@@ -38,8 +38,8 @@ __attribute__((warn_unused_result)) evtest_rc run_bench_started(uint64_t run_id)
 __attribute__((warn_unused_result)) evtest_rc run_bench_output(uint64_t run_id, uint8_t stream, uint32_t index);
 __attribute__((warn_unused_result)) evtest_rc run_bench_end(uint16_t kind, uint64_t run_id);
 __attribute__((warn_unused_result)) evtest_idle run_bench_idle(void);
-__attribute__((warn_unused_result)) evtest_rc run_bench_tick(uint32_t missed, uint32_t at_s);
-__attribute__((warn_unused_result)) evtest_rc run_bench_restart(uint64_t starts);
+__attribute__((warn_unused_result)) evtest_rc run_keep_bench_tick(uint32_t missed, uint32_t at_s);
+__attribute__((warn_unused_result)) evtest_rc run_keep_bench_restart(uint64_t starts);
 __attribute__((warn_unused_result)) evtest_rc run_bench_fold_stored(uint16_t kind, const void *payload, uint32_t len);
 __attribute__((warn_unused_result)) const run_table *run_bench_table(void);
 __attribute__((warn_unused_result)) const run_slot *run_bench_slot(uint64_t run_id);

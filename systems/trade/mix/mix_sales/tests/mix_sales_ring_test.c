@@ -14,13 +14,13 @@ static uint32_t receipt_number(uint32_t index) {
 
 static void put_receipts(uint32_t count) {
     for (uint32_t index = 0; index < count; index++) {
-        kit_lines(&(mix_kit_receipt){.receipt = receipt_number(index), .night = NIGHT, .reg = MIX_REG_BAR, .count = 1,
+        mix_sales_kit_lines(&(mix_kit_receipt){.receipt = receipt_number(index), .night = NIGHT, .reg = MIX_REG_BAR, .count = 1,
                                      .lines = one_line});
     }
 }
 
 static void t_the_receipt_ring_evicts_the_oldest_and_keeps_the_index_whole(ctest_t *test) {
-    mix_sales_book *book = kit_reset();
+    mix_sales_book *book = mix_sales_kit_reset();
     uint32_t found = 0;
     uint32_t lost = 0;
     put_receipts(MIX_SALES_ROWS + EXTRA);
@@ -37,34 +37,34 @@ static void t_the_receipt_ring_evicts_the_oldest_and_keeps_the_index_whole(ctest
 }
 
 static void t_the_line_ring_forgets_old_lines_and_their_take_back(ctest_t *test) {
-    mix_sales_book *book = kit_reset();
+    mix_sales_book *book = mix_sales_kit_reset();
     put_receipts(MIX_SALES_ROWS);
     for (uint32_t index = 0; index < MIX_SALES_LINES; index++) {
-        kit_lines(&(mix_kit_receipt){.receipt = 1u + index % 4u, .night = NIGHT + 1, .reg = MIX_REG_BAR, .count = 1,
+        mix_sales_kit_lines(&(mix_kit_receipt){.receipt = 1u + index % 4u, .night = NIGHT + 1, .reg = MIX_REG_BAR, .count = 1,
                                      .lines = one_line});
     }
     CHECK(test, mix_sales_line_at(book, 0) == NULL);
     CHECK(test, mix_sales_line_at(book, MIX_SALES_ROWS) != NULL);
     CHECK(test, mix_sales_line_at(book, MIX_SALES_ROWS + MIX_SALES_LINES) == NULL);
-    kit_lines(&(mix_kit_receipt){.receipt = receipt_number(100), .night = NIGHT, .reg = MIX_REG_BAR, .count = 1, .lines = one_line});
+    mix_sales_kit_lines(&(mix_kit_receipt){.receipt = receipt_number(100), .night = NIGHT, .reg = MIX_REG_BAR, .count = 1, .lines = one_line});
     CHECK_EQ_U64(test, book->unsubtracted, 1);
     CHECK_EQ_I64(test, mix_sales_night_of(book, NIGHT + 1)->uncategorised.cents, 4 * 300);
     CHECK_EQ_U64(test, mix_sales_night_of(book, NIGHT + 1)->receipts, 4);
 }
 
 static void t_a_night_1024_later_takes_over_the_slot(ctest_t *test) {
-    mix_sales_book *book = kit_reset();
-    kit_lines(&(mix_kit_receipt){.receipt = 1, .night = NIGHT, .reg = MIX_REG_BAR, .count = 1, .lines = one_line});
-    kit_lines(&(mix_kit_receipt){.receipt = 2, .night = NIGHT + MIX_SALES_NIGHTS, .reg = MIX_REG_BAR, .count = 1, .lines = one_line});
+    mix_sales_book *book = mix_sales_kit_reset();
+    mix_sales_kit_lines(&(mix_kit_receipt){.receipt = 1, .night = NIGHT, .reg = MIX_REG_BAR, .count = 1, .lines = one_line});
+    mix_sales_kit_lines(&(mix_kit_receipt){.receipt = 2, .night = NIGHT + MIX_SALES_NIGHTS, .reg = MIX_REG_BAR, .count = 1, .lines = one_line});
     CHECK(test, mix_sales_night_of(book, NIGHT) == NULL);
     CHECK_EQ_U64(test, mix_sales_night_of(book, NIGHT + MIX_SALES_NIGHTS)->receipts, 1);
-    kit_lines(&(mix_kit_receipt){.receipt = 1, .night = NIGHT, .reg = MIX_REG_BAR, .count = 1, .lines = one_line});
+    mix_sales_kit_lines(&(mix_kit_receipt){.receipt = 1, .night = NIGHT, .reg = MIX_REG_BAR, .count = 1, .lines = one_line});
     CHECK_EQ_U64(test, mix_sales_night_of(book, NIGHT)->receipts, 1);
     CHECK_EQ_I64(test, mix_sales_night_of(book, NIGHT)->uncategorised.cents, 300);
 }
 
 static void t_the_menu_holds_512_items_and_32_categories(ctest_t *test) {
-    mix_sales_book *book = kit_reset();
+    mix_sales_book *book = mix_sales_kit_reset();
     char inventory[MIX_INVENTORY_BYTES];
     for (uint32_t index = 0; index <= MIX_SALES_ITEMS; index++) {
         memset(inventory, 0, sizeof inventory);

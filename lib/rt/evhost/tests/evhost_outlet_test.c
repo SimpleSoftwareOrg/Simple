@@ -26,8 +26,8 @@ static bool outlet_kind(uint16_t system, uint16_t kind) {
 }
 
 static void open_pair(ctest_t *test) {
-    kit_reset();
-    config = kit_config(&pair_application);
+    evhost_kit_reset();
+    config = evhost_kit_config(&pair_application);
     CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
 }
 
@@ -141,10 +141,10 @@ static evhost_rc blob_ask(void) {
 }
 
 static void t_blobs_set_before_open_reach_the_engine(ctest_t *test) {
-    kit_reset();
+    evhost_kit_reset();
     window_calls = 0;
     evhost_set_blobs(&kit_host, blob_window, &window_calls);
-    config = kit_config(&pair_application);
+    config = evhost_kit_config(&pair_application);
     CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
     CHECK_EQ_I64(test, blob_ask(), EVHOST_OK);
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_OK);
@@ -172,7 +172,7 @@ static void t_blobs_set_on_an_open_host_do_nothing(ctest_t *test) {
 static void t_a_driver_reads_a_blob_through_the_host(ctest_t *test) {
     static const unsigned char other[sizeof hash] = {1};
     uint32_t bytes = 1;
-    kit_reset();
+    evhost_kit_reset();
     window_calls = 0;
     CHECK(test, evhost_blob(&kit_host, hash, &bytes) == NULL);
     CHECK_EQ_U64(test, bytes, 0);
