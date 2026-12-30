@@ -40,6 +40,7 @@ void recipes_drained_on_step_refused(const ev_view *view, const ev_head *head, c
 __attribute__((warn_unused_result)) const recipes_drained_book *recipes_drained_read_drained(const ev_view *view);
 __attribute__((warn_unused_result)) const recipes_book *recipes_drained_read_recipes(const ev_view *view);
 __attribute__((warn_unused_result)) const recipes_sold_book *recipes_drained_read_sold(const ev_view *view);
+__attribute__((warn_unused_result)) recipes_drained_books recipes_drained_books_of(const ev_view *view);
 __attribute__((warn_unused_result)) unsigned char *recipes_drained_emit_night_drained(ev_out *out, const recipes_night_drained *event, uint32_t tail_bytes);
 
 __attribute__((warn_unused_result)) int64_t recipes_drained_due_s(const recipes_drained_book *book, const recipes_drained_books *books,

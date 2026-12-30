@@ -32,6 +32,13 @@ typedef struct evhost_group {
     bool late;
 } evhost_group;
 
+typedef struct evhost_walk {
+    evhost *host;
+    evhost_report *report;
+    evhost_rc result;
+    bool counting;
+} evhost_walk;
+
 __attribute__((warn_unused_result)) uint64_t evhost_round8(uint64_t value);
 __attribute__((warn_unused_result)) uint64_t evhost_add(uint64_t left, uint64_t right);
 __attribute__((warn_unused_result)) uint32_t evhost_largest_scratch(const ev_application *application);
@@ -41,6 +48,12 @@ __attribute__((warn_unused_result)) evhost_rc evhost_config_check(const evhost_c
 
 __attribute__((warn_unused_result)) evhost_rc evhost_file_failure(rawfile_rc result);
 __attribute__((warn_unused_result)) evhost_rc evhost_link_failure(evlink_rc result);
+__attribute__((warn_unused_result)) evhost_rc evhost_limits(evhost *host);
+__attribute__((warn_unused_result)) bool evhost_walk_visit(void *context, const rawfile_record *record);
+void evhost_report_skipped(const evhost *host, evhost_report *report);
+__attribute__((warn_unused_result)) bool evhost_same_file(const evhost_config *left, const evhost_config *right);
+__attribute__((warn_unused_result)) bool evhost_resume_fits(const evhost_config *config);
+__attribute__((warn_unused_result)) evhost_rc evhost_resume_take(evhost *host, evhost_report *report);
 __attribute__((warn_unused_result)) evhost_rc evhost_recover(evhost *host, evhost_report *report);
 
 __attribute__((warn_unused_result)) evhost_rc evhost_read_space(evhost *host);
