@@ -75,20 +75,30 @@ static void stored_link(fuzz_cursor *cursor) {
     uint32_t invoice = stored_ref(cursor);
     uint8_t paid_by = planner_fuzz_byte(cursor) % 5u;
     uint32_t reference = stored_ref(cursor);
-    rigor_require(scene_link(invoice, paid_by, reference) == (invoice != 0u && invoice <= scene_invoices()->n_records));
+    rigor_require(scene_link(invoice, paid_by, reference) == (invoice != 0u && invoice <= scene_invoices()->n_records && invoice <= MONEY_INVOICES_CAP));
 }
 
 static void stored_status(fuzz_cursor *cursor) {
     uint32_t request = stored_ref(cursor);
     uint8_t status = planner_fuzz_byte(cursor) % 5u;
-    rigor_require(scene_request_status(request, status) == (request != 0u && request <= scene_bank()->n_requests));
+    rigor_require(scene_request_status(request, status) == (request != 0u && request <= scene_bank()->n_requests && request <= MONEY_BANK_REQUESTS_CAP));
+}
+
+static void stored_invoice(fuzz_cursor *cursor, int32_t cents) {
+    bool room = scene_invoices()->n_records < MONEY_INVOICES_CAP;
+    rigor_require((scene_invoice(cents, planner_fuzz_byte(cursor) % 4u, "Z9", NULL) != 0u) == room);
+}
+
+static void stored_request(int32_t cents) {
+    bool room = scene_bank()->n_requests < MONEY_BANK_REQUESTS_CAP;
+    rigor_require((scene_request(cents, "BG00EXMP00000000000000", "2026-11-02") != 0u) == room);
 }
 
 static void stored_paper(fuzz_cursor *cursor) {
     uint8_t pick = planner_fuzz_byte(cursor);
     int32_t cents = (int32_t)fuzz_word(cursor);
-    if (pick % 4u == 0u) rigor_require(scene_invoice(cents, planner_fuzz_byte(cursor) % 4u, "Z9", NULL) != 0u);
-    if (pick % 4u == 1u) rigor_require(scene_request(cents, "BG00EXMP00000000000000", "2026-11-02") != 0u);
+    if (pick % 4u == 0u) stored_invoice(cursor, cents);
+    if (pick % 4u == 1u) stored_request(cents);
     if (pick % 4u == 2u) stored_link(cursor);
     if (pick % 4u == 3u) stored_status(cursor);
 }
@@ -188,12 +198,16 @@ static void wild_other(fuzz_cursor *cursor, uint8_t pick) {
     if (pick == 2u) wild_deliver(BOOKS_APPLY_SUGGESTIONS, sizeof apply);
 }
 
+static void wild_fee(fuzz_cursor *cursor) {
+    bool room = scene_book()->n_lines < BOOKS_LINES_MAX;
+    int64_t cents = -(int64_t)(planner_fuzz_byte(cursor) % 90u) - 1;
+    rigor_require((scene_line(1, "2026-11-10", cents, SCENE_KIND_FEE) != 0u) == room);
+}
+
 static void wild_bulk(fuzz_cursor *cursor) {
     books_apply_suggestions apply;
     uint32_t count = planner_fuzz_byte(cursor) % 48u + 24u;
-    for (uint32_t line = 0; line < count; line++) {
-        rigor_require(scene_line(1, "2026-11-10", -(int64_t)(planner_fuzz_byte(cursor) % 90u) - 1, SCENE_KIND_FEE) != 0u);
-    }
+    for (uint32_t line = 0; line < count; line++) wild_fee(cursor);
     memset(&apply, 0, sizeof apply);
     apply.call = direct_call();
     apply.month_day = scene_day("2026-11-01");
