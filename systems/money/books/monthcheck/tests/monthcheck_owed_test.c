@@ -39,15 +39,21 @@ static void t_an_account_number_of_two_digits_is_written_whole(ctest_t *test) {
     CHECK(test, raise_is(BOOKS_NOTIFY_STATEMENT_MISSING, "Statement 10 2026-11"));
 }
 
-static void t_a_waived_item_stops_only_its_own_raises(ctest_t *test) {
-    CHECK(test, world_clean_month() && world_account("2026-10-01", NULL) == 2);
-    CHECK(test, world_device(BOOKS_REGISTER_DOOR, BOOKS_MIRROR_POS, "2026-01-01") == 2);
+static bool second_account_and_device(void) {
+    return world_clean_month() && world_account("2026-10-01", NULL) == 2 &&
+           world_device(BOOKS_REGISTER_DOOR, BOOKS_MIRROR_POS, "2026-01-01") == 2;
+}
+
+static void t_waived_statements_stop_no_fiscal_raise(ctest_t *test) {
+    CHECK(test, second_account_and_device());
     CHECK(test, waive(BOOKS_ITEM_STATEMENTS));
     CHECK_EQ_U64(test, tick("2026-12-07"), 0);
     CHECK_EQ_U64(test, tick("2026-12-08"), 1);
     CHECK(test, raise_is(BOOKS_NOTIFY_FISCAL_MISSING, "Fiscal 2 2026-11"));
-    CHECK(test, world_clean_month() && world_account("2026-10-01", NULL) == 2);
-    CHECK(test, world_device(BOOKS_REGISTER_DOOR, BOOKS_MIRROR_POS, "2026-01-01") == 2);
+}
+
+static void t_waived_fiscal_reports_stop_no_statement_raise(ctest_t *test) {
+    CHECK(test, second_account_and_device());
     CHECK(test, waive(BOOKS_ITEM_FISCAL));
     CHECK_EQ_U64(test, tick("2026-12-08"), 1);
     CHECK(test, raise_is(BOOKS_NOTIFY_STATEMENT_MISSING, "Statement 2 2026-11"));
@@ -218,7 +224,8 @@ CTEST_SUITE("monthcheck_owed",
             {"the_first_month_of_the_books_is_watched", t_the_first_month_of_the_books_is_watched},
             {"an_account_number_of_two_digits_is_written_whole",
              t_an_account_number_of_two_digits_is_written_whole},
-            {"a_waived_item_stops_only_its_own_raises", t_a_waived_item_stops_only_its_own_raises},
+            {"waived_statements_stop_no_fiscal_raise", t_waived_statements_stop_no_fiscal_raise},
+            {"waived_fiscal_reports_stop_no_statement_raise", t_waived_fiscal_reports_stop_no_statement_raise},
             {"a_waived_statement_of_one_account_stops_only_that_account",
              t_a_waived_statement_of_one_account_stops_only_that_account},
             {"bank_lines_alone_are_unmatched_money", t_bank_lines_alone_are_unmatched_money},

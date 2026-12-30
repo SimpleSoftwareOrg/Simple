@@ -40,10 +40,13 @@ static void t_a_balance_between_two_others_changes_neither(ctest_t *test) {
     CHECK_EQ_U64(test, listed[0]->wallet, 10);
 }
 
+static bool two_named_payees(void) {
+    return wallet_bench_open() && payee_put(10, 9, 0) && payee_put(30, 29, 0) &&
+           friendly_put(10, "Ice supplier") && friendly_put(30, "Sound rental");
+}
+
 static void t_a_new_payee_between_two_others_takes_no_name_of_theirs(ctest_t *test) {
-    CHECK(test, wallet_bench_open());
-    CHECK(test, payee_put(10, 9, 0) && payee_put(30, 29, 0));
-    CHECK(test, friendly_put(10, "Ice supplier") && friendly_put(30, "Sound rental"));
+    CHECK(test, two_named_payees());
     CHECK(test, payee_put(20, 19, 0));
     CHECK(test, wallet_bench_is(wallet_payee_friendly(bench_payee(20)), ""));
     CHECK(test, wallet_bench_is(wallet_payee_iban(bench_payee(20)), bench_iban(20)));

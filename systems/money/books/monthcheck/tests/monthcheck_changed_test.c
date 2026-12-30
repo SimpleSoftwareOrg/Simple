@@ -75,9 +75,17 @@ static void t_only_a_closed_month_can_be_changed(ctest_t *test) {
     CHECK(test, closed_november());
     CHECK(test, monthcheck_world_cash("2026-11-22", LEDGER_SHARED_IN, 700) != 0);
     CHECK(test, changed("2026-11-01"));
-    CHECK(test, !changed("2026-10-01") && !changed("2026-12-01") && !changed("2026-11-02"));
     CHECK(test, world_reopen("2026-11-01", world_utc("2026-12-12", WORLD_NOON)));
     CHECK(test, !changed("2026-11-01"));
+}
+
+static void t_a_change_of_november_is_no_change_of_another_day(ctest_t *test) {
+    CHECK(test, closed_november());
+    CHECK(test, monthcheck_world_cash("2026-11-22", LEDGER_SHARED_IN, 700) != 0);
+    CHECK(test, changed("2026-11-01"));
+    CHECK(test, !changed("2026-10-01"));
+    CHECK(test, !changed("2026-12-01"));
+    CHECK(test, !changed("2026-11-02"));
 }
 
 static void t_a_month_whose_figures_cannot_be_read_is_not_called_changed(ctest_t *test) {
@@ -101,5 +109,7 @@ CTEST_SUITE("monthcheck_changed",
             {"the_books_own_figures_do_not_change_a_closed_month",
              t_the_books_own_figures_do_not_change_a_closed_month},
             {"only_a_closed_month_can_be_changed", t_only_a_closed_month_can_be_changed},
+            {"a_change_of_november_is_no_change_of_another_day",
+             t_a_change_of_november_is_no_change_of_another_day},
             {"a_month_whose_figures_cannot_be_read_is_not_called_changed",
              t_a_month_whose_figures_cannot_be_read_is_not_called_changed})

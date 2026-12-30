@@ -154,19 +154,27 @@ static void t_a_kind_of_another_module_is_not_even_counted(ctest_t *test) {
     CHECK(test, !monthcheck_raised(NULL, UNMATCHED_KIND, after.subject));
 }
 
-static void t_thirty_two_raises_can_wait_and_each_is_released_alone(ctest_t *test) {
+static bool thirty_two_waiting(void) {
     list_pairs();
     world_reset();
     for (uint32_t index = 0; index < 32; index++) {
-        CHECK(test, !is_waiting(&pairs[index]));
-        CHECK(test, raised(&pairs[index]));
+        if (is_waiting(&pairs[index]) || !raised(&pairs[index])) return false;
     }
+    return true;
+}
+
+static void t_thirty_two_raises_can_wait_and_one_more_is_only_counted(ctest_t *test) {
+    CHECK(test, thirty_two_waiting());
     CHECK_EQ_U64(test, book()->n_pending_full, 0);
     CHECK(test, raised(&pairs[31]));
     CHECK_EQ_U64(test, book()->n_pending_full, 0);
     CHECK(test, raised(&pairs[32]));
     CHECK_EQ_U64(test, book()->n_pending_full, 1);
     CHECK(test, !is_waiting(&pairs[32]));
+}
+
+static void t_each_waiting_raise_is_released_alone(ctest_t *test) {
+    CHECK(test, thirty_two_waiting());
     for (uint32_t index = 32; index-- > 0;) {
         CHECK(test, is_waiting(&pairs[index]));
         CHECK(test, rejected(&pairs[index]));
@@ -179,5 +187,6 @@ CTEST_SUITE("monthcheck_pairs",
             {"a_subject_that_is_no_pair_is_only_counted", t_a_subject_that_is_no_pair_is_only_counted},
             {"any_other_byte_of_a_subject_must_be_zero", t_any_other_byte_of_a_subject_must_be_zero},
             {"a_kind_of_another_module_is_not_even_counted", t_a_kind_of_another_module_is_not_even_counted},
-            {"thirty_two_raises_can_wait_and_each_is_released_alone",
-             t_thirty_two_raises_can_wait_and_each_is_released_alone})
+            {"thirty_two_raises_can_wait_and_one_more_is_only_counted",
+             t_thirty_two_raises_can_wait_and_one_more_is_only_counted},
+            {"each_waiting_raise_is_released_alone", t_each_waiting_raise_is_released_alone})
