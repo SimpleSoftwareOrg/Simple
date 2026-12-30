@@ -10,6 +10,7 @@ c_library(
         "//lib/rt/evcontract:evcontract",
         "//systems/posting/assist/catalog:catalog",
         "//systems/posting/editorial/pub_fields:pub_fields",
+        "//systems/posting/editorial/pub_follow_book:pub_follow_book",
         "//systems/posting/shared/posting_channel_mode:posting_channel_mode",
     ],
     exported_deps = [
@@ -39,6 +40,7 @@ c_library(
         "//systems/posting/editorial/drafting:drafting",
         "//systems/posting/editorial/editorial_rules:rules",
         "//systems/posting/editorial/posts:posts",
+        "//systems/posting/editorial/pub_follow_book:pub_follow_book",
     ],
     exported_deps = [
         ":publications",
@@ -81,7 +83,9 @@ c_test(
 c_test(
     name = "publications_number_test",
     srcs = ["tests/publications_number_test.c"],
-    deps = [":bench", "//systems/posting/channels/catalog:catalog"],
+    deps = [":bench", "//lib/mod/clock/catalog:catalog", "//lib/rt/evtest:evtest",
+            "//systems/posting/channels/catalog:catalog",
+            "//systems/posting/editorial/pub_follow_book:pub_follow_book"],
 )
 
 c_test(
