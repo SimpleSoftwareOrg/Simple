@@ -151,7 +151,7 @@ one event, and its drafts are still written in its own step.
 
 ## Limits and failure cases
 
-- Capacities: 64 events, 2,048 posts, 4,096 publications, 64 routes, 16 channels.
+- Capacities: 128 events, 2,048 posts, 4,096 publications, 64 routes, 16 channels.
 - A full event table frees one ended event for an unknown arriving event: the earliest `end_utc` first, ties by lowest
   event id. An event without its core facts counts as the oldest. An event ending now has not ended.
 - "Now" is the last tick's time or a newer record time seen since, in whole seconds (`posting_event_times`).
@@ -159,7 +159,7 @@ one event, and its drafts are still written in its own step.
 - A late event never takes the slot of an event without core facts, unless it is upcoming and no other slot is left.
 - An ended event with no `draft`, `approved` or `scheduled` post goes first. When every ended event has such a post, the
   earliest ended one goes all the same: no post, published or not, holds an ended event's slot. Posts stay stored.
-- An event that has not ended is never freed. With 64 of them the arriving event is dropped; it bumps `unapplied` unless
+- An event that has not ended is never freed. With 128 of them the arriving event is dropped; it bumps `unapplied` unless
   the fact is late.
 - A refused record frees nothing.
 - A published `calendar.event_set` of an ended event that holds no slot wants nothing: no draft, edit, stale or attention.
@@ -170,7 +170,7 @@ one event, and its drafts are still written in its own step.
 - An event that is set or named outside the window, a channel or window that is set while events are held, and a route that
   is switched on, ask for a tick after 1 second. While a route is switched on every tick asks for the next one within 3,600
   seconds, so a wrong clock cannot end the chain of ticks. With no route on, no such chain runs. Every tick clears `wake_s`.
-- State size: `drafting_state` is 1,943,768 bytes; `drafting_scratch` is 34,800 bytes.
+- State size: `drafting_state` is 3,472,088 bytes; `drafting_scratch` is 36,848 bytes.
 - Stored values with bad lengths, counts, ranges, padding, or unknown ids are ignored and bump `unapplied`.
 - A refused calendar record for an event not yet held leaves no event slot behind.
 - A `post_drafted` whose revision is not newer than the held post's is ignored and bumps `unapplied`.
