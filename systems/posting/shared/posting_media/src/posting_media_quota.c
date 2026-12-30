@@ -10,7 +10,10 @@ enum {
     QUOTA_EXPECT_CONFIG = 3,
     QUOTA_EXPECT_TOTAL = 4,
     QUOTA_TOKEN_CAP = 9000,
-    QUOTA_MAX_DEPTH = 16
+    QUOTA_MAX_DEPTH = 16,
+    QUOTA_DEPTH_ROOT = 1,
+    QUOTA_DEPTH_DATA = QUOTA_DEPTH_ROOT + 1,
+    QUOTA_DEPTH_ROW = QUOTA_DEPTH_DATA + 1
 };
 
 typedef enum quota_candidate {
@@ -37,19 +40,6 @@ typedef struct quota_walk {
     uint8_t data_total;
     uint8_t reserved[3];
 } quota_walk;
-
-static bool parse_u32_digits(core_str_t text, uint32_t *value_out) {
-    uint64_t total = 0;
-    if (value_out == NULL || text.ptr == NULL || text.len == 0) return false;
-    for (size_t pos = 0; pos < text.len; pos++) {
-        unsigned char byte = (unsigned char)text.ptr[pos];
-        if (byte < '0' || byte > '9') return false;
-        total = total * 10u + (uint64_t)(byte - '0');
-        if (total > UINT32_MAX) return false;
-    }
-    memcpy(value_out, &total, sizeof *value_out);
-    return true;
-}
 
 static bool set_usage(quota_walk *walk, uint32_t value) {
     if (walk->candidate == QUOTA_CANDIDATE_DATA) {
@@ -118,8 +108,8 @@ static bool quota_key_config(quota_walk *walk, core_str_t key) {
 
 static void handle_key(quota_walk *walk, const jpull_tok_t *tok) {
     if (tok->overlong) { walk->dest->malformed = true; return; }
-    if (walk->depth == 1) { quota_key_root(walk, tok->text); return; }
-    if (walk->depth == 3 && walk->in_first != 0) { quota_key_first(walk, tok->text); return; }
+    if (walk->depth == QUOTA_DEPTH_ROOT) { quota_key_root(walk, tok->text); return; }
+    if (walk->depth == QUOTA_DEPTH_ROW && walk->in_first != 0) { quota_key_first(walk, tok->text); return; }
     if (walk->in_config != 0 && walk->depth == walk->config_depth) quota_key_config(walk, tok->text);
 }
 
@@ -133,19 +123,19 @@ static void handle_open(quota_walk *walk, jpull_kind_t kind) {
         return;
     }
     if (walk->expect == QUOTA_EXPECT_DATA) {
-        if (kind != JP_BEGIN_ARR || walk->depth != 2) { walk->dest->malformed = true; return; }
+        if (kind != JP_BEGIN_ARR || walk->depth != QUOTA_DEPTH_DATA) { walk->dest->malformed = true; return; }
         walk->in_data = 1;
         walk->expect = QUOTA_EXPECT_NONE;
         return;
     }
-    if (kind == JP_BEGIN_OBJ && walk->in_data != 0 && walk->depth == 3 && walk->data_started == 0) {
+    if (kind == JP_BEGIN_OBJ && walk->in_data != 0 && walk->depth == QUOTA_DEPTH_ROW && walk->data_started == 0) {
         walk->data_started = 1;
         walk->in_first = 1;
     }
 }
 
 static void close_first(quota_walk *walk, jpull_kind_t kind) {
-    if (walk->in_first != 0 && kind == JP_END_OBJ && walk->depth == 3) walk->in_first = 0;
+    if (walk->in_first != 0 && kind == JP_END_OBJ && walk->depth == QUOTA_DEPTH_ROW) walk->in_first = 0;
 }
 
 static void close_config(quota_walk *walk, jpull_kind_t kind) {
@@ -153,7 +143,7 @@ static void close_config(quota_walk *walk, jpull_kind_t kind) {
 }
 
 static void close_data(quota_walk *walk, jpull_kind_t kind) {
-    if (walk->in_data != 0 && kind == JP_END_ARR && walk->depth == 2) walk->in_data = 0;
+    if (walk->in_data != 0 && kind == JP_END_ARR && walk->depth == QUOTA_DEPTH_DATA) walk->in_data = 0;
 }
 
 static void handle_close(quota_walk *walk, jpull_kind_t kind) {
@@ -171,7 +161,7 @@ static void handle_value(quota_walk *walk, const jpull_tok_t *tok) {
         walk->dest->malformed = true;
         return;
     }
-    if (tok->kind != JP_NUMBER || tok->overlong || !parse_u32_digits(tok->text, &value)) {
+    if (tok->kind != JP_NUMBER || tok->overlong || !posting_media_parse_u32(tok->text, &value)) {
         walk->dest->malformed = true;
         return;
     }

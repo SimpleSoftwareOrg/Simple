@@ -11,6 +11,7 @@ c_library(
         "posting_event_times.h",
         "src/posting_event_times_internal.h",
     ],
+    deps = ["//lib/base/core:core"],
     visibility = ["PUBLIC"],
 )
 

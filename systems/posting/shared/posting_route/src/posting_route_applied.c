@@ -3,7 +3,13 @@
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/posting/shared/posting_route/posting_route.h"
 
-enum { ROUTE_PLACE_ROOM = POSTING_ROUTE_IDS * (2 + POSTING_ROUTE_ID_BYTES) + 1, ROUTE_PLACE_TEST = 255 };
+enum {
+    ROUTE_PLACE_KIND_AT = 0,
+    ROUTE_PLACE_LEN_AT,
+    ROUTE_PLACE_VALUE_AT,
+    ROUTE_PLACE_ROOM = POSTING_ROUTE_IDS * (ROUTE_PLACE_VALUE_AT + POSTING_ROUTE_ID_BYTES) + 1,
+    ROUTE_PLACE_TEST = 255
+};
 
 bool posting_route_names_place(const posting_route_ids *ids) {
     if (ids == NULL || ids->present == 0) return false;
@@ -27,11 +33,11 @@ bool posting_route_place_of(const posting_route_ids *ids, uint8_t account, uint8
     size_t used = 0;
     for (uint8_t kind = 1; kind <= POSTING_ROUTE_PLACE_KINDS; kind++) {
         core_str_t value = posting_route_id_of(ids, kind);
-        if (value.len == 0 || value.len > POSTING_ROUTE_ID_BYTES || used + 2u + value.len > sizeof joined) continue;
-        joined[used] = kind;
-        memcpy(joined + used + 1u, &value.len, 1);
-        memcpy(joined + used + 2u, value.ptr, value.len);
-        used += 2u + value.len;
+        if (value.len == 0 || value.len > POSTING_ROUTE_ID_BYTES || used + ROUTE_PLACE_VALUE_AT + value.len > sizeof joined) continue;
+        joined[used + ROUTE_PLACE_KIND_AT] = kind;
+        memcpy(joined + used + ROUTE_PLACE_LEN_AT, &value.len, 1);
+        memcpy(joined + used + ROUTE_PLACE_VALUE_AT, value.ptr, value.len);
+        used += ROUTE_PLACE_VALUE_AT + value.len;
     }
     if (account == POSTING_ROUTE_ACCOUNT_TEST) {
         joined[used] = ROUTE_PLACE_TEST;

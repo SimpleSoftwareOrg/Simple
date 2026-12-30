@@ -1,11 +1,14 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "lib/base/core/buf.h"
+#include "lib/base/core/hex.h"
+#include "lib/base/core/units.h"
 #include "systems/posting/shared/posting_utf8/posting_utf8.h"
 #include "systems/posting/shared/switch_list/src/switch_list_internal.h"
 
-static const char switch_list_digits[10] = "0123456789";
-static const char switch_list_hex_digits[16] = "0123456789abcdef";
+enum { SWITCH_LIST_U64_ROOM = sizeof "18446744073709551615", SWITCH_LIST_PAIR_DIGITS = 2, SWITCH_LIST_YEAR_DIGITS = 4 };
+
 static const char switch_list_plain_head[] = "Not switched on yet. This is what then goes out by itself on channel ";
 static const char switch_list_wrong_head[] =
     "Not switched on: the code is not the one of this list, because the list changed or the code is another one. "
@@ -52,23 +55,23 @@ static bool switch_list_emit(switch_list_out *out, const char *bytes, size_t len
     return true;
 }
 
+static bool switch_list_say(switch_list_out *out, const char *words) {
+    return switch_list_emit(out, words, strlen(words));
+}
+
 static bool switch_list_emit_u64(switch_list_out *out, uint64_t value) {
-    char buffer[20];
-    size_t used = 0;
-    do {
-        uint64_t remainder = value % 10u;
-        value /= 10u;
-        used++;
-        buffer[sizeof buffer - used] = switch_list_digits[remainder];
-    } while (value != 0);
-    return switch_list_emit(out, buffer + sizeof buffer - used, used);
+    char room[SWITCH_LIST_U64_ROOM];
+    core_buf_t digits;
+    CORE_BUF_START(&digits, room);
+    core_buf_put_u64(&digits, value);
+    return switch_list_emit(out, room, core_buf_len(&digits));
 }
 
 static bool switch_list_emit_i64(switch_list_out *out, int64_t value) {
     uint64_t magnitude = 0;
     memcpy(&magnitude, &value, sizeof magnitude);
     if (value < 0) {
-        if (!switch_list_emit(out, "-", 1)) return false;
+        if (!switch_list_say(out, "-")) return false;
         magnitude = 0u - magnitude;
     }
     return switch_list_emit_u64(out, magnitude);
@@ -76,23 +79,18 @@ static bool switch_list_emit_i64(switch_list_out *out, int64_t value) {
 
 static bool switch_list_emit_pad(switch_list_out *out, uint32_t value, size_t width) {
     uint32_t scale = 1;
-    for (size_t step = 1; step < width; step++) scale *= 10u;
+    for (size_t step = 1; step < width; step++) scale *= CORE_DECIMAL_BASE;
     while (scale > 1u && value < scale) {
-        if (!switch_list_emit(out, "0", 1)) return false;
-        scale /= 10u;
+        if (!switch_list_say(out, "0")) return false;
+        scale /= CORE_DECIMAL_BASE;
     }
     return switch_list_emit_u64(out, value);
 }
 
 static bool switch_list_emit_hex_id(switch_list_out *out, const uint8_t *bytes) {
-    char pair[2];
-    for (size_t index = 0; index < SWITCH_LIST_ID_BYTES; index++) {
-        uint32_t wide = bytes[index];
-        pair[0] = switch_list_hex_digits[wide >> 4];
-        pair[1] = switch_list_hex_digits[wide & 15u];
-        if (!switch_list_emit(out, pair, 2u)) return false;
-    }
-    return true;
+    char signs[CORE_HEX_SIGNS_OF_BYTE * SWITCH_LIST_ID_BYTES];
+    core_hex_write(signs, bytes, SWITCH_LIST_ID_BYTES);
+    return switch_list_emit(out, signs, sizeof signs);
 }
 
 static size_t switch_list_words_copy(core_str_t text, char *out) {
@@ -112,12 +110,12 @@ static bool switch_list_emit_text(switch_list_out *out, core_str_t text) {
     size_t shown = 0;
     if (text.ptr == NULL || text.len == 0) return true;
     shown = switch_list_words_copy(text, transformed);
-    if (!switch_list_emit(out, ": \"", 3)) return false;
+    if (!switch_list_say(out, ": \"")) return false;
     if (!switch_list_emit(out, transformed, shown)) return false;
     if (shown < text.len) {
-        if (!switch_list_emit(out, " ...", 4)) return false;
+        if (!switch_list_say(out, " ...")) return false;
     }
-    return switch_list_emit(out, "\"", 1);
+    return switch_list_say(out, "\"");
 }
 
 static bool switch_list_emit_kind(switch_list_out *out, uint8_t kind) {
@@ -144,39 +142,39 @@ static bool switch_list_emit_flags(switch_list_out *out, const switch_list_item 
 }
 
 static bool switch_list_emit_date(switch_list_out *out, const post_local_date *local) {
-    if (!switch_list_emit_pad(out, local->year, 4u)) return false;
-    if (!switch_list_emit(out, "-", 1)) return false;
-    if (!switch_list_emit_pad(out, local->month, 2u)) return false;
-    if (!switch_list_emit(out, "-", 1)) return false;
-    return switch_list_emit_pad(out, local->day, 2u);
+    if (!switch_list_emit_pad(out, local->year, SWITCH_LIST_YEAR_DIGITS)) return false;
+    if (!switch_list_say(out, "-")) return false;
+    if (!switch_list_emit_pad(out, local->month, SWITCH_LIST_PAIR_DIGITS)) return false;
+    if (!switch_list_say(out, "-")) return false;
+    return switch_list_emit_pad(out, local->day, SWITCH_LIST_PAIR_DIGITS);
 }
 
 static bool switch_list_emit_time(switch_list_out *out, const post_local_date *local) {
-    if (!switch_list_emit_pad(out, local->hour, 2u)) return false;
-    if (!switch_list_emit(out, ":", 1)) return false;
-    return switch_list_emit_pad(out, local->minute, 2u);
+    if (!switch_list_emit_pad(out, local->hour, SWITCH_LIST_PAIR_DIGITS)) return false;
+    if (!switch_list_say(out, ":")) return false;
+    return switch_list_emit_pad(out, local->minute, SWITCH_LIST_PAIR_DIGITS);
 }
 
 static bool switch_list_emit_when_local(switch_list_out *out, const posting_zone_setting *zone, int64_t due_utc) {
     post_local_date local;
     if (!posting_zone_local_date(zone, due_utc, &local)) return false;
     if (!switch_list_emit_date(out, &local)) return false;
-    if (!switch_list_emit(out, " ", 1)) return false;
+    if (!switch_list_say(out, " ")) return false;
     return switch_list_emit_time(out, &local);
 }
 
 static bool switch_list_emit_when_utc(switch_list_out *out, int64_t due_utc) {
-    if (!switch_list_emit(out, "at ", 3)) return false;
+    if (!switch_list_say(out, "at ")) return false;
     if (!switch_list_emit_i64(out, due_utc)) return false;
-    return switch_list_emit(out, " seconds UTC", 12);
+    return switch_list_say(out, " seconds UTC");
 }
 
 static bool switch_list_emit_when(switch_list_out *out, const switch_list_item *item, const switch_list_ask *ask) {
     const posting_zone_setting *zone = ask->zone;
     const int64_t due_utc = item->due_utc;
     const uint8_t when = switch_list_when(item, ask->now_utc);
-    if (when == SWITCH_LIST_AT_ONCE) return switch_list_emit(out, "at once", 7);
-    if (when == SWITCH_LIST_WHEN_IT_CAN) return switch_list_emit(out, "as soon as it can", 17);
+    if (when == SWITCH_LIST_AT_ONCE) return switch_list_say(out, "at once");
+    if (when == SWITCH_LIST_WHEN_IT_CAN) return switch_list_say(out, "as soon as it can");
     if (zone != NULL && posting_zone_valid(zone)) {
         if (switch_list_emit_when_local(out, zone, due_utc)) return true;
     }
@@ -185,16 +183,16 @@ static bool switch_list_emit_when(switch_list_out *out, const switch_list_item *
 
 static bool switch_list_emit_item_start(switch_list_out *out, const switch_list_item *item, uint32_t ordinal) {
     if (!switch_list_emit_u64(out, ordinal)) return false;
-    if (!switch_list_emit(out, ". post ", 7)) return false;
+    if (!switch_list_say(out, ". post ")) return false;
     if (!switch_list_emit_hex_id(out, item->post_id)) return false;
-    if (!switch_list_emit(out, " revision ", 10)) return false;
+    if (!switch_list_say(out, " revision ")) return false;
     if (!switch_list_emit_u64(out, item->revision)) return false;
-    return switch_list_emit(out, ", ", 2);
+    return switch_list_say(out, ", ");
 }
 
 static bool switch_list_emit_item_body(switch_list_out *out, const switch_list_item *item, const switch_list_ask *ask) {
     if (!switch_list_emit_kind(out, item->kind)) return false;
-    if (!switch_list_emit(out, ", ", 2)) return false;
+    if (!switch_list_say(out, ", ")) return false;
     if (!switch_list_emit_when(out, item, ask)) return false;
     if (item->kind != SWITCH_LIST_DELETION) return switch_list_emit_text(out, item->text);
     return true;
@@ -202,7 +200,7 @@ static bool switch_list_emit_item_body(switch_list_out *out, const switch_list_i
 
 static bool switch_list_emit_item_end(switch_list_out *out, const switch_list_item *item) {
     if (!switch_list_emit_flags(out, item)) return false;
-    return switch_list_emit(out, "\n", 1);
+    return switch_list_say(out, "\n");
 }
 
 static bool switch_list_emit_item(switch_list_out *out, const switch_list_item *item, const switch_list_ask *ask,
@@ -230,18 +228,18 @@ static bool switch_list_emit_head_choice(switch_list_out *out, const switch_list
 static bool switch_list_emit_head_range(switch_list_out *out, const switch_list_sum *sum,
                                         const switch_list_page_view *view) {
     if (!switch_list_emit_u64(out, view->start + 1u)) return false;
-    if (!switch_list_emit(out, " to ", 4)) return false;
+    if (!switch_list_say(out, " to ")) return false;
     if (!switch_list_emit_u64(out, view->start + view->count)) return false;
-    if (!switch_list_emit(out, " of ", 4)) return false;
+    if (!switch_list_say(out, " of ")) return false;
     if (!switch_list_emit_u64(out, sum->count)) return false;
-    return switch_list_emit(out, ":\n", 2);
+    return switch_list_say(out, ":\n");
 }
 
 static bool switch_list_emit_head(switch_list_out *out, const switch_list_ask *ask, const switch_list_sum *sum,
                                   const switch_list_page_view *view) {
     if (!switch_list_emit_head_choice(out, ask)) return false;
     if (!switch_list_emit_u64(out, ask->channel)) return false;
-    if (!switch_list_emit(out, ", ", 2)) return false;
+    if (!switch_list_say(out, ", ")) return false;
     return switch_list_emit_head_range(out, sum, view);
 }
 

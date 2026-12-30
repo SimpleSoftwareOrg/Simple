@@ -7,6 +7,10 @@ c_library(
         "src/posting_zone_calendar.c",
     ],
     headers = ["posting_zone.h"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+    ],
     exported_deps = [
         "//lib/fmt/post:post",
     ],

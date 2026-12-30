@@ -3,6 +3,8 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+#include "lib/base/core/units.h"
+
 static posting_stops_channel *stops_of(posting_stops *stops, uint8_t channel) {
     if (channel == 0 || channel > POSTING_STOPS_CHANNELS) return NULL;
     return &stops->channels[channel - 1u];
@@ -37,8 +39,8 @@ void posting_stops_resume(posting_stops *stops, uint8_t channel, int64_t time_us
 }
 
 static int64_t stops_us(int64_t utc) {
-    if (utc > INT64_MAX / 1000000) return INT64_MAX;
-    return utc < 0 ? 0 : utc * 1000000;
+    if (utc > INT64_MAX / CORE_MICROS_PER_SECOND) return INT64_MAX;
+    return utc < 0 ? 0 : utc * CORE_MICROS_PER_SECOND;
 }
 
 static bool stop_held(const posting_stop *stop, int64_t time_us) {
@@ -46,7 +48,7 @@ static bool stop_held(const posting_stop *stop, int64_t time_us) {
 }
 
 void posting_stops_pause(posting_stops *stops, uint8_t channel, int64_t time_us, uint32_t wait_s) {
-    const int64_t wait_us = (int64_t)wait_s * 1000000;
+    const int64_t wait_us = (int64_t)wait_s * CORE_MICROS_PER_SECOND;
     posting_stops_channel *slot = stops_of(stops, channel);
     if (slot == NULL || time_us < 0 || time_us > INT64_MAX - wait_us) return;
     if (time_us + wait_us > slot->paused_until_us) slot->paused_until_us = time_us + wait_us;
@@ -55,7 +57,7 @@ void posting_stops_pause(posting_stops *stops, uint8_t channel, int64_t time_us,
 uint64_t posting_stops_pause_left_s(const posting_stops *stops, uint8_t channel, int64_t utc) {
     const int64_t time_us = stops_us(utc);
     if (channel == 0 || channel > POSTING_STOPS_CHANNELS || stops->channels[channel - 1u].paused_until_us <= time_us) return 0;
-    return ((uint64_t)(stops->channels[channel - 1u].paused_until_us - time_us) + 999999u) / 1000000u;
+    return ((uint64_t)(stops->channels[channel - 1u].paused_until_us - time_us) + CORE_MICROS_PER_SECOND - 1) / CORE_MICROS_PER_SECOND;
 }
 
 uint8_t posting_stops_at(const posting_stops *stops, uint8_t channel, int64_t utc) {

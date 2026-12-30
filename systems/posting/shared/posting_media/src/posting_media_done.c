@@ -1,6 +1,9 @@
 #include <string.h>
 
+#include "lib/fmt/httpdef/httpdef.h"
 #include "systems/posting/shared/posting_media/posting_media.h"
+
+enum { DONE_RETRY_WAIT_MAX_S = 900 };
 
 static bool flag_not_sent(uint8_t flags) {
     bool not_sent = (flags & POSTING_MEDIA_DONE_FLAG_NOT_SENT) != 0;
@@ -64,17 +67,17 @@ static void classify_limited(const posting_media_done_input *input, posting_medi
         output->wait_s = POSTING_MEDIA_BUSY_WAIT_S;
         return;
     }
-    wait_s = input->retry_after_s < 360 ? 360 : input->retry_after_s;
+    wait_s = input->retry_after_s < POSTING_MEDIA_LIMITED_WAIT_MIN_S ? POSTING_MEDIA_LIMITED_WAIT_MIN_S : input->retry_after_s;
     output->result = POSTING_MEDIA_RESULT_RATE_LIMITED;
     output->wait_s = posting_media_clamp_wait(wait_s);
 }
 
 static void classify_transport(const posting_media_done_input *input, posting_media_done_output *output) {
-    bool is_5xx = input->http_status >= 500 && input->http_status <= 599;
+    bool is_5xx = input->http_status >= HTTP_STATUS_SERVER_ERROR_FIRST && input->http_status <= HTTP_STATUS_LAST;
     if (flag_not_sent(input->flags) && !is_5xx) {
         output->result = POSTING_MEDIA_RESULT_RETRY;
         output->retryable = 1;
-        output->wait_s = posting_media_backoff_s(60, 900, input->retry_count);
+        output->wait_s = posting_media_backoff_s(POSTING_MEDIA_RETRY_WAIT_S, DONE_RETRY_WAIT_MAX_S, input->retry_count);
         return;
     }
     output->result = POSTING_MEDIA_RESULT_UNKNOWN;
@@ -104,7 +107,7 @@ static void classify_key_wait(posting_media_done_output *output) {
 }
 
 static bool was_already_deleted(const posting_media_done_input *input) {
-    return input->operation == POSTING_MEDIA_OP_DELETE && input->http_status == 404u &&
+    return input->operation == POSTING_MEDIA_OP_DELETE && input->http_status == HTTP_STATUS_NOT_FOUND &&
            input->outcome != POSTING_MEDIA_OUTCOME_UNAUTHORIZED && input->outcome != POSTING_MEDIA_OUTCOME_BAD_ANSWER;
 }
 

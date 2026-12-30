@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 #include "systems/posting/shared/posting_pictures/posting_pictures.h"
 
@@ -24,17 +25,16 @@ static bool pictures_name_valid(const posting_pictures_image *image) {
 
 static bool pictures_printable(core_str_t address) {
     for (size_t index = 0; index < address.len; index++) {
-        unsigned char letter = (unsigned char)address.ptr[index];
-        if (letter < 0x21u || letter > 0x7Eu) return false;
+        if (!core_ascii_visible((unsigned char)address.ptr[index])) return false;
     }
     return true;
 }
 
 bool posting_pictures_address_valid(core_str_t address, size_t max_bytes) {
-    static const char prefix[] = "https://";
-    if (address.ptr == NULL || address.len < 9u || address.len > max_bytes) return false;
-    if (memcmp(address.ptr, prefix, sizeof prefix - 1u) != 0) return false;
-    if (address.ptr[8] == '/' || address.ptr[8] == '?' || address.ptr[8] == '#') return false;
+    const core_str_t scheme = core_str_from_cstr("https://");
+    if (address.ptr == NULL || address.len <= scheme.len || address.len > max_bytes) return false;
+    if (!core_str_starts_with(address, scheme)) return false;
+    if (address.ptr[scheme.len] == '/' || address.ptr[scheme.len] == '?' || address.ptr[scheme.len] == '#') return false;
     return pictures_printable(address);
 }
 
