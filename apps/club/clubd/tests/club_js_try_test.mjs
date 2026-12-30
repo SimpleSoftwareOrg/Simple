@@ -18,7 +18,7 @@ async function open(at, given = {}) {
     seen.place = to.replace("https://club.example.org", "");
     seen.urls.push([how, to]);
   };
-  const file = source.replaceAll("innerHeight", "globalThis.tryScreen.high");
+  const file = source.replaceAll("innerHeight", "globalThis.tryScreen.high").replaceAll("innerWidth", "390");
   let part = null;
   const loadTry = () => (part ??= import(`data:text/javascript,${encodeURIComponent(`${FROM_TEST}${file}\n//${++loaded}`)}`));
   globalThis.tryScreen = screen;
@@ -27,6 +27,7 @@ async function open(at, given = {}) {
   const addEventListener = (name, heard) => name === "popstate" && (seen.back = heard);
   const loadForm = async () => ({ fill: async (action, tools) => (seen.filled = action, tools.look("/nights")) });
   const fetch = async (target) => {
+    if (target === "/press") return okResponse(200, JSON.stringify(given.press));
     const asked = new URLSearchParams(String(target).slice(String(target).indexOf("?"))).get("at");
     seen.looks.push(String(target));
     if (seen.status !== 200) return okResponse(seen.status, "");
@@ -136,10 +137,44 @@ async function aPressOnTheStripLeadsOutOfIt() {
   assert.equal(page.seen.place, "/nights");
 }
 
+async function endedByAPress(tap) {
+  const form = fs.readFileSync(path.join(import.meta.dirname, "..", "page", "form.js"), "utf8");
+  const loadForm = () => import(`data:text/javascript,${encodeURIComponent(`${form}\n//${++loaded}`)}`);
+  const page = await open("/nights?try=3", { loadForm, press: { outcome: "done", words: "Done." } });
+  page.marks.push(4);
+  page.every[0].callback();
+  await page.flush(30);
+  await page.does(tap, { number: 3 });
+  assert.equal(page.at(), "/nights");
+  return page;
+}
+
+async function whatWasDoneStaysToRead() {
+  for (const [tap, words] of [["screens.keep", "Kept. Everybody sees it now."], ["screens.drop", "Discarded. You see what everybody has now."]]) {
+    const page = await endedByAPress(tap);
+    const looks = page.seen.looks.length;
+    page.marks.push(5);
+    page.every[0].callback();
+    await page.flush(30);
+    assert.equal(page.seen.looks.length, looks + 1);
+    assert.equal(page.words(), words);
+    await page.does("_go", { to: "/bar" });
+    assert.equal(page.words(), "");
+    const closed = await endedByAPress(tap);
+    closed.clickNotice();
+    assert.equal(closed.words(), "");
+    const back = await endedByAPress(tap);
+    await back.popped("/shifts");
+    assert.equal(back.words(), "");
+  }
+}
+
 const PARTS = [
-  { id: "root", component: "Column", children: ["_scroll", "_try__list", "_try", "_menu"] },
+  { id: "root", component: "Column", children: ["_scroll", "_try", "_menu"] },
+  { id: "_try", component: "Card", child: "_try__in" },
   { id: "_try__list", component: "Column", children: ["_try__lines"] },
   { id: "_try__lines", component: "List" },
+  { id: "_try__why", component: "Text", text: "Why: ".padEnd(400, "nights ") },
 ];
 
 const told = (page) => page.parsedLines().map(({ updateDataModel: data, updateComponents: parts }) => (data ? [data.path, data.value] : parts.components));
@@ -166,17 +201,18 @@ async function theListOpensAndALowScreenHidesTheRest() {
 
 async function anOpenListNeverPushesTheStripOut() {
   const page = await open("/nights?try=3", { components: PARTS });
-  const [root, list, lines] = PARTS;
-  const grown = [{ ...list, weight: 1 }, { ...lines, weight: 1 }];
+  const [root, card, list, lines] = PARTS;
+  const whole = PARTS.slice(0, -1);
+  const grown = [{ ...card, weight: 2 }, { ...list, weight: 1 }, { ...lines, weight: 1 }];
   await page.does("_try", { open: false });
   assert.deepEqual(told(page), [["/try/open", true]]);
-  assert.deepEqual(await high(page, 640), [[root, ...grown]]);
-  assert.deepEqual(await high(page, 420), [[{ ...root, children: ["_try__list", "_try", "_menu"] }, ...grown]]);
+  assert.deepEqual(await high(page, 600), [[root, ...grown]]);
+  assert.deepEqual(await high(page, 420), [[{ ...root, children: ["_try", "_menu"] }, ...grown]]);
   page.seen.extra = { components: PARTS };
   await page.does("_go", { to: "/nights?try=3.before", turn: true });
-  assert.deepEqual(told(page).slice(-2), [PARTS, [{ ...root, children: ["_try__list", "_try", "_menu"] }, ...grown]]);
+  assert.deepEqual(told(page).slice(-2), [PARTS, [{ ...root, children: ["_try", "_menu"] }, ...grown]]);
   await page.does("_try", { open: true });
-  assert.deepEqual(told(page), [["/try/open", false], ["/try/all", false], PARTS]);
+  assert.deepEqual(told(page), [["/try/open", false], ["/try/all", false], whole]);
 }
 
 async function aLostFileCostsOnlyThePlace() {
@@ -195,7 +231,8 @@ await aTurnKeepsThePlace();
 await theOpenPageSaysWhichSideAnEarlierPageShows();
 await onlyAnAnswerEndsTheMode();
 await aPressOnTheStripLeadsOutOfIt();
+await whatWasDoneStaysToRead();
 await theListOpensAndALowScreenHidesTheRest();
 await anOpenListNeverPushesTheStripOut();
 await aLostFileCostsOnlyThePlace();
-console.log("club_js_try_test: all 10 checks passed");
+console.log("club_js_try_test: all 11 checks passed");

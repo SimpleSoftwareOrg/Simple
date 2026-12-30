@@ -17,7 +17,7 @@ function asked(card) {
     const no = element("button", String(card.no ?? "Not now"));
     const yes = element("button", String(card.yes ?? "Yes"));
     const lines = [...(card.lines ?? []), ...(card.more ?? [])].map((line) => element("p", String(line)));
-    const box = element("dialog", "", [element("h2", String(card.title ?? "")), ...lines, no, yes]);
+    const box = element("dialog", "", [element("h2", String(card.title ?? "")), element("div", "", lines), no, yes]);
     const end = (answer) => {
       box.remove();
       resolve(answer);
@@ -72,7 +72,8 @@ export async function fill(action, tools) {
     const ended = data.outcome === "done" ? ENDED[pressed(action).tap] : undefined;
     if (data.outcome === "done") await tools.look(ended ? tools.here.at.replace(/[?,]try=[\w.]+$/, "") : undefined);
     if (data.status === 401) tools.over(data.status);
-    else if ((ended ?? data.words) && data.outcome !== "closed") tools.say("refused", String(ended ?? data.words).slice(0, 400), "OK", () => tools.say("refused", ""));
+    else if (ended) tools.noted("left", ended);
+    else if (data.words && data.outcome !== "closed") tools.noted("refused", String(data.words).slice(0, 400));
   } finally {
     busy = false;
   }

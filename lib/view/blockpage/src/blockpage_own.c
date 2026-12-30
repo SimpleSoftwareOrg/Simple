@@ -19,7 +19,7 @@ static const char own_who[] =
     ",{'id':'_who','component':'Text','variant':'caption','juiTone':'quiet','juiVerbatim':true,'text':{'@path':'/_/who'}}";
 
 static const char own_wide_try[] =
-    ",{'id':'root','component':'Column','children':['_try','_try__list','_wide']},{'id':'_wide','component':'Row','weight':1";
+    ",{'id':'root','component':'Column','children':['_try','_wide']},{'id':'_wide','component':'Row','weight':1";
 
 static uint32_t own_spare(const blockpage *build, uint32_t most) {
     uint32_t room = build->page.wide;
@@ -43,7 +43,7 @@ static void own_root(blockpage_work *work, uint32_t most) {
     } else {
         frame_put(out, ",{'id':'root','component':'Column','children':[", own_none);
         frame_put(out, edges ? "'_scroll'" : "'_middle'", own_none);
-        if (tries) frame_put(out, ",'_try__list','_try'", own_none);
+        if (tries) frame_put(out, ",'_try'", own_none);
         if (blockpage_has_menu(build)) frame_put(out, ",'_menu'", own_none);
         if (build->has_body && build->body_foot) frame_put(out, ",'c_foot'", own_none);
         frame_put(out, "]}", own_none);

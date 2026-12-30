@@ -43,7 +43,7 @@ async function run(answers, presses, action = ACTION) {
       return typeof answer === "number" ? { status: answer, text: "" } : { status: 200, text: JSON.stringify(answer) };
     },
     feed: async (lines) => seen.fed.push(...lines.map((line) => JSON.parse(line).updateDataModel)),
-    say: (kind, words) => seen.said.push(words),
+    noted: (kind, words) => seen.said.push(kind === "left" ? `stays: ${words}` : words),
     look: async (at) => (seen.at = at, seen.looks++), over: (status) => (seen.over = status), hex: () => "cd", here: { me: "7", at: "/shifts?after=b7.120,try=12.before" },
   });
   return seen;
@@ -82,11 +82,11 @@ const kept = await run([ASK, { outcome: "done" }], ["yes"], keep("screens.keep.1
 assert.deepEqual(kept.sent[0], { tap: "screens.keep", fields: { number: "12" }, number: "cd", who: "7" });
 assert.equal(kept.looks, 1);
 assert.equal(kept.at, "/shifts?after=b7.120");
-assert.deepEqual(kept.said, ["Kept. Everybody sees it now."]);
+assert.deepEqual(kept.said, ["stays: Kept. Everybody sees it now."]);
 
 const strip = (name) => ({ name, surfaceId: "p1", sourceComponentId: "_try__drop", context: { number: 12 } });
 const dropped = await run([ASK, { outcome: "done", words: "Done." }], ["yes"], strip("screens.drop"));
 assert.equal(dropped.at, "/shifts?after=b7.120");
-assert.deepEqual(dropped.said, ["Discarded. You see what everybody has now."]);
+assert.deepEqual(dropped.said, ["stays: Discarded. You see what everybody has now."]);
 assert.equal((await run([ASK, { outcome: "closed" }], ["no"], strip("screens.drop"))).looks, 0);
 for (const press of ["screens.keep", "keep.12", "screens.keep.12.3", ""]) assert.deepEqual((await run([], [], keep(press))).sent, []);

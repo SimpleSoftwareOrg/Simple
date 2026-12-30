@@ -61,8 +61,8 @@ static const char *keep_by_claude(const char *more) {
 
 static void t_an_owner_is_asked_before_a_new_page_is_kept(ctest_t *test) {
     CHECK(test, keep_asked());
-    CHECK(test, page_kit_says("\"title\":\"Keep for everybody?\",\"lines\":[\"Number: 1\"]"));
-    CHECK(test, page_kit_says("\"more\":[\"Try 1 of the page to_order is new.\",\"Everybody on the list may open it and sees it so at once.\","
+    CHECK(test, page_kit_says("\"title\":\"Keep for everybody?\",\"lines\":[]"));
+    CHECK(test, page_kit_says("\"more\":[\"The page \\\"To order\\\" is new.\",\"Everybody on the list may open it and sees it so at once.\","
                               "\"Why: One list to order from\"]"));
     CHECK(test, keep_nothing_stands());
 }

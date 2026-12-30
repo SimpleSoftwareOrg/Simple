@@ -143,7 +143,7 @@ static const char *strip_lonely(const strip_work *work) {
 static const char *strip_elsewhere(const strip_work *work) {
     bool leads = work->strip->way_count > 0;
     if (work->found != NULL && work->found->menu != SCREENDIFF_SAME) {
-        return leads ? "On this page only the menu differs. More differs on:" : "On this page only the menu differs.";
+        return leads ? "On this page only the menu differs. See the change on:" : "On this page only the menu differs.";
     }
     return leads ? "Nothing differs on this page. It differs on:" : "Nothing differs on this page.";
 }

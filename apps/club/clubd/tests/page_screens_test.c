@@ -40,7 +40,7 @@ static void t_a_try_is_shown_to_owners_with_a_line_and_to_nobody_else(ctest_t *t
 static void t_a_new_page_with_a_new_block_opens_at_its_address(ctest_t *test) {
     static const page_screens_look_case looks[] = {
         {"/own/overview?try=2", "page01", "Short nights as a list", "There is no such page"},
-        {"/own/overview?try=2", "page01", "This page is new.", "There is no such page"},
+        {"/own/overview?try=2", "page01", "A new page, \\\"Overview\\\", at /own/overview", "There is no such page"},
         {"/own/overview?try=2", "page01", "\"name\":\"screens.keep\",\"context\":{\"number\":\"2\"}", "There is no such page"},
         {"/own/overview?try=2", "page01", "Overview", "There is no such page"},
         {"/own/overview?try=2", "page02", "There is no such page for you.", "Short nights"},

@@ -70,7 +70,11 @@ static void menu_cut(char *text, const char *first, const char *last) {
 }
 
 static void menu_unmarked(char kept[MENU_LOOKS][PAGE_KIT_REPLY_BYTES]) {
-    for (size_t index = 0; index < MENU_LOOKS; index++) menu_cut(kept[index], ",\"badge\":\"\u2022\",\"@accessibility\":{\"label\":\"", ", changed\"}");
+    for (size_t index = 0; index < MENU_LOOKS; index++) {
+        char *strip = strstr(kept[index], "{\"id\":\"_try");
+        if (strip != NULL) strip[0] = '\0';
+        menu_cut(kept[index], ",\"badge\":\"\u2022\",\"@accessibility\":{\"label\":\"", ", changed\"}");
+    }
 }
 
 static void menu_all(ctest_t *test, const menu_ask asks[MENU_LOOKS], char kept[MENU_LOOKS][PAGE_KIT_REPLY_BYTES]) {

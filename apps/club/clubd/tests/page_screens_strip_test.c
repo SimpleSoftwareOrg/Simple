@@ -19,7 +19,7 @@ static bool strip_tried(const char *document) {
 
 static void t_the_list_is_worked_out_from_the_two_documents(ctest_t *test) {
     static const page_screens_look_case looks[] = {
-        {"/shifts?try=1", "page01", "{\"text\":\"Title: \\\"Working times\\\", before \\\"My shifts\\\"\"}", "could not be worked out"},
+        {"/shifts?try=1", "page01", "{\"text\":\"The page is called \\\"Working times\\\", before \\\"My shifts\\\".\"}", "could not be worked out"},
         {"/shifts?try=1", "page01", "\"text\":\"Why: A test\"", "\"text\":\"A test\""},
         {"/shifts?try=1", "page01", "Earlier nights \u00b7 New", "\"_try__here\""},
         {"/shifts?try=1", "page01", "\"label\":\"Working times, changed\"", "\"label\":\"Nights, changed\""},
@@ -34,7 +34,7 @@ static void t_before_is_what_stands_in_the_page_and_in_the_menu(ctest_t *test) {
     static const page_screens_look_case looks[] = {
         {"/shifts?try=1.before", "page01", "Trying: you see what everybody has now", "\"label\":\"Working times\""},
         {"/shifts?try=1.before", "page01", "\"label\":\"My shifts\"", ", changed\""},
-        {"/shifts?try=1.before", "page01", "\"title\":\"My shifts\"", "Earlier nights"},
+        {"/shifts?try=1.before", "page01", "\"title\":\"My shifts\"", "### Earlier nights"},
         {"/shifts?try=1.before", "page01", "\"name\":\"screens.keep\"", "\u00b7 New"},
         {"/nights?try=1.before", "page01", "\"label\":\"My shifts\"", "\"label\":\"Working times\""},
         {"/nights?try=1.before", "page01", "\"to\":\"/shifts?try=1.before\"}", "\"to\":\"/shifts?try=1\"}"},
@@ -46,7 +46,7 @@ static void t_before_is_what_stands_in_the_page_and_in_the_menu(ctest_t *test) {
 
 static void t_another_page_says_where_it_differs(ctest_t *test) {
     static const page_screens_look_case looks[] = {
-        {"/nights?try=1", "page01", "On this page only the menu differs. More differs on:", "Nothing differs"},
+        {"/nights?try=1", "page01", "On this page only the menu differs. See the change on:", "Nothing differs"},
         {"/nights?try=1", "page01", "\"context\":{\"to\":\"/shifts?try=1\"}", "\u00b7 New"},
         {"/nights?try=2", "page01", "Earlier nights \u00b7 Changed", "\"_try__here\""},
         {"/shifts?try=2", "page01", "Nothing differs on this page. It differs on:", "\u00b7 Changed"},
@@ -65,7 +65,7 @@ static void t_an_older_number_cannot_be_kept_and_the_way_out_is_said(ctest_t *te
     static const page_screens_look_case looks[] = {
         {"/shifts?try=1", "page01", "Somebody has changed this page since. Ask Claude to make the try again.", "\"screens.keep\""},
         {"/shifts?try=1", "page01", "\"name\":\"screens.drop\",\"context\":{\"number\":\"1\"}", "\"ended\""},
-        {"/shifts?try=1", "page01", "{\"text\":\"Title: \\\"Working times\\\", before \\\"Later\\\"\"}", "before \\\"My shifts\\\""},
+        {"/shifts?try=1", "page01", "{\"text\":\"The page is called \\\"Working times\\\", before \\\"Later\\\".\"}", "before \\\"My shifts\\\""},
         {"/shifts?try=1", "page01", "\"_try__before\"", "\"_try__keep\""},
     };
     CHECK(test, page_screens_start() && strip_tried(strip_shifts) && strip_tried(strip_later) && page_screens_keep(2));
@@ -125,7 +125,8 @@ static bool strip_drop_asked(const char *token) {
 static void t_an_owner_throws_a_try_away_after_one_question(ctest_t *test) {
     CHECK(test, page_screens_start() && strip_tried(strip_shifts));
     CHECK_EQ_STR(test, strip_drop_asked("page01") ? "asked" : page_kit_reply, "asked");
-    CHECK(test, page_kit_says("\"Try 1 of the page shifts goes away for good. What everybody sees now stays as it is.\",\"Why: A test\""));
+    CHECK(test, page_kit_says("\"lines\":[],\"more\":[\"This try of the page \\\"Working times\\\" goes away for good. What everybody sees now stays as it is.\","
+                              "\"Why: A test\"]"));
     CHECK(test, strip_waits(1));
     page_ask_pass(PAGE_ASK_WAIT_MS);
     CHECK_EQ_U64(test, page_ask_yes(page_ask_number, "page01"), 200);

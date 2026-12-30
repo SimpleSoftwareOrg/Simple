@@ -194,7 +194,8 @@ function say(kind, words, label, press, low) {
 }
 
 const fail = (kind, words) => say(kind, words, "Load again", reload);
-const calm = () => say("refused", "");
+const noted = (kind, words) => say(kind, words, "OK", () => say(kind, ""));
+const hush = (kind) => notes[kind]?.label === "OK" && say(kind, "");
 const bar = (on) => byId("stage").classList.toggle("busy", on);
 const pressed = (stay) => notes[ORDER.find((kind) => notes[kind])].press(stay);
 
@@ -274,7 +275,7 @@ function learn(head) {
     else continue;
     keep(one.number, note);
   }
-  if (notes.refused?.label === "OK" && [...all.values()].every((note) => note.o)) calm();
+  if ([...all.values()].every((note) => note.o)) hush("refused");
 }
 
 function tell() {
@@ -299,7 +300,7 @@ function tell() {
       tell();
     });
   }
-  if (notes.refused?.label === "OK") calm();
+  hush("refused");
   const here = !there && note.s && [undefined, "unknown"].includes(note.o);
   const words = `${name}${here ? UNSURE_HERE : note.w ?? UNSURE}${due.length > 1 ? ` (1 of ${due.length})` : ""}`;
   return say("was", words, there ? "Open" : ({ done: "Show", not_done: "Load again" }[note.o] ?? "OK"), (stay) => {
@@ -454,7 +455,7 @@ function named(page) {
 
 function untry(words) {
   for (const page of [goal, ...pages]) page.at = untried(page.at);
-  say("left", words, "OK", () => say("left", ""));
+  noted("left", words);
 }
 
 async function take(text, sent, began, tag) {
@@ -476,7 +477,7 @@ async function take(text, sent, began, tag) {
 
 function later(wait) {
   clearTimeout(retry);
-  retry = setTimeout(() => (document.hidden ? null : look()), wait);
+  retry = setTimeout(() => document.hidden || look(), wait);
 }
 
 function away(words) {
@@ -575,6 +576,7 @@ function carried(at) {
 
 function go(text, tag, turn) {
   const at = carried(String(text).split("#")[0]);
+  hush("left");
   if (!known(at) || (asking && goal.at === at)) return;
   if (top() && !top().stamp) location.assign(at);
   else if (top()?.at === at) look({ at }, tag);
@@ -583,6 +585,7 @@ function go(text, tag, turn) {
 }
 
 function goBack(to, tag) {
+  hush("left");
   const from = history.state?.from;
   const below = pages.at(-2);
   if (leaving) return;
@@ -599,6 +602,7 @@ function came() {
   const tag = behind;
   leaving = false;
   behind = null;
+  hush("left");
   if (top() && !top().stamp) return;
   place(at);
   if (top()?.at !== at && pages.at(-2)?.at === at) reveal(false, tag);
@@ -668,7 +672,7 @@ async function press(sent, tag, { named, kind }) {
   if (notes.cannot) return;
   const here = top();
   if (busy) {
-    say("refused", BUSY, "OK", calm);
+    noted("refused", BUSY);
     return release(here, tag);
   }
   const note = { t: Date.now(), m: here.me ?? me ?? "", p: here.at, n: String((named === true ? here.title : kind) ?? "").slice(0, 80), s: sent.tap === HARMLESS ? sent.thing : "" };
@@ -690,7 +694,7 @@ async function press(sent, tag, { named, kind }) {
   const words = shut ? NO_BUTTON : String(data?.words ?? "").slice(0, 200);
   if (["done", "refused", "waits", "not_done"].includes(end)) keep(sent.number, Object.assign(note, { o: end, w: words }));
   else if ([401, 429].includes(status)) refused(status);
-  else if (!end && words) say("refused", words, "OK", calm);
+  else if (!end && words) noted("refused", words);
   let told = false;
   if (end === "done") {
     for (const [number, old] of mine()) if (note.s && old.s === note.s && (!old.o || old.o === "unknown")) forget(number);
@@ -703,7 +707,7 @@ async function press(sent, tag, { named, kind }) {
 
 async function filled(action) {
   const { fill } = await import("./form.js");
-  fill(action, { request, feed, say, hex, over: refused, here: top(), look: (at = goal.at) => look({ at }) });
+  fill(action, { request, feed, noted, hex, over: refused, here: top(), look: (at = goal.at) => look({ at }) });
 }
 
 function acted({ action, error }) {

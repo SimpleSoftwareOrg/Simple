@@ -36,10 +36,10 @@ static bool strip_plain(const blockpage_kit *kit, const char *part) {
 static void t_it_stands_above_the_bar_and_at_the_top_of_a_wide_page(ctest_t *test) {
     blockpage_kit *kit = strip_page(390);
     CHECK(test, blockpage_kit_write(kit));
-    CHECK_EQ_STR(test, blockpage_kit_children(kit, "root"), "_scroll _try__list _try _menu");
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "root"), "_scroll _try _menu");
     kit = strip_page(1280);
     CHECK(test, blockpage_kit_write(kit));
-    CHECK_EQ_STR(test, blockpage_kit_children(kit, "root"), "_try _try__list _wide");
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "root"), "_try _wide");
     CHECK_EQ_STR(test, blockpage_kit_children(kit, "_wide"), "_side _middle");
 }
 
@@ -57,12 +57,12 @@ static void t_the_width_gives_one_row_or_two_or_more(ctest_t *test) {
         uint32_t changes;
         const char *rows;
         const char *first;
-    } forms[] = {{1280, 3, "_try__one _try__more", "_try__left _try__ends"},
-                 {600, 12, "_try__one _try__more", "_try__left _try__ends"},
-                 {599, 12, "_try__one _try__more _try__two", "_try__says _try__ends"},
-                 {380, 9, "_try__one _try__more _try__two", "_try__says _try__ends"},
-                 {419, 10, "_try__one _try__more _try__pick _try__two", "_try__says _try__what"},
-                 {360, 3, "_try__one _try__more _try__pick _try__two", "_try__says _try__what"}};
+    } forms[] = {{1280, 3, "_try__one _try__more _try__list", "_try__left _try__ends"},
+                 {600, 12, "_try__one _try__more _try__list", "_try__left _try__ends"},
+                 {599, 12, "_try__list _try__one _try__more _try__two", "_try__says _try__ends"},
+                 {380, 99, "_try__list _try__one _try__more _try__two", "_try__says _try__ends"},
+                 {419, 100, "_try__list _try__one _try__more _try__pick _try__two", "_try__says _try__what"},
+                 {360, 3, "_try__list _try__one _try__more _try__pick _try__two", "_try__says _try__what"}};
     for (size_t index = 0; index < sizeof forms / sizeof *forms; index++) {
         blockpage_kit *kit = strip_page(forms[index].wide);
         strip_told.changes = forms[index].changes;
@@ -109,19 +109,13 @@ static void t_the_list_is_plain_text(ctest_t *test) {
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/try/0/text"), "Title: \"All ${loans}\", before \"Loans\"");
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/try/1/text"), "\"Loans\" stands higher.");
     CHECK(test, blockpage_kit_at(kit, "_/try/2") == NULL);
-    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_try__list"), "_try__rule _try__lines _try__why");
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_try__list"), "_try__lines _try__why _try__rule");
     CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_try__why", "text"), strip_told.reason));
     CHECK(test, strip_plain(kit, "_try__why"));
     CHECK(test, strip_plain(kit, "_try__row"));
-    CHECK(test, json_obj_get(blockpage_kit_part(kit, "_try__lines"), strip_str("weight")) == NULL);
-}
-
-static void t_a_long_list_scrolls(ctest_t *test) {
-    blockpage_kit *kit = strip_page(390);
-    strip_told.line_count = STRIP_LINES;
+    kit = strip_page(1280);
     CHECK(test, blockpage_kit_write(kit));
-    CHECK(test, json_obj_get(blockpage_kit_part(kit, "_try__lines"), strip_str("weight")) != NULL);
-    CHECK(test, json_obj_get(blockpage_kit_part(kit, "_try__list"), strip_str("weight")) != NULL);
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_try__list"), "_try__rule _try__lines");
 }
 
 static void t_the_count_is_said_and_none_is_no_zero(ctest_t *test) {
@@ -197,7 +191,6 @@ CTEST_SUITE("blockpage_strip", {"it_stands_above_the_bar_and_at_the_top_of_a_wid
             {"it_says_which_side_is_shown", t_it_says_which_side_is_shown},
             {"only_what_may_be_pressed_is_drawn", t_only_what_may_be_pressed_is_drawn},
             {"the_list_is_plain_text", t_the_list_is_plain_text},
-            {"a_long_list_scrolls", t_a_long_list_scrolls},
             {"the_count_is_said_and_none_is_no_zero", t_the_count_is_said_and_none_is_no_zero},
             {"the_pages_where_it_differs_are_links", t_the_pages_where_it_differs_are_links},
             {"a_changed_entry_keeps_its_name_and_its_count", t_a_changed_entry_keeps_its_name_and_its_count},
