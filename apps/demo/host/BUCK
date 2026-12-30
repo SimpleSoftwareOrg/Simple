@@ -63,6 +63,7 @@ c_test(
         ":rooms",
         "//apps/demo/file:demo_a_so_bytes",
         "//lib/drv/rootsetup:rootsetup",
+        "//lib/io/posix_own:posix_own",
     ],
 )
 

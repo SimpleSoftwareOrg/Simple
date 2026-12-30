@@ -51,6 +51,9 @@ static void give_back(rootload_next *next, uint8_t which) {
     if (next->host->pages != NULL && given_back(next->host->pages, which) && page_given) next->used[which] = false;
 }
 
+static const char UNSEARCHED[] = "the memory of the program could not be searched";
+static const char UNOPENED[] = "the program did not open its memory before it closed it to others";
+
 static bool begin_search(rootload_next *next, const pdl_file *file) {
     pdl_span span;
     pdl_parts parts;
@@ -72,7 +75,7 @@ static bool begin_leave(rootload_next *next, uint8_t which) {
 
 static rootload_left stay(rootload_next *next, pown_result result) {
     if (result == POWN_FOUND) rootload_tell_left(next->host->program, rootload_name_of(next, next->search.where), next->search.where);
-    else rootload_tell_left(next->host->program, "could not be searched", 0);
+    else rootload_tell_refusal(next->host->program, core_str_from_cstr("the application file before stays loaded: "), pown_opened() ? UNSEARCHED : UNOPENED);
     return ROOTLOAD_STUCK;
 }
 

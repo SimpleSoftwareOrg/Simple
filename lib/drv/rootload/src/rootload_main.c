@@ -1,7 +1,9 @@
 #include <stddef.h>
+#include <sys/prctl.h>
 
 #include "lib/drv/rootload/src/rootload_internal.h"
 #include "lib/drv/rootsetup/rootsetup.h"
+#include "lib/io/posix_own/posix_own.h"
 
 enum { FLAG_WORDS = 2 };
 
@@ -10,6 +12,15 @@ static rootload_next next_one;
 static int32_t refuse(const char *program, const char *sentence, int32_t code) {
     rootload_tell_refusal(program, (core_str_t){NULL, 0}, sentence);
     return code;
+}
+
+static bool memory_closed(void) {
+    return prctl(PR_SET_DUMPABLE, 0UL, 0UL, 0UL, 0UL) == 0;
+}
+
+static void close_memory(const char *program) {
+    if (!pown_open()) (void)refuse(program, "the program cannot look at its own memory, an application that was exchanged will stay loaded", ROOT_EXIT_FAILED);
+    if (!memory_closed()) (void)refuse(program, "the system can still write this server's memory to a core file", ROOT_EXIT_FAILED);
 }
 
 static const char *take_folder(int32_t *count, char **words) {

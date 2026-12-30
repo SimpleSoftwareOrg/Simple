@@ -9,7 +9,15 @@
 
 enum { LINKS_OF_ONE_THREAD = 3 };
 
+typedef struct own_files {
+    int32_t memory;
+    int32_t marks;
+    int32_t unmark;
+    pid_t program;
+} own_files;
+
 static ucontext_t registers;
+static own_files files;
 
 bool pown_sys_registers(void) {
     return getcontext(&registers) == 0;
@@ -35,28 +43,43 @@ bool pown_sys_maps(char *text, size_t room, size_t *length) {
 
 bool pown_sys_unmark(void) {
     static const char SINCE_NOW[] = "4";
-    const int32_t file = open("/proc/self/clear_refs", O_WRONLY | O_CLOEXEC);
-    bool written;
-    if (file < 0) return false;
-    written = write(file, SINCE_NOW, sizeof SINCE_NOW - 1u) == (ssize_t)(sizeof SINCE_NOW - 1u);
-    (void)close(file);
-    return written;
+    return pown_opened() && files.unmark >= 0 && write(files.unmark, SINCE_NOW, sizeof SINCE_NOW - 1u) == (ssize_t)(sizeof SINCE_NOW - 1u);
 }
 
-bool pown_sys_open(pown_reader *reader) {
-    reader->memory = open("/proc/self/mem", O_RDONLY | O_CLOEXEC);
-    reader->marks = open("/proc/self/pagemap", O_RDONLY | O_CLOEXEC);
-    if (reader->memory >= 0 && reader->marks >= 0) return sysconf(_SC_PAGESIZE) == POWN_PAGE;
+static void close_one(int32_t file) {
+    if (file >= 0) (void)close(file);
+}
+
+bool pown_opened(void) {
+    return files.program != 0 && files.program == getpid();
+}
+
+bool pown_open(void) {
+    own_files next = {.program = getpid()};
+    if (pown_opened()) return true;
+    next.memory = open("/proc/self/mem", O_RDONLY | O_CLOEXEC);
+    next.marks = open("/proc/self/pagemap", O_RDONLY | O_CLOEXEC);
+    next.unmark = open("/proc/self/clear_refs", O_WRONLY | O_CLOEXEC);
+    if (next.memory >= 0 && next.marks >= 0 && sysconf(_SC_PAGESIZE) == POWN_PAGE) {
+        files = next;
+        return true;
+    }
+    close_one(next.memory);
+    close_one(next.marks);
+    close_one(next.unmark);
     return false;
 }
 
-void pown_sys_close(const pown_reader *reader) {
-    if (reader->memory >= 0) (void)close(reader->memory);
-    if (reader->marks >= 0) (void)close(reader->marks);
+static bool read_all(int32_t file, uint64_t offset, void *into, size_t size) {
+    return pread(file, into, size, (off_t)offset) == (ssize_t)size;
 }
 
-bool pown_sys_read(int32_t file, uint64_t offset, void *into, size_t size) {
-    return pread(file, into, size, (off_t)offset) == (ssize_t)size;
+bool pown_sys_read_memory(uint64_t offset, void *into, size_t size) {
+    return read_all(files.memory, offset, into, size);
+}
+
+bool pown_sys_read_marks(uint64_t offset, void *into, size_t size) {
+    return read_all(files.marks, offset, into, size);
 }
 
 bool pown_give_back(void *pages, size_t size) {

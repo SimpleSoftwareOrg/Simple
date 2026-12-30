@@ -6,6 +6,9 @@ can still go there. `pown_search.file` is the file, `parts` are the pieces of it
 `pown_begin(search)` starts it, `pown_turn(search)` does one piece of at most `POWN_TURN_PAGES` pages. `POWN_GOING` means go on, `POWN_FOUND` gives the
 place in `where`, `POWN_NOTHING` means there is none, `POWN_FAILED` that nobody can tell: treat it like a find.
 
+- `pown_open()` comes first, once, at the start of the program: it opens `/proc/self/mem`, `pagemap` and `clear_refs` and keeps them. It must come
+  before the program sets `PR_SET_DUMPABLE` to 0: after that these files belong to root and nothing opens them, but the open ones go on working. The
+  open files belong to one process; a child must call it again. Without it (`pown_opened()` says so) every search is `POWN_FAILED`.
 - The program goes on between the pieces. The kernel marks each page that is written after `pown_begin` (`/proc/self/clear_refs`), and the last turn
   reads all of those again in one step, so no address can move behind the search. A kernel without these marks gets one turn that reads all.
 - It reads through `/proc/self/mem`, and only pages that were ever touched (`/proc/self/pagemap`), so empty rooms cost nothing.

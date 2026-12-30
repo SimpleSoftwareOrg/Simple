@@ -1,6 +1,9 @@
 #define _GNU_SOURCE
 #include <string.h>
 #include <sys/mman.h>
+#include <sys/prctl.h>
+#include <sys/wait.h>
+#include <unistd.h>
 
 #include "ctest/ctest.h"
 #include "lib/io/posix_own/posix_own.h"
@@ -20,7 +23,7 @@ static unsigned char *memory_of(size_t bytes) {
     return memory == MAP_FAILED ? NULL : memory;
 }
 
-static bool begins(void) {
+static bool filled(void) {
     uintptr_t start;
     if (file == NULL) file = memory_of(FILE_BYTES);
     if (file == NULL) return false;
@@ -30,7 +33,11 @@ static bool begins(void) {
     search.parts[0] = (pown_span){start + HEAD_BYTES, start + PAGE};
     search.parts[1] = (pown_span){start + PAGE, start + FILE_BYTES};
     search.part_count = 2;
-    return pown_begin(&search) == POWN_GOING;
+    return true;
+}
+
+static bool begins(void) {
+    return pown_open() && filled() && pown_begin(&search) == POWN_GOING;
 }
 
 __attribute__((noinline)) static bool begins_deeper(void) {
@@ -174,6 +181,7 @@ static void t_what_is_no_whole_page_is_refused(ctest_t *test) {
     CHECK(test, !pown_give_back(pages + 1, PAGE));
     CHECK(test, !pown_give_back(pages, PAGE - 1u));
     CHECK(test, !pown_give_back(NULL, PAGE));
+    CHECK(test, pown_open());
     memset(&search, 0, sizeof search);
     CHECK_EQ_I64(test, pown_begin(&search), POWN_FAILED);
 }
@@ -189,6 +197,37 @@ static void t_a_loop_that_did_not_mark_its_place_is_told(ctest_t *test) {
     CHECK_EQ_I64(test, ends(), search.narrow ? POWN_NOTHING : POWN_FAILED);
 }
 
+static void t_a_program_that_closed_its_memory_goes_on_searching(ctest_t *test) {
+    pown_mark();
+    CHECK(test, pown_open() && pown_opened());
+    CHECK_EQ_I64(test, prctl(PR_SET_DUMPABLE, 0UL, 0UL, 0UL, 0UL), 0);
+    for (uint32_t round = 0; round < 2; round++) {
+        CHECK(test, begins() && is_found_at(pages + PLACE));
+        CHECK_EQ_I64(test, searched(), POWN_NOTHING);
+        CHECK(test, search.words > search.last_words);
+    }
+}
+
+static void t_a_program_that_did_not_open_its_memory_is_told(ctest_t *test) {
+    pown_mark();
+    CHECK(test, !pown_opened() && filled());
+    CHECK_EQ_I64(test, pown_begin(&search), POWN_FAILED);
+    CHECK_EQ_I64(test, pown_turn(&search), POWN_FAILED);
+}
+
+static int32_t in_a_child(void) {
+    int32_t state = -1;
+    const pid_t child = fork();
+    if (child == 0) _exit(pown_opened() || !begins() ? 1 : 0);
+    return child > 0 && waitpid(child, &state, 0) == child ? state : -1;
+}
+
+static void t_a_child_does_not_search_the_memory_of_its_parent(ctest_t *test) {
+    CHECK(test, pown_open());
+    CHECK_EQ_I64(test, in_a_child(), 0);
+    CHECK(test, pown_opened());
+}
+
 CTEST_SUITE("posix_own",
             {"nothing_is_found_where_nothing_is", t_nothing_is_found_where_nothing_is},
             {"an_address_is_found_in_every_kind_of_memory", t_an_address_is_found_in_every_kind_of_memory},
@@ -201,4 +240,7 @@ CTEST_SUITE("posix_own",
             {"pages_given_back_are_zero", t_pages_given_back_are_zero},
             {"a_place_lies_in_a_room_or_beside_it", t_a_place_lies_in_a_room_or_beside_it},
             {"a_loop_that_did_not_mark_its_place_is_told", t_a_loop_that_did_not_mark_its_place_is_told},
+            {"a_program_that_closed_its_memory_goes_on_searching", t_a_program_that_closed_its_memory_goes_on_searching},
+            {"a_program_that_did_not_open_its_memory_is_told", t_a_program_that_did_not_open_its_memory_is_told},
+            {"a_child_does_not_search_the_memory_of_its_parent", t_a_child_does_not_search_the_memory_of_its_parent},
             {"what_is_no_whole_page_is_refused", t_what_is_no_whole_page_is_refused})

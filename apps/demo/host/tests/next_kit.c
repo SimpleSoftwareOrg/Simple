@@ -37,7 +37,7 @@ const char *next_kit_start_again(void) {
     next_kit.used[0] = true;
     next_kit.used[1] = true;
     pown_mark();
-    refusal = rootload_answer_load(&next_kit, sight.data);
+    refusal = pown_open() ? rootload_answer_load(&next_kit, sight.data) : "the memory does not open";
     if (refusal == NULL) refusal = rootload_first(&next_kit);
     return refusal == NULL ? "started" : refusal;
 }
