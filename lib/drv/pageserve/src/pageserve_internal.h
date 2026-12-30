@@ -73,7 +73,6 @@ __attribute__((warn_unused_result)) uint16_t pageserve_viewer_status(pageserve *
 
 __attribute__((warn_unused_result)) uint16_t pageserve_receipt_head(const pageserve_slot *slot, const webhead_fields *fields);
 __attribute__((warn_unused_result)) uint64_t pageserve_number_told(const pageserve_slot *slot, pageserve_route route);
-void pageserve_number_given(pageserve_given *given, const pageserve_slot *slot);
 void pageserve_felt_keep(const pageserve *driver, const pageserve_slot *slot, const webhead_fields *fields);
 
 void pageserve_tally_roll(pageserve *driver, int64_t now_utc);

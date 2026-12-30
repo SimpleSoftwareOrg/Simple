@@ -469,6 +469,7 @@ static void t_without_a_line_there_is_neither_number_nor_tap(ctest_t *t) {
     CHECK_EQ_U64(t, plis_number(&p, conn), 0);
     plis_tap(&p, &tap);
     plis_times(&p, line_ready(&times));
+    times.store.limits.day_bytes = REQTIME_DAY_BYTES;
     CHECK_EQ_U64(t, times.store.held, 0);
     plis_tap(&p, &tap);
     CHECK_EQ_U64(t, times.store.held, 1);
