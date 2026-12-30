@@ -13,8 +13,7 @@ bool viva_parse_iban_clean(core_str_t raw, char out[BANK_IBAN_MAX], uint8_t *len
         unsigned char byte = (unsigned char)raw.ptr[place];
         if (byte == ' ') continue;
         if (kept == BANK_IBAN_MAX) return false;
-        clean[kept] = raw.ptr[place];
-        if (core_ascii_small(byte)) clean[kept] -= 'a' - 'A';
+        clean[kept] = core_ascii_small(byte) ? (byte - 'a' + 'A') & INT8_MAX : raw.ptr[place];
         kept++;
     }
     if (!argcode_iban_valid((core_str_t){clean, kept}) || !core_narrow_u8(kept, length)) return false;
