@@ -183,3 +183,9 @@ c_test(
     srcs = ["tests/view_shifts_facts_test.c"],
     deps = [":bench", "//lib/fmt/jw:jw", "//lib/rt/evtest:evtest"],
 )
+
+c_test(
+    name = "view_shifts_many_test",
+    srcs = ["tests/view_shifts_many_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
