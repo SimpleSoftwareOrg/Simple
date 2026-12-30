@@ -1,0 +1,9 @@
+[module."//apps/desk/app:app"]
+callbacks = [
+    "ports_clock_ops_t.now_ms",
+    "ports_kfs_ops_t.list",
+    "ports_kfs_ops_t.remove",
+    "ports_kfs_ops_t.replace",
+    "ports_wall_ops_t.now_utc",
+    "qmp_port_ops.close",
+]
