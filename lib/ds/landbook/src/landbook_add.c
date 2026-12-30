@@ -56,6 +56,7 @@ static void enter(landbook_row *row, const landbook_run *run) {
         return;
     }
     row->red_runs[row->reds] = run->number;
+    if (run->machine > UINT8_MAX) return;
     row->red_machines[row->reds] = run->machine & UINT8_MAX;
     row->reds++;
 }

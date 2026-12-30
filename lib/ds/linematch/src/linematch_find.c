@@ -77,22 +77,26 @@ static bool look(linematch_run *run, uint32_t *step) {
     return holds(run, kind);
 }
 
+static bool mark_step(linematch_run *run, const linematch_step *here, uint32_t *step) {
+    if (run->place > UINT32_MAX) return false;
+    push(run->memory, (linematch_wait){0, here->value, run->memory->marks[here->value]});
+    run->memory->marks[here->value] = run->place & UINT32_MAX;
+    ++*step;
+    return true;
+}
+
 static bool pass(linematch_run *run, uint32_t *step) {
     const linematch_step *here = &run->program->steps[*step];
-    linematch_memory *memory = run->memory;
     switch (here->kind) {
     case LINEMATCH_STEP_SPLIT:
-        push(memory, (linematch_wait){*step + here->second, linematch_none, 0});
+        push(run->memory, (linematch_wait){*step + here->second, linematch_none, 0});
         *step += here->first;
         return true;
     case LINEMATCH_STEP_JUMP:
         *step += here->first;
         return true;
     case LINEMATCH_STEP_MARK:
-        push(memory, (linematch_wait){0, here->value, memory->marks[here->value]});
-        memory->marks[here->value] = run->place & UINT32_MAX;
-        ++*step;
-        return true;
+        return mark_step(run, here, step);
     default:
         return look(run, step);
     }

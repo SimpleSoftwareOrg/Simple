@@ -17,6 +17,7 @@ static bool add_number(mbedtls_sha256_context *whole, uint32_t number) {
 
 static bool add_text(mbedtls_sha256_context *whole, const char *text) {
     size_t length = strlen(text);
+    if (length > UINT32_MAX) return false;
     return add_number(whole, length & UINT32_MAX) &&
            mbedtls_sha256_update(whole, (const unsigned char *)text, length) == 0;
 }

@@ -1,8 +1,9 @@
+#include "lib/base/core/narrow.h"
 #include "lib/ds/shrun/src/shrun_internal.h"
 
 void shrun_way_begin(const shrun *run, shrun_way *way, uint16_t word) {
     way->depth = 1;
-    way->spot = (word + 1u) & UINT16_MAX;
+    way->spot = core_at_most_u16(word + 1u, SHLINE_NODES);
     way->limits[0] = (shrun_limit){.end = run->call.line->nodes[word].end, .back = 0};
 }
 
@@ -23,13 +24,13 @@ bool shrun_way_next(const shrun *run, shrun_way *way, uint16_t *piece) {
     for (uint16_t turn = 0; turn < run->chosen[way->spot]; turn++) choice = nodes[choice].end;
     way->limits[way->depth] = (shrun_limit){.end = nodes[choice].end, .back = nodes[way->spot].end};
     way->depth++;
-    way->spot = (choice + 1u) & UINT16_MAX;
+    way->spot = core_at_most_u16(choice + 1u, SHLINE_NODES);
     return true;
 }
 
 static uint16_t choice_count(const shline_node *nodes, uint16_t brace) {
     uint16_t count = 0;
-    uint16_t spot = (brace + 1u) & UINT16_MAX;
+    uint16_t spot = core_at_most_u16(brace + 1u, SHLINE_NODES);
     while (spot < nodes[brace].end) {
         count++;
         spot = nodes[spot].end;
@@ -49,7 +50,7 @@ bool shrun_next_choice(shrun *run, uint16_t word) {
     }
     if (chosen_brace == UINT16_MAX) return false;
     run->chosen[chosen_brace]++;
-    for (uint16_t slot = (chosen_brace + 1u) & UINT16_MAX; slot < nodes[word].end; slot++) {
+    for (uint16_t slot = core_at_most_u16(chosen_brace + 1u, SHLINE_NODES); slot < nodes[word].end; slot++) {
         run->chosen[slot] = 0;
     }
     return true;

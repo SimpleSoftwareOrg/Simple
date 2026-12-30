@@ -11,7 +11,7 @@ static bool look_only(uint32_t kind) {
 static void fill_prefix(linematch_program *program) {
     for (uint32_t place = 0; program->prefix_length < LINEMATCH_PREFIX; place++) {
         const linematch_step *step = &program->steps[place];
-        if (step->kind == LINEMATCH_STEP_BYTE) {
+        if (step->kind == LINEMATCH_STEP_BYTE && step->value <= UINT8_MAX) {
             unsigned char byte = step->value & UINT8_MAX;
             memcpy(&program->prefix[program->prefix_length], &byte, 1);
             program->prefix_length++;

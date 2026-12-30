@@ -73,7 +73,8 @@ scorebook_share scorebook_look(const scorebook_cell *cell, scorebook_measure mea
     }
     share.enough = share.pieces >= SCOREBOOK_ENOUGH && share.of >= SCOREBOOK_ENOUGH;
     if (!share.enough) return share;
-    share.share_ppm = (uint64_t)share.hits * SCOREBOOK_WHOLE_PPM / share.of & UINT32_MAX;
+    uint64_t ppm = (uint64_t)share.hits * SCOREBOOK_WHOLE_PPM / share.of;
+    share.share_ppm = ppm <= SCOREBOOK_WHOLE_PPM ? ppm & UINT32_MAX : SCOREBOOK_WHOLE_PPM;
     share.range = scorebook_range_of(share.hits, share.of);
     return share;
 }

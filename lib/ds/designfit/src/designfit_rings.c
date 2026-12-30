@@ -22,6 +22,7 @@ static bool comes_before(const designfit_give *left, const designfit_give *right
 
 static void sort_in(walk *steps, uint32_t give) {
     uint32_t place = steps->count++;
+    if (give > UINT16_MAX) return;
     for (; place > 0 && comes_before(&steps->gives[give], at(steps, place - 1u)); place--) {
         steps->room->order[place] = steps->room->order[place - 1u];
     }
@@ -44,6 +45,7 @@ static void queue_all_on(walk *steps, uint32_t event) {
     if (place == steps->count || steps->room->seen[place]) return;
     steps->room->seen[place] = true;
     for (; place < steps->count && at(steps, place)->on == event; place++) {
+        if (place > UINT16_MAX) return;
         steps->room->queue[steps->queued] = place & UINT16_MAX;
         steps->queued++;
     }
