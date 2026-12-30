@@ -193,14 +193,17 @@ static void t_a_kill_at_a_random_moment(ctest_t *test) {
     }
 }
 
+static bool the_first_one_answers(void) {
+    return life_serves() && life_ask(life_hello, &answer) && strstr(answer.text, "\"0.1.0\"") != NULL;
+}
+
 static void t_two_kills_and_the_first_one_stays(ctest_t *test) {
     CHECK(test, lay_two((order_kit_file){.bytes = demo_b_so_bytes, .size = demo_b_so_bytes_len, .number = 2}));
     CHECK(test, life_start() && life_said("exchanged; requests waited"));
     life_kill();
     CHECK(test, life_start() && life_said("exchanged; requests waited"));
     life_kill();
-    CHECK(test, life_start() && life_said("the program ended twice with this application") && life_serves());
-    CHECK(test, life_ask(life_hello, &answer) && strstr(answer.text, "\"0.1.0\"") != NULL);
+    CHECK(test, life_start() && life_said("the program ended twice with this application") && the_first_one_answers());
     CHECK_EQ_I64(test, life_stop(), 0);
 }
 
