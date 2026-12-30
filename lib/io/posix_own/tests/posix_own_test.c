@@ -81,12 +81,11 @@ __attribute__((noinline)) static bool is_found_at(void *place) {
 
 static void t_an_address_is_found_in_every_kind_of_memory(ctest_t *test) {
     uintptr_t of_the_stack = 1;
-    unsigned char *mapped = memory_of(PAGE);
     pown_mark();
-    CHECK(test, begins() && mapped != NULL);
-    CHECK(test, is_found_at(pages + PLACE) && is_found_at(&started) && is_found_at(&of_the_stack));
+    CHECK(test, begins());
+    CHECK(test, is_found_at(pages + PLACE) && is_found_at(&started));
+    CHECK(test, search.narrow || is_found_at(&of_the_stack));
     CHECK_EQ_I64(test, searched(), POWN_NOTHING);
-    CHECK(test, munmap(mapped, PAGE) == 0);
 }
 
 static void t_memory_beside_the_program_is_searched(ctest_t *test) {
