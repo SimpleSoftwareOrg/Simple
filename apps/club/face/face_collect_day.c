@@ -47,8 +47,7 @@ static bool day_upcoming_asked(const face_day_ask *ask, calendar_view_upcoming_r
     const json_value_t *limit = day_given(ask, "limit");
     int64_t most = CALENDAR_VIEW_LIMIT_MAX;
     if (limit != NULL && !day_number(limit, 1, CALENDAR_VIEW_LIMIT_MAX, &most)) return false;
-    uint32_t capped = ask->rows < (uint32_t)most ? ask->rows : (uint32_t)most;
-    read->rows = core_at_most_u8(capped, CALENDAR_VIEW_LIMIT_MAX);
+    read->rows = core_at_most_u8(ask->rows < most ? ask->rows : (uint64_t)most, CALENDAR_VIEW_LIMIT_MAX);
     return day_upcoming_which(ask, read);
 }
 
