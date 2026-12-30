@@ -32,9 +32,8 @@ static void t_refused_change_or_deletion_never_counts_towards_a_halt(ctest_t *te
 static void t_refused_post_counts_towards_a_halt(ctest_t *test) { refused_counts(test, CHANNELS_OP_SEND, 3u); }
 
 static void t_whole_post_leaves_without_containers(ctest_t *test) {
-    chan_sync_item item;
-    chan_sync_item empty;
-    memset(&empty, 0, sizeof empty);
+    static const chan_sync_item empty;
+    static chan_sync_item item;
     memset(&item, 0x5a, sizeof item);
     chan_sync_item_leaves_as(&item, CHANNELS_STEP_CONTAINER);
     CHECK_EQ_U64(test, item.step, CHANNELS_STEP_CONTAINER);
