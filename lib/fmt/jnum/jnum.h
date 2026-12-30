@@ -13,12 +13,6 @@
 
 #include "lib/base/core/str.h"
 
-/* Scans one number in s[0..n) starting at `start`, which is < n and is '-' or a digit. On success returns true
- * and `*end` is the offset just past the number. On failure returns false and `*err` is the offset where a
- * required digit is missing: after `-` a digit is required; after a leading `0` a following digit is an error
- * (reported at that digit); after `.` and after `e`/`E`[+-] a digit is required; the offset is n at the end of
- * the input. A byte that merely cannot follow a complete number (`1x`, `1.5.2`) ends the number: not an error here.
- * The unused out-parameter is untouched. */
 typedef struct jnum_span_t {
     const unsigned char *s;
     size_t n;
@@ -29,6 +23,12 @@ typedef struct jnum_out_t {
     size_t err;
 } jnum_out_t;
 
+/* Scans one number in span.s[0..n) starting at `start`, which is < n and is '-' or a digit. On success returns true
+ * and `out->end` is the offset just past the number. On failure returns false and `out->err` is the offset where a
+ * required digit is missing: after `-` a digit is required; after a leading `0` a following digit is an error
+ * (reported at that digit); after `.` and after `e`/`E`[+-] a digit is required; the offset is n at the end of
+ * the input. A byte that merely cannot follow a complete number (`1x`, `1.5.2`) ends the number: not an error here.
+ * The other field of `out` is untouched. */
 __attribute__((warn_unused_result)) bool jnum_scan(jnum_span_t span, size_t start, jnum_out_t *out);
 
 /* Checked conversions of the text of a number that jnum_scan accepted (non-empty). Only INTEGER literals

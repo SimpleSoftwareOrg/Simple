@@ -42,14 +42,14 @@ typedef struct jtok_lit_result_t {
     size_t err;
 } jtok_lit_result_t;
 
-/* Matches rest.text[0..rest.len) against s at `pos` (the offset just past the literal's first letter, which the
- * caller has already matched; pos <= n). True: res->end = pos + rest.len. False: res->err = the offset of the first
- * byte that differs, or n when the input ends first; the other result field is untouched. */
 typedef struct jtok_span_t {
     const unsigned char *s;
     size_t n;
 } jtok_span_t;
 
+/* Matches rest.text[0..rest.len) against span.s at `pos` (the offset just past the literal's first letter, which the
+ * caller has already matched; pos <= n). True: res->end = pos + rest.len. False: res->err = the offset of the first
+ * byte that differs, or n when the input ends first; the other result field is untouched. */
 __attribute__((warn_unused_result)) bool jtok_literal(jtok_span_t span, size_t pos, jtok_rest_t rest, jtok_lit_result_t *res);
 
 #endif
