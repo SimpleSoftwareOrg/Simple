@@ -156,6 +156,13 @@ static void fold_outputs(uint32_t first) {
     }
 }
 
+static bool finish_handle(uint32_t first, uint32_t used) {
+    if (!refused && !pending) return true;
+    record_count = first;
+    area_used = used;
+    return false;
+}
+
 static bool handle(const ev_head *head, const unsigned char *payload) {
     ev_view_read reads[2] = {{.state = &state.walk, .bytes = sizeof state.walk},
                              {.state = &state.brands, .bytes = sizeof state.brands}};
@@ -174,10 +181,7 @@ static bool handle(const ev_head *head, const unsigned char *payload) {
     refused = false;
     pending = false;
     calling->handle(&view, head, payload, &out);
-    if (!refused && !pending) return true;
-    record_count = first;
-    area_used = used;
-    return false;
+    return finish_handle(first, used);
 }
 
 static bool step_once(uint16_t kind, const void *payload, uint32_t length) {
