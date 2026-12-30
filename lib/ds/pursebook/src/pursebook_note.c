@@ -1,10 +1,11 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/units.h"
 #include "lib/ds/pursebook/pursebook.h"
 #include "lib/ds/pursebook/src/pursebook_internal.h"
 
-#define DAY_US (UINT64_C(1000000) * PURSEBOOK_DAY_S)
+static const uint64_t day_us = (uint64_t)CORE_MICROS_PER_SECOND * PURSEBOOK_DAY_S;
 
 static pursebook_rc bill_fits(const pursebook *book, const pursebook_bill *bill) {
     if (bill->number == 0) return PURSEBOOK_INCOMPLETE;
@@ -29,7 +30,7 @@ static void remember(pursebook *book, const pursebook_bill *bill) {
 }
 
 static bool is_for_an_earlier_month(const pursebook *book, const pursebook_bill *bill) {
-    return bill->until_us != 0 && (bill->until_us - 1u) / DAY_US < (uint64_t)book->month;
+    return bill->until_us != 0 && (bill->until_us - 1u) / day_us < (uint64_t)book->month;
 }
 
 static void count_bill(pursebook *book, uint64_t purse, const pursebook_bill *bill) {
