@@ -18,6 +18,7 @@ typedef struct rootapp_host {
     const evseat_room *room;
     void *page_room;
     size_t page_room_bytes;
+    const char *digits;
     bool local_allowed;
 } rootapp_host;
 

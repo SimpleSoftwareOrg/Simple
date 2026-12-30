@@ -108,7 +108,6 @@ void view_report_fill_report(rows *builder, const void *subject) {
     put_head(&run);
     view_report_page_start(&run, view_subject->answered->offset);
     put_schedules(&run);
-    run.n_findings = view_report_collect_findings(view_subject, &run.range);
     put_people(&run);
     view_report_report_undeclared(&run);
     view_report_page_finish(&run);

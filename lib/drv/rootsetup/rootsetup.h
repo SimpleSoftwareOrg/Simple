@@ -34,7 +34,7 @@
 #include "lib/mod/signin/catalog/signin_catalog.h"
 #include "lib/rt/evhost/evhost.h"
 
-enum { ROOT_EXIT_OK = 0, ROOT_EXIT_FAILED = 1, ROOT_EXIT_USAGE = 2, ROOT_EXIT_HOST = 3, ROOT_GOING = -1 };
+enum { ROOT_EXIT_OK = 0, ROOT_EXIT_FAILED = 1, ROOT_EXIT_USAGE = 2, ROOT_EXIT_HOST = 3, ROOT_EXIT_AGAIN = 4, ROOT_GOING = -1 };
 
 enum {
     ROOT_ORIGINS = 8,
@@ -226,6 +226,7 @@ typedef struct root_times {
     reqtime_line *pages;
     posix_fs_sys_t system;
     uint64_t noted[PAGESERVE_CONNECTIONS];
+    core_str_t application;
     uint64_t served_us;
     reqtime_kept told;
     bool running;

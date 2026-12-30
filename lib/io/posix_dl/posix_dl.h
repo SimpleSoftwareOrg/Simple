@@ -44,5 +44,6 @@ __attribute__((warn_unused_result)) int32_t pdl_source(int32_t folder, const cha
 __attribute__((warn_unused_result)) pdl_result pdl_open(pdl_file *file, const pdl_order *order);
 __attribute__((warn_unused_result)) pdl_result pdl_close(pdl_file *file);
 __attribute__((warn_unused_result)) const char *pdl_result_name(pdl_result result);
+__attribute__((warn_unused_result)) bool pdl_may_pass(const pdl_file *file, pdl_result result);
 
 #endif

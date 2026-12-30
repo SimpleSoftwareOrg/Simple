@@ -81,6 +81,7 @@ void contracts_walk_periods(const contracts_walk *walk) {
     uint32_t used = contracts_used(book);
     for (uint32_t index = 0; index < used; index++) {
         const staff_contract *contract = &book->contract[index];
+        if (walk->person != 0 && contract->person != walk->person) continue;
         if (contracts_employed_kind(contract->kind) && contract->reference_months > 0) {
             contract_periods(walk, contract);
         }

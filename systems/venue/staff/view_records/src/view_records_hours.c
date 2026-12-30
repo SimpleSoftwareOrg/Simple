@@ -73,13 +73,10 @@ static void view_records_period_sums(const view_records_subject *subject, const 
 
 static void view_records_put_rule_names(rows *builder, const view_records_subject *subject, uint32_t person,
                                         const worktime_range *range) {
-    view_records_days days = {range->from_day, range->to_day};
-    size_t count = view_records_shown_findings(subject, &days);
-    uint32_t seen = 0;
+    uint32_t seen = view_records_shown_rules(subject, person, range);
     bool any = false;
-    for (size_t index = 0; index < count; index++) {
-        const contracts_finding *finding = &subject->scratch->findings[index];
-        if (finding->person == person && finding->rule < VIEW_RECORDS_RULES) seen |= 1u << finding->rule;
+    if (seen == 0) {
+        return;
     }
     for (uint8_t rule = 1; rule < VIEW_RECORDS_RULES; rule++) {
         if (((seen >> rule) & 1u) == 0) continue;

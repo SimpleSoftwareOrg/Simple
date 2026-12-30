@@ -4,7 +4,18 @@ A program of this kind holds the drivers, the runtime and all memory. The applic
 object that shows one symbol, `simple_application` (`lib/drv/rootapp/rootapp_export.h`).
 
 `rootload_main(host, count, words)` takes `--app-dir FOLDER` out of the words, loads the ordered application, seats it in `host->room` and
-goes on with `root_main` and the other words. A page of the application that asks for a room of its own gets `host->page_room`. When it cannot, it says one sentence on standard error and ends with 1, or with 2 without a folder.
+goes on with `root_main` and the other words. A page of the application that asks for a room of its own gets `host->page_room`. When it cannot, it says one sentence on standard error and ends:
+
+| Exit | When | Is another start of use? |
+|---|---|---|
+| 1 | the folder, the rights, the digest, the form or the size of the file are wrong, or the application does not fit this program | no, somebody has to change something |
+| 2 | no `--app-dir`, or words that nobody knows | no |
+| 4 | the order or the ordered file is not there, the order is not whole, or there was no memory or no free file for the copy | yes, it may pass (`ROOT_EXIT_AGAIN`) |
+
+So a service that restarts on failures is told not to on 1 and 2 alone. 3 is a server's end after a failed append (`ROOT_EXIT_HOST`).
+
+Before all that it sets `PR_SET_DUMPABLE` to 0, for every program of this kind: no core file, and other processes of the same user cannot read
+the memory or the open files under `/proc`. If the system refuses, one line says so and the program runs on.
 
 ## The order
 
