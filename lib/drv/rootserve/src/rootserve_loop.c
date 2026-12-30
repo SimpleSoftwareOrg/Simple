@@ -3,6 +3,7 @@
 #include <stdint.h>
 
 #include "lib/drv/rootserve/rootserve.h"
+#include "lib/drv/roottimes/roottimes.h"
 
 static const char *const DRIVER_NAMES[] = {
     [ROOT_DRIVER_SOCKET] = "socket",
@@ -28,9 +29,14 @@ static uint8_t driver_id_at(const root_memory *memory, uint8_t slot) {
     return 0;
 }
 
+static const char *driver_name(uint8_t driver_id) {
+    if (driver_id >= sizeof DRIVER_NAMES / sizeof DRIVER_NAMES[0]) return NULL;
+    return DRIVER_NAMES[driver_id];
+}
+
 static void put_slow_driver(core_buf_t *line, uint8_t driver_id) {
-    if (driver_id < sizeof DRIVER_NAMES / sizeof DRIVER_NAMES[0] && DRIVER_NAMES[driver_id] != NULL) {
-        root_line_put(line, DRIVER_NAMES[driver_id]);
+    if (driver_name(driver_id) != NULL) {
+        root_line_put(line, driver_name(driver_id));
         return;
     }
     root_line_put(line, "driver-");
@@ -61,6 +67,12 @@ static void say_slow_turn(void *context, uint8_t slot, uint32_t millis) {
     root_line_put(&line, " ms");
     if (driver_id == ROOT_DRIVER_HTTPS) put_split(&line, &crew->memory->counter.spent);
     root_line_say(crew, &line, false);
+}
+
+core_str_t root_part_name(const root_memory *memory, uint8_t part) {
+    const char *name = driver_name(driver_id_at(memory, part));
+    if (part == ROOT_TIMES_RUN) return core_str_from_cstr("run");
+    return core_str_from_cstr(name == NULL ? "driver" : name);
 }
 
 bool root_loop_init(const root_crew *crew) {

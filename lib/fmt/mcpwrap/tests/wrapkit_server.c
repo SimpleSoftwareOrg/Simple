@@ -34,6 +34,8 @@ static bool echo_tool(void *context, const json_value_t *args, core_buf_t *text,
     return json_write(text, args);
 }
 
+static const mcp_tool_call echo_tool_row = {echo_tool};
+
 static bool find_tool(void *context, const json_value_t *args, core_buf_t *text, bool *is_error) {
     core_str_t date = {NULL, 0};
     (void)context;
@@ -42,6 +44,8 @@ static bool find_tool(void *context, const json_value_t *args, core_buf_t *text,
     core_buf_put_str(text, date);
     return !core_buf_overflow(text);
 }
+
+static const mcp_tool_call find_tool_row = {find_tool};
 
 static bool quirk_tool(void *context, const json_value_t *args, core_buf_t *text, bool *is_error) {
     if (flag_set(args, "break")) {
@@ -54,6 +58,8 @@ static bool quirk_tool(void *context, const json_value_t *args, core_buf_t *text
     }
     return echo_tool(context, args, text, is_error);
 }
+
+static const mcp_tool_call quirk_tool_row = {quirk_tool};
 
 static core_str_t fill_of(const json_value_t *args) {
     core_str_t fill = {NULL, 0};
@@ -76,6 +82,8 @@ static bool size_tool(void *context, const json_value_t *args, core_buf_t *text,
     return !core_buf_overflow(text);
 }
 
+static const mcp_tool_call size_tool_row = {size_tool};
+
 static const char list_schema[] =
     "{\"type\":\"object\",\"properties\":{\"from\":{\"type\":\"string\",\"description\":\"First night.\"}},"
     "\"additionalProperties\":false}";
@@ -93,7 +101,7 @@ static const char sync_schema[] =
     "{\"type\":\"object\",\"properties\":{\"system\":{\"type\":\"string\",\"enum\":[\"pos\",\"bank\"]}}}";
 static const char bare_schema[] = "{\"type\":\"object\"}";
 
-static mcp_tool_t tool_row(const char *name, const char *schema, mcp_tool_fn call, uint8_t flags) {
+static mcp_tool_t tool_row(const char *name, const char *schema, const mcp_tool_call *call, uint8_t flags) {
     mcp_tool_t row = {text_of(name), text_of(""), text_of("An invented tool."), text_of(schema), call, flags};
     return row;
 }
@@ -105,14 +113,14 @@ static mcp_family_t oracle_families[FAMILY_COUNT];
 static mcp_server_t oracle_server;
 
 static void fill_tools(void) {
-    oracle_tools[0] = tool_row("list_events", list_schema, echo_tool, MCP_TOOL_READ_ONLY);
-    oracle_tools[1] = tool_row("find_events", find_schema, find_tool, MCP_TOOL_READ_ONLY);
-    oracle_tools[2] = tool_row("add_person", add_schema, echo_tool, 0);
-    oracle_tools[3] = tool_row("remove_person", remove_schema, echo_tool, MCP_TOOL_DESTRUCTIVE);
-    oracle_tools[4] = tool_row("rename_person", rename_schema, quirk_tool, MCP_TOOL_IDEMPOTENT);
-    oracle_tools[5] = tool_row("sync_now", sync_schema, echo_tool, MCP_TOOL_DESTRUCTIVE | MCP_TOOL_IDEMPOTENT);
-    oracle_tools[6] = tool_row("get_status", bare_schema, size_tool, MCP_TOOL_READ_ONLY);
-    oracle_tools[7] = tool_row("flood_sync", bare_schema, echo_tool, 0);
+    oracle_tools[0] = tool_row("list_events", list_schema, &echo_tool_row, MCP_TOOL_READ_ONLY);
+    oracle_tools[1] = tool_row("find_events", find_schema, &find_tool_row, MCP_TOOL_READ_ONLY);
+    oracle_tools[2] = tool_row("add_person", add_schema, &echo_tool_row, 0);
+    oracle_tools[3] = tool_row("remove_person", remove_schema, &echo_tool_row, MCP_TOOL_DESTRUCTIVE);
+    oracle_tools[4] = tool_row("rename_person", rename_schema, &quirk_tool_row, MCP_TOOL_IDEMPOTENT);
+    oracle_tools[5] = tool_row("sync_now", sync_schema, &echo_tool_row, MCP_TOOL_DESTRUCTIVE | MCP_TOOL_IDEMPOTENT);
+    oracle_tools[6] = tool_row("get_status", bare_schema, &size_tool_row, MCP_TOOL_READ_ONLY);
+    oracle_tools[7] = tool_row("flood_sync", bare_schema, &echo_tool_row, 0);
     oracle_toolsets[0] = (mcp_toolset_t){&oracle_tools[0], 2, calendar_label};
     oracle_toolsets[1] = (mcp_toolset_t){&oracle_tools[2], 3, people_label};
     oracle_toolsets[2] = (mcp_toolset_t){&oracle_tools[5], 3, sync_label};
@@ -159,11 +167,13 @@ static bool oracle_admit(void *context, size_t toolset, size_t tool, core_buf_t 
     return wrapkit_admission(toolset, tool, text);
 }
 
+static const mcp_admission oracle_admit_row = {oracle_admit};
+
 const mcp_server_t *wrapkit_oracle(void) {
     fill_tools();
     fill_families();
     oracle_server = (mcp_server_t){text_of("invented-server"), text_of("9.1.0"), text_of("Invented instructions."),
-                                   oracle_toolsets, TOOLSET_COUNT, oracle_admit, NULL, oracle_families, FAMILY_COUNT};
+                                   oracle_toolsets, TOOLSET_COUNT, &oracle_admit_row, NULL, oracle_families, FAMILY_COUNT};
     return &oracle_server;
 }
 

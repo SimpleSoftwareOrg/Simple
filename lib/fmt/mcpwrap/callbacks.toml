@@ -1,0 +1,4 @@
+[module."//lib/fmt/mcpwrap:wrapkit"]
+callbacks = [
+    "mcp_tool_call.run",
+]
