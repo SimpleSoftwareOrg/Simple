@@ -95,23 +95,23 @@ static void t_a_deleted_line_is_listed_as_deleted(ctest_t *test) {
     CHECK(test, strstr(views_ask(book, MIX_TOOL_PRODUCTS, "{\"date\":\"2026-01-09\"}").text, "Rum") == NULL);
 }
 
-static void sell_parts(uint32_t id, uint32_t count) {
+static void sell_parts(uint32_t number, uint32_t count) {
     static unsigned char payload[sizeof(mix_put_receipt_lines) + MIX_LINES_MAX * sizeof(mix_receipt_line)];
     uint32_t parts = count > MIX_LINES_MAX ? (count + MIX_LINES_MAX - 1u) / MIX_LINES_MAX : 1u;
     uint32_t left = count;
     for (uint32_t part = 0; part < parts; part++) {
         uint32_t take = left > MIX_LINES_MAX ? MIX_LINES_MAX : left;
-        mix_put_receipt_lines head = {.receipt = 4000000000u + id, .night = NIGHT, .cash_register = MIX_REG_BAR,
+        mix_put_receipt_lines head = {.receipt = 4000000000u + number, .night = NIGHT, .cash_register = MIX_REG_BAR,
                                       .status = MIX_STATUS_NORMAL, .kind = MIX_KIND_SALE, .flags = MIX_FLAG_TOTAL_KNOWN,
                                       .total_cents = -1000000000, .part = (uint8_t)part, .parts = (uint8_t)parts,
                                       .line_count = (uint8_t)take};
-        head.complete_utc = kit_utc(NIGHT, 2) + (int64_t)id;
+        head.complete_utc = kit_utc(NIGHT, 2) + (int64_t)number;
         memcpy(payload, &head, sizeof head);
-        for (uint32_t i = 0; i < take; i++) {
+        for (uint32_t index = 0; index < take; index++) {
             mix_receipt_line line = {.quantity_milli = -999999, .unit_cents = 1000001, .line_cents = -1000000000,
                                      .line_status = MIX_STATUS_DELETED};
-            snprintf(line.inventory, sizeof line.inventory, "9000000000000000%u", i % 10u);
-            memcpy(payload + sizeof head + i * sizeof line, &line, sizeof line);
+            snprintf(line.inventory, sizeof line.inventory, "9000000000000000%u", index % 10u);
+            memcpy(payload + sizeof head + index * sizeof line, &line, sizeof line);
         }
         kit_fold(MIX_PUT_RECEIPT_LINES, payload, sizeof head + take * sizeof(mix_receipt_line));
         left -= take;
@@ -122,16 +122,16 @@ static mix_sales_book *stock_long_menu(void) {
     mix_sales_book *book = kit_reset();
     char name[MIX_SALES_NAME_BYTES];
     char inv[MIX_INVENTORY_BYTES];
-    for (uint32_t g = 0; g < 10u; g++) {
+    for (uint32_t group = 0; group < 10u; group++) {
         memset(name, 'G', MIX_SALES_NAME_BYTES - 1u);
         name[MIX_SALES_NAME_BYTES - 1u] = 0;
-        name[0] = (char)('0' + g);
-        kit_category(30u + g, name);
-        snprintf(inv, sizeof inv, "9000000000000000%u", g);
-        kit_item(inv, 4000000000u + g, 30u + g);
+        name[0] = (char)('0' + group);
+        kit_category(30u + group, name);
+        snprintf(inv, sizeof inv, "9000000000000000%u", group);
+        kit_item(inv, 4000000000u + group, 30u + group);
         memset(name, 'N', MIX_SALES_NAME_BYTES - 1u);
-        name[0] = (char)('0' + g);
-        kit_item_name(4000000000u + g, name);
+        name[0] = (char)('0' + group);
+        kit_item_name(4000000000u + group, name);
     }
     return book;
 }
@@ -153,19 +153,19 @@ static bool parse_next_offset(const char *text, uint32_t *offset) {
 static uint32_t count_substring(const char *text, const char *needle) {
     uint32_t count = 0;
     size_t len = strlen(needle);
-    for (const char *at = text; (at = strstr(at, needle)) != NULL; at += len) count++;
+    for (const char *place = text; (place = strstr(place, needle)) != NULL; place += len) count++;
     return count;
 }
 
 static uint32_t fill_preceding_receipts(uint32_t total_lines) {
-    uint32_t id = 1u;
+    uint32_t number = 1u;
     uint32_t left = total_lines;
     while (left > 0u) {
         uint32_t take = left > 20u ? 20u : left;
-        sell_parts(id++, take);
+        sell_parts(number++, take);
         left -= take;
     }
-    return id;
+    return number;
 }
 
 static void check_all_pages(ctest_t *test, const mix_sales_book *book, uint32_t expected) {
@@ -190,11 +190,11 @@ static void check_all_pages(ctest_t *test, const mix_sales_book *book, uint32_t 
 
 static void check_longest_receipt_pages(ctest_t *test, uint32_t lines) {
     static const uint32_t befores[] = {0u, 61u, 100u, 122u, 140u};
-    for (size_t b = 0; b < sizeof befores / sizeof befores[0]; b++) {
+    for (size_t index = 0; index < sizeof befores / sizeof befores[0]; index++) {
         mix_sales_book *book = stock_long_menu();
-        uint32_t id = fill_preceding_receipts(befores[b]);
-        sell_parts(id, lines);
-        check_all_pages(test, book, id);
+        uint32_t number = fill_preceding_receipts(befores[index]);
+        sell_parts(number, lines);
+        check_all_pages(test, book, number);
     }
 }
 
