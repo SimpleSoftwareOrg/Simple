@@ -84,12 +84,17 @@ static model_blob *free_blob(model_book *model) {
     return NULL;
 }
 
-static void store_one_text(model_book *model, model_blob *blob, unsigned field, const unsigned char *bytes, uint32_t length) {
+typedef struct text_slice {
+    const unsigned char *bytes;
+    uint32_t length;
+} text_slice;
+
+static void store_one_text(model_book *model, model_blob *blob, unsigned field, text_slice slice) {
     if (!blob->held) count(&model->n_blobs);
-    model->used += length + (blob->held ? 0u : (uint32_t)HEADER);
+    model->used += slice.length + (blob->held ? 0u : (uint32_t)HEADER);
     blob->held = 1;
-    blob->lengths[field] = testfit_u16(length);
-    memcpy(blob->bytes + places[field], bytes, length);
+    blob->lengths[field] = testfit_u16(slice.length);
+    memcpy(blob->bytes + places[field], slice.bytes, slice.length);
 }
 
 static void store_texts(model_book *model, const reservations_requested *head, const unsigned char *tail) {
@@ -105,7 +110,7 @@ static void store_texts(model_book *model, const reservations_requested *head, c
             continue;
         }
         blob->change = head->change;
-        store_one_text(model, blob, field, tail + start - length, length);
+        store_one_text(model, blob, field, (text_slice){tail + start - length, length});
     }
 }
 
