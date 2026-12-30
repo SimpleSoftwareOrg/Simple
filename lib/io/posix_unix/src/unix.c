@@ -492,9 +492,7 @@ punix_rc_t punix_close(punix_t *listener) {
         return PUNIX_ARG;
     }
     for (uint32_t index = 0; index < listener->max_conn; index++) {
-        if (listener->fd[index] >= 0) {
-            (void)listener->sys->close(listener->sys_ctx, listener->fd[index]);
-        }
+        if (listener->fd[index] >= 0) (void)listener->sys->close(listener->sys_ctx, listener->fd[index]);
     }
     (void)listener->sys->close(listener->sys_ctx, listener->lfd);
     reset(listener);
