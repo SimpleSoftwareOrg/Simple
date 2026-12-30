@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "systems/demo_tally/counts/counts_ask/src/counts_ask_glue.h"
 #include "systems/demo_tally/counts/counts_ask/tests/counts_ask_bench.h"
 
 static _Alignas(16) unsigned char scratch_area[sizeof(counts_ask_scratch)];
@@ -34,9 +35,7 @@ void counts_ask_bench_direct(const ask_bench_scene *scene, const call_request *c
     ev_view view = {.tail = scene->tail, .tail_bytes = scene->tail_bytes};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = book,
                   .scratch = scene->with_scratch ? direct_scratch : direct_no_scratch};
-    unsigned char payload[CALL_REQUEST_BYTES];
     ev_head head = {.len = CALL_REQUEST_BYTES, .kind = COUNTS_CALL_ASKED, .seq = 1, .time_us = 1};
-    memcpy(payload, call, sizeof payload);
     memset(book, 0, sizeof *book);
-    counts_ask_module.handlers[0].handle(&view, &head, payload, &out);
+    counts_ask_on_call_asked(&view, &head, call, &out);
 }

@@ -1,3 +1,4 @@
+#include "systems/trade/supply/supply_report/src/supply_report_glue.h"
 #include "systems/trade/supply/supply_report/tests/supply_report_bench.h"
 
 #include <stddef.h>
@@ -177,10 +178,8 @@ const report_bench_answer *report_bench_ask_as(uint8_t caller, uint16_t tool, co
     call_request call = {.ticket = {.conn = REPORT_BENCH_CONN, .person = REPORT_BENCH_PERSON, .tool = tool, .caller = caller},
                          .address = {.system = 5, .slot = 3}, .args_bytes = length};
     ev_head head = {.len = (sizeof call + length) & UINT32_MAX, .kind = SUPPLY_CALL_ASKED, .seq = 1};
-    unsigned char payload[sizeof call];
-    memcpy(payload, &call, sizeof call);
     memset(&run, 0, sizeof run);
-    supply_report_module.handlers[0].handle(&view, &head, payload, &out);
+    supply_report_on_call_asked(&view, &head, &call, &out);
     render();
     return &answer;
 }
