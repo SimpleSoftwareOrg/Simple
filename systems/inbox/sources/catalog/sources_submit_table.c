@@ -19,8 +19,7 @@ const declare_tool sources_submit_rows[SOURCES_SUBMIT_TOOLS] = {
                "\"hash\":{\"type\":\"string\",\"minLength\":64,\"maxLength\":64,\"pattern\":\"^[0-9a-f]{64}$\"},"
                "\"bytes\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":1048576}},"
                "\"required\":[\"hash\",\"bytes\"],\"additionalProperties\":false}},"
-               "\"required\":[\"site\",\"message_id\",\"time_utc\",\"sender\",\"thread\",\"text_blob\"],"
-               "\"additionalProperties\":false}",
+               "\"required\":[\"site\",\"message_id\",\"time_utc\",\"sender\",\"thread\",\"text_blob\"]}",
      .annotations = DECLARE_IDEMPOTENT},
     {.name = "inbox_known",
      .title = "Check known notification mails",
@@ -32,13 +31,13 @@ const declare_tool sources_submit_rows[SOURCES_SUBMIT_TOOLS] = {
                "\"message_ids\":{\"type\":\"array\",\"maxItems\":32,"
                "\"items\":{\"type\":\"string\",\"minLength\":64,\"maxLength\":64,"
                "\"pattern\":\"^[0-9a-f]{64}$\"}}},"
-               "\"required\":[\"site\",\"message_ids\"],\"additionalProperties\":false}",
+               "\"required\":[\"site\",\"message_ids\"]}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "inbox_source_settings",
      .title = "Read inbox source settings",
      .description = "Returns bounded settings, enabled flags, caller counts, and setup audit counts for all inbox "
                     "sources with no personal data. Owners only. Every call is audited.",
-     .schema = "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
+     .schema = "{\"type\":\"object\",\"properties\":{}}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "inbox_source_set",
      .title = "Configure an inbox source",
@@ -58,7 +57,7 @@ const declare_tool sources_submit_rows[SOURCES_SUBMIT_TOOLS] = {
                "\"comment_window_s\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":31536000},"
                "\"rate_per_hour\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":256},"
                "\"max_text_bytes\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":1048576}},"
-               "\"required\":[\"source\"],\"additionalProperties\":false}"},
+               "\"required\":[\"source\"]}"},
     {.name = "inbox_caller_add",
      .title = "Add an inbox source caller",
      .description = "Adds a submit worker person or site mark, a webhook own-account hash, or a telegram chat hash "
@@ -70,7 +69,7 @@ const declare_tool sources_submit_rows[SOURCES_SUBMIT_TOOLS] = {
                "\"product\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":2},"
                "\"account_hash\":{\"type\":\"string\",\"minLength\":64,\"maxLength\":64,\"pattern\":\"^[0-9a-f]{64}$\"},"
                "\"chat_hash\":{\"type\":\"string\",\"minLength\":64,\"maxLength\":64,\"pattern\":\"^[0-9a-f]{64}$\"}},"
-               "\"required\":[\"source\"],\"additionalProperties\":false}"},
+               "\"required\":[\"source\"]}"},
     {.name = "inbox_caller_remove",
      .title = "Remove an inbox source caller",
      .description = "Removes a submit worker person or site mark, a webhook own-account hash, or a telegram chat "
@@ -82,7 +81,7 @@ const declare_tool sources_submit_rows[SOURCES_SUBMIT_TOOLS] = {
                "\"product\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":2},"
                "\"account_hash\":{\"type\":\"string\",\"minLength\":64,\"maxLength\":64,\"pattern\":\"^[0-9a-f]{64}$\"},"
                "\"chat_hash\":{\"type\":\"string\",\"minLength\":64,\"maxLength\":64,\"pattern\":\"^[0-9a-f]{64}$\"}},"
-               "\"required\":[\"source\"],\"additionalProperties\":false}"},
+               "\"required\":[\"source\"]}"},
 };
 
 const declare_table sources_submit_table = {

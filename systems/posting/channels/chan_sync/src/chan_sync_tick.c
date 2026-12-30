@@ -46,21 +46,29 @@ static void fill_started(const chan_sync_channel *chan, const chan_sync_item *it
     started->step = item->step;
 }
 
-static bool start_item(chan_sync_after *after, const chan_sync_item *item, uint16_t operation, ev_out *out) {
-    const chan_sync_channel *chan = &after->book.channels[item->channel - 1];
+static chan_sync_item as_it_leaves(const chan_sync_channel *chan, const chan_sync_item *item, uint16_t operation) {
+    const bool is_two_step = (chan->flags & EDITORIAL_CHAN_TWO_STEP) != 0;
+    chan_sync_item leaves = *item;
+    if (operation == CHANNELS_OP_SEND) chan_sync_item_leaves_as(&leaves, is_two_step ? CHANNELS_STEP_CONTAINER : CHANNELS_STEP_SINGLE);
+    return leaves;
+}
+
+static bool start_item(chan_sync_after *after, const chan_sync_item *waiting, uint16_t operation, ev_out *out) {
+    const chan_sync_channel *chan = &after->book.channels[waiting->channel - 1];
+    const chan_sync_item item = as_it_leaves(chan, waiting, operation);
     channels_started started;
     outcall_want want;
     uint32_t call = chan_sync_next_call_of(&after->book);
     memset(&started, 0, sizeof started);
     started.operation = operation;
-    fill_started(chan, item, call, &started);
+    fill_started(chan, &item, call, &started);
     memset(&want, 0, sizeof want);
     want.call = call;
     want.service = chan->service;
     want.operation = operation;
     want.budget_ms = CHAN_SYNC_BUDGET_MS;
     want.attempts_max = CHAN_SYNC_ATTEMPTS;
-    fill_call_arg(item, operation, started.attempt, &want);
+    fill_call_arg(&item, operation, started.attempt, &want);
     if (!chan_sync_emit_started(out, &started) || !chan_sync_emit_want(out, &want)) return false;
     chan_sync_book_on_started(&after->book, &after->head, &started);
     return true;

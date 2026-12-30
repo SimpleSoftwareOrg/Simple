@@ -22,17 +22,32 @@
       "arguments": {
         "show": 2
       },
-      "rows": 1
+      "rows": 1,
+      "words": {
+        "name": "The card about the keys for posting",
+        "area": "the posts",
+        "calm": "Nothing about the keys now."
+      }
     }
   ],
-  "weight": [10, 1024, 10],
+  "weight": [
+    10,
+    21312,
+    10
+  ],
   "document": [
-    {"id": "root", "component": "Column", "children": {"path": "/keys/rows", "componentId": "c"}},
-    {"id": "c", "component": "Card", "juiTone": "warning", "child": "d"},
-    {"id": "d", "component": "Column", "children": ["a", "b", "e"]},
-    {"id": "a", "component": "Text", "juiVerbatim": true, "juiSize": "title", "text": {"@path": "title"}},
-    {"id": "b", "component": "Text", "juiVerbatim": true, "text": {"@path": "text"}},
-    {"id": "e", "component": "Button", "child": "f", "action": {"event": {"name": "_go", "context": {"to": "link:store"}}}},
-    {"id": "f", "component": "Text", "juiVerbatim": true, "text": {"@path": "go"}}
+    {"id": "root", "component": "Column", "children": {"path": "/keys/rows", "componentId": "card"}},
+    {"id": "card", "component": "Card", "juiTone": "warning", "child": "all"},
+    {"id": "all", "component": "Column", "children": ["title", "calm", "staff", "posts", "go"]},
+    {"id": "title", "component": "Text", "juiVerbatim": true, "text": {"@call": "juiPick", "args": {"value": {"@path": "store"}, "from": {"locked": "The keys are locked", "away": "The keys cannot be reached", "unclear": "The keys need a look"}, "otherwise": {"@call": "formatString", "args": {"value": "${juiChoose(if: juiGreater(a: wanting_count, b: 0), then: formatNumber(value: wanting_count), else: '')}${juiChoose(if: juiEqual(a: wanting_count, b: 0), then: 'The keys need a look', else: juiChoose(if: juiEqual(a: unusable_count, b: 0), then: pluralize(value: missing_count, one: ' key is missing', other: ' keys are missing'), else: juiChoose(if: juiEqual(a: missing_count, b: 0), then: pluralize(value: unusable_count, one: ' key must be entered again', other: ' keys must be entered again'), else: ' keys need you')))}"}}}}, "juiSize": "title"},
+    {"id": "calm", "component": "Column", "juiShown": {"@call": "juiEqual", "args": {"a": {"@path": "waiting"}, "b": "any"}}, "children": ["calm_t"]},
+    {"id": "calm_t", "component": "Text", "juiVerbatim": true, "text": {"@call": "juiPick", "args": {"value": {"@path": "store"}, "from": {"locked": "Posts that need a key wait. Everything else works.", "away": "Posts that need a key wait. Everything else works. Load the page again in a few minutes.", "unclear": "Posts that need a key wait. Ask whoever set it up."}, "otherwise": "Posts that need a key wait. Ask whoever set it up."}}},
+    {"id": "staff", "component": "Column", "juiShown": {"@call": "juiEqual", "args": {"a": {"@path": "waiting"}, "b": "staff"}}, "children": ["staff_t"]},
+    {"id": "staff_t", "component": "Text", "juiVerbatim": true, "text": {"@call": "formatString", "args": {"value": "No messages to the Telegram staff group${juiChoose(if: juiGreater(a: wanting_count, b: 1), then: ' until then.', else: juiChoose(if: juiEqual(a: first_state, b: 'missing'), then: ' until it is added.', else: ' until it is entered again.'))}"}}},
+    {"id": "posts", "component": "Column", "juiShown": {"@call": "juiEqual", "args": {"a": {"@path": "waiting"}, "b": "posts"}}, "children": ["posts_t"]},
+    {"id": "posts_t", "component": "Text", "juiVerbatim": true, "text": {"@call": "formatString", "args": {"value": "${juiChoose(if: juiEqual(a: posts_wait, b: 'both'), then: 'Posts to Telegram and the Telegram test channel wait', else: juiChoose(if: juiEqual(a: posts_wait, b: 'test'), then: 'Posts to the Telegram test channel wait', else: 'Posts to Telegram wait'))}${juiChoose(if: juiGreater(a: wanting_count, b: 1), then: ' until then.', else: juiChoose(if: juiEqual(a: first_state, b: 'missing'), then: ' until it is added.', else: ' until it is entered again.'))}${juiChoose(if: juiGreater(a: late_count, b: 0), then: ' Posts up to ', else: '')}${juiChoose(if: juiGreater(a: late_count, b: 0), then: formatNumber(value: late_count), else: '')}${juiChoose(if: juiGreater(a: late_count, b: 0), then: juiChoose(if: juiEqual(a: late_unit, b: 'hours'), then: pluralize(value: late_count, one: ' hour late then go out at once.', other: ' hours late then go out at once.'), else: pluralize(value: late_count, one: ' minute late then go out at once.', other: ' minutes late then go out at once.')), else: '')}${juiChoose(if: juiEqual(a: off, b: 'some'), then: ' A channel that is off stays off until a person switches it on.', else: '')}${juiChoose(if: juiEqual(a: off, b: 'all'), then: juiChoose(if: juiEqual(a: posts_wait, b: 'both'), then: ' Each channel stays off until a person switches it on.', else: ' The channel stays off until a person switches it on.'), else: '')}${juiChoose(if: juiEqual(a: staff_state, b: 'missing'), then: ' No messages to the Telegram staff group until then.', else: juiChoose(if: juiEqual(a: staff_state, b: 'unusable'), then: ' No messages to the Telegram staff group until then.', else: ''))}"}}},
+    {"id": "go", "component": "Column", "juiShown": {"@call": "and", "args": {"values": [{"@path": "linked"}, {"@call": "or", "args": {"values": [{"@call": "juiEqual", "args": {"a": {"@path": "store"}, "b": "locked"}}, {"@call": "juiGreater", "args": {"a": {"@path": "wanting_count"}, "b": 0}}]}}]}}, "children": ["go_go"]},
+    {"id": "go_go", "component": "Button", "child": "go_t", "action": {"event": {"name": "_go", "context": {"to": "link:store"}}}},
+    {"id": "go_t", "component": "Text", "juiVerbatim": true, "text": {"@call": "juiPick", "args": {"value": {"@path": "store"}, "from": {"locked": "Unlock"}, "otherwise": {"@call": "juiPick", "args": {"value": {"@path": "first_state"}, "from": {"unusable": "Enter the key again"}, "otherwise": {"@call": "formatString", "args": {"value": "${juiChoose(if: juiEqual(a: wanting_count, b: 1), then: 'Add the key', else: 'Add the first key')}"}}}}}}}
   ]
 }

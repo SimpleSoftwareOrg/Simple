@@ -6,10 +6,12 @@
 #include <stdint.h>
 
 #include "apps/club/face/keycard/keycard.h"
+#include "apps/club/face/goods/face_goods.h"
 #include "lib/base/core/str.h"
 #include "lib/fmt/jdom/jdom.h"
 #include "lib/view/face/face.h"
 #include "systems/house/knowhow/knowhow_keep/knowhow_keep.h"
+#include "systems/money/money/costs_month/costs_month.h"
 #include "systems/money/money/view_costs/view_costs_sheet.h"
 #include "systems/money/pos/view_categories/view_categories.h"
 #include "systems/money/pos/view_products/view_products.h"
@@ -30,6 +32,9 @@ typedef struct face_day_scratch {
     mix_views_bar_scratch bar_sold;
     mix_attend_door_scratch door_sold;
     view_costs_scratch costs;
+    costs_month_scratch month_scratch;
+    costs_month month;
+    face_goods_scratch goods;
 } face_day_scratch;
 
 typedef struct face_day_from {

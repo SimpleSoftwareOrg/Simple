@@ -148,7 +148,7 @@ static void front_posting_rows_resolve_follows_keys(ctest_t *test) {
 
 static void front_posting_rows_money_set_income_follows_resolve(ctest_t *test) {
     const declare_action *action = &front_table.actions[POSTING_KEYS_INDEX + 2u];
-    CHECK_EQ_U64(test, front_table.action_count, POSTING_KEYS_INDEX + 12u);
+    CHECK_EQ_U64(test, front_table.action_count, POSTING_KEYS_INDEX + 20u);
     CHECK_EQ_STR(test, action->family, "money");
     CHECK_EQ_STR(test, action->name, "set_income");
     CHECK_EQ_STR(test, action->tool, "set_night_income");
@@ -157,7 +157,7 @@ static void front_posting_rows_money_set_income_follows_resolve(ctest_t *test) {
 
 static void front_posting_rows_bind_pinned(ctest_t *test) {
     const ev_instance *serve = &front_system.subsystems[0].instances[POSTING_SERVE_INSTANCE];
-    CHECK_EQ_U64(test, FRONT_SERVE_BINDS, POSTING_BIND_INDEX + 2u);
+    CHECK_EQ_U64(test, FRONT_SERVE_BINDS, POSTING_BIND_INDEX + 3u);
     CHECK_EQ_U64(test, serve->bind_count, FRONT_SERVE_BINDS + FRONT_BLOB_BINDS);
     if (serve->bind_count <= POSTING_BIND_INDEX) return;
     CHECK_EQ_U64(test, serve->binds[POSTING_BIND_INDEX].slot, MCPSERVE_ENVELOPE_SLOT_FIRST + 6u);
@@ -165,8 +165,8 @@ static void front_posting_rows_bind_pinned(ctest_t *test) {
 }
 
 static void front_posting_rows_totals_pinned(ctest_t *test) {
-    CHECK_EQ_U64(test, FRONT_FAMILIES, 22);
-    CHECK_EQ_U64(test, FRONT_ACTIONS, 238);
+    CHECK_EQ_U64(test, FRONT_FAMILIES, 23);
+    CHECK_EQ_U64(test, FRONT_ACTIONS, 246);
     CHECK_EQ_U64(test, front_table.family_count, FRONT_FAMILIES);
     CHECK_EQ_U64(test, front_table.action_count, FRONT_ACTIONS);
 }

@@ -12,29 +12,27 @@ static const char cases_open_schema[] =
     "\"status\":{\"type\":\"string\",\"enum\":[\"open\",\"investigating\",\"decided\",\"closed\"],\"default\":\"open\"},"
     "\"assignee\":{\"type\":\"integer\",\"description\":\"The directory person who follows the case up.\"},\"reason\":{\"type\":"
     "\"string\",\"enum\":[\"legal evidence\",\"stated\"],\"default\":\"legal evidence\",\"description\":\"Why the case is "
-    "kept; stated means the description says why.\"}},\"required\":[\"title\",\"place\"],\"additionalProperties\":false}";
+    "kept; stated means the description says why.\"}},\"required\":[\"title\",\"place\"]}";
 
 static const char cases_get_schema[] =
     "{\"type\":\"object\",\"properties\":{\"case\":{\"type\":\"integer\",\"description\":\"The case number.\"}},"
-    "\"required\":[\"case\"],\"additionalProperties\":false}";
+    "\"required\":[\"case\"]}";
 
 static const char cases_list_schema[] =
-    "{\"type\":\"object\",\"properties\":{\"offset\":{\"type\":\"integer\",\"minimum\":0,\"default\":0}},"
-    "\"additionalProperties\":false}";
+    "{\"type\":\"object\",\"properties\":{\"offset\":{\"type\":\"integer\",\"minimum\":0,\"default\":0}}}";
 
 static const char cases_grant_schema[] =
     "{\"type\":\"object\",\"properties\":{\"case\":{\"type\":\"integer\",\"description\":\"The case number.\"},\"person\":"
     "{\"type\":\"integer\",\"description\":\"The directory person who gets access.\"},\"level\":{\"type\":\"string\",\"enum\":"
     "[\"view\",\"contribute\"],\"default\":\"view\",\"description\":\"view reads the case; contribute also adds entries and "
     "actions.\"},\"until\":{\"type\":\"string\",\"description\":\"The last day of access, YYYY-MM-DD; no end when left out.\"}},"
-    "\"required\":[\"case\",\"person\"],\"additionalProperties\":false}";
+    "\"required\":[\"case\",\"person\"]}";
 
-static const char cases_status_schema[] = "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}";
+static const char cases_status_schema[] = "{\"type\":\"object\",\"properties\":{}}";
 
 static const char cases_revoke_schema[] =
     "{\"type\":\"object\",\"properties\":{\"case\":{\"type\":\"integer\",\"description\":\"The case number.\"},\"person\":"
-    "{\"type\":\"integer\",\"description\":\"The directory person whose access ends.\"}},\"required\":[\"case\",\"person\"],"
-    "\"additionalProperties\":false}";
+    "{\"type\":\"integer\",\"description\":\"The directory person whose access ends.\"}},\"required\":[\"case\",\"person\"]}";
 
 const declare_tool cases_rows[CASES_TOOLS] = {
     {.name = "open_case",

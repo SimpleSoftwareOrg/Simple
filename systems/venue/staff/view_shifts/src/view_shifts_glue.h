@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/rows/rows.h"
@@ -71,6 +72,12 @@ __attribute__((warn_unused_result)) unsigned char *view_shifts_emit_call_reply(e
 __attribute__((warn_unused_result)) const shifts_roster *view_shifts_read_roster(const ev_view *view);
 __attribute__((warn_unused_result)) const venue_calendar_calendar *view_shifts_read_calendar(const ev_view *view);
 __attribute__((warn_unused_result)) const venue_people_people *view_shifts_read_people(const ev_view *view);
+
+__attribute__((warn_unused_result)) core_str_t view_shifts_padded(const char *field, size_t capacity);
+void view_shifts_put_name(core_buf_t *out, const char *field, size_t capacity);
+__attribute__((warn_unused_result)) bool view_shifts_runs_since_before(const view_shifts_subject *subject, const shifts_person_shift *item);
+__attribute__((warn_unused_result)) bool view_shifts_lost_night(const view_shifts_subject *subject, const shifts_event *event);
+void view_shifts_facts(rows *builder, const view_shifts_subject *subject, const shifts_person_shift *item, const shifts_person_shift *other);
 
 void view_shifts_on_answered(const ev_view *view, const ev_head *head, const staff_answered_shifts *event, ev_out *out);
 __attribute__((warn_unused_result)) view_shifts_plan view_shifts_plan_for(const view_shifts_subject *subject, uint32_t tail_bytes);

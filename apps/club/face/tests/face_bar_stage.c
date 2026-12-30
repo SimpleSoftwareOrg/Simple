@@ -62,12 +62,33 @@ bool face_bar_stage_item(uint32_t key, uint32_t pos_id, const char *name) {
     return bar_fold(POS_ITEM_SET, &item, sizeof item) && bar_fold(POS_ITEM_NAMED, &named, sizeof named);
 }
 
-bool face_bar_stage_new(uint32_t key, const char *name) {
-    pos_change_set asked = {.change = BAR_STAGE_NEW + key, .rev = 1, .key = key, .price_cents = BAR_STAGE_ASKED_CENTS, .group = INVENTED_MENU_CAT_LONG,
+bool face_bar_stage_new_for(uint32_t key, const char *name, int32_t cents) {
+    pos_change_set asked = {.change = BAR_STAGE_NEW + key, .rev = 1, .key = key, .price_cents = cents, .group = INVENTED_MENU_CAT_LONG,
                             .tax_group = INVENTED_MENU_TAX_GROUP, .unit = INVENTED_MENU_UNIT_PIECE, .kind = POS_CHANGE_ADD, .mask = POS_FIELDS_ALL};
     pos_change_named named = {.change = BAR_STAGE_NEW + key};
     memcpy(named.name, name, strlen(name));
     return bar_fold(POS_CHANGE_SET, &asked, sizeof asked) && bar_fold(POS_CHANGE_NAMED, &named, sizeof named);
+}
+
+bool face_bar_stage_new(uint32_t key, const char *name) {
+    return face_bar_stage_new_for(key, name, BAR_STAGE_ASKED_CENTS);
+}
+
+bool face_bar_stage_new_refused(uint32_t key) {
+    const pos_failure failed = {.change = BAR_STAGE_NEW + key, .rev = 1, .reason = "Locked by the till"};
+    return bar_fold(POS_CHANGE_FAILED, &failed, sizeof failed);
+}
+
+bool face_bar_stage_group_ask(uint32_t group, uint8_t mask, const char *name) {
+    pos_category_change_set asked = {.change = BAR_STAGE_CHANGE, .rev = 1, .group = group, .order = BAR_STAGE_CHANGE, .mask = mask,
+                                     .kind = items_group_is_local(group) ? POS_CHANGE_ADD : POS_CHANGE_UPDATE};
+    memcpy(asked.name, name, strlen(name));
+    return bar_fold(POS_CATEGORY_CHANGE_SET, &asked, sizeof asked);
+}
+
+bool face_bar_stage_group_refused(void) {
+    const pos_failure failed = {.change = BAR_STAGE_CHANGE, .rev = 1, .reason = "Locked by the till"};
+    return bar_fold(POS_CATEGORY_FAILED, &failed, sizeof failed);
 }
 
 bool face_bar_stage_recipe(uint32_t pos_id, int32_t units) {

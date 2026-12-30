@@ -11,6 +11,7 @@ enum { COSTS_MONTH_DAY_MAX = 84005 - COSTS_MONTH_NIGHTS_CAP };
 void costs_month_add(costs_month *out, int64_t *sum, int64_t cents);
 void costs_month_add_below(costs_month *out, const costs_night_row *row);
 void costs_month_take_nights(const costs_month_input *input, costs_month_scratch *scratch, costs_month *out);
+void costs_month_take_ahead(const costs_month_input *input, costs_month_scratch *scratch, costs_month *out, int32_t day);
 void costs_month_take_rows(const costs_month_input *input, costs_month_scratch *scratch, costs_month *out);
 void costs_month_decide(const costs_month_input *input, costs_month *out);
 __attribute__((warn_unused_result)) int32_t costs_month_last(int32_t first);

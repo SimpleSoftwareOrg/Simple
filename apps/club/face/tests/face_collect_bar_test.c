@@ -7,7 +7,8 @@
 #include "systems/money/pos/view_categories/view_categories.h"
 #include "systems/money/pos/view_products/view_products.h"
 
-enum { BAR_ANSWER_BYTES = 65488, BAR_ARENA_BYTES = 65536, BAR_ROWS = 40, BAR_FULL_GROUP = 41, BAR_LOOKS = 6, BAR_ROW_BYTES = 80 };
+enum { BAR_ANSWER_BYTES = 65488, BAR_ARENA_BYTES = 65536, BAR_ROWS = 40, BAR_FULL_GROUP = 41, BAR_LOOKS = 6, BAR_ROW_BYTES = 80, BAR_KEPT_BYTES = 65536,
+       BAR_NEW_KEY = 77, BAR_IDLE_GROUP = 77 };
 
 static face_day_stage *bar_stage;
 static face_day_scratch bar_scratch;
@@ -175,6 +176,162 @@ static void t_only_an_owner_gets_the_note_of_a_waiting_price(ctest_t *test) {
     CHECK(test, bar_collect(ask, "{\"product\":\"101\"}") && bar_answer.bytes > bytes);
 }
 
+typedef struct bar_kept {
+    unsigned char bytes[BAR_KEPT_BYTES];
+    uint32_t used;
+} bar_kept;
+
+typedef struct bar_question {
+    const face_look *look;
+    const char *arguments;
+    const char *after;
+    uint32_t rows;
+} bar_question;
+
+static bar_kept bar_first;
+static bar_kept bar_second;
+
+static const bar_question bar_questions[] = {
+    {&club_look_pos_list_categories, "{}", "", 0},
+    {&club_look_pos_list_categories, "{}", "", 1},
+    {&club_look_pos_list_categories, "{}", "10", 0},
+    {&club_look_pos_list_categories, "{}", "new-77", 0},
+    {&club_look_pos_list_categories, "{\"group\":\"10\"}", "", 0},
+    {&club_look_pos_list_products, "{\"category\":\"10\"}", "", 0},
+    {&club_look_pos_list_products, "{\"category\":\"10\"}", "", 1},
+    {&club_look_pos_list_products, "{\"category\":\"10\"}", "101", 0},
+    {&club_look_pos_list_products, "{\"category\":\"20\"}", "", 0},
+    {&club_look_pos_product, "{\"product\":\"101\"}", "", 0},
+    {&club_look_pos_product, "{\"product\":\"new-77\"}", "", 0},
+    {&club_look_pos_check_changes, "{}", "", 0},
+    {&club_look_pos_check_changes, "{}", "new-12", 0},
+    {&club_look_pos_waiting_groups, "{}", "", 0},
+    {&club_look_pos_waiting_groups, "{}", "new-2", 0},
+    {&club_look_recipes_get, "{\"product\":\"101\"}", "", 0},
+    {&club_look_recipes_get, "{\"product\":\"501\"}", "", 0},
+};
+
+static bool bar_keep_bytes(bar_kept *kept, const void *bytes, uint32_t count) {
+    if (count > sizeof kept->bytes - kept->used) return false;
+    memcpy(kept->bytes + kept->used, bytes, count);
+    kept->used += count;
+    return true;
+}
+
+static bool bar_keep_all(bar_kept *kept, face_day_ask who) {
+    kept->used = 0;
+    for (size_t index = 0; index < sizeof bar_questions / sizeof bar_questions[0]; index++) {
+        who.look = bar_questions[index].look;
+        who.after = core_str_from_cstr(bar_questions[index].after);
+        who.rows = bar_questions[index].rows;
+        bool whole = bar_collect(who, bar_questions[index].arguments);
+        const uint32_t told[] = {whole, bar_answer.gone, bar_answer.before, bar_answer.bytes};
+        if (!bar_keep_bytes(kept, told, sizeof told) || !bar_keep_bytes(kept, bar_place, bar_answer.bytes)) return false;
+    }
+    return true;
+}
+
+static bool bar_same(void) {
+    return bar_first.used > 0 && bar_first.used == bar_second.used && memcmp(bar_first.bytes, bar_second.bytes, bar_first.used) == 0;
+}
+
+static const face_day_ask bar_colleague = {.person = 1};
+
+static bool bar_still_same(void) {
+    return bar_keep_all(&bar_second, bar_colleague) && bar_same();
+}
+
+static void t_a_colleague_cannot_tell_that_a_price_waits_or_was_refused(ctest_t *test) {
+    CHECK(test, bar_begin(INVENTED_SHORT) && bar_keep_all(&bar_first, bar_colleague));
+    CHECK(test, face_bar_stage_ask(INVENTED_PROD_GIN_TONIC, POS_FIELD_PRICE, 0));
+    CHECK(test, bar_still_same());
+    CHECK(test, face_bar_stage_refused("Locked by the till"));
+    CHECK(test, bar_still_same());
+}
+
+static void t_a_price_beside_a_change_that_everybody_sees_stays_hidden(ctest_t *test) {
+    CHECK(test, bar_begin(INVENTED_SHORT) && face_bar_stage_ask(INVENTED_PROD_GIN_TONIC, POS_FIELD_SALES, 1));
+    CHECK(test, bar_keep_all(&bar_first, bar_colleague));
+    CHECK(test, bar_begin(INVENTED_SHORT) && face_bar_stage_ask(INVENTED_PROD_GIN_TONIC, POS_FIELD_SALES | POS_FIELD_PRICE, 1));
+    CHECK(test, bar_still_same());
+}
+
+static void t_a_refused_change_leaves_no_trace_for_a_colleague(ctest_t *test) {
+    static const uint8_t masks[] = {POS_FIELD_NAME, POS_FIELD_GROUP, POS_FIELD_SALES, POS_FIELD_PRICE | POS_FIELD_SALES};
+    for (size_t index = 0; index < sizeof masks / sizeof masks[0]; index++) {
+        CHECK(test, bar_begin(INVENTED_SHORT) && bar_keep_all(&bar_first, bar_colleague));
+        CHECK(test, face_bar_stage_ask(INVENTED_PROD_GIN_TONIC, masks[index], 1) && face_bar_stage_refused("Locked by the till"));
+        CHECK(test, bar_still_same());
+    }
+}
+
+static void t_the_price_of_a_new_product_and_its_refusal_stay_hidden(ctest_t *test) {
+    CHECK(test, bar_begin(INVENTED_SHORT) && face_bar_stage_new_for(BAR_NEW_KEY, "Cedar", 100));
+    CHECK(test, bar_keep_all(&bar_first, bar_colleague));
+    CHECK(test, bar_begin(INVENTED_SHORT) && face_bar_stage_new_for(BAR_NEW_KEY, "Cedar", 98700));
+    CHECK(test, bar_still_same());
+    CHECK(test, face_bar_stage_new_refused(BAR_NEW_KEY));
+    CHECK(test, bar_still_same());
+}
+
+static bool bar_group_refusal_leaves_no_trace(void) {
+    return face_bar_stage_group_refused() && bar_still_same();
+}
+
+static void t_a_place_that_waits_or_a_refused_name_of_a_group_stays_hidden(ctest_t *test) {
+    CHECK(test, bar_begin(INVENTED_SHORT) && bar_keep_all(&bar_first, bar_colleague));
+    CHECK(test, face_bar_stage_group_ask(INVENTED_MENU_CAT_LONG, POS_CATEGORY_FIELD_ORDER, ""));
+    CHECK(test, bar_still_same());
+    CHECK(test, bar_group_refusal_leaves_no_trace());
+    CHECK(test, face_bar_stage_group_ask(INVENTED_MENU_CAT_LONG, POS_CATEGORY_FIELD_NAME, "Zebra"));
+    CHECK(test, bar_keep_all(&bar_second, bar_colleague) && !bar_same());
+    CHECK(test, bar_group_refusal_leaves_no_trace());
+}
+
+static void t_the_list_is_silent_about_a_group_with_nothing_on_sale(ctest_t *test) {
+    CHECK(test, bar_begin(INVENTED_SHORT) && bar_keep_all(&bar_first, bar_colleague));
+    CHECK(test, face_bar_stage_group_ask(POS_GROUP_LOCAL + BAR_IDLE_GROUP, POS_CATEGORY_FIELDS_ALL, "Aperitifs"));
+    CHECK(test, bar_still_same());
+    CHECK(test, bar_group_refusal_leaves_no_trace());
+    CHECK(test, bar_collect((face_day_ask){.look = &club_look_pos_list_categories, .owner = true, .after = core_str_from_cstr("new-77")}, "{}"));
+    CHECK(test, !bar_answer.gone);
+}
+
+static void bar_check_waiting_silent(ctest_t *test, const face_look *look, const char *after) {
+    static const invented_words menus[] = {INVENTED_EMPTY, INVENTED_SHORT};
+    for (size_t index = 0; index < sizeof menus / sizeof menus[0]; index++) {
+        CHECK(test, bar_begin(menus[index]));
+        CHECK(test, !bar_collect((face_day_ask){.look = look, .after = core_str_from_cstr(after)}, "{}"));
+        CHECK(test, bar_answer.bytes == 0 && bar_answer.before == 0);
+        CHECK_EQ_U64(test, bar_answer.gone, after[0] != 0);
+    }
+}
+
+static void t_the_waiting_lists_tell_a_colleague_nothing(ctest_t *test) {
+    bar_check_waiting_silent(test, &club_look_pos_check_changes, "");
+    bar_check_waiting_silent(test, &club_look_pos_check_changes, "new-12");
+    bar_check_waiting_silent(test, &club_look_pos_waiting_groups, "");
+    bar_check_waiting_silent(test, &club_look_pos_waiting_groups, "new-2");
+}
+
+static bool bar_keep_recipe(bar_kept *kept, face_day_ask who, const char *arguments) {
+    who.look = &club_look_recipes_get;
+    kept->used = 0;
+    return bar_collect(who, arguments) && bar_keep_bytes(kept, bar_place, bar_answer.bytes) && kept->used > 0;
+}
+
+static void bar_check_recipe(ctest_t *test, const char *arguments) {
+    CHECK(test, bar_keep_recipe(&bar_first, bar_colleague, arguments));
+    CHECK(test, bar_keep_recipe(&bar_second, (face_day_ask){.owner = true, .viewer = true}, arguments) && bar_same());
+    CHECK(test, bar_keep_recipe(&bar_second, (face_day_ask){.person = 1, .owner = true}, arguments) && bar_same());
+}
+
+static void t_a_recipe_is_the_same_for_everybody(ctest_t *test) {
+    static const char *const products[] = {"{\"product\":\"101\"}", "{\"product\":\"103\"}", "{\"product\":\"110\"}", "{\"product\":\"501\"}"};
+    CHECK(test, bar_begin(INVENTED_SHORT) && face_bar_stage_item(BAR_NEW_KEY, INVENTED_STOCK_GIN, "House gin"));
+    for (size_t index = 0; index < sizeof products / sizeof products[0]; index++) bar_check_recipe(test, products[index]);
+}
+
 CTEST_SUITE("face_collect_bar", {"every_look_of_the_bar_is_sound_and_quiet", t_every_look_of_the_bar_is_sound_and_quiet},
             {"the_changes_are_read_for_an_owner_only", t_the_changes_are_read_for_an_owner_only},
             {"a_missing_state_or_a_short_place_is_no_answer", t_a_missing_state_or_a_short_place_is_no_answer},
@@ -184,4 +341,14 @@ CTEST_SUITE("face_collect_bar", {"every_look_of_the_bar_is_sound_and_quiet", t_e
             {"a_long_group_goes_on_after_a_row_and_says_when_it_left", t_a_long_group_goes_on_after_a_row_and_says_when_it_left},
             {"groups_and_changes_go_on_after_a_row_too", t_groups_and_changes_go_on_after_a_row_too},
             {"lists_ask_for_no_more_rows_than_wanted", t_lists_ask_for_no_more_rows_than_wanted},
-            {"only_an_owner_gets_the_note_of_a_waiting_price", t_only_an_owner_gets_the_note_of_a_waiting_price})
+            {"only_an_owner_gets_the_note_of_a_waiting_price", t_only_an_owner_gets_the_note_of_a_waiting_price},
+            {"a_colleague_cannot_tell_that_a_price_waits_or_was_refused", t_a_colleague_cannot_tell_that_a_price_waits_or_was_refused},
+            {"a_price_beside_a_change_that_everybody_sees_stays_hidden", t_a_price_beside_a_change_that_everybody_sees_stays_hidden},
+            {"a_refused_change_leaves_no_trace_for_a_colleague", t_a_refused_change_leaves_no_trace_for_a_colleague},
+            {"the_price_of_a_new_product_and_its_refusal_stay_hidden", t_the_price_of_a_new_product_and_its_refusal_stay_hidden},
+            {"a_place_that_waits_or_a_refused_name_of_a_group_stays_hidden", t_a_place_that_waits_or_a_refused_name_of_a_group_stays_hidden},
+            {"the_list_is_silent_about_a_group_with_nothing_on_sale",
+             t_the_list_is_silent_about_a_group_with_nothing_on_sale},
+            {"the_waiting_lists_tell_a_colleague_nothing",
+             t_the_waiting_lists_tell_a_colleague_nothing},
+            {"a_recipe_is_the_same_for_everybody", t_a_recipe_is_the_same_for_everybody})

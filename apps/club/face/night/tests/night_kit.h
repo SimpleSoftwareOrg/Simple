@@ -17,6 +17,7 @@ enum {
     NIGHT_KIT_PLACE_BYTES = 65488,
     NIGHT_KIT_JSON_BYTES = 262144,
     NIGHT_KIT_CLEAN_BYTES = 2048,
+    NIGHT_KIT_WHY_BYTES = 64,
     NIGHT_KIT_PERSON_SAM = 2,
     NIGHT_KIT_POS_BARMAN = 1,
     NIGHT_KIT_POS_HOST = 2
@@ -73,6 +74,9 @@ __attribute__((warn_unused_result)) bool night_kit_open_shifts(const night_kit_b
 
 __attribute__((warn_unused_result)) const char *night_kit_to_json(const night_kit_buf *buf);
 __attribute__((warn_unused_result)) bool night_kit_json_has(const char *json, const char *part);
+__attribute__((warn_unused_result)) bool night_kit_row_has(const char *json, const char *part);
+__attribute__((warn_unused_result)) bool night_kit_troubled(const char *json, const char *why);
+__attribute__((warn_unused_result)) uint32_t night_kit_count(const char *json, const char *part);
 __attribute__((warn_unused_result)) bool night_kit_check_sound(const night_kit_buf *buf);
 __attribute__((warn_unused_result)) bool night_kit_bytes_contain(const night_kit_buf *buf, const char *needle);
 

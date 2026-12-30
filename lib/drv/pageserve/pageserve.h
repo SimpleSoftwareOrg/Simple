@@ -78,6 +78,7 @@ typedef struct pageserve_person {
     uint32_t number;
     uint8_t standing;
     uint8_t reserved[3];
+    uint64_t mark;
 } pageserve_person;
 
 typedef struct pageserve_ask {
@@ -117,6 +118,7 @@ typedef struct pageserve_asks {
     core_str_t (*page_name)(void *context);
     pageserve_read (*slowest_read)(void *context);
     void (*turn_to)(void *context, uint32_t place);
+    bool marks;
     uint32_t places;
 } pageserve_asks;
 
@@ -136,8 +138,10 @@ typedef struct pageserve_press {
     core_str_t tap;
     core_str_t thing;
     core_str_t seen;
+    core_str_t fields;
     core_str_t email;
     int64_t now_utc;
+    uint64_t now_ms;
     uint64_t starts;
     pageserve_person person;
     pressbody_form form;

@@ -4,7 +4,7 @@
 #include "systems/posting/editorial/posting_sheets/src/posting_sheets_internal.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 
-enum { CALL_SIGNS = 40, CALL_DAY_BYTES = 32, CALL_BEYOND_ASCII = 0x80 };
+enum { CALL_SIGNS = 40, CALL_BEYOND_ASCII = 0x80, CALL_ROOM_BYTES = 256 };
 
 static size_t mark_at(core_str_t text, size_t pos, const char *const *marks, size_t count) {
     for (size_t index = 0u; index < count; index++) {
@@ -94,14 +94,6 @@ static int64_t start_of(const posting_sheets_source *source) {
     return event != NULL && event->has_core != 0u ? event->start_utc : source->start_utc;
 }
 
-static void put_day(posting_view_buf *buf, const posting_sheets_source *source) {
-    const int64_t start_utc = start_of(source);
-    char day[CALL_DAY_BYTES];
-    if (start_utc <= 0) return;
-    posting_view_buf_cstr(buf, " of ");
-    posting_view_buf_plain(buf, day, words_day_text(words_shown_day(start_utc, source->base_offset_s), day, sizeof day));
-}
-
 static bool is_name_sign(unsigned char byte) {
     return (byte >= '0' && byte <= '9') || (byte >= 'A' && byte <= 'Z') || (byte >= 'a' && byte <= 'z');
 }
@@ -129,20 +121,23 @@ static bool needs_its_day(const posting_sheets_source *source, const posting_col
     return is_other_text_that_begins_so(source, item->post_id, called);
 }
 
-static void put_name(posting_view_buf *buf, core_str_t called, bool has_a_name) {
-    posting_view_buf_cstr(buf, has_a_name ? " for " : " '");
-    put_without_quotes(buf, called, has_a_name ? "'" : "");
-    if (!has_a_name) posting_view_buf_cstr(buf, "'");
+__attribute__((noinline)) static void put_call_words(rows *builder, uint8_t key, core_str_t text, const char *instead) {
+    char room[CALL_ROOM_BYTES];
+    posting_view_buf buf = {.data = room, .cap = sizeof room};
+    put_without_quotes(&buf, text, instead);
+    if (!buf.overflow) posting_sheets_put_words(builder, key, (core_str_t){room, buf.used});
 }
 
-void posting_sheets_call(posting_view_buf *buf, const posting_columns_item *item, const posting_sheets_source *source) {
+void posting_sheets_put_call(rows *builder, const posting_columns_item *item, const posting_sheets_source *source) {
     const bool has_a_name = posting_sheets_has_a_name(source);
     char room[POSTING_SHEETS_TITLE_BYTES];
-    const core_str_t title = posting_sheets_title(source, item->title, room);
+    const core_str_t title = posting_sheets_name(source, item->title, room);
     const core_str_t called = has_a_name ? title : short_of(title);
     const bool is_nameless = has_only_marks(called);
-    if (!is_nameless) put_name(buf, called, has_a_name);
-    if (is_nameless || needs_its_day(source, item, called)) put_day(buf, source);
-    posting_view_buf_cstr(buf, " on ");
-    put_without_quotes(buf, item->channel, "'");
+    const int64_t start_utc = is_nameless || needs_its_day(source, item, called) ? start_of(source) : 0;
+    const char *called_by = has_a_name ? "event" : "text";
+    rows_text(builder, POSTING_ROW_KEY_CALL_BY, core_str_from_cstr(is_nameless ? "day" : called_by));
+    if (!is_nameless) put_call_words(builder, POSTING_ROW_KEY_CALL_NAME, called, has_a_name ? "'" : "");
+    if (start_utc > 0) rows_signed(builder, POSTING_ROW_KEY_CALL_DAY, words_shown_day(start_utc, source->base_offset_s));
+    put_call_words(builder, POSTING_ROW_KEY_CALL_CHANNEL, item->channel, "'");
 }

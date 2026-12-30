@@ -76,6 +76,12 @@ static const char *written(const rows_table *table, uint32_t bytes) {
     return rows_data_next(&data, &row) ? "two rows" : json_text;
 }
 
+const char *sheet_kit_tips(const view_money_sheet_read *read) {
+    uint32_t bytes = 0;
+    if (!view_money_sheet_tips_collect(read, reply_bytes, sizeof reply_bytes, &bytes)) return "refused";
+    return written(&view_money_sheet_tips_table, bytes);
+}
+
 const char *sheet_kit_written(const view_money_sheet_read *read) {
     uint32_t bytes = 0;
     if (!view_money_sheet_night_collect(read, reply_bytes, sizeof reply_bytes, &bytes)) return "refused";

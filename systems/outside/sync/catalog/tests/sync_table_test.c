@@ -6,6 +6,7 @@
 
 #include "ctest/ctest.h"
 #include "systems/outside/sync/catalog/sync_catalog.h"
+#include "tools/e2e/golden/golden_schema.h"
 #include "tools/e2e/golden/rows_sync.h"
 
 enum { BLOCK_BYTES = 16384 };
@@ -39,7 +40,7 @@ static size_t golden_block(unsigned order, const declare_tool *tool, char *block
     used = add_line(block, used, "tool.name", tool->name);
     used = add_line(block, used, "tool.title", tool->title);
     used = add_line(block, used, "tool.description", tool->description);
-    used = add_line(block, used, "tool.schema", tool->schema);
+    used = add_line(block, used, "tool.schema", golden_schema_whole(tool->schema));
     snprintf(number, sizeof number, "%u", (unsigned)tool->annotations);
     return add_line(block, used, "tool.flags", number);
 }

@@ -1,25 +1,5 @@
 #include "lib/view/blockpage/src/blockpage_internal.h"
 
-static const char *const names_children[] = {"child", "trigger", "content"};
-
-void blockpage_list_name(core_buf_t *out, core_str_t key, core_str_t source, bool first) {
-    core_buf_put_str(out, key);
-    if (first) return;
-    core_buf_put_char(out, '_');
-    core_buf_put_str(out, source);
-}
-
-void blockpage_go(core_buf_t *out, const char *name, core_str_t address) {
-    frame_put(out, ",'action':{'event':{'name':'~.", core_str_from_cstr(name));
-    core_buf_put_str(out, address);
-    frame_put(out, "'}}}", (core_str_t){0});
-}
-
-void blockpage_next(core_buf_t *out) {
-    core_str_t written = core_buf_str(out);
-    if (written.len > 0 && written.ptr[written.len - 1] != '[') core_buf_put_char(out, ',');
-}
-
 static void names_id(blockpage_work *work, core_str_t name) {
     frame_put(&work->parts, "'~__", work->key);
     core_buf_put_str(&work->parts, name);
@@ -51,13 +31,6 @@ static void names_list(blockpage_work *work, const json_value_t *children) {
     core_buf_put_char(&work->parts, ']');
 }
 
-static bool names_child(core_str_t key) {
-    for (size_t index = 0; index < sizeof names_children / sizeof *names_children; index++) {
-        if (core_str_eq(key, core_str_from_cstr(names_children[index]))) return true;
-    }
-    return false;
-}
-
 static bool names_second_filled(blockpage_work *work, core_str_t key, const json_value_t *value) {
     core_str_t choice = {0};
     if (!core_str_eq(key, core_str_from_cstr("variant")) || !json_get_str(value, &choice)) return false;
@@ -76,7 +49,7 @@ static void names_member(blockpage_work *work, core_str_t key, const json_value_
     core_buf_put_char(&work->parts, ':');
     if (core_str_eq(key, core_str_from_cstr("children"))) {
         names_list(work, value);
-    } else if (names_child(key) && json_get_str(value, &name)) {
+    } else if (blockpage_put_child(key) && json_get_str(value, &name)) {
         names_id(work, name);
     } else if (!core_str_eq(key, core_str_from_cstr("action")) || !blockpage_link_put(work, value)) {
         if (!blockpage_rename_value(&work->rename, value)) work->broken = true;
@@ -92,40 +65,24 @@ static void names_rest(blockpage_work *work, const json_value_t *part, const cha
     core_buf_put_char(&work->parts, '}');
 }
 
-static void names_around(blockpage_work *work, const screendoc_part *part, uint32_t source, bool head) {
-    core_buf_t *out = &work->parts;
-    core_str_t list = core_str_from_cstr(head ? "head" : "more");
-    frame_put(out, ",{'id':'~__", work->key);
-    core_buf_put_str(out, part->name);
-    frame_put(out, "__~','component':'Column','children':{'path':'/", list);
-    core_buf_put_str(out, work->key);
-    frame_put(out, "/~/", work->block->doc->sources[source].name);
-    core_buf_put_str(out, list);
-    frame_put(out, head ? "','componentId':'_place'}}" : "','componentId':'_more'}}", list);
+static bool names_lists(const blockpage_work *work, uint32_t source, uint32_t first, uint32_t end) {
+    const screendoc *doc = work->block->doc;
+    for (uint32_t index = first; index < end; index++) {
+        const screendoc_part *part = &doc->parts[index];
+        if (!part->spare && frame_list_of(doc, part->value) == source && !blockpage_link_gone(work, part)) return true;
+    }
+    return false;
 }
 
-static void names_weight(blockpage_work *work, const json_value_t *part) {
-    int64_t weight = 0;
-    if (!json_get_i64(json_obj_get(part, core_str_from_cstr("weight")), &weight) || weight <= 0) return;
-    frame_put(&work->parts, ",'weight':", work->key);
-    core_buf_put_u64(&work->parts, (uint64_t)weight);
-}
-
-static void names_wrapped(blockpage_work *work, const screendoc_part *part, uint32_t source) {
-    core_buf_t *out = &work->parts;
-    frame_put(out, ",'component':'Column'", work->key);
-    names_weight(work, part->value);
-    frame_put(out, ",'children':['~__", work->key);
-    frame_put(out, "~__head','", part->name);
-    frame_put(out, "~__", work->key);
-    frame_put(out, "~__rows','", part->name);
-    frame_put(out, "~__", work->key);
-    frame_put(out, "~__more']}", part->name);
-    names_around(work, part, source, true);
-    names_around(work, part, source, false);
-    frame_put(out, ",{'id':'~__", work->key);
-    frame_put(out, "~__rows'", part->name);
-    names_rest(work, part->value, "weight");
+static void names_wrapped(blockpage_work *work, uint32_t index, uint32_t source) {
+    const screendoc *doc = work->block->doc;
+    const json_value_t *part = doc->parts[index].value;
+    const blockpage_put_list list = {.key = work->key, .part = doc->parts[index].name, .source = doc->sources[source].name,
+                                     .head = !names_lists(work, source, 0, index), .more = !names_lists(work, source, index + 1, doc->part_count)};
+    frame_put(&work->parts, ",'component':'Column'", work->key);
+    blockpage_put_weight(&work->parts, part);
+    blockpage_put_wrap(&work->parts, &list);
+    names_rest(work, part, "weight");
 }
 
 static bool names_plain(blockpage_work *work, const screendoc_part *part, uint32_t index) {
@@ -133,7 +90,7 @@ static bool names_plain(blockpage_work *work, const screendoc_part *part, uint32
     if (!blockpage_part_plain(work, index)) return false;
     if (!json_get_str(json_obj_get(part->value, core_str_from_cstr("child")), &child)) return false;
     frame_put(&work->parts, ",'component':'Column'", work->key);
-    names_weight(work, part->value);
+    blockpage_put_weight(&work->parts, part->value);
     frame_put(&work->parts, ",'children':[", work->key);
     if (!blockpage_name_gone(work, child)) names_id(work, child);
     frame_put(&work->parts, "]}", work->key);
@@ -153,7 +110,7 @@ static void names_part(blockpage_work *work, const screendoc_part *part, uint32_
     frame_put(&work->parts, ",{'id':", (core_str_t){0});
     names_id(work, part->name);
     if (names_plain(work, part, index)) return;
-    if (source < doc->source_count) names_wrapped(work, part, source);
+    if (source < doc->source_count) names_wrapped(work, index, source);
     else names_rest(work, part->value, "id");
 }
 
