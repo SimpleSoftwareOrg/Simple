@@ -3,7 +3,7 @@
 
 #include "apps/club/face/system/system_card.h"
 
-enum { CARD_ALARM = 2, CARD_PAST = 3, CARD_DAY = 2, CARD_PART = 3, CARD_SLOW = 4, CARD_SERVICE = 2, CARD_TABLE = 3 };
+enum { CARD_ALARM = 2, CARD_PAST = 3, CARD_DAY = 2, CARD_PART = 3, CARD_SERVICE = 2 };
 
 enum { CARD_KEY_ID = 1, CARD_KEY_SINCE, CARD_KEY_AWAY, CARD_KEY_OPEN };
 

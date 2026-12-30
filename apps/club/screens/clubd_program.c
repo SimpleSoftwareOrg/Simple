@@ -15,6 +15,7 @@ static const face_look *const program_looks[] = {
     &club_look_posting_planned_posts, &club_look_posting_one_post, &club_look_posting_one_yes, &club_look_money_night,
     &club_look_money_night_bar, &club_look_money_night_door, &club_look_money_night_costs, &club_look_money_night_tips,
     &club_look_money_month, &club_look_system_now, &club_look_system_requests, &club_look_system_outside, &club_look_system_room,
+    &club_look_system_slowest, &club_look_system_tables,
 };
 
 _Static_assert(sizeof program_looks / sizeof program_looks[0] == CLUBD_PROGRAM_LOOKS, "every read that is drawn has a place for its need");

@@ -21,7 +21,7 @@
 #include "systems/venue/calendar/calendar_view/calendar_view.h"
 #include "systems/venue/staff/view_shifts/view_shifts.h"
 
-enum { PAGES_READS = 32, PAGES_PARAMETERS = 6, PAGES_LINKS = 8, PAGES_THING_BYTES = 24, PAGES_LONG_THING_BYTES = 32 };
+enum { PAGES_READS = 34, PAGES_PARAMETERS = 6, PAGES_LINKS = 8, PAGES_THING_BYTES = 24, PAGES_LONG_THING_BYTES = 32 };
 
 static const screendoc_argument pages_upcoming_asks[] = {
     {.name = "limit", .least = 1, .most = CALENDAR_VIEW_LIMIT_MAX, .kind = SCREENDOC_ARGUMENT_NUMBER},
@@ -78,6 +78,8 @@ static const screendoc_read pages_reads[PAGES_READS] = {
     {.name = "system.requests", .table = &system_card_requests_table},
     {.name = "system.outside", .table = &system_card_outside_table},
     {.name = "system.room", .table = &system_card_room_table},
+    {.name = "system.slowest", .table = &system_card_slowest_table},
+    {.name = "system.tables", .table = &system_card_tables_table},
     {.name = "club.night", .table = &night_table, .says = NULL},
     {.name = "club.night_plan", .table = &night_table, .says = NULL},
     {.name = "club.month", .table = &month_table, .says = NULL},

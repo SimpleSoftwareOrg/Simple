@@ -5,7 +5,7 @@
 #include "apps/club/clubd/tests/page_screens_kit.h"
 #include "systems/front/shared/watchbook/watchbook.h"
 
-enum { READS_ALL = 4, READS_DOCUMENT_BYTES = 1024 };
+enum { READS_ALL = 6, READS_DOCUMENT_BYTES = 1024 };
 
 typedef struct reads_one {
     const char *name;
@@ -18,6 +18,8 @@ static const reads_one reads_all[READS_ALL] = {
     {"sys_asked", "system.requests", "today_count"},
     {"sys_out", "system.outside", "hour_ms_count"},
     {"sys_room", "system.room", "file_bytes_count"},
+    {"sys_slow", "system.slowest", "times_count"},
+    {"sys_full", "system.tables", "percent_count"},
 };
 
 static bool reads_tried(const reads_one *one, const char *need) {
@@ -37,6 +39,7 @@ static bool reads_kept(void) {
         if (!reads_tried(&reads_all[index], "owner") || !page_screens_keep(index + 1u)) return false;
     }
     return page_screens_kept_nights("{\"block\":\"sys_now\"},{\"block\":\"sys_asked\"},{\"block\":\"sys_out\"},{\"block\":\"sys_room\"},"
+                                    "{\"block\":\"sys_slow\"},{\"block\":\"sys_full\"},"
                                     "{\"block\":\"earlier_nights\"}",
                                     READS_ALL + 1u, 0);
 }

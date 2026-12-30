@@ -43,30 +43,11 @@ static const rows_field requests_columns[] = {
     {.name = "share_count", .shape = CARD_PART, .key = CARD_KEY_SHARE, .kind = ROWS_COLUMN_NUMBER,
      .label = "Share", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
      .fact = "Percent of the time of all answers of today; all parts together are 100"},
-    {.name = "id", .shape = CARD_SLOW, .key = CARD_KEY_ID, .kind = ROWS_COLUMN_IDENTITY,
-     .label = "Number", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN,
-     .fact = "The number of this row"},
-    {.name = "kind", .shape = CARD_SLOW, .key = CARD_KEY_KIND, .kind = ROWS_COLUMN_STATE,
-     .label = "Kind", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .states = "other call page press picture media hook",
-     .fact = "What was asked for"},
-    {.name = "name", .shape = CARD_SLOW, .key = CARD_KEY_NAME, .kind = ROWS_COLUMN_WORDS,
-     .label = "Name", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
-     .fact = "The internal name of what was asked for"},
-    {.name = "title", .shape = CARD_SLOW, .key = CARD_KEY_TITLE, .kind = ROWS_COLUMN_WORDS,
-     .label = "Title", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
-     .fact = "The title of the page or the area and the action; not known when there is none"},
-    {.name = "times_count", .shape = CARD_SLOW, .key = CARD_KEY_TIMES, .kind = ROWS_COLUMN_NUMBER,
-     .label = "Times", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
-     .fact = "How often it was asked for today"},
-    {.name = "worst_ms_count", .shape = CARD_SLOW, .key = CARD_KEY_WORST, .kind = ROWS_COLUMN_NUMBER,
-     .label = "Slowest", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
-     .fact = "The slowest answer of today, in ms"},
 };
 
 static const rows_list requests_lists[] = {
     {.name = "days", .shape = CARD_DAY, .parent = SYSTEM_CARD_SHAPE},
     {.name = "parts", .shape = CARD_PART, .parent = SYSTEM_CARD_SHAPE},
-    {.name = "slowest", .shape = CARD_SLOW, .parent = SYSTEM_CARD_SHAPE},
 };
 
 const rows_table system_card_requests_table = {
@@ -117,4 +98,31 @@ const rows_table system_card_outside_table = {
     .shape = SYSTEM_CARD_SHAPE,
     .column_count = sizeof outside_columns / sizeof outside_columns[0],
     .list_count = sizeof outside_lists / sizeof outside_lists[0],
+};
+
+static const rows_field slowest_columns[] = {
+    {.name = "id", .shape = SYSTEM_CARD_SHAPE, .key = CARD_KEY_ID, .kind = ROWS_COLUMN_IDENTITY,
+     .label = "Number", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN,
+     .fact = "The number of this row"},
+    {.name = "kind", .shape = SYSTEM_CARD_SHAPE, .key = CARD_KEY_KIND, .kind = ROWS_COLUMN_STATE,
+     .label = "Kind", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .states = "other call page press picture media hook",
+     .fact = "What was asked for"},
+    {.name = "name", .shape = SYSTEM_CARD_SHAPE, .key = CARD_KEY_NAME, .kind = ROWS_COLUMN_WORDS,
+     .label = "Name", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
+     .fact = "The internal name of what was asked for"},
+    {.name = "title", .shape = SYSTEM_CARD_SHAPE, .key = CARD_KEY_TITLE, .kind = ROWS_COLUMN_WORDS,
+     .label = "Title", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
+     .fact = "The title of the page or the area and the action; not known when there is none"},
+    {.name = "times_count", .shape = SYSTEM_CARD_SHAPE, .key = CARD_KEY_TIMES, .kind = ROWS_COLUMN_NUMBER,
+     .label = "Times", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
+     .fact = "How often it was asked for today"},
+    {.name = "worst_ms_count", .shape = SYSTEM_CARD_SHAPE, .key = CARD_KEY_WORST, .kind = ROWS_COLUMN_NUMBER,
+     .label = "Slowest", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
+     .fact = "The slowest answer of today, in ms"},
+};
+
+const rows_table system_card_slowest_table = {
+    .columns = slowest_columns,
+    .shape = SYSTEM_CARD_SHAPE,
+    .column_count = sizeof slowest_columns / sizeof slowest_columns[0],
 };

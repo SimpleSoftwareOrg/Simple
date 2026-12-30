@@ -19,6 +19,8 @@ static const system_way system_ways[] = {
     {&club_look_system_requests, system_card_requests},
     {&club_look_system_outside, system_card_outside},
     {&club_look_system_room, system_card_room},
+    {&club_look_system_slowest, system_card_slowest},
+    {&club_look_system_tables, system_card_tables},
 };
 
 static const system_way *system_way_of(const face_look *look) {

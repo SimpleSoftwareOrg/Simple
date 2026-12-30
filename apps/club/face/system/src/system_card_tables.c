@@ -62,7 +62,7 @@ static const rows_field now_columns[] = {
 
 static const rows_list now_lists[] = {
     {.name = "alarms", .shape = CARD_ALARM, .parent = SYSTEM_CARD_SHAPE},
-    {.name = "past", .shape = CARD_PAST, .parent = SYSTEM_CARD_SHAPE},
+    {.name = "last", .shape = CARD_PAST, .parent = SYSTEM_CARD_SHAPE},
 };
 
 const rows_table system_card_now_table = {
@@ -101,29 +101,10 @@ static const rows_field room_columns[] = {
     {.name = "grown_bytes_count", .shape = CARD_DAY, .key = CARD_KEY_DAY_GROWN, .kind = ROWS_COLUMN_NUMBER,
      .label = "Grown", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
      .fact = "What came to the event file on a whole day, in bytes"},
-    {.name = "id", .shape = CARD_TABLE, .key = CARD_KEY_ID, .kind = ROWS_COLUMN_IDENTITY,
-     .label = "Number", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN,
-     .fact = "The number of this row"},
-    {.name = "thing", .shape = CARD_TABLE, .key = CARD_KEY_TABLE_THING, .kind = ROWS_COLUMN_STATE,
-     .label = "Table", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .states = card_things,
-     .fact = "What the table holds; other: only name says it"},
-    {.name = "name", .shape = CARD_TABLE, .key = CARD_KEY_TABLE_NAME, .kind = ROWS_COLUMN_WORDS,
-     .label = "Name", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
-     .fact = "The internal name of the table"},
-    {.name = "used_count", .shape = CARD_TABLE, .key = CARD_KEY_USED, .kind = ROWS_COLUMN_NUMBER,
-     .label = "Used", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
-     .fact = "Places that are taken"},
-    {.name = "places_count", .shape = CARD_TABLE, .key = CARD_KEY_PLACES, .kind = ROWS_COLUMN_NUMBER,
-     .label = "Places", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
-     .fact = "All places"},
-    {.name = "percent_count", .shape = CARD_TABLE, .key = CARD_KEY_PERCENT, .kind = ROWS_COLUMN_NUMBER,
-     .label = "Full", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
-     .fact = "Percent of the places that are taken; the fullest table is first"},
 };
 
 static const rows_list room_lists[] = {
     {.name = "days", .shape = CARD_DAY, .parent = SYSTEM_CARD_SHAPE},
-    {.name = "tables", .shape = CARD_TABLE, .parent = SYSTEM_CARD_SHAPE},
 };
 
 const rows_table system_card_room_table = {
@@ -132,4 +113,31 @@ const rows_table system_card_room_table = {
     .shape = SYSTEM_CARD_SHAPE,
     .column_count = sizeof room_columns / sizeof room_columns[0],
     .list_count = sizeof room_lists / sizeof room_lists[0],
+};
+
+static const rows_field tables_columns[] = {
+    {.name = "id", .shape = SYSTEM_CARD_SHAPE, .key = CARD_KEY_ID, .kind = ROWS_COLUMN_IDENTITY,
+     .label = "Number", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN,
+     .fact = "The number of this row"},
+    {.name = "thing", .shape = SYSTEM_CARD_SHAPE, .key = CARD_KEY_TABLE_THING, .kind = ROWS_COLUMN_STATE,
+     .label = "Table", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .states = card_things,
+     .fact = "What the table holds; other: only name says it"},
+    {.name = "name", .shape = SYSTEM_CARD_SHAPE, .key = CARD_KEY_TABLE_NAME, .kind = ROWS_COLUMN_WORDS,
+     .label = "Name", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
+     .fact = "The internal name of the table"},
+    {.name = "used_count", .shape = SYSTEM_CARD_SHAPE, .key = CARD_KEY_USED, .kind = ROWS_COLUMN_NUMBER,
+     .label = "Used", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
+     .fact = "Places that are taken"},
+    {.name = "places_count", .shape = SYSTEM_CARD_SHAPE, .key = CARD_KEY_PLACES, .kind = ROWS_COLUMN_NUMBER,
+     .label = "Places", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
+     .fact = "All places"},
+    {.name = "percent_count", .shape = SYSTEM_CARD_SHAPE, .key = CARD_KEY_PERCENT, .kind = ROWS_COLUMN_NUMBER,
+     .label = "Full", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
+     .fact = "Percent of the places that are taken; the fullest table is first"},
+};
+
+const rows_table system_card_tables_table = {
+    .columns = tables_columns,
+    .shape = SYSTEM_CARD_SHAPE,
+    .column_count = sizeof tables_columns / sizeof tables_columns[0],
 };

@@ -75,8 +75,9 @@ static void start(void) {
     for (uint32_t index = 0; index < SYSTEM_CARD_SERVICES; index++) facts.services[index].silent_s = SYSTEM_CARD_NOT_KNOWN;
 }
 
-static void t_the_four_tables_are_sound(ctest_t *test) {
-    const rows_table *const tables[] = {&system_card_now_table, &system_card_requests_table, &system_card_outside_table, &system_card_room_table};
+static void t_the_tables_are_sound(ctest_t *test) {
+    const rows_table *const tables[] = {&system_card_now_table,  &system_card_requests_table, &system_card_slowest_table,
+                                        &system_card_outside_table, &system_card_room_table, &system_card_tables_table};
     for (size_t index = 0; index < sizeof tables / sizeof tables[0]; index++) {
         CHECK(test, rows_table_sound(tables[index]));
         CHECK(test, rows_table_told(tables[index]));
@@ -89,7 +90,7 @@ static void t_nothing_known_is_never_a_zero(ctest_t *test) {
     start();
     facts.alarms = NULL;
     text = run(system_card_now, &system_card_now_table);
-    CHECK_EQ_STR(test, text, "[{\"id\":\"now\",\"since_at\":null,\"away_ms_count\":null,\"open_count\":null,\"alarms\":[],\"past\":[]}]");
+    CHECK_EQ_STR(test, text, "[{\"id\":\"now\",\"since_at\":null,\"away_ms_count\":null,\"open_count\":null,\"alarms\":[],\"last\":[]}]");
     text = run(system_card_requests, &system_card_requests_table);
     CHECK(test, says(text, "\"day_state\":\"unknown\"") && says(text, "\"today_count\":null") && says(text, "\"days\":[]"));
     text = run(system_card_outside, &system_card_outside_table);
@@ -109,10 +110,10 @@ static void t_an_open_alarm_says_what_it_is_about(ctest_t *test) {
     text = run(system_card_now, &system_card_now_table);
     CHECK(test, says(text, "\"away_ms_count\":2000,\"open_count\":1"));
     CHECK(test, says(text, "\"rule\":\"room\",\"value_count\":83,\"limit_count\":80,\"subject\":\"editorial.posts entries\",\"thing\":\"posts\""));
-    CHECK(test, says(text, "\"past\":[]"));
+    CHECK(test, says(text, "\"last\":[]"));
 }
 
-static void t_past_alarms_have_an_end_and_the_last_is_first(ctest_t *test) {
+static void t_only_the_last_alarm_of_the_past_is_told(ctest_t *test) {
     const char *text;
     start();
     for (uint32_t index = 0; index < WATCHBOOK_PAST; index++) {
@@ -121,7 +122,7 @@ static void t_past_alarms_have_an_end_and_the_last_is_first(ctest_t *test) {
     book.past_count = WATCHBOOK_PAST;
     text = run(system_card_now, &system_card_now_table);
     CHECK(test, says(text, "\"id\":\"alarm0\",\"rule\":\"outside\",\"value_count\":0") && says(text, "\"began_at\":5,\"ended_at\":9"));
-    CHECK(test, says(text, "\"id\":\"alarm9\"") && !says(text, "\"id\":\"alarm10\""));
+    CHECK(test, !says(text, "\"id\":\"alarm1\""));
 }
 
 static void t_only_a_whole_day_has_figures(ctest_t *test) {
@@ -161,7 +162,7 @@ static void t_the_slowest_have_their_title(ctest_t *test) {
     facts.slowest[0] = (system_card_slow){.name = core_str_from_cstr("posting.list"), .title = core_str_from_cstr("Posting, list"),
                                           .count = 9, .worst_us = 2400000, .kind = TIMEROW_CALL};
     facts.slowest[1] = (system_card_slow){.name = core_str_from_cstr("other"), .count = 1, .worst_us = 5, .kind = TIMEROW_KINDS};
-    text = run(system_card_requests, &system_card_requests_table);
+    text = run(system_card_slowest, &system_card_slowest_table);
     CHECK(test, says(text, "\"kind\":\"call\",\"name\":\"posting.list\",\"title\":\"Posting, list\",\"times_count\":9,\"worst_ms_count\":2400"));
     CHECK(test, says(text, "\"kind\":\"other\",\"name\":\"other\",\"title\":null"));
 }
@@ -185,18 +186,18 @@ static void t_the_tables_keep_their_order(ctest_t *test) {
     facts.table_count = 2;
     facts.tables[0] = (system_card_table){.name = core_str_from_cstr("editorial.posts entries"), .used = 53, .places = 64, .percent = 83};
     facts.tables[1] = (system_card_table){.name = core_str_from_cstr("knowhow.text used"), .used = 7, .places = 10, .percent = 70};
-    text = run(system_card_room, &system_card_room_table);
-    CHECK(test, says(text, "\"tables_count\":147"));
+    CHECK(test, says(run(system_card_room, &system_card_room_table), "\"tables_count\":147"));
+    text = run(system_card_tables, &system_card_tables_table);
     CHECK(test, says(text, "\"id\":\"table0\",\"thing\":\"posts\",\"name\":\"editorial.posts entries\","));
     CHECK(test, says(text, "\"used_count\":53,\"places_count\":64,\"percent_count\":83"));
     CHECK(test, says(text, "\"id\":\"table1\",\"thing\":\"other\",\"name\":\"knowhow.text used\""));
 }
 
 CTEST_SUITE("system_card",
-            {"the_four_tables_are_sound", t_the_four_tables_are_sound},
+            {"the_tables_are_sound", t_the_tables_are_sound},
             {"nothing_known_is_never_a_zero", t_nothing_known_is_never_a_zero},
             {"an_open_alarm_says_what_it_is_about", t_an_open_alarm_says_what_it_is_about},
-            {"past_alarms_have_an_end_and_the_last_is_first", t_past_alarms_have_an_end_and_the_last_is_first},
+            {"only_the_last_alarm_of_the_past_is_told", t_only_the_last_alarm_of_the_past_is_told},
             {"only_a_whole_day_has_figures", t_only_a_whole_day_has_figures},
             {"a_part_without_time_is_left_out", t_a_part_without_time_is_left_out},
             {"the_slowest_have_their_title", t_the_slowest_have_their_title},
