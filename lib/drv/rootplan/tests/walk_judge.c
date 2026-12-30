@@ -27,7 +27,6 @@ void walk_now_last(walk_world *world, uint8_t app) {
     world->last = app;
 }
 
-// The second try of an order can end with a refusal that is killed before it is written: it was a try all the same.
 static bool was_a_try(const walk_world *world) {
     const rootanswer_state state = world->plan.answer.state;
     return world->trying != WALK_NOBODY || state == ROOTANSWER_SERVING || (state == ROOTANSWER_REFUSED && world->plan.unwritten);

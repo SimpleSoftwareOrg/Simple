@@ -30,5 +30,10 @@ not followed twice. After every sequence the outside trouble ends, and then:
 - a program that stays down could not have been started with success once more;
 - `application` names the one that serves whenever the program serves.
 
+Findings that were the model's own mistake (rules in `tests/walk_judge.c`):
+
+- "an order is refused without two tries" (1, 6, 18, 22, 8): a program killed while it writes its own end was counted as a good end; it is a bad one, and a try.
+- the same words (1, 6, 20, 22, 7): the second try had ended in a refusal that was killed before it was written; that is a try too.
+
 When a rule does not hold the test prints the shortest sequence. The step names stand in `tests/walk_steps.c`. What the walk cannot see: whether the program calls these functions in the
 right order and in the right places. That is what the kill tests of `apps/demo/host` look at.
