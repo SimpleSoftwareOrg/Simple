@@ -107,12 +107,12 @@ typedef struct http_parser_t {
     uint64_t remaining;                /* body or chunk bytes still expected */
     uint64_t content_length;
     size_t line_len;
-    unsigned header_count;
-    int state;
-    int status;
+    uint32_t header_count;
+    int32_t state;
+    int32_t status;
     http_status_t err;                 /* sticky */
-    unsigned flags;
-    unsigned aux;
+    uint32_t flags;
+    uint32_t aux;
 } http_parser_t;
 
 /* Internal to //lib/fmt/httpchunk and //lib/fmt/httpresp. */

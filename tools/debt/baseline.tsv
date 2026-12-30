@@ -467,57 +467,7 @@
 1	0	plain-integer-type	//lib/drv/root:root	lib/io/posix_fs/posix_fs.h	dir_fd	{"type":"int","where":"member"}
 1	0	plain-integer-type	//lib/drv/root:root	lib/io/posix_net/posix_net.h	pnet_fd	{"type":"int","where":"return"}
 1	0	plain-integer-type	//lib/drv/root:root	lib/io/posix_net/posix_net.h	pnet_wait#param2	{"type":"unsigned int","where":"param"}
-1	0	plain-integer-type	//lib/fmt/cred:cred	lib/fmt/httpdef/httpdef.h	aux	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/cred:cred	lib/fmt/httpdef/httpdef.h	flags	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/cred:cred	lib/fmt/httpdef/httpdef.h	header_count	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/cred:cred	lib/fmt/httpdef/httpdef.h	state	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/cred:cred	lib/fmt/httpdef/httpdef.h	status	{"type":"int","where":"member"}
 1	0	plain-integer-type	//lib/fmt/hmac:hmac	gate/third_party/mbedtls/gate_mbedtls_config.h	mbedtls_gate_time_unset	{"type":"long","where":"return"}
-1	0	plain-integer-type	//lib/fmt/httpchunk:httpchunk	lib/fmt/httpdef/httpdef.h	aux	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httpchunk:httpchunk	lib/fmt/httpdef/httpdef.h	err	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httpchunk:httpchunk	lib/fmt/httpdef/httpdef.h	flags	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httpchunk:httpchunk	lib/fmt/httpdef/httpdef.h	header_count	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httpchunk:httpchunk	lib/fmt/httpdef/httpdef.h	state	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httpchunk:httpchunk	lib/fmt/httpdef/httpdef.h	status	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httphdr:httphdr	lib/fmt/httpdef/httpdef.h	aux	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httphdr:httphdr	lib/fmt/httpdef/httpdef.h	flags	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httphdr:httphdr	lib/fmt/httpdef/httpdef.h	header_count	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httphdr:httphdr	lib/fmt/httpdef/httpdef.h	state	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httphdr:httphdr	lib/fmt/httpdef/httpdef.h	status	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httpreq:httpreq	lib/fmt/httpdef/httpdef.h	aux	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httpreq:httpreq	lib/fmt/httpdef/httpdef.h	err	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httpreq:httpreq	lib/fmt/httpdef/httpdef.h	flags	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httpreq:httpreq	lib/fmt/httpdef/httpdef.h	header_count	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httpreq:httpreq	lib/fmt/httpdef/httpdef.h	state	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httpreq:httpreq	lib/fmt/httpdef/httpdef.h	status	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httpresp:httpresp	lib/fmt/httpdef/httpdef.h	aux	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httpresp:httpresp	lib/fmt/httpdef/httpdef.h	err	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httpresp:httpresp	lib/fmt/httpdef/httpdef.h	flags	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httpresp:httpresp	lib/fmt/httpdef/httpdef.h	header_count	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httpresp:httpresp	lib/fmt/httpdef/httpdef.h	state	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httpresp:httpresp	lib/fmt/httpdef/httpdef.h	status	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httpresp:httpresp	lib/fmt/httphdr/httphdr.h	minor	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httpresp:httpresp	lib/fmt/httphdr/httphdr.h	status	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/pct:pct	lib/fmt/httpdef/httpdef.h	aux	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/pct:pct	lib/fmt/httpdef/httpdef.h	err	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/pct:pct	lib/fmt/httpdef/httpdef.h	flags	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/pct:pct	lib/fmt/httpdef/httpdef.h	header_count	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/pct:pct	lib/fmt/httpdef/httpdef.h	state	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/pct:pct	lib/fmt/httpdef/httpdef.h	status	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/url:url	lib/fmt/httpdef/httpdef.h	aux	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/url:url	lib/fmt/httpdef/httpdef.h	err	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/url:url	lib/fmt/httpdef/httpdef.h	flags	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/url:url	lib/fmt/httpdef/httpdef.h	header_count	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/url:url	lib/fmt/httpdef/httpdef.h	state	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/url:url	lib/fmt/httpdef/httpdef.h	status	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/io/httpsx:httpsx	lib/fmt/httpdef/httpdef.h	aux	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/io/httpsx:httpsx	lib/fmt/httpdef/httpdef.h	err	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/io/httpsx:httpsx	lib/fmt/httpdef/httpdef.h	flags	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/io/httpsx:httpsx	lib/fmt/httpdef/httpdef.h	header_count	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/io/httpsx:httpsx	lib/fmt/httpdef/httpdef.h	state	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/io/httpsx:httpsx	lib/fmt/httpdef/httpdef.h	status	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/io/httpsx:httpsx	lib/fmt/httphdr/httphdr.h	minor	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/io/httpsx:httpsx	lib/fmt/httphdr/httphdr.h	status	{"type":"int","where":"member"}
 1	0	plain-integer-type	//lib/io/httpsx:httpsx	lib/io/posix_net/posix_net.h	pnet_fd	{"type":"int","where":"return"}
 1	0	plain-integer-type	//lib/io/httpsx:httpsx	lib/io/posix_net/posix_net.h	pnet_wait#param2	{"type":"unsigned int","where":"param"}
 1	0	plain-integer-type	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/ops_at.c	posix_fs_sys_pread#param2	{"type":"int","where":"param"}
@@ -534,11 +484,6 @@
 1	0	plain-integer-type	//lib/sim/hostsim:hostsim_kit	lib/sim/hostsim/tests/fixture.h	fix_start	{"type":"int","where":"return"}
 1	0	plain-integer-type	//lib/sim/hostsim:hostsim_kit	lib/sim/hostsim/tests/fixture_run.c	fix_start	{"type":"int","where":"return"}
 1	0	plain-integer-type	//lib/view/declare:declare	gate/third_party/mbedtls/gate_mbedtls_config.h	mbedtls_gate_time_unset	{"type":"long","where":"return"}
-1	0	plain-integer-type	//systems/outside/icash/icash_request:icash_request	lib/fmt/httpdef/httpdef.h	aux	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//systems/outside/icash/icash_request:icash_request	lib/fmt/httpdef/httpdef.h	flags	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//systems/outside/icash/icash_request:icash_request	lib/fmt/httpdef/httpdef.h	header_count	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//systems/outside/icash/icash_request:icash_request	lib/fmt/httpdef/httpdef.h	state	{"type":"int","where":"member"}
-1	0	plain-integer-type	//systems/outside/icash/icash_request:icash_request	lib/fmt/httpdef/httpdef.h	status	{"type":"int","where":"member"}
 1	0	platform-asserts-missing	//apps/club/clubd:clubd			{"header":"rt/platform.h"}
 1	0	platform-asserts-missing	//apps/demo/exit:demo_bench			{"header":"rt/platform.h"}
 1	0	platform-asserts-missing	//apps/demo/root:demo			{"header":"rt/platform.h"}
