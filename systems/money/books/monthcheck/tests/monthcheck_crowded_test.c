@@ -161,24 +161,24 @@ static void t_a_started_event_that_left_the_calendar_is_paid_once(ctest_t *test)
     CHECK_EQ_U64(test, shifts_item()->state, MONTHCHECK_DONE);
 }
 
-static void t_a_started_event_moved_to_another_month_stays_in_its_started_month(ctest_t *test) {
+static void t_a_started_event_moved_to_another_month_is_paid_in_that_month(ctest_t *test) {
     CHECK(test, world_clean_month());
     CHECK(test, works_on("2026-11-30", 7, 1, CROWDED_FIXED));
     CHECK(test, world_event_starts_and_moves("2026-11-30", "2026-12-01", 7));
-    CHECK_EQ_I64(test, pay_of("2026-11-01"), CROWDED_CLEAN_PAY + CROWDED_PAY);
-    CHECK_EQ_I64(test, pay_of("2026-12-01"), 0);
+    CHECK_EQ_I64(test, pay_of("2026-11-01"), CROWDED_CLEAN_PAY);
+    CHECK_EQ_I64(test, pay_of("2026-12-01"), CROWDED_PAY);
 }
 
-static void t_a_started_event_moved_within_the_month_staffs_its_started_night(ctest_t *test) {
+static void t_a_started_event_moved_within_the_month_staffs_its_calendar_night(ctest_t *test) {
     CHECK(test, world_clean_month());
-    CHECK(test, world_receipt("2026-11-21", BOOKS_REGISTER_DOOR, 1500, 0));
+    CHECK(test, world_receipt("2026-11-22", BOOKS_REGISTER_DOOR, 1500, 0));
     CHECK(test, works_on("2026-11-21", 8, 1, CROWDED_FIXED));
     CHECK(test, world_event_starts_and_moves("2026-11-21", "2026-11-22", 8));
     CHECK_EQ_I64(test, pay_of_the_month(), CROWDED_CLEAN_PAY + CROWDED_PAY);
     CHECK_EQ_U64(test, shifts_item()->state, MONTHCHECK_DONE);
-    CHECK(test, world_receipt("2026-11-22", BOOKS_REGISTER_DOOR, 1500, 0));
+    CHECK(test, world_receipt("2026-11-21", BOOKS_REGISTER_DOOR, 1500, 0));
     CHECK_EQ_U64(test, shifts_item()->code, MONTHCHECK_CODE_NIGHT_UNSTAFFED);
-    CHECK_EQ_I64(test, shifts_item()->day, world_day("2026-11-22"));
+    CHECK_EQ_I64(test, shifts_item()->day, world_day("2026-11-21"));
 }
 
 static void t_an_unfixed_shift_on_day_zero_keeps_day_zero(ctest_t *test) {
@@ -222,8 +222,8 @@ CTEST_SUITE("monthcheck_crowded",
             {"a_month_closed_on_part_of_its_shifts_shows_as_changed",
              t_a_month_closed_on_part_of_its_shifts_shows_as_changed},
             {"a_started_event_that_left_the_calendar_is_paid_once", t_a_started_event_that_left_the_calendar_is_paid_once},
-            {"started_event_moved_to_another_month_stays_in_started_month",
-             t_a_started_event_moved_to_another_month_stays_in_its_started_month},
-            {"started_event_moved_in_month_staffs_started_night",
-             t_a_started_event_moved_within_the_month_staffs_its_started_night},
+            {"started_event_moved_to_another_month_is_paid_in_that_month",
+             t_a_started_event_moved_to_another_month_is_paid_in_that_month},
+            {"started_event_moved_in_month_staffs_calendar_night",
+             t_a_started_event_moved_within_the_month_staffs_its_calendar_night},
             {"an_unfixed_shift_on_day_zero_keeps_day_zero", t_an_unfixed_shift_on_day_zero_keeps_day_zero})

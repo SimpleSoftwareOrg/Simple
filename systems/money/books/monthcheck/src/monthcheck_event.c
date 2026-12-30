@@ -39,27 +39,22 @@ static void take_calendar(const monthcheck_scope *scope, monthcheck_staffing *re
         const money_venue_event *known = money_venue_event_at(venue, index);
         int32_t night = money_venue_event_night(known);
         if (!in_month(scope, night)) continue;
-        if (!money_venue_shifts_event_of(venue, known->core.event_id, &event)) continue;
-        if (event.state != MONEY_VENUE_STATE_STARTED) take_event(scope, &event, night, result);
+        if (money_venue_shifts_event_of(venue, known->core.event_id, &event)) take_event(scope, &event, night, result);
     }
 }
 
-static void take_started(const monthcheck_scope *scope, monthcheck_staffing *result) {
-    const money_venue_venue *venue = scope->inputs->venue;
+static void take_left_the_calendar(const monthcheck_scope *scope, monthcheck_staffing *result) {
+    money_venue_span span = {.from_utc = eutime_night_start_utc(scope->month, MONTHCHECK_UTC_OFFSET_S),
+                             .to_utc = eutime_night_start_utc(scope->last_day + 1, MONTHCHECK_UTC_OFFSET_S)};
     money_venue_shifts_event event;
-    for (uint32_t index = 0; index < MONEY_VENUE_ROSTER_EVENTS_CAP; index++) {
-        const money_venue_held *entry = &venue->roster.event[index];
-        int32_t night;
-        if (entry->state != MONEY_VENUE_ENTRY_FROZEN) continue;
-        night = eutime_night(entry->start_utc, MONTHCHECK_UTC_OFFSET_S);
-        if (!in_month(scope, night)) continue;
-        if (money_venue_shifts_event_of(venue, entry->identity, &event) && event.state == MONEY_VENUE_STATE_STARTED) {
-            take_event(scope, &event, night, result);
-        }
+    uint32_t place = 0;
+    while (money_venue_shifts_left_next(scope->inputs->venue, &span, &place, &event)) {
+        int32_t night = eutime_night(event.start_utc, MONTHCHECK_UTC_OFFSET_S);
+        if (in_month(scope, night)) take_event(scope, &event, night, result);
     }
 }
 
 void monthcheck_staff_month(const monthcheck_scope *scope, monthcheck_staffing *result) {
     take_calendar(scope, result);
-    take_started(scope, result);
+    take_left_the_calendar(scope, result);
 }

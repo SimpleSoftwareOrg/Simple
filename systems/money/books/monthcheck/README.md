@@ -61,8 +61,9 @@ comparison the rule uses, public so that `monthchange` reads the same figures.
 ## The shifts of a night
 
 `monthcheck_staff_month` walks every event of the month and every shift an event can hold (`MONEY_VENUE_PER_EVENT`),
-so a month is never judged or closed on a part of its shifts. An event that has started counts on the night it started
-with, also when the calendar moves or drops it afterwards; an event that has not started counts on its calendar night.
+so a month is never judged or closed on a part of its shifts. Every event counts on one night, by the rule of
+`money.costs_night`: on its calendar night as long as the calendar has it, also when it is moved after it started, and
+on the night it started with when it has left the calendar. So its pay stands on the same night on every money page.
 
 A month closed while this module read fewer shifts keeps the figures stored at the close. If the shifts it left out
 have pay, the month now shows as changed, because the figures of today are complete.
