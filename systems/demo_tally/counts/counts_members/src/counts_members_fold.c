@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/demo_tally/counts/counts_members/src/counts_members_glue.h"
 
 static void counts_members_ignore(counts_members_book *book) {
@@ -11,8 +12,11 @@ static void counts_members_ignore(counts_members_book *book) {
 static void counts_members_append(counts_members_book *book, uint32_t person, core_str_t email) {
     counts_member *member = &book->members[book->count];
     memset(member, 0, sizeof *member);
+    if (!core_narrow_u16(email.len, &member->email_bytes)) {
+        counts_members_ignore(book);
+        return;
+    }
     member->person = person;
-    member->email_bytes = (uint16_t)email.len;
     memcpy(member->email, email.ptr, email.len);
     book->count++;
 }

@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/sim/hostsim/src/hostsim_internal.h"
 
 typedef struct hostsim_watchset {
@@ -133,7 +134,7 @@ static int64_t sys_recv(void *context, int handle, void *buffer, size_t cap) {
     if (give == 0 && !broken(client, now) && !ended(client, now)) return -EAGAIN;
     sim->moves++;
     if (give == 0) return broken(client, now) ? -ECONNRESET : 0;
-    if (give > cap) give = (uint32_t)cap;
+    give = core_at_most_u32(cap, give);
     memcpy(buffer, client->request + client->taken, give);
     client->taken += give;
     return give;
@@ -149,7 +150,7 @@ static int64_t sys_send(void *context, int handle, const void *buffer, size_t le
     if (room == 0) return -EAGAIN;
     if (len > room) len = room;
     memcpy(client->answer + client->answer_len, buffer, len);
-    client->answer_len += (uint32_t)len;
+    client->answer_len += core_at_most_u32(len, room);
     sim->moves++;
     return (int64_t)len;
 }

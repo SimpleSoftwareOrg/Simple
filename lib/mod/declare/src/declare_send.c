@@ -72,8 +72,8 @@ static void scan(declare_work *work) {
     for (uint32_t nth = 0; nth < sizeof order; nth++) {
         uint8_t kind = order[nth];
         uint32_t count = declare_rows_of(work->table, kind);
-        for (uint32_t row = 0; row < count && going(work); row++) {
-            consider(work, (declare_ref){.row_kind = kind, .reserved = 0, .row = (uint16_t)row});
+        for (uint16_t row = 0; row < count && going(work); row++) {
+            consider(work, (declare_ref){.row_kind = kind, .reserved = 0, .row = row});
         }
     }
 }

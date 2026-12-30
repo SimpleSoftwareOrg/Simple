@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/mod/mcpserve/src/mcpserve_internal.h"
 
 static const endpoints_tool *tool_of(const mcpserve_work *work, uint16_t slot) {
@@ -14,7 +15,7 @@ static const endpoints_tool *tool_of(const mcpserve_work *work, uint16_t slot) {
 }
 
 static uint16_t envelope_slot(const endpoints_tool *tool) {
-    return (uint16_t)(MCPSERVE_ENVELOPE_SLOT_FIRST + tool->address.system - 1u);
+    return core_at_most_u16(MCPSERVE_ENVELOPE_SLOT_FIRST + tool->address.system - 1u, UINT16_MAX);
 }
 
 uint32_t mcpserve_served_systems(const ev_view *view) {
@@ -41,7 +42,7 @@ bool mcpserve_emit_envelope(mcpserve_work *work, const mcpserve_dispatch *dispat
     request.ticket = (call_ticket){dispatch->conn, dispatch->person, tool->row, dispatch->caller, 0};
     request.starts = work->calls->starts;
     request.address = tool->address;
-    request.args_bytes = (uint32_t)dispatch->args.len;
+    if (!core_narrow_u32(dispatch->args.len, &request.args_bytes)) return false;
     bytes = mcpserve_emit_slot(work->out, work->view, envelope_slot(tool), CALL_REQUEST_BYTES + request.args_bytes);
     if (bytes == NULL) return false;
     memcpy(bytes, &request, sizeof request);
@@ -51,10 +52,12 @@ bool mcpserve_emit_envelope(mcpserve_work *work, const mcpserve_dispatch *dispat
 }
 
 bool mcpserve_emit_call(mcpserve_work *work, const mcpserve_pending *pending, const core_str_t *parts) {
-    uint32_t bytes = 0;
+    size_t bytes = 0;
+    uint32_t tail_bytes = 0;
     unsigned char *tail = NULL;
-    for (uint32_t part = 0; part < MCPSERVE_STORED_PARTS; part++) bytes += (uint32_t)parts[part].len;
-    tail = mcpserve_emit_pending(work->out, pending, bytes);
+    for (uint32_t part = 0; part < MCPSERVE_STORED_PARTS; part++) bytes += parts[part].len;
+    if (!core_narrow_u32(bytes, &tail_bytes)) return false;
+    tail = mcpserve_emit_pending(work->out, pending, tail_bytes);
     if (tail == NULL) return false;
     for (uint32_t part = 0; part < MCPSERVE_STORED_PARTS; part++) {
         if (parts[part].len > 0u) memcpy(tail, parts[part].ptr, parts[part].len);

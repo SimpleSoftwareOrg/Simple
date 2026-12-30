@@ -152,13 +152,13 @@ http_status_t http_parser_next(http_parser_t *p, core_str_t *input, http_event_t
     if (p == NULL || input == NULL || ev == NULL || (input->ptr == NULL && input->len > 0)) {
         return HTTP_E_ARG;
     }
-    if (p->err != 0) {
-        return (http_status_t)p->err;
+    if (p->err != HTTP_OK) {
+        return p->err;
     }
     st = drive(p, input, ev);
     if (st != HTTP_OK) {
         memset(ev, 0, sizeof *ev);
-        p->err = (int)st;
+        p->err = st;
     }
     return st;
 }
@@ -170,8 +170,8 @@ http_status_t http_parser_eof(http_parser_t *p, http_event_t *ev) {
     if (p == NULL || ev == NULL) {
         return HTTP_E_ARG;
     }
-    if (p->err != 0) {
-        return (http_status_t)p->err;
+    if (p->err != HTTP_OK) {
+        return p->err;
     }
     if (p->state == HTTP_ST_DONE) {
         return HTTP_OK;
@@ -181,6 +181,6 @@ http_status_t http_parser_eof(http_parser_t *p, http_event_t *ev) {
         p->state = HTTP_ST_DONE;
         return HTTP_OK;
     }
-    p->err = (int)HTTP_E_TRUNCATED;
+    p->err = HTTP_E_TRUNCATED;
     return HTTP_E_TRUNCATED;
 }

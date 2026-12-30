@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/sim/simfs_tab/simfs_tab.h"
 
 void simtab_init(simtab_t *t, void *storage, uint32_t nfiles) {
@@ -86,7 +87,7 @@ void simtab_set_data(simtab_t *t, uint32_t i, size_t keep, const void *p, size_t
     if (p != NULL) {
         memcpy(t->data + off + keep, p, n);
     }
-    e->size = (uint32_t)(keep + n);
+    e->size = core_at_most_u32(keep + n, UINT32_MAX);
 }
 
 /* Entries src..count-1 move to start at dst (insert: dst = src + 1, erase: dst = src - 1). */
@@ -98,7 +99,7 @@ void simtab_insert(simtab_t *t, uint32_t i, core_str_t name) {
     simtab_ent_t *e = &t->ents[i];
     move_ents(t, i + 1u, i);
     memcpy(e->name, name.ptr, name.len);
-    e->len = (uint8_t)name.len;
+    e->len = core_at_most_u8(name.len, PORTS_KFS_NAME_MAX);
     e->size = 0;
     t->count++;
 }

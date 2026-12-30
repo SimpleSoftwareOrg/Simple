@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/outside/d1/d1_sync/src/d1_sync_part.h"
 
 enum { MISSING_CHUNK = 8 };
@@ -21,7 +22,7 @@ static uint16_t ids_after(const outside_venue_venue *venue, const uint8_t *after
         if (got == 0 || got > MISSING_CHUNK) return count;
         memcpy(upto, chunk[got - 1u], D1_ID_BYTES);
         from = upto;
-        count = (uint16_t)(count + got);
+        count = core_at_most_u16(count + got, UINT16_MAX);
     }
     return count;
 }

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/outside/d1/d1_parse/src/d1_parse_glue.h"
 
 static unsigned char *place_of(ev_out *out, int put, const void *fixed, uint32_t bytes) {
@@ -36,10 +37,12 @@ static bool has_tail(int put) {
 
 bool d1_parse_put(ev_out *out, int put, const void *fixed, core_str_t tail) {
     unsigned char *place;
+    uint32_t tail_bytes = 0;
     if (!has_tail(put)) return put_fixed(out, put, fixed);
-    place = place_of(out, put, fixed, (uint32_t)tail.len);
+    if (!core_narrow_u32(tail.len, &tail_bytes)) return false;
+    place = place_of(out, put, fixed, tail_bytes);
     if (place == NULL) return false;
-    if (tail.len > 0) memcpy(place, tail.ptr, tail.len);
+    if (tail_bytes > 0) memcpy(place, tail.ptr, tail_bytes);
     ev_commit(out);
     return true;
 }
