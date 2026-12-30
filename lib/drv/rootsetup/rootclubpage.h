@@ -6,11 +6,12 @@
 #include <stdint.h>
 
 #include "lib/base/core/str.h"
+#include "lib/base/ports/ports.h"
 #include "lib/drv/pageserve/pageserve.h"
+#include "lib/rt/evdecl/evdecl.h"
+#include "lib/rt/evhost/evhost.h"
 
 enum { ROOT_PAGE_LINKS = 5, ROOT_PAGE_LINK_BYTES = 200, ROOT_PAGE_NOTE_BYTES = 80, ROOT_PAGE_SWITCH_BAD_BYTES = 32 };
-
-struct root_memory;
 
 enum { ROOT_PAGE_NEED_NONE = 0 };
 
@@ -23,9 +24,20 @@ typedef struct root_page_link {
 
 typedef bool (*root_page_switch_fn)(core_str_t line, uint64_t *bits, char *bad, size_t bad_cap);
 
+typedef struct root_page_ports {
+    void *context;
+    const void *(*state)(void *context, uint16_t system, const char *name, uint32_t *bytes);
+    const ev_system *(*system)(void *context, uint16_t system);
+    uint64_t (*events)(void *context, uint16_t system);
+    bool (*push)(void *context, const evhost_input *input);
+    bool (*store_serves)(void *context, core_str_t name);
+    core_str_t (*audience)(void *context);
+    ports_clock_t mono;
+    ports_random_t random;
+} root_page_ports;
+
 typedef struct root_page_facts {
-    const struct root_memory *memory;
-    evhost *host;
+    const root_page_ports *ports;
     const root_page_link *links;
     size_t link_count;
     core_str_t note;

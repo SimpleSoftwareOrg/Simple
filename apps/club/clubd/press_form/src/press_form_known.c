@@ -71,7 +71,7 @@ static bool known_argument_refused(const press_form_looking *looking, const may_
 const char *press_form_right(const press_form_looking *looking, const front_press_name *name) {
     may_person rights;
     core_str_t action = core_str_from_cstr(name->deed);
-    if (looking->memory == NULL || !clubd_page_rights(looking->memory, looking->person, &rights)) return KNOWN_NO_PERSON;
+    if (looking->ports == NULL || !clubd_page_rights(looking->ports, looking->person, &rights)) return KNOWN_NO_PERSON;
     const may_asking asking = {.person = &rights, .now_s = looking->now_utc, .caller = CALL_CALLER_PERSON, .door = MAY_DOOR_PAGE};
     may_verdict verdict = may_decide(&front_needs, &asking, action);
     if (!verdict.allowed) return verdict.text;

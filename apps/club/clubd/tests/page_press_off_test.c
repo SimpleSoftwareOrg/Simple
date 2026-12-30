@@ -71,7 +71,7 @@ static bool off_keep(size_t setting, size_t place) {
 static bool off_shelf(void) {
     char words[OFF_ADDRESS_BYTES];
     if (!keys_kit_call("caller01", "knowhow", "\"action\":\"create\",\"title\":\"Closing the bar\",\"body\":\"Wipe the counter.\"")) return false;
-    const knowhow_book *book = clubd_page_state(&clubd_kit_sim.memory, "knowhow.book", sizeof(knowhow_book));
+    const knowhow_book *book = clubd_page_state(&clubd_kit_sim.memory.pages.ports, "knowhow.book", sizeof(knowhow_book));
     if (book == NULL || book->count != 1) return false;
     off_article = book->articles[0].article;
     (void)snprintf(words, sizeof words, "\"action\":\"require\",\"everyone\":true,\"article\":%u", off_article);

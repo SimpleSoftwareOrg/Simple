@@ -41,10 +41,10 @@ static const press_say seat_says[] = {
 
 void clubd_press_desk_told(clubd_press_desk *desk, const clubd_press_facts *facts) {
     memset(desk->seats, 0, sizeof desk->seats);
-    desk->host = facts->host;
+    desk->ports = facts->ports;
     desk->rules = facts->rules;
     press_ask_desk_clear(&desk->asks);
-    press_form_told(&desk->form, facts->memory, &desk->asks, facts->screens);
+    press_form_told(&desk->form, facts->ports, &desk->asks, facts->screens);
 }
 
 void clubd_press_desk_ports(clubd_press_desk *desk, const ports_clock_t *mono, const ports_random_t *random) {
@@ -59,8 +59,8 @@ static void seat_clear(clubd_press_seat *seat) {
 
 const press_book *clubd_press_desk_book(const clubd_press_desk *desk) {
     uint32_t bytes = 0;
-    uint16_t selector = desk->host == NULL ? EVHOST_NONE : evhost_selector(desk->host, CLUB_FRONT, SEAT_BOOK);
-    const void *state = selector == EVHOST_NONE ? NULL : evhost_state(desk->host, CLUB_FRONT, selector, &bytes);
+    const root_page_ports *ports = desk->ports;
+    const void *state = ports == NULL ? NULL : ports->state(ports->context, CLUB_FRONT, SEAT_BOOK, &bytes);
     return bytes == sizeof(press_book) ? state : NULL;
 }
 
@@ -130,7 +130,7 @@ static bool seat_push(clubd_press_desk *desk, const clubd_press_seat *seat) {
     memcpy(desk->event, &seat->asked, sizeof seat->asked);
     memcpy(desk->event + sizeof seat->asked, seat->args, seat->args_bytes);
     input.len = (sizeof seat->asked + seat->args_bytes) & UINT32_MAX;
-    return evhost_push(desk->host, &input) == EVHOST_OK;
+    return desk->ports->push(desk->ports->context, &input);
 }
 
 static const char *seat_send(clubd_press_desk *desk, const clubd_press_seat *seat) {
@@ -205,7 +205,7 @@ static void seat_begin_no(clubd_press_desk *desk, clubd_press_seat *seat, const 
 }
 
 static void seat_begin_ask(clubd_press_desk *desk, clubd_press_seat *seat, const pageserve_press *press) {
-    press_ask_tap_ask ask = {.host = desk->host, .press = press, .ready = &seat->ready};
+    press_ask_tap_ask ask = {.ports = desk->ports, .press = press, .ready = &seat->ready};
     if (press_ask_desk_tap(&desk->asks, &ask) != PRESS_ASK_TAP_OPENED) seat->closed = ask.words;
 }
 

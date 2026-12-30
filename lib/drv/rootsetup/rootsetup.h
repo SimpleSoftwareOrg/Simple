@@ -190,6 +190,7 @@ typedef struct root_vault {
 
 typedef struct root_pages {
     const root_club_page *page;
+    root_page_ports ports;
     pageserve server;
     root_driver_spec table[DRVLOOP_DRIVERS];
     core_str_t origin;

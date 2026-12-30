@@ -12,7 +12,7 @@ static const pageserve_asks *compose_asks(void) {
 }
 
 static uint64_t compose_now(const root_memory *memory) {
-    const ports_clock_t *mono = &memory->crew.world->mono;
+    const ports_clock_t *mono = &memory->pages.ports.mono;
     return mono->ops->now_ms(mono->ctx);
 }
 
@@ -27,7 +27,7 @@ static uint64_t compose_parts(core_str_t lines) {
 
 static void compose_told(const root_memory *memory) {
     const root_pages *pages = &memory->pages;
-    const root_page_facts facts = {.memory = memory, .links = pages->links, .link_count = pages->link_count, .note = pages->note};
+    const root_page_facts facts = {.ports = &pages->ports, .links = pages->links, .link_count = pages->link_count, .note = pages->note};
     clubd_blocks_page.told(compose_asks()->context, &facts);
     compose_asks()->turn_to(compose_asks()->context, 0);
 }

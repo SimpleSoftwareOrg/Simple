@@ -14,9 +14,9 @@ static const char FORM_CHANGED[] = "Something changed meanwhile, so nothing was 
 static const char FORM_UNABLE[] = "No question could be opened just now. Try again.";
 static const char FORM_FULL[] = "Too many questions are open right now. Wait a moment and try again.";
 
-void press_form_told(press_form_desk *desk, const root_memory *memory, press_ask_desk *asks, clubd_screens_room *screens) {
+void press_form_told(press_form_desk *desk, const root_page_ports *ports, press_ask_desk *asks, clubd_screens_room *screens) {
     memset(desk, 0, offsetof(press_form_desk, room));
-    desk->memory = memory;
+    desk->ports = ports;
     desk->asks = asks;
     desk->screens = screens;
 }
@@ -58,7 +58,7 @@ static bool form_not_from_its_row(const front_press_name *name, const pageserve_
 
 static bool form_open_room(press_form_desk *desk, press_form_looking *looking, const pageserve_press *press) {
     press_form_room *room = &desk->room;
-    *looking = (press_form_looking){.memory = desk->memory, .room = room, .screens = desk->screens, .now_utc = press->now_utc, .now_ms = press->now_ms,
+    *looking = (press_form_looking){.ports = desk->ports, .room = room, .screens = desk->screens, .now_utc = press->now_utc, .now_ms = press->now_ms,
                                     .person = press->person.number};
     core_buf_start(&room->args, room->args_bytes, sizeof room->args_bytes);
     core_buf_start(&room->words, room->words_bytes, sizeof room->words_bytes);

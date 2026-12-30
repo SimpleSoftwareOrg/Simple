@@ -129,7 +129,7 @@ static void t_a_new_start_keeps_no_page_of_the_last_file(ctest_t *test) {
     CHECK(test, page_kit_start_root(one_seated(), ONE_BLOCKS) && page_kit_club());
     CHECK_EQ_U64(test, page_kit_get("/look?at=/money&wide=412&line=38", "page01"), 200);
     CHECK(test, one_room.blocks.kept.look != NULL && one_room.blocks.reads > 0);
-    one_blocks.told(&one_room, &(root_page_facts){.memory = &clubd_kit_sim.memory});
+    one_blocks.told(&one_room, &(root_page_facts){.ports = &clubd_kit_sim.memory.pages.ports});
     CHECK(test, one_room.blocks.kept.look == NULL && one_room.blocks.reads == 0);
     CHECK(test, one_blocks.owned(&one_room) && !clubd_page_room_under_way(&one_room));
 }

@@ -72,8 +72,8 @@ bool clubd_plan_shows_posts(clubd_plan_desk *desk, core_str_t address) {
     return core_str_eq(name, core_str_from_cstr("posts")) || core_str_eq(name, core_str_from_cstr("post"));
 }
 
-bool clubd_page_costs(const clubd_plan_desk *desk, const root_memory *memory) {
-    return face_costs_shown(clubd_page_state(memory, "money.costs", sizeof(costs_state)), clubd_plan_costs_off(desk));
+bool clubd_page_costs(const clubd_plan_desk *desk, const root_page_ports *ports) {
+    return face_costs_shown(clubd_page_state(ports, "money.costs", sizeof(costs_state)), clubd_plan_costs_off(desk));
 }
 
 bool clubd_page_is_month(const pageaddress_row *row) {

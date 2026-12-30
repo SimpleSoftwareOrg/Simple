@@ -11,8 +11,7 @@
 enum { CLUBD_PRESS_ARGS_BYTES = PRESS_FORM_ARGS_MAX };
 
 typedef struct clubd_press_facts {
-    evhost *host;
-    const root_memory *memory;
+    const root_page_ports *ports;
     clubd_screens_room *screens;
     clubd_press_rules rules;
 } clubd_press_facts;
@@ -30,7 +29,7 @@ typedef struct clubd_press_seat {
 } clubd_press_seat;
 
 typedef struct clubd_press_desk {
-    evhost *host;
+    const root_page_ports *ports;
     clubd_press_rules rules;
     clubd_press_seat seats[PAGESERVE_PRESS_PLACES];
     press_form_command command;

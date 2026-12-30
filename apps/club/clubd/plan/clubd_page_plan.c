@@ -205,11 +205,11 @@ static core_str_t plan_title(clubd_plan_desk *desk, const screenfile_page *page,
 }
 
 static core_str_t plan_owners(clubd_plan_desk *desk, const clubd_plan_facts *facts) {
-    const venue_people_people *people = clubd_page_people(facts->memory);
+    const venue_people_people *people = clubd_page_people(facts->ports);
     core_buf_t names;
     if (!core_buf_init(&names, desk->now.owners, sizeof desk->now.owners)) return (core_str_t){0};
     for (uint32_t place = 0; place < PEOPLE_OWNERS_MAX; place++) {
-        core_str_t name = venue_people_name(people, clubd_page_owner(facts->memory, place));
+        core_str_t name = venue_people_name(people, clubd_page_owner(facts->ports, place));
         if (name.len == 0) continue;
         core_buf_put_str(&names, core_str_from_cstr(core_buf_len(&names) > 0 ? ", " : ""));
         core_buf_put_str(&names, name);
@@ -318,7 +318,7 @@ static void plan_put_values(clubd_plan_desk *desk, const pageaddress *address, p
 
 static core_str_t plan_person(const clubd_plan_facts *facts, const may_person *person) {
     if (facts->viewer) return core_str_from_cstr("Viewer, look only");
-    return venue_people_name(clubd_page_people(facts->memory), person->person);
+    return venue_people_name(clubd_page_people(facts->ports), person->person);
 }
 
 static void plan_begin(clubd_plan_desk *desk, const clubd_plan_asked *asked, const may_person *person, blockpage_page *page) {

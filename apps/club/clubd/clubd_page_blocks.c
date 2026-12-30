@@ -27,7 +27,7 @@ static clubd_blocks_seat *blocks_seat_of(clubd_blocks_desk *desk) {
 }
 
 static const screenbook_book *blocks_book(const clubd_blocks_desk *desk) {
-    return desk->facts.memory == NULL ? NULL : clubd_page_state(desk->facts.memory, screenbook_state_name, sizeof(screenbook_book));
+    return desk->facts.ports == NULL ? NULL : clubd_page_state(desk->facts.ports, screenbook_state_name, sizeof(screenbook_book));
 }
 
 static bool blocks_press_on(const void *context, clubd_press_family family) {
@@ -46,21 +46,21 @@ static bool blocks_marked(const void *context, const pageserve_press *press) {
 }
 
 static void blocks_press_told(clubd_blocks_desk *desk, const root_page_facts *facts) {
-    const root_world *world = facts->memory == NULL ? NULL : facts->memory->crew.world;
-    const clubd_press_facts told = {.host = facts->host, .memory = facts->memory, .screens = desk->plan->screens,
+    const root_page_ports *ports = facts->ports;
+    const clubd_press_facts told = {.ports = ports, .screens = desk->plan->screens,
                                     .rules = {.context = desk, .is_on = blocks_press_on, .is_marked_for = blocks_marked}};
     desk->press_bits = facts->press;
     clubd_press_desk_told(&desk->press, &told);
-    desk->ends = (press_ends_desk){.press = &desk->press, .memory = facts->memory, .scratch = &desk->scratch,
+    desk->ends = (press_ends_desk){.press = &desk->press, .ports = ports, .scratch = &desk->scratch,
                                    .host = {.state = clubd_page_state, .rights = clubd_page_rights, .is_off = blocks_is_off,
                                             .is_on = blocks_press_on, .context = desk}};
-    clubd_press_desk_ports(&desk->press, world == NULL ? NULL : &world->mono, world == NULL ? NULL : &world->random);
+    clubd_press_desk_ports(&desk->press, ports == NULL ? NULL : &ports->mono, ports == NULL ? NULL : &ports->random);
 }
 
 void clubd_blocks_told(void *context, const root_page_facts *facts) {
     clubd_blocks_desk *desk = context;
     clubd_page_told(desk->first, facts);
-    desk->facts = (clubd_plan_facts){.memory = facts->memory, .links = facts->links, .link_count = facts->link_count, .note = facts->note};
+    desk->facts = (clubd_plan_facts){.ports = facts->ports, .links = facts->links, .link_count = facts->link_count, .note = facts->note};
     desk->facts.shelf = &desk->shelf;
     blocks_press_told(desk, facts);
     clubd_plan_off_set_in(desk->plan, facts->off);
@@ -74,13 +74,13 @@ void clubd_blocks_told(void *context, const root_page_facts *facts) {
 
 bool clubd_blocks_owned(void *context) {
     const clubd_blocks_desk *desk = context;
-    return desk->bound && clubd_page_has_owner(desk->facts.memory);
+    return desk->bound && clubd_page_has_owner(desk->facts.ports);
 }
 
 pageserve_person clubd_blocks_person(void *context, core_str_t email) {
     const clubd_blocks_desk *desk = context;
     const screenbook_book *book = blocks_book(desk);
-    pageserve_person person = clubd_page_person_of(desk->facts.memory, email);
+    pageserve_person person = clubd_page_person_of(desk->facts.ports, email);
     person.mark = book == NULL ? 0 : screenbook_changes(book);
     return person;
 }
@@ -91,7 +91,7 @@ void clubd_blocks_turn_to(void *context, uint32_t place) {
 }
 
 static uint64_t blocks_clock(const clubd_blocks_desk *desk) {
-    const ports_clock_t *mono = &desk->facts.memory->crew.world->mono;
+    const ports_clock_t *mono = &desk->facts.ports->mono;
     return mono->ops->now_ms(mono->ctx);
 }
 
@@ -120,14 +120,14 @@ static bool blocks_now(void *context, const pageblocks_ask *ask, pageblocks_mome
     clubd_blocks_desk *desk = context;
     const clubd_blocks_seat *seat = blocks_seat_of(desk);
     if (!blocks_documents(desk, ask)) return false;
-    *moment = (pageblocks_moment){.store = clubd_page_store(desk->facts.memory, seat->homes) + seat->changes, .now_ms = blocks_clock(desk),
+    *moment = (pageblocks_moment){.store = clubd_page_store(desk->facts.ports, seat->homes) + seat->changes, .now_ms = blocks_clock(desk),
                                   .now_s = ask->now_utc};
-    return seat->viewer || clubd_page_rights(desk->facts.memory, seat->person, &moment->person);
+    return seat->viewer || clubd_page_rights(desk->facts.ports, seat->person, &moment->person);
 }
 
 static const void *blocks_state(void *context, const char *name, size_t bytes) {
     const clubd_blocks_desk *desk = context;
-    return clubd_page_counted(desk->facts.memory, desk->seats[desk->seated].homes, name, bytes);
+    return clubd_page_counted(desk->facts.ports, desk->seats[desk->seated].homes, name, bytes);
 }
 
 static bool blocks_works_tonight(clubd_blocks_desk *desk, const pageblocks_ask *ask) {
@@ -141,7 +141,7 @@ static face_day_ask blocks_asker(const clubd_blocks_desk *desk, const pageblocks
     const may_person *person = clubd_plan_asker(ask->asking);
     if (person == NULL) return (face_day_ask){0};
     return (face_day_ask){.person = person->person, .owner = (person->flags & MAY_IS_OWNER) != 0, .viewer = ask->asking->caller == MAY_CALLER_VIEWER,
-                          .lead = clubd_page_leads_money(desk->plan, ask->asking, ask->address), .costs = clubd_page_costs(desk->plan, desk->facts.memory),
+                          .lead = clubd_page_leads_money(desk->plan, ask->asking, ask->address), .costs = clubd_page_costs(desk->plan, desk->facts.ports),
                           .costs_page = core_str_eq(clubd_plan_name(desk->plan, ask->address), core_str_from_cstr("money_night"))};
 }
 
@@ -166,17 +166,8 @@ static core_str_t blocks_thing_title(clubd_blocks_desk *desk, const pageaddress 
     return (core_str_t){0};
 }
 
-static const keystore *blocks_store(const clubd_blocks_desk *desk) {
-    return desk->facts.memory == NULL ? NULL : &desk->facts.memory->vault.store;
-}
-
-static const ev_system *blocks_posting(const clubd_blocks_desk *desk) {
-    const ev_application *running = desk->facts.memory == NULL ? NULL : desk->facts.memory->host.config.application;
-    return running == NULL || running->system_count <= CLUB_POSTING ? NULL : running->systems[CLUB_POSTING];
-}
-
 static keycard_ask blocks_keys_of(const clubd_blocks_desk *desk) {
-    return clubd_page_keys_of(blocks_posting(desk), blocks_store(desk), desk->facts.links, desk->facts.link_count);
+    return clubd_page_keys_of(desk->facts.ports, desk->facts.links, desk->facts.link_count);
 }
 
 static bool blocks_keys(const clubd_blocks_desk *desk, const pageblocks_ask *ask, keycard_ask *keys) {
@@ -205,7 +196,7 @@ static void blocks_night_page(clubd_blocks_desk *desk, const pageaddress *addres
 static void blocks_plan_facts(clubd_blocks_desk *desk, const pageblocks_ask *ask) {
     desk->facts.viewer = ask->asking->caller == MAY_CALLER_VIEWER;
     desk->facts.works_tonight = blocks_works_tonight(desk, ask);
-    desk->facts.costs = clubd_page_costs(desk->plan, desk->facts.memory);
+    desk->facts.costs = clubd_page_costs(desk->plan, desk->facts.ports);
     desk->facts.knowhow_pressed = blocks_press_on(desk, CLUBD_PRESS_KNOWHOW);
     desk->facts.posts_closed = !blocks_reads_posts(desk, ask);
     desk->facts.tried = blocks_tried(desk, ask);
@@ -267,7 +258,7 @@ static pageblocks_state blocks_read_open(clubd_blocks_desk *desk, const pagebloc
     const keycard_ask keys = blocks_keys_of(desk);
     day.keys = &keys;
     const uint32_t homes = blocks_seat_of(desk)->homes;
-    const clubd_page_kept_read kept = {.from = &from, .ask = &day, .homes = homes, .events = clubd_page_store(desk->facts.memory, homes)};
+    const clubd_page_kept_read kept = {.from = &from, .ask = &day, .homes = homes, .events = clubd_page_store(desk->facts.ports, homes)};
     bool whole = source->only.len == 0 && clubd_page_kept_collect(&desk->kept, &kept, &read);
     blocks_timed(desk, source->look->read, since);
     answer->bytes = read.bytes;
@@ -331,7 +322,7 @@ static bool blocks_begin_own(clubd_blocks_desk *desk, const pageserve_ask *ask) 
                          .door = MAY_DOOR_PAGE};
     pageblocks_ask own = {.asking = &asking, .address = ask->address, .from = ask->from, .holds = ask->holds, .now_utc = ask->now_utc,
                           .wide = ask->wide < CLUBD_BLOCKS_WIDEST ? ask->wide : CLUBD_BLOCKS_WIDEST};
-    if (!viewer && !clubd_page_rights(desk->facts.memory, ask->person.number, &person)) return false;
+    if (!viewer && !clubd_page_rights(desk->facts.ports, ask->person.number, &person)) return false;
     if (clubd_blocks_none(desk, CLUBD_SEAT_BLOCKS)) screenshelf_make_room(&desk->shelf);
     seat->person = viewer ? 0 : ask->person.number;
     seat->viewer = viewer;

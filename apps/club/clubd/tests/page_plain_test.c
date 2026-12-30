@@ -69,7 +69,7 @@ static bool plain_article(char address[PLAIN_TARGET_BYTES]) {
     if (!plain_bar() || !keys_kit_call("caller01", "knowhow", "\"action\":\"create\",\"title\":\"Closing the bar\",\"body\":\"Wipe the counter.\"")) {
         return false;
     }
-    const knowhow_book *book = clubd_page_state(&clubd_kit_sim.memory, "knowhow.book", sizeof(knowhow_book));
+    const knowhow_book *book = clubd_page_state(&clubd_kit_sim.memory.pages.ports, "knowhow.book", sizeof(knowhow_book));
     if (book == NULL || book->count != 1) return false;
     (void)snprintf(address, PLAIN_TARGET_BYTES, "/knowhow/%u", (unsigned)book->articles[0].article);
     return true;

@@ -77,7 +77,6 @@ c_library(
         "//apps/club/face/keycard:keycard",
         "//systems/money/money/view_month:view_month",
         "//systems/posting/system:system",
-        "//lib/drv/keystore:keystore",
         ":club_emoji",
         ":club_form",
         ":club_script",
@@ -106,7 +105,6 @@ c_library(
         "//apps/club/face:collect_day",
         "//lib/base/core:core",
         "//lib/drv/rootsetup:rootsetup",
-        "//lib/rt/evdecl:evdecl",
         "//lib/view/words:words",
     ],
 )
@@ -264,6 +262,8 @@ c_library(
     ],
     exported_deps = [":keys_kit", "//lib/fmt/sha256:sha256"],
 )
+
+c_test(name = "page_ports_test", srcs = ["tests/page_ports_test.c"], deps = [":page", ":store_kit", "//systems/posting/system:system"])
 
 c_test(name = "page_links_test", srcs = ["tests/page_links_test.c"], deps = [":page_kit"])
 

@@ -13,7 +13,7 @@
 enum { CLUBD_PAGE_NOTES = 2, CLUBD_PAGE_SOURCES = 4, CLUBD_PAGE_FILES = 3 };
 
 typedef struct clubd_page_desk {
-    const root_memory *memory;
+    const root_page_ports *ports;
     const root_page_link *links;
     size_t link_count;
     core_str_t note;

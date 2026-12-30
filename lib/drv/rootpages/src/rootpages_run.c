@@ -52,9 +52,9 @@ static bool root_pages_serve(const root_crew *crew, const signin_store *(*signin
     return pageserve_init(&crew->memory->pages.server, &config);
 }
 
-static void root_pages_tell(root_memory *memory) {
+static void root_pages_tell(const root_memory *memory) {
     const root_pages *pages = &memory->pages;
-    const root_page_facts facts = {.memory = memory, .host = &memory->host, .links = pages->links, .link_count = pages->link_count, .note = pages->note,
+    const root_page_facts facts = {.ports = &pages->ports, .links = pages->links, .link_count = pages->link_count, .note = pages->note,
                                    .off = pages->off, .press = pages->press};
     if (pages->page->told != NULL) pages->page->told(pages->page->asks.context, &facts);
 }
@@ -69,6 +69,7 @@ void root_pages_start(const root_crew *crew, const signin_store *(*signin_keys)(
         root_pages_say_off(crew, NOT_STARTED);
         return;
     }
+    pages->ports = root_pages_ports(memory, crew->world);
     root_pages_tell(memory);
 }
 

@@ -12,8 +12,8 @@
 #include "lib/view/may/may.h"
 
 typedef struct press_ends_host {
-    const void *(*state)(const root_memory *memory, const char *name, size_t bytes);
-    bool (*rights)(const root_memory *memory, uint32_t person, may_person *rights);
+    const void *(*state)(const root_page_ports *ports, const char *name, size_t bytes);
+    bool (*rights)(const root_page_ports *ports, uint32_t person, may_person *rights);
     bool (*is_off)(const void *context, const char *page);
     bool (*is_on)(const void *context, clubd_press_family family);
     const void *context;
@@ -27,7 +27,7 @@ typedef struct press_ends_seat {
 typedef struct press_ends_desk {
     press_ends_host host;
     const clubd_press_desk *press;
-    const root_memory *memory;
+    const root_page_ports *ports;
     face_day_scratch *scratch;
 } press_ends_desk;
 

@@ -34,7 +34,7 @@ typedef struct press_form_kept {
 } press_form_kept;
 
 typedef struct press_form_desk {
-    const root_memory *memory;
+    const root_page_ports *ports;
     press_ask_desk *asks;
     clubd_screens_room *screens;
     screenasks_book book;
@@ -43,7 +43,7 @@ typedef struct press_form_desk {
     press_form_room room;
 } press_form_desk;
 
-void press_form_told(press_form_desk *desk, const root_memory *memory, press_ask_desk *asks, clubd_screens_room *screens);
+void press_form_told(press_form_desk *desk, const root_page_ports *ports, press_ask_desk *asks, clubd_screens_room *screens);
 __attribute__((warn_unused_result)) press_form_step press_form_tap(press_form_desk *desk, const front_press_name *name, const pageserve_press *press,
                                                                   press_form_out *out);
 __attribute__((warn_unused_result)) const front_press_name *press_form_holds(const press_form_desk *desk, const pageserve_press *press);

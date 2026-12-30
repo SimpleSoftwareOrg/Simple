@@ -60,39 +60,37 @@ uint32_t clubd_page_home(const char *state) {
     return home == NULL ? 0 : UINT32_C(1) << home->system;
 }
 
-const void *clubd_page_state(const root_memory *memory, const char *name, size_t bytes) {
+const void *clubd_page_state(const root_page_ports *ports, const char *name, size_t bytes) {
     const reads_home *home = reads_home_of(name);
     uint32_t found = 0;
-    if (home == NULL) return NULL;
-    uint16_t selector = evhost_selector(&memory->host, home->system, name);
-    if (selector == EVHOST_NONE) return NULL;
-    const void *state = evhost_state(&memory->host, home->system, selector, &found);
+    if (home == NULL || ports == NULL) return NULL;
+    const void *state = ports->state(ports->context, home->system, name, &found);
     return found == bytes ? state : NULL;
 }
 
-const void *clubd_page_counted(const root_memory *memory, uint32_t homes, const char *name, size_t bytes) {
-    return (homes & clubd_page_home(name)) == 0 ? NULL : clubd_page_state(memory, name, bytes);
+const void *clubd_page_counted(const root_page_ports *ports, uint32_t homes, const char *name, size_t bytes) {
+    return (homes & clubd_page_home(name)) == 0 ? NULL : clubd_page_state(ports, name, bytes);
 }
 
-uint64_t clubd_page_store(const root_memory *memory, uint32_t homes) {
+uint64_t clubd_page_store(const root_page_ports *ports, uint32_t homes) {
     uint64_t events = 0;
     for (uint16_t system = 0; system < CLUB_SYSTEMS; system++) {
-        if ((homes >> system & 1) != 0) events += evhost_next_seq(&memory->host, system);
+        if ((homes >> system & 1) != 0) events += ports->events(ports->context, system);
     }
     return events;
 }
 
-const venue_people_people *clubd_page_people(const root_memory *memory) {
-    return clubd_page_state(memory, "venue.people", sizeof(venue_people_people));
+const venue_people_people *clubd_page_people(const root_page_ports *ports) {
+    return clubd_page_state(ports, "venue.people", sizeof(venue_people_people));
 }
 
-const people_owners *clubd_page_owners(const root_memory *memory) {
-    return clubd_page_state(memory, "people.owners", sizeof(people_owners));
+const people_owners *clubd_page_owners(const root_page_ports *ports) {
+    return clubd_page_state(ports, "people.owners", sizeof(people_owners));
 }
 
-uint32_t clubd_page_owner(const root_memory *memory, uint32_t place) {
-    const people_owners *owners = clubd_page_owners(memory);
-    const venue_people_people *people = clubd_page_people(memory);
+uint32_t clubd_page_owner(const root_page_ports *ports, uint32_t place) {
+    const people_owners *owners = clubd_page_owners(ports);
+    const venue_people_people *people = clubd_page_people(ports);
     uint32_t person;
     if (owners == NULL || people == NULL || place >= owners->count || place >= PEOPLE_OWNERS_MAX) return 0;
     if (owners->email_bytes[place] > PEOPLE_EMAIL_MAX) return 0;
@@ -100,34 +98,34 @@ uint32_t clubd_page_owner(const root_memory *memory, uint32_t place) {
     return venue_people_active(people, person) ? person : 0;
 }
 
-bool clubd_page_is_owner(const root_memory *memory, uint32_t person) {
+bool clubd_page_is_owner(const root_page_ports *ports, uint32_t person) {
     for (uint32_t place = 0; place < PEOPLE_OWNERS_MAX; place++) {
-        if (person != 0 && clubd_page_owner(memory, place) == person) return true;
+        if (person != 0 && clubd_page_owner(ports, place) == person) return true;
     }
     return false;
 }
 
-pageserve_person clubd_page_person_of(const root_memory *memory, core_str_t email) {
-    const venue_people_people *people = clubd_page_people(memory);
+pageserve_person clubd_page_person_of(const root_page_ports *ports, core_str_t email) {
+    const venue_people_people *people = clubd_page_people(ports);
     uint32_t number = venue_people_by_email(people, email);
     if (number != 0 && venue_people_active(people, number)) return (pageserve_person){.number = number, .standing = PAGESERVE_KNOWN};
     return (pageserve_person){.standing = PAGESERVE_NOBODY};
 }
 
-bool clubd_page_has_owner(const root_memory *memory) {
-    const people_owners *owners = clubd_page_owners(memory);
+bool clubd_page_has_owner(const root_page_ports *ports) {
+    const people_owners *owners = clubd_page_owners(ports);
     return owners != NULL && owners->count > 0;
 }
 
-bool clubd_page_rights(const root_memory *memory, uint32_t person, may_person *rights) {
+bool clubd_page_rights(const root_page_ports *ports, uint32_t person, may_person *rights) {
     *rights = (may_person){.person = person};
-    if (person == 0 || !venue_people_active(clubd_page_people(memory), person)) return false;
-    rights->flags = clubd_page_is_owner(memory, person) ? MAY_IS_ACTIVE | MAY_IS_OWNER : MAY_IS_ACTIVE;
+    if (person == 0 || !venue_people_active(clubd_page_people(ports), person)) return false;
+    rights->flags = clubd_page_is_owner(ports, person) ? MAY_IS_ACTIVE | MAY_IS_OWNER : MAY_IS_ACTIVE;
     return true;
 }
 
 bool clubd_page_evening_over(clubd_page_reads_room *room, int64_t now_utc) {
-    calendar_view_upcoming_read read = {.calendar = clubd_page_state(room->memory, "venue.calendar", sizeof(venue_calendar_calendar)),
+    calendar_view_upcoming_read read = {.calendar = clubd_page_state(room->ports, "venue.calendar", sizeof(venue_calendar_calendar)),
                                         .scratch = &room->nights, .now_utc = now_utc};
     return calendar_view_evening_over(&read);
 }
@@ -140,7 +138,7 @@ static uint8_t clubd_page_days(const pagelook_source *source) {
 
 static bool clubd_page_nights(clubd_page_reads_room *room, const pagelook_ask *ask, const pagelook_source *source, pagelook_answer *answer) {
     uint32_t shown = source->rows < CALENDAR_VIEW_LIMIT_MAX ? source->rows : CALENDAR_VIEW_LIMIT_MAX;
-    calendar_view_upcoming_read read = {.calendar = clubd_page_state(room->memory, "venue.calendar", sizeof(venue_calendar_calendar)),
+    calendar_view_upcoming_read read = {.calendar = clubd_page_state(room->ports, "venue.calendar", sizeof(venue_calendar_calendar)),
                                         .scratch = &room->nights,
                                         .now_utc = ask->now_utc,
                                         .rows = shown & UINT8_MAX,
@@ -151,9 +149,9 @@ static bool clubd_page_nights(clubd_page_reads_room *room, const pagelook_ask *a
 }
 
 static bool clubd_page_shifts(clubd_page_reads_room *room, const pagelook_ask *ask, uint32_t rows, pagelook_answer *answer) {
-    view_shifts_mine_read read = {.roster = clubd_page_state(room->memory, "staff.roster", sizeof(shifts_roster)),
-                                  .calendar = clubd_page_state(room->memory, "venue.calendar", sizeof(venue_calendar_calendar)),
-                                  .people = clubd_page_people(room->memory),
+    view_shifts_mine_read read = {.roster = clubd_page_state(room->ports, "staff.roster", sizeof(shifts_roster)),
+                                  .calendar = clubd_page_state(room->ports, "venue.calendar", sizeof(venue_calendar_calendar)),
+                                  .people = clubd_page_people(room->ports),
                                   .scratch = &room->shifts,
                                   .now_utc = ask->now_utc,
                                   .person = ask->number,

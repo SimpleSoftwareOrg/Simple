@@ -82,7 +82,7 @@ static bool screens_find_try(const press_form_looking *looking, const screenbook
 
 bool press_form_keep_look(const press_form_looking *looking) {
     press_form_room *room = looking->room;
-    const screenbook_book *book = clubd_page_state(looking->memory, screenbook_state_name, sizeof(screenbook_book));
+    const screenbook_book *book = clubd_page_state(looking->ports, screenbook_state_name, sizeof(screenbook_book));
     screenbook_found held;
     screenbook_found stands;
     if (!screens_find_try(looking, book, &held)) return false;

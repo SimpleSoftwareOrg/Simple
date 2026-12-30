@@ -73,8 +73,8 @@ static const pagelook_words clubd_page_sources[CLUBD_PAGE_SOURCES] = {
 void clubd_page_told(void *context, const root_page_facts *facts) {
     clubd_page_desk *desk = context;
     pagelook_drop(&desk->look);
-    desk->memory = facts->memory;
-    desk->reads.memory = facts->memory;
+    desk->ports = facts->ports;
+    desk->reads.ports = facts->ports;
     desk->links = facts->links;
     desk->link_count = facts->link_count;
     desk->note = facts->note;
@@ -83,12 +83,12 @@ void clubd_page_told(void *context, const root_page_facts *facts) {
 
 bool clubd_page_owned(void *context) {
     const clubd_page_desk *desk = context;
-    return clubd_page_has_owner(desk->memory);
+    return clubd_page_has_owner(desk->ports);
 }
 
 pageserve_person clubd_page_person(void *context, core_str_t email) {
     const clubd_page_desk *desk = context;
-    return clubd_page_person_of(desk->memory, email);
+    return clubd_page_person_of(desk->ports, email);
 }
 
 static const char *clubd_page_link_words(const clubd_page_desk *desk, const root_page_link *link, bool owner) {
@@ -101,7 +101,7 @@ static const char *clubd_page_link_words(const clubd_page_desk *desk, const root
 }
 
 static uint32_t clubd_page_put_links(clubd_page_desk *desk, uint32_t person) {
-    bool owner = clubd_page_is_owner(desk->memory, person);
+    bool owner = clubd_page_is_owner(desk->ports, person);
     uint32_t count = 0;
     for (size_t index = 0; index < desk->link_count && index < ROOT_PAGE_LINKS; index++) {
         const char *words = clubd_page_link_words(desk, &desk->links[index], owner);
@@ -178,7 +178,7 @@ static core_str_t clubd_page_title(clubd_page_desk *desk, const pageserve_ask *a
 }
 
 static core_str_t clubd_page_asker(const clubd_page_desk *desk, const pageserve_ask *ask) {
-    core_str_t name = venue_people_name(clubd_page_people(desk->memory), ask->person.number);
+    core_str_t name = venue_people_name(clubd_page_people(desk->ports), ask->person.number);
     if (desk->viewer) return core_str_from_cstr(CLUBD_PAGE_VIEWER);
     return ask->person.standing == PAGESERVE_KNOWN && name.len > 0 ? name : ask->email;
 }
@@ -191,7 +191,7 @@ static pagelook_ask clubd_page_ask(clubd_page_desk *desk, const pageserve_ask *a
 }
 
 static uint64_t clubd_page_now(const clubd_page_desk *desk) {
-    const ports_clock_t *mono = &desk->memory->crew.world->mono;
+    const ports_clock_t *mono = &desk->ports->mono;
     return mono->ops->now_ms(mono->ctx);
 }
 

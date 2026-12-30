@@ -13,7 +13,7 @@
 #include "lib/view/screenfile/shelf/screenshelf.h"
 
 typedef struct clubd_plan_facts {
-    const root_memory *memory;
+    const root_page_ports *ports;
     const root_page_link *links;
     size_t link_count;
     core_str_t note;
