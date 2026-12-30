@@ -306,8 +306,14 @@ have="$("$here/fuzz-split.sh" "$work/split.all" "$work/split.times" 20000 "$work
 want_ "the log says how many share" '^fuzz-split: 3 of 6 smokes share their 20000 tries among 2 to 4 seeds$'
 have="$("$here/fuzz-split.sh" "$work/split.all" /dev/null 20000 "$work/split.table" "$work/split.seeds" 2> /dev/null)"
 [ -z "$have" ] && [ "$(cut -f1 "$work/split.seeds")" = "$(cat "$work/split.all")" ] || { echo "fuzz-test: shared tries: without a table '$have'"; fail=1; }
+have="$("$here/fuzz-split.sh" "$work/split.all" "$work/split.times" 15000 "$work/split.table" "$work/split.seeds" 2> "$work/log" | xargs)"
+[ "$have" = "b 7500 c 5000 d 5000" ] || { echo "fuzz-test: shared tries at 15000: '$have'"; fail=1; }
+[ "$(xargs < "$work/split.seeds")" = "a 1 b 2 c 3 d 3 e 1 f 1" ] || { echo "fuzz-test: shared tries at 15000: seeds $(xargs < "$work/split.seeds")"; fail=1; }
+want_ "the log caps 15000 at 3 seeds of at least 5000" '^fuzz-split: 3 of 6 smokes share their 15000 tries among 2 to 3 seeds$'
+have="$("$here/fuzz-split.sh" "$work/split.all" "$work/split.times" 4000 "$work/split.table" "$work/split.seeds" 2> /dev/null)"
+[ -z "$have" ] || { echo "fuzz-test: shared tries below floor split: '$have'"; fail=1; }
 
-# Fewer tries for what is far from the change (fuzz-tries.sh), with its numbers: no program under 8 seconds, none under 4000 of 20000 tries.
+# Fewer tries for what is far from the change (fuzz-tries.sh), with its numbers: no program under 8 seconds, none under 5000 tries.
 awk 'BEGIN { for (i = 1; i <= 200; i++) { printf "quick%03d\t2\n", i; printf "mid%03d\t40\n", i }; print "giant\t300"; print "near\t60" }' | sort > "$work/heavy"
 cut -f1 "$work/heavy" > "$work/heavy.all"
 echo near > "$work/heavy.near"
@@ -327,9 +333,9 @@ is_ "the table has the seconds of the fewer tries" "mid001	16.0" "$(grep '^mid00
 is_ "and all of the near program" "near	60.0" "$(grep '^near' "$work/tries.table")"
 want_ "the log says how long the jobs now take" 'near the change; 99 make 8000 to 8000 tries, all others 20000; the jobs would take up to [3-9][0-9][0-9] s and now take up to 240 s (calculated)$'
 tries_ "$work/heavy.all" "$work/heavy.near" > "$work/few"
-is_ "a selection too heavy for any limit: no program under 4000 tries" 4000 "$(cut -f2 "$work/few" | sort -un | head -n 1)"
+is_ "a selection too heavy for any limit: no program under 5000 tries" 5000 "$(cut -f2 "$work/few" | sort -un | head -n 1)"
 is_ "nor a quick one shortened" "" "$(grep quick "$work/few" || true)"
-is_ "the slowest program, far from the change, is shortened" "giant	4000" "$(grep giant "$work/few")"
+is_ "the slowest program, far from the change, is shortened" "giant	5000" "$(grep giant "$work/few")"
 printf 'giant\nnear\n' > "$work/two.near"
 tries_ "$work/heavy.all" "$work/two.near" > "$work/few"
 is_ "near the change it makes the tries of 140 seconds" "giant	10000" "$(grep 'giant\|near' "$work/few")"
@@ -338,7 +344,9 @@ is_ "a slow near program alone is what makes a selection heavy" "giant	10000" "$
 want_ "and its job then ends in time" '1 make 10000 to 10000 tries, all others 20000; the jobs would take up to 40[0-9] s and now take up to 25[0-9] s (calculated)$'
 is_ "with all of them near only the slow one is shortened" "giant	10000" "$(tries_ "$work/heavy.all" "$work/heavy.all")"
 sed 's/^giant.*/giant	900/' "$work/heavy" > "$work/slower"
-is_ "a near program makes 4000 tries, however slow" "giant	4000" "$(tries_ "$work/slow" "$work/two.near" "$work/slower")"
+is_ "a near program makes 5000 tries, however slow" "giant	5000" "$(tries_ "$work/slow" "$work/two.near" "$work/slower")"
+is_ "at 15000 tries a far slow program floors at 5000" "giant	5000" "$("$here/fuzz-tries.sh" "$work/heavy.all" "$work/heavy.all" "$work/heavy.near" 240/7 "$work/heavy" 15000 "$work/tries.table" 2> /dev/null | grep '^giant')"
+is_ "at 15000 tries a near 300 s program makes 7000" "giant	7000" "$("$here/fuzz-tries.sh" "$work/heavy.all" "$work/slow" "$work/two.near" 240/7 "$work/heavy" 15000 "$work/tries.table" 2> /dev/null | grep '^giant')"
 printf 'mid001\tmany\nmid002\t-1\n\n\t\n' > "$work/torn"
 is_ "without measured seconds nothing is shortened" "" "$(tries_ "$work/heavy.all" "$work/heavy.near" "$work/torn")"
 

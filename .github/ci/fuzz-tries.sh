@@ -5,12 +5,12 @@
 # none when the jobs fit anyhow, and into OUT the table SECONDS as this run has it, by which fuzz-seeds.sh and fuzz-cut.sh then divide.
 # A near program gets as many tries as fit into CLOSE seconds, with which it ends in SECONDS when it is alone in its job. A far one gets as many as fit into
 # a number of seconds that is the same for all, the most with which each job ends in SECONDS or with the slowest near program, but never fewer than KEEP seconds, so the quick two thirds
-# of the programs make all their tries whatever changed. No program makes fewer than FLOOR tries. Where these limits hold, the jobs take
-# longer. KEEP and FLOOR come from the failures of December 2026. Says on stderr what it did.
+# of the programs make all their tries whatever changed. No program makes fewer than FLOOR (5000) ordinary tries. Where these limits hold, the jobs take
+# longer. KEEP and FLOOR follow the mix of December 2026 (15000 ordinary, 5000 for slow ones; long runs stay 2000). Says on stderr what it did.
 set -euo pipefail
 export LC_ALL=C
 [ $# = 7 ] && [[ "$4" =~ ^[1-9][0-9]*/[1-9][0-9]*$ ]] && [[ "$6" =~ ^[1-9][0-9]*$ ]] || { echo "usage: .github/ci/fuzz-tries.sh ALL SELECTED NEAR SECONDS/MOST SECONDS RUNS OUT" >&2; exit 2; }
-KEEP=8 CLOSE=140 FLOOR=4000
+KEEP=8 CLOSE=140 FLOOR=5000
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 all="$1" selected="$2" near="$3" shards="$4" seconds="$5" runs="$6" out="$7"
 work="$(mktemp -d)"
