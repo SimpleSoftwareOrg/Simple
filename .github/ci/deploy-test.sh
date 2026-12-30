@@ -49,8 +49,10 @@ case "$step:$command" in
   *-up:deploy* | *-up:pair*) cat > "$WORK/stdin"; echo "$command" > "$WORK/command"
     [ "${command%% *}" = deploy ] || result="sha=$APP commit=$COMMIT live=$SHA"
     echo "result=deployed $result reason=ok watch=ok pulls=ok" ;;
+  on-behind:pair*) cat > "$WORK/stdin"; echo "$command" > "$WORK/command"
+    echo "result=deployed sha=$APP commit=$COMMIT live=$SHA reason=ok watch=ok pulls=ok way=attach way_why=host_waits host_behind=41 host_waits=2026-01-02 log=/x" ;;
   over:pair*) cat > /dev/null; echo "another deploy runs: this one waits on the server and goes in after it, unless a newer one comes"
-    echo "result=superseded sha=$APP commit=$COMMIT live=$SHA reason=newer_commit by=$LATER log=/x" ;;
+    echo "result=superseded sha=$APP commit=$COMMIT live=$SHA reason=newer_commit superseded_by=$LATER log=/x" ;;
   down:deploy*) cat > /dev/null; echo "result=refused $result reason=service_not_active log=/x"; exit 3 ;;
   no:deploy*) cat > /dev/null; echo "result=refused $result reason=provenance_failed"; exit 3 ;;
   cut:deploy* | cut:pair*) cat > /dev/null; echo "client_loop: send disconnect: Broken pipe" >&2; exit 255 ;;
@@ -190,13 +192,24 @@ as_ever() { # as_ever NAME STEPS
     { bad=1; echo "deploy-test: $1: not the deploy of one clubd as ever: $(cat "$work/command")"; }
 }
 as_ever "one clubd, a VM that does not know the pair" "up"
-as_ever "one clubd, a VM that asks for the pair" "on-up"
+not_yet() { # not_yet NAME: the VM takes pairs and this commit has none that is whole: nothing is sent, and the job is red
+  try "$1" yes "on-up" "1, 0, 1, 0"
+  grep -q 'label deploy:failed ' "$work/issues" && grep -q "^deploy: not deployable yet: no signed .* for $commit; nothing was sent" "$work/said" &&
+    grep -q "reason=no_signed_app" "$work/summary" && [ ! -e "$work/command" ] || { bad=1; echo "deploy-test: $1: not said as that"; }
+}
+not_yet "one clubd, a VM that takes the pair"
 mkdir "$work/clubd/app"
 for file in club_host club.so host-now.txt; do
   echo "made-up $file" > "$work/clubd/app/$file"
   (cd "$work/clubd/app" && sha256sum "$file" > "$file.sha256" && printf '{"of":"%s"}\n' "$file" > "$file.sigstore.json")
 done
 APP="$(cut -d' ' -f1 "$work/clubd/app/club.so.sha256")"
+for gone in club.so club.so.sigstore.json club_host.sigstore.json host-now.txt; do
+  mv "$work/clubd/app/$gone" "$work/gone"
+  not_yet "$gone is not there, a VM that takes the pair"
+  as_ever "$gone is not there, a VM that does not know the pair" "up"
+  mv "$work/gone" "$work/clubd/app/$gone"
+done
 as_ever "two parts, a VM that does not know the pair" "up"
 as_ever "two parts, a VM that knows the pair and does not take it yet" "off-up"
 pairs() { # pairs NAME STEPS WANT
@@ -213,6 +226,10 @@ pairs() { # pairs NAME STEPS WANT
     { bad=1; echo "deploy-test: $1: not the pair: $(cat "$work/command")"; }
 }
 pairs "two parts, a VM that takes the pair" "on-up" "0, 1, 0, 0"
+! grep -q "the host waits" "$work/said" "$work/summary" || { bad=1; echo "deploy-test: a program that is not behind is called waiting"; }
+pairs "the application is live, the program under it waits" "on-behind" "0, 1, 0, 0"
+grep -q "^::notice title=deploy::live, the host waits: 41 changes$" "$work/said" && grep -q "^live, the host waits: 41 changes" "$work/summary" ||
+  { bad=1; echo "deploy-test: nothing says how many changes of the program are not live"; }
 [ "$(wc -c < "$work/command")" -le 161 ] || { bad=1; echo "deploy-test: the order of a pair is longer than the 160 characters that the VM reads"; }
 FETCH_FAILS=2 pairs "the merges are counted at the third try" "on-up" "0, 1, 0, 0"
 FETCH_FAILS=3 try "the merges cannot be counted" yes "on-up" "1, 0, 1, 0"
@@ -234,9 +251,14 @@ def plain(job):
     return {**{k: v for k, v in job.items() if k not in ("if", "needs", "outputs", "steps")}, "steps": steps}
 bad = []
 if plain(first) != plain(again): bad.append("deploy-again must be the same job as deploy")
-if again.get("if") != "needs.deploy.outputs.unreachable == 'true'" or again.get("needs") != ["promote", "deploy"]: bad.append("deploy-again must run only when deploy handed over")
+if again.get("if") != "needs.deploy.outputs.unreachable == 'true'" or sorted(set(again.get("needs")) - {"club-app-main"}) != ["deploy", "promote"]: bad.append("deploy-again must run only when deploy handed over")
 users = [name for name, job in jobs.items() if any("AGAIN" in s.get("env", {}) for s in job["steps"])]
 if users != ["deploy"]: bad.append(f"only deploy may hand over, not {users}")
+# the job that signs the program and the application must be over before a deploy looks for them; and both deploys do look
+for name in ("deploy", "deploy-again"):
+    needs = jobs[name]["needs"]
+    if "club-app-main" in jobs and "club-app-main" not in ([needs] if isinstance(needs, str) else needs): bad.append(f"{name} must wait for club-app-main")
+    if not any("-n club-app-main" in s.get("run", "") for s in jobs[name]["steps"]): bad.append(f"{name} must fetch club-app-main")
 for line in bad: print("deploy-test: " + line)
 sys.exit(1 if bad else 0)
 PY

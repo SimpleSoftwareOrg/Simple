@@ -2,7 +2,8 @@
 # .github/ci/deploy.sh DIR COMMIT: deploy DIR/clubd, built from COMMIT, to production through the forced command of the deploy key on
 # the VM (simple-private deploy/README.md, "Deploy through the forced command"). DIR holds clubd, clubd.sha256 and clubd.sigstore.json
 # (the build provenance bundle of the same build). With DIR/app (club_host, club.so and host-now.txt, each with its .sha256 and
-# .sigstore.json) and a VM whose status says pair=on, all four go up as one pair (`pair`, below); else clubd alone, as ever. The VM checks the sha256 and the provenance again (repo, ci.yml, refs/heads/main,
+# .sigstore.json) and a VM whose status says pair=on, all four go up as one pair (`pair`, below); a VM that says so gets nothing else: without
+# them the commit is "not deployable yet", red, and what runs stays. Any other VM gets clubd alone, as ever. The VM checks the sha256 and the provenance again (repo, ci.yml, refs/heads/main,
 # COMMIT, hosted runner), rehearses, switches, checks health and the outside systems' pulls, and rolls back on any failure.
 # Environment: DEPLOY_KEY (the private key), DEPLOY_KNOWN_HOSTS (the pinned host key), DEPLOY_HOST, DEPLOY_PORT, DEPLOY_USER, GH_TOKEN
 # (issues: write), optional MERGED_AT (time of the merge as `date -d` reads it, e.g. @<epoch> or ISO, for the merge -> serving time).
@@ -23,6 +24,7 @@
 # The pair: `pair COMMIT <sha256 of the list> <bytes of the list>`; the list says number=how many merges main had with COMMIT, and for each file
 # its sha256, its bytes and those of its bundle. sha= in the result is then that of club.so. The VM keeps the newest pair that comes while a
 # deploy runs and takes it afterwards by itself; one that a newer pair replaces there ends as result=superseded, 0 here, with nothing to do.
+# host_behind=N in a result: the application is live, and the program under it stays N merges behind; that is said with the result.
 # 3 with reason=service_not_active is `deploy:urgent`: the club is down, and no deploy brings it back.
 # Two jobs may be here at once (ci.yml, `turn`): the later one gets ready on the VM while the earlier one is watched, and takes over then.
 # A commit older than main's head (a later push deploys that; asked again after each busy) or than the live one is not deployed. The job log of a public
@@ -225,7 +227,12 @@ status "$work/before" || rc=$?
 public < "$work/before"
 order="deploy $sha $commit $bytes"
 parts=("$dir/clubd.sigstore.json" "$dir/clubd")
-if [ -d "$dir/app" ] && [ "$(field "$(grep '^result=status ' "$work/before" || true)" pair || true)" = on ]; then
+if [ "$(field "$(grep '^result=status ' "$work/before" || true)" pair || true)" = on ]; then
+  for file in club_host club.so host-now.txt; do
+    for part in "$file" "$file.sha256" "$file.sigstore.json"; do
+      [ -s "$dir/app/$part" ] || fail "not deployable yet: no signed $file for $commit; nothing was sent, and what runs stays" 3 no_signed_app
+    done
+  done
   for file in club_host club.so host-now.txt; do
     attested "$dir/app/$file" || fail "app/$file is not whole, or its provenance bundle does not verify for $commit" 3 provenance_failed_local
   done
@@ -266,7 +273,7 @@ wait_result() {
     live="$(sed -n 's/^result=status .* commit=\([0-9a-f]\{40\}\) .*/\1/p' "$work/poll")"
     if [ "${order%% *}" = pair ] && [ -n "$live" ] && [ "$live" != "$commit" ] &&
       [ "$(gh api "repos/$repo/compare/$commit...$live" --jq .status 2> /dev/null || true)" = ahead ]; then
-      printf 'result=superseded sha=%s commit=%s reason=newer_commit by=%s\n' "$sha" "$commit" "$live"
+      printf 'result=superseded sha=%s commit=%s reason=newer_commit superseded_by=%s\n' "$sha" "$commit" "$live"
       return 0
     fi
   done
@@ -305,7 +312,7 @@ while :; do
   # Another place may have taken a later commit meanwhile: this one must not go in after it.
   if head="$(later_on_main)"; then superseded "$head"; fi
 done
-if [ "$rc" = 0 ] && [[ "$line" =~ ^result=superseded\ .*\ by=([0-9a-f]{40})(\ |$) ]]; then
+if [ "$rc" = 0 ] && [[ "$line" =~ ^result=superseded\ .*\ superseded_by=([0-9a-f]{40})(\ |$) ]]; then
   echo "deploy: the VM had a later commit waiting, ${BASH_REMATCH[1]}, and takes that one: nothing to do"
   say_summary "superseded on the VM by ${BASH_REMATCH[1]}"
   exit 0
@@ -325,6 +332,10 @@ if [ "$rc" = 0 ]; then
     note="merge -> serving: $((now - merged)) s"
     note="$note (merged $(date -u -d "@$merged" +%Y-%m-%dT%H:%M:%SZ), result $(date -u -d "@$now" +%Y-%m-%dT%H:%M:%SZ))"
     echo "$note"
+  fi
+  if [ -n "$(host_note "$line")" ]; then
+    echo "::notice title=deploy::$(host_note "$line")"
+    note="$(host_note "$line")${note:+. $note}"
   fi
   if [ -n "$(page_note "$line")" ]; then
     echo "::warning title=deploy::$(page_note "$line")"

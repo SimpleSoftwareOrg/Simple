@@ -3,7 +3,7 @@
 # line of the VM's forced command (simple-private deploy/vm/clubd-deploy-root) stands for: 0 deployed, 3 refused, 4 blocked,
 # 5 rolled back with the old binary healthy and watched, 6 rolled back but the old binary's watch or pulls failed, 7 rolled back and
 # the old binary is not healthy, 8 busy, 9 a line it does not understand, 10 deployed but the page is not right. Only a well-formed line counts: an unknown or malformed line
-# is 9 (a failure), never 0. superseded (a newer pair took its place on the VM) is 0 with by=<commit>. The fields are matched as words, so `old_watch=ok` is not read as `watch=ok`.
+# is 9 (a failure), never 0. superseded (a newer pair took its place on the VM) is 0 with superseded_by=<commit>. The fields are matched as words, so `old_watch=ok` is not read as `watch=ok`.
 #   deployed     reason=already_live; or reason=ok with watch=ok and pulls=ok|unchecked (pulls=ok may come with skipped=<a,b>)
 #                With page=off (nobody answers on the page's port) or page=open (it answers without a sign-in) that is 10; page=ok,
 #                page=unchecked (see page_note) and no page= at all (a deployer or settings without a page) are 0; any other word is 9.
@@ -35,7 +35,7 @@ reason_words='((health|watch|old_health):[a-z0-9_]+|pulls:(status_failed|no_pull
 known_lines() {
   sed -e 's/@N/[0-9]{1,12}/g' -e 's/@S/[0-9a-f]{64}/g' -e 's/@C/([0-9a-f]{40}|unknown|-)/g' -e 's/@I/[0-9]{8}-[0-9]{6}-[0-9]+/g' \
     -e 's/@T/([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z|-?[0-9]+)/g' \
-    -e 's/@W/[a-z0-9_:,]+/g' -e "s/@E/$status_words/g" -e "s/@R/$reason_words/g" << 'EOF'
+    -e 's/@H/([0-9]{1,12}|unknown)/g' -e 's/@W/[a-z0-9_:,]+/g' -e "s/@E/$status_words/g" -e "s/@R/$reason_words/g" << 'EOF'
 the page check: see the log on the server
 (live binary|clubd\.prev) @S, recorded: (@S|unknown) @C (@T|unknown)
 service [a-z]+; event file (present|missing)
@@ -92,10 +92,12 @@ another deploy runs: this one waits on the server and goes in after it, unless a
 its turn
 an earlier run was cut off and is put right: this one begins again
 the newer program does not go in: the application is sent to the one that runs
-the running program is @N merges behind; a newer one waits since @T
-  the exchange in the rehearsal: asked=@N unanswered=@N pressed=@N lost=@N doubled=@N, held for @N ms, back @N ms
+the running program is @N merges behind; a newer one waits since [0-9-]{10}
+  the exchange in the rehearsal: asked=@N unanswered=@N pressed=@N lost=@N doubled=@N, held for @H ms, back @H ms, again @H ms
 ordered: order @N
-exchanged without a stop: requests were held for (@N|unknown) ms
+exchanged without a stop: requests were held for @H ms
+asked from outside during the exchange, every 100 ms: @N of @N without an answer
+the program has answered nobody for @N s
 WARNING: that is more than @N ms
 (the club page after the exchange): ok
 BACK: @R: the application before is ordered
@@ -106,6 +108,12 @@ an earlier run was interrupted after its order \(application @S, before (@S|-)\)
 the new application was taken for good before the run was cut off: it stays, not watched to its end
 the deploy that waited (cannot go on: given up|could not be started again; the next run or boot does it)
 live application @S, before it (@S|-)
+still waiting: clubd (has not begun yet|runs and does not listen yet|listens and gave no answer yet|answers, but not with its tools)
+  at most @N s more
+WATCH_TAKEOVER=@N counts as @N: KEEP_COPIES=@N keeps the copy of clubd\.prev no longer than that
+takeover: a stop does not end a watch: waiting for its end
+takeover: the application @S does not open the file after this version: waiting for the end of the watch
+the version in its watch is gone, or its watch is over: this one begins again
 recovered: the old binary serves
 recovery: the service is not healthy \(@R\)
 unreadable state/phase: set aside
@@ -161,6 +169,14 @@ page_words() {
     -e 's/page_[a-z_]+/page_failed/g'
 }
 
+# host_note LINE: one sentence for a deploy whose application is live while the program under it stays behind, or nothing: a merged change of
+# the program looks deployed then and is not.
+host_note() {
+  local behind
+  behind="$(field "$1" host_behind || true)"
+  if [[ "$1" = result=deployed\ * && "$behind" =~ ^[1-9][0-9]{0,8}$ ]]; then echo "live, the host waits: $behind changes"; fi
+}
+
 # page_note LINE: one sentence for a page= that is not ok, or nothing.
 page_note() {
   case "$(field "$1" page || true)" in
@@ -185,7 +201,7 @@ result_code() {
         { [ "$pulls" = ok ] || [ "$pulls" = unchecked ]; }; then page_code "$line"
       else echo 9
       fi ;;
-    result=superseded) [[ "$(field "$line" by || true)" =~ ^[0-9a-f]{40}$ ]] && echo 0 || echo 9 ;;
+    result=superseded) [[ "$(field "$line" superseded_by || true)" =~ ^[0-9a-f]{40}$ ]] && echo 0 || echo 9 ;;
     result=blocked) [ -n "$reason" ] && echo 4 || echo 9 ;;
     result=refused)
       if [ "$reason" = busy ]; then echo 8

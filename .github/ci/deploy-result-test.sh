@@ -76,8 +76,8 @@ done << 'EOF'
 0|result=deployed sha=@S commit=@C live=@S reason=already_live watch=running log=/x
 5|result=rolled_back sha=@S commit=@C live=@S reason=watch:restart took_over=@S data=kept archive=ok old_health=ok old_watch=ok pulls=ok log=/x
 0|result=deployed sha=@S commit=@C live=@S reason=ok oneway=no way=attach way_why=host_waits in_a_row=12 host_behind=41 host_waits=2026-01-02 held_ms=52 watch=ok pulls=ok page=ok log=/x
-0|result=superseded sha=@S commit=@C live=@S reason=newer_commit by=@C log=/x
-9|result=superseded sha=@S commit=@C live=@S reason=newer_commit by=- log=/x
+0|result=superseded sha=@S commit=@C live=@S reason=newer_commit superseded_by=@C log=/x
+9|result=superseded sha=@S commit=@C live=@S reason=newer_commit superseded_by=- log=/x
 9|result=superseded sha=@S commit=@C live=@S reason=newer_commit log=/x
 9|result=status sha=@S commit=@C prev=@S active=active
 9|result=deployedx sha=@S reason=already_live
@@ -184,8 +184,16 @@ another deploy runs: this one waits on the server and goes in after it, unless a
 its turn
 an earlier run was cut off and is put right: this one begins again
 the newer program does not go in: the application is sent to the one that runs
-the running program is 41 merges behind; a newer one waits since 2026-01-02T03:04:05Z
-  the exchange in the rehearsal: asked=812 unanswered=0 pressed=60 lost=0 doubled=0, held for 52 ms, back 48 ms
+the running program is 41 merges behind; a newer one waits since 2026-01-02
+  the exchange in the rehearsal: asked=812 unanswered=0 pressed=60 lost=0 doubled=0, held for 52 ms, back 48 ms, again unknown ms
+asked from outside during the exchange, every 100 ms: 0 of 26 without an answer
+the program has answered nobody for 21 s
+still waiting: clubd answers, but not with its tools
+  at most 90 s more
+WATCH_TAKEOVER=9 counts as 4: KEEP_COPIES=5 keeps the copy of clubd.prev no longer than that
+takeover: a stop does not end a watch: waiting for its end
+takeover: the application @S does not open the file after this version: waiting for the end of the watch
+the version in its watch is gone, or its watch is over: this one begins again
 ordered: order 7
 exchanged without a stop: requests were held for 52 ms
 exchanged without a stop: requests were held for unknown ms
@@ -202,7 +210,7 @@ the deploy that waited could not be started again; the next run or boot does it
 live application @S, before it -
 result=status sha=@S commit=@C prev=@S active=active held=no pair=on app=@S
 result=refused sha=@S commit=@C live=@S reason=app_refused takes_not=room log=/x/20260102-030405-678-pair.log
-result=superseded sha=@S commit=@C live=@S reason=newer_commit by=@C log=/x/20260102-030405-678-pair.log
+result=superseded sha=@S commit=@C live=@S reason=newer_commit superseded_by=@C log=/x/20260102-030405-678-pair.log
 result=deployed sha=@S commit=@C live=@S reason=ok oneway=no way=attach way_why=host_waits in_a_row=12 host_behind=41 host_waits=2026-01-02 held_ms=52 watch=ok pulls=ok page=ok log=/x/20260102-030405-678-pair.log
   the work image is still attached: left for the next run or boot
   the work image work.20260102-030405-678 is still in use: left alone
