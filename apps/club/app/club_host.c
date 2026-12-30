@@ -3,8 +3,24 @@
 #include "apps/club/app/club_app.h"
 #include "apps/club/app/club_host_sizes.h"
 
+typedef union club_scratch {
+    mcpserve_scratch serve;
+    reply_scratch reply;
+    declare_scratch declare;
+    signin_fetch_scratch fetch;
+    signin_scratch signin;
+    http_route_scratch route;
+    unsigned char venue[VENUE_SCRATCH_BYTES];
+    unsigned char money[MONEY_SCRATCH_BYTES];
+    unsigned char outside[OUTSIDE_SCRATCH_BYTES];
+    unsigned char inbox[INBOX_SCRATCH_BYTES];
+    screens_ask_scratch screens;
+} club_scratch;
+
+_Static_assert(sizeof(club_scratch) == CLUB_SCRATCH_BYTES, "a program that opens the club as a file is told the same scratch");
+
 static _Alignas(8) unsigned char club_memory[CLUB_MEMORY_BYTES];
-static _Alignas(16) club_scratch club_room;
+static _Alignas(CLUB_ROOM_ALIGN) club_scratch club_room;
 static _Alignas(8) evplan_kind club_kinds[CLUB_PLAN_KINDS];
 static _Alignas(8) evplan_ref club_refs[CLUB_PLAN_REFS];
 static _Alignas(8) evplan_instance club_instances[CLUB_PLAN_INSTANCES];

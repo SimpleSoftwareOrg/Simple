@@ -28,18 +28,19 @@ enum {
     CLUB_HEAD_ROWS = CLUB_SYSTEMS * EV_SCOPE_COUNT * CLUB_HEAD_LENGTHS
 };
 
-typedef union club_scratch {
-    mcpserve_scratch serve;
-    reply_scratch reply;
-    declare_scratch declare;
-    signin_fetch_scratch fetch;
-    signin_scratch signin;
-    http_route_scratch route;
-    unsigned char venue[VENUE_SCRATCH_BYTES];
-    unsigned char money[MONEY_SCRATCH_BYTES];
-    unsigned char outside[OUTSIDE_SCRATCH_BYTES];
-    unsigned char inbox[INBOX_SCRATCH_BYTES];
-    screens_ask_scratch screens;
-} club_scratch;
+enum {
+    CLUB_ROOM_ALIGN = 16,
+    CLUB_ROOM_TWO = sizeof(mcpserve_scratch) > sizeof(reply_scratch) ? sizeof(mcpserve_scratch) : sizeof(reply_scratch),
+    CLUB_ROOM_THREE = CLUB_ROOM_TWO > sizeof(declare_scratch) ? CLUB_ROOM_TWO : sizeof(declare_scratch),
+    CLUB_ROOM_FOUR = CLUB_ROOM_THREE > sizeof(signin_fetch_scratch) ? CLUB_ROOM_THREE : sizeof(signin_fetch_scratch),
+    CLUB_ROOM_FIVE = CLUB_ROOM_FOUR > sizeof(signin_scratch) ? CLUB_ROOM_FOUR : sizeof(signin_scratch),
+    CLUB_ROOM_SIX = CLUB_ROOM_FIVE > sizeof(http_route_scratch) ? CLUB_ROOM_FIVE : sizeof(http_route_scratch),
+    CLUB_ROOM_SEVEN = CLUB_ROOM_SIX > sizeof(screens_ask_scratch) ? CLUB_ROOM_SIX : sizeof(screens_ask_scratch),
+    CLUB_ROOM_EIGHT = CLUB_ROOM_SEVEN > VENUE_SCRATCH_BYTES ? CLUB_ROOM_SEVEN : VENUE_SCRATCH_BYTES,
+    CLUB_ROOM_NINE = CLUB_ROOM_EIGHT > MONEY_SCRATCH_BYTES ? CLUB_ROOM_EIGHT : MONEY_SCRATCH_BYTES,
+    CLUB_ROOM_TEN = CLUB_ROOM_NINE > OUTSIDE_SCRATCH_BYTES ? CLUB_ROOM_NINE : OUTSIDE_SCRATCH_BYTES,
+    CLUB_ROOM_MOST = CLUB_ROOM_TEN > INBOX_SCRATCH_BYTES ? CLUB_ROOM_TEN : INBOX_SCRATCH_BYTES,
+    CLUB_SCRATCH_BYTES = (CLUB_ROOM_MOST + CLUB_ROOM_ALIGN - 1) / CLUB_ROOM_ALIGN * CLUB_ROOM_ALIGN
+};
 
 #endif

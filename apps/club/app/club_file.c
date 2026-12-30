@@ -27,7 +27,7 @@ static const ev_application file_application = {
 
 const evhost_config club_file_host = {
     .application = &file_application,
-    .scratch_bytes = sizeof(club_scratch),
+    .scratch_bytes = CLUB_SCRATCH_BYTES,
     .group_bytes = CLUB_GROUP_BYTES,
     .window_bytes = CLUB_WINDOW_BYTES,
     .block_bytes = CLUB_BLOCK_BYTES,
