@@ -14,9 +14,19 @@ static bool planner_match_holds(const books_match *event, uint32_t tail_bytes) {
     return tail_bytes == (uint32_t)event->member_count * sizeof(books_match_member);
 }
 
+static void planner_plan_reason(rules_plan *plan, const books_match *event) {
+    books_match_member *reason;
+    if (event->reason == 0u || plan->count >= RULES_PLAN_MAX) return;
+    reason = &plan->members[plan->count];
+    plan->count++;
+    memset(reason, 0, sizeof *reason);
+    reason->kind = BOOKS_MEMBER_REASON;
+    reason->amount_cents = event->reason_cents_given != 0u ? event->reason_cents : 0;
+    reason->amount_given = event->reason_cents_given;
+}
+
 static void planner_plan_of(planner_run *run, const books_match *event, const unsigned char *tail) {
     rules_plan *plan = &run->scratch->plan;
-    books_match_member *reason;
     rules_plan_clear(plan);
     plan->reason = event->reason;
     plan->undocumented = event->undocumented;
@@ -27,13 +37,7 @@ static void planner_plan_of(planner_run *run, const books_match *event, const un
                sizeof(books_match_member));
         plan->count++;
     }
-    if (event->reason == 0u || plan->count >= RULES_PLAN_MAX) return;
-    reason = &plan->members[plan->count];
-    plan->count++;
-    memset(reason, 0, sizeof *reason);
-    reason->kind = BOOKS_MEMBER_REASON;
-    reason->amount_cents = event->reason_cents_given != 0u ? event->reason_cents : 0;
-    reason->amount_given = event->reason_cents_given;
+    planner_plan_reason(plan, event);
 }
 
 static void planner_match_one(planner_run *run, books_answered *answered) {

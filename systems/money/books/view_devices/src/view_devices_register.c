@@ -45,24 +45,34 @@ void view_devices_put_comparison(rows *builder, const view_devices_inputs *reads
     view_devices_put_verdict(builder, &scope, &compare);
 }
 
-void view_devices_put_register_block(rows *builder, const view_devices_inputs *reads, uint8_t register_kind,
-                                     int32_t month) {
-    const fiscal_book *book = reads->fiscal;
+static bool view_devices_put_mirrored_devices(rows *builder, const view_devices_inputs *reads, uint8_t register_kind,
+                                              int32_t month) {
     bool mirrored = false;
-    rows_literal(builder, view_devices_register_title(register_kind));
-    rows_literal(builder, ":\n");
     for (uint8_t device = 1;; device++) {
-        const books_fiscal_device_set *record = fiscal_device(book, device);
-        if (record == NULL) break;
-        if (!view_devices_mirrored(record, register_kind) || !fiscal_active(book, device, month)) continue;
+        const books_fiscal_device_set *record = fiscal_device(reads->fiscal, device);
+        if (record == NULL) return mirrored;
+        if (!view_devices_mirrored(record, register_kind) || !fiscal_active(reads->fiscal, device, month)) continue;
         view_devices_put_mirrored_line(builder, reads, device, month);
         mirrored = true;
     }
-    if (mirrored) view_devices_put_comparison(builder, reads, register_kind, month);
+}
+
+static void view_devices_put_outside_devices(rows *builder, const view_devices_inputs *reads, uint8_t register_kind,
+                                             int32_t month) {
     for (uint8_t device = 1;; device++) {
-        const books_fiscal_device_set *record = fiscal_device(book, device);
-        if (record == NULL) break;
+        const books_fiscal_device_set *record = fiscal_device(reads->fiscal, device);
+        if (record == NULL) return;
         if (record->register_kind != register_kind || record->mirror == BOOKS_MIRROR_POS) continue;
-        if (fiscal_active(book, device, month)) view_devices_put_outside_device(builder, reads, device, month);
+        if (fiscal_active(reads->fiscal, device, month)) view_devices_put_outside_device(builder, reads, device, month);
     }
+}
+
+void view_devices_put_register_block(rows *builder, const view_devices_inputs *reads, uint8_t register_kind,
+                                     int32_t month) {
+    rows_literal(builder, view_devices_register_title(register_kind));
+    rows_literal(builder, ":\n");
+    if (view_devices_put_mirrored_devices(builder, reads, register_kind, month)) {
+        view_devices_put_comparison(builder, reads, register_kind, month);
+    }
+    view_devices_put_outside_devices(builder, reads, register_kind, month);
 }
