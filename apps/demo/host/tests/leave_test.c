@@ -1,5 +1,7 @@
+#define _GNU_SOURCE
 #include <stdlib.h>
 #include <string.h>
+#include <sys/mman.h>
 
 #include "apps/demo/file/demo_a_so_bytes.h"
 #include "apps/demo/file/demo_b_so_bytes.h"
@@ -210,15 +212,47 @@ static void t_an_order_that_changes_while_it_is_read_is_refused(ctest_t *test) {
     CHECK_EQ_I64(test, found, ROOTSWAP_FOUND);
 }
 
+static bool grow_maps_near_limit(unsigned char **base, size_t *bytes) {
+    enum { PAGE = 4096, MAP_PAGES = 4400 };
+    unsigned char *room = mmap(NULL, (size_t)MAP_PAGES * PAGE, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (room == MAP_FAILED) return false;
+    *base = room;
+    *bytes = (size_t)MAP_PAGES * PAGE;
+    for (size_t page = 0; page < MAP_PAGES; page += 2u) {
+        if (mprotect(room + page * PAGE, PAGE, PROT_READ) != 0) return false;
+    }
+    return true;
+}
+
 static void t_a_maps_list_near_its_limit_waits_for_a_start(ctest_t *test) {
     const uint64_t kept_ms = ROOTPLAN_KEEP_MS + 4 * LOOK;
     const order_kit_file three = {.bytes = demo_a_so_bytes, .size = demo_a_so_bytes_len, .number = 3};
+    unsigned char *room = NULL;
+    size_t bytes = 0;
+    CHECK(test, grow_maps_near_limit(&room, &bytes));
     CHECK(test, exchanged() && next_kit_look(kept_ms) == ROOTSWAP_NOTHING);
-    next_kit.search.maps_bytes = POWN_MAP_MOST;
-    next_kit.search.maps_full = true;
+    CHECK(test, next_kit.search.maps_bytes >= POWN_MAP_MOST && next_kit.search.maps_full);
     CHECK(test, order_kit_give(three) && next_kit_look(kept_ms + LOOK) == ROOTSWAP_NOTHING);
     CHECK_EQ_I64(test, next_kit_answer()->state, ROOTANSWER_WAITS);
     CHECK_EQ_STR(test, next_kit_answer()->sentence, MAPS_FULL);
+    CHECK_EQ_I64(test, munmap(room, bytes), 0);
+}
+
+static void t_a_file_in_use_near_the_maps_limit_says_in_use(ctest_t *test) {
+    const uint64_t kept_ms = ROOTPLAN_KEEP_MS + 4 * LOOK;
+    const order_kit_file three = {.bytes = demo_a_so_bytes, .size = demo_a_so_bytes_len, .number = 3};
+    unsigned char *room = NULL;
+    size_t bytes = 0;
+    CHECK(test, grow_maps_near_limit(&room, &bytes) && exchanged());
+    pown_mark();
+    CHECK(test, put_address(&somewhere, INSIDE) && next_kit_look(3 * LOOK) == ROOTSWAP_NOTHING);
+    CHECK_EQ_I64(test, next_kit.left, ROOTLOAD_STUCK);
+    CHECK(test, next_kit.search.maps_full && next_kit.search.where != 0);
+    CHECK(test, next_kit_look(kept_ms) == ROOTSWAP_NOTHING && order_kit_give(three));
+    CHECK_EQ_I64(test, next_kit_look(kept_ms + LOOK), ROOTSWAP_NOTHING);
+    CHECK_EQ_STR(test, next_kit_answer()->sentence, IN_USE);
+    somewhere = 1;
+    CHECK_EQ_I64(test, munmap(room, bytes), 0);
 }
 
 CTEST_SUITE("leave",
@@ -232,4 +266,5 @@ CTEST_SUITE("leave",
             {"refused_files_of_any_size_leave_room_for_the_next", t_refused_files_of_any_size_leave_room_for_the_next},
             {"an_address_on_the_heap_keeps_the_old_file", t_an_address_on_the_heap_keeps_the_old_file},
             {"a_file_that_stays_refuses_the_next_order", t_a_file_that_stays_refuses_the_next_order},
-            {"a_maps_list_near_its_limit_waits_for_a_start", t_a_maps_list_near_its_limit_waits_for_a_start})
+            {"a_maps_list_near_its_limit_waits_for_a_start", t_a_maps_list_near_its_limit_waits_for_a_start},
+            {"a_file_in_use_near_the_maps_limit_says_in_use", t_a_file_in_use_near_the_maps_limit_says_in_use})

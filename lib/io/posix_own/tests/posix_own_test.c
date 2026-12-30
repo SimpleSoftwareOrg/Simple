@@ -251,6 +251,25 @@ static void t_a_child_does_not_search_the_memory_of_its_parent(ctest_t *test) {
     CHECK(test, pown_opened());
 }
 
+static int32_t writable_cap_child(void) {
+    enum { MAPS_OVER = 2100 };
+    const pid_t child = fork();
+    int32_t state = -1;
+    if (child == 0) {
+        for (uint32_t index = 0; index < MAPS_OVER; index++) {
+            const int flags = (index & 1u) != 0 ? MAP_SHARED : MAP_PRIVATE;
+            if (mmap(NULL, PAGE, PROT_READ | PROT_WRITE, flags | MAP_ANONYMOUS, -1, 0) == MAP_FAILED) _exit(2);
+        }
+        pown_mark();
+        _exit(searched() == POWN_FAILED && search.maps_full && search.maps_bytes < POWN_MAP_MOST ? 0 : 1);
+    }
+    return child > 0 && waitpid(child, &state, 0) == child ? state : -1;
+}
+
+static void t_too_many_writable_ranges_set_maps_full(ctest_t *test) {
+    CHECK_EQ_I64(test, writable_cap_child(), 0);
+}
+
 CTEST_SUITE("posix_own",
             {"nothing_is_found_where_nothing_is", t_nothing_is_found_where_nothing_is},
             {"an_address_is_found_in_every_kind_of_memory", t_an_address_is_found_in_every_kind_of_memory},
@@ -268,4 +287,5 @@ CTEST_SUITE("posix_own",
             {"nothing_is_left_on_the_stack_after_a_wipe", t_nothing_is_left_on_the_stack_after_a_wipe},
             {"a_wipe_says_how_deep_the_stack_was_used", t_a_wipe_says_how_deep_the_stack_was_used},
             {"a_child_does_not_search_the_memory_of_its_parent", t_a_child_does_not_search_the_memory_of_its_parent},
+            {"too_many_writable_ranges_set_maps_full", t_too_many_writable_ranges_set_maps_full},
             {"what_is_no_whole_page_is_refused", t_what_is_no_whole_page_is_refused})
