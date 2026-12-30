@@ -220,6 +220,17 @@ static void invoices_fold_rejected(money_invoices_slice *state, const ev_head *h
     }
 }
 
+static void invoices_fold_corrected(money_invoices_slice *state, const ev_head *head, const unsigned char *bytes) {
+    if (head->kind == INVOICES_CORRECTED && head->len >= sizeof(invoices_corrected)) {
+        invoices_corrected event;
+        uint32_t fixed = sizeof event;
+        memcpy(&event, bytes, fixed);
+        money_invoices_slice_on_corrected(state, head, &event, (ev_bytes){bytes + fixed, head->len - fixed, 0});
+    } else {
+        invoices_fold_rejected(state, head, bytes);
+    }
+}
+
 static void invoices_fold_direct(money_invoices_slice *state, const ev_head *head, const unsigned char *bytes) {
     uint32_t fixed = 0;
     if (head->kind == INVOICES_FILE_ADDED && head->len >= sizeof(invoices_file_added)) {
@@ -232,13 +243,8 @@ static void invoices_fold_direct(money_invoices_slice *state, const ev_head *hea
         fixed = sizeof event;
         memcpy(&event, bytes, fixed);
         money_invoices_slice_on_reading_set(state, head, &event, (ev_bytes){bytes + fixed, head->len - fixed, 0});
-    } else if (head->kind == INVOICES_CORRECTED && head->len >= sizeof(invoices_corrected)) {
-        invoices_corrected event;
-        fixed = sizeof event;
-        memcpy(&event, bytes, fixed);
-        money_invoices_slice_on_corrected(state, head, &event, (ev_bytes){bytes + fixed, head->len - fixed, 0});
     } else {
-        invoices_fold_rejected(state, head, bytes);
+        invoices_fold_corrected(state, head, bytes);
     }
 }
 

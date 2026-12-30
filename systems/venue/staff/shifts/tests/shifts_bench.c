@@ -2,6 +2,8 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "systems/venue/staff/shifts/src/shifts_glue.h"
+
 #include "lib/sim/testfit/testfit.h"
 #include "rt/require.h"
 #include "systems/venue/staff/shifts/src/shifts_glue.h"
@@ -160,11 +162,77 @@ int64_t shifts_bench_start(uint32_t night) {
     return BENCH_NOW + (int64_t)night * BENCH_DAY;
 }
 
+static void shifts_fold_events(shifts_roster *roster, const ev_head *head, const unsigned char *raw) {
+    if (head->kind == STAFF_SHIFTS_EVENT_FROZEN) {
+        staff_frozen event;
+        memcpy(&event, raw, sizeof event);
+        shifts_roster_on_event_frozen(roster, head, &event);
+    } else if (head->kind == STAFF_SHIFTS_REJECTED) {
+        staff_shift_refusal event;
+        memcpy(&event, raw, sizeof event);
+        shifts_roster_on_rejected(roster, head, &event);
+    } else if (head->kind == SHIFTS_SLOT_EVENT_SET) {
+        calendar_event_set event;
+        memcpy(&event, raw, sizeof event);
+        shifts_roster_on_event_set(roster, head, &event);
+    } else if (head->kind == SHIFTS_SLOT_EVENT_REMOVED) {
+        calendar_drop_event event;
+        memcpy(&event, raw, sizeof event);
+        shifts_roster_on_event_removed(roster, head, &event);
+    }
+}
+
+static void shifts_fold_rows(shifts_roster *roster, const ev_head *head, const unsigned char *raw) {
+    if (head->kind == STAFF_SHIFTS_ROW_SET) {
+        staff_shift_row event;
+        memcpy(&event, raw, sizeof event);
+        shifts_roster_on_row_set(roster, head, &event);
+    } else if (head->kind == STAFF_SHIFTS_ROW_DROPPED) {
+        staff_row_drop event;
+        memcpy(&event, raw, sizeof event);
+        shifts_roster_on_row_dropped(roster, head, &event);
+    } else if (head->kind == STAFF_SHIFTS_NOTE_SET) {
+        staff_note event;
+        uint32_t fixed = sizeof event;
+        memcpy(&event, raw, fixed);
+        shifts_roster_on_note_set(roster, head, &event, (ev_bytes){raw + fixed, head->len - fixed, 0});
+    } else {
+        shifts_fold_events(roster, head, raw);
+    }
+}
+
+static void shifts_fold_meta(shifts_roster *roster, const ev_head *head, const unsigned char *raw) {
+    if (head->kind == STAFF_SHIFTS_POSITION_SET) {
+        staff_position event;
+        memcpy(&event, raw, sizeof event);
+        shifts_roster_on_position_set(roster, head, &event);
+    } else if (head->kind == STAFF_SHIFTS_DEFAULTS_SET) {
+        staff_defaults event;
+        uint32_t fixed = sizeof event;
+        memcpy(&event, raw, fixed);
+        shifts_roster_on_defaults_set(roster, head, &event, (ev_bytes){raw + fixed, head->len - fixed, 0});
+    } else {
+        shifts_fold_rows(roster, head, raw);
+    }
+}
+
 void shifts_bench_fold_into(shifts_roster *roster, uint16_t kind, const void *payload, uint32_t bytes) {
-    const ev_selector *selector = &shifts_module.selectors[0];
     ev_head head = {.len = bytes, .kind = kind, .seq = 1, .time_us = shifts_bench_seconds(BENCH_NOW)};
-    for (uint16_t index = 0; index < selector->fold_count; index++) {
-        if (selector->folds[index].kind == kind) selector->folds[index].fold(roster, &head, payload);
+    const unsigned char *raw = payload;
+    if (kind == EV_KIND_STARTED) {
+        ev_started event;
+        memcpy(&event, raw, sizeof event);
+        shifts_roster_on_started(roster, &head, &event);
+    } else if (kind == STAFF_CLOCK_TICK) {
+        clock_tick event;
+        memcpy(&event, raw, sizeof event);
+        shifts_roster_on_clock_tick(roster, &head, &event);
+    } else if (kind == STAFF_CLOCK_WAKE) {
+        clock_wake event;
+        memcpy(&event, raw, sizeof event);
+        shifts_roster_on_clock_wake(roster, &head, &event);
+    } else {
+        shifts_fold_meta(roster, &head, raw);
     }
 }
 
