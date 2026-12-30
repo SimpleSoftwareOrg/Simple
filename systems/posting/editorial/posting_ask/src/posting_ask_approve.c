@@ -151,7 +151,7 @@ static bool posting_ask_refuse_sheet(const posting_ask_run *run, const posting_r
 static bool refuse_in_words(const posting_ask_run *run, const posting_request_pair *pair, uint8_t reason) {
     posting_ask_answer_spec desk;
     if (reason == POSTING_REASON_APPROVAL_REFUSED) {
-        return posting_ask_say_approval(run, posts_find(run->facts.posts, pair->post_id), "Not approved: ");
+        return posting_ask_say_approval(run, posts_find(run->facts.posts, pair->post_id), &(approval_words_case){.lead = "Not approved: "});
     }
     if (reason == POSTING_REASON_DESK_UNTYPEABLE) {
         desk = answer_fact_desk(pair->post_id, &run->scratch->gate.desk_result);

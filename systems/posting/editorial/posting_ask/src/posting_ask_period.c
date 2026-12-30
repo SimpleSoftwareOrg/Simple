@@ -19,9 +19,9 @@ static void append_refused(const posting_ask_run *run, posting_ask_batch_counts 
                            const posting_request_pair *pair, uint8_t reason) {
     const posting_desk_json_result *desk = &run->scratch->gate.desk_result;
     const posts_entry *entry = posts_find(run->facts.posts, pair->post_id);
+    const approval_words_post *post = entry != NULL ? &posting_ask_judge(run, entry)->post : NULL;
     answer_words_item item = {.post_id = pair->post_id, .reason = reason};
     uint8_t least = 0u;
-    (void)posting_ask_check_pair(run, pair);
     if (reason == POSTING_REASON_DESK_UNTYPEABLE) {
         item.count = desk->untypeable_count;
         item.field = desk->first_field != NULL ? desk->first_field : "unknown";
@@ -30,8 +30,8 @@ static void append_refused(const posting_ask_run *run, posting_ask_batch_counts 
         item.count = entry->image_count;
         item.least = least;
     }
-    if (reason == POSTING_REASON_PLACE_CHANGED && entry != NULL) {
-        item.moved = approval_words_sheet_moved(&posting_ask_judge(run, entry)->post, &run->scratch->gate.approval, pair->content_hash);
+    if (reason == POSTING_REASON_PLACE_CHANGED && post != NULL) {
+        item.moved = approval_words_sheet_moved(post, &run->scratch->gate.approval, pair->content_hash);
     }
     if (entry != NULL) posting_ask_fill_text(run, entry, &item);
     answer_words_put_item(run->scratch->answer_tail, &counts->tail_used, &item);
@@ -56,14 +56,16 @@ static uint8_t check_in_period(const posting_ask_run *run, const posting_request
     return POSTING_REASON_OK;
 }
 
-static void approve_turn(const posting_ask_run *run, const week_batch_turn *turn, posting_ask_batch_counts *counts) {
+static uint8_t approve_turn(const posting_ask_run *run, const week_batch_turn *turn, posting_ask_batch_counts *counts) {
     const posting_request_pair *pair = &run->scratch->pairs[turn->listed];
     const answer_words_item item = {.post_id = pair->post_id, .shown_day = turn->shown_day,
                                     .is_moved = turn->has_time != 0 ? turn->is_moved : 0u};
-    (void)posting_ask_check_pair(run, pair);
-    if (!posting_ask_emit_approve_wanted(run->out, &run->scratch->gate.wanted)) return;
+    const uint8_t reason = posting_ask_check_pair(run, pair);
+    if (reason != POSTING_REASON_OK && reason != POSTING_REASON_DAY_CHANGED) return reason;
+    if (!posting_ask_emit_approve_wanted(run->out, &run->scratch->gate.wanted)) return POSTING_REASON_OK;
     counts->approved++;
     answer_words_put_item(run->scratch->answer_tail, &counts->tail_used, &item);
+    return POSTING_REASON_OK;
 }
 
 static void take_turns(const posting_ask_run *run, week_batch_turns *asked, posting_ask_batch_counts *counts) {
@@ -73,7 +75,7 @@ static void take_turns(const posting_ask_run *run, week_batch_turns *asked, post
     week_batch_take_turns(&query, &approvals, asked);
     for (uint32_t index = 0; index < asked->count; index++) {
         const week_batch_turn *turn = &asked->turns[index];
-        if (turn->out == WEEK_BATCH_OUT_NOT) approve_turn(run, turn, counts);
+        if (turn->out == WEEK_BATCH_OUT_NOT) run->scratch->reasons[turn->listed] = approve_turn(run, turn, counts);
         else run->scratch->reasons[turn->listed] = turn->out == WEEK_BATCH_OUT_SOONER ? POSTING_REASON_SOONER : POSTING_REASON_NO_TIME_LATER;
     }
 }

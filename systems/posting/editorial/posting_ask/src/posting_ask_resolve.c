@@ -187,18 +187,14 @@ static bool time_is_over(const posting_ask_run *run, posting_ask_unclear *item, 
     return resolve_case_time_over(&item->buf, &item->words, &clock, answer);
 }
 
-static bool emit_again(const posting_ask_run *run, const publications_record *record) {
-    const editorial_pub_due_wanted wanted = resolve_case_due_again(record);
-    return posting_ask_emit_pub_due_wanted(run->out, &wanted);
-}
-
 static bool may_go_again(const posting_ask_run *run, posting_ask_unclear *item) {
     approval_words_post post = posting_ask_words_post_of(&run->facts, item->entry);
     uint8_t least = 0u;
     if (!approval_words_may_plan(&post, &run->scratch->gate.approval)) {
         post = posting_ask_judge(run, item->entry)->post;
-        post.for_send = item->entry->state == EDITORIAL_POST_APPROVED_STATE || item->entry->state == EDITORIAL_POST_SCHEDULED_STATE ? 1u : 0u;
-        (void)approval_words_refuse(&item->buf, &post, "Not sent again: ", &run->scratch->gate.approval);
+        if (!approval_words_refuse_sending(&item->buf, &post, &(approval_words_case){.lead = "Not sent again: "}, &run->scratch->gate.approval)) {
+            posting_view_buf_cstr(&item->buf, "Not sent again.");
+        }
         resolve_words_give_up(&item->buf);
         refuse_with_look(run, item, POSTING_REASON_APPROVAL_REFUSED);
         return false;
@@ -215,12 +211,13 @@ static bool may_go_again(const posting_ask_run *run, posting_ask_unclear *item) 
 static void settle_again(const posting_ask_run *run, posting_ask_unclear *item) {
     const goes_out_plan plan = {.post_id = item->entry->post_id, .due_utc = item->record->due_utc,
                                 .channel = item->record->channel};
+    const editorial_pub_due_wanted wanted = resolve_case_due_again(item->record);
     resolve_words_no why = resolve_case_no_second_send(&item->words, item->record->mode);
     if (why != RESOLVE_WORDS_NO_CLEAR) {
         posting_ask_why_no(run, item, why, POSTING_REASON_BAD_TRANSITION);
         return;
     }
-    if (!may_go_again(run, item) || !emit_again(run, item->record)) return;
+    if (!may_go_again(run, item) || !posting_ask_emit_pub_due_wanted(run->out, &wanted)) return;
     item->words.promise = posting_ask_promise_of(run, &plan);
     if (item->words.promise == NULL) item->buf.overflow = true;
     resolve_words_again(&item->buf, &item->words);

@@ -148,10 +148,8 @@ __attribute__((warn_unused_result)) bool approval_words_is_closed_event(const ap
 __attribute__((warn_unused_result)) int64_t approval_words_start(const approval_words_post *post);
 void approval_words_say_state(posting_view_buf *buf, uint8_t state, uint8_t reason, bool all_quiet);
 __attribute__((warn_unused_result)) bool approval_words_stays_withdrawn(const approval_words_post *post);
-__attribute__((warn_unused_result)) bool approval_words_refuse_quiet(posting_view_buf *buf, const approval_words_post *post, const char *lead,
-                                                                     posting_content_approval *found);
-void approval_words_show(posting_view_buf *buf, const approval_words_post *post, core_str_t text);
-void approval_words_show_quiet(posting_view_buf *buf, const approval_words_post *post, core_str_t text, bool all_quiet);
+__attribute__((warn_unused_result)) bool approval_words_refuse_sending(posting_view_buf *buf, const approval_words_post *post,
+                                                                       const approval_words_case *said, posting_content_approval *found);
 __attribute__((warn_unused_result)) bool approval_words_show_top(posting_view_buf *buf, const approval_words_post *post, core_str_t text);
 void approval_words_show_rest(posting_view_buf *buf, const approval_words_post *post, bool all_quiet);
 void approval_words_moved_button(posting_view_buf *buf, const posting_content_state *content,
