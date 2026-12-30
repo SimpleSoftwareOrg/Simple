@@ -20,10 +20,10 @@ typedef struct monthend_asked {
 
 __attribute__((warn_unused_result)) const monthend_months *monthend_read_months(const ev_view *view);
 
-__attribute__((warn_unused_result)) bool monthend_emit_books_monthend_marked(ev_out *out, const books_monthend_marked *event);
-__attribute__((warn_unused_result)) bool monthend_emit_books_monthend_reopened(ev_out *out, const books_monthend_reopened *event);
-__attribute__((warn_unused_result)) bool monthend_emit_books_monthend_class_set(ev_out *out, const books_monthend_class_set *event);
-__attribute__((warn_unused_result)) bool monthend_emit_books_monthend_rejected(ev_out *out, const books_monthend_rejected *event);
+__attribute__((warn_unused_result)) bool monthend_emit_marked(ev_out *out, const books_monthend_marked *event);
+__attribute__((warn_unused_result)) bool monthend_emit_reopened(ev_out *out, const books_monthend_reopened *event);
+__attribute__((warn_unused_result)) bool monthend_emit_class_set(ev_out *out, const books_monthend_class_set *event);
+__attribute__((warn_unused_result)) bool monthend_emit_rejected(ev_out *out, const books_monthend_rejected *event);
 __attribute__((warn_unused_result)) unsigned char *monthend_emit_books_answered_status(ev_out *out, const books_answered *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *monthend_emit_books_answered_pnl(ev_out *out, const books_answered *event, uint32_t tail_bytes);
 
