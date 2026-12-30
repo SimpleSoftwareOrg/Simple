@@ -35,7 +35,7 @@ static bool show_more(hands_diff_ctx *ctx) {
 }
 
 static void put_escaped(FILE *out, const hands_list *list, hands_span span, bool escape_space) {
-    (void)hands_write_escaped(out, hands_span_ptr(list, span), span.len, escape_space);
+    hands_put_escaped(out, hands_span_ptr(list, span), span.len, escape_space);
 }
 
 static void say_head(const hands_diff_ctx *ctx, const hands_list *list, hands_span program) {

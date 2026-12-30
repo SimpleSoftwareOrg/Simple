@@ -4,6 +4,7 @@
 #include "apps/factory/loop/clean/loopclean.h"
 #include "apps/factory/loop/read/looptext.h"
 #include "lib/fmt/jdom/jdom.h"
+#include "rt/require.h"
 
 enum { LOOPCLEAN_SECONDS = 30, LOOPCLEAN_AT_ONCE = 32 };
 
@@ -47,7 +48,7 @@ static bool loopclean_box_free(loopclean *clean, const json_value_t *box) {
 
 static bool loopclean_boxes_free(loopclean *clean, uint32_t asked) {
     const json_value_t *root = NULL;
-    (void)core_arena_reset_to(clean->arena, 0);
+    rigor_require(core_arena_reset_to(clean->arena, 0));
     if (json_parse(clean->arena, clean->answer.out, NULL, &root, NULL) != JSON_OK || json_type(root) != JSON_ARRAY) return false;
     if (json_len(root) != asked) return false;
     for (size_t index = 0; index < json_len(root); index++) {

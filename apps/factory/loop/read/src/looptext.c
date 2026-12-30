@@ -4,6 +4,7 @@
 
 #include "lib/base/core/parse.h"
 #include "lib/fmt/jutf8/jutf8.h"
+#include "rt/require.h"
 
 enum { LOOPTEXT_DIGITS = 18, LOOPTEXT_NAME = 40 };
 
@@ -133,7 +134,7 @@ core_str_t looptext_cut_bytes(core_str_t text, size_t bytes) {
 }
 
 void looptext_fit(char *into, size_t capacity, core_str_t text) {
-    (void)looptext_copy(into, capacity, looptext_cut_bytes(text, capacity - 1u));
+    rigor_require(looptext_copy(into, capacity, looptext_cut_bytes(text, capacity - 1u)));
 }
 
 static bool looptext_in_name(char letter) {

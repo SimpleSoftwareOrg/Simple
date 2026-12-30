@@ -80,11 +80,11 @@ static bool loopgithub_is_bad(core_str_t conclusion) {
 static bool loopgithub_check(const json_value_t *check, loopgithub_needed *needed, loopgithub_pull *pull) {
     core_str_t name;
     core_str_t status;
-    core_str_t conclusion = {NULL, 0};
+    core_str_t conclusion;
     int64_t run = 0;
     if (json_len(check) == 0) return true;
     if (!loopgithub_text(check, "name", &name) || !loopgithub_text(check, "status", &status)) return false;
-    (void)loopgithub_text(check, "conclusion", &conclusion);
+    conclusion = json_str_or(loopgithub_get(check, "conclusion"), (core_str_t){NULL, 0});
     if (core_str_eq(name, needed->name) && looptext_is(status, "COMPLETED")) {
         needed->ends++;
         needed->good += looptext_is(conclusion, "SUCCESS") ? 1u : 0u;

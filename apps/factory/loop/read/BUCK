@@ -18,6 +18,7 @@ c_library(
         "//lib/fmt/jdom:jdom",
         "//lib/fmt/jutf8:jutf8",
         "//lib/fmt/jw:jw",
+        "gate//rt:require",
     ],
     exported_deps = ["//lib/base/core:core"],
     visibility = ["PUBLIC"],
