@@ -149,6 +149,7 @@ __attribute__((warn_unused_result)) uint32_t evidence_pack_step_classes(const wo
 
 __attribute__((warn_unused_result)) bool evidence_get_run(const evidence_state *state, uint32_t run_id, evidence_run_info *info);
 __attribute__((warn_unused_result)) uint32_t evidence_list_run(const evidence_state *state, uint32_t run_id, evidence_item *items, uint32_t items_cap);
+__attribute__((warn_unused_result)) bool evidence_newest_frame(const evidence_state *state, uint32_t run_id, uint8_t hash[WORK_HASH_BYTES]);
 __attribute__((warn_unused_result)) evidence_fate evidence_hash_fate(const evidence_state *state, const uint8_t hash[WORK_HASH_BYTES]);
 __attribute__((warn_unused_result)) bool evidence_run_tokens(const evidence_state *state, uint32_t run_id, uint64_t *tokens_in, uint64_t *tokens_out);
 __attribute__((warn_unused_result)) uint32_t evidence_run_count(const evidence_state *state);

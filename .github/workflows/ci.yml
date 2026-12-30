@@ -195,6 +195,7 @@ jobs:
           FROM: ${{ steps.width.outputs.from }}
           MANY: ${{ steps.width.outputs.many }}
           STEP: ${{ steps.width.outputs.step }}
+          LENT: ${{ steps.width.outputs.lent }}
           FUZZ: ${{ steps.select.outputs.fuzz }}
           PR: ${{ github.event.pull_request.number }}
         run: |
@@ -216,7 +217,7 @@ jobs:
           esac
           echo "unreached=$unreached" >> "$GITHUB_OUTPUT"
           # Every test and fuzz job takes one of 63 places (its concurrency group rb-legs-<place>). The merge queue and a push have places for
-          # themselves, so no pull request stands in front of what is about to merge; every other run takes the rest (width.sh). A run's jobs
+          # themselves; every other run takes the rest, and a pull request also free ones of theirs while enough stay free (width.sh). A run's jobs
           # take the places that are free now (places.sh), looked for from its run number times STEP on; a step of about 0.62 of the places spreads
           # the starts when GitHub does not say what is free (docs/ci.md, "Runners").
           # plan.sh lists release, then san; odd pull requests (the number of the pull request, or of the merge queue entry pr-<N>; else the
@@ -226,7 +227,7 @@ jobs:
           [[ "$number" =~ ^[0-9]+$ ]] || number="$GITHUB_RUN_NUMBER"
           [ $((number % 2)) = 0 ] || matrix="$(jq -c '{include: (.include | reverse)}' <<< "$matrix")"
           first=$((GITHUB_RUN_NUMBER * STEP % MANY))
-          places="$(.github/ci/places.sh "$FROM" "$MANY" "$first" "$legs" | jq -s -c .)"
+          places="$(.github/ci/places.sh "$FROM" "$MANY" "$first" "$legs" "$LENT" | jq -s -c .)"
           matrix="$(jq -c --argjson places "$places" '{include: [.include | to_entries[] | .value + {place: $places[.key]}]}' <<< "$matrix")"
           echo "next=$((FROM + (first + legs) % MANY))" >> "$GITHUB_OUTPUT"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
@@ -267,15 +268,18 @@ jobs:
         env:
           MODE: ${{ matrix.mode }}
           SHARD: ${{ matrix.shard }}
-          PACKAGES: ${{ matrix.packages }}
           TEST_REPORTS: ${{ needs.plan.outputs.switch == 'on' && (github.event_name == 'merge_group' || github.event_name == 'pull_request') && 'off' || '' }}
         run: |
+          # One word of the environment or of a command holds at most 131,071 bytes, and this list can be longer: it goes into a file, not into env.
+          cat > "$RUNNER_TEMP/packages" << 'PACKAGES'
+          ${{ matrix.packages }}
+          PACKAGES
+          read -r -a packages < "$RUNNER_TEMP/packages"
           start=$SECONDS
           out="$RUNNER_TEMP/out/$MODE"
           mkdir -p "$RUNNER_TEMP/out"
           code=0
-          # shellcheck disable=SC2086 # PACKAGES is a list of target patterns
-          .github/ci/in-image.sh .github/ci/test.sh "$MODE" "$out" $PACKAGES 2> "$out.err" || code=$?
+          .github/ci/in-image.sh .github/ci/test.sh "$MODE" "$out" "${packages[@]}" 2> "$out.err" || code=$?
           echo "build exit $code in $((SECONDS - start)) s"
           grep -E 'Commands:' "$out.err" || true
           cat "$out.phases" 2> /dev/null || true
@@ -288,7 +292,6 @@ jobs:
         env:
           MODE: ${{ matrix.mode }}
           SHARD: ${{ matrix.shard }}
-          PACKAGES: ${{ matrix.packages }}
           VERDICT: ${{ steps.tests.outcome }}
           GATE_RECORD: ${{ vars.GATE_RECORD }}
           BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
@@ -299,13 +302,13 @@ jobs:
           [ -f "$out.report" ] && cp "$out.report" "$dir/$MODE-$SHARD.report"
           [ -f "$out.build" ] && cp "$out.build" "$dir/$MODE-$SHARD.build"
           [ -f "$out.phases" ] && cp "$out.phases" "$dir/$MODE-$SHARD.phases"
-          [ -s "$out.actions" ] && .github/ci/timings.sh "$MODE" "$out.actions" "$PACKAGES" > "$dir/$MODE-$SHARD.timings"
+          [ -s "$out.actions" ] && .github/ci/timings.sh "$MODE" "$out.actions" "$RUNNER_TEMP/packages" > "$dir/$MODE-$SHARD.timings"
           group="/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/self/cgroup)"
           # what ran and what failed, for a statistic of the checks; it judges and prints nothing (repository variable GATE_RECORD=0: off)
           code="$(sed -n 's/^build \([0-9]*\) .*/\1/p' "$out.build" 2> /dev/null || true)"
           case "$VERDICT" in success) code=0 ;; failure) [ "${code:-0}" != 0 ] || code=10 ;; *) code=130 ;; esac
           { GATE_RECORD_LEG="$MODE-$SHARD" GATE_RECORD_SPOOL="$dir/gate-spool" GATE_RECORD_MIN_FREE_GB=1 GATE_RECORD_SECONDS=90 timeout -k 2 120 \
-            .github/ci/gate-record --wait --tool ci-test --source ci --exit "$code" --platform "linux_$MODE" --scope "$PACKAGES" --base "$BASE" --command ".github/ci/test.sh $MODE" \
+            .github/ci/gate-record --wait --tool ci-test --source ci --exit "$code" --platform "linux_$MODE" --scope "$(head -c 2000 "$RUNNER_TEMP/packages")" --base "$BASE" --command ".github/ci/test.sh $MODE" \
             --listing "$out.listing" --actions "$out.actions" --verdicts "$out.verdicts" --console "$out.err" < /dev/null > /dev/null 2>&1 || true; } 2> /dev/null
           echo "disk: $(df -h / | sed 1d), peak memory $(( $(cat "$group/memory.peak" 2> /dev/null || echo 0) / 1048576 )) MiB"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -718,7 +721,7 @@ jobs:
           [ "$NIGHTLY" != true ] || night="$(date -u +%Y%m%d)"
           # The places that are free now, looked for after those of the run's test jobs (plan's output next).
           legs="$(cut -f1 "$RUNNER_TEMP/cut.tsv" | sort -u | wc -l)"
-          places="$(.github/ci/places.sh "$from" "$many" $((${NEXT:-$from} - from)) "$legs" | jq -s -c .)"
+          places="$(.github/ci/places.sh "$from" "$many" $((${NEXT:-$from} - from)) "$legs" "$(of lent)" | jq -s -c .)"
           matrix="$(jq -R -s -c --argjson places "$places" --arg night "$night" --rawfile seeds "$RUNNER_TEMP/seeds.tsv" --rawfile tries "$RUNNER_TEMP/tries.tsv" '
             ($seeds | [split("\n")[] | select(. != "") | split("\t") | {key: .[0], value: (if $night != "" then $night else [range(1; (.[1] | tonumber) + 1) | tostring] | join(",") end)}] | from_entries) as $lists
             | ($tries | [split("\n")[] | select(. != "") | split("\t") | {key: .[0], value: ("@" + .[1])}] | from_entries) as $fewer

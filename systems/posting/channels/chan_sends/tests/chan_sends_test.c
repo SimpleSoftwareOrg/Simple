@@ -46,17 +46,23 @@ static void t_sends_only_a_send_or_a_publish_counts(ctest_t *test) {
     sends_start(1u, CHANNELS_OP_EDIT, (int64_t)(SENDS_START_S + 60) * 1000000);
     sends_start(1u, CHANNELS_OP_DELETE, (int64_t)(SENDS_START_S + 60) * 1000000);
     CHECK_EQ_I64(test, sends_from(1u), SENDS_START_S - 300);
-    sends_start(1u, CHANNELS_OP_PUBLISH_STEP, (int64_t)(SENDS_START_S + 60) * 1000000);
-    CHECK_EQ_I64(test, sends_from(1u), SENDS_START_S - 240);
+    sends_start(2u, CHANNELS_OP_PUBLISH_STEP, (int64_t)(SENDS_START_S + 60) * 1000000);
+    CHECK_EQ_I64(test, sends_from(2u), SENDS_START_S - 240);
 }
 
-static void t_sends_a_second_send_starts_a_new_record(ctest_t *test) {
+static void t_sends_a_second_send_keeps_the_first_start(ctest_t *test) {
     memset(&sends_state, 0, sizeof sends_state);
     sends_start(1u, CHANNELS_OP_SEND, (int64_t)SENDS_START_S * 1000000);
     sends_start(1u, CHANNELS_OP_SEND, (int64_t)(SENDS_START_S + 7200) * 1000000);
-    CHECK_EQ_I64(test, sends_from(1u), SENDS_START_S + 6900);
+    CHECK_EQ_I64(test, sends_from(1u), SENDS_START_S - 300);
+    sends_start(1u, CHANNELS_OP_PUBLISH_STEP, (int64_t)(SENDS_START_S + 7260) * 1000000);
+    CHECK_EQ_I64(test, sends_from(1u), SENDS_START_S - 300);
+    sends_start(1u, CHANNELS_OP_SEND, (int64_t)(SENDS_START_S - 60) * 1000000);
+    CHECK_EQ_I64(test, sends_from(1u), SENDS_START_S - 360);
     sends_start(1u, CHANNELS_OP_SEND, INT64_MIN);
     CHECK_EQ_I64(test, sends_from(1u), 0);
+    sends_start(1u, CHANNELS_OP_SEND, (int64_t)(SENDS_START_S + 7200) * 1000000);
+    CHECK_EQ_I64(test, sends_from(1u), SENDS_START_S + 6900);
 }
 
 static void t_sends_the_oldest_makes_room_by_order_not_by_time(ctest_t *test) {
@@ -67,7 +73,7 @@ static void t_sends_the_oldest_makes_room_by_order_not_by_time(ctest_t *test) {
     sends_start(1u, CHANNELS_OP_SEND, (int64_t)SENDS_START_S * 1000000);
     sends_start(200u, CHANNELS_OP_SEND, (int64_t)SENDS_START_S * 1000000);
     CHECK_EQ_I64(test, sends_from(2u), 0);
-    CHECK_EQ_I64(test, sends_from(1u), SENDS_START_S - 300);
+    CHECK_EQ_I64(test, sends_from(1u), SENDS_START_S - 301);
     CHECK_EQ_I64(test, sends_from(3u), SENDS_START_S - 303);
     CHECK_EQ_I64(test, sends_from(200u), SENDS_START_S - 300);
     CHECK_EQ_U64(test, CHAN_SENDS_CAP, 128);
@@ -76,5 +82,5 @@ static void t_sends_the_oldest_makes_room_by_order_not_by_time(ctest_t *test) {
 CTEST_SUITE("chan_sends",
             {"keep_the_start_less_five_minutes", t_sends_keep_the_start_less_five_minutes},
             {"only_a_send_or_a_publish_counts", t_sends_only_a_send_or_a_publish_counts},
-            {"a_second_send_starts_a_new_record", t_sends_a_second_send_starts_a_new_record},
+            {"a_second_send_keeps_the_first_start", t_sends_a_second_send_keeps_the_first_start},
             {"the_oldest_makes_room_by_order_not_by_time", t_sends_the_oldest_makes_room_by_order_not_by_time})

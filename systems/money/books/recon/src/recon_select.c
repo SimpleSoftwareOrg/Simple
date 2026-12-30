@@ -1,3 +1,5 @@
+#include <string.h>
+
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/books/recon/src/recon_part.h"
 
@@ -69,21 +71,50 @@ static bool ref_ok(recon_ref subject) {
     return recon_is_subject(subject.kind) && subject.ref != 0 && subject.ref <= recon_subject_cap(subject.kind);
 }
 
-static bool live_holder(const recon_matches *book, const recon_member *member, recon_ref subject) {
-    return member->kind == subject.kind && member->ref == subject.ref && recon_live(recon_match_of(book, member->match));
+typedef struct matches_after {
+    recon_ref subject;
+    uint32_t last;
+} matches_after;
+
+static size_t list_after(const recon_matches *book, matches_after asked, uint32_t *listed, size_t cap) {
+    const recon_member *end = book->members + recon_members_used(book);
+    size_t count = 0;
+    for (const recon_member *member = book->members; member < end; member++) {
+        if (member->ref != asked.subject.ref || member->kind != asked.subject.kind) continue;
+        if (member->match <= asked.last || !recon_live(recon_match_of(book, member->match))) continue;
+        count = insert_sorted(listed, count, cap, member->match);
+    }
+    return count;
 }
 
 size_t recon_matches_of(const recon_matches *book, recon_ref subject, uint32_t *listed, size_t cap) {
-    uint32_t used;
-    size_t count = 0;
+    matches_after asked = {.subject = subject};
     if (book == NULL || listed == NULL || cap == 0 || !ref_ok(subject)) return 0;
-    used = recon_members_used(book);
-    for (uint32_t position = 0; position < used; position++) {
-        if (live_holder(book, &book->members[position], subject)) {
-            count = insert_sorted(listed, count, cap, book->members[position].match);
-        }
-    }
-    return count;
+    return list_after(book, asked, listed, cap);
+}
+
+static void walk_fill(recon_walk *walk) {
+    matches_after asked = {.subject = walk->subject, .last = walk->last};
+    walk->place = 0;
+    walk->count = list_after(walk->book, asked, walk->found, RECON_WALK_MATCHES);
+}
+
+void recon_walk_start(recon_walk *walk, const recon_matches *book, recon_ref subject) {
+    if (walk == NULL) return;
+    memset(walk, 0, sizeof *walk);
+    if (book == NULL || !ref_ok(subject)) return;
+    walk->book = book;
+    walk->subject = subject;
+    walk_fill(walk);
+}
+
+uint32_t recon_walk_next(recon_walk *walk) {
+    if (walk == NULL) return 0;
+    if (walk->place == RECON_WALK_MATCHES) walk_fill(walk);
+    if (walk->place >= walk->count) return 0;
+    walk->last = walk->found[walk->place];
+    walk->place++;
+    return walk->last;
 }
 
 uint32_t recon_month_unbalanced(const recon_matches *book, int32_t month_day) {

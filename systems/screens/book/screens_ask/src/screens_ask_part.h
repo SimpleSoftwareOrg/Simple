@@ -21,6 +21,7 @@ typedef struct screens_ask_run {
     core_arena_t arena;
     args_reader reader;
     core_buf_t why;
+    int64_t now_us;
 } screens_ask_run;
 
 typedef struct screens_ask_stands {

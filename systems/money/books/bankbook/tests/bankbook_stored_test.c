@@ -117,7 +117,6 @@ static void t_put_line_on_a_stored_pool_past_the_limit_is_refused(ctest_t *test)
 static void t_selectors_on_stored_counts_past_the_limits_stay_inside(ctest_t *test) {
     bankbook_coverage coverage;
     bankbook_space space;
-    uint16_t statements[4];
     uint32_t lines[4];
     bankbook_range range = {.account = 1, .from_day = bench_day("2026-10-01"), .to_day = bench_day("2026-10-31")};
     bankbook_page page = {.skip = 0, .lines = lines, .cap = 4, .matched = 0};
@@ -126,7 +125,8 @@ static void t_selectors_on_stored_counts_past_the_limits_stay_inside(ctest_t *te
     CHECK_EQ_U64(test, space.lines_free, 0);
     CHECK_EQ_U64(test, space.pool_free, 0);
     CHECK_EQ_U64(test, space.accounts_used, BOOKS_ACCOUNTS_MAX);
-    CHECK_EQ_U64(test, bankbook_statements_of(bench_book(), &range, statements, 4), 1);
+    CHECK_EQ_U64(test, bankbook_statement_after(bench_book(), &range, 0), 1);
+    CHECK_EQ_U64(test, bankbook_statement_after(bench_book(), &range, 1), 0);
     CHECK_EQ_U64(test, bankbook_lines_between(bench_book(), &range, &page), 3);
     CHECK(test, bankbook_coverage_of(bench_book(), 1, range.from_day, &coverage));
     CHECK(test, bankbook_month_closed(bench_book(), range.from_day) == false);

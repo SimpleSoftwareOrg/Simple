@@ -9,8 +9,26 @@ static const char front_instructions[] =
     "changes are immediate or wait for an outside system. Times are the venue's local time unless a tool says "
     "otherwise.";
 
+static const char *const front_reader_tools[] = {"submit_invoice_file", "list_invoice_files_to_read", "submit_invoice_reading"};
+static const char *const front_desk_tools[] = {"posting_desk_claim", "posting_desk_report", "posting_desk_renew", "posting_desk_blob"};
+static const char *const front_inbox_tools[] = {"inbox_submit", "inbox_known"};
+static const char *const front_audited_refusal_tools[] = {
+    "open_case",        "get_case",         "list_cases",       "grant_case_access",   "revoke_case_access",
+    "get_cases_status", "set_case_person",  "get_case_person",  "list_case_people",    "set_case_role",
+    "relate_cases",     "add_case_entry",   "list_case_entries", "set_case_action",    "complete_case_action",
+    "set_case_outcome", "list_case_bans",   "get_case_audit",   "erase_case_data",
+};
+
 const declare_server front_server = {.name = "simple-club", .version = "0.2.0", .instructions = front_instructions,
-                                     .service_email = "invoice-reader@service.invalid", .has_directory = 1};
+                                     .service_email = "invoice-reader@service.invalid", .service_tools = front_reader_tools,
+                                     .desk_tools = front_desk_tools, .inbox_tools = front_inbox_tools,
+                                     .audited_refusal_tools = front_audited_refusal_tools,
+                                     .has_directory = 1,
+                                     .service_tool_count = sizeof front_reader_tools / sizeof front_reader_tools[0],
+                                     .desk_tool_count = sizeof front_desk_tools / sizeof front_desk_tools[0],
+                                     .inbox_tool_count = sizeof front_inbox_tools / sizeof front_inbox_tools[0],
+                                     .audited_refusal_tool_count =
+                                         sizeof front_audited_refusal_tools / sizeof front_audited_refusal_tools[0]};
 
 const declare_tool front_tools[FRONT_TOOLS] = {
     {.name = "list_notifications",

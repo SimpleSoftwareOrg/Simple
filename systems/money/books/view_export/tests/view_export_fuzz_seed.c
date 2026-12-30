@@ -75,6 +75,17 @@ static void seed_statements(fuzz_cursor *source) {
     }
 }
 
+static void seed_many_statements(fuzz_cursor *source) {
+    static const char *const ends[] = {"2026-11-15", "2026-11-30", "2026-12-31"};
+    uint32_t total = 60u + fuzz_pick(source, 60);
+    for (uint32_t place = 0; place < total; place++) {
+        uint16_t statement = export_statement(1, ends[fuzz_pick(source, 3)], fuzz_modest(source), 1u + fuzz_pick(source, 6));
+        books_bankbook_statement_set *held = &export_book()->statements[statement - 1u];
+        held->from_day += (int32_t)fuzz_pick(source, 12);
+        held->void_reason = fuzz_pick(source, 4) == 0u ? 0u : 1u;
+    }
+}
+
 static void seed_line(fuzz_cursor *source, const char *booked) {
     export_line_seed seed = {.account = testfit_u8(1u + fuzz_pick(source, 3)), .kind = testfit_u8(fuzz_pick(source, 16)),
                              .rows = testfit_u16(fuzz_pick(source, 3)), .booked = booked, .amount_cents = fuzz_modest(source),
@@ -131,6 +142,7 @@ void fuzz_seed_money(fuzz_cursor *source) {
     seed_accounts(source);
     for (uint32_t place = 0; place < total; place++) seed_invoice(source);
     seed_statements(source);
+    if (fuzz_pick(source, 12) == 0u) seed_many_statements(source);
     seed_lines(source);
     seed_ledger(source);
 }

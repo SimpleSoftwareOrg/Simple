@@ -109,7 +109,7 @@ static bool desk_check_call(ctest_t *test, const call_ticket *ticket, uint16_t s
 }
 
 static bool desk_check_ask(ctest_t *test, uint16_t tool) {
-    call_ticket ticket = {.conn = 500u, .person = DESK_CHECK_WORKER, .tool = tool, .caller = CALL_CALLER_READER};
+    call_ticket ticket = {.conn = 500u, .person = DESK_CHECK_WORKER, .tool = tool, .caller = CALL_CALLER_DESK};
     return desk_check_call(test, &ticket, ASSIST_SCOPE, desk_check_args);
 }
 

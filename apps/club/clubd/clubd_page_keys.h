@@ -4,9 +4,8 @@
 #include <stddef.h>
 
 #include "apps/club/face/keycard/keycard.h"
-#include "lib/drv/keystore/keystore.h"
 #include "lib/drv/rootsetup/rootclubpage.h"
 
-__attribute__((warn_unused_result)) keycard_ask clubd_page_keys_of(const keystore *store, const root_page_link *links, size_t count);
+__attribute__((warn_unused_result)) keycard_ask clubd_page_keys_of(const root_page_ports *ports, const root_page_link *links, size_t count);
 
 #endif

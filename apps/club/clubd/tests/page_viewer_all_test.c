@@ -262,7 +262,7 @@ static void t_the_income_is_told_and_the_pay_is_nowhere_in_the_answers(ctest_t *
 static bool all_article(uint32_t place, const char *arguments, const char *after) {
     char words[ALL_TARGET_BYTES];
     if (!keys_kit_call("caller01", "knowhow", arguments)) return false;
-    const knowhow_book *book = clubd_page_state(&clubd_kit_sim.memory, "knowhow.book", sizeof(knowhow_book));
+    const knowhow_book *book = clubd_page_state(&clubd_kit_sim.memory.pages.ports, "knowhow.book", sizeof(knowhow_book));
     if (book == NULL || book->count != place + 1) return false;
     all_numbers[place] = book->articles[place].article;
     (void)snprintf(words, sizeof words, "\"action\":\"require\",\"everyone\":true,\"article\":%u", all_numbers[place]);
@@ -443,7 +443,7 @@ static bool all_plan(all_planned *planned, const char *address, uint32_t wide) {
     static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char scratch[PAGEBLOCKS_ARENA_BYTES];
     static pageaddress read;
     const may_asking asking = {.now_s = 1800000000, .caller = MAY_CALLER_VIEWER, .door = MAY_DOOR_PAGE};
-    const clubd_plan_facts facts = {.memory = &clubd_kit_sim.memory, .viewer = true};
+    const clubd_plan_facts facts = {.ports = &clubd_kit_sim.memory.pages.ports, .viewer = true};
     const pageblocks_ask ask = {.asking = &asking, .address = core_str_from_cstr(address), .now_utc = 1800000000, .wide = wide};
     memset(&planned->plan, 0, sizeof planned->plan);
     CORE_ARENA_START(&planned->room, planned->room_bytes);

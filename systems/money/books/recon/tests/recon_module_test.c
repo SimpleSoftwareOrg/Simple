@@ -74,6 +74,7 @@ static void t_every_word_round_trips(ctest_t *test) {
 static void t_selectors_refuse_bad_input(ctest_t *test) {
     const recon_member *members[1];
     uint32_t ids[1];
+    recon_walk walk;
     recon_in_transit transit;
     recon_open open;
     recon_reason_filter filter = {.reason = BOOKS_REASON_FEE, .undocumented = 0};
@@ -85,6 +86,9 @@ static void t_selectors_refuse_bad_input(ctest_t *test) {
     CHECK(test, !recon_cash_matched(NULL, NULL, 1));
     CHECK(test, !recon_transit(NULL, 0, &transit));
     CHECK_EQ_U64(test, recon_matches_of(NULL, (recon_ref){.ref = 1, .kind = BOOKS_MEMBER_LINE}, ids, 1), 0);
+    recon_walk_start(&walk, NULL, (recon_ref){.ref = 1, .kind = BOOKS_MEMBER_LINE});
+    CHECK_EQ_U64(test, recon_walk_next(&walk), 0);
+    CHECK_EQ_U64(test, recon_walk_next(NULL), 0);
     CHECK_EQ_U64(test, recon_month_unbalanced(NULL, 0), 0);
     CHECK(test, !recon_open_cash(NULL, NULL, 0, &open));
     CHECK(test, !recon_open_line(NULL, NULL, &open));
