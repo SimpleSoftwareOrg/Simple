@@ -8,6 +8,8 @@ columns, the presses and the closed reads come in as `screendoc_rules`.
   says what to write instead. Words of the document come back in them only as printable ASCII.
 - `screendoc_rules_sound(rules)` is for the test of the caller's tables.
 - `input->arena` needs `SCREENDOC_ARENA_BYTES`; `doc` points into it. `reasons` needs `SCREENDOC_REASONS_BYTES`.
+- `input->scraps`, when it is there, takes the room for counting functions, so that only what `doc` points to stays in `input->arena`.
+- `screendoc_again(doc, checked, arena)` makes a document of a look from a checked one that stays as it is: the same parts, an own walk, own room for counting.
 
 ## What is refused
 

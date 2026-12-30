@@ -12,6 +12,6 @@ tree of at most `SCREENDOC_NODES_MAX` nodes, without recursion, and answers thre
 `screendoc_functions.c` is the table of the functions: what each takes, gives and how long it can be. A new function is a row there, with a case in
 `screendoc_compute_test` and one in `screendoc_sized_test`, where the count is held against the words the renderer really draws.
 
-The room for the tree lies in the arena of the check and belongs to the document, so that the counts can use it later.
+The room for the tree belongs to one document: the check takes it from its arena or from `scraps`, `screendoc_again` gives each copy a room of its own.
 
 It is tested through the package above it: `//lib/view/screendoc/...`.

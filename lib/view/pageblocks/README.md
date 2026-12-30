@@ -5,8 +5,9 @@ no club: the caller gives the table of blocks, the one table of rights, the addr
 
 ## Use
 
-1. `pageblocks_bind(bound, part, documents, arena)` for each block. The caller binds in its `plan`, at each look: a document that was kept a moment ago
-   counts for the next look, and nothing bound is held between two looks. False: the block is not sound; the caller takes its next choice (the built-in
+1. `pageblocks_bind(bound, part, documents, arena)` for each block. The caller binds in its `plan`. With `binding.kept` the document,
+   its tree and `bound->doc`, the checked document, stay in that room as long as it lives; then a look copies the checked document and does not read it again
+   ([shelf](../screenfile/shelf/README.md)). Without it nothing bound is held between two looks. False: the block is not sound; the caller takes its next choice (the built-in
    document), and a page that has the block all the same shows a line in its place. Binding is the package `bound`; `pageblocks.h` brings it along.
 2. `pageblocks_open`, `pageblocks_begin`, `pageblocks_step` until it no longer says `PAGEBLOCKS_MORE`, `pageblocks_drop` when nobody waits, as
    with `pagelook`. `lines` is as there too: begun anew for each look, and wiped by the caller. `PAGEBLOCKS_WAITS` is `PAGEBLOCKS_MORE` with nothing to do now: every
