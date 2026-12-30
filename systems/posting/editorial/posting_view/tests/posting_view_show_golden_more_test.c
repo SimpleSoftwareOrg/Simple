@@ -303,7 +303,6 @@ static const char SHOW_GOLD_MORE_PUBS_17_TEXT[] =
     "images: none\n"
     "cut: none\n"
     "publications:\n"
-    "pub 30000000000000000000000000000001 rev=1 ch=1 state=failed address=https://post.example.test/p\n"
     "pub 30000000000000000000000000000002 rev=2 ch=1 state=failed address=https://post.example.test/p\n"
     "pub 30000000000000000000000000000003 rev=3 ch=1 state=failed address=https://post.example.test/p\n"
     "pub 30000000000000000000000000000004 rev=4 ch=1 state=failed address=https://post.example.test/p\n"
@@ -319,6 +318,7 @@ static const char SHOW_GOLD_MORE_PUBS_17_TEXT[] =
     "pub 3000000000000000000000000000000e rev=14 ch=1 state=failed address=https://post.example.test/p\n"
     "pub 3000000000000000000000000000000f rev=15 ch=1 state=failed address=https://post.example.test/p\n"
     "pub 30000000000000000000000000000010 rev=16 ch=1 state=failed address=https://post.example.test/p\n"
+    "pub 30000000000000000000000000000011 rev=17 ch=1 state=failed address=https://post.example.test/p\n"
     "more_publications=1\n"
     "text:\n"
     "Seventeen pubs.";

@@ -189,7 +189,7 @@ blocks_kit *blocks_kit_begin(void) {
 void blocks_kit_block(blocks_kit *kit, uint32_t part) {
     static const char *const keys[] = {"b1", "b2", "b3", "b4", "b5", "b6", "b7", "b8", "b9", "b10", "b11", "b12", "b13"};
     static const char *const titles[PART_COUNT] = {"Next", "Loans", "Team", "All of it", "One case", "That night", "Wide",
-                                                   "Ways", "Both", "So many", "Joined", "Outside", "With more"};
+                                                   "Ways", "Both", "So many", "Joined", "Outside", "With more", "Lent"};
     kit->blocks[kit->block_count] = (pageblocks_block){.bound = &kit->bounds[part], .key = core_str_from_cstr(keys[kit->block_count]),
                                                        .title = core_str_from_cstr(titles[part])};
     kit->block_count++;
