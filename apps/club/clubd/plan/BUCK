@@ -12,6 +12,7 @@ c_library(
         "//lib/fmt/eutime:eutime",
         "//systems/money/money/view_month:view_month",
         "//lib/view/words:words",
+        "//systems/front/shared/watchbook:watchbook",
         "//systems/front/system:needs",
         "//systems/venue/calendar/calendar_view:calendar_view",
         "//systems/venue/shared/venue_calendar:venue_calendar",

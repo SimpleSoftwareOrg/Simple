@@ -73,11 +73,16 @@ static void notify_view_put_warnings(rows *builder, const alerts_list *list) {
     rows_literal(builder, "\n");
 }
 
-static size_t notify_view_warning_bytes(rows *builder, const alerts_list *list) {
+static void notify_view_put_end(rows *builder, const notify_view_subject *subject) {
+    notify_view_put_alarms(builder, subject);
+    notify_view_put_warnings(builder, subject->list);
+}
+
+static size_t notify_view_end_bytes(rows *builder, const notify_view_subject *subject) {
     rows mark = *builder;
     size_t before = rows_shown(builder);
     size_t bytes;
-    notify_view_put_warnings(builder, list);
+    notify_view_put_end(builder, subject);
     bytes = rows_shown(builder) - before;
     rows_restore(builder, &mark);
     return bytes;
@@ -124,10 +129,10 @@ void notify_view_fill_list(rows *builder, const void *subject) {
     size_t limit;
     rows_begin(builder, NOTIFY_VIEW_SHAPE_HEAD);
     notify_view_put_header(builder, answered, matched);
-    limit = NOTIFY_VIEW_TEXT_BUDGET - NOTIFY_VIEW_NOT_SHOWN_RESERVE - notify_view_warning_bytes(builder, view_subject->list);
+    limit = NOTIFY_VIEW_TEXT_BUDGET - NOTIFY_VIEW_NOT_SHOWN_RESERVE - notify_view_end_bytes(builder, view_subject);
     if (answered->offset < matched) shown = notify_view_put_lines(builder, view_subject, &filter, limit);
     if (answered->offset + shown < matched) {
         notify_view_put_not_shown(builder, matched - answered->offset - shown, answered->offset + shown);
     }
-    notify_view_put_warnings(builder, view_subject->list);
+    notify_view_put_end(builder, view_subject);
 }

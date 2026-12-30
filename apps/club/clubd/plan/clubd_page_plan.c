@@ -13,6 +13,7 @@
 #include "apps/club/screens/clubd_screens.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/view/words/words.h"
+#include "systems/front/shared/watchbook/watchbook.h"
 #include "systems/front/system/front_needs.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
 
@@ -264,7 +265,13 @@ static uint32_t plan_menu_next(const may_asking *asking, const clubd_pages *page
     return best;
 }
 
-static void plan_menu(const may_asking *asking, blockpage_page *page) {
+static uint32_t plan_alarms(const clubd_plan_facts *facts, const char *page) {
+    if (!plan_named(page, "system")) return 0;
+    const watchbook_state *book = clubd_page_state(facts->memory, "notify.watch", sizeof(watchbook_state));
+    return book == NULL ? 0 : book->open_count;
+}
+
+static void plan_menu(const clubd_plan_facts *facts, const may_asking *asking, blockpage_page *page) {
     const clubd_pages *pages = plan_table();
     page->entries = plan_now.entries;
     uint32_t index = plan_menu_next(asking, pages, 0);
@@ -275,7 +282,9 @@ static void plan_menu(const may_asking *asking, blockpage_page *page) {
             plan_now.entries[page->entry_count] = (blockpage_entry){.address = core_str_from_cstr(row->pattern),
                                                                     .title = core_str_from_cstr(row->title),
                                                                     .icon = core_str_from_cstr(about->icon),
-                                                                    .says = row->says == NULL ? (core_str_t){0} : core_str_from_cstr(row->says)};
+                                                                    .says = row->says == NULL ? (core_str_t){0} : core_str_from_cstr(row->says),
+                                                                    .badge = plan_alarms(facts, row->name)};
+            plan_now.entries[page->entry_count].counts = plan_now.entries[page->entry_count].badge > 0;
             page->entry_count++;
         }
         index = plan_menu_next(asking, pages, plan_menu_rank(asking, pages, index));
@@ -353,7 +362,7 @@ static void plan_begin(const clubd_plan_facts *facts, const may_person *person, 
     page->wide = ask->wide;
     page->person = plan_person(facts, person);
     plan_first_notes(facts, page);
-    plan_menu(ask->asking, page);
+    plan_menu(facts, ask->asking, page);
 }
 
 static bool plan_blocks(const clubd_plan_facts *facts, const screenfile_page *page, const pageblocks_ask *ask, pageblocks_plan *plan) {

@@ -7,7 +7,7 @@ static notify_view_subject notify_view_subject_of(const ev_view *view, const not
     uint32_t tail_bytes = 0;
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
     notify_view_subject subject = {.answered = event, .list = notify_view_read_list(view),
-                                   .people = notify_view_read_people(view),
+                                   .people = notify_view_read_people(view), .book = notify_view_read_book(view),
                                    .text = {.ptr = (const char *)tail, .len = tail_bytes}};
     return subject;
 }

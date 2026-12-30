@@ -1,10 +1,9 @@
+#include "lib/view/blockpage/badge/blockpage_badge.h"
 #include "lib/view/blockpage/pages/blockpage_pages.h"
 #include "lib/view/blockpage/src/blockpage_internal.h"
 
 _Static_assert(BLOCKPAGE_PAGES_MAX == BLOCKPAGE_ENTRIES, "pages card matches menu limit");
 _Static_assert(BLOCKPAGE_PAGES_TITLE_BYTES == BLOCKPAGE_TITLE_BYTES, "pages card matches title limit");
-
-enum { MENU_BADGE_MOST = 99 };
 
 enum { MAIN_SHARES_OF_THIRDS = 2, SHARES_OF_THIRDS = 3 };
 
@@ -110,12 +109,15 @@ static void menu_item(blockpage_work *work, const blockpage_entry *entry, uint32
     blockpage_clean(&work->words, entry->title, BLOCKPAGE_TITLE_BYTES);
     frame_put_string(out, core_buf_str(&work->words));
     if (blockpage_icon_known(entry->icon)) frame_put(out, ",'icon':'~'", entry->icon);
-    if (entry->counts) {
-        frame_put(out, ",'badge':{'@path':'/_/badge__", menu_none);
-        core_buf_put_u64(out, index);
-        frame_put(out, "'}", menu_none);
-    }
+    if (entry->counts) blockpage_badge_part(out, index);
     blockpage_go(out, "_go", entry->address);
+}
+
+static uint32_t menu_badge_behind(const blockpage_page *page) {
+    uint32_t badge = 0;
+    const blockpage_entry *entry;
+    for (uint32_t index = menu_shown(page); (entry = menu_entry(page, index)) != NULL; index++) badge = blockpage_badge_sum(badge, entry->badge);
+    return badge;
 }
 
 void blockpage_menu_parts(blockpage_work *work) {
@@ -125,6 +127,7 @@ void blockpage_menu_parts(blockpage_work *work) {
     bool narrow = page->wide < BLOCKPAGE_NARROW_BELOW;
     blockpage_entry more = {.address = core_str_from_cstr("/menu"), .icon = core_str_from_cstr("moreHoriz")};
     more.title = core_str_from_cstr(narrow ? "More" : "All pages");
+    more.counts = menu_badge_behind(page) > 0;
     if (!narrow) frame_put(out, menu_side, menu_none);
     frame_put(out, narrow ? ",{'id':'_menu','component':'NavBar'," : ",{'id':'_menu','component':'Drawer','variant':'permanent','dense':true,", menu_none);
     frame_put(out, menu_bar, menu_none);
@@ -159,7 +162,7 @@ static void blockpage_menu_emit_pages(blockpage_work *work, uint32_t from, uint3
         if (!blockpage_address_sound(entry->address) || !blockpage_says(entry->title)) continue;
         if (sound >= from) {
             blockpage_pages_item item = {
-                .address = entry->address, .title = entry->title, .says = entry->says, .show_says = !work->build->pages_plain};
+                .address = entry->address, .title = entry->title, .says = entry->says, .badge = entry->badge, .show_says = !work->build->pages_plain};
             blockpage_pages_row(&work->parts, &work->words, sound - from, &item);
         }
         sound++;
@@ -180,14 +183,10 @@ void blockpage_menu_words(blockpage_work *work) {
     core_buf_t *out = &work->data;
     if (work->build->has_body) return;
     work->entries_lost = page->entries_left + page->entry_count - menu_count(page);
-    for (uint32_t index = 0; blockpage_has_menu(work->build) && index < menu_shown(page); index++) {
+    if (!blockpage_has_menu(work->build)) return;
+    for (uint32_t index = 0; index < menu_shown(page); index++) {
         const blockpage_entry *entry = menu_entry(page, index);
-        if (!entry->counts) continue;
-        frame_put(out, "'badge__", menu_none);
-        core_buf_put_u64(out, index);
-        frame_put(out, "':'", menu_none);
-        if (entry->badge > 0) core_buf_put_u64(out, entry->badge < MENU_BADGE_MOST ? entry->badge : MENU_BADGE_MOST);
-        if (entry->badge > MENU_BADGE_MOST) core_buf_put_char(out, '+');
-        frame_put(out, "',", menu_none);
+        if (entry->counts) blockpage_badge_word(out, index, entry->badge);
     }
+    if (menu_badge_behind(page) > 0) blockpage_badge_word(out, menu_shown(page), menu_badge_behind(page));
 }

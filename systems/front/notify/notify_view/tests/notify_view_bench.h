@@ -10,6 +10,7 @@
 #include "systems/front/notify/alerts/alerts.h"
 #include "systems/front/notify/notify_view/notify_view.h"
 #include "systems/front/shared/front_people/front_people.h"
+#include "systems/front/shared/watchbook/watchbook.h"
 
 enum {
     VB_ANA = 1,
@@ -47,6 +48,7 @@ typedef struct view_bench_run {
 
 __attribute__((warn_unused_result)) bool view_bench_open(void);
 void view_bench_adopt(const alerts_list *list, const front_people_people *people);
+void view_bench_adopt_book(const watchbook_state *book);
 __attribute__((warn_unused_result)) alerts_list *view_bench_list_mut(void);
 __attribute__((warn_unused_result)) const alerts_list *notify_view_bench_list(void);
 __attribute__((warn_unused_result)) front_people_people *view_bench_people_mut(void);

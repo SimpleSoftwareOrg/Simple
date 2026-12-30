@@ -6,11 +6,13 @@
 #include "systems/front/notify/alerts/alerts.h"
 #include "systems/front/notify/notify_view/notify_view.h"
 #include "systems/front/shared/front_people/front_people.h"
+#include "systems/front/shared/watchbook/watchbook.h"
 
 enum { KINDS = 512, REFS = 1024, INSTANCES = 32, STEP_BYTES = 1048576 };
 
 static alerts_state alerts_instance;
 static front_people_state people_instance;
+static watchbook_state watch_instance;
 static evplan plan;
 static evwire_report report;
 static evplan_kind kinds[KINDS];
@@ -20,11 +22,12 @@ static evplan_instance instances[INSTANCES];
 static const ev_instance notify_instances[] = {
     {.module = &alerts_module, .state = &alerts_instance, .state_bytes = sizeof alerts_instance},
     {.module = &notify_view_module},
+    {.module = &watchbook_module, .state = &watch_instance, .state_bytes = sizeof watch_instance},
 };
 
 static const ev_subsystem subsystems[] = {
     {.name = "mcp", .catalog = &mcp_catalog},
-    {.name = "notify", .catalog = &notify_catalog, .instances = notify_instances, .instance_count = 2},
+    {.name = "notify", .catalog = &notify_catalog, .instances = notify_instances, .instance_count = 3},
 };
 
 static const ev_instance shared[] = {

@@ -1,7 +1,9 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "apps/club/app/club_app.h"
 #include "apps/club/clubd/tests/page_screens_kit.h"
+#include "systems/front/shared/watchbook/watchbook.h"
 
 enum { READS_ALL = 4, READS_DOCUMENT_BYTES = 1024 };
 
@@ -55,6 +57,36 @@ static void t_a_block_for_everybody_does_not_open_them(ctest_t *test) {
     for (uint32_t index = 0; index < READS_ALL; index++) CHECK_EQ_STR(test, reads_tried(&reads_all[index], "basic") ? reads_all[index].read : "", "");
 }
 
+static bool reads_page_kept(void) {
+    static const char page[] = "{\"name\":\"system\",\"title\":\"System\",\"address\":\"/system\",\"says\":\"How the program is doing\","
+                               "\"need\":[\"owner\"],\"menu\":{\"place\":12,\"icon\":\"settings\"},\"blocks\":[{\"block\":\"sys_now\"}]}";
+    return reads_tried(&reads_all[0], "owner") && page_screens_keep(1) && page_screens_try("page", "system", page) && page_screens_keep(2);
+}
+
+static watchbook_state *reads_alarms(void) {
+    uint32_t bytes = 0;
+    const void *book = hostsim_state(&clubd_kit_sim, CLUB_FRONT, "notify.watch", &bytes);
+    return bytes == sizeof(watchbook_state) ? (watchbook_state *)(uintptr_t)book : NULL;
+}
+
+static void t_an_open_alarm_marks_the_menu_of_the_owners(ctest_t *test) {
+    static const page_screens_look_case well[] = {{"/nights", "page01", "/system", "badge__"}};
+    static const page_screens_look_case alarm[] = {
+        {"/nights", "page01", "\"badge__", "could not be read"},
+        {"/system", "page01", "\"badge__", "could not be read"},
+        {"/nights", "page02", "Earlier nights", "badge__"},
+        {"/nights", "page02", "Earlier nights", "/system"},
+    };
+    CHECK(test, page_screens_start());
+    CHECK_EQ_STR(test, reads_page_kept() ? "kept" : keys_kit_reply, "kept");
+    page_screens_all(test, well, sizeof well / sizeof well[0]);
+    CHECK(test, reads_alarms() != NULL);
+    if (reads_alarms() == NULL) return;
+    reads_alarms()->open_count = 2;
+    page_screens_all(test, alarm, sizeof alarm / sizeof alarm[0]);
+}
+
 CTEST_SUITE("page_system_reads",
             {"an_owner_gets_the_figures_and_nobody_else", t_an_owner_gets_the_figures_and_nobody_else},
-            {"a_block_for_everybody_does_not_open_them", t_a_block_for_everybody_does_not_open_them})
+            {"a_block_for_everybody_does_not_open_them", t_a_block_for_everybody_does_not_open_them},
+            {"an_open_alarm_marks_the_menu_of_the_owners", t_an_open_alarm_marks_the_menu_of_the_owners})

@@ -22,6 +22,7 @@ static const ev_handler notify_view_handlers[] = {
 static const ev_read notify_view_reads[] = {
     {.selector = "notify.list", .bytes = sizeof(alerts_list)},
     {.selector = "front.people", .bytes = sizeof(front_people_people)},
+    {.selector = "notify.watch", .bytes = sizeof(watchbook_state)},
 };
 
 const ev_module notify_view_module = {
@@ -47,4 +48,8 @@ const alerts_list *notify_view_read_list(const ev_view *view) {
 
 const front_people_people *notify_view_read_people(const ev_view *view) {
     return ev_view_state(view, 1, sizeof(front_people_people));
+}
+
+const watchbook_state *notify_view_read_book(const ev_view *view) {
+    return ev_view_state(view, 2, sizeof(watchbook_state));
 }
