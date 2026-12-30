@@ -17,6 +17,8 @@ place in `where`, `POWN_NOTHING` means there is none, `POWN_FAILED` that nobody 
 - Not seen: an address that is not at a multiple of 8 bytes, one that the C library keeps scrambled (`atexit`), and one that only the kernel holds
   (a signal handler). An application file must therefore set neither.
 - In a build with AddressSanitizer only memory with a name in `/proc/self/maps` is searched (`search->narrow`): its runtime keeps old addresses.
+  Plain memory counts as named only right behind the program's own file; that of a library is left out there,
+  and so are the variables of functions that the runtime keeps in memory of its own.
 - `words` is the number of words looked at, `last_words` those of the last turn.
 
 `pown_address(place)` is a place as a number, `pown_holds(start, bytes, address)` says whether a number lies in a room.
