@@ -40,7 +40,7 @@ const char *screenchart_kit_row(const char *row, bool told) {
     const json_value_t *read = NULL;
     core_arena_t arena;
     CORE_ARENA_START(&arena, kit_arena);
-    if (json_parse(&arena, core_str_from_cstr(row), NULL, &read, NULL) != JSON_OK) return "no row";
+    if (json_parse(&arena, core_str_from_cstr(row), NULL, (json_output_t){&read, NULL}) != JSON_OK) return "no row";
     kit_start();
     core_buf_put_str(&json, core_str_from_cstr("{}"));
     screenchart_row(&page, read, &out);

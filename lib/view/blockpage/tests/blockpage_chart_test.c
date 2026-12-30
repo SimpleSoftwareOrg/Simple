@@ -52,7 +52,7 @@ static const char *chart_page_with(const char *refused, const char *rows, bool t
     chart_source_named();
     CORE_ARENA_START(&arena, chart_read_bytes);
     CORE_ARENA_START(&scratch, chart_scratch_bytes);
-    if (json_parse(&arena, core_str_from_cstr(rows), NULL, &chart_source.rows, NULL) != JSON_OK) return "no rows";
+    if (json_parse(&arena, core_str_from_cstr(rows), NULL, (json_output_t){&chart_source.rows, NULL}) != JSON_OK) return "no rows";
     block = (blockpage_block){.key = core_str_from_cstr("b1"), .title = core_str_from_cstr("Figures"), .doc = screendoc_kit_read(), .sources = &chart_source,
                              .source_count = 1};
     return chart_opened(told) ? chart_closed(&block, &scratch) : "not open";
