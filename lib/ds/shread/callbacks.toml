@@ -1,0 +1,8 @@
+[module."//lib/ds/shread:shread"]
+callbacks = [
+    "shread_word.ready",
+    "shread_word.step",
+    "treerows_port.bytes",
+    "treerows_port.find",
+    "treerows_port.list",
+]

@@ -1,0 +1,10 @@
+[module."//apps/desk/ctl_spool:ctl_spool"]
+callbacks = [
+    "desk_ctl_stat_ops.probe",
+    "ports_kfs_ops_t.list",
+    "ports_kfs_ops_t.read_all",
+    "ports_kfs_ops_t.remove",
+    "ports_kfs_ops_t.replace",
+    "ports_random_ops_t.fill",
+    "ports_wall_ops_t.now_utc",
+]

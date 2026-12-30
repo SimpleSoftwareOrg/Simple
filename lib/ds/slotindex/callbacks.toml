@@ -1,0 +1,6 @@
+[module."//lib/ds/slotindex:kit"]
+callbacks = [
+    "rows_used:bucket_of",
+    "slotindex_kit_fill:bucket_of",
+    "slotindex_kit_sound:bucket_of",
+]

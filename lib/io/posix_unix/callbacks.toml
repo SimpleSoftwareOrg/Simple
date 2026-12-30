@@ -1,0 +1,20 @@
+[module."//lib/io/posix_unix:posix_unix"]
+callbacks = [
+    "punix_sys_t.accept",
+    "punix_sys_t.bind",
+    "punix_sys_t.chmod",
+    "punix_sys_t.close",
+    "punix_sys_t.connect",
+    "punix_sys_t.listen",
+    "punix_sys_t.lstat_kind",
+    "punix_sys_t.mkdir_priv",
+    "punix_sys_t.recv",
+    "punix_sys_t.rename",
+    "punix_sys_t.rename_move",
+    "punix_sys_t.rmdir",
+    "punix_sys_t.send",
+    "punix_sys_t.socket",
+    "punix_sys_t.unlink",
+    "punix_sys_t.wait_fd",
+    "punix_sys_t.wait_readable",
+]
