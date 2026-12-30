@@ -10,7 +10,16 @@ static const char PHONE[] = "/look?at=/&wide=599&line=38";
 static const char WIDE[] = "/look?at=/&wide=600&line=38";
 
 static void pageserve_tally_looks(ctest_t *test, const char *page, uint32_t count) {
-    pageserve_kit_asked.page = page;
+    static char saved_page[64];
+    if (page != NULL) {
+        size_t len = strlen(page);
+        if (len >= sizeof saved_page) len = sizeof saved_page - 1u;
+        memcpy(saved_page, page, len);
+        saved_page[len] = '\0';
+        pageserve_kit_asked.page = saved_page;
+    } else {
+        pageserve_kit_asked.page = NULL;
+    }
     for (uint32_t index = 0; index < count; index++) CHECK_EQ_U64(test, pageserve_kit_told_target(PHONE), 200);
 }
 

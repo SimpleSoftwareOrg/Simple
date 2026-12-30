@@ -42,7 +42,7 @@ static void check_end(uint32_t ends_s) {
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     landworld_config config;
-    landplain_rule rule;
+    static landplain_rule rule;
     if (size < HEAD) return 0;
     config = config_of(data);
     rule = (landplain_rule){.batch_most = data[16] % 10u, .machine_slots = data[17], .ends_s = data[18] * MINUTE_S};

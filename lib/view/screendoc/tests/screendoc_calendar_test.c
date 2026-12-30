@@ -52,7 +52,8 @@ static void t_a_calendar_with_entries_passes_and_counts(ctest_t *test) {
     CHECK(test, screendoc_shows_list(source, 0));
     CHECK(test, screendoc_shows_column(source, 1) && screendoc_shows_column(source, 2) && screendoc_shows_column(source, 3));
     CHECK(test, screendoc_shows_column(source, 5) && screendoc_shows_column(source, 6) && screendoc_shows_column(source, 10));
-    screendoc_feed feed = screendoc_kit_feed("{\"month\":{\"rows\":[{\"entries\":[{\"text\":\"Alpha\"},{\"text\":\"Beta\"},{\"text\":\"Gamma\"}]}]}}");
+    static screendoc_feed feed;
+    feed = screendoc_kit_feed("{\"month\":{\"rows\":[{\"entries\":[{\"text\":\"Alpha\"},{\"text\":\"Beta\"},{\"text\":\"Gamma\"}]}]}}");
     feed.rows[0] = 1;
     CHECK_EQ_U64(test, screendoc_drawn(doc, &feed), 5);
     CHECK_EQ_U64(test, screendoc_stored(doc, &feed), 28);

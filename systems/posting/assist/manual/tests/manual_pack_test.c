@@ -53,7 +53,7 @@ static void init_pack_req(manual_pack_req *req, const uint8_t pub_id[ASSIST_ID_B
 
 static void t_pack_one_field_matches_formatter(ctest_t *test) {
     uint8_t pub_id[ASSIST_ID_BYTES];
-    editorial_channel_desc desc;
+    static editorial_channel_desc desc;
     post_text_result ref_res;
     manual_pack_buf buf = make_buf();
     manual_init(&pack_state);
@@ -80,7 +80,7 @@ static void t_pack_one_field_matches_formatter(ctest_t *test) {
 
 static void t_pack_two_fields_match_formatter(ctest_t *test) {
     uint8_t pub_id[ASSIST_ID_BYTES];
-    editorial_channel_desc desc;
+    static editorial_channel_desc desc;
     post_text_result ref_title_res;
     post_text_result ref_body_res;
     manual_pack_buf buf = make_buf();
@@ -123,7 +123,7 @@ static void check_images_match_ref(ctest_t *test, const core_str_t variants[2]) 
 static void t_pack_orders_images_and_checks_base(ctest_t *test) {
     const char *base = "https://media.sample.example/events/one";
     uint8_t pub_id[ASSIST_ID_BYTES];
-    editorial_channel_desc desc;
+    static editorial_channel_desc desc;
     core_str_t variants[2] = {core_str_from_cstr("portrait"), core_str_from_cstr("square")};
     manual_pack_buf buf = make_buf();
     manual_init(&pack_state);

@@ -89,7 +89,8 @@ static void t_a_build_of_more_than_an_hour_has_no_end(ctest_t *test) {
 }
 
 static void check_bad_repeat(ctest_t *test, landworld_health health, uint32_t lost_s) {
-    const landplain_rule rule = rule_of(LANDPLAIN_BATCH, true);
+    static landplain_rule rule;
+    rule = rule_of(LANDPLAIN_BATCH, true);
     machines(3, LANDWORLD_SOUND, health);
     kit_plan.changes[0].effect = LANDWORLD_BREAKS;
     kit_plan.config.changes = 1;
