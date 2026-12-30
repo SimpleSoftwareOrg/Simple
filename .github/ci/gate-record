@@ -614,7 +614,8 @@ def ci_verdicts(path):
         if tries:
             row["tries"] = tries
         if word != "pass":
-            folder = re.sub(r"[^A-Za-z0-9_]", "_", target) + ("-long" if kind == "long" else "") + "-seed-" + seed
+            encoded = "".join(chr(byte) if (48 <= byte <= 57 or 65 <= byte <= 90 or 97 <= byte <= 122) else f"_{byte:02x}" for byte in target.encode("utf-8"))
+            folder = encoded + ("-long" if kind == "long" else "") + "-seed-" + seed
             row["report"] = clean(head_of(os.path.join(kept, folder, "report.txt")))
         yield "verdicts", row
 
