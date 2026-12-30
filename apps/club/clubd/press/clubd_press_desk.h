@@ -42,6 +42,7 @@ void clubd_press_desk_told(clubd_press_desk *desk, const clubd_press_facts *fact
 void clubd_press_desk_ports(clubd_press_desk *desk, const ports_clock_t *mono, const ports_random_t *random);
 __attribute__((warn_unused_result)) const press_book *clubd_press_desk_book(const clubd_press_desk *desk);
 __attribute__((warn_unused_result)) bool clubd_press_desk_on(const clubd_press_desk *desk, clubd_press_family family);
+__attribute__((warn_unused_result)) bool clubd_press_desk_under_way(const clubd_press_desk *desk);
 __attribute__((warn_unused_result)) bool clubd_press_desk_begin(void *context, const pageserve_press *press);
 __attribute__((warn_unused_result)) pageserve_step clubd_press_desk_step(void *context, const pageserve_press_handle *handle,
                                                                           pageserve_press_answer *answer);
