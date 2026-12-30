@@ -15,7 +15,7 @@ c_library(
 c_binary(
     name = "demo",
     srcs = ["main.c"],
-    deps = [":root"],
+    deps = [":root", "gate//rt:require"],
 )
 
 c_library(

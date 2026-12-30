@@ -9,6 +9,7 @@
 #include "lib/base/core/parse.h"
 #include "lib/base/core/units.h"
 #include "lib/sim/testfit/testfit.h"
+#include "rt/platform.h"
 
 enum { BENCH_RUNS = 3, BENCH_MAX_ASKS = 10000000 };
 enum { BENCH_DONE = 0, BENCH_FAILED, BENCH_WRONG_CALL };
