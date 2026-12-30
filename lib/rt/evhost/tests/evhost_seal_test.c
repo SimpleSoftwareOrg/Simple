@@ -68,21 +68,24 @@ static void t_nothing_is_sealed_while_something_waits(ctest_t *test) {
     CHECK(test, !evhost_seal(&kit_host));
 }
 
+static bool sealed_anew(void) {
+    evhost_unseal(&kit_host);
+    return !evhost_written_late(&kit_host) && evhost_seal(&kit_host);
+}
+
 static void t_a_sealed_host_writes_nothing_and_says_so(ctest_t *test) {
     const evhost_swap_args args = {.application = &wide_application};
     uint64_t size;
     open_waiting(test);
     CHECK_EQ_I64(test, settle(), EVHOST_IDLE);
-    CHECK(test, evhost_seal(&kit_host) && !evhost_written_late(&kit_host));
+    CHECK(test, sealed_anew());
     size = kit_file_size();
     CHECK_EQ_I64(test, push_bulk(), EVHOST_SEALED);
     CHECK(test, evhost_written_late(&kit_host));
-    evhost_unseal(&kit_host);
-    CHECK(test, !evhost_written_late(&kit_host) && evhost_seal(&kit_host));
+    CHECK(test, sealed_anew());
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_SEALED);
     CHECK(test, evhost_written_late(&kit_host));
-    evhost_unseal(&kit_host);
-    CHECK(test, evhost_seal(&kit_host));
+    CHECK(test, sealed_anew());
     CHECK_EQ_I64(test, evhost_swap(&kit_host, &args, NULL), EVHOST_SEALED);
     CHECK(test, evhost_written_late(&kit_host) && evhost_is_open(&kit_host));
     evhost_close(&kit_host);

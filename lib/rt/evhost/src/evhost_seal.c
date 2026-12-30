@@ -4,12 +4,11 @@
 
 #include "lib/rt/evhost/src/evhost_internal.h"
 
-static bool holds_nothing(const evhost *host) {
-    uint16_t count = evplan_system_count(&host->plan);
-    for (uint16_t system = 0; system < count; system++) {
-        if (host->waits[system].held || evinbox_count(&host->inboxes[system]) > 0) return false;
-    }
-    return !host->searching;
+evhost_rc evhost_may_write(evhost *host) {
+    if (host == NULL) return EVHOST_ARG;
+    if (!host->open) return EVHOST_NOT_OPEN;
+    if (host->sealed) return evhost_refuse_late(host);
+    return host->delivering || host->starting ? EVHOST_ARG : EVHOST_OK;
 }
 
 void evhost_hurry(evhost *host, bool hurry) {
@@ -17,7 +16,8 @@ void evhost_hurry(evhost *host, bool hurry) {
 }
 
 bool evhost_seal(evhost *host) {
-    if (host == NULL || !host->open || host->delivering || host->starting || !holds_nothing(host)) return false;
+    if (host == NULL || !host->open || host->delivering || host->starting || host->searching) return false;
+    if (evhost_has_input(host) || evhost_inbox_left(host)) return false;
     host->sealed = true;
     return true;
 }

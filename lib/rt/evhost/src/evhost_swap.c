@@ -93,13 +93,6 @@ static evhost_rc tell_version(evhost *host, uint16_t system) {
     return evhost_group_finish(&group);
 }
 
-static evhost_rc swap_ready(evhost *host) {
-    if (host == NULL) return EVHOST_ARG;
-    if (!host->open) return EVHOST_NOT_OPEN;
-    if (host->sealed) return evhost_refuse_late(host);
-    return host->delivering || host->starting ? EVHOST_ARG : EVHOST_OK;
-}
-
 static evhost_rc swap_space(evhost *host) {
     evhost_rc result = evhost_read_space(host);
     if (result != EVHOST_OK) return result;
@@ -108,7 +101,7 @@ static evhost_rc swap_space(evhost *host) {
 
 evhost_rc evhost_swap(evhost *host, const evhost_swap_args *args, evhost_swapped *report) {
     evhost_swapped local = {.system = EVHOST_NONE, .misfit = {EVPLAN_NONE, EVPLAN_NONE}};
-    evhost_rc result = swap_ready(host);
+    evhost_rc result = evhost_may_write(host);
     if (result == EVHOST_OK) result = swap_wanted(host, args, &local.system);
     if (result == EVHOST_OK) result = swap_space(host);
     if (result == EVHOST_OK) result = swap_plan(host, args, &local);

@@ -177,28 +177,31 @@ void life_pause(uint32_t micros) {
     if (usleep(micros) != 0) return;
 }
 
-static bool at_work(uint64_t *worked) {
+static const char *status_after_the_name(void) {
     static char path[LIFE_STATUS];
     static char text[LIFE_STATUS];
-    unsigned long long user = 0;
-    unsigned long long system = 0;
-    char state = 'X';
-    const char *rest_of_it;
+    size_t length;
     FILE *file;
     (void)snprintf(path, sizeof path, "/proc/%d/stat", process);
     file = fopen(path, "rb");
-    if (file == NULL) return false;
-    memset(text, 0, sizeof text);
-    if (fread(text, 1, sizeof text - 1u, file) == 0) text[0] = '\0';
+    if (file == NULL) return NULL;
+    length = fread(text, 1, sizeof text - 1u, file);
     (void)fclose(file);
-    rest_of_it = strrchr(text, ')');
+    text[length] = '\0';
+    return strrchr(text, ')');
+}
+
+static bool at_work(uint64_t *worked) {
+    unsigned long long user = 0;
+    unsigned long long system = 0;
+    char state = 'X';
+    const char *rest_of_it = status_after_the_name();
     if (rest_of_it == NULL) return false;
     if (sscanf(rest_of_it, ") %c %*d %*d %*d %*d %*d %*u %*u %*u %*u %*u %llu %llu", &state, &user, &system) != 3) return false;
     *worked = user + system;
     return state != 'S' && state != 'Z' && state != 'X';
 }
 
-/* Waiting ends when the program does nothing for as many looks, not after a time: a slow computer is no fault of the program. */
 static bool still_waits(patience *waited) {
     uint64_t worked = waited->worked;
     const bool works = at_work(&worked) || worked != waited->worked;
