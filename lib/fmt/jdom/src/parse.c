@@ -41,7 +41,7 @@ static const json_err_t g_str_err[] = {JSON_OK, JSON_E_SYNTAX, JSON_E_UTF8, JSON
 static json_err_t decode_str(json_parser_t *p, char *dst, size_t *out_len) {
     jstr_span_t in = {p->s, p->n};
     jstr_result_t res = {.end = p->i, .err = p->err};
-    jstr_err_t e = jstr_decode(in, p->i, p->lim.max_string, dst, &res);
+    jstr_err_t e = jstr_decode(in, p->i, p->lim.max_string, (jstr_output_t){dst, &res});
     p->i = res.end;
     p->err = res.err;
     *out_len = res.out_len;
