@@ -267,6 +267,66 @@ static void t_a_left_staging_file_whose_sweep_fails_is_owed(ctest_t *test) {
     CHECK_EQ_U64(test, idle(), UINT32_MAX);
 }
 
+static uint64_t fake_now_ms;
+
+static uint64_t fake_clock_now(void *context) {
+    (void)context;
+    return fake_now_ms;
+}
+
+static const ports_clock_ops_t fake_clock_ops = {.now_ms = fake_clock_now};
+
+static void t_a_failed_part_write_keeps_the_previous_export(ctest_t *test) {
+    CHECK(test, begin_with(1));
+    owed_tap = (simfs_tap){.fail_kind = SIMFS_TAP_REPLACE, .fail_at = 1, .name_len = 16};
+    desk_store.config.files = simfs_tap_port(&owed_tap, simfs_port(&desk_files));
+    CHECK_EQ_U64(test, outcome_of_export(1), EXPORT_DISK);
+    CHECK(test, owed_tap.hit);
+    CHECK(test, there(0));
+    CHECK_EQ_U64(test, desk_count().files, 1);
+    CHECK_EQ_U64(test, exports_owed(&desk_driver), 1);
+    owed_tap.fail_at = 0;
+    wait_and_turn(MINUTE_MS);
+    CHECK(test, there(0));
+    CHECK_EQ_U64(test, exports_owed(&desk_driver), 0);
+}
+
+static void t_a_clock_set_back_counts_from_now(ctest_t *test) {
+    CHECK(test, begin_with(1));
+    fake_now_ms = 2 * MINUTE_MS;
+    desk_driver.config.mono = (ports_clock_t){.ops = &fake_clock_ops};
+    refusals = UINT32_MAX;
+    CHECK(test, drop(0));
+    CHECK_EQ_U64(test, exports_owed(&desk_driver), 1);
+    fake_now_ms = 1000;
+    desk_turn(false);
+    CHECK_EQ_U64(test, idle(), MINUTE_MS);
+    refusals = 0;
+    fake_now_ms = 1000 + MINUTE_MS - 1;
+    desk_turn(false);
+    CHECK(test, there(0));
+    fake_now_ms = 1000 + MINUTE_MS;
+    desk_turn(false);
+    CHECK(test, !there(0));
+    CHECK_EQ_U64(test, exports_owed(&desk_driver), 0);
+}
+
+static void t_a_failed_recount_with_nothing_owed_does_not_run_source_make(ctest_t *test) {
+    uint32_t made;
+    CHECK(test, begin_with(0));
+    owed_tap = (simfs_tap){.fail_lists = true};
+    desk_store.config.files = simfs_tap_port(&owed_tap, simfs_port(&desk_files));
+    desk_store.uncounted = true;
+    made = desk_made;
+    CHECK_EQ_U64(test, exports_owed(&desk_driver), 0);
+    CHECK_EQ_U64(test, outcome_of_export(0), EXPORT_DISK);
+    CHECK_EQ_U64(test, desk_made, made);
+    CHECK_EQ_U64(test, owed_tap.lists, 1);
+    owed_tap.fail_lists = false;
+    CHECK_EQ_U64(test, outcome_of_export(0), EXPORT_OK);
+    CHECK_EQ_U64(test, desk_made, made + 1);
+}
+
 CTEST_SUITE("exports_owed",
             {"the_second_of_three_stays_and_goes_after_a_minute", t_the_second_of_three_stays_and_goes_after_a_minute},
             {"a_file_dropped_twice_is_owed_once", t_a_file_dropped_twice_is_owed_once},
@@ -281,4 +341,7 @@ CTEST_SUITE("exports_owed",
             {"an_empty_uncountable_directory_is_owed", t_an_empty_uncountable_directory_is_owed},
             {"a_clock_at_max_does_not_spin", t_a_clock_at_max_does_not_spin},
             {"a_failed_recount_does_not_run_source_make", t_a_failed_recount_does_not_run_source_make},
-            {"a_left_staging_file_whose_sweep_fails_is_owed", t_a_left_staging_file_whose_sweep_fails_is_owed})
+            {"a_left_staging_file_whose_sweep_fails_is_owed", t_a_left_staging_file_whose_sweep_fails_is_owed},
+            {"a_failed_part_write_keeps_the_previous_export", t_a_failed_part_write_keeps_the_previous_export},
+            {"a_clock_set_back_counts_from_now", t_a_clock_set_back_counts_from_now},
+            {"a_failed_recount_with_nothing_owed_does_not_run_source_make", t_a_failed_recount_with_nothing_owed_does_not_run_source_make})

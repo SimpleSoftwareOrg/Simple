@@ -103,7 +103,11 @@ uint32_t exports_owed_wait(const exports *driver) {
 }
 
 void exports_owed_turn(exports *driver) {
-    if (exports_owed_wait(driver) != 0) return;
+    uint64_t now;
+    if (!owes(driver) && !to_empty(driver)) return;
+    now = now_of(driver);
+    if (now < driver->owed_at_ms) driver->owed_at_ms = now;
+    if (now - driver->owed_at_ms < REMOVE_AGAIN_MS) return;
     if (to_empty(driver)) {
         exports_empty(driver);
     } else {

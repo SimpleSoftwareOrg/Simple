@@ -28,7 +28,9 @@ static media_outcome keep_after(exports *driver, media_outcome outcome) {
 static media_outcome keep(exports *driver, uint32_t len) {
     media_store *store = driver->config.store;
     media_finish finish = {.upload = STAGED_AS, .count = STAGED_PARTS};
-    media_outcome outcome = media_admit(store, STAGED_AS, len);
+    media_outcome outcome;
+    memset(&driver->stored, 0, sizeof driver->stored);
+    outcome = media_admit(store, STAGED_AS, len);
     if (outcome != MEDIA_OK) return outcome;
     outcome = media_part_write(store, (media_part_id){.upload = STAGED_AS, .part = 0}, driver->text, len);
     if (outcome == MEDIA_OK) outcome = media_finish_begin(store, &finish, &driver->stored);
