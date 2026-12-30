@@ -54,6 +54,12 @@ c_library(
 )
 
 c_test(
+    name = "planner_full_test",
+    srcs = ["tests/planner_full_test.c"],
+    deps = [":world"],
+)
+
+c_test(
     name = "planner_match_test",
     srcs = ["tests/planner_match_test.c"],
     deps = [":world"],
