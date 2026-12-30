@@ -81,6 +81,8 @@ static https_outcome cp_serve(void *context, const https_exchange *call, https_r
     return HTTPS_UNREACHABLE;
 }
 
+static const char cp_desk_client_id[] = "5d2a8f1c7e3b94a60d1c2e8f7a3b5946.access";
+
 static bool cp_write_creds(void) {
     ports_kfs_t files = simfs_port(&club_sim_host.secret_fs);
     core_str_t issuer = hostsim_setting("issuer");
@@ -88,9 +90,9 @@ static bool cp_write_creds(void) {
     core_str_t reader = hostsim_setting("reader_client_id");
     int written = snprintf(cp_text, sizeof cp_text,
                            "ACCESS_ISSUER=%.*s\nACCESS_AUDIENCE=%.*s\nACCESS_READER_CLIENT_ID=%.*s\n"
-                           "ACCESS_MODE=enforce\nCLUB_OWNERS=%s\n%s",
+                           "ACCESS_DESK_CLIENT_ID=%s\nACCESS_MODE=enforce\nCLUB_OWNERS=%s\n%s",
                            (int)issuer.len, issuer.ptr, (int)audience.len, audience.ptr,
-                           (int)reader.len, reader.ptr, cp_owner, cp_creds_extra);
+                           (int)reader.len, reader.ptr, cp_desk_client_id, cp_owner, cp_creds_extra);
     if (written <= 0 || (size_t)written >= sizeof cp_text) return false;
     return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), cp_text, (size_t)written,
                               0600) == PORTS_KFS_OK;
@@ -222,7 +224,7 @@ static void cp_open_desk_job(ctest_t *test) {
 }
 
 static void cp_report_stopped(ctest_t *test) {
-    CHECK(test, cp_ok("service_reader", "posting", "\"action\":\"desk_claim\""));
+    CHECK(test, cp_ok("service_other", "posting", "\"action\":\"desk_claim\""));
     CHECK(test, cp_extract_hex("\\\"job_id\\\":\\\"", cp_job_hex, 32u));
     CHECK(test, cp_extract_hex("\\\"pub_id\\\":\\\"", cp_pub_hex, 32u));
     CHECK(test, cp_extract_u64("\\\"lease_seq\\\":", &cp_lease_seq));
@@ -230,7 +232,7 @@ static void cp_report_stopped(ctest_t *test) {
                    "\"action\":\"desk_report\",\"job_id\":\"%s\",\"pub_id\":\"%s\",\"lease_seq\":%llu,"
                    "\"result\":\"stopped\",\"stop_reason\":4,\"submitted\":false,\"evidence_hashes\":[]",
                    cp_job_hex, cp_pub_hex, (unsigned long long)cp_lease_seq);
-    CHECK(test, cp_ok("service_reader", "posting", cp_args));
+    CHECK(test, cp_ok("service_other", "posting", cp_args));
 }
 
 static void cp_check_alerts_view(ctest_t *test) {

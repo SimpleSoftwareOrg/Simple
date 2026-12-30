@@ -14,13 +14,13 @@ static bool possible_for(uint8_t caller) {
     return mcpserve_dispatch_possible(&work, &dispatch);
 }
 
-static void t_only_a_person_the_reader_and_the_log_are_sent_on(ctest_t *test) {
+static void t_only_known_callers_are_sent_on(ctest_t *test) {
     menu_default(mcpserve_bench_table());
     CHECK(test, !possible_for(0));
-    for (uint8_t caller = 1; caller <= 3; caller++) CHECK(test, possible_for(caller));
-    CHECK(test, !possible_for(4));
-    CHECK(test, !possible_for(5));
+    for (uint8_t caller = CALL_CALLER_PERSON; caller <= CALL_CALLER_MAX; caller++) CHECK(test, possible_for(caller));
+    CHECK(test, !possible_for(CALL_CALLER_MAX + 1u));
+    CHECK(test, !possible_for(UINT8_MAX));
 }
 
 CTEST_SUITE("mcpserve_send",
-            {"only_a_person_the_reader_and_the_log_are_sent_on", t_only_a_person_the_reader_and_the_log_are_sent_on})
+            {"only_known_callers_are_sent_on", t_only_known_callers_are_sent_on})

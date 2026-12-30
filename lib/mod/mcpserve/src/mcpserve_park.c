@@ -90,18 +90,29 @@ static bool someone_waits_on(const mcpserve_calls *calls, core_str_t email) {
     return false;
 }
 
-void mcpserve_ask(mcpserve_work *work, core_str_t email, uint8_t reader) {
+static bool write_ask_name(core_str_t email, uint8_t caller, core_buf_t *name) {
+    const char *service = caller_service_name(caller);
+    if (service[0] != '\0') {
+        core_str_t text = core_str_from_cstr(service);
+        if (text.len > CALLER_NAME_MAX) return false;
+        core_buf_put_str(name, text);
+        return !core_buf_overflow(name);
+    }
+    return caller_name(email, false, name);
+}
+
+void mcpserve_ask(mcpserve_work *work, core_str_t email, uint8_t caller) {
     char name_bytes[NAME_ROOM];
     core_buf_t name;
     caller_ask ask;
     unsigned char *tail = NULL;
     if (!core_buf_init(&name, name_bytes, sizeof name_bytes)) return;
-    if (!caller_name(email, reader != 0u, &name) && !core_buf_init(&name, name_bytes, sizeof name_bytes)) {
+    if (!write_ask_name(email, caller, &name) && !core_buf_init(&name, name_bytes, sizeof name_bytes)) {
         return;
     }
     memset(&ask, 0, sizeof ask);
     ask.conn = work->conn;
-    ask.reader = reader;
+    ask.reader = caller_service_name(caller)[0] != '\0' ? 1u : 0u;
     if (!core_narrow_u16(email.len, &ask.email_bytes) || !core_narrow_u16(core_buf_len(&name), &ask.name_bytes)) return;
     tail = mcpserve_emit_ask(work->out, &ask, (uint32_t)ask.email_bytes + ask.name_bytes);
     if (tail == NULL) return;
@@ -123,6 +134,6 @@ void mcpserve_park(mcpserve_work *work, const mcpserve_taking *call) {
         return;
     }
     if (!mcpserve_emit_call(work, &pending, parts)) return;
-    if (!asked) mcpserve_ask(work, call->email, call->reader);
+    if (!asked) mcpserve_ask(work, call->email, call->caller);
 }
 

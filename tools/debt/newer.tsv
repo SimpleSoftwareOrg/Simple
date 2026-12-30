@@ -498,7 +498,7 @@
 3	0	discarded-result	//lib/mod/mcpserve:mcpserve	lib/mod/mcpserve/src/mcpserve_keep.c	note	{}
 1	0	discarded-result	//lib/mod/mcpserve:mcpserve	lib/mod/mcpserve/src/mcpserve_park.c	mcpserve_emit_call	{}
 1	0	discarded-result	//lib/mod/mcpserve:mcpserve	lib/mod/mcpserve/src/mcpserve_park.c	mcpserve_send_reply	{}
-3	0	discarded-result	//lib/mod/mcpserve:mcpserve	lib/mod/mcpserve/src/mcpserve_received.c	mcpserve_send_bare	{}
+2	0	discarded-result	//lib/mod/mcpserve:mcpserve	lib/mod/mcpserve/src/mcpserve_received.c	mcpserve_send_bare	{}
 1	0	discarded-result	//lib/mod/mcpserve:mcpserve	lib/mod/mcpserve/src/mcpserve_received.c	mcpserve_send_routed	{}
 1	0	discarded-result	//lib/mod/mcpserve:mcpserve	lib/mod/mcpserve/src/mcpserve_resume.c	mcpserve_emit_resumed	{}
 1	0	discarded-result	//lib/mod/members/people_book:bench	lib/mod/members/people_book/tests/people_book_bench.c	sha256_of	{}
