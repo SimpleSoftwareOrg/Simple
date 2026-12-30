@@ -48,10 +48,10 @@ typedef struct view_report_scratch {
     contracts_print print;
     view_report_tally night_tally;
     uint32_t findings_kept;
+    uint32_t findings_person;
     uint8_t night_state[VIEW_REPORT_NIGHTS_MAX];
-    uint8_t findings_ready;
     uint8_t nights_ready;
-    uint8_t reserved[7];
+    uint8_t reserved[4];
     shifts_person_shift seen[VIEW_REPORT_BUFFERS][SHIFTS_EVENTS_CAP];
 } view_report_scratch;
 

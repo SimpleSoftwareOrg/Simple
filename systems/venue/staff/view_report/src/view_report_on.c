@@ -117,7 +117,7 @@ static void open_scratch(view_report_subject *subject, ev_out *out) {
     void *scratch = ev_scratch(out, &scratch_bytes);
     subject->scratch = scratch != NULL && scratch_bytes == sizeof(view_report_scratch) ? scratch : NULL;
     if (subject->scratch == NULL) return;
-    subject->scratch->findings_ready = 0;
+    subject->scratch->findings_person = 0;
     subject->scratch->nights_ready = 0;
 }
 
