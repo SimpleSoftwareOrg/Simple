@@ -35,6 +35,10 @@ const ev_route demo_served_routes[DEMO_MORE_ROUTES] = {
      .into_kind = MCP_CALLER_KNOWN, .entry = &caller_known_entry},
     {.from = DEMO_SERVED_TALLY, .from_kind = COUNTS_CALLER_REFUSED, .into = DEMO_SERVED_FRONT,
      .into_kind = MCP_CALLER_REFUSED, .entry = &caller_refused_entry},
+    {.from = DEMO_SERVED_MORE, .from_kind = COUNTS_ADDED, .into = DEMO_SERVED_KIOSK,
+     .into_kind = KIOSK_FOREIGN_COUNTS_ADDED, .entry = &counts_added_entry},
+    {.from = DEMO_SERVED_MORE, .from_kind = COUNTS_REFUSED, .into = DEMO_SERVED_KIOSK,
+     .into_kind = KIOSK_FOREIGN_COUNTS_REFUSED, .entry = &counts_refused_entry},
     {.from = DEMO_SERVED_MORE, .from_kind = COUNTS_ROLL_PRESENT, .into = DEMO_SERVED_KIOSK,
      .into_kind = DESK_ROLL_PRESENT, .entry = &roll_present_entry},
 };
