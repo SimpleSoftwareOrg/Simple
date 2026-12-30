@@ -216,6 +216,7 @@ code=0
 run_ "$work/longquiet" simple//made/up:lquiet=1@2000+long || code=$?
 [ "$code" = 1 ] || { echo "fuzz-test: quiet long run gave exit $code, want 1"; fail=1; }
 want_ "quiet long run says no new input kept" '^fuzz: simple//made/up:lquiet: long seed 1 tries 2000: fail rc=0 (no new input kept)$'
+[ "$(wc -l < "$work/longquiet.again")" = 0 ] || { echo "fuzz-test: quiet long run was retried at full tries"; fail=1; }
 [ ! -e "$work/longquiet.quiet" ] || { echo "fuzz-test: OUT.quiet was written"; fail=1; }
 code=0
 run_ "$work/longred" simple//made/up:lfail=1 simple//made/up:lfail=1@2000+long || code=$?
