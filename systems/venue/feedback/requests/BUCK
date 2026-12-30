@@ -6,6 +6,7 @@ c_library(
     headers = ["requests.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/base/core:core",
+        "//lib/fmt/jutf8:jutf8",
         "//lib/rt/evcontract:evcontract",
     ],
     exported_deps = [

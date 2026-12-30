@@ -33,7 +33,7 @@ bool guardfiles_clean_path(core_str_t path) {
     bool more = true;
     while (more) {
         more = core_str_split_once(rest, slash, &part, &rest);
-        if (part.len == 0 || core_str_eq(part, (core_str_t){".", 1}) || core_str_eq(part, (core_str_t){"..", 2})) return false;
+        if (part.len == 0 || core_str_eq(part, (core_str_t)PIECE(".")) || core_str_eq(part, (core_str_t)PIECE(".."))) return false;
     }
     return true;
 }

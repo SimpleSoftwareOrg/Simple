@@ -4,13 +4,6 @@
 
 #include "systems/venue/people/people/src/people_glue.h"
 
-static void people_owner_lengths(const people_owners_seeded *event, uint8_t *lengths) {
-    lengths[0] = event->email_1_bytes;
-    lengths[1] = event->email_2_bytes;
-    lengths[2] = event->email_3_bytes;
-    lengths[3] = event->email_4_bytes;
-}
-
 static bool people_owner_length_ok(uint32_t length) {
     return length >= PEOPLE_OWNER_EMAIL_MIN && length <= PEOPLE_EMAIL_MAX;
 }
@@ -36,10 +29,9 @@ static bool people_owners_hold(const people_owners_seeded *event, const uint8_t 
 }
 
 void people_owners_on_owners_seeded(people_owners *state, const ev_head *head, const people_owners_seeded *event, ev_bytes tail) {
-    uint8_t lengths[PEOPLE_OWNERS_MAX];
+    const uint8_t lengths[PEOPLE_OWNERS_MAX] = {event->email_1_bytes, event->email_2_bytes, event->email_3_bytes, event->email_4_bytes};
     uint32_t place = 0;
     (void)head;
-    people_owner_lengths(event, lengths);
     if (!people_owners_hold(event, lengths, tail)) return;
     memset(state, 0, sizeof *state);
     state->count = event->count;

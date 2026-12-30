@@ -203,19 +203,21 @@ static bool transfer_pair(shwrite_work *work, core_str_t src_word, const transfe
     return transfer_entry(work, src, dst, ask);
 }
 
+enum { SOURCE_AND_TARGET = 2, MODE_AND_FILE = 2 };
+
 static bool check_transfer_target(shwrite_work *work, core_str_t to_word, size_t count, transfer_ask *ask) {
     treerows_entry to_entry = {0};
     if (!shwrite_path(work, to_word, &ask->to_path)) return false;
     int to_found = shwrite_look(work, ask->to_path, &to_entry);
     if (to_found == SHWRITE_LOOK_LINK || to_found == SHWRITE_LOOK_REPO) return shwrite_other(work);
-    ask->into = to_found == SHWRITE_LOOK_FOLDER || shwrite_ends_slash(to_word) || count > 2;
+    ask->into = to_found == SHWRITE_LOOK_FOLDER || shwrite_ends_slash(to_word) || count > SOURCE_AND_TARGET;
     if (ask->into && to_found == SHWRITE_LOOK_NONE) return shwrite_refuse_path(work, to_word, ": no such folder");
     if (ask->into && to_found == SHWRITE_LOOK_FILE) return shwrite_refuse_path(work, ask->to_path, ": is a file");
     return true;
 }
 
 static bool run_transfer(shwrite_work *work, const file_opts *opts, bool moving) {
-    if (opts->count < 2) return shwrite_other(work);
+    if (opts->count < SOURCE_AND_TARGET) return shwrite_other(work);
     core_str_t to_word = operand_at(work->call, opts->count - 1u);
     transfer_ask ask = {.moving = moving, .recursive = opts->recursive};
     if (!check_transfer_target(work, to_word, opts->count, &ask)) return false;
@@ -305,7 +307,7 @@ static bool chmod_one(shwrite_work *work, core_str_t word) {
 bool shwrite_run_chmod(shwrite_work *work) {
     file_opts opts = {0};
     if (!parse_flags(work, "", &opts)) return false;
-    if (opts.count < 2 || !shwrite_is(operand_at(work->call, 0), "+x")) return shwrite_other(work);
+    if (opts.count < MODE_AND_FILE || !shwrite_is(operand_at(work->call, 0), "+x")) return shwrite_other(work);
     for (size_t index = 1; index < opts.count; index++) {
         if (!chmod_one(work, operand_at(work->call, index))) return false;
     }

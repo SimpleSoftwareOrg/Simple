@@ -4,7 +4,9 @@
 
 #include "lib/ds/crewrole/crewrole.h"
 
-#define GIB UINT64_C(1073741824)
+enum { GIB = 1073741824, GIB_USUAL = 1, GIB_FOR_DESIGN = 2, GIB_FOR_BUILDS = 16 };
+
+#define WORK_BYTES(gib) ((uint64_t)(gib) * GIB)
 
 _Static_assert(CREWROLE_ANSWERER == CREWROLE_JOBS, "every job has a row");
 
@@ -20,7 +22,7 @@ static const crewrole_row g_rows[CREWROLE_JOBS] = {
         .steps_most = 300,
         .minutes_most = 60,
         .processes_most = 512,
-        .work_bytes_most = 1 * GIB,
+        .work_bytes_most = WORK_BYTES(GIB_USUAL),
         .repeatable = false,
     },
     {
@@ -34,7 +36,7 @@ static const crewrole_row g_rows[CREWROLE_JOBS] = {
         .steps_most = 300,
         .minutes_most = 60,
         .processes_most = 1024,
-        .work_bytes_most = 2 * GIB,
+        .work_bytes_most = WORK_BYTES(GIB_FOR_DESIGN),
         .repeatable = false,
     },
     {
@@ -48,7 +50,7 @@ static const crewrole_row g_rows[CREWROLE_JOBS] = {
         .steps_most = 150,
         .minutes_most = 30,
         .processes_most = 512,
-        .work_bytes_most = 1 * GIB,
+        .work_bytes_most = WORK_BYTES(GIB_USUAL),
         .repeatable = false,
     },
     {
@@ -62,7 +64,7 @@ static const crewrole_row g_rows[CREWROLE_JOBS] = {
         .steps_most = 500,
         .minutes_most = 60,
         .processes_most = 2048,
-        .work_bytes_most = 16 * GIB,
+        .work_bytes_most = WORK_BYTES(GIB_FOR_BUILDS),
         .repeatable = false,
     },
     {
@@ -76,7 +78,7 @@ static const crewrole_row g_rows[CREWROLE_JOBS] = {
         .steps_most = 150,
         .minutes_most = 30,
         .processes_most = 512,
-        .work_bytes_most = 1 * GIB,
+        .work_bytes_most = WORK_BYTES(GIB_USUAL),
         .repeatable = false,
     },
     {
@@ -90,7 +92,7 @@ static const crewrole_row g_rows[CREWROLE_JOBS] = {
         .steps_most = 300,
         .minutes_most = 60,
         .processes_most = 2048,
-        .work_bytes_most = 16 * GIB,
+        .work_bytes_most = WORK_BYTES(GIB_FOR_BUILDS),
         .repeatable = false,
     },
     {
@@ -104,7 +106,7 @@ static const crewrole_row g_rows[CREWROLE_JOBS] = {
         .steps_most = 40,
         .minutes_most = 10,
         .processes_most = 256,
-        .work_bytes_most = 1 * GIB,
+        .work_bytes_most = WORK_BYTES(GIB_USUAL),
         .repeatable = false,
     },
     {
@@ -118,7 +120,7 @@ static const crewrole_row g_rows[CREWROLE_JOBS] = {
         .steps_most = 150,
         .minutes_most = 30,
         .processes_most = 512,
-        .work_bytes_most = 1 * GIB,
+        .work_bytes_most = WORK_BYTES(GIB_USUAL),
         .repeatable = false,
     },
     {
@@ -132,7 +134,7 @@ static const crewrole_row g_rows[CREWROLE_JOBS] = {
         .steps_most = 20,
         .minutes_most = 5,
         .processes_most = 256,
-        .work_bytes_most = 1 * GIB,
+        .work_bytes_most = WORK_BYTES(GIB_USUAL),
         .repeatable = false,
     },
 };

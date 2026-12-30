@@ -3,6 +3,8 @@
 
 #include "lib/ds/scorebook/scorebook.h"
 
+enum { RANK_PARTS = 9, RANK_WHOLE = 10 };
+
 static uint32_t priced_up_to(const scorebook_cell *cell, uint64_t most) {
     uint32_t count = 0;
     for (uint32_t slot = 0; slot < cell->count; slot++) {
@@ -12,7 +14,7 @@ static uint32_t priced_up_to(const scorebook_cell *cell, uint64_t most) {
 }
 
 static uint64_t ninth_of_ten(const scorebook_cell *cell, uint32_t known) {
-    uint32_t rank = (9 * known + 9) / 10;
+    uint32_t rank = (RANK_PARTS * known + RANK_WHOLE - 1) / RANK_WHOLE;
     uint64_t found = UINT64_MAX;
     for (uint32_t slot = 0; slot < cell->count; slot++) {
         uint64_t price = cell->pieces[slot].price;

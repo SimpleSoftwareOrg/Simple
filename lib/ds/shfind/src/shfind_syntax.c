@@ -2,11 +2,13 @@
 
 #include "lib/ds/shfind/src/shfind_internal.h"
 
+enum { NAME_END = sizeof ":]" - 1 };
+
 static size_t behind_member(core_str_t text, size_t index) {
     core_str_t rest = shfind_behind(text, index);
     if (!core_str_starts_with(rest, core_str_from_cstr("[:"))) return index + 1u;
     size_t name = core_str_find(rest, core_str_from_cstr(":]"));
-    return name == CORE_NPOS ? index + 1u : index + name + 2u;
+    return name == CORE_NPOS ? index + 1u : index + name + NAME_END;
 }
 
 static size_t bracket_end(core_str_t text, size_t place) {

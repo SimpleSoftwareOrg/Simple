@@ -4,6 +4,7 @@ c_library(
     name = "costs_rules",
     srcs = glob(["src/*.c"]),
     headers = ["costs_rules.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
     exported_deps = ["//systems/money/money/catalog:catalog"],
     visibility = ["PUBLIC"],
 )

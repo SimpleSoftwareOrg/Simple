@@ -17,7 +17,7 @@ static void gather(costs_enter_call *call, int32_t night, uint32_t without) {
         if (input->book->entry[picked->entry[index]].said.fact != without) continue;
         for (uint32_t next = index; next + 1 < picked->entry_from[COSTS_LINES_CAP + 1]; next++)
             picked->entry[next] = picked->entry[next + 1];
-        for (uint32_t line = call->line + 1; line < COSTS_LINES_CAP + 2; line++) picked->entry_from[line]--;
+        for (uint32_t line = call->line + 1; line < COSTS_LINE_STARTS; line++) picked->entry_from[line]--;
         return;
     }
 }
