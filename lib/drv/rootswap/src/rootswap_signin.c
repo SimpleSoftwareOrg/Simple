@@ -31,7 +31,7 @@ static bool path_written(rootswap_signin *signin, core_str_t path) {
     return !core_buf_overflow(&room);
 }
 
-static bool is_good(rootswap_signin *signin) {
+__attribute__((noinline)) static bool is_good(rootswap_signin *signin) {
     const keyset_wanted_t wanted = {.operation = KEYSET_OP_FETCH};
     const keyset_answer_t answer = {.wanted = &wanted, .body = {(const char *)signin->answer, signin->reply.body_len}, .http_status = signin->reply.status};
     uint8_t told[KEYSET_DONE_ARG_BYTES];
@@ -41,7 +41,7 @@ static bool is_good(rootswap_signin *signin) {
     return keyset_parse(&signin->session, &answer, &arena, told) == KEYSET_NET_OK;
 }
 
-static bool is_asked(rootswap *swap) {
+__attribute__((noinline)) static bool is_asked(rootswap *swap) {
     rootswap_signin *signin = &swap->signin;
     keyset_request_t request;
     const uint64_t until_ms = rootswap_now(swap) + ROOTSWAP_SIGNIN_MS;
