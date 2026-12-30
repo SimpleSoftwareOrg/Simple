@@ -84,6 +84,25 @@ static void t_prices_show_the_history_or_the_latest(ctest_t *test) {
                                  "code: the supplier has no article with this code."));
 }
 
+static const char *history_of(uint32_t prices) {
+    bool is_error = true;
+    const char *reply = NULL;
+    if (!supply_bench_reset()) return "(not reset)";
+    supply_bench_supplier("175000001", "First Drinks Ltd");
+    supply_bench_article("175000001", "B-07", SUPPLY_UNIT_ML, 700000);
+    for (uint32_t step = 0; step < prices; step++) supply_bench_price("175000001", "B-07", BENCH_DAY + (int32_t)step, 1250);
+    if (!supply_bench_preset()) return "(not preset)";
+    reply = reply_of(SUPPLY_TOOL_PRICES, "{\"supplier\":\"175000001\",\"code\":\"B-07\"}", &is_error);
+    return reply == NULL || is_error ? "(refused)" : reply;
+}
+
+static void t_the_history_says_how_many_prices_left(ctest_t *test) {
+    const char *reply = history_of(SUPPLY_KEEP_PRICES);
+    CHECK(test, strstr(reply, "from 2027-01-02 (price list)\n") != NULL && strstr(reply, "Older prices") == NULL);
+    reply = history_of(SUPPLY_KEEP_PRICES + 2);
+    CHECK(test, strstr(reply, "from 2027-01-04 (price list)\n  Older prices no longer kept: 2\n") != NULL);
+}
+
 static void t_the_report_tools_are_left_to_supply_report(ctest_t *test) {
     CHECK(test, supply_bench_reset());
     for (uint16_t tool = SUPPLY_TOOL_RESTOCK; tool <= SUPPLY_TOOL_ORDER; tool++) {
@@ -119,6 +138,7 @@ CTEST_SUITE("supply_ask_read", {"the_module_is_pinned", t_the_module_is_pinned},
             {"articles_show_the_pack_the_stock_and_the_latest_price", t_articles_show_the_pack_the_stock_and_the_latest_price},
             {"a_long_article_list_is_cut_with_the_next_offset", t_a_long_article_list_is_cut_with_the_next_offset},
             {"prices_show_the_history_or_the_latest", t_prices_show_the_history_or_the_latest},
+            {"the_history_says_how_many_prices_left", t_the_history_says_how_many_prices_left},
             {"the_report_tools_are_left_to_supply_report", t_the_report_tools_are_left_to_supply_report},
             {"a_tool_of_another_version_is_refused_at_once", t_a_tool_of_another_version_is_refused_at_once},
             {"a_worker_is_refused", t_a_worker_is_refused})

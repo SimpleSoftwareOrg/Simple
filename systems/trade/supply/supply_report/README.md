@@ -25,7 +25,8 @@ sold of a case of 24 cost 30/24 of the case, and the order asks for 2 cases.
 
 A stock item is named by the first supplier article that restocks it ("stock 201 | House gin 0.7"). A stock item no
 supplier article restocks shows its id and a hint to add one with `set_article` (its name and price come from that
-article). One without an article, without a price or whose cost would overflow is listed as not costed and counted. A night `supply.nights` does
+article). One without an article, without a price or whose cost would overflow is listed as not costed and counted. When the price of the night left the kept ones, the item is not costed either: another
+article does not stand in for it. The total of `get_contribution` says for how many nights the restock cost is not complete. A night `supply.nights` does
 not hold shows as without sales; a night older than the 256 it keeps, when it is full, shows as not available and is left
 out of the totals; a night sent with its lines incomplete (`RECIPES_DRAINED_PARTIAL` or `SUPPLY_NIGHT_CAPPED`) is noted.
 The drained amounts are the recipes' as they were when the night was last sent (see `recipes/recipes_drained`).

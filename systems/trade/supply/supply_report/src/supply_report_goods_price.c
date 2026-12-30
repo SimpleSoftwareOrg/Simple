@@ -50,6 +50,10 @@ static bool try_supplier(supply_goods_cost *cost, const supply_supplier *supplie
         if (!fits(article, line)) continue;
         price = supply_book_price_on(article, night);
         cost->flags = SUPPLY_GOODS_NO_PRICE;
+        if (supply_book_price_left(article, night)) {
+            cost->flags |= SUPPLY_GOODS_PRICE_LEFT;
+            return true;
+        }
         if (price == NULL) continue;
         cost->article = index & UINT16_MAX;
         costed(cost, article, price, line);

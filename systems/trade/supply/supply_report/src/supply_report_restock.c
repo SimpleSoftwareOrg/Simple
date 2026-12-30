@@ -25,6 +25,7 @@ static void put_article(rows *builder, const supply_book *book, const supply_rep
 
 static const char *reason_of(uint8_t flags, bool named) {
     if ((flags & SUPPLY_GOODS_TOO_LARGE) != 0) return " not costed: too large to cost";
+    if ((flags & SUPPLY_GOODS_PRICE_LEFT) != 0) return " not costed: its price of that night is no longer kept";
     if ((flags & SUPPLY_GOODS_NO_PRICE) != 0) return " not costed: no price on or before the night";
     if (!named) return " not costed";
     return " not costed: no supplier article in its unit restocks it";

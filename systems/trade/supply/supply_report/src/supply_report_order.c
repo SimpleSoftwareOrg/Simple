@@ -13,6 +13,8 @@ typedef struct supply_report_pack {
     int64_t net_cents;
     int64_t gross_cents;
     const supply_price *price;
+    bool left;
+    uint8_t reserved[7];
 } supply_report_pack;
 
 typedef struct supply_report_bill {
@@ -41,7 +43,7 @@ static bool first_for_stock(const supply_supplier *supplier, uint32_t place) {
 
 static supply_report_pack packs_for(const supply_article *article, const supply_report_item *item, int32_t day) {
     supply_report_pack pack = {.packs = (item->amount_milli + article->pack_milli - 1) / article->pack_milli,
-                              .price = supply_book_price_on(article, day)};
+                              .price = supply_book_price_on(article, day), .left = supply_book_price_left(article, day)};
     if (pack.price == NULL) return pack;
     if (!supply_goods_mul_div(pack.packs, pack.price->net_pack_cents, 1, &pack.net_cents) ||
         !supply_goods_mul_div(pack.net_cents, PERMILLE + pack.price->vat_permille, PERMILLE, &pack.gross_cents)) {
@@ -67,7 +69,7 @@ static void put_line(rows *builder, const supply_article *article, const supply_
     supply_report_unit(builder, article->unit, item->amount_milli);
     rows_literal(builder, " drained, ");
     if (pack->price == NULL) {
-        rows_literal(builder, "no price on or before the last night\n");
+        rows_literal(builder, pack->left ? "its price of the last night is no longer kept\n" : "no price on or before the last night\n");
         return;
     }
     supply_report_money(builder, pack->net_cents);

@@ -24,20 +24,28 @@ static const supply_ask_rule pack_rule = {.name = "pack", .missing = "pack: requ
                                           .wrong = "pack: give a number above 0, at most 100000, with at most three decimals.",
                                           .low = 1, .high = SUPPLY_PACK_MILLI_MAX, .whole = 6, .decimals = 3};
 
-static void fill_facts(rows *builder, const supply_article *article) {
+static supply_article_set facts_of(const supply_article *article) {
+    supply_article_set facts = {.unit = article->unit, .pack_milli = article->pack_milli, .stock = article->stock};
+    memcpy(facts.code, article->code, sizeof facts.code);
+    memcpy(facts.name, article->name, sizeof facts.name);
+    return facts;
+}
+
+static void fill_facts(rows *builder, const supply_article_set *article) {
     supply_ask_chars(builder, article->code, sizeof article->code);
     rows_literal(builder, " | ");
     supply_ask_chars(builder, article->name, sizeof article->name);
     rows_literal(builder, " | ");
-    supply_ask_pack(builder, article);
+    supply_ask_pack(builder, article->pack_milli, article->unit);
     rows_literal(builder, " | stock ");
     if (article->stock == 0u) rows_literal(builder, "none");
     if (article->stock != 0u) rows_unsigned(builder, SUPPLY_ASK_KEY_NUMBER, article->stock);
 }
 
 static void fill_article(rows *builder, const supply_article *article) {
+    const supply_article_set facts = facts_of(article);
     rows_begin(builder, SUPPLY_ASK_SHAPE_LINE);
-    fill_facts(builder, article);
+    fill_facts(builder, &facts);
     rows_literal(builder, " | ");
     supply_ask_price(builder, supply_book_price_on(article, LATEST_DAY));
     rows_literal(builder, "\n");
@@ -71,9 +79,8 @@ static void read_numbers(args_reader *reader, supply_article_set *event) {
 }
 
 static void fill_set(rows *builder, const void *subject) {
-    const supply_article *article = subject;
     supply_ask_line(builder, "Article set: ");
-    fill_facts(builder, article);
+    fill_facts(builder, subject);
     rows_literal(builder, "\n");
 }
 
@@ -84,10 +91,8 @@ static void room_holds(const supply_ask_run *run, const supply_supplier *supplie
 
 void supply_ask_set_article(const supply_ask_run *run) {
     supply_article_set event;
-    supply_article shown;
     const supply_supplier *supplier = NULL;
     memset(&event, 0, sizeof event);
-    memset(&shown, 0, sizeof shown);
     supply_ask_known(run, set_keys, sizeof set_keys / sizeof set_keys[0]);
     supplier = supply_ask_supplier(run, event.eik);
     supply_ask_text(run->reader, &code_field, event.code, sizeof event.code);
@@ -97,8 +102,5 @@ void supply_ask_set_article(const supply_ask_run *run) {
     room_holds(run, supplier, &event);
     if (supply_ask_refused(run) || supply_ask_nobody(run)) return;
     supply_ask_emit_article_set(run->out, &event);
-    shown = (supply_article){.pack_milli = event.pack_milli, .stock = event.stock, .unit = event.unit};
-    memcpy(shown.code, event.code, sizeof shown.code);
-    memcpy(shown.name, event.name, sizeof shown.name);
-    supply_ask_reply(run, fill_set, &shown, 0);
+    supply_ask_reply(run, fill_set, &event, 0);
 }

@@ -17,6 +17,8 @@ typedef struct supply_report_sums {
     int64_t visitors_milli;
     uint32_t counted;
     uint32_t left_out;
+    uint32_t not_whole;
+    uint32_t reserved;
 } supply_report_sums;
 
 static int64_t net_of(int64_t gross_cents) {
@@ -92,6 +94,14 @@ static void add_night(supply_report_sums *sums, const supply_report_night *night
     sums->restock_cents += night->restock_cents;
     sums->visitors_milli += night->visitors_milli;
     sums->counted++;
+    if (night->unpriced > 0u || night->partial) sums->not_whole++;
+}
+
+static void put_not_whole(rows *builder, uint32_t nights) {
+    if (nights == 0u) return;
+    rows_literal(builder, " (not complete for ");
+    rows_unsigned(builder, SUPPLY_REPORT_KEY_NUMBER, nights);
+    rows_literal(builder, nights == 1u ? " night)" : " nights)");
 }
 
 static void put_sums(rows *builder, const supply_report_sums *sums) {
@@ -104,6 +114,7 @@ static void put_sums(rows *builder, const supply_report_sums *sums) {
     supply_report_money(builder, sums->staff_cents);
     rows_literal(builder, ", restock ");
     supply_report_money(builder, sums->restock_cents);
+    put_not_whole(builder, sums->not_whole);
     rows_literal(builder, ", contribution ");
     supply_report_money(builder, remains);
     put_per_visitor(builder, remains, sums->visitors_milli);

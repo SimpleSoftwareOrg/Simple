@@ -26,6 +26,12 @@ c_test(
     deps = [":kit"],
 )
 
+c_test(
+    name = "supply_keep_same_test",
+    srcs = ["tests/supply_keep_same_test.c"],
+    deps = [":kit"],
+)
+
 c_fuzz(
     name = "supply_keep_fuzz",
     srcs = ["tests/supply_keep_fuzz.c"],

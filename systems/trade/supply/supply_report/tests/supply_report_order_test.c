@@ -34,6 +34,16 @@ static void t_an_unpriced_article_is_listed_and_counted(ctest_t *test) {
                                 "Total: 42.00 EUR net, 50.40 EUR with VAT; 1 article without a price.\n"));
 }
 
+static void t_a_price_that_left_is_said(ctest_t *test) {
+    two_nights();
+    supply_article *gin = &report_bench_supply()->suppliers[0].articles[0];
+    gin->prices[0].effective = REPORT_BENCH_NIGHT + 30;
+    gin->price_count = 1;
+    gin->prices_left = 1;
+    CHECK(test, strstr(report_bench_ask(SUPPLY_TOOL_ORDER, week)->text,
+                       "for 2000 ml drained, its price of the last night is no longer kept\n") != NULL);
+}
+
 static void t_only_the_first_article_of_a_stock_item_is_ordered(ctest_t *test) {
     report_bench_article big = {.code = "B-10", .name = "House gin 1.0", .stock = REPORT_BENCH_GIN, .unit = SUPPLY_UNIT_ML,
                                 .pack_milli = 1000000};
@@ -74,6 +84,7 @@ static void t_the_supplier_and_span_are_checked(ctest_t *test) {
 
 CTEST_SUITE("supply_report_order", {"whole_packs_cover_the_drained_amount", t_whole_packs_cover_the_drained_amount},
             {"an_unpriced_article_is_listed_and_counted", t_an_unpriced_article_is_listed_and_counted},
+            {"a_price_that_left_is_said", t_a_price_that_left_is_said},
             {"only_the_first_article_of_a_stock_item_is_ordered", t_only_the_first_article_of_a_stock_item_is_ordered},
             {"a_supplier_with_nothing_drained_has_nothing_to_order", t_a_supplier_with_nothing_drained_has_nothing_to_order},
             {"the_supplier_and_span_are_checked", t_the_supplier_and_span_are_checked})

@@ -38,6 +38,22 @@ static void t_each_night_takes_the_price_effective_on_it(ctest_t *test) {
                                        "Total: 53.86 EUR net, 64.63 EUR with VAT.\n"));
 }
 
+static void t_a_price_that_left_is_said_and_no_other_article_stands_in(ctest_t *test) {
+    const report_bench_article other = {.code = "G-1", .name = "Other gin", .stock = REPORT_BENCH_GIN, .unit = SUPPLY_UNIT_ML, .pack_milli = 700000};
+    two_nights();
+    report_bench_supplier("175000002", "Second Drinks Ltd");
+    report_bench_article_add(1, &other);
+    report_bench_price(1, 0, REPORT_BENCH_NIGHT, 100);
+    supply_article *gin = &report_bench_supply()->suppliers[0].articles[0];
+    gin->price_count = 1;
+    gin->prices_left = 1;
+    CHECK(test, report_bench_answer_is(SUPPLY_TOOL_RESTOCK, one_night,
+                                       "Restock cost on the night of 2027-01-02:\n"
+                                       "- stock 201 | House gin 0.7: 1000 ml, not costed: its price of that night is no longer kept\n"
+                                       "- stock 202 | Tonic crate: 20 pieces, not costed: no price on or before the night\n"
+                                       "Total: 0.00 EUR net, 0.00 EUR with VAT; 2 stock items not fully costed.\n"));
+}
+
 static void t_a_night_without_sales_says_so(ctest_t *test) {
     report_bench_reset();
     report_bench_bar();
@@ -134,6 +150,7 @@ static void t_a_worker_is_refused(ctest_t *test) {
 CTEST_SUITE("supply_report_restock",
             {"one_night_costs_each_stock_item_at_its_price", t_one_night_costs_each_stock_item_at_its_price},
             {"each_night_takes_the_price_effective_on_it", t_each_night_takes_the_price_effective_on_it},
+            {"a_price_that_left_is_said_and_no_other_article_stands_in", t_a_price_that_left_is_said_and_no_other_article_stands_in},
             {"a_night_without_sales_says_so", t_a_night_without_sales_says_so},
             {"items_without_article_or_too_large_stay_uncosted", t_items_without_article_or_too_large_stay_uncosted},
             {"an_article_of_another_unit_does_not_restock", t_an_article_of_another_unit_does_not_restock},

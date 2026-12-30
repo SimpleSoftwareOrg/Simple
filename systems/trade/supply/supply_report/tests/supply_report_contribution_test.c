@@ -32,6 +32,26 @@ static void t_a_night_nets_income_less_staff_and_restock(ctest_t *test) {
                                        "contribution 32.47 EUR; 3 visitors, 10.82 EUR a visitor\n"));
 }
 
+static void t_later_prices_leave_a_past_night_as_it_was(ctest_t *test) {
+    two_nights();
+    for (int32_t week = 1; week <= 60; week++) report_bench_price(0, 0, REPORT_BENCH_NIGHT + 1 + 7 * week, 1400 + week);
+    CHECK(test, report_bench_answer_is(SUPPLY_TOOL_CONTRIBUTION, one_night,
+                                       "Contribution on the night of 2027-01-02:\n"
+                                       "- 2027-01-02: net income 158.33 EUR, staff 100.00 EUR (2 shifts), restock 25.86 EUR, "
+                                       "contribution 32.47 EUR; 3 visitors, 10.82 EUR a visitor\n"));
+}
+
+static void t_the_total_says_that_a_restock_cost_is_not_complete(ctest_t *test) {
+    const report_bench_answer *answer = NULL;
+    two_nights();
+    report_bench_drain(REPORT_BENCH_NIGHT, REPORT_BENCH_LEMON, 0, 2000);
+    answer = report_bench_ask(SUPPLY_TOOL_CONTRIBUTION, three_nights);
+    CHECK(test, strstr(answer->text, "restock 53.86 EUR (not complete for 1 night), contribution 122.80 EUR; 6 visitors") != NULL);
+    report_bench_nights()->nights[1].flags = RECIPES_DRAINED_PARTIAL;
+    answer = report_bench_ask(SUPPLY_TOOL_CONTRIBUTION, three_nights);
+    CHECK(test, strstr(answer->text, "restock 53.86 EUR (not complete for 2 nights), contribution 122.80 EUR; 6 visitors") != NULL);
+}
+
 static void t_a_span_lists_nights_with_sales_or_shifts_and_totals(ctest_t *test) {
     two_nights();
     CHECK(test, report_bench_answer_is(SUPPLY_TOOL_CONTRIBUTION, three_nights,
@@ -94,6 +114,8 @@ static void t_a_night_older_than_the_kept_nights_is_not_available(ctest_t *test)
 
 CTEST_SUITE("supply_report_contribution",
             {"a_night_nets_income_less_staff_and_restock", t_a_night_nets_income_less_staff_and_restock},
+            {"later_prices_leave_a_past_night_as_it_was", t_later_prices_leave_a_past_night_as_it_was},
+            {"the_total_says_that_a_restock_cost_is_not_complete", t_the_total_says_that_a_restock_cost_is_not_complete},
             {"a_span_lists_nights_with_sales_or_shifts_and_totals", t_a_span_lists_nights_with_sales_or_shifts_and_totals},
             {"removed_events_and_uncosted_items_show", t_removed_events_and_uncosted_items_show},
             {"an_empty_night_and_span", t_an_empty_night_and_span},
