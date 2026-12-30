@@ -120,6 +120,11 @@ static void fuzz_crowd(model_world *world) {
     }
 }
 
+static void fuzz_invoices(fuzz_reader *reader, model_world *world, uint8_t flags) {
+    for (uint32_t place = 0; place < world->n_invoices; place++) fuzz_invoice(reader, world, &world->invoices[place]);
+    if ((flags & 64u) != 0) fuzz_crowd(world);
+}
+
 static void fuzz_drafted(fuzz_reader *reader, model_drafted *drafted) {
     uint8_t shape = fuzz_take(reader);
     drafted->kind = 1u + shape % 4u;
@@ -155,8 +160,7 @@ void fuzz_decode(fuzz_reader *reader, model_world *world, model_range *range) {
     }
     for (uint32_t place = 0; place < world->n_lines; place++) fuzz_line(reader, &world->lines[place]);
     for (uint32_t place = 0; place < world->n_entries; place++) fuzz_entry(reader, &world->entries[place]);
-    for (uint32_t place = 0; place < world->n_invoices; place++) fuzz_invoice(reader, world, &world->invoices[place]);
-    if ((flags & 64u) != 0) fuzz_crowd(world);
+    fuzz_invoices(reader, world, flags);
     for (uint32_t place = 0; place < world->n_requests; place++) fuzz_request(reader, world, &world->requests[place]);
     for (uint32_t place = 0; place < world->n_draft; place++) fuzz_drafted(reader, &world->draft[place]);
 }
