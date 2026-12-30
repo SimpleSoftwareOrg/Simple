@@ -859,7 +859,6 @@ jobs:
           .github/ci/in-image.sh .github/ci/release.sh "$RUNNER_TEMP/clubd" "$RUNNER_TEMP/club-app"
           echo "sha256=$(cut -c1-64 "$RUNNER_TEMP/clubd/clubd.sha256")" >> "$GITHUB_OUTPUT"
           echo "app=$(cd "$RUNNER_TEMP/club-app" && find . -name '*.sha256' | sort | xargs -r cut -c1-64 | paste -sd ' ')" >> "$GITHUB_OUTPUT"
-          [ ! -f "$RUNNER_TEMP/club-app/host-now.txt" ] || echo mark=true >> "$GITHUB_OUTPUT"
           [ ! -f "$RUNNER_TEMP/club-app/why" ] || echo "why=$(head -n 1 "$RUNNER_TEMP/club-app/why")" >> "$GITHUB_OUTPUT"
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         id: attest
@@ -882,15 +881,6 @@ jobs:
             ${{ runner.temp }}/clubd/clubd.sha256
             ${{ runner.temp }}/clubd/clubd.sigstore.json
           retention-days: 90
-          if-no-files-found: error
-      # The club's application as one shared file and the program that loads it. Nothing delivers them yet, and on main no fault of theirs stops
-      # clubd. The job club-app signs them.
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: github.event_name == 'merge_group' && steps.build.outputs.app != ''
-        with:
-          name: club-app-built
-          path: ${{ runner.temp }}/club-app
-          retention-days: 1
           if-no-files-found: error
 
   release-twin:
@@ -924,6 +914,15 @@ jobs:
           echo "sha256=$(cut -c1-64 "$RUNNER_TEMP/clubd/clubd.sha256")" >> "$GITHUB_OUTPUT"
           echo "app=$(cd "$RUNNER_TEMP/club-app" && find . -name '*.sha256' | sort | xargs -r cut -c1-64 | paste -sd ' ')" >> "$GITHUB_OUTPUT"
           [ ! -f "$RUNNER_TEMP/club-app/why" ] || echo "why=$(head -n 1 "$RUNNER_TEMP/club-app/why")" >> "$GITHUB_OUTPUT"
+      # The club's application as one shared file and the program that loads it. Nothing delivers them yet, and on main no fault of theirs stops
+      # clubd. The job club-app signs them.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'merge_group' && steps.build.outputs.app != ''
+        with:
+          name: club-app-built
+          path: ${{ runner.temp }}/club-app
+          retention-days: 1
+          if-no-files-found: error
       # It stands here and not in `release`, which may sign: the freshly built program runs with sudo.
       - name: The released pair answers like clubd and runs like it (tools/pair); on main only a warning
         if: steps.build.outputs.app != ''
@@ -1012,7 +1011,7 @@ jobs:
           BUILT: ${{ needs.release.outputs.app }}
         run: |
           cd "$RUNNER_TEMP/club-app"
-          [ -n "$BUILT" ] && [ "$(find . -name '*.sha256' | sort | xargs cut -c1-64 | paste -sd ' ')" = "$BUILT" ]
+          [ -n "$BUILT" ] && [ "$(find . -name '*.sha256' | sort | sed 's/\.sha256$//' | xargs sha256sum | cut -c1-64 | paste -sd ' ')" = "$BUILT" ]
           sha256sum -c ./*.sha256
           [ ! -f host-now.txt ] || echo mark=true >> "$GITHUB_OUTPUT"
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
