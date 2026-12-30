@@ -2,7 +2,7 @@
 
 #include <string.h>
 
-enum { WAIT_MOST_S = 3600, REPEATS = 2 };
+enum { WAIT_MOST_S = 3600, REPEATS = 2, SPLIT_PARTS = 2 };
 
 typedef enum { AGAIN = 0, GREEN, RED } verdict;
 
@@ -157,7 +157,7 @@ static void do_batch(landplain *now) {
         if (said == AGAIN) continue;
         if (moves != now->world->move_count || has_left(now->world, &piece)) return;
         if (said == RED && piece.count > 1) {
-            cuts |= 1u << (from + piece.count / 2u);
+            cuts |= 1u << (from + piece.count / SPLIT_PARTS);
             continue;
         }
         settle(now, &piece, said == GREEN);
