@@ -120,6 +120,7 @@ c_test(
         "//apps/demo/file:demo_a_so_bytes",
         "//apps/demo/file:demo_b_so_bytes",
         "//lib/drv/rootswap:rootswap",
+        "//lib/io/posix_own:posix_own",
     ],
 )
 

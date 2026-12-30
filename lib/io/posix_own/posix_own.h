@@ -13,10 +13,12 @@ typedef struct pown_span {
 } pown_span;
 
 typedef struct pown_report {
-    const void *where;
+    uintptr_t where;
     uint64_t words;
 } pown_report;
 
+__attribute__((warn_unused_result)) uintptr_t pown_address(const void *place);
+__attribute__((warn_unused_result)) bool pown_holds(const void *start, size_t bytes, uintptr_t address);
 __attribute__((warn_unused_result)) pown_result pown_search(pown_span wanted, pown_report *report);
 __attribute__((warn_unused_result)) bool pown_give_back(void *pages, size_t size);
 

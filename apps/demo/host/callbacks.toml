@@ -1,0 +1,9 @@
+[module."//apps/demo/host:next_kit"]
+callbacks = [
+    "rootswap_port.begins",
+    "rootswap_port.ended",
+    "rootswap_port.instead",
+    "rootswap_port.look",
+    "rootswap_port.settled",
+    "rootswap_port.wants_back",
+]

@@ -50,8 +50,8 @@ static bool take_port(void) {
     struct sockaddr_in place = here(0);
     socklen_t size = sizeof place;
     int descriptor = socket(AF_INET, SOCK_STREAM, 0);
-    bool found = descriptor >= 0 && bind(descriptor, (struct sockaddr *)&place, sizeof place) == 0 &&
-                 getsockname(descriptor, (struct sockaddr *)&place, &size) == 0;
+    bool found = descriptor >= 0 && bind(descriptor, (struct sockaddr *)(void *)&place, sizeof place) == 0 &&
+                 getsockname(descriptor, (struct sockaddr *)(void *)&place, &size) == 0;
     if (descriptor >= 0) (void)close(descriptor);
     port = ntohs(place.sin_port);
     (void)snprintf(port_text, sizeof port_text, "%u", port);
@@ -184,7 +184,7 @@ static int32_t connected(void) {
     int32_t client = socket(AF_INET, SOCK_STREAM, 0);
     if (client < 0) return -1;
     (void)setsockopt(client, SOL_SOCKET, SO_RCVTIMEO, &limit, sizeof limit);
-    if (connect(client, (struct sockaddr *)&place, sizeof place) == 0) return client;
+    if (connect(client, (struct sockaddr *)(void *)&place, sizeof place) == 0) return client;
     (void)close(client);
     return -1;
 }

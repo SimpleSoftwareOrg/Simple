@@ -44,6 +44,6 @@ bool pown_sys_read(int32_t file, uint64_t offset, void *into, size_t size) {
 }
 
 bool pown_give_back(void *pages, size_t size) {
-    if (pages == NULL || (uintptr_t)pages % POWN_PAGE != 0 || size % POWN_PAGE != 0) return false;
+    if (pages == NULL || pown_address(pages) % POWN_PAGE != 0 || size % POWN_PAGE != 0) return false;
     return madvise(pages, size, MADV_DONTNEED) == 0;
 }

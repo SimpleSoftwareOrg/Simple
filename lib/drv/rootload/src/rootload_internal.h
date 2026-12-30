@@ -56,7 +56,7 @@ __attribute__((warn_unused_result)) rootapp_state rootload_seat_turn(rootload_ne
 __attribute__((warn_unused_result)) rootswap_port rootload_next_port(rootload_next *next);
 void rootload_refuse(rootload_next *next, const char *sentence);
 __attribute__((warn_unused_result)) uint8_t rootload_other(const rootload_next *next);
-__attribute__((warn_unused_result)) const char *rootload_name_of(const rootload_next *next, const void *place);
+__attribute__((warn_unused_result)) const char *rootload_name_of(const rootload_next *next, uintptr_t place);
 __attribute__((warn_unused_result)) bool rootload_leave(rootload_next *next);
 __attribute__((warn_unused_result)) const char *rootload_first(rootload_next *next);
 __attribute__((warn_unused_result)) bool rootload_instead(rootload_next *next);

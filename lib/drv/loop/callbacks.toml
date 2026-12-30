@@ -3,6 +3,7 @@ callbacks = [
     "drv.busy",
     "drv.idle_ms",
     "drv.report",
+    "drv.rests",
     "drv.take",
     "drv.turn",
     "drvloop_slow_port.say",

@@ -9,11 +9,11 @@ typedef struct region {
     const char *name;
 } region;
 
-static bool holds(const region *part, const void *place) {
-    return (uintptr_t)place - (uintptr_t)part->start < part->bytes;
+static bool holds(const region *part, uintptr_t place) {
+    return pown_holds(part->start, part->bytes, place);
 }
 
-static const char *room_part(const evseat_room *room, const void *place) {
+static const char *room_part(const evseat_room *room, uintptr_t place) {
     const region parts[] = {{room->states, room->state_bytes, "the states"},
                             {room->tables, room->table_bytes, "the tables"},
                             {room->memory.bytes, room->memory.size, "the memory of the event host"},
@@ -27,12 +27,12 @@ static const char *room_part(const evseat_room *room, const void *place) {
     return NULL;
 }
 
-static const char *page_part(const rootload_pages *rooms, uint8_t which, const void *place) {
+static const char *page_part(const rootload_pages *rooms, uint8_t which, uintptr_t place) {
     const region page = {rooms == NULL ? NULL : rooms[which].start, rooms == NULL ? 0 : rooms[which].bytes, "the room of the page"};
     return holds(&page, place) ? page.name : NULL;
 }
 
-const char *rootload_name_of(const rootload_next *next, const void *place) {
+const char *rootload_name_of(const rootload_next *next, uintptr_t place) {
     const region loader = {next, sizeof *next, "the loader"};
     const char *name = holds(&loader, place) ? loader.name : rootswap_part(place);
     for (uint8_t which = 0; which < ROOTLOAD_ROOMS && name == NULL; which++) {
@@ -60,7 +60,7 @@ static bool is_free_of(rootload_next *next, const pdl_file *file) {
     if (result == POWN_NOTHING) return true;
     if (next->left == ROOTLOAD_STUCK) return false;
     if (result == POWN_FAILED) rootload_tell_left(next->host->program, "could not be searched", 0);
-    if (result == POWN_FOUND) rootload_tell_left(next->host->program, rootload_name_of(next, report.where), (uintptr_t)report.where);
+    if (result == POWN_FOUND) rootload_tell_left(next->host->program, rootload_name_of(next, report.where), report.where);
     return false;
 }
 

@@ -10,8 +10,14 @@ typedef struct block {
 
 static block room;
 
-static bool is_own_room(uintptr_t page) {
-    return page - (uintptr_t)&room < sizeof room;
+uintptr_t pown_address(const void *place) {
+    uintptr_t address = 0;
+    memcpy(&address, &place, sizeof address);
+    return address;
+}
+
+bool pown_holds(const void *start, size_t bytes, uintptr_t address) {
+    return address - pown_address(start) < bytes;
 }
 
 static uint32_t touched_pages(const pown_reader *reader, pown_span left, uint64_t *marks) {
@@ -19,7 +25,7 @@ static uint32_t touched_pages(const pown_reader *reader, pown_span left, uint64_
     uint32_t count = pages < BLOCK_PAGES ? (uint32_t)pages : BLOCK_PAGES;
     if (!pown_sys_read(reader->marks, left.start / POWN_PAGE * sizeof *marks, marks, count * sizeof *marks)) return 0;
     for (uint32_t index = 0; index < count; index++) {
-        marks[index] = is_own_room(left.start + index * (uintptr_t)POWN_PAGE) ? 0 : marks[index] >> MARK_IN_MEMORY;
+        marks[index] = pown_holds(&room, sizeof room, left.start + index * (uintptr_t)POWN_PAGE) ? 0 : marks[index] >> MARK_IN_MEMORY;
     }
     return count;
 }
@@ -42,7 +48,7 @@ static pown_result search_run(const pown_reader *reader, pown_span run, pown_spa
     if (!pown_sys_read(reader->memory, run.start, room.words, run.end - run.start)) return POWN_FAILED;
     report->words += count;
     if (!holds(room.words, count, wanted)) return POWN_NOTHING;
-    report->where = (const void *)(run.start + first_in(room.words, count, wanted) * sizeof(uintptr_t));
+    report->where = run.start + first_in(room.words, count, wanted) * sizeof(uintptr_t);
     return POWN_FOUND;
 }
 

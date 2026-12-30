@@ -68,6 +68,6 @@ typedef struct rootswap {
 
 __attribute__((warn_unused_result)) int32_t rootswap_turn(rootswap *swap);
 __attribute__((warn_unused_result)) int32_t rootswap_main(const root_config *config, const rootswap_port *port, const root_words *words);
-__attribute__((warn_unused_result)) const char *rootswap_part(const void *place);
+__attribute__((warn_unused_result)) const char *rootswap_part(uintptr_t place);
 
 #endif

@@ -1,0 +1,15 @@
+[module."//lib/drv/rootswap:rootswap"]
+callbacks = [
+    "ports_clock_ops_t.now_ms",
+    "root_world.close",
+    "root_world.open",
+    "root_world.say",
+    "root_world.stopping",
+    "rootswap_port.begins",
+    "rootswap_port.begun",
+    "rootswap_port.ended",
+    "rootswap_port.instead",
+    "rootswap_port.look",
+    "rootswap_port.settled",
+    "rootswap_port.wants_back",
+]

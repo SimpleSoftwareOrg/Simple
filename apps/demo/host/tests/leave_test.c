@@ -6,6 +6,7 @@
 #include "apps/demo/host/tests/next_kit.h"
 #include "ctest/ctest.h"
 #include "lib/drv/rootswap/src/rootswap_internal.h"
+#include "lib/io/posix_own/posix_own.h"
 
 enum { LOOK = ROOTLOAD_LOOK_MS, IN_THE_MIDDLE = 4096 };
 
@@ -32,7 +33,7 @@ static void check_places(ctest_t *test, const planted *places, size_t count) {
         memcpy(&before, places[index].place, sizeof before);
         memcpy(places[index].place, &address, sizeof address);
         CHECK(test, !rootload_leave(&next_kit));
-        CHECK_EQ_STR(test, rootload_name_of(&next_kit, places[index].place), places[index].name);
+        CHECK_EQ_STR(test, rootload_name_of(&next_kit, pown_address(places[index].place)), places[index].name);
         memcpy(places[index].place, &before, sizeof before);
     }
     CHECK(test, rootload_leave(&next_kit));
