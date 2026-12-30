@@ -305,7 +305,7 @@ books_answered status_confirm(const char *month, uint8_t item, uint8_t mark, uin
 }
 
 static evtest_rc publish(void) {
-    struct { const char *name; const void *state; size_t bytes; } rows[] = {
+    struct { const char *name; const void *state; uint32_t bytes; } rows[] = {
         {"books.book", &book_live.book, sizeof book_live.book},
         {"books.months", &months_live.months, sizeof months_live.months},
         {"books.matches", &matches_live.matches, sizeof matches_live.matches},
