@@ -72,7 +72,6 @@ typedef enum {
 enum { ROOTSWAP_PATH_BYTES = 64, ROOTSWAP_PARSE_BYTES = sizeof(keyset_store_t) + KEYSET_SCRATCH_BYTES + 32 };
 
 typedef struct rootswap_signin {
-    root_exchanger real;
     https_wire wire;
     https_reply reply;
     uint64_t answered_ms;
@@ -113,7 +112,8 @@ typedef struct rootswap {
 } rootswap;
 
 __attribute__((warn_unused_result)) int32_t rootswap_turn(rootswap *swap);
-__attribute__((warn_unused_result)) bool rootswap_is_clear(const root_words *words, const root_clear_note *note);
+__attribute__((warn_unused_result)) bool rootswap_clear_begins(const root_world *world, const root_words *words, ports_kfs_t *data);
+__attribute__((warn_unused_result)) bool rootswap_clear_ends(const root_world *world);
 __attribute__((warn_unused_result)) int32_t rootswap_main(const root_config *config, const rootswap_port *port, const root_words *words);
 __attribute__((warn_unused_result)) const char *rootswap_part(uintptr_t place);
 

@@ -297,34 +297,27 @@ static ports_kfs_err_t kfs_free(void *ctx, uint64_t *out) {
     return PORTS_KFS_OK;
 }
 
-static ports_kfs_err_t kfs_read_at(void *ctx, core_str_t name, uint64_t offset, void *buf, size_t cap, size_t *n) {
-    loc_t l;
-    const simtab_ent_t *e;
+static size_t read_piece(const loc_t *l, uint64_t offset, void *buf, size_t cap) {
+    const simtab_ent_t *e = &l->f->tab.ents[l->i];
     size_t got = 0;
-    ports_kfs_err_t r;
-    if (simfs_watch_stop(ctx, (simfs_watch_call){SIMFS_WATCH_READ_AT, name.len, false})) {
-        return PORTS_KFS_E_IO;
-    }
-    if (n == NULL) {
-        return PORTS_KFS_E_ARG;
-    }
-    r = locate(ctx, name, buf, cap, &l);
-    if (r != PORTS_KFS_OK) {
-        return r;
-    }
-    if (!l.found) {
-        return PORTS_KFS_E_NOT_FOUND;
-    }
-    e = &l.f->tab.ents[l.i];
     if (offset < e->size) {
         got = e->size - (size_t)offset;
         got = got < cap ? got : cap;
     }
-    if (got > 0) {
-        memcpy(buf, l.f->tab.data + simtab_off(&l.f->tab, l.i) + (size_t)offset, got);
-        l.f->bytes_read += got;
-    }
-    *n = got;
+    if (got > 0) memcpy(buf, l->f->tab.data + simtab_off(&l->f->tab, l->i) + (size_t)offset, got);
+    l->f->bytes_read += got;
+    return got;
+}
+
+static ports_kfs_err_t kfs_read_at(void *ctx, core_str_t name, uint64_t offset, void *buf, size_t cap, size_t *n) {
+    loc_t l;
+    ports_kfs_err_t r;
+    if (simfs_watch_stop(ctx, (simfs_watch_call){SIMFS_WATCH_READ_AT, name.len, false})) return PORTS_KFS_E_IO;
+    if (n == NULL) return PORTS_KFS_E_ARG;
+    r = locate(ctx, name, buf, cap, &l);
+    if (r != PORTS_KFS_OK) return r;
+    if (!l.found) return PORTS_KFS_E_NOT_FOUND;
+    *n = read_piece(&l, offset, buf, cap);
     return PORTS_KFS_OK;
 }
 

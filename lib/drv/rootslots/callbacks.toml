@@ -1,5 +1,5 @@
 [module."//lib/drv/rootslots:rootslots"]
 callbacks = [
-    "root_exchanger.at_hand",
     "root_exchanger.exchange",
+    "root_exchanger.kept",
 ]

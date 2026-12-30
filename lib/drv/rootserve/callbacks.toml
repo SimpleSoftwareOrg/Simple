@@ -7,7 +7,6 @@ callbacks = [
     "ports_kfs_ops_t.read_at",
     "ports_lock_ops_t.acquire",
     "ports_lock_ops_t.release",
-    "root_clear_note.write",
     "root_driver_spec.inlet",
     "root_driver_spec.port",
     "root_driver_spec.start",
