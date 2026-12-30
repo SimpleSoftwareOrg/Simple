@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/house/knowhow/knowhow_keep/src/knowhow_keep_glue.h"
 
 void knowhow_keep_book_unapplied(knowhow_book *state) {
@@ -32,7 +33,7 @@ static bool add_link(knowhow_keep_article *article, uint32_t target) {
     uint32_t count = knowhow_keep_links(article);
     if (count >= KNOWHOW_KEEP_LINKS || knowhow_keep_linked(article, target)) return false;
     article->marks.links[count] = target;
-    article->marks.link_count = (count + 1u) & UINT8_MAX;
+    article->marks.link_count = core_at_most_u8(count + 1u, KNOWHOW_KEEP_LINKS);
     return true;
 }
 
@@ -43,7 +44,7 @@ static bool drop_link(knowhow_keep_article *article, uint32_t target) {
     if (place >= count) return false;
     memmove(&article->marks.links[place], &article->marks.links[place + 1u], (count - place - 1u) * sizeof article->marks.links[0]);
     article->marks.links[count - 1u] = 0;
-    article->marks.link_count = (count - 1u) & UINT8_MAX;
+    article->marks.link_count = core_at_most_u8(count - 1u, KNOWHOW_KEEP_LINKS - 1u);
     return true;
 }
 

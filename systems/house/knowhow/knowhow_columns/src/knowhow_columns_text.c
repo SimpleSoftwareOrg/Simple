@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/jutf8/jutf8.h"
 #include "systems/house/knowhow/knowhow_columns/src/knowhow_columns_internal.h"
 
@@ -103,8 +104,8 @@ static void knowhow_columns_put_more(rows *builder, const knowhow_columns_body_p
     rows_literal(builder, ".");
 }
 
-static uint32_t knowhow_columns_body_end(const rows *builder, const knowhow_columns_body_page *page, uint32_t start) {
-    uint32_t length = page->body.len & UINT32_MAX;
+static uint32_t knowhow_columns_body_end(const rows *builder, const knowhow_columns_body_page *page, uint32_t start,
+                                         uint32_t length) {
     uint32_t room = rows_shown(builder) < page->room ? page->room - rows_shown(builder) : 1u;
     uint32_t end = length;
     if (length - start > room) end = knowhow_columns_boundary(page->body, start + room);
@@ -116,10 +117,10 @@ void knowhow_columns_put_body_page(rows *builder, const knowhow_columns_body_pag
     uint32_t start = 0;
     uint32_t end = 0;
     if (builder == NULL || page == NULL || page->body.ptr == NULL) return;
-    length = page->body.len & UINT32_MAX;
+    if (!core_narrow_u32(page->body.len, &length)) return;
     start = knowhow_columns_letter_start(page->body, page->offset);
     if (start >= length) return;
-    end = knowhow_columns_body_end(builder, page, start);
+    end = knowhow_columns_body_end(builder, page, start, length);
     rows_begin(builder, KNOWHOW_COLUMNS_SHAPE_LINE);
     rows_literal(builder, "\n");
     rows_text(builder, KNOWHOW_COLUMNS_TEXT_KEY, (core_str_t){page->body.ptr + start, end - start});

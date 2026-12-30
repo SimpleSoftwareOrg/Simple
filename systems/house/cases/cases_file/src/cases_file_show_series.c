@@ -5,15 +5,13 @@
 #include "lib/base/core/parse.h"
 #include "systems/house/cases/cases_file/cases_file_show.h"
 
-enum { ID_BYTES = CASES_SERIES_BYTES / CASES_SERIES, ID_DIGITS = CORE_HEX_SIGNS_OF_BYTE * ID_BYTES, HEX_BASE = 16 };
+enum { ID_BYTES = CASES_SERIES_BYTES / CASES_SERIES, ID_DIGITS = CORE_HEX_SIGNS_OF_BYTE * ID_BYTES };
 
 static bool read_id(const char *text, uint8_t *shift) {
     for (uint32_t place = 0; place < ID_BYTES; place++) {
         const char *pair = text + (size_t)place * CORE_HEX_SIGNS_OF_BYTE;
-        int32_t high = core_parse_hex_nibble(pair[0]);
-        int32_t low = core_parse_hex_nibble(pair[1]);
-        if (high < 0 || low < 0) return false;
-        shift[place] = (high * HEX_BASE + low) & UINT8_MAX;
+        char lower[CORE_HEX_SIGNS_OF_BYTE] = {core_ascii_lower(pair[0]), core_ascii_lower(pair[1])};
+        if (!core_hex_read(shift + place, (core_str_t){lower, sizeof lower}, 1)) return false;
     }
     return true;
 }

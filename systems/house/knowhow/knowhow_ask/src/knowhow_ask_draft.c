@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/house/knowhow/knowhow_ask/src/knowhow_ask_glue.h"
 
 typedef struct list_spec {
@@ -106,7 +107,10 @@ static bool read_access(args_reader *reader, uint8_t *access) {
 static bool read_category(args_reader *reader, uint16_t *category) {
     uint64_t read = 0;
     if (args_u64(reader, &category_field, &read) != ARGS_GIVEN) return false;
-    *category = read & UINT16_MAX;
+    if (!core_narrow_u16(read, category)) {
+        args_fail(reader, category_field.wrong);
+        return false;
+    }
     return true;
 }
 
@@ -114,14 +118,14 @@ static uint32_t total_of(const knowhow_ask_draft *draft) {
     uint64_t total = 0;
     for (uint32_t part = 0; part < KNOWHOW_KEEP_PARTS; part++) total += draft->parts[part].len;
     if (total > UINT32_MAX) return UINT32_MAX;
-    return total & UINT32_MAX;
+    return core_at_most_u32(total, UINT32_MAX);
 }
 
 static void set_sizes(knowhow_ask_draft *draft) {
-    draft->event.title_bytes = draft->parts[KNOWHOW_PART_TITLE].len & UINT16_MAX;
-    draft->event.body_bytes = draft->parts[KNOWHOW_PART_BODY].len & UINT16_MAX;
-    draft->event.steps_bytes = draft->parts[KNOWHOW_PART_STEPS].len & UINT16_MAX;
-    draft->event.tags_bytes = draft->parts[KNOWHOW_PART_TAGS].len & UINT16_MAX;
+    draft->event.title_bytes = core_at_most_u16(draft->parts[KNOWHOW_PART_TITLE].len, KNOWHOW_TITLE_MAX);
+    draft->event.body_bytes = core_at_most_u16(draft->parts[KNOWHOW_PART_BODY].len, KNOWHOW_TEXT_MAX);
+    draft->event.steps_bytes = core_at_most_u16(draft->parts[KNOWHOW_PART_STEPS].len, KNOWHOW_STEPS_MAX);
+    draft->event.tags_bytes = core_at_most_u16(draft->parts[KNOWHOW_PART_TAGS].len, KNOWHOW_TAGS_MAX);
 }
 
 void knowhow_ask_read_draft(const knowhow_ask_run *run, knowhow_ask_draft *draft, bool creating) {

@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/fmt/jutf8/jutf8.h"
 #include "systems/house/knowhow/knowhow_columns/src/knowhow_columns_internal.h"
@@ -43,7 +44,7 @@ static void knowhow_columns_page_line(knowhow_columns_lines *lines, core_str_t l
         return;
     }
     lines->shown++;
-    lines->bytes += line.len & UINT32_MAX;
+    lines->bytes += core_at_most_u32(line.len, KNOWHOW_COLUMNS_PAGE_BYTES - lines->bytes);
     if (lines->builder == NULL) return;
     rows_begin(lines->builder, KNOWHOW_COLUMNS_SHAPE_PAGE_LINE);
     rows_text_masked(lines->builder, KNOWHOW_COLUMNS_KEY_WORDS, line, ROWS_MASK_SPACE);

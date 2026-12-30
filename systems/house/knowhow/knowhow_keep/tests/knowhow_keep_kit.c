@@ -2,20 +2,22 @@
 
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
+
 static _Alignas(8) unsigned char kit_payload[KIT_PAYLOAD_BYTES];
 const int64_t knowhow_kit_time_us = 1797000000000000;
 static uint64_t kit_seq = 1;
 static int64_t kit_time = 1797000000000000;
 
 static uint32_t length_of(const char *text) {
-    return text == NULL ? 0u : (strlen(text) & UINT32_MAX);
+    return text == NULL ? 0u : testfit_u32(strlen(text));
 }
 
 uint32_t knowhow_kit_payload(const knowhow_kit_article *spec, unsigned char *payload, uint32_t cap) {
     knowhow_article_set event = {.article = spec->article, .version = spec->version, .editor = spec->editor,
                                  .category = spec->category, .access = spec->access, .flags = spec->flags,
-                                 .title_bytes = length_of(spec->texts[0]) & UINT16_MAX, .body_bytes = length_of(spec->texts[1]) & UINT16_MAX,
-                                 .steps_bytes = length_of(spec->texts[2]) & UINT16_MAX, .tags_bytes = length_of(spec->texts[3]) & UINT16_MAX};
+                                 .title_bytes = testfit_u16(length_of(spec->texts[0])), .body_bytes = testfit_u16(length_of(spec->texts[1])),
+                                 .steps_bytes = testfit_u16(length_of(spec->texts[2])), .tags_bytes = testfit_u16(length_of(spec->texts[3]))};
     uint32_t used = sizeof event;
     for (uint32_t part = 0; part < KNOWHOW_KEEP_PARTS; part++) {
         uint32_t length = length_of(spec->texts[part]);
@@ -49,7 +51,7 @@ void knowhow_kit_set(knowhow_keep_state *state, const knowhow_kit_article *spec)
 }
 
 void knowhow_kit_hash(uint32_t article, uint32_t version, uint8_t *hash) {
-    for (uint32_t index = 0; index < KNOWHOW_HASH_BYTES; index++) hash[index] = (article + version * 7u + index) & UINT8_MAX;
+    for (uint32_t index = 0; index < KNOWHOW_HASH_BYTES; index++) hash[index] = testfit_low_u8((int64_t)(article + version * 7u + index));
 }
 
 void knowhow_kit_stored(knowhow_keep_state *state, uint32_t article, uint32_t version, uint32_t bytes) {

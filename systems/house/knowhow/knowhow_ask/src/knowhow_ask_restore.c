@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/house/knowhow/knowhow_ask/src/knowhow_ask_glue.h"
 
 enum { RESTORE_KEYS = 2 };
@@ -65,7 +66,7 @@ static void copy_parts(unsigned char *tail, const knowhow_keep_parts *parts) {
     uint32_t place = 0;
     for (uint32_t part = 0; part < KNOWHOW_KEEP_PARTS; part++) {
         if (parts->parts[part].len > 0u) memcpy(tail + place, parts->parts[part].ptr, parts->parts[part].len);
-        place += parts->parts[part].len & UINT32_MAX;
+        place += core_at_most_u32(parts->parts[part].len, KNOWHOW_TEXT_MAX);
     }
 }
 

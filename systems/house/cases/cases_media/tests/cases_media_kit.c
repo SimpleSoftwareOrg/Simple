@@ -2,12 +2,14 @@
 
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
+
 static _Alignas(8) unsigned char kit_payload[sizeof(cases_media_set) + CASES_MEDIA_HASHES];
 static uint64_t kit_seq = 1;
 
 void media_kit_hash(uint8_t hash[CASES_HASH_BYTES], uint8_t seed, uint32_t part) {
     memset(hash, seed, CASES_HASH_BYTES);
-    hash[CASES_HASH_BYTES - 1] = part & UINT8_MAX;
+    hash[CASES_HASH_BYTES - 1] = testfit_u8(part);
 }
 
 void media_kit_fold(cases_media_state *state, uint16_t kind, const void *payload, uint32_t bytes) {

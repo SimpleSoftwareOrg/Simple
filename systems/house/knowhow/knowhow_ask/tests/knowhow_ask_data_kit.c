@@ -65,9 +65,9 @@ bool knowhow_ask_dkit_contains(const unsigned char *bytes, uint32_t length, cons
 }
 
 void knowhow_ask_dkit_person_add(uint32_t person, const char *name, const char *email) {
-    people_added added = {.person = person, .name_bytes = bench_length(name) & UINT16_MAX,
-                          .email_bytes = bench_length(email) & UINT16_MAX};
-    uint32_t total = (sizeof added + added.name_bytes + added.email_bytes) & UINT32_MAX;
+    people_added added = {.person = person, .name_bytes = testfit_u16(bench_length(name)),
+                          .email_bytes = testfit_u16(bench_length(email))};
+    uint32_t total = testfit_u32(sizeof added + added.name_bytes + added.email_bytes);
     if (total > sizeof dkit_people_buf) return;
     memcpy(dkit_people_buf, &added, sizeof added);
     memcpy(dkit_people_buf + sizeof added, name, added.name_bytes);
@@ -117,7 +117,7 @@ static bool knowhow_ask_dkit_line_id(const char *line, uint32_t *out) {
     if (lead < '0' || lead > '9') return false;
     value = strtoul(line, &end, 10);
     if (end == line || strncmp(end, " | ", 3) != 0) return false;
-    *out = value & UINT32_MAX;
+    *out = testfit_u32(value);
     return true;
 }
 
@@ -143,7 +143,7 @@ uint32_t knowhow_ask_dkit_page_ids(const rows_data *data, uint32_t *out, uint32_
         core_str_t cell = knowhow_ask_dkit_cell(data, place, "id");
         if (cell.len >= sizeof copy) break;
         memcpy(copy, cell.ptr, cell.len);
-        out[count] = strtoul(copy, NULL, 10) & UINT32_MAX;
+        out[count] = testfit_u32(strtoul(copy, NULL, 10));
         count++;
     }
     return count;
