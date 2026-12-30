@@ -1,3 +1,4 @@
+#include "lib/base/core/bytes.h"
 #include "lib/fmt/cff/src/cff_internal.h"
 
 #include <limits.h>
@@ -37,28 +38,10 @@ bool cff_narrow_u32(size_t value, uint32_t *out) {
     return true;
 }
 
-uint16_t cff_read_u16_be(const uint8_t *bytes) {
-    uint32_t high = (uint32_t)bytes[0] << 8;
-    uint32_t low = (uint32_t)bytes[1];
-    uint16_t result = 0u;
-    if (cff_narrow_u16((uint64_t)(high | low), &result)) {
-        return result;
-    }
-    return 0u;
-}
-
-uint32_t cff_read_u32_be(const uint8_t *bytes) {
-    uint32_t value = (uint32_t)bytes[0] << 24;
-    value |= (uint32_t)bytes[1] << 16;
-    value |= (uint32_t)bytes[2] << 8;
-    value |= (uint32_t)bytes[3];
-    return value;
-}
-
 uint32_t cff_read_offset_be(const uint8_t *bytes, uint8_t off_size) {
     uint32_t value = 0;
     for (uint8_t step = 0; step < off_size; step++) {
-        value = (value << 8) | (uint32_t)bytes[step];
+        value = (value << CORE_BITS_OF_BYTE) | (uint32_t)bytes[step];
     }
     return value;
 }

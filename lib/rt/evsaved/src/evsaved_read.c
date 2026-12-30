@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/rt/evsaved/src/evsaved_internal.h"
 
 enum { ENTRY_LEAST = EVSAVED_PART_HEAD_BYTES + EVSAVED_PART_END_BYTES };
@@ -28,10 +29,10 @@ bool evsaved_entry_read(const evsaved *saved, const evsaved_reading *reading, ev
     uint64_t room = reading->end - reading->place;
     uint64_t length;
     if (room < ENTRY_LEAST || !evsaved_exact(saved, reading->file, reading->place, EVSAVED_PART_HEAD_BYTES)) return false;
-    length = evsaved_load64(head + EVSAVED_LENGTH_AT);
+    length = core_load_le64(head + EVSAVED_LENGTH_AT);
     if (length > EVSAVED_PART_MOST) return false;
-    if (evsaved_load32(head + EVSAVED_INDEX_AT) != reading->index) return false;
-    if (evsaved_load32(head + EVSAVED_PART_ZERO_AT) != 0u) return false;
+    if (core_load_le32(head + EVSAVED_INDEX_AT) != reading->index) return false;
+    if (core_load_le32(head + EVSAVED_PART_ZERO_AT) != 0u) return false;
     entry->count = length & UINT32_MAX;
     entry->body = EVSAVED_PART_HEAD_BYTES + evsaved_round8(entry->count);
     if (room - EVSAVED_PART_END_BYTES < entry->body) return false;
@@ -55,10 +56,10 @@ bool evsaved_body_read(const evsaved *saved, evsaved_reading *reading, const evs
         if (into != NULL) evsaved_lift(saved, entry, done, into);
     }
     if (!evsaved_exact(saved, reading->file, reading->place + entry->body, EVSAVED_PART_END_BYTES)) return false;
-    same = evsaved_load32(saved->window) == sum;
+    same = core_load_le32(saved->window) == sum;
     reading->place += (uint64_t)entry->body + EVSAVED_PART_END_BYTES;
     reading->index++;
-    return same && evsaved_load32(saved->window + sizeof sum) == 0u;
+    return same && core_load_le32(saved->window + sizeof sum) == 0u;
 }
 
 static evsaved_rc evsaved_take(evsaved *saved, const evsaved_entry *entry, evsaved_room into, uint32_t *count) {

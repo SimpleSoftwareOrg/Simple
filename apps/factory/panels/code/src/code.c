@@ -1,4 +1,5 @@
 #include "apps/factory/panels/code/code.h"
+#include "lib/base/core/hex.h"
 
 #include <string.h>
 
@@ -180,11 +181,7 @@ static uint32_t code_draw_waits(panels_pen *pen) {
 }
 
 static void code_put_hex(const uint8_t digest[PANEL_DIGEST_BYTES], char room[CODE_HEX_CHARS]) {
-    static const char digits[] = "0123456789abcdef";
-    for (uint32_t index = 0; index < CODE_HEX_BYTES; index++) {
-        room[index * 2u] = digits[(digest[index] >> 4u) & 0xFu];
-        room[index * 2u + 1u] = digits[digest[index] & 0xFu];
-    }
+    core_hex_write(room, digest, CODE_HEX_BYTES);
     room[CODE_HEX_CHARS - 1u] = '\0';
 }
 

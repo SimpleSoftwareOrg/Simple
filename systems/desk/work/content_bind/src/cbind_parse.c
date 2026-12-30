@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/hex.h"
 #include "lib/fmt/cred/cred.h"
 #include "lib/fmt/jpull/jpull.h"
 #include "lib/fmt/jw/jw.h"
@@ -23,17 +24,11 @@ static const core_str_t cbind_header_values[CBIND_HEADER_COUNT] = {
 };
 
 uint8_t cbind_u8_of(uint32_t value) {
-    uint8_t out = 0u;
-    uint32_t masked = value & 0xFFu;
-    memcpy(&out, &masked, sizeof out);
-    return out;
+    return value & UINT8_MAX;
 }
 
 uint16_t cbind_u16_of(uint32_t value) {
-    uint16_t out = 0u;
-    uint32_t masked = value & 0xFFFFu;
-    memcpy(&out, &masked, sizeof out);
-    return out;
+    return value & UINT16_MAX;
 }
 
 uint32_t cbind_u32_of(size_t value) {
@@ -48,14 +43,6 @@ bool cbind_all_zero(const uint8_t *bytes, size_t count) {
         if (bytes[idx] != 0u) return false;
     }
     return true;
-}
-
-void cbind_hex_encode(const uint8_t *src, size_t count, char *dst) {
-    static const char digits[] = "0123456789abcdef";
-    for (size_t idx = 0u; idx < count; idx++) {
-        dst[idx * 2u] = digits[(src[idx] >> 4u) & 0x0Fu];
-        dst[idx * 2u + 1u] = digits[src[idx] & 0x0Fu];
-    }
 }
 
 static bool cbind_secret_char_ok(unsigned char byte_val) {
@@ -196,7 +183,7 @@ static void cbind_put_kv(json_writer_t *writer, const char *key, core_str_t val)
 static void cbind_put_hex(json_writer_t *writer, const char *key, const uint8_t *bytes, size_t count) {
     char hex[64];
     if (count > 32u) return;
-    cbind_hex_encode(bytes, count, hex);
+    core_hex_write(hex, bytes, count);
     cbind_put_kv(writer, key, (core_str_t){hex, count * 2u});
 }
 
