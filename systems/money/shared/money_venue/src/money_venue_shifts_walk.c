@@ -52,7 +52,7 @@ void money_venue_shifts_walk_start(money_venue_shifts_walk *walk, const money_ve
 static bool next_head(money_venue_shifts_walk *walk, money_venue_shifts_item *result) {
     const money_venue_defaults *defaults = walk->scope.defaults;
     while (defaults != NULL && walk->head < defaults->n_heads && walk->taken < MONEY_VENUE_PER_EVENT) {
-        uint32_t head = walk->head;
+        uint8_t head = walk->head;
         walk->head++;
         if (!money_venue_shifts_head_at(defaults, head, result)) return false;
         if (money_venue_shifts_row_index(walk->scope.entry, (money_venue_shifts_place){result->position, result->slot}) != MONEY_VENUE_NOT_FOUND) continue;

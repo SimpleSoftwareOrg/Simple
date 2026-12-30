@@ -293,7 +293,7 @@ static void mutate(wrapgen *gen) {
         core_buf_truncate(&gen->body, pick(gen, length));
         return;
     }
-    gen->body_storage[pick(gen, length)] = testfit_u8(pick(gen, 256));
+    gen->body_storage[pick(gen, length)] = (char)testfit_u8(pick(gen, 256));
 }
 
 void wrapgen_make(wrapgen *gen, uint64_t seed) {

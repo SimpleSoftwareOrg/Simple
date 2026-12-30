@@ -1,4 +1,0 @@
-[module."//systems/money/shared/money_venue:money_venue"]
-callbacks = [
-    "visit_window:visit",
-]
