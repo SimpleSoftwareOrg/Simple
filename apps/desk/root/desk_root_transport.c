@@ -30,12 +30,12 @@ static httpsx_rc_t desk_root_transport_send(desk_root_https *transport, const ht
                                 wire->authorization, wire->body};
     httpsx_extra_t extra;
     httpsx_call_t whole;
-    if (wire->header_count == 0) {
-        return httpsx_exchange(&transport->client, &request, call->deadline_ms, (char *)call->answer, call->capacity,
-                               response);
+    const httpsx_extra_t *extra_ptr = NULL;
+    if (wire->header_count != 0) {
+        desk_root_transport_extra(wire, &extra);
+        extra_ptr = &extra;
     }
-    desk_root_transport_extra(wire, &extra);
-    whole = (httpsx_call_t){.request = &request, .extra = &extra, .deadline_ms = call->deadline_ms,
+    whole = (httpsx_call_t){.request = &request, .extra = extra_ptr, .deadline_ms = call->deadline_ms,
                             .body = (char *)call->answer, .cap = call->capacity, .response = response};
     return httpsx_exchange_headers(&transport->client, &whole);
 }

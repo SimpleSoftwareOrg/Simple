@@ -193,14 +193,6 @@ httpsx_rc_t httpsx_exchange_headers(httpsx_t *x, const httpsx_call_t *call)
     return rc;
 }
 
-httpsx_rc_t httpsx_exchange(httpsx_t *x, const httpsx_request_t *rq, uint64_t deadline_ms, char *body, size_t cap,
-                            httpsx_response_t *rs)
-{
-    httpsx_call_t call = {.request = rq, .extra = NULL, .deadline_ms = deadline_ms, .body = body, .cap = cap,
-                          .response = rs};
-    return httpsx_exchange_headers(x, &call);
-}
-
 httpsx_spent_t httpsx_spent(httpsx_t *client)
 {
     static const httpsx_spent_t nothing;

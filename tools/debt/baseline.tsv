@@ -73,7 +73,6 @@
 1	32	function-length	//lib/fmt/url:url	lib/fmt/url/src/split.c	http_url_split	{"limit":20}
 1	37	function-length	//lib/fmt/url:url_base_test	lib/fmt/url/tests/url_base_test.c	t_invalid_domains	{"limit":30}
 1	33	function-length	//lib/fmt/url:url_test	lib/fmt/url/tests/url_test.c	t_host_ipv4	{"limit":30}
-1	21	function-length	//lib/io/rs256:rs256	lib/io/rs256/src/rs256.c	rs256_verify	{"limit":20}
 1	35	function-length	//lib/io/tls_stream:alert_test	lib/io/tls_stream/tests/kit_net.c	t_wait	{"limit":30}
 1	32	function-length	//lib/io/tls_stream:eof_test	lib/io/tls_stream/tests/eof_test.c	truncated_handshake	{"limit":30}
 1	41	function-length	//lib/io/tls_stream:heap_test	lib/io/tls_stream/tests/heap_test.c	t_neighbouring_free_blocks_merge_and_an_exact_fit_is_reused	{"limit":30}
@@ -354,15 +353,11 @@
 1	5	parameter-count	//lib/fmt/pct:url_pct_test	lib/fmt/pct/tests/url_pct_test.c	enc	{"limit":4}
 1	5	parameter-count	//lib/fmt/url:url_base_test	lib/fmt/url/tests/url_base_test.c	norm_ok	{"limit":4}
 1	5	parameter-count	//lib/fmt/url:url_test	lib/fmt/url/tests/url_test.c	ok	{"limit":4}
-1	6	parameter-count	//lib/io/httpsx:httpsx	lib/io/httpsx/src/httpsx.c	httpsx_exchange	{"limit":4}
 1	6	parameter-count	//lib/io/osal:osal	lib/io/osal/src/osal.c	op_thread_start	{"limit":4}
 1	6	parameter-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/ops_at.c	posix_fs_op_read_at	{"limit":4}
 1	6	parameter-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/posix_fs.c	op_list	{"limit":4}
 1	5	parameter-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/posix_fs.c	op_read_all	{"limit":4}
 1	5	parameter-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/replace.c	posix_fs_op_replace	{"limit":4}
-1	7	parameter-count	//lib/io/rs256:rs256	lib/io/rs256/src/rs256.c	precheck	{"limit":4}
-1	5	parameter-count	//lib/io/rs256:rs256	lib/io/rs256/src/rs256.c	rs256_key_set	{"limit":4}
-1	8	parameter-count	//lib/io/rs256:rs256	lib/io/rs256/src/rs256.c	rs256_verify	{"limit":4}
 1	6	parameter-count	//lib/io/tls_stream:cert_test	lib/io/tls_stream/tests/cert_test.c	run	{"limit":4}
 1	5	parameter-count	//lib/io/tls_stream:host_test	lib/io/tls_stream/tests/host_test.c	ask	{"limit":4}
 1	5	parameter-count	//lib/io/tls_stream:wall_bound_test	lib/io/tls_stream/tests/wall_bound_test.c	run	{"limit":4}
@@ -462,7 +457,6 @@
 1	0	pointer-cast	//lib/fmt/keyset:keyset	lib/fmt/keyset/src/keyset_doc.c		{"cast":"pointer-to-integer","source":"uint8_t *","target":"unsigned long"}
 2	0	pointer-cast	//lib/io/httpsx:httpsx	lib/io/httpsx/src/httpsx.c		{"cast":"unrelated-object","source":"httpsx_t *","target":"httpsx_obj_t *"}
 1	0	pointer-cast	//lib/io/posix_net:posix_net	lib/io/posix_net/src/sys.c		{"cast":"byte-to-object","source":"const void *","target":"const struct sockaddr *"}
-1	0	pointer-cast	//lib/io/rs256:rs256	lib/io/rs256/src/rs256.c		{"cast":"pointer-to-integer","source":"void *","target":"unsigned long"}
 1	0	pointer-cast	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/heap.c		{"cast":"pointer-to-integer","source":"void *","target":"unsigned long"}
 1	0	pointer-cast	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/pnet.c		{"cast":"unrelated-object","source":"tls_stream_tctx_t *","target":"pnet_t *"}
 1	0	pointer-cast	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c		{"cast":"unrelated-object","source":"const tls_stream_t *","target":"const tls_obj_t *"}
