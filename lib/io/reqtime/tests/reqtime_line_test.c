@@ -111,8 +111,8 @@ static void t_a_failed_tool_is_told_and_only_for_calls(ctest_t *test) {
         row = reqtime_kit_close(conn);
         CHECK(test, row != NULL && row->failed == (index == 0 ? 1 : 0));
         CHECK(test, row != NULL && row->ended == TIMEROW_WHOLE);
+        CHECK(test, reqtime_kit_end());
     }
-    CHECK(test, reqtime_kit_end());
 }
 
 static void offer(const char *bytes, size_t taken) {

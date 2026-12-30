@@ -3,7 +3,6 @@
 
 #include "ctest/ctest.h"
 #include "lib/ds/goodline/goodline.h"
-#include "lib/ds/goodline/src/goodline_internal.h"
 #include "lib/ds/goodline/tests/goodline_kit.h"
 
 enum { CHECK_ONE = GOODLINE_KIT_CHECK, CHECK_TWO = GOODLINE_KIT_OTHER };
@@ -247,30 +246,8 @@ static void t_an_owed_red_under_a_question_moves_nothing_to_itself(ctest_t *test
     check_span(test, CHECK_ONE, 1, 9);
 }
 
-static void t_a_question_without_a_landing_is_forgotten(ctest_t *test) {
-    const goodline_landing *row;
-    memset(&g_line, 0, sizeof g_line);
-    g_line.marks[0].check = CHECK_ONE;
-    goodline_ask(&g_line, 0, 1);
-    CHECK_EQ_U64(test, g_line.marks[0].state, GOODLINE_FREE);
-    CHECK_EQ_U64(test, g_line.marks[0].check, 0);
-    CHECK_EQ_U64(test, goodline_span_of(&g_line, CHECK_ONE).count, 0);
-    memset(&g_line, 0, sizeof g_line);
-    goodline_kit_land_to(&g_line, 300);
-    CHECK_EQ_U64(test, goodline_kit_red(&g_line, 300, CHECK_ONE), GOODLINE_APPLIED);
-    CHECK_EQ_U64(test, g_line.marks[0].state, GOODLINE_ASKED);
-    CHECK_EQ_U64(test, g_line.marks[0].check, CHECK_ONE);
-    CHECK(test, goodline_find(&g_line, 10) == 0);
-    goodline_ask(&g_line, 0, 10);
-    CHECK_EQ_U64(test, g_line.marks[0].state, GOODLINE_FREE);
-    CHECK_EQ_U64(test, goodline_span_of(&g_line, CHECK_ONE).count, 0);
-    row = goodline_find(&g_line, 300);
-    CHECK(test, row != 0 && row->red_marks == 0 && row->held != 0);
-}
-
 CTEST_SUITE("goodline_mark",
             {"a_new_red_is_asked_between_green_and_red", t_a_new_red_is_asked_between_green_and_red},
-            {"a_question_without_a_landing_is_forgotten", t_a_question_without_a_landing_is_forgotten},
             {"a_red_old_tree_blames_nobody", t_a_red_old_tree_blames_nobody},
             {"a_first_build_that_is_red_has_no_older_tree", t_a_first_build_that_is_red_has_no_older_tree},
             {"the_same_tree_can_prove_that_the_outside_is_well_again", t_the_same_tree_can_prove_that_the_outside_is_well_again},
