@@ -104,14 +104,13 @@ bool side_read(ports_kfs_t port, core_str_t side_name, side_walk *walk) {
     walk->present = err != PORTS_KFS_E_NOT_FOUND;
     if (err != PORTS_KFS_OK && err != PORTS_KFS_E_NOT_FOUND) return false;
     while (start < walk->size) {
-        uint64_t next;
         if (walk->count < SIDE_RECORDS_MAX && whole_at(walk->size, start, &record)) {
             walk->records[walk->count] = record;
             walk->count++;
             start += SIDE_HEAD_BYTES + record.length;
             continue;
         }
-        next = next_magic(walk->size, start + 1u);
+        uint64_t next = next_magic(walk->size, start + 1u);
         walk->skipped += next - start;
         start = next;
     }
