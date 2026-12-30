@@ -9,8 +9,9 @@
 enum { PIECE_BYTES = 65536 };
 
 void root_digest_open(root_digest *digest, const char *path) {
+    if (digest->opened) return;
+    digest->opened = true;
     if (!core_narrow_i32(posix_fs_sys_libc.openat(NULL, -1, path, POSIX_FS_OPEN_READ), &digest->file)) digest->file = -1;
-    digest->known = false;
     sha256_steps_begin(&digest->steps);
 }
 
