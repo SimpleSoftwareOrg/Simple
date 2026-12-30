@@ -23,9 +23,6 @@ callbacks = [
 
 [module."//apps/club/clubd:page"]
 callbacks = [
-    "pageserve_asks.begin",
-    "pageserve_asks.page_name",
-    "pageserve_asks.slowest_read",
     "ports_clock_ops_t.now_ms",
 ]
 
