@@ -141,7 +141,7 @@ static void t_a_share_of_an_unknown_door_says_so(ctest_t *test) {
 }
 
 static uint32_t investment(uint8_t state, int64_t cents) {
-    uint32_t line = kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_INVESTMENT);
+    uint32_t line = costs_night_kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_INVESTMENT);
     if (state == 0) return kit_rate(line, cents, 0);
     return kit_entry((kit_said){line, KIT_DAY, 0, 0, state, cents});
 }
