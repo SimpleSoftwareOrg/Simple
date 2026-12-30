@@ -199,7 +199,7 @@ static void t_two_kills_and_the_first_one_stays(ctest_t *test) {
     life_kill();
     CHECK(test, life_start() && life_said("exchanged; requests waited"));
     life_kill();
-    CHECK(test, life_start() && life_said("the program ended twice with this application"));
+    CHECK(test, life_start() && life_said("the program ended twice with this application") && life_serves());
     CHECK(test, life_ask(life_hello, &answer) && strstr(answer.text, "\"0.1.0\"") != NULL);
     CHECK_EQ_I64(test, life_stop(), 0);
 }

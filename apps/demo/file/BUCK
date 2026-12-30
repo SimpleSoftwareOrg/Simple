@@ -47,6 +47,17 @@ c_library(name = "file_late", srcs = ["demo_file_late.c"], deps = [
 
 c_shared(name = "demo_late_so", deps = [":file_late"], symbol = "simple_application", max_bytes = 1048576, visibility = ["//apps/demo/..."])
 
+# One whose event file has larger groups than the others can read.
+c_library(name = "file_wide", srcs = ["demo_file_wide.c"], deps = [
+    ":parts",
+    "//apps/demo/app:sizes",
+    "//apps/demo/app:wires",
+    "//lib/drv/rootapp:export",
+    "//systems/demo_front/mcp/catalog:catalog",
+])
+
+c_shared(name = "demo_wide_so", deps = [":file_wide"], symbol = "simple_application", max_bytes = 1048576, visibility = ["//apps/demo/..."])
+
 # An application of the next boundary, which the program has to refuse.
 c_library(name = "file_other", srcs = ["demo_file_other.c"], deps = ["//lib/drv/rootapp:export"])
 
