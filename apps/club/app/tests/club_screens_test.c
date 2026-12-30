@@ -250,7 +250,8 @@ static void t_the_standard_ones_pass_their_own_check(ctest_t *test) {
         for (; screens_of_the_club.standard_at(kind, index, &name, &text); index++) {
             core_buf_t why;
             core_buf_start(&why, room, sizeof room);
-            if (!screens_of_the_club.check(kind, name, text, &why)) (void)printf("%.*s: %.*s\n", (int)name.len, name.ptr, (int)core_buf_str(&why).len, room);
+            const screens_change change = {.name = name, .text = text, .kind = kind};
+            if (!screens_of_the_club.check(&change, &why)) (void)printf("%.*s: %.*s\n", (int)name.len, name.ptr, (int)core_buf_str(&why).len, room);
             CHECK_EQ_U64(test, core_buf_len(&why), 0);
             CHECK(test, text.len <= SCREENBOOK_TEXT_BYTES);
         }

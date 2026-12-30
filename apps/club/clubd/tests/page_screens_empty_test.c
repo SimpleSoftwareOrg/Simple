@@ -88,7 +88,7 @@ static void t_a_kept_page_without_a_block_to_show_gives_way(ctest_t *test) {
     static const page_screens_look_case kept[] = {{"/", "page02", "Short nights as a list", "There is nothing here"}};
     static const page_screens_look_case fallen[] = {
         {"/", "page02", "Masks and Mirrors", "The stored"},
-        {"/", "page02", "Masks and Mirrors", "This night"},
+        {"/", "page02", "Masks and Mirrors", "Short nights"},
         {"/", "page01", "The stored page \\\"tonight\\\" has no block now that can be shown. The one that comes with it stands here.", "nothing here"},
     };
     CHECK(test, page_screens_start() && empty_block());
