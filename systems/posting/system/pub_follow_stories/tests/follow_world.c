@@ -70,8 +70,8 @@ static void tick(uint32_t clock) {
 }
 
 static uint32_t next_clock(void) {
-    uint32_t next = 0;
-    for (uint32_t clock = 1; clock < FOLLOW_CLOCKS; clock++) {
+    uint32_t next = world.first_clock;
+    for (uint32_t clock = 0; clock < FOLLOW_CLOCKS; clock++) {
         if (world.wake_at_s[clock] < world.wake_at_s[next]) next = clock;
     }
     return next;

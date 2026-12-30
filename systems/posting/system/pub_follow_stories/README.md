@@ -42,13 +42,24 @@ What these two find is counted apart from the first count, because they were wri
 The first twelve rules changed in three points since. `online_twice` counts every message that is online, also one that was wished gone.
 A story is judged at every pause of a minute, not only at its end. Every story of the test starts with a post that is online.
 
-## Faults of today that these stories show
+## How wide, and what it finds
 
-They are reported, not repaired and not excused in the rules. The fixed stories of the test do not meet them.
+The test plays 100 stories of at most 8 moves after the post is online. A drawn card that would change nothing (an answer when no call
+is out, a second hiding) gives its turn to the next useful one. The rights of the channel and the clock that ticks first are drawn too.
 
-1. Withdrawn while a correction is out, and the right to delete is lost before the deletion leaves: the message stays and the alert for
-   it is closed at once by the answer to the correction.
-2. The route names another place while the send is out, then the event is renamed, then the send is done: nobody hears that the message
-   shows the old name.
-3. A correction is out, a person writes a newer text and rejects it, then the event is renamed, then the correction is done: nobody
-   hears that the message shows the old name.
+A larger part of the past repairs needs more stories than a test of every run can pay. `STORY_TELL=1` prints each story as it goes.
+
+## Faults that these stories showed
+
+Repaired on 30 December 2026, each with a test of fixed steps in its module: the alert of a withdrawn message closed itself when the
+right to delete was lost first (`pub_follow`), and a change of the event was not told while a send of a stale or a rejected post was out
+(`drafting`).
+
+Open, each met about once in thousands of stories and not excused in the rules:
+
+1. The first send is out, the route names another place, a person writes a new text, rejects it and withdraws. The answer is "this post
+   was rejected, so there is nothing to withdraw", then the message goes online, and neither `alerts` nor `waiting` names it. Asked again
+   once it is online, the withdrawal works.
+2. The channel can edit and not delete, the event of a message that is online is hidden, a person withdraws, then writes a text and
+   approves it (which takes the withdrawal back), then writes another one and rejects it. The message of the hidden event is online, and
+   neither `alerts` nor `waiting` names it.

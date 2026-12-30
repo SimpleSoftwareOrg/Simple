@@ -87,6 +87,7 @@ typedef struct follow_world {
     follow_text approved;
     uint32_t wake_at_s[FOLLOW_CLOCKS];
     uint32_t last_tick_s[FOLLOW_CLOCKS];
+    uint32_t first_clock;
     uint32_t read_to;
     uint32_t message_count;
     uint32_t call_count;
@@ -128,7 +129,6 @@ void follow_judge_leaving(const follow_call *call);
 void follow_judge_rest(void);
 void follow_judge_pause(void);
 __attribute__((warn_unused_result)) bool follow_is_quiet(void);
-__attribute__((warn_unused_result)) bool follow_is_told(void);
 __attribute__((warn_unused_result)) follow_message *follow_message_of(uint32_t number);
 __attribute__((warn_unused_result)) follow_call *follow_call_out(void);
 __attribute__((warn_unused_result)) follow_call *follow_call_of(const char *pub);

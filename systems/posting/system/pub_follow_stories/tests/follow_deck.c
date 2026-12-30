@@ -1,4 +1,9 @@
+#include <stdbool.h>
+
 #include "systems/posting/system/pub_follow_stories/tests/follow_moves.h"
+#include "systems/posting/system/pub_follow_stories/tests/follow_world.h"
+
+enum { DECK_STRIDE = 37 };
 
 typedef struct follow_part {
     follow_move move;
@@ -43,6 +48,37 @@ follow_move follow_card(uint32_t number) {
         part++;
     }
     return deck[part].move;
+}
+
+static bool changes_the_event(follow_move move) {
+    static const follow_event becomes[] = {FOLLOW_EVENT_CANCELLED, FOLLOW_EVENT_HIDDEN, FOLLOW_EVENT_PUBLISHED, FOLLOW_EVENT_REMOVED};
+    return follow_now()->status != becomes[move - FOLLOW_MOVE_CANCEL];
+}
+
+static bool changes_the_channel(follow_move move) {
+    const follow_world *world = follow_now();
+    const bool may_delete = (world->flags & EDITORIAL_CHAN_CAN_DELETE) != 0;
+    if (move == FOLLOW_MOVE_BY_HAND) return world->is_by_hand == 0;
+    if (move == FOLLOW_MOVE_BACK_TO_API) return world->is_by_hand != 0;
+    if (move == FOLLOW_MOVE_CANNOT_DELETE) return may_delete;
+    if (move == FOLLOW_MOVE_CAN_DELETE) return !may_delete;
+    if (move == FOLLOW_MOVE_OTHER_PLACE) return world->place == 0;
+    if (move == FOLLOW_MOVE_USUAL_PLACE) return world->place != 0;
+    return true;
+}
+
+static bool does_something(follow_move move) {
+    if (move >= FOLLOW_MOVE_ANSWER_DONE && move <= FOLLOW_MOVE_ANSWER_LIMITED) return follow_call_out() != NULL;
+    if (move >= FOLLOW_MOVE_CANCEL && move <= FOLLOW_MOVE_REMOVE) return changes_the_event(move);
+    return changes_the_channel(move);
+}
+
+follow_move follow_useful_card(uint32_t number) {
+    for (uint32_t step = 0; step < FOLLOW_DECK; step++) {
+        const follow_move move = follow_card(number + step * DECK_STRIDE);
+        if (does_something(move)) return move;
+    }
+    return follow_card(number);
 }
 
 const char *follow_move_name(follow_move move) {

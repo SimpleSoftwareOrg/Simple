@@ -74,30 +74,44 @@ static bool answer_names_the_post(void) {
     return (post[0] != '\0' && approval_kit_says(post)) || answer_names_a_message();
 }
 
-bool follow_is_told(void) {
-    ctest_t *test = follow_now()->test;
-    posting_kit_true(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"), __LINE__);
-    if (answer_names_the_post()) return true;
-    posting_kit_true(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"), __LINE__);
-    return answer_names_the_post();
-}
+typedef struct follow_worry {
+    follow_rule rule;
+    const char *how;
+} follow_worry;
 
-static void judge_message(const follow_message *message) {
+static follow_worry worry_of_message(const follow_message *message) {
     const follow_world *world = follow_now();
-    if (world->is_withdrawn != 0) {
-        follow_break(FOLLOW_RULE_UNTOLD_WITHDRAWAL, "a message of a withdrawn post is online and nobody knows");
-    } else if (world->status == FOLLOW_EVENT_HIDDEN) {
-        follow_break(FOLLOW_RULE_UNTOLD_HIDING, "a message of a hidden event is online and nobody knows");
-    } else if (world->status == FOLLOW_EVENT_PUBLISHED && message->shows.night != world->nights && world->declined != world->nights) {
-        follow_break(FOLLOW_RULE_UNTOLD_CHANGE, "a message shows an old event and nobody knows");
+    if (world->is_withdrawn != 0) return (follow_worry){FOLLOW_RULE_UNTOLD_WITHDRAWAL, "a message of a withdrawn post is online and nobody knows"};
+    if (world->status == FOLLOW_EVENT_HIDDEN) return (follow_worry){FOLLOW_RULE_UNTOLD_HIDING, "a message of a hidden event is online and nobody knows"};
+    if (world->status == FOLLOW_EVENT_PUBLISHED && message->shows.night != world->nights && world->declined != world->nights) {
+        return (follow_worry){FOLLOW_RULE_UNTOLD_CHANGE, "a message shows an old event and nobody knows"};
     }
+    return (follow_worry){FOLLOW_RULE_NONE, NULL};
 }
 
-static void judge_newest(const follow_message *newest) {
+static follow_worry worry_of_newest(const follow_message *newest) {
     const follow_world *world = follow_now();
-    if (world->has_approval == 0 || world->is_withdrawn != 0 || world->approved.place != world->place || world->status != FOLLOW_EVENT_PUBLISHED) return;
-    if (newest != NULL && follow_same_text(&newest->shows, &world->approved)) return;
-    follow_break(FOLLOW_RULE_APPROVED_BUT_OLD, "an approved text is not online and nobody knows");
+    const bool is_wanted = world->has_approval != 0 && world->is_withdrawn == 0 && world->approved.place == world->place;
+    if (!is_wanted || world->status != FOLLOW_EVENT_PUBLISHED) return (follow_worry){FOLLOW_RULE_NONE, NULL};
+    if (newest != NULL && follow_same_text(&newest->shows, &world->approved)) return (follow_worry){FOLLOW_RULE_NONE, NULL};
+    return (follow_worry){FOLLOW_RULE_APPROVED_BUT_OLD, "an approved text is not online and nobody knows"};
+}
+
+static follow_worry worry_of_world(void) {
+    const follow_world *world = follow_now();
+    const follow_message *newest = NULL;
+    follow_worry worry = {FOLLOW_RULE_NONE, NULL};
+    uint32_t online = 0;
+    for (uint32_t index = 0; index < world->message_count; index++) {
+        const follow_message *message = &world->messages[index];
+        if (message->is_online != 0 || message->has_vanished != 0) newest = message;
+        if (message->is_online == 0) continue;
+        online++;
+        if (worry.rule == FOLLOW_RULE_NONE) worry = worry_of_message(message);
+    }
+    if (worry.rule != FOLLOW_RULE_NONE) return worry;
+    if (online > 1u) return (follow_worry){FOLLOW_RULE_ONLINE_TWICE, "two messages of a post are online and nobody knows"};
+    return worry_of_newest(newest);
 }
 
 static bool is_known_gone(uint32_t number) {
@@ -111,13 +125,22 @@ static bool is_known_gone(uint32_t number) {
     return true;
 }
 
-static void judge_rows(uint16_t tool) {
+static bool any_is_known_gone(void) {
+    const follow_world *world = follow_now();
+    for (uint32_t index = 0; index < world->call_count; index++) {
+        if (is_known_gone(world->calls[index].number)) return true;
+    }
+    return false;
+}
+
+static bool is_told_by(uint16_t tool) {
     const follow_world *world = follow_now();
     posting_kit_true(world->test, approval_kit_tool(world->test, tool, "{}"), __LINE__);
     for (uint32_t index = 0; index < world->call_count; index++) {
         const follow_call *call = &world->calls[index];
         if (is_known_gone(call->number) && approval_kit_says(call->pub)) follow_break(FOLLOW_RULE_ASKED_FOR_NOTHING, "a row asks for a message that is gone");
     }
+    return answer_names_the_post();
 }
 
 static void judge_taken_down(void) {
@@ -132,21 +155,15 @@ static void judge_taken_down(void) {
 
 void follow_judge_rest(void) {
     const follow_world *world = follow_now();
-    const follow_message *newest = NULL;
-    uint32_t online = 0;
+    const bool is_gone = any_is_known_gone();
+    const follow_worry worry = worry_of_world();
+    bool is_told;
     if (world->broken != FOLLOW_RULE_NONE) return;
     judge_taken_down();
-    judge_rows(POSTING_TOOL_ALERTS);
-    judge_rows(POSTING_TOOL_WAITING);
-    if (world->broken != FOLLOW_RULE_NONE || follow_is_told()) return;
-    for (uint32_t index = 0; index < world->message_count; index++) {
-        if (world->messages[index].is_online != 0 || world->messages[index].has_vanished != 0) newest = &world->messages[index];
-        if (world->messages[index].is_online == 0) continue;
-        online++;
-        judge_message(newest);
-    }
-    if (online > 1u) follow_break(FOLLOW_RULE_ONLINE_TWICE, "two messages of a post are online and nobody knows");
-    judge_newest(newest);
+    if (!is_gone && worry.rule == FOLLOW_RULE_NONE) return;
+    is_told = is_told_by(POSTING_TOOL_ALERTS);
+    if (is_gone || !is_told) is_told = is_told_by(POSTING_TOOL_WAITING) || is_told;
+    if (!is_told && worry.rule != FOLLOW_RULE_NONE) follow_break(worry.rule, worry.how);
 }
 
 void follow_judge_pause(void) {
