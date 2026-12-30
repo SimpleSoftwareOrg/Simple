@@ -11,11 +11,12 @@ enum { BOXRUN_STREAMS = 3, BOXRUN_ANSWER = 3, BOXRUN_HEARING = 4, BOXRUN_FIRST_F
 extern char **environ;
 
 static const pproc_sys_t *const boxrun_sys = &pproc_sys_libc;
+static void *(*const volatile wipe_with)(void *, int, size_t) = memset;
 
 void boxrun_forget_environment(void) {
     static char *none[] = {NULL};
     for (char **entry = environ; entry != NULL && *entry != NULL; entry++) {
-        (void)memset(*entry, 0, strlen(*entry));
+        (void)wipe_with(*entry, 0, strlen(*entry));
     }
     environ = none;
 }

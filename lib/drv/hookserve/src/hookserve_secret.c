@@ -17,7 +17,7 @@ static core_str_t hookserve_token_name(const hookserve_config *config, uint8_t p
     return (core_str_t){NULL, 0};
 }
 
-static void hookserve_wipe_key(hookserve *driver) {
+void hookserve_wipe_key(hookserve *driver) {
     volatile unsigned char *bytes = driver->key_bytes;
     for (size_t index = 0; index < sizeof driver->key_bytes; index++) bytes[index] = 0;
 }

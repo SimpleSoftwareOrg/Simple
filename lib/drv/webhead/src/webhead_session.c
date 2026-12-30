@@ -96,7 +96,7 @@ uint16_t webhead_sessions_status(const webhead_fields *fields, const webhead_sig
     } else {
         status = has_token ? 0 : WEBHEAD_UNAUTHORIZED;
     }
-    if (signer->scratch != NULL) memset(signer->scratch, 0, signer->scratch_cap);
+    if (signer->scratch != NULL) webhead_zero(signer->scratch, signer->scratch_cap);
     if (status != 0) forgotten(person);
     return status;
 }
