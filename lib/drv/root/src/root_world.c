@@ -34,7 +34,7 @@ typedef struct root_production {
     plis_t pages_listener;
     root_flock lock;
     root_httpsx transport;
-    char program[ROOT_DIGITS];
+    root_digest program;
 } root_production;
 
 static const char OWN_FILE[] = "/proc/self/exe";
@@ -142,11 +142,13 @@ static void production_files(root_production *self) {
     self->timed_sys = posix_fs_sys_libc;
     self->timed_sys.fsync = fsync_timed;
     self->timed_sys.write = write_counted;
-    self->world.times = (root_times_ports){.clock = &self->clock, .folder = &self->times, .system = &posix_fs_sys_libc, .watched = &self->watched};
+    self->world.times = (root_times_ports){.clock = &self->clock, .folder = &self->times, .system = &posix_fs_sys_libc, .watched = &self->watched,
+                                             .program = &self->program, .read_on = root_digest_read_on};
 }
 
 static bool production_init(root_production *self) {
     root_world *world = &self->world;
+    root_digest_open(&self->program, OWN_FILE);
     if (!posix_clock_init_real(&self->clock) || !production_listeners(self)) return false;
     production_files(self);
     world->context = self;
@@ -171,8 +173,4 @@ const root_world *root_world_real(void) {
         return NULL;
     }
     return &production.world;
-}
-
-void root_world_name_program(void) {
-    production.world.times.program = root_file_digest(OWN_FILE, production.program);
 }

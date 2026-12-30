@@ -133,6 +133,11 @@ void timesums_live(timesums *sums, const timelife *row) {
     if (day != NULL && row->log_bytes > day->log_bytes) day->log_bytes = row->log_bytes;
     if (row->kind == TIMELIFE_START) begin_again(life, row);
     if (row->kind == TIMELIFE_STOP) life->stopped_us = row->began_us;
-    if (row->kind != TIMELIFE_STOP) life->row = *row;
+    if (row->kind == TIMELIFE_VERSION) {
+        memcpy(life->row.host, row->host, sizeof life->row.host);
+        memcpy(life->row.application, row->application, sizeof life->row.application);
+    } else if (row->kind != TIMELIFE_STOP) {
+        life->row = *row;
+    }
     seen(sums, row->began_us);
 }

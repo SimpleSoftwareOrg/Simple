@@ -26,6 +26,14 @@ static int64_t read_clock(void *context, int clock_id, int64_t *sec, int64_t *ns
     return 0;
 }
 
+static bool program_known;
+
+static bool program_read(void *program, core_str_t *digits) {
+    const bool *known = program;
+    *digits = *known ? core_str_from_cstr(PROGRAM) : (core_str_t){NULL, 0};
+    return *known;
+}
+
 static const posix_clock_sys_t CLOCK = {.gettime = read_clock};
 
 static bool log_laid(void) {
@@ -39,7 +47,8 @@ static bool switched(root_times_switch how, timelife *life) {
     const reqtime_config config = {.clock = &clock, .files = &folder};
     const root_crew crew = {.world = &world, .memory = &memory, .program = "demo"};
     if (!posix_clock_init(&clock, &CLOCK, NULL) || !reqtime_init(&memory.times.times, &config)) return false;
-    world.times.program = core_str_from_cstr(PROGRAM);
+    world.times.program = &program_known;
+    world.times.read_on = program_read;
     if (!log_laid()) return false;
     memory.hosting = (evhost_config){.codes = &NEW_CODE, .code_count = 1};
     memory.times.running = true;
@@ -52,6 +61,7 @@ static bool switched(root_times_switch how, timelife *life) {
 
 static void t_an_exchange_leaves_a_row_with_both_applications(ctest_t *test) {
     timelife life;
+    program_known = true;
     CHECK(test, switched((root_times_switch){.before = &BEFORE, .waited_ms = WAITED_MS}, &life));
     CHECK(test, life.kind == TIMELIFE_SWITCH && life.ended == TIMEROW_WHOLE && life.log_bytes == LOG_BYTES);
     CHECK_EQ_U64(test, life.whole_us, 9000);
@@ -62,9 +72,22 @@ static void t_an_exchange_leaves_a_row_with_both_applications(ctest_t *test) {
 
 static void t_the_way_back_and_a_linked_application_are_told(ctest_t *test) {
     timelife life;
+    program_known = true;
     CHECK(test, switched((root_times_switch){.before = &LINKED, .waited_ms = UINT32_MAX, .came_back = true}, &life));
     CHECK(test, life.ended == TIMEROW_CUT && life.whole_us == UINT32_MAX);
     CHECK_EQ_MEM(test, life.before, sizeof life.before, "0123456789ab", 12);
+}
+
+static void t_a_program_that_is_not_read_yet_is_named_later(ctest_t *test) {
+    static const char UNKNOWN[TIMELIFE_DIGITS];
+    timelife life;
+    program_known = false;
+    CHECK(test, switched((root_times_switch){.before = &BEFORE}, &life) && !memory.times.versioned);
+    CHECK_EQ_MEM(test, life.host, sizeof life.host, UNKNOWN, sizeof UNKNOWN);
+    CHECK_EQ_MEM(test, life.application, sizeof life.application, "ab0000000000", 12);
+    program_known = true;
+    CHECK(test, switched((root_times_switch){.before = &BEFORE}, &life) && memory.times.versioned);
+    CHECK_EQ_MEM(test, life.host, sizeof life.host, PROGRAM, sizeof life.host);
 }
 
 static void t_nothing_is_written_when_no_times_are_kept(ctest_t *test) {
@@ -80,4 +103,5 @@ static void t_nothing_is_written_when_no_times_are_kept(ctest_t *test) {
 CTEST_SUITE("roottimes_switch",
             {"an_exchange_leaves_a_row_with_both_applications", t_an_exchange_leaves_a_row_with_both_applications},
             {"the_way_back_and_a_linked_application_are_told", t_the_way_back_and_a_linked_application_are_told},
+            {"a_program_that_is_not_read_yet_is_named_later", t_a_program_that_is_not_read_yet_is_named_later},
             {"nothing_is_written_when_no_times_are_kept", t_nothing_is_written_when_no_times_are_kept})

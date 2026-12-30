@@ -11,8 +11,12 @@ static const char USAGE[] = "--app-dir FOLDER is missing, usage: serve --app-dir
 
 static rootload_next next_one;
 
-static int32_t refuse(const char *program, const char *sentence, int32_t code) {
+static void complain(const char *program, const char *sentence) {
     rootload_tell_refusal(program, (core_str_t){NULL, 0}, sentence);
+}
+
+static int32_t refuse(const char *program, const char *sentence, int32_t code) {
+    complain(program, sentence);
     return code;
 }
 
@@ -21,8 +25,8 @@ static bool memory_closed(void) {
 }
 
 static void close_memory(const char *program) {
-    if (!pown_open()) (void)refuse(program, "the program cannot look at its own memory, an application that was exchanged will stay loaded", ROOT_EXIT_FAILED);
-    if (!memory_closed()) (void)refuse(program, "the system can still write this server's memory to a core file", ROOT_EXIT_FAILED);
+    if (!pown_open()) complain(program, "the program cannot look at its own memory, an application that was exchanged will stay loaded");
+    if (!memory_closed()) complain(program, "the system can still write this server's memory to a core file");
 }
 
 static const char *take_folder(int32_t *count, char **words) {
