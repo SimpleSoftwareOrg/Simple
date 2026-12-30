@@ -57,6 +57,10 @@ static const char *load_answer(const root_words *given) {
     return rootload_answer_load(&next_one, &data);
 }
 
+static int32_t first_refused(const rootload_next *next) {
+    return next->files[next->running].may_pass ? ROOT_EXIT_AGAIN : ROOT_EXIT_FAILED;
+}
+
 int32_t rootload_main(const rootload_host *host, int32_t count, char **words) {
     const rootswap_port port = rootload_next_port(&next_one);
     const char *refusal;
@@ -68,8 +72,9 @@ int32_t rootload_main(const rootload_host *host, int32_t count, char **words) {
     if (next_one.place.folder == NULL) return refuse(host->program, USAGE, ROOT_EXIT_USAGE);
     given = (root_words){.count = count, .words = words};
     refusal = load_answer(&given);
-    if (refusal == NULL) refusal = rootload_first(&next_one);
     if (refusal != NULL) return refuse(host->program, refusal, ROOT_EXIT_FAILED);
+    refusal = rootload_first(&next_one);
+    if (refusal != NULL) return refuse(host->program, refusal, first_refused(&next_one));
     rootload_tell_loaded(host->program, &next_one.files[next_one.running]);
     return rootswap_main(&next_one.seats[next_one.running].config, &port, &given);
 }

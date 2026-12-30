@@ -6,7 +6,7 @@
 #include <stdint.h>
 
 #include "apps/club/clubd/press/clubd_press.h"
-#include "lib/drv/rootsetup/rootsetup.h"
+#include "lib/drv/rootsetup/rootclubpage.h"
 
 enum { CLUBD_CLUB_WIDE_BYTES = 2513, CLUBD_BLOCKS_WIDEST = 1440 };
 
