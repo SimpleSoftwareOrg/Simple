@@ -3,8 +3,9 @@
 A program of this kind holds the drivers, the runtime and all memory. The application (systems, wiring, tables, screens) is one shared
 object that shows one symbol, `simple_application` (`lib/drv/rootapp/rootapp_export.h`).
 
-`rootload_main(host, count, words)` takes `--app-dir FOLDER` out of the words, loads the ordered application, seats it in `host->room` and
-goes on with `root_main` and the other words. When it cannot, it says one sentence on standard error and ends with 1, or with 2 without a folder.
+`rootload_main(host, count, words)` takes `--app-dir FOLDER` out of the words, loads an application, seats it in one of the two `host->rooms` and
+goes on with `rootswap_main` and the other words. When it cannot, it says one sentence on standard error and ends with 1, or with 2 without a folder.
+While it runs it reads the order once a second and exchanges the application (`lib/drv/rootswap`).
 
 ## The order
 
@@ -17,6 +18,27 @@ digest <64 small hex digits>
 ```
 
 The number is 1 or more, without zeros in front. To write one: put `<digest>.so` there, write `order.new`, rename it to `order`.
+
+Leave the files of the applications before in FOLDER: a start and a way back need them.
+
+## The answer
+
+The program keeps the file `application` in the data directory (`lib/drv/rootanswer`). `running` is the application that a start takes. A new one is written there after it
+has served for 60 seconds; the very first one at once, since there is none to go back to.
+
+- An order with a number that was answered is not looked at again. To try the same file again, order it under a higher number.
+- `tries` is written before anybody waits. If the program ends before the 60 seconds are over, the next start takes `running` and tries the order once more. After the second
+  end the order is refused, so a bad application cannot keep a program down.
+- Within the 60 seconds other orders wait. Only the way back, an order for what `running` names, is taken at once, also while the new application is not ready yet.
+- If the file of `running` is gone or does not fit this program any more, the start takes the order.
+
+Every system gets a version record with the digest of the file, so the event file says which application wrote what.
+
+## When a file is unloaded
+
+After an exchange, or a refusal, the room of the one that left goes back to the kernel (`host->pages`) and `lib/io/posix_own` looks through all memory of the program for an
+address inside its file. Only when there is none the file is closed. Otherwise it stays loaded, one line says where the address was, and further orders are refused until a later search
+finds nothing or the program starts again. The search is made about a second after the exchange, in one piece.
 
 ## Who may order
 
