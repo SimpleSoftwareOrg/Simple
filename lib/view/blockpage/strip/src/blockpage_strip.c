@@ -156,7 +156,7 @@ static void strip_changes(core_buf_t *out, uint32_t changes, uint32_t wide) {
     if (changes > 0) core_buf_put_u64(&count, changes);
     core_buf_put_str(&count, core_str_from_cstr(changes == 0 ? "What changes" : changes == 1 ? " change" : " changes"));
     frame_put(out, strip_what, strip_none);
-    if (wide < STRIP_LONG_COUNT_FROM) frame_put(out, ",'variant':'caption'", strip_none);
+    if (wide < STRIP_LONG_COUNT_FROM) frame_put(out, ",'variant':'caption','juiTone':'accent'", strip_none);
     frame_put(out, strip_count, core_buf_str(&count));
 }
 

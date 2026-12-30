@@ -113,7 +113,7 @@ above stays as it is, byte for byte (`page_blocks_same_test`). Any other word is
   What changed is worked out by `lib/view/screendiff` from the tried document and what stands now, never from the reason; what differs is marked with a word
   behind the title of a block and with a dot in the menu. Discard and Keep are presses (`screens.drop`, `screens.keep`), each asked once; Keep is missing when
   somebody has changed the same document since. Only an answer ends the mode: when the try was kept or dropped, the head line has `ended` with the words, and
-  the script takes the word out of all its addresses. A failed request ends nothing. Everybody else gets the page that stands, with `ended` and without a strip.
+  the script takes the word out of all its addresses. What was done stays to read until it is closed or another page is opened. A failed request ends nothing. Everybody else gets the page that stands, with `ended` and without a strip.
 - **Rights stand outside the documents.** The need written in a document hides more, never less: each read, and the class of each column a document shows, is
   judged for the person at each look, for built-in, kept and tried documents alike.
 - **Fresh without a reload**: the script asks `/look?mark` every 10 seconds; the answer is the number of the newest change of the screens, for owners

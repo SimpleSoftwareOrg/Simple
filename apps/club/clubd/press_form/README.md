@@ -28,7 +28,7 @@ cannot be read, no question opens. Rights whose area is not in use (`may_area.ar
 sets it; a call over MCP has the number of its socket and no argument for it (`page_press_keep_test`). No document can place this button: it is not
 in `club_presses`.
 
-`screens.drop` throws away a try that waits, never an earlier version: the look finds no try behind any other number. No document can place it either.
+The question about a try names the page or the block by its title, not by the number that was pressed. `screens.drop` throws away a try that waits, never an earlier version: the look finds no try behind any other number. No document can place it either.
 
 `press_form_tell` (target `:tell`, not in the program) writes an action with its fields as JSON, for a guide.
 `page_press_form_test` sends a form that exists only as a document

@@ -83,7 +83,8 @@ limit. One line at the end says so: "This page is too full to show everything. L
 `strip` (`strip/blockpage_strip.h`) says that the page is looked at in a try. It is a state of the whole page, not a block: a `Card` with `juiTone`
 `warning` (`_try`), directly above the bar on a phone and at the top of a wide page, outside of what scrolls. Its first words say which side is shown,
 `before` and `after` are one choice (`_go` with `turn`, so the page script changes the page in its place), `may_drop` and `may_keep` are the two deeds,
-and `_try__what` opens `_try__list`: `lines`, then the reason. More than six lines get the room that is left and scroll. `says` and `ways` stand on a page
+and `_try__what` opens `_try__list`: `lines`, then the reason. The list stands in the same frame: above the first
+row on a phone, below the row on a wide page. The page script gives the frame two thirds of the height when it would be higher, and `lines` scroll. `says` and `ways` stand on a page
 where nothing differs, `warns` above the deeds. Three layouts: one row from 600, two rows from 380, below that each group has a row of its own. `/try/open`
 and `/try/all` are the page script's: on a low screen the second hides all but the first row. A `mark` of an entry of the menu is a dot at the place of
 the count, and ", changed" in its spoken name. Without a strip not one byte of the page is another one.
