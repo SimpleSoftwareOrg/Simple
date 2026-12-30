@@ -103,9 +103,14 @@ static void switches(rootplan *plan, const rootplan_ended *how) {
     rootplan_state(plan, ROOTANSWER_KEPT, how->sentence);
 }
 
+static void waits_for_a_start(rootplan *plan, const char *sentence) {
+    if (plan->book == ROOTPLAN_IN_ANSWER && plan->answer.tries > 0) plan->answer.tries--;
+    rootplan_state(plan, ROOTANSWER_WAITS, sentence);
+}
+
 void rootplan_ends(rootplan *plan, const rootplan_ended *how) {
     const bool waits = how->end == ROOTPLAN_AT_START && !rootplan_same(how->digest, plan->answer.running);
     if (how->end == ROOTPLAN_SWITCHED) switches(plan, how);
-    else if (waits) rootplan_state(plan, ROOTANSWER_WAITS, how->sentence);
+    else if (waits) waits_for_a_start(plan, how->sentence);
     else rootplan_state(plan, how->end == ROOTPLAN_CAME_BACK ? ROOTANSWER_KEPT : ROOTANSWER_REFUSED, how->sentence);
 }
