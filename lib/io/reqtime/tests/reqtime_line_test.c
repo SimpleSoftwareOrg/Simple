@@ -174,7 +174,7 @@ static void t_the_fault_of_the_caller_is_no_failure(ctest_t *test) {
         CHECK_EQ_U64(test, failed_with(test, words[index], false), 0);
         CHECK_EQ_U64(test, failed_with(test, words[index], true), 0);
     }
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static void t_our_own_fault_and_words_nobody_knows_are_failures(ctest_t *test) {
@@ -188,7 +188,7 @@ static void t_our_own_fault_and_words_nobody_knows_are_failures(ctest_t *test) {
         CHECK_EQ_U64(test, failed_with(test, words[index], false), 1);
         CHECK_EQ_U64(test, failed_with(test, words[index], true), 1);
     }
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static void t_a_tool_that_speaks_of_an_error_and_goes_on_did_not_fail(ctest_t *test) {
