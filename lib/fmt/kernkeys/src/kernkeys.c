@@ -6,6 +6,8 @@
 
 #include "lib/base/core/parse.h"
 
+enum { KERNKEYS_SHORTEST_FIELD = sizeof " 0" - 1 };
+
 static bool kernkeys_whole(core_str_t text) {
     return text.ptr != NULL && text.len > 0u && text.ptr[text.len - 1u] == '\n';
 }
@@ -60,7 +62,7 @@ static core_str_t kernkeys_without_unit(core_str_t field) {
 
 bool kernkeys_find(core_str_t text, core_str_t key, uint64_t *value) {
     core_str_t field;
-    if (!kernkeys_named_line(text, key, &field) || field.len <= 1u) {
+    if (!kernkeys_named_line(text, key, &field) || field.len < KERNKEYS_SHORTEST_FIELD) {
         return false;
     }
     if (field.ptr[0] == ' ') {

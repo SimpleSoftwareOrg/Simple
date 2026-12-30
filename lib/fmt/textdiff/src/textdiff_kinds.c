@@ -41,12 +41,12 @@ static void merge(const textdiff *diff, const sort_run *run) {
 static const uint32_t *sort(textdiff *diff, uint32_t count) {
     uint32_t *from = diff->order;
     uint32_t *into = diff->spare;
-    for (uint32_t width = 1; width < count; width <<= 1u) {
+    for (uint32_t width = 1; width < count; width *= 2u) {
         uint32_t *swapped = from;
-        for (uint32_t start = 0; start < count; start += width + width) {
+        for (uint32_t start = 0; start < count; start += 2u * width) {
             sort_run run = {.from = from, .into = into, .start = start};
             run.middle = textdiff_smaller(start + width, count);
-            run.end = textdiff_smaller(start + (width + width), count);
+            run.end = textdiff_smaller(start + 2u * width, count);
             merge(diff, &run);
         }
         from = into;

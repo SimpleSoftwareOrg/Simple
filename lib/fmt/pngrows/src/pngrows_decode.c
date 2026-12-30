@@ -40,7 +40,7 @@ static uint32_t pngrows_predictor(uint32_t filter, uint32_t left, uint32_t upper
         return upper;
     }
     if (filter == PNGROWS_FILTER_AVERAGE) {
-        return (left + upper) >> 1;
+        return (left + upper) / 2u;
     }
     return pngrows_paeth(left, upper, upper_left);
 }

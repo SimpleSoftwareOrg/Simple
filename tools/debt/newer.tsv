@@ -3696,7 +3696,15 @@
 1	9	magic-literal	//lib/edge/runmeter:runmeter	lib/edge/runmeter/src/runmeter_money.c		{}
 1	32	magic-literal	//lib/edge/sessioncheck:sessioncheck	lib/edge/sessioncheck/src/sessioncheck_wipe.c		{}
 4	2	magic-literal	//lib/edge/usemark:usemark	lib/edge/usemark/src/usemark_ticket.c		{}
+1	2	magic-literal	//lib/fmt/buildask:buildask	lib/fmt/buildask/src/buildask_judge.c		{}
+1	2	magic-literal	//lib/fmt/buildask:buildask	lib/fmt/buildask/src/buildask_question.c		{}
+2	2	magic-literal	//lib/fmt/jpegwrite:jpegwrite	lib/fmt/jpegwrite/src/jpegwrite_dct.c		{}
 1	2	magic-literal	//lib/fmt/pagetree:pagetree	lib/fmt/pagetree/src/pagetree_cover.c		{}
+1	2	magic-literal	//lib/fmt/pngrows:pngrows	lib/fmt/pngrows/src/pngrows_decode.c		{}
+1	2	magic-literal	//lib/fmt/textdiff:textdiff	lib/fmt/textdiff/src/textdiff_hunk.c		{}
+3	2	magic-literal	//lib/fmt/textdiff:textdiff	lib/fmt/textdiff/src/textdiff_kinds.c		{}
+3	2	magic-literal	//lib/fmt/textdiff:textdiff	lib/fmt/textdiff/src/textdiff_walk.c		{}
+4	2	magic-literal	//lib/fmt/treepack:treepack	lib/fmt/treepack/src/treepack_missing.c		{}
 1	2	magic-literal	//lib/io/es256:es256	lib/io/es256/src/es256_heap.c		{}
 1	3	magic-literal	//lib/io/gitrun:gitrun	lib/io/gitrun/src/gitrun_make.c		{}
 10	127	magic-literal	//lib/io/gitrun:gitrun	lib/io/gitrun/src/gitrun_words.c		{}

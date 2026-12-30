@@ -106,7 +106,7 @@ static int32_t jpegwrite_i32_from_small_u64(uint64_t value) {
         if ((value & ((uint64_t)1u << bit)) != 0u) {
             result += step;
         }
-        step += step;
+        step *= 2;
     }
     return result;
 }
@@ -114,7 +114,7 @@ static int32_t jpegwrite_i32_from_small_u64(uint64_t value) {
 static int32_t jpegwrite_round_div(int64_t numerator, int64_t divisor) {
     uint64_t abs_num = (numerator >= 0) ? (uint64_t)numerator : (0u - (uint64_t)numerator);
     uint64_t abs_div = (uint64_t)divisor;
-    uint64_t quot = (abs_num + (abs_div >> 1)) / abs_div;
+    uint64_t quot = (abs_num + (abs_div / 2u)) / abs_div;
     uint64_t limit = (numerator >= 0) ? JPEGWRITE_COEFFICIENT_MAX : JPEGWRITE_COEFFICIENT_NEGATIVE_MAX;
     if (quot > limit) {
         quot = limit;

@@ -1,5 +1,7 @@
 #include "lib/fmt/deskplan/address/deskaddress.h"
 
+enum { DESKADDRESS_SHORTEST_PATH = sizeof "/a" - 1 };
+
 static bool deskaddress_is_path_byte(unsigned char byte) {
     if ((byte >= 'a' && byte <= 'z') || (byte >= 'A' && byte <= 'Z') || (byte >= '0' && byte <= '9')) {
         return true;
@@ -35,7 +37,7 @@ static bool deskaddress_segments_valid(core_str_t path, size_t *bad_at) {
 
 bool deskaddress_path(core_str_t path, size_t *bad_at) {
     *bad_at = 0;
-    if (path.len <= 1u || path.ptr == NULL || path.ptr[0] != '/') {
+    if (path.len < DESKADDRESS_SHORTEST_PATH || path.ptr == NULL || path.ptr[0] != '/') {
         return false;
     }
     return deskaddress_segments_valid(path, bad_at);

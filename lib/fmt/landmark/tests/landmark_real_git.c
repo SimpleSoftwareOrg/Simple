@@ -11,7 +11,8 @@ enum {
     FIRST_VERSION = 2,
     SECOND_CHANGE = 61,
     TAKEN_BACK = 398,
-    BOTH = 2
+    CHANGES = 2,
+    BREAKS = 2
 };
 
 static landmark_mark mark;
@@ -33,10 +34,10 @@ static void fill_figures(void) {
 }
 
 static core_str_t fill_full_case(void) {
-    mark.change_count = BOTH;
+    mark.change_count = CHANGES;
     mark.changes[1] = (landmark_change){SECOND_CHANGE, 1u};
     mark.takes_back = TAKEN_BACK;
-    mark.break_count = BOTH;
+    mark.break_count = BREAKS;
     mark.breaks[0] = core_str_from_cstr("lib/fmt/alpha");
     mark.breaks[1] = core_str_from_cstr("tools/beta");
     return core_str_from_cstr("add parser\n\nSigned-off-by: Alice <alice@example.invalid>");
