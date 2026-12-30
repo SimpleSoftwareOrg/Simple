@@ -18,6 +18,7 @@ c_library(
     srcs = ["tests/supply_keep_kit.c"],
     headers = ["tests/supply_keep_kit.h"],
     exported_deps = [":supply_keep"],
+    visibility = ["//systems/trade/supply/..."],
 )
 
 c_test(
@@ -29,6 +30,12 @@ c_test(
 c_test(
     name = "supply_keep_same_test",
     srcs = ["tests/supply_keep_same_test.c"],
+    deps = [":kit"],
+)
+
+c_test(
+    name = "supply_keep_left_test",
+    srcs = ["tests/supply_keep_left_test.c"],
     deps = [":kit"],
 )
 

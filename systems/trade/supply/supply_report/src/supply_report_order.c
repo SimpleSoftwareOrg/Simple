@@ -69,7 +69,7 @@ static void put_line(rows *builder, const supply_article *article, const supply_
     supply_report_unit(builder, article->unit, item->amount_milli);
     rows_literal(builder, " drained, ");
     if (pack->price == NULL) {
-        rows_literal(builder, pack->left ? "its price of the last night is no longer kept\n" : "no price on or before the last night\n");
+        rows_literal(builder, pack->left ? "price no longer kept\n" : "no price on or before the last night\n");
         return;
     }
     supply_report_money(builder, pack->net_cents);
