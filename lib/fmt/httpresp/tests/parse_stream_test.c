@@ -87,7 +87,7 @@ static uint64_t stream_body(ctest_t *t, const stream_spec_t *spec, int *saw_end)
             return got;
         }
         if (ev.kind == HTTP_EV_BODY) {
-            bad = bad || check_pattern_data(ev.data, &got);
+            bad = check_pattern_data(ev.data, &got) || bad;
         } else if (ev.kind == HTTP_EV_END) {
             *saw_end = 1;
             break;
@@ -98,6 +98,7 @@ static uint64_t stream_body(ctest_t *t, const stream_spec_t *spec, int *saw_end)
             in = next_pattern_slice(&fed, spec->total, spec->step);
         }
     }
+    CHECK(t, guard < 8000000u);
     CHECK(t, !bad);
     return got;
 }

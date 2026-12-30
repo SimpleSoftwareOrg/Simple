@@ -275,7 +275,8 @@ static void check_raw_status(ctest_t *t, core_str_t *in) {
         CHECK_EQ_I64(t, g_ev.minor, 1);
         CHECK(t, is(g_ev.reason, "OK"));
         CHECK_EQ_U64(t, g_ev.name.len + g_ev.value.len + g_ev.data.len, 0);
-        CHECK_EQ_U64(t, g_ev.framing + g_ev.content_length, 0);
+        CHECK_EQ_I64(t, g_ev.framing, 0);
+        CHECK_EQ_U64(t, g_ev.content_length, 0);
     }
 }
 
