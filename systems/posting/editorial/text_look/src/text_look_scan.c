@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/fmt/jutf8/jutf8.h"
 #include "systems/posting/editorial/text_rules/text_rules.h"
 
@@ -28,7 +29,7 @@ bool text_look_is_horiz_space(const uint8_t *bytes, size_t width, uint32_t point
 }
 bool text_look_is_unseen(const uint8_t *bytes, size_t len, size_t pos, size_t width) {
     static const uint8_t braille[] = {0xE2u, 0xA0u, 0x80u};
-    if (width == 1u) return bytes[pos] < 0x20u || bytes[pos] == 0x7Fu;
+    if (width == 1u) return core_ascii_control(bytes[pos]);
     if (width == sizeof braille && memcmp(bytes + pos, braille, sizeof braille) == 0) return true;
     return json_utf8_hidden(bytes + pos, width) && !json_utf8_in_emoji(bytes, len, pos);
 }
@@ -36,7 +37,7 @@ size_t text_look_decode(const uint8_t *bytes, size_t len, size_t pos, uint32_t *
     return text_rules_utf8_next((text_rules_span){bytes, len}, pos, point);
 }
 size_t text_look_prev_width(const uint8_t *bytes, size_t cur) {
-    size_t max_back = cur < 4u ? cur : 4u;
+    size_t max_back = cur < UTF8_MAX_LENGTH ? cur : UTF8_MAX_LENGTH;
     for (size_t back = 1u; back <= max_back; back++) {
         if (json_utf8_seq_len(bytes + (cur - back), back) == back) return back;
     }

@@ -15,6 +15,8 @@ enum {
     SHRUN_VARIABLES = 64,
     SHRUN_VALUES = 65536,
     SHRUN_CHANGES = 512,
+    SHRUN_MADE_ROWS = SHRUN_CHANGES * 2,
+    SHRUN_CHANNELS = 2,
     SHRUN_NOTES = 16,
     SHRUN_FOLDERS = 64,
     SHRUN_TURNS = 10000,
@@ -132,7 +134,7 @@ typedef struct shrun_frame {
     uint16_t node;
     uint16_t at;
     uint8_t input_of;
-    int8_t sinks[2];
+    int8_t sinks[SHRUN_CHANNELS];
     uint8_t captures;
     uint8_t mark;
     uint8_t old_mark;
@@ -199,11 +201,11 @@ struct shrun {
     treerows_overlay overlay;
     size_t made_count;
     bool defer_drop;
-    shrun_made made[SHRUN_CHANGES * 2];
+    shrun_made made[SHRUN_MADE_ROWS];
     size_t made_bytes;
     char contents[SHRUN_MADE];
-    char chunk[2][SHRUN_CHUNK];
-    shrun_text spoken[2];
+    char chunk[SHRUN_CHANNELS][SHRUN_CHUNK];
+    shrun_text spoken[SHRUN_CHANNELS];
     size_t low;
     size_t high;
     char pool[SHRUN_POOL];

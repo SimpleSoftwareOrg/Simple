@@ -3,7 +3,7 @@
 # every selected package is in exactly one job of each mode and every fuzz smoke in exactly one job, for random selections (ROUNDS of them,
 # 12), the whole tree, a table of times that is missing, broken or foreign, one giant package, and the smallest number of jobs; no run has more
 # jobs than MOST. How timings.sh and timings-join.sh count a package that was cut. And that test.sh, with a stand-in Buck2, builds everything but
-# the test runs first, and says so when it cannot. The packages are those of the repository; the
+# the test runs first, and says so when it cannot. And that places.sh takes the free places first, with a stand-in for GitHub. The packages are those of the repository; the
 # names of their targets are made from the names in their BUCK files. Run by the `checks` job from Simple's root.
 set -euo pipefail
 export LC_ALL=C
@@ -181,5 +181,41 @@ is "a report that the kinds no longer catch is built, with a warning" "::warning
 is "a first build that fails stays red" "exit 5" "$(tested good broken | grep '^exit')"
 is "a list that fails is a warning with Buck2's words, no command of theirs, and all is built and tested" \
   "$(printf '::warning\ncquery: ::error::no such target\nexit 0\n%s' "$second")" "$(tested broken good | grep -v '^phases:' | sed 's/^::warning .*/::warning/')"
+# places.sh: a stand-in for `gh api` that answers from the file `held` (PLACE JOBS SINCE), with jq's own filters
+mkdir "$work/gh"
+cat > "$work/gh/gh" << 'STUB'
+#!/usr/bin/env bash
+[ "${ANSWERS:-}" != none ] || { echo '{"message":"Server Error"}'; exit 1; }
+for word; do case "$word" in repos/o/r/actions/concurrency_groups*) url="$word" ;; esac; done
+while [ "$1" != --jq ]; do shift; done
+case "$url" in
+  *'?per_page=100') awk '{ print "rb-legs-" $1, $3 } END { print "ci-pr-7 2026-01-01T00:00:00Z"; print "rb-legs-x 2026-01-01T00:00:00Z" }' "$HELD" |
+      jq -R -s '{concurrency_groups: [split("\n")[] | select(. != "") | split(" ") | {group_name: .[0], last_acquired_at: .[1]}]}' ;;
+  */rb-legs-*) [ "${ANSWERS:-}" != list ] || exit 1
+    awk -v place="${url##*/rb-legs-}" '$1 == place { print "{\"total_count\": " $2 "}"; found = 1 } END { exit !found }' "$HELD" ;;
+esac | jq -r "$2"
+exit "${PIPESTATUS[0]}"
+STUB
+chmod 755 "$work/gh/gh"
+at() { # at HELD PLACES.SH-WORDS...: the places in one line; HELD has one PLACE JOBS SINCE a line
+  printf '%s\n' "$1" | sed '/^$/d' > "$work/held"
+  shift
+  PATH="$work/gh:$PATH" HELD="$work/held" GH_TOKEN="${TOKEN-t}" GITHUB_REPOSITORY=o/r "$here/places.sh" "$@" 2> "$work/said" | xargs
+}
+held=$'3 1 2026-12-30T01:00:00Z\n5 1 2026-12-30T01:10:00Z\n9 4 2026-12-30T00:00:00Z'
+is "with nothing held, the places follow one another and go round" "8 9 0 1" "$(at "" 0 10 8 4)"
+is "held places are left out while others are free" "2 4 6 7" "$(at "$held" 0 10 2 4)"
+is "every place is free before one that is held" "2 4 6 7 8 0 1" "$(at "$held" 0 10 2 7)"
+is "then the held ones: the fewest jobs, and of these the longest held" "2 4 6 7 8 0 1 3 5 9" "$(at "$held" 0 10 2 10)"
+is "the longest held comes first wherever it stands" "4 6 7 8 9 0 1 2 5 3" "$(at $'3 1 2026-12-30T01:10:00Z\n5 1 2026-12-30T01:00:00Z' 0 10 4 10)"
+is "places of others say nothing about the own ones" "41 42 43" "$(at $'3 1 2026-12-30T01:00:00Z\n40 1 2026-12-30T01:00:00Z\n63 1 2026-12-30T01:00:00Z' 41 22 0 3)"
+is "a run that wants no place asks nobody" "" "$(ANSWERS=none at "" 0 10 2 0; cat "$work/said")"
+is "no answer: the places follow one another as before" "9 0 1 2" "$(ANSWERS=none at "$held" 0 10 9 4)"
+is "no token: the same" "9 0 1 2" "$(TOKEN='' at "$held" 0 10 9 4)"
+is "no word about the number of jobs: a held place counts as one job" "0 1 2 4 6 7 8 9 3 5" "$(ANSWERS=list at "$held" 0 10 0 10)"
+for first in 0 7 40; do
+  is "all 41 places, each once, from $first on" "$(seq 0 40 | xargs)" "$(at "$held" 0 41 "$first" 41 | tr ' ' '\n' | sort -n | xargs)"
+done
+is "more jobs than places is refused" "" "$(at "" 0 10 0 11 || true)"
 [ "$bad" = 0 ] || exit 1
 echo "width-test: $n of $n cases ok"

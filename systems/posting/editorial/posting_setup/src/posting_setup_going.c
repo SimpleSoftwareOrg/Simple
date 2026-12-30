@@ -1,10 +1,13 @@
 #include <stddef.h>
 
+#include "lib/base/core/units.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/post_names/post_names.h"
 #include "systems/posting/editorial/posting_setup/src/posting_setup_switch.h"
 #include "systems/posting/shared/posting_missed/posting_missed.h"
 #include "systems/posting/shared/posting_phase/posting_phase.h"
+
+enum { SWITCH_POST_AND_END_ROOM = 2 * POSTING_SETUP_SWITCH_ROOM };
 
 static const rules_zone_set SWITCH_UTC = {0};
 
@@ -20,7 +23,7 @@ static bool planned_at(const posting_setup_switch *facts, const posts_entry *ent
     const schedule_entry *found = schedule_find(facts->from->schedule, entry->post_id);
     if (found == NULL || found->channel != facts->channel || !schedule_due_utc(facts->from->schedule, entry->post_id, &plan->utc)) return false;
     plan->is_held = schedule_day_turned_quiet(facts->from->schedule, facts->from->rules, found, plan->utc);
-    return plan->utc > facts->now_us / 1000000;
+    return plan->utc > facts->now_us / CORE_MICROS_PER_SECOND;
 }
 
 static bool waits_for_its_week(const posting_setup_switch *facts, const posts_entry *entry, switch_plan *plan) {
@@ -41,7 +44,7 @@ static bool is_ahead(const posting_setup_switch *facts, const posts_entry *entry
 }
 
 static bool goes_at_once(const posting_setup_switch *facts, const posts_entry *entry, switch_plan *plan) {
-    const int64_t now_utc = facts->now_us / 1000000;
+    const int64_t now_utc = facts->now_us / CORE_MICROS_PER_SECOND;
     const int64_t start = posting_phase_start_of(entry->event_id, entry->event_start_utc);
     if (!schedule_due_utc(facts->from->schedule, entry->post_id, &plan->utc) || plan->utc > now_utc) return false;
     plan->is_now = true;
@@ -83,7 +86,7 @@ static uint32_t put_ahead(posting_view_buf *buf, const posting_setup_switch *fac
         const posts_entry *entry = &facts->from->posts->entries[slot];
         switch_plan plan;
         if (!is_ahead(facts, entry, &plan) || posting_content_would_go_nowhere(facts->from->content, entry->post_id) == has_place) continue;
-        if (buf->cap - buf->used < 2u * POSTING_SETUP_SWITCH_ROOM) {
+        if (buf->cap - buf->used < SWITCH_POST_AND_END_ROOM) {
             left_out += 1u;
             continue;
         }
@@ -111,7 +114,7 @@ void posting_setup_switch_put_first(posting_view_buf *buf, const posting_setup_s
         const posts_entry *entry = &facts->from->posts->entries[slot];
         switch_plan plan;
         if (!gets_its_place(facts, entry, first, &plan)) continue;
-        if (buf->cap - buf->used < 2u * POSTING_SETUP_SWITCH_ROOM) {
+        if (buf->cap - buf->used < SWITCH_POST_AND_END_ROOM) {
             left_out += 1u;
             continue;
         }

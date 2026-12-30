@@ -1,5 +1,9 @@
 #include "systems/posting/editorial/answer_words/answer_words.h"
 
+#include "lib/base/core/parse.h"
+
+enum { ANSWER_WORDS_CUT_TICKETS_BIT = 7 };
+
 void answer_words_images(posting_view_buf *buf, const char *names, uint8_t image_count) {
     uint8_t count = image_count <= EDITORIAL_IMAGES_MAX ? image_count : EDITORIAL_IMAGES_MAX;
     posting_view_buf_part(buf, POSTING_PART_OTHER, "images: ");
@@ -15,18 +19,18 @@ void answer_words_images(posting_view_buf *buf, const char *names, uint8_t image
 }
 
 static const char *cut_reason_of(uint16_t bit) {
-    if (bit < 7u) return " (over byte bound)";
-    return bit == 7u ? " (over item or name bound)" : " (over limit or invalid url/variant)";
+    if (bit < ANSWER_WORDS_CUT_TICKETS_BIT) return " (over byte bound)";
+    return bit == ANSWER_WORDS_CUT_TICKETS_BIT ? " (over item or name bound)" : " (over limit or invalid url/variant)";
 }
 
 void answer_words_cuts(posting_view_buf *buf, uint16_t mask) {
-    static const char *const names[9] = {
+    static const char *const names[] = {
         "djs", "description_en", "description_bg", "short_description_en",
         "short_description_bg", "dress_code", "dress_code_bg", "tickets", "images"};
     bool first = true;
     posting_view_buf_part(buf, POSTING_PART_OTHER, "cut: ");
     if (mask == 0) { posting_view_buf_cstr(buf, "none"); posting_lines_put_row_end(buf); return; }
-    for (uint16_t bit = 0; bit < 9u; bit++) {
+    for (uint16_t bit = 0; bit < sizeof names / sizeof names[0]; bit++) {
         if (((mask >> bit) & 1u) == 0) continue;
         if (!first) posting_view_buf_cstr(buf, ", ");
         posting_view_buf_cstr(buf, names[bit]);
@@ -38,8 +42,8 @@ void answer_words_cuts(posting_view_buf *buf, uint16_t mask) {
 
 static char show_text_byte(char stored) {
     unsigned char byte = (unsigned char)stored;
-    if (byte == 0x0Au) return stored;
-    if (byte < 0x20u || byte == 0x7Fu) return ' ';
+    if (byte == '\n') return stored;
+    if (core_ascii_control(byte)) return ' ';
     return stored;
 }
 

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "systems/desk/guest/screen/src/screen_glue.h"
 
 static void screen_add_mod(uint64_t *rem, uint64_t add, uint64_t divisor, uint64_t *quot) {
@@ -17,11 +18,11 @@ static uint32_t screen_scale_axis(uint32_t pos, uint32_t scaled_dim, uint32_t gu
     uint64_t rem = 0;
     uint32_t result = 0;
     uint64_t capped;
-    for (uint32_t bit = 0; bit < 32u; bit++) {
+    for (uint32_t bit = 0; bit < CORE_BITS_OF_32; bit++) {
         uint64_t doubled = rem;
         quot <<= 1u;
         screen_add_mod(&rem, doubled, divisor, &quot);
-        if (((guest_dim >> (31u - bit)) & 1u) != 0u) {
+        if (((guest_dim >> (CORE_BITS_OF_32 - 1u - bit)) & 1u) != 0u) {
             screen_add_mod(&rem, numer, divisor, &quot);
         }
     }

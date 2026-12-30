@@ -7,14 +7,15 @@
 static posting_view_bench sheets_bench;
 static posting_sheets_kit_pair sheets_pair;
 
-static const char *const PICTURE_LEFT_OUT[] = {"picture"};
-static const char *const PLACE_LEFT_OUT[] = {"address", "version"};
+static const posting_sheets_kit_same_cell PICTURE_CELLS[] = {{"id", "id"}, {"name", "name"}};
+static const posting_sheets_kit_same_cell PLACE_CELLS[] = {{"id", "id"}, {"channel", "channel"}, {"state", "state"}, {"since", "since_at"}};
+static const posting_sheets_kit_same_cell NOTE_CELLS[] = {{"id", "id"}, {"text", "text"}};
 
-static const posting_sheets_kit_twin PICTURE_TWIN = {.left_out = PICTURE_LEFT_OUT, .left_out_count = 1u,
+static const posting_sheets_kit_twin PICTURE_TWIN = {.cells = PICTURE_CELLS, .cell_count = 2u,
                                                      .sheet_shape = POSTING_SHEETS_SHAPE_PICTURE, .claude_shape = POSTING_COLUMNS_SHAPE_PICTURE};
-static const posting_sheets_kit_twin PLACE_TWIN = {.left_out = PLACE_LEFT_OUT, .left_out_count = 2u,
+static const posting_sheets_kit_twin PLACE_TWIN = {.cells = PLACE_CELLS, .cell_count = 4u,
                                                    .sheet_shape = POSTING_SHEETS_SHAPE_PLACE, .claude_shape = POSTING_COLUMNS_SHAPE_PLACE};
-static const posting_sheets_kit_twin NOTE_TWIN = {.skipped = "content_hash",
+static const posting_sheets_kit_twin NOTE_TWIN = {.cells = NOTE_CELLS, .cell_count = 2u, .may_lack_rows = true,
                                                   .sheet_shape = POSTING_SHEETS_SHAPE_NOTE, .claude_shape = POSTING_COLUMNS_SHAPE_NOTE};
 
 static void sheets_show(ctest_t *test, posting_view_show_kit_case which) {
@@ -23,16 +24,6 @@ static void sheets_show(ctest_t *test, posting_view_show_kit_case which) {
     CHECK(test, posting_sheets_kit_post(&sheets_pair, POSTING_VIEW_SHOW_KIT_POST));
     CHECK_EQ_U64(test, sheets_pair.visits, 1u);
     CHECK(test, sheets_pair.sheet_bytes > 0u && sheets_pair.claude_bytes > 0u);
-}
-
-static void tables_are_sound(ctest_t *test) {
-    static const uint16_t shapes[] = {POSTING_SHEETS_SHAPE_POST, POSTING_SHEETS_SHAPE_PICTURE, POSTING_SHEETS_SHAPE_PLACE, POSTING_SHEETS_SHAPE_NOTE,
-                                      POSTING_SHEETS_SHAPE_UNREAD, POSTING_SHEETS_SHAPE_FACT, POSTING_SHEETS_SHAPE_TIME};
-    CHECK(test, rows_table_sound(&posting_sheets_waiting_table) && rows_table_sound(&posting_sheets_post_table));
-    CHECK(test, rows_table_ids(&posting_sheets_waiting_table, POSTING_SHEETS_SHAPE_WAITING));
-    CHECK(test, rows_table_sound(&posting_sheets_planned_table) && rows_table_ids(&posting_sheets_planned_table, POSTING_SHEETS_SHAPE_PLANNED));
-    CHECK(test, rows_table_sound(&posting_sheets_not_sent_table) && rows_table_ids(&posting_sheets_not_sent_table, POSTING_SHEETS_SHAPE_NOT_SENT));
-    for (uint32_t index = 0u; index < sizeof shapes / sizeof shapes[0]; index++) CHECK(test, rows_table_ids(&posting_sheets_post_table, shapes[index]));
 }
 
 static void post_says_what_claude_says(ctest_t *test) {
@@ -68,26 +59,25 @@ static void a_post_taken_back_that_nothing_deletes_is_still_online(ctest_t *test
     CHECK(test, posting_sheets_kit_holds(sheets_pair.claude, sheets_pair.claude_bytes, "taken_back"));
 }
 
-static void unread_is_a_sentence(ctest_t *test) {
-    core_str_t words;
+static void what_was_not_read_is_named(ctest_t *test) {
+    static const char *const names[] = {"title", "day", "starts", "prices"};
     sheets_show(test, SHOW_KIT_EVENT_REMOVED);
-    CHECK_EQ_U64(test, posting_sheets_kit_count(&sheets_pair, &posting_sheets_post_table, POSTING_SHEETS_SHAPE_UNREAD), 4u);
-    words = posting_sheets_kit_cell(&sheets_pair, POSTING_SHEETS_SHAPE_UNREAD, 0u, "text");
-    CHECK_EQ_MEM(test, words.ptr, words.len, "The name of the event could not be read here.", 45u);
-    words = posting_sheets_kit_cell(&sheets_pair, POSTING_SHEETS_SHAPE_UNREAD, 3u, "text");
-    CHECK_EQ_MEM(test, words.ptr, words.len, "The prices could not be read in full here.", 42u);
+    CHECK_EQ_U64(test, posting_sheets_kit_count(&sheets_pair, POSTING_SHEETS_SHAPE_UNREAD), 4u);
+    for (uint32_t row = 0u; row < sizeof names / sizeof names[0]; row++) {
+        CHECK(test, core_str_eq(posting_sheets_kit_cell(&sheets_pair, POSTING_SHEETS_SHAPE_UNREAD, row, "what"), core_str_from_cstr(names[row])));
+    }
     sheets_show(test, SHOW_KIT_DRAFT_READY);
-    CHECK_EQ_U64(test, posting_sheets_kit_count(&sheets_pair, &posting_sheets_post_table, POSTING_SHEETS_SHAPE_UNREAD), 0u);
+    CHECK_EQ_U64(test, posting_sheets_kit_count(&sheets_pair, POSTING_SHEETS_SHAPE_UNREAD), 0u);
 }
 
 static bool sheets_dated(void) {
     const core_str_t note = core_str_from_cstr("date: ");
-    const uint32_t notes = posting_sheets_kit_count(&sheets_pair, &posting_sheets_post_table, POSTING_SHEETS_SHAPE_NOTE);
+    const uint32_t notes = posting_sheets_kit_count(&sheets_pair, POSTING_SHEETS_SHAPE_NOTE);
     for (uint32_t row = 0u; row < notes; row++) {
         if (core_str_find(posting_sheets_kit_cell(&sheets_pair, POSTING_SHEETS_SHAPE_NOTE, row, "text"), note) != CORE_NPOS) return false;
     }
     return posting_sheets_kit_holds(sheets_pair.claude, sheets_pair.claude_bytes, "date: ") &&
-           posting_sheets_kit_holds(sheets_pair.sheet, sheets_pair.sheet_bytes, "Date");
+           posting_sheets_kit_cell(&sheets_pair, POSTING_SHEETS_SHAPE_POST, 0u, "event_at").ptr != NULL;
 }
 
 static void a_post_without_event_shows_its_date_once(ctest_t *test) {
@@ -109,9 +99,9 @@ static void places_left_out_are_counted(ctest_t *test) {
     rows_data data;
     rows_place place = {0};
     sheets_show(test, SHOW_KIT_PUBS_17);
-    CHECK(test, rows_data_open(&data, sheets_pair.sheet, sheets_pair.sheet_bytes, &posting_sheets_post_table));
+    CHECK(test, rows_data_open(&data, sheets_pair.sheet, sheets_pair.sheet_bytes, &posting_sheets_whole_table));
     CHECK(test, rows_data_next(&data, &place));
-    CHECK_EQ_U64(test, posting_sheets_kit_count(&sheets_pair, &posting_sheets_post_table, POSTING_SHEETS_SHAPE_PLACE), 16u);
+    CHECK_EQ_U64(test, posting_sheets_kit_count(&sheets_pair, POSTING_SHEETS_SHAPE_PLACE), 16u);
     CHECK_EQ_U64(test, rows_data_rest(&data, place, POSTING_SHEETS_SHAPE_PLACE), 1u);
 }
 
@@ -151,13 +141,12 @@ static void sheets_plant_refusals(const char *told) {
 }
 
 static uint32_t sheets_places_hidden(void) {
-    static const char hidden[] = "Refused by the channel. Ask Claude what the channel answered.";
     uint32_t count = 0u;
-    for (uint32_t row = 0u; row < posting_sheets_kit_count(&sheets_pair, &posting_sheets_post_table, POSTING_SHEETS_SHAPE_PLACE); row++) {
-        const core_str_t cell = posting_sheets_kit_cell(&sheets_pair, POSTING_SHEETS_SHAPE_PLACE, row, "says");
-        if (cell.len == sizeof hidden - 1u && memcmp(cell.ptr, hidden, sizeof hidden - 1u) == 0) count += 1u;
+    for (uint32_t row = 0u; row < posting_sheets_kit_count(&sheets_pair, POSTING_SHEETS_SHAPE_PLACE); row++) {
+        const core_str_t why = posting_sheets_kit_cell(&sheets_pair, POSTING_SHEETS_SHAPE_PLACE, row, "unsaid");
+        count += core_str_eq(why, core_str_from_cstr("refused")) ? 1u : 0u;
     }
-    return count;
+    return count + (core_str_eq(posting_sheets_kit_cell(&sheets_pair, POSTING_SHEETS_SHAPE_POST, 0u, "says_unsaid"), core_str_from_cstr("refused")) ? 1u : 0u);
 }
 
 static void a_number_in_a_refusal_is_not_shown(ctest_t *test) {
@@ -197,41 +186,47 @@ static void sheets_show_text(ctest_t *test, posting_view_show_kit_case which, co
     CHECK(test, posting_sheets_kit_post(&sheets_pair, POSTING_VIEW_SHOW_KIT_POST));
 }
 
-static uint32_t sheets_notes_with(const char *words, bool of_the_look) {
+static uint32_t sheets_with(uint16_t shape, const char *name, const char *words) {
     uint32_t count = 0u;
-    const uint32_t notes = posting_sheets_kit_count(&sheets_pair, &posting_sheets_post_table, POSTING_SHEETS_SHAPE_NOTE);
-    for (uint32_t row = 0u; row < notes; row++) {
-        const core_str_t note_id = posting_sheets_kit_cell(&sheets_pair, POSTING_SHEETS_SHAPE_NOTE, row, "id");
-        const core_str_t text = posting_sheets_kit_cell(&sheets_pair, POSTING_SHEETS_SHAPE_NOTE, row, "text");
-        if (core_str_starts_with(note_id, core_str_from_cstr("text_look_")) != of_the_look) continue;
-        if (core_str_find(text, core_str_from_cstr(words)) != CORE_NPOS) count += 1u;
+    const uint32_t rows_there = posting_sheets_kit_count(&sheets_pair, shape);
+    for (uint32_t row = 0u; row < rows_there; row++) {
+        const core_str_t text = posting_sheets_kit_cell(&sheets_pair, shape, row, name);
+        if (text.ptr != NULL && core_str_find(text, core_str_from_cstr(words)) != CORE_NPOS) count += 1u;
     }
     return count;
+}
+
+static uint32_t sheets_finds(const char *words) {
+    return sheets_with(POSTING_SHEETS_SHAPE_FIND, "text", words);
+}
+
+static uint32_t sheets_notes(const char *words) {
+    return sheets_with(POSTING_SHEETS_SHAPE_NOTE, "text", words);
 }
 
 static void a_post_for_a_yes_names_what_show_names(ctest_t *test) {
     sheets_show_text(test, SHOW_KIT_DRAFT_READY,
                      "a \xE2\x80\x93 b 000000000000 https://example.org/a some.one@example.org");
-    CHECK_EQ_U64(test, sheets_notes_with("Look at 4 places before you say yes", true), 1u);
-    CHECK_EQ_U64(test, sheets_notes_with("A way to contact: \"000000000000\"", true), 1u);
-    CHECK_EQ_U64(test, sheets_notes_with("A link: \"https://example.org/a\"", true), 1u);
-    CHECK_EQ_U64(test, sheets_notes_with("A way to contact: \"some.one@example.org\"", true), 1u);
-    CHECK_EQ_U64(test, sheets_notes_with("A long dash in \"a \xE2\x80\x93 b", true), 1u);
-    CHECK_EQ_U64(test, sheets_notes_with("", true), 5u);
+    CHECK_EQ_U64(test, sheets_finds("Look at 4 places before you say yes"), 1u);
+    CHECK_EQ_U64(test, sheets_finds("A way to contact: \"000000000000\""), 1u);
+    CHECK_EQ_U64(test, sheets_finds("A link: \"https://example.org/a\""), 1u);
+    CHECK_EQ_U64(test, sheets_finds("A way to contact: \"some.one@example.org\""), 1u);
+    CHECK_EQ_U64(test, sheets_finds("A long dash in \"a \xE2\x80\x93 b"), 1u);
+    CHECK_EQ_U64(test, posting_sheets_kit_count(&sheets_pair, POSTING_SHEETS_SHAPE_FIND), 5u);
 }
 
 static void the_page_says_each_find_once(ctest_t *test) {
     sheets_show_text(test, SHOW_KIT_DRAFT_READY, "000000000000 https://example.org/a");
-    CHECK_EQ_U64(test, sheets_notes_with("example.org/a", false), 0u);
-    CHECK_EQ_U64(test, sheets_notes_with("Look", false), 0u);
-    CHECK_EQ_U64(test, sheets_notes_with("example.org/a", true), 1u);
+    CHECK_EQ_U64(test, sheets_notes("example.org/a"), 0u);
+    CHECK_EQ_U64(test, sheets_notes("Look"), 0u);
+    CHECK_EQ_U64(test, sheets_finds("example.org/a"), 1u);
 }
 
 static void a_post_that_show_names_nothing_for_has_no_look(ctest_t *test) {
     sheets_show_text(test, SHOW_KIT_REJECTED, "000000000000 https://example.org/a");
-    CHECK_EQ_U64(test, sheets_notes_with("", true), 0u);
+    CHECK_EQ_U64(test, posting_sheets_kit_count(&sheets_pair, POSTING_SHEETS_SHAPE_FIND), 0u);
     sheets_show_text(test, SHOW_KIT_DRAFT_READY, "Doors open at eight.");
-    CHECK_EQ_U64(test, sheets_notes_with("", true), 0u);
+    CHECK_EQ_U64(test, posting_sheets_kit_count(&sheets_pair, POSTING_SHEETS_SHAPE_FIND), 0u);
 }
 
 static char sheets_planted[POSTING_VIEW_SHOW_MAX];
@@ -244,7 +239,7 @@ static void sheets_fill_planted(rows *builder, const void *subject) {
     posting_view_buf_cstr(&sheet, sheets_note_words);
     posting_view_buf_cstr(&sheet, "\n");
     posting_view_buf_raw(&sheet, source->sheet->data, source->sheet->used);
-    posting_sheets_fill_post(builder, &planted, &posting_sheets_kit_viewer, posting_sheets_kit_look_room());
+    posting_sheets_fill_whole(builder, &planted, &posting_sheets_kit_viewer, posting_sheets_kit_look_room());
 }
 
 static void sheets_check_hidden(ctest_t *test, const char *text, const char *held) {
@@ -253,9 +248,9 @@ static void sheets_check_hidden(ctest_t *test, const char *text, const char *hel
     sheets_set_text(text);
     sheets_note_words = held;
     CHECK(test, posting_sheets_kit_post_as(&sheets_pair, POSTING_VIEW_SHOW_KIT_POST, sheets_fill_planted));
-    CHECK_EQ_U64(test, sheets_notes_with(held, false), 0u);
-    CHECK(test, sheets_notes_with("which this page does not show", false) >= 1u);
-    CHECK(test, sheets_notes_with(held, true) >= 1u);
+    CHECK_EQ_U64(test, sheets_notes(held), 0u);
+    CHECK(test, sheets_with(POSTING_SHEETS_SHAPE_NOTE, "unsaid", "private") >= 1u);
+    CHECK(test, sheets_finds(held) >= 1u);
 }
 
 static void a_number_a_key_or_an_answer_stays_hidden_when_the_text_holds_it(ctest_t *test) {
@@ -272,12 +267,11 @@ static void unknown_post_is_not_there(ctest_t *test) {
 }
 
 CTEST_SUITE("posting_sheets_post",
-            {"a_post_taken_back_that_nothing_deletes_is_still_online", a_post_taken_back_that_nothing_deletes_is_still_online},
-            {"a_post_without_event_shows_its_date_once", a_post_without_event_shows_its_date_once},
-            {"a_post_in_the_air_is_being_sent_though_the_channel_was_stopped", a_post_in_the_air_is_being_sent_though_the_channel_was_stopped},
-            {"tables_are_sound", tables_are_sound},
             {"post_says_what_claude_says", post_says_what_claude_says},
-            {"unread_is_a_sentence", unread_is_a_sentence},
+            {"a_post_in_the_air_is_being_sent_though_the_channel_was_stopped", a_post_in_the_air_is_being_sent_though_the_channel_was_stopped},
+            {"a_post_taken_back_that_nothing_deletes_is_still_online", a_post_taken_back_that_nothing_deletes_is_still_online},
+            {"what_was_not_read_is_named", what_was_not_read_is_named},
+            {"a_post_without_event_shows_its_date_once", a_post_without_event_shows_its_date_once},
             {"places_left_out_are_counted", places_left_out_are_counted},
             {"whole_text_is_there", whole_text_is_there},
             {"no_number_of_a_chat_and_no_address", no_number_of_a_chat_and_no_address},
@@ -285,5 +279,5 @@ CTEST_SUITE("posting_sheets_post",
             {"a_post_for_a_yes_names_what_show_names", a_post_for_a_yes_names_what_show_names},
             {"the_page_says_each_find_once", the_page_says_each_find_once},
             {"a_post_that_show_names_nothing_for_has_no_look", a_post_that_show_names_nothing_for_has_no_look},
-            {"a_number_a_key_or_an_answer_stays_hidden", a_number_a_key_or_an_answer_stays_hidden_when_the_text_holds_it},
+            {"a_number_a_key_or_an_answer_stays_hidden_when_the_text_holds_it", a_number_a_key_or_an_answer_stays_hidden_when_the_text_holds_it},
             {"unknown_post_is_not_there", unknown_post_is_not_there})

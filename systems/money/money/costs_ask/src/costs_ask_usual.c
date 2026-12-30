@@ -5,7 +5,12 @@
 #include "lib/fmt/jdom/jdom.h"
 #include "systems/money/money/costs_ask/src/costs_ask_part.h"
 
-enum { COSTS_ASK_HUNDREDTHS_MAX = 25000000, COSTS_ASK_CREW_LINES = 24, COSTS_ASK_MISSING_ROOM = 3600 };
+enum {
+    COSTS_ASK_HUNDREDTHS_MAX = 25000000,
+    COSTS_ASK_HUNDREDTHS_PER_QUARTER = 100 / MONEY_COSTS_QUARTERS,
+    COSTS_ASK_CREW_LINES = 24,
+    COSTS_ASK_MISSING_ROOM = 3600
+};
 
 typedef struct costs_ask_crew {
     costs_ask_from from;
@@ -39,8 +44,8 @@ static bool may_crew(costs_ask_work *work, const costs_ask_crew *crew, uint32_t 
 static bool read_number(costs_ask_work *work, uint32_t *quarters) {
     int64_t hundredths = 0;
     bool given = costs_ask_hundredths(work, "number", COSTS_ASK_HUNDREDTHS_MAX, &hundredths);
-    if (given && hundredths % (100 / MONEY_COSTS_QUARTERS) == 0) {
-        *quarters = ((hundredths / (100 / MONEY_COSTS_QUARTERS)) & UINT32_MAX);
+    if (given && hundredths % COSTS_ASK_HUNDREDTHS_PER_QUARTER == 0) {
+        *quarters = ((hundredths / COSTS_ASK_HUNDREDTHS_PER_QUARTER) & UINT32_MAX);
         return true;
     }
     if (!args_failing(work->input->reader)) args_fail(work->input->reader, "number: required, in whole quarters.");
@@ -65,7 +70,7 @@ static bool read_one(costs_ask_work *work, costs_ask_crew *crew, const json_valu
     own.reader = &inner;
     one.input = &own;
     if (json_type(element) != JSON_OBJECT) args_fail(&inner, "lines: each entry is {line, number}.");
-    if (!args_failing(&inner) && costs_ask_known(&one, names, 2)) line = costs_ask_line(&one, "line");
+    if (!args_failing(&inner) && costs_ask_known(&one, names, sizeof names / sizeof names[0])) line = costs_ask_line(&one, "line");
     good = line != 0 && read_number(&one, &number) && may_crew(&one, crew, line);
     outer->failed = inner.failed;
     if (good) keep_one(crew, line, number);
@@ -197,7 +202,7 @@ static void apply(costs_ask_work *work, costs_ask_crew *crew) {
 void costs_ask_usual(costs_ask_work *work) {
     static const char *const names[] = {"lines", "from", "days", "kind", "confirm", "seen", "take_back", "line"};
     costs_ask_crew crew = {.said = work->plan->usual};
-    if (!costs_ask_known(work, names, work->back ? 8 : 7)) return;
+    if (!costs_ask_known(work, names, work->back ? sizeof names / sizeof names[0] : sizeof names / sizeof names[0] - 1u)) return;
     if (work->back) {
         costs_ask_usual_back(work);
         return;

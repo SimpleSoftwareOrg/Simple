@@ -93,6 +93,29 @@ bool face_know_stage_set_time(uint32_t article, int64_t changed_us) {
     return true;
 }
 
+bool face_know_stage_only_owners(uint32_t article, uint32_t linked_from) {
+    const knowhow_linked link = {.article = linked_from, .target = article, .editor = KNOW_STAGE_OWNER, .linked = 1};
+    knowhow_keep_article *held = know_article_of(article);
+    uint32_t before = know_book.unapplied;
+    if (held == NULL) return false;
+    held->access = KNOWHOW_ACCESS_OWNERS;
+    return know_folded(KNOWHOW_LINKED, &link, sizeof link) && know_book.unapplied == before;
+}
+
+bool face_know_stage_name_reader(uint32_t article, uint32_t person) {
+    knowhow_keep_article *held = know_article_of(article);
+    if (held == NULL || held->marks.reader_count >= KNOWHOW_READERS_PEOPLE) return false;
+    held->marks.readers[held->marks.reader_count] = person;
+    held->marks.reader_count++;
+    return true;
+}
+
+bool face_know_stage_checked(uint32_t article, uint32_t person) {
+    const knowhow_checked checked = {.article = article, .version = 1, .checker = person, .day = KNOWHOW_DAY_MAX};
+    uint32_t before = know_book.unapplied;
+    return know_folded(KNOWHOW_CHECKED, &checked, sizeof checked) && know_book.unapplied == before;
+}
+
 bool face_know_stage_set_plain_empty(uint32_t article) {
     static const char title[] = "Empty";
     _Alignas(8) unsigned char payload[sizeof(knowhow_article_set) + sizeof title];

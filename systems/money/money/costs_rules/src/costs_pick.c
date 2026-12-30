@@ -57,9 +57,9 @@ static bool bill_wanted(const costs_bill *bill, const pick_days *days) {
     return false;
 }
 
-static void starts_from_counts(uint32_t from[COSTS_LINES_CAP + 2]) {
+static void starts_from_counts(uint32_t from[COSTS_LINE_STARTS]) {
     uint32_t total = 0;
-    for (uint32_t line = 0; line < COSTS_LINES_CAP + 2; line++) {
+    for (uint32_t line = 0; line < COSTS_LINE_STARTS; line++) {
         uint32_t here = from[line];
         from[line] = total;
         total += here;
@@ -76,7 +76,7 @@ static void count_entries(const costs_book *book, const pick_days *days, costs_p
 }
 
 static void pick_entries(const costs_book *book, const pick_days *days, costs_picked *picked) {
-    uint32_t next[COSTS_LINES_CAP + 2];
+    uint32_t next[COSTS_LINE_STARTS];
     count_entries(book, days, picked);
     starts_from_counts(picked->entry_from);
     memcpy(next, picked->entry_from, sizeof next);
@@ -90,7 +90,7 @@ static void pick_entries(const costs_book *book, const pick_days *days, costs_pi
 }
 
 static void pick_bills(const costs_book *book, const pick_days *days, costs_picked *picked) {
-    uint32_t next[COSTS_LINES_CAP + 2];
+    uint32_t next[COSTS_LINE_STARTS];
     for (uint32_t index = 0; index < stored_bills(book); index++) {
         picked->wanted[index] = bill_wanted(&book->bill[index], days) ? 1 : 0;
         if (picked->wanted[index] != 0) picked->bill_from[book->bill[index].said.line]++;

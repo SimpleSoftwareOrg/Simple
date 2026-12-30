@@ -1,4 +1,5 @@
 #include "apps/factory/panels/code/code.h"
+#include "lib/base/core/bytes.h"
 #include "lib/base/core/hex.h"
 
 #include <string.h>
@@ -45,22 +46,22 @@ static uint32_t code_count_lines(const char *text, uint32_t bytes) {
 }
 
 static uint64_t code_hash_byte(uint64_t hash, uint64_t value) {
-    return (hash ^ (value & 0xFFu)) * code_fnv_prime;
+    return (hash ^ (value & UINT8_MAX)) * code_fnv_prime;
 }
 
 static uint64_t code_hash_u64(uint64_t hash, uint64_t value, uint32_t width) {
     for (uint32_t shift = 0; shift < width; shift++) {
-        hash = code_hash_byte(hash, (value >> (shift * 8u)) & 0xFFu);
+        hash = code_hash_byte(hash, (value >> (shift * CORE_BITS_OF_BYTE)) & UINT8_MAX);
     }
     return hash;
 }
 
 static uint64_t code_key_of(const code_facts *facts) {
-    uint64_t hash = code_hash_u64(code_fnv_offset, facts->run, 8u);
+    uint64_t hash = code_hash_u64(code_fnv_offset, facts->run, sizeof facts->run);
     for (uint32_t index = 0; index < CODE_DIGEST_USED; index++) {
         hash = code_hash_byte(hash, facts->change.digest[index]);
     }
-    hash = code_hash_u64(hash, facts->part, 4u);
+    hash = code_hash_u64(hash, facts->part, sizeof facts->part);
     return hash | code_key_tag;
 }
 
@@ -196,14 +197,13 @@ static uint32_t code_draw_nav(panels_pen *pen, const code_facts *facts, uint32_t
     char run_room[CODE_RUN_ROOM];
     char part_room[CODE_PART_ROOM];
     char hex_room[CODE_HEX_CHARS];
-    parts_value values[3];
     parts_button_of button;
     code_put_hex(facts->change.digest, hex_room);
-    values[0] = (parts_value){.name = "run", .text = code_format_u64(run_room, sizeof run_room, facts->run)};
-    values[1] = (parts_value){.name = "patch", .text = core_str_from_cstr(hex_room)};
-    values[2] = (parts_value){.name = "part", .text = code_format_u64(part_room, sizeof part_room, target)};
+    const parts_value values[] = {{.name = "run", .text = code_format_u64(run_room, sizeof run_room, facts->run)},
+                                  {.name = "patch", .text = core_str_from_cstr(hex_room)},
+                                  {.name = "part", .text = code_format_u64(part_room, sizeof part_room, target)}};
     button = (parts_button_of){.words = is_next ? "Next part" : "Previous part",
-                               .press = {.word = is_next ? "next" : "previous", .values = values, .count = 3u},
+                               .press = {.word = is_next ? "next" : "previous", .values = values, .count = sizeof values / sizeof values[0]},
                                .weight = PARTS_CALM};
     return parts_button(pen, is_next ? "next" : "prev", &button);
 }

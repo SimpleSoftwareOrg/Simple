@@ -1,8 +1,10 @@
 #include <string.h>
 
 #include "lib/ds/shgit/src/shgit_internal.h"
+#include "lib/fmt/jutf8/jutf8.h"
 
 enum { BYTE_DEL = 127, BYTE_SPACE = 32, OCTAL_SHIFT_HIGH = 6, OCTAL_SHIFT_MID = 3, OCTAL_MASK = 7 };
+enum { BACKSLASH, OCTAL_HIGH, OCTAL_MID, OCTAL_LOW, OCTAL_ESCAPE, ESCAPE_LETTER = 1, LETTER_ESCAPE };
 
 static bool needs_quotes(core_str_t path) {
     for (size_t index = 0; index < path.len; index++) {
@@ -14,7 +16,7 @@ static bool needs_quotes(core_str_t path) {
 
 static char short_escape(uint8_t byte) {
     static const char table[] = "abtnvfr";
-    if (byte >= 7u && byte <= 13u) return table[byte - 7u];
+    if (byte >= '\a' && byte <= '\r') return table[byte - '\a'];
     if (byte == '"') return '"';
     if (byte == '\\') return '\\';
     return '\0';
@@ -23,16 +25,16 @@ static char short_escape(uint8_t byte) {
 static size_t write_escaped_byte(char *into, uint8_t byte) {
     char single = short_escape(byte);
     if (single != '\0') {
-        into[0] = '\\';
-        into[1] = single;
-        return 2u;
+        into[BACKSLASH] = '\\';
+        into[ESCAPE_LETTER] = single;
+        return LETTER_ESCAPE;
     }
     if (byte < BYTE_SPACE || byte == BYTE_DEL) {
-        into[0] = '\\';
-        into[1] = "01234567"[(byte >> OCTAL_SHIFT_HIGH) & OCTAL_MASK];
-        into[2] = "01234567"[(byte >> OCTAL_SHIFT_MID) & OCTAL_MASK];
-        into[3] = "01234567"[byte & OCTAL_MASK];
-        return 4u;
+        into[BACKSLASH] = '\\';
+        into[OCTAL_HIGH] = "01234567"[(byte >> OCTAL_SHIFT_HIGH) & OCTAL_MASK];
+        into[OCTAL_MID] = "01234567"[(byte >> OCTAL_SHIFT_MID) & OCTAL_MASK];
+        into[OCTAL_LOW] = "01234567"[byte & OCTAL_MASK];
+        return OCTAL_ESCAPE;
     }
     into[0] = (char)byte;
     return 1u;
@@ -85,7 +87,7 @@ size_t shgit_letters(core_str_t text) {
     size_t count = 0;
     for (size_t index = 0; index < text.len; index++) {
         uint8_t byte = (uint8_t)text.ptr[index];
-        if ((byte & 0xC0u) != 0x80u) count++;
+        if ((byte & ~UTF8_CONTINUATION_MASK) != UTF8_CONTINUATION) count++;
     }
     return count;
 }

@@ -3,7 +3,9 @@
 #include "apps/club/face/looks.h"
 #include "apps/club/face/sold/face_sold.h"
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/view/words/words.h"
 #include "systems/money/money/view_money/view_money_night_sheet.h"
+#include "systems/money/money/view_month/view_month_sheet.h"
 
 static bool money_night(const face_day_ask *ask, int32_t *night) {
     core_str_t text = {0};
@@ -11,9 +13,13 @@ static bool money_night(const face_day_ask *ask, int32_t *night) {
     return json_get_str(given, &text) && eutime_day_from_text(text, night);
 }
 
-static view_money_sheet_read money_states(const face_day_from *from, int64_t now_utc) {
-    return (view_money_sheet_read){.sales = from->state(from->context, "money.sales_shared", sizeof(money_sales_shared_sales)),
-                                   .bank = from->state(from->context, "money.bank", sizeof(money_bank_bank)),
+static const void *money_states(const face_day_from *from, const char *name, size_t bytes) {
+    return from->state(from->context, name, bytes);
+}
+
+static view_money_sheet_read money_read(const face_day_from *from, int64_t now_utc) {
+    return (view_money_sheet_read){.sales = money_states(from, "money.sales_shared", sizeof(money_sales_shared_sales)),
+                                   .bank = money_states(from, "money.bank", sizeof(money_bank_bank)),
                                    .now_utc = now_utc};
 }
 
@@ -26,9 +32,9 @@ static bool money_night_sold(const face_day_from *from, const face_day_ask *ask,
 }
 
 static view_costs_sheet_read money_costs(const face_day_from *from, int32_t night) {
-    return (view_costs_sheet_read){.book = from->state(from->context, "money.costs", sizeof(costs_book)),
-                                   .venue = from->state(from->context, "money.venue", sizeof(money_venue_venue)),
-                                   .sales = from->state(from->context, "money.sales_shared", sizeof(money_sales_shared_sales)),
+    return (view_costs_sheet_read){.book = money_states(from, "money.costs", sizeof(costs_book)),
+                                   .venue = money_states(from, "money.venue", sizeof(money_venue_venue)),
+                                   .sales = money_states(from, "money.sales_shared", sizeof(money_sales_shared_sales)),
                                    .scratch = &from->scratch->costs, .night = night};
 }
 
@@ -40,38 +46,81 @@ static bool money_night_costs(const face_day_from *from, const face_day_ask *ask
 }
 
 static bool money_night_tips(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
-    view_money_sheet_read read = money_states(from, ask->now_utc);
+    view_money_sheet_read read = money_read(from, ask->now_utc);
     if (!money_night(ask, &read.night)) return false;
     return view_money_sheet_tips_collect(&read, answer->place, answer->capacity, &answer->bytes);
 }
 
-static uint8_t money_before(const face_day_from *from, const face_day_ask *ask, const view_money_sheet_read *read) {
-    if (ask->costs_page) return VIEW_MONEY_SHEET_BEFORE_TOLD;
-    if (!read->way_to_costs || !view_money_sheet_is_before(read)) return VIEW_MONEY_SHEET_BEFORE_NOTHING;
-    view_costs_sheet_read costs = money_costs(from, read->night);
-    return view_costs_sheet_known(&costs) ? VIEW_MONEY_SHEET_BEFORE_COSTS : VIEW_MONEY_SHEET_BEFORE_NOTHING;
+static bool money_costs_known(const face_day_from *from, int32_t night) {
+    view_costs_sheet_read costs = money_costs(from, night);
+    return view_costs_sheet_known(&costs);
+}
+
+static void money_night_ways(const face_day_from *from, const face_day_ask *ask, view_money_sheet_read *read) {
+    const face_sold_ask sold = {.context = from->context, .state = from->state, .night = read->night};
+    if (ask->viewer) return;
+    read->costs_here = ask->costs && ask->costs_page;
+    read->to_costs = ask->costs && !ask->costs_page && ask->lead;
+    read->to_sold = (read->costs_here || ask->lead) && face_sold_known(&sold);
 }
 
 static bool money_night_sum(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
-    view_money_sheet_read read = money_states(from, ask->now_utc);
+    view_money_sheet_read read = money_read(from, ask->now_utc);
     if (!money_night(ask, &read.night)) return false;
-    face_sold_ask sold = {.context = from->context, .state = from->state, .night = read.night};
-    read.costs_page = ask->costs && ask->costs_page && !ask->viewer;
-    read.way_to_costs = ask->costs && !ask->costs_page && ask->lead && !ask->viewer;
-    read.before = money_before(from, ask, &read);
-    read.lead = (read.costs_page || (ask->lead && !ask->viewer)) && face_sold_known(&sold);
+    money_night_ways(from, ask, &read);
+    if (!ask->costs_page && view_money_sheet_is_before(&read)) read.left_out = !read.to_costs || !money_costs_known(from, read.night);
     return view_money_sheet_night_collect(&read, answer->place, answer->capacity, &answer->bytes);
+}
+
+uint32_t face_month_card(const face_day_ask *ask) {
+    int64_t card = 0;
+    if (ask->look != &club_look_money_month || !json_get_i64(json_obj_get(ask->arguments, core_str_from_cstr("card")), &card)) return 0;
+    return card >= VIEW_MONTH_CARD_COSTS && card <= VIEW_MONTH_CARD_NIGHTS ? card & UINT32_MAX : 0;
+}
+
+static costs_month_goods money_goods(const face_day_from *from, const face_day_ask *ask, const costs_month_input *input) {
+    if (!ask->costs) return (costs_month_goods){0};
+    face_goods_states states = {.sales = input->sales,
+                                .supply = money_states(from, "supply.book", sizeof(supply_book)),
+                                .nights = money_states(from, "supply.nights", sizeof(supply_nights_book)),
+                                .recipes = money_states(from, "recipes.book", sizeof(recipes_book)),
+                                .sold = money_states(from, "recipes.sold", sizeof(recipes_sold_book)),
+                                .menu = money_states(from, "mix.book", sizeof(mix_sales_book)),
+                                .entries = money_states(from, "mix.entries", sizeof(mix_attend_book))};
+    return face_goods_month(&states, input->first, input->tonight, &from->scratch->goods);
+}
+
+static bool money_month(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
+    core_str_t text = {0};
+    int32_t tonight = words_shown_day(ask->now_utc, MONEY_SALES_SHARED_UTC_OFFSET_S);
+    view_costs_sheet_read states = money_costs(from, tonight);
+    costs_month_input input = {.book = states.book, .venue = states.venue, .sales = states.sales, .tonight = tonight};
+    costs_month *month = &from->scratch->month;
+    if (!json_get_str(json_obj_get(ask->arguments, core_str_from_cstr("month")), &text)) return false;
+    if (!eutime_month_from_text(text, &input.first)) return false;
+    if (input.book == NULL || input.venue == NULL || input.sales == NULL) return false;
+    input.goods = money_goods(from, ask, &input);
+    costs_month_reckon(&input, &from->scratch->month_scratch, month);
+    month->has_lines = month->has_lines && ask->costs;
+    month->left_known = month->left_known && ask->costs;
+    if (!view_month_sheet_has(month, face_month_card(ask))) {
+        answer->bytes = 0;
+        return true;
+    }
+    view_month_sheet_read read = {.book = input.book, .venue = input.venue, .month = month, .first = input.first};
+    return view_month_sheet_collect(&read, answer->place, answer->capacity, &answer->bytes);
 }
 
 bool face_is_money(const face_look *look) {
     return look == &club_look_money_night || look == &club_look_money_night_bar || look == &club_look_money_night_door ||
-           look == &club_look_money_night_costs || look == &club_look_money_night_tips;
+           look == &club_look_money_night_costs || look == &club_look_money_night_tips || look == &club_look_money_month;
 }
 
 bool face_collect_money(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
     if (!ask->owner) return false;
     if (ask->look == &club_look_money_night) return money_night_sum(from, ask, answer);
     if (ask->viewer) return false;
+    if (ask->look == &club_look_money_month) return money_month(from, ask, answer);
     if (ask->look == &club_look_money_night_costs) return money_night_costs(from, ask, answer);
     if (ask->look == &club_look_money_night_tips) return money_night_tips(from, ask, answer);
     return money_night_sold(from, ask, answer);

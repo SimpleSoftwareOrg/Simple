@@ -7,7 +7,7 @@
 static bool is_head(core_str_t head) {
     size_t begin = testrows_starts(head, "<") ? core_str_find(head, core_str_from_cstr(">")) : 0u;
     for (size_t place = begin; place < head.len; place++) {
-        if ((uint8_t)head.ptr[place] <= 0x20u) {
+        if ((uint8_t)head.ptr[place] <= ' ') {
             return false;
         }
     }

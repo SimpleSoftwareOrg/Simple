@@ -6,7 +6,6 @@ c_library(
     headers = ["view_costs_sheet.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/base/core:core",
-        "//lib/view/face:face",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
@@ -17,14 +16,29 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
-c_test(
-    name = "view_costs_sheet_test",
-    srcs = ["tests/view_costs_sheet_test.c"],
+c_library(
+    name = "sheet_kit",
+    srcs = ["tests/view_costs_kit.c"],
+    headers = ["tests/view_costs_kit.h"],
     deps = [
-        ":view_costs",
         "//lib/base/core:core",
         "//lib/fmt/jw:jw",
         "//lib/view/face:face",
+    ],
+    exported_deps = [
+        ":view_costs",
         "//systems/money/money/costs_night:kit",
+    ],
+)
+
+c_test(name = "view_costs_sheet_test", srcs = ["tests/view_costs_sheet_test.c"], deps = [":sheet_kit"])
+
+c_test(
+    name = "view_costs_many_test",
+    srcs = ["tests/view_costs_many_test.c"],
+    deps = [
+        ":sheet_kit",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
     ],
 )

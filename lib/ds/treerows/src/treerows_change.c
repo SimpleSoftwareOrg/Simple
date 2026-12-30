@@ -3,7 +3,9 @@
 #include "lib/ds/treerows/src/treerows_internal.h"
 
 static bool part_ok(core_str_t part) {
-    return part.len != 0 && !core_str_eq(part, (core_str_t){".", 1}) && !core_str_eq(part, (core_str_t){"..", 2});
+    static const char itself[] = ".";
+    static const char above[] = "..";
+    return part.len != 0 && !core_str_eq(part, (core_str_t){itself, sizeof itself - 1u}) && !core_str_eq(part, (core_str_t){above, sizeof above - 1u});
 }
 
 bool treerows_path_ok(core_str_t path) {

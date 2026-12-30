@@ -5,6 +5,8 @@
 #include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/posting_setup/src/posting_setup_internal.h"
 
+enum { SHOW_DIGEST_BYTES = 8, SHOW_TRUNCATED_ROOM = 16 };
+
 static const char *const SHOW_KEYS[1] = {"section"};
 
 void posting_setup_do_show(posting_setup_run *run) {
@@ -65,7 +67,7 @@ static void posting_setup_show_rule_terms(posting_view_buf *buf, const rules_sta
     for (uint32_t idx = 0u; idx < RULES_TERMS_MAX; idx++) {
         if (rules->terms[idx].used != 1u || rules->terms[idx].length > RULES_TERM_BYTES_MAX) continue;
         posting_values_hash_bytes(rules->terms[idx].bytes, rules->terms[idx].length, digest);
-        posting_view_buf_cstr(buf, "  term_sha256="); posting_view_buf_hex(buf, digest, 8u); posting_view_buf_raw(buf, "\n", 1u);
+        posting_view_buf_cstr(buf, "  term_sha256="); posting_view_buf_hex(buf, digest, SHOW_DIGEST_BYTES); posting_view_buf_raw(buf, "\n", 1u);
     }
 }
 
@@ -124,7 +126,7 @@ static void posting_setup_fill_show(posting_view_buf *buf, uint8_t section, cons
     if (posting_values_want_section(section, EDITORIAL_SETUP_SECTION_RULES)) posting_setup_show_rules(buf, facts->rules, digest);
     if (posting_values_want_section(section, EDITORIAL_SETUP_SECTION_LIMITS)) posting_setup_show_limits(buf, facts, digest);
     if (posting_values_want_section(section, EDITORIAL_SETUP_SECTION_ACCESS)) posting_setup_show_access(buf, facts->access);
-    if (buf->overflow) { buf->cap += 16u; posting_view_buf_cstr(buf, "truncated=1\n"); }
+    if (buf->overflow) { buf->cap += SHOW_TRUNCATED_ROOM; posting_view_buf_cstr(buf, "truncated=1\n"); }
 }
 
 static void posting_setup_send_blob_ref(ev_out *out, uint64_t conn, posting_setup_scratch *scratch, uint32_t bytes) {
@@ -174,7 +176,7 @@ void posting_setup_on_setup_show_wanted(const ev_view *view, const ev_head *head
     if (view == NULL || event == NULL || out == NULL) return;
     scratch = ev_scratch(out, &room);
     if (scratch == NULL || room < sizeof *scratch || !posting_setup_show_facts(view, &facts)) return;
-    buf = (posting_view_buf){.data = scratch->show_buf, .cap = POSTING_SETUP_SHOW_BYTES - 16u};
+    buf = (posting_view_buf){.data = scratch->show_buf, .cap = POSTING_SETUP_SHOW_BYTES - SHOW_TRUNCATED_ROOM};
     posting_setup_fill_show(&buf, event->section, &facts, scratch->digest);
     if (!posting_values_narrow_u32(buf.used, &used)) return;
     if (used > POSTING_SETUP_INLINE_MAX) { posting_setup_reply_blob(out, event, scratch, used); return; }

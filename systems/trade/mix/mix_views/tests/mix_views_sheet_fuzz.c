@@ -78,37 +78,30 @@ static int64_t number_of(const json_value_t *object, const char *key) {
     return value;
 }
 
+static int64_t known_of(const json_value_t *night, const char *key) {
+    return json_type(json_obj_get(night, core_str_from_cstr(key))) == JSON_NULL ? 0 : number_of(night, key);
+}
+
 static int64_t total_of(const json_value_t *night, const char *list) {
     const json_value_t *found = json_obj_get(night, core_str_from_cstr(list));
     int64_t total = 0;
-    for (size_t index = 0; index < json_len(found); index++) total += number_of(json_at(found, index), "amount");
+    for (size_t index = 0; index < json_len(found); index++) total += number_of(json_at(found, index), "cents");
     return total;
 }
 
-static int64_t gaps_of(const json_value_t *night) {
-    static const char *const gaps[] = {"Discounts", "Receipts above their lines", "More sold than Money has", "Not broken down"};
-    const json_value_t *lines = json_obj_get(night, core_str_from_cstr("lines"));
-    int64_t total = 0;
-    for (size_t index = 0; index < json_len(lines); index++) {
-        core_str_t name = {0};
-        if (!json_get_str(json_obj_get(json_at(lines, index), core_str_from_cstr("name")), &name)) abort();
-        for (size_t gap = 0; gap < sizeof gaps / sizeof gaps[0]; gap++) {
-            if (core_str_eq(name, core_str_from_cstr(gaps[gap]))) total += number_of(json_at(lines, index), "amount");
-        }
-    }
-    return total;
+static bool sold_is_known(const json_value_t *night) {
+    core_str_t sold = {0};
+    return json_get_str(json_obj_get(night, core_str_from_cstr("sold")), &sold) && core_str_eq(sold, core_str_from_cstr("known"));
 }
 
 static void check_amounts(const json_value_t *night, int64_t bar_cents) {
-    const json_value_t *best = json_obj_get(night, core_str_from_cstr("best"));
-    int64_t sellers = json_len(best) > 0 ? total_of(json_at(best, 0), "sellers") : 0;
-    if ((json_len(json_obj_get(night, core_str_from_cstr("totals"))) > 0) != (sheet_scratch.receipts_with_lines > 0u)) abort();
-    if (json_len(json_obj_get(night, core_str_from_cstr("totals"))) == 0) {
-        if (json_len(best) != 0 || total_of(night, "lines") != 0) abort();
-        return;
-    }
-    if (total_of(night, "totals") != bar_cents || total_of(night, "lines") != bar_cents) abort();
-    if (sellers != total_of(night, "lines") - gaps_of(night)) abort();
+    int64_t groups = total_of(night, "groups") + known_of(night, "other_groups_cents");
+    int64_t products = total_of(night, "products") + known_of(night, "other_products_cents");
+    if (number_of(night, "bar_cents") != bar_cents || groups != products) abort();
+    if (sold_is_known(night) != (sheet_scratch.receipts_with_lines > 0u)) abort();
+    if (!sold_is_known(night) && (groups != 0 || known_of(night, "receipts_cents") != 0)) abort();
+    if (!sold_is_known(night)) return;
+    if (groups - number_of(night, "discount_cents") + number_of(night, "above_cents") != number_of(night, "receipts_cents")) abort();
 }
 
 static core_str_t plain(void *context, uint8_t kind, core_str_t text) {

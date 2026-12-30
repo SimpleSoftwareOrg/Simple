@@ -5,36 +5,35 @@ const char cases_set_person_schema[] =
     "a new profile is made.\"},\"alias\":{\"type\":\"string\",\"description\":\"1 to 64 bytes: an alias such as guest-a, never "
     "a real name. Required for a new profile.\"},\"description\":{\"type\":\"string\",\"description\":\"How to recognise the "
     "person, at most 3000 bytes. Use an alias, never a real name.\"},\"contacts\":{\"type\":\"string\",\"description\":\"How to reach the "
-    "person, at most 1000 bytes. Use an alias, never a real name.\"}},\"additionalProperties\":false}";
+    "person, at most 1000 bytes. Use an alias, never a real name.\"}}}";
 
 const char cases_person_schema[] =
     "{\"type\":\"object\",\"properties\":{\"profile\":{\"type\":\"integer\",\"description\":\"The profile number.\"}},"
-    "\"required\":[\"profile\"],\"additionalProperties\":false}";
+    "\"required\":[\"profile\"]}";
 
 const char cases_page_schema[] =
-    "{\"type\":\"object\",\"properties\":{\"offset\":{\"type\":\"integer\",\"minimum\":0,\"default\":0}},"
-    "\"additionalProperties\":false}";
+    "{\"type\":\"object\",\"properties\":{\"offset\":{\"type\":\"integer\",\"minimum\":0,\"default\":0}}}";
 
 const char cases_role_schema[] =
     "{\"type\":\"object\",\"properties\":{\"case\":{\"type\":\"integer\",\"description\":\"The case number.\"},\"profile\":"
     "{\"type\":\"integer\",\"description\":\"The profile number.\"},\"role\":{\"type\":\"string\",\"enum\":[\"subject\","
     "\"victim\",\"witness\",\"reporter\",\"staff\",\"none\"],\"description\":\"The profile's part in the case; none takes it "
-    "out of the case.\"}},\"required\":[\"case\",\"profile\",\"role\"],\"additionalProperties\":false}";
+    "out of the case.\"}},\"required\":[\"case\",\"profile\",\"role\"]}";
 
 const char cases_relate_schema[] =
     "{\"type\":\"object\",\"properties\":{\"case\":{\"type\":\"integer\",\"description\":\"The case number.\"},\"other\":"
     "{\"type\":\"integer\",\"description\":\"The other case number.\"},\"related\":{\"type\":\"boolean\",\"default\":true,"
-    "\"description\":\"false takes the link away.\"}},\"required\":[\"case\",\"other\"],\"additionalProperties\":false}";
+    "\"description\":\"false takes the link away.\"}},\"required\":[\"case\",\"other\"]}";
 
 const char cases_entry_schema[] =
     "{\"type\":\"object\",\"properties\":{\"case\":{\"type\":\"integer\",\"description\":\"The case number.\"},\"text\":"
     "{\"type\":\"string\",\"description\":\"What was seen or said, 1 to 32000 bytes; new line and tab are its only control "
     "characters. Use an alias, never a real name.\"},\"source\":{\"type\":\"string\",\"enum\":[\"staff\",\"guest\",\"camera\","
-    "\"authority\",\"other\"],\"default\":\"staff\"}},\"required\":[\"case\",\"text\"],\"additionalProperties\":false}";
+    "\"authority\",\"other\"],\"default\":\"staff\"}},\"required\":[\"case\",\"text\"]}";
 
 const char cases_entries_schema[] =
     "{\"type\":\"object\",\"properties\":{\"case\":{\"type\":\"integer\",\"description\":\"The case number.\"},\"offset\":"
-    "{\"type\":\"integer\",\"minimum\":0,\"default\":0}},\"required\":[\"case\"],\"additionalProperties\":false}";
+    "{\"type\":\"integer\",\"minimum\":0,\"default\":0}},\"required\":[\"case\"]}";
 
 const char cases_action_schema[] =
     "{\"type\":\"object\",\"properties\":{\"case\":{\"type\":\"integer\",\"description\":\"The case number.\"},\"number\":"
@@ -42,13 +41,13 @@ const char cases_action_schema[] =
     "\"string\",\"description\":\"What is to be done, 1 to 500 bytes. Required for a new action. "
     "Use an alias, never a real name.\"},\"due\":{\"type\":"
     "\"string\",\"description\":\"The day it is due, YYYY-MM-DD.\"},\"assignee\":{\"type\":\"integer\",\"description\":\"The "
-    "directory person who does it.\"}},\"required\":[\"case\"],\"additionalProperties\":false}";
+    "directory person who does it.\"}},\"required\":[\"case\"]}";
 
 const char cases_done_schema[] =
     "{\"type\":\"object\",\"properties\":{\"case\":{\"type\":\"integer\",\"description\":\"The case number.\"},\"number\":"
     "{\"type\":\"integer\",\"description\":\"The action number.\"},\"result\":{\"type\":\"string\",\"description\":\"What came "
     "of it, at most 2000 bytes. Use an alias, never a real name.\"},\"done\":{\"type\":\"boolean\",\"default\":true,\"description\":\"false opens the action "
-    "again.\"}},\"required\":[\"case\",\"number\"],\"additionalProperties\":false}";
+    "again.\"}},\"required\":[\"case\",\"number\"]}";
 
 const char cases_outcome_schema[] =
     "{\"type\":\"object\",\"properties\":{\"case\":{\"type\":\"integer\",\"description\":\"The case number.\"},\"profile\":"
@@ -63,8 +62,7 @@ const char cases_outcome_schema[] =
     "\"authority\":{\"type\":\"string\",\"description\":\"The authority told, at most 160 bytes; no real names of people. "
     "Left out, the old text stays; an empty text clears it.\"},\"reference\":{\"type\":"
     "\"string\",\"description\":\"Its reference, at most 160 bytes; no real names of people. "
-    "Left out, the old text stays; an empty text clears it.\"}},\"required\":[\"case\",\"profile\",\"outcome\"],"
-    "\"additionalProperties\":false}";
+    "Left out, the old text stays; an empty text clears it.\"}},\"required\":[\"case\",\"profile\",\"outcome\"]}";
 
 const char cases_audit_schema[] =
     "{\"type\":\"object\",\"properties\":{\"show\":{\"type\":\"string\",\"enum\":[\"allowed\",\"refused\"],\"default\":"
@@ -72,8 +70,7 @@ const char cases_audit_schema[] =
     "\"case\":{\"type\":\"integer\",\"description\":\"Only this case.\"},\"profile\":{\"type\":\"integer\",\"description\":"
     "\"Only this profile.\"},\"person\":{\"type\":\"integer\",\"description\":\"Only calls of this directory person.\"},"
     "\"from\":{\"type\":\"string\",\"description\":\"First day, YYYY-MM-DD.\"},\"until\":{\"type\":\"string\",\"description\":"
-    "\"Last day, YYYY-MM-DD.\"},\"offset\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":8192,\"default\":0}},"
-    "\"additionalProperties\":false}";
+    "\"Last day, YYYY-MM-DD.\"},\"offset\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":8192,\"default\":0}}}";
 
 const char cases_erase_schema[] =
     "{\"type\":\"object\",\"properties\":{\"case\":{\"type\":\"integer\",\"description\":\"The case to erase; give this or "
@@ -81,4 +78,4 @@ const char cases_erase_schema[] =
     "{\"type\":\"string\",\"description\":\"Why it is erased, 1 to 512 bytes. Use an alias, never a real name.\"},"
     "\"confirm\":{\"type\":\"string\",\"description\":\"The words erase case or erase profile and the number, given only "
     "after an owner has said yes to erasing exactly that. Without it nothing is erased.\"}},"
-    "\"required\":[\"reason\"],\"additionalProperties\":false}";
+    "\"required\":[\"reason\"]}";

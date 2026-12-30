@@ -116,9 +116,11 @@ static bool draw_needs_open_first(const decision_facts *facts) {
     return (facts->can & PANEL_CAN_PUBLISH) != 0 && !decision_all_opened(facts);
 }
 
-static void draw_guarded_name(char room[16], uint32_t index) {
+enum { DRAW_NAME_ROOM = 16 };
+
+static void draw_guarded_name(char room[DRAW_NAME_ROOM], uint32_t index) {
     core_buf_t name;
-    if (!core_buf_init(&name, room, 16)) return;
+    if (!core_buf_init(&name, room, DRAW_NAME_ROOM)) return;
     decision_put(&name, "guarded_");
     core_buf_put_u64(&name, index);
 }
@@ -132,7 +134,7 @@ static uint32_t draw_guarded_more(panels_pen *pen, uint32_t remaining, core_buf_
 }
 
 static uint32_t draw_guarded(panels_pen *pen, const decision_facts *facts, core_buf_t *line) {
-    char name[16];
+    char name[DRAW_NAME_ROOM];
     uint32_t parts;
     uint32_t shown = 0;
     core_buf_truncate(line, 0);
@@ -149,7 +151,7 @@ static uint32_t draw_guarded(panels_pen *pen, const decision_facts *facts, core_
 }
 
 static void draw_children_guarded(core_buf_t *list, const decision_facts *facts) {
-    char name[16];
+    char name[DRAW_NAME_ROOM];
     uint32_t shown = 0;
     decision_put(list, " guarded");
     if ((facts->has & PANEL_HAS_GUARDED) == 0 || facts->guarded_total == 0) return;

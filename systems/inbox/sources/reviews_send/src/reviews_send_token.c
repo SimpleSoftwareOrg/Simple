@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/fmt/httpdef/httpdef.h"
 #include "systems/inbox/sources/reviews_send/src/reviews_send_internal.h"
 
 void reviews_send_emit_token_request(const ev_head *head, const outcall_go *event, reviews_shared_token *token,
@@ -20,7 +21,7 @@ static bool reviews_send_token_taken(const outcall_answered *event) {
 static bool reviews_send_token_refused(const outcall_answered *event) {
     if (event->outcome == REVIEWS_SEND_DRIVER_NO_SECRET) return true;
     if (event->outcome != REVIEWS_SEND_DRIVER_ANSWERED) return false;
-    return event->status != REVIEWS_SEND_HTTP_TOO_MANY && event->status < 500U;
+    return event->status != REVIEWS_SEND_HTTP_TOO_MANY && event->status < HTTP_STATUS_SERVER_ERROR_FIRST;
 }
 
 static uint8_t reviews_send_token_failure(const outcall_answered *event) {

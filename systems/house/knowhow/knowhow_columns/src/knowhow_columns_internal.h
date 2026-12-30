@@ -38,11 +38,15 @@ typedef enum knowhow_columns_state_choice {
     KNOWHOW_COLUMNS_STATE_COUNT = 7
 } knowhow_columns_state_choice;
 
+typedef struct knowhow_columns_way {
+    uint32_t article;
+    uint32_t line;
+    uint32_t begun;
+} knowhow_columns_way;
+
 void knowhow_columns_put_head(rows *builder, uint32_t article, bool has_text, core_str_t title);
 void knowhow_columns_put_tags(rows *builder, core_str_t tags);
-void knowhow_columns_name_whom(core_buf_t *buffer, const knowhow_columns_article *article);
-void knowhow_columns_put_line_words(rows *builder, const knowhow_columns_article *article, bool to_read);
-void knowhow_columns_put_at(rows *builder, uint32_t article, uint32_t line, uint32_t begun);
+void knowhow_columns_put_way(rows *builder, uint8_t key, const knowhow_columns_way *way);
 __attribute__((warn_unused_result)) bool knowhow_columns_format_piece(const knowhow_columns_detail *detail, const knowhow_piece *piece, core_str_t *words);
 void knowhow_columns_put_by(rows *builder, core_str_t editor_name, uint32_t person);
 void knowhow_columns_put_id_value(rows *builder, uint32_t number);

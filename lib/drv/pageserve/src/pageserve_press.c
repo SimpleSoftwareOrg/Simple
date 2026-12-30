@@ -137,24 +137,31 @@ static pressbody_form pageserve_press_form_of(uint8_t value) {
     if (value == PRESSBODY_YES) return PRESSBODY_YES;
     if (value == PRESSBODY_NO) return PRESSBODY_NO;
     if (value == PRESSBODY_NEXT) return PRESSBODY_NEXT;
+    if (value == PRESSBODY_FILLED) return PRESSBODY_FILLED;
     return PRESSBODY_NONE;
 }
 
-static bool pageserve_press_begin(pageserve *driver, uint32_t index) {
-    pageserve_slot *slot = &driver->slots[index];
+static pageserve_press pageserve_press_whole(const pageserve *driver, const pageserve_slot *slot) {
     const pageserve_press_room *room = &driver->press_rooms[slot->place];
     const pressbody *parsed = &room->parsed;
     pageserve_press press = {.handle = room->handle,
                              .tap = {.ptr = parsed->tap, .len = parsed->tap_len},
                              .thing = {.ptr = parsed->thing, .len = parsed->thing_len},
                              .seen = {.ptr = parsed->seen, .len = parsed->seen_len},
+                             .fields = {.ptr = parsed->fields, .len = parsed->fields_len},
                              .email = {.ptr = slot->email, .len = slot->email_len},
-                             .now_utc = slot->now_utc, .starts = driver->starts,
+                             .now_utc = slot->now_utc, .now_ms = pageserve_now(driver), .starts = driver->starts,
                              .person = slot->person,
                              .form = pageserve_press_form_of(parsed->form),
                              .has_who = parsed->has_who};
     memcpy(press.number, parsed->number, sizeof press.number);
     memcpy(press.who, parsed->who, sizeof press.who);
+    return press;
+}
+
+static bool pageserve_press_begin(pageserve *driver, uint32_t index) {
+    pageserve_slot *slot = &driver->slots[index];
+    const pageserve_press press = pageserve_press_whole(driver, slot);
     pageserve_tally_press(driver);
     if (!driver->config.presses.begin(driver->config.presses.context, &press)) return false;
     slot->phase = PAGESERVE_WORKING;

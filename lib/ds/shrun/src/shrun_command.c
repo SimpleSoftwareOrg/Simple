@@ -135,7 +135,7 @@ static bool finish_tool(shrun *run, const shrun_frame *frame) {
 }
 
 static bool take_spoken(shrun *run, const shrun_frame *frame) {
-    for (size_t channel = 0; channel < 2u; channel++) {
+    for (size_t channel = 0; channel < SHRUN_CHANNELS; channel++) {
         core_str_t text = {run->chunk[channel], run->spoken[channel].length};
         run->spoken[channel].length = 0;
         if (!shrun_write_sink(run, frame->sinks[channel], text)) return false;

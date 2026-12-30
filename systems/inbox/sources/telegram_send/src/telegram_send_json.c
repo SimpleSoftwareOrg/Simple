@@ -1,6 +1,9 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "systems/inbox/sources/telegram_send/src/telegram_send_internal.h"
+
+enum { U64_DIGITS_MAX = sizeof "18446744073709551615" - 1 };
 
 enum {
     TG_SEND_CTX_ROOT = 1,
@@ -33,18 +36,8 @@ static bool telegram_send_key_eq(core_str_t slice, const char *lit) {
 }
 
 static bool telegram_send_parse_u64(core_str_t text, uint64_t *value) {
-    uint64_t acc = 0U;
-    if (text.ptr == NULL || text.len == 0U || text.len > 20U) return false;
-    for (size_t pos = 0U; pos < text.len; pos++) {
-        unsigned char sym = (unsigned char)text.ptr[pos];
-        uint64_t digit;
-        if (sym < (unsigned char)'0' || sym > (unsigned char)'9') return false;
-        digit = (uint64_t)(sym - (unsigned char)'0');
-        if (acc > (UINT64_MAX - digit) / 10U) return false;
-        acc = acc * 10U + digit;
-    }
-    *value = acc;
-    return true;
+    if (text.ptr == NULL || text.len > U64_DIGITS_MAX) return false;
+    return core_parse_u64(text, value);
 }
 
 static uint8_t telegram_send_root_key(core_str_t key) {
@@ -102,7 +95,7 @@ static void telegram_send_scalar_ok(telegram_send_scan *scan, const jpull_tok_t 
     if (scan->doc->ok_state != 0U || (tok->kind != JP_TRUE && tok->kind != JP_FALSE)) {
         scan->doc->malformed = 1U;
     } else {
-        scan->doc->ok_state = tok->kind == JP_TRUE ? 1U : 2U;
+        scan->doc->ok_state = tok->kind == JP_TRUE ? TELEGRAM_SEND_SAID_OK : TELEGRAM_SEND_SAID_NOT_OK;
     }
 }
 

@@ -71,6 +71,8 @@ __attribute__((warn_unused_result)) screenblock_fault screenblock_need_derive(co
 __attribute__((warn_unused_result)) screenblock_fault screenblock_need_check(const screenblock_row *row, const screenblock_drawn *drawn, const screendoc *doc,
                                                                              const screenblock_rights *rights);
 __attribute__((warn_unused_result)) bool screenblock_need_sound(const screenblock_need *need);
+__attribute__((warn_unused_result)) bool screenblock_setting_sound(const screenblock_setting *setting);
+__attribute__((warn_unused_result)) bool screenblock_need_covers(const screenblock_need *asked, const screenblock_need *least);
 __attribute__((warn_unused_result)) bool screenblock_setting_takes(const screenblock_setting *setting, core_str_t value, core_buf_t *sentence);
 __attribute__((warn_unused_result)) bool screenblock_join_run(const screenblock_drawn *drawn, const screenblock_joining *joining, rows_data *joined);
 

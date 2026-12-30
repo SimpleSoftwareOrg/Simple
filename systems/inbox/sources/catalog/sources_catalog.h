@@ -62,7 +62,7 @@ enum {
 };
 
 enum {
-    SOURCES_ENTRIES = 50, SOURCES_LIBRARIES = 6, SOURCES_HASH_BYTES = 32,
+    SOURCES_ENTRIES = 50, SOURCES_LIBRARIES = 6, SOURCES_HASH_BYTES = 32, SOURCES_REPLY_ID_BYTES = 16,
     SOURCES_CHANNEL_TELEGRAM = 1, SOURCES_CHANNEL_REVIEWS = 2,
     SOURCES_CHANNEL_PAGE_MESSAGE = 3, SOURCES_CHANNEL_PAGE_COMMENT = 4,
     SOURCES_CHANNEL_INSTAGRAM_MESSAGE = 5, SOURCES_CHANNEL_INSTAGRAM_COMMENT = 6,
@@ -467,17 +467,17 @@ typedef struct sources_recipient_blob {
     uint8_t blob_hash[SOURCES_HASH_BYTES]; uint32_t blob_bytes; uint8_t channel; uint8_t reserved[3];
 } sources_recipient_blob;
 typedef struct sources_send_wanted {
-    uint64_t send_seq; uint8_t reply_id[16]; uint8_t thread_id[16];
+    uint64_t send_seq; uint8_t reply_id[SOURCES_REPLY_ID_BYTES]; uint8_t thread_id[16];
     uint8_t recipient_blob_hash[SOURCES_HASH_BYTES]; uint8_t text_hash[SOURCES_HASH_BYTES];
     uint8_t recipient_mark_hash[SOURCES_HASH_BYTES];
     uint32_t revision; uint32_t text_bytes; uint32_t recipient_blob_bytes; uint32_t approved_by;
     uint8_t channel; uint8_t disclosure; uint8_t reserved[6];
 } sources_send_wanted;
 typedef struct sources_send_ended {
-    uint8_t reply_id[16]; uint8_t far_id_hash[SOURCES_HASH_BYTES]; int64_t ended_utc;
+    uint8_t reply_id[SOURCES_REPLY_ID_BYTES]; uint8_t far_id_hash[SOURCES_HASH_BYTES]; int64_t ended_utc;
     uint16_t http_status; uint8_t outcome; uint8_t reason; uint8_t reserved[4];
 } sources_send_ended;
-typedef struct sources_send_cancel { uint8_t reply_id[16]; uint8_t reason; uint8_t reserved[7]; } sources_send_cancel;
+typedef struct sources_send_cancel { uint8_t reply_id[SOURCES_REPLY_ID_BYTES]; uint8_t reason; uint8_t reserved[7]; } sources_send_cancel;
 _Static_assert(sizeof(sources_message_window) == SOURCES_MESSAGE_WINDOW_BYTES, "48");
 _Static_assert(sizeof(sources_source_enabled_set) == SOURCES_SOURCE_ENABLED_SET_BYTES, "8");
 _Static_assert(sizeof(sources_setup_viewed) == SOURCES_SETUP_VIEWED_BYTES, "40");

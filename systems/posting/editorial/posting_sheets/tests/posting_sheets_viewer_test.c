@@ -8,7 +8,7 @@
 #include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
 
 enum { VIEWER_CHANNEL = 3, VIEWER_PERSON = 5, VIEWER_NOW = 1800000000, VIEWER_LATER_S = 1800, VIEWER_PAUSE_S = 3600,
-       VIEWER_MIDNIGHT = 1800050400, VIEWER_START = 1800172800 };
+       VIEWER_START = 1800172800 };
 
 typedef struct viewer_rights {
     uint8_t role;
@@ -19,11 +19,6 @@ static const viewer_rights viewer_reader = {POSTING_ROLE_READER, 0u};
 static const viewer_rights viewer_reader_approves = {POSTING_ROLE_READER, 1u};
 static const viewer_rights viewer_editor = {POSTING_ROLE_EDITOR, 0u};
 static const viewer_rights viewer_editor_approves = {POSTING_ROLE_EDITOR, 1u};
-static const char viewer_no_yes[] = "Read the text. You may read posts, but not approve them yet."
-                                    " To get that right, tell Claude: \"Give me the approver right in posting.\"";
-static const char viewer_yes[] = "Read the text. If it is right, tell Claude: \"Show me the post for Quiz night on Main, I want to approve it.\"";
-static const char viewer_send[] = "To send it after all, tell Claude: \"Send the post for Quiz night on Main after all.\"";
-
 static posting_sheets_kit_pair viewer_pair;
 static posting_content_state viewer_content;
 static posting_ask_access viewer_access;
@@ -77,183 +72,162 @@ static posting_sheets_source viewer_source(const posting_sheets_viewer *viewer) 
                                    .base_offset_s = 7200, .channel = VIEWER_CHANNEL, .post_state = EDITORIAL_POST_SCHEDULED_STATE};
 }
 
-static void viewer_fill_post(rows *builder, const void *subject) {
+static void viewer_fill_row(rows *builder, const void *subject) {
     const posting_sheets_source source = viewer_source(subject);
+    const posting_sheets_line line = {.row = &viewer_row, .source = &source};
     viewer_post = (posting_columns_show){.item = viewer_row.item, .text = source.text};
-    posting_sheets_put_post(builder, &viewer_post);
-    posting_sheets_say_row(builder, POSTING_SHEETS_SHAPE_POST, &viewer_row, &source);
-    posting_sheets_put_facts(builder, &viewer_post, &source);
-    posting_sheets_put_step(builder, &viewer_row.item, &source);
+    posting_sheets_put_row(builder, &line);
+    posting_sheets_put_when(builder, &viewer_post, &source);
+    posting_sheets_put_next_step(builder, &viewer_row.item, &source);
+    posting_sheets_put_call(builder, &viewer_row.item, &source);
 }
 
-static void viewer_fill_planned(rows *builder, const void *subject) {
-    const posting_sheets_source source = viewer_source(subject);
-    posting_sheets_put_planned(builder, &viewer_row);
-    posting_sheets_say_row(builder, POSTING_SHEETS_SHAPE_PLANNED, &viewer_row, &source);
+static bool viewer_is(const char *name, const char *words) {
+    const core_str_t cell = posting_sheets_kit_cell(&viewer_pair, POSTING_SHEETS_SHAPE_POST, 0u, name);
+    return words == NULL ? cell.ptr == NULL : core_str_eq(cell, core_str_from_cstr(words));
 }
 
-static bool viewer_line_is(uint16_t shape, const char *line, const char *column, const char *words) {
-    rows_table table = posting_sheets_post_table;
-    rows_data data;
-    rows_place place = {0};
-    char digits[ROWS_DIGITS_BYTES];
-    if (!rows_data_open(&data, viewer_pair.sheet, viewer_pair.sheet_bytes, &posting_sheets_post_table)) return false;
-    table.shape = shape;
-    data.table = &table;
-    while (rows_data_next(&data, &place)) {
-        if (!core_str_eq(rows_data_text(&data, place, core_str_from_cstr("id"), digits), core_str_from_cstr(line))) continue;
-        return core_str_eq(rows_data_text(&data, place, core_str_from_cstr(column), digits), core_str_from_cstr(words));
-    }
-    return words[0] == '\0';
+static bool viewer_step(const posting_sheets_viewer *viewer, const char *step, const char *lacks) {
+    posting_sheets_kit_write(&viewer_pair, viewer, viewer_fill_row, viewer_fill_row);
+    return viewer_is("step", step) && viewer_is("lacks", lacks);
 }
 
-static bool viewer_step(const posting_sheets_viewer *viewer, const char *words, const char *hint) {
-    posting_sheets_kit_write(&viewer_pair, viewer, viewer_fill_post, viewer_fill_post);
-    return viewer_line_is(POSTING_SHEETS_SHAPE_FACT, "step", "words", words) && viewer_line_is(POSTING_SHEETS_SHAPE_MORE, "hint", "text", hint);
-}
-
-static bool viewer_reads(viewer_rights rights, const char *words, const char *hint) {
+static bool viewer_reads(viewer_rights rights, const char *step, const char *lacks) {
     viewer_access = (posting_ask_access){.approvers = {{.person = VIEWER_PERSON, .enabled = rights.may_approve, .used = 1u}},
                                          .editors = {{.person = VIEWER_PERSON, .role = rights.role, .used = 1u}},
                                          .approver_count = 1u,
                                          .editor_count = 1u};
-    return viewer_step(&viewer_person, words, hint);
+    return viewer_step(&viewer_person, step, lacks);
 }
 
-static void who_may_not_approve_is_told_how_to_get_the_right(ctest_t *test) {
+static void who_may_not_approve_lacks_the_approver_right(ctest_t *test) {
     viewer_open(POSTING_COLUMNS_STATE_NEEDS_YES, "");
-    CHECK(test, viewer_reads(viewer_reader, viewer_no_yes, "") && viewer_reads(viewer_editor, viewer_no_yes, ""));
-    CHECK(test, viewer_reads(viewer_reader_approves, viewer_yes, "") && viewer_reads(viewer_editor_approves, viewer_yes, ""));
-    CHECK(test, viewer_step(NULL, viewer_no_yes, ""));
+    CHECK(test, viewer_reads(viewer_reader, "approve", "approver") && viewer_reads(viewer_editor, "approve", "approver"));
+    CHECK(test, viewer_reads(viewer_reader_approves, "approve", "nothing") && viewer_reads(viewer_editor_approves, "approve", "nothing"));
+    CHECK(test, viewer_step(NULL, "approve", "both"));
+    CHECK(test, viewer_is("call_by", "event") && viewer_is("call_name", "Quiz night") && viewer_is("call_channel", "Main"));
+}
+
+static void who_only_looks_is_told_so(ctest_t *test) {
+    posting_sheets_viewer viewer = viewer_person;
+    viewer_open(POSTING_COLUMNS_STATE_NEEDS_YES, "");
+    CHECK(test, viewer_reads(viewer_reader, "approve", "approver"));
+    viewer.only_looks = true;
+    CHECK(test, viewer_step(&viewer, "approve", "look_only"));
 }
 
 static void sending_after_all_names_every_right_that_is_missing(ctest_t *test) {
     viewer_open(POSTING_COLUMNS_STATE_NOT_SENT, "");
     viewer_open(POSTING_COLUMNS_STATE_NOT_SENT, failed_words_next(&viewer_content, viewer_number, EDITORIAL_POST_SCHEDULED_STATE).todo);
-    CHECK(test, viewer_reads(viewer_editor_approves, viewer_send, "Claude takes it back, shows you the text again and asks for your yes."));
-    CHECK(test, viewer_reads(viewer_editor,
-                             "To send it after all you need the approver right in posting. Tell Claude: \"Give me the approver right in posting.\"", ""));
-    CHECK(test, viewer_reads(viewer_reader_approves, "To send it after all you need the role of an editor in posting."
-                                                     " Tell Claude: \"Give me the role of an editor in posting.\"", ""));
-    CHECK(test, viewer_reads(viewer_reader, "To send it after all you need the role of an editor and the approver right in posting."
-                                            " Tell Claude: \"Give me the role of an editor and the approver right in posting.\"", ""));
+    CHECK(test, viewer_reads(viewer_editor_approves, "send_again", "nothing"));
+    CHECK(test, viewer_reads(viewer_editor, "send_again", "approver"));
+    CHECK(test, viewer_reads(viewer_reader_approves, "send_again", "role"));
+    CHECK(test, viewer_reads(viewer_reader, "send_again", "both"));
 }
 
 static void words_for_claude_name_no_step_that_is_refused(ctest_t *test) {
-    static const char lacks[] = "For the next step you need the role of an editor in posting. Tell Claude: \"Give me the role of an editor in posting.\"";
     viewer_open(POSTING_COLUMNS_STATE_NOT_SENT, "withdraw it, in other words");
-    CHECK(test, viewer_reads(viewer_reader_approves, lacks, ""));
-    CHECK(test, viewer_reads(viewer_editor, "Withdraw it, in other words", "These are words for Claude."));
+    CHECK(test, viewer_reads(viewer_reader_approves, "said", "role") && viewer_is("step_said", NULL));
+    CHECK(test, viewer_reads(viewer_editor, "said", "nothing") && viewer_is("step_said", "Withdraw it, in other words"));
     viewer_open(POSTING_COLUMNS_STATE_NOT_SENT, "look at the edited text, then (edit)");
-    CHECK(test, viewer_reads(viewer_reader_approves, lacks, ""));
+    CHECK(test, viewer_reads(viewer_reader_approves, "said", "role") && viewer_is("step_said", NULL));
     viewer_open(POSTING_COLUMNS_STATE_NOT_SENT, "look at the edited text, no re_edit");
-    CHECK(test, viewer_reads(viewer_reader, "Look at the edited text, no re_edit", "These are words for Claude."));
+    CHECK(test, viewer_reads(viewer_reader, "said", "nothing") && viewer_is("step_said", "Look at the edited text, no re_edit"));
 }
 
-static bool viewer_page_holds(const char *words, const char *label) {
-    posting_sheets_kit_write(&viewer_pair, &viewer_person, viewer_fill_post, viewer_fill_post);
-    return viewer_line_is(POSTING_SHEETS_SHAPE_TIME, "leaves", "label", label) && viewer_line_is(POSTING_SHEETS_SHAPE_FACT, "held", "words", words);
+static uint32_t viewer_seen(viewer_rights rights, const char *words, unsigned char *place, size_t bytes) {
+    viewer_open(POSTING_COLUMNS_STATE_NOT_SENT, words);
+    if (!viewer_reads(rights, "said", rights.role == viewer_editor.role ? "nothing" : "role") || viewer_pair.sheet_bytes > bytes) return 0u;
+    memcpy(place, viewer_pair.sheet, viewer_pair.sheet_bytes);
+    return viewer_pair.sheet_bytes;
 }
 
-static bool viewer_holds(const char *words) {
-    const bool is_held = words[0] != '\0';
-    viewer_row.item.state = POSTING_COLUMNS_STATE_NONE;
-    posting_sheets_kit_write(&viewer_pair, &viewer_person, viewer_fill_planned, viewer_fill_post);
-    if (posting_sheets_kit_holds(viewer_pair.sheet, viewer_pair.sheet_bytes, "Does not go out") != is_held) return false;
-    if (is_held && !posting_sheets_kit_holds(viewer_pair.sheet, viewer_pair.sheet_bytes, words)) return false;
-    viewer_row.item.state = POSTING_COLUMNS_STATE_PLANNED;
-    return viewer_page_holds(words, is_held ? "Planned for" : "Goes out");
+static void who_lacks_the_role_cannot_tell_the_words_of_a_step(ctest_t *test) {
+    static const char open[] = "withdraw it, in other words";
+    static const char hidden[] = "withdraw it, call 088 123 45 67 89";
+    static unsigned char first[sizeof viewer_pair.sheet];
+    static unsigned char second[sizeof viewer_pair.sheet];
+    const uint32_t bytes = viewer_seen(viewer_reader_approves, open, first, sizeof first);
+    CHECK(test, bytes > 0u && viewer_seen(viewer_reader_approves, hidden, second, sizeof second) == bytes && memcmp(first, second, bytes) == 0);
+    CHECK(test, viewer_seen(viewer_editor, open, first, sizeof first) > 0u && viewer_is("step_said", "Withdraw it, in other words"));
+    CHECK(test, viewer_seen(viewer_editor, hidden, second, sizeof second) > 0u && viewer_is("step_unsaid", "private"));
+}
+
+static bool viewer_holds(const char *way_out, const char *leaves) {
+    posting_sheets_kit_write(&viewer_pair, &viewer_person, viewer_fill_row, viewer_fill_row);
+    return viewer_is("way_out", way_out) && viewer_is("leaves", leaves) && viewer_is("pause_ends_at", NULL);
 }
 
 static void a_planned_post_says_what_holds_it(ctest_t *test) {
     viewer_open(POSTING_COLUMNS_STATE_PLANNED, "");
-    CHECK(test, viewer_holds(""));
+    CHECK(test, viewer_holds("itself", "goes"));
     posting_alerts_note_switch(&viewer_alerts, VIEWER_CHANNEL, false);
-    CHECK(test, viewer_holds("Does not go out: Main is switched off."));
+    CHECK(test, viewer_holds("off", "planned"));
     posting_alerts_note_switch(&viewer_alerts, VIEWER_CHANNEL, true);
-    CHECK(test, viewer_holds(""));
-    viewer_channels[VIEWER_CHANNEL - 1].enabled = 0u;
-    CHECK(test, viewer_holds("Does not go out: Main is disabled."));
-    viewer_row.item.channel = core_str_from_cstr("");
-    CHECK(test, viewer_holds("Does not go out: the channel is disabled."));
-    viewer_row.item.state = POSTING_COLUMNS_STATE_SENDING;
-    CHECK(test, viewer_page_holds("It is being sent now. The channel has not answered yet, so it is not known whether it is online.", "Planned for"));
-    viewer_row.item.state = POSTING_COLUMNS_STATE_NOT_SENT;
-    CHECK(test, viewer_page_holds("", "Was to go out"));
+    CHECK(test, viewer_holds("itself", "goes"));
 }
 
-static bool viewer_key_is_unknown(void) {
-    static const char words[] = "It is not known here whether the key for Main is there.";
-    viewer_row.item.state = POSTING_COLUMNS_STATE_NONE;
-    posting_sheets_kit_write(&viewer_pair, &viewer_person, viewer_fill_planned, viewer_fill_post);
-    if (posting_sheets_kit_holds(viewer_pair.sheet, viewer_pair.sheet_bytes, "oes not go out")) return false;
-    if (!posting_sheets_kit_holds(viewer_pair.sheet, viewer_pair.sheet_bytes, words)) return false;
-    viewer_row.item.state = POSTING_COLUMNS_STATE_PLANNED;
-    return viewer_page_holds(words, "Planned for") && viewer_line_is(POSTING_SHEETS_SHAPE_FACT, "held", "label", "What is not known");
+static void a_disabled_channel_holds_a_post_in_every_state(ctest_t *test) {
+    viewer_open(POSTING_COLUMNS_STATE_PLANNED, "");
+    viewer_channels[VIEWER_CHANNEL - 1].enabled = 0u;
+    CHECK(test, viewer_holds("disabled", "planned") && viewer_is("channel", "Main"));
+    viewer_row.item.channel = core_str_from_cstr("");
+    CHECK(test, viewer_holds("disabled", "planned") && viewer_is("channel", NULL));
+    viewer_row.item.state = POSTING_COLUMNS_STATE_SENDING;
+    CHECK(test, viewer_holds("disabled", "planned") && viewer_is("state", "being_sent"));
+    viewer_row.item.state = POSTING_COLUMNS_STATE_NOT_SENT;
+    CHECK(test, viewer_holds("disabled", "was"));
 }
 
 static void a_key_nobody_reported_is_not_called_missing(ctest_t *test) {
     uint8_t *state = &viewer_alerts.keys[POSTING_KEYS_TELEGRAM_BOT_LIVE - 1].state;
     viewer_open(POSTING_COLUMNS_STATE_PLANNED, "");
     *state = POSTING_ALERTS_KEY_UNKNOWN;
-    CHECK(test, viewer_key_is_unknown());
+    CHECK(test, viewer_holds("unchecked", "planned"));
     *state = POSTING_ALERTS_KEY_MISSING;
-    CHECK(test, viewer_holds("Does not go out: the key of Main's bot is missing."));
+    CHECK(test, viewer_holds("no_key", "planned"));
     *state = POSTING_ALERTS_KEY_THERE;
-    CHECK(test, viewer_holds(""));
+    CHECK(test, viewer_holds("itself", "goes"));
     viewer_content.channels[VIEWER_CHANNEL - 1u].desc.service = 4u;
-    CHECK(test, viewer_key_is_unknown());
+    CHECK(test, viewer_holds("unchecked", "planned"));
 }
 
-static bool viewer_goes_otherwise(const char *words) {
-    viewer_row.item.state = POSTING_COLUMNS_STATE_NONE;
-    posting_sheets_kit_write(&viewer_pair, &viewer_person, viewer_fill_planned, viewer_fill_post);
-    if (posting_sheets_kit_holds(viewer_pair.sheet, viewer_pair.sheet_bytes, "Does not go out")) return false;
-    if (!posting_sheets_kit_holds(viewer_pair.sheet, viewer_pair.sheet_bytes, words)) return false;
-    viewer_row.item.state = POSTING_COLUMNS_STATE_PLANNED;
-    return viewer_page_holds(words, "Planned for") && viewer_line_is(POSTING_SHEETS_SHAPE_FACT, "held", "label", "How it goes out");
+static bool viewer_pauses_until(const char *moment) {
+    posting_sheets_kit_write(&viewer_pair, &viewer_person, viewer_fill_row, viewer_fill_row);
+    return viewer_is("way_out", "later") && viewer_is("pause_ends_at", moment) && viewer_is("leaves", "planned");
 }
 
 static void a_pause_says_until_when(ctest_t *test) {
     viewer_open(POSTING_COLUMNS_STATE_PLANNED, "");
     posting_stops_pause(&viewer_alerts.stops, VIEWER_CHANNEL, (int64_t)VIEWER_NOW * 1000000, VIEWER_PAUSE_S);
-    CHECK(test, viewer_goes_otherwise("Goes out later than planned: Main asked for a pause until Fri 15 Jan, 11:00."));
+    CHECK(test, viewer_pauses_until("1800003600"));
     viewer_alerts.missed_limit_s = VIEWER_LATER_S - 1;
-    CHECK(test, viewer_holds("Does not go out: Main asked for a pause that ends too late for it."));
+    CHECK(test, viewer_holds("paused", "planned"));
     viewer_row.item.leaves = VIEWER_NOW + VIEWER_PAUSE_S;
-    CHECK(test, viewer_holds(""));
-}
-
-static void a_pause_that_ends_after_midnight_names_the_new_day(ctest_t *test) {
-    viewer_open(POSTING_COLUMNS_STATE_PLANNED, "");
-    viewer_row.item.leaves = VIEWER_MIDNIGHT - VIEWER_LATER_S;
-    posting_stops_pause(&viewer_alerts.stops, VIEWER_CHANNEL, (int64_t)(VIEWER_MIDNIGHT - VIEWER_LATER_S) * 1000000, VIEWER_PAUSE_S);
-    CHECK(test, viewer_goes_otherwise("Goes out later than planned: Main asked for a pause until Sat 16 Jan, 00:30."));
+    CHECK(test, viewer_holds("itself", "goes"));
 }
 
 static void a_post_for_a_person_is_no_fault(ctest_t *test) {
     viewer_open(POSTING_COLUMNS_STATE_PLANNED, "");
     viewer_channels[VIEWER_CHANNEL - 1].mode = EDITORIAL_MODE_MANUAL;
-    CHECK(test, viewer_goes_otherwise("Goes out by hand: somebody has to post it."));
+    CHECK(test, viewer_holds("by_hand", "planned"));
     viewer_channels[VIEWER_CHANNEL - 1].mode = EDITORIAL_MODE_DESK;
-    CHECK(test, viewer_goes_otherwise("Goes out at the desk: somebody has to post it."));
+    CHECK(test, viewer_holds("desk", "planned"));
 }
 
-static void the_name_of_the_channel_stands_inside_the_reason(ctest_t *test) {
+static void a_text_too_long_or_without_a_yes_is_held(ctest_t *test) {
     viewer_open(POSTING_COLUMNS_STATE_PLANNED, "");
     viewer_content.channels[VIEWER_CHANNEL - 1u].desc.text_max_chars = 3u;
-    CHECK(test, viewer_holds("Does not go out: its text is longer than Main takes."));
+    CHECK(test, viewer_holds("too_long", "planned"));
     viewer_content.channels[VIEWER_CHANNEL - 1u].desc.text_max_chars = 0u;
     viewer_content.posts[0].has_approval = 0u;
-    CHECK(test, viewer_holds("Does not go out: it needs a new yes."));
+    CHECK(test, viewer_holds("no_yes", "planned"));
 }
-
-static const char viewer_refused[] = "Refused by the channel. Ask Claude what the channel answered.";
 
 static bool viewer_hides(posting_columns_item *item) {
     item->needs = core_str_from_cstr("no");
     posting_sheets_hide_row(item, &viewer_person);
-    return core_str_eq(item->needs, core_str_from_cstr(viewer_refused));
+    return item->needs.ptr == posting_sheets_refused();
 }
 
 static void words_of_a_service_never_stand_there(ctest_t *test) {
@@ -270,27 +244,20 @@ static void words_of_a_service_never_stand_there(ctest_t *test) {
     CHECK(test, !viewer_hides(item));
 }
 
-static void viewer_fill_not_sent(rows *builder, const void *subject) {
-    const posting_sheets_source source = viewer_source(subject);
-    posting_sheets_put_not_sent(builder, &viewer_row);
-    posting_sheets_say_row(builder, POSTING_SHEETS_SHAPE_NOT_SENT, &viewer_row, &source);
-}
-
-static bool viewer_not_sent_says(uint8_t number, const char *needs, uint32_t reasons) {
+static bool viewer_not_sent_says(uint8_t number, const char *needs, const char *said, const char *unsaid) {
     viewer_open(POSTING_COLUMNS_STATE_NOT_SENT, "");
     viewer_row.item.needs = core_str_from_cstr(needs);
     viewer_row.item.post_id[0] = number;
     posting_sheets_hide_row(&viewer_row.item, &viewer_person);
-    posting_sheets_kit_write(&viewer_pair, &viewer_person, viewer_fill_not_sent, viewer_fill_not_sent);
-    return posting_sheets_kit_count(&viewer_pair, &posting_sheets_not_sent_table, POSTING_SHEETS_SHAPE_REASON) == reasons;
+    posting_sheets_kit_write(&viewer_pair, &viewer_person, viewer_fill_row, viewer_fill_row);
+    return viewer_is("said", said) && viewer_is("unsaid", unsaid);
 }
 
 static void posts_not_sent_say_why_in_no_words_of_a_service(ctest_t *test) {
-    CHECK(test, viewer_not_sent_says(viewer_number[0], "Bad Request: these are words of the service", 1u));
-    CHECK(test, posting_sheets_kit_holds(viewer_pair.sheet, viewer_pair.sheet_bytes, viewer_refused));
+    CHECK(test, viewer_not_sent_says(viewer_number[0], "Bad Request: these are words of the service", NULL, "refused"));
     CHECK(test, !posting_sheets_kit_holds(viewer_pair.sheet, viewer_pair.sheet_bytes, "words of the service"));
-    CHECK(test, viewer_not_sent_says(8u, "The picture is missing", 1u));
-    CHECK(test, viewer_not_sent_says(8u, posting_columns_state_waiting(POSTING_COLUMNS_STATE_NOT_SENT), 0u));
+    CHECK(test, viewer_not_sent_says(8u, "The picture is missing", "The picture is missing", NULL));
+    CHECK(test, viewer_not_sent_says(8u, posting_columns_state_waiting(POSTING_COLUMNS_STATE_NOT_SENT), NULL, "usual"));
 }
 
 static void every_place_of_the_page_hides_the_answer(ctest_t *test) {
@@ -305,50 +272,59 @@ static void every_place_of_the_page_hides_the_answer(ctest_t *test) {
     work.notes[0] = (posting_columns_note){.note_id = core_str_from_cstr("not_sent"), .text = answer};
     work.notes[1] = (posting_columns_note){.note_id = core_str_from_cstr("online"), .text = answer};
     posting_sheets_hide_post(&work, &plan, &viewer_person);
-    CHECK(test, core_str_eq(work.show.item.needs, core_str_from_cstr(viewer_refused)) && core_str_eq(work.show.state_says, work.show.item.needs));
+    CHECK(test, work.show.item.needs.ptr == posting_sheets_refused() && core_str_eq(work.show.state_says, work.show.item.needs));
     CHECK(test, core_str_eq(work.places[0].says, work.show.item.needs) && core_str_eq(work.notes[0].text, work.show.item.needs));
     CHECK(test, core_str_eq(work.show.text, answer) && core_str_eq(work.places[1].says, answer) && core_str_eq(work.places[2].says, answer));
     CHECK(test, core_str_eq(work.notes[1].text, answer));
 }
 
-static void viewer_fill_first(rows *builder, const void *subject) {
-    posting_sheets_put_post(builder, &viewer_post);
-    posting_sheets_put_first(builder, subject);
+static void viewer_fill_note(rows *builder, const void *subject) {
+    static posting_page_show_work work;
+    static const posting_page_show_input input;
+    posting_page_show_room room = {.work = &work};
+    const posting_page_show_source page = {.input = &input, .room = &room};
+    static posting_sheets_whole whole;
+    whole.page = &page;
+    whole.work = &work;
+    whole.plan.notes_fit = 1u;
+    whole.source = viewer_source(&viewer_person);
+    memset(&work.show, 0, sizeof work.show);
+    work.show.item = viewer_row.item;
+    work.notes[0] = *(const posting_columns_note *)subject;
+    posting_sheets_put_whole(builder, &whole);
 }
 
-static bool viewer_first(const char *name, const char *text, const char *label, const char *words) {
+static bool viewer_first(const char *name, const char *text, const char *what) {
     const posting_columns_note note = {.note_id = core_str_from_cstr(name), .text = core_str_from_cstr(text)};
     viewer_open(POSTING_COLUMNS_STATE_NEEDS_YES, "");
-    viewer_post = (posting_columns_show){.item = viewer_row.item};
-    posting_sheets_kit_write(&viewer_pair, &note, viewer_fill_first, viewer_fill_first);
-    return posting_sheets_is_said_above(&note, &viewer_post, false) &&
-           core_str_eq(posting_sheets_kit_cell(&viewer_pair, POSTING_SHEETS_SHAPE_FACT, 0u, "label"), core_str_from_cstr(label)) &&
-           core_str_eq(posting_sheets_kit_cell(&viewer_pair, POSTING_SHEETS_SHAPE_FACT, 0u, "words"), core_str_from_cstr(words));
+    posting_sheets_kit_write(&viewer_pair, &note, viewer_fill_note, viewer_fill_note);
+    if (posting_sheets_kit_count(&viewer_pair, POSTING_SHEETS_SHAPE_FIRST) != (what == NULL ? 0u : 1u)) return false;
+    if (posting_sheets_kit_count(&viewer_pair, POSTING_SHEETS_SHAPE_NOTE) != (what == NULL ? 1u : 0u)) return false;
+    return core_str_eq(posting_sheets_kit_cell(&viewer_pair, POSTING_SHEETS_SHAPE_FIRST, 0u, "what"), core_str_from_cstr(what == NULL ? "" : what));
 }
 
-static void what_comes_first_is_told_in_plain_words(ctest_t *test) {
-    const posting_columns_note other = {.note_id = core_str_from_cstr("looks"), .text = core_str_from_cstr("look first: no")};
+static void what_comes_first_is_told_apart(ctest_t *test) {
     CHECK(test, viewer_first("settle_first",
                             "settle first: an earlier change of this post has no answer yet; call resolve with pub_id=0123456789abcdef0123456789abcdef",
-                            "Settle first", "An earlier change of this post has no answer yet. Tell Claude whether it is online."));
-    CHECK(test, viewer_first("look_first", "look first: the channel has rejected the message that is online and does not say", "Look first",
-                            "The channel has rejected the message that is online. Open the channel and look, then decide about the new text."));
-    CHECK(test, viewer_first("look_first_2", "look first: a later look did not find the message on the channel; call reject", "Look first",
-                            "A later look did not find the message of this post on the channel. Open the channel and look, then decide about the new text."));
-    posting_sheets_kit_write(&viewer_pair, &other, viewer_fill_first, viewer_fill_first);
-    CHECK_EQ_U64(test, posting_sheets_kit_count(&viewer_pair, &posting_sheets_post_table, POSTING_SHEETS_SHAPE_FACT), 0u);
+                            "settle"));
+    CHECK(test, viewer_first("look_first", "look first: the channel has rejected the message that is online and does not say", "rejected"));
+    CHECK(test, viewer_first("look_first_2", "look first: a later look did not find the message on the channel; call reject", "lost"));
+    CHECK(test, viewer_first("looks", "look first: no", NULL));
 }
 
-CTEST_SUITE("posting_sheets_viewer", {"a_key_nobody_reported_is_not_called_missing", a_key_nobody_reported_is_not_called_missing},
-                                     {"who_may_not_approve_is_told_how_to_get_the_right", who_may_not_approve_is_told_how_to_get_the_right},
+CTEST_SUITE("posting_sheets_viewer",
+            {"who_may_not_approve_lacks_the_approver_right", who_may_not_approve_lacks_the_approver_right},
+            {"who_only_looks_is_told_so", who_only_looks_is_told_so},
             {"sending_after_all_names_every_right_that_is_missing", sending_after_all_names_every_right_that_is_missing},
+            {"who_lacks_the_role_cannot_tell_the_words_of_a_step", who_lacks_the_role_cannot_tell_the_words_of_a_step},
             {"words_for_claude_name_no_step_that_is_refused", words_for_claude_name_no_step_that_is_refused},
-            {"posts_not_sent_say_why_in_no_words_of_a_service", posts_not_sent_say_why_in_no_words_of_a_service},
             {"a_planned_post_says_what_holds_it", a_planned_post_says_what_holds_it},
+            {"a_disabled_channel_holds_a_post_in_every_state", a_disabled_channel_holds_a_post_in_every_state},
+            {"a_key_nobody_reported_is_not_called_missing", a_key_nobody_reported_is_not_called_missing},
             {"a_pause_says_until_when", a_pause_says_until_when},
-            {"a_pause_that_ends_after_midnight_names_the_new_day", a_pause_that_ends_after_midnight_names_the_new_day},
             {"a_post_for_a_person_is_no_fault", a_post_for_a_person_is_no_fault},
-            {"the_name_of_the_channel_stands_inside_the_reason", the_name_of_the_channel_stands_inside_the_reason},
+            {"a_text_too_long_or_without_a_yes_is_held", a_text_too_long_or_without_a_yes_is_held},
             {"words_of_a_service_never_stand_there", words_of_a_service_never_stand_there},
+            {"posts_not_sent_say_why_in_no_words_of_a_service", posts_not_sent_say_why_in_no_words_of_a_service},
             {"every_place_of_the_page_hides_the_answer", every_place_of_the_page_hides_the_answer},
-            {"what_comes_first_is_told_in_plain_words", what_comes_first_is_told_in_plain_words})
+            {"what_comes_first_is_told_apart", what_comes_first_is_told_apart})
