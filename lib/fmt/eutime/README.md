@@ -20,6 +20,8 @@ A day is a count of days since 1970-01-01 (`int32_t`); day 0 is 1970-01-01 and d
 | `eutime_date_of_day(day)` | the year, month and day of the month; years 1 to 9999 | `date_test` |
 | `eutime_day_of_date(date, &day)` | true and `*day` set for a date in the years 1 to 9999 | `date_test` |
 | `eutime_stamp_read(text, &stamp)` | true for a text that begins like `2026-12-30T22:14:05`; the sign after the date and the size of the numbers are for the caller | `date_test` |
+| `eutime_day_second_read(text, &day, &second)` | true and both set for a text that begins like `2026-12-30T22:14:05` with a real date of the years 1970 to 2199 and a clock from 00:00:00 to 23:59:59; the sign between them and what follows is for the caller | `clock_test` |
+| `eutime_clock_to_text(second_of_day, out, cap)` | writes 8 bytes `HH:MM:SS`, no NUL, returns 8; the first `EUTIME_HOUR_MINUTE_TEXT_BYTES` are `HH:MM`. 0 and nothing written for a second outside 0 to 86399, a NULL `out` or `cap < 8` | `clock_test` |
 | `eutime_utc_read(text, &utc)` | true and `*utc` set for a whole UTC time like `2026-12-30T22:14:05Z`, also with `+0200` or `+02:00` for the `Z`; years 1970 to 2199 | `utc_test` |
 | `eutime_days_in_month(year, month)` | 28 to 31, and 0 when there is no such month | `utc_test` |
 | `eutime_month_first(day)` | the first day of the month that contains `day` | `month_test` |
