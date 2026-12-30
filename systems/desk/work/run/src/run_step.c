@@ -192,6 +192,11 @@ void run_retry_step(const run_state *state, uint32_t attempt, ev_out *out) {
     work_step_started event = {0};
     uint8_t step_kind;
     if (state->step_index >= RUN_MAX_STEPS || !run_step_kind_ok(state->steps[state->step_index].kind)) return;
+    if (!run_plan_step_runnable(state, state->step_index)) {
+        run_stop_spec stop = {WORK_STEP_RES_STOPPED, WORK_RESULT_STOPPED, WORK_STOP_UNEXPECTED_SCREEN, WORK_NEXT_PERSON};
+        run_emit_stop(state, out, state->step_index, stop);
+        return;
+    }
     step_kind = state->steps[state->step_index].kind;
     event.run_id = state->run_id;
     event.step_index = state->step_index;
