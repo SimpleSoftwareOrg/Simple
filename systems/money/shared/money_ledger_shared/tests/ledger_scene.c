@@ -200,6 +200,7 @@ const char *ledger_scene_order(const money_ledger_shared_ledger *ledger) {
     money_ledger_shared_page page = {.skip = 0, .cap = SCENE_ORDER_BYTES};
     size_t slot = 0;
     size_t written = money_ledger_shared_lines(ledger, &filter, &page, scene_views);
+    rigor_require(page.matched == written);
     memset(scene_order, 0, sizeof scene_order);
     for (size_t line = 0; line < written; line++) {
         bool count = scene_views[line].count != 0;
