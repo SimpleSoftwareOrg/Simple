@@ -19,7 +19,7 @@ static void t_the_module_is_pinned(ctest_t *test) {
     const ev_selector *selector = &supply_keep_module.selectors[0];
     CHECK_EQ_STR(test, supply_keep_module.name, "supply.keep");
     CHECK_EQ_STR(test, selector->name, "supply.book");
-    CHECK_EQ_U64(test, supply_keep_module.state_bytes, 3318048);
+    CHECK_EQ_U64(test, supply_keep_module.state_bytes, 3326240);
     CHECK_EQ_U64(test, selector->fold_count, 4);
     CHECK_EQ_U64(test, selector->folds[0].kind, SUPPLY_SUPPLIER_SET);
     CHECK_EQ_U64(test, selector->folds[2].kind, SUPPLY_PRICES_SET);

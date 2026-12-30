@@ -25,7 +25,7 @@ static bool same_as_before(void) {
 
 static uint32_t ask_cancel(unsigned resv, const bench_texts *texts) {
     resv_request request = bench_cancel(resv);
-    return bench_ask(&request, texts);
+    return resv_bench_ask(&request, texts);
 }
 
 static void t_a_refused_tick_fails_the_same_changes_at_the_next_tick(ctest_t *test) {
@@ -93,7 +93,7 @@ static void t_stored_change_index_past_the_array_changes_nothing(ctest_t *test) 
     CHECK_EQ_U64(test, bench_apply(1), 0);
     CHECK_EQ_U64(test, bench_fail(1, "website: busy"), 0);
     CHECK_EQ_U64(test, resv_bench_tick(), 0);
-    CHECK_EQ_U64(test, bench_text(1, RESERVATIONS_FIELD_NAME).len, 0);
+    CHECK_EQ_U64(test, resv_bench_text(1, RESERVATIONS_FIELD_NAME).len, 0);
     CHECK(test, resv_next_outbound(resv_bench_book(), &(resv_outbound){0}) == false);
     CHECK_EQ_U64(test, resv_bench_view(1)->mark, RESV_IN_SYNC);
     CHECK(test, same_as_before());
@@ -142,10 +142,10 @@ static void t_a_step_older_than_the_last_is_handled(ctest_t *test) {
     CHECK(test, resv_bench_open());
     CHECK_EQ_U64(test, bench_seed_row(1, 1, "booth-1"), 1);
     CHECK_EQ_U64(test, bench_seed_row(2, 1, "booth-2"), 1);
-    CHECK_EQ_U64(test, bench_ask(&request, &called), 1);
+    CHECK_EQ_U64(test, resv_bench_ask(&request, &called), 1);
     request = bench_cancel(2);
     request.at_utc = BENCH_NOW - 3600;
-    CHECK_EQ_U64(test, bench_ask(&request, &called), 2);
+    CHECK_EQ_U64(test, resv_bench_ask(&request, &called), 2);
     CHECK_EQ_I64(test, resv_entry_of(resv_bench_book(), 2)->request.at_utc, BENCH_NOW - 3600);
     CHECK_EQ_I64(test, resv_bench_step_at(RESERVATIONS_APPLY, &(reservations_outcome){.change = 2}, 72,
                                      bench_time_us(BENCH_NOW - 7200)),
@@ -159,7 +159,7 @@ static void t_a_step_of_unknown_time_decides_nothing_that_needs_it(ctest_t *test
     resv_request request = resv_bench_book_request(1, "booth-3", 2, 0);
     CHECK(test, resv_bench_open());
     request.at_utc = INT64_MIN;
-    CHECK_EQ_U64(test, bench_ask(&request, NULL), 1);
+    CHECK_EQ_U64(test, resv_bench_ask(&request, NULL), 1);
     CHECK_EQ_I64(test, resv_entry_of(resv_bench_book(), 1)->request.at_utc, 0);
     CHECK_EQ_I64(test, resv_bench_step_at(RESERVATIONS_APPLY, &(reservations_outcome){.change = 1}, 72, INT64_MIN),
                  EVTEST_OK);
@@ -167,7 +167,7 @@ static void t_a_step_of_unknown_time_decides_nothing_that_needs_it(ctest_t *test
     CHECK_EQ_I64(test, bench_mirror(BENCH_BOOKING_BASE + 1)->core.created_utc, 0);
     request = bench_cancel(BENCH_BOOKING_BASE + 1);
     request.at_utc = INT64_MIN;
-    CHECK_EQ_U64(test, bench_ask(&request, NULL), 2);
+    CHECK_EQ_U64(test, resv_bench_ask(&request, NULL), 2);
     CHECK_EQ_I64(test, resv_bench_step_at(RESERVATIONS_CLOCK_TICK, &(clock_tick){0}, sizeof(clock_tick), INT64_MIN), EVTEST_OK);
     CHECK_EQ_U64(test, resv_bench_kind(0), RESERVATIONS_FAILED);
 }
@@ -181,7 +181,7 @@ static bool fold_run(void) {
     if (bench_seed_row(3, 1, "booth-3") != 1 || ask_cancel(1, &called) != 1 || ask_cancel(2, NULL) != 2) return false;
     if (ask_cancel(3, &called) != 3 || bench_apply(1) != 1 || resv_bench_tick() != 1) return false;
     bench_id(gone.reservation, 3);
-    return bench_send(RESERVATIONS_DROP, &gone, sizeof gone) == 1 && bench_fail(3, "website: gone") == 1;
+    return resv_bench_send(RESERVATIONS_DROP, &gone, sizeof gone) == 1 && bench_fail(3, "website: gone") == 1;
 }
 
 static void t_refold_gives_the_same_state(ctest_t *test) {

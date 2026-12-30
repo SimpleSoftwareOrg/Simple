@@ -8,9 +8,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
-
-/* ---- fake seam ---------------------------------------------------------------------------------------- */
-
 void kf_init(kf_t *f) {
     memset(f, 0, sizeof *f);
     f->dir_fd = KF_DIR_FD;
@@ -40,7 +37,13 @@ void kf_set_hook(kf_t *f, unsigned k, kf_hook_fn fn) {
     f->hook = fn;
 }
 
-/* Counts and logs the call; true (and *res set) when the script says this call must not run. */
+static bool begin_fault(const kf_t *f, int64_t *res) {
+    if (f->ov_at != 0u && f->ncalls == f->ov_at) { *res = f->ov_val; return true; }
+    if (f->fail_at != 0u && f->ncalls >= f->fail_at && f->ncalls < f->fail_at + f->fail_times) { *res = -(int64_t)f->fail_err; return true; }
+    if (f->fail2_at != 0u && f->ncalls == f->fail2_at) { *res = -(int64_t)f->fail2_err; return true; }
+    return false;
+}
+
 static bool begin(kf_t *f, char letter, int64_t *res) {
     f->ncalls++;
     if (f->nlog < KF_LOG) {
@@ -50,19 +53,7 @@ static bool begin(kf_t *f, char letter, int64_t *res) {
     if (f->hook != NULL && f->ncalls == f->hook_at) {
         f->hook(f);
     }
-    if (f->ov_at != 0u && f->ncalls == f->ov_at) {
-        *res = f->ov_val;
-        return true;
-    }
-    if (f->fail_at != 0u && f->ncalls >= f->fail_at && f->ncalls < f->fail_at + f->fail_times) {
-        *res = -(int64_t)f->fail_err;
-        return true;
-    }
-    if (f->fail2_at != 0u && f->ncalls == f->fail2_at) {
-        *res = -(int64_t)f->fail2_err;
-        return true;
-    }
-    return false;
+    return begin_fault(f, res);
 }
 
 int kf_find_dent(const kf_t *f, const char *name) {
@@ -157,9 +148,10 @@ static int64_t k_mkdir(void *c, const char *path, unsigned mode) {
     return 0;
 }
 
-static int64_t open_new(kf_t *f, const char *name, posix_fs_open_kind_t kind, int *ino, uint64_t *pos) {
+typedef struct open_out_t { int *ino; uint64_t *pos; } open_out_t;
+static int64_t open_new(kf_t *f, const char *name, posix_fs_open_kind_t kind, open_out_t out) {
     int d = kf_find_dent(f, name);
-    *pos = 0;
+    *out.pos = 0;
     if (d >= 0 && kind == POSIX_FS_OPEN_APPEND_NEW) {
         return -EEXIST;
     }
@@ -167,15 +159,15 @@ static int64_t open_new(kf_t *f, const char *name, posix_fs_open_kind_t kind, in
         return -ENOENT;
     }
     if (d >= 0) {
-        *ino = f->dents[d].ino;
+        *out.ino = f->dents[d].ino;
         if (kind == POSIX_FS_OPEN_TEMP) {
-            f->inos[*ino].len = 0;
-            f->inos[*ino].synced = false;
+            f->inos[*out.ino].len = 0;
+            f->inos[*out.ino].synced = false;
         }
         return 0;
     }
-    *ino = kf_new_ino(f, 0600u);
-    if (*ino < 0 || kf_new_dent(f, name, *ino) < 0) {
+    *out.ino = kf_new_ino(f, 0600u);
+    if (*out.ino < 0 || kf_new_dent(f, name, *out.ino) < 0) {
         return -ENOSPC;
     }
     f->dir_dirty = true;
@@ -198,7 +190,7 @@ static int64_t k_openat(void *c, int dir_fd, const char *name, posix_fs_open_kin
     }
     for (size_t i = 0; i < KF_FDS; i++) {
         if (!f->fds[i].used) {
-            r = open_new(f, name, kind, &ino, &pos);
+            r = open_new(f, name, kind, (open_out_t){&ino, &pos});
             if (r != 0) {
                 return r;
             }
@@ -241,22 +233,7 @@ static int64_t k_read(void *c, int fd, void *buf, size_t len) {
     return (int64_t)n;
 }
 
-static int64_t k_write(void *c, int fd, const void *buf, size_t len) {
-    kf_t *f = c;
-    int64_t r;
-    bool inj = begin(f, 'W', &r);
-    if (f->nwrite < 8u) {
-        f->wlens[f->nwrite] = (unsigned)len;
-    }
-    f->nwrite++;
-    if (inj) {
-        return r;
-    }
-    kf_fd_t *d = fd_get(f, fd);
-    if (d == NULL || d->kind == POSIX_FS_OPEN_READ || len == 0u) {
-        f->bad_calls++;
-        return -EBADF;
-    }
+static int64_t write_apply(kf_t *f, kf_fd_t *d, const void *buf, size_t len) {
     kf_ino_t *i = &f->inos[d->ino];
     uint64_t at = (d->kind == POSIX_FS_OPEN_TEMP) ? d->pos : i->len;
     uint64_t n = clip(f, len);
@@ -275,6 +252,25 @@ static int64_t k_write(void *c, int fd, const void *buf, size_t len) {
     d->pos = at + n;
     i->synced = false;
     return (int64_t)n;
+}
+
+static int64_t k_write(void *c, int fd, const void *buf, size_t len) {
+    kf_t *f = c;
+    int64_t r;
+    bool inj = begin(f, 'W', &r);
+    if (f->nwrite < 8u) {
+        f->wlens[f->nwrite] = (unsigned)len;
+    }
+    f->nwrite++;
+    if (inj) {
+        return r;
+    }
+    kf_fd_t *d = fd_get(f, fd);
+    if (d == NULL || d->kind == POSIX_FS_OPEN_READ || len == 0u) {
+        f->bad_calls++;
+        return -EBADF;
+    }
+    return write_apply(f, d, buf, len);
 }
 
 static int64_t k_fsize(void *c, int fd) {

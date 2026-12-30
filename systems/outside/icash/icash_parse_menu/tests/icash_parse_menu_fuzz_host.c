@@ -50,7 +50,7 @@ static uint32_t emitted_of(uint16_t kind) {
 }
 
 static unsigned char *host_reserve(ev_out *out, uint16_t kind, uint32_t len) {
-    host_turn *turn = (host_turn *)out;
+    host_turn *turn = out->host;
     uint16_t place = emitted(turn->row, kind);
     fuzz_output *made = kind == ICASH_CLOCK_WAKE ? &wake_made : &outputs[output_count];
     menu_fuzz_abort_unless(!turn->reserved && place != EV_NO_KIND && output_count < FUZZ_OUTPUTS);
@@ -64,7 +64,7 @@ static unsigned char *host_reserve(ev_out *out, uint16_t kind, uint32_t len) {
 }
 
 static void host_commit(ev_out *out) {
-    host_turn *turn = (host_turn *)out;
+    host_turn *turn = out->host;
     const ev_emit *row = &turn->row->emits[turn->pending];
     bool waking = row->kind == ICASH_CLOCK_WAKE;
     fuzz_output *made = waking ? &wake_made : &outputs[output_count];
@@ -135,7 +135,8 @@ bool menu_fuzz_host_deliver(const icash_parse_menu_menu *menu, uint16_t kind, co
     uint32_t fixed = record->length - record->tail_bytes;
     ev_view view = {.reads = reads, .tail = record->payload + fixed, .blob = host_blob, .read_count = 1,
                     .tail_bytes = record->tail_bytes, .system = BENCH_SYSTEM};
-    host_turn turn = {.out = {.reserve = host_reserve, .commit = host_commit, .scratch = host_scratch}, .row = row};
+    host_turn turn = {.out = {.reserve = host_reserve, .commit = host_commit, .scratch = host_scratch, .host = &turn},
+                      .row = row};
     ev_head head = {.len = record->length, .kind = kind, .seq = record->seq, .time_us = record->time_us};
     fresh_turn();
     menu_fuzz_abort_unless(row != NULL);

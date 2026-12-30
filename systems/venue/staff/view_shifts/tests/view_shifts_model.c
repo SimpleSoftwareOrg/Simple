@@ -181,23 +181,27 @@ static void series_part(vm_model *model, const uint8_t series[16]) {
     vm_text(model, ")");
 }
 
+static void planned_header(vm_model *model, const shifts_event *event) {
+    int32_t night = eutime_night(event->start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
+    view_shifts_vm_day(model, night);
+    vm_text(model, " ");
+    vm_weekday(model, night);
+    vm_text(model, " ");
+    vm_hm(model, event->start_utc);
+    vm_text(model, "-");
+    vm_hm(model, event->end_utc);
+    vm_text(model, " | ");
+    vm_ename(model, event);
+    vm_text(model, " | ");
+    series_part(model, event->series);
+    vm_text(model, " | event ");
+}
+
 static void header(vm_model *model, const shifts_event *event) {
     if (event->state == SHIFTS_STATE_ORPHAN) {
         vm_text(model, "(no date) | (removed from the calendar) | event ");
     } else {
-        int32_t night = eutime_night(event->start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
-        view_shifts_vm_day(model, night);
-        vm_text(model, " ");
-        vm_weekday(model, night);
-        vm_text(model, " ");
-        vm_hm(model, event->start_utc);
-        vm_text(model, "-");
-        vm_hm(model, event->end_utc);
-        vm_text(model, " | ");
-        vm_ename(model, event);
-        vm_text(model, " | ");
-        series_part(model, event->series);
-        vm_text(model, " | event ");
+        planned_header(model, event);
     }
     vm_uuid(model, event->identity);
     vm_text(model, "\n");
@@ -238,22 +242,26 @@ void vm_block(vm_model *model, const shifts_event *event) {
     for (size_t index = 0; index < count; index++) shift_line(model, event, &model->view[index]);
 }
 
+static void person_line_when(vm_model *model, const shifts_person_shift *item, bool orphan) {
+    int32_t night = eutime_night(item->event.start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
+    if (orphan) {
+        vm_text(model, "(no date)");
+        return;
+    }
+    view_shifts_vm_day(model, night);
+    vm_text(model, " ");
+    vm_weekday(model, night);
+    vm_text(model, " ");
+    vm_hm(model, item->shift.start_utc);
+    vm_text(model, "-");
+    vm_hm(model, item->shift.end_utc);
+}
+
 void vm_person_line(vm_model *model, const shifts_person_shift *item) {
     shifts_reader reader = {.roster = model->input.roster, .calendar = model->input.calendar};
     shifts_query query = {.person = item->shift.person, .from_utc = item->shift.start_utc, .to_utc = item->shift.end_utc};
     bool orphan = item->event.state == SHIFTS_STATE_ORPHAN;
-    int32_t night = eutime_night(item->event.start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
-    if (orphan) {
-        vm_text(model, "(no date)");
-    } else {
-        view_shifts_vm_day(model, night);
-        vm_text(model, " ");
-        vm_weekday(model, night);
-        vm_text(model, " ");
-        vm_hm(model, item->shift.start_utc);
-        vm_text(model, "-");
-        vm_hm(model, item->shift.end_utc);
-    }
+    person_line_when(model, item, orphan);
     vm_text(model, " | ");
     vm_key(model, item->shift.position, item->shift.slot);
     vm_text(model, " | ");

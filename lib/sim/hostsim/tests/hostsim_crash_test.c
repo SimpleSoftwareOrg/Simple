@@ -131,7 +131,7 @@ static bool data_dead(void) {
 static void t_a_death_of_a_callers_data_place_is_a_crash(ctest_t *test) {
     hostsim_config config = {0};
     simfs_fault_t fault = {.kind = SIMFS_FAULT_DIE, .arg = 1};
-    CHECK(test, simfs_init(&own_place, own_storage, sizeof own_storage, HOSTSIM_DATA_FILES, HOSTSIM_DATA_BYTES));
+    CHECK(test, simfs_init(&own_place, (simfs_storage){own_storage, sizeof own_storage}, HOSTSIM_DATA_FILES, HOSTSIM_DATA_BYTES));
     config.data = simfs_port(&own_place);
     config.data_place = &own_place;
     CHECK(test, fix_init_with(&config) && fix_start() == HOSTSIM_RUNNING);

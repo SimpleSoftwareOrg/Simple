@@ -40,8 +40,8 @@ static void t_category_name_put_sets_new_and_changed_names_only(ctest_t *test) {
     CHECK_EQ_U64(test, bench_put_category_name(BENCH_SNACKS, "Ядки"), 0);
     CHECK_EQ_U64(test, bench_put_category_name(BENCH_COCKTAILS, "Коктейли"), 0);
     CHECK_EQ_U64(test, bench_put_category_name(BENCH_COCKTAILS, "Коктейли и шотове"), 1);
-    CHECK(test, changes_bench_is(items_group_name(bench_menu(), BENCH_COCKTAILS), "Коктейли и шотове"));
-    CHECK_EQ_U64(test, bench_menu()->n_groups, 4);
+    CHECK(test, changes_bench_is(items_group_name(changes_bench_menu(), BENCH_COCKTAILS), "Коктейли и шотове"));
+    CHECK_EQ_U64(test, changes_bench_menu()->n_groups, 4);
 }
 
 static void t_category_name_put_binds_a_waiting_add_case_insensitively(ctest_t *test) {
@@ -56,21 +56,21 @@ static void t_category_name_put_binds_a_waiting_add_case_insensitively(ctest_t *
     CHECK_EQ_U64(test, applied.pos_group, BENCH_NEW_ID);
     CHECK_EQ_U64(test, applied.outcome, POS_APPLIED_STILL_WAITING);
     CHECK_EQ_U64(test, bench_group_fact(1)->group, BENCH_NEW_ID);
-    CHECK_EQ_U64(test, items_category_of_key(bench_menu(), 1), BENCH_NEW_ID);
-    CHECK_EQ_U64(test, bench_category(BENCH_NEW_ID)->kind, POS_CHANGE_UPDATE);
-    CHECK_EQ_U64(test, bench_category(BENCH_NEW_ID)->sync, ITEMS_SYNC_WAITING);
+    CHECK_EQ_U64(test, items_category_of_key(changes_bench_menu(), 1), BENCH_NEW_ID);
+    CHECK_EQ_U64(test, changes_bench_category(BENCH_NEW_ID)->kind, POS_CHANGE_UPDATE);
+    CHECK_EQ_U64(test, changes_bench_category(BENCH_NEW_ID)->sync, ITEMS_SYNC_WAITING);
     CHECK(test, bench_category_named(BENCH_NEW_ID, "Специални"));
-    CHECK_EQ_U64(test, bench_category(BENCH_FIRST_LOCAL)->group, UINT32_MAX);
+    CHECK_EQ_U64(test, changes_bench_category(BENCH_FIRST_LOCAL)->group, UINT32_MAX);
 }
 
 static void t_category_name_put_binds_a_failed_add(ctest_t *test) {
     CHECK(test, bench_open_menu());
     (void)bench_category_add("Специални");
     CHECK_EQ_U64(test, bench_category_refused(1, 1, "Server error"), 1);
-    CHECK_EQ_U64(test, bench_category(BENCH_FIRST_LOCAL)->state, POS_STATE_FAILED);
+    CHECK_EQ_U64(test, changes_bench_category(BENCH_FIRST_LOCAL)->state, POS_STATE_FAILED);
     CHECK_EQ_U64(test, bench_put_category_name(BENCH_NEW_ID, "специални"), 2);
     CHECK_EQ_U64(test, bench_kind(0), POS_CATEGORY_APPLIED);
-    CHECK_EQ_U64(test, bench_category(BENCH_NEW_ID)->state, POS_STATE_WAITING);
+    CHECK_EQ_U64(test, changes_bench_category(BENCH_NEW_ID)->state, POS_STATE_WAITING);
 }
 
 static void t_name_put_skips_bind_for_a_cut_name_known_id_or_other_name(ctest_t *test) {
@@ -78,13 +78,13 @@ static void t_name_put_skips_bind_for_a_cut_name_known_id_or_other_name(ctest_t 
     CHECK(test, bench_open_menu());
     (void)bench_category_add("Специални");
     changes_bench_copy(put.name, sizeof put.name, "Специални");
-    CHECK_EQ_U64(test, bench_step(POS_PUT_CATEGORY_NAME, &put, sizeof put), EVTEST_OK);
+    CHECK_EQ_U64(test, changes_bench_step(POS_PUT_CATEGORY_NAME, &put, sizeof put), EVTEST_OK);
     CHECK_EQ_U64(test, bench_kind(0), POS_GROUP_SET);
     CHECK_EQ_U64(test, bench_put_category_name(BENCH_COCKTAILS, "Специални"), 1);
     CHECK_EQ_U64(test, bench_kind(0), POS_GROUP_SET);
     CHECK_EQ_U64(test, bench_put_category_name(41, "Специални вечери"), 1);
     CHECK_EQ_U64(test, bench_kind(0), POS_GROUP_SET);
-    CHECK_EQ_U64(test, bench_category(BENCH_FIRST_LOCAL)->flags, POS_CATEGORY_FLAG_LOCAL);
+    CHECK_EQ_U64(test, changes_bench_category(BENCH_FIRST_LOCAL)->flags, POS_CATEGORY_FLAG_LOCAL);
 }
 
 static void t_category_name_put_binds_the_lowest_key_of_equal_names(ctest_t *test) {
@@ -107,15 +107,15 @@ static void t_item_group_put_binds_and_is_ignored_once_listed(ctest_t *test) {
     CHECK_EQ_U64(test, changes_bench_put_group(BENCH_HOT, "Топли напитки"), EVTEST_OK);
     CHECK_EQ_U64(test, bench_kind(0), POS_GROUP_SET);
     CHECK(test, bench_list_menu());
-    CHECK(test, changes_bench_is(items_group_name(bench_menu(), BENCH_HOT), "Hot drinks"));
+    CHECK(test, changes_bench_is(items_group_name(changes_bench_menu(), BENCH_HOT), "Hot drinks"));
     CHECK_EQ_U64(test, changes_bench_put_group(BENCH_HOT, "Топли напитки"), EVTEST_OK);
     CHECK_EQ_U64(test, changes_bench_outputs(), 0);
-    CHECK(test, changes_bench_is(items_group_name(bench_menu(), BENCH_HOT), "Hot drinks"));
+    CHECK(test, changes_bench_is(items_group_name(changes_bench_menu(), BENCH_HOT), "Hot drinks"));
     (void)bench_category_add("Ядки");
     CHECK_EQ_U64(test, changes_bench_put_group(BENCH_SNACKS, "ЯДКИ"), EVTEST_OK);
     CHECK_EQ_U64(test, bench_kind(0), POS_CATEGORY_APPLIED);
     CHECK_EQ_U64(test, bench_kind(1), POS_GROUP_SET);
-    CHECK_EQ_U64(test, items_category_of_key(bench_menu(), 1), BENCH_SNACKS);
+    CHECK_EQ_U64(test, items_category_of_key(changes_bench_menu(), 1), BENCH_SNACKS);
 }
 
 static void t_item_and_group_puts_refuse_local_ids(ctest_t *test) {

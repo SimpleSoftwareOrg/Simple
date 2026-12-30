@@ -2,6 +2,8 @@
 
 #include "lib/ds/shwrite/src/shwrite_internal.h"
 
+enum { SECOND_HIT = 2 };
+
 typedef struct replace_ask {
     bool all;
     bool ended;
@@ -168,7 +170,7 @@ static void count_hits(shwrite_work *work, const replace_ask *ask, core_str_t te
         hits->count++;
         if (hits->count == 1) hits->first_pos = place;
         if (hits->count == 1) hits->first_line = shwrite_count_lines(text, place);
-        if (hits->count == 2) hits->second_line = shwrite_count_lines(text, place);
+        if (hits->count == SECOND_HIT) hits->second_line = shwrite_count_lines(text, place);
     }
 }
 

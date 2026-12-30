@@ -35,12 +35,12 @@ static void t_open_arguments(ctest_t *t) {
     static kf_t kf;
     static posix_fs_t fs;
     kf_init(&kf);
-    CHECK_EQ_I64(t, posix_fs_open(NULL, kf_sys(), &kf, "/fake", 0700u), PORTS_KFS_E_ARG);
-    CHECK_EQ_I64(t, posix_fs_open(&fs, NULL, &kf, "/fake", 0700u), PORTS_KFS_E_ARG);
-    CHECK_EQ_I64(t, posix_fs_open(&fs, kf_sys(), &kf, NULL, 0700u), PORTS_KFS_E_ARG);
-    CHECK_EQ_I64(t, posix_fs_open(&fs, kf_sys(), &kf, "", 0700u), PORTS_KFS_E_ARG);
+    CHECK_EQ_I64(t, posix_fs_open(NULL, kf_sys(), &kf, (posix_fs_dir_t){"/fake", 0700u}), PORTS_KFS_E_ARG);
+    CHECK_EQ_I64(t, posix_fs_open(&fs, NULL, &kf, (posix_fs_dir_t){"/fake", 0700u}), PORTS_KFS_E_ARG);
+    CHECK_EQ_I64(t, posix_fs_open(&fs, kf_sys(), &kf, (posix_fs_dir_t){NULL, 0700u}), PORTS_KFS_E_ARG);
+    CHECK_EQ_I64(t, posix_fs_open(&fs, kf_sys(), &kf, (posix_fs_dir_t){"", 0700u}), PORTS_KFS_E_ARG);
     CHECK_EQ_STR(t, kf_log(&kf), "");
-    CHECK_EQ_I64(t, posix_fs_open(&fs, kf_sys(), &kf, "/fake", 0700u), PORTS_KFS_OK); /* the control */
+    CHECK_EQ_I64(t, posix_fs_open(&fs, kf_sys(), &kf, (posix_fs_dir_t){"/fake", 0700u}), PORTS_KFS_OK);
     posix_fs_close(&fs);
 }
 
@@ -50,7 +50,7 @@ static void t_open_rejects_a_table_with_a_null_entry(ctest_t *t) {
     _Static_assert(sizeof(posix_fs_sys_t) % sizeof(void *) == 0, "a table of pointers");
     size_t entries = sizeof(posix_fs_sys_t) / sizeof(void *);
     kf_init(&kf);
-    CHECK_EQ_I64(t, posix_fs_open(&fs, kf_sys(), &kf, "/fake", 0700u), PORTS_KFS_OK);
+    CHECK_EQ_I64(t, posix_fs_open(&fs, kf_sys(), &kf, (posix_fs_dir_t){"/fake", 0700u}), PORTS_KFS_OK);
     posix_fs_close(&fs);
     CHECK_EQ_U64(t, entries, 18);
     for (size_t i = 0; i < entries; i++) {
@@ -60,7 +60,7 @@ static void t_open_rejects_a_table_with_a_null_entry(ctest_t *t) {
         memset(raw + i * sizeof(void *), 0, sizeof(void *));
         memcpy(&bad, raw, sizeof raw);
         kf_init(&kf);
-        CHECK_EQ_I64(t, posix_fs_open(&fs, &bad, &kf, "/fake", 0700u), PORTS_KFS_E_ARG);
+        CHECK_EQ_I64(t, posix_fs_open(&fs, &bad, &kf, (posix_fs_dir_t){"/fake", 0700u}), PORTS_KFS_E_ARG);
         CHECK_EQ_STR(t, kf_log(&kf), "");
     }
 }
@@ -240,10 +240,10 @@ static void t_failed_open_leaves_a_closed_object(ctest_t *t) {
     static kf_t kf;
     static posix_fs_t fs;
     kf_init(&kf);
-    CHECK_EQ_I64(t, posix_fs_open(&fs, kf_sys(), &kf, "/x/y", 0700u), PORTS_KFS_E_IO);
+    CHECK_EQ_I64(t, posix_fs_open(&fs, kf_sys(), &kf, (posix_fs_dir_t){"/x/y", 0700u}), PORTS_KFS_E_IO);
     kf_log_reset(&kf);
     CHECK_EQ_I64(t, posix_fs_port(&fs).ops->replace(&fs, NM("k"), "x", 1, 0600u), PORTS_KFS_E_IO);
-    CHECK_EQ_I64(t, posix_fs_open(&fs, kf_sys(), &kf, "/fake", 0700u), PORTS_KFS_OK); /* usable again */
+    CHECK_EQ_I64(t, posix_fs_open(&fs, kf_sys(), &kf, (posix_fs_dir_t){"/fake", 0700u}), PORTS_KFS_OK);
     CHECK_EQ_I64(t, posix_fs_port(&fs).ops->replace(&fs, NM("k"), "x", 1, 0600u), PORTS_KFS_OK);
     posix_fs_close(&fs);
 }

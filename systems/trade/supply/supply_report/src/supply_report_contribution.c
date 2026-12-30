@@ -8,6 +8,9 @@ enum { MILLI = 1000 };
 
 static const char too_many_text[] =
     "Failed: these nights name more than 256 stock items, or their amounts are too large to add up; ask for fewer nights.";
+static const char missed_text[] = "; may not be complete: the book had no room for an event or a shift of this night)";
+static const char costs_text[] = " (may be too high: not all costs are known)";
+static const char staff_text[] = " (may be too high: the staff cost may not be complete)";
 static const char older_text[] = "not available (older than the 256 nights with sales that are kept)";
 
 typedef struct supply_report_sums {
@@ -57,7 +60,7 @@ static void put_staff(rows *builder, const supply_report_night *night) {
     rows_literal(builder, " (");
     rows_unsigned(builder, SUPPLY_REPORT_KEY_NUMBER, night->shifts);
     rows_literal(builder, night->shifts == 1u ? " shift" : " shifts");
-    rows_literal(builder, night->staff_missed ? "; not complete, there was no room for all)" : ")");
+    rows_literal(builder, night->staff_missed ? missed_text : ")");
 }
 
 static void put_restock(rows *builder, const supply_report_night *night) {
@@ -71,14 +74,24 @@ static void put_restock(rows *builder, const supply_report_night *night) {
     if (night->partial) rows_literal(builder, " (stock lines incomplete)");
 }
 
+static void put_remains(rows *builder, int64_t remains_cents, bool whole, bool staff_missed) {
+    rows_literal(builder, ", contribution ");
+    supply_report_money(builder, remains_cents);
+    if (!whole) rows_literal(builder, costs_text);
+    if (whole && staff_missed) rows_literal(builder, staff_text);
+}
+
+static bool whole_night(const supply_report_night *night) {
+    return night->unpriced == 0u && !night->partial;
+}
+
 static void put_figures(rows *builder, const supply_report_night *night) {
     int64_t remains = net_of(night->gross_cents) - night->staff_cents - night->restock_cents;
     rows_literal(builder, "net income ");
     supply_report_money(builder, net_of(night->gross_cents));
     put_staff(builder, night);
     put_restock(builder, night);
-    rows_literal(builder, ", contribution ");
-    supply_report_money(builder, remains);
+    put_remains(builder, remains, whole_night(night), night->staff_missed);
     put_per_visitor(builder, remains, night->visitors_milli);
 }
 
@@ -101,13 +114,13 @@ static void add_night(supply_report_sums *sums, const supply_report_night *night
     sums->restock_cents += night->restock_cents;
     sums->visitors_milli += night->visitors_milli;
     sums->counted++;
-    if (night->unpriced > 0u || night->partial) sums->not_whole++;
+    if (!whole_night(night)) sums->not_whole++;
     if (night->staff_missed) sums->staff_missed++;
 }
 
-static void put_not_whole(rows *builder, uint32_t nights) {
+static void put_not_whole(rows *builder, const char *head, uint32_t nights) {
     if (nights == 0u) return;
-    rows_literal(builder, " (not complete for ");
+    rows_literal(builder, head);
     rows_unsigned(builder, SUPPLY_REPORT_KEY_NUMBER, nights);
     rows_literal(builder, nights == 1u ? " night)" : " nights)");
 }
@@ -120,12 +133,11 @@ static void put_sums(rows *builder, const supply_report_sums *sums) {
     supply_report_money(builder, sums->income_cents);
     rows_literal(builder, ", staff ");
     supply_report_money(builder, sums->staff_cents);
-    put_not_whole(builder, sums->staff_missed);
+    put_not_whole(builder, " (may not be complete for ", sums->staff_missed);
     rows_literal(builder, ", restock ");
     supply_report_money(builder, sums->restock_cents);
-    put_not_whole(builder, sums->not_whole);
-    rows_literal(builder, ", contribution ");
-    supply_report_money(builder, remains);
+    put_not_whole(builder, " (not complete for ", sums->not_whole);
+    put_remains(builder, remains, sums->not_whole == 0u, sums->staff_missed > 0u);
     put_per_visitor(builder, remains, sums->visitors_milli);
     rows_literal(builder, sums->left_out == 0u ? ".\n" : "; nights not available are left out.\n");
 }

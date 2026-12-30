@@ -31,23 +31,24 @@ static void text_sample(money_venue_bench_sample *sample, uint16_t kind, const c
     tail(sample, text);
 }
 
-static void calendar_sample(money_venue_bench_sample *sample, unsigned index) {
-    calendar_put_event_series link;
-    calendar_drop_event gone;
-    switch (index) {
-    case 0: event_sample(sample, 1); break;
-    case 1: event_sample(sample, 2); break;
-    case 2: text_sample(sample, MONEY_FOREIGN_CALENDAR_EVENT_NAMED, "Velvet Night"); break;
-    case 3: text_sample(sample, MONEY_FOREIGN_CALENDAR_EVENT_SLUGGED, "velvet-night"); break;
-    case 4:
+static void calendar_link_sample(money_venue_bench_sample *sample, bool series) {
+    if (series) {
+        calendar_put_event_series link;
         money_venue_bench_id(link.event_id, 1);
         money_venue_bench_series_id(link.series_id, 3);
         pack(sample, MONEY_FOREIGN_CALENDAR_EVENT_SERIES_SET, &link, sizeof link);
-        break;
-    default:
-        money_venue_bench_id(gone.event_id, 2);
-        pack(sample, MONEY_FOREIGN_CALENDAR_EVENT_REMOVED, &gone, sizeof gone);
+        return;
     }
+    calendar_drop_event gone;
+    money_venue_bench_id(gone.event_id, 2);
+    pack(sample, MONEY_FOREIGN_CALENDAR_EVENT_REMOVED, &gone, sizeof gone);
+}
+
+static void calendar_sample(money_venue_bench_sample *sample, unsigned index) {
+    if (index < 2) event_sample(sample, index + 1u);
+    else if (index == 2) text_sample(sample, MONEY_FOREIGN_CALENDAR_EVENT_NAMED, "Velvet Night");
+    else if (index == 3) text_sample(sample, MONEY_FOREIGN_CALENDAR_EVENT_SLUGGED, "velvet-night");
+    else calendar_link_sample(sample, index == 4);
 }
 
 static void people_sample(money_venue_bench_sample *sample, unsigned index) {

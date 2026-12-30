@@ -142,16 +142,16 @@ static void desk_kit_bind_world(desk_root_kit *kit) {
 }
 
 static void desk_kit_reset_fs(desk_root_kit *kit) {
-    testfit_sure(simfs_init(&kit->data_fs, kit->data_mem, sizeof kit->data_mem, 16u, DESK_KIT_DATA_BYTES));
-    testfit_sure(simfs_init(&kit->blob_fs, kit->blob_mem, sizeof kit->blob_mem, 64u, DESK_KIT_BLOB_BYTES));
-    testfit_sure(simfs_init(&kit->shots_fs, kit->shots_mem, sizeof kit->shots_mem, 16u, DESK_KIT_SHOTS_BYTES));
+    testfit_sure(simfs_init(&kit->data_fs, (simfs_storage){kit->data_mem, sizeof kit->data_mem}, 16u, DESK_KIT_DATA_BYTES));
+    testfit_sure(simfs_init(&kit->blob_fs, (simfs_storage){kit->blob_mem, sizeof kit->blob_mem}, 64u, DESK_KIT_BLOB_BYTES));
+    testfit_sure(simfs_init(&kit->shots_fs, (simfs_storage){kit->shots_mem, sizeof kit->shots_mem}, 16u, DESK_KIT_SHOTS_BYTES));
     kit->shots_folder = (simforeign){.files = simfs_port(&kit->shots_fs)};
-    testfit_sure(simfs_init(&kit->creds_fs, kit->creds_mem, sizeof kit->creds_mem, 4u, DESK_KIT_CREDS_BYTES));
-    testfit_sure(simfs_init(&kit->settings_fs, kit->settings_mem, sizeof kit->settings_mem, 8u, DESK_KIT_SETTINGS_BYTES));
-    testfit_sure(simfs_init(&kit->status_fs, kit->status_mem, sizeof kit->status_mem, 4u, DESK_KIT_STATUS_BYTES));
-    testfit_sure(simfs_init(&kit->spool_fs, kit->spool_mem, sizeof kit->spool_mem, 16u, DESK_KIT_SPOOL_BYTES));
-    testfit_sure(simfs_init(&kit->media_fs, kit->media_mem, sizeof kit->media_mem, 16u, DESK_KIT_MEDIA_BYTES));
-    testfit_sure(simfs_init(&kit->guest_fs, kit->guest_mem, sizeof kit->guest_mem, 4u, DESK_KIT_GUEST_BYTES));
+    testfit_sure(simfs_init(&kit->creds_fs, (simfs_storage){kit->creds_mem, sizeof kit->creds_mem}, 4u, DESK_KIT_CREDS_BYTES));
+    testfit_sure(simfs_init(&kit->settings_fs, (simfs_storage){kit->settings_mem, sizeof kit->settings_mem}, 8u, DESK_KIT_SETTINGS_BYTES));
+    testfit_sure(simfs_init(&kit->status_fs, (simfs_storage){kit->status_mem, sizeof kit->status_mem}, 4u, DESK_KIT_STATUS_BYTES));
+    testfit_sure(simfs_init(&kit->spool_fs, (simfs_storage){kit->spool_mem, sizeof kit->spool_mem}, 16u, DESK_KIT_SPOOL_BYTES));
+    testfit_sure(simfs_init(&kit->media_fs, (simfs_storage){kit->media_mem, sizeof kit->media_mem}, 16u, DESK_KIT_MEDIA_BYTES));
+    testfit_sure(simfs_init(&kit->guest_fs, (simfs_storage){kit->guest_mem, sizeof kit->guest_mem}, 4u, DESK_KIT_GUEST_BYTES));
 }
 
 void desk_kit_reset(desk_root_kit *kit, int64_t wall_utc_sec) {

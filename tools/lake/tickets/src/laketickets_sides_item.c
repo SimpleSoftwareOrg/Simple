@@ -129,7 +129,7 @@ bool laketickets_item_read(laketickets_item *item, core_str_t line) {
     memset(&item->now, 0, sizeof item->now);
     memset(&item->was, 0, sizeof item->was);
     if (!core_arena_init(&item->arena, item->bytes, sizeof item->bytes)) return false;
-    if (json_parse(&item->arena, line, &limits, &root, NULL) != JSON_OK) return false;
+    if (json_parse(&item->arena, line, &limits, (json_output_t){&root, NULL}) != JSON_OK) return false;
     if (!read_header(root, item)) return false;
     return read_faces(root, item);
 }

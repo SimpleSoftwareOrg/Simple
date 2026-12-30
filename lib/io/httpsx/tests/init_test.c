@@ -162,7 +162,8 @@ static void t_a_refused_object_refuses_every_exchange(ctest_t *t)
     httpsx_config_t c = base();
     c.in = NULL;
     CHECK(t, !init_with(&c));
-    CHECK_EQ_U64(t, httpsx_exchange(kit_x(), &rq, kit_now() + KIT_BUDGET, NULL, 0u, &rs), HTTPSX_E_REQUEST);
+    httpsx_call_t call = {.request = &rq, .deadline_ms = kit_now() + KIT_BUDGET, .response = &rs};
+    CHECK_EQ_U64(t, httpsx_exchange_headers(kit_x(), &call), HTTPSX_E_REQUEST);
     CHECK_EQ_U64(t, kit_lookups(), 0);
 }
 

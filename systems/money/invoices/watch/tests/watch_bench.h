@@ -44,7 +44,7 @@ void watch_bench_time(int64_t time_us);
 __attribute__((warn_unused_result)) uint16_t watch_bench_lift_count(void);
 __attribute__((warn_unused_result)) evtest_rc watch_bench_lift(uint16_t index, int64_t time_us);
 __attribute__((warn_unused_result)) evtest_rc watch_bench_start(int64_t time_us);
-__attribute__((warn_unused_result)) evtest_kit *bench_kit(void);
+__attribute__((warn_unused_result)) evtest_kit *watch_bench_kit(void);
 void watch_bench_refusing(bool value);
 __attribute__((warn_unused_result)) const watch_raises *watch_bench_raises(void);
 __attribute__((warn_unused_result)) const money_invoices_slice *watch_bench_invoices(void);

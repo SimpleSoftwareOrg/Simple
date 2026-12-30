@@ -52,7 +52,10 @@ static bool invoices_top_up(ev_out *out, invoices_topping *topping, ev_bytes tex
         return true;
     }
     topping->text_free -= need;
-    return invoices_commit_tail(out, invoices_emit_text_set(out, &set, text.len), &single);
+    unsigned char *tail = invoices_emit_text_set(out, &set, text.len);
+    if (tail == NULL) return false;
+    invoices_commit_tail(out, tail, &single);
+    return true;
 }
 
 static void invoices_file_known(ev_out *out, const money_invoices_slice *slice, const invoices_submit_file *file,
@@ -82,8 +85,11 @@ static void invoices_file_add(ev_out *out, const money_invoices_slice *slice, co
                                  .drive_id_len = file->drive_id_len, .mime = file->mime};
     invoices_answered_files answer = invoices_file_answer(file, INVOICES_OUTCOME_DONE, INVOICES_RESULT_DONE);
     uint32_t tail_bytes = (uint32_t)file->path_len + file->drive_id_len;
+    unsigned char *tail;
     memcpy(added.checksum, file->checksum, sizeof added.checksum);
-    if (!invoices_commit_tail(out, invoices_emit_file_added(out, &added, tail_bytes), texts)) return;
+    tail = invoices_emit_file_added(out, &added, tail_bytes);
+    if (tail == NULL) return;
+    invoices_commit_tail(out, tail, texts);
     answer.invoice = added.invoice;
     invoices_answer_files(out, &answer, texts);
 }

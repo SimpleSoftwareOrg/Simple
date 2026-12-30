@@ -66,5 +66,6 @@ const money_venue_venue *view_money_read_venue(const ev_view *view) {
 }
 
 const forecast_nights *view_money_read_forecasts(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(forecast_nights));
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(forecast_nights));
 }

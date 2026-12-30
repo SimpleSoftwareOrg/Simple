@@ -3,6 +3,8 @@
 #include "ctest/ctest.h"
 #include "systems/trade/supply/supply_report/tests/supply_report_bench.h"
 
+enum { LARGEST_ORDER = 192, DRAINED_MILLI = 2000000000 };
+
 static const char week[] = "{\"supplier\":\"175000001\",\"from_date\":\"2027-01-01\",\"to_date\":\"2027-01-07\"}";
 
 static void two_nights(void) {
@@ -41,7 +43,35 @@ static void t_a_price_that_left_is_said(ctest_t *test) {
     gin->price_count = 1;
     gin->prices_left = 1;
     CHECK(test, strstr(report_bench_ask(SUPPLY_TOOL_ORDER, week)->text,
-                       "for 2000 ml drained, its price of the last night is no longer kept\n") != NULL);
+                       "for 2000 ml drained, price no longer kept\n") != NULL);
+}
+
+static void drain_twice(uint32_t index, uint32_t stock) {
+    const int32_t night = REPORT_BENCH_NIGHT + (index < SUPPLY_NIGHT_LINES ? 0 : 1);
+    report_bench_drain(night, stock, SUPPLY_UNIT_ML, DRAINED_MILLI);
+    report_bench_drain(night + 2, stock, SUPPLY_UNIT_ML, DRAINED_MILLI);
+}
+
+static void largest_order(void) {
+    static const report_bench_article longest = {.code = "CCCCCCCCCCCCCCCCCCCCCCCC", .name = "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+                                                 .unit = SUPPLY_UNIT_ML, .pack_milli = 700000};
+    report_bench_reset();
+    report_bench_supplier("175000001", longest.name);
+    for (uint32_t index = 0; index < LARGEST_ORDER; index++) {
+        report_bench_article article = longest;
+        article.stock = UINT32_MAX - index;
+        report_bench_article_add(0, &article);
+        report_bench_supply()->suppliers[0].articles[index].prices_left = 1;
+        drain_twice(index, article.stock);
+    }
+}
+
+static void t_the_largest_order_whose_prices_all_left_is_answered(ctest_t *test) {
+    const report_bench_answer *answer = NULL;
+    largest_order();
+    answer = report_bench_ask(SUPPLY_TOOL_ORDER, week);
+    CHECK(test, answer->replied && !answer->is_error);
+    CHECK(test, strstr(answer->text, "; 192 articles without a price.\n") != NULL);
 }
 
 static void t_only_the_first_article_of_a_stock_item_is_ordered(ctest_t *test) {
@@ -85,6 +115,7 @@ static void t_the_supplier_and_span_are_checked(ctest_t *test) {
 CTEST_SUITE("supply_report_order", {"whole_packs_cover_the_drained_amount", t_whole_packs_cover_the_drained_amount},
             {"an_unpriced_article_is_listed_and_counted", t_an_unpriced_article_is_listed_and_counted},
             {"a_price_that_left_is_said", t_a_price_that_left_is_said},
+            {"the_largest_order_whose_prices_all_left_is_answered", t_the_largest_order_whose_prices_all_left_is_answered},
             {"only_the_first_article_of_a_stock_item_is_ordered", t_only_the_first_article_of_a_stock_item_is_ordered},
             {"a_supplier_with_nothing_drained_has_nothing_to_order", t_a_supplier_with_nothing_drained_has_nothing_to_order},
             {"the_supplier_and_span_are_checked", t_the_supplier_and_span_are_checked})

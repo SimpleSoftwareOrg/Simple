@@ -26,7 +26,7 @@ static void t_name_put_rejects_bad_commands_names_and_unknown_items(ctest_t *tes
 }
 
 static void t_first_name_is_not_outside_and_a_rename_is(ctest_t *test) {
-    pos_put_item put = bench_item(50, BENCH_MOJITO, 300, BENCH_SOFT);
+    pos_put_item put = items_bench_item(50, BENCH_MOJITO, 300, BENCH_SOFT);
     CHECK(test, items_bench_open_menu());
     CHECK_EQ_I64(test, bench_put_item(&put), EVTEST_OK);
     CHECK_EQ_I64(test, items_bench_put_name(50, "Боза"), EVTEST_OK);
@@ -54,7 +54,7 @@ static void t_name_put_covered_by_a_waiting_rename_is_not_outside(ctest_t *test)
 }
 
 static void t_a_name_put_after_an_applied_add_is_outside(ctest_t *test) {
-    pos_put_item put = bench_item(60, BENCH_MOJITO, 450, BENCH_SOFT);
+    pos_put_item put = items_bench_item(60, BENCH_MOJITO, 450, BENCH_SOFT);
     CHECK(test, items_bench_open_menu());
     CHECK(test, bench_local_add(1, 5, "Айрян"));
     bench_copy(put.inv, sizeof put.inv, "CLUB-5");

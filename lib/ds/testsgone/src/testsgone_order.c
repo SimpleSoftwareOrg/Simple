@@ -2,6 +2,8 @@
 
 #include "lib/ds/testsgone/src/testsgone_internal.h"
 
+enum { SEARCH_HALVES = 2 };
+
 static int32_t order_text(core_str_t left, core_str_t right) {
     size_t shorter = left.len < right.len ? left.len : right.len;
     int32_t order = shorter == 0 ? 0 : memcmp(left.ptr, right.ptr, shorter);
@@ -18,7 +20,7 @@ bool testsgone_holds(const testsgone_list *list, const testsgone_test *test) {
     uint32_t low = 0;
     uint32_t high = list->count;
     while (low < high) {
-        uint32_t middle = low + (high - low) / 2;
+        uint32_t middle = low + (high - low) / SEARCH_HALVES;
         if (testsgone_order(&list->tests[middle], test) < 0) {
             low = middle + 1;
         } else {
@@ -53,7 +55,7 @@ static bool has_marked(const testsgone_list *list, core_str_t folder, char mark)
     uint32_t low = 0;
     uint32_t high = list->count;
     while (low < high) {
-        uint32_t middle = low + (high - low) / 2;
+        uint32_t middle = low + (high - low) / SEARCH_HALVES;
         if (is_before(list->tests[middle].target, folder, mark)) {
             low = middle + 1;
         } else {

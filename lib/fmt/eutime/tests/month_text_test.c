@@ -51,20 +51,15 @@ static void t_month_numbers_outside_1_to_12_are_rejected(ctest_t *t) {
 }
 
 static void t_anything_but_exactly_yyyy_mm_is_rejected(ctest_t *t) {
+    static const char *const cases[] = {
+        "", "2024-3", "2024-031", "2024-03-01", " 2024-03", "2024/03", "2024 03",
+        "+024-03", "2024-0a", "2024-:1", "2/24-03", "2024-03\n"
+    };
     core_str_t null_ptr = {NULL, 7};
     int32_t month_first = untouched;
-    CHECK(t, rejected(""));
-    CHECK(t, rejected("2024-3"));
-    CHECK(t, rejected("2024-031"));
-    CHECK(t, rejected("2024-03-01"));
-    CHECK(t, rejected(" 2024-03"));
-    CHECK(t, rejected("2024/03"));
-    CHECK(t, rejected("2024 03"));
-    CHECK(t, rejected("+024-03"));
-    CHECK(t, rejected("2024-0a"));
-    CHECK(t, rejected("2024-:1"));
-    CHECK(t, rejected("2/24-03"));
-    CHECK(t, rejected("2024-03\n"));
+    for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
+        CHECK(t, rejected(cases[i]));
+    }
     CHECK(t, !eutime_month_from_text(null_ptr, &month_first));
     CHECK_EQ_I64(t, month_first, untouched);
     CHECK(t, !eutime_month_from_text(core_str_from_cstr("2024-03"), NULL));

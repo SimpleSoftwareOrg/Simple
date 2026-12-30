@@ -45,16 +45,25 @@ static void plan_items(const model_state *state, const pick_t *pick) {
     }
 }
 
-static void head_text(const model_state *state, const books_answered *answered, const model_call *call) {
-    uint32_t made_count = 0;
-    uint32_t failed = 0;
+typedef struct apply_counts {
+    uint32_t made;
+    uint32_t failed;
+} apply_counts;
+
+static apply_counts count_apply_picks(const model_state *state, const books_answered *answered, const model_call *call) {
+    apply_counts counts = {0, 0};
     pick_t *pick = &scratch_pick;
     core_str_t tail = {(const char *)call->tail, call->tail_bytes};
     for (uint32_t index = 0; index < answered->item; index++) {
         if (!pick_of(state, tail, index, pick)) continue;
-        if (made(pick)) made_count++;
-        if (not_made(pick)) failed++;
+        if (made(pick)) counts.made++;
+        if (not_made(pick)) counts.failed++;
     }
+    return counts;
+}
+
+static void head_text(const model_state *state, const books_answered *answered, const model_call *call) {
+    apply_counts counts = count_apply_picks(state, answered, call);
     match_model_put(answered->count == 0u ? "No certain suggestions for " : "Applied certain suggestions for ");
     match_model_month(answered->month_day);
     model_of_label(state->book, answered->account);
@@ -63,9 +72,9 @@ static void head_text(const model_state *state, const books_answered *answered, 
         return;
     }
     match_model_put(": ");
-    match_model_count(made_count, "match", "matches");
+    match_model_count(counts.made, "match", "matches");
     match_model_put(" made, ");
-    match_model_u64(failed);
+    match_model_u64(counts.failed);
     match_model_put(" not made.\n");
 }
 
@@ -175,6 +184,18 @@ static bool all_open(const model_state *state, int32_t month, recon_open *open) 
     return true;
 }
 
+static void put_open_totals(const recon_open *open) {
+    match_model_put(": ");
+    match_model_count(open->lines, "bank line", "bank lines");
+    match_model_put(", ");
+    model_eur(open->lines_cents);
+    match_model_put("; ");
+    match_model_count(open->entries, "cash entry", "cash entries");
+    match_model_put(", ");
+    model_eur(open->entries_cents);
+    match_model_put(".\n");
+}
+
 static void still_open(const model_state *state, int32_t month) {
     recon_open open;
     bool added = all_open(state, month, &open);
@@ -184,15 +205,7 @@ static void still_open(const model_state *state, int32_t month) {
         match_model_put(": could not be added up.\n");
         return;
     }
-    match_model_put(": ");
-    match_model_count(open.lines, "bank line", "bank lines");
-    match_model_put(", ");
-    model_eur(open.lines_cents);
-    match_model_put("; ");
-    match_model_count(open.entries, "cash entry", "cash entries");
-    match_model_put(", ");
-    model_eur(open.entries_cents);
-    match_model_put(".\n");
+    put_open_totals(&open);
 }
 
 void match_model_apply(const model_state *state, const model_call *call) {

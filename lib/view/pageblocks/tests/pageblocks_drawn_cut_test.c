@@ -126,7 +126,7 @@ static void pbcut_parse_lines(void) {
     while (core_str_split_once(rest, core_str_from_cstr("\n"), &line, &rest)) {
         const json_value_t *root = NULL;
         (void)core_arena_init(&arena, pbcut_parse, sizeof pbcut_parse);
-        if (json_parse(&arena, line, NULL, &root, NULL) != JSON_OK) continue;
+        if (json_parse(&arena, line, NULL, (json_output_t){&root, NULL}) != JSON_OK) continue;
         const json_value_t *model = json_obj_get(json_obj_get(root, core_str_from_cstr("createSurface")), core_str_from_cstr("dataModel"));
         const json_value_t *rows = json_obj_get(json_obj_get(json_obj_get(model, core_str_from_cstr("b1")), core_str_from_cstr("notes")),
                                                 core_str_from_cstr("rows"));
@@ -159,7 +159,7 @@ static void pbcut_prepare(size_t prefix_len, const char *sign, size_t sign_len) 
         .classes = pbcut_classes,
         .class_words = pbcut_class_words,
         .letters = &pbcut_one.letters,
-        .drawn = drawnsigns_of(core_str_from_cstr("6ea492a61057")),
+        .drawn = drawnsigns_of(core_str_from_cstr("fe7ce213f137")),
         .base_offset_s = 7200,
     };
 }
@@ -248,7 +248,7 @@ static void pbcut_prepare_text(core_str_t body, const screenframe_letters *lette
         .classes = pbcut_classes,
         .class_words = pbcut_class_words,
         .letters = letters,
-        .drawn = drawnsigns_of(core_str_from_cstr("6ea492a61057")),
+        .drawn = drawnsigns_of(core_str_from_cstr("fe7ce213f137")),
         .base_offset_s = 7200,
     };
 }

@@ -31,7 +31,7 @@ static void t_an_add_to_a_full_catalog_evicts_or_is_items_full(ctest_t *test) {
     CHECK_EQ_U64(test, bench_kind(0), POS_ITEM_DROPPED);
     CHECK_EQ_U64(test, bench_kind(1), POS_CHANGE_SET);
     CHECK_EQ_U64(test, bench_kind(2), POS_CHANGE_NAMED);
-    CHECK_EQ_U64(test, bench_menu()->n_items, POS_ITEMS_CAP);
+    CHECK_EQ_U64(test, changes_bench_menu()->n_items, POS_ITEMS_CAP);
     CHECK(test, bench_named(POS_ITEMS_CAP + 1u, "Боза"));
 }
 
@@ -69,7 +69,7 @@ static void t_the_256th_change_fits_and_the_257th_is_changes_full(ctest_t *test)
     CHECK(test, seal());
     CHECK_EQ_U64(test, bench_request(&reprice), 1);
     CHECK_EQ_U64(test, bench_kind(0), POS_CHANGE_SET);
-    CHECK_EQ_U64(test, bench_menu()->n_changes, POS_CHANGES_CAP);
+    CHECK_EQ_U64(test, changes_bench_menu()->n_changes, POS_CHANGES_CAP);
     reprice = bench_reprice(POS_CHANGES_CAP + 1u, 1000);
     CHECK_EQ_U64(test, bench_request(&reprice), 1);
     CHECK_EQ_U64(test, bench_reason(0), POS_REJECT_CHANGES_FULL);
@@ -97,7 +97,7 @@ static void t_the_64th_slot_fits_an_add_and_the_65th_is_groups_full(ctest_t *tes
     CHECK(test, seal());
     CHECK_EQ_U64(test, bench_category_add("Ядки"), 1);
     CHECK_EQ_U64(test, bench_kind(0), POS_CATEGORY_CHANGE_SET);
-    CHECK_EQ_U64(test, bench_menu()->n_groups, POS_GROUPS_CAP);
+    CHECK_EQ_U64(test, changes_bench_menu()->n_groups, POS_GROUPS_CAP);
     CHECK_EQ_U64(test, add_refusal("Сирена"), POS_REJECT_GROUPS_FULL);
     CHECK_EQ_U64(test, bench_put_category_name(100, "Нова"), 1);
     CHECK_EQ_U64(test, bench_reason(0), POS_REJECT_GROUPS_FULL);
@@ -118,7 +118,7 @@ static void t_an_add_evicts_a_gone_category_before_an_unreferenced_one(ctest_t *
     CHECK_EQ_U64(test, bench_category_add("Сирена"), 2);
     CHECK_EQ_U64(test, bench_group_of(0), 20);
     CHECK_EQ_U64(test, add_refusal("Маслини"), POS_REJECT_GROUPS_FULL);
-    CHECK_EQ_U64(test, bench_menu()->n_groups, POS_GROUPS_CAP);
+    CHECK_EQ_U64(test, changes_bench_menu()->n_groups, POS_GROUPS_CAP);
 }
 
 static void t_a_gone_category_that_an_item_names_is_not_evicted(ctest_t *test) {
@@ -149,13 +149,13 @@ static void t_eviction_never_takes_a_local_category_or_one_with_a_change(ctest_t
 
 static void t_the_key_counter_at_its_maximum_is_groups_full(ctest_t *test) {
     CHECK(test, bench_open_listed());
-    memcpy(changes_bench_image(), bench_menu(), sizeof(items_menu));
+    memcpy(changes_bench_image(), changes_bench_menu(), sizeof(items_menu));
     changes_bench_image()->categories.next_key = 0x7FFFFFFFu;
     CHECK(test, seal());
     CHECK_EQ_U64(test, bench_category_add("Ядки"), 1);
     CHECK_EQ_U64(test, bench_category_set_fact(0)->group, UINT32_MAX);
-    CHECK_EQ_U64(test, items_category_of_key(bench_menu(), 0x7FFFFFFFu), UINT32_MAX);
-    CHECK_EQ_U64(test, bench_menu()->categories.next_key, 0x80000000u);
+    CHECK_EQ_U64(test, items_category_of_key(changes_bench_menu(), 0x7FFFFFFFu), UINT32_MAX);
+    CHECK_EQ_U64(test, changes_bench_menu()->categories.next_key, 0x80000000u);
     CHECK_EQ_U64(test, add_refusal("Сирена"), POS_REJECT_GROUPS_FULL);
 }
 
@@ -163,7 +163,7 @@ static void t_the_change_counter_at_its_maximum_refuses_new_changes_only(ctest_t
     pos_request_category_change reorder = bench_category_reorder(BENCH_HOT, 9);
     CHECK(test, bench_open_listed());
     CHECK_EQ_U64(test, bench_category_change(&reorder), 1);
-    memcpy(changes_bench_image(), bench_menu(), sizeof(items_menu));
+    memcpy(changes_bench_image(), changes_bench_menu(), sizeof(items_menu));
     changes_bench_image()->categories.next_change = UINT32_MAX;
     CHECK(test, seal());
     CHECK_EQ_U64(test, add_refusal("Ядки"), POS_REJECT_GROUPS_FULL);

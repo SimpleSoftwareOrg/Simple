@@ -10,7 +10,7 @@ static bool shown_from(const char *arguments, uint32_t request, uint32_t newest)
 }
 
 static bool chatty_request(void) {
-    return ask_bench_reset() && ask_bench_seed(ASK_BENCH_MIRA, FEEDBACK_KIND_FEATURE, "Chatty request") == 1u &&
+    return feedback_ask_bench_reset() && ask_bench_seed(ASK_BENCH_MIRA, FEEDBACK_KIND_FEATURE, "Chatty request") == 1u &&
            ask_bench_seed_comments(1, 25);
 }
 
@@ -31,7 +31,7 @@ static void t_comments_from_counts_back_from_the_given_comment(ctest_t *test) {
 }
 
 static void t_comments_from_on_a_request_without_comments_accepts_only_one(ctest_t *test) {
-    CHECK(test, ask_bench_reset());
+    CHECK(test, feedback_ask_bench_reset());
     CHECK(test, ask_bench_seed(ASK_BENCH_MIRA, FEEDBACK_KIND_FEATURE, "Quiet request") == 1u);
     CHECK(test, shown_from("{\"id\":\"R-1\",\"comments_from\":1}", 1, 1));
     CHECK(test, shown_from("{\"id\":\"R-1\"}", 1, 0));
@@ -54,7 +54,7 @@ static void t_comments_from_takes_only_an_integer(ctest_t *test) {
     static const char *const bad[] = {"\"5\"", "2.5", "true", "null", "[]"};
     CHECK(test, chatty_request());
     for (size_t index = 0; index < sizeof bad / sizeof bad[0]; index++) {
-        const char *arguments = ask_bench_join(ask_bench_join("{\"id\":1,\"comments_from\":", bad[index]), "}");
+        const char *arguments = feedback_ask_bench_join(feedback_ask_bench_join("{\"id\":1,\"comments_from\":", bad[index]), "}");
         CHECK(test, ask_bench_refused(FEEDBACK_TOOL_GET_REQUEST, arguments,
                                       "comments_from must be an integer from 1 to 25\n"));
     }

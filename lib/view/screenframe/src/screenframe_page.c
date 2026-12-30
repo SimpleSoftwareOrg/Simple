@@ -81,7 +81,7 @@ static bool page_feed(frame_work *work) {
         work->out = lines;
         room = !core_buf_overflow(&data) || page_shorten(work);
     } while (core_buf_overflow(&data));
-    if (json_parse(work->arena, core_buf_str(&data), NULL, &work->data, NULL) != JSON_OK) return false;
+    if (json_parse(work->arena, core_buf_str(&data), NULL, (json_output_t){&work->data, NULL}) != JSON_OK) return false;
     work->feed.data = work->data;
     return true;
 }

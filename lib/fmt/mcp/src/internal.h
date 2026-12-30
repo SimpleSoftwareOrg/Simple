@@ -51,6 +51,17 @@ typedef struct mcpi_frame_t {
     size_t next;
 } mcpi_frame_t;
 
+typedef struct mcpi_emit_t {
+    core_arena_t *arena;
+    mcpi_frame_t *frames;
+} mcpi_emit_t;
+
+typedef struct mcpi_family_spec_t {
+    const mcp_family_t *family;
+    const json_value_t *const *schemas;
+    size_t text_cap;
+} mcpi_family_spec_t;
+
 __attribute__((warn_unused_result)) bool mcpi_str_valid(core_str_t s);
 __attribute__((warn_unused_result)) bool mcpi_server_valid(const mcp_server_t *srv);
 
@@ -66,7 +77,7 @@ __attribute__((warn_unused_result)) bool mcpi_emit_schema(json_writer_t *w, core
 __attribute__((warn_unused_result)) bool mcpi_parse_schema(core_arena_t *arena, core_str_t schema, const json_value_t **root);
 __attribute__((warn_unused_result)) mcpi_frame_t *mcpi_frames(core_arena_t *arena);
 __attribute__((warn_unused_result)) bool mcpi_emit_value(json_writer_t *writer, mcpi_frame_t *frames, const json_value_t *value);
-__attribute__((warn_unused_result)) bool mcpi_text_of(core_arena_t *arena, mcpi_frame_t *frames, const json_value_t *value, size_t cap,
+__attribute__((warn_unused_result)) bool mcpi_text_of(const mcpi_emit_t *emit, const json_value_t *value, size_t cap,
                                                       core_str_t *text);
 
 __attribute__((warn_unused_result)) core_str_t mcpi_cstr(const char *c);
@@ -99,6 +110,6 @@ void mcpi_family_call(mcpi_call_t *call, core_str_t name, const json_value_t *ar
 __attribute__((warn_unused_result)) uint8_t mcpi_family_flags(const mcp_server_t *srv, const mcp_family_t *family);
 __attribute__((warn_unused_result)) bool mcpi_family_description(core_arena_t *arena, const mcp_family_t *family, const json_value_t *const *schemas,
                                                                  core_str_t *text);
-__attribute__((warn_unused_result)) bool mcpi_family_schema(json_writer_t *writer, core_arena_t *arena, const mcp_family_t *family,
-                                                            const json_value_t *const *schemas, size_t text_cap);
+__attribute__((warn_unused_result)) bool mcpi_family_schema(json_writer_t *writer, core_arena_t *arena,
+                                                            const mcpi_family_spec_t *spec);
 #endif

@@ -58,7 +58,7 @@ static uint32_t pack_fold(fuzz_reader *input, uint32_t choice, uint16_t kind, co
 static void model_rejected(uint16_t kind, const uint8_t *subject, int64_t time_us) {
     notify_rejected rejected;
     memcpy(&rejected, packed, sizeof rejected);
-    if (model_fold_rejected(&model_raises, kind, subject)) full_list_rejected(&model_raises.full_until_s, rejected.reason, time_us);
+    if (watch_model_fold_rejected(&model_raises, kind, subject)) full_list_rejected(&model_raises.full_until_s, rejected.reason, time_us);
 }
 
 static void model_fold(uint32_t choice, uint16_t kind, const uint8_t *subject, uint64_t seq) {
@@ -170,7 +170,7 @@ static void kit_fold_one(fuzz_reader *input, bool stored) {
     uint32_t choice = watch_fuzz_byte(input) % FOLD_KINDS;
     uint16_t kind = fuzz_kind(input);
     uint8_t subject[INVOICES_SUBJECT_BYTES];
-    uint64_t seq = evtest_next_seq(&bench_kit()->bench);
+    uint64_t seq = evtest_next_seq(&watch_bench_kit()->bench);
     uint32_t bytes;
     evtest_rc result;
     watch_fuzz_subject(input, subject);
@@ -183,7 +183,7 @@ static void kit_fold_one(fuzz_reader *input, bool stored) {
 
 static void kit_asked_and_rejected(fuzz_reader *input) {
     uint8_t subject[INVOICES_SUBJECT_BYTES];
-    uint64_t seq = evtest_next_seq(&bench_kit()->bench);
+    uint64_t seq = evtest_next_seq(&watch_bench_kit()->bench);
     uint32_t bytes;
     watch_fuzz_subject(input, subject);
     bytes = pack_notify(input, INVOICES_NOTIFY_UNPAID, subject);

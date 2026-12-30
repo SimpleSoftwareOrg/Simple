@@ -80,7 +80,7 @@ void supply_ask_submit_prices(const supply_ask_run *run) {
 }
 
 static void fill_left(rows *builder, uint32_t prices) {
-    supply_ask_line(builder, "  Older prices no longer kept: ");
+    supply_ask_line(builder, "  Older prices no longer kept: up to ");
     rows_unsigned(builder, SUPPLY_ASK_KEY_NUMBER, prices);
     rows_literal(builder, "\n");
 }

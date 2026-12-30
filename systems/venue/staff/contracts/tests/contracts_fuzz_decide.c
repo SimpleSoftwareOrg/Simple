@@ -170,8 +170,14 @@ void fuzz_decide_put(const staff_put_contract *request) {
     }
 }
 
-void fuzz_decide_role(const staff_put_role *request) {
+static uint8_t role_reason(const staff_put_role *request) {
     uint8_t zero[6] = {0};
+    if (request->role > 2 || memcmp(request->reserved, zero, 6) != 0) return STAFF_CONTRACT_REASON_BAD_FIELD;
+    if (request->position < 1 || request->position > FUZZ_POSITIONS) return STAFF_CONTRACT_REASON_UNKNOWN;
+    return 0;
+}
+
+void fuzz_decide_role(const staff_put_role *request) {
     uint8_t reason = 0;
     staff_role fact = {.position = request->position, .role = request->role};
     start_expect(&request->call);
@@ -179,8 +185,7 @@ void fuzz_decide_role(const staff_put_role *request) {
     if (fuzz_wanted.dropped) return;
     fuzz_wanted.answer.position = request->position;
     fuzz_wanted.answer.role = request->role <= 2 ? request->role : 0;
-    if (request->role > 2 || memcmp(request->reserved, zero, 6) != 0) reason = STAFF_CONTRACT_REASON_BAD_FIELD;
-    else if (request->position < 1 || request->position > FUZZ_POSITIONS) reason = STAFF_CONTRACT_REASON_UNKNOWN;
+    reason = role_reason(request);
     if (reason != 0) {
         refuse(request->position, STAFF_CONTRACT_COMMAND_PUT_ROLE, reason, 0);
         fuzz_wanted.answer.outcome = STAFF_OUTCOME_REFUSED;

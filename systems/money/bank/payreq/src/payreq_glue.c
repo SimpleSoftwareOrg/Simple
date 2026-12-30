@@ -313,15 +313,18 @@ const money_bank_bank *payreq_read_bank(const ev_view *view) {
 }
 
 const money_invoices_slice *payreq_read_invoices(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(money_invoices_slice));
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(money_invoices_slice));
 }
 
 const money_ledger_shared_ledger *payreq_read_ledger(const ev_view *view) {
-    return ev_view_state(view, 3, sizeof(money_ledger_shared_ledger));
+    enum { row = 3 };
+    return ev_view_state(view, row, sizeof(money_ledger_shared_ledger));
 }
 
 const money_sales_shared_sales *payreq_read_sales(const ev_view *view) {
-    return ev_view_state(view, 4, sizeof(money_sales_shared_sales));
+    enum { row = 4 };
+    return ev_view_state(view, row, sizeof(money_sales_shared_sales));
 }
 
 unsigned char *payreq_emit_added(ev_out *out, const bank_payreq_added *event, uint32_t tail_bytes) {

@@ -5,13 +5,14 @@ c_library(
     srcs = ["src/jlex.c"],
     headers = ["jlex.h"],
     deps = [
-        "//lib/fmt/jpnum:jpnum",
         "//lib/fmt/jutf8:jutf8",
     ],
     exported_deps = [
         "//lib/base/core:core",
+        "//lib/fmt/jpnum:jpnum",
     ],
     visibility = ["PUBLIC"],
 )
 
 c_test(name = "jlex_test", srcs = ["tests/jlex_test.c"], deps = [":jlex"])
+c_test(name = "jlex_state_test", srcs = ["tests/jlex_state_test.c"], deps = [":jlex"])

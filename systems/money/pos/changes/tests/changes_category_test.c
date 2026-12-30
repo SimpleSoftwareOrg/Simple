@@ -5,7 +5,7 @@
 
 static uint8_t add_reason(const char *name, uint8_t mask, uint16_t order) {
     pos_request_category_add add = bench_category_add_request(name, mask, order);
-    if (bench_step(POS_REQUEST_CATEGORY_ADD, &add, sizeof add) != EVTEST_OK) return 0;
+    if (changes_bench_step(POS_REQUEST_CATEGORY_ADD, &add, sizeof add) != EVTEST_OK) return 0;
     if (bench_facts() != 1 || bench_kind(0) != POS_REJECTED) return 0;
     return bench_reason(0);
 }
@@ -28,7 +28,7 @@ static void t_add_checks_command_name_and_order_in_that_order(ctest_t *test) {
     CHECK_EQ_U64(test, add_reason("Коктейли", POS_CATEGORY_FIELDS_ALL, 10000), POS_REJECT_BAD_ORDER);
     CHECK_EQ_U64(test, bench_category_add_ordered("Ядки", POS_CATEGORY_ORDER_MAX), 1);
     CHECK_EQ_U64(test, bench_kind(0), POS_CATEGORY_CHANGE_SET);
-    CHECK_EQ_U64(test, bench_menu()->n_rejected, 9);
+    CHECK_EQ_U64(test, changes_bench_menu()->n_rejected, 9);
 }
 
 static void t_add_with_a_reserved_byte_is_bad_command(ctest_t *test) {
@@ -71,7 +71,7 @@ static void t_an_accepted_add_is_a_waiting_local_category(ctest_t *test) {
     CHECK_EQ_U64(test, set.kind, POS_CHANGE_ADD);
     CHECK_EQ_U64(test, set.mask, POS_CATEGORY_FIELDS_ALL);
     CHECK_EQ_STR(test, set.name, "Специални");
-    info = *bench_category(BENCH_FIRST_LOCAL);
+    info = *changes_bench_category(BENCH_FIRST_LOCAL);
     CHECK_EQ_U64(test, info.key, 1);
     CHECK_EQ_U64(test, info.flags, POS_CATEGORY_FLAG_LOCAL);
     CHECK_EQ_U64(test, info.sync, ITEMS_SYNC_WAITING);
@@ -134,7 +134,7 @@ static void list_with_extras(uint32_t group, uint32_t prev_group) {
 static void put_cut_name(uint32_t group, const char *name) {
     pos_group put = {.group = group, .flags = POS_FLAG_NAME_CUT};
     changes_bench_copy(put.name, sizeof put.name, name);
-    (void)bench_step(POS_PUT_CATEGORY_NAME, &put, sizeof put);
+    (void)changes_bench_step(POS_PUT_CATEGORY_NAME, &put, sizeof put);
 }
 
 static void t_change_refuses_locked_categories_and_cut_names_without_a_rename(ctest_t *test) {
@@ -186,7 +186,7 @@ static void t_change_refuses_a_name_another_category_holds(ctest_t *test) {
 static void t_a_full_change_counter_is_changes_full(ctest_t *test) {
     pos_request_category_change request = bench_category_reorder(BENCH_HOT, 4);
     CHECK(test, bench_open_listed());
-    memcpy(changes_bench_image(), bench_menu(), sizeof(items_menu));
+    memcpy(changes_bench_image(), changes_bench_menu(), sizeof(items_menu));
     changes_bench_image()->categories.next_change = UINT32_MAX;
     CHECK(test, changes_bench_preset_image());
     CHECK_EQ_U64(test, change_reason(&request), POS_REJECT_CHANGES_FULL);
@@ -207,7 +207,7 @@ static void t_two_requests_merge_into_one_change_with_rev_2(ctest_t *test) {
     CHECK_EQ_U64(test, set.mask, POS_CATEGORY_FIELDS_ALL);
     CHECK_EQ_U64(test, set.order, 4);
     CHECK_EQ_STR(test, set.name, "Топли");
-    CHECK_EQ_U64(test, bench_menu()->categories.n_changes, 1);
+    CHECK_EQ_U64(test, changes_bench_menu()->categories.n_changes, 1);
 }
 
 static void t_a_request_on_a_local_add_merges_into_the_add(ctest_t *test) {
@@ -231,7 +231,7 @@ static void t_a_failed_change_is_retried_without_the_no_change_check(ctest_t *te
     rename = bench_category_rename(BENCH_HOT, "Hot drinks");
     CHECK_EQ_U64(test, bench_category_change(&rename), 1);
     CHECK_EQ_U64(test, bench_category_set_fact(0)->rev, 2);
-    CHECK_EQ_U64(test, bench_category(BENCH_HOT)->sync, ITEMS_SYNC_WAITING);
+    CHECK_EQ_U64(test, changes_bench_category(BENCH_HOT)->sync, ITEMS_SYNC_WAITING);
 }
 
 CTEST_SUITE("changes_category",

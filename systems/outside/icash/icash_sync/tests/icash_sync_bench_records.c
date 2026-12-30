@@ -7,7 +7,7 @@
 enum { HTTP_TOO_MANY = 429, QUIET_S = 100000 };
 
 static bool folded(uint16_t kind, const void *bytes, uint32_t length) {
-    return bench_fold(kind, bytes, length, false) == EVTEST_OK;
+    return icash_sync_bench_fold(kind, bytes, length, false) == EVTEST_OK;
 }
 
 icash_arg bench_arg(int64_t now_s, uint32_t offset) {
@@ -93,7 +93,7 @@ bool icash_sync_bench_tick(uint32_t missed) {
 
 evtest_rc bench_tick_deliver(uint32_t missed) {
     clock_tick tick = {.missed = missed};
-    return bench_deliver(ICASH_CLOCK_TICK, &tick, sizeof tick, false);
+    return icash_sync_bench_deliver(ICASH_CLOCK_TICK, &tick, sizeof tick, false);
 }
 
 icash_listed bench_listed(uint8_t listing, const uint32_t *ids, uint8_t count, uint8_t flags) {
@@ -154,7 +154,7 @@ bool bench_quiet(void) {
     image.left_s[ICASH_SYNC_COUNT_DELETED] = QUIET_S;
     image.left_s[ICASH_SYNC_COUNT_OPEN] = QUIET_S;
     image.pulled = 1;
-    return bench_preset(&image);
+    return icash_sync_bench_preset(&image);
 }
 
 bool bench_backfill_wanted(int32_t from_night, int32_t to_night) {
@@ -165,6 +165,6 @@ bool bench_backfill_wanted(int32_t from_night, int32_t to_night) {
 icash_started icash_sync_bench_chosen(void) {
     icash_started started;
     memset(&started, 0, sizeof started);
-    if (!bench_output(ICASH_STARTED, &started, sizeof started)) started.operation = 0;
+    if (!icash_sync_bench_output(ICASH_STARTED, &started, sizeof started)) started.operation = 0;
     return started;
 }

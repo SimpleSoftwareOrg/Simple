@@ -8,7 +8,8 @@
 #include "lib/fmt/mcp/mcp.h"
 #include "lib/fmt/mcp/tests/famfx.h"
 
-bool fx_post(const mcp_server_t *srv, const char *version, const char *method, const char *name, const char *body);
+mcp_in_t fx_in(const char *version, const char *method, const char *name, const char *body);
+bool fx_post(const mcp_server_t *srv, mcp_in_t in);
 uint16_t fx_status(void);
 const json_value_t *fx_root(void);
 const json_value_t *fx_at(const json_value_t *root, const char *path);
@@ -56,14 +57,14 @@ static const char *written(const json_value_t *value) {
 }
 
 static const json_value_t *listed(ctest_t *t, size_t index) {
-    CHECK(t, fx_post(famfx_server(FAMFX_FINE), "2025-11-25", NULL, NULL, k_list));
+    CHECK(t, fx_post(famfx_server(FAMFX_FINE), fx_in("2025-11-25", NULL, NULL, k_list)));
     CHECK_EQ_I64(t, fx_status(), 200);
     return json_at(fx_at(fx_root(), "result>tools"), index);
 }
 
 static void t_tools_list_lists_the_families_and_no_plain_tool(ctest_t *t) {
     const json_value_t *tools;
-    CHECK(t, fx_post(famfx_server(FAMFX_FINE), "2025-11-25", NULL, NULL, k_list));
+    CHECK(t, fx_post(famfx_server(FAMFX_FINE), fx_in("2025-11-25", NULL, NULL, k_list)));
     tools = fx_at(fx_root(), "result>tools");
     CHECK_EQ_U64(t, json_len(tools), 3);
     CHECK(t, fx_str_is(json_at(tools, 0), "name", "things"));
@@ -95,7 +96,7 @@ static void t_a_family_carries_the_union_of_its_flags(ctest_t *t) {
 }
 
 static void expect_list_fails(ctest_t *t, famfx_variant_t variant) {
-    CHECK(t, fx_post(famfx_server(variant), "2025-11-25", NULL, NULL, k_list));
+    CHECK(t, fx_post(famfx_server(variant), fx_in("2025-11-25", NULL, NULL, k_list)));
     CHECK_EQ_I64(t, fx_status(), 500);
     CHECK(t, fx_is_error(fx_root(), -32603));
 }
@@ -110,13 +111,13 @@ static void t_a_property_whose_uses_differ_in_another_keyword_fails_the_list(cte
 
 static void t_an_incompatible_family_still_answers_calls(ctest_t *t) {
     const char *body = fx_join(k_call_head, "{\"name\":\"things\",\"arguments\":{\"action\":\"add\"}}", "}");
-    CHECK(t, fx_post(famfx_server(FAMFX_INCOMPATIBLE_TYPE), "2025-11-25", NULL, NULL, body));
+    CHECK(t, fx_post(famfx_server(FAMFX_INCOMPATIBLE_TYPE), fx_in("2025-11-25", NULL, NULL, body)));
     CHECK_EQ_I64(t, fx_status(), 200);
     CHECK(t, fx_str_is(fx_root(), "result>content>0>text", "first:{}"));
 }
 
 static void expect_server_refused(ctest_t *t, famfx_variant_t variant) {
-    CHECK(t, !fx_post(famfx_server(variant), "2025-11-25", NULL, NULL, k_list));
+    CHECK(t, !fx_post(famfx_server(variant), fx_in("2025-11-25", NULL, NULL, k_list)));
     CHECK_EQ_I64(t, fx_status(), 500);
 }
 

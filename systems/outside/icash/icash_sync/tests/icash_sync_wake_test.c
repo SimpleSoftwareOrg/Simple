@@ -19,20 +19,20 @@ static clockwake_need need_now(void) {
 }
 
 static bool quiet_and_waiting(void) {
-    return bench_reset() && bench_quiet() && icash_sync_bench_tick(0) && wake_now() == QUIET_LEFT - 1;
+    return icash_sync_bench_reset() && bench_quiet() && icash_sync_bench_tick(0) && wake_now() == QUIET_LEFT - 1;
 }
 
 static bool wanted_with(uint32_t count, uint32_t seconds, bool not_configured) {
-    if (!bench_reset() || !bench_quiet()) return false;
+    if (!icash_sync_bench_reset() || !bench_quiet()) return false;
     image = *bench_sync();
     image.pull_wanted = 1;
     image.left_s[count] = seconds;
     image.not_configured = not_configured ? 1 : 0;
-    return bench_preset(&image) && icash_sync_bench_tick(0);
+    return icash_sync_bench_preset(&image) && icash_sync_bench_tick(0);
 }
 
 static void t_in_flight_posts_the_give_up_count(ctest_t *test) {
-    CHECK(test, bench_reset() && icash_sync_bench_tick(0));
+    CHECK(test, icash_sync_bench_reset() && icash_sync_bench_tick(0));
     CHECK(test, bench_sync()->operation != ICASH_SYNC_OPERATION_NONE);
     CHECK_EQ_U64(test, wake_now(), 1);
     CHECK(test, icash_sync_bench_tick(0));
@@ -81,12 +81,12 @@ static void t_a_waiting_change_posts_1(ctest_t *test) {
 
 static void t_an_event_ahead_shortens_the_idle_wait(ctest_t *test) {
     int64_t opens = icash_sync_bench_now() + ICASH_RUNNING_LEAD_S + OPENS_IN;
-    CHECK(test, bench_reset() && bench_quiet());
+    CHECK(test, icash_sync_bench_reset() && bench_quiet());
     CHECK(test, icash_sync_bench_cal_event(EVENT_TAG, opens, opens + ICASH_RUNNING_TAIL_S, 1));
     image = *bench_sync();
     image.left_s[ICASH_SYNC_COUNT_PASS_RUNNING] = 0;
     image.left_s[ICASH_SYNC_COUNT_PASS_IDLE] = IDLE_LEFT;
-    CHECK(test, bench_preset(&image) && icash_sync_bench_tick(0));
+    CHECK(test, icash_sync_bench_preset(&image) && icash_sync_bench_tick(0));
     CHECK_EQ_U64(test, icash_sync_bench_outputs(), 0);
     CHECK_EQ_U64(test, wake_now(), OPENS_IN);
     CHECK_EQ_U64(test, need_now().seconds, OPENS_IN);
@@ -94,7 +94,7 @@ static void t_an_event_ahead_shortens_the_idle_wait(ctest_t *test) {
 }
 
 static void t_started_posts_need(ctest_t *test) {
-    CHECK(test, bench_reset() && icash_sync_bench_start() == EVTEST_OK);
+    CHECK(test, icash_sync_bench_reset() && icash_sync_bench_start() == EVTEST_OK);
     CHECK_EQ_U64(test, wake_now(), 1);
     CHECK(test, bench_quiet() && icash_sync_bench_start() == EVTEST_OK);
     CHECK_EQ_U64(test, wake_now(), 1);

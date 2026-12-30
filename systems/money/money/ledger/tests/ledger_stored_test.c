@@ -10,7 +10,7 @@ static money_ledger_shared_ledger before;
 
 static void t_requests_on_stored_counters_past_their_limits_are_refused_full(ctest_t *test) {
     bench_entry opening = bench_typed(LEDGER_SHARED_IN, LEDGER_SHARED_KIND_OPENING, LEDGER_SHARED_CATEGORY_OPERATIONS, 1);
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     bench_fill(&preset, 1, 100);
     preset.n_entries = UINT32_MAX;
     preset.n_counts = UINT32_MAX;
@@ -30,7 +30,7 @@ static void t_requests_on_stored_counters_past_their_limits_are_refused_full(cte
 
 static void t_a_stored_pool_past_its_size_refuses_every_text(ctest_t *test) {
     bench_entry entry = bench_cash(LEDGER_SHARED_IN, 100, NIGHT);
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     bench_fill(&preset, 0, 0);
     preset.pool_used = UINT32_MAX;
     CHECK(test, ledger_bench_preset(&preset));
@@ -43,7 +43,7 @@ static void t_a_stored_pool_past_its_size_refuses_every_text(ctest_t *test) {
 
 static void t_stored_amounts_at_int32_max_are_summed_without_overflow(ctest_t *test) {
     int64_t full = (int64_t)LEDGER_SHARED_ENTRIES_CAP * INT32_MAX;
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     bench_fill(&preset, LEDGER_SHARED_ENTRIES_CAP, INT32_MAX);
     CHECK(test, ledger_bench_preset(&preset));
     CHECK_EQ_I64(test, money_ledger_shared_balance(bench_ledger()), full);
@@ -61,7 +61,7 @@ static void t_stored_amounts_at_int32_max_are_summed_without_overflow(ctest_t *t
 
 static void t_a_stored_entry_with_extreme_fields_is_voided_and_replaced(ctest_t *test) {
     bench_entry entry = bench_cash(LEDGER_SHARED_IN, 100, NIGHT);
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     bench_fill(&preset, 1, INT32_MIN);
     preset.entries[0].night = INT32_MAX;
     preset.entries[0].direction = UINT8_MAX;
@@ -75,7 +75,7 @@ static void t_a_stored_entry_with_extreme_fields_is_voided_and_replaced(ctest_t 
 }
 
 static void t_a_stored_entry_missing_from_the_order_is_before_any_count(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     bench_fill(&preset, 2, 100);
     preset.order[1] = 0;
     CHECK(test, ledger_bench_preset(&preset));
@@ -94,7 +94,7 @@ static void t_a_stored_entry_missing_from_the_order_is_before_any_count(ctest_t 
 
 static void t_refold_gives_the_same_state(ctest_t *test) {
     bench_entry entry = bench_cash(LEDGER_SHARED_OUT, 700, NIGHT);
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     entry.note = "invented note";
     CHECK_EQ_U64(test, bench_add_cash(LEDGER_SHARED_IN, 5000, NIGHT - 1), 1);
     CHECK_EQ_U64(test, bench_add(&entry), 2);
@@ -109,7 +109,7 @@ static void t_refold_gives_the_same_state(ctest_t *test) {
 }
 
 static void t_a_step_older_than_the_last_is_handled(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     ledger_bench_at(bench_time_of(NIGHT + 2));
     CHECK_EQ_U64(test, bench_add_cash(LEDGER_SHARED_IN, 100, NIGHT + 2), 1);
     ledger_bench_at(bench_time_of(NIGHT));
@@ -123,7 +123,7 @@ static void t_a_step_older_than_the_last_is_handled(ctest_t *test) {
 }
 
 static void t_a_step_of_unknown_time_decides_nothing_that_needs_it(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     CHECK_EQ_U64(test, bench_add_cash(LEDGER_SHARED_IN, 100, NIGHT), 1);
     ledger_bench_at(INT64_MIN);
     CHECK_EQ_U64(test, bench_add_cash(LEDGER_SHARED_IN, 100, NIGHT), 0);

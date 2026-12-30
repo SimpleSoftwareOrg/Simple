@@ -147,7 +147,7 @@ static bool kit_open_rawfile(void) {
 
 static bool kit_prepare_open(void) {
     postshadow_kit_close();
-    if (!simfs_init(&kit_fs, kit_fs_storage, sizeof kit_fs_storage, KIT_FILES, POSTSHADOW_KIT_DATA_BYTES)) {
+    if (!simfs_init(&kit_fs, (simfs_storage){kit_fs_storage, sizeof kit_fs_storage}, KIT_FILES, POSTSHADOW_KIT_DATA_BYTES)) {
         return false;
     }
     simclock_init(&kit_clock, 1000u);
@@ -202,7 +202,7 @@ bool postshadow_kit_open_posting_only(void) {
 
 bool postshadow_kit_open_empty_fs(void) {
     postshadow_kit_close();
-    return simfs_init(&kit_fs, kit_fs_storage, sizeof kit_fs_storage, KIT_FILES, POSTSHADOW_KIT_DATA_BYTES);
+    return simfs_init(&kit_fs, (simfs_storage){kit_fs_storage, sizeof kit_fs_storage}, KIT_FILES, POSTSHADOW_KIT_DATA_BYTES);
 }
 
 void postshadow_kit_close(void) {

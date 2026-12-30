@@ -154,21 +154,21 @@ static const dns_entry_t *dns_find(const char *host)
     return NULL;
 }
 
-static int64_t net_resolve(void *ctx, const char *host, pnet_addr_t *out, size_t cap, size_t *n)
+static int64_t net_resolve(void *ctx, const char *host, pnet_addr_buf_t dest, size_t *n)
 {
     const dns_entry_t *d = dns_find(host);
     size_t i;
     (void) ctx;
     g.lookups++;
     g.now += g.lookup_ms;
-    if (d == NULL || d->n > cap) {
+    if (d == NULL || d->n > dest.cap) {
         return -ENOENT;
     }
     for (i = 0; i < d->n; i++) {
-        memset(&out[i], 0, sizeof out[i]);
-        out[i].family = PNET_V4;
-        out[i].ip[0] = 10;
-        out[i].ip[3] = d->octets[i];
+        memset(&dest.out[i], 0, sizeof dest.out[i]);
+        dest.out[i].family = PNET_V4;
+        dest.out[i].ip[0] = 10;
+        dest.out[i].ip[3] = d->octets[i];
     }
     *n = d->n;
     return 0;

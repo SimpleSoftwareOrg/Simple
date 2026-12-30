@@ -23,7 +23,7 @@ static bool run_smoke(core_buf_t *transcript) {
     if (!core_buf_init(&why, why_room, sizeof why_room) || !core_buf_init(transcript, transcript_room, sizeof transcript_room)) {
         return false;
     }
-    if (!simfs_init(&files, store, sizeof store, NEW_FILES, E2E_KIT_DATA) || case_read(&parsed, text, &why) != CASE_OK) {
+    if (!simfs_init(&files, (simfs_storage){store, sizeof store}, NEW_FILES, E2E_KIT_DATA) || case_read(&parsed, text, &why) != CASE_OK) {
         return false;
     }
     e2e_prepare(&runner, simfs_port(&files), (e2e_bodies){NULL, NULL});

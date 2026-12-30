@@ -54,26 +54,26 @@ static uint32_t count_of(uint32_t receipt) {
 static uint8_t ended_status(void) {
     icash_ended ended;
     icash_done done;
-    if (!bench_output(ICASH_ENDED, &ended, sizeof ended)) return UINT8_MAX;
+    if (!icash_sync_bench_output(ICASH_ENDED, &ended, sizeof ended)) return UINT8_MAX;
     memcpy(&done, ended.done, sizeof done);
     return done.status;
 }
 
 static bool sent_nothing(void) {
     money_sales_receipt put;
-    return !bench_output(OUTSIDE_FOREIGN_MONEY_SALES_PUT_RECEIPT, &put, sizeof put) &&
+    return !icash_sync_bench_output(OUTSIDE_FOREIGN_MONEY_SALES_PUT_RECEIPT, &put, sizeof put) &&
            ended_status() != MONEY_RECEIPT_VOID;
 }
 
 static bool put_void(uint32_t receipt) {
     money_sales_receipt put;
-    if (!bench_output(OUTSIDE_FOREIGN_MONEY_SALES_PUT_RECEIPT, &put, sizeof put)) return false;
+    if (!icash_sync_bench_output(OUTSIDE_FOREIGN_MONEY_SALES_PUT_RECEIPT, &put, sizeof put)) return false;
     return put.receipt == receipt && put.status == MONEY_RECEIPT_VOID && ended_status() == 0;
 }
 
 static bool confirmed(void) {
     money_sales_receipt put;
-    return !bench_output(OUTSIDE_FOREIGN_MONEY_SALES_PUT_RECEIPT, &put, sizeof put) && ended_status() == MONEY_RECEIPT_VOID;
+    return !icash_sync_bench_output(OUTSIDE_FOREIGN_MONEY_SALES_PUT_RECEIPT, &put, sizeof put) && ended_status() == MONEY_RECEIPT_VOID;
 }
 
 static bool open_pass(void) {
@@ -83,7 +83,7 @@ static bool open_pass(void) {
 }
 
 static bool ready(uint32_t receipt) {
-    return bench_reset() && open_in_money(receipt) && left_open(receipt);
+    return icash_sync_bench_reset() && open_in_money(receipt) && left_open(receipt);
 }
 
 static void t_an_open_receipt_absent_three_times_over_two_hours_is_put_as_void(ctest_t *test) {
@@ -93,7 +93,7 @@ static void t_an_open_receipt_absent_three_times_over_two_hours_is_put_as_void(c
     CHECK(test, absent_at(GONE, FIRST_S + HOUR_S) && sent_nothing());
     CHECK(test, absent_at(GONE, FIRST_S + 2 * HOUR_S));
     CHECK(test, put_void(GONE));
-    CHECK(test, bench_output(OUTSIDE_FOREIGN_MONEY_SALES_PUT_RECEIPT, &put, sizeof put));
+    CHECK(test, icash_sync_bench_output(OUTSIDE_FOREIGN_MONEY_SALES_PUT_RECEIPT, &put, sizeof put));
     CHECK_EQ_U64(test, put.reg, MONEY_REG_BAR);
     CHECK_EQ_U64(test, put.kind, MONEY_RECEIPT_SALE);
     CHECK_EQ_I64(test, put.night, outside_money_receipt(bench_money(), GONE)->night);
@@ -138,7 +138,7 @@ static void t_a_failed_fetch_clears_the_absent_count(ctest_t *test) {
 
 static void t_an_absent_receipt_not_left_open_is_never_voided(ctest_t *test) {
     const uint32_t receipt = OTHER;
-    CHECK(test, bench_reset() && open_in_money(OTHER));
+    CHECK(test, icash_sync_bench_reset() && open_in_money(OTHER));
     CHECK(test, bench_queued(ICASH_LISTING_COMPLETED, &receipt, 1, 0));
     for (int64_t hour = 0; hour < 4; hour++) {
         CHECK(test, absent_at(OTHER, FIRST_S + hour * HOUR_S) && sent_nothing());
@@ -153,7 +153,7 @@ static void t_a_receipt_money_no_longer_holds_open_is_not_voided(ctest_t *test) 
     CHECK(test, absent_at(GONE, FIRST_S) && absent_at(GONE, FIRST_S + HOUR_S));
     CHECK(test, bench_sales_receipt(GONE, MONEY_RECEIPT_COMPLETE, FIRST_S));
     CHECK(test, absent_at(GONE, FIRST_S + 2 * HOUR_S) && sent_nothing());
-    CHECK(test, bench_output(ICASH_ENDED, &ended, sizeof ended));
+    CHECK(test, icash_sync_bench_output(ICASH_ENDED, &ended, sizeof ended));
     memcpy(&done, ended.done, sizeof done);
     CHECK_EQ_U64(test, done.status, 0);
 }
@@ -162,7 +162,7 @@ static void t_the_absent_table_survives_a_restart(ctest_t *test) {
     ev_started started = {.starts = 2};
     CHECK(test, ready(GONE));
     CHECK(test, absent_at(GONE, FIRST_S) && absent_at(GONE, FIRST_S + HOUR_S));
-    CHECK_EQ_I64(test, bench_fold(EV_KIND_STARTED, &started, sizeof started, false), EVTEST_OK);
+    CHECK_EQ_I64(test, icash_sync_bench_fold(EV_KIND_STARTED, &started, sizeof started, false), EVTEST_OK);
     CHECK_EQ_U64(test, icash_sync_queue_len(state()), 0);
     CHECK_EQ_U64(test, count_of(GONE), 2);
     CHECK(test, absent_at(GONE, FIRST_S + 2 * HOUR_S) && put_void(GONE));
@@ -187,7 +187,7 @@ static void t_a_listed_id_drops_its_absent_row(ctest_t *test) {
     icash_listed listed = bench_listed(ICASH_LISTING_OPEN, ids, 1, ICASH_LISTED_END);
     CHECK(test, ready(GONE));
     CHECK(test, absent_at(GONE, FIRST_S) && absent_at(GONE, FIRST_S + HOUR_S));
-    CHECK_EQ_I64(test, bench_fold(ICASH_LISTED, &listed, sizeof listed, false), EVTEST_OK);
+    CHECK_EQ_I64(test, icash_sync_bench_fold(ICASH_LISTED, &listed, sizeof listed, false), EVTEST_OK);
     CHECK(test, icash_absent_of(&state()->absent, GONE) == NULL);
     CHECK(test, absent_at(GONE, FIRST_S + 2 * HOUR_S) && sent_nothing());
 }
@@ -251,7 +251,7 @@ static bool given_up(void) {
 static void t_a_void_refused_five_times_is_given_up(ctest_t *test) {
     money_sales_receipt put;
     CHECK(test, given_up());
-    CHECK(test, !bench_output(OUTSIDE_FOREIGN_MONEY_SALES_PUT_RECEIPT, &put, sizeof put));
+    CHECK(test, !icash_sync_bench_output(OUTSIDE_FOREIGN_MONEY_SALES_PUT_RECEIPT, &put, sizeof put));
     CHECK_EQ_U64(test, ended_status(), MONEY_RECEIPT_OPEN);
     CHECK(test, !icash_sync_needs_fetch(state(), bench_money(), GONE, MONEY_RECEIPT_OPEN));
     CHECK(test, open_pass());
@@ -261,7 +261,7 @@ static void t_a_void_refused_five_times_is_given_up(ctest_t *test) {
 static void t_a_given_up_receipt_stays_given_up_over_a_restart(ctest_t *test) {
     ev_started started = {.starts = 2};
     CHECK(test, given_up());
-    CHECK_EQ_I64(test, bench_fold(EV_KIND_STARTED, &started, sizeof started, false), EVTEST_OK);
+    CHECK_EQ_I64(test, icash_sync_bench_fold(EV_KIND_STARTED, &started, sizeof started, false), EVTEST_OK);
     CHECK(test, !icash_sync_needs_fetch(state(), bench_money(), GONE, MONEY_RECEIPT_OPEN));
 }
 
@@ -270,7 +270,7 @@ static void t_a_given_up_receipt_seen_in_icash_again_starts_anew(ctest_t *test) 
     icash_listed listed = bench_listed(ICASH_LISTING_COMPLETED, &receipt, 1, ICASH_LISTED_END);
     CHECK(test, given_up());
     CHECK(test, icash_sync_needs_fetch(state(), bench_money(), GONE, MONEY_RECEIPT_COMPLETE));
-    CHECK_EQ_I64(test, bench_fold(ICASH_LISTED, &listed, sizeof listed, false), EVTEST_OK);
+    CHECK_EQ_I64(test, icash_sync_bench_fold(ICASH_LISTED, &listed, sizeof listed, false), EVTEST_OK);
     CHECK(test, icash_absent_of(&state()->absent, GONE) == NULL);
 }
 
@@ -314,7 +314,7 @@ static void t_a_clock_back_then_forward_counts_the_span_from_the_step_back(ctest
 static bool sixteen_rows(uint32_t counted) {
     uint32_t ids[ICASH_LISTED_IDS];
     for (uint32_t index = 0; index < ICASH_LISTED_IDS; index++) ids[index] = 800 + index;
-    if (!bench_reset() || !bench_queued(ICASH_LISTING_OPEN, ids, ICASH_LISTED_IDS, 0)) return false;
+    if (!icash_sync_bench_reset() || !bench_queued(ICASH_LISTING_OPEN, ids, ICASH_LISTED_IDS, 0)) return false;
     for (uint32_t index = 0; index < counted; index++) {
         if (!absent_at(ids[index], FIRST_S)) return false;
     }

@@ -100,7 +100,7 @@ void ask_cash_model_put_date(model_line *line, int64_t day);
 void ask_cash_model_put_cents(model_line *line, int64_t cents);
 void model_put_local_time(model_line *line, int64_t utc);
 
-__attribute__((warn_unused_result)) const model_pick *model_value(const model_run *run, uint8_t key);
+__attribute__((warn_unused_result)) const model_pick *ask_cash_model_value(const model_run *run, uint8_t key);
 void ask_cash_model_fail(model_run *run, const char *text);
 void model_fail_line(model_run *run, const model_line *line);
 void ask_cash_model_refuse(model_run *run);

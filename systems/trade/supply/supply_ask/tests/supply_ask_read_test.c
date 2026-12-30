@@ -100,7 +100,7 @@ static void t_the_history_says_how_many_prices_left(ctest_t *test) {
     const char *reply = history_of(SUPPLY_KEEP_PRICES);
     CHECK(test, strstr(reply, "from 2027-01-02 (price list)\n") != NULL && strstr(reply, "Older prices") == NULL);
     reply = history_of(SUPPLY_KEEP_PRICES + 2);
-    CHECK(test, strstr(reply, "from 2027-01-04 (price list)\n  Older prices no longer kept: 2\n") != NULL);
+    CHECK(test, strstr(reply, "from 2027-01-04 (price list)\n  Older prices no longer kept: up to 2\n") != NULL);
 }
 
 static void t_the_report_tools_are_left_to_supply_report(ctest_t *test) {

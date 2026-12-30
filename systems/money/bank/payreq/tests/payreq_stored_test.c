@@ -17,7 +17,7 @@ static void keep_state(void) {
 }
 
 static bool state_kept(void) {
-    return bench_book_same(&kept_state.raises) &&
+    return payreq_bench_book_same(&kept_state.raises) &&
            memcmp(&kept_state.reasons, bench_reasons(), sizeof kept_state.reasons) == 0;
 }
 

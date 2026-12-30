@@ -52,7 +52,7 @@ __attribute__((warn_unused_result)) world_close world_closing(int32_t month_firs
 __attribute__((warn_unused_result)) world_reopen world_reopening(int32_t month_first, const char *note);
 __attribute__((warn_unused_result)) world_class world_class_of(const char *eik, uint8_t class_kind);
 void world_eik_of(uint32_t seed, char eik[MONTHEND_EIK_BYTES]);
-__attribute__((warn_unused_result)) books_monthend_marked world_key(int32_t month_first, uint8_t item, uint8_t subject, uint8_t report);
+__attribute__((warn_unused_result)) books_monthend_marked monthend_world_key(int32_t month_first, uint8_t item, uint8_t subject, uint8_t report);
 __attribute__((warn_unused_result)) books_monthend_marked world_marked(const world_mark *mark);
 
 __attribute__((warn_unused_result)) uint8_t world_mark_outcome(const world_mark *mark);

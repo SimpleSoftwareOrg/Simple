@@ -23,10 +23,11 @@ routes into Trade carry the `backfill` flag (route history, `lib/rt/evlink/READM
 carry `time_us` 0, the oldest) arrives once and after newer facts, and the fold ends in the latest state.
 
 When the book is full, a row of a held event marks that event (`rows_missed`), and an event that finds no room marks its
-night in `missed`. The marks stay, also when the event is removed later or had no shifts.
+night in `missed`. The marks stay, also when the event is removed or moved later or had no shifts:
+once the book is full it cannot know better, so a marked night may be right.
 
 `supply_staff_pay_on(book, night)` gives the pay of a night: the sum of its rows' cents, the shifts and the events on it,
-and `missed` when the book had no room for all of its staff: the report then says that the cost is not complete.
+and `missed` when the book had no room for an event or a shift of it: the report then says that the cost may not be complete.
 
 | File | Pins |
 |---|---|

@@ -170,7 +170,7 @@ static void t_a_table_that_only_looks_like_no_table_is_asked_for(ctest_t *test) 
     for (size_t index = 0; index < sizeof tables / sizeof tables[0]; index++) {
         snprintf(json, JSON_BYTES, "{%s,\"table\":\"%s\"}", resv_one, tables[index]);
         CHECK_EQ_I64(test, ask_bench_ask(RESERVATIONS_TOOL_UPDATE, json), EVTEST_OK);
-        CHECK(test, ask_bench_output_kind(0) != RESERVATIONS_ANSWERED);
+        CHECK(test, reservations_ask_bench_output_kind(0) != RESERVATIONS_ANSWERED);
     }
 }
 
@@ -197,8 +197,8 @@ typedef struct text_limit {
 static void check_limit(ctest_t *test, const text_limit *row) {
     static char json[JSON_BYTES];
     CHECK_EQ_I64(test, ask_bench_ask(row->tool, text_call(json, row->tool, row->key, row->limit)), EVTEST_OK);
-    CHECK_EQ_U64(test, ask_bench_outputs(), 1);
-    CHECK(test, ask_bench_output_kind(0) != RESERVATIONS_ANSWERED);
+    CHECK_EQ_U64(test, reservations_ask_bench_outputs(), 1);
+    CHECK(test, reservations_ask_bench_output_kind(0) != RESERVATIONS_ANSWERED);
     CHECK(test, reserve_ask_bench_refused(row->tool, text_call(json, row->tool, row->key, row->limit + 1u), row->answer));
 }
 

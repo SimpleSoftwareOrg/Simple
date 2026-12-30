@@ -27,7 +27,7 @@ static char test_dir[HANDS_KIT_DIR_BUF];
 
 static bool open_temp(void) {
     return hands_kit_make_temp_dir(test_dir, sizeof test_dir) &&
-           posix_fs_open(&test_fs, &posix_fs_sys_libc, NULL, test_dir, TEST_DIR_MODE) == PORTS_KFS_OK;
+           posix_fs_open(&test_fs, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){test_dir, TEST_DIR_MODE}) == PORTS_KFS_OK;
 }
 
 static void close_temp(void) {

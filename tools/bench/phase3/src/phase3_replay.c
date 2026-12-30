@@ -47,7 +47,7 @@ static bool load(phase3_replay_room *room, core_str_t file) {
     if (need == 0 || need > sizeof room->storage || file.len > PHASE3_DATA_BYTES / 2u) {
         return false;
     }
-    if (!simfs_init(&room->files, room->storage, need, PHASE3_FILES, PHASE3_DATA_BYTES)) {
+    if (!simfs_init(&room->files, (simfs_storage){room->storage, need}, PHASE3_FILES, PHASE3_DATA_BYTES)) {
         return false;
     }
     port = simfs_port(&room->files);

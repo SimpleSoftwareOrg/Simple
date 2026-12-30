@@ -87,7 +87,7 @@ bool loopsys_open_folder(void *context, core_str_t path, ports_kfs_t *files) {
     loopsys *system = context;
     if (!loopsys_path(system, path)) return false;
     if (system->folder_open) posix_fs_close(&system->folder);
-    system->folder_open = posix_fs_open(&system->folder, &posix_fs_sys_libc, NULL, system->path, LOOPSYS_FOLDER_MODE) == PORTS_KFS_OK;
+    system->folder_open = posix_fs_open(&system->folder, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){system->path, LOOPSYS_FOLDER_MODE}) == PORTS_KFS_OK;
     if (system->folder_open) *files = posix_fs_port(&system->folder);
     return system->folder_open;
 }

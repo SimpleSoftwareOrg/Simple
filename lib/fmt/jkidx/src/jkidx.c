@@ -28,46 +28,55 @@ static jkidx_node_t *rot2(jkidx_node_t *r, int dir) {
     return rot1(r, dir);
 }
 
-/* Repairs a red-red pair (q under p) found while descending; g is p's parent, t g's parent. */
-static void fix_red(jkidx_node_t *t, jkidx_node_t *g, jkidx_node_t *p, jkidx_node_t *q, int last) {
-    int d2;
-    if (is_red(q) && is_red(p)) {
-        d2 = t->kid[1] == g;
-        t->kid[d2] = q == p->kid[last] ? rot1(g, !last) : rot2(g, !last);
+typedef struct descend_cursor_t {
+    jkidx_node_t *t;
+    jkidx_node_t *g;
+    jkidx_node_t *p;
+    jkidx_node_t *q;
+    int32_t dir;
+    int32_t last;
+} descend_cursor_t;
+
+static void fix_red(descend_cursor_t *cur) {
+    if (is_red(cur->q) && is_red(cur->p)) {
+        int32_t d2 = cur->t->kid[1] == cur->g;
+        cur->t->kid[d2] = cur->q == cur->p->kid[cur->last] ? rot1(cur->g, !cur->last) : rot2(cur->g, !cur->last);
     }
 }
 
-/* Descends from head.kid[1] (possibly empty: head is the first parent), splitting 4-nodes on the way, and attaches `nn` as a red leaf.
- * false: an equal key is already present. */
+static void attach_or_split(descend_cursor_t *cur, jkidx_node_t *nn) {
+    if (cur->q == NULL) {
+        cur->q = nn;
+        cur->p->kid[cur->dir] = nn;
+    } else if (is_red(cur->q->kid[0]) && is_red(cur->q->kid[1])) {
+        cur->q->red = true;
+        cur->q->kid[0]->red = false;
+        cur->q->kid[1]->red = false;
+    }
+}
+
+static void advance_cursor(descend_cursor_t *cur, int32_t cmp) {
+    cur->last = cur->dir;
+    cur->dir = cmp < 0 ? 1 : 0;
+    cur->t = cur->g != NULL ? cur->g : cur->t;
+    cur->g = cur->p;
+    cur->p = cur->q;
+    cur->q = cur->q->kid[cur->dir];
+}
+
 static bool descend(jkidx_node_t *head, jkidx_node_t *nn) {
-    jkidx_node_t *g = NULL, *t = NULL, *p = head, *q = head->kid[1];
-    int dir = 1, last = dir, c;
+    descend_cursor_t cur = {.t = NULL, .g = NULL, .p = head, .q = head->kid[1], .dir = 1, .last = 1};
     for (;;) {
-        if (q == NULL) {
-            q = nn;
-            p->kid[dir] = nn;
-        } else if (is_red(q->kid[0]) && is_red(q->kid[1])) {
-            q->red = true;
-            q->kid[0]->red = false;
-            q->kid[1]->red = false;
-        }
-        fix_red(t, g, p, q, last);
-        if (q == nn) {
+        attach_or_split(&cur, nn);
+        fix_red(&cur);
+        if (cur.q == nn) {
             return true;
         }
-        c = key_cmp(q->key, nn->key);
-        last = dir;
-        if (c < 0) {
-            dir = 1;
-        } else if (c > 0) {
-            dir = 0;
-        } else {
+        int32_t cmp = key_cmp(cur.q->key, nn->key);
+        if (cmp == 0) {
             return false;
         }
-        t = g != NULL ? g : t;
-        g = p;
-        p = q;
-        q = q->kid[dir];
+        advance_cursor(&cur, cmp);
     }
 }
 

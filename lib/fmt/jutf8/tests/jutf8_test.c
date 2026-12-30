@@ -1,7 +1,3 @@
-/* Tests for jutf8.h: json_utf8_seq_len returns the length (1..4) of the valid UTF-8 sequence at p[0] within n bytes,
- * and 0 for a malformed, truncated, overlong, surrogate (U+D800..DFFF) or above-U+10FFFF sequence. Checked by named
- * cases for every class and against a test-local reference decoder (exhaustive for 1- and 2-byte inputs, a large
- * deterministic sample for 3- and 4-byte inputs). Public header only. */
 #include <stdbool.h>
 #include <stdint.h>
 #include <string.h>
@@ -9,40 +5,30 @@
 #include "lib/fmt/jutf8/jutf8.h"
 #include "ctest/ctest.h"
 
-/* Reference: decode the code point the standard way (RFC 3629) from the first `n` bytes of b. */
+typedef struct ref_lead {
+    size_t len;
+    uint32_t cp;
+    uint32_t min;
+} ref_lead;
+
+static bool ref_decode_lead(unsigned char first, ref_lead *lead) {
+    if (first < 0x80u) { *lead = (ref_lead){1, first, 0}; return true; }
+    if ((first & 0xE0u) == 0xC0u) { *lead = (ref_lead){2, first & 0x1Fu, 0x80u}; return true; }
+    if ((first & 0xF0u) == 0xE0u) { *lead = (ref_lead){3, first & 0x0Fu, 0x800u}; return true; }
+    if ((first & 0xF8u) == 0xF0u) { *lead = (ref_lead){4, first & 0x07u, 0x10000u}; return true; }
+    return false;
+}
+
 static size_t ref_len(const unsigned char *b, size_t n) {
-    uint32_t cp, min;
-    size_t len, i;
-    if (b[0] < 0x80u) {
-        return 1;
-    } else if ((b[0] & 0xE0u) == 0xC0u) {
-        len = 2;
-        cp = b[0] & 0x1Fu;
-        min = 0x80u;
-    } else if ((b[0] & 0xF0u) == 0xE0u) {
-        len = 3;
-        cp = b[0] & 0x0Fu;
-        min = 0x800u;
-    } else if ((b[0] & 0xF8u) == 0xF0u) {
-        len = 4;
-        cp = b[0] & 0x07u;
-        min = 0x10000u;
-    } else {
-        return 0;
-    }
-    if (n < len) {
-        return 0;
-    }
-    for (i = 1; i < len; i++) {
-        if ((b[i] & 0xC0u) != 0x80u) {
-            return 0;
-        }
+    ref_lead lead;
+    if (!ref_decode_lead(b[0], &lead) || n < lead.len) return 0;
+    uint32_t cp = lead.cp;
+    for (size_t i = 1; i < lead.len; i++) {
+        if ((b[i] & 0xC0u) != 0x80u) return 0;
         cp = (cp << 6) | (b[i] & 0x3Fu);
     }
-    if (cp < min || cp > 0x10FFFFu || (cp >= 0xD800u && cp <= 0xDFFFu)) {
-        return 0;
-    }
-    return len;
+    if (cp < lead.min || cp > 0x10FFFFu || (cp >= 0xD800u && cp <= 0xDFFFu)) return 0;
+    return lead.len;
 }
 
 static size_t seq(const char *s, size_t n) { return json_utf8_seq_len((const unsigned char *)s, n); }
@@ -199,15 +185,20 @@ static void t_no_read_beyond_n(ctest_t *t) {
     CHECK_EQ_U64(t, json_utf8_seq_len(&one[0], 1), 0);
 }
 
+static void check_second_range(ctest_t *t, unsigned lead, unsigned lo, unsigned hi) {
+    unsigned char b[4] = {(unsigned char)lead, 0, 0x80, 0x80};
+    size_t len = lead < 0xF0u ? 3 : 4;
+    for (unsigned v = 0; v < 0x100u; v++) {
+        b[1] = (unsigned char)v;
+        CHECK_EQ_U64(t, json_utf8_seq_len(b, len), (v >= lo && v <= hi) ? len : 0);
+    }
+}
+
 static void t_continuation_positions(ctest_t *t) {
-    /* For each length, every position past the lead takes every byte value in turn; only 0x80..0xBF keeps a
-     * sequence valid, and the ranges 0xA0..0xBF (after E0), 0x80..0x9F (after ED), 0x90..0xBF (after F0) and
-     * 0x80..0x8F (after F4) are checked in the second position. */
     static const unsigned char base[3][4] = {{0xC2, 0x80, 0, 0}, {0xE1, 0x80, 0x80, 0}, {0xF1, 0x80, 0x80, 0x80}};
-    unsigned len, pos, v;
-    for (len = 2; len <= 4; len++) {
-        for (pos = 1; pos < len; pos++) {
-            for (v = 0; v < 0x100u; v++) {
+    for (unsigned len = 2; len <= 4; len++) {
+        for (unsigned pos = 1; pos < len; pos++) {
+            for (unsigned v = 0; v < 0x100u; v++) {
                 unsigned char b[4];
                 memcpy(b, base[len - 2], 4);
                 b[pos] = (unsigned char)v;
@@ -215,64 +206,58 @@ static void t_continuation_positions(ctest_t *t) {
             }
         }
     }
-    for (v = 0; v < 0x100u; v++) {
-        unsigned char e0[3] = {0xE0, (unsigned char)v, 0x80}, ed[3] = {0xED, (unsigned char)v, 0x80};
-        unsigned char f0[4] = {0xF0, (unsigned char)v, 0x80, 0x80}, f4[4] = {0xF4, (unsigned char)v, 0x80, 0x80};
-        CHECK_EQ_U64(t, json_utf8_seq_len(e0, 3), (v >= 0xA0u && v <= 0xBFu) ? 3 : 0);
-        CHECK_EQ_U64(t, json_utf8_seq_len(ed, 3), (v >= 0x80u && v <= 0x9Fu) ? 3 : 0);
-        CHECK_EQ_U64(t, json_utf8_seq_len(f0, 4), (v >= 0x90u && v <= 0xBFu) ? 4 : 0);
-        CHECK_EQ_U64(t, json_utf8_seq_len(f4, 4), (v >= 0x80u && v <= 0x8Fu) ? 4 : 0);
+    check_second_range(t, 0xE0, 0xA0u, 0xBFu);
+    check_second_range(t, 0xED, 0x80u, 0x9Fu);
+    check_second_range(t, 0xF0, 0x90u, 0xBFu);
+    check_second_range(t, 0xF4, 0x80u, 0x8Fu);
+}
+
+static size_t encode_utf8(uint32_t cp, unsigned char b[4]) {
+    if (cp < 0x80u) { b[0] = (unsigned char)cp; return 1; }
+    if (cp < 0x800u) {
+        b[0] = (unsigned char)(0xC0u | (cp >> 6));
+        b[1] = (unsigned char)(0x80u | (cp & 0x3Fu));
+        return 2;
     }
+    if (cp < 0x10000u) {
+        b[0] = (unsigned char)(0xE0u | (cp >> 12));
+        b[1] = (unsigned char)(0x80u | ((cp >> 6) & 0x3Fu));
+        b[2] = (unsigned char)(0x80u | (cp & 0x3Fu));
+        return 3;
+    }
+    b[0] = (unsigned char)(0xF0u | (cp >> 18));
+    b[1] = (unsigned char)(0x80u | ((cp >> 12) & 0x3Fu));
+    b[2] = (unsigned char)(0x80u | ((cp >> 6) & 0x3Fu));
+    b[3] = (unsigned char)(0x80u | (cp & 0x3Fu));
+    return 4;
+}
+
+static unsigned check_one_codepoint(uint32_t cp) {
+    unsigned char b[4];
+    size_t len = encode_utf8(cp, b);
+    if (cp >= 0xD800u && cp <= 0xDFFFu) return json_utf8_seq_len(b, len) != 0 ? 1u : 0u;
+    unsigned bad = json_utf8_seq_len(b, len) != len ? 1u : 0u;
+    if (len > 1 && json_utf8_seq_len(b, len - 1) != 0) bad++;
+    return bad;
 }
 
 static void t_every_codepoint(ctest_t *t) {
-    /* Encode each scalar value and check the length; encode non-scalars and check rejection. */
-    uint32_t cp;
     unsigned bad_cnt = 0;
-    for (cp = 0; cp <= 0x10FFFFu; cp++) {
-        unsigned char b[4];
-        size_t len;
-        if (cp < 0x80u) {
-            b[0] = (unsigned char)cp;
-            len = 1;
-        } else if (cp < 0x800u) {
-            b[0] = (unsigned char)(0xC0u | (cp >> 6));
-            b[1] = (unsigned char)(0x80u | (cp & 0x3Fu));
-            len = 2;
-        } else if (cp < 0x10000u) {
-            b[0] = (unsigned char)(0xE0u | (cp >> 12));
-            b[1] = (unsigned char)(0x80u | ((cp >> 6) & 0x3Fu));
-            b[2] = (unsigned char)(0x80u | (cp & 0x3Fu));
-            len = 3;
-        } else {
-            b[0] = (unsigned char)(0xF0u | (cp >> 18));
-            b[1] = (unsigned char)(0x80u | ((cp >> 12) & 0x3Fu));
-            b[2] = (unsigned char)(0x80u | ((cp >> 6) & 0x3Fu));
-            b[3] = (unsigned char)(0x80u | (cp & 0x3Fu));
-            len = 4;
-        }
-        if (cp >= 0xD800u && cp <= 0xDFFFu) {
-            if (json_utf8_seq_len(b, len) != 0) bad_cnt++;
-        } else {
-            if (json_utf8_seq_len(b, len) != len) bad_cnt++;
-            if (len > 1 && json_utf8_seq_len(b, len - 1) != 0) bad_cnt++;
-        }
-    }
+    for (uint32_t cp = 0; cp <= 0x10FFFFu; cp++) bad_cnt += check_one_codepoint(cp);
     CHECK_EQ_U64(t, bad_cnt, 0);
 }
 
+static unsigned long check_pair_lengths(unsigned a, unsigned b) {
+    unsigned char s[2] = {(unsigned char)a, (unsigned char)b};
+    unsigned long bad = 0;
+    for (unsigned n = 1; n <= 2; n++) bad += json_utf8_seq_len(s, n) != ref_len(s, n) ? 1u : 0u;
+    return bad;
+}
+
 static void t_exhaustive_1_2(ctest_t *t) {
-    unsigned a, b, n;
     unsigned long bad_cnt = 0;
-    for (a = 0; a < 0x100u; a++) {
-        for (b = 0; b < 0x100u; b++) {
-            unsigned char s[2];
-            s[0] = (unsigned char)a;
-            s[1] = (unsigned char)b;
-            for (n = 1; n <= 2; n++) {
-                if (json_utf8_seq_len(s, n) != ref_len(s, n)) bad_cnt++;
-            }
-        }
+    for (unsigned a = 0; a < 0x100u; a++) {
+        for (unsigned b = 0; b < 0x100u; b++) bad_cnt += check_pair_lengths(a, b);
     }
     CHECK_EQ_U64(t, bad_cnt, 0);
 }
@@ -288,72 +273,78 @@ static uint32_t rnd(void) {
 /* Boundary-heavy bytes for the positions past the second. */
 static const unsigned char edge[] = {0x00, 0x41, 0x7F, 0x80, 0x81, 0x9F, 0xA0, 0xBE, 0xBF, 0xC0, 0xC2, 0xFF};
 
+static unsigned long check_edge_3(unsigned a, unsigned b, unsigned long *cnt) {
+    unsigned long bad = 0;
+    for (size_t i = 0; i < sizeof edge; i++) {
+        unsigned char s[3] = {(unsigned char)a, (unsigned char)b, edge[i]};
+        for (unsigned n = 1; n <= 3; n++) {
+            (*cnt)++;
+            bad += json_utf8_seq_len(s, n) != ref_len(s, n) ? 1u : 0u;
+        }
+    }
+    return bad;
+}
+
 static void t_sample_3(ctest_t *t) {
-    unsigned a, b, i, n;
     unsigned long bad_cnt = 0, cnt = 0;
-    for (a = 0; a < 0x100u; a++) {
-        for (b = 0; b < 0x100u; b++) {
-            for (i = 0; i < sizeof edge; i++) {
-                unsigned char s[3];
-                s[0] = (unsigned char)a;
-                s[1] = (unsigned char)b;
-                s[2] = edge[i];
-                for (n = 1; n <= 3; n++) {
-                    cnt++;
-                    if (json_utf8_seq_len(s, n) != ref_len(s, n)) bad_cnt++;
-                }
-            }
+    for (unsigned a = 0; a < 0x100u; a++) {
+        for (unsigned b = 0; b < 0x100u; b++) {
+            bad_cnt += check_edge_3(a, b, &cnt);
         }
     }
     g_rng = 3;
-    for (i = 0; i < 200000u; i++) {
-        unsigned char s[3];
+    for (unsigned i = 0; i < 200000u; i++) {
         uint32_t r = rnd();
-        s[0] = (unsigned char)(0xE0u | (r & 0x0Fu)); /* 3-byte leads, the interesting ones */
-        s[1] = (unsigned char)(rnd() & 0xFFu);
-        s[2] = (unsigned char)(rnd() & 0xFFu);
-        if (((r >> 8) & 3u) == 0) s[0] = (unsigned char)(r >> 12);
+        unsigned char s[3] = {(unsigned char)(0xE0u | (r & 0x0Fu)), (unsigned char)(rnd() & 0xFFu),
+                              (unsigned char)(rnd() & 0xFFu)};
+        if (((r >> 8) & 3u) == 0) {
+            s[0] = (unsigned char)(r >> 12);
+        }
         cnt++;
-        if (json_utf8_seq_len(s, 3) != ref_len(s, 3)) bad_cnt++;
+        bad_cnt += json_utf8_seq_len(s, 3) != ref_len(s, 3) ? 1u : 0u;
     }
     CHECK(t, cnt > 100000);
     CHECK_EQ_U64(t, bad_cnt, 0);
 }
 
-static void t_sample_4(ctest_t *t) {
-    unsigned a, b, i, j, n;
-    unsigned long bad_cnt = 0, cnt = 0;
-    for (a = 0; a < 0x100u; a++) {
-        for (b = 0; b < 0x100u; b += (b < 0x70u || b > 0xC8u) ? 7u : 1u) {
-            for (i = 0; i < sizeof edge; i++) {
-                for (j = 0; j < sizeof edge; j += 2) {
-                    unsigned char s[4];
-                    s[0] = (unsigned char)a;
-                    s[1] = (unsigned char)b;
-                    s[2] = edge[i];
-                    s[3] = edge[j];
-                    for (n = 1; n <= 4; n++) {
-                        cnt++;
-                        if (json_utf8_seq_len(s, n) != ref_len(s, n)) bad_cnt++;
-                    }
-                }
-            }
+static unsigned long check_edge_4_tail(unsigned char s[4], unsigned long *cnt) {
+    unsigned long bad = 0;
+    for (size_t j = 0; j < sizeof edge; j += 2) {
+        s[3] = edge[j];
+        for (unsigned n = 1; n <= 4; n++) {
+            (*cnt)++;
+            bad += json_utf8_seq_len(s, n) != ref_len(s, n) ? 1u : 0u;
         }
     }
-    g_rng = 4;
-    for (i = 0; i < 200000u; i++) {
-        unsigned char s[4];
-        uint32_t r = rnd();
-        s[0] = (unsigned char)(0xF0u | (r & 0x07u));
-        s[1] = (unsigned char)(rnd() & 0xFFu);
-        s[2] = (unsigned char)(0x80u | (rnd() & 0x3Fu));
-        s[3] = (unsigned char)(0x80u | (rnd() & 0x3Fu));
-        if (((r >> 8) & 7u) == 0) s[2] = (unsigned char)rnd();
-        if (((r >> 12) & 7u) == 0) s[3] = (unsigned char)rnd();
-        if (((r >> 16) & 15u) == 0) s[0] = (unsigned char)(r >> 4);
-        cnt++;
-        if (json_utf8_seq_len(s, 4) != ref_len(s, 4)) bad_cnt++;
+    return bad;
+}
+
+static unsigned long check_edge_4(unsigned a, unsigned b, unsigned long *cnt) {
+    unsigned long bad = 0;
+    for (size_t i = 0; i < sizeof edge; i++) {
+        unsigned char s[4] = {(unsigned char)a, (unsigned char)b, edge[i], 0};
+        bad += check_edge_4_tail(s, cnt);
     }
+    return bad;
+}
+
+static unsigned long check_rand_4(void) {
+    uint32_t r = rnd();
+    unsigned char s[4] = {(unsigned char)(0xF0u | (r & 0x07u)), (unsigned char)(rnd() & 0xFFu),
+                          (unsigned char)(0x80u | (rnd() & 0x3Fu)), (unsigned char)(0x80u | (rnd() & 0x3Fu))};
+    if (((r >> 8) & 7u) == 0) s[2] = (unsigned char)rnd();
+    if (((r >> 12) & 7u) == 0) s[3] = (unsigned char)rnd();
+    if (((r >> 16) & 15u) == 0) s[0] = (unsigned char)(r >> 4);
+    return json_utf8_seq_len(s, 4) != ref_len(s, 4) ? 1u : 0u;
+}
+
+static void t_sample_4(ctest_t *t) {
+    unsigned long bad_cnt = 0, cnt = 0;
+    for (unsigned a = 0; a < 0x100u; a++) {
+        for (unsigned b = 0; b < 0x100u; b += (b < 0x70u || b > 0xC8u) ? 7u : 1u) bad_cnt += check_edge_4(a, b, &cnt);
+    }
+    g_rng = 4;
+    for (unsigned i = 0; i < 200000u; i++) { cnt++; bad_cnt += check_rand_4(); }
     CHECK(t, cnt > 100000);
     CHECK_EQ_U64(t, bad_cnt, 0);
 }

@@ -90,7 +90,7 @@ static void next_label(core_str_t *rest, core_str_t *label, bool *last) {
 }
 
 /* Walks the labels: checks each, counts them, reports the last. */
-static bool walk_labels(core_str_t s, unsigned *count, core_str_t *last_label, bool *quad_ok) {
+static bool walk_labels(core_str_t s, uint32_t *count, core_str_t *last_label, bool *quad_ok) {
     core_str_t rest = s;
     core_str_t l;
     bool last;
@@ -111,7 +111,7 @@ static bool walk_labels(core_str_t s, unsigned *count, core_str_t *last_label, b
 }
 
 bool http_host_valid(core_str_t s) {
-    unsigned count;
+    uint32_t count;
     core_str_t last_label;
     bool quad_ok;
     if (s.len == 0 || s.len > DNS_NAME_MAX_LENGTH || s.ptr == NULL) {
@@ -192,11 +192,27 @@ static size_t fragment_start(core_str_t url, size_t from) {
     return i;
 }
 
-http_status_t http_url_split(core_str_t url, http_url_t *out) {
-    size_t i;
-    const char *slash;
+static http_status_t split_authority_and_target(core_str_t url, http_url_t *parsed) {
     core_str_t rest;
-    http_url_t u;
+    core_str_halve(url, LIT("://"), NULL, &rest);
+    const char *slash = memchr(rest.ptr, '/', rest.len);
+    if (slash == NULL) {
+        return HTTP_E_URL;
+    }
+    http_status_t st = http_authority_parse((core_str_t){rest.ptr, (size_t)(slash - rest.ptr)}, &parsed->host, &parsed->port);
+    if (st != HTTP_OK) {
+        return st;
+    }
+    size_t path_at = (size_t)(slash - url.ptr);
+    if (url.len > HTTP_MAX_URL || url_has_bad_byte((core_str_t){slash + 1, url.len - path_at - 1})) {
+        return HTTP_E_URL;
+    }
+    parsed->target = (core_str_t){url.ptr + path_at, fragment_start(url, path_at) - path_at};
+    return HTTP_OK;
+}
+
+http_status_t http_url_split(core_str_t url, http_url_t *out) {
+    http_url_t parsed;
     http_status_t st;
     if (out == NULL || (url.ptr == NULL && url.len > 0)) {
         return HTTP_E_ARG;
@@ -204,24 +220,11 @@ http_status_t http_url_split(core_str_t url, http_url_t *out) {
     if (!scheme_https(url)) {
         return HTTP_E_SCHEME;
     }
-    core_str_halve(url, LIT("://"), NULL, &rest); /* scheme_https found "://" at index 5 */
-    /* The authority ends at the first '/'. A '?' or '#' before it is not valid in a host or port, and no '/' at
-     * all is HTTP_E_URL too, so every case other than a valid authority and a '/' is the one error. */
-    slash = memchr(rest.ptr, '/', rest.len);
-    if (slash == NULL) {
-        return HTTP_E_URL;
-    }
-    i = (size_t)(slash - url.ptr);
-    st = http_authority_parse((core_str_t){rest.ptr, (size_t)(slash - rest.ptr)}, &u.host, &u.port);
+    st = split_authority_and_target(url, &parsed);
     if (st != HTTP_OK) {
         return st;
     }
-    /* A bad byte in the authority already failed the host or port check; the '/' itself is fine. */
-    if (url.len > HTTP_MAX_URL || url_has_bad_byte((core_str_t){slash + 1, url.len - i - 1})) {
-        return HTTP_E_URL;
-    }
-    u.target = (core_str_t){url.ptr + i, fragment_start(url, i) - i};
-    *out = u;
+    *out = parsed;
     return HTTP_OK;
 }
 

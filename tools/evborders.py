@@ -770,7 +770,7 @@ TEMPLATES = (
                   "return ev_reserve(out, ev_view_kind(view, slot), bytes); }"),
 )
 ROW_KEYS = {
-    "emits": ({"kind", "most", "entry"}, {"kind", "most", "entry"}),
+    "emits": ({"kind", "most", "bytes", "entry"}, {"kind", "most", "entry"}),
     "handlers": ({"kind", "least", "entry", "handle", "emits", "emit_count"}, {"kind", "least", "entry", "handle"}),
     "folds": ({"kind", "least", "entry", "fold"}, {"kind", "least", "entry", "fold"}),
     "selectors": ({"name", "offset", "bytes", "folds", "fold_count"}, {"name", "offset", "bytes"}),

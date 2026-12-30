@@ -54,14 +54,12 @@ static void calendar_sample(outside_venue_bench_sample *sample, unsigned index) 
     calendar_put_event_series link;
     outside_venue_bench_id(link.event_id, 1);
     outside_venue_bench_series_id(link.series_id, 3);
-    switch (index) {
-    case 0: event_sample(sample, 1); break;
-    case 1: text_sample(sample, OUTSIDE_FOREIGN_CALENDAR_EVENT_NAMED, "Velvet Night"); break;
-    case 2: text_sample(sample, OUTSIDE_FOREIGN_CALENDAR_EVENT_SLUGGED, "velvet-night"); break;
-    case 3: pack(sample, OUTSIDE_FOREIGN_CALENDAR_EVENT_SERIES_SET, &link, sizeof link); break;
-    case 4: series_sample(sample, 3, "Velvet Fridays"); break;
-    default: calendar_more(sample, index);
-    }
+    if (index == 0) event_sample(sample, 1);
+    else if (index == 1) text_sample(sample, OUTSIDE_FOREIGN_CALENDAR_EVENT_NAMED, "Velvet Night");
+    else if (index == 2) text_sample(sample, OUTSIDE_FOREIGN_CALENDAR_EVENT_SLUGGED, "velvet-night");
+    else if (index == 3) pack(sample, OUTSIDE_FOREIGN_CALENDAR_EVENT_SERIES_SET, &link, sizeof link);
+    else if (index == 4) series_sample(sample, 3, "Velvet Fridays");
+    else calendar_more(sample, index);
 }
 
 static void request_sample(outside_venue_bench_sample *sample, unsigned index) {
@@ -99,16 +97,13 @@ static void removed_sample(outside_venue_bench_sample *sample) {
 static void reservation_sample(outside_venue_bench_sample *sample, unsigned index) {
     reservations_outcome applied = {.change = 1, .applies = 1};
     reservations_forgotten forgotten = {.change = 1};
-    switch (index) {
-    case 9: core_sample(sample, 1, "booth-1"); break;
-    case 10:
-    case 11: request_sample(sample, index); break;
-    case 12: pack(sample, OUTSIDE_FOREIGN_RESERVATIONS_APPLIED, &applied, sizeof applied); break;
-    case 13: failed_sample(sample); break;
-    case 14: pack(sample, OUTSIDE_FOREIGN_RESERVATIONS_CHANGE_FORGOTTEN, &forgotten, sizeof forgotten); break;
-    case 15: core_sample(sample, 2, "booth-2"); break;
-    default: removed_sample(sample);
-    }
+    if (index == 9) core_sample(sample, 1, "booth-1");
+    else if (index == 10 || index == 11) request_sample(sample, index);
+    else if (index == 12) pack(sample, OUTSIDE_FOREIGN_RESERVATIONS_APPLIED, &applied, sizeof applied);
+    else if (index == 13) failed_sample(sample);
+    else if (index == 14) pack(sample, OUTSIDE_FOREIGN_RESERVATIONS_CHANGE_FORGOTTEN, &forgotten, sizeof forgotten);
+    else if (index == 15) core_sample(sample, 2, "booth-2");
+    else removed_sample(sample);
 }
 
 void outside_venue_bench_sample_of(uint32_t index, outside_venue_bench_sample *sample) {

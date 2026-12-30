@@ -14,12 +14,12 @@ static const viva_sync_sync *state(void) {
 }
 
 static int64_t fail_once(uint8_t outcome) {
-    if (!bench_call(VIVA_OP_WALLETS) || !viva_sync_bench_finish(NULL, outcome)) return -1;
+    if (!viva_sync_bench_call(VIVA_OP_WALLETS) || !viva_sync_bench_finish(NULL, outcome)) return -1;
     return state()->left_s[VIVA_SYNC_COUNT_RETRY];
 }
 
 static int64_t limited_once(uint16_t retry_after_s) {
-    if (!bench_call(VIVA_OP_WALLETS) || !bench_limited(retry_after_s)) return -1;
+    if (!viva_sync_bench_call(VIVA_OP_WALLETS) || !bench_limited(retry_after_s)) return -1;
     return state()->left_s[VIVA_SYNC_COUNT_RETRY];
 }
 
@@ -30,13 +30,13 @@ static void t_a_failure_records_its_time_outcome_and_the_episode_start(ctest_t *
     CHECK_EQ_U64(test, state()->last_outcome, OUTCALL_OUTCOME_UNREACHABLE);
     CHECK_EQ_U64(test, state()->failing, 1);
     CHECK_EQ_U64(test, state()->night_known, 1);
-    CHECK_EQ_I64(test, state()->failing_night, bench_night(NOON));
+    CHECK_EQ_I64(test, state()->failing_night, viva_sync_bench_night(NOON));
     CHECK_EQ_U64(test, state()->fail_streak, 1);
     CHECK_EQ_U64(test, state()->fresh & VIVA_SYNC_FRESH_AGE, VIVA_SYNC_FRESH_AGE);
     viva_sync_bench_at(NOON + DAY);
     CHECK_EQ_I64(test, fail_once(OUTCALL_OUTCOME_BAD_ANSWER), 120);
     CHECK_EQ_U64(test, state()->last_outcome, OUTCALL_OUTCOME_BAD_ANSWER);
-    CHECK_EQ_I64(test, state()->failing_night, bench_night(NOON));
+    CHECK_EQ_I64(test, state()->failing_night, viva_sync_bench_night(NOON));
 }
 
 static void t_failures_back_off_sixty_seconds_doubling_to_fifteen_minutes(ctest_t *test) {
@@ -53,7 +53,7 @@ static void t_failures_back_off_sixty_seconds_doubling_to_fifteen_minutes(ctest_
 
 static void t_forbidden_counts_as_an_ordinary_failure(ctest_t *test) {
     viva_ended ended;
-    CHECK(test, viva_sync_bench_reset() && bench_call(VIVA_OP_WALLETS));
+    CHECK(test, viva_sync_bench_reset() && viva_sync_bench_call(VIVA_OP_WALLETS));
     ended = bench_ending(VIVA_NOTE_NONE, OUTCALL_OUTCOME_UNAUTHORIZED, NULL);
     ended.http_status = HTTP_FORBIDDEN;
     CHECK(test, bench_ended(&ended));
@@ -83,7 +83,7 @@ static void t_limited_with_retry_after_waits_that_long_at_most_an_hour(ctest_t *
     CHECK_EQ_I64(test, limited_once(30), 30);
     CHECK_EQ_I64(test, limited_once(VIVA_SYNC_RETRY_AFTER_MAX_S), VIVA_SYNC_RETRY_AFTER_MAX_S);
     CHECK_EQ_U64(test, state()->limited_streak, 2);
-    CHECK(test, bench_call(VIVA_OP_WALLETS));
+    CHECK(test, viva_sync_bench_call(VIVA_OP_WALLETS));
     done = bench_outcall_done(OUTCALL_OUTCOME_LIMITED, NULL);
     done.retry_after_s = OUTCALL_RETRY_AFTER_MAX;
     CHECK_EQ_I64(test, viva_sync_bench_step(VIVA_OUTCALL_DONE, &done, sizeof done, false), EVTEST_OK);
@@ -139,20 +139,20 @@ static void t_a_failed_window_is_asked_again(ctest_t *test) {
 
 static void t_a_given_up_call_is_a_failure(ctest_t *test) {
     viva_ended ended;
-    CHECK(test, viva_sync_bench_reset() && bench_call(VIVA_OP_WALLETS));
+    CHECK(test, viva_sync_bench_reset() && viva_sync_bench_call(VIVA_OP_WALLETS));
     ended = bench_ending(VIVA_NOTE_GIVEN_UP, OUTCALL_OUTCOME_TIMEOUT, NULL);
     CHECK(test, bench_ended(&ended));
     CHECK_EQ_U64(test, state()->operation, VIVA_OP_NONE);
     CHECK_EQ_U64(test, state()->fail_streak, 1);
     CHECK_EQ_U64(test, state()->failing, 1);
-    CHECK_EQ_I64(test, state()->failing_night, bench_night(bench_now()));
+    CHECK_EQ_I64(test, state()->failing_night, viva_sync_bench_night(bench_now()));
     CHECK_EQ_U64(test, viva_sync_in_flight(state()), 1);
 }
 
 static void t_a_refused_token_is_a_failure(ctest_t *test) {
     viva_done done = viva_sync_bench_done(VIVA_ANSWER_TOKEN_REFUSED, 0, 0);
     viva_ended ended;
-    CHECK(test, viva_sync_bench_reset() && bench_call(VIVA_OP_ACCOUNT_TXNS));
+    CHECK(test, viva_sync_bench_reset() && viva_sync_bench_call(VIVA_OP_ACCOUNT_TXNS));
     image = *state();
     image.left_s[VIVA_SYNC_COUNT_TOKEN] = BENCH_LIFE_S;
     CHECK(test, viva_sync_bench_preset(&image));

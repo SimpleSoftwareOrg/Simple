@@ -4,6 +4,9 @@
 #include "lib/base/core/narrow.h"
 #include "systems/money/books/view_match/src/view_match_glue.h"
 
+static const char view_match_too_large[] = "it needs more than the 32 items that one match can hold";
+_Static_assert(RULES_PLAN_MAX == 32, "the words name the most items of one match");
+
 static int32_t view_match_first_money_day(const view_match_subject *subject, const rules_plan *plan) {
     for (uint32_t member = 0; member < view_match_members_in(plan); member++) {
         if (rules_is_money(plan->members[member].kind)) {
@@ -59,6 +62,11 @@ static view_match_failure view_match_pick_failure(const view_match_subject *subj
 }
 
 void view_match_put_apply_failure(rows *builder, const view_match_subject *subject, const view_match_pick *pick) {
-    view_match_failure failure = view_match_pick_failure(subject, pick);
+    view_match_failure failure;
+    if (pick->fits == 0u) {
+        rows_literal(builder, view_match_too_large);
+        return;
+    }
+    failure = view_match_pick_failure(subject, pick);
     view_match_put_failure(builder, &failure);
 }

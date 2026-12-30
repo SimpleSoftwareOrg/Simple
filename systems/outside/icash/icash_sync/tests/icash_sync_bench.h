@@ -43,25 +43,25 @@ typedef struct scene_call {
 
 typedef void (*scene_answer)(const scene_call *call, icash_ended *ended);
 
-__attribute__((warn_unused_result)) bool bench_reset(void);
+__attribute__((warn_unused_result)) bool icash_sync_bench_reset(void);
 __attribute__((warn_unused_result)) evtest_kit *icash_sync_bench_kit(void);
 __attribute__((warn_unused_result)) const icash_sync_sync *bench_sync(void);
 __attribute__((warn_unused_result)) const outside_money_money *bench_money(void);
 __attribute__((warn_unused_result)) const outside_venue_venue *icash_sync_bench_venue(void);
-__attribute__((warn_unused_result)) bool bench_preset(const icash_sync_sync *image);
+__attribute__((warn_unused_result)) bool icash_sync_bench_preset(const icash_sync_sync *image);
 void icash_sync_bench_at(int64_t now_s);
 __attribute__((warn_unused_result)) int64_t icash_sync_bench_now(void);
 void icash_sync_bench_refusing(bool enabled);
 
-__attribute__((warn_unused_result)) evtest_rc bench_fold(uint16_t kind, const void *bytes, uint32_t length, bool stored);
-__attribute__((warn_unused_result)) evtest_rc bench_deliver(uint16_t kind, const void *bytes, uint32_t length, bool stored);
+__attribute__((warn_unused_result)) evtest_rc icash_sync_bench_fold(uint16_t kind, const void *bytes, uint32_t length, bool stored);
+__attribute__((warn_unused_result)) evtest_rc icash_sync_bench_deliver(uint16_t kind, const void *bytes, uint32_t length, bool stored);
 __attribute__((warn_unused_result)) evtest_rc icash_sync_bench_step(uint16_t kind, const void *bytes, uint32_t length, bool stored);
 __attribute__((warn_unused_result)) evtest_rc icash_sync_bench_kit_step(uint16_t kind, const void *bytes, uint32_t length);
 __attribute__((warn_unused_result)) evtest_rc icash_sync_bench_start(void);
 
 __attribute__((warn_unused_result)) uint32_t icash_sync_bench_outputs(void);
 __attribute__((warn_unused_result)) uint16_t icash_sync_bench_output_kind(uint32_t index);
-__attribute__((warn_unused_result)) bool bench_output(uint16_t kind, void *into, uint32_t length);
+__attribute__((warn_unused_result)) bool icash_sync_bench_output(uint16_t kind, void *into, uint32_t length);
 __attribute__((warn_unused_result)) bool bench_kinds(const uint16_t *kinds, uint32_t count);
 
 __attribute__((warn_unused_result)) icash_arg bench_arg(int64_t now_s, uint32_t offset);

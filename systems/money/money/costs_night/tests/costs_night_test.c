@@ -13,7 +13,7 @@ static void twelve_lines(void) {
         uint8_t result = index == 9 ? MONEY_COSTS_IS_ONCE : MONEY_COSTS_IS_COST;
         if (index == 10) result = MONEY_COSTS_IS_SET_ASIDE;
         if (index == 11) result = MONEY_COSTS_IS_INVESTMENT;
-        line[index] = kit_line(how[index], result);
+        line[index] = costs_night_kit_line(how[index], result);
     }
     (void)kit_rate(line[0], 5000, 0);
     (void)kit_position(line[0], KIT_BAR);
@@ -33,7 +33,7 @@ static void twelve_lines(void) {
 }
 
 static void full_night(void) {
-    kit_reset();
+    costs_night_kit_reset();
     twelve_lines();
     kit_event(1, KIT_DAY, 1);
     kit_event(2, KIT_DAY, 2);
@@ -60,15 +60,15 @@ static void t_twelve_lines_add_up(ctest_t *test) {
         CHECK_EQ_I64(test, night->row[index].cents, cents[index]);
         CHECK(test, night->row[index].known);
     }
-    CHECK_EQ_U64(test, kit_row(night, 1)->number, 8);
-    CHECK_EQ_U64(test, kit_row(night, 2)->number, 8);
-    CHECK_EQ_U64(test, kit_row(night, 2)->places, 2);
-    CHECK_EQ_U64(test, kit_row(night, 3)->number, 48);
-    CHECK_EQ_I64(test, kit_row(night, 7)->vat_cents, 200);
-    CHECK_EQ_U64(test, kit_row(night, 1)->from, COSTS_FROM_SHIFTS);
-    CHECK(test, kit_row(night, 4)->estimated);
-    CHECK(test, !kit_row(night, 8)->estimated);
-    CHECK(test, kit_row(night, 12)->below);
+    CHECK_EQ_U64(test, costs_night_kit_row(night, 1)->number, 8);
+    CHECK_EQ_U64(test, costs_night_kit_row(night, 2)->number, 8);
+    CHECK_EQ_U64(test, costs_night_kit_row(night, 2)->places, 2);
+    CHECK_EQ_U64(test, costs_night_kit_row(night, 3)->number, 48);
+    CHECK_EQ_I64(test, costs_night_kit_row(night, 7)->vat_cents, 200);
+    CHECK_EQ_U64(test, costs_night_kit_row(night, 1)->from, COSTS_FROM_SHIFTS);
+    CHECK(test, costs_night_kit_row(night, 4)->estimated);
+    CHECK(test, !costs_night_kit_row(night, 8)->estimated);
+    CHECK(test, costs_night_kit_row(night, 12)->below);
     CHECK_EQ_I64(test, night->cost_cents, 41600);
     CHECK_EQ_I64(test, night->below_cents, 99000);
     CHECK_EQ_I64(test, night->income.gross_cents, 131000);
@@ -83,12 +83,12 @@ static void t_one_missing_rate_hides_left_and_keeps_the_sum(ctest_t *test) {
     const costs_night *night;
     uint32_t line;
     full_night();
-    line = kit_line(MONEY_COSTS_PER_PERSON_NIGHT, MONEY_COSTS_IS_COST);
+    line = costs_night_kit_line(MONEY_COSTS_PER_PERSON_NIGHT, MONEY_COSTS_IS_COST);
     (void)kit_position(line, KIT_UNNAMED);
     kit_shift(1, KIT_UNNAMED, 7, -1);
     night = kit_reckon(KIT_DAY);
-    CHECK(test, !kit_row(night, line)->known);
-    CHECK_EQ_U64(test, kit_row(night, line)->why, COSTS_WHY_NO_RATE);
+    CHECK(test, !costs_night_kit_row(night, line)->known);
+    CHECK_EQ_U64(test, costs_night_kit_row(night, line)->why, COSTS_WHY_NO_RATE);
     CHECK_EQ_U64(test, night->n_unknown, 1);
     CHECK_EQ_I64(test, night->cost_cents, 41600);
     CHECK(test, !night->left_known);
@@ -97,7 +97,7 @@ static void t_one_missing_rate_hides_left_and_keeps_the_sum(ctest_t *test) {
 
 static void t_no_line_leaves_the_income(ctest_t *test) {
     const costs_night *night;
-    kit_reset();
+    costs_night_kit_reset();
     (void)kit_vat(900, 1000, MONEY_COSTS_INCOME_BAR | MONEY_COSTS_INCOME_DOOR);
     kit_sales(KIT_DAY, 109000, 0, 0);
     night = kit_reckon(KIT_DAY);
@@ -108,7 +108,7 @@ static void t_no_line_leaves_the_income(ctest_t *test) {
 
 static void t_vat_and_sales_have_three_states(ctest_t *test) {
     const costs_night *night;
-    kit_reset();
+    costs_night_kit_reset();
     night = kit_reckon(KIT_DAY);
     CHECK_EQ_U64(test, night->income.state, COSTS_NIGHT_SALES_ABSENT);
     CHECK_EQ_U64(test, night->reasons, COSTS_NIGHT_LEFT_NO_SALES);
@@ -130,14 +130,14 @@ static void t_vat_and_sales_have_three_states(ctest_t *test) {
 static void t_a_credit_note_and_a_loss_are_negative(ctest_t *test) {
     const costs_night *night;
     uint32_t line;
-    kit_reset();
-    line = kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_COST);
+    costs_night_kit_reset();
+    line = costs_night_kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_COST);
     (void)kit_bill((kit_said){line, KIT_DAY, 0, 0, 0, 5000});
     (void)kit_bill((kit_said){line, KIT_DAY, 0, 1, 0, -800});
     kit_sales(KIT_DAY, 0, 0, 0);
     night = kit_reckon(KIT_DAY);
-    CHECK_EQ_I64(test, kit_row(night, line)->cents, 4200);
-    CHECK_EQ_U64(test, kit_row(night, line)->places, 2);
+    CHECK_EQ_I64(test, costs_night_kit_row(night, line)->cents, 4200);
+    CHECK_EQ_U64(test, costs_night_kit_row(night, line)->places, 2);
     CHECK(test, night->left_known);
     CHECK_EQ_I64(test, night->left_cents, -4200);
 }

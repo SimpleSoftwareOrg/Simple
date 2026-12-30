@@ -34,16 +34,16 @@ static void chk(void *ctx) {
     }
 }
 
-static int64_t f_resolve(void *ctx, const char *host, pnet_addr_t *out, size_t cap, size_t *n) {
+static int64_t f_resolve(void *ctx, const char *host, pnet_addr_buf_t dest, size_t *n) {
     chk(ctx);
-    add(K_RESOLVE, (int64_t)cap, 0, 0);
+    add(K_RESOLVE, (int64_t)dest.cap, 0, 0);
     K.resolve_calls++;
     strncpy(K.host, host, sizeof K.host - 1u);
     if (K.resolve_rc < 0) {
         return K.resolve_rc;
     }
-    for (size_t i = 0; i < K.naddrs && i < cap; i++) {
-        out[i] = K.addrs[i];
+    for (size_t i = 0; i < K.naddrs && i < dest.cap; i++) {
+        dest.out[i] = K.addrs[i];
     }
     *n = K.naddrs;
     return 0;

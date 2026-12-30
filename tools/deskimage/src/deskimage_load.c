@@ -87,7 +87,7 @@ static bool deskimage_load_one(deskimage_work *work, const char *path) {
         return deskimage_cannot_read(work, path, "File name too long");
     }
     posix_fs_t directory;
-    if (posix_fs_open(&directory, &posix_fs_sys_libc, NULL, work->path_buffer, 0700) != PORTS_KFS_OK) {
+    if (posix_fs_open(&directory, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){work->path_buffer, 0700}) != PORTS_KFS_OK) {
         return deskimage_cannot_read(work, path, "Input/output error");
     }
     ports_kfs_t files = posix_fs_port(&directory);

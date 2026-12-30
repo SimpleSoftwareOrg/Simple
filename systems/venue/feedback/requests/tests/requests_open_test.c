@@ -26,7 +26,7 @@ static void t_open_emits_opened_with_the_next_id(ctest_t *test) {
     CHECK(test, start());
     CHECK_EQ_I64(test, bench_open_request(BENCH_TEO, FEEDBACK_KIND_BUG, title, body), EVTEST_OK);
     CHECK(test, bench_only_kind(FEEDBACK_OPENED));
-    CHECK_EQ_U64(test, bench_length(0), sizeof opened + FEEDBACK_TITLE_BODY_MAX);
+    CHECK_EQ_U64(test, requests_bench_length(0), sizeof opened + FEEDBACK_TITLE_BODY_MAX);
     CHECK_EQ_MEM(test, bench_payload(0), sizeof opened, &opened, sizeof opened);
     CHECK_EQ_MEM(test, bench_payload(0) + sizeof opened, FEEDBACK_TITLE_MAX, title, FEEDBACK_TITLE_MAX);
     CHECK_EQ_MEM(test, bench_payload(0) + sizeof opened + FEEDBACK_TITLE_MAX, FEEDBACK_BODY_MAX, body, FEEDBACK_BODY_MAX);
@@ -51,11 +51,11 @@ static void t_title_and_body_in_one_request(ctest_t *test) {
 
 static void t_open_malformed(ctest_t *test) {
     CHECK(test, start());
-    bench_set_time(0);
+    requests_bench_set_time(0);
     CHECK(test, open_refused(BENCH_TEO, FEEDBACK_KIND_BUG, "Door", FEEDBACK_REJECT_MALFORMED));
-    bench_set_time(bench_seconds(-5));
+    requests_bench_set_time(bench_seconds(-5));
     CHECK(test, open_refused(BENCH_TEO, FEEDBACK_KIND_BUG, "Door", FEEDBACK_REJECT_MALFORMED));
-    bench_set_time(INT64_MIN);
+    requests_bench_set_time(INT64_MIN);
     CHECK(test, open_refused(BENCH_TEO, FEEDBACK_KIND_BUG, "Door", FEEDBACK_REJECT_MALFORMED));
     CHECK_EQ_U64(test, requests_bench_book()->n_requests, 1);
     CHECK_EQ_U64(test, requests_bench_book()->n_rejected, 3);
@@ -99,9 +99,9 @@ static void t_open_checks_run_in_the_listed_order(ctest_t *test) {
     memcpy(bench_image(), requests_bench_book(), sizeof *requests_bench_book());
     bench_image()->n_requests = FEEDBACK_CAP;
     CHECK(test, bench_preset_image());
-    bench_set_time(0);
+    requests_bench_set_time(0);
     CHECK(test, open_refused(0, 9, "", FEEDBACK_REJECT_MALFORMED));
-    bench_set_time(bench_seconds(BENCH_NOW));
+    requests_bench_set_time(bench_seconds(BENCH_NOW));
     CHECK(test, open_refused(0, 9, "", FEEDBACK_REJECT_NOBODY));
     CHECK(test, open_refused(BENCH_TEO, 9, "", FEEDBACK_REJECT_BAD_KIND));
     CHECK(test, open_refused(BENCH_TEO, FEEDBACK_KIND_BUG, "", FEEDBACK_REJECT_BAD_LENGTH));

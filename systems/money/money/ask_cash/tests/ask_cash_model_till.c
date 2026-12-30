@@ -15,7 +15,7 @@ typedef struct model_counted {
 } model_counted;
 
 static void pieces_of(model_run *run, money_ledger_count *request, model_counted *counted) {
-    const model_pick *pick = model_value(run, KEY_PIECES);
+    const model_pick *pick = ask_cash_model_value(run, KEY_PIECES);
     if (pick->shape == MODEL_ABSENT) return;
     if (pick->shape == MODEL_WRONG) {
         ask_cash_model_fail(run, "pieces: give an object from denomination (500, 200, 100, 50, 20, 10, 5, 2, 1) to a whole "
@@ -27,7 +27,7 @@ static void pieces_of(model_run *run, money_ledger_count *request, model_counted
 }
 
 static bool euro_of(model_run *run, uint8_t key, int64_t *cents) {
-    const model_pick *pick = model_value(run, key);
+    const model_pick *pick = ask_cash_model_value(run, key);
     if (pick->shape == MODEL_ABSENT) return false;
     if (pick->shape == MODEL_GOOD && pick->number >= 0 && pick->number <= COUNT_MOST) {
         *cents = pick->number;
@@ -39,7 +39,7 @@ static bool euro_of(model_run *run, uint8_t key, int64_t *cents) {
 }
 
 static const char *count_note(model_run *run) {
-    const model_pick *pick = model_value(run, KEY_NOTE);
+    const model_pick *pick = ask_cash_model_value(run, KEY_NOTE);
     if (pick->shape == MODEL_ABSENT) return "";
     if (pick->shape == MODEL_GOOD && model_text_fits(pick->text, 0, NOTE_MOST)) return pick->text;
     ask_cash_model_fail(run, "note: give at most 768 bytes of text without line breaks.");
@@ -83,7 +83,7 @@ static void settle(model_run *run, money_ledger_count *request, const model_coun
 static void count_night(model_run *run, money_ledger_count *request) {
     bool given = false;
     request->night = model_write_night(run, NULL, &given);
-    if (!given && model_value(run, KEY_DATE)->shape == MODEL_ABSENT) request->night = run->tonight;
+    if (!given && ask_cash_model_value(run, KEY_DATE)->shape == MODEL_ABSENT) request->night = run->tonight;
     model_check_write_night(run, request->night);
 }
 
@@ -178,6 +178,16 @@ static void book_note(const model_run *run, int32_t night, model_line *line) {
     ask_cash_model_put(line, ".");
 }
 
+static void till_book_answer(model_run *run, int32_t night, bool before, model_line *line) {
+    model_booking booking = {.night = night, .before = before};
+    booking.cash = money_sales_shared_night_of(run->world->sales, night)->cash_cents;
+    model_start(line);
+    book_note(run, night, line);
+    booking.note = line->bytes;
+    booking.note_len = line->used > NOTE_MOST ? 0u : line->used;
+    model_book(run, &booking);
+}
+
 static void till_answer(model_run *run, int32_t night, bool before) {
     uint32_t booked = money_ledger_shared_till_entry(run->world->ledger, night);
     money_answered_cash_write answered = {.call = *run->prefix, .night = night, .outcome = MONEY_WRITE_NOT_BOOKED};
@@ -185,13 +195,7 @@ static void till_answer(model_run *run, int32_t night, bool before) {
     model_start(&line);
     answered.reason = refused_booking(run, night, booked, &line);
     if (answered.reason == 0u) {
-        model_booking booking = {.night = night, .before = before};
-        booking.cash = money_sales_shared_night_of(run->world->sales, night)->cash_cents;
-        model_start(&line);
-        book_note(run, night, &line);
-        booking.note = line.bytes;
-        booking.note_len = line.used > NOTE_MOST ? 0u : line.used;
-        model_book(run, &booking);
+        till_book_answer(run, night, before, &line);
         return;
     }
     if (answered.reason == MONEY_TILL_ALREADY_BOOKED) answered.subject = booked;

@@ -25,6 +25,7 @@ typedef struct supply_article {
     uint8_t unit;
     uint8_t price_count;
     uint16_t prices_left;
+    int32_t left_from;
     supply_price prices[SUPPLY_KEEP_PRICES];
 } supply_article;
 
@@ -49,9 +50,9 @@ typedef struct supply_keep_state {
 } supply_keep_state;
 
 _Static_assert(sizeof(supply_price) == 12, "a price is 12 bytes");
-_Static_assert(sizeof(supply_article) == 1620, "an article is 1,620 bytes");
-_Static_assert(sizeof(supply_supplier) == 829508, "a supplier is 829,508 bytes");
-_Static_assert(sizeof(supply_book) == 3318048, "the supply book is 3,318,048 bytes");
+_Static_assert(sizeof(supply_article) == 1624, "an article is 1,624 bytes");
+_Static_assert(sizeof(supply_supplier) == 831556, "a supplier is 831,556 bytes");
+_Static_assert(sizeof(supply_book) == 3326240, "the supply book is 3,326,240 bytes");
 
 extern const ev_module supply_keep_module;
 

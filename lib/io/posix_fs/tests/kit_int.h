@@ -13,6 +13,6 @@ bool kf_begin(kf_t *f, char letter, int64_t *res); /* counts and logs a seam cal
 void kf_note(kf_t *f, const char *a, const char *b); /* name arguments of the call about to be counted */
 uint64_t kf_clip(const kf_t *f, size_t len);
 kf_fd_t *kf_fd_get(kf_t *f, int fd);
-int64_t kf_pread(void *c, int fd, void *buf, size_t len, uint64_t off);
+int64_t kf_pread(void *c, int32_t fd, posix_fs_span_t span, uint64_t off);
 
 #endif

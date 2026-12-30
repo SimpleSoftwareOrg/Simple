@@ -79,11 +79,13 @@ static bool within(int64_t value, int64_t bound) {
     return value <= bound && value >= -bound;
 }
 
+static const int64_t receipts_round_factor = 2;
+
 static int64_t line_cents(const receipts_line *line) {
     int64_t product = line->quantity * line->price;
     int64_t magnitude = product < 0 ? -product : product;
     int64_t cents = magnitude / units_per_cent;
-    if ((magnitude % units_per_cent) * 2 >= units_per_cent) cents++;
+    if ((magnitude % units_per_cent) * receipts_round_factor >= units_per_cent) cents++;
     return product < 0 ? -cents : cents;
 }
 

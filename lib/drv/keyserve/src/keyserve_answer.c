@@ -185,7 +185,7 @@ static plis_rc_t keyserve_send_some(keyserve *driver, uint32_t index) {
     const char *bytes = leading ? slot->lead + slot->lead_sent : slot->rest;
     size_t len = leading ? slot->lead_len - slot->lead_sent : slot->rest_len;
     size_t taken = 0;
-    plis_rc_t sent = plis_send(driver->config.listener, index, bytes, len, &taken);
+    plis_rc_t sent = plis_send(driver->config.listener, index, (plis_bytes_t){bytes, len}, &taken);
     if (sent != PLIS_OK) return sent;
     if (taken == 0 || taken > len) return PLIS_NET;
     if (leading) {

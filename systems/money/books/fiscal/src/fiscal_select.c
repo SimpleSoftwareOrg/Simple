@@ -38,11 +38,13 @@ bool fiscal_same_key(const books_fiscal_report_set *left, const books_fiscal_rep
     return compare_keys(left, right) == 0;
 }
 
+static const uint32_t fiscal_search_half = 2u;
+
 uint32_t fiscal_report_at(const fiscal_book *book, const books_fiscal_report_set *key) {
     uint32_t low = 0;
     uint32_t high = fiscal_reports_used(book);
     while (low < high) {
-        uint32_t middle = low + (high - low) / 2u;
+        uint32_t middle = low + (high - low) / fiscal_search_half;
         if (compare_keys(&book->reports[middle], key) < 0) {
             low = middle + 1u;
         } else {

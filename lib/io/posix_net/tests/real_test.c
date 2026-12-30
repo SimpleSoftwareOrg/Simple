@@ -26,12 +26,9 @@ static unsigned char g_rx[4096];
 
 static uint64_t now(void) { return pnet_sys_libc.now_ms(NULL); }
 
-/* A listening loopback socket on an ephemeral port; -1 on failure. */
 static int listen_on(int family, uint16_t *port) {
     int fd = socket(family, SOCK_STREAM | SOCK_CLOEXEC, 0);
-    if (fd < 0) {
-        return -1;
-    }
+    if (fd < 0) return -1;
     struct sockaddr_storage ss;
     socklen_t len;
     memset(&ss, 0, sizeof ss);
@@ -66,68 +63,79 @@ static bool read_exact(int fd, unsigned char *b, size_t n) {
     size_t got = 0;
     while (got < n && readable(fd, WAIT_MS)) {
         ssize_t r = read(fd, b + got, n - got);
-        if (r <= 0) {
-            return false;
-        }
+        if (r <= 0) return false;
         got += (size_t)r;
     }
     return got == n;
 }
 
-/* Connect P to host:port on a fresh listener's socket; returns the accepted fd or -1. */
 static int connect_pair(ctest_t *t, int lfd, const char *host, uint16_t port) {
     CHECK(t, pnet_init_real(&P));
     pnet_rc_t rc = pnet_connect(&P, core_str_from_cstr(host), port, now() + WAIT_MS);
     CHECK_EQ_I64(t, rc, PNET_OK);
-    if (rc != PNET_OK) {
-        return -1;
-    }
+    if (rc != PNET_OK) return -1;
     int sfd = accept_one(lfd);
     CHECK(t, sfd >= 0);
     return sfd;
 }
 
-static void t_real_table_primitives(ctest_t *t) {
-    const pnet_sys_t *s = &pnet_sys_libc;
-    CHECK(t, s->resolve && s->socket && s->connect && s->so_error && s->poll && s->send && s->recv && s->close &&
-                 s->now_ms);
-    uint64_t a = s->now_ms(NULL);
-    uint64_t b = s->now_ms(NULL);
-    CHECK(t, a >= 1 && b >= a);
+static void check_libc_ops_present(ctest_t *t, const pnet_sys_t *s) {
+    CHECK(t, s->resolve != NULL); CHECK(t, s->socket != NULL); CHECK(t, s->connect != NULL);
+    CHECK(t, s->so_error != NULL); CHECK(t, s->poll != NULL); CHECK(t, s->send != NULL);
+    CHECK(t, s->recv != NULL); CHECK(t, s->close != NULL); CHECK(t, s->now_ms != NULL);
+}
+
+static void check_libc_resolve(ctest_t *t, const pnet_sys_t *s) {
     pnet_addr_t out[PNET_ADDR_MAX];
     size_t n = 0;
-    CHECK_EQ_I64(t, s->resolve(NULL, "127.0.0.1", out, PNET_ADDR_MAX, &n), 0);
+    CHECK_EQ_I64(t, s->resolve(NULL, "127.0.0.1", (pnet_addr_buf_t){out, PNET_ADDR_MAX}, &n), 0);
     CHECK(t, n >= 1);
     CHECK_EQ_U64(t, out[0].family, PNET_V4);
     CHECK_EQ_U64(t, out[0].ip[0], 127);
     CHECK_EQ_U64(t, out[0].ip[3], 1);
-    CHECK_EQ_I64(t, s->resolve(NULL, "::1", out, PNET_ADDR_MAX, &n), 0);
+    CHECK_EQ_I64(t, s->resolve(NULL, "::1", (pnet_addr_buf_t){out, PNET_ADDR_MAX}, &n), 0);
     CHECK_EQ_U64(t, out[0].family, PNET_V6);
     CHECK_EQ_U64(t, out[0].ip[15], 1);
     CHECK_EQ_U64(t, out[0].ip[0], 0);
-    uint16_t port = 0;
-    int lfd = listen_on(AF_INET, &port);
-    CHECK(t, lfd >= 0);
+}
+
+static void check_libc_socket_io(ctest_t *t, const pnet_sys_t *s, int lfd, uint16_t port) {
     int64_t fd = s->socket(NULL, PNET_V4);
     CHECK(t, fd >= 0);
     CHECK(t, (fcntl((int)fd, F_GETFL) & O_NONBLOCK) != 0);
     CHECK(t, (fcntl((int)fd, F_GETFD) & FD_CLOEXEC) != 0);
     CHECK_EQ_I64(t, s->so_error(NULL, (int)fd), 0);
-    CHECK_EQ_I64(t, s->poll(NULL, lfd, PNET_POLL_IN, 1), 0); /* nothing pending: timed out */
+    CHECK_EQ_I64(t, s->poll(NULL, lfd, PNET_POLL_IN, 1), 0);
     int64_t c = s->connect(NULL, (int)fd, &(pnet_addr_t){PNET_V4, {127, 0, 0, 1}}, port);
     CHECK(t, c == 0 || c == -EINPROGRESS);
     CHECK(t, s->poll(NULL, (int)fd, PNET_POLL_OUT, WAIT_MS) > 0);
     CHECK_EQ_I64(t, s->so_error(NULL, (int)fd), 0);
-    CHECK(t, s->poll(NULL, lfd, PNET_POLL_IN, WAIT_MS) > 0); /* the listener sees it */
-    CHECK_EQ_I64(t, s->recv(NULL, (int)fd, g_rx, 8), -EAGAIN); /* connected, nothing to read */
+    CHECK(t, s->poll(NULL, lfd, PNET_POLL_IN, WAIT_MS) > 0);
+    CHECK_EQ_I64(t, s->recv(NULL, (int)fd, g_rx, 8), -EAGAIN);
     CHECK_EQ_I64(t, s->send(NULL, (int)fd, "ab", 2), 2);
     CHECK_EQ_I64(t, s->close(NULL, (int)fd), 0);
-    CHECK(t, s->close(NULL, (int)fd) < 0); /* already closed */
+    CHECK(t, s->close(NULL, (int)fd) < 0);
+}
+
+static void check_libc_bad_fds(ctest_t *t, const pnet_sys_t *s) {
     CHECK(t, s->close(NULL, -1) < 0);
     CHECK(t, s->send(NULL, -1, "a", 1) < 0);
     CHECK(t, s->recv(NULL, -1, g_rx, 1) < 0);
     CHECK(t, s->so_error(NULL, -1) < 0);
+}
 
+static void t_real_table_primitives(ctest_t *t) {
+    const pnet_sys_t *s = &pnet_sys_libc;
+    check_libc_ops_present(t, s);
+    uint64_t a = s->now_ms(NULL);
+    uint64_t b = s->now_ms(NULL);
+    CHECK(t, a >= 1 && b >= a);
+    check_libc_resolve(t, s);
+    uint16_t port = 0;
+    int lfd = listen_on(AF_INET, &port);
+    CHECK(t, lfd >= 0);
+    check_libc_socket_io(t, s, lfd, port);
+    check_libc_bad_fds(t, s);
     close(lfd);
 }
 
@@ -153,62 +161,66 @@ static void t_real_poll_waits_longer_than_an_int_holds(ctest_t *t) {
     CHECK(t, close(ends[0]) == 0 && close(ends[1]) == 0);
 }
 
-static void t_real_connect_send_recv_round_trip_v4(ctest_t *t) {
-    uint16_t port = 0;
-    int lfd = listen_on(AF_INET, &port);
-    CHECK(t, lfd >= 0);
-    int sfd = connect_pair(t, lfd, "127.0.0.1", port);
-    if (sfd < 0) {
-        return;
-    }
-    CHECK(t, pnet_is_open(&P));
-    CHECK(t, pnet_fd(&P) >= 0);
-    CHECK_EQ_I64(t, pnet_send(&P, "ping", 4, now() + WAIT_MS), PNET_OK);
-    CHECK(t, read_exact(sfd, g_rx, 4));
-    CHECK_EQ_MEM(t, g_rx, 4, "ping", 4);
-    CHECK_EQ_I64(t, write(sfd, "pong!", 5), 5);
+static size_t recv_exact_pnet(ctest_t *t, size_t total) {
     size_t n = 0;
     size_t got = 0;
-    while (got < 5) {
-        pnet_rc_t rc = pnet_recv(&P, g_rx + got, 5 - got, &n, now() + WAIT_MS);
+    while (got < total) {
+        pnet_rc_t rc = pnet_recv(&P, (pnet_room_t){g_rx + got, total - got}, &n, now() + WAIT_MS);
         CHECK_EQ_I64(t, rc, PNET_OK);
         if (rc != PNET_OK) {
             break;
         }
         got += n;
     }
+    return got;
+}
+
+static void t_real_connect_send_recv_round_trip_v4(ctest_t *t) {
+    uint16_t port = 0;
+    int lfd = listen_on(AF_INET, &port);
+    CHECK(t, lfd >= 0);
+    int sfd = connect_pair(t, lfd, "127.0.0.1", port);
+    if (sfd < 0) return;
+    CHECK(t, pnet_is_open(&P));
+    CHECK(t, pnet_fd(&P) >= 0);
+    CHECK_EQ_I64(t, pnet_send(&P, "ping", 4, now() + WAIT_MS), PNET_OK);
+    CHECK(t, read_exact(sfd, g_rx, 4));
+    CHECK_EQ_MEM(t, g_rx, 4, "ping", 4);
+    CHECK_EQ_I64(t, write(sfd, "pong!", 5), 5);
+    size_t got = recv_exact_pnet(t, 5);
     CHECK_EQ_MEM(t, g_rx, got, "pong!", 5);
     CHECK_EQ_I64(t, pnet_close(&P), PNET_OK);
     CHECK(t, !pnet_is_open(&P));
-
     CHECK(t, readable(sfd, WAIT_MS));
     CHECK_EQ_I64(t, read(sfd, g_rx, 1), 0);
     close(sfd);
     close(lfd);
 }
 
-static void t_real_connect_send_recv_round_trip_v6(ctest_t *t) {
-    uint16_t port = 0;
-    int lfd = listen_on(AF_INET6, &port);
-    if (lfd < 0) { /* no IPv6 loopback in this sandbox: the literal still resolves to ::1 */
-        pnet_addr_t out[PNET_ADDR_MAX];
-        size_t n = 0;
-        CHECK_EQ_I64(t, pnet_sys_libc.resolve(NULL, "::1", out, PNET_ADDR_MAX, &n), 0);
-        CHECK_EQ_U64(t, out[0].family, PNET_V6);
-        return;
-    }
-    int sfd = connect_pair(t, lfd, "::1", port);
-    if (sfd < 0) {
-        return;
-    }
-    CHECK_EQ_I64(t, pnet_send(&P, "v6", 2, now() + WAIT_MS), PNET_OK);
+static void check_real_round_trip(ctest_t *t, int sfd) {
+    CHECK(t, pnet_send(&P, "v6", 2, now() + WAIT_MS) == PNET_OK);
     CHECK(t, read_exact(sfd, g_rx, 2));
     CHECK_EQ_MEM(t, g_rx, 2, "v6", 2);
     CHECK_EQ_I64(t, write(sfd, "ok", 2), 2);
     size_t n = 0;
-    CHECK_EQ_I64(t, pnet_recv(&P, g_rx, 2, &n, now() + WAIT_MS), PNET_OK);
+    CHECK_EQ_I64(t, pnet_recv(&P, (pnet_room_t){g_rx, 2}, &n, now() + WAIT_MS), PNET_OK);
     CHECK_EQ_U64(t, n, 2);
     CHECK_EQ_I64(t, pnet_close(&P), PNET_OK);
+}
+
+static void t_real_connect_send_recv_round_trip_v6(ctest_t *t) {
+    uint16_t port = 0;
+    int lfd = listen_on(AF_INET6, &port);
+    if (lfd < 0) {
+        pnet_addr_t out[PNET_ADDR_MAX];
+        size_t n = 0;
+        CHECK_EQ_I64(t, pnet_sys_libc.resolve(NULL, "::1", (pnet_addr_buf_t){out, PNET_ADDR_MAX}, &n), 0);
+        CHECK_EQ_U64(t, out[0].family, PNET_V6);
+        return;
+    }
+    int sfd = connect_pair(t, lfd, "::1", port);
+    if (sfd < 0) return;
+    check_real_round_trip(t, sfd);
     close(sfd);
     close(lfd);
 }
@@ -236,9 +248,9 @@ static void t_real_peer_close_is_distinct(ctest_t *t) {
     }
     close(sfd);
     size_t n = 99;
-    CHECK_EQ_I64(t, pnet_recv(&P, g_rx, 8, &n, now() + WAIT_MS), PNET_PEER_CLOSED);
+    CHECK_EQ_I64(t, pnet_recv(&P, (pnet_room_t){g_rx, 8}, &n, now() + WAIT_MS), PNET_PEER_CLOSED);
     CHECK_EQ_U64(t, n, 0);
-    CHECK_EQ_I64(t, pnet_recv(&P, g_rx, 8, &n, now() + WAIT_MS), PNET_PEER_CLOSED);
+    CHECK_EQ_I64(t, pnet_recv(&P, (pnet_room_t){g_rx, 8}, &n, now() + WAIT_MS), PNET_PEER_CLOSED);
     CHECK(t, pnet_is_open(&P));
     size_t r = 99;
     CHECK_EQ_I64(t, pnet_drain(&P, 8, &r), PNET_PEER_CLOSED);
@@ -257,12 +269,12 @@ static void t_real_recv_timeout_leaves_the_connection_usable(ctest_t *t) {
     }
     size_t n = 99;
     uint64_t dl = now() + 40u;
-    CHECK_EQ_I64(t, pnet_recv(&P, g_rx, 8, &n, dl), PNET_E_TIMEOUT);
+    CHECK_EQ_I64(t, pnet_recv(&P, (pnet_room_t){g_rx, 8}, &n, dl), PNET_E_TIMEOUT);
     CHECK(t, now() >= dl);
     CHECK_EQ_U64(t, n, 99);
-    CHECK_EQ_I64(t, pnet_recv(&P, g_rx, 8, &n, 1), PNET_E_TIMEOUT); /* passed deadline: one attempt */
+    CHECK_EQ_I64(t, pnet_recv(&P, (pnet_room_t){g_rx, 8}, &n, 1), PNET_E_TIMEOUT);
     CHECK_EQ_I64(t, write(sfd, "late", 4), 4);
-    CHECK_EQ_I64(t, pnet_recv(&P, g_rx, 8, &n, now() + WAIT_MS), PNET_OK);
+    CHECK_EQ_I64(t, pnet_recv(&P, (pnet_room_t){g_rx, 8}, &n, now() + WAIT_MS), PNET_OK);
     CHECK_EQ_MEM(t, g_rx, n, "late", 4);
     CHECK_EQ_I64(t, pnet_close(&P), PNET_OK);
     close(sfd);
@@ -292,7 +304,7 @@ static void t_real_drain_discards_what_is_there(ctest_t *t) {
     CHECK_EQ_I64(t, write(sfd, "AB", 2), 2);
     CHECK(t, poll(&pf, 1, WAIT_MS) > 0);
     size_t n = 0;
-    CHECK_EQ_I64(t, pnet_recv(&P, g_rx, 8, &n, now() + WAIT_MS), PNET_OK); /* only what was not drained */
+    CHECK_EQ_I64(t, pnet_recv(&P, (pnet_room_t){g_rx, 8}, &n, now() + WAIT_MS), PNET_OK); /* only what was not drained */
     CHECK_EQ_MEM(t, g_rx, n, "AB", 2);
     CHECK_EQ_I64(t, pnet_close(&P), PNET_OK);
     close(sfd);
@@ -430,7 +442,7 @@ static void t_real_wait_reports_readiness_and_timeout(ctest_t *t) {
     CHECK_EQ_I64(t, pnet_wait(&P, PNET_POLL_IN, now() + WAIT_MS), PNET_OK);
     CHECK_EQ_I64(t, pnet_wait(&P, PNET_POLL_IN, PORTS_NO_DEADLINE), PNET_OK);
     size_t n = 0;
-    CHECK_EQ_I64(t, pnet_recv(&P, g_rx, sizeof g_rx, &n, now() + WAIT_MS), PNET_OK);
+    CHECK_EQ_I64(t, pnet_recv(&P, (pnet_room_t){g_rx, sizeof g_rx}, &n, now() + WAIT_MS), PNET_OK);
     CHECK_EQ_U64(t, n, 1);
     close(sfd);
     CHECK_EQ_I64(t, pnet_wait(&P, PNET_POLL_IN, now() + WAIT_MS), PNET_OK); /* hang-up is readiness */

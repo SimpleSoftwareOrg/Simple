@@ -103,7 +103,7 @@ static void start_with_held(ctest_t *test, uint64_t later_number) {
     };
     make_books(test, later_number);
     waiting_length = 0;
-    CHECK(test, simfs_init(&disk, storage, sizeof storage, 8, DISK_LIMIT));
+    CHECK(test, simfs_init(&disk, (simfs_storage){storage, sizeof storage}, 8, DISK_LIMIT));
     CHECK(test, bookcopy_receiver_open(&receiver, &config));
     give_offer(LOST_MACHINE, HELD, 0);
     give_part(test, HELD, 0, 0);

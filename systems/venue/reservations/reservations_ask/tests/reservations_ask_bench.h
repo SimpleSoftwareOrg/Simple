@@ -73,8 +73,8 @@ __attribute__((warn_unused_result)) bool reserve_ask_bench_refused(uint16_t tool
 __attribute__((warn_unused_result)) bool reserve_ask_bench_broken(uint16_t tool, const char *arguments);
 __attribute__((warn_unused_result)) bool ask_bench_late(uint16_t tool, const char *arguments, const reservations_answered *answered);
 __attribute__((warn_unused_result)) bool reserve_ask_bench_request_is(uint16_t tool, const char *arguments, const ask_bench_request *request);
-__attribute__((warn_unused_result)) uint32_t ask_bench_outputs(void);
-__attribute__((warn_unused_result)) uint16_t ask_bench_output_kind(uint32_t index);
+__attribute__((warn_unused_result)) uint32_t reservations_ask_bench_outputs(void);
+__attribute__((warn_unused_result)) uint16_t reservations_ask_bench_output_kind(uint32_t index);
 __attribute__((warn_unused_result)) bool ask_bench_output_payload(uint32_t index, const unsigned char **payload, uint32_t *bytes);
 void reserve_ask_bench_direct(const ask_bench_scene *scene, const call_request *call, ask_bench_book *book);
 

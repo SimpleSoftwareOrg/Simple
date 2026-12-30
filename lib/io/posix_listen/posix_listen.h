@@ -90,15 +90,15 @@
  * -EAGAIN/-EINTR -> PLIS_AGAIN; any other negative -> PLIS_NET. *conn is untouched unless PLIS_OK. A closed
  * slot is free again, and its index may be handed out again.
  *
- * ---- plis_recv(conn, buf, cap, &n) ---------------------------------------------------------------------
- * ARG: p, buf or n NULL, cap == 0, conn not an open slot. Then ONE recv(fd of conn, buf,
- * cap). >= 1 -> PLIS_OK, *n = that count. 0 -> PLIS_OK with *n = 0 (end of stream; the slot stays open and a
+ * ---- plis_recv(conn, room, &n) -------------------------------------------------------------------------
+ * ARG: p, room.data or n NULL, room.cap == 0, conn not an open slot. Then ONE recv(fd of conn, room.data,
+ * room.cap). >= 1 -> PLIS_OK, *n = that count. 0 -> PLIS_OK with *n = 0 (end of stream; the slot stays open and a
  * later recv asks the seam again). AGAIN/NET as above with *n untouched. recv never closes a connection, not
  * even after PLIS_NET: the caller closes it with plis_close_conn.
  *
- * ---- plis_send(conn, buf, len, &n) ---------------------------------------------------------------------
- * ARG: p, buf or n NULL, len == 0, conn not an open slot. Then ONE send(fd of conn, buf,
- * len). >= 1 -> PLIS_OK, *n = the count taken (a short count is normal and never sent twice). 0 -> PLIS_AGAIN.
+ * ---- plis_send(conn, bytes, &n) ------------------------------------------------------------------------
+ * ARG: p, bytes.data or n NULL, bytes.len == 0, conn not an open slot. Then ONE send(fd of conn, bytes.data,
+ * bytes.len). >= 1 -> PLIS_OK, *n = the count taken (a short count is normal and never sent twice). 0 -> PLIS_AGAIN.
  * AGAIN/NET as above with *n untouched. send never closes a connection.
  *
  * ---- plis_wait(timeout_ms) -----------------------------------------------------------------------------
@@ -227,10 +227,20 @@ void plis_tap(const plis_t *listener, const struct timetap *tap);
 __attribute__((warn_unused_result)) plis_rc_t plis_set_limits(plis_t *listener, uint32_t connections, uint32_t backlog);
 
 /* *port in-out: the port to bind (0 = kernel picks) on entry, the bound port on PLIS_OK; see above. */
+typedef struct plis_room_t {
+    void *data;
+    size_t cap;
+} plis_room_t;
+
+typedef struct plis_bytes_t {
+    const void *data;
+    size_t len;
+} plis_bytes_t;
+
 __attribute__((warn_unused_result)) plis_rc_t plis_listen(plis_t *p, uint16_t *port);
 __attribute__((warn_unused_result)) plis_rc_t plis_accept(plis_t *p, uint32_t *conn);
-__attribute__((warn_unused_result)) plis_rc_t plis_recv(plis_t *p, uint32_t conn, void *buf, size_t cap, size_t *n);
-__attribute__((warn_unused_result)) plis_rc_t plis_send(plis_t *p, uint32_t conn, const void *buf, size_t len, size_t *n);
+__attribute__((warn_unused_result)) plis_rc_t plis_recv(plis_t *p, uint32_t conn, plis_room_t room, size_t *n);
+__attribute__((warn_unused_result)) plis_rc_t plis_send(plis_t *p, uint32_t conn, plis_bytes_t bytes, size_t *n);
 __attribute__((warn_unused_result)) plis_rc_t plis_close_conn(plis_t *p, uint32_t conn);
 void plis_drop_conn(plis_t *p, uint32_t conn);
 __attribute__((warn_unused_result)) plis_rc_t plis_wait(plis_t *p, uint32_t timeout_ms);

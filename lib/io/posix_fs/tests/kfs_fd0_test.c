@@ -47,7 +47,7 @@ static void t_directory_descriptor_zero(ctest_t *t) {
     size_t n = 0;
     kf_init(&g_kf);
     g_kf.dir_fd = 0;
-    CHECK_EQ_I64(t, posix_fs_open(&g_fs, kf_sys(), &g_kf, "/fake", 0700u), PORTS_KFS_OK);
+    CHECK_EQ_I64(t, posix_fs_open(&g_fs, kf_sys(), &g_kf, (posix_fs_dir_t){"/fake", 0700u}), PORTS_KFS_OK);
     ports_kfs_t p = posix_fs_port(&g_fs);
     CHECK_EQ_I64(t, p.ops->replace(p.ctx, NM("a"), "1", 1, 0600u), PORTS_KFS_OK);
     CHECK_EQ_I64(t, p.ops->append_sync(p.ctx, NM("b"), "22", 2), PORTS_KFS_OK);

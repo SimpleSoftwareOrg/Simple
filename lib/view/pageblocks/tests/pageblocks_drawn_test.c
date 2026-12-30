@@ -191,7 +191,7 @@ static void pbd_parse_lines(void) {
     while (core_str_split_once(rest, core_str_from_cstr("\n"), &line, &rest)) {
         const json_value_t *root = NULL;
         (void)core_arena_init(&arena, pbd_parse, sizeof pbd_parse);
-        if (json_parse(&arena, line, NULL, &root, NULL) != JSON_OK) continue;
+        if (json_parse(&arena, line, NULL, (json_output_t){&root, NULL}) != JSON_OK) continue;
         const json_value_t *model = json_obj_get(json_obj_get(root, core_str_from_cstr("createSurface")), core_str_from_cstr("dataModel"));
         if (model == NULL) continue;
         pbd_extract_block(model, "b1", 0);
@@ -222,7 +222,7 @@ static void pbd_setup(bool use_drawn, uint32_t block_count) {
         .classes = pbd_classes,
         .class_words = pbd_class_words,
         .letters = &pbd_one.letters,
-        .drawn = use_drawn ? drawnsigns_of(core_str_from_cstr("6ea492a61057")) : NULL,
+        .drawn = use_drawn ? drawnsigns_of(core_str_from_cstr("fe7ce213f137")) : NULL,
         .base_offset_s = 7200,
     };
 }
@@ -480,7 +480,7 @@ static void pbd_test_begin_twice_without_open(ctest_t *test) {
 static void pbd_test_unknown_bundle_null(ctest_t *test) {
     CHECK(test, drawnsigns_of(core_str_from_cstr("bbbbbbbbbbbb")) == NULL);
     CHECK(test, drawnsigns_of(core_str_from_cstr("")) == NULL);
-    CHECK(test, drawnsigns_of(core_str_from_cstr("6ea492a61057x")) == NULL);
+    CHECK(test, drawnsigns_of(core_str_from_cstr("fe7ce213f137x")) == NULL);
 }
 
 CTEST_SUITE("pageblocks_drawn",

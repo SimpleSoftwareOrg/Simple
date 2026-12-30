@@ -85,7 +85,7 @@ static void t_an_item_set_with_values_out_of_range_counts_unapplied(ctest_t *tes
 
 static void t_put_on_a_stored_key_counter_past_the_limit_is_refused_full(ctest_t *test) {
     static pos_put_item put;
-    put = bench_item(40, 40, 300, 0);
+    put = items_bench_item(40, 40, 300, 0);
     CHECK(test, items_bench_open());
     items_bench_image()->next_key = UINT32_MAX;
     items_bench_image()->n_items = UINT32_MAX;
@@ -147,7 +147,7 @@ static void t_the_gone_run_ends_at_the_highest_stored_pos_id(ctest_t *test) {
     CHECK_EQ_U64(test, items_bench_outputs(), 2);
     CHECK_EQ_U64(test, bench_key_of(0), 2);
     CHECK_EQ_U64(test, bench_key_of(1), 1);
-    put = bench_item(UINT32_MAX, 0, 300, 0);
+    put = items_bench_item(UINT32_MAX, 0, 300, 0);
     CHECK_EQ_I64(test, bench_put_item(&put), EVTEST_OK);
     CHECK_EQ_U64(test, items_bench_outputs(), ITEMS_GONE_PER_PUT + 1u);
     CHECK_EQ_U64(test, bench_key_of(0), 8);

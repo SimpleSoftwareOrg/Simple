@@ -22,12 +22,12 @@ static void t_a_new_line_gets_the_next_id(ctest_t *test) {
     fourth(&line);
     CHECK(test, october());
     CHECK_EQ_U64(test, put(&line), BENCH_ACCEPTED);
-    CHECK_EQ_U64(test, bench_book()->n_lines, 4);
-    CHECK_EQ_U64(test, bankbook_line_of(bench_book(), 4)->line, 4);
-    CHECK_EQ_U64(test, bankbook_line_of(bench_book(), 4)->balance_cents, 121300);
-    CHECK_EQ_U64(test, bankbook_line_of(bench_book(), 4)->account, 1);
-    CHECK_EQ_U64(test, bankbook_line_of(bench_book(), 4)->statement, 1);
-    CHECK_EQ_U64(test, bankbook_line_by_ref(bench_book(), 1, line.bank_ref, false), 4);
+    CHECK_EQ_U64(test, bankbook_bench_book()->n_lines, 4);
+    CHECK_EQ_U64(test, bankbook_line_of(bankbook_bench_book(), 4)->line, 4);
+    CHECK_EQ_U64(test, bankbook_line_of(bankbook_bench_book(), 4)->balance_cents, 121300);
+    CHECK_EQ_U64(test, bankbook_line_of(bankbook_bench_book(), 4)->account, 1);
+    CHECK_EQ_U64(test, bankbook_line_of(bankbook_bench_book(), 4)->statement, 1);
+    CHECK_EQ_U64(test, bankbook_line_by_ref(bankbook_bench_book(), 1, line.bank_ref, false), 4);
     CHECK_EQ_U64(test, bankbook_bench_result(0).line, 4);
 }
 
@@ -41,7 +41,7 @@ static void t_an_equal_line_from_an_overlapping_statement_makes_nothing(ctest_t 
     CHECK_EQ_U64(test, bench_put_statement(&weekly), BENCH_ACCEPTED);
     CHECK_EQ_U64(test, bench_put_line(2, &again), BENCH_NOTHING);
     CHECK_EQ_U64(test, bankbook_bench_result(0).line, 2);
-    CHECK_EQ_U64(test, bench_book()->n_lines, 3);
+    CHECK_EQ_U64(test, bankbook_bench_book()->n_lines, 3);
     again.amount_cents = -4001;
     CHECK_EQ_U64(test, bench_put_line(2, &again), BOOKS_BANKBOOK_REJECT_CHANGED);
     again.amount_cents = -4000;
@@ -60,9 +60,9 @@ static void t_an_aggregate_and_a_single_line_with_one_ref_are_two_lines(ctest_t 
     aggregate.rows = 12;
     aggregate.kind = 1;
     CHECK_EQ_U64(test, put(&aggregate), BENCH_ACCEPTED);
-    CHECK_EQ_U64(test, bankbook_line_by_ref(bench_book(), 1, aggregate.bank_ref, true), 4);
-    CHECK_EQ_U64(test, bankbook_line_by_ref(bench_book(), 1, aggregate.bank_ref, false), 1);
-    CHECK_EQ_U64(test, bankbook_line_by_ref(bench_book(), 2, aggregate.bank_ref, false), 0);
+    CHECK_EQ_U64(test, bankbook_line_by_ref(bankbook_bench_book(), 1, aggregate.bank_ref, true), 4);
+    CHECK_EQ_U64(test, bankbook_line_by_ref(bankbook_bench_book(), 1, aggregate.bank_ref, false), 1);
+    CHECK_EQ_U64(test, bankbook_line_by_ref(bankbook_bench_book(), 2, aggregate.bank_ref, false), 0);
 }
 
 static void t_a_nightly_aggregate_keeps_its_night_within_seven_days(ctest_t *test) {
@@ -75,7 +75,7 @@ static void t_a_nightly_aggregate_keeps_its_night_within_seven_days(ctest_t *tes
     CHECK_EQ_U64(test, put(&night), BOOKS_BANKBOOK_REJECT_BAD_DATE);
     night.value_day = bench_day("2026-10-05");
     CHECK_EQ_U64(test, put(&night), BENCH_ACCEPTED);
-    CHECK_EQ_U64(test, bankbook_line_of(bench_book(), 4)->value_day, bench_day("2026-10-05"));
+    CHECK_EQ_U64(test, bankbook_line_of(bankbook_bench_book(), 4)->value_day, bench_day("2026-10-05"));
     bench_line(&night, bench_day("2026-10-12"), 100, 41);
     night.value_day = bench_day("2026-10-20");
     CHECK_EQ_U64(test, put(&night), BOOKS_BANKBOOK_REJECT_BAD_DATE);
@@ -143,7 +143,7 @@ static void t_bad_fields_are_refused(ctest_t *test) {
     for (size_t index = 0; index < sizeof spoils / sizeof spoils[0]; index++) {
         CHECK_EQ_U64(test, put_broken(spoils[index]), BOOKS_BANKBOOK_REJECT_BAD_FIELD);
     }
-    CHECK_EQ_U64(test, bench_book()->n_lines, 3);
+    CHECK_EQ_U64(test, bankbook_bench_book()->n_lines, 3);
 }
 
 static void t_reserved_bytes_are_refused_by_the_wire_and_the_handler(ctest_t *test) {
@@ -154,7 +154,7 @@ static void t_reserved_bytes_are_refused_by_the_wire_and_the_handler(ctest_t *te
     CHECK(test, bench_october());
     CHECK_EQ_U64(test, put_broken(reserved_byte), BOOKS_BANKBOOK_REJECT_BAD_FIELD);
     CHECK_EQ_U64(test, put_broken(reserved_tail), BOOKS_BANKBOOK_REJECT_BAD_FIELD);
-    CHECK_EQ_U64(test, bench_book()->n_lines, 3);
+    CHECK_EQ_U64(test, bankbook_bench_book()->n_lines, 3);
 }
 
 static void t_unknown_statements_bad_days_and_bad_amounts_are_refused(ctest_t *test) {
@@ -182,7 +182,7 @@ static void t_a_line_on_a_day_the_account_was_not_active_is_refused(ctest_t *tes
     static books_line_put line;
     fourth(&line);
     CHECK(test, october());
-    shrunk = *bankbook_account(bench_book(), 1);
+    shrunk = *bankbook_account(bankbook_bench_book(), 1);
     shrunk.closed_day = bench_day("2026-10-21");
     record.kind = BOOKS_BANKBOOK_ACCOUNT_SET;
     record.length = sizeof shrunk;

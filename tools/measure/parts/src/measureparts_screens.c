@@ -59,7 +59,7 @@ static measureparts_fault take_line(measureparts_list *list, core_arena_t *arena
     measureparts_fault fault = MEASUREPARTS_GOOD;
     if (line.len > MEASUREPARTS_LINE_MOST) return MEASUREPARTS_E_LONG;
     if (core_str_trim(line).len == 0) return MEASUREPARTS_GOOD;
-    read = json_parse(arena, line, NULL, &message, NULL);
+    read = json_parse(arena, line, NULL, (json_output_t){&message, NULL});
     if (read != JSON_OK) return read == JSON_E_NOMEM ? MEASUREPARTS_E_ROOM : MEASUREPARTS_E_JSON;
     fault = take_message(list, folder, message);
     (void)core_arena_reset_to(arena, mark);

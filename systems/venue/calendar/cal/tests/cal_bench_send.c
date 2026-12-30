@@ -94,7 +94,7 @@ evtest_rc bench_series_gap(uint32_t after, uint32_t before, uint8_t bounds) {
     return bench_send_fixed(CALENDAR_DROP_SERIES_GAP, &gap, sizeof gap);
 }
 
-uint32_t bench_outputs(void) {
+uint32_t cal_bench_outputs(void) {
     return evtest_output_count(&cal_bench_kit()->bench);
 }
 
@@ -140,12 +140,12 @@ calendar_rejected cal_bench_rejected(uint32_t index) {
 
 bool bench_only_rejected(uint8_t reason, const uint8_t subject[16]) {
     calendar_rejected rejected = cal_bench_rejected(0);
-    return bench_outputs() == 1 && cal_bench_kind(0) == CALENDAR_REJECTED && rejected.reason == reason &&
+    return cal_bench_outputs() == 1 && cal_bench_kind(0) == CALENDAR_REJECTED && rejected.reason == reason &&
            memcmp(rejected.subject, subject, 16) == 0;
 }
 
 bool cal_bench_only_kind(uint16_t kind) {
-    return bench_outputs() == 1 && cal_bench_kind(0) == kind;
+    return cal_bench_outputs() == 1 && cal_bench_kind(0) == kind;
 }
 
 uint32_t bench_removed_number(uint32_t index) {

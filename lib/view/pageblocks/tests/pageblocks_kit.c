@@ -306,7 +306,7 @@ bool blocks_kit_sound(void) {
     while (core_str_split_once(rest, core_str_from_cstr("\n"), &line, &rest)) {
         const json_value_t *value = NULL;
         json_limits_t limits = json_limits_default();
-        if (!core_arena_init(&arena, bytes, sizeof bytes) || json_parse(&arena, line, &limits, &value, NULL) != JSON_OK) return false;
+        if (!core_arena_init(&arena, bytes, sizeof bytes) || json_parse(&arena, line, &limits, (json_output_t){&value, NULL}) != JSON_OK) return false;
         lines++;
     }
     return lines > 1 && rest.len == 0;

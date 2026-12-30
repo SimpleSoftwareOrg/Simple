@@ -32,9 +32,13 @@ static void step(const uint8_t *bytes) {
     }
 }
 
+static bool left_holds(const supply_article *article) {
+    if (article->prices_left == 0u) return article->left_from == 0;
+    return article->price_count == SUPPLY_KEEP_PRICES && article->left_from <= article->prices[SUPPLY_KEEP_PRICES - 1u].effective;
+}
+
 static bool article_holds(const supply_article *article) {
-    if (article->price_count > SUPPLY_KEEP_PRICES) return false;
-    if (article->prices_left > 0u && article->price_count < SUPPLY_KEEP_PRICES) return false;
+    if (article->price_count > SUPPLY_KEEP_PRICES || !left_holds(article)) return false;
     for (uint32_t index = 1; index < article->price_count; index++) {
         if (article->prices[index - 1u].effective < article->prices[index].effective) return false;
     }

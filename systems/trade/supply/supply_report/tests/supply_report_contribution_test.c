@@ -47,10 +47,12 @@ static void t_the_total_says_that_a_restock_cost_is_not_complete(ctest_t *test) 
     two_nights();
     report_bench_drain(REPORT_BENCH_NIGHT, REPORT_BENCH_LEMON, 0, 2000);
     answer = report_bench_ask(SUPPLY_TOOL_CONTRIBUTION, three_nights);
-    CHECK(test, strstr(answer->text, "restock 53.86 EUR (not complete for 1 night), contribution 122.80 EUR; 6 visitors") != NULL);
+    CHECK(test, strstr(answer->text, "restock 53.86 EUR (not complete for 1 night), "
+                                    "contribution 122.80 EUR (may be too high: not all costs are known); 6 visitors") != NULL);
     report_bench_nights()->nights[1].flags = RECIPES_DRAINED_PARTIAL;
     answer = report_bench_ask(SUPPLY_TOOL_CONTRIBUTION, three_nights);
-    CHECK(test, strstr(answer->text, "restock 53.86 EUR (not complete for 2 nights), contribution 122.80 EUR; 6 visitors") != NULL);
+    CHECK(test, strstr(answer->text, "restock 53.86 EUR (not complete for 2 nights), "
+                                    "contribution 122.80 EUR (may be too high: not all costs are known); 6 visitors") != NULL);
 }
 
 static void t_a_span_lists_nights_with_sales_or_shifts_and_totals(ctest_t *test) {
@@ -87,10 +89,14 @@ static void t_staff_without_room_is_said_and_not_shown_as_nothing(ctest_t *test)
     two_nights();
     staff_for_a_full_book();
     answer = report_bench_ask(SUPPLY_TOOL_CONTRIBUTION, three_nights);
-    CHECK(test, strstr(answer->text, "staff 100.00 EUR (2 shifts; not complete, there was no room for all), restock") != NULL);
-    CHECK(test, strstr(answer->text, "staff 0.00 EUR (0 shifts; not complete, there was no room for all), restock") != NULL);
-    CHECK(test, strstr(answer->text, "staff 40.00 EUR (1 shift), restock") != NULL);
-    CHECK(test, strstr(answer->text, "staff 140.00 EUR (not complete for 2 nights), restock 53.86 EUR, contribution") != NULL);
+    CHECK(test, strstr(answer->text, "staff 100.00 EUR (2 shifts; may not be complete: "
+                                     "the book had no room for an event or a shift of this night), restock") != NULL);
+    CHECK(test, strstr(answer->text, "staff 0.00 EUR (0 shifts; may not be complete: "
+                                     "the book had no room for an event or a shift of this night), restock") != NULL);
+    CHECK(test, strstr(answer->text, "contribution 130.33 EUR (may be too high: the staff cost may not be complete); 3 visitors") != NULL);
+    CHECK(test, strstr(answer->text, "staff 40.00 EUR (1 shift), restock 0.00 EUR, contribution -40.00 EUR; 0 visitors") != NULL);
+    CHECK(test, strstr(answer->text, "staff 140.00 EUR (may not be complete for 2 nights), restock 53.86 EUR, "
+                                     "contribution 122.80 EUR (may be too high: the staff cost may not be complete); 6 visitors") != NULL);
 }
 
 static void t_removed_events_and_uncosted_items_show(ctest_t *test) {
@@ -101,8 +107,8 @@ static void t_removed_events_and_uncosted_items_show(ctest_t *test) {
     CHECK(test, report_bench_answer_is(SUPPLY_TOOL_CONTRIBUTION, one_night,
                                        "Contribution on the night of 2027-01-02:\n"
                                        "- 2027-01-02: net income 158.33 EUR, staff 0.00 EUR (0 shifts), restock 25.86 EUR "
-                                       "(1 stock item not costed) (stock lines incomplete), contribution 132.47 EUR; 3 visitors, "
-                                       "44.16 EUR a visitor\n"));
+                                       "(1 stock item not costed) (stock lines incomplete), contribution 132.47 EUR "
+                                       "(may be too high: not all costs are known); 3 visitors, 44.16 EUR a visitor\n"));
 }
 
 static void t_an_empty_night_and_span(ctest_t *test) {

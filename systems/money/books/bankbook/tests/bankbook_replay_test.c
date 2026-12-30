@@ -136,44 +136,44 @@ static void t_the_scenario_logs_one_fact_per_change_or_refusal(ctest_t *test) {
     CHECK(test, bankbook_bench_open_direct());
     scenario();
     CHECK_EQ_U64(test, logged, 15);
-    CHECK_EQ_U64(test, bench_book()->n_accounts, 2);
-    CHECK_EQ_U64(test, bench_book()->n_statements, 2);
-    CHECK_EQ_U64(test, bench_book()->n_lines, 3);
-    CHECK_EQ_U64(test, bench_book()->n_rejected, 3);
-    CHECK_EQ_U64(test, bench_book()->n_refused, 0);
-    CHECK_EQ_U64(test, bankbook_statement(bench_book(), 2)->void_reason, BOOKS_VOID_WRONG_IMPORT);
-    CHECK_EQ_U64(test, bankbook_statement(bench_book(), 1)->file, 14);
-    CHECK_EQ_U64(test, bankbook_line_of(bench_book(), 3)->void_reason, BOOKS_VOID_WRONG_IMPORT);
-    CHECK_EQ_U64(test, bankbook_text(bench_book(), 1, BOOKS_TEXT_NAME).len, strlen(fixture_name));
-    CHECK_EQ_U64(test, bankbook_text(bench_book(), 1, BOOKS_TEXT_REFERENCE).len, strlen(fixture_reference));
+    CHECK_EQ_U64(test, bankbook_bench_book()->n_accounts, 2);
+    CHECK_EQ_U64(test, bankbook_bench_book()->n_statements, 2);
+    CHECK_EQ_U64(test, bankbook_bench_book()->n_lines, 3);
+    CHECK_EQ_U64(test, bankbook_bench_book()->n_rejected, 3);
+    CHECK_EQ_U64(test, bankbook_bench_book()->n_refused, 0);
+    CHECK_EQ_U64(test, bankbook_statement(bankbook_bench_book(), 2)->void_reason, BOOKS_VOID_WRONG_IMPORT);
+    CHECK_EQ_U64(test, bankbook_statement(bankbook_bench_book(), 1)->file, 14);
+    CHECK_EQ_U64(test, bankbook_line_of(bankbook_bench_book(), 3)->void_reason, BOOKS_VOID_WRONG_IMPORT);
+    CHECK_EQ_U64(test, bankbook_text(bankbook_bench_book(), 1, BOOKS_TEXT_NAME).len, strlen(fixture_name));
+    CHECK_EQ_U64(test, bankbook_text(bankbook_bench_book(), 1, BOOKS_TEXT_REFERENCE).len, strlen(fixture_reference));
 }
 
 static void t_replaying_the_log_into_a_zero_state_gives_the_same_bytes(ctest_t *test) {
     CHECK(test, bankbook_bench_open_direct());
     scenario();
-    memcpy(&live, bench_book(), sizeof live);
+    memcpy(&live, bankbook_bench_book(), sizeof live);
     replay(1);
-    CHECK(test, memcmp(bench_book(), &live, sizeof live) == 0);
+    CHECK(test, memcmp(bankbook_bench_book(), &live, sizeof live) == 0);
 }
 
 static void t_every_state_fact_applied_twice_equals_once(ctest_t *test) {
     CHECK(test, bankbook_bench_open_direct());
     scenario();
     replay(1);
-    memcpy(&replayed, bench_book(), sizeof replayed);
+    memcpy(&replayed, bankbook_bench_book(), sizeof replayed);
     replay(2);
-    CHECK(test, memcmp(bench_book(), &replayed, sizeof replayed) == 0);
-    CHECK_EQ_U64(test, bench_book()->n_lines, 3);
-    CHECK_EQ_U64(test, bench_book()->pool_used, strlen(fixture_name) + strlen(fixture_reference));
+    CHECK(test, memcmp(bankbook_bench_book(), &replayed, sizeof replayed) == 0);
+    CHECK_EQ_U64(test, bankbook_bench_book()->n_lines, 3);
+    CHECK_EQ_U64(test, bankbook_bench_book()->pool_used, strlen(fixture_name) + strlen(fixture_reference));
 }
 
 static void t_refold_gives_the_same_state(ctest_t *test) {
     CHECK(test, bankbook_bench_open());
     scenario();
-    CHECK_EQ_U64(test, bench_book()->n_lines, 3);
-    memcpy(&live, bench_book(), sizeof live);
+    CHECK_EQ_U64(test, bankbook_bench_book()->n_lines, 3);
+    memcpy(&live, bankbook_bench_book(), sizeof live);
     CHECK_EQ_U64(test, evtest_kit_refold(bankbook_bench_kit()), EVTEST_OK);
-    CHECK(test, memcmp(bench_book(), &live, sizeof live) == 0);
+    CHECK(test, memcmp(bankbook_bench_book(), &live, sizeof live) == 0);
     CHECK(test, !evtest_kit_spoiled(bankbook_bench_kit()));
 }
 

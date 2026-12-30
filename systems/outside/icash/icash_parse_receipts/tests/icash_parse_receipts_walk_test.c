@@ -60,7 +60,7 @@ static void t_a_page_of_100_open_receipts_takes_two_steps(ctest_t *test) {
     CHECK(test, next_is(64));
     CHECK_EQ_U64(test, receipts_bench_count_of(OUTSIDE_FOREIGN_MONEY_SALES_PUT_RECEIPT), 64);
     CHECK_EQ_U64(test, receipts_bench_count_of(ICASH_LISTED), 4);
-    CHECK_EQ_U64(test, bench_receipts()->walk.open, 1);
+    CHECK_EQ_U64(test, icash_parse_receipts_bench_receipts()->walk.open, 1);
     parsed = receipts_bench_walk();
     CHECK_EQ_U64(test, parsed.steps, 2);
     CHECK_EQ_U64(test, parsed.outcome, OUTCALL_OUTCOME_OK);
@@ -69,7 +69,7 @@ static void t_a_page_of_100_open_receipts_takes_two_steps(ctest_t *test) {
     CHECK_EQ_U64(test, parsed.done.last_id, FIRST_ID + FULL_PAGE - 1u);
     CHECK_EQ_U64(test, parsed.done.flags, ICASH_DONE_END);
     CHECK_EQ_U64(test, parsed.commands, 107);
-    CHECK_EQ_U64(test, bench_receipts()->walk.open, 0);
+    CHECK_EQ_U64(test, icash_parse_receipts_bench_receipts()->walk.open, 0);
 }
 
 static void t_same_records_as_one_pass(ctest_t *test) {
@@ -99,8 +99,8 @@ static void t_a_walk_open_at_a_restart_is_dropped(ctest_t *test) {
     outcall_answered answered = receipts_bench_answered(0);
     CHECK(test, open_walk(FULL_PAGE));
     CHECK_EQ_U64(test, evtest_kit_start(receipts_bench_kit(), 2, receipts_bench_now() * 1000000), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_receipts()->walk.open, 0);
-    CHECK_EQ_U64(test, bench_receipts()->last.used, 1);
+    CHECK_EQ_U64(test, icash_parse_receipts_bench_receipts()->walk.open, 0);
+    CHECK_EQ_U64(test, icash_parse_receipts_bench_receipts()->last.used, 1);
     receipts_bench_clear();
     CHECK_EQ_U64(test, receipts_bench_tick(), EVTEST_OK);
     CHECK_EQ_U64(test, receipts_bench_records(), 0);
@@ -126,7 +126,7 @@ static void t_a_missing_blob_ends_the_walk_as_a_failed_read(ctest_t *test) {
     CHECK_EQ_U64(test, receipts_bench_tick(), EVTEST_OK);
     CHECK(test, receipts_bench_step_outputs(kinds, 2));
     CHECK(test, failed_read());
-    CHECK_EQ_U64(test, bench_receipts()->walk.open, 0);
+    CHECK_EQ_U64(test, icash_parse_receipts_bench_receipts()->walk.open, 0);
     CHECK(test, receipts_bench_reset());
     walk_go = receipts_bench_go(ICASH_OP_DELETED, &(icash_arg){0});
     receipts_bench_blob_missing(true);
@@ -139,13 +139,13 @@ static void t_a_refused_step_leaves_the_conversation_open(ctest_t *test) {
     bench_parsed parsed;
     CHECK(test, open_walk(200));
     CHECK_EQ_U64(test, receipts_bench_tick(), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_receipts()->walk.rows, 128);
-    before = *bench_receipts();
+    CHECK_EQ_U64(test, icash_parse_receipts_bench_receipts()->walk.rows, 128);
+    before = *icash_parse_receipts_bench_receipts();
     CHECK_EQ_U64(test, before.wake_s, 1);
     before.wake_s = 0;
     receipts_bench_refusing(true);
     CHECK_EQ_U64(test, receipts_bench_tick(), EVTEST_REFUSED);
-    CHECK(test, memcmp(bench_receipts(), &before, sizeof before) == 0);
+    CHECK(test, memcmp(icash_parse_receipts_bench_receipts(), &before, sizeof before) == 0);
     receipts_bench_refusing(false);
     parsed = receipts_bench_walk();
     CHECK_EQ_U64(test, parsed.outcome, OUTCALL_OUTCOME_OK);
@@ -161,7 +161,7 @@ static void t_a_refused_first_slice_leaves_no_walk(ctest_t *test) {
     answered = receipts_bench_answered(walk_go);
     receipts_bench_refusing(true);
     CHECK_EQ_U64(test, receipts_bench_answer_blob(&answered, bench_open_page(FIRST_ID, FULL_PAGE, "100")), EVTEST_REFUSED);
-    CHECK_EQ_U64(test, bench_receipts()->walk.open, 0);
+    CHECK_EQ_U64(test, icash_parse_receipts_bench_receipts()->walk.open, 0);
     receipts_bench_refusing(false);
     CHECK_EQ_U64(test, receipts_bench_answer_blob(&answered, bench_open_page(FIRST_ID, FULL_PAGE, "100")), EVTEST_OK);
     CHECK_EQ_U64(test, receipts_bench_walk().outcome, OUTCALL_OUTCOME_OK);
@@ -188,13 +188,13 @@ static void t_a_slice_not_of_the_open_walk_is_not_read(ctest_t *test) {
     CHECK(test, open_walk(FULL_PAGE));
     memset(&slice, 0, sizeof slice);
     slice.go_seq = walk_go;
-    memcpy(slice.hash, bench_receipts()->walk.hash, sizeof slice.hash);
-    slice.offset = bench_receipts()->walk.offset + 1u;
-    slice.rows = bench_receipts()->walk.rows;
-    slice.phase = bench_receipts()->walk.phase;
+    memcpy(slice.hash, icash_parse_receipts_bench_receipts()->walk.hash, sizeof slice.hash);
+    slice.offset = icash_parse_receipts_bench_receipts()->walk.offset + 1u;
+    slice.rows = icash_parse_receipts_bench_receipts()->walk.rows;
+    slice.phase = icash_parse_receipts_bench_receipts()->walk.phase;
     CHECK_EQ_U64(test, evtest_kit_deliver(receipts_bench_kit(), &event), EVTEST_OK);
     CHECK_EQ_U64(test, evtest_output_count(&receipts_bench_kit()->bench), 0);
-    slice.offset = bench_receipts()->walk.offset;
+    slice.offset = icash_parse_receipts_bench_receipts()->walk.offset;
     slice.go_seq = walk_go + 1u;
     CHECK_EQ_U64(test, evtest_kit_deliver(receipts_bench_kit(), &event), EVTEST_OK);
     CHECK_EQ_U64(test, evtest_output_count(&receipts_bench_kit()->bench), 0);

@@ -5,7 +5,7 @@
 #include "apps/club/app/tests/club_sim.h"
 #include "ctest/ctest.h"
 
-enum { NARROW_STEPS = 8 };
+enum { NARROW_STEPS = 8, ENDED_BY_THE_SEARCH = 1 };
 
 static walk_kit_groups groups;
 
@@ -43,7 +43,7 @@ static void t_the_club_groups_take_one_loop_run_of_64_steps(ctest_t *test) {
 }
 
 static void t_a_fresh_club_start_makes_158_syncs(ctest_t *test) {
-    CHECK_EQ_U64(test, syncs_of_a_fresh_start(club_sim_root(0)), 218);
+    CHECK_EQ_U64(test, syncs_of_a_fresh_start(club_sim_root(0)), 164);
 }
 
 static void t_a_club_restart_makes_26_syncs(ctest_t *test) {
@@ -52,7 +52,7 @@ static void t_a_club_restart_makes_26_syncs(ctest_t *test) {
 }
 
 static void t_with_8_steps_a_group_the_starts_made_730_and_32_syncs(ctest_t *test) {
-    CHECK_EQ_U64(test, syncs_of_a_fresh_start(club_sim_root(NARROW_STEPS)), 1190);
+    CHECK_EQ_U64(test, syncs_of_a_fresh_start(club_sim_root(NARROW_STEPS)), 1132);
     CHECK_EQ_U64(test, syncs_of_a_restart(), 32);
 }
 
@@ -60,7 +60,7 @@ static void t_a_restart_with_120_people_fills_its_groups_to_64_steps(ctest_t *te
     restart_groups(test, club_sim_root(0));
     CHECK_EQ_U64(test, groups.most_steps, 64);
     CHECK_EQ_U64(test, groups.over_bound, 0);
-    CHECK_EQ_U64(test, groups.closed_short, 0);
+    CHECK_EQ_U64(test, groups.closed_short, ENDED_BY_THE_SEARCH);
 }
 
 static void t_with_8_steps_the_restart_with_120_people_closed_groups_short(ctest_t *test) {

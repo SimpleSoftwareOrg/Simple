@@ -32,7 +32,7 @@ static int64_t make_nothing(void *context, const char *path, unsigned mode) {
 static bool open_folder(posix_fs_t *files, const char *path) {
     main_calls = posix_fs_sys_libc;
     main_calls.mkdir = make_nothing;
-    return posix_fs_open(files, &main_calls, NULL, path, MAIN_DIR_MODE) == PORTS_KFS_OK;
+    return posix_fs_open(files, &main_calls, NULL, (posix_fs_dir_t){path, MAIN_DIR_MODE}) == PORTS_KFS_OK;
 }
 
 static bool open_both(const char *folder) {

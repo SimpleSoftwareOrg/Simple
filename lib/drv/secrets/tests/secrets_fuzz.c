@@ -462,7 +462,7 @@ static void start_once(void) {
     for (size_t index = 0; index < VALUE_ROOM; index++) {
         value_room[index] = (char)('!' + index % 94u);
     }
-    secrets_fuzz_require(simfs_init(&fuzz_disk, disk_memory, sizeof disk_memory, DISK_FILES, DISK_DATA));
+    secrets_fuzz_require(simfs_init(&fuzz_disk, (simfs_storage){disk_memory, sizeof disk_memory}, DISK_FILES, DISK_DATA));
     for (size_t index = 0; index < sizeof seeds / sizeof seeds[0]; index++) {
         run_seed_text(seeds[index]);
     }

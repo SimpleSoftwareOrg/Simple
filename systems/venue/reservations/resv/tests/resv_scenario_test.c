@@ -8,7 +8,7 @@ static resv_outbound out;
 static uint32_t ask_cancel(unsigned resv) {
     resv_request request = bench_cancel(resv);
     bench_texts why = {{NULL, NULL, NULL, NULL, "Guest called to cancel"}};
-    return bench_ask(&request, &why);
+    return resv_bench_ask(&request, &why);
 }
 
 static reservations_core pulled(unsigned resv, uint8_t party, int64_t updated_utc) {
@@ -23,7 +23,7 @@ static void t_a_pull_while_a_change_waits_keeps_the_change_on_top(ctest_t *test)
     reservations_core outside = pulled(1, 5, BENCH_NOW);
     CHECK(test, resv_bench_open());
     CHECK_EQ_U64(test, bench_seed_row(1, 1, "booth-1"), 1);
-    CHECK_EQ_U64(test, bench_ask(&request, NULL), 1);
+    CHECK_EQ_U64(test, resv_bench_ask(&request, NULL), 1);
     CHECK_EQ_U64(test, bench_seed_row(1, 1, "booth-1"), 0);
     CHECK_EQ_U64(test, resv_bench_view(1)->core.party, 6);
     CHECK_EQ_U64(test, resv_bench_put(&outside, NULL), 1);
@@ -47,8 +47,8 @@ static void t_two_changes_of_one_reservation_apply_in_order(ctest_t *test) {
     resv_request second = bench_update(1, RESERVATIONS_CHANGE_PARTY | RESERVATIONS_CHANGE_TABLE, "booth-2", 6);
     CHECK(test, resv_bench_open());
     (void)bench_seed_row(1, 1, "booth-1");
-    CHECK_EQ_U64(test, bench_ask(&first, NULL), 1);
-    CHECK_EQ_U64(test, bench_ask(&second, NULL), 2);
+    CHECK_EQ_U64(test, resv_bench_ask(&first, NULL), 1);
+    CHECK_EQ_U64(test, resv_bench_ask(&second, NULL), 2);
     CHECK_EQ_U64(test, resv_bench_view(1)->core.party, 6);
     CHECK(test, memcmp(resv_bench_view(1)->core.table, "booth-2", 8) == 0);
     CHECK(test, resv_next_outbound(resv_bench_book(), &out));
@@ -75,11 +75,11 @@ static void t_a_failed_change_then_a_new_one_settles_in_sync(ctest_t *test) {
     second.arrival_min = 1350;
     CHECK(test, resv_bench_open());
     (void)bench_seed_row(1, 1, "booth-1");
-    CHECK_EQ_U64(test, bench_ask(&first, NULL), 1);
+    CHECK_EQ_U64(test, resv_bench_ask(&first, NULL), 1);
     CHECK_EQ_U64(test, bench_fail(1, "website: table taken"), 1);
     CHECK_EQ_U64(test, resv_bench_view(1)->mark, RESV_MARK_FAILED);
     CHECK_EQ_U64(test, resv_bench_view(1)->core.party, 4);
-    CHECK_EQ_U64(test, bench_ask(&second, NULL), 2);
+    CHECK_EQ_U64(test, resv_bench_ask(&second, NULL), 2);
     CHECK_EQ_U64(test, resv_bench_view(1)->mark, RESV_MARK_WAITING);
     CHECK_EQ_U64(test, bench_apply(2), 1);
     CHECK_EQ_U64(test, resv_bench_view(1)->mark, RESV_IN_SYNC);
@@ -99,7 +99,7 @@ static void t_a_booking_born_here_is_applied_then_pulled_under_its_id(ctest_t *t
     uint8_t listed[2][16];
     reservations_core row = resv_bench_core(BENCH_BOOKING_BASE + 1, 1, "terrace-3", 2);
     CHECK(test, resv_bench_open());
-    CHECK_EQ_U64(test, bench_ask(&request, &guest), 1);
+    CHECK_EQ_U64(test, resv_bench_ask(&request, &guest), 1);
     CHECK_EQ_U64(test, resv_bench_view(BENCH_BOOKING_BASE + 1)->core.status, RESERVATIONS_STATUS_ACTIVE);
     CHECK_EQ_U64(test, resv_record_ids(resv_bench_book(), NULL, listed, 2), 0);
     CHECK_EQ_U64(test, bench_apply(1), 1);
@@ -107,13 +107,13 @@ static void t_a_booking_born_here_is_applied_then_pulled_under_its_id(ctest_t *t
     CHECK_EQ_U64(test, resv_bench_book()->n_records, 1);
     CHECK_EQ_U64(test, resv_record_ids(resv_bench_book(), NULL, listed, 2), 1);
     CHECK(test, memcmp(listed[0], resv_bench_view(BENCH_BOOKING_BASE + 1)->core.reservation, 16) == 0);
-    CHECK(test, bench_str_is(bench_text(BENCH_BOOKING_BASE + 1, RESERVATIONS_FIELD_NAME), "Ben Sample"));
+    CHECK(test, resv_bench_str_is(resv_bench_text(BENCH_BOOKING_BASE + 1, RESERVATIONS_FIELD_NAME), "Ben Sample"));
     row.created_utc = BENCH_NOW;
     row.updated_utc = BENCH_NOW + 30;
     CHECK_EQ_U64(test, bench_put_row(&row, &outside), 1);
     CHECK_EQ_U64(test, resv_bench_view(BENCH_BOOKING_BASE + 1)->outside_fields, 0);
     CHECK_EQ_U64(test, resv_bench_view(BENCH_BOOKING_BASE + 1)->mark, RESV_IN_SYNC);
-    CHECK(test, bench_str_is(bench_text(BENCH_BOOKING_BASE + 1, RESERVATIONS_FIELD_NAME), "Ben Sample (phone)"));
+    CHECK(test, resv_bench_str_is(resv_bench_text(BENCH_BOOKING_BASE + 1, RESERVATIONS_FIELD_NAME), "Ben Sample (phone)"));
     CHECK_EQ_U64(test, resv_bench_book()->n_records, 1);
 }
 
@@ -128,7 +128,7 @@ static void t_an_edit_made_outside_with_no_waiting_change_is_recorded(ctest_t *t
     CHECK_EQ_I64(test, resv_bench_view(1)->outside_utc, BENCH_NOW);
     CHECK_EQ_U64(test, resv_bench_view(1)->core.party, 5);
     CHECK_EQ_U64(test, resv_bench_view(1)->mark, RESV_IN_SYNC);
-    CHECK(test, bench_str_is(bench_text(1, RESERVATIONS_FIELD_NOTES), "Birthday, bring a cake."));
+    CHECK(test, resv_bench_str_is(resv_bench_text(1, RESERVATIONS_FIELD_NOTES), "Birthday, bring a cake."));
     CHECK_EQ_U64(test, bench_put_row(&outside, &texts), 0);
 }
 
@@ -137,9 +137,9 @@ static void t_a_reservation_removed_outside_keeps_its_waiting_change(ctest_t *te
     reservations_removal gone;
     CHECK(test, resv_bench_open());
     (void)bench_seed_row(1, 1, "booth-1");
-    CHECK_EQ_U64(test, bench_ask(&request, NULL), 1);
+    CHECK_EQ_U64(test, resv_bench_ask(&request, NULL), 1);
     bench_id(gone.reservation, 1);
-    CHECK_EQ_U64(test, bench_send(RESERVATIONS_DROP, &gone, sizeof gone), 1);
+    CHECK_EQ_U64(test, resv_bench_send(RESERVATIONS_DROP, &gone, sizeof gone), 1);
     CHECK_EQ_U64(test, resv_bench_kind(0), RESERVATIONS_REMOVED);
     CHECK_EQ_U64(test, resv_bench_view(1)->core.status, 0);
     CHECK_EQ_U64(test, resv_entry_of(resv_bench_book(), 1)->state, RESV_ENTRY_WAITING);
@@ -155,11 +155,11 @@ static void t_a_change_whose_texts_never_arrive_is_failed_by_the_tick(ctest_t *t
     request = bench_cancel(1);
     CHECK(test, resv_bench_open());
     for (unsigned resv = 1; resv <= 4; resv++) (void)bench_seed_row(resv, 1, "booth-1");
-    CHECK_EQ_U64(test, bench_ask(&request, NULL), 1);
+    CHECK_EQ_U64(test, resv_bench_ask(&request, NULL), 1);
     bench_id(request.resv, 2);
-    CHECK_EQ_U64(test, bench_ask(&request, NULL), 2);
+    CHECK_EQ_U64(test, resv_bench_ask(&request, NULL), 2);
     bench_id(request.resv, 3);
-    CHECK_EQ_U64(test, bench_ask(&request, NULL), 3);
+    CHECK_EQ_U64(test, resv_bench_ask(&request, NULL), 3);
     CHECK_EQ_U64(test, ask_cancel(4), 4);
     CHECK_EQ_U64(test, resv_bench_tick(), 2);
     CHECK_EQ_U64(test, bench_outcome(0).change, 1);
@@ -192,9 +192,9 @@ static void t_the_table_taken_rule_reads_the_effective_view(ctest_t *test) {
     CHECK(test, taken(2, 1, "booth-1"));
     CHECK_EQ_U64(test, ask_cancel(1), 1);
     CHECK(test, !taken(2, 1, "booth-1"));
-    CHECK_EQ_U64(test, bench_ask(&move, NULL), 2);
+    CHECK_EQ_U64(test, resv_bench_ask(&move, NULL), 2);
     CHECK(test, !taken(0, 1, "booth-2"));
-    CHECK_EQ_U64(test, bench_ask(&booking, NULL), 3);
+    CHECK_EQ_U64(test, resv_bench_ask(&booking, NULL), 3);
     CHECK(test, taken(0, 1, "booth-1"));
     CHECK(test, !taken(0, 2, "booth-1"));
     CHECK(test, taken(1, 1, "booth-1"));
