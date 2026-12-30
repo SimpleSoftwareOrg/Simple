@@ -1,3 +1,4 @@
+#include <limits.h>
 #include <string.h>
 
 #include "lib/base/core/narrow.h"
@@ -95,8 +96,8 @@ void reqtime_tail_add(reqtime_tail *tail, core_str_t bytes) {
     tail->len = core_at_most_u32(kept + added, REQTIME_TAIL_BYTES);
 }
 
-enum { CALLERS_COUNT = sizeof CALLERS / sizeof CALLERS[0] };
-_Static_assert(CALLERS_COUNT > 0 && CALLERS_COUNT <= 32, "one bit per caller prefix");
+enum { CALLERS_COUNT = sizeof CALLERS / sizeof CALLERS[0], CALLER_BITS = sizeof(uint32_t) * CHAR_BIT };
+_Static_assert(CALLERS_COUNT > 0 && CALLERS_COUNT <= CALLER_BITS, "one bit per caller prefix");
 
 static uint32_t say_fallback(uint32_t len) {
     const core_str_t whole = {SAID, sizeof SAID - 1u};
@@ -115,7 +116,7 @@ static void say_step_find(reqtime_say *say, uint8_t code) {
     if (next == sizeof SAID - 1u) {
         say->phase = SAY_CALLER;
         say->at = 0;
-        say->candidates = UINT32_MAX >> (32u - CALLERS_COUNT);
+        say->candidates = UINT32_MAX >> (CALLER_BITS - CALLERS_COUNT);
         return;
     }
     say->at = next;

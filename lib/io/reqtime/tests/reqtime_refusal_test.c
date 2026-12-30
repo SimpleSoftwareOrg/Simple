@@ -93,6 +93,29 @@ static void t_our_failures_match_at_every_byte_cut(ctest_t *test) {
     CHECK(test, reqtime_kit_end());
 }
 
+static uint8_t failed_with(ctest_t *test, const char *words, bool in_two_buffers) {
+    static char answer[ANSWER_BYTES];
+    const int bytes = snprintf(answer, sizeof answer, REFUSAL, words);
+    const size_t cut = in_two_buffers && bytes > 16 ? (size_t)bytes - 16u : (size_t)(bytes > 0 ? bytes : 0);
+    CHECK(test, bytes > 0 && (size_t)bytes < sizeof answer);
+    return bytes > 0 && (size_t)bytes < sizeof answer ? run_pieces(answer, (size_t)bytes, cut, false) : UINT8_MAX;
+}
+
+static void t_our_own_fault_and_words_nobody_knows_are_failures(ctest_t *test) {
+    static const char *const words[] = {
+        "The server did not finish this call in time. Whether it took effect is unknown; check before trying again.",
+        "Refused: the list of payment requests is full (2048); nothing changed.", "the change could not be recorded", "the bank tools are not available.",
+        "Refused: the figures could not be computed; nothing changed.", "Refused: the server cannot check sign-ins right now. Try again in a minute.",
+        "Refused: this service token may not use this action.", "Refused: this service token is not allowed here.",
+        "the note says: Not found: there is no case 7.", "", "Not"};
+    CHECK(test, reqtime_kit_start(TIMEROW_CALL));
+    for (size_t index = 0; index < sizeof words / sizeof words[0]; index++) {
+        CHECK_EQ_U64(test, failed_with(test, words[index], false), 1);
+        CHECK_EQ_U64(test, failed_with(test, words[index], true), 1);
+    }
+    CHECK(test, reqtime_kit_end());
+}
+
 static void t_overlapping_and_long_refusals_match_at_every_byte_cut(ctest_t *test) {
     static const char overlap[] = "HTTP/1.1 200 OK\r\ncontent-length: 9\r\n\r\n{\"type\":\"text\",\"type\":\"text\",\"text\":\"Invalid: x\",\"isError\":true}";
     static const char upper[] = "HTTP/1.1 200 OK\r\ncontent-length: 9\r\n\r\n{\"TYPE\":\"TEXT\",\"TEXT\":\"NOT FOUND: x\",\"isError\":true}";
@@ -110,4 +133,5 @@ static void t_overlapping_and_long_refusals_match_at_every_byte_cut(ctest_t *tes
 CTEST_SUITE("reqtime_refusal",
             {"caller_refusals_match_at_every_byte_cut", t_caller_refusals_match_at_every_byte_cut},
             {"our_failures_match_at_every_byte_cut", t_our_failures_match_at_every_byte_cut},
+            {"our_own_fault_and_words_nobody_knows_are_failures", t_our_own_fault_and_words_nobody_knows_are_failures},
             {"overlapping_and_long_refusals_match_at_every_byte_cut", t_overlapping_and_long_refusals_match_at_every_byte_cut})

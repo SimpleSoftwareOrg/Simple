@@ -227,6 +227,14 @@ static void t_a_line_with_no_known_page_closes_nothing_and_says_so(ctest_t *test
     CHECK(test, switch_get("/menu", "page02") && switch_has_go(page_kit_reply, "/bar"));
 }
 
+static void switch_check_warning(ctest_t *test, const char *setting, const char *warning) {
+    CHECK(test, switch_start(setting) && switch_said_exact(warning));
+}
+
+static void switch_check_no_warning(ctest_t *test, const char *setting) {
+    CHECK(test, switch_start(setting) && kit_said("clubd: PAGE_OFF ") == 0u);
+}
+
 static void t_the_warning_names_what_is_on_and_off_in_every_combination(ctest_t *test) {
     static const struct {
         const char *setting;
@@ -237,18 +245,18 @@ static void t_the_warning_names_what_is_on_and_off_in_every_combination(ctest_t 
         {"PAGE_OFF=system-on,/system\n", "clubd: PAGE_OFF does not know /system; off: none; on: /system and everything else"},
         {"PAGE_OFF=/bar,system-on,bogus\n", "clubd: PAGE_OFF does not know bogus; off: /bar; on: /system and everything else"},
         {"PAGE_OFF=/posts,costs,system-on,bogus\n", "clubd: PAGE_OFF does not know bogus; off: /posts, costs; on: /system and everything else"},
+        {"PAGE_OFF=/nights,/shifts,/bar,/knowhow,/posts,/night/{night}/money,/money/{month},costs,system-on,bogus\n",
+         "clubd: PAGE_OFF does not know bogus; off: /nights, /shifts, /bar, /knowhow, /posts, /night/{night}/money, "
+         "/money/{month}, costs; on: /system"},
+        {"PAGE_OFF=/nights,/shifts,/bar,/knowhow,/posts,/night/{night}/money,/money/{month},costs,bogus\n",
+         "clubd: PAGE_OFF does not know bogus; off: /nights, /shifts, /bar, /knowhow, /posts, /night/{night}/money, "
+         "/money/{month}, costs, /system; on: / and /menu"},
     };
     for (size_t index = 0; index < sizeof cases / sizeof cases[0]; index++) {
-        CHECK(test, switch_start(cases[index].setting) && switch_said_exact(cases[index].warning));
+        switch_check_warning(test, cases[index].setting, cases[index].warning);
     }
-    CHECK(test, switch_start("PAGE_OFF=system-on,system-on\n") && kit_said("clubd: PAGE_OFF ") == 0u);
-    CHECK(test, switch_start("PAGE_OFF=/posts,costs,system-on\n") && kit_said("clubd: PAGE_OFF ") == 0u);
-    CHECK(test, switch_start("PAGE_OFF=/nights,/shifts,/bar,/knowhow,/posts,/night/{night}/money,/money/{month},costs,system-on,bogus\n") &&
-                    switch_said_exact("clubd: PAGE_OFF does not know bogus; off: /nights, /shifts, /bar, /knowhow, /posts, /night/{night}/money, "
-                                      "/money/{month}, costs; on: /system"));
-    CHECK(test, switch_start("PAGE_OFF=/nights,/shifts,/bar,/knowhow,/posts,/night/{night}/money,/money/{month},costs,bogus\n") &&
-                    switch_said_exact("clubd: PAGE_OFF does not know bogus; off: /nights, /shifts, /bar, /knowhow, /posts, /night/{night}/money, "
-                                      "/money/{month}, costs, /system; on: / and /menu"));
+    switch_check_no_warning(test, "PAGE_OFF=system-on,system-on\n");
+    switch_check_no_warning(test, "PAGE_OFF=/posts,costs,system-on\n");
 }
 
 static void switch_check_no_press(ctest_t *test, const char *line, uint32_t expected_logs) {

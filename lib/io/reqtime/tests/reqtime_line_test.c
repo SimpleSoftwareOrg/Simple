@@ -177,21 +177,6 @@ static void t_the_fault_of_the_caller_is_no_failure(ctest_t *test) {
     CHECK(test, reqtime_kit_end());
 }
 
-static void t_our_own_fault_and_words_nobody_knows_are_failures(ctest_t *test) {
-    static const char *const words[] = {
-        "The server did not finish this call in time. Whether it took effect is unknown; check before trying again.",
-        "Refused: the list of payment requests is full (2048); nothing changed.", "the change could not be recorded", "the bank tools are not available.",
-        "Refused: the figures could not be computed; nothing changed.", "Refused: the server cannot check sign-ins right now. Try again in a minute.",
-        "Refused: this service token may not use this action.", "Refused: this service token is not allowed here.",
-        "the note says: Not found: there is no case 7.", "", "Not"};
-    CHECK(test, reqtime_kit_start(TIMEROW_CALL));
-    for (size_t index = 0; index < sizeof words / sizeof words[0]; index++) {
-        CHECK_EQ_U64(test, failed_with(test, words[index], false), 1);
-        CHECK_EQ_U64(test, failed_with(test, words[index], true), 1);
-    }
-    CHECK(test, reqtime_kit_end());
-}
-
 static void t_a_tool_that_speaks_of_an_error_and_goes_on_did_not_fail(ctest_t *test) {
     static const char AFTER[] = "0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789";
     const timerow *row;
@@ -484,7 +469,6 @@ CTEST_SUITE("reqtime_line",
             {"a_failed_tool_is_told_however_the_answer_is_cut", t_a_failed_tool_is_told_however_the_answer_is_cut},
             {"a_tool_that_speaks_of_an_error_and_goes_on_did_not_fail", t_a_tool_that_speaks_of_an_error_and_goes_on_did_not_fail},
             {"the_fault_of_the_caller_is_no_failure", t_the_fault_of_the_caller_is_no_failure},
-            {"our_own_fault_and_words_nobody_knows_are_failures", t_our_own_fault_and_words_nobody_knows_are_failures},
             {"a_slow_reader_is_told_apart_from_a_slow_program", t_a_slow_reader_is_told_apart_from_a_slow_program},
             {"nothing_after_the_answer_began_changes_the_request", t_nothing_after_the_answer_began_changes_the_request},
             {"a_run_that_began_before_the_request_is_not_its_begin", t_a_run_that_began_before_the_request_is_not_its_begin},
