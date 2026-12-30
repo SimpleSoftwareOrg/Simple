@@ -38,7 +38,8 @@ static void begin(clubd_figures *held, const clubd_figures_ask *ask, int64_t tod
     *facts = (system_card_facts){.alarms = ask->alarms, .day_began_utc = today * FIGURES_DAY_S, .away_ms = SYSTEM_CARD_NOT_KNOWN,
                                  .away_most_ms = SYSTEM_CARD_NOT_KNOWN, .typical_us = SYSTEM_CARD_NOT_KNOWN,
                                  .most_us = SYSTEM_CARD_NOT_KNOWN, .file_bytes = SYSTEM_CARD_NOT_KNOWN, .grown_bytes = SYSTEM_CARD_NOT_KNOWN,
-                                 .unread_day = SYSTEM_CARD_NOT_KNOWN, .sums_known = clubd_figures_read(ask, today)};
+                                 .unread_day = SYSTEM_CARD_NOT_KNOWN, .growth_usual_parts = WATCHRULES_GROWTH_USUAL_PARTS,
+                                 .growth_begins_parts = WATCHRULES_GROWTH_BEGINS_PARTS, .sums_known = clubd_figures_read(ask, today)};
     for (uint32_t index = 0; index < SYSTEM_CARD_DAYS; index++) {
         facts->days[index] = (system_card_day){.day = core_clamp_i32(today - SYSTEM_CARD_DAYS + index), .count = SYSTEM_CARD_NOT_KNOWN,
                                                .most_us = SYSTEM_CARD_NOT_KNOWN, .grown_bytes = SYSTEM_CARD_NOT_KNOWN};

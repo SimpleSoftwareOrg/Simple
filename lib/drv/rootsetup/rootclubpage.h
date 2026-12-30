@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
 #include "lib/base/ports/ports.h"
 #include "lib/drv/pageserve/pageserve.h"
@@ -65,6 +66,7 @@ typedef struct root_club_page {
     uint8_t (*need_of)(core_str_t name);
     const struct root_club_page *switched;
     root_page_switch_fn read_off;
+    void (*off_note)(uint64_t bits, core_buf_t *out);
     root_page_switch_fn read_press;
     pageserve_presses presses;
     pageserve_text shell;

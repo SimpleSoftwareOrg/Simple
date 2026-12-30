@@ -38,6 +38,8 @@ c_test(name = "reqtime_follow_test", srcs = ["tests/reqtime_follow_test.c"], dep
 
 c_test(name = "reqtime_line_test", srcs = ["tests/reqtime_line_test.c"], deps = [":reqtime_kit"])
 
+c_test(name = "reqtime_refusal_test", srcs = ["tests/reqtime_refusal_test.c"], deps = [":reqtime_kit"])
+
 c_test(name = "reqtime_store_test", srcs = ["tests/reqtime_store_test.c"], deps = [":reqtime_kit"])
 
 c_test(name = "reqtime_turn_test", srcs = ["tests/reqtime_turn_test.c"], deps = [":reqtime_kit"])

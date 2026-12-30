@@ -74,7 +74,12 @@ is "a broken word, an empty one and an empty list are errors" "1 1 1" "$(for wor
   if "$here/pack.sh" -d <<< "$word" > /dev/null 2>&1; then echo 0; else echo 1; fi; done | xargs)"
 planned "the whole tree in fewer jobs" "$here/timings.tsv" 240/12 "$work/targets"
 cp "$work/matrix" "$work/whole" && echo all > "$work/select/scope"
-is "a run of everything can be cut by time like that" "" "$("$here/plan.sh" 240/12 "$here/timings.tsv" "$work/select" 240/16 "$work/targets" 2> /dev/null | diff "$work/whole" - | head -c 300)"
+"$here/plan.sh" 240/12 "$here/timings.tsv" "$work/select" 240/16 "$work/targets" > "$work/all" 2> /dev/null || : > "$work/all"
+listed() { jq -r '.include[] | .mode as $mode | .packages | split(" ")[] | "\($mode) \(.)"' "$1" | sort; }
+is "a run of everything can be cut by time too, each target once, in as many jobs" "true 12" "$(listed "$work/all" | sed 's/:.*//' | sort -u | diff -q - <(listed "$work/whole" | sed 's/:.*//' | sort -u) > /dev/null &&
+  [ -z "$(listed "$work/all" | uniq -d | head -n 1)" ] && echo true) $(jq '.include | length' "$work/all")"
+san() { jq '[.include[] | select(.mode == "san")] | length' "$1"; }
+is "a run of everything gives san more of the jobs, whose estimate is too short there" true "$([ "$(san "$work/all")" -gt "$(san "$work/whole")" ] && echo true)"
 is "a run of everything with fixed numbers cuts no package" "8 0" "$("$here/plan.sh" 3,5 "$here/timings.tsv" "$work/select" 240/16 "$work/targets" 2> /dev/null |
   jq -r '"\(.include | length) \([.include[].packages | split(" ")[] | select(endswith(":") | not)] | length)"')"
 echo none > "$work/select/scope"

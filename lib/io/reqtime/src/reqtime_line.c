@@ -67,7 +67,7 @@ void reqtime_sending(reqtime_line *line, uint32_t conn, core_str_t bytes) {
         reqtime_answer_head(asked, bytes);
     }
     asked->answered = true;
-    if (line->kind == TIMEROW_CALL) asked->failed = reqtime_tool_failed(&asked->tail, bytes);
+    if (line->kind == TIMEROW_CALL) reqtime_tool_ends(asked, bytes);
 }
 
 void reqtime_sent(reqtime_line *line, uint32_t conn, core_str_t bytes) {
@@ -75,7 +75,10 @@ void reqtime_sent(reqtime_line *line, uint32_t conn, core_str_t bytes) {
     reqtime_mark now;
     if (asked == NULL) return;
     asked->bytes_out = plus_bytes(asked->bytes_out, bytes.len);
-    if (line->kind == TIMEROW_CALL) reqtime_tail_add(&asked->tail, bytes);
+    if (line->kind == TIMEROW_CALL) {
+        reqtime_tail_add(&asked->tail, bytes);
+        reqtime_say_add(&asked->say, bytes);
+    }
     now = reqtime_look(&line->times->book);
     note_last(asked, &now);
 }
