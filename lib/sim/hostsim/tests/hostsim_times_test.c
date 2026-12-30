@@ -324,15 +324,19 @@ static void times_end(void) {
     root_times_end(&crew);
 }
 
-static bool served_and_stopped(size_t *bytes) {
+static void stopped_in_order(void) {
     const root_crew crew = {.world = &j1_sim.world, .memory = &j1_sim.memory, .program = "hostsim"};
+    root_times_stopping(&crew);
+    root_times_end(&crew);
+    root_times_stopping(&crew);
+}
+
+static bool served_and_stopped(size_t *bytes) {
     ports_kfs_t data;
     if (!ready(true) || !running() || !call_then_wait()) return false;
     data = hostsim_files(&j1_sim, HOSTSIM_PLACE_DATA);
     if (data.ops->read_all(data.ctx, core_str_from_cstr("events.raw"), NULL, 0, bytes) != PORTS_KFS_E_TOO_BIG) return false;
-    root_times_stopping(&crew);
-    root_times_end(&crew);
-    root_times_stopping(&crew);
+    stopped_in_order();
     return true;
 }
 
@@ -351,7 +355,7 @@ static void t_the_version_follows_the_start_and_no_call_waits_for_it(ctest_t *te
     CHECK(test, ready(true) && hostsim_start(&j1_sim) == HOSTSIM_RUNNING && slices_left > 1);
     client_that_waits = j1_call("alpha", "service_reader");
     CHECK(test, hostsim_settle(&j1_sim) == HOSTSIM_RUNNING && answered(client_that_waits));
-    CHECK_EQ_I64(test, hostsim_stop(&j1_sim), ROOT_EXIT_OK);
+    stopped_in_order();
     CHECK_EQ_U64(test, rows_read(), 1);
     CHECK_EQ_U64(test, lives_read, 3);
     CHECK_EQ_U64(test, timelife_text(lives[0].host).len, 0);
