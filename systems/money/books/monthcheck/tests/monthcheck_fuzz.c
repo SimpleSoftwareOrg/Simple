@@ -68,7 +68,7 @@ static void fold_rejected(uint16_t kind, const uint8_t subject[BOOKS_SUBJECT_BYT
     notify_rejected rejected = {.notification = 1, .kind = kind, .reason = reason, .reserved = 0};
     memcpy(rejected.subject, subject, BOOKS_SUBJECT_BYTES);
     (void)world_fold(WORLD_TO_MINE, MONTHCHECK_SLOT_NOTIFY_REJECTED, &rejected, sizeof rejected);
-    if (model_rejected(&model, kind, subject)) full_list_rejected(&model.full_until_s, reason, world_time_us());
+    if (monthcheck_model_rejected(&model, kind, subject)) full_list_rejected(&model.full_until_s, reason, world_time_us());
 }
 
 static void fold_answer(uint8_t pick, uint16_t kind, const uint8_t subject[BOOKS_SUBJECT_BYTES]) {
