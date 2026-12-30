@@ -17,7 +17,7 @@ supplier.
 | Tool | Answer |
 |---|---|
 | `get_restock_cost` | per night, per stock item: the drained amount, the article it is bought as (the first article of a supplier with that stock item and a unit that fits), its net pack price effective on or before the night, the cost net and with VAT; the night's total and the span's total |
-| `get_contribution` | per night: net income (gross ÷ 1.20, D9), staff pay, restock cost (net) and what remains, also per visitor (the night's entries); the span's totals |
+| `get_contribution` | per night: net income (gross ÷ 1.20, D9), staff pay, restock cost (net) and what remains, also per visitor (the night's entries); the span's totals; a night says when the staff book had no room for an event or a shift of it, so its staff pay may not be complete |
 | `get_restock_order` | per article of the supplier: the drained amount over the span in whole packs rounded up, and the cost at its latest net pack price |
 
 A product without a recipe that an article in pieces names drains itself (F526), so it is a stock item here like any other: 30 bottles
@@ -35,7 +35,7 @@ The drained amounts are the recipes' as they were when the night was last sent (
 | File | Pins |
 |---|---|
 | `tests/supply_report_restock_test.c` | one night costed at its prices; each night at the price effective on it; a night without sales; items without an article or too large; an article of another unit; older and incomplete nights noted; the span checked; other tools and broken calls |
-| `tests/supply_report_contribution_test.c` | a night's net income less staff and restock; a span and its totals; removed events and uncosted items; an empty night and span; a night older than the kept nights |
+| `tests/supply_report_contribution_test.c` | a night's net income less staff and restock; staff without room in the book; a span and its totals; removed events and uncosted items; an empty night and span; a night older than the kept nights |
 | `tests/supply_report_order_test.c` | whole packs covering the drained amount; an unpriced article; only the first article of a stock item ordered; a supplier with nothing drained; the largest order when all its prices left; the supplier and span checked |
 | `tests/supply_report_fuzz.c` | random books, nights and calls: every call gets one reply with text, and the same call answers the same |
 

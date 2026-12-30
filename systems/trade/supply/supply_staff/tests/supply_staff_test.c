@@ -9,7 +9,7 @@ static void t_the_module_is_pinned(ctest_t *test) {
     const ev_selector *selector = &supply_staff_module.selectors[0];
     CHECK_EQ_STR(test, supply_staff_module.name, "supply.staff");
     CHECK_EQ_STR(test, selector->name, "supply.staff");
-    CHECK_EQ_U64(test, supply_staff_module.state_bytes, 229392);
+    CHECK_EQ_U64(test, supply_staff_module.state_bytes, 233960);
     CHECK_EQ_U64(test, selector->fold_count, 5);
     CHECK_EQ_U64(test, selector->folds[0].kind, TRADE_FOREIGN_STAFF_SHIFTS_ROW_SET);
     CHECK_EQ_U64(test, selector->folds[4].kind, TRADE_FOREIGN_CALENDAR_EVENT_REMOVED);
@@ -123,6 +123,30 @@ static void t_a_tie_goes_to_the_later_delivery(ctest_t *test) {
     CHECK_EQ_I64(test, supply_staff_pay_on(staff_kit_book(), NIGHT).cents, 200);
 }
 
+static void t_a_night_without_room_for_its_staff_says_so(ctest_t *test) {
+    staff_kit_reset();
+    staff_kit_event(1, NIGHT);
+    staff_kit_book()->row_count = SUPPLY_STAFF_ROWS;
+    CHECK(test, !supply_staff_pay_on(staff_kit_book(), NIGHT).missed);
+    staff_kit_shift_set(&(staff_kit_shift){.event = 1, .position = 1, .slot = 1, .pay_cents = 100});
+    CHECK(test, supply_staff_pay_on(staff_kit_book(), NIGHT).missed);
+    staff_kit_book()->event_count = SUPPLY_STAFF_EVENTS;
+    staff_kit_event(2, NEXT);
+    CHECK(test, supply_staff_pay_on(staff_kit_book(), NEXT).missed);
+    CHECK(test, !supply_staff_pay_on(staff_kit_book(), NEXT + 1).missed && !supply_staff_pay_on(staff_kit_book(), NIGHT - 1).missed);
+    CHECK(test, !supply_staff_pay_on(staff_kit_book(), 0).missed && !supply_staff_pay_on(staff_kit_book(), INT32_MAX).missed);
+}
+
+static void t_a_known_event_in_a_full_book_is_not_missed(ctest_t *test) {
+    staff_kit_reset();
+    staff_kit_time(100);
+    staff_kit_event(1, NIGHT);
+    staff_kit_book()->event_count = SUPPLY_STAFF_EVENTS;
+    staff_kit_time(50);
+    staff_kit_event(1, NEXT);
+    CHECK(test, !supply_staff_pay_on(staff_kit_book(), NIGHT).missed && !supply_staff_pay_on(staff_kit_book(), NEXT).missed);
+}
+
 CTEST_SUITE("supply_staff", {"the_module_is_pinned", t_the_module_is_pinned},
             {"shift_pay_adds_up_per_event_night", t_shift_pay_adds_up_per_event_night},
             {"a_row_set_again_replaces_and_a_drop_pays_nothing", t_a_row_set_again_replaces_and_a_drop_pays_nothing},
@@ -131,4 +155,6 @@ CTEST_SUITE("supply_staff", {"the_module_is_pinned", t_the_module_is_pinned},
             {"a_tie_goes_to_the_later_delivery", t_a_tie_goes_to_the_later_delivery},
             {"rows_before_their_event_count_once_it_is_placed", t_rows_before_their_event_count_once_it_is_placed},
             {"a_removed_event_pays_nothing_until_set_again", t_a_removed_event_pays_nothing_until_set_again},
+            {"a_night_without_room_for_its_staff_says_so", t_a_night_without_room_for_its_staff_says_so},
+            {"a_known_event_in_a_full_book_is_not_missed", t_a_known_event_in_a_full_book_is_not_missed},
             {"rows_without_a_place_and_rows_past_the_caps_are_counted", t_rows_without_a_place_and_rows_past_the_caps_are_counted})

@@ -21,6 +21,7 @@ c_library(
     headers = ["tests/supply_staff_kit.h"],
     deps = ["//lib/fmt/eutime:eutime"],
     exported_deps = [":supply_staff"],
+    visibility = ["//systems/trade/supply/..."],
 )
 
 c_test(
