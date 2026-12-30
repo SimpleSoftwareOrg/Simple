@@ -51,10 +51,13 @@ void model_keep(model_item *item, const model_candidate *found, uint32_t *seen) 
         item->count++;
     }
     (*seen)++;
+    item->more = *seen > MODEL_KEPT ? *seen - MODEL_KEPT : 0;
 }
 
 bool rules_model_find(const model_world *world, model_item *item) {
     item->count = 0;
+    item->more = 0;
+    item->unsearched = 0;
     if (item->source == BOOKS_FROM_CASH) return model_cash_rules(world, item);
     return model_bank_rules(world, item) || model_document_rules(world, item);
 }

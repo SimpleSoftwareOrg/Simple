@@ -32,7 +32,8 @@ with only `call` and `outcome` set. The view builds the text of the old `booktoo
 the outgoing cash entries by (night, entry); for any other source the bank lines by (booked day, account, statement,
 seq, place). Settled money is skipped: voided, or fully allocated in `books.matches` with no unbalanced match.
 `rules_find` fills up to four candidates; the first rule that finds any wins (bank R1 to R4, then R5 to R7; cash R8,
-then R9). `rules_to_apply` is the first certain candidate of an applicable rule (R1 not in transit, R2 to R5, R8, R9
+then R9). `more` counts the candidates past the fourth, `unsearched` the open invoices of the line's IBAN that the search for a
+sum (R6) left out; both are for the text only, `certain` follows all candidates found, shown or not. `rules_to_apply` is the first certain candidate of an applicable rule (R1 not in transit, R2 to R5, R8, R9
 count difference only).
 
 | Rule | Item | Candidates | Certain |

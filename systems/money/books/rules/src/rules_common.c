@@ -60,6 +60,7 @@ void rules_keep(rules_item *item, const rules_candidate *found, uint32_t *seen) 
         item->count++;
     }
     if (*seen < UINT32_MAX) (*seen)++;
+    if (*seen > RULES_CANDIDATES_MAX && item->more < UINT32_MAX) item->more++;
 }
 
 void rules_settle_certainty(rules_item *item, uint32_t seen) {
