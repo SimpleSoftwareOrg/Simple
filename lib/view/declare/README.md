@@ -16,6 +16,13 @@ library's writer, and `endpoints.table` reads that tail with this library's read
 | `DECLARE_SERVER` 4 | `declare_server` | name, version, instructions, service_email, service_name | `has_directory` | Front's table (row 0 only) |
 | `DECLARE_ENDPOINT` 5 | `declare_endpoint` | path | `order`, `verbs`, `serve` | Front's table |
 
+`declare_server.service_tools` (`service_tool_count` names), `desk_tools` (`desk_tool_count`) and `inbox_tools`
+(`inbox_tool_count`) are the fields that are not on the wire: the tools each service identity (2 reader, 4 desk worker,
+5 inbox worker) may call. `declare_service_may_as(table, caller, tool)` is true only for a name listed in that caller's
+table, byte for byte (no table, no row, no list, unknown caller or no name: false); `declare_service_may(table, tool)`
+checks the reader's list. `mcpserve` reads them from Front's own table, so the running build decides, never a stored
+row.
+
 A row's index in its array is its `row`; a tool's index is its `call_ticket.tool`. Tables only grow; a retired
 row keeps its index with an empty name. A `NULL` string is written as an empty one. Annotations are
 `DECLARE_READ_ONLY` 1, `DECLARE_DESTRUCTIVE` 2, `DECLARE_IDEMPOTENT` 4, the values of `MCP_TOOL_*`.

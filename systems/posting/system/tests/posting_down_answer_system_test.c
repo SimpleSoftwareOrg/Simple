@@ -6,7 +6,7 @@ enum { DOWN_BOT = 1, DOWN_PHOTO = 5, DOWN_TURNS = 14, DOWN_TURN_S = 400, DOWN_BR
 
 static const char DOWN_QUOTA[] = "{\"data\":[{\"quota_usage\":0,\"config\":{\"quota_total\":100}}]}";
 static const char DOWN_CONTAINER[] = "{\"id\":\"17900000000000001\"}";
-static const char DOWN_LOST[] = "the channel's answer was lost; the post may be online";
+static const char DOWN_LOST[] = "the channel gave no clear answer; the post may be online";
 
 static const char *const down_photo_answers[] = {
     "{\"error\":{\"message\":\"Error validating access token\",\"code\":190}}",

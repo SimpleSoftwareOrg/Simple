@@ -150,7 +150,7 @@ static const char *const PLAIN_WORDS[APPROVAL_WORDS_WHYS] = {
                                        " change that event in the calendar: then it is taken in.",
     [POSTING_APPROVAL_EVENT_UNKNOWN] = "posting does not hold this event; it may have been removed, or there was no room for it"
                                        " (it holds 128).",
-    [POSTING_APPROVAL_UNCLEAR] = "this post may already be online, because the channel's answer was lost.",
+    [POSTING_APPROVAL_UNCLEAR] = "this post may already be online, because the channel gave no clear answer.",
     [POSTING_APPROVAL_EVENT_BEGUN] = "the event has begun, so the post is not sent a second time.",
     [POSTING_APPROVAL_NO_NUMBER] = "Simple cannot change the post that is online, because its number is not known.",
     [POSTING_APPROVAL_NO_TEXT] = "the text of this post is empty.",

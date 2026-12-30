@@ -83,6 +83,24 @@ static void t_enforce_ok_other_service_is_refused(ctest_t *test) {
     expect_refused(test, enforce(KIT_OK, KIT_IDENTITY_OTHER, NULL), CALLER_ADMIT_REFUSED, kit_other_service);
 }
 
+static void t_enforce_ok_desk_and_inbox_are_services(ctest_t *test) {
+    for (uint8_t identity = HTTP_IDENTITY_DESK; identity <= HTTP_IDENTITY_INBOX; identity++) {
+        caller_admission admission = enforce(KIT_OK, identity, NULL);
+        CHECK_EQ_U64(test, admission.kind, CALLER_ADMIT_SERVICE);
+        CHECK_EQ_U64(test, admission.reader, 1);
+        CHECK_EQ_MEM(test, admission.email.ptr, admission.email.len, kit_service_email, strlen(kit_service_email));
+        CHECK_EQ_U64(test, admission.refusal.len, 0);
+    }
+}
+
+static void t_enforce_ok_desk_and_inbox_without_service_email_refused(ctest_t *test) {
+    caller_parts parts = kit_parts(NULL, NULL);
+    for (uint8_t identity = HTTP_IDENTITY_DESK; identity <= HTTP_IDENTITY_INBOX; identity++) {
+        caller_check check = kit_check(KIT_MODE_ENFORCE, KIT_OK, identity);
+        expect_refused(test, caller_admit(&check, &parts, caller_kit_text("")), CALLER_ADMIT_REFUSED, kit_other_service);
+    }
+}
+
 static void t_enforce_ok_without_identity_is_refused(ctest_t *test) {
     expect_refused(test, enforce(KIT_OK, KIT_IDENTITY_NONE, kit_person_email), CALLER_ADMIT_REFUSED, kit_no_email);
 }
@@ -150,6 +168,8 @@ static void t_log_ok_admits_the_verified_email(ctest_t *test) {
 static void t_log_ok_service_is_no_caller(ctest_t *test) {
     expect_refused(test, logged(KIT_OK, KIT_IDENTITY_READER, NULL, NULL), CALLER_ADMIT_NONE, kit_no_caller);
     expect_refused(test, logged(KIT_OK, KIT_IDENTITY_OTHER, NULL, NULL), CALLER_ADMIT_NONE, kit_no_caller);
+    expect_refused(test, logged(KIT_OK, HTTP_IDENTITY_DESK, NULL, NULL), CALLER_ADMIT_NONE, kit_no_caller);
+    expect_refused(test, logged(KIT_OK, HTTP_IDENTITY_INBOX, NULL, NULL), CALLER_ADMIT_NONE, kit_no_caller);
 }
 
 static void t_log_without_claim_is_no_caller(ctest_t *test) {
@@ -187,6 +207,9 @@ CTEST_SUITE("caller_admit", {"no_check_is_no_caller", t_no_check_is_no_caller},
             {"enforce_ok_reader_is_the_service", t_enforce_ok_reader_is_the_service},
             {"enforce_ok_reader_without_service_email_is_refused", t_enforce_ok_reader_without_service_email_is_refused},
             {"enforce_ok_other_service_is_refused", t_enforce_ok_other_service_is_refused},
+            {"enforce_ok_desk_and_inbox_are_services", t_enforce_ok_desk_and_inbox_are_services},
+            {"enforce_ok_desk_and_inbox_without_service_email_refused",
+             t_enforce_ok_desk_and_inbox_without_service_email_refused},
             {"enforce_ok_without_identity_is_refused", t_enforce_ok_without_identity_is_refused},
             {"enforce_ok_empty_email_is_refused", t_enforce_ok_empty_email_is_refused},
             {"enforce_email_of_254_bytes_passes_and_255_is_refused", t_enforce_email_of_254_bytes_passes_and_255_is_refused},

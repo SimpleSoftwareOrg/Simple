@@ -7,13 +7,15 @@
 #   tests, fuzz  a run of a selection: SECONDS/MOST, the time a job shall take by the clock and the most jobs (plan.sh, fuzz-cut.sh)
 #   from, many   the places FROM to FROM + MANY - 1 (rb-legs-<place>) belong to this event
 #   step         a run takes its places one after the other from its run number times STEP
+#   lent         FROM/MANY/KEEP: when its own places are held, a run also takes free ones of these, as long as KEEP of them stay free (places.sh)
 set -euo pipefail
 [ $# = 1 ] || [ $# = 2 ] || { echo "usage: .github/ci/width.sh EVENT [SWITCH]" >&2; exit 2; }
 case "$1 ${2:-}" in
-  #                              shards smokes tests fuzz    from many step
-  "merge_group on" | "push on") set -- 3,7 12 240/16 240/7   0 41 25 ;;
-  *" on")                       set -- 3,5 8 240/10 240/7   41 22 13 ;;
-  "merge_group "* | "push "*)   set -- 3,7 8 240/12 240/6    0 27 17 ;;
-  *)                            set -- 3,5 8 240/14 240/7   27 36 23 ;;
+  #                              shards smokes tests fuzz    from many step lent
+  "merge_group on" | "push on") set -- 3,7 12 240/16 240/7   0 41 25 '' ;;
+  "pull_request on")            set -- 3,5 8 240/10 240/7   41 22 13 0/41/20 ;;
+  *" on")                       set -- 3,5 8 240/10 240/7   41 22 13 '' ;;
+  "merge_group "* | "push "*)   set -- 3,7 8 240/12 240/6    0 27 17 '' ;;
+  *)                            set -- 3,5 8 240/14 240/7   27 36 23 '' ;;
 esac
-printf 'shards=%s\nsmokes=%s\ntests=%s\nfuzz=%s\nfrom=%s\nmany=%s\nstep=%s\n' "$@"
+printf 'shards=%s\nsmokes=%s\ntests=%s\nfuzz=%s\nfrom=%s\nmany=%s\nstep=%s\nlent=%s\n' "$@"

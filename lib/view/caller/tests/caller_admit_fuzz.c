@@ -67,7 +67,7 @@ static caller_check check_of(const uint8_t *data) {
     if (data[6] % 4u < 2u) check.verdict %= FUZZ_VERDICTS;
     if (data[7] % 4u < 2u) check.verdict_class = check.verdict < FUZZ_VERDICTS ? fuzz_classes[check.verdict] : 1;
     if (data[6] % 8u < 4u) check.mode %= 3u;
-    if (data[7] % 8u < 4u) check.identity %= 4u;
+    if (data[7] % 8u < 4u) check.identity %= 6u;
     return check;
 }
 
@@ -80,7 +80,9 @@ static void check_enforced_pass(const caller_check *check, const caller_parts *p
                                 caller_admission admission) {
     require(check->verdict == 0);
     if (admission.kind == CALLER_ADMIT_SERVICE) {
-        require(check->identity == 2 && same_span(admission.email, service) && usable(service));
+        bool is_service = check->identity == 2 || check->identity == HTTP_IDENTITY_DESK ||
+                          check->identity == HTTP_IDENTITY_INBOX;
+        require(is_service && same_span(admission.email, service) && usable(service));
         require(admission.reader == 1);
         return;
     }
