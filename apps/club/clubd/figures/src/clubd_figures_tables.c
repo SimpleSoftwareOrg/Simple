@@ -1,9 +1,11 @@
 #include "apps/club/clubd/figures/src/clubd_figures_internal.h"
 #include "lib/base/core/narrow.h"
 
+enum { PERCENT_WHOLE = 100 };
+
 static const int64_t MICROS = 1000000;
 
-static uint32_t percent_of(const watchrules_table *table) { return table->percent.known ? core_at_most_u32((uint64_t)table->percent.value, 100) : 0; }
+static uint32_t percent_of(const watchrules_table *table) { return table->percent.known ? core_at_most_u32((uint64_t)table->percent.value, PERCENT_WHOLE) : 0; }
 
 static void keep_table(clubd_figures *held, const clubd_watch_rooms *rooms, uint32_t place) {
     system_card_table *rows = held->facts.tables;
