@@ -57,7 +57,7 @@ static bool step_rejected(void) {
     memset(&rejected, 0, sizeof rejected);
     rejected.kind = VIVA_NOTIFY_ADAPTER_FAILING;
     rejected.reason = 1;
-    viva_sync_failing_subject(bench_night(BENCH_EVENING), rejected.subject);
+    viva_sync_failing_subject(viva_sync_bench_night(BENCH_EVENING), rejected.subject);
     return step_seen(OUTSIDE_FOREIGN_NOTIFY_REJECTED, &rejected, sizeof rejected);
 }
 
@@ -75,7 +75,7 @@ static void t_a_tick_posts_one_wake_of_the_need_from_its_second(ctest_t *test) {
 }
 
 static void t_a_call_in_flight_posts_the_give_up_count(ctest_t *test) {
-    CHECK(test, viva_sync_bench_reset() && bench_call(VIVA_OP_SALES));
+    CHECK(test, viva_sync_bench_reset() && viva_sync_bench_call(VIVA_OP_SALES));
     CHECK_EQ_U64(test, state()->left_s[VIVA_SYNC_COUNT_CALL], CALL_S);
     CHECK(test, step_tick(AT_S, 1));
     CHECK_EQ_U64(test, seen.after_s, CALL_S - 1u);
@@ -84,7 +84,7 @@ static void t_a_call_in_flight_posts_the_give_up_count(ctest_t *test) {
 
 static void t_a_failed_answer_waits_its_retry_count_from_the_next_tick(ctest_t *test) {
     outcall_done answer;
-    CHECK(test, viva_sync_bench_reset() && bench_call(VIVA_OP_SALES) && viva_sync_bench_quiet() && bench_edit(no_wake));
+    CHECK(test, viva_sync_bench_reset() && viva_sync_bench_call(VIVA_OP_SALES) && viva_sync_bench_quiet() && bench_edit(no_wake));
     answer = bench_outcall_done(OUTCALL_OUTCOME_UNREACHABLE, NULL);
     CHECK(test, step_seen(VIVA_OUTCALL_DONE, &answer, sizeof answer));
     CHECK_EQ_U64(test, state()->left_s[VIVA_SYNC_COUNT_RETRY], VIVA_SYNC_RETRY_BASE_S);
@@ -154,7 +154,7 @@ static void t_own_wakes_fold_to_the_least_and_a_tick_clears_them(ctest_t *test) 
 
 static void t_the_need_is_the_tick_handlers_next_act(ctest_t *test) {
     clockwake_need need;
-    CHECK(test, viva_sync_bench_reset() && bench_call(VIVA_OP_SALES));
+    CHECK(test, viva_sync_bench_reset() && viva_sync_bench_call(VIVA_OP_SALES));
     need = viva_sync_need(state(), viva_sync_bench_money(), viva_sync_bench_venue(), (int64_t)BENCH_EVENING * MICROS);
     CHECK_EQ_U64(test, need.seconds, CALL_S);
     CHECK(test, !need.data_time);

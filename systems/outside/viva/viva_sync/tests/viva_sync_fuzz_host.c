@@ -136,7 +136,7 @@ static void split_wakes(void) {
     output_count = kept;
 }
 
-uint32_t fuzz_wakes(clock_wake *first) {
+uint32_t viva_sync_fuzz_wakes(clock_wake *first) {
     if (wake_count > 0) *first = wakes[0];
     return wake_count;
 }
