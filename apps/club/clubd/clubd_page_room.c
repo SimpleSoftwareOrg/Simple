@@ -107,12 +107,11 @@ static bool room_missing(char *problem, uint32_t capacity) {
 bool clubd_page_room_check(void *room, char *problem, uint32_t capacity) {
     clubd_page_room *held = room;
     if (held == NULL) return room_missing(problem, capacity);
-    clubd_pages *pages = &held->screens.pages;
-    const char *const *off = pages->closed;
-    const uint32_t off_count = pages->closed_count;
+    const char *const *off = held->screens.pages.closed;
+    const uint32_t off_count = held->screens.pages.closed_count;
     const clubd_screens_room *screens = clubd_screens_open(&held->screens, sizeof held->screens);
     const bool fits = screens != NULL && clubd_blocks_check_in(&held->screens, SIZE_MAX, problem, capacity);
-    clubd_pages_close(pages, off, off_count);
+    clubd_pages_close(&held->screens.pages, off, off_count);
     return fits;
 }
 

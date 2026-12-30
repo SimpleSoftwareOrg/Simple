@@ -30,11 +30,3 @@ core_str_t clubd_screens_unfit(size_t room) {
 core_str_t clubd_screens_stand(screenshelf *shelf) {
     return clubd_screens_stand_in(clubd_screens_held(), shelf);
 }
-
-const clubd_pages *clubd_pages_live(const screenbook_book *book) {
-    return clubd_pages_live_in(clubd_screens_held(), book);
-}
-
-void clubd_pages_live_close(const char *const *names, uint32_t count) {
-    clubd_pages_close(&clubd_screens_held()->pages, names, count);
-}

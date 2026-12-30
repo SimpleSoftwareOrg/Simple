@@ -36,6 +36,7 @@ struct clubd_plan_desk {
     const char *closed[CLUBD_PLAN_CLOSED];
     clubd_plan_now now;
     char back[CLUBD_PLAN_BACK_BYTES];
+    clubd_pages tried;
     bool off_costs;
 };
 

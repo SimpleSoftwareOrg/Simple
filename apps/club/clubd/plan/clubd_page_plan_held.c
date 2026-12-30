@@ -22,6 +22,14 @@ const pageaddress_row *clubd_plan_row(const char *page) {
     return clubd_plan_row_in(clubd_plan_held(), page);
 }
 
+void clubd_plan_look(const clubd_try *tried) {
+    clubd_plan_look_in(clubd_plan_held(), tried);
+}
+
+void clubd_plan_looked(void) {
+    clubd_plan_looked_in(clubd_plan_held());
+}
+
 void clubd_plan_off_set(uint64_t off_bits) {
     clubd_plan_off_set_in(clubd_plan_held(), off_bits);
 }
