@@ -8,8 +8,6 @@
 1	6	parameter-count	//lib/base/ports:ports_compile_test	lib/base/ports/tests/ports_compile_test.c	k_read_at	{"limit":4}
 1	5	parameter-count	//lib/base/ports:ports_compile_test	lib/base/ports/tests/ports_compile_test.c	k_replace	{"limit":4}
 1	6	parameter-count	//lib/base/ports:ports_compile_test	lib/base/ports/tests/ports_compile_test.c	o_tstart	{"limit":4}
-1	5	parameter-count	//lib/fmt/hmac:hmac	lib/fmt/hmac/src/hmac.c	hmac_sha256	{"limit":4}
-1	6	parameter-count	//lib/fmt/hmac:hmac	lib/fmt/hmac/src/hmac.c	hmac_sha256_verify	{"limit":4}
 1	6	parameter-count	//lib/io/osal:osal	lib/io/osal/src/osal.c	op_thread_start	{"limit":4}
 1	6	parameter-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/ops_at.c	posix_fs_op_read_at	{"limit":4}
 1	6	parameter-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/posix_fs.c	op_list	{"limit":4}
@@ -20,12 +18,6 @@
 1	5	parameter-count	//lib/sim/simfs:simfs	lib/sim/simfs/src/simfs.c	kfs_read_all	{"limit":4}
 1	6	parameter-count	//lib/sim/simfs:simfs	lib/sim/simfs/src/simfs.c	kfs_read_at	{"limit":4}
 1	5	parameter-count	//lib/sim/simfs:simfs	lib/sim/simfs/src/simfs.c	kfs_replace	{"limit":4}
-1	0	plain-char-arithmetic	//systems/money/pos/view_categories:model	systems/money/pos/view_categories/tests/view_categories_model.c		{}
-1	0	plain-char-arithmetic	//systems/money/pos/view_products:model	systems/money/pos/view_products/tests/view_products_model.c		{}
-1	0	plain-char-arithmetic	//systems/outside/d1/d1_request:fuzzkit	systems/outside/d1/d1_request/tests/d1_request_model_push.c		{}
-1	0	plain-char-arithmetic	//systems/venue/calendar/calendar_view:model	systems/venue/calendar/calendar_view/tests/calendar_view_model.c		{}
-1	0	plain-char-arithmetic	//systems/venue/staff/view_records:model	systems/venue/staff/view_records/tests/view_records_model.c		{}
-1	0	plain-char-arithmetic	//systems/venue/staff/view_report:fuzz_kit	systems/venue/staff/view_report/tests/view_report_fuzz_check.c		{}
 1	0	plain-integer-type	//lib/drv/blobs:blobs	gate/third_party/mbedtls/gate_mbedtls_config.h	mbedtls_gate_time_unset	{"type":"long","where":"return"}
 1	0	plain-integer-type	//lib/drv/blobs:blobs_kit	gate/third_party/mbedtls/gate_mbedtls_config.h	mbedtls_gate_time_unset	{"type":"long","where":"return"}
 1	0	plain-integer-type	//lib/fmt/hmac:hmac	gate/third_party/mbedtls/gate_mbedtls_config.h	mbedtls_gate_time_unset	{"type":"long","where":"return"}
@@ -47,11 +39,6 @@
 1	0	pointer-cast	//lib/drv/secrets:secrets	lib/drv/secrets/src/secrets_taken.c		{"cast":"pointer-to-integer","source":"const secrets *","target":"unsigned long"}
 1	0	pointer-cast	//lib/drv/secrets:secrets_kit	lib/drv/secrets/tests/secrets_kit.c		{"cast":"pointer-to-integer","source":"const char *","target":"unsigned long"}
 1	0	pointer-cast	//lib/drv/secrets:secrets_kit	lib/drv/secrets/tests/secrets_kit.c		{"cast":"pointer-to-integer","source":"secrets *","target":"unsigned long"}
-1	0	pointer-cast	//lib/edge/access:access	lib/edge/access/src/access_frame.c		{"cast":"byte-to-object","source":"void *","target":"edgetoken_result_t *"}
-1	0	pointer-cast	//lib/edge/access:access	lib/edge/access/src/access_frame.c		{"cast":"byte-to-object","source":"void *","target":"httpsrv_req_t *"}
-1	0	pointer-cast	//lib/edge/access:access	lib/edge/access/src/access_frame.c		{"cast":"pointer-to-integer","source":"unsigned char *","target":"unsigned long"}
-1	0	pointer-cast	//lib/fmt/keyset:keyset	lib/fmt/keyset/src/keyset_doc.c		{"cast":"byte-to-object","source":"void *","target":"rs256_key_t *"}
-1	0	pointer-cast	//lib/fmt/keyset:keyset	lib/fmt/keyset/src/keyset_doc.c		{"cast":"pointer-to-integer","source":"uint8_t *","target":"unsigned long"}
 2	0	pointer-cast	//lib/io/httpsx:httpsx	lib/io/httpsx/src/httpsx.c		{"cast":"unrelated-object","source":"httpsx_t *","target":"httpsx_obj_t *"}
 3	0	pointer-cast	//lib/io/osal:osal	lib/io/osal/src/osal.c		{"cast":"integer-to-pointer","source":"unsigned long","target":"void *"}
 2	0	pointer-cast	//lib/io/osal:osal	lib/io/osal/src/osal.c		{"cast":"pointer-to-integer","source":"void *","target":"unsigned long"}
@@ -63,11 +50,6 @@
 1	0	pointer-cast	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/pnet.c		{"cast":"unrelated-object","source":"tls_stream_tctx_t *","target":"pnet_t *"}
 1	0	pointer-cast	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c		{"cast":"unrelated-object","source":"const tls_stream_t *","target":"const tls_obj_t *"}
 2	0	pointer-cast	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c		{"cast":"unrelated-object","source":"tls_stream_t *","target":"tls_obj_t *"}
-1	0	pointer-cast	//lib/mod/mcpserve:pair	lib/mod/mcpserve/tests/mcpserve_pair.c		{"cast":"integer-to-pointer","source":"unsigned long","target":"declare_table *"}
-1	0	pointer-cast	//lib/mod/mcpserve:pair	lib/mod/mcpserve/tests/mcpserve_pair.c		{"cast":"integer-to-pointer","source":"unsigned long","target":"endpoints_state *"}
-2	0	pointer-cast	//lib/mod/mcpserve:pair	lib/mod/mcpserve/tests/mcpserve_pair.c		{"cast":"pointer-to-integer","source":"const void *","target":"unsigned long"}
-1	0	pointer-cast	//lib/mod/signin/fetch:fetch	lib/mod/signin/fetch/src/signin_fetch_answer.c		{"cast":"byte-to-object","source":"const void *","target":"const keyset_session_t *"}
-1	0	pointer-cast	//lib/mod/signin/fetch:fetch	lib/mod/signin/fetch/src/signin_fetch_wire.c		{"cast":"byte-to-object","source":"void *","target":"keyset_session_t *"}
 1	0	pointer-cast	//lib/rt/evhost:evhost	lib/rt/evhost/src/evhost_config.c		{"cast":"pointer-to-integer","source":"const void *","target":"unsigned long"}
 1	0	pointer-cast	//lib/rt/evhost:host_kit	lib/rt/evhost/tests/pair_modules.c		{"cast":"integer-to-pointer","source":"unsigned long","target":"unsigned char *"}
 1	0	pointer-cast	//lib/rt/evhost:host_kit	lib/rt/evhost/tests/pair_modules.c		{"cast":"pointer-to-integer","source":"const unsigned char *","target":"unsigned long"}
@@ -85,9 +67,9 @@
 1	0	pointer-cast	//lib/rt/evstep:lab	lib/rt/evstep/tests/lab_acts.c		{"cast":"pointer-to-integer","source":"const unsigned char *","target":"unsigned long"}
 1	0	pointer-cast	//lib/rt/evstep:lab	lib/rt/evstep/tests/lab_acts.c		{"cast":"pointer-to-integer","source":"const void *","target":"unsigned long"}
 1	0	pointer-cast	//lib/rt/evstep:lab	lib/rt/evstep/tests/lab_cheats.c		{"cast":"integer-to-pointer","source":"unsigned long","target":"ev_view *"}
-4	0	pointer-cast	//lib/rt/evstep:lab	lib/rt/evstep/tests/lab_cheats.c		{"cast":"integer-to-pointer","source":"unsigned long","target":"unsigned char *"}
+1	0	pointer-cast	//lib/rt/evstep:lab	lib/rt/evstep/tests/lab_cheats.c		{"cast":"integer-to-pointer","source":"unsigned long","target":"unsigned char *"}
 1	0	pointer-cast	//lib/rt/evstep:lab	lib/rt/evstep/tests/lab_cheats.c		{"cast":"pointer-to-integer","source":"const ev_view *","target":"unsigned long"}
-4	0	pointer-cast	//lib/rt/evstep:lab	lib/rt/evstep/tests/lab_cheats.c		{"cast":"pointer-to-integer","source":"const unsigned char *","target":"unsigned long"}
+1	0	pointer-cast	//lib/rt/evstep:lab	lib/rt/evstep/tests/lab_cheats.c		{"cast":"pointer-to-integer","source":"const unsigned char *","target":"unsigned long"}
 1	0	pointer-cast	//lib/rt/evstep:lab	lib/rt/evstep/tests/lab_more.c		{"cast":"integer-to-pointer","source":"unsigned long","target":"unsigned char *"}
 1	0	pointer-cast	//lib/rt/evstep:lab	lib/rt/evstep/tests/lab_more.c		{"cast":"pointer-to-integer","source":"const unsigned char *","target":"unsigned long"}
 1	0	pointer-cast	//lib/rt/evstep:lab	lib/rt/evstep/tests/lab_script.c		{"cast":"integer-to-pointer","source":"unsigned long","target":"probe_seen *"}
@@ -100,32 +82,4 @@
 1	0	pointer-cast	//lib/rt/evtest:evtest	lib/rt/evtest/src/evtest_open.c		{"cast":"pointer-to-integer","source":"const void *","target":"unsigned long"}
 1	0	pointer-cast	//lib/rt/rawfile:rawfile	lib/rt/rawfile/src/rawfile_bytes.c		{"cast":"pointer-to-integer","source":"const void *","target":"unsigned long"}
 1	0	pointer-cast	//lib/sim/simfs:simfs	lib/sim/simfs/src/simfs.c		{"cast":"pointer-to-integer","source":"void *","target":"unsigned long"}
-1	0	reserved-identifier	//lib/rt/evtest:rest	lib/rt/evtest/tests/rest_catalog.c	tower_foreign_catalog	{}
-1	0	reserved-identifier	//lib/rt/evtest:rest	lib/rt/evtest/tests/rest_catalog.c	tower_rest_catalog	{}
-1	0	reserved-identifier	//systems/demo_tally/counts/counts_members:bench	systems/demo_tally/counts/counts_members/tests/members_bench.c	members_bench_admit	{}
-1	0	reserved-identifier	//systems/demo_tally/counts/counts_members:bench	systems/demo_tally/counts/counts_members/tests/members_bench.c	members_bench_ask	{}
-1	0	reserved-identifier	//systems/demo_tally/counts/counts_members:bench	systems/demo_tally/counts/counts_members/tests/members_bench.c	members_bench_ask_bytes	{}
-1	0	reserved-identifier	//systems/demo_tally/counts/counts_members:bench	systems/demo_tally/counts/counts_members/tests/members_bench.c	members_bench_book_state	{}
-1	0	reserved-identifier	//systems/demo_tally/counts/counts_members:bench	systems/demo_tally/counts/counts_members/tests/members_bench.c	members_bench_conn	{}
-1	0	reserved-identifier	//systems/demo_tally/counts/counts_members:bench	systems/demo_tally/counts/counts_members/tests/members_bench.c	members_bench_fold_known	{}
-1	0	reserved-identifier	//systems/demo_tally/counts/counts_members:bench	systems/demo_tally/counts/counts_members/tests/members_bench.c	members_bench_is_known	{}
-1	0	reserved-identifier	//systems/demo_tally/counts/counts_members:bench	systems/demo_tally/counts/counts_members/tests/members_bench.c	members_bench_kit	{}
-1	0	reserved-identifier	//systems/demo_tally/counts/counts_members:bench	systems/demo_tally/counts/counts_members/tests/members_bench.c	members_bench_only_known	{}
-1	0	reserved-identifier	//systems/demo_tally/counts/counts_members:bench	systems/demo_tally/counts/counts_members/tests/members_bench.c	members_bench_only_refused	{}
-1	0	reserved-identifier	//systems/demo_tally/counts/counts_members:bench	systems/demo_tally/counts/counts_members/tests/members_bench.c	members_bench_open	{}
-1	0	reserved-identifier	//systems/demo_tally/counts/counts_members:bench	systems/demo_tally/counts/counts_members/tests/members_direct.c	members_bench_direct	{}
-2	0	unchecked-narrowing-cast	//lib/drv/https:https_fuzz_kit	lib/drv/https/tests/fuzz_net.c		{"cast":"to-enum","source":"unsigned char","target":"https_outcome"}
-1	0	unchecked-narrowing-cast	//lib/drv/root:root_kit	lib/drv/root/tests/fixture_run.c		{"cast":"to-enum","source":"unsigned int","target":"simfs_fault_kind_t"}
-1	0	unchecked-narrowing-cast	//lib/rt/evtest:evtest	lib/rt/evtest/src/evtest_need_state.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-1	0	unchecked-narrowing-cast	//systems/money/shared/money_sales_shared:money_sales_shared	systems/money/shared/money_sales_shared/src/money_sales_shared_tally.c		{"cast":"narrowing","source":"long","target":"unsigned int"}
-2	0	unchecked-narrowing-cast	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_lines.c		{"cast":"narrowing","source":"long","target":"short"}
-1	0	unchecked-narrowing-cast	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_shift.c		{"cast":"narrowing","source":"long","target":"short"}
-1	0	union-not-allowed	//apps/club/app:app	apps/club/app/club_host.c		{}
 1	0	union-not-allowed	//apps/demo/app:app	apps/demo/app/demo_served_host.c		{}
-1	0	union-not-allowed	//lib/drv/root:root	lib/io/httpsx/httpsx.h		{}
-2	0	union-not-allowed	//lib/fmt/jdom:jdom	lib/fmt/jdom/src/internal.h		{}
-1	0	union-not-allowed	//lib/io/httpsx:httpsx	lib/io/httpsx/httpsx.h		{}
-1	0	union-not-allowed	//lib/io/httpsx:httpsx	lib/io/tls_stream/tls_stream.h		{}
-1	0	union-not-allowed	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/tls_stream.h		{}
-1	0	union-not-allowed	//systems/money/books/monthend:model	systems/money/books/monthend/tests/monthend_fuzz.h		{}
-1	0	variadic-definition	//systems/money/money/view_cash_books:model	systems/money/money/view_cash_books/tests/view_cash_books_model.c	model_put	{"type":"unsigned_long ( char * , unsigned_long , char * , ... )"}
