@@ -78,6 +78,8 @@ bool reqtime_kit_start(timerow_kind kind) {
 
 bool reqtime_kit_subfolder(const char *name) { return mkdirat(reqtime_kit_folder.dir_fd, name, KIT_FOLDER_MODE) == 0; }
 
+bool reqtime_kit_unreadable(const char *name) { return symlinkat(name, reqtime_kit_folder.dir_fd, name) == 0; }
+
 static uint32_t list_entries(bool *listed) {
     uint32_t count = 0;
     bool more = false;

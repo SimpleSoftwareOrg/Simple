@@ -10,7 +10,7 @@
 #include "systems/outside/d1/d1_seen/d1_seen.h"
 #include "systems/outside/icash/icash_seen/icash_seen.h"
 #include "systems/outside/viva/viva_parse/viva_parse.h"
-#include "tools/fill/fill.h"
+#include "tools/fill/fill_tables.h"
 
 static const fill_table tables[] = {
     {"front", "endpoints.table", "menu.list_bytes", sizeof(endpoints_state), offsetof(endpoints_state, menu.list_bytes),

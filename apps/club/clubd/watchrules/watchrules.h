@@ -57,6 +57,7 @@ typedef struct watchrules_figures {
     watchrules_figure failed_four_hours;
     watchrules_figure grown_today;
     watchrules_figure grown_yesterday;
+    watchrules_figure grown_usual;
     watchrules_figure offline_ms;
     const watchrules_table *tables;
     size_t table_count;

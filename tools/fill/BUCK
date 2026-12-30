@@ -1,17 +1,17 @@
 load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
-    name = "fill",
+    name = "tables",
     srcs = [
-        "src/fill.c",
         "src/fill_house.c",
         "src/fill_money.c",
         "src/fill_others.c",
         "src/fill_posting.c",
+        "src/fill_tables.c",
         "src/fill_trade.c",
         "src/fill_venue.c",
     ],
-    headers = ["fill.h"],
+    headers = ["fill_tables.h"],
     deps = [
         "//lib/mod/endpoints/catalog:catalog",
         "//lib/mod/screenbook/catalog:book",
@@ -73,7 +73,15 @@ c_library(
         "//systems/venue/staff/labourwatch:labourwatch",
         "//systems/venue/staff/shifts:shifts",
     ],
+    visibility = ["//apps/club/clubd/..."],
+)
+
+c_library(
+    name = "fill",
+    srcs = ["src/fill.c"],
+    headers = ["fill.h"],
     exported_deps = [
+        ":tables",
         "//apps/club/clubd:status",
         "//lib/rt/evplan:evplan",
     ],
@@ -85,6 +93,7 @@ c_test(
     srcs = ["tests/fill_test.c"],
     deps = [
         ":fill",
+        ":tables",
         "//systems/house/cases/cases_keep:cases_keep",
         "//systems/posting/editorial/drafting_book:drafting_book",
         "//systems/venue/shared/venue_calendar:venue_calendar",

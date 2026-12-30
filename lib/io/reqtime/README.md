@@ -60,7 +60,8 @@ other, write to the same file. There is no `fsync`: a power cut loses the last r
 ## The sums
 
 `sums/` keeps the last 8 days in memory: for each day up to 320 names with count, failures, worst, the time in each class and 32 classes of
-length (two for each doubling, from 256 µs to 8.4 s), and for each of 48 hours the waits outside, the long turns, the requests and the failures.
+length (two for each doubling, from 256 µs to 8.4 s), and for each of 48 hours the waits outside, the long turns, the requests and the failures. A failure is a
+tool that said so, a status of 500 or more, and an answer that was cut or never came.
 `sums.life` says since when the program serves and how long it was offline before.
 
 **What people waited for** (`taps` of a day, `src/timesums_taps.c`): the taps told that day, how many failed, how many nobody waited for (`left`), how

@@ -54,16 +54,31 @@ static size_t txn_insert(const bank_wallet_txn **out, size_t count, size_t cap, 
     return grown(count, cap);
 }
 
+static bool txn_inside(const bank_wallet_txn *txn, const wallet_range *range) {
+    return txn->created_utc >= range->from_utc && txn->created_utc < range->to_utc;
+}
+
 size_t wallet_txns_between(const wallet_book *book, const wallet_range *range, const bank_wallet_txn **out, size_t cap) {
     uint32_t used;
     size_t count = 0;
     if (book == NULL || range == NULL || out == NULL || cap == 0) return 0;
     used = wallet_txns_used(book);
     for (uint32_t index = 0; index < used; index++) {
-        const bank_wallet_txn *txn = &book->txns[index];
-        if (txn->created_utc >= range->from_utc && txn->created_utc < range->to_utc) {
-            count = txn_insert(out, count, cap, txn);
-        }
+        if (txn_inside(&book->txns[index], range)) count = txn_insert(out, count, cap, &book->txns[index]);
     }
     return count;
+}
+
+wallet_tally wallet_txns_tally(const wallet_book *book, const wallet_range *range) {
+    wallet_tally tally = {.oldest_utc = 0, .count = 0};
+    uint32_t used;
+    if (book == NULL || range == NULL) return tally;
+    used = wallet_txns_used(book);
+    for (uint32_t index = 0; index < used; index++) {
+        const bank_wallet_txn *txn = &book->txns[index];
+        if (!txn_inside(txn, range)) continue;
+        if (tally.count == 0 || txn->created_utc < tally.oldest_utc) tally.oldest_utc = txn->created_utc;
+        tally.count++;
+    }
+    return tally;
 }
