@@ -30,7 +30,7 @@ uses no stock: it is no longer "sold without a recipe". The parts' unit is the s
 
 Fixed part, 32 bytes (`recipes_night_drained`): `night` i32 10,957..47,481 (days since 1970, 2000-01-01 to 2099-12-31),
 `count` u16 0..256 (the tail count), `flags` u8 0..1 (1 `RECIPES_DRAINED_PARTIAL`: the drain could not be computed and the
-tail is empty), `reserved` u8 zero, `gen` u32 and `settled_gen` u32 (the sender's change counts), `gross_cents` i64 (the
+tail is empty, or the night has the most products `mix.night_sold` carries and others may be missing), `reserved` u8 zero, `gen` u32 and `settled_gen` u32 (the sender's change counts), `gross_cents` i64 (the
 night's sales), `entries_milli` i64 (the quantity of the products in the menu category "Вход", times 1,000). Tail: `count`
 records of 16 bytes (`recipes_drained_stock`): `stock` u32 1..4,294,967,295, `unit` u8 0..2 (none, ml, piece), `reserved`
 u8[3] zero, `amount_milli` i64. A night may be sent again: the latest sending holds.
