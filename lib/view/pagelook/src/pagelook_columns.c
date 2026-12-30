@@ -65,8 +65,8 @@ static uint16_t columns_lists(const columns_work *work, rows_list *kept) {
 
 static bool columns_button(const screendoc_part *part) {
     core_str_t component = {0};
-    (void)json_get_str(json_obj_get(part->value, core_str_from_cstr("component")), &component);
-    return part->scope == SCREENDOC_ROW && core_str_eq(component, core_str_from_cstr("Button"));
+    bool named = json_get_str(json_obj_get(part->value, core_str_from_cstr("component")), &component);
+    return named && part->scope == SCREENDOC_ROW && core_str_eq(component, core_str_from_cstr("Button"));
 }
 
 static bool columns_buttons_sound(const pagelook *look, uint32_t source) {

@@ -150,7 +150,8 @@ static void number_row(exploreplan_book *book, exploreplan_row *row, const explo
     bool is_known = place != EXPLOREPLAN_NO_INDEX;
     if (is_known && same_side(book, &target->hist[place], word->has_screen)) {
         row->pick.version = target->hist[place].last_version;
-        row->announced = exploreplan_remove_stop(book, row->target, row->pick.version) ? 1 : 0;
+        row->announced = exploreplan_has_stop(book, row->target, row->pick.version) ? 1 : 0;
+        exploreplan_remove_stop(book, row->target, row->pick.version);
         row->why = word->event->what == EXPLORE_TOLD_LIVE ? EXPLORE_TARGET_LIVE : EXPLORE_TARGET_OTHER_RANK;
     } else {
         book->next_version++;

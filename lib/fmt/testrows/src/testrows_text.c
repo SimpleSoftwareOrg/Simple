@@ -160,11 +160,15 @@ void testrows_path(const testrows_scan *scan, core_str_t word, testrows_spot *sp
     spot->file_length = word.len > sizeof spot->file ? 0u : cut(scan, word, spot->file, sizeof spot->file);
 }
 
-bool testrows_place(const testrows_scan *scan, core_str_t word, testrows_spot *spot) {
+void testrows_spot_at(const testrows_scan *scan, core_str_t word, testrows_spot *spot) {
     testrows_path(scan, word, spot);
     if (spot->line == 0u) {
         spot->column = 0;
         spot->file_length = 0;
     }
+}
+
+bool testrows_place(const testrows_scan *scan, core_str_t word, testrows_spot *spot) {
+    testrows_spot_at(scan, word, spot);
     return spot->line > 0u;
 }

@@ -91,7 +91,7 @@ void reviews_in_poll_on_outcall_result(void *state, const ev_head *head, const o
 void reviews_in_poll_on_outcall_done(void *state, const ev_head *head, const outcall_done *event);
 
 __attribute__((warn_unused_result)) const reviews_in_poll *reviews_in_read_poll(const ev_view *view);
-__attribute__((warn_unused_result)) bool reviews_in_emit_poll_started(ev_out *out, const sources_poll_started *event);
+void reviews_in_emit_poll_started(ev_out *out, const sources_poll_started *event);
 void reviews_in_emit_poll_ended(ev_out *out, const sources_poll_ended *event);
 void reviews_in_emit_stopped(ev_out *out, const sources_reviews_stopped *event);
 void reviews_in_emit_summary(ev_out *out, const sources_reviews_summary *event);
@@ -101,9 +101,9 @@ __attribute__((warn_unused_result)) bool reviews_in_emit_review_seen(ev_out *out
 __attribute__((warn_unused_result)) bool reviews_in_emit_recipient_blob_long(ev_out *out, const sources_recipient_blob *event);
 __attribute__((warn_unused_result)) bool reviews_in_emit_text_span(ev_out *out, const sources_text_span *event);
 __attribute__((warn_unused_result)) bool reviews_in_emit_message_ready(ev_out *out, const sources_message_ready *event);
-__attribute__((warn_unused_result)) bool reviews_in_emit_want(ev_out *out, const outcall_want *event);
+void reviews_in_emit_want(ev_out *out, const outcall_want *event);
 void reviews_in_emit_result(ev_out *out, const outcall_result *event);
 __attribute__((warn_unused_result)) unsigned char *reviews_in_emit_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool reviews_in_emit_wake(ev_out *out, const clock_wake *event);
+void reviews_in_emit_wake(ev_out *out, const clock_wake *event);
 
 #endif

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/inbox/mail/inbox_ask/src/inbox_ask_internal.h"
 
 static const char *const inbox_ask_wait_keys[] = {"offset"};
@@ -10,7 +11,6 @@ static const char *const inbox_ask_audit_keys[] = {
 
 static uint16_t inbox_ask_count_waiting(const inbox_ask_run *run) {
     uint32_t total = 0;
-    uint16_t items = 0;
     for (uint32_t index = 0; index < MAIL_THREADS_CAP; index++) {
         const mail_thread_slot *thread = &run->messages->threads[index];
         inbox_view_verdict_query query = {.messages = run->messages, .access = run->access, .caller = &run->caller,
@@ -19,8 +19,7 @@ static uint16_t inbox_ask_count_waiting(const inbox_ask_run *run) {
         if (inbox_view_thread_verdict_at(&query) != INBOX_VIEW_VISIBLE_ALLOWED) continue;
         if (inbox_view_thread_waiting(run->messages, thread->thread_id, NULL)) total += 1U;
     }
-    (void)inbox_ask_narrow_u16(total <= UINT16_MAX ? total : UINT16_MAX, &items);
-    return items;
+    return core_at_most_u16(total, UINT16_MAX);
 }
 
 void inbox_ask_handle_waiting(inbox_ask_run *run) {
@@ -40,7 +39,6 @@ void inbox_ask_handle_waiting(inbox_ask_run *run) {
 
 static uint16_t inbox_ask_count_thread_items(const inbox_ask_run *run, const uint8_t thread_id[MAIL_ID_BYTES]) {
     uint32_t total = 0;
-    uint16_t items = 0;
     for (uint32_t index = 0; index < MAIL_MESSAGES_CAP; index++) {
         const mail_message_slot *slot = &run->messages->messages[index];
         if (slot->state != MAIL_STATE_EMPTY && memcmp(slot->thread_id, thread_id, MAIL_ID_BYTES) == 0) total += 1U;
@@ -50,8 +48,7 @@ static uint16_t inbox_ask_count_thread_items(const inbox_ask_run *run, const uin
         if (slot->state != MAIL_REPLY_STATE_EMPTY &&
             memcmp(slot->thread_id, thread_id, MAIL_ID_BYTES) == 0) total += 1U;
     }
-    (void)inbox_ask_narrow_u16(total <= UINT16_MAX ? total : UINT16_MAX, &items);
-    return items;
+    return core_at_most_u16(total, UINT16_MAX);
 }
 
 void inbox_ask_handle_get(inbox_ask_run *run) {
@@ -204,12 +201,10 @@ static uint16_t inbox_ask_count_audit(const inbox_ask_run *run, const inbox_view
     bool refused = filter->show_refused != 0U;
     uint32_t held = inbox_view_audit_held(run->audit, refused);
     uint32_t matching = 0;
-    uint16_t items = 0;
     for (uint32_t back = 0; back < held; back++) {
         if (inbox_view_audit_matches(inbox_view_audit_newest(run->audit, refused, back), filter)) matching += 1U;
     }
-    (void)inbox_ask_narrow_u16(matching <= UINT16_MAX ? matching : UINT16_MAX, &items);
-    return items;
+    return core_at_most_u16(matching, UINT16_MAX);
 }
 
 static void inbox_ask_store_audit_filter(inbox_ask_run *run, const inbox_view_audit_filter *filter,

@@ -29,14 +29,9 @@ static void first_process_ends(exit_first_end end) {
                       (simfs_fault_t){SIMFS_FAULT_DIE, 2});
     }
     exit_first_process();
-    (void)simfs_revive(&exit_fs);
+    exit_revive();
     exit_process_died();
     exit_outlet.stand_ins = true;
-}
-
-static void die_at(uint64_t step) {
-    simfs_fault_t die = {SIMFS_FAULT_DIE, step};
-    if (step > 0) (void)simfs_fault(&exit_fs, &die);
 }
 
 void exit_reopen_first(exit_first_end end) {
@@ -70,10 +65,8 @@ uint32_t exit_unsettled(uint32_t count) {
     uint32_t unsettled = 0;
     for (uint32_t index = 0; index < count; index++) {
         const exit_record *record = &exit_records[index];
-        bool again = false;
         if (record->type != RAWFILE_EVENT || record->system != DEMO_KIOSK || record->kind != DESK_ANSWER) continue;
-        (void)exit_deliveries_of(DEMO_KIOSK, record->seq, &again);
-        if (again && !stand_in_settles(count, record->seq)) unsettled++;
+        if (exit_delivered_again(DEMO_KIOSK, record->seq) && !stand_in_settles(count, record->seq)) unsettled++;
     }
     return unsettled;
 }
@@ -99,11 +92,11 @@ static void judge_final(exit_reopen_findings *found, uint32_t first_pushed) {
 void exit_reopen(uint64_t second, exit_reopen_findings *found) {
     memset(found, 0, sizeof *found);
     exit_snapshot_restore();
-    die_at(second);
+    exit_die_at(second);
     exit_middle_process(&found->middle);
     found->middle_pushed = exit_outlet.stand_in_count;
     found->second_fired = exit_simfs_dead();
-    (void)simfs_revive(&exit_fs);
+    exit_revive();
     exit_process_died();
     exit_second_process(&found->last);
     judge_final(found, 0);
@@ -116,7 +109,7 @@ bool exit_limit_applies(const exit_reopen_findings *found) {
 static void die_here(void) {
     death.fsyncs = simfs_fsyncs(&exit_fs);
     exit_outlet.dead = true;
-    die_at(1);
+    exit_die_at(1);
 }
 
 static void die_in_redelivery(const evhost_delivery *delivery) {
@@ -128,7 +121,8 @@ static void die_in_redelivery(const evhost_delivery *delivery) {
 
 uint32_t exit_redelivery_points(uint64_t first) {
     exit_twice_first(first);
-    return exit_expect_redelivery();
+    exit_expect_redelivery();
+    return exit_expected_redeliveries();
 }
 
 static void middle_dies_in_redelivery(uint32_t point, exit_die_mode mode, exit_reopen_findings *found) {
@@ -150,7 +144,7 @@ void exit_redelivery_death(uint32_t point, exit_die_mode mode, exit_reopen_findi
     exit_snapshot_restore();
     exit_outlet.stand_ins = true;
     middle_dies_in_redelivery(point, mode, found);
-    (void)simfs_revive(&exit_fs);
+    exit_revive();
     exit_process_died();
     exit_second_process(&found->last);
     found->last_redelivery_wrong = exit_redelivery_mismatches(exit_outlet.process);

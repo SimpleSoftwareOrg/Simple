@@ -34,8 +34,10 @@ static void ask_match_each_rule(const ask_match_run *run, const ask_match_plan *
     args_fail(run->reader, "each: give a reason and no invoice or request with each.");
 }
 
+enum { MEMBER_BYTES = sizeof(books_match_member) };
+
 static void ask_match_send(const ask_match_run *run, ask_match_plan *plan) {
-    uint32_t bytes = plan->count * (uint32_t)sizeof(books_match_member);
+    uint32_t bytes = plan->count * MEMBER_BYTES;
     plan->request.member_count = (uint8_t)plan->count;
     ask_match_commit(run->out, ask_match_emit_books_match(run->out, &plan->request, bytes), plan->members, bytes);
 }

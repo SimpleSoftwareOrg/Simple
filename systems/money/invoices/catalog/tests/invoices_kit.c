@@ -162,8 +162,8 @@ static bool judged_valid(const ev_entry *entry, uint16_t index, int64_t value, b
     return invoices_kit_judge(entry, &payload) == EVCAT_VALID;
 }
 
-static int field_edges(const ev_entry *entry, const ev_field *field, uint16_t index, bool in_records) {
-    int failures = 0;
+static uint32_t field_edges(const ev_entry *entry, const ev_field *field, uint16_t index, bool in_records) {
+    uint32_t failures = 0;
     if (!judged_valid(entry, index, field->low, in_records)) failures++;
     if (!judged_valid(entry, index, field->high, in_records)) failures++;
     if (field->low > invoices_kit_scalar_min(field->scalar) && judged_valid(entry, index, field->low - 1, in_records)) {
@@ -175,8 +175,8 @@ static int field_edges(const ev_entry *entry, const ev_field *field, uint16_t in
     return failures;
 }
 
-int invoices_kit_edges(const ev_entry *entry) {
-    int failures = 0;
+uint32_t invoices_kit_edges(const ev_entry *entry) {
+    uint32_t failures = 0;
     for (uint16_t index = 0; index < entry->field_count; index++) {
         const ev_field *field = &entry->fields[index];
         if (field->bounded) failures += field_edges(entry, field, index, false);
@@ -184,8 +184,8 @@ int invoices_kit_edges(const ev_entry *entry) {
     return failures;
 }
 
-int invoices_kit_record_edges(const ev_entry *entry) {
-    int failures = 0;
+uint32_t invoices_kit_record_edges(const ev_entry *entry) {
+    uint32_t failures = 0;
     for (uint16_t index = 0; index < entry->tail_field_count; index++) {
         const ev_field *field = &entry->tail_fields[index];
         if (field->bounded) failures += field_edges(entry, field, index, true);

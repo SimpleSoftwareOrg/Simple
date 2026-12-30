@@ -86,10 +86,10 @@ static useline_fault read_line(core_str_t text, useline_line *line) {
     core_str_t rest = text;
     if (text.len > USELINE_LINE_MOST) return USELINE_E_LONG;
     if (!signs_ok(text)) return USELINE_E_SIGN;
-    (void)take_text(&rest, false, &part);
+    core_str_halve(rest, core_str_from_cstr("\t"), &part, &rest);
     if (!read_kind(part, &line->kind)) return USELINE_E_KIND;
     if (rest.len == 0) return USELINE_E_VERSION;
-    (void)take_text(&rest, false, &part);
+    core_str_halve(rest, core_str_from_cstr("\t"), &part, &rest);
     if (!core_str_eq(part, core_str_from_cstr(line_version))) return USELINE_E_VERSION;
     return read_fields(useline_shape_of(line->kind), rest, line);
 }

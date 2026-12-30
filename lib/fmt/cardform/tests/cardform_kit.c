@@ -32,25 +32,24 @@ core_str_t cardform_kit_behind(cardform_kit_text *into, const char *cards) {
     return core_buf_str(&into->buf);
 }
 
-core_str_t cardform_kit_repeat(cardform_kit_text *into, const char *pattern, uint32_t count) {
+void cardform_kit_repeat(cardform_kit_text *into, const char *pattern, uint32_t count) {
     for (uint32_t number = 0; number < count; number++) core_buf_put_str(&into->buf, core_str_from_cstr(pattern));
-    return core_buf_str(&into->buf);
 }
 
 static void put_difference(cardform_kit_text *into, uint32_t lines, uint32_t last) {
-    (void)cardform_kit_repeat(into, "card difference\nbefore a\nafter b\nchange 1\n", 1);
+    cardform_kit_repeat(into, "card difference\nbefore a\nafter b\nchange 1\n", 1);
     for (uint32_t line = 1; line <= lines; line++) {
-        (void)cardform_kit_repeat(into, "same ", 1);
-        (void)cardform_kit_repeat(into, "b", line == lines ? last : 256);
-        (void)cardform_kit_repeat(into, "\n", 1);
+        cardform_kit_repeat(into, "same ", 1);
+        cardform_kit_repeat(into, "b", line == lines ? last : 256);
+        cardform_kit_repeat(into, "\n", 1);
     }
 }
 
 core_str_t cardform_kit_full(cardform_kit_text *into, uint32_t last) {
     CORE_BUF_START(&into->buf, into->room);
-    (void)cardform_kit_repeat(into, "answer 1\n", 1);
-    (void)cardform_kit_repeat(into, "a", 4096);
-    (void)cardform_kit_repeat(into, "\n", 1);
+    cardform_kit_repeat(into, "answer 1\n", 1);
+    cardform_kit_repeat(into, "a", 4096);
+    cardform_kit_repeat(into, "\n", 1);
     put_difference(into, 40, 256);
     put_difference(into, 7, last);
     return core_buf_str(&into->buf);

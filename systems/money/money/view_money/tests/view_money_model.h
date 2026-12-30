@@ -28,9 +28,11 @@ typedef struct vm_result {
     bool is_error;
 } vm_result;
 
+typedef enum vm_night_state { VM_IMPORTED, VM_FINAL, VM_FINAL_EMPTY, VM_NOT_STARTED, VM_NOTHING_TAKEN, VM_RUNNING } vm_night_state;
+
 typedef struct vm_night {
     int32_t night;
-    int state;
+    vm_night_state state;
     bool final;
     bool started;
     int64_t start_utc;
@@ -41,8 +43,6 @@ typedef struct vm_night {
     const money_venue_event *events[VM_EVENTS];
     size_t event_count;
 } vm_night;
-
-enum { VM_IMPORTED, VM_FINAL, VM_FINAL_EMPTY, VM_NOT_STARTED, VM_NOTHING_TAKEN, VM_RUNNING };
 
 void view_money_vm_compute(vm_result *result, const vm_input *input);
 

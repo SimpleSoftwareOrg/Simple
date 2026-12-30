@@ -55,8 +55,9 @@ static bool arguments_hold(const vm_model *model) {
 
 static void masked_tail(vm_model *model) {
     for (uint32_t index = 0; index < model->input.tail_bytes; index++) {
-        unsigned char byte = model->input.tail[index];
-        char shown = (char)(byte < 0x20u || byte == 0x7Fu ? '?' : byte);
+        const unsigned char *byte = &model->input.tail[index];
+        char shown = '?';
+        if (*byte >= 0x20u && *byte != 0x7Fu) memcpy(&shown, byte, sizeof shown);
         vm_put(model, &shown, 1);
     }
     vm_text(model, "\n");

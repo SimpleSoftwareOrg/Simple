@@ -17,8 +17,8 @@ static uint8_t *unbalanced_slot(recon_matches *book, uint8_t kind, uint32_t ref)
 
 static void step(uint8_t *counter, bool rising) {
     if (counter == NULL) return;
-    if (rising && *counter < RECON_UNBALANCED_MAX) *counter = (uint8_t)(*counter + 1u);
-    if (!rising && *counter > 0) *counter = (uint8_t)(*counter - 1u);
+    if (rising && *counter < RECON_UNBALANCED_MAX) *counter = core_at_most_u8(*counter + 1u, UINT8_MAX);
+    if (!rising && *counter > 0) *counter = core_at_most_u8(*counter - 1u, UINT8_MAX);
 }
 
 static recon_month *insert_month(recon_matches *book, int32_t month_day) {

@@ -23,7 +23,7 @@ static viva_parse_state bench_state;
 static viva_parse_state bench_initial;
 static outcall_state bench_queue_state;
 static evtest_kit kit;
-static int opened_mode;
+static uint32_t opened_mode;
 static bool refusing;
 static bool blob_missing;
 static const unsigned char *blob_bytes;
@@ -126,7 +126,7 @@ static void forget_all(void) {
     bench_forget();
 }
 
-static bool open_mode(int mode, const ev_subsystem *subsystem) {
+static bool open_mode(uint32_t mode, const ev_subsystem *subsystem) {
     forget_all();
     if (opened_mode != mode || evtest_kit_spoiled(&kit)) opened_mode = open_kit(subsystem) ? mode : 0;
     if (opened_mode != mode) return false;

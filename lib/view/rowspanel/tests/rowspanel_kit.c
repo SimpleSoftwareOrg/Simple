@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "lib/view/rowspanel/tests/rowspanel_kit.h"
 
 #include <string.h>
@@ -56,7 +57,7 @@ void rowspanel_kit_table(const panels_row *rows, uint32_t count, const void *con
     static const a2ui_view_caps_t caps = {PANELS_COMPONENTS_MAX, KIT_PROPS, KIT_DATA, KIT_TEXT};
     for (uint32_t index = 0; index < 2; index++) {
         a2ui_view_mem_t memory = {kit_storages[index].comps, kit_storages[index].props, kit_storages[index].data, kit_storages[index].text};
-        (void)a2ui_view_init(&kit_surfaces[index], &caps, &memory);
+        testfit_sure(a2ui_view_init(&kit_surfaces[index], &caps, &memory) == A2UI_VIEW_OK);
     }
     kit_page = (panels_page){.rows = rows, .context = context, .room = &kit_page_room, .surface_id = kit_words("wall"),
                              .catalog_id = kit_words("basic"), .standard = kit_words("tabs(note)"), .row_count = count};

@@ -29,7 +29,7 @@ static uint32_t next_gone(const items_menu *menu, uint32_t above, uint32_t throu
     return best;
 }
 
-void items_emit_gone_run(const items_reply *reply, uint32_t above, uint32_t through, unsigned most) {
+void items_emit_gone_run(const items_reply *reply, uint32_t above, uint32_t through, uint32_t most) {
     for (unsigned count = 0; count < most; count++) {
         uint32_t slot = next_gone(reply->menu, above, through);
         if (slot == ITEMS_MISSING) return;

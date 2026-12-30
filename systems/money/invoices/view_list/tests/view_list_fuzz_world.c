@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/rt/evcat/evcat.h"
+#include "lib/sim/testfit/testfit.h"
 
 static const char *const texts[] = {"", "Supplier A", "Lemon Stall EOOD", "Zed Zinc EOOD", "N1", "N1", "x", "line\nbreak\xFF\x01", "owner's card",
                                     "0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789"};
@@ -22,7 +23,7 @@ uint64_t view_list_fuzz_next(fuzz_random *random) {
 }
 
 uint32_t fuzz_below(fuzz_random *random, uint32_t limit) {
-    return limit == 0 ? 0u : (uint32_t)(view_list_fuzz_next(random) % limit);
+    return limit == 0 ? 0u : (view_list_fuzz_next(random) % limit);
 }
 
 uint32_t fuzz_skewed(fuzz_random *random, uint32_t rare, uint32_t wide, uint32_t narrow) {
@@ -42,7 +43,7 @@ int64_t fuzz_world_now(fuzz_random *random) {
 
 static money_invoices_text put_text(fuzz_random *random, uint32_t *pool_used) {
     const char *text = texts[fuzz_below(random, sizeof texts / sizeof texts[0])];
-    money_invoices_text ref = {.offset = *pool_used, .length = (uint16_t)strlen(text), .capacity = (uint16_t)strlen(text)};
+    money_invoices_text ref = {.offset = *pool_used, .length = testfit_u16(strlen(text)), .capacity = testfit_u16(strlen(text))};
     uint32_t pick = fuzz_below(random, 24);
     if (pick == 0) return (money_invoices_text){.offset = UINT32_MAX, .length = 5, .capacity = 5};
     if (pick == 1) return (money_invoices_text){.offset = MONEY_INVOICES_POOL_BYTES - 2u, .length = 9, .capacity = 9};
@@ -60,7 +61,7 @@ static void raw_codes(fuzz_random *random, money_invoices_record *record, uint32
     memset(record->bic, 0, sizeof record->bic);
     memcpy(record->eik, eik, strlen(eik) < sizeof record->eik ? strlen(eik) : sizeof record->eik);
     memcpy(record->bic, bic, strlen(bic) < sizeof record->bic ? strlen(bic) : sizeof record->bic);
-    record->iban = (uint16_t)(fuzz_below(random, 5) == 0 ? 0u : fuzz_below(random, known_ibans + 2u));
+    record->iban = testfit_u16(fuzz_below(random, 5) == 0 ? 0u : fuzz_below(random, known_ibans + 2u));
     if (fuzz_below(random, 64) == 0) record->iban = UINT16_MAX;
 }
 
@@ -72,7 +73,7 @@ static void raw_numbers(fuzz_random *random, money_invoices_record *record) {
     record->vat_cents = cents[fuzz_below(random, sizeof cents / sizeof cents[0])];
     record->gross_cents = cents[fuzz_below(random, sizeof cents / sizeof cents[0])];
     record->currency = currencies[fuzz_below(random, sizeof currencies / sizeof currencies[0])];
-    record->size = (uint32_t)view_list_fuzz_next(random);
+    record->size = view_list_fuzz_next(random) & UINT32_MAX;
     record->seen_utc = pick_time(random);
     record->modified_utc = pick_time(random);
     record->decided_utc = pick_time(random);
@@ -80,19 +81,19 @@ static void raw_numbers(fuzz_random *random, money_invoices_record *record) {
 
 static void raw_flags(fuzz_random *random, money_invoices_record *record) {
     const uint32_t refs[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, UINT32_MAX};
-    record->reader_state = (uint8_t)(fuzz_below(random, 4) == 0 ? fuzz_below(random, 8) : INVOICES_READ);
-    record->verdict = (uint8_t)(fuzz_skewed(random, 5, 4, 1));
-    record->corrected = (uint16_t)(fuzz_skewed(random, 4, 65536, 1));
-    record->kind = (uint8_t)(1u + fuzz_skewed(random, 6, 256, 4));
-    record->method = (uint8_t)fuzz_skewed(random, 8, 256, 5);
-    record->mime = (uint8_t)(1u + fuzz_skewed(random, 8, 256, 5));
-    record->flags = (uint8_t)fuzz_skewed(random, 8, 256, 4);
-    record->paid_by = (uint8_t)fuzz_skewed(random, 3, 6, 1);
+    record->reader_state = testfit_u8(fuzz_below(random, 4) == 0 ? fuzz_below(random, 8) : INVOICES_READ);
+    record->verdict = testfit_u8(fuzz_skewed(random, 5, 4, 1));
+    record->corrected = testfit_u16(fuzz_skewed(random, 4, 65536, 1));
+    record->kind = testfit_low_u8(1u + fuzz_skewed(random, 6, 256, 4));
+    record->method = testfit_u8(fuzz_skewed(random, 8, 256, 5));
+    record->mime = testfit_low_u8(1u + fuzz_skewed(random, 8, 256, 5));
+    record->flags = testfit_u8(fuzz_skewed(random, 8, 256, 4));
+    record->paid_by = testfit_u8(fuzz_skewed(random, 3, 6, 1));
     record->paid_ref = refs[fuzz_below(random, sizeof refs / sizeof refs[0])];
     record->decided_by = refs[fuzz_below(random, sizeof refs / sizeof refs[0])];
-    record->review = (uint16_t)fuzz_skewed(random, 4, 65536, 1);
-    record->text_missing = (uint16_t)fuzz_skewed(random, 6, 256, 1);
-    for (size_t index = 0; index < INVOICES_FIELDS; index++) record->confidence[index] = (uint8_t)fuzz_skewed(random, 3, 256, 1);
+    record->review = testfit_u16(fuzz_skewed(random, 4, 65536, 1));
+    record->text_missing = testfit_u16(fuzz_skewed(random, 6, 256, 1));
+    for (size_t index = 0; index < INVOICES_FIELDS; index++) record->confidence[index] = testfit_u8(fuzz_skewed(random, 3, 256, 1));
 }
 
 static void raw_record(fuzz_random *random, uint32_t index, uint32_t *pool_used) {
@@ -103,7 +104,7 @@ static void raw_record(fuzz_random *random, uint32_t index, uint32_t *pool_used)
     raw_codes(random, record, vlb_invoices()->n_ibans);
     for (size_t slot = 0; slot < MONEY_INVOICES_SLOTS; slot++) record->text[slot] = put_text(random, pool_used);
     for (size_t position = 0; position < sizeof record->checksum; position++) {
-        record->checksum[position] = fuzz_below(random, 4) == 0 ? (uint8_t)view_list_fuzz_next(random) : (uint8_t)(index % 3u);
+        record->checksum[position] = fuzz_below(random, 4) == 0 ? view_list_fuzz_next(random) & UINT8_MAX : (index % 3u);
     }
 }
 
@@ -113,13 +114,13 @@ static void raw_ledger(fuzz_random *random, fuzz_extent *extent) {
         const char *name = texts[fuzz_below(random, 4)];
         entry->night = days[fuzz_below(random, 8)];
         entry->amount_cents = fuzz_below(random, 3) == 0 ? 4530 : cents[fuzz_below(random, sizeof cents / sizeof cents[0])];
-        entry->direction = (uint8_t)(fuzz_below(random, 4) == 0 ? fuzz_below(random, 4) : 2);
-        entry->kind = (uint8_t)(fuzz_below(random, 4) == 0 ? fuzz_below(random, 8) : 2);
-        entry->flags = (uint8_t)(fuzz_below(random, 5) == 0 ? 16 : 0);
-        vlb_ledger()->entry_text[index] = (money_ledger_shared_text){.offset = extent->ledger_pool, .counterparty_len = (uint8_t)strlen(name),
+        entry->direction = testfit_u8(fuzz_below(random, 4) == 0 ? fuzz_below(random, 4) : 2);
+        entry->kind = testfit_u8(fuzz_below(random, 4) == 0 ? fuzz_below(random, 8) : 2);
+        entry->flags = fuzz_below(random, 5) == 0 ? 16 : 0;
+        vlb_ledger()->entry_text[index] = (money_ledger_shared_text){.offset = extent->ledger_pool, .counterparty_len = testfit_u8(strlen(name)),
                                                                         .state = LEDGER_SHARED_TEXT_STORED};
         memcpy(&vlb_ledger()->pool[extent->ledger_pool], name, strlen(name));
-        extent->ledger_pool += (uint32_t)strlen(name);
+        extent->ledger_pool += testfit_u32(strlen(name));
     }
     vlb_ledger()->n_entries = extent->entries;
     vlb_ledger()->pool_used = extent->ledger_pool;
@@ -127,7 +128,7 @@ static void raw_ledger(fuzz_random *random, fuzz_extent *extent) {
 
 static void raw_others(fuzz_random *random, fuzz_extent *extent) {
     for (uint32_t index = 0; index < extent->requests; index++) {
-        vlb_bank()->request[index].status = (uint8_t)(fuzz_below(random, 5) == 0 ? fuzz_below(random, 6) : 1u + fuzz_below(random, 3));
+        vlb_bank()->request[index].status = testfit_u8(fuzz_below(random, 5) == 0 ? fuzz_below(random, 6) : 1u + fuzz_below(random, 3));
     }
     vlb_bank()->n_requests = extent->requests;
     for (uint32_t index = 0; index < extent->people; index++) {
@@ -138,7 +139,7 @@ static void raw_others(fuzz_random *random, fuzz_extent *extent) {
     }
     vlb_venue()->people.n_people = extent->people;
     for (uint32_t index = 0; index < extent->ibans; index++) {
-        vlb_invoices()->ibans[index].length = (uint8_t)strlen(ibans[index]);
+        vlb_invoices()->ibans[index].length = testfit_u8(strlen(ibans[index]));
         memcpy(vlb_invoices()->ibans[index].iban, ibans[index], strlen(ibans[index]));
     }
     vlb_invoices()->n_ibans = extent->ibans;

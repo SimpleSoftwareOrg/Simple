@@ -1,8 +1,9 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "lib/mod/acts/catalog/acts_rules.h"
 
-static const int64_t use_us = (int64_t)ACTS_USE_MINUTES * 60 * 1000000;
+static const int64_t use_us = (int64_t)ACTS_USE_MINUTES * CORE_SECONDS_PER_MINUTE * CORE_MICROS_PER_SECOND;
 
 static bool same_act(const acts_asked *asked, const acts_accepted *accepted) {
     return accepted->kind == asked->kind && accepted->whose == asked->whose &&

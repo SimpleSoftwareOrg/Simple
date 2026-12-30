@@ -150,7 +150,7 @@ static void answer_now(const https_push_address *address, const evhost_delivery 
         https_line_dropped(driver, delivery->system, delivery->head.kind, "its answer found another answer held");
         return;
     }
-    (void)https_push_mode(address, &fixed, sizeof fixed);
+    https_push_mode(address, &fixed, sizeof fixed);
 }
 
 static uint8_t slot_flags(uint8_t mode) {

@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/view_devices/tests/view_devices_model.h"
 
 typedef struct problems {
@@ -88,7 +89,7 @@ static void put_verdict(const fiscal_device_check *check) {
     devices_model_put("differs by ");
     devices_model_cents(biggest);
     devices_model_put(" on ");
-    devices_model_put(vat_at < 5 ? model_figure(2, (uint8_t)vat_at) : model_figure(1, (uint8_t)payments_at));
+    devices_model_put(vat_at < 5 ? model_figure(2, testfit_signed_u8(vat_at)) : model_figure(1, testfit_signed_u8(payments_at)));
 }
 
 static bool differs(const int64_t *values) {
@@ -170,7 +171,7 @@ static void put_rows(const fiscal_compare *compare) {
         const int64_t *difference = kind == 1u ? compare->payments_difference : compare->vat_difference;
         for (int index = 0; index < (kind == 1u ? 5 : 4); index++) {
             devices_model_put("  ");
-            devices_model_put(model_figure(kind, (uint8_t)index));
+            devices_model_put(model_figure(kind, testfit_signed_u8(index)));
             devices_model_put(": reports ");
             devices_model_cents(reports[index]);
             devices_model_put(", receipts ");
@@ -224,7 +225,7 @@ static void put_differences(problems *found, const fiscal_compare *compare) {
             if (!listed) problem(found, "  ", "; ");
             devices_model_put(listed ? ", " : "differences above 1.00 EUR: ");
             listed = true;
-            devices_model_put(model_figure(kind, (uint8_t)index));
+            devices_model_put(model_figure(kind, testfit_signed_u8(index)));
             devices_model_put(" ");
             devices_model_cents(difference[index]);
         }

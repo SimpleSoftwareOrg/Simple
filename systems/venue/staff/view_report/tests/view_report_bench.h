@@ -33,8 +33,8 @@ enum {
 };
 
 typedef struct vr_when {
-    int hour;
-    int minutes;
+    int32_t hour;
+    int32_t minutes;
 } vr_when;
 
 typedef struct vr_who {
@@ -48,11 +48,11 @@ typedef struct vr_cell {
 } vr_cell;
 
 typedef struct vr_shift_spec {
-    unsigned event;
+    uint32_t event;
     const char *night;
-    int hour;
-    int minute;
-    int minutes;
+    int32_t hour;
+    int32_t minute;
+    int32_t minutes;
     uint8_t position;
     uint32_t person;
     bool fixed;
@@ -70,7 +70,7 @@ __attribute__((warn_unused_result)) bool vr_fresh(void);
 __attribute__((warn_unused_result)) bool vr_scene(int64_t now_utc);
 __attribute__((warn_unused_result)) evtest_kit *vr_kit(void);
 __attribute__((warn_unused_result)) const evtest *vr_get(void);
-__attribute__((warn_unused_result)) int64_t vr_local(const char *date, int hour, int minute);
+__attribute__((warn_unused_result)) int64_t vr_local(const char *date, int32_t hour, int32_t minute);
 __attribute__((warn_unused_result)) int32_t vr_day(const char *date);
 __attribute__((warn_unused_result)) int32_t vr_month(const char *text);
 void vr_set_now(int64_t now_utc);
@@ -83,7 +83,7 @@ __attribute__((warn_unused_result)) bool vr_role(uint8_t position, uint8_t role)
 __attribute__((warn_unused_result)) staff_contract vr_contract(uint32_t person, uint8_t kind, const char *start_day, uint16_t daily_minutes);
 __attribute__((warn_unused_result)) bool vr_put(const staff_contract *contract);
 __attribute__((warn_unused_result)) bool vr_shift(const vr_shift_spec *spec);
-__attribute__((warn_unused_result)) bool vr_figures(int32_t night, vr_cell cell, unsigned receipts, int32_t cents);
+__attribute__((warn_unused_result)) bool vr_figures(int32_t night, vr_cell cell, uint32_t receipts, int32_t cents);
 __attribute__((warn_unused_result)) bool vr_device(uint8_t register_kind, int32_t from_day, const char *label);
 __attribute__((warn_unused_result)) bool vr_approve(int32_t month_day, uint32_t person, uint8_t late);
 __attribute__((warn_unused_result)) bool vr_approve_stale(int32_t month_day, uint32_t person);

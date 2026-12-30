@@ -285,18 +285,16 @@ void landmark_check_emit_checked(ev_out *out, const work_guest_landmark_checked 
     ev_commit(out);
 }
 
-bool landmark_check_emit_screen_wanted(ev_out *out, const work_guest_screen_wanted *event) {
+void landmark_check_emit_screen_wanted(ev_out *out, const work_guest_screen_wanted *event) {
     unsigned char *payload = ev_reserve(out, WORK_GUEST_SCREEN_WANTED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool landmark_check_emit_verify_asked(ev_out *out, const work_verify_asked *event) {
+void landmark_check_emit_verify_asked(ev_out *out, const work_verify_asked *event) {
     unsigned char *payload = ev_reserve(out, WORK_VERIFY_ASKED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

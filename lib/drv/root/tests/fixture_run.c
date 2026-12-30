@@ -6,6 +6,7 @@
 #include "lib/drv/root/tests/fixture.h"
 #include "lib/fmt/credfile/credfile.h"
 #include "lib/sim/simrng/simrng.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     DATA_FILES = 8,
@@ -164,9 +165,9 @@ static void reset_counters(void) {
 }
 
 static void reset_files(void) {
-    (void)simfs_init(&fx_data_fs, data_storage, sizeof data_storage, DATA_FILES, DATA_BYTES);
-    (void)simfs_init(&drv_root_fx_blob_fs, blob_storage, sizeof blob_storage, BLOB_FILES, BLOB_BYTES);
-    (void)simfs_init(&fx_secret_fs, secret_storage, sizeof secret_storage, SECRET_FILES, SECRET_BYTES);
+    testfit_sure(simfs_init(&fx_data_fs, data_storage, sizeof data_storage, DATA_FILES, DATA_BYTES));
+    testfit_sure(simfs_init(&drv_root_fx_blob_fs, blob_storage, sizeof blob_storage, BLOB_FILES, BLOB_BYTES));
+    testfit_sure(simfs_init(&fx_secret_fs, secret_storage, sizeof secret_storage, SECRET_FILES, SECRET_BYTES));
 }
 
 void root_fx_reset(void) {
@@ -177,7 +178,7 @@ void root_fx_reset(void) {
     simclock_init(&fx_clock, FX_CLOCK_START_MS);
     simclock_wall_set(&fx_clock, FX_WALL_SECONDS, 0);
     simrng_seed(&rng, RANDOM_SEED);
-    (void)fx_listener_init(&listener);
+    testfit_sure(fx_listener_init(&listener));
     memset(&fx_front, 0, sizeof fx_front);
     memset(&fx_initial, 0, sizeof fx_initial);
     fx_set_endpoint("/mcp", true);
@@ -187,7 +188,7 @@ void root_fx_reset(void) {
     fx_lines_reset();
     default_config();
     default_world();
-    (void)fx_write_credentials(CREDENTIALS);
+    testfit_sure(fx_write_credentials(CREDENTIALS));
 }
 
 bool fx_write_credentials(const char *text) {
@@ -253,7 +254,7 @@ bool fx_data_put(const char *name, const char *text) {
 
 void fx_data_fault(uint32_t kind, uint64_t arg) {
     simfs_fault_t fault = {.kind = (simfs_fault_kind_t)kind, .arg = arg};
-    (void)simfs_fault(&fx_data_fs, &fault);
+    testfit_sure(simfs_fault(&fx_data_fs, &fault));
 }
 
 uint64_t fx_data_free(void) {

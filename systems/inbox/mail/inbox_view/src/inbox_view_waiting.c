@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/inbox/mail/inbox_view/src/inbox_view_internal.h"
 
 enum { REPLY_TAG_NONE = 0, REPLY_TAG_RESOLVE = 1, REPLY_TAG_NOT_SUPPORTED = 2, REPLY_TAG_WINDOW_CLOSED = 3 };
@@ -173,7 +174,6 @@ void inbox_view_render_waiting(const inbox_view_ctx *ctx) {
     uint32_t total = 0;
     uint32_t shown = 0;
     uint32_t inline_bytes = 0;
-    uint16_t rows_u16 = 0;
     inbox_view_writer_init(&writer, ctx->scratch->blob, INBOX_VIEW_BLOB_CAP);
     shown = inbox_view_collect_waiting(ctx, &writer, ctx->answer->offset, &total);
     if (writer.overflow || shown > INBOX_VIEW_INLINE_ROWS || writer.used > INBOX_VIEW_INLINE_BYTES) {
@@ -182,6 +182,5 @@ void inbox_view_render_waiting(const inbox_view_ctx *ctx) {
         return;
     }
     shown = inbox_view_format_waiting_inline(ctx, ctx->answer->offset, total, &inline_bytes);
-    (void)inbox_view_narrow_u16(shown, &rows_u16);
-    inbox_view_reply_buf(ctx, ctx->scratch->blob, inline_bytes, rows_u16);
+    inbox_view_reply_buf(ctx, ctx->scratch->blob, inline_bytes, core_at_most_u16(shown, UINT16_MAX));
 }

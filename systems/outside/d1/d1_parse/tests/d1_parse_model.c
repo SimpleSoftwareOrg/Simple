@@ -72,7 +72,7 @@ static void add_gap(model_result *result, const uint8_t *after, const uint8_t *b
 }
 
 static void track(model_walk *walk, const uint8_t ident[16]) {
-    if (walk->has_prev && memcmp(ident, walk->prev, 16) <= 0) walk->flags &= (uint8_t)~D1_PAGE_GAPS_OK;
+    if (walk->has_prev && memcmp(ident, walk->prev, 16) <= 0) walk->flags &= ~D1_PAGE_GAPS_OK;
     memcpy(walk->prev, ident, 16);
     memcpy(walk->last_row, ident, 16);
     walk->has_prev = true;

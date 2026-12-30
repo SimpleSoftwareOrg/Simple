@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/shared/money_venue/src/money_venue_part.h"
 
 static void clear_series(money_venue_roster *state, const uint8_t series[MONEY_VENUE_ID_BYTES]) {
@@ -33,7 +34,7 @@ static void write_series(money_venue_defaults *held, const staff_defaults *event
     memcpy(held->series, event->series, MONEY_VENUE_ID_BYTES);
     held->since_utc = since;
     held->n_lines = (uint8_t)event->line_count;
-    held->n_heads = (uint8_t)heads;
+    held->n_heads = core_at_most_u8(heads, UINT8_MAX);
     memcpy(held->line, lines, sizeof lines[0] * event->line_count);
 }
 

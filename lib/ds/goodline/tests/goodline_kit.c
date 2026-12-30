@@ -1,6 +1,7 @@
 #include "lib/ds/goodline/tests/goodline_kit.h"
 
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 
 goodline_rc goodline_kit_land(goodline *line, uint32_t landing, uint32_t time_s) {
@@ -10,7 +11,9 @@ goodline_rc goodline_kit_land(goodline *line, uint32_t landing, uint32_t time_s)
 }
 
 void goodline_kit_land_to(goodline *line, uint32_t landing) {
-    while (line->newest < landing) (void)goodline_kit_land(line, line->newest + 1u, GOODLINE_KIT_TIME + line->newest);
+    while (line->newest < landing) {
+        if (goodline_kit_land(line, line->newest + 1u, GOODLINE_KIT_TIME + line->newest) != GOODLINE_APPLIED) abort();
+    }
 }
 
 goodline_rc goodline_kit_start(goodline *line, uint32_t landing) {

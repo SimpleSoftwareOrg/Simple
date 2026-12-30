@@ -72,7 +72,7 @@ static void put_address_hash(core_buf_t *into, const passkeysim_call *call) {
     uint8_t hash[SHA256_BYTES];
     memcpy(hash, call->key.address_hash, sizeof hash);
     if (call->request->fault == PASSKEYSIM_OTHER_ADDRESS) {
-        (void)sha256_of(call->key.address_hash, sizeof call->key.address_hash, hash);
+        sha256_must(call->key.address_hash, sizeof call->key.address_hash, hash);
     }
     core_buf_put(into, hash, sizeof hash);
 }

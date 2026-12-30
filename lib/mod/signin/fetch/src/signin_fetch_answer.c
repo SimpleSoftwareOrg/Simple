@@ -73,5 +73,5 @@ void fetch_done_decide(const ev_view *view, const ev_head *head, const outcall_d
     (void)head;
     if (pace == NULL || event->service != SIGNIN_FETCH_SERVICE || !signin_pace_awaits(pace, event->call)) return;
     ended = signin_fetch_ended_of(pace, event);
-    (void)fetch_send_status(out, &ended);
+    fetch_send_status(out, &ended);
 }

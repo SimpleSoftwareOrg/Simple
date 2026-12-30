@@ -13,7 +13,7 @@ static core_str_t tailcopy_book_name(void) { return core_str_from_cstr("drops");
 static uint32_t tailcopy_row_sum(const tailcopy_drop_row *row) {
     const unsigned char *bytes = (const unsigned char *)row;
     uint8_t digest[SHA256_BYTES];
-    (void)sha256_of(bytes + sizeof row->check, TAILCOPY_BOOK_ROW - sizeof row->check, digest);
+    sha256_must(bytes + sizeof row->check, TAILCOPY_BOOK_ROW - sizeof row->check, digest);
     return core_load_le32(digest);
 }
 

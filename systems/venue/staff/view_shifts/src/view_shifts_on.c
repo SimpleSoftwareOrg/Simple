@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/venue/staff/view_shifts/src/view_shifts_glue.h"
 
 static const rows_fill_fn view_shifts_fills[VIEW_SHIFTS_TOOLS][STAFF_OUTCOME_BAD_ARGUMENTS + 1] = {
@@ -106,7 +107,7 @@ static view_shifts_subject view_shifts_subject_of(const ev_view *view, const ev_
 
 void view_shifts_on_answered(const ev_view *view, const ev_head *head, const staff_answered_shifts *event, ev_out *out) {
     view_shifts_subject subject = view_shifts_subject_of(view, head, event, out);
-    view_shifts_plan plan = view_shifts_plan_for(&subject, (uint32_t)subject.text.len);
+    view_shifts_plan plan = view_shifts_plan_for(&subject, core_at_most_u32(subject.text.len, UINT32_MAX));
     rows_reply reply = {.fill = plan.fill, .subject = &subject, .is_error = plan.is_error};
     call_reply fixed = {0};
     uint32_t bytes = rows_prepare(&reply, event->call.ticket.conn, &fixed);

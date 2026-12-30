@@ -18,7 +18,7 @@ void landmark_check_on_request(const ev_view *view, const ev_head *head,
     if (state == NULL) return;
     action = landmark_check_request_action(state, event);
     if (action == LANDMARK_CHECK_REQUEST_FRAME) {
-        (void)landmark_check_request_frame(out);
+        landmark_check_request_frame(out);
         return;
     }
     if (action == LANDMARK_CHECK_REQUEST_FAIL) {
@@ -42,7 +42,7 @@ void landmark_check_on_playbook(const ev_view *view, const ev_head *head,
     scan = landmark_check_scan_playbook(event, (ev_bytes){.bytes = tail, .len = tail_bytes});
     action = landmark_check_playbook_action(state, event, &scan);
     if (action == LANDMARK_CHECK_PLAYBOOK_FRAME) {
-        (void)landmark_check_request_frame(out);
+        landmark_check_request_frame(out);
         return;
     }
 }
@@ -53,7 +53,7 @@ void landmark_check_on_screen_frame(const ev_view *view, const ev_head *head,
     (void)head;
     if (state == NULL || state->phase != LANDMARK_CHECK_PHASE_FRAME) return;
     if (event->step_num != (uint32_t)GUEST_SCREEN_LANDMARK_STEP) return;
-    (void)landmark_check_request_verify(out, event->hash);
+    landmark_check_request_verify(out, event->hash);
     landmark_check_wake_after_step(state, out);
 }
 

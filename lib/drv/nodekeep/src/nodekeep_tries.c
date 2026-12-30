@@ -32,6 +32,10 @@ static nodekeep_try *new_row(nodekeep *node, const attemptfile_key *key) {
     return &node->tries[place];
 }
 
+void nodekeep_meet(nodekeep *node, const attemptfile_key *key) {
+    if (nodekeep_find(node, key) == NULL) nodekeep_settle(node, new_row(node, key));
+}
+
 nodekeep_try *nodekeep_look(nodekeep *node, const attemptfile_key *key) {
     nodekeep_try *row = nodekeep_find(node, key);
     if (row == NULL) row = new_row(node, key);

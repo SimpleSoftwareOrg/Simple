@@ -24,16 +24,15 @@ static void require(bool holds) {
 }
 
 static void read_all(args_reader *reader) {
-    uint32_t value = 0;
     int32_t day = 0;
-    bool flag = false;
     core_str_t what = {0};
-    if (cases_words_id(reader, "case", false, &value) == ARGS_GIVEN) require(value >= 1u);
-    if (cases_words_offset(reader, &value) == ARGS_GIVEN) require(value <= CASES_WORDS_OFFSET_MOST);
+    require(cases_words_id(reader, "case", false) == 0u || !args_failing(reader));
+    require(cases_words_offset(reader) <= CASES_WORDS_OFFSET_MOST);
     if (cases_words_day(reader, "due", &day) == ARGS_GIVEN) require(day >= CASES_WORDS_DAY_MIN && day <= CASES_WORDS_DAY_MAX);
     require(cases_words_pick(reader, &choice) <= 2u);
-    if (cases_words_text(reader, &rule, &what) == ARGS_GIVEN) require(what.len >= 1u && what.len <= 500u);
-    (void)cases_words_flag(reader, "done", &flag);
+    what = cases_words_text(reader, &rule);
+    require(what.ptr == NULL || (what.len >= 1u && what.len <= 500u && !args_failing(reader)));
+    require(!cases_words_flag(reader, "done", false) || !args_failing(reader));
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {

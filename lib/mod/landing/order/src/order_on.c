@@ -10,7 +10,7 @@ static void close_or_open(const order_step *step, const landing_wished *event, u
     uint32_t bit = (uint32_t)1 << door.reason;
     const order_line *line = order_line_of(step->after, project);
     if (!stops && (line->doors & ~bit) == 0) door.way = LANDING_WAY_OPEN;
-    (void)order_say_door(step, &door);
+    order_say_door(step, &door);
 }
 
 static uint32_t change_doors(const order_step *step, const landing_wished *event) {
@@ -107,7 +107,7 @@ static void land(const order_step *step, const order_line *line, const landing_s
     memcpy(landed.tree, line->now.tree, sizeof landed.tree);
     order_emit_landed(step->out, &landed);
     order_book_on_landed(step->after, step->head, &landed);
-    if (doubt != LANDING_REASON_NONE) (void)order_shut(step, line->project, doubt);
+    if (doubt != LANDING_REASON_NONE) order_shut(step, line->project, doubt);
 }
 
 static void take_word(const order_step *step, const landing_said *event) {
@@ -115,8 +115,8 @@ static void take_word(const order_step *step, const landing_said *event) {
     if (event->program != LANDING_PROGRAM_MOVE || line == NULL || !order_is_moving(&line->now)) return;
     order_book_on_said(step->after, step->head, event);
     if (event->result == LANDING_SAID_DONE || event->result == LANDING_SAID_WAS_DONE) land(step, line, event);
-    if (event->result == LANDING_SAID_MOVED_BY_OTHER) (void)order_shut(step, line->project, LANDING_REASON_OTHER_WRITER);
-    if (event->result == LANDING_SAID_STOP_THE_LINE) (void)order_shut(step, line->project, LANDING_REASON_OLD_NUMBER);
+    if (event->result == LANDING_SAID_MOVED_BY_OTHER) order_shut(step, line->project, LANDING_REASON_OTHER_WRITER);
+    if (event->result == LANDING_SAID_STOP_THE_LINE) order_shut(step, line->project, LANDING_REASON_OLD_NUMBER);
 }
 
 void order_on_said(const ev_view *view, const ev_head *head, const landing_said *event, ev_out *out) {
@@ -148,32 +148,44 @@ static uint8_t why_it_ends(const order_try *now) {
 static bool give_back(const order_step *step, const order_line *line) {
     landing_left event = {.why = why_it_ends(&line->now)};
     const order_change *row = order_change_of(step->after, line->now.change);
-    return row != NULL && order_leave(step, row, &event, (core_str_t){NULL, 0});
+    if (row == NULL) return false;
+    order_leave(step, row, &event, (core_str_t){NULL, 0});
+    return true;
 }
 
 static bool send_away(const order_step *step, const order_line *line) {
     landing_left event = {.why = LANDING_LEFT_PROTECTED};
     const order_change *row = order_front(step->after, line->project);
-    return row != NULL && order_leave(step, row, &event, (core_str_t){NULL, 0});
+    if (row == NULL) return false;
+    order_leave(step, row, &event, (core_str_t){NULL, 0});
+    return true;
 }
 
 static bool ask_build(const order_step *step, const order_line *line) {
-    if (order_ask_build(step, line, (core_str_t){line->now.text, line->now.text_bytes})) return true;
-    return order_shut(step, line->project, LANDING_REASON_NO_SETTINGS);
+    order_ask_build(step, line, (core_str_t){line->now.text, line->now.text_bytes});
+    return true;
 }
 
 static bool stop_line(const order_step *step, const order_line *line) {
-    return order_shut(step, line->project, LANDING_REASON_STOPPED);
+    order_shut(step, line->project, LANDING_REASON_STOPPED);
+    return true;
+}
+
+static bool tell_silence(const order_step *step, const order_line *line) {
+    order_tell_silence(step, line);
+    return true;
 }
 
 static bool turn_door(const order_step *step, const order_line *line) {
     uint8_t reason = order_door_to_turn(&step->seen, line);
-    return order_is_shut(line, reason) ? order_end_door(step, line, reason) : order_shut(step, line->project, reason);
+    if (order_is_shut(line, reason)) order_end_door(step, line, reason);
+    else order_shut(step, line->project, reason);
+    return true;
 }
 
 static bool (*const acts[])(const order_step *step, const order_line *line) = {
     [ORDER_DROPS] = order_drop, [ORDER_ASKS_LISTS] = order_ask_lists, [ORDER_ASKS_BUILD] = ask_build,
-    [ORDER_TELLS_SILENCE] = order_tell_silence, [ORDER_WANTS_COMMIT] = order_want_commit, [ORDER_ASKS_HOSTED] = order_ask_hosted,
+    [ORDER_TELLS_SILENCE] = tell_silence, [ORDER_WANTS_COMMIT] = order_want_commit, [ORDER_ASKS_HOSTED] = order_ask_hosted,
     [ORDER_OPENS] = order_open, [ORDER_GIVES_BACK] = give_back, [ORDER_SENDS_AWAY] = send_away, [ORDER_SHUTS] = stop_line,
     [ORDER_TURNS_THE_DOOR] = turn_door,
 };

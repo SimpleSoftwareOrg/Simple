@@ -17,7 +17,7 @@ static bool shline_name(shline_reader *reader, uint16_t node) {
 
 static bool shline_braced(shline_reader *reader, uint16_t node, size_t place) {
     uint8_t byte;
-    (void)shline_take(&reader->cursor);
+    shline_pass(&reader->cursor);
     if (shline_begins_name(shline_look(&reader->cursor)) && !shline_name(reader, node)) {
         return false;
     }
@@ -28,7 +28,7 @@ static bool shline_braced(shline_reader *reader, uint16_t node, size_t place) {
     if (byte != '}' || reader->line->nodes[node].length == 0u) {
         return shline_refuse(reader, place);
     }
-    (void)shline_take(&reader->cursor);
+    shline_pass(&reader->cursor);
     return true;
 }
 
@@ -58,14 +58,14 @@ static bool shline_status(shline_reader *reader, bool quoted, size_t place) {
     }
     reader->line->nodes[node].place = place & UINT32_MAX;
     reader->line->nodes[node].quoted = quoted;
-    (void)shline_take(&reader->cursor);
+    shline_pass(&reader->cursor);
     return true;
 }
 
 bool shline_dollar(shline_reader *reader, bool quoted) {
     size_t place = reader->cursor.cur;
     uint8_t byte;
-    (void)shline_take(&reader->cursor);
+    shline_pass(&reader->cursor);
     byte = shline_look(&reader->cursor);
     if (byte == '?') {
         return shline_status(reader, quoted, place);
@@ -108,7 +108,7 @@ static bool shline_double(shline_reader *reader) {
     size_t place = reader->cursor.cur;
     uint16_t before = reader->line->count;
     uint8_t byte;
-    (void)shline_take(&reader->cursor);
+    shline_pass(&reader->cursor);
     for (byte = shline_look(&reader->cursor); byte != '"'; byte = shline_look(&reader->cursor)) {
         if (byte == '\0') {
             return shline_break(reader, SHLINE_QUOTE_OPEN, place);
@@ -117,7 +117,7 @@ static bool shline_double(shline_reader *reader) {
             return false;
         }
     }
-    (void)shline_take(&reader->cursor);
+    shline_pass(&reader->cursor);
     return reader->line->count != before || shline_open_text(reader);
 }
 

@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/house/cases/cases_ask/tests/cases_ask_bench.h"
 
 #include <stdio.h>
@@ -76,7 +77,7 @@ static void person(uint32_t number, const char *name, const char *email) {
     memcpy(payload, &added, sizeof added);
     memcpy(payload + sizeof added, name, added.name_bytes);
     memcpy(payload + sizeof added + added.name_bytes, email, added.email_bytes);
-    (void)ask_bench_fold(HOUSE_FOREIGN_PEOPLE_ADDED, payload, (sizeof added + added.name_bytes + added.email_bytes) & UINT32_MAX);
+    testfit_sure(ask_bench_fold(HOUSE_FOREIGN_PEOPLE_ADDED, payload, (sizeof added + added.name_bytes + added.email_bytes) & UINT32_MAX) == EVTEST_OK);
 }
 
 static void people(void) {
@@ -90,9 +91,9 @@ static void people(void) {
     person(ASK_BENCH_OTHER, "staff-b", "staff-b@example.com");
     memcpy(payload, &seeded, sizeof seeded);
     memcpy(payload + sizeof seeded, "owner@example.com", seeded.email_1_bytes);
-    (void)ask_bench_fold(HOUSE_FOREIGN_PEOPLE_OWNERS_SEEDED, payload, (sizeof seeded + seeded.email_1_bytes) & UINT32_MAX);
-    (void)ask_bench_fold(HOUSE_FOREIGN_PEOPLE_REMOVED, &removed, sizeof removed);
-    (void)ask_bench_fold(EV_KIND_STARTED, &started, sizeof started);
+    testfit_sure(ask_bench_fold(HOUSE_FOREIGN_PEOPLE_OWNERS_SEEDED, payload, (sizeof seeded + seeded.email_1_bytes) & UINT32_MAX) == EVTEST_OK);
+    testfit_sure(ask_bench_fold(HOUSE_FOREIGN_PEOPLE_REMOVED, &removed, sizeof removed) == EVTEST_OK);
+    testfit_sure(ask_bench_fold(EV_KIND_STARTED, &started, sizeof started) == EVTEST_OK);
 }
 
 bool ask_bench_reset(void) {

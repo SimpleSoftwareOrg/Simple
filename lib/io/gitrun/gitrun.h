@@ -66,6 +66,7 @@ typedef struct gitrun {
     size_t output_used;
     size_t said_used;
     int32_t code;
+    bool ready;
     bool words_fit;
     char text[GITRUN_TEXT_BYTES];
     char said[GITRUN_SAID_BYTES];

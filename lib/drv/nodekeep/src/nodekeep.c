@@ -10,7 +10,7 @@ static void find_boxes(nodekeep *node) {
     for (uint32_t index = 0; index < count && !node->failed; index++) {
         const attemptfile_key *key = &node->keys[index];
         const bool ours = key->cluster == node->setup.cluster && key->epoch == node->setup.epoch;
-        if (ours && nodekeep_find(node, key) == NULL) (void)nodekeep_look(node, key);
+        if (ours) nodekeep_meet(node, key);
     }
 }
 
@@ -58,7 +58,7 @@ static void watch(nodekeep *node, nodekeep_try *row) {
     if (box != row->box || (box != NODEKEEP_BOX_STARTING && row->seen.phase == NODEWORK_ACCEPTED)) nodekeep_settle(node, row);
     if (node->failed || !nodekeep_never_ran(row)) return;
     if (row->stopping) {
-        (void)nodekeep_deny(node, &key, NODEWORK_STOPPED);
+        nodekeep_deny(node, &key, NODEWORK_STOPPED);
     } else if (attemptfile_is_closed(&node->closed, &key)) {
         nodekeep_drop(node, row);
     }

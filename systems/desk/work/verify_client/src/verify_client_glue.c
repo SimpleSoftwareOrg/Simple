@@ -336,10 +336,9 @@ void verify_client_emit_usage(ev_out *out, const work_verify_usage *event) {
     ev_commit(out);
 }
 
-bool verify_client_emit_framecheck_wanted(ev_out *out, const framecheck_wanted *event) {
+void verify_client_emit_framecheck_wanted(ev_out *out, const framecheck_wanted *event) {
     unsigned char *payload = ev_reserve(out, WORK_FRAMECHECK_WANTED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
