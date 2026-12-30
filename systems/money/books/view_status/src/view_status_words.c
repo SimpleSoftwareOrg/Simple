@@ -1,12 +1,15 @@
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/books/view_status/src/view_status_glue.h"
 
 static const char *const view_status_objects[] = {"mark", "close", "reopen"};
 
+enum { VIEW_STATUS_OBJECTS = sizeof view_status_objects / sizeof view_status_objects[0] };
+
 static void view_status_put_bad_field(rows *builder, const view_status_refusal *refusal) {
     rows_literal(builder, "the ");
-    rows_literal(builder, view_status_objects[refusal->object % 3u]);
+    rows_literal(builder, view_status_objects[refusal->object % VIEW_STATUS_OBJECTS]);
     rows_literal(builder, " is not valid (a field outside its limits)");
 }
 
@@ -89,7 +92,7 @@ void view_status_put_not_ready(rows *builder, const view_status_refusal *refusal
     for (uint32_t index = 0; index < VIEW_STATUS_ITEMS_COMPUTED; index++) {
         if ((refusal->not_ready & (1u << index)) == 0u) continue;
         rows_literal(builder, separator);
-        view_status_put_item_name(builder, (uint8_t)(index + 1u));
+        view_status_put_item_name(builder, core_at_most_u8(index + 1u, UINT8_MAX));
         separator = ", ";
     }
     rows_literal(builder, ". Nothing changed.\n");

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/pos/view_categories/tests/view_categories_bench.h"
 
 static char rendered[ROWS_TEXT_MAX + 1];
@@ -49,12 +50,12 @@ static bool same_reply(const char *expected, bool want_error) {
 }
 
 bool vc_says(const pos_answered_categories *answered, const char *tail, const char *expected) {
-    if (vc_deliver(answered, (const unsigned char *)tail, (uint32_t)strlen(tail)) != EVTEST_OK) return false;
+    if (vc_deliver(answered, (const unsigned char *)tail, testfit_u32(strlen(tail))) != EVTEST_OK) return false;
     return same_reply(expected, false);
 }
 
 bool vc_says_error(const pos_answered_categories *answered, const char *tail, const char *expected) {
-    if (vc_deliver(answered, (const unsigned char *)tail, (uint32_t)strlen(tail)) != EVTEST_OK) return false;
+    if (vc_deliver(answered, (const unsigned char *)tail, testfit_u32(strlen(tail))) != EVTEST_OK) return false;
     return same_reply(expected, true);
 }
 

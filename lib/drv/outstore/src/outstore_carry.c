@@ -35,7 +35,7 @@ static outstore_rc carry_drop(outstore *store, const outbook_order *order, outst
 }
 
 static outstore_rc lose_entry(outstore *store, outstore_entry *entry, const outbook_order *order, outstore_report *report) {
-    (void)outbook_lose(&store->book, &order->digest);
+    if (!outbook_lose(&store->book, &order->digest)) return OUTSTORE_FAILED;
     entry->gone = true;
     report->lost++;
     return OUTSTORE_OK;

@@ -1,27 +1,37 @@
 #include <stdint.h>
 
 #include "lib/base/core/narrow.h"
+#include "lib/base/core/units.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/calendar/calendar_view/src/calendar_view_glue.h"
 
 enum {
-    SECONDS_MINUTE = 60,
-    SECONDS_HOUR = 3600,
-    SECONDS_DAY = 86400,
-    MINUTES_HOUR = 60,
-    CLOCK_BYTES = 5,
+    CLOCK_DIGITS = 2,
+    MINUTE_COLON_AT = CLOCK_DIGITS,
+    MINUTE_AT = MINUTE_COLON_AT + 1,
+    CLOCK_BYTES = MINUTE_AT + CLOCK_DIGITS,
     LAST_DAY = CALENDAR_NIGHT_MAX
 };
 
-static const int64_t last_second_of_9999 = 253402300799;
-static const int64_t last_local_second = (int64_t)(LAST_DAY + 1) * SECONDS_DAY - 1;
-static const int64_t days_from_year_0_to_1970 = 719468;
+enum {
+    YEAR_DIGITS = 4,
+    MONTH_DIGITS = 2,
+    DAY_DIGITS = 2,
+    MONTH_DASH_AT = YEAR_DIGITS,
+    MONTH_AT = MONTH_DASH_AT + 1,
+    DAY_DASH_AT = MONTH_AT + MONTH_DIGITS,
+    DAY_AT = DAY_DASH_AT + 1,
+    DATE_END_AT = DAY_AT + DAY_DIGITS,
+    CLOCK_AT = DATE_END_AT + 1,
+    SECOND_COLON_AT = CLOCK_AT + CLOCK_BYTES,
+    SECOND_AT = SECOND_COLON_AT + 1,
+    ZONE_AT = SECOND_AT + CLOCK_DIGITS
+};
 
-typedef struct calendar_view_civil {
-    int64_t year;
-    int64_t month;
-    int64_t day;
-} calendar_view_civil;
+_Static_assert(ZONE_AT + 1 == CALENDAR_VIEW_ISO_BYTES, "the zone is the last sign");
+
+static const int64_t last_second_of_9999 = 253402300799;
+static const int64_t last_local_second = (int64_t)(LAST_DAY + 1) * CORE_SECONDS_PER_DAY - 1;
 
 typedef struct calendar_view_clock {
     int32_t day;
@@ -29,9 +39,8 @@ typedef struct calendar_view_clock {
 } calendar_view_clock;
 
 int64_t calendar_view_seconds_of(int64_t time_us) {
-    const int64_t microseconds = 1000000;
     if (time_us == INT64_MIN) return 0;
-    return time_us / microseconds;
+    return time_us / CORE_MICROS_PER_SECOND;
 }
 
 static int64_t calendar_view_clamped(int64_t seconds, int64_t last) {
@@ -39,43 +48,33 @@ static int64_t calendar_view_clamped(int64_t seconds, int64_t last) {
     return seconds > last ? last : seconds;
 }
 
-static calendar_view_civil calendar_view_civil_of(int64_t days_since_1970) {
-    int64_t shifted = days_since_1970 + days_from_year_0_to_1970;
-    int64_t era = shifted / 146097;
-    int64_t day_of_era = shifted - era * 146097;
-    int64_t year_of_era = (day_of_era - day_of_era / 1460 + day_of_era / 36524 - day_of_era / 146096) / 365;
-    int64_t day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
-    int64_t month_from_march = (5 * day_of_year + 2) / 153;
-    calendar_view_civil civil;
-    civil.day = day_of_year - (153 * month_from_march + 2) / 5 + 1;
-    civil.month = month_from_march < 10 ? month_from_march + 3 : month_from_march - 9;
-    civil.year = year_of_era + era * 400 + (civil.month <= 2 ? 1 : 0);
-    return civil;
-}
-
 static void calendar_view_digits(char *out, int64_t value, int width) {
     for (int index = width - 1; index >= 0; index--) {
-        out[index] = '0' + value % 10;
-        value /= 10;
+        out[index] = '0' + value % CORE_DECIMAL_BASE;
+        value /= CORE_DECIMAL_BASE;
     }
+}
+
+static void calendar_view_hours_minutes(char out[CLOCK_BYTES], int64_t minute) {
+    calendar_view_digits(out, minute / CORE_MINUTES_PER_HOUR, CLOCK_DIGITS);
+    out[MINUTE_COLON_AT] = ':';
+    calendar_view_digits(out + MINUTE_AT, minute % CORE_MINUTES_PER_HOUR, CLOCK_DIGITS);
 }
 
 void calendar_view_iso(char out[CALENDAR_VIEW_ISO_BYTES], int64_t seconds) {
     int64_t clamped = calendar_view_clamped(seconds, last_second_of_9999);
-    int64_t second_of_day = clamped % SECONDS_DAY;
-    calendar_view_civil civil = calendar_view_civil_of(clamped / SECONDS_DAY);
-    calendar_view_digits(out, civil.year, 4);
-    out[4] = '-';
-    calendar_view_digits(out + 5, civil.month, 2);
-    out[7] = '-';
-    calendar_view_digits(out + 8, civil.day, 2);
-    out[10] = 'T';
-    calendar_view_digits(out + 11, second_of_day / SECONDS_HOUR, 2);
-    out[13] = ':';
-    calendar_view_digits(out + 14, second_of_day % SECONDS_HOUR / SECONDS_MINUTE, 2);
-    out[16] = ':';
-    calendar_view_digits(out + 17, second_of_day % SECONDS_MINUTE, 2);
-    out[19] = 'Z';
+    int64_t second_of_day = clamped % CORE_SECONDS_PER_DAY;
+    eutime_date date = eutime_date_of_day(core_clamp_i32(clamped / CORE_SECONDS_PER_DAY));
+    calendar_view_digits(out, date.year, YEAR_DIGITS);
+    out[MONTH_DASH_AT] = '-';
+    calendar_view_digits(out + MONTH_AT, date.month, MONTH_DIGITS);
+    out[DAY_DASH_AT] = '-';
+    calendar_view_digits(out + DAY_AT, date.day, DAY_DIGITS);
+    out[DATE_END_AT] = 'T';
+    calendar_view_hours_minutes(out + CLOCK_AT, second_of_day / CORE_SECONDS_PER_MINUTE);
+    out[SECOND_COLON_AT] = ':';
+    calendar_view_digits(out + SECOND_AT, second_of_day % CORE_SECONDS_PER_MINUTE, CLOCK_DIGITS);
+    out[ZONE_AT] = 'Z';
 }
 
 static calendar_view_clock calendar_view_clock_of(int64_t utc) {
@@ -83,16 +82,14 @@ static calendar_view_clock calendar_view_clock_of(int64_t utc) {
     int64_t local = seconds + eutime_offset_s(seconds, VENUE_CALENDAR_UTC_OFFSET_S);
     calendar_view_clock clock;
     if (local > last_local_second) local = last_local_second;
-    clock.day = core_clamp_i32(local / SECONDS_DAY);
-    clock.minute = core_clamp_i32(local % SECONDS_DAY / SECONDS_MINUTE);
+    clock.day = core_clamp_i32(local / CORE_SECONDS_PER_DAY);
+    clock.minute = core_clamp_i32(local % CORE_SECONDS_PER_DAY / CORE_SECONDS_PER_MINUTE);
     return clock;
 }
 
 static void calendar_view_put_clock(rows *builder, int32_t minute) {
     char shown[CLOCK_BYTES];
-    calendar_view_digits(shown, minute / MINUTES_HOUR, 2);
-    shown[2] = ':';
-    calendar_view_digits(shown + 3, minute % MINUTES_HOUR, 2);
+    calendar_view_hours_minutes(shown, minute);
     rows_text(builder, CALENDAR_VIEW_KEY_SPAN, (core_str_t){shown, sizeof shown});
 }
 

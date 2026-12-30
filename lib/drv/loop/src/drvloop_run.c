@@ -41,7 +41,7 @@ static uint32_t call_report(drvloop *loop, uint8_t index, watch_collect *collect
     return reported;
 }
 
-static uint32_t report_one(drvloop *loop, uint8_t index, watch_collect *collect) {
+static void report_one(drvloop *loop, uint8_t index, watch_collect *collect) {
     const drv *driver = &loop->drivers[index];
     uint32_t reserved = collect->reserved;
     uint32_t dense = collect->dense;
@@ -51,13 +51,12 @@ static uint32_t report_one(drvloop *loop, uint8_t index, watch_collect *collect)
     for (uint32_t row = 0; row < kept; row++) loop->watches[dense + row] = loop->watches[reserved + row];
     collect->reserved += driver->watch_max;
     collect->dense += kept;
-    return kept;
 }
 
 static uint32_t collect_watches(drvloop *loop, bool *overflow) {
     watch_collect collect = {0, 0, false};
     for (uint8_t index = 0; index < loop->config.driver_count; index++) {
-        (void)report_one(loop, index, &collect);
+        report_one(loop, index, &collect);
     }
     *overflow = collect.overflow;
     return collect.dense;
@@ -123,6 +122,7 @@ static void turn_one(drvloop *loop, uint8_t index, uint32_t wait_ms) {
     loop->turn_ended_ms[index] = ended > 0 ? (uint64_t)ended : 0;
     if (index + 1u == loop->config.outside) loop->outside_ms += time_spent(began, ended, wait_ms);
     note_slow_turn(loop, index, time_spent(began, ended, wait_ms));
+    if (loop->times != NULL) reqtime_turn_part(loop->times, index);
 }
 
 static bool turn_drivers(drvloop *loop) {

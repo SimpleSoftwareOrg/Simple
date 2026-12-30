@@ -5,6 +5,7 @@
 #include <unistd.h>
 
 #include "lib/io/gitrun/tests/gitrun_kit.h"
+#include "lib/sim/testfit/testfit.h"
 
 static char gitrun_kit_output[GITRUN_OUTPUT_BYTES];
 static uint32_t gitrun_kit_sequence;
@@ -157,8 +158,8 @@ void gitrun_kit_add_common_words(gitrun_kit_buf *target) {
         "i18n.commitEncoding=UTF-8",
     };
     for (size_t index = 0u; index < sizeof pairs / sizeof pairs[0]; index++) {
-        (void)gitrun_kit_append_line(target, "-c");
-        (void)gitrun_kit_append_line(target, pairs[index]);
+        testfit_sure(gitrun_kit_append_line(target, "-c"));
+        testfit_sure(gitrun_kit_append_line(target, pairs[index]));
     }
 }
 

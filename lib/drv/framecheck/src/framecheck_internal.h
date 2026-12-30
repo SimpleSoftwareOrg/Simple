@@ -18,7 +18,6 @@ typedef struct framecheck_work {
     uint32_t reference_len;
 } framecheck_work;
 
-__attribute__((warn_unused_result)) drv_push_rc framecheck_push_entry(framecheck *driver, const framecheck_pending *entry);
 void framecheck_answers_flush(framecheck *driver);
 void framecheck_emit_done(framecheck *driver, const framecheck_done *record);
 void framecheck_failure(framecheck_done *done, uint64_t request_num, uint8_t outcome);

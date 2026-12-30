@@ -254,6 +254,24 @@ void posting_content_week_tell(posting_content_state *state, const posting_conte
     else posting_content_week_tell_core(state, fact);
 }
 
+void posting_content_week_leave_seats(posting_content_state *state) {
+    posting_book_post *holder = &state->posts[POSTING_BOOK_POSTS - 1];
+    posting_content_week_fact fact = {.source_seq = 1u, .time_utc = POSTING_CONTENT_WEEK_KIT_INITIAL_UTC, .status = 1u,
+                                      .action = POSTING_CONTENT_WEEK_KIT_NEW_EVENT};
+    fact.start_utc = POSTING_CONTENT_WEEK_KIT_START_UTC +
+                     (int64_t)POSTING_CONTENT_WEEK_KIT_FILLER_DAYS * POSTING_CONTENT_WEEK_KIT_DAY_SECONDS;
+    fact.end_utc = fact.start_utc + POSTING_CONTENT_WEEK_KIT_HOUR_SECONDS;
+    memset(holder, 0, sizeof *holder);
+    memset(holder->post_id, UINT8_MAX, sizeof holder->post_id);
+    posting_approval_mark_no_event(holder->event_id);
+    holder->used = 1u;
+    for (uint32_t seat = 0; seat + POSTING_CONTENT_WEEK_KIT_SEATS_LEFT < POSTING_EVENT_BOOK_ROWS; seat++) {
+        fact.event_number = POSTING_CONTENT_WEEK_KIT_FILLER + seat;
+        posting_content_week_tell(state, &fact);
+        posting_book_seats_put(&holder->week_events, seat, true);
+    }
+}
+
 void posting_content_week_night_tell_names(posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
                                      const uint8_t event_ids[EDITORIAL_POST_NAMES_ID_BYTES], uint8_t count) {
     editorial_post_names_set names = {.count = count};

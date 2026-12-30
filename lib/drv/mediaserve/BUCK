@@ -48,6 +48,7 @@ c_library(
     deps = [
         "//lib/sim/simclock:simclock",
         "//lib/sim/simrng:simrng",
+        "//lib/sim/testfit:testfit",
     ],
     exported_deps = [
         ":mediaserve",

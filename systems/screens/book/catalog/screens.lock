@@ -41,6 +41,6 @@ range field bytes 0 65488
 range field address.system 1 16
 range field address.slot 1 5
 range field row_kind 1 5
-range field row 0 255
+range field row 0 319
 range field wire_bytes 0 32768
 head 8 e1c015af7f303946e0e158c104aa5df63949d8e3fafbdd120bc162d2a8b37227

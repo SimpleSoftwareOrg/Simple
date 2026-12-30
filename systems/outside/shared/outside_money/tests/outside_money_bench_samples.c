@@ -125,18 +125,18 @@ static const sample_fn samples[BENCH_FACT_COUNT] = {
     receipt_set,    sales_mark,    sale_set,            card_mark,       balance_set,      txn_set,
     item_set,       item_gone,     item_dropped};
 
-uint16_t outside_money_bench_kind(unsigned index) {
+uint16_t outside_money_bench_kind(uint32_t index) {
     unsigned folded = index % BENCH_FACT_COUNT;
     if (folded < BENCH_FIRST_ITEM) return testfit_u16(OUTSIDE_FOREIGN_POS_GROUP_SET + folded);
     return testfit_u16(OUTSIDE_FOREIGN_POS_ITEM_SET + folded - BENCH_FIRST_ITEM);
 }
 
-void outside_money_bench_sample_of(unsigned index, outside_money_bench_sample *sample) {
+void outside_money_bench_sample_of(uint32_t index, outside_money_bench_sample *sample) {
     memset(sample, 0, sizeof *sample);
     samples[index % BENCH_FACT_COUNT](sample);
 }
 
-bool outside_money_bench_fold_sample(unsigned index) {
+bool outside_money_bench_fold_sample(uint32_t index) {
     outside_money_bench_sample sample;
     outside_money_bench_sample_of(index, &sample);
     return outside_money_bench_fold(sample.kind, sample.bytes, sample.length) == EVTEST_OK;

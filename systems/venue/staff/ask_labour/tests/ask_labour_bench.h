@@ -21,10 +21,10 @@ enum { BENCH_BAR = 1, BENCH_DOOR = 2, BENCH_BOOTH = 3 };
 enum { BENCH_TAIL_MAX = 8192, BENCH_EXPECTED_MAX = 8448, BENCH_HOUR = 3600, BENCH_PART_DAILY = 240, BENCH_BREAK = 30 };
 
 typedef struct bench_shift_spec {
-    unsigned event;
+    uint32_t event;
     const char *night;
-    int hour;
-    int minutes;
+    int32_t hour;
+    int32_t minutes;
     uint8_t position;
     uint32_t person;
 } bench_shift_spec;
@@ -51,7 +51,7 @@ typedef struct bench_scene_state {
 } bench_scene_state;
 
 __attribute__((warn_unused_result)) bool labour_bench_open(void);
-__attribute__((warn_unused_result)) bool bench_world(const char *date, int hour);
+__attribute__((warn_unused_result)) bool bench_world(const char *date, int32_t hour);
 __attribute__((warn_unused_result)) evtest_kit *labour_bench_kit(void);
 void ask_labour_bench_set_now(const char *date, int32_t hour);
 void bench_set_time_us(int64_t time_us);
@@ -70,7 +70,7 @@ __attribute__((warn_unused_result)) bool ask_labour_bench_contract(const staff_c
 __attribute__((warn_unused_result)) staff_schedule_row labour_bench_row(uint32_t event, const char *night, int32_t hour, int32_t minutes);
 __attribute__((warn_unused_result)) uint64_t ask_labour_bench_hash(const staff_schedule_row *rows, uint16_t count);
 __attribute__((warn_unused_result)) bool ask_labour_bench_shift(const bench_shift_spec *spec);
-__attribute__((warn_unused_result)) bool bench_shifts(const bench_shift_spec *specs, unsigned count);
+__attribute__((warn_unused_result)) bool bench_shifts(const bench_shift_spec *specs, uint32_t count);
 __attribute__((warn_unused_result)) venue_calendar_calendar *labour_bench_calendar_image(void);
 __attribute__((warn_unused_result)) venue_people_people *labour_bench_people_image(void);
 __attribute__((warn_unused_result)) const contracts_book *bench_book_state(void);

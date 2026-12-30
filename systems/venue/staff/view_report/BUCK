@@ -27,7 +27,7 @@ c_library(
     name = "bench",
     srcs = ["tests/view_report_bench.c", "tests/view_report_bench_reply.c"],
     headers = ["tests/view_report_bench.h"],
-    deps = ["//lib/fmt/eutime:eutime"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
     exported_deps = [
         ":view_report",
         "//lib/base/core:core",
@@ -101,7 +101,7 @@ c_library(
     name = "fuzz_kit",
     srcs = ["tests/view_report_fuzz_state.c", "tests/view_report_fuzz_check.c"],
     headers = ["tests/view_report_fuzz.h"],
-    deps = ["//lib/fmt/eutime:eutime"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
     exported_deps = [
         ":bench",
         "//lib/base/core:core",

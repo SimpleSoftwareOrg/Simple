@@ -7,6 +7,7 @@
 #include "lib/drv/rootpages/rootpages.h"
 #include "lib/drv/rootstore/rootstore.h"
 #include "lib/sim/hostsim/src/hostsim_internal.h"
+#include "lib/sim/testfit/testfit.h"
 
 typedef struct hostsim_watch {
     uint64_t seen;
@@ -24,24 +25,24 @@ static bool config_usable(const hostsim_config *config) {
 
 static void files_init(hostsim *sim) {
     const hostsim_place *blobs = &sim->config.blobs;
-    (void)simfs_init(&sim->data_fs, sim->data_storage, sizeof sim->data_storage, HOSTSIM_DATA_FILES, HOSTSIM_DATA_BYTES);
+    testfit_sure(simfs_init(&sim->data_fs, sim->data_storage, sizeof sim->data_storage, HOSTSIM_DATA_FILES, HOSTSIM_DATA_BYTES));
     if (blobs->storage == NULL ||
         !simfs_init(&sim->blob_fs, blobs->storage, blobs->storage_bytes, HOSTSIM_BLOB_FILES, blobs->data_bytes)) {
-        (void)simfs_init(&sim->blob_fs, sim->blob_storage, sizeof sim->blob_storage, HOSTSIM_BLOB_FILES,
-                         HOSTSIM_BLOB_BYTES);
+        testfit_sure(simfs_init(&sim->blob_fs, sim->blob_storage, sizeof sim->blob_storage, HOSTSIM_BLOB_FILES,
+                         HOSTSIM_BLOB_BYTES));
     }
-    (void)simfs_init(&sim->secret_fs, sim->secret_storage, sizeof sim->secret_storage, HOSTSIM_SECRET_FILES,
-                     HOSTSIM_SECRET_BYTES);
-    (void)simfs_init(&sim->key_fs, sim->key_storage, sizeof sim->key_storage, HOSTSIM_KEY_FILES, HOSTSIM_KEY_BYTES);
+    testfit_sure(simfs_init(&sim->secret_fs, sim->secret_storage, sizeof sim->secret_storage, HOSTSIM_SECRET_FILES,
+                     HOSTSIM_SECRET_BYTES));
+    testfit_sure(simfs_init(&sim->key_fs, sim->key_storage, sizeof sim->key_storage, HOSTSIM_KEY_FILES, HOSTSIM_KEY_BYTES));
     if (sim->config.data.ops == NULL) sim->config.data = simfs_port(&sim->data_fs);
 }
 
 static void listeners_init(hostsim *sim) {
     sim->keys_port = 0;
     sim->pages_port = 0;
-    (void)plis_init(&sim->listener, hostsim_listener_table(), sim);
-    (void)plis_init(&sim->keys_listener, hostsim_keys_table(), sim);
-    (void)plis_init(&sim->pages_listener, hostsim_pages_table(), sim);
+    testfit_sure(plis_init(&sim->listener, hostsim_listener_table(), sim));
+    testfit_sure(plis_init(&sim->keys_listener, hostsim_keys_table(), sim));
+    testfit_sure(plis_init(&sim->pages_listener, hostsim_pages_table(), sim));
 }
 
 bool hostsim_init(hostsim *sim, const hostsim_config *config) {
@@ -81,7 +82,7 @@ static int32_t finish(hostsim *sim, int32_t code) {
     wipe(&memory->access, sizeof memory->access);
     wipe(memory->why, sizeof memory->why);
     evhost_close(&memory->host);
-    if (memory->listening) (void)plis_close(sim->world.listener);
+    if (memory->listening) plis_drop(sim->world.listener);
     root_keys_end(&crew);
     root_pages_end(&crew);
     if (memory->locked) (void)sim->world.lock.ops->release(sim->world.lock.ctx);

@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/fmt/euro/euro.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/invoices/view_list/tests/view_list_model.h"
 
 typedef struct list_filter {
@@ -23,7 +24,7 @@ typedef struct list_totals {
 } list_totals;
 
 static char fold(char letter) {
-    return letter >= 'A' && letter <= 'Z' ? (char)(letter + 32) : letter;
+    return letter >= 'A' && letter <= 'Z' ? testfit_ascii(letter + 32) : letter;
 }
 
 static bool contains(core_str_t text, core_str_t part) {

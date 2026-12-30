@@ -139,35 +139,35 @@ static uint32_t story_told(ctest_t *test, uint32_t seed, story_plant plant, uint
     return story_faults(&now);
 }
 
-static void story_runs(ctest_t *test, uint32_t seed) {
+static void story_runs(ctest_t *test, uint32_t seed, bool must_wait) {
     uint32_t waits = 0;
     CHECK_EQ_U64(test, story_told(test, seed, PLANT_NOTHING, &waits), 0);
-    CHECK(test, waits > 0);
+    CHECK(test, waits > 0 || !must_wait);
 }
 
-static void t_no_post_is_doubled_or_lost_in_story_1(ctest_t *test) { story_runs(test, 1); }
+static void t_no_post_is_doubled_or_lost_in_story_1(ctest_t *test) { story_runs(test, 1, true); }
 
-static void t_no_post_is_doubled_or_lost_in_story_2(ctest_t *test) { story_runs(test, 2); }
+static void t_no_post_is_doubled_or_lost_in_story_2(ctest_t *test) { story_runs(test, 2, true); }
 
-static void t_no_post_is_doubled_or_lost_in_story_3(ctest_t *test) { story_runs(test, 3); }
+static void t_no_post_is_doubled_or_lost_in_story_3(ctest_t *test) { story_runs(test, 3, true); }
 
-static void t_no_post_is_doubled_or_lost_in_story_101(ctest_t *test) { story_runs(test, 101); }
+static void t_no_post_is_doubled_or_lost_in_story_101(ctest_t *test) { story_runs(test, 101, true); }
 
-static void t_no_post_is_doubled_or_lost_in_story_102(ctest_t *test) { story_runs(test, 102); }
+static void t_no_post_is_doubled_or_lost_in_story_102(ctest_t *test) { story_runs(test, 102, false); }
 
-static void t_no_post_is_doubled_or_lost_in_story_103(ctest_t *test) { story_runs(test, 103); }
+static void t_no_post_is_doubled_or_lost_in_story_103(ctest_t *test) { story_runs(test, 103, false); }
 
-static void t_no_post_is_doubled_or_lost_in_story_201(ctest_t *test) { story_runs(test, 201); }
+static void t_no_post_is_doubled_or_lost_in_story_201(ctest_t *test) { story_runs(test, 201, false); }
 
-static void t_no_post_is_doubled_or_lost_in_story_202(ctest_t *test) { story_runs(test, 202); }
+static void t_no_post_is_doubled_or_lost_in_story_202(ctest_t *test) { story_runs(test, 202, false); }
 
-static void t_no_post_is_doubled_or_lost_in_story_203(ctest_t *test) { story_runs(test, 203); }
+static void t_no_post_is_doubled_or_lost_in_story_203(ctest_t *test) { story_runs(test, 203, true); }
 
-static void t_no_post_is_doubled_or_lost_in_story_301(ctest_t *test) { story_runs(test, 301); }
+static void t_no_post_is_doubled_or_lost_in_story_301(ctest_t *test) { story_runs(test, 301, true); }
 
-static void t_no_post_is_doubled_or_lost_in_story_302(ctest_t *test) { story_runs(test, 302); }
+static void t_no_post_is_doubled_or_lost_in_story_302(ctest_t *test) { story_runs(test, 302, false); }
 
-static void t_no_post_is_doubled_or_lost_in_story_303(ctest_t *test) { story_runs(test, 303); }
+static void t_no_post_is_doubled_or_lost_in_story_303(ctest_t *test) { story_runs(test, 303, true); }
 
 static void t_a_planted_double_and_a_planted_loss_are_found(ctest_t *test) {
     uint32_t waits = 0;

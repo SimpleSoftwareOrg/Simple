@@ -85,7 +85,7 @@ static void t_show_gold_more_event_removed(ctest_t *test) {
         "content_hash: 4d5b36c62ce1b20c9e0cd08a000000004f036a5e54c1e3d16238d9e700000000\n"
         "button: none (the event has no page name)\n"
         "place: goes to the channel's main place, no place is set for brand 1 (chat ending in 7890), as a feed post\n"
-        "not sent: posting does not hold this event; it may have been removed, or there was no room for it (it holds 64). Nothing"
+        "not sent: posting does not hold this event; it may have been removed, or there was no room for it (it holds 128). Nothing"
         " goes out for it for now.\n"
         "title: (event removed)\n"
         "date: 2027-01-25 08:00\n"

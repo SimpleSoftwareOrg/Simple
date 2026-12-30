@@ -12,6 +12,7 @@
 #include "lib/drv/loop/drvloop.h"
 #include "lib/drv/mediaserve/mediaserve.h"
 #include "lib/drv/socket/socket.h"
+#include "lib/io/reqtime/reqtime.h"
 #include "lib/rt/evhost/evhost.h"
 
 enum {
@@ -69,6 +70,7 @@ typedef struct root_exchanger {
 
 typedef struct root_counter {
     root_exchanger inner;
+    reqtime_book *book;
     uint32_t exchanges;
     uint32_t reserved;
     root_spent spent;

@@ -87,10 +87,7 @@ static void consolelock_emit(consolelock *driver, uint16_t kind, const void *pay
     if (len > 0u && len <= CONSOLELOCK_RESULT_MAX_BYTES)
         memcpy(entry.payload, payload, len);
     consolelock_answers_flush(driver);
-    if (driver->pending_count == 0u && !drv_inlet_holding(&driver->inlet)) {
-        (void)consolelock_push_entry(driver, &entry);
-        return;
-    }
+
     if (driver->pending_count >= CONSOLELOCK_PENDING_MAX) {
         if (driver->dropped_answers < UINT32_MAX)
             driver->dropped_answers++;
@@ -98,6 +95,7 @@ static void consolelock_emit(consolelock *driver, uint16_t kind, const void *pay
     }
     driver->pending[(driver->pending_first + driver->pending_count) % CONSOLELOCK_PENDING_MAX] = entry;
     driver->pending_count++;
+    if (!drv_inlet_holding(&driver->inlet)) consolelock_answers_flush(driver);
 }
 
 static void consolelock_report(consolelock *driver, uint64_t probe_num, bool locked, uint8_t reason) {

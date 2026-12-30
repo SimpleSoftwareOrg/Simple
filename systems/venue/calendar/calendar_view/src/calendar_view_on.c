@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/venue/calendar/calendar_view/src/calendar_view_glue.h"
 
 static calendar_view_plan calendar_view_broken(void) {
@@ -109,7 +110,7 @@ static void calendar_view_finish(calendar_view_subject *subject, calendar_view_p
 
 void calendar_view_on_calendar_answered(const ev_view *view, const ev_head *head, const calendar_answered *event, ev_out *out) {
     calendar_view_subject subject = calendar_view_subject_of(view, head, event, out);
-    calendar_view_plan plan = calendar_view_plan_for(&subject, (uint32_t)subject.text.len);
+    calendar_view_plan plan = calendar_view_plan_for(&subject, core_at_most_u32(subject.text.len, UINT32_MAX));
     calendar_view_finish(&subject, plan, event->call.ticket.conn, out);
 }
 

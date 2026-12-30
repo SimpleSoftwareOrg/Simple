@@ -32,7 +32,7 @@ c_library(
         "tests/evhandback_app.h",
         "tests/evhandback_kit.h",
     ],
-    deps = [],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [
         ":evhandback",
         "//lib/base/core:core",

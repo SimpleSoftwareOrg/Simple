@@ -30,7 +30,7 @@ void pageserve_close(pageserve *driver, uint32_t index) {
         }
     }
     pageserve_press_free(driver, index);
-    (void)plis_close_conn(driver->config.listener, index);
+    plis_drop_conn(driver->config.listener, index);
     pageserve_wipe(slot, sizeof *slot);
     driver->ended_ms = pageserve_now(driver);
 }
@@ -38,7 +38,7 @@ void pageserve_close(pageserve *driver, uint32_t index) {
 static bool pageserve_open_slot(pageserve *driver, uint32_t handle) {
     pageserve_slot *slot;
     if (handle >= PAGESERVE_CONNECTIONS || driver->slots[handle].phase != PAGESERVE_FREE) {
-        (void)plis_close_conn(driver->config.listener, handle);
+        plis_drop_conn(driver->config.listener, handle);
         return false;
     }
     slot = &driver->slots[handle];

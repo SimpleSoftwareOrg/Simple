@@ -88,6 +88,8 @@ bool drvloop_tell_slow(drvloop *loop, const drvloop_slow_port *slow) {
     return true;
 }
 
+void drvloop_time(drvloop *loop, reqtime *times) { loop->times = times; }
+
 int64_t drvloop_now(const drvloop *loop) {
     uint64_t reading = loop->config.mono.ops->now_ms(loop->config.mono.ctx);
     return reading > (uint64_t)INT64_MAX ? INT64_MAX : (int64_t)reading;
@@ -122,12 +124,7 @@ uint32_t drvloop_wait_ms(const drvloop *loop) {
 }
 
 void drvloop_offer_first(drvloop *loop) {
-    drv_inlet *inlet;
-    evhost_rc result = EVHOST_OK;
-    if (loop->config.driver_count == 0) return;
-    inlet = loop->drivers[0].inlet;
-    if (inlet == NULL || !inlet->holding) return;
-    (void)drvport_resend(inlet, &result);
+    if (loop->config.driver_count > 0) drv_inlet_give_again(loop->drivers[0].inlet);
 }
 
 static bool take_bound(const drvloop *loop, const evhost_delivery *delivery) {

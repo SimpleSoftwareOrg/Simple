@@ -22,7 +22,7 @@ enum { VIVA_PARSE_SHAPE_NONE, VIVA_PARSE_SHAPE_OBJECT, VIVA_PARSE_SHAPE_ARRAY, V
 
 enum { VIVA_PARSE_FLAG_MISSING, VIVA_PARSE_FLAG_TRUE, VIVA_PARSE_FLAG_FALSE, VIVA_PARSE_FLAG_BAD };
 
-enum { VIVA_PARSE_ENDED, VIVA_PARSE_PAUSED, VIVA_PARSE_BROKEN, VIVA_PARSE_FAILED };
+typedef enum viva_parse_end { VIVA_PARSE_ENDED, VIVA_PARSE_PAUSED, VIVA_PARSE_BROKEN, VIVA_PARSE_FAILED } viva_parse_end;
 
 typedef struct viva_parse_reader {
     jpull_t pull;
@@ -176,16 +176,16 @@ __attribute__((warn_unused_result)) int32_t viva_parse_member_next(viva_parse_wa
                                                                    viva_parse_member *member);
 __attribute__((warn_unused_result)) bool viva_parse_member_taken(viva_parse_walker *walker, const viva_parse_member *member, int32_t take);
 __attribute__((warn_unused_result)) bool viva_parse_object(viva_parse_walker *walker, const viva_parse_rows *rows, bool *repeated);
-__attribute__((warn_unused_result)) int viva_parse_rows_read(viva_parse_walker *walker, const viva_parse_rows *rows);
+__attribute__((warn_unused_result)) viva_parse_end viva_parse_rows_read(viva_parse_walker *walker, const viva_parse_rows *rows);
 void viva_parse_count_row(viva_parse_walker *walker);
 void viva_parse_count_skip(viva_parse_walker *walker);
 void viva_parse_count_put(viva_parse_walker *walker, uint32_t puts);
 __attribute__((warn_unused_result)) bool viva_parse_emitted(viva_parse_walker *walker, bool emitted);
 
-__attribute__((warn_unused_result)) int viva_parse_sales(viva_parse_walker *walker, const viva_parse_job *job);
-__attribute__((warn_unused_result)) int viva_parse_wallets(viva_parse_walker *walker);
-__attribute__((warn_unused_result)) int viva_parse_txns(viva_parse_walker *walker);
-__attribute__((warn_unused_result)) int viva_parse_payees_slice(viva_parse_walker *walker, const viva_parse_job *job);
+__attribute__((warn_unused_result)) viva_parse_end viva_parse_sales(viva_parse_walker *walker, const viva_parse_job *job);
+__attribute__((warn_unused_result)) viva_parse_end viva_parse_wallets(viva_parse_walker *walker);
+__attribute__((warn_unused_result)) viva_parse_end viva_parse_txns(viva_parse_walker *walker);
+__attribute__((warn_unused_result)) viva_parse_end viva_parse_payees_slice(viva_parse_walker *walker, const viva_parse_job *job);
 
 __attribute__((warn_unused_result)) uint8_t viva_parse_status_code(core_str_t status_id);
 __attribute__((warn_unused_result)) bool viva_parse_iban_clean(core_str_t raw, char out[BANK_IBAN_MAX], uint8_t *length);

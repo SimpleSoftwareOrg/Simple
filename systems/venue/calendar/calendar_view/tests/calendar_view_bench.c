@@ -113,14 +113,14 @@ int32_t calendar_view_vb_day(const char *text) {
     return eutime_day_from_text(core_str_from_cstr(text), &day) ? day : -1;
 }
 
-void vb_event_id(uint8_t identity[16], unsigned number) {
+void vb_event_id(uint8_t identity[16], uint32_t number) {
     memset(identity, 0, 16);
     identity[0] = EVENT_MARK;
     identity[14] = (number >> 8) & UINT8_MAX;
     identity[15] = number & UINT8_MAX;
 }
 
-void vb_series_id(uint8_t identity[16], unsigned number) {
+void vb_series_id(uint8_t identity[16], uint32_t number) {
     memset(identity, 0, 16);
     identity[0] = SERIES_MARK;
     identity[14] = (number >> 8) & UINT8_MAX;
@@ -143,7 +143,7 @@ bool vb_brand(uint8_t brand, const char *name, const char *url_base) {
     return true;
 }
 
-venue_calendar_entry *vb_event(unsigned number, int64_t start_utc, int64_t end_utc, const char *name) {
+venue_calendar_entry *vb_event(uint32_t number, int64_t start_utc, int64_t end_utc, const char *name) {
     uint8_t identity[16];
     vb_event_id(identity, number);
     for (size_t index = 0; index < VENUE_CALENDAR_EVENTS_CAP; index++) {
@@ -164,11 +164,11 @@ venue_calendar_entry *vb_event(unsigned number, int64_t start_utc, int64_t end_u
     return NULL;
 }
 
-bool vb_published(unsigned number, int64_t start_utc, int64_t end_utc, const char *name) {
+bool vb_published(uint32_t number, int64_t start_utc, int64_t end_utc, const char *name) {
     return vb_event(number, start_utc, end_utc, name) != NULL;
 }
 
-bool vb_series(unsigned number, const char *name) {
+bool vb_series(uint32_t number, const char *name) {
     for (size_t index = 0; index < VENUE_CALENDAR_SERIES_CAP; index++) {
         venue_calendar_series_entry *entry = &staged.series[index];
         uint8_t identity[16];
@@ -182,7 +182,7 @@ bool vb_series(unsigned number, const char *name) {
     return false;
 }
 
-bool vb_link(unsigned event, unsigned series) {
+bool vb_link(uint32_t event, uint32_t series) {
     uint8_t identity[16];
     vb_event_id(identity, event);
     for (size_t index = 0; index < VENUE_CALENDAR_EVENTS_CAP; index++) {

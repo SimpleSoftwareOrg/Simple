@@ -115,7 +115,7 @@ uint8_t fuzz_put_reason(const fuzz_world *held, const staff_put_shift *put, size
     return 0;
 }
 
-unsigned fuzz_holders(const fuzz_world *held, uint32_t person, shifts_place place, uint8_t found[2]) {
+uint32_t fuzz_holders(const fuzz_world *held, uint32_t person, shifts_place place, uint8_t found[2]) {
     unsigned count = 0;
     for (size_t index = 0; person != 0 && index < held->shown_count; index++) {
         const shifts_shift *shift = &held->shown[index];

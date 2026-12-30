@@ -50,28 +50,36 @@ void media_release(media_store *store, uint32_t upload) {
     if (slot != NULL) *slot = (media_promise){.bytes = 0, .upload = 0};
 }
 
-bool media_size(const media_store *store, core_str_t name, uint64_t *size) {
+static ports_kfs_err_t size_read(const media_store *store, core_str_t name, uint64_t *size) {
     ports_kfs_t files = store->config.files;
     size_t found = 0;
     ports_kfs_err_t probe = files.ops->read_all(files.ctx, name, NULL, 0, &found);
     *size = found;
-    return probe == PORTS_KFS_OK || probe == PORTS_KFS_E_TOO_BIG;
+    return probe == PORTS_KFS_E_TOO_BIG ? PORTS_KFS_OK : probe;
+}
+
+bool media_size(const media_store *store, core_str_t name, uint64_t *size) {
+    return size_read(store, name, size) == PORTS_KFS_OK;
+}
+
+static void count_dropped(media_store *store, uint64_t size) {
+    store->used.bytes -= size < store->used.bytes ? size : store->used.bytes;
+    if (store->used.files > 0) store->used.files--;
 }
 
 media_outcome media_drop(media_store *store, const unsigned char *hash) {
     media_name name;
     core_str_t final_name;
-    ports_kfs_t files;
     uint64_t size = 0;
     ports_kfs_err_t removed;
+    ports_kfs_err_t probe;
     if (store == NULL || !store->ready || hash == NULL) return MEDIA_REFUSED;
-    files = store->config.files;
     final_name = media_final_name(&name, hash);
-    (void)media_size(store, final_name, &size);
-    removed = files.ops->remove(files.ctx, final_name);
+    probe = size_read(store, final_name, &size);
+    if (probe != PORTS_KFS_OK && probe != PORTS_KFS_E_NOT_FOUND) return MEDIA_DISK;
+    removed = store->config.files.ops->remove(store->config.files.ctx, final_name);
     if (removed == PORTS_KFS_E_NOT_FOUND) return MEDIA_OK;
     if (removed != PORTS_KFS_OK) return MEDIA_DISK;
-    store->used.bytes -= size < store->used.bytes ? size : store->used.bytes;
-    if (store->used.files > 0) store->used.files--;
+    count_dropped(store, size);
     return MEDIA_OK;
 }

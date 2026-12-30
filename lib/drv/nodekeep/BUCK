@@ -33,7 +33,7 @@ c_library(
         "tests/nodekeep_kit.h",
         "tests/nodekeep_world.h",
     ],
-    deps = ["//lib/base/core:core"],
+    deps = ["//lib/base/core:core", "//lib/sim/testfit:testfit"],
     exported_deps = [
         ":nodekeep",
         "//lib/sim/boxsim:boxsim",

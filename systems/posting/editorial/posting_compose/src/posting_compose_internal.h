@@ -41,9 +41,9 @@ typedef struct posting_compose_week_skip {
     post_local_date start;
     int64_t sort_utc;
     const char *reason;
-    uint8_t slot;
+    uint16_t slot;
     uint8_t has_title;
-    uint8_t reserved[6];
+    uint8_t reserved[5];
 } posting_compose_week_skip;
 
 typedef struct posting_compose_week_room {

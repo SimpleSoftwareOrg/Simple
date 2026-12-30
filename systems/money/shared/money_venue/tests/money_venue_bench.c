@@ -178,11 +178,11 @@ static void numbered(uint8_t identity[16], uint8_t mark, unsigned number) {
     identity[15] = number & UINT8_MAX;
 }
 
-void money_venue_bench_id(uint8_t identity[16], unsigned number) {
+void money_venue_bench_id(uint8_t identity[16], uint32_t number) {
     numbered(identity, EVENT_MARK, number);
 }
 
-void money_venue_bench_series_id(uint8_t identity[16], unsigned number) {
+void money_venue_bench_series_id(uint8_t identity[16], uint32_t number) {
     if (number == 0) {
         memset(identity, 0, MONEY_VENUE_ID_BYTES);
         return;
@@ -190,7 +190,7 @@ void money_venue_bench_series_id(uint8_t identity[16], unsigned number) {
     numbered(identity, SERIES_MARK, number);
 }
 
-int64_t money_venue_bench_start(unsigned night) {
+int64_t money_venue_bench_start(uint32_t night) {
     return BENCH_NOW + (int64_t)night * BENCH_DAY;
 }
 
@@ -202,27 +202,27 @@ bool money_venue_bench_event_set(const calendar_event_set *core) {
     return fold(MONEY_FOREIGN_CALENDAR_EVENT_SET, core, sizeof *core);
 }
 
-calendar_event_set money_venue_bench_core(unsigned number, int64_t start, int64_t end, uint8_t brand) {
+calendar_event_set money_venue_bench_core(uint32_t number, int64_t start, int64_t end, uint8_t brand) {
     calendar_event_set core = {.start_utc = start, .end_utc = end, .brand = brand, .status = 1, .kind = 1};
     money_venue_bench_id(core.event_id, number);
     return core;
 }
 
-unsigned money_venue_bench_number_of(const money_venue_event *entry) {
+uint32_t money_venue_bench_number_of(const money_venue_event *entry) {
     return ((unsigned)entry->core.event_id[14] << 8) | entry->core.event_id[15];
 }
 
-bool money_venue_bench_event(unsigned number, int64_t start, int64_t end) {
+bool money_venue_bench_event(uint32_t number, int64_t start, int64_t end) {
     calendar_event_set core = money_venue_bench_core(number, start, end, 1);
     return money_venue_bench_event_set(&core);
 }
 
-bool money_venue_bench_draft(unsigned number) {
+bool money_venue_bench_draft(uint32_t number) {
     calendar_event_set core = money_venue_bench_core(number, 0, 0, 0);
     return money_venue_bench_event_set(&core);
 }
 
-bool money_venue_bench_text_of(uint16_t kind, unsigned number, const char *text, uint32_t bytes) {
+bool money_venue_bench_text_of(uint16_t kind, uint32_t number, const char *text, uint32_t bytes) {
     calendar_put_name head = {.text_bytes = testfit_u16(bytes)};
     money_venue_bench_id(head.event_id, number);
     memset(bench_payload, 0, sizeof bench_payload);
@@ -231,31 +231,31 @@ bool money_venue_bench_text_of(uint16_t kind, unsigned number, const char *text,
     return fold(kind, bench_payload, testfit_u32(sizeof head) + bytes);
 }
 
-bool money_venue_bench_text(uint16_t kind, unsigned number, const char *text) {
+bool money_venue_bench_text(uint16_t kind, uint32_t number, const char *text) {
     return money_venue_bench_text_of(kind, number, text, testfit_u32(strlen(text)));
 }
 
-bool money_venue_bench_remove_event(unsigned number) {
+bool money_venue_bench_remove_event(uint32_t number) {
     calendar_drop_event gone;
     money_venue_bench_id(gone.event_id, number);
     return fold(MONEY_FOREIGN_CALENDAR_EVENT_REMOVED, &gone, sizeof gone);
 }
 
-bool money_venue_bench_link(unsigned event, unsigned series) {
+bool money_venue_bench_link(uint32_t event, uint32_t series) {
     calendar_put_event_series link;
     money_venue_bench_id(link.event_id, event);
     money_venue_bench_series_id(link.series_id, series);
     return fold(MONEY_FOREIGN_CALENDAR_EVENT_SERIES_SET, &link, sizeof link);
 }
 
-bool money_venue_bench_fill_events(unsigned count) {
+bool money_venue_bench_fill_events(uint32_t count) {
     for (unsigned number = 0; number < count; number++) {
         if (!money_venue_bench_event(number, (int64_t)number, (int64_t)number + 10)) return false;
     }
     return true;
 }
 
-const money_venue_event *money_venue_bench_entry(unsigned number) {
+const money_venue_event *money_venue_bench_entry(uint32_t number) {
     uint8_t identity[MONEY_VENUE_ID_BYTES];
     money_venue_bench_id(identity, number);
     return money_venue_event_of(money_venue_bench_state(), identity);
@@ -335,7 +335,7 @@ bool money_venue_bench_positions(void) {
            money_venue_bench_position(BENCH_HOST, "host", 6500) && money_venue_bench_position(BENCH_DOOR, "door", 6000);
 }
 
-bool money_venue_bench_defaults_at(unsigned series, const money_venue_line *lines, unsigned count, int64_t since_s) {
+bool money_venue_bench_defaults_at(uint32_t series, const money_venue_line *lines, uint32_t count, int64_t since_s) {
     staff_defaults fact = {.line_count = testfit_u16(count)};
     uint32_t tail_bytes = testfit_u32(count * sizeof lines[0]);
     memset(bench_payload, 0, sizeof bench_payload);
@@ -346,11 +346,11 @@ bool money_venue_bench_defaults_at(unsigned series, const money_venue_line *line
                                      testfit_u32(sizeof fact) + tail_bytes, since_s * 1000000) == EVTEST_OK;
 }
 
-bool money_venue_bench_defaults(unsigned series, const money_venue_line *lines, unsigned count) {
+bool money_venue_bench_defaults(uint32_t series, const money_venue_line *lines, uint32_t count) {
     return money_venue_bench_defaults_at(series, lines, count, BENCH_NOW);
 }
 
-staff_shift_row money_venue_bench_row_fact(unsigned event, money_venue_bench_place place, uint8_t flags, uint32_t person) {
+staff_shift_row money_venue_bench_row_fact(uint32_t event, money_venue_bench_place place, uint8_t flags, uint32_t person) {
     staff_shift_row row = {.position = place.position, .slot = place.slot, .flags = flags, .person = person,
                            .pay_cents = MONEY_VENUE_NO_PAY};
     money_venue_bench_id(row.event, event);
@@ -361,25 +361,25 @@ bool money_venue_bench_row_fact_fold(const staff_shift_row *row) {
     return fold(MONEY_FOREIGN_STAFF_SHIFTS_ROW_SET, row, sizeof *row);
 }
 
-bool money_venue_bench_row(unsigned event, money_venue_bench_place place, uint8_t flags, uint32_t person) {
+bool money_venue_bench_row(uint32_t event, money_venue_bench_place place, uint8_t flags, uint32_t person) {
     staff_shift_row row = money_venue_bench_row_fact(event, place, flags, person);
     return money_venue_bench_row_fact_fold(&row);
 }
 
-bool money_venue_bench_drop_row(unsigned event, money_venue_bench_place place) {
+bool money_venue_bench_drop_row(uint32_t event, money_venue_bench_place place) {
     staff_row_drop drop = {.position = place.position, .slot = place.slot};
     money_venue_bench_id(drop.event, event);
     return fold(MONEY_FOREIGN_STAFF_SHIFTS_ROW_DROPPED, &drop, sizeof drop);
 }
 
-bool money_venue_bench_frozen(unsigned event, unsigned series, int64_t start, int64_t end) {
+bool money_venue_bench_frozen(uint32_t event, uint32_t series, int64_t start, int64_t end) {
     staff_frozen fact = {.start_utc = start, .end_utc = end};
     money_venue_bench_id(fact.event, event);
     money_venue_bench_series_id(fact.series, series);
     return fold(MONEY_FOREIGN_STAFF_SHIFTS_EVENT_FROZEN, &fact, sizeof fact);
 }
 
-const money_venue_held *money_venue_bench_held(unsigned event) {
+const money_venue_held *money_venue_bench_held(uint32_t event) {
     uint8_t identity[MONEY_VENUE_ID_BYTES];
     money_venue_bench_id(identity, event);
     for (unsigned index = 0; index < MONEY_VENUE_ROSTER_EVENTS_CAP; index++) {
@@ -389,19 +389,19 @@ const money_venue_held *money_venue_bench_held(unsigned event) {
     return NULL;
 }
 
-bool money_venue_bench_shifts_event(unsigned event, money_venue_shifts_event *found) {
+bool money_venue_bench_shifts_event(uint32_t event, money_venue_shifts_event *found) {
     uint8_t identity[MONEY_VENUE_ID_BYTES];
     money_venue_bench_id(identity, event);
     return money_venue_shifts_event_of(money_venue_bench_state(), identity, found);
 }
 
-size_t money_venue_bench_view(unsigned event, money_venue_shifts_shift *shifts, size_t cap) {
+size_t money_venue_bench_view(uint32_t event, money_venue_shifts_shift *shifts, size_t cap) {
     money_venue_shifts_event found;
     if (!money_venue_bench_shifts_event(event, &found)) return 0;
     return money_venue_shifts_view(money_venue_bench_state(), &found, shifts, cap);
 }
 
-unsigned money_venue_bench_code(const money_venue_shifts_shift *shift) {
+uint32_t money_venue_bench_code(const money_venue_shifts_shift *shift) {
     return shift->position * 1000u + shift->slot * 10u + shift->source;
 }
 

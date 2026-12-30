@@ -17,6 +17,7 @@ c_library(
         "src/hostsim_internal.h",
     ],
     deps = [
+        "//lib/sim/testfit:testfit",
         "//tools/e2e/keys:config",
         "//tools/e2e/keys:jwks",
         "//tools/e2e/keys:tokens",
@@ -175,6 +176,19 @@ c_library(
 
 c_test(name = "hostsim_j1_test", srcs = ["tests/hostsim_j1_test.c"], deps = [":hostsim", ":hostsim_j1_kit"])
 
+c_test(
+    name = "hostsim_times_test",
+    srcs = ["tests/hostsim_times_test.c"],
+    deps = [
+        ":hostsim",
+        ":hostsim_j1_kit",
+        "//lib/drv/roottimes:roottimes",
+        "//lib/io/posix_clock:posix_clock",
+        "//lib/io/posix_fs:posix_fs",
+        "//lib/io/reqtime/row:row",
+    ],
+)
+
 c_library(
     name = "hostsim_wake_kit",
     srcs = ["tests/asked.c", "tests/asked_steps.c", "tests/wake.c"],
@@ -184,6 +198,7 @@ c_library(
         "//lib/mod/endpoints/catalog:catalog",
         "//lib/mod/http/catalog:catalog",
         "//lib/mod/signin/catalog:catalog",
+        "//lib/sim/testfit:testfit",
     ],
     exported_deps = [":hostsim"],
     visibility = ["//tools/clockcheck/..."],

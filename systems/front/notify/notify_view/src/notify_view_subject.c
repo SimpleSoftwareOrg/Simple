@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/hex.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/front/notify/notify_view/src/notify_view_glue.h"
 
@@ -26,8 +27,6 @@ enum {
     NOTIFY_VIEW_ADD_PRODUCT = 1,
     NOTIFY_VIEW_ADD_CATEGORY = 2,
     NOTIFY_VIEW_BITS_PER_BYTE = 8,
-    NOTIFY_VIEW_BITS_PER_NIBBLE = 4,
-    NOTIFY_VIEW_LOW_NIBBLE = 0x0F,
     NOTIFY_VIEW_BYTES_PER_NUMBER = 4
 };
 
@@ -38,8 +37,6 @@ typedef struct notify_view_layout {
     size_t used_bytes;
     notify_view_subject_writer write;
 } notify_view_layout;
-
-static const char notify_view_hex_digits[] = "0123456789abcdef";
 
 static uint32_t notify_view_number(const uint8_t *subject, size_t offset) {
     uint32_t value = 0;
@@ -167,11 +164,8 @@ static const notify_view_layout *notify_view_layout_of(uint16_t kind) {
 }
 
 static void notify_view_put_hex(rows *builder, const uint8_t *subject) {
-    char shown[2 * NOTIFY_SUBJECT_BYTES];
-    for (size_t place = 0; place < NOTIFY_SUBJECT_BYTES; place++) {
-        shown[2 * place] = notify_view_hex_digits[subject[place] >> NOTIFY_VIEW_BITS_PER_NIBBLE];
-        shown[2 * place + 1] = notify_view_hex_digits[subject[place] & NOTIFY_VIEW_LOW_NIBBLE];
-    }
+    char shown[NOTIFY_SUBJECT_BYTES * CORE_HEX_SIGNS_OF_BYTE];
+    core_hex_write(shown, subject, NOTIFY_SUBJECT_BYTES);
     rows_literal(builder, "subject ");
     rows_text(builder, NOTIFY_VIEW_KEY_SUBJECT, (core_str_t){shown, sizeof shown});
 }

@@ -5,6 +5,7 @@
 
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/rt/evcat/evcat.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     AREA_BYTES = 65536,
@@ -232,11 +233,11 @@ evtest_rc vlb_deliver(const invoices_answered_list *answered, const char *text, 
     size_t text_bytes = text == NULL ? 0u : strlen(text);
     size_t supplier_bytes = supplier == NULL ? 0u : strlen(supplier);
     if (text_bytes + supplier_bytes > sizeof tail) return EVTEST_ARG;
-    fixed.text_bytes = (uint16_t)text_bytes;
-    fixed.supplier_bytes = (uint16_t)supplier_bytes;
+    fixed.text_bytes = testfit_u16(text_bytes);
+    fixed.supplier_bytes = testfit_u16(supplier_bytes);
     if (text_bytes > 0u) memcpy(tail, text, text_bytes);
     if (supplier_bytes > 0u) memcpy(tail + text_bytes, supplier, supplier_bytes);
-    return vlb_deliver_bytes(&fixed, tail, (uint32_t)(text_bytes + supplier_bytes));
+    return vlb_deliver_bytes(&fixed, tail, testfit_u32(text_bytes + supplier_bytes));
 }
 
 static bool render_payload(const unsigned char *payload, uint32_t bytes, core_str_t *text, bool *is_error) {
@@ -363,7 +364,7 @@ static void direct_commit(ev_out *out) {
 
 static void *direct_scratch(ev_out *out, uint32_t *bytes) {
     vlb_direct_run *run = out->host;
-    *bytes = run->with_scratch ? (uint32_t)sizeof scratch : 0u;
+    *bytes = run->with_scratch ? sizeof scratch : 0u;
     if (!run->with_scratch) return NULL;
     memset(scratch, 0, sizeof scratch);
     return scratch;
@@ -380,7 +381,7 @@ void vlb_direct(const invoices_answered_list *answered, const char *tail, uint32
     ev_view view = {.tail = (const unsigned char *)tail, .tail_bytes = tail_bytes, .reads = reads, .read_count = read_count};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = run, .scratch = direct_scratch};
     unsigned char payload[sizeof *answered];
-    ev_head head = {.len = (uint32_t)sizeof *answered + tail_bytes, .kind = INVOICES_ANSWERED_LIST, .seq = 1, .time_us = now_us};
+    ev_head head = {.len = testfit_u32(sizeof *answered + tail_bytes), .kind = INVOICES_ANSWERED_LIST, .seq = 1, .time_us = now_us};
     memcpy(payload, answered, sizeof payload);
     memset(run, 0, sizeof *run);
     run->reads_missing = reads_missing;

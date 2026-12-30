@@ -33,7 +33,7 @@ static void open_shelf(const root_crew *crew, const root_shelf *shelf) {
         media_store_init(shelf->store, &config)) {
         return;
     }
-    (void)root_fail_on(crew, shelf->problem, core_str_from_cstr(memory->path));
+    root_warn_on(crew, shelf->problem, core_str_from_cstr(memory->path));
 }
 
 bool root_exports_init(const root_crew *crew) {
@@ -93,7 +93,7 @@ void root_media_listen(const root_crew *crew) {
     say_strays(crew);
     media->listening = mserve_listen(&media->server, &port);
     if (!media->listening) {
-        (void)root_fail(crew, NO_PORT);
+        root_warn(crew, NO_PORT);
         return;
     }
     if (!core_buf_init(&line, crew->memory->line, sizeof crew->memory->line)) return;

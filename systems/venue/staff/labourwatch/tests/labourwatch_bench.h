@@ -35,11 +35,11 @@ enum {
 };
 
 typedef struct bench_shift_spec {
-    unsigned event;
+    uint32_t event;
     const char *night;
-    int start_hour;
-    int start_minute;
-    int minutes;
+    int32_t start_hour;
+    int32_t start_minute;
+    int32_t minutes;
     uint8_t position;
     uint32_t person;
 } bench_shift_spec;

@@ -21,7 +21,7 @@ bool hookserve_late(const hookserve *driver, uint32_t index) {
 }
 
 void hookserve_close(hookserve *driver, uint32_t index) {
-    (void)plis_close_conn(driver->config.listener, index);
+    plis_drop_conn(driver->config.listener, index);
     memset(&driver->slots[index], 0, sizeof driver->slots[index]);
 }
 
@@ -34,11 +34,11 @@ void hookserve_timeout_close(hookserve *driver, uint32_t index) {
 static bool hookserve_open_slot(hookserve *driver, uint32_t handle, bool expired) {
     hookserve_slot_t *slot;
     if (handle >= HOOKSERVE_CONNECTIONS || driver->slots[handle].phase != HOOKSERVE_PHASE_FREE) {
-        (void)plis_close_conn(driver->config.listener, handle);
+        plis_drop_conn(driver->config.listener, handle);
         return false;
     }
     if (expired) {
-        (void)plis_close_conn(driver->config.listener, handle);
+        plis_drop_conn(driver->config.listener, handle);
         hookserve_note_timeout(driver, 0);
         return true;
     }

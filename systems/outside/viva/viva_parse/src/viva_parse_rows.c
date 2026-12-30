@@ -68,7 +68,7 @@ static bool element_start(jpull_kind_t kind) {
     return kind != JP_ERROR && kind != JP_END && kind != JP_END_OBJ && kind != JP_KEY;
 }
 
-int viva_parse_rows_read(viva_parse_walker *walker, const viva_parse_rows *rows) {
+viva_parse_end viva_parse_rows_read(viva_parse_walker *walker, const viva_parse_rows *rows) {
     for (uint32_t count = 0;; count++) {
         jpull_kind_t kind = viva_parse_next_token(&walker->reader);
         if (kind == JP_END_ARR) return VIVA_PARSE_ENDED;

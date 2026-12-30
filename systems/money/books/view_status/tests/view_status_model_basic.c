@@ -3,6 +3,7 @@
 
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/fmt/euro/euro.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/monthend/monthend.h"
 #include "systems/money/books/view_status/tests/view_status_model.h"
 #include "systems/money/shared/money_venue/money_venue.h"
@@ -41,7 +42,7 @@ void model_euro(model_buffer *buffer, int64_t cents) {
 
 static int32_t model_clamp(int64_t day) {
     if (day < 0) return 0;
-    return day > LAST_CALENDAR_DAY ? LAST_CALENDAR_DAY : (int32_t)day;
+    return day > LAST_CALENDAR_DAY ? LAST_CALENDAR_DAY : testfit_signed_i32(day);
 }
 
 void view_status_model_date(model_buffer *buffer, int64_t day) {

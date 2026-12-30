@@ -30,7 +30,7 @@ bool shifts_other_holder(const shifts_scope *scope, uint32_t person, shifts_plac
     return false;
 }
 
-unsigned shifts_top_slot(const shifts_scope *scope, uint8_t position) {
+uint32_t shifts_top_slot(const shifts_scope *scope, uint8_t position) {
     shifts_walk walk;
     shifts_item item;
     unsigned top = 0;

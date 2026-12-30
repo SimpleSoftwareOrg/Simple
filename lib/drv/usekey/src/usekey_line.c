@@ -4,7 +4,7 @@
 enum { ANSWER_BYTES = 40, ANSWERS_A_TURN = 4, DIGIT_BITS = 4, LOW_DIGIT = 15 };
 
 void usekey_cut(usekey *key, usekey_why why) {
-    (void)qmp_io_close(&key->line);
+    qmp_io_drop(&key->line);
     usekey_wipe(key->text, sizeof key->text);
     key->written = 0;
     key->sent = 0;

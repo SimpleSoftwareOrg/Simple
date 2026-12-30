@@ -135,9 +135,9 @@ static bool inside_is_valid(const ev_entry *entry, uint16_t index, int64_t value
     return reservations_kit_judge(entry, &payload) == EVCAT_VALID;
 }
 
-static int field_edges(const ev_entry *entry, uint16_t index) {
+static uint32_t field_edges(const ev_entry *entry, uint16_t index) {
     const ev_field *field = &entry->fields[index];
-    int failures = 0;
+    uint32_t failures = 0;
     if (!inside_is_valid(entry, index, field->low)) failures++;
     if (!inside_is_valid(entry, index, field->high)) failures++;
     if (field->low > reservations_kit_scalar_min(field->scalar) && !outside_is_refused(entry, index, field->low - 1)) {
@@ -149,8 +149,8 @@ static int field_edges(const ev_entry *entry, uint16_t index) {
     return failures;
 }
 
-int reservations_kit_edges(const ev_entry *entry) {
-    int failures = 0;
+uint32_t reservations_kit_edges(const ev_entry *entry) {
+    uint32_t failures = 0;
     for (uint16_t index = 0; index < entry->field_count; index++) {
         if (entry->fields[index].bounded) failures += field_edges(entry, index);
     }

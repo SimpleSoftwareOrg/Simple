@@ -68,7 +68,7 @@ bool changes_item_has_group(const items_item *item, uint32_t group) {
     return false;
 }
 
-bool changes_entry_is(const items_category_entry *entry, unsigned flag) {
+bool changes_entry_is(const items_category_entry *entry, uint32_t flag) {
     return (entry->flags & flag) != 0;
 }
 

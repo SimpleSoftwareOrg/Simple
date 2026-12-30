@@ -1,11 +1,12 @@
 #include <stddef.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/view/rows/rows.h"
 #include "lib/view/rows/src/rows_internal.h"
 
 uint64_t rows_load_le(const unsigned char *place, uint32_t width) {
     uint64_t value = 0;
-    for (uint32_t position = width; position > 0; position--) value = (value << 8u) | place[position - 1];
+    for (uint32_t position = width; position > 0; position--) value = (value << CORE_BITS_OF_BYTE) | place[position - 1];
     return value;
 }
 
@@ -19,13 +20,13 @@ static bool rows_item_payload(const unsigned char *place, uint32_t left, uint32_
 
 static bool rows_item_masked(const unsigned char *place, uint32_t left, rows_item *item) {
     if (!rows_item_payload(place, left, ROWS_MASKED_HEAD_BYTES, item)) return false;
-    item->rule = place[2];
+    item->rule = place[ROWS_RULE_AT];
     return rows_mask_known(item->rule);
 }
 
 static bool rows_item_number(const unsigned char *place, uint32_t left, rows_item *item) {
     if (left < ROWS_NUMBER_BYTES) return false;
-    item->value = rows_load_le(place + 2, ROWS_VALUE_BYTES);
+    item->value = rows_load_le(place + ROWS_VALUE_AT, ROWS_VALUE_BYTES);
     item->size = ROWS_NUMBER_BYTES;
     return true;
 }

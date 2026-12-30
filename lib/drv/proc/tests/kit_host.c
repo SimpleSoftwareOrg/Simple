@@ -5,6 +5,7 @@
 
 #include "lib/drv/proc/tests/kit.h"
 #include "lib/sim/simrng/simrng.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     KIT_EVENT_DATA = 16 * 1024 * 1024,
@@ -122,14 +123,14 @@ void procd_kit_reset(void) {
     memset(&procd_kit, 0, sizeof procd_kit);
     kit_guard.poisoned = false;
     kit_lock_held = false;
-    (void)simfs_init(&procd_kit.event_fs, kit_event_mem, sizeof kit_event_mem, 4u, KIT_EVENT_DATA);
-    (void)simfs_init(&procd_kit.blob_fs, kit_blob_mem, sizeof kit_blob_mem, 64u, KIT_BLOB_DATA);
+    testfit_sure(simfs_init(&procd_kit.event_fs, kit_event_mem, sizeof kit_event_mem, 4u, KIT_EVENT_DATA));
+    testfit_sure(simfs_init(&procd_kit.blob_fs, kit_blob_mem, sizeof kit_blob_mem, 64u, KIT_BLOB_DATA));
     simclock_init(&procd_kit.clock, KIT_START_MS);
     simclock_wall_set(&procd_kit.clock, 1700000000, 0u);
     simrng_seed(&kit_rng, 42u);
-    (void)simproc_init(&procd_kit.world, simclock_port(&procd_kit.clock), 0u);
+    testfit_sure(simproc_init(&procd_kit.world, simclock_port(&procd_kit.clock), 0u));
     for (size_t index = 0; index < sizeof kit_scripts / sizeof kit_scripts[0]; index++) {
-        (void)simproc_program_add(&procd_kit.world, &kit_scripts[index]);
+        testfit_sure(simproc_program_add(&procd_kit.world, &kit_scripts[index]));
     }
     memset(kit_flood_bytes, 'x', sizeof kit_flood_bytes);
     procd_kit.delivery_seq = KIT_FIRST_SEQ;

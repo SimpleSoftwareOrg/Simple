@@ -2,8 +2,11 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/staff/view_records/src/view_records_glue.h"
+
+enum { MARGIN_NIGHTS = 1 };
 
 static bool view_records_declared_in(const staff_contract *contract, const view_records_days *days) {
     if (contract->kind < STAFF_KIND_PART_TIME || contract->kind > STAFF_KIND_OWNER) return false;
@@ -44,15 +47,15 @@ static void view_records_insert(view_records_scratch *scratch, size_t count, uin
 
 size_t view_records_collect(const view_records_subject *subject, uint32_t person, const view_records_days *days) {
     view_records_scratch *scratch = subject->scratch;
-    int64_t from_utc = eutime_night_start_utc(days->from_day - 1, VENUE_CALENDAR_UTC_OFFSET_S);
-    int64_t to_utc = eutime_night_start_utc(days->to_day + 2, VENUE_CALENDAR_UTC_OFFSET_S);
+    int64_t from_utc = eutime_night_start_utc(days->from_day - MARGIN_NIGHTS, VENUE_CALENDAR_UTC_OFFSET_S);
+    int64_t to_utc = eutime_night_start_utc(days->to_day + 1 + MARGIN_NIGHTS, VENUE_CALENDAR_UTC_OFFSET_S);
     shifts_query query = {.person = person, .from_utc = from_utc, .to_utc = to_utc};
     size_t found = shifts_of_person(&subject->reader, &query, scratch->mine, VIEW_RECORDS_MINE_CAP);
     size_t kept = 0;
     for (size_t index = 0; index < found && index < VIEW_RECORDS_MINE_CAP; index++) {
         int64_t start = scratch->mine[index].shift.start_utc;
         if (start < from_utc || start >= to_utc) continue;
-        view_records_insert(scratch, kept, (uint16_t)index);
+        view_records_insert(scratch, kept, core_at_most_u16(index, UINT16_MAX));
         kept++;
     }
     return kept;

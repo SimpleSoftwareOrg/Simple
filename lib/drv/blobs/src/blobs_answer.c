@@ -24,13 +24,10 @@ void blobs_answers_flush(blobs *store) {
 void blobs_answer(blobs *store, uint8_t row, const io_blob_stored *record) {
     blobs_pending pending = {.record = *record, .system = store->kinds[row].system, .kind = store->kinds[row].stored_kind};
     blobs_answers_flush(store);
-    if (store->pending_count == 0 && !drv_inlet_holding(&store->inlet)) {
-        (void)push_pending(store, &pending);
-        return;
-    }
     if (store->pending_count >= BLOBS_ANSWERS) return;
     store->pending[(store->pending_first + store->pending_count) % BLOBS_ANSWERS] = pending;
     store->pending_count++;
+    if (!drv_inlet_holding(&store->inlet)) blobs_answers_flush(store);
 }
 
 io_blob_stored blobs_stored_record(uint64_t stream, uint64_t bytes, uint16_t system, uint8_t source) {

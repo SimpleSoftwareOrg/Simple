@@ -2,6 +2,8 @@
 
 #include "apps/club/face/looks.h"
 
+enum { KNOW_ASKED_ALL, KNOW_ASKED_TO_READ, KNOW_ASKED_REST };
+
 static knowhow_keep_read know_read(const face_day_from *from, const face_day_ask *ask) {
     return (knowhow_keep_read){.roles = from->state(from->context, "house.roles", sizeof(house_roles_book)),
                                .book = from->state(from->context, "knowhow.book", sizeof(knowhow_book)),
@@ -20,9 +22,9 @@ static bool know_to_read(const face_day_ask *ask, knowhow_keep_want *to_read) {
     int64_t value = 0;
     if (given == NULL) return true;
     if (!json_get_i64(given, &value)) return false;
-    if (value == 0) *to_read = KNOWHOW_KEEP_WANT_ALL;
-    else if (value == 1) *to_read = KNOWHOW_KEEP_WANT_TO_READ;
-    else if (value == 2) *to_read = KNOWHOW_KEEP_WANT_REST;
+    if (value == KNOW_ASKED_ALL) *to_read = KNOWHOW_KEEP_WANT_ALL;
+    else if (value == KNOW_ASKED_TO_READ) *to_read = KNOWHOW_KEEP_WANT_TO_READ;
+    else if (value == KNOW_ASKED_REST) *to_read = KNOWHOW_KEEP_WANT_REST;
     else return false;
     return true;
 }

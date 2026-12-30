@@ -35,16 +35,14 @@ static void guestmon_emit(guestmon *driver, uint16_t kind, const void *payload, 
         memcpy(entry.payload, payload, len);
     }
     guestmon_answers_flush(driver);
-    if (driver->pending_count == 0u && !drv_inlet_holding(&driver->inlet)) {
-        (void)guestmon_push_entry(driver, &entry);
-        return;
-    }
+
     if (driver->pending_count >= GUESTMON_PENDING_MAX) {
         guestmon_sat_inc(&driver->counts.dropped_answers);
         return;
     }
     driver->pending[(driver->pending_first + driver->pending_count) % GUESTMON_PENDING_MAX] = entry;
     driver->pending_count++;
+    if (!drv_inlet_holding(&driver->inlet)) guestmon_answers_flush(driver);
 }
 
 void guestmon_push_done(guestmon *driver, uint64_t request_num, uint64_t cmd_id) {

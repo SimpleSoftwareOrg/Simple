@@ -200,8 +200,7 @@ static plis_rc_t keyserve_send_some(keyserve *driver, uint32_t index) {
 
 static void keyserve_sent(keyserve *driver, uint32_t index) {
     keyserve_slot *slot = &driver->slots[index];
-    if (slot->drain && slot->person == 0) (void)keyserve_discard_ended(driver, index);
-    if (!slot->drain || slot->person == 0) {
+    if (!slot->drain || keyserve_discard_ended(driver, index) || slot->person == 0) {
         keyserve_close(driver, index);
         return;
     }
