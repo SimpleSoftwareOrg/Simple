@@ -8,8 +8,20 @@ enum { STATUS_AT = 9, STATUS_DIGITS = 3, DECIMAL = 10, LENGTH_MOST = 1 << 30, HE
 static const char LENGTH_LINE[] = "\r\ncontent-length:";
 static const char FAILED[] = "\"isError\":true";
 static const char SAID[] = "\"type\":\"text\",\"text\":\"";
-static const char *const CALLERS[] = {"Invalid: ", "Bad argument ", "Not found: ", "Refused: caller not permitted",
-                                      "Refused: only owners ", "Refused: you may not ", "Refused: the sign-in ", "Refused: this service token "};
+static const char *const CALLERS[] = {"Invalid: ",
+                                      "Bad argument ",
+                                      "Not found: ",
+                                      "Refused: caller not permitted",
+                                      "Refused: only owners ",
+                                      "Refused: only an owner ",
+                                      "Refused: you may not ",
+                                      "Refused: the sign-in has expired",
+                                      "Refused: this service token ",
+                                      "Refused: this is done only on the page.",
+                                      "Refused: this is for people with the right ",
+                                      "Refused: changing this needs the right ",
+                                      "You are not on the people list. Ask an owner.",
+                                      "Not for this login."};
 
 typedef struct page_route {
     const char *begins;

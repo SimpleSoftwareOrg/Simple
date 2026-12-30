@@ -65,8 +65,12 @@ static uint32_t check_list(ctest_t *test, const char *const *words, size_t count
 static void t_caller_refusals_match_at_every_byte_cut(ctest_t *test) {
     static const char *const callers[] = {
         "Invalid: malformed JSON arguments.", "Bad argument system: it must be a string.", "Not found: there is no case 7.", "Refused: caller not permitted.",
-        "Refused: only owners can open a case; nothing was changed.", "Refused: you may not do this; nothing was shown or changed.",
-        "Refused: the sign-in has expired or is not valid yet.", "Refused: this service token may not use this action."};
+        "Refused: only owners can open a case; nothing was changed.", "Refused: only an owner can do this. Nothing changed.",
+        "Refused: only an owner can add, change or remove people.", "Refused: you may not do this; nothing was shown or changed.",
+        "Refused: the sign-in has expired or is not valid yet. Sign in again, then retry.", "Refused: this service token may not use this action.",
+        "Refused: this is done only on the page. Nothing changed.", "Refused: this is for people with the right \\\"guests\\\". Ask an owner.",
+        "Refused: changing this needs the right \\\"bank\\\" to change. Nothing changed. Ask an owner.",
+        "You are not on the people list. Ask an owner.", "Not for this login."};
     CHECK(test, reqtime_kit_start(TIMEROW_CALL));
     CHECK_EQ_U64(test, check_list(test, callers, sizeof callers / sizeof callers[0], 0), 0);
     CHECK(test, reqtime_kit_end());
@@ -75,7 +79,13 @@ static void t_caller_refusals_match_at_every_byte_cut(ctest_t *test) {
 static void t_our_failures_match_at_every_byte_cut(ctest_t *test) {
     static const char *const ours[] = {
         "The server did not finish this call in time.", "Refused: the list is full.", "the change could not be recorded",
-        "the note says: Not found: there is no case 7.", "", "Not"};
+        "the note says: Not found: there is no case 7.", "", "Not",
+        "Refused: the sign-in carries no usable email address.", "Refused: the sign-in email cannot be used here.",
+        "Refused: this sign-in email is reserved for a service.",
+        "Refused: no signed-in caller. This server answers tool calls only for requests that pass its sign-in proxy.",
+        "Refused: nobody has decided yet who may use this. Nothing changed.",
+        "Refused: this server does not check who calls, so it answers only questions. Nothing changed.",
+        "Refused: you are not on the people list and could not be added; ask an owner to add you."};
     CHECK(test, reqtime_kit_start(TIMEROW_CALL));
     CHECK_EQ_U64(test, check_list(test, ours, sizeof ours / sizeof ours[0], 1), 0);
     CHECK(test, reqtime_kit_end());
