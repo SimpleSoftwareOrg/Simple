@@ -322,6 +322,7 @@ static ports_kfs_err_t kfs_read_at(void *ctx, core_str_t name, uint64_t offset, 
     }
     if (got > 0) {
         memcpy(buf, l.f->tab.data + simtab_off(&l.f->tab, l.i) + (size_t)offset, got);
+        l.f->bytes_read += got;
     }
     *n = got;
     return PORTS_KFS_OK;
@@ -440,6 +441,11 @@ bool simfs_revive(simfs_t *fs) {
 uint64_t simfs_steps(const simfs_t *fs) {
     const fs_t *f = (const void *)fs;
     return f == NULL ? 0 : f->steps;
+}
+
+uint64_t simfs_bytes_read(const simfs_t *fs) {
+    const fs_t *f = (const void *)fs;
+    return f == NULL ? 0 : f->bytes_read;
 }
 
 uint64_t simfs_fsyncs(const simfs_t *fs) {

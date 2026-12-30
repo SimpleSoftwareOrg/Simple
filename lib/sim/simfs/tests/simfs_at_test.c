@@ -215,6 +215,7 @@ static void t_read_at_changes_nothing_and_costs_no_step(ctest_t *t) {
     for (unsigned i = 0; i < 6u; i++) {
         CHECK_EQ_I64(t, at("k", i, 3, &n), E_OK);
     }
+    CHECK_EQ_U64(t, simfs_bytes_read(&g_fs), 3u + 3u + 3u + 2u + 1u);
     CHECK_EQ_I64(t, at("nope", 0, 3, &n), E_NF);
     CHECK_EQ_U64(t, simfs_steps(&g_fs), steps);
     CHECK_EQ_U64(t, simfs_fsyncs(&g_fs), fsyncs);
