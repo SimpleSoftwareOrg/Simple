@@ -49,11 +49,14 @@ static const char *words_typed(const char *said) {
 static const char words_likes[] =
     "\"likes\":{\"costs\":{\"final\":true,\"income\":\"known\",\"gross_cents\":120000,\"net_cents\":100000,\"bar_vat_known\":true,"
     "\"door_vat_known\":true,\"other_vat_known\":true,\"beyond\":false,\"known\":true,\"lines\":[{\"like\":\"line\"},{\"like\":\"artist\"}],"
-    "\"below\":[],\"loose\":[]},\"line\":{\"name\":\"Cleaning\",\"cents\":5000,\"known\":true,\"estimated\":false,\"how\":\"night\","
+    "\"below\":[],\"loose\":[],\"more\":[],\"more_below\":[],\"gaps\":[],\"unknown_count\":0,\"estimated_count\":0,"
+    "\"costs_cents\":35000},\"line\":{\"name\":\"Cleaning\",\"cents\":5000,\"known\":true,\"estimated\":false,\"how\":\"night\","
     "\"source\":\"rate\",\"why\":null,\"number_quarters\":null,\"left_out\":false,\"pay_differs\":false},\"artist\":{\"name\":\"DJ\","
     "\"cents\":30000,\"known\":true,\"estimated\":false,\"how\":\"night\",\"source\":\"bill\",\"why\":null,\"number_quarters\":null,"
     "\"left_out\":false,\"pay_differs\":false},\"unsaid\":{\"name\":\"Bar staff\",\"cents\":2000,\"known\":false,\"estimated\":false,"
     "\"how\":\"person\",\"source\":null,\"why\":\"entry\",\"number_quarters\":null,\"left_out\":false,\"pay_differs\":false},"
+    "\"gap\":{\"name\":\"Bar staff\",\"how\":\"person\",\"why\":\"entry\"},\"tape\":{\"name\":\"Tape\",\"cents\":1000,\"known\":true,"
+    "\"estimated\":false},"
     "\"money\":{\"source\":\"receipts\",\"final\":true,\"begun\":true,\"over\":true,\"end_day\":\"2027-01-17\",\"bar_cents\":290500,"
     "\"door_cents\":140550,\"other_cents\":0,\"cash_cents\":142250,\"card_cents\":310000,\"other_paid_cents\":0,\"till_tip_cents\":21200,"
     "\"terminal_tip_cents\":4800,\"terminal_final\":true,\"open_count\":0,\"open_paid_cents\":0,\"refused_count\":0,\"costs_here\":false,"
@@ -79,33 +82,46 @@ static const words_case words_left[] = {
     {",\"final\":false",
      "650.00 EUR|is left of this night so far.|Came in so far, without VAT|1,200.00 EUR with VAT|1,000.00 EUR|Costs|without VAT|-350.00 EUR|Left|"
      "650.00 EUR|Rent, goods and the other costs of the month are not taken off here."},
-    {",\"lines\":[{\"like\":\"line\"},{\"like\":\"line\",\"cents\":30000,\"estimated\":true}]",
+    {",\"estimated_count\":1,\"lines\":[{\"like\":\"line\"},{\"like\":\"line\",\"cents\":30000,\"estimated\":true}]",
      "about 650.00 EUR|is left of this night.|Came in, without VAT|1,200.00 EUR with VAT|1,000.00 EUR|Costs, about|without VAT|-350.00 EUR|"
      "Left, about|650.00 EUR|Rent, goods and the other costs of the month are not taken off here."},
-    {",\"lines\":[{\"like\":\"line\",\"cents\":130050}]",
+    {",\"costs_cents\":130050,\"lines\":[{\"like\":\"line\",\"cents\":130050}]",
      "-300.50 EUR|is the loss of this night.|Came in, without VAT|1,200.00 EUR with VAT|1,000.00 EUR|Costs|without VAT|-1,300.50 EUR|Left|"
      "-300.50 EUR|Rent, goods and the other costs of the month are not taken off here."},
-    {",\"lines\":[{\"like\":\"line\",\"cents\":100000}]",
+    {",\"costs_cents\":100000,\"lines\":[{\"like\":\"line\",\"cents\":100000}]",
      "0.00 EUR|is left of this night.|Came in, without VAT|1,200.00 EUR with VAT|1,000.00 EUR|Costs|without VAT|-1,000.00 EUR|Left|0.00 EUR|"
      "Rent, goods and the other costs of the month are not taken off here."},
-    {",\"lines\":[]",
+    {",\"costs_cents\":0,\"lines\":[]",
      "1,000.00 EUR|is left of this night.|Came in, without VAT|1,200.00 EUR with VAT|1,000.00 EUR|Costs|without VAT|0.00 EUR|Left|1,000.00 EUR|"
      "Rent, goods and the other costs of the month are not taken off here."},
-    {",\"lines\":[{\"like\":\"artist\"},{\"like\":\"line\",\"cents\":-4999,\"source\":\"entry\"}]",
+    {",\"costs_cents\":25001,\"lines\":[{\"like\":\"artist\"},{\"like\":\"line\",\"cents\":-4999,\"source\":\"entry\"}]",
      "749.99 EUR|is left of this night.|Came in, without VAT|1,200.00 EUR with VAT|1,000.00 EUR|Costs|without VAT|-250.01 EUR|Left|749.99 EUR|"
+     "Rent, goods and the other costs of the month are not taken off here."},
+    {",\"costs_cents\":35999",
+     "640.01 EUR|is left of this night.|Came in, without VAT|1,200.00 EUR with VAT|1,000.00 EUR|Costs|without VAT|-359.99 EUR|Left|640.01 EUR|"
+     "Rent, goods and the other costs of the month are not taken off here."},
+    {",\"costs_cents\":36000,\"estimated_count\":1",
+     "about 640.00 EUR|is left of this night.|Came in, without VAT|1,200.00 EUR with VAT|1,000.00 EUR|Costs, about|without VAT|-360.00 EUR|"
+     "Left, about|640.00 EUR|Rent, goods and the other costs of the month are not taken off here."},
+    {",\"costs_cents\":100001",
+     "-0.01 EUR|is the loss of this night.|Came in, without VAT|1,200.00 EUR with VAT|1,000.00 EUR|Costs|without VAT|-1,000.01 EUR|Left|-0.01 EUR|"
      "Rent, goods and the other costs of the month are not taken off here."},
 };
 
 static const words_case words_not_known[] = {
-    {",\"known\":false,\"lines\":[{\"like\":\"line\"},{\"like\":\"unsaid\"}]",
+    {",\"costs_cents\":7000,\"known\":false,\"unknown_count\":1,\"gaps\":[{\"like\":\"gap\"}],\"lines\":[{\"like\":\"line\"},{\"like\":\"unsaid\"}]",
      "What is left is not known yet.|Came in, without VAT|1,200.00 EUR with VAT|1,000.00 EUR|Costs known so far|1 is missing|-70.00 EUR|"
      "1 cost is missing|Bar staff|nobody has said how many|not known"},
     {",\"known\":false,\"loose\":[{\"name\":null,\"persons_count\":2},{\"name\":\"Helpers\",\"persons_count\":1}]",
      "What is left is not known yet.|Came in, without VAT|1,200.00 EUR with VAT|1,000.00 EUR|Costs known so far|2 are missing|-350.00 EUR|"
      "2 costs are missing|A position without a name: 2 people|no cost line names this position|Helpers: 1 person|no cost line names this position"},
-    {",\"known\":false,\"lines\":[{\"like\":\"unsaid\"}],\"loose\":[{\"name\":\"Helpers\",\"persons_count\":3}]",
+    {",\"costs_cents\":2000,\"known\":false,\"unknown_count\":1,\"gaps\":[{\"like\":\"gap\"}],\"lines\":[{\"like\":\"unsaid\"}],"
+     "\"loose\":[{\"name\":\"Helpers\",\"persons_count\":3}]",
      "What is left is not known yet.|Came in, without VAT|1,200.00 EUR with VAT|1,000.00 EUR|Costs known so far|2 are missing|-20.00 EUR|"
      "2 costs are missing|Bar staff|nobody has said how many|not known|Helpers: 3 people|no cost line names this position"},
+    {",\"costs_cents\":36000,\"known\":false,\"unknown_count\":3,\"gaps\":[{\"like\":\"gap\"}]",
+     "What is left is not known yet.|Came in, without VAT|1,200.00 EUR with VAT|1,000.00 EUR|Costs known so far|3 are missing|-360.00 EUR|"
+     "3 costs are missing|Bar staff|nobody has said how many|not known|And 2 more, named under the costs of this night"},
     {",\"known\":false,\"income\":\"none\",\"final\":false,\"gross_cents\":null,\"net_cents\":null",
      "What is left is not known yet.|Costs|without VAT|-350.00 EUR|Something is missing|No income is known for this night"},
     {",\"known\":false,\"net_cents\":null,\"bar_vat_known\":false",
@@ -122,9 +138,9 @@ static void t_what_is_left_is_the_income_less_every_cost(ctest_t *test) {
 
 static const words_case words_colours[] = {
     {"", "success:650.00 EUR|quiet:is left"},
-    {",\"lines\":[{\"like\":\"line\",\"cents\":99999}]", "success:0.01 EUR|quiet:is left"},
-    {",\"lines\":[{\"like\":\"line\",\"cents\":100000}]", "0.00 EUR|quiet:is left"},
-    {",\"lines\":[{\"like\":\"line\",\"cents\":110000}]", "-100.00 EUR|quiet:is the loss"},
+    {",\"costs_cents\":99999", "success:0.01 EUR|quiet:is left"},
+    {",\"costs_cents\":100000", "0.00 EUR|quiet:is left"},
+    {",\"costs_cents\":110000", "-100.00 EUR|quiet:is the loss"},
 };
 
 static void t_only_a_gain_is_green(ctest_t *test) {
@@ -143,35 +159,53 @@ static void t_nothing_is_left_while_a_part_is_not_known(ctest_t *test) {
 
 static const words_case words_costs[] = {
     {"", "Cleaning|rate for each night|50.00 EUR|DJ|by bill|300.00 EUR|Together|350.00 EUR"},
-    {",\"lines\":[]", "Together|0.00 EUR"},
-    {",\"lines\":[{\"like\":\"line\"},{\"like\":\"line\",\"name\":\"Guard\",\"cents\":0,\"source\":\"free\"}]",
+    {",\"costs_cents\":0,\"lines\":[]", "Together|0.00 EUR"},
+    {",\"costs_cents\":5000,\"lines\":[{\"like\":\"line\"},{\"like\":\"line\",\"name\":\"Guard\",\"cents\":0,\"source\":\"free\"}]",
      "Cleaning|rate for each night|50.00 EUR|Guard|costs nothing by its rate|0.00 EUR|Together|50.00 EUR"},
-    {",\"lines\":[{\"like\":\"line\"},{\"like\":\"line\",\"name\":\"Bar staff\",\"cents\":12500,\"how\":\"person\",\"source\":\"shifts\","
+    {",\"costs_cents\":17500,\"lines\":[{\"like\":\"line\"},{\"like\":\"line\",\"name\":\"Bar staff\",\"cents\":12500,\"how\":\"person\",\"source\":\"shifts\","
      "\"number_quarters\":10}]",
      "Cleaning|rate for each night|50.00 EUR|Bar staff|2.5 people, from the shift list|125.00 EUR|Together|175.00 EUR"},
-    {",\"lines\":[{\"like\":\"line\"},{\"like\":\"line\",\"name\":\"Host\",\"cents\":3333,\"how\":\"hour\",\"source\":\"usual\","
-     "\"number_quarters\":4,\"estimated\":true}]",
+    {",\"costs_cents\":8333,\"estimated_count\":1,\"lines\":[{\"like\":\"line\"},{\"like\":\"line\",\"name\":\"Host\",\"cents\":3333,"
+     "\"how\":\"hour\",\"source\":\"usual\",\"number_quarters\":4,\"estimated\":true}]",
      "Cleaning|rate for each night|50.00 EUR|Host|estimate: 1 hour, as usual|33.33 EUR|Together, about|83.33 EUR"},
-    {",\"lines\":[{\"like\":\"artist\"},{\"like\":\"line\",\"cents\":-1500,\"source\":\"entry\",\"left_out\":true,\"pay_differs\":true}]",
+    {",\"costs_cents\":28500,\"lines\":[{\"like\":\"artist\"},{\"like\":\"line\",\"cents\":-1500,\"source\":\"entry\",\"left_out\":true,\"pay_differs\":true}]",
      "DJ|by bill|300.00 EUR|Cleaning|entered by an owner, an estimate for a cancelled event is left out, the pay at the shift is another; the rate "
      "counts|-15.00 EUR|Together|285.00 EUR"},
-    {",\"known\":false,\"lines\":[{\"like\":\"line\"},{\"like\":\"unsaid\"}]",
+    {",\"costs_cents\":7000,\"known\":false,\"unknown_count\":1,\"lines\":[{\"like\":\"line\"},{\"like\":\"unsaid\"}]",
      "Cleaning|rate for each night|50.00 EUR|Bar staff|not all of it is known|20.00 EUR|Known so far|70.00 EUR"},
-    {",\"known\":false,\"lines\":[{\"like\":\"line\"},{\"like\":\"line\",\"name\":\"DJ\",\"cents\":0,\"known\":false}]",
+    {",\"costs_cents\":5000,\"known\":false,\"unknown_count\":1,\"lines\":[{\"like\":\"line\"}],\"gaps\":[{\"like\":\"gap\"}]",
      "Cleaning|rate for each night|50.00 EUR|Known so far|50.00 EUR"},
     {",\"known\":false,\"loose\":[{\"name\":\"Helpers\",\"persons_count\":1}]",
      "Cleaning|rate for each night|50.00 EUR|DJ|by bill|300.00 EUR|Known so far|350.00 EUR"},
 };
 
+static const words_case words_more[] = {
+    {",\"costs_cents\":36000,\"more\":[{\"like\":\"tape\"},{\"like\":\"tape\",\"name\":\"Ice\",\"cents\":0}]",
+     "Cleaning|rate for each night|50.00 EUR|DJ|by bill|300.00 EUR|Tape: 10.00 EUR|Ice: 0.00 EUR|Together|360.00 EUR"},
+    {",\"costs_cents\":6000,\"estimated_count\":1,\"lines\":[{\"like\":\"line\"}],\"more\":[{\"like\":\"tape\",\"estimated\":true}]",
+     "Cleaning|rate for each night|50.00 EUR|Tape: 10.00 EUR, an estimate|Together, about|60.00 EUR"},
+    {",\"costs_cents\":6000,\"known\":false,\"unknown_count\":2,\"lines\":[{\"like\":\"line\"}],\"more\":[{\"like\":\"tape\",\"known\":false},"
+     "{\"like\":\"tape\",\"name\":\"Ice\",\"cents\":0,\"known\":false}]",
+     "Cleaning|rate for each night|50.00 EUR|Tape: 10.00 EUR, not all of it is known|Ice: not known|Known so far|60.00 EUR"},
+    {",\"costs_cents\":5000,\"lines\":[{\"like\":\"line\"}],\"more_below\":[{\"name\":\"Paint\",\"cents\":99900,\"known\":true},"
+     "{\"name\":\"Lamp\",\"cents\":500,\"known\":false},{\"name\":\"Sofa\",\"cents\":0,\"known\":false}]",
+     "Cleaning|rate for each night|50.00 EUR|Paint: 999.00 EUR, not in the result|Lamp: 5.00 EUR, not all of it is known, not in the result|"
+     "Sofa: not known, not in the result|Together|50.00 EUR"},
+};
+
 static const words_case words_below[] = {
-    {",\"below\":[{\"name\":\"Paint\",\"cents\":99900,\"known\":true},{\"name\":\"Lamp\",\"cents\":500,\"known\":false},{\"name\":\"Sofa\","
-     "\"cents\":0,\"known\":false}],\"lines\":[{\"like\":\"line\"}]",
+    {",\"costs_cents\":5000,\"below\":[{\"name\":\"Paint\",\"cents\":99900,\"known\":true},"
+     "{\"name\":\"Lamp\",\"cents\":500,\"known\":false},{\"name\":\"Sofa\",\"cents\":0,\"known\":false}],\"lines\":[{\"like\":\"line\"}]",
      "Cleaning|rate for each night|50.00 EUR|Paint|not in the result|999.00 EUR|Lamp|not in the result, not all of it is known|5.00 EUR|Sofa|"
      "not in the result|not known|Together|50.00 EUR"},
 };
 
-static void t_the_costs_are_added_up(ctest_t *test) {
+static void t_the_costs_and_their_total(ctest_t *test) {
     words_check(test, (words_sheet){"night_costs", "costs", words_costs, sizeof words_costs / sizeof words_costs[0]});
+}
+
+static void t_the_short_lines_say_what_they_know(ctest_t *test) {
+    words_check(test, (words_sheet){"night_costs", "costs", words_more, sizeof words_more / sizeof words_more[0]});
 }
 
 static void t_what_is_not_in_the_result_is_not_in_the_sum(ctest_t *test) {
@@ -220,7 +254,8 @@ CTEST_SUITE("face_money_words",
             {"what_is_left_is_the_income_less_every_cost", t_what_is_left_is_the_income_less_every_cost},
             {"only_a_gain_is_green", t_only_a_gain_is_green},
             {"nothing_is_left_while_a_part_is_not_known", t_nothing_is_left_while_a_part_is_not_known},
-            {"the_costs_are_added_up", t_the_costs_are_added_up},
+            {"the_costs_and_their_total", t_the_costs_and_their_total},
+            {"the_short_lines_say_what_they_know", t_the_short_lines_say_what_they_know},
             {"what_is_not_in_the_result_is_not_in_the_sum", t_what_is_not_in_the_result_is_not_in_the_sum},
             {"tips_of_the_till_and_of_the_terminal_stand_apart", t_tips_of_the_till_and_of_the_terminal_stand_apart},
             {"the_income_is_the_bar_the_door_and_the_other_tills", t_the_income_is_the_bar_the_door_and_the_other_tills})

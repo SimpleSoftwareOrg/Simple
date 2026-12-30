@@ -21,10 +21,13 @@ static void put_word(rows *builder, uint8_t key, const char *word) {
     if (word != NULL) rows_text(builder, key, core_str_from_cstr(word));
 }
 
-static void put_amount(rows *builder, const view_costs_sheet_read *read, const costs_night_row *row) {
+static void begin_named(rows *builder, const view_costs_sheet_read *read, const costs_night_row *row, uint8_t shape) {
     const costs_line *line = &read->book->line[row->line - 1];
-    rows_begin(builder, row->below ? VIEW_COSTS_ROW_BELOW : VIEW_COSTS_ROW_LINE);
+    rows_begin(builder, shape);
     rows_text(builder, VIEW_COSTS_KEY_NAME, (core_str_t){line->name, line->name_bytes});
+}
+
+static void put_amount(rows *builder, const costs_night_row *row) {
     rows_cents(builder, VIEW_COSTS_KEY_CENTS, row->cents);
     rows_unsigned(builder, VIEW_COSTS_KEY_KNOWN, row->known);
 }
@@ -57,9 +60,13 @@ static bool counts_people(const costs_night_row *row) {
     return row->from == COSTS_FROM_SHIFTS || row->from == COSTS_FROM_USUAL || row->from == COSTS_FROM_ENTRY;
 }
 
+static void put_how(rows *builder, const costs_night_row *row) {
+    put_word(builder, VIEW_COSTS_KEY_HOW, row->how < sizeof how_words / sizeof how_words[0] ? how_words[row->how] : NULL);
+}
+
 static void put_origin(rows *builder, const costs_night_row *row) {
     rows_unsigned(builder, VIEW_COSTS_KEY_ESTIMATED, row->estimated);
-    put_word(builder, VIEW_COSTS_KEY_HOW, row->how < sizeof how_words / sizeof how_words[0] ? how_words[row->how] : NULL);
+    put_how(builder, row);
     put_word(builder, VIEW_COSTS_KEY_SOURCE, source_word(row));
     if (!row->known) put_word(builder, VIEW_COSTS_KEY_WHY, why_word(row->why));
     if (counts_people(row)) rows_unsigned(builder, VIEW_COSTS_KEY_QUARTERS, row->number);
@@ -67,12 +74,32 @@ static void put_origin(rows *builder, const costs_night_row *row) {
     rows_unsigned(builder, VIEW_COSTS_KEY_PAY_DIFFERS, (row->flags & COSTS_FLAG_PAY_DIFFERS) != 0);
 }
 
+static void put_whole(rows *builder, const view_costs_sheet_read *read, const costs_night_row *row) {
+    begin_named(builder, read, row, row->below ? VIEW_COSTS_ROW_BELOW : VIEW_COSTS_ROW_LINE);
+    put_amount(builder, row);
+    if (!row->below) put_origin(builder, row);
+}
+
+static void put_short(rows *builder, const view_costs_sheet_read *read, const costs_night_row *row) {
+    begin_named(builder, read, row, row->below ? VIEW_COSTS_ROW_MORE_BELOW : VIEW_COSTS_ROW_MORE);
+    put_amount(builder, row);
+    if (!row->below) rows_unsigned(builder, VIEW_COSTS_KEY_ESTIMATED, row->estimated);
+}
+
+static void put_gap(rows *builder, const view_costs_sheet_read *read, const costs_night_row *row) {
+    begin_named(builder, read, row, VIEW_COSTS_ROW_GAP);
+    put_how(builder, row);
+    put_word(builder, VIEW_COSTS_KEY_WHY, why_word(row->why));
+}
+
 void view_costs_put_lines(rows *builder, const view_costs_sheet_read *read) {
     const costs_night *night = &read->scratch->reckoned;
+    const view_costs_choice *choice = &read->scratch->choice;
     for (uint32_t index = 0; index < night->n_rows; index++) {
         const costs_night_row *row = &night->row[index];
-        put_amount(builder, read, row);
-        if (!row->below) put_origin(builder, row);
+        if (choice->gap[index]) put_gap(builder, read, row);
+        if (choice->whole[index]) put_whole(builder, read, row);
+        else if (view_costs_is_short(read, index)) put_short(builder, read, row);
     }
 }
 

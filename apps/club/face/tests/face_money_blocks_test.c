@@ -11,7 +11,7 @@
 #include "lib/fmt/jw/jw.h"
 #include "lib/view/screenframe/screenframe.h"
 
-enum { MONEY_ARENA_BYTES = 4096, MONEY_SPARE = 1400, MONEY_JSON_BYTES = 32768, MONEY_SAID_BYTES = 4096 };
+enum { MONEY_ARENA_BYTES = 4096, MONEY_SPARE = 1400, MONEY_JSON_BYTES = 32768, MONEY_SAID_BYTES = 4096, MONEY_NAME_BYTES = 32 };
 
 static face_day_kit *money_kit(uint8_t flags, uint32_t width) {
     face_day_kit *kit = face_day_kit_begin("night_money");
@@ -88,6 +88,32 @@ static void t_the_money_page_of_the_fullest_night_fits(ctest_t *test) {
         CHECK(test, weight_at(1) > 0 && weight_at(1) <= SCREENFRAME_ROOM_VALUES);
         CHECK(test, weight_at(2) > 0 && weight_at(2) <= SCREENFRAME_ROOM_BYTES);
         CHECK(test, weight_at(3) > 0 && weight_at(3) + MONEY_SPARE <= SCREENFRAME_ROOM_KEPT);
+    }
+}
+
+static bool page_of_costs(uint32_t width, face_money_costs costs) {
+    face_day_kit *kit = money_kit(MAY_IS_ACTIVE | MAY_IS_OWNER, width);
+    face_money_stage_longest();
+    face_money_stage_costs(costs);
+    kit->costs_page = true;
+    face_day_kit_block(kit, "night_left");
+    face_day_kit_block(kit, "night_costs");
+    face_day_kit_block(kit, "night_tips");
+    return face_day_kit_bound(kit) && face_day_kit_run(kit) && face_day_kit_sound(kit);
+}
+
+static void t_the_money_page_keeps_every_card_with_the_most_costs(ctest_t *test) {
+    static const face_money_costs nights[] = {{.lines = COSTS_LINES_CAP}, {.lines = COSTS_LINES_CAP, .below = COSTS_LINES_CAP / 2},
+                                              {.lines = COSTS_LINES_CAP, .unknown = COSTS_LINES_CAP / 2},
+                                              {.lines = COSTS_LINES_CAP, .unknown = COSTS_LINES_CAP}, {.lines = 15}, {.lines = 16}};
+    char last[MONEY_NAME_BYTES];
+    for (size_t index = 0; index < sizeof nights / sizeof nights[0]; index++) {
+        (void)snprintf(last, sizeof last, "name, no. %02u\"", nights[index].lines - 1);
+        for (uint32_t width = 0; width < DAY_KIT_WIDTHS; width++) {
+            CHECK(test, page_of_costs(face_day_kit_widths[width], nights[index]));
+            CHECK(test, face_day_kit_says("\"drop\":[]") && !face_day_kit_says("too long for this page"));
+            CHECK(test, face_day_kit_says("\"costs_cents\":") && face_day_kit_says("\"till_tip_cents\":") && face_day_kit_says(last));
+        }
     }
 }
 
@@ -322,6 +348,7 @@ static void t_the_row_and_the_cards_agree_on_what_is_known(ctest_t *test) {
 CTEST_SUITE("face_money_blocks", {"a_failed_read_has_its_card", t_a_failed_read_of_the_money_still_has_its_card},
             {"the_row_and_the_cards_agree", t_the_row_and_the_cards_agree_on_what_is_known},
             {"the_money_page_of_the_fullest_night_fits", t_the_money_page_of_the_fullest_night_fits},
+            {"the_money_page_keeps_every_card_with_the_most_costs", t_the_money_page_keeps_every_card_with_the_most_costs},
             {"the_way_to_the_money_page_is_in_the_data_of_an_owner",
              t_the_way_to_the_money_page_is_in_the_data_of_an_owner},
             {"the_month_is_read_for_an_owner_alone", t_the_month_is_read_for_an_owner_alone},

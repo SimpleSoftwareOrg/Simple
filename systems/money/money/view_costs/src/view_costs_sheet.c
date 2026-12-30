@@ -27,6 +27,9 @@ static void fill_night(rows *builder, const void *subject) {
     put_income(builder, &night->income);
     rows_unsigned(builder, VIEW_COSTS_KEY_BEYOND, (night->reasons & (COSTS_NIGHT_LEFT_LIMIT | COSTS_NIGHT_LEFT_OVERFLOW)) != 0);
     rows_unsigned(builder, VIEW_COSTS_KEY_KNOWN, night->left_known);
+    rows_unsigned(builder, VIEW_COSTS_KEY_UNKNOWN, night->n_unknown);
+    rows_unsigned(builder, VIEW_COSTS_KEY_GUESSED, night->n_estimated);
+    if (night->cost_known) rows_cents(builder, VIEW_COSTS_KEY_COSTS, night->cost_cents);
     view_costs_put_lines(builder, read);
     view_costs_put_loose(builder, read);
 }
@@ -38,6 +41,7 @@ static bool sheet_reckoned(const view_costs_sheet_read *read) {
                                .picked = &read->scratch->picked, .day = read->night};
     costs_night_pick(read->book, read->night, &read->scratch->picked);
     costs_night_reckon(&input, &read->scratch->gathered, &read->scratch->reckoned);
+    view_costs_choose(&read->scratch->reckoned, &read->scratch->choice);
     return true;
 }
 

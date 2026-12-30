@@ -6,7 +6,7 @@
 #include "lib/view/pageblocks/pageblocks.h"
 #include "lib/view/screenfile/screenfile.h"
 
-enum { DAY_KIT_STEPS = 200, DAY_KIT_BLOCKS = 4, DAY_KIT_WIDTHS = 4, DAY_KIT_WORDS_BYTES = 128, DAY_KIT_NUMBER_BYTES = 16 };
+enum { DAY_KIT_STEPS = 200, DAY_KIT_BLOCKS = 6, DAY_KIT_WIDTHS = 4, DAY_KIT_WORDS_BYTES = 128, DAY_KIT_NUMBER_BYTES = 16 };
 
 typedef struct face_day_kit {
     face_day_stage *stage;
@@ -29,6 +29,7 @@ typedef struct face_day_kit {
     bool has_posts;
     bool may_press;
     bool has_money;
+    bool costs_page;
     char days[DAY_KIT_NUMBER_BYTES];
     char title[DAY_KIT_WORDS_BYTES];
     char clock[DAY_KIT_NUMBER_BYTES];
