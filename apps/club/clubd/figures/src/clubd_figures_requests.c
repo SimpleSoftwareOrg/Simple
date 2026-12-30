@@ -5,16 +5,10 @@
 
 enum { FIGURES_HALF = 50, FIGURES_MOST = 95 };
 
-bool clubd_figures_counts(uint8_t kind) {
-    static const bool counted[TIMEROW_KINDS] = {[TIMEROW_CALL] = true,    [TIMEROW_PAGE] = true,  [TIMEROW_PRESS] = true,
-                                                [TIMEROW_PICTURE] = true, [TIMEROW_MEDIA] = true, [TIMEROW_HOOK] = true};
-    return kind < TIMEROW_KINDS && counted[kind];
-}
-
 static core_str_t name_of(const timesums_name *name) { return (core_str_t){name->text, name->text_bytes}; }
 
 static bool is_asked(const timesums_name *name, core_str_t own_page) {
-    if (!name->used || !clubd_figures_counts(name->kind)) return false;
+    if (!name->used || !timesums_is_asked(name->kind)) return false;
     return name->kind != TIMEROW_PAGE || !core_str_eq(name_of(name), own_page);
 }
 

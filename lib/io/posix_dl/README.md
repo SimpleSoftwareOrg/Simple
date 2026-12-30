@@ -30,6 +30,9 @@ After any refusal nothing stays open, and `file.exported` is NULL. The one excep
 refused, but the loader would not close it, so `pdl_close` has to be tried again. `file.reason` has the words of the loader for `PDL_LOAD`
 and `PDL_CLOSE`.
 
+`pdl_may_pass` says whether the same call can go well a moment later: after `PDL_COPY`, and after `PDL_LOAD` when the loader says that there is
+no memory. Every other refusal stays until somebody changes the file or the order.
+
 **The copy stays open as long as the file is.** The loader knows an open file by its name. If the descriptor were closed,
 the next copy would get the same number and so the same name, and the loader would hand back the *old* file
 (`two_files_open_at_once_are_two`, `a_name_that_the_loader_still_knows_is_refused`).

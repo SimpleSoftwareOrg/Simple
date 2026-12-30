@@ -112,6 +112,20 @@ static void t_an_hour_holds_its_waits_and_its_long_turns(ctest_t *test) {
     CHECK(test, timesums_hour_of(&sums, BEGIN_US / HOUR_US + TIMESUMS_HOURS) == NULL);
 }
 
+static void t_the_questions_of_an_open_page_push_no_slow_request_out(ctest_t *test) {
+    const timesums_hour *hour;
+    timerow question = row_of(TIMEROW_MEASUREMENT, "", 0, 300);
+    memset(&sums, 0, sizeof sums);
+    add(TIMEROW_PAGE, "tonight", 0, 2000000);
+    question.ended = TIMEROW_CUT;
+    for (uint32_t index = 0; index < 2 * TIMESUMS_LAST; index++) timesums_add(&sums, &question);
+    add(TIMEROW_FILE, "", 0, 3000000);
+    add(TIMEROW_KEYS, "", 0, 3000000);
+    hour = timesums_hour_of(&sums, BEGIN_US / HOUR_US);
+    CHECK_EQ_U64(test, timesums_slow_count(&sums), 1);
+    CHECK(test, hour != NULL && hour->requests == 1 && hour->failed == 0 && hour->slow == 1 && hour->long_turns == 0);
+}
+
 static void t_a_fault_of_ours_is_a_failed_look_and_a_left_one_is_not(ctest_t *test) {
     static const struct {
         uint16_t status;
@@ -238,6 +252,7 @@ CTEST_SUITE("timesums", {"the_classes_cover_every_length_without_a_gap", t_the_c
             {"the_ninth_day_takes_the_place_of_the_first", t_the_ninth_day_takes_the_place_of_the_first},
             {"a_name_without_a_place_is_only_counted", t_a_name_without_a_place_is_only_counted},
             {"an_hour_holds_its_waits_and_its_long_turns", t_an_hour_holds_its_waits_and_its_long_turns},
+            {"the_questions_of_an_open_page_push_no_slow_request_out", t_the_questions_of_an_open_page_push_no_slow_request_out},
             {"a_fault_of_ours_is_a_failed_look_and_a_left_one_is_not", t_a_fault_of_ours_is_a_failed_look_and_a_left_one_is_not},
             {"a_press_or_a_call_without_a_whole_answer_failed", t_a_press_or_a_call_without_a_whole_answer_failed},
             {"only_our_own_time_makes_a_request_slow", t_only_our_own_time_makes_a_request_slow},

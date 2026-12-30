@@ -84,6 +84,15 @@ static void t_only_the_program_decides_about_a_local_sign_in(ctest_t *test) {
     local_allowed = false;
 }
 
+static void t_only_the_program_says_which_file_the_application_is(ctest_t *test) {
+    const root_config config = {.host = &small_host, .application = "000000000000"};
+    const evseat_room room = room_of();
+    const rootapp_host host = {.room = &room, .digits = "fedcba987654"};
+    const rootapp_export exported = whole(&config);
+    CHECK_EQ_I64(test, rootapp_begin(&application, &exported, &host), ROOTAPP_GOING);
+    CHECK_EQ_STR(test, application.config.application, "fedcba987654");
+}
+
 static void t_a_room_that_is_too_small_is_named_with_both_numbers(ctest_t *test) {
     static const root_config config = {.host = &small_host};
     const rootapp_export exported = whole(&config);
@@ -129,4 +138,5 @@ CTEST_SUITE("rootapp",
             {"only_the_program_decides_about_a_local_sign_in", t_only_the_program_decides_about_a_local_sign_in},
             {"the_page_gets_the_room_of_the_program", t_the_page_gets_the_room_of_the_program},
             {"a_page_without_a_room_keeps_its_own", t_a_page_without_a_room_keeps_its_own},
+            {"only_the_program_says_which_file_the_application_is", t_only_the_program_says_which_file_the_application_is},
             {"a_room_that_is_too_small_is_named_with_both_numbers", t_a_room_that_is_too_small_is_named_with_both_numbers})

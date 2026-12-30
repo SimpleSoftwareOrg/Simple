@@ -122,6 +122,7 @@ static bool ready(bool wanted) {
     j1_sim.world.times = (root_times_ports){.clock = &clock, .folder = &files, .system = &folder_system,
                                              .program = &slices_left, .read_on = slice_read};
     j1_root.request_times = wanted;
+    j1_root.application = NULL;
     folder = FOLDER_GIVEN;
     disk_full = false;
     micros_a_look = 0;
@@ -332,9 +333,11 @@ static void stopped_in_order(void) {
     root_times_stopping(&crew);
 }
 
-static bool served_and_stopped(size_t *bytes) {
+static bool served_and_stopped(const char *application, size_t *bytes) {
     ports_kfs_t data;
-    if (!ready(true) || !running() || !call_then_wait()) return false;
+    if (!ready(true)) return false;
+    j1_root.application = application;
+    if (!running() || !call_then_wait()) return false;
     data = hostsim_files(&j1_sim, HOSTSIM_PLACE_DATA);
     if (data.ops->read_all(data.ctx, core_str_from_cstr("events.raw"), NULL, 0, bytes) != PORTS_KFS_E_TOO_BIG) return false;
     stopped_in_order();
@@ -343,7 +346,7 @@ static bool served_and_stopped(size_t *bytes) {
 
 static void t_a_program_says_when_it_serves_and_when_it_stops(ctest_t *test) {
     size_t bytes = 0;
-    CHECK(test, served_and_stopped(&bytes));
+    CHECK(test, served_and_stopped(NULL, &bytes));
     CHECK_EQ_U64(test, rows_read(), 1);
     CHECK_EQ_U64(test, lives_read, 3);
     CHECK(test, lives[0].kind == TIMELIFE_START && lives[1].kind == TIMELIFE_VERSION && lives[2].kind == TIMELIFE_STOP);
@@ -415,6 +418,18 @@ static void t_after_30_seconds_the_version_waits_for_nobody(ctest_t *test) {
     CHECK(test, rows_read() == 0 && lives_read == 2 && lives[1].kind == TIMELIFE_VERSION);
 }
 
+static void t_an_application_from_a_file_is_named_apart_from_its_program(ctest_t *test) {
+    size_t bytes = 0;
+    CHECK(test, served_and_stopped("fedcba987654", &bytes));
+    CHECK_EQ_U64(test, rows_read(), 1);
+    CHECK_EQ_U64(test, lives_read, 3);
+    CHECK_EQ_U64(test, timelife_text(lives[0].host).len, 0);
+    for (size_t index = 0; index < 3; index++) {
+        CHECK(test, index == 0 || core_str_eq(timelife_text(lives[index].host), core_str_from_cstr("0123456789ab")));
+        CHECK(test, core_str_eq(timelife_text(lives[index].application), core_str_from_cstr("fedcba987654")));
+    }
+}
+
 static void t_nothing_is_written_at_the_end_without_space(ctest_t *test) {
     CHECK(test, answered_and_no_room());
     times_end();
@@ -465,6 +480,7 @@ CTEST_SUITE("hostsim_times",
             {"the_event_file_is_the_same_with_and_without_times", t_the_event_file_is_the_same_with_and_without_times},
             {"every_call_leaves_one_row_with_its_name", t_every_call_leaves_one_row_with_its_name},
             {"a_program_says_when_it_serves_and_when_it_stops", t_a_program_says_when_it_serves_and_when_it_stops},
+            {"an_application_from_a_file_is_named_apart_from_its_program", t_an_application_from_a_file_is_named_apart_from_its_program},
             {"the_version_follows_the_start_and_no_call_waits_for_it", t_the_version_follows_the_start_and_no_call_waits_for_it},
             {"a_slow_program_tells_its_long_turns", t_a_slow_program_tells_its_long_turns},
             {"a_refused_folder_stops_nothing", t_a_refused_folder_stops_nothing},

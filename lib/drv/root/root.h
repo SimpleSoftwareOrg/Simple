@@ -55,6 +55,7 @@ typedef struct root_config {
     const root_club_page *club_page;
     const root_watch_plan *watch;
     const char *const *identifiers;
+    const char *application;
     uint16_t identifier_count;
     bool local_access;
     bool request_times;
