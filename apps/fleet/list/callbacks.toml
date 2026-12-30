@@ -1,0 +1,10 @@
+[module."//apps/fleet/list:list"]
+callbacks = [
+    "fleetlist_args.write",
+]
+
+[module."//apps/fleet/list:listkit"]
+callbacks = [
+    "ports_kfs_ops_t.read_all",
+    "ports_kfs_ops_t.replace",
+]
