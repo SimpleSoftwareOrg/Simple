@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/rt/evreplay/src/evreplay_internal.h"
 
 enum { SLOTS_BEFORE_WINDOWS = 2 };
@@ -119,7 +120,7 @@ static evreplay_rc prepare(evreplay *replay) {
     if (result != EVREPLAY_SAME) return result;
     evreplay_watch(replay);
     replay->area = config->memory;
-    replay->area_cap = (uint32_t)evreplay_slot_bytes(config->group_bytes);
+    replay->area_cap = core_at_most_u32(evreplay_slot_bytes(config->group_bytes), UINT32_MAX);
     memset(replay->area, 0, replay->area_cap);
     links = (evlink_args){&replay->plan, &replay->file, evreplay_windows(replay), config->window_bytes,
                           !config->fold_only, NULL, 0};

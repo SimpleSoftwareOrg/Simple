@@ -1,7 +1,7 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
-#include "lib/sim/testfit/testfit.h"
 #include "systems/front/notify/notify_view/tests/notify_view_model.h"
 
 enum { MODEL_LAST_DAY = 84005, MODEL_DAY_S = 86400 };
@@ -43,7 +43,7 @@ static void put_clamped_day(model_text *out, int64_t day) {
     char text[16];
     int64_t shown = day < 0 ? 0 : day;
     if (shown > MODEL_LAST_DAY) shown = MODEL_LAST_DAY;
-    notify_view_model_put(out, text, eutime_day_to_text(testfit_signed_i32(shown), text, sizeof text));
+    notify_view_model_put(out, text, eutime_day_to_text(core_clamp_i32(shown), text, sizeof text));
 }
 
 void notify_view_model_put_date(model_text *out, int64_t day) {

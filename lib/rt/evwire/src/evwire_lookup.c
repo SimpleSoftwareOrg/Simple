@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/rt/evwire/src/evwire_internal.h"
 
 bool evwire_is_slot(uint16_t kind) {
@@ -14,7 +15,7 @@ uint16_t evwire_scope_of(uint16_t kind) {
 
 uint16_t evwire_kind_at(uint16_t scope, uint32_t index) {
     if (scope >= EV_SCOPE_COUNT || index >= EV_MAX_ENTRIES) return EV_NO_KIND;
-    return (uint16_t)((uint32_t)scope * EV_SCOPE_KINDS + index);
+    return core_at_most_u16((uint32_t)scope * EV_SCOPE_KINDS + index, UINT16_MAX);
 }
 
 void evwire_handler_row(const ev_module *module, uint16_t handler, evwire_row *row) {
@@ -39,7 +40,7 @@ void evwire_fold_row(const ev_module *module, uint16_t selector, uint16_t fold, 
     *row = (evwire_row){.form = EVWIRE_ROW_FOLD, .kind = declared->kind, .number = EVWIRE_NONE,
                         .handler = EVWIRE_NONE, .selector = selector, .index = fold, .least = declared->least,
                         .entry = declared->entry, .handler_row = NULL, .emit_row = NULL, .fold_row = declared};
-    if (number < EVWIRE_NONE) row->number = (uint16_t)number;
+    if (number < EVWIRE_NONE) row->number = core_at_most_u16(number, UINT16_MAX);
 }
 
 static bool binds_listed(const ev_instance *instance) {

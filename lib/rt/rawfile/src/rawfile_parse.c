@@ -2,7 +2,17 @@
 #include <string.h>
 
 #include "lib/base/core/bytes.h"
+#include "lib/base/core/narrow.h"
 #include "lib/rt/rawfile/src/rawfile_internal.h"
+
+static bool decode_type(unsigned char byte, rawfile_type *out) {
+    static const rawfile_type table[] = {
+        RAWFILE_EVENT, RAWFILE_RECEIVED, RAWFILE_OPEN, RAWFILE_COMMIT, RAWFILE_IMPORT,
+    };
+    if (byte < RAWFILE_EVENT || byte > RAWFILE_IMPORT) return false;
+    *out = table[byte - RAWFILE_EVENT];
+    return true;
+}
 
 static ev_head head_from(const unsigned char *bytes) {
     ev_head head;
@@ -40,7 +50,7 @@ static bool decode_head(const unsigned char *bytes, rawfile_record *record, uint
 static bool decode_received(const unsigned char *bytes, rawfile_record *record, uint32_t detail) {
     if (detail == 0 || detail > UINT16_MAX || detail == record->system) return false;
     if (record->size < RAWFILE_RECEIVED_HEAD_AT) return false;
-    record->origin.system = (uint16_t)detail;
+    record->origin.system = core_at_most_u16(detail, UINT16_MAX);
     record->origin.seq = core_load_le64(bytes + RAWFILE_ORIGIN_SEQ_AT);
     record->origin.offset = core_load_le64(bytes + RAWFILE_ORIGIN_OFFSET_AT);
     return decode_head(bytes, record, RAWFILE_RECEIVED_HEAD_AT);
@@ -65,7 +75,7 @@ bool rawfile_decode(const unsigned char *bytes, uint32_t available, uint64_t off
     uint32_t detail;
     if (record == NULL || !frame_fits(bytes, available)) return false;
     memset(record, 0, sizeof *record);
-    record->type = (rawfile_type)bytes[RAWFILE_TYPE_AT];
+    if (!decode_type(bytes[RAWFILE_TYPE_AT], &record->type)) return false;
     record->system = core_load_le16(bytes + RAWFILE_SYSTEM_AT);
     record->size = core_load_le32(bytes + RAWFILE_SIZE_AT);
     record->crc = core_load_le32(bytes);

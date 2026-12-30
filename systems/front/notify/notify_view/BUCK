@@ -141,7 +141,7 @@ c_library(
     name = "model",
     srcs = glob(["tests/notify_view_model_*.c"]),
     headers = ["tests/notify_view_model.h"],
-    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
+    deps = ["//lib/base/core:core", "//lib/fmt/eutime:eutime"],
     exported_deps = [
         ":notify_view",
         "//systems/front/notify/alerts:alerts",

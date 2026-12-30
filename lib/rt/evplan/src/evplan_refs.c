@@ -3,6 +3,7 @@
 #include <stdint.h>
 
 #include "lib/base/core/narrow.h"
+#include "lib/base/core/narrow.h"
 #include "lib/rt/evplan/src/evplan_internal.h"
 
 typedef struct evplan_use {
@@ -39,7 +40,7 @@ static void add_ref(evplan_work *work, evplan_kind *row, evplan_ref_form form, c
         return;
     }
     if (work->placing) work->plan->tables.refs[index] = *ref;
-    *count = (uint16_t)(*count + 1u);
+    (*count)++;
 }
 
 static void use_refs(evplan_work *work, const evplan_use *use) {
@@ -54,9 +55,10 @@ static void selector_refs(evplan_work *work, evplan_use *use, uint16_t selector)
     const ev_selector *declared = &use->instance->module->selectors[selector];
     uint16_t folds = evplan_listed(declared->folds, declared->fold_count, EV_MAX_FOLDS);
     for (uint16_t fold = 0; fold < folds; fold++) {
+        uint16_t target_selector = use->instance->first_selector;
+        target_selector += selector;
         use->kind = declared->folds[fold].kind;
-        use->ref = (evplan_ref){use->instance->number, fold, (uint16_t)(use->instance->first_selector + selector),
-                                EVPLAN_NONE};
+        use->ref = (evplan_ref){use->instance->number, fold, target_selector, EVPLAN_NONE};
         use_refs(work, use);
     }
 }
@@ -108,11 +110,11 @@ static bool assign_offsets(evplan *plan) {
     uint64_t next = 0;
     for (uint32_t index = 0; index < rows; index++) {
         evplan_kind *row = &plan->tables.kinds[index];
-        row->handlers = (uint32_t)(next > UINT32_MAX ? UINT32_MAX : next);
+        row->handlers = core_at_most_u32(next, UINT32_MAX);
         next += row->handler_count;
-        row->folds = (uint32_t)(next > UINT32_MAX ? UINT32_MAX : next);
+        row->folds = core_at_most_u32(next, UINT32_MAX);
         next += row->fold_count;
-        row->targets = (uint32_t)(next > UINT32_MAX ? UINT32_MAX : next);
+        row->targets = core_at_most_u32(next, UINT32_MAX);
         next += row->target_count;
         row->handler_count = 0;
         row->fold_count = 0;

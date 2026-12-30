@@ -101,7 +101,7 @@ static bool fold_rows(evreach_walk *walk, const ev_selector *selector, uint16_t 
     uint16_t folds = evreach_fold_count(selector);
     for (uint16_t fold = 0; fold < folds; fold++) {
         evreach_row row = {.form = EVREACH_FOLD, .kind = selector->folds[fold].kind, .number = *number};
-        *number = (uint16_t)(*number + 1u);
+        (*number)++;
         if (walk->row_rule(walk, &row)) return true;
     }
     return false;
