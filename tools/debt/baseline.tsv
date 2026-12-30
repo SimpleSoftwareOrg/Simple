@@ -9,9 +9,6 @@
 1	11	cyclomatic-complexity	//lib/fmt/hmac:pinned_test	lib/fmt/hmac/tests/pinned_test.c	t_hmac_sha256_verify_gives_the_pinned_answers_for_every_row	{"limit":10}
 1	15	cyclomatic-complexity	//lib/fmt/jnum:jnum	lib/fmt/jnum/src/jnum.c	jnum_scan	{"limit":10}
 1	25	cyclomatic-complexity	//lib/fmt/jpnum:jpnum_test	lib/fmt/jpnum/tests/jpnum_test.c	model	{"limit":10}
-1	18	cyclomatic-complexity	//lib/fmt/jw:writer_test	lib/fmt/jw/tests/writer_test.c	play	{"limit":10}
-1	13	cyclomatic-complexity	//lib/fmt/jw:writer_test	lib/fmt/jw/tests/writer_test.c	t_buffer_overflow_boundaries	{"limit":10}
-1	13	cyclomatic-complexity	//lib/fmt/jw:writer_test	lib/fmt/jw/tests/writer_test.c	t_number_text_root_and_what_follows	{"limit":10}
 1	18	cyclomatic-complexity	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_mutex_cond_lifecycle	{"limit":10}
 1	11	cyclomatic-complexity	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_priority_asks_never_lower	{"limit":10}
 1	11	cyclomatic-complexity	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_thread_runs_fn_and_handle_rules	{"limit":10}
@@ -67,7 +64,6 @@
 1	13	cyclomatic-complexity	//lib/sim/simfs_tab:simfs_tab_test	lib/sim/simfs_tab/tests/simfs_tab_test.c	t_order_first_ge_high	{"limit":10}
 1	14	cyclomatic-complexity	//lib/sim/simfs_tab:simfs_tab_test	lib/sim/simfs_tab/tests/simfs_tab_test.c	t_sorted_insert_and_search	{"limit":10}
 1	11	cyclomatic-complexity	//lib/sim/simrng:simrng_port_shape_test	lib/sim/simrng/tests/simrng_port_shape_test.c	t_port	{"limit":10}
-1	623	file-length	//lib/fmt/jw:writer_test	lib/fmt/jw/tests/writer_test.c		{"limit":500}
 1	1025	file-length	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c		{"limit":500}
 1	623	file-length	//lib/io/posix_clock:clock_test	lib/io/posix_clock/tests/clock_test.c		{"limit":500}
 1	642	file-length	//lib/sim/simfs_tab:simfs_tab_test	lib/sim/simfs_tab/tests/simfs_tab_test.c		{"limit":500}
@@ -94,9 +90,6 @@
 1	40	function-length	//lib/fmt/jnum:jnum	lib/fmt/jnum/src/jnum.c	jnum_scan	{"limit":20}
 1	21	function-length	//lib/fmt/jnum:jnum	lib/fmt/jnum/src/jnum.c	jnum_to_i64	{"limit":20}
 1	42	function-length	//lib/fmt/jpnum:jpnum_test	lib/fmt/jpnum/tests/jpnum_test.c	t_whole_numbers	{"limit":30}
-1	48	function-length	//lib/fmt/jw:writer_test	lib/fmt/jw/tests/writer_test.c	t_number_text_root_and_what_follows	{"limit":30}
-1	33	function-length	//lib/fmt/jw:writer_test	lib/fmt/jw/tests/writer_test.c	t_string_and_key_end_at_the_length	{"limit":30}
-1	40	function-length	//lib/fmt/jw:writer_test	lib/fmt/jw/tests/writer_test.c	t_utf8_sequence_at_the_end	{"limit":30}
 1	23	function-length	//lib/io/osal:osal	lib/io/osal/src/osal.c	map_g	{"limit":20}
 1	22	function-length	//lib/io/osal:osal	lib/io/osal/src/osal.c	op_cond_init	{"limit":20}
 1	23	function-length	//lib/io/osal:osal	lib/io/osal/src/osal.c	op_mutex_init	{"limit":20}
@@ -691,8 +684,6 @@
 1	25	statement-count	//lib/drv/socket:socket_kit	lib/drv/socket/tests/fixture_host.c	host_config	{"limit":20}
 1	28	statement-count	//lib/fmt/jnum:jnum	lib/fmt/jnum/src/jnum.c	jnum_scan	{"limit":20}
 1	36	statement-count	//lib/fmt/jpnum:jpnum_test	lib/fmt/jpnum/tests/jpnum_test.c	t_whole_numbers	{"limit":30}
-1	46	statement-count	//lib/fmt/jw:writer_test	lib/fmt/jw/tests/writer_test.c	t_number_text_root_and_what_follows	{"limit":30}
-1	35	statement-count	//lib/fmt/jw:writer_test	lib/fmt/jw/tests/writer_test.c	t_utf8_sequence_at_the_end	{"limit":30}
 1	49	statement-count	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_mutex_cond_lifecycle	{"limit":30}
 1	37	statement-count	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_priority_asks_never_lower	{"limit":30}
 1	33	statement-count	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_thread_runs_fn_and_handle_rules	{"limit":30}
