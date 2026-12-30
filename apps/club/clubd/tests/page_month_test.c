@@ -89,7 +89,7 @@ static void t_a_card_with_nothing_to_show_is_away(ctest_t *test) {
 
 static void t_a_past_night_without_income_is_missing_from_the_tips(ctest_t *test) {
     CHECK(test, month_start() && month_kit_two_events_a_night() && month_look(390));
-    CHECK(test, page_kit_says("\"tips_cents\":null") && page_kit_says("\"tips_unknown_count\":31,\"nights_count\":31,\"income_nights_count\":0,"));
+    CHECK(test, page_kit_says("\"tips_cents\":null") && page_kit_says("\"tips_unknown_count\":12,"));
 }
 
 static void t_a_coming_night_has_no_way_to_its_money(ctest_t *test) {

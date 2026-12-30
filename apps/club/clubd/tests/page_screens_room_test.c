@@ -6,7 +6,7 @@
 #include "lib/drv/pageserve/pageserve.h"
 
 enum { ROOM_LINES = 32768, ROOM_DOCUMENT_BYTES = 2048, ROOM_TITLE_BYTES = 32, ROOM_FILLS = 256, ROOM_AFTER = 8, ROOM_STEPS = 512, ROOM_PLACE = 7,
-       ROOM_READER = 2 };
+       ROOM_READER = 2, ROOM_LOOKS = 20, ROOM_REST_MS = 61000 };
 
 static const char room_form[] =
     "{\"name\":\"earlier_nights\",\"title\":\"%s\",\"says\":\"Nights to come\",\"need\":[\"basic\"],"
@@ -50,6 +50,7 @@ static bool room_fill(uint32_t number) {
     if (written <= 0 || (size_t)written >= sizeof document || !page_screens_change("block", "earlier_nights", document, 1)) return false;
     (void)snprintf(target, sizeof target, "/look?at=/nights?try=%u&wide=412&line=38", (unsigned)number);
     clubd_kit_sim.client_count = 0;
+    if (number % ROOM_LOOKS == 0 && hostsim_run_for(&clubd_kit_sim, ROOM_REST_MS) != HOSTSIM_RUNNING) return false;
     return page_kit_get(target, "page01") == 200 && page_kit_says(title);
 }
 
