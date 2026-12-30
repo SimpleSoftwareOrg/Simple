@@ -139,15 +139,19 @@ static rootswap_found leave_before(rootload_next *next, uint64_t now_ms) {
     return ROOTSWAP_GOING;
 }
 
-static rootswap_found look(void *context, const rootswap_sight *sight, const root_config **config) {
-    rootload_next *next = context;
-    rootswap_found found;
-    if (next->work == ROOTLOAD_READS) return read_on(next);
-    if (next->work == ROOTLOAD_SEATS) return seat_on(next, config);
+static rootswap_found start_work(rootload_next *next, const rootswap_sight *sight) {
     if (sight->now_ms < next->look_ms) return ROOTSWAP_NOTHING;
     next->look_ms = sight->now_ms + ROOTLOAD_LOOK_MS;
     keep_running(next, sight->now_ms);
-    found = next->left == ROOTLOAD_LEAVING ? leave_before(next, sight->now_ms) : look_for_order(next, sight);
+    return next->left == ROOTLOAD_LEAVING ? leave_before(next, sight->now_ms) : look_for_order(next, sight);
+}
+
+static rootswap_found look(void *context, const rootswap_sight *sight, const root_config **config) {
+    rootload_next *next = context;
+    rootswap_found found;
+    if (next->work == ROOTLOAD_READS) found = read_on(next);
+    else if (next->work == ROOTLOAD_SEATS) found = seat_on(next, config);
+    else found = start_work(next, sight);
     if (next->unwritten && !rootload_answer_keep(next, sight->data)) rootload_refuse(next, "its answer cannot be written into the data directory");
     return found;
 }

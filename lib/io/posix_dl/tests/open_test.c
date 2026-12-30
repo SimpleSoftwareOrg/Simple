@@ -167,7 +167,7 @@ static void t_a_thousand_times_leave_nothing_behind(ctest_t *test) {
 }
 
 static void t_a_file_is_opened_in_turns_without_its_source(ctest_t *test) {
-    pdl_file file;
+    static pdl_file file;
     dl_kit_order asked;
     dl_kit_order later;
     dl_kit_ask(&asked, dl_kit_file(dl_kit_add()), dl_kit_add());
@@ -184,7 +184,7 @@ static void t_a_file_is_opened_in_turns_without_its_source(ctest_t *test) {
 }
 
 static void t_a_turn_refuses_another_digest_and_leaves_nothing_open(ctest_t *test) {
-    pdl_file file;
+    static pdl_file file;
     dl_kit_order asked;
     dl_kit_order other;
     dl_kit_ask(&asked, dl_kit_file(dl_kit_add()), dl_kit_add());
