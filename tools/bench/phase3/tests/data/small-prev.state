@@ -146,5 +146,5 @@ state inbox sources.reviews_send 2e72358542079640
 state inbox sources.hooks_send 50245cedb1d88c0c
 state screens screens.people 3a3fb0eea6bfdccb
 state screens screenbook.book 53073efa3a8f2fb6
-state screens declare.progress 7697cad685b17fb8
+state screens declare.progress 51ef29d49b816b0e
 state screens call.starts af5570f5a1810b7a
