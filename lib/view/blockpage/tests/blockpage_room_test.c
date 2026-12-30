@@ -181,7 +181,7 @@ static uint32_t room_menu_folds(const char *document) {
     room_fill(kit, 30, 30);
     kit->page.note_count = 2;
     kit->blocks[0] = (blockpage_block){.key = room_str("b123"), .title = room_str("Nights"), .foot = room_str("A foot."), .open = room_str("/nights"),
-                                       .quiet = BLOCKPAGE_QUIET_NAMED, .fresh = true, .counts = true, .card = true};
+                                       .quiet = BLOCKPAGE_QUIET_NAMED, .mark = BLOCKPAGE_NEW, .counts = true, .card = true};
     kit->documents[0] = document;
     kit->count = 3;
     kit->rows.before = 5;

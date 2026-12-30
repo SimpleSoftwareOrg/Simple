@@ -90,6 +90,7 @@ static void tell(const screens_ask_run *run, const try_ask *ask) {
     screens_ask_say(run, " is stored. Look at it: ");
     const screens_look look = {.name = ask->name.name, .text = ask->text, .number = number, .kind = ask->name.kind};
     screens_ask_address(run, &look);
+    screens_ask_changes(run, &ask->stands, ask->name.kind, ask->text);
     screens_ask_say(run, "\nOnly the owners can see it there. For everybody else ");
     if (ask->stands.stored || ask->stands.built_in) {
         screens_ask_standing(run, ask->stands.number);

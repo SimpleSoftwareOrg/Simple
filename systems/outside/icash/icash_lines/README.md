@@ -14,7 +14,7 @@ This library is linked by the `icash.parse_lines` module (F513), not by clubd ye
 | Function | Result |
 |---|---|
 | `icash_lines_parse(body, bytes, receipt)` | `ICASH_LINES_OK` 0 and `*receipt` filled; else `BAD_ANSWER` 1, `REFUSED` 2 or `ARG` 3, and `*receipt` all zero |
-| `icash_lines_count(receipt)` | the lines held: `count` capped at 64; 0 for NULL |
+| `icash_lines_count(receipt)` | the lines held: `count` capped at 128; 0 for NULL |
 
 `ARG`: `receipt` NULL (nothing written), `body` NULL with `bytes > 0`, or `bytes > 65,536`. `REFUSED`: the answer is
 a JSON object whose `status` is `0` or `"0"`, whatever its `data` (the iCash error form, `Wrong value for OperationID`
@@ -52,7 +52,7 @@ number: no `+`, no exponent, no comma, no blanks, at most 6 places (iCash writes
 A value the parser reads (a word, a number, a time, an inventory number) longer than the 64-byte token room is out of form:
 a status or type text over 64 bytes is `BAD_ANSWER`, not "other". Members the parser does not read may be of any length.
 
-Every line is checked, also past the 64th. `count` is the number of lines in the answer, `lines` holds the first 64 and
+Every line is checked, also past the 128th. `count` is the number of lines in the answer, `lines` holds the first 128 and
 `more` says there were more. A missing, repeated or out-of-form member of the receipt or of any line makes the whole
 answer `BAD_ANSWER`.
 
