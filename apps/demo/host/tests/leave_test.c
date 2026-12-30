@@ -8,7 +8,7 @@
 #include "lib/drv/rootswap/src/rootswap_internal.h"
 #include "lib/io/posix_own/posix_own.h"
 
-enum { LOOK = ROOTLOAD_LOOK_MS, IN_THE_MIDDLE = 4096 };
+enum { LOOK = ROOTLOAD_LOOK_MS, IN_THE_MIDDLE = 4096, INSIDE = 8 };
 
 typedef struct planted {
     void *place;
@@ -39,7 +39,7 @@ static void check_places(ctest_t *test, const planted *places, size_t count) {
     for (size_t index = 0; index < count; index++) {
         uintptr_t before = 0;
         memcpy(&before, places[index].place, sizeof before);
-        CHECK(test, put_address(places[index].place, sizeof before * index) && !rootload_leave_now(&next_kit));
+        CHECK(test, put_address(places[index].place, INSIDE + sizeof before * index) && !rootload_leave_now(&next_kit));
         CHECK_EQ_U64(test, next_kit.search.where, pown_address(places[index].place));
         CHECK_EQ_STR(test, rootload_name_of(&next_kit, pown_address(places[index].place)), places[index].name);
         memcpy(places[index].place, &before, sizeof before);
@@ -87,7 +87,7 @@ static void t_a_file_that_stays_refuses_the_next_order(ctest_t *test) {
     order_kit_file three = {.bytes = demo_a_so_bytes, .size = demo_a_so_bytes_len, .number = 3};
     CHECK(test, exchanged());
     pown_mark();
-    CHECK(test, put_address(&somewhere, 0));
+    CHECK(test, put_address(&somewhere, INSIDE));
     CHECK(test, order_kit_give(three) && next_kit_look(3 * LOOK) == ROOTSWAP_NOTHING);
     CHECK_EQ_I64(test, next_kit.left, ROOTLOAD_STUCK);
     CHECK_EQ_STR(test, next_kit_answer()->sentence, "an application file before is still in use; start the program again");
@@ -112,16 +112,17 @@ static void t_an_address_put_down_during_the_search_is_found(ctest_t *test) {
     pown_mark();
     CHECK(test, rootload_leave(&next_kit) == ROOTLOAD_SEARCHED);
     while (next_kit.search.place < UINTPTR_MAX && rootload_leave(&next_kit) == ROOTLOAD_SEARCHED) continue;
-    CHECK(test, put_address(&somewhere, 0) && rootload_leave(&next_kit) == ROOTLOAD_STUCK);
+    CHECK(test, put_address(&somewhere, INSIDE) && rootload_leave(&next_kit) == ROOTLOAD_STUCK);
     somewhere = 1;
     CHECK(test, rootload_leave_now(&next_kit));
 }
 
 static void t_an_order_that_changes_while_it_is_read_is_refused(ctest_t *test) {
     order_kit_file again = {.bytes = demo_a_so_bytes, .size = demo_a_so_bytes_len, .number = 3};
+    rootswap_found found;
     CHECK(test, exchanged());
     pown_mark();
-    CHECK(test, put_address(&somewhere, 0) && next_kit_look(3 * LOOK) == ROOTSWAP_NOTHING);
+    CHECK(test, put_address(&somewhere, INSIDE) && next_kit_look(3 * LOOK) == ROOTSWAP_NOTHING);
     CHECK_EQ_I64(test, next_kit.left, ROOTLOAD_STUCK);
     somewhere = 1;
     CHECK(test, order_kit_give(again) && next_kit_look_once(4 * LOOK) == ROOTSWAP_GOING);
@@ -129,7 +130,10 @@ static void t_an_order_that_changes_while_it_is_read_is_refused(ctest_t *test) {
     again.number = 4;
     CHECK(test, order_kit_give(again) && next_kit_look(4 * LOOK) == ROOTSWAP_NOTHING);
     CHECK_EQ_STR(test, next_kit_answer()->sentence, "the order changed while it was read");
-    CHECK(test, next_kit_answer()->number == 3 && next_kit_look(5 * LOOK) == ROOTSWAP_FOUND);
+    CHECK_EQ_U64(test, next_kit_answer()->number, 3);
+    found = next_kit_look(5 * LOOK);
+    CHECK_EQ_STR(test, next_kit_answer()->sentence, "");
+    CHECK_EQ_I64(test, found, ROOTSWAP_FOUND);
 }
 
 CTEST_SUITE("leave",

@@ -113,6 +113,8 @@ static void t_only_what_the_file_brought_is_meant(ctest_t *test) {
     put(pages + PLACE, FILE_BYTES);
     CHECK_EQ_I64(test, searched(), POWN_NOTHING);
     put(pages + PLACE, HEAD_BYTES);
+    CHECK_EQ_I64(test, searched(), search.narrow ? POWN_NOTHING : POWN_FOUND);
+    put(pages + PLACE, HEAD_BYTES + 1u);
     CHECK_EQ_I64(test, searched(), POWN_FOUND);
     put(pages + PLACE, FILE_BYTES - 1u);
     CHECK_EQ_I64(test, searched(), POWN_FOUND);

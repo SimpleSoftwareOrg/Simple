@@ -60,7 +60,7 @@ static bool is_meant(const look *now, uintptr_t place, uintptr_t address) {
     const pown_search *search = now->search;
     if (pown_holds(search, sizeof *search, place) || lies_in((pown_span){page_of(now->here), now->here}, place)) return false;
     for (uint32_t index = 0; index < search->part_count; index++) {
-        if (lies_in(search->parts[index], address)) return true;
+        if (lies_in(search->parts[index], address)) return !room.maps.shadowed || address != search->parts[index].start;
     }
     return false;
 }
