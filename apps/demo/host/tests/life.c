@@ -20,7 +20,7 @@
 extern int32_t usleep(uint32_t micros);
 extern int32_t kill(pid_t process, int32_t signal_number);
 
-enum { LIFE_PATH = 1500, LIFE_SAID = 65536, LIFE_WORDS = 12, LIFE_REQUEST = 4096, LIFE_PAUSE_US = 10000 };
+enum { LIFE_PATH = 1500, LIFE_SAID = 65536, LIFE_WORDS = 12, LIFE_REQUEST = 4096, LIFE_PAUSE_US = 10000, DESCRIPTORS = 64 };
 enum { LIFE_FILE = 4194304, LIFE_STATUS = 512, LIFE_IDLE_LOOKS = 400, LIFE_IDLE_ANSWER_LOOKS = 800 };
 
 typedef struct patience {
@@ -99,6 +99,12 @@ static bool lay(void) {
     return fclose(file) == 0 && whole && chmod(credentials, 0600) == 0;
 }
 
+static void leave_what_the_test_holds(void) {
+    for (int descriptor = STDERR_FILENO + 1; descriptor < DESCRIPTORS; descriptor++) {
+        if (close(descriptor) != 0) continue;
+    }
+}
+
 static void serve(void) {
     static char program[] = "demo_host";
     static char serve_word[] = "serve";
@@ -110,6 +116,7 @@ static void serve(void) {
                                 .own_folder_allowed = true, .local_allowed = true};
     char *words[LIFE_WORDS] = {program, serve_word, folder_flag, order_kit_folder, dir_flag, data_path,
                                port_flag, port_text, credentials_flag, credentials};
+    leave_what_the_test_holds();
     int descriptor = open(said_path, O_WRONLY | O_CREAT | O_APPEND, 0600);
     if (descriptor < 0 || dup2(descriptor, STDOUT_FILENO) < 0 || dup2(descriptor, STDERR_FILENO) < 0) _exit(99);
     _exit(rootload_main(&host, 10, words));
