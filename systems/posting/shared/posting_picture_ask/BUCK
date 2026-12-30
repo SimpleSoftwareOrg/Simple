@@ -8,7 +8,10 @@ c_library(
         "src/posting_picture_ask_place.c",
     ],
     headers = ["posting_picture_ask.h"],
-    deps = ["//systems/posting/shared/posting_zone:posting_zone"],
+    deps = [
+        "//lib/fmt/httpdef:httpdef",
+        "//systems/posting/shared/posting_zone:posting_zone",
+    ],
     exported_deps = ["//lib/base/core:core"],
     visibility = ["PUBLIC"],
 )

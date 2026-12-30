@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/posting/channels/chan_setup/src/chan_setup_internal.h"
 
 typedef struct chan_setup_work {
@@ -130,7 +131,7 @@ void chan_setup_on_call_asked(const ev_view *view, const ev_head *head, const ca
     run.out = out;
     run.action = event->ticket.tool;
     if (!chan_setup_gate_call(view, &run)) return;
-    run.facts.now_utc = head == NULL ? 0 : head->time_us / 1000000;
+    run.facts.now_utc = head == NULL ? 0 : head->time_us / CORE_MICROS_PER_SECOND;
     if (!chan_setup_open_reader(&work, view, &run)) {
         chan_setup_finish_fail(&run, CHANNELS_SETUP_OUTCOME_INVALID, CHAN_SETUP_REASON_BAD_ARGS,
                                "Refused: arguments are not a valid JSON object.\n");
@@ -144,7 +145,7 @@ void chan_setup_on_switch_agreed(const ev_view *view, const ev_head *head, const
                                           .caller = CALL_CALLER_PERSON}};
     chan_setup_run run = {.call = &call, .out = out, .action = CHAN_SETUP_TOOL_SWITCH};
     if (!chan_setup_gate_call(view, &run)) return;
-    run.facts.now_utc = head->time_us / 1000000;
+    run.facts.now_utc = head->time_us / CORE_MICROS_PER_SECOND;
     chan_setup_do_agreed(&run, event);
 }
 

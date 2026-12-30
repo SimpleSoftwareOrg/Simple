@@ -320,6 +320,23 @@ static void t_nights_known_by_totals_have_no_tips(ctest_t *test) {
     CHECK_EQ_I64(test, month->tip_cents, 700);
 }
 
+static void t_a_past_night_without_income_has_no_tips(ctest_t *test) {
+    kit_month_reset();
+    (void)kit_vat(0, 0, MONEY_COSTS_INCOME_ALL);
+    kit_night_income(KIT_JANUARY + 1, 1, 8000);
+    kit_sales_state.nights[0].source = MONEY_SOURCE_RECEIPTS;
+    kit_sales_state.nights[0].tip_cents = 200;
+    kit_event(2, KIT_JANUARY + 2, 1);
+    const costs_month *month = kit_month(KIT_JANUARY, KIT_MARCH);
+    CHECK_EQ_U64(test, month->n_with_income, 1);
+    CHECK_EQ_U64(test, month->n_tips_unknown, 1);
+    CHECK_EQ_I64(test, month->tip_cents, 200);
+    CHECK_EQ_U64(test, kit_month(KIT_JANUARY, KIT_JANUARY + 2)->n_tips_unknown, 0);
+    kit_month_reset();
+    kit_event(2, KIT_JANUARY + 2, 1);
+    CHECK_EQ_U64(test, kit_month(KIT_JANUARY, KIT_MARCH)->n_tips_unknown, 1);
+}
+
 CTEST_SUITE("costs_month",
             {"the_month_of_the_picture", t_the_month_of_the_picture},
             {"a_night_to_come_waits_with_its_deposit", t_a_night_to_come_waits_with_its_deposit},
@@ -337,4 +354,5 @@ CTEST_SUITE("costs_month",
             {"a_night_without_vat_leaves_the_gross_only", t_a_night_without_vat_leaves_the_gross_only},
             {"goods_not_known_leave_the_figure_without_them", t_goods_not_known_leave_the_figure_without_them},
             {"no_line_leaves_income_and_nights", t_no_line_leaves_income_and_nights},
-            {"nights_known_by_totals_have_no_tips", t_nights_known_by_totals_have_no_tips})
+            {"nights_known_by_totals_have_no_tips", t_nights_known_by_totals_have_no_tips},
+            {"a_past_night_without_income_has_no_tips", t_a_past_night_without_income_has_no_tips})

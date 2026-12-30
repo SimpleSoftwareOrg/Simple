@@ -2,6 +2,8 @@
 
 #include "systems/posting/channels/catalog/channels_catalog.h"
 
+#include "lib/base/core/parse.h"
+#include "lib/fmt/jutf8/jutf8.h"
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/mod/declare/catalog/declare_catalog.h"
@@ -435,10 +437,10 @@ static size_t utf8_safe_len(const char *src, size_t limit) {
         unsigned char lead = 0;
         size_t need = 1;
         memcpy(&lead, src + pos, 1);
-        if (lead >= 0xF0u) need = 4;
-        else if (lead >= 0xE0u) need = 3;
-        else if (lead >= 0xC2u) need = 2;
-        else if (lead >= 0x80u) break;
+        if (lead >= UTF8_FOUR_BYTE_LEAD) need = UTF8_MAX_LENGTH;
+        else if (lead >= UTF8_THREE_BYTE_LEAD) need = UTF8_BMP_MAX_LENGTH;
+        else if (lead >= UTF8_TWO_BYTE_LEAD_FIRST) need = UTF8_MULTIBYTE_MIN_LENGTH;
+        else if (lead >= UTF8_ONE_BYTE_LIMIT) break;
         if (need > limit - pos) break;
         pos += need;
     }
@@ -455,7 +457,7 @@ uint8_t channels_sanitize_refusal(const char *src, size_t len, char out[CHANNELS
         unsigned char byte = 0;
         char chosen;
         memcpy(&byte, src + idx, 1);
-        if (byte < 0x20u || byte == 0x7Fu) {
+        if (core_ascii_control(byte)) {
             chosen = ' ';
         } else {
             memcpy(&chosen, &byte, 1);

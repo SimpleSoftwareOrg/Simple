@@ -1,10 +1,13 @@
 #include "systems/posting/shared/keys_look/src/keys_look_words.h"
 
+#include "lib/base/core/hex.h"
+#include "lib/base/core/parse.h"
+#include "lib/base/core/units.h"
 #include "systems/posting/shared/posting_utf8/posting_utf8.h"
 
-enum { KEYS_LOOK_MARK_SHOWN = 4, KEYS_LOOK_TEN = 10, KEYS_LOOK_SPACE = 0x20, KEYS_LOOK_DELETE = 0x7f };
+enum { KEYS_LOOK_MARK_SHOWN = 4, KEYS_LOOK_WORD_SEEN = 2 };
 
-static const char KEYS_LOOK_HEX[] = "0123456789abcdef";
+static const int64_t KEYS_LOOK_LAST_SECOND = 4294967294;
 
 static const char KEYS_LOOK_SMALL[] = "abcdefghijklmnopqrstuvwxyz";
 
@@ -25,8 +28,7 @@ static void keys_look_say(keys_look_words *words, const char *text) {
 
 static void keys_look_plain_byte(keys_look_words *words, const char *place) {
     unsigned char raw = (unsigned char)*place;
-    bool hidden = raw < KEYS_LOOK_SPACE || raw == KEYS_LOOK_DELETE;
-    core_buf_put(&words->buf, hidden ? "?" : place, 1u);
+    core_buf_put(&words->buf, core_ascii_control(raw) ? "?" : place, 1u);
 }
 
 static void keys_look_plain(keys_look_words *words, core_str_t text) {
@@ -55,7 +57,7 @@ static bool keys_look_within(uint32_t letter, uint32_t low, uint32_t high) {
 }
 
 static bool keys_look_is_word(core_str_t title) {
-    if (title.len < 2u) return false;
+    if (title.len < KEYS_LOOK_WORD_SEEN) return false;
     return keys_look_within((unsigned char)title.ptr[0], 'A', 'Z') && keys_look_within((unsigned char)title.ptr[1], 'a', 'z');
 }
 
@@ -77,16 +79,17 @@ core_str_t keys_look_title(keys_look_words *words, const keys_look_key *key) {
 }
 
 static void keys_look_two_digits(keys_look_words *words, uint32_t value) {
-    core_buf_put_char(&words->buf, KEYS_LOOK_HEX[value / KEYS_LOOK_TEN % KEYS_LOOK_TEN]);
-    core_buf_put_char(&words->buf, KEYS_LOOK_HEX[value % KEYS_LOOK_TEN]);
+    if (value < CORE_DECIMAL_BASE) keys_look_say(words, "0");
+    core_buf_put_u64(&words->buf, value);
 }
 
 static void keys_look_stamp(keys_look_words *words, const keys_look_ask *ask, uint64_t seconds) {
     posting_zone_setting zone = {0};
     post_local_date date;
     if (ask->has_zone) zone = ask->zone;
-    if (seconds == 0u || seconds > (uint64_t)INT32_MAX * 2u) return;
-    if (!posting_zone_local_date(&zone, (int64_t)seconds, &date) || date.month < 1u || date.month > 12u) return;
+    if (seconds == 0u || seconds > (uint64_t)KEYS_LOOK_LAST_SECOND) return;
+    if (!posting_zone_local_date(&zone, (int64_t)seconds, &date)) return;
+    if (date.month < 1u || date.month > sizeof KEYS_LOOK_MONTHS / sizeof KEYS_LOOK_MONTHS[0]) return;
     keys_look_say(words, " on ");
     core_buf_put_u64(&words->buf, date.day);
     keys_look_say(words, " ");
@@ -99,11 +102,10 @@ static void keys_look_stamp(keys_look_words *words, const keys_look_ask *ask, ui
 }
 
 static void keys_look_mark(keys_look_words *words, const keys_look_key *key) {
+    char shown[CORE_HEX_SIGNS_OF_BYTE * KEYS_LOOK_MARK_SHOWN];
     keys_look_say(words, ". Check code ");
-    for (size_t index = 0; index < KEYS_LOOK_MARK_SHOWN; index++) {
-        core_buf_put_char(&words->buf, KEYS_LOOK_HEX[key->fingerprint[index] >> 4]);
-        core_buf_put_char(&words->buf, KEYS_LOOK_HEX[key->fingerprint[index] & 0x0fu]);
-    }
+    core_hex_write(shown, key->fingerprint, KEYS_LOOK_MARK_SHOWN);
+    core_buf_put(&words->buf, shown, sizeof shown);
     keys_look_say(words, " (not the key)");
 }
 
