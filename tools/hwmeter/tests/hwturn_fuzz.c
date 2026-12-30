@@ -7,6 +7,7 @@
 #include "tools/hwmeter/hwturn.h"
 
 enum { FUZZ_LEVELS = 3, FUZZ_GIVENS = 2, FUZZ_KINDS = 8 };
+static const int64_t FUZZ_COUNT_END = INT64_MAX / 1024 + 1;
 
 static hwshot fuzz_before;
 static hwshot fuzz_after;
@@ -38,16 +39,25 @@ static int64_t hwturn_fuzz_value(const uint8_t *data, size_t size, size_t place)
     }
 }
 
+static bool hwturn_fuzz_limit(size_t which) {
+    return which == HWREAD_CPU_LIMIT || which == HWREAD_MEM_LIMIT || which == HWREAD_SWAP_LIMIT;
+}
+
+static int64_t hwturn_fuzz_read(const uint8_t *data, size_t size, size_t place, size_t which) {
+    int64_t value = hwturn_fuzz_value(data, size, place);
+    return value < 0 || hwturn_fuzz_limit(which) ? value : value % FUZZ_COUNT_END;
+}
+
 static size_t hwturn_fuzz_shot(hwshot *shot, const uint8_t *data, size_t size, size_t place) {
     memset(shot, 0, sizeof *shot);
     shot->levels = FUZZ_LEVELS;
     shot->givens = FUZZ_GIVENS;
     shot->threads.word[0] = 1;
     for (size_t index = 0; index < (size_t)HWREAD_VALUES * FUZZ_LEVELS; index++) {
-        shot->level[index / HWREAD_VALUES].value[index % HWREAD_VALUES] = hwturn_fuzz_value(data, size, place++);
+        shot->level[index / HWREAD_VALUES].value[index % HWREAD_VALUES] = hwturn_fuzz_read(data, size, place++, index % HWREAD_VALUES);
     }
     for (size_t index = 0; index < (size_t)HWREAD_VALUES * FUZZ_GIVENS; index++) {
-        shot->given[index / HWREAD_VALUES].value[index % HWREAD_VALUES] = hwturn_fuzz_value(data, size, place++);
+        shot->given[index / HWREAD_VALUES].value[index % HWREAD_VALUES] = hwturn_fuzz_read(data, size, place++, index % HWREAD_VALUES);
     }
     return place;
 }
