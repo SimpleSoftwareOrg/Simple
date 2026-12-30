@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
+
 static uint32_t decision_kit_drawn;
 
 static uint32_t decision_kit_wrap(panels_pen *pen, const void *facts) {
@@ -11,7 +13,7 @@ static uint32_t decision_kit_wrap(panels_pen *pen, const void *facts) {
 
 void decision_kit_digest(uint8_t digest[PANEL_DIGEST_BYTES], uint8_t seed) {
     for (uint32_t index = 0; index < PANEL_DIGEST_BYTES; index++) {
-        digest[index] = (seed + index * 7U + 1U) & 0xffU;
+        digest[index] = testfit_low_u8((int64_t)(seed + index * 7U + 1U));
     }
 }
 

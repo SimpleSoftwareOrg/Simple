@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "systems/posting/editorial/posting_alerts/src/posting_alerts_internal.h"
 #include "systems/posting/shared/posting_channel_mode/posting_channel_mode.h"
 #include "systems/posting/shared/posting_halt/posting_halt.h"
@@ -13,7 +14,7 @@ static bool has_bit(uint16_t bits, uint8_t channel) {
 static uint16_t with_bit(uint16_t bits, uint8_t channel, bool is_set) {
     const uint32_t bit = UINT32_C(1) << (channel - 1u);
     const uint32_t changed = is_set ? bits | bit : bits & ~bit;
-    return changed & UINT16_MAX;
+    return core_at_most_u16(changed, UINT16_MAX);
 }
 
 static uint32_t key_of(const posting_alerts_state *state, uint8_t channel) {

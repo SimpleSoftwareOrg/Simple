@@ -3,6 +3,8 @@
 #include <limits.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
+
 _Static_assert(PROJECTS_MOST == FACTORY_PROJECTS_MORE + 1, "a room for every project after the first");
 
 static const char others_bad_tools[] = " must be a plain absolute path outside the system's and the users' directories\n";
@@ -92,7 +94,7 @@ const char *factory_others_refusal(factory_others *others, const factory_dirs *d
         if (!container_run_list(&spec->container, &list)) return others_refuse(others, spec->number, others_bad_tools);
         descriptor = dirs->sys->open_dir(dirs->sys_ctx, tools);
         if (descriptor < 0) return others_refuse(others, spec->number, others_no_tools);
-        (void)dirs->sys->close(dirs->sys_ctx, descriptor & INT_MAX);
+        (void)dirs->sys->close(dirs->sys_ctx, core_clamp_i32(descriptor));
     }
     return NULL;
 }

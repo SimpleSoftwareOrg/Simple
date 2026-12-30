@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/factory_work/run/page_rows/page_rows.h"
 #include "systems/factory_work/run/patch_page/patch_page.h"
 #include "systems/factory_work/run/run_screen/src/run_screen_glue.h"
@@ -48,7 +49,7 @@ static page_ask ask_of(const run_show_part *shown) {
 }
 
 static void send_part(run_show_part *shown, const page_got *page, const core_buf_t *text, ev_out *out) {
-    uint32_t bytes = core_buf_len(text) & UINT32_MAX;
+    uint32_t bytes = core_at_most_u32(core_buf_len(text), RUN_SHOW_TEXT_MAX);
     unsigned char *tail;
     shown->status = page->parts > 0u ? RUN_SHOW_WHOLE : RUN_SHOW_LOST;
     shown->parts = page->parts;

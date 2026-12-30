@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/str.h"
 #include "systems/demo_shop/till/payments/src/payments_glue.h"
 
@@ -12,10 +13,10 @@ enum { STATUS_OK = 200, STATUS_CREATED = 201, STATUS_NOT_PAID = 402 };
 static const char PAY_HOST[] = "pay.shop.invalid";
 static const char PAY_TYPE[] = "application/x-www-form-urlencoded";
 
-static uint32_t part_of(const core_buf_t *tail, size_t *from) {
+static uint16_t part_of(const core_buf_t *tail, size_t *from) {
     size_t len = core_buf_len(tail) - *from;
     *from += len;
-    return len & UINT16_MAX;
+    return core_at_most_u16(len, PAYMENTS_TAIL_BYTES);
 }
 
 static void put_text(core_buf_t *tail, const char *text) {
@@ -32,15 +33,15 @@ static void put_body(core_buf_t *tail, const payments_item *item) {
 static void put_tail(core_buf_t *tail, outcall_request *fixed, const payments_item *item, bool paying) {
     size_t from = 0;
     put_text(tail, paying ? "POST" : "GET");
-    fixed->method_bytes = part_of(tail, &from) & UINT16_MAX;
+    fixed->method_bytes = part_of(tail, &from);
     put_text(tail, PAY_HOST);
-    fixed->host_bytes = part_of(tail, &from) & UINT16_MAX;
+    fixed->host_bytes = part_of(tail, &from);
     put_text(tail, paying ? "/payments" : "/payments/");
     if (!paying) core_buf_put_u64(tail, item->payment);
-    fixed->path_bytes = part_of(tail, &from) & UINT16_MAX;
+    fixed->path_bytes = part_of(tail, &from);
     if (!paying) return;
     put_text(tail, PAY_TYPE);
-    fixed->type_bytes = part_of(tail, &from) & UINT16_MAX;
+    fixed->type_bytes = part_of(tail, &from);
     put_body(tail, item);
     fixed->body_bytes = part_of(tail, &from);
 }
@@ -57,7 +58,7 @@ void payments_send_request(ev_out *out, const ev_head *head, const outcall_go *e
     put_tail(&tail, &fixed, item, event->operation == TILL_OPERATION_PAY);
     len = core_buf_len(&tail);
     if (core_buf_overflow(&tail)) return;
-    place = payments_emit_outcall_request(out, &fixed, len & UINT16_MAX);
+    place = payments_emit_outcall_request(out, &fixed, core_at_most_u16(len, PAYMENTS_TAIL_BYTES));
     if (place == NULL) return;
     memcpy(place, storage, len);
     ev_commit(out);

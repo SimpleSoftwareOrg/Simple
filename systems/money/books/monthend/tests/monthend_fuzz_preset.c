@@ -4,6 +4,7 @@
 #include "systems/money/books/monthend/tests/monthend_world.h"
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     FILL_MONTHS = 1, FILL_MARKS = 2, FILL_CLASSES = 4, HUGE_COUNTS = 8, CLOSED_POOL = 16, SHORT_SHIFT = 5,
@@ -47,7 +48,7 @@ static void fill_marks(monthend_months *state, uint8_t flags) {
         row->month_day = fuzz_pool_month(index % KEY_MONTHS);
         row->item = 1u + rest % KEY_ITEMS;
         row->subject = rest / KEY_ITEMS % KEY_SUBJECTS;
-        row->report = (rest / (KEY_ITEMS * KEY_SUBJECTS)) & UINT8_MAX;
+        row->report = testfit_u8(rest / (KEY_ITEMS * KEY_SUBJECTS));
         row->action = 1u + index % 3u;
         row->person = WORLD_PERSON;
         row->decided_utc = (int64_t)index;

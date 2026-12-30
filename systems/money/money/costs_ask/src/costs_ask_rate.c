@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/jdom/jdom.h"
 
 #include "systems/money/money/costs_ask/src/costs_ask_part.h"
@@ -39,7 +40,7 @@ static void read_figures(costs_ask_work *work, costs_ask_given *given) {
     given->ends = costs_ask_flag(work, "ends");
     given->said.estimated = costs_ask_flag(work, "about") ? 1 : 0;
     if (costs_ask_hundredths(work, "vat", COSTS_ASK_PERCENT_MAX, &vat)) {
-        given->said.vat = (vat & UINT16_MAX);
+        given->said.vat = core_at_most_u16((uint64_t)vat, COSTS_ASK_PERCENT_MAX);
     } else if (given->has_amount && !args_failing(work->input->reader)) {
         args_fail(work->input->reader, "vat: required with an amount (the percent contained in it, 0 for none).");
     }
@@ -121,7 +122,7 @@ static uint8_t paid_of(const costs_book *book, uint32_t fact) {
 }
 
 static bool day_as_said(const costs_ask_work *work, const money_costs_rate_set *said, uint32_t day) {
-    costs_when when = {.day = said->since_day, .weekday = (day & UINT8_MAX)};
+    costs_when when = {.day = said->since_day, .weekday = core_at_most_u8(day, MONEY_COSTS_WEEKDAYS - 1u)};
     costs_rate_answer now;
     memcpy(when.series, said->series, sizeof when.series);
     now = costs_rate_own(work->input->book, said->line, &when);
@@ -144,7 +145,7 @@ static void put_value(costs_ask_work *work, const costs_ask_given *given) {
         return;
     }
     if (how_of(work, given->said.line) == MONEY_COSTS_SHARE_OF_DOOR) {
-        costs_words_percent(work->text, (given->amount & UINT32_MAX));
+        costs_words_percent(work->text, core_at_most_u32((uint64_t)given->amount, COSTS_ASK_PERCENT_MAX));
     } else {
         costs_words_cents(work->text, given->amount);
         costs_words_text(work->text, " EUR");
@@ -173,7 +174,7 @@ static void describe(costs_ask_work *work, const costs_ask_given *given) {
 static bool new_for_the_kind(const costs_ask_work *work, const costs_ask_given *given) {
     if (costs_no_id(given->said.series) || given->ends) return false;
     for (uint32_t day = 0; day < MONEY_COSTS_WEEKDAYS; day++) {
-        costs_when when = {.day = given->said.since_day, .weekday = (day & UINT8_MAX)};
+        costs_when when = {.day = given->said.since_day, .weekday = core_at_most_u8(day, MONEY_COSTS_WEEKDAYS - 1u)};
         memcpy(when.series, given->said.series, sizeof when.series);
         if ((given->days & (1u << day)) == 0) continue;
         if (costs_rate_own(work->input->book, given->said.line, &when).kind != COSTS_RATE_SILENT) return false;
@@ -187,7 +188,7 @@ static void put_keeps(costs_ask_work *work, const costs_ask_given *given) {
     costs_words_text(work->text, " keeps ");
     if (given->none) costs_words_text(work->text, "no rate");
     else if (how_of(work, given->said.line) == MONEY_COSTS_SHARE_OF_DOOR)
-        costs_words_percent(work->text, (given->amount & UINT32_MAX));
+        costs_words_percent(work->text, core_at_most_u32((uint64_t)given->amount, COSTS_ASK_PERCENT_MAX));
     else costs_words_cents(work->text, given->amount);
     costs_words_text(work->text, " also when the general rate changes.");
 }
@@ -197,7 +198,7 @@ static void write_rate(costs_ask_work *work, const costs_ask_given *given) {
     *said = given->said;
     said->fact = costs_ask_next(work);
     said->person = work->input->person;
-    said->reason_bytes = (given->reason.len & UINT16_MAX);
+    said->reason_bytes = core_at_most_u16(given->reason.len, MONEY_COSTS_REASON_MAX);
     work->plan->tail = given->reason;
     work->plan->kind = MONEY_COSTS_RATE_SET;
     work->plan->count = 1;

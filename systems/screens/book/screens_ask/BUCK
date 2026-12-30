@@ -50,6 +50,7 @@ c_library(
         ":screens_ask",
         "//lib/mod/press/catalog:catalog",
         "//lib/mod/screenbook:screenbook",
+        "//lib/sim/testfit:testfit",
         "//lib/view/rows:rows",
         ":example",
         "//systems/screens/book/screens_people:screens_people",

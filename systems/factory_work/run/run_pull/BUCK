@@ -14,6 +14,7 @@ c_library(
         "src/run_pull_glue.h",
     ],
     deps = [
+        "//lib/base/core:core",
         "//lib/rt/evcontract:evcontract",
         "//systems/factory_work/run/run_names:run_names",
         "//systems/factory_work/run/steps:steps",
@@ -33,6 +34,7 @@ c_library(
     name = "bench",
     srcs = ["tests/pull_bench.c"],
     headers = ["tests/pull_bench.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [
         ":run_pull",
         "//lib/mod/clock/catalog:catalog",

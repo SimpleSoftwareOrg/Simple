@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/house/knowhow/knowhow_ask/src/knowhow_ask_glue.h"
 
 enum { REQUIRE_KEYS = 5, ROLES_MOST = 2, POSITIONS_MOST = 32 };
@@ -53,8 +54,8 @@ static void read_positions(args_reader *reader, knowhow_ask_required *ask) {
     }
 }
 
-static bool person_new(const knowhow_ask_required *ask, uint64_t person, const house_roles_book *people) {
-    if (person == 0u || person > UINT32_MAX || !house_roles_active(people, person & UINT32_MAX)) return false;
+static bool person_new(const knowhow_ask_required *ask, uint32_t person, const house_roles_book *people) {
+    if (person == 0u || !house_roles_active(people, person)) return false;
     for (uint32_t place = 0; place < ask->wanted.reader_count; place++) {
         if (ask->wanted.readers[place] == person) return false;
     }
@@ -64,13 +65,15 @@ static bool person_new(const knowhow_ask_required *ask, uint64_t person, const h
 static void read_people(args_reader *reader, knowhow_ask_required *ask, const house_roles_book *people) {
     const json_value_t *member = list_of(reader, "people", KNOWHOW_READERS_PEOPLE, people_text);
     uint64_t person = 0;
+    uint32_t person_id = 0;
     for (size_t index = 0; member != NULL && index < json_len(member); index++) {
-        if (!json_get_u64(json_at(member, index), &person) || !person_new(ask, person, people)) {
+        if (!json_get_u64(json_at(member, index), &person) || !core_narrow_u32(person, &person_id) ||
+            !person_new(ask, person_id, people)) {
             args_fail(reader, people_text);
             return;
         }
-        ask->wanted.readers[ask->wanted.reader_count] = person & UINT32_MAX;
-        ask->wanted.reader_count = (ask->wanted.reader_count + 1u) & UINT8_MAX;
+        ask->wanted.readers[ask->wanted.reader_count] = person_id;
+        ask->wanted.reader_count = core_at_most_u8(ask->wanted.reader_count + 1u, KNOWHOW_READERS_PEOPLE);
     }
 }
 

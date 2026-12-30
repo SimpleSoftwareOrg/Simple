@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/base/core/bytes.h"
+#include "lib/base/core/narrow.h"
 #include "systems/factory_crew/work/marks/src/marks_glue.h"
 
 enum { ROLE_JOB = 0, ROLE_WORK_CLASS, ROLE_RUNG, ROLE_PROGRAM, ROLE_EFFORT, ROLE_VENDOR, ROLE_BYTES };
@@ -20,7 +21,7 @@ static void unpack_role(uint64_t value, marks_role_spec *spec, const ev_bytes *t
     spec->effort = byte_of(value, ROLE_EFFORT);
     spec->vendor = byte_of(value, ROLE_VENDOR);
     spec->model = (const char *)text->bytes;
-    spec->model_bytes = text->len & UINT16_MAX;
+    spec->model_bytes = core_at_most_u16(text->len, CREW_TEXT_MOST);
 }
 
 static bool role_fields_ok(const marks_role_spec *spec) {

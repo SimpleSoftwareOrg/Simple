@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "apps/club/app/club_app.h"
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/jw/jw.h"
 #include "lib/mod/press/press.h"
 #include "systems/front/mcp/catalog/mcp_catalog.h"
@@ -129,7 +130,7 @@ static bool seat_push(clubd_press_desk *desk, const clubd_press_seat *seat) {
     evhost_input input = {.system = CLUB_FRONT, .kind = MCP_PRESS_ASKED, .payload = desk->event};
     memcpy(desk->event, &seat->asked, sizeof seat->asked);
     memcpy(desk->event + sizeof seat->asked, seat->args, seat->args_bytes);
-    input.len = (sizeof seat->asked + seat->args_bytes) & UINT32_MAX;
+    input.len = core_at_most_u32(sizeof seat->asked + seat->args_bytes, sizeof desk->event);
     return desk->ports->push(desk->ports->context, &input);
 }
 

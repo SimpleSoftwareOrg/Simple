@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/factory_work/run/run_issues/tests/list_bench.h"
 
 enum { BENCH_AREA = 262144, BENCH_STEP = 131072, BENCH_JOURNAL = 1048576, BENCH_SECOND = 1000000, BENCH_FILL = 0x33 };
@@ -46,7 +47,7 @@ static const unsigned char *bench_blob_of(void *context, const unsigned char *ha
     (void)context;
     *bytes = 0;
     if (bench_blob == NULL || hash[0] != BENCH_FILL) return NULL;
-    *bytes = strlen(bench_blob) & UINT32_MAX;
+    *bytes = testfit_u32(strlen(bench_blob));
     return (const unsigned char *)bench_blob;
 }
 
@@ -88,7 +89,7 @@ evtest_rc list_bench_ask(void) {
 }
 
 evtest_rc list_bench_output(uint64_t step_id, uint8_t stream, const char *text) {
-    proc_output_stored stored = {.run_id = step_id, .length = strlen(text) & UINT32_MAX, .stream = stream};
+    proc_output_stored stored = {.run_id = step_id, .length = testfit_u32(strlen(text)), .stream = stream};
     memset(stored.hash, BENCH_FILL, sizeof stored.hash);
     bench_blob = text;
     return bench_step(RUN_PROC_OUTPUT_STORED, &stored, sizeof stored);

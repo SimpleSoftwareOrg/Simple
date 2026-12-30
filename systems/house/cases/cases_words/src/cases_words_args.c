@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/str.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/fmt/jutf8/jutf8.h"
@@ -74,12 +75,19 @@ static const args_field *day_field(const char *name) {
 
 uint32_t cases_words_id(args_reader *reader, const char *name, bool required) {
     args_field field = id_field(name);
+    uint64_t value = 0;
+    uint32_t result = 0;
     if (!required) field.missing = NULL;
-    return args_u64_or(reader, &field, 0u) & UINT32_MAX;
+    if (args_u64(reader, &field, &value) != ARGS_GIVEN) return 0u;
+    if (!core_narrow_u32(value, &result)) {
+        args_fail(reader, field.wrong);
+        return 0u;
+    }
+    return result;
 }
 
 uint32_t cases_words_offset(args_reader *reader) {
-    return args_u64_or(reader, &offset_field, 0u) & UINT32_MAX;
+    return core_at_most_u32(args_u64_or(reader, &offset_field, 0u), CASES_WORDS_OFFSET_MOST);
 }
 
 static void fail_day(args_reader *reader, const char *name) {

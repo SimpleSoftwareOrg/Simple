@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/factory_work/run/run_publish/src/run_publish_glue.h"
 
 static run_publish_slot *working(run_publish_table *table, uint64_t run_id) {
@@ -59,7 +60,9 @@ void run_publish_table_on_exited(run_publish_table *table, const ev_head *head, 
 void run_publish_table_on_asked(run_publish_table *table, const ev_head *head, const run_wanted *event) {
     uint32_t index = run_publish_asked_index(table, event->run_id);
     (void)head;
-    if (index < RUN_PUBLISH_SLOTS) table->slots[index].step = (steps_field(event->run_id) - STEPS_PUBLISH_FIRST) & UINT8_MAX;
+    if (index < RUN_PUBLISH_SLOTS) {
+        table->slots[index].step = core_at_most_u8(steps_field(event->run_id) - STEPS_PUBLISH_FIRST, RUN_PUBLISH_LAST_STEP);
+    }
 }
 
 void run_publish_table_on_blob(run_publish_table *table, const ev_head *head, const io_blob_stored *event) {
@@ -69,7 +72,7 @@ void run_publish_table_on_blob(run_publish_table *table, const ev_head *head, co
     (void)head;
     if (index >= RUN_PUBLISH_SLOTS || event->source != IO_SOURCE_PARTS || event->outcome != IO_STORED_OK) return;
     slot = &table->slots[index];
-    step = (steps_field(event->stream) - STEPS_PUBLISH_FIRST) & UINT8_MAX;
+    step = core_at_most_u8(steps_field(event->stream) - STEPS_PUBLISH_FIRST, RUN_PUBLISH_LAST_STEP);
     memcpy(step == PUBLISH_STEP_MESSAGE ? slot->message : slot->request, event->hash, sizeof event->hash);
     slot->has = (slot->has | run_publish_flag(step)) & UINT8_MAX;
     if (slot->has == RUN_PUBLISH_HAS_BOTH) slot->step = PUBLISH_STEP_SCAN;

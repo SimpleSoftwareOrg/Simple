@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "apps/club/clubd/tests/page_kit.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { MONTH_CALL_BYTES = 512, MONTH_NIGHTS = 31, MONTH_LINES = 48, MONTH_COSTS = 42, MONTH_EVENT_NIGHTS = 12, MONTH_EVENTS = 24, MONTH_SYNC_MS = 30000,
        MONTH_DAY_BYTES = 16 };
@@ -79,5 +80,5 @@ bool month_kit_two_events_a_night(void) {
 uint32_t month_kit_kept(void) {
     const char *from = strstr(page_kit_reply, "\"weight\":[");
     for (uint32_t comma = 0; from != NULL && comma < 3; comma++) from = strchr(from + 1, ',');
-    return from == NULL ? UINT32_MAX : strtoul(from + 1, NULL, 10) & UINT32_MAX;
+    return from == NULL ? UINT32_MAX : testfit_u32(strtoul(from + 1, NULL, 10));
 }

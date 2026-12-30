@@ -21,7 +21,7 @@ c_library(
     name = "kit",
     srcs = ["tests/cases_keep_kit.c"],
     headers = ["tests/cases_keep_kit.h"],
-    deps = ["//systems/house/foreign:foreign"],
+    deps = ["//lib/sim/testfit:testfit", "//systems/house/foreign:foreign"],
     exported_deps = [":cases_keep"],
     visibility = ["//systems/house/..."],
 )

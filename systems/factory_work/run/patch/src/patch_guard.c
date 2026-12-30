@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/ds/guardfiles/guardfiles.h"
 #include "systems/factory_work/run/patch/patch.h"
 
@@ -58,7 +59,7 @@ static void put_row(patch_guard_sum *sum, const char *word, core_str_t path) {
     memcpy(sum->rows + sum->rows_bytes, word, head);
     memcpy(sum->rows + sum->rows_bytes + head, path.ptr, path.len);
     sum->rows[sum->rows_bytes + head + path.len] = '\n';
-    sum->rows_bytes += (head + path.len + 1u) & UINT32_MAX;
+    sum->rows_bytes += core_at_most_u32(head + path.len + 1u, sizeof sum->rows - sum->rows_bytes);
 }
 
 static void take(patch_guard_room *room, uint32_t count, patch_guard_who wanted) {
@@ -70,7 +71,7 @@ static void take(patch_guard_room *room, uint32_t count, patch_guard_who wanted)
 }
 
 void patch_guard(const patch_guard_ask *ask, patch_guard_room *room) {
-    guardfiles_file list = {.bytes = ask->list, .size = ask->list_len & UINT32_MAX, .there = true};
+    guardfiles_file list = {.bytes = ask->list, .size = core_at_most_u32(ask->list_len, UINT32_MAX), .there = true};
     guardfiles_input input = {.list_path = core_str_from_cstr(patch_guard_list_path), .list = list, .changes = room->changes};
     memset(&room->sum, 0, sizeof room->sum);
     input.change_count = read_rows(ask, &list, room->changes);

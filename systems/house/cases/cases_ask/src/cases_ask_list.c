@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/house/cases/cases_ask/src/cases_ask_glue.h"
 
 enum { LIST_KEYS = 1 };
@@ -87,6 +88,6 @@ void cases_ask_list(const cases_ask_run *run) {
     list.offset = cases_words_offset(run->reader);
     if (cases_ask_allowed(run, HOUSE_CASE_LIST)) count_rows(&list);
     if (cases_ask_refused(run)) return;
-    run->seen->items = list.shown & UINT16_MAX;
+    run->seen->items = core_at_most_u16(list.shown, CASES_ASK_LIST_PAGE);
     cases_ask_reply(run, &reply);
 }

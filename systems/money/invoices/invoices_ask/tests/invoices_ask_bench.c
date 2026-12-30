@@ -77,7 +77,7 @@ money_ledger_shared_ledger *ask_bench_ledger(void) {
 
 void ask_bench_checksum_of(uint32_t invoice, uint8_t checksum[INVOICES_CHECKSUM_BYTES]) {
     for (uint32_t index = 0; index < INVOICES_CHECKSUM_BYTES; index++) {
-        checksum[index] = (invoice * 7u + index * 13u + 1u) & UINT8_MAX;
+        checksum[index] = testfit_low_u8(invoice * 7u + index * 13u + 1u);
     }
 }
 

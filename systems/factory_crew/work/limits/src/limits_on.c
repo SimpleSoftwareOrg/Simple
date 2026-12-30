@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/factory_crew/work/limits/src/limits_glue.h"
 
 static const char program[] = "crew-usage";
@@ -107,7 +108,7 @@ static uint8_t held_refusal(const limits_account *account, const crew_asked *ask
 
 static void note_held(const limits_turn *turn, const limits_account *account, const crew_asked *asked) {
     crew_reset_held held = {.account = account->number, .person = asked->person,
-                            .valid_until_us = asked->value == 0 ? 0 : asked->until_us, .count = asked->value & UINT8_MAX};
+                            .valid_until_us = asked->value == 0 ? 0 : asked->until_us, .count = core_at_most_u8(asked->value, CREW_RESETS_MOST)};
     bool is_same = account->held.count == held.count && account->held.until_us == held.valid_until_us;
     if (!is_same && limits_emit_held(turn->out, &held)) limits_book_on_held(turn->after, turn->head, &held);
 }

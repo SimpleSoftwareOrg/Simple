@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/screens/book/screens_ask/src/screens_ask_part.h"
 
 typedef struct try_ask {
@@ -54,8 +55,9 @@ static bool send_tried(screens_ask_run *run, const try_ask *ask) {
     const screenbook_tried event = {.standard = ask->stands.standard, .number = screenbook_next_number(run->book),
                                     .made_from = ask->made_from, .whose = ask->name.whose, .person = run->call->ticket.person,
                                     .kind = ask->name.kind, .doer = screens_ask_doer(run),
-                                    .name_bytes = ask->name.name.len & UINT16_MAX, .reason_bytes = ask->reason.len & UINT16_MAX,
-                                    .text_bytes = ask->text.len & UINT16_MAX};
+                                    .name_bytes = core_at_most_u16(ask->name.name.len, SCREENBOOK_NAME_BYTES),
+                                    .reason_bytes = core_at_most_u16(ask->reason.len, SCREENBOOK_REASON_BYTES),
+                                    .text_bytes = core_at_most_u16(ask->text.len, SCREENBOOK_TEXT_BYTES)};
     uint32_t before = (uint32_t)event.name_bytes + event.reason_bytes;
     unsigned char *tail = screens_ask_emit_tried(run->out, &event, before + event.text_bytes);
     if (tail == NULL) {
@@ -107,6 +109,7 @@ void screens_ask_try(screens_ask_run *run) {
     ask.reason = screens_ask_why(run, "reason is missing: what changes and why, in one sentence.");
     ask.stands = screens_ask_stands_now(run, &ask.name);
     if (!take_document(run, &ask) || !take_origin(run, &ask)) return;
-    if (!screens_ask_fits(run, &ask.name, ask.text) || !screens_ask_has_room(run, ask.text.len & UINT16_MAX)) return;
+    if (!screens_ask_fits(run, &ask.name, ask.text) ||
+        !screens_ask_has_room(run, core_at_most_u16(ask.text.len, SCREENBOOK_TEXT_BYTES))) return;
     if (send_tried(run, &ask)) tell(run, &ask);
 }

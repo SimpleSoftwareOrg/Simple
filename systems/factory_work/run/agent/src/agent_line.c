@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/factory_work/run/agent/src/agent_inner.h"
 
 void agent_begin(agent_scan *scan) {
@@ -86,7 +87,7 @@ static void agent_line_end(agent_scan *scan, agent_line *line) {
 static void agent_line_open(agent_scan *scan, const agent_input *input, size_t index) {
     scan->line_open = 1;
     scan->line_chunk = input->chunk;
-    scan->line_offset = (input->offset + index) & UINT32_MAX;
+    scan->line_offset = core_at_most_u32(input->offset + index, UINT32_MAX);
 }
 
 size_t agent_feed(agent_scan *scan, const agent_input *input, agent_line *line) {

@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/ds/textfind/textfind.h"
 #include "systems/house/knowhow/knowhow_ask/src/knowhow_ask_glue.h"
 
@@ -29,7 +30,7 @@ static bool text_of(const knowhow_ask_run *run, const knowhow_keep_article *arti
 
 static knowhow_ask_match match_of(const search_subject *search, uint32_t index) {
     const knowhow_keep_article *article = &search->run->facts.book->articles[index];
-    knowhow_ask_match match = {.index = index & UINT16_MAX};
+    knowhow_ask_match match = {.index = core_at_most_u16(index, KNOWHOW_KEEP_ARTICLES - 1u)};
     knowhow_keep_parts parts;
     uint32_t *offsets = search->run->scratch->offsets;
     if (article->marks.archived != 0u || !knowhow_ask_may_see(search->run, article)) return match;

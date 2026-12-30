@@ -31,6 +31,7 @@ c_library(
         "//lib/base/core:core",
         "//lib/mod/call/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
+        "//lib/sim/testfit:testfit",
         "//lib/view/args:args",
         "//lib/view/rows:rows",
     ],

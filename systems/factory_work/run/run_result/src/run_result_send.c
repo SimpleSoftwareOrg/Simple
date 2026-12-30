@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/factory_work/run/run_names/run_names.h"
 #include "systems/factory_work/run/run_result/src/run_result_send.h"
 #include "systems/factory_work/run/steps/steps.h"
@@ -53,9 +54,10 @@ static void send_step(ev_out *out, const run_result_step *step, run_result_tail 
     tail->args = tail->used - tail->program - tail->cwd;
     run_wanted want = {.run_id = steps_id(step->run_id, step->field), .task_id = step->task_id,
                        .wall_limit_ms = step->wall_ms, .arg_count = step->args,
-                       .program_bytes = tail->program & UINT16_MAX, .cwd_bytes = tail->cwd & UINT16_MAX,
-                       .args_bytes = tail->args & UINT32_MAX, .stream_mask = RUN_RESULT_STREAM_MASK};
-    unsigned char *rest = run_result_emit_wanted(out, &want, tail->used & UINT32_MAX);
+                       .program_bytes = core_at_most_u16(tail->program, RUN_RESULT_TAIL_MAX),
+                       .cwd_bytes = core_at_most_u16(tail->cwd, RUN_RESULT_TAIL_MAX),
+                       .args_bytes = core_at_most_u32(tail->args, RUN_RESULT_TAIL_MAX), .stream_mask = RUN_RESULT_STREAM_MASK};
+    unsigned char *rest = run_result_emit_wanted(out, &want, core_at_most_u32(tail->used, RUN_RESULT_TAIL_MAX));
     if (rest == NULL) return;
     memcpy(rest, tail->bytes, tail->used);
     ev_commit(out);

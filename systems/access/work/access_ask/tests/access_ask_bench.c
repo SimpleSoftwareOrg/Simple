@@ -1,5 +1,7 @@
 #include "systems/access/work/access_ask/tests/access_ask_bench.h"
 
+#include "lib/sim/testfit/testfit.h"
+
 #include <stddef.h>
 #include <string.h>
 
@@ -227,13 +229,13 @@ evtest_rc access_ask_bench_send(const call_request *call, const void *tail, uint
 }
 
 evtest_rc access_ask_bench_call(uint32_t person, uint8_t caller, uint16_t tool, const char *json) {
-    uint32_t length = strlen(json) & UINT32_MAX;
+    uint32_t length = testfit_u32(strlen(json));
     call_request call = access_ask_bench_make(person, caller, tool, length);
     return access_ask_bench_send(&call, json, length, false);
 }
 
 evtest_rc access_ask_bench_call_at(uint32_t person, uint16_t tool, const char *json, int64_t time_us) {
-    uint32_t length = strlen(json) & UINT32_MAX;
+    uint32_t length = testfit_u32(strlen(json));
     call_request call = access_ask_bench_make(person, CALL_CALLER_PERSON, tool, length);
     evtest_event event = {
         .kind = ACCESS_KIND_CALL_ASKED,

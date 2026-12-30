@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/units.h"
 #include "lib/mod/clock/catalog/clockwake.h"
 #include "systems/posting/channels/chan_picture/src/chan_picture_internal.h"
@@ -77,7 +78,7 @@ static void picture_start(const ev_view *view, const chan_picture_state *state, 
     channels_picture_said said = {.said = CHANNELS_PICTURE_SILENT};
     core_str_t address;
     if (room == NULL) return;
-    arg.channel = (slot + 1u) & UINT8_MAX;
+    arg.channel = core_at_most_u8(slot + 1u, CHANNELS_CHANNELS_MAX);
     address = chan_picture_address(room, chan_picture_read_content(view), row, &arg.count);
     if (row->index != 0) arg.count = row->count;
     memcpy(arg.pub_id, row->ask.pub_id, CHANNELS_ID_BYTES);
@@ -121,7 +122,7 @@ void chan_picture_on_done(const ev_view *view, const ev_head *head, const outcal
     has_next = said.said == CHANNELS_PICTURE_SAME && row->index + 1 < row->count;
     if (!has_next) {
         memcpy(said.pub_id, row->ask.pub_id, CHANNELS_ID_BYTES);
-        said.channel = (slot + 1u) & UINT8_MAX;
+        said.channel = core_at_most_u8(slot + 1u, CHANNELS_CHANNELS_MAX);
         chan_picture_emit_said(out, &said);
     }
     if (!has_next && !chan_picture_has_waiting(state, slot)) return;

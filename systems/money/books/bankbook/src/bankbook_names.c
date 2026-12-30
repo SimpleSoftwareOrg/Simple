@@ -12,7 +12,6 @@ enum {
     BANKBOOK_DECIMAL_DIGITS_MAX = 19,
     BANKBOOK_DECIMAL_BYTES = 8,
     BANKBOOK_DECIMAL_BASE = 10,
-    BANKBOOK_HEX_BASE = 16,
     BANKBOOK_BITS_PER_BYTE = 8
 };
 
@@ -44,10 +43,9 @@ bool bankbook_kind_from_name(core_str_t name, uint8_t *kind) {
 
 static bool bankbook_hex_pairs(const char *text, const uint8_t *places, uint8_t *out) {
     for (size_t place = 0; place < BOOKS_REF_BYTES; place++) {
-        int high = core_parse_hex_nibble(text[places[place]]);
-        int low = core_parse_hex_nibble(text[places[place] + 1u]);
-        if (high < 0 || low < 0) return false;
-        out[place] = (high * BANKBOOK_HEX_BASE + low) & UINT8_MAX;
+        char lowered[CORE_HEX_SIGNS_OF_BYTE] = {core_ascii_lower(text[places[place]]),
+                                                core_ascii_lower(text[places[place] + 1u])};
+        if (!core_hex_read(&out[place], (core_str_t){lowered, sizeof lowered}, 1)) return false;
     }
     return true;
 }

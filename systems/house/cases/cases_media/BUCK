@@ -26,6 +26,7 @@ c_library(
     name = "kit",
     srcs = ["tests/cases_media_kit.c"],
     headers = ["tests/cases_media_kit.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [":cases_media"],
     visibility = ["//systems/house/..."],
 )

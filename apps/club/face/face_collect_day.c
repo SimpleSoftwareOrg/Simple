@@ -6,6 +6,7 @@
 #include "apps/club/face/face_collect_money.h"
 #include "apps/club/face/face_collect_posts.h"
 #include "apps/club/face/looks.h"
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/view/words/words.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
@@ -46,7 +47,8 @@ static bool day_upcoming_asked(const face_day_ask *ask, calendar_view_upcoming_r
     const json_value_t *limit = day_given(ask, "limit");
     int64_t most = CALENDAR_VIEW_LIMIT_MAX;
     if (limit != NULL && !day_number(limit, 1, CALENDAR_VIEW_LIMIT_MAX, &most)) return false;
-    read->rows = (ask->rows < most ? ask->rows : most) & UINT8_MAX;
+    uint32_t capped = ask->rows < (uint32_t)most ? ask->rows : (uint32_t)most;
+    read->rows = core_at_most_u8(capped, CALENDAR_VIEW_LIMIT_MAX);
     return day_upcoming_which(ask, read);
 }
 
@@ -88,7 +90,7 @@ static bool day_mine_next(const json_value_t *next, view_shifts_mine_read *read)
 static bool day_mine_days(const json_value_t *days, bool tonight_drawn, view_shifts_mine_read *read) {
     int64_t count = 0;
     if (!day_number(days, 1, VIEW_SHIFTS_MINE_NIGHTS, &count)) return false;
-    uint8_t nights = count & UINT8_MAX;
+    uint8_t nights = core_at_most_u8((uint64_t)count, VIEW_SHIFTS_MINE_NIGHTS);
     read->from_night = words_shown_day(read->now_utc, VENUE_CALENDAR_UTC_OFFSET_S) + (tonight_drawn ? 1 : 0);
     read->to_night = read->from_night + nights - 1;
     read->earlier = tonight_drawn ? VIEW_SHIFTS_EARLIER_UNTOLD : VIEW_SHIFTS_EARLIER_RUNNING;

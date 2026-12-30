@@ -31,6 +31,7 @@ c_library(
         "//lib/base/core:core",
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evtest:evtest",
+        "//lib/sim/testfit:testfit",
         "//lib/view/rows:rows",
         "//systems/trade/foreign:foreign",
     ],

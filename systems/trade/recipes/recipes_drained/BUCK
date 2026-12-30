@@ -4,7 +4,7 @@ c_library(
     name = "recipes_drained",
     srcs = glob(["src/*.c"]),
     headers = ["recipes_drained.h"] + glob(["src/*.h"]),
-    deps = ["//lib/rt/evcontract:evcontract"],
+    deps = ["//lib/base/core:core", "//lib/rt/evcontract:evcontract"],
     exported_deps = [
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/clock/catalog:wake",
@@ -23,7 +23,7 @@ c_library(
     name = "bench",
     srcs = ["tests/recipes_drained_bench.c"],
     headers = ["tests/recipes_drained_bench.h"],
-    deps = ["//lib/rt/evcontract:evcontract"],
+    deps = ["//lib/base/core:core", "//lib/rt/evcontract:evcontract", "//lib/sim/testfit:testfit"],
     exported_deps = [":recipes_drained"],
 )
 

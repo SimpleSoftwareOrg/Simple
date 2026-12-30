@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/factory_work/run/run_keep/run_keep.h"
 #include "systems/factory_work/run/run_said/tests/said_bench.h"
 #include "systems/factory_work/run/steps/steps.h"
@@ -59,7 +60,7 @@ static const unsigned char *bench_blob_of(void *context, const unsigned char *ha
     memset(want, BENCH_OUT, sizeof want);
     *bytes = 0;
     if (bench_bytes == NULL || memcmp(want, hash, sizeof want) != 0) return NULL;
-    *bytes = bench_len & UINT32_MAX;
+    *bytes = testfit_u32(bench_len);
     return bench_bytes;
 }
 
@@ -136,7 +137,7 @@ evtest_rc said_bench_blob(uint64_t run_id, uint8_t outcome) {
 }
 
 evtest_rc said_bench_output(uint64_t run_id, uint8_t stream, const void *bytes, size_t len) {
-    proc_output_stored stored = {.run_id = steps_id(run_id, STEPS_SAID), .length = len & UINT32_MAX, .stream = stream};
+    proc_output_stored stored = {.run_id = steps_id(run_id, STEPS_SAID), .length = testfit_u32(len), .stream = stream};
     memset(stored.hash, BENCH_OUT, sizeof stored.hash);
     bench_bytes = bytes;
     bench_len = len;

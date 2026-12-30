@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/trade/recipes/recipes_ask/src/recipes_ask_glue.h"
 
 static const char *const recipes_ask_list_keys[] = {"category", "missing_only", "offset"};
@@ -78,8 +79,9 @@ static uint32_t group_named(const recipes_book *book, core_str_t name) {
 
 static uint32_t group_numbered(const recipes_book *book, const json_value_t *member) {
     uint64_t number = 0;
-    if (!json_get_u64(member, &number) || number > UINT32_MAX) return 0;
-    return recipes_book_category(book, number & UINT32_MAX) != NULL ? (number & UINT32_MAX) : 0u;
+    uint32_t group = 0;
+    if (!json_get_u64(member, &number) || !core_narrow_u32(number, &group)) return 0;
+    return recipes_book_category(book, group) != NULL ? group : 0u;
 }
 
 static uint32_t read_group(const recipes_ask_run *run) {
@@ -106,8 +108,8 @@ void recipes_ask_list(const recipes_ask_run *run) {
     listing.group = read_group(run);
     listing.missing_only = args_bool_or(run->reader, &missing_field, listing.missing_only);
     offset = args_u64_or(run->reader, &offset_field, 0);
+    if (!core_narrow_u32(offset, &listing.offset)) args_fail(run->reader, offset_field.wrong);
     if (recipes_ask_refused(run)) return;
-    listing.offset = offset & UINT32_MAX;
     rows_reply reply = {.fill = fill_list, .subject = &listing, .fill_data = recipes_ask_fill_list_data,
                         .table = &recipes_ask_product_table};
     recipes_ask_answer(run, &reply);
