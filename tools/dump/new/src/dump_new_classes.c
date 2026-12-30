@@ -29,7 +29,7 @@ const dump_new_row dump_new_rows[] = {
     {"staff.roster", DUMP_NEW_COMPARED, "shifts.counts", NULL, NULL, NULL},
     {"staff.labourwatch_raises", DUMP_NEW_DERIVED, "labour.counts", NULL, NULL, NULL},
     {"notify.list", DUMP_NEW_COMPARED, "notify.counts", NULL, NULL, NULL},
-    {"notify.watch", DUMP_NEW_NEW_ONLY, NULL, NULL, "front", "//systems/front/notify/watchbook:watchbook_test"},
+    {"notify.watch", DUMP_NEW_NEW_ONLY, NULL, NULL, "front", "//systems/front/shared/watchbook:watchbook_test"},
     {"front.people", DUMP_NEW_DERIVED, "front.people_counts", NULL, NULL, NULL},
     {"money.forecast", DUMP_NEW_COMPARED, "money.forecast_counts", NULL, NULL, NULL},
     {"pos.menu", DUMP_NEW_COMPARED, "pos.counts", NULL, NULL, NULL},

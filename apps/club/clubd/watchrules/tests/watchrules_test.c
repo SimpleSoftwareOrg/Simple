@@ -2,8 +2,8 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
-#include "systems/front/notify/watchbook/tests/watchbook_kit.h"
-#include "systems/front/notify/watchrules/watchrules.h"
+#include "systems/front/shared/watchbook/tests/watchbook_kit.h"
+#include "apps/club/clubd/watchrules/watchrules.h"
 
 static const uint8_t program[NOTIFY_WATCH_PROGRAM_BYTES] = {0xab, 1, 2, 3, 4, 5};
 static const watchrules_table ordinary_tables[] = {{{"a.book rows", 11}, 74}, {{"b.book rows", 11}, 2}};
@@ -21,21 +21,26 @@ static uint32_t told(watchbook_state *book, const watchrules_figures *figures, i
     while (watchrules_next(book, figures, &change)) {
         notify_watch event;
         const uint16_t kind = watchrules_event(&change, program, &event);
-        watchbook_kit_fold(book, kind, time_us, &event, change.subject);
+        watchbook_kit_fold(book, &(ev_head){.kind = kind, .time_us = time_us}, &event, change.subject);
         if (++count > 100u) return count;
     }
     return count;
 }
 
-static void check_begins_once(ctest_t *test, watchbook_state *book, const watchrules_figures *figures, uint8_t rule, int64_t value) {
+typedef struct begun {
+    uint8_t rule;
+    int64_t value;
+} begun;
+
+static void check_begins_once(ctest_t *test, watchbook_state *book, const watchrules_figures *figures, begun first) {
     const watchbook_row *row;
     CHECK_EQ_U64(test, told(book, figures, 5), 1);
     CHECK_EQ_U64(test, told(book, figures, 6), 0);
     row = watchbook_open_at(book, 0);
     CHECK(test, row != NULL);
     if (row == NULL) return;
-    CHECK_EQ_U64(test, row->rule, rule);
-    CHECK_EQ_I64(test, row->value, value);
+    CHECK_EQ_U64(test, row->rule, first.rule);
+    CHECK_EQ_I64(test, row->value, first.value);
     CHECK_EQ_U64(test, row->program[0], 0xab);
     CHECK_EQ_U64(test, book->unapplied, 0);
 }
@@ -66,7 +71,7 @@ static void t_slow(ctest_t *test) {
     day.full_days = 1;
     CHECK_EQ_U64(test, told(&book, &day, 1), 0);
     day.full_days = 2;
-    check_begins_once(test, &book, &day, NOTIFY_WATCH_SLOW, 3);
+    check_begins_once(test, &book, &day, (begun){.rule = NOTIFY_WATCH_SLOW, .value = 3});
     check_stays_then_ends(test, &book, &between, &well);
 }
 
@@ -90,7 +95,7 @@ static void t_turn(ctest_t *test) {
     day.long_turns_hour = 3;
     day.long_turns_six_hours = 3;
     between.long_turns_six_hours = 3;
-    check_begins_once(test, &book, &day, NOTIFY_WATCH_TURN, 3);
+    check_begins_once(test, &book, &day, (begun){.rule = NOTIFY_WATCH_TURN, .value = 3});
     check_stays_then_ends(test, &book, &between, &well);
 }
 
@@ -102,7 +107,7 @@ static void t_outside(ctest_t *test) {
     day.outside_ms_hour = 60001;
     day.outside_ms_most_of_four = 60001;
     between.outside_ms_most_of_four = 40000;
-    check_begins_once(test, &book, &day, NOTIFY_WATCH_OUTSIDE, 60001);
+    check_begins_once(test, &book, &day, (begun){.rule = NOTIFY_WATCH_OUTSIDE, .value = 60001});
     CHECK_EQ_I64(test, book.open[0].limit, 60000);
     check_stays_then_ends(test, &book, &between, &well);
 }
@@ -115,7 +120,7 @@ static void t_offline(ctest_t *test) {
     day.offline_ms = 30001;
     between.offline_ms = WATCHRULES_NOT_KNOWN;
     well.offline_ms = 24999;
-    check_begins_once(test, &book, &day, NOTIFY_WATCH_OFFLINE, 30001);
+    check_begins_once(test, &book, &day, (begun){.rule = NOTIFY_WATCH_OFFLINE, .value = 30001});
     check_stays_then_ends(test, &book, &between, &well);
 }
 
@@ -127,7 +132,7 @@ static void t_growth(ctest_t *test) {
     day.grown_today = 80000001;
     between.grown_today = 1000;
     between.grown_yesterday = 90000000;
-    check_begins_once(test, &book, &day, NOTIFY_WATCH_GROWTH, 80000001);
+    check_begins_once(test, &book, &day, (begun){.rule = NOTIFY_WATCH_GROWTH, .value = 80000001});
     check_stays_then_ends(test, &book, &between, &well);
 }
 
@@ -144,7 +149,7 @@ static void t_failed(ctest_t *test) {
     CHECK_EQ_U64(test, told(&book, &day, 1), 0);
     day.full_days = 2;
     well.failed_four_hours = 0;
-    check_begins_once(test, &book, &day, NOTIFY_WATCH_FAILED, 5);
+    check_begins_once(test, &book, &day, (begun){.rule = NOTIFY_WATCH_FAILED, .value = 5});
     check_stays_then_ends(test, &book, &between, &well);
 }
 
@@ -159,7 +164,7 @@ static void t_room(ctest_t *test) {
     day.tables = tables;
     between.tables = less;
     not_counted.table_count = 0;
-    check_begins_once(test, &book, &day, NOTIFY_WATCH_ROOM, 80);
+    check_begins_once(test, &book, &day, (begun){.rule = NOTIFY_WATCH_ROOM, .value = 80});
     CHECK(test, core_str_eq(watchbook_subject(&book.open[0]), core_str_from_cstr("a.book rows")));
     CHECK_EQ_U64(test, told(&book, &not_counted, 6), 0);
     check_stays_then_ends(test, &book, &between, &well);

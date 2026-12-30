@@ -1,6 +1,6 @@
 #include <string.h>
 
-#include "systems/front/notify/watchbook/src/watchbook_internal.h"
+#include "systems/front/shared/watchbook/src/watchbook_internal.h"
 
 static void watchbook_book_thunk_watch_began(void *state, const ev_head *head, const unsigned char *payload) {
     notify_watch event;

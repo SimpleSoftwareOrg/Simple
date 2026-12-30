@@ -9,7 +9,7 @@
 #include "lib/mod/signin/fetch/signin_fetch.h"
 #include "lib/mod/signin/signin.h"
 #include "systems/front/notify/alerts/alerts.h"
-#include "systems/front/notify/watchbook/watchbook.h"
+#include "systems/front/shared/watchbook/watchbook.h"
 #include "systems/front/shared/front_people/front_people.h"
 
 typedef struct front_states {

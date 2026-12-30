@@ -1,6 +1,6 @@
 #include <string.h>
 
-#include "systems/front/notify/watchbook/src/watchbook_internal.h"
+#include "systems/front/shared/watchbook/src/watchbook_internal.h"
 
 static void watchbook_not_applied(watchbook_state *book) {
     if (book->unapplied < UINT32_MAX) book->unapplied++;
