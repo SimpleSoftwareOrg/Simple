@@ -3,7 +3,6 @@
 #include <string.h>
 
 #include "lib/base/core/narrow.h"
-#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/staff/view_shifts/src/view_shifts_glue.h"
 
@@ -137,8 +136,7 @@ size_t view_shifts_collect_days(const view_shifts_subject *subject, const view_s
     size_t kept = found < VIEW_SHIFTS_MINE_CAP ? found : VIEW_SHIFTS_MINE_CAP;
     subject->scratch->walks++;
     subject->scratch->first = core_at_most_u32(kept, VIEW_SHIFTS_MINE_CAP);
-    subject->scratch->second = core_at_most_u32(view_shifts_collect_orphans(subject, nights->person, kept),
-                                                VIEW_SHIFTS_MINE_CAP);
+    subject->scratch->second = core_at_most_u32(view_shifts_collect_orphans(subject, nights->person, kept), UINT32_MAX);
     return found;
 }
 
