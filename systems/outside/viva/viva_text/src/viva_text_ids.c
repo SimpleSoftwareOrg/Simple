@@ -6,16 +6,14 @@
 #include "lib/view/argtext/argtext.h"
 #include "systems/outside/viva/viva_text/viva_text.h"
 
-enum { UUID_TEXT = 36, HEX_TEXT = CORE_HEX_SIGNS_OF_BYTE * VIVA_TEXT_ID_BYTES, HEX_BASE = 16 };
+enum { UUID_TEXT = 36, HEX_TEXT = CORE_HEX_SIGNS_OF_BYTE * VIVA_TEXT_ID_BYTES };
 
 static const uint8_t uuid_pair_at[VIVA_TEXT_ID_BYTES] = {0, 2, 4, 6, 9, 11, 14, 16, 19, 21, 24, 26, 28, 30, 32, 34};
 static const uint8_t uuid_dash_at[] = {8, 13, 18, 23};
 
 static bool hex_pair(const char *text, uint8_t *byte) {
-    int32_t high = core_parse_hex_nibble(text[0]), low = core_parse_hex_nibble(text[1]);
-    if (high < 0 || low < 0) return false;
-    *byte = (high * HEX_BASE + low) & UINT8_MAX;
-    return true;
+    char lowered[CORE_HEX_SIGNS_OF_BYTE] = {core_ascii_lower(text[0]), core_ascii_lower(text[1])};
+    return core_hex_read(byte, (core_str_t){lowered, sizeof lowered}, 1);
 }
 
 static bool all_zero(const uint8_t *bytes, size_t count) {
