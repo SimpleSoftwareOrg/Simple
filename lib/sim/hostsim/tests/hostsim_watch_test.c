@@ -57,7 +57,14 @@ static bool ended(void) { return hostsim_stop(&j1_sim) == ROOT_EXIT_OK && times_
 
 static bool run(uint32_t millis) { return hostsim_run_for(&j1_sim, millis) == HOSTSIM_RUNNING && hostsim_settle(&j1_sim) == HOSTSIM_RUNNING; }
 
-static uint32_t kept(void) { return j1_kinds_in_file(J1_FRONT, J1_ISSUER); }
+static uint32_t kept_after_saying(uint32_t count, uint32_t length) {
+    if (!ready(true) || !run(MINUTE_MS)) return UINT32_MAX;
+    looks = 0;
+    to_say = count;
+    length_said = length;
+    if (!run(MINUTE_MS + MORE_MS) || !ended()) return UINT32_MAX;
+    return j1_kinds_in_file(J1_FRONT, J1_ISSUER);
+}
 
 static void t_the_application_is_asked_once_a_minute(ctest_t *test) {
     CHECK(test, ready(true));
@@ -71,28 +78,18 @@ static void t_the_application_is_asked_once_a_minute(ctest_t *test) {
 }
 
 static void t_every_event_of_one_look_is_kept_at_once(ctest_t *test) {
-    uint32_t before;
-    CHECK(test, ready(true) && run(MINUTE_MS));
-    before = kept();
-    looks = 0;
-    to_say = THREE;
-    CHECK(test, run(MINUTE_MS + MORE_MS));
-    CHECK_EQ_U64(test, kept(), before + THREE);
+    const uint32_t before = kept_after_saying(0, 0);
+    CHECK(test, before < UINT32_MAX);
+    CHECK_EQ_U64(test, kept_after_saying(THREE, 0), before + THREE);
     CHECK(test, looks >= THREE + 1u);
     CHECK_EQ_U64(test, to_say, 0);
-    CHECK(test, ended());
 }
 
 static void t_too_long_an_event_is_not_told(ctest_t *test) {
-    uint32_t before;
-    CHECK(test, ready(true) && run(MINUTE_MS));
-    before = kept();
-    to_say = 1;
-    length_said = ROOT_WATCH_BYTES + 1u;
-    CHECK(test, run(MINUTE_MS + MORE_MS));
+    const uint32_t before = kept_after_saying(0, 0);
+    CHECK(test, before < UINT32_MAX);
+    CHECK_EQ_U64(test, kept_after_saying(1, ROOT_WATCH_BYTES + 1u), before);
     CHECK_EQ_U64(test, to_say, 0);
-    CHECK_EQ_U64(test, kept(), before);
-    CHECK(test, ended());
 }
 
 static void t_nobody_is_asked_without_times_or_without_the_state(ctest_t *test) {
