@@ -3,8 +3,9 @@
 # every selected package is in exactly one job of each mode and every fuzz smoke in exactly one job, for random selections (ROUNDS of them,
 # 12), the whole tree, a table of times that is missing, broken or foreign, one giant package, and the smallest number of jobs; no run has more
 # jobs than MOST. How timings.sh and timings-join.sh count a package that was cut. And that test.sh, with a stand-in Buck2, builds everything but
-# the test runs first, and says so when it cannot. And that places.sh takes the free places first, with a stand-in for GitHub. The packages are those of the repository; the
-# names of their targets are made from the names in their BUCK files. Run by the `checks` job from Simple's root.
+# the test runs first, and says so when it cannot. That both steps of ci.yml take a list of any length. And that places.sh takes the free
+# places first, with a stand-in for GitHub. The packages are those of the repository; the names of their targets are made from the names in their
+# BUCK files. Run by the `checks` job from Simple's root.
 set -euo pipefail
 export LC_ALL=C
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -109,7 +110,8 @@ action() { # action PACKAGE TARGET CATEGORY SECONDS: an action-end event as Buck
 { action simple//p kit c_compile 20; action simple//p a_test c_compile 1; action simple//p a_test_results ctest_results 50; action simple//q lib c_compile 3; action gate//c c c_compile 9; } > "$work/actions"
 "$here/timings.sh" san "$work/actions" > "$work/one"
 is "the run of a test has a line of its own" "$(row san p 71.0; row san p:a_test 50.0; row san q 3.0)" "$(cat "$work/one")"
-"$here/timings.sh" san "$work/actions" "simple//r: simple//p:a_test simple//p:a_test_results" > "$work/asked"
+echo "simple//r: simple//p:a_test simple//p:a_test_results" > "$work/patterns"
+"$here/timings.sh" san "$work/actions" "$work/patterns" > "$work/asked"
 is "only the packages that the job was to test count, not what it built of others" "$(row san p 71.0; row san p:a_test 50.0)" "$(cat "$work/asked")"
 { row san p 52.0; row san p:b_test 30.0; } > "$work/two"
 { row san p 4.0; row san q 11.0; } > "$work/three"
@@ -153,11 +155,13 @@ is "smokes of 80 s have fewer seeds, those of 10 s all five" "a3 b3 c3 d5" "$(tr
 mkdir -p "$work/tree/gate/tools" && cat > "$work/tree/gate/tools/buck2" <<'STUB'
 #!/usr/bin/env bash
 case "$1" in
-  cquery) [ "$QUERY" != broken ] || { echo "::error::no such target" >&2; exit 3; }
+  log) cat "${EVENTS:-/dev/null}" ;;
+  cquery) printf '%s\n' "${@:9}" > asked # after the query and three flags with their values
+    [ "$QUERY" != broken ] || { echo "::error::no such target" >&2; exit 3; }
     printf 'simple//p:%s (toolchains//:linux_san#1)\n' a_test a_test_results kit
     case "$2" in # the reports of the gate, by the kinds of their rules
-      "set(simple//p:) except kind('^(c_facts|c_san_facts|c_structure_rule)$', set(simple//p:))") [ "$QUERY" != renamed ] || echo "simple//p:kit_structure (toolchains//:linux_san#1)" ;;
-      "set("*")") printf 'simple//p:%s (toolchains//:linux_san#1)\n' a_test_facts_san kit_structure ;;
+      "%Ss except kind('^(c_facts|c_san_facts|c_structure_rule)$', %Ss)") [ "$QUERY" != renamed ] || echo "simple//p:kit_structure (toolchains//:linux_san#1)" ;;
+      %Ss) printf 'simple//p:%s (toolchains//:linux_san#1)\n' a_test_facts_san kit_structure ;;
       *) exit 4 ;;
     esac ;;
   build) echo "$*" | sed -E 's/--config-file [^ ]* |--target-platforms [^ ]* |--console [^ ]* //g' >> calls
@@ -181,6 +185,36 @@ is "a report that the kinds no longer catch is built, with a warning" "::warning
 is "a first build that fails stays red" "exit 5" "$(tested good broken | grep '^exit')"
 is "a list that fails is a warning with Buck2's words, no command of theirs, and all is built and tested" \
   "$(printf '::warning\ncquery: ::error::no such target\nexit 0\n%s' "$second")" "$(tested broken good | grep -v '^phases:' | sed 's/^::warning .*/::warning/')"
+# The two steps of ci.yml that take a job's list, as they stand there, with a list longer than Linux takes in one word (131,071 bytes): no bash would
+# start with it in the environment. Stand-ins for the container, the verdict and the record; test.sh and timings.sh are the real ones.
+awk 'BEGIN { for (i = 1; i <= 6000; i++) printf "%ssimple//p:a_test_with_a_name_%d", (i == 1 ? "" : " "), i }' > "$work/long"
+is "the list is too long for one word" "true true" "$([ "$(wc -c < "$work/long")" -gt 131072 ] && echo true) $(env LIST="$(cat "$work/long")" true 2> /dev/null || echo true)"
+mkdir -p "$work/tree/.github" "$work/temp" && cp -R "$here" "$work/tree/.github/ci"
+printf '#!/usr/bin/env bash\nexec "$@"\n' > "$work/tree/.github/ci/in-image.sh"
+printf '#!/usr/bin/env bash\n' > "$work/tree/.github/ci/results.sh"
+# shellcheck disable=SC2016 # the stand-in's own words
+printf '#!/usr/bin/env bash\nwhile [ "$1" != --scope ]; do shift; done\nprintf %%s "$2" > scope\n' > "$work/tree/.github/ci/gate-record"
+python3 - "$here/../workflows/ci.yml" "$work" << 'PY'
+import sys, yaml
+steps = yaml.safe_load(open(sys.argv[1]))["jobs"]["test"]["steps"]
+listed = open(sys.argv[2] + "/long").read()
+for name, mark in (("build", ".github/ci/test.sh \"$MODE\""), ("report", ".github/ci/timings.sh ")):
+    step, = [step for step in steps if mark in step.get("run", "")]
+    words = [key for key, value in step["env"].items() if "matrix.packages" in str(value)]
+    assert not words, f"the list of a test job stands in the environment: {words}"
+    open(f"{sys.argv[2]}/{name}.sh", "w").write(step["run"].replace("${{ matrix.packages }}", listed))
+PY
+step() { # step NAME: runs it as ci.yml's shell does
+  (cd "$work/tree" && QUERY=good BUILD=good EVENTS="$work/actions" RUNNER_TEMP="$work/temp" MODE=san SHARD=3 TEST_REPORTS=off TEST_JOBS=2 VERDICT=success BASE=x \
+    bash --noprofile --norc -euo pipefail "$work/$1.sh" > "$work/said" 2>&1; echo "exit $?")
+}
+is "a job with a list of any length builds and tests" "exit 0" "$(step build)"
+is "Buck2 gets every target of it once, as a word of its own" "" "$(diff <(tr ' ' '\n' < "$work/long"; echo) "$work/tree/asked" | head -n 5)"
+is "the list is no reason to compile beside the tests" "" "$(grep '^::warning' "$work/said")"
+is "its report is written" "exit 0" "$(step report)"
+is "and has the times of what the list names" "$(row san p 142.0; row san p:a_test 100.0)" "$(cat "$work/temp/report/san-3.timings")"
+is "the record of the run has the beginning of the list" "$(head -c 2000 "$work/long")" "$(cat "$work/tree/scope")"
+
 # places.sh: a stand-in for `gh api` that answers from the file `held` (PLACE JOBS SINCE), with jq's own filters
 mkdir "$work/gh"
 cat > "$work/gh/gh" << 'STUB'
