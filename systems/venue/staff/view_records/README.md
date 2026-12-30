@@ -13,7 +13,7 @@ for its shape; D35, D43): it turns the one closing record `staff.answered_record
 | emits | `call.reply` (`STAFF_CALL_REPLY`), exactly one per answer, `conn` the answer's `call.ticket.conn` |
 | reads | `staff.contracts`, `staff.roster`, `venue.calendar`, `venue.people` |
 | state, selector | none; the module is pure |
-| scratch | `view_records_scratch` (about 81 KB): 512 findings, the 704 shifts of one person with their order |
+| scratch | `view_records_scratch` (about 81 KB): a page of 512 findings, the 704 shifts of one person with their order |
 
 The tool is `call.ticket.tool`: `list_contracts` (10), `set_contract` (11), `set_role` (12), `approve_schedule` (15),
 `export_schedule` (16). Any other tool is answered with the broken text (below). "Now" is the answer's admission time,
@@ -44,8 +44,9 @@ out which one holds from the state it reads (the same state the ask read, in the
 also gives the count of blocking findings in `shifts` and of broken rules in `minutes`; the list does not fit an answer, so the
 view recomputes both from state and the chain test pins that they agree:
 
-1. blocking findings in the month (`contracts_findings` kept by `contracts_blocking`): text 528,
-   `Refused: the schedule of <YYYY-MM> breaks <n> rule(s); nothing approved.` and one `- <RULE> <person> <when>` line each;
+1. blocking findings in the month (`contracts_breaks_of` counts them, `contracts_findings_next` brings them page by page): text 528,
+   `Refused: the schedule of <YYYY-MM> breaks <n> rule(s); nothing approved.` and one `- <RULE> <person> <when>` line each; a text
+   that would get longer than a reply can be ends with `More not shown: <n> breaks; get_labour_report with a person shows them.`;
 2. else no planned shift of a declared person (`contracts_fingerprint` counts 0): `Refused: <YYYY-MM> has no planned shift of a declared person; nothing approved.`;
 3. else `Not approved: the shifts changed while approving; call again.` (as for reason `STAGING`, 7).
 
@@ -103,7 +104,7 @@ differences of minutes are made in 64 bits.
 | `src/view_records_export.c`, `src/view_records_hours.c`, `src/view_records_walk.c` | the page, the CSV, the three parts of the export, the shifts of a person |
 | `src/view_records_glue.h`, `src/view_records_glue.c` | the glue of `runtime.md` 5.2: thunk, handler row, read rows, descriptor, emit function |
 | `tests/view_records_bench*.c`, `.h` | the bench: the kit with `contracts` and `shifts` as owners, stand-ins for `venue.calendar` and `venue.people`, staged states, a direct harness |
-| `tests/view_records_*_test.c` | list, contract, role, approve, export, page and budget, text, every byte of an argument error, broken, reply and descriptor |
+| `tests/view_records_*_test.c` | list, contract, role, approve, export, page and budget, text, every byte of an argument error, broken, reply and descriptor, many (more than 512 findings in a refusal and in the hours) |
 | `tests/view_records_chain_test.c` | the chain (T613f): one kit with `contracts`, `shifts`, `ask_labour` and the view, a call stepped through the producer and the view, the old texts byte for byte (an overlap refused by the ask and by the handler, text 528, an approval and its export with `approved_on`) |
 | `tests/view_records_model*.c`, `.h`, `tests/view_records_fuzz.c` | the model in standard C and the fuzz target (below) |
 

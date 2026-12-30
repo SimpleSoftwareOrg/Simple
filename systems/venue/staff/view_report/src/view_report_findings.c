@@ -4,7 +4,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/staff/view_report/src/view_report_glue.h"
 
-enum { MARGIN_NIGHTS = 1 };
+enum { MARGIN_NIGHTS = 1, LINE_END_BYTES = 2 };
 
 static bool shown_now(const view_report_subject *subject, const contracts_finding *finding) {
     if (finding->rule == CONTRACTS_RULE_TIMES_NOT_CONFIRMED) return finding->night < subject->tonight;
@@ -14,25 +14,19 @@ static bool shown_now(const view_report_subject *subject, const contracts_findin
     return true;
 }
 
-static size_t collect(const view_report_subject *subject, const view_report_range *range) {
-    contracts_finding *findings = subject->scratch->finding;
-    worktime_range window = {.from_day = range->from_day, .to_day = range->to_day};
-    contracts_found found = {.items = findings, .cap = VIEW_REPORT_FINDINGS_CAP};
-    size_t written = contracts_findings(&subject->world, &window, &found);
-    size_t kept = 0;
-    for (size_t index = 0; index < written && index < VIEW_REPORT_FINDINGS_CAP; index++) {
-        if (shown_now(subject, &findings[index])) findings[kept++] = findings[index];
-    }
-    return kept;
-}
-
-size_t view_report_collect_findings(const view_report_subject *subject, const view_report_range *range) {
+static size_t first_findings(const view_report_subject *subject, const contracts_walk *wanted, contracts_found *found) {
     view_report_scratch *scratch = subject->scratch;
-    if (scratch->findings_ready == 0) {
-        scratch->findings_kept = (uint32_t)collect(subject, range);
-        scratch->findings_ready = 1;
+    size_t count;
+    if (scratch->findings_person == wanted->person) {
+        found->matched = scratch->findings_kept;
+        return found->matched;
     }
-    return scratch->findings_kept;
+    scratch->findings_person = 0;
+    count = contracts_findings_next(wanted, found);
+    if (found->matched > count) return count;
+    scratch->findings_person = wanted->person;
+    scratch->findings_kept = (uint32_t)count;
+    return count;
 }
 
 static bool month_rule(uint8_t rule) {
@@ -78,21 +72,55 @@ static void put_finding(rows *builder, const view_report_subject *subject, const
     put_when(builder, subject, finding);
 }
 
-static bool belongs(const contracts_finding *finding, uint32_t person, bool with_months) {
-    if (finding->person == person) return true;
-    return with_months && finding->person == 0 && month_rule(finding->rule);
+static bool line_too_long(const view_report_run *run) {
+    uint32_t line = rows_shown(run->builder) - rows_shown(&run->page.mark) + LINE_END_BYTES;
+    return run->page.head + line > VIEW_REPORT_TEXT_BUDGET - VIEW_REPORT_NOT_SHOWN_RESERVE;
+}
+
+static void put_first(view_report_run *run, const contracts_finding *finding, const char *lead) {
+    view_report_page_begin(run);
+    rows_literal(run->builder, lead);
+    put_finding(run->builder, run->subject, finding);
+}
+
+static void put_another(view_report_run *run, const contracts_finding *finding) {
+    rows before = *run->builder;
+    rows_literal(run->builder, ", ");
+    put_finding(run->builder, run->subject, finding);
+    if (!line_too_long(run)) return;
+    rows_restore(run->builder, &before);
+    rows_literal(run->builder, ",");
+    view_report_page_end(run);
+    put_first(run, finding, "Findings, continued: ");
+}
+
+static bool put_page(view_report_run *run, const contracts_finding *findings, size_t count, bool any) {
+    for (size_t index = 0; index < count; index++) {
+        if (!shown_now(run->subject, &findings[index])) continue;
+        if (any) {
+            put_another(run, &findings[index]);
+        } else {
+            put_first(run, &findings[index], "Findings: ");
+        }
+        any = true;
+    }
+    return any;
 }
 
 void view_report_report_findings(view_report_run *run, uint32_t person, bool with_months) {
-    const contracts_finding *findings = run->subject->scratch->finding;
-    bool any = false;
-    view_report_page_begin(run);
-    rows_literal(run->builder, "Findings: ");
-    for (size_t index = 0; index < run->n_findings; index++) {
-        if (!belongs(&findings[index], person, with_months)) continue;
-        if (any) rows_literal(run->builder, ", ");
-        put_finding(run->builder, run->subject, &findings[index]);
-        any = true;
+    const view_report_subject *subject = run->subject;
+    contracts_walk wanted = {.world = &subject->world, .range = {.from_day = run->range.from_day, .to_day = run->range.to_day},
+                             .person = person, .without_months = !with_months};
+    contracts_found found = {.items = subject->scratch->finding, .cap = VIEW_REPORT_FINDINGS_CAP};
+    size_t count = first_findings(subject, &wanted, &found);
+    bool any = put_page(run, found.items, count, false);
+    while (found.matched > count) {
+        count = contracts_findings_next(&wanted, &found);
+        any = put_page(run, found.items, count, any);
+    }
+    if (!any) {
+        view_report_page_begin(run);
+        rows_literal(run->builder, "Findings: ");
     }
     rows_literal(run->builder, any ? "." : "none.");
     view_report_page_end(run);
