@@ -21,6 +21,7 @@ void staff_kit_fold(uint16_t kind, const void *payload, uint32_t bytes);
 void staff_kit_event(uint8_t event, int32_t night);
 void staff_kit_frozen(uint8_t event, int32_t night);
 void staff_kit_removed(uint8_t event);
+void staff_kit_shift_put(const staff_kit_shift *shift, uint8_t flags, uint32_t person);
 void staff_kit_shift_set(const staff_kit_shift *shift);
 void staff_kit_shift_dropped(uint8_t event, uint8_t position, uint8_t slot);
 __attribute__((warn_unused_result)) int64_t staff_kit_night_start(int32_t night);
