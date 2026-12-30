@@ -91,8 +91,8 @@ static void t_a_condition_is_put_around_a_button(ctest_t *test) {
         {"\"children\":[\"posts_row\"]}",
          "\"children\":[\"posts_only\"]},{\"id\":\"posts_only\",\"component\":\"Column\",\"juiShown\":{\"@call\":\"juiGreater\","
          "\"args\":{\"a\":{\"@path\":\"posts_count\"},\"b\":50}},\"children\":[\"posts_row\"]}"}};
-    CHECK(test, core_str_find(core_str_from_cstr(told_block("waits", around, 1)),
-                              core_str_from_cstr("\n- \"posts only\" is shown only when \"posts count\" is more than 50 now.")) != CORE_NPOS);
+    static const char told[] = "\n- A button in \"Waits for you\" is shown only when \"posts count\" is more than 50 now. (posts_only)";
+    CHECK(test, core_str_find(core_str_from_cstr(told_block("waits", around, 1)), core_str_from_cstr(told)) != CORE_NPOS);
     CHECK_EQ_U64(test, told_found.weighty, 2);
 }
 

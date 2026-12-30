@@ -72,11 +72,11 @@ static void computed_rest(diff_work *work, uint32_t unnamed) {
     core_buf_t out;
     if (unnamed == 0) return;
     if (unnamed == 1 || !diff_room(work, &out)) {
-        diff_say(work, "Words made from the data changed (\"~a\").", &(diff_said){0});
+        diff_say(work, "Words made from the data changed: ~p.", &(diff_said){0});
         return;
     }
     core_buf_put_u64(&out, unnamed);
-    diff_say(work, "Words made from the data changed at ~n places (\"~a\").", &(diff_said){.now = core_buf_str(&out)});
+    diff_say(work, "Words made from the data changed at ~n places: ~p.", &(diff_said){.now = core_buf_str(&out)});
 }
 
 void diff_computed(diff_work *work, const diff_pair *text) {
@@ -94,7 +94,7 @@ void diff_computed(diff_work *work, const diff_pair *text) {
 
 static void computed_member(diff_work *work, const diff_pair *part, const char *key) {
     const diff_pair text = diff_member(part, key);
-    core_str_t about = work->about;
+    const diff_work kept = *work;
     size_t mark = core_arena_mark(work->arena);
     if (diff_same(work, &text)) return;
     if (json_type(text.before) == JSON_STRING && json_type(text.after) == JSON_STRING) {
@@ -102,9 +102,13 @@ static void computed_member(diff_work *work, const diff_pair *part, const char *
         diff_say(work, "The words \"~w\" become \"~n\".", &said);
         return;
     }
-    work->about = diff_spaced(work, diff_text(part->after, "id"));
+    work->about = (core_str_t){0};
+    work->small = diff_text(part->after, "id");
+    work->noun = "a text";
     diff_computed(work, &text);
-    work->about = about;
+    work->about = kept.about;
+    work->small = kept.small;
+    work->noun = kept.noun;
     work->full = work->full || !core_arena_reset_to(work->arena, mark);
 }
 

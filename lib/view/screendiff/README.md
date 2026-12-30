@@ -28,6 +28,8 @@ and from the deeds of the program.
 - A condition belongs to its part: a part that comes with a condition, goes with one, or is put around others says so. One comparison
   of one value is told in words ("shown only when "posts" is more than 50"), for a compound one only that it is there, gone or another.
   When the parts under a condition are others, that is told too.
+- A part without words of its own is told by its kind and the title of its block: "A text in "Earlier nights" is shown only when ...". Its small
+  name stands only in parentheses behind the line of `screendiff_tell`, never in `screendiff_words`.
 - Of words made from data every branch that changed is told; what has no plain words is counted.
 - Each change stays one line: `blockpage_clean` makes a space of every line end and control sign in the words of a document and leaves
   out the signs that are not seen or turn the direction of writing. A small name with such a sign is not put behind the line.

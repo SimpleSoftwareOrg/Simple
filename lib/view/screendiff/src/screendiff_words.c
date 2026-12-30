@@ -19,11 +19,44 @@ static bool words_small(core_str_t name) {
     return name.len > 0 && name.len <= SCREENDIFF_NAME_BYTES;
 }
 
+static bool words_begin(const diff_work *work, const core_buf_t *out) {
+    return core_buf_len(out) == core_str_from_cstr(work->prefix).len;
+}
+
+static void words_nameless(const diff_work *work, core_buf_t *out) {
+    core_str_t noun = core_str_from_cstr(work->noun);
+    core_buf_put_char(out, words_begin(work, out) ? 'A' : 'a');
+    core_buf_put_str(out, (core_str_t){.ptr = noun.ptr + 1, .len = noun.len - 1});
+    if (work->block.len == 0) return;
+    core_buf_put_str(out, core_str_from_cstr(" in \""));
+    words_clip(out, work->block);
+    core_buf_put_char(out, '"');
+}
+
+static void words_spot(const diff_work *work, core_buf_t *out, const char *before) {
+    if (work->about.len == 0) {
+        words_nameless(work, out);
+        return;
+    }
+    core_buf_put_str(out, core_str_from_cstr(before));
+    core_buf_put_char(out, '"');
+    words_clip(out, work->about);
+    core_buf_put_char(out, '"');
+}
+
+static core_str_t words_name(const diff_work *work, const char *form) {
+    core_str_t text = core_str_from_cstr(form);
+    bool spot = core_str_find(text, core_str_from_cstr("~p")) != CORE_NPOS || core_str_find(text, core_str_from_cstr("~b")) != CORE_NPOS;
+    return spot && work->about.len == 0 ? work->small : work->name;
+}
+
 static void words_part(const diff_work *work, core_buf_t *out, char sign, const diff_said *said) {
     if (sign == 'n') words_clip(out, said->now);
     if (sign == 'w') words_clip(out, said->was);
     if (sign == 'k') words_clip(out, said->key);
     if (sign == 'a') words_clip(out, work->about);
+    if (sign == 'p') words_spot(work, out, "");
+    if (sign == 'b') words_spot(work, out, words_begin(work, out) ? "The button " : "the button ");
 }
 
 static void words_form(const diff_work *work, core_buf_t *out, const char *form, const diff_said *said) {
@@ -39,6 +72,7 @@ static void words_form(const diff_work *work, core_buf_t *out, const char *form,
 
 void diff_say(diff_work *work, const char *form, const diff_said *said) {
     screendiff *found = work->found;
+    core_str_t name = words_name(work, form);
     core_buf_t out;
     found->count++;
     if (found->count > SCREENDIFF_LINES) return;
@@ -48,9 +82,9 @@ void diff_say(diff_work *work, const char *form, const diff_said *said) {
     words_form(work, &out, form, said);
     line->bytes = core_buf_len(&out) & UINT16_MAX;
     line->name_bytes = 0;
-    if (!words_small(work->name)) return;
-    memcpy(line->name, work->name.ptr, work->name.len);
-    line->name_bytes = work->name.len & UINT16_MAX;
+    if (!words_small(name)) return;
+    memcpy(line->name, name.ptr, name.len);
+    line->name_bytes = name.len & UINT16_MAX;
 }
 
 bool diff_room(diff_work *work, core_buf_t *out) {

@@ -10,26 +10,26 @@ typedef struct shown_form {
 typedef shown_form shown_forms[SHOWN_KINDS][SHOWN_KINDS];
 
 static const shown_forms shown_part = {
-    [SHOWN_ALWAYS] = {[SHOWN_NEVER] = {"\"~a\" is never shown now.", "\"~a\" is never shown now."},
-                      [SHOWN_UNDER] = {"\"~a\" is shown only under a condition now.", "\"~a\" is shown only when ~n now."}},
-    [SHOWN_NEVER] = {[SHOWN_ALWAYS] = {"\"~a\" is no longer hidden.", "\"~a\" is no longer hidden."},
-                     [SHOWN_UNDER] = {"\"~a\" is shown only under a condition now, before never.", "\"~a\" is shown only when ~n now, before never."}},
-    [SHOWN_UNDER] = {[SHOWN_ALWAYS] = {"The condition of \"~a\" is gone.", "The condition of \"~a\" is gone: it was shown only when ~w."},
-                     [SHOWN_NEVER] = {"\"~a\" is never shown now.", "\"~a\" is never shown now, before only when ~w."},
-                     [SHOWN_UNDER] = {"\"~a\" is shown under another condition now.", "\"~a\" is shown only when ~n now, before only when ~w."}}};
+    [SHOWN_ALWAYS] = {[SHOWN_NEVER] = {"~p is never shown now.", "~p is never shown now."},
+                      [SHOWN_UNDER] = {"~p is shown only under a condition now.", "~p is shown only when ~n now."}},
+    [SHOWN_NEVER] = {[SHOWN_ALWAYS] = {"~p is no longer hidden.", "~p is no longer hidden."},
+                     [SHOWN_UNDER] = {"~p is shown only under a condition now, before never.", "~p is shown only when ~n now, before never."}},
+    [SHOWN_UNDER] = {[SHOWN_ALWAYS] = {"The condition of ~p is gone.", "The condition of ~p is gone: it was shown only when ~w."},
+                     [SHOWN_NEVER] = {"~p is never shown now.", "~p is never shown now, before only when ~w."},
+                     [SHOWN_UNDER] = {"~p is shown under another condition now.", "~p is shown only when ~n now, before only when ~w."}}};
 
 static const shown_forms shown_button = {
-    [SHOWN_ALWAYS] = {[SHOWN_NEVER] = {"The button \"~a\" can never be pressed now.", "The button \"~a\" can never be pressed now."},
-                      [SHOWN_UNDER] = {"The button \"~a\" can be pressed only under a condition now.",
-                                       "The button \"~a\" can be pressed only when ~n now."}},
-    [SHOWN_NEVER] = {[SHOWN_ALWAYS] = {"The button \"~a\" could never be pressed. That is gone.", "The button \"~a\" could never be pressed. That is gone."},
-                     [SHOWN_UNDER] = {"The button \"~a\" can be pressed only under a condition now, before never.",
-                                      "The button \"~a\" can be pressed only when ~n now, before never."}},
-    [SHOWN_UNDER] = {[SHOWN_ALWAYS] = {"The condition of the button \"~a\" is gone.",
-                                       "The condition of the button \"~a\" is gone: it could be pressed only when ~w."},
-                     [SHOWN_NEVER] = {"The button \"~a\" can never be pressed now.", "The button \"~a\" can never be pressed now, before only when ~w."},
-                     [SHOWN_UNDER] = {"The button \"~a\" can be pressed under another condition now.",
-                                      "The button \"~a\" can be pressed only when ~n now, before only when ~w."}}};
+    [SHOWN_ALWAYS] = {[SHOWN_NEVER] = {"~b can never be pressed now.", "~b can never be pressed now."},
+                      [SHOWN_UNDER] = {"~b can be pressed only under a condition now.",
+                                       "~b can be pressed only when ~n now."}},
+    [SHOWN_NEVER] = {[SHOWN_ALWAYS] = {"~b could never be pressed. That is gone.", "~b could never be pressed. That is gone."},
+                     [SHOWN_UNDER] = {"~b can be pressed only under a condition now, before never.",
+                                      "~b can be pressed only when ~n now, before never."}},
+    [SHOWN_UNDER] = {[SHOWN_ALWAYS] = {"The condition of ~b is gone.",
+                                       "The condition of ~b is gone: it could be pressed only when ~w."},
+                     [SHOWN_NEVER] = {"~b can never be pressed now.", "~b can never be pressed now, before only when ~w."},
+                     [SHOWN_UNDER] = {"~b can be pressed under another condition now.",
+                                      "~b can be pressed only when ~n now, before only when ~w."}}};
 
 static shown_kind shown_of(const json_value_t *condition) {
     bool flag = true;
@@ -70,10 +70,10 @@ static void shown_checks(diff_work *work, const diff_pair *part) {
     if (diff_same(work, &checks)) return;
     shown_tell(work, shown_button, &condition);
     if (first.before != NULL && first.after != NULL && !diff_same(work, &message)) {
-        diff_say(work, "Where the button \"~a\" cannot be pressed it says \"~n\", before \"~w\".",
+        diff_say(work, "Where ~b cannot be pressed it says \"~n\", before \"~w\".",
                  &(diff_said){.now = diff_string(message.after), .was = diff_string(message.before)});
     }
-    if (work->found->count == before) diff_say(work, "When the button \"~a\" can be pressed changed.", &(diff_said){0});
+    if (work->found->count == before) diff_say(work, "When ~b can be pressed changed.", &(diff_said){0});
 }
 
 void diff_conditions(diff_work *work, const diff_pair *part) {
@@ -82,5 +82,5 @@ void diff_conditions(diff_work *work, const diff_pair *part) {
     shown_checks(work, part);
     shown_tell(work, shown_part, &shown);
     if (work->found->count > before || shown_of(shown.before) != SHOWN_UNDER || shown_of(shown.after) != SHOWN_UNDER) return;
-    if (shown_others(work)) diff_say(work, "What stands under the condition of \"~a\" changed.", &(diff_said){0});
+    if (shown_others(work)) diff_say(work, "What stands under the condition of ~p changed.", &(diff_said){0});
 }

@@ -111,10 +111,45 @@ static void t_a_new_button_says_its_condition(ctest_t *test) {
                  "- The way it is drawn changed: 1 part is gone.");
 }
 
+static const screendiff_kit_whole when_nameless = {
+    .head = "{'title':'Earlier nights','document':[{'id':'d','component':'Column','children':['e']",
+    .tail = "},{'id':'e','component':'Text','text':{'@path':'due'}}]}"};
+
+static void t_a_part_without_words_is_found_by_its_kind_and_its_block(ctest_t *test) {
+    static const char over[] = ",'juiShown':{'@call':'juiGreater','args':{'a':{'@path':'due'},'b':0}}";
+    static const char more[] = ",'juiShown':{'@call':'juiGreater','args':{'a':{'@path':'due'},'b':50}}";
+    static const char whole[] = "A text in \"Earlier nights\" is shown only when \"due\" is more than 50 now, before only when \"due\" is more than 0.";
+    CHECK_EQ_STR(test, screendiff_kit_member(&when_nameless, over, more),
+                 "\n- A text in \"Earlier nights\" is shown only when \"due\" is more than 50 now, before only when \"due\" is more than 0. (d)");
+    CHECK(test, core_str_eq(screendiff_words(&screendiff_kit_found, 0), core_str_from_cstr(whole)));
+    CHECK_EQ_STR(test, screendiff_kit_member(&when_nameless, more, ""),
+                 "\n- The condition of a text in \"Earlier nights\" is gone: it was shown only when \"due\" is more than 50. (d)");
+}
+
+static void t_what_kind_of_part_has_no_words(ctest_t *test) {
+    static const screendiff_kit_whole sign = {
+        .head = "{'title':'Links','document':[{'id':'d','component':'Row','children':['e']", .tail = "},{'id':'e','component':'Icon'}]}"};
+    static const screendiff_kit_whole bare = {.head = "{'title':'Links','document':[{'id':'d','component':'Column'", .tail = "}]}"};
+    static const screendiff_kit_whole button = {
+        .head = "{'title':'Links','document':[{'id':'d','component':'Button','child':'e','action':{'event':{'name':'post.stop'}}",
+        .tail = "},{'id':'e','component':'Icon'}]}"};
+    static const screendiff_kit_whole phone = {.head = "{'title':'Links','document':[],'narrow':[{'id':'d','component':'Column'", .tail = "}]}"};
+    static const char when[] = ",'juiShown':{'@path':'x'}";
+    CHECK_EQ_STR(test, screendiff_kit_member(&sign, "", when), "\n- A sign in \"Links\" is shown only when \"x\" is yes now. (d)");
+    CHECK_EQ_STR(test, screendiff_kit_member(&bare, "", when), "\n- A part in \"Links\" is shown only when \"x\" is yes now. (d)");
+    CHECK_EQ_STR(test, screendiff_kit_member(&phone, "", when), "\n- On a phone: A part in \"Links\" is shown only when \"x\" is yes now. (d)");
+    CHECK_EQ_STR(test, screendiff_kit_member(&button, "", ",'@checks':[{'condition':{'@path':'x'}}]"),
+                 "\n- A button in \"Links\" can be pressed only when \"x\" is yes now. (d)");
+    CHECK_EQ_STR(test, screendiff_kit_member(&button, "", ",'@checks':[{'message':'No'}]"),
+                 "\n- When a button in \"Links\" can be pressed changed. (d)");
+}
+
 CTEST_SUITE("screendiff_when", {"one_comparison_is_told_in_words", t_one_comparison_is_told_in_words},
             {"the_opposite_is_told_in_words", t_the_opposite_is_told_in_words},
             {"more_than_one_comparison_is_only_said_to_be_there", t_more_than_one_comparison_is_only_said_to_be_there},
             {"what_is_never_shown", t_what_is_never_shown}, {"a_condition_comes_and_goes_with_its_part", t_a_condition_comes_and_goes_with_its_part},
             {"what_stands_under_a_condition", t_what_stands_under_a_condition},
             {"when_a_button_can_never_be_pressed", t_when_a_button_can_never_be_pressed},
-            {"a_new_button_says_its_condition", t_a_new_button_says_its_condition})
+            {"a_new_button_says_its_condition", t_a_new_button_says_its_condition},
+            {"a_part_without_words_is_found_by_its_kind_and_its_block", t_a_part_without_words_is_found_by_its_kind_and_its_block},
+            {"what_kind_of_part_has_no_words", t_what_kind_of_part_has_no_words})

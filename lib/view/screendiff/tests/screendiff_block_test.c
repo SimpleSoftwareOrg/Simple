@@ -123,11 +123,11 @@ static void t_words_of_a_block(ctest_t *test) {
          ",{'id':'a','component':'Text','text':{'@call':'formatString','args':{'value':'${x} the place of ${y}'}}}",
          "\n- Words made from the data changed: \"position\" becomes \"place\"."},
         {",{'id':'a_b','component':'Text','text':{'@call':'formatString','args':{'value':'${x}'}}}",
-         ",{'id':'a_b','component':'Text','text':{'@call':'formatString','args':{'value':'${y}'}}}", "\n- Words made from the data changed (\"a b\")."},
+         ",{'id':'a_b','component':'Text','text':{'@call':'formatString','args':{'value':'${y}'}}}", "\n- Words made from the data changed: a text. (a_b)"},
         {",{'id':'a','component':'Text','text':{'@path':'title_short'}}", ",{'id':'a','component':'Text','text':{'@path':'title'}}",
          "\n- Words from the data changed: they come from \"title\" now, before from \"title short\"."},
         {",{'id':'a','component':'Text','text':{'@path':'title'}}", ",{'id':'a','component':'Text','text':'Title'}",
-         "\n- Words made from the data changed (\"a\")."}};
+         "\n- Words made from the data changed: a text. (a)"}};
     block_check(test, &block_parts, cases, sizeof cases / sizeof cases[0]);
 }
 
@@ -153,7 +153,7 @@ static void t_what_is_shown_under_a_condition(ctest_t *test) {
          ",{'id':'a','component':'Column','juiShown':{'@path':'y'},'children':['go_words']}",
          "\n- \"Go\" is shown only when \"y\" is yes now, before only when \"x\" is yes."},
         {",{'id':'a_b','component':'Column','juiShown':{'@path':'x'},'children':['line']}", ",{'id':'a_b','component':'Column','children':['line']}",
-         "\n- The condition of \"a b\" is gone: it was shown only when \"x\" is yes."}};
+         "\n- The condition of a text is gone: it was shown only when \"x\" is yes. (a_b)"}};
     block_check(test, &block_parts, cases, sizeof cases / sizeof cases[0]);
     CHECK_EQ_U64(test, screendiff_kit_found.weighty, 1);
 }

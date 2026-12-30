@@ -83,7 +83,7 @@ static void t_the_words_of_a_button_on_a_phone(ctest_t *test) {
 static void t_a_circle_of_parts_ends(ctest_t *test) {
     CHECK_EQ_STR(test, screendiff_kit_told(false, "{'document':[{'id':'one','child':'one','action':{'event':{'name':'_back'}}}]}",
                                            "{'document':[{'id':'one','children':{'componentId':'one'},'action':{'event':{'name':'_again'}}}]}"),
-                 "\n- The button \"one\" reads the page again now, before: goes back.\n- The way it is drawn changed: 1 part is changed.");
+                 "\n- A button reads the page again now, before: goes back. (one)\n- The way it is drawn changed: 1 part is changed.");
 }
 
 CTEST_SUITE("screendiff_called", {"a_button_with_other_words", t_a_button_with_other_words},

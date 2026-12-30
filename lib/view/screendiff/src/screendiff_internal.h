@@ -45,6 +45,9 @@ typedef struct diff_work {
     const char *prefix;
     core_str_t name;
     core_str_t about;
+    core_str_t small;
+    core_str_t block;
+    const char *noun;
     uint32_t told_count;
     bool full;
     uint8_t reserved[3];
@@ -120,6 +123,7 @@ void diff_conditions(diff_work *work, const diff_pair *part);
 __attribute__((warn_unused_result)) diff_pair diff_part(const diff_deed_place *place, core_str_t name);
 void diff_tree_walk(diff_tree *tree, const json_value_t *part);
 __attribute__((warn_unused_result)) diff_label diff_label_of(const diff_tree *tree, const json_value_t *part);
+__attribute__((warn_unused_result)) const char *diff_noun(const diff_tree *tree, const json_value_t *part);
 void diff_called(diff_work *work, const diff_deed_place *place, const diff_labels *labels, const diff_pair *part);
 void diff_called_inside(diff_work *work, const diff_deed_place *place);
 

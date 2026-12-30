@@ -26,9 +26,9 @@ static bool called_known(const diff_work *work, const diff_deed_place *place, co
 static const char *called_form(const diff_labels *labels, bool still) {
     bool plain = labels->before.words.len > 0 && labels->after.words.len > 0;
     if (plain && core_str_eq(labels->before.words, labels->after.words)) return NULL;
-    if (plain) return still ? "The button \"~a\" is called \"~n\" now. It still ~w." : "The button \"~a\" is called \"~n\" now.";
+    if (plain) return still ? "~b is called \"~n\" now. It still ~w." : "~b is called \"~n\" now.";
     if (!called_moved(labels)) return NULL;
-    return still ? "The button \"~a\" carries other words now. It still ~w." : "The button \"~a\" carries other words now.";
+    return still ? "~b carries other words now. It still ~w." : "~b carries other words now.";
 }
 
 void diff_called(diff_work *work, const diff_deed_place *place, const diff_labels *labels, const diff_pair *part) {

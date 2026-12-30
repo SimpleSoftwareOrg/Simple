@@ -54,10 +54,10 @@ static void deed_context(diff_work *work, const diff_pair *context, bool gone) {
     for (size_t index = 0; index < json_len(from); index++) {
         core_str_t key = json_key_at(from, index);
         const diff_pair one = {.before = json_obj_get(context->before, key), .after = json_obj_get(context->after, key)};
-        const char *form = "The button \"~a\" sends ~k ~n now, before ~w.";
+        const char *form = "~b sends ~k ~n now, before ~w.";
         if ((gone && one.after != NULL) || diff_same(work, &one)) continue;
-        if (one.before == NULL) form = "The button \"~a\" sends ~k ~n now, before not at all.";
-        if (one.after == NULL) form = "The button \"~a\" no longer sends ~k, before ~w.";
+        if (one.before == NULL) form = "~b sends ~k ~n now, before not at all.";
+        if (one.after == NULL) form = "~b no longer sends ~k, before ~w.";
         diff_say(work, form, &(diff_said){.now = deed_sent(work, one.after), .was = deed_sent(work, one.before), .key = diff_spaced(work, key)});
     }
 }
@@ -66,7 +66,7 @@ static void deed_action(diff_work *work, const diff_pair *part) {
     const diff_pair action = diff_member(part, "action");
     const diff_pair event = diff_member(&action, "event");
     const diff_pair context = diff_member(&event, "context");
-    const char *form = "The button \"~a\" ~n now, before: ~w.";
+    const char *form = "~b ~n now, before: ~w.";
     uint32_t before = work->found->count;
     if (diff_same(work, &action)) return;
     diff_said said = {.now = action.after == NULL ? (core_str_t){0} : diff_deed_words(work, part->after),
@@ -74,11 +74,11 @@ static void deed_action(diff_work *work, const diff_pair *part) {
     if (core_str_eq(said.now, said.was)) {
         deed_context(work, &context, false);
         deed_context(work, &context, true);
-        if (work->found->count == before) diff_say(work, "What the button \"~a\" does changed.", &said);
+        if (work->found->count == before) diff_say(work, "What ~b does changed.", &said);
         return;
     }
-    if (action.before == NULL) form = "The button \"~a\" is new: it ~n.";
-    if (action.after == NULL) form = "The button \"~a\" is no longer there (it ~w).";
+    if (action.before == NULL) form = "~b is new: it ~n.";
+    if (action.after == NULL) form = "~b is no longer there (it ~w).";
     diff_say(work, form, &said);
 }
 
@@ -103,8 +103,11 @@ static diff_labels deed_labels(diff_work *work, const diff_deed_place *place, co
 }
 
 static void deed_about(diff_work *work, const diff_labels *labels, const diff_pair *part) {
-    work->about = part->after == NULL ? labels->before.words : labels->after.words;
-    if (work->about.len == 0) work->about = diff_spaced(work, diff_text(part->after == NULL ? part->before : part->after, "id"));
+    bool gone = part->after == NULL;
+    const json_value_t *stands = gone ? part->before : part->after;
+    work->about = gone ? labels->before.words : labels->after.words;
+    work->small = diff_text(stands, "id");
+    work->noun = diff_noun(gone ? &work->rooms->before : &work->rooms->after, stands);
 }
 
 static void deed_told(diff_work *work, const diff_deed_place *place, const diff_pair *part) {
@@ -118,6 +121,7 @@ static void deed_told(diff_work *work, const diff_deed_place *place, const diff_
     if (!place->borrowed && !fresh) diff_conditions(work, part);
     if (both) diff_called_inside(work, place);
     work->about = (core_str_t){0};
+    work->small = (core_str_t){0};
 }
 
 void diff_deed(diff_work *work, const diff_deed_place *place, const diff_pair *part) {

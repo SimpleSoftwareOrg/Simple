@@ -73,11 +73,11 @@ static void t_a_button_is_named_by_its_words(ctest_t *test) {
     CHECK_EQ_STR(test, screendiff_kit_member(&named, ",'@accessibility':{'label':'Way out'}}",
                                              ",'@accessibility':{'label':'Way out'},'juiShown':{'@path':'x'}}"),
                  "\n- \"Way out\" is shown only when \"x\" is yes now.");
-    CHECK_EQ_STR(test, screendiff_kit_member(&named, "}", ",'juiShown':{'@path':'x'}}"), "\n- \"go on\" is shown only when \"x\" is yes now.");
+    CHECK_EQ_STR(test, screendiff_kit_member(&named, "}", ",'juiShown':{'@path':'x'}}"), "\n- A button is shown only when \"x\" is yes now. (go_on)");
     CHECK(test, screendiff_kit_told(false, gone, "{'document':[{'id':'go_on','component':'Button','child':'row','action':{'event':{'name':'_back'}}},"
                                                  "{'id':'row','children':['words','open']},{'id':'words','text':{'@path':'x'}},"
                                                  "{'id':'open','text':'Open'}]}") != NULL);
-    CHECK(test, core_str_eq(screendiff_words(&screendiff_kit_found, 0), core_str_from_cstr("The button \"go on\" is new: it goes back.")));
+    CHECK(test, core_str_eq(screendiff_words(&screendiff_kit_found, 0), core_str_from_cstr("A button is new: it goes back.")));
 }
 
 static void t_a_phone_can_have_its_own_button(ctest_t *test) {

@@ -79,6 +79,7 @@ void diff_block(diff_work *work, const diff_pair *pair) {
                                    .told = "need any settings sources join document narrow pressed",
                                    .other = "Something changed that has no words here yet: ~k."};
     const diff_pair settings = diff_member(pair, "settings");
+    work->block = diff_text(pair->after, "title");
     if (pair->before == NULL) {
         diff_say(work, "A new block, \"~n\".", &(diff_said){.now = diff_text(pair->after, "title")});
         diff_say(work, "It is for ~n.", &(diff_said){.now = diff_who(work, pair->after)});

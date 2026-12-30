@@ -41,3 +41,18 @@ diff_label diff_label_of(const diff_tree *tree, const json_value_t *part) {
     if (label.words.len == 0) label.words = diff_text(diff_get(part, "@accessibility"), "label");
     return label;
 }
+
+static const char *label_noun(const json_value_t *part) {
+    static const char *const nouns[][2] = {{"Text", "a text"}, {"Button", "a button"}, {"Icon", "a sign"}, {"Calendar", "a calendar"}};
+    core_str_t component = diff_text(part, "component");
+    for (uint32_t index = 0; index < sizeof nouns / sizeof nouns[0]; index++) {
+        if (core_str_eq(component, core_str_from_cstr(nouns[index][0]))) return nouns[index][1];
+    }
+    return NULL;
+}
+
+const char *diff_noun(const diff_tree *tree, const json_value_t *part) {
+    const char *noun = diff_get(part, "action") == NULL ? label_noun(part) : "a button";
+    for (uint32_t index = 0; noun == NULL && index < tree->count; index++) noun = label_noun(label_part(tree, index));
+    return noun == NULL ? "a part" : noun;
+}
