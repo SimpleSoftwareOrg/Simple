@@ -88,23 +88,28 @@ static uint32_t collect(const cwm_input *input, uint32_t entry, moved_count *hel
     return taken;
 }
 
-void cwm_moved(const cwm_input *input, cwm_expect *expect) {
-    static moved_count held[COUNTS_SHOWN];
-    static cwm_expect block;
+static void put_moved_lines(const cwm_input *input, cwm_expect *block, const moved_count *held, uint32_t taken) {
     uint32_t entry = input->answered->subject;
     bool voiding = input->answered->call.ticket.tool == MONEY_TOOL_VOID_CASH_ENTRY;
     const money_ledger_shared_record *record = &input->ledger->entries[entry - 1u];
     int64_t effect = record->direction == LEDGER_SHARED_OUT ? -(int64_t)record->amount_cents : (int64_t)record->amount_cents;
+    for (uint32_t index = 0; index < taken; index++) {
+        int64_t before = voiding ? held[index].now - effect : held[index].now + effect;
+        if (held[index].follows && before != held[index].now) moved_line(input, block, &held[index], before);
+    }
+}
+
+void cwm_moved(const cwm_input *input, cwm_expect *expect) {
+    static moved_count held[COUNTS_SHOWN];
+    static cwm_expect block;
+    uint32_t entry = input->answered->subject;
     bool more = false;
     uint32_t taken = 0;
     block.length = 0;
     expect->moved[0] = 0;
     if ((input->answered->flags & 2u) == 0u || input->answered->call.ticket.tool == MONEY_TOOL_RECORD_CASH_COUNT) return;
     taken = collect(input, entry, held, &more);
-    for (uint32_t index = 0; index < taken; index++) {
-        int64_t before = voiding ? held[index].now - effect : held[index].now + effect;
-        if (held[index].follows && before != held[index].now) moved_line(input, &block, &held[index], before);
-    }
+    put_moved_lines(input, &block, held, taken);
     if (more) cwm_append(&block, "Other counts after it may have changed too; see list_cash_counts.\n");
     memcpy(expect->moved, block.text, block.length);
     expect->moved[block.length] = 0;

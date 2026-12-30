@@ -162,15 +162,7 @@ static void put_totals(model_text *text, const model_world *world, const list_fi
     view_list_model_put(text, ".\n");
 }
 
-static void put_header(model_text *text, const list_filter *filter, uint32_t matched) {
-    static const char *const ones[] = {"", "unpaid invoice", "paid invoice", "file", "invoice with problems"};
-    static const char *const manys[] = {"", "unpaid invoices", "paid invoices", "files", "invoices with problems"};
-    if (matched == 0) {
-        view_list_model_put(text, "No ");
-        view_list_model_put(text, manys[filter->status]);
-    } else {
-        model_put_count(text, matched, ones[filter->status], manys[filter->status]);
-    }
+static void put_header_filters(model_text *text, const list_filter *filter) {
     if (filter->from_day != 0) {
         view_list_model_put(text, " from ");
         model_put_date(text, filter->from_day);
@@ -184,6 +176,18 @@ static void put_header(model_text *text, const list_filter *filter, uint32_t mat
         view_list_model_put_str(text, filter->supplier);
         view_list_model_put(text, "\"");
     }
+}
+
+static void put_header(model_text *text, const list_filter *filter, uint32_t matched) {
+    static const char *const ones[] = {"", "unpaid invoice", "paid invoice", "file", "invoice with problems"};
+    static const char *const manys[] = {"", "unpaid invoices", "paid invoices", "files", "invoices with problems"};
+    if (matched == 0) {
+        view_list_model_put(text, "No ");
+        view_list_model_put(text, manys[filter->status]);
+    } else {
+        model_put_count(text, matched, ones[filter->status], manys[filter->status]);
+    }
+    put_header_filters(text, filter);
     view_list_model_put(text, ".\n");
 }
 
