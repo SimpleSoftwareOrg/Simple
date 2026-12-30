@@ -154,7 +154,7 @@ static void see_order(walk_world *world, walk_way way) {
     sight = rootplan_sees(&world->plan, &order, world->now_ms);
     if (sight == ROOTPLAN_TRIES_IT) exchange(world, way);
     if (sight != ROOTPLAN_HAS_IT) return;
-    if (is_another) world->apps[world->last].ends = 0;
+    if (is_another) world->apps[world->serves].ends = 0;
     count(world);
 }
 
@@ -162,14 +162,18 @@ static void keep(walk_world *world) {
     if (world->plan.unwritten && !rootplan_keep(&world->plan, &world->disk.port) && !is_dead(world)) walk_blame(world, UNWRITTEN);
 }
 
+static void has_served(walk_world *world) {
+    if (world->last != world->serves) world->apps[world->serves].ends = world->order_ends[world->plan.answer.number];
+    walk_now_last(world, world->serves);
+}
+
 void walk_look(walk_world *world, walk_way way) {
+    const uint64_t steps = simfs_steps(&world->disk.files);
     rootplan_serves(&world->plan, world->now_ms);
     world->trying = WALK_NOBODY;
     if (walk_app_of(world->plan.answer.running) == world->last) world->before = WALK_NOBODY;
     see_order(world, way);
     if (!is_dead(world)) keep(world);
-    if (is_dead(world)) return;
-    walk_judge_told(world);
-    if (world->last != world->serves) world->apps[world->serves].ends = world->order_ends[world->plan.answer.number];
-    walk_now_last(world, world->serves);
+    if (!is_dead(world)) walk_judge_told(world);
+    if (!is_dead(world) || simfs_steps(&world->disk.files) >= steps + WALK_STEPS_PER_WRITE) has_served(world);
 }
