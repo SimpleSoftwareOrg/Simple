@@ -196,7 +196,7 @@ static ports_kfs_err_t kfs_replace(void *ctx, core_str_t name, const void *p, si
     err = run(loc.f, k_replace, &apply);
     if (apply) {
         if (!loc.found) simtab_insert(&loc.f->tab, loc.i, name);
-        simtab_set_data(&loc.f->tab, loc.i, 0, p, n);
+        simtab_set_data(&loc.f->tab, loc.i, (simtab_edit_t){0, p, n});
         loc.f->tab.ents[loc.i].mode = mode & MODE_MASK;
     }
     return err;
@@ -207,7 +207,7 @@ static void append_apply(const loc_t *loc, core_str_t name, const void *p, size_
         simtab_insert(&loc->f->tab, loc->i, name);
         loc->f->tab.ents[loc->i].mode = MODE_NEW;
     }
-    simtab_set_data(&loc->f->tab, loc->i, loc->f->tab.ents[loc->i].size, p, n);
+    simtab_set_data(&loc->f->tab, loc->i, (simtab_edit_t){loc->f->tab.ents[loc->i].size, p, n});
 }
 
 static ports_kfs_err_t torn_append(const loc_t *loc, core_str_t name, const void *p) {
@@ -310,7 +310,7 @@ static ports_kfs_err_t kfs_truncate(void *ctx, core_str_t name, uint64_t size) {
     if (!loc.found) return PORTS_KFS_E_NOT_FOUND;
     if (size > loc.f->tab.ents[loc.i].size) return PORTS_KFS_E_ARG;
     err = run(loc.f, k_append, &apply);
-    if (apply) simtab_set_data(&loc.f->tab, loc.i, (size_t)size, NULL, 0);
+    if (apply) simtab_set_data(&loc.f->tab, loc.i, (simtab_edit_t){(size_t)size, NULL, 0});
     return err;
 }
 

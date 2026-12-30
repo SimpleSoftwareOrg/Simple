@@ -9,3 +9,5 @@ c_library(
 )
 
 c_test(name = "simfs_tab_test", srcs = ["tests/simfs_tab_test.c"], deps = [":simfs_tab"])
+
+c_test(name = "simfs_tab_data_test", srcs = ["tests/simfs_tab_data_test.c"], deps = [":simfs_tab"])
