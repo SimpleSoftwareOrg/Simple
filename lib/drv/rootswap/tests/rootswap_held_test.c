@@ -5,7 +5,7 @@
 #include "lib/drv/root/tests/fixture.h"
 #include "lib/drv/rootswap/tests/swap_kit.h"
 
-enum { SOME_TURNS = 4, SECOND_MS = 1000, TICKS = 2000, LONG_LOG_BYTES = 150000, HELD_READS_MOST = 4096, KEPT_BYTES = 10 };
+enum { SOME_TURNS = 4, MINUTE_MS = 60000, TICKS = 2000, LONG_LOG_BYTES = 150000, HELD_READS_MOST = 4096, KEPT_BYTES = 10 };
 
 static bool is_kept_missing;
 
@@ -24,16 +24,17 @@ static bool serves(void) {
 static bool grows(void) {
     swap_kit.offered = false;
     for (uint32_t tick = 0; tick < TICKS; tick++) {
-        simclock_advance(&fx_clock, SECOND_MS);
+        simclock_advance(&fx_clock, MINUTE_MS);
         if (swap_kit_turns(1) != ROOT_GOING) return false;
     }
     swap_kit.offered = true;
-    return fx_data_size("events.raw") > LONG_LOG_BYTES;
+    return true;
 }
 
 static void t_a_long_file_is_not_read_while_requests_wait(ctest_t *test) {
     root_fx_reset();
     CHECK(test, serves() && grows());
+    CHECK(test, fx_data_size("events.raw") > LONG_LOG_BYTES);
     CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_GOING);
     CHECK(test, swap_kit.end == ROOTSWAP_SWITCHED && swap_kit_running() == 1);
     CHECK(test, swap_kit.read_at_begin > LONG_LOG_BYTES);

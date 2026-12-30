@@ -242,7 +242,8 @@ static void t_a_busy_program_is_exchanged_10_s_after_the_order(ctest_t *test) {
         simclock_advance(&fx_clock, SLOW_MS);
         CHECK_EQ_I64(test, swap_kit_turns(1), ROOT_GOING);
     }
-    CHECK(test, swap_kit.begun_ms - ordered >= ROOTSWAP_REQUESTS_MS && swap_kit.begun_ms - ordered < ROOTSWAP_REQUESTS_MS + SOME_TURNS * SLOW_MS);
+    CHECK(test, swap_kit.begun_ms - rootswap_one.ordered_ms >= ROOTSWAP_REQUESTS_MS);
+    CHECK(test, swap_kit.begun_ms - rootswap_one.ordered_ms < ROOTSWAP_REQUESTS_MS + SOME_TURNS * SLOW_MS);
     CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_GOING);
     CHECK(test, swap_kit.end == ROOTSWAP_SWITCHED && swap_kit_running() == 1);
 }
