@@ -24,7 +24,7 @@ typedef struct fuzz_extent {
 } fuzz_extent;
 
 __attribute__((warn_unused_result)) uint64_t view_list_fuzz_next(fuzz_random *random);
-__attribute__((warn_unused_result)) uint32_t fuzz_below(fuzz_random *random, uint32_t limit);
+__attribute__((warn_unused_result)) uint32_t view_list_fuzz_below(fuzz_random *random, uint32_t limit);
 __attribute__((warn_unused_result)) uint32_t fuzz_skewed(fuzz_random *random, uint32_t rare, uint32_t wide, uint32_t narrow);
 void fuzz_world_clear(const fuzz_extent *extent);
 __attribute__((warn_unused_result)) fuzz_extent fuzz_world_records(fuzz_random *random);

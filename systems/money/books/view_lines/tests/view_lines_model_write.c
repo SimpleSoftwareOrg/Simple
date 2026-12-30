@@ -145,6 +145,18 @@ static void account_refusal(const model_state *state, const books_answered *answ
     }
 }
 
+static void put_account_changed(const bankbook_book *book, const books_answered *answered) {
+    bool adding = answered->added != 0u;
+    view_lines_model_put(adding ? "Added account " : "Changed account ");
+    view_lines_model_u64(book->accounts[answered->account - 1u].account);
+    if (adding) {
+        view_lines_model_put(" ");
+        model_account_label(book, answered->account);
+    }
+    view_lines_model_put(".\n");
+    model_account_line(book, answered->account);
+}
+
 void model_set_account(const model_state *state, const books_answered *answered, const unsigned char *tail,
                        uint32_t tail_bytes) {
     const bankbook_book *book = state->book;
@@ -158,14 +170,7 @@ void model_set_account(const model_state *state, const books_answered *answered,
     } else if (!held) {
         view_lines_model_put(adding ? "Not added: the change could not be recorded.\n" : "Not changed: the change could not be recorded.\n");
     } else {
-        view_lines_model_put(adding ? "Added account " : "Changed account ");
-        view_lines_model_u64(book->accounts[answered->account - 1u].account);
-        if (adding) {
-            view_lines_model_put(" ");
-            model_account_label(book, answered->account);
-        }
-        view_lines_model_put(".\n");
-        model_account_line(book, answered->account);
+        put_account_changed(book, answered);
     }
 }
 
@@ -197,6 +202,28 @@ static void statement_refusal(const model_state *state, const books_answered *an
     else refused(state->book, &words);
 }
 
+static void put_statement_unchanged(const books_answered *answered, const books_bankbook_statement_set *held) {
+    if (answered->added != 0u) {
+        view_lines_model_put("Already recorded as statement ");
+        view_lines_model_u64(answered->subject);
+        view_lines_model_put(".\n");
+        return;
+    }
+    view_lines_model_put("Unchanged: statement ");
+    view_lines_model_u64(held->statement);
+    view_lines_model_put(" already has file ");
+    view_lines_model_u64(held->file);
+    view_lines_model_put(".\n");
+}
+
+static void put_statement_file(const books_bankbook_statement_set *held) {
+    view_lines_model_put("Attached file ");
+    view_lines_model_u64(held->file);
+    view_lines_model_put(" to statement ");
+    view_lines_model_u64(held->statement);
+    view_lines_model_put(".\n");
+}
+
 void model_statement(const model_state *state, const books_answered *answered) {
     const bankbook_book *book = state->book;
     bool in_book = statement_held(book, answered->subject);
@@ -205,22 +232,10 @@ void model_statement(const model_state *state, const books_answered *answered) {
         statement_refusal(state, answered);
     } else if (model_write_failed(state, answered)) {
         view_lines_model_put("Not recorded: the change could not be recorded.\n");
-    } else if (answered->outcome == BOOKS_OUTCOME_UNCHANGED && answered->added == 0u) {
-        view_lines_model_put("Unchanged: statement ");
-        view_lines_model_u64(held->statement);
-        view_lines_model_put(" already has file ");
-        view_lines_model_u64(held->file);
-        view_lines_model_put(".\n");
     } else if (answered->outcome == BOOKS_OUTCOME_UNCHANGED) {
-        view_lines_model_put("Already recorded as statement ");
-        view_lines_model_u64(answered->subject);
-        view_lines_model_put(".\n");
+        put_statement_unchanged(answered, held);
     } else if (answered->added == 0u) {
-        view_lines_model_put("Attached file ");
-        view_lines_model_u64(held->file);
-        view_lines_model_put(" to statement ");
-        view_lines_model_u64(held->statement);
-        view_lines_model_put(".\n");
+        put_statement_file(held);
     } else {
         recorded(book, held);
     }

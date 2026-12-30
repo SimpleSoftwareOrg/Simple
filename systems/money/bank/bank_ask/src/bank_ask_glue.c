@@ -50,11 +50,13 @@ const money_invoices_slice *bank_ask_read_invoices(const ev_view *view) {
 }
 
 const money_ledger_shared_ledger *bank_ask_read_ledger(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(money_ledger_shared_ledger));
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(money_ledger_shared_ledger));
 }
 
 const wallet_book *bank_ask_read_wallet(const ev_view *view) {
-    return ev_view_state(view, 3, sizeof(wallet_book));
+    enum { row = 3 };
+    return ev_view_state(view, row, sizeof(wallet_book));
 }
 
 unsigned char *bank_ask_emit_bank_answered_card(ev_out *out, const bank_answered_card *event, uint32_t tail_bytes) {

@@ -81,7 +81,7 @@ void model_put_local_time(model_line *line, int64_t utc) {
     ask_cash_model_put(line, clock);
 }
 
-const model_pick *model_value(const model_run *run, uint8_t key) {
+const model_pick *ask_cash_model_value(const model_run *run, uint8_t key) {
     return run->call->values[key];
 }
 
@@ -129,7 +129,7 @@ bool model_text_fits(const char *text, size_t low, size_t high) {
 }
 
 bool model_flag(model_run *run, uint8_t key, bool fallback) {
-    const model_pick *pick = model_value(run, key);
+    const model_pick *pick = ask_cash_model_value(run, key);
     static model_line line;
     if (pick->shape == MODEL_GOOD) return pick->number != 0;
     if (pick->shape == MODEL_ABSENT) return fallback;
@@ -141,7 +141,7 @@ bool model_flag(model_run *run, uint8_t key, bool fallback) {
 }
 
 int32_t model_write_night(model_run *run, const char *missing, bool *given) {
-    const model_pick *pick = model_value(run, KEY_DATE);
+    const model_pick *pick = ask_cash_model_value(run, KEY_DATE);
     *given = pick->shape == MODEL_GOOD;
     if (pick->shape == MODEL_ABSENT && missing != NULL) ask_cash_model_fail(run, missing);
     if (pick->shape == MODEL_WRONG) ask_cash_model_fail(run, run->late.bytes);
@@ -160,7 +160,7 @@ static uint8_t word_set(uint8_t key) {
 }
 
 bool model_word(model_run *run, uint8_t key, uint8_t *value) {
-    const model_pick *pick = model_value(run, key);
+    const model_pick *pick = ask_cash_model_value(run, key);
     uint8_t set = word_set(key);
     if (pick->shape == MODEL_ABSENT) return false;
     for (uint8_t index = 1; pick->shape == MODEL_GOOD && index < 11u && words[set][index] != NULL; index++) {
@@ -182,7 +182,7 @@ const char *model_kind_name(uint8_t kind) {
 }
 
 static void listing_night(model_run *run, uint8_t key, const char *missing, int32_t *night) {
-    const model_pick *pick = model_value(run, key);
+    const model_pick *pick = ask_cash_model_value(run, key);
     static model_line line;
     if (pick->shape == MODEL_GOOD) *night = testfit_signed_i32(pick->number);
     if (pick->shape == MODEL_ABSENT && missing != NULL) ask_cash_model_fail(run, missing);
@@ -222,7 +222,7 @@ static void range(model_run *run, int32_t span, bool required, money_answered_ca
 }
 
 static void offset(model_run *run, int64_t most, money_answered_cash_books *answered) {
-    const model_pick *pick = model_value(run, KEY_OFFSET);
+    const model_pick *pick = ask_cash_model_value(run, KEY_OFFSET);
     static model_line line;
     if (pick->shape == MODEL_ABSENT) return;
     if (pick->shape == MODEL_GOOD && pick->number >= 0 && pick->number <= most) {
@@ -257,7 +257,7 @@ static void books(model_run *run) {
     if (run->call->unknown) ask_cash_model_fail(run, "unknown argument: x.");
     if (tool == MONEY_TOOL_GET_CASH_BALANCE) {
         listing_night(run, KEY_DATE, NULL, &answered.night);
-        answered.night_given = model_value(run, KEY_DATE)->shape == MODEL_GOOD ? 1u : 0u;
+        answered.night_given = ask_cash_model_value(run, KEY_DATE)->shape == MODEL_GOOD ? 1u : 0u;
     } else {
         ranged(run, tool, &answered);
     }

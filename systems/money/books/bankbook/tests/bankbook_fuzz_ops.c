@@ -149,7 +149,7 @@ void fuzz_void(model_book *model, const fuzz_op *step) {
 }
 
 void fuzz_same_counts(const model_book *model) {
-    const bankbook_book *book = bench_book();
+    const bankbook_book *book = bankbook_bench_book();
     bankbook_fuzz_require(book->n_accounts == model->n_accounts && book->n_statements == model->n_statements);
     bankbook_fuzz_require(book->n_lines == model->n_lines && book->n_rejected == model->n_rejected);
     bankbook_fuzz_require(book->pool_used == model->pool_used && book->n_closed == model->n_closed);

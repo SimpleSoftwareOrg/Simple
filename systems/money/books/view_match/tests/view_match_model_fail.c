@@ -5,8 +5,15 @@
 
 static const char usable_words[] = " cannot take money (voided, not read, a proforma, no euro amount, or a cancelled request)";
 
-void model_failure_of(const model_state *state, const books_answered *answered, model_failure *failure) {
+static void fill_failure_held(const model_state *state, const books_answered *answered, model_failure *failure) {
     const recon_match *held = recon_match_of(state->matches, answered->match);
+    if (held == NULL) return;
+    failure->held = held->n_members;
+    if (failure->match_day == 0) failure->match_day = held->month_day;
+    if (answered->call.ticket.tool == 8u && failure->kind == PLANNER_FAIL_REJECTED) failure->day = held->month_day;
+}
+
+void model_failure_of(const model_state *state, const books_answered *answered, model_failure *failure) {
     memset(failure, 0, sizeof *failure);
     failure->kind = answered->refusal;
     failure->reject = core_at_most_u8(answered->reopens, UINT8_MAX);
@@ -20,10 +27,7 @@ void model_failure_of(const model_state *state, const books_answered *answered, 
     failure->money = answered->money_cents;
     failure->explained = answered->explained_cents;
     failure->open = answered->amount_cents;
-    if (held == NULL) return;
-    failure->held = held->n_members;
-    if (failure->match_day == 0) failure->match_day = held->month_day;
-    if (answered->call.ticket.tool == 8u && failure->kind == PLANNER_FAIL_REJECTED) failure->day = held->month_day;
+    fill_failure_held(state, answered, failure);
 }
 
 static void member_words(const model_failure *failure) {
@@ -87,38 +91,43 @@ static const char *fixed_words(uint8_t reason) {
     }
 }
 
+static void put_match_note(uint32_t match, const char *suffix) {
+    match_model_put("match ");
+    match_model_u64(match);
+    match_model_put(suffix);
+}
+
 static bool matched_words(const model_failure *failure) {
-    switch (failure->reject) {
-    case BOOKS_RECON_REJECT_UNKNOWN:
-        match_model_put("match ");
-        match_model_u64(failure->match);
-        if (failure->member_kind != 0u) {
-            match_model_put(" or ");
-            member_words(failure);
-        }
+    if (failure->reject == BOOKS_RECON_REJECT_UNKNOWN) {
+        put_match_note(failure->match, failure->member_kind != 0u ? " or " : " is not known");
+        if (failure->member_kind == 0u) return true;
+        member_words(failure);
         match_model_put(" is not known");
-        return true;
-    case BOOKS_RECON_REJECT_DISSOLVED: match_model_put("match "); match_model_u64(failure->match); match_model_put(" is dissolved"); return true;
-    case BOOKS_RECON_REJECT_MATCH_FULL: match_model_put("match "); match_model_u64(failure->match); match_model_put(" already holds 32 items"); return true;
-    case BOOKS_RECON_REJECT_CLOSED: closed_words(failure->day); return true;
-    case BOOKS_RECON_REJECT_SPAN: span_words(failure); return true;
-    default: return false;
-    }
+    } else if (failure->reject == BOOKS_RECON_REJECT_DISSOLVED) {
+        put_match_note(failure->match, " is dissolved");
+    } else if (failure->reject == BOOKS_RECON_REJECT_MATCH_FULL) {
+        put_match_note(failure->match, " already holds 32 items");
+    } else if (failure->reject == BOOKS_RECON_REJECT_CLOSED) closed_words(failure->day);
+    else if (failure->reject == BOOKS_RECON_REJECT_SPAN) span_words(failure);
+    else return false;
+    return true;
+}
+
+static void put_member_twice(const model_failure *failure) {
+    member_words(failure);
+    match_model_put(" is already in match ");
+    match_model_u64(failure->match);
 }
 
 static bool item_words(const model_failure *failure) {
     if (failure->member_kind == 0u) return false;
-    switch (failure->reject) {
-    case BOOKS_RECON_REJECT_TWICE:
+    if (failure->reject == BOOKS_RECON_REJECT_TWICE) put_member_twice(failure);
+    else if (failure->reject == BOOKS_RECON_REJECT_OVER) over_words(failure);
+    else if (failure->reject == BOOKS_RECON_REJECT_NOT_USABLE || failure->reject == BOOKS_RECON_REJECT_SIGN) {
         member_words(failure);
-        match_model_put(" is already in match ");
-        match_model_u64(failure->match);
-        return true;
-    case BOOKS_RECON_REJECT_OVER: over_words(failure); return true;
-    case BOOKS_RECON_REJECT_NOT_USABLE: member_words(failure); match_model_put(usable_words); return true;
-    case BOOKS_RECON_REJECT_SIGN: member_words(failure); match_model_put(" has the wrong sign for this match"); return true;
-    default: return false;
-    }
+        match_model_put(failure->reject == BOOKS_RECON_REJECT_NOT_USABLE ? usable_words : " has the wrong sign for this match");
+    } else return false;
+    return true;
 }
 
 static void rejected_words(const model_failure *failure) {
@@ -143,17 +152,39 @@ static const char *after_of(const model_failure *failure) {
     }
 }
 
+static const char *needs_suffix(uint8_t kind) {
+    if (kind == PLANNER_FAIL_NIGHT) return " needs night";
+    if (kind == PLANNER_FAIL_PAYEE) return " needs payee";
+    if (kind == PLANNER_FAIL_NOTE) return " needs note";
+    if (kind == PLANNER_FAIL_NOTHING_TO_BALANCE) return " has nothing to balance";
+    return NULL;
+}
+
 static bool plan_words(const model_failure *failure) {
-    switch (failure->kind) {
-    case PLANNER_FAIL_CLOSED: closed_words(failure->day); return true;
-    case PLANNER_FAIL_SPAN: span_words(failure); return true;
-    case PLANNER_FAIL_UNBALANCED: unbalanced_words(failure); return true;
-    case PLANNER_FAIL_NIGHT: needs_words(failure, " needs night"); return true;
-    case PLANNER_FAIL_PAYEE: needs_words(failure, " needs payee"); return true;
-    case PLANNER_FAIL_NOTE: needs_words(failure, " needs note"); return true;
-    case PLANNER_FAIL_NOTHING_TO_BALANCE: needs_words(failure, " has nothing to balance"); return true;
-    default: return false;
-    }
+    const char *suffix = needs_suffix(failure->kind);
+    if (suffix != NULL) needs_words(failure, suffix);
+    else if (failure->kind == PLANNER_FAIL_CLOSED) closed_words(failure->day);
+    else if (failure->kind == PLANNER_FAIL_SPAN) span_words(failure);
+    else if (failure->kind == PLANNER_FAIL_UNBALANCED) unbalanced_words(failure);
+    else return false;
+    return true;
+}
+
+static void put_incomplete_words(const model_failure *failure) {
+    match_model_put("match ");
+    match_model_u64(failure->match);
+    match_model_put(" holds ");
+    match_model_u64(failure->held);
+    match_model_put(" of ");
+    match_model_u64(failure->members);
+    match_model_put(" members and does not balance; dissolve it with unmatch and match again");
+}
+
+static void put_held_words(const model_failure *failure) {
+    member_words(failure);
+    match_model_put(" is already matched (match ");
+    match_model_u64(failure->match);
+    match_model_put(")");
 }
 
 void model_failure_words(const model_failure *failure) {
@@ -163,26 +194,11 @@ void model_failure_words(const model_failure *failure) {
         match_model_put(after);
     } else if (plan_words(failure)) {
         return;
-    } else if (failure->kind == PLANNER_FAIL_HELD) {
-        member_words(failure);
-        match_model_put(" is already matched (match ");
-        match_model_u64(failure->match);
-        match_model_put(")");
-    } else if (failure->kind == PLANNER_FAIL_OVER) {
-        over_words(failure);
-    } else if (failure->kind == PLANNER_FAIL_REJECTED) {
-        rejected_words(failure);
-    } else if (failure->kind == PLANNER_FAIL_INCOMPLETE) {
-        match_model_put("match ");
-        match_model_u64(failure->match);
-        match_model_put(" holds ");
-        match_model_u64(failure->held);
-        match_model_put(" of ");
-        match_model_u64(failure->members);
-        match_model_put(" members and does not balance; dissolve it with unmatch and match again");
-    } else {
-        match_model_put("the change could not be recorded");
-    }
+    } else if (failure->kind == PLANNER_FAIL_HELD) put_held_words(failure);
+    else if (failure->kind == PLANNER_FAIL_OVER) over_words(failure);
+    else if (failure->kind == PLANNER_FAIL_REJECTED) rejected_words(failure);
+    else if (failure->kind == PLANNER_FAIL_INCOMPLETE) put_incomplete_words(failure);
+    else match_model_put("the change could not be recorded");
 }
 
 void match_model_refusal(const model_failure *failure) {

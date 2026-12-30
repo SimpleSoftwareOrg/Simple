@@ -37,7 +37,7 @@ static void t_the_module_folds_the_four_ledger_facts_in_order(ctest_t *test) {
 }
 
 static void t_the_bench_plans_it_as_a_system_scope_instance(ctest_t *test) {
-    CHECK(test, ledger_bench_open());
+    CHECK(test, ledger_shared_bench_open());
     CHECK(test, ledger_bench_ledger() != NULL);
 }
 

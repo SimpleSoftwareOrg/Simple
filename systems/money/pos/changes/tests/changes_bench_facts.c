@@ -116,7 +116,7 @@ bool bench_inv_is(uint32_t key, const char *inv) {
 }
 
 bool bench_category_named(uint32_t group, const char *name) {
-    const items_category_info *info = bench_category(group);
+    const items_category_info *info = changes_bench_category(group);
     return info->group != UINT32_MAX && changes_bench_is(info->name, name);
 }
 

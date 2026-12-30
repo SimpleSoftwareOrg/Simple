@@ -92,7 +92,7 @@ static void t_the_module_folds_its_slice_and_reads_monthend(ctest_t *test) {
 
 static void t_an_empty_slice_holds_nothing(ctest_t *test) {
     const books_fiscal_device_set *found[FISCAL_DEVICES_CAP];
-    fiscal_key key = bench_key(1, BOOKS_REPORT_VAT, november(), BOOKS_REPORT_PRINTED);
+    fiscal_key key = fiscal_bench_key(1, BOOKS_REPORT_VAT, november(), BOOKS_REPORT_PRINTED);
     memset(&empty, 0, sizeof empty);
     CHECK(test, fiscal_device(&empty, 1) == NULL);
     CHECK_EQ_U64(test, fiscal_devices(&empty, found, FISCAL_DEVICES_CAP), 0);
@@ -104,7 +104,7 @@ static void t_an_empty_slice_holds_nothing(ctest_t *test) {
 
 static void t_null_inputs_give_nothing(ctest_t *test) {
     const books_fiscal_device_set *found[1];
-    fiscal_key key = bench_key(1, BOOKS_REPORT_VAT, november(), BOOKS_REPORT_PRINTED);
+    fiscal_key key = fiscal_bench_key(1, BOOKS_REPORT_VAT, november(), BOOKS_REPORT_PRINTED);
     CHECK(test, fiscal_device(NULL, 1) == NULL);
     CHECK_EQ_U64(test, fiscal_devices(NULL, found, 1), 0);
     CHECK_EQ_U64(test, fiscal_devices(&empty, NULL, 1), 0);

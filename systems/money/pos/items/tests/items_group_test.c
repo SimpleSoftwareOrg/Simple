@@ -67,7 +67,7 @@ static void t_item_group_put_binds_and_is_ignored_once_listed(ctest_t *test) {
 }
 
 static void t_item_and_group_puts_refuse_local_ids(ctest_t *test) {
-    pos_put_item put = bench_item(60, 60, 300, POS_GROUP_LOCAL + 1u);
+    pos_put_item put = items_bench_item(60, 60, 300, POS_GROUP_LOCAL + 1u);
     CHECK(test, items_bench_open_menu());
     CHECK_EQ_I64(test, bench_put_group(POS_GROUP_LOCAL + 1u, "Ядки"), EVTEST_OK);
     check_refused(test, POS_REJECT_BAD_COMMAND, POS_GROUP_LOCAL + 1u);

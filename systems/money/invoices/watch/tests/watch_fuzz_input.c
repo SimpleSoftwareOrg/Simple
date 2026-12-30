@@ -180,14 +180,17 @@ static void place_raises(fuzz_reader *input) {
     if (watch_fuzz_byte(input) % 8u == 0u) raises->n_pending_full = UINT32_MAX - watch_fuzz_byte(input) % 2u;
 }
 
+static void place_world_part(fuzz_reader *input, uint8_t choice) {
+    if (choice == 0u) place_number(input);
+    else if (choice == 1u) place_counts(input);
+    else if (choice == 2u) place_books(input);
+    else if (choice == 3u) place_raises(input);
+    else place_full_pending(input);
+}
+
 void fuzz_place(fuzz_reader *input, int64_t time_us) {
-    switch (watch_fuzz_byte(input) % 8u) {
-    case 0: place_number(input); break;
-    case 1: place_counts(input); break;
-    case 2: place_books(input); break;
-    case 3: place_raises(input); break;
-    case 4: place_full_pending(input); break;
-    case 5: place_record(input, time_us); break;
-    default: place_overdue(input, time_us); break;
-    }
+    uint8_t choice = watch_fuzz_byte(input) % 8u;
+    if (choice < 5u) place_world_part(input, choice);
+    else if (choice == 5u) place_record(input, time_us);
+    else place_overdue(input, time_us);
 }

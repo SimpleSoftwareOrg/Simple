@@ -99,6 +99,17 @@ static size_t put_code(char *target, size_t capacity, const char *code) {
     return length;
 }
 
+static void fill_reading_codes(invoices_reading_set *made, const vfb_reading *reading, const char *const *parts) {
+    made->supplier_len = testfit_u16(strlen(parts[0]));
+    made->number_len = testfit_u16(strlen(parts[1]));
+    made->vat_no_len = testfit_u16(strlen(parts[2]));
+    made->note_len = testfit_u16(strlen(parts[3]));
+    made->eik_len = testfit_u8(put_code(made->eik, sizeof made->eik, reading->eik));
+    made->bic_len = testfit_u8(put_code(made->bic, sizeof made->bic, reading->bic));
+    made->iban_len = testfit_u8(put_code(made->iban, sizeof made->iban, reading->iban));
+    memcpy(made->confidence, reading->confidence, sizeof made->confidence);
+}
+
 bool vfb_read(const vfb_reading *reading) {
     invoices_reading_set made = {.invoice = reading->invoice, .issued_day = reading->issued_day, .tax_day = reading->tax_day,
                                  .due_day = reading->due_day, .net_cents = reading->net_cents, .vat_cents = reading->vat_cents,
@@ -112,14 +123,7 @@ bool vfb_read(const vfb_reading *reading) {
                                  reading->vat_no == NULL ? "" : reading->vat_no, reading->note == NULL ? "" : reading->note, NULL};
     (void)snprintf(supplier, sizeof supplier, "Supplier %u", (unsigned)reading->invoice);
     (void)snprintf(number, sizeof number, "N%u", (unsigned)reading->invoice);
-    made.supplier_len = testfit_u16(strlen(parts[0]));
-    made.number_len = testfit_u16(strlen(parts[1]));
-    made.vat_no_len = testfit_u16(strlen(parts[2]));
-    made.note_len = testfit_u16(strlen(parts[3]));
-    made.eik_len = testfit_u8(put_code(made.eik, sizeof made.eik, reading->eik));
-    made.bic_len = testfit_u8(put_code(made.bic, sizeof made.bic, reading->bic));
-    made.iban_len = testfit_u8(put_code(made.iban, sizeof made.iban, reading->iban));
-    memcpy(made.confidence, reading->confidence, sizeof made.confidence);
+    fill_reading_codes(&made, reading, parts);
     return fold_parts(INVOICES_READING_SET, &made, sizeof made, parts);
 }
 

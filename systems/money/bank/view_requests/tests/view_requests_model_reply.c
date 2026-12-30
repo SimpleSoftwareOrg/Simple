@@ -86,12 +86,7 @@ static const char *link_words(uint8_t reason) {
     }
 }
 
-static void invoice_lines(const rqm_state *state, const bank_answered_requests *answered) {
-    int64_t sum = 0;
-    if (answered->invoice_count == 0u) return;
-    for (uint32_t index = 0; index < answered->invoice_count; index++) {
-        sum = view_card_model_add(sum, money_invoices_gross_cents(state->invoices, answered->invoices[index]));
-    }
+static void put_invoice_ids(const bank_answered_requests *answered, int64_t sum) {
     view_card_model_put("Invoices: ");
     for (uint32_t index = 0; index < answered->invoice_count; index++) {
         if (index > 0u) view_card_model_put(", ");
@@ -100,6 +95,15 @@ static void invoice_lines(const rqm_state *state, const bank_answered_requests *
     view_card_model_put(" (together ");
     view_card_model_eur(sum);
     view_card_model_put(").\n");
+}
+
+static void invoice_lines(const rqm_state *state, const bank_answered_requests *answered) {
+    int64_t sum = 0;
+    if (answered->invoice_count == 0u) return;
+    for (uint32_t index = 0; index < answered->invoice_count; index++) {
+        sum = view_card_model_add(sum, money_invoices_gross_cents(state->invoices, answered->invoices[index]));
+    }
+    put_invoice_ids(answered, sum);
     if (sum == answered->amount_cents) return;
     view_card_model_put("Warning: the invoices add up to ");
     view_card_model_eur(sum);

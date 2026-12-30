@@ -140,7 +140,7 @@ static void t_a_stored_call_is_answered_with_its_prefix(ctest_t *test) {
     CHECK(test, bench_example());
     CHECK_EQ_I64(test, ask_money_bench_send(&call, "{}", 2, true), EVTEST_OK);
     CHECK_EQ_U64(test, ask_money_bench_outputs(), 1);
-    CHECK(test, bench_output_payload(0, &payload, &bytes));
+    CHECK(test, ask_money_bench_output_payload(0, &payload, &bytes));
     CHECK(test, payload != NULL && bytes == MONEY_ANSWERED_MONEY_BYTES + 29u);
     CHECK(test, memcmp(payload, &call, sizeof call) == 0);
     CHECK(test, memcmp(payload + MONEY_ANSWERED_MONEY_BYTES, "give either date or event_id.", 29) == 0);
