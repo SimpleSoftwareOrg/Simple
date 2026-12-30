@@ -67,7 +67,8 @@ static bool read_one(const pressfields_field *field, const pressfields_given *gi
     return found != FORM_FAULT;
 }
 
-__attribute__((noinline)) static bool read_member(const pressfields_field *field, const pressfields_given *given, core_buf_t *arguments, pressfields_work *work) {
+__attribute__((noinline)) static bool read_member(const pressfields_field *field, const pressfields_given *given, core_buf_t *arguments,
+                                                  pressfields_work *work) {
     core_buf_t trial;
     core_buf_t clean;
     json_writer_t writer;
