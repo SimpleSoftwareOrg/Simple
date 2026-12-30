@@ -66,26 +66,42 @@ static void moved_line(const cwm_input *input, cwm_expect *expect, const moved_c
     cwm_append(expect, "\n");
 }
 
+typedef struct collect_state {
+    int64_t night;
+    int64_t balance;
+    uint32_t taken;
+    bool seen;
+    bool more;
+} collect_state;
+
+static bool record_moved_count(const money_ledger_shared_ledger *ledger, uint32_t index, moved_count *held,
+                               collect_state *state) {
+    if (index >= LEDGER_SHARED_COUNTS_CAP || ledger->counts[index].night < state->night) return true;
+    if (state->taken == COUNTS_SHOWN) {
+        state->more = true;
+        return false;
+    }
+    held[state->taken] = (moved_count){.count = index + 1u,
+                                       .now = (int64_t)ledger->counts[index].counted_cents - state->balance,
+                                       .follows = state->seen};
+    state->taken++;
+    return true;
+}
+
 static uint32_t collect(const cwm_input *input, uint32_t entry, moved_count *held, bool *more) {
     const money_ledger_shared_ledger *ledger = input->ledger;
-    int64_t night = ledger->entries[entry - 1u].night;
-    int64_t balance = 0;
-    uint32_t taken = 0;
-    bool seen = false;
-    *more = false;
+    collect_state state = {.night = ledger->entries[entry - 1u].night};
     for (uint32_t slot = 0; slot < lines_used(ledger); slot++) {
         uint16_t line = ledger->order[slot];
-        uint32_t index = (uint32_t)(line - LEDGER_SHARED_ORDER_COUNT_BASE);
         if (line < LEDGER_SHARED_ORDER_COUNT_BASE) {
-            balance += signed_cents(&ledger->entries[line]);
-            if ((uint32_t)line + 1u == entry) seen = true;
-        } else if (index < LEDGER_SHARED_COUNTS_CAP && ledger->counts[index].night >= night) {
-            if (taken == COUNTS_SHOWN) { *more = true; break; }
-            held[taken] = (moved_count){.count = index + 1u, .now = (int64_t)ledger->counts[index].counted_cents - balance, .follows = seen};
-            taken++;
+            state.balance += signed_cents(&ledger->entries[line]);
+            if ((uint32_t)line + 1u == entry) state.seen = true;
+        } else if (!record_moved_count(ledger, (uint32_t)(line - LEDGER_SHARED_ORDER_COUNT_BASE), held, &state)) {
+            break;
         }
     }
-    return taken;
+    *more = state.more;
+    return state.taken;
 }
 
 static void put_moved_lines(const cwm_input *input, cwm_expect *block, const moved_count *held, uint32_t taken) {
