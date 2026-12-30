@@ -1,0 +1,5 @@
+[module."//apps/club/clubd/press_ask:press_ask"]
+callbacks = [
+    "ports_clock_ops_t.now_ms",
+    "ports_random_ops_t.fill",
+]

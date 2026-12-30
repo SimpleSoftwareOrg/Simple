@@ -1,0 +1,5 @@
+[module."//apps/club/clubd/press:press"]
+callbacks = [
+    "clubd_press_rules.is_marked_for",
+    "clubd_press_rules.is_on",
+]

@@ -1,0 +1,7 @@
+[module."//apps/club/clubd/press_ends:press_ends"]
+callbacks = [
+    "press_ends_from.is_off",
+    "press_ends_host.is_on",
+    "press_ends_host.rights",
+    "press_ends_host.state",
+]
