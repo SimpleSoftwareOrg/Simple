@@ -1,10 +1,13 @@
+#include <stdio.h>
 #include <string.h>
+#include <sys/stat.h>
 
 #include "apps/demo/file/demo_a_so_bytes.h"
 #include "apps/demo/file/demo_b_so_bytes.h"
 #include "apps/demo/file/demo_other_so_bytes.h"
 #include "apps/demo/host/tests/next_kit.h"
 #include "ctest/ctest.h"
+#include "lib/fmt/sha256/sha256.h"
 
 enum { LOOK = ROOTLOAD_LOOK_MS, KEEP = ROOTLOAD_KEEP_MS };
 
@@ -143,9 +146,9 @@ static void t_an_answer_that_cannot_be_written_stops_the_exchange(ctest_t *test)
 
 static bool begun_is(uint64_t offset) {
     const rootswap_port port = rootload_next_port(&next_kit);
-    rawfile_place place;
-    bool begun = port.begun(port.context, &place);
-    return begun == (offset > 0) && place.offset == offset && next_kit_answer()->begun.offset == offset;
+    evhost_left left = {.place = {.offset = 0}};
+    bool begun = port.begun(port.context, &left);
+    return begun == (offset > 0) && left.place.offset == offset && next_kit_answer()->begun.offset == offset;
 }
 
 static bool begun_with_b(void) {
@@ -159,6 +162,60 @@ static void t_the_place_stays_until_it_is_settled(ctest_t *test) {
     CHECK(test, next_kit_let_write(false) && !next_kit_settle(LOOK, NULL));
     CHECK(test, next_kit_let_write(true) && begun_is(next_kit_place.offset));
     CHECK(test, next_kit_settle(LOOK, NULL) && begun_is(0));
+}
+
+static bool begun_by(order_kit_file file) {
+    const rootswap_port port = rootload_next_port(&next_kit);
+    evhost_left left;
+    uint8_t digest[SHA256_BYTES];
+    return port.begun(port.context, &left) && sha256_of(file.bytes, file.size, digest) && memcmp(left.digest, digest, sizeof digest) == 0;
+}
+
+static void t_the_place_names_the_new_application(ctest_t *test) {
+    CHECK(test, begun_with_b() && begun_by(file_b(2)));
+    CHECK_EQ_STR(test, next_kit_start_again(), "started");
+    CHECK(test, begun_by(file_b(2)) && !begun_by(file_a(1)));
+}
+
+static void t_a_stop_is_not_counted_as_a_try(ctest_t *test) {
+    CHECK(test, exchanged_for_b() && next_kit_stop(3 * LOOK));
+    CHECK(test, answer_is(ROOTANSWER_SERVING, 2, 0) && next_kit_stop(3 * LOOK) && answer_is(ROOTANSWER_SERVING, 2, 0));
+}
+
+static void t_a_stop_in_an_exchange_keeps_the_place(ctest_t *test) {
+    CHECK(test, exchanged_for_b());
+    CHECK_EQ_STR(test, next_kit_start_again(), "started");
+    CHECK(test, order_kit_give(file_b(2)));
+    CHECK_EQ_I64(test, next_kit_look(LOOK), ROOTSWAP_FOUND);
+    CHECK(test, next_kit_begin(LOOK) && next_kit_stop(LOOK) && answer_is(ROOTANSWER_TRYING, 2, 1) && begun_is(next_kit_place.offset));
+}
+
+static void t_a_stop_takes_back_only_its_own_try(ctest_t *test) {
+    CHECK(test, exchanged_for_b());
+    CHECK_EQ_STR(test, next_kit_start_again(), "started");
+    CHECK(test, next_kit_stop(LOOK) && answer_is(ROOTANSWER_SERVING, 2, 1));
+}
+
+static bool starts_not_because(const char *text, size_t length, const char *sentence) {
+    return order_kit_put("application", text, length) && strstr(next_kit_start_again(), sentence) != NULL;
+}
+
+static void t_an_answer_file_that_is_not_whole_stops_the_start(ctest_t *test) {
+    static const char LONG[ROOTANSWER_TEXT_BYTES * 2] = "application 1\n";
+    static const char HALF[] = "application 1\nrunning none\nnumber 2\n";
+    CHECK(test, started_with_a());
+    CHECK(test, starts_not_because(HALF, sizeof HALF - 1u, "damaged") && starts_not_because("", 0, "damaged"));
+    CHECK(test, starts_not_because(LONG, sizeof LONG, "damaged"));
+}
+
+static void t_an_answer_file_that_cannot_be_read_stops_the_start(ctest_t *test) {
+    static char path[ROOTLOAD_SENTENCE_BYTES * 4];
+    CHECK(test, started_with_a());
+    (void)snprintf(path, sizeof path, "%s/application", order_kit_folder);
+    CHECK(test, chmod(path, 0) == 0);
+    CHECK_EQ_STR(test, next_kit_start_again(), "the file application in the data directory cannot be read");
+    CHECK(test, chmod(path, S_IRUSR | S_IWUSR) == 0);
+    CHECK_EQ_STR(test, next_kit_start_again(), "started");
 }
 
 static void t_the_ordered_one_runs_when_the_one_before_cannot(ctest_t *test) {
@@ -198,6 +255,12 @@ CTEST_SUITE("next",
             {"after_two_ends_the_order_is_refused", t_after_two_ends_the_order_is_refused},
             {"an_answer_that_cannot_be_written_stops_the_exchange", t_an_answer_that_cannot_be_written_stops_the_exchange},
             {"the_place_stays_until_it_is_settled", t_the_place_stays_until_it_is_settled},
+            {"the_place_names_the_new_application", t_the_place_names_the_new_application},
+            {"a_stop_is_not_counted_as_a_try", t_a_stop_is_not_counted_as_a_try},
+            {"a_stop_in_an_exchange_keeps_the_place", t_a_stop_in_an_exchange_keeps_the_place},
+            {"a_stop_takes_back_only_its_own_try", t_a_stop_takes_back_only_its_own_try},
+            {"an_answer_file_that_is_not_whole_stops_the_start", t_an_answer_file_that_is_not_whole_stops_the_start},
+            {"an_answer_file_that_cannot_be_read_stops_the_start", t_an_answer_file_that_cannot_be_read_stops_the_start},
             {"the_ordered_one_runs_when_the_one_before_cannot", t_the_ordered_one_runs_when_the_one_before_cannot},
             {"nothing_else_runs_when_the_order_names_the_one_before", t_nothing_else_runs_when_the_order_names_the_one_before},
             {"a_file_that_is_gone_gives_way_to_the_order", t_a_file_that_is_gone_gives_way_to_the_order})

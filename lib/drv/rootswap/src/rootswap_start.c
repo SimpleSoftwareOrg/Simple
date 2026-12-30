@@ -4,12 +4,9 @@
 #include "lib/drv/rootswap/src/rootswap_internal.h"
 
 static int32_t leave_begun(rootswap *swap) {
-    const rootswap_port *port = &swap->port;
     const root_crew crew = root_crew_of(&swap->running);
-    rawfile_place place;
-    if (!port->begun(port->context, &place)) return ROOT_GOING;
     root_hosting_prepare(&crew, swap->running.config->host);
-    return rootswap_put_back(swap, &place, NULL);
+    return rootswap_put_back(swap, NULL);
 }
 
 static int32_t start_running(rootswap *swap) {

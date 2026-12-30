@@ -4,8 +4,10 @@
 #include "lib/drv/rootanswer/rootanswer.h"
 
 static const char DIGEST[] = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff";
+static const char WRITER[] = "ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100";
 static const char WHOLE[] = "application 1\nrunning 00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff\n"
-                            "number 7\ntries 2\nbegun 4096 12 77\nstate refused\nsaid it holds no application\n";
+                            "number 7\ntries 2\nbegun 4096 12 77 "
+                            "ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100\nstate refused\nsaid it holds no application\n";
 
 static bool is_read(const char *text) {
     rootanswer answer;
@@ -30,6 +32,7 @@ static void t_what_is_written_is_read(ctest_t *test) {
     CHECK_EQ_U64(test, answer.begun.offset, 4096);
     CHECK_EQ_U64(test, answer.begun.group, 12);
     CHECK_EQ_U64(test, answer.begun.crc, 77);
+    CHECK_EQ_STR(test, answer.begun.digest, WRITER);
     CHECK_EQ_I64(test, answer.state, ROOTANSWER_REFUSED);
     CHECK_EQ_STR(test, answer.sentence, "it holds no application");
     CHECK_EQ_STR(test, written(&answer), WHOLE);
@@ -55,8 +58,12 @@ static void t_what_is_not_whole_is_not_read(ctest_t *test) {
         "application 1\nrunning none\nnumber 0\ntries 0\nstate none\nsaid \n",
         "application 1\nrunning none\nnumber 0\ntries 0\nbegun 4096\nstate none\nsaid \n",
         "application 1\nrunning none\nnumber 0\ntries 0\nbegun 4096 12\nstate none\nsaid \n",
-        "application 1\nrunning none\nnumber 0\ntries 0\nbegun 4096 12 4294967296\nstate none\nsaid \n",
-        "application 1\nrunning none\nnumber 0\ntries 0\nbegun 0 0 0\nstate none\nsaid \n"};
+        "application 1\nrunning none\nnumber 0\ntries 0\nbegun 4096 12 4294967296 "
+        "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff\nstate none\nsaid \n",
+        "application 1\nrunning none\nnumber 0\ntries 0\nbegun 0 0 0 "
+        "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff\nstate none\nsaid \n",
+        "application 1\nrunning none\nnumber 0\ntries 0\nbegun 4096 12 77\nstate none\nsaid \n",
+        "application 1\nrunning none\nnumber 0\ntries 0\nbegun 4096 12 77 0011\nstate none\nsaid \n"};
     for (size_t index = 0; index < sizeof broken / sizeof broken[0]; index++) CHECK(test, !is_read(broken[index]));
 }
 

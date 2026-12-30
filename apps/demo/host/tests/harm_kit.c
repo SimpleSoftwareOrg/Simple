@@ -1,0 +1,205 @@
+#include <fcntl.h>
+#include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/mman.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+#include "apps/demo/file/demo_a_so_bytes.h"
+#include "apps/demo/file/demo_more_so_bytes.h"
+#include "apps/demo/host/tests/harm_kit.h"
+#include "apps/demo/host/tests/life.h"
+#include "apps/demo/host/tests/order_kit.h"
+
+extern int usleep(unsigned int micros);
+
+enum { COUNTERS = 64, ASKED_MOST = 20000, PATH_BYTES = 2000, NOTE_BYTES = 1024 };
+enum { SPREAD = 1327217885, PAUSE_US = 1000, ANSWER_ONCE = 1, DECIMAL = 10 };
+
+typedef struct client_seen {
+    volatile bool over;
+    uint32_t asked;
+    uint32_t twice;
+    uint32_t sent[COUNTERS];
+    uint32_t acked[COUNTERS];
+} client_seen;
+
+static client_seen *seen;
+static pid_t client;
+static life_answer answer;
+static char problem[HARM_SHOWN];
+
+static uint32_t times(const char *text, const char *word) {
+    uint32_t found = 0;
+    for (const char *place = strstr(text, word); place != NULL; place = strstr(place + 1, word)) found++;
+    return found;
+}
+
+static void ask_once(void) {
+    uint32_t index = seen->asked % COUNTERS;
+    int32_t connection = life_send(life_counter("add", index + 1u));
+    if (connection < 0) {
+        (void)usleep(PAUSE_US);
+        return;
+    }
+    seen->asked++;
+    seen->sent[index]++;
+    if (life_answer_of(connection, &answer) && strstr(answer.text, "(changed by 1)") != NULL) seen->acked[index]++;
+    if (times(answer.text, "HTTP/1.1 ") > ANSWER_ONCE) seen->twice++;
+}
+
+static void ask_until_over(void) {
+    while (!seen->over && seen->asked < ASKED_MOST) ask_once();
+    _exit(0);
+}
+
+bool harm_client_begins(void) {
+    memset(seen, 0, sizeof *seen);
+    client = fork();
+    if (client == 0) ask_until_over();
+    return client > 0;
+}
+
+bool harm_client_ends(void) {
+    seen->over = true;
+    return waitpid(client, NULL, 0) == client;
+}
+
+static bool share_seen(void) {
+    static const client_seen nothing = {.over = false};
+    static char path[PATH_BYTES];
+    int32_t file;
+    void *shared;
+    (void)snprintf(path, sizeof path, "%s/seen", order_kit_folder);
+    if (!order_kit_put("seen", &nothing, sizeof nothing)) return false;
+    file = open(path, O_RDWR);
+    if (file < 0) return false;
+    shared = mmap(NULL, sizeof *seen, PROT_READ | PROT_WRITE, MAP_SHARED, file, 0);
+    (void)close(file);
+    if (shared == MAP_FAILED) return false;
+    seen = shared;
+    return true;
+}
+
+bool harm_lay(order_kit_file two) {
+    order_kit_file one = {.bytes = demo_a_so_bytes, .size = demo_a_so_bytes_len, .number = 1};
+    if (!order_kit_give(one) || !share_seen() || !life_start() || !life_serves()) return false;
+    if (!life_ask(life_hello, &answer) || life_stop() != 0) return false;
+    return life_save() && order_kit_give(two);
+}
+
+bool harm_lay_more(void) {
+    return harm_lay((order_kit_file){.bytes = demo_more_so_bytes, .size = demo_more_so_bytes_len, .number = 2});
+}
+
+static bool is_wrong(const char *what, uint32_t which) {
+    (void)snprintf(problem, sizeof problem, "%s %u", what, which);
+    return false;
+}
+
+static bool counter_is_right(uint32_t index) {
+    const char *value;
+    uint32_t total;
+    if (!life_ask(life_counter("show", index + 1u), &answer)) return is_wrong("no answer about counter", index);
+    value = strstr(answer.text, " is ");
+    if (value == NULL) return is_wrong("no total of counter", index);
+    total = (uint32_t)strtoul(value + strlen(" is "), NULL, DECIMAL);
+    if (total < seen->acked[index]) return is_wrong("a request is lost of counter", index);
+    return total <= seen->sent[index] || is_wrong("a request is taken twice of counter", index);
+}
+
+static bool all_requests_are_right(void) {
+    for (uint32_t index = 0; index < COUNTERS && index < seen->asked; index++) {
+        if (!counter_is_right(index)) return false;
+    }
+    return seen->twice == 0 || is_wrong("answered twice were requests", seen->twice);
+}
+
+static bool one_of_the_two_answers(void) {
+    if (!life_ask(life_hello, &answer)) return false;
+    return strstr(answer.text, "\"0.1.0\"") != NULL || strstr(answer.text, "\"0.2.0\"") != NULL;
+}
+
+static bool the_order_is_carried_out(void) {
+    if (strstr(life_words(), "the ordered one goes on") != NULL) return true;
+    return life_said("exchanged; requests waited");
+}
+
+static const char *answer_file(void) {
+    static char text[NOTE_BYTES];
+    static char path[PATH_BYTES];
+    size_t length = 0;
+    FILE *file;
+    (void)snprintf(path, sizeof path, "%s/data/application", order_kit_folder);
+    file = fopen(path, "rb");
+    if (file == NULL) return "";
+    length = fread(text, 1, sizeof text - 1u, file);
+    (void)fclose(file);
+    text[length] = '\0';
+    return text;
+}
+
+static bool stopped_in_the_exchange(void) {
+    return strstr(answer_file(), "\nbegun ") != NULL && strstr(answer_file(), "\nbegun none\n") == NULL;
+}
+
+static bool is_carried_out(bool wanted) {
+    if (!wanted) return true;
+    if (!the_order_is_carried_out()) return is_wrong("the order was not carried out in the end", 0);
+    return all_requests_are_right();
+}
+
+bool harm_holds(bool carried_out) {
+    bool put_back = stopped_in_the_exchange();
+    if (!life_start() || !life_serves()) return is_wrong("it did not start again", 0);
+    if (put_back && strstr(life_words(), "newer build") != NULL) return is_wrong("the old one found what the new one wrote", 0);
+    if (!one_of_the_two_answers()) return is_wrong("none of the two answers", 0);
+    if (!all_requests_are_right() || !is_carried_out(carried_out)) return false;
+    life_kill();
+    return true;
+}
+
+static bool is_stopped_well(const steps_order *order, const steps_seen *steps) {
+    if (order->harm != STEPS_STOP || !steps->harmed) return true;
+    if (!steps->by_itself || steps->code != 0) return is_wrong("a stop did not end it well", 0);
+    if (strstr(answer_file(), "\ntries 0\n") == NULL) return is_wrong("a stop was counted as a try", 0);
+    return strstr(answer_file(), "\nstate refused\n") == NULL || is_wrong("a stop refused the order", 0);
+}
+
+const char *harm_problem(void) {
+    return problem;
+}
+
+const char *harm_at(steps_order order, steps_seen *steps) {
+    bool strict = order.harm == STEPS_KILL || order.harm == STEPS_STOP;
+    int32_t process;
+    (void)snprintf(problem, sizeof problem, "right");
+    if (!life_restore()) return "the files before were not laid out";
+    process = life_start_traced();
+    if (process < 0 || !harm_client_begins()) return "it did not start";
+    *steps = steps_follow(process, order);
+    if (!steps->ended || !harm_client_ends()) return "it was not followed to its end";
+    return is_stopped_well(&order, steps) && harm_holds(strict) ? "right" : problem;
+}
+
+uint32_t harm_drawn(uint32_t seed, uint32_t most) {
+    return (seed * (uint32_t)SPREAD ^ seed << 7) % most + 1u;
+}
+
+const char *harm_over(harm_share share) {
+    static char told[HARM_SHOWN * 2];
+    steps_seen steps = {.harmed = true};
+    if (!harm_lay_more()) return "the files were not laid";
+    for (uint32_t point = share.first + 1u; steps.harmed && point < HARM_POINTS_MOST; point += share.shares) {
+        steps_order order = share.order;
+        const char *found;
+        order.harm_at = point;
+        if (order.harm != STEPS_STOP) order.runs_on_ms = order.runs_on_ms == 0 ? 0 : harm_drawn(point, order.runs_on_ms);
+        found = harm_at(order, &steps);
+        (void)snprintf(told, sizeof told, "step %u: %s", point, found);
+        if (strcmp(found, "right") != 0) return told;
+    }
+    return steps.calls >= share.least && !steps.harmed ? "right" : "too few steps or no end";
+}

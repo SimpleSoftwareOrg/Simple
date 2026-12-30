@@ -315,10 +315,11 @@ The resumed links bring along what the fold noted for each target, so the first 
 the open read the file up to the next record for this target, in pieces of `EVHOST_TURN_COST` (next section).
 
 **The way back.** A version that was opened this way writes records that the version before may not be able to read: `evhost_open` of an older version is
-`EVHOST_LINKS` while a record of a newer route waits. Keep `beside.reader.place` before the new version is opened. As long as nobody was answered,
-`evhost_put_back(&config, &place)` on the closed file puts everything behind that place into `<file>.cut` (`rawfile_set_aside`) and cuts the event file back, so
+`EVHOST_LINKS` while a record of a newer route waits. Keep `beside.reader.place` and the digest of the new version (`evhost_left`) before it is opened. As long as nobody was answered,
+`evhost_put_back(&config, &left)` on the closed file puts everything behind that place into `<file>.cut` (`rawfile_set_aside`) and cuts the event file back, so
 the version before finds the file as it left it. It reads only what stands behind the place. Whether somebody was answered only the caller knows.
-A second call does nothing. `EVHOST_PLACE`: the place is not in this file, nothing is cut. `EVHOST_UNSAVED`: the side file is full or cannot be written, nothing is cut.
+A second call does nothing. It cuts only what begins with a start of that version: an OPEN group, and behind it a group whose first record is the `rt.version` with that digest.
+Otherwise `EVHOST_STRANGER` and nothing is cut, because then somebody else wrote there and may have been answered. `EVHOST_PLACE`: the place is not in this file, nothing is cut. `EVHOST_UNSAVED`: the side file is full or cannot be written, nothing is cut.
 
 **What is checked.** For the fold: the serving host is open; same `files`, same name, same file value (`EVHOST_ARG`, `EVHOST_PLACE`);
 memory, tables, `head_rows` (`EVHOST_ARG`) and the states of every instance (`EVHOST_STATES`) do not meet those of the serving host.

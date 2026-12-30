@@ -30,6 +30,16 @@ static const char *word_after(const root_words *given, const char *flag) {
     return NULL;
 }
 
+static const char *load_answer(const root_words *given) {
+    const root_world *world = root_world_real();
+    const char *folder = word_after(given, "--dir");
+    ports_kfs_t data;
+    if (world == NULL) return "the program cannot reach its system";
+    if (folder == NULL) return NULL;
+    if (!world->open(world->context, ROOT_PLACE_DATA, folder, &data)) return "cannot open the data directory";
+    return rootload_answer_load(&next_one, &data);
+}
+
 int32_t rootload_main(const rootload_host *host, int32_t count, char **words) {
     const rootswap_port port = rootload_next_port(&next_one);
     const char *refusal;
@@ -39,8 +49,8 @@ int32_t rootload_main(const rootload_host *host, int32_t count, char **words) {
     next_one.place.folder = take_folder(&count, words);
     if (next_one.place.folder == NULL) return refuse(host->program, "--app-dir FOLDER is missing", ROOT_EXIT_USAGE);
     given = (root_words){.count = count, .words = words};
-    rootload_answer_load(&next_one, word_after(&given, "--dir"));
-    refusal = rootload_first(&next_one);
+    refusal = load_answer(&given);
+    if (refusal == NULL) refusal = rootload_first(&next_one);
     if (refusal != NULL) return refuse(host->program, refusal, ROOT_EXIT_FAILED);
     rootload_tell_loaded(host->program, &next_one.files[next_one.running]);
     return rootswap_main(&next_one.seats[next_one.running].config, &port, &given);

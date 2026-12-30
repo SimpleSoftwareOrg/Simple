@@ -1,5 +1,7 @@
 [module."//lib/drv/rootload:rootload"]
 callbacks = [
     "in_folder:step",
+    "ports_kfs_ops_t.read_all",
     "ports_kfs_ops_t.replace",
+    "root_world.open",
 ]

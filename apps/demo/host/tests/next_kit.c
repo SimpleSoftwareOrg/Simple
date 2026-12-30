@@ -28,13 +28,15 @@ bool next_kit_let_write(bool allowed) {
 }
 
 const char *next_kit_start_again(void) {
+    const rootswap_sight sight = sight_of(0);
+    const char *refusal;
     memset(&next_kit, 0, sizeof next_kit);
     next_kit.host = &host;
     next_kit.place = (rootload_place){.folder = order_kit_folder, .own_allowed = true};
     next_kit.used[0] = true;
     next_kit.used[1] = true;
-    rootload_answer_load(&next_kit, order_kit_folder);
-    const char *refusal = rootload_first(&next_kit);
+    refusal = rootload_answer_load(&next_kit, sight.data);
+    if (refusal == NULL) refusal = rootload_first(&next_kit);
     return refusal == NULL ? "started" : refusal;
 }
 
@@ -102,11 +104,21 @@ bool next_kit_runs(order_kit_file file) {
     return sha256_of(file.bytes, file.size, digest) && memcmp(running->order.digest, digest, sizeof digest) == 0;
 }
 
+bool next_kit_stop(uint64_t now_ms) {
+    const rootswap_port held = rootload_next_port(&next_kit);
+    const rootswap_port *port = &held;
+    const rootswap_sight sight = sight_of(now_ms);
+    return port->stopped(port->context, &sight);
+}
+
 const rootanswer *next_kit_answer(void) {
     static rootanswer answer;
     static char text[ROOTANSWER_TEXT_BYTES];
-    core_buf_t line;
-    if (!core_buf_init(&line, text, sizeof text)) return &answer;
-    if (!rootload_read_file(order_kit_folder, "application", &line) || !rootanswer_read(core_buf_str(&line), &answer)) memset(&answer, 0, sizeof answer);
+    const rootswap_sight sight = sight_of(0);
+    const ports_kfs_t *data = sight.data;
+    size_t length = 0;
+    memset(&answer, 0, sizeof answer);
+    if (data->ops->read_all(data->ctx, core_str_from_cstr("application"), text, sizeof text, &length) != PORTS_KFS_OK) return &answer;
+    if (!rootanswer_read((core_str_t){text, length}, &answer)) memset(&answer, 0, sizeof answer);
     return &answer;
 }

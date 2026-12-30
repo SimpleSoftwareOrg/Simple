@@ -45,6 +45,7 @@ typedef struct rootload_next {
     rootload_left left;
     rootload seen;
     rootanswer answer;
+    bool counted;
     bool unwritten;
     bool just_exchanged;
     uint64_t keep_ms;
@@ -61,14 +62,14 @@ __attribute__((warn_unused_result)) const char *rootload_name_of(const rootload_
 __attribute__((warn_unused_result)) bool rootload_leave(rootload_next *next);
 __attribute__((warn_unused_result)) const char *rootload_first(rootload_next *next);
 __attribute__((warn_unused_result)) bool rootload_instead(rootload_next *next);
-void rootload_answer_load(rootload_next *next, const char *data_folder);
+__attribute__((warn_unused_result)) const char *rootload_answer_load(rootload_next *next, const ports_kfs_t *data);
+__attribute__((warn_unused_result)) bool rootload_try_back(rootload_next *next, const ports_kfs_t *data);
 __attribute__((warn_unused_result)) bool rootload_answer_keep(rootload_next *next, const ports_kfs_t *data);
 void rootload_answered(rootload_next *next, rootanswer_state state, const char *sentence);
 __attribute__((warn_unused_result)) bool rootload_is_way_back(const rootload_next *next, const rootload *file);
 void rootload_tell_refusal(const char *program, core_str_t before, const char *sentence);
 void rootload_tell_loaded(const char *program, const rootload *load);
 void rootload_tell_left(const char *program, const char *name, uintptr_t place);
-__attribute__((warn_unused_result)) bool rootload_read_file(const char *folder, const char *name, core_buf_t *into);
 __attribute__((warn_unused_result)) bool rootload_is_held(const struct stat *found, const rootload_reader *reader);
 __attribute__((warn_unused_result)) bool rootload_held(int32_t file, bool own_allowed);
 __attribute__((warn_unused_result)) bool rootload_way_takes(rootload_way *way, const struct stat *found, bool last);

@@ -74,10 +74,20 @@ static int32_t fold_or_drain(rootswap *swap) {
     return swap->step == ROOTSWAP_FOLDING ? fold(swap) : drain(swap);
 }
 
-int32_t rootswap_turn(rootswap *swap) {
+static int32_t one_turn(rootswap *swap) {
     int32_t code = root_turn(&swap->running);
     if (code != ROOT_GOING) return code == ROOT_EXIT_OK || swap->step != ROOTSWAP_OPENING ? code : rootswap_back(swap, false);
     if (swap->step == ROOTSWAP_LOOKING) look(swap);
     if (swap->step == ROOTSWAP_LOOKING) return ROOT_GOING;
     return swap->step == ROOTSWAP_OPENING ? wait_for_ready(swap) : fold_or_drain(swap);
+}
+
+int32_t rootswap_turn(rootswap *swap) {
+    const rootswap_port *port = &swap->port;
+    int32_t code = one_turn(swap);
+    if (code == ROOT_EXIT_OK) {
+        const rootswap_sight sight = rootswap_seen(swap);
+        if (!port->stopped(port->context, &sight)) rootswap_say(swap, "the answer to the order cannot be written");
+    }
+    return code;
 }

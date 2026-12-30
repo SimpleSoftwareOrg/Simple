@@ -7,7 +7,7 @@ application 1
 running <digest that a start takes, or none>
 number <the last order>
 tries <how often it was tried>
-begun <offset> <group> <checksum of the last group before an exchange that is not settled> | none
+begun <offset> <group> <checksum of the last group before an exchange that is not settled> <digest of the new application> | none
 state none | trying | serving | kept | refused
 said <one sentence, or nothing>
 ```
