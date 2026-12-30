@@ -58,6 +58,14 @@ static bool block_joins(diff_work *work, const diff_pair *join, bool gone) {
     return false;
 }
 
+static void block_join_words(diff_work *work, const diff_pair *pair) {
+    static const diff_rows rows = {.rows = block_join_rows, .count = sizeof block_join_rows / sizeof block_join_rows[0], .told = "",
+                                   .other = "The words of its lists together changed: ~k."};
+    const diff_pair join = diff_member(pair, "join");
+    const diff_pair words = diff_member(&join, "words");
+    diff_fields(work, &rows, &words);
+}
+
 static void block_weighty(diff_work *work, const diff_pair *pair) {
     const diff_pair join = diff_member(pair, "join");
     diff_deeds(work, pair);
@@ -70,11 +78,7 @@ void diff_block(diff_work *work, const diff_pair *pair) {
     static const diff_rows rows = {.rows = block_rows, .count = sizeof block_rows / sizeof block_rows[0],
                                    .told = "need any settings sources join document narrow pressed",
                                    .other = "Something changed that has no words here yet: ~k."};
-    static const diff_rows join_rows = {.rows = block_join_rows, .count = sizeof block_join_rows / sizeof block_join_rows[0], .told = "",
-                                        .other = "The words of its lists together changed: ~k."};
     const diff_pair settings = diff_member(pair, "settings");
-    const diff_pair join = diff_member(pair, "join");
-    const diff_pair words = diff_member(&join, "words");
     if (pair->before == NULL) {
         diff_say(work, "A new block, \"~n\".", &(diff_said){.now = diff_text(pair->after, "title")});
         diff_say(work, "It is for ~n.", &(diff_said){.now = diff_who(work, pair->after)});
@@ -84,7 +88,7 @@ void diff_block(diff_work *work, const diff_pair *pair) {
     diff_people(work, "This block is now for ~n, before for ~w.", pair);
     block_weighty(work, pair);
     diff_fields(work, &rows, pair);
-    diff_fields(work, &join_rows, &words);
+    block_join_words(work, pair);
     block_settings(work, &settings);
     diff_parts(work, pair);
 }

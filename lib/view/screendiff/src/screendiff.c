@@ -30,9 +30,10 @@ static bool read_one(core_arena_t *arena, core_str_t text, const json_value_t **
     return json_parse(arena, text, NULL, root, NULL) == JSON_OK && json_type(*root) == JSON_OBJECT;
 }
 
-static bool read_ready(diff_work *work) {
+static bool read_both(diff_work *work, diff_pair *pair) {
     work->rooms = core_arena_alloc(work->arena, sizeof *work->rooms, _Alignof(diff_rooms));
-    return work->rooms != NULL;
+    if (work->rooms == NULL || work->ask->after.len == 0) return false;
+    return read_one(work->arena, work->ask->before, &pair->before) && read_one(work->arena, work->ask->after, &pair->after);
 }
 
 bool screendiff_read(const screendiff_ask *ask, core_arena_t *scratch, screendiff *found) {
@@ -41,7 +42,7 @@ bool screendiff_read(const screendiff_ask *ask, core_arena_t *scratch, screendif
     size_t mark = core_arena_mark(scratch);
     memset(found, 0, sizeof *found);
     found->page = ask->page;
-    bool good = ask->after.len > 0 && read_ready(&work) && read_one(scratch, ask->before, &pair.before) && read_one(scratch, ask->after, &pair.after);
+    bool good = read_both(&work, &pair);
     if (good && !ask->page) diff_block(&work, &pair);
     else if (good && pair.before == NULL) new_page(&work, pair.after);
     else if (good) diff_page(&work, &pair);

@@ -102,14 +102,17 @@ static diff_labels deed_labels(diff_work *work, const diff_deed_place *place, co
     return (diff_labels){.before = diff_label_of(&rooms->before, part->before), .after = diff_label_of(&rooms->after, part->after)};
 }
 
+static void deed_about(diff_work *work, const diff_labels *labels, const diff_pair *part) {
+    work->about = part->after == NULL ? labels->before.words : labels->after.words;
+    if (work->about.len == 0) work->about = diff_spaced(work, diff_text(part->after == NULL ? part->before : part->after, "id"));
+}
+
 static void deed_told(diff_work *work, const diff_deed_place *place, const diff_pair *part) {
     const diff_labels labels = deed_labels(work, place, part);
     const diff_pair action = diff_member(part, "action");
-    const json_value_t *stands = part->after == NULL ? part->before : part->after;
     bool fresh = place->list.before == NULL && place->base.before == NULL;
     bool both = action.before != NULL && action.after != NULL;
-    work->about = part->after == NULL ? labels.before.words : labels.after.words;
-    if (work->about.len == 0) work->about = diff_spaced(work, diff_text(stands, "id"));
+    deed_about(work, &labels, part);
     if (both) diff_called(work, place, &labels, part);
     if (!place->borrowed) deed_action(work, part);
     if (!place->borrowed && !fresh) diff_conditions(work, part);
