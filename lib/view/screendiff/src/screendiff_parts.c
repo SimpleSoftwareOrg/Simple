@@ -11,14 +11,8 @@ typedef struct parts_count {
     uint32_t changed;
 } parts_count;
 
-typedef struct parts_leaf {
-    diff_pair pair;
-    core_str_t key;
-} parts_leaf;
-
 static const parts_form parts_forms[] = {{"document", ""}, {"narrow", "On a phone: "}, {"pressed", "While buttons are on: "}};
 static const char parts_told[] = "id text label action juiShown @checks";
-static const char parts_code[] = "$ { } ( ) : @";
 
 enum { PARTS_FORMS = sizeof parts_forms / sizeof parts_forms[0] };
 
@@ -33,7 +27,7 @@ static const json_value_t *parts_one(const json_value_t *list, const json_value_
     return part == NULL ? diff_named(base, "id", name) : part;
 }
 
-static diff_pair parts_pair(const diff_deed_place *place, core_str_t name) {
+diff_pair diff_part(const diff_deed_place *place, core_str_t name) {
     return (diff_pair){.before = parts_one(place->list.before, place->base.before, name), .after = parts_one(place->list.after, place->base.after, name)};
 }
 
@@ -46,8 +40,19 @@ static bool parts_at(const diff_deed_place *place, size_t index, diff_pair *part
     const json_value_t *one = index < after ? json_at(place->list.after, index) : json_at(place->list.before, index - after);
     core_str_t name = diff_text(one, "id");
     if (index >= after && diff_named(place->list.after, "id", name) != NULL) return false;
-    *part = parts_pair(place, name);
+    *part = diff_part(place, name);
     return true;
+}
+
+static void parts_borrowed(diff_work *work, const diff_deed_place *place) {
+    diff_deed_place borrowed = *place;
+    borrowed.borrowed = true;
+    if (json_len(place->list.after) + json_len(place->list.before) == 0) return;
+    for (size_t index = 0; index < json_len(place->base.after); index++) {
+        core_str_t name = diff_text(json_at(place->base.after, index), "id");
+        const diff_pair part = diff_part(place, name);
+        if (diff_named(place->list.after, "id", name) == NULL && diff_named(place->list.before, "id", name) == NULL) diff_deed(work, &borrowed, &part);
+    }
 }
 
 void diff_deeds(diff_work *work, const diff_pair *pair) {
@@ -58,61 +63,9 @@ void diff_deeds(diff_work *work, const diff_pair *pair) {
         for (size_t index = 0; index < parts_all(&place); index++) {
             if (parts_at(&place, index, &part)) diff_deed(work, &place, &part);
         }
+        parts_borrowed(work, &place);
     }
     work->prefix = "";
-}
-
-static bool parts_step(diff_work *work, parts_leaf *leaf) {
-    const diff_pair here = leaf->pair;
-    bool named = json_type(here.after) == JSON_OBJECT;
-    if (json_type(here.before) != json_type(here.after)) return false;
-    for (size_t index = 0; index < json_len(here.after); index++) {
-        core_str_t key = named ? json_key_at(here.after, index) : leaf->key;
-        const diff_pair one = {.before = named ? json_obj_get(here.before, key) : json_at(here.before, index), .after = json_at(here.after, index)};
-        if (diff_same(work, &one)) continue;
-        *leaf = (parts_leaf){.pair = one, .key = key};
-        return true;
-    }
-    return false;
-}
-
-static bool parts_plain(core_str_t text) {
-    core_str_t rest = core_str_from_cstr(parts_code);
-    core_str_t sign = {0};
-    bool more = true;
-    while (more) {
-        more = core_str_split_once(rest, core_str_from_cstr(" "), &sign, &rest);
-        if (core_str_find(text, sign) != CORE_NPOS) return false;
-    }
-    return text.len > 0;
-}
-
-static void parts_computed(diff_work *work, const diff_pair *text) {
-    parts_leaf leaf = {.pair = *text};
-    uint32_t depth = 0;
-    while (depth < JSON_MAX_DEPTH && parts_step(work, &leaf)) depth++;
-    diff_said said = diff_middle(diff_string(leaf.pair.after), diff_string(leaf.pair.before), true);
-    said.key = leaf.key;
-    if (core_str_eq(leaf.key, core_str_from_cstr("@path")) && said.now.len > 0 && said.was.len > 0) {
-        said = (diff_said){.now = diff_spaced(work, said.now), .was = diff_spaced(work, said.was)};
-        diff_say(work, "Words from the data changed: they come from \"~n\" now, before from \"~w\".", &said);
-    } else if (parts_plain(said.now) && parts_plain(said.was)) {
-        diff_say(work, "Words made from the data changed: \"~w\" becomes \"~n\".", &said);
-    } else {
-        diff_say(work, "Words made from the data changed (\"~a\").", &said);
-    }
-}
-
-static void parts_words(diff_work *work, const diff_pair *part, const char *key) {
-    const diff_pair text = diff_member(part, key);
-    if (diff_same(work, &text)) return;
-    if (json_type(text.before) != JSON_STRING || json_type(text.after) != JSON_STRING) {
-        work->about = diff_spaced(work, diff_text(part->after, "id"));
-        parts_computed(work, &text);
-        return;
-    }
-    const diff_said said = diff_middle(diff_string(text.after), diff_string(text.before), false);
-    diff_say(work, "The words \"~w\" become \"~n\".", &said);
 }
 
 static bool parts_look(diff_work *work, const diff_pair *part, bool gone) {
@@ -126,9 +79,7 @@ static bool parts_look(diff_work *work, const diff_pair *part, bool gone) {
 }
 
 static void parts_whole(diff_work *work, const diff_pair *part, parts_count *count) {
-    const json_value_t *one = part->after == NULL ? part->before : part->after;
-    const diff_said said = {.now = diff_text(one, "text")};
-    if (said.now.len > 0) diff_say(work, part->after == NULL ? "The words \"~n\" are gone." : "The words \"~n\" are new.", &said);
+    if (diff_text(part->after == NULL ? part->before : part->after, "text").len > 0) diff_words(work, part);
     else if (part->after == NULL) count->gone++;
     else count->added++;
 }
@@ -139,8 +90,7 @@ static void parts_light(diff_work *work, const diff_pair *part, parts_count *cou
         parts_whole(work, part, count);
         return;
     }
-    parts_words(work, part, "text");
-    parts_words(work, part, "label");
+    diff_words(work, part);
     if (parts_look(work, part, false) || parts_look(work, part, true)) count->changed++;
 }
 

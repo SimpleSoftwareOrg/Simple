@@ -80,6 +80,7 @@ void diff_page(diff_work *work, const diff_pair *pair) {
     diff_people(work, "This page is now for ~n, before for ~w.", pair);
     diff_tell(work, &page_address, &address);
     page_parent(work, pair);
+    diff_entries_gone(work, &entries);
     work->found->weighty = work->found->count;
     diff_fields(work, &rows, pair);
     page_menu(work, pair);

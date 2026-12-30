@@ -4,13 +4,50 @@
 #include "lib/fmt/jdom/jdom.h"
 #include "lib/view/screendiff/screendiff.h"
 
+enum { DIFF_PLACES = 48, DIFF_TOLD = 64 };
+
+typedef struct diff_tree {
+    const json_value_t *list;
+    const json_value_t *base;
+    core_str_t names[DIFF_PLACES];
+    uint32_t count;
+    uint8_t reserved[4];
+} diff_tree;
+
+typedef struct diff_label {
+    const json_value_t *part;
+    core_str_t words;
+    bool computed;
+    uint8_t reserved[7];
+} diff_label;
+
+typedef struct diff_labels {
+    diff_label before;
+    diff_label after;
+} diff_labels;
+
+typedef struct diff_told {
+    const json_value_t *part;
+    const char *prefix;
+} diff_told;
+
+typedef struct diff_rooms {
+    diff_told told[DIFF_TOLD];
+    diff_tree before;
+    diff_tree after;
+} diff_rooms;
+
 typedef struct diff_work {
     const screendiff_ask *ask;
     screendiff *found;
     core_arena_t *arena;
+    diff_rooms *rooms;
     const char *prefix;
     core_str_t name;
     core_str_t about;
+    uint32_t told_count;
+    bool full;
+    uint8_t reserved[3];
 } diff_work;
 
 typedef struct diff_pair {
@@ -21,6 +58,8 @@ typedef struct diff_pair {
 typedef struct diff_deed_place {
     diff_pair list;
     diff_pair base;
+    bool borrowed;
+    uint8_t reserved[7];
 } diff_deed_place;
 
 typedef struct diff_said {
@@ -68,10 +107,25 @@ void diff_order(diff_work *work, const char *form, const char *key, const diff_p
 
 void diff_page(diff_work *work, const diff_pair *pair);
 void diff_entries(diff_work *work, const diff_pair *pair);
+void diff_entries_gone(diff_work *work, const diff_pair *pair);
 void diff_block(diff_work *work, const diff_pair *pair);
 void diff_sources(diff_work *work, const diff_pair *pair);
 void diff_deeds(diff_work *work, const diff_pair *pair);
 void diff_parts(diff_work *work, const diff_pair *pair);
 void diff_deed(diff_work *work, const diff_deed_place *place, const diff_pair *part);
+__attribute__((warn_unused_result)) core_str_t diff_deed_words(diff_work *work, const json_value_t *part);
+__attribute__((warn_unused_result)) core_str_t diff_when(diff_work *work, const json_value_t *condition);
+void diff_conditions(diff_work *work, const diff_pair *part);
+
+__attribute__((warn_unused_result)) diff_pair diff_part(const diff_deed_place *place, core_str_t name);
+void diff_tree_walk(diff_tree *tree, const json_value_t *part);
+__attribute__((warn_unused_result)) diff_label diff_label_of(const diff_tree *tree, const json_value_t *part);
+void diff_called(diff_work *work, const diff_deed_place *place, const diff_labels *labels, const diff_pair *part);
+void diff_called_inside(diff_work *work, const diff_deed_place *place);
+
+__attribute__((warn_unused_result)) bool diff_is_told(const diff_work *work, const json_value_t *part);
+void diff_mark_told(diff_work *work, const json_value_t *part);
+void diff_words(diff_work *work, const diff_pair *part);
+void diff_computed(diff_work *work, const diff_pair *text);
 
 #endif

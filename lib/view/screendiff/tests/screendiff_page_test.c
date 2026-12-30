@@ -25,7 +25,9 @@ static void t_what_a_page_says_about_itself(ctest_t *test) {
         {",'parent':'nights'", "", "\n- There is no way back now, before to \"Nights\"."},
         {",'family':'day'", ",'family':'bar'", "\n- What only Claude reads about it changed: family."},
         {",'weight':[1,2,3]", "", "\nNothing differs."},
-        {",'thing':'night'", ",'thing':'month'", "\n- Something changed that has no words here yet: thing."}};
+        {",'thing':'night'", ",'thing':'month'", "\n- Something changed that has no words here yet: thing."},
+        {",'thing':'night'", "", "\n- Something changed that has no words here yet: thing."},
+        {"", ",'thing':'night'", "\n- Something changed that has no words here yet: thing."}};
     page_check(test, &page_whole, cases, sizeof cases / sizeof cases[0]);
 }
 
@@ -49,6 +51,8 @@ static void t_the_place_in_the_menu(ctest_t *test) {
          "\n- For people who also have \"Money\" in the menu it stands at place 5, before 4."},
         {",'menu':{'place':3,'icon':'star'}", ",'menu':{'place':3,'icon':'star','with':{'page':'money','place':5}}",
          "\n- For people who also have \"Money\" in the menu it stands at place 5, before as for all others."},
+        {",'menu':{'place':3,'icon':'star','with':{'page':'money','place':5}}", ",'menu':{'place':3,'icon':'star','with':{'page':'nights','place':6}}",
+         "\n- For people who also have \"Nights\" in the menu it stands at place 6, before another page counted for this."},
         {",'menu':{'place':3,'icon':'star','with':{'page':'money','place':5}}", ",'menu':{'place':3,'icon':'star'}",
          "\n- It stands at the same place in the menu for everybody now."},
         {",'menu':{'place':3,'icon':'star'}", "", "\n- The page is no longer in the menu, before at place 3."},

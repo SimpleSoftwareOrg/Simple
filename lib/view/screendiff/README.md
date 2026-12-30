@@ -20,11 +20,29 @@ and from the deeds of the program.
 - Nothing is silent: a value that differs and has no sentence of its own is still named by its key or counted
   ("The way it is drawn changed: 2 parts are changed.").
 - The order of keys, spaces and a value that is left out where it is empty or false are no difference.
-- `found.weighty` lines come first: who may see it, where it opens and leads, what a button does and sends, under which condition
-  something is shown or can be pressed, what is read. They are never hidden behind "more" without being said.
+- `found.weighty` lines come first: who may see it, where it opens and leads, which block is taken off a page, what a button is called,
+  does and sends, under which condition something is shown or can be pressed, what is read and how lists are joined. They are never
+  hidden behind "more" without being said.
+- A button is told as a person sees it, its words and what it does together: "The button "A" is called "B" now. It still leads to ...".
+  It does not matter whether the words changed or another part stands in it. All words inside a button weigh.
+- A condition belongs to its part: a part that comes with a condition, goes with one, or is put around others says so. One comparison
+  of one value is told in words ("shown only when "posts" is more than 50"), for a compound one only that it is there, gone or another.
+  When the parts under a condition are others, that is told too.
+- Of words made from data every branch that changed is told; what has no plain words is counted.
+- Each change stays one line: `blockpage_clean` makes a space of every line end and control sign in the words of a document and leaves
+  out the signs that are not seen or turn the direction of writing. A small name with such a sign is not put behind the line.
 - A phone form and a form while buttons are on are compared as a person sees them: a part that the form leaves out is the one of the
   document. Their lines begin with "On a phone: " and "While buttons are on: ".
 - A document cannot say whether a deed is asked once more: that stands with the deed, not in the document.
 - `found.entries` marks each block of the later page and `found.menu` its entry in the menu: the same, changed, moved or new.
   `found.in_menu` counts the lines that nobody sees on the page itself, only in the menu or in the list of pages.
 - The sentences are plain text. They hold words of documents, so whoever draws them must not read them as a formula or a link.
+
+## Known limits
+
+- Of a block that is new on a page the settings, the width and the title there are not told, only its place. Of a page that comes into
+  the menu, or is new, the place beside another page is not told.
+- Of a block that is wholly new the conditions are not told, only who may see it, what it reads and what its buttons do.
+- What stands inside a button or under a condition is followed through the first 48 parts.
+- A block that stands twice on a page is compared in the order in which it stands.
+- `children.path`, the list a part repeats itself for, is counted as a changed part and not named.

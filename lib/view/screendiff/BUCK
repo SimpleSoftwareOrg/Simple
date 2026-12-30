@@ -4,7 +4,7 @@ c_library(
     name = "screendiff",
     srcs = glob(["src/*.c"]),
     headers = ["screendiff.h"] + glob(["src/*.h"]),
-    deps = ["//lib/fmt/jdom:jdom"],
+    deps = ["//lib/fmt/jdom:jdom", "//lib/view/blockpage/words:words"],
     exported_deps = ["//lib/base/core:core"],
     visibility = ["PUBLIC"],
 )
@@ -23,5 +23,13 @@ c_test(name = "screendiff_page_test", srcs = ["tests/screendiff_page_test.c"], d
 c_test(name = "screendiff_block_test", srcs = ["tests/screendiff_block_test.c"], deps = [":kit"])
 
 c_test(name = "screendiff_deed_test", srcs = ["tests/screendiff_deed_test.c"], deps = [":kit"])
+
+c_test(name = "screendiff_line_test", srcs = ["tests/screendiff_line_test.c"], deps = [":kit"])
+
+c_test(name = "screendiff_called_test", srcs = ["tests/screendiff_called_test.c"], deps = [":kit"])
+
+c_test(name = "screendiff_when_test", srcs = ["tests/screendiff_when_test.c"], deps = [":kit"])
+
+c_test(name = "screendiff_computed_test", srcs = ["tests/screendiff_computed_test.c"], deps = [":kit"])
 
 c_fuzz(name = "screendiff_fuzz", srcs = ["tests/screendiff_fuzz.c"], deps = [":screendiff"])

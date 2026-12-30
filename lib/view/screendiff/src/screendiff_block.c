@@ -15,7 +15,13 @@ static const diff_row block_rows[] = {
     {"aside", NULL, "On a wide screen it stands in the narrow column now.", "On a wide screen it no longer stands in the narrow column."},
     {"broad", NULL, "It makes its page broader now.", "It no longer makes its page broader."}};
 
-static const diff_row block_joined = {"join", NULL, block_join, block_join};
+static const diff_row block_join_rows[] = {
+    {"calm", "When there is nothing, it says \"~n\", before \"~w\".", "When there is nothing, it says \"~n\", before nothing.",
+     "When there is nothing, it says nothing now, before \"~w\"."},
+    {"name", "Its lists together are called \"~n\", before \"~w\".", "Its lists together are called \"~n\" now.",
+     "Its lists together have no name now, before \"~w\"."},
+    {"area", "Where its lists come from is called \"~n\", before \"~w\".", "Where its lists come from is called \"~n\" now.",
+     "Where its lists come from has no name now, before \"~w\"."}};
 
 static const diff_row block_first = {"first", "\"~a\" is ~n when a page says nothing, before ~w.", NULL, NULL};
 static const diff_rows block_setting_rows = {.rows = &block_first, .count = 1, .told = "key", .other = "What a page may set for \"~a\" changed: ~k."};
@@ -42,11 +48,21 @@ static void block_settings(diff_work *work, const diff_pair *lists) {
     diff_order(work, "What a page may set for it stands in another order now.", "key", lists);
 }
 
+static bool block_joins(diff_work *work, const diff_pair *join, bool gone) {
+    const json_value_t *from = gone ? join->before : join->after;
+    for (size_t index = 0; index < json_len(from); index++) {
+        core_str_t key = json_key_at(from, index);
+        const diff_pair one = {.before = json_obj_get(join->before, key), .after = json_obj_get(join->after, key)};
+        if (!diff_listed("words", key) && !diff_same(work, &one)) return true;
+    }
+    return false;
+}
+
 static void block_weighty(diff_work *work, const diff_pair *pair) {
-    const diff_pair join = diff_member(pair, block_joined.key);
+    const diff_pair join = diff_member(pair, "join");
     diff_deeds(work, pair);
     diff_sources(work, pair);
-    diff_tell(work, &block_joined, &join);
+    if (pair->before != NULL && (block_joins(work, &join, false) || block_joins(work, &join, true))) diff_say(work, block_join, &(diff_said){0});
     work->found->weighty = work->found->count;
 }
 
@@ -54,7 +70,11 @@ void diff_block(diff_work *work, const diff_pair *pair) {
     static const diff_rows rows = {.rows = block_rows, .count = sizeof block_rows / sizeof block_rows[0],
                                    .told = "need any settings sources join document narrow pressed",
                                    .other = "Something changed that has no words here yet: ~k."};
+    static const diff_rows join_rows = {.rows = block_join_rows, .count = sizeof block_join_rows / sizeof block_join_rows[0], .told = "",
+                                        .other = "The words of its lists together changed: ~k."};
     const diff_pair settings = diff_member(pair, "settings");
+    const diff_pair join = diff_member(pair, "join");
+    const diff_pair words = diff_member(&join, "words");
     if (pair->before == NULL) {
         diff_say(work, "A new block, \"~n\".", &(diff_said){.now = diff_text(pair->after, "title")});
         diff_say(work, "It is for ~n.", &(diff_said){.now = diff_who(work, pair->after)});
@@ -64,6 +84,7 @@ void diff_block(diff_work *work, const diff_pair *pair) {
     diff_people(work, "This block is now for ~n, before for ~w.", pair);
     block_weighty(work, pair);
     diff_fields(work, &rows, pair);
+    diff_fields(work, &join_rows, &words);
     block_settings(work, &settings);
     diff_parts(work, pair);
 }

@@ -43,15 +43,16 @@ static void t_what_a_press_sends_along(ctest_t *test) {
 
 static void t_when_a_button_can_be_pressed(ctest_t *test) {
     static const screendiff_kit_case cases[] = {
-        {"", ",'@checks':[{'condition':{'@path':'x'},'message':'Not yet.'}]", "\n- The button \"Go\" can be pressed only under a condition now."},
+        {"", ",'@checks':[{'condition':{'@path':'x'},'message':'Not yet.'}]", "\n- The button \"Go\" can be pressed only when \"x\" is yes now."},
         {",'@checks':[{'condition':{'@path':'x'},'message':'Not yet.'}]", ",'@checks':[{'condition':{'@path':'y'},'message':'Not yet.'}]",
-         "\n- The button \"Go\" can be pressed under another condition now."},
-        {",'@checks':[{'condition':{'@path':'x'},'message':'Not yet.'}]", "", "\n- The button \"Go\" can always be pressed now."},
+         "\n- The button \"Go\" can be pressed only when \"y\" is yes now, before only when \"x\" is yes."},
+        {",'@checks':[{'condition':{'@path':'x'},'message':'Not yet.'}]", "",
+         "\n- The condition of the button \"Go\" is gone: it could be pressed only when \"x\" is yes."},
         {",'@checks':[{'condition':{'@path':'x'},'message':'Not yet.'}]", ",'@checks':[{'condition':{'@path':'x'},'message':'Read first.'}]",
          "\n- Where the button \"Go\" cannot be pressed it says \"Read first.\", before \"Not yet.\"."},
         {",'@checks':[{'condition':{'@path':'x'}}]", ",'@checks':[{'condition':{'@path':'x'}},{'condition':{'@path':'y'}}]",
-         "\n- When the button \"Go\" can be pressed changed."},
-        {"", ",'juiShown':{'@path':'x'}", "\n- \"Go\" is shown only under a condition now."}};
+         "\n- The button \"Go\" can be pressed under another condition now."},
+        {"", ",'juiShown':{'@path':'x'}", "\n- \"Go\" is shown only when \"x\" is yes now."}};
     deed_check(test, &deed_checks, cases, sizeof cases / sizeof cases[0]);
 }
 
@@ -71,8 +72,8 @@ static void t_a_button_is_named_by_its_words(ctest_t *test) {
     static const char gone[] = "{'document':[{'id':'words','component':'Text','text':'Go'},{'id':'row'}]}";
     CHECK_EQ_STR(test, screendiff_kit_member(&named, ",'@accessibility':{'label':'Way out'}}",
                                              ",'@accessibility':{'label':'Way out'},'juiShown':{'@path':'x'}}"),
-                 "\n- \"Way out\" is shown only under a condition now.");
-    CHECK_EQ_STR(test, screendiff_kit_member(&named, "}", ",'juiShown':{'@path':'x'}}"), "\n- \"go on\" is shown only under a condition now.");
+                 "\n- \"Way out\" is shown only when \"x\" is yes now.");
+    CHECK_EQ_STR(test, screendiff_kit_member(&named, "}", ",'juiShown':{'@path':'x'}}"), "\n- \"go on\" is shown only when \"x\" is yes now.");
     CHECK(test, screendiff_kit_told(false, gone, "{'document':[{'id':'go_on','component':'Button','child':'row','action':{'event':{'name':'_back'}}},"
                                                  "{'id':'row','children':['words','open']},{'id':'words','text':{'@path':'x'}},"
                                                  "{'id':'open','text':'Open'}]}") != NULL);
