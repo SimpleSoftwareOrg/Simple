@@ -144,6 +144,19 @@ uint32_t evidence_list_run(const evidence_state *state, uint32_t run_id,
     return total;
 }
 
+bool evidence_newest_frame(const evidence_state *state, uint32_t run_id, uint8_t hash[WORK_HASH_BYTES]) {
+    const evidence_frame *newest = NULL;
+    if (state == NULL || hash == NULL) return false;
+    for (uint32_t index = 0; index < EVIDENCE_MAX_FRAMES; index++) {
+        const evidence_frame *frame = &state->frames[index];
+        if (frame->used == 0u || frame->run_id != run_id) continue;
+        if (newest == NULL || frame->order_seq >= newest->order_seq) newest = frame;
+    }
+    if (newest == NULL) return false;
+    memcpy(hash, newest->frame_hash, WORK_HASH_BYTES);
+    return true;
+}
+
 static void evidence_record_fate(evidence_fate *fate, const evidence_frame *frame) {
     if (frame->removed == 0u) {
         fate->status = EVIDENCE_FATE_PRESENT;

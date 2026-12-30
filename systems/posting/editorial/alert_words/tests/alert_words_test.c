@@ -85,7 +85,7 @@ static void t_alert_words_a_lost_answer_names_the_step_that_settles_it(ctest_t *
     CHECK_EQ_STR(test, sent.name, "resolve");
     CHECK_EQ_U64(test, sent.arg, POSTING_ALERT_ARG_PUB);
     CHECK_EQ_STR(test, posting_alerts_reason_text(POSTING_ALERT_PUB_WAIT, 2u),
-                 "the channel's answer was lost; the post may be online");
+                 "the channel gave no clear answer; the post may be online");
     CHECK_EQ_STR(test, deleted.name, "resolve");
     CHECK_EQ_U64(test, deleted.arg, POSTING_ALERT_ARG_PUB);
     CHECK_EQ_STR(test, posting_alerts_reason_text(POSTING_ALERT_UNKNOWN_GAVE_UP, 0u),
@@ -117,7 +117,7 @@ static void t_alert_words_a_refusal_says_what_is_still_online(ctest_t *test) {
 
 static void t_alert_words_shared_lost_and_seen_sentences(ctest_t *test) {
     CHECK_EQ_STR(test, posting_alerts_lost_answer_words(false),
-                 "the channel's answer was lost; the post may be online");
+                 "the channel gave no clear answer; the post may be online");
     CHECK_EQ_STR(test, posting_alerts_lost_answer_words(true),
                  "the channel's answer was lost; the old text is online, the new one may be");
     CHECK_EQ_STR(test, posting_alerts_seen_not_found_words(),
