@@ -115,7 +115,7 @@ static rawfile_open_args open_args(evhost *host, evhost_walk *walk) {
 static rawfile_rc count_unread(evhost_walk *walk, rawfile_open_args *args, rawfile_opened *opened) {
     evhost_report *report = walk->report;
     rawfile_rc result;
-    (void)evhost_layout(walk->host);
+    if (!evhost_layout(walk->host)) return RAWFILE_ARG;
     evhost_skip_forget(walk->host);
     report->records = 0;
     report->skipped = 0;

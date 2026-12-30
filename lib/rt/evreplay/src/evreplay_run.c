@@ -177,8 +177,8 @@ static evreplay_rc run_once(evreplay *replay, const evreplay_config *config) {
     result = prepare(replay);
     if (result != EVREPLAY_SAME) return result;
     result = walk(replay);
-    if (result != EVREPLAY_SAME && result != EVREPLAY_DIFFERENT) (void)evreplay_sums_hold(replay);
-    return result;
+    if (result == EVREPLAY_SAME || result == EVREPLAY_DIFFERENT) return result;
+    return evreplay_sums_hold(replay) ? result : EVREPLAY_DIFFERENT;
 }
 
 evreplay_rc evreplay_run(evreplay *replay, const evreplay_config *config, evreplay_report *report) {

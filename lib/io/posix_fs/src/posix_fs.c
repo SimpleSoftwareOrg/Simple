@@ -128,6 +128,10 @@ int64_t posix_fs_c_unlinkat(const posix_fs_t *f, const char *nm) {
     return r;
 }
 
+void posix_fs_c_take_back(const posix_fs_t *f, const char *nm) {
+    while (f->sys->unlinkat(f->sys_ctx, f->dir_fd, nm) == -EINTR) {}
+}
+
 void posix_fs_c_close(const posix_fs_t *f, int fd) { (void)f->sys->close(f->sys_ctx, fd); }
 
 static bool name_ok(core_str_t s) {
@@ -263,7 +267,7 @@ static ports_kfs_err_t append_to(const posix_fs_t *f, const char *nm, const void
     st = append_or_roll_back(&a, p, n);
     posix_fs_c_close(f, a.fd);
     if (st != PORTS_KFS_OK && a.created) {
-        (void)posix_fs_c_unlinkat(f, nm);
+        posix_fs_c_take_back(f, nm);
     }
     return st;
 }

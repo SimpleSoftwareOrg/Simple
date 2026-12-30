@@ -186,18 +186,25 @@ plis_rc_t plis_wait_conn(plis_t *p, uint32_t conn, plis_want_t want, uint32_t ti
     return r == 0 ? PLIS_AGAIN : PLIS_OK;
 }
 
+void plis_drop_conn(plis_t *p, uint32_t conn) {
+    if (!plis_conn_open(p, conn)) {
+        return;
+    }
+    (void)p->sys->close(p->sys_ctx, p->fd[conn]);
+    p->fd[conn] = -1;
+}
+
 plis_rc_t plis_close_conn(plis_t *p, uint32_t conn) {
     if (!plis_conn_open(p, conn)) {
         return PLIS_ARG;
     }
-    (void)p->sys->close(p->sys_ctx, p->fd[conn]);
-    p->fd[conn] = -1;
+    plis_drop_conn(p, conn);
     return PLIS_OK;
 }
 
-plis_rc_t plis_close(plis_t *p) {
+void plis_drop(plis_t *p) {
     if (!plis_is_listening(p)) {
-        return PLIS_ARG;
+        return;
     }
     for (uint32_t i = 0; i < PLIS_ROOM_CONN; i++) {
         if (p->fd[i] >= 0) {
@@ -206,5 +213,12 @@ plis_rc_t plis_close(plis_t *p) {
     }
     (void)p->sys->close(p->sys_ctx, p->lfd);
     reset(p);
+}
+
+plis_rc_t plis_close(plis_t *p) {
+    if (!plis_is_listening(p)) {
+        return PLIS_ARG;
+    }
+    plis_drop(p);
     return PLIS_OK;
 }
