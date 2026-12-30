@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "lib/base/core/narrow.h"
+#include "lib/base/core/parse.h"
 #include "lib/drv/secrets/src/secrets_internal.h"
 
 static bool slot_sound(const secrets_slot *slot) {
@@ -36,7 +37,7 @@ static size_t free_slot(const secrets *store) {
 static bool printable(core_str_t text) {
     for (size_t index = 0; index < text.len; index++) {
         unsigned char byte = (unsigned char)text.ptr[index];
-        if (byte < 0x21 || byte > 0x7E) {
+        if (!core_ascii_visible(byte)) {
             return false;
         }
     }

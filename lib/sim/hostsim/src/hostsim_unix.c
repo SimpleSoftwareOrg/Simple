@@ -2,6 +2,7 @@
 #include <limits.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/sim/hostsim/hostsim_unix.h"
 
 typedef struct unix_watchset {
@@ -238,21 +239,6 @@ static int64_t u_accept(void *ctx, int sock_fd) {
     return HOSTSIM_UNIX_FIRST_HANDLE + (int64_t)(cli - sim->clients);
 }
 
-static uint32_t clamp_u32(size_t val, uint32_t limit) {
-    if (val >= (size_t)limit) {
-        return limit;
-    }
-    uint32_t out = 0u;
-    size_t rem = val;
-    for (uint32_t bit = 0x80000000u; bit != 0u; bit >>= 1) {
-        if (rem >= (size_t)bit) {
-            rem -= (size_t)bit;
-            out |= bit;
-        }
-    }
-    return out;
-}
-
 static int64_t u_recv(void *ctx, int sock_fd, void *buf, size_t cap) {
     hostsim_unix *sim = ctx;
     hostsim_unix_client *cli = client_of_fd(sim, sock_fd);
@@ -268,7 +254,7 @@ static int64_t u_recv(void *ctx, int sock_fd, void *buf, size_t cap) {
     if (give == 0u) {
         return broken(cli, now) ? -(int64_t)ECONNRESET : 0;
     }
-    give = clamp_u32(cap, give);
+    give = core_at_most_u32(cap, give);
     memcpy(buf, cli->request + cli->taken, give);
     cli->taken += give;
     return (int64_t)give;
@@ -287,7 +273,7 @@ static int64_t u_send(void *ctx, int sock_fd, const void *buf, size_t len) {
     if (room == 0u) {
         return -(int64_t)EAGAIN;
     }
-    uint32_t put = clamp_u32(len, room);
+    uint32_t put = core_at_most_u32(len, room);
     memcpy(cli->answer + cli->answer_len, buf, put);
     cli->answer_len += put;
     sim->moves++;

@@ -12,6 +12,7 @@ c_library(
         "framecheck.h",
         "src/framecheck_internal.h",
     ],
+    deps = ["//lib/base/core:core"],
     exported_deps = [
         "//lib/drv/loop:loop",
         "//lib/fmt/pixcheck:pixcheck",

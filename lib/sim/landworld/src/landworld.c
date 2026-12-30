@@ -2,7 +2,7 @@
 
 #include "lib/sim/landworld/src/landworld_inside.h"
 
-enum { HOUR_S = 3600, DAYS_S = 8640000, EDITS_MOST = 3, NEAR_PLACES = 16 };
+enum { HOUR_S = 3600, DAYS_S = 8640000, EDITS_MOST = 3, NEAR_PLACES = 16, CHANGES_OF_A_BREAK = 2 };
 enum { STREAM_GRAPH = 1, STREAM_CHECKS, STREAM_CHANGES, STREAM_ARRIVALS };
 enum { STREAM_EFFECTS = 10, STREAM_LEAVING, STREAM_UNSTEADY, STREAM_MAIN };
 
@@ -141,7 +141,7 @@ static void plant_main(landworld_plan *plan) {
         rows[faults->main_breaks + index] = row;
         check = (check + 1u) % plan->config.checks & UINT16_MAX;
     }
-    plan->added = 2u * faults->main_breaks + (faults->repair_of_nothing ? 1u : 0);
+    plan->added = CHANGES_OF_A_BREAK * faults->main_breaks + (faults->repair_of_nothing ? 1u : 0);
     if (!faults->repair_of_nothing) return;
     rows[plan->added - 1u] = (landworld_change){.edits = rows[0].edits, .arrives_s = mended_s - faults->main_mended_after_s / 2u, .repair = true};
 }

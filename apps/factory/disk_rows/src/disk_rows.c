@@ -25,6 +25,10 @@ _Static_assert(sizeof disk_rows_refusals / sizeof disk_rows_refusals[0] == DISK_
 _Static_assert(DISK_ROWS_ROOT_WORK == 0 && DISK_ROWS_ROOT_RUNS == 1 && DISK_ROWS_ROOT_CACHE == 2,
                "factory own roots stay at 0, 1 and 2");
 
+enum { WORD_PROGRAM = 0, WORD_COMMAND, WORD_SECONDS, WORD_LIST, WORDS_BEFORE_ROOTS };
+
+enum { TEMPLATE_COMMAND = 0, TEMPLATE_SECONDS, TEMPLATE_LIST };
+
 const char *disk_rows_refusal_text(disk_rows_err err) {
     if (err <= DISK_ROWS_OK || err > DISK_ROWS_ERR_ROOTS_DUP) {
         return NULL;
@@ -145,13 +149,13 @@ static bool disk_rows_parse_all(disk_rows *rows, uint32_t extra) {
     char cmd[] = "watch";
     char sec[] = "0";
     char list[] = "none";
-    char *words[DISK_WATCH_ROOT_MAX + 4];
+    char *words[DISK_WATCH_ROOT_MAX + WORDS_BEFORE_ROOTS];
     int32_t count;
-    words[0] = prog;
-    words[1] = cmd;
-    words[2] = sec;
-    words[3] = list;
-    count = disk_rows_append_roots(words, 4, rows, extra);
+    words[WORD_PROGRAM] = prog;
+    words[WORD_COMMAND] = cmd;
+    words[WORD_SECONDS] = sec;
+    words[WORD_LIST] = list;
+    count = disk_rows_append_roots(words, WORDS_BEFORE_ROOTS, rows, extra);
     return disk_watch_cli_parse(count, words, &rows->parsed);
 }
 
@@ -181,9 +185,9 @@ static void disk_rows_set_row(const disk_rows_spec *spec, disk_rows *rows, uint3
 
 static void disk_rows_fill_templates(const disk_rows_spec *spec, disk_rows *rows, uint32_t own, uint32_t extra) {
     uint32_t total = DISK_ROWS_FIXED_HEAD + own + extra;
-    rows->templates[0] = (procd_template){.prefix = "watch", .slot = PROCD_SLOT_NONE, .source = PROCD_FROM_REQUEST};
-    rows->templates[1] = (procd_template){.slot = PROCD_SLOT_UINT, .source = PROCD_FROM_REQUEST};
-    rows->templates[2] = (procd_template){.slot = PROCD_SLOT_IDENT, .source = PROCD_FROM_REQUEST};
+    rows->templates[TEMPLATE_COMMAND] = (procd_template){.prefix = "watch", .slot = PROCD_SLOT_NONE, .source = PROCD_FROM_REQUEST};
+    rows->templates[TEMPLATE_SECONDS] = (procd_template){.slot = PROCD_SLOT_UINT, .source = PROCD_FROM_REQUEST};
+    rows->templates[TEMPLATE_LIST] = (procd_template){.slot = PROCD_SLOT_IDENT, .source = PROCD_FROM_REQUEST};
     for (uint32_t idx = 0u; idx < own; idx++) {
         rows->templates[DISK_ROWS_FIXED_HEAD + idx] =
             (procd_template){.prefix = rows->own[idx], .slot = PROCD_SLOT_NONE, .source = PROCD_FROM_REQUEST};

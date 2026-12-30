@@ -6,7 +6,7 @@
 #include "lib/rt/rawfile/rawfile.h"
 
 uint32_t evsaved_round8(uint32_t value) {
-    return (value + 7u) & ~7u;
+    return (value + (EVSAVED_ALIGN - 1)) & ~(uint32_t)(EVSAVED_ALIGN - 1);
 }
 
 bool evsaved_all_zero(const unsigned char *bytes, uint32_t from, uint32_t until) {

@@ -6,7 +6,7 @@
 #include "lib/rt/evlink/src/evlink_internal.h"
 
 uint64_t evlink_round8(uint64_t value) {
-    return (value + 7u) & ~(uint64_t)7u;
+    return (value + (EVLINK_ALIGN - 1)) & ~(uint64_t)(EVLINK_ALIGN - 1);
 }
 
 bool evlink_aligned(const void *pointer) {
@@ -30,12 +30,12 @@ const unsigned char *evlink_read_bytes(evlink_reader *reader, uint32_t count) {
 }
 
 uint16_t evlink_read16(evlink_reader *reader) {
-    const unsigned char *bytes = evlink_read_bytes(reader, 2);
+    const unsigned char *bytes = evlink_read_bytes(reader, sizeof(uint16_t));
     return bytes == NULL ? 0 : core_load_le16(bytes);
 }
 
 uint64_t evlink_read64(evlink_reader *reader) {
-    const unsigned char *bytes = evlink_read_bytes(reader, 8);
+    const unsigned char *bytes = evlink_read_bytes(reader, sizeof(uint64_t));
     return bytes == NULL ? 0 : core_load_le64(bytes);
 }
 
@@ -56,9 +56,9 @@ static bool room_for(const evlink_writer *writer, uint32_t count) {
 }
 
 void evlink_put16(evlink_writer *writer, uint16_t value) {
-    if (!room_for(writer, 2)) return;
+    if (!room_for(writer, sizeof value)) return;
     core_store_le16(writer->bytes + writer->position, value);
-    writer->position += 2;
+    writer->position += sizeof value;
 }
 
 void evlink_put32(evlink_writer *writer, uint32_t value) {

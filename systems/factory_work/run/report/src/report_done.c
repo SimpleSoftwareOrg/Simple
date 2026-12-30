@@ -7,7 +7,7 @@
 #include "systems/factory_work/run/page_rows/page_rows.h"
 #include "systems/factory_work/run/report/src/report_done.h"
 
-enum { PRINT_FIRST = 0x20, PRINT_LAST = 0x7e, DONE_LINE_LEAST = 40 };
+enum { PRINT_FIRST = 0x20, PRINT_LAST = 0x7e, DONE_LINE_LEAST = 40, ADDRESS_MARK = sizeof "://" - 1 };
 
 static const char done_cut[] = " (cut)";
 static const char done_withheld[] = "(withheld: looks like a key or a path of this machine)";
@@ -30,8 +30,8 @@ static unsigned char literal(unsigned char letter) {
 }
 
 static uint32_t address_at(const char *into, uint32_t used) {
-    for (uint32_t place = 0; place + 3u <= used; place++) {
-        if (memcmp(into + place, "://", 3u) == 0) return place;
+    for (uint32_t place = 0; place + ADDRESS_MARK <= used; place++) {
+        if (memcmp(into + place, "://", ADDRESS_MARK) == 0) return place;
     }
     return used;
 }

@@ -3,7 +3,7 @@
 #include "lib/fmt/sha256/sha256.h"
 #include "lib/view/mockuppage/src/mockuppage_internal.h"
 
-enum { DIGEST_PARTS = 3 };
+enum { DIGEST_BEFORE, DIGEST_NAME, DIGEST_TEXT, DIGEST_PARTS };
 
 _Static_assert((size_t)MOCKUPPAGE_HASH_BYTES == (size_t)SHA256_BYTES, "a digest is a SHA-256");
 
@@ -26,8 +26,8 @@ static const mockup_file *digest_after(const mockup_files *files, const mockup_f
 
 static bool digest_add(uint8_t digest[MOCKUPPAGE_HASH_BYTES], const mockup_file *file) {
     uint8_t room[DIGEST_PARTS][MOCKUPPAGE_HASH_BYTES];
-    memcpy(room[0], digest, sizeof room[0]);
-    return sha256_of(file->name.ptr, file->name.len, room[1]) && sha256_of(file->text.ptr, file->text.len, room[2]) &&
+    memcpy(room[DIGEST_BEFORE], digest, sizeof room[DIGEST_BEFORE]);
+    return sha256_of(file->name.ptr, file->name.len, room[DIGEST_NAME]) && sha256_of(file->text.ptr, file->text.len, room[DIGEST_TEXT]) &&
            sha256_of(room, sizeof room, digest);
 }
 

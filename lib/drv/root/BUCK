@@ -16,6 +16,7 @@ c_library(
 c_library(
     name = "root",
     srcs = [
+        "src/root_digest.c",
         "src/root_flock.c",
         "src/root_keydir.c",
         "src/root_main.c",
@@ -31,6 +32,7 @@ c_library(
     deps = [
         "//lib/io/posix_clock:posix_clock",
         "//lib/drv/roottimes:roottimes",
+        "//lib/fmt/sha256:sha256_steps",
         "//lib/mod/hooks/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
         "//lib/io/posix_rand:posix_rand",
@@ -145,6 +147,8 @@ c_test(
     srcs = ["tests/root_key_store_test.c"],
     deps = _DEPS + ["//lib/drv/keystore:keystore_made"],
 )
+
+c_test(name = "root_digest_test", srcs = ["tests/root_digest_test.c"], deps = _DEPS)
 
 c_test(name = "root_exit_test", srcs = ["tests/root_exit_test.c"], deps = _DEPS + [":root_beat_kit"])
 c_library(

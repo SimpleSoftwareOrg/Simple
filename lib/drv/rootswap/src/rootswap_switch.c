@@ -19,6 +19,12 @@ static int32_t start_shut(root_job *job, evhost_beside *resume) {
     return root_start_drivers(job);
 }
 
+static void note_switch(const rootswap *swap, bool came_back) {
+    const root_crew crew = root_crew_of(&swap->running);
+    const root_times_switch how = {.before = &swap->other.memory->hosting, .waited_ms = rootswap_now(swap) - swap->shut_ms, .came_back = came_back};
+    root_times_switched(&crew, &how);
+}
+
 static void open_requests(rootswap *swap) {
     root_memory *memory = swap->running.memory;
     sock_take_over(&memory->sockets, &swap->parked);
@@ -63,6 +69,7 @@ int32_t rootswap_back(rootswap *swap, bool wanted) {
     if (code != ROOT_GOING) return code;
     open_requests(swap);
     rootswap_say(swap, "back to the application before");
+    note_switch(swap, true);
     rootswap_forget(swap, how);
     return ROOT_GOING;
 }
@@ -134,6 +141,7 @@ int32_t rootswap_open(rootswap *swap) {
     }
     open_requests(swap);
     say_exchanged(swap);
+    note_switch(swap, false);
     rootswap_forget(swap, how);
     return ROOT_GOING;
 }

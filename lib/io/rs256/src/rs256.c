@@ -1,7 +1,10 @@
+#include "lib/base/core/bytes.h"
 #include "lib/base/core/narrow.h"
 #include "lib/io/rs256/rs256.h"
 
 #include <string.h>
+
+enum { EXPONENT_LEAST = 3 };
 
 static bool modulus_ok(const uint8_t *n, size_t n_len) {
     return n_len >= RS256_MODULUS_MIN_BYTES && n_len <= RS256_MODULUS_MAX_BYTES && n[0] != 0 &&
@@ -9,7 +12,7 @@ static bool modulus_ok(const uint8_t *n, size_t n_len) {
 }
 
 static bool exponent_ok(uint32_t exponent) {
-    return exponent >= 3 && (exponent & 1U) != 0;
+    return exponent >= EXPONENT_LEAST && (exponent & 1U) != 0;
 }
 
 static bool all_zero(const uint8_t *bytes, size_t len) {
@@ -26,7 +29,7 @@ static uint32_t exponent_value(const uint8_t *e, size_t e_len) {
     uint32_t value = 0;
     size_t index;
     for (index = 0; index < e_len; index++) {
-        value = value << 8 | e[index];
+        value = value << CORE_BITS_OF_BYTE | e[index];
     }
     return value;
 }

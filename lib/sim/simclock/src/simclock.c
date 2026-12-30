@@ -1,5 +1,7 @@
 #include "lib/sim/simclock/simclock.h"
 
+#include "lib/base/core/units.h"
+
 void simclock_init(simclock_t *c, uint64_t start_ms) {
     if (c == NULL) {
         return;
@@ -12,14 +14,14 @@ void simclock_init(simclock_t *c, uint64_t start_ms) {
 static void wall_add(simclock_t *c, uint64_t add_sec, uint32_t add_ms) {
     uint32_t total_ms = (uint32_t)c->wall_ms + add_ms;
     uint64_t room = (uint64_t)INT64_MAX - (uint64_t)c->wall_sec;
-    uint64_t carry = add_sec + total_ms / 1000u;
+    uint64_t carry = add_sec + total_ms / CORE_MILLIS_PER_SECOND;
     if (carry > room) {
         c->wall_sec = INT64_MAX;
-        c->wall_ms = 999;
+        c->wall_ms = CORE_MILLIS_PER_SECOND - 1;
         return;
     }
     c->wall_sec = (int64_t)((uint64_t)c->wall_sec + carry);
-    c->wall_ms = total_ms % 1000u;
+    c->wall_ms = total_ms % CORE_MILLIS_PER_SECOND;
 }
 
 void simclock_advance(simclock_t *c, uint64_t ms) {
@@ -29,7 +31,7 @@ void simclock_advance(simclock_t *c, uint64_t ms) {
     uint64_t sum = c->mono_ms + ms;
     c->mono_ms = sum < c->mono_ms ? UINT64_MAX : sum;
     if (c->wall_synced) {
-        wall_add(c, ms / 1000u, ms % 1000u);
+        wall_add(c, ms / CORE_MILLIS_PER_SECOND, ms % CORE_MILLIS_PER_SECOND);
     }
 }
 
@@ -40,7 +42,7 @@ void simclock_wall_set(simclock_t *c, int64_t utc_sec, uint16_t ms) {
     c->wall_sec = utc_sec;
     c->wall_ms = 0;
     c->wall_synced = true;
-    wall_add(c, ms / 1000u, ms % 1000u);
+    wall_add(c, ms / CORE_MILLIS_PER_SECOND, ms % CORE_MILLIS_PER_SECOND);
 }
 
 static uint64_t port_now_ms(void *ctx) {

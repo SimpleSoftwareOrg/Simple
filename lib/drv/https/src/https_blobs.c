@@ -15,9 +15,7 @@ enum {
     HBLOB_B64_CHARS = 4,
     HBLOB_B64_MASK = 0x3F,
     HBLOB_B64_SHIFT_STEP = 6,
-    HBLOB_B64_FIRST_SHIFT = 18,
-    HBLOB_JSON_CTRL_LEN = 6,
-    HBLOB_PCT_LEN = 3
+    HBLOB_B64_FIRST_SHIFT = 18
 };
 
 static const char hblob_b64_chars[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -32,20 +30,15 @@ static bool hblob_put_bytes(https_blob_sink *sink, const unsigned char *data, si
 }
 
 static bool hblob_put_json_byte(https_blob_sink *sink, unsigned char symbol) {
-    unsigned char escaped[HBLOB_JSON_CTRL_LEN];
     if (symbol == '"' || symbol == '\\') {
-        escaped[0] = '\\';
-        escaped[1] = symbol;
-        return hblob_put_bytes(sink, escaped, 2);
+        const unsigned char escaped[] = {'\\', symbol};
+        return hblob_put_bytes(sink, escaped, sizeof escaped);
     }
     if (symbol >= HBLOB_PLAIN_FIRST) return hblob_put_bytes(sink, &symbol, 1);
-    escaped[0] = '\\';
-    escaped[1] = 'u';
-    escaped[2] = '0';
-    escaped[3] = '0';
-    escaped[4] = (unsigned char)hblob_hex_lower[symbol >> HBLOB_NIBBLE_BITS];
-    escaped[5] = (unsigned char)hblob_hex_lower[symbol & HBLOB_NIBBLE_MASK];
-    return hblob_put_bytes(sink, escaped, HBLOB_JSON_CTRL_LEN);
+    const unsigned char high = (unsigned char)hblob_hex_lower[symbol >> HBLOB_NIBBLE_BITS];
+    const unsigned char low = (unsigned char)hblob_hex_lower[symbol & HBLOB_NIBBLE_MASK];
+    const unsigned char escaped[] = {'\\', 'u', '0', '0', high, low};
+    return hblob_put_bytes(sink, escaped, sizeof escaped);
 }
 
 static https_blob_rc hblob_encode_json(core_str_t source, https_blob_sink *sink) {
@@ -96,17 +89,16 @@ static bool hblob_unreserved(unsigned char symbol) {
 
 static https_blob_rc hblob_encode_url(core_str_t source, https_blob_sink *sink) {
     const unsigned char *bytes = (const unsigned char *)source.ptr;
-    unsigned char triple[HBLOB_PCT_LEN];
     for (size_t offset = 0; offset < source.len; offset++) {
         unsigned char symbol = bytes[offset];
         if (hblob_unreserved(symbol)) {
             if (!hblob_put_bytes(sink, &symbol, 1)) return HTTPS_BLOB_TOO_LONG;
             continue;
         }
-        triple[0] = '%';
-        triple[1] = (unsigned char)hblob_hex_upper[symbol >> HBLOB_NIBBLE_BITS];
-        triple[2] = (unsigned char)hblob_hex_upper[symbol & HBLOB_NIBBLE_MASK];
-        if (!hblob_put_bytes(sink, triple, HBLOB_PCT_LEN)) return HTTPS_BLOB_TOO_LONG;
+        const unsigned char high = (unsigned char)hblob_hex_upper[symbol >> HBLOB_NIBBLE_BITS];
+        const unsigned char low = (unsigned char)hblob_hex_upper[symbol & HBLOB_NIBBLE_MASK];
+        const unsigned char triple[] = {'%', high, low};
+        if (!hblob_put_bytes(sink, triple, sizeof triple)) return HTTPS_BLOB_TOO_LONG;
     }
     return HTTPS_BLOB_OK;
 }
@@ -267,8 +259,7 @@ static bool hblob_segment_byte_ok(unsigned char byte) {
 }
 
 static bool hblob_path_dots_bad(core_str_t segment) {
-    if (segment.len == 1) return segment.ptr[0] == '.';
-    return segment.len == 2 && segment.ptr[0] == '.' && segment.ptr[1] == '.';
+    return core_str_eq(segment, core_str_from_cstr(".")) || core_str_eq(segment, core_str_from_cstr(".."));
 }
 
 static bool hblob_path_segment_ok(core_str_t segment) {

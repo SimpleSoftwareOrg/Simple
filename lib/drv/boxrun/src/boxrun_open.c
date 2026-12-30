@@ -11,7 +11,18 @@ enum {
     BOXRUN_BOOT_TEXT = 36,
     BOXRUN_BOOT_DIGITS = 16,
     BOXRUN_OUTPUT_BYTES = 67108864,
-    BOXRUN_ERROR_BYTES = 4194304
+    BOXRUN_ERROR_BYTES = 4194304,
+    BOXRUN_OUTPUT_WAIT_MS = 2000,
+    BOXRUN_START_WAIT_MS = 10,
+    BOXRUN_TURN_WAIT_MS = 500,
+    BOXRUN_DRAIN_MS = 1000,
+    BOXRUN_RETRY_MS = 5000,
+    BOXRUN_STOP_LOOK_MS = 500,
+    BOXRUN_TERM_WAIT_MS = 5000,
+    BOXRUN_CLEAR_LIMIT_MS = 60000,
+    BOXRUN_CLEAR_AGAIN_MS = 1000,
+    BOXRUN_CLEAR_RETRY_MS = 30000,
+    BOXRUN_CLEAR_GAP_MS = 5000
 };
 
 static const char boxrun_boot_path[] = "/proc/sys/kernel/random/boot_id";
@@ -83,17 +94,17 @@ static void boxrun_fill(boxrun *run, boxkeep_config *config) {
                                .lock_folder = core_str_from_cstr(run->folder),
                                .limits = {BOXRUN_OUTPUT_BYTES, BOXRUN_ERROR_BYTES},
                                .lock_wait_ms = 0,
-                               .output_wait_ms = 2000,
-                               .start_wait_ms = 10,
-                               .turn_wait_ms = 500,
-                               .drain_ms = 1000,
-                               .retry_ms = 5000,
-                               .stop_look_ms = 500,
-                               .term_wait_ms = 5000,
-                               .clear_limit_ms = 60000,
-                               .clear_again_ms = 1000,
-                               .clear_retry_ms = 30000,
-                               .clear_gap_ms = 5000};
+                               .output_wait_ms = BOXRUN_OUTPUT_WAIT_MS,
+                               .start_wait_ms = BOXRUN_START_WAIT_MS,
+                               .turn_wait_ms = BOXRUN_TURN_WAIT_MS,
+                               .drain_ms = BOXRUN_DRAIN_MS,
+                               .retry_ms = BOXRUN_RETRY_MS,
+                               .stop_look_ms = BOXRUN_STOP_LOOK_MS,
+                               .term_wait_ms = BOXRUN_TERM_WAIT_MS,
+                               .clear_limit_ms = BOXRUN_CLEAR_LIMIT_MS,
+                               .clear_again_ms = BOXRUN_CLEAR_AGAIN_MS,
+                               .clear_retry_ms = BOXRUN_CLEAR_RETRY_MS,
+                               .clear_gap_ms = BOXRUN_CLEAR_GAP_MS};
 }
 
 int32_t boxrun_open(boxrun *run, boxkeep_config *config) {

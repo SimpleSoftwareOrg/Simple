@@ -18,8 +18,9 @@ below the 2,000-line limit; the module includes `instagram_answer.h` and calls `
   without a match are unsure. With `is_moved` (the route has another user than at the send) every listing is unsure.
 - `CHECK` step 0, ref `"quota"`, 2xx: JSON quota object (`quota_usage`, `config.quota_total`). `error_code` is the
   usage and `expires_in_s` is the total.
-- Any non-2xx: JSON `"error"` object. `190` is auth; `4`, `17`, `32`, `613`, `429`, `9` with `2207042` are limited;
-  `10` and `200..299` are auth; `9007` and `2207027` on step 2 are limited; `1`, `2` and 5xx are unknown; `100` and
+- Any 5xx is unknown, whatever code it names: the service may have done the work. The code and the text are kept for a person.
+- Any other non-2xx: JSON `"error"` object. `190` is auth; `4`, `17`, `32`, `613`, `429`, `9` with `2207042` are limited;
+  `10` and `200..299` are auth; `9007` and `2207027` on step 2 are limited; `1` and `2` are unknown; `100` and
   `36003` are refused; anything else is a bad answer.
 - A driver outcome other than `ANSWERED`: no body; the mapped driver outcome, preserving whether bytes were exchanged.
 

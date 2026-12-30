@@ -1,6 +1,6 @@
 #include "lib/view/layout/src/layout_internal.h"
 
-enum { NUMBER_BYTES = 8 };
+enum { NUMBER_BYTES = 8, SECOND_PHONE_PLACE = 2 };
 
 typedef struct layout_pen {
     core_buf_t *text;
@@ -70,8 +70,8 @@ static void write_phone(const layout *tree, layout_pen *pen) {
     uint32_t panel = at_phone_place(tree, 1);
     if (panel == tree->panel_count) return;
     put(pen, ";phone(");
-    for (uint32_t place = 2; panel < tree->panel_count; place++) {
-        if (place > 2) put(pen, ",");
+    for (uint32_t place = SECOND_PHONE_PLACE; panel < tree->panel_count; place++) {
+        if (place > SECOND_PHONE_PLACE) put(pen, ",");
         put(pen, tree->panels[panel].name);
         panel = at_phone_place(tree, place);
     }
