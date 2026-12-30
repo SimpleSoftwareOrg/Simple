@@ -71,7 +71,7 @@ void vb_id(uint8_t identity[16], const char *text);
 
 void vb_person(uint32_t number, const char *name, const char *email, bool active);
 __attribute__((warn_unused_result)) bool vb_position(uint8_t number, const char *name, int32_t pay_cents);
-__attribute__((warn_unused_result)) bool vb_defaults(const char *series, const shifts_line *lines, unsigned count, int64_t since_utc);
+__attribute__((warn_unused_result)) bool vb_defaults(const char *series, const shifts_line *lines, uint32_t count, int64_t since_utc);
 __attribute__((warn_unused_result)) bool view_shifts_vb_series(const char *series, const char *name);
 __attribute__((warn_unused_result)) bool view_shifts_vb_event(const vb_event_spec *event);
 __attribute__((warn_unused_result)) bool vb_drop_event(const char *event);
@@ -80,9 +80,9 @@ __attribute__((warn_unused_result)) bool vb_row_timed(const vb_row_spec *row, in
 __attribute__((warn_unused_result)) bool vb_drop_row(const char *event, uint8_t position, uint8_t slot);
 __attribute__((warn_unused_result)) bool vb_note(const char *event, uint8_t position, uint8_t slot, const char *text);
 __attribute__((warn_unused_result)) bool vb_frozen(const char *event, const char *series, int64_t start_utc, int64_t end_utc);
-__attribute__((warn_unused_result)) bool vb_fill_entries(unsigned count);
-__attribute__((warn_unused_result)) bool vb_add_doors(const char *event, unsigned count);
-__attribute__((warn_unused_result)) bool vb_series_with_defaults(unsigned count);
+__attribute__((warn_unused_result)) bool vb_fill_entries(uint32_t count);
+__attribute__((warn_unused_result)) bool vb_add_doors(const char *event, uint32_t count);
+__attribute__((warn_unused_result)) bool vb_series_with_defaults(uint32_t count);
 __attribute__((warn_unused_result)) shifts_roster *vb_roster(void);
 
 __attribute__((warn_unused_result)) staff_answered_shifts vb_answered(uint16_t tool, uint8_t outcome);

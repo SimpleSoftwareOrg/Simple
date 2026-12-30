@@ -190,8 +190,8 @@ static bool december(void) {
            entry_at(&shift, books_local("2026-12-05", 12, 34), BOOKS_ANA, 403) && morning_of_the_fee() && saturday() && count_41();
 }
 
-bool books_story(int last_step) {
+bool books_story(bool until_december) {
     if (!books_open() || !history()) return false;
-    if (last_step == 0) return true;
+    if (!until_december) return true;
     return december() && books_receipts(2300, 1, "2026-12-05", &late_cash) && books_taken(books_local("2026-12-06", 12, 0));
 }

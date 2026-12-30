@@ -123,7 +123,7 @@ bool bench_unmirrored_device(uint8_t reg, int32_t from_day) {
 }
 
 
-int32_t bench_month_after(int count) {
+int32_t bench_month_after(int32_t count) {
     int32_t month = contracts_bench_month("2026-01");
     for (int index = 0; index < count; index++) month = eutime_month_next(month);
     return month;

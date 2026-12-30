@@ -232,7 +232,7 @@ static void pick_events(const vm_input *input, vm_night *view) {
     }
 }
 
-static int state_of(const vm_input *input, const vm_night *view) {
+static vm_night_state state_of(const vm_input *input, const vm_night *view) {
     if (view->record != NULL && view->record->source == MONEY_SOURCE_TOTALS) return VM_IMPORTED;
     if (view->final) return view->record != NULL ? VM_FINAL : VM_FINAL_EMPTY;
     if (!view->started && view->record == NULL) return VM_NOT_STARTED;

@@ -139,7 +139,7 @@ static bool fold_row(const bench_shift_spec *spec) {
     return labour_bench_fold(STAFF_SHIFTS_ROW_SET, &row, sizeof row);
 }
 
-bool bench_shifts(const bench_shift_spec *specs, unsigned count) {
+bool bench_shifts(const bench_shift_spec *specs, uint32_t count) {
     for (unsigned index = 0; index < count; index++) {
         int64_t start = ask_labour_bench_at(specs[index].night, specs[index].hour, 0);
         if (!place_event(specs[index].event, start, start + (int64_t)specs[index].minutes * MINUTE_S)) return false;
@@ -157,7 +157,7 @@ bool ask_labour_bench_shift(const bench_shift_spec *spec) {
     return bench_shifts(spec, 1);
 }
 
-bool bench_world(const char *date, int hour) {
+bool bench_world(const char *date, int32_t hour) {
     if (!labour_bench_open()) return false;
     ask_labour_bench_set_now(date, hour);
     if (!labour_bench_position(BENCH_BAR, "Bar") || !labour_bench_position(BENCH_DOOR, "Door") ||

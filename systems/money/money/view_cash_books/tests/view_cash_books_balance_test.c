@@ -18,7 +18,7 @@ static money_answered_cash_books dated_balance(const char *date) {
 
 static void t_the_balance_now_names_the_last_count(ctest_t *test) {
     money_answered_cash_books answered = now_balance();
-    CHECK(test, books_story(1));
+    CHECK(test, books_story(true));
     CHECK(test, books_says(&answered,
         "Book balance now: 1849.30 EUR; the last line is on night 2026-12-05.\n"
         "Last count: count 41 of 2026-12-05, counted 1849.30 EUR by Ana Petrova 2026-12-06 03:55; the book said 1853.80 "
@@ -28,7 +28,7 @@ static void t_the_balance_now_names_the_last_count(ctest_t *test) {
 
 static void t_a_dated_balance_names_the_night_and_the_count_before_it(ctest_t *test) {
     money_answered_cash_books answered = dated_balance("2026-11-29");
-    CHECK(test, books_story(1));
+    CHECK(test, books_story(true));
     CHECK(test, books_says(&answered,
         "Book balance after night 2026-11-29 (Sun): 1235.00 EUR.\n"
         "Last count: count 40 of 2026-11-29, counted 1235.00 EUR by Boris Kolev 2026-11-30 04:20; the book said 1216.00 "
@@ -51,7 +51,7 @@ static void t_cash_in_after_the_last_count_is_summed_as_in(ctest_t *test) {
     money_answered_cash_books answered = now_balance();
     books_entry entry = books_entry_of("2026-12-06", LEDGER_SHARED_IN, 2500);
     const char *text;
-    CHECK(test, books_story(1));
+    CHECK(test, books_story(true));
     CHECK(test, books_add(&entry) != 0u);
     text = books_text(&answered, &(bool){false});
     CHECK(test, strstr(text, "Book balance now: 1874.30 EUR; the last line is on night 2026-12-06.\n") != NULL);

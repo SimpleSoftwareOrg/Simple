@@ -217,7 +217,7 @@ static void identity_of(uint8_t identity[16], unsigned number) {
     identity[15] = number & UINT8_MAX;
 }
 
-bool rb_fill_entries(unsigned count) {
+bool rb_fill_entries(uint32_t count) {
     for (unsigned number = 1; number <= count; number++) {
         staff_shift_row fact = {.position = RB_DOOR, .slot = 1, .flags = STAFF_ROW_ADDED, .pay_cents = SHIFTS_NO_PAY};
         identity_of(fact.event, number);
@@ -226,7 +226,7 @@ bool rb_fill_entries(unsigned count) {
     return true;
 }
 
-bool rb_add_doors(const char *event, unsigned count) {
+bool rb_add_doors(const char *event, uint32_t count) {
     for (unsigned slot = 1; slot <= count; slot++) {
         rb_row_spec row = {event, RB_DOOR, testfit_u8(slot), STAFF_ROW_ADDED, 0};
         if (!rb_row(&row)) return false;
@@ -234,7 +234,7 @@ bool rb_add_doors(const char *event, unsigned count) {
     return true;
 }
 
-bool rb_series_with_defaults(unsigned count) {
+bool rb_series_with_defaults(uint32_t count) {
     static const shifts_line lines[12] = {{1, 1, 0, 0}, {2, 1, 0, 0}, {3, 1, 0, 0}, {4, 1, 0, 0}, {5, 1, 0, 0}, {1, 1, 0, 0},
                                           {2, 1, 0, 0}, {3, 1, 0, 0}, {4, 1, 0, 0}, {5, 1, 0, 0}, {1, 1, 0, 0}, {2, 1, 0, 0}};
     char series[40];

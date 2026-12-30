@@ -147,7 +147,7 @@ int32_t vr_month(const char *text) {
     return eutime_month_from_text(core_str_from_cstr(text), &month_first) ? month_first : 0;
 }
 
-int64_t vr_local(const char *date, int hour, int minute) {
+int64_t vr_local(const char *date, int32_t hour, int32_t minute) {
     return eutime_local_to_utc(vr_day(date), hour * 3600 + minute * 60, VENUE_CALENDAR_UTC_OFFSET_S);
 }
 
@@ -295,7 +295,7 @@ static venue_money_night *night_slot(int32_t night) {
     return &money->night[place];
 }
 
-bool vr_figures(int32_t night, vr_cell cell, unsigned receipts, int32_t cents) {
+bool vr_figures(int32_t night, vr_cell cell, uint32_t receipts, int32_t cents) {
     venue_money_hour *bucket = &night_slot(night)->hours[cell.lane][cell.hour];
     bucket->receipts = testfit_u16(bucket->receipts + receipts);
     bucket->cents += cents;

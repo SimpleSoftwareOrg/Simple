@@ -178,7 +178,7 @@ bool rb_position(uint8_t number, const char *name, int32_t pay_cents) {
     return true;
 }
 
-bool rb_defaults(const char *series, const shifts_line *lines, unsigned count, int64_t since_utc) {
+bool rb_defaults(const char *series, const shifts_line *lines, uint32_t count, int64_t since_utc) {
     staff_defaults fact = {.line_count = testfit_u16(count)};
     uint32_t tail_bytes = testfit_u32(count * sizeof lines[0]);
     memset(build, 0, sizeof build);
