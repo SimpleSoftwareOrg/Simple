@@ -1,6 +1,6 @@
-"""pair.py CLUBD CLUB_HOST CLUB_SO EVENTS CLUB_FORMS: the linked club and the released pair (club_host with club.so from a file) start under the same service
+"""pair.py CLUBD CLUB_HOST CLUB_SO EVENTS FILE_TEST: the linked club and the released pair (club_host with club.so from a file) start under the same service
 settings on the same made-up events. They must give the same answers and be the same kind of process. Exit 0, or 1 with one line for each
-difference. CLUB_FORMS compares the pages. It needs root, systemd and Python 3 alone, and removes what it made. README.md has the reasons."""
+difference. FILE_TEST compares the pages. It needs root, systemd and Python 3 alone, and removes what it made. README.md has the reasons."""
 
 import base64
 import hashlib
@@ -64,11 +64,11 @@ def lay_out(files):
     """The two programs, the folder of the application (of root, so not of the service's user) and two copies of the events."""
     shutil.rmtree(PLACE, ignore_errors=True)
     os.makedirs(PLACE + "/app", 0o755)
-    clubd, host, shared, events, forms = files
+    clubd, host, shared, events, file_test = files
     shutil.copyfile(clubd, PLACE + "/clubd")
     shutil.copyfile(host, PLACE + "/club_host")
-    shutil.copyfile(forms, PLACE + "/club_forms")
-    os.chmod(PLACE + "/club_forms", 0o755)
+    shutil.copyfile(file_test, PLACE + "/file_test")
+    os.chmod(PLACE + "/file_test", 0o755)
     with open(shared, "rb") as given:
         digest = hashlib.sha256(given.read()).hexdigest()
     shutil.copyfile(shared, f"{PLACE}/app/{digest}.so")
@@ -96,13 +96,15 @@ def say_size(shared):
 
 
 def compare_pages():
-    """The pages need a sign-in with real signatures, so a program of tests with made-up keys loads the same file and asks for them."""
+    """The pages need a sign-in with real signatures, so a test with made-up keys loads the same file and asks for them. It has to name that file."""
+    wanted = [name for name in os.listdir(PLACE + "/app") if name.endswith(".so")][0][:LABEL_DIGITS]
     with tempfile.TemporaryDirectory() as folder:
         shutil.chown(folder, "nobody")
-        done = subprocess.run([PLACE + "/club_forms", PLACE + "/app"], capture_output=True, text=True, check=False, user="nobody", group="nogroup",
-                              extra_groups=[], cwd=folder, env={"TMPDIR": folder})
-    print(done.stdout.strip())
-    if done.returncode != 0:
+        done = subprocess.run([PLACE + "/file_test"], capture_output=True, text=True, check=False, user="nobody", group="nogroup",
+                              extra_groups=[], cwd=folder, env={"TMPDIR": folder, "CLUB_APP_FOLDER": PLACE + "/app"})
+    if done.returncode == 0 and f"the application is app-{wanted}\n" in done.stderr:
+        print("the pages, the answers to an owner, the events and the states: the same")
+    else:
         fault(f"the pages, exit {done.returncode}: {done.stderr.strip()[-400:]}")
 
 

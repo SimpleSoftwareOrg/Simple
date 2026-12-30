@@ -5,11 +5,11 @@
 # With APP the same call also builds the club's application as one shared file and the program that loads it, into APP: club.so and club_host, each
 # with its .sha256, and apps/club/host/host-now.txt beside them when the repository has it. When they do not build, clubd is built alone and APP holds only `why`, one line that says what to do: it is `reproducible` that
 # then stops a merge group with this line.
-# PAIR gets club_forms, a program of tests that tools/pair runs. Nobody attests or delivers it.
+# PAIR gets file_test, a test that tools/pair runs with the built file. Nobody attests or delivers it.
 set -euo pipefail
 out="$1" app="${2:-}" pair="${3:-}"
 clubd=simple//apps/club/clubd:clubd club_so=simple//apps/club/clubd:club_so club_host=simple//apps/club/host:club_host mark=apps/club/host/host-now.txt
-forms=simple//apps/club/clubd:club_forms
+file_test=simple//apps/club/clubd:file_test
 mkdir -p "$out"
 flags=(--config-file .github/ci/local.buckconfig --target-platforms toolchains//:linux_release --console simple)
 build() { "$(dirname "${BASH_SOURCE[0]}")/downloads.sh" build "${flags[@]}" --show-full-output "$@" 2>&1 > "$out/listing" | tee "$out/said" >&2; }
@@ -34,7 +34,7 @@ if [ -z "$app" ]; then
   build "$clubd" || status=$?
 else
   rm -rf "$app" && mkdir -p "$app"
-  build "$clubd" "$club_so" "$club_host" ${pair:+"$forms"} || {
+  build "$clubd" "$club_so" "$club_host" ${pair:+"$file_test"} || {
     why > "$app/why"
     echo "release: clubd alone. $(cat "$app/why")" >&2
     build "$clubd" || status=$?
@@ -51,7 +51,7 @@ if [ -n "$app" ] && [ -f "$(place "$club_so")" ] && [ -f "$(place "$club_host")"
   cp "$(place "$club_host")" "$app/club_host"
   (cd "$app" && sha256sum club.so > club.so.sha256 && sha256sum club_host > club_host.sha256)
   [ ! -f "$mark" ] || (cp "$mark" "$app/host-now.txt" && cd "$app" && sha256sum host-now.txt > host-now.txt.sha256)
-  [ -z "$pair" ] || { mkdir -p "$pair" && cp "$(place "$forms")" "$pair/club_forms"; }
+  [ -z "$pair" ] || { mkdir -p "$pair" && cp "$(place "$file_test")" "$pair/file_test"; }
   cat "$app/club.so.sha256" "$app/club_host.sha256"
 fi
 rm -f "$out/listing" "$out/said"
