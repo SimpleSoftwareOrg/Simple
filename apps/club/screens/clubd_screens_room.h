@@ -14,6 +14,7 @@ typedef struct clubd_screens_room {
     _Alignas(CLUBD_PAGES_ALIGN) unsigned char read[CLUBD_SCREENS_READ_BYTES];
     _Alignas(CLUBD_PAGES_ALIGN) unsigned char scratch[CLUBD_SCREENS_SCRATCH_BYTES];
     clubd_pages pages;
+    clubd_pages tried;
     clubd_pages_room work;
     clubd_program_room program;
 } clubd_screens_room;
@@ -25,5 +26,8 @@ __attribute__((warn_unused_result)) bool clubd_screens_try_address_in(clubd_scre
 __attribute__((warn_unused_result)) core_str_t clubd_screens_unfit_in(clubd_screens_room *held, size_t room);
 __attribute__((warn_unused_result)) core_str_t clubd_screens_stand_in(clubd_screens_room *held, screenshelf *shelf);
 __attribute__((warn_unused_result)) const clubd_pages *clubd_pages_live_in(clubd_screens_room *held, const screenbook_book *book);
+__attribute__((warn_unused_result)) const clubd_pages *clubd_pages_live_tried_in(clubd_screens_room *held, const screenbook_book *book,
+                                                                                const clubd_pages_tried *tried);
+void clubd_pages_live_close_in(clubd_screens_room *held, const char *const *names, uint32_t count);
 
 #endif

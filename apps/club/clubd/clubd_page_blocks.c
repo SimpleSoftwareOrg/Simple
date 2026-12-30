@@ -158,9 +158,10 @@ static clubd_try blocks_tried(const blocks_desk *desk, const pageblocks_ask *ask
 static bool blocks_documents(blocks_desk *desk, const pageblocks_ask *ask) {
     blocks_seat *seat = blocks_seat_of(desk);
     if (!clubd_plan_fresh(blocks_book(desk))) return false;
+    const clubd_try tried = blocks_tried(desk, ask);
+    clubd_plan_look(&tried);
     if (seat->looked && seat->changes == clubd_plan_changes()) return true;
     if (seat->plans > PAGEBLOCKS_ANEW + 1) return false;
-    const clubd_try tried = blocks_tried(desk, ask);
     seat->homes = clubd_plan_homes_at(ask->address, &tried, &desk->shelf);
     seat->changes = clubd_plan_changes();
     seat->looked = true;
@@ -263,7 +264,6 @@ static pageblocks_found blocks_plan(void *context, const pageaddress *address, c
     blocks_desk *desk = context;
     blocks_plan_facts(desk, ask);
     blocks_seat_of(desk)->plans++;
-    if (address == NULL && clubd_plan_tried(&desk->facts, ask, plan)) address = &plan->address;
     keycard_ask keys;
     desk->facts.keys = blocks_keys(desk, ask, &keys) ? &keys : NULL;
     pageblocks_found found = clubd_plan_page(&desk->facts, address, ask, plan);
@@ -425,7 +425,9 @@ static pageserve_step blocks_step_waiting(const blocks_desk *desk, blocks_seat *
 }
 
 static pageserve_step blocks_step_own(blocks_seat *seat, core_buf_t *lines) {
-    switch (pageblocks_step(&seat->look, lines)) {
+    const pageblocks_turn turn = pageblocks_step(&seat->look, lines);
+    clubd_plan_looked();
+    switch (turn) {
         case PAGEBLOCKS_MORE:
             return PAGESERVE_MORE;
         case PAGEBLOCKS_WAITS:

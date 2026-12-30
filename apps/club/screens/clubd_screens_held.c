@@ -35,6 +35,10 @@ const clubd_pages *clubd_pages_live(const screenbook_book *book) {
     return clubd_pages_live_in(held(), book);
 }
 
+const clubd_pages *clubd_pages_live_tried(const screenbook_book *book, const clubd_pages_tried *tried) {
+    return clubd_pages_live_tried_in(held(), book, tried);
+}
+
 void clubd_pages_live_close(const char *const *names, uint32_t count) {
-    clubd_pages_close(&held()->pages, names, count);
+    clubd_pages_live_close_in(held(), names, count);
 }
