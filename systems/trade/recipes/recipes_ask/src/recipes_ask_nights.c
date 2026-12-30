@@ -116,7 +116,7 @@ void recipes_ask_nights_full(rows *builder, const recipes_ask_nights *nights) {
     recipes_ask_line(builder, "");
     rows_unsigned(builder, RECIPES_ASK_KEY_NUMBER, nights->full);
     rows_literal(builder, nights->full == 1u ? " night" : " nights");
-    rows_literal(builder, " sold 256 products or more; the products past the 256th are missing here.\n");
+    rows_literal(builder, " sold 256 products or more; products past the 256th, if any, are missing here.\n");
 }
 
 void recipes_ask_nights_head(rows *builder, const recipes_ask_nights *nights, const char *head) {

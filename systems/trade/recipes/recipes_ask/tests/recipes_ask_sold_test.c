@@ -225,7 +225,7 @@ static bool says(uint16_t tool, const char *part) {
 }
 
 static void t_a_night_with_the_most_products_misses_the_others(ctest_t *test) {
-    static const char missing[] = "1 night sold 256 products or more; the products past the 256th are missing here.\n";
+    static const char missing[] = "1 night sold 256 products or more; products past the 256th, if any, are missing here.\n";
     CHECK(test, sold_products(MIX_SOLD_MAX - 1));
     CHECK(test, says(RECIPES_TOOL_DRAIN, "House gin: 800 ml") && !says(RECIPES_TOOL_DRAIN, missing) && !says(RECIPES_TOOL_MISSING, missing));
     CHECK(test, sold_products(MIX_SOLD_MAX));

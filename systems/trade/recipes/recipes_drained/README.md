@@ -43,7 +43,7 @@ A 32-byte head (`night`, `count`, `flags`, `gen`, `settled_gen`, `gross_cents`, 
 category named exactly "Вход". When the drain cannot be computed (more than 256 stock items, or an amount past its
 bounds) the night is sent with `count` 0 and `flags` 1 (`RECIPES_DRAINED_PARTIAL`), and the report says its stock lines
 are incomplete. A night with 256 products, the most `mix.night_sold` carries, is sent with its lines and the same flag, because the
-products past the 256th are missing; exactly 256 products look the same.
+products past the 256th, if any, are missing; exactly 256 products look the same.
 
 The probe that the tests ask for the next wake stands in `src/recipes_drained_probe.c`, apart from the module, because it has a room of its
 own (`static`). A program that does not ask it does not link that file, so the module has no writable data beside its states.
