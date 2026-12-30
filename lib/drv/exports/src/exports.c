@@ -25,7 +25,7 @@ bool exports_init(exports *driver, const exports_config *config) {
     if (!config_valid(config)) return false;
     driver->config = *config;
     driver->inlet = (drv_inlet){.host = config->host, .bytes = driver->held, .capacity = EXPORT_WRITTEN_BYTES};
-    driver->usable = config->store->ready && media_clear(config->store) == MEDIA_OK;
+    exports_empty(driver);
     driver->ready = true;
     return true;
 }

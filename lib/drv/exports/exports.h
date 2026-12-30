@@ -9,7 +9,7 @@
 #include "lib/drv/media/media.h"
 #include "lib/mod/export/catalog/export_catalog.h"
 
-enum { EXPORTS_ANSWERS = 8, EXPORTS_OWED = 8 };
+enum { EXPORTS_ANSWERS = 8, EXPORTS_OWED = 64 };
 
 typedef struct exports_ask {
     uint32_t case_id;
@@ -56,11 +56,10 @@ typedef struct exports {
     exports_file owed[EXPORTS_OWED];
     uint64_t owed_again_ms;
     uint32_t owed_count;
-    uint32_t unlisted;
+    bool beyond;
     bool ready;
     bool usable;
     bool low_space;
-    uint8_t reserved[5];
     media_stored stored;
     _Alignas(16) unsigned char text[EXPORT_BYTES_LIMIT];
 } exports;

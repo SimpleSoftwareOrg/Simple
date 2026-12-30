@@ -5,8 +5,9 @@
 #include "ctest/ctest.h"
 #include "lib/drv/exports/tests/desk.h"
 
-enum { STREAM = 40, LEN = 300, FIRST_CASE = 100, NAME_BYTES = 2 * EXPORT_HASH_BYTES, MINUTE_MS = 60000 };
+enum { STREAM = 40, NINE = 9, LEN = 300, FIRST_CASE = 100, NAME_BYTES = 2 * EXPORT_HASH_BYTES, MINUTE_MS = 60000 };
 
+static const uint8_t BEYOND[EXPORT_HASH_BYTES] = {1};
 static ports_kfs_ops_t operations;
 static uint32_t passes;
 static uint32_t refusals;
@@ -119,29 +120,81 @@ static bool drops_refused(uint32_t count) {
     return exports_owed(&desk_driver) == count;
 }
 
-static void t_a_full_list_takes_no_new_export(ctest_t *test) {
-    uint32_t made;
-    CHECK(test, begin_with(EXPORTS_OWED));
-    CHECK(test, drops_refused(EXPORTS_OWED - 1));
-    CHECK_EQ_U64(test, outcome_of_export(EXPORTS_OWED), EXPORT_OK);
-    CHECK(test, drop(EXPORTS_OWED - 1));
-    made = desk_made;
-    CHECK_EQ_U64(test, outcome_of_export(EXPORTS_OWED + 1), EXPORT_DISK);
-    CHECK_EQ_U64(test, desk_made, made);
-    refusals = 0;
-    CHECK_EQ_U64(test, outcome_of_export(EXPORTS_OWED + 1), EXPORT_OK);
-    CHECK_EQ_U64(test, desk_count().files, 2);
+static bool list_filled(void) {
+    uint8_t hash[EXPORT_HASH_BYTES] = {2};
+    refusals = UINT32_MAX;
+    for (hash[1] = 0; hash[1] < EXPORTS_OWED; hash[1]++) {
+        if (!desk_erase(hash)) return false;
+    }
+    return exports_owed(&desk_driver) == EXPORTS_OWED;
 }
 
-static void t_a_file_beyond_the_list_stays_owed_until_the_restart(ctest_t *test) {
-    CHECK(test, begin_with(EXPORTS_OWED + 1));
-    CHECK(test, drops_refused(EXPORTS_OWED + 1));
+static void t_nine_files_that_stay_hold_no_new_export(ctest_t *test) {
+    CHECK(test, begin_with(NINE));
+    CHECK(test, drops_refused(NINE));
     refusals = 0;
-    CHECK_EQ_U64(test, outcome_of_export(EXPORTS_OWED + 1), EXPORT_DISK);
+    CHECK(test, drop(NINE - 1));
+    CHECK_EQ_U64(test, exports_owed(&desk_driver), NINE - 1);
+    CHECK_EQ_U64(test, outcome_of_export(NINE), EXPORT_OK);
+    CHECK_EQ_U64(test, exports_owed(&desk_driver), 0);
+    CHECK_EQ_U64(test, desk_count().files, 1);
+}
+
+static void t_a_full_list_takes_no_new_export(ctest_t *test) {
+    uint32_t made;
+    CHECK(test, begin_with(1));
+    CHECK(test, list_filled());
+    made = desk_made;
+    CHECK_EQ_U64(test, outcome_of_export(EXPORTS_OWED), EXPORT_DISK);
+    CHECK_EQ_U64(test, desk_made, made);
+    refusals = 0;
+    CHECK_EQ_U64(test, outcome_of_export(EXPORTS_OWED), EXPORT_OK);
+}
+
+static void t_a_file_beyond_the_list_waits_until_nothing_is_there(ctest_t *test) {
+    CHECK(test, begin_with(0));
+    CHECK(test, list_filled());
+    CHECK(test, desk_erase(BEYOND));
+    CHECK_EQ_U64(test, exports_owed(&desk_driver), EXPORTS_OWED + 1);
+    refusals = 0;
+    wait_and_turn(MINUTE_MS);
+    CHECK_EQ_U64(test, exports_owed(&desk_driver), 0);
+    CHECK_EQ_U64(test, outcome_of_export(1), EXPORT_OK);
+}
+
+static void t_a_live_export_beside_a_file_beyond_the_list_stays(ctest_t *test) {
+    CHECK(test, begin_with(1));
+    CHECK(test, list_filled());
+    CHECK(test, desk_erase(BEYOND));
+    refusals = 0;
+    wait_and_turn(MINUTE_MS);
+    CHECK(test, there(0));
     CHECK_EQ_U64(test, exports_owed(&desk_driver), 1);
-    CHECK(test, desk_restart());
-    CHECK_EQ_U64(test, desk_count().files, 0);
+    CHECK_EQ_U64(test, outcome_of_export(EXPORTS_OWED + 1), EXPORT_DISK);
+    CHECK(test, drop(0));
     CHECK_EQ_U64(test, outcome_of_export(EXPORTS_OWED + 1), EXPORT_OK);
+}
+
+static bool started_again(void) {
+    exports_config config = desk_config();
+    return exports_init(&desk_driver, &config);
+}
+
+static void t_a_start_that_cannot_empty_the_directory_tries_again(ctest_t *test) {
+    CHECK(test, begin_with(3));
+    refusals = UINT32_MAX;
+    CHECK(test, started_again());
+    CHECK_EQ_U64(test, exports_owed(&desk_driver), 3);
+    CHECK_EQ_U64(test, outcome_of_export(3), EXPORT_DISK);
+    CHECK_EQ_U64(test, idle(), MINUTE_MS);
+    wait_and_turn(MINUTE_MS);
+    CHECK_EQ_U64(test, exports_owed(&desk_driver), 3);
+    refusals = 0;
+    wait_and_turn(MINUTE_MS);
+    CHECK_EQ_U64(test, exports_owed(&desk_driver), 0);
+    CHECK_EQ_U64(test, desk_count().files, 0);
+    CHECK_EQ_U64(test, outcome_of_export(3), EXPORT_OK);
+    CHECK_EQ_U64(test, idle(), UINT32_MAX);
 }
 
 CTEST_SUITE("exports_owed",
@@ -150,4 +203,7 @@ CTEST_SUITE("exports_owed",
             {"a_new_export_removes_first_what_is_owed", t_a_new_export_removes_first_what_is_owed},
             {"a_file_that_is_written_again_is_not_owed", t_a_file_that_is_written_again_is_not_owed},
             {"a_full_list_takes_no_new_export", t_a_full_list_takes_no_new_export},
-            {"a_file_beyond_the_list_stays_owed_until_the_restart", t_a_file_beyond_the_list_stays_owed_until_the_restart})
+            {"nine_files_that_stay_hold_no_new_export", t_nine_files_that_stay_hold_no_new_export},
+            {"a_file_beyond_the_list_waits_until_nothing_is_there", t_a_file_beyond_the_list_waits_until_nothing_is_there},
+            {"a_live_export_beside_a_file_beyond_the_list_stays", t_a_live_export_beside_a_file_beyond_the_list_stays},
+            {"a_start_that_cannot_empty_the_directory_tries_again", t_a_start_that_cannot_empty_the_directory_tries_again})

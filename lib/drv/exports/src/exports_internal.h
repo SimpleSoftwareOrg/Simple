@@ -10,6 +10,7 @@ __attribute__((warn_unused_result)) bool exports_take(void *self, const evhost_d
 __attribute__((warn_unused_result)) bool exports_full(const exports *driver);
 void exports_answer(exports *driver, const export_written *record);
 void exports_flush(exports *driver);
+void exports_empty(exports *driver);
 void exports_remove(exports *driver, const uint8_t *hash);
 void exports_keep(exports *driver, const uint8_t *hash);
 __attribute__((warn_unused_result)) bool exports_writable(exports *driver);
