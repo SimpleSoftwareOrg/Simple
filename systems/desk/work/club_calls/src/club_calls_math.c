@@ -3,7 +3,7 @@
 #include "lib/fmt/url/url.h"
 #include "systems/desk/work/club_calls/src/club_calls_internal.h"
 
-enum { BACKOFF_STEPS_MAX = 10, BACKOFF_GROWTH = 2 };
+enum { BACKOFF_STEPS_MAX = 10 };
 
 uint32_t club_calls_sat_sub_u32(uint32_t left, uint64_t right) {
     uint64_t diff;
@@ -115,8 +115,8 @@ uint32_t club_calls_backoff_delay(const club_calls_config *config, uint32_t atte
     uint32_t limit = club_calls_effective_max_s(config);
     uint32_t shift = attempts > BACKOFF_STEPS_MAX ? BACKOFF_STEPS_MAX : attempts;
     for (uint32_t step = 0u; step < shift; step++) {
-        if (delay >= limit / BACKOFF_GROWTH) return limit;
-        delay *= BACKOFF_GROWTH;
+        if (delay >= limit / 2u) return limit;
+        delay *= 2u;
     }
     return delay > limit ? limit : delay;
 }

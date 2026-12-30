@@ -3,8 +3,6 @@
 #include "lib/base/core/bytes.h"
 #include "systems/desk/guest/screen/src/screen_glue.h"
 
-enum { HALVES_OF_A_PIXEL = 2 };
-
 static void screen_add_mod(uint64_t *rem, uint64_t add, uint64_t divisor, uint64_t *quot) {
     *rem += add;
     if (*rem >= divisor) {
@@ -14,8 +12,8 @@ static void screen_add_mod(uint64_t *rem, uint64_t add, uint64_t divisor, uint64
 }
 
 static uint32_t screen_scale_axis(uint32_t pos, uint32_t scaled_dim, uint32_t guest_dim) {
-    uint64_t numer = (uint64_t)pos * HALVES_OF_A_PIXEL + 1u;
-    uint64_t divisor = (uint64_t)scaled_dim * HALVES_OF_A_PIXEL;
+    uint64_t numer = (uint64_t)pos * 2u + 1u;
+    uint64_t divisor = (uint64_t)scaled_dim * 2u;
     uint64_t quot = 0;
     uint64_t rem = 0;
     uint32_t result = 0;

@@ -3,8 +3,6 @@
 #include "lib/base/core/bytes.h"
 #include "systems/desk/work/site_rest/src/site_rest_internal.h"
 
-enum { WARNING_REST_GROWTH = 2 };
-
 void site_rest_site_key(uint16_t site_id, uint8_t out[WORK_HASH_BYTES]) {
     if (out == NULL) return;
     memset(out, 0, WORK_HASH_BYTES);
@@ -108,7 +106,7 @@ uint32_t site_rest_next_warning_rest_s(const site_rest_state *state, const site_
         return base;
     }
     if (site->last_warning_rest_s == 0u) return base;
-    doubled = (uint64_t)site->last_warning_rest_s * WARNING_REST_GROWTH;
+    doubled = (uint64_t)site->last_warning_rest_s * 2u;
     if (doubled > SITE_REST_WARN_CAP_S) return SITE_REST_WARN_CAP_S;
     return site_rest_u32_from_u64(doubled);
 }

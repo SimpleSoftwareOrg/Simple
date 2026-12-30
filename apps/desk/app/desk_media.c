@@ -44,9 +44,16 @@ bool desk_media_clear(desk_app *app) {
     return false;
 }
 
-static uint8_t desk_media_write_one(desk_app *app, uint8_t slot_idx, const work_club_image_ref *ref) {
+static bool desk_media_slot_name(uint8_t slot_idx, char name[WORK_MEDIA_NAME_BYTES]) {
     static const char digits[] = {'1', '2', '3', '4'};
-    char name_buf[] = "image_1";
+    if (slot_idx >= sizeof digits) return false;
+    memcpy(name, "image_", WORK_MEDIA_NAME_DIGIT_AT);
+    name[WORK_MEDIA_NAME_DIGIT_AT] = digits[slot_idx];
+    return true;
+}
+
+static uint8_t desk_media_write_one(desk_app *app, uint8_t slot_idx, const work_club_image_ref *ref) {
+    char name[WORK_MEDIA_NAME_BYTES];
     uint32_t blob_bytes = 0u;
     const unsigned char *ptr = blobs_window(&app->blobs_drv, ref->blob_hash, &blob_bytes);
     if (ptr == NULL) {
@@ -55,10 +62,8 @@ static uint8_t desk_media_write_one(desk_app *app, uint8_t slot_idx, const work_
         blob_bytes = ref->byte_len;
     }
     if (blob_bytes != ref->byte_len) return WORK_MEDIA_ERR_LENGTH;
-    if (slot_idx >= sizeof digits) return WORK_MEDIA_ERR_WRITE;
-    name_buf[WORK_MEDIA_NAME_DIGIT_AT] = digits[slot_idx];
-    if (app->config.media_files.ops->replace(app->config.media_files.ctx,
-                                             (core_str_t){name_buf, WORK_MEDIA_NAME_BYTES}, ptr, blob_bytes,
+    if (!desk_media_slot_name(slot_idx, name)) return WORK_MEDIA_ERR_WRITE;
+    if (app->config.media_files.ops->replace(app->config.media_files.ctx, (core_str_t){name, sizeof name}, ptr, blob_bytes,
                                              DESK_MEDIA_FILE_MODE) != PORTS_KFS_OK) {
         return WORK_MEDIA_ERR_WRITE;
     }
