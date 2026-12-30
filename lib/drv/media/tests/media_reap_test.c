@@ -165,10 +165,57 @@ static void t_a_finish_tells_which_files_it_added(ctest_t *test) {
     CHECK_EQ_U64(test, mediakit_stored.added, 1);
 }
 
+static ports_kfs_err_t live_remove_and_die(void *context, core_str_t name) {
+    ports_kfs_err_t removed = live_and_remove(context, name);
+    return disk_dead() ? removed : PORTS_KFS_E_IO;
+}
+
+static void t_reap_step_reports_unreadable_size_recount_failure(ctest_t *test) {
+    static const media_index index = {.context = &wanted_gone, .known = is_unwanted_and_the_first_unreadable};
+    static ports_kfs_ops_t operations;
+    CHECK(test, fresh());
+    CHECK(test, keep(1, 1));
+    wanted_gone.all = true;
+    first_unreadable = false;
+    operations = *mediakit_files().ops;
+    operations.remove = live_remove_and_die;
+    mediakit_store.config.files.ops = &operations;
+    media_reap_begin(&reap);
+    CHECK_EQ_U64(test, media_reap_step(&mediakit_store, &reap, &index), MEDIA_DISK);
+    CHECK(test, first_unreadable && !reap.running && mediakit_store.uncounted);
+}
+
+static simfs_watch reap_tap;
+
+static void t_a_listing_saying_more_with_no_entries_fails(ctest_t *test) {
+    CHECK(test, fresh());
+    reap_tap = (simfs_watch){.empty_more = true};
+    simfs_watch_set(&mediakit_fs, &reap_tap);
+    media_reap_begin(&reap);
+    CHECK_EQ_U64(test, media_reap_step(&mediakit_store, &reap, unwanted()), MEDIA_DISK);
+    CHECK(test, !reap.running && mediakit_store.uncounted);
+}
+
+static void t_an_empty_first_page_clears_uncounted(ctest_t *test) {
+    CHECK(test, fresh());
+    reap_tap = (simfs_watch){0};
+    simfs_watch_set(&mediakit_fs, &reap_tap);
+    mediakit_store.uncounted = true;
+    mediakit_store.used = (media_usage){.bytes = 99, .files = 3};
+    media_reap_begin(&reap);
+    CHECK_EQ_U64(test, media_reap_step(&mediakit_store, &reap, unwanted()), MEDIA_OK);
+    CHECK(test, !reap.running && !mediakit_store.uncounted);
+    CHECK(test, mediakit_store.used.bytes == 0 && mediakit_store.used.files == 0);
+    CHECK_EQ_U64(test, reap_tap.lists, 1);
+}
+
 CTEST_SUITE("media_reap", {"only_the_files_nobody_wants_are_removed", t_only_the_files_nobody_wants_are_removed},
             {"a_file_that_cannot_be_read_goes_and_so_does_the_one_behind_it", t_a_file_that_cannot_be_read_goes_and_so_does_the_one_behind_it},
             {"a_turn_removes_at_most_eight_files", t_a_turn_removes_at_most_eight_files},
             {"a_pass_crosses_listing_pages", t_a_pass_crosses_listing_pages},
             {"a_pass_that_cannot_go_on_ends", t_a_pass_that_cannot_go_on_ends},
             {"a_file_that_stays_is_counted_and_the_pass_goes_on", t_a_file_that_stays_is_counted_and_the_pass_goes_on},
-            {"a_finish_tells_which_files_it_added", t_a_finish_tells_which_files_it_added})
+            {"a_finish_tells_which_files_it_added", t_a_finish_tells_which_files_it_added},
+            {"reap_step_reports_unreadable_size_recount_failure", t_reap_step_reports_unreadable_size_recount_failure},
+            {"a_listing_saying_more_with_no_entries_fails", t_a_listing_saying_more_with_no_entries_fails},
+            {"an_empty_first_page_clears_uncounted", t_an_empty_first_page_clears_uncounted})

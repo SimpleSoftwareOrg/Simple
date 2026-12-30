@@ -17,6 +17,7 @@ enum {
     RECON_MEMBERS_CAP = 40960,
     RECON_MATCH_MEMBERS_MAX = 32,
     RECON_SUBJECT_MATCHES_MAX = 255,
+    RECON_WALK_MATCHES = 16,
     RECON_MONTHS_CAP = 240,
     RECON_POOL_BYTES = 524288,
     RECON_TEXTS = 2,
@@ -155,6 +156,16 @@ typedef struct recon_ref {
     uint8_t reserved[3];
 } recon_ref;
 
+typedef struct recon_walk {
+    const recon_matches *book;
+    recon_ref subject;
+    uint32_t found[RECON_WALK_MATCHES];
+    uint32_t last;
+    uint32_t reserved;
+    size_t count;
+    size_t place;
+} recon_walk;
+
 typedef struct recon_in_transit {
     uint32_t count;
     uint32_t reserved;
@@ -190,6 +201,7 @@ _Static_assert(offsetof(recon_matches, n_matches) == 3245952, "recon_matches has
 _Static_assert(sizeof(recon_matches) == RECON_MATCHES_BYTES, "the matches selector is 3,245,984 bytes");
 _Static_assert(sizeof(recon_state) == sizeof(recon_matches), "one selector, one state");
 _Static_assert(sizeof(recon_line) == 24, "recon_line has no implicit padding");
+_Static_assert(sizeof(recon_walk) == 104, "recon_walk has no implicit padding");
 _Static_assert(sizeof(recon_in_transit) == 16, "recon_in_transit has no implicit padding");
 _Static_assert(sizeof(recon_open) == 40, "recon_open has no implicit padding");
 _Static_assert(RECON_MATCHES_CAP == BOOKS_MATCHES_MAX, "the match ids of the catalog");
@@ -225,6 +237,8 @@ __attribute__((warn_unused_result)) int64_t recon_invoice_allocated(const recon_
 __attribute__((warn_unused_result)) int64_t recon_request_allocated(const recon_matches *book, uint32_t request);
 __attribute__((warn_unused_result)) uint8_t recon_unbalanced_of(const recon_matches *book, uint8_t kind, uint32_t ref);
 __attribute__((warn_unused_result)) size_t recon_matches_of(const recon_matches *book, recon_ref subject, uint32_t *listed, size_t cap);
+void recon_walk_start(recon_walk *walk, const recon_matches *book, recon_ref subject);
+__attribute__((warn_unused_result)) uint32_t recon_walk_next(recon_walk *walk);
 __attribute__((warn_unused_result)) uint32_t recon_month_unbalanced(const recon_matches *book, int32_t month_day);
 __attribute__((warn_unused_result)) bool recon_line_matched(const recon_matches *book, const recon_line *line);
 __attribute__((warn_unused_result)) bool recon_cash_matched(const recon_matches *book, const money_ledger_shared_ledger *ledger, uint32_t entry);

@@ -32,15 +32,25 @@ const timesums_hour *timesums_hour_of(const timesums *sums, int64_t hour) {
     return held != NULL && held->hour == hour ? held : NULL;
 }
 
-uint32_t timesums_most(const timesums_day *day, uint32_t name, uint32_t of_hundred) {
-    const timesums_total *total = &day->totals[name];
-    uint64_t wanted = ((uint64_t)total->count * of_hundred + OF_HUNDRED - 1u) / OF_HUNDRED;
+static uint32_t most_of(const uint32_t *classes, uint64_t hundredths, uint32_t worst_us) {
+    uint64_t wanted = (hundredths + OF_HUNDRED - 1u) / OF_HUNDRED;
     uint64_t passed = 0;
     for (uint32_t index = 0; index < TIMESUMS_CLASSES; index++) {
-        passed += day->classes[name][index];
-        if (passed >= wanted && wanted > 0) return core_at_most_u32(timesums_border(index), total->worst_us);
+        passed += classes[index];
+        if (passed >= wanted && wanted > 0) return core_at_most_u32(timesums_border(index), worst_us);
     }
-    return total->worst_us;
+    return worst_us;
+}
+
+uint32_t timesums_most(const timesums_day *day, uint32_t name, uint32_t of_hundred) {
+    const timesums_total *total = &day->totals[name];
+    return most_of(day->classes[name], (uint64_t)total->count * of_hundred, total->worst_us);
+}
+
+uint32_t timesums_taps_most(const timesums_taps *taps, uint32_t of_hundred) {
+    uint64_t drawn = 0;
+    for (uint32_t index = 0; index < TIMESUMS_CLASSES; index++) drawn += taps->classes[index];
+    return most_of(taps->classes, drawn * of_hundred, taps->worst_us);
 }
 
 uint32_t timesums_slow_count(const timesums *sums) {

@@ -234,6 +234,7 @@ static void put_answers(posting_view_buf *buf, const resolve_words_case *item) {
         if (item->may_edit != 0) posting_view_buf_cstr(buf, " After that, edit and approve send the new text once more.");
         return;
     }
+    posting_view_buf_cstr(buf, ", also when the same text was posted there earlier or by a person");
     if (item->is_withdrawn == 0 && item->is_begun == 0) posting_view_buf_cstr(buf, "; or \"send_again\" when it is not there and shall go out");
     posting_view_buf_cstr(buf, "; or \"not_online\" when it is not there and nothing shall be sent.");
 }

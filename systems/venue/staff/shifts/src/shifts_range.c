@@ -126,6 +126,7 @@ static void take_shifts_of(mine_state *mine, const shifts_event *event) {
         if (item.person != mine->query.person) continue;
         found.event = *event;
         shifts_shift_of(&scope, &item, &found.shift);
+        if (mine->query.after != NULL && !mine_before(mine->query.after, &found)) continue;
         if (found.shift.start_utc < mine->query.to_utc && found.shift.end_utc > mine->query.from_utc) {
             insert_mine(mine, &found);
         }

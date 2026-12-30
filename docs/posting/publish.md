@@ -103,7 +103,7 @@ All 5-check schedules use `clock.wake` at 60, 120, 240, 480, and 900 s.
 A list without our post is no proof that it was not made. No service says how soon a new post is listed, so the machine never sends
 a second time on the strength of an empty list. After 5 looks (30 minutes) a person decides, and earlier when the post would soon stop
 making sense: a person keeps at least 15 minutes before the event starts or the missed limit ends. A row in the list counts as ours only
-when it was made after the send began ([chan_sends](../../systems/posting/channels/chan_sends/README.md)) and text or title match;
+when it was made after the first send of the post began ([chan_sends](../../systems/posting/channels/chan_sends/README.md)) and text or title match;
 for Google also the date and time of the event.
 
 `pub_unknown.reason` records why the call became unknown: `1` restart, `2` lost, `3` timeout after send,

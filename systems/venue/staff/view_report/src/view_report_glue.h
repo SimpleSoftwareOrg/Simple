@@ -61,6 +61,8 @@ typedef struct view_report_page {
     size_t index;
     size_t shown;
     size_t not_shown;
+    uint32_t head;
+    uint8_t reserved[4];
 } view_report_page;
 
 typedef struct view_report_run {
@@ -69,7 +71,7 @@ typedef struct view_report_run {
     view_report_page page;
     view_report_range range;
     uint32_t person;
-    size_t n_findings;
+    uint8_t reserved[4];
 } view_report_run;
 
 typedef struct view_report_item {
@@ -174,7 +176,6 @@ __attribute__((warn_unused_result)) int32_t view_report_period_converted(const v
 void view_report_report_person(view_report_run *run, uint32_t person);
 void view_report_report_undeclared(view_report_run *run);
 void view_report_report_findings(view_report_run *run, uint32_t person, bool with_months);
-__attribute__((warn_unused_result)) size_t view_report_collect_findings(const view_report_subject *subject, const view_report_range *range);
 
 __attribute__((warn_unused_result)) bool view_report_cover_night(const view_report_subject *subject, int32_t night);
 __attribute__((warn_unused_result)) view_report_takings view_report_takings_of(const contracts_cover *cover);

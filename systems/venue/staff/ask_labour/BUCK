@@ -107,3 +107,9 @@ c_fuzz(
     srcs = ["tests/ask_labour_fuzz.c"],
     deps = [":model"],
 )
+
+c_test(
+    name = "ask_labour_many_test",
+    srcs = ["tests/ask_labour_many_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)

@@ -55,7 +55,7 @@ static void unread_sent(ctest_t *test, uint8_t outcome, uint16_t status) {
 static void unread_row_says_look(ctest_t *test, bool is_edit) {
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
     CHECK(test, approval_kit_says(is_edit ? "the channel's answer was lost; the old text is online, the new one may be"
-                                          : "the channel's answer was lost; the post may be online"));
+                                          : "the channel gave no clear answer; the post may be online"));
     if (is_edit) CHECK(test, !approval_kit_says("the post may be online"));
     CHECK(test, approval_kit_says("action=resolve") && !approval_kit_says("it was refused"));
 }
@@ -82,7 +82,7 @@ static void t_unread_an_answer_without_room_is_a_lost_answer(ctest_t *test) { un
 static void t_unread_a_refusal_for_its_size_stays_one(ctest_t *test) {
     unread_sent(test, HTTPS_TOO_LARGE, 413u);
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("refused"));
-    CHECK(test, !approval_kit_says("the channel's answer was lost"));
+    CHECK(test, !approval_kit_says("the channel gave no clear answer"));
 }
 
 static void unread_goes_live(ctest_t *test) {

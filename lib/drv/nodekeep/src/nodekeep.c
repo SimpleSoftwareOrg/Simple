@@ -7,7 +7,7 @@
 
 static void find_boxes(nodekeep *node) {
     const uint32_t count = node->setup.boxes.list(node->setup.boxes.context, node->keys, NODEKEEP_BOXES);
-    for (uint32_t index = 0; index < count && !node->failed; index++) {
+    for (uint32_t index = 0; index < count && index < NODEKEEP_BOXES && !node->failed; index++) {
         const attemptfile_key *key = &node->keys[index];
         const bool ours = key->cluster == node->setup.cluster && key->epoch == node->setup.epoch;
         if (ours) nodekeep_meet(node, key);

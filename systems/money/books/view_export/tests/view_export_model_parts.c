@@ -84,12 +84,10 @@ void model_fiscal(model_csv *csv) {
 
 static void put_paid(model_csv *csv, uint32_t invoice, const money_invoices_record *record) {
     static const char *const words[] = {"", "request", "cash", "elsewhere"};
-    uint32_t found[VIEW_EXPORT_PAID_MATCHES];
-    size_t count = recon_matches_of(csv->state->matches, (recon_ref){.ref = invoice, .kind = BOOKS_MEMBER_INVOICE}, found,
-                                    VIEW_EXPORT_PAID_MATCHES);
-    for (size_t place = 0; place < count; place++) {
+    recon_ref subject = {.ref = invoice, .kind = BOOKS_MEMBER_INVOICE};
+    for (uint32_t match = model_match_after(csv->state, subject, 0); match != 0u; match = model_match_after(csv->state, subject, match)) {
         const recon_member *money = NULL;
-        if (recon_members_of(csv->state->matches, found[place], &money, 1) == 0u) continue;
+        if (recon_members_of(csv->state->matches, match, &money, 1) == 0u) continue;
         if (money->kind != BOOKS_MEMBER_LINE && money->kind != BOOKS_MEMBER_CASH) continue;
         view_export_model_put(csv->out, money->kind == BOOKS_MEMBER_LINE ? "bank;" : "cash;");
         model_csv_number(csv, money->ref);
