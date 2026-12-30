@@ -8,7 +8,7 @@
 #include "lib/rt/evdecl/evdecl.h"
 
 enum {
-    EVGRAFT_CONTRACT = 1,
+    EVGRAFT_CONTRACT = 2,
     EVGRAFT_HEAD_BYTES = sizeof(ev_head),
     EVGRAFT_ENTRY_BYTES = sizeof(ev_entry),
     EVGRAFT_FIELD_BYTES = sizeof(ev_field),
@@ -23,7 +23,9 @@ enum {
     EVGRAFT_INSTANCE_BYTES = sizeof(ev_instance),
     EVGRAFT_SUBSYSTEM_BYTES = sizeof(ev_subsystem),
     EVGRAFT_KIND_REF_BYTES = sizeof(ev_kind_ref),
-    EVGRAFT_SYSTEM_BYTES = sizeof(ev_system)
+    EVGRAFT_SYSTEM_BYTES = sizeof(ev_system),
+    EVGRAFT_OUT_BYTES = sizeof(ev_out),
+    EVGRAFT_VIEW_BYTES = sizeof(ev_view)
 };
 
 typedef struct evgraft_export {
@@ -43,6 +45,8 @@ typedef struct evgraft_export {
     uint32_t subsystem_bytes;
     uint32_t kind_ref_bytes;
     uint32_t system_bytes;
+    uint32_t out_bytes;
+    uint32_t view_bytes;
     const ev_system *system;
 } evgraft_export;
 
@@ -60,8 +64,12 @@ __attribute__((warn_unused_result)) static inline bool evgraft_export_wire_sizes
            exported->kind_ref_bytes == EVGRAFT_KIND_REF_BYTES && exported->system_bytes == EVGRAFT_SYSTEM_BYTES;
 }
 
+__attribute__((warn_unused_result)) static inline bool evgraft_export_call_sizes_ok(const evgraft_export *exported) {
+    return exported->out_bytes == EVGRAFT_OUT_BYTES && exported->view_bytes == EVGRAFT_VIEW_BYTES;
+}
+
 __attribute__((warn_unused_result)) static inline bool evgraft_export_sizes_ok(const evgraft_export *exported) {
-    return evgraft_export_decl_sizes_ok(exported) && evgraft_export_wire_sizes_ok(exported);
+    return evgraft_export_decl_sizes_ok(exported) && evgraft_export_wire_sizes_ok(exported) && evgraft_export_call_sizes_ok(exported);
 }
 
 __attribute__((warn_unused_result)) static inline bool evgraft_export_ok(const evgraft_export *exported) {
