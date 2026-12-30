@@ -9,6 +9,7 @@
 #include "lib/base/core/str.h"
 #include "lib/base/ports/ports.h"
 #include "lib/drv/loop/drvport.h"
+#include "lib/drv/pageserve/felt/pageserve_given.h"
 #include "lib/drv/pageserve/target/pageserve_target.h"
 #include "lib/drv/webhead/webhead.h"
 #include "lib/io/posix_listen/posix_listen.h"
@@ -230,6 +231,7 @@ typedef struct pageserve_slot {
     uint64_t again_ms;
     int64_t now_utc;
     uint64_t began_ms;
+    uint64_t number;
     uint32_t outside_ms;
     uint32_t work_ms;
     uint32_t place;
@@ -331,6 +333,7 @@ typedef struct pageserve {
     char shell[PAGESERVE_SHELL_BYTES];
     pageserve_work work;
     pageserve_viewer viewer;
+    pageserve_given given;
     pageserve_counter counters[PAGESERVE_PERSONS];
     pageserve_press_room press_rooms[PAGESERVE_PRESS_PLACES];
     pageserve_slot slots[PAGESERVE_CONNECTIONS];

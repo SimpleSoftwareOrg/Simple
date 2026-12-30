@@ -377,6 +377,98 @@ static void t_a_container_an_older_log_names_wrongly_is_a_whole_post(ctest_t *te
     moved_lost_is_not_sent_again(test, &want);
 }
 
+static void moved_hears_nothing(ctest_t *test) {
+    moved_goes_on(test);
+    CHECK_EQ_U64(test, bench_count_kind(CHANNELS_QUOTA_FAILED), 0u);
+    CHECK_EQ_U64(test, chan_sync_channel_of(bench_book(), MOVED)->quota.call, 0u);
+    CHECK_EQ_U64(test, chan_sync_channel_of(bench_book(), MOVED)->fail_streak, 0u);
+}
+
+static void t_a_quota_of_the_service_before_stops_nothing(ctest_t *test) {
+    static const moved_answer answers[] = {
+        {CHANNELS_SERVICE_PHOTO_NET, OUTCALL_OUTCOME_UNAUTHORIZED, 401, {.flags = CHANNELS_DONE_FLAG_EXCHANGED}},
+        {CHANNELS_SERVICE_PHOTO_NET, OUTCALL_OUTCOME_NOT_CONFIGURED, 0, {.flags = CHANNELS_DONE_FLAG_NOT_SENT}},
+        {CHANNELS_SERVICE_PHOTO_NET, OUTCALL_OUTCOME_LIMITED, 429, {.flags = CHANNELS_DONE_FLAG_EXCHANGED}},
+        {CHANNELS_SERVICE_PHOTO_NET, OUTCALL_OUTCOME_UNKNOWN, 503, {.flags = CHANNELS_DONE_FLAG_EXCHANGED}},
+        {.service = CHANNELS_SERVICE_PHOTO_NET, .outcome = OUTCALL_OUTCOME_LOST},
+        {CHANNELS_SERVICE_PHOTO_NET, OUTCALL_OUTCOME_OK, 200,
+         {.flags = CHANNELS_DONE_FLAG_EXCHANGED, .error_code = MOVED_QUOTA, .expires_in_s = MOVED_QUOTA}},
+    };
+    for (size_t index = 0; index < sizeof answers / sizeof answers[0]; index++) {
+        outcall_want want;
+        moved_open(test, CHANNELS_SERVICE_PHOTO_NET, EDITORIAL_CHAN_TWO_STEP);
+        want = moved_next(test, 0, CHANNELS_OP_CHECK);
+        moved_to(test, CHANNELS_SERVICE_BROADCAST, 0);
+        moved_is_answered(test, &want, &answers[index]);
+        moved_hears_nothing(test);
+        CHECK_EQ_U64(test, moved_next(test, 0, CHANNELS_OP_SEND).service, CHANNELS_SERVICE_BROADCAST);
+    }
+}
+
+static void t_a_token_side_of_the_service_before_stops_nothing(ctest_t *test) {
+    static const uint8_t outcomes[] = {OUTCALL_OUTCOME_UNAUTHORIZED, OUTCALL_OUTCOME_NOT_CONFIGURED, OUTCALL_OUTCOME_LIMITED,
+                                       OUTCALL_OUTCOME_UNKNOWN, OUTCALL_OUTCOME_LOST, OUTCALL_OUTCOME_BAD_ANSWER};
+    for (size_t index = 0; index < sizeof outcomes; index++) {
+        const moved_answer failed = {.service = CHANNELS_SERVICE_BUSINESS, .outcome = outcomes[index]};
+        outcall_want want;
+        moved_open(test, CHANNELS_SERVICE_BUSINESS, 0);
+        want = moved_next(test, 0, CHANNELS_OP_TOKEN_REFRESH);
+        moved_away(test, CHANNELS_SERVICE_BROADCAST);
+        moved_is_answered(test, &want, &failed);
+        moved_hears_nothing(test);
+        CHECK_EQ_U64(test, moved_after_a_pause(test, 0, CHANNELS_OP_SEND).service, CHANNELS_SERVICE_BROADCAST);
+    }
+}
+
+static void moved_ready_to_publish(ctest_t *test) {
+    const moved_answer made = moved_made(CHANNELS_SERVICE_PHOTO_NET, 0);
+    const outcall_want want = moved_by_photo_net(test);
+    moved_is_answered(test, &want, &made);
+    moved_ended(test, CHANNELS_RESULT_CONTAINER_READY);
+}
+
+static void moved_goes_whole(ctest_t *test) {
+    const moved_answer live = moved_made(CHANNELS_SERVICE_BROADCAST, 0);
+    channels_call_arg arg;
+    outcall_want want;
+    moved_to(test, CHANNELS_SERVICE_BROADCAST, 0);
+    want = moved_next(test, 0, CHANNELS_OP_SEND);
+    memcpy(&arg, want.arg, sizeof arg);
+    CHECK_EQ_U64(test, want.service, CHANNELS_SERVICE_BROADCAST);
+    CHECK_EQ_U64(test, arg.step, CHANNELS_STEP_SINGLE);
+    CHECK_EQ_U64(test, arg.ref_bytes, 0u);
+    moved_is_answered(test, &want, &live);
+    moved_ended(test, CHANNELS_RESULT_LIVE);
+    moved_stays(test);
+}
+
+static void t_a_ready_container_goes_to_another_service_as_a_whole_post(ctest_t *test) {
+    moved_ready_to_publish(test);
+    moved_goes_whole(test);
+}
+
+static void t_a_refused_publish_step_goes_to_another_service_as_a_whole_post(ctest_t *test) {
+    const moved_answer refused = {CHANNELS_SERVICE_PHOTO_NET, OUTCALL_OUTCOME_UNAUTHORIZED, 400, {.flags = CHANNELS_DONE_FLAG_EXCHANGED}};
+    outcall_want want;
+    moved_ready_to_publish(test);
+    want = moved_next(test, 0, CHANNELS_OP_PUBLISH_STEP);
+    moved_is_answered(test, &want, &refused);
+    moved_goes_whole(test);
+}
+
+static void t_a_lost_publish_step_does_not_go_to_another_service(ctest_t *test) {
+    const moved_answer lost = {.service = CHANNELS_SERVICE_PHOTO_NET, .outcome = OUTCALL_OUTCOME_LOST};
+    outcall_want want;
+    moved_ready_to_publish(test);
+    want = moved_next(test, 0, CHANNELS_OP_PUBLISH_STEP);
+    moved_away(test, CHANNELS_SERVICE_BROADCAST);
+    moved_is_answered(test, &want, &lost);
+    want = moved_after_a_pause(test, 59, CHANNELS_OP_CHECK);
+    moved_is_answered(test, &want, &moved_absent);
+    CHECK_EQ_U64(test, bench_count_kind(CHANNELS_ENDED), 0u);
+    (void)moved_after_a_pause(test, 119, CHANNELS_OP_CHECK);
+}
+
 CTEST_SUITE("chan_sync_new_service",
             {"a_send_refused_by_the_service_before_goes_again", t_a_send_refused_by_the_service_before_goes_again},
             {"a_send_refused_by_the_service_of_now_still_stops", t_a_send_refused_by_the_service_of_now_still_stops},
@@ -395,4 +487,11 @@ CTEST_SUITE("chan_sync_new_service",
             {"a_wrong_flag_makes_no_container_of_a_whole_post", t_a_wrong_flag_makes_no_container_of_a_whole_post},
             {"a_wrong_flag_put_right_sends_no_second_post", t_a_wrong_flag_put_right_sends_no_second_post},
             {"a_container_an_older_log_names_wrongly_is_a_whole_post", t_a_container_an_older_log_names_wrongly_is_a_whole_post},
+            {"a_quota_of_the_service_before_stops_nothing", t_a_quota_of_the_service_before_stops_nothing},
+            {"a_token_side_of_the_service_before_stops_nothing", t_a_token_side_of_the_service_before_stops_nothing},
+            {"a_ready_container_goes_to_another_service_as_a_whole_post",
+             t_a_ready_container_goes_to_another_service_as_a_whole_post},
+            {"a_refused_publish_step_goes_to_another_service_as_a_whole_post",
+             t_a_refused_publish_step_goes_to_another_service_as_a_whole_post},
+            {"a_lost_publish_step_does_not_go_to_another_service", t_a_lost_publish_step_does_not_go_to_another_service},
             {"a_look_an_older_log_names_wrongly_sends_no_second_post", t_a_look_an_older_log_names_wrongly_sends_no_second_post})

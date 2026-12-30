@@ -106,22 +106,6 @@ static void restart_one_item(chan_sync_book *book, chan_sync_item *item, int64_t
     restart_follow_item(chan, item);
 }
 
-static bool is_flying(const chan_sync_item *item) {
-    return (item->phase == CHAN_PHASE_IN_FLIGHT || item->phase == CHAN_PHASE_CHECK_IN_FLIGHT) && valid_channel(item->channel);
-}
-
-void chan_sync_book_on_outcall_go(chan_sync_book *book, const ev_head *head, const outcall_go *event) {
-    (void)head;
-    for (uint32_t index = 0; index < CHAN_SYNC_QUEUE_CAP; index++) {
-        chan_sync_item *item = &book->items[index];
-        if (is_flying(item) && item->call == event->call && item->operation == event->operation) item->has_left = 1;
-    }
-}
-
-bool chan_sync_ends_at_start(const chan_sync_item *item) {
-    return is_flying(item) && item->has_left != 0;
-}
-
 void chan_sync_book_on_rt_started(chan_sync_book *book, const ev_head *head, const ev_started *event) {
     (void)event;
     book->wake_s = 0;
@@ -219,14 +203,4 @@ void chan_sync_book_on_channel_set(chan_sync_book *book, const ev_head *head, co
     chan->channel = event->channel;
     chan->enabled = event->enabled <= 1 ? event->enabled : 0;
     set_mode(book, event->channel, posting_channel_mode_by_setting(chan->mode_said, event->mode));
-}
-
-void chan_sync_book_on_picture_wanted(chan_sync_book *book, const ev_head *head, const channels_picture_wanted *event) {
-    if (event->channel < 1 || event->channel > CHANNELS_CHANNELS_MAX) return;
-    chan_sync_picture_on_wanted(&book->pictures[event->channel - 1], head, event);
-}
-
-void chan_sync_book_on_picture_said(chan_sync_book *book, const ev_head *head, const channels_picture_said *event) {
-    if (event->channel < 1 || event->channel > CHANNELS_CHANNELS_MAX) return;
-    chan_sync_picture_on_said(&book->pictures[event->channel - 1], head, event);
 }
