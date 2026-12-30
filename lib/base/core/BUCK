@@ -29,6 +29,8 @@ c_test(name = "str_test", srcs = ["tests/str_test.c"], deps = [":core"])
 
 c_test(name = "buf_test", srcs = ["tests/buf_test.c"], deps = [":core"])
 
+c_test(name = "buf_insert_test", srcs = ["tests/buf_insert_test.c"], deps = [":core"])
+
 c_test(name = "buf_truncate_test", srcs = ["tests/buf_truncate_test.c"], deps = [":core"])
 
 c_test(name = "start_test", srcs = ["tests/start_test.c"], deps = [":core"])

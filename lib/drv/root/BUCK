@@ -29,6 +29,7 @@ c_library(
     ],
     deps = [
         "//lib/io/posix_clock:posix_clock",
+        "//lib/drv/roottimes:roottimes",
         "//lib/mod/hooks/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
         "//lib/io/posix_rand:posix_rand",

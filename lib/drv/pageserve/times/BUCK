@@ -1,0 +1,11 @@
+load("@gate//rules:c.bzl", "c_test")
+
+c_test(
+    name = "pageserve_times_test",
+    srcs = ["tests/pageserve_times_test.c"],
+    deps = [
+        "//lib/drv/pageserve:pageserve",
+        "//lib/drv/pageserve:pageserve_kit",
+        "//lib/io/reqtime:reqtime",
+    ],
+)
