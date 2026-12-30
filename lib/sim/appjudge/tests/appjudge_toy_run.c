@@ -292,9 +292,11 @@ int32_t judgetoy_step(const char *line) {
     return appjudge_end(&judgetoy_judge, &judgetoy_sim);
 }
 
+static bool step_is_judged(int32_t end) { return end == HOSTSIM_RUNNING || end == HOSTSIM_NOT_QUIET; }
+
 bool judgetoy_step_answered(const char *line) {
     const appjudge_press *press;
-    if (judgetoy_step(line) != HOSTSIM_RUNNING) return false;
+    if (!step_is_judged(judgetoy_step(line))) return false;
     press = appjudge_press_at(&judgetoy_judge, 0);
     return appjudge_press_count(&judgetoy_judge) == 1 && appjudge_pressed(&judgetoy_judge, press, text_of(&heard));
 }
