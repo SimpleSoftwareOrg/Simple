@@ -54,7 +54,10 @@ int32_t rootswap_main(const root_config *config, const rootswap_port *port, cons
     rootswap_one.running = (root_job){.world = &rootswap_one.world, .memory = &rootswap_memories[0], .config = config};
     rootswap_one.other = (root_job){.world = &rootswap_one.world, .memory = &rootswap_memories[1]};
     code = rootswap_start(&rootswap_one);
-    while (code == ROOT_GOING) code = rootswap_turn(&rootswap_one);
+    while (code == ROOT_GOING) {
+        pown_mark();
+        code = rootswap_turn(&rootswap_one);
+    }
     crew = root_crew_of(&rootswap_one.running);
     return root_exit(&crew, code);
 }

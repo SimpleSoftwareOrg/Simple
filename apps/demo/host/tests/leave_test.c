@@ -35,6 +35,7 @@ __attribute__((noinline)) static bool put_address(void *place, size_t inside) {
 
 static void check_places(ctest_t *test, const planted *places, size_t count) {
     CHECK(test, exchanged());
+    pown_mark();
     for (size_t index = 0; index < count; index++) {
         uintptr_t before = 0;
         memcpy(&before, places[index].place, sizeof before);
@@ -84,7 +85,9 @@ static void t_an_address_in_the_root_keeps_the_old_file(ctest_t *test) {
 
 static void t_a_file_that_stays_refuses_the_next_order(ctest_t *test) {
     order_kit_file three = {.bytes = demo_a_so_bytes, .size = demo_a_so_bytes_len, .number = 3};
-    CHECK(test, exchanged() && put_address(&somewhere, 0));
+    CHECK(test, exchanged());
+    pown_mark();
+    CHECK(test, put_address(&somewhere, 0));
     CHECK(test, order_kit_give(three) && next_kit_look(3 * LOOK) == ROOTSWAP_NOTHING);
     CHECK_EQ_I64(test, next_kit.left, ROOTLOAD_STUCK);
     CHECK_EQ_STR(test, next_kit_answer()->sentence, "an application file before is still in use; start the program again");
@@ -95,7 +98,9 @@ static void t_a_file_that_stays_refuses_the_next_order(ctest_t *test) {
 
 static void t_the_loop_runs_on_while_the_file_is_searched_for(ctest_t *test) {
     uint32_t turns = 1;
-    CHECK(test, exchanged() && next_kit.left == ROOTLOAD_LEAVING);
+    CHECK(test, exchanged());
+    pown_mark();
+    CHECK(test, next_kit.left == ROOTLOAD_LEAVING);
     CHECK_EQ_I64(test, rootload_leave(&next_kit), ROOTLOAD_SEARCHED);
     while (rootload_leave(&next_kit) == ROOTLOAD_SEARCHED) turns++;
     CHECK_EQ_I64(test, next_kit.left, ROOTLOAD_ALONE);
@@ -103,7 +108,9 @@ static void t_the_loop_runs_on_while_the_file_is_searched_for(ctest_t *test) {
 }
 
 static void t_an_address_put_down_during_the_search_is_found(ctest_t *test) {
-    CHECK(test, exchanged() && rootload_leave(&next_kit) == ROOTLOAD_SEARCHED);
+    CHECK(test, exchanged());
+    pown_mark();
+    CHECK(test, rootload_leave(&next_kit) == ROOTLOAD_SEARCHED);
     while (next_kit.search.place < UINTPTR_MAX && rootload_leave(&next_kit) == ROOTLOAD_SEARCHED) continue;
     CHECK(test, put_address(&somewhere, 0) && rootload_leave(&next_kit) == ROOTLOAD_STUCK);
     somewhere = 1;
@@ -112,7 +119,9 @@ static void t_an_address_put_down_during_the_search_is_found(ctest_t *test) {
 
 static void t_an_order_that_changes_while_it_is_read_is_refused(ctest_t *test) {
     order_kit_file again = {.bytes = demo_a_so_bytes, .size = demo_a_so_bytes_len, .number = 3};
-    CHECK(test, exchanged() && put_address(&somewhere, 0) && next_kit_look(3 * LOOK) == ROOTSWAP_NOTHING);
+    CHECK(test, exchanged());
+    pown_mark();
+    CHECK(test, put_address(&somewhere, 0) && next_kit_look(3 * LOOK) == ROOTSWAP_NOTHING);
     CHECK_EQ_I64(test, next_kit.left, ROOTLOAD_STUCK);
     somewhere = 1;
     CHECK(test, order_kit_give(again) && next_kit_look_once(4 * LOOK) == ROOTSWAP_GOING);

@@ -7,6 +7,7 @@
 #include "apps/demo/host/demo_rooms.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "lib/io/posix_fs/posix_fs.h"
+#include "lib/io/posix_own/posix_own.h"
 
 enum { TURNS_MOST = 1000, FOLDER_MODE = 0700, READ_MODE = 0500 };
 
@@ -35,6 +36,7 @@ const char *next_kit_start_again(void) {
     next_kit.place = (rootload_place){.folder = order_kit_folder, .own_allowed = true};
     next_kit.used[0] = true;
     next_kit.used[1] = true;
+    pown_mark();
     refusal = rootload_answer_load(&next_kit, sight.data);
     if (refusal == NULL) refusal = rootload_first(&next_kit);
     return refusal == NULL ? "started" : refusal;

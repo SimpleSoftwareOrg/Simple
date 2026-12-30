@@ -108,7 +108,7 @@ c_library(
     name = "next_kit",
     srcs = ["tests/next_kit.c"],
     headers = ["tests/next_kit.h"],
-    deps = [":rooms", "//lib/fmt/sha256:sha256", "//lib/io/posix_fs:posix_fs"],
+    deps = [":rooms", "//lib/fmt/sha256:sha256", "//lib/io/posix_fs:posix_fs", "//lib/io/posix_own:posix_own"],
     exported_deps = [":order_kit", "//lib/drv/rootload:rootload"],
 )
 

@@ -6,7 +6,7 @@
 #include "lib/io/posix_own/posix_own.h"
 
 enum { PAGE = 4096, PAGES = 64, BYTES = PAGE * PAGES, PLACE = PAGE * 40 + 24, FILE_BYTES = PAGE * 4, MANY_PAGES = POWN_TURN_PAGES * 3 };
-enum { HEAD_BYTES = 256, TURNS_MOST = 1000, MIDDLE = PAGE + 8 };
+enum { HEAD_BYTES = 256, TURNS_MOST = 1000, MIDDLE = PAGE + 8, DEEPER = 448 };
 
 static _Alignas(PAGE) unsigned char pages[BYTES];
 static _Alignas(PAGE) unsigned char many[MANY_PAGES * PAGE];
@@ -33,6 +33,14 @@ static bool begins(void) {
     return pown_begin(&search) == POWN_GOING;
 }
 
+__attribute__((noinline)) static bool begins_deeper(void) {
+    static volatile unsigned char seen;
+    volatile unsigned char room[DEEPER] = {1};
+    pown_mark();
+    seen = room[0];
+    return seen == 1;
+}
+
 static pown_result ends(void) {
     pown_result result = POWN_GOING;
     for (uint32_t turn = 0; turn < TURNS_MOST && result == POWN_GOING; turn++) result = pown_turn(&search);
@@ -49,18 +57,19 @@ static bool first_pass_is_over(void) {
     return result == POWN_GOING;
 }
 
-static void put(void *place, size_t inside) {
+__attribute__((noinline)) static void put(void *place, size_t inside) {
     const unsigned char *address = file + inside;
     memcpy(place, &address, sizeof address);
 }
 
 static void t_nothing_is_found_where_nothing_is(ctest_t *test) {
+    pown_mark();
     CHECK_EQ_I64(test, searched(), POWN_NOTHING);
     CHECK(test, search.words > search.last_words && search.last_words > 0);
     CHECK_EQ_U64(test, search.where, 0);
 }
 
-static bool is_found_at(void *place) {
+__attribute__((noinline)) static bool is_found_at(void *place) {
     uintptr_t before;
     bool found;
     memcpy(&before, place, sizeof before);
@@ -73,6 +82,7 @@ static bool is_found_at(void *place) {
 static void t_an_address_is_found_in_every_kind_of_memory(ctest_t *test) {
     uintptr_t of_the_stack = 1;
     unsigned char *mapped = memory_of(PAGE);
+    pown_mark();
     CHECK(test, begins() && mapped != NULL);
     CHECK(test, is_found_at(pages + PLACE) && is_found_at(&started) && is_found_at(&of_the_stack));
     CHECK_EQ_I64(test, searched(), POWN_NOTHING);
@@ -82,6 +92,7 @@ static void t_an_address_is_found_in_every_kind_of_memory(ctest_t *test) {
 static void t_memory_beside_the_program_is_searched(ctest_t *test) {
     unsigned char *mapped = memory_of(PAGE);
     static char words[] = "one two";
+    pown_mark();
     CHECK(test, begins() && mapped != NULL);
     CHECK_EQ_I64(test, searched(), POWN_NOTHING);
     if (search.narrow) return;
@@ -94,6 +105,7 @@ static void t_memory_beside_the_program_is_searched(ctest_t *test) {
 }
 
 static void t_only_what_the_file_brought_is_meant(ctest_t *test) {
+    pown_mark();
     CHECK(test, begins());
     put(pages + PLACE, 0);
     CHECK_EQ_I64(test, searched(), POWN_NOTHING);
@@ -109,6 +121,7 @@ static void t_only_what_the_file_brought_is_meant(ctest_t *test) {
 }
 
 static void t_an_address_that_moves_behind_the_search_is_found(ctest_t *test) {
+    pown_mark();
     memset(many, 1, sizeof many);
     CHECK(test, first_pass_is_over());
     put(many + PLACE, MIDDLE);
@@ -119,12 +132,14 @@ static void t_an_address_that_moves_behind_the_search_is_found(ctest_t *test) {
 }
 
 static void t_the_last_turn_reads_only_what_changed(ctest_t *test) {
+    pown_mark();
     memset(many, 1, sizeof many);
     CHECK_EQ_I64(test, searched(), POWN_NOTHING);
     CHECK(test, !search.marked || search.last_words * 4u < search.words);
 }
 
 static void t_without_marks_the_last_turn_reads_all(ctest_t *test) {
+    pown_mark();
     memset(many, 1, sizeof many);
     CHECK(test, begins());
     search.marked = false;
@@ -138,6 +153,7 @@ static void t_without_marks_the_last_turn_reads_all(ctest_t *test) {
 
 static void t_pages_that_nobody_touched_cost_nothing(ctest_t *test) {
     uint64_t before;
+    pown_mark();
     memset(many, 1, sizeof many);
     CHECK_EQ_I64(test, searched(), POWN_NOTHING);
     before = search.words;
@@ -153,6 +169,7 @@ static void t_pages_given_back_are_zero(ctest_t *test) {
 }
 
 static void t_what_is_no_whole_page_is_refused(ctest_t *test) {
+    pown_mark();
     CHECK(test, !pown_give_back(pages + 1, PAGE));
     CHECK(test, !pown_give_back(pages, PAGE - 1u));
     CHECK(test, !pown_give_back(NULL, PAGE));
@@ -166,6 +183,11 @@ static void t_a_place_lies_in_a_room_or_beside_it(ctest_t *test) {
     CHECK(test, !pown_holds(NULL, 0, 0) && !pown_holds(pages, 0, pown_address(pages)));
 }
 
+static void t_a_loop_that_did_not_mark_its_place_is_told(ctest_t *test) {
+    CHECK(test, begins() && begins_deeper());
+    CHECK_EQ_I64(test, ends(), POWN_FAILED);
+}
+
 CTEST_SUITE("posix_own",
             {"nothing_is_found_where_nothing_is", t_nothing_is_found_where_nothing_is},
             {"an_address_is_found_in_every_kind_of_memory", t_an_address_is_found_in_every_kind_of_memory},
@@ -177,4 +199,5 @@ CTEST_SUITE("posix_own",
             {"pages_that_nobody_touched_cost_nothing", t_pages_that_nobody_touched_cost_nothing},
             {"pages_given_back_are_zero", t_pages_given_back_are_zero},
             {"a_place_lies_in_a_room_or_beside_it", t_a_place_lies_in_a_room_or_beside_it},
+            {"a_loop_that_did_not_mark_its_place_is_told", t_a_loop_that_did_not_mark_its_place_is_told},
             {"what_is_no_whole_page_is_refused", t_what_is_no_whole_page_is_refused})

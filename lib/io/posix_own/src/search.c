@@ -21,6 +21,7 @@ typedef struct look {
 } look;
 
 static own_room room;
+static uintptr_t floor_of_the_loop;
 static _Alignas(POWN_PAGE) volatile unsigned char probe[POWN_PAGE];
 
 uintptr_t pown_address(const void *place) {
@@ -157,6 +158,11 @@ __attribute__((noinline)) static pown_result search_last(look *now) {
     return result;
 }
 
+__attribute__((noinline)) void pown_mark(void) {
+    const bool kept = pown_sys_registers();
+    floor_of_the_loop = kept ? pown_address(&kept) : 0;
+}
+
 __attribute__((noinline)) static uintptr_t stack_here(void) {
     const uintptr_t deepest = 0;
     return pown_address(&deepest);
@@ -168,15 +174,15 @@ static bool is_on_the_stack(uintptr_t place) {
 
 static bool begin_look(look *now) {
     size_t length = 0;
+    if (now->here <= stack_here()) return false;
     if (!pown_sys_open(&now->reader) || !pown_sys_alone() || !pown_sys_maps(room.text, sizeof room.text, &length)) return false;
     return pown_maps_read(&room.maps, room.text, length) && (room.maps.shadowed || is_on_the_stack(now->here));
 }
 
 pown_result pown_turn(pown_search *search) {
-    const bool kept = pown_sys_registers();
-    look now = {.search = search, .here = stack_here()};
+    look now = {.search = search, .here = floor_of_the_loop};
     pown_result result = POWN_FAILED;
-    if (kept && begin_look(&now)) result = search->place < UINTPTR_MAX ? search_first(&now) : search_last(&now);
+    if (begin_look(&now)) result = search->place < UINTPTR_MAX ? search_first(&now) : search_last(&now);
     search->narrow = room.maps.shadowed;
     pown_sys_close(&now.reader);
     return result;

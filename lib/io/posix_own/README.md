@@ -1,14 +1,23 @@
 # posix_own: a program looks at its own memory
 
-`pown_search(span, report)` looks at every aligned word of the writable memory that the program file itself brought (data and bss) for an address
-inside `span`. `POWN_FOUND` gives the first place, `POWN_NOTHING` means there is none, `POWN_FAILED` that nobody can tell: treat it like a find.
+A search looks for an address of a file that was loaded in all memory of the process that can be written, so that the file is unloaded only when nobody
+can still go there. `pown_search.file` is the file, `parts` are the pieces of it that anybody but the loader could mean.
 
+`pown_begin(search)` starts it, `pown_turn(search)` does one piece of at most `POWN_TURN_PAGES` pages. `POWN_GOING` means go on, `POWN_FOUND` gives the
+place in `where`, `POWN_NOTHING` means there is none, `POWN_FAILED` that nobody can tell: treat it like a find.
+
+- The program goes on between the pieces. The kernel marks each page that is written after `pown_begin` (`/proc/self/clear_refs`), and the last turn
+  reads all of those again in one step, so no address can move behind the search. A kernel without these marks gets one turn that reads all.
 - It reads through `/proc/self/mem`, and only pages that were ever touched (`/proc/self/pagemap`), so empty rooms cost nothing.
-- It does not look at the stack, at registers, at memory of the C library, or at what is not at a multiple of 8 bytes.
-- It is one step: nothing else of a program with one thread runs meanwhile, so no address can move past it.
-- In a build with AddressSanitizer the data of its runtime is searched too. With `fast_unwind_on_malloc=0` its stack walker remembers the file that was
-  loaded last, so that file is found until another one has been loaded. A release build has no stack walker.
-- `report->words` is the number of words looked at. The buffer for it is zero again afterwards.
+- Searched are data, bss, heap, thread data, the libraries, mapped memory and the stack. Left out are the search itself and the pages of the file.
+- `pown_mark()` is called by the loop of the program, in the function that never returns while files come and go, before each turn. It keeps the registers
+  and the place on the stack: the stack is searched from there up. Below it stand only the functions that lead to the search; their unused places can
+  still hold what an earlier call left there, and nobody reads those. Without a mark that still stands the search fails.
+- A program with more than one thread is refused.
+- Not seen: an address that is not at a multiple of 8 bytes, one that the C library keeps scrambled (`atexit`), and one that only the kernel holds
+  (a signal handler). An application file must therefore set neither.
+- In a build with AddressSanitizer only memory with a name in `/proc/self/maps` is searched (`search->narrow`): its runtime keeps old addresses.
+- `words` is the number of words looked at, `last_words` those of the last turn.
 
 `pown_address(place)` is a place as a number, `pown_holds(start, bytes, address)` says whether a number lies in a room.
 
