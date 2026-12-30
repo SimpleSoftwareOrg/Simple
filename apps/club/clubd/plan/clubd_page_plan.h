@@ -35,6 +35,8 @@ extern const char *const clubd_plan_off_names[CLUBD_PLAN_OFF_NAMES];
 
 __attribute__((warn_unused_result)) bool clubd_plan_fresh(const screenbook_book *book);
 __attribute__((warn_unused_result)) uint64_t clubd_plan_changes(void);
+void clubd_plan_look(const clubd_try *tried);
+void clubd_plan_looked(void);
 __attribute__((warn_unused_result)) const pageaddress_row *clubd_plan_row(const char *page);
 void clubd_plan_off_set(uint64_t off_bits);
 __attribute__((warn_unused_result)) bool clubd_plan_page_off(const char *page);
@@ -45,7 +47,6 @@ __attribute__((warn_unused_result)) const may_person *clubd_plan_asker(const may
 __attribute__((warn_unused_result)) bool clubd_plan_leads(const may_asking *asking, const pageaddress_row *page);
 __attribute__((warn_unused_result)) pageblocks_found clubd_plan_page(const clubd_plan_facts *facts, const pageaddress *address, const pageblocks_ask *ask,
                                                                      pageblocks_plan *plan);
-__attribute__((warn_unused_result)) bool clubd_plan_tried(const clubd_plan_facts *facts, const pageblocks_ask *ask, pageblocks_plan *plan);
 __attribute__((warn_unused_result)) bool clubd_plan_shows_tonight(core_str_t address);
 __attribute__((warn_unused_result)) bool clubd_plan_shows_posts(core_str_t address);
 __attribute__((warn_unused_result)) uint32_t clubd_plan_homes(const char *page);

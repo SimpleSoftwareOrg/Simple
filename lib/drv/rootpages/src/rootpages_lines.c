@@ -18,6 +18,7 @@ enum {
 
 const char *const root_pages_link_names[ROOT_PAGE_LINKS] = {"keys", "staff", "shift_sheet", "site", "store"};
 
+const char root_pages_room[] = "the page has no room";
 const char root_pages_need[] = "PAGE_LINKS asks for a need that is not known";
 
 static const char CLIENT_END[] = ".access";
