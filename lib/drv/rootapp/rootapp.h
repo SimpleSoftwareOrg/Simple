@@ -7,6 +7,7 @@
 #include "lib/drv/root/root.h"
 #include "lib/drv/rootapp/rootapp_export.h"
 #include "lib/drv/rootsetup/rootclubpage.h"
+#include "lib/drv/rootsetup/rootkeypage.h"
 #include "lib/rt/evhost/seat/evseat.h"
 
 enum { ROOTAPP_SENTENCE_BYTES = 192 };
@@ -26,6 +27,7 @@ typedef struct rootapp {
     root_config config;
     root_club_page page;
     root_club_page switched;
+    root_key_page key_page;
     const root_config *foreign;
     char sentence[ROOTAPP_SENTENCE_BYTES];
 } rootapp;

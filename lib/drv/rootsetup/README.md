@@ -40,3 +40,8 @@ chosen. A page with `room_bytes` 0 stays as it is.
 `check` judges the page at the start, right after the start check of the application, with the same meaning, whatever the settings say about pages. It is asked of
 `club_page`, not of `switched`; NULL means there is nothing to check.
 `under_way` says whether something that a person sent still waits for its answer; an exchange of the application waits for it. NULL means never.
+
+## Contexts of an application that comes from a file
+
+`media_fate`, `exports` and the key page (`asks`, `screen`) read states through a system. An application in a file names its own system there. `lib/drv/rootapp` puts
+the system with the states of this program in its place. A context that is neither NULL nor one of the systems of the application is refused, with a sentence.

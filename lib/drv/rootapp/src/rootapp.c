@@ -32,6 +32,18 @@ static bool page_seated(rootapp *application, const root_club_page *page, const 
     return root_club_page_seat(&application->switched, page->switched, host->page_room, host->page_room_bytes);
 }
 
+static const char CONTEXT[] = "the application names a state that is none of its systems";
+
+static rootapp_state config_taken(rootapp *application, const root_config *config) {
+    application->foreign = config;
+    application->config = *config;
+    application->config.host = &application->seat.hosting;
+    if (config->club_page != NULL) application->config.club_page = &application->page;
+    if (rootapp_contexts(application)) return ROOTAPP_GOING;
+    application->foreign = NULL;
+    return rootapp_say(application, CONTEXT);
+}
+
 rootapp_state rootapp_begin(rootapp *application, const rootapp_export *exported, const rootapp_host *host) {
     evseat_args args = {.known = &root_known_system};
     const char *refusal;
@@ -44,8 +56,7 @@ rootapp_state rootapp_begin(rootapp *application, const rootapp_export *exported
     args.room = host->room;
     args.foreign = exported->config->host;
     if (evseat_begin(&application->seat, &args, &application->report) != EVSEAT_OK) return rootapp_say_seat(application);
-    application->foreign = exported->config;
-    return ROOTAPP_GOING;
+    return config_taken(application, exported->config);
 }
 
 rootapp_state rootapp_turn(rootapp *application) {
@@ -55,9 +66,6 @@ rootapp_state rootapp_turn(rootapp *application) {
         return rootapp_say_seat(application);
     }
     if (!application->seat.done) return ROOTAPP_GOING;
-    application->config = *application->foreign;
-    application->config.host = &application->seat.hosting;
-    if (application->config.club_page != NULL) application->config.club_page = &application->page;
     application->foreign = NULL;
     return ROOTAPP_READY;
 }
