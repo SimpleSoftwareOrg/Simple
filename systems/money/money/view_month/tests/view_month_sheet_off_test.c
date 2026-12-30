@@ -115,7 +115,7 @@ static void t_an_unknown_row_says_why(ctest_t *test) {
         month->below[0].known = false;
         off_test_said(test, said[index]);
         off_test_said(test, "\"cents\":null}");
-        off_test_said(test, "{\"name\":\"Kitchen\",\"cents\":null}");
+        off_test_said(test, "{\"name\":\"Kitchen\",\"estimated\":false,\"cents\":null}");
         off_test_said(test, "\"unknown_count\":1,");
     }
 }
