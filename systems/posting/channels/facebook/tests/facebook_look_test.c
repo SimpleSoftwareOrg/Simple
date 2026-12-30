@@ -23,7 +23,7 @@ static void look_open(ctest_t *test, int64_t from_utc) {
     look_view.channel = FACEBOOK_CHANNEL_SLOT;
     look_view.approved = 1u;
     look_view.text = core_str_from_cstr("Winter show tonight");
-    CHECK(test, bench_open());
+    CHECK(test, facebook_bench_open());
     bench_set_content(&look_view);
     bench_send_started(look_pub, from_utc);
 }

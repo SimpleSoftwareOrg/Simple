@@ -99,20 +99,20 @@ static void *facebook_module_audit_no_scratch(ev_out *out, uint32_t *bytes) {
 static void facebook_module_refusal_t_non_single_step_is_unsupported(ctest_t *test) {
     outcall_go container = facebook_module_audit_make_go(4, 1, CHANNELS_STEP_CONTAINER);
     outcall_go publish = facebook_module_audit_make_go(4, 1, CHANNELS_STEP_PUBLISH);
-    CHECK(test, bench_open());
+    CHECK(test, facebook_bench_open());
     facebook_module_audit_expect_refusal(test, &container, CHANNELS_REFUSE_UNSUPPORTED_OP);
     facebook_module_audit_expect_refusal(test, &publish, CHANNELS_REFUSE_UNSUPPORTED_OP);
 }
 
 static void facebook_module_refusal_t_missing_send_content_is_refused(ctest_t *test) {
     outcall_go send_go = facebook_module_audit_make_go(4, 1, CHANNELS_STEP_SINGLE);
-    CHECK(test, bench_open());
+    CHECK(test, facebook_bench_open());
     facebook_module_audit_expect_refusal(test, &send_go, CHANNELS_REFUSE_CONTENT_MISSING);
 }
 
 static void facebook_module_refusal_t_send_content_mismatch_is_refused(ctest_t *test) {
     outcall_go send_go = facebook_module_audit_make_go(4, 1, CHANNELS_STEP_SINGLE);
-    CHECK(test, bench_open());
+    CHECK(test, facebook_bench_open());
     facebook_module_audit_load_view(FX_PAGE_ID, "Approved show text", 1u);
     module_refusal_view.revision = 2u;
     bench_set_content(&module_refusal_view);
@@ -129,7 +129,7 @@ static void facebook_module_refusal_t_send_content_mismatch_is_refused(ctest_t *
 
 static void facebook_module_refusal_t_send_photo_without_url_is_refused(ctest_t *test) {
     outcall_go send_go = facebook_module_audit_make_go(4, 1, CHANNELS_STEP_SINGLE);
-    CHECK(test, bench_open());
+    CHECK(test, facebook_bench_open());
     facebook_module_audit_load_view(FX_PAGE_ID, "Approved show text", 1u);
     module_refusal_view.image_count = 1u;
     bench_set_content(&module_refusal_view);
@@ -143,7 +143,7 @@ static void facebook_module_refusal_t_send_photo_without_url_is_refused(ctest_t 
 
 static void facebook_module_refusal_t_edit_without_content_is_refused(ctest_t *test) {
     outcall_go edit_go = facebook_module_audit_make_go(4, 2, CHANNELS_STEP_SINGLE);
-    CHECK(test, bench_open());
+    CHECK(test, facebook_bench_open());
     facebook_module_audit_expect_refusal(test, &edit_go, CHANNELS_REFUSE_CONTENT_MISSING);
     facebook_module_audit_load_view(FX_PAGE_ID, "Draft only", 0u);
     facebook_module_audit_expect_refusal(test, &edit_go, CHANNELS_REFUSE_CONTENT_MISSING);
@@ -155,7 +155,7 @@ static void facebook_module_refusal_t_edit_without_content_is_refused(ctest_t *t
 
 static void facebook_module_refusal_t_delete_without_post_id_is_refused(ctest_t *test) {
     outcall_go delete_go = facebook_module_audit_make_go(4, 3, CHANNELS_STEP_SINGLE);
-    CHECK(test, bench_open());
+    CHECK(test, facebook_bench_open());
     facebook_module_audit_expect_refusal(test, &delete_go, CHANNELS_REFUSE_BAD_ROUTE);
 }
 
@@ -168,7 +168,7 @@ static void facebook_module_refusal_t_empty_refusal_message_omits_text(ctest_t *
     channels_done_arg done;
     outcall_go send_go = facebook_module_audit_make_go(4, 1, CHANNELS_STEP_SINGLE);
     outcall_answered answered;
-    CHECK(test, bench_open());
+    CHECK(test, facebook_bench_open());
     facebook_module_audit_load_view(FX_PAGE_ID, "Approved show text", 1u);
     CHECK(test, bench_step_go(&send_go, &go_seq));
     memset(&answered, 0, sizeof answered);
@@ -195,7 +195,7 @@ static void facebook_module_refusal_t_unknown_or_duplicate_answer_is_ignored(cte
     outcall_answered unknown = facebook_module_audit_answer(999, "{\"success\":true}");
     outcall_answered first;
     static outcall_answered duplicate;
-    CHECK(test, bench_open());
+    CHECK(test, facebook_bench_open());
     CHECK(test, bench_step_answered(&unknown, core_str_from_cstr("{\"success\":true}")));
     CHECK_EQ_U64(test, bench_out_count(), 0);
     facebook_module_audit_load_view(FX_PAGE_ID, "Approved show text", 1u);
