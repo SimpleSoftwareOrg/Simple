@@ -63,6 +63,29 @@ static void seed_devices(fuzz_cursor *source) {
     }
 }
 
+static bool report_amounts_fit(const devices_report_seed *seed) {
+    for (int index = 0; index < BOOKS_AMOUNTS; index++) {
+        if (seed->amounts[index] > FISCAL_AMOUNT_MAX_CENTS || seed->amounts[index] < -FISCAL_AMOUNT_MAX_CENTS) return false;
+    }
+    return true;
+}
+
+static bool report_rates_fit(const devices_report_seed *seed) {
+    if (seed->kind == BOOKS_REPORT_VAT) return seed->rates[FISCAL_GROUP_A] == 0u;
+    for (int index = 0; index < BOOKS_RATES; index++) {
+        if (seed->rates[index] != 0u) return false;
+    }
+    return true;
+}
+
+static bool report_expected(const devices_report_seed *seed) {
+    fiscal_key key = {.month_day = devices_day(seed->month), .currency = seed->currency == 0u ? 978u : seed->currency,
+                      .device = seed->device, .kind = seed->kind, .source = seed->source == 0u ? BOOKS_REPORT_PRINTED : seed->source};
+    if (key.source == BOOKS_REPORT_ZSUM && seed->file != 0u) return false;
+    if (!report_amounts_fit(seed) || !report_rates_fit(seed)) return false;
+    return fiscal_report(devices_book(), &key) == NULL;
+}
+
 static void seed_reports(fuzz_cursor *source) {
     uint32_t count = devices_fuzz_pick(source, 14);
     uint32_t devices = devices_book()->n_devices;
@@ -79,7 +102,7 @@ static void seed_reports(fuzz_cursor *source) {
             seed.z_count = testfit_u8(1u + devices_fuzz_pick(source, 30));
             seed.last_z = seed.first_z + seed.z_count - 1u;
         }
-        (void)devices_report(&seed);
+        rigor_require(devices_report(&seed) == report_expected(&seed));
     }
 }
 
