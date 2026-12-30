@@ -96,7 +96,7 @@ static bool start_sender(void) {
     };
     bookcopy_told told = {&line, fake_copied};
     memset(&line, 0, sizeof line);
-    if (!simfs_init(&disk, storage, sizeof storage, 8, MEDIUM_BYTES + 4096u)) return false;
+    if (!simfs_init(&disk, (simfs_storage){storage, sizeof storage}, 8, MEDIUM_BYTES + 4096u)) return false;
     return bookcopy_sender_init(&sender, &config, &told);
 }
 

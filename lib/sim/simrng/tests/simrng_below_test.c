@@ -178,35 +178,39 @@ static void t_rejection_actually_rejects(ctest_t *t) {
     CHECK(t, multi > 50 && multi < 150);
 }
 
-static void check_uniform(ctest_t *t, uint64_t seed, uint64_t n, uint32_t draws, uint32_t tol) {
+typedef struct uniform_case {
+    uint64_t seed;
+    uint64_t n;
+    uint32_t draws;
+    uint32_t tol;
+} uniform_case;
+
+static void check_uniform(ctest_t *t, uniform_case spec) {
     uint32_t cnt[16] = {0};
     simrng_t r = {{0}};
-    uint32_t i, expect = draws / (uint32_t)n;
-    uint64_t k;
-    simrng_seed(&r, seed);
-    for (i = 0; i < draws; i++) {
-        uint64_t v = simrng_below(&r, n);
-        if (v >= n) {
+    uint32_t expect = spec.draws / (uint32_t)spec.n;
+    simrng_seed(&r, spec.seed);
+    for (uint32_t i = 0; i < spec.draws; i++) {
+        uint64_t v = simrng_below(&r, spec.n);
+        if (v >= spec.n) {
             CHECK(t, 0);
             return;
         }
         cnt[v]++;
     }
-    for (k = 0; k < n; k++) {
-        CHECK(t, cnt[k] + tol >= expect);
-        CHECK(t, cnt[k] <= expect + tol);
+    for (uint64_t k = 0; k < spec.n; k++) {
+        CHECK(t, cnt[k] + spec.tol >= expect);
+        CHECK(t, cnt[k] <= expect + spec.tol);
     }
 }
 
 static void t_distribution_small_n(ctest_t *t) {
-    /* expected count per value is draws/n; the tolerance is more than 6 standard deviations, so a fair
-     * generator passes for any seed and the fixed seeds make it deterministic */
-    check_uniform(t, 1, 2, 40000, 700);
-    check_uniform(t, 2, 3, 60000, 700);
-    check_uniform(t, 3, 6, 60000, 600);
-    check_uniform(t, 4, 7, 70000, 600);
-    check_uniform(t, 5, 10, 100000, 700);
-    check_uniform(t, 6, 16, 160000, 800);
+    check_uniform(t, (uniform_case){1, 2, 40000, 700});
+    check_uniform(t, (uniform_case){2, 3, 60000, 700});
+    check_uniform(t, (uniform_case){3, 6, 60000, 600});
+    check_uniform(t, (uniform_case){4, 7, 70000, 600});
+    check_uniform(t, (uniform_case){5, 10, 100000, 700});
+    check_uniform(t, (uniform_case){6, 16, 160000, 800});
 }
 
 static void t_every_value_reached_and_exhaustive_small(ctest_t *t) {

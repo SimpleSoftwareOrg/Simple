@@ -4,6 +4,8 @@
 #include "lib/ds/relguard/relguard.h"
 #include "lib/ds/relguard/src/relguard_internal.h"
 
+enum { SPLIT_HALVES = 2 };
+
 uint64_t relguard_scaled(uint64_t value, uint32_t factor) {
     uint64_t hundreds = value / RELGUARD_HUNDRED;
     if (factor != 0 && hundreds >= UINT64_MAX / factor) return UINT64_MAX;
@@ -14,7 +16,7 @@ static uint32_t place_of(const relguard_times *times, uint64_t time_ns) {
     uint32_t low = 0;
     uint32_t high = times->count;
     while (low < high) {
-        uint32_t middle = (low + high) / 2;
+        uint32_t middle = (low + high) / SPLIT_HALVES;
         if (times->sorted[middle] < time_ns) low = middle + 1u;
         else high = middle;
     }
@@ -39,7 +41,7 @@ void relguard_times_add(relguard_times *times, uint32_t last, uint64_t time_ns) 
 }
 
 uint64_t relguard_times_middle(const relguard_times *times) {
-    return times->sorted[times->count / 2];
+    return times->sorted[times->count / SPLIT_HALVES];
 }
 
 uint64_t relguard_times_largest(const relguard_times *times) {

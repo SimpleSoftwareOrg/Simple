@@ -152,7 +152,7 @@ static evhost_config host_config(void) {
 }
 
 static void board_reset(void) {
-    testfit_sure(simfs_init(&event_files, storage, sizeof storage, 4, BOARD_DATA_BYTES));
+    testfit_sure(simfs_init(&event_files, (simfs_storage){storage, sizeof storage}, 4, BOARD_DATA_BYTES));
     simclock_init(&board_clock, BOARD_START_MS);
     simclock_wall_set(&board_clock, FIGUREFILEKIT_WALL_S, 0);
     simrng_seed(&rng, BOARD_SEED);

@@ -29,7 +29,7 @@ static const ports_lock_ops_t only_one_head = {.acquire = lock_acquire, .release
 static void send_body(fleetsim *fleet, uint16_t host, const nodeframe_body *body) {
     uint32_t len = 0;
     if (nodeframe_write(fleet->sent.bytes, &len, body) == NODEFRAME_OK) {
-        (void)fleetsim_send(fleet, (netsim_path){FLEETSIM_HEAD, host}, len);
+        if (!fleetsim_send(fleet, (netsim_path){FLEETSIM_HEAD, host}, len)) return;
     }
 }
 

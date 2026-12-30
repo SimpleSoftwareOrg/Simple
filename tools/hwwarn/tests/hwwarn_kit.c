@@ -33,7 +33,7 @@ static void kit_require(bool holds) {
 }
 
 static void kit_open(const char *wear_text) {
-    kit_require(simfs_init(&kit_simfs, kit_storage, sizeof kit_storage, HWWARN_KIT_FILES, HWWARN_KIT_BYTES));
+    kit_require(simfs_init(&kit_simfs, (simfs_storage){kit_storage, sizeof kit_storage}, HWWARN_KIT_FILES, HWWARN_KIT_BYTES));
     memset(&hwwarn_kit_warn, 0, sizeof hwwarn_kit_warn);
     hwwarn_kit_warn.folder = simfs_port(&kit_simfs);
     hwwarn_kit_warn.now_ms = HWWARN_KIT_NOW_MS;

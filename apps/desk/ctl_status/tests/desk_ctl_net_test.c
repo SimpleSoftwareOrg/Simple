@@ -39,8 +39,7 @@ static desk_ctl_stat_rc desk_net_test_probe(void *context, const char *path,
 static const desk_ctl_stat_ops desk_net_test_ops = {.probe = desk_net_test_probe};
 
 static bool desk_net_test_init(void) {
-    return simfs_init(&desk_net_test_fs, desk_net_test_mem, sizeof desk_net_test_mem, 4u,
-                      DESK_NET_TEST_FILE_LIMIT);
+    return simfs_init(&desk_net_test_fs, (simfs_storage){desk_net_test_mem, sizeof desk_net_test_mem}, 4u, DESK_NET_TEST_FILE_LIMIT);
 }
 
 static bool desk_net_test_write(const char *text) {

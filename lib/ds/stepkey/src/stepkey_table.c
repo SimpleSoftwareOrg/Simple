@@ -2,6 +2,8 @@
 
 #include "lib/ds/stepkey/src/stepkey_internal.h"
 
+enum { HEAP_ARITY = 2, HEAP_RIGHT_OFFSET = 2 };
+
 _Static_assert(offsetof(stepkey_pair, name) == 0, "a table reads the name at the start of a row");
 _Static_assert(offsetof(stepkey_file, path) == 0, "a table reads the path at the start of a row");
 _Static_assert(sizeof(stepkey_pair) <= sizeof(stepkey_file), "a file is the largest row");
@@ -52,7 +54,7 @@ static void swap(const stepkey_table *table, size_t left, size_t right) {
 
 static size_t last_of_three(const stepkey_table *table, size_t parent, size_t count) {
     size_t last = parent;
-    for (size_t child = 2u * parent + 1u; child < count && child <= 2u * parent + 2u; child++) {
+    for (size_t child = HEAP_ARITY * parent + 1u; child < count && child <= HEAP_ARITY * parent + HEAP_RIGHT_OFFSET; child++) {
         if (is_before(name_at(table, last), name_at(table, child))) last = child;
     }
     return last;
@@ -69,7 +71,7 @@ static void sink(const stepkey_table *table, size_t from, size_t count) {
 }
 
 void stepkey_table_sort(const stepkey_table *table) {
-    for (size_t from = table->count / 2u; from > 0; from--) sink(table, from - 1u, table->count);
+    for (size_t from = table->count / HEAP_ARITY; from > 0; from--) sink(table, from - 1u, table->count);
     for (size_t count = table->count; count > 1u; count--) {
         swap(table, 0, count - 1u);
         sink(table, 0, count - 1u);

@@ -2,6 +2,8 @@
 
 #include "lib/ds/treerows/src/treerows_internal.h"
 
+enum { SEARCH_HALVES = 2 };
+
 treerows_order treerows_compare(core_str_t left, core_str_t right) {
     size_t shared = left.len < right.len ? left.len : right.len;
     int order = shared == 0 ? 0 : memcmp(left.ptr, right.ptr, shared);
@@ -19,7 +21,7 @@ uint32_t treerows_seek(const treerows_base *table, core_str_t path) {
     uint32_t low = 0;
     uint32_t high = table->count;
     while (low < high) {
-        uint32_t middle = low + (high - low) / 2u;
+        uint32_t middle = low + (high - low) / SEARCH_HALVES;
         if (treerows_compare(treerows_path_of(table, middle), path) == TREEROWS_BEFORE) {
             low = middle + 1u;
         } else {

@@ -15,7 +15,7 @@ static char kit_table[KIT_TEXT_BYTES];
 static usage_report kit_report;
 
 bool report_kit_start(const char *prices) {
-    if (!simfs_init(&kit_state, kit_store, sizeof kit_store, 4, KIT_DATA_BYTES)) return false;
+    if (!simfs_init(&kit_state, (simfs_storage){kit_store, sizeof kit_store}, 4, KIT_DATA_BYTES)) return false;
     memset(&kit_report, 0, sizeof kit_report);
     kit_report.state = simfs_port(&kit_state);
     kit_report.prices = &kit_prices;

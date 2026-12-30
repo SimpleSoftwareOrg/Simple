@@ -1,6 +1,6 @@
 #include "lib/sim/landsim/src/landsim_internal.h"
 
-enum { FAILURES_IN_A_ROW = 2, LEAST_PAUSE_S = 60, MOST_PAUSE_S = 3600, ENOUGH_WITNESSES = 2 };
+enum { FAILURES_IN_A_ROW = 2, LEAST_PAUSE_S = 60, MOST_PAUSE_S = 3600, ENOUGH_WITNESSES = 2, PAUSE_GROWTH = 2, MAJORITY_PARTS = 2 };
 
 void landsim_note_run(landsim_state *state, const landbook_run *run) {
     const landbook_rc rc = landbook_add(state->book, LANDSIM_ROWS, run);
@@ -13,7 +13,7 @@ void landsim_note_run(landsim_state *state, const landbook_run *run) {
 }
 
 static void pause(landsim_machine *machine, uint32_t time_s) {
-    machine->pause_s = machine->pause_s == 0 ? LEAST_PAUSE_S : 2u * machine->pause_s;
+    machine->pause_s = machine->pause_s == 0 ? LEAST_PAUSE_S : PAUSE_GROWTH * machine->pause_s;
     if (machine->pause_s > MOST_PAUSE_S) machine->pause_s = MOST_PAUSE_S;
     machine->rests_until_s = time_s + machine->pause_s;
 }
@@ -47,7 +47,7 @@ bool landsim_is_out(const landsim_state *state, uint32_t machines, uint32_t mach
         const uint32_t others = state->machines[other].doubts;
         if (others > doubts || (others == doubts && other < machine)) before++;
     }
-    return doubts >= LANDSIM_DOUBTS && before < machines / 2u;
+    return doubts >= LANDSIM_DOUBTS && before < machines / MAJORITY_PARTS;
 }
 
 bool landsim_may_work(const landsim *sim, uint32_t machine) {

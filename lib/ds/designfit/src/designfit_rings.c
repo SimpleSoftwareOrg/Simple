@@ -2,6 +2,8 @@
 
 #include "lib/ds/designfit/src/designfit_internal.h"
 
+enum { SEARCH_HALVES = 2 };
+
 typedef struct walk {
     const designfit_give *gives;
     designfit_room *room;
@@ -30,7 +32,7 @@ static uint32_t first_on(const walk *steps, uint32_t event) {
     uint32_t low = 0;
     uint32_t high = steps->count;
     while (low < high) {
-        uint32_t middle = low + (high - low) / 2u;
+        uint32_t middle = low + (high - low) / SEARCH_HALVES;
         if (at(steps, middle)->on < event) low = middle + 1u;
         else high = middle;
     }

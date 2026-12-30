@@ -22,7 +22,7 @@ static bool start(void) {
     if (simfs_storage_bytes(FILE_SLOTS, DATA_CAP) > STORE_BYTES) {
         return false;
     }
-    if (!simfs_init(&g_fs, g_store, sizeof g_store, FILE_SLOTS, DATA_CAP)) {
+    if (!simfs_init(&g_fs, (simfs_storage){g_store, sizeof g_store}, FILE_SLOTS, DATA_CAP)) {
         return false;
     }
     g_port = simfs_port(&g_fs);

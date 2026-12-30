@@ -6,6 +6,8 @@
 #include "lib/ds/relline/relline.h"
 #include "lib/ds/relline/src/relline_internal.h"
 
+enum { MIN_PAIR_ROWS = 2 };
+
 static bool is_same(const relline_change *left, const relline_change *right) {
     return left->number == right->number && left->version == right->version;
 }
@@ -32,7 +34,7 @@ const relline_release *relline_find(const relline *line, uint32_t number) {
 }
 
 relline_rc relline_forget(relline *line) {
-    if (line->kept < 2) return RELLINE_LAST_ONE;
+    if (line->kept < MIN_PAIR_ROWS) return RELLINE_LAST_ONE;
     line->kept--;
     return RELLINE_DONE;
 }

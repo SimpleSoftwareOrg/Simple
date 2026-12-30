@@ -24,7 +24,7 @@ static e2e_outside_call call_of(const char *operation, const char *body) {
 }
 
 static bool watching(void) {
-    if (!simfs_init(&place, storage, sizeof storage, FILES, DISK)) return false;
+    if (!simfs_init(&place, (simfs_storage){storage, sizeof storage}, FILES, DISK)) return false;
     e2e_prepare(&runner, simfs_port(&place), (e2e_bodies){NULL, NULL});
     return e2e_crash_place(&runner, &place) && e2e_crash_watch(&runner, "icash", core_str_from_cstr("login"));
 }

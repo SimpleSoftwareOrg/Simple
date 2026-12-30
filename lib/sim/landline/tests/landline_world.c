@@ -267,18 +267,20 @@ static void kill_program(const unsigned char *payload) {
     add_job(1, ORDER_WORLD_KILLED, &ended, sizeof ended);
 }
 
+static void deliver_payload(uint16_t kind, const unsigned char *payload) {
+    if (kind == ORDER_WORLD_BLOB_PART) take_part(payload);
+    else if (kind == ORDER_WORLD_BLOB_CLOSE) close_blob(payload);
+    else if (kind == ORDER_WORLD_CLOCK_WAKE) take_wake(payload);
+    else if (kind == ORDER_WORLD_KILL_WANTED) kill_program(payload);
+}
+
 static bool deliver(const evhost_outlet *outlet, const evhost_delivery *delivery) {
+    uint16_t kind = delivery->head.kind;
     (void)outlet;
     if (!order_notes_take(delivery)) world.refused++;
-    switch (delivery->head.kind) {
-        case ORDER_WORLD_BLOB_PART: take_part(delivery->payload); break;
-        case ORDER_WORLD_BLOB_CLOSE: close_blob(delivery->payload); break;
-        case ORDER_WORLD_START_WANTED: start_program(delivery); break;
-        case ORDER_WORLD_ASKED: start_build(delivery); break;
-        case ORDER_WORLD_CLOCK_WAKE: take_wake(delivery->payload); break;
-        case ORDER_WORLD_KILL_WANTED: kill_program(delivery->payload); break;
-        default: break;
-    }
+    if (kind == ORDER_WORLD_START_WANTED) start_program(delivery);
+    else if (kind == ORDER_WORLD_ASKED) start_build(delivery);
+    else deliver_payload(kind, delivery->payload);
     return true;
 }
 
@@ -321,7 +323,7 @@ bool order_world_open(const order_world_port *port, const order_world_settings *
     application = order_app(&settings->hands, &settings->order);
     world.port = *port;
     world.now_s = 1;
-    testfit_sure(simfs_init(&world.files, file_room, sizeof file_room, 4, WORLD_FILE));
+    testfit_sure(simfs_init(&world.files, (simfs_storage){file_room, sizeof file_room}, 4, WORLD_FILE));
     simclock_init(&world.clock, 1000);
     simclock_wall_set(&world.clock, WORLD_START_S, 0);
     simrng_seed(&world.random, 7);

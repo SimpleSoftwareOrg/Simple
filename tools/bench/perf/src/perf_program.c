@@ -90,7 +90,7 @@ static bool load_simulated(const char *path) {
     }
     disk = perf_sim_disk_bytes(drive_room.root, length);
     need = simfs_storage_bytes(PERF_SIM_FILES, (size_t)disk);
-    if (disk == 0 || need == 0 || need > sizeof sim_store || !simfs_init(&simulated, sim_store, need, PERF_SIM_FILES, (size_t)disk)) {
+    if (disk == 0 || need == 0 || need > sizeof sim_store || !simfs_init(&simulated, (simfs_storage){sim_store, need}, PERF_SIM_FILES, (size_t)disk)) {
         return false;
     }
     files = simfs_port(&simulated);

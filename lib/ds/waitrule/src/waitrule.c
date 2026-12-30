@@ -3,13 +3,15 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+enum { WARM_HALVES = 2 };
+
 waitrule_rule waitrule_usual(void) {
     static const waitrule_rule usual = {.margin_s = 30, .hold_most_s = 540, .usual_warm_s = 300, .rest_after_s = 1800, .stills_most = 3};
     return usual;
 }
 
 static uint32_t warm_of(const waitrule_rule *rule, uint32_t warm_s) {
-    bool unknown = warm_s == 0 || warm_s / 2 < rule->margin_s;
+    bool unknown = warm_s == 0 || warm_s / WARM_HALVES < rule->margin_s;
     return unknown ? rule->usual_warm_s : warm_s;
 }
 

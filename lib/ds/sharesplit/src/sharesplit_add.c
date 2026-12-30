@@ -4,6 +4,8 @@
 #include "lib/ds/sharesplit/sharesplit.h"
 #include "lib/ds/sharesplit/src/sharesplit_internal.h"
 
+enum { DOUBLE_PRICE = 2 };
+
 typedef struct sharesplit_sum {
     uint64_t list_price;
     uint64_t largest_price;
@@ -37,7 +39,7 @@ static uint64_t rise_of(const sharesplit_question *question) {
 }
 
 static uint64_t explained_of(const sharesplit_book *book, uint64_t list_price, uint64_t rise_ppm) {
-    sharesplit_expected twice = sharesplit_usual(book, 2 * list_price);
+    sharesplit_expected twice = sharesplit_usual(book, DOUBLE_PRICE * list_price);
     if (list_price == 0) return 0;
     return twice.known && twice.share_ppm < rise_ppm ? twice.share_ppm : rise_ppm;
 }

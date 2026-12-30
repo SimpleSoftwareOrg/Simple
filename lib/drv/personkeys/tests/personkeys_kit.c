@@ -45,7 +45,7 @@ bool personkeys_kit_empty_disk(void) {
     simrng_seed(&kit_random, KIT_SEED);
     kit_random_fails = false;
     personkeys_forget(&kit_store);
-    return simfs_init(&kit_disk, kit_storage, sizeof kit_storage, KIT_FILES, KIT_CONTENT);
+    return simfs_init(&kit_disk, (simfs_storage){kit_storage, sizeof kit_storage}, KIT_FILES, KIT_CONTENT);
 }
 
 personkeys_rc personkeys_kit_begin(void) {
