@@ -54,13 +54,21 @@ static void t_a_page_without_a_try_says_nothing_of_it(ctest_t *test) {
 static void t_the_width_gives_one_row_or_two_or_more(ctest_t *test) {
     static const struct {
         uint32_t wide;
+        uint32_t changes;
         const char *rows;
-    } forms[] = {{1280, "_try__one _try__more"}, {600, "_try__one _try__more"}, {599, "_try__one _try__more _try__two"},
-                 {380, "_try__one _try__more _try__two"}, {360, "_try__says _try__more _try__two _try__ends"}};
+        const char *first;
+    } forms[] = {{1280, 3, "_try__one _try__more", "_try__left _try__ends"},
+                 {600, 12, "_try__one _try__more", "_try__left _try__ends"},
+                 {599, 12, "_try__one _try__more _try__two", "_try__says _try__ends"},
+                 {380, 9, "_try__one _try__more _try__two", "_try__says _try__ends"},
+                 {419, 10, "_try__one _try__more _try__pick _try__two", "_try__says _try__what"},
+                 {360, 3, "_try__one _try__more _try__pick _try__two", "_try__says _try__what"}};
     for (size_t index = 0; index < sizeof forms / sizeof *forms; index++) {
         blockpage_kit *kit = strip_page(forms[index].wide);
+        strip_told.changes = forms[index].changes;
         CHECK(test, blockpage_kit_write(kit));
         CHECK_EQ_STR(test, blockpage_kit_children(kit, "_try__in"), forms[index].rows);
+        CHECK_EQ_STR(test, blockpage_kit_children(kit, "_try__one"), forms[index].first);
         CHECK_EQ_STR(test, blockpage_kit_children(kit, "_try__pick"), "_try__before _try__after");
         CHECK_EQ_STR(test, blockpage_kit_children(kit, "_try__deeds"), "_try__drop _try__keep");
     }

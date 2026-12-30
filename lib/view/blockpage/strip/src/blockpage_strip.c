@@ -2,7 +2,7 @@
 
 #include "lib/view/screenframe/screenframe_put.h"
 
-enum { STRIP_WIDE_FROM = 600, STRIP_TWO_ROWS_FROM = 380, STRIP_SHORT_LIST = 6, STRIP_COUNT_BYTES = 32 };
+enum { STRIP_WIDE_FROM = 600, STRIP_TWO_ROWS_FROM = 380, STRIP_LONG_COUNT_FROM = 420, STRIP_ONE_FIGURE = 9, STRIP_SHORT_LIST = 6, STRIP_COUNT_BYTES = 32 };
 
 static const core_str_t strip_none = {0};
 
@@ -25,9 +25,10 @@ static const char strip_phone[] =
     ",{'id':'_try__says','component':'Text','weight':1,'text':'~'}";
 
 static const char strip_small[] =
-    ",{'id':'_try__in','component':'Column','children':['_try__says','_try__more','_try__two','_try__ends']}"
-    ",{'id':'_try__two','component':'Row','align':'center','justify':'spaceBetween','children':['_try__pick','_try__what']}"
-    ",{'id':'_try__says','component':'Text','text':'~'}";
+    ",{'id':'_try__in','component':'Column','children':['_try__one','_try__more','_try__pick','_try__two']}"
+    ",{'id':'_try__one','component':'Row','align':'center','children':['_try__says','_try__what']}"
+    ",{'id':'_try__two','component':'Row','align':'center','justify':'end','children':['_try__ends']}"
+    ",{'id':'_try__says','component':'Text','weight':1,'text':'~'}";
 
 static const char strip_what[] =
     ",{'id':'_try__what','component':'Button','variant':'borderless','child':'_try__what_t'"
@@ -140,9 +141,10 @@ static void strip_more(core_buf_t *out, const blockpage_strip *strip) {
     for (uint32_t index = 0; index < strip->way_count; index++) strip_way(out, &strip->ways[index], index);
 }
 
-static const char *strip_form(uint32_t wide) {
+static const char *strip_form(uint32_t wide, uint32_t changes) {
+    bool short_count = changes > 0 && changes <= STRIP_ONE_FIGURE;
     if (wide >= STRIP_WIDE_FROM) return strip_wide;
-    return wide < STRIP_TWO_ROWS_FROM ? strip_small : strip_phone;
+    return wide < (short_count ? STRIP_TWO_ROWS_FROM : STRIP_LONG_COUNT_FROM) ? strip_small : strip_phone;
 }
 
 static void strip_changes(core_buf_t *out, uint32_t changes) {
@@ -162,7 +164,7 @@ void blockpage_strip_parts(core_buf_t *out, const blockpage_strip *strip, uint32
     frame_put(out, strip_list, core_str_from_cstr(strip->reason.len > 0 ? ",\"_try__why\"" : ""));
     frame_put(out, long_list ? ",'weight':1}" : "}", strip_none);
     strip_words(out, "why", strip->reason);
-    frame_put(out, strip_form(wide), core_str_from_cstr(says));
+    frame_put(out, strip_form(wide, strip->changes), core_str_from_cstr(says));
     strip_changes(out, strip->changes);
     strip_pick(out, strip);
     strip_deeds(out, strip);
