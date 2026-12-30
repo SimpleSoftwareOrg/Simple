@@ -4,7 +4,6 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "lib/base/core/parse.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/rt/evcat/evcat.h"
 #include "lib/sim/testfit/testfit.h"
@@ -52,7 +51,8 @@ const char *listing_kinds_moved(const ev_catalog *catalog, listing_text before) 
     size_t entries = 0;
     for (size_t start = 0; start < before.length;) {
         start = next_line(before, start, line);
-        if (!core_ascii_digit((unsigned char)line[0])) continue;
+        const unsigned char first = (unsigned char)line[0];
+        if (first < '0' || first > '9') continue;
         const char *moved = entry_line_moved(catalog, line);
         if (moved[0] != '\0') return moved;
         entries++;
