@@ -126,7 +126,7 @@ static bool write_whole(write_work *work, blockpage_block *shown) {
 static void write_shown_init(blockpage_block *shown, const pageblocks_block *block) {
     *shown = (blockpage_block){.key = block->key, .title = block->title, .foot = block->foot, .line = block->line, .open = block->open,
                                .leads = {block->leads[0], block->leads[1]},
-                               .folded = block->folded, .fresh = block->fresh, .self_titled = block->self_titled, .quiet = block->quiet,
+                               .folded = block->folded, .mark = block->mark, .self_titled = block->self_titled, .quiet = block->quiet,
                                .counts = block->counts, .card = block->card, .beside = block->beside, .aside = block->aside};
 }
 

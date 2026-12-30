@@ -68,7 +68,7 @@ export async function fill(action, tools) {
   try {
     const data = await through(action, tools, put);
     if (data.outcome === "done") await put("", {});
-    if (data.outcome === "done") await tools.look();
+    if (data.outcome === "done") await tools.look(/^screens\./.test(pressed(action).tap) ? tools.here.at.replace(/[?,]try=[\w.]+$/, "") : undefined);
     if (data.status === 401) tools.over(data.status);
     else if (data.words && data.outcome !== "closed") tools.say("refused", String(data.words).slice(0, 400), "OK", () => tools.say("refused", ""));
   } finally {

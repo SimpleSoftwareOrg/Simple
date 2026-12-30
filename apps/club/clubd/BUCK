@@ -18,6 +18,8 @@ c_embed(name = "club_script", src = "page/club.js", symbol = "clubd_club_script"
 
 c_embed(name = "club_form", src = "page/form.js", symbol = "clubd_club_form", max_bytes = 4096)
 
+c_embed(name = "club_try", src = "page/try.js", symbol = "clubd_club_try", max_bytes = 4096)
+
 c_embed(name = "club_emoji", src = "page/emoji.js", symbol = "clubd_club_emoji", max_bytes = 4096)
 
 c_embed(name = "club_style", src = "page/club.css", symbol = "clubd_club_style", max_bytes = 8192)
@@ -80,6 +82,7 @@ c_library(
         ":club_emoji",
         ":club_form",
         ":club_script",
+        ":club_try",
         ":club_page",
         ":club_style",
         ":club_style_wide",

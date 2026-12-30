@@ -49,7 +49,8 @@ writing of the body live in `lib/view/blockpage/body/`.
 - `missing` is one sentence about what is left out of the block, such as a column this person may not see. It stands with the states, is data, and a quiet
   block that has one is drawn. A denied block does not say it.
 - The title, the foot and the line are data (`/b12/_title`, `_foot`, `_line`, `_open`), so other words leave the page as it is.
-  `fresh` puts "New" behind the title. `self_titled` leaves the title to the document. With `counts` (unless denied, folded or `self_titled`),
+  `mark` puts "New", "Moved" or "Changed" behind the title; a block with a title of its own gets the word on a line of its own above it (`_b12__mark`).
+  `self_titled` leaves the title to the document. With `counts` (unless denied, folded or `self_titled`),
   the heading is `Row` (`_b12__head`) of the title `Text` (`_b12__title`, `weight` 1) and a quiet `Text` (`_b12__count`, `juiTone` `quiet`,
   `juiVerbatim` true) bound to `/b12/_count`, holding the count of `sources[0]` rows and of those `before` them on earlier pages (with `+` when `cut`), or `""` when empty or unread.
   The count is data only, so changing rows and count refreshes in place with the same stamp.
@@ -76,6 +77,16 @@ signs are left out except those of an emoji, a broken letter becomes `?`, and wh
 An entry of the menu, a note, a button or a way without words or with an address or a name that is not sound is left out, and so is everything over the
 limit. One line at the end says so: "This page is too full to show everything. Left out: entries of the menu, notes." That line, "Nothing now: …" and "There is nothing on this page yet."
 (or `page.empty`, the caller's own sentence) for a page without blocks stand in `_quiet`, which is always there.
+
+## The strip of a try
+
+`strip` (`strip/blockpage_strip.h`) says that the page is looked at in a try. It is a state of the whole page, not a block: a `Card` with `juiTone`
+`warning` (`_try`), directly above the bar on a phone and at the top of a wide page, outside of what scrolls. Its first words say which side is shown,
+`before` and `after` are one choice (`_go` with `turn`, so the page script changes the page in its place), `may_drop` and `may_keep` are the two deeds,
+and `_try__what` opens `_try__list`: `lines`, then the reason. More than six lines get the room that is left and scroll. `says` and `ways` stand on a page
+where nothing differs, `warns` above the deeds. Three layouts: one row from 600, two rows from 380, below that each group has a row of its own. `/try/open`
+and `/try/all` are the page script's: on a low screen the second hides all but the first row. A `mark` of an entry of the menu is a dot at the place of
+the count, and ", changed" in its spoken name. Without a strip not one byte of the page is another one.
 
 ## The stamp
 

@@ -21,6 +21,7 @@ function makeElement(tagName) {
       add(name) { classes.add(name); },
       remove(name) { classes.delete(name); },
       contains(name) { return classes.has(name); },
+      toggle(name, on) { return on ? classes.add(name) : classes.delete(name); },
     },
     addEventListener(name, handler) { this.listeners.set(name, handler); },
     querySelector() { return null; },
@@ -142,6 +143,8 @@ export function makeHarness(source = scriptSource, given = {}) {
       return fetchHandler(target, init);
     },
     loadEmoji: async () => { throw new Error("no such file"); },
+    loadTry: async () => { throw new Error("no such file"); },
+    loadForm: async () => { throw new Error("no such file"); },
     ...given,
     startJui: async (canvas, options) => {
       onMessage = options.onMessage;
@@ -167,7 +170,7 @@ export function makeHarness(source = scriptSource, given = {}) {
   const patched = source.replace(
     'const { startJui } = await import(`${base}js/main.js`);',
     "const { startJui } = globalThis;",
-  ).replace('await import("./emoji.js")', "await loadEmoji()");
+  ).replace('import("./emoji.js")', "loadEmoji()").replace('import("./try.js")', "loadTry()").replace('import("./form.js")', "loadForm()");
   const ctx = vm.createContext(context);
   vm.runInContext(patched, ctx);
 

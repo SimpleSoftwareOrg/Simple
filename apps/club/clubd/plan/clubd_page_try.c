@@ -2,29 +2,43 @@
 
 #include "lib/base/core/parse.h"
 
-static bool try_number(core_str_t address, uint32_t *number) {
-    core_str_t path = {0};
-    core_str_t rest = {0};
+static bool try_word(core_str_t rest, core_str_t *word) {
     core_str_t one = {0};
-    core_str_t word = {0};
-    uint64_t read = 0;
-    bool more = core_str_split_once(address, core_str_from_cstr("?"), &path, &rest);
+    core_str_t name = {0};
+    bool more = true;
     while (more) {
         more = core_str_split_once(rest, core_str_from_cstr(","), &one, &rest);
-        if (!core_str_starts_with(one, core_str_from_cstr("try=")) || !core_str_split_once(one, core_str_from_cstr("="), &path, &word)) continue;
-        if (!core_parse_u64(word, &read) || read == 0 || read > UINT32_MAX) return false;
-        *number = read & UINT32_MAX;
-        return true;
+        if (core_str_split_once(one, core_str_from_cstr("="), &name, word) && core_str_eq(name, core_str_from_cstr("try"))) return true;
     }
     return false;
 }
 
+static bool try_number(core_str_t address, uint32_t *number, bool *before) {
+    core_str_t rest = {0};
+    core_str_t word = {0};
+    uint64_t read = 0;
+    if (!core_str_split_once(address, core_str_from_cstr("?"), NULL, &rest) || !try_word(rest, &word)) return false;
+    *before = core_str_split_once(word, core_str_from_cstr("."), &word, NULL);
+    if (!core_parse_u64(word, &read) || read == 0 || read > UINT32_MAX) return false;
+    *number = read & UINT32_MAX;
+    return true;
+}
+
+static bool try_was_kept(const screenbook_book *book, uint32_t number) {
+    screenbook_found found;
+    return screenbook_a_version(book, number, &found) && found.version->kept;
+}
+
 void clubd_try_read(clubd_try *tried, const screenbook_book *book, const screenbook_asker *asker, core_str_t address) {
     screenbook_found stands;
+    bool before = false;
     *tried = (clubd_try){.owner = asker->owner};
-    tried->asked = try_number(address, &tried->number);
-    if (!tried->asked || book == NULL || asker->person == 0 || !screenbook_a_try(book, tried->number, asker, &tried->found)) return;
-    tried->given = true;
+    tried->asked = try_number(address, &tried->number, &before);
+    if (!tried->asked || book == NULL || asker->person == 0) return;
+    tried->known = screenbook_a_try(book, tried->number, asker, &tried->found);
+    tried->was_kept = !tried->known && try_was_kept(book, tried->number);
+    if (!tried->known) return;
+    tried->given = !before;
     tried->kind = tried->found.version->kind;
     if (screenbook_now(book, &(screenbook_name){.kind = tried->kind, .name = tried->found.name}, &stands)) tried->stands = stands.number;
 }
@@ -39,28 +53,25 @@ bool clubd_try_text(const clubd_try *tried, uint8_t kind, core_str_t name, core_
     return true;
 }
 
-static bool try_button(const clubd_try *tried, clubd_try_note *room, blockpage_note *note) {
-    core_buf_t action;
-    if (!core_buf_init(&action, room->action, sizeof room->action)) return false;
-    core_buf_put_str(&action, core_str_from_cstr("screens.keep."));
-    core_buf_put_u64(&action, tried->number);
-    note->buttons[0] = (blockpage_button){.words = core_str_from_cstr("Keep"), .action = core_buf_str(&action)};
-    return !core_buf_overflow(&action);
+core_str_t clubd_try_over(const clubd_try *tried) {
+    if (!tried->asked || tried->known) return (core_str_t){0};
+    if (tried->was_kept) return core_str_from_cstr("This try is kept. You see what everybody has now.");
+    return core_str_from_cstr("This try is not here any more, or it is not yours. You see what everybody has now.");
 }
 
-bool clubd_try_note_of(const clubd_try *tried, clubd_try_note *room, blockpage_note *note) {
-    core_buf_t words;
-    if (!tried->asked || (tried->given && tried->stands == tried->number)) return false;
-    *note = (blockpage_note){.name = core_str_from_cstr("try"), .warns = true};
-    if (!tried->given) {
-        note->words = core_str_from_cstr("This try is not here, or it is not yours. You see what is kept.");
-        return true;
+void clubd_try_put_address(core_buf_t *out, core_str_t address, uint32_t number, bool before) {
+    core_str_t rest = {0};
+    core_str_t one = {0};
+    bool more = core_str_split_once(address, core_str_from_cstr("?"), &address, &rest);
+    core_buf_put_str(out, address);
+    core_buf_put_char(out, '?');
+    while (more) {
+        more = core_str_split_once(rest, core_str_from_cstr(","), &one, &rest);
+        if (core_str_starts_with(one, core_str_from_cstr("try="))) continue;
+        core_buf_put_str(out, one);
+        core_buf_put_char(out, ',');
     }
-    if (!core_buf_init(&words, room->words, sizeof room->words)) return false;
-    core_buf_put_str(&words, core_str_from_cstr(tried->kind == SCREENBOOK_PAGE ? "This is a try of the page \"" : "This is a try of the block \""));
-    core_buf_put_str(&words, tried->found.name);
-    core_buf_put_str(&words, core_str_from_cstr("\", not kept. Only you and the owners see it here."));
-    if (tried->owner && !try_button(tried, room, note)) return false;
-    note->words = core_buf_str(&words);
-    return !core_buf_overflow(&words);
+    core_buf_put_str(out, core_str_from_cstr("try="));
+    core_buf_put_u64(out, number);
+    if (before) core_buf_put_str(out, core_str_from_cstr(".before"));
 }

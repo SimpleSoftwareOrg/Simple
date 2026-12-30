@@ -8,6 +8,7 @@
 #include "lib/base/core/arena.h"
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
+#include "lib/view/blockpage/strip/blockpage_strip.h"
 #include "lib/view/blockpage/words/blockpage_sound.h"
 #include "lib/view/blockpage/words/blockpage_words.h"
 #include "lib/view/screendoc/screendoc.h"
@@ -67,13 +68,13 @@ typedef struct blockpage_block {
     uint32_t source_count;
     uint32_t ends_here;
     bool folded;
-    bool fresh;
     bool self_titled;
     uint8_t quiet;
     bool counts;
     bool card;
     bool beside;
     bool aside;
+    uint8_t mark;
 } blockpage_block;
 
 typedef struct blockpage_entry {
@@ -83,7 +84,8 @@ typedef struct blockpage_entry {
     core_str_t says;
     uint32_t badge;
     bool counts;
-    uint8_t reserved[3];
+    uint8_t mark;
+    uint8_t reserved[2];
 } blockpage_entry;
 
 typedef struct blockpage_button {
@@ -115,6 +117,7 @@ typedef struct blockpage_page {
     const blockpage_entry *entries;
     const blockpage_note *notes;
     const screenframe_letters *letters;
+    const blockpage_strip *strip;
     core_str_t title;
     core_str_t as_of;
     core_str_t today;

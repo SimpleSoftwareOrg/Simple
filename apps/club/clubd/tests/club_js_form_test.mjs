@@ -44,7 +44,7 @@ async function run(answers, presses, action = ACTION) {
     },
     feed: async (lines) => seen.fed.push(...lines.map((line) => JSON.parse(line).updateDataModel)),
     say: (kind, words) => seen.said.push(words),
-    look: async () => seen.looks++, over: (status) => (seen.over = status), hex: () => "cd", here: { me: "7" },
+    look: async (at) => (seen.at = at, seen.looks++), over: (status) => (seen.over = status), hex: () => "cd", here: { me: "7", at: "/shifts?after=b7.120,try=12.before" },
   });
   return seen;
 }
@@ -55,6 +55,7 @@ assert.equal(done.early, true);
 assert.equal(done.boxes[0].children[0].textContent, "Save the count?");
 assert.deepEqual(done.fed.map((one) => one.path), ["/b3/form/faults", "/b3/form"]);
 assert.equal(done.looks, 1);
+assert.equal(done.at, undefined);
 assert.ok(done.boxes[0].gone);
 
 const faulty = await run([{ outcome: "faults", words: "Look.", faults: { bar: "Too much." } }], []);
@@ -80,4 +81,9 @@ const keep = (press) => ({ name: "note.press", surfaceId: "p1", sourceComponentI
 const kept = await run([ASK, { outcome: "done" }], ["yes"], keep("screens.keep.12"));
 assert.deepEqual(kept.sent[0], { tap: "screens.keep", fields: { number: "12" }, number: "cd", who: "7" });
 assert.equal(kept.looks, 1);
+assert.equal(kept.at, "/shifts?after=b7.120");
+
+const strip = (name) => ({ name, surfaceId: "p1", sourceComponentId: "_try__drop", context: { number: 12 } });
+assert.equal((await run([ASK, { outcome: "done" }], ["yes"], strip("screens.drop"))).at, "/shifts?after=b7.120");
+assert.equal((await run([ASK, { outcome: "closed" }], ["no"], strip("screens.drop"))).looks, 0);
 for (const press of ["screens.keep", "keep.12", "screens.keep.12.3", ""]) assert.deepEqual((await run([], [], keep(press))).sent, []);

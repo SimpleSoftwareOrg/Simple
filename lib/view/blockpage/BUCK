@@ -37,6 +37,7 @@ c_library(
     ],
     exported_deps = [
         "//lib/base/core:core",
+        "//lib/view/blockpage/strip:strip",
         "//lib/view/blockpage/words:words",
         "//lib/view/screendoc:screendoc",
         "//lib/view/screenframe:screenframe",
@@ -74,6 +75,8 @@ c_test(name = "blockpage_send_test", srcs = ["tests/blockpage_send_test.c"], dep
 c_test(name = "blockpage_room_test", srcs = ["tests/blockpage_room_test.c"], deps = [":kit", "//lib/view/screendoc:kit", "//lib/view/screenframe:page_kit"])
 
 c_test(name = "blockpage_menu_test", srcs = ["tests/blockpage_menu_test.c"], deps = [":kit", "//lib/view/screendoc:kit"])
+
+c_test(name = "blockpage_strip_test", srcs = ["tests/blockpage_strip_test.c"], deps = [":kit"])
 
 c_test(name = "blockpage_pages_test", srcs = ["tests/blockpage_pages_test.c"], deps = [":kit", "//lib/fmt/sha256:sha256", "//lib/view/screendoc:kit"])
 

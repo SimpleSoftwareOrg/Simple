@@ -57,16 +57,24 @@ static bool screens_say_who(clubd_screens_room *screens, core_buf_t *words, cons
     return true;
 }
 
-static bool screens_say_try(clubd_screens_room *screens, core_buf_t *words, const screenbook_found *held, bool stands) {
+static void screens_say_which(core_buf_t *words, const screenbook_found *held) {
     press_form_say(words, "Try ");
     core_buf_put_u64(words, held->number);
     press_form_say(words, held->version->kind == SCREENBOOK_PAGE ? " of the page " : " of the block ");
     core_buf_put_str(words, held->name);
-    press_form_say(words, stands ? " takes the place of what stands now." : " is new.");
-    if (!screens_say_who(screens, words, held)) return false;
-    if (held->reason.len == 0) return true;
+}
+
+static void screens_say_why(core_buf_t *words, const screenbook_found *held) {
+    if (held->reason.len == 0) return;
     press_form_say(words, "\nWhy: ");
     core_buf_put_str(words, held->reason);
+}
+
+static bool screens_say_try(clubd_screens_room *screens, core_buf_t *words, const screenbook_found *held, bool stands) {
+    screens_say_which(words, held);
+    press_form_say(words, stands ? " takes the place of what stands now." : " is new.");
+    if (!screens_say_who(screens, words, held)) return false;
+    screens_say_why(words, held);
     return true;
 }
 
@@ -78,6 +86,17 @@ static bool screens_find_try(const press_form_looking *looking, const screenbook
     }
     if (screenbook_a_try(book, number & UINT32_MAX, &asker, held)) return true;
     return press_form_look_refuse(looking, "This try does not wait any more: it was kept or thrown away. Nothing changed.");
+}
+
+bool press_form_drop_look(const press_form_looking *looking) {
+    core_buf_t *words = &looking->room->words;
+    const screenbook_book *book = clubd_page_state(looking->ports, screenbook_state_name, sizeof(screenbook_book));
+    screenbook_found held;
+    if (!screens_find_try(looking, book, &held)) return false;
+    screens_say_which(words, &held);
+    press_form_say(words, " goes away for good. What everybody sees now stays as it is.");
+    screens_say_why(words, &held);
+    return !core_buf_overflow(words);
 }
 
 bool press_form_keep_look(const press_form_looking *looking) {

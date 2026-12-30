@@ -139,6 +139,7 @@ next power of two above it plus the 80 bytes of a refusal is 2,097,152 (239,912 
 | `money.set_income` | 4, 1 | `set_night_income` of Money | a form, after a question |
 | `money.set_cost` | 4, 2 | `set_cost` of Money | a form, after a question |
 | `screens.keep` | 5, 1 | `keep_screen` of Screens | after a question; only the server draws the button |
+| `screens.drop` | 5, 2 | `drop_screen_try` of Screens | after a question; only a try that waits; only the server draws the button |
 
 `opened` and `why` of a row say whether a page may use the action and why. `hints` say what the schema of the tool cannot.
 

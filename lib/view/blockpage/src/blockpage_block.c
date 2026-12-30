@@ -100,7 +100,7 @@ static void block_title_slot(blockpage_work *work, bool leads) {
     if (leads) frame_put(&work->parts, "'_~__heads',", work->key);
     else if (!block->self_titled || work->denied) {
         frame_put(&work->parts, block->counts && !work->denied ? "'_~__head'," : "'_~__title',", work->key);
-    }
+    } else if (block->mark != BLOCKPAGE_UNMARKED) frame_put(&work->parts, "'_~__mark',", work->key);
 }
 
 static void block_children(blockpage_work *work, bool leads) {
@@ -115,6 +115,11 @@ static void block_children(blockpage_work *work, bool leads) {
     frame_put(&work->parts, blockpage_says(block->foot) && !work->denied ? ",'_~__foot']}" : "]}", work->key);
 }
 
+static void block_marked(blockpage_work *work) {
+    frame_put(&work->parts, ",{'id':'_~__mark','component':'Text','variant':'caption','text':'", work->key);
+    frame_put(&work->parts, "~'}", core_str_from_cstr(blockpage_mark_words(work->block->mark)));
+}
+
 static void block_parts(blockpage_work *work) {
     const blockpage_block *block = work->block;
     bool leads = !work->denied && blockpage_lead_active(block);
@@ -124,6 +129,7 @@ static void block_parts(blockpage_work *work) {
     if (!block->self_titled || work->denied) {
         frame_put(&work->parts, block->counts && !work->denied && !leads ? block_count : block_title, work->key);
     }
+    if (block->self_titled && !work->denied && block->mark != BLOCKPAGE_UNMARKED) block_marked(work);
     frame_put(&work->parts, block_state, work->key);
     if (work->denied) return;
     blockpage_document(work);

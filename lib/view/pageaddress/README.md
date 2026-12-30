@@ -37,8 +37,9 @@ When two rows match, the one with a fixed word where the other has a placeholder
 ## Behind `?`
 
 At most 2 `name=value`, parted by `,`, each name once, and only names the row takes: `after` (`<key>.<row id>`, key as `{name}`, row
-id `[A-Za-z0-9._-]{1,64}`), `from` (a path of the table without `?`), `pick` (as `{name}`), `try` and `part` (as `{number}`),
-`on` (a row id), `night`, `month` (as the placeholders), `span` (`week`, `month`, `last_month`). A `#` is never part of an address.
+id `[A-Za-z0-9._-]{1,64}`), `from` (a path of the table without `?`), `pick` (as `{name}`), `try` (as `{number}`, or `{number}.before`:
+the same page as it stands without the try), `part` (as `{number}`), `on` (a row id), `night`, `month` (as the placeholders), `span` (`week`, `month`,
+`last_month`). A `#` is never part of an address.
 
 ## Limits and faults
 
