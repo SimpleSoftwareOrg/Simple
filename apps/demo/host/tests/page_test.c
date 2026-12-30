@@ -14,7 +14,7 @@ extern int usleep(unsigned int micros);
 enum { ACCESS_ROOM = 700, LONG_ENOUGH_US = 700000, HALF = 20, ATTEMPTS = 12 };
 
 static const char ASKED[] = "GET /app/ HTTP/1.1\r\nHost: page.example.org\r\n\r\n";
-static const char NOT_SIGNED_IN[] = "HTTP/1.1 401 ";
+static const char NO_KEYS_YET[] = "HTTP/1.1 503 ";
 
 static life_answer answer;
 static uint16_t page_port;
@@ -40,12 +40,12 @@ static bool writes(int32_t client, const char *bytes, size_t size) {
     return client >= 0 && send(client, bytes, size, 0) == (ssize_t)size;
 }
 
-static bool told_to_sign_in(int32_t client) {
-    return life_answer_of(client, &answer) && strncmp(answer.text, NOT_SIGNED_IN, sizeof NOT_SIGNED_IN - 1u) == 0;
+static bool told_that_no_keys_are_there(int32_t client) {
+    return life_answer_of(client, &answer) && strncmp(answer.text, NO_KEYS_YET, sizeof NO_KEYS_YET - 1u) == 0;
 }
 
 static bool page_answers(int32_t client) {
-    return writes(client, ASKED, sizeof ASKED - 1u) && told_to_sign_in(client);
+    return writes(client, ASKED, sizeof ASKED - 1u) && told_that_no_keys_are_there(client);
 }
 
 static uint32_t times_said(const char *text) {
@@ -93,7 +93,7 @@ static void t_half_a_request_for_a_page_is_waited_for(ctest_t *test) {
     (void)usleep(LONG_ENOUGH_US);
     CHECK_EQ_U64(test, times_said("exchanged; "), 0);
     CHECK(test, life_ask(life_hello, &answer));
-    CHECK(test, writes(slow, ASKED + HALF, sizeof ASKED - 1u - HALF) && told_to_sign_in(slow));
+    CHECK(test, writes(slow, ASKED + HALF, sizeof ASKED - 1u - HALF) && told_that_no_keys_are_there(slow));
     CHECK(test, life_said("exchanged; "));
     CHECK_EQ_I64(test, life_stop(), 0);
 }
