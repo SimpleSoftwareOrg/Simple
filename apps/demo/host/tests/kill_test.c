@@ -18,7 +18,7 @@
 extern int usleep(unsigned int micros);
 
 enum { SHARES = 16, COUNTERS = 64, ASKED_MOST = 20000, AFTER_EXCHANGE = 24, FILES_BEFORE = 2, STEPS_LEAST = 40, POINTS_MOST = 1000 };
-enum { SHOWN = 160, PATH_BYTES = 2000 };
+enum { SHOWN = 160, PATH_BYTES = 2000, NOTE_BYTES = 1024 };
 enum { RANDOM_KILLS = 4, RANDOM_CALLS = 1500, RANDOM_US = 400000, SPREAD = 1327217885, PAUSE_US = 1000, ANSWER_ONCE = 1, DECIMAL = 10 };
 
 typedef struct client_seen {
@@ -130,8 +130,24 @@ static bool the_order_is_carried_out(void) {
     return life_said("exchanged; requests waited");
 }
 
+static bool stopped_in_the_exchange(void) {
+    static char text[NOTE_BYTES];
+    static char path[PATH_BYTES];
+    size_t length = 0;
+    FILE *file;
+    (void)snprintf(path, sizeof path, "%s/data/application", order_kit_folder);
+    file = fopen(path, "rb");
+    if (file == NULL) return false;
+    length = fread(text, 1, sizeof text - 1u, file);
+    (void)fclose(file);
+    text[length] = '\0';
+    return strstr(text, "\nbegun none\n") == NULL;
+}
+
 static bool it_holds_after_a_start(void) {
+    bool put_back = stopped_in_the_exchange();
     if (!life_start() || !life_serves()) return is_wrong("it did not start again", 0);
+    if (put_back && strstr(life_words(), "newer build") != NULL) return is_wrong("the old one found what the new one wrote", 0);
     if (!one_of_the_two_answers()) return is_wrong("none of the two answers", 0);
     if (!all_requests_are_right()) return false;
     if (!the_order_is_carried_out()) return is_wrong("the order was not carried out in the end", 0);

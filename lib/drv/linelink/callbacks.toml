@@ -1,0 +1,4 @@
+[module."//lib/drv/linelink:linelink"]
+callbacks = [
+    "ports_clock_ops_t.now_ms",
+]

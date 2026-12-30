@@ -13,9 +13,14 @@ static bool drivers_hold(const root_memory *memory) {
     return false;
 }
 
+static bool page_holds(const root_pages *pages) {
+    const root_club_page *page = pages->page;
+    return pages->served && page != NULL && page->under_way != NULL && page->under_way(page->presses.context);
+}
+
 bool root_calm(const root_memory *memory) {
     if (drv_inlet_holding(&memory->issuer_inlet) || drv_inlet_holding(&memory->keys.gone)) return false;
-    return !root_settings_holding(memory) && !drivers_hold(memory) && drvloop_calm(&memory->loop);
+    return !root_settings_holding(memory) && !drivers_hold(memory) && !page_holds(&memory->pages) && drvloop_calm(&memory->loop);
 }
 
 bool root_rests(const root_memory *memory) {

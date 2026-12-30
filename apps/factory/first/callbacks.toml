@@ -1,0 +1,6 @@
+[module."//apps/factory/first:first"]
+callbacks = [
+    "facts_find:wanted",
+    "first_from.stored",
+    "look_panel.draw",
+]

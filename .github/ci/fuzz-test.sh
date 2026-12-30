@@ -228,6 +228,17 @@ one="$("$here/fuzz-cut.sh" "$work/all" "$work/one" 20 "$work/times" | cut -f1 | 
 five="$("$here/fuzz-cut.sh" "$work/all" "$work/five" 20 "$work/times" | cut -f1 | tail -n 1)"
 [ "$five" -gt "$one" ] || { echo "fuzz-test: more seeds took $five jobs, one seed $one"; fail=1; }
 
+# Shared tries in a run of everything in the queue (fuzz-split.sh): no try is lost, a quick program keeps its one seed, a broken table drops nothing.
+printf 'a\t120\nb\t120.1\nc\t300\nd\t1069\ne\tmany\ngone\t900\n' > "$work/split.times"
+printf 'a\nb\nc\nd\ne\nf\n' > "$work/split.all"
+have="$("$here/fuzz-split.sh" "$work/split.all" "$work/split.times" 20000 "$work/split.table" "$work/split.seeds" 2> "$work/log" | xargs)"
+[ "$have" = "b 10000 c 6667 d 5000" ] || { echo "fuzz-test: shared tries: '$have'"; fail=1; }
+[ "$(xargs < "$work/split.seeds")" = "a 1 b 2 c 3 d 4 e 1 f 1" ] || { echo "fuzz-test: shared tries: seeds $(xargs < "$work/split.seeds")"; fail=1; }
+[ "$(sort "$work/split.table" | xargs)" = "a 120 b 60.0 c 100.0 d 267.2 gone 900" ] || { echo "fuzz-test: shared tries: seconds $(sort "$work/split.table" | xargs)"; fail=1; }
+want_ "the log says how many share" '^fuzz-split: 3 of 6 smokes share their 20000 tries among 2 to 4 seeds$'
+have="$("$here/fuzz-split.sh" "$work/split.all" /dev/null 20000 "$work/split.table" "$work/split.seeds" 2> /dev/null)"
+[ -z "$have" ] && [ "$(cut -f1 "$work/split.seeds")" = "$(cat "$work/split.all")" ] || { echo "fuzz-test: shared tries: without a table '$have'"; fail=1; }
+
 # Fewer tries for what is far from the change (fuzz-tries.sh), with its numbers: no program under 8 seconds, none under 4000 of 20000 tries.
 awk 'BEGIN { for (i = 1; i <= 200; i++) { printf "quick%03d\t2\n", i; printf "mid%03d\t40\n", i }; print "giant\t300"; print "near\t60" }' | sort > "$work/heavy"
 cut -f1 "$work/heavy" > "$work/heavy.all"

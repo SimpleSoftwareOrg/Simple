@@ -21,6 +21,11 @@ typedef struct demo_room {
     evplan_instance instances[ROOM_PLAN_INSTANCES];
 } demo_room;
 
+typedef struct demo_page_place {
+    _Alignas(ROOM_PAGE) unsigned char bytes[ROOM_PAGE];
+} demo_page_place;
+
+static demo_page_place page_places[DEMO_ROOMS];
 static demo_room first;
 static demo_room second;
 
@@ -38,3 +43,4 @@ const evseat_room demo_rooms[DEMO_ROOMS] = {
 };
 
 const rootload_pages demo_room_pages[DEMO_ROOMS] = {{&first, sizeof first}, {&second, sizeof second}};
+const rootload_pages demo_page_rooms[DEMO_ROOMS] = {{&page_places[0], sizeof page_places[0]}, {&page_places[1], sizeof page_places[1]}};

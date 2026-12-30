@@ -270,7 +270,10 @@ the synced end and is not read. A turn ends behind the group with which `cost` i
 of 0 only says how far the fold is behind. The states always stand at the end of a group.
 
 **The budget** is counted in instructions, estimated and not measured: `EVHOST_FOLD_RECORD_COST` for a record plus
-`EVHOST_FOLD_BYTE_COST` for a byte of the file. `EVHOST_TURN_COST` is one turn of a program that also answers. The first turn with an
+`EVHOST_FOLD_BYTE_COST` for a byte of the file. `EVHOST_TURN_COST` is one turn of a program that also answers. It lies far
+below what a turn may take, because a fold that searches its rows costs many times the estimate: on one real file,
+8 million estimated were at most 59 million counted from whichever group the turn began, and 14 million were 65. Another file may
+hold a dearer stretch: the estimate is no bound. The first turn with an
 empty window also copies up to one `group_max` from the page cache. An OPEN record costs one hash of every catalog when the
 configuration has no `head_rows`, and that is not in the estimate: give the new version `head_rows` of its own.
 

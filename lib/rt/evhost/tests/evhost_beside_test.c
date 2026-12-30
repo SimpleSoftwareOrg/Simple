@@ -148,6 +148,8 @@ static void t_a_fold_is_only_opened_beside_an_open_host(ctest_t *test) {
     CHECK(test, beside_fold.open);
 }
 
+static simfs_t other_files;
+
 static bool refused(const evhost_config *config, evhost_rc wanted) {
     beside_states kept = *beside_states_of(BESIDE_OLD);
     if (evhost_beside_open(&beside_fold, &kit_host, config) != wanted || beside_fold.open) return false;
@@ -172,6 +174,9 @@ static void t_memory_or_a_file_of_the_host_is_refused(ctest_t *test) {
     wrong += !refused(&config, EVHOST_ARG);
     config = beside_config(BESIDE_NEW);
     config.file_name.ptr = OTHER_NAME;
+    wrong += !refused(&config, EVHOST_ARG);
+    config = beside_config(BESIDE_NEW);
+    config.files.ctx = &other_files;
     wrong += !refused(&config, EVHOST_ARG);
     CHECK_EQ_U64(test, wrong, 0);
     config = beside_config(BESIDE_NEW);

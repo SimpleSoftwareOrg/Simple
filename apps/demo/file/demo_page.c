@@ -1,5 +1,7 @@
 #include "apps/demo/file/demo_page.h"
 
+#include <string.h>
+
 static const unsigned char SHELL[] = "<!doctype html><title>demo</title><script src=/files/000000000000/demo.js></script>";
 static const unsigned char SCRIPT[] = "document.title = 'demo page';";
 static const pageserve_file files[] = {{.name = "demo.js", .type = "text/javascript; charset=utf-8", .bytes = SCRIPT, .len = sizeof SCRIPT - 1u}};
@@ -41,6 +43,17 @@ static bool is_owned(void *context) {
     return true;
 }
 
+static bool room_is_new(void *context, char *problem, uint32_t capacity) {
+    static const char OLD[] = "the room of the page is not new";
+    demo_page_room *room = context;
+    if (!room->taken) {
+        room->taken = true;
+        return true;
+    }
+    if (sizeof OLD <= capacity) memcpy(problem, OLD, sizeof OLD);
+    return false;
+}
+
 static uint8_t no_need(core_str_t name) {
     (void)name;
     return ROOT_PAGE_NEED_NONE;
@@ -51,6 +64,9 @@ const root_club_page demo_page = {
     .told = told_nothing,
     .owned = is_owned,
     .need_of = no_need,
+    .check = room_is_new,
+    .room_bytes = sizeof(demo_page_room),
+    .room_align = _Alignof(demo_page_room),
     .shell = {.bytes = SHELL, .len = sizeof SHELL - 1u},
     .files = files,
     .file_count = sizeof files / sizeof files[0],

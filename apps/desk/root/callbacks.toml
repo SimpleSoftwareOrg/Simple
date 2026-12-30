@@ -1,0 +1,22 @@
+[module."//apps/desk/root:desk_root_kit"]
+callbacks = [
+    "ports_kfs_ops_t.list",
+    "ports_kfs_ops_t.replace",
+]
+
+[module."//apps/desk/root:desk_root_pages_kit"]
+callbacks = [
+    "ports_kfs_ops_t.list",
+    "ports_kfs_ops_t.read_all",
+    "ports_kfs_ops_t.replace",
+]
+
+[module."//apps/desk/root:root"]
+callbacks = [
+    "desk_ctl_stat_ops.probe",
+    "ports_kfs_ops_t.read_all",
+    "ports_wall_ops_t.now_utc",
+    "posix_fs_sys_t.close",
+    "posix_fs_sys_t.open_dir",
+    "posix_fs_sys_t.openat",
+]

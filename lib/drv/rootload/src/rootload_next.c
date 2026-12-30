@@ -24,9 +24,17 @@ rootapp_state rootload_seat_turn(rootload_next *next, uint8_t which) {
     return state;
 }
 
+static rootload_pages page_room(const rootload_next *next, uint8_t which) {
+    const rootload_pages none = {.start = NULL};
+    const rootload_pages room = next->host->page_rooms == NULL ? none : next->host->page_rooms[which];
+    if (next->used[which] && room.bytes > 0) memset(room.start, 0, room.bytes);
+    return room;
+}
+
 rootapp_state rootload_seat(rootload_next *next, uint8_t which) {
     evseat_room room = next->host->rooms[which];
-    const rootapp_host given = {.room = &room, .local_allowed = next->host->local_allowed};
+    const rootload_pages page = page_room(next, which);
+    const rootapp_host given = {.room = &room, .page_room = page.start, .page_room_bytes = page.bytes, .local_allowed = next->host->local_allowed};
     room.states_are_zero = room.states_are_zero && !next->used[which];
     next->used[which] = true;
     return rootapp_begin(&next->seats[which], next->files[which].exported, &given);

@@ -3,11 +3,13 @@
 #include "ctest/ctest.h"
 #include "lib/drv/rootapp/rootapp.h"
 
-enum { ROOM_BYTES = 4096, ROOM_ROWS = 64 };
+enum { ROOM_BYTES = 4096, ROOM_ROWS = 64, PAGE_BYTES = 256, PAGE_ALIGN = 64 };
 
 static _Alignas(8) unsigned char states[ROOM_BYTES];
 static _Alignas(8) unsigned char tables[ROOM_BYTES];
 static _Alignas(8) evplan_kind kinds[ROOM_ROWS];
+static _Alignas(PAGE_ALIGN) unsigned char page_room[PAGE_BYTES + PAGE_ALIGN];
+static unsigned char *page_at = page_room;
 static rootapp application;
 
 static const ev_system lone = {.name = "front", .step_bytes = 1024};
@@ -29,7 +31,7 @@ static bool local_allowed;
 
 static const char *refusal(const rootapp_export *exported) {
     const evseat_room room = room_of();
-    const rootapp_host host = {.room = &room, .local_allowed = local_allowed};
+    const rootapp_host host = {.room = &room, .page_room = page_at, .page_room_bytes = PAGE_BYTES, .local_allowed = local_allowed};
     rootapp_state state = rootapp_begin(&application, exported, &host);
     for (uint32_t turn = 0; state == ROOTAPP_GOING && turn < EV_MAX_SYSTEMS + 1u; turn++) state = rootapp_turn(&application);
     return state == ROOTAPP_REFUSED ? application.sentence : "taken";
@@ -92,9 +94,36 @@ static void t_a_room_that_is_too_small_is_named_with_both_numbers(ctest_t *test)
     CHECK_EQ_I64(test, rootapp_begin(NULL, &exported, NULL), ROOTAPP_REFUSED);
 }
 
+static void t_the_page_gets_the_room_of_the_program(ctest_t *test) {
+    static const char SENTENCE[] = "the page of the application needs more room than this program has";
+    static root_club_page switched = {.room_bytes = PAGE_BYTES, .room_align = PAGE_ALIGN};
+    static const root_club_page page = {.room_bytes = PAGE_BYTES, .room_align = 1, .switched = &switched};
+    static const root_config config = {.host = &small_host, .club_page = &page};
+    const rootapp_export exported = whole(&config);
+    CHECK(test, strcmp(refusal(&exported), SENTENCE) != 0);
+    CHECK(test, application.page.asks.context == page_room && application.page.presses.context == page_room);
+    CHECK(test, application.page.switched == &application.switched && application.switched.asks.context == page_room);
+    switched.room_bytes++;
+    CHECK_EQ_STR(test, refusal(&exported), SENTENCE);
+    switched.room_bytes--;
+    page_at = page_room + 1;
+    CHECK_EQ_STR(test, refusal(&exported), SENTENCE);
+    page_at = page_room;
+}
+
+static void t_a_page_without_a_room_keeps_its_own(ctest_t *test) {
+    const root_club_page page = {.asks = {.context = states}, .presses = {.context = tables}};
+    root_club_page seated;
+    CHECK(test, root_club_page_seat(&seated, &page, NULL, 0));
+    CHECK(test, seated.asks.context == states && seated.presses.context == tables);
+    CHECK(test, !root_club_page_seat(NULL, &page, NULL, 0) && !root_club_page_seat(&seated, NULL, NULL, 0));
+}
+
 CTEST_SUITE("rootapp",
             {"another_boundary_is_refused", t_another_boundary_is_refused},
             {"an_application_that_is_not_whole_is_refused", t_an_application_that_is_not_whole_is_refused},
             {"drivers_and_memory_of_the_application_are_refused", t_drivers_and_memory_of_the_application_are_refused},
             {"only_the_program_decides_about_a_local_sign_in", t_only_the_program_decides_about_a_local_sign_in},
+            {"the_page_gets_the_room_of_the_program", t_the_page_gets_the_room_of_the_program},
+            {"a_page_without_a_room_keeps_its_own", t_a_page_without_a_room_keeps_its_own},
             {"a_room_that_is_too_small_is_named_with_both_numbers", t_a_room_that_is_too_small_is_named_with_both_numbers})

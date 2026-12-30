@@ -8,5 +8,6 @@ enum { DEMO_ROOMS = 2 };
 
 extern const evseat_room demo_rooms[DEMO_ROOMS];
 extern const rootload_pages demo_room_pages[DEMO_ROOMS];
+extern const rootload_pages demo_page_rooms[DEMO_ROOMS];
 
 #endif

@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "rootserve",
@@ -47,3 +47,5 @@ c_library(
     ],
     visibility = ["PUBLIC"],
 )
+
+c_test(name = "rootserve_rest_test", srcs = ["tests/rootserve_rest_test.c"], deps = [":rootserve"])

@@ -129,6 +129,7 @@ static root_pages_verdict root_pages_judged(const root_memory *memory, const roo
     root_pages_beside(memory, &around);
     verdict = root_pages_judge(lines, &around);
     if (verdict.problem == NULL && !root_pages_needs_known(lines->links, page->need_of)) verdict.problem = root_pages_need;
+    if (verdict.problem == NULL && page->room_bytes > 0 && page->asks.context == NULL) verdict.problem = root_pages_room;
     return verdict;
 }
 
