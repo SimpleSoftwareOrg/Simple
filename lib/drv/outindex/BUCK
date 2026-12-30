@@ -29,6 +29,7 @@ c_library(
         ":outindex",
         "//lib/sim/simfs:simfs",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
 )
 
 c_library(

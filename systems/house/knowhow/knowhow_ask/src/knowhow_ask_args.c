@@ -24,21 +24,14 @@ static args_field id_field(const char *name) {
     return article_field;
 }
 
-args_rc knowhow_ask_id(args_reader *reader, const char *name, bool required, uint32_t *value) {
+uint32_t knowhow_ask_id(args_reader *reader, const char *name, bool required) {
     args_field field = id_field(name);
-    uint64_t read = 0;
-    args_rc result = ARGS_ABSENT;
     if (!required) field.missing = NULL;
-    result = args_u64(reader, &field, &read);
-    if (result == ARGS_GIVEN) *value = read & UINT32_MAX;
-    return result;
+    return args_u64_or(reader, &field, 0u) & UINT32_MAX;
 }
 
-args_rc knowhow_ask_offset(args_reader *reader, uint32_t *value) {
-    uint64_t read = 0;
-    args_rc result = args_u64(reader, &offset_field, &read);
-    *value = result == ARGS_GIVEN ? (read & UINT32_MAX) : 0u;
-    return result;
+uint32_t knowhow_ask_offset(args_reader *reader) {
+    return args_u64_or(reader, &offset_field, 0u) & UINT32_MAX;
 }
 
 args_rc knowhow_ask_piece(args_reader *reader, uint32_t *value) {

@@ -37,8 +37,7 @@ uint32_t hostsim_client_at(hostsim *sim, uint64_t at_ms, const void *bytes, uint
     if (len > HOSTSIM_REQUEST_BYTES || (bytes == NULL && len > 0)) return 0;
     client = open_client(sim, at_ms);
     if (client == NULL) return 0;
-    (void)add_chunk(client, at_ms, (core_str_t){bytes, len});
-    return sim->client_count;
+    return add_chunk(client, at_ms, (core_str_t){bytes, len}) ? sim->client_count : 0;
 }
 
 bool hostsim_client_more(hostsim *sim, uint32_t client, uint64_t at_ms, core_str_t bytes) {

@@ -2,6 +2,8 @@
 
 #include "lib/mod/explore/explorebook/src/explorebook_part.h"
 
+enum { SEEN_BELOW_TIERS = 0, SEEN_FIRST_TIER, SEEN_SECOND_TIER, SEEN_THIRD_TIER };
+
 uint32_t explorebook_sat_add_u32(uint32_t base, uint32_t add) {
     return UINT32_MAX - base < add ? UINT32_MAX : base + add;
 }
@@ -11,10 +13,10 @@ uint64_t explorebook_sat_add_u64(uint64_t base, uint64_t add) {
 }
 
 uint8_t explorebook_seen_tier_of(uint32_t count) {
-    if (count >= EXPLOREBOOK_SEEN_THIRD) return 3;
-    if (count >= EXPLOREBOOK_SEEN_SECOND) return 2;
-    if (count >= EXPLOREBOOK_SEEN_FIRST) return 1;
-    return 0;
+    if (count >= EXPLOREBOOK_SEEN_THIRD) return SEEN_THIRD_TIER;
+    if (count >= EXPLOREBOOK_SEEN_SECOND) return SEEN_SECOND_TIER;
+    if (count >= EXPLOREBOOK_SEEN_FIRST) return SEEN_FIRST_TIER;
+    return SEEN_BELOW_TIERS;
 }
 
 bool explorebook_day_passed(int64_t now_us, int64_t start_us) {
@@ -25,7 +27,7 @@ bool explorebook_day_passed(int64_t now_us, int64_t start_us) {
 }
 
 static uint64_t trial_bit(uint32_t rule_idx) {
-    return UINT64_C(1) << (rule_idx % 64);
+    return UINT64_C(1) << (rule_idx % EXPLOREBOOK_WORD_BITS);
 }
 
 static void found_on_live(explorebook_rule_row *rule, uint64_t find) {
@@ -35,7 +37,7 @@ static void found_on_live(explorebook_rule_row *rule, uint64_t find) {
 
 void explorebook_note_trial_find(explorebook_book *book, uint32_t rule_idx, uint32_t ver_idx, uint64_t find) {
     if (rule_idx >= EXPLOREBOOK_MAX_RULES || book->rules[rule_idx].state != EXPLORE_STATE_TRIAL) return;
-    book->versions[ver_idx].trial_finds[rule_idx / 64] |= trial_bit(rule_idx);
+    book->versions[ver_idx].trial_finds[rule_idx / EXPLOREBOOK_WORD_BITS] |= trial_bit(rule_idx);
     book->rules[rule_idx].trial_find = find;
     if (book->versions[ver_idx].live != 0) found_on_live(&book->rules[rule_idx], find);
 }
@@ -53,7 +55,7 @@ void explorebook_mark_live_finds(explorebook_book *book, uint32_t ver_idx) {
     const explorebook_version_row *ver = &book->versions[ver_idx];
     for (uint32_t index = 0; index < EXPLOREBOOK_MAX_RULES; index++) {
         explorebook_rule_row *rule = &book->rules[index];
-        if ((ver->trial_finds[index / 64] & trial_bit(index)) == 0 || rule->state != EXPLORE_STATE_TRIAL) continue;
+        if ((ver->trial_finds[index / EXPLOREBOOK_WORD_BITS] & trial_bit(index)) == 0 || rule->state != EXPLORE_STATE_TRIAL) continue;
         found_on_live(rule, find_of_rule(book, index, ver->version));
     }
 }
@@ -66,7 +68,7 @@ void explorebook_restart_trial(explorebook_book *book, uint32_t rule_idx) {
     rule->trial_find = 0;
     rule->not_counted = 0;
     for (uint32_t index = 0; index < EXPLOREBOOK_MAX_VERSIONS; index++) {
-        book->versions[index].trial_finds[rule_idx / 64] &= ~trial_bit(rule_idx);
+        book->versions[index].trial_finds[rule_idx / EXPLOREBOOK_WORD_BITS] &= ~trial_bit(rule_idx);
     }
 }
 

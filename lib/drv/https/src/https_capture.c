@@ -112,7 +112,7 @@ static void push_kept(https_call *call, const https_kept *kept) {
     memcpy(fixed.plain_number, kept->plain_number, sizeof fixed.plain_number);
     for (size_t index = 0; index < OUTCALL_PLAIN_MAX; index++) *places[index] = kept->plain_bytes[index];
     memcpy(driver->work, &fixed, sizeof fixed);
-    (void)https_push_call(call, driver->work, OUTCALL_ANSWERED_BYTES + kept->tail);
+    https_push_call(call, driver->work, OUTCALL_ANSWERED_BYTES + kept->tail);
     https_wipe(driver->work, sizeof fixed + kept->tail);
 }
 

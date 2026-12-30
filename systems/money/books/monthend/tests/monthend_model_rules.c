@@ -5,8 +5,8 @@
 
 enum { BAD_FIELD = 1, BAD_MONTH = 2, LOCAL_OFFSET = 7200, FIRST_DAY = 10957, LAST_DAY = 47481 };
 
-static const unsigned eik_company[2][8] = {{1, 2, 3, 4, 5, 6, 7, 8}, {3, 4, 5, 6, 7, 8, 9, 10}};
-static const unsigned eik_branch[2][4] = {{2, 7, 3, 5}, {4, 9, 5, 7}};
+static const uint32_t eik_company[2][8] = {{1, 2, 3, 4, 5, 6, 7, 8}, {3, 4, 5, 6, 7, 8, 9, 10}};
+static const uint32_t eik_branch[2][4] = {{2, 7, 3, 5}, {4, 9, 5, 7}};
 
 int64_t model_seconds(int64_t time_us) {
     return time_us == INT64_MIN ? 0 : time_us / 1000000;

@@ -32,7 +32,7 @@ c_library(
         "tests/view_requests_seed.c",
     ],
     headers = ["tests/view_requests_bench.h"],
-    deps = ["//lib/fmt/euro:euro", "//lib/fmt/eutime:eutime"],
+    deps = ["//lib/fmt/euro:euro", "//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
     exported_deps = [
         ":view_requests",
         "//lib/base/core:core",

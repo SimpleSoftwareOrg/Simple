@@ -19,9 +19,9 @@ void nastyserve_work_name(nastyserve_work *work, const https_wire *wire) {
     uint8_t digests[DIGEST_PARTS * SHA256_BYTES] = {0};
     core_buf_t name;
     for (uint32_t part = 0; part < DIGEST_PARTS; part++) {
-        (void)sha256_of(parts[part].ptr, parts[part].len, digests + (size_t)part * SHA256_BYTES);
+        sha256_must(parts[part].ptr, parts[part].len, digests + (size_t)part * SHA256_BYTES);
     }
-    (void)sha256_of(digests, sizeof digests, work->digest);
+    sha256_must(digests, sizeof digests, work->digest);
     CORE_BUF_START(&name, work->name);
     put_clipped(&name, wire->method);
     put_clipped(&name, core_str_from_cstr(" "));

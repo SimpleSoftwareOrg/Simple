@@ -1,10 +1,11 @@
 #include <stddef.h>
 
+#include "lib/base/core/units.h"
 #include "lib/mod/switches/catalog/src/switches_inner.h"
 
 static const uint64_t name_start = 0xCBF29CE484222325u;
 static const uint64_t name_factor = 0x100000001B3u;
-static const uint64_t day_us = (uint64_t)24u * 3600u * 1000000u;
+static const uint64_t day_us = (uint64_t)CORE_SECONDS_PER_DAY * CORE_MICROS_PER_SECOND;
 
 uint32_t switches_held(const switches_book *book) {
     return book->count < SWITCHES_MOST ? book->count : SWITCHES_MOST;

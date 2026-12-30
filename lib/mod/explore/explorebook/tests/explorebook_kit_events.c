@@ -1,6 +1,11 @@
 #include "lib/mod/explore/explorebook/tests/explorebook_kit.h"
 
+#include <stdlib.h>
 #include <string.h>
+
+static void require(bool holds) {
+    if (!holds) abort();
+}
 
 void explorebook_test_fill_digest(uint8_t digest[EXPLORE_DIGEST_BYTES], uint8_t mark) {
     memset(digest, mark == 0 ? 1 : mark, EXPLORE_DIGEST_BYTES);
@@ -204,7 +209,7 @@ void explorebook_test_promote_rule(explorebook_test_run *run, uint64_t version, 
     explore_judged_row row = {.rule_part = ref->rule_part, .times = 1000, .rule_number = ref->rule_number,
                               .rule_family = ref->rule_family, .state = EXPLORE_RULE_LOOKED};
     explorebook_test_judged_args args = {.version = version, .target = ref->target, .rows = &row, .count = 1};
-    (void)explorebook_test_judged(run, &args);
+    require(explorebook_test_judged(run, &args) == EVTEST_OK);
 }
 
 uint64_t explorebook_test_open_simple_case(explorebook_test_run *run, const explorebook_test_simple_case_args *args) {
@@ -220,7 +225,7 @@ uint64_t explorebook_test_open_simple_case(explorebook_test_run *run, const expl
                                          .digest_mark = 11, .list_bytes = 222};
     uint32_t before = explorebook_test_count_slot(run, EXPLOREBOOK_BIND_CASE_OPENED);
     static explorebook_test_opened_out out;
-    (void)explorebook_test_checked(run, &chk);
+    if (explorebook_test_checked(run, &chk) != EVTEST_OK) return 0;
     if (explorebook_test_count_slot(run, EXPLOREBOOK_BIND_CASE_OPENED) == before) return 0;
     return explorebook_test_last_opened(run, &out) ? out.head.seq : 0;
 }
@@ -229,9 +234,9 @@ void explorebook_test_open_base(explorebook_test_run *run, const explorebook_tes
                                 const explorebook_test_target_args *second) {
     explorebook_test_switch_args sw_args = {.answer_to = 1, .target = 0, .person = 1, .is_on = 1,
                                             .caller = EXPLORE_CALLER_PERSON};
-    (void)explorebook_test_open(run);
-    (void)explorebook_test_start(run, 1, 1798100000);
-    (void)explorebook_test_switch(run, &sw_args);
-    if (first != NULL) (void)explorebook_test_target(run, first);
-    if (second != NULL) (void)explorebook_test_target(run, second);
+    require(explorebook_test_open(run));
+    require(explorebook_test_start(run, 1, 1798100000) == EVTEST_OK);
+    require(explorebook_test_switch(run, &sw_args) == EVTEST_OK);
+    require(first == NULL || explorebook_test_target(run, first) == EVTEST_OK);
+    require(second == NULL || explorebook_test_target(run, second) == EVTEST_OK);
 }

@@ -5,10 +5,10 @@
 #include "systems/money/pos/changes/tests/changes_model.h"
 
 typedef struct model_plan {
-    unsigned problem;
+    uint32_t problem;
     uint32_t other;
     uint32_t key;
-    int evict;
+    int32_t evict;
     uint32_t tax_group;
     uint32_t unit;
 } model_plan;

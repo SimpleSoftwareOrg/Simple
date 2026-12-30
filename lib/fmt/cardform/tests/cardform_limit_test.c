@@ -14,8 +14,8 @@ static cardform_kit_text made;
 
 static void put(many what) {
     (void)cardform_kit_behind(&made, what.head);
-    (void)cardform_kit_repeat(&made, what.line, what.count);
-    (void)cardform_kit_repeat(&made, what.tail, 1);
+    cardform_kit_repeat(&made, what.line, what.count);
+    cardform_kit_repeat(&made, what.tail, 1);
 }
 
 static void reads(ctest_t *test, many what) {
@@ -53,9 +53,9 @@ static void t_sixteen_kib_and_one_byte(ctest_t *test) {
 
 static void put_words(uint32_t count) {
     (void)core_buf_init(&made.buf, made.room, sizeof made.room);
-    (void)cardform_kit_repeat(&made, "answer 1\n", 1);
-    (void)cardform_kit_repeat(&made, "a", count);
-    (void)cardform_kit_repeat(&made, "\n", 1);
+    cardform_kit_repeat(&made, "answer 1\n", 1);
+    cardform_kit_repeat(&made, "a", count);
+    cardform_kit_repeat(&made, "\n", 1);
 }
 
 static void t_words_of_4096_bytes(ctest_t *test) {

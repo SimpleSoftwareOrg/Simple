@@ -51,11 +51,11 @@ static void put(start_text *text, const char *from, size_t count) {
     text->used += count & UINT32_MAX;
 }
 
-static bool start(const hands_step *step, const hands_order *row) {
+static void start(const hands_step *step, const hands_order *row) {
     bool moves = row->form == HANDS_MOVE;
     char name[HANDS_NAME_BYTES];
     start_text text = {.used = 0};
-    if (hands_settings(step->view, row->project) == NULL) return false;
+    if (hands_settings(step->view, row->project) == NULL) return;
     put(&text, moves ? move_program : fit_program, moves ? sizeof move_program - 1 : sizeof fit_program - 1);
     proc_start_wanted event = {.starts = step->after->starts, .run_id = hands_run_id(row), .corr_id = row->order, .deadline_us = INT64_MIN,
                                .wall_limit_ms = moves ? HANDS_MOVE_MOST_MS : HANDS_FIT_MOST_MS, .arg_count = 1,
@@ -63,16 +63,15 @@ static bool start(const hands_step *step, const hands_order *row) {
     put(&text, hands_hex(name, row->digest, LANDING_DIGEST_BYTES).ptr, sizeof name);
     event.args_bytes = text.used - event.program_bytes;
     unsigned char *place = hands_emit_start_wanted(step->out, &event, text.used);
-    if (place == NULL) return false;
+    if (place == NULL) return;
     memcpy(place, text.bytes, text.used);
     ev_commit(step->out);
     hands_desk_on_start_wanted(step->after, step->head, &event);
-    return true;
 }
 
 void hands_start_next(const hands_step *step, uint32_t project) {
     const hands_order *row = hands_next(step->after, project, step->head->time_us);
-    if (row != NULL) (void)start(step, row);
+    if (row != NULL) start(step, row);
 }
 
 static uint8_t code_of(int32_t exit_code) {

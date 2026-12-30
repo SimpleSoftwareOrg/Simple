@@ -14,8 +14,8 @@ typedef struct pagelook_list {
 } pagelook_list;
 
 uint32_t pagelook_wanted(const screendoc_source *source) {
-    int64_t wanted = SCREENDOC_ROWS_MAX;
-    (void)json_get_i64(json_obj_get(source->value, core_str_from_cstr("rows")), &wanted);
+    int64_t wanted = 0;
+    if (!json_get_i64(json_obj_get(source->value, core_str_from_cstr("rows")), &wanted)) return SCREENDOC_ROWS_MAX;
     for (uint32_t rows = 1; rows < SCREENDOC_ROWS_MAX; rows++) {
         if (wanted == rows) return rows;
     }
@@ -35,8 +35,7 @@ static bool read_row(pagelook *look, pagelook_list *list, rows_place place) {
     size_t start = list->used + (list->rows > 0 ? 1 : 0);
     if (start + READ_CLOSING_BYTES >= sizeof look->lines) return false;
     if (!core_buf_init(&row, look->lines + start, sizeof look->lines - READ_CLOSING_BYTES - start)) return false;
-    (void)json_w_init(&writer, &row);
-    bool written = rows_data_write(&list->data, place, &words, &writer);
+    bool written = json_w_init(&writer, &row) && rows_data_write(&list->data, place, &words, &writer);
     if (!written && !core_buf_overflow(&row)) list->broken = true;
     if (!written) return false;
     if (list->rows > 0) look->lines[start - 1] = ',';

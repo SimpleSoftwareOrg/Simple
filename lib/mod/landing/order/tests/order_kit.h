@@ -43,6 +43,7 @@ __attribute__((warn_unused_result)) bool order_kit_open(void);
 __attribute__((warn_unused_result)) evtest_rc order_kit_step(uint16_t kind, const void *payload, uint32_t bytes);
 __attribute__((warn_unused_result)) bool order_kit_tick(uint32_t seconds);
 __attribute__((warn_unused_result)) bool order_kit_start(uint64_t starts);
+__attribute__((warn_unused_result)) bool order_kit_start_filled(uint64_t starts);
 void order_kit_clock(int32_t seconds);
 void order_kit_clock_known(bool known);
 __attribute__((warn_unused_result)) bool order_kit_folds_again(void);

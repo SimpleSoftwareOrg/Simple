@@ -60,7 +60,8 @@ LOCK_NB)`; the root calls no `open` of its own.
 `root_config.check` when it is not NULL: false prints `<program>: the start check found: <problem>` and exits 1
 before any data directory, lock or file is touched. The checks are today's for every app: an app that does not set
 `root_config.local_access` ignores `ACCESS_LOCAL_TOKEN` and `ACCESS_LOCAL_EMAIL` and still requires `ACCESS_ISSUER`
-and `ACCESS_AUDIENCE`; an app that sets it may use `ACCESS_MODE=local` with `ACCESS_LOCAL_TOKEN` (32 to 128 printable
+and `ACCESS_AUDIENCE`; `ACCESS_READER_CLIENT_ID`, `ACCESS_DESK_CLIENT_ID` and `ACCESS_INBOX_CLIENT_ID` are optional, each 1 to
+128 printable ASCII bytes, and must be distinct when set. An app that sets `local_access` may use `ACCESS_MODE=local` with `ACCESS_LOCAL_TOKEN` (32 to 128 printable
 ASCII bytes) and optionally `ACCESS_LOCAL_EMAIL` (see `lib/edge/access/README.md`). Then each row of `root_config.settings` (at most `ROOT_SETTINGS`
 8, `lib/drv/rootsetup/rootsetting.h`) runs its `make` on the loaded store without a state: `ROOT_SETTING_REFUSED`
 prints `<program>: the configuration value is invalid: <problem>` and exits 1, also before the open. 3. Wiring: each binding must fit its driver (a misfit is
@@ -99,7 +100,9 @@ root's own `locked` flag (set when the real lock was taken), without calling the
 Each turn first asks the world whether a signal came (exit 0), retries a held issuer and held settings, and runs `drvloop_turn`. A
 host failure exits 3 (`appending to the event log failed; ...` for `EVHOST_IO` and `EVHOST_NO_SPACE`). Low space
 (`DRVLOOP_LOW_SPACE`) prints `low disk space: <free> bytes free, <P> needed to take new requests; waiting` from
-`evhost_space_read`, at most once a minute while it lasts, and `disk space recovered` once when it ends. A driver's turn of
+`evhost_space_read`, at most once a minute while it lasts, and `disk space recovered` once when it ends. When a media file or an export cannot be removed, one line on standard error
+says `could not remove a file, trying again; files to remove: <n>`, and one says `every file that was to be removed is gone`
+when none is left; the drivers try again by themselves (`lib/drv/mediaserve`, `lib/drv/exports`). A driver's turn of
 more than 50 ms prints `slow turn: <driver> <n> ms`, at most once a minute for each driver; the HTTPS driver's line also says how
 long the look-up of the name, the connect, the handshake and the answer took (`httpsx_spent`, `lib/io/httpsx`). Every exit
 after the configuration check runs one path: `secrets_forget`, a wipe of the access values and the why buffer,

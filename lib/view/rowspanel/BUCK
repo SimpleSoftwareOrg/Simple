@@ -28,6 +28,7 @@ c_library(
     name = "rowspanel_kit",
     srcs = ["tests/rowspanel_kit.c"],
     headers = ["tests/rowspanel_kit.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [":rowspanel"],
 )
 

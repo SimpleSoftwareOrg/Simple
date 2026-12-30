@@ -162,21 +162,20 @@ static bool give_up_without_settings(const hands_step *step, const hands_order *
     return true;
 }
 
-static uint32_t end_rows(const hands_step *step, hands_way way, uint32_t at_s, uint32_t before) {
-    uint32_t ended = before;
-    for (uint32_t index = 0; index < HANDS_ORDERS && ended < HANDS_ENDS_MOST; index++) {
-        if (way(step, &step->after->orders[index], at_s)) ended++;
+static void end_rows(const hands_step *step, hands_way way, uint32_t at_s, uint32_t *ended) {
+    for (uint32_t index = 0; index < HANDS_ORDERS && *ended < HANDS_ENDS_MOST; index++) {
+        if (way(step, &step->after->orders[index], at_s)) *ended += 1;
     }
-    return ended;
 }
 
 static void end_some(const hands_step *step, uint32_t at_s) {
-    uint32_t ended = end_rows(step, end_it, at_s, 0);
+    uint32_t ended = 0;
+    end_rows(step, end_it, at_s, &ended);
     for (uint32_t index = 0; ended < HANDS_ENDS_MOST && step->book->desk.late[index].order != 0; index++) {
         hands_fit_too_late(step, &step->book->desk.late[index]);
         ended++;
     }
-    (void)end_rows(step, give_up_without_settings, at_s, ended);
+    end_rows(step, give_up_without_settings, at_s, &ended);
 }
 
 void hands_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {

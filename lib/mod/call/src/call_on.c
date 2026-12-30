@@ -19,7 +19,7 @@ static bool call_start_is_own(const ev_view *view, const call_request *event) {
 static bool call_ticket_holds(const call_request *event) {
     const call_ticket *ticket = &event->ticket;
     if (ticket->tool > CALL_TOOL_MAX || ticket->reserved != 0u) return false;
-    return ticket->caller >= CALL_CALLER_PERSON && ticket->caller <= CALL_CALLER_LOGGED;
+    return ticket->caller >= CALL_CALLER_PERSON && ticket->caller <= CALL_CALLER_MAX;
 }
 
 static bool call_tail_holds(const ev_view *view, const call_request *event, const unsigned char **tail) {

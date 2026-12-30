@@ -6,7 +6,7 @@
 #include "lib/drv/exports/tests/desk.h"
 #include "lib/drv/root/tests/fixture.h"
 
-enum { DESK = 1, ROWS = 2, ASK_AT_TURN = 2, TURNS = 40, STREAM = 5 };
+enum { DESK = 1, ROWS = 2, ASK_AT_TURN = 2, LATER_AT_TURN = 15, GOES_AT_TURN = 25, TURNS = 40, STREAM = 5, MINUTE_MS = 60000 };
 
 static const ev_system *systems[2];
 static ev_application application;
@@ -78,6 +78,38 @@ static void t_the_disk_floor_is_kept(ctest_t *test) {
     CHECK_EQ_U64(test, desk_count().files, 0);
 }
 
+static ports_kfs_err_t remove_from_a_turn_on(void *context, core_str_t name) {
+    ports_kfs_t files = simfs_port(&desk_files);
+    (void)context;
+    return fx_turns < GOES_AT_TURN ? PORTS_KFS_E_IO : files.ops->remove(files.ctx, name);
+}
+
+static void erase_two(uint32_t turn) {
+    desk_ask ask = {.starts = evhost_starts(&fx_memory.host), .erase = 1};
+    evhost_input input = {.system = DESK, .kind = KIND_ASK, .len = sizeof ask, .payload = &ask};
+    if (turn == LATER_AT_TURN || turn == GOES_AT_TURN) simclock_advance(&fx_clock, MINUTE_MS);
+    if (turn != ASK_AT_TURN) return;
+    ask.hash[0] = 1;
+    pushed = evhost_push(&fx_memory.host, &input) == EVHOST_OK;
+    ask.hash[0] = 2;
+    pushed = evhost_push(&fx_memory.host, &input) == EVHOST_OK && pushed;
+}
+
+static void t_files_that_stay_are_told_once_and_once_when_they_are_gone(ctest_t *test) {
+    static ports_kfs_ops_t operations;
+    prepare();
+    operations = *fx_export_files.ops;
+    operations.remove = remove_from_a_turn_on;
+    fx_export_files.ops = &operations;
+    fx_on_turn = erase_two;
+    CHECK_EQ_I64(test, fx_serve(TURNS), ROOT_EXIT_OK);
+    CHECK(test, pushed);
+    CHECK_EQ_U64(test, fx_said_count("demo: could not remove a file, trying again; files to remove: "), 1);
+    CHECK_EQ_U64(test, fx_said_count("files to remove: 2"), 1);
+    CHECK_EQ_U64(test, fx_said_count("demo: every file that was to be removed is gone"), 1);
+    CHECK_EQ_U64(test, exports_owed(&fx_memory.media.maker), 0);
+}
+
 static void t_a_program_without_rows_opens_no_export_directory(ctest_t *test) {
     prepare();
     fx_serving = &fx_application;
@@ -98,5 +130,6 @@ CTEST_SUITE("root_exports",
             {"a_directory_that_does_not_open_is_answered_with_disk", t_a_directory_that_does_not_open_is_answered_with_disk},
             {"a_directory_that_cannot_be_read_is_answered_with_disk", t_a_directory_that_cannot_be_read_is_answered_with_disk},
             {"the_disk_floor_is_kept", t_the_disk_floor_is_kept},
+            {"files_that_stay_are_told_once_and_once_when_they_are_gone", t_files_that_stay_are_told_once_and_once_when_they_are_gone},
             {"a_program_without_rows_opens_no_export_directory", t_a_program_without_rows_opens_no_export_directory},
             {"rows_without_a_source_do_not_start", t_rows_without_a_source_do_not_start})

@@ -10,6 +10,7 @@
 #include "lib/fmt/mcp/mcp.h"
 #include "lib/fmt/mcpwrap/mcpwrap.h"
 #include "lib/mod/mcpserve/src/mcpserve_glue.h"
+#include "lib/view/caller/caller.h"
 #include "lib/view/served/served.h"
 
 enum {
@@ -76,10 +77,10 @@ __attribute__((warn_unused_result)) bool mcpserve_headers_damaged(uint8_t header
 __attribute__((warn_unused_result)) mcp_in_t mcpserve_request_of(uint8_t headers, const mcpserve_parts *parts);
 __attribute__((warn_unused_result)) bool mcpserve_serves(const endpoints_state *table, core_str_t path, uint8_t verb);
 
-__attribute__((warn_unused_result)) bool mcpserve_send_answer(mcpserve_work *work, core_str_t answer);
-__attribute__((warn_unused_result)) bool mcpserve_send_bare(mcpserve_work *work, uint16_t status);
-__attribute__((warn_unused_result)) bool mcpserve_send_routed(mcpserve_work *work);
-__attribute__((warn_unused_result)) bool mcpserve_send_reply(mcpserve_work *work, const mcpwrap_reply *reply);
+void mcpserve_send_answer(mcpserve_work *work, core_str_t answer);
+void mcpserve_send_bare(mcpserve_work *work, uint16_t status);
+void mcpserve_send_routed(mcpserve_work *work);
+void mcpserve_send_reply(mcpserve_work *work, const mcpwrap_reply *reply);
 
 __attribute__((warn_unused_result)) uint64_t mcpserve_stream_of(const uint8_t *hash);
 __attribute__((warn_unused_result)) uint32_t mcpserve_answer_bytes(uint64_t bytes);
@@ -112,15 +113,18 @@ typedef struct mcpserve_taking {
 void mcpserve_answer_taking(mcpserve_work *work, const mcpserve_taking *call, uint8_t failed, core_str_t text);
 void mcpserve_send_now(mcpserve_work *work, const mcpserve_taking *call, uint32_t person);
 void mcpserve_park(mcpserve_work *work, const mcpserve_taking *call);
-void mcpserve_ask(mcpserve_work *work, core_str_t email, uint8_t reader);
+void mcpserve_ask(mcpserve_work *work, core_str_t email, uint8_t caller);
 
 __attribute__((warn_unused_result)) bool mcpserve_dispatch_possible(const mcpserve_work *work, const mcpserve_dispatch *dispatch);
 __attribute__((warn_unused_result)) bool mcpserve_emit_envelope(mcpserve_work *work, const mcpserve_dispatch *dispatch);
-__attribute__((warn_unused_result)) bool mcpserve_emit_call(mcpserve_work *work, const mcpserve_pending *pending, const core_str_t *parts);
+void mcpserve_emit_call(mcpserve_work *work, const mcpserve_pending *pending, const core_str_t *parts);
 
 void mcpserve_take_call(mcpserve_work *work, const http_received *event, const mcpserve_parts *parts,
                         const mcp_in_t *request);
-__attribute__((warn_unused_result)) bool mcpserve_answer_stored(mcpserve_work *work, const mcpserve_call *call, uint8_t failed, core_str_t text);
+__attribute__((warn_unused_result)) uint8_t mcpserve_service_caller(uint8_t identity);
+__attribute__((warn_unused_result)) caller_admission mcpserve_admit(const mcpserve_work *work, const http_received *event, const mcpserve_parts *parts);
+__attribute__((warn_unused_result)) bool mcpserve_may_hear(mcpserve_work *work, const http_received *event, const mcpserve_parts *parts);
+void mcpserve_answer_stored(mcpserve_work *work, const mcpserve_call *call, uint8_t failed, core_str_t text);
 void mcpserve_resume(mcpserve_work *work, uint32_t index, uint32_t person);
 void mcpserve_post_opened(const mcpserve_work *work);
 void mcpserve_post_known(const mcpserve_work *work, core_str_t email);

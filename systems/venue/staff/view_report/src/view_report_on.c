@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/staff/view_report/src/view_report_glue.h"
 
@@ -144,7 +145,7 @@ void view_report_on_answered(const ev_view *view, const ev_head *head, const sta
     unsigned char *reply_tail;
     uint32_t bytes;
     view_report_open(&subject, view, head, out);
-    plan = view_report_plan_for(&subject, (uint32_t)subject.text.len);
+    plan = view_report_plan_for(&subject, core_at_most_u32(subject.text.len, UINT32_MAX));
     reply = (rows_reply){.fill = plan.fill, .subject = &subject, .is_error = plan.is_error};
     bytes = rows_prepare(&reply, event->call.ticket.conn, &fixed);
     reply_tail = view_report_emit_call_reply(out, &fixed, bytes);

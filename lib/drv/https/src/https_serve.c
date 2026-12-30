@@ -34,7 +34,7 @@ static void fail_fill(https_call *call, https_filled *filled, cred_rc filled_rc)
     else https_line_fill(driver, call->request.host, filled, filled_rc);
     if (filled->store_rc != KEYSTORE_OK) https_line_store(driver, call->request.host, filled);
     https_wipe(filled, sizeof *filled);
-    (void)https_push_fixed(call, outcome);
+    https_push_fixed(call, outcome);
 }
 
 static void fill_and_exchange(https_call *call) {
@@ -69,7 +69,7 @@ static void refuse_header(https_call *call, https_header_rc code) {
     https_wipe(driver->work, sizeof driver->work);
     https_wipe(&driver->index, sizeof driver->index);
     https_line_headers(driver, call->request.host, code);
-    (void)https_push_fixed(call, HTTPS_BAD_HEADER);
+    https_push_fixed(call, HTTPS_BAD_HEADER);
 }
 
 static bool headers_accepted(https_call *call) {
@@ -86,12 +86,12 @@ static bool request_accepted(https_call *call, https_slot *slot) {
         call->request.mode = slot_mode(slot);
         https_line_malformed(driver, slot->system);
         memcpy(&call->request.fixed, slot->bytes, offsetof(outcall_request, reserved));
-        (void)https_push_fixed(call, HTTPS_NO_SECRET);
+        https_push_fixed(call, HTTPS_NO_SECRET);
         return false;
     }
     if (!headers_accepted(call)) return false;
     if (start_by_passed(driver, slot) || wall_unsynced(driver)) {
-        (void)https_push_fixed(call, HTTPS_TIMEOUT);
+        https_push_fixed(call, HTTPS_TIMEOUT);
         return false;
     }
     return true;

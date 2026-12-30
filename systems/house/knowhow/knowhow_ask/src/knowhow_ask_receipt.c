@@ -8,9 +8,9 @@ enum { READ_KEYS = 2 };
 static const char *const read_keys[READ_KEYS] = {"article", "version"};
 
 static void read_holds(const knowhow_ask_run *run, const knowhow_keep_article *article) {
-    uint32_t version = 0;
+    uint32_t version = knowhow_ask_id(run->reader, "version", false);
     const knowhow_receipts *receipts = run->facts.receipts;
-    if (knowhow_ask_id(run->reader, "version", false, &version) == ARGS_GIVEN && version != article->latest) {
+    if (version != 0u && version != article->latest) {
         knowhow_ask_fail_number(run->reader, "Refused: version ", version,
                                 " is not the current version; read the current version and mark that; nothing was changed.");
     }
@@ -37,7 +37,7 @@ static void read_now(const knowhow_ask_run *run, const knowhow_keep_article *art
 void knowhow_ask_mark_read(const knowhow_ask_run *run) {
     uint32_t number = 0;
     const knowhow_keep_article *article = NULL;
-    (void)knowhow_ask_id(run->reader, "article", true, &number);
+    number = knowhow_ask_id(run->reader, "article", true);
     article = knowhow_ask_article(run, number, HOUSE_KNOWHOW_READ);
     if (article != NULL) {
         knowhow_ask_known(run, read_keys, READ_KEYS);

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/inbox/mail/inbox_view/src/inbox_view_internal.h"
 
 static const char *const inbox_view_msg_states[] = {
@@ -223,7 +224,6 @@ void inbox_view_render_get(const inbox_view_ctx *ctx) {
     inbox_view_writer writer;
     uint32_t seen = 0;
     uint32_t shown = 0;
-    uint16_t rows_u16 = 0;
     inbox_view_writer_init(&writer, ctx->scratch->blob, INBOX_VIEW_BLOB_CAP);
     inbox_view_put_thread_header(&writer, ctx, ctx->answer->thread_id);
     shown += inbox_view_append_msgs(ctx, &writer, &seen);
@@ -233,6 +233,5 @@ void inbox_view_render_get(const inbox_view_ctx *ctx) {
         inbox_view_reply_blob(ctx, writer.used, shown, remaining);
         return;
     }
-    (void)inbox_view_narrow_u16(shown, &rows_u16);
-    inbox_view_reply_buf(ctx, writer.bytes, writer.used, rows_u16);
+    inbox_view_reply_buf(ctx, writer.bytes, writer.used, core_at_most_u16(shown, UINT16_MAX));
 }

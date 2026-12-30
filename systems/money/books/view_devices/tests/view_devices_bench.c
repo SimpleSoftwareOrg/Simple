@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { AREA_BYTES = 65536, JOURNAL_BYTES = 8388608, STEP_BYTES = 65536, SENT_BYTES = 8192, MICROSECONDS = 1000000,
        EVENING_S = 36000, FOLD_BYTES = 512, TEXT_JOINED = 8192 };
@@ -94,7 +95,7 @@ typedef struct fold_target {
 static bool fold_into(const fold_target *target, uint16_t kind, const void *payload, size_t size) {
     const ev_selector *selector = target->selector;
     static _Alignas(8) unsigned char bytes[FOLD_BYTES];
-    ev_head head = {.len = (uint32_t)size, .kind = kind, .seq = 1, .time_us = (int64_t)1796112000 * MICROSECONDS};
+    ev_head head = {.len = testfit_u32(size), .kind = kind, .seq = 1, .time_us = (int64_t)1796112000 * MICROSECONDS};
     memset(bytes, 0, sizeof bytes);
     memcpy(bytes, payload, size);
     for (uint32_t index = 0; index < selector->fold_count; index++) {
@@ -109,13 +110,13 @@ static void put_text(char *field, uint8_t *length, const char *text, size_t most
     size_t count = text == NULL ? 0 : strlen(text);
     if (count > most) count = most;
     if (count > 0) memcpy(field, text, count);
-    *length = (uint8_t)count;
+    *length = testfit_u8(count);
 }
 
 uint8_t devices_device(const devices_device_seed *seed) {
     books_fiscal_device_set device;
     memset(&device, 0, sizeof device);
-    device.device = (uint8_t)(fiscal_live.book.n_devices + 1u);
+    device.device = testfit_u8(fiscal_live.book.n_devices + 1u);
     device.register_kind = seed->register_kind;
     device.mirror = seed->mirror;
     device.vendor = seed->vendor;
@@ -212,11 +213,11 @@ evtest_rc devices_deliver(const books_answered *answered, const void *tail, uint
     evtest_event event;
     evtest_rc result = publish();
     if (result != EVTEST_OK || tail_bytes > SENT_BYTES - sizeof fixed) return result != EVTEST_OK ? result : EVTEST_ARG;
-    fixed.text_bytes = (uint16_t)tail_bytes;
+    fixed.text_bytes = testfit_u16(tail_bytes);
     memset(sent, 0, sizeof sent);
     memcpy(sent, &fixed, sizeof fixed);
     if (tail_bytes > 0) memcpy(sent + sizeof fixed, tail, tail_bytes);
-    event = (evtest_event){.kind = BOOKS_ANSWERED_DEVICES, .len = (uint32_t)sizeof fixed + tail_bytes, .payload = sent,
+    event = (evtest_event){.kind = BOOKS_ANSWERED_DEVICES, .len = testfit_u32(sizeof fixed + tail_bytes), .payload = sent,
                            .time_us = (int64_t)1796112000 * MICROSECONDS, .stored = stored};
     return evtest_kit_deliver(&kit, &event);
 }
@@ -261,7 +262,7 @@ const char *devices_says(const books_answered *answered) {
 bool devices_error_is(const books_answered *answered, const char *tail, const char *expected) {
     core_str_t text;
     bool is_error = false;
-    if (devices_deliver(answered, tail, (uint32_t)strlen(tail), false) != EVTEST_OK || !devices_rendered(&text, &is_error)) {
+    if (devices_deliver(answered, tail, testfit_u32(strlen(tail)), false) != EVTEST_OK || !devices_rendered(&text, &is_error)) {
         return false;
     }
     return is_error && strcmp(rendered, expected) == 0;
@@ -270,7 +271,7 @@ bool devices_error_is(const books_answered *answered, const char *tail, const ch
 bool devices_broken_reply(const books_answered *answered, const char *tail, bool stored) {
     core_str_t text;
     bool is_error = false;
-    if (devices_deliver(answered, tail, (uint32_t)strlen(tail), stored) != EVTEST_OK ||
+    if (devices_deliver(answered, tail, testfit_u32(strlen(tail)), stored) != EVTEST_OK ||
         !devices_rendered(&text, &is_error)) {
         return false;
     }
@@ -298,7 +299,7 @@ void devices_direct_run(const books_answered *answered, const devices_direct *gi
         {.state = given->without_sales ? NULL : &sales_live.sales, .bytes = sizeof sales_live.sales}};
     ev_view view = {.tail = given->tail, .tail_bytes = given->tail_bytes, .reads = reads, .read_count = 3};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = capture};
-    ev_head head = {.len = (uint32_t)sizeof *answered + given->tail_bytes, .kind = BOOKS_ANSWERED_DEVICES, .seq = 1};
+    ev_head head = {.len = testfit_u32(sizeof *answered + given->tail_bytes), .kind = BOOKS_ANSWERED_DEVICES, .seq = 1};
     memset(capture, 0, sizeof *capture);
     view_devices_module.handlers[0].handle(&view, &head, (const unsigned char *)answered, &out);
 }

@@ -37,7 +37,7 @@ static void expect_answer(ctest_t *test, uint32_t count, uint32_t request, uint1
     if (answer == EXIT_NOT_FOUND) return;
     CHECK_EQ_U64(test, exit_answer_payload(&exit_records[answer]).outcome, outcome);
     CHECK_EQ_U64(test, exit_records[answer].type, RAWFILE_EVENT);
-    CHECK_EQ_U64(test, exit_deliveries_of(DEMO_KIOSK, exit_records[answer].seq, NULL), 1);
+    CHECK_EQ_U64(test, exit_deliveries_of(DEMO_KIOSK, exit_records[answer].seq), 1);
 }
 
 static void expect_answer_to_the_refusal(ctest_t *test, uint32_t count, uint32_t refusal) {
@@ -50,7 +50,7 @@ static void expect_answer_to_the_refusal(ctest_t *test, uint32_t count, uint32_t
     CHECK_EQ_I64(test, payload.total, 0);
     CHECK_EQ_U64(test, payload.counter, 0);
     CHECK_EQ_U64(test, exit_records[answer].cause, exit_records[refusal].seq);
-    CHECK_EQ_U64(test, exit_deliveries_of(DEMO_KIOSK, exit_records[answer].seq, NULL), 1);
+    CHECK_EQ_U64(test, exit_deliveries_of(DEMO_KIOSK, exit_records[answer].seq), 1);
 }
 
 static void t_a_refusal_in_tally_is_answered_by_the_desk(ctest_t *test) {

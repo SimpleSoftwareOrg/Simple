@@ -26,6 +26,7 @@ void boxkeep_clear_begin(boxkeep *keep, uint64_t now_ms, bool by_itself);
 void boxkeep_clear_step(boxkeep *keep, uint64_t now_ms);
 __attribute__((warn_unused_result)) uint32_t boxkeep_clear_wait(const boxkeep *keep, uint32_t wait_ms, uint64_t now_ms);
 void boxkeep_fail(boxkeep *keep, uint64_t now_ms);
+void boxkeep_save_step(boxkeep *keep, uint64_t now_ms, bool all);
 __attribute__((warn_unused_result)) bool boxkeep_save(boxkeep *keep, uint64_t now_ms, bool all);
 __attribute__((warn_unused_result)) bool boxkeep_finish(boxkeep *keep, uint64_t now_ms);
 __attribute__((warn_unused_result)) uint32_t boxkeep_until(uint32_t wait_ms, uint64_t due_ms, uint64_t now_ms);

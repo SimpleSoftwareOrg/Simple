@@ -190,7 +190,7 @@ bool nastyserve_strange(nastyserve_body *body, nastyserve_pick *pick) {
     if (places == 0) return false;
     choice = chosen(pick, places * variants_of(search.kind));
     search.wanted = choice % places;
-    (void)places_of(text, &search);
+    if (places_of(text, &search) != places) return false;
     span = span_of(text, &search);
     if (search.kind == NASTYSERVE_LONG_TEXT) return put_long(body, span);
     return put_text(body, span, core_str_from_cstr(text_for(text, &search, choice / places)));

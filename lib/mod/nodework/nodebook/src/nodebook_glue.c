@@ -228,12 +228,11 @@ void nodebook_emit_want(ev_out *out, const nodework_want *event) {
     ev_commit(out);
 }
 
-bool nodebook_emit_ended(ev_out *out, const nodework_ended *event) {
+void nodebook_emit_ended(ev_out *out, const nodework_ended *event) {
     unsigned char *payload = ev_reserve(out, NODEBOOK_SLOT_ENDED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 void nodebook_emit_not_started(ev_out *out, const nodework_not_started *event) {

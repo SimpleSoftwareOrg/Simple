@@ -109,8 +109,8 @@ static void write_folded(const write_work *work, blockpage_block *shown) {
     if (work->bound != NULL && write_denied(work) > 0) shown->line = shown->title;
 }
 
-static bool write_whole(write_work *work, blockpage_block *shown) {
-    if (work->bound == NULL || !write_open(work) || !write_document(work)) return false;
+static void write_whole(write_work *work, blockpage_block *shown) {
+    if (work->bound == NULL || !write_open(work) || !write_document(work)) return;
     for (uint32_t place = 0; place < work->count; place++) {
         write_source(work, place);
         if (work->look->slots[work->first + place].ends) shown->ends_here |= UINT32_C(1) << place;
@@ -120,7 +120,6 @@ static bool write_whole(write_work *work, blockpage_block *shown) {
     shown->sources = work->shown;
     shown->source_count = work->count;
     shown->missing = write_missing(work);
-    return true;
 }
 
 static void write_shown_init(blockpage_block *shown, const pageblocks_block *block) {
@@ -142,7 +141,7 @@ bool pageblocks_write_block(pageblocks *look, uint32_t index) {
     write_folded(&work, shown);
     *plain = *shown;
     size_t body = core_arena_mark(&look->arena);
-    (void)write_whole(&work, shown);
+    write_whole(&work, shown);
     bool good = blockpage_put(&look->page, index, shown, &look->arena);
     if (!good && core_arena_reset_to(&look->arena, body)) good = blockpage_put(&look->page, index, plain, &look->arena);
     return core_arena_reset_to(&look->arena, mark) && good;

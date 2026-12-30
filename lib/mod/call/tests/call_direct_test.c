@@ -140,7 +140,7 @@ static void t_a_ticket_past_its_ranges_emits_nothing(ctest_t *test) {
     request.ticket.tool = CALL_TOOL_MAX;
     request.ticket.caller = 0;
     run_direct(&scene, 4, &request);
-    for (uint8_t caller = 4; caller <= 6; caller++) {
+    for (uint8_t caller = CALL_CALLER_MAX + 1; caller <= CALL_CALLER_MAX + 3; caller++) {
         request.ticket.caller = caller;
         run_direct(&scene, 4, &request);
     }

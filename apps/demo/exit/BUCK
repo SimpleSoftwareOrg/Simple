@@ -338,6 +338,7 @@ c_binary(
     deps = [
         ":bench",
         "//apps/demo/app:app",
+        "//lib/base/core:core",
         "//lib/sim/testfit:testfit",
     ],
 )

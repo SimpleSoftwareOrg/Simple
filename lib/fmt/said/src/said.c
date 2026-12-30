@@ -22,9 +22,13 @@ static bool facts_ok(const said_facts *facts) {
     return facts->listed <= SAID_COMMANDS_MAX && facts->listed <= facts->commands && facts->failed <= facts->commands;
 }
 
+static void pass(core_str_t *rest, size_t len) {
+    *rest = (core_str_t){rest->ptr + len, rest->len - len};
+}
+
 static core_str_t take(core_str_t *rest, size_t len) {
     core_str_t taken = {rest->ptr, len};
-    *rest = (core_str_t){rest->ptr + len, rest->len - len};
+    pass(rest, len);
     return taken;
 }
 
@@ -35,7 +39,7 @@ bool said_next(said_text *said, said_command *command, core_str_t *text) {
     if (command->shown > SAID_COMMAND_MAX || command->shown > command->bytes) return false;
     if (command->hidden == 1u && command->bytes > 0u) return false;
     if (command->shown > said->rest.len - sizeof *command) return false;
-    (void)take(&said->rest, sizeof *command);
+    pass(&said->rest, sizeof *command);
     *text = take(&said->rest, command->shown);
     return true;
 }
@@ -54,7 +58,7 @@ bool said_open(core_str_t stored, said_text *said) {
     if (stored.ptr == NULL || stored.len < sizeof said->facts || stored.len > SAID_BYTES_MAX) return false;
     memcpy(&said->facts, stored.ptr, sizeof said->facts);
     said->rest = stored;
-    (void)take(&said->rest, sizeof said->facts);
+    pass(&said->rest, sizeof said->facts);
     if (!facts_ok(&said->facts) || said->facts.message_shown > said->rest.len) return false;
     said->message = take(&said->rest, said->facts.message_shown);
     return commands_ok(*said);

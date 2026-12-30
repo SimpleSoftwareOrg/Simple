@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/sha256/sha256.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/inbox/sources/reviews_in/tests/reviews_in_bench.h"
 
 enum {
@@ -197,7 +198,7 @@ static void ensure_active_go(void) {
     go_event.attempt = 1;
     evtest_event wrapped = {.kind = SOURCES_OUTCALL_GO, .len = sizeof go_event, .payload = &go_event,
                             .time_us = (int64_t)BENCH_BASE_TIME_S * 1000000, .stored = true};
-    (void)evtest_kit_fold(&kit_store, &wrapped);
+    testfit_sure(evtest_kit_fold(&kit_store, &wrapped) == EVTEST_OK);
 }
 
 static void fill_answer_head(const bench_answer_spec *spec, uint32_t tail_len, outcall_answered *head) {

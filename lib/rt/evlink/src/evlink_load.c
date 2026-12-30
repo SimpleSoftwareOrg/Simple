@@ -75,6 +75,6 @@ evlink_rc evlink_load(evlink *links, const unsigned char *bytes, uint32_t count)
     args = links->args;
     if (!evlink_init(links, &args)) return EVLINK_ARG;
     result = load_all(links, &reader);
-    if (result != EVLINK_OK) (void)evlink_init(links, &args);
-    return result;
+    if (result == EVLINK_OK) return EVLINK_OK;
+    return evlink_init(links, &args) ? result : EVLINK_ARG;
 }

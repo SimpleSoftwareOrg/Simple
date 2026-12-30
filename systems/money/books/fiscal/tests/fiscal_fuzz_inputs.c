@@ -66,9 +66,9 @@ void fiscal_fuzz_stored(const uint8_t *seed, fuzz_record *record) {
 static call_request fuzz_call(fuzz_draw *draw) {
     call_request call = fiscal_bench_call();
     switch (fiscal_fuzz_pick(draw, CALL_SPOILS)) {
-    case 0: call.ticket.caller = (uint8_t)(fiscal_fuzz_pick(draw, 2) * 4u); break;
-    case 1: call.address.slot = (uint16_t)(fiscal_fuzz_pick(draw, 2) * (CALL_SLOT_MAX + 1u)); break;
-    case 2: call.address.system = (uint16_t)(fiscal_fuzz_pick(draw, 2) * (CALL_SYSTEM_MAX + 1u)); break;
+    case 0: call.ticket.caller = testfit_u8(fiscal_fuzz_pick(draw, 2) * 4u); break;
+    case 1: call.address.slot = testfit_u16(fiscal_fuzz_pick(draw, 2) * (CALL_SLOT_MAX + 1u)); break;
+    case 2: call.address.system = testfit_u16(fiscal_fuzz_pick(draw, 2) * (CALL_SYSTEM_MAX + 1u)); break;
     case 3: call.ticket.reserved = 1; break;
     case 4: call.ticket.tool = CALL_TOOL_MAX + 1u; break;
     case 5: call.args_bytes = CALL_ARGS_MAX + 1u; break;

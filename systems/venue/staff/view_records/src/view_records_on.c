@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/venue/staff/view_records/src/view_records_glue.h"
 
 static const rows_fill_fn view_records_fills[VIEW_RECORDS_TOOLS][STAFF_OUTCOME_BAD_ARGUMENTS + 1] = {
@@ -93,7 +94,7 @@ void view_records_on_answered(const ev_view *view, const ev_head *head, const st
     view_records_plan plan;
     view_records_open(&subject, view, head);
     view_records_attach(&subject, out);
-    plan = view_records_plan_for(&subject, (uint32_t)subject.text.len);
+    plan = view_records_plan_for(&subject, core_at_most_u32(subject.text.len, UINT32_MAX));
     rows_reply reply = {.fill = plan.fill, .subject = &subject, .is_error = plan.is_error};
     call_reply fixed = {0};
     uint32_t bytes = rows_prepare(&reply, event->call.ticket.conn, &fixed);

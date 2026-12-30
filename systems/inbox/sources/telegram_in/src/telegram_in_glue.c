@@ -191,12 +191,11 @@ const telegram_in_poll *telegram_in_read_poll(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(telegram_in_poll));
 }
 
-bool telegram_in_emit_poll_started(ev_out *out, const sources_poll_started *event) {
+void telegram_in_emit_poll_started(ev_out *out, const sources_poll_started *event) {
     unsigned char *payload = ev_reserve(out, SOURCES_POLL_STARTED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 void telegram_in_emit_poll_ended(ev_out *out, const sources_poll_ended *event) {
@@ -243,12 +242,11 @@ bool telegram_in_emit_message_ready(ev_out *out, const sources_message_ready *ev
     return true;
 }
 
-bool telegram_in_emit_want(ev_out *out, const outcall_want *event) {
+void telegram_in_emit_want(ev_out *out, const outcall_want *event) {
     unsigned char *payload = ev_reserve(out, SOURCES_OUTCALL_WANT, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 void telegram_in_emit_result(ev_out *out, const outcall_result *event) {
@@ -265,10 +263,9 @@ unsigned char *telegram_in_emit_request(ev_out *out, const outcall_request *even
     return payload + sizeof *event;
 }
 
-bool telegram_in_emit_wake(ev_out *out, const clock_wake *event) {
+void telegram_in_emit_wake(ev_out *out, const clock_wake *event) {
     unsigned char *payload = ev_reserve(out, SOURCES_CLOCK_WAKE, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

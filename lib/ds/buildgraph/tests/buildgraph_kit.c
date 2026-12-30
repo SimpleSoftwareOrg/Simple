@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "lib/ds/buildgraph/tests/buildgraph_kit.h"
@@ -20,7 +21,7 @@ static int compare_str(core_str_t left, core_str_t right) {
 static void refresh_entry(buildgraph_kit_tree *tree, uint32_t index) {
     const buildgraph_kit_file *file = &tree->files[index];
     tree->entries[index].path = file->path;
-    (void)sha256_of(file->text.ptr, file->text.len, tree->entries[index].content.bytes);
+    if (!sha256_of(file->text.ptr, file->text.len, tree->entries[index].content.bytes)) abort();
 }
 
 static void put_entry(buildgraph_kit_tree *tree, core_str_t path, core_str_t text) {

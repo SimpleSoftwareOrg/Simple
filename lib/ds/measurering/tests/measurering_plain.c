@@ -68,10 +68,15 @@ bool measurering_plain_read(measurering_plain *plain) {
     return gives(plain, &plain->reader, plain->awaited - 1);
 }
 
+static measurering_answer first_answer(const measurering_plain *plain, uint64_t kept) {
+    if (kept > 1) return MEASURERING_GONE;
+    return plain->count == 0 ? MEASURERING_END : MEASURERING_FOUND;
+}
+
 static bool holds_all_kept(measurering_plain *plain, uint64_t kept) {
     measurering_walk walk;
     measurering_record record;
-    (void)measurering_after(&plain->ring, 0, &walk);
+    if (measurering_after(&plain->ring, 0, &walk) != first_answer(plain, kept)) return false;
     for (uint64_t number = kept; number <= plain->count; number++) {
         if (!gives(plain, &walk, number)) return false;
     }

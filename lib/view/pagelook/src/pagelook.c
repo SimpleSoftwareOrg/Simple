@@ -9,13 +9,17 @@ enum { LOOK_IDLE = 0, LOOK_PLAN, LOOK_READ, LOOK_WRITE };
 
 static const char look_surface[] = "page";
 
-bool pagelook_open(pagelook *look, void *bytes, size_t capacity) {
-    if (look == NULL) return false;
+static void look_open(pagelook *look, void *bytes, size_t capacity) {
     *look = (pagelook){0};
-    if (bytes == NULL || !core_arena_init(&look->arena, bytes, capacity)) return false;
+    if (bytes == NULL || !core_arena_init(&look->arena, bytes, capacity)) return;
     look->bytes = bytes;
     look->capacity = capacity;
-    return true;
+}
+
+bool pagelook_open(pagelook *look, void *bytes, size_t capacity) {
+    if (look == NULL) return false;
+    look_open(look, bytes, capacity);
+    return look->bytes != NULL;
 }
 
 void pagelook_drop(pagelook *look) {
@@ -24,7 +28,7 @@ void pagelook_drop(pagelook *look) {
     size_t capacity = look->capacity;
     memset(bytes, 0, capacity);
     memset(look, 0, sizeof *look);
-    (void)pagelook_open(look, bytes, capacity);
+    look_open(look, bytes, capacity);
 }
 
 static bool look_page_whole(const pagelook_page *page) {
@@ -51,7 +55,7 @@ bool pagelook_begin(pagelook *look, const pagelook_page *page, const pagelook_as
 
 static bool look_first_line(const pagelook *look, core_buf_t *lines) {
     json_writer_t writer;
-    (void)json_w_init(&writer, lines);
+    if (!json_w_init(&writer, lines)) return false;
     json_w_begin_object(&writer);
     json_w_key(&writer, core_str_from_cstr("at"));
     json_w_string(&writer, look->ask.route);

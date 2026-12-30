@@ -184,11 +184,7 @@ static core_str_t old_line_at(core_str_t text, size_t line_no, bool *has_newline
 
 static bool consume_no_end(core_str_t *rest) {
     core_str_t next;
-    if (peek_line(*rest, &next) && core_str_eq(next, core_str_from_cstr("\\ No newline at end of file"))) {
-        (void)next_line(rest, &next);
-        return true;
-    }
-    return false;
+    return peek_line(*rest, &next) && core_str_eq(next, core_str_from_cstr("\\ No newline at end of file")) && next_line(rest, &next);
 }
 
 static bool check_old_line(core_str_t old_text, size_t line_no, core_str_t body, bool no_end) {
@@ -236,8 +232,7 @@ static bool apply_one_hunk(core_str_t *rest, core_str_t old_text, size_t *copied
     size_t new_info[2] = {0, 0};
     size_t seen[2] = {0, 0};
     size_t target;
-    (void)next_line(rest, &line);
-    if (!parse_hunk_header(line, old_info, new_info)) return false;
+    if (!next_line(rest, &line) || !parse_hunk_header(line, old_info, new_info)) return false;
     target = old_info[1] == 0 ? old_offset(old_text, old_info[0] + 1u) : old_offset(old_text, old_info[0]);
     if (target < *copied || !append_bytes(old_text.ptr + *copied, target - *copied)) return false;
     while (seen[0] < old_info[1] || seen[1] < new_info[1]) {
@@ -267,8 +262,7 @@ static bool apply_section_body(core_str_t *rest, apply_file *file, bool is_delet
         if (is_delete) file->used = false;
         return true;
     }
-    (void)next_line(rest, &line);
-    if (!next_line(rest, &line) || !core_str_starts_with(line, core_str_from_cstr("+++ "))) return false;
+    if (!next_line(rest, &line) || !next_line(rest, &line) || !core_str_starts_with(line, core_str_from_cstr("+++ "))) return false;
     if (!apply_hunks(rest, file)) return false;
     if (is_delete) file->used = false;
     return true;
@@ -290,7 +284,7 @@ static bool parse_diff_git(core_str_t line, core_str_t *path) {
 static bool apply_new_mode(core_str_t *rest, core_str_t path, apply_file **slot) {
     core_str_t line;
     treerows_mode mode;
-    (void)next_line(rest, &line);
+    if (!next_line(rest, &line)) return false;
     mode = parse_mode((core_str_t){line.ptr + 14u, line.len - 14u});
     if (*slot != NULL || mode == TREEROWS_GONE) return false;
     *slot = add_copy(path, mode, (core_str_t){"", 0});
@@ -314,15 +308,14 @@ static bool apply_mode_header(core_str_t *rest, core_str_t path, apply_file **sl
     if (!peek_line(*rest, &line)) return *slot != NULL;
     if (core_str_starts_with(line, core_str_from_cstr("new file mode "))) return apply_new_mode(rest, path, slot);
     if (core_str_starts_with(line, core_str_from_cstr("deleted file mode "))) {
-        (void)next_line(rest, &line);
+        if (!next_line(rest, &line)) return false;
         treerows_mode mode = parse_mode((core_str_t){line.ptr + 18u, line.len - 18u});
         if (*slot == NULL || (*slot)->mode != mode) return false;
         *is_delete = true;
         return true;
     }
     if (!core_str_starts_with(line, core_str_from_cstr("old mode "))) return *slot != NULL;
-    (void)next_line(rest, &line);
-    return apply_mode_change(rest, *slot, parse_mode((core_str_t){line.ptr + 9u, line.len - 9u}));
+    return next_line(rest, &line) && apply_mode_change(rest, *slot, parse_mode((core_str_t){line.ptr + 9u, line.len - 9u}));
 }
 
 static bool matches_work(void) {

@@ -7,13 +7,17 @@ static bool draw_open(const mockup_look *look, mockup_work *work) {
     return mockup_load(work, set->pages[look->variant - 1][look->screen]) && mockup_link(work);
 }
 
-static core_str_t draw_name(mockup_work *work, const char *start, const char *end) {
+static void draw_words(mockup_work *work, const char *start, const char *end) {
     core_buf_t *words = &work->room->words;
     CORE_BUF_START(words, work->room->words_bytes);
     core_buf_put_str(words, mockup_str(start));
     core_buf_put_u64(words, work->variant);
     core_buf_put_str(words, mockup_str(end));
-    return core_buf_str(words);
+}
+
+static core_str_t draw_name(mockup_work *work, const char *start, const char *end) {
+    draw_words(work, start, end);
+    return core_buf_str(&work->room->words);
 }
 
 static a2ui_view_rc_t draw_page_part(mockup_work *work) {
@@ -42,7 +46,7 @@ static a2ui_view_rc_t draw_line_part(mockup_work *work) {
 static a2ui_view_rc_t draw_datum(mockup_work *work, const mockup_datum *datum) {
     mockup_room *room = work->room;
     core_str_t path;
-    (void)draw_name(work, "/m", "/");
+    draw_words(work, "/m", "/");
     core_buf_put_str(&room->words, datum->name);
     path = core_buf_str(&room->words);
     CORE_BUF_START(&room->json, room->json_bytes);

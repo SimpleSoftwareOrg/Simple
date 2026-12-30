@@ -121,7 +121,7 @@ static void run_emit_check_phase(const run_state *state, const uint8_t frame_has
                                  .step_kind = state->steps[state->step_index].kind,
                                  .phase = WORK_PHASE_CHECK, .attempt = state->step_attempts};
     work_verify_asked asked = {0};
-    (void)run_emit_work_step_started(out, &started);
+    run_emit_work_step_started(out, &started);
     if ((state->steps[state->step_index].flags & WORK_STEP_FLAG_PREVIEW) != 0u &&
         run_emit_typed_for_preview(state, out)) return;
     memcpy(asked.frame_hash, frame_hash, sizeof asked.frame_hash);
@@ -186,18 +186,16 @@ static bool run_locate_answer_matches(const run_state *state, const work_verify_
     return event->run_id == state->run_id && event->step_index == state->step_index;
 }
 
-static bool run_emit_located_move(const run_state *state, const work_verify_answered *event, ev_out *out) {
+static void run_emit_located_move(const run_state *state, const work_verify_answered *event, ev_out *out) {
     guest_input_move_wanted move = {.pos_x = event->point_x, .pos_y = event->point_y,
                                     .site_id = state->active_site_id};
-    if (!run_emit_guest_input_move_wanted(out, &move)) return false;
-    run_wake_after_step(state, out);
-    return true;
+    if (run_emit_guest_input_move_wanted(out, &move)) run_wake_after_step(state, out);
 }
 
 static void run_handle_locate_answer(const run_state *state, const work_verify_answered *event, ev_out *out) {
     run_stop_spec spec = {WORK_STEP_RES_STOPPED, WORK_RESULT_STOPPED, WORK_STOP_CONTROL_MISSING, WORK_NEXT_PERSON};
     if (event->answer_code == WORK_VERIFY_POINT && run_plan_locate_point_ok(event->point_x, event->point_y)) {
-        (void)run_emit_located_move(state, event, out);
+        run_emit_located_move(state, event, out);
         return;
     }
     run_emit_stop(state, out, state->step_index, spec);

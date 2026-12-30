@@ -198,7 +198,44 @@ static void t_u8_refuses_what_only_the_field_would_let_in(ctest_t *test) {
     CHECK(test, args_u8(args_kit_open("{\"offset\":1}"), &offset_field, NULL) == ARGS_FAILED);
 }
 
-CTEST_SUITE("args_fields", {"u16_refuses_what_only_the_field_would_let_in", t_u16_refuses_what_only_the_field_would_let_in},
+static void t_or_gives_the_value_that_was_read(ctest_t *test) {
+    args_reader *reader = args_kit_open("{\"include_removed\":true,\"slot\":9,\"delta\":-5,\"category\":\"music\"}");
+    CHECK(test, args_bool_or(reader, &removed_field, false));
+    CHECK_EQ_U64(test, args_u64_or(reader, &split_field, 3), 9);
+    CHECK_EQ_I64(test, args_i64_or(reader, &signed_split_field, 3), -5);
+    CHECK(test, core_str_eq(args_string_or(reader, &category_field, core_str_from_cstr("all")), core_str_from_cstr("music")));
+    CHECK(test, !args_failing(reader));
+}
+
+static void t_or_gives_the_other_value_for_an_absent_field(ctest_t *test) {
+    args_reader *reader = args_kit_open("{}");
+    CHECK(test, args_bool_or(reader, &removed_field, true) && !args_bool_or(reader, &removed_field, false));
+    CHECK_EQ_U64(test, args_u64_or(reader, &limit_field, 3), 3);
+    CHECK_EQ_I64(test, args_i64_or(reader, &signed_split_field, -3), -3);
+    CHECK(test, core_str_eq(args_string_or(reader, &category_field, core_str_from_cstr("all")), core_str_from_cstr("all")));
+    CHECK(test, !args_failing(reader));
+}
+
+static void t_or_leaves_the_refusal_in_the_reader(ctest_t *test) {
+    args_reader *reader = args_kit_open("{\"include_removed\":1}");
+    CHECK(test, args_bool_or(reader, &removed_field, true));
+    CHECK(test, args_failing(reader));
+    CHECK_EQ_STR(test, args_kit_text(), "include_removed must be true or false");
+    reader = args_kit_open("{\"slot\":10}");
+    CHECK_EQ_U64(test, args_u64_or(reader, &split_field, 3), 3);
+    CHECK_EQ_STR(test, args_kit_text(), "slot: give 1 to 9.");
+    reader = args_kit_open("{\"delta\":6}");
+    CHECK_EQ_I64(test, args_i64_or(reader, &signed_split_field, 3), 3);
+    CHECK_EQ_STR(test, args_kit_text(), "delta: give -5 to 5.");
+    reader = args_kit_open("{\"category\":4}");
+    CHECK(test, core_str_eq(args_string_or(reader, &category_field, core_str_from_cstr("all")), core_str_from_cstr("all")));
+    CHECK_EQ_STR(test, args_kit_text(), "category must be a string");
+}
+
+CTEST_SUITE("args_fields", {"or_gives_the_value_that_was_read", t_or_gives_the_value_that_was_read},
+            {"or_gives_the_other_value_for_an_absent_field", t_or_gives_the_other_value_for_an_absent_field},
+            {"or_leaves_the_refusal_in_the_reader", t_or_leaves_the_refusal_in_the_reader},
+            {"u16_refuses_what_only_the_field_would_let_in", t_u16_refuses_what_only_the_field_would_let_in},
             {"u8_refuses_what_only_the_field_would_let_in", t_u8_refuses_what_only_the_field_would_let_in},
             {"u32_refuses_what_only_the_field_would_let_in", t_u32_refuses_what_only_the_field_would_let_in},
             {"u64_required_person_as_people_reads_it", t_u64_required_person_as_people_reads_it},

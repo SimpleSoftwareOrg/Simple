@@ -17,6 +17,7 @@ c_library(
         "//lib/sim/simfs:simfs",
         "//lib/sim/simrng:simrng",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
 )
 
 c_test(name = "guardhost_test", srcs = ["tests/guardhost_test.c"], deps = [":guardhost"])

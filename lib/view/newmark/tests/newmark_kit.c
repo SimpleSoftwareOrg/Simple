@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "lib/view/newmark/tests/newmark_kit.h"
 
 #include <string.h>
@@ -75,7 +76,7 @@ static bool kit_begin(void) {
            a2ui_view_set_meta(&kit_surface, kit_str("1.0"), kit_str("main"), kit_str("basic")) == A2UI_VIEW_OK;
 }
 
-const char *newmark_kit_page(const newmark_kit *kit) {
+static const char *kit_refused(const newmark_kit *kit) {
     static char rooms[NEWMARK_PLACES_MAX][KIT_SIGN];
     core_str_t names[NEWMARK_PLACES_MAX + 2];
     core_buf_t out;
@@ -86,11 +87,16 @@ const char *newmark_kit_page(const newmark_kit *kit) {
     }
     if (newmark_line(&kit->marks, &kit->view, &kit_sheet) != A2UI_VIEW_OK) return "no line";
     if (!core_buf_init(&out, kit_page, sizeof kit_page)) return "no room";
-    return a2ui_view_emit_full(&kit_surface, &kit_scratch, &out) == A2UI_VIEW_OK ? core_buf_cstr(&out) : "not written";
+    return a2ui_view_emit_full(&kit_surface, &kit_scratch, &out) == A2UI_VIEW_OK ? NULL : "not written";
+}
+
+const char *newmark_kit_page(const newmark_kit *kit) {
+    const char *refused = kit_refused(kit);
+    return refused == NULL ? kit_page : refused;
 }
 
 const a2ui_view_surface_t *newmark_kit_surface(const newmark_kit *kit) {
-    (void)newmark_kit_page(kit);
+    testfit_sure(kit_refused(kit) == NULL);
     return &kit_surface;
 }
 
@@ -100,7 +106,7 @@ bool newmark_kit_says(const newmark_kit *kit, const char *words) {
 
 const char *newmark_kit_data(const newmark_kit *kit, const char *path) {
     static char value[NEWMARK_JSON_MAX];
-    (void)newmark_kit_page(kit);
+    testfit_sure(kit_refused(kit) == NULL);
     for (size_t index = 0; index < kit_surface.data_count; index++) {
         const a2ui_view_data_t *entry = &kit_data[index];
         if (!core_str_eq(entry->path, kit_str(path)) || entry->json.len >= sizeof value) continue;

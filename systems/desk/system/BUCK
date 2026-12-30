@@ -42,6 +42,7 @@ c_library(
         "tests/desk_sys_kit_run.c",
     ],
     headers = ["tests/desk_sys_kit.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [
         ":system",
         "//lib/fmt/sha256:sha256",

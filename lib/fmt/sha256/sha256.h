@@ -8,5 +8,6 @@
 enum { SHA256_BYTES = 32 };
 
 __attribute__((warn_unused_result)) bool sha256_of(const void *bytes, size_t len, uint8_t out[SHA256_BYTES]);
+void sha256_must(const void *bytes, size_t len, uint8_t out[SHA256_BYTES]);
 
 #endif

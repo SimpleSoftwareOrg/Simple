@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "lib/view/panels/tests/panels_kit.h"
 
 #include <string.h>
@@ -94,7 +95,7 @@ void kit_begin(void) {
     }
     for (uint32_t index = 0; index < 2; index++) {
         a2ui_view_mem_t memory = {storages[index].comps, storages[index].props, storages[index].data, storages[index].text};
-        (void)a2ui_view_init(&surfaces[index], &caps, &memory);
+        testfit_sure(a2ui_view_init(&surfaces[index], &caps, &memory) == A2UI_VIEW_OK);
     }
     page = (panels_page){.rows = rows, .context = sizes, .room = &room, .surface_id = core_str_from_cstr("wall"),
                          .catalog_id = core_str_from_cstr("basic"), .standard = core_str_from_cstr("tabs(runs)"), .row_count = PANELS_ROWS_MAX};

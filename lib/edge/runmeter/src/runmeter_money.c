@@ -5,7 +5,7 @@
 #include "lib/base/core/str.h"
 #include "lib/edge/runmeter/src/runmeter_inner.h"
 
-enum { TEN = 10, MILLION = 1000000, DOLLAR_DIGITS = 6, EXPONENT_MOST = 99 };
+enum { TEN = 10, DIGIT_MOST = 9, MILLION = 1000000, DOLLAR_DIGITS = 6, EXPONENT_MOST = 99 };
 
 typedef struct dollar_digits {
     uint64_t number;
@@ -14,7 +14,7 @@ typedef struct dollar_digits {
 } dollar_digits;
 
 static bool digit_taken(dollar_digits *digits, uint64_t digit, bool fraction) {
-    if (digits->number > (UINT64_MAX - 9u) / TEN) {
+    if (digits->number > (UINT64_MAX - DIGIT_MOST) / TEN) {
         digits->rest = digits->rest || digit != 0;
         return fraction;
     }

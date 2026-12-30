@@ -1,6 +1,7 @@
 #include <stddef.h>
 
 #include "lib/sim/checksim/src/checksim_internal.h"
+#include "lib/sim/testfit/testfit.h"
 
 static uint64_t true_chance(const checksim *sim, uint32_t index) {
     uint64_t chance = 0;
@@ -13,6 +14,7 @@ static uint64_t true_chance(const checksim *sim, uint32_t index) {
 
 static void put_totals(checksim *sim, uint32_t index) {
     const checksim_check *check = &sim->checks[index];
+    checkfigures_rc said;
     const checkfigures_totals totals = {.check = index + 1u,
                                         .version = check->version,
                                         .wait_ms = check->waited_ms,
@@ -27,7 +29,8 @@ static void put_totals(checksim *sim, uint32_t index) {
                                         .last_day = sim->day,
                                         .wait_timed = check->runs,
                                         .series = 1};
-    (void)checkfigures_put(sim->rows, CHECKSIM_CHECKS, &totals);
+    said = checkfigures_put(sim->rows, CHECKSIM_CHECKS, &totals);
+    testfit_sure(said == CHECKFIGURES_APPLIED || said == CHECKFIGURES_NEW_VERSION || said == CHECKFIGURES_REPEATED);
 }
 
 static checkrule_figures figures_of(const checksim *sim, uint32_t index) {
@@ -71,7 +74,7 @@ static void comes_back(checksim *sim, uint32_t index) {
     if (check->times_back == 0) check->back_day = sim->day;
     check->times_back++;
     sim->report.back++;
-    (void)checkfigures_back(sim->rows, CHECKSIM_CHECKS, index + 1u, index % CHECKSIM_CORNERS);
+    testfit_sure(checkfigures_back(sim->rows, CHECKSIM_CHECKS, index + 1u, index % CHECKSIM_CORNERS) == CHECKFIGURES_APPLIED);
 }
 
 static checkrule_answer ask(checksim *sim, uint32_t index, checksim_slip slip) {

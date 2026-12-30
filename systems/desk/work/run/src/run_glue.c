@@ -364,10 +364,10 @@ bool run_emit_work_run_started(ev_out *out, const work_run_started *event) {
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event); ev_commit(out); return true;
 }
-bool run_emit_work_step_started(ev_out *out, const work_step_started *event) {
+void run_emit_work_step_started(ev_out *out, const work_step_started *event) {
     unsigned char *payload = ev_reserve(out, WORK_STEP_STARTED, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+    if (payload == NULL) return;
+    memcpy(payload, event, sizeof *event); ev_commit(out);
 }
 void run_emit_work_step_ended(ev_out *out, const work_step_ended *event) {
     unsigned char *payload = ev_reserve(out, WORK_STEP_ENDED, sizeof *event);

@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/rt/evhandback/tests/evhandback_kit.h"
+#include "lib/sim/testfit/testfit.h"
 
 simfs_t evhandback_kit_fs;
 simclock_t evhandback_kit_clock;
@@ -296,7 +297,7 @@ static void peer_close(void *context) {
     if (!peer->write_refusal_on_close) return;
     uint64_t seq = evhandback_kit_next_seq(peer->work_name);
     for (uint32_t index = 0; index < peer->refusal_count; index++) {
-        (void)evhandback_kit_append_refusal(peer->work_name, peer->refusal_reason, seq + index);
+        testfit_sure(evhandback_kit_append_refusal(peer->work_name, peer->refusal_reason, seq + index));
     }
 }
 

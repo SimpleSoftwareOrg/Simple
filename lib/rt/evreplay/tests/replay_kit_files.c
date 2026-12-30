@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/rt/evreplay/tests/replay_kit.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { KIT_FILES = 4, KIT_DATA_CAP = 4 * KIT_FILE_MAX, KIT_STORE_BYTES = KIT_DATA_CAP + 65536, VERSION_AT = 6 };
 
@@ -70,12 +71,18 @@ bool kit_mark_exists(void) {
     return err == PORTS_KFS_OK || err == PORTS_KFS_E_TOO_BIG;
 }
 
+static void seal_again(const rawfile_record *record, uint64_t changed) {
+    const uint64_t place = changed - record->offset;
+    const bool size_changed = place >= RAWFILE_SIZE_AT && place < RAWFILE_SIZE_AT + sizeof record->size;
+    testfit_sure(rawfile_seal(copy + record->offset, record->size) || size_changed);
+}
+
 static bool change(uint64_t offset, unsigned char mask, bool reseal) {
     uint64_t size = 0;
     rawfile_record record;
     if (!kit_file_bytes(copy, sizeof copy, &size) || offset >= size) return false;
     copy[offset] ^= mask;
-    if (reseal && kit_record_at(offset, 0, &record, NULL)) (void)rawfile_seal(copy + record.offset, record.size);
+    if (reseal && kit_record_at(offset, 0, &record, NULL)) seal_again(&record, offset);
     return kit_file_replace(copy, size);
 }
 
