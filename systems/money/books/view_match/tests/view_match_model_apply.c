@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/sim/testfit/testfit.h"
+#include "rt/require.h"
 #include "systems/money/books/view_match/tests/view_match_model.h"
 
 typedef struct pick_t {
@@ -24,7 +25,7 @@ static bool pick_of(const model_state *state, core_str_t tail, uint32_t index, p
     if (!planner_apply_line(tail, index, &item_word, &outcome_word)) return false;
     pick->outcome = planner_outcome_of(outcome_word);
     if (!planner_item_of(state->book, item_word, &pick->item)) return false;
-    (void)rules_plan_of(&inputs, &pick->item, &pick->item.candidates[0], &pick->plan);
+    rigor_require(rules_plan_of(&inputs, &pick->item, &pick->item.candidates[0], &pick->plan));
     return true;
 }
 
@@ -110,8 +111,11 @@ static void failure_words(const model_state *state, const pick_t *pick) {
     if (outcome->failure == PLANNER_FAIL_REJECTED) failure.reject = testfit_u8(outcome->aux);
     if (facts.held != NULL) failure.held = facts.held->n_members;
     member_fields(state, pick, &facts, &failure);
-    (void)rules_money_sum(&inputs, &pick->plan, &failure.money);
-    (void)rules_explained_sum(&inputs, &pick->plan, &failure.explained);
+    if (!rules_money_sum(&inputs, &pick->plan, &failure.money) ||
+        !rules_explained_sum(&inputs, &pick->plan, &failure.explained)) {
+        failure.money = 0;
+        failure.explained = 0;
+    }
     failure.match_day = facts.held != NULL ? facts.held->month_day : facts.first_day;
     model_failure_words(&failure);
 }
@@ -162,14 +166,17 @@ static void one_pass(const model_state *state, const model_call *call, int pass)
 static void still_open(const model_state *state, int32_t month) {
     rules_inputs inputs = inputs_of(state);
     recon_open open;
-    memset(&open, 0, sizeof open);
-    (void)recon_open_cash(state->matches, state->ledger, month, &open);
-    for (uint32_t line = 1; line <= state->book->n_lines && line <= BOOKS_LINES_MAX; line++) {
+    bool added = recon_open_cash(state->matches, state->ledger, month, &open);
+    for (uint32_t line = 1; line <= state->book->n_lines && line <= BOOKS_LINES_MAX && added; line++) {
         recon_line facts = rules_line_facts(&inputs, line);
-        (void)recon_open_line(state->matches, &facts, &open);
+        added = recon_open_line(state->matches, &facts, &open);
     }
     match_model_put("Still unmatched in ");
     match_model_month(month);
+    if (!added) {
+        match_model_put(": could not be added up.\n");
+        return;
+    }
     match_model_put(": ");
     match_model_count(open.lines, "bank line", "bank lines");
     match_model_put(", ");
