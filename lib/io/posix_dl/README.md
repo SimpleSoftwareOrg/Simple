@@ -5,7 +5,7 @@ symbol. This package is the only one that may call `dlopen` (`docs/architecture.
 dl_packages`). No other package sees it until its `BUCK` names that package: `src/steps.h` and `src/sys.h` alone would open a file without
 a digest. It knows nothing of systems; the caller names the symbol and the numbers it expects.
 
-`pdl_folder(path)` opens a folder for it, and is -1 for a link or for what is no folder. `pdl_step(folder, name)` opens a folder inside a folder, no link and no name that starts with a point. `pdl_source(folder, name)` opens the file `name` of the open folder `folder` for reading, for `order.source`. It is -1 for a link, for a
+`pdl_folder(path)` opens a folder for it, and is -1 for a link, for what is no folder, and for a path that ends with `/`, `/.` or `/..` (the system would follow a link before it); `/` alone is taken. `pdl_step(folder, name)` opens a folder inside a folder, no link and no name that starts with a point. `pdl_source(folder, name)` opens the file `name` of the open folder `folder` for reading, for `order.source`. It is -1 for a link, for a
 name with a `/` in it, and for a file that is not there. A folder or a pipe is refused by step 2.
 
 The steps, in this order:

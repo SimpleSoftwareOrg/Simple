@@ -11,8 +11,19 @@ static bool is_plain_name(const char *name) {
     return name[length] == '\0';
 }
 
+static bool ends_in_a_name(const char *path) {
+    size_t end = 0;
+    size_t start = 0;
+    for (; path[end] != '\0'; end++) {
+        if (path[end] == '/') start = end + 1u;
+    }
+    if (end == 1u && start == 1u) return true;
+    if (start == end) return false;
+    return path[start] != '.' || (end - start > 1u && path[start + 1u] != '.') || end - start > 2u;
+}
+
 int32_t pdl_folder(const char *path) {
-    return path == NULL ? -1 : open(path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    return path == NULL || !ends_in_a_name(path) ? -1 : open(path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
 }
 
 int32_t pdl_step(int32_t folder, const char *name) {

@@ -105,6 +105,24 @@ static void t_a_folder_is_opened_but_no_link_to_one(ctest_t *test) {
     room_gone(test);
 }
 
+static void t_an_end_that_would_follow_a_link_is_refused(ctest_t *test) {
+    static const char *const ends[] = {"/", "/.", "/..", "//", "/./"};
+    static char path[100];
+    CHECK(test, room_made());
+    for (size_t index = 0; index < sizeof ends / sizeof ends[0]; index++) {
+        (void)snprintf(path, sizeof path, "%s-link", room.path);
+        if (index == 0) CHECK(test, symlink(room.path, path) == 0);
+        (void)snprintf(path, sizeof path, "%s-link%s", room.path, ends[index]);
+        CHECK(test, !leads_to_the_folder(path));
+    }
+    (void)snprintf(path, sizeof path, "%s/.deep", room.path);
+    CHECK(test, mkdir(path, 0700) == 0 && leads_to_the_folder(path) && rmdir(path) == 0);
+    CHECK(test, leads_to_the_folder("/") && !leads_to_the_folder("."));
+    (void)snprintf(path, sizeof path, "%s-link", room.path);
+    CHECK(test, unlink(path) == 0);
+    room_gone(test);
+}
+
 static void t_a_step_goes_into_a_folder_only(ctest_t *test) {
     static const char *const bad[] = {"part", "link", "lost", "pipe", "none", "..", ".", "deep/", "/", ""};
     CHECK(test, room_made());
@@ -122,4 +140,5 @@ CTEST_SUITE("source", {"a_file_of_the_folder_is_opened", t_a_file_of_the_folder_
             {"what_is_no_plain_file_is_refused", t_what_is_no_plain_file_is_refused},
             {"a_name_leads_to_no_other_folder", t_a_name_leads_to_no_other_folder},
             {"a_folder_is_opened_but_no_link_to_one", t_a_folder_is_opened_but_no_link_to_one},
+            {"an_end_that_would_follow_a_link_is_refused", t_an_end_that_would_follow_a_link_is_refused},
             {"a_step_goes_into_a_folder_only", t_a_step_goes_into_a_folder_only})
