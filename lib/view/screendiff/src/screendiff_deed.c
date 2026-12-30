@@ -93,7 +93,8 @@ static void deed_condition(diff_work *work, const char *const forms[DEED_FORMS],
 }
 
 static void deed_checks(diff_work *work, const diff_pair *part) {
-    static const char *const forms[DEED_FORMS] = {"The button \"~a\" can be pressed only under a condition now.", "The button \"~a\" can always be pressed now.",
+    static const char *const forms[DEED_FORMS] = {"The button \"~a\" can be pressed only under a condition now.",
+                                                 "The button \"~a\" can always be pressed now.",
                                         "The button \"~a\" can be pressed under another condition now."};
     const diff_pair checks = diff_member(part, "@checks");
     const diff_pair first = {.before = json_at(checks.before, 0), .after = json_at(checks.after, 0)};
