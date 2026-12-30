@@ -1,0 +1,22 @@
+# posix_fs_sys_t: the lock beside the data directory and the leftover of a key book write in the key directory.
+[module."//lib/drv/root:root"]
+callbacks = [
+    "posix_fs_sys_t.close",
+    "posix_fs_sys_t.open_dir",
+    "posix_fs_sys_t.openat",
+    "posix_fs_sys_t.unlinkat",
+    "root_config.check",
+    "root_config.counts",
+    "root_driver_spec.wire",
+    "root_world.say",
+]
+
+[module."//lib/drv/root:root_kit"]
+callbacks = [
+    "ports_clock_ops_t.now_ms",
+    "ports_kfs_ops_t.append_sync",
+    "ports_kfs_ops_t.free_bytes",
+    "ports_kfs_ops_t.list",
+    "ports_kfs_ops_t.read_at",
+    "ports_kfs_ops_t.replace",
+]

@@ -138,6 +138,8 @@ static bool oracle_call(void *context, const json_value_t *args, core_buf_t *tex
     return true;
 }
 
+static const mcp_tool_call oracle_call_row = {oracle_call};
+
 static bool oracle_admit(void *context, size_t toolset, size_t tool, core_buf_t *text) {
     (void)context;
     (void)toolset;
@@ -146,10 +148,12 @@ static bool oracle_admit(void *context, size_t toolset, size_t tool, core_buf_t 
     return true;
 }
 
+static const mcp_admission oracle_admit_row = {oracle_admit};
+
 static mcp_tool_t oracle_tool(uint16_t slot) {
     const menu_tool_row *row = &tool_rows[slot];
     mcp_tool_t tool = {text_of(row->name), text_of(row->title), text_of(row->description), text_of(row->schema),
-                       oracle_call, row->annotations};
+                       &oracle_call_row, row->annotations};
     return tool;
 }
 
@@ -180,7 +184,7 @@ const mcp_server_t *reply_menu_oracle(void) {
     oracle_families[1] = oracle_family("tally", 1, 2);
     oracle_families[2] = oracle_family("far", 3, 1);
     oracle_server = (mcp_server_t){text_of(server_name), text_of(server_version), text_of(server_instructions),
-                                   oracle_toolsets, 3, oracle_admit, NULL, oracle_families, MENU_FAMILIES};
+                                   oracle_toolsets, 3, &oracle_admit_row, NULL, oracle_families, MENU_FAMILIES};
     return &oracle_server;
 }
 

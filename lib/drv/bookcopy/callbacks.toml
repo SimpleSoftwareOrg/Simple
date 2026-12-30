@@ -1,0 +1,12 @@
+[module."//lib/drv/bookcopy:bookcopy"]
+callbacks = [
+    "ports_kfs_ops_t.read_all",
+    "ports_kfs_ops_t.remove",
+    "ports_kfs_ops_t.replace",
+]
+
+[module."//lib/drv/bookcopy:bookcopy_kit"]
+callbacks = [
+    "ports_kfs_ops_t.read_all",
+    "ports_kfs_ops_t.replace",
+]

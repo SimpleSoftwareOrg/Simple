@@ -6,6 +6,7 @@ c_library(
         "src/rootsetup_access.c",
         "src/rootsetup_args.c",
         "src/rootsetup_console.c",
+        "src/rootsetup_page.c",
         "src/rootsetup_say.c",
     ],
     headers = ["rootclubpage.h", "rootdriver.h", "rootkeypage.h", "rootkeystore.h", "rootsetting.h", "rootsetup.h"],

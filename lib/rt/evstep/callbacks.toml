@@ -1,0 +1,5 @@
+[module."//lib/rt/evstep:evstep"]
+callbacks = [
+    "ev_fold.fold",
+    "ev_handler.handle",
+]

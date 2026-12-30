@@ -27,17 +27,29 @@ static const char *room_part(const evseat_room *room, const void *place) {
     return NULL;
 }
 
+static const char *page_part(const rootload_pages *rooms, uint8_t which, const void *place) {
+    const region page = {rooms == NULL ? NULL : rooms[which].start, rooms == NULL ? 0 : rooms[which].bytes, "the room of the page"};
+    return holds(&page, place) ? page.name : NULL;
+}
+
 const char *rootload_name_of(const rootload_next *next, const void *place) {
     const region loader = {next, sizeof *next, "the loader"};
     const char *name = holds(&loader, place) ? loader.name : rootswap_part(place);
-    for (uint8_t which = 0; which < ROOTLOAD_ROOMS && name == NULL; which++) name = room_part(&next->host->rooms[which], place);
+    for (uint8_t which = 0; which < ROOTLOAD_ROOMS && name == NULL; which++) {
+        name = room_part(&next->host->rooms[which], place);
+        if (name == NULL) name = page_part(next->host->page_rooms, which, place);
+    }
     return name == NULL ? "memory without a name" : name;
 }
 
+static bool given_back(const rootload_pages *rooms, uint8_t which) {
+    return rooms == NULL || rooms[which].bytes == 0 || pown_give_back(rooms[which].start, rooms[which].bytes);
+}
+
 static void give_back(rootload_next *next, uint8_t which) {
-    const rootload_pages *pages = next->host->pages == NULL ? NULL : &next->host->pages[which];
+    bool page_given = given_back(next->host->page_rooms, which);
     memset(&next->seats[which], 0, sizeof next->seats[which]);
-    if (pages != NULL && pown_give_back(pages->start, pages->bytes)) next->used[which] = false;
+    if (next->host->pages != NULL && given_back(next->host->pages, which) && page_given) next->used[which] = false;
 }
 
 static bool is_free_of(rootload_next *next, const pdl_file *file) {

@@ -2,6 +2,7 @@
 #define LIB_DRV_ROOTLOAD_ROOTLOAD_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "lib/drv/rootapp/rootapp.h"
@@ -34,6 +35,7 @@ typedef struct rootload_host {
     const char *program;
     const evseat_room *rooms;
     const rootload_pages *pages;
+    const rootload_pages *page_rooms;
     bool own_folder_allowed;
     bool local_allowed;
 } rootload_host;

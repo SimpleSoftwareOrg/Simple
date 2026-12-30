@@ -1,0 +1,11 @@
+[module."//lib/drv/consolelock:consolelock"]
+callbacks = [
+    "consolelock_stat_ops.probe",
+]
+
+[module."//lib/drv/consolelock:consolelock_kit"]
+callbacks = [
+    "ports_kfs_ops_t.read_all",
+    "ports_kfs_ops_t.remove",
+    "ports_kfs_ops_t.replace",
+]

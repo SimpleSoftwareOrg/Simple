@@ -4,7 +4,8 @@ A program of this kind holds the drivers, the runtime and all memory. The applic
 object that shows one symbol, `simple_application` (`lib/drv/rootapp/rootapp_export.h`).
 
 `rootload_main(host, count, words)` takes `--app-dir FOLDER` out of the words, loads an application, seats it in one of the two `host->rooms` and
-goes on with `rootswap_main` and the other words. When it cannot, it says one sentence on standard error and ends with 1, or with 2 without a folder.
+goes on with `rootswap_main` and the other words. A page of the application that asks for a room of its own gets one of the two `host->page_rooms`
+(whole pages, zero at the start; NULL when the program has none). When it cannot, it says one sentence on standard error and ends with 1, or with 2 without a folder.
 While it runs it reads the order once a second and exchanges the application (`lib/drv/rootswap`).
 
 ## The order
@@ -41,7 +42,7 @@ Every system gets a version record with the digest of the file, so the event fil
 
 ## When a file is unloaded
 
-After an exchange, or a refusal, the room of the one that left goes back to the kernel (`host->pages`) and `lib/io/posix_own` looks through all memory of the program for an
+After an exchange, or a refusal, the room of the one that left goes back to the kernel (`host->pages`, `host->page_rooms`) and `lib/io/posix_own` looks through all memory of the program for an
 address inside its file. Only when there is none the file is closed. Otherwise it stays loaded, one line says where the address was, and further orders are refused until a later search
 finds nothing or the program starts again. The search is made about a second after the exchange, in one piece.
 

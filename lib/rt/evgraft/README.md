@@ -41,7 +41,8 @@ What a system that is shipped as a file of its own may do, and what refuses it, 
 4. **Caller-provided state memory.** Every foreign instance must carry `state == NULL` and its true `state_bytes`.
    A non-NULL `state` is refused with `EVGRAFT_STATE_GIVEN`. For `state_bytes > 0`, `evgraft` assigns an
    `EV_ALIGN`-aligned slice from `state_mem`, copies `initial` if non-NULL (otherwise zeroes it, unless the caller says `state_is_zero`), and copies
-   `initial` bytes into `table_mem` so `dst->initial` no longer points into the foreign system.
+   `initial` bytes into `table_mem` so `dst->initial` no longer points into the foreign system. A part of 4,096 bytes that
+   already holds what it must hold is read and not written, so pages that the kernel has just given and that stay zero cost no memory.
 5. **Atomic refusal.** All validation, matching, and size checks finish before any byte of `out`, `table_mem`, or
    `state_mem` is written. On any refusal nothing in caller storage changes.
 6. **Code and text.** Function pointers (`handle`, `fold`) and strings (`name`, `selector`) stay pointing at the
@@ -155,6 +156,7 @@ Proof that nothing else changed: the old and the new program write the same even
 | File | Proves |
 |---|---|
 | `tests/evgraft_plan_test.c` | `a_second_copy_of_the_demo_system_builds_a_strict_plan`, identical bytes on demo events, grown catalog reporting (a shared library once), a new entry copied with `fields` and `tail_fields`, `evgraft_export` check, shared instances. |
+| `tests/evgraft_states_test.c` | The states are the same in fresh and in used memory, one wrong byte at any place is put right, and memory that already holds the wanted bytes is not written: it may be read-only. |
 | `tests/evgraft_refuse_test.c` | `another_layout_with_the_same_name_is_refused`, `a_table_without_states_gets_them_from_the_caller`, `evplan_build` refuses un-grafted table, non-NULL foreign state refused, shorter/mismatched catalog refused, every refusal leaves caller memory unchanged, exact `evgraft_need` formula, also for a new entry. |
 | `tests/evgraft_layout_test.c` | A changed layout of a known name is refused with its name, and caller memory stays unchanged: one row at a time in each of the eight tables, in a library and in the catalog of a second subsystem. The app's layout is found in a subsystem catalog, a library, a foreign catalog, a later system and `ev_rt_catalog`. |
 | `tests/evgraft_drop_test.c` | `an_address_left_in_a_state_is_found` (with `lib/mod/declare`), an address in the first and last word of a state and in the state of a shared instance, `nothing_points_into_the_foreign_system_but_code_and_text` (a walk over all rows). |
