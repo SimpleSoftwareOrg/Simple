@@ -33,8 +33,8 @@ Design source: [docs/posting/reading.md](../../../../docs/posting/reading.md).
   duplicate wants are ignored.
 - An `outcall.go` on another service or operation is ignored. A go whose call, sequence, reply id or reserved argument
   does not match a wanted send is refused with an `outcall.result` (`REFUSED`, `NOT_SENT`) and leaves it waiting.
-- `5xx`, malformed JSON, `BAD_ANSWER`, `TOO_LARGE`, `NO_ROOM`, `LOST`, `AGAIN`, exchanged `TIMEOUT`/`UNREACHABLE`,
-  and `rt.started` end `unknown` and are never retried.
+- `5xx`, whatever code its body names, malformed JSON, `BAD_ANSWER`, `TOO_LARGE`, `NO_ROOM`, `LOST`, `AGAIN`,
+  exchanged `TIMEOUT`/`UNREACHABLE`, and `rt.started` end `unknown` and are never retried.
 
 ## Tests
 

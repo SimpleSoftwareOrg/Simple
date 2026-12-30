@@ -103,10 +103,15 @@ static bool reviews_send_confirmed_ok(const outcall_answered_blobs *event,
     return doc->comment_state == 1U && doc->has_error == 0U;
 }
 
+static uint32_t reviews_send_code_of(const outcall_answered_blobs *event, const reviews_send_json_doc *doc,
+                                     bool parsed_ok) {
+    if (event->status >= HTTP_STATUS_SERVER_ERROR_FIRST || !parsed_ok) return event->status;
+    return doc->has_error != 0U && doc->has_error_code != 0U ? doc->error_code : event->status;
+}
+
 static void reviews_send_judge_body(const outcall_answered_blobs *event, const reviews_send_parse_work *work,
                                     bool parsed_ok, reviews_send_parsed *parsed) {
     const reviews_send_json_doc *doc = &work->doc;
-    uint32_t code;
     if (reviews_send_confirmed_ok(event, doc, parsed_ok) &&
         !reviews_send_all_zero(work->far_hash, SOURCES_HASH_BYTES)) {
         memcpy(parsed->done_arg.far_id_hash, work->far_hash, SOURCES_HASH_BYTES);
@@ -114,9 +119,7 @@ static void reviews_send_judge_body(const outcall_answered_blobs *event, const r
         parsed->outcome = OUTCALL_OUTCOME_OK;
         return;
     }
-    code = parsed_ok && doc->has_error != 0U && doc->has_error_code != 0U
-               ? doc->error_code : (uint32_t)event->status;
-    parsed->outcome = reviews_send_http_class(code, &parsed->done_arg);
+    parsed->outcome = reviews_send_http_class(reviews_send_code_of(event, doc, parsed_ok), &parsed->done_arg);
     if (parsed->outcome == OUTCALL_OUTCOME_LIMITED) {
         parsed->retry_s = reviews_send_clamp_retry(event->retry_after_s, 0U);
     }

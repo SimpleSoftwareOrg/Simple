@@ -6,9 +6,9 @@ It gives:
 
 - the end of the head, 8,192 bytes at most; a longer one is zeroed and reported;
 - the request line (`HTTP/1.1` only) and the fields `Content-Length`, `Content-Type`, `Origin`, `Sec-Fetch-Site`, `Cf-Access-Jwt-Assertion`,
-  `Transfer-Encoding`, `Expect`, `Range`, `If-Range`, `Host`, `Cookie`, each with its first value and how often it came;
+  `Transfer-Encoding`, `Expect`, `Range`, `If-Range`, `Host`, `Cookie`, `Felt`, each with its first value and how often it came;
 - exact and case-folded comparison;
-- the single-field rule: no `Transfer-Encoding`, no `Expect`, no repeated field. `Range`, `If-Range`, `Host` and `Cookie` may repeat (a caller that reads `Host` counts it itself), and `Sec-Fetch-Site` may when reading;
+- the single-field rule: no `Transfer-Encoding`, no `Expect`, no repeated field. `Range`, `If-Range`, `Host`, `Cookie` and `Felt` may repeat (a caller that reads `Host` counts it itself), and `Sec-Fetch-Site` may when reading;
 - the person check: the origin rule and then the token, both against one site. It gives a person's e-mail, or the viewer, or 401, or 403;
 - the decimal length rule: 400 for anything but plain digits without a leading zero, 413 above the caller's limit. `0` passes only if the caller says so;
 - the writing-request rule (`webhead_write_check`): no `Transfer-Encoding`, no `Expect`, no repeated single fields, exact `Origin`, exact `Sec-Fetch-Site: same-origin`, method `POST`, case-folded `Content-Type: application/json` without parameters, and `Content-Length` from 1 to the caller's limit;

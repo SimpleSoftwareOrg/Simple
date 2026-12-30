@@ -107,6 +107,68 @@ static bool appended(size_t len) {
     return posix_fs_ops.append_sync(&reqtime_kit_folder, core_str_from_cstr(FILE_TODAY), bytes, len) == PORTS_KFS_OK;
 }
 
+static void t_a_tap_is_in_the_file_and_in_no_sum(ctest_t *test) {
+    static const timetap tap = {.kind = TIMETAP_GO, .ended = TIMETAP_DRAWN, .numbers = {1, 0}, .drawn_ms = 9000};
+    CHECK(test, reqtime_kit_start(TIMEROW_CALL));
+    rows(2);
+    CHECK(test, flushed());
+    first = *seen();
+    reqtime_tap(reqtime_kit_line, &tap);
+    CHECK_EQ_U64(test, reqtime_kit_times.store.held, 1);
+    CHECK(test, flushed());
+    CHECK(test, memcmp(&first, seen(), sizeof first) == 0);
+    rows(1);
+    CHECK(test, flushed());
+    CHECK_EQ_U64(test, counted(TODAY), 3);
+    reqtime_kit_end();
+}
+
+static uint32_t taps_until_full(uint32_t most) {
+    static const timetap tap = {.kind = TIMETAP_GO, .ended = TIMETAP_DRAWN};
+    uint32_t taken = 0;
+    while (taken < most) {
+        uint32_t held = reqtime_kit_times.store.held;
+        reqtime_tap(reqtime_kit_line, &tap);
+        if (reqtime_kit_times.store.held == held) return taken;
+        taken++;
+        if (reqtime_kit_times.store.held == REQTIME_FLUSH_ROWS && !flushed()) return 0;
+    }
+    return taken;
+}
+
+static bool share_of(uint32_t taps) {
+    if (!reqtime_kit_limits((uint64_t)taps * TIMEROW_BYTES * REQTIME_TAPS_SHARE, REQTIME_FOLDER_BYTES)) return false;
+    reqtime_kit_line = reqtime_listen(&reqtime_kit_times, TIMEROW_CALL);
+    return reqtime_kit_line != NULL;
+}
+
+static void t_taps_have_an_eighth_of_a_day_and_requests_the_rest(ctest_t *test) {
+    const uint32_t share = 1000;
+    uint32_t lost;
+    uint64_t size;
+    CHECK(test, reqtime_kit_start(TIMEROW_CALL) && share_of(share));
+    CHECK(test, taps_until_full(MANY * TURNS) <= share && taps_until_full(1) == 0);
+    CHECK(test, flushed());
+    size = reqtime_kit_size(FILE_TODAY) / TIMEROW_BYTES;
+    CHECK(test, size > share / 2 && size <= share);
+    lost = reqtime_kit_times.store.lost;
+    CHECK(test, lost > 0 && written(MANY));
+    CHECK_EQ_U64(test, reqtime_kit_times.store.lost, lost);
+    reqtime_kit_end();
+}
+
+static void t_the_next_program_knows_the_taps_of_the_day(ctest_t *test) {
+    const uint32_t share = 1000;
+    CHECK(test, reqtime_kit_start(TIMEROW_CALL) && share_of(share));
+    CHECK(test, taps_until_full(MANY * TURNS) <= share);
+    CHECK(test, flushed() && share_of(share));
+    catch_up();
+    CHECK_EQ_U64(test, taps_until_full(1), 0);
+    reqtime_kit_day();
+    CHECK_EQ_U64(test, taps_until_full(1), 1);
+    reqtime_kit_end();
+}
+
 static void t_a_torn_row_and_a_row_of_another_kind_are_passed_over(ctest_t *test) {
     CHECK(test, reqtime_kit_start(TIMEROW_CALL));
     rows(1);
@@ -140,5 +202,8 @@ static void t_a_row_of_yesterday_that_comes_late_is_counted(ctest_t *test) {
 CTEST_SUITE("reqtime_follow", {"a_row_is_counted_once_when_it_is_in_the_file", t_a_row_is_counted_once_when_it_is_in_the_file},
             {"the_next_program_has_the_same_sums", t_the_next_program_has_the_same_sums},
             {"a_long_file_is_read_in_pieces", t_a_long_file_is_read_in_pieces},
+            {"a_tap_is_in_the_file_and_in_no_sum", t_a_tap_is_in_the_file_and_in_no_sum},
+            {"taps_have_an_eighth_of_a_day_and_requests_the_rest", t_taps_have_an_eighth_of_a_day_and_requests_the_rest},
+            {"the_next_program_knows_the_taps_of_the_day", t_the_next_program_knows_the_taps_of_the_day},
             {"a_torn_row_and_a_row_of_another_kind_are_passed_over", t_a_torn_row_and_a_row_of_another_kind_are_passed_over},
             {"a_row_of_yesterday_that_comes_late_is_counted", t_a_row_of_yesterday_that_comes_late_is_counted})

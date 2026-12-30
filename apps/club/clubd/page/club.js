@@ -46,6 +46,12 @@ const NOTED = [[/^Signs no font has/, "signs"], [/it is not sent$/, "unsent"], [
 
 const FIELDS = /^text_input\.js:/;
 
+const TAP = { _press: 1, _go: 2, _back: 3, _next: 4, _first: 4 };
+const TAP_END = { drawn: 1, failed: 2, left: 3, hidden: 4 };
+const TAPS_KEPT = 8;
+const TAPS_SENT = 4;
+const TAP_MS = 3600000;
+
 const notes = {};
 const troubles = new Set();
 const told = new Set();
@@ -75,6 +81,8 @@ let me = null;
 let older = false;
 let nag = 0;
 let mark;
+let behind = null;
+let taps = tapWatch();
 
 const byId = (name) => document.getElementById(name);
 const coarse = () => matchMedia("(pointer:coarse)").matches;
@@ -84,6 +92,83 @@ const plain = (at) => at.split("?")[0];
 const known = (at) => at.length <= AT_BYTES && ADDRESS.test(at);
 const own = (at = location.pathname + location.search) => (known(at) ? at : location.pathname);
 const seen = () => (clock ? ` You see how it was at ${clock}.` : "");
+
+function tapWatch() {
+  const kept = [];
+  const begun = new Map();
+  let tap = null;
+  let missed = 0;
+  let numbered = false;
+  let able = false;
+  const now = () => performance.timeOrigin + performance.now();
+  const end = (one, how, seen) => {
+    const { asks: [first, second], kind, began, broken } = one;
+    if (one === tap) tap = null;
+    if (!seen && !first) return;
+    if (kept.length >= TAPS_KEPT) {
+      missed++;
+      return;
+    }
+    const since = (moment, from = seen?.up ?? began) => (moment ? Math.min(Math.max(Math.round(moment - from), 1), TAP_MS) : 0);
+    const times = [first?.sent, first?.answered, second?.sent, second?.answered, seen?.drawn ?? now()].map((moment) => since(moment));
+    kept.push([first?.number ?? 0, second?.number ?? 0, since(seen?.reacted, seen?.down), ...times, broken ? TAP_END.failed : how, kind, missed].join("."));
+    missed = 0;
+  };
+  const turns = (tag) => {
+    if (tap) end(tap, TAP_END.left);
+    tap = begun.get(tag);
+    begun.delete(tag);
+  };
+  return {
+    begin(kind, tag) {
+      if (numbered && tag) begun.set(tag, { kind, tag, began: now(), asks: [] });
+      if (begun.size > TAPS_SENT) begun.delete(begun.keys().next().value);
+    },
+    turns,
+    sent(tag) {
+      if (begun.has(tag)) turns(tag);
+      if (!tag || tap?.tag !== tag) return null;
+      if (tap.asks.length > 1) return (tap = null);
+      const one = { sent: now() };
+      tap.asks.push(one);
+      return one;
+    },
+    answered(one, { headers }) {
+      const number = Number(headers.get("request-number"));
+      if (one) Object.assign(one, { answered: now(), number: number > 0 && Number.isSafeInteger(number) ? number : 0 });
+    },
+    numbers(headers) {
+      numbered = Number(headers.get("request-number")) > 0;
+    },
+    broke(tag) {
+      if (tag && tap?.tag === tag) tap.broken = true;
+    },
+    ended(tag, how) {
+      if (tag && tap?.tag === tag) end(tap, TAP_END[how]);
+    },
+    drawn(seen) {
+      able = true;
+      const one = [tap, ...begun.values()].find((each) => Number(each?.tag.split("-")[1]) === seen.input);
+      begun.delete(one?.tag);
+      if (one) end(one, TAP_END.drawn, seen);
+    },
+    hide() {
+      begun.clear();
+      if (tap) end(tap, TAP_END.hidden);
+      return able && numbered && kept.length > 0;
+    },
+    told: () => (able && numbered ? kept.splice(0, TAPS_SENT).join() : ""),
+  };
+}
+
+function felt(step, ...given) {
+  try {
+    return taps?.[step](...given);
+  } catch {
+    taps = null;
+    return null;
+  }
+}
 
 function paint() {
   const kind = ORDER.find((name) => notes[name]);
@@ -278,15 +363,23 @@ function address(quiet) {
   return `/look?at=${goal.at}${holding()}&wide=${wide}&line=${line}&ground=${coarse() ? 1 : 0}${emoji ? "&emoji=1" : ""}${report ? `&trouble=${report}` : ""}${was ? `&was=${was}` : ""}`;
 }
 
-async function request(target, stop, full, body) {
+async function request(target, stop, full, body, tag) {
+  const receipt = target === "/receipt";
+  const one = felt("sent", tag);
+  const told = (receipt || target.startsWith("/look?at=")) && felt("told");
   const wait = setTimeout(() => stop.abort(), body ? LONG_MS : READ_MS);
   try {
     const answer = await fetch(target, {
-      method: body ? "POST" : "GET", body, credentials: "same-origin", redirect: "manual", cache: full ? "default" : "no-store",
-      headers: body ? { "Content-Type": "application/json" } : { "X-Requested-With": "XMLHttpRequest" }, signal: stop.signal,
+      method: body || receipt ? "POST" : "GET", body, keepalive: receipt, credentials: "same-origin", redirect: "manual", cache: full ? "default" : "no-store",
+      headers: { ...(body ? { "Content-Type": "application/json" } : { "X-Requested-With": "XMLHttpRequest" }), ...(told && { Felt: told }) }, signal: stop.signal,
     });
     if (answer.type === "opaqueredirect") return { status: 401, text: "" };
-    if (!full) return { status: answer.status, text: await answer.text() };
+    if (!full) {
+      const text = await answer.text();
+      if (answer.ok && target.startsWith("/look?at=")) felt("numbers", answer.headers);
+      felt("answered", one, answer);
+      return { status: answer.status, text };
+    }
     const type = answer.headers.get("content-type") ?? "";
     if (!answer.ok || answer.redirected || !/^(?:text|application)\/(?:x-)?(?:java|ecma)script(?:\s*;|$)/i.test(type)) return { ok: false, text: "" };
     return { ok: true, text: await answer.text() };
@@ -308,6 +401,7 @@ async function feed(lines) {
   URL.revokeObjectURL(url);
 }
 
+const answeredTo = (tag) => `{"version":"1.0","juiAnswered":{"press":"${tag}"}}`;
 const drop = (page) => JSON.stringify({ version: "1.0", deleteSurface: { surfaceId: page.surface } });
 
 function read(text) {
@@ -348,15 +442,16 @@ function named(page) {
   goal = { at: page.at };
 }
 
-async function take(text, sent, began) {
+async function take(text, sent, began, tag) {
   const page = { ...read(text), at: goal.at };
   const from = top()?.at;
-  const lines = page.stamp ? laid(page) : parted(page);
+  const lines = [...(page.stamp ? laid(page) : parted(page))];
   if (!page.stamp) pages = [page];
   written(page, from);
   named(page);
   learn(page);
   const ended = mine().filter(([number, note]) => note.o === "done" && (note.p === page.at || things.get(number)?.address === plain(page.at)));
+  if (tag) lines.push(answeredTo(tag));
   if (lines.length > 0) await feed(lines);
   for (const [number] of ended) drawn.add(number);
   settle(sent, began);
@@ -408,7 +503,7 @@ function settled() {
   if (shown) say("wait", "");
 }
 
-async function look(next) {
+async function look(next, tag) {
   if (notes.cannot || (asking && !next)) return;
   goal = next ?? goal;
   settled();
@@ -418,67 +513,75 @@ async function look(next) {
   const sent = address();
   const began = Date.now();
   slow = [setTimeout(() => byId("stage").classList.add("busy"), LINE_MS), setTimeout(() => shown && say("wait", LONG), LONG_MS)];
-  const answer = await request(sent, stop);
-  if (stop !== asking) return;
+  const answer = await request(sent, stop, 0, undefined, tag);
+  if (stop !== asking) return felt("ended", tag, "left");
   settled();
   if (answer.status === 400 && (claimed || sent.includes("&was="))) {
     if (claimed) emoji = false;
     older ||= sent.includes("&was=");
-    return look(goal);
+    return look(goal, tag);
   }
   if (answer.status !== 200) {
+    felt("ended", tag, "failed");
     refused(answer.status);
     return settle(sent, began);
   }
   answered(asked);
   try {
-    await take(answer.text, sent, began);
+    await take(answer.text, sent, began, tag);
     probeEmoji();
+    return Boolean(tag);
   } catch {
+    felt("ended", tag, "failed");
     refused(200);
   }
 }
 
-function reveal(push) {
+function reveal(push, tag) {
   const gone = pages.pop();
+  felt("turns", tag);
   settled();
   if (push) history.pushState({ from: gone.at }, "", top().at);
   named(top());
-  feed([drop(gone)]);
+  feed(tag ? [drop(gone), answeredTo(tag)] : [drop(gone)]);
   look();
 }
 
-function go(text) {
+function go(text, tag) {
   const at = String(text).split("#")[0];
   if (!known(at) || (asking && goal.at === at)) return;
   if (top() && !top().stamp) location.assign(at);
-  else if (top()?.at === at) look({ at });
-  else if (pages.at(-2)?.at === at) reveal(true);
-  else look({ at, push: true });
+  else if (top()?.at === at) look({ at }, tag);
+  else if (pages.at(-2)?.at === at) reveal(true, tag);
+  else look({ at, push: true }, tag);
 }
 
-function goBack(to) {
+function goBack(to, tag) {
   const from = history.state?.from;
   const below = pages.at(-2);
   if (leaving) return;
   leaving = Boolean(from) && (!to || plain(from) === to);
-  if (leaving) history.back();
-  else if (below && plain(below.at) === to) reveal(true);
-  else go(to || "/");
+  if (leaving) {
+    behind = tag;
+    history.back();
+  } else if (below && plain(below.at) === to) reveal(true, tag);
+  else go(to || "/", tag);
 }
 
 function came() {
   const at = own();
+  const tag = behind;
   leaving = false;
+  behind = null;
   if (top() && !top().stamp) return;
-  if (top()?.at !== at && pages.at(-2)?.at === at) reveal();
-  else if (top()?.at !== at || goal.at !== at) look({ at });
+  if (top()?.at !== at && pages.at(-2)?.at === at) reveal(false, tag);
+  else if (top()?.at !== at || goal.at !== at) look({ at }, tag);
 }
 
-function listed(name, { list, source, after }) {
+function listed(name, { list, source, after }, tag) {
   const named = [name === "_next" && `after=${list ?? source}.${after}`, /try=\d+/.exec(top().at)?.[0]].filter(Boolean).join();
   const at = plain(top().at) + (named && `?${named}`);
-  if (known(at)) look({ at });
+  if (known(at)) look({ at }, tag);
 }
 
 async function watched() {
@@ -529,9 +632,9 @@ function judged(error) {
 const hex = () => [...crypto.getRandomValues(new Uint8Array(16))].map((val) => val.toString(16).padStart(2, 0)).join("");
 
 function release(here, tag, done) {
-  if (asking || notes.cannot || top()?.at !== here.at) return;
+  if (asking || notes.cannot || top()?.at !== here.at) return felt("ended", tag, "left");
   const out = done ? [] : [`{"version":"1.0","updateDataModel":{"surfaceId":"${here.surface}","path":"/answers","value":[]}}`];
-  if (tag) out.push(`{"version":"1.0","juiAnswered":{"press":"${tag}"}}`);
+  if (tag) out.push(answeredTo(tag));
   if (out.length) feed(out);
 }
 
@@ -551,7 +654,8 @@ async function press(sent, tag, { named, kind }) {
   }
   const bar = setTimeout(() => byId("stage").classList.add("busy"), LINE_MS);
   busy = sent.number;
-  const { status, text } = await request("/press", new AbortController(), 0, JSON.stringify(here.me ? { ...sent, who: here.me } : sent));
+  const { status, text } = await request("/press", new AbortController(), 0, JSON.stringify(here.me ? { ...sent, who: here.me } : sent), tag);
+  if (status !== 200) felt("broke", tag);
   clearTimeout(bar);
   busy = 0;
   if (!asking) byId("stage").classList.remove("busy");
@@ -566,13 +670,14 @@ async function press(sent, tag, { named, kind }) {
   if (["done", "refused", "waits", "not_done"].includes(end)) keep(sent.number, Object.assign(note, { o: end, w: words }));
   else if ([401, 429].includes(status)) refused(status);
   else if (!end && words) say("refused", words, "OK", calm);
+  let told = false;
   if (end === "done") {
     for (const [number, old] of mine()) if (note.s && old.s === note.s && (!old.o || old.o === "unknown")) forget(number);
-    await look(goal);
+    told = await look(goal, top()?.at === here.at ? tag : null);
   }
   tell();
   plan();
-  return release(here, tag, end === "done");
+  return release(here, told ? null : tag, end === "done");
 }
 
 async function filled(action) {
@@ -582,23 +687,26 @@ async function filled(action) {
 
 function acted({ action, error }) {
   const { name = "", context } = action ?? {};
+  const raw = action?.metadata?.extensions?.org_simplesoftware_jui_press;
+  const hit = /^([0-9a-f]{16})-([1-9]\d{0,9})$/.exec(typeof raw === "string" ? raw : "");
+  const num = hit && hit[2] < 2 ** 32 && hit[1] + (+hit[2]).toString(16).padStart(16, 0);
+  const tag = num ? raw : null;
+  const kind = TAP[/^_[a-z]+/.exec(name)?.[0]];
+  if (kind) felt("begin", kind, tag);
   if (/^[a-z]+\./.test(name)) filled(action);
   if (name === "_again") look();
-  if (/^_(next|first)$/.test(name)) listed(name, context);
+  if (/^_(next|first)$/.test(name)) listed(name, context, tag);
   if (name === "_signin") reload();
-  if (name.startsWith("_go")) go(name.slice(4) || context.to);
-  if (name.startsWith("_back")) goBack(name.slice(6));
+  if (name.startsWith("_go")) go(name.slice(4) || context.to, tag);
+  if (name.startsWith("_back")) goBack(name.slice(6), tag);
   if (name === "_press") {
     const { tap, thing, seen } = context;
-    const raw = action.metadata?.extensions?.org_simplesoftware_jui_press;
-    const hit = /^([0-9a-f]{16})-([1-9]\d{0,9})$/.exec(typeof raw === "string" ? raw : "");
-    const num = hit && hit[2] < 2 ** 32 && hit[1] + (+hit[2]).toString(16).padStart(16, 0);
-    press({ tap, thing, seen, number: num || hex() }, num && raw, context);
+    press({ tap, thing, seen, number: num || hex() }, tag, context);
   }
   if (!error || error.code === "INVALID_ACTION") return;
-  const kind = judged(error);
-  trouble(kind);
-  if (kind === "left") anew();
+  const fault = judged(error);
+  trouble(fault);
+  if (fault === "left") anew();
 }
 
 function streamed({ tag, failures }) {
@@ -638,6 +746,7 @@ function heard(source, message) {
   if (message.type === "a11y") pictured();
   if (message.type === "streamed") streamed(message);
   if (message.type === "error") failing(message);
+  if (message.type === "felt") felt("drawn", message);
   if (message.type === "action") message.json.split("\n").filter(Boolean).forEach((line) => acted(JSON.parse(line)));
   if (message.type === "package" && message.loaded === false) {
     trouble("package");
@@ -650,7 +759,7 @@ async function start() {
   const { startJui } = await import(`${base}js/main.js`);
   return startJui(byId("screen"), {
     core: `${base}jui.wasm`, protocol: `${base}protocol.wasm`, packages: `${base}catalogs/site.json`, layout: `${base}catalogs/site.json`,
-    shader: `${base}quad.wgsl`, fonts: `${base}fonts/fonts.json`, theme: "work", scheme: "dark", page: true,
+    shader: `${base}quad.wgsl`, fonts: `${base}fonts/fonts.json`, theme: "work", scheme: "dark", page: true, felt: true,
     density: coarse() ? "touch" : "comfortable", onMessage: heard,
   });
 }
@@ -667,6 +776,7 @@ function rolled(event) {
 function turned() {
   if (document.hidden) {
     hidden = Date.now();
+    while (felt("hide")) request("/receipt", new AbortController());
     return;
   }
   back();

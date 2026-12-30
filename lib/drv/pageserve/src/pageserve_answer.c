@@ -80,6 +80,12 @@ static void pageserve_put(core_buf_t *lead, const char *text) {
     core_buf_put_str(lead, core_str_from_cstr(text));
 }
 
+static void pageserve_put_number(core_buf_t *lead, uint64_t number) {
+    if (number == 0) return;
+    pageserve_put(lead, "\r\nRequest-Number: ");
+    core_buf_put_u64(lead, number);
+}
+
 static bool pageserve_lead_write(pageserve_slot *slot, const pageserve_reply *reply) {
     core_buf_t lead;
     if (!core_buf_init(&lead, slot->lead, sizeof slot->lead)) return false;
@@ -88,6 +94,7 @@ static bool pageserve_lead_write(pageserve_slot *slot, const pageserve_reply *re
     pageserve_put(&lead, reply->type);
     pageserve_put(&lead, "\r\nContent-Length: ");
     core_buf_put_u64(&lead, reply->len);
+    pageserve_put_number(&lead, slot->number);
     pageserve_put(&lead, "\r\nContent-Security-Policy: ");
     pageserve_put(&lead, PAGESERVE_POLICY);
     pageserve_put(&lead, "\r\n");
@@ -190,6 +197,12 @@ void pageserve_answer_press(pageserve *driver, uint32_t index) {
     pageserve_reply answer = {.status = PAGESERVE_OK, .kept = false, .type = PAGESERVE_JSON, .bytes = slot->text,
                               .len = core_buf_len(&slot->lines)};
     pageserve_begin_send(driver, index, &answer);
+}
+
+void pageserve_answer_receipt(pageserve *driver, uint32_t index) {
+    pageserve_reply taken = {.status = PAGESERVE_OK, .kept = false, .type = PAGESERVE_JSON, .bytes = PAGESERVE_NOTHING,
+                             .len = sizeof PAGESERVE_NOTHING - 1u};
+    pageserve_begin_send(driver, index, &taken);
 }
 
 void pageserve_press_unknown(pageserve *driver, uint32_t index) {

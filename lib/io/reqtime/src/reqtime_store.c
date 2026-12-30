@@ -145,9 +145,13 @@ static uint32_t same_day(const reqtime_store *store, uint32_t first) {
     return end - first;
 }
 
+void reqtime_lose(reqtime_store *store, uint32_t count) {
+    store->lost = core_at_most_u32((uint64_t)store->lost + count, UINT32_MAX);
+}
+
 void reqtime_put(reqtime_store *store, timerow *row, uint16_t layout) {
     if (store->held >= REQTIME_ROWS) {
-        store->lost += store->lost < UINT32_MAX ? 1u : 0u;
+        reqtime_lose(store, 1);
         return;
     }
     row->lost = store->lost;
@@ -163,7 +167,7 @@ reqtime_kept reqtime_store_flush(reqtime_store *store) {
         uint32_t count = same_day(store, first);
         reqtime_kept kept = write_day(store, first, count);
         if (kept != REQTIME_KEPT) {
-            store->lost = core_at_most_u32((uint64_t)store->lost + count, UINT32_MAX);
+            reqtime_lose(store, count);
             worst = kept;
         }
         first += count;
