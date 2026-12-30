@@ -29,6 +29,7 @@ void edge_work_open(edge_job *job) {
         aligned = core_arena_alloc(&arena, EDGE_WORK_BYTES, EDGE_ALIGN);
     }
     job->work.base = aligned;
+    job->work.parsed = aligned;
     job->work.result = aligned;
     job->work.scratch = job->work.base + EDGE_SCRATCH_AT;
     job->work.claim = (char *)(job->work.base + EDGE_CLAIM_AT);
@@ -143,22 +144,13 @@ static void summarize_door(edge_job *job, const httpsrv_req_t *parsed) {
     request->fetch_site = field_of(parsed, fetch_site_header, sizeof fetch_site_header);
 }
 
-static httpsrv_req_t *work_request(edge_job *job) {
-    core_arena_t arena;
-    if (!core_arena_init(&arena, job->work.base, EDGE_WORK_BYTES)) {
-        return NULL;
-    }
-    return core_arena_alloc(&arena, sizeof(httpsrv_req_t), EDGE_ALIGN);
-}
-
 void edge_frame_request(edge_job *job) {
-    httpsrv_req_t *parsed = work_request(job);
+    httpsrv_req_t *parsed = job->work.parsed;
     edge_frame *frame = job->frame;
     size_t consumed = 0;
     uint32_t used = 0;
     httpsrv_rc_t outcome;
     httpsrv_input_t input = {(char *)frame->bytes, frame->len, EDGE_BODY_MAX};
-    if (parsed == NULL) return;
     job->work.used = sizeof *parsed;
     outcome = httpsrv_parse(&input, parsed, &consumed);
     if (outcome != HTTPSRV_DONE || consumed > frame->len || !core_narrow_u32(consumed, &used)) {
