@@ -482,6 +482,18 @@ c_test(
 )
 
 c_test(
+    name = "page_press_exchange_test",
+    srcs = ["tests/page_press_exchange_test.c"],
+    deps = [
+        ":page",
+        ":page_press_ask_kit",
+        "//apps/club/clubd/press:press",
+        "//systems/front/mcp/catalog:catalog",
+        "//systems/posting/editorial/posting_fields:posting_fields",
+    ],
+)
+
+c_test(
     name = "page_press_ask_edge_test",
     srcs = ["tests/page_press_ask_edge_test.c"],
     deps = [
