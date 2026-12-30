@@ -40,7 +40,7 @@ c_library(
         "//lib/rt/evplan:evplan",
         "//lib/rt/evwire:evwire",
     ],
-    visibility = ["//lib/drv/rootapp/...", "//lib/rt/evhost/seat/..."],
+    visibility = ["//lib/rt/evhost/seat/..."],
 )
 
 c_library(
