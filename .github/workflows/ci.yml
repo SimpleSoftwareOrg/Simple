@@ -833,6 +833,7 @@ jobs:
       attestations: write
     outputs:
       sha256: ${{ steps.build.outputs.sha256 }}
+      app: ${{ steps.build.outputs.app }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -848,8 +849,9 @@ jobs:
       - name: Build clubd (release)
         id: build
         run: |
-          .github/ci/in-image.sh .github/ci/release.sh "$RUNNER_TEMP/clubd"
+          .github/ci/in-image.sh .github/ci/release.sh "$RUNNER_TEMP/clubd" "$RUNNER_TEMP/club-app"
           echo "sha256=$(cut -c1-64 "$RUNNER_TEMP/clubd/clubd.sha256")" >> "$GITHUB_OUTPUT"
+          echo "app=$(cd "$RUNNER_TEMP/club-app" && find . -name '*.sha256' | sort | xargs -r cut -c1-64 | paste -sd ' ')" >> "$GITHUB_OUTPUT"
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         id: attest
         if: ${{ !inputs.full }} # nobody deploys the binary of a full run, so nothing vouches for it
@@ -872,6 +874,42 @@ jobs:
             ${{ runner.temp }}/clubd/clubd.sigstore.json
           retention-days: 90
           if-no-files-found: error
+      # The club's application as one shared file and the program that loads it. Nothing delivers them yet, and no fault of theirs stops clubd here.
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        id: attest-so
+        if: ${{ !inputs.full && steps.build.outputs.app != '' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        with:
+          subject-path: ${{ runner.temp }}/club-app/club.so
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        id: attest-host
+        if: steps.attest-so.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 2
+        with:
+          subject-path: ${{ runner.temp }}/club-app/club_host
+      - name: The provenance bundles of club.so and club_host go with them
+        id: app
+        if: steps.attest-host.outcome == 'success'
+        continue-on-error: true
+        env:
+          SO: ${{ steps.attest-so.outputs.bundle-path }}
+          HOST: ${{ steps.attest-host.outputs.bundle-path }}
+        run: |
+          [ "$(jq -s length "$SO")" = 1 ]
+          [ "$(jq -s length "$HOST")" = 1 ]
+          cp "$SO" "$RUNNER_TEMP/club-app/club.so.sigstore.json"
+          cp "$HOST" "$RUNNER_TEMP/club-app/club_host.sigstore.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.app.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 2
+        with:
+          name: club-app
+          path: ${{ runner.temp }}/club-app
+          retention-days: 90
+          if-no-files-found: error
 
   release-twin:
     needs: promote
@@ -883,6 +921,7 @@ jobs:
     timeout-minutes: 30
     outputs:
       sha256: ${{ steps.build.outputs.sha256 }}
+      app: ${{ steps.build.outputs.app }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -898,8 +937,9 @@ jobs:
       - name: Build clubd (release) a second time, on another runner
         id: build
         run: |
-          .github/ci/in-image.sh .github/ci/release.sh "$RUNNER_TEMP/clubd"
+          .github/ci/in-image.sh .github/ci/release.sh "$RUNNER_TEMP/clubd" "$RUNNER_TEMP/club-app"
           echo "sha256=$(cut -c1-64 "$RUNNER_TEMP/clubd/clubd.sha256")" >> "$GITHUB_OUTPUT"
+          echo "app=$(cd "$RUNNER_TEMP/club-app" && find . -name '*.sha256' | sort | xargs -r cut -c1-64 | paste -sd ' ')" >> "$GITHUB_OUTPUT"
 
   reproducible:
     needs: [release, release-twin]
@@ -909,6 +949,8 @@ jobs:
       group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && ((endsWith(format('{0}', github.run_id), '0') || endsWith(format('{0}', github.run_id), '1') || endsWith(format('{0}', github.run_id), '2')) && 'prod-release-twin-0' || (endsWith(format('{0}', github.run_id), '3') || endsWith(format('{0}', github.run_id), '4') || endsWith(format('{0}', github.run_id), '5')) && 'prod-release-twin-1' || 'prod-release-twin-2') || 'pr-checks-1' }}
       queue: max
     timeout-minutes: 5
+    outputs:
+      app: ${{ steps.app.outputs.same }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -925,6 +967,20 @@ jobs:
         run: |
           echo "clubd sha256: $FIRST (attested build), $SECOND (twin build)" | tee -a "$GITHUB_STEP_SUMMARY"
           [ -n "$FIRST" ] && [ "$FIRST" = "$SECOND" ]
+      - name: The same for club.so and club_host; on main, where clubd must go out, only a warning
+        id: app
+        env:
+          FIRST: ${{ needs.release.outputs.app }}
+          SECOND: ${{ needs.release-twin.outputs.app }}
+        run: |
+          echo "club.so and club_host sha256: ${FIRST:-not built} (attested build), ${SECOND:-not built} (twin build)" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ -n "$FIRST" ] && [ "$FIRST" = "$SECOND" ]; then
+            echo same=true >> "$GITHUB_OUTPUT"
+          else
+            echo same=false >> "$GITHUB_OUTPUT"
+            echo "::warning::club.so and club_host were not built twice with the same sha256"
+            [ "$GITHUB_EVENT_NAME" = push ]
+          fi
 
   timings:
     needs: [test, fuzz]
@@ -1248,6 +1304,7 @@ jobs:
     outputs:
       found: ${{ steps.fetch.outputs.found }}
       turn: ${{ steps.fetch.outputs.turn }}
+      app: ${{ steps.fetch.outputs.app }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1264,7 +1321,7 @@ jobs:
           CI_PROMOTE: ${{ vars.CI_PROMOTE }}
           QUEUE_SELECTS: ${{ vars.CI_QUEUE_SELECTS }}
           BEFORE: ${{ github.event.before }}
-        run: .github/ci/promote.sh "$RUNNER_TEMP/clubd" "$GITHUB_SHA" "$BEFORE" >> "$GITHUB_OUTPUT"
+        run: .github/ci/promote.sh "$RUNNER_TEMP/clubd" "$GITHUB_SHA" "$BEFORE" "$RUNNER_TEMP/club-app" >> "$GITHUB_OUTPUT"
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         if: steps.fetch.outputs.found == 'true'
         id: attest
@@ -1285,6 +1342,42 @@ jobs:
             ${{ runner.temp }}/clubd/clubd
             ${{ runner.temp }}/clubd/clubd.sha256
             ${{ runner.temp }}/clubd/clubd.sigstore.json
+          retention-days: 90
+          if-no-files-found: error
+      # The queue's club.so and club_host, attested for main like clubd. Nothing delivers them yet, and no fault of theirs stops clubd.
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        id: attest-so
+        if: steps.fetch.outputs.app == 'true'
+        continue-on-error: true
+        timeout-minutes: 2
+        with:
+          subject-path: ${{ runner.temp }}/club-app/club.so
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        id: attest-host
+        if: steps.attest-so.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 2
+        with:
+          subject-path: ${{ runner.temp }}/club-app/club_host
+      - name: The provenance bundles of club.so and club_host go with them
+        id: app
+        if: steps.attest-host.outcome == 'success'
+        continue-on-error: true
+        env:
+          SO: ${{ steps.attest-so.outputs.bundle-path }}
+          HOST: ${{ steps.attest-host.outputs.bundle-path }}
+        run: |
+          [ "$(jq -s length "$SO")" = 1 ]
+          [ "$(jq -s length "$HOST")" = 1 ]
+          cp "$SO" "$RUNNER_TEMP/club-app/club.so.sigstore.json"
+          cp "$HOST" "$RUNNER_TEMP/club-app/club_host.sigstore.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.app.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 2
+        with:
+          name: club-app-main
+          path: ${{ runner.temp }}/club-app
           retention-days: 90
           if-no-files-found: error
 
