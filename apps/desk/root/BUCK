@@ -148,6 +148,18 @@ c_test(
 )
 
 c_test(
+    name = "desk_root_low_space_test",
+    srcs = ["tests/desk_root_low_space_test.c"],
+    deps = _TEST_DEPS,
+)
+
+c_test(
+    name = "desk_root_settings_wait_test",
+    srcs = ["tests/desk_root_settings_wait_test.c"],
+    deps = _TEST_DEPS,
+)
+
+c_test(
     name = "desk_root_modes_test",
     srcs = ["tests/desk_root_modes_test.c"],
     deps = _TEST_DEPS + ["//lib/io/posix_unix:posix_unix"],
