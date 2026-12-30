@@ -269,6 +269,7 @@ static const ev_emit order_answer_came_emits[] = {
     {.kind = ORDER_SLOT_LISTED, .most = 1, .entry = &landing_listed_entry},
     {.kind = ORDER_SLOT_ASKED, .most = 1, .entry = &landing_asked_entry},
     {.kind = ORDER_SLOT_LEFT, .most = 1, .entry = &landing_left_entry},
+    {.kind = ORDER_SLOT_DOOR, .most = 1, .entry = &landing_door_entry},
     {.kind = ORDER_SLOT_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
