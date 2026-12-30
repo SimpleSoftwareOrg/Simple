@@ -72,7 +72,7 @@ static void begun_stops(ctest_t *test, const begun_change *change, bool restarts
     change->make(test);
     if (restarts) approval_kit_restart(test);
     for (uint32_t round = 0; round < 4u; round++) approval_kit_run_to_call(test);
-    CHECK_EQ_U64(test, approval_kit_calls(), 0);
+    approval_kit_no_send_leaves(test);
     CHECK_EQ_U64(test, approval_kit_post()->state, change->state);
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says(change->alerts));
 }
@@ -92,6 +92,7 @@ static void t_begun_the_same_name_again_stops_nothing(ctest_t *test) {
         approval_kit_restart(test);
         approval_kit_run_to_call(test);
         CHECK_EQ_U64(test, approval_kit_calls(), 1);
+        approval_kit_one_send_leaves(test);
     }
 }
 

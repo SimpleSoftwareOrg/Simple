@@ -87,13 +87,13 @@ static void t_manual_and_desk_publications_are_ignored(ctest_t *test) {
     CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 7).total, 0);
 }
 
-static void setup_two_step(ctest_t *test, outcall_want *want) {
+static void setup_two_step(ctest_t *test, uint32_t num, outcall_want *want) {
     channels_done_arg quota_arg = {.flags = CHANNELS_DONE_FLAG_EXCHANGED, .error_code = 0, .expires_in_s = 100};
     outcall_done done;
     CHECK(test, chan_sync_bench_open());
     CHECK(test, bench_add_channel(5, 5, EDITORIAL_CLASS_LISTING, EDITORIAL_CHAN_TWO_STEP));
     CHECK(test, bench_set_switch(5, 1));
-    CHECK(test, bench_queue_pub(55, 5, EDITORIAL_MODE_API));
+    CHECK(test, bench_queue_pub(num, 5, EDITORIAL_MODE_API));
     CHECK(test, bench_tick(0));
     CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, want, sizeof *want));
     CHECK_EQ_U64(test, want->operation, CHANNELS_OP_CHECK);
@@ -109,7 +109,7 @@ static void t_a_rejected_container_refuses_no_post(ctest_t *test) {
     channels_done_arg seen = {.flags = CHANNELS_DONE_FLAG_EXCHANGED, .check_verdict = CHANNELS_CHECK_REJECTED_AFTER};
     outcall_want want;
     outcall_done done;
-    setup_two_step(test, &want);
+    setup_two_step(test, 55, &want);
     done = bench_make_done(want.call, 5, CHANNELS_OP_SEND, OUTCALL_OUTCOME_LOST);
     done = bench_done_with_arg(&done, &sent);
     CHECK(test, bench_answer(&done));
@@ -131,7 +131,7 @@ static void t_two_step_channel_runs_container_then_publish_separately(ctest_t *t
     channels_ended ended;
     char tail[32];
     bench_tail_buf tail_buf = {.fixed = &ended, .fixed_len = sizeof ended, .tail = tail, .tail_cap = sizeof tail};
-    setup_two_step(test, &want);
+    setup_two_step(test, 55, &want);
     CHECK_EQ_U64(test, want.operation, 1);
     done = bench_make_done(want.call, 5, 1, OUTCALL_OUTCOME_OK);
     done = bench_done_with_arg(&done, &done_arg);
@@ -165,12 +165,7 @@ static void story_refusal_case(ctest_t *test, uint32_t num, uint8_t code, uint8_
     channels_story_refused story;
     uint8_t expected[16];
     int matched;
-    CHECK(test, chan_sync_bench_open());
-    CHECK(test, bench_add_channel(5u, 5u, EDITORIAL_CLASS_LISTING, 0));
-    CHECK(test, bench_set_switch(5u, 1u));
-    CHECK(test, bench_queue_pub(num, 5u, EDITORIAL_MODE_API));
-    CHECK(test, bench_tick(0));
-    CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, &want, sizeof want));
+    setup_two_step(test, num, &want);
     done = bench_make_done(want.call, 5u, CHANNELS_OP_SEND, OUTCALL_OUTCOME_REFUSED);
     done = bench_done_with_arg(&done, &arg);
     CHECK(test, bench_answer(&done));
