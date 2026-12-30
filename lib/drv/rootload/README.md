@@ -25,7 +25,7 @@ group nor others may write them; the order and the application are no links. `ow
 only tests start. It is set in the program, never by the application.
 
 FOLDER is given with its whole path. Every folder on the way, `/` too, belongs to root or to the owner of FOLDER, and neither group nor others may write it; a sticky one
-like `/tmp` counts as writable. No part of the path is a link: whoever may change a link could lead the program to a whole folder of their own. For a program with
+like `/tmp` counts as writable. No name in the path begins with a dot, and no part of it is a link: whoever may change a link could lead the program to a whole folder of their own. For a program with
 `own_folder_allowed` the way is not looked at.
 
 The digest finds mix-ups. It does not stop somebody who may write in FOLDER.
