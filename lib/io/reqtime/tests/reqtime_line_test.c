@@ -289,6 +289,7 @@ static void t_the_path_of_a_page_request_gives_its_kind(ctest_t *test) {
                 {"GET /pic/12 HTTP/1.1\r\n", TIMEROW_PICTURE},   {"POST /receipt HTTP/1.1\r\n", TIMEROW_MEASUREMENT},
                 {"GET /pic-ok?1 HTTP/1.1\r\n", TIMEROW_MEASUREMENT}, {"GET /app/0/club.js HTTP/1.1\r\n", TIMEROW_FILE},
                 {"GET /look?mark HTTP/1.1\r\n", TIMEROW_MEASUREMENT}, {"GET /look?marks HTTP/1.1\r\n", TIMEROW_PAGE},
+                {"GET /look?again=1&at=/system HTTP/1.1\r\n", TIMEROW_MEASUREMENT}, {"GET /look?again=2&at=/ HTTP/1.1\r\n", TIMEROW_PAGE},
                 {"GET / HTTP/1.1\r\n", TIMEROW_FILE},           {"nothing", TIMEROW_FILE}};
     CHECK(test, reqtime_kit_start(TIMEROW_PAGE));
     for (size_t index = 0; index < sizeof rows / sizeof rows[0]; index++) {

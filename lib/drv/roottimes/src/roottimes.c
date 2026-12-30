@@ -84,6 +84,12 @@ void root_times_start(const root_crew *crew, bool wanted) {
     times_listen(crew);
 }
 
+static uint64_t next_hour_us(root_times *watch) {
+    static const int64_t HOUR_US = 3600000000;
+    const int64_t now_us = posix_clock_utc_us(watch->times.book.clock);
+    return reqtime_look(&watch->times.book).at_us + (uint64_t)(HOUR_US - (now_us > 0 ? now_us % HOUR_US : 0));
+}
+
 static void live(const root_crew *crew, timelife_kind kind) {
     const ports_kfs_t *data = &crew->memory->data;
     const root_times *watch = &crew->memory->times;
@@ -95,6 +101,12 @@ static void live(const root_crew *crew, timelife_kind kind) {
     memcpy(life.application, watch->version, sizeof life.application);
     if (watch->application.len > 0) timelife_digits(life.application, watch->application);
     reqtime_live(&crew->memory->times.times, &life);
+    crew->memory->times.size_due_us = next_hour_us(&crew->memory->times);
+}
+
+static void size_turn(const root_crew *crew) {
+    root_times *watch = &crew->memory->times;
+    if (watch->serving && reqtime_look(&watch->times.book).at_us >= watch->size_due_us) live(crew, TIMELIFE_SIZE);
 }
 
 void root_times_serving(const root_crew *crew) {
@@ -154,6 +166,7 @@ uint8_t root_times_ran(root_memory *memory) {
 void root_times_turn_end(const root_crew *crew, core_str_t longest) {
     root_times *watch = &crew->memory->times;
     reqtime_turn_end(&watch->times, longest);
+    size_turn(crew);
     if (!crew->memory->low_space && reqtime_flush_due(&watch->times)) flush(crew);
     reqtime_catch_up(&watch->times);
     version_read_on(crew);

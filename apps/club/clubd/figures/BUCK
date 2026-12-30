@@ -1,0 +1,23 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "figures",
+    srcs = [
+        "src/clubd_figures.c",
+        "src/clubd_figures_outside.c",
+        "src/clubd_figures_requests.c",
+        "src/clubd_figures_shares.c",
+        "src/clubd_figures_tables.c",
+    ],
+    headers = ["clubd_figures.h", "src/clubd_figures_internal.h"],
+    deps = ["//lib/base/core:core"],
+    exported_deps = [
+        "//apps/club/clubd/watch:watch",
+        "//apps/club/face/system:system",
+        "//lib/io/reqtime/sums:sums",
+        "//systems/outside/shared/outside_status:outside_status",
+    ],
+    visibility = ["//apps/club/clubd/..."],
+)
+
+c_test(name = "clubd_figures_test", srcs = ["tests/clubd_figures_test.c"], deps = [":figures"])

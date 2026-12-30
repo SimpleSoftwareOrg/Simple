@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
 #include "lib/base/ports/ports.h"
 #include "lib/io/posix_clock/posix_clock.h"
@@ -137,8 +138,8 @@ typedef struct reqtime_follow {
     uint32_t found_taps;
     bool behind;
     bool known;
-    bool failed;
-    uint8_t reserved[1];
+    uint8_t failing;
+    uint8_t unread;
     timerow row;
     timelife life;
     timetap tap;
@@ -195,5 +196,7 @@ __attribute__((warn_unused_result)) bool reqtime_nobody_waits(const reqtime *tim
 void reqtime_live(reqtime *times, timelife *life);
 void reqtime_catch_up(reqtime *times);
 __attribute__((warn_unused_result)) bool reqtime_sums_known(const reqtime *times);
+__attribute__((warn_unused_result)) uint8_t reqtime_days_unread(const reqtime *times);
+__attribute__((warn_unused_result)) bool reqtime_unread_name(const reqtime *times, core_buf_t *name);
 
 #endif

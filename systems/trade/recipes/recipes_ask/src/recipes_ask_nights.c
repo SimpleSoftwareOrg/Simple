@@ -99,6 +99,7 @@ bool recipes_ask_drained(const recipes_ask_run *run, recipes_ask_nights *nights)
             return false;
         }
         nights->found++;
+        nights->full += recipes_sold_full(sold) ? 1u : 0u;
         nights->own = nights->own || run->scratch->tables.own_count > 0u;
     }
     return true;
@@ -108,6 +109,14 @@ static void put_day(rows *builder, int32_t day) {
     char text[DAY_TEXT_BYTES];
     size_t bytes = eutime_day_to_text(day, text, sizeof text);
     rows_text(builder, RECIPES_ASK_KEY_TEXT, (core_str_t){text, bytes});
+}
+
+void recipes_ask_nights_full(rows *builder, const recipes_ask_nights *nights) {
+    if (nights->full == 0u) return;
+    recipes_ask_line(builder, "");
+    rows_unsigned(builder, RECIPES_ASK_KEY_NUMBER, nights->full);
+    rows_literal(builder, nights->full == 1u ? " night" : " nights");
+    rows_literal(builder, " sold 256 products or more; products past the 256th, if any, are missing here.\n");
 }
 
 void recipes_ask_nights_head(rows *builder, const recipes_ask_nights *nights, const char *head) {

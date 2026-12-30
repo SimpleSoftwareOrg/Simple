@@ -22,6 +22,8 @@ uint32_t timesums_border(uint32_t length_class) {
     return (1u << bits) + ((next & 1u) == 0 ? 1u << (bits - 1u) : 0u);
 }
 
+uint8_t timesums_day_bit(int64_t day) { return 1u << ((uint64_t)day % TIMESUMS_DAYS) & UINT8_MAX; }
+
 const timesums_day *timesums_day_of(const timesums *sums, int64_t day) {
     const timesums_day *held = day <= 0 ? NULL : &sums->days[(uint64_t)day % TIMESUMS_DAYS];
     return held != NULL && held->day == day ? held : NULL;
@@ -57,4 +59,21 @@ uint32_t timesums_slow_count(const timesums *sums) {
     uint32_t count = 0;
     for (uint32_t index = 0; index < TIMESUMS_LAST; index++) count += sums->slow >> index & 1u;
     return count;
+}
+
+static const timesums_day *sized_day(const timesums *sums, int64_t day) {
+    const timesums_day *held = timesums_day_of(sums, day);
+    return held == NULL || held->log_bytes == 0 || held->log_bytes > INT64_MAX ? NULL : held;
+}
+
+bool timesums_grown(const timesums *sums, int64_t day, int64_t *bytes) {
+    static const int64_t MICROS = 1000000;
+    static const int64_t DAY_S = 86400;
+    const timesums_day *before = sized_day(sums, day - 1);
+    const timesums_day *after = sized_day(sums, day);
+    if (before == NULL || after == NULL || after->log_bytes < before->log_bytes) return false;
+    const int64_t grown = (int64_t)(after->log_bytes - before->log_bytes);
+    const int64_t between_s = (after->log_us - before->log_us) / MICROS;
+    *bytes = between_s <= DAY_S ? grown : grown / between_s * DAY_S + grown % between_s * DAY_S / between_s;
+    return true;
 }

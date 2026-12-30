@@ -259,6 +259,14 @@ static void pageserve_emoji_stands_anywhere_and_with_all_names(ctest_t *test) {
     CHECK(test, !target.emoji);
 }
 
+static void pageserve_a_look_that_a_page_repeats_by_itself_says_so(ctest_t *test) {
+    CHECK(test, pageserve_target_text("again=1&at=/system&wide=412&line=38"));
+    CHECK(test, pageserve_target_text("at=/system&wide=412&line=38&again=1"));
+    CHECK(test, !pageserve_target_text("again=0&at=/system&wide=412&line=38"));
+    CHECK(test, !pageserve_target_text("again=&at=/system&wide=412&line=38"));
+    CHECK(test, !pageserve_target_text("again=1&again=1&at=/system&wide=412&line=38"));
+}
+
 static void pageserve_emoji_reaches_the_club_and_is_not_kept(ctest_t *test) {
     CHECK(test, pageserve_kit_start());
     CHECK_EQ_U64(test, pageserve_kit_told_look("at=/night/2026-12-26&wide=412&line=38&ground=1&emoji=1"), 200);
@@ -283,6 +291,7 @@ CTEST_SUITE("pageserve_target", {"a_whole_target_reaches_the_club", pageserve_a_
             {"the_engines_own_name_is_passed_over", pageserve_the_engines_own_name_is_passed_over},
             {"was_holds_one_to_eight_numbers", pageserve_was_holds_one_to_eight_numbers},
             {"was_takes_nothing_else", pageserve_was_takes_nothing_else},
+            {"a_look_that_a_page_repeats_by_itself_says_so", pageserve_a_look_that_a_page_repeats_by_itself_says_so},
             {"emoji_is_only_a_single_one", pageserve_emoji_is_only_a_single_one},
             {"emoji_stands_anywhere_and_with_all_names", pageserve_emoji_stands_anywhere_and_with_all_names},
             {"emoji_reaches_the_club_and_is_not_kept", pageserve_emoji_reaches_the_club_and_is_not_kept})
