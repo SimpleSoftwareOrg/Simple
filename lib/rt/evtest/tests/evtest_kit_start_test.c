@@ -18,7 +18,7 @@ static _Alignas(8) unsigned char scratch[REST_SCRATCH_BYTES];
 
 static bool open_with_journal(unsigned char *journal, uint32_t bytes, uint32_t parts) {
     evtest_config config = {.system_name = "tower", .subsystem = rest_subsystem(parts, 0),
-                            .foreign = &tower_foreign_catalog, .module = "rest.greeter", .area = area,
+                            .foreign = &hall_foreign_catalog, .module = "rest.greeter", .area = area,
                             .area_bytes = sizeof area, .scratch = scratch, .scratch_bytes = sizeof scratch};
     evtest_kit_config extra = {.journal = journal, .journal_bytes = bytes, .step_bytes = REST_STEP_BYTES,
                                .inputs = rest_kit_inputs, .input_count = rest_kit_input_count};
