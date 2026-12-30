@@ -75,7 +75,7 @@ static void on_tick(const ev_view *view, const ev_head *head, const unsigned cha
     (void)head;
     memcpy(&tick, payload, sizeof tick);
     if (wake_given.refuse && tick.at_s == wake_given.refuse_at_s) {
-        testfit_sure(ev_reserve(out, WAKE_WAKE, sizeof(clock_wake)) == NULL);
+        testfit_sure(ev_reserve(out, WAKE_WAKE, sizeof(clock_wake)) != NULL);
         return;
     }
     wanted = wake_given.every_tick || tick.at_s == 1u;

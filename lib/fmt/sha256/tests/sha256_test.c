@@ -54,9 +54,9 @@ static void t_one_changed_byte_changes_the_digest(ctest_t *test) {
 static void t_a_digest_that_must_be_made_is_the_same_or_the_program_ends(ctest_t *test) {
     uint8_t digest[SHA256_BYTES];
     sha256_must("abc", 3, digest);
-    CHECK_EQ_MEM(test, digest, abc_digest, sizeof digest);
+    CHECK_EQ_MEM(test, digest, sizeof digest, abc_digest, sizeof abc_digest);
     sha256_must(NULL, 0, digest);
-    CHECK_EQ_MEM(test, digest, empty_digest, sizeof digest);
+    CHECK_EQ_MEM(test, digest, sizeof digest, empty_digest, sizeof empty_digest);
     CHECK_TRAPS(test, sha256_must(NULL, 3, digest));
     CHECK_TRAPS(test, sha256_must("abc", 3, NULL));
 }

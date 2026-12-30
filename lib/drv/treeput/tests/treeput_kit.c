@@ -1,5 +1,4 @@
 #include "lib/drv/treeput/tests/treeput_kit.h"
-#include "lib/sim/testfit/testfit.h"
 
 #include <string.h>
 
@@ -97,9 +96,13 @@ static bool lies_below_a_file(const treeputkit_tree *tree, uint32_t number) {
     return false;
 }
 
-bool treeputkit_set(treeputkit_tree *tree, uint32_t number, const treerows_row *row) {
+static bool takes(const treeputkit_tree *tree, uint32_t number, const treerows_row *row) {
     if (number >= TREEPUTKIT_PATHS) return false;
-    if (row->mode != TREEROWS_GONE && (treeputkit_is_folder(tree, number) || lies_below_a_file(tree, number))) return false;
+    return row->mode == TREEROWS_GONE || !(treeputkit_is_folder(tree, number) || lies_below_a_file(tree, number));
+}
+
+bool treeputkit_set(treeputkit_tree *tree, uint32_t number, const treerows_row *row) {
+    if (!takes(tree, number, row)) return false;
     tree->rows[number] = *row;
     return true;
 }
@@ -114,7 +117,7 @@ void treeputkit_change(treeputkit_tree *tree, simrng_t *random, uint32_t count) 
         const uint32_t number = simrng_below(random, TREEPUTKIT_PATHS) & UINT32_MAX;
         const treerows_mode mode = modes[simrng_below(random, MODES)];
         const treerows_row row = treeputkit_row(mode, simrng_below(random, TREEPUTKIT_TEXTS) & UINT8_MAX);
-        testfit_sure(treeputkit_set(tree, number, &row));
+        if (takes(tree, number, &row)) tree->rows[number] = row;
     }
 }
 

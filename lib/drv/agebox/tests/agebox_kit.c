@@ -162,6 +162,14 @@ void agebox_kit_add_program(const simproc_program *program) {
     testfit_sure(simproc_program_add(&agebox_kit.world, program));
 }
 
+static void add_unless_given(const simproc_program *program) {
+    for (int32_t index = 0; index < agebox_kit.world.program_count; index++) {
+        const simproc_program *given = &agebox_kit.world.programs[index];
+        if (strcmp(given->path, program->path) == 0 && given->word != NULL && strcmp(given->word, program->word) == 0) return;
+    }
+    agebox_kit_add_program(program);
+}
+
 void agebox_kit_add_defaults(void) {
     simproc_program lock_prog;
     simproc_program open_prog;
@@ -169,8 +177,8 @@ void agebox_kit_add_defaults(void) {
     agebox_kit_open_chunk = (simproc_chunk){0, agebox_kit_plain, AGEBOX_KIT_PLAIN_LEN, PPROC_STDOUT};
     lock_prog = (simproc_program){.path = "/sim/age", .word = "-r", .chunks = &agebox_kit_lock_chunk, .chunk_count = 1, .reads_input = true};
     open_prog = (simproc_program){.path = "/sim/age", .word = "-d", .chunks = &agebox_kit_open_chunk, .chunk_count = 1, .reads_input = true};
-    agebox_kit_add_program(&lock_prog);
-    agebox_kit_add_program(&open_prog);
+    add_unless_given(&lock_prog);
+    add_unless_given(&open_prog);
 }
 
 agebox_config agebox_kit_config(void) {

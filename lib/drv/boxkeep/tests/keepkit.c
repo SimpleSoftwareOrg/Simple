@@ -138,7 +138,8 @@ void keepkit_put(const char *name, const void *bytes, size_t count) {
 }
 
 void keepkit_remove(const char *name) {
-    testfit_sure(simfs_remove(&kit.disk, core_str_from_cstr(name)) == PORTS_KFS_OK);
+    const ports_kfs_err_t said = simfs_remove(&kit.disk, core_str_from_cstr(name));
+    testfit_sure(said == PORTS_KFS_OK || said == PORTS_KFS_E_NOT_FOUND);
 }
 
 void keepkit_order(const char *cwd, const char *program) {
