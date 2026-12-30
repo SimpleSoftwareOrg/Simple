@@ -16,7 +16,7 @@ __attribute__((warn_unused_result)) bool core_parse_u64(core_str_t s, uint64_t *
 
 /* Value 0..15 of the hex digit c ('0'-'9', 'a'-'f', 'A'-'F'), or -1 for every other byte value
  * (c is treated as an unsigned byte; 'g', 'G', '/', ':', '@', '`' are all -1). */
-__attribute__((warn_unused_result)) int core_parse_hex_nibble(char c);
+__attribute__((warn_unused_result)) int32_t core_parse_hex_nibble(char c);
 
 /* ASCII lower-casing: 'A'..'Z' map to 'a'..'z'; every other byte (including '@', '[' and bytes
  * >= 0x80) is returned unchanged. */

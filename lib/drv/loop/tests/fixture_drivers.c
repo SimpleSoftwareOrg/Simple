@@ -170,7 +170,8 @@ drv fake_port(fake_driver *driver) {
 
 void fake_script(fake_driver *driver, uint16_t system, uint32_t act, uint64_t value) {
     if (driver->script_count >= FAKE_SCRIPT) return;
-    driver->script[driver->script_count++] = (fake_push){.system = system, .act = act, .value = value};
+    driver->script[driver->script_count] = (fake_push){.system = system, .act = act, .value = value};
+    driver->script_count++;
 }
 
 uint32_t fake_count(const fake_driver *driver, uint16_t system, uint16_t kind) {

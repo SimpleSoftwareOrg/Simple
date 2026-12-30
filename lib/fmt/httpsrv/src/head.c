@@ -73,11 +73,10 @@ static httpsrv_rc_t content_length(hs_parse_t *p, core_str_t v) {
         return HTTPSRV_BAD_REQUEST;
     }
     for (size_t i = 0; i < v.len; i++) {
-        unsigned char symbol = (unsigned char)v.ptr[i];
-        if (!core_ascii_digit(symbol)) {
+        if (!core_ascii_digit((unsigned char)v.ptr[i])) {
             return HTTPSRV_BAD_REQUEST;
         }
-        uint64_t digit = (uint64_t)(symbol - '0');
+        uint64_t digit = (uint64_t)((unsigned char)v.ptr[i] - '0');
         if (n > (UINT64_MAX - digit) / DECIMAL_BASE) {
             return HTTPSRV_BAD_REQUEST;
         }
