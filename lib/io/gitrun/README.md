@@ -31,7 +31,8 @@ Starts git with fixed words and takes back a limited answer. No shell; no word o
 | `GITRUN_REFUSED` | An argument failed validation before git started, or `ready` is false (code 0) |
 
 A git that is not gone 2,000 ms after its end was asked for keeps its handle: the call that waited for it says why it was
-ended, `ready` becomes false, and every later call is `GITRUN_REFUSED` until `gitrun_open` is called again.
+ended, `ready` becomes false, and every later call is `GITRUN_REFUSED` until `gitrun_open` is called again. The tools that use it do not open it again: they end with
+their error, and the next run starts anew.
 
 Limits: 60 s (`GITRUN_TIME_MS`) for each start of git (`gitrun_lay` starts it twice), 4 MiB output (`GITRUN_OUTPUT_BYTES`), 400 bytes of error text (`GITRUN_SAID_BYTES`), message up to 128 KiB (`GITRUN_MESSAGE_BYTES`).
 
