@@ -7,7 +7,7 @@
 
 #include "lib/fmt/sha256/sha256_steps.h"
 
-enum { PDL_DIGEST_BYTES = 32, PDL_REASON_CAP = 160, PDL_FILE_MAX = 16777216, PDL_TURN_BYTES = 131072 };
+enum { PDL_DIGEST_BYTES = 32, PDL_REASON_CAP = 160, PDL_FILE_MAX = 16777216, PDL_TURN_BYTES = 262144 };
 
 typedef enum pdl_result {
     PDL_OK = 0,

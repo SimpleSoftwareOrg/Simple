@@ -44,7 +44,7 @@ Every system gets a version record with the digest of the file, so the event fil
 
 After an exchange, or a refusal, the room of the one that left goes back to the kernel (`host->pages`, `host->page_rooms`) and `lib/io/posix_own` looks through all memory of the program for an
 address inside its file. Only when there is none the file is closed. Otherwise it stays loaded, one line says where the address was, and further orders are refused until a later search
-finds nothing or the program starts again. The search is made about a second after the exchange, in one piece. No order is read in the same turn, so requests are answered between the search and the next load. The digest of the next file is computed 128 KiB in a turn.
+finds nothing or the program starts again. The search is made about a second after the exchange, in one piece. No order is read in the same turn, so requests are answered between the search and the next load. The digest of the next file is computed 256 KiB in a turn.
 
 ## Who may order
 
