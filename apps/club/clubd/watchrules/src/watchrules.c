@@ -109,9 +109,10 @@ static bool table_known(const watchrules_figures *figures, core_str_t name) {
 }
 
 static bool room_gone(const watchbook_state *book, const watchrules_figures *figures, watchrules_change *change) {
-    const watchbook_row *row;
     if (figures->table_count == 0) return false;
-    for (uint32_t place = 0; (row = watchbook_open_at(book, place)) != NULL; place++) {
+    for (uint32_t place = 0; place < book->open_count; place++) {
+        const watchbook_row *row = watchbook_open_at(book, place);
+        if (row == NULL) return false;
         if (row->rule != NOTIFY_WATCH_ROOM || table_known(figures, watchbook_subject(row))) continue;
         *change = (watchrules_change){.rule = NOTIFY_WATCH_ROOM, .over = true, .limit = WATCHRULES_ROOM_OVER_PERCENT, .subject = watchbook_subject(row)};
         return true;
