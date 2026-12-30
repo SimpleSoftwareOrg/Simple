@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+#include "lib/base/core/units.h"
+
 static bool is_facebook_op(uint16_t operation) {
     return operation == CHANNELS_OP_SEND || operation == CHANNELS_OP_EDIT || operation == CHANNELS_OP_DELETE ||
            operation == CHANNELS_OP_CHECK;
@@ -254,7 +256,7 @@ static void fill_check_expect(const ev_view *evview, const facebook_book_entry *
     size_t copy_len;
     if (entry->operation != CHANNELS_OP_CHECK || input->prefix_bytes != 0) return;
     if (!posting_content_lookup(facebook_read_content(evview), entry->pub_id, &scratch->view_room)) return;
-    if (from_utc > 0) input->call_start_us = from_utc * 1000000;
+    if (from_utc > 0) input->call_start_us = from_utc * CORE_MICROS_PER_SECOND;
     input->look = (chan_whose_look){.content = facebook_read_content(evview), .pub_id = entry->pub_id};
     input->by_name = scratch->view_room.has_remote_id != 0;
     copy_len = scratch->view_room.text.len;

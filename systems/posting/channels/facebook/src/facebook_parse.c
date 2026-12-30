@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+#include "lib/fmt/httpdef/httpdef.h"
+
 static uint32_t clamp_wait(uint32_t retry_after_s, bool use_rate_default) {
     uint32_t wait_s = retry_after_s;
     if (use_rate_default && wait_s < FACEBOOK_RATE_DEFAULT_WAIT_S) wait_s = FACEBOOK_RATE_DEFAULT_WAIT_S;
@@ -140,7 +142,7 @@ static void parse_4xx(const facebook_parse_input *input, facebook_parse_work *wo
     facebook_error_info info;
     reply->done_arg.flags = CHANNELS_DONE_FLAG_EXCHANGED;
     reply->result.exchanged = 1u;
-    if (input->http_status == 429u) {
+    if (input->http_status == HTTP_STATUS_TOO_MANY_REQUESTS) {
         mark_check_unsure(input, reply);
         finish_result(input, OUTCALL_OUTCOME_LIMITED, clamp_wait(input->retry_after_s, true), reply);
         return;
@@ -190,9 +192,9 @@ static void parse_2xx(const facebook_parse_input *input, facebook_parse_work *wo
 
 static void parse_http_status(const facebook_parse_input *input, facebook_parse_work *work,
                               facebook_parse_output *reply) {
-    if (input->http_status >= 200u && input->http_status <= 299u) { parse_2xx(input, work, reply); return; }
-    if (input->http_status >= 400u && input->http_status <= 499u) { parse_4xx(input, work, reply); return; }
-    if (input->http_status >= 500u && input->http_status <= 599u) { parse_5xx(input, work, reply); return; }
+    if (input->http_status >= HTTP_STATUS_FINAL_FIRST && input->http_status < HTTP_STATUS_MULTIPLE_CHOICES) { parse_2xx(input, work, reply); return; }
+    if (input->http_status >= HTTP_STATUS_BAD_REQUEST && input->http_status < HTTP_STATUS_SERVER_ERROR_FIRST) { parse_4xx(input, work, reply); return; }
+    if (input->http_status >= HTTP_STATUS_SERVER_ERROR_FIRST && input->http_status <= HTTP_STATUS_LAST) { parse_5xx(input, work, reply); return; }
     reply->done_arg.flags = CHANNELS_DONE_FLAG_EXCHANGED;
     reply->result.exchanged = 1u;
     mark_check_unsure(input, reply);

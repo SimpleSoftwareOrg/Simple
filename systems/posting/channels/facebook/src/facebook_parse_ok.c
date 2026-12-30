@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+#include "lib/base/core/units.h"
+
 typedef struct send_fields {
     bool seen_id;
     bool seen_post_id;
@@ -175,7 +177,7 @@ static bool text_expected(const facebook_parse_input *input) {
 }
 
 static bool row_text_matches(const facebook_parse_input *input, const check_row *row) {
-    if (row->created_utc < input->call_start_us / 1000000 || row->msg_len < input->prefix_bytes) return false;
+    if (row->created_utc < input->call_start_us / CORE_MICROS_PER_SECOND || row->msg_len < input->prefix_bytes) return false;
     return memcmp(row->msg_prefix, input->prefix, input->prefix_bytes) == 0;
 }
 
