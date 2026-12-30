@@ -32,7 +32,7 @@ static bool make_folder(const starterkit *kit, const char *name) {
     char path[STARTER_PATH];
     bool good;
     (void)snprintf(path, sizeof path, "%s/%s", kit->folder, name);
-    good = posix_fs_open(&made, &posix_fs_sys_libc, NULL, path, 0700) == PORTS_KFS_OK;
+    good = posix_fs_open(&made, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){path, 0700}) == PORTS_KFS_OK;
     if (good) posix_fs_close(&made);
     return good;
 }
@@ -105,7 +105,7 @@ bool starterkit_put(const starterkit *kit, const char *shelf, const char *script
     if (!sha256_of(script, strlen(script), digest->bytes)) return false;
     starter_hex_put(&into, digest);
     (void)snprintf(path, sizeof path, "%s/%s", kit->folder, shelf);
-    if (posix_fs_open(&files, &posix_fs_sys_libc, NULL, path, 0700) != PORTS_KFS_OK) return false;
+    if (posix_fs_open(&files, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){path, 0700}) != PORTS_KFS_OK) return false;
     port = posix_fs_port(&files);
     good = port.ops->replace(port.ctx, core_buf_str(&into), script, strlen(script), 0700) == PORTS_KFS_OK;
     posix_fs_close(&files);

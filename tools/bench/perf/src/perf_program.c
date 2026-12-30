@@ -71,7 +71,7 @@ static perf_exit drive_real(char **arguments, core_buf_t *out) {
         return say(out, "cannot read the case ", arguments[2], PERF_EXIT_USAGE);
     }
     real_counts = (perf_counts){0, 0, 0};
-    if (posix_fs_open(&directory, perf_sys_counting(), &real_counts, arguments[3], PERF_DIRECTORY_MODE) != PORTS_KFS_OK) {
+    if (posix_fs_open(&directory, perf_sys_counting(), &real_counts, (posix_fs_dir_t){arguments[3], PERF_DIRECTORY_MODE}) != PORTS_KFS_OK) {
         return say(out, "cannot open the directory ", arguments[3], PERF_EXIT_USAGE);
     }
     code = drive(posix_fs_port(&directory), (perf_probe){&real_counts, perf_sys_read}, out);

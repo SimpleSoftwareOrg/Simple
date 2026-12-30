@@ -35,8 +35,9 @@ static const int KINDS[STEPS] = {K_SOCKET, K_REUSE, K_BIND, K_LISTEN, K_GSN};
 
 /* ---- init ---------------------------------------------------------------------------------------------- */
 
-/* A copy of the kit table with function number `i` (0..10) set to NULL. */
-static plis_sys_t table_without(int i) {
+enum { SETUP_OPS_COUNT = 6, TOTAL_OPS_COUNT = 11 };
+
+static plis_sys_t setup_table_without(int i) {
     plis_sys_t s = posix_listen_k_sys;
     switch (i) {
     case 0: s.socket = NULL; break;
@@ -44,7 +45,14 @@ static plis_sys_t table_without(int i) {
     case 2: s.bind = NULL; break;
     case 3: s.listen = NULL; break;
     case 4: s.getsockname = NULL; break;
-    case 5: s.accept = NULL; break;
+    default: s.accept = NULL; break;
+    }
+    return s;
+}
+
+static plis_sys_t io_table_without(int i) {
+    plis_sys_t s = posix_listen_k_sys;
+    switch (i) {
     case 6: s.recv = NULL; break;
     case 7: s.send = NULL; break;
     case 8: s.close = NULL; break;
@@ -52,6 +60,18 @@ static plis_sys_t table_without(int i) {
     default: s.wait_fd = NULL; break;
     }
     return s;
+}
+
+static plis_sys_t table_without(int i) {
+    return i < SETUP_OPS_COUNT ? setup_table_without(i) : io_table_without(i);
+}
+
+static void check_incomplete_tables(ctest_t *t, plis_t *p, const plis_t *before) {
+    for (int i = 0; i < TOTAL_OPS_COUNT; i++) {
+        plis_sys_t bad = table_without(i);
+        CHECK(t, !plis_init(p, &bad, &k_token));
+        CHECK_EQ_MEM(t, p, sizeof *p, before, sizeof *before);
+    }
 }
 
 static void t_init_rules(ctest_t *t) {
@@ -63,13 +83,9 @@ static void t_init_rules(ctest_t *t) {
     before = p;
     CHECK(t, !plis_init(&p, NULL, &k_token));
     CHECK_EQ_MEM(t, &p, sizeof p, &before, sizeof before);
-    for (int i = 0; i < 11; i++) {
-        plis_sys_t bad = table_without(i);
-        CHECK(t, !plis_init(&p, &bad, &k_token));
-        CHECK_EQ_MEM(t, &p, sizeof p, &before, sizeof before);
-    }
+    check_incomplete_tables(t, &p, &before);
     KIT_NOSEQ(t);
-    CHECK(t, plis_init(&p, &posix_listen_k_sys, &k_token)); /* control: the full table is accepted, ctx may be anything */
+    CHECK(t, plis_init(&p, &posix_listen_k_sys, &k_token));
     CHECK(t, !plis_is_listening(&p));
     for (uint32_t c = 0; c <= PLIS_MAX_CONN; c++) {
         CHECK(t, !plis_conn_open(&p, c));
@@ -77,6 +93,22 @@ static void t_init_rules(ctest_t *t) {
     CHECK(t, plis_init(&p, &posix_listen_k_sys, NULL));
     KIT_NOSEQ(t);
     CHECK(t, sizeof(plis_t) <= 136u);
+}
+
+static void check_libc_setup_ops(ctest_t *t) {
+    CHECK(t, plis_sys_libc.socket != NULL);
+    CHECK(t, plis_sys_libc.reuse_addr != NULL);
+    CHECK(t, plis_sys_libc.bind != NULL);
+    CHECK(t, plis_sys_libc.listen != NULL);
+    CHECK(t, plis_sys_libc.getsockname != NULL);
+}
+
+static void check_libc_io_ops(ctest_t *t) {
+    CHECK(t, plis_sys_libc.accept != NULL);
+    CHECK(t, plis_sys_libc.recv != NULL);
+    CHECK(t, plis_sys_libc.send != NULL);
+    CHECK(t, plis_sys_libc.close != NULL);
+    CHECK(t, plis_sys_libc.wait_readable != NULL);
 }
 
 static void t_accessors_and_real_init(ctest_t *t) {
@@ -87,9 +119,8 @@ static void t_accessors_and_real_init(ctest_t *t) {
     CHECK(t, plis_init_real(&p));
     CHECK(t, !plis_is_listening(&p));
     CHECK(t, !plis_conn_open(&p, 0));
-    CHECK(t, plis_sys_libc.socket && plis_sys_libc.reuse_addr && plis_sys_libc.bind && plis_sys_libc.listen &&
-                 plis_sys_libc.getsockname && plis_sys_libc.accept && plis_sys_libc.recv && plis_sys_libc.send &&
-                 plis_sys_libc.close && plis_sys_libc.wait_readable);
+    check_libc_setup_ops(t);
+    check_libc_io_ops(t);
 }
 
 /* ---- listen -------------------------------------------------------------------------------------------- */
@@ -132,34 +163,38 @@ static void t_listen_reads_the_port_back(ctest_t *t) {
     }
 }
 
+static void check_listen_step_failure(ctest_t *t, int step, int64_t err) {
+    plis_t p;
+    start(t, &p);
+    int64_t v = -err;
+    posix_listen_kit_set(script_of(step), &v, 1);
+    uint16_t port = 0;
+    CHECK_EQ_I64(t, plis_listen(&p, &port), PLIS_NET);
+    CHECK_EQ_U64(t, port, 0);
+    CHECK(t, !plis_is_listening(&p));
+    size_t want = (size_t)step + 1u + (step == STEP_SOCKET ? 0u : 1u);
+    CHECK_EQ_U64(t, K.nev, want);
+    for (int k = 0; k <= step; k++) {
+        CHECK_EQ_I64(t, K.ev[k].kind, KINDS[k]);
+    }
+    CHECK_EQ_U64(t, posix_listen_kit_count(K_CLOSE), step == STEP_SOCKET ? 0u : 1u);
+    if (step == STEP_SOCKET) {
+        CHECK(t, posix_listen_kit_matches(KINDS, 1u));
+    } else {
+        CHECK_EQ_I64(t, K.ev[step + 1].kind, K_CLOSE);
+        CHECK_EQ_I64(t, K.ev[step + 1].a, K_LFD);
+    }
+    posix_listen_kit_reset();
+    CHECK_EQ_I64(t, plis_listen(&p, &port), PLIS_OK);
+    CHECK_EQ_U64(t, port, K_PORT);
+    CHECK(t, plis_is_listening(&p));
+}
+
 static void t_listen_failure_at_each_step_closes_once(ctest_t *t) {
     static const int64_t errs[] = {EACCES, EADDRINUSE, EAGAIN, EINTR};
     for (int step = 0; step < STEPS; step++) {
         for (size_t e = 0; e < sizeof errs / sizeof errs[0]; e++) {
-            plis_t p;
-            start(t, &p);
-            int64_t v = -errs[e];
-            posix_listen_kit_set(script_of(step), &v, 1);
-            uint16_t port = 0;
-            CHECK_EQ_I64(t, plis_listen(&p, &port), PLIS_NET);
-            CHECK_EQ_U64(t, port, 0);
-            CHECK(t, !plis_is_listening(&p));
-            size_t want = (size_t)step + 1u + (step == STEP_SOCKET ? 0u : 1u);
-            CHECK_EQ_U64(t, K.nev, want);
-            for (int k = 0; k <= step; k++) {
-                CHECK_EQ_I64(t, K.ev[k].kind, KINDS[k]);
-            }
-            CHECK_EQ_U64(t, posix_listen_kit_count(K_CLOSE), step == STEP_SOCKET ? 0u : 1u);
-            if (step == STEP_SOCKET) {
-                CHECK(t, posix_listen_kit_matches(KINDS, 1u));
-            } else {
-                CHECK_EQ_I64(t, K.ev[step + 1].kind, K_CLOSE);
-                CHECK_EQ_I64(t, K.ev[step + 1].a, K_LFD);
-            }
-            posix_listen_kit_reset(); /* control: the same object listens once the seam works */
-            CHECK_EQ_I64(t, plis_listen(&p, &port), PLIS_OK);
-            CHECK_EQ_U64(t, port, K_PORT);
-            CHECK(t, plis_is_listening(&p));
+            check_listen_step_failure(t, step, errs[e]);
         }
     }
 }

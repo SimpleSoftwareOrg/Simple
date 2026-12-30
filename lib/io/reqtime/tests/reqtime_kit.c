@@ -62,7 +62,7 @@ static bool folder_ready(void) {
     if (len < 0 || len >= KIT_PATH_BYTES || mkdtemp(kit_path) == NULL) return false;
     kit_system = posix_fs_sys_libc;
     kit_system.write = write_or_full;
-    return posix_fs_open(&reqtime_kit_folder, &kit_system, NULL, kit_path, KIT_FOLDER_MODE) == PORTS_KFS_OK;
+    return posix_fs_open(&reqtime_kit_folder, &kit_system, NULL, (posix_fs_dir_t){kit_path, KIT_FOLDER_MODE}) == PORTS_KFS_OK;
 }
 
 bool reqtime_kit_start(timerow_kind kind) {

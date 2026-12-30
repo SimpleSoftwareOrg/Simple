@@ -89,7 +89,7 @@ static bool open_directory(const char *path, core_str_t *name) {
     lakeprint_reading.openat = open_for_reading;
     lakeprint_reading.renameat = refuse_rename;
     lakeprint_reading.unlinkat = refuse_unlink;
-    return posix_fs_open(&lakeprint_files, &lakeprint_reading, NULL, lakeprint_directory, LAKEPRINT_DIRECTORY_MODE) ==
+    return posix_fs_open(&lakeprint_files, &lakeprint_reading, NULL, (posix_fs_dir_t){lakeprint_directory, LAKEPRINT_DIRECTORY_MODE}) ==
            PORTS_KFS_OK;
 }
 

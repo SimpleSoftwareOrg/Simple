@@ -1,48 +1,8 @@
 1	13	cyclomatic-complexity	//lib/base/core:buf_test	lib/base/core/tests/buf_test.c	t_put_u64_capacity_boundaries	{"limit":10}
 1	14	cyclomatic-complexity	//lib/base/core:str_test	lib/base/core/tests/str_test.c	t_eq_unequal_cases	{"limit":10}
 1	12	cyclomatic-complexity	//lib/base/core:str_test	lib/base/core/tests/str_test.c	t_starts_with	{"limit":10}
-1	18	cyclomatic-complexity	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_mutex_cond_lifecycle	{"limit":10}
-1	11	cyclomatic-complexity	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_priority_asks_never_lower	{"limit":10}
-1	11	cyclomatic-complexity	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_thread_runs_fn_and_handle_rules	{"limit":10}
-1	16	cyclomatic-complexity	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_threads_ping_pong_and_timed_wait	{"limit":10}
-1	13	cyclomatic-complexity	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_cond_init_error_at_each_seam_call	{"limit":10}
-1	17	cyclomatic-complexity	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_cond_signal_broadcast_destroy	{"limit":10}
-1	19	cyclomatic-complexity	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_mutex_init_error_at_each_seam_call	{"limit":10}
-1	11	cyclomatic-complexity	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_mutex_init_with_inheritance_sequence	{"limit":10}
-1	18	cyclomatic-complexity	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_mutex_lock_unlock_destroy_map_errors	{"limit":10}
-1	27	cyclomatic-complexity	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_port_over_validates_and_shares_ops	{"limit":10}
-1	51	cyclomatic-complexity	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_real_table_is_complete_and_stable	{"limit":10}
-1	16	cyclomatic-complexity	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_thread_start_error_at_each_seam_call	{"limit":10}
-1	18	cyclomatic-complexity	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_thread_start_seam_calls_and_stack_geometry	{"limit":10}
-1	11	cyclomatic-complexity	//lib/io/posix_fs:kfs_args_test	lib/io/posix_fs/tests/kit.c	begin	{"limit":10}
-1	12	cyclomatic-complexity	//lib/io/posix_fs:kfs_args_test	lib/io/posix_fs/tests/kit.c	k_write	{"limit":10}
-1	11	cyclomatic-complexity	//lib/io/posix_fs:kfs_args_test	lib/io/posix_fs/tests/kit_view.c	kf_pread	{"limit":10}
-1	17	cyclomatic-complexity	//lib/io/posix_fs:kfs_at_fake_test	lib/io/posix_fs/tests/kfs_at_fake_test.c	t_a_fault_at_every_seam_call	{"limit":10}
-1	11	cyclomatic-complexity	//lib/io/posix_fs:kfs_real_test	lib/io/posix_fs/tests/kfs_real_test.c	t_real_scan_yields_every_entry_once	{"limit":10}
-1	18	cyclomatic-complexity	//lib/io/posix_fs:kfs_real_test	lib/io/posix_fs/tests/kfs_real_test.c	t_real_table_is_complete	{"limit":10}
-1	14	cyclomatic-complexity	//lib/io/posix_fs:kfs_sweep_test	lib/io/posix_fs/tests/kfs_sweep_test.c	chk_append	{"limit":10}
-1	13	cyclomatic-complexity	//lib/io/posix_fs:kfs_sweep_test	lib/io/posix_fs/tests/kfs_sweep_test.c	chk_replace	{"limit":10}
-1	11	cyclomatic-complexity	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/ops_at.c	posix_fs_op_read_at	{"limit":10}
-1	14	cyclomatic-complexity	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/posix_fs.c	op_list	{"limit":10}
-1	11	cyclomatic-complexity	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/posix_fs.c	op_read_all	{"limit":10}
-1	12	cyclomatic-complexity	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/replace.c	posix_fs_op_replace	{"limit":10}
-1	17	cyclomatic-complexity	//lib/io/posix_listen:listen_test	lib/io/posix_listen/tests/listen_test.c	t_accessors_and_real_init	{"limit":10}
-1	11	cyclomatic-complexity	//lib/io/posix_listen:listen_test	lib/io/posix_listen/tests/listen_test.c	t_init_rules	{"limit":10}
-1	11	cyclomatic-complexity	//lib/io/posix_listen:listen_test	lib/io/posix_listen/tests/listen_test.c	table_without	{"limit":10}
-1	11	cyclomatic-complexity	//lib/io/posix_listen:posix_listen	lib/io/posix_listen/src/listen.c	seam_complete	{"limit":10}
-1	11	cyclomatic-complexity	//lib/io/posix_listen:real_test	lib/io/posix_listen/tests/real_test.c	t_real_close_closes_everything_and_relistens	{"limit":10}
-1	11	cyclomatic-complexity	//lib/io/posix_listen:real_test	lib/io/posix_listen/tests/real_test.c	t_real_request_reply_round_trip	{"limit":10}
-1	21	cyclomatic-complexity	//lib/io/posix_listen:real_test	lib/io/posix_listen/tests/real_test.c	t_real_table_primitives	{"limit":10}
-1	11	cyclomatic-complexity	//lib/io/posix_net:connect_test	lib/io/posix_net/tests/connect_test.c	t_init_validates_and_makes_no_seam_call	{"limit":10}
-1	14	cyclomatic-complexity	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	pnet_connect	{"limit":10}
-1	12	cyclomatic-complexity	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	pnet_init	{"limit":10}
-1	12	cyclomatic-complexity	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	pnet_recv	{"limit":10}
-1	12	cyclomatic-complexity	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	pnet_send	{"limit":10}
-1	26	cyclomatic-complexity	//lib/io/posix_net:real_test	lib/io/posix_net/tests/real_test.c	t_real_table_primitives	{"limit":10}
 1	12	cyclomatic-complexity	//lib/io/tls_stream:alert_test	lib/io/tls_stream/tests/kit_net.c	t_wait	{"limit":10}
 1	14	cyclomatic-complexity	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c	config_ok	{"limit":10}
-1	1025	file-length	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c		{"limit":500}
-1	623	file-length	//lib/io/posix_clock:clock_test	lib/io/posix_clock/tests/clock_test.c		{"limit":500}
 1	25	function-length	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_rig.c	config_in	{"limit":20}
 1	22	function-length	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_walk.c	keep_record	{"limit":20}
 1	33	function-length	//lib/base/core:buf_test	lib/base/core/tests/buf_test.c	t_put_u64_capacity_boundaries	{"limit":30}
@@ -60,50 +20,6 @@
 1	21	function-length	//lib/drv/socket:socket_kit	lib/drv/socket/tests/fixture_host.c	kit_restore	{"limit":20}
 1	21	function-length	//lib/edge/access:kit	lib/edge/access/tests/edgekit_read.c	read_received	{"limit":20}
 1	22	function-length	//lib/fmt/hmac:hmac	lib/fmt/hmac/src/hmac.c	hmac_sha256	{"limit":20}
-1	23	function-length	//lib/io/osal:osal	lib/io/osal/src/osal.c	map_g	{"limit":20}
-1	22	function-length	//lib/io/osal:osal	lib/io/osal/src/osal.c	op_cond_init	{"limit":20}
-1	23	function-length	//lib/io/osal:osal	lib/io/osal/src/osal.c	op_mutex_init	{"limit":20}
-1	25	function-length	//lib/io/osal:osal	lib/io/osal/src/osal.c	op_thread_start	{"limit":20}
-1	22	function-length	//lib/io/osal:osal	lib/io/osal/src/sys.c	s_stack_prefault	{"limit":20}
-1	31	function-length	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_mutex_cond_lifecycle	{"limit":30}
-1	38	function-length	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_priority_asks_never_lower	{"limit":30}
-1	41	function-length	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_threads_ping_pong_and_timed_wait	{"limit":30}
-1	34	function-length	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_cond_signal_broadcast_destroy	{"limit":30}
-1	39	function-length	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_mutex_init_error_at_each_seam_call	{"limit":30}
-1	34	function-length	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_mutex_lock_unlock_destroy_map_errors	{"limit":30}
-1	36	function-length	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_port_over_validates_and_shares_ops	{"limit":30}
-1	33	function-length	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_thread_start_checks_arguments_and_stack_size	{"limit":30}
-1	45	function-length	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_thread_start_error_at_each_seam_call	{"limit":30}
-1	31	function-length	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_thread_start_seam_calls_and_stack_geometry	{"limit":30}
-1	31	function-length	//lib/io/posix_clock:posix_clock	lib/io/posix_clock/src/clock.c	wall_now	{"limit":20}
-1	35	function-length	//lib/io/posix_fs:kfs_args_test	lib/io/posix_fs/tests/kit.c	k_write	{"limit":30}
-1	33	function-length	//lib/io/posix_fs:kfs_at_fake_test	lib/io/posix_fs/tests/kfs_at_fake_test.c	t_read_at_errno_mapping_and_not_found	{"limit":30}
-1	31	function-length	//lib/io/posix_fs:kfs_at_real_test	lib/io/posix_fs/tests/kfs_at_real_test.c	t_real_read_at_errors_leave_outputs	{"limit":30}
-1	33	function-length	//lib/io/posix_fs:kfs_real_test	lib/io/posix_fs/tests/kfs_real_test.c	t_real_replace_append_read_list_remove	{"limit":30}
-1	31	function-length	//lib/io/posix_fs:kfs_real_test	lib/io/posix_fs/tests/kfs_real_test.c	t_real_scan_yields_every_entry_once	{"limit":30}
-1	34	function-length	//lib/io/posix_fs:kfs_real_test	lib/io/posix_fs/tests/kfs_real_test.c	t_real_seam_calls_and_negative_errno	{"limit":30}
-1	30	function-length	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/ops_at.c	posix_fs_op_read_at	{"limit":20}
-1	25	function-length	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/ops_at.c	posix_fs_op_truncate	{"limit":20}
-1	22	function-length	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/posix_fs.c	list_scan	{"limit":20}
-1	27	function-length	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/posix_fs.c	op_list	{"limit":20}
-1	32	function-length	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/posix_fs.c	op_read_all	{"limit":20}
-1	23	function-length	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/posix_fs.c	posix_fs_open	{"limit":20}
-1	31	function-length	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/replace.c	posix_fs_op_replace	{"limit":20}
-1	31	function-length	//lib/io/posix_listen:listen_test	lib/io/posix_listen/tests/listen_test.c	t_listen_failure_at_each_step_closes_once	{"limit":30}
-1	21	function-length	//lib/io/posix_listen:posix_listen	lib/io/posix_listen/src/sys.c	s_wait	{"limit":20}
-1	33	function-length	//lib/io/posix_listen:real_test	lib/io/posix_listen/tests/real_test.c	t_real_close_closes_everything_and_relistens	{"limit":30}
-1	36	function-length	//lib/io/posix_listen:real_test	lib/io/posix_listen/tests/real_test.c	t_real_four_connections_then_a_full_table	{"limit":30}
-1	35	function-length	//lib/io/posix_listen:real_test	lib/io/posix_listen/tests/real_test.c	t_real_request_reply_round_trip	{"limit":30}
-1	58	function-length	//lib/io/posix_listen:real_test	lib/io/posix_listen/tests/real_test.c	t_real_table_primitives	{"limit":30}
-1	30	function-length	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	pnet_connect	{"limit":20}
-1	28	function-length	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	pnet_drain	{"limit":20}
-1	29	function-length	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	pnet_recv	{"limit":20}
-1	31	function-length	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	pnet_send	{"limit":20}
-1	22	function-length	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	wait_fd	{"limit":20}
-1	33	function-length	//lib/io/posix_net:real_test	lib/io/posix_net/tests/real_test.c	t_real_connect_send_recv_round_trip_v4	{"limit":30}
-1	43	function-length	//lib/io/posix_net:real_test	lib/io/posix_net/tests/real_test.c	t_real_table_primitives	{"limit":30}
-1	27	function-length	//lib/io/posix_rand:posix_rand	lib/io/posix_rand/src/rand.c	fill_loop	{"limit":20}
-1	21	function-length	//lib/io/rs256:rs256	lib/io/rs256/src/rs256.c	rs256_verify	{"limit":20}
 1	35	function-length	//lib/io/tls_stream:alert_test	lib/io/tls_stream/tests/kit_net.c	t_wait	{"limit":30}
 1	32	function-length	//lib/io/tls_stream:eof_test	lib/io/tls_stream/tests/eof_test.c	truncated_handshake	{"limit":30}
 1	41	function-length	//lib/io/tls_stream:heap_test	lib/io/tls_stream/tests/heap_test.c	t_neighbouring_free_blocks_merge_and_an_exact_fit_is_reused	{"limit":30}
@@ -346,11 +262,9 @@
 1	0	identifier-collision	//systems/outside/viva/viva_parse:viva_parse	systems/outside/viva/viva_parse/src/viva_parse_glue.c	viva_parse_emit_bank_wallet_put_txn	{"clashes":"viva_parse_emit_bank_wallet_put_balance"}
 1	0	indirect-cycle-possible	//lib/io/osal:osal	lib/io/osal/src/sys.c	s_thread_create	{"caller":"s_thread_create","caller_file":"lib/io/osal/src/sys.c","path":["s_thread_create"],"sites":["lib/io/osal/src/sys.c callback:pthread_create"]}
 1	165	line-length	//lib/fmt/hmac:hmac	gate/third_party/mbedtls/gate_mbedtls_config.h		{"limit":160}
-1	189	line-length	//lib/io/posix_fs:kfs_at_real_test	lib/io/posix_fs/tests/kfs_at_real_test.c		{"limit":160}
 1	165	line-length	//lib/io/rs256:rs256	gate/third_party/mbedtls/gate_mbedtls_config.h		{"limit":160}
 1	165	line-length	//lib/rt/evcat:evcat	gate/third_party/mbedtls/gate_mbedtls_config.h		{"limit":160}
 1	165	line-length	//lib/view/declare:declare	gate/third_party/mbedtls/gate_mbedtls_config.h		{"limit":160}
-1	5	nesting-depth	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_mutex_init_error_at_each_seam_call	{"limit":3}
 1	6	parameter-count	//lib/base/core:buf_truncate_test	lib/base/core/tests/buf_truncate_test.c	start	{"limit":4}
 1	6	parameter-count	//lib/base/ports:ports_compile_test	lib/base/ports/tests/ports_compile_test.c	k_list	{"limit":4}
 1	5	parameter-count	//lib/base/ports:ports_compile_test	lib/base/ports/tests/ports_compile_test.c	k_read	{"limit":4}
@@ -360,48 +274,11 @@
 1	5	parameter-count	//lib/fmt/hmac:hmac	lib/fmt/hmac/src/hmac.c	hmac_sha256	{"limit":4}
 1	6	parameter-count	//lib/fmt/hmac:hmac	lib/fmt/hmac/src/hmac.c	hmac_sha256_verify	{"limit":4}
 1	5	parameter-count	//lib/fmt/hmac:hmac	lib/fmt/hmac/src/hmac.c	sha256_cat	{"limit":4}
-1	5	parameter-count	//lib/io/httpsx:deadline_test	lib/io/httpsx/tests/kit_net.c	net_resolve	{"limit":4}
-1	6	parameter-count	//lib/io/httpsx:httpsx	lib/io/httpsx/src/httpsx.c	httpsx_exchange	{"limit":4}
-1	5	parameter-count	//lib/io/osal:osal	lib/io/osal/src/osal.c	create_on	{"limit":4}
 1	6	parameter-count	//lib/io/osal:osal	lib/io/osal/src/osal.c	op_thread_start	{"limit":4}
-1	5	parameter-count	//lib/io/osal:osal	lib/io/osal/src/sys.c	s_cond_timedwait	{"limit":4}
-1	5	parameter-count	//lib/io/osal:osal	lib/io/osal/src/sys.c	s_thread_create	{"limit":4}
-1	5	parameter-count	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	f_cond_timed	{"limit":4}
-1	5	parameter-count	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	f_create	{"limit":4}
-1	5	parameter-count	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	rec	{"limit":4}
-1	5	parameter-count	//lib/io/posix_fs:kfs_args_test	lib/io/posix_fs/tests/kit.c	open_new	{"limit":4}
-1	5	parameter-count	//lib/io/posix_fs:kfs_args_test	lib/io/posix_fs/tests/kit_view.c	kf_pread	{"limit":4}
-1	5	parameter-count	//lib/io/posix_fs:kfs_at_real_test	lib/io/posix_fs/tests/kfs_at_real_test.c	window	{"limit":4}
-1	5	parameter-count	//lib/io/posix_fs:kfs_at_real_test	lib/io/posix_fs/tests/realdir.c	kit_dir_read	{"limit":4}
-1	6	parameter-count	//lib/io/posix_fs:kfs_open_test	lib/io/posix_fs/tests/kfs_open_test.c	open_fault	{"limit":4}
-1	5	parameter-count	//lib/io/posix_fs:kfs_sweep_test	lib/io/posix_fs/tests/kfs_sweep_test.c	chk_append	{"limit":4}
-1	6	parameter-count	//lib/io/posix_fs:kfs_sweep_test	lib/io/posix_fs/tests/kfs_sweep_test.c	chk_replace	{"limit":4}
-1	5	parameter-count	//lib/io/posix_fs:kfs_sweep_test	lib/io/posix_fs/tests/sweep.c	run_one	{"limit":4}
-1	5	parameter-count	//lib/io/posix_fs:kfs_sweep_test	lib/io/posix_fs/tests/sweep.c	verify	{"limit":4}
 1	6	parameter-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/ops_at.c	posix_fs_op_read_at	{"limit":4}
-1	5	parameter-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/ops_at.c	posix_fs_sys_pread	{"limit":4}
-1	5	parameter-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/ops_at.c	pread_fill	{"limit":4}
-1	7	parameter-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/posix_fs.c	append_fill	{"limit":4}
-1	5	parameter-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/posix_fs.c	list_insert	{"limit":4}
-1	6	parameter-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/posix_fs.c	list_scan	{"limit":4}
 1	6	parameter-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/posix_fs.c	op_list	{"limit":4}
 1	5	parameter-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/posix_fs.c	op_read_all	{"limit":4}
-1	5	parameter-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/posix_fs.c	posix_fs_open	{"limit":4}
 1	5	parameter-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/replace.c	posix_fs_op_replace	{"limit":4}
-1	5	parameter-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/replace.c	posix_fs_write_all	{"limit":4}
-1	5	parameter-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/replace.c	replace_fill	{"limit":4}
-1	5	parameter-count	//lib/io/posix_listen:fixed_test	lib/io/posix_listen/tests/fixed_test.c	recv_wait	{"limit":4}
-1	5	parameter-count	//lib/io/posix_listen:posix_listen	lib/io/posix_listen/src/listen.c	plis_recv	{"limit":4}
-1	5	parameter-count	//lib/io/posix_listen:posix_listen	lib/io/posix_listen/src/listen.c	plis_send	{"limit":4}
-1	5	parameter-count	//lib/io/posix_listen:real_test	lib/io/posix_listen/tests/real_test.c	recv_wait	{"limit":4}
-1	5	parameter-count	//lib/io/posix_listen:waitconn_real_test	lib/io/posix_listen/tests/waitconn_real_test.c	accepted_client	{"limit":4}
-1	5	parameter-count	//lib/io/posix_net:connect_test	lib/io/posix_net/tests/kit.c	f_resolve	{"limit":4}
-1	5	parameter-count	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	pnet_recv	{"limit":4}
-1	5	parameter-count	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	try_addr	{"limit":4}
-1	5	parameter-count	//lib/io/posix_net:posix_net	lib/io/posix_net/src/sys.c	s_resolve	{"limit":4}
-1	7	parameter-count	//lib/io/rs256:rs256	lib/io/rs256/src/rs256.c	precheck	{"limit":4}
-1	5	parameter-count	//lib/io/rs256:rs256	lib/io/rs256/src/rs256.c	rs256_key_set	{"limit":4}
-1	8	parameter-count	//lib/io/rs256:rs256	lib/io/rs256/src/rs256.c	rs256_verify	{"limit":4}
 1	6	parameter-count	//lib/io/tls_stream:cert_test	lib/io/tls_stream/tests/cert_test.c	run	{"limit":4}
 1	5	parameter-count	//lib/io/tls_stream:host_test	lib/io/tls_stream/tests/host_test.c	ask	{"limit":4}
 1	5	parameter-count	//lib/io/tls_stream:wall_bound_test	lib/io/tls_stream/tests/wall_bound_test.c	run	{"limit":4}
@@ -418,18 +295,9 @@
 1	0	plain-char-arithmetic	//systems/venue/staff/view_report:fuzz_kit	systems/venue/staff/view_report/tests/view_report_fuzz_check.c		{}
 1	0	plain-integer-type	//lib/drv/blobs:blobs	gate/third_party/mbedtls/gate_mbedtls_config.h	mbedtls_gate_time_unset	{"type":"long","where":"return"}
 1	0	plain-integer-type	//lib/drv/blobs:blobs_kit	gate/third_party/mbedtls/gate_mbedtls_config.h	mbedtls_gate_time_unset	{"type":"long","where":"return"}
-1	0	plain-integer-type	//lib/drv/root:root	lib/io/posix_fs/posix_fs.h	dir_fd	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/drv/root:root	lib/io/posix_net/posix_net.h	pnet_fd	{"type":"int","where":"return"}
-1	0	plain-integer-type	//lib/drv/root:root	lib/io/posix_net/posix_net.h	pnet_wait#param2	{"type":"unsigned int","where":"param"}
 1	0	plain-integer-type	//lib/fmt/hmac:hmac	gate/third_party/mbedtls/gate_mbedtls_config.h	mbedtls_gate_time_unset	{"type":"long","where":"return"}
-1	0	plain-integer-type	//lib/io/httpsx:httpsx	lib/io/posix_net/posix_net.h	pnet_fd	{"type":"int","where":"return"}
-1	0	plain-integer-type	//lib/io/httpsx:httpsx	lib/io/posix_net/posix_net.h	pnet_wait#param2	{"type":"unsigned int","where":"param"}
-1	0	plain-integer-type	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/ops_at.c	posix_fs_sys_pread#param2	{"type":"int","where":"param"}
-1	0	plain-integer-type	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/ops_at.h	posix_fs_sys_pread#param2	{"type":"int","where":"param"}
 1	0	plain-integer-type	//lib/io/rs256:rs256	gate/third_party/mbedtls/gate_mbedtls_config.h	mbedtls_gate_time_unset	{"type":"long","where":"return"}
 1	0	plain-integer-type	//lib/io/tls_stream:tls_stream	gate/third_party/mbedtls/gate_mbedtls_config.h	mbedtls_gate_time_unset	{"type":"long","where":"return"}
-1	0	plain-integer-type	//lib/io/tls_stream:tls_stream	lib/io/posix_net/posix_net.h	pnet_fd	{"type":"int","where":"return"}
-1	0	plain-integer-type	//lib/io/tls_stream:tls_stream	lib/io/posix_net/posix_net.h	pnet_wait#param2	{"type":"unsigned int","where":"param"}
 1	0	plain-integer-type	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/bio.c	tls_bio_recv	{"type":"int","where":"return"}
 1	0	plain-integer-type	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/bio.c	tls_bio_send	{"type":"int","where":"return"}
 1	0	plain-integer-type	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/internal.h	tls_bio_recv	{"type":"int","where":"return"}
@@ -456,17 +324,10 @@
 2	0	pointer-cast	//lib/io/httpsx:httpsx	lib/io/httpsx/src/httpsx.c		{"cast":"unrelated-object","source":"httpsx_t *","target":"httpsx_obj_t *"}
 3	0	pointer-cast	//lib/io/osal:osal	lib/io/osal/src/osal.c		{"cast":"integer-to-pointer","source":"unsigned long","target":"void *"}
 2	0	pointer-cast	//lib/io/osal:osal	lib/io/osal/src/osal.c		{"cast":"pointer-to-integer","source":"void *","target":"unsigned long"}
-1	0	pointer-cast	//lib/io/osal:osal	lib/io/osal/src/sys.c		{"cast":"byte-to-object","source":"void *","target":"pthread_t *"}
 1	0	pointer-cast	//lib/io/osal:osal	lib/io/osal/src/sys.c		{"cast":"integer-to-pointer","source":"unsigned long","target":"volatile unsigned char *"}
 1	0	pointer-cast	//lib/io/osal:osal	lib/io/osal/src/sys.c		{"cast":"pointer-to-integer","source":"void *","target":"unsigned long"}
 1	0	pointer-cast	//lib/io/osal:osal	lib/io/osal/src/sys.c		{"cast":"pointer-to-integer","source":"volatile unsigned char *","target":"unsigned long"}
-2	0	pointer-cast	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/posix_fs.c		{"cast":"byte-to-object","source":"void *","target":"DIR *"}
-1	0	pointer-cast	//lib/io/posix_listen:posix_listen	lib/io/posix_listen/src/sys.c		{"cast":"byte-to-object","source":"const void *","target":"const struct sockaddr *"}
-1	0	pointer-cast	//lib/io/posix_listen:posix_listen	lib/io/posix_listen/src/sys.c		{"cast":"byte-to-object","source":"void *","target":"struct sockaddr *"}
-2	0	pointer-cast	//lib/io/posix_net:posix_net	lib/io/posix_net/src/sys.c		{"cast":"byte-to-object","source":"const void *","target":"const struct sockaddr *"}
-1	0	pointer-cast	//lib/io/posix_net:posix_net	lib/io/posix_net/src/sys.c		{"cast":"byte-to-object","source":"const void *","target":"const struct sockaddr_in *"}
-1	0	pointer-cast	//lib/io/posix_net:posix_net	lib/io/posix_net/src/sys.c		{"cast":"byte-to-object","source":"const void *","target":"const struct sockaddr_in6 *"}
-1	0	pointer-cast	//lib/io/rs256:rs256	lib/io/rs256/src/rs256.c		{"cast":"pointer-to-integer","source":"void *","target":"unsigned long"}
+1	0	pointer-cast	//lib/io/posix_net:posix_net	lib/io/posix_net/src/sys.c		{"cast":"byte-to-object","source":"const void *","target":"const struct sockaddr *"}
 1	0	pointer-cast	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/heap.c		{"cast":"pointer-to-integer","source":"void *","target":"unsigned long"}
 1	0	pointer-cast	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/pnet.c		{"cast":"unrelated-object","source":"tls_stream_tctx_t *","target":"pnet_t *"}
 1	0	pointer-cast	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c		{"cast":"unrelated-object","source":"const tls_stream_t *","target":"const tls_obj_t *"}
@@ -552,28 +413,6 @@
 1	23	statement-count	//lib/drv/https:https_kit	lib/drv/https/tests/fixture_host.c	host_config	{"limit":20}
 1	23	statement-count	//lib/drv/loop:loop_kit	lib/drv/loop/tests/fixture_host.c	host_config	{"limit":20}
 1	25	statement-count	//lib/drv/socket:socket_kit	lib/drv/socket/tests/fixture_host.c	host_config	{"limit":20}
-1	49	statement-count	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_mutex_cond_lifecycle	{"limit":30}
-1	37	statement-count	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_priority_asks_never_lower	{"limit":30}
-1	33	statement-count	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_thread_runs_fn_and_handle_rules	{"limit":30}
-1	50	statement-count	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_threads_ping_pong_and_timed_wait	{"limit":30}
-1	37	statement-count	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_cond_init_error_at_each_seam_call	{"limit":30}
-1	49	statement-count	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_cond_signal_broadcast_destroy	{"limit":30}
-1	42	statement-count	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_mutex_init_error_at_each_seam_call	{"limit":30}
-1	49	statement-count	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_mutex_lock_unlock_destroy_map_errors	{"limit":30}
-1	34	statement-count	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_port_over_validates_and_shares_ops	{"limit":30}
-1	48	statement-count	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_thread_start_error_at_each_seam_call	{"limit":30}
-1	31	statement-count	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_thread_start_seam_calls_and_stack_geometry	{"limit":30}
-1	23	statement-count	//lib/io/posix_clock:posix_clock	lib/io/posix_clock/src/clock.c	wall_now	{"limit":20}
-1	31	statement-count	//lib/io/posix_fs:kfs_real_test	lib/io/posix_fs/tests/kfs_real_test.c	t_real_replace_append_read_list_remove	{"limit":30}
-1	32	statement-count	//lib/io/posix_fs:kfs_real_test	lib/io/posix_fs/tests/kfs_real_test.c	t_real_seam_calls_and_negative_errno	{"limit":30}
-1	22	statement-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/ops_at.c	posix_fs_op_read_at	{"limit":20}
-1	24	statement-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/posix_fs.c	op_read_all	{"limit":20}
-1	25	statement-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/replace.c	posix_fs_op_replace	{"limit":20}
-1	36	statement-count	//lib/io/posix_listen:listen_test	lib/io/posix_listen/tests/listen_test.c	table_without	{"limit":30}
-1	52	statement-count	//lib/io/posix_listen:real_test	lib/io/posix_listen/tests/real_test.c	t_real_table_primitives	{"limit":30}
-1	21	statement-count	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	pnet_drain	{"limit":20}
-1	21	statement-count	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	pnet_send	{"limit":20}
-1	39	statement-count	//lib/io/posix_net:real_test	lib/io/posix_net/tests/real_test.c	t_real_table_primitives	{"limit":30}
 1	35	statement-count	//lib/io/tls_stream:heap_test	lib/io/tls_stream/tests/heap_test.c	t_neighbouring_free_blocks_merge_and_an_exact_fit_is_reused	{"limit":30}
 1	24	statement-count	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c	port_read	{"limit":20}
 1	21	statement-count	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c	port_write	{"limit":20}

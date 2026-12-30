@@ -222,7 +222,7 @@ static void t_wait_changes_nothing_and_io_still_works(ctest_t *t) {
     CHECK_EQ_U64(t, posix_net_kit_count(K_SEND) + posix_net_kit_count(K_RECV) + posix_net_kit_count(K_CLOSE), 0);
     size_t n = 0;
     KIT_SET(recv, 4);
-    CHECK_EQ_I64(t, pnet_recv(&P, g_buf, sizeof g_buf, &n, PORTS_NO_DEADLINE), PNET_OK);
+    CHECK_EQ_I64(t, pnet_recv(&P, (pnet_room_t){g_buf, sizeof g_buf}, &n, PORTS_NO_DEADLINE), PNET_OK);
     CHECK_EQ_U64(t, n, 4);
     pnet_t other;
     CHECK(t, pnet_init(&other, &k_sys, &k_token));

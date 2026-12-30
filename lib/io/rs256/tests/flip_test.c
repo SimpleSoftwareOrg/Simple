@@ -59,7 +59,8 @@ static void t_every_flipped_message_bit_is_bad(ctest_t *t) {
 static rs256_rc_t verify_with_modulus(const uint8_t *modulus, size_t len, const vec_sig_t *vec) {
     vec_key_t key_vec = vec_key(VEC_KEY_2048);
     rs256_key_t *key = fixture_key(VEC_KEY_2048);
-    rs256_rc_t rc = rs256_key_set(key, modulus, len, key_vec.exponent.bytes, key_vec.exponent.len);
+    rs256_rc_t rc = rs256_key_set(key, (rs256_bytes_t){modulus, len},
+                                  (rs256_bytes_t){key_vec.exponent.bytes, key_vec.exponent.len});
     return rc != RS256_OK ? rc : fixture_verify(key, vec_msg(VEC_MSG_JWS), vec->sig.bytes, vec->sig.len);
 }
 

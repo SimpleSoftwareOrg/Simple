@@ -107,8 +107,6 @@ typedef struct httpsx_t {
 
 __attribute__((warn_unused_result)) bool httpsx_init(httpsx_t *x, const httpsx_config_t *cfg);
 
-__attribute__((warn_unused_result)) httpsx_rc_t httpsx_exchange(httpsx_t *x, const httpsx_request_t *rq, uint64_t deadline_ms, char *body, size_t cap,
-                                                                httpsx_response_t *rs);
 __attribute__((warn_unused_result)) httpsx_rc_t httpsx_exchange_headers(httpsx_t *x, const httpsx_call_t *call);
 __attribute__((warn_unused_result)) bool httpsx_request_build(core_buf_t *out, const httpsx_request_t *rq, const httpsx_extra_t *extra, core_str_t user_agent);
 __attribute__((warn_unused_result)) bool httpsx_connect_began(httpsx_t *client);

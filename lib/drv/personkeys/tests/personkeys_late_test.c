@@ -77,7 +77,7 @@ static bool real_folder(void) {
     late_syncs = 0;
     late_fails_at = 0;
     if (length <= 0 || (size_t)length >= sizeof late_path || !personkeys_kit_empty_disk()) return false;
-    return posix_fs_open(&late_files, &late_sys, NULL, late_path, LATE_DIR_MODE) == PORTS_KFS_OK;
+    return posix_fs_open(&late_files, &late_sys, NULL, (posix_fs_dir_t){late_path, LATE_DIR_MODE}) == PORTS_KFS_OK;
 }
 
 static bool folder_gone(void) {

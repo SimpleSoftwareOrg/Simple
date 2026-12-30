@@ -85,7 +85,8 @@ static void t_cap_zero_reads_a_status_without_a_body(ctest_t *t)
     kit_dns_cstr(k_host, 1u);
     kit_answer_cstr("HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n", KIT_END_HANG);
     CHECK(t, kit_init(kit_x()));
-    CHECK_EQ_U64(t, httpsx_exchange(kit_x(), &rq, kit_now() + KIT_BUDGET, NULL, 0u, &rs), HTTPSX_OK);
+    httpsx_call_t call = {.request = &rq, .deadline_ms = kit_now() + KIT_BUDGET, .response = &rs};
+    CHECK_EQ_U64(t, httpsx_exchange_headers(kit_x(), &call), HTTPSX_OK);
     CHECK_EQ_U64(t, rs.status, 200);
     CHECK_EQ_U64(t, rs.body_len, 0);
 }
@@ -98,7 +99,8 @@ static void t_cap_zero_refuses_any_body_byte(ctest_t *t)
     kit_dns_cstr(k_host, 1u);
     kit_answer_cstr(k_close8, KIT_END_CLOSE_NOTIFY);
     CHECK(t, kit_init(kit_x()));
-    CHECK_EQ_U64(t, httpsx_exchange(kit_x(), &rq, kit_now() + KIT_BUDGET, NULL, 0u, &rs), HTTPSX_E_TOO_LARGE);
+    httpsx_call_t call = {.request = &rq, .deadline_ms = kit_now() + KIT_BUDGET, .response = &rs};
+    CHECK_EQ_U64(t, httpsx_exchange_headers(kit_x(), &call), HTTPSX_E_TOO_LARGE);
 }
 
 CTEST_SUITE("httpsx_limits",
