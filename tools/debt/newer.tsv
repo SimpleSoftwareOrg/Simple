@@ -270,6 +270,8 @@
 1	0	fnptr-not-constant	//systems/money/money/view_cash_write:bench	systems/money/money/view_cash_write/tests/view_cash_write_bench.c	fold_into	{"source":"mutable"}
 1	0	fnptr-not-constant	//systems/money/pos/items:items	systems/money/pos/items/src/items_select.c	items_insert_sorted	{"source":"mutable"}
 1	0	fnptr-not-constant	//systems/money/pos/view_categories:view_categories	systems/money/pos/view_categories/src/view_categories_list.c	view_categories_put_lines	{"callback":"view_categories_run.put","source":"port"}
+1	0	fnptr-not-constant	//systems/money/shared/money_ledger_shared:scene	systems/money/shared/money_ledger_shared/tests/ledger_scene.c	ledger_scene_deliver	{"source":"mutable"}
+1	0	fnptr-not-constant	//systems/money/shared/money_sales_shared:bench	systems/money/shared/money_sales_shared/tests/money_sales_shared_bench.c	bench_direct_into	{"source":"mutable"}
 1	0	fnptr-not-constant	//systems/posting/channels/chan_sends:kit	systems/posting/channels/chan_sends/tests/chan_sends_kit.c	chan_sends_kit_from	{"source":"mutable"}
 1	0	fnptr-not-constant	//systems/posting/channels/telegram:bench	systems/posting/channels/telegram/tests/telegram_bench.c	fold_tg_event	{"source":"mutable"}
 1	0	fnptr-not-constant	//systems/posting/editorial/missed_words:missed_words	systems/posting/editorial/missed_words/src/missed_words.c	missed_words_put_for_a_person	{"source":"mutable"}

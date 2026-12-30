@@ -2,8 +2,6 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "systems/money/shared/money_sales_shared/src/money_sales_shared_glue.h"
-
 #include "lib/fmt/eutime/eutime.h"
 #include "rt/require.h"
 #include "systems/money/shared/money_sales_shared/tests/money_sales_shared_bench.h"
@@ -106,38 +104,11 @@ evtest_rc sales_shared_bench_fold(uint16_t kind, const void *bytes, uint32_t len
     return evtest_kit_fold(&kit, &event);
 }
 
-static void sales_fold_more(money_sales_shared_sales *state, const ev_head *head, const void *bytes) {
-    if (head->kind == MONEY_SALES_TAKEN_UP_TO) {
-        money_sales_mark event;
-        memcpy(&event, bytes, sizeof event);
-        money_sales_shared_sales_on_taken_up_to(state, head, &event);
-    } else if (head->kind == MONEY_SALES_REJECTED) {
-        money_sales_rejected event;
-        memcpy(&event, bytes, sizeof event);
-        money_sales_shared_sales_on_rejected(state, head, &event);
-    } else if (head->kind == MONEY_SALES_NIGHT_VISITORS_SET) {
-        money_sales_night_visitors event;
-        memcpy(&event, bytes, sizeof event);
-        money_sales_shared_sales_on_visitors_set(state, head, &event);
-    }
-}
-
 void bench_direct_into(money_sales_shared_sales *state, uint16_t kind, const void *bytes, uint32_t length) {
+    const ev_selector *selector = &money_sales_shared_module.selectors[0];
     ev_head head = {.len = length, .kind = kind, .time_us = BENCH_TIME_US};
-    if (kind == MONEY_SALES_RECEIPT_SET) {
-        money_sales_receipt event;
-        memcpy(&event, bytes, sizeof event);
-        money_sales_shared_sales_on_receipt_set(state, &head, &event);
-    } else if (kind == MONEY_SALES_NIGHT_TOTALS_SET) {
-        money_sales_night_totals event;
-        memcpy(&event, bytes, sizeof event);
-        money_sales_shared_sales_on_night_totals_set(state, &head, &event);
-    } else if (kind == MONEY_SALES_NIGHT_TOTALS_DROPPED) {
-        money_sales_night_totals event;
-        memcpy(&event, bytes, sizeof event);
-        money_sales_shared_sales_on_night_totals_dropped(state, &head, &event);
-    } else {
-        sales_fold_more(state, &head, bytes);
+    for (uint32_t index = 0; index < selector->fold_count; index++) {
+        if (selector->folds[index].kind == kind) selector->folds[index].fold(state, &head, bytes);
     }
 }
 
