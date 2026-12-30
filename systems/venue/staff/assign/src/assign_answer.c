@@ -23,17 +23,17 @@ bool assign_reject(ev_out *out, const assign_request *request, const assign_prob
     return assign_emit_rejected(out, &refusal);
 }
 
-bool assign_refuse(ev_out *out, const assign_request *request, const assign_problem *problem) {
+void assign_refuse(ev_out *out, const assign_request *request, const assign_problem *problem) {
     assign_result result = {.outcome = STAFF_OUTCOME_REFUSED, .place = *problem};
-    if (!assign_reject(out, request, problem)) return false;
-    return assign_answer(out, request, &result);
+    if (!assign_reject(out, request, problem)) return;
+    assign_answer(out, request, &result);
 }
 
-bool assign_answer(ev_out *out, const assign_request *request, const assign_result *result) {
+void assign_answer(ev_out *out, const assign_request *request, const assign_result *result) {
     staff_answered_shifts answered = {.call = *request->call, .person = result->place.person,
                                       .outcome = result->outcome, .reason = result->place.reason,
                                       .position = result->place.position, .slot = result->place.slot,
                                       .note_outcome = result->note_outcome, .note_reason = result->note_reason};
     memcpy(answered.event, request->event, STAFF_ID_BYTES);
-    return assign_emit_answered(out, &answered);
+    assign_emit_answered(out, &answered);
 }

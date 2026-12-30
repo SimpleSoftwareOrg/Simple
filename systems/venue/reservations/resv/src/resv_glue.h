@@ -18,8 +18,8 @@ void resv_emit_cancelled_at(ev_out *out, const reservations_cancelled *event);
 void resv_emit_removed(ev_out *out, const reservations_removal *event);
 void resv_emit_changed_outside(ev_out *out, const reservations_outside *event);
 void resv_emit_applied(ev_out *out, const reservations_outcome *event);
-__attribute__((warn_unused_result)) bool resv_emit_failed(ev_out *out, const reservations_outcome *event);
-__attribute__((warn_unused_result)) bool resv_emit_rejected(ev_out *out, const reservations_rejected *event);
+void resv_emit_failed(ev_out *out, const reservations_outcome *event);
+void resv_emit_rejected(ev_out *out, const reservations_rejected *event);
 
 void resv_on_put(const ev_view *view, const ev_head *head, const reservations_core *event, ev_out *out);
 void resv_on_put_cancelled(const ev_view *view, const ev_head *head, const reservations_cancelled *event, ev_out *out);
