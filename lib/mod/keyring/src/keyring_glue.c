@@ -3,10 +3,6 @@
 
 #include "lib/mod/keyring/src/keyring_glue.h"
 
-#if defined(enum) || defined(row) || defined(return) || defined(ev_view_state) || defined(view) || defined(sizeof)
-#error "a macro changes the read accessors"
-#endif
-
 static void keyring_thunk_opener_asked(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     keyring_opener_asked event;
     memcpy(&event, payload, sizeof event);

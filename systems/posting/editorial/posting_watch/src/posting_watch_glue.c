@@ -3,10 +3,6 @@
 
 #include "systems/posting/editorial/posting_watch/src/posting_watch_internal.h"
 
-#if defined(enum) || defined(row) || defined(return) || defined(ev_view_state) || defined(view) || defined(sizeof)
-#error "a macro changes the read accessors"
-#endif
-
 static void posting_watch_thunk_posting_answered(const ev_view *view, const ev_head *head,
                                                  const unsigned char *payload, ev_out *out) {
     editorial_posting_answered event;

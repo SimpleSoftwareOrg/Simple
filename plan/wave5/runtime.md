@@ -4202,8 +4202,7 @@ pointer.
 | read table | `static const ev_read <module>_reads[]`, rows `{.selector = "<name>", .bytes = sizeof(<type>)}` |
 | slot table | `static const ev_entry *const <module>_slots[]` and `enum { <MODULE>_SLOT_<ENTRY> = EV_SCOPE_SLOT * EV_SCOPE_KINDS + <i> }`, only when the module names entries it does not own or is generic |
 | descriptor | `const ev_module <module>_module = {...}` with `.state_bytes = sizeof(<module>_state)` and `.scratch_bytes`, the only non-static object; in a family member `src/<module>_glue_<n>.c` (after T522e, 7.4) the one descriptor is `<module>_<n>_module`, and the member holds no slot enum, accessor or emit function |
-| read accessor | `const <type> *<module>_read_<selector>(const ev_view *view)` returning `ev_view_state(view, <k>, sizeof(<type>))`, `k` the row of that selector in the read table; or, in a file with the row guard, the same with the row named in the function itself: `enum { row = <k> }; return ev_view_state(view, row, sizeof(<type>));` (exact text below) |
-| row guard | the three lines below, between the last `#include` and the first item: the only preprocessor lines besides `#include`; needed when an accessor names its row |
+| read accessor | `const <type> *<module>_read_<selector>(const ev_view *view)` returning `ev_view_state(view, <k>, sizeof(<type>))`, `k` the row of that selector in the read table; or the same with the row named in the function itself: `enum { row = <k> }; return ev_view_state(view, row, sizeof(<type>));` (exact text below) |
 | emit function, no tail | `bool <module>_emit_<entry>(ev_out *out, const <entry> *event)`: reserve `sizeof *event`, `memcpy` in, `ev_commit`, true; false on NULL |
 | emit function, no tail, no result | `void <module>_emit_<entry>(ev_out *out, const <entry> *event)`: the same without a result, for an event after which no caller asks whether it was taken; on NULL it returns, and the step is refused already (`ev_reserve`) |
 | emit function, tail | `unsigned char *<module>_emit_<entry>(ev_out *out, const <entry> *event, uint32_t tail_bytes)`: reserve `<ENTRY>_BYTES + tail_bytes`, `memcpy` the fixed part in, return the tail; NULL on NULL |
@@ -4230,13 +4229,9 @@ unsigned char *<m>_emit_slot(ev_out *out, const ev_view *view, uint16_t slot, ui
 }
 ```
 
-Exact text of the read accessor that names its row, and of the row guard it needs:
+Exact text of the read accessor that names its row:
 
 ```c
-#if defined(enum) || defined(row) || defined(return) || defined(ev_view_state) || defined(view) || defined(sizeof)
-#error "a macro changes the read accessors"
-#endif
-
 const <type> *<m>_read_<sel>(const ev_view *view) {
     enum { row = <k> };
     return ev_view_state(view, row, sizeof(<type>));
@@ -4245,9 +4240,9 @@ const <type> *<m>_read_<sel>(const ev_view *view) {
 
 `tools/evborders.py` reads the number in the accessor, not a name from elsewhere, and compares it with the read table as it does
 for the bare number. The compiler reads the same number: the innermost `row` is the one of the function, whatever the headers
-declare, and a header that makes one of the fixed words a macro does not build. The type may not be called `row`. In every glue file
-the check also refuses what a compiler may cut into other lines, comments or directives than the check does: a control character,
-`%:`, `??`, a `\` at the end of a line, and a character literal.
+declare, and no macro of ours has the name of a word in a glue file (`glue-word-macro`, 7.4). The type may not be called `row`. In
+every glue file the check also refuses what a compiler may cut into other lines, comments or directives than the check does: a
+control character, `%:`, `??`, a `\` at the end of a line, and a character literal.
 
 The open-slot emit reserves the primary kind of the slot. A kind that no emit row of the calling handler declares
 after relocation, an inert open slot and a slot past the module's slots (`EV_NO_KIND`) are refused at run time with
@@ -4646,7 +4641,8 @@ Path kinds (ruling G8):
 | `glue-emit-undeclared` | in a glue file, a kind passed to `ev_reserve` that is in no `ev_emit` row of the same file |
 | `glue-read-mismatch` | an accessor's `ev_view_state(view, k, sizeof(T))` (or `enum { row = k }` with `ev_view_state(view, row, sizeof(T))`) where `k` is no plain decimal number or row `k` of the read table does not say `sizeof(T)` |
 | `thunk-entry-mismatch` | a thunk's local type differs from the struct of its row's `.entry`, or `.least` is not `sizeof` that struct |
-| `glue-shape` | a glue file that does not match the shape of section 5.2, the row guard and the plain text included |
+| `glue-shape` | a glue file that does not match the shape of section 5.2, the plain text included |
+| `glue-word-macro` | in any `.c` or `.h` file of the repository (`gate/`, `third_party/` and the fixtures of the tool tests excepted): a `#define` whose name is a fixed word of the glue items of 5.2 or any word in a glue file, or a word in small letters in `lib/rt/evcontract/evcontract.h`; and what could hide one: an `#include` that names no `.h` file, or names one in a folder that is not read, `#include_next`, `#import`, every `#pragma` and `_Pragma`, the trigraphs of `#` and `\`, white space between a `\` and the end of its line. Directives are read with spliced lines joined, in every branch of an `#if` |
 | `library-reaches-outside` | a target under `lib/drv`, `lib/edge`, `lib/view` or `lib/rt` (outside `[legacy] roots`) depends on something outside its kind's list and its kind's own root, and for a test target also outside `test_may_use` (new in revision 4; `lib/rt` and the test rule in revision 5) |
 | `module-too-large` | a package with more than 2,000 code lines: the `*.c` and `*.h` files of its directory and its subdirectories, without `tests/` and without a subdirectory that has its own `BUCK`; a code line is one with anything but white space once comments are blanked. Every package the check scans, of every kind, legacy roots excepted (new in revision 5) |
 | `generic-absolute-kind` | in a glue file under `lib/mod`, a kind written as a number or as a constant of a catalog other than `rt` instead of a slot; only `EV_KIND_STARTED` and the other runtime kinds may appear absolute (R2-9) |

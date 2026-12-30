@@ -41,10 +41,16 @@ RAW_CALL = re.compile(r"\bev_reserve\s*\(|\bev_view_state\s*\(|\bout\s*->|\bview
 SLOT_CONSTANT = re.compile(r"\b(\w+)\s*=\s*EV_SCOPE_SLOT\s*\*\s*EV_SCOPE_KINDS\s*\+\s*\d+")
 COMMENT_OR_LITERAL = re.compile(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|/\*.*?\*/|//[^\n]*', re.S)
 INCLUDE_LINE = re.compile(r'\s*#\s*include\s+(?:<[\w./]+>|"[\w./]+")\s*')
-ROW_GUARD = ("#if defined(enum) || defined(row) || defined(return) || defined(ev_view_state) || defined(view) || defined(sizeof)\n"
-             '#error "a macro changes the read accessors"\n#endif\n')
 NOT_PLAIN = re.compile(r"[^\n\t -~]|%:|\?\?|\\[ \t]*$", re.M)
 STRING = re.compile(r'"(?:\\.|[^"\\\n])*"')
+CONTRACT = "lib/rt/evcontract/evcontract.h"
+NOT_OURS = {".git", "buck-out", "cache", "gate", "third_party", "tools/tests/fixtures"}
+# A directive once spliced lines are joined, with white space and comments between its words, and what may stand before it on its line.
+GAP = rb"(?:[^!-~]|/\*.*?\*/)*+"
+DIRECTIVE = re.compile(rb"#(?=" + GAP + rb"(define|include|import|pragma)" + GAP + rb"([!-~]*))", re.S)
+LINE_START = re.compile(rb"(?:.*(?:\r|\*/))?[^!-~]*", re.S)
+HEADER = re.compile(rb'include (?:\\|["<](?!(?:' + "|".join(sorted(NOT_OURS)).encode() + rb')/)(?:[\w+-][\w.+-]*/)*[\w+-][\w.+-]*\.h[">])')
+LOOSE_SPLICE = re.compile(rb"\\[^!-~\n]*(?:[^!-~\n]\n|\r)")
 
 Scopes = collections.namedtuple("Scopes", "applications systems lists legacy names")
 Application = collections.namedtuple("Application", "name root systems")
@@ -806,7 +812,6 @@ class Glue:
 
     def __init__(self, path, module, number=None):
         self.path, self.module, self.number, self.items, self.problems = path, module, number, [], []
-        self.guarded = False
         self.patterns = [(kind, template_pattern(self.template(text), module)) for kind, text in TEMPLATES
                          if number is None or kind not in MEMBER_FORBIDDEN]
 
@@ -833,22 +838,11 @@ def plain_text(glue, text):
     return blanked
 
 
-def without_guard(glue, text):
-    """The text with the row guard blanked, if it stands behind the last #include and before every item: then no header
-    makes `enum`, `row` or a fixed word behind them a macro, and `row` is to the compiler the number this tool reads."""
-    head, guard, rest = text.partition("\n" + ROW_GUARD)
-    lines = [line for line in head.split("\n") if line.strip()]
-    if not guard or not all(map(INCLUDE_LINE.fullmatch, lines)) or re.search(r"^\s*#", rest, re.M):
-        return text
-    glue.guarded = True
-    return head + "\n" * guard.count("\n") + rest
-
-
 def glue_statements(glue, text):
-    text = without_guard(glue, plain_text(glue, text))
+    text = plain_text(glue, text)
     for number, line in enumerate(text.split("\n"), 1):
         if line.lstrip().startswith("#") and not INCLUDE_LINE.fullmatch(line):
-            glue.problem(number, "a preprocessor line other than #include and the row guard between them and the items")
+            glue.problem(number, "a preprocessor line other than #include")
     text, _ = evlock.split_directives(text, glue.path)
     return evlock.split_statements(evlock.tokenize(text), glue.path)
 
@@ -943,21 +937,15 @@ def emit_findings(glue, first):
     return findings
 
 
-def check_rows(glue):
-    """An accessor that names its row needs the row guard, and its type must not be hidden by that name."""
-    for match, tokens in glue.kinds("accessor"):
-        if "enum" in evlock.words(tokens) and (not glue.guarded or match.group("type") == "row"):
-            glue.problem(tokens[0].line, "'enum { row = <k> }' needs the row guard of section 5.2 and a type not named row")
-
-
 def read_findings(glue, first):
-    """Every accessor of the first glue reads a row of this file's read table that says its size."""
+    """Every accessor of the first glue reads a row of this file's read table that says its size; `row` is the name of a
+    number in an accessor and cannot also be its type."""
     sizes = [row.get("bytes") for row in rows_of_kind(glue, "reads")]
     findings = []
     for match, tokens in first.kinds("accessor"):
         index = int(match.group("k")) if re.fullmatch(r"0|[1-9][0-9]*", match.group("k")) else len(sizes)
         wanted = f"sizeof ( {match.group('type')} )"
-        if index >= len(sizes) or sizes[index] != wanted:
+        if index >= len(sizes) or sizes[index] != wanted or match.group("type") == "row":
             findings.append(Finding("glue-read-mismatch", f"{glue.path}:{tokens[0].line if glue is first else 1}",
                                     f"read row {match.group('k')} does not say {wanted.replace(' ', '')}"))
     return findings
@@ -1059,13 +1047,47 @@ def glue_findings(root, package, place, context):
     module = os.path.basename(package)
     first = read_glue(root, path, module)
     check_enum(first)
-    check_rows(first)
     glues = [first] + [read_glue(root, member, module, family_number(os.path.basename(member))) for member in members]
     slots = slot_constants(root, module_sources(root, package)) if place.kind == "generic" else None
     for glue in glues:
         findings += glue_checks(glue, first, context)
         findings += absolute_findings(glue, slots) if slots is not None else []
     return findings + [problem for glue in glues for problem in glue.problems]
+
+
+def own_sources(root):
+    """Every .c and .h file of the repository but those of the gate, of third parties and of the tool tests' fixtures."""
+    for directory, subdirectories, files in os.walk(root, onerror=evlock.walk_error):
+        place = os.path.relpath(directory, root)
+        subdirectories[:] = sorted(name for name in subdirectories if os.path.normpath(os.path.join(place, name)) not in NOT_OURS)
+        yield from (os.path.normpath(os.path.join(place, name)) for name in sorted(files) if name.endswith((".c", ".h")))
+
+
+def hidden_macros(path, text):
+    """The directives of a file, spliced lines joined, as (path, what stands there, the name of the macro). The name is None for
+    what could hide a macro from this check: a header it does not read, a pragma, a trigraph, white space behind a '\\'."""
+    joined = text.replace(b"\\\n", b"").replace(b"%:", b"#")
+    found = [(word, None) for word in (b"??=", b"??/", b"_Pragma") if word in joined]
+    found += [(splice, None) for splice in LOOSE_SPLICE.findall(text)]
+    for match in DIRECTIVE.finditer(joined):
+        shown = b" ".join(match.groups())
+        if not HEADER.match(shown) and LINE_START.fullmatch(joined[joined.rfind(b"\n", 0, match.start()) + 1:match.start()]):
+            found.append((shown, re.match(rb"\w*", match.group(2)).group(0) if match.group(1) == b"define" else None))
+    return [(path, *item) for item in found]
+
+
+def macro_findings(root):
+    """glue-word-macro: no macro of ours has the name of a word of the glue items, of any glue file or of the contract header,
+    so a glue file and the calls in it say to the compiler what they say here."""
+    words = {word.encode() for _, template in TEMPLATES for word in re.findall(r"[\w<>]+", template) if "<" not in word}
+    found = []
+    for path in own_sources(root):
+        text = evlock.read_bytes(os.path.join(root, path))
+        if GLUE_NAME.fullmatch(os.path.basename(path)) or path == CONTRACT:
+            words.update(re.findall(rb"\b[a-z]\w*" if path == CONTRACT else rb"[A-Za-z_]\w*", text))
+        found += hidden_macros(path, text)
+    return [Finding("glue-word-macro", path, f"'{shown.decode('ascii', 'backslashreplace')}' can change what a glue file says")
+            for path, shown, name in found if name is None or name in words]
 
 
 def declaration_findings(root, package, sources):
@@ -1182,6 +1204,7 @@ def run(root):
     for directory in catalogs:
         findings += lock_findings(root, directory, targets.get(directory, []))
     findings += application_findings(root, scopes, targets, notes) + apart_findings(root, scopes, notes) + kit_findings(targets)
+    findings += macro_findings(root)
     count = sum(len(items) for items in targets.values())
     kits = sum(target.kit for items in targets.values() for target in items)
     largest = max(context.sizes, default=(0, "none"))

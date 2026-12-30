@@ -2,10 +2,6 @@
 
 #include "systems/posting/editorial/notice_setup/src/notice_setup_internal.h"
 
-#if defined(enum) || defined(row) || defined(return) || defined(ev_view_state) || defined(view) || defined(sizeof)
-#error "a macro changes the read accessors"
-#endif
-
 static void notice_setup_thunk_call_asked(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     call_request event;
     memcpy(&event, payload, sizeof event);
