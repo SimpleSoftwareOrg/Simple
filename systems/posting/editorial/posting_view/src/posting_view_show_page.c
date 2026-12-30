@@ -116,7 +116,7 @@ static void show_get_place(const void *raw, uint32_t index, posting_page_show_pl
 static void show_put_pub_and_due(const posting_view_ctx *ctx, const posts_entry *entry,
                                  const publications_record *cur_pub, posting_page_show_input *input) {
     const posting_view_facts *facts = &ctx->facts;
-    size_t total = publications_by_post(facts->pubs, entry->post_id, ctx->scratch->pub_views, POSTING_VIEW_INLINE_MAX);
+    size_t total = publications_latest_by_post(facts->pubs, entry->post_id, ctx->scratch->pub_views, POSTING_VIEW_INLINE_MAX);
     input->place_count = core_at_most_u32(total, POSTING_VIEW_INLINE_MAX);
     input->place_total = core_at_most_u32(total, UINT32_MAX);
     posting_view_put_due(ctx, entry, cur_pub, &input->base);
