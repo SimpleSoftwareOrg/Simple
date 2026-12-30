@@ -945,8 +945,6 @@
 1	0	missing-warn-unused-result	//lib/drv/agebox:agebox	gate/third_party/mbedtls/gate_mbedtls_config.h	mbedtls_gate_time_unset	{}
 1	22	statement-count	//lib/ds/shread:shread	lib/ds/shread/src/shread_list.c	shread_list_step	{"limit":20}
 1	21	statement-count	//lib/fmt/a2uiwire:a2uiwire	lib/fmt/a2uiwire/src/a2uiwire_out.c	emit_scalar_token	{"limit":20}
-1	21	statement-count	//lib/fmt/httpresp:httpresp	lib/fmt/httpresp/src/parse.c	step	{"limit":20}
-1	35	statement-count	//lib/fmt/httpresp:parse_limits_test	lib/fmt/httpresp/tests/parse_limits_test.c	build_line	{"limit":30}
 1	22	statement-count	//lib/fmt/jdom:jdom	lib/fmt/jdom/src/write.c	emit_open	{"limit":20}
 1	53	statement-count	//lib/fmt/jw:writer_test	lib/fmt/jw/tests/writer_test.c	play	{"limit":30}
 1	22	statement-count	//lib/fmt/talkform:talkform	lib/fmt/talkform/src/talkform_write.c	put_value	{"limit":20}
