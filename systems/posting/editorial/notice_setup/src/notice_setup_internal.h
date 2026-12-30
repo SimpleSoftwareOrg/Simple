@@ -58,20 +58,6 @@ typedef struct notice_setup_end {
     uint8_t reason;
 } notice_setup_end;
 
-enum {
-    NOTICE_SETUP_READ_ALERTS = 0,
-    NOTICE_SETUP_READ_CONTENT = 1,
-    NOTICE_SETUP_READ_POSTS = 2,
-    NOTICE_SETUP_READ_PUBS = 3,
-    NOTICE_SETUP_READ_DRAFTING = 4,
-    NOTICE_SETUP_READ_RULES = 5,
-    NOTICE_SETUP_READ_ACCESS = 6,
-    NOTICE_SETUP_READ_NOTICES = 7,
-    NOTICE_SETUP_READ_OWNERS = 8,
-    NOTICE_SETUP_READ_FOLLOW = 9,
-    NOTICE_SETUP_READ_MARKS = 10
-};
-
 __attribute__((warn_unused_result)) const posting_alerts_state *notice_setup_read_alerts(const ev_view *view);
 __attribute__((warn_unused_result)) const posting_content_state *notice_setup_read_content(const ev_view *view);
 __attribute__((warn_unused_result)) const posts_state *notice_setup_read_posts(const ev_view *view);

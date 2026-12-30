@@ -915,72 +915,16 @@ def emit_findings(glue, first):
     return findings
 
 
-def own_headers(root, package):
-    """The headers a module may give its read rows names in: its own, and those of the catalog of its subsystem or library."""
-    library = package if package.count("/") == 2 else os.path.dirname(package)
-    folders = [package] + [folder for folder in [f"{library}/catalog"] if os.path.isdir(os.path.join(root, folder))]
-    return {path for folder in folders for path in module_sources(root, folder) if path.endswith(".h")}
-
-
-def included_texts(root, path):
-    """Every header the file at `path` sees through quoted includes, over any number of steps, without comments."""
-    texts, waiting = {}, [path]
-    while waiting:
-        current = waiting.pop()
-        if current not in texts:
-            texts[current] = evlock.blank_comments(evlock.ascii_text(evlock.read_bytes(os.path.join(root, current)), current))
-            waiting += evlock.split_directives(texts[current], current)[1]
-    del texts[path]
-    return texts
-
-
-def plain_enumerators(text, path):
-    """The enumerators of the text's own enums that are written `NAME = <decimal number>`, with their numbers."""
-    found = {}
-    for statement in evlock.split_statements(evlock.tokenize(evlock.split_directives(text, path)[0]), path):
-        texts = evlock.words(statement)
-        if "enum" not in texts[:2] or "{" not in texts or "}" not in texts:
-            continue
-        for part in evlock.split_top(statement[texts.index("{") + 1:texts.index("}")], ","):
-            member = re.fullmatch(r"(\w+) = (0|[1-9][0-9]*)", norm(part))
-            found.update({member.group(1): int(member.group(2))} if member else {})
-    return found
-
-
-def named_row(context, glue, match, sizes):
-    """The read row an accessor names instead of numbering it, and why the name is refused (None when it is not).
-    Only <M>_READ_<SEL> of the accessor itself is a name, so the name of another row never passes. It stands exactly once
-    in all headers the glue sees, as a plainly numbered enumerator of the module's own header or catalog: neither a macro
-    nor a second meaning can then give the compiler another number. The size tells rows apart only while no two agree."""
-    name, wanted = match.group("k"), f"{glue.module}_READ_{match.group('sel')}".upper()
-    if name != wanted:
-        return None, f"'{name}' is neither a row number nor {wanted}"
-    if sizes.count(f"sizeof ( {match.group('type')} )") > 1:
-        return None, f"{name} stands for one of several read rows of {match.group('type')}; only a number shows which"
-    texts = context.included_texts(glue.path)
-    holders = [path for path, text in texts.items() for _ in re.findall(rf"\b{name}\b", text)]
-    if len(holders) != 1:
-        return None, f"{name} stands {len(holders)} times in the headers this file sees, not once"
-    own = own_headers(context.root, os.path.dirname(os.path.dirname(glue.path)))
-    number = plain_enumerators(texts[holders[0]], holders[0]).get(name) if holders[0] in own else None
-    return number, None if number is not None else f"{name} is no plainly numbered enumerator of an own header or catalog"
-
-
-def read_row(context, glue, match, sizes):
-    row = match.group("k")
-    return (int(row), None) if row.isdigit() else named_row(context, glue, match, sizes)
-
-
-def read_findings(glue, first, context):
+def read_findings(glue, first):
     """Every accessor of the first glue reads a row of this file's read table that says its size."""
     sizes = [row.get("bytes") for row in rows_of_kind(glue, "reads")]
     findings = []
     for match, tokens in first.kinds("accessor"):
-        index, refusal = read_row(context, first, match, sizes)
+        index = int(match.group("k")) if match.group("k").isdigit() else len(sizes)
         wanted = f"sizeof ( {match.group('type')} )"
-        if refusal or index >= len(sizes) or sizes[index] != wanted:
+        if index >= len(sizes) or sizes[index] != wanted:
             findings.append(Finding("glue-read-mismatch", f"{glue.path}:{tokens[0].line if glue is first else 1}",
-                                    refusal or f"read row {match.group('k')} does not say {wanted.replace(' ', '')}"))
+                                    f"read row {match.group('k')} does not say {wanted.replace(' ', '')}"))
     return findings
 
 
@@ -1070,7 +1014,7 @@ def glue_paths(root, package):
 
 def glue_checks(glue, first, context):
     check_lists(glue)
-    return emit_findings(glue, first) + read_findings(glue, first, context) + thunk_findings(glue, context.structs())
+    return emit_findings(glue, first) + read_findings(glue, first) + thunk_findings(glue, context.structs())
 
 
 def glue_findings(root, package, place, context):
@@ -1110,12 +1054,7 @@ class Context:
 
     def __init__(self, root, scopes):
         self.root, self.scopes, self.index, self.glue_files, self.sizes = root, scopes, None, 0, []
-        self.names, self.included = None, {}
-
-    def included_texts(self, path):
-        if path not in self.included:
-            self.included[path] = included_texts(self.root, path)
-        return self.included[path]
+        self.names = None
 
     def catalog_names(self):
         if self.names is None:

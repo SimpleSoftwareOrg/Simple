@@ -77,22 +77,6 @@ typedef struct posting_watch_walk {
 void posting_watch_on_posting_answered(const ev_view *view, const ev_head *head,
                                        const editorial_posting_answered *event, ev_out *out);
 
-enum {
-    POSTING_WATCH_READ_POSTS = 0,
-    POSTING_WATCH_READ_PUBS = 1,
-    POSTING_WATCH_READ_DRAFTING = 2,
-    POSTING_WATCH_READ_ALERTS = 3,
-    POSTING_WATCH_READ_MARKS = 4,
-    POSTING_WATCH_READ_CONTENT = 5,
-    POSTING_WATCH_READ_RULES = 6,
-    POSTING_WATCH_READ_WEEK_BATCH = 7,
-    POSTING_WATCH_READ_FOLLOW = 8,
-    POSTING_WATCH_READ_MESSAGES = 9,
-    POSTING_WATCH_READ_OWNERS = 10,
-    POSTING_WATCH_READ_SCHEDULE = 11,
-    POSTING_WATCH_READ_ACCESS = 12
-};
-
 __attribute__((warn_unused_result)) const posts_state *posting_watch_read_posts(const ev_view *view);
 __attribute__((warn_unused_result)) const publications_book *posting_watch_read_pubs(const ev_view *view);
 __attribute__((warn_unused_result)) const drafting_state *posting_watch_read_drafting(const ev_view *view);

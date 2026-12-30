@@ -49,55 +49,55 @@ const ev_module posting_watch_module = {
 };
 
 const posts_state *posting_watch_read_posts(const ev_view *view) {
-    return ev_view_state(view, POSTING_WATCH_READ_POSTS, sizeof(posts_state));
+    return ev_view_state(view, 0, sizeof(posts_state));
 }
 
 const publications_book *posting_watch_read_pubs(const ev_view *view) {
-    return ev_view_state(view, POSTING_WATCH_READ_PUBS, sizeof(publications_book));
+    return ev_view_state(view, 1, sizeof(publications_book));
 }
 
 const drafting_state *posting_watch_read_drafting(const ev_view *view) {
-    return ev_view_state(view, POSTING_WATCH_READ_DRAFTING, sizeof(drafting_state));
+    return ev_view_state(view, 2, sizeof(drafting_state));
 }
 
 const posting_alerts_state *posting_watch_read_alerts(const ev_view *view) {
-    return ev_view_state(view, POSTING_WATCH_READ_ALERTS, sizeof(posting_alerts_state));
+    return ev_view_state(view, 3, sizeof(posting_alerts_state));
 }
 
 const pub_marks_state *posting_watch_read_marks(const ev_view *view) {
-    return ev_view_state(view, POSTING_WATCH_READ_MARKS, sizeof(pub_marks_state));
+    return ev_view_state(view, 4, sizeof(pub_marks_state));
 }
 
 const posting_content_state *posting_watch_read_content(const ev_view *view) {
-    return ev_view_state(view, POSTING_WATCH_READ_CONTENT, sizeof(posting_content_state));
+    return ev_view_state(view, 5, sizeof(posting_content_state));
 }
 
 const rules_state *posting_watch_read_rules(const ev_view *view) {
-    return ev_view_state(view, POSTING_WATCH_READ_RULES, sizeof(rules_state));
+    return ev_view_state(view, 6, sizeof(rules_state));
 }
 
 const week_batch_state *posting_watch_read_week_batch(const ev_view *view) {
-    return ev_view_state(view, POSTING_WATCH_READ_WEEK_BATCH, sizeof(week_batch_state));
+    return ev_view_state(view, 7, sizeof(week_batch_state));
 }
 
 const pub_follow_state *posting_watch_read_follow(const ev_view *view) {
-    return ev_view_state(view, POSTING_WATCH_READ_FOLLOW, sizeof(pub_follow_state));
+    return ev_view_state(view, 8, sizeof(pub_follow_state));
 }
 
 const posting_facts_state *posting_watch_read_messages(const ev_view *view) {
-    return ev_view_state(view, POSTING_WATCH_READ_MESSAGES, sizeof(posting_facts_state));
+    return ev_view_state(view, 9, sizeof(posting_facts_state));
 }
 
 const posting_setup_state *posting_watch_read_owners(const ev_view *view) {
-    return ev_view_state(view, POSTING_WATCH_READ_OWNERS, sizeof(posting_setup_state));
+    return ev_view_state(view, 10, sizeof(posting_setup_state));
 }
 
 const schedule_state *posting_watch_read_schedule(const ev_view *view) {
-    return ev_view_state(view, POSTING_WATCH_READ_SCHEDULE, sizeof(schedule_state));
+    return ev_view_state(view, 11, sizeof(schedule_state));
 }
 
 const posting_ask_access *posting_watch_read_access(const ev_view *view) {
-    return ev_view_state(view, POSTING_WATCH_READ_ACCESS, sizeof(posting_ask_access));
+    return ev_view_state(view, 12, sizeof(posting_ask_access));
 }
 
 unsigned char *posting_watch_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes) {
