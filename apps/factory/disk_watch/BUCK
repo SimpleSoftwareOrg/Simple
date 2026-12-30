@@ -4,6 +4,7 @@ c_library(
     name = "disk_watch_cli",
     srcs = ["src/disk_watch_cli.c"],
     headers = ["disk_watch_cli.h"],
+    deps = ["//lib/base/core:core"],
     visibility = ["PUBLIC"],
 )
 

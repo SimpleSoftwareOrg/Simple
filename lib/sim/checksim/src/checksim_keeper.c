@@ -96,7 +96,7 @@ void checksim_judge(checksim *sim, uint32_t index, checksim_slip slip) {
     check->share = next.share;
     if (next.state == CHECKRULE_DRAWN) becomes_drawn(sim, index);
     if (before == CHECKRULE_DRAWN) comes_back(sim, index);
-    checksim_note(sim, (uint64_t)index << 8 | next.state);
+    checksim_note(sim, (uint64_t)index << CHECKSIM_NOTED_STATE_BITS | next.state);
 }
 
 void checksim_new_version(checksim *sim, uint32_t index) {

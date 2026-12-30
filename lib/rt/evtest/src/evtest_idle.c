@@ -5,6 +5,7 @@
 #include "lib/rt/evtest/src/evtest_kit_internal.h"
 
 enum { IDLE_MISSED = 2999, IDLE_SECONDS = IDLE_MISSED + 1 };
+enum { ROUND_BEFORE_WAKE = 1, ROUND_OF_WAKE };
 
 typedef struct idle_tick {
     uint32_t missed;
@@ -35,8 +36,8 @@ static evtest_rc idle_step(evtest_kit *kit, const evtest_idle_clock *clock, uint
 
 evtest_idle evtest_kit_idle(evtest_kit *kit, const evtest_idle_clock *clock) {
     if (kit == NULL || clock == NULL) return EVTEST_IDLE_STEP;
-    if (idle_step(kit, clock, 1) != EVTEST_OK) return EVTEST_IDLE_STEP;
+    if (idle_step(kit, clock, ROUND_BEFORE_WAKE) != EVTEST_OK) return EVTEST_IDLE_STEP;
     if (others(&kit->bench, clock->wake_kind) > 0u) return EVTEST_IDLE_EARLY;
-    if (idle_step(kit, clock, 2) != EVTEST_OK) return EVTEST_IDLE_STEP;
+    if (idle_step(kit, clock, ROUND_OF_WAKE) != EVTEST_OK) return EVTEST_IDLE_STEP;
     return others(&kit->bench, clock->wake_kind) > 0u ? EVTEST_IDLE_OK : EVTEST_IDLE_ENDLESS;
 }

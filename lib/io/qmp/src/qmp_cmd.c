@@ -1,19 +1,24 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/io/qmp/qmp_io.h"
+
+static const char object_end[] = "}\n";
+
+enum { OBJECT_END_BYTES = sizeof object_end - 1 };
 
 static qmp_codec_rc qmp_cmd_append_id(core_buf_t *out, qmp_codec_rc status, uint64_t cmd_id) {
     if (status != QMP_CODEC_OK) {
         return status;
     }
     core_str_t encoded = core_buf_str(out);
-    if (encoded.len < 2u || encoded.ptr[encoded.len - 2u] != '}' || encoded.ptr[encoded.len - 1u] != '\n') {
+    if (encoded.len < OBJECT_END_BYTES || memcmp(encoded.ptr + encoded.len - OBJECT_END_BYTES, object_end, OBJECT_END_BYTES) != 0) {
         return QMP_CODEC_INVALID;
     }
-    core_buf_truncate(out, encoded.len - 2u);
+    core_buf_truncate(out, encoded.len - OBJECT_END_BYTES);
     core_buf_put_str(out, core_str_from_cstr(",\"id\":"));
     core_buf_put_u64(out, cmd_id);
-    core_buf_put_str(out, core_str_from_cstr("}\n"));
+    core_buf_put_str(out, core_str_from_cstr(object_end));
     return core_buf_overflow(out) ? QMP_CODEC_OVERFLOW : QMP_CODEC_OK;
 }
 
@@ -42,20 +47,9 @@ qmp_codec_rc qmp_cmd_screendump(core_buf_t *out, uint64_t cmd_id, core_str_t fil
 }
 
 static bool qmp_cmd_strict_u64(core_str_t text, uint64_t *value) {
-    uint64_t acc = 0u;
-    if (text.ptr == NULL || text.len == 0u || (text.len > 1u && text.ptr[0] == '0'))
+    if (text.ptr == NULL || (text.len > 1u && text.ptr[0] == '0'))
         return false;
-    for (size_t idx = 0u; idx < text.len; idx++) {
-        unsigned char byte = (unsigned char)text.ptr[idx];
-        if (byte < '0' || byte > '9')
-            return false;
-        uint64_t digit = (uint64_t)(byte - '0');
-        if (acc > (UINT64_MAX - digit) / 10u)
-            return false;
-        acc = acc * 10u + digit;
-    }
-    *value = acc;
-    return true;
+    return core_parse_u64(text, value);
 }
 
 static core_str_t qmp_cmd_trim_line(core_str_t line) {

@@ -59,8 +59,10 @@ void decision_put_guarded_count(core_buf_t *line, const decision_facts *facts) {
     decision_put(line, facts->guarded_total == 1 ? " protected file:" : " protected files:");
 }
 
+enum { DECISION_COMMA_BYTES = sizeof ", " - 1, DECISION_MORE_BYTES = sizeof ", 4294967295 more" - 1 };
+
 static bool decision_fit_more(core_buf_t *line, uint32_t remaining, size_t need) {
-    return core_buf_len(line) + need + (remaining > 0 ? 17U : 0U) < line->cap;
+    return core_buf_len(line) + need + (remaining > 0 ? DECISION_MORE_BYTES : 0U) < line->cap;
 }
 
 static void decision_append_more(core_buf_t *line, uint32_t remaining, uint32_t placed) {
@@ -78,7 +80,7 @@ void decision_put_guarded_summary(core_buf_t *line, const decision_facts *facts)
         core_str_t name = panel_words_str(&facts->guarded[index]);
         uint32_t left = facts->guarded_total - placed;
         if (name.len == 0) continue;
-        if (!decision_fit_more(line, left - 1U, name.len + 2U)) break;
+        if (!decision_fit_more(line, left - 1U, name.len + DECISION_COMMA_BYTES)) break;
         decision_put(line, placed == 0 ? " " : ", ");
         core_buf_put_str(line, name);
         placed++;

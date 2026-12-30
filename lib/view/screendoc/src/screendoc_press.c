@@ -104,7 +104,7 @@ void screendoc_press_judge(const screendoc_spot *spot, const json_value_t *given
     const json_value_t *event = screendoc_get(given, "event");
     const json_value_t *context = screendoc_get(event, "context");
     if (!screendoc_only(spot->judge, spot->where, given, screendoc_names_text(press_action, 1))) return;
-    if (!screendoc_only(spot->judge, spot->where, event, screendoc_names_text(press_event, 2))) return;
+    if (!screendoc_only(spot->judge, spot->where, event, screendoc_names_text(press_event, sizeof press_event / sizeof *press_event))) return;
     const screendoc_press *press = press_find_or_refuse(spot, screendoc_text(screendoc_get(event, "name")));
     if (press == NULL || !press_allowed_on_part(spot, press)) return;
     screendoc_names known = screendoc_names_text(press->takes, (uint32_t)press->take_count + press->may_count);
@@ -129,7 +129,7 @@ void screendoc_checks_judge(const screendoc_spot *spot, const json_value_t *give
         screendoc_say(spot->judge, spot->where, "is a list of one check: a condition from the data and a written message.");
         return;
     }
-    if (!screendoc_only(spot->judge, spot->where, check, screendoc_names_text(keys, 2))) return;
+    if (!screendoc_only(spot->judge, spot->where, check, screendoc_names_text(keys, sizeof keys / sizeof *keys))) return;
     screendoc_words(spot, message);
     if (press_is_switch(spot, screendoc_get(check, keys[0]))) return;
     screendoc_say(spot->judge, spot->where, "its condition must be a switch of the row.");

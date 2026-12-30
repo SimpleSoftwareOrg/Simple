@@ -3,7 +3,7 @@
 #include "lib/view/form/form_read.h"
 #include "lib/view/form/src/form_text.h"
 
-enum { GROUPS_MOST = 8, GROUP_DIGITS = 3, DIGITS_KEPT = 13, DECIMAL_BASE = 10 };
+enum { GROUPS_MOST = 8, GROUP_DIGITS = 3, DIGITS_KEPT = 13, DECIMAL_BASE = 10, PARTED_GROUPS_LEAST = 2, LAST_SPLIT_FROM_END = 2 };
 
 typedef struct form_group {
     uint64_t value;
@@ -63,7 +63,7 @@ static bool groups_split(core_str_t text, form_groups *found) {
 
 static bool parted_in_threes(const form_groups *found, uint32_t whole) {
     char separator = found->group[0].after;
-    if (whole < 2) return true;
+    if (whole < PARTED_GROUPS_LEAST) return true;
     if (found->group[0].digits > GROUP_DIGITS || found->group[0].value == 0) return false;
     for (uint32_t index = 1; index < whole; index++) {
         if (found->group[index].digits != GROUP_DIGITS) return false;
@@ -73,15 +73,15 @@ static bool parted_in_threes(const form_groups *found, uint32_t whole) {
 }
 
 static bool sign_seen_before(const form_groups *found) {
-    char last = found->group[found->count - 2].after;
-    for (uint32_t index = 0; index + 2 < found->count; index++) {
+    char last = found->group[found->count - LAST_SPLIT_FROM_END].after;
+    for (uint32_t index = 0; index + LAST_SPLIT_FROM_END < found->count; index++) {
         if (found->group[index].after == last) return true;
     }
     return false;
 }
 
 static form_amount_rc fraction_of(const form_groups *found, uint8_t places, uint32_t *whole) {
-    char last = found->group[found->count > 1 ? found->count - 2 : 0].after;
+    char last = found->group[found->count > 1 ? found->count - LAST_SPLIT_FROM_END : 0].after;
     *whole = found->count;
     if (last == '\0' || last == ' ') return FORM_AMOUNT_READ;
     if (sign_seen_before(found)) return parted_in_threes(found, found->count) ? FORM_AMOUNT_PARTED : FORM_AMOUNT_UNREADABLE;

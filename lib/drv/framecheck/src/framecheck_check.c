@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/framecheck/src/framecheck_internal.h"
 
 static bool framecheck_zero_bytes(const uint8_t *bytes, size_t count) {
@@ -136,20 +137,6 @@ void framecheck_failure(framecheck_done *done, uint64_t request_num, uint8_t out
     done->outcome = outcome;
 }
 
-static uint32_t framecheck_saturate_u32(uint64_t value) {
-    uint32_t result = 0u;
-    if (value >= UINT32_MAX) {
-        return UINT32_MAX;
-    }
-    for (uint32_t bit = 0x80000000u; bit != 0u; bit >>= 1) {
-        if (value >= (uint64_t)bit) {
-            value -= bit;
-            result |= bit;
-        }
-    }
-    return result;
-}
-
 static void framecheck_fill_result(const framecheck_wanted *wanted, const pixcheck_result *result,
                                    framecheck_done *done) {
     memset(done, 0, sizeof *done);
@@ -161,7 +148,7 @@ static void framecheck_fill_result(const framecheck_wanted *wanted, const pixche
         return;
     }
     done->outcome = result->match ? FRAMECHECK_MATCH : FRAMECHECK_NO_MATCH;
-    done->differing = framecheck_saturate_u32(result->differing);
+    done->differing = core_at_most_u32(result->differing, UINT32_MAX);
 }
 
 static void framecheck_execute_stage(framecheck *driver, framecheck_work *work,

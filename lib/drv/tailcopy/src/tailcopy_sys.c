@@ -7,6 +7,9 @@
 #include <sys/syscall.h>
 #include <unistd.h>
 
+#include "lib/base/core/bytes.h"
+#include "lib/base/core/units.h"
+#include "lib/drv/tailcopy/src/tailcopy_internal.h"
 #include "lib/drv/tailcopy/tailcopy.h"
 
 extern int32_t openat(int32_t above, const char *path, int32_t flags, ...);
@@ -52,14 +55,13 @@ __attribute__((noinline)) static int64_t tailcopy_stat_at(int32_t dir, const cha
     if (syscall(SYS_statx, dir, name, flags, SYS_STATX_BASIC, &status) != 0) return -(int64_t)errno;
     mark->size = status.size;
     mark->number = status.number;
-    mark->device = ((uint64_t)status.host_major << 32) | status.host_minor;
+    mark->device = ((uint64_t)status.host_major << CORE_BITS_OF_32) | status.host_minor;
     mark->plain = S_ISREG(status.mode);
     return 0;
 }
 
 static bool tailcopy_part_cstr(core_str_t part, char out[SYS_PART_MAX + 1u]) {
-    if (part.len == 0u || part.len > SYS_PART_MAX) return false;
-    if ((part.len == 1u && part.ptr[0] == '.') || (part.len == 2u && part.ptr[0] == '.' && part.ptr[1] == '.')) return false;
+    if (part.len == 0u || part.len > SYS_PART_MAX || tailcopy_part_dots(part)) return false;
     memcpy(out, part.ptr, part.len);
     out[part.len] = '\0';
     return true;
@@ -225,7 +227,7 @@ static uint32_t tailcopy_parse_suffix(const char *name, const char *leaf, size_t
     byte = (unsigned char)name[idx];
     if (byte < '1' || byte > '9') return 0;
     while (byte >= '0' && byte <= '9') {
-        val = val * 10u + (byte - (unsigned char)'0');
+        val = val * CORE_DECIMAL_BASE + (byte - (unsigned char)'0');
         if (val > UINT32_MAX) return 0;
         idx++;
         byte = (unsigned char)name[idx];
@@ -279,13 +281,15 @@ static bool tailcopy_same_mark(const tailcopy_mark *first, const tailcopy_mark *
     return first->number == second->number && first->device == second->device;
 }
 
+enum { WALK_AT_OUTER = 1, WALK_AT_TOP = 2 };
+
 static int64_t tailcopy_walk_step(int32_t *cur, tailcopy_mark *prev, const tailcopy_mark *outer) {
     tailcopy_mark now = {0};
     int32_t parent;
     int64_t ans = tailcopy_stat_at(*cur, "", SYS_AT_EMPTY_PATH, &now);
     if (ans < 0) return ans;
-    if (tailcopy_same_mark(&now, outer)) return 1;
-    if (prev->number != 0u && tailcopy_same_mark(&now, prev)) return 2;
+    if (tailcopy_same_mark(&now, outer)) return WALK_AT_OUTER;
+    if (prev->number != 0u && tailcopy_same_mark(&now, prev)) return WALK_AT_TOP;
     *prev = now;
     parent = openat(*cur, "..", SYS_OPEN_DIR);
     (void)close(*cur);
@@ -298,7 +302,7 @@ __attribute__((noinline)) static int64_t tailcopy_walk_up(int32_t cur, const tai
     int64_t ans = 0;
     while (ans == 0) ans = tailcopy_walk_step(&cur, &prev, outer);
     if (cur >= 0) (void)close(cur);
-    return ans == 2 ? 0 : ans;
+    return ans == WALK_AT_TOP ? 0 : ans;
 }
 
 static int64_t tailcopy_sys_inside(void *context, int32_t inner, int32_t outer) {

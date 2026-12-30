@@ -150,12 +150,12 @@ static void say_limit_diff(hands_diff_ctx *ctx, const hands_block *old_block, co
 }
 
 static void compare_limits(hands_diff_ctx *ctx, const hands_block *old_block, const hands_block *new_block) {
-    const hands_limit_diff diffs[4] = {
+    const hands_limit_diff diffs[] = {
         {"memory", old_block->mem_default_bytes, new_block->mem_default_bytes},
         {"cpu", old_block->cpu_default_ms, new_block->cpu_default_ms},
         {"nproc", old_block->nproc_limit, new_block->nproc_limit},
         {"untrusted", old_block->untrusted, new_block->untrusted}};
-    for (uint32_t index = 0u; index < 4u; index++) say_limit_diff(ctx, old_block, &diffs[index]);
+    for (uint32_t index = 0u; index < sizeof diffs / sizeof diffs[0]; index++) say_limit_diff(ctx, old_block, &diffs[index]);
 }
 
 static void compare_accepted(hands_diff_ctx *ctx, const hands_block *old_block, const hands_block *new_block) {

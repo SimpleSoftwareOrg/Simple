@@ -54,7 +54,7 @@ bool evcat_entry_line(const ev_entry *entry, uint16_t index, evcat_line *line) {
     evcat_line_text(line, " ");
     evcat_line_bytes(line, entry->name, evcat_name_bytes(entry->name));
     evcat_line_text(line, " ");
-    evcat_line_hex(line, hash, sizeof hash);
+    evcat_line_hash(line, hash);
     return line->fits;
 }
 
@@ -80,6 +80,6 @@ bool evcat_head_line(const ev_catalog *catalog, uint16_t length, evcat_line *lin
     evcat_line_text(line, "head ");
     evcat_line_unsigned(line, length);
     evcat_line_text(line, " ");
-    evcat_line_hex(line, head, sizeof head);
+    evcat_line_hash(line, head);
     return line->fits;
 }

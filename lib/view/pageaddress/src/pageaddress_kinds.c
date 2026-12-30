@@ -9,6 +9,10 @@ enum {
     LAST_DAY = 47481,
     NUMBER_DIGITS = 10,
     ID_BYTES = 36,
+    ID_FIRST_DASH = 8,
+    ID_SECOND_DASH = 13,
+    ID_THIRD_DASH = 18,
+    ID_FOURTH_DASH = 23,
     NAME_BYTES = 24,
     OWN_BYTES = 21,
     TILL_DIGITS = 10,
@@ -58,7 +62,7 @@ static bool is_number(core_str_t text) {
 }
 
 static bool id_byte_fits(size_t index, unsigned char byte) {
-    bool dash = index == 8 || index == 13 || index == 18 || index == 23;
+    bool dash = index == ID_FIRST_DASH || index == ID_SECOND_DASH || index == ID_THIRD_DASH || index == ID_FOURTH_DASH;
     if (dash) return byte == '-';
     return is_small_hex(byte);
 }

@@ -16,6 +16,7 @@ enum {
     RAWFILE_CUT_SIZE_AT = 32,
     RAWFILE_CUT_HEADER_CRC_AT = 40,
     RAWFILE_CUT_GROUP_MAX_AT = 44,
+    RAWFILE_CUT_PAIR_TAIL_AT = 4,
     RAWFILE_CUT_PAIR_BYTES = 8
 };
 
@@ -55,7 +56,7 @@ static void put_head(unsigned char *head, const rawfile_walk_state *walk, const 
     core_store_le32(head + RAWFILE_CUT_HEADER_CRC_AT, walk->header_crc);
     core_store_le32(head + RAWFILE_CUT_GROUP_MAX_AT, walk->file->group_max);
     core_store_le32(pair, rawfile_crc32c(head + RAWFILE_CUT_ZERO_AT, RAWFILE_CUT_HEAD_BYTES - RAWFILE_CUT_ZERO_AT));
-    core_store_le32(pair + 4, rawfile_crc32c(tail, (size_t)length));
+    core_store_le32(pair + RAWFILE_CUT_PAIR_TAIL_AT, rawfile_crc32c(tail, (size_t)length));
     core_store_le32(head + RAWFILE_CUT_CRC_AT, rawfile_crc32c(pair, sizeof pair));
 }
 

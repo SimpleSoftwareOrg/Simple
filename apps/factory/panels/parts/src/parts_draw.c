@@ -1,6 +1,6 @@
 #include "apps/factory/panels/parts/src/parts_internal.h"
 
-enum { DRAW_CHILDREN = 2 * PARTS_NAME_ROOM, DRAW_FIGURE = 64, DRAW_PATH = 16 };
+enum { DRAW_CHILDREN = 2 * PARTS_NAME_ROOM, DRAW_FIGURE = 64, DRAW_PATH = 16, DRAW_PLAIN_PARTS = 2, DRAW_QUESTION_BUTTONS = 2 };
 
 static const char draw_overlay[] = "\"io.github.simplesoftwareorg.jui.overlay.v1\"";
 
@@ -22,7 +22,7 @@ static uint32_t draw_plain(panels_pen *pen, const panel_row *row, const panel_he
     panels_children(pen, panel_news_of(head) == PANEL_THERE ? "" : "head_says");
     panel_put_sentence(&line, row, head);
     parts_words(pen, "head_says", core_buf_str(&line), "");
-    return 2;
+    return DRAW_PLAIN_PARTS;
 }
 
 uint32_t parts_head(panels_pen *pen, const panel_row *row, const panel_head *head) {
@@ -100,6 +100,6 @@ uint32_t parts_question(panels_pen *pen, const parts_question_of *question) {
     panels_children(pen, "ask_happens ask_stays");
     parts_words(pen, "ask_happens", question->happens, "");
     parts_words(pen, "ask_stays", question->stays, "caption");
-    return PARTS_QUESTION - 2 * PARTS_BUTTON + parts_button(pen, "ask_no", &question->leave) +
+    return PARTS_QUESTION - DRAW_QUESTION_BUTTONS * PARTS_BUTTON + parts_button(pen, "ask_no", &question->leave) +
            parts_button(pen, "ask_yes", &question->agree);
 }

@@ -1,7 +1,7 @@
 #include "lib/fmt/jutf8/jutf8.h"
 #include "lib/view/rowspanel/src/rowspanel_internal.h"
 
-enum { CLEAN_DELETE = 0x7F };
+enum { CLEAN_DELETE = 0x7F, ESCAPED_WEIGHT = 2 };
 
 static const char clean_dots[] = "\xe2\x80\xa6";
 
@@ -22,7 +22,7 @@ static clean_sign clean_next(core_str_t text, size_t place) {
     if (bytes == 0) return clean_as("?", 1);
     if (first < ' ' || first == CLEAN_DELETE) return clean_as(" ", 1);
     if (json_utf8_hidden(signs + place, bytes) && !json_utf8_in_emoji(signs, text.len, place)) return clean_as("?", bytes);
-    return (clean_sign){.shown = {.ptr = text.ptr + place, .len = bytes}, .bytes = bytes, .weight = first == '"' || first == '\\' ? 2 : bytes};
+    return (clean_sign){.shown = {.ptr = text.ptr + place, .len = bytes}, .bytes = bytes, .weight = first == '"' || first == '\\' ? ESCAPED_WEIGHT : bytes};
 }
 
 void rowspanel_clean(core_str_t text, size_t most, core_buf_t *line) {

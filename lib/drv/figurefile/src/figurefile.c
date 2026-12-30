@@ -4,14 +4,15 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "lib/drv/figurefile/src/figurefile_parts.h"
 
-static const int64_t figurefile_most_seconds = INT64_MAX / 1000;
+static const int64_t figurefile_most_seconds = INT64_MAX / CORE_MILLIS_PER_SECOND;
 
 int64_t figurefile_ms(int64_t seconds, int64_t milliseconds) {
     if (seconds >= figurefile_most_seconds) return INT64_MAX;
     if (seconds <= -figurefile_most_seconds) return INT64_MIN;
-    return seconds * 1000 + milliseconds;
+    return seconds * CORE_MILLIS_PER_SECOND + milliseconds;
 }
 
 static bool figurefile_ports_fit(const figurefile_config *config) {

@@ -11,6 +11,7 @@ c_library(
         "src/from_accounts_internal.h",
     ],
     deps = [
+        "//lib/base/core:core",
         "//lib/mod/notice/catalog:book",
         "//lib/mod/notice/catalog:checks",
     ],

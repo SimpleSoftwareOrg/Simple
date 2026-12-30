@@ -8,6 +8,7 @@ c_library(
         "cases_media_show.h",
     ] + glob(["src/*.h"]),
     deps = [
+        "//lib/base/core:core",
         "//lib/rt/evcontract:evcontract",
         "//systems/house/cases/cases_words:cases_words",
     ],

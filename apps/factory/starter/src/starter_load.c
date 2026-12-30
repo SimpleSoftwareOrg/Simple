@@ -3,9 +3,10 @@
 #include <unistd.h>
 
 #include "apps/factory/starter/src/starter_parts.h"
+#include "lib/base/core/units.h"
 #include "lib/fmt/sha256/sha256.h"
 
-enum { FOLDER_MODE = 0700, NOTE_MODE = 0600, LOCK_WAIT_MS = 500, KEY_BYTES = 8, BYTE_BITS = 8 };
+enum { FOLDER_MODE = 0700, NOTE_MODE = 0600, LOCK_WAIT_MS = 500, KEY_BYTES = 8, BYTE_BITS = 8, SHORTEST_FOLDER = sizeof "/a" - 1 };
 
 static const char note_name[] = "run";
 static const char boot_path[] = "/proc/sys/kernel/random/boot_id";
@@ -19,7 +20,7 @@ starter_act starter_act_now(starter *self, uint64_t who, const char *reason) {
     const ports_wall_t wall = posix_wall_port(&self->clock);
     ports_wall_time_t utc;
     starter_act act = {.who = who, .reason = reason};
-    if (wall.ops->now_utc(wall.ctx, &utc) == PORTS_WALL_OK && utc.sec > 0) act.time_ms = (uint64_t)utc.sec * 1000u + utc.ms;
+    if (wall.ops->now_utc(wall.ctx, &utc) == PORTS_WALL_OK && utc.sec > 0) act.time_ms = (uint64_t)utc.sec * CORE_MILLIS_PER_SECOND + utc.ms;
     return act;
 }
 
@@ -110,7 +111,7 @@ static bool note_load(starter *self) {
 static void open_shelves(starter *self) {
     starter_shelf *app = &self->shelves[0];
     for (uint32_t index = 0; index <= self->setup.system_count; index++) {
-        starter_shelf_open(&self->shelves[index], posix_fs_port(&self->folders[index + 1u]));
+        starter_shelf_open(&self->shelves[index], posix_fs_port(&self->folders[index + STARTER_APP_FOLDER]));
     }
     const bool ran = self->note.run > 0 || (!self->note_whole && !self->note_missing);
     if (app->book.count == 0 && ran) app->whole = false;
@@ -118,16 +119,16 @@ static void open_shelves(starter *self) {
 }
 
 static bool open_folders(starter *self) {
-    if (!open_folder(self, &self->folders[1], "app", "")) return false;
+    if (!open_folder(self, &self->folders[STARTER_APP_FOLDER], "app", "")) return false;
     for (uint32_t index = 0; index < self->setup.system_count; index++) {
         if (!starter_name_fits(core_str_from_cstr(self->setup.systems[index]))) return false;
-        if (!open_folder(self, &self->folders[index + 2u], "system-", self->setup.systems[index])) return false;
+        if (!open_folder(self, &self->folders[index + STARTER_SYSTEM_FOLDERS], "system-", self->setup.systems[index])) return false;
     }
     return true;
 }
 
 static bool folder_fits(core_str_t name) {
-    return name.len >= 2 && name.len < STARTER_FOLDER && name.ptr[0] == '/';
+    return name.len >= SHORTEST_FOLDER && name.len < STARTER_FOLDER && name.ptr[0] == '/';
 }
 
 bool starter_load(starter *self, const char *folder) {
@@ -145,7 +146,7 @@ bool starter_load(starter *self, const char *folder) {
 
 void starter_unload(starter *self) {
     const ports_lock_t lock = pflock_port(&self->lock);
-    for (uint32_t index = 0; index < STARTER_SYSTEMS + 2; index++) {
+    for (uint32_t index = 0; index < sizeof self->folders / sizeof self->folders[0]; index++) {
         if (self->folders[index].is_open) posix_fs_close(&self->folders[index]);
     }
     if (lock.ops->held(lock.ctx)) (void)lock.ops->release(lock.ctx);

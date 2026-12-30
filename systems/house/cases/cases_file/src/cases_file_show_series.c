@@ -1,25 +1,18 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/hex.h"
+#include "lib/base/core/parse.h"
 #include "systems/house/cases/cases_file/cases_file_show.h"
 
-enum { ID_BYTES = CASES_SERIES_BYTES / CASES_SERIES, ID_DIGITS = 2 * ID_BYTES, HEX_BASE = 16, NO_DIGIT = 16 };
-
-static const char hex_lower[] = "0123456789abcdef";
-static const char hex_upper[] = "0123456789ABCDEF";
-
-static uint32_t digit_of(char glyph) {
-    for (uint32_t value = 0; value < HEX_BASE; value++) {
-        if (hex_lower[value] == glyph || hex_upper[value] == glyph) return value;
-    }
-    return NO_DIGIT;
-}
+enum { ID_BYTES = CASES_SERIES_BYTES / CASES_SERIES, ID_DIGITS = CORE_HEX_SIGNS_OF_BYTE * ID_BYTES, HEX_BASE = 16 };
 
 static bool read_id(const char *text, uint8_t *shift) {
     for (uint32_t place = 0; place < ID_BYTES; place++) {
-        uint32_t high = digit_of(text[2u * place]);
-        uint32_t low = digit_of(text[2u * place + 1u]);
-        if (high == NO_DIGIT || low == NO_DIGIT) return false;
+        const char *pair = text + (size_t)place * CORE_HEX_SIGNS_OF_BYTE;
+        int32_t high = core_parse_hex_nibble(pair[0]);
+        int32_t low = core_parse_hex_nibble(pair[1]);
+        if (high < 0 || low < 0) return false;
         shift[place] = (high * HEX_BASE + low) & UINT8_MAX;
     }
     return true;

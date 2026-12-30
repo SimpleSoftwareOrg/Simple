@@ -68,12 +68,18 @@ static mockuppage_told take_tap(mockuppage_state *state, const mockup_set *set, 
     return MOCKUPPAGE_MOVED;
 }
 
+typedef struct layer_labels {
+    const char *layer;
+    const char *page;
+    const char *line;
+} layer_labels;
+
 static bool take_layer(core_str_t source, mockup_spot *spot) {
-    static const char *const labels[MOCKUP_VARIANTS_MAX][3] = {
+    static const layer_labels labels[MOCKUP_VARIANTS_MAX] = {
         {"LookLayer1", "m1Page", "m1Line"}, {"LookLayer2", "m2Page", "m2Line"}, {"LookLayer3", "m3Page", "m3Line"}};
     for (uint32_t index = 0; index < MOCKUP_VARIANTS_MAX; index++) {
-        const char *const *names = labels[index];
-        if (!mockuppage_is(source, names[0]) && !mockuppage_is(source, names[1]) && !mockuppage_is(source, names[2])) continue;
+        const layer_labels *names = &labels[index];
+        if (!mockuppage_is(source, names->layer) && !mockuppage_is(source, names->page) && !mockuppage_is(source, names->line)) continue;
         *spot = (mockup_spot){.variant = index + 1};
         return true;
     }

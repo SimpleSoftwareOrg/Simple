@@ -4,13 +4,13 @@
 #include "apps/factory/loop/work/src/loopwork_parts.h"
 #include "lib/fmt/jw/jw.h"
 
-enum { LOOPWORK_READ_SAID = 200, LOOPWORK_ASK_SAID = 300, LOOPWORK_NOTE_BYTES = 2000, LOOPWORK_FILE_MODE = 0644 };
+enum { LOOPWORK_READ_SAID = 200, LOOPWORK_ASK_SAID = 300, LOOPWORK_NOTE_BYTES = 2000, LOOPWORK_FILE_MODE = 0644, LOOPWORK_CAREFUL_READERS = 2 };
 
 static const char loopwork_judge[] = "it changes a judge: ";
 
 static uint32_t loopwork_readers(const loopwork *work) {
     if (work->change.who == LOOPCHANGE_NOBODY) return 1;
-    return work->change.who == LOOPCHANGE_READERS ? 2u : 0u;
+    return work->change.who == LOOPCHANGE_READERS ? LOOPWORK_CAREFUL_READERS : 0u;
 }
 
 bool loopwork_open_reading(loopwork *work, int64_t run, ports_kfs_t *files) {
@@ -132,7 +132,7 @@ static bool loopwork_ask_readers(loopwork *work, const loopbook_ticket *ticket, 
     looptext_put(&work->asks, work->digest);
     looptext_put(&work->asks, " (");
     core_buf_put_str(&work->asks, work->view.patch);
-    looptext_put(&work->asks, readers == 2u ? ") TWO READERS" : ")");
+    looptext_put(&work->asks, readers == LOOPWORK_CAREFUL_READERS ? ") TWO READERS" : ")");
     return loopwork_ask(work);
 }
 

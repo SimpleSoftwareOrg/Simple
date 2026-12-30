@@ -102,7 +102,7 @@ static uint32_t read_group(const recipes_ask_run *run) {
 void recipes_ask_list(const recipes_ask_run *run) {
     recipes_ask_listing listing = {.book = run->book};
     uint64_t offset = 0;
-    recipes_ask_known(run, recipes_ask_list_keys, 3);
+    recipes_ask_known(run, recipes_ask_list_keys, sizeof recipes_ask_list_keys / sizeof recipes_ask_list_keys[0]);
     listing.group = read_group(run);
     (void)args_bool(run->reader, &missing_field, &listing.missing_only);
     (void)args_u64(run->reader, &offset_field, &offset);

@@ -13,10 +13,12 @@ typedef struct due_raise {
     const char *title;
 } due_raise;
 
+enum { RAISE_CASE_DUE, RAISE_BAN_STARTS, RAISE_BAN_ENDED };
+
 static const due_raise raises[] = {
-    {NOTIFY_KIND_CASE_DUE, "A case action is due"},
-    {NOTIFY_KIND_BAN_STARTS, "A door ban starts"},
-    {NOTIFY_KIND_BAN_ENDED, "A door ban has ended"},
+    [RAISE_CASE_DUE] = {NOTIFY_KIND_CASE_DUE, "A case action is due"},
+    [RAISE_BAN_STARTS] = {NOTIFY_KIND_BAN_STARTS, "A door ban starts"},
+    [RAISE_BAN_ENDED] = {NOTIFY_KIND_BAN_ENDED, "A door ban has ended"},
 };
 
 cases_due_dates cases_due_dates_at(uint32_t at_s) {
@@ -45,9 +47,9 @@ static void raise_one(ev_out *out, const due_raise *spec, int32_t date) {
 
 static void raise_all(ev_out *out, const cases_due_world *world, cases_due_dates from, cases_due_dates now) {
     cases_due_counts counts = cases_due_count(world, from, now);
-    if (counts.due > 0u) raise_one(out, &raises[0], now.day);
-    if (counts.starts > 0u) raise_one(out, &raises[1], now.night);
-    if (counts.ends > 0u) raise_one(out, &raises[2], now.night);
+    if (counts.due > 0u) raise_one(out, &raises[RAISE_CASE_DUE], now.day);
+    if (counts.starts > 0u) raise_one(out, &raises[RAISE_BAN_STARTS], now.night);
+    if (counts.ends > 0u) raise_one(out, &raises[RAISE_BAN_ENDED], now.night);
 }
 
 static cases_due_dates ticked(const cases_due_book *book, cases_due_dates now) {

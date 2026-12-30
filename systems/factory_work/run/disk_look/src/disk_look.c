@@ -1,11 +1,12 @@
 #include "systems/factory_work/run/disk_look/disk_look.h"
 
+#include "lib/base/core/bytes.h"
+#include "lib/base/core/hex.h"
+
 enum {
     DISK_LOOK_WHOLE_MIN_S = 60u,
     DISK_LOOK_WHOLE_TIMES = 4u,
-    DISK_LOOK_MS_PER_S = 1000u,
-    DISK_LOOK_HEX_SHIFT_MAX = 60u,
-    DISK_LOOK_HEX_STEP = 4u
+    DISK_LOOK_MS_PER_S = 1000u
 };
 
 static const uint64_t DISK_LOOK_TEN_GIB = UINT64_C(10737418240);
@@ -42,14 +43,11 @@ static uint32_t disk_look_limit_s(const disk_book_row *row) {
 }
 
 static void disk_look_put_hex16(core_buf_t *into, uint64_t number) {
-    static const char hex_digits[] = "0123456789abcdef";
-    uint32_t shift;
-    for (shift = DISK_LOOK_HEX_SHIFT_MAX;; shift -= DISK_LOOK_HEX_STEP) {
-        core_buf_put_char(into, hex_digits[(number >> shift) & UINT64_C(0xf)]);
-        if (shift == 0u) {
-            break;
-        }
-    }
+    unsigned char bytes[sizeof number];
+    char signs[CORE_HEX_SIGNS_OF_BYTE * sizeof bytes];
+    core_store_be64(bytes, number);
+    core_hex_write(signs, bytes, sizeof bytes);
+    for (size_t index = 0u; index < sizeof signs; index++) core_buf_put_char(into, signs[index]);
 }
 
 static void disk_look_put_row(disk_look_step *step, const disk_book_row *row) {

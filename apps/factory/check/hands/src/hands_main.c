@@ -7,7 +7,11 @@
 #include "apps/factory/app/factory_app.h"
 #include "lib/io/posix_fs/posix_fs.h"
 
-enum { HANDS_DIR_MODE = 0700 };
+enum { HANDS_DIR_MODE = 0700, HANDS_LEAST_WORDS = 2 };
+
+enum { HANDS_FOLDER_WORD = 2, HANDS_LIST_WORDS };
+
+enum { HANDS_OLD_WORD = 2, HANDS_NEW_WORD, HANDS_COMPARE_WORDS };
 
 static posix_fs_t hands_files;
 static posix_fs_sys_t hands_calls;
@@ -136,14 +140,14 @@ static int32_t run_compare(hands_work *work, const char *old_path, const char *n
 }
 
 int32_t hands_main(hands_work *work, int32_t count, char *const *words) {
-    if (work == NULL || words == NULL || count < 2) return usage();
+    if (work == NULL || words == NULL || count < HANDS_LEAST_WORDS) return usage();
     if (strcmp(words[1], "list") == 0) {
-        if (count != 3) return usage();
-        return run_list(work, words[2]);
+        if (count != HANDS_LIST_WORDS) return usage();
+        return run_list(work, words[HANDS_FOLDER_WORD]);
     }
     if (strcmp(words[1], "compare") == 0) {
-        if (count != 4) return usage();
-        return run_compare(work, words[2], words[3]);
+        if (count != HANDS_COMPARE_WORDS) return usage();
+        return run_compare(work, words[HANDS_OLD_WORD], words[HANDS_NEW_WORD]);
     }
     return usage();
 }

@@ -44,7 +44,7 @@ uint32_t decision_draw_question(panels_pen *pen, const decision_facts *facts, co
     bool publish = facts->asks == PANEL_ASKS_PUBLISH;
     if (!question_prepare(room, facts, line)) return 0;
     parts_value leave_val = {.name = "run", .text = core_str_from_cstr(room + QUESTION_RUN_OFF)};
-    parts_value agree_vals[4] = {
+    parts_value agree_vals[] = {
         leave_val,
         {.name = "action", .text = core_str_from_cstr(publish ? "publish" : "discard")},
         {.name = "digest", .text = core_str_from_cstr(room + QUESTION_DIGEST_OFF)},
@@ -54,7 +54,7 @@ uint32_t decision_draw_question(panels_pen *pen, const decision_facts *facts, co
         .stays = core_str_from_cstr("Nothing changes when you leave it."),
         .leave = {.words = "Leave it", .press = {.word = "back", .values = &leave_val, .count = 1}, .weight = PARTS_CALM},
         .agree = {.words = publish ? "Publish" : "Discard",
-                  .press = {.word = "answer", .values = agree_vals, .count = 4},
+                  .press = {.word = "answer", .values = agree_vals, .count = sizeof agree_vals / sizeof agree_vals[0]},
                   .weight = publish ? PARTS_MAIN : PARTS_DESTROYS},
         .number = facts->asked, .open = true};
     return parts_question(pen, &question);
