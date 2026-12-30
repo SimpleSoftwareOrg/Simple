@@ -47,7 +47,7 @@ static clubd_figures_ask system_ask(const root_page_ports *ports, const root_pag
     return (clubd_figures_ask){.sums = times->sums,
                                .alarms = clubd_page_state(ports, "notify.watch", sizeof(watchbook_state)),
                                .outside = clubd_page_state(ports, "outside.status", sizeof(outside_status_status)),
-                               .rooms = clubd_watch_rooms_of(),
+                               .rooms = times->watch_room,
                                .title = system_title,
                                .own_page = core_str_from_cstr(SYSTEM_PAGE),
                                .now_utc = now_utc,

@@ -27,6 +27,7 @@ typedef bool (*root_page_switch_fn)(core_str_t line, uint64_t *bits, char *bad, 
 
 typedef struct root_page_times {
     const timesums *sums;
+    const void *watch_room;
     core_str_t version;
     bool known;
     uint8_t reserved[7];
