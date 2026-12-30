@@ -86,7 +86,7 @@ static void put_worst(const usage_against *against, core_buf_t *table, const usa
         if (group->program != place->program || group->scope != place->scope || gap_of(group, kind) == 0) continue;
         count = insert(worst, count, group, kind);
     }
-    for (index = 0; index < count; index++) put_row(table, worst[index], kind, USAGE_AGAINST_LOOK);
+    for (index = 0; index < USAGE_AGAINST_WORST && worst[index] != NULL; index++) put_row(table, worst[index], kind, USAGE_AGAINST_LOOK);
 }
 
 static void put_program(usage_against *against, core_buf_t *table, uint8_t program) {
