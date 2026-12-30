@@ -4,7 +4,7 @@
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
 
-enum { JUDGE_START = 1800007200, JUDGE_CHANNEL = 2, JUDGE_EVENT = 200 };
+enum { JUDGE_START = 1800007200, JUDGE_CHANNEL = 2, JUDGE_EVENT = 200, JUDGE_CROWD = 1000 };
 
 typedef struct judge_row {
     int64_t start_utc;
@@ -26,26 +26,37 @@ static void judge_fold(uint16_t kind, const void *payload, uint32_t len) {
     }
 }
 
-static void judge_event(uint8_t number, int64_t start_utc, uint8_t status) {
-    uint8_t event_id[CALENDAR_ID_BYTES] = {number};
+static void judge_id(uint32_t number, uint8_t out[CALENDAR_ID_BYTES]) {
+    memset(out, 0, CALENDAR_ID_BYTES);
+    out[0] = (uint8_t)(number & UINT8_MAX);
+    out[1] = (uint8_t)((number >> 8) & UINT8_MAX);
+}
+
+static void judge_event(uint32_t number, int64_t start_utc, uint8_t status) {
+    uint8_t event_id[CALENDAR_ID_BYTES];
+    judge_id(number, event_id);
     calendar_event_set event = posting_content_kit_event_fact(event_id, start_utc);
     event.status = status;
     judge_fold(POSTING_FOREIGN_CALENDAR_EVENT_SET, &event, sizeof event);
 }
 
-static void judge_remove(uint8_t number) {
-    calendar_drop_event event = {.event_id = {number}};
+static void judge_remove(uint32_t number) {
+    calendar_drop_event event;
+    judge_id(number, event.event_id);
     judge_fold(POSTING_FOREIGN_CALENDAR_EVENT_REMOVED, &event, sizeof event);
 }
 
-static bool judge_draft(uint8_t number) {
-    editorial_post_drafted fact = {.post_id = {number}, .event_id = {number}, .event_start_utc = JUDGE_START, .revision = 1,
+static bool judge_draft(uint32_t number) {
+    editorial_post_drafted fact = {.event_start_utc = JUDGE_START, .revision = 1,
                                    .text_bytes = 4, .channel = JUDGE_CHANNEL, .brand = 1, .lang = {'e', 'n'}};
+    judge_id(number, fact.post_id);
+    judge_id(number, fact.event_id);
     return posting_content_kit_post(&judge_state, &fact, "Text");
 }
 
-static bool judge_look(uint8_t number) {
-    uint8_t post_id[EDITORIAL_ID_BYTES] = {number};
+static bool judge_look(uint32_t number) {
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+    judge_id(number, post_id);
     return posting_content_approval_of(&judge_state, post_id, &judge_found);
 }
 
@@ -109,7 +120,7 @@ static void t_an_event_never_heard_of_is_unknown(ctest_t *test) {
 
 static void t_an_event_without_room_is_in_the_calendar(ctest_t *test) {
     memset(&judge_state, 0, sizeof judge_state);
-    for (uint8_t number = 1; number <= 64; number++) {
+    for (uint32_t number = JUDGE_CROWD; number < JUDGE_CROWD + POSTING_EVENT_BOOK_ROWS; number++) {
         judge_event(number, JUDGE_START, 1);
         CHECK(test, judge_draft(number));
     }
@@ -117,7 +128,7 @@ static void t_an_event_without_room_is_in_the_calendar(ctest_t *test) {
     CHECK(test, judge_draft(JUDGE_EVENT));
     CHECK(test, judge_look(JUDGE_EVENT));
     CHECK_EQ_U64(test, judge_found.event_why, POSTING_APPROVAL_EVENT_NO_ROOM);
-    judge_remove(1);
+    judge_remove(JUDGE_CROWD);
     CHECK(test, judge_look(JUDGE_EVENT));
     CHECK_EQ_U64(test, judge_found.event_why, POSTING_APPROVAL_EVENT_NO_ROOM);
     judge_event(JUDGE_EVENT, JUDGE_START, 1);

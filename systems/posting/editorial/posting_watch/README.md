@@ -44,3 +44,5 @@ Search bounds:
 - The key room is `posting_view_order.pages.keys`; formatting a row or scanning one alert does not fill a page again, so the room is not used at the same time by another pass.
 - Per-post deduplication in `posting_watch_needs_you` uses caller-provided `room->post_flags[POSTS_CAP]` in O(1) per post.
 - Channel rows (`drafts_wait`, `planned_not_going`, `planned_key_unknown`) count `row.count` without deduplicating against a single leader post.
+
+`posting_watch_alerts_page_test` compares 300 stores with its own sort at seven offsets: 0, 1, 40, 41, 42, the last and the one before it. The seven stores of 512 alerts cost the most under the sanitizers, so their offsets stand in `posting_watch_alerts_full_page_test`, a few to a case; bit n of `which` picks the n-th offset.

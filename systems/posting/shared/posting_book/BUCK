@@ -6,6 +6,7 @@ c_library(
         "src/posting_book.c",
         "src/posting_book_marks.c",
         "src/posting_book_out.c",
+        "src/posting_book_seats.c",
         "src/posting_book_sent.c",
         "src/posting_book_verdict.c",
     ],
