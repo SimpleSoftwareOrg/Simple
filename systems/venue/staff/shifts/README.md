@@ -123,6 +123,7 @@ need, so those kinds are not bound. Tests: `tests/shifts_wake_test.c` and the ki
 
 Pure functions over `const shifts_roster *` and, where the calendar is needed, a `shifts_reader`; a NULL pointer or
 a NULL output gives nothing. Lists keep the first `cap` entries in order and return the whole count.
+A caller with a small room reads all shifts of a person by asking again with the last one it got in `after` of the query.
 
 | Function | Old | Returns |
 |---|---|---|

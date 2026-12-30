@@ -91,7 +91,7 @@ static void month_findings(const contracts_walk *walk, int32_t month_day) {
 }
 
 void contracts_walk_months(const contracts_walk *walk) {
-    if (walk->blocking_only) return;
+    if (walk->blocking_only || walk->without_months) return;
     for (int32_t month_day = eutime_month_first(walk->range.from_day);
          month_day != 0 && month_day <= walk->range.to_day; month_day = eutime_month_next(month_day)) {
         month_findings(walk, month_day);
