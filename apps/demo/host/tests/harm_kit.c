@@ -104,6 +104,14 @@ static bool is_wrong(const char *what, uint32_t which) {
     return false;
 }
 
+static bool is_silent(void) {
+    const char *words = life_words();
+    const size_t length = strlen(words);
+    const size_t most = sizeof problem / 2u;
+    (void)snprintf(problem, sizeof problem, "it did not start again: %s", length > most ? words + (length - most) : words);
+    return false;
+}
+
 static bool counter_is_right(uint32_t index) {
     const char *value;
     uint32_t total;
@@ -158,7 +166,7 @@ static bool is_carried_out(bool wanted) {
 
 bool harm_holds(bool carried_out) {
     bool put_back = stopped_in_the_exchange();
-    if (!life_start() || !life_serves()) return is_wrong("it did not start again", 0);
+    if (!life_start() || !life_serves()) return is_silent();
     if (put_back && strstr(life_words(), "newer build") != NULL) return is_wrong("the old one found what the new one wrote", 0);
     if (!one_of_the_two_answers()) return is_wrong("none of the two answers", 0);
     if (!all_requests_are_right() || !is_carried_out(carried_out)) return false;

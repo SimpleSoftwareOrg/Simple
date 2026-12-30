@@ -7,7 +7,7 @@
 #include "apps/demo/host/tests/order_kit.h"
 #include "apps/demo/host/tests/steps.h"
 
-enum { HARM_SHOWN = 160, HARM_POINTS_MOST = 1000, HARM_AFTER_EXCHANGE = 24, HARM_FILES_BEFORE = 2 };
+enum { HARM_SHOWN = 320, HARM_POINTS_MOST = 1000, HARM_AFTER_EXCHANGE = 24, HARM_FILES_BEFORE = 2 };
 
 typedef struct harm_share {
     steps_order order;
