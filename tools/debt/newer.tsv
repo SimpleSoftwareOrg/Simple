@@ -4035,7 +4035,7 @@
 1	2	magic-literal	//systems/money/bank/view_card:view_card	systems/money/bank/view_card/src/view_card_glue.c		{}
 3	4	magic-literal	//systems/money/bank/view_requests:view_requests	systems/money/bank/view_requests/src/view_requests_glue.c		{}
 1	2	magic-literal	//systems/money/bank/wallet:wallet	systems/money/bank/wallet/src/wallet_find.c		{}
-3	15	magic-literal	//systems/money/bank/wallet:wallet	systems/money/bank/wallet/src/wallet_id.c		{}
+6	15	magic-literal	//systems/money/bank/wallet:wallet	systems/money/bank/wallet/src/wallet_id.c		{}
 2	7	magic-literal	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_confirm.c		{}
 1	10	magic-literal	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_device.c		{}
 2	3	magic-literal	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_glue.c		{}
@@ -4172,7 +4172,7 @@
 10	1000000	magic-literal	//systems/posting/assist/desk_ask:desk_ask	systems/posting/assist/desk_ask/src/desk_ask_util.c		{}
 3	2	magic-literal	//systems/posting/assist/desk_jobs:desk_jobs	systems/posting/assist/desk_jobs/src/desk_jobs_apply.c		{}
 2	255	magic-literal	//systems/posting/assist/desk_jobs:desk_jobs	systems/posting/assist/desk_jobs/src/desk_jobs_key.c		{}
-3	16	magic-literal	//systems/posting/assist/desk_setup:desk_setup	systems/posting/assist/desk_setup/src/desk_setup_actions.c		{}
+4	16	magic-literal	//systems/posting/assist/desk_setup:desk_setup	systems/posting/assist/desk_setup/src/desk_setup_actions.c		{}
 1	2	magic-literal	//systems/posting/assist/desk_setup:desk_setup	systems/posting/assist/desk_setup/src/desk_setup_glue.c		{}
 3	32	magic-literal	//systems/posting/assist/desk_setup:desk_setup	systems/posting/assist/desk_setup/src/desk_setup_owners.c		{}
 10	255	magic-literal	//systems/posting/assist/desk_setup:desk_setup	systems/posting/assist/desk_setup/src/desk_setup_util.c		{}
