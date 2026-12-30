@@ -2,9 +2,21 @@
 #include "lib/ds/shrun/src/shrun_internal.h"
 
 void shrun_way_begin(const shrun *run, shrun_way *way, uint16_t word) {
+    uint16_t spot = 0;
+    if (!core_narrow_u16(word + 1u, &spot) || spot > SHLINE_NODES) {
+        way->depth = 0;
+        return;
+    }
     way->depth = 1;
-    way->spot = core_at_most_u16(word + 1u, SHLINE_NODES);
+    way->spot = spot;
     way->limits[0] = (shrun_limit){.end = run->call.line->nodes[word].end, .back = 0};
+}
+
+static bool shrun_way_enter(shrun_way *way, uint32_t choice) {
+    uint16_t spot = 0;
+    if (!core_narrow_u16(choice + 1u, &spot) || spot > SHLINE_NODES) return false;
+    way->spot = spot;
+    return true;
 }
 
 bool shrun_way_next(const shrun *run, shrun_way *way, uint16_t *piece) {
@@ -24,13 +36,13 @@ bool shrun_way_next(const shrun *run, shrun_way *way, uint16_t *piece) {
     for (uint16_t turn = 0; turn < run->chosen[way->spot]; turn++) choice = nodes[choice].end;
     way->limits[way->depth] = (shrun_limit){.end = nodes[choice].end, .back = nodes[way->spot].end};
     way->depth++;
-    way->spot = core_at_most_u16(choice + 1u, SHLINE_NODES);
-    return true;
+    return shrun_way_enter(way, choice);
 }
 
 static uint16_t choice_count(const shline_node *nodes, uint16_t brace) {
     uint16_t count = 0;
-    uint16_t spot = core_at_most_u16(brace + 1u, SHLINE_NODES);
+    uint16_t spot = 0;
+    if (!core_narrow_u16(brace + 1u, &spot) || spot > SHLINE_NODES) return 0;
     while (spot < nodes[brace].end) {
         count++;
         spot = nodes[spot].end;
@@ -50,7 +62,9 @@ bool shrun_next_choice(shrun *run, uint16_t word) {
     }
     if (chosen_brace == UINT16_MAX) return false;
     run->chosen[chosen_brace]++;
-    for (uint16_t slot = core_at_most_u16(chosen_brace + 1u, SHLINE_NODES); slot < nodes[word].end; slot++) {
+    uint16_t slot = 0;
+    if (!core_narrow_u16(chosen_brace + 1u, &slot) || slot > SHLINE_NODES) return false;
+    for (; slot < nodes[word].end; slot++) {
         run->chosen[slot] = 0;
     }
     return true;

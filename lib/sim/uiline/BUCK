@@ -26,6 +26,7 @@ c_library(
     name = "uiline_kit",
     srcs = ["tests/uiline_kit.c"],
     headers = ["tests/uiline_kit.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [":uiline"],
 )
 
@@ -42,6 +43,7 @@ c_library(
         "//lib/mod/http/catalog:catalog",
         "//lib/mod/signin/catalog:catalog",
         "//lib/mod/ui/catalog:catalog",
+        "//lib/sim/testfit:testfit",
     ],
     exported_deps = [
         ":uiline",

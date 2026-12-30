@@ -45,8 +45,8 @@ static inflate_rc huffman_check_counts(const uint32_t *counts, inflate_tree_kind
     return INFLATE_BAD_CODE;
 }
 
-static void huffman_assign_symbols(inflate_huffman *table, const uint8_t *lengths, uint32_t symbol_count,
-                                   const uint32_t *counts) {
+static inflate_rc huffman_assign_symbols(inflate_huffman *table, const uint8_t *lengths, uint32_t symbol_count,
+                                         const uint32_t *counts) {
     uint32_t offsets[INFLATE_MAX_CODE_BITS + 1] = {0};
     uint32_t next = 0;
     for (uint32_t length = 1; length <= INFLATE_MAX_CODE_BITS; length++) {
@@ -56,11 +56,13 @@ static void huffman_assign_symbols(inflate_huffman *table, const uint8_t *length
     }
     for (uint32_t symbol = 0; symbol < symbol_count; symbol++) {
         uint32_t length = lengths[symbol];
-        if (length != 0) {
-            table->symbols[offsets[length]] = core_at_most_u16(symbol, INFLATE_LITERAL_SYMBOLS_MAX);
-            offsets[length]++;
-        }
+        uint16_t narrowed = 0;
+        if (length == 0) continue;
+        if (symbol >= INFLATE_LITERAL_SYMBOLS_MAX || !core_narrow_u16(symbol, &narrowed)) return INFLATE_BAD_CODE;
+        table->symbols[offsets[length]] = narrowed;
+        offsets[length]++;
     }
+    return INFLATE_OK;
 }
 
 inflate_rc inflate_huffman_build(inflate_huffman *table, const uint8_t *lengths, uint32_t symbol_count,
@@ -75,7 +77,10 @@ inflate_rc inflate_huffman_build(inflate_huffman *table, const uint8_t *lengths,
     if (status != INFLATE_OK) {
         return status;
     }
-    huffman_assign_symbols(table, lengths, symbol_count, counts);
+    status = huffman_assign_symbols(table, lengths, symbol_count, counts);
+    if (status != INFLATE_OK) {
+        return status;
+    }
     table->counts[0] = core_at_most_u16(max_length, INFLATE_MAX_CODE_BITS);
     return INFLATE_OK;
 }

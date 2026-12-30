@@ -23,6 +23,7 @@ c_library(
     name = "bench",
     srcs = ["tests/passkeys_bench.c"],
     headers = ["tests/passkeys_bench.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [
         ":passkeys",
         "//lib/mod/clock/catalog:catalog",

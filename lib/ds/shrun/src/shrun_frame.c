@@ -3,12 +3,13 @@
 
 bool shrun_push(shrun *run, uint16_t node, const shrun_frame *parent) {
     shrun_frame *frame = NULL;
-    if (run->depth >= SHRUN_FRAMES) return shrun_other(run);
+    uint16_t at = 0;
+    if (run->depth >= SHRUN_FRAMES || !core_narrow_u16(node + 1u, &at) || at > SHLINE_NODES) return shrun_other(run);
     frame = &run->frames[run->depth];
     *frame = (shrun_frame){
         .stage = SHRUN_OPEN,
         .node = node,
-        .at = core_at_most_u16(node + 1u, SHLINE_NODES),
+        .at = at,
         .input_of = parent->input_of,
         .sinks = {parent->sinks[0], parent->sinks[1]},
         .old_mark = run->mark,

@@ -61,8 +61,9 @@ bool attemptfile_name_read(core_str_t name, attemptfile_key *key, attemptfile_ki
     }
     for (attemptfile_kind ending = ATTEMPTFILE_SPEC; ending <= ATTEMPTFILE_END; ending++) {
         if (core_str_eq(rest, core_str_from_cstr(attemptfile_endings[ending]))) {
+            if (!attemptfile_set_key(parts, key)) return false;
             *kind = ending;
-            return attemptfile_set_key(parts, key);
+            return true;
         }
     }
     return false;

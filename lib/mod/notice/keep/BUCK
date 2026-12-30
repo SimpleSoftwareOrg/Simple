@@ -23,6 +23,7 @@ c_library(
     name = "bench",
     srcs = ["tests/notice_keep_bench.c", "tests/notice_keep_sender.c"],
     headers = ["tests/notice_keep_bench.h", "tests/notice_keep_sender.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [
         ":keep",
         "//lib/ds/noticerule:noticerule",

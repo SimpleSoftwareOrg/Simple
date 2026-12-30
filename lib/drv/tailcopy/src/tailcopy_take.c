@@ -223,7 +223,7 @@ static void tailcopy_take_check(tailcopy *copy, const tailcopy_rx *rx_ctx) {
 
 void tailcopy_take_tail(tailcopy *copy, uint32_t machine, const listframe *frame, uint64_t now_ms) {
     tailcopy_rx rx_ctx = {.frame = frame, .now_ms = now_ms, .machine = machine};
-    if (!tailcopy_name_from(frame->name, machine)) return;
+    if (!tailcopy_name_from(frame->name, machine) || frame->body.tail.generation == 0u) return;
     if (tailcopy_drop_find(copy, frame->name) != NULL) {
         listframe_tail_at ans = {.generation = frame->body.tail.generation, .answer = LISTFRAME_TAIL_DROPPED};
         tailcopy_say_at(copy, machine, frame->name, &ans);

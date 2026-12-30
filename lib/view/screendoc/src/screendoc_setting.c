@@ -67,11 +67,13 @@ void screendoc_place(const screendoc_spot *spot, const json_value_t *given, cons
     screendoc_judge *judge = spot->judge;
     core_str_t name = screendoc_text(given);
     uint32_t index = screendoc_part_named(judge->doc, name);
+    uint8_t above = 0;
     if (!setting_free(spot, name, index) || !setting_calendar_entry(spot, name, index)) return;
+    if (!core_narrow_u8(setting_number_of(judge->doc, spot->part), &above) || above > SCREENDOC_PARTS_MAX) return;
     screendoc_part *part = &judge->doc->parts[index];
     part->placed = true;
     part->depth = spot->part->depth + 1;
-    part->above = core_at_most_u8(setting_number_of(judge->doc, spot->part), SCREENDOC_PARTS_MAX);
+    part->above = above;
     part->button = screendoc_is(spot->part->value, "Button") ? setting_number_of(judge->doc, spot->part) : spot->part->button;
     part->table = under == NULL ? spot->part->table : under->table;
     part->shape = under == NULL ? spot->part->shape : under->shape;

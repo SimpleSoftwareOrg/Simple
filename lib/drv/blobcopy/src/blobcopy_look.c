@@ -44,7 +44,9 @@ static blobcopy_rc collect_rows(const blobcopy *copy, const blobcopy_event *even
         if (blobcopy_is_zero(digest) || file_already_open(copy, event, row->folder, digest)) continue;
         if (!blobcopy_there(copy, row->folder, digest, &there)) return BLOBCOPY_DISK;
         if (!there) {
-            needed[*need] = core_at_most_u16(index, BLOBCOPY_ROWS);
+            uint16_t row_index = 0;
+            if (index >= BLOBCOPY_ROWS || !core_narrow_u16(index, &row_index)) return BLOBCOPY_ARGUMENT;
+            needed[*need] = row_index;
             (*need)++;
         }
     }

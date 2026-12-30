@@ -50,15 +50,26 @@ static bool shline_mark_is_plain(const shline_reader *reader) {
     return true;
 }
 
+static bool shline_mark_ok(const shline *line, uint16_t node) {
+    uint16_t next = 0;
+    core_str_t mark;
+    if (line->count != node + SHLINE_NODES_WITH_MARK || !core_narrow_u16(node + 1u, &next) || next >= SHLINE_NODES) {
+        return false;
+    }
+    if (line->nodes[next].kind != SHLINE_TEXT) {
+        return false;
+    }
+    mark = shline_text(line, next);
+    return mark.len == 0u || memchr(mark.ptr, '\n', mark.len) == NULL;
+}
+
 static bool shline_mark(shline_reader *reader, uint16_t node) {
     shline *line = reader->line;
     shline_node *here = &line->nodes[node];
-    core_str_t mark;
     if (!shline_file(reader, SHLINE_MARK)) {
         return false;
     }
-    mark = shline_text(line, core_at_most_u16(node + 1u, SHLINE_NODES));
-    if (line->count != node + SHLINE_NODES_WITH_MARK || here[1].kind != SHLINE_TEXT || (mark.len > 0u && memchr(mark.ptr, '\n', mark.len) != NULL)) {
+    if (!shline_mark_ok(line, node)) {
         return shline_refuse(reader, reader->word);
     }
     here->flow = SHLINE_HERE;

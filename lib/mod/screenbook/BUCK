@@ -17,6 +17,7 @@ c_library(
     name = "shelf",
     srcs = ["tests/screenbook_shelf.c"],
     headers = ["tests/screenbook_shelf.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [":screenbook", "//lib/rt/evtest:evtest"],
 )
 

@@ -55,7 +55,7 @@ static void invent_checks(landworld_plan *plan) {
     simrng_t unsteady = stream_of(plan, STREAM_UNSTEADY);
     uint32_t range_s = plan->config.check_most_s - plan->config.check_least_s + 1u;
     for (uint32_t check = 0; check < plan->config.checks; check++) {
-        plan->checks[check].package = core_at_most_u16(simrng_below(&stream, plan->config.packages), LANDWORLD_PACKAGES);
+        plan->checks[check].package = landworld_index(simrng_below(&stream, plan->config.packages), plan->config.packages);
         plan->checks[check].run_s = core_at_most_u16(plan->config.check_least_s + simrng_below(&stream, range_s), UINT16_MAX);
         plan->checks[check].unsteady = simrng_below(&unsteady, LANDWORLD_PERMILLE) < plan->config.faults.unsteady_checks_permille;
     }
@@ -83,7 +83,10 @@ static uint64_t touched_by(const landworld_plan *plan, uint64_t edits) {
 
 static bool pick_check(const landworld_plan *plan, uint64_t packages, uint64_t draw, uint16_t *picked) {
     for (uint32_t step = 0; step < plan->config.checks; step++) {
-        *picked = core_at_most_u16((draw % plan->config.checks + step) % plan->config.checks, LANDWORLD_CHECKS);
+        uint64_t next = (draw % plan->config.checks + step) % plan->config.checks;
+        uint16_t index = 0;
+        if (next >= plan->config.checks || !core_narrow_u16(next, &index)) return false;
+        *picked = index;
         if ((packages >> plan->checks[*picked].package & 1u) != 0) return true;
     }
     return false;
@@ -95,7 +98,7 @@ static void plant_pair(landworld_plan *plan, uint32_t change, uint64_t draw) {
     for (uint32_t back = 1; back <= NEAR_PLACES && back <= change; back++) {
         uint64_t common = touched & touched_by(plan, plan->changes[change - back].edits);
         if (!pick_check(plan, common, draw, &row->check)) continue;
-        row->partner = core_at_most_u16(change - back, LANDWORLD_CHANGES);
+        row->partner = landworld_index(change - back, plan->config.changes);
         row->effect = LANDWORLD_BREAKS_WITH;
         return;
     }
@@ -126,21 +129,29 @@ static void plant_changes(landworld_plan *plan) {
     }
 }
 
+static void plant_main_row(landworld_plan *plan, uint32_t index, uint16_t check) {
+    const landworld_faults *faults = &plan->config.faults;
+    uint32_t mended_s = faults->main_breaks_at_s + faults->main_mended_after_s;
+    landworld_change *rows = &plan->changes[plan->config.changes];
+    landworld_change row = {.arrives_s = faults->main_breaks_at_s, .effect = LANDWORLD_BREAKS_UNTIL, .check = check, .outside = true};
+    row.edits = 1ull << plan->checks[check].package;
+    row.partner = landworld_index(plan->config.changes + faults->main_breaks + index, LANDWORLD_ROWS);
+    rows[index] = row;
+    row = (landworld_change){.edits = row.edits, .arrives_s = mended_s, .outside = faults->main_mended_outside};
+    row.repair = !row.outside;
+    rows[faults->main_breaks + index] = row;
+}
+
 static void plant_main(landworld_plan *plan) {
     const landworld_faults *faults = &plan->config.faults;
     simrng_t stream = stream_of(plan, STREAM_MAIN);
-    uint16_t check = core_at_most_u16(simrng_below(&stream, plan->config.checks), LANDWORLD_CHECKS);
     uint32_t mended_s = faults->main_breaks_at_s + faults->main_mended_after_s;
     landworld_change *rows = &plan->changes[plan->config.changes];
+    if (faults->main_breaks == 0) return;
+    uint16_t check = landworld_index(simrng_below(&stream, plan->config.checks), plan->config.checks);
     for (uint32_t index = 0; index < faults->main_breaks; index++) {
-        landworld_change row = {.arrives_s = faults->main_breaks_at_s, .effect = LANDWORLD_BREAKS_UNTIL, .check = check, .outside = true};
-        row.edits = 1ull << plan->checks[check].package;
-        row.partner = core_at_most_u16(plan->config.changes + faults->main_breaks + index, LANDWORLD_ROWS);
-        rows[index] = row;
-        row = (landworld_change){.edits = row.edits, .arrives_s = mended_s, .outside = faults->main_mended_outside};
-        row.repair = !row.outside;
-        rows[faults->main_breaks + index] = row;
-        check = core_at_most_u16((check + 1u) % plan->config.checks, LANDWORLD_CHECKS);
+        plant_main_row(plan, index, check);
+        check = landworld_index((check + 1u) % plan->config.checks, plan->config.checks);
     }
     plan->added = CHANGES_OF_A_BREAK * faults->main_breaks + (faults->repair_of_nothing ? 1u : 0);
     if (!faults->repair_of_nothing) return;

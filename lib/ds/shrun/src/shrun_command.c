@@ -4,7 +4,8 @@
 static bool expand_command(shrun *run, shrun_frame *frame) {
     const shline_node *nodes = run->call.line->nodes;
     uint32_t limit = frame->words_from + SHRUN_ARGUMENTS;
-    uint16_t spot = core_at_most_u16(frame->node + 1u, SHLINE_NODES);
+    uint16_t spot = 0;
+    if (!core_narrow_u16(frame->node + 1u, &spot) || spot > SHLINE_NODES) return shrun_other(run);
     if (limit > SHRUN_WORDS) limit = SHRUN_WORDS;
     while (spot < nodes[frame->node].end) {
         if (nodes[spot].kind == SHLINE_WORD && !shrun_expand_word(run, spot, limit)) return false;
@@ -16,7 +17,8 @@ static bool expand_command(shrun *run, shrun_frame *frame) {
 
 static bool apply_assigns(shrun *run, const shrun_frame *frame) {
     const shline_node *nodes = run->call.line->nodes;
-    uint16_t spot = core_at_most_u16(frame->node + 1u, SHLINE_NODES);
+    uint16_t spot = 0;
+    if (!core_narrow_u16(frame->node + 1u, &spot) || spot > SHLINE_NODES) return shrun_other(run);
     while (spot < nodes[frame->node].end) {
         if (nodes[spot].kind == SHLINE_ASSIGN) {
             core_str_t name = shline_text(run->call.line, spot);
@@ -37,7 +39,8 @@ static bool allowed_prefix(core_str_t name, core_str_t value) {
 
 static bool check_assigns(shrun *run, const shrun_frame *frame) {
     const shline_node *nodes = run->call.line->nodes;
-    uint16_t spot = core_at_most_u16(frame->node + 1u, SHLINE_NODES);
+    uint16_t spot = 0;
+    if (!core_narrow_u16(frame->node + 1u, &spot) || spot > SHLINE_NODES) return shrun_other(run);
     while (spot < nodes[frame->node].end) {
         if (nodes[spot].kind == SHLINE_ASSIGN) {
             core_str_t name = shline_text(run->call.line, spot);

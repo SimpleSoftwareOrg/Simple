@@ -151,7 +151,8 @@ static bool node_piece_text(shrun *run, uint16_t spot) {
 
 bool shrun_node_text(shrun *run, uint16_t node) {
     const shline *line = run->call.line;
-    uint16_t spot = core_at_most_u16(node + 1u, SHLINE_NODES);
+    uint16_t spot = 0;
+    if (!core_narrow_u16(node + 1u, &spot) || spot > SHLINE_NODES) return shrun_other(run);
     run->text_length = 0;
     while (spot < line->nodes[node].end) {
         if (!node_piece_text(run, spot)) return false;

@@ -46,6 +46,7 @@ c_library(
     name = "uistream_watch_kit",
     srcs = ["tests/uistreamkit.c"],
     headers = ["tests/uistreamkit.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [
         ":uistream",
         "//lib/sim/hostsim:hostsim_stream_kit",

@@ -213,8 +213,8 @@ static bool root_pages_seatable(const root_driver_spec *drivers, uint8_t count) 
 }
 
 static void root_pages_table(root_pages *pages, const root_driver_spec *drivers, uint8_t count) {
-    if (count == 0 || count >= DRVLOOP_DRIVERS) return;
-    const uint8_t socket_slot = core_at_most_u8(count - 1u, DRVLOOP_DRIVERS);
+    uint8_t socket_slot = 0;
+    if (count == 0 || count >= DRVLOOP_DRIVERS || !core_narrow_u8(count - 1u, &socket_slot)) return;
     for (uint8_t index = 0; index < count; index++) {
         pages->table[index] = drivers[index];
         if (drivers[index].slot == socket_slot) pages->table[index].slot = count;

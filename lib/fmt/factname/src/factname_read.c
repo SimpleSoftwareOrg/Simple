@@ -70,11 +70,13 @@ static bool read_parts(core_str_t text, factname_part last, factname_values *val
 }
 
 static bool event_from(const factname_values *values, factname_event *event) {
-    event->number = values->part[FACTNAME_NUMBER];
-    return core_narrow_u32(values->part[FACTNAME_CLUSTER], &event->cluster) &&
-           core_narrow_u32(values->part[FACTNAME_LIST], &event->list) &&
-           core_narrow_u32(values->part[FACTNAME_WRITER], &event->writer) &&
-           core_narrow_u32(values->part[FACTNAME_SYSTEM], &event->system);
+    factname_event parsed = {.number = values->part[FACTNAME_NUMBER]};
+    bool good = core_narrow_u32(values->part[FACTNAME_CLUSTER], &parsed.cluster) &&
+                core_narrow_u32(values->part[FACTNAME_LIST], &parsed.list) &&
+                core_narrow_u32(values->part[FACTNAME_WRITER], &parsed.writer) &&
+                core_narrow_u32(values->part[FACTNAME_SYSTEM], &parsed.system);
+    if (good) *event = parsed;
+    return good;
 }
 
 bool factname_event_read(core_str_t text, factname_event *event) {
@@ -85,11 +87,14 @@ bool factname_event_read(core_str_t text, factname_event *event) {
 
 bool factname_run_read(core_str_t text, factname_run *run) {
     factname_values values;
+    factname_run parsed = {0};
     memset(run, 0, sizeof *run);
-    if (!read_parts(text, FACTNAME_BOOT, &values) || !event_from(&values, &run->event)) return false;
-    run->line = values.line;
-    run->change = values.part[FACTNAME_LINE];
-    run->boot = values.part[FACTNAME_BOOT];
-    return core_narrow_u32(values.part[FACTNAME_PROJECT], &run->project) &&
-           core_narrow_u32(values.part[FACTNAME_MACHINE], &run->machine);
+    if (!read_parts(text, FACTNAME_BOOT, &values) || !event_from(&values, &parsed.event)) return false;
+    parsed.line = values.line;
+    parsed.change = values.part[FACTNAME_LINE];
+    parsed.boot = values.part[FACTNAME_BOOT];
+    if (!core_narrow_u32(values.part[FACTNAME_PROJECT], &parsed.project) ||
+        !core_narrow_u32(values.part[FACTNAME_MACHINE], &parsed.machine)) return false;
+    *run = parsed;
+    return true;
 }

@@ -33,8 +33,10 @@ static void make_room(layout *tree, uint32_t node) {
 }
 
 void layout_new_area(layout *tree, uint32_t node) {
+    uint8_t parent = 0;
+    if (!core_narrow_u8(node, &parent) || parent >= LAYOUT_NODES_MAX) return;
     make_room(tree, node);
-    tree->nodes[node] = (layout_node){.share = LAYOUT_WHOLE, .kind = LAYOUT_GROUP, .parent = core_at_most_u8(node, LAYOUT_NODES_MAX)};
+    tree->nodes[node] = (layout_node){.share = LAYOUT_WHOLE, .kind = LAYOUT_GROUP, .parent = parent};
 }
 
 static uint32_t end_of(const layout *tree, uint32_t node) {
@@ -45,16 +47,18 @@ static uint32_t end_of(const layout *tree, uint32_t node) {
 
 uint32_t layout_split(layout *tree, uint32_t node, uint32_t side) {
     uint32_t kind = side == LAYOUT_LEFT || side == LAYOUT_RIGHT ? (uint32_t)LAYOUT_ROW : (uint32_t)LAYOUT_COLUMN;
+    uint8_t parent = 0;
+    if (!core_narrow_u8(node, &parent) || parent >= LAYOUT_NODES_MAX) return LAYOUT_NODES_MAX;
     layout_node split = {.share = tree->nodes[node].share, .kind = core_at_most_u8(kind, LAYOUT_TILES),
                          .parent = tree->nodes[node].parent};
     uint32_t fresh = node + 1;
     make_room(tree, node);
     tree->nodes[node] = split;
     tree->nodes[node + 1].share = HALF;
-    tree->nodes[node + 1].parent = core_at_most_u8(node, LAYOUT_NODES_MAX);
+    tree->nodes[node + 1].parent = parent;
     if (side == LAYOUT_RIGHT || side == LAYOUT_BOTTOM) fresh = end_of(tree, node + 1);
     make_room(tree, fresh);
-    tree->nodes[fresh] = (layout_node){.share = HALF, .kind = LAYOUT_GROUP, .parent = core_at_most_u8(node, LAYOUT_NODES_MAX)};
+    tree->nodes[fresh] = (layout_node){.share = HALF, .kind = LAYOUT_GROUP, .parent = parent};
     return fresh;
 }
 
@@ -76,15 +80,19 @@ void layout_forget(layout *tree, uint32_t panel) {
 }
 
 void layout_put_in(layout *tree, uint32_t group, uint32_t tab, const layout_panel *moved) {
+    uint8_t group_id = 0;
+    uint8_t open_tab = 0;
+    if (!core_narrow_u8(group, &group_id) || group_id >= LAYOUT_NODES_MAX) return;
+    if (!core_narrow_u8(tab, &open_tab) || open_tab >= LAYOUT_TABS_MAX) return;
     uint32_t panel = layout_first(tree, group) + tab;
     memmove(&tree->panels[panel + 1], &tree->panels[panel], (tree->panel_count - panel) * sizeof tree->panels[0]);
     tree->panel_count++;
     tree->panels[panel] = *moved;
-    tree->panels[panel].group = core_at_most_u8(group, LAYOUT_NODES_MAX);
+    tree->panels[panel].group = group_id;
     if (tree->nodes[group].kind == LAYOUT_TILES) {
         if (moved->columns == 0) tree->panels[panel].columns = 1;
         return;
     }
     tree->panels[panel].columns = 0;
-    tree->nodes[group].open = core_at_most_u8(tab, LAYOUT_TABS_MAX);
+    tree->nodes[group].open = open_tab;
 }

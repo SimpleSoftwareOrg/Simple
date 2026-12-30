@@ -157,5 +157,7 @@ tailcopy_spot tailcopy_original_spot(const tailcopy *copy, const tailcopy_file *
 }
 
 tailcopy_spot tailcopy_copy_spot(const tailcopy *copy, char room[TAILCOPY_NAME_MOST + TAILCOPY_SUFFIX_MOST + 1], core_str_t name, uint32_t generation) {
-    return (tailcopy_spot){.path = {room, tailcopy_format_gen(room, name, generation)}, .folder = copy->config.copies};
+    uint32_t len = tailcopy_format_gen(room, name, generation);
+    if (len == 0u) return (tailcopy_spot){.path = {NULL, 0}, .folder = -1};
+    return (tailcopy_spot){.path = {room, len}, .folder = copy->config.copies};
 }

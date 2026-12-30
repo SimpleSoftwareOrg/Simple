@@ -79,8 +79,7 @@ int32_t root_store_seat(const root_crew *crew, const root_driver_spec *drivers, 
     root_vault *vault = &crew->memory->vault;
     uint8_t socket_slot;
     if (!vault->used) return ROOT_GOING;
-    if (drivers == NULL || count == 0 || count >= DRVLOOP_DRIVERS) return root_fail(crew, NO_SEAT);
-    socket_slot = core_at_most_u8(count - 1u, DRVLOOP_DRIVERS);
+    if (drivers == NULL || count == 0 || count >= DRVLOOP_DRIVERS || !core_narrow_u8(count - 1u, &socket_slot)) return root_fail(crew, NO_SEAT);
     for (uint8_t index = 0; index < count; index++) {
         vault->table[index] = drivers[index];
         if (drivers[index].slot == socket_slot) vault->table[index].slot = count;

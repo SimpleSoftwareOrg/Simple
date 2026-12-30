@@ -22,7 +22,8 @@ static bool bad_unquoted(core_str_t value) {
 
 static bool check_target_vars(shrun *run, uint16_t node) {
     const shline *line = run->call.line;
-    uint16_t spot = core_at_most_u16(node + 1u, SHLINE_NODES);
+    uint16_t spot = 0;
+    if (!core_narrow_u16(node + 1u, &spot) || spot > SHLINE_NODES) return shrun_other(run);
     while (spot < line->nodes[node].end) {
         if (line->nodes[spot].kind == SHLINE_VARIABLE && !line->nodes[spot].quoted) {
             core_str_t value = {0};
@@ -152,7 +153,8 @@ static bool do_redirect(shrun *run, shrun_frame *frame, uint16_t spot) {
 
 bool shrun_open_redirects(shrun *run, shrun_frame *frame) {
     const shline *line = run->call.line;
-    uint16_t spot = core_at_most_u16(frame->node + 1u, SHLINE_NODES);
+    uint16_t spot = 0;
+    if (!core_narrow_u16(frame->node + 1u, &spot) || spot > SHLINE_NODES) return shrun_other(run);
     while (spot < line->nodes[frame->node].end) {
         if (line->nodes[spot].kind == SHLINE_REDIRECT && !do_redirect(run, frame, spot)) return false;
         spot = line->nodes[spot].end;

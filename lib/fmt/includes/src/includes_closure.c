@@ -28,15 +28,17 @@ static uint32_t slot_of(const includes_needs *needs, core_str_t name, bool there
 
 static bool enter(includes_needs *needs, core_str_t name, includes_file file) {
     uint32_t slot = slot_of(needs, name, file.there);
+    uint16_t entry = 0;
     if (needs->slots[slot] != 0) return true;
     if (needs->count == INCLUDES_FILES || name.len > INCLUDES_NAME_BYTES - needs->name_bytes) return false;
+    if (!core_narrow_u16(needs->count + 1u, &entry) || entry > INCLUDES_FILES) return false;
     if (name.len != 0) memcpy(needs->names + needs->name_bytes, name.ptr, name.len);
     file.name_at = needs->name_bytes;
     file.name_length = name.len & UINT32_MAX;
     needs->files[needs->count] = file;
     needs->count++;
     needs->name_bytes += file.name_length;
-    needs->slots[slot] = core_at_most_u16(needs->count, INCLUDES_FILES);
+    needs->slots[slot] = entry;
     return true;
 }
 

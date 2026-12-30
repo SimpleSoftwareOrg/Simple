@@ -45,7 +45,10 @@ c_library(
         "tests/shrun_golden.h",
         "tests/shrun_kit.h",
     ],
-    deps = ["//lib/fmt/sha256:sha256"],
+    deps = [
+        "//lib/fmt/sha256:sha256",
+        "//lib/sim/testfit:testfit",
+    ],
     exported_deps = [":shrun"],
 )
 

@@ -108,7 +108,8 @@ bool blockpage_send(blockpage_work *work, const blockpage_cost *sum, core_buf_t 
     good = good && send_surface(build);
     if (good) send_members(work);
     good = good && send_message(work, below, lines);
-    build->below = core_at_most_u8(build->how == SCREENFRAME_STAY ? build->page.surface_count - 1u : below, BLOCKPAGE_SURFACES);
+    uint32_t below_index = build->how == SCREENFRAME_STAY ? (build->page.surface_count > 0 ? build->page.surface_count - 1u : BLOCKPAGE_SURFACES) : below;
+    good = good && below_index < BLOCKPAGE_SURFACES && core_narrow_u8(below_index, &build->below);
     core_buf_truncate(&build->parts, before);
     if (!good) core_buf_truncate(lines, 0);
     return good;

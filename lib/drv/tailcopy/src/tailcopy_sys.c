@@ -105,6 +105,7 @@ static int64_t tailcopy_sys_see(void *context, const tailcopy_spot *spot, tailco
     int32_t dir;
     int64_t ans;
     (void)context;
+    if (spot->folder < 0) return -EBADF;
     if (spot->path.len == 0u) return tailcopy_stat_at(spot->folder, "", SYS_AT_EMPTY_PATH, mark);
     dir = tailcopy_walk_parent(spot, false, leaf);
     if (dir < 0) return dir;

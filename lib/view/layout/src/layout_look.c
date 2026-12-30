@@ -30,7 +30,11 @@ layout_rc layout_change_look(layout *tree, const layout_wish *wish, uint32_t pan
     if (wish->verb == LAYOUT_TO_TILES) return change_group(tree, group, LAYOUT_TILES);
     if (wish->verb == LAYOUT_TO_TABS) return change_group(tree, group, LAYOUT_GROUP);
     if (wish->verb == LAYOUT_OPEN) {
-        if (!is_tile) tree->nodes[group].open = core_at_most_u8(panel - layout_first(tree, group), LAYOUT_TABS_MAX);
+        uint8_t open_tab = 0;
+        if (!is_tile) {
+            if (!core_narrow_u8(panel - layout_first(tree, group), &open_tab) || open_tab >= LAYOUT_TABS_MAX) return LAYOUT_TABS;
+            tree->nodes[group].open = open_tab;
+        }
         return LAYOUT_OK;
     }
     if (!is_tile) return LAYOUT_NO_TILE;

@@ -19,6 +19,7 @@ c_library(
     name = "bench",
     srcs = ["tests/relbook_bench.c", "tests/relbook_story.c"],
     headers = ["tests/relbook_bench.h", "tests/relbook_story.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [
         ":relbook",
         "//lib/mod/clock/catalog:catalog",

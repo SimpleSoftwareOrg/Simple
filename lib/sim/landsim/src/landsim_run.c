@@ -45,7 +45,9 @@ bool landsim_put_fact(landsim *sim, const landline_fact *fact) {
 landworld_stack landsim_stack(const landline *line, uint32_t depth) {
     landworld_stack stack = {.count = depth < LANDWORLD_STACK ? depth : LANDWORLD_STACK};
     for (uint32_t place = 0; place < stack.count; place++) {
-        stack.changes[place] = core_at_most_u16(line->changes[place].change, LANDWORLD_ROWS);
+        uint16_t change = 0;
+        rigor_require(line->changes[place].change < LANDWORLD_ROWS && core_narrow_u16(line->changes[place].change, &change));
+        stack.changes[place] = change;
     }
     return stack;
 }
