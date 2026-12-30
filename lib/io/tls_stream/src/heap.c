@@ -10,9 +10,7 @@
 
 #include "lib/io/tls_stream/src/internal.h"
 
-#define ALIGN 16u
-
-enum { BLOCK_MIN = 32, FREE = 5, TAKEN = 10 };
+enum { ALIGN = 16, BLOCK_MIN = 32, FREE = 5, TAKEN = 10 };
 
 typedef struct block_t {
     size_t marked; /* the size of the whole block, header included; a multiple of ALIGN, plus FREE or TAKEN */
@@ -156,7 +154,7 @@ static size_t take(tls_heap_t *h, unsigned char *at, size_t need)
 /* *need = the payload rounded up to ALIGN, plus the header; both steps refuse a size_t overflow */
 static bool block_need(size_t count, size_t size, size_t *need)
 {
-    if (__builtin_mul_overflow(count, size, need) || __builtin_add_overflow(*need, 2U * ALIGN - 1U, need)) {
+    if (__builtin_mul_overflow(count, size, need) || __builtin_add_overflow(*need, sizeof(block_t) + ALIGN - 1U, need)) {
         return false;
     }
     *need = *need / ALIGN * ALIGN;

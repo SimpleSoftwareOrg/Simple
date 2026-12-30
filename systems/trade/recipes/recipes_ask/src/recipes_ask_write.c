@@ -74,7 +74,7 @@ void recipes_ask_set_size(const recipes_ask_run *run) {
     recipes_ask_done done = {.book = run->book, .head = "Size set: ", .size = &size};
     memset(&event, 0, sizeof event);
     memset(&size, 0, sizeof size);
-    recipes_ask_known(run, recipes_ask_size_keys, 3);
+    recipes_ask_known(run, recipes_ask_size_keys, sizeof recipes_ask_size_keys / sizeof recipes_ask_size_keys[0]);
     (void)recipes_ask_product(run->reader, &stock_field, &event.stock);
     (void)recipes_ask_milli(run->reader, &size_field, &event.size_milli);
     (void)recipes_ask_unit(run->reader, &unit_field, &event.unit);

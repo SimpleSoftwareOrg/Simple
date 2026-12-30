@@ -3,10 +3,12 @@
 #include <limits.h>
 #include <string.h>
 
+#include "lib/base/core/parse.h"
+#include "lib/base/core/units.h"
 #include "lib/fmt/jutf8/jutf8.h"
 #include "lib/mod/notice/catalog/notice_checks.h"
 
-enum { DECIMAL_ROOM = 20, ASCII_CONTROL_LIMIT = 0x20, ASCII_DELETE = 0x7f };
+enum { DECIMAL_ROOM = 20 };
 
 static void writer_init(from_releases_writer *writer, from_releases_out *out) {
     writer->bytes = out->bytes;
@@ -56,9 +58,9 @@ void from_releases_writer_u64(from_releases_writer *writer, uint64_t value) {
         return;
     }
     while (value > 0) {
-        digits[count] = decimal_digits[value % 10];
+        digits[count] = decimal_digits[value % CORE_DECIMAL_BASE];
         count++;
-        value /= 10;
+        value /= CORE_DECIMAL_BASE;
     }
     for (size_t index = count; index > 0; index--) {
         from_releases_writer_bytes(writer, &digits[index - 1], 1);
@@ -73,7 +75,7 @@ bool from_releases_text_ok(core_str_t text, bool required) {
     while (place < text.len) {
         size_t span = json_utf8_seq_len(bytes + place, text.len - place);
         if (span == 0) return false;
-        if (span == 1 && (bytes[place] < ASCII_CONTROL_LIMIT || bytes[place] == ASCII_DELETE)) return false;
+        if (span == 1 && core_ascii_control(bytes[place])) return false;
         if (span > 1 && json_utf8_hidden(bytes + place, span)) return false;
         place += span;
     }
@@ -120,20 +122,20 @@ from_releases_result from_releases_prepare(uint16_t kind_number, const from_rele
 void from_releases_put_subject(uint8_t subject[NOTICE_SUBJECT_BYTES], uint64_t key, uint32_t first, uint32_t second) {
     memset(subject, 0, NOTICE_SUBJECT_BYTES);
     memcpy(subject, &key, sizeof key);
-    memcpy(subject + 8, &first, sizeof first);
-    memcpy(subject + 12, &second, sizeof second);
+    memcpy(subject + sizeof key, &first, sizeof first);
+    memcpy(subject + sizeof key + sizeof first, &second, sizeof second);
 }
 
 static uint8_t open_byte(notice_kinds_open opens) {
     switch (opens) {
-    case NOTICE_KINDS_OPEN_ITEM: return 1;
-    case NOTICE_KINDS_OPEN_QUESTION: return 2;
-    case NOTICE_KINDS_OPEN_ACT: return 3;
-    case NOTICE_KINDS_OPEN_MACHINE: return 4;
-    case NOTICE_KINDS_OPEN_ACCOUNT: return 5;
-    case NOTICE_KINDS_OPEN_RUN: return 6;
-    case NOTICE_KINDS_OPEN_APPLICATION: return 7;
-    default: return 0;
+    case NOTICE_KINDS_OPEN_ITEM: return NOTICE_KINDS_OPEN_ITEM;
+    case NOTICE_KINDS_OPEN_QUESTION: return NOTICE_KINDS_OPEN_QUESTION;
+    case NOTICE_KINDS_OPEN_ACT: return NOTICE_KINDS_OPEN_ACT;
+    case NOTICE_KINDS_OPEN_MACHINE: return NOTICE_KINDS_OPEN_MACHINE;
+    case NOTICE_KINDS_OPEN_ACCOUNT: return NOTICE_KINDS_OPEN_ACCOUNT;
+    case NOTICE_KINDS_OPEN_RUN: return NOTICE_KINDS_OPEN_RUN;
+    case NOTICE_KINDS_OPEN_APPLICATION: return NOTICE_KINDS_OPEN_APPLICATION;
+    default: return NOTICE_KINDS_OPEN_NONE;
     }
 }
 

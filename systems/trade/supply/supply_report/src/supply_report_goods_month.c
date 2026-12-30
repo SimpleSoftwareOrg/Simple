@@ -4,6 +4,8 @@
 
 #include "systems/trade/supply/supply_report/src/supply_report_glue.h"
 
+enum { NIGHTS_OF_MASK = 64 };
+
 bool supply_goods_older(const supply_nights_book *book, int32_t night) {
     return supply_nights_find(book, night) == NULL && book->count >= SUPPLY_NIGHTS && night < supply_nights_oldest(book);
 }
@@ -57,7 +59,7 @@ static void add_line(const goods_run *run, const recipes_drained_stock *line, in
 
 static void add_night(const goods_run *run, int32_t night, int32_t place) {
     const supply_night *kept = supply_nights_find(run->books->nights, night);
-    uint64_t bit = UINT64_C(1) << (place % 64);
+    uint64_t bit = UINT64_C(1) << (place % NIGHTS_OF_MASK);
     if (kept == NULL) {
         if (supply_goods_older(run->books->nights, night)) run->total->older_nights |= bit;
         return;

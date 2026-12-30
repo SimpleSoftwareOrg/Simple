@@ -24,7 +24,7 @@ static void put_common(core_buf_t *ask) { put(ask, " HTTP/1.1\r\nHost: localhost
 
 static void put_login(const keystore *store, core_buf_t *ask) {
     const keystore_config *config = &store->config;
-    size_t len = sizeof LOGIN_BEGIN + sizeof LOGIN_MIDDLE + sizeof LOGIN_END - 3u + config->role.len + config->secret.len;
+    size_t len = sizeof LOGIN_BEGIN - 1u + config->role.len + sizeof LOGIN_MIDDLE - 1u + config->secret.len + sizeof LOGIN_END - 1u;
     put(ask, "POST /v1/auth/approle/login");
     put_common(ask);
     put(ask, "Content-Type: application/json\r\nContent-Length: ");

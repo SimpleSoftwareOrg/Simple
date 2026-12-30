@@ -11,7 +11,8 @@ enum {
     LETTERS_CYRILLIC_CAPITAL = 0x410,
     LETTERS_CYRILLIC_SMALL = 0x430,
     LETTERS_CYRILLIC_GAP = 0x50,
-    LETTERS_BROKEN = 0xFFFD
+    LETTERS_BROKEN = 0xFFFD,
+    LETTERS_LEAD_BITS = UTF8_ONE_BYTE_LIMIT - 1
 };
 
 typedef struct letters_range {
@@ -69,7 +70,7 @@ static uint32_t letters_fold(findlist_letters *letters, uint32_t point) {
 }
 
 static uint32_t letters_point(const unsigned char *bytes, size_t length) {
-    uint32_t point = bytes[0] & (0x7Fu >> length);
+    uint32_t point = bytes[0] & (LETTERS_LEAD_BITS >> length);
     for (size_t index = 1; index < length; index++) point = point << UTF8_CONTINUATION_BITS | (bytes[index] & UTF8_CONTINUATION_MASK);
     return point;
 }

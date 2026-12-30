@@ -8,7 +8,7 @@
 #include "tools/e2e/keys/jwks.h"
 #include "tools/e2e/keys/tokens.h"
 
-enum { HOSTSIM_KEYS_STATUS = 200 };
+enum { HOSTSIM_KEYS_STATUS = 200, HOSTSIM_FIELDS_BEFORE_TOKEN = 2 };
 
 static const char KEYS_PATH[] = "/cdn-cgi/access/certs";
 static const char SCHEME[] = "https://";
@@ -45,7 +45,7 @@ core_str_t hostsim_jwks(void) {
 core_str_t hostsim_token(const char *name) {
     core_str_t file = {(const char *)e2e_tokens, e2e_tokens_len};
     if (name == NULL) return (core_str_t){NULL, 0};
-    return field_after(file, core_str_from_cstr(name), 2);
+    return field_after(file, core_str_from_cstr(name), HOSTSIM_FIELDS_BEFORE_TOKEN);
 }
 
 core_str_t hostsim_setting(const char *name) {

@@ -38,7 +38,7 @@ static bool guestmon_kinds_valid(const guestmon_kinds *kinds) {
         kinds->done_kind, kinds->shot_done_kind, kinds->failed_kind,
         kinds->up_kind, kinds->down_kind, kinds->vm_event_kind, kinds->blob_stored_kind, kinds->release_kind,
     };
-    return kinds->system < EV_MAX_SYSTEMS && guestmon_kinds_unique(list, 12u);
+    return kinds->system < EV_MAX_SYSTEMS && guestmon_kinds_unique(list, sizeof list / sizeof list[0]);
 }
 
 static bool guestmon_timeout_ok(uint32_t timeout_ms) {
@@ -72,7 +72,7 @@ static bool guestmon_config_valid(const guestmon_config *config) {
 }
 
 static bool guestmon_past_shots(const ports_kfs_dirent_t *entry) {
-    size_t compared = entry->name_len < 5u ? entry->name_len : 5u;
+    size_t compared = entry->name_len < GUESTMON_SHOT_PREFIX_BYTES ? entry->name_len : GUESTMON_SHOT_PREFIX_BYTES;
     return memcmp(entry->name, "shot-", compared) > 0;
 }
 

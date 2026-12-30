@@ -5,8 +5,6 @@
 #include "lib/base/core/narrow.h"
 #include "lib/io/posix_net/posix_net.h"
 
-#define POLL_MAX 2147483647u
-
 bool pnet_init(pnet_t *p, const pnet_sys_t *sys, void *sys_ctx) {
     if (p == NULL || sys == NULL || sys->resolve == NULL || sys->socket == NULL || sys->connect == NULL ||
         sys->so_error == NULL || sys->poll == NULL || sys->send == NULL || sys->recv == NULL ||
@@ -58,7 +56,7 @@ static pnet_rc_t wait_fd(const pnet_t *p, int fd, uint32_t events, uint64_t dead
             if (t >= deadline_ms) {
                 return PNET_E_TIMEOUT;
             }
-            timeout_ms = (int64_t)(deadline_ms - t < POLL_MAX ? deadline_ms - t : POLL_MAX);
+            timeout_ms = (int64_t)(deadline_ms - t < INT32_MAX ? deadline_ms - t : INT32_MAX);
         }
         int64_t r = p->sys->poll(p->sys_ctx, fd, events, timeout_ms);
         if (r > 0) {

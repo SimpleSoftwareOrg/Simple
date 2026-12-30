@@ -5,7 +5,12 @@
 #include "lib/fmt/jutf8/jutf8.h"
 #include "systems/venue/calendar/calendar_view/src/calendar_view_glue.h"
 
-enum { SHORT_LETTERS = 40, SHORT_LEAST_BYTES = 20 };
+enum {
+    SHORT_LETTERS = 40,
+    SHORT_LEAST_BYTES = 20,
+    THREE_BYTE_LEAD_LEAST_SECOND = 0xA0,
+    FOUR_BYTE_LEAD_LEAST_SECOND = 0x90
+};
 
 core_str_t calendar_view_padded(const char *bytes, size_t capacity) {
     size_t length = 0;
@@ -44,12 +49,12 @@ static bool calendar_view_is_blank(char byte) {
 }
 
 static bool calendar_view_cut_tail(const unsigned char *bytes, size_t count) {
-    unsigned char probe[4];
+    unsigned char probe[UTF8_MAX_LENGTH];
     if (count == 0u || count >= sizeof probe) return false;
     memcpy(probe, bytes, count);
-    for (size_t fill = count; fill < sizeof probe; fill++) probe[fill] = 0x80u;
-    if (count == 1u && bytes[0] == 0xE0u) probe[1] = 0xA0u;
-    if (count == 1u && bytes[0] == 0xF0u) probe[1] = 0x90u;
+    for (size_t fill = count; fill < sizeof probe; fill++) probe[fill] = UTF8_CONTINUATION;
+    if (count == 1u && bytes[0] == UTF8_THREE_BYTE_LEAD) probe[1] = THREE_BYTE_LEAD_LEAST_SECOND;
+    if (count == 1u && bytes[0] == UTF8_FOUR_BYTE_LEAD) probe[1] = FOUR_BYTE_LEAD_LEAST_SECOND;
     return json_utf8_seq_len(probe, sizeof probe) > count;
 }
 

@@ -50,7 +50,7 @@ static void fill_set(rows *builder, const void *subject) {
 void supply_ask_set_supplier(const supply_ask_run *run) {
     supply_supplier_set event;
     memset(&event, 0, sizeof event);
-    supply_ask_known(run, set_keys, 2);
+    supply_ask_known(run, set_keys, sizeof set_keys / sizeof set_keys[0]);
     supply_ask_eik(run->reader, &eik_field, event.eik);
     supply_ask_text(run->reader, &name_field, event.name, sizeof event.name);
     if (!args_failing(run->reader) && supply_book_supplier(run->book, event.eik) == NULL &&

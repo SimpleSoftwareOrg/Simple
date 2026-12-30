@@ -56,7 +56,7 @@ bool recipes_ask_read_nights(const recipes_ask_run *run, recipes_ask_nights *nig
     bool dated = args_value(run->reader, "date") != NULL;
     bool ranged = is_ranged(run->reader);
     memset(nights, 0, sizeof *nights);
-    recipes_ask_known(run, keys, 5);
+    recipes_ask_known(run, keys, sizeof keys / sizeof keys[0]);
     if (args_failing(run->reader)) return false;
     if (dated && ranged) {
         args_fail(run->reader, "give date, or from_date and to_date, not both");

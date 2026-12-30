@@ -10,11 +10,11 @@ static uint32_t piece_count(uint32_t bytes) {
 }
 
 static bool is_marked(const bookcopy_receiver *receiver, size_t piece) {
-    return (receiver->marks[piece / 64u] & (UINT64_C(1) << (piece % 64u))) != 0u;
+    return (receiver->marks[piece / BOOKCOPY_PIECES_OF_WORD] & (UINT64_C(1) << (piece % BOOKCOPY_PIECES_OF_WORD))) != 0u;
 }
 
 static void mark_piece(bookcopy_receiver *receiver, size_t piece) {
-    receiver->marks[piece / 64u] |= UINT64_C(1) << (piece % 64u);
+    receiver->marks[piece / BOOKCOPY_PIECES_OF_WORD] |= UINT64_C(1) << (piece % BOOKCOPY_PIECES_OF_WORD);
 }
 
 static uint32_t first_missing(const bookcopy_receiver *receiver) {

@@ -5,7 +5,7 @@
 #include "lib/base/core/parse.h"
 #include "lib/drv/alivebeat/alivebeat.h"
 
-enum { HALF_IN_MS = 2000 };
+enum { HALF_IN_MS = 2000, PLACE_LEAST = 2 };
 
 uint64_t alivebeat_every_ms(core_str_t watchdog_us) {
     uint64_t limit_us = 0;
@@ -14,7 +14,7 @@ uint64_t alivebeat_every_ms(core_str_t watchdog_us) {
 }
 
 static bool place_valid(core_str_t place) {
-    return place.ptr != NULL && place.len >= 2 && place.len <= ALIVEBEAT_PLACE_MOST && (place.ptr[0] == '/' || place.ptr[0] == '@');
+    return place.ptr != NULL && place.len >= PLACE_LEAST && place.len <= ALIVEBEAT_PLACE_MOST && (place.ptr[0] == '/' || place.ptr[0] == '@');
 }
 
 static bool say(const alivebeat *beat, const char *words) {

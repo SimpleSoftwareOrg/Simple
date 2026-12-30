@@ -1,9 +1,10 @@
 #include <string.h>
 
+#include "lib/base/core/hex.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "lib/view/screenframe/screenframe.h"
 
-enum { BUNDLE_FILES = 4, BUNDLE_LINE = SCREENFRAME_BUNDLE_NAME + 1, BUNDLE_GAP = 2, BUNDLE_HALF = 4, BUNDLE_LOW = 15 };
+enum { BUNDLE_FILES = 4, BUNDLE_LINE = SCREENFRAME_BUNDLE_NAME + 1, BUNDLE_GAP = 2 };
 
 static const char *const bundle_files[BUNDLE_FILES] = {"jui.wasm", "protocol.wasm", "fonts/fonts.json", "catalogs/site.json"};
 
@@ -42,7 +43,6 @@ static bool bundle_find(core_str_t sums, const char *file, char *hash) {
 }
 
 bool screenframe_bundle_read(screenframe_bundle *bundle, core_str_t sums) {
-    static const char digits[] = "0123456789abcdef";
     char lines[BUNDLE_FILES * BUNDLE_LINE];
     uint8_t hash[SHA256_BYTES];
     *bundle = (screenframe_bundle){0};
@@ -52,10 +52,7 @@ bool screenframe_bundle_read(screenframe_bundle *bundle, core_str_t sums) {
         line[SCREENFRAME_BUNDLE_NAME] = '\n';
     }
     if (!sha256_of(lines, sizeof lines, hash)) return false;
-    for (size_t index = 0; index < SHA256_BYTES; index++) {
-        bundle->name[2 * index] = digits[hash[index] >> BUNDLE_HALF];
-        bundle->name[2 * index + 1] = digits[hash[index] & BUNDLE_LOW];
-    }
+    core_hex_write(bundle->name, hash, sizeof hash);
     return true;
 }
 

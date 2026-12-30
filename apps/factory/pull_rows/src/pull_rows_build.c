@@ -35,13 +35,10 @@ static bool text_join(char *into, const char *prefix, const char *value) {
 }
 
 static void fill_environment(pull_rows *rows) {
-    rows->environment[0] = "LC_ALL=C";
-    rows->environment[1] = "PATH=/usr/bin:/bin";
-    rows->environment[2] = "GH_PROMPT_DISABLED=1";
-    rows->environment[3] = "GH_NO_UPDATE_NOTIFIER=1";
-    rows->environment[4] = "NO_COLOR=1";
-    rows->environment[5] = rows->home;
-    rows->environment[6] = rows->config;
+    const char *const environment[] = {"LC_ALL=C", "PATH=/usr/bin:/bin", "GH_PROMPT_DISABLED=1", "GH_NO_UPDATE_NOTIFIER=1",
+                                       "NO_COLOR=1", rows->home, rows->config};
+    _Static_assert(sizeof environment == sizeof rows->environment, "a place for every setting");
+    memcpy(rows->environment, environment, sizeof environment);
 }
 
 static void fill_rows(const pull_rows_spec *spec, pull_rows *rows) {

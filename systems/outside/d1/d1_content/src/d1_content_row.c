@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/jnum/jnum.h"
+#include "lib/base/core/parse.h"
 #include "systems/outside/d1/d1_content/src/d1_content_part.h"
 
 static const char *const column_names[D1_CONTENT_COLS] = {
@@ -14,7 +15,7 @@ bool d1_content_base_ok(const char *url, size_t length) {
     if (memcmp(url, https_prefix, sizeof https_prefix - 1u) != 0) return false;
     for (size_t index = 0; index < length; index++) {
         unsigned char letter = (unsigned char)url[index];
-        if (letter < 0x21u || letter > 0x7Eu) return false;
+        if (!core_ascii_visible(letter)) return false;
     }
     return true;
 }

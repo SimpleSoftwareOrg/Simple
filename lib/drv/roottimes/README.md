@@ -7,6 +7,7 @@ the rows their names. Nothing here can stop the server.
 - The line `REQUEST_TIMES=off` in the credentials file switches it off at the next start.
 - It is off too when the world has no clock or no folder for it (`root_world.times`).
 - Nothing is written while the disk is short of space.
+- A program that listens leaves a `start`, one that ends in order a `stop`. A program that never served leaves neither.
 
 | File | What it holds |
 |---|---|

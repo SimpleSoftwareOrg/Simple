@@ -1,6 +1,9 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/view/a2ui/src/a2ui_priv.h"
+
+enum { POINTER_LEAST_BYTES = 2, INDEX_DIGITS_MOST = 9, INDEX_MOST = 4095 };
 
 a2ui_view_rc_t a2ui_view_map_wire_rc(a2ui_out_rc_t wire_rc) {
     switch (wire_rc) {
@@ -182,7 +185,7 @@ a2ui_view_rc_t a2ui_view_encode_i64_json(a2ui_view_scratch_t *scratch, int64_t v
 }
 
 bool a2ui_view_valid_pointer(core_str_t path) {
-    if (path.ptr == NULL || path.len < 2u || path.ptr[0] != '/') {
+    if (path.ptr == NULL || path.len < POINTER_LEAST_BYTES || path.ptr[0] != '/') {
         return false;
     }
     for (size_t index = 1u; index < path.len; index++) {
@@ -215,15 +218,11 @@ static bool seg_is_all_digits(core_str_t seg) {
 }
 
 static bool seg_is_valid_index(core_str_t seg) {
-    if (seg.len == 0u || seg.len > 9u || (seg.len > 1u && seg.ptr[0] == '0')) {
+    if (seg.len == 0u || seg.len > INDEX_DIGITS_MOST || (seg.len > 1u && seg.ptr[0] == '0')) {
         return false;
     }
     uint64_t parsed = 0u;
-    for (size_t index = 0u; index < seg.len; index++) {
-        unsigned char digit = (unsigned char)seg.ptr[index];
-        parsed = parsed * 10u + (uint64_t)(digit - (unsigned char)'0');
-    }
-    return parsed <= 4095u;
+    return core_parse_u64(seg, &parsed) && parsed <= INDEX_MOST;
 }
 
 static bool seg_is_forbidden(core_str_t seg) {

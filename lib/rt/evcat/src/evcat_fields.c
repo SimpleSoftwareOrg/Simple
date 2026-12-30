@@ -1,7 +1,10 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/rt/evcat/src/evcat_internal.h"
+
+enum { WIDEST_SCALAR_BITS = sizeof(int64_t) * CORE_BITS_OF_BYTE };
 
 void evcat_report_set(evcat_report *report, evcat_rc result, uint16_t field, bool in_tail) {
     report->result = result;
@@ -84,15 +87,15 @@ evcat_rc evcat_field_role_rule(const ev_field *fields, uint16_t index, bool in_t
 }
 
 static int64_t scalar_low(ev_scalar scalar) {
-    uint32_t bits = evcat_scalar_bytes(scalar) * 8;
+    uint32_t bits = evcat_scalar_bytes(scalar) * CORE_BITS_OF_BYTE;
     if (!evcat_scalar_signed(scalar)) return 0;
-    if (bits == 64) return INT64_MIN;
+    if (bits == WIDEST_SCALAR_BITS) return INT64_MIN;
     return -((int64_t)1 << (bits - 1));
 }
 
 static int64_t scalar_high(ev_scalar scalar) {
-    uint32_t bits = evcat_scalar_bytes(scalar) * 8;
-    if (bits == 64) return INT64_MAX;
+    uint32_t bits = evcat_scalar_bytes(scalar) * CORE_BITS_OF_BYTE;
+    if (bits == WIDEST_SCALAR_BITS) return INT64_MAX;
     if (evcat_scalar_signed(scalar)) return ((int64_t)1 << (bits - 1)) - 1;
     return ((int64_t)1 << bits) - 1;
 }

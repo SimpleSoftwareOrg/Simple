@@ -1,7 +1,8 @@
 #include "lib/view/screentext/screentext.h"
 
 enum { PLUS_DIGITS = 6, ZERO_DIGITS = 9, LONG_DIGITS = 9, SEPARATORS_MAX = 2, DOTTED_GROUP = 3 };
-enum { DATE_SHORT = 2, DATE_YEAR = 4, DATE_DAYS = 31, DATE_MONTHS = 12, DATE_FIRST_YEAR = 1900, DATE_LAST_YEAR = 2099, DATE_PIECES = 3, TEN = 10 };
+enum { DATE_SHORT = 2, DATE_YEAR = 4, DATE_DAYS = 31, DATE_MONTHS = 12, DATE_FIRST_YEAR = 1900, DATE_LAST_YEAR = 2099, TEN = 10 };
+enum { DATE_FIRST, DATE_MIDDLE, DATE_LAST, DATE_PIECES };
 
 typedef struct call_across {
     bool dash;
@@ -57,7 +58,8 @@ static size_t call_date(core_str_t text, size_t place) {
         pieces[index] = (call_piece){.start = next, .digits = call_run(text, next)};
         next += pieces[index].digits;
     }
-    bool date = call_is_date(text, pieces[2], pieces[1], pieces[0]) || call_is_date(text, pieces[0], pieces[1], pieces[2]);
+    bool date = call_is_date(text, pieces[DATE_LAST], pieces[DATE_MIDDLE], pieces[DATE_FIRST]) ||
+                call_is_date(text, pieces[DATE_FIRST], pieces[DATE_MIDDLE], pieces[DATE_LAST]);
     return date ? next - place : 0;
 }
 
@@ -84,7 +86,8 @@ static size_t call_digits(core_str_t text, size_t place, call_across across) {
 static bool call_begins(core_str_t text, size_t place) {
     uint32_t letter = screentext_sign_at(text, place);
     uint32_t before = place == 0 ? ' ' : screentext_sign_at(text, place - 1);
-    size_t after = screentext_sign_at(text, place + 1) == ' ' ? place + 2 : place + 1;
+    size_t after = place + 1;
+    if (screentext_sign_at(text, after) == ' ') after++;
     if (letter == '+') return call_digits(text, after, (call_across){.dash = true, .dot = true, .dates = true}) >= PLUS_DIGITS;
     if (screentext_digit(before) || !screentext_digit(letter)) return false;
     size_t group = call_run(text, place);
