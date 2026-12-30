@@ -30,6 +30,15 @@ enum {
 
 enum { KEYRING_ACT_ASKED_BYTES = sizeof(acts_asked), KEYRING_OPENER_ADDED_BYTES = sizeof(keyring_opener_added) };
 
+enum {
+    KEYRING_READ_KEYS = 0,
+    KEYRING_READ_OPENERS = 1,
+    KEYRING_READ_WAITING = 2,
+    KEYRING_READ_BOOK = 3,
+    KEYRING_READ_AGREED = 4,
+    KEYRING_READ_RUN = 5
+};
+
 __attribute__((warn_unused_result)) const keyring_keys *keyring_read_keys(const ev_view *view);
 __attribute__((warn_unused_result)) const keyring_openers *keyring_read_openers(const ev_view *view);
 __attribute__((warn_unused_result)) const keyring_waiting *keyring_read_waiting(const ev_view *view);

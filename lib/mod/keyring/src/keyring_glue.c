@@ -359,27 +359,27 @@ const ev_module keyring_module = {
 };
 
 const keyring_keys *keyring_read_keys(const ev_view *view) {
-    return ev_view_state(view, 0, sizeof(keyring_keys));
+    return ev_view_state(view, KEYRING_READ_KEYS, sizeof(keyring_keys));
 }
 
 const keyring_openers *keyring_read_openers(const ev_view *view) {
-    return ev_view_state(view, 1, sizeof(keyring_openers));
+    return ev_view_state(view, KEYRING_READ_OPENERS, sizeof(keyring_openers));
 }
 
 const keyring_waiting *keyring_read_waiting(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(keyring_waiting));
+    return ev_view_state(view, KEYRING_READ_WAITING, sizeof(keyring_waiting));
 }
 
 const keyring_book *keyring_read_book(const ev_view *view) {
-    return ev_view_state(view, 3, sizeof(keyring_book));
+    return ev_view_state(view, KEYRING_READ_BOOK, sizeof(keyring_book));
 }
 
 const keyring_agreed *keyring_read_agreed(const ev_view *view) {
-    return ev_view_state(view, 4, sizeof(keyring_agreed));
+    return ev_view_state(view, KEYRING_READ_AGREED, sizeof(keyring_agreed));
 }
 
 const keyring_run *keyring_read_run(const ev_view *view) {
-    return ev_view_state(view, 5, sizeof(keyring_run));
+    return ev_view_state(view, KEYRING_READ_RUN, sizeof(keyring_run));
 }
 
 unsigned char *keyring_emit_act_asked(ev_out *out, const acts_asked *event, uint32_t tail_bytes) {
