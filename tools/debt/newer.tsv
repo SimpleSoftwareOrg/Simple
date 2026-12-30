@@ -608,4 +608,5 @@
 1	0	kept-stack-address	//systems/venue/staff/labourwatch:labourwatch_fuzz	systems/venue/staff/labourwatch/tests/labourwatch_fuzz.c	deliver_tick	{"callee":"model_tick","into":"static storage","parameter":1,"path":["systems/venue/staff/labourwatch/tests/labourwatch_fuzz.c deliver_tick","systems/venue/staff/labourwatch/tests/labourwatch_model_tick.c model_tick","systems/venue/staff/labourwatch/tests/labourwatch_model_tick.c scene_of"]}
 1	64	magic-literal	//apps/desk/ctl_cfg:ctl_cfg	lib/base/ports/ports.h		{}
 1	64	magic-literal	//lib/base/core:core	lib/base/core/arena.h		{}
+1	2	magic-literal	//lib/drv/rootserve:rootserve	lib/drv/rootserve/src/rootserve_places.c		{}
 1	0	missing-warn-unused-result	//lib/drv/agebox:agebox	gate/third_party/mbedtls/gate_mbedtls_config.h	mbedtls_gate_time_unset	{}
