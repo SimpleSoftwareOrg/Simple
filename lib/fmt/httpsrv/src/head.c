@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/fmt/httpsrv/src/internal.h"
 
 enum {
@@ -28,19 +29,16 @@ static httpsrv_method_t method_of(core_str_t token) {
     return HTTPSRV_OTHER;
 }
 
-static bool is_digit(char c) {
-    return c >= '0' && c <= '9';
-}
-
 static httpsrv_rc_t version_of(core_str_t v, uint8_t *minor) {
     if (v.len != VERSION_LENGTH || memcmp(v.ptr, "HTTP/", PROTOCOL_PREFIX_LENGTH) != 0 ||
-        !is_digit(v.ptr[MAJOR_VERSION_AT]) || v.ptr[VERSION_DOT_AT] != '.' || !is_digit(v.ptr[MINOR_VERSION_AT])) {
+        !core_ascii_digit((unsigned char)v.ptr[MAJOR_VERSION_AT]) || v.ptr[VERSION_DOT_AT] != '.' ||
+        !core_ascii_digit((unsigned char)v.ptr[MINOR_VERSION_AT])) {
         return HTTPSRV_BAD_REQUEST;
     }
     if (v.ptr[MAJOR_VERSION_AT] != '1' || (v.ptr[MINOR_VERSION_AT] != '0' && v.ptr[MINOR_VERSION_AT] != '1')) {
         return HTTPSRV_VERSION;
     }
-    *minor = (v.ptr[MINOR_VERSION_AT] - '0') & UINT8_MAX;
+    *minor = ((unsigned char)v.ptr[MINOR_VERSION_AT] - '0') & UINT8_MAX;
     return HTTPSRV_DONE;
 }
 
@@ -75,10 +73,11 @@ static httpsrv_rc_t content_length(hs_parse_t *p, core_str_t v) {
         return HTTPSRV_BAD_REQUEST;
     }
     for (size_t i = 0; i < v.len; i++) {
-        if (!is_digit(v.ptr[i])) {
+        unsigned char symbol = (unsigned char)v.ptr[i];
+        if (!core_ascii_digit(symbol)) {
             return HTTPSRV_BAD_REQUEST;
         }
-        uint64_t digit = (uint64_t)(v.ptr[i] - '0');
+        uint64_t digit = (uint64_t)(symbol - '0');
         if (n > (UINT64_MAX - digit) / DECIMAL_BASE) {
             return HTTPSRV_BAD_REQUEST;
         }

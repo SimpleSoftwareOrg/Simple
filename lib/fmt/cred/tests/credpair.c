@@ -53,7 +53,8 @@ static void build_text(credpair *pair, const uint8_t *data, size_t count, const 
         }
         memcpy(pair->text + pair->text_len, token, length);
         pair->text_len += length;
-        g_bounds[g_bound_count++] = testfit_u16(pair->text_len);
+        g_bounds[g_bound_count] = testfit_u16(pair->text_len);
+        g_bound_count++;
     }
 }
 
@@ -104,8 +105,8 @@ void credpair_build(credpair *pair, const uint8_t *data, size_t size) {
     splice_pair(pair, data);
 }
 
-static int hex_value(char symbol) {
-    char lower = symbol >= 'A' && symbol <= 'F' ? testfit_ascii(symbol + ('a' - 'A')) : symbol;
+static int hex_value(unsigned char symbol) {
+    int lower = symbol >= 'A' && symbol <= 'F' ? symbol + ('a' - 'A') : symbol;
     const char *found = lower != '\0' ? strchr(g_lower_hex, lower) : NULL;
     return found == NULL ? NO_SYMBOL : testfit_signed_i32(found - g_lower_hex);
 }
@@ -117,8 +118,8 @@ static int simple_escape(char kind) {
 static size_t hex_digits_at(core_str_t text, size_t from, unsigned *value) {
     size_t digits = 0;
     *value = 0;
-    while (digits < HEX_DIGITS && from + digits < text.len && hex_value(text.ptr[from + digits]) >= 0) {
-        *value = *value * 16 + (unsigned)hex_value(text.ptr[from + digits]);
+    while (digits < HEX_DIGITS && from + digits < text.len && hex_value((unsigned char)text.ptr[from + digits]) >= 0) {
+        *value = *value * 16 + (unsigned)hex_value((unsigned char)text.ptr[from + digits]);
         digits++;
     }
     return digits;
@@ -171,7 +172,7 @@ static bool run_from(size_t count, size_t position, core_str_t secret, size_t fr
             return false;
         }
         decimal = decimal && symbol >= '0' && symbol <= '9';
-        hex = hex && hex_value((char)symbol) >= 0;
+        hex = hex && hex_value((unsigned char)symbol) >= 0;
         if (length + 1 >= class_minimum(decimal, hex)) {
             return true;
         }

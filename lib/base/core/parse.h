@@ -24,6 +24,22 @@ __attribute__((warn_unused_result)) char core_ascii_lower(char c);
 
 enum { CORE_ASCII_DELETE = 0x7F };
 
+__attribute__((warn_unused_result)) static inline bool core_ascii_digit(unsigned char byte) {
+    return byte >= '0' && byte <= '9';
+}
+
+__attribute__((warn_unused_result)) static inline bool core_ascii_small(unsigned char byte) {
+    return byte >= 'a' && byte <= 'z';
+}
+
+__attribute__((warn_unused_result)) static inline bool core_ascii_capital(unsigned char byte) {
+    return byte >= 'A' && byte <= 'Z';
+}
+
+__attribute__((warn_unused_result)) static inline bool core_ascii_letter(unsigned char byte) {
+    return core_ascii_small(byte) || core_ascii_capital(byte);
+}
+
 /* The ASCII bytes that leave a mark, '!' to '~': the space is not one of them. */
 __attribute__((warn_unused_result)) static inline bool core_ascii_visible(unsigned char byte) {
     return byte > ' ' && byte < CORE_ASCII_DELETE;

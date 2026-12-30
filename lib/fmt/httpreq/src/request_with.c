@@ -1,4 +1,5 @@
 /* lib/fmt/httpreq/src/request_with.c: http_request_write_with (caller-chosen product and extra header fields). */
+#include "lib/base/core/parse.h"
 #include "lib/fmt/httpreq/httpreq.h"
 #include "lib/fmt/httpreq/src/request_priv.h"
 
@@ -39,15 +40,11 @@ static bool target_ok(core_str_t t) {
     return true;
 }
 
-static bool alnum_ok(char c) {
-    return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+static bool tchar_basic(unsigned char c) {
+    return core_ascii_digit(c) || core_ascii_letter(c) || c == '.' || c == '_' || c == '+' || c == '-';
 }
 
-static bool tchar_basic(char c) {
-    return alnum_ok(c) || c == '.' || c == '_' || c == '+' || c == '-';
-}
-
-static bool tchar_extra(char c) {
+static bool tchar_extra(unsigned char c) {
     switch (c) {
     case '!': case '#': case '$': case '%': case '&': case '\'': case '*': case '^': case '`': case '|':
     case '~':
@@ -63,7 +60,7 @@ static bool token_ok(core_str_t s, bool full_token_set) {
         return false;
     }
     for (i = 0; i < s.len; i++) {
-        char c = s.ptr[i];
+        unsigned char c = (unsigned char)s.ptr[i];
         bool ok = tchar_basic(c) || (full_token_set && tchar_extra(c));
         if (!ok) {
             return false;
@@ -73,7 +70,8 @@ static bool token_ok(core_str_t s, bool full_token_set) {
 }
 
 static char fold(char c) {
-    if (c >= 'A' && c <= 'Z') return c | ('a' - 'A');
+    unsigned char byte = (unsigned char)c;
+    if (core_ascii_capital(byte)) return (byte | ('a' - 'A')) & INT8_MAX;
     return c;
 }
 

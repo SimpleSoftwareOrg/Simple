@@ -1,6 +1,8 @@
 /* lib/fmt/url/src/base.c: base-URL validation and normalisation (see url.h). */
 #include "lib/fmt/url/url.h"
 
+#include "lib/base/core/parse.h"
+
 #define LIT(s) ((core_str_t){(s), sizeof(s) - 1U})
 
 enum { HTTPS_PREFIX_LENGTH = sizeof "https://" - 1, HTTP_PREFIX_LENGTH = sizeof "http://" - 1 };
@@ -18,8 +20,8 @@ bool url_base_is_valid(core_str_t s) {
         return false;
     }
     for (size_t i = 0; i < s.len; i++) {
-        char c = s.ptr[i];
-        if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '.' || c == '-')) {
+        unsigned char c = (unsigned char)s.ptr[i];
+        if (!(core_ascii_small(c) || core_ascii_digit(c) || c == '.' || c == '-')) {
             return false;
         }
     }

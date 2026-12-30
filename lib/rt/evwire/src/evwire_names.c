@@ -13,17 +13,18 @@ size_t evwire_name_bytes(const char *name) {
     return end == NULL ? EV_MAX_NAME_BYTES + 1u : (size_t)(end - name);
 }
 
-static bool word_start(char letter) {
+static bool word_start(unsigned char letter) {
     return letter >= 'a' && letter <= 'z';
 }
 
-static bool word_rest(char letter) {
+static bool word_rest(unsigned char letter) {
     return word_start(letter) || (letter >= '0' && letter <= '9') || letter == '_';
 }
 
 static bool letter_fits(const char *name, size_t offset) {
-    if (offset == 0 || name[offset - 1] == '.') return word_start(name[offset]);
-    return name[offset] == '.' || word_rest(name[offset]);
+    unsigned char letter = (unsigned char)name[offset];
+    if (offset == 0 || name[offset - 1] == '.') return word_start(letter);
+    return letter == '.' || word_rest(letter);
 }
 
 uint32_t evwire_name_words(const char *name) {
