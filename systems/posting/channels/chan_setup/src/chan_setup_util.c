@@ -127,7 +127,8 @@ void chan_setup_buf_i64(chan_setup_buf *buf, int64_t value) {
 
 void chan_setup_buf_plain(chan_setup_buf *buf, const char *text, size_t len) {
     for (size_t idx = 0u; idx < len; idx++) {
-        char out_ch = core_ascii_control((unsigned char)text[idx]) ? ' ' : text[idx];
+        char out_ch = text[idx];
+        if (core_ascii_control((unsigned char)text[idx])) out_ch = ' ';
         chan_setup_buf_raw(buf, &out_ch, 1u);
     }
 }

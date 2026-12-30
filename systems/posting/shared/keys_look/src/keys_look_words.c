@@ -88,7 +88,8 @@ static void keys_look_stamp(keys_look_words *words, const keys_look_ask *ask, ui
     post_local_date date;
     if (ask->has_zone) zone = ask->zone;
     if (seconds == 0u || seconds > (uint64_t)KEYS_LOOK_LAST_SECOND) return;
-    if (!posting_zone_local_date(&zone, (int64_t)seconds, &date) || date.month < 1u || date.month > sizeof KEYS_LOOK_MONTHS / sizeof KEYS_LOOK_MONTHS[0]) return;
+    if (!posting_zone_local_date(&zone, (int64_t)seconds, &date)) return;
+    if (date.month < 1u || date.month > sizeof KEYS_LOOK_MONTHS / sizeof KEYS_LOOK_MONTHS[0]) return;
     keys_look_say(words, " on ");
     core_buf_put_u64(&words->buf, date.day);
     keys_look_say(words, " ");

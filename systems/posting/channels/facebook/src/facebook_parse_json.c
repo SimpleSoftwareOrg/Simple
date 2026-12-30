@@ -51,7 +51,8 @@ void facebook_sanitize_msg(core_str_t src, char dst[FACEBOOK_ERROR_MSG_MAX_BYTES
     size_t cut = facebook_utf8_cut_len(src, FACEBOOK_ERROR_MSG_MAX_BYTES);
     uint16_t written = 0;
     for (size_t index = 0; index < cut; index++) {
-        dst[index] = core_ascii_control((unsigned char)src.ptr[index]) ? ' ' : src.ptr[index];
+        dst[index] = src.ptr[index];
+        if (core_ascii_control((unsigned char)src.ptr[index])) dst[index] = ' ';
         written += 1u;
     }
     *out_len = written;
