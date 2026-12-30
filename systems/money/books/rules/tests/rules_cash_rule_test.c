@@ -104,9 +104,54 @@ static void t_cash_items_are_open_outgoing_entries_by_night(ctest_t *test) {
     CHECK_EQ_STR(test, world_items(&cash), "2 items, 0 certain\nC2: none\nC1: none\n");
 }
 
+static bool correction_linked(int32_t cash_cents, uint32_t invoices, int32_t each_cents) {
+    rules_world_reset();
+    if (rules_world_cash("2026-11-21", cash_cents, LEDGER_SHARED_KIND_CORRECTION,
+                         LEDGER_SHARED_CATEGORY_COUNT_RECONCILIATION) != 1) {
+        return false;
+    }
+    for (uint32_t made = 1; made <= invoices; made++) {
+        if (rules_world_invoice(each_cents, INVOICES_KIND_INVOICE, NULL, NULL) != made) return false;
+        if (!world_link_cash(made, 1)) return false;
+    }
+    return true;
+}
+
+static void t_a_correction_with_one_linked_invoice(ctest_t *test) {
+    rules_item item = {.item = 1, .source = BOOKS_FROM_CASH};
+    CHECK(test, correction_linked(-450, 0, 0));
+    CHECK_EQ_STR(test, world_item(1, BOOKS_FROM_CASH), "C1: certain R9 cash correction = reason count_difference | cash 1;\n");
+    CHECK(test, rules_find(world_inputs(), &item) && rules_to_apply(&item) == &item.candidates[0]);
+    CHECK(test, correction_linked(-450, 1, 450));
+    CHECK_EQ_STR(test, world_item(1, BOOKS_FROM_CASH),
+                 "C1: certain R8 cash entry linked to invoices = invoices 1 open 450 | cash 1;\n");
+    CHECK(test, rules_find(world_inputs(), &item) && rules_to_apply(&item) == &item.candidates[0]);
+    CHECK(test, correction_linked(-450, 1, 400));
+    CHECK_EQ_STR(test, world_item(1, BOOKS_FROM_CASH),
+                 "C1: maybe R9 cash correction with linked invoices = reason count_difference | cash 1;\n");
+    CHECK(test, rules_find(world_inputs(), &item) && rules_to_apply(&item) == NULL);
+}
+
+static void t_a_correction_with_31_or_32_linked_invoices(ctest_t *test) {
+    rules_item item = {.item = 1, .source = BOOKS_FROM_CASH};
+    CHECK(test, correction_linked(-3100, RULES_LINKED_MAX, 100));
+    CHECK(test, rules_find(world_inputs(), &item) && item.candidates[0].rule == RULES_LINKED_INVOICES);
+    CHECK(test, item.candidates[0].certain == 1 && rules_to_apply(&item) == &item.candidates[0]);
+    CHECK(test, correction_linked(-3100, RULES_LINKED_MAX, 90));
+    CHECK(test, rules_find(world_inputs(), &item) && item.candidates[0].rule == RULES_CASH_ONLY);
+    CHECK(test, item.candidates[0].certain == 0 && rules_to_apply(&item) == NULL);
+    CHECK(test, correction_linked(-3200, RULES_LINKED_MAX + 1u, 100));
+    CHECK(test, rules_find(world_inputs(), &item) && item.candidates[0].rule == RULES_CASH_ONLY);
+    CHECK(test, item.candidates[0].certain == 0 && rules_to_apply(&item) == NULL);
+    CHECK_EQ_STR(test, world_item(1, BOOKS_FROM_CASH),
+                 "C1: maybe R9 cash correction with linked invoices = reason count_difference | cash 1;\n");
+}
+
 CTEST_SUITE("rules_cash_rule",
             {"linked_invoices_that_sum_to_the_entry_are_certain", t_linked_invoices_that_sum_to_the_entry_are_certain},
             {"a_correction_is_a_certain_count_difference", t_a_correction_is_a_certain_count_difference},
+            {"a_correction_with_one_linked_invoice", t_a_correction_with_one_linked_invoice},
+            {"a_correction_with_31_or_32_linked_invoices", t_a_correction_with_31_or_32_linked_invoices},
             {"a_staff_advance_without_invoices_is_shift_pay", t_a_staff_advance_without_invoices_is_shift_pay},
             {"lines_come_by_day_then_account_inside_the_range", t_lines_come_by_day_then_account_inside_the_range},
             {"equal_lines_keep_their_statement_order", t_equal_lines_keep_their_statement_order},
