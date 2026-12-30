@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "apps/club/app/club_app.h"
 #include "apps/club/exchange/exchange_before.h"
 #include "apps/club/exchange/tests/states_file.h"
 #include "apps/club/host/club_rooms.h"
@@ -12,6 +13,7 @@ enum { SEAT_TURNS = 64, RUNS_MOST = 40000, KEPT_BYTES = 167772160, REFUSALS = 16
 
 extern const rootapp_export simple_application;
 
+static states_change tools_before;
 static rootapp seats[STATES_APPLICATIONS];
 static evhost_code codes[STATES_APPLICATIONS][EV_MAX_SYSTEMS];
 static evhost_config hostings[STATES_APPLICATIONS];
@@ -34,7 +36,8 @@ static bool seated(states_application which) {
     const rootapp_host host = {.room = &club_rooms[which], .page_room = pages->start, .page_room_bytes = pages->bytes};
     rootapp_state state;
     if (seat->seat.states_used > 0) memset(club_rooms[which].states, 0, seat->seat.states_used);
-    if (which == STATES_BEFORE) exported.config = &exchange_before_config;
+    if (which == STATES_BEFORE) exported.config = tools_before == NULL ? &exchange_before_config : states_tools_changed(&exchange_before_config, tools_before);
+    if (exported.config == NULL) return false;
     state = rootapp_begin(seat, &exported, &host);
     for (uint32_t turn = 0; state == ROOTAPP_GOING && turn < SEAT_TURNS; turn++) state = rootapp_turn(seat);
     return state == ROOTAPP_READY && seat->seat.states_used <= sizeof resumed;
@@ -145,6 +148,14 @@ const char *states_both_ways(states_application from, states_application into) {
     return said[0] == '\0' ? start_instead(into) : said;
 }
 
+const char *states_both_ways_with(states_change change, states_application from, states_application into) {
+    const char *said;
+    tools_before = change;
+    said = states_both_ways(from, into);
+    tools_before = NULL;
+    return said;
+}
+
 static size_t place_of(states_application which, const ev_instance *instance) {
     const unsigned char *state = instance->state;
     return (size_t)(state - (const unsigned char *)club_rooms[which].states);
@@ -153,6 +164,7 @@ static size_t place_of(states_application which, const ev_instance *instance) {
 typedef struct walk {
     states_application which;
     const char *wanted;
+    bool in_front;
     const ev_instance *found;
     states_seen seen;
 } walk;
@@ -161,7 +173,7 @@ static void see(walk *walked, const ev_instance *instances, uint16_t count) {
     for (uint16_t index = 0; index < count; index++) {
         const ev_instance *instance = &instances[index];
         if (instance->state == NULL) continue;
-        if (walked->wanted != NULL && walked->found == NULL && strcmp(instance->module->name, walked->wanted) == 0) walked->found = instance;
+        if (walked->in_front && walked->wanted != NULL && strcmp(instance->module->name, walked->wanted) == 0) walked->found = instance;
         walked->seen.instances++;
         walked->seen.bytes += instance->state_bytes;
         if (walked->seen.differs != NULL) continue;
@@ -175,6 +187,7 @@ static void see_all(walk *walked) {
     if (application == NULL) return;
     for (uint16_t place = 0; place < application->system_count; place++) {
         const ev_system *system = application->systems[place];
+        walked->in_front = place == CLUB_FRONT;
         for (uint16_t part = 0; part < system->subsystem_count; part++) {
             see(walked, system->subsystems[part].instances, system->subsystems[part].instance_count);
         }
@@ -189,7 +202,7 @@ states_seen states_compare(states_application which) {
     return walked.seen;
 }
 
-const void *states_kept_of(states_application which, const char *module) {
+const void *states_kept_of_front(states_application which, const char *module) {
     walk walked = {.which = which, .wanted = module};
     see_all(&walked);
     return walked.found == NULL ? NULL : resumed + place_of(which, walked.found);

@@ -1,0 +1,5 @@
+[module."//apps/club/exchange:states_kit"]
+callbacks = [
+    "ports_kfs_ops_t.replace",
+    "states_change",
+]

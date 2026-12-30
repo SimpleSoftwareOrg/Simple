@@ -62,22 +62,31 @@ c_shared(name = "before_so", deps = [":before_export", ":front"], symbol = "simp
 
 c_library(
     name = "states_kit",
-    srcs = ["tests/states_file.c", "tests/states_kit.c"],
-    headers = ["tests/states_file.h", "tests/states_kit.h"],
+    srcs = ["tests/states_file.c", "tests/states_kit.c", "tests/states_tools.c"],
+    headers = ["tests/states_file.h", "tests/states_kit.h", "tests/states_tools.h"],
     deps = [
         "//apps/club/app:club_life_before_log",
+        "//apps/club/app:head",
         "//apps/club/clubd/file:file",
         "//apps/club/host:rooms",
         "//lib/base/core:core",
         "//lib/drv/rootapp:rootapp",
         "//lib/fmt/inflate:inflate",
+        "//lib/mod/declare:declare",
         "//lib/sim/simclock:simclock",
         "//lib/sim/simfs:simfs",
         "//lib/sim/simrng:simrng",
         ":before",
         ":front",
+        "//systems/front/system:table",
     ],
-    exported_deps = ["//lib/rt/evhost:evhost"],
+    exported_deps = ["//lib/drv/root:root", "//lib/rt/evhost:evhost", "//lib/view/declare:declare"],
 )
 
 c_test(name = "exchange_states_test", srcs = ["tests/exchange_states_test.c"], deps = [":press", ":states_kit", "//systems/front/system:rows"])
+
+c_test(
+    name = "exchange_tools_test",
+    srcs = ["tests/exchange_tools_test.c"],
+    deps = [":states_kit", "//lib/mod/declare:declare"],
+)

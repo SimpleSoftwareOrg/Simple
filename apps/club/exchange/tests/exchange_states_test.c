@@ -18,7 +18,7 @@ static void t_an_exchange_leaves_every_state_as_a_start_does(ctest_t *test) {
     seen = states_compare(STATES_CLUB);
     CHECK_EQ_STR(test, seen.differs == NULL ? "" : seen.differs, "");
     CHECK(test, same(&seen) && seen.instances > INSTANCES_LEAST);
-    press = states_kept_of(STATES_CLUB, PRESS);
+    press = states_kept_of_front(STATES_CLUB, PRESS);
     CHECK(test, press != NULL && press->settings.row_count == FRONT_PRESS_RULES);
 }
 
@@ -29,7 +29,7 @@ static void t_the_way_back_leaves_every_state_as_a_start_does(ctest_t *test) {
     seen = states_compare(STATES_BEFORE);
     CHECK_EQ_STR(test, seen.differs == NULL ? "" : seen.differs, "");
     CHECK(test, same(&seen) && seen.instances > INSTANCES_LEAST);
-    press = states_kept_of(STATES_BEFORE, PRESS);
+    press = states_kept_of_front(STATES_BEFORE, PRESS);
     CHECK(test, press != NULL && press->settings.row_count == EXCHANGE_PRESS_RULES);
 }
 
