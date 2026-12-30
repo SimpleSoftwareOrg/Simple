@@ -157,11 +157,17 @@ static void guestmon_take_kind(guestmon *driver, const evhost_delivery *delivery
         guestmon_take_release(driver, delivery);
 }
 
+void guestmon_take_delivery(guestmon *driver, const evhost_delivery *delivery) {
+    if (driver == NULL || !driver->ready || delivery == NULL)
+        return;
+    if (!delivery->again && delivery->system == driver->config.kinds.system)
+        guestmon_take_kind(driver, delivery);
+}
+
 bool guestmon_take(void *self, const evhost_delivery *delivery) {
     guestmon *driver = self;
     if (driver == NULL || !driver->ready || delivery == NULL)
         return false;
-    if (!delivery->again && delivery->system == driver->config.kinds.system)
-        guestmon_take_kind(driver, delivery);
+    guestmon_take_delivery(driver, delivery);
     return true;
 }
