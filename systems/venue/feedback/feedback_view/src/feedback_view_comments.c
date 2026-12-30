@@ -29,7 +29,8 @@ static size_t feedback_view_comment_bytes(const feedback_view_subject *subject, 
     if (requests_comment_complete(comment)) {
         text_bytes = feedback_view_indented_bytes(requests_comment_text(subject->book, comment));
     }
-    return COMMENT_MARK_BYTES + FEEDBACK_VIEW_TIME_BYTES + 1 + feedback_view_name_bytes(subject->people, comment->author) + COMMENT_COLON_BYTES + text_bytes + 1;
+    return COMMENT_MARK_BYTES + FEEDBACK_VIEW_TIME_BYTES + 1 + feedback_view_name_bytes(subject->people, comment->author) + COMMENT_COLON_BYTES +
+           text_bytes + 1;
 }
 
 static size_t feedback_view_room_left(const rows *builder) {

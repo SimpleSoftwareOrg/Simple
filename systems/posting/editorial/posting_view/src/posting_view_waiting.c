@@ -1,6 +1,5 @@
 #include <string.h>
 
-#include "lib/base/core/units.h"
 #include "systems/posting/editorial/answer_words/answer_words.h"
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/post_names/post_names.h"

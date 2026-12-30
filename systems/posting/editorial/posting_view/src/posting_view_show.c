@@ -1,6 +1,5 @@
 #include <string.h>
 
-#include "lib/base/core/units.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/posting/editorial/answer_words/answer_words.h"
 #include "systems/posting/editorial/approval_look/approval_look.h"

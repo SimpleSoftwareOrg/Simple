@@ -1,20 +1,9 @@
 #include <string.h>
 
-#include "lib/base/core/hex.h"
-#include "lib/base/core/units.h"
 #include "systems/posting/editorial/answer_words/answer_words.h"
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
 #include "systems/posting/editorial/schedule/schedule_choice.h"
-
-enum {
-    LINE_POST_SIGNS = EDITORIAL_ID_BYTES * CORE_HEX_SIGNS_OF_BYTE,
-    LINE_DONE_AT = LINE_POST_SIGNS + 1,
-    LINE_REASON_BLANK_AT = LINE_DONE_AT + 1,
-    LINE_REASON_AT = LINE_REASON_BLANK_AT + 1,
-    LINE_REASON_END_AT = LINE_REASON_AT + 1,
-    LINE_DAY_AT = LINE_REASON_END_AT + 1
-};
 
 static void say_nowhere(posting_view_buf *buf, const posting_view_ctx *ctx, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     const posts_entry *entry = posts_find(ctx->facts.posts, post_id);
@@ -37,7 +26,7 @@ static void say_shown_day(posting_view_buf *buf, ev_bytes tail, size_t start, si
     posting_when_moment shown;
     int32_t day = 0;
     if (!posting_lines_is_moved_line(tail, start, end - start)) return;
-    for (size_t idx = start + LINE_DAY_AT; idx < end; idx++) day = day * CORE_DECIMAL_BASE + (tail.bytes[idx] - '0');
+    for (size_t idx = start + POSTING_LINE_DAY_AT; idx < end; idx++) day = day * CORE_DECIMAL_BASE + (tail.bytes[idx] - '0');
     if (day == 0) return;
     shown = schedule_choice_day(day);
     posting_answer_lines_put_shown_day(buf, &shown);
@@ -55,7 +44,7 @@ static void format_period_lines(posting_view_buf *buf, const posting_view_ctx *c
     uint32_t own = 0u;
     size_t start = 0;
     for (size_t idx = 0; tail.bytes != NULL && idx < tail.len; idx++) {
-        const bool is_approved = idx - start >= LINE_REASON_END_AT && tail.bytes[start + LINE_DONE_AT] == '1';
+        const bool is_approved = idx - start >= POSTING_LINE_LEAST_BYTES && tail.bytes[start + POSTING_LINE_DONE_AT] == '1';
         if (tail.bytes[idx] != '\n') continue;
         if (posting_lines_is_moved_line(tail, start, idx - start) == moved) {
             format_period_line(buf, ctx, tail.bytes + start, idx - start);
