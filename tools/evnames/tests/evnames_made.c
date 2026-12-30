@@ -1,4 +1,4 @@
-#include "tools/lake/names/tests/lakenames_made.h"
+#include "tools/evnames/tests/evnames_made.h"
 
 static const ev_field till_wide_fields[] = {
     {.name = "huge", .scalar = EV_U64, .offset = 0, .count = 1},
@@ -74,24 +74,24 @@ static const ev_entry hinge_opened = {
 static const ev_entry *const till_entries[] = {&till_wide, &till_lists, &till_note, &till_batch};
 static const ev_entry *const hinge_entries[] = {&hinge_opened};
 
-const ev_catalog lakenames_made_till = {.name = "shop.till", .scope = 1, .entries = till_entries, .entry_count = 4};
-const ev_catalog lakenames_made_foreign = {.name = "shop.foreign", .scope = EV_SCOPE_FOREIGN, .entries = hinge_entries, .entry_count = 1};
-const ev_catalog lakenames_made_hinge = {.name = "door.hinge", .scope = 1, .entries = hinge_entries, .entry_count = 1};
+const ev_catalog evnames_made_till = {.name = "shop.till", .scope = 1, .entries = till_entries, .entry_count = 4};
+const ev_catalog evnames_made_foreign = {.name = "shop.foreign", .scope = EV_SCOPE_FOREIGN, .entries = hinge_entries, .entry_count = 1};
+const ev_catalog evnames_made_hinge = {.name = "door.hinge", .scope = 1, .entries = hinge_entries, .entry_count = 1};
 
-static const ev_subsystem shop_subsystems[] = {{.name = "till", .catalog = &lakenames_made_till}};
-static const ev_subsystem door_subsystems[] = {{.name = "hinge", .catalog = &lakenames_made_hinge}};
+static const ev_subsystem shop_subsystems[] = {{.name = "till", .catalog = &evnames_made_till}};
+static const ev_subsystem door_subsystems[] = {{.name = "hinge", .catalog = &evnames_made_hinge}};
 
 static const ev_system shop_system = {
-    .name = "shop", .subsystems = shop_subsystems, .subsystem_count = 1, .foreign = &lakenames_made_foreign,
+    .name = "shop", .subsystems = shop_subsystems, .subsystem_count = 1, .foreign = &evnames_made_foreign,
 };
 static const ev_system door_system = {.name = "door", .subsystems = door_subsystems, .subsystem_count = 1};
 static const ev_system *const made_systems[] = {&shop_system, &door_system};
 
-const ev_application lakenames_made = {.name = "made", .systems = made_systems, .system_count = 2};
+const ev_application evnames_made = {.name = "made", .systems = made_systems, .system_count = 2};
 
-const lakenames_place lakenames_made_places[LAKENAMES_MADE_PLACES] = {
+const evnames_place evnames_made_places[EVNAMES_MADE_PLACES] = {
     {&ev_rt_catalog, "lib/rt/evdecl"},
-    {&lakenames_made_till, "systems/shop/till/catalog"},
-    {&lakenames_made_foreign, "systems/shop/foreign"},
-    {&lakenames_made_hinge, "systems/door/hinge/catalog"},
+    {&evnames_made_till, "systems/shop/till/catalog"},
+    {&evnames_made_foreign, "systems/shop/foreign"},
+    {&evnames_made_hinge, "systems/door/hinge/catalog"},
 };
