@@ -209,6 +209,7 @@ typedef struct screendoc_input {
     core_str_t screen;
     const screendoc_rules *rules;
     core_arena_t *arena;
+    core_arena_t *scraps;
 } screendoc_input;
 
 typedef struct screendoc_judge {

@@ -59,6 +59,10 @@ uint32_t clubd_plan_texts(const clubd_choice *choice, uint8_t kind, core_str_t n
     return count;
 }
 
+screenfile_ask clubd_plan_ask(core_str_t name, core_str_t text) {
+    return (screenfile_ask){.name = name, .text = text, .number = clubd_screens_standard_number(SCREENBOOK_BLOCK, name)};
+}
+
 static bool blocks_page_replaced(const clubd_choice *choice, core_str_t page, core_str_t shown) {
     screenbook_found kept;
     core_str_t built_in = {0};
@@ -72,7 +76,8 @@ static bool blocks_readable(const screenfile_desk *desk, const clubd_choice *cho
     size_t mark = core_arena_mark(desk->room);
     bool good = false;
     for (uint32_t index = 0; !good && index < count; index++) {
-        good = screenfile_block_read(desk, &(screenfile_ask){.name = name, .text = texts[index]}) != NULL;
+        const screenfile_ask ask = clubd_plan_ask(name, texts[index]);
+        good = screenshelf_block(choice->shelf, desk, &ask) != NULL;
     }
     return core_arena_reset_to(desk->room, mark) && good;
 }
@@ -90,7 +95,7 @@ const screenfile_page *clubd_plan_document(const screenfile_desk *desk, const cl
     const screenfile_page *bare = NULL;
     *state = CLUBD_PAGE_STANDS;
     for (uint32_t index = 0; index < count; index++) {
-        const screenfile_page *found = screenfile_page_read(desk, &(screenfile_ask){.name = page, .text = texts[index]});
+        const screenfile_page *found = screenshelf_page(choice->shelf, desk, &(screenfile_ask){.name = page, .text = texts[index]});
         if (found == NULL) continue;
         if (index + 1 == count || blocks_any_readable(desk, choice, found)) {
             if (blocks_page_replaced(choice, page, texts[index])) *state = bare == NULL ? CLUBD_PAGE_UNFIT : CLUBD_PAGE_BARE;
@@ -168,7 +173,8 @@ static bool blocks_glance(const blocks_work *work, const screenfile_entry *entry
     core_str_t texts[CLUBD_PLAN_TEXTS] = {0};
     uint32_t count = clubd_plan_texts(&work->asked->choice, SCREENBOOK_BLOCK, name, texts);
     for (uint32_t index = 0; index < count; index++) {
-        if (screenfile_glance_at(&work->desk, &(screenfile_ask){.name = name, .text = texts[index]}, glance)) return true;
+        const screenfile_ask ask = clubd_plan_ask(name, texts[index]);
+        if (screenshelf_glance(work->asked->choice.shelf, &work->desk, &ask, glance)) return true;
     }
     return false;
 }
@@ -238,10 +244,11 @@ static const screenfile_block *blocks_read(blocks_work *work, const screenfile_e
     core_str_t name = core_str_from_cstr(entry->block);
     core_str_t texts[CLUBD_PLAN_TEXTS] = {0};
     uint32_t count = clubd_plan_texts(&work->asked->choice, SCREENBOOK_BLOCK, name, texts);
-    screenfile_ask ask = {.name = name, .form = blocks_form(work, entry), .number = clubd_screens_standard_number(SCREENBOOK_BLOCK, name)};
+    uint32_t form = blocks_form(work, entry);
     for (uint32_t index = 0; index < count; index++) {
-        ask.text = texts[index];
-        const screenfile_block *found = screenfile_block_read(&work->desk, &ask);
+        screenfile_ask ask = clubd_plan_ask(name, texts[index]);
+        ask.form = form;
+        const screenfile_block *found = screenshelf_block(work->asked->choice.shelf, &work->desk, &ask);
         if (found == NULL) continue;
         if (index > 0) blocks_note(work, name, BLOCKS_REPLACED);
         return found;

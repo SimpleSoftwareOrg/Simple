@@ -15,6 +15,8 @@ documents and the classes of columns (`screenfile_program`).
   whether a person has them is decided elsewhere, at each look.
 - `desk->room` keeps the result, `desk->scratch` (393,216 bytes) is free again after each call. A text has at most 32,768 bytes, a document at most 160 parts.
 
+To read a text once and not at every look: [shelf](shelf/README.md).
+
 | Test | What |
 |---|---|
 | `screenfile_test` | what a block and a page may say, each refusal with its place, 160 parts and not one more, money is not for everybody |

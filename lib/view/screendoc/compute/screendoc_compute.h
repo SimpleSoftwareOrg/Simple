@@ -10,6 +10,7 @@ typedef struct screendoc_bound {
 } screendoc_bound;
 
 __attribute__((warn_unused_result)) uint32_t screendoc_type(const screendoc_column *column);
+__attribute__((warn_unused_result)) bool screendoc_compute_room(screendoc *doc, core_arena_t *arena);
 __attribute__((warn_unused_result)) bool screendoc_compute_begin(screendoc_judge *judge, core_arena_t *arena);
 void screendoc_day(const screendoc_spot *spot, const json_value_t *given);
 void screendoc_shown_when(const screendoc_spot *spot, const json_value_t *given);

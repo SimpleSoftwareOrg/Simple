@@ -20,6 +20,7 @@ typedef enum { CLUBD_PAGE_STANDS = 0, CLUBD_PAGE_UNFIT, CLUBD_PAGE_BARE } clubd_
 typedef struct clubd_choice {
     const screenbook_book *book;
     const clubd_try *tried;
+    screenshelf *shelf;
     bool page_kept;
     uint8_t reserved[7];
 } clubd_choice;
@@ -46,6 +47,7 @@ typedef struct clubd_blocks_room {
 
 __attribute__((warn_unused_result)) bool clubd_plan_sees(const may_asking *asking, const screenblock_need *need);
 __attribute__((warn_unused_result)) uint32_t clubd_plan_texts(const clubd_choice *choice, uint8_t kind, core_str_t name, core_str_t texts[CLUBD_PLAN_TEXTS]);
+__attribute__((warn_unused_result)) screenfile_ask clubd_plan_ask(core_str_t name, core_str_t text);
 __attribute__((warn_unused_result)) const screenfile_page *clubd_plan_document(const screenfile_desk *desk, const clubd_choice *choice, core_str_t page,
                                                                                  uint8_t *state);
 __attribute__((warn_unused_result)) bool clubd_plan_blocks(const clubd_blocks_ask *asked, pageblocks_plan *plan, clubd_blocks_room *room);

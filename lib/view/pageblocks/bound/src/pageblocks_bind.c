@@ -10,6 +10,7 @@ typedef struct bind_work {
     const screenblock_drawn *drawn;
     screendoc_rules documents;
     core_arena_t *arena;
+    core_arena_t *kept;
     core_buf_t *why;
     screendoc *doc;
 } bind_work;
@@ -56,9 +57,10 @@ static bool bind_document(bind_work *work) {
     core_buf_t reasons;
     core_str_t text = core_str_from_cstr(work->drawn->document);
     char *said = core_arena_alloc(work->arena, SCREENDOC_REASONS_BYTES, 1);
-    screendoc_input input = {.text = text, .screen = core_str_from_cstr(work->drawn->name), .rules = &work->documents, .arena = work->arena};
+    screendoc_input input = {.text = text, .screen = core_str_from_cstr(work->drawn->name), .rules = &work->documents, .arena = work->kept,
+                             .scraps = work->arena};
     if (text.len > PAGEBLOCKS_DOCUMENT_BYTES) return bind_refuse(work, "document: is longer than 32768 bytes.");
-    work->doc = core_arena_alloc(work->arena, sizeof *work->doc, _Alignof(screendoc));
+    work->doc = core_arena_alloc(work->kept, sizeof *work->doc, _Alignof(screendoc));
     if (said == NULL || work->doc == NULL || !core_buf_init(&reasons, said, SCREENDOC_REASONS_BYTES)) return false;
     if (screendoc_check(work->doc, &input, &reasons) && work->doc->part_count <= PAGEBLOCKS_DOCUMENT_PARTS) return true;
     return bind_refuse(work, core_buf_cstr(&reasons));
@@ -345,19 +347,28 @@ static bool bind_need(const bind_work *work, const screenblock_need *need, const
     return screenblock_need_covers(need, &least) || bind_refuse(work, "need: asks for less than the reads of the block do.");
 }
 
+static core_arena_t *bind_room(const pageblocks_binding *binding) {
+    return binding->kept == NULL ? binding->arena : binding->kept;
+}
+
+static void bind_done(const bind_work *work, bool good) {
+    if (!good) work->bound->part = NULL;
+    if (good && work->kept != work->arena) work->bound->doc = work->doc;
+}
+
 bool pageblocks_bind_why(pageblocks_bound *bound, const pageblocks_part *part, const screenblock_need *need, const pageblocks_binding *binding) {
     const char *name = NULL;
     memset(bound, 0, sizeof *bound);
     if (!bind_part_whole(part) || binding->documents == NULL || binding->arena == NULL) return false;
-    bind_work work = {.bound = bound, .drawn = part->drawn, .arena = binding->arena, .why = binding->why};
+    bind_work work = {.bound = bound, .drawn = part->drawn, .arena = binding->arena, .why = binding->why, .kept = bind_room(binding)};
     if (face_sources_check(part->drawn->sources, part->drawn->source_count, &name) != FACE_SOUND) {
         return bind_refuse(&work, "sources: 'from' or 'also' names a source or column that is not there.");
     }
     size_t mark = core_arena_mark(binding->arena);
     bound->part = part;
-    bool good = pageblocks_documents(&work.documents, part, binding->documents, binding->arena) && bind_all(&work) &&
+    bool good = pageblocks_documents(&work.documents, part, binding->documents, work.kept) && bind_all(&work) &&
                 bind_need(&work, need, binding->rights);
-    if (!core_arena_reset_to(binding->arena, mark) || !good) bound->part = NULL;
+    bind_done(&work, core_arena_reset_to(binding->arena, mark) && good);
     return bound->part != NULL;
 }
 

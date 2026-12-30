@@ -6,7 +6,7 @@
 #include "ctest/ctest.h"
 #include "lib/mod/screenbook/catalog/screenbook_book.h"
 
-enum { SCREENS_TEXT = SCREENFILE_TEXT_BYTES + 1024, SCREENS_WHY = SCREENFILE_WHY_BYTES + 1, SCREENS_ADDRESS = 128 };
+enum { SCREENS_TEXT = SCREENFILE_TEXT_BYTES + 1024, SCREENS_WHY = SCREENFILE_WHY_BYTES + 1, SCREENS_ADDRESS = 128, SCREENS_SHELF_PART = 2 };
 
 typedef struct screens_case {
     const char *name;
@@ -75,6 +75,13 @@ static void t_everything_that_comes_with_the_program_fits_it(ctest_t *test) {
     CHECK_EQ_U64(test, clubd_screens_standard_number(SCREENBOOK_BLOCK, core_str_from_cstr("no_such")), 0);
     CHECK_EQ_U64(test, clubd_screens_unfit(SIZE_MAX).len, 0);
     CHECK(test, clubd_screens_unfit(64).len > 0);
+}
+
+static void t_what_comes_with_the_program_stands_on_the_shelf(ctest_t *test) {
+    static screenshelf shelf;
+    CHECK_EQ_U64(test, clubd_screens_stand(&shelf).len, 0);
+    CHECK(test, !shelf.full && shelf.standing == shelf.count && shelf.count * SCREENS_SHELF_PART < SCREENSHELF_SLOTS);
+    CHECK_EQ_U64(test, shelf.standing_bytes <= SCREENSHELF_BYTES / SCREENS_SHELF_PART ? 0 : shelf.standing_bytes, 0);
 }
 
 static void t_a_changed_block_fits(ctest_t *test) {
@@ -253,6 +260,7 @@ static void t_a_try_has_an_address(ctest_t *test) {
 }
 
 CTEST_SUITE("clubd_screens", {"everything_that_comes_with_the_program_fits_it", t_everything_that_comes_with_the_program_fits_it},
+            {"what_comes_with_the_program_stands_on_the_shelf", t_what_comes_with_the_program_stands_on_the_shelf},
             {"a_changed_block_fits", t_a_changed_block_fits},
             {"what_a_block_may_not_say", t_what_a_block_may_not_say},
             {"what_is_done_at_once_keeps_its_words_and_its_article", t_what_is_done_at_once_keeps_its_words_and_its_article},

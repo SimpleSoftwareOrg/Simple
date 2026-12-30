@@ -7,6 +7,7 @@ __attribute__((warn_unused_result)) bool screendoc_rules_sound(const screendoc_r
 __attribute__((warn_unused_result)) bool screendoc_text_stands(const json_value_t *part);
 __attribute__((warn_unused_result)) core_str_t screendoc_link_of(const json_value_t *action);
 __attribute__((warn_unused_result)) bool screendoc_check(screendoc *doc, const screendoc_input *input, core_buf_t *reasons);
+__attribute__((warn_unused_result)) bool screendoc_again(screendoc *doc, const screendoc *checked, core_arena_t *arena);
 __attribute__((warn_unused_result)) size_t screendoc_drawn(screendoc *doc, const screendoc_feed *feed);
 __attribute__((warn_unused_result)) size_t screendoc_stored(screendoc *doc, const screendoc_feed *feed);
 extern const char screendoc_answers[];

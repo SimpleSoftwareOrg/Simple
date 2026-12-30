@@ -14,16 +14,22 @@ static core_str_t write_word(const char *word) {
     return word != NULL ? core_str_from_cstr(word) : (core_str_t){0};
 }
 
+static bool write_checked(write_work *work) {
+    const screendoc *checked = work->bound->doc;
+    return checked->source_count == work->count && screendoc_again(work->doc, checked, &work->look->arena);
+}
+
 static bool write_document(write_work *work) {
     core_buf_t reasons;
     core_arena_t *arena = &work->look->arena;
     const screenblock_drawn *drawn = work->bound->part->drawn;
     screendoc_rules rules = {0};
     screendoc_input input = {.text = write_word(drawn->document), .screen = write_word(drawn->name), .rules = &rules, .arena = arena};
-    if (!pageblocks_documents(&rules, work->bound->part, work->look->own.asks.rules->documents, arena)) return false;
     work->doc = core_arena_alloc(arena, sizeof *work->doc, _Alignof(screendoc));
     work->shown = core_arena_alloc(arena, sizeof *work->shown * SCREENBLOCK_SOURCES, _Alignof(screenframe_source));
     if (work->doc == NULL || work->shown == NULL) return false;
+    if (work->bound->doc != NULL) return write_checked(work);
+    if (!pageblocks_documents(&rules, work->bound->part, work->look->own.asks.rules->documents, arena)) return false;
     if (!core_buf_init(&reasons, (char *)work->look->answer, SCREENDOC_REASONS_BYTES)) return false;
     return screendoc_check(work->doc, &input, &reasons) && work->doc->source_count == work->count;
 }

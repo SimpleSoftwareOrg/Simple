@@ -180,7 +180,11 @@ static bool screens_line_fits(const screens_line *line, size_t bytes) {
     screenfile_desk desk;
     clubd_screens_desk(&desk, &room, &scratch);
     if (!core_arena_init(&room, screens_room, bytes)) return false;
-    return screens_fits(&desk, &(clubd_screens_change){.name = line->name, .text = line->text, .kind = line->kind});
+    const clubd_screens_change itself = {.name = line->name, .text = line->text, .kind = line->kind};
+    if (line->kind != SCREENBOOK_PAGE) return screens_fits(&desk, &itself);
+    const screenfile_page *page = screenfile_page_read(&desk, &(screenfile_ask){.name = line->name, .text = line->text});
+    if (page == NULL || !screens_first_open(page, NULL) || !clubd_pages_fresh(&screens_pages, NULL, &scratch)) return false;
+    return clubd_screens_blocks_there(page, &itself, NULL);
 }
 
 core_str_t clubd_screens_unfit(size_t room) {
@@ -189,5 +193,32 @@ core_str_t clubd_screens_unfit(size_t room) {
     for (uint32_t index = 0; index < count; index++) {
         if (!screens_line_fits(&lines[index], room < SCREENS_ROOM_BYTES ? room : SCREENS_ROOM_BYTES)) return lines[index].name;
     }
+    return (core_str_t){0};
+}
+
+static bool screens_line_stands(const screens_line *line, screenshelf *shelf) {
+    static const uint32_t forms[] = {SCREENFILE_WIDE, SCREENFILE_NARROW, SCREENFILE_PRESSED};
+    core_arena_t room;
+    core_arena_t scratch;
+    screenfile_desk desk;
+    screenfile_ask ask = {.name = line->name, .text = line->text, .number = line->number};
+    clubd_screens_desk(&desk, &room, &scratch);
+    if (line->kind == SCREENBOOK_PAGE) return screenshelf_page(shelf, &desk, &(screenfile_ask){.name = line->name, .text = line->text}) != NULL;
+    for (size_t index = 0; index < sizeof forms / sizeof forms[0]; index++) {
+        ask.form = forms[index];
+        CORE_ARENA_START(&room, screens_room);
+        if (screenshelf_block(shelf, &desk, &ask) == NULL) return false;
+    }
+    return true;
+}
+
+core_str_t clubd_screens_stand(screenshelf *shelf) {
+    const screens_line *lines = NULL;
+    uint32_t count = screens_all(&lines);
+    screenshelf_clear(shelf);
+    for (uint32_t index = 0; index < count; index++) {
+        if (!screens_line_stands(&lines[index], shelf)) return lines[index].name;
+    }
+    screenshelf_stand(shelf);
     return (core_str_t){0};
 }

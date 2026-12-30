@@ -8,6 +8,7 @@
 #include "lib/base/core/str.h"
 #include "lib/mod/screenbook/catalog/screenbook_book.h"
 #include "lib/view/screenfile/screenfile.h"
+#include "lib/view/screenfile/shelf/screenshelf.h"
 
 typedef struct clubd_screens_try {
     core_str_t name;
@@ -32,6 +33,7 @@ __attribute__((warn_unused_result)) uint32_t clubd_screens_standard_number(uint8
 __attribute__((warn_unused_result)) bool clubd_screens_standard_at(uint8_t kind, uint32_t index, core_str_t *name, core_str_t *text);
 __attribute__((warn_unused_result)) bool clubd_screens_try_address(const clubd_screens_try *tried, core_buf_t *out);
 __attribute__((warn_unused_result)) core_str_t clubd_screens_unfit(size_t room);
+__attribute__((warn_unused_result)) core_str_t clubd_screens_stand(screenshelf *shelf);
 void clubd_screens_desk(screenfile_desk *desk, core_arena_t *room, core_arena_t *scratch);
 
 #endif

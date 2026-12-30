@@ -151,8 +151,8 @@ static void t_a_page_counts_the_systems_its_blocks_read(ctest_t *test) {
     CHECK_EQ_U64(test, clubd_plan_homes("product"), menu | UINT32_C(1) << CLUB_TRADE);
     CHECK_EQ_U64(test, clubd_plan_homes("knowhow"), venue | UINT32_C(1) << CLUB_HOUSE);
     CHECK_EQ_U64(test, clubd_plan_homes("article"), venue | UINT32_C(1) << CLUB_HOUSE);
-    CHECK_EQ_U64(test, clubd_plan_homes_at(core_str_from_cstr("/night/2027-01-17"), &none), menu | UINT32_C(1) << CLUB_TRADE);
-    CHECK_EQ_U64(test, clubd_plan_homes_at(core_str_from_cstr("/no/such/page"), &none), venue);
+    CHECK_EQ_U64(test, clubd_plan_homes_at(core_str_from_cstr("/night/2027-01-17"), &none, NULL), menu | UINT32_C(1) << CLUB_TRADE);
+    CHECK_EQ_U64(test, clubd_plan_homes_at(core_str_from_cstr("/no/such/page"), &none, NULL), venue);
 }
 
 static uint64_t bar_store(const char *page) {
