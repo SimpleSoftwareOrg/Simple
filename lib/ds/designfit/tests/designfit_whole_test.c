@@ -11,7 +11,7 @@ static designfit_report first;
 static designfit_report report;
 
 static bool check_into(designfit_report *into) {
-    designfit_tree view = kit_view(&tree);
+    designfit_tree view = designfit_kit_view(&tree);
     memset(into, 0, sizeof *into);
     return designfit_check(&view, &room, into);
 }
