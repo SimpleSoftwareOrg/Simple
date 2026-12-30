@@ -73,7 +73,7 @@ static void t_edited_marks_the_entry_and_resets_only_edited_texts(ctest_t *test)
     bench_edit body = {BENCH_MIRA, 1, FEEDBACK_EDITS_BODY, NULL, "Longer."};
     bench_edit title = {BENCH_MIRA, 1, FEEDBACK_EDITS_TITLE, "Lam", NULL};
     CHECK(test, start());
-    bench_set_time(bench_seconds(BENCH_NOW + 9));
+    requests_bench_set_time(bench_seconds(BENCH_NOW + 9));
     CHECK(test, bench_seed_edit(&body));
     CHECK_EQ_I64(test, requests_bench_book()->request[0].edited_utc, BENCH_NOW + 9);
     CHECK(test, requests_title_complete(requests_bench_book(), 1));
@@ -117,7 +117,7 @@ static void t_status_set_moves_the_entry(ctest_t *test) {
     bench_status change = {BENCH_TEO, 1, 7, FEEDBACK_STATUS_DUPLICATE, NULL};
     const requests_entry *entry = &requests_bench_book()->request[0];
     CHECK(test, start());
-    bench_set_time(bench_seconds(BENCH_NOW + 120));
+    requests_bench_set_time(bench_seconds(BENCH_NOW + 120));
     CHECK(test, bench_seed_status(&change));
     CHECK_EQ_U64(test, entry->status, FEEDBACK_STATUS_DUPLICATE);
     CHECK_EQ_U64(test, entry->prev_status, FEEDBACK_STATUS_NEW);
@@ -145,7 +145,7 @@ static void t_status_set_appends_a_status_entry_with_its_note(ctest_t *test) {
 static void t_commented_counts_on_the_request_and_adds_the_comment(ctest_t *test) {
     const requests_comment_entry *entry = &requests_bench_book()->comment[0];
     CHECK(test, start());
-    bench_set_time(bench_seconds(BENCH_NOW + 180));
+    requests_bench_set_time(bench_seconds(BENCH_NOW + 180));
     CHECK_EQ_U64(test, bench_seed_comment(1, BENCH_TEO, "Agree."), 1);
     CHECK_EQ_U64(test, bench_seed_comment(1, BENCH_TEO, "Me too"), 2);
     CHECK_EQ_U64(test, requests_bench_book()->request[0].n_comments, 2);

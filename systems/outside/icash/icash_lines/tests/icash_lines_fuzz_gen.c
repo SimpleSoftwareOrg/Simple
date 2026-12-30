@@ -20,36 +20,36 @@ typedef struct gen_line {
 } gen_line;
 
 static uint32_t draw_wide(fuzz_source *source) {
-    uint32_t value = fuzz_byte(source);
-    value = (value << 8) | fuzz_byte(source);
-    return (value << 8) | fuzz_byte(source);
+    uint32_t value = icash_lines_fuzz_byte(source);
+    value = (value << 8) | icash_lines_fuzz_byte(source);
+    return (value << 8) | icash_lines_fuzz_byte(source);
 }
 
 static uint64_t draw_whole(fuzz_source *source, uint64_t near) {
-    uint8_t mode = fuzz_byte(source) % 4u;
-    if (mode == 0) return fuzz_byte(source) % 10u;
-    if (mode == 1) return (uint64_t)fuzz_byte(source) * 7u;
-    if (mode == 2) return near - 10u + fuzz_byte(source) % 21u;
+    uint8_t mode = icash_lines_fuzz_byte(source) % 4u;
+    if (mode == 0) return icash_lines_fuzz_byte(source) % 10u;
+    if (mode == 1) return (uint64_t)icash_lines_fuzz_byte(source) * 7u;
+    if (mode == 2) return near - 10u + icash_lines_fuzz_byte(source) % 21u;
     return draw_wide(source) % 2000000u;
 }
 
 static void draw_decimal(fuzz_source *source, fuzz_decimal *decimal, uint64_t near) {
-    decimal->negative = (fuzz_byte(source) & 3u) == 0;
+    decimal->negative = (icash_lines_fuzz_byte(source) & 3u) == 0;
     decimal->places = fuzz_below(source, PLACES_DRAWN);
     decimal->whole = draw_whole(source, near);
     decimal->fraction = draw_wide(source) % place_powers[decimal->places];
 }
 
 static void draw_line(fuzz_source *source, gen_line *line) {
-    uint8_t flaw = fuzz_byte(source);
-    draw_decimal(source, &line->quantity, (fuzz_byte(source) & 1u) == 0 ? 1000u : 100u);
-    draw_decimal(source, &line->price, (fuzz_byte(source) & 1u) == 0 ? 1000000u : 100000u);
+    uint8_t flaw = icash_lines_fuzz_byte(source);
+    draw_decimal(source, &line->quantity, (icash_lines_fuzz_byte(source) & 1u) == 0 ? 1000u : 100u);
+    draw_decimal(source, &line->price, (icash_lines_fuzz_byte(source) & 1u) == 0 ? 1000000u : 100000u);
     line->inventory_bytes = fuzz_below(source, INVENTORY_MOST + 1);
     line->status_pick = fuzz_below(source, STATUS_WORDS);
     line->flaw = FLAW_NONE;
     if ((flaw & 15u) == 15u) line->flaw = fuzz_below(source, FLAWS - 1);
     if ((flaw & 15u) == 15u) line->flaw++;
-    line->bare = (fuzz_byte(source) & 1u) == 1u;
+    line->bare = (icash_lines_fuzz_byte(source) & 1u) == 1u;
 }
 
 static void put_quantity(fuzz_doc *doc, const gen_line *line) {

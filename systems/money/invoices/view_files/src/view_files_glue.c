@@ -51,9 +51,11 @@ const money_ledger_shared_ledger *view_files_read_ledger(const ev_view *view) {
 }
 
 const money_bank_bank *view_files_read_bank(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(money_bank_bank));
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(money_bank_bank));
 }
 
 const money_venue_venue *view_files_read_venue(const ev_view *view) {
-    return ev_view_state(view, 3, sizeof(money_venue_venue));
+    enum { row = 3 };
+    return ev_view_state(view, row, sizeof(money_venue_venue));
 }

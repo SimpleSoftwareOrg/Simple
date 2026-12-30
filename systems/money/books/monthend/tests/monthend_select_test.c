@@ -51,7 +51,7 @@ static void t_unknown_words_are_refused_and_leave_the_output(ctest_t *test) {
 
 static void t_selectors_on_an_empty_or_missing_slice_find_nothing(ctest_t *test) {
     int32_t october = world_month("2026-10");
-    books_monthend_marked key = world_key(october, BOOKS_ITEM_CASH, 0, 0);
+    books_monthend_marked key = monthend_world_key(october, BOOKS_ITEM_CASH, 0, 0);
     int32_t list[4];
     memset(&months, 0, sizeof months);
     CHECK(test, !monthend_month_closed(&months, october));
@@ -70,7 +70,7 @@ static void t_selectors_on_an_empty_or_missing_slice_find_nothing(ctest_t *test)
 
 static void t_counters_beyond_capacity_never_read_past_the_arrays(ctest_t *test) {
     int32_t october = world_month("2026-10");
-    books_monthend_marked key = world_key(october, BOOKS_ITEM_CASH, 0, 0);
+    books_monthend_marked key = monthend_world_key(october, BOOKS_ITEM_CASH, 0, 0);
     int32_t list[4];
     memset(&months, 0, sizeof months);
     months.n_marks = UINT32_MAX;

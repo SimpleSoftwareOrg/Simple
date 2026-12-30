@@ -60,7 +60,7 @@ static const char amount_rule[] =
     "amount: give euro as a number from 0.01 to 20000 with at most two decimals, for example 45.50.";
 
 static bool text_of(model_run *run, const model_text_rule *rule, bool needed, const char **text) {
-    const model_pick *pick = model_value(run, rule->key);
+    const model_pick *pick = ask_cash_model_value(run, rule->key);
     if (pick->shape == MODEL_ABSENT) {
         if (needed) ask_cash_model_fail(run, rule->missing);
         return false;
@@ -73,20 +73,23 @@ static bool text_of(model_run *run, const model_text_rule *rule, bool needed, co
     return true;
 }
 
+static void missing_entry_text(model_line *line, int64_t number) {
+    ask_cash_model_put(line, ": no entry ");
+    ask_cash_model_put_u64(line, (uint64_t)number);
+    ask_cash_model_put(line, " in the cash ledger.");
+}
+
 static bool entry_id(model_run *run, uint8_t key, bool needed, uint32_t *entry) {
-    const model_pick *pick = model_value(run, key);
-    const char *name = key == KEY_REPLACES ? "replaces_entry_id" : "entry_id";
+    const model_pick *pick = ask_cash_model_value(run, key);
     static model_line line;
     model_start(&line);
-    ask_cash_model_put(&line, name);
+    ask_cash_model_put(&line, key == KEY_REPLACES ? "replaces_entry_id" : "entry_id");
     if (pick->shape == MODEL_ABSENT && needed) ask_cash_model_put(&line, ": required.");
     else if (pick->shape == MODEL_ABSENT) return false;
     else if (pick->shape == MODEL_WRONG || pick->number < 1 || pick->number > ENTRY_MOST) {
         ask_cash_model_put(&line, ": give a whole number from 1 to 6144.");
     } else if (money_ledger_shared_entry(run->world->ledger, testfit_signed_u32(pick->number)) == NULL) {
-        ask_cash_model_put(&line, ": no entry ");
-        ask_cash_model_put_u64(&line, (uint64_t)pick->number);
-        ask_cash_model_put(&line, " in the cash ledger.");
+        missing_entry_text(&line, pick->number);
     } else {
         *entry = testfit_signed_u32(pick->number);
         return true;
@@ -114,7 +117,7 @@ static void copy_replaced(model_run *run, uint32_t replaces, model_draft *draft)
 }
 
 static void amount_of(model_run *run, model_draft *draft, bool needed) {
-    const model_pick *pick = model_value(run, KEY_AMOUNT);
+    const model_pick *pick = ask_cash_model_value(run, KEY_AMOUNT);
     if (pick->shape == MODEL_ABSENT && needed) ask_cash_model_fail(run, "amount: required.");
     if (pick->shape == MODEL_ABSENT) return;
     if (pick->shape == MODEL_GOOD && pick->number >= 1 && pick->number <= AMOUNT_MOST) {
@@ -140,7 +143,7 @@ static void fields(model_run *run, model_draft *draft) {
     bool needed = draft->request.replaces == 0u;
     bool given = false;
     if (!model_word(run, KEY_DIRECTION, &draft->request.direction) && needed &&
-        model_value(run, KEY_DIRECTION)->shape == MODEL_ABSENT) {
+        ask_cash_model_value(run, KEY_DIRECTION)->shape == MODEL_ABSENT) {
         ask_cash_model_fail(run, "direction: required.");
     }
     amount_of(run, draft, needed);

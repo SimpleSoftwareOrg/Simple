@@ -17,14 +17,14 @@ static int32_t december(void) {
 
 static void make_rows(const char *first_night, uint16_t count) {
     for (uint16_t index = 0; index < count && index < ROWS; index++) {
-        int64_t start = bench_at(first_night, 22, 0) + (int64_t)index * BENCH_DAY;
+        int64_t start = contracts_bench_at(first_night, 22, 0) + (int64_t)index * BENCH_DAY;
         uint32_t person = index % 2 == 0 ? BENCH_BEN : BENCH_CAI;
         rows[index] = contracts_bench_row(start, SHIFT_MINUTES, person, (bench_place){BENCH_BAR, 1});
     }
 }
 
 static int64_t before_month(int32_t month_day) {
-    return bench_at("2026-10-28", 12, 0) + (int64_t)(month_day - november()) * BENCH_DAY;
+    return contracts_bench_at("2026-10-28", 12, 0) + (int64_t)(month_day - november()) * BENCH_DAY;
 }
 
 static uint8_t approve(int32_t month_day, uint16_t count) {
@@ -179,7 +179,7 @@ static void t_an_approval_outside_its_limits_is_refused(ctest_t *test) {
 static void t_an_approval_on_the_first_day_of_the_month_is_late(ctest_t *test) {
     CHECK(test, bench_scene());
     make_rows("2026-11-06", 1);
-    CHECK_EQ_U64(test, bench_stage_and_approve(november(), rows, 1, bench_at("2026-11-01", 0, 30)), BENCH_ACCEPTED);
+    CHECK_EQ_U64(test, bench_stage_and_approve(november(), rows, 1, contracts_bench_at("2026-11-01", 0, 30)), BENCH_ACCEPTED);
     CHECK_EQ_U64(test, contracts_approval_of(contracts_bench_book(), november())->late, 1);
     CHECK_EQ_U64(test, bench_approved_at(1).late, 1);
     CHECK_EQ_U64(test, contracts_bench_answered(2).late, 1);
@@ -204,7 +204,7 @@ static void t_a_re_approval_replaces_only_that_months_rows(ctest_t *test) {
     CHECK_EQ_U64(test, contracts_approved_rows(contracts_bench_book(), november(), &page), 1);
     CHECK_EQ_MEM(test, held[0], sizeof rows[0], &rows[0], sizeof rows[0]);
     CHECK_EQ_U64(test, contracts_approved_rows(contracts_bench_book(), december(), &page), 2);
-    CHECK_EQ_I64(test, held[0]->start_utc, bench_at("2026-12-04", 22, 0));
+    CHECK_EQ_I64(test, held[0]->start_utc, contracts_bench_at("2026-12-04", 22, 0));
     CHECK_EQ_U64(test, contracts_bench_book()->row[3].person, 0);
 }
 

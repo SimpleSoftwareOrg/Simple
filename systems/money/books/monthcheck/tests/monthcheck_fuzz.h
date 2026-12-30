@@ -65,7 +65,7 @@ __attribute__((warn_unused_result)) bool model_pair_valid(uint16_t kind, const u
 void model_raise(model_book *book, uint64_t seq, uint16_t kind, const uint8_t subject[BOOKS_SUBJECT_BYTES]);
 void monthcheck_model_opened(model_book *book, uint16_t kind, const uint8_t subject[BOOKS_SUBJECT_BYTES]);
 void model_release(model_book *book, uint16_t kind, const uint8_t subject[BOOKS_SUBJECT_BYTES]);
-__attribute__((warn_unused_result)) bool model_rejected(model_book *book, uint16_t kind, const uint8_t subject[BOOKS_SUBJECT_BYTES]);
+__attribute__((warn_unused_result)) bool monthcheck_model_rejected(model_book *book, uint16_t kind, const uint8_t subject[BOOKS_SUBJECT_BYTES]);
 __attribute__((warn_unused_result)) const model_slot *model_slot_by_seq(const model_book *book, uint64_t seq);
 __attribute__((warn_unused_result)) bool model_free_pair(const model_book *book, uint16_t kind, const uint8_t subject[BOOKS_SUBJECT_BYTES]);
 __attribute__((warn_unused_result)) bool model_has_room(const model_book *book);

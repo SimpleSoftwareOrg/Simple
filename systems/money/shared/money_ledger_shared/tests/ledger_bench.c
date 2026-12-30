@@ -49,7 +49,7 @@ static const ev_kind_ref bench_inputs[] = {
     {MONEY_LEDGER_REJECTED, &money_ledger_rejected_entry},
 };
 
-bool ledger_bench_open(void) {
+bool ledger_shared_bench_open(void) {
     evtest_config config = {.system_name = "money", .subsystem = &bench_subsystem, .shared = bench_shared, .shared_count = 1,
                             .module = "money.refuser", .area = bench_area, .area_bytes = sizeof bench_area,
                             .system_number = BENCH_SYSTEM};
@@ -76,7 +76,7 @@ void ledger_bench_time(int64_t time_us) {
     bench_time_us = time_us;
 }
 
-evtest_rc ledger_bench_fold(const ledger_scene_fact *fact, bool stored) {
+evtest_rc ledger_shared_bench_fold(const ledger_scene_fact *fact, bool stored) {
     evtest_event event = {.kind = fact->kind, .len = fact->length, .payload = fact->bytes, .time_us = bench_time_us,
                           .stored = stored};
     return evtest_kit_fold(&kit, &event);
@@ -89,7 +89,7 @@ evtest_rc ledger_bench_step(const ledger_scene_fact *fact) {
 }
 
 evtest_rc ledger_bench_entry(const ledger_scene_entry *given) {
-    return ledger_bench_fold(ledger_scene_entry_fact(ledger_bench_ledger()->n_entries + 1u, given), true);
+    return ledger_shared_bench_fold(ledger_scene_entry_fact(ledger_bench_ledger()->n_entries + 1u, given), true);
 }
 
 evtest_rc ledger_bench_entry_step(const ledger_scene_entry *given) {
@@ -97,9 +97,9 @@ evtest_rc ledger_bench_entry_step(const ledger_scene_entry *given) {
 }
 
 evtest_rc ledger_bench_void(uint32_t entry, const char *reason) {
-    return ledger_bench_fold(ledger_scene_void_fact(ledger_bench_ledger()->n_voids + 1u, entry, reason), true);
+    return ledger_shared_bench_fold(ledger_scene_void_fact(ledger_bench_ledger()->n_voids + 1u, entry, reason), true);
 }
 
 evtest_rc ledger_bench_count(const ledger_scene_count *given) {
-    return ledger_bench_fold(ledger_scene_count_fact(ledger_bench_ledger()->n_counts + 1u, given), true);
+    return ledger_shared_bench_fold(ledger_scene_count_fact(ledger_bench_ledger()->n_counts + 1u, given), true);
 }

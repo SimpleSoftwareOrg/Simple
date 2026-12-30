@@ -75,23 +75,27 @@ static bool model_call_ok(const call_request *call) {
     return call->address.slot <= CALL_SLOT_MAX;
 }
 
+static money_ledger_entry_added model_added_entry(const model_run *run, const money_ledger_add *add, bool whole) {
+    return (money_ledger_entry_added){.entry = run->ledger->n_entries + 1u, .night = add->night,
+                                      .amount_cents = add->amount_cents, .recorded_by = add->call.ticket.person,
+                                      .replaces = add->replaces, .direction = add->direction, .kind = add->kind,
+                                      .category = add->category, .till = add->till,
+                                      .counterparty_bytes = add->counterparty_bytes,
+                                      .note_bytes = whole ? add->note_bytes : 0u, .flags = add->flags,
+                                      .text_missing = whole ? 0u : 1u};
+}
+
 static void model_add(const model_run *run, const money_ledger_add *add, model_output *output) {
     model_ask ask = {.call = &add->call, .command = MONEY_LEDGER_COMMAND_ADD_ENTRY, .flags = add->flags,
                      .named = add->replaces, .replaces = add->replaces, .night = add->night};
     uint8_t problem = model_add_problem(run, add);
-    money_ledger_entry_added added;
     bool whole = problem == MODEL_VALID && model_utf8(run->tail + add->counterparty_bytes, add->note_bytes);
+    money_ledger_entry_added added;
     if (problem != MODEL_VALID) {
         model_refuse(output, &ask, problem);
         return;
     }
-    added = (money_ledger_entry_added){.entry = run->ledger->n_entries + 1u, .night = add->night,
-                                       .amount_cents = add->amount_cents, .recorded_by = add->call.ticket.person,
-                                       .replaces = add->replaces, .direction = add->direction, .kind = add->kind,
-                                       .category = add->category, .till = add->till,
-                                       .counterparty_bytes = add->counterparty_bytes,
-                                       .note_bytes = whole ? add->note_bytes : 0u, .flags = add->flags,
-                                       .text_missing = whole ? 0u : 1u};
+    added = model_added_entry(run, add, whole);
     model_tail(model_push(output, MONEY_LEDGER_ENTRY_ADDED, &added, sizeof added), run->tail,
                (uint32_t)added.counterparty_bytes + added.note_bytes);
     model_changed(output, &ask, added.entry);

@@ -157,14 +157,20 @@ static void decide_event(const venue_calendar_calendar *state, const model_input
     emit(result, CALENDAR_EVENT_SET, span_of(&core, sizeof core), span_of(NULL, 0));
 }
 
+static bool text_matches_stored(const venue_calendar_calendar *state, int slot, bool slug,
+                                const model_input *input) {
+    if (slot < 0) return false;
+    return padded_same(slug ? state->events[slot].slug : state->events[slot].name, TEXT, input->tail,
+                       input->tail_bytes);
+}
+
 static void decide_text(const venue_calendar_calendar *state, const model_input *input, model_result *result) {
     calendar_put_name head;
     bool slug = input->kind == CALENDAR_PUT_SLUG;
-    bool shaped;
     int slot;
     memcpy(&head, input->fixed, sizeof head);
-    shaped = head.text_bytes <= TEXT && input->tail_bytes == head.text_bytes;
-    if (!shaped || !cal_model_text_ok(input->tail, input->tail_bytes)) {
+    if (head.text_bytes > TEXT || input->tail_bytes != head.text_bytes ||
+        !cal_model_text_ok(input->tail, input->tail_bytes)) {
         reject(result, head.event_id, CALENDAR_REJECTED_BAD_TEXT);
         return;
     }
@@ -173,10 +179,7 @@ static void decide_text(const venue_calendar_calendar *state, const model_input 
         return;
     }
     slot = event_index(state, head.event_id);
-    if (slot >= 0 && padded_same(slug ? state->events[slot].slug : state->events[slot].name, TEXT, input->tail,
-                                 input->tail_bytes)) {
-        return;
-    }
+    if (text_matches_stored(state, slot, slug, input)) return;
     emit(result, slug ? CALENDAR_EVENT_SLUGGED : CALENDAR_EVENT_NAMED, span_of(&head, sizeof head),
          span_of(input->tail, input->tail_bytes));
 }

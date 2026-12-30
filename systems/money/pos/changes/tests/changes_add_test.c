@@ -26,7 +26,7 @@ static void t_names_that_are_not_request_names_are_bad_name(ctest_t *test) {
     CHECK_EQ_U64(test, name_reason("Бо\x7Fза"), POS_REJECT_BAD_NAME);
     CHECK_EQ_U64(test, name_reason("Bo\xC1\x81za"), POS_REJECT_BAD_NAME);
     CHECK_EQ_U64(test, bench_rejected(0).command, POS_COMMAND_REQUEST_ADD);
-    CHECK_EQ_U64(test, bench_menu()->n_changes, 0);
+    CHECK_EQ_U64(test, changes_bench_menu()->n_changes, 0);
 }
 
 static void t_a_bad_name_is_reported_before_a_bad_price(ctest_t *test) {
@@ -214,11 +214,11 @@ static void t_the_key_skips_club_numbers_already_on_the_pos(ctest_t *test) {
     changes_bench_copy(lower.inv, sizeof lower.inv, "club-8");
     (void)changes_bench_put_item(&taken);
     (void)changes_bench_put_item(&lower);
-    CHECK_EQ_U64(test, bench_menu()->next_key, 7);
+    CHECK_EQ_U64(test, changes_bench_menu()->next_key, 7);
     CHECK_EQ_U64(test, bench_request_add(&add), 2);
     CHECK_EQ_U64(test, change_set_fact()->key, 9);
     CHECK(test, bench_inv_is(9, "CLUB-9"));
-    CHECK_EQ_U64(test, bench_menu()->next_key, 10);
+    CHECK_EQ_U64(test, changes_bench_menu()->next_key, 10);
 }
 
 static void t_a_cut_club_number_does_not_take_a_key(ctest_t *test) {

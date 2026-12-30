@@ -28,7 +28,7 @@ static uint32_t book_at(unsigned number) {
     resv_request request;
     (void)snprintf(table, sizeof table, "terrace-%u", number);
     request = resv_bench_book_request(1, table, 2, RESERVATIONS_TEXT_BIT_NAME);
-    return bench_ask(&request, NULL);
+    return resv_bench_ask(&request, NULL);
 }
 
 static void t_the_last_free_record_is_taken_then_a_new_put_is_full(ctest_t *test) {
@@ -83,7 +83,7 @@ static uint32_t ask_party_on(unsigned resv) {
         reservations_forgotten forgotten = {forgettable->request.change, 0};
         (void)bench_fold_at(RESERVATIONS_CHANGE_FORGOTTEN, &forgotten, sizeof forgotten, bench_time_us(BENCH_NOW));
     }
-    return bench_ask(&request, NULL);
+    return resv_bench_ask(&request, NULL);
 }
 
 static uint32_t forgotten_by(unsigned number) {
@@ -175,7 +175,7 @@ static void t_each_text_limit_is_taken_and_one_byte_more_is_refused(ctest_t *tes
         size_t most = limits[field - 1];
         CHECK_EQ_U64(test, put_text_of(field, most + 1), RESERVATIONS_REJECT_BAD_TEXT);
         CHECK_EQ_U64(test, put_text_of(field, most), 0);
-        CHECK_EQ_U64(test, bench_text(1, field).len, most);
+        CHECK_EQ_U64(test, resv_bench_text(1, field).len, most);
     }
 }
 

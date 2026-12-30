@@ -176,6 +176,12 @@ static void person_list(vm_model *model, const person_query *query) {
     person_pages(model);
 }
 
+static void list_event_target(vm_model *model, const staff_answered_shifts *answered) {
+    model->events[0] = vm_event(model, answered->event);
+    vm_text(model, "1 event");
+    blocks(model, 1);
+}
+
 void vm_lists(vm_model *model) {
     const staff_answered_shifts *answered = model->input.answered;
     int32_t today = eutime_night(model->input.now, VENUE_CALENDAR_UTC_OFFSET_S);
@@ -189,9 +195,7 @@ void vm_lists(vm_model *model) {
     } else if (answered->person != 0u) {
         person_list(model, &query);
     } else if (answered->target == STAFF_TARGET_EVENT) {
-        model->events[0] = vm_event(model, answered->event);
-        vm_text(model, "1 event");
-        blocks(model, 1);
+        list_event_target(model, answered);
     } else if (none) {
         event_list(model, today, today + 6, false);
     } else {

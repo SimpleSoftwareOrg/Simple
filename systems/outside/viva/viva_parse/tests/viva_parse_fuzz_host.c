@@ -63,7 +63,7 @@ static uint32_t emitted_of(uint16_t kind) {
 }
 
 static unsigned char *host_reserve(ev_out *out, uint16_t kind, uint32_t len) {
-    host_turn *turn = (host_turn *)(void *)out;
+    host_turn *turn = out->host;
     uint16_t place = emit_place(turn->row, kind);
     viva_parse_fuzz_require(!turn->reserved && place != EV_NO_KIND && output_count < FUZZ_OUTPUTS);
     viva_parse_fuzz_require(len <= FUZZ_RECORD_BYTES && emitted_of(kind) < turn->row->emits[place].most);
@@ -76,7 +76,7 @@ static unsigned char *host_reserve(ev_out *out, uint16_t kind, uint32_t len) {
 }
 
 static void host_commit(ev_out *out) {
-    host_turn *turn = (host_turn *)(void *)out;
+    host_turn *turn = out->host;
     const ev_entry *entry = turn->row->emits[turn->pending].entry;
     fuzz_output *made = &outputs[output_count];
     viva_parse_fuzz_require(turn->reserved);
@@ -154,7 +154,8 @@ static void handle(const ev_handler *row, const unsigned char *payload, uint32_t
     uint32_t fixed = length - tail_bytes;
     ev_view view = {.reads = reads, .tail = payload + fixed, .blob = host_blob, .read_count = 2,
                     .tail_bytes = tail_bytes, .system = BENCH_SYSTEM};
-    host_turn turn = {.out = {.reserve = host_reserve, .commit = host_commit, .scratch = host_scratch}, .row = row};
+    host_turn turn = {.out = {.reserve = host_reserve, .commit = host_commit, .scratch = host_scratch, .host = &turn},
+                      .row = row};
     ev_head head = {.len = length, .kind = row->kind, .seq = handled_seq};
     viva_parse_fuzz_require(evcat_layout(row->entry, payload, length) == EVCAT_VALID);
     output_count = 0;

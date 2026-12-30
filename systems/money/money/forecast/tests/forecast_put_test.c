@@ -166,7 +166,7 @@ static void t_first_failure_in_check_order_wins(ctest_t *test) {
     expect_refused(test, &put, MONEY_FORECAST_REJECT_BAD_FIELD);
     put.made_utc = BENCH_MADE;
     expect_refused(test, &put, FORECAST_REJECT_BAD_NIGHT);
-    CHECK(test, bench_store(&stored));
+    CHECK(test, forecast_bench_store(&stored));
     put.night = BENCH_NIGHT;
     expect_refused(test, &put, FORECAST_REJECT_BAD_AMOUNT);
     put.expected_cents = BENCH_EXPECTED + 1;
@@ -177,7 +177,7 @@ static void t_later_made_utc_replaces(ctest_t *test) {
     forecast_record stored = bench_record(BENCH_NIGHT, BENCH_EXPECTED, BENCH_MADE);
     forecast_record put = bench_every_part(BENCH_NIGHT, BENCH_MADE + 1);
     CHECK(test, forecast_bench_open());
-    CHECK(test, bench_store(&stored));
+    CHECK(test, forecast_bench_store(&stored));
     expect_replaced(test, &put, &stored);
 }
 
@@ -185,7 +185,7 @@ static void t_equal_made_utc_with_other_values_replaces(ctest_t *test) {
     forecast_record stored = bench_record(BENCH_NIGHT, BENCH_EXPECTED, BENCH_MADE);
     forecast_record put = bench_record(BENCH_NIGHT, BENCH_EXPECTED + 500, BENCH_MADE);
     CHECK(test, forecast_bench_open());
-    CHECK(test, bench_store(&stored));
+    CHECK(test, forecast_bench_store(&stored));
     expect_replaced(test, &put, &stored);
 }
 
@@ -193,7 +193,7 @@ static void t_earlier_made_utc_is_refused_older(ctest_t *test) {
     forecast_record hand = bench_every_part(BENCH_NIGHT, BENCH_MADE + 3600);
     forecast_record import = bench_record(BENCH_NIGHT, BENCH_EXPECTED, BENCH_MADE);
     CHECK(test, forecast_bench_open());
-    CHECK(test, bench_store(&hand));
+    CHECK(test, forecast_bench_store(&hand));
     expect_refused(test, &import, MONEY_FORECAST_REJECT_OLDER);
     CHECK(test, forecast_bench_is_rejected(0, BENCH_NIGHT, MONEY_FORECAST_REJECT_OLDER));
 }
@@ -201,7 +201,7 @@ static void t_earlier_made_utc_is_refused_older(ctest_t *test) {
 static void t_identical_put_emits_nothing(ctest_t *test) {
     forecast_record stored = bench_every_part(BENCH_NIGHT, BENCH_MADE);
     CHECK(test, forecast_bench_open());
-    CHECK(test, bench_store(&stored));
+    CHECK(test, forecast_bench_store(&stored));
     expect_nothing_set(test, &stored);
 }
 
@@ -209,7 +209,7 @@ static void t_same_figures_made_later_emit_nothing(ctest_t *test) {
     forecast_record stored = bench_every_part(BENCH_NIGHT, BENCH_MADE);
     forecast_record put = bench_every_part(BENCH_NIGHT, BENCH_MADE + 3600);
     CHECK(test, forecast_bench_open());
-    CHECK(test, bench_store(&stored));
+    CHECK(test, forecast_bench_store(&stored));
     expect_nothing_set(test, &put);
     CHECK_EQ_I64(test, bench_nights()->record[0].made_utc, BENCH_MADE);
 }
@@ -222,7 +222,7 @@ static void expect_one_figure_changed_is_set(ctest_t *test, size_t offset) {
     cents += offset == offsetof(forecast_record, high_cents) ? 1 : -1;
     memcpy((unsigned char *)&put + offset, &cents, sizeof cents);
     CHECK(test, forecast_bench_open());
-    CHECK(test, bench_store(&stored));
+    CHECK(test, forecast_bench_store(&stored));
     expect_replaced(test, &put, &stored);
 }
 
@@ -238,10 +238,10 @@ static void t_expected_or_parts_given_different_made_later_is_set(ctest_t *test)
     forecast_record put = bench_record(BENCH_NIGHT, BENCH_EXPECTED + 1, BENCH_MADE + 3600);
     CHECK(test, forecast_bench_open());
     stored.source = MONEY_FORECAST_HAND;
-    CHECK(test, bench_store(&stored));
+    CHECK(test, forecast_bench_store(&stored));
     expect_replaced(test, &put, &stored);
     CHECK(test, forecast_bench_open());
-    CHECK(test, bench_store(&stored));
+    CHECK(test, forecast_bench_store(&stored));
     put = bench_record(BENCH_NIGHT, BENCH_EXPECTED, BENCH_MADE + 3600);
     put.has = FORECAST_PART_LOW;
     expect_replaced(test, &put, &stored);
@@ -252,7 +252,7 @@ static void t_same_figures_from_another_source_is_set(ctest_t *test) {
     forecast_record put = bench_every_part(BENCH_NIGHT, BENCH_MADE + 3600);
     CHECK(test, forecast_bench_open());
     stored.source = MONEY_FORECAST_IMPORT;
-    CHECK(test, bench_store(&stored));
+    CHECK(test, forecast_bench_store(&stored));
     expect_replaced(test, &put, &stored);
 }
 
@@ -260,7 +260,7 @@ static void t_same_figures_made_earlier_are_still_refused_older(ctest_t *test) {
     forecast_record stored = bench_every_part(BENCH_NIGHT, BENCH_MADE + 3600);
     forecast_record put = bench_every_part(BENCH_NIGHT, BENCH_MADE);
     CHECK(test, forecast_bench_open());
-    CHECK(test, bench_store(&stored));
+    CHECK(test, forecast_bench_store(&stored));
     expect_refused(test, &put, MONEY_FORECAST_REJECT_OLDER);
 }
 

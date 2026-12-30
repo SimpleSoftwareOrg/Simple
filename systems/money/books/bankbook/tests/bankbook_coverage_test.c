@@ -20,7 +20,7 @@ static bool add(const char *from, const char *until, int64_t opening, int64_t cl
 }
 
 static bool october(void) {
-    return bankbook_coverage_of(bench_book(), 1, bench_day("2026-10-01"), &coverage);
+    return bankbook_coverage_of(bankbook_bench_book(), 1, bench_day("2026-10-01"), &coverage);
 }
 
 static void t_a_complete_month_is_ok(ctest_t *test) {
@@ -92,7 +92,7 @@ static void t_an_incomplete_statement_and_one_without_a_file(ctest_t *test) {
     no_file.opening_cents = 122500;
     no_file.closing_cents = 122500;
     CHECK_EQ_U64(test, bench_put_statement(&no_file), BENCH_ACCEPTED);
-    CHECK(test, bankbook_coverage_of(bench_book(), 1, bench_day("2026-11-20"), &coverage));
+    CHECK(test, bankbook_coverage_of(bankbook_bench_book(), 1, bench_day("2026-11-20"), &coverage));
     CHECK_EQ_U64(test, coverage.no_file_statement, 2);
     CHECK_EQ_U64(test, coverage.incomplete_statement, 0);
     CHECK_EQ_U64(test, coverage.balance_break_day, 0);
@@ -117,7 +117,7 @@ static void t_an_account_closed_not_at_zero_is_flagged(ctest_t *test) {
     CHECK_EQ_I64(test, coverage.closing_cents, 300);
     CHECK_EQ_U64(test, coverage.closed_not_zero, 1);
     CHECK_EQ_U64(test, coverage.clean, 1);
-    CHECK(test, bankbook_coverage_of(bench_book(), 1, bench_day("2026-09-01"), &coverage));
+    CHECK(test, bankbook_coverage_of(bankbook_bench_book(), 1, bench_day("2026-09-01"), &coverage));
     CHECK_EQ_U64(test, coverage.closed_not_zero, 0);
 }
 
@@ -127,9 +127,9 @@ static void t_a_month_without_an_active_day_is_ok_and_false(ctest_t *test) {
     CHECK_EQ_U64(test, coverage.clean, 1);
     CHECK_EQ_U64(test, coverage.needed_from, 0);
     CHECK_EQ_U64(test, coverage.needed_to, 0);
-    CHECK(test, !bankbook_coverage_of(bench_book(), 2, bench_day("2026-12-01"), &coverage));
-    CHECK(test, !bankbook_coverage_of(bench_book(), 1, 0, &coverage));
-    CHECK(test, !bankbook_coverage_of(bench_book(), 1, bench_day("2026-12-01"), NULL));
+    CHECK(test, !bankbook_coverage_of(bankbook_bench_book(), 2, bench_day("2026-12-01"), &coverage));
+    CHECK(test, !bankbook_coverage_of(bankbook_bench_book(), 1, 0, &coverage));
+    CHECK(test, !bankbook_coverage_of(bankbook_bench_book(), 1, bench_day("2026-12-01"), NULL));
     CHECK(test, !bankbook_coverage_of(NULL, 1, bench_day("2026-12-01"), &coverage));
 }
 

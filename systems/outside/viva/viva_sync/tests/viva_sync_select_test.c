@@ -39,7 +39,7 @@ static bool running(const outside_money_money *money, const outside_venue_venue 
 static int32_t night_of_a_failure_at(int64_t now) {
     if (!viva_sync_bench_reset()) return INT32_MIN;
     viva_sync_bench_at(now);
-    if (!bench_call(VIVA_OP_WALLETS) || !viva_sync_bench_finish(NULL, OUTCALL_OUTCOME_UNREACHABLE)) return INT32_MIN;
+    if (!viva_sync_bench_call(VIVA_OP_WALLETS) || !viva_sync_bench_finish(NULL, OUTCALL_OUTCOME_UNREACHABLE)) return INT32_MIN;
     return viva_sync_bench_sync()->failing_night;
 }
 

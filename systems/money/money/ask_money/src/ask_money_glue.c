@@ -132,5 +132,6 @@ const costs_book *ask_money_read_costs(const ev_view *view) {
 }
 
 const money_sales_shared_sales *ask_money_read_sales(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(money_sales_shared_sales));
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(money_sales_shared_sales));
 }

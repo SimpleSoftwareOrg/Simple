@@ -25,7 +25,7 @@ typedef struct fuzz_message {
     _Alignas(8) unsigned char store[FUZZ_STORE_BYTES];
 } fuzz_message;
 
-__attribute__((warn_unused_result)) uint8_t fuzz_byte(reader *input);
+__attribute__((warn_unused_result)) uint8_t requests_fuzz_byte(reader *input);
 __attribute__((warn_unused_result)) uint32_t requests_fuzz_u32(reader *input);
 __attribute__((warn_unused_result)) int64_t requests_fuzz_time(reader *input);
 __attribute__((warn_unused_result)) uint32_t requests_fuzz_text(reader *input, unsigned char *out, uint32_t limit);

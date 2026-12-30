@@ -80,7 +80,7 @@ view_shifts_scratch *vb_view_scratch(void) {
     return &scratch;
 }
 
-evtest_kit *vb_kit(void) {
+evtest_kit *view_shifts_vb_kit(void) {
     return &kit;
 }
 

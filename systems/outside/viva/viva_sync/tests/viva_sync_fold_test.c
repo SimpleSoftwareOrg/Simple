@@ -104,16 +104,16 @@ static void t_page_one_begins_a_transaction_pull_and_page_two_does_not(ctest_t *
 }
 
 static void t_the_list_calls_clear_their_wanted_flags(ctest_t *test) {
-    CHECK(test, viva_sync_bench_reset() && bench_run_wanted(SYNC_ADAPTER_VIVA) && bench_call(VIVA_OP_WALLETS));
+    CHECK(test, viva_sync_bench_reset() && bench_run_wanted(SYNC_ADAPTER_VIVA) && viva_sync_bench_call(VIVA_OP_WALLETS));
     CHECK_EQ_U64(test, state()->wallets_wanted, 0);
     CHECK_EQ_U64(test, state()->beneficiaries_wanted, 1);
-    CHECK(test, bench_finish_rows(0) && bench_call(VIVA_OP_BENEFICIARIES));
+    CHECK(test, bench_finish_rows(0) && viva_sync_bench_call(VIVA_OP_BENEFICIARIES));
     CHECK_EQ_U64(test, state()->beneficiaries_wanted, 0);
 }
 
 static void t_a_stale_or_invalid_start_changes_nothing(ctest_t *test) {
     viva_arg arg = viva_sync_bench_arg(NOON + 9);
-    CHECK(test, viva_sync_bench_reset() && bench_call(VIVA_OP_WALLETS));
+    CHECK(test, viva_sync_bench_reset() && viva_sync_bench_call(VIVA_OP_WALLETS));
     before = *state();
     (void)bench_started(2, VIVA_OP_BENEFICIARIES, &arg);
     (void)bench_started(0, VIVA_OP_BENEFICIARIES, &arg);
@@ -151,7 +151,7 @@ static void t_every_signal_applied_twice_gives_the_bytes_of_once(ctest_t *test) 
 
 static void t_an_end_for_another_call_changes_nothing(ctest_t *test) {
     viva_ended ended;
-    CHECK(test, viva_sync_bench_reset() && bench_call(VIVA_OP_WALLETS));
+    CHECK(test, viva_sync_bench_reset() && viva_sync_bench_call(VIVA_OP_WALLETS));
     ended = bench_ending(VIVA_NOTE_NONE, OUTCALL_OUTCOME_OK, NULL);
     ended.call = 9;
     before = *state();
@@ -163,7 +163,7 @@ static void t_an_end_for_another_call_changes_nothing(ctest_t *test) {
 }
 
 static void t_not_configured_waits_without_a_failure_streak(ctest_t *test) {
-    CHECK(test, viva_sync_bench_reset() && bench_call(VIVA_OP_SALES));
+    CHECK(test, viva_sync_bench_reset() && viva_sync_bench_call(VIVA_OP_SALES));
     CHECK(test, finish_note(VIVA_NOTE_NOT_CONFIGURED, OUTCALL_OUTCOME_REFUSED));
     CHECK_EQ_U64(test, state()->operation, VIVA_OP_NONE);
     CHECK_EQ_U64(test, state()->not_configured, 1);
@@ -175,7 +175,7 @@ static void t_not_configured_waits_without_a_failure_streak(ctest_t *test) {
 }
 
 static void t_account_off_is_no_failure(ctest_t *test) {
-    CHECK(test, viva_sync_bench_reset() && bench_call(VIVA_OP_ACCOUNT_TXNS));
+    CHECK(test, viva_sync_bench_reset() && viva_sync_bench_call(VIVA_OP_ACCOUNT_TXNS));
     CHECK(test, finish_note(VIVA_NOTE_ACCOUNT_OFF, OUTCALL_OUTCOME_REFUSED));
     CHECK_EQ_U64(test, state()->account_off, 1);
     CHECK_EQ_U64(test, state()->left_s[VIVA_SYNC_COUNT_ACCOUNT_OFF], VIVA_SYNC_ACCOUNT_OFF_S);
@@ -189,7 +189,7 @@ static void t_account_off_is_no_failure(ctest_t *test) {
 static void t_a_token_answer_only_ends_the_call(ctest_t *test) {
     viva_done_token token = bench_token(BENCH_LIFE_S);
     viva_ended ended;
-    CHECK(test, viva_sync_bench_reset() && bench_call(VIVA_OP_TOKEN));
+    CHECK(test, viva_sync_bench_reset() && viva_sync_bench_call(VIVA_OP_TOKEN));
     before = *state();
     ended = bench_ending(VIVA_NOTE_NONE, OUTCALL_OUTCOME_OK, &token);
     CHECK(test, bench_ended(&ended));
@@ -218,11 +218,11 @@ static void t_too_large_halves_the_window_down_to_half_an_hour(ctest_t *test) {
     CHECK_EQ_U64(test, state()->window_s, VIVA_SYNC_WINDOW_MIN_S);
     CHECK_EQ_U64(test, state()->fail_streak, 1);
     CHECK_EQ_U64(test, state()->failing, 1);
-    CHECK_EQ_I64(test, state()->failing_night, bench_night(bench_now()));
+    CHECK_EQ_I64(test, state()->failing_night, viva_sync_bench_night(bench_now()));
 }
 
 static void t_too_large_on_a_list_is_a_failure(ctest_t *test) {
-    CHECK(test, viva_sync_bench_reset() && bench_call(VIVA_OP_WALLETS));
+    CHECK(test, viva_sync_bench_reset() && viva_sync_bench_call(VIVA_OP_WALLETS));
     CHECK(test, viva_sync_bench_finish(NULL, OUTCALL_OUTCOME_TOO_LARGE));
     CHECK_EQ_U64(test, state()->window_s, 0);
     CHECK_EQ_U64(test, state()->fail_streak, 1);
@@ -239,7 +239,7 @@ static void t_success_clears_the_failure_state(ctest_t *test) {
     image.night_known = 1;
     image.not_configured = 1;
     image.skipped = UINT32_MAX - 2u;
-    CHECK(test, viva_sync_bench_preset(&image) && bench_call(VIVA_OP_WALLETS));
+    CHECK(test, viva_sync_bench_preset(&image) && viva_sync_bench_call(VIVA_OP_WALLETS));
     done.skipped = 5;
     CHECK(test, viva_sync_bench_finish(&done, OUTCALL_OUTCOME_OK));
     CHECK(test, state()->fail_streak == 0 && state()->limited_streak == 0);
@@ -289,7 +289,7 @@ static void t_a_transaction_page_moves_on_until_the_list_ends(ctest_t *test) {
     CHECK(test, viva_sync_bench_reset());
     image = *state();
     image.account_off = 1;
-    CHECK(test, viva_sync_bench_preset(&image) && bench_call(VIVA_OP_ACCOUNT_TXNS));
+    CHECK(test, viva_sync_bench_preset(&image) && viva_sync_bench_call(VIVA_OP_ACCOUNT_TXNS));
     CHECK(test, finish_account(VIVA_ANSWER_DATA, 0));
     CHECK_EQ_U64(test, state()->account_off, 0);
     CHECK_EQ_U64(test, state()->account_page, 2);
@@ -303,11 +303,11 @@ static void t_a_transaction_page_moves_on_until_the_list_ends(ctest_t *test) {
 }
 
 static void t_an_empty_page_or_the_page_limit_ends_the_pull(ctest_t *test) {
-    CHECK(test, viva_sync_bench_reset() && bench_call(VIVA_OP_ACCOUNT_TXNS));
+    CHECK(test, viva_sync_bench_reset() && viva_sync_bench_call(VIVA_OP_ACCOUNT_TXNS));
     CHECK(test, finish_account(VIVA_ANSWER_END, 0));
     CHECK_EQ_U64(test, state()->account_active, 0);
     CHECK_EQ_U64(test, state()->left_s[VIVA_SYNC_COUNT_ACCOUNT], VIVA_SYNC_ACCOUNT_S);
-    CHECK(test, bench_call(VIVA_OP_ACCOUNT_TXNS));
+    CHECK(test, viva_sync_bench_call(VIVA_OP_ACCOUNT_TXNS));
     image = *state();
     image.account_page = VIVA_SYNC_ACCOUNT_PAGES_MAX;
     image.left_s[VIVA_SYNC_COUNT_ACCOUNT] = 0;

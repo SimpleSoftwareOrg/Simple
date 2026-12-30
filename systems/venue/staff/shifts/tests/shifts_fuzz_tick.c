@@ -112,14 +112,14 @@ static size_t collect(const shifts_roster *before, const venue_calendar_span *sp
 }
 
 static void check_emitted(size_t emitted, size_t expected_count) {
-    fuzz_require(emitted == expected_count);
+    shifts_fuzz_require(emitted == expected_count);
     for (size_t index = 0; index < emitted; index++) {
         staff_frozen fact;
-        fuzz_require(fuzz_out_kind(testfit_u32(index)) == STAFF_SHIFTS_EVENT_FROZEN);
+        shifts_fuzz_require(fuzz_out_kind(testfit_u32(index)) == STAFF_SHIFTS_EVENT_FROZEN);
         memcpy(&fact, fuzz_out_payload(testfit_u32(index)), sizeof fact);
-        fuzz_require(shifts_same_id(fact.event, wanted[index].identity) && fact.start_utc == wanted[index].start_utc);
-        fuzz_require(!fuzz_folded() || shifts_entry_of(bench_roster(), fact.event) != NULL);
-        fuzz_require(!fuzz_folded() || shifts_entry_of(bench_roster(), fact.event)->state == SHIFTS_ENTRY_FROZEN);
+        shifts_fuzz_require(shifts_same_id(fact.event, wanted[index].identity) && fact.start_utc == wanted[index].start_utc);
+        shifts_fuzz_require(!fuzz_folded() || shifts_entry_of(bench_roster(), fact.event) != NULL);
+        shifts_fuzz_require(!fuzz_folded() || shifts_entry_of(bench_roster(), fact.event)->state == SHIFTS_ENTRY_FROZEN);
     }
 }
 
@@ -128,7 +128,7 @@ void fuzz_check_tick(const shifts_roster *before, int64_t time_us) {
     size_t count;
     int64_t now;
     if (time_us == INT64_MIN) {
-        fuzz_require(fuzz_out_count() == 0 && memcmp(before, bench_roster(), sizeof *before) == 0);
+        shifts_fuzz_require(fuzz_out_count() == 0 && memcmp(before, bench_roster(), sizeof *before) == 0);
         return;
     }
     now = time_us / 1000000;

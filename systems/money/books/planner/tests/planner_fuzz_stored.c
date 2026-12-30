@@ -151,6 +151,15 @@ static books_match_member wild_member(fuzz_cursor *cursor) {
     return member;
 }
 
+static void wild_match_send(fuzz_cursor *cursor, const books_match *event) {
+    memcpy(wild_bytes, event, sizeof *event);
+    for (uint32_t member = 0; member < event->member_count; member++) {
+        books_match_member held = wild_member(cursor);
+        memcpy(wild_bytes + sizeof *event + member * sizeof held, &held, sizeof held);
+    }
+    wild_deliver(BOOKS_MATCH, testfit_u32(sizeof *event + event->member_count * sizeof(books_match_member)));
+}
+
 static void wild_match(fuzz_cursor *cursor) {
     books_match event;
     uint8_t count = planner_fuzz_byte(cursor) % 5u;
@@ -166,16 +175,11 @@ static void wild_match(fuzz_cursor *cursor) {
     event.reason_cents = event.reason_cents_given != 0u ? fuzz_cents(cursor) : 0;
     event.note_len = planner_fuzz_byte(cursor) % 4u == 0u ? planner_fuzz_byte(cursor) % 12u : 0u;
     memset(event.note, 'n', event.note_len);
-    memcpy(wild_bytes, &event, sizeof event);
-    for (uint32_t member = 0; member < event.member_count; member++) {
-        books_match_member held = wild_member(cursor);
-        memcpy(wild_bytes + sizeof event + member * sizeof held, &held, sizeof held);
-    }
-    wild_deliver(BOOKS_MATCH, testfit_u32(sizeof event + event.member_count * sizeof(books_match_member)));
+    wild_match_send(cursor, &event);
 }
 
-static void wild_deliver_other(uint8_t pick, const books_unmatch *unmatch, const books_void *voiding,
-                               const books_apply_suggestions *apply) {
+static void wild_other_send(uint8_t pick, const books_unmatch *unmatch, const books_void *voiding,
+                            const books_apply_suggestions *apply) {
     if (pick == 0u) {
         memcpy(wild_bytes, unmatch, sizeof *unmatch);
         memset(wild_bytes + sizeof *unmatch, 'w', unmatch->why_len);
@@ -206,7 +210,7 @@ static void wild_other(fuzz_cursor *cursor, uint8_t pick) {
     voiding.reason = planner_fuzz_byte(cursor) % 5u;
     apply.month_day = model_month_first(fuzz_extreme_day(cursor));
     apply.account = planner_fuzz_byte(cursor) % 5u;
-    wild_deliver_other(pick, &unmatch, &voiding, &apply);
+    wild_other_send(pick, &unmatch, &voiding, &apply);
 }
 
 static void wild_fee(fuzz_cursor *cursor) {

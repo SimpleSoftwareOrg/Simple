@@ -106,7 +106,7 @@ static void require_fact(const model_fact *fact, const seen_fact *seen) {
 }
 
 static void check_kit(void) {
-    require(bench_outputs() == expected.count);
+    require(cal_bench_outputs() == expected.count);
     for (uint32_t index = 0; index < expected.count; index++) {
         seen_fact seen = {cal_bench_kind(index), cal_bench_length(index), cal_bench_payload(index)};
         require_fact(&expected.facts[index], &seen);

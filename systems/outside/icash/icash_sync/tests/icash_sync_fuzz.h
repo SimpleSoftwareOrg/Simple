@@ -28,9 +28,9 @@ __attribute__((warn_unused_result)) uint16_t icash_sync_fuzz_output_kind(uint32_
 __attribute__((warn_unused_result)) bool icash_sync_fuzz_output_at(uint32_t index, ev_head *head, const unsigned char **payload);
 __attribute__((warn_unused_result)) bool icash_sync_fuzz_output(uint16_t kind, void *into, uint32_t length);
 __attribute__((warn_unused_result)) bool icash_sync_fuzz_kinds(const uint16_t *kinds, uint32_t count);
-__attribute__((warn_unused_result)) uint32_t fuzz_wakes(clock_wake *first);
+__attribute__((warn_unused_result)) uint32_t icash_sync_fuzz_wakes(clock_wake *first);
 __attribute__((warn_unused_result)) const outside_money_money *fuzz_host_money(void);
-__attribute__((warn_unused_result)) const outside_venue_venue *fuzz_host_venue(void);
+__attribute__((warn_unused_result)) const outside_venue_venue *icash_sync_fuzz_host_venue(void);
 __attribute__((warn_unused_result)) bool fuzz_doubt_held(const ev_entry *entry);
 void fuzz_doubt_told(icash_sync_sync *expected, const icash_sync_sync *before, const ev_entry *entry, const unsigned char *payload);
 __attribute__((warn_unused_result)) uint32_t fuzz_doubt_owed(const icash_sync_sync *sync);

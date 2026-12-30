@@ -38,7 +38,7 @@ __attribute__((warn_unused_result)) bool calendar_ask_bench_open(void);
 __attribute__((warn_unused_result)) bool calendar_ask_bench_reset(void);
 __attribute__((warn_unused_result)) evtest_kit *calendar_ask_bench_kit(void);
 __attribute__((warn_unused_result)) const venue_calendar_calendar *ask_bench_calendar(void);
-__attribute__((warn_unused_result)) evtest_rc ask_bench_fold(uint16_t kind, const void *bytes, uint32_t length, bool stored);
+__attribute__((warn_unused_result)) evtest_rc calendar_ask_bench_fold(uint16_t kind, const void *bytes, uint32_t length, bool stored);
 void ask_bench_series_id(uint8_t identity[16], uint32_t number);
 __attribute__((warn_unused_result)) bool ask_bench_brand(uint8_t brand, const char *name);
 __attribute__((warn_unused_result)) bool ask_bench_series(uint32_t number, const char *name);

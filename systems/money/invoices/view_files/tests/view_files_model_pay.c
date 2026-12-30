@@ -80,6 +80,20 @@ static bool put_live(fmodel_text *text, const fmodel_world *world, uint32_t invo
     return true;
 }
 
+static void put_unpaid_reason(fmodel_text *text, const money_invoices_record *record) {
+    fmodel_put(text, "unpaid");
+    if (record->paid_by == 1) {
+        fmodel_put(text, "; request ");
+        fmodel_put_u64(text, record->paid_ref);
+        fmodel_put(text, " was cancelled");
+    }
+    if (record->paid_by == 2) {
+        fmodel_put(text, "; cash entry ");
+        fmodel_put_u64(text, record->paid_ref);
+        fmodel_put(text, " was voided");
+    }
+}
+
 void fmodel_put_pay(fmodel_text *text, const fmodel_world *world, uint32_t invoice) {
     const money_invoices_record *record = money_invoices_record_of(world->invoices, invoice);
     if (fmodel_pay_state(world, invoice) == INVOICES_PAY_NOT_PAYABLE) {
@@ -89,17 +103,7 @@ void fmodel_put_pay(fmodel_text *text, const fmodel_world *world, uint32_t invoi
     } else if ((record->flags & 1u) != 0) {
         fmodel_put(text, "paid on the document");
     } else {
-        fmodel_put(text, "unpaid");
-        if (record->paid_by == 1) {
-            fmodel_put(text, "; request ");
-            fmodel_put_u64(text, record->paid_ref);
-            fmodel_put(text, " was cancelled");
-        }
-        if (record->paid_by == 2) {
-            fmodel_put(text, "; cash entry ");
-            fmodel_put_u64(text, record->paid_ref);
-            fmodel_put(text, " was voided");
-        }
+        put_unpaid_reason(text, record);
     }
 }
 

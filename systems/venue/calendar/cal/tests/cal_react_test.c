@@ -14,13 +14,13 @@ static uint32_t import_one_full_event(unsigned number, const char *name) {
     calendar_put_event core = bench_core(number, 1000, 2000, 2);
     uint32_t total = 0;
     (void)bench_put_brand(2, "Second Brand", "https://events.example/e/");
-    total += bench_outputs();
+    total += cal_bench_outputs();
     (void)bench_put_event(&core);
-    total += bench_outputs();
+    total += cal_bench_outputs();
     (void)bench_put_text(CALENDAR_PUT_NAME, number, name);
-    total += bench_outputs();
+    total += cal_bench_outputs();
     (void)bench_put_text(CALENDAR_PUT_SLUG, number, "invented-slug");
-    return total + bench_outputs();
+    return total + cal_bench_outputs();
 }
 
 static void t_first_import_emits_one_fact_per_command(ctest_t *test) {

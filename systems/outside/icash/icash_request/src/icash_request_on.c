@@ -4,9 +4,9 @@
 
 static icash_request_work *work_of(ev_out *out) {
     uint32_t bytes = 0;
-    unsigned char *scratch = ev_scratch(out, &bytes);
+    void *scratch = ev_scratch(out, &bytes);
     if (scratch == NULL || bytes < sizeof(icash_request_work)) return NULL;
-    return (icash_request_work *)(void *)scratch;
+    return scratch;
 }
 
 static outcall_result result_of(const ev_head *head, uint8_t outcome) {

@@ -219,7 +219,7 @@ static void run_direct(const fuzz_case *current) {
 }
 
 static void run_case(const fuzz_case *current) {
-    evtest_rc result = ask_bench_send(&current->call, current->tail, current->tail_bytes, current->stored);
+    evtest_rc result = sync_ask_bench_send(&current->call, current->tail, current->tail_bytes, current->stored);
     bool values = values_hold(&current->call);
     bool valid = layout_holds(current) && (current->stored || values);
     require(result == (valid ? EVTEST_OK : EVTEST_INVALID));
@@ -235,7 +235,7 @@ static void run_case(const fuzz_case *current) {
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     static fuzz_case current;
     if (size < HEADER_BYTES) return 0;
-    require(ask_bench_open());
+    require(sync_ask_bench_open());
     start_case(&current, data, size);
     if (current.direct) run_direct(&current);
     else run_case(&current);

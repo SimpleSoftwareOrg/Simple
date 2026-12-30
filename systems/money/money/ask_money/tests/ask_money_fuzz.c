@@ -128,7 +128,7 @@ static bool through_kit(const call_request *call, const sending *send, delivered
     if (sent != EVTEST_OK) return false;
     seen->count = ask_money_bench_outputs();
     seen->kind = ask_money_bench_output_kind(0);
-    if (seen->count > 0u) require(bench_output_payload(0, &seen->payload, &seen->bytes));
+    if (seen->count > 0u) require(ask_money_bench_output_payload(0, &seen->payload, &seen->bytes));
     return true;
 }
 

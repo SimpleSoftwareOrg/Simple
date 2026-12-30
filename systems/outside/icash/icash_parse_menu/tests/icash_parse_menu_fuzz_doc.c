@@ -85,16 +85,8 @@ static void put_clean(doc_writer *writer, const char *const *keys, const char *c
     put(writer, "}");
 }
 
-static void put_row(doc_writer *writer, const char *const *keys, uint32_t count) {
+static void put_row_members(doc_writer *writer, const char *const *keys, uint32_t count) {
     bool first = true;
-    if (writer->clean) {
-        put_clean(writer, keys, count == ITEM_KEYS ? item_values : group_values, count);
-        return;
-    }
-    if (draw(writer, 24) == 0) {
-        put(writer, values[draw(writer, sizeof values / sizeof values[0])]);
-        return;
-    }
     put(writer, "{");
     for (uint32_t index = 0; index < count; index++) {
         uint32_t times = draw(writer, 12) == 0 ? 0u : draw(writer, 30) == 0 ? 2u : 1u;
@@ -105,6 +97,16 @@ static void put_row(doc_writer *writer, const char *const *keys, uint32_t count)
         }
     }
     put(writer, "}");
+}
+
+static void put_row(doc_writer *writer, const char *const *keys, uint32_t count) {
+    if (writer->clean) {
+        put_clean(writer, keys, count == ITEM_KEYS ? item_values : group_values, count);
+    } else if (draw(writer, 24) == 0) {
+        put(writer, values[draw(writer, sizeof values / sizeof values[0])]);
+    } else {
+        put_row_members(writer, keys, count);
+    }
 }
 
 static void put_total(doc_writer *writer, uint32_t rows) {

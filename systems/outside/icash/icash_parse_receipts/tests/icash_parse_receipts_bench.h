@@ -70,7 +70,7 @@ typedef struct bench_chunk {
 __attribute__((warn_unused_result)) bool receipts_bench_reset(void);
 __attribute__((warn_unused_result)) bool bench_reset_queued(void);
 __attribute__((warn_unused_result)) evtest_kit *receipts_bench_kit(void);
-__attribute__((warn_unused_result)) const icash_parse_receipts_receipts *bench_receipts(void);
+__attribute__((warn_unused_result)) const icash_parse_receipts_receipts *icash_parse_receipts_bench_receipts(void);
 __attribute__((warn_unused_result)) icash_parse_receipts_tills bench_default_tills(void);
 void bench_set_tills(const icash_parse_receipts_tills *tills);
 void receipts_bench_at(int64_t now_s);

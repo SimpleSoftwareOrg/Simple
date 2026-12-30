@@ -20,7 +20,7 @@ void fuzz_outputs_of_sink(const direct_sink *sink) {
     memset(&without_wakes, 0, sizeof without_wakes);
     for (uint32_t index = 0; index < count; index++) {
         if (sink->kinds[index] == STAFF_CLOCK_WAKE) {
-            fuzz_require(index + 1u == count);
+            shifts_fuzz_require(index + 1u == count);
             continue;
         }
         without_wakes.kinds[kept] = sink->kinds[index];
@@ -50,11 +50,11 @@ const unsigned char *fuzz_out_payload(uint32_t index) {
     ev_head head;
     const unsigned char *payload = NULL;
     if (current_sink != NULL) return current_sink->bytes[index];
-    fuzz_require(evtest_output(&shifts_bench_kit()->bench, index, &head, &payload));
+    shifts_fuzz_require(evtest_output(&shifts_bench_kit()->bench, index, &head, &payload));
     return payload;
 }
 
-void fuzz_require(bool holds) {
+void shifts_fuzz_require(bool holds) {
     if (!holds) abort();
 }
 

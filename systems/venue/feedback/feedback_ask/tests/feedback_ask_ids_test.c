@@ -20,7 +20,7 @@ static void t_a_bad_id_is_named(ctest_t *test) {
     CHECK(test, ask_bench_one_request());
     ask_bench_as(ASK_BENCH_TEO);
     for (size_t index = 0; index < sizeof bad / sizeof bad[0]; index++) {
-        CHECK(test, ask_bench_refused(FEEDBACK_TOOL_GET_REQUEST, ask_bench_join(ask_bench_join("{\"id\":", bad[index]), "}"),
+        CHECK(test, ask_bench_refused(FEEDBACK_TOOL_GET_REQUEST, feedback_ask_bench_join(feedback_ask_bench_join("{\"id\":", bad[index]), "}"),
                                       "id must be a request id such as R-12\n"));
     }
     CHECK(test, ask_bench_refused(FEEDBACK_TOOL_GET_REQUEST, "{}", "id is required\n"));
@@ -45,7 +45,7 @@ static void t_a_stored_count_past_the_list_reads_only_the_list(ctest_t *test) {
     feedback_answered shown = {.request = FEEDBACK_CAP};
     memset(&book, 0, sizeof book);
     book.n_requests = UINT32_MAX;
-    CHECK(test, ask_bench_reset());
+    CHECK(test, feedback_ask_bench_reset());
     CHECK(test, evtest_kit_preset(feedback_ask_bench_kit(), "feedback.book", &book, sizeof book) == EVTEST_OK);
     CHECK(test, ask_bench_read_is(FEEDBACK_TOOL_GET_REQUEST, "{\"id\":1024}", &shown));
     CHECK(test, ask_bench_refused(FEEDBACK_TOOL_GET_REQUEST, "{\"id\":1025}", "id: there is no request R-1025\n"));

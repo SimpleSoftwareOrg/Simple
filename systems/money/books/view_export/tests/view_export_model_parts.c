@@ -9,6 +9,17 @@ static void put_rate(model_csv *csv, uint16_t rate) {
     model_csv_number(csv, rate % 10u);
 }
 
+static void put_device_z(model_csv *csv, const books_fiscal_report_set *report) {
+    model_csv_quoted(csv, words_currency_code(report->currency));
+    model_csv_next(csv);
+    model_csv_number(csv, report->first_z);
+    model_csv_next(csv);
+    model_csv_number(csv, report->last_z);
+    model_csv_next(csv);
+    model_csv_number(csv, report->z_count);
+    model_csv_next(csv);
+}
+
 static void put_device_head(model_csv *csv, const books_fiscal_device_set *record, const books_fiscal_report_set *report) {
     view_export_model_put(csv->out, model_register_word(record->register_kind));
     model_csv_next(csv);
@@ -22,14 +33,7 @@ static void put_device_head(model_csv *csv, const books_fiscal_device_set *recor
     model_csv_next(csv);
     view_export_model_put(csv->out, report->source == BOOKS_REPORT_ZSUM ? "zsum" : "printed");
     model_csv_next(csv);
-    model_csv_quoted(csv, words_currency_code(report->currency));
-    model_csv_next(csv);
-    model_csv_number(csv, report->first_z);
-    model_csv_next(csv);
-    model_csv_number(csv, report->last_z);
-    model_csv_next(csv);
-    model_csv_number(csv, report->z_count);
-    model_csv_next(csv);
+    put_device_z(csv, report);
 }
 
 static void put_figures(model_csv *csv, const books_fiscal_report_set *report) {
@@ -137,26 +141,28 @@ static void put_amounts(model_csv *csv, const money_invoices_record *record) {
     model_csv_next(csv);
 }
 
-void model_purchases(model_csv *csv) {
+static void put_purchase_row(model_csv *csv, uint32_t invoice, const money_invoices_record *record) {
     static const char *const classes[] = {"none", "stock", "rent", "utilities", "security", "services", "marketing", "equipment",
                                           "fees", "other"};
+    uint8_t class_kind = monthend_class_held(csv->state->months, model_eik(record));
+    model_csv_begin(csv);
+    model_csv_number(csv, invoice);
+    model_csv_next(csv);
+    model_put_target(csv->out, csv->state, invoice);
+    model_csv_next(csv);
+    put_texts(csv, invoice, record);
+    put_amounts(csv, record);
+    put_paid(csv, invoice, record);
+    model_csv_next(csv);
+    if (class_kind != BOOKS_CLASS_NONE && class_kind <= BOOKS_CLASS_MAX) view_export_model_put(csv->out, classes[class_kind]);
+    model_csv_end(csv);
+}
+
+void model_purchases(model_csv *csv) {
     model_csv_head(csv, "invoice_id;target_name;number;issue_date;tax_date;due_date;supplier;eik;vat_number;kind;net;vat;gross;"
                         "currency;gross_eur;paid_by;paid_ref;class");
     for (uint32_t invoice = 1; money_invoices_exists(csv->state->invoices, invoice); invoice++) {
         const money_invoices_record *record = money_invoices_record_of(csv->state->invoices, invoice);
-        uint8_t class_kind;
-        if (!monthcheck_invoice_counted(csv->state->invoices, invoice, csv->month)) continue;
-        class_kind = monthend_class_held(csv->state->months, model_eik(record));
-        model_csv_begin(csv);
-        model_csv_number(csv, invoice);
-        model_csv_next(csv);
-        model_put_target(csv->out, csv->state, invoice);
-        model_csv_next(csv);
-        put_texts(csv, invoice, record);
-        put_amounts(csv, record);
-        put_paid(csv, invoice, record);
-        model_csv_next(csv);
-        if (class_kind != BOOKS_CLASS_NONE && class_kind <= BOOKS_CLASS_MAX) view_export_model_put(csv->out, classes[class_kind]);
-        model_csv_end(csv);
+        if (monthcheck_invoice_counted(csv->state->invoices, invoice, csv->month)) put_purchase_row(csv, invoice, record);
     }
 }

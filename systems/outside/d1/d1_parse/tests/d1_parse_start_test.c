@@ -11,7 +11,7 @@ static const char other_notes[] = "\"Друга маса\"";
 static fx_row rows[D1_SEEN_BOOKING_PAGE];
 static unsigned char fact[sizeof(reservations_core) + RESERVATIONS_TEXTS_TAIL_MAX];
 
-static uint32_t puts_made(void) { return bench_count(OUTSIDE_FOREIGN_RESERVATIONS_PUT); }
+static uint32_t puts_made(void) { return d1_parse_bench_count(OUTSIDE_FOREIGN_RESERVATIONS_PUT); }
 
 static void plain_rows(uint32_t count) {
     for (uint32_t index = 0; index < count; index++) {
@@ -78,7 +78,7 @@ static void t_what_changed_while_stopped_is_put(ctest_t *test) {
     rows[1].value[FX_COL_STATUS] = "\"cancelled\"";
     rows[1].value[FX_COL_CANCELLED] = "\"2027-01-14T10:00:00.000Z\"";
     CHECK_EQ_U64(test, start_and_read(1, ADDED), 3);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_RESERVATIONS_PUT_CANCELLED), 1);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_RESERVATIONS_PUT_CANCELLED), 1);
     for (uint32_t nth = 0; nth < 3; nth++) CHECK(test, venue_says(nth, false));
     CHECK_EQ_U64(test, start_and_read(1, ADDED), 0);
 }
@@ -93,7 +93,7 @@ static uint32_t drops_of_missing(size_t number) {
     fx_id(fx_numbered_id(prefix, LISTED), arg.upto);
     gone.value[FX_COL_ID] = fx_quoted(fx_numbered_id(prefix, number));
     if (d1_parse_bench_call(D1_OP_RESV_MISSING, &arg, BENCH_HTTP_OK, fx_answer(&gone, 1)) != OUTCALL_OUTCOME_OK) return UINT32_MAX;
-    return bench_count(OUTSIDE_FOREIGN_RESERVATIONS_DROP);
+    return d1_parse_bench_count(OUTSIDE_FOREIGN_RESERVATIONS_DROP);
 }
 
 static void t_what_was_deleted_while_stopped_is_dropped(ctest_t *test) {

@@ -26,7 +26,7 @@ static const lifted_input lifted_inputs[] = {
 static unsigned char payload[PAYLOAD_BYTES];
 
 static bool quiet_and_waiting(void) {
-    return bench_reset() && bench_quiet() && icash_sync_bench_tick(0) && bench_sync()->wake_s == QUIET_LEFT - 1;
+    return icash_sync_bench_reset() && bench_quiet() && icash_sync_bench_tick(0) && bench_sync()->wake_s == QUIET_LEFT - 1;
 }
 
 static void t_every_linked_input_asks_a_wake_in_a_second(ctest_t *test) {
@@ -40,7 +40,7 @@ static void t_every_linked_input_asks_a_wake_in_a_second(ctest_t *test) {
 }
 
 static void t_a_linked_input_keeps_a_wake_already_due(ctest_t *test) {
-    CHECK(test, bench_reset() && icash_sync_bench_start() == EVTEST_OK);
+    CHECK(test, icash_sync_bench_reset() && icash_sync_bench_start() == EVTEST_OK);
     CHECK_EQ_U64(test, bench_sync()->wake_s, 1);
     CHECK_EQ_I64(test, icash_sync_bench_step(OUTSIDE_FOREIGN_POS_GROUP_SET, payload, sizeof(pos_group), true),
                  EVTEST_OK);

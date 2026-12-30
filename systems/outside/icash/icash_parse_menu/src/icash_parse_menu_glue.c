@@ -226,7 +226,8 @@ const icash_seen_rows *icash_parse_menu_read_seen(const ev_view *view) {
 }
 
 const outside_money_money *icash_parse_menu_read_money(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(outside_money_money));
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(outside_money_money));
 }
 
 bool icash_parse_menu_emit_put_group(ev_out *out, const pos_group *event) {

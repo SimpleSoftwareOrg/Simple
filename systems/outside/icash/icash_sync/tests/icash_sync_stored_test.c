@@ -35,14 +35,14 @@ static void t_stored_fold_outside_the_array_changes_nothing_in_a_full_state(ctes
     icash_queued queued = {.listing = ICASH_LISTING_OPEN, .count = UINT8_MAX, .ids = {1, 2, 3}};
     icash_arg arg = bench_arg(BENCH_EVENING, 0);
     icash_unsure unsure = {.change = 701, .operation = ICASH_OP_ADD};
-    CHECK(test, bench_reset());
+    CHECK(test, icash_sync_bench_reset());
     fill();
-    CHECK(test, bench_preset(&image));
+    CHECK(test, icash_sync_bench_preset(&image));
     before = *state();
-    CHECK_EQ_I64(test, bench_fold(ICASH_QUEUED, &queued, sizeof queued, true), EVTEST_OK);
+    CHECK_EQ_I64(test, icash_sync_bench_fold(ICASH_QUEUED, &queued, sizeof queued, true), EVTEST_OK);
     arg.item_id = 4;
     CHECK(test, icash_sync_bench_pull_again(ICASH_OP_RECEIPT, &arg));
-    CHECK_EQ_I64(test, bench_fold(ICASH_UNSURE, &unsure, sizeof unsure, true), EVTEST_OK);
+    CHECK_EQ_I64(test, icash_sync_bench_fold(ICASH_UNSURE, &unsure, sizeof unsure, true), EVTEST_OK);
     CHECK_EQ_MEM(test, state(), sizeof before, &before, sizeof before);
     CHECK_EQ_U64(test, icash_sync_queue_head(state()), 90000 + ICASH_SYNC_QUEUE_CAP - 1u);
 }
@@ -50,13 +50,13 @@ static void t_stored_fold_outside_the_array_changes_nothing_in_a_full_state(ctes
 static void t_queue_index_on_a_stored_head_past_the_limit_is_refused(ctest_t *test) {
     const uint32_t receipt = 77;
     icash_done done = bench_done(ICASH_ANSWER_DATA, 0, 0);
-    CHECK(test, bench_reset());
+    CHECK(test, icash_sync_bench_reset());
     fill();
     image.queue_head = UINT16_MAX;
     image.queue_len = UINT16_MAX;
     image.fetched_next = UINT16_MAX;
     image.book_next = UINT32_MAX;
-    CHECK(test, bench_preset(&image));
+    CHECK(test, icash_sync_bench_preset(&image));
     CHECK_EQ_U64(test, icash_sync_queue_len(state()), ICASH_SYNC_QUEUE_CAP);
     CHECK(test, bench_queued(ICASH_LISTING_COMPLETED, &receipt, 1, 0));
     CHECK_EQ_U64(test, state()->pass_overflow, 1);
@@ -70,7 +70,7 @@ static void t_queue_index_on_a_stored_head_past_the_limit_is_refused(ctest_t *te
 static void t_sum_on_a_stored_count_past_the_limit_is_refused(ctest_t *test) {
     icash_done done = bench_done(ICASH_ANSWER_DATA, ICASH_DONE_UNSORTED, 100);
     icash_arg arg = bench_arg(BENCH_EVENING, 1);
-    CHECK(test, bench_reset() && bench_in_flight(ICASH_OP_ITEMS, &arg));
+    CHECK(test, icash_sync_bench_reset() && bench_in_flight(ICASH_OP_ITEMS, &arg));
     image = *state();
     image.skipped = UINT32_MAX;
     image.pull_offset = UINT32_MAX - 5u;
@@ -81,7 +81,7 @@ static void t_sum_on_a_stored_count_past_the_limit_is_refused(ctest_t *test) {
     image.pull_phase = ICASH_SYNC_PHASE_ITEMS;
     done.skipped = 9;
     done.put = 100;
-    CHECK(test, bench_preset(&image) && bench_finish(&done, OUTCALL_OUTCOME_OK));
+    CHECK(test, icash_sync_bench_preset(&image) && bench_finish(&done, OUTCALL_OUTCOME_OK));
     CHECK_EQ_U64(test, state()->skipped, UINT32_MAX);
     CHECK_EQ_U64(test, state()->pull_count, UINT32_MAX);
     CHECK_EQ_U64(test, state()->pull_active, 0);
@@ -92,13 +92,13 @@ static void t_sum_on_a_stored_count_past_the_limit_is_refused(ctest_t *test) {
 
 static void t_doubling_on_a_stored_streak_past_the_limit_is_refused(ctest_t *test) {
     icash_done done = bench_done(ICASH_ANSWER_NONE, 0, 0);
-    CHECK(test, bench_reset() && start(ICASH_OP_OPEN, 0));
+    CHECK(test, icash_sync_bench_reset() && start(ICASH_OP_OPEN, 0));
     image = *state();
     image.fail_streak = UINT8_MAX;
     image.limited_streak = UINT8_MAX;
     image.relogins = UINT8_MAX;
     image.head_attempts = UINT8_MAX;
-    CHECK(test, bench_preset(&image) && bench_finish(&done, OUTCALL_OUTCOME_TIMEOUT));
+    CHECK(test, icash_sync_bench_preset(&image) && bench_finish(&done, OUTCALL_OUTCOME_TIMEOUT));
     CHECK_EQ_U64(test, state()->left_s[ICASH_SYNC_COUNT_RETRY], ICASH_SYNC_RETRY_CAP_S);
     CHECK_EQ_U64(test, state()->fail_streak, ICASH_WAIT_STREAK_MAX);
     CHECK(test, start(ICASH_OP_OPEN, 0) && icash_sync_bench_limited(0));
@@ -126,9 +126,9 @@ static uint16_t op_of_image(void) {
 static void t_difference_on_a_stored_time_past_the_limit_is_refused(ctest_t *test) {
     calendar_event_set early = bench_cal_core(1, INT64_MIN, INT64_MIN + 10, BENCH_CAL_PUBLISHED);
     calendar_event_set late = bench_cal_core(2, INT64_MAX - 10, INT64_MAX, BENCH_CAL_PUBLISHED);
-    CHECK(test, bench_reset());
-    CHECK_EQ_I64(test, bench_fold(OUTSIDE_FOREIGN_CALENDAR_EVENT_SET, &early, sizeof early, true), EVTEST_OK);
-    CHECK_EQ_I64(test, bench_fold(OUTSIDE_FOREIGN_CALENDAR_EVENT_SET, &late, sizeof late, true), EVTEST_OK);
+    CHECK(test, icash_sync_bench_reset());
+    CHECK_EQ_I64(test, icash_sync_bench_fold(OUTSIDE_FOREIGN_CALENDAR_EVENT_SET, &early, sizeof early, true), EVTEST_OK);
+    CHECK_EQ_I64(test, icash_sync_bench_fold(OUTSIDE_FOREIGN_CALENDAR_EVENT_SET, &late, sizeof late, true), EVTEST_OK);
     CHECK(test, !runs_at(INT64_MIN, BENCH_EVENING));
     CHECK(test, runs_at(INT64_MAX, BENCH_EVENING));
     CHECK(test, !runs_at(BENCH_EVENING, INT64_MAX));
@@ -146,7 +146,7 @@ static void t_difference_on_a_stored_time_past_the_limit_is_refused(ctest_t *tes
 static void t_a_pass_on_stored_times_past_the_limit_is_refused(ctest_t *test) {
     icash_done done = bench_done(ICASH_ANSWER_DATA, ICASH_DONE_END, 0);
     icash_arg arg = bench_arg(INT64_MIN, 0);
-    CHECK(test, bench_reset() && bench_in_flight(ICASH_OP_COMPLETED, &arg) && bench_finish(&done, OUTCALL_OUTCOME_OK));
+    CHECK(test, icash_sync_bench_reset() && bench_in_flight(ICASH_OP_COMPLETED, &arg) && bench_finish(&done, OUTCALL_OUTCOME_OK));
     CHECK_EQ_I64(test, state()->mark_utc, 0);
     arg.now_utc = INT64_MAX;
     done.newest_utc = INT64_MAX;

@@ -30,14 +30,23 @@ static void explained(const model_state *state, const recon_member *const *membe
     if (listed == 0u) match_model_put("each other");
 }
 
+static void put_matched_notes(const model_call *call, const rules_plan *planned, size_t count) {
+    core_str_t tail = {(const char *)call->tail, call->tail_bytes};
+    uint8_t note = 0;
+    uint8_t code = 0;
+    for (uint32_t member = 0; member < count; member++) {
+        if (planner_note_line(tail, member, &note, &code)) model_note(planned, member, note, call->answered->match);
+    }
+    for (uint32_t member = 0; member < count; member++) {
+        if (planner_note_line(tail, member, &note, &code)) model_warning(planned, member, note, code);
+    }
+}
+
 void model_matched(const model_state *state, const model_call *call) {
     const books_answered *answered = call->answered;
     const recon_member **members = shared_members;
     size_t count = model_members(state, answered->match, members);
-    core_str_t tail = {(const char *)call->tail, call->tail_bytes};
     rules_plan *planned = &shared_plan;
-    uint8_t note = 0;
-    uint8_t code = 0;
     model_plan_of(planned, members, count);
     match_model_put("Matched ");
     match_model_u64(answered->count);
@@ -49,12 +58,7 @@ void model_matched(const model_state *state, const model_call *call) {
     explained(state, members, count);
     match_model_put(".\n");
     model_documents(state, members, count);
-    for (uint32_t member = 0; member < count; member++) {
-        if (planner_note_line(tail, member, &note, &code)) model_note(planned, member, note, answered->match);
-    }
-    for (uint32_t member = 0; member < count; member++) {
-        if (planner_note_line(tail, member, &note, &code)) model_warning(planned, member, note, code);
-    }
+    put_matched_notes(call, planned, count);
 }
 
 static void each_line(const model_state *state, const books_answered *answered, uint32_t match) {
@@ -188,16 +192,8 @@ void model_voided(const model_state *state, const books_answered *answered) {
     if (answered->what == BOOKS_VOID_LINE) model_money_line(state, BOOKS_MEMBER_LINE, answered->subject);
 }
 
-static void void_rejected(const books_answered *answered) {
-    if (answered->reopens == BOOKS_BANKBOOK_REJECT_VOIDED) {
-        match_model_put("Refused: ");
-        what_text(answered);
-        match_model_put(" is already voided; nothing changed.\n");
-    } else if (answered->reopens == BOOKS_BANKBOOK_REJECT_CLOSED) {
-        match_model_put("Refused: ");
-        match_model_month(answered->month_day);
-        match_model_put(" is closed; reopen it first. Nothing changed.\n");
-    } else if (answered->reopens == BOOKS_BANKBOOK_REJECT_BAD_FIELD) {
+static void void_rejected_other(const books_answered *answered) {
+    if (answered->reopens == BOOKS_BANKBOOK_REJECT_BAD_FIELD) {
         match_model_put("Refused: ");
         match_model_put(answered->what == BOOKS_VOID_LINE ? "the line" : "the statement");
         match_model_put(" is not valid (a field outside its limits); nothing changed.\n");
@@ -207,6 +203,20 @@ static void void_rejected(const books_answered *answered) {
         match_model_put("Refused: the change is not valid (reason ");
         match_model_u64(answered->reopens);
         match_model_put("); nothing changed.\n");
+    }
+}
+
+static void void_rejected(const books_answered *answered) {
+    if (answered->reopens == BOOKS_BANKBOOK_REJECT_VOIDED) {
+        match_model_put("Refused: ");
+        what_text(answered);
+        match_model_put(" is already voided; nothing changed.\n");
+    } else if (answered->reopens == BOOKS_BANKBOOK_REJECT_CLOSED) {
+        match_model_put("Refused: ");
+        match_model_month(answered->month_day);
+        match_model_put(" is closed; reopen it first. Nothing changed.\n");
+    } else {
+        void_rejected_other(answered);
     }
 }
 
