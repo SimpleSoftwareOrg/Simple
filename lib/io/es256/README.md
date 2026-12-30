@@ -33,7 +33,7 @@ for a message.
 
 `work` is a small heap for this one call. **The most it needed is 4,240 bytes**, for every example and for every input
 of the fuzz target, which fails above it. `ES256_WORK_BYTES` is 8,192. A `work` that is not aligned to 16 loses the
-bytes up to the next multiple of 16. `es256_key_set` needs 336 bytes and has them on its own stack.
+bytes up to the next multiple of 16. `es256_key_set` needs 336 bytes and uses `key_work` inside `current_heap`.
 
 mbedTLS has one allocator for the whole process. Both functions install the one of this package, and after the call it
 refuses every request until another package installs its own. So neither may run between the connect and the close of
