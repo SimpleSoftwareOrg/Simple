@@ -133,6 +133,68 @@ static void t_the_old_date_names_are_still_read(ctest_t *test) {
                                         "give to_date or to, not both\n"));
 }
 
+static void t_shifts_without_pay_add_nothing_and_say_so(ctest_t *test) {
+    const report_bench_answer *answer = NULL;
+    report_bench_reset();
+    staff_kit_reset();
+    staff_kit_event(1, REPORT_BENCH_NIGHT);
+    for (uint8_t slot = 1; slot <= 5; slot++) {
+        staff_kit_shift_set(&(staff_kit_shift){.event = 1, .position = 1, .slot = slot, .pay_cents = STAFF_PAY_NONE});
+    }
+    *report_bench_staff() = *staff_kit_book();
+    (void)report_bench_night(REPORT_BENCH_NIGHT, 100000, 10000);
+    CHECK(test, report_bench_answer_is(SUPPLY_TOOL_CONTRIBUTION, one_night,
+                                       "Contribution on the night of 2027-01-02:\n"
+                                       "- 2027-01-02: net income 833.33 EUR, staff 0.00 EUR (5 shifts; 5 with no pay in this book), "
+                                       "restock 0.00 EUR, contribution 833.33 EUR (may be too high: the staff cost may not be complete); "
+                                       "10 visitors, 83.33 EUR a visitor\n"));
+    staff_kit_reset();
+    staff_kit_event(1, REPORT_BENCH_NIGHT);
+    staff_kit_shift_set(&(staff_kit_shift){.event = 1, .position = 1, .slot = 1, .pay_cents = 0});
+    *report_bench_staff() = *staff_kit_book();
+    CHECK(test, report_bench_answer_is(SUPPLY_TOOL_CONTRIBUTION, one_night,
+                                       "Contribution on the night of 2027-01-02:\n"
+                                       "- 2027-01-02: net income 833.33 EUR, staff 0.00 EUR (1 shift), "
+                                       "restock 0.00 EUR, contribution 833.33 EUR; 10 visitors, 83.33 EUR a visitor\n"));
+    staff_kit_shift_set(&(staff_kit_shift){.event = 1, .position = 1, .slot = 2, .pay_cents = 6000});
+    staff_kit_shift_set(&(staff_kit_shift){.event = 1, .position = 1, .slot = 3, .pay_cents = STAFF_PAY_NONE});
+    staff_kit_event(2, REPORT_BENCH_NIGHT + 1);
+    staff_kit_shift_set(&(staff_kit_shift){.event = 2, .position = 1, .slot = 1, .pay_cents = STAFF_PAY_NONE});
+    *report_bench_staff() = *staff_kit_book();
+    answer = report_bench_ask(SUPPLY_TOOL_CONTRIBUTION, three_nights);
+    CHECK(test, strstr(answer->text, "staff 60.00 EUR (3 shifts; 1 with no pay in this book), restock 0.00 EUR, "
+                                     "contribution 773.33 EUR (may be too high: the staff cost may not be complete)") != NULL);
+    CHECK(test, strstr(answer->text, "staff 0.00 EUR (1 shift; 1 with no pay in this book), restock 0.00 EUR, "
+                                     "contribution 0.00 EUR (may be too high: the staff cost may not be complete)") != NULL);
+    CHECK(test, strstr(answer->text, "staff 60.00 EUR (may not be complete for 2 nights; 2 shifts with no pay in this book), "
+                                     "restock 0.00 EUR, contribution 773.33 EUR (may be too high: the staff cost may not be complete)") != NULL);
+    staff_kit_shift_set(&(staff_kit_shift){.event = 1, .position = 1, .slot = 3, .pay_cents = 4000});
+    staff_kit_shift_set(&(staff_kit_shift){.event = 2, .position = 1, .slot = 1, .pay_cents = 2000});
+    *report_bench_staff() = *staff_kit_book();
+    answer = report_bench_ask(SUPPLY_TOOL_CONTRIBUTION, three_nights);
+    CHECK(test, strstr(answer->text, "staff 120.00 EUR, restock 0.00 EUR, contribution 713.33 EUR; 10 visitors") != NULL);
+    staff_kit_shift_set(&(staff_kit_shift){.event = 1, .position = 1, .slot = 2, .pay_cents = STAFF_PAY_NONE});
+    *report_bench_staff() = *staff_kit_book();
+    answer = report_bench_ask(SUPPLY_TOOL_CONTRIBUTION, three_nights);
+    CHECK(test, strstr(answer->text, "staff 60.00 EUR (may not be complete for 1 night; 1 shift with no pay in this book), "
+                                     "restock 0.00 EUR, contribution 773.33 EUR (may be too high: the staff cost may not be complete)") != NULL);
+}
+
+static void t_shifts_without_pay_and_without_room_both_show(ctest_t *test) {
+    const report_bench_answer *answer = NULL;
+    two_nights();
+    staff_kit_reset();
+    staff_kit_event(1, REPORT_BENCH_NIGHT);
+    staff_kit_shift_set(&(staff_kit_shift){.event = 1, .position = 1, .slot = 1, .pay_cents = STAFF_PAY_NONE});
+    staff_kit_book()->row_count = SUPPLY_STAFF_ROWS;
+    staff_kit_shift_set(&(staff_kit_shift){.event = 1, .position = 1, .slot = 2, .pay_cents = 5000});
+    *report_bench_staff() = *staff_kit_book();
+    answer = report_bench_ask(SUPPLY_TOOL_CONTRIBUTION, one_night);
+    CHECK(test, strstr(answer->text, "staff 0.00 EUR (1 shift; 1 with no pay in this book; may not be complete: "
+                                     "the book had no room for an event or a shift of this night), restock") != NULL);
+    CHECK(test, strstr(answer->text, "contribution 132.47 EUR (may be too high: the staff cost may not be complete)") != NULL);
+}
+
 static void t_a_night_older_than_the_kept_nights_is_not_available(ctest_t *test) {
     two_nights();
     for (int32_t night = 2; night < SUPPLY_NIGHTS; night++) (void)report_bench_night(REPORT_BENCH_NIGHT + 10 + night, 0, 0);
@@ -154,4 +216,6 @@ CTEST_SUITE("supply_report_contribution",
             {"removed_events_and_uncosted_items_show", t_removed_events_and_uncosted_items_show},
             {"an_empty_night_and_span", t_an_empty_night_and_span},
             {"the_old_date_names_are_still_read", t_the_old_date_names_are_still_read},
-            {"a_night_older_than_the_kept_nights_is_not_available", t_a_night_older_than_the_kept_nights_is_not_available})
+            {"a_night_older_than_the_kept_nights_is_not_available", t_a_night_older_than_the_kept_nights_is_not_available},
+            {"shifts_without_pay_add_nothing_and_say_so", t_shifts_without_pay_add_nothing_and_say_so},
+            {"shifts_without_pay_and_without_room_both_show", t_shifts_without_pay_and_without_room_both_show})

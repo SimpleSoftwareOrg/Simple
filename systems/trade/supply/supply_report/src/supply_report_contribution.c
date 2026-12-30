@@ -8,7 +8,7 @@ enum { MILLI = 1000 };
 
 static const char too_many_text[] =
     "Failed: these nights name more than 256 stock items, or their amounts are too large to add up; ask for fewer nights.";
-static const char missed_text[] = "; may not be complete: the book had no room for an event or a shift of this night)";
+static const char missed_text[] = "; may not be complete: the book had no room for an event or a shift of this night";
 static const char costs_text[] = " (may be too high: not all costs are known)";
 static const char staff_text[] = " (may be too high: the staff cost may not be complete)";
 static const char older_text[] = "not available (older than the 256 nights with sales that are kept)";
@@ -22,6 +22,7 @@ typedef struct supply_report_sums {
     uint32_t left_out;
     uint32_t not_whole;
     uint32_t staff_missed;
+    uint32_t staff_no_pay;
 } supply_report_sums;
 
 static int64_t net_of(int64_t gross_cents) {
@@ -35,8 +36,13 @@ static bool fill_night(const supply_report_run *run, int32_t day, supply_report_
     if (!supply_report_take_night(run, day, night)) return false;
     night->staff_cents = pay.cents;
     night->shifts = pay.shifts;
+    night->staff_no_pay = pay.no_pay;
     night->staff_missed = pay.missed;
     return true;
+}
+
+static bool staff_incomplete(const supply_report_night *night) {
+    return night->staff_missed || night->staff_no_pay > 0u;
 }
 
 static bool shown_night(const supply_report_night *night) {
@@ -60,7 +66,13 @@ static void put_staff(rows *builder, const supply_report_night *night) {
     rows_literal(builder, " (");
     rows_unsigned(builder, SUPPLY_REPORT_KEY_NUMBER, night->shifts);
     rows_literal(builder, night->shifts == 1u ? " shift" : " shifts");
-    rows_literal(builder, night->staff_missed ? missed_text : ")");
+    if (night->staff_no_pay > 0u) {
+        rows_literal(builder, "; ");
+        rows_unsigned(builder, SUPPLY_REPORT_KEY_NUMBER, night->staff_no_pay);
+        rows_literal(builder, " with no pay in this book");
+    }
+    if (night->staff_missed) rows_literal(builder, missed_text);
+    rows_literal(builder, ")");
 }
 
 static void put_restock(rows *builder, const supply_report_night *night) {
@@ -91,7 +103,7 @@ static void put_figures(rows *builder, const supply_report_night *night) {
     supply_report_money(builder, net_of(night->gross_cents));
     put_staff(builder, night);
     put_restock(builder, night);
-    put_remains(builder, remains, whole_night(night), night->staff_missed);
+    put_remains(builder, remains, whole_night(night), staff_incomplete(night));
     put_per_visitor(builder, remains, night->visitors_milli);
 }
 
@@ -115,7 +127,21 @@ static void add_night(supply_report_sums *sums, const supply_report_night *night
     sums->visitors_milli += night->visitors_milli;
     sums->counted++;
     if (!whole_night(night)) sums->not_whole++;
-    if (night->staff_missed) sums->staff_missed++;
+    if (staff_incomplete(night)) sums->staff_missed++;
+    sums->staff_no_pay += night->staff_no_pay;
+}
+
+static void put_staff_total(rows *builder, uint32_t nights, uint32_t no_pay) {
+    if (nights == 0u) return;
+    rows_literal(builder, " (may not be complete for ");
+    rows_unsigned(builder, SUPPLY_REPORT_KEY_NUMBER, nights);
+    rows_literal(builder, nights == 1u ? " night" : " nights");
+    if (no_pay > 0u) {
+        rows_literal(builder, "; ");
+        rows_unsigned(builder, SUPPLY_REPORT_KEY_NUMBER, no_pay);
+        rows_literal(builder, no_pay == 1u ? " shift with no pay in this book" : " shifts with no pay in this book");
+    }
+    rows_literal(builder, ")");
 }
 
 static void put_not_whole(rows *builder, const char *head, uint32_t nights) {
@@ -133,7 +159,7 @@ static void put_sums(rows *builder, const supply_report_sums *sums) {
     supply_report_money(builder, sums->income_cents);
     rows_literal(builder, ", staff ");
     supply_report_money(builder, sums->staff_cents);
-    put_not_whole(builder, " (may not be complete for ", sums->staff_missed);
+    put_staff_total(builder, sums->staff_missed, sums->staff_no_pay);
     rows_literal(builder, ", restock ");
     supply_report_money(builder, sums->restock_cents);
     put_not_whole(builder, " (not complete for ", sums->not_whole);

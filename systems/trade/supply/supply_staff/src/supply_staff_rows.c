@@ -49,8 +49,12 @@ void supply_staff_book_on_row_dropped(supply_staff_book *book, const ev_head *he
 }
 
 static void add_pay(supply_staff_pay *pay, int32_t cents) {
-    pay->cents += cents;
     pay->shifts++;
+    if (cents < 0) {
+        pay->no_pay++;
+        return;
+    }
+    pay->cents += cents;
 }
 
 static bool on_night(const supply_staff_book *book, uint16_t event, int32_t night) {

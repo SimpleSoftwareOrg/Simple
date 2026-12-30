@@ -147,6 +147,45 @@ static void t_a_known_event_in_a_full_book_is_not_missed(ctest_t *test) {
     CHECK(test, !supply_staff_pay_on(staff_kit_book(), NIGHT).missed && !supply_staff_pay_on(staff_kit_book(), NEXT).missed);
 }
 
+static void t_shifts_without_pay_add_nothing_and_are_counted(ctest_t *test) {
+    supply_staff_pay pay;
+    staff_kit_reset();
+    staff_kit_event(1, NIGHT);
+    staff_kit_shift_set(&(staff_kit_shift){.event = 1, .position = 1, .slot = 1, .pay_cents = 8000});
+    pay = supply_staff_pay_on(staff_kit_book(), NIGHT);
+    CHECK(test, pay.cents == 8000 && pay.shifts == 1 && pay.no_pay == 0);
+    staff_kit_shift_set(&(staff_kit_shift){.event = 1, .position = 1, .slot = 2, .pay_cents = 0});
+    pay = supply_staff_pay_on(staff_kit_book(), NIGHT);
+    CHECK(test, pay.cents == 8000 && pay.shifts == 2 && pay.no_pay == 0);
+    staff_kit_shift_set(&(staff_kit_shift){.event = 1, .position = 1, .slot = 3, .pay_cents = STAFF_PAY_NONE});
+    staff_kit_shift_set(&(staff_kit_shift){.event = 1, .position = 2, .slot = 1, .pay_cents = STAFF_PAY_NONE});
+    pay = supply_staff_pay_on(staff_kit_book(), NIGHT);
+    CHECK(test, pay.cents == 8000 && pay.shifts == 4 && pay.no_pay == 2);
+    staff_kit_shift_set(&(staff_kit_shift){.event = 1, .position = 1, .slot = 3, .pay_cents = 6500});
+    pay = supply_staff_pay_on(staff_kit_book(), NIGHT);
+    CHECK(test, pay.cents == 14500 && pay.shifts == 4 && pay.no_pay == 1);
+    staff_kit_shift_set(&(staff_kit_shift){.event = 1, .position = 1, .slot = 1, .pay_cents = STAFF_PAY_NONE});
+    pay = supply_staff_pay_on(staff_kit_book(), NIGHT);
+    CHECK(test, pay.cents == 6500 && pay.shifts == 4 && pay.no_pay == 2);
+    staff_kit_shift_dropped(1, 2, 1);
+    pay = supply_staff_pay_on(staff_kit_book(), NIGHT);
+    CHECK(test, pay.cents == 6500 && pay.shifts == 3 && pay.no_pay == 1);
+}
+
+static void t_older_no_pay_fact_changes_nothing(ctest_t *test) {
+    supply_staff_pay pay;
+    staff_kit_reset();
+    staff_kit_time(100);
+    staff_kit_event(1, NIGHT);
+    staff_kit_shift_set(&(staff_kit_shift){.event = 1, .position = 1, .slot = 1, .pay_cents = 5000});
+    staff_kit_shift_set(&(staff_kit_shift){.event = 1, .position = 1, .slot = 2, .pay_cents = STAFF_PAY_NONE});
+    staff_kit_time(50);
+    staff_kit_shift_set(&(staff_kit_shift){.event = 1, .position = 1, .slot = 1, .pay_cents = STAFF_PAY_NONE});
+    staff_kit_shift_set(&(staff_kit_shift){.event = 1, .position = 1, .slot = 2, .pay_cents = 3000});
+    pay = supply_staff_pay_on(staff_kit_book(), NIGHT);
+    CHECK(test, pay.cents == 5000 && pay.shifts == 2 && pay.no_pay == 1);
+}
+
 CTEST_SUITE("supply_staff", {"the_module_is_pinned", t_the_module_is_pinned},
             {"shift_pay_adds_up_per_event_night", t_shift_pay_adds_up_per_event_night},
             {"a_row_set_again_replaces_and_a_drop_pays_nothing", t_a_row_set_again_replaces_and_a_drop_pays_nothing},
@@ -157,4 +196,6 @@ CTEST_SUITE("supply_staff", {"the_module_is_pinned", t_the_module_is_pinned},
             {"a_removed_event_pays_nothing_until_set_again", t_a_removed_event_pays_nothing_until_set_again},
             {"a_night_without_room_for_its_staff_says_so", t_a_night_without_room_for_its_staff_says_so},
             {"a_known_event_in_a_full_book_is_not_missed", t_a_known_event_in_a_full_book_is_not_missed},
-            {"rows_without_a_place_and_rows_past_the_caps_are_counted", t_rows_without_a_place_and_rows_past_the_caps_are_counted})
+            {"rows_without_a_place_and_rows_past_the_caps_are_counted", t_rows_without_a_place_and_rows_past_the_caps_are_counted},
+            {"shifts_without_pay_add_nothing_and_are_counted", t_shifts_without_pay_add_nothing_and_are_counted},
+            {"older_no_pay_fact_changes_nothing", t_older_no_pay_fact_changes_nothing})

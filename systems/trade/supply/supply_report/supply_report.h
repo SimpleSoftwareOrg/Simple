@@ -42,8 +42,9 @@ typedef struct supply_report_night {
     int64_t visitors_milli;
     uint32_t unpriced;
     uint32_t shifts;
+    uint32_t staff_no_pay;
     bool staff_missed;
-    uint8_t reserved[7];
+    uint8_t reserved[3];
 } supply_report_night;
 
 typedef struct supply_report_scratch {

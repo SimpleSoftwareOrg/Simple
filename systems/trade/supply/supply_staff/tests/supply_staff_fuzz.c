@@ -55,8 +55,9 @@ static void put_row(const staff_kit_shift *shift, bool dropped, int64_t time_us)
 
 static void step(const uint8_t *bytes) {
     uint8_t event = (bytes[1] % EVENTS) & UINT8_MAX;
+    int32_t pay_cents = bytes[4] == 0 ? STAFF_PAY_NONE : (bytes[4] == 1 ? 0 : bytes[4] * 100);
     staff_kit_shift shift = {.event = event, .position = (bytes[2] % MODEL_PLACES) & UINT8_MAX,
-                             .slot = (bytes[3] % MODEL_PLACES) & UINT8_MAX, .pay_cents = bytes[4] * 100};
+                             .slot = (bytes[3] % MODEL_PLACES) & UINT8_MAX, .pay_cents = pay_cents};
     int64_t time_us = bytes[5] % TIMES;
     staff_kit_time(time_us);
     switch (bytes[0] % 5u) {
@@ -68,15 +69,19 @@ static void step(const uint8_t *bytes) {
     }
 }
 
-static int64_t model_on(int32_t night) {
-    int64_t sum = 0;
+static void model_on(int32_t night, int64_t *cents, uint32_t *no_pay) {
+    *cents = 0;
+    *no_pay = 0;
     for (uint32_t event = 0; event < EVENTS; event++) {
         if (model_night[event] != night || model_removed[event]) continue;
         for (uint32_t position = 0; position < MODEL_PLACES; position++) {
-            for (uint32_t slot = 0; slot < MODEL_PLACES; slot++) sum += model_pay[event][position][slot];
+            for (uint32_t slot = 0; slot < MODEL_PLACES; slot++) {
+                int64_t pay = model_pay[event][position][slot];
+                if (pay < 0) (*no_pay)++;
+                else *cents += pay;
+            }
         }
     }
-    return sum;
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
@@ -84,7 +89,11 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     model_reset();
     for (size_t place = 0; place + STEP_BYTES <= size; place += STEP_BYTES) step(data + place);
     for (int32_t night = NIGHT; night < NIGHT + 3; night++) {
-        if (supply_staff_pay_on(staff_kit_book(), night).cents != model_on(night)) abort();
+        supply_staff_pay got = supply_staff_pay_on(staff_kit_book(), night);
+        int64_t want_cents = 0;
+        uint32_t want_no_pay = 0;
+        model_on(night, &want_cents, &want_no_pay);
+        if (got.cents != want_cents || got.no_pay != want_no_pay) abort();
     }
     if (staff_kit_book()->row_count > SUPPLY_STAFF_ROWS || staff_kit_book()->event_count > SUPPLY_STAFF_EVENTS) abort();
     return 0;

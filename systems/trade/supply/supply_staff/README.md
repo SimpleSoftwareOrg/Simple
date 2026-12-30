@@ -26,10 +26,13 @@ When the book is full, a row of a held event marks that event (`rows_missed`), a
 night in `missed`. The marks stay, also when the event is removed or moved later or had no shifts:
 once the book is full it cannot know better, so a marked night may be right.
 
-`supply_staff_pay_on(book, night)` gives the pay of a night: the sum of its rows' cents, the shifts and the events on it,
-and `missed` when the book had no room for an event or a shift of it: the report then says that the cost may not be complete.
+`supply_staff_pay_on(book, night)` gives the pay of a night: the sum of its rows' non-negative cents, the shifts and the
+events on it, how many of those shifts carry no pay (`pay_cents < 0`, such as `STAFF_PAY_NONE` = -1; a real 0 is paid and
+is not counted there), and `missed` when the book had no room for an event or a shift of it. A shift with no pay adds
+nothing (never -1), because the position pay and default shifts are not routed to this book; the report then says how
+many shifts have no pay in this book and that the contribution may be too high.
 
 | File | Pins |
 |---|---|
-| `tests/supply_staff_test.c` | the module by value; pay adding up per event night; a row set again and dropped; older facts after newer ones; a newer drop and removal beating older history; a tie; rows before their event; a removed event; rows without a place and past the caps; the night of an event or a row without room is marked |
-| `tests/supply_staff_fuzz.c` | random folds with random origin times (ties included) give each night the pay a plain newest-time model gives, and keep the counts within the caps |
+| `tests/supply_staff_test.c` | the module by value; pay adding up per event night; a row set again and dropped; older facts after newer ones; a newer drop and removal beating older history; a tie; rows before their event; a removed event; rows without a place and past the caps; the night of an event or a row without room is marked; shifts with no pay add nothing and are counted, while a real 0 is not |
+| `tests/supply_staff_fuzz.c` | random folds with random origin times (ties and `STAFF_PAY_NONE` included) give each night the pay and no-pay count a plain newest-time model gives, and keep the counts within the caps |
