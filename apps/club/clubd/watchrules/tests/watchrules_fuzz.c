@@ -1,8 +1,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "systems/front/notify/watchbook/tests/watchbook_kit.h"
-#include "systems/front/notify/watchrules/watchrules.h"
+#include "systems/front/shared/watchbook/tests/watchbook_kit.h"
+#include "apps/club/clubd/watchrules/watchrules.h"
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
@@ -36,7 +36,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
             notify_watch event;
             const uint16_t kind = watchrules_event(&change, program, &event);
             if (!notify_watch_valid(&event, change.subject.len & UINT32_MAX) || ++changes > MOST_CHANGES) abort();
-            watchbook_kit_fold(&book, kind, 1, &event, change.subject);
+            watchbook_kit_fold(&book, &(ev_head){.kind = kind, .time_us = 1}, &event, change.subject);
         }
         if (book.unapplied != 0u) abort();
     }

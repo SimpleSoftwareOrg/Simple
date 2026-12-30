@@ -5,7 +5,7 @@ open alarms in the order they began, the 32 that ended last (the newest first), 
 beginning, an end without a beginning, a full book, a broken event. A row holds the rule, the table for the rule "room", the value and the limit
 that decided, the first 12 hexadecimal digits of the program that ran, and the two times.
 
-Who decides is `watchrules`; the measurements themselves are never in the event file (`docs/measurements.md`, R1 and R2). This is not the list of
+Who decides is the application that watches itself; the measurements themselves are never in the event file (`docs/measurements.md`, R1 and R2). This is not the list of
 notifications (`alerts`): there a subject is raised once for ever and a person ends it, here an alarm ends when its figure is well again.
 
 | File | Pins |

@@ -1,12 +1,12 @@
-#ifndef SYSTEMS_FRONT_NOTIFY_WATCHRULES_WATCHRULES_H
-#define SYSTEMS_FRONT_NOTIFY_WATCHRULES_WATCHRULES_H
+#ifndef APPS_CLUB_CLUBD_WATCHRULES_WATCHRULES_H
+#define APPS_CLUB_CLUBD_WATCHRULES_WATCHRULES_H
 
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
 #include "lib/base/core/str.h"
-#include "systems/front/notify/watchbook/watchbook.h"
+#include "systems/front/shared/watchbook/watchbook.h"
 
 enum { WATCHRULES_NOT_KNOWN = -1, WATCHRULES_FULL_DAYS = 2, WATCHRULES_SUMS_DAY_S = 86400 };
 

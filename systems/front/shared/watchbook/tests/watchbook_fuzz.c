@@ -1,7 +1,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "systems/front/notify/watchbook/tests/watchbook_kit.h"
+#include "systems/front/shared/watchbook/tests/watchbook_kit.h"
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
@@ -36,7 +36,7 @@ static void fold_one(watchbook_state *book, const uint8_t *step, int64_t time_us
     const notify_watch event = {.value = step[2], .limit = step[3] - 1, .rule = step[0] >> 4, .subject_bytes = length & UINT16_MAX,
                                 .reserved = {step[3] == 9u}};
     const uint16_t kind = (step[0] & 1u) != 0u ? NOTIFY_WATCH_OVER : NOTIFY_WATCH_BEGAN;
-    watchbook_kit_fold(book, kind, time_us, &event, (core_str_t){letters, (step[0] & 2u) != 0u ? step[1] % 5u : length});
+    watchbook_kit_fold(book, &(ev_head){.kind = kind, .time_us = time_us}, &event, (core_str_t){letters, (step[0] & 2u) != 0u ? step[1] % 5u : length});
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {

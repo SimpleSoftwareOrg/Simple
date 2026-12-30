@@ -18,7 +18,7 @@ c_library(
     srcs = ["tests/watchbook_kit.c"],
     headers = ["tests/watchbook_kit.h"],
     exported_deps = [":watchbook"],
-    visibility = ["//systems/front/notify/..."],
+    visibility = ["//systems/front/...", "//apps/club/..."],
 )
 
 c_test(name = "watchbook_test", srcs = ["tests/watchbook_test.c"], deps = [":kit"])

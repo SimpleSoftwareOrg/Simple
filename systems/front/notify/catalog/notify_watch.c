@@ -25,11 +25,15 @@ const ev_entry notify_watch_over_entry = {
     .fields = notify_watch_fields, .field_count = sizeof notify_watch_fields / sizeof notify_watch_fields[0],
     .tail = EV_TAIL_TEXT, .tail_max_bytes = NOTIFY_WATCH_SUBJECT_MAX};
 
+static bool notify_watch_figure(int64_t figure) {
+    return figure >= 0 && figure <= UINT32_MAX;
+}
+
 bool notify_watch_valid(const notify_watch *event, uint32_t tail_bytes) {
     static const uint8_t none[NOTIFY_WATCH_RESERVED_BYTES] = {0};
     if (event == NULL || event->subject_bytes != tail_bytes || event->subject_bytes > NOTIFY_WATCH_SUBJECT_MAX) return false;
     if (event->rule < NOTIFY_WATCH_SLOW || event->rule > NOTIFY_WATCH_RULE_LAST) return false;
-    if (event->value < 0 || event->value > UINT32_MAX || event->limit < 0 || event->limit > UINT32_MAX) return false;
+    if (!notify_watch_figure(event->value) || !notify_watch_figure(event->limit)) return false;
     if ((event->rule == NOTIFY_WATCH_ROOM) != (event->subject_bytes > 0u)) return false;
     return memcmp(event->reserved, none, sizeof none) == 0;
 }

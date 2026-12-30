@@ -1,4 +1,4 @@
-#include "systems/front/notify/watchrules/watchrules.h"
+#include "apps/club/clubd/watchrules/watchrules.h"
 
 #include <string.h>
 
@@ -10,7 +10,10 @@ typedef struct rule_judged {
     bool over;
 } rule_judged;
 
-static const core_str_t rule_without_subject = {NULL, 0};
+typedef struct rule_asked {
+    core_str_t subject;
+    uint8_t rule;
+} rule_asked;
 
 static rule_judged judge_slow(const watchrules_figures *figures) {
     const bool lately = figures->slow_ago_s >= 0 && figures->slow_ago_s < WATCHRULES_SUMS_DAY_S;
@@ -72,18 +75,18 @@ static int64_t rule_figure(int64_t value) {
     return value > UINT32_MAX ? UINT32_MAX : value;
 }
 
-static bool rule_changes(const watchbook_state *book, uint8_t rule, core_str_t subject, rule_judged judged, watchrules_change *change) {
-    const bool open = watchbook_find(book, rule, subject) != NULL;
+static bool rule_changes(const watchbook_state *book, rule_asked asked, rule_judged judged, watchrules_change *change) {
+    const bool open = watchbook_find(book, asked.rule, asked.subject) != NULL;
     if (open ? !judged.over || judged.begins : !judged.begins || watchbook_full(book)) return false;
-    *change = (watchrules_change){.rule = rule, .over = open, .value = rule_figure(judged.value),
-                                  .limit = open ? judged.over_at : judged.begins_at, .subject = subject};
+    *change = (watchrules_change){.rule = asked.rule, .over = open, .value = rule_figure(judged.value),
+                                  .limit = open ? judged.over_at : judged.begins_at, .subject = asked.subject};
     return true;
 }
 
 static bool sums_change(const watchbook_state *book, const watchrules_figures *figures, watchrules_change *change) {
     if (!figures->sums_known) return false;
     for (uint8_t rule = NOTIFY_WATCH_SLOW; rule <= NOTIFY_WATCH_RULE_LAST; rule++) {
-        if (rule_changes(book, rule, rule_without_subject, judge_rule(figures, rule), change)) return true;
+        if (rule_changes(book, (rule_asked){.rule = rule}, judge_rule(figures, rule), change)) return true;
     }
     return false;
 }
@@ -92,7 +95,8 @@ static bool room_changes(const watchbook_state *book, const watchrules_figures *
     for (size_t index = 0; index < figures->table_count; index++) {
         const watchrules_table *table = &figures->tables[index];
         if (table->name.len == 0 || table->name.len > NOTIFY_WATCH_SUBJECT_MAX) continue;
-        if (rule_changes(book, NOTIFY_WATCH_ROOM, table->name, judge_table(table->percent), change)) return true;
+        const rule_asked asked = {.subject = table->name, .rule = NOTIFY_WATCH_ROOM};
+        if (rule_changes(book, asked, judge_table(table->percent), change)) return true;
     }
     return false;
 }
