@@ -103,7 +103,8 @@ typedef struct reqtime_conn {
     bool used;
     bool answered;
     bool failed;
-    uint8_t reserved[6];
+    bool callers;
+    uint8_t reserved[5];
     char lead[REQTIME_LEAD_BYTES];
     reqtime_tail tail;
     uint32_t reserved_tail;

@@ -7,6 +7,9 @@ enum { STATUS_AT = 9, STATUS_DIGITS = 3, DECIMAL = 10, LENGTH_MOST = 1 << 30, HE
 
 static const char LENGTH_LINE[] = "\r\ncontent-length:";
 static const char FAILED[] = "\"isError\":true";
+static const char SAID[] = "\"type\":\"text\",\"text\":\"";
+static const char *const CALLERS[] = {"Invalid: ", "Bad argument ", "Not found: ", "Refused: caller not permitted",
+                                      "Refused: only owners ", "Refused: you may not ", "Refused: the sign-in ", "Refused: this service token "};
 
 typedef struct page_route {
     const char *begins;
@@ -81,10 +84,25 @@ void reqtime_tail_add(reqtime_tail *tail, core_str_t bytes) {
     tail->len = core_at_most_u32(kept + added, REQTIME_TAIL_BYTES);
 }
 
-bool reqtime_tool_failed(const reqtime_tail *tail, core_str_t offered) {
+static bool callers_fault(core_str_t answer) {
+    size_t said = place_of(answer, core_str_from_cstr(SAID)) + sizeof SAID - 1u;
+    for (size_t index = 0; index < sizeof CALLERS / sizeof CALLERS[0]; index++) {
+        if (stands_at(answer, said, core_str_from_cstr(CALLERS[index]))) return true;
+    }
+    return false;
+}
+
+static bool tool_failed(const reqtime_tail *tail, core_str_t offered) {
     reqtime_tail end = *tail;
     core_str_t text;
     reqtime_tail_add(&end, offered);
     text = (core_str_t){end.bytes, end.len};
     return place_of(text, core_str_from_cstr(FAILED)) < text.len;
+}
+
+void reqtime_tool_ends(reqtime_conn *conn, core_str_t offered) {
+    conn->failed = !conn->callers && tool_failed(&conn->tail, offered);
+    if (!conn->failed || !callers_fault(offered)) return;
+    conn->callers = true;
+    conn->failed = false;
 }

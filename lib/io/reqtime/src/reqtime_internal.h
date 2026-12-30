@@ -9,7 +9,7 @@ __attribute__((warn_unused_result)) uint32_t reqtime_between(uint64_t from, uint
 
 __attribute__((warn_unused_result)) timerow_kind reqtime_page_kind(core_str_t lead);
 void reqtime_answer_head(reqtime_conn *conn, core_str_t head);
-__attribute__((warn_unused_result)) bool reqtime_tool_failed(const reqtime_tail *tail, core_str_t offered);
+void reqtime_tool_ends(reqtime_conn *conn, core_str_t offered);
 void reqtime_tail_add(reqtime_tail *tail, core_str_t bytes);
 
 void reqtime_put(reqtime_store *store, timerow *row, uint16_t layout);

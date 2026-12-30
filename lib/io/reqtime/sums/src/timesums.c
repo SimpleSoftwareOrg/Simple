@@ -68,7 +68,7 @@ static timesums_hour *hour_for(timesums *sums, int64_t hour) {
 
 static bool own_fault(const timerow *row) {
     static const uint16_t OWN_FAULT = 500;
-    return row->status >= OWN_FAULT;
+    return row->failed != 0 || row->status >= OWN_FAULT;
 }
 
 static bool looks(const timerow *row) {

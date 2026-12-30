@@ -67,7 +67,7 @@ void reqtime_sending(reqtime_line *line, uint32_t conn, core_str_t bytes) {
         reqtime_answer_head(asked, bytes);
     }
     asked->answered = true;
-    if (line->kind == TIMEROW_CALL) asked->failed = reqtime_tool_failed(&asked->tail, bytes);
+    if (line->kind == TIMEROW_CALL) reqtime_tool_ends(asked, bytes);
 }
 
 void reqtime_sent(reqtime_line *line, uint32_t conn, core_str_t bytes) {
