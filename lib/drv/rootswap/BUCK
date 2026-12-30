@@ -65,3 +65,14 @@ c_test(
     srcs = ["tests/rootswap_signin_test.c"],
     deps = [":swap_kit", "//lib/drv/root:root_kit", "//lib/fmt/keyset:doc_kit", "//lib/fmt/sha256:sha256"],
 )
+
+c_test(
+    name = "rootswap_fault_test",
+    srcs = ["tests/rootswap_fault_test.c"],
+    deps = [
+        ":swap_kit",
+        "//lib/drv/root:root_kit",
+        "//lib/drv/rootplan:rootplan",
+        "//lib/mod/clock/catalog:catalog",
+    ],
+)

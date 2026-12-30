@@ -32,6 +32,7 @@ static void look(rootswap *swap) {
 static bool begin_to_fold(rootswap *swap) {
     const uint64_t now = rootswap_now(swap);
     swap->again_ms = now;
+    swap->retry_ms = 0;
     swap->signin.is_held = false;
     swap->signin.is_unproven = false;
     swap->signin.is_due = false;
@@ -41,11 +42,34 @@ static bool begin_to_fold(rootswap *swap) {
     return rootswap_folds(swap);
 }
 
-static int32_t prepare(rootswap *swap) {
-    const bool is_seating = swap->step == ROOTSWAP_SEATING;
-    swap->step = is_seating ? ROOTSWAP_BEGINNING : ROOTSWAP_FOLDING;
-    if (is_seating ? !rootswap_seat(swap, swap->other.config) : !begin_to_fold(swap)) rootswap_refuse(swap, false);
+static int32_t prepare_seat(rootswap *swap, uint64_t now) {
+    if (rootswap_seat(swap, swap->other.config)) {
+        swap->step = ROOTSWAP_BEGINNING;
+        return ROOT_GOING;
+    }
+    if (!rootswap_is_outside(swap->other.memory)) rootswap_refuse(swap, false);
+    else swap->retry_ms = now + ROOTSWAP_AGAIN_MS;
     return ROOT_GOING;
+}
+
+static int32_t prepare_fold(rootswap *swap) {
+    evhost_rc result;
+    if (begin_to_fold(swap)) {
+        swap->step = ROOTSWAP_FOLDING;
+        return ROOT_GOING;
+    }
+    result = swap->beside.report.result;
+    if (result == EVHOST_POISONED) return rootswap_poisoned(swap);
+    if (rootswap_is_disk_rc(result)) return rootswap_disk_wait(swap, result);
+    rootswap_refuse(swap, false);
+    return ROOT_GOING;
+}
+
+static int32_t prepare(rootswap *swap) {
+    const uint64_t now = rootswap_now(swap);
+    if (now < swap->retry_ms) return ROOT_GOING;
+    swap->retry_ms = 0;
+    return swap->step == ROOTSWAP_SEATING ? prepare_seat(swap, now) : prepare_fold(swap);
 }
 
 static int32_t drain(rootswap *swap) {
@@ -97,12 +121,20 @@ static bool is_quiet(const rootswap *swap, uint64_t now) {
     return root_calm(swap->running.memory) || now - swap->ordered_ms >= ROOTSWAP_REQUESTS_MS;
 }
 
+static int32_t fold_failed(rootswap *swap, evhost_rc result) {
+    if (result == EVHOST_POISONED) return rootswap_poisoned(swap);
+    if (rootswap_is_disk_rc(result)) return rootswap_disk_wait(swap, result);
+    return rootswap_refuse_for(swap, "the new application cannot read the event file: ", result);
+}
+
 static int32_t fold(rootswap *swap) {
     uint64_t now = rootswap_now(swap);
     evhost_behind behind;
+    if (now < swap->retry_ms) return ROOT_GOING;
     if (evhost_beside_turn(&swap->beside, ROOTSWAP_FOLD_COST, &behind) != EVHOST_OK) {
-        return rootswap_refuse_for(swap, "the new application cannot read the event file: ", swap->beside.report.result);
+        return fold_failed(swap, swap->beside.report.result);
     }
+    swap->retry_ms = 0;
     if (now >= swap->give_up_ms) return rootswap_refuse_for(swap, NO_QUIET, EVHOST_OK);
     drvloop_hurry(loop_of(swap), behind.bytes > 0);
     if (behind.bytes == 0 && reads_back_long(swap)) {
@@ -121,6 +153,11 @@ static bool is_wanted_back(const rootswap *swap) {
 
 static int32_t back_without_rows(rootswap *swap) {
     const root_crew crew = root_crew_of(&swap->running);
+    if (swap->running.memory->low_space) {
+        swap->running.memory->disk_failed = true;
+        rootswap_say(swap, "low disk space prevented the new application from getting ready");
+        return ROOT_EXIT_HOST;
+    }
     if (rootswap_signin_misses(swap)) rootswap_say(swap, "the new application has no sign-in keys 1 s after its start");
     else root_ready_say_late(&crew, ROOTSWAP_READY_MS);
     return rootswap_back(swap, false);
@@ -165,7 +202,8 @@ static int32_t open_step(rootswap *swap) {
 
 static int32_t ended_turn(rootswap *swap, int32_t code) {
     if (swap->step >= ROOTSWAP_RETURNING) rootswap_say_waited(swap);
-    return code == ROOT_EXIT_OK || swap->step != ROOTSWAP_OPENING ? code : rootswap_back(swap, false);
+    if (code == ROOT_EXIT_OK || swap->step != ROOTSWAP_OPENING) return code;
+    return rootswap_is_outside(swap->running.memory) ? code : rootswap_back(swap, false);
 }
 
 static int32_t one_turn(rootswap *swap) {
@@ -188,7 +226,7 @@ int32_t rootswap_ended_with(rootswap *swap, int32_t code) {
     const rootswap_port *port = &swap->port;
     const rootswap_sight sight = rootswap_seen(swap);
     const root_memory *memory = swap->running.memory;
-    const bool is_outside = memory->outside_failed || memory->disk_failed;
+    const bool is_outside = rootswap_is_outside(memory);
     if (code == ROOT_GOING) return code;
     if (code == ROOT_EXIT_FAILED && !is_outside) return gives_up(swap);
     if (code != ROOT_EXIT_OK && !is_outside) return code;

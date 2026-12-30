@@ -26,7 +26,12 @@ __attribute__((warn_unused_result)) int32_t rootswap_refuse_for(rootswap *swap, 
 void rootswap_forget(rootswap *swap, rootswap_ended ended);
 __attribute__((warn_unused_result)) int32_t rootswap_switch(rootswap *swap);
 __attribute__((warn_unused_result)) int32_t rootswap_back(rootswap *swap, bool wanted);
+__attribute__((warn_unused_result)) int32_t rootswap_back_unblamed(rootswap *swap);
 __attribute__((warn_unused_result)) int32_t rootswap_open(rootswap *swap);
+__attribute__((warn_unused_result)) bool rootswap_is_outside(const root_memory *memory);
+__attribute__((warn_unused_result)) bool rootswap_is_disk_rc(evhost_rc result);
+__attribute__((warn_unused_result)) int32_t rootswap_disk_wait(rootswap *swap, evhost_rc result);
+__attribute__((warn_unused_result)) int32_t rootswap_poisoned(rootswap *swap);
 __attribute__((warn_unused_result)) bool rootswap_signin_answers(rootswap *swap);
 __attribute__((warn_unused_result)) bool rootswap_signin_kept(void *keeper, const root_asked *asked, https_outcome *outcome);
 __attribute__((warn_unused_result)) bool rootswap_signin_misses(rootswap *swap);

@@ -67,15 +67,32 @@ bool rootplan_begins(rootplan *plan, const ports_kfs_t *data, const rootanswer_p
     return false;
 }
 
-bool rootplan_settles(rootplan *plan, const ports_kfs_t *data, const rootplan_ended *how) {
-    static rootplan before;
-    before = *plan;
+static bool settle_unblamed(rootplan *plan, const ports_kfs_t *data, const rootplan_ended *how) {
+    const rootplan_book book = rootplan_takes_back(plan);
+    plan->answer.state = ROOTANSWER_TRYING;
+    rootanswer_say(&plan->answer, how->sentence);
+    plan->tries_it = false;
+    plan->answer.begun = (rootanswer_place){.offset = 0};
+    if (!rootplan_keep(plan, data)) return false;
+    if (book == ROOTPLAN_IN_MARK && !rootplan_unmark(data)) plan->book = ROOTPLAN_IN_MARK;
+    plan->after = plan->answer.number > 0 ? plan->answer.number - 1u : 0;
+    return true;
+}
+
+static bool settle_ended(rootplan *plan, const ports_kfs_t *data, const rootplan_ended *how) {
     if (how != NULL && how->end == ROOTPLAN_SWITCHED) plan->answer.place = plan->answer.begun;
     if (how != NULL) rootplan_ends(plan, how);
     plan->answer.begun = (rootanswer_place){.offset = 0};
-    if (rootplan_keep(plan, data)) return true;
-    *plan = before;
-    return false;
+    return rootplan_keep(plan, data);
+}
+
+bool rootplan_settles(rootplan *plan, const ports_kfs_t *data, const rootplan_ended *how) {
+    static rootplan before;
+    bool ok;
+    before = *plan;
+    ok = how != NULL && how->end == ROOTPLAN_UNBLAMED ? settle_unblamed(plan, data, how) : settle_ended(plan, data, how);
+    if (!ok) *plan = before;
+    return ok;
 }
 
 static rootplan_wrote write_mark(const rootplan *plan, const ports_kfs_t *data) {
