@@ -114,6 +114,25 @@ static void item_text(const model_state *state, rules_item *item) {
 
 static rules_item shared_item;
 
+static void put_more_suggestions(const books_answered *answered, uint64_t shown) {
+    uint64_t consumed = (uint64_t)answered->offset + shown;
+    match_model_u64(answered->count > consumed ? answered->count - consumed : 0u);
+    match_model_put(" more not shown; call again with offset ");
+    match_model_u64(consumed);
+    match_model_put(".\n");
+}
+
+static bool show_suggestion_item(const model_state *state, const books_answered *answered, rules_item *item, uint64_t shown) {
+    size_t mark = match_model_length();
+    item_text(state, item);
+    if (match_model_length() > MODEL_BUDGET - MODEL_RESERVE) {
+        match_model_truncate(mark);
+        put_more_suggestions(answered, shown);
+        return false;
+    }
+    return true;
+}
+
 static void items(const model_state *state, const books_answered *answered) {
     rules_inputs inputs = inputs_of(state);
     rules_range range = {.from_day = answered->from_day, .to_day = answered->to_day, .account = answered->account,
@@ -124,21 +143,10 @@ static void items(const model_state *state, const books_answered *answered) {
     rules_item *item = &shared_item;
     rules_cursor_start(&cursor);
     while (rules_next_item(&inputs, &range, &cursor, item)) {
-        size_t mark = match_model_length();
-        uint64_t consumed;
         uint64_t current = seen;
         seen++;
         if (current < answered->offset) continue;
-        item_text(state, item);
-        if (match_model_length() > MODEL_BUDGET - MODEL_RESERVE) {
-            match_model_truncate(mark);
-            consumed = (uint64_t)answered->offset + shown;
-            match_model_u64(answered->count > consumed ? answered->count - consumed : 0u);
-            match_model_put(" more not shown; call again with offset ");
-            match_model_u64(consumed);
-            match_model_put(".\n");
-            return;
-        }
+        if (!show_suggestion_item(state, answered, item, shown)) return;
         shown++;
     }
 }
