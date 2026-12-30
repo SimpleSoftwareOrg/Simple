@@ -17,6 +17,7 @@ c_library(
         "//apps/club/clubd:media_page",
         "//apps/club/clubd:media_script",
         "//apps/club/clubd:page",
+        "//apps/club/clubd/watch:watch",
         "//apps/club/venue:venue",
         "//lib/drv/rootapp:export",
         "//lib/mod/mcpserve:mcpserve",

@@ -29,6 +29,12 @@ static timesums_hour *hour_at(int64_t hour) {
 
 static watchrules_figures figures;
 
+static clubd_watch_rooms counted;
+
+static void take_figures(bool known, int64_t now_us) {
+    clubd_watch_figures(&(clubd_watch_seen){.sums = &sums, .rooms = &counted, .now_us = now_us, .sums_known = known}, &figures);
+}
+
 static void check_known(ctest_t *test, watchrules_figure figure, int64_t value) {
     CHECK(test, figure.known);
     CHECK_EQ_I64(test, figure.value, value);
@@ -36,9 +42,9 @@ static void check_known(ctest_t *test, watchrules_figure figure, int64_t value) 
 
 static void t_an_empty_book_of_sums_knows_nothing(ctest_t *test) {
     memset(&sums, 0, sizeof sums);
-    clubd_watch_figures(&sums, false, NOW_US, &figures);
+    take_figures(false, NOW_US);
     CHECK(test, !figures.sums_known && !figures.requests_hour.known);
-    clubd_watch_figures(&sums, true, NOW_US, &figures);
+    take_figures(true, NOW_US);
     CHECK(test, figures.sums_known && !figures.slow_ago_s.known && !figures.offline_ms.known);
     CHECK(test, !figures.grown_today.known && !figures.grown_yesterday.known);
     check_known(test, figures.full_days, 0);
@@ -55,7 +61,7 @@ static void fill_hours(void) {
 static void t_the_hours_are_taken_apart(ctest_t *test) {
     memset(&sums, 0, sizeof sums);
     fill_hours();
-    clubd_watch_figures(&sums, true, NOW_US, &figures);
+    take_figures(true, NOW_US);
     check_known(test, figures.long_turns_hour, 2);
     check_known(test, figures.long_turns_six_hours, 222);
     check_known(test, figures.outside_ms_hour, 5);
@@ -80,7 +86,7 @@ static void fill_days(void) {
 
 static void t_the_days_tell_how_the_file_grew(ctest_t *test) {
     fill_days();
-    clubd_watch_figures(&sums, true, NOW_US, &figures);
+    take_figures(true, NOW_US);
     check_known(test, figures.full_days, 1);
     check_known(test, figures.grown_yesterday, 300);
     check_known(test, figures.grown_today, 50);
@@ -89,7 +95,7 @@ static void t_the_days_tell_how_the_file_grew(ctest_t *test) {
     check_known(test, figures.offline_ms, 27000);
     day_at(TODAY - 1)->log_bytes = 1400;
     sums.life.known = false;
-    clubd_watch_figures(&sums, true, NOW_US, &figures);
+    take_figures(true, NOW_US);
     CHECK(test, !figures.grown_today.known && !figures.offline_ms.known);
 }
 
@@ -97,19 +103,19 @@ static void t_the_usual_growth_is_the_middle_of_six_known_days(ctest_t *test) {
     static const uint64_t sizes[TIMESUMS_DAYS] = {1000, 1600, 1610, 1680, 1750, 1820, 1890, 9999};
     memset(&sums, 0, sizeof sums);
     for (int64_t back = 0; back < TIMESUMS_DAYS; back++) day_at(TODAY - back)->log_bytes = sizes[TIMESUMS_DAYS - 1 - back];
-    clubd_watch_figures(&sums, true, NOW_US, &figures);
+    take_figures(true, NOW_US);
     check_known(test, figures.grown_usual, 70);
     day_at(TODAY - 3)->log_bytes = 0;
-    clubd_watch_figures(&sums, true, NOW_US, &figures);
+    take_figures(true, NOW_US);
     CHECK(test, !figures.grown_usual.known && figures.grown_yesterday.known);
 }
 
 static void t_a_clock_behind_the_sums_knows_nothing(ctest_t *test) {
     fill_days();
     sums.life.seen_us = NOW_US;
-    clubd_watch_figures(&sums, true, NOW_US - 60 * SECOND_US, &figures);
+    take_figures(true, NOW_US - 60 * SECOND_US);
     CHECK(test, figures.sums_known);
-    clubd_watch_figures(&sums, true, NOW_US - 61 * SECOND_US, &figures);
+    take_figures(true, NOW_US - 61 * SECOND_US);
     CHECK(test, !figures.sums_known && !figures.slow_of_last.known);
 }
 
@@ -147,18 +153,19 @@ static void check_groups(ctest_t *test, const clubd_watch_rooms *rooms) {
 }
 
 static void t_every_table_is_counted_once_an_hour_in_pieces(ctest_t *test) {
-    const clubd_watch_rooms *rooms = clubd_watch_rooms_of();
+    const clubd_watch_rooms *rooms = &counted;
     uint32_t turns = 0;
+    memset(&counted, 0, sizeof counted);
     CHECK(test, clubd_kit_serving());
-    while (rooms->counted_us == 0 && turns++ < PIECES_MOST) clubd_watch_piece(&clubd_kit_sim.memory.host, NOW_US);
+    while (rooms->counted_us == 0 && turns++ < PIECES_MOST) clubd_watch_piece(&counted, &clubd_kit_sim.memory.host, NOW_US);
     CHECK(test, turns > 1 && turns < PIECES_MOST);
     CHECK_EQ_U64(test, rooms->count, tables_listed());
     CHECK(test, rooms->count <= CLUBD_WATCH_TABLES);
     check_rooms(test, rooms);
     check_groups(test, rooms);
-    clubd_watch_piece(&clubd_kit_sim.memory.host, NOW_US + HOUR_US - 1);
+    clubd_watch_piece(&counted, &clubd_kit_sim.memory.host, NOW_US + HOUR_US - 1);
     CHECK_EQ_U64(test, rooms->next, 0);
-    clubd_watch_piece(&clubd_kit_sim.memory.host, NOW_US + HOUR_US);
+    clubd_watch_piece(&counted, &clubd_kit_sim.memory.host, NOW_US + HOUR_US);
     CHECK(test, rooms->next > 0);
     CHECK(test, clubd_kit_stopped());
 }

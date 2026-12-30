@@ -7,6 +7,11 @@ it has nothing more to say; so one event a turn, and the application sees its ow
 
 `piece` is called in every turn, for a count that the application makes over its states a little at a time.
 
+An application that comes as a file holds no memory that can be written, so what it counts lives in a room of this program: 65,536 bytes in
+`root_memory`, given to `piece` and, for reading, to `next`. The plan says how much it needs (`room_bytes`); a program whose room is too small
+does not start and says why. The room belongs to the application that runs: `root_watch_begin` clears it at every start of an application, so a new
+one finds it empty and counts again.
+
 Nothing is judged before the program knows its own version (`lib/drv/roottimes` reads it after the start), while the
 disk is short of space, and nothing at all without request times (`REQUEST_TIMES=off`). The sums are figures, so
 they never enter the event file; what was decided from them is an ordinary event (`docs/measurements.md`, R1 and R2). `sums_known` is false

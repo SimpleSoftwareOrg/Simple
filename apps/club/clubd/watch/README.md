@@ -11,6 +11,7 @@ The plan of `lib/drv/rootwatch` for the club. Once a minute it turns the sums of
   table at least, so that no turn is held up. The names are `state table`; they are the subject of an alarm about room. Tables whose
   names begin alike up to a dot (`menu.tools`, `menu.actions`) fill for one cause and are one subject, `state menu`, with the fullest of them.
   `tests/clubd_watch_test.c` holds that every name fits into an event.
-- `clubd_watch_rooms_of`: the last count, for the page.
+- The counts live in the room that the program gives (`root_watch_plan.room_bytes`, `clubd_watch_rooms`), so the plan holds no memory of its own and is the same in
+  the linked club and in the one from a file. The systems are found by name in the application that the host runs.
 
 Nothing of this enters the event file but the two events, with the figure and the limit that decided.

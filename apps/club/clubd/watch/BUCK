@@ -5,7 +5,6 @@ c_library(
     srcs = ["src/clubd_watch.c", "src/clubd_watch_rooms.c"],
     headers = ["clubd_watch.h"],
     deps = [
-        "//apps/club/app:app",
         "//lib/base/core:core",
         "//tools/fill:tables",
     ],

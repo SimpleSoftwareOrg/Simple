@@ -14,6 +14,8 @@
 extern const rootapp_export simple_application;
 
 static root_config config;
+static evhost_config host;
+static ev_application application;
 static root_key_page keys;
 static root_club_page page;
 
@@ -48,6 +50,21 @@ static void t_the_settings_differ_in_what_holds_memory_alone(ctest_t *test) {
     CHECK_EQ_U64(test, first_difference(&config, filed, sizeof config), sizeof config);
     CHECK(test, filed->host != NULL && filed->media_fate.context != NULL);
     CHECK(test, filed->key_page != NULL && filed->club_page != NULL);
+}
+
+static void t_the_hosts_differ_in_their_memory_alone(ctest_t *test) {
+    const evhost_config *filed = simple_application.config->host;
+    memcpy(&host, clubd_root_config.host, sizeof host);
+    host.application = filed->application;
+    host.tables = filed->tables;
+    host.memory = filed->memory;
+    host.scratch = filed->scratch;
+    host.head_rows = filed->head_rows;
+    CHECK_EQ_U64(test, first_difference(&host, filed, sizeof host), sizeof host);
+    memcpy(&application, clubd_root_config.host->application, sizeof application);
+    take_equal_text(&application.name, filed->application->name);
+    application.systems = filed->application->systems;
+    CHECK_EQ_U64(test, first_difference(&application, filed->application, sizeof application), sizeof application);
 }
 
 static void t_the_key_pages_differ_in_their_system_alone(ctest_t *test) {
@@ -116,6 +133,7 @@ static void t_the_host_takes_nothing_that_is_meant_for_tests(ctest_t *test) {
 
 CTEST_SUITE("club_two_forms",
             {"the_settings_differ_in_what_holds_memory_alone", t_the_settings_differ_in_what_holds_memory_alone},
+            {"the_hosts_differ_in_their_memory_alone", t_the_hosts_differ_in_their_memory_alone},
             {"the_key_pages_differ_in_their_system_alone", t_the_key_pages_differ_in_their_system_alone},
             {"the_first_pages_differ_in_their_room_alone", t_the_first_pages_differ_in_their_room_alone},
             {"the_pages_of_blocks_differ_in_their_room_alone", t_the_pages_of_blocks_differ_in_their_room_alone},

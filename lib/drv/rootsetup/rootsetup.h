@@ -244,6 +244,7 @@ typedef struct root_watch {
     uint8_t reserved[7];
     unsigned char held[ROOT_WATCH_BYTES];
     _Alignas(8) unsigned char payload[ROOT_WATCH_BYTES];
+    _Alignas(ROOT_WATCH_ROOM_ALIGN) unsigned char room[ROOT_WATCH_ROOM_BYTES];
 } root_watch;
 
 struct root_memory;

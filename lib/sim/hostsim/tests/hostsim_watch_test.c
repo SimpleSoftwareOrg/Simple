@@ -5,7 +5,7 @@
 #include "lib/sim/hostsim/tests/j1.h"
 #include "lib/sim/hostsim/tests/times_kit.h"
 
-enum { MINUTES = 5, MINUTE_MS = 60000, MORE_MS = 2000, THREE = 3 };
+enum { MINUTES = 5, MINUTE_MS = 60000, MORE_MS = 2000, THREE = 3, FILLED = 0xA5 };
 
 static uint32_t looks;
 static uint32_t pieces;
@@ -15,8 +15,21 @@ static bool state_seen;
 static bool known_seen;
 static int64_t time_seen;
 static core_str_t program_seen;
+static bool room_was_empty;
+static bool room_is_one;
 
-static void count_piece(const evhost *host, int64_t now_us) {
+static bool all_are(const unsigned char *room, unsigned char wanted) {
+    for (uint32_t place = 0; place < ROOT_WATCH_ROOM_BYTES; place++) {
+        if (room[place] != wanted) return false;
+    }
+    return true;
+}
+
+static void count_piece(void *room, const evhost *host, int64_t now_us) {
+    if (pieces == 0) {
+        room_was_empty = all_are(room, 0);
+        memset(room, FILLED, ROOT_WATCH_ROOM_BYTES);
+    }
     if (evhost_is_open(host) && now_us > 0) pieces++;
 }
 
@@ -25,6 +38,7 @@ static bool say_some(root_watch_look *look) {
     const signin_issuer issuer = {.host_bytes = sizeof HOST - 1u};
     looks++;
     state_seen = look->state != NULL;
+    room_is_one = all_are(look->room, FILLED);
     known_seen = look->sums_known;
     time_seen = look->now_us;
     program_seen = look->program;
@@ -50,6 +64,9 @@ static bool ready(bool times) {
     length_said = 0;
     state_seen = false;
     known_seen = false;
+    room_was_empty = false;
+    room_is_one = false;
+    memset(j1_sim.memory.watch.room, FILLED, sizeof j1_sim.memory.watch.room);
     return hostsim_start(&j1_sim) == HOSTSIM_RUNNING && hostsim_settle(&j1_sim) == HOSTSIM_RUNNING;
 }
 
@@ -79,6 +96,24 @@ static void t_the_application_is_asked_once_a_minute(ctest_t *test) {
     check_what_was_seen(test);
     CHECK(test, core_str_eq(program_seen, core_str_from_cstr("0123456789ab")));
     CHECK(test, ended());
+}
+
+static void t_the_room_is_empty_at_a_start_and_lasts(ctest_t *test) {
+    CHECK(test, ready(true) && run(2 * MINUTE_MS));
+    CHECK(test, room_was_empty && looks > 0 && room_is_one);
+    CHECK(test, ended());
+    CHECK(test, ready(true) && run(MINUTE_MS));
+    CHECK(test, room_was_empty);
+    CHECK(test, ended());
+}
+
+static void t_a_plan_that_needs_more_room_does_not_start(ctest_t *test) {
+    plan.room_bytes = ROOT_WATCH_ROOM_BYTES + 1u;
+    CHECK(test, !ready(true));
+    CHECK_EQ_U64(test, hostsim_said(&j1_sim, "the watch needs more room than this program has for it: signin.keys"), 1);
+    plan.room_bytes = ROOT_WATCH_ROOM_BYTES;
+    CHECK(test, times_kit_end());
+    CHECK(test, ready(true) && ended());
 }
 
 static void t_every_event_of_one_look_is_kept_at_once(ctest_t *test) {
@@ -124,6 +159,8 @@ static void t_nobody_is_asked_while_the_disk_is_short_of_space(ctest_t *test) {
 
 CTEST_SUITE("hostsim_watch",
             {"the_application_is_asked_once_a_minute", t_the_application_is_asked_once_a_minute},
+            {"the_room_is_empty_at_a_start_and_lasts", t_the_room_is_empty_at_a_start_and_lasts},
+            {"a_plan_that_needs_more_room_does_not_start", t_a_plan_that_needs_more_room_does_not_start},
             {"every_event_of_one_look_is_kept_at_once", t_every_event_of_one_look_is_kept_at_once},
             {"too_long_an_event_is_not_told", t_too_long_an_event_is_not_told},
             {"nobody_is_asked_without_times_or_without_the_state", t_nobody_is_asked_without_times_or_without_the_state},
