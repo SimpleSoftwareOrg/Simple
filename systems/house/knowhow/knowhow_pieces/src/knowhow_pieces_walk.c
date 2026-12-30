@@ -1,3 +1,5 @@
+#include "lib/base/core/units.h"
+#include "lib/fmt/jutf8/jutf8.h"
 #include "systems/house/knowhow/knowhow_pieces/src/knowhow_pieces_internal.h"
 
 enum {
@@ -6,6 +8,15 @@ enum {
     KNOWHOW_LINE_SKIP = 2,
     KNOWHOW_LINE_TEXT = 3,
     KNOWHOW_LINE_PIECE = 4
+};
+
+enum {
+    KNOWHOW_HEADING_LEVEL_MAX = 6,
+    KNOWHOW_RULE_DASHES_MIN = 3,
+    KNOWHOW_POINT_DIGITS_MAX = 4,
+    KNOWHOW_POINT_NUMBER_MAX = 9999,
+    KNOWHOW_POINT_DOT_BYTES = sizeof ". " - 1,
+    KNOWHOW_POINT_MARK_BYTES = sizeof "- " - 1
 };
 
 typedef struct knowhow_line_info {
@@ -23,10 +34,6 @@ bool knowhow_pieces_is_blank(unsigned char byte) {
 
 bool knowhow_pieces_is_line_blank(unsigned char byte) {
     return byte == ' ' || byte == '\t' || byte == '\r';
-}
-
-bool knowhow_pieces_is_cont(unsigned char byte) {
-    return (byte & 0xC0u) == 0x80u;
 }
 
 size_t knowhow_pieces_skip_blanks(core_str_t text, size_t start) {
@@ -74,10 +81,10 @@ static knowhow_line_info knowhow_pieces_finish_marker(core_str_t body, size_t af
 static knowhow_line_info knowhow_pieces_try_heading(core_str_t body, size_t start) {
     knowhow_line_info info = {.start = start, .state = KNOWHOW_LINE_TEXT};
     size_t count = 0;
-    while (start + count < body.len && count < 7 && body.ptr[start + count] == '#') {
+    while (start + count < body.len && count <= KNOWHOW_HEADING_LEVEL_MAX && body.ptr[start + count] == '#') {
         count++;
     }
-    if (count < 1 || count > 6 || start + count >= body.len) {
+    if (count < 1 || count > KNOWHOW_HEADING_LEVEL_MAX || start + count >= body.len) {
         return info;
     }
     if (body.ptr[start + count] != ' ') {
@@ -92,7 +99,7 @@ static knowhow_line_info knowhow_pieces_try_rule(core_str_t body, size_t start) 
     while (cursor < body.len && body.ptr[cursor] == '-') {
         cursor++;
     }
-    if (cursor - start < 3) {
+    if (cursor - start < KNOWHOW_RULE_DASHES_MIN) {
         return info;
     }
     size_t after = knowhow_pieces_skip_line_blanks(body, cursor);
@@ -106,12 +113,12 @@ static knowhow_line_info knowhow_pieces_try_rule(core_str_t body, size_t start) 
 static size_t knowhow_pieces_read_digits(core_str_t body, size_t start, uint32_t *out_value) {
     size_t digits = 0;
     uint32_t value = 0;
-    while (start + digits < body.len && digits < 5) {
+    while (start + digits < body.len && digits <= KNOWHOW_POINT_DIGITS_MAX) {
         unsigned char byte = (unsigned char)body.ptr[start + digits];
         if (byte < '0' || byte > '9') {
             break;
         }
-        value = value * 10u + (uint32_t)(byte - '0');
+        value = value * CORE_DECIMAL_BASE + (uint32_t)(byte - '0');
         digits++;
     }
     *out_value = value;
@@ -122,21 +129,21 @@ static knowhow_line_info knowhow_pieces_try_numbered(core_str_t body, size_t sta
     knowhow_line_info info = {.start = start, .state = KNOWHOW_LINE_TEXT};
     uint32_t value = 0;
     size_t digits = knowhow_pieces_read_digits(body, start, &value);
-    if (digits < 1 || digits > 4 || start + digits + 1 >= body.len) {
+    if (digits < 1 || digits > KNOWHOW_POINT_DIGITS_MAX || start + digits + 1 >= body.len) {
         return info;
     }
     if (body.ptr[start + digits] != '.' || body.ptr[start + digits + 1] != ' ') {
         return info;
     }
-    if (value > 9999u || value > UINT16_MAX) {
+    if (value > KNOWHOW_POINT_NUMBER_MAX || value > UINT16_MAX) {
         return info;
     }
-    return knowhow_pieces_finish_marker(body, start + digits + 2, KNOWHOW_PIECE_POINT, value & UINT16_MAX);
+    return knowhow_pieces_finish_marker(body, start + digits + KNOWHOW_POINT_DOT_BYTES, KNOWHOW_PIECE_POINT, value & UINT16_MAX);
 }
 
 static knowhow_line_info knowhow_pieces_try_dash(core_str_t body, size_t start) {
     if (start + 1 < body.len && body.ptr[start + 1] == ' ') {
-        return knowhow_pieces_finish_marker(body, start + 2, KNOWHOW_PIECE_POINT, 0);
+        return knowhow_pieces_finish_marker(body, start + KNOWHOW_POINT_MARK_BYTES, KNOWHOW_PIECE_POINT, 0);
     }
     return knowhow_pieces_try_rule(body, start);
 }
@@ -150,7 +157,7 @@ static knowhow_line_info knowhow_pieces_classify_token(core_str_t body, size_t c
         return knowhow_pieces_try_dash(body, cursor);
     }
     if ((byte == '*' || byte == '+') && cursor + 1 < body.len && body.ptr[cursor + 1] == ' ') {
-        return knowhow_pieces_finish_marker(body, cursor + 2, KNOWHOW_PIECE_POINT, 0);
+        return knowhow_pieces_finish_marker(body, cursor + KNOWHOW_POINT_MARK_BYTES, KNOWHOW_PIECE_POINT, 0);
     }
     if (byte >= '0' && byte <= '9') {
         return knowhow_pieces_try_numbered(body, cursor);
@@ -204,11 +211,11 @@ static size_t knowhow_pieces_find_blank_cut(core_str_t text, size_t start, size_
 }
 
 static size_t knowhow_pieces_utf8_cut(const char *data, size_t start, size_t limit) {
-    for (size_t back = 0; back <= 3; back++) {
+    for (size_t back = 0; back < UTF8_MAX_LENGTH; back++) {
         if (limit - start <= back) {
             return limit;
         }
-        if (!knowhow_pieces_is_cont((unsigned char)data[limit - back])) {
+        if (!json_utf8_continues((unsigned char)data[limit - back])) {
             return limit - back;
         }
     }

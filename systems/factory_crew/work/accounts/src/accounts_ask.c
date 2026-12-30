@@ -3,10 +3,15 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/hex.h"
 #include "lib/base/core/parse.h"
 #include "systems/factory_crew/work/accounts/src/accounts_glue.h"
 
-enum { BYTE_BITS = 8, ADD_BYTES = 3, RULE_BYTES = 5 };
+enum { BYTE_BITS = 8, HEX_BASE = 16 };
+
+enum { ADD_VENDOR = 0, ADD_BASIS, ADD_OWN_WORK, ADD_BYTES };
+
+enum { RULE_VENDOR = 0, RULE_OWN_PROGRAM, RULE_LOGIN, RULE_CHANGE, RULE_PUBLIC_CODE, RULE_BYTES };
 
 static uint8_t byte_of(uint64_t value, uint32_t place) {
     return value >> (place * BYTE_BITS) & UINT8_MAX;
@@ -21,8 +26,8 @@ static crew_account_added new_account(const accounts_turn *turn, const crew_aske
                                 .login_version = asked->second & UINT32_MAX,
                                 .goal_milli = ACCOUNTS_GOAL_AT_START, .reserve_milli = ACCOUNTS_RESERVE_AT_START,
                                 .runs_at_once = ACCOUNTS_RUNS_AT_START, .name_bytes = asked->text_bytes,
-                                .vendor = byte_of(asked->value, 0), .basis = byte_of(asked->value, 1),
-                                .own_work = byte_of(asked->value, 2), .name_seal = asked->text_seal};
+                                .vendor = byte_of(asked->value, ADD_VENDOR), .basis = byte_of(asked->value, ADD_BASIS),
+                                .own_work = byte_of(asked->value, ADD_OWN_WORK), .name_seal = asked->text_seal};
 }
 
 static bool is_good_account(const crew_asked *asked, const crew_account_added *added) {
@@ -73,12 +78,12 @@ uint8_t accounts_add(const accounts_turn *turn, const accounts_request *request)
 }
 
 static bool read_digest(ev_bytes text, uint8_t *digest) {
-    if (text.len != 2 * CREW_DIGEST_BYTES) return false;
+    if (text.len != CORE_HEX_SIGNS_OF_BYTE * CREW_DIGEST_BYTES) return false;
     for (uint32_t index = 0; index < CREW_DIGEST_BYTES; index++) {
-        int high = core_parse_hex_nibble((char)text.bytes[2 * index]);
-        int low = core_parse_hex_nibble((char)text.bytes[2 * index + 1]);
+        int high = core_parse_hex_nibble((char)text.bytes[CORE_HEX_SIGNS_OF_BYTE * index]);
+        int low = core_parse_hex_nibble((char)text.bytes[CORE_HEX_SIGNS_OF_BYTE * index + 1]);
         if (high < 0 || low < 0) return false;
-        digest[index] = (high * 16 + low) & UINT8_MAX;
+        digest[index] = (high * HEX_BASE + low) & UINT8_MAX;
     }
     return true;
 }
@@ -92,9 +97,11 @@ static bool is_good_rule(const crew_vendor_rule *rule) {
 uint8_t accounts_set_rule(const accounts_turn *turn, const accounts_request *request) {
     const crew_asked *asked = request->asked;
     crew_vendor_rule rule = {.read_us = (int64_t)asked->about, .person = asked->person,
-                             .vendor = byte_of(asked->value, 0), .own_program_only = byte_of(asked->value, 1),
-                             .login_on_server = byte_of(asked->value, 2), .account_change = byte_of(asked->value, 3),
-                             .public_code = byte_of(asked->value, 4)};
+                             .vendor = byte_of(asked->value, RULE_VENDOR),
+                             .own_program_only = byte_of(asked->value, RULE_OWN_PROGRAM),
+                             .login_on_server = byte_of(asked->value, RULE_LOGIN),
+                             .account_change = byte_of(asked->value, RULE_CHANGE),
+                             .public_code = byte_of(asked->value, RULE_PUBLIC_CODE)};
     if (!accounts_owns_factory(turn->after, asked->person)) return CREW_NOT_YOURS;
     if (asked->caller != CREW_CALLER_PERSON) return CREW_NOT_AGREED;
     if (has_more(asked->value, RULE_BYTES) || !is_good_rule(&rule)) return CREW_BAD_VALUE;

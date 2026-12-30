@@ -133,12 +133,16 @@ static bool is_key_refusal(uint32_t code) {
     return code == HTTP_STATUS_UNAUTHORIZED || code == HTTP_STATUS_FORBIDDEN || code == HTTP_STATUS_NOT_FOUND;
 }
 
+static bool is_server_fault(uint32_t code) {
+    return code >= HTTP_STATUS_SERVER_ERROR_FIRST && code <= HTTP_STATUS_LAST;
+}
+
 static uint8_t classify_http_error(uint32_t code) {
     if (code == HTTP_STATUS_TOO_MANY_REQUESTS) return OUTCALL_OUTCOME_LIMITED;
     if (is_key_refusal(code)) return OUTCALL_OUTCOME_UNAUTHORIZED;
     if (code == HTTP_STATUS_CONTENT_TOO_LARGE) return OUTCALL_OUTCOME_TOO_LARGE;
     if (is_content_refusal(code)) return OUTCALL_OUTCOME_REFUSED;
-    return code >= HTTP_STATUS_SERVER_ERROR_FIRST && code <= HTTP_STATUS_LAST ? OUTCALL_OUTCOME_UNKNOWN : OUTCALL_OUTCOME_BAD_ANSWER;
+    return is_server_fault(code) ? OUTCALL_OUTCOME_UNKNOWN : OUTCALL_OUTCOME_BAD_ANSWER;
 }
 
 static bool lacks_the_right_to_send(const tg_verdict_ctx *ctx) {
@@ -152,13 +156,14 @@ static bool only_this_post_is_refused(const tg_verdict_ctx *ctx, uint32_t code) 
 }
 
 static uint8_t classify_answer(const tg_verdict_ctx *ctx, uint32_t code) {
+    if (is_server_fault(ctx->input->event->status)) return OUTCALL_OUTCOME_UNKNOWN;
     if (lacks_the_right_to_send(ctx)) return OUTCALL_OUTCOME_UNAUTHORIZED;
     return only_this_post_is_refused(ctx, code) ? OUTCALL_OUTCOME_REFUSED : classify_http_error(code);
 }
 
 static bool settled_already(tg_verdict_ctx *ctx, uint32_t code) {
     uint16_t operation = ctx->input->operation;
-    if (code != HTTP_STATUS_BAD_REQUEST) return false;
+    if (code != HTTP_STATUS_BAD_REQUEST || is_server_fault(ctx->input->event->status)) return false;
     if (operation == CHANNELS_OP_EDIT && ctx->doc->not_modified != 0) {
         ctx->parsed->not_modified = 1;
         return true;
@@ -194,7 +199,7 @@ static void judge_non_200_fallback(tg_verdict_ctx *ctx) {
     else if (only_this_post_is_refused(ctx, status)) outcome = OUTCALL_OUTCOME_REFUSED;
     else if (status == HTTP_STATUS_UNAUTHORIZED || status == HTTP_STATUS_FORBIDDEN) outcome = OUTCALL_OUTCOME_UNAUTHORIZED;
     else if (status == HTTP_STATUS_CONTENT_TOO_LARGE) outcome = OUTCALL_OUTCOME_TOO_LARGE;
-    else if (status >= HTTP_STATUS_SERVER_ERROR_FIRST && status <= HTTP_STATUS_LAST) outcome = OUTCALL_OUTCOME_UNKNOWN;
+    else if (is_server_fault(status)) outcome = OUTCALL_OUTCOME_UNKNOWN;
     if (outcome == OUTCALL_OUTCOME_LIMITED || outcome == OUTCALL_OUTCOME_UNKNOWN) {
         ctx->parsed->result.retry_after_s = clamp_wait(ctx->input->event->retry_after_s, 0);
     }

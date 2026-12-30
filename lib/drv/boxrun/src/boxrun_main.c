@@ -3,7 +3,7 @@
 #include "lib/base/core/buf.h"
 #include "lib/drv/boxrun/src/boxrun_parts.h"
 
-enum { BOXRUN_WORDS = 4 };
+enum { BOXRUN_WORD_AT = 1, BOXRUN_FOLDER_AT, BOXRUN_KEY_AT, BOXRUN_WORDS };
 
 static boxrun boxrun_now;
 
@@ -31,9 +31,9 @@ bool boxrun_read_call(boxrun *run, int32_t count, char *const *words) {
     if (words == NULL || count != BOXRUN_WORDS) {
         return false;
     }
-    run->word = boxrun_read_word(words[1]);
-    run->folder = words[2];
-    return run->word != BOXRUN_NONE && run->folder[0] == '/' && boxrun_read_key(&run->key, words[3]);
+    run->word = boxrun_read_word(words[BOXRUN_WORD_AT]);
+    run->folder = words[BOXRUN_FOLDER_AT];
+    return run->word != BOXRUN_NONE && run->folder[0] == '/' && boxrun_read_key(&run->key, words[BOXRUN_KEY_AT]);
 }
 
 int32_t boxrun_main(int32_t count, char *const *words) {

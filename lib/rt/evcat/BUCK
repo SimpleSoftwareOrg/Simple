@@ -4,7 +4,10 @@ c_library(
     name = "evcat",
     srcs = glob(["src/*.c"]),
     headers = ["evcat.h"] + glob(["src/*.h"]),
-    deps = ["gate//third_party/mbedtls:mbedtls"],
+    deps = [
+        "//lib/base/core:core",
+        "gate//third_party/mbedtls:mbedtls",
+    ],
     exported_deps = [
         "//lib/rt/evcontract:evcontract",
         "//lib/rt/evdecl:evdecl",

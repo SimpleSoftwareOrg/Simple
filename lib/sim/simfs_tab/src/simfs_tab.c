@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/base/core/narrow.h"
+#include "lib/base/core/parse.h"
 #include "lib/sim/simfs_tab/simfs_tab.h"
 
 void simtab_init(simtab_t *t, void *storage, uint32_t nfiles) {
@@ -19,7 +20,7 @@ static bool name_ok(core_str_t s) {
     }
     for (i = 0; i < s.len; i++) {
         unsigned char c = (unsigned char)s.ptr[i];
-        if (c < 0x20u || c == 0x7fu || c == '/') {
+        if (core_ascii_control(c) || c == '/') {
             return false;
         }
     }

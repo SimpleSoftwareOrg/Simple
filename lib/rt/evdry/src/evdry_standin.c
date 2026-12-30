@@ -333,7 +333,7 @@ static evdry_rc finish_peer(peer_build *build, uint16_t peer_index, const evdry_
                             .inbox_inputs = build->in_used > 0 ? 1 : 0};
     dry->app_systems[dry->system_index] = &dry->grafted;
     dry->app_systems[peer_index] = &dry->peer;
-    dry->application = (ev_application){.name = "evdry", .systems = dry->app_systems, .system_count = 2,
+    dry->application = (ev_application){.name = "evdry", .systems = dry->app_systems, .system_count = sizeof dry->app_systems / sizeof dry->app_systems[0],
                                         .routes = build->routes, .route_count = build->route_used};
     return EVDRY_OK;
 }

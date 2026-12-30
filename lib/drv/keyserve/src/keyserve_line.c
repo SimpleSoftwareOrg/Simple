@@ -4,17 +4,6 @@
 
 #include "lib/drv/keyserve/src/keyserve_internal.h"
 
-enum { KEYSERVE_HEX_BASE = 16 };
-
-static const char KEYSERVE_HEX[] = "0123456789abcdef";
-
-void keyserve_hex(const uint8_t *bytes, size_t count, char *out) {
-    for (size_t index = 0; index < count; index++) {
-        out[index * 2u] = KEYSERVE_HEX[bytes[index] / KEYSERVE_HEX_BASE];
-        out[index * 2u + 1u] = KEYSERVE_HEX[bytes[index] % KEYSERVE_HEX_BASE];
-    }
-}
-
 void keyserve_say(const keyserve *driver, uint32_t number, bool error, const char *what) {
     const keyserve_sink *sink = &driver->config.sink;
     const keybook_rule *rule = keyserve_rule(driver, number);

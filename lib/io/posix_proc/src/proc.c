@@ -7,6 +7,8 @@
 
 #include "lib/io/posix_proc/src/internal.h"
 
+enum { STATUS_OF_STOPPED = 0x7F };
+
 static bool seam_group_one(const pproc_sys_t *sys) {
     return sys->getpid != NULL && sys->getppid != NULL && sys->pipe2 != NULL && sys->fork != NULL &&
            sys->execve != NULL && sys->exit != NULL && sys->close != NULL && sys->close_range != NULL;
@@ -35,7 +37,7 @@ void pproc_reset(pproc_t *proc) {
     proc->out_fd = -1;
     proc->err_fd = -1;
     proc->error_fd = -1;
-    proc->kill_phase = 0;
+    proc->kill_phase = PPROC_KILL_NOT_ASKED;
     proc->error_number = 0;
     proc->exit_recorded = false;
     proc->in_fd = -1;
@@ -127,13 +129,13 @@ static int64_t poll_observe(pproc_t *proc, pproc_wait_t *waited, int32_t *outcom
 static void record_wait(pproc_t *proc, const pproc_wait_t *waited) {
     pproc_exit_t *exit_info = &proc->exit_info;
     int32_t raw_status = waited->status;
-    int32_t low = raw_status & 0x7f;
+    int32_t end_signal = WTERMSIG(raw_status);
     exit_info->status = 0;
     exit_info->signal_number = 0;
-    if (low == 0) {
-        exit_info->status = (raw_status >> 8) & 0xff;
-    } else if (low != 0x7f) {
-        exit_info->signal_number = low;
+    if (WIFEXITED(raw_status)) {
+        exit_info->status = WEXITSTATUS(raw_status);
+    } else if (end_signal != STATUS_OF_STOPPED) {
+        exit_info->signal_number = end_signal;
     }
     exit_info->user_time_us = waited->user_time_us;
     exit_info->system_time_us = waited->system_time_us;
@@ -169,8 +171,8 @@ static bool grace_passed(uint64_t now_ms, uint64_t start_ms, uint64_t grace_ms) 
 }
 
 static int32_t kill_due_signal(const pproc_t *proc, uint64_t now_ms, uint64_t grace_ms) {
-    if (proc->kill_phase == 0) return SIGTERM;
-    if (proc->kill_phase == 1 && grace_passed(now_ms, proc->kill_started_ms, grace_ms)) return SIGKILL;
+    if (proc->kill_phase == PPROC_KILL_NOT_ASKED) return SIGTERM;
+    if (proc->kill_phase == PPROC_KILL_ASKED && grace_passed(now_ms, proc->kill_started_ms, grace_ms)) return SIGKILL;
     return 0;
 }
 
@@ -195,10 +197,10 @@ static int64_t kill_reap(pproc_t *proc) {
 
 static void kill_mark(pproc_t *proc, int32_t signal_number, uint64_t now_ms) {
     if (signal_number == SIGTERM) {
-        proc->kill_phase = 1;
+        proc->kill_phase = PPROC_KILL_ASKED;
         proc->kill_started_ms = now_ms;
     } else {
-        proc->kill_phase = 2;
+        proc->kill_phase = PPROC_KILL_FORCED;
     }
 }
 

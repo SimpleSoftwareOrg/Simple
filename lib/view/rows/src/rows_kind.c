@@ -9,7 +9,7 @@ enum { ROWS_CLOCK_MINUTES = 1440 };
 static const uint64_t rows_exact_max = 9007199254740991u;
 
 bool rows_item_negative(const rows_item *item) {
-    return rows_item_number_tag(item) != ROWS_TAG_UNSIGNED && (item->value >> 63u) != 0;
+    return rows_item_number_tag(item) != ROWS_TAG_UNSIGNED && (item->value >> ROWS_SIGN_BIT) != 0;
 }
 
 bool rows_item_exact(const rows_item *item) {

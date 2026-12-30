@@ -3,6 +3,8 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
+#include "lib/fmt/eutime/eutime.h"
 #include "systems/factory_crew/work/costs/src/costs_glue.h"
 
 static const int64_t day_micros = INT64_C(86400000000);
@@ -344,20 +346,12 @@ uint32_t costs_day_from_us(int64_t time_us) {
     return result;
 }
 
+enum { CALENDAR_CYCLE_DAYS = 146097, CALENDAR_CYCLE_YEARS = 400, COSTS_YEAR_STEP = 100 };
+
 static uint32_t civil_month_of(int64_t days) {
-    int64_t shifted = days + 719468;
-    int64_t era = (shifted >= 0 ? shifted : shifted - 146096) / 146097;
-    uint64_t day_of_era = (uint64_t)(shifted - era * 146097);
-    uint64_t year_of_era = (day_of_era - day_of_era / 1460 + day_of_era / 36524 - day_of_era / 146096) / 365;
-    int64_t year = (int64_t)year_of_era + era * 400;
-    uint64_t day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
-    uint64_t month_part = (5 * day_of_year + 2) / 153;
-    uint64_t month = month_part < 10 ? month_part + 3 : month_part - 9;
-    uint32_t packed = 0;
-    if (month <= 2) year++;
-    if (year < 0 || year > 40000000) return COSTS_MONTH_UNKNOWN;
-    packed = (year * 100 + (int64_t)month) & UINT32_MAX;
-    return packed;
+    const eutime_date date = eutime_date_of_day(core_clamp_i32(days % CALENDAR_CYCLE_DAYS));
+    const int64_t year = date.year + days / CALENDAR_CYCLE_DAYS * CALENDAR_CYCLE_YEARS;
+    return (year * COSTS_YEAR_STEP + date.month) & UINT32_MAX;
 }
 
 uint32_t costs_month_from_us(int64_t time_us) {

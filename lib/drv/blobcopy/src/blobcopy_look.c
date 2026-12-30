@@ -3,15 +3,10 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/drv/blobcopy/src/blobcopy_internal.h"
 
-static uint64_t read_u64(const unsigned char *bytes) {
-    uint64_t value = 0;
-    for (uint32_t index = 0; index < BLOBCOPY_SIZE_BYTES; index++) {
-        value |= (uint64_t)bytes[index] << (8u * index);
-    }
-    return value;
-}
+_Static_assert(BLOBCOPY_SIZE_BYTES == sizeof(uint64_t), "an event holds the size of a file as one number");
 
 static bool row_matches(const blobcopy_row *row, const blobcopy_event *event) {
     return row->list == event->list && row->system == event->system && row->kind == event->kind;
@@ -90,7 +85,7 @@ static void open_file(blobcopy *copy, const blobcopy_list *list_row, const blobc
     memcpy(file->digest, event->bytes + row->digest_at, LISTFRAME_DIGEST_BYTES);
     file->place = event->place;
     file->number = event->number;
-    file->bytes = row->bytes_at == BLOBCOPY_NO_SIZE ? UINT64_MAX : read_u64(event->bytes + row->bytes_at);
+    file->bytes = row->bytes_at == BLOBCOPY_NO_SIZE ? UINT64_MAX : core_load_le64(event->bytes + row->bytes_at);
     file->list = event->list;
     file->cluster = event->cluster;
     file->writer = event->writer;

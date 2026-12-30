@@ -7,6 +7,7 @@
 #include "systems/money/pos/view_products/src/view_products_glue.h"
 
 enum {
+    PRODUCT_WORD_BYTES = sizeof "product:" - 1,
     VIEW_PRODUCTS_DATA_GROUPS_BUF_BYTES = POS_ITEM_GROUPS * POS_NAME_BYTES + (POS_ITEM_GROUPS - 1) * 2 + 1
 };
 
@@ -37,7 +38,7 @@ void view_products_data_put_id_open(rows *builder, uint32_t pos_id, uint32_t key
     core_buf_put_str(&buffer, core_str_from_cstr("product:"));
     view_products_data_format_id(&buffer, pos_id, key);
     open_text = core_buf_str(&buffer);
-    id_text = (core_str_t){.ptr = open_text.ptr + 8u, .len = open_text.len - 8u};
+    id_text = (core_str_t){.ptr = open_text.ptr + PRODUCT_WORD_BYTES, .len = open_text.len - PRODUCT_WORD_BYTES};
     rows_text(builder, VIEW_PRODUCTS_DATA_KEY_ID, id_text);
     rows_text(builder, VIEW_PRODUCTS_DATA_KEY_OPEN, open_text);
 }
@@ -49,7 +50,7 @@ static void view_products_data_put_id_and_open(rows *builder, core_buf_t *buffer
     core_buf_put_str(buffer, core_str_from_cstr("product:"));
     view_products_data_format_id(buffer, shown->pos_id, shown->key);
     open_text = core_buf_str(buffer);
-    id_text = (core_str_t){.ptr = open_text.ptr + 8u, .len = open_text.len - 8u};
+    id_text = (core_str_t){.ptr = open_text.ptr + PRODUCT_WORD_BYTES, .len = open_text.len - PRODUCT_WORD_BYTES};
     rows_text(builder, VIEW_PRODUCTS_DATA_KEY_ID, id_text);
     rows_text(builder, VIEW_PRODUCTS_DATA_KEY_OPEN, open_text);
 }

@@ -66,18 +66,20 @@ static unsigned char *put_word(unsigned char *rest, core_str_t word) {
     return end + 1u;
 }
 
+enum { RUN_DISK_ARGS = 2 };
+
 bool run_disk_send_ask(ev_out *out, run_disk_scratch *scratch, const ev_head *head) {
     core_str_t program = core_str_from_cstr(run_disk_program);
     core_str_t cwd = core_str_from_cstr(run_disk_cwd);
     core_str_t life = core_str_from_cstr(run_disk_learns(&scratch->state.look) ? run_disk_at_once : run_disk_seconds);
     core_str_t list = {0};
     run_wanted want = {.run_id = steps_id(head->seq, STEPS_DISK), .wall_limit_ms = RUN_DISK_STEP_WALL_MS,
-                       .arg_count = 2u, .stream_mask = RUN_DISK_STREAMS};
+                       .arg_count = RUN_DISK_ARGS, .stream_mask = RUN_DISK_STREAMS};
     unsigned char *rest;
     if (want.run_id == 0u || !build_look_list(scratch, head->time_us, &list)) return false;
     want.program_bytes = program.len & UINT16_MAX;
     want.cwd_bytes = cwd.len & UINT16_MAX;
-    want.args_bytes = (life.len + list.len + 2u) & UINT32_MAX;
+    want.args_bytes = (life.len + list.len + RUN_DISK_ARGS) & UINT32_MAX;
     rest = run_disk_emit_wanted(out, &want, want.args_bytes + want.program_bytes + want.cwd_bytes);
     if (rest == NULL) return false;
     rest = put_part(put_part(rest, program), cwd);

@@ -1,12 +1,13 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/view/rows/rows.h"
 #include "lib/view/rows/src/rows_internal.h"
 
 void rows_store_le(unsigned char *place, uint64_t value, uint32_t width) {
     for (uint32_t position = 0; position < width; position++) {
-        place[position] = (value >> (8u * position)) & UINT8_MAX;
+        place[position] = (value >> (CORE_BITS_OF_BYTE * position)) & UINT8_MAX;
     }
 }
 
@@ -120,7 +121,7 @@ static void rows_keyed(rows *builder, uint8_t tag, uint8_t key, core_str_t text)
     if (builder == NULL) return;
     cell.copy = tag == ROWS_TAG_SPACED ? ROWS_COPY_SPACED : ROWS_COPY_PLAIN;
     rows_open(builder);
-    rows_store_le(cell.head + 2, text.len, ROWS_LENGTH_BYTES);
+    rows_store_le(cell.head + ROWS_TEXT_LENGTH_AT, text.len, ROWS_LENGTH_BYTES);
     rows_put(builder, &cell);
 }
 
@@ -128,13 +129,13 @@ void rows_text_data(rows *builder, uint8_t key, core_str_t text) {
     rows_cell cell = {.head = {ROWS_TAG_DATA_TEXT, key}, .head_bytes = ROWS_TEXT_HEAD_BYTES, .copy = ROWS_COPY_DATA, .shown = text};
     if (builder == NULL || !builder->data) return;
     rows_open(builder);
-    rows_store_le(cell.head + 2, text.len, ROWS_LENGTH_BYTES);
+    rows_store_le(cell.head + ROWS_TEXT_LENGTH_AT, text.len, ROWS_LENGTH_BYTES);
     rows_put(builder, &cell);
 }
 
 void rows_number_put(rows *builder, uint8_t tag, uint8_t key, uint64_t value) {
     rows_cell cell = {.head = {tag, key}, .head_bytes = ROWS_NUMBER_BYTES, .copy = ROWS_COPY_NUMBER};
-    rows_store_le(cell.head + 2, value, ROWS_VALUE_BYTES);
+    rows_store_le(cell.head + ROWS_VALUE_AT, value, ROWS_VALUE_BYTES);
     rows_put(builder, &cell);
 }
 
@@ -162,7 +163,7 @@ static void rows_number(rows *builder, uint8_t tag, uint8_t key, uint64_t value)
     if (builder == NULL) return;
     cell.shown = (core_str_t){digits, rows_number_text(tag, value, digits)};
     rows_open(builder);
-    rows_store_le(cell.head + 2, value, ROWS_VALUE_BYTES);
+    rows_store_le(cell.head + ROWS_VALUE_AT, value, ROWS_VALUE_BYTES);
     rows_put(builder, &cell);
 }
 
@@ -215,7 +216,7 @@ void rows_text_masked(rows *builder, uint8_t key, core_str_t text, uint8_t rule)
     }
     cell.copy = rule == ROWS_MASK_SPACE ? ROWS_COPY_MASK_SPACE : ROWS_COPY_MASK_QUESTION;
     rows_open(builder);
-    rows_store_le(cell.head + 3, text.len, ROWS_LENGTH_BYTES);
+    rows_store_le(cell.head + ROWS_MASKED_LENGTH_AT, text.len, ROWS_LENGTH_BYTES);
     rows_put(builder, &cell);
 }
 

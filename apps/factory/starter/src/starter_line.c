@@ -4,7 +4,9 @@
 
 #include "apps/factory/starter/src/starter_parts.h"
 
-enum { SOCKET_MODE = 0600, CALLER_MS = 2000, ENDING_MS = 10, ASK_MS = 10000, WAITED = STARTER_CALLERS + 3 };
+enum { SOCKET_MODE = 0600, CALLER_MS = 2000, ENDING_MS = 10, ASK_MS = 10000 };
+
+enum { WATCHED_LISTENER = 0, WATCHED_PIPE, WATCHED_PROGRAM, WATCHED_CALLERS, WAITED = WATCHED_CALLERS + STARTER_CALLERS };
 
 static const char socket_name[] = "socket";
 
@@ -78,11 +80,11 @@ void starter_sleep(starter *self, uint32_t most_ms) {
     const bool lives = self->program.process >= 0;
     int32_t wait_ms = 0;
     (void)pproc_int32_of((int64_t)sleep_ms(self, most_ms), &wait_ms);
-    watched[0] = watch_for(self->listener.lfd);
-    watched[1] = watch_for(self->program.pipe);
-    watched[2] = watch_for(self->program.watch >= 0 || !lives ? self->program.watch : self->program.child.pidfd);
+    watched[WATCHED_LISTENER] = watch_for(self->listener.lfd);
+    watched[WATCHED_PIPE] = watch_for(self->program.pipe);
+    watched[WATCHED_PROGRAM] = watch_for(self->program.watch >= 0 || !lives ? self->program.watch : self->program.child.pidfd);
     for (uint32_t slot = 0; slot < STARTER_CALLERS; slot++) {
-        watched[slot + 3u] = watch_for(punix_conn_open(&self->listener, slot) ? self->caller_fds[slot] : -1);
+        watched[slot + WATCHED_CALLERS] = watch_for(punix_conn_open(&self->listener, slot) ? self->caller_fds[slot] : -1);
     }
     (void)poll(watched, WAITED, wait_ms);
 }

@@ -9,7 +9,7 @@
 uint32_t evlink_system_record_bytes(uint16_t catalogs, uint16_t outlets) {
     uint32_t catalog_bytes = (uint32_t)catalogs * EVLINK_CATALOG_BYTES;
     uint32_t outlet_bytes = (uint32_t)outlets * EVLINK_OUTLET_BYTES;
-    return EVLINK_SYSTEM_HEAD_BYTES + catalog_bytes + ((outlet_bytes + 7u) & ~7u);
+    return EVLINK_SYSTEM_HEAD_BYTES + catalog_bytes + ((outlet_bytes + (EVLINK_ALIGN - 1)) & ~(uint32_t)(EVLINK_ALIGN - 1));
 }
 
 void evlink_ahead_forget(evlink *links) {
@@ -34,7 +34,7 @@ static evlink_rc note_ahead(evlink *links, uint16_t system, const unsigned char 
     row = &links->ahead[links->ahead_count];
     row->system = system;
     row->scope = core_load_le16(bytes);
-    row->count = core_load_le32(bytes + 4);
+    row->count = core_load_le32(bytes + EVLINK_CATALOG_ENTRIES_AT);
     memcpy(row->head, bytes + EVLINK_CATALOG_HEAD_AT, EVLINK_HEAD_BYTES);
     links->ahead_count++;
     return EVLINK_OK;
@@ -48,7 +48,7 @@ evlink_rc evlink_ahead_adopt(evlink *links, const evlink_listed *listed) {
         const unsigned char *bytes = listed->catalog_bytes + (uint32_t)index * EVLINK_CATALOG_BYTES;
         const ev_catalog *catalog = evlink_catalog_of(system, core_load_le16(bytes));
         evlink_rc result;
-        if (catalog != NULL && core_load_le32(bytes + 4) <= catalog->entry_count) continue;
+        if (catalog != NULL && core_load_le32(bytes + EVLINK_CATALOG_ENTRIES_AT) <= catalog->entry_count) continue;
         result = note_ahead(links, listed->index, bytes);
         if (result != EVLINK_OK) return result;
     }

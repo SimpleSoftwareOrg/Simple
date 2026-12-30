@@ -1,3 +1,4 @@
+#include "lib/base/core/parse.h"
 #include "lib/fmt/jutf8/jutf8.h"
 #include "lib/view/mockuppage/src/mockuppage_internal.h"
 
@@ -19,7 +20,7 @@ const mockuppage_width *mockuppage_width_at(size_t index) {
 static size_t words_step(core_str_t text, size_t place, bool *shown) {
     const unsigned char *bytes = (const unsigned char *)text.ptr;
     size_t size = json_utf8_seq_len(bytes + place, text.len - place);
-    if (size == 1) *shown = bytes[place] >= ' ' && bytes[place] != 0x7F;
+    if (size == 1) *shown = !core_ascii_control(bytes[place]);
     else *shown = size > 1 && (!json_utf8_hidden(bytes + place, size) || json_utf8_in_emoji(bytes, text.len, place));
     return size == 0 ? 1 : size;
 }

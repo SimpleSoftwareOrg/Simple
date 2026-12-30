@@ -190,6 +190,20 @@ static void t_a_missing_right_to_change_a_post_refuses_only_that_post(ctest_t *t
     CHECK_EQ_U64(test, outcome_of_operation(CHANNELS_OP_SEND, 403u, "not json"), OUTCALL_OUTCOME_UNAUTHORIZED);
 }
 
+static void t_a_5xx_decides_nothing_whatever_code_it_names(ctest_t *test) {
+    static const uint16_t operations[] = {CHANNELS_OP_SEND, CHANNELS_OP_EDIT, CHANNELS_OP_DELETE};
+    static const char *const bodies[] = {
+        "{\"ok\":false,\"error_code\":401}", "{\"ok\":false,\"error_code\":403}", "{\"ok\":false,\"error_code\":404}",
+        "{\"ok\":false,\"error_code\":413}", "{\"ok\":false,\"error_code\":429,\"parameters\":{\"retry_after\":5}}",
+        "{\"ok\":false,\"error_code\":400,\"description\":\"Bad Request: chat not found\"}",
+        "{\"ok\":false,\"error_code\":400,\"description\":\"Bad Request: message is not modified\"}",
+        "{\"ok\":false,\"error_code\":400,\"description\":\"Bad Request: message to delete not found\"}"};
+    for (size_t row = 0; row < 3u * 8u; row++) {
+        CHECK_EQ_U64(test, outcome_of_operation(operations[row % 3u], 500u, bodies[row / 3u]), OUTCALL_OUTCOME_UNKNOWN);
+        CHECK_EQ_U64(test, outcome_of_operation(operations[row % 3u], 599u, bodies[row / 3u]), OUTCALL_OUTCOME_UNKNOWN);
+    }
+}
+
 CTEST_SUITE("telegram_parse_error",
             {"rate_limited_429_uses_retry_after_and_clamps_to_3600",
              t_rate_limited_429_uses_retry_after_and_clamps_to_3600},
@@ -199,6 +213,7 @@ CTEST_SUITE("telegram_parse_error",
              t_unauthorized_401_and_forbidden_403_report_unauthorized},
             {"server_5xx_reports_unknown_exchanged_never_clean_failure",
              t_server_5xx_reports_unknown_exchanged_never_clean_failure},
+            {"a_5xx_decides_nothing_whatever_code_it_names", t_a_5xx_decides_nothing_whatever_code_it_names},
             {"driver_failures_map_exchanged_and_not_sent_correctly",
              t_driver_failures_map_exchanged_and_not_sent_correctly},
             {"bad_json_shapes_report_bad_answer_unknown", t_bad_json_shapes_report_bad_answer_unknown},

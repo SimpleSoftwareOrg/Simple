@@ -2,7 +2,14 @@
 
 #include "lib/view/screenframe/screenframe_put.h"
 
-static const char *const ways_shapes[2][4] = {
+typedef struct ways_shape {
+    const char *name;
+    const char *said;
+    const char *words;
+    const char *inside;
+} ways_shape;
+
+static const ways_shape ways_shapes[] = {
     {"_later", "/_/later_said", "/_/later",
      ",'children':['_later__t','_later__sign']}"
      ",{'id':'_later__sign','component':'Icon','name':'arrowForward','juiTone':'accent'}"
@@ -25,14 +32,14 @@ static void ways_go(core_buf_t *out, core_str_t address) {
 }
 
 static void ways_button(core_buf_t *out, bool is_earlier, core_str_t address, bool has_spoken) {
-    const char *const *row = ways_shapes[is_earlier ? 1 : 0];
-    core_str_t name = core_str_from_cstr(row[0]);
+    const ways_shape *shape = &ways_shapes[is_earlier ? 1 : 0];
+    core_str_t name = core_str_from_cstr(shape->name);
     frame_put(out, ",{'id':'~_row','component':'Column','juiRows':true,'children':['~']}", name);
     frame_put(out, ",{'id':'~','component':'Button','variant':'borderless','child':'~__in'", name);
-    frame_put(out, ",'@accessibility':{'label':{'@path':'~'}}", core_str_from_cstr(has_spoken ? row[1] : row[2]));
+    frame_put(out, ",'@accessibility':{'label':{'@path':'~'}}", core_str_from_cstr(has_spoken ? shape->said : shape->words));
     ways_go(out, address);
     frame_put(out, ",{'id':'~__in','component':'Row','align':'center'", name);
-    frame_put(out, row[3], (core_str_t){0});
+    frame_put(out, shape->inside, (core_str_t){0});
 }
 
 static void ways_box(core_buf_t *out, const blockpage_ways_foot *foot, bool has_earlier, bool has_later) {

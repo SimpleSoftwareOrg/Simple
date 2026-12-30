@@ -2,14 +2,16 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <sys/file.h>
+#include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
 
+#include "lib/base/core/units.h"
 #include "lib/io/posix_flock/posix_flock.h"
 
 static int64_t sys_open(void *context, const char *path) {
     (void)context;
-    int descriptor = open(path, O_RDONLY | O_CREAT | O_NONBLOCK | O_CLOEXEC, 0600);
+    int descriptor = open(path, O_RDONLY | O_CREAT | O_NONBLOCK | O_CLOEXEC, S_IRUSR | S_IWUSR);
     return descriptor < 0 ? -(int64_t)errno : (int64_t)descriptor;
 }
 
@@ -30,11 +32,12 @@ static uint64_t sys_now(void *context) {
     if (clock_gettime(CLOCK_MONOTONIC, &now) != 0) {
         return UINT64_MAX;
     }
-    return (uint64_t)now.tv_sec * 1000u + (uint64_t)now.tv_nsec / 1000000u;
+    return (uint64_t)now.tv_sec * CORE_MILLIS_PER_SECOND + (uint64_t)now.tv_nsec / CORE_NANOS_PER_MILLI;
 }
 
 static void sys_pause(void *context, uint64_t milliseconds) {
-    struct timespec span = {.tv_sec = (time_t)(milliseconds / 1000u), .tv_nsec = (long)(milliseconds % 1000u) * 1000000L};
+    struct timespec span = {.tv_sec = (time_t)(milliseconds / CORE_MILLIS_PER_SECOND),
+                            .tv_nsec = (long)(milliseconds % CORE_MILLIS_PER_SECOND) * CORE_NANOS_PER_MILLI};
     (void)context;
     (void)nanosleep(&span, NULL);
 }

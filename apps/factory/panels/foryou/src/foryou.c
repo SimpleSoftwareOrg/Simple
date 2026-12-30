@@ -2,6 +2,8 @@
 
 enum { FORYOU_SECOND_MOST = 255 };
 
+enum { FORYOU_COMMA_BYTES = sizeof ", " - 1 };
+
 static void foryou_put(core_buf_t *line, const char *words) {
     core_buf_put_str(line, core_str_from_cstr(words));
 }
@@ -40,7 +42,7 @@ static void foryou_counts(core_buf_t *line, const panel_entry *entry) {
 }
 
 static void foryou_extra(core_buf_t *note, core_str_t extra) {
-    if (extra.len == 0 || core_buf_len(note) + 2 + extra.len > FORYOU_SECOND_MOST) return;
+    if (extra.len == 0 || core_buf_len(note) + FORYOU_COMMA_BYTES + extra.len > FORYOU_SECOND_MOST) return;
     foryou_put(note, ", ");
     core_buf_put_str(note, extra);
 }

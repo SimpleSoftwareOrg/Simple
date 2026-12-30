@@ -1,3 +1,4 @@
+#include "lib/base/core/parse.h"
 #include "lib/view/pageswitch/pageswitch.h"
 
 #include <string.h>
@@ -25,7 +26,7 @@ static core_str_t pageswitch_trim(core_str_t entry) {
 static bool pageswitch_printable(core_str_t entry) {
     for (size_t index = 0; index < entry.len; index++) {
         unsigned char sign = (unsigned char)entry.ptr[index];
-        if (sign < 0x20u || sign > 0x7eu) return false;
+        if (core_ascii_control(sign) || sign > CORE_ASCII_DELETE) return false;
     }
     return true;
 }

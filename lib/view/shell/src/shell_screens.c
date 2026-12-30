@@ -1,6 +1,9 @@
 #include <string.h>
 
+#include "lib/fmt/jutf8/jutf8.h"
 #include "lib/view/shell/src/shell_internal.h"
+
+enum { NUMBER_BYTES = sizeof " 2" - 1, FIRST_FREE_NUMBER = 2 };
 
 static core_str_t screens_name(const shell_screens *screens, uint32_t index) {
     return shell_str(screens->rows[index].name);
@@ -19,12 +22,12 @@ static bool screens_has_name(const shell_screens *screens, core_str_t name) {
 }
 
 static size_t screens_step_back(core_str_t start, size_t head) {
-    while (head > 0 && ((unsigned char)start.ptr[head] & 0xC0) == 0x80) head--;
+    while (head > 0 && ((unsigned char)start.ptr[head] & ~UTF8_CONTINUATION_MASK) == UTF8_CONTINUATION) head--;
     return head;
 }
 
 static core_str_t screens_cut_name(core_str_t start) {
-    size_t head = start.len > SHELL_NAME_MAX - 2 ? screens_step_back(start, SHELL_NAME_MAX - 2) : start.len;
+    size_t head = start.len > SHELL_NAME_MAX - NUMBER_BYTES ? screens_step_back(start, SHELL_NAME_MAX - NUMBER_BYTES) : start.len;
     core_str_t cut = core_str_trim((core_str_t){.ptr = start.ptr, .len = head});
     while (head > 0 && !shell_is_name(cut)) {
         head = screens_step_back(start, head - 1);
@@ -36,7 +39,7 @@ static core_str_t screens_cut_name(core_str_t start) {
 static void screens_free_name(const shell_screens *screens, core_str_t start, char *room) {
     core_str_t head = screens_cut_name(start);
     core_buf_t name;
-    for (uint32_t number = 2; number <= SHELL_SCREENS_MAX + 1; number++) {
+    for (uint32_t number = FIRST_FREE_NUMBER; number <= SHELL_SCREENS_MAX + 1; number++) {
         if (!core_buf_init(&name, room, SHELL_NAME_MAX + 1)) return;
         core_buf_put_str(&name, head);
         core_buf_put_char(&name, ' ');

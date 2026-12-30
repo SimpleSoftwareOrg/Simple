@@ -16,6 +16,7 @@ c_library(
         "proc.h",
         "src/procd_internal.h",
     ],
+    deps = ["//lib/base/core:core"],
     exported_deps = [
         "//lib/base/ports:ports",
         "//lib/drv/blobs:blobs",

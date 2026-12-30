@@ -2,12 +2,15 @@
 
 #include <string.h>
 
+#include "lib/base/core/parse.h"
+#include "lib/base/core/units.h"
 #include "lib/fmt/jutf8/jutf8.h"
 #include "lib/mod/notice/catalog/notice_book.h"
 #include "lib/mod/notice/catalog/notice_checks.h"
 #include "systems/notices/foryou/notice_kinds/notice_kinds.h"
 
 enum { DECIMAL_ROOM = 24 };
+enum { TITLE_LENGTH, WORDS_LENGTH, CHOICES_LENGTH, LENGTHS };
 
 static uint32_t size_to_u32(size_t value) {
     uint32_t out = 0;
@@ -63,14 +66,10 @@ void fm_writer_u64(fm_writer *writer, uint64_t value) {
     }
     while (value > 0) {
         pos--;
-        digits[pos] = digits_map[value % 10u];
-        value /= 10u;
+        digits[pos] = digits_map[value % CORE_DECIMAL_BASE];
+        value /= CORE_DECIMAL_BASE;
     }
     fm_writer_bytes(writer, digits + pos, sizeof digits - pos);
-}
-
-static bool ascii_control(uint8_t byte) {
-    return byte < 0x20u || byte == 0x7Fu;
 }
 
 void fm_writer_clean(fm_writer *writer, const char *raw, size_t raw_len) {
@@ -81,7 +80,7 @@ void fm_writer_clean(fm_writer *writer, const char *raw, size_t raw_len) {
         size_t step = width == 0 ? 1 : width;
         if (width == 0 || json_utf8_hidden(bytes + offset, width)) {
             fm_writer_byte(writer, '?');
-        } else if (ascii_control(bytes[offset])) {
+        } else if (core_ascii_control(bytes[offset])) {
             fm_writer_byte(writer, ' ');
         } else {
             fm_writer_bytes(writer, bytes + offset, width);
@@ -130,7 +129,7 @@ static bool write_choices(fm_writer *writer, uint16_t kind, uint8_t *count, uint
     return !writer->overflow && size_to_u16(writer->length - start, NOTICE_CHOICES_BYTES_MOST, bytes);
 }
 
-static void fill_raise(notice_raise *raise, const from_machines_meta *meta, const fm_header *header, const uint16_t lengths[3]) {
+static void fill_raise(notice_raise *raise, const from_machines_meta *meta, const fm_header *header, const uint16_t lengths[LENGTHS]) {
     const notice_kind_row *row = notice_kinds_by_number(header->kind);
     memset(raise, 0, sizeof *raise);
     memcpy(raise->subject, header->subject, NOTICE_SUBJECT_BYTES);
@@ -141,9 +140,9 @@ static void fill_raise(notice_raise *raise, const from_machines_meta *meta, cons
     raise->holds_up = meta->holds_up_known ? meta->holds_up : 0;
     raise->project = header->project;
     raise->kind = header->kind;
-    raise->title_bytes = lengths[0];
-    raise->words_bytes = lengths[1];
-    raise->choices_bytes = lengths[2];
+    raise->title_bytes = lengths[TITLE_LENGTH];
+    raise->words_bytes = lengths[WORDS_LENGTH];
+    raise->choices_bytes = lengths[CHOICES_LENGTH];
     raise->source_system = meta->source_system;
     raise->opens = header->opens;
     raise->facts = meta->holds_up_known ? 0 : NOTICE_FACT_HOLDS_UP_NOT_KNOWN;
@@ -153,12 +152,12 @@ static void fill_raise(notice_raise *raise, const from_machines_meta *meta, cons
 from_machines_result fm_finish_raise(const from_machines_meta *meta, const fm_header *header, fm_writer *writer, from_machines_out *out) {
     notice_raise raise;
     notice_texts texts;
-    uint16_t lengths[3] = {writer->title_len, 0, 0};
+    uint16_t lengths[LENGTHS] = {[TITLE_LENGTH] = writer->title_len};
     uint8_t choice_count = 0;
-    if (writer->overflow || !size_to_u16(writer->length - writer->title_len, NOTICE_WORDS_MOST, &lengths[1])) {
+    if (writer->overflow || !size_to_u16(writer->length - writer->title_len, NOTICE_WORDS_MOST, &lengths[WORDS_LENGTH])) {
         return FROM_MACHINES_REFUSED_ROOM;
     }
-    if (!write_choices(writer, header->kind, &choice_count, &lengths[2])) return FROM_MACHINES_REFUSED_ROOM;
+    if (!write_choices(writer, header->kind, &choice_count, &lengths[CHOICES_LENGTH])) return FROM_MACHINES_REFUSED_ROOM;
     fill_raise(&raise, meta, header, lengths);
     raise.choices = choice_count;
     ev_bytes tail = {.bytes = out->bytes + sizeof(notice_raise), .len = size_to_u32(writer->length)};
