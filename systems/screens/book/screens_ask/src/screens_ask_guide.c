@@ -50,6 +50,16 @@ static const char guide_document[] =
     "numbers.\n"
     "\nThe parts and their settings; * must be there:";
 
+static const char guide_chart[] =
+    "\n\nA chart stands in the part that is drawn for a row of a source, and takes one list of that row, at most 31 points (a PieChart 8), at most 6 "
+    "charts in a block. The server writes the numbers, also as text; a point that is not known keeps its place with a mark and is named under the chart. "
+    "A value with a fact beside it that says whether it is whole names that one, such as \"known\":{\"@path\":\"known\"}. "
+    "Put \"rows\":1 at a source that has one row: each row counts for what a block can hold. Example:\n"
+    "{\"id\":\"days\",\"component\":\"BarChart\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.chart.v1\",\"@accessibility\":{\"label\":\"Requests a day\"},"
+    "\"rows\":{\"path\":\"days\"},\"label\":{\"@path\":\"day\"},\"unknown\":\"not known\",\"children\":[\"asked\"]},\n"
+    "{\"id\":\"asked\",\"component\":\"Series\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.chart.v1\",\"label\":\"Requests\","
+    "\"value\":{\"@path\":\"request_count\"}}";
+
 static void put_example(const screens_ask_run *run, uint8_t kind) {
     core_str_t smallest = {0};
     core_str_t name;
@@ -76,7 +86,10 @@ static void guide_start(const screens_ask_run *run) {
 static const char *kind_words(uint8_t kind) {
     static const char *const words[] = {[SCREENDOC_WORDS] = "text or fact", [SCREENDOC_PICTURE] = "picture of a row", [SCREENDOC_ICON] = "name of an icon",
                                         [SCREENDOC_CHOICE] = "", [SCREENDOC_CHILD] = "id of a part", [SCREENDOC_CHILDREN] = "ids or rows",
-                                        [SCREENDOC_PRESS] = "see about actions", [SCREENDOC_NUMBER] = "number", [SCREENDOC_FLAG] = "true or false"};
+                                        [SCREENDOC_PRESS] = "see about actions", [SCREENDOC_NUMBER] = "number", [SCREENDOC_FLAG] = "true or false",
+                                        [SCREENDOC_ROWS] = "list of the row", [SCREENDOC_POINT] = "day, words or juiPick",
+                                        [SCREENDOC_AMOUNT] = "number or money, or juiDivide", [SCREENDOC_WRITTEN] = "written words",
+                                        [SCREENDOC_STATE] = "true when the value is whole"};
     return kind < sizeof words / sizeof words[0] && words[kind] != NULL ? words[kind] : "value";
 }
 
@@ -106,10 +119,11 @@ static void guide_parts(const screens_ask_run *run) {
         screens_ask_say(run, ":");
         for (uint32_t index = 0; index < screendoc_kinds[kind].setting_count; index++) put_setting(run, &screendoc_kinds[kind].settings[index]);
         if (screendoc_kinds[kind].catalog == NULL) continue;
-        screens_ask_say(run, " with \"catalogId\": \"");
+        screens_ask_say(run, " with \"@catalogId\": \"");
         screens_ask_say(run, screendoc_kinds[kind].catalog);
         screens_ask_say(run, "\"");
     }
+    screens_ask_say(run, guide_chart);
     screens_ask_say(run, "\nIcons:");
     for (uint32_t icon = 0; icon < screendoc_icon_count; icon++) {
         screens_ask_say(run, " ");

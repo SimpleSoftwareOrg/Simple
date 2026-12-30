@@ -110,6 +110,8 @@ __attribute__((warn_unused_result)) core_str_t publications_url(const publicatio
 __attribute__((warn_unused_result)) core_str_t publications_text(const publications_book *book, const publications_record *record);
 __attribute__((warn_unused_result)) size_t publications_by_post(const publications_book *book, const uint8_t post_id[EDITORIAL_ID_BYTES],
                                                                 publications_channel_view *out, size_t cap);
+__attribute__((warn_unused_result)) size_t publications_latest_by_post(const publications_book *book, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                                                       publications_channel_view *out, size_t cap);
 __attribute__((warn_unused_result)) bool publications_next_view(const publications_book *book, const uint8_t post_id[EDITORIAL_ID_BYTES],
                                                                 publications_channel_view *item);
 __attribute__((warn_unused_result)) bool publications_typed_by(const publications_book *book, const publications_record *record, uint8_t actor,

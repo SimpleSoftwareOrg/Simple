@@ -37,6 +37,7 @@ static size_t pageserve_target_write(const pageserve_target *target, char *room,
     core_buf_put_u64(&text, target->line);
     core_buf_put_str(&text, core_str_from_cstr(target->ground ? "&ground=1" : "&ground=0"));
     core_buf_put_str(&text, core_str_from_cstr(target->emoji ? "&emoji=1" : "&emoji=0"));
+    core_buf_put_str(&text, core_str_from_cstr(target->charts ? "&charts=1" : ""));
     for (uint32_t index = 0; index < target->trouble_count; index++) {
         core_buf_put_str(&text, core_str_from_cstr(index == 0 ? "&trouble=" : ","));
         core_buf_put_u64(&text, target->troubles[index]);
