@@ -78,13 +78,15 @@ export function makeHarness(source = scriptSource, given = {}) {
         ok: true,
         status: 200,
         redirected: false,
-        headers: { get: () => "application/jsonl" },
+        headers: { get: () => "text/plain; charset=utf-8" },
         text: async () => makeLookBody("/posts", "p1", "1111111111111111", `12:0${looks.length}`),
       };
     }
     throw new Error(`unexpected fetch: ${target}`);
   };
   const timers = [];
+  const every = [];
+  const marks = [];
   const listeners = new Map();
   const doc = {
     title: "Club",
@@ -112,6 +114,7 @@ export function makeHarness(source = scriptSource, given = {}) {
       return id;
     },
     clearTimeout() {},
+    setInterval(callback, delay) { every.push({ callback, delay }); },
     requestAnimationFrame() {},
     AbortController,
     URL: {
@@ -156,6 +159,11 @@ export function makeHarness(source = scriptSource, given = {}) {
       };
     },
   };
+  const answering = context.fetch;
+  context.fetch = async (target, init) => {
+    if (target !== "/look?mark") return answering(target, init);
+    return okResponse(200, marks.length ? `{"mark":${marks.at(-1)}}` : "{}");
+  };
   const patched = source.replace(
     'const { startJui } = await import(`${base}js/main.js`);',
     "const { startJui } = globalThis;",
@@ -181,6 +189,8 @@ export function makeHarness(source = scriptSource, given = {}) {
     send(message) { onMessage(null, message); },
     setFetch(handler) { fetchHandler = handler; },
     timers,
+    every,
+    marks,
     holdFeed(on) {
       const waiting = held ?? [];
       held = on ? [] : null;
@@ -224,7 +234,7 @@ export function lookResponse(pagePath, surface, stamp, mark, extra) {
     ok: true,
     status: 200,
     redirected: false,
-    headers: { get: () => "application/jsonl" },
+    headers: { get: () => "text/plain; charset=utf-8" },
     text: async () => makeLookBody(pagePath, surface, stamp, mark, extra),
   };
 }
@@ -424,9 +434,11 @@ async function testBusyBlocksSecondPress(source) {
   await harness.flush();
 }
 
-async function testReadOnGoesToEveryAddressOfAnArticle(source) {
-  const good = ["/knowhow/105", "/knowhow/105.41", "/knowhow/105.41.2", "/knowhow/4294967295.4294967295.4294967295"];
-  const bad = ["/knowhow/105.0.2", "/knowhow/105.41.02", "/knowhow/105.41.", "/knowhow/105.41.2.3"];
+async function testLinksGoToEveryAddressOfOurs(source) {
+  const good = ["/knowhow/105", "/knowhow/105.41", "/knowhow/105.41.2", "/knowhow/4294967295.4294967295.4294967295", "/p/a-new-page",
+    "/a-new-page", "/p/a-new-page?try=12", "/nights?after=nights.2026-01-01,try=3"];
+  const bad = ["//elsewhere", "https://club.example.org/nights", "nights", "/Nights", "/a new page", "/nights?of=1", "/nights?try=",
+    "/nights?try=1&to=2", "/nights%2f", `/${"a".repeat(400)}`];
   for (const to of [...good, ...bad]) {
     const harness = makeHarness(source);
     await harness.flush();
@@ -442,6 +454,50 @@ async function testReadOnGoesToEveryAddressOfAnArticle(source) {
   }
 }
 
+async function testKeptScreensAreSeenWithoutReload(source) {
+  const harness = makeHarness(source);
+  await harness.flush();
+  const watch = harness.every.find((each) => each.delay === 10000);
+  const asked = [];
+  harness.setFetch(async (target) => {
+    asked.push(String(target));
+    return lookResponse("/posts", "p1", "1111111111111111", "12:07");
+  });
+  const turn = async (mark) => {
+    if (mark) harness.marks.push(mark);
+    watch.callback();
+    await harness.flush();
+    return asked.length;
+  };
+  assert.equal(await turn(0), 0, "a server without a mark");
+  assert.equal(await turn(4), 0, "the first mark is only noted");
+  assert.equal(await turn(4), 0, "nothing was kept");
+  assert.equal(await turn(5), 1, "something was kept");
+  assert.equal(await turn(5), 1, "seen once");
+  harness.hide(true);
+  assert.equal(await turn(6), 1, "nobody looks");
+  harness.hide(false);
+  assert.ok(await turn(6) >= 2, "seen on coming back");
+  assert.equal(harness.events.filter((event) => event === "reload").length, 0);
+}
+
+async function testAListOfATryStaysInTheTry(source) {
+  const harness = makeHarness(source);
+  await harness.flush();
+  const asked = [];
+  harness.setFetch(async (target) => {
+    asked.push(new URLSearchParams(String(target).slice(6)).get("at"));
+    return lookResponse("/posts?try=7", "p2", "2222222222222222", "12:07");
+  });
+  harness.sendAction({ name: "_go", context: { to: "/posts?try=7" } });
+  await harness.flush();
+  harness.sendAction({ name: "_next", context: { list: "posts", after: "b1" } });
+  await harness.flush();
+  harness.sendAction({ name: "_first", context: {} });
+  await harness.flush();
+  assert.deepEqual(asked, ["/posts?try=7", "/posts?after=posts.b1,try=7", "/posts?try=7"]);
+}
+
 export async function runAll(source = scriptSource) {
   await testValidNumbers(source);
   await testInvalidNumbersFallBackToHex(source);
@@ -449,10 +505,12 @@ export async function runAll(source = scriptSource) {
   await testRefusalsFreeSurface(source);
   await testNavigationSuppressesAnswer(source);
   await testBusyBlocksSecondPress(source);
-  await testReadOnGoesToEveryAddressOfAnArticle(source);
+  await testLinksGoToEveryAddressOfOurs(source);
+  await testKeptScreensAreSeenWithoutReload(source);
+  await testAListOfATryStaysInTheTry(source);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   await runAll();
-  console.log("club_js_press_test: all 7 checks passed");
+  console.log("club_js_press_test: all 10 checks passed");
 }

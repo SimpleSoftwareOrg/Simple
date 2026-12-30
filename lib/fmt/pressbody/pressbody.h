@@ -13,7 +13,8 @@ enum {
     PRESSBODY_NUMBER_HEX = 32,
     PRESSBODY_NUMBER_BYTES = 16,
     PRESSBODY_WHO_HEX = 16,
-    PRESSBODY_WHO_BYTES = 8
+    PRESSBODY_WHO_BYTES = 8,
+    PRESSBODY_FIELDS_MAX = 800
 };
 
 typedef enum pressbody_form {
@@ -21,7 +22,8 @@ typedef enum pressbody_form {
     PRESSBODY_TAP,
     PRESSBODY_YES,
     PRESSBODY_NO,
-    PRESSBODY_NEXT
+    PRESSBODY_NEXT,
+    PRESSBODY_FILLED
 } pressbody_form;
 
 typedef struct pressbody {
@@ -35,6 +37,8 @@ typedef struct pressbody {
     char tap[PRESSBODY_TAP_MAX];
     char thing[PRESSBODY_THING_MAX];
     char seen[PRESSBODY_SEEN_MAX];
+    char fields[PRESSBODY_FIELDS_MAX];
+    uint16_t fields_len;
 } pressbody;
 
 __attribute__((warn_unused_result)) bool pressbody_parse(const unsigned char *bytes, size_t len, pressbody *out);

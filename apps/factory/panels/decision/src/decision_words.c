@@ -1,8 +1,7 @@
 #include "apps/factory/panels/decision/src/decision_internal.h"
+#include "lib/base/core/hex.h"
 
 #include <string.h>
-
-static const char decision_hex[] = "0123456789abcdef";
 
 void decision_put(core_buf_t *line, const char *words) {
     core_buf_put_str(line, core_str_from_cstr(words));
@@ -41,10 +40,9 @@ bool decision_digest_same(const uint8_t left[PANEL_DIGEST_BYTES], const uint8_t 
 }
 
 void decision_put_hex(core_buf_t *line, const uint8_t digest[PANEL_DIGEST_BYTES]) {
-    for (uint32_t index = 0; index < PANEL_DIGEST_BYTES; index++) {
-        core_buf_put_char(line, decision_hex[digest[index] >> 4]);
-        core_buf_put_char(line, decision_hex[digest[index] & 0x0fU]);
-    }
+    char text[PANEL_DIGEST_BYTES * 2];
+    core_hex_write(text, digest, PANEL_DIGEST_BYTES);
+    core_buf_put(line, text, sizeof text);
 }
 
 void decision_put_guarded_count(core_buf_t *line, const decision_facts *facts) {

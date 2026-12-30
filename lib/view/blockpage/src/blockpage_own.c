@@ -160,6 +160,20 @@ static void own_quiet(blockpage_work *work) {
     core_buf_put_char(&work->data, ']');
 }
 
+static core_str_t own_facts(blockpage_work *work) {
+    const blockpage_page *page = &work->build->page;
+    core_buf_t *out = &work->data;
+    if (page->today.len == 0) return own_none;
+    frame_put(out, ",'page':", own_none);
+    size_t from = core_buf_len(out);
+    frame_put(out, "{'today':", own_none);
+    frame_put_string(out, page->today);
+    frame_put(out, ",'now':", own_none);
+    frame_put_string(out, page->now);
+    core_buf_put_char(out, '}');
+    return (core_str_t){.ptr = core_buf_str(out).ptr + from, .len = core_buf_len(out) - from};
+}
+
 static void own_data(blockpage_work *work) {
     core_buf_t *out = &work->data;
     frame_put(out, "{'_':", own_none);
@@ -171,6 +185,7 @@ static void own_data(blockpage_work *work) {
     own_quiet(work);
     core_buf_put_char(out, '}');
     work->top = (core_str_t){.ptr = core_buf_str(out).ptr + from, .len = core_buf_len(out) - from};
+    work->facts = own_facts(work);
     frame_put(out, ",'nav':", own_none);
     from = core_buf_len(out);
     frame_put(out, "{'route':", own_none);

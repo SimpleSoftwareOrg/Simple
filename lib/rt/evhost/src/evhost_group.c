@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/rt/evhost/src/evhost_internal.h"
 
 static const int64_t WALL_SECONDS_MOST = 9223372036853;
@@ -38,16 +39,12 @@ static uint32_t mix(uint32_t digest, uint32_t value) {
     return rawfile_crc32c(pair, sizeof pair);
 }
 
-static uint32_t load32(const unsigned char *bytes) {
-    return (uint32_t)bytes[0] | (uint32_t)bytes[1] << 8 | (uint32_t)bytes[2] << 16 | (uint32_t)bytes[3] << 24;
-}
-
 bool evhost_trail(const unsigned char *bytes, uint32_t from, uint32_t upto, uint32_t *digest) {
     uint32_t position = from;
     while (position < upto) {
         uint32_t size;
         if (upto - position < RAWFILE_FRAME_BYTES) return false;
-        size = load32(bytes + position + sizeof(uint32_t));
+        size = core_load_le32(bytes + position + sizeof(uint32_t));
         if (size < RAWFILE_FRAME_BYTES || size % EVHOST_ALIGN != 0 || size > upto - position) return false;
         *digest = mix(*digest, rawfile_crc32c(bytes + position, size));
         position += size;

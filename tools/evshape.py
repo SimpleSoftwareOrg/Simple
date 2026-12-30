@@ -2,8 +2,12 @@
 """The shape of the boundary between a program and an application that it loads as one file (lib/drv/rootapp/README.md).
 
 From root_config on it follows every field, pointer, parameter and result through the headers that both sides include, so the list of
-what both sides read is never kept by hand. `write` writes lib/drv/rootapp/rootapp_shape.h: a number over the text of all these
-declarations (it sees two swapped fields and a changed parameter) and a fold of their sizes (it sees another compiler or another width).
+what both sides read is never kept by hand. The states that the program finds by the name of a selector are further starts: the calls of
+root_state_named say which. With the types go the names and values of all enums of their headers, and of every constant that they name.
+
+`write` writes lib/drv/rootapp/rootapp_shape.h: four numbers over the text of all these declarations (they see two swapped fields, a changed
+parameter, another value of an enum) and a fold of the sizes (it sees another compiler or another width). Place, length and packing of a
+field follow from the two.
 
 check: exit 0 when the file is the one that `write` would write, 1 when it is not, 2 when a header cannot be understood.
 """
@@ -26,11 +30,41 @@ TOKENS = {"root_memory": "root_page_facts names it; no header of the boundary sa
           "root_crew": "a driver table names it, and an application that brings drivers is refused",
           "root_wiring": "a driver table names it, and an application that brings drivers is refused",
           "root_wish": "a driver table names it, and an application that brings drivers is refused"}
+# Where the program finds a state by the name of a selector, and who reads it when no sizeof says so.
+READERS = "lib/drv"
+READERS_START = "root"
+STATE_CALLS = {"kept->state_bytes": "only the function of the application that comes with it reads this state",
+               "uint32_t bytes": "the function itself"}
+DIRECT_READERS = {"lib/drv/rootsetup/src/rootsetup_console.c": "root_state_named itself",
+                  "lib/drv/rootserve/src/rootserve_settings.c": "the state goes to the function of the application that comes with the setting"}
+# The header that the shape includes for a state whose own header a driver package may not use.
+INSTEAD = {"lib/view/declare/declare.h": "lib/mod/endpoints/catalog/endpoints_complete.h"}
+# What a uint8_t means: the enum whose values it holds (its name, or one of its values when it has none), or None for a plain number.
+CODES = {"credfile_entry.kind": "credfile_kind", "credfile_entry.key_len": None, "drv_inlet.last_rc": "evhost_rc", "drv_watch.interest": "DRV_WATCH_READ",
+         "drv_watch.ready": "DRV_WATCH_READ", "evlink.import_state": None, "exports_source.make": None, "pageserve_ask.line": None,
+         "pageserve_person.standing": "pageserve_standing", "pageserve_press.has_who": None, "ports_kfs_dirent_t.name_len": None,
+         "root_binding.driver": "root_driver", "root_club_page.need_of": "ROOT_PAGE_NEED_NONE", "root_config.driver_count": None,
+         "root_driver_spec.driver_id": "root_driver", "root_driver_spec.slot": None, "root_page_link.need": "ROOT_PAGE_NEED_NONE",
+         "root_setting_fn": "root_setting_verdict",
+         "declare_endpoint.verbs": "HTTPROUTE_POST", "declare_endpoint.serve": "ENDPOINTS_SERVE_MCP", "declare_server.has_directory": None,
+         "declare_tool.annotations": "DECLARE_READ_ONLY", "endpoints_action.accepted": None, "endpoints_family.accepted": None,
+         "endpoints_tool.annotations": "DECLARE_READ_ONLY", "endpoints_tool.accepted": None, "endpoints_server.has_directory": None,
+         "endpoints_server.accepted": None, "endpoints_rows.endpoint_count": None, "endpoints_endpoint.path_bytes": None,
+         "endpoints_endpoint.verbs": "HTTPROUTE_POST", "endpoints_endpoint.serve": "ENDPOINTS_SERVE_MCP", "endpoints_endpoint.accepted": None,
+         "signin_pace.start_fresh": None, "signin_pace.ok_fresh": None, "signin_pace.failure_fresh": None, "signin_pace.failures": None,
+         "signin_pace.asked": None, "signin_pace.reason": "SIGNIN_SCHEDULE", "signin_pace.n_keys": None, "signin_pace.n_skipped": None,
+         "signin_pace.hold_slots": None, "signin_store.age_known": None, "keyset_key_t.kid_len": None,
+         # An outcome of lib/mod/outcall, which only the module that wrote it reads again.
+         "signin_pace.last_outcome": None}
+TEXTS = 4
 COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)
 DIRECTIVE = re.compile(r"^[ \t]*#(?:[^\n]*\\\n)*[^\n]*", re.M)
 INCLUDE = re.compile(r'^[ \t]*#[ \t]*include[ \t]+"([^"]+)"', re.M)
 PIECE = re.compile(r'[A-Za-z_]\w*|\d\w*|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|<<|>>|[^\s\w]')
 NAME = re.compile(r"[A-Za-z_]\w*\Z")
+
+STATE_CALL = re.compile(r"\broot_state_named\(((?:[^()]|\([^()]*\))*)\)")
+SIZEOF = re.compile(r"sizeof\((\w+)\)\Z")
 
 Declared = collections.namedtuple("Declared", "kind name tag words place")
 
@@ -47,8 +81,8 @@ def read(root, path):
         raise ShapeError(f"{path}: {error.strerror}") from error
 
 
-def headers(root):
-    found, waiting = {}, [START_HEADER]
+def headers(root, starts):
+    found, waiting = {}, list(starts)
     while waiting:
         path = waiting.pop()
         if path in found:
@@ -95,18 +129,44 @@ def named(row, path):
     return None
 
 
-def declarations(root):
-    types = {}
-    for path, text in sorted(headers(root).items()):
-        for row in statements(text):
-            one = named(row, path)
-            if one is None:
-                continue
-            for name in {one.name, one.tag if one.kind != "alias" else ""} - {""}:
-                if name in types and types[name].words != one.words:
-                    raise ShapeError(f"{path}: {name} is declared in {types[name].place}, too, and in other words")
-                types[name] = one
-    return types
+def enum_of(row):
+    """The words of an enum with values, its names (its own, or none) and its constants; or None."""
+    rest = row[1:] if row[:1] == ["typedef"] else row
+    if rest[:1] != ["enum"] or "{" not in rest:
+        return None
+    words, constants, depth, fresh = body(rest), [], 0, True
+    for word in words:
+        if fresh and depth == 0 and NAME.match(word):
+            constants.append(word)
+        fresh = word == "," and depth == 0
+        depth += (word == "(") - (word == ")")
+    return words, [word for word in (rest[1], rest[-1]) if NAME.match(word)], constants
+
+
+class Headers:
+    """All that the headers below some starts declare."""
+
+    def __init__(self, root, starts):
+        self.types, self.enums, self.constants, self.enum_names = {}, collections.defaultdict(list), {}, {}
+        for path, text in sorted(headers(root, starts).items()):
+            for row in statements(text):
+                self.take(path, row)
+
+    def take(self, path, row):
+        given = enum_of(row)
+        if given:
+            words, names, constants = given
+            enum = (constants[0], tuple(words))
+            self.enums[path].append(enum)
+            self.constants.update((constant, enum) for constant in constants)
+            self.enum_names.update((name, enum) for name in names)
+        one = named(row, path)
+        if one is None:
+            return
+        for name in {one.name, one.tag if one.kind != "alias" else ""} - {""}:
+            if name in self.types and self.types[name].words != one.words:
+                raise ShapeError(f"{path}: {name} is declared in {self.types[name].place}, too, and in other words")
+            self.types[name] = one
 
 
 def names_in(one):
@@ -131,8 +191,8 @@ def names_in(one):
     return found
 
 
-def reachable(types):
-    found, waiting, tokens = {}, [(START_TYPE, "the start")], set()
+def reachable(types, start):
+    found, waiting, tokens = {}, [(start, "the start")], set()
     while waiting:
         name, by = waiting.pop()
         if name in BASIC or name in found:
@@ -147,23 +207,104 @@ def reachable(types):
             continue
         found[one.name] = one
         waiting.extend((inner, one.name) for inner in names_in(one) + ([one.tag] if one.kind == "alias" and one.tag else []))
+    return found, tokens
+
+
+def bytes_in(one):
+    """The names of what a declaration holds or gives as a single uint8_t."""
+    words = one.words + [";"]
+    for at, word in enumerate(words):
+        if word != "uint8_t":
+            continue
+        rest = [near for near in words[at + 1:at + 5] if near not in ("(", "*")]
+        name = rest[0] if NAME.match(rest[0]) else ""
+        pointer, array = words[at + 1] == "*", rest[1:2] == ["["]
+        if not pointer and not array and not name.startswith("reserved"):
+            yield f"{one.name}.{name}" if name else one.name
+
+
+def enums_for(all_of, found, used):
+    """All enums of the headers that declare a type of the boundary, those that a uint8_t holds, and those of every constant named in these."""
+    waiting = [enum for path in sorted({one.place for one in found.values()}) for enum in all_of.enums[path]]
+    for one in found.values():
+        for name in bytes_in(one):
+            if name not in CODES:
+                raise ShapeError(f"{name} is a uint8_t: say in CODES which enum it holds, or None for a number")
+            used.add(name)
+            code = CODES[name]
+            enum = code and (all_of.enum_names.get(code) or all_of.constants.get(code))
+            if code and not enum:
+                raise ShapeError(f"{name} holds {code}, and no header of the boundary has this enum")
+            waiting.extend([enum] if enum else [])
+        waiting.extend(all_of.constants[word] for word in one.words if word in all_of.constants)
+    taken = set()
+    while waiting:
+        enum = waiting.pop()
+        if enum not in taken:
+            taken.add(enum)
+            waiting.extend(all_of.constants[word] for word in enum[1] if word in all_of.constants)
+    return taken
+
+
+def sources(root):
+    for folder in sorted(os.listdir(os.path.join(root, READERS))) if os.path.isdir(os.path.join(root, READERS)) else []:
+        inside = os.path.join(READERS, folder, "src")
+        if folder.startswith(READERS_START) and os.path.isdir(os.path.join(root, inside)):
+            yield from (f"{inside}/{name}" for name in sorted(os.listdir(os.path.join(root, inside))) if name.endswith(".c"))
+
+
+def named_states(root):
+    """(type, source) of every state that the program finds by the name of a selector."""
+    found = {}
+    for path in sources(root):
+        text = COMMENT.sub(" ", read(root, path))
+        if re.search(r"\bevhost_state\(", text) and path not in DIRECT_READERS:
+            raise ShapeError(f"{path}: evhost_state reads a state by name; use root_state_named, or say in DIRECT_READERS who reads it")
+        for arguments in STATE_CALL.findall(text):
+            size = " ".join(arguments.rsplit(",", 1)[-1].split())
+            match = SIZEOF.match(size)
+            if match:
+                found.setdefault(match.group(1), path)
+            elif size not in STATE_CALLS:
+                raise ShapeError(f"{path}: root_state_named with {size}: write sizeof the type, or say in STATE_CALLS who reads this state")
+    return sorted(found.items())
+
+
+def everything(root):
+    """The types and the enums of the boundary, from all starts."""
+    types, enums, tokens, used, states = {}, set(), set(), set(), named_states(root)
+    readers = Headers(root, sorted({header for _, path in states for header in INCLUDE.findall(read(root, path))}))
+    for start, all_of in [(START_TYPE, Headers(root, [START_HEADER]))] + [(state, readers) for state, _ in states]:
+        found, met = reachable(all_of.types, start)
+        enums |= enums_for(all_of, found, used)
+        tokens |= met
+        for name, one in found.items():
+            if name in types and types[name].words != one.words:
+                raise ShapeError(f"{one.place}: {name} is declared in {types[name].place}, too, and in other words")
+            types[name] = one
     for name in sorted(set(TOKENS) - tokens):
         raise ShapeError(f"{name} is in the list of what is only handed back, and nothing of the boundary names it without a declaration")
-    return found
+    for name in sorted(set(CODES) - used):
+        raise ShapeError(f"{name} is in CODES, and the boundary has no such uint8_t")
+    return types, enums
 
 
 def shape(root):
-    found = sorted(reachable(declarations(root)).items())
-    rows = [f"{one.kind} {name}: {' '.join(one.words)}\n" for name, one in found]
+    types, enums = everything(root)
+    places = sorted({START_HEADER} | {INSTEAD.get(types[state].place, types[state].place) for state, _ in named_states(root)})
+    found = sorted(types.items())
+    rows = [f"{one.kind} {name}: {' '.join(one.words)}\n" for name, one in found] + sorted(f"values: {' '.join(words)}\n" for _, words in enums)
     sized = [(name, f"struct {one.tag}" if one.kind == "struct" and one.tag else name) for name, one in found if one.kind in ("struct", "union")]
-    text = int.from_bytes(hashlib.sha256("".join(rows).encode()).digest()[:4], "big") >> 1
-    return rows, sized, text
+    digest = hashlib.sha256("".join(rows).encode()).digest()
+    return rows, sized, [int.from_bytes(digest[at * 4:at * 4 + 4], "big") >> 1 for at in range(TEXTS)], places
 
 
 def header(root):
-    rows, sized, text = shape(root)
-    lines = ["#ifndef LIB_DRV_ROOTAPP_ROOTAPP_SHAPE_H", "#define LIB_DRV_ROOTAPP_ROOTAPP_SHAPE_H", "", f'#include "{START_HEADER}"', "",
-             "enum { ROOTAPP_FOLD = 131, ROOTAPP_PRIME = 1000003 };", "", "enum {", f"    ROOTAPP_TEXT = {text},"]
+    rows, sized, text, places = shape(root)
+    lines = ["#ifndef LIB_DRV_ROOTAPP_ROOTAPP_SHAPE_H", "#define LIB_DRV_ROOTAPP_ROOTAPP_SHAPE_H", ""]
+    lines += [f'#include "{place}"' for place in places]
+    lines += ["", "enum { ROOTAPP_FOLD = 131, ROOTAPP_PRIME = 1000003 };", "", "enum {"]
+    lines += [f"    ROOTAPP_TEXT_{at} = {number}," for at, number in enumerate(text)] + [f"    ROOTAPP_TEXTS = {TEXTS},"]
     before = f"{len(rows)}"
     for name, spelled in sized:
         here = f"ROOTAPP_AFTER_{name.upper()}"

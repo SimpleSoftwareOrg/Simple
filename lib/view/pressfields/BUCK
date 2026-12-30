@@ -1,0 +1,28 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "pressfields",
+    srcs = [
+        "src/pressfields_describe.c",
+        "src/pressfields_read.c",
+        "src/pressfields_value.c",
+    ],
+    headers = [
+        "pressfields.h",
+        "src/pressfields_internal.h",
+    ],
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jw:jw",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/view/form:read",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "pressfields_test", srcs = ["tests/pressfields_test.c"], deps = [":pressfields"])
+
+c_fuzz(name = "pressfields_fuzz", srcs = ["tests/pressfields_fuzz.c"], deps = [":pressfields"])

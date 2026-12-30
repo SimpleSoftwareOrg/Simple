@@ -19,12 +19,13 @@
 #include "systems/front/system/front_needs_recipes.h"
 #include "systems/front/system/front_needs_reservations.h"
 #include "systems/front/system/front_needs_sales.h"
+#include "systems/front/shared/front_screens/front_needs_screens.h"
 #include "systems/front/system/front_needs_shifts.h"
 #include "systems/front/system/front_needs_supply.h"
 #include "systems/front/system/front_needs_sync.h"
 #include "systems/venue/people/catalog/people_areas.h"
 
-enum { FRONT_NEED_FAMILIES = 22, FRONT_NEED_ARGUMENTS = 30, FRONT_NEED_VIEWER = 17 };
+enum { FRONT_NEED_FAMILIES = 23, FRONT_NEED_ARGUMENTS = 33, FRONT_NEED_VIEWER = 17 };
 
 static const may_need *const front_need_parts[FRONT_NEED_FAMILIES] = {
     front_needs_calendar,
@@ -49,6 +50,7 @@ static const may_need *const front_need_parts[FRONT_NEED_FAMILIES] = {
     front_needs_cases,
     front_needs_posting,
     front_needs_inbox,
+    front_needs_screens,
 };
 
 static const size_t front_need_counts[FRONT_NEED_FAMILIES] = {
@@ -74,6 +76,7 @@ static const size_t front_need_counts[FRONT_NEED_FAMILIES] = {
     sizeof front_needs_cases / sizeof front_needs_cases[0],
     sizeof front_needs_posting / sizeof front_needs_posting[0],
     sizeof front_needs_inbox / sizeof front_needs_inbox[0],
+    sizeof front_needs_screens / sizeof front_needs_screens[0],
 };
 
 static const front_why *const front_why_parts[FRONT_NEED_FAMILIES] = {
@@ -99,6 +102,7 @@ static const front_why *const front_why_parts[FRONT_NEED_FAMILIES] = {
     front_whys_cases,
     front_whys_posting,
     front_whys_inbox,
+    front_whys_screens,
 };
 
 static const size_t front_why_counts[FRONT_NEED_FAMILIES] = {
@@ -124,6 +128,7 @@ static const size_t front_why_counts[FRONT_NEED_FAMILIES] = {
     sizeof front_whys_cases / sizeof front_whys_cases[0],
     sizeof front_whys_posting / sizeof front_whys_posting[0],
     sizeof front_whys_inbox / sizeof front_whys_inbox[0],
+    sizeof front_whys_screens / sizeof front_whys_screens[0],
 };
 
 static const may_argument_row front_need_arguments[FRONT_NEED_ARGUMENTS] = {
@@ -140,6 +145,7 @@ static const may_argument_row front_need_arguments[FRONT_NEED_ARGUMENTS] = {
     {.action = "calendar.night", .argument = "night"},
     {.action = "shifts.mine", .argument = "night"},
     {.action = "shifts.mine", .argument = "days"},
+    {.action = "shifts.mine", .argument = "next"},
     {.action = "pos.list_categories", .argument = "group"},
     {.action = "pos.list_products", .argument = "category"},
     {.action = "pos.product", .argument = "product"},
@@ -157,6 +163,8 @@ static const may_argument_row front_need_arguments[FRONT_NEED_ARGUMENTS] = {
     {.action = "money.night_costs", .argument = "night"},
     {.action = "money.night_tips", .argument = "night"},
     {.action = "posting.one_yes", .argument = "post"},
+    {.action = "money.month", .argument = "month"},
+    {.action = "money.month", .argument = "card"},
 };
 
 const char *const front_page_reads[FRONT_PAGE_READS] = {
@@ -165,6 +173,7 @@ const char *const front_page_reads[FRONT_PAGE_READS] = {
     "posting.planned_posts", "posting.one_post", "posting.one_yes",
     "money.night",           "money.night_bar",       "money.night_door",
     "money.night_costs",     "money.night_tips",
+    "money.month",
 };
 
 const front_page_argument front_page_arguments[FRONT_PAGE_ARGUMENTS] = {
@@ -173,6 +182,7 @@ const front_page_argument front_page_arguments[FRONT_PAGE_ARGUMENTS] = {
     {"calendar.night", "night"},
     {"shifts.mine", "night"},
     {"shifts.mine", "days"},
+    {"shifts.mine", "next"},
     {"pos.list_categories", "group"},
     {"pos.product", "product"},
     {"posting.one_post", "post"},
@@ -186,6 +196,8 @@ const front_page_argument front_page_arguments[FRONT_PAGE_ARGUMENTS] = {
     {"money.night_door", "night"},
     {"money.night_costs", "night"},
     {"money.night_tips", "night"},
+    {"money.month", "month"},
+    {"money.month", "card"},
 };
 
 static const char *const front_need_viewer[FRONT_NEED_VIEWER] = {

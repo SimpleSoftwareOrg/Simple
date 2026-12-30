@@ -5,15 +5,17 @@ no club: the caller gives the table of blocks, the one table of rights, the addr
 
 ## Use
 
-1. `pageblocks_bind(bound, part, documents, arena)` once for each block when the program starts. False: the block is not sound; it is a fault of the
-   program, and a page that has it all the same shows a line in its place. Binding is the package `bound`; `pageblocks.h` brings it along.
+1. `pageblocks_bind(bound, part, documents, arena)` for each block. The caller binds in its `plan`. With `binding.kept` the document,
+   its tree and `bound->doc`, the checked document, stay in that room as long as it lives; then a look copies the checked document and does not read it again
+   ([shelf](../screenfile/shelf/README.md)). Without it nothing bound is held between two looks. False: the block is not sound; the caller takes its next choice (the built-in
+   document), and a page that has the block all the same shows a line in its place. Binding is the package `bound`; `pageblocks.h` brings it along.
 2. `pageblocks_open`, `pageblocks_begin`, `pageblocks_step` until it no longer says `PAGEBLOCKS_MORE`, `pageblocks_drop` when nobody waits, as
    with `pagelook`. `lines` is as there too: begun anew for each look, and wiped by the caller. `PAGEBLOCKS_WAITS` is `PAGEBLOCKS_MORE` with nothing to do now: every
    source that is left has said `PAGEBLOCKS_LATER`. Serve somebody else and come back in some milliseconds.
 
 | Step | Does |
 |---|---|
-| plan | reads the address, calls `plan`, decides **every** right |
+| plan | reads the address, calls `plan`, decides **every** right. For an address that no row has, `plan` may give a row of its own in `plan->address` (a page that is only tried); without one there is no page |
 | one for each source that is open | asks `read` once, or takes the answer the last read gave to the same question; keeps the rows as JSON |
 | one for each block | writes the block into the page |
 | close | sends, or says from which block on it must be written shorter; then those blocks are written again |
@@ -82,20 +84,12 @@ no other list.
   looks that `needs->viewer` names, so `opened` is never called for it, also when a look that leaves a note is named by mistake. A class of columns is closed for it
   until its bit is in `rules->viewer_classes`, and a class that needs an area stays closed. Its sentences say "Not for this login: ..." and name no owner.
 
-## A document that depends on the person
+## A document that depends on the width
 
-A general list looks different on a phone and on a wide window, and without a column this person may not see. Such a block has no document when the
-program starts: the plan gives `part` instead of `bound`, and `document(context, ask, form, out)` writes it.
-
-- It is asked **once for each such block in a look**, in the first step, after the classes are decided and before the rights of its reads. The answer is
-  copied into the look and bound there, so one look never mixes two forms. When the page begins anew it is asked again.
-- `form` has the part, the key of the block, `classes_left_out` and `room`: the width of the column the block stands in, rounded down to 40, at
-  least 200 (`blockpage_room_column`). One column has at most 720 from 1,200 on and 840 below (`blockpage_room`); halves give each column half of at most 1,040 (520); thirds
-  give the left two thirds of at most 920 (600) and the right, narrow column one third (280). A block in a column below 600 is told that width and
-  chooses its narrow, phone form; the columns are decided before the forms are asked, so each block knows its column. The forms of a block file
-  (`narrow`) are chosen from the same column width. So a window a little wider does not change the page.
-- No answer, more than 4,096 bytes, a zero byte, a document that does not bind, or one that shows a column of a closed class: could not be read, and
-  nothing is asked. The document of `part` is not looked at; everything else in it is a table of the program and stays where it is.
+A document may have parts for a narrow window (`narrow` of a block file). The caller chooses the form when it binds, from the width of the column the
+block stands in: `blockpage_room_column` gives it, one column has at most 720 from 1,200 on and 840 below, halves have 520 each, thirds 600 and 280.
+A look has one room of `PAGEBLOCKS_ROOM_BYTES` (196,608) for all that is bound for it; `pageblocks_room` hands it to `plan`. A block that does not fit in it any
+more is a line in its place.
 
 ## Links to other pages
 
@@ -160,7 +154,8 @@ Days, times and sums are written by `face_words` with `rules->base_offset_s` and
 | What | Most |
 |---|---|
 | blocks, sources of a block, open sources | 12, 3, 12 |
-| document of a block | 4,096 bytes, 60 parts |
+| document of a block | 32,768 bytes, 160 parts |
+| all that is bound for one look | 196,608 bytes |
 | arguments of a source, their fixed text | 8, 511 bytes |
 | settings of a block, with those of the page | 8 |
 | links out | 8, 200 bytes each |
@@ -180,7 +175,7 @@ Twelve blocks of long lists need less than 400,000 bytes of the arena.
 | `pageblocks_rights_test` | denied reads, arguments, columns, joined blocks; the same bytes whatever is behind them |
 | `pageblocks_read_test` | `from`, `only`, `join`, recorded looks, slow answers, ids of buttons |
 | `pageblocks_send_test` | the first line, `holds`, `after`, unknown addresses, a page made shorter |
-| `pageblocks_form_test` | documents asked for by the look, with the general list of `lib/view/facelist`, its room in one column or a narrow column |
+| `pageblocks_room_test` | binding at each look, the day of the page, an address that is only tried |
 | `pageblocks_late_test` | a store that never rests, what the look writes itself, late answers filed by question and rights |
 | `pageblocks_link_test` | links to open and closed pages, cells that lead nowhere, the way to the first page |
 | `pageblocks_list_test` | the next rows of a first, a second and a joined list |

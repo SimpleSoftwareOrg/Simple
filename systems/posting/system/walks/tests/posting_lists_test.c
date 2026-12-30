@@ -38,16 +38,15 @@ static core_str_t lists_cell(const char *name) {
 }
 
 static bool lists_find(ctest_t *test, const posting_view_facts *facts, uint8_t list) {
-    static const rows_table *const tables[LISTS_COUNT] = {&posting_sheets_waiting_table, &posting_sheets_planned_table, &posting_sheets_not_sent_table};
     const posting_view_sheet_ask ask = {.facts = facts, .scratch = &lists_scratch, .rows = LISTS_ROWS, .list = list};
     posting_sheets_page page = {.place = lists_place, .capacity = sizeof lists_place};
     char open[WALK_HEX + 5] = "post:";
     walk_name_post(open + 5);
     CHECK(test, posting_view_collect_list(&ask, &page));
-    CHECK(test, rows_data_open(&lists_data, page.place, page.bytes, tables[list]));
+    CHECK(test, rows_data_open(&lists_data, page.place, page.bytes, &posting_sheets_list_table));
     lists_row = (rows_place){0};
     while (rows_data_next(&lists_data, &lists_row)) {
-        const core_str_t cell = lists_cell("open");
+        const core_str_t cell = lists_cell("to_post");
         if (cell.len == strlen(open) && memcmp(cell.ptr, open, cell.len) == 0) return true;
     }
     return false;
@@ -132,6 +131,17 @@ static void lists_check_cell(ctest_t *test, const char *name, const char *words)
     CHECK_EQ_STR(test, lists_words, words);
 }
 
+static void lists_check_step(ctest_t *test, const posting_view_facts *facts, const char *words) {
+    char hex[WALK_HEX];
+    const posting_view_sheet_ask ask = {.facts = facts, .scratch = &lists_scratch, .item = {hex, sizeof hex - 1u}, .rows = 1u};
+    posting_sheets_page page = {.place = lists_place, .capacity = sizeof lists_place};
+    walk_name_post(hex);
+    CHECK(test, posting_view_collect_post(&ask, &page));
+    lists_row = (rows_place){0};
+    CHECK(test, rows_data_open(&lists_data, page.place, page.bytes, &posting_sheets_whole_table) && rows_data_next(&lists_data, &lists_row));
+    lists_check_cell(test, "step", words);
+}
+
 static void t_lists_a_person_says_it_is_not_online(ctest_t *test) {
     posting_view_facts facts;
     CHECK(test, lists_play(test, "x", "1"));
@@ -139,10 +149,11 @@ static void t_lists_a_person_says_it_is_not_online(ctest_t *test) {
     CHECK(test, !lists_find(test, &facts, POSTING_VIEW_LIST_WAITING) && !lists_find(test, &facts, POSTING_VIEW_LIST_PLANNED));
     CHECK(test, lists_find(test, &facts, POSTING_VIEW_LIST_NOT_SENT));
     lists_check_cell(test, "state", "not_sent");
-    lists_check_cell(test, "state_words", "Not sent");
-    lists_check_cell(test, "needs", "A person reported that it was not posted");
-    lists_check_cell(test, "step", "Look at it with show, then withdraw it, call edit, approve it and schedule it again; or only withdraw it");
+    lists_check_cell(test, "said", "A person reported that it was not posted");
+    lists_check_step(test, &facts, "send_again");
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}") && approval_kit_says("waiting: 1\n"));
+    CHECK(test, walk_post_tool(test, POSTING_TOOL_SHOW, "") &&
+                    approval_kit_says("ithdraw it, call edit, approve it and schedule it again; or only withdraw it"));
 }
 
 static void t_lists_a_planned_correction_is_refused(ctest_t *test) {
@@ -151,9 +162,10 @@ static void t_lists_a_planned_correction_is_refused(ctest_t *test) {
     facts = lists_facts();
     CHECK(test, lists_find(test, &facts, POSTING_VIEW_LIST_NOT_SENT));
     lists_check_cell(test, "state", "not_sent");
-    lists_check_cell(test, "needs", "The channel refused to change it: the old text is still online, unless the message is gone");
-    lists_check_cell(test, "step", "Correct the text there by hand, then call resolve with outcome \"online\"; or call withdraw to take it down,"
-                                   " then edit, approve and schedule it: it goes out as a new post");
+    lists_check_cell(test, "said", "The channel refused to change it: the old text is still online, unless the message is gone");
+    lists_check_step(test, &facts, "send_again_online");
+    CHECK(test, walk_post_tool(test, POSTING_TOOL_SHOW, "") && approval_kit_says("orrect the text there by hand, then call resolve with outcome "));
+    CHECK(test, approval_kit_says("; or call withdraw to take it down, then edit, approve and schedule it: it goes out as a new post"));
 }
 
 static void t_lists_after_a_post_of_an_event_0(ctest_t *test) { lists_after(test, "", 0u); }

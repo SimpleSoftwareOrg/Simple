@@ -36,6 +36,8 @@ static const char ARTICLE_WAITS[] = "On its way. Look at the article.";
 static const char ARTICLE_UNKNOWN[] = "Not known whether it was done. Look at the article.";
 static const char NOTICE_WAITS[] = "On its way. Look at the notice.";
 static const char NOTICE_UNKNOWN[] = "Not known whether it was done. Look at the notice.";
+static const char MONEY_WAITS[] = "On its way. Look at the page of the night.";
+static const char MONEY_UNKNOWN[] = "Not known whether it was saved. Look at the page of the night.";
 
 static const char READ_RELOAD[] = "Not marked as read. Load the page again.";
 static const char READ_LATER[] = "Not marked as read: the articles are not available now. Try again later.";
@@ -323,6 +325,13 @@ static const press_words_action ACTIONS[] = {
      .waits = POST_WAITS, .unknown = POST_UNKNOWN},
     {.family = FRONT_PRESS_NOTIFICATIONS, .action = FRONT_PRESS_NOTIFICATIONS_DONE, .done = "Marked as dealt with.",
      .refused = "Not marked. Look at the notice to see why.", .waits = NOTICE_WAITS, .unknown = NOTICE_UNKNOWN},
+    {.family = FRONT_PRESS_MONEY, .action = FRONT_PRESS_MONEY_SET_INCOME, .done = "The income is saved.",
+     .refused = "The income was not saved. Look at the night and enter it again.", .waits = MONEY_WAITS, .unknown = MONEY_UNKNOWN},
+    {.family = FRONT_PRESS_MONEY, .action = FRONT_PRESS_MONEY_SET_COST, .done = "The cost is saved.",
+     .refused = "The cost was not saved. Look at the night and enter it again.", .waits = MONEY_WAITS, .unknown = MONEY_UNKNOWN},
+    {.family = FRONT_PRESS_SCREENS, .action = FRONT_PRESS_SCREENS_KEEP, .done = "It is kept. Everybody sees it now.",
+     .refused = "The try was not kept. Load the page again.", .waits = "On its way. Load the page again.",
+     .unknown = "Not known whether it was kept. Load the page again."},
 };
 
 static const press_words_action ANY_ACTION = {.done = "It was carried out.", .refused = "It was refused. Load the page again.",

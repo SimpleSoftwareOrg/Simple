@@ -9,7 +9,7 @@ enum { LABEL_DIGITS = 12, BOUNDARY_NUMBERS = ROOTAPP_NUMBERS };
 
 static const char LABEL_START[] = "app-";
 static const char ORDER_FILE[] = "order";
-static const uint32_t boundary[BOUNDARY_NUMBERS] = {ROOTAPP_CONTRACT, ROOTAPP_SHAPE, ROOTAPP_TEXT};
+static const uint32_t boundary[BOUNDARY_NUMBERS] = {ROOTAPP_CONTRACT, ROOTAPP_TEXT_0, ROOTAPP_TEXT_1, ROOTAPP_TEXT_2, ROOTAPP_TEXT_3, ROOTAPP_SHAPE};
 
 _Static_assert((int)ROOTORDER_DIGEST_BYTES == (int)PDL_DIGEST_BYTES, "an order names a digest of the loader");
 _Static_assert(sizeof LABEL_START + LABEL_DIGITS == ROOTLOAD_LABEL_BYTES, "the label holds the start of the digest");

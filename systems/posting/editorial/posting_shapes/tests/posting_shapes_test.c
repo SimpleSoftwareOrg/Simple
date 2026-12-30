@@ -1,73 +1,50 @@
 #include "ctest/ctest.h"
+#include "systems/posting/editorial/posting_columns/posting_columns.h"
 #include "systems/posting/editorial/posting_shapes/posting_shapes.h"
-
-static bool has_column(const rows_table *table, uint32_t shape, const char *name) {
-    return rows_table_column(table, shape, core_str_from_cstr(name)) != NULL;
-}
-
-static void every_table_is_sound(ctest_t *test) {
-    CHECK(test, rows_table_sound(&posting_sheets_waiting_table));
-    CHECK(test, rows_table_sound(&posting_sheets_planned_table));
-    CHECK(test, rows_table_sound(&posting_sheets_not_sent_table));
-    CHECK(test, rows_table_sound(&posting_sheets_post_table));
-}
-
-static void the_rows_keep_their_numbers(ctest_t *test) {
-    CHECK(test, has_column(&posting_sheets_waiting_table, 1u, "needs"));
-    CHECK(test, has_column(&posting_sheets_post_table, 2u, "prices"));
-    CHECK(test, has_column(&posting_sheets_post_table, 4u, "since"));
-    CHECK(test, has_column(&posting_sheets_planned_table, 7u, "leaves"));
-    CHECK(test, has_column(&posting_sheets_not_sent_table, 8u, "step"));
-    CHECK(test, has_column(&posting_sheets_post_table, 9u, "words"));
-    CHECK(test, has_column(&posting_sheets_post_table, 10u, "at"));
-}
 
 static const rows_field *column_of(const rows_table *table, uint32_t shape, const char *name) {
     return rows_table_column(table, shape, core_str_from_cstr(name));
 }
 
-typedef struct posting_shapes_cell {
-    const char *name;
-    uint8_t key;
-    uint8_t kind;
-    uint8_t whole;
-    uint8_t reserved[5];
-} posting_shapes_cell;
-
-static void the_approval_row_has_its_cells(ctest_t *test) {
-    static const posting_shapes_cell cells[] = {
-        {"id", POSTING_SHEETS_APPROVAL_KEY_ID, ROWS_COLUMN_IDENTITY, 0u, {0}},
-        {"yes", POSTING_SHEETS_APPROVAL_KEY_YES, ROWS_COLUMN_STATE, 0u, {0}},
-        {"person", POSTING_SHEETS_APPROVAL_KEY_PERSON, ROWS_COLUMN_IDENTITY, 0u, {0}},
-        {"at", POSTING_SHEETS_APPROVAL_KEY_AT, ROWS_COLUMN_MOMENT, 0u, {0}},
-        {"why", POSTING_SHEETS_APPROVAL_KEY_WHY, ROWS_COLUMN_WORDS, 1u, {0}}
-    };
-    uint32_t index;
-    const rows_list *list;
-    for (index = 0u; index < sizeof cells / sizeof cells[0]; index++) {
-        const rows_field *field = column_of(&posting_sheets_post_table, 18u, cells[index].name);
-        CHECK(test, field != NULL);
-        if (field == NULL) continue;
-        CHECK_EQ_U64(test, field->key, cells[index].key);
-        CHECK_EQ_U64(test, field->kind, cells[index].kind);
-        CHECK_EQ_U64(test, field->whole, cells[index].whole);
-    }
-    list = rows_table_list(&posting_sheets_post_table, 2u, core_str_from_cstr("approval"));
-    CHECK(test, POSTING_SHEETS_SHAPE_APPROVAL == 18u);
-    CHECK(test, list != NULL);
-    CHECK(test, !has_column(&posting_sheets_waiting_table, 18u, "yes"));
-    CHECK(test, !has_column(&posting_sheets_planned_table, 18u, "yes"));
-    CHECK(test, !has_column(&posting_sheets_not_sent_table, 18u, "yes"));
+static void every_column_is_a_fact(ctest_t *test) {
+    CHECK(test, rows_table_sound(&posting_sheets_list_table));
+    CHECK(test, rows_table_sound(&posting_sheets_whole_table));
+    CHECK(test, rows_table_facts(&posting_sheets_list_table));
+    CHECK(test, rows_table_facts(&posting_sheets_whole_table));
 }
 
-static void a_row_of_another_page_is_unknown(ctest_t *test) {
-    CHECK(test, !has_column(&posting_sheets_planned_table, 1u, "needs"));
-    CHECK(test, !has_column(&posting_sheets_waiting_table, 2u, "prices"));
-    CHECK(test, !has_column(&posting_sheets_post_table, 7u, "leaves"));
+static void every_state_of_a_post_is_named(ctest_t *test) {
+    const rows_field *post = column_of(&posting_sheets_list_table, POSTING_SHEETS_SHAPE_POST, "state");
+    const rows_field *place = column_of(&posting_sheets_whole_table, POSTING_SHEETS_SHAPE_PLACE, "state");
+    core_str_t left = core_str_from_cstr(post == NULL ? "" : post->states);
+    core_str_t word = {0};
+    uint32_t count = 0u;
+    CHECK(test, post != NULL && place != NULL);
+    while (rows_state_next(&left, &word)) count += 1u;
+    CHECK_EQ_U64(test, count, POSTING_COLUMNS_STATE_COUNT);
+    for (uint8_t state = 1u; post != NULL && place != NULL && state <= POSTING_COLUMNS_STATE_COUNT; state++) {
+        CHECK(test, rows_state_known(post, core_str_from_cstr(posting_columns_state_word(state))));
+        CHECK(test, rows_state_known(place, core_str_from_cstr(posting_columns_state_word(state))));
+    }
+}
+
+static void a_list_has_no_text_and_no_step(ctest_t *test) {
+    static const char *const names[] = {"text", "step", "call_name", "says", "button", "starts_at"};
+    for (uint32_t index = 0u; index < sizeof names / sizeof names[0]; index++) {
+        CHECK(test, column_of(&posting_sheets_whole_table, POSTING_SHEETS_SHAPE_POST, names[index]) != NULL);
+        CHECK(test, column_of(&posting_sheets_list_table, POSTING_SHEETS_SHAPE_POST, names[index]) == NULL);
+    }
+    CHECK(test, column_of(&posting_sheets_list_table, POSTING_SHEETS_SHAPE_LOOK, "what") != NULL);
+    CHECK(test, column_of(&posting_sheets_list_table, POSTING_SHEETS_SHAPE_NOTE, "text") == NULL);
+}
+
+static void a_yes_is_not_part_of_a_post(ctest_t *test) {
+    CHECK(test, column_of(&posting_sheets_whole_table, POSTING_SHEETS_SHAPE_APPROVAL, "yes") == NULL);
+    CHECK(test, rows_table_list(&posting_sheets_whole_table, POSTING_SHEETS_SHAPE_POST, core_str_from_cstr("approval")) == NULL);
 }
 
 CTEST_SUITE("posting_shapes",
-            {"every_table_is_sound", every_table_is_sound},
-            {"the_rows_keep_their_numbers", the_rows_keep_their_numbers},
-            {"the_approval_row_has_its_cells", the_approval_row_has_its_cells},
-            {"a_row_of_another_page_is_unknown", a_row_of_another_page_is_unknown})
+            {"every_column_is_a_fact", every_column_is_a_fact},
+            {"every_state_of_a_post_is_named", every_state_of_a_post_is_named},
+            {"a_list_has_no_text_and_no_step", a_list_has_no_text_and_no_step},
+            {"a_yes_is_not_part_of_a_post", a_yes_is_not_part_of_a_post})

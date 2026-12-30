@@ -97,6 +97,52 @@ static void t_a_night_to_come_waits_with_its_deposit(ctest_t *test) {
     CHECK_EQ_I64(test, month->night_cents, 900);
 }
 
+static void t_a_cost_of_a_later_day_is_said_apart(ctest_t *test) {
+    const costs_month *month;
+    uint32_t line;
+    uint32_t desk;
+    kit_month_reset();
+    (void)kit_vat(0, 0, MONEY_COSTS_INCOME_ALL);
+    line = kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_COST);
+    desk = kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_INVESTMENT);
+    kit_night_income(KIT_JANUARY + 2, 1, 5000);
+    (void)kit_entry((kit_said){line, KIT_JANUARY + 2, 0, 0, MONEY_COSTS_ENTRY_REAL, 1000});
+    (void)kit_entry((kit_said){line, KIT_JANUARY + 27, 0, 0, MONEY_COSTS_ENTRY_REAL, 30000});
+    (void)kit_bill((kit_said){line, KIT_JANUARY + 28, 0, 0, 0, 700});
+    (void)kit_entry((kit_said){desk, KIT_JANUARY + 27, 0, 0, MONEY_COSTS_ENTRY_REAL, 90000});
+    (void)kit_entry((kit_said){line, KIT_FEBRUARY, 0, 0, MONEY_COSTS_ENTRY_REAL, 11});
+    month = kit_month(KIT_JANUARY, KIT_JANUARY + 9);
+    CHECK_EQ_I64(test, month->left_cents, 4000);
+    CHECK_EQ_I64(test, month->night_cents, 1000);
+    CHECK_EQ_I64(test, month->ahead_cents, 30700);
+    CHECK_EQ_I64(test, month->ahead_below_cents, 90000);
+    CHECK_EQ_U64(test, month->n_below, 0);
+    month = kit_month(KIT_JANUARY, KIT_JANUARY + 27);
+    CHECK_EQ_I64(test, month->night_cents, 31000);
+    CHECK_EQ_I64(test, month->ahead_cents, 700);
+    CHECK_EQ_I64(test, month->ahead_below_cents, 0);
+    CHECK_EQ_I64(test, kit_month(KIT_JANUARY, KIT_FEBRUARY)->ahead_cents, 0);
+}
+
+static void t_only_what_was_entered_for_a_night_to_come_is_said(ctest_t *test) {
+    const costs_month *month;
+    uint32_t crew;
+    kit_month_reset();
+    crew = kit_line(MONEY_COSTS_PER_PERSON_NIGHT, MONEY_COSTS_IS_COST);
+    (void)kit_rate(crew, 400, 0);
+    (void)kit_position(crew, KIT_BAR);
+    (void)kit_rate(kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_COST), 5000, 0);
+    kit_event(1, LATER, 1);
+    kit_shift(1, KIT_BAR, 1, 0);
+    kit_shift(1, KIT_BAR, 2, 0);
+    CHECK_EQ_I64(test, kit_month(KIT_JANUARY, LATER)->ahead_cents, 0);
+    (void)kit_entry((kit_said){crew, LATER, 0, 0, MONEY_COSTS_ENTRY_REAL, 650});
+    month = kit_month(KIT_JANUARY, LATER);
+    CHECK_EQ_U64(test, month->n_to_come, 1);
+    CHECK_EQ_I64(test, month->ahead_cents, 650);
+    CHECK_EQ_I64(test, month->night_cents, 0);
+}
+
 static void t_a_month_not_begun_has_no_result(ctest_t *test) {
     const costs_month *month;
     picture_month();
@@ -259,9 +305,26 @@ static void t_no_line_leaves_income_and_nights(ctest_t *test) {
     CHECK(test, !month->estimated == !month->goods.known);
 }
 
+static void t_nights_known_by_totals_have_no_tips(ctest_t *test) {
+    kit_month_reset();
+    (void)kit_vat(0, 0, MONEY_COSTS_INCOME_ALL);
+    kit_night_income(KIT_JANUARY + 1, 1, 8000);
+    kit_night_income(KIT_JANUARY + 2, 2, 9000);
+    for (uint32_t index = 0; index < 2; index++) kit_sales_state.nights[index].source = MONEY_SOURCE_RECEIPTS;
+    kit_sales_state.nights[0].tip_cents = 700;
+    CHECK_EQ_U64(test, kit_month(KIT_JANUARY, KIT_MARCH)->n_tips_unknown, 0);
+    kit_sales_state.nights[1].source = MONEY_SOURCE_TOTALS;
+    const costs_month *month = kit_month(KIT_JANUARY, KIT_MARCH);
+    CHECK_EQ_U64(test, month->n_tips_unknown, 1);
+    CHECK_EQ_U64(test, month->n_with_income, 2);
+    CHECK_EQ_I64(test, month->tip_cents, 700);
+}
+
 CTEST_SUITE("costs_month",
             {"the_month_of_the_picture", t_the_month_of_the_picture},
             {"a_night_to_come_waits_with_its_deposit", t_a_night_to_come_waits_with_its_deposit},
+            {"a_cost_of_a_later_day_is_said_apart", t_a_cost_of_a_later_day_is_said_apart},
+            {"only_what_was_entered_for_a_night_to_come_is_said", t_only_what_was_entered_for_a_night_to_come_is_said},
             {"a_month_not_begun_has_no_result", t_a_month_not_begun_has_no_result},
             {"a_deposit_follows_its_moved_event_to_the_next_month",
              t_a_deposit_follows_its_moved_event_to_the_next_month},
@@ -273,4 +336,5 @@ CTEST_SUITE("costs_month",
             {"a_past_night_without_sales_counts_its_costs", t_a_past_night_without_sales_counts_its_costs},
             {"a_night_without_vat_leaves_the_gross_only", t_a_night_without_vat_leaves_the_gross_only},
             {"goods_not_known_leave_the_figure_without_them", t_goods_not_known_leave_the_figure_without_them},
-            {"no_line_leaves_income_and_nights", t_no_line_leaves_income_and_nights})
+            {"no_line_leaves_income_and_nights", t_no_line_leaves_income_and_nights},
+            {"nights_known_by_totals_have_no_tips", t_nights_known_by_totals_have_no_tips})

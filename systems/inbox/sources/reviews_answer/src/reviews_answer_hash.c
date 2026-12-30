@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/inbox/sources/reviews_answer/reviews_answer.h"
 
@@ -19,9 +20,9 @@ static void reviews_answer_put_nine_digits(core_buf_t *buf, uint32_t nanos) {
     static const char digit_chars[10] = "0123456789";
     char digits[9];
     uint32_t value = nanos;
-    for (size_t step = 9; step > 0; step--) {
-        digits[step - 1] = digit_chars[value % 10U];
-        value /= 10U;
+    for (size_t step = sizeof digits; step > 0; step--) {
+        digits[step - 1] = digit_chars[value % CORE_DECIMAL_BASE];
+        value /= CORE_DECIMAL_BASE;
     }
     core_buf_put(buf, digits, sizeof digits);
 }

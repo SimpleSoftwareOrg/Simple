@@ -40,4 +40,7 @@ static const root_config file_config = {
     .local_access = true,
 };
 
-const rootapp_export simple_application = {.contract = ROOTAPP_CONTRACT, .shape = ROOTAPP_SHAPE, .text = ROOTAPP_TEXT, .config = &file_config};
+const rootapp_export simple_application = {.contract = ROOTAPP_CONTRACT,
+                                            .text = {ROOTAPP_TEXT_0, ROOTAPP_TEXT_1, ROOTAPP_TEXT_2, ROOTAPP_TEXT_3},
+                                            .shape = ROOTAPP_SHAPE,
+                                            .config = &file_config};
