@@ -26,7 +26,7 @@ for item in "$@"; do
   if [ -n "$item_tries" ]; then
     want_tries="$item_tries"
   elif [ "$kind" = long ]; then
-    want_tries="${FUZZ_LONG_RUNS:-2000}"
+    want_tries=2000
   else
     want_tries="${FUZZ_RUNS:-15000}"
   fi

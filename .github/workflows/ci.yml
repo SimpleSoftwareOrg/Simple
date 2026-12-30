@@ -35,7 +35,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
   FUZZ_RUNS: 15000
-  FUZZ_LONG_RUNS: 2000 # fuzz-plan passes @$FUZZ_LONG_RUNS+long explicitly, so in-image.sh stays untouched
+  FUZZ_LONG_RUNS: 2000 # single place for long tries in ci.yml (fuzz-plan passes @$FUZZ_LONG_RUNS+long; fuzz writes it in # mix header)
   # A git download that is silent for 30 s ends and is tried again (actions/checkout three times, setup.sh too). Without this a hosted machine
   # now and then waited 5 to 8 minutes in it (29 December 2026: 5 of 1,229 jobs), and with it the whole merge group.
   GIT_HTTP_LOW_SPEED_LIMIT: 1000
