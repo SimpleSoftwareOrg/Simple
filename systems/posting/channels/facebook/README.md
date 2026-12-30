@@ -102,9 +102,9 @@ Not on the list on purpose: `1` and `2` (a fault at Facebook, the call may have 
   `CHANNELS_REFUSE_OVER_LIMIT`) and `EDIT`, plus `EDITORIAL_ROUTE_ID_PAGE` (`2`) and `remote_id` fallback.
 - `EDIT` and `DELETE` are refused with `CHANNELS_REFUSE_BAD_ROUTE` when the content is not known or `message_moved` is set: the message
   stands on another page than the route names.
-- On `SEND` answers, `facebook_on_outcall_answered` derives `is_photo` from `"posting.content"`
-  (`image_count == 1`) when `entry->is_photo` is `0`, so photo answers parse `post_id` instead of expecting a
-  text-post `id`. (Adding an `outcall.request` fold is avoided to keep `posting_system` at `need->refs = 251`.)
+- The answer to a `SEND` is read by its own shape, never by the pictures the post has when it comes: a person may have written another text
+  while the call was out. An `id` of digits only is a photo, and then `post_id` must be there too; an `id` `<page>_<post>` is the post.
+  `facebook_book_entry.is_photo` is kept for the stored format and not used.
 - On `REFUSED` with a non-empty error message, `facebook_on_outcall_answered` emits `channels.refusal_text` (sanitized
   via `channels_sanitize_refusal`, up to 128 bytes) directly before `outcall.result`.
 

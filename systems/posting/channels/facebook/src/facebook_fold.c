@@ -211,7 +211,6 @@ static void fill_parse_input(const ev_view *view, const facebook_book_entry *ent
     input->http_status = event->status;
     input->driver_outcome = event->outcome;
     input->exchanged = event->exchanged;
-    input->is_photo = entry->is_photo != 0;
     input->prefix_bytes = entry->prefix_bytes;
     memcpy(input->prefix, entry->prefix, sizeof input->prefix);
     input->body = answer_body_of(view, event);
@@ -234,13 +233,6 @@ static void emit_fb_refusal(ev_out *evout, const facebook_book_entry *entry, fac
     if (tail == NULL) return;
     memcpy(tail, scratch->safe_refusal, safe_len);
     ev_commit(evout);
-}
-
-static void fill_send_photo_fallback(const ev_view *evview, const facebook_book_entry *entry,
-                                     facebook_scratch *scratch, facebook_parse_input *input) {
-    if (entry->operation != CHANNELS_OP_SEND || input->is_photo) return;
-    if (!posting_content_lookup(facebook_read_content(evview), entry->pub_id, &scratch->view_room)) return;
-    input->is_photo = scratch->view_room.image_count == 1u;
 }
 
 static void fill_check_expect(const ev_view *evview, const facebook_book_entry *entry, facebook_scratch *scratch,
@@ -278,7 +270,6 @@ void facebook_on_outcall_answered(const ev_view *evview, const ev_head *head, co
     entry = find_const_entry(book, event->go_seq);
     if (entry == NULL || entry->answered != 0) return;
     fill_parse_input(evview, entry, event, &input);
-    fill_send_photo_fallback(evview, entry, scratch, &input);
     fill_check_expect(evview, entry, scratch, &input);
     fill_asked_page(evview, entry, scratch, &input);
     facebook_parse_answer(&input, &scratch->parse, &scratch->parsed);

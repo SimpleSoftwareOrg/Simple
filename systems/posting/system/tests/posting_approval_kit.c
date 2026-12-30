@@ -11,7 +11,7 @@
 #include "systems/posting/system/tests/posting_kit_checks.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 
-enum { APPROVAL_KIT_ROOM = 16384, APPROVAL_KIT_CHANNELS = 5, APPROVAL_KIT_REPLY = 8192 };
+enum { APPROVAL_KIT_ROOM = 16384, APPROVAL_KIT_CHANNELS = 5, APPROVAL_KIT_REPLY = 8192, APPROVAL_KIT_ROUNDS = 2 };
 
 typedef struct approval_kit_place {
     const char *value;
@@ -23,6 +23,7 @@ typedef struct approval_kit_place {
 
 const char APPROVAL_KIT_BASE[] = "https://www.example.test/events/";
 const char APPROVAL_KIT_OTHER_BASE[] = "https://www.example.test/shows/";
+static const char APPROVAL_KIT_QUOTA[] = "{\"data\":[{\"quota_usage\":0,\"config\":{\"quota_total\":100}}]}";
 
 static const approval_kit_place approval_kit_places[APPROVAL_KIT_CHANNELS] = {
     {.value = "-1009998887776", .other = "-1005556667778", .kind = EDITORIAL_ROUTE_ID_CHAT, .outcome_class = 2},
@@ -189,8 +190,12 @@ static void approval_kit_seed(ctest_t *test, uint8_t pictures) {
                  EVSTEP_DONE, __LINE__);
 }
 
+static uint16_t approval_kit_flags(uint8_t service, uint16_t flags) {
+    return service == CHANNELS_SERVICE_PHOTO_NET ? posting_kit_u16((uint32_t)flags | EDITORIAL_CHAN_TWO_STEP) : flags;
+}
+
 void approval_kit_open(ctest_t *test, uint8_t channel, uint16_t flags) {
-    e2e_chan_spec chan = {.channel = channel, .mode = 1, .service = channel, .flags = flags, .image_max = 4};
+    e2e_chan_spec chan = {.channel = channel, .mode = 1, .service = channel, .flags = approval_kit_flags(channel, flags), .image_max = 4};
     editorial_rule_zone_set zone = {.std_offset_s = 7200, .dst_offset_s = 7200};
     chan.outcome_class = approval_kit_places[channel - 1u].outcome_class;
     approval_kit_channel = channel;
@@ -262,6 +267,32 @@ uint32_t approval_kit_count(uint16_t kind) {
 uint32_t approval_kit_calls(void) {
     uint32_t calls = e2e_area_count_either(&approval_kit_system, CHANNELS_OUTCALL_REQUEST, CHANNELS_OUTCALL_REQUEST_HEADERS);
     return calls - e2e_count_token_calls(&approval_kit_system);
+}
+
+static uint32_t approval_kit_quota_reads(void) {
+    return e2e_area_count_request_text(&approval_kit_system, "content_publishing_limit");
+}
+
+static void approval_kit_quota_is_free(ctest_t *test) {
+    const uint32_t wanted = approval_kit_channel == CHANNELS_SERVICE_PHOTO_NET ? 1u : 0u;
+    posting_kit_u64(test, approval_kit_quota_reads(), wanted, __LINE__);
+    if (approval_kit_quota_reads() == 0u) return;
+    approval_kit_answer(test, APPROVAL_KIT_QUOTA);
+    for (uint32_t round = 0; round < APPROVAL_KIT_ROUNDS; round++) approval_kit_run_to_call(test);
+}
+
+static void approval_kit_sends_are(ctest_t *test, uint32_t wanted) {
+    approval_kit_quota_is_free(test);
+    posting_kit_u64(test, approval_kit_calls() - approval_kit_quota_reads(), wanted, __LINE__);
+}
+
+void approval_kit_no_send_leaves(ctest_t *test) {
+    posting_kit_u64(test, approval_kit_calls() - approval_kit_quota_reads(), 0u, __LINE__);
+    approval_kit_sends_are(test, 0u);
+}
+
+void approval_kit_one_send_leaves(ctest_t *test) {
+    approval_kit_sends_are(test, 1u);
 }
 
 static bool approval_kit_latest_go(outcall_go *out) {

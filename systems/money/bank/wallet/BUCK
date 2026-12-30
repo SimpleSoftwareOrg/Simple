@@ -77,6 +77,18 @@ c_test(
 )
 
 c_test(
+    name = "wallet_limits_test",
+    srcs = ["tests/wallet_limits_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "wallet_order_test",
+    srcs = ["tests/wallet_order_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
     name = "wallet_id_test",
     srcs = ["tests/wallet_id_test.c"],
     deps = [":wallet", "//lib/view/argcode:argcode"],

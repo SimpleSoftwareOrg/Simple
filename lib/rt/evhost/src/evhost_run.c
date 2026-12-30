@@ -5,10 +5,13 @@
 
 #include "lib/rt/evhost/src/evhost_internal.h"
 
-static evhost_rc link_state(evhost *host, uint16_t system, evlink_delivery *delivery, bool *ready) {
-    evlink_rc result = evlink_peek(&host->links, system, delivery);
-    *ready = result == EVLINK_OK;
-    if (result == EVLINK_OK || result == EVLINK_END) return EVHOST_OK;
+typedef enum { LINK_EMPTY = 0, LINK_READY, LINK_LATER } link_answer;
+
+static evhost_rc link_state(evhost *host, uint16_t system, evlink_delivery *delivery, link_answer *answer) {
+    evlink_rc result = evlink_peek_within(&host->links, system, &host->search, delivery);
+    *answer = result == EVLINK_OK ? LINK_READY : LINK_EMPTY;
+    if (result == EVLINK_LATER) *answer = LINK_LATER;
+    if (result == EVLINK_OK || result == EVLINK_END || result == EVLINK_LATER) return EVHOST_OK;
     return result == EVLINK_CORRUPT ? EVHOST_CORRUPT : EVHOST_IO;
 }
 
@@ -78,23 +81,31 @@ static bool inbox_ready(const evhost_group *group, uint16_t system) {
     return evinbox_count(&host->inboxes[system]) > 0 || evhost_wait_ready(host, system, group->late);
 }
 
-static evhost_rc take_turn(evhost_group *group, uint16_t system, bool *took) {
+static evhost_rc take_ready(evhost_group *group, uint16_t system, const evlink_delivery *routed, bool *took) {
     evhost *host = group->host;
-    evlink_delivery delivery;
-    bool link_ready = false;
+    bool link_ready = routed != NULL;
     bool inbox_now;
     bool from_inbox;
-    evhost_rc result = link_state(host, system, &delivery, &link_ready);
-    *took = false;
-    if (result != EVHOST_OK) return result;
     if (!evinbox_sound(&host->inboxes[system])) return EVHOST_DAMAGED;
     inbox_now = inbox_ready(group, system);
     if (!link_ready && !inbox_now) return EVHOST_OK;
     from_inbox = inbox_now && queue_first(host, system, link_ready);
-    group->full = !evhost_group_fits(group, system, from_inbox ? queue_kind(host, system) : delivery.kind, !from_inbox);
+    group->full = !evhost_group_fits(group, system, from_inbox ? queue_kind(host, system) : routed->kind, !from_inbox);
     if (group->full) return EVHOST_OK;
     *took = true;
-    return from_inbox ? queue_step(group, system) : link_step(group, system, &delivery);
+    return from_inbox ? queue_step(group, system) : link_step(group, system, routed);
+}
+
+static evhost_rc take_turn(evhost_group *group, uint16_t system, bool *took) {
+    evlink_delivery delivery;
+    link_answer answer = LINK_EMPTY;
+    evhost_rc result = link_state(group->host, system, &delivery, &answer);
+    *took = false;
+    if (result != EVHOST_OK) return result;
+    if (answer != LINK_LATER) return take_ready(group, system, answer == LINK_READY ? &delivery : NULL, took);
+    group->full = true;
+    group->host->searching = true;
+    return EVHOST_OK;
 }
 
 static bool group_open(const evhost_group *group, uint16_t idle, uint16_t count) {
@@ -127,14 +138,22 @@ static evhost_rc fill_group(evhost_group *group) {
 
 static evhost_rc any_ready(evhost *host, bool *ready) {
     uint16_t count = evplan_system_count(&host->plan);
-    *ready = false;
     for (uint16_t system = 0; system < count && !*ready; system++) {
-        evlink_delivery delivery;
-        bool link_ready = false;
-        evhost_rc result = link_state(host, system, &delivery, &link_ready);
-        if (result != EVHOST_OK) return result;
         if (!evinbox_sound(&host->inboxes[system])) return EVHOST_DAMAGED;
-        *ready = link_ready || evinbox_count(&host->inboxes[system]) > 0 || evhost_wait_ready(host, system, false);
+        *ready = evinbox_count(&host->inboxes[system]) > 0 || evhost_wait_ready(host, system, false);
+    }
+    return EVHOST_OK;
+}
+
+static evhost_rc search_links(evhost *host, bool *ready, bool *later) {
+    uint16_t count = evplan_system_count(&host->plan);
+    for (uint16_t system = 0; system < count; system++) {
+        evlink_delivery delivery;
+        link_answer answer = LINK_EMPTY;
+        evhost_rc result = link_state(host, system, &delivery, &answer);
+        if (result != EVHOST_OK) return result;
+        *ready = *ready || answer == LINK_READY;
+        *later = *later || answer == LINK_LATER;
     }
     return EVHOST_OK;
 }
@@ -171,33 +190,53 @@ static evhost_rc run_group(evhost *host, evhost_ran *ran) {
     return result;
 }
 
-static evhost_rc find_ready(evhost *host, bool *ready) {
+static evhost_rc find_ready(evhost *host, bool *ready, bool *later) {
     evhost_rc result = evhost_read_space(host);
+    if (result == EVHOST_OK) result = search_links(host, ready, later);
     if (result == EVHOST_OK) result = any_ready(host, ready);
     if (result != EVHOST_OK) return result;
+    host->searching = *later;
+    if (*later) return EVHOST_OK;
     if (host->config.wait_kind_count > 0 && evhost_waits_due(host)) *ready = true;
     return EVHOST_OK;
 }
 
-evhost_rc evhost_run(evhost *host, evhost_ran *ran) {
-    bool ready = false;
-    evhost_rc result;
-    if (ran != NULL) memset(ran, 0, sizeof *ran);
+static void allow_search(evhost *host, uint64_t cost, uint64_t times) {
+    uint64_t left = cost > UINT64_MAX / times ? UINT64_MAX : cost * times;
+    host->search = (evlink_allowance){.left = left, .record_cost = EVHOST_FOLD_RECORD_COST, .byte_cost = EVHOST_FOLD_BYTE_COST};
+}
+
+static evhost_rc may_run(const evhost *host) {
     if (host == NULL) return EVHOST_ARG;
     if (!host->open) return EVHOST_NOT_OPEN;
-    if (host->delivering || host->starting) return EVHOST_ARG;
-    result = find_ready(host, &ready);
+    return host->delivering || host->starting ? EVHOST_ARG : EVHOST_OK;
+}
+
+evhost_rc evhost_run_within(evhost *host, evhost_ran *ran, uint64_t search_cost) {
+    bool ready = false;
+    bool later = false;
+    evhost_rc result = may_run(host);
+    if (ran != NULL) memset(ran, 0, sizeof *ran);
+    if (result != EVHOST_OK) return result;
+    allow_search(host, search_cost, 1);
+    result = find_ready(host, &ready, &later);
     if (result != EVHOST_OK) return evhost_fail(host, result);
+    if (later) return EVHOST_OK;
     if (!ready) return EVHOST_IDLE;
     if (host->free_bytes < host->step_mark) return EVHOST_LOW_SPACE;
+    allow_search(host, search_cost, EVHOST_GROUP_SEARCH);
     return run_group(host, ran);
+}
+
+evhost_rc evhost_run(evhost *host, evhost_ran *ran) {
+    return evhost_run_within(host, ran, EVHOST_TURN_COST);
 }
 
 void evhost_flush(evhost *host) {
     uint32_t groups = 0;
     if (!host->open || host->starting || !evhost_inbox_left(host)) return;
     host->flushing = true;
-    while (groups < EVHOST_FLUSH_GROUPS && evhost_run(host, NULL) == EVHOST_OK) groups++;
+    while (groups < EVHOST_FLUSH_GROUPS && evhost_run_within(host, NULL, UINT64_MAX) == EVHOST_OK) groups++;
     host->flushing = false;
 }
 

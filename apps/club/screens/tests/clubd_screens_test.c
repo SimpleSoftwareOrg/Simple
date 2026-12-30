@@ -121,7 +121,8 @@ static void t_what_a_block_may_not_say(ctest_t *test) {
 
 static const char screens_label[] = "is done at once, without a question, so its words come from the action: one Text that says only \"I have read this\"";
 static const char screens_values[] = "starts what is done at once, without a question, so a screen gives it no values.";
-static const char screens_about[] = "so it stands only on a screen that shows what it is about: a Text with the column \"words\" of the list text";
+static const char screens_about[] = "so it stands only on a screen that shows what it is about, under no juiShown but the one that asks "
+                                    "whether the list is there: a Text with the column \"words\" of the list text";
 
 static void t_what_is_done_at_once_keeps_its_words_and_its_article(ctest_t *test) {
     static const screens_case cases[] = {
@@ -141,6 +142,9 @@ static void t_what_is_done_at_once_keeps_its_words_and_its_article(ctest_t *test
          "\"event\":{\"name\":\"knowhow.read\",\"context\":{\"article\":7,\"version\":1}}", screens_values},
         {"article", "\"id\":\"ln\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"words\"}",
          "\"id\":\"ln\",\"component\":\"Divider\"", screens_about},
+        {"article", "\"id\":\"text\",\"component\":\"Column\"",
+         "\"id\":\"text\",\"component\":\"Column\",\"juiShown\":{\"@call\":\"juiEqual\",\"args\":"
+         "{\"a\":{\"@path\":\"confirm\"},\"b\":\"read\"}}", screens_about},
         {"categories", "\"children\":[\"calm\",\"groups\"]}",
          "\"children\":[\"calm\",\"groups\",\"zz\"]},"
          "{\"id\":\"zz\",\"component\":\"Button\",\"child\":\"zt\","

@@ -169,6 +169,12 @@ static void t_only_google_fetches_its_token(ctest_t *test) {
     }
 }
 
+static void t_only_the_photo_network_sends_a_container(ctest_t *test) {
+    for (uint32_t service = 0; service <= UINT8_MAX; service++) {
+        CHECK_EQ_U64(test, chan_sync_send_step((uint8_t)service), service == 5u ? CHANNELS_STEP_CONTAINER : CHANNELS_STEP_SINGLE);
+    }
+}
+
 static void t_only_an_api_channel_is_used(ctest_t *test) {
     static chan_sync_book book;
     chan_sync_channel *chan = &book.channels[0];
@@ -248,6 +254,7 @@ CTEST_SUITE("chan_sync_select",
             {"a_channel_that_was_shut_comes_back_switched_off", t_a_channel_that_was_shut_comes_back_switched_off},
             {"only_an_api_channel_is_used", t_only_an_api_channel_is_used},
             {"only_google_fetches_its_token", t_only_google_fetches_its_token},
+            {"only_the_photo_network_sends_a_container", t_only_the_photo_network_sends_a_container},
             {"token_life_is_counted_with_a_margin", t_token_life_is_counted_with_a_margin},
             {"token_is_held_until_its_last_second", t_token_is_held_until_its_last_second},
             {"token_is_asked_for_once_in_a_minute", t_token_is_asked_for_once_in_a_minute},

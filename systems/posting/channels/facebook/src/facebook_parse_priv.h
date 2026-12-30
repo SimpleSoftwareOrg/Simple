@@ -22,7 +22,7 @@ void facebook_sanitize_msg(core_str_t src, char dst[FACEBOOK_ERROR_MSG_MAX_BYTES
 __attribute__((warn_unused_result)) bool facebook_decode_prefix(core_str_t body, uint64_t quote_offset, uint8_t out[FACEBOOK_CHECK_PREFIX_BYTES],
                                                                 uint8_t *out_len);
 __attribute__((warn_unused_result)) bool facebook_parse_error_body(facebook_parse_work *work, core_str_t body, facebook_error_info *info);
-__attribute__((warn_unused_result)) bool facebook_parse_send_ok(facebook_parse_work *work, core_str_t body, bool is_photo, channels_done_arg *done);
+__attribute__((warn_unused_result)) bool facebook_parse_send_ok(facebook_parse_work *work, core_str_t body, channels_done_arg *done);
 __attribute__((warn_unused_result)) bool facebook_parse_bool_success(facebook_parse_work *work, core_str_t body);
 __attribute__((warn_unused_result)) bool facebook_parse_check_ok(facebook_parse_work *work, const facebook_parse_input *input, channels_done_arg *done);
 

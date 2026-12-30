@@ -18,12 +18,11 @@ typedef enum clubd_press_family {
 } clubd_press_family;
 
 typedef struct clubd_press_rules {
-    bool (*is_on)(clubd_press_family family);
-    bool (*is_marked_for)(const pageserve_press *press);
+    const void *context;
+    bool (*is_on)(const void *context, clubd_press_family family);
+    bool (*is_marked_for)(const void *context, const pageserve_press *press);
 } clubd_press_rules;
 
-void clubd_press_told(evhost *host, const clubd_press_rules *rules);
-__attribute__((warn_unused_result)) const press_book *clubd_press_book(void);
 void clubd_press_ports(const ports_clock_t *mono, const ports_random_t *random);
 __attribute__((warn_unused_result)) bool clubd_press_begin(void *context, const pageserve_press *press);
 __attribute__((warn_unused_result)) pageserve_step clubd_press_step(void *context, const pageserve_press_handle *handle, pageserve_press_answer *answer);
