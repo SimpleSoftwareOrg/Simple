@@ -5,6 +5,7 @@ callbacks = [
     "posix_fs_sys_t.open_dir",
     "posix_fs_sys_t.openat",
     "posix_fs_sys_t.unlinkat",
+    "root_club_page.check",
     "root_config.check",
     "root_config.counts",
     "root_driver_spec.wire",

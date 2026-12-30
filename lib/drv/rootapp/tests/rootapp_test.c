@@ -3,12 +3,12 @@
 #include "ctest/ctest.h"
 #include "lib/drv/rootapp/rootapp.h"
 
-enum { ROOM_BYTES = 4096, ROOM_ROWS = 64, PAGE_BYTES = 256, PAGE_ALIGN = 64 };
+enum { ROOM_BYTES = 4096, ROOM_ROWS = 64, PAGE_BYTES = 256, PAGE_ALIGN = ROOT_PAGE_ROOM_ALIGN };
 
 static _Alignas(8) unsigned char states[ROOM_BYTES];
 static _Alignas(8) unsigned char tables[ROOM_BYTES];
 static _Alignas(8) evplan_kind kinds[ROOM_ROWS];
-static _Alignas(PAGE_ALIGN) unsigned char page_room[PAGE_BYTES + PAGE_ALIGN];
+static _Alignas(PAGE_ALIGN) unsigned char page_room[PAGE_BYTES];
 static unsigned char *page_at = page_room;
 static rootapp application;
 
@@ -106,7 +106,10 @@ static void t_the_page_gets_the_room_of_the_program(ctest_t *test) {
     switched.room_bytes++;
     CHECK_EQ_STR(test, refusal(&exported), SENTENCE);
     switched.room_bytes--;
-    page_at = page_room + 1;
+    switched.room_align = PAGE_ALIGN - 1;
+    CHECK_EQ_STR(test, refusal(&exported), SENTENCE);
+    switched.room_align = PAGE_ALIGN;
+    page_at = NULL;
     CHECK_EQ_STR(test, refusal(&exported), SENTENCE);
     page_at = page_room;
 }
