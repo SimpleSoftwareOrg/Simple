@@ -24,7 +24,7 @@ The steps, in this order:
 5. The copy is opened by its descriptor (`/proc/self/fd/N`), with `RTLD_NOW | RTLD_LOCAL`. If the loader already knows a file of
    that name, it would hand back that one, so this is refused (`PDL_LOAD`).
 6. The symbol must exist in this file itself, be data and be large enough for the numbers (`PDL_SYMBOL`), and must begin with exactly `order.numbers` (`PDL_NUMBERS`), before anything behind
-   it is read. For a system these are the 16 numbers of `evgraft_export` (`lib/rt/evgraft`).
+   it is read; `file.found` is then the first number that it has. For a system these are the 16 numbers of `evgraft_export` (`lib/rt/evgraft`).
 
 `pdl_begin` makes the steps 1 and 2 and `pdl_turn` the others: the digest is computed over 256 KiB in each turn (`PDL_GOING`), so a program can serve requests while a
 large file is checked. The copy is sealed before the first turn, so what was read in an earlier turn is what is loaded. Between the first call and the last the order may be made anew, with the

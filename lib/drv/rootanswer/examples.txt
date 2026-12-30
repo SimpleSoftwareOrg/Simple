@@ -85,7 +85,7 @@ number 18
 tries 1
 begun none
 state refused
-said the application is refused: it was built for another version of the program
+said the application is refused: it was built for the boundary 2, this program has 1
 == answer good the program ended twice with the new one
 application 1
 running 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef

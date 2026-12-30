@@ -25,7 +25,7 @@ static void t_a_real_process_with_a_refused_file_ends_with_the_sentence(ctest_t 
     CHECK(test, order_kit_give(other));
     CHECK(test, life_start());
     CHECK_EQ_I64(test, life_ended(), 1);
-    CHECK_EQ_STR(test, life_words(), "demo_host: the application is refused: it was built for another version of the program\n");
+    CHECK_EQ_STR(test, life_words(), "demo_host: the application is refused: it was built for the boundary 2, this program has 1\n");
 }
 
 CTEST_SUITE("life", {"a_real_process_serves_from_the_ordered_file", t_a_real_process_serves_from_the_ordered_file},

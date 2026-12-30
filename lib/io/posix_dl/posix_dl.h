@@ -41,6 +41,7 @@ typedef struct pdl_file {
     unsigned char *mapped;
     sha256_steps hash;
     int32_t copy;
+    uint32_t found;
     char reason[PDL_REASON_CAP];
 } pdl_file;
 

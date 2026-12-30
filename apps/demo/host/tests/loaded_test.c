@@ -75,7 +75,7 @@ static void t_a_file_with_other_bytes_than_ordered_is_refused(ctest_t *test) {
 
 static void t_a_file_of_another_boundary_is_refused(ctest_t *test) {
     order_kit_file other = {.bytes = demo_other_so_bytes, .size = demo_other_so_bytes_len, .number = 3};
-    CHECK_EQ_STR(test, load(0, other), "the application is refused: it was built for another version of the program");
+    CHECK_EQ_STR(test, load(0, other), "the application is refused: it was built for the boundary 2, this program has 1");
     CHECK(test, loads[0].exported == NULL);
 }
 

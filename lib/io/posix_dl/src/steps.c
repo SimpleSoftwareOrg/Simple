@@ -91,6 +91,7 @@ pdl_result pdl_step_load(pdl_file *file, const pdl_order *order) {
     size_t bytes = order->number_count * sizeof order->numbers[0];
     const void *table = dlsym(file->handle, order->symbol);
     if (table == NULL || !pdl_sys_is_table(file->handle, table, bytes)) return PDL_SYMBOL;
+    memcpy(&file->found, table, sizeof file->found);
     if (memcmp(table, order->numbers, bytes) != 0) return PDL_NUMBERS;
     file->exported = table;
     return PDL_OK;

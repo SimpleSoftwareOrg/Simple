@@ -79,7 +79,7 @@ static void t_another_order_waits_sixty_seconds(ctest_t *test) {
     CHECK(test, answer_is(ROOTANSWER_SERVING, 2, 1));
     CHECK_EQ_I64(test, next_kit_look(3 * LOOK + KEEP), ROOTSWAP_NOTHING);
     CHECK(test, answer_is(ROOTANSWER_REFUSED, 3, 1));
-    CHECK_EQ_STR(test, next_kit_answer()->sentence, "the application is refused: it was built for another version of the program");
+    CHECK_EQ_STR(test, next_kit_answer()->sentence, "the application is refused: it was built for the boundary 2, this program has 1");
     CHECK(test, names(file_b(2)) && next_kit_runs(file_b(2)));
 }
 

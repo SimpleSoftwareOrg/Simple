@@ -127,7 +127,9 @@ static void t_another_contract_is_refused_before_a_table_is_read(ctest_t *test) 
         dl_kit_ask(&asked, source, dl_kit_add());
         asked.numbers[index]++;
         CHECK_EQ_U64(test, pdl_open(&file, &asked.order), PDL_NUMBERS);
-        CHECK(test, file.exported == NULL);
+        CHECK(test, file.exported == NULL && file.found == asked.numbers[0] - (index == 0 ? 1u : 0u));
+        asked.numbers[index] -= 2u;
+        CHECK_EQ_U64(test, pdl_open(&file, &asked.order), PDL_NUMBERS);
     }
     dl_kit_ask(&asked, source, dl_kit_add());
     asked.order.symbol = "part_join";
