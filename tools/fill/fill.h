@@ -7,7 +7,7 @@
 #include "apps/club/clubd/clubd_replay.h"
 #include "lib/rt/evplan/evplan.h"
 
-enum { FILL_OK = 0, FILL_FAILED = 1, FILL_USAGE = 2, FILL_OVER = 3, FILL_OVER_PERCENT = 80 };
+enum { FILL_OK = 0, FILL_FAILED = 1, FILL_OVER = 3, FILL_OVER_PERCENT = 80 };
 
 typedef enum fill_kind { FILL_PLACES = 1, FILL_NUMBER, FILL_LOST, FILL_COUNTED } fill_kind;
 

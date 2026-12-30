@@ -1,3 +1,4 @@
+#include "lib/base/core/units.h"
 #include "systems/posting/editorial/notice_setup/src/notice_setup_internal.h"
 
 enum { MINUTES_PER_HOUR = 60 };
@@ -26,9 +27,9 @@ _Static_assert(sizeof SHOW_OFF + sizeof SHOW_DAILY + sizeof SHOW_QUIET + sizeof 
                "the longest answer has room for a whole message to the chat");
 
 static void put_clock(posting_view_buf *buf, uint16_t minute) {
-    posting_view_buf_digits(buf, minute / MINUTES_PER_HOUR, 2u);
+    posting_view_buf_digits(buf, minute / MINUTES_PER_HOUR, POSTING_VIEW_CLOCK_DIGITS);
     posting_view_buf_cstr(buf, ":");
-    posting_view_buf_digits(buf, minute % MINUTES_PER_HOUR, 2u);
+    posting_view_buf_digits(buf, minute % MINUTES_PER_HOUR, POSTING_VIEW_CLOCK_DIGITS);
 }
 
 static void put_times(posting_view_buf *buf, const editorial_notices_set *settings) {
@@ -59,7 +60,7 @@ static void put_last(posting_view_buf *buf, const notices_facts *facts, const ed
         return;
     }
     posting_view_buf_cstr(buf, SHOW_LAST);
-    notice_words_put_time(buf, &facts->words, facts->state->last_us / 1000000);
+    notice_words_put_time(buf, &facts->words, facts->state->last_us / CORE_MICROS_PER_SECOND);
     posting_view_buf_cstr(buf, SHOW_ALERTS);
     posting_view_buf_u64(buf, facts->state->last_alerts);
     posting_view_buf_cstr(buf, ".\n");

@@ -1,9 +1,10 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "lib/view/rows/rows.h"
 #include "systems/posting/editorial/notice_setup/src/notice_setup_internal.h"
 
-enum { CLOCK_CHARS = 5, MINUTES_PER_HOUR = 60, HOURS_PER_DAY = 24 };
+enum { CLOCK_MARK_AT = sizeof "00" - 1u, CLOCK_MINUTE_AT, CLOCK_CHARS = sizeof "00:00" - 1u };
 
 static const char *const SETUP_KEYS[6] = {"kind", "daily", "quiet_from", "quiet_to", "chat", "enabled"};
 static const char BAD_TIMES[] = "Refused: daily, quiet_from and quiet_to are times like 09:30, and daily must not be in the quiet hours.\n";
@@ -48,8 +49,8 @@ static uint32_t digit_of(char text) {
 static bool digit_pair(const char *text, uint32_t limit, uint32_t *value) {
     uint32_t tens = digit_of(text[0]);
     uint32_t ones = digit_of(text[1]);
-    if (tens > 9u || ones > 9u) return false;
-    *value = tens * 10u + ones;
+    if (tens >= CORE_DECIMAL_BASE || ones >= CORE_DECIMAL_BASE) return false;
+    *value = tens * CORE_DECIMAL_BASE + ones;
     return *value < limit;
 }
 
@@ -59,9 +60,9 @@ static bool read_clock(notice_setup_run *run, const char *name, uint16_t *minute
     uint32_t hours = 0u;
     uint32_t minutes = 0u;
     if (args_value(&run->reader, name) == NULL) return true;
-    if (args_string(&run->reader, &field, &text) != ARGS_GIVEN || text.len != CLOCK_CHARS || text.ptr[2] != ':') return false;
-    if (!digit_pair(text.ptr, HOURS_PER_DAY, &hours) || !digit_pair(text.ptr + 3, MINUTES_PER_HOUR, &minutes)) return false;
-    minutes += hours * MINUTES_PER_HOUR;
+    if (args_string(&run->reader, &field, &text) != ARGS_GIVEN || text.len != CLOCK_CHARS || text.ptr[CLOCK_MARK_AT] != ':') return false;
+    if (!digit_pair(text.ptr, CORE_HOURS_PER_DAY, &hours) || !digit_pair(text.ptr + CLOCK_MINUTE_AT, CORE_MINUTES_PER_HOUR, &minutes)) return false;
+    minutes += hours * CORE_MINUTES_PER_HOUR;
     memcpy(minute, &minutes, sizeof *minute);
     return true;
 }

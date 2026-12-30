@@ -1,8 +1,16 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
+#include "lib/base/core/units.h"
 #include "systems/posting/editorial/answer_words/answer_words.h"
 #include "systems/posting/editorial/posting_fields/posting_fields.h"
 #include "systems/posting/editorial/posting_values/posting_values.h"
+
+enum {
+    ANSWER_WORDS_ITEM_ROOM = 64,
+    ANSWER_WORDS_DESK_COUNT_ROOM = 14,
+    ANSWER_WORDS_QUOTE_FRAME = sizeof " \n" - 1u
+};
 
 static void put_batch_byte(char *dst, uint16_t *used, char value) {
     size_t next = (size_t)*used + 1u;
@@ -15,16 +23,16 @@ static void put_batch_u32(char *dst, uint16_t *used, uint32_t value) {
     size_t count = 0u;
     if (value == 0u) { put_batch_byte(dst, used, '0'); return; }
     while (value > 0u && count < sizeof temp) {
-        temp[count] = "0123456789"[value % 10u];
+        temp[count] = "0123456789"[value % CORE_DECIMAL_BASE];
         count += 1u;
-        value /= 10u;
+        value /= CORE_DECIMAL_BASE;
     }
     while (count > 0u) { count -= 1u; put_batch_byte(dst, used, temp[count]); }
 }
 
 static void append_batch_desk_info(char *dst, uint16_t *used, const answer_words_item *item) {
     size_t flen = strlen(item->field);
-    if ((size_t)*used + flen + 14u > EDITORIAL_POSTING_TAIL_MAX) return;
+    if ((size_t)*used + flen + ANSWER_WORDS_DESK_COUNT_ROOM > EDITORIAL_POSTING_TAIL_MAX) return;
     put_batch_byte(dst, used, ' ');
     put_batch_u32(dst, used, item->count);
     put_batch_byte(dst, used, ' ');
@@ -56,12 +64,12 @@ static void append_batch_moved(char *dst, uint16_t *used, const answer_words_ite
 
 static void append_batch_quote(char *dst, uint16_t *used, const answer_words_item *item) {
     if (item->quote.ptr == NULL || item->quote.len == 0u) return;
-    if ((size_t)*used + item->quote.len + 2u > EDITORIAL_POSTING_TAIL_MAX) return;
+    if ((size_t)*used + item->quote.len + ANSWER_WORDS_QUOTE_FRAME > EDITORIAL_POSTING_TAIL_MAX) return;
     put_batch_byte(dst, used, ' ');
     for (size_t idx = 0u; idx < item->quote.len; idx++) {
         unsigned char byte = (unsigned char)item->quote.ptr[idx];
         char shown = item->quote.ptr[idx];
-        if (byte < 0x20u || byte == 0x7Fu) shown = ' ';
+        if (core_ascii_control(byte)) shown = ' ';
         put_batch_byte(dst, used, shown);
     }
 }
@@ -86,8 +94,8 @@ static void append_batch_facts(char *dst, uint16_t *used, const answer_words_ite
 
 void answer_words_put_item(char dst[EDITORIAL_POSTING_TAIL_MAX], uint16_t *tail_used, const answer_words_item *item) {
     uint16_t used = *tail_used;
-    size_t next_used = (size_t)used + 32u;
-    if ((size_t)used + 64u > EDITORIAL_POSTING_TAIL_MAX) return;
+    size_t next_used = (size_t)used + POSTING_LINES_PERIOD_ID_SIGNS;
+    if ((size_t)used + ANSWER_WORDS_ITEM_ROOM > EDITORIAL_POSTING_TAIL_MAX) return;
     posting_fields_format_hex(item->post_id, EDITORIAL_ID_BYTES, dst + used);
     if (!posting_values_narrow_u16(next_used, &used)) return;
     put_batch_byte(dst, &used, ' ');

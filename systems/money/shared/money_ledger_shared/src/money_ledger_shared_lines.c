@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "systems/money/shared/money_ledger_shared/src/money_ledger_shared_part.h"
 
 typedef struct fill {
@@ -11,7 +12,7 @@ typedef struct fill {
 } fill;
 
 static bool in_set(uint32_t set, uint8_t value) {
-    return set == 0 || (value < 32u && (set & (1u << value)) != 0);
+    return set == 0 || (value < CORE_BITS_OF_32 && (set & (1u << value)) != 0);
 }
 
 static bool entry_passes(const money_ledger_shared_record *record, const money_ledger_shared_filter *filter) {

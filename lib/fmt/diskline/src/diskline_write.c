@@ -2,24 +2,23 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/bytes.h"
+#include "lib/base/core/hex.h"
 #include "lib/fmt/diskline/src/diskline_rules.h"
 
+enum { DKLINE_NIBBLE_BITS = 4, DKLINE_NIBBLE_MASK = 15 };
+
 static void dkline_put_hex16(core_buf_t *into, uint64_t value) {
-    static const char hex_lower[] = "0123456789abcdef";
-    char digits[16];
-    for (size_t index = 16; index > 0u; index--) {
-        digits[index - 1u] = hex_lower[value & 0x0fu];
-        value >>= 4u;
-    }
+    uint8_t bytes[sizeof value];
+    char digits[sizeof bytes * CORE_HEX_SIGNS_OF_BYTE];
+    core_store_be64(bytes, value);
+    core_hex_write(digits, bytes, sizeof bytes);
     core_buf_put(into, digits, sizeof digits);
 }
 
 static void dkline_put_escaped(core_buf_t *into, uint8_t byte) {
     static const char hex_upper[] = "0123456789ABCDEF";
-    char triple[3];
-    triple[0] = '%';
-    triple[1] = hex_upper[(byte >> 4u) & 0x0fu];
-    triple[2] = hex_upper[byte & 0x0fu];
+    char triple[] = {'%', hex_upper[byte >> DKLINE_NIBBLE_BITS], hex_upper[byte & DKLINE_NIBBLE_MASK]};
     core_buf_put(into, triple, sizeof triple);
 }
 

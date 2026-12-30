@@ -4,7 +4,8 @@
 #include <stdint.h>
 
 noticesend_habits noticesend_usual(void) {
-    return (noticesend_habits){.night_from = 1380, .night_to = 480, .send_at = {480, 780, 1080}, .sounds = true};
+    static const noticesend_habits usual = {.night_from = 1380, .night_to = 480, .send_at = {480, 780, 1080}, .sounds = true};
+    return usual;
 }
 
 static bool are_minutes(const noticesend_habits *habits) {

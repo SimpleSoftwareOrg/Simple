@@ -1,14 +1,15 @@
 #include <string.h>
 
 #include "apps/desk/ctl/desk_ctl.h"
+#include "lib/base/core/units.h"
 #include "systems/desk/guest/console_lock/console_lock.h"
 
 static void desk_ctl_set_refused_text(desk_ctl_state *ctl, const char *text) {
     memset(ctl->last_clear_outcome, 0, sizeof ctl->last_clear_outcome);
-    memcpy(ctl->last_clear_outcome, "refused", 7u);
+    memcpy(ctl->last_clear_outcome, "refused", sizeof "refused");
     desk_ctl_copy_reason(ctl->last_clear_reason, text);
     memset(ctl->last_control_outcome, 0, sizeof ctl->last_control_outcome);
-    memcpy(ctl->last_control_outcome, "refused", 7u);
+    memcpy(ctl->last_control_outcome, "refused", sizeof "refused");
     desk_ctl_copy_reason(ctl->last_control_reason, text);
 }
 
@@ -22,7 +23,7 @@ static void desk_ctl_note_clear_pending(desk_ctl_state *ctl, const work_site_cle
     memcpy(ctl->last_control_site, ctl->pending_clear.site_name,
            strlen(ctl->pending_clear.site_name));
     memset(ctl->last_control_command, 0, sizeof ctl->last_control_command);
-    memcpy(ctl->last_control_command, "clear", 5u);
+    memcpy(ctl->last_control_command, "clear", sizeof "clear");
 }
 
 static void desk_ctl_note_clear_refused(desk_ctl_state *ctl, const work_site_clear_refused *ref) {
@@ -42,7 +43,7 @@ static void desk_ctl_note_club_stop(desk_ctl_state *ctl, int64_t sec, uint8_t wh
 }
 
 static void desk_ctl_note_claim(desk_ctl_state *ctl, const evhost_delivery *delivery) {
-    int64_t sec = delivery->head.time_us > 0 ? delivery->head.time_us / INT64_C(1000000) : 0;
+    int64_t sec = delivery->head.time_us > 0 ? delivery->head.time_us / CORE_MICROS_PER_SECOND : 0;
     if (delivery->head.kind == WORK_CLUB_JOB_CLAIMED) {
         ctl->obs.last_claim_utc = sec;
         ctl->obs.last_claim_outcome = 1u;
@@ -68,7 +69,7 @@ static void desk_ctl_note_report(desk_ctl_state *ctl, const evhost_delivery *del
     memcpy(&done, delivery->payload, sizeof done);
     if (done.outcome >= WORK_CLUB_REP_ACKED && done.outcome <= WORK_CLUB_REP_MAX) {
         ctl->obs.last_report_utc = delivery->head.time_us > 0
-                                       ? delivery->head.time_us / INT64_C(1000000)
+                                       ? delivery->head.time_us / CORE_MICROS_PER_SECOND
                                        : 0;
         ctl->obs.last_report_outcome = done.outcome;
         ctl->status_dirty = 1u;

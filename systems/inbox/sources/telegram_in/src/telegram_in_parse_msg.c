@@ -125,9 +125,9 @@ static bool handle_msg_key(telegram_in_reader *reader, const jpull_tok_t *key, c
     return parse_nested_field(reader, key, kind, msg);
 }
 
-static bool save_key(const telegram_in_reader *reader, char room[24], jpull_tok_t *out_key) {
+static bool save_key(const telegram_in_reader *reader, char room[TELEGRAM_IN_KEY_ROOM_BYTES], jpull_tok_t *out_key) {
     *out_key = reader->tok;
-    if (reader->tok.overlong || reader->tok.text.len >= 24) {
+    if (reader->tok.overlong || reader->tok.text.len >= TELEGRAM_IN_KEY_ROOM_BYTES) {
         out_key->overlong = true;
         out_key->text = (core_str_t){NULL, 0};
         return true;
@@ -163,7 +163,7 @@ static uint8_t finalize_message(telegram_in_msg *msg) {
 }
 
 uint8_t telegram_in_parse_message(telegram_in_reader *reader, core_str_t body, telegram_in_msg *msg) {
-    char key_room[24];
+    char key_room[TELEGRAM_IN_KEY_ROOM_BYTES];
     jpull_tok_t key;
     memset(msg, 0, sizeof *msg);
     for (;;) {

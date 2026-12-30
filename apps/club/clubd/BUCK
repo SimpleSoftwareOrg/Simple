@@ -161,8 +161,17 @@ c_library(
 c_binary(
     name = "clubd",
     srcs = ["main.c"],
-    deps = [":status"],
+    deps = [":words"],
 )
+
+c_library(
+    name = "words",
+    srcs = ["clubd_words.c"],
+    headers = ["clubd_words.h"],
+    deps = [":status", "//tools/fill:fill"],
+)
+
+c_test(name = "words_test", srcs = ["tests/words_test.c"], deps = [":kit", ":status", ":words", "//tools/fill:fill"])
 
 c_library(
     name = "kit",

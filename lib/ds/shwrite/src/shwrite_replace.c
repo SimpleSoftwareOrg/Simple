@@ -51,10 +51,12 @@ static bool take_option(shwrite_work *work, replace_ask *ask, size_t *index) {
     return shwrite_refuse_option(work, word, " is no option; put -- in front of a text that begins with -");
 }
 
+enum { OPERAND_PATH, OPERAND_OLD, OPERAND_NEW, ALL_OPERANDS };
+
 static bool take_operand(replace_ask *ask, core_str_t word) {
-    if (ask->operands == 0) ask->path = word;
-    if (ask->operands == 1) ask->old_text = word;
-    if (ask->operands == 2) ask->new_text = word;
+    if (ask->operands == OPERAND_PATH) ask->path = word;
+    if (ask->operands == OPERAND_OLD) ask->old_text = word;
+    if (ask->operands == OPERAND_NEW) ask->new_text = word;
     ask->operands++;
     return true;
 }
@@ -63,7 +65,7 @@ static bool parse_args(shwrite_work *work, replace_ask *ask) {
     ask->sign = core_str_from_cstr("===");
     for (size_t index = 1; index < work->call->count; index++) {
         core_str_t word = work->call->words[index];
-        bool allow_opt = !ask->ended && ask->operands < 2;
+        bool allow_opt = !ask->ended && ask->operands < OPERAND_NEW;
         if (allow_opt && shwrite_is_option(word)) {
             if (!take_option(work, ask, &index)) return false;
             continue;
@@ -71,7 +73,7 @@ static bool parse_args(shwrite_work *work, replace_ask *ask) {
         (void)take_operand(ask, word);
     }
     if (!shwrite_sign_ok(ask->sign)) return shwrite_refuse(work, "the sign has 1 to 16 bytes without blanks");
-    return ask->operands == 1 || ask->operands == 3 ? true : refuse_form(work, ask->sign);
+    return ask->operands == 1 || ask->operands == ALL_OPERANDS ? true : refuse_form(work, ask->sign);
 }
 
 static bool line_is_mark(core_str_t line, core_str_t sign, const char *label) {

@@ -2,7 +2,7 @@
 
 #include "lib/ds/shfind/src/shfind_internal.h"
 
-enum { FIRST_BYTES = 65536, MARK_LEAST = 2 };
+enum { FIRST_BYTES = 65536, MARK_LEAST = 2, EXIT_OF_A_FAULT = 2 };
 
 bool shfind_shows_names(const shfind_run *run) {
     if (shfind_has(run, SHFIND_NAMES | SHFIND_NO_NAMES)) return shfind_has(run, SHFIND_NAMES);
@@ -67,7 +67,7 @@ static void finish(shfind_run *run) {
     if (run->ripgrep && run->bare && !run->searched && !shfind_has(run, SHFIND_FILES)) say_nothing_searched(run);
     run->finished = true;
     run->exit_code = run->matched ? 0 : 1;
-    if (run->failed && !(run->matched && shfind_has(run, SHFIND_QUIET))) run->exit_code = 2;
+    if (run->failed && !(run->matched && shfind_has(run, SHFIND_QUIET))) run->exit_code = EXIT_OF_A_FAULT;
 }
 
 static void open_input(shfind_run *run) {

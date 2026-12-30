@@ -15,11 +15,13 @@ bool dkline_is_path_plain(uint8_t byte) {
     return byte == '/' || dkline_is_plain(byte);
 }
 
+enum { DKLINE_PARENT_BYTES = sizeof ".." - 1 };
+
 static bool dkline_is_dot_name(const uint8_t *name, uint8_t length) {
     if (length == 1u && name[0] == '.') {
         return true;
     }
-    return length == 2u && name[0] == '.' && name[1] == '.';
+    return length == DKLINE_PARENT_BYTES && name[0] == '.' && name[1] == '.';
 }
 
 static bool dkline_name_valid(const uint8_t *name, uint8_t length) {

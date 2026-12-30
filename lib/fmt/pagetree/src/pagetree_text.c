@@ -1,4 +1,7 @@
+#include "lib/base/core/bytes.h"
 #include "lib/fmt/pagetree/src/pagetree_internal.h"
+
+enum { PAIR_BYTES = 2, LINE_END = '\r' << CORE_BITS_OF_BYTE | '\n', NO_BREAK_SPACE = 0xC2A0 };
 
 typedef struct pagetree_text_cursor {
     core_str_t view;
@@ -7,25 +10,25 @@ typedef struct pagetree_text_cursor {
 } pagetree_text_cursor;
 
 static bool pagetree_pair_at(const pagetree_text_cursor *cursor, size_t offset, uint32_t pair) {
-    if (offset + 2u > cursor->end) {
+    if (offset + PAIR_BYTES > cursor->end) {
         return false;
     }
     uint32_t first = (uint32_t)(unsigned char)cursor->view.ptr[offset];
     uint32_t second = (uint32_t)(unsigned char)cursor->view.ptr[offset + 1u];
-    return ((first << 8u) | second) == pair;
+    return ((first << CORE_BITS_OF_BYTE) | second) == pair;
 }
 
 static bool pagetree_nbsp_at(const pagetree_text_cursor *cursor, size_t offset) {
-    return pagetree_pair_at(cursor, offset, 0xC2A0u);
+    return pagetree_pair_at(cursor, offset, NO_BREAK_SPACE);
 }
 
 static bool pagetree_text_next(pagetree_text_cursor *cursor, unsigned char *byte_out) {
     if (cursor->offset >= cursor->end) {
         return false;
     }
-    bool line_end = pagetree_pair_at(cursor, cursor->offset, 0x0D0Au);
+    bool line_end = pagetree_pair_at(cursor, cursor->offset, LINE_END);
     if (line_end || pagetree_nbsp_at(cursor, cursor->offset)) {
-        cursor->offset += 2u;
+        cursor->offset += PAIR_BYTES;
         *byte_out = line_end ? (unsigned char)'\n' : (unsigned char)' ';
         return true;
     }
@@ -53,14 +56,14 @@ static bool pagetree_cursors_equal(pagetree_text_cursor left, pagetree_text_curs
 
 static size_t pagetree_space_at(const pagetree_text_cursor *cursor, size_t offset) {
     if (pagetree_nbsp_at(cursor, offset)) {
-        return 2u;
+        return PAIR_BYTES;
     }
     return offset < cursor->end && cursor->view.ptr[offset] == ' ' ? 1u : 0u;
 }
 
 static size_t pagetree_last_space(const pagetree_text_cursor *cursor) {
-    if (cursor->end - cursor->offset >= 2u && pagetree_nbsp_at(cursor, cursor->end - 2u)) {
-        return 2u;
+    if (cursor->end - cursor->offset >= PAIR_BYTES && pagetree_nbsp_at(cursor, cursor->end - PAIR_BYTES)) {
+        return PAIR_BYTES;
     }
     return cursor->end > cursor->offset && cursor->view.ptr[cursor->end - 1u] == ' ' ? 1u : 0u;
 }
@@ -83,8 +86,8 @@ bool pagetree_name_equal(core_str_t left, core_str_t right) {
 
 static pagetree_text_cursor pagetree_drop_last_line_end(core_str_t view) {
     pagetree_text_cursor cursor = {view, 0u, view.len};
-    if (view.len >= 2u && pagetree_pair_at(&cursor, view.len - 2u, 0x0D0Au)) {
-        cursor.end -= 2u;
+    if (view.len >= PAIR_BYTES && pagetree_pair_at(&cursor, view.len - PAIR_BYTES, LINE_END)) {
+        cursor.end -= PAIR_BYTES;
     } else if (view.len >= 1u && view.ptr[view.len - 1u] == '\n') {
         cursor.end -= 1u;
     }

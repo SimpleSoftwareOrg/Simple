@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/venue/staff/shifts/src/shifts_glue.h"
 
 static void item_of_row(const shifts_scope *scope, const shifts_row *row, shifts_item *result) {
@@ -106,6 +107,6 @@ void shifts_shift_of(const shifts_scope *scope, const shifts_item *item, shifts_
     result->start_offset = item->start_offset;
     result->end_offset = item->end_offset;
     if (scope->state == SHIFTS_STATE_ORPHAN) return;
-    result->start_utc = shifts_clamped_add(scope->start_utc, 60 * (int64_t)item->start_offset);
-    result->end_utc = shifts_clamped_add(scope->end_utc, 60 * (int64_t)item->end_offset);
+    result->start_utc = shifts_clamped_add(scope->start_utc, CORE_SECONDS_PER_MINUTE * (int64_t)item->start_offset);
+    result->end_utc = shifts_clamped_add(scope->end_utc, CORE_SECONDS_PER_MINUTE * (int64_t)item->end_offset);
 }

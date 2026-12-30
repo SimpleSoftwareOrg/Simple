@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/desk/guest/guest_launch/src/guest_launch_internal.h"
 
 enum {
@@ -82,8 +83,8 @@ static const char *guest_launch_number_text(uint32_t value, char out[GUEST_LAUNC
     out[start] = '\0';
     do {
         start--;
-        out[start] = digits[value % 10u];
-        value /= 10u;
+        out[start] = digits[value % CORE_DECIMAL_BASE];
+        value /= CORE_DECIMAL_BASE;
     } while (value != 0u);
     return out + start;
 }
