@@ -7,12 +7,11 @@
 #include "lib/base/core/buf.h"
 #include "lib/drv/mediaserve/src/mserve_internal.h"
 #include "lib/drv/mediaserve/tests/porter.h"
-#include "lib/sim/simfs/tests/simfs_tap.h"
 
 enum { SMALL = 3000, TURNS = 12, MINUTE_MS = 60000, HOUR_MS = 3600000, BAD_FATE = 3, OTHER_UPLOAD = 900 };
 
 static upload_hash part_hash;
-static simfs_tap retry_tap;
+static simfs_watch retry_tap;
 static uint32_t forced_fate;
 static uint64_t fake_now_ms;
 
@@ -89,8 +88,8 @@ static void t_part_writes_in_one_turn_list_at_most_once_on_failure(ctest_t *test
     first = porter_number(porter_open(SMALL), "\"upload\":");
     second = porter_number(porter_open(SMALL), "\"upload\":");
     CHECK(test, porter_settle(TURNS));
-    retry_tap = (simfs_tap){.fail_lists = true};
-    mediakit_store.config.files = simfs_tap_port(&retry_tap, mediakit_files());
+    retry_tap = (simfs_watch){.fail_lists = true};
+    simfs_watch_set(&mediakit_fs, &retry_tap);
     mediakit_store.uncounted = true;
     porter_driver.reap.running = true;
     one = put_part(first);
@@ -129,8 +128,8 @@ static void t_a_sweep_put_off_by_a_failed_list_retries_after_a_minute(ctest_t *t
     porter_wait(HOUR_MS);
     now = porter_driver.config.mono.ops->now_ms(porter_driver.config.mono.ctx);
     arm_due_clearing_and_reap(now);
-    retry_tap = (simfs_tap){.fail_lists = true};
-    mediakit_store.config.files = simfs_tap_port(&retry_tap, mediakit_files());
+    retry_tap = (simfs_watch){.fail_lists = true};
+    simfs_watch_set(&mediakit_fs, &retry_tap);
     mediakit_store.uncounted = true;
     porter_turn();
     CHECK_EQ_U64(test, retry_tap.lists, 1);
@@ -157,8 +156,8 @@ static void t_a_failed_list_in_end_stale_does_not_end_a_storing_upload(ctest_t *
     memset(&porter_driver.uploads.rows[1], 0, sizeof porter_driver.uploads.rows[1]);
     porter_driver.uploads.rows[1].stage = MBOOK_STAGE_ASKED;
     porter_driver.uploads.rows[1].since_ms = fake_now_ms - HOUR_MS;
-    retry_tap = (simfs_tap){.fail_lists = true};
-    mediakit_store.config.files = simfs_tap_port(&retry_tap, mediakit_files());
+    retry_tap = (simfs_watch){.fail_lists = true};
+    simfs_watch_set(&mediakit_fs, &retry_tap);
     mediakit_store.uncounted = true;
     porter_turn();
     CHECK_EQ_U64(test, retry_tap.lists, 1);

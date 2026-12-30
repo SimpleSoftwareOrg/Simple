@@ -5,7 +5,6 @@
 
 #include "ctest/ctest.h"
 #include "lib/drv/media/tests/mediakit.h"
-#include "lib/sim/simfs/tests/simfs_tap.h"
 
 enum { PART = MEDIAKIT_SMALL_PART, LAST = 5, UPLOAD = 41 };
 
@@ -269,14 +268,14 @@ static void t_a_part_lost_between_steps_ends_the_upload(ctest_t *test) {
     CHECK_EQ_U64(test, mediakit_stored.part_count, 0);
 }
 
-static simfs_tap done_tap;
+static simfs_watch done_tap;
 
 static void t_a_dir_fsync_failure_in_step_marks_part_to_drop(ctest_t *test) {
     media_finish finish = {.upload = UPLOAD, .count = 2};
     CHECK(test, mediakit_start(PART, 0));
     CHECK_EQ_U64(test, staged(UPLOAD, 2, LAST, 7), PART + LAST);
-    done_tap = (simfs_tap){.fail_kind = SIMFS_TAP_REPLACE, .fail_at = 2, .name_len = 64, .after = true};
-    mediakit_store.config.files = simfs_tap_port(&done_tap, mediakit_files());
+    done_tap = (simfs_watch){.fail_kind = SIMFS_WATCH_REPLACE, .fail_at = 2, .name_len = 64, .after = true};
+    simfs_watch_set(&mediakit_fs, &done_tap);
     CHECK_EQ_U64(test, media_finish_begin(&mediakit_store, &finish, &mediakit_stored), MEDIA_OK);
     CHECK_EQ_U64(test, media_finish_step(&mediakit_store, &finish, &mediakit_stored), MEDIA_OK);
     CHECK_EQ_U64(test, media_finish_step(&mediakit_store, &finish, &mediakit_stored), MEDIA_DISK);
@@ -289,8 +288,8 @@ static void t_a_stat_error_on_an_existing_final_does_not_double_count(ctest_t *t
     CHECK_EQ_U64(test, staged(1, 1, PART, 5), PART);
     CHECK_EQ_U64(test, media_done(&mediakit_store, 1, 1, &mediakit_stored), MEDIA_OK);
     CHECK_EQ_U64(test, staged(2, 1, PART, 5), PART);
-    done_tap = (simfs_tap){.fail_kind = SIMFS_TAP_READ_ALL, .fail_at = 1, .name_len = 64, .probe_only = true};
-    mediakit_store.config.files = simfs_tap_port(&done_tap, mediakit_files());
+    done_tap = (simfs_watch){.fail_kind = SIMFS_WATCH_READ_ALL, .fail_at = 1, .name_len = 64, .probe_only = true};
+    simfs_watch_set(&mediakit_fs, &done_tap);
     CHECK_EQ_U64(test, media_done(&mediakit_store, 2, 1, &mediakit_stored), MEDIA_DISK);
     CHECK(test, mediakit_store.uncounted);
     media_release(&mediakit_store, 2);
@@ -314,8 +313,9 @@ static void t_no_space_on_replace_does_not_mark_part_added(ctest_t *test) {
     operations.free_bytes = free_then_full;
     base = mediakit_files();
     base.ops = &operations;
-    done_tap = (simfs_tap){.fail_kind = SIMFS_TAP_REPLACE, .fail_at = 1, .name_len = 64, .after = true};
-    mediakit_store.config.files = simfs_tap_port(&done_tap, base);
+    done_tap = (simfs_watch){.fail_kind = SIMFS_WATCH_REPLACE, .fail_at = 1, .name_len = 64, .after = true};
+    simfs_watch_set(&mediakit_fs, &done_tap);
+    mediakit_store.config.files = base;
     CHECK_EQ_U64(test, media_finish_begin(&mediakit_store, &finish, &mediakit_stored), MEDIA_OK);
     CHECK_EQ_U64(test, media_finish_step(&mediakit_store, &finish, &mediakit_stored), MEDIA_NO_ROOM);
     CHECK(test, done_tap.hit);
@@ -328,15 +328,15 @@ static void t_no_space_after_rename_marks_part_added_and_uncounted(ctest_t *test
     media_finish finish = {.upload = UPLOAD, .count = 1};
     CHECK(test, mediakit_start(PART, 0));
     CHECK_EQ_U64(test, staged(UPLOAD, 1, LAST, 7), LAST);
-    done_tap = (simfs_tap){.fail_kind = SIMFS_TAP_REPLACE, .fail_at = 1, .name_len = 64, .after = true, .no_space = true};
-    mediakit_store.config.files = simfs_tap_port(&done_tap, mediakit_files());
+    done_tap = (simfs_watch){.fail_kind = SIMFS_WATCH_REPLACE, .fail_at = 1, .name_len = 64, .after = true, .no_space = true};
+    simfs_watch_set(&mediakit_fs, &done_tap);
     CHECK_EQ_U64(test, media_finish_begin(&mediakit_store, &finish, &mediakit_stored), MEDIA_OK);
     CHECK_EQ_U64(test, media_finish_step(&mediakit_store, &finish, &mediakit_stored), MEDIA_NO_ROOM);
     CHECK_EQ_U64(test, mediakit_count().finals, 1);
     CHECK_EQ_U64(test, mediakit_stored.added, 1);
     CHECK_EQ_U64(test, finish.stored, 1);
     CHECK(test, mediakit_store.uncounted);
-    mediakit_store.config.files = mediakit_files();
+    simfs_watch_set(&mediakit_fs, NULL);
     CHECK_EQ_U64(test, media_sure(&mediakit_store), MEDIA_OK);
     CHECK(test, !mediakit_store.uncounted && mediakit_store.used.files == 1 && mediakit_store.used.bytes == LAST);
 }

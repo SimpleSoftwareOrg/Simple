@@ -5,7 +5,6 @@
 
 #include "ctest/ctest.h"
 #include "lib/drv/mediaserve/tests/porter.h"
-#include "lib/sim/simfs/tests/simfs_tap.h"
 
 enum { PARTS = 3, LAST_BYTES = 100, BIG = 2 * UPLOAD_PART_BYTES + LAST_BYTES, TURNS = 12, SMALL = 300, OTHER_UPLOAD = 900 };
 enum { MINUTE_MS = 60000, HOUR_MS = 3600000, SOON_MS = 5000 };
@@ -222,7 +221,7 @@ static void t_a_listing_that_fails_is_no_file_and_is_done_again(ctest_t *test) {
     CHECK(test, owes_nothing(HOUR_MS));
 }
 
-static simfs_tap owed_tap;
+static simfs_watch owed_tap;
 static uint32_t unknown_to_erased;
 
 static uint32_t changing_fate(const void *context, const unsigned char *hash) {
@@ -274,8 +273,9 @@ static void t_many_failing_owed_files_list_once_per_minute(ctest_t *test) {
     uint32_t zero_waits = 0;
     CHECK(test, start());
     CHECK(test, porter_settle(TURNS));
-    owed_tap = (simfs_tap){.fail_removes = true};
-    mediakit_store.config.files = simfs_tap_port(&owed_tap, mediakit_files());
+    owed_tap = (simfs_watch){.fail_removes = true};
+    simfs_watch_set(&mediakit_fs, &owed_tap);
+    mediakit_store.config.files = mediakit_files();
     for (uint32_t index = 0; index < MSERVE_OWED; index++) {
         memset(porter_driver.owed[index].hash, 0x42, UPLOAD_HASH_BYTES);
         porter_driver.owed[index].hash[0] = (unsigned char)index;
@@ -328,8 +328,9 @@ static void t_an_owed_file_and_hourly_pass_do_not_move_each_other(ctest_t *test)
     refusing = false;
     CHECK_EQ_U64(test, uploaded(), MEDIA_STATUS_OK);
     CHECK(test, porter_settle(TURNS));
-    owed_tap = (simfs_tap){.fail_removes = true};
-    mediakit_store.config.files = simfs_tap_port(&owed_tap, mediakit_files());
+    owed_tap = (simfs_watch){.fail_removes = true};
+    simfs_watch_set(&mediakit_fs, &owed_tap);
+    mediakit_store.config.files = mediakit_files();
     porter_wait(HOUR_MS - SOON_MS);
     memcpy(porter_driver.owed[0].hash, hashes[0].hash, UPLOAD_HASH_BYTES);
     porter_driver.owed[0].failed = true;
@@ -391,8 +392,9 @@ static void t_a_restart_clears_storing_telling_and_waiting_by_fate(ctest_t *test
 static void t_sixteen_failing_clearing_rows_list_once_per_turn(ctest_t *test) {
     CHECK(test, start());
     CHECK(test, porter_settle(TURNS));
-    owed_tap = (simfs_tap){.fail_lists = true, .fail_removes = true};
-    mediakit_store.config.files = simfs_tap_port(&owed_tap, mediakit_files());
+    owed_tap = (simfs_watch){.fail_lists = true, .fail_removes = true};
+    simfs_watch_set(&mediakit_fs, &owed_tap);
+    mediakit_store.config.files = mediakit_files();
     for (uint32_t row = 0; row < MBOOK_UPLOADS; row++) {
         memset(&porter_driver.uploads.rows[row], 0, sizeof porter_driver.uploads.rows[row]);
         memset(&porter_driver.jobs[row], 0, sizeof porter_driver.jobs[row]);

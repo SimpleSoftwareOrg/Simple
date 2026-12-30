@@ -2,17 +2,9 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "simfs",
-    srcs = ["src/simfs.c"],
-    headers = ["simfs.h"],
+    srcs = ["src/simfs.c", "src/simfs_watch.c"],
+    headers = ["simfs.h", "src/simfs_internal.h", "src/simfs_watch.h"],
     deps = ["//lib/sim/simfs_tab:simfs_tab"], exported_deps = ["//lib/base/ports:ports", "//lib/base/core:core"],
-    visibility = ["PUBLIC"],
-)
-
-c_library(
-    name = "simfs_tap",
-    srcs = ["tests/simfs_tap.c"],
-    headers = ["tests/simfs_tap.h"],
-    exported_deps = ["//lib/base/ports:ports", "//lib/base/core:core"],
     visibility = ["PUBLIC"],
 )
 
@@ -47,3 +39,5 @@ c_test(name = "simfs_die_test", srcs = ["tests/simfs_die_test.c"], deps = [":sim
 c_test(name = "simfs_die_crash_test", srcs = ["tests/simfs_die_crash_test.c"], deps = [":simfs", "//lib/base/ports:ports", "//lib/base/core:core"])
 
 c_test(name = "simfs_named_test", srcs = ["tests/simfs_named_test.c"], deps = [":simfs", "//lib/base/ports:ports", "//lib/base/core:core"])
+
+c_test(name = "simfs_watch_test", srcs = ["tests/simfs_watch_test.c"], deps = [":simfs", "//lib/base/ports:ports", "//lib/base/core:core"])

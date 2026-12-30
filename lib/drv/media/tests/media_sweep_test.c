@@ -5,7 +5,6 @@
 
 #include "ctest/ctest.h"
 #include "lib/drv/media/tests/mediakit.h"
-#include "lib/sim/simfs/tests/simfs_tap.h"
 
 static const unsigned char CONTENT[] = {1, 2, 3};
 
@@ -85,7 +84,7 @@ static void t_a_sweep_refuses_a_missing_open_set_and_reports_a_failing_disk(ctes
     CHECK_EQ_U64(test, mediakit_count().stagings, 0);
 }
 
-static simfs_tap sweep_tap;
+static simfs_watch sweep_tap;
 
 static void t_a_failed_listing_still_releases_closed_promises(ctest_t *test) {
     CHECK(test, mediakit_start(16, 0));
@@ -93,8 +92,8 @@ static void t_a_failed_listing_still_releases_closed_promises(ctest_t *test) {
         CHECK_EQ_U64(test, media_admit(&mediakit_store, upload, 16), MEDIA_OK);
     }
     CHECK_EQ_U64(test, media_admit(&mediakit_store, MEDIA_OPENS_MAX + 1u, 16), MEDIA_BUSY);
-    sweep_tap = (simfs_tap){.fail_lists = true};
-    mediakit_store.config.files = simfs_tap_port(&sweep_tap, mediakit_files());
+    sweep_tap = (simfs_watch){.fail_lists = true};
+    simfs_watch_set(&mediakit_fs, &sweep_tap);
     mediakit_store.uncounted = true;
     CHECK_EQ_U64(test, media_sweep(&mediakit_store, NULL, 0), MEDIA_DISK);
     CHECK_EQ_U64(test, sweep_tap.lists, 1);
@@ -107,8 +106,8 @@ static void t_an_uncounted_sweep_lists_once(ctest_t *test) {
     CHECK_EQ_U64(test, mediakit_write(1, 0, 16, 1), MEDIA_OK);
     CHECK_EQ_U64(test, media_done(&mediakit_store, 1, 1, &mediakit_stored), MEDIA_OK);
     CHECK_EQ_U64(test, mediakit_write(2, 0, 8, 2), MEDIA_OK);
-    sweep_tap = (simfs_tap){0};
-    mediakit_store.config.files = simfs_tap_port(&sweep_tap, mediakit_files());
+    sweep_tap = (simfs_watch){0};
+    simfs_watch_set(&mediakit_fs, &sweep_tap);
     mediakit_store.uncounted = true;
     mediakit_store.used = (media_usage){.bytes = 0, .files = 0};
     CHECK_EQ_U64(test, media_sweep(&mediakit_store, NULL, 0), MEDIA_OK);

@@ -4,7 +4,6 @@
 
 #include "ctest/ctest.h"
 #include "lib/drv/exports/tests/desk.h"
-#include "lib/sim/simfs/tests/simfs_tap.h"
 
 enum { STREAM = 40, NINE = 9, LEN = 300, FIRST_CASE = 100, NAME_BYTES = 2 * EXPORT_HASH_BYTES, MINUTE_MS = 60000 };
 
@@ -198,12 +197,13 @@ static void t_a_start_that_cannot_empty_the_directory_tries_again(ctest_t *test)
     CHECK_EQ_U64(test, idle(), UINT32_MAX);
 }
 
-static simfs_tap owed_tap;
+static simfs_watch owed_tap;
 
 static void t_a_dir_fsync_failure_on_export_owes_the_file(ctest_t *test) {
     CHECK(test, begin_with(0));
-    owed_tap = (simfs_tap){.fail_kind = SIMFS_TAP_REPLACE, .fail_at = 1, .name_len = NAME_BYTES, .after = true, .fail_removes = true};
-    desk_store.config.files = simfs_tap_port(&owed_tap, simfs_port(&desk_files));
+    owed_tap = (simfs_watch){.fail_kind = SIMFS_WATCH_REPLACE, .fail_at = 1, .name_len = NAME_BYTES, .after = true, .fail_removes = true};
+    simfs_watch_set(&desk_files, &owed_tap);
+    desk_store.config.files = simfs_port(&desk_files);
     CHECK_EQ_U64(test, outcome_of_export(0), EXPORT_DISK);
     CHECK_EQ_U64(test, exports_owed(&desk_driver), 1);
     CHECK_EQ_U64(test, desk_count().files, 1);
@@ -215,8 +215,9 @@ static void t_a_dir_fsync_failure_on_export_owes_the_file(ctest_t *test) {
 
 static void t_an_empty_uncountable_directory_is_owed(ctest_t *test) {
     CHECK(test, begin_with(0));
-    owed_tap = (simfs_tap){.fail_lists = true};
-    desk_store.config.files = simfs_tap_port(&owed_tap, simfs_port(&desk_files));
+    owed_tap = (simfs_watch){.fail_lists = true};
+    simfs_watch_set(&desk_files, &owed_tap);
+    desk_store.config.files = simfs_port(&desk_files);
     CHECK(test, started_again());
     CHECK(test, desk_store.ready && desk_store.used.files == 0 && desk_store.uncounted);
     CHECK_EQ_U64(test, exports_owed(&desk_driver), 1);
@@ -244,8 +245,9 @@ static void t_a_failed_recount_does_not_run_source_make(ctest_t *test) {
     refusals = 1;
     CHECK(test, drop(0));
     CHECK_EQ_U64(test, exports_owed(&desk_driver), 1);
-    owed_tap = (simfs_tap){.fail_lists = true};
-    desk_store.config.files = simfs_tap_port(&owed_tap, simfs_port(&desk_files));
+    owed_tap = (simfs_watch){.fail_lists = true};
+    simfs_watch_set(&desk_files, &owed_tap);
+    desk_store.config.files = simfs_port(&desk_files);
     desk_store.uncounted = true;
     made = desk_made;
     CHECK_EQ_U64(test, outcome_of_export(1), EXPORT_DISK);
@@ -255,8 +257,9 @@ static void t_a_failed_recount_does_not_run_source_make(ctest_t *test) {
 
 static void t_a_left_staging_file_whose_sweep_fails_is_owed(ctest_t *test) {
     CHECK(test, begin_with(0));
-    owed_tap = (simfs_tap){.name_len = 16, .fail_removes = true};
-    desk_store.config.files = simfs_tap_port(&owed_tap, simfs_port(&desk_files));
+    owed_tap = (simfs_watch){.name_len = 16, .fail_removes = true};
+    simfs_watch_set(&desk_files, &owed_tap);
+    desk_store.config.files = simfs_port(&desk_files);
     CHECK_EQ_U64(test, outcome_of_export(0), EXPORT_OK);
     CHECK_EQ_U64(test, desk_count().stagings, 1);
     CHECK_EQ_U64(test, exports_owed(&desk_driver), 1);
@@ -279,8 +282,9 @@ static const ports_clock_ops_t fake_clock_ops = {.now_ms = fake_clock_now};
 
 static void t_a_failed_part_write_keeps_the_previous_export(ctest_t *test) {
     CHECK(test, begin_with(1));
-    owed_tap = (simfs_tap){.fail_kind = SIMFS_TAP_REPLACE, .fail_at = 1, .name_len = 16};
-    desk_store.config.files = simfs_tap_port(&owed_tap, simfs_port(&desk_files));
+    owed_tap = (simfs_watch){.fail_kind = SIMFS_WATCH_REPLACE, .fail_at = 1, .name_len = 16};
+    simfs_watch_set(&desk_files, &owed_tap);
+    desk_store.config.files = simfs_port(&desk_files);
     CHECK_EQ_U64(test, outcome_of_export(1), EXPORT_DISK);
     CHECK(test, owed_tap.hit);
     CHECK(test, there(0));
@@ -315,8 +319,9 @@ static void t_a_clock_set_back_counts_from_now(ctest_t *test) {
 static void t_a_failed_recount_with_nothing_owed_does_not_run_source_make(ctest_t *test) {
     uint32_t made;
     CHECK(test, begin_with(0));
-    owed_tap = (simfs_tap){.fail_lists = true};
-    desk_store.config.files = simfs_tap_port(&owed_tap, simfs_port(&desk_files));
+    owed_tap = (simfs_watch){.fail_lists = true};
+    simfs_watch_set(&desk_files, &owed_tap);
+    desk_store.config.files = simfs_port(&desk_files);
     desk_store.uncounted = true;
     made = desk_made;
     CHECK_EQ_U64(test, exports_owed(&desk_driver), 0);

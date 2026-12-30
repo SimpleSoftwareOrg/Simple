@@ -5,7 +5,6 @@
 
 #include "ctest/ctest.h"
 #include "lib/drv/media/tests/mediakit.h"
-#include "lib/sim/simfs/tests/simfs_tap.h"
 
 enum { PART = MEDIAKIT_SMALL_PART, CAP = 40, MANY = 300 };
 
@@ -249,15 +248,18 @@ static void t_orphans_are_counted_and_kept(ctest_t *test) {
     CHECK_EQ_U64(test, media_orphans(&mediakit_store, &index, NULL), MEDIA_REFUSED);
 }
 
-static simfs_tap space_tap;
+static simfs_watch space_tap;
 
 static void install_hooks(bool after, bool final_only, uint32_t target) {
-    space_tap = (simfs_tap){.fail_kind = SIMFS_TAP_ANY, .fail_at = target, .name_len = final_only ? 64u : 0u, .after = after};
-    mediakit_store.config.files = simfs_tap_port(&space_tap, mediakit_files());
+    space_tap = (simfs_watch){.fail_kind = SIMFS_WATCH_ANY, .fail_at = target, .name_len = final_only ? 64u : 0u, .after = after};
+    simfs_watch_set(&mediakit_fs, &space_tap);
 }
 
 static bool count_matches_or_unsure(void) {
-    mediakit_census census = mediakit_count();
+    mediakit_census census;
+    simfs_watch_set(&mediakit_fs, NULL);
+    census = mediakit_count();
+    simfs_watch_set(&mediakit_fs, &space_tap);
     if (mediakit_store.uncounted) return true;
     return census.finals == mediakit_store.used.files && census.final_bytes == mediakit_store.used.bytes;
 }
@@ -320,8 +322,8 @@ static void t_admit_keep_done_and_sweep_recount_after_failed_recount(ctest_t *te
 static void t_a_clear_lists_once_on_success_and_failure(ctest_t *test) {
     CHECK(test, start_capped(CAP, 0));
     CHECK_EQ_U64(test, stored_whole(1, PART, 1), MEDIA_OK);
-    space_tap = (simfs_tap){.fail_lists = true};
-    mediakit_store.config.files = simfs_tap_port(&space_tap, mediakit_files());
+    space_tap = (simfs_watch){.fail_lists = true};
+    simfs_watch_set(&mediakit_fs, &space_tap);
     CHECK_EQ_U64(test, media_clear(&mediakit_store), MEDIA_DISK);
     CHECK_EQ_U64(test, space_tap.lists, 1);
     CHECK(test, mediakit_store.uncounted);

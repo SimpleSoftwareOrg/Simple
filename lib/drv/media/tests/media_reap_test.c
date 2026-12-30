@@ -5,7 +5,6 @@
 
 #include "ctest/ctest.h"
 #include "lib/drv/media/tests/mediakit.h"
-#include "lib/sim/simfs/tests/simfs_tap.h"
 
 enum { MANY = 300, TURNS = 100 };
 
@@ -186,12 +185,12 @@ static void t_reap_step_reports_unreadable_size_recount_failure(ctest_t *test) {
     CHECK(test, first_unreadable && !reap.running && mediakit_store.uncounted);
 }
 
-static simfs_tap reap_tap;
+static simfs_watch reap_tap;
 
 static void t_a_listing_saying_more_with_no_entries_fails(ctest_t *test) {
     CHECK(test, fresh());
-    reap_tap = (simfs_tap){.empty_more = true};
-    mediakit_store.config.files = simfs_tap_port(&reap_tap, mediakit_files());
+    reap_tap = (simfs_watch){.empty_more = true};
+    simfs_watch_set(&mediakit_fs, &reap_tap);
     media_reap_begin(&reap);
     CHECK_EQ_U64(test, media_reap_step(&mediakit_store, &reap, unwanted()), MEDIA_DISK);
     CHECK(test, !reap.running && mediakit_store.uncounted);
@@ -199,8 +198,8 @@ static void t_a_listing_saying_more_with_no_entries_fails(ctest_t *test) {
 
 static void t_an_empty_first_page_clears_uncounted(ctest_t *test) {
     CHECK(test, fresh());
-    reap_tap = (simfs_tap){0};
-    mediakit_store.config.files = simfs_tap_port(&reap_tap, mediakit_files());
+    reap_tap = (simfs_watch){0};
+    simfs_watch_set(&mediakit_fs, &reap_tap);
     mediakit_store.uncounted = true;
     mediakit_store.used = (media_usage){.bytes = 99, .files = 3};
     media_reap_begin(&reap);
