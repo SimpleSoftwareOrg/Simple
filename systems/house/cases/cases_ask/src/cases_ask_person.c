@@ -68,10 +68,17 @@ static void room_for(const cases_ask_run *run, person_draft *draft) {
     cases_ask_limit(run, "Refused: the profile texts are full; write shorter texts; nothing was changed.");
 }
 
+static bool store_person(const cases_ask_run *run, const person_draft *draft) {
+    cases_ask_record record = {.kind = CASES_PERSON_SET, .fixed = &draft->event};
+    record.parts[PART_ALIAS] = draft->texts.alias;
+    record.parts[PART_DESCRIPTION] = draft->texts.description;
+    record.parts[PART_CONTACTS] = draft->texts.contacts;
+    return !cases_ask_refused(run) && cases_ask_emit(run, &record);
+}
+
 void cases_ask_set_person(const cases_ask_run *run) {
     person_draft draft = {.event = {.editor = run->caller.person}};
     cases_file_person_texts given = {0};
-    cases_ask_record record = {.kind = CASES_PERSON_SET, .fixed = &draft.event};
     cases_ask_note note = {.head = "Saved profile ", .tail = ". Aliases only, never real names; it is kept indefinitely."};
     cases_ask_known(run, set_keys, SET_KEYS);
     draft.event.profile = cases_words_id(run->reader, "profile", false);
@@ -81,10 +88,7 @@ void cases_ask_set_person(const cases_ask_run *run) {
     given = draft.texts;
     keep_old(run, &draft, &given);
     room_for(run, &draft);
-    record.parts[PART_ALIAS] = draft.texts.alias;
-    record.parts[PART_DESCRIPTION] = draft.texts.description;
-    record.parts[PART_CONTACTS] = draft.texts.contacts;
-    if (cases_ask_refused(run) || !cases_ask_emit(run, &record)) return;
+    if (!store_person(run, &draft)) return;
     run->seen->profile = draft.event.profile;
     note.first = draft.event.profile;
     cases_ask_noted(run, &note);

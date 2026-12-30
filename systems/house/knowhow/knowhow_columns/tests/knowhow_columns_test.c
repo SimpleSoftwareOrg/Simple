@@ -429,7 +429,6 @@ typedef struct knowhow_columns_test_pair {
 } knowhow_columns_test_pair;
 
 static uint32_t knowhow_columns_test_checks;
-
 static bool knowhow_columns_test_pair_before(const void *context, uint32_t left, uint32_t right) {
     const knowhow_columns_test_pair *items = context;
     knowhow_columns_test_checks++;
@@ -460,7 +459,6 @@ static void knowhow_columns_test_tag_listed(ctest_t *test) {
 static void knowhow_columns_test_sort_bound_and_ties(ctest_t *test) {
     knowhow_columns_order order = {.context = columns_pairs, .before = knowhow_columns_test_pair_before,
                                    .swap = knowhow_columns_test_pair_swap};
-    knowhow_columns_test_checks = 0;
     knowhow_columns_sort(NULL, 4);
     knowhow_columns_sort(&order, 0);
     knowhow_columns_sort(&order, 1);
@@ -487,8 +485,7 @@ static void knowhow_columns_test_text_holds(ctest_t *test) {
 }
 
 CTEST_SUITE("knowhow_columns", {"table_meta", knowhow_columns_test_table_meta},
-            {"all_flags_off", knowhow_columns_test_all_flags_off},
-            {"flag_access_and_check", knowhow_columns_test_flag_access_and_check},
+            {"all_flags_off", knowhow_columns_test_all_flags_off}, {"flag_access_and_check", knowhow_columns_test_flag_access_and_check},
             {"flag_read", knowhow_columns_test_flag_read},
             {"flag_whom_each", knowhow_columns_test_flag_whom_each},
             {"flag_whom_all_and_editor", knowhow_columns_test_flag_whom_all_and_editor},
