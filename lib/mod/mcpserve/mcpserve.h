@@ -16,7 +16,8 @@ enum {
     MCPSERVE_SYSTEMS_SERVED = 12,
     MCPSERVE_PART_BYTES = 65480,
     MCPSERVE_PARTS_MAX = 5,
-    MCPSERVE_CALL_RESERVED_BYTES = 5,
+    MCPSERVE_CALL_RESERVED_BYTES = 4,
+    MCPSERVE_SEEN_RESERVED_BYTES = 7,
     MCPSERVE_ENVELOPE_SLOT_FIRST = 22,
     MCPSERVE_EVERY_SYSTEM = 0x1ffe,
     MCPSERVE_BLOB_PART_SLOT = 36,
@@ -48,6 +49,7 @@ typedef struct mcpserve_call {
     uint8_t used;
     uint8_t fresh;
     uint8_t refused;
+    uint8_t caller;
     uint8_t reserved[MCPSERVE_CALL_RESERVED_BYTES];
     unsigned char tail[MCPSERVE_PENDING_TAIL_MAX];
 } mcpserve_call;
@@ -63,6 +65,10 @@ typedef struct mcpserve_calls {
     mcpserve_call calls[MCPSERVE_CALLS_MAX];
     uint32_t wake_s;
     uint32_t held_timeouts;
+    uint64_t seen_seq;
+    uint64_t seen_conn;
+    uint8_t seen_caller;
+    uint8_t seen_reserved[MCPSERVE_SEEN_RESERVED_BYTES];
 } mcpserve_calls;
 
 typedef struct mcpserve_kept_row {
@@ -105,15 +111,20 @@ _Static_assert(offsetof(mcpserve_call, left_s) == 68, "mcpserve_call.left_s is a
 _Static_assert(offsetof(mcpserve_call, used) == 72, "mcpserve_call.used is at 72");
 _Static_assert(offsetof(mcpserve_call, fresh) == 73, "mcpserve_call.fresh is at 73");
 _Static_assert(offsetof(mcpserve_call, refused) == 74, "mcpserve_call.refused is at 74");
+_Static_assert(offsetof(mcpserve_call, caller) == 75, "mcpserve_call.caller is at 75");
 _Static_assert(offsetof(mcpserve_call, tail) == 80, "mcpserve_call.tail is at 80");
-_Static_assert(sizeof(mcpserve_calls) == 262224, "the call table is 262,224 bytes");
+_Static_assert(sizeof(mcpserve_calls) == 262248, "the call table is 262,248 bytes");
 _Static_assert(offsetof(mcpserve_calls, calls) == 40, "mcpserve_calls.calls is at 40");
 _Static_assert(offsetof(mcpserve_calls, wake_s) == 262216, "mcpserve_calls.wake_s is at 262,216");
 _Static_assert(offsetof(mcpserve_calls, held_timeouts) == 262220, "mcpserve_calls.held_timeouts is at 262,220");
+_Static_assert(offsetof(mcpserve_calls, seen_seq) == 262224, "mcpserve_calls.seen_seq is at 262,224");
+_Static_assert(offsetof(mcpserve_calls, seen_conn) == 262232, "mcpserve_calls.seen_conn is at 262,232");
+_Static_assert(offsetof(mcpserve_calls, seen_caller) == 262240, "mcpserve_calls.seen_caller is at 262,240");
+_Static_assert(offsetof(mcpserve_calls, seen_reserved) == 262241, "mcpserve_calls.seen_reserved is at 262,241");
 _Static_assert(sizeof(mcpserve_kept_row) == 56, "a kept answer is 56 bytes");
 _Static_assert(sizeof(mcpserve_kept) == 904, "the kept answers are 904 bytes");
-_Static_assert(offsetof(mcpserve_state, kept) == 262224, "the kept answers follow the call table");
-_Static_assert(sizeof(mcpserve_state) == 263128, "the state is 263,128 bytes");
+_Static_assert(offsetof(mcpserve_state, kept) == 262248, "the kept answers follow the call table");
+_Static_assert(sizeof(mcpserve_state) == 263152, "the state is 263,152 bytes");
 _Static_assert(sizeof(mcpwrap_server) == 45056, "the server view is 45,056 bytes");
 _Static_assert(MCPWRAP_TOOLS == ENDPOINTS_TOOLS_MAX && MCPWRAP_FAMILIES == ENDPOINTS_FAMILIES_MAX && MCPWRAP_ACTIONS == ENDPOINTS_ACTIONS_MAX,
                "the served view holds every row of the endpoint table");

@@ -241,7 +241,7 @@ static void t_where_keeps_the_note_when_the_channel_is_switched_off(ctest_t *tes
 }
 
 static void t_where_shows_wait_reasons_in_plain_words(ctest_t *test) {
-    static const char *const reasons[5] = {"reason=manual channel", "reason=the channel's answer was lost",
+    static const char *const reasons[5] = {"reason=manual channel", "reason=the channel gave no clear answer",
                                            "reason=login or challenge", "reason=auth failed",
                                            "reason=desk content"};
     editorial_posting_answered ans;

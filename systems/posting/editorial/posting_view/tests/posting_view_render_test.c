@@ -292,7 +292,7 @@ static void view_ren_check_alerts_head(ctest_t *test) {
     CHECK(test, strstr(view_ren_bench.rendered, "kind=channel_halted") != NULL);
     CHECK(test, strstr(view_ren_bench.rendered, "action=switch_set channel=4") != NULL);
     CHECK(test, strstr(view_ren_bench.rendered, "kind=pub_wait") != NULL);
-    CHECK(test, strstr(view_ren_bench.rendered, "reason=the channel's answer was lost; the post may be online") != NULL);
+    CHECK(test, strstr(view_ren_bench.rendered, "reason=the channel gave no clear answer; the post may be online") != NULL);
     CHECK(test, strstr(view_ren_bench.rendered, "action=resolve pub_id=30000000000000000000000000000001") != NULL);
     CHECK(test, strstr(view_ren_bench.rendered, "kind=channel_halted") < strstr(view_ren_bench.rendered, "kind=pub_wait"));
 }

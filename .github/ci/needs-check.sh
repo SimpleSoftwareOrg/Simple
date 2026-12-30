@@ -250,7 +250,7 @@ if cut["env"].get("NEAR") != "${{ needs.plan.outputs.near }}" or jobs["plan"]["o
     bad.append("fuzz-plan must know which fuzz targets select.sh calls near")
 if cut["env"].get("NEXT") != "${{ needs.plan.outputs.next }}" or jobs["plan"]["outputs"].get("next") != "${{ steps.plan.outputs.next }}":
     bad.append("the fuzz jobs must go on where the test jobs of their run ended")
-for step, call in ((steps["plan"], '.github/ci/places.sh "$FROM" "$MANY" "$first" "$legs"'), (cut, '.github/ci/places.sh "$from" "$many" $((${NEXT:-$from} - from)) "$legs"')):
+for step, call in ((steps["plan"], '.github/ci/places.sh "$FROM" "$MANY" "$first" "$legs" "$LENT"'), (cut, '.github/ci/places.sh "$from" "$many" $((${NEXT:-$from} - from)) "$legs" "$(of lent)"')):
     if call not in step["run"] or step["env"].get("GH_TOKEN") != "${{ github.token }}":
         bad.append(f"the step '{step['name'][:40]}' must take its places from places.sh, which needs GH_TOKEN to see the free ones")
 wide = {}
@@ -266,6 +266,8 @@ for event, switch in ((event, switch) for switch in ("", "on") for event in ("me
     most = sum(int(width[part].split("/")[1]) for part in ("tests", "fuzz"))
     if range(int(width["from"]), int(width["from"]) + many) != (QUEUE if event in ("merge_group", "push") else OTHERS)[switch]:
         bad.append(f"{event} runs must keep to their own places (switch '{switch}')")
+    if width["lent"] != ("0/41/20" if (event, switch) == ("pull_request", "on") else ""):
+        bad.append(f"{event} runs (switch '{switch}') may take places of the queue: {width['lent']}; only a pull request may, while 20 stay free")
     if full > many or most > many:
         bad.append(f"a {event} run (switch '{switch}') has up to {full} jobs, of a selection up to {most}: more than its {many} places, so it would wait for itself")
     if math.gcd(int(width["step"]), many) != 1 or not 0.3 < min(int(width["step"]), many - int(width["step"])) / many < 0.45:
@@ -287,7 +289,7 @@ for event, switch, number, legs in (("pull_request", "", 100, 8), ("pull_request
                 file.write(text)
         width = wide[event, switch]
         env = dict(os.environ, GH_TOKEN="", RUNNER_TEMP=work, GITHUB_OUTPUT=output, GITHUB_RUN_NUMBER=str(number), GITHUB_REF="refs/heads/x", EVENT=event, PR="", FUZZ="simple//a:a_fuzz" if legs else "none",
-                   SHARDS=width["shards"], TESTS=width["tests"], FROM=width["from"], MANY=width["many"], STEP=width["step"])
+                   SHARDS=width["shards"], TESTS=width["tests"], FROM=width["from"], MANY=width["many"], STEP=width["step"], LENT=width["lent"])
         subprocess.run(["bash", "-euo", "pipefail", "-c", script], cwd=work, env=env, check=True)
         out = dict(line.split("=", 1) for line in open(output).read().splitlines())
     own = (QUEUE if event in ("merge_group", "push") else OTHERS)[switch]
@@ -298,7 +300,7 @@ for event, switch, number, legs in (("pull_request", "", 100, 8), ("pull_request
 for line in bad:
     print(f"needs-check: {line}")
 if not bad:
-    print("needs-check: the queue has places for itself, no run has more jobs than its event has places, and a run's jobs take one place each: ok")
+    print("needs-check: the queue has places for itself and lends only to pull requests, no run has more jobs than its event has places, and a run's jobs take one place each: ok")
 sys.exit(1 if bad else 0)
 PY
 python3 - "$here/../workflows/ci.yml" << 'PY' || fail=1

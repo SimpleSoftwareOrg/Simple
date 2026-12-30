@@ -169,7 +169,7 @@ def planned(way, event, said, **env): # what plan puts out, or None when the job
     out = lambda: dict(line.split("=", 1) for line in (home / "output").read_text().splitlines())
     if bash(steps["select"], home, WAY=way, EVENT=event)[0] != 0:
         return None
-    if bash(steps["plan"], home, EVENT=event, FUZZ=out()["fuzz"], PR="", SHARDS="3,7", TESTS="240/9", FROM="0", MANY="18", STEP="11", GITHUB_REF="refs/heads/x", GITHUB_RUN_NUMBER="4", **env)[0] != 0:
+    if bash(steps["plan"], home, EVENT=event, FUZZ=out()["fuzz"], PR="", SHARDS="3,7", TESTS="240/9", FROM="0", MANY="18", STEP="11", LENT="", GITHUB_REF="refs/heads/x", GITHUB_RUN_NUMBER="4", **env)[0] != 0:
         return None
     return out()
 
