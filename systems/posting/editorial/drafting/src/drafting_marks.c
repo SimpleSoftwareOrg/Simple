@@ -2,12 +2,26 @@
 
 #include "systems/posting/editorial/drafting/src/drafting_internal.h"
 
+static void mark_sends_out(drafting_state *data, const drafting_post *post) {
+    for (size_t index = 0; index < DRAFTING_PUBS_CAP; index++) {
+        drafting_pub *pub = &data->pubs[index];
+        if (pub->used == 0 || pub->state == EDITORIAL_PUB_LIVE_STATE) continue;
+        if (memcmp(pub->post_id, post->post_id, EDITORIAL_ID_BYTES) == 0) pub->attention_mask |= DRAFTING_PUB_OVERTAKEN;
+    }
+}
+
+static bool is_past_asking(const drafting_post *post, posting_event_fact_kind kind) {
+    if (kind == POSTING_EVENT_IMAGES || (post->event_known == 0 && post->made_seq != 0)) return false;
+    return post->state == EDITORIAL_POST_STALE_STATE || post->state == EDITORIAL_POST_REJECTED_STATE;
+}
+
 void drafting_note_change(drafting_state *data, const drafting_event *event, posting_event_fact_kind kind, uint64_t before) {
     if (draft_event_digest(event, kind) == before) return;
     for (size_t index = 0; index < DRAFTING_POSTS_CAP; index++) {
         drafting_post *post = &data->posts[index];
-        if (post->used == 0 || (post->touched & DRAFTING_TOUCH_EDITED) == 0) continue;
-        if (memcmp(post->event_id, event->event_id, CALENDAR_ID_BYTES) == 0) post->changed |= draft_event_changed_bit(kind);
+        if (post->used == 0 || memcmp(post->event_id, event->event_id, CALENDAR_ID_BYTES) != 0) continue;
+        if (is_past_asking(post, kind)) mark_sends_out(data, post);
+        if ((post->touched & DRAFTING_TOUCH_EDITED) != 0) post->changed |= draft_event_changed_bit(kind);
     }
 }
 
