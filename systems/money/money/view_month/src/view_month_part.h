@@ -72,7 +72,8 @@ enum {
     VIEW_MONTH_KEY_CENTS,
     VIEW_MONTH_KEY_RESULT,
     VIEW_MONTH_KEY_SOURCE,
-    VIEW_MONTH_KEY_LINES
+    VIEW_MONTH_KEY_LINES,
+    VIEW_MONTH_KEY_TIPS_UNKNOWN
 };
 
 typedef struct view_month_amounts {

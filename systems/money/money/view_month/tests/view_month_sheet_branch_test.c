@@ -104,11 +104,11 @@ static void t_a_line_outside_the_book_has_no_name(ctest_t *test) {
     (void)view_month_test_line("Rent", MONEY_COSTS_PER_MONTH, MONEY_COSTS_IS_COST);
     month->row[0] = (costs_night_row){.line = 9, .cents = 100, .known = true, .from = COSTS_FROM_ENTRY};
     month->n_rows = 1;
-    month->below[0] = (costs_month_below){.line = 10, .cents = 200, .known = true};
+    month->below[0] = (costs_month_below){.line = 10, .cents = 200, .known = true, .estimated = true};
     month->n_below = 1;
     const char *json = view_month_test_written(BRANCH_FIRST);
     CHECK(test, view_month_test_says(json, "{\"result\":\"cost\",\"estimated\":false,\"source\":\"entry\",\"cents\":100,\"name\":null}"));
-    CHECK(test, view_month_test_says(json, "\"below\":[{\"cents\":200,\"name\":null}]"));
+    CHECK(test, view_month_test_says(json, "\"below\":[{\"cents\":200,\"estimated\":true,\"name\":null}]"));
 }
 
 static void branch_test_cap_month(costs_month *month) {

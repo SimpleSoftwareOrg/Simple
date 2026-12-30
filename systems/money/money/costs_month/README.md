@@ -16,5 +16,6 @@ the caller hands in. No events, no clock, no words.
   `final` false; the month then has `GAP_NOT_FINAL` and counts it. "So far" is `open` or `n_not_final != 0`.
 - `n_incomplete` counts the nights that add a gap themselves (not `GAP_NOT_FINAL`). A day with nothing but an investment is no
   night row; it stands in `below`.
+- `n_tips_unknown` counts the nights brought over as totals: they have no tips, so `tip_cents` is without theirs.
 - With no cost line entered there is no result (`left_known` false); income, nights and tips are there.
 - Goods known count and make the month "estimated"; goods not known leave the figure without them.

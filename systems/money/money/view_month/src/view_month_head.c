@@ -81,12 +81,16 @@ static void view_month_put_cost(rows *builder, const costs_month *month, bool kn
     view_month_put_known(builder, VIEW_MONTH_KEY_COST, known && !over, cost);
 }
 
+static bool view_month_tips_told(const costs_month *month) {
+    return month->n_tips_unknown == 0 || month->n_tips_unknown < month->n_with_income;
+}
+
 static void view_month_put_sums(rows *builder, const costs_month *month) {
     bool income = month->begun && month->sums_known;
     bool lines = month->has_lines && month->sums_known;
     view_month_put_known(builder, VIEW_MONTH_KEY_GROSS, income, month->gross_cents);
     view_month_put_known(builder, VIEW_MONTH_KEY_NET, income && month->net_known, month->net_cents);
-    view_month_put_known(builder, VIEW_MONTH_KEY_TIPS, month->sums_known, month->tip_cents);
+    view_month_put_known(builder, VIEW_MONTH_KEY_TIPS, month->sums_known && view_month_tips_told(month), month->tip_cents);
     view_month_put_known(builder, VIEW_MONTH_KEY_NIGHTS_COST, lines && month->begun, month->night_cents);
     view_month_put_known(builder, VIEW_MONTH_KEY_MONTH_COST, lines, month->month_cents);
     view_month_put_known(builder, VIEW_MONTH_KEY_LATER, lines, month->ahead_cents);
@@ -104,6 +108,7 @@ static void view_month_put_open_day(rows *builder, const costs_month *month) {
 }
 
 static void view_month_put_counts(rows *builder, const costs_month *month) {
+    rows_unsigned(builder, VIEW_MONTH_KEY_TIPS_UNKNOWN, month->n_tips_unknown);
     rows_unsigned(builder, VIEW_MONTH_KEY_NIGHTS, view_month_nights(month));
     rows_unsigned(builder, VIEW_MONTH_KEY_INCOME_NIGHTS, month->n_with_income);
     rows_unsigned(builder, VIEW_MONTH_KEY_TO_COME, month->n_to_come);

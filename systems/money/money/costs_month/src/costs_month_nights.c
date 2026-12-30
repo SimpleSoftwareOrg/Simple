@@ -46,11 +46,21 @@ static void fill_night(costs_month_night *night, const costs_night *reckoned) {
     night->estimated = reckoned->n_estimated != 0;
 }
 
+static void note_tips(const costs_month_input *input, costs_month *out, int32_t day) {
+    const money_sales_shared_night *sales = money_sales_shared_night_of(input->sales, day);
+    if (sales != NULL && sales->source == MONEY_SOURCE_TOTALS) out->n_tips_unknown++;
+}
+
 static void note_final(const costs_month_input *input, costs_month *out, costs_month_night *night) {
     night->final = !sold(input, night->day) || money_sales_shared_night_final(input->sales, night->day);
     if (night->final) return;
     out->gaps |= COSTS_MONTH_GAP_NOT_FINAL;
     out->n_not_final++;
+}
+
+static void note_sales(const costs_month_input *input, costs_month *out, costs_month_night *night) {
+    note_tips(input, out, night->day);
+    note_final(input, out, night);
 }
 
 static uint16_t gaps_of(const costs_month_night *night) {
@@ -110,7 +120,7 @@ __attribute__((noinline)) static void take_day(const costs_month_input *input, c
     night->day = day;
     night->took_place = held;
     fill_night(night, &scratch->reckoned);
-    note_final(input, out, night);
+    note_sales(input, out, night);
     keep_night(out, &scratch->reckoned);
 }
 
