@@ -11,7 +11,7 @@
 #include "lib/view/screenblock/screenblock.h"
 #include "lib/view/screenfile/screenfile.h"
 
-enum { CLUBD_PAGES_TEXT_BYTES = 49152 };
+enum { CLUBD_PAGES_ALIGN = 16, CLUBD_PAGES_TEXT_BYTES = 49152, CLUBD_PAGES_READ_BYTES = sizeof(screenfile_page) + SCREENFILE_TEXT_BYTES };
 
 typedef struct clubd_page_about {
     const char *icon;
@@ -37,11 +37,18 @@ typedef struct clubd_pages {
     bool made;
     bool laying;
     uint8_t reserved[4];
-    _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char text[CLUBD_PAGES_TEXT_BYTES];
+    _Alignas(CLUBD_PAGES_ALIGN) unsigned char text[CLUBD_PAGES_TEXT_BYTES];
 } clubd_pages;
 
+typedef struct clubd_pages_work {
+    const screenfile_program *program;
+    core_arena_t *scratch;
+    core_str_t names[SCREENBOOK_DOCUMENTS];
+    _Alignas(CLUBD_PAGES_ALIGN) unsigned char read[CLUBD_PAGES_READ_BYTES];
+} clubd_pages_work;
+
 void clubd_pages_close(clubd_pages *pages, const char *const *names, uint32_t count);
-__attribute__((warn_unused_result)) bool clubd_pages_fresh(clubd_pages *pages, const screenbook_book *book, core_arena_t *scratch);
+__attribute__((warn_unused_result)) bool clubd_pages_fresh(clubd_pages *pages, const screenbook_book *book, clubd_pages_work *work);
 __attribute__((warn_unused_result)) const pageaddress_row *clubd_pages_row(const clubd_pages *pages, const char *name);
 __attribute__((warn_unused_result)) const clubd_page_about *clubd_pages_about(const clubd_pages *pages, const char *name);
 __attribute__((warn_unused_result)) pageaddress_fault clubd_pages_fits(clubd_pages *pages, const screenfile_page *page);
