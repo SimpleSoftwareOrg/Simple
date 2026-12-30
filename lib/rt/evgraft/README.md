@@ -40,7 +40,7 @@ What a system that is shipped as a file of its own may do, and what refuses it, 
      the number of grown catalogs; a library that several subsystems list counts once.
 4. **Caller-provided state memory.** Every foreign instance must carry `state == NULL` and its true `state_bytes`.
    A non-NULL `state` is refused with `EVGRAFT_STATE_GIVEN`. For `state_bytes > 0`, `evgraft` assigns an
-   `EV_ALIGN`-aligned slice from `state_mem`, copies `initial` if non-NULL (otherwise zeroes it), and copies
+   `EV_ALIGN`-aligned slice from `state_mem`, copies `initial` if non-NULL (otherwise zeroes it, unless the caller says `state_is_zero`), and copies
    `initial` bytes into `table_mem` so `dst->initial` no longer points into the foreign system. A part of 4,096 bytes that
    already holds what it must hold is read and not written, so pages that the kernel has just given and that stay zero cost no memory.
 5. **Atomic refusal.** All validation, matching, and size checks finish before any byte of `out`, `table_mem`, or
