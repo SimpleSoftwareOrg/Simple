@@ -30,17 +30,19 @@ static bool read_literal(hands_reader *reader, const char *text) {
 }
 
 static int32_t capital_digit(char letter) {
-    return letter >= 'a' ? -1 : core_parse_hex_nibble(letter);
+    return (unsigned char)letter >= 'a' ? -1 : core_parse_hex_nibble(letter);
 }
 
 static bool read_escape_byte(const char *src, size_t len, size_t *pos, char *out) {
     int32_t high;
     int32_t low;
+    unsigned char byte;
     if (*pos + HANDS_ESCAPE_BYTES > len || src[*pos + 1u] != 'x') return false;
     high = capital_digit(src[*pos + HANDS_ESCAPE_HIGH]);
     low = capital_digit(src[*pos + HANDS_ESCAPE_LOW]);
     if (high < 0 || low < 0) return false;
-    *out = (char)(high << HANDS_READ_HEX_BITS | low);
+    byte = (high << HANDS_READ_HEX_BITS | low) & UINT8_MAX;
+    *out = (char)byte;
     *pos += HANDS_ESCAPE_BYTES;
     return true;
 }
