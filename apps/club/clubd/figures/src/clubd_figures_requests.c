@@ -108,7 +108,7 @@ void clubd_figures_slowest(clubd_figures *held, const clubd_figures_ask *ask, co
     for (uint32_t place = 0; ask->title != NULL && place < held->facts.slowest_count; place++) {
         core_buf_t title;
         CORE_BUF_START(&title, held->titles[place]);
-        ask->title(held->facts.slowest[place].kind, held->facts.slowest[place].name, &title);
+        ask->title(ask->title_context, held->facts.slowest[place].kind, held->facts.slowest[place].name, &title);
         if (!core_buf_overflow(&title)) held->facts.slowest[place].title = core_buf_str(&title);
     }
 }

@@ -15,13 +15,13 @@ static clubd_figures held;
 static clubd_watch_rooms rooms;
 static outside_status_status outside;
 
-static void title_of(uint8_t kind, core_str_t name, core_buf_t *title) {
-    if (kind == TIMEROW_PAGE) core_buf_put_str(title, name);
+static void title_of(void *context, uint8_t kind, core_str_t name, core_buf_t *title) {
+    if (context == &sums && kind == TIMEROW_PAGE) core_buf_put_str(title, name);
 }
 
 static clubd_figures_ask ask_now(void) {
-    return (clubd_figures_ask){.sums = &sums, .outside = &outside, .rooms = &rooms, .title = title_of, .own_page = core_str_from_cstr("system"),
-                               .now_utc = NOW, .sums_known = true};
+    return (clubd_figures_ask){.sums = &sums, .outside = &outside, .rooms = &rooms, .title = title_of, .title_context = &sums,
+                               .own_page = core_str_from_cstr("system"), .now_utc = NOW, .sums_known = true};
 }
 
 static void clear(void) {

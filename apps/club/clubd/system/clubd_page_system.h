@@ -4,11 +4,13 @@
 #include <stdint.h>
 
 #include "apps/club/clubd/figures/clubd_figures.h"
+#include "apps/club/clubd/plan/clubd_page_plan.h"
 #include "apps/club/face/face_collect_day.h"
 #include "lib/drv/rootsetup/rootsetup.h"
 
 typedef struct clubd_page_system {
     clubd_figures figures;
+    clubd_plan_desk *plan;
     int64_t taken_utc;
     uint32_t requests;
     uint32_t reserved;

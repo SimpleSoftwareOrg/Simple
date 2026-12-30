@@ -12,7 +12,7 @@
 
 enum { CLUBD_FIGURES_TITLE_BYTES = 80, CLUBD_FIGURES_FULL_PERCENT = 60 };
 
-typedef void (*clubd_figures_title)(uint8_t kind, core_str_t name, core_buf_t *title);
+typedef void (*clubd_figures_title)(void *context, uint8_t kind, core_str_t name, core_buf_t *title);
 
 typedef struct clubd_figures_ask {
     const timesums *sums;
@@ -20,6 +20,7 @@ typedef struct clubd_figures_ask {
     const outside_status_status *outside;
     const clubd_watch_rooms *rooms;
     clubd_figures_title title;
+    void *title_context;
     core_str_t own_page;
     int64_t now_utc;
     bool sums_known;

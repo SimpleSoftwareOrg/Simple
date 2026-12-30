@@ -98,12 +98,14 @@ static void t_the_application_is_asked_once_a_minute(ctest_t *test) {
     CHECK(test, ended());
 }
 
+static bool began_empty(uint32_t for_ms) {
+    return ready(true) && run(for_ms) && room_was_empty && looks > 0 && room_is_one;
+}
+
 static void t_the_room_is_empty_at_a_start_and_lasts(ctest_t *test) {
-    CHECK(test, ready(true) && run(2 * MINUTE_MS));
-    CHECK(test, room_was_empty && looks > 0 && room_is_one);
+    CHECK(test, began_empty(2 * MINUTE_MS));
     CHECK(test, ended());
-    CHECK(test, ready(true) && run(MINUTE_MS));
-    CHECK(test, room_was_empty);
+    CHECK(test, began_empty(2 * MINUTE_MS));
     CHECK(test, ended());
 }
 

@@ -5,11 +5,11 @@ c_library(
     srcs = ["clubd_page_system.c"],
     headers = ["clubd_page_system.h"],
     deps = [
-        "//apps/club/clubd/plan:plan",
         "//systems/front/system:table",
     ],
     exported_deps = [
         "//apps/club/clubd/figures:figures",
+        "//apps/club/clubd/plan:plan",
         "//apps/club/face:collect_day",
         "//lib/drv/rootsetup:rootsetup",
     ],
