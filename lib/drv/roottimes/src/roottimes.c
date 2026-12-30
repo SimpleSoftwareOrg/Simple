@@ -1,9 +1,11 @@
+#include <string.h>
+
 #include "lib/base/core/hex.h"
 #include "lib/base/core/narrow.h"
 #include "lib/drv/roottimes/src/roottimes_internal.h"
 #include "lib/drv/secrets/secrets.h"
 
-enum { FOLDER_MODE = 0700, MICROS_OF_MILLI = 1000 };
+enum { FOLDER_MODE = 0700, MICROS_OF_MILLI = 1000, VERSION_PATIENCE_US = 30000000 };
 
 static const char EVENTS[] = "events.raw";
 static const char FOLDER[] = "/times";
@@ -85,14 +87,9 @@ void root_times_start(const root_crew *crew, bool wanted) {
     times_listen(crew);
 }
 
-static void name_application(char *digits, const evhost_config *host, core_str_t program) {
-    char hex[TIMELIFE_DIGITS];
-    core_str_t name = program;
-    if (host->code_count > 0) {
-        core_hex_write(hex, host->codes[0].digest, sizeof hex / CORE_HEX_SIGNS_OF_BYTE);
-        name = (core_str_t){hex, sizeof hex};
-    }
-    timelife_digits(digits, name);
+static void name_application(char *digits, const evhost_config *host, const char *program) {
+    if (host->code_count > 0) core_hex_write(digits, host->codes[0].digest, TIMELIFE_DIGITS / CORE_HEX_SIGNS_OF_BYTE);
+    else memcpy(digits, program, TIMELIFE_DIGITS);
 }
 
 static timelife life_of(const root_crew *crew, timelife_kind kind) {
@@ -101,15 +98,31 @@ static timelife life_of(const root_crew *crew, timelife_kind kind) {
     size_t bytes = 0;
     ports_kfs_err_t looked = data->ops->read_all(data->ctx, core_str_from_cstr(EVENTS), NULL, 0, &bytes);
     if (looked == PORTS_KFS_OK || looked == PORTS_KFS_E_TOO_BIG) life.log_bytes = bytes;
-    timelife_digits(life.host, crew->world->times.program);
-    name_application(life.application, &crew->memory->hosting, crew->world->times.program);
+    memcpy(life.host, crew->memory->times.version, sizeof life.host);
+    name_application(life.application, &crew->memory->hosting, crew->memory->times.version);
     return life;
+}
+
+static void version_begins(root_times *watch) {
+    watch->versioned = false;
+    watch->served_us = reqtime_look(&watch->times.book).at_us;
+    memset(watch->version, 0, sizeof watch->version);
+}
+
+static bool version_read(const root_crew *crew) {
+    const root_times_ports *ports = &crew->world->times;
+    root_times *watch = &crew->memory->times;
+    core_str_t digits = {NULL, 0};
+    if (ports->read_on == NULL || !ports->read_on(ports->program, &digits)) return false;
+    timelife_digits(watch->version, digits);
+    return true;
 }
 
 void root_times_serving(const root_crew *crew) {
     root_times *watch = &crew->memory->times;
     timelife life;
     if (!watch->running) return;
+    version_begins(watch);
     life = life_of(crew, TIMELIFE_START);
     reqtime_live(&watch->times, &life);
     watch->serving = true;
@@ -128,10 +141,12 @@ void root_times_switched(const root_crew *crew, const root_times_switch *how) {
     root_times *watch = &crew->memory->times;
     timelife life;
     if (!watch->running) return;
+    version_begins(watch);
+    watch->versioned = version_read(crew);
     life = life_of(crew, TIMELIFE_SWITCH);
     if (how->came_back) life.ended = TIMEROW_CUT;
     life.whole_us = core_at_most_u32(how->waited_ms * MICROS_OF_MILLI, UINT32_MAX);
-    name_application(life.before, how->before, crew->world->times.program);
+    name_application(life.before, how->before, watch->version);
     reqtime_live(&watch->times, &life);
     watch->serving = true;
 }
@@ -141,6 +156,26 @@ static void flush(const root_crew *crew) {
     reqtime_kept kept = reqtime_flush(&watch->times);
     if (kept != REQTIME_KEPT && kept != watch->told) say(crew, WHY[kept]);
     watch->told = kept;
+}
+
+static bool version_turn(root_memory *memory) {
+    root_times *watch = &memory->times;
+    if (reqtime_nobody_waits(&watch->times) && drvloop_wait_ms(&memory->loop) > 0) return true;
+    return reqtime_look(&watch->times.book).at_us - watch->served_us >= VERSION_PATIENCE_US;
+}
+
+static void version_read_on(const root_crew *crew) {
+    root_times *watch = &crew->memory->times;
+    timelife life;
+    if (watch->versioned || !watch->serving || crew->world->times.read_on == NULL || !version_turn(crew->memory)) return;
+    watch->versioned = version_read(crew);
+    if (!watch->versioned) {
+        drvloop_stay_awake(&crew->memory->loop);
+        return;
+    }
+    if (watch->version[0] == '\0') return;
+    life = life_of(crew, TIMELIFE_VERSION);
+    reqtime_live(&watch->times, &life);
 }
 
 void root_times_turn_begin(root_memory *memory) {
@@ -158,6 +193,7 @@ void root_times_turn_end(const root_crew *crew, core_str_t longest) {
     reqtime_turn_end(&watch->times, longest);
     if (!crew->memory->low_space && reqtime_flush_due(&watch->times)) flush(crew);
     reqtime_catch_up(&watch->times);
+    version_read_on(crew);
 }
 
 void root_times_end(const root_crew *crew) {

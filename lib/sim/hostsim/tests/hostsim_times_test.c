@@ -12,7 +12,8 @@
 #include "lib/io/reqtime/row/timerow.h"
 #include "lib/sim/hostsim/tests/j1.h"
 
-enum { PATH_BYTES = 512, EVENT_BYTES = 8388608, ROWS = 512, LIVES = 4, FOLDER_MODE = 0700, AFTER_MS = 11000 };
+enum { PATH_BYTES = 512, EVENT_BYTES = 8388608, ROWS = 512, LIVES = 4, FOLDER_MODE = 0700, AFTER_MS = 11000, SLICES = 40, SLICES_NEVER = 1000 };
+enum { CALLS = 5, BETWEEN_CALLS_MS = 200, PATIENCE_MS = 30000 };
 
 typedef enum { FOLDER_GIVEN = 0, FOLDER_REFUSED, FOLDER_ABSENT } folder_kind;
 
@@ -44,6 +45,9 @@ static events_copy with_times;
 static timerow rows[ROWS];
 static timelife lives[LIVES];
 static uint32_t lives_read;
+static uint32_t slices_left;
+static uint32_t slices_beside_a_call;
+static uint32_t client_that_waits;
 
 static int64_t read_clock(void *context, int clock_id, int64_t *sec, int64_t *nsec) {
     const hostsim *sim = context;
@@ -95,6 +99,19 @@ static bool folder_ready(void) {
     return len > 0 && len < PATH_BYTES && mkdtemp(path_of_folder) != NULL;
 }
 
+static bool answered(uint32_t client) {
+    core_str_t answer = hostsim_answer_of(&j1_sim, client);
+    return core_str_find(answer, core_str_from_cstr("answered by system")) != CORE_NPOS;
+}
+
+static bool slice_read(void *program, core_str_t *digits) {
+    uint32_t *left = program;
+    if (client_that_waits < HOSTSIM_CLIENTS && !answered(client_that_waits)) slices_beside_a_call++;
+    if (*left > 0) *left -= 1u;
+    *digits = *left > 0 ? (core_str_t){NULL, 0} : core_str_from_cstr("0123456789ab");
+    return *left == 0;
+}
+
 static bool ready(bool wanted) {
     if (!j1_init() || !folder_ready() || !posix_clock_init(&clock, &CLOCK, &j1_sim)) return false;
     folder_system = posix_fs_sys_libc;
@@ -103,7 +120,7 @@ static bool ready(bool wanted) {
     folder_system.write = write_or_full;
     folder_system.fsync = sync_counted;
     j1_sim.world.times = (root_times_ports){.clock = &clock, .folder = &files, .system = &folder_system,
-                                             .program = core_str_from_cstr("0123456789ab")};
+                                             .program = &slices_left, .read_on = slice_read};
     j1_root.request_times = wanted;
     folder = FOLDER_GIVEN;
     disk_full = false;
@@ -113,6 +130,9 @@ static bool ready(bool wanted) {
     folder_mode = 0;
     folder_writes = 0;
     folder_syncs = 0;
+    slices_left = SLICES;
+    slices_beside_a_call = 0;
+    client_that_waits = HOSTSIM_CLIENTS;
     return true;
 }
 
@@ -125,11 +145,6 @@ static bool settings_more(const char *more) {
     core_buf_put_str(&line, core_str_from_cstr(more));
     if (core_buf_overflow(&line)) return false;
     return secrets.ops->replace(secrets.ctx, core_str_from_cstr("credentials"), text, core_buf_len(&line), 0600) == PORTS_KFS_OK;
-}
-
-static bool answered(uint32_t client) {
-    core_str_t answer = hostsim_answer_of(&j1_sim, client);
-    return core_str_find(answer, core_str_from_cstr("answered by system")) != CORE_NPOS;
 }
 
 static bool served(void) {
@@ -264,6 +279,7 @@ static void t_a_full_disk_stops_nothing_and_is_told_once(ctest_t *test) {
 
 static bool call_then_wait(void) {
     uint32_t client = j1_call("alpha", "service_reader");
+    client_that_waits = client;
     return hostsim_run_for(&j1_sim, AFTER_MS) == HOSTSIM_RUNNING && answered(client);
 }
 
@@ -309,15 +325,19 @@ static void times_end(void) {
     root_times_end(&crew);
 }
 
-static bool served_and_stopped(size_t *bytes) {
+static void stopped_in_order(void) {
     const root_crew crew = {.world = &j1_sim.world, .memory = &j1_sim.memory, .program = "hostsim"};
+    root_times_stopping(&crew);
+    root_times_end(&crew);
+    root_times_stopping(&crew);
+}
+
+static bool served_and_stopped(size_t *bytes) {
     ports_kfs_t data;
     if (!ready(true) || !running() || !call_then_wait()) return false;
     data = hostsim_files(&j1_sim, HOSTSIM_PLACE_DATA);
     if (data.ops->read_all(data.ctx, core_str_from_cstr("events.raw"), NULL, 0, bytes) != PORTS_KFS_E_TOO_BIG) return false;
-    root_times_stopping(&crew);
-    root_times_end(&crew);
-    root_times_stopping(&crew);
+    stopped_in_order();
     return true;
 }
 
@@ -325,13 +345,55 @@ static void t_a_program_says_when_it_serves_and_when_it_stops(ctest_t *test) {
     size_t bytes = 0;
     CHECK(test, served_and_stopped(&bytes));
     CHECK_EQ_U64(test, rows_read(), 1);
-    CHECK_EQ_U64(test, lives_read, 2);
-    CHECK(test, lives[0].kind == TIMELIFE_START && lives[1].kind == TIMELIFE_STOP);
+    CHECK_EQ_U64(test, lives_read, 3);
+    CHECK(test, lives[0].kind == TIMELIFE_START && lives[1].kind == TIMELIFE_VERSION && lives[2].kind == TIMELIFE_STOP);
     CHECK(test, lives[0].log_bytes > 0 && lives[0].log_bytes < bytes);
-    CHECK_EQ_U64(test, lives[1].log_bytes, bytes);
-    CHECK(test, lives[0].began_us <= rows[0].began_us && lives[1].began_us > rows[0].began_us);
-    CHECK(test, core_str_eq(timelife_text(lives[0].host), core_str_from_cstr("0123456789ab")));
-    CHECK(test, core_str_eq(timelife_text(lives[1].application), core_str_from_cstr("0123456789ab")));
+    CHECK_EQ_U64(test, lives[2].log_bytes, bytes);
+    CHECK(test, lives[0].began_us <= rows[0].began_us && lives[2].began_us > rows[0].began_us);
+}
+
+static void t_the_version_follows_the_start_and_no_call_waits_for_it(ctest_t *test) {
+    CHECK(test, ready(true) && hostsim_start(&j1_sim) == HOSTSIM_RUNNING && slices_left > 1);
+    client_that_waits = j1_call("alpha", "service_reader");
+    CHECK(test, hostsim_settle(&j1_sim) == HOSTSIM_RUNNING && answered(client_that_waits));
+    stopped_in_order();
+    CHECK_EQ_U64(test, rows_read(), 1);
+    CHECK_EQ_U64(test, lives_read, 3);
+    CHECK_EQ_U64(test, timelife_text(lives[0].host).len, 0);
+    CHECK(test, core_str_eq(timelife_text(lives[1].host), core_str_from_cstr("0123456789ab")));
+    CHECK(test, core_str_eq(timelife_text(lives[2].application), core_str_from_cstr("0123456789ab")));
+    CHECK_EQ_U64(test, slices_left, 0);
+    CHECK_EQ_U64(test, slices_beside_a_call, 0);
+}
+
+static void t_an_open_connection_does_not_keep_the_version_away(ctest_t *test) {
+    uint32_t idle;
+    CHECK(test, ready(true) && hostsim_start(&j1_sim) == HOSTSIM_RUNNING);
+    idle = hostsim_client_at(&j1_sim, hostsim_now(&j1_sim), NULL, 0);
+    slices_left = SLICES;
+    for (uint32_t call = 0; call < CALLS; call++) {
+        const uint32_t client = j1_call("alpha", "service_reader");
+        CHECK(test, client < HOSTSIM_CLIENTS && hostsim_run_for(&j1_sim, BETWEEN_CALLS_MS) == HOSTSIM_RUNNING && answered(client));
+    }
+    CHECK(test, idle > 0 && !hostsim_settled(&j1_sim, idle) && j1_sim.memory.times.calls->conns[0].used);
+    CHECK_EQ_U64(test, slices_left, 0);
+    times_end();
+    CHECK_EQ_U64(test, rows_read(), CALLS);
+}
+
+static void t_after_30_seconds_the_version_waits_for_nobody(ctest_t *test) {
+    const uint32_t held = REQTIME_CONNS - 1;
+    uint32_t before;
+    CHECK(test, ready(true) && hostsim_start(&j1_sim) == HOSTSIM_RUNNING);
+    reqtime_accepted(j1_sim.memory.times.calls, held);
+    reqtime_taken(j1_sim.memory.times.calls, held, core_str_from_cstr("POST /mcp"));
+    before = slices_left;
+    CHECK(test, hostsim_run_for(&j1_sim, PATIENCE_MS - AFTER_MS) == HOSTSIM_RUNNING);
+    CHECK(test, before > 0 && slices_left == before);
+    CHECK(test, hostsim_run_for(&j1_sim, AFTER_MS + AFTER_MS) == HOSTSIM_RUNNING);
+    CHECK_EQ_U64(test, slices_left, 0);
+    times_end();
+    CHECK(test, rows_read() == 0 && lives_read == 2 && lives[1].kind == TIMELIFE_VERSION);
 }
 
 static void t_nothing_is_written_at_the_end_without_space(ctest_t *test) {
@@ -339,6 +401,16 @@ static void t_nothing_is_written_at_the_end_without_space(ctest_t *test) {
     times_end();
     CHECK_EQ_U64(test, folder_writes, 0);
     CHECK_EQ_U64(test, rows_read(), 0);
+}
+
+static void t_a_program_that_ends_early_leaves_its_start(ctest_t *test) {
+    CHECK(test, ready(true));
+    slices_left = SLICES_NEVER;
+    CHECK_EQ_I64(test, hostsim_start(&j1_sim), HOSTSIM_RUNNING);
+    times_end();
+    CHECK_EQ_U64(test, rows_read(), 0);
+    CHECK_EQ_U64(test, lives_read, 1);
+    CHECK(test, lives[0].kind == TIMELIFE_START && timelife_text(lives[0].host).len == 0);
 }
 
 static void t_the_end_writes_what_is_held(ctest_t *test) {
@@ -350,7 +422,7 @@ static void t_the_end_writes_what_is_held(ctest_t *test) {
     times_end();
     CHECK_EQ_U64(test, folder_writes, 1);
     CHECK_EQ_U64(test, rows_read(), 1);
-    CHECK_EQ_U64(test, lives_read, 1);
+    CHECK_EQ_U64(test, lives_read, 2);
 }
 
 static void t_a_new_folder_is_for_the_program_alone(ctest_t *test) {
@@ -373,12 +445,16 @@ CTEST_SUITE("hostsim_times",
             {"the_event_file_is_the_same_with_and_without_times", t_the_event_file_is_the_same_with_and_without_times},
             {"every_call_leaves_one_row_with_its_name", t_every_call_leaves_one_row_with_its_name},
             {"a_program_says_when_it_serves_and_when_it_stops", t_a_program_says_when_it_serves_and_when_it_stops},
+            {"the_version_follows_the_start_and_no_call_waits_for_it", t_the_version_follows_the_start_and_no_call_waits_for_it},
             {"a_slow_program_tells_its_long_turns", t_a_slow_program_tells_its_long_turns},
             {"a_refused_folder_stops_nothing", t_a_refused_folder_stops_nothing},
             {"a_full_disk_stops_nothing_and_is_told_once", t_a_full_disk_stops_nothing_and_is_told_once},
             {"every_time_it_stops_working_is_told_once", t_every_time_it_stops_working_is_told_once},
             {"nothing_is_written_while_the_disk_is_short_of_space", t_nothing_is_written_while_the_disk_is_short_of_space},
             {"nothing_is_written_at_the_end_without_space", t_nothing_is_written_at_the_end_without_space},
+            {"an_open_connection_does_not_keep_the_version_away", t_an_open_connection_does_not_keep_the_version_away},
+            {"after_30_seconds_the_version_waits_for_nobody", t_after_30_seconds_the_version_waits_for_nobody},
+            {"a_program_that_ends_early_leaves_its_start", t_a_program_that_ends_early_leaves_its_start},
             {"the_end_writes_what_is_held", t_the_end_writes_what_is_held},
             {"a_new_folder_is_for_the_program_alone", t_a_new_folder_is_for_the_program_alone},
             {"one_line_of_the_settings_switches_them_off", t_one_line_of_the_settings_switches_them_off})
