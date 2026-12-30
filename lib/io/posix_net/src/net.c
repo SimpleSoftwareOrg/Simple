@@ -154,6 +154,12 @@ static uint64_t time_left(const pnet_t *p, uint64_t deadline_ms) {
     return now < deadline_ms ? deadline_ms - now : 0;
 }
 
+static bool has_time(const pnet_t *p, uint64_t deadline_ms) {
+    const uint64_t left_ms = time_left(p, deadline_ms);
+    pnet_look_up_most(left_ms);
+    return left_ms > 0;
+}
+
 static bool connect_args_ok(const pnet_t *p, core_str_t host, uint16_t port, char *name) {
     return p != NULL && host.ptr != NULL && host.len > 0u && host.len <= PNET_HOST_MAX && port != 0u &&
            copy_host(name, host);
@@ -179,18 +185,15 @@ pnet_rc_t pnet_connect(pnet_t *p, core_str_t host, uint16_t port, uint64_t deadl
     char name[PNET_HOST_MAX + 1u];
     pnet_addr_t addrs[PNET_ADDR_MAX];
     size_t n = 0;
-    uint64_t left_ms;
     if (!connect_args_ok(p, host, port, name)) {
         return PNET_E_ARG;
     }
     if (p->fd >= 0) {
         return PNET_E_OPEN;
     }
-    left_ms = time_left(p, deadline_ms);
-    if (left_ms == 0) {
+    if (!has_time(p, deadline_ms)) {
         return PNET_E_TIMEOUT;
     }
-    pnet_look_up_most(left_ms);
     if (!find_addrs(p, name, addrs, &n)) {
         return PNET_E_NET;
     }
