@@ -10,7 +10,7 @@ files of their own beside the event file. They are no events and no state: no re
 
 | Field | What it says |
 |---|---|
-| `began_us` | UTC in microseconds: the program accepted the connection, or the turn began |
+| `began_us` | UTC in microseconds: the first byte of the request came, or the turn began. The clock has steps of a millisecond. No two requests of a program have the same number: one that is not later than the last one gets the next. Only after the clock was set back by a second or more a number can come again |
 | `kind` | `call`, `page`, `press`, `picture`, `measurement`, `file`, `media`, `hook`, `keys`, `turn` |
 | `name` | the action (`family.action`), the method, or the page; of a turn the part that took longest |
 | `status`, `ended`, `failed` | the HTTP status; `whole`, `cut`, `unanswered` or `unknown`; 1 when a tool said that it failed, however the answer was cut into sends |
@@ -25,6 +25,11 @@ files of their own beside the event file. They are no events and no state: no re
 | `longest_us` | of a request: the longest it can have lain unseen before the program accepted it; of a turn: its longest part |
 | `bytes_in`, `bytes_out` | taken and sent; of a turn: written to files |
 | `lost` | rows that this program lost since it started |
+
+**A tap** is the second kind of row: also 112 bytes, with the same mark and check, layout 2 (`row/timetap.h`). A page that a person used tells it
+afterwards; the program only writes it down. It holds the numbers of the one or two requests that the tap caused (their `began_us`) and the times
+on the device from the tap to the first picture, to each request, to its answer and to the picture with the answer. `told_us` is when the program
+took it. What reads only layout 1 passes it over.
 
 **Nothing about a person.** No arguments, no address, no token, no number of a caller, no text that anybody typed. A name is written only
 when the program itself declared it; what a caller made up becomes `other` or `tools/call`. A name with a byte outside `a-z 0-9 . _ / -` is
@@ -49,7 +54,7 @@ other, write to the same file. There is no `fsync`: a power cut loses the last r
 | File | What it holds |
 |---|---|
 | `src/reqtime_book.c` | the clock, the turns, and which of four classes the time belongs to |
-| `src/reqtime_line.c`, `src/reqtime_read.c` | what `lib/io/posix_listen` notes about each connection, and what is read from the first bytes |
+| `src/reqtime_line.c`, `src/reqtime_read.c` | what `lib/io/posix_listen` notes about each connection, its number, and what is read from the first bytes |
 | `src/reqtime_store.c` | the buffer, the days and the limits |
 
 Every step is a direct call; nothing is wrapped around the listener, the files or the loop. The clock and the files are

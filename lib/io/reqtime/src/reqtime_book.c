@@ -52,7 +52,7 @@ void reqtime_spread(timerow *row, const reqtime_mark *from, const reqtime_mark *
     row->calls = core_at_most_u16(until->entered[REQTIME_OUTSIDE] - from->entered[REQTIME_OUTSIDE], UINT16_MAX);
 }
 
-void reqtime_date(const reqtime *times, timerow *row, uint64_t at_us) {
+static void date_row(const reqtime *times, timerow *row, uint64_t at_us) {
     int64_t now = posix_clock_utc_us(times->book.clock);
     if (now > 0) row->began_us = now - (int64_t)reqtime_between(at_us, times->book.sums.at_us);
 }
@@ -84,7 +84,7 @@ void reqtime_turn_end(reqtime *times, core_str_t longest) {
     row.longest_us = core_at_most_u32(times->turn.longest_us, UINT32_MAX);
     row.bytes_out = reqtime_between(began->written, times->turn.part.written);
     reqtime_spread(&row, began, &times->turn.part);
-    reqtime_date(times, &row, began->at_us);
+    date_row(times, &row, began->at_us);
     timerow_name(&row, longest);
     reqtime_put(&times->store, &row);
 }

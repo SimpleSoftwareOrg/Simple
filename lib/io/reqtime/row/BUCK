@@ -2,12 +2,20 @@ load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "row",
-    srcs = ["src/timerow.c"],
-    headers = ["timerow.h"],
+    srcs = [
+        "src/timerow.c",
+        "src/timetap.c",
+    ],
+    headers = [
+        "timerow.h",
+        "timetap.h",
+    ],
     exported_deps = ["//lib/base/core:core"],
     visibility = ["PUBLIC"],
 )
 
 c_test(name = "timerow_test", srcs = ["tests/timerow_test.c"], deps = [":row"])
+
+c_test(name = "timetap_test", srcs = ["tests/timetap_test.c"], deps = [":row"])
 
 c_fuzz(name = "timerow_fuzz", srcs = ["tests/timerow_fuzz.c"], deps = [":row"])

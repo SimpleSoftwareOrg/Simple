@@ -5,7 +5,6 @@
 
 void reqtime_spread(timerow *row, const reqtime_mark *from, const reqtime_mark *until);
 __attribute__((warn_unused_result)) uint32_t reqtime_between(uint64_t from, uint64_t until);
-void reqtime_date(const reqtime *times, timerow *row, uint64_t at_us);
 
 __attribute__((warn_unused_result)) timerow_kind reqtime_page_kind(core_str_t lead);
 void reqtime_answer_head(reqtime_conn *conn, core_str_t head);

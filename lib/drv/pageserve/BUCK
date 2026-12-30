@@ -13,6 +13,7 @@ c_library(
         "src/pageserve_route.c",
         "src/pageserve_slots.c",
         "src/pageserve_tally.c",
+        "src/pageserve_taps.c",
         "src/pageserve_viewer.c",
     ],
     headers = [
@@ -20,6 +21,7 @@ c_library(
         "src/pageserve_internal.h",
     ],
     deps = [
+        "//lib/drv/pageserve/felt:felt",
         "//lib/fmt/eutime:eutime",
         "//lib/fmt/sha256:sha256",
     ],

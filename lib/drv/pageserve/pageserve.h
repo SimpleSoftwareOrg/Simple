@@ -230,6 +230,7 @@ typedef struct pageserve_slot {
     uint64_t again_ms;
     int64_t now_utc;
     uint64_t began_ms;
+    uint64_t number;
     uint32_t outside_ms;
     uint32_t work_ms;
     uint32_t place;

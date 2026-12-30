@@ -20,8 +20,8 @@ static bool pageserve_host_ours(const webhead_fields *fields, core_str_t origin)
     return host->count == 1 && webhead_equal_folded(host->value, pageserve_host_of(origin));
 }
 
-static uint16_t pageserve_token_status(pageserve *driver, pageserve_slot *slot, const webhead_fields *fields,
-                                       const pageserve_place *place) {
+__attribute__((noinline)) static uint16_t pageserve_token_status(pageserve *driver, pageserve_slot *slot, const webhead_fields *fields,
+                                                                 const pageserve_place *place) {
     const pageserve_signin *signin = &driver->config.signin;
     webhead_signer signer = {.site = &signin->site, .keys = signin->keys(signin->context), .scratch = driver->work.scratch,
                              .scratch_cap = sizeof driver->work.scratch, .result = &driver->work.result};
@@ -59,9 +59,10 @@ __attribute__((noinline)) static uint16_t pageserve_look_status(pageserve *drive
     return pageserve_rate_take(driver, slot->person.number, mark ? PAGESERVE_KIND_RECEIPT : PAGESERVE_KIND_LOOK) ? 0 : PAGESERVE_TOO_MANY;
 }
 
-static uint16_t pageserve_route_status(const webhead_fields *fields, const pageserve_place *place) {
+static uint16_t pageserve_route_status(const pageserve_slot *slot, const webhead_fields *fields, const pageserve_place *place) {
     if (place->route == PAGESERVE_ROUTE_NONE) return PAGESERVE_NOT_FOUND;
     if (place->route == PAGESERVE_ROUTE_BAD) return PAGESERVE_BAD_REQUEST;
+    if (place->route == PAGESERVE_ROUTE_RECEIPT) return pageserve_receipt_head(slot, fields);
     if (!webhead_equal(fields->method, core_str_from_cstr(PAGESERVE_READING))) return PAGESERVE_METHOD;
     return fields->field[WEBHEAD_FIELD_LENGTH].count == 0 ? 0 : PAGESERVE_BAD_REQUEST;
 }
@@ -74,6 +75,15 @@ typedef struct pageserve_head_out {
     uint8_t reserved[6];
 } pageserve_head_out;
 
+static uint16_t pageserve_page_status(pageserve *driver, pageserve_slot *slot, const webhead_fields *fields, pageserve_route route) {
+    bool mark = route == PAGESERVE_ROUTE_MARK || route == PAGESERVE_ROUTE_RECEIPT;
+    uint16_t status;
+    if (!mark && route != PAGESERVE_ROUTE_LOOK) return 0;
+    status = pageserve_look_status(driver, slot, fields->target, mark);
+    if (status == 0 && !pageserve_viewing(slot) && route != PAGESERVE_ROUTE_MARK) pageserve_felt_keep(driver, slot, fields);
+    return status;
+}
+
 static uint16_t pageserve_head_after_signin(pageserve *driver, pageserve_slot *slot, const webhead_fields *fields,
                                             pageserve_head_out *out) {
     uint16_t status;
@@ -82,9 +92,8 @@ static uint16_t pageserve_head_after_signin(pageserve *driver, pageserve_slot *s
         return pageserve_viewing(slot) ? pageserve_viewer_status(driver, slot, out->place.route, 0)
                                        : pageserve_press_status(driver, slot, fields, &out->body_len);
     }
-    status = pageserve_route_status(fields, &out->place);
-    bool mark = out->place.route == PAGESERVE_ROUTE_MARK;
-    if (status == 0 && (mark || out->place.route == PAGESERVE_ROUTE_LOOK)) status = pageserve_look_status(driver, slot, fields->target, mark);
+    status = pageserve_route_status(slot, fields, &out->place);
+    if (status == 0) status = pageserve_page_status(driver, slot, fields, out->place.route);
     if (pageserve_viewing(slot)) return pageserve_viewer_status(driver, slot, out->place.route, status);
     if (status != 0 && out->place.route == PAGESERVE_ROUTE_LOOK) pageserve_tally_refused(driver, status);
     return status;
@@ -104,7 +113,8 @@ static uint16_t pageserve_head_status(pageserve *driver, pageserve_slot *slot, p
 
 static void pageserve_head_dispatch(pageserve *driver, uint32_t index, const pageserve_head_out *out) {
     pageserve_slot *slot = &driver->slots[index];
-    if (out->place.route == PAGESERVE_ROUTE_PRESS && out->status != 0) {
+    slot->number = pageserve_number_told(slot, out->place.route);
+    if ((out->place.route == PAGESERVE_ROUTE_PRESS || out->place.route == PAGESERVE_ROUTE_RECEIPT) && out->status != 0) {
         pageserve_refuse_press(driver, index, out->status);
     } else if (out->place.route == PAGESERVE_ROUTE_PRESS && slot->head_len - out->head_bytes > out->body_len) {
         pageserve_refuse_press(driver, index, PAGESERVE_BAD_REQUEST);
@@ -116,6 +126,8 @@ static void pageserve_head_dispatch(pageserve *driver, uint32_t index, const pag
         pageserve_look_enter(driver, index);
     } else if (out->place.route == PAGESERVE_ROUTE_MARK) {
         pageserve_answer_mark(driver, index);
+    } else if (out->place.route == PAGESERVE_ROUTE_RECEIPT) {
+        pageserve_answer_receipt(driver, index);
     } else {
         pageserve_answer(driver, index, &out->place);
     }
@@ -129,6 +141,7 @@ static bool pageserve_head_done(pageserve *driver, uint32_t index) {
                               .status = PAGESERVE_HEAD_TOO_LARGE};
     webhead_end_rc end = webhead_end(slot->head, slot->head_len, &out.head_bytes);
     if (end == WEBHEAD_END_MORE) return false;
+    slot->number = plis_number(driver->config.listener, index);
     if (end == WEBHEAD_END_FOUND) out.status = pageserve_head_status(driver, slot, &out);
     pageserve_head_dispatch(driver, index, &out);
     return true;
