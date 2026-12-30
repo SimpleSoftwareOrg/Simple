@@ -14,11 +14,15 @@ static const uint32_t boundary[BOUNDARY_NUMBERS] = {ROOTAPP_CONTRACT, ROOTAPP_SH
 _Static_assert((int)ROOTORDER_DIGEST_BYTES == (int)PDL_DIGEST_BYTES, "an order names a digest of the loader");
 _Static_assert(sizeof LABEL_START + LABEL_DIGITS == ROOTLOAD_LABEL_BYTES, "the label holds the start of the digest");
 
-bool rootload_say(rootload *load, rootload_told told) {
+static void keep_sentence(rootload *load, core_str_t what, core_str_t why) {
     core_buf_t line;
-    if (!core_buf_init(&line, load->sentence, sizeof load->sentence)) return false;
-    core_buf_put_str(&line, core_str_from_cstr(told.what));
-    core_buf_put_str(&line, core_str_from_cstr(told.why));
+    if (!core_buf_init(&line, load->sentence, sizeof load->sentence)) return;
+    core_buf_put_str(&line, what);
+    core_buf_put_str(&line, why);
+}
+
+bool rootload_say(rootload *load, rootload_told told) {
+    keep_sentence(load, core_str_from_cstr(told.what), core_str_from_cstr(told.why));
     return false;
 }
 
@@ -79,31 +83,25 @@ static bool folder_taken(rootload *load, int32_t folder, const rootload_place *p
     return file_read(load, folder, place->own_allowed);
 }
 
-static bool say_way(rootload *load, core_str_t path, size_t judged) {
-    core_buf_t line;
-    if (!core_buf_init(&line, load->sentence, sizeof load->sentence)) return false;
-    core_buf_put_str(&line, core_str_from_cstr("on the way to the application, this is missing, is a link, or could be changed by others: "));
-    core_buf_put_str(&line, (core_str_t){path.ptr, judged == 0 ? 1u : judged});
-    return false;
+static int32_t no_folder(rootload *load, const char *what, core_str_t which) {
+    keep_sentence(load, core_str_from_cstr(what), which);
+    return -1;
 }
 
 static int32_t folder_kept(rootload *load, const char *folder) {
     core_str_t path = core_str_from_cstr(folder);
     rootload_way way = {.user = rootload_user()};
     int32_t found;
-    if (path.len == 0 || path.ptr[0] != '/') {
-        (void)rootload_say(load, (rootload_told){"the folder of the application needs its whole path, from / on", ""});
-        return -1;
-    }
+    if (path.len == 0 || path.ptr[0] != '/') return no_folder(load, "the folder of the application needs its whole path, from / on", (core_str_t){"", 0});
     found = rootload_walk(pdl_folder("/"), path, &way);
-    if (found < 0) (void)say_way(load, path, way.judged);
-    return found;
+    if (found >= 0) return found;
+    return no_folder(load, "on the way to the application, this is missing, is a link, or could be changed by others: ",
+                     (core_str_t){path.ptr, way.judged == 0 ? 1u : way.judged});
 }
 
 static int32_t folder_own(rootload *load, const char *folder) {
     int32_t found = pdl_folder(folder);
-    if (found < 0) (void)rootload_say(load, (rootload_told){"the folder of the application is missing, or a link", ""});
-    return found;
+    return found >= 0 ? found : no_folder(load, "the folder of the application is missing, or a link", (core_str_t){"", 0});
 }
 
 bool rootload_ordered(rootload *load, const rootload_place *place) {
