@@ -177,9 +177,9 @@ const knowhow_book *knowhow_ask_read_book(const ev_view *view) {
 }
 
 const knowhow_text *knowhow_ask_read_text(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(knowhow_text));
+    enum { row = 2 }; return ev_view_state(view, row, sizeof(knowhow_text));
 }
 
 const knowhow_receipts *knowhow_ask_read_receipts(const ev_view *view) {
-    return ev_view_state(view, 3, sizeof(knowhow_receipts));
+    enum { row = 3 }; return ev_view_state(view, row, sizeof(knowhow_receipts));
 }
