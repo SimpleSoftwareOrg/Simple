@@ -6,7 +6,7 @@
 #include "systems/posting/editorial/resolve_case/resolve_case.h"
 #include "systems/posting/editorial/sent_place/sent_place.h"
 
-_Static_assert(MESSAGE_NUMBER_MAX == CHANNELS_CALL_REF_MAX, "a kept number fits into a call to the channel");
+_Static_assert(MESSAGE_NUMBER_MAX == CHANNELS_DONE_REMOTE_ID_MAX, "a number that a channel answers with is kept whole");
 
 typedef void (*posting_ask_settle_fn)(const posting_ask_run *run, posting_ask_unclear *item);
 

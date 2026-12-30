@@ -29,16 +29,18 @@ core_str_t message_number_after(core_str_t text, char sign) {
     return tail;
 }
 
-static void join(message_number *dest, core_str_t home, char sign, core_str_t number) {
+static bool join(message_number *dest, core_str_t home, char sign, core_str_t number) {
     size_t used = home.len == 0 ? 0u : home.len + 1u;
     size_t total = used + number.len;
-    if (number.len == 0 || total > MESSAGE_NUMBER_MAX) return;
+    if (number.len == 0) return true;
+    if (total > MESSAGE_NUMBER_MAX) return false;
     if (home.len > 0) {
         memcpy(dest->text, home.ptr, home.len);
         dest->text[home.len] = sign;
     }
     memcpy(dest->text + used, number.ptr, number.len);
     memcpy(&dest->len, &total, 1);
+    return true;
 }
 
 static message_number_why bot_why(const message_number_given *given, const message_link *link) {
@@ -51,8 +53,8 @@ static message_number_why bot_why(const message_number_given *given, const messa
 static message_number_why read_bot(const message_number_place *place, const message_number_given *given, message_number *dest) {
     message_link link = message_link_read(given->url, place->home);
     message_number_why why = bot_why(given, &link);
-    if (why == MESSAGE_NUMBER_OK || why == MESSAGE_NUMBER_ASK) join(dest, place->home, ':', given->message.len > 0 ? given->message : link.number);
-    return why;
+    if (why != MESSAGE_NUMBER_OK && why != MESSAGE_NUMBER_ASK) return why;
+    return join(dest, place->home, ':', given->message.len > 0 ? given->message : link.number) ? why : MESSAGE_NUMBER_BAD;
 }
 
 static message_number_why read_feed(const message_number_place *place, const message_number_given *given, message_number *dest) {
@@ -63,8 +65,7 @@ static message_number_why read_feed(const message_number_place *place, const mes
     page = (core_str_t){given->message.ptr, given->message.len - post.len - 1u};
     if (!only_signs(page, DIGITS, POST_DIGITS_MAX)) return MESSAGE_NUMBER_BAD;
     if (place->home.len > 0 && !core_str_eq(page, place->home)) return MESSAGE_NUMBER_ELSEWHERE;
-    join(dest, page, '_', post);
-    return MESSAGE_NUMBER_OK;
+    return join(dest, page, '_', post) ? MESSAGE_NUMBER_OK : MESSAGE_NUMBER_BAD;
 }
 
 static bool take_part(core_str_t *rest, core_str_t wanted) {
@@ -87,7 +88,7 @@ static message_number_why read_business(const message_number_place *place, const
     if (given->message.len == 0) return MESSAGE_NUMBER_OK;
     if (!only_signs(short_id, SHORT_SIGNS, given->message.len)) return MESSAGE_NUMBER_BAD;
     if (whole && placed && !under_home(place, given->message)) return MESSAGE_NUMBER_ELSEWHERE;
-    join(dest, (core_str_t){NULL, 0}, '/', short_id);
+    if (!join(dest, (core_str_t){NULL, 0}, '/', short_id)) return MESSAGE_NUMBER_BAD;
     return whole && !placed ? MESSAGE_NUMBER_ASK : MESSAGE_NUMBER_OK;
 }
 
@@ -105,9 +106,9 @@ message_number_why message_number_read(const message_number_place *place, const 
     return why;
 }
 
-void message_number_keep(core_str_t number, message_number *dest) {
+bool message_number_keep(core_str_t number, message_number *dest) {
     memset(dest, 0, sizeof *dest);
-    join(dest, (core_str_t){NULL, 0}, ':', number);
+    return join(dest, (core_str_t){NULL, 0}, ':', number);
 }
 
 core_str_t message_number_text(const message_number *number) {

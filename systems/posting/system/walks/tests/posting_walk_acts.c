@@ -465,8 +465,8 @@ static void walk_open_world(ctest_t *test, uint8_t channel, uint8_t kind) {
     approval_kit_open(test, channel, world->flags);
 }
 
-void walk_open(ctest_t *test, uint8_t channel, uint8_t kind, bool has_twin) {
-    walk_open_world(test, channel, kind);
+static void walk_open_story(ctest_t *test, bool has_twin) {
+    const uint8_t channel = walk_now()->channel, kind = walk_now()->kind;
     if (kind == WALK_BY_HAND) approval_kit_schedule(test, walk_now()->channel, POSTING_BENCH_START_UTC + 50);
     if (walk_is_in_a_week()) walk_open_the_week(test);
     if (has_twin) walk_open_the_twin(test);
@@ -476,4 +476,16 @@ void walk_open(ctest_t *test, uint8_t channel, uint8_t kind, bool has_twin) {
     if (kind != WALK_BY_HAND) walk_plan(test);
     posting_kit_true(test, walk_has_arrived(0), __LINE__);
     walk_read_log();
+}
+
+void walk_open(ctest_t *test, uint8_t channel, uint8_t kind, bool has_twin) {
+    walk_open_world(test, channel, kind);
+    walk_open_story(test, has_twin);
+}
+
+void walk_open_with_long_numbers(ctest_t *test) {
+    walk_open_world(test, WALK_FACEBOOK, 0);
+    walk_now()->has_long_number = 1;
+    approval_kit_set_place(test, "100000000000001");
+    walk_open_story(test, false);
 }
