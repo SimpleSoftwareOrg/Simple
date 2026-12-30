@@ -108,7 +108,7 @@ Every driver failure, `5xx`, garbled body, and ambiguous response reports `excha
 | HTTP 403, `EDIT` / `DELETE` | `REFUSED` (1) | `EXCHANGED` | Only this message is refused; the channel goes on |
 | HTTP 401 / 403 / 404, all others | `UNAUTHORIZED` (6) | `EXCHANGED` | Credential or permission refused; 404: no such bot |
 | HTTP 429 | `LIMITED` (7) | `EXCHANGED` | `retry_after` from body or header, clamped to 3,600 s |
-| HTTP 500..599 | `UNKNOWN` (9) | `EXCHANGED` | Treated as unknown, never repeated |
+| HTTP 500..599 | `UNKNOWN` (9) | `EXCHANGED` | Whatever `error_code` the body names; never repeated |
 | Any other status or bad JSON shape | `BAD_ANSWER` (4) | `EXCHANGED` | Treated as unknown |
 
 On `REFUSED` or `TOO_LARGE` with a non-empty far-side `description`, `telegram_on_answered` emits
