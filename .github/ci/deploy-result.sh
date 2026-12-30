@@ -3,7 +3,7 @@
 # line of the VM's forced command (simple-private deploy/vm/clubd-deploy-root) stands for: 0 deployed, 3 refused, 4 blocked,
 # 5 rolled back with the old binary healthy and watched, 6 rolled back but the old binary's watch or pulls failed, 7 rolled back and
 # the old binary is not healthy, 8 busy, 9 a line it does not understand, 10 deployed but the page is not right. Only a well-formed line counts: an unknown or malformed line
-# is 9 (a failure), never 0. The fields are matched as words, so `old_watch=ok` is not read as `watch=ok`.
+# is 9 (a failure), never 0. superseded (a newer pair took its place on the VM) is 0 with by=<commit>. The fields are matched as words, so `old_watch=ok` is not read as `watch=ok`.
 #   deployed     reason=already_live; or reason=ok with watch=ok and pulls=ok|unchecked (pulls=ok may come with skipped=<a,b>)
 #                With page=off (nobody answers on the page's port) or page=open (it answers without a sign-in) that is 10; page=ok,
 #                page=unchecked (see page_note) and no page= at all (a deployer or settings without a page) are 0; any other word is 9.
@@ -86,6 +86,26 @@ unexpected error after the switch \(exit @N\): rolling back
 an earlier run was interrupted in phase [a-z_]+ \(new @S, old @S\)
 clubd\.prev opens the live data: put back
 clubd\.prev does not open the live data \(code @N\): the new binary stays; a person must look
+received the pair of commit @C: program @S, application @S, @N merges
+way=(attach|stop) why=[a-z_]+: [a-z][a-z ,;()_]*
+another deploy runs: this one waits on the server and goes in after it, unless a newer one comes
+its turn
+an earlier run was cut off and is put right: this one begins again
+the newer program does not go in: the application is sent to the one that runs
+the running program is @N merges behind; a newer one waits since @T
+  the exchange in the rehearsal: asked=@N unanswered=@N pressed=@N lost=@N doubled=@N, held for @N ms, back @N ms
+ordered: order @N
+exchanged without a stop: requests were held for (@N|unknown) ms
+WARNING: that is more than @N ms
+(the club page after the exchange): ok
+BACK: @R: the application before is ordered
+the application before serves again, without a stop
+the application before cannot read what the new one wrote: the new one stays, nothing is cut
+it does not go back by an order: going back by a stop
+an earlier run was interrupted after its order \(application @S, before (@S|-)\)
+the new application was taken for good before the run was cut off: it stays, not watched to its end
+the deploy that waited (cannot go on: given up|could not be started again; the next run or boot does it)
+live application @S, before it (@S|-)
 recovered: the old binary serves
 recovery: the service is not healthy \(@R\)
 unreadable state/phase: set aside
@@ -165,6 +185,7 @@ result_code() {
         { [ "$pulls" = ok ] || [ "$pulls" = unchecked ]; }; then page_code "$line"
       else echo 9
       fi ;;
+    result=superseded) [[ "$(field "$line" by || true)" =~ ^[0-9a-f]{40}$ ]] && echo 0 || echo 9 ;;
     result=blocked) [ -n "$reason" ] && echo 4 || echo 9 ;;
     result=refused)
       if [ "$reason" = busy ]; then echo 8

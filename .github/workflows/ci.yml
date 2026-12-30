@@ -1316,6 +1316,12 @@ jobs:
         with:
           name: clubd-main
           path: ${{ runner.temp }}/clubd
+      - name: The same commit as a program and an application of its own, when promote had them
+        if: needs.promote.outputs.app == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: club-app-main
+          path: ${{ runner.temp }}/clubd/app
       - name: Deploy the merge queue's clubd, attested for main, to production (forced command on the VM)
         id: deploy
         env:
@@ -1357,6 +1363,12 @@ jobs:
         with:
           name: clubd-main
           path: ${{ runner.temp }}/clubd
+      - name: The same commit as a program and an application of its own, when promote had them
+        if: needs.promote.outputs.app == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: club-app-main
+          path: ${{ runner.temp }}/clubd/app
       - name: Deploy the same clubd once more (forced command on the VM); unreachable from here too opens the issue
         env:
           GH_TOKEN: ${{ github.token }}
