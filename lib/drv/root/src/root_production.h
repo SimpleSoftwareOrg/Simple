@@ -18,6 +18,8 @@ typedef struct root_digest {
     sha256_steps steps;
     int32_t file;
     char digits[ROOT_DIGITS];
+    bool known;
+    uint8_t reserved[7];
 } root_digest;
 
 typedef struct root_flock {

@@ -53,6 +53,7 @@ static void t_the_file_that_was_opened_counts_not_the_one_that_took_its_place(ct
     root_digest_open(&digest, path);
     CHECK(test, remove(path) == 0 && file_made("another", 1));
     CHECK(test, core_str_eq(digest_read(&turns), core_str_from_cstr("ba7816bf8f01")));
+    CHECK(test, core_str_eq(digest_read(&turns), core_str_from_cstr("ba7816bf8f01")) && turns == 1);
     CHECK_EQ_I64(test, remove(path), 0);
 }
 
