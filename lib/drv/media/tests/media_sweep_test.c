@@ -84,10 +84,44 @@ static void t_a_sweep_refuses_a_missing_open_set_and_reports_a_failing_disk(ctes
     CHECK_EQ_U64(test, mediakit_count().stagings, 0);
 }
 
+static simfs_watch sweep_tap;
+
+static void t_a_failed_listing_still_releases_closed_promises(ctest_t *test) {
+    CHECK(test, mediakit_start(16, 0));
+    for (uint32_t upload = 1; upload <= MEDIA_OPENS_MAX; upload++) {
+        CHECK_EQ_U64(test, media_admit(&mediakit_store, upload, 16), MEDIA_OK);
+    }
+    CHECK_EQ_U64(test, media_admit(&mediakit_store, MEDIA_OPENS_MAX + 1u, 16), MEDIA_BUSY);
+    sweep_tap = (simfs_watch){.fail_lists = true};
+    simfs_watch_set(&mediakit_fs, &sweep_tap);
+    mediakit_store.uncounted = true;
+    CHECK_EQ_U64(test, media_sweep(&mediakit_store, NULL, 0), MEDIA_DISK);
+    CHECK_EQ_U64(test, sweep_tap.lists, 1);
+    sweep_tap.fail_lists = false;
+    CHECK_EQ_U64(test, media_admit(&mediakit_store, MEDIA_OPENS_MAX + 1u, 16), MEDIA_OK);
+}
+
+static void t_an_uncounted_sweep_lists_once(ctest_t *test) {
+    CHECK(test, mediakit_start(16, 0));
+    CHECK_EQ_U64(test, mediakit_write(1, 0, 16, 1), MEDIA_OK);
+    CHECK_EQ_U64(test, media_done(&mediakit_store, 1, 1, &mediakit_stored), MEDIA_OK);
+    CHECK_EQ_U64(test, mediakit_write(2, 0, 8, 2), MEDIA_OK);
+    sweep_tap = (simfs_watch){0};
+    simfs_watch_set(&mediakit_fs, &sweep_tap);
+    mediakit_store.uncounted = true;
+    mediakit_store.used = (media_usage){.bytes = 0, .files = 0};
+    CHECK_EQ_U64(test, media_sweep(&mediakit_store, NULL, 0), MEDIA_OK);
+    CHECK_EQ_U64(test, sweep_tap.lists, 1);
+    CHECK(test, !mediakit_store.uncounted && mediakit_store.used.files == 1 && mediakit_store.used.bytes == 16);
+    CHECK_EQ_U64(test, mediakit_count().stagings, 0);
+}
+
 CTEST_SUITE("media_sweep",
             {"a_sweep_without_open_uploads_removes_every_staging_file", t_a_sweep_without_open_uploads_removes_every_staging_file},
             {"open_uploads_keep_their_staging_files", t_open_uploads_keep_their_staging_files},
             {"a_staging_name_the_store_never_writes_is_removed", t_a_staging_name_the_store_never_writes_is_removed},
             {"a_sweep_crosses_listing_pages", t_a_sweep_crosses_listing_pages},
             {"a_sweep_refuses_a_missing_open_set_and_reports_a_failing_disk",
-             t_a_sweep_refuses_a_missing_open_set_and_reports_a_failing_disk})
+             t_a_sweep_refuses_a_missing_open_set_and_reports_a_failing_disk},
+            {"a_failed_listing_still_releases_closed_promises", t_a_failed_listing_still_releases_closed_promises},
+            {"an_uncounted_sweep_lists_once", t_an_uncounted_sweep_lists_once})

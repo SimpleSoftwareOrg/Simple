@@ -101,6 +101,15 @@
  *             still returns E_IO). Afterwards the visible state is the durable state.
  * Two armed faults hitting the same step: which wins is unspecified. Every fault is checked after the
  * argument, name, NOT_FOUND and NO_SPACE rules (a call that fails those has no steps and fires nothing).
+ *
+ * ---- Watch -----------------------------------------------------------------------------------------------
+ * simfs_watch_set attaches a caller-owned simfs_watch (NULL detaches; simfs_init detaches, simfs_revive keeps it).
+ * Dead or uninitialised simfs calls answer as without a watch and leave the watch untouched. Otherwise the watch runs
+ * before the call's argument checks: `lists`/`removes` count before failures; `seen` counts calls matching
+ * `fail_kind` (ANY matches all six watched calls), `name_len` (0 matches any; list and free use 0) and `probe_only`
+ * (read_all with buf == NULL). When `fail_at` > 0 and `seen == fail_at`, `hit` is set and the call fails with E_IO
+ * (replace with `no_space`: E_NO_SPACE). `after` runs replace/remove first (replace keeps a non-OK error; remove
+ * returns E_IO). `fail_removes` (honouring `name_len`), `fail_lists` and `empty_more` act before `seen`.
  */
 #ifndef SIMFS_H
 #define SIMFS_H
@@ -168,6 +177,35 @@ __attribute__((warn_unused_result)) ports_kfs_err_t simfs_free_bytes(simfs_t *fs
 __attribute__((warn_unused_result)) bool simfs_fault(simfs_t *fs, const simfs_fault_t *f);
 
 __attribute__((warn_unused_result)) bool simfs_revive(simfs_t *fs);
+
+enum {
+    SIMFS_WATCH_ANY = 0,
+    SIMFS_WATCH_READ_ALL = 1,
+    SIMFS_WATCH_READ_AT = 2,
+    SIMFS_WATCH_REPLACE = 3,
+    SIMFS_WATCH_REMOVE = 4,
+    SIMFS_WATCH_LIST = 5,
+    SIMFS_WATCH_FREE = 6
+};
+
+typedef struct simfs_watch {
+    uint32_t fail_kind;
+    uint32_t fail_at;
+    uint32_t seen;
+    uint32_t name_len;
+    uint32_t lists;
+    uint32_t removes;
+    bool after;
+    bool no_space;
+    bool probe_only;
+    bool fail_lists;
+    bool fail_removes;
+    bool empty_more;
+    bool hit;
+} simfs_watch;
+
+/* Attaches or detaches (watch == NULL) a caller-owned watch; ignored for NULL or uninitialised fs. */
+void simfs_watch_set(simfs_t *fs, simfs_watch *watch);
 
 /* Total steps / fsync steps attempted since simfs_init (see "Steps"). 0 for NULL or uninitialised fs.
  * A crash point does not reset them. */

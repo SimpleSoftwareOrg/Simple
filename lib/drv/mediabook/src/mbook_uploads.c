@@ -94,6 +94,13 @@ uint32_t mbook_upload_stale(const mbook_uploads *uploads, uint64_t now_ms) {
     return MBOOK_NONE;
 }
 
+void mbook_uploads_clamp(mbook_uploads *uploads, uint64_t now_ms) {
+    for (uint32_t index = 0; index < MBOOK_UPLOADS; index++) {
+        mbook_upload *row = &uploads->rows[index];
+        if (row->stage != MBOOK_STAGE_FREE && now_ms < row->since_ms) row->since_ms = now_ms;
+    }
+}
+
 void mbook_upload_free(mbook_uploads *uploads, uint32_t index) {
     if (index < MBOOK_UPLOADS) memset(&uploads->rows[index], 0, sizeof uploads->rows[index]);
 }

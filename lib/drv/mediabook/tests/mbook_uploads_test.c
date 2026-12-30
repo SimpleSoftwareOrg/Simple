@@ -147,6 +147,15 @@ static void t_only_an_upload_that_waits_for_somebody_gets_stale(ctest_t *test) {
     }
 }
 
+static void t_a_clock_set_back_starts_the_hour_from_now(ctest_t *test) {
+    fresh();
+    (void)opened(1, 1);
+    mbook_uploads_clamp(&uploads, 100);
+    CHECK_EQ_U64(test, uploads.rows[0].since_ms, 100);
+    CHECK_EQ_U64(test, mbook_upload_stale(&uploads, 100 + MBOOK_UPLOAD_MS - 1), MBOOK_NONE);
+    CHECK_EQ_U64(test, mbook_upload_stale(&uploads, 100 + MBOOK_UPLOAD_MS), 0);
+}
+
 CTEST_SUITE("mbook_uploads",
             {"an_upload_belongs_to_the_email_that_opened_it", t_an_upload_belongs_to_the_email_that_opened_it},
             {"an_upload_is_complete_when_every_part_is_stored", t_an_upload_is_complete_when_every_part_is_stored},
@@ -155,4 +164,5 @@ CTEST_SUITE("mbook_uploads",
             {"an_upload_that_does_not_hold_together_is_refused", t_an_upload_that_does_not_hold_together_is_refused},
             {"a_number_comes_once_and_only_after_the_question", t_a_number_comes_once_and_only_after_the_question},
             {"every_part_has_one_size", t_every_part_has_one_size},
-            {"only_an_upload_that_waits_for_somebody_gets_stale", t_only_an_upload_that_waits_for_somebody_gets_stale})
+            {"only_an_upload_that_waits_for_somebody_gets_stale", t_only_an_upload_that_waits_for_somebody_gets_stale},
+            {"a_clock_set_back_starts_the_hour_from_now", t_a_clock_set_back_starts_the_hour_from_now})
