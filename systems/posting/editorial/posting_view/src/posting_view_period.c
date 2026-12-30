@@ -44,8 +44,7 @@ static void format_period_lines(posting_view_buf *buf, const posting_view_ctx *c
     uint32_t own = 0u;
     size_t start = 0;
     for (size_t idx = 0; tail.bytes != NULL && idx < tail.len; idx++) {
-        const bool is_approved = idx - start >= POSTING_LINES_PERIOD_APPROVED_BYTES &&
-                                 tail.bytes[start + POSTING_LINES_PERIOD_VERDICT_AT] == '1';
+        const bool is_approved = idx - start >= POSTING_LINES_PERIOD_APPROVED_BYTES && tail.bytes[start + POSTING_LINES_PERIOD_VERDICT_AT] == '1';
         if (tail.bytes[idx] != '\n') continue;
         if (posting_lines_is_moved_line(tail, start, idx - start) == moved) {
             format_period_line(buf, ctx, tail.bytes + start, idx - start);
