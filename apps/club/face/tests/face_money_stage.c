@@ -9,7 +9,7 @@
 #include "systems/trade/mix/mix_views/tests/mix_views_bench.h"
 
 enum { STAGE_DRINKS = 101, STAGE_FOOD = 102, STAGE_DOOR = 103, STAGE_LAGER = 501, STAGE_RUM = 502, STAGE_ENTRY = 503 };
-enum { STAGE_RATE_FACT = 100, STAGE_ONE_IN = 4, STAGE_COST_CENTS = 1234, STAGE_COST_STEP = 335 };
+enum { STAGE_RATE_FACT = 100, STAGE_ONE_IN = 4, STAGE_COST_CENTS = 1234, STAGE_COST_STEP = 335, STAGE_NAME_BYTES = 46 };
 enum { STAGE_HALF = 40, STAGE_MANY = 2 * STAGE_HALF + 1 };
 
 static const mix_kit_line stage_bar[] = {{"1001", 40000, 180000, 0}, {"1002", 10000, 90000, 0}};
@@ -107,7 +107,8 @@ void face_money_stage_costs(face_money_costs given) {
         line->fact = index + 1;
         line->how = index < given.unknown ? MONEY_COSTS_SHARE_OF_DOOR : MONEY_COSTS_PER_NIGHT;
         line->result = index < given.lines - given.below ? MONEY_COSTS_IS_COST : MONEY_COSTS_IS_INVESTMENT;
-        line->name_bytes = (uint16_t)snprintf(line->name, sizeof line->name, "An invented cost with a very long name, no. %02u", index);
+        (void)snprintf(line->name, sizeof line->name, "An invented cost with a very long name, no. %02u", index);
+        line->name_bytes = STAGE_NAME_BYTES;
         stage_cost_rate(index);
     }
 }
