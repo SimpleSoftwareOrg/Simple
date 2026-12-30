@@ -1,3 +1,4 @@
+#include "rt/require.h"
 #include "systems/money/money/forecast/tests/forecast_bench.h"
 
 #include <string.h>
@@ -14,7 +15,7 @@ static void refuser_on_set(const ev_view *view, const ev_head *head, const unsig
     (void)view;
     (void)head;
     (void)payload;
-    if (refusing) (void)ev_reserve(out, MONEY_LEDGER_REJECTED, MONEY_LEDGER_REJECTED_BYTES);
+    if (refusing) rigor_require(ev_reserve(out, MONEY_LEDGER_REJECTED, MONEY_LEDGER_REJECTED_BYTES) == NULL);
 }
 
 static const ev_handler refuser_handlers[] = {

@@ -150,7 +150,7 @@ static void fields(model_run *run, model_draft *draft) {
     draft->has_night = draft->has_night || given;
     draft->has_kind = model_word(run, KEY_KIND, &draft->request.kind) || draft->has_kind;
     draft->has_category = model_word(run, KEY_CATEGORY, &draft->request.category) || draft->has_category;
-    (void)model_word(run, KEY_TILL, &draft->request.till);
+    draft->request.till = model_word_or(run, KEY_TILL, draft->request.till);
     draft->before = model_flag(run, KEY_BEFORE, false);
 }
 
@@ -224,7 +224,7 @@ static void combination(model_run *run, model_draft *draft) {
         return;
     }
     if (!draft->has_night) request->night = run->tonight;
-    (void)model_write_night_ok(run, request->night);
+    model_check_write_night(run, request->night);
 }
 
 static void send_add(model_run *run, const model_draft *draft) {
@@ -254,11 +254,11 @@ void model_void(model_run *run) {
     money_ledger_void request = {.call = *run->prefix};
     const char *reason = "";
     if (run->call->unknown) ask_cash_model_fail(run, "unknown argument: x.");
-    (void)entry_id(run, KEY_ENTRY, true, &request.entry);
-    (void)text_of(run, &reason_rule, true, &reason);
+    bool named = entry_id(run, KEY_ENTRY, true, &request.entry);
+    bool reasoned = text_of(run, &reason_rule, true, &reason);
     request.flags = model_flag(run, KEY_BEFORE, false) ? 2u : 0u;
     request.reason_bytes = testfit_u8(strlen(reason));
-    if (run->failed) {
+    if (!named || !reasoned || run->failed) {
         ask_cash_model_refuse(run);
         return;
     }

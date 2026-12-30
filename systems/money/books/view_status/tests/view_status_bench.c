@@ -1,3 +1,4 @@
+#include "rt/require.h"
 #include "systems/money/books/view_status/tests/view_status_bench.h"
 
 #include <stddef.h>
@@ -483,7 +484,7 @@ static void status_inject_fill(rows_fill_fn fill, const view_status_subject *sub
     if (bytes > sizeof injected) return;
     rows_fill(&reply, injected, bytes);
     core_buf_start(&buffer, rendered, ROWS_TEXT_MAX);
-    (void)rows_render(injected, bytes, &buffer);
+    rigor_require(rows_render(injected, bytes, &buffer) == ROWS_RENDERED);
     rendered[core_buf_len(&buffer)] = 0;
 }
 

@@ -1,4 +1,5 @@
 #include "lib/sim/testfit/testfit.h"
+#include "rt/require.h"
 #include "systems/money/money/ledger/tests/ledger_model.h"
 
 #include <string.h>
@@ -53,8 +54,8 @@ static void model_refuse(model_output *output, const model_ask *ask, uint8_t rea
     rejected.night = ask->night;
     rejected.command = ask->command;
     rejected.reason = reason;
-    (void)model_push(output, MONEY_LEDGER_REJECTED, &rejected, sizeof rejected);
-    (void)model_push(output, MONEY_ANSWERED_CASH_WRITE, &answered, sizeof answered);
+    rigor_require(model_push(output, MONEY_LEDGER_REJECTED, &rejected, sizeof rejected) != NULL);
+    rigor_require(model_push(output, MONEY_ANSWERED_CASH_WRITE, &answered, sizeof answered) != NULL);
 }
 
 static void model_changed(model_output *output, const model_ask *ask, uint32_t subject) {
@@ -62,7 +63,7 @@ static void model_changed(model_output *output, const model_ask *ask, uint32_t s
     money_answered_cash_write answered;
     changed.subject = subject;
     answered = model_answered(&changed, MONEY_WRITE_CHANGED, 0);
-    (void)model_push(output, MONEY_ANSWERED_CASH_WRITE, &answered, sizeof answered);
+    rigor_require(model_push(output, MONEY_ANSWERED_CASH_WRITE, &answered, sizeof answered) != NULL);
 }
 
 static bool model_call_ok(const call_request *call) {
@@ -125,7 +126,7 @@ static void model_correction(const money_ledger_count_recorded *recorded, int64_
     correction.kind = LEDGER_SHARED_KIND_CORRECTION;
     correction.category = LEDGER_SHARED_CATEGORY_COUNT_RECONCILIATION;
     correction.flags = LEDGER_SHARED_FLAG_FROM_COUNT;
-    (void)model_push(output, MONEY_LEDGER_ENTRY_ADDED, &correction, sizeof correction);
+    rigor_require(model_push(output, MONEY_LEDGER_ENTRY_ADDED, &correction, sizeof correction) != NULL);
 }
 
 static money_ledger_count_recorded model_recorded(const model_run *run, const money_ledger_count *count) {
