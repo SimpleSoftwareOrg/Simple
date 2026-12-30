@@ -35,12 +35,12 @@ typedef struct drvloop_config {
     uint8_t outside;
     uint16_t binding_count;
     drvloop_wait_port wait;
-    reqtime *times;
 } drvloop_config;
 
 typedef struct drvloop {
     drvloop_config config;
     drvloop_slow_port slow;
+    reqtime *times;
     drv drivers[DRVLOOP_DRIVERS];
     drv_binding bindings[DRVLOOP_BINDINGS];
     drv_watch watches[DRVLOOP_WATCHES];
@@ -60,6 +60,7 @@ typedef struct drvloop {
 
 __attribute__((warn_unused_result)) bool drvloop_init(drvloop *loop, const drvloop_config *config);
 __attribute__((warn_unused_result)) bool drvloop_tell_slow(drvloop *loop, const drvloop_slow_port *slow);
+void drvloop_time(drvloop *loop, reqtime *times);
 __attribute__((warn_unused_result)) bool drvloop_take(drvloop *loop, const evhost_delivery *delivery);
 __attribute__((warn_unused_result)) bool drvloop_deliver(const evhost_outlet *outlet, const evhost_delivery *delivery);
 __attribute__((warn_unused_result)) drvloop_rc drvloop_turn(drvloop *loop);

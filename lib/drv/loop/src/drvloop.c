@@ -88,6 +88,8 @@ bool drvloop_tell_slow(drvloop *loop, const drvloop_slow_port *slow) {
     return true;
 }
 
+void drvloop_time(drvloop *loop, reqtime *times) { loop->times = times; }
+
 int64_t drvloop_now(const drvloop *loop) {
     uint64_t reading = loop->config.mono.ops->now_ms(loop->config.mono.ctx);
     return reading > (uint64_t)INT64_MAX ? INT64_MAX : (int64_t)reading;

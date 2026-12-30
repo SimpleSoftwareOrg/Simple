@@ -272,5 +272,6 @@ int32_t root_drivers_init(const root_crew *crew) {
         }
     }
     if (!root_loop_init(crew)) return root_fail(crew, "cannot start: the driver loop did not initialise");
+    if (crew->memory->times.running) drvloop_time(&crew->memory->loop, &crew->memory->times.times);
     return ROOT_GOING;
 }
