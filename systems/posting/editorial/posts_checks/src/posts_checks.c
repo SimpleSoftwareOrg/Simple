@@ -7,7 +7,10 @@
 #include "systems/posting/editorial/posts_checks/posts_checks.h"
 
 enum {
-    HASH_V1_JOIN_BYTES = 69
+    HASH_V1_IMAGE_COUNT_AT = 2 * SHA256_BYTES,
+    HASH_V1_TEXT_BYTES_AT,
+    HASH_V1_LANG_AT = HASH_V1_TEXT_BYTES_AT + sizeof(uint16_t),
+    HASH_V1_JOIN_BYTES = HASH_V1_LANG_AT + EDITORIAL_LANG_BYTES
 };
 
 bool posts_is_zero(const void *bytes, size_t len) {
@@ -119,19 +122,16 @@ bool posts_content_hash_legacy(const posts_content_ref *content, uint8_t out[EDI
     uint8_t text_digest[SHA256_BYTES];
     uint8_t images_digest[SHA256_BYTES];
     uint8_t joined[HASH_V1_JOIN_BYTES];
-    uint8_t raw_len[2];
     if (out == NULL || !hash_parts_valid(content)) return false;
     if (!sha256_of(content->text, content->text_bytes, text_digest)) return false;
     if (!sha256_of(content->images, (size_t)content->image_count * EDITORIAL_IMAGE_NAME_BYTES, images_digest)) {
         return false;
     }
-    core_store_le16(raw_len, content->text_bytes);
     memcpy(joined, text_digest, SHA256_BYTES);
     memcpy(joined + SHA256_BYTES, images_digest, SHA256_BYTES);
-    joined[64] = content->image_count;
-    joined[65] = raw_len[0];
-    joined[66] = raw_len[1];
-    memcpy(joined + 67, content->lang, EDITORIAL_LANG_BYTES);
+    joined[HASH_V1_IMAGE_COUNT_AT] = content->image_count;
+    core_store_le16(joined + HASH_V1_TEXT_BYTES_AT, content->text_bytes);
+    memcpy(joined + HASH_V1_LANG_AT, content->lang, EDITORIAL_LANG_BYTES);
     return sha256_of(joined, sizeof joined, out);
 }
 

@@ -98,6 +98,17 @@ class ScreenblocksTest(unittest.TestCase):
         texts = self.club.read(screenblocks.TEXTS).split("\n")
         self.assertEqual([line.split(" ")[:3] for line in texts], [["block", "1", "books"], ["block", "2", "atlas"], ["page", "1", "home"], [""]])
 
+    def test_the_places_hold_the_lengths_of_every_line_in_bytes(self):
+        self.club.block("atlas")
+        self.written()
+        lines = self.club.read(screenblocks.TEXTS).split("\n")[:-1]
+        rows = [row for row in self.club.read(screenblocks.PLACES).split("\n") if row.startswith("    {.name")]
+        self.assertEqual(len(rows), len(lines))
+        for row, line in zip(rows, lines):
+            kind, number, name, text = line.split(" ", 3)
+            self.assertEqual(row, f'    {{.name = "{name}", .line_bytes = {len(line.encode()) + 1}, .text_bytes = {len(text.encode())}, '
+                                  f".number = {number}, .kind = SCREENBOOK_{kind.upper()}}},")
+
     def test_a_text_is_one_line_of_json_without_the_words_of_the_tool(self):
         join = {"name": "both", "read": "library.both", "header": "a/b.h", "fill": "fill_it", "table": "a_table"}
         self.club.block("books", weight=[1, 64, 1], pages=["home"], needs_place="", join=join)
@@ -114,7 +125,7 @@ class ScreenblocksTest(unittest.TestCase):
 
     def test_a_file_changed_by_hand_is_seen(self):
         self.written()
-        for path in (screenblocks.TEXTS, screenblocks.HELD):
+        for path in (screenblocks.TEXTS, screenblocks.PLACES, screenblocks.HELD):
             text = self.club.read(path)
             self.club.put(path, text + "\n" if path != screenblocks.HELD else text[:text.rindex("page")])
             code, said = self.club.run("check")

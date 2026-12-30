@@ -4,6 +4,8 @@
 
 #include "systems/money/money/costs_enter/src/costs_enter_part.h"
 
+enum { COSTS_ENTER_FACTS_IN_SEEN = 2 };
+
 static bool flag(costs_enter_call *call, const char *name) {
     args_field field = {.name = name, .wrong = "confirm, take_back and estimated are true or false."};
     bool value = false;
@@ -12,7 +14,7 @@ static bool flag(costs_enter_call *call, const char *name) {
 
 static void start(costs_enter_call *call) {
     args_field seen = {.name = "seen", .wrong = "seen: a whole number.", .low = 0,
-                       .high = 2 * (int64_t)MONEY_COSTS_FACT_MAX};
+                       .high = COSTS_ENTER_FACTS_IN_SEEN * (int64_t)MONEY_COSTS_FACT_MAX};
     call->work.confirmed = flag(call, "confirm");
     call->work.back = flag(call, "take_back");
     call->work.has_seen = args_i64(call->work.input->reader, &seen, &call->work.seen) == ARGS_GIVEN;

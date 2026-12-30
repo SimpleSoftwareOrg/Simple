@@ -4,18 +4,13 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/hash.h"
 #include "lib/base/core/str.h"
 
 enum { NOT_FOR_THIS = 0, NEAR, EXACT };
 
-static uint64_t mixed(uint64_t value) {
-    value = (value ^ (value >> 30)) * 0xBF58476D1CE4E5B9u;
-    value = (value ^ (value >> 27)) * 0x94D049BB133111EBu;
-    return value ^ (value >> 31);
-}
-
 givelist_group givelist_group_of(uint64_t run, uint64_t seed) {
-    return mixed(run + mixed(seed)) % GIVELIST_ONE_IN == 0 ? GIVELIST_CONTROL : GIVELIST_GETS;
+    return core_mix64(run + core_mix64(seed)) % GIVELIST_ONE_IN == 0 ? GIVELIST_CONTROL : GIVELIST_GETS;
 }
 
 static bool may_be_given(const givelist_record *record) {

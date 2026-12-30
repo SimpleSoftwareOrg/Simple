@@ -14,6 +14,7 @@ enum {
     FISCAL_DEVICES_CAP = 8,
     FISCAL_REPORTS_CAP = 1024,
     FISCAL_MONTHS = 1200,
+    FISCAL_MONTHS_A_WORD = 64,
     FISCAL_MONTH_WORDS = 19,
     FISCAL_FIRST_YEAR = 2000,
     FISCAL_RATE_STANDARD = 2000,
@@ -127,7 +128,7 @@ _Static_assert(offsetof(fiscal_book, closed) == 74304, "fiscal_book has no impli
 _Static_assert(offsetof(fiscal_book, n_devices) == 74456, "fiscal_book has no implicit padding");
 _Static_assert(sizeof(fiscal_book) == FISCAL_BOOK_BYTES, "the fiscal book is 74,472 bytes");
 _Static_assert(sizeof(fiscal_state) == FISCAL_BOOK_BYTES, "the module state is the book");
-_Static_assert(FISCAL_MONTH_WORDS * 64 >= FISCAL_MONTHS, "every month of 2000 to 2099 has a bit");
+_Static_assert(FISCAL_MONTH_WORDS * FISCAL_MONTHS_A_WORD >= FISCAL_MONTHS, "every month of 2000 to 2099 has a bit");
 _Static_assert(sizeof(fiscal_key) == 12, "fiscal_key has no implicit padding");
 _Static_assert(sizeof(fiscal_month) == 8, "fiscal_month has no implicit padding");
 _Static_assert(sizeof(fiscal_expected) == 88, "fiscal_expected has no implicit padding");

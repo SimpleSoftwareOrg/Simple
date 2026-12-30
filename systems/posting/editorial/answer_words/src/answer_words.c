@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/posting/editorial/answer_words/answer_words.h"
 #include "systems/posting/editorial/goes_out/goes_out.h"
 #include "systems/posting/editorial/posting_fields/posting_fields.h"
@@ -12,7 +13,7 @@ static uint32_t parse_decimal_u32(const unsigned char *bytes, size_t len) {
     uint32_t out = 0u;
     for (size_t idx = 0u; idx < len; idx++) {
         if (bytes[idx] < '0' || bytes[idx] > '9') return 0u;
-        value = value * 10u + (uint64_t)(bytes[idx] - '0');
+        value = value * CORE_DECIMAL_BASE + (uint64_t)(bytes[idx] - '0');
         if (value > UINT32_MAX) return 0u;
     }
     memcpy(&out, &value, sizeof out);
@@ -89,8 +90,8 @@ uint32_t answer_words_approved(ev_bytes tail, uint8_t *post_ids) {
     for (size_t idx = 0; tail.bytes != NULL && idx < tail.len && approved < POSTING_APPROVE_PERIOD_MAX; idx++) {
         const char *line = (const char *)tail.bytes + start;
         if (tail.bytes[idx] != '\n') continue;
-        if (idx - start >= 36u && line[33] == '1' &&
-            posting_fields_parse_hex((core_str_t){line, 32u}, post_ids + (size_t)approved * EDITORIAL_ID_BYTES, EDITORIAL_ID_BYTES)) {
+        if (idx - start >= POSTING_LINES_PERIOD_APPROVED_BYTES && line[POSTING_LINES_PERIOD_VERDICT_AT] == '1' &&
+            posting_fields_parse_hex((core_str_t){line, POSTING_LINES_PERIOD_ID_SIGNS}, post_ids + (size_t)approved * EDITORIAL_ID_BYTES, EDITORIAL_ID_BYTES)) {
             approved += 1u;
         }
         start = idx + 1u;
@@ -143,15 +144,17 @@ static void put_period_refusal(posting_view_buf *buf, uint8_t reason, const unsi
 
 void answer_words_period_line(posting_view_buf *buf, const unsigned char *line, size_t len) {
     size_t rest;
-    if (len < 35u || line[32] != ' ' || line[34] != ' ') return;
-    posting_view_buf_plain(buf, (const char *)line, 32u);
-    if (line[33] == '1') {
-        posting_view_buf_cstr(buf, len > 36u ? " approved, at another time than on its sheet" : " approved");
+    uint8_t reason;
+    if (len < POSTING_LINES_PERIOD_REASON_AT || line[POSTING_LINES_PERIOD_ID_SIGNS] != ' ' || line[POSTING_LINES_PERIOD_VERDICT_END] != ' ') return;
+    posting_view_buf_plain(buf, (const char *)line, POSTING_LINES_PERIOD_ID_SIGNS);
+    if (line[POSTING_LINES_PERIOD_VERDICT_AT] == '1') {
+        posting_view_buf_cstr(buf, len > POSTING_LINES_PERIOD_APPROVED_BYTES ? " approved, at another time than on its sheet" : " approved");
         return;
     }
-    rest = 35u + find_space(line + 35u, len - 35u);
+    rest = POSTING_LINES_PERIOD_REASON_AT + find_space(line + POSTING_LINES_PERIOD_REASON_AT, len - POSTING_LINES_PERIOD_REASON_AT);
+    reason = parse_decimal_u8(line + POSTING_LINES_PERIOD_REASON_AT, rest - POSTING_LINES_PERIOD_REASON_AT);
     posting_view_buf_cstr(buf, " refused: ");
-    put_period_refusal(buf, parse_decimal_u8(line + 35u, rest - 35u), line + rest + 1u, rest + 1u < len ? len - rest - 1u : 0u);
+    put_period_refusal(buf, reason, line + rest + 1u, rest + 1u < len ? len - rest - 1u : 0u);
 }
 
 void answer_words_period_head(posting_view_buf *buf, const editorial_posting_answered *answer) {

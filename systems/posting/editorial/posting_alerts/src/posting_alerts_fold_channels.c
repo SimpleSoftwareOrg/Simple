@@ -141,7 +141,7 @@ static void raise_refresh_failed(posting_alerts_state *state, const ev_head *hea
 static bool story_refused_valid(const ev_head *head, const channels_story_refused *event) {
     if (head->len != CHANNELS_STORY_REFUSED_BYTES) return false;
     if (!nonzero_channel_id(event->pub_id) || event->channel == 0 ||
-        event->channel > CHANNELS_CHANNELS_MAX || event->reason < 1u || event->reason > 2u) {
+        event->channel > CHANNELS_CHANNELS_MAX || event->reason < CHANNELS_STORY_REFUSED_NO_IMAGE || event->reason > CHANNELS_STORY_REFUSED_MANY_IMAGES) {
         return false;
     }
     return posting_alerts_zero(event->reserved, sizeof event->reserved);

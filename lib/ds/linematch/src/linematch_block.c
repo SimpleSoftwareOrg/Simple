@@ -45,9 +45,11 @@ static bool copy_block(linematch_reader *reader, uint32_t block, uint32_t length
     return true;
 }
 
+enum { SPLIT_AND_JUMP = 2 };
+
 static bool copy_endless(linematch_reader *reader, uint32_t least, uint32_t length) {
     if (least == 0) {
-        return insert_split(reader, reader->atom, length + 2u) &&
+        return insert_split(reader, reader->atom, length + SPLIT_AND_JUMP) &&
                linematch_add(reader, (linematch_step){.kind = LINEMATCH_STEP_JUMP, .first = 0u - (length + 1u)});
     }
     for (uint32_t done = 1; done < least; done++) {
@@ -102,7 +104,7 @@ static void begin_alternative(linematch_reader *reader) {
 bool linematch_bar(linematch_reader *reader) {
     linematch_group *group = &reader->open[reader->depth];
     uint32_t length = reader->program->step_count - group->alternative;
-    if (!insert_split(reader, group->alternative, length + 2u) ||
+    if (!insert_split(reader, group->alternative, length + SPLIT_AND_JUMP) ||
         !linematch_add(reader, (linematch_step){.kind = LINEMATCH_STEP_JUMP, .first = group->waiting})) {
         return false;
     }
@@ -132,7 +134,8 @@ bool linematch_open(linematch_reader *reader) {
         program->groups++;
     }
     *group = (linematch_group){.start = program->step_count, .number = program->groups};
-    if (group->number <= LINEMATCH_GROUPS && !linematch_add(reader, (linematch_step){.kind = LINEMATCH_STEP_MARK, .value = 2u * group->number})) {
+    if (group->number <= LINEMATCH_GROUPS &&
+        !linematch_add(reader, (linematch_step){.kind = LINEMATCH_STEP_MARK, .value = LINEMATCH_MARKS_OF_GROUP * group->number})) {
         return false;
     }
     reader->depth++;
@@ -149,5 +152,6 @@ bool linematch_close(linematch_reader *reader) {
     reader->depth--;
     reader->atom = group->start;
     reader->state = LINEMATCH_INSIDE;
-    return group->number > LINEMATCH_GROUPS || linematch_add(reader, (linematch_step){.kind = LINEMATCH_STEP_MARK, .value = 2u * group->number + 1u});
+    return group->number > LINEMATCH_GROUPS ||
+           linematch_add(reader, (linematch_step){.kind = LINEMATCH_STEP_MARK, .value = LINEMATCH_MARKS_OF_GROUP * group->number + 1u});
 }

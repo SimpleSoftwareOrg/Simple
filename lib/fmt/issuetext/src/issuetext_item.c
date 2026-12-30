@@ -23,7 +23,7 @@ uint32_t fmtissue_past_markers(const fmtissue_line *line, uint32_t at) {
 
 static bool box_of(const fmtissue_line *line, fmtissue_box *box) {
     const char *signs = line->text + line->at;
-    if (line->end - line->at < BOX_BYTES || signs[0] != '[' || signs[2] != ']') return false;
+    if (line->end - line->at < BOX_BYTES || signs[0] != '[' || signs[BOX_BYTES - 1] != ']') return false;
     if (signs[1] != ' ' && signs[1] != 'x' && signs[1] != 'X') return false;
     uint32_t behind = line->at + BOX_BYTES;
     uint32_t past = fmtissue_blanks(line, behind);

@@ -104,10 +104,10 @@ void post_writer_u64(post_writer *writer, uint64_t value) {
 
 void post_writer_two_digits(post_writer *writer, uint64_t value) {
     char pair[2];
-    uint64_t clamped = value % 100u;
+    uint64_t clamped = value % (POST_DECIMAL_BASE * POST_DECIMAL_BASE);
     pair[0] = post_decimal_digits[clamped / POST_DECIMAL_BASE];
     pair[1] = post_decimal_digits[clamped % POST_DECIMAL_BASE];
-    post_writer_bytes(writer, pair, 2u);
+    post_writer_bytes(writer, pair, sizeof pair);
 }
 
 void post_writer_prefix_utf8(post_writer *writer, const char *bytes, size_t len) {

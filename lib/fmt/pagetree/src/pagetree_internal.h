@@ -32,6 +32,7 @@ __attribute__((warn_unused_result)) bool pagetree_parse_item_rest(pagetree_json_
 __attribute__((warn_unused_result)) bool pagetree_doc_usable(const pagetree_doc *doc);
 __attribute__((warn_unused_result)) bool pagetree_box_visible(pagetree_box box);
 __attribute__((warn_unused_result)) bool pagetree_boxes_touch(pagetree_box first_box, pagetree_box second_box);
+__attribute__((warn_unused_result)) int32_t pagetree_half(int32_t length);
 __attribute__((warn_unused_result)) pagetree_find_result pagetree_place_box(pagetree_box box);
 __attribute__((warn_unused_result)) bool pagetree_is_covered(const pagetree_doc *doc, uint32_t target_index);
 __attribute__((warn_unused_result)) bool pagetree_name_equal(core_str_t left, core_str_t right);

@@ -5,7 +5,7 @@
 
 #include "lib/fmt/shline/src/shline_internal.h"
 
-enum { SHLINE_KEYWORD = 8 };
+enum { SHLINE_KEYWORD = 8, SHLINE_LINE_JOINT = sizeof "\\\n" - 1 };
 
 typedef struct shline_named {
     const char *name;
@@ -40,8 +40,8 @@ bool shline_in_name(uint8_t byte) {
 }
 
 uint8_t shline_look(shline_cursor *cursor) {
-    while (cursor->stop - cursor->cur >= 2u && memcmp(cursor->bytes + cursor->cur, "\\\n", 2) == 0) {
-        cursor->cur += 2u;
+    while (cursor->stop - cursor->cur >= SHLINE_LINE_JOINT && memcmp(cursor->bytes + cursor->cur, "\\\n", SHLINE_LINE_JOINT) == 0) {
+        cursor->cur += SHLINE_LINE_JOINT;
     }
     return cursor->cur < cursor->stop ? (uint8_t)cursor->bytes[cursor->cur] : 0u;
 }
@@ -63,16 +63,16 @@ uint8_t shline_blanks(shline_cursor *cursor) {
 
 uint8_t shline_before(const shline_cursor *cursor) {
     size_t place = cursor->cur;
-    while (place >= 2u && memcmp(cursor->bytes + place - 2u, "\\\n", 2) == 0) {
-        place -= 2u;
+    while (place >= SHLINE_LINE_JOINT && memcmp(cursor->bytes + place - SHLINE_LINE_JOINT, "\\\n", SHLINE_LINE_JOINT) == 0) {
+        place -= SHLINE_LINE_JOINT;
     }
     return place > 0u ? (uint8_t)cursor->bytes[place - 1u] : 0u;
 }
 
 static void shline_skip_quoted(shline_cursor *cursor, uint8_t quote) {
     while (cursor->cur < cursor->stop && (uint8_t)cursor->bytes[cursor->cur] != quote) {
-        bool pair = quote == '"' && cursor->bytes[cursor->cur] == '\\' && cursor->stop - cursor->cur >= 2u;
-        cursor->cur += pair ? 2u : 1u;
+        bool pair = quote == '"' && cursor->bytes[cursor->cur] == '\\' && cursor->stop - cursor->cur >= SHLINE_ESCAPED_BYTES;
+        cursor->cur += pair ? SHLINE_ESCAPED_BYTES : 1u;
     }
     cursor->cur += cursor->cur < cursor->stop ? 1u : 0u;
 }

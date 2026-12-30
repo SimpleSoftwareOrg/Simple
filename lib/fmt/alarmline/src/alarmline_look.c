@@ -37,7 +37,7 @@ static bool alarms_right(const alarmline_look *look) {
     alarmline alarm;
     uint32_t seen = 0;
     while (seen < look->count && alarmline_next(&rest, &alarm)) {
-        begin.len = sizeof "alarm-1" + alarm.kind.len + alarm.subject.len + 2u;
+        begin.len = sizeof "alarm-1\t\t\t" - 1u + alarm.kind.len + alarm.subject.len;
         if (is_twice(rest, begin)) return false;
         begin.ptr = rest.ptr;
         seen++;

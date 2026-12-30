@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/hex.h"
 #include "systems/money/money/costs_ask/src/costs_ask_part.h"
 
 enum { COSTS_ASK_DIGITS = 8, COSTS_ASK_SERIES_SHOWN = 16 };
@@ -18,18 +19,10 @@ static bool fits_name(const money_venue_event *event, core_str_t given) {
     return costs_words_same(costs_words_stored(event->name, MONEY_VENUE_TEXT), given);
 }
 
-static void digits_of(const uint8_t *series, char digits[COSTS_ASK_DIGITS]) {
-    static const char hex[] = "0123456789abcdef";
-    for (uint32_t index = 0; index < COSTS_ASK_DIGITS; index++) {
-        uint32_t byte = series[index / 2u];
-        digits[index] = hex[index % 2u == 0 ? byte >> 4 : byte & 15u];
-    }
-}
-
 static bool fits_digits(const money_venue_event *event, core_str_t given) {
     char digits[COSTS_ASK_DIGITS];
     if (given.len != COSTS_ASK_DIGITS) return false;
-    digits_of(event->series, digits);
+    core_hex_write(digits, event->series, COSTS_ASK_DIGITS / CORE_HEX_SIGNS_OF_BYTE);
     return costs_words_same((core_str_t){.ptr = digits, .len = COSTS_ASK_DIGITS}, given);
 }
 
@@ -74,7 +67,7 @@ static void refuse_many(costs_ask_work *work, core_str_t given, const costs_ask_
     costs_words_text(work->text, " Give one of these 8 digits as kind:");
     for (uint32_t index = 0; index < found->count; index++) {
         char digits[COSTS_ASK_DIGITS + 1] = {0};
-        digits_of(found->series[index], digits);
+        core_hex_write(digits, found->series[index], COSTS_ASK_DIGITS / CORE_HEX_SIGNS_OF_BYTE);
         costs_words_text(work->text, "\n");
         costs_words_text(work->text, digits);
         costs_words_text(work->text, ", newest event ");

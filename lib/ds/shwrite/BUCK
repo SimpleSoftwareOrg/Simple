@@ -20,6 +20,7 @@ c_library(
         "shwrite.h",
         "src/shwrite_internal.h",
     ],
+    deps = ["//lib/fmt/jutf8:jutf8"],
     exported_deps = [
         "//lib/base/core:core",
         "//lib/ds/treerows:treerows",

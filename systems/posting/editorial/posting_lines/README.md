@@ -28,6 +28,8 @@ Stateless line helpers of `editorial.posting_view`:
 - `posting_lines_put_moved`: where a sheet was shown for, if it is known, and where the post goes now, each with the test bot, and the
   channel's own name. `posting_lines_pack_moved` and `posting_lines_read_moved` carry the same in a line of `approve_period`:
   `<kind><T or L><ending>` of the new place, and after a space that of the old one.
+- `POSTING_LINES_PERIOD_*`: a line of the answer of `approve_period`: the post id in hex, a blank, 1 for approved or 0 for refused, a blank,
+  the reason, and what belongs to it.
 - `posting_view_put_look_first`: the one sentence before every step that a person does by hand on a message whose number a person typed.
   Every module that names such a message uses it.
 - `posting_view_put_past_end`, `posting_view_put_more`: the lines of a paged list; and the narrowing helpers.

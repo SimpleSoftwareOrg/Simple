@@ -2,7 +2,10 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/units.h"
 #include "lib/fmt/buckread/src/buckread_internal.h"
+
+enum { GLOB_PATTERNS, GLOB_LEFT_OUT, GLOB_WORDS };
 
 static bool add_item(buckread_reader *reader, const buckread_item *item) {
     if (reader->answer.items == reader->memory->item_room) {
@@ -46,7 +49,7 @@ static bool read_glob(buckread_reader *reader) {
     if (!buckread_open(reader, '(') || !read_strings(reader, BUCKREAD_PATTERN, glob)) {
         return false;
     }
-    if (buckread_goes_on(reader, ')', 1) && read_left_out(reader, glob) && buckread_goes_on(reader, ')', 2)) {
+    if (buckread_goes_on(reader, ')', GLOB_LEFT_OUT) && read_left_out(reader, glob) && buckread_goes_on(reader, ')', GLOB_WORDS)) {
         return buckread_refuse_here(reader);
     }
     return reader->answer.code == BUCKREAD_READ;
@@ -108,10 +111,10 @@ static bool add_digit(uint64_t *number, char byte) {
         return false;
     }
     digit = (uint8_t)byte - (uint64_t)'0';
-    if (*number > (UINT64_MAX - digit) / 10u) {
+    if (*number > (UINT64_MAX - digit) / CORE_DECIMAL_BASE) {
         return false;
     }
-    *number = *number * 10u + digit;
+    *number = *number * CORE_DECIMAL_BASE + digit;
     return true;
 }
 

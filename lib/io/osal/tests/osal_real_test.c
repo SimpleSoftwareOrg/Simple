@@ -125,9 +125,8 @@ static void t_real_thread_runs_fn_and_handle_rules(ctest_t *t) {
     CHECK_EQ_I64(t, os->ops->thread_join(os->ctx, &zero), PORTS_OS_E_ARG);
     CHECK_EQ_I64(t, os->ops->thread_join(os->ctx, NULL), PORTS_OS_E_ARG);
     CHECK_EQ_I64(t, ran, 0);
-    /* an unaligned caller stack of the minimum size works */
-    REQUIRE(t, os->ops->thread_start(os->ctx, &th, g_stack[0] + 5, OSAL_STACK_MIN + OSAL_STACK_RESERVE + 16,
-                                     quick, (void *)&ran) == PORTS_OS_OK);
+    /* an unaligned caller stack works; the smallest one is in osal_least_stack_test.c */
+    REQUIRE(t, os->ops->thread_start(os->ctx, &th, g_stack[0] + 5, STACK_BYTES - 16u, quick, (void *)&ran) == PORTS_OS_OK);
     CHECK_EQ_I64(t, os->ops->thread_join(os->ctx, &th), PORTS_OS_OK);
     CHECK_EQ_I64(t, ran, 1);
     CHECK_EQ_I64(t, os->ops->thread_join(os->ctx, &th), PORTS_OS_E_ARG);

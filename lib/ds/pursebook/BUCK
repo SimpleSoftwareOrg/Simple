@@ -15,7 +15,10 @@ c_library(
         "src/pursebook_internal.h",
     ],
     visibility = ["PUBLIC"],
-    deps = ["//lib/fmt/eutime:eutime"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+    ],
 )
 
 c_library(

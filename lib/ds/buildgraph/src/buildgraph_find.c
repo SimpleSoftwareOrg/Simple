@@ -17,7 +17,7 @@ static bool core_counts_ok(const buildgraph *graph) {
 static bool rest_counts_ok(const buildgraph *graph) {
     if (graph->use_count > BUILDGRAPH_USES || graph->user_count > BUILDGRAPH_USES) return false;
     if (graph->setting_count > BUILDGRAPH_SETTINGS || graph->own_count > BUILDGRAPH_OWNS) return false;
-    return graph->include_count <= BUILDGRAPH_INCLUDES && graph->text_bytes >= 2u &&
+    return graph->include_count <= BUILDGRAPH_INCLUDES && graph->text_bytes >= BUILDGRAPH_LENGTH_BYTES &&
            graph->text_bytes <= BUILDGRAPH_TEXT_BYTES;
 }
 

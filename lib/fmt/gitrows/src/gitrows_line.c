@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "lib/fmt/gitrows/src/gitrows_internal.h"
 
 enum { NUMBER_MOST = 20, HIGHEST_DIGIT = 9 };
@@ -43,7 +44,7 @@ bool gitrows_number(core_str_t text, uint32_t *value) {
     for (size_t index = 0; index < text.len; index++) {
         uint32_t digit = (unsigned char)text.ptr[index] - (uint32_t)'0';
         if (digit > HIGHEST_DIGIT) return false;
-        if (*value <= GITROWS_CONTENT_MOST) *value = *value * 10u + digit;
+        if (*value <= GITROWS_CONTENT_MOST) *value = *value * CORE_DECIMAL_BASE + digit;
     }
     return true;
 }
