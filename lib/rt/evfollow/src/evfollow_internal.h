@@ -50,8 +50,6 @@ typedef struct evfollow_closed {
     uint32_t crc;
 } evfollow_closed;
 
-__attribute__((warn_unused_result)) uint32_t evfollow_load32(const unsigned char *bytes);
-__attribute__((warn_unused_result)) uint64_t evfollow_load64(const unsigned char *bytes);
 __attribute__((warn_unused_result)) bool evfollow_all_zero(const unsigned char *bytes, uint32_t from, uint32_t until);
 __attribute__((warn_unused_result)) bool evfollow_same_place(const evfollow_place *first, const evfollow_place *second);
 __attribute__((warn_unused_result)) evfollow_commit_fields evfollow_commit_of(const rawfile_record *record);

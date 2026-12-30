@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/posting/editorial/posts_checks/posts_checks.h"
 
@@ -114,13 +115,6 @@ static bool hash_parts_valid(const posts_content_ref *content) {
     return true;
 }
 
-static void put_le16(uint8_t out[2], uint16_t value) {
-    uint32_t low = (uint32_t)value & 0xFFu;
-    uint32_t high = ((uint32_t)value >> 8) & 0xFFu;
-    memcpy(out, &low, 1u);
-    memcpy(out + 1u, &high, 1u);
-}
-
 bool posts_content_hash_legacy(const posts_content_ref *content, uint8_t out[EDITORIAL_HASH_BYTES]) {
     uint8_t text_digest[SHA256_BYTES];
     uint8_t images_digest[SHA256_BYTES];
@@ -131,7 +125,7 @@ bool posts_content_hash_legacy(const posts_content_ref *content, uint8_t out[EDI
     if (!sha256_of(content->images, (size_t)content->image_count * EDITORIAL_IMAGE_NAME_BYTES, images_digest)) {
         return false;
     }
-    put_le16(raw_len, content->text_bytes);
+    core_store_le16(raw_len, content->text_bytes);
     memcpy(joined, text_digest, SHA256_BYTES);
     memcpy(joined + SHA256_BYTES, images_digest, SHA256_BYTES);
     joined[64] = content->image_count;

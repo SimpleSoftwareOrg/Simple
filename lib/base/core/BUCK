@@ -5,12 +5,15 @@ c_library(
     srcs = [
         "src/arena.c",
         "src/buf.c",
+        "src/hex.c",
         "src/parse.c",
         "src/str.c",
     ],
     headers = [
         "arena.h",
         "buf.h",
+        "bytes.h",
+        "hex.h",
         "narrow.h",
         "parse.h",
         "room.h",
@@ -31,6 +34,10 @@ c_test(name = "buf_insert_test", srcs = ["tests/buf_insert_test.c"], deps = [":c
 c_test(name = "buf_truncate_test", srcs = ["tests/buf_truncate_test.c"], deps = [":core"])
 
 c_test(name = "start_test", srcs = ["tests/start_test.c"], deps = [":core"])
+
+c_test(name = "bytes_test", srcs = ["tests/bytes_test.c"], deps = [":core"])
+
+c_test(name = "hex_test", srcs = ["tests/hex_test.c"], deps = [":core"])
 
 c_test(name = "narrow_test", srcs = ["tests/narrow_test.c"], deps = [":core"])
 
