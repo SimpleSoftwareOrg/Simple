@@ -162,6 +162,7 @@ static void t_a_file_that_stays_refuses_the_next_order(ctest_t *test) {
     CHECK(test, put_address(&somewhere, INSIDE));
     CHECK(test, order_kit_give(three) && next_kit_look(3 * LOOK) == ROOTSWAP_NOTHING);
     CHECK_EQ_I64(test, next_kit.left, ROOTLOAD_STUCK);
+    CHECK_EQ_I64(test, next_kit_answer()->state, ROOTANSWER_WAITS);
     CHECK_EQ_STR(test, next_kit_answer()->sentence, IN_USE);
     somewhere = 1;
     three.number = 4;

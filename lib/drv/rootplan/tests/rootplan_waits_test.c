@@ -58,8 +58,18 @@ static void t_a_newer_order_given_while_nobody_runs_replaces_it_too(ctest_t *tes
     CHECK(test, serves(APP_C) && answer_is(ROOTANSWER_SERVING, 3));
 }
 
+static void t_a_way_back_that_waits_is_taken_by_the_next_start(ctest_t *test) {
+    const walk_step steps[] = {WALK_ORDER_B, WALK_LOOK, WALK_ORDER_A, WALK_LOOK_LEFT};
+    takes(steps, sizeof steps / sizeof steps[0]);
+    CHECK(test, answer_is(ROOTANSWER_WAITS, 3) && world.serves == APP_B);
+    CHECK(test, serves(APP_B) && answer_is(ROOTANSWER_WAITS, 3));
+    walk_take(&world, WALK_STOP);
+    CHECK(test, serves(APP_A) && answer_is(ROOTANSWER_KEPT, 3) && world.plan.answer.served[0] == '\0');
+}
+
 CTEST_SUITE("rootplan_waits",
             {"an_order_that_waits_is_taken_by_one_stop_and_start", t_an_order_that_waits_is_taken_by_one_stop_and_start},
             {"one_that_dies_at_that_start_is_refused_after_its_second_try", t_one_that_dies_at_that_start_is_refused_after_its_second_try},
             {"a_newer_order_replaces_the_one_that_waits", t_a_newer_order_replaces_the_one_that_waits},
-            {"a_newer_order_given_while_nobody_runs_replaces_it_too", t_a_newer_order_given_while_nobody_runs_replaces_it_too})
+            {"a_newer_order_given_while_nobody_runs_replaces_it_too", t_a_newer_order_given_while_nobody_runs_replaces_it_too},
+            {"a_way_back_that_waits_is_taken_by_the_next_start", t_a_way_back_that_waits_is_taken_by_the_next_start})
