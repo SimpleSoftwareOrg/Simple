@@ -63,8 +63,12 @@ static void planner_each_plan(const rules_plan *whole, uint32_t position, rules_
     *plan = *whole;
     plan->count = 0;
     for (uint32_t member = 0; member < planner_members_used(whole); member++) {
-        if (!rules_is_money(whole->members[member].kind) || seen++ != position) continue;
-        plan->members[plan->count++] = whole->members[member];
+        if (!rules_is_money(whole->members[member].kind)) continue;
+        uint32_t current = seen;
+        seen++;
+        if (current != position) continue;
+        plan->members[plan->count] = whole->members[member];
+        plan->count++;
     }
     for (uint32_t member = 0; member < planner_members_used(whole); member++) {
         if (whole->members[member].kind != BOOKS_MEMBER_REASON || plan->count >= PLANNER_MONEY_AND_REASON) continue;

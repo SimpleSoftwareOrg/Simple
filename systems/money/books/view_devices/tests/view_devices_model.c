@@ -30,10 +30,14 @@ void devices_model_u64(uint64_t value) {
     char digits[24];
     size_t count = 0;
     do {
-        digits[count++] = '0' + value % 10u;
+        digits[count] = '0' + value % 10u;
+        count++;
         value /= 10u;
     } while (value != 0u);
-    while (count > 0) devices_model_put_bytes(&digits[--count], 1);
+    while (count > 0) {
+        count--;
+        devices_model_put_bytes(&digits[count], 1);
+    }
 }
 
 void devices_model_cents(int64_t cents) {

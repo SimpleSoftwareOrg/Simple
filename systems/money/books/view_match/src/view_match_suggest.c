@@ -27,7 +27,9 @@ static void view_match_put_suggested(rows *builder, const view_match_subject *su
 static bool view_match_put_page_item(rows *builder, const view_match_subject *subject, rules_item *item,
                                      view_match_page *page) {
     rows mark = *builder;
-    if (page->seen++ < subject->answered->offset) return true;
+    uint64_t current = page->seen;
+    page->seen++;
+    if (current < subject->answered->offset) return true;
     view_match_put_suggested(builder, subject, item);
     if (rows_shown(builder) > VIEW_MATCH_TEXT_BUDGET - VIEW_MATCH_NOT_SHOWN_RESERVE) {
         rows_restore(builder, &mark);

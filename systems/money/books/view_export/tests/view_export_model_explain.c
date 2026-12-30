@@ -69,16 +69,18 @@ static bool paired(const model_state *state, uint32_t line, uint32_t other) {
 }
 
 static void add_own_transfer(model_explaining *explaining) {
-    const books_bankbook_line_set *other_line;
     char shown[64];
     model_text label = {.text = shown, .cap = sizeof shown};
-    for (uint32_t other = 1; explaining->subject.kind == BOOKS_MEMBER_LINE &&
-                             (other_line = bankbook_line_of(explaining->state->book, other)) != NULL; other++) {
-        if (!paired(explaining->state, explaining->subject.ref, other)) continue;
-        add_word(explaining, "own transfer ");
-        model_put_account(&label, explaining->state, other_line->account);
-        add(explaining, (core_str_t){shown, label.used});
-        return;
+    if (explaining->subject.kind == BOOKS_MEMBER_LINE) {
+        for (uint32_t other = 1;; other++) {
+            const books_bankbook_line_set *other_line = bankbook_line_of(explaining->state->book, other);
+            if (other_line == NULL) break;
+            if (!paired(explaining->state, explaining->subject.ref, other)) continue;
+            add_word(explaining, "own transfer ");
+            model_put_account(&label, explaining->state, other_line->account);
+            add(explaining, (core_str_t){shown, label.used});
+            return;
+        }
     }
     add_word(explaining, "in transit");
 }

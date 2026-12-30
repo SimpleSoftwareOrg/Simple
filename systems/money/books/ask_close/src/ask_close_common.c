@@ -38,11 +38,11 @@ static bool ask_close_label_is(const books_fiscal_device_set *held, core_str_t n
 }
 
 static uint8_t ask_close_device_named(const fiscal_book *book, core_str_t name) {
-    const books_fiscal_device_set *held = NULL;
-    for (uint8_t device = 1; (held = fiscal_device(book, device)) != NULL; device++) {
+    for (uint8_t device = 1;; device++) {
+        const books_fiscal_device_set *held = fiscal_device(book, device);
+        if (held == NULL) return 0;
         if (ask_close_label_is(held, name)) return device;
     }
-    return 0;
 }
 
 void ask_close_device(const ask_close_run *run, const char *missing, uint8_t *device) {

@@ -17,7 +17,7 @@ static void view_devices_put_month_line(rows *builder, const view_devices_inputs
 }
 
 static int32_t view_devices_months_back(int32_t month, int32_t count) {
-    while (count-- > 0) month = eutime_month_first(month - 1);
+    for (int32_t step = 0; step < count; step++) month = eutime_month_first(month - 1);
     return month;
 }
 

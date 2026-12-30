@@ -8,11 +8,11 @@ bool view_devices_mirrored(const books_fiscal_device_set *record, uint8_t regist
 }
 
 bool view_devices_register_in_use(const fiscal_book *book, uint8_t register_kind, int32_t month) {
-    const books_fiscal_device_set *record = NULL;
-    for (uint8_t device = 1; (record = fiscal_device(book, device)) != NULL; device++) {
+    for (uint8_t device = 1;; device++) {
+        const books_fiscal_device_set *record = fiscal_device(book, device);
+        if (record == NULL) return false;
         if (record->register_kind == register_kind && fiscal_active(book, device, month)) return true;
     }
-    return false;
 }
 
 static void view_devices_put_mirrored_line(rows *builder, const view_devices_inputs *reads, uint8_t device, int32_t month) {
@@ -48,17 +48,20 @@ void view_devices_put_comparison(rows *builder, const view_devices_inputs *reads
 void view_devices_put_register_block(rows *builder, const view_devices_inputs *reads, uint8_t register_kind,
                                      int32_t month) {
     const fiscal_book *book = reads->fiscal;
-    const books_fiscal_device_set *record = NULL;
     bool mirrored = false;
     rows_literal(builder, view_devices_register_title(register_kind));
     rows_literal(builder, ":\n");
-    for (uint8_t device = 1; (record = fiscal_device(book, device)) != NULL; device++) {
+    for (uint8_t device = 1;; device++) {
+        const books_fiscal_device_set *record = fiscal_device(book, device);
+        if (record == NULL) break;
         if (!view_devices_mirrored(record, register_kind) || !fiscal_active(book, device, month)) continue;
         view_devices_put_mirrored_line(builder, reads, device, month);
         mirrored = true;
     }
     if (mirrored) view_devices_put_comparison(builder, reads, register_kind, month);
-    for (uint8_t device = 1; (record = fiscal_device(book, device)) != NULL; device++) {
+    for (uint8_t device = 1;; device++) {
+        const books_fiscal_device_set *record = fiscal_device(book, device);
+        if (record == NULL) break;
         if (record->register_kind != register_kind || record->mirror == BOOKS_MIRROR_POS) continue;
         if (fiscal_active(book, device, month)) view_devices_put_outside_device(builder, reads, device, month);
     }

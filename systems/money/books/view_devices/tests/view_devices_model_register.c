@@ -14,11 +14,11 @@ static void problem(problems *state, const char *first, const char *later) {
 }
 
 bool model_in_use(const model_state *state, uint8_t register_kind, int32_t month) {
-    const books_fiscal_device_set *record;
-    for (uint8_t device = 1; (record = fiscal_device(state->fiscal, device)) != NULL; device++) {
+    for (uint8_t device = 1;; device++) {
+        const books_fiscal_device_set *record = fiscal_device(state->fiscal, device);
+        if (record == NULL) return false;
         if (record->register_kind == register_kind && fiscal_active(state->fiscal, device, month)) return true;
     }
-    return false;
 }
 
 static const books_fiscal_report_set *shown_report(const model_state *state, uint8_t device, uint8_t kind, int32_t month) {
@@ -184,10 +184,11 @@ static void put_rows(const fiscal_compare *compare) {
 }
 
 static void put_unlisted(const model_state *state, problems *found, const fiscal_month *asked, bool scans) {
-    const books_fiscal_device_set *record;
     uint8_t register_kind = asked->register_kind;
     int32_t month = asked->month_day;
-    for (uint8_t device = 1; (record = fiscal_device(state->fiscal, device)) != NULL; device++) {
+    for (uint8_t device = 1;; device++) {
+        const books_fiscal_device_set *record = fiscal_device(state->fiscal, device);
+        if (record == NULL) break;
         if (record->register_kind != register_kind || record->mirror != BOOKS_MIRROR_POS) continue;
         if (!fiscal_active(state->fiscal, device, month)) continue;
         for (uint8_t kind = 1; kind <= 2u; kind++) {
@@ -205,15 +206,15 @@ static void put_unlisted(const model_state *state, problems *found, const fiscal
 }
 
 static bool leva_printed(const model_state *state, uint8_t register_kind, int32_t month) {
-    const books_fiscal_device_set *record;
-    for (uint8_t device = 1; (record = fiscal_device(state->fiscal, device)) != NULL; device++) {
+    for (uint8_t device = 1;; device++) {
+        const books_fiscal_device_set *record = fiscal_device(state->fiscal, device);
+        if (record == NULL) return false;
         if (record->register_kind != register_kind || record->mirror != BOOKS_MIRROR_POS) continue;
         for (uint8_t kind = 1; kind <= 2u; kind++) {
             fiscal_key key = {.month_day = month, .currency = 975, .device = device, .kind = kind, .source = 1};
             if (fiscal_report(state->fiscal, &key) != NULL) return fiscal_active(state->fiscal, device, month);
         }
     }
-    return false;
 }
 
 static void put_differences(problems *found, const fiscal_compare *compare) {
@@ -255,18 +256,21 @@ static void comparison(const model_state *state, uint8_t register_kind, int32_t 
 }
 
 void model_register_block(const model_state *state, uint8_t register_kind, int32_t month) {
-    const books_fiscal_device_set *record;
     bool mirrored = false;
     devices_model_put(model_title(register_kind));
     devices_model_put(":\n");
-    for (uint8_t device = 1; (record = fiscal_device(state->fiscal, device)) != NULL; device++) {
+    for (uint8_t device = 1;; device++) {
+        const books_fiscal_device_set *record = fiscal_device(state->fiscal, device);
+        if (record == NULL) break;
         if (record->register_kind != register_kind || record->mirror != BOOKS_MIRROR_POS) continue;
         if (!fiscal_active(state->fiscal, device, month)) continue;
         put_mirrored(state, device, month);
         mirrored = true;
     }
     if (mirrored) comparison(state, register_kind, month);
-    for (uint8_t device = 1; (record = fiscal_device(state->fiscal, device)) != NULL; device++) {
+    for (uint8_t device = 1;; device++) {
+        const books_fiscal_device_set *record = fiscal_device(state->fiscal, device);
+        if (record == NULL) break;
         if (record->register_kind != register_kind || record->mirror == BOOKS_MIRROR_POS) continue;
         if (fiscal_active(state->fiscal, device, month)) outside_device(state, device, month);
     }

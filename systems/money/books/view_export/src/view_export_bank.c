@@ -74,10 +74,11 @@ static void view_export_count_line(view_export_csv *csv, uint32_t line_id, const
 }
 
 void view_export_bank(view_export_csv *csv) {
-    const books_bankbook_line_set *line;
     view_export_csv_head(csv, "account;booked;value;amount;balance_after;name;party_account;reference;bank_ref;"
                               "kind;rows;match;explained_by");
-    for (uint32_t line_id = 1; (line = bankbook_line_of(csv->reads->book, line_id)) != NULL; line_id++) {
+    for (uint32_t line_id = 1;; line_id++) {
+        const books_bankbook_line_set *line = bankbook_line_of(csv->reads->book, line_id);
+        if (line == NULL) break;
         if (line->void_reason != 0u || eutime_month_first(line->booked_day) != csv->month) continue;
         view_export_count_line(csv, line_id, line);
         view_export_put_line(csv, line_id, line);
