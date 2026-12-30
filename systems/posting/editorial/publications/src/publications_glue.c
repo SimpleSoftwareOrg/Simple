@@ -259,11 +259,12 @@ const ev_module publications_module = {
     .reads = publications_reads, .read_count = 5, .selectors = publications_selectors, .selector_count = 1,
     .slots = publications_slots, .slot_count = 11,
     .state_bytes = sizeof(publications_state), .scratch_bytes = sizeof(publications_desk_scratch)};
-const publications_book *publications_read_book(const ev_view *view) { return ev_view_state(view, 0, sizeof(publications_book)); }
-const posts_state *publications_read_posts(const ev_view *view) { return ev_view_state(view, 1, sizeof(posts_state)); }
-const drafting_state *publications_read_drafting(const ev_view *view) { return ev_view_state(view, 2, sizeof(drafting_state)); }
-const rules_state *publications_read_rules(const ev_view *view) { return ev_view_state(view, 3, sizeof(rules_state)); }
-const pub_follow_state *publications_read_follow(const ev_view *view) { return ev_view_state(view, 4, sizeof(pub_follow_state)); }
+enum { READ_BOOK, READ_POSTS, READ_DRAFTING, READ_RULES, READ_FOLLOW };
+const publications_book *publications_read_book(const ev_view *view) { return ev_view_state(view, READ_BOOK, sizeof(publications_book)); }
+const posts_state *publications_read_posts(const ev_view *view) { return ev_view_state(view, READ_POSTS, sizeof(posts_state)); }
+const drafting_state *publications_read_drafting(const ev_view *view) { return ev_view_state(view, READ_DRAFTING, sizeof(drafting_state)); }
+const rules_state *publications_read_rules(const ev_view *view) { return ev_view_state(view, READ_RULES, sizeof(rules_state)); }
+const pub_follow_state *publications_read_follow(const ev_view *view) { return ev_view_state(view, READ_FOLLOW, sizeof(pub_follow_state)); }
 void publications_emit_pub_due(ev_out *out, const editorial_pub_due *event) {
     unsigned char *payload = ev_reserve(out, EDITORIAL_PUB_DUE, sizeof *event);
     if (payload == NULL) return;
