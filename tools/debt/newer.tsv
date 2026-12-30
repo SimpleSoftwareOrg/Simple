@@ -151,7 +151,6 @@
 1	0	duplicate-definition			kit_next	{"locations":["lib/sim/landsim/tests/landsim_kit.c","lib/view/words/tests/kit.c"]}
 1	0	duplicate-definition			kit_open	{"locations":["lib/drv/nodekeep/tests/nodekeep_kit.c","lib/rt/evhost/tests/kit.c"]}
 1	0	duplicate-definition			kit_question	{"locations":["lib/ds/askbook/tests/askbook_kit.c","lib/ds/costbook/tests/costbook_kit.c"]}
-1	0	duplicate-definition			kit_repeat	{"locations":["lib/fmt/designform/tests/designform_kit.c","lib/view/args/tests/kit.c"]}
 1	0	duplicate-definition			kit_reset	{"locations":["lib/drv/nodelink/tests/kit_host.c","lib/rt/evhost/tests/kit.c","lib/view/served/tests/kit.c","systems/money/money/costs_night/tests/costs_night_kit.c","systems/trade/mix/mix_sales/tests/mix_sales_kit.c","systems/trade/supply/supply_keep/tests/supply_keep_kit.c"]}
 1	0	duplicate-definition			kit_restart	{"locations":["lib/drv/nodekeep/tests/nodekeep_kit.c","lib/drv/socket/tests/fixture_host.c"]}
 1	0	duplicate-definition			kit_row	{"locations":["lib/ds/treerows/tests/treerows_kit.c","lib/view/panels/tests/panels_kit.c","systems/money/money/costs_night/tests/costs_night_kit.c"]}
