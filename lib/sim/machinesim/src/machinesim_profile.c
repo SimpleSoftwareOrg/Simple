@@ -2,15 +2,15 @@
 
 #include "lib/sim/machinesim/machinesim.h"
 
-#define GIGABYTE 1000000000ull
-#define MEGABYTE 1000000ull
-
 enum { PERMILLE = 1000, PART_LEAST = 750, PART_SPAN = 501 };
 
 const machinesim_profile machinesim_profiles[MACHINESIM_PROFILES] = {
-    {"small", 6000u, 800u, 24u * GIGABYTE, 400u * GIGABYTE, 20000u, 100u * MEGABYTE},
-    {"wide", 48000u, 700u, 192u * GIGABYTE, 3000u * GIGABYTE, 90000u, 1000u * MEGABYTE},
-    {"quick", 12000u, 1500u, 48u * GIGABYTE, 1500u * GIGABYTE, 300000u, 250u * MEGABYTE},
+    {.name = "small", .cores_milli = 6000u, .speed_permille = 800u, .memory_bytes = 24000000000u,
+     .disk_bytes = 400000000000u, .disk_ops = 20000u, .network_bytes = 100000000u},
+    {.name = "wide", .cores_milli = 48000u, .speed_permille = 700u, .memory_bytes = 192000000000u,
+     .disk_bytes = 3000000000000u, .disk_ops = 90000u, .network_bytes = 1000000000u},
+    {.name = "quick", .cores_milli = 12000u, .speed_permille = 1500u, .memory_bytes = 48000000000u,
+     .disk_bytes = 1500000000000u, .disk_ops = 300000u, .network_bytes = 250000000u},
 };
 
 static uint64_t vary(uint64_t figure, simrng_t *random) {

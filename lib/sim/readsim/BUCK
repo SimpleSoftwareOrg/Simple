@@ -4,6 +4,7 @@ c_library(
     name = "readsim",
     srcs = ["src/readsim.c"],
     headers = ["readsim.h"],
+    deps = ["//lib/base/core:core"],
     exported_deps = ["//lib/io/qmp:qmp"],
     visibility = ["PUBLIC"],
 )

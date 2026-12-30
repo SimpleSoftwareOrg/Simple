@@ -16,6 +16,8 @@ static const unsigned char simforeign_head[SIMFOREIGN_PICTURE_HEAD_BYTES] = {
     0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 8u, 2u, 0u, 0u, 0u, 0u, 0u, 0u, 0u,
 };
 
+static const uint32_t CRC32_POLYNOMIAL_REVERSED = 0xedb88320u;
+
 static ports_foreign_err simforeign_of(ports_kfs_err_t status) {
     if (status == PORTS_KFS_OK) {
         return PORTS_FOREIGN_OK;
@@ -56,8 +58,8 @@ static uint32_t simforeign_crc(const unsigned char *bytes, size_t len) {
     uint32_t crc = UINT32_MAX;
     for (size_t index = 0u; index < len; index++) {
         crc ^= bytes[index];
-        for (uint32_t bit = 0u; bit < 8u; bit++) {
-            crc = (crc >> 1) ^ (0xedb88320u & (0u - (crc & 1u)));
+        for (uint32_t bit = 0u; bit < CORE_BITS_OF_BYTE; bit++) {
+            crc = (crc >> 1) ^ (CRC32_POLYNOMIAL_REVERSED & (0u - (crc & 1u)));
         }
     }
     return ~crc;

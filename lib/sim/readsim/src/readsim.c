@@ -1,7 +1,10 @@
 #include <errno.h>
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "lib/sim/readsim/readsim.h"
+
+enum { QUESTION_WORD_BYTES = sizeof "read " - 1 };
 
 static int32_t readsim_socket(void *context) {
     (void)context;
@@ -115,12 +118,12 @@ uint32_t readsim_asked(const readsim *sim, uint32_t *number) {
     }
     const char *last = readsim_last_question(sim);
     uint32_t value = 0u;
-    for (size_t index = 5u; index < strlen(last); index++) {
+    for (size_t index = QUESTION_WORD_BYTES; index < strlen(last); index++) {
         unsigned char byte = (unsigned char)last[index];
         if (byte < '0' || byte > '9') {
             break;
         }
-        value = value * 10u + (uint32_t)(byte - '0');
+        value = value * CORE_DECIMAL_BASE + (uint32_t)(byte - '0');
     }
     *number = value;
     return lines;
