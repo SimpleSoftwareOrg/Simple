@@ -1,6 +1,6 @@
 # drafting_book
 
-What `drafting` keeps, and how it is read: the state with its 64 events, 2,048 posts, 4,096 publications, routes and channels.
+What `drafting` keeps, and how it is read: the state with its 128 events, 2,048 posts, 4,096 publications, routes and channels.
 Pure: no handler, no emitted event, no clock. `drafting` is the only package that writes this state.
 
 - `drafting_book.h`: the state, its limits and the selectors that other packages may call. The selectors and the limits are

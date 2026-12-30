@@ -134,13 +134,13 @@ The arithmetic is in `shared/posting_zone`. `pc_zone_setting` (`src/posting_cont
 | Publications | 4,096 | None gives up its row; the new publication has none and `pubs_dropped` increments |
 | Pictures of composed posts | 128 | see `shared/posting_pictures`; never the row of a stored post that is not live, withdrawn or rejected; else ignored, `unapplied` increments |
 | Roles | 128 | extra people ignored; `unapplied` increments |
-| Events | 64 | `calendar.event_removed` clears what is not newer than it; else see below |
+| Events | 128 | `calendar.event_removed` clears what is not newer than it; else see below |
 
 The rows of posts and publications, their marks, and which one a new post gets, are in `shared/posting_book`. The rows of events are in
 `shared/posting_event_book`.
 
-`editorial.posts` checks at build time that both tables have the same number of rows, so a post it accepts has one here (8,624
-bytes each, 17.7 MB of the state's 21.9 MB). `editorial.pub_follow` checks the same for `editorial.publications` (600 bytes each,
+`editorial.posts` checks at build time that both tables have the same number of rows, so a post it accepts has one here (8,784
+bytes each, 18.0 MB of the state's 23.8 MB). `editorial.pub_follow` checks the same for `editorial.publications` (600 bytes each,
 2.5 MB). A row begins only with the first revision of a post. A later text of a post without a row gets none: nobody knows then
 whether an older one is online, so the post can be neither approved nor sent.
 
@@ -185,7 +185,7 @@ event of the seven days, the reverse holds with no remembered change, and the on
 lost with its seat. Every loop is bounded by the fixed caps: 16 seeds per case from 251 to 266, 90 events, 4 action rounds,
 450 facts per calendar, and 6 late places; the delivery schedule is a counting sort linear in the facts, the model remembers
 at most 90 events per approval, each fact checks one event, and each product fold scans at most the fixed 512 time rows or
-64 book seats once, so no search restarts at every sign or row.
+128 book seats once, so no search restarts at every sign or row.
 
 `posting_content_names_test` tells `editorial.post_names_set` with 1 to 8 events of each random calendar before the
 approval, remembers at the approval the public, not-over events in the week or named, and checks every change of a
@@ -195,4 +195,4 @@ the holds caused by named nights come from a night outside the week; an empty li
 the approval is not agreed, but its nights hold the post. The row of the names follows the post: a draft, waiting from the approval on, online, or stopped
 when withdrawn or rejected, a draft again with a new text. As in the product no approval is given while an event has no seat. Every loop is bounded by the fixed caps: 90 events, 4 action rounds, 450
 facts, 6 late places, 8 names picked by scanning at most 90 events per name, 25 or 10 seeds per case, and each fold
-scans at most the fixed 512 time rows or 64 book seats once.
+scans at most the fixed 512 time rows or 128 book seats once.

@@ -82,7 +82,7 @@ static void view_month_put_cost(rows *builder, const costs_month *month, bool kn
 }
 
 static bool view_month_tips_told(const costs_month *month) {
-    return month->n_tips_unknown == 0 || month->n_tips_unknown < month->n_with_income;
+    return month->n_tips_unknown == 0 || month->n_tips_known != 0;
 }
 
 static void view_month_put_sums(rows *builder, const costs_month *month) {

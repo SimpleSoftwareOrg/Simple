@@ -205,17 +205,27 @@ static evhost_rc run_past_wait(evhandback_kit_peer *peer, evhost_ran *ran) {
     return evhost_run(&peer->host, ran);
 }
 
+static bool made_up_run(evhandback_kit_peer *peer, evhost_ran *ran) {
+    if (peer->force_run_forever) {
+        ran->steps = peer->steps_of_forced_runs;
+        return true;
+    }
+    if (peer->searching_runs > 0) {
+        peer->searching_runs--;
+        return true;
+    }
+    if (peer->leftover_runs == 0) return false;
+    peer->leftover_runs--;
+    ran->steps = 1;
+    return true;
+}
+
 static evhost_rc peer_run(void *context, evhost_ran *ran) {
     evhandback_kit_peer *peer = context;
     evhost_rc result;
     peer->run_calls++;
-    if (peer->force_run_forever) return EVHOST_OK;
-    if (peer->force_run != EVHOST_OK) return peer->force_run;
-    if (peer->leftover_runs > 0) {
-        peer->leftover_runs--;
-        ran->steps = 1;
-        return EVHOST_OK;
-    }
+    if (!peer->force_run_forever && peer->force_run != EVHOST_OK) return peer->force_run;
+    if (made_up_run(peer, ran)) return EVHOST_OK;
     result = run_past_wait(peer, ran);
     if (peer->hides_steps) ran->steps = 0;
     return result;
