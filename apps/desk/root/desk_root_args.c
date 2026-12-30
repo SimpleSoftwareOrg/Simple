@@ -411,7 +411,9 @@ static bool desk_root_parse_site_options(int32_t count, char **words,
 
 static bool desk_root_parse_switch_args(int32_t count, char **words,
                                         desk_root_settings *out, core_buf_t *why) {
-    if (count <= DESK_ROOT_WORD_SITE || words[DESK_ROOT_WORD_SITE] == NULL) return desk_root_fail(why, "usage: desk_worker enable|disable|look|nolook SITE --spool DIR");
+    if (count <= DESK_ROOT_WORD_SITE || words[DESK_ROOT_WORD_SITE] == NULL) {
+        return desk_root_fail(why, "usage: desk_worker enable|disable|look|nolook SITE --spool DIR");
+    }
     out->clear_site = core_str_from_cstr(words[DESK_ROOT_WORD_SITE]);
     return desk_root_parse_site_options(count, words, out, why);
 }

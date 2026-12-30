@@ -1,7 +1,10 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+#include "lib/base/core/parse.h"
 #include "systems/desk/guest/guest_launch/src/guest_launch_internal.h"
+
+enum { DOTS_BYTES = sizeof ".." - 1 };
 
 static bool guest_launch_name_byte_ok(unsigned char byte) {
     return (byte >= 'a' && byte <= 'z') || (byte >= '0' && byte <= '9') || byte == '-';
@@ -13,7 +16,7 @@ static bool guest_launch_plain_byte_ok(unsigned char byte) {
 }
 
 static uint32_t guest_launch_path_byte_code(uint32_t field, unsigned char byte) {
-    if (byte < 0x20u || byte == 0x7fu) return GUEST_LAUNCH_PATH_CONTROL;
+    if (core_ascii_control(byte)) return GUEST_LAUNCH_PATH_CONTROL;
     if (byte == ',') return GUEST_LAUNCH_PATH_COMMA;
     if (field == GUEST_LAUNCH_FILTER_SOCKET && !guest_launch_plain_byte_ok(byte)) {
         return GUEST_LAUNCH_PATH_PLAIN;
@@ -24,7 +27,7 @@ static uint32_t guest_launch_path_byte_code(uint32_t field, unsigned char byte) 
 static bool guest_launch_dotdot_at(const char *path, uint32_t index) {
     if (path[index] != '.' || path[index + 1u] != '.') return false;
     if (index > 0u && path[index - 1u] != '/') return false;
-    return path[index + 2u] == '\0' || path[index + 2u] == '/';
+    return path[index + DOTS_BYTES] == '\0' || path[index + DOTS_BYTES] == '/';
 }
 
 static uint32_t guest_launch_path_limit(uint32_t field) {

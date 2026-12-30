@@ -11,6 +11,7 @@ c_library(
         "guest_launch.h",
         "src/guest_launch_internal.h",
     ],
+    deps = ["//lib/base/core:core"],
     visibility = ["PUBLIC"],
 )
 

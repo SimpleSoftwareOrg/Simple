@@ -1,6 +1,10 @@
 #include <string.h>
 
+#include "lib/base/core/hex.h"
+#include "lib/base/core/parse.h"
 #include "systems/desk/shared/club_calls_parse/src/club_calls_parse_internal.h"
+
+enum { HEX_DIGIT_BITS = 4, U64_DIGITS_MAX = sizeof "18446744073709551615" - 1 };
 
 uint8_t club_calls_u8_of(uint32_t value) {
     uint8_t out = 0u;
@@ -42,47 +46,21 @@ uint8_t club_calls_lookup_key(const club_calls_key_row *rows, size_t count, core
     return 0u;
 }
 
-static bool club_calls_hex_nibble(unsigned char byte, uint8_t *nibble) {
-    if (byte >= 48u && byte <= 57u) {
-        *nibble = club_calls_u8_of((uint32_t)byte - 48u);
-        return true;
-    }
-    if (byte >= 97u && byte <= 102u) {
-        *nibble = club_calls_u8_of((uint32_t)byte - 87u);
-        return true;
-    }
-    if (byte >= 65u && byte <= 70u) {
-        *nibble = club_calls_u8_of((uint32_t)byte - 55u);
-        return true;
-    }
-    return false;
-}
-
 bool club_calls_hex_decode(core_str_t text, uint8_t *dst, size_t expected_bytes) {
-    if (text.ptr == NULL || text.len != expected_bytes * 2u) return false;
+    if (text.ptr == NULL || text.len != expected_bytes * CORE_HEX_SIGNS_OF_BYTE) return false;
     for (size_t index = 0; index < expected_bytes; index++) {
-        uint8_t high = 0u;
-        uint8_t low = 0u;
-        if (!club_calls_hex_nibble((unsigned char)text.ptr[index * 2u], &high) ||
-            !club_calls_hex_nibble((unsigned char)text.ptr[index * 2u + 1u], &low)) return false;
-        dst[index] = club_calls_u8_of(((uint32_t)high << 4u) | low);
+        const char *pair = text.ptr + index * CORE_HEX_SIGNS_OF_BYTE;
+        int32_t high = core_parse_hex_nibble(pair[0]);
+        int32_t low = core_parse_hex_nibble(pair[1]);
+        if (high < 0 || low < 0) return false;
+        dst[index] = (high << HEX_DIGIT_BITS | low) & UINT8_MAX;
     }
     return true;
 }
 
 bool club_calls_parse_u64(core_str_t text, uint64_t *value) {
-    uint64_t accum = 0u;
-    if (text.ptr == NULL || text.len == 0u || text.len > 20u) return false;
-    for (size_t index = 0; index < text.len; index++) {
-        unsigned char byte = (unsigned char)text.ptr[index];
-        uint64_t digit;
-        if (byte < 48u || byte > 57u) return false;
-        digit = (uint64_t)(byte - 48u);
-        if (accum > (UINT64_MAX - digit) / 10u) return false;
-        accum = accum * 10u + digit;
-    }
-    *value = accum;
-    return true;
+    if (text.ptr == NULL || text.len > U64_DIGITS_MAX) return false;
+    return core_parse_u64(text, value);
 }
 
 bool club_calls_parse_i64(core_str_t text, int64_t *value) {
