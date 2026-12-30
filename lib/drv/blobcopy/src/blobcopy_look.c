@@ -235,8 +235,7 @@ bool blobcopy_file_needed(const blobcopy *copy, const char *name, uint32_t name_
     for (uint32_t index = 0; index < BLOBCOPY_OPEN; index++) {
         const blobcopy_file *file = &copy->files[index];
         if (file->state == BLOBCOPY_FREE) continue;
-        (void)blobcopy_name(hex, file->digest);
-        if (name_len == BLOBCOPY_NAME_BYTES && memcmp(hex, name, BLOBCOPY_NAME_BYTES) == 0) return true;
+        if (core_str_eq(blobcopy_name(hex, file->digest), (core_str_t){name, name_len})) return true;
     }
     return false;
 }

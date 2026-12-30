@@ -78,7 +78,7 @@ static void push_opened(uistream *stream, uint32_t slot) {
     stream->counter++;
     note.conn = open->conn;
     memcpy(stream->event, &note, sizeof note);
-    (void)uistream_push(stream, stream->config.kinds.opened, UI_OPENED_BYTES);
+    uistream_give(stream, stream->config.kinds.opened, UI_OPENED_BYTES);
 }
 
 static void push_viewer(uistream *stream, uint32_t slot) {
@@ -89,7 +89,7 @@ static void push_viewer(uistream *stream, uint32_t slot) {
     open->conn = (stream->starts << UISTREAM_CONN_SHIFT) | ((uint32_t)UI_WAY_LOCAL << UI_WAY_SHIFT) | stream->viewers;
     note.conn = open->conn;
     memcpy(stream->event, &note, sizeof note);
-    (void)uistream_push(stream, stream->config.kinds.viewer, UI_VIEWER_BYTES);
+    uistream_give(stream, stream->config.kinds.viewer, UI_VIEWER_BYTES);
 }
 
 static void open_slot(uistream *stream, uint32_t slot) {

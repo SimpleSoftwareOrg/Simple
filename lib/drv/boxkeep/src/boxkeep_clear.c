@@ -68,7 +68,7 @@ static void boxkeep_clear_look(boxkeep *keep, uint64_t now_ms) {
 
 void boxkeep_clear_step(boxkeep *keep, uint64_t now_ms) {
     if (!keep->gone) {
-        (void)boxkeep_save(keep, now_ms, true);
+        boxkeep_save_step(keep, now_ms, true);
     }
     if (keep->clear.runs) {
         boxkeep_clear_look(keep, now_ms);

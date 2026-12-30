@@ -34,6 +34,7 @@ typedef struct root_production {
 } root_production;
 
 static const char NOT_STARTED[] = "root: cannot start: the clock, the listener or the HTTPS client did not initialise";
+static const char NO_SIGNALS[] = "root: cannot start: the signals that stop it cannot be caught";
 
 static root_production production;
 static volatile sig_atomic_t stop_asked;
@@ -43,9 +44,9 @@ static void on_signal(int signal_number) {
     stop_asked = 1;
 }
 
-static void catch_signals(void) {
-    (void)posix_signal_catch(SIGTERM, on_signal);
-    (void)posix_signal_catch(SIGINT, on_signal);
+static bool catch_signals(void) {
+    stop_asked = 0;
+    return posix_signal_catch(SIGTERM, on_signal) && posix_signal_catch(SIGINT, on_signal);
 }
 
 static posix_fs_t *place_of(root_production *self, uint8_t place, const posix_fs_sys_t **sys) {
@@ -130,14 +131,15 @@ static bool production_init(root_production *self) {
     return true;
 }
 
+static int32_t not_started(const char *cause) {
+    root_said said = {.line = core_str_from_cstr(cause), .error = true};
+    say_line(NULL, &said);
+    return ROOT_EXIT_FAILED;
+}
+
 int32_t root_main(const root_config *config, int32_t count, char **words) {
     root_words given = {.count = count, .words = words};
-    if (!production_init(&production)) {
-        root_said said = {.line = core_str_from_cstr(NOT_STARTED), .error = true};
-        say_line(NULL, &said);
-        return ROOT_EXIT_FAILED;
-    }
-    stop_asked = 0;
-    catch_signals();
+    if (!production_init(&production)) return not_started(NOT_STARTED);
+    if (!catch_signals()) return not_started(NO_SIGNALS);
     return root_run(&production.world, &production.memory, config, &given);
 }

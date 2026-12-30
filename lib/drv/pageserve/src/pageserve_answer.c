@@ -221,8 +221,7 @@ static plis_rc_t pageserve_send_some(pageserve *driver, uint32_t index) {
 
 static void pageserve_sent(pageserve *driver, uint32_t index) {
     pageserve_slot *slot = &driver->slots[index];
-    if (slot->drain && !slot->signed_in) (void)pageserve_discard_ended(driver, index);
-    if (!slot->drain || !slot->signed_in) {
+    if (!slot->drain || pageserve_discard_ended(driver, index) || !slot->signed_in) {
         pageserve_close(driver, index);
         return;
     }

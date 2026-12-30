@@ -82,7 +82,7 @@ static void boxkeep_follow(boxkeep *keep, uint64_t now_ms) {
     boxkeep_read(keep, BOXOUT_OUTPUT, now_ms);
     boxkeep_read(keep, BOXOUT_ERRORS, now_ms);
     boxkeep_hold_drain(keep, now_ms);
-    (void)boxkeep_save(keep, now_ms, false);
+    boxkeep_save_step(keep, now_ms, false);
     if (keep->exited && boxkeep_drained(keep, now_ms)) {
         boxkeep_clear_begin(keep, now_ms, keep->cause == ATTEMPTFILE_CAUSE_EXIT);
     }

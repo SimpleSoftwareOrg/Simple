@@ -55,8 +55,9 @@ static pageread_verdict pageread_point(const pagetree_doc *doc, const pageread_r
                              pagetree_reaches(doc, found.item, centre_x, centre_y) == PAGETREE_REACH_YES
                        : found.status == PAGETREE_FIND_FOUND;
     pageread_verdict verdict = pageread_yes_if(holds);
-    (void)pageread_narrow_u16(centre_x, &verdict.point_x);
-    (void)pageread_narrow_u16(centre_y, &verdict.point_y);
+    if (!pageread_narrow_u16(centre_x, &verdict.point_x) || !pageread_narrow_u16(centre_y, &verdict.point_y)) {
+        return pageread_says(PAGEREAD_UNUSABLE);
+    }
     return verdict;
 }
 
@@ -110,8 +111,7 @@ static pageread_verdict pageread_equal(pageread *driver, const pageread_wanted *
         return pageread_says(text.status == PAGETREE_TEXT_EQUAL ? PAGEREAD_YES : PAGEREAD_UNUSABLE);
     }
     pageread_verdict verdict = pageread_says(PAGEREAD_NO);
-    (void)pageread_narrow_u32(text.first_diff, &verdict.first_diff);
-    return verdict;
+    return pageread_narrow_u32(text.first_diff, &verdict.first_diff) ? verdict : pageread_says(PAGEREAD_UNUSABLE);
 }
 
 static pageread_verdict pageread_chosen(const pageread_request *request, const pagetree_item_info *info) {
@@ -141,7 +141,9 @@ static pageread_verdict pageread_of_kind(pageread *driver, const pageread_reques
 static pageread_verdict pageread_control(pageread *driver, const pageread_request *request) {
     const pagetree_doc *doc = &driver->doc;
     pagetree_role role;
-    (void)pageread_role_of(request->fixed.role, &role);
+    if (!pageread_role_of(request->fixed.role, &role)) {
+        return pageread_says(PAGEREAD_UNUSABLE);
+    }
     pagetree_find_result found = pagetree_find(doc, role, request->name);
     pagetree_item_info info;
     if (pageread_absent(found.status) != 0u) {
@@ -175,7 +177,9 @@ static uint8_t pageread_present(const pagetree_doc *doc, const pageread_request 
 
 static pageread_verdict pageread_screen(const pagetree_doc *doc, const pageread_request *request) {
     pageread_item mark = {PAGETREE_ROLE_OTHER, request->mark};
-    (void)pageread_role_of(request->fixed.mark_role, &mark.role);
+    if (!pageread_role_of(request->fixed.mark_role, &mark.role)) {
+        return pageread_says(PAGEREAD_UNUSABLE);
+    }
     uint8_t wrong = pageread_present(doc, request, mark, PAGEREAD_UNMARKED);
     for (uint32_t index = 0u; wrong == 0u && index < request->item_count; index++) {
         wrong = pageread_present(doc, request, request->items[index], PAGEREAD_NONE);

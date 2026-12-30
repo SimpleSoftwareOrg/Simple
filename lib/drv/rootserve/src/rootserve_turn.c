@@ -52,10 +52,10 @@ static int32_t host_failed(const root_crew *crew) {
     evhost_close(&crew->memory->host);
     result = stop_cause(crew->memory);
     if (result == EVHOST_IO || result == EVHOST_NO_SPACE) {
-        (void)root_fail(crew, APPEND_FAILED);
+        root_warn(crew, APPEND_FAILED);
         return ROOT_EXIT_HOST;
     }
-    (void)root_fail_on(crew, "the host stopped: ", core_str_from_cstr(root_host_rc_name(result)));
+    root_warn_on(crew, "the host stopped: ", core_str_from_cstr(root_host_rc_name(result)));
     return ROOT_EXIT_HOST;
 }
 
@@ -68,12 +68,15 @@ static void say_space(const root_crew *crew, bool low) {
         root_line_say(crew, &line, true);
         return;
     }
-    (void)evhost_space_read(&crew->memory->host, &space);
-    root_line_put(&line, "low disk space: ");
-    core_buf_put_u64(&line, space.free_bytes);
-    root_line_put(&line, " bytes free, ");
-    core_buf_put_u64(&line, space.push_mark);
-    root_line_put(&line, " needed to take new requests; waiting");
+    root_line_put(&line, "low disk space");
+    if (evhost_space_read(&crew->memory->host, &space)) {
+        root_line_put(&line, ": ");
+        core_buf_put_u64(&line, space.free_bytes);
+        root_line_put(&line, " bytes free, ");
+        core_buf_put_u64(&line, space.push_mark);
+        root_line_put(&line, " needed to take new requests");
+    }
+    root_line_put(&line, "; waiting");
     root_line_say(crew, &line, true);
 }
 

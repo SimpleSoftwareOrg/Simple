@@ -7,7 +7,7 @@
 
 static void run_clear(procd *driver, procd_run *run) {
     memset(run, 0, offsetof(procd_run, text));
-    (void)pproc_init(&run->proc, driver->config.sys, driver->config.sys_ctx);
+    if (!pproc_init(&run->proc, driver->config.sys, driver->config.sys_ctx)) driver->ready = false;
     run->cwd_fd = -1;
 }
 
