@@ -3,8 +3,8 @@
 #include "ctest/ctest.h"
 #include "lib/view/pageblocks/tests/pageblocks_kit.h"
 
-enum { BIND_BYTES = 8192, BIND_SOURCES = SCREENBLOCK_SOURCES, BIND_READS = 5, BIND_COLUMNS = 16, BIND_DOCUMENT = 4096 };
-enum { BIND_PARTS = 60, BIND_GROUP = 18, BIND_GIVEN = 9 };
+enum { BIND_BYTES = 65536, BIND_SOURCES = SCREENBLOCK_SOURCES, BIND_READS = 5, BIND_COLUMNS = 16, BIND_DOCUMENT = SCREENDOC_BYTES_MAX };
+enum { BIND_PARTS = 160, BIND_GROUPS = 8, BIND_GROUP = 19, BIND_LAST = 16, BIND_GIVEN = 9 };
 
 typedef struct bind_try {
     pageblocks_part part;
@@ -328,7 +328,7 @@ static void t_a_block_without_a_join_takes_no_given_value(ctest_t *test) {
     CHECK(test, !bind_good());
 }
 
-static void t_a_document_has_4096_bytes_at_most(ctest_t *test) {
+static void t_a_document_has_32768_bytes_at_most(ctest_t *test) {
     static const char start[] = "{\"surfaceId\"";
     static char spaces[BIND_DOCUMENT + 1];
     core_buf_t out;
@@ -337,7 +337,7 @@ static void t_a_document_has_4096_bytes_at_most(ctest_t *test) {
     for (size_t index = 0; index < left; index++) core_buf_put_char(&out, ' ');
     core_buf_put_str(&out, core_str_from_cstr(start));
     CHECK(test, bind_edited(PART_NEXT, start, core_buf_cstr(&out)));
-    CHECK_EQ_U64(test, core_str_from_cstr(bind_all.drawn.document).len, 4096);
+    CHECK_EQ_U64(test, core_str_from_cstr(bind_all.drawn.document).len, 32768);
     core_buf_truncate(&out, left);
     core_buf_put_char(&out, ' ');
     core_buf_put_str(&out, core_str_from_cstr(start));
@@ -398,17 +398,21 @@ static const char *bind_many_parts(uint32_t last) {
     static char text[BIND_DOCUMENT];
     core_buf_t out;
     if (!core_buf_init(&out, text, sizeof text)) return "";
-    core_buf_put_str(&out, core_str_from_cstr("[{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"g0\",\"g1\",\"g2\",\"list\"]},"));
-    bind_group(&out, 0, BIND_GROUP);
-    bind_group(&out, 1, BIND_GROUP);
-    bind_group(&out, 2, last);
+    core_buf_put_str(&out, core_str_from_cstr("[{\"id\":\"root\",\"component\":\"Column\",\"children\":["));
+    for (uint32_t group = 0; group < BIND_GROUPS; group++) {
+        core_buf_put_str(&out, core_str_from_cstr("\"g"));
+        core_buf_put_u64(&out, group);
+        core_buf_put_str(&out, core_str_from_cstr("\","));
+    }
+    core_buf_put_str(&out, core_str_from_cstr("\"list\"]},"));
+    for (uint32_t group = 0; group < BIND_GROUPS; group++) bind_group(&out, group, group == BIND_GROUPS - 1 ? last : BIND_GROUP);
     core_buf_put_str(&out, core_str_from_cstr("{\"id\":\"list\""));
     return core_buf_cstr(&out);
 }
 
-static void t_a_document_has_60_parts_at_most(ctest_t *test) {
-    CHECK(test, bind_edited(PART_NEXT, "[{\"id\":\"root\"", bind_many_parts(BIND_GROUP)));
-    CHECK(test, !bind_edited(PART_NEXT, "[{\"id\":\"root\"", bind_many_parts(BIND_GROUP + 1)));
+static void t_a_document_has_160_parts_at_most(ctest_t *test) {
+    CHECK(test, bind_edited(PART_NEXT, "[{\"id\":\"root\"", bind_many_parts(BIND_LAST)));
+    CHECK(test, !bind_edited(PART_NEXT, "[{\"id\":\"root\"", bind_many_parts(BIND_LAST + 1)));
 }
 
 CTEST_SUITE("pageblocks_bind", {"a_copy_of_each_part_binds", t_a_copy_of_each_part_binds},
@@ -428,5 +432,5 @@ CTEST_SUITE("pageblocks_bind", {"a_copy_of_each_part_binds", t_a_copy_of_each_pa
             {"a_joined_block_may_ask_for_a_fixed_value", t_a_joined_block_may_ask_for_a_fixed_value},
             {"a_block_without_a_join_takes_no_given_value", t_a_block_without_a_join_takes_no_given_value},
             {"a_joined_block_names_values_that_are_there", t_a_joined_block_names_values_that_are_there},
-            {"a_document_has_4096_bytes_at_most", t_a_document_has_4096_bytes_at_most},
-            {"a_document_has_60_parts_at_most", t_a_document_has_60_parts_at_most})
+            {"a_document_has_32768_bytes_at_most", t_a_document_has_32768_bytes_at_most},
+            {"a_document_has_160_parts_at_most", t_a_document_has_160_parts_at_most})

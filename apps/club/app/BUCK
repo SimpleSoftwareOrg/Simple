@@ -9,7 +9,7 @@ c_library(
 
 c_library(
     name = "app",
-    srcs = ["club_app.c", "club_check.c", "club_host.c"],
+    srcs = ["club_app.c", "club_check.c", "club_host.c", "club_screens.c"],
     headers = [
         "club_app.h",
         "club_house.h",
@@ -21,6 +21,9 @@ c_library(
         "club_house_systems.h",
         "club_house_tables.h",
         "club_posting.h",
+        "club_screens.h",
+        "club_screens_bindings.h",
+        "club_screens_routes.h",
         "club_trade.h",
         "club_trade_bindings.h",
         "club_trade_routes.h",
@@ -74,6 +77,9 @@ c_library(
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/foreign:foreign",
         "//systems/posting/system:system",
+        "//apps/club/face:pages",
+        "//apps/club/screens:screens",
+        "//systems/screens/book/screens_ask:screens_club",
         "//systems/trade/foreign:foreign",
         "//systems/trade/mix/catalog:catalog",
         "//systems/trade/recipes/catalog:catalog",
@@ -89,6 +95,10 @@ c_library(
     ],
     exported_deps = [
         "//lib/drv/root:root",
+        "//systems/screens/book/catalog:catalog",
+        "//systems/screens/book/screens_ask:screens_ask",
+        "//systems/screens/foreign:foreign",
+        "//systems/screens/system:system",
         "//lib/rt/evdecl:evdecl",
         "//lib/rt/evhost:evhost",
         "//lib/view/declare:declare",
@@ -230,6 +240,8 @@ c_embed(name = "shape_lock_posting", src = "tests/shape/07-posting.lock", symbol
 
 c_embed(name = "shape_lock_inbox", src = "tests/shape/08-inbox.lock", symbol = "club_shape_lock_inbox", max_bytes = 65536)
 
+c_embed(name = "shape_lock_screens", src = "tests/shape/09-screens.lock", symbol = "club_shape_lock_screens", max_bytes = 65536)
+
 c_library(
     name = "shape_lock",
     srcs = ["tests/club_shape_lock.c"],
@@ -243,6 +255,7 @@ c_library(
         ":shape_lock_money",
         ":shape_lock_outside",
         ":shape_lock_posting",
+        ":shape_lock_screens",
         ":shape_lock_trade",
         ":shape_lock_venue",
     ],
@@ -502,6 +515,25 @@ c_library(
         "//systems/outside/d1/catalog:catalog",
         "//systems/outside/icash/catalog:catalog",
         "//systems/outside/viva/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "club_unknown_argument_test",
+    srcs = ["tests/club_unknown_argument_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [":sim_kit", "//systems/front/system:table"],
+)
+
+c_test(
+    name = "club_screens_test",
+    srcs = ["tests/club_screens_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":sim_kit",
+        "//lib/mod/declare:declare",
+        "//lib/mod/screenbook/catalog:book",
+        "//systems/front/system:system",
+        "//systems/front/system:table",
+        "//systems/screens/book/screens_ask:screens_club",
     ],
 )
 

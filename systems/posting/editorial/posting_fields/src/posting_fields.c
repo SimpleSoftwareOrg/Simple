@@ -1,9 +1,8 @@
 #include <string.h>
 
+#include "lib/base/core/hex.h"
 #include "systems/posting/editorial/posting_fields/posting_fields.h"
 #include "systems/posting/editorial/posting_values/posting_values.h"
-
-static const char HEX_DIGITS[16] = "0123456789abcdef";
 
 static uint8_t hex_nibble(unsigned char ch_byte) {
     uint32_t value;
@@ -32,10 +31,7 @@ bool posting_fields_parse_hex(core_str_t text, uint8_t *out, size_t out_bytes) {
 }
 
 void posting_fields_format_hex(const uint8_t *bytes, size_t len, char *out) {
-    for (size_t idx = 0; idx < len; idx++) {
-        out[idx * 2u] = HEX_DIGITS[(bytes[idx] >> 4) & 0x0Fu];
-        out[idx * 2u + 1u] = HEX_DIGITS[bytes[idx] & 0x0Fu];
-    }
+    core_hex_write(out, bytes, len);
 }
 
 static bool valid_variant_char(unsigned char ch_byte) {

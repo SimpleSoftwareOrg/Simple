@@ -415,6 +415,26 @@ class SecondLook(StandIn):
         self.assertEqual(code, 0, output)
         self.assertFalse(os.path.exists(os.path.join(self.scratch, "wrong")))
 
+    def test_the_second_look_takes_the_scans_of_the_first_run_from_a_tool_that_can(self):
+        first = ('case "$PWD" in */base) ;; *) while [ "$1" != --work ]; do shift; done; mkdir -p "$2/tree/units" "$2/runs"; '
+                 f'echo "$2" > "{self.scratch}/first" ;; esac')
+        look = f'echo "$*" > "{self.scratch}/said"; ls "$(cat "{self.scratch}/first")" "$(cat "{self.scratch}/first")/tree" > "{self.scratch}/kept" 2>&1'
+        second = f'case "$PWD" in */base) {look}; cat "{self.scratch}/at_base"; exit 1 ;; esac'
+        write(self.scratch, "at_base", f"{SEEN}\n{ONE_CYCLE}\n")
+        for able in (False, True):
+            if able:
+                write(self.scratch, "gate/tools/debt_reuse.sh", "")
+            code, output = self.check(1, SEEN, ONE_CYCLE, before=f"{first}\n{second}")
+            self.assertEqual(code, 0, output)
+            with open(os.path.join(self.scratch, "first"), encoding="utf-8") as handle:
+                work = handle.read().strip()
+            with open(os.path.join(self.scratch, "said"), encoding="utf-8") as handle:
+                self.assertEqual(f"--reuse {work} " in handle.read(), able)
+        with open(os.path.join(self.scratch, "kept"), encoding="utf-8") as handle:
+            kept = handle.read().split()
+        self.assertIn("units", kept)
+        self.assertNotIn("runs", kept)
+
     def test_a_base_that_cannot_be_laid_out_is_no_result(self):
         blocked = 'while [ "$1" != --work ]; do shift; done; mkdir -p "${2%/*}/base"'
         write(self.scratch, "at_base", "")

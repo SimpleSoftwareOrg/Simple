@@ -6,6 +6,7 @@
 #include "apps/club/app/club_app.h"
 #include "apps/club/app/club_house.h"
 #include "apps/club/app/club_inbox.h"
+#include "apps/club/app/club_screens.h"
 #include "apps/club/app/club_posting.h"
 #include "apps/club/app/club_trade.h"
 #include "apps/club/app/tests/club_bench.h"
@@ -73,10 +74,10 @@ static void t_plan_has_references_left(ctest_t *test) {
 }
 
 static void t_plan_sizes_are_pinned(ctest_t *test) {
-    CHECK_EQ_U64(test, CLUB_PLAN_KINDS, 951);
-    CHECK_EQ_U64(test, CLUB_ROUTES, 217);
-    CHECK_EQ_U64(test, CLUB_BINDINGS, 110);
-    CHECK_EQ_U64(test, CLUB_TABLES, 22);
+    CHECK_EQ_U64(test, CLUB_PLAN_KINDS, 969);
+    CHECK_EQ_U64(test, CLUB_ROUTES, 226);
+    CHECK_EQ_U64(test, CLUB_BINDINGS, 113);
+    CHECK_EQ_U64(test, CLUB_TABLES, 23);
 }
 
 static void t_the_systems_are_venue_money_outside_and_front(ctest_t *test) {
@@ -103,6 +104,9 @@ static void t_the_systems_are_venue_money_outside_and_front(ctest_t *test) {
     CHECK(test, club_application.systems[CLUB_INBOX] == &inbox_system);
     CHECK_EQ_U64(test, INBOX_SYSTEM_NUMBER, CLUB_INBOX + 1u);
     CHECK_EQ_U64(test, INBOX_SYSTEM_NUMBER, 8);
+    CHECK(test, club_application.systems[CLUB_SCREENS] == &screens_system);
+    CHECK_EQ_U64(test, SCREENS_SYSTEM_NUMBER, CLUB_SCREENS + 1u);
+    CHECK_EQ_U64(test, SCREENS_SYSTEM_NUMBER, 9);
 }
 
 static void t_strict_wiring_check_finds_nothing(ctest_t *test) {
@@ -200,7 +204,7 @@ static void t_the_budgets_are_the_phase_4_ones(ctest_t *test) {
     CHECK_EQ_U64(test, inbox_system.step_bytes, 4194304);
 }
 
-enum { CLUB_SERVED_SYSTEMS = 0x1fe };
+enum { CLUB_SERVED_SYSTEMS = 0x3fe };
 
 static const evplan_instance *serve_instance(void) {
     for (uint16_t number = 0; number < CLUB_PLAN_INSTANCES; number++) {
@@ -211,7 +215,7 @@ static const evplan_instance *serve_instance(void) {
     return NULL;
 }
 
-static void t_front_serves_the_tools_of_systems_1_to_8(ctest_t *test) {
+static void t_front_serves_the_tools_of_systems_1_to_9(ctest_t *test) {
     const evplan_instance *serve = NULL;
     club_bench_describe(&bench);
     CHECK_EQ_U64(test, club_bench_build(&bench, EVWIRE_STRICT, &report), EVPLAN_OK);
@@ -298,7 +302,7 @@ CTEST_SUITE("club_wiring",
             {"plan_need_equals_the_declared_kinds_and_instances", t_plan_need_equals_the_declared_kinds_and_instances},
             {"plan_has_references_left", t_plan_has_references_left},
             {"plan_sizes_are_pinned", t_plan_sizes_are_pinned},
-            {"front_serves_the_tools_of_systems_1_to_8", t_front_serves_the_tools_of_systems_1_to_8},
+            {"front_serves_the_tools_of_systems_1_to_9", t_front_serves_the_tools_of_systems_1_to_9},
             {"the_systems_are_venue_money_outside_and_front", t_the_systems_are_venue_money_outside_and_front},
             {"strict_wiring_check_finds_nothing", t_strict_wiring_check_finds_nothing},
             {"strict_plan_builds_in_both_modes", t_strict_plan_builds_in_both_modes},

@@ -68,7 +68,6 @@ typedef struct manual_ask_posted_json {
 
 __attribute__((warn_unused_result)) bool manual_ask_all_zero(const void *bytes, size_t len);
 __attribute__((warn_unused_result)) bool manual_ask_parse_hex(core_str_t text, uint8_t *out, size_t out_bytes);
-void manual_ask_format_hex(const uint8_t *bytes, size_t len, char *out);
 __attribute__((warn_unused_result)) bool manual_ask_narrow_u8(uint64_t value, uint8_t *out);
 __attribute__((warn_unused_result)) bool manual_ask_narrow_u16(size_t value, uint16_t *out);
 __attribute__((warn_unused_result)) bool manual_ask_narrow_u32(size_t value, uint32_t *out);

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 
@@ -31,12 +32,9 @@ static void approval_put_byte(approval_join *join, uint8_t value) {
 }
 
 static void approval_put_time(approval_join *join, int64_t value) {
-    uint64_t left = 0;
-    memcpy(&left, &value, sizeof left);
-    for (uint32_t step = 0; step < 8u; step++) {
-        approval_put_byte(join, left & 0xFFu);
-        left >>= 8;
-    }
+    uint8_t bytes[sizeof value];
+    core_store_le64(bytes, (uint64_t)value);
+    approval_put(join, bytes, sizeof bytes);
 }
 
 static bool approval_put_text(approval_join *join, core_str_t text) {

@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/rt/evhost/src/evhost_internal.h"
 
 enum {
@@ -33,13 +34,9 @@ void evhost_skip_forget(evhost *host) {
     host->more_skipped_kinds = false;
 }
 
-static uint32_t load16(const unsigned char *bytes) {
-    return (uint32_t)bytes[0] | (uint32_t)bytes[1] << 8;
-}
-
 static uint32_t listed_bytes(const unsigned char *listed) {
-    uint32_t catalogs = load16(listed + LISTED_CATALOGS_AT) * LISTED_CATALOG_BYTES;
-    uint32_t outlets = load16(listed + LISTED_OUTLETS_AT) * LISTED_OUTLET_BYTES;
+    uint32_t catalogs = (uint32_t)core_load_le16(listed + LISTED_CATALOGS_AT) * LISTED_CATALOG_BYTES;
+    uint32_t outlets = (uint32_t)core_load_le16(listed + LISTED_OUTLETS_AT) * LISTED_OUTLET_BYTES;
     return LISTED_HEAD_BYTES + catalogs + (outlets + EVHOST_ALIGN - 1u) / EVHOST_ALIGN * EVHOST_ALIGN;
 }
 

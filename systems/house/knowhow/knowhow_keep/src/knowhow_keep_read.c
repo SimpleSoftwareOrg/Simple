@@ -21,6 +21,7 @@ typedef struct knowhow_keep_shown {
     const knowhow_keep_article *article;
     house_caller caller;
     uint32_t count;
+    uint32_t unread;
 } knowhow_keep_shown;
 
 static bool knowhow_keep_opens(const knowhow_keep_read *read, house_caller *caller) {
@@ -78,16 +79,19 @@ static bool knowhow_keep_pick_row(const knowhow_keep_read *read, const knowhow_k
     return true;
 }
 
-static uint32_t knowhow_keep_select(const knowhow_keep_read *read, const house_caller *caller) {
+static uint32_t knowhow_keep_select(const knowhow_keep_read *read, const house_caller *caller, uint32_t *unread_count) {
     knowhow_keep_read sorted = *read;
     knowhow_columns_order order = {.context = &sorted, .before = knowhow_keep_row_before, .swap = knowhow_keep_row_swap};
     uint32_t total = knowhow_keep_count(read->book);
     uint32_t count = 0;
+    *unread_count = 0;
     for (uint32_t index = 0; index < total && count < KNOWHOW_KEEP_ARTICLES; index++) {
         const knowhow_keep_article *article = &read->book->articles[index];
         bool unread = false;
         if (article->marks.archived != 0u || !knowhow_keep_may_see(read, caller, article)) continue;
-        if (!knowhow_keep_pick_row(read, article, &unread)) continue;
+        bool picked = knowhow_keep_pick_row(read, article, &unread);
+        *unread_count += unread ? 1u : 0u;
+        if (!picked) continue;
         uint32_t entry = (index & KNOWHOW_KEEP_MATCH_MASK) | (unread ? KNOWHOW_KEEP_MATCH_UNREAD : 0u);
         read->scratch->matches[count] = entry & UINT16_MAX;
         count++;
@@ -132,12 +136,12 @@ static void knowhow_keep_fill_list(rows *builder, const void *subject) {
     knowhow_keep_parts parts;
     uint32_t first = read->before < shown->count ? read->before : shown->count;
     uint32_t rows_shown = shown->count - first < read->rows ? shown->count - first : read->rows;
-    bool only_unread = read->to_read == KNOWHOW_KEEP_WANT_TO_READ;
     for (uint32_t place = first; place < first + rows_shown; place++) {
         uint16_t entry = read->scratch->matches[place];
         knowhow_keep_describe_base(read, &read->book->articles[knowhow_keep_match_index(entry)], &row, &parts);
         row.read = knowhow_keep_flag((entry & KNOWHOW_KEEP_MATCH_UNREAD) == 0u);
-        knowhow_columns_put_page_row(builder, &row, only_unread);
+        row.to_read_count = shown->unread;
+        knowhow_columns_put_page_row(builder, &row);
     }
     rows_rest(builder, KNOWHOW_COLUMNS_SHAPE_PAGE, shown->count - first - rows_shown);
 }
@@ -149,7 +153,7 @@ bool knowhow_keep_list_collect(const knowhow_keep_read *read, unsigned char *pla
     *bytes = 0;
     if (place == NULL || !knowhow_keep_opens(read, &shown.caller)) return false;
     if (!knowhow_keep_want_valid(read->to_read) || read->rows == 0u || read->rows > ROWS_PAGE_ROWS) return false;
-    shown.count = knowhow_keep_select(read, &shown.caller);
+    shown.count = knowhow_keep_select(read, &shown.caller, &shown.unread);
     return rows_collect(&reply, place, capacity, bytes);
 }
 
@@ -166,7 +170,8 @@ bool knowhow_keep_list_before(const knowhow_keep_read *read, core_str_t after, u
     if (before == NULL) return false;
     *before = 0;
     if (!knowhow_keep_opens(read, &caller) || !knowhow_keep_want_valid(read->to_read)) return false;
-    uint32_t count = knowhow_keep_select(read, &caller);
+    uint32_t unread = 0;
+    uint32_t count = knowhow_keep_select(read, &caller, &unread);
     for (uint32_t index = 0; index + 1u < count; index++) {
         if (!knowhow_keep_id_is(read->book->articles[knowhow_keep_match_index(read->scratch->matches[index])].article, after)) continue;
         *before = index + 1u;
@@ -177,7 +182,6 @@ bool knowhow_keep_list_before(const knowhow_keep_read *read, core_str_t after, u
 
 static void knowhow_keep_fill_links(rows *builder, const knowhow_keep_shown *shown) {
     uint32_t count = knowhow_keep_links(shown->article);
-    bool headed = false;
     for (uint32_t place = 0; place < count; place++) {
         const knowhow_keep_article *target = knowhow_keep_find(shown->read->book, shown->article->marks.links[place]);
         knowhow_keep_parts parts = {0};
@@ -186,8 +190,6 @@ static void knowhow_keep_fill_links(rows *builder, const knowhow_keep_shown *sho
         const knowhow_keep_version *version = knowhow_keep_latest(target);
         item.has_text = knowhow_keep_flag(version != NULL && knowhow_keep_text_of(shown->read->text, target->article, version, &parts));
         item.title = parts.parts[KNOWHOW_PART_TITLE];
-        if (!headed) knowhow_columns_put_page_also(builder);
-        headed = true;
         knowhow_columns_put_page_link(builder, &item);
     }
 }

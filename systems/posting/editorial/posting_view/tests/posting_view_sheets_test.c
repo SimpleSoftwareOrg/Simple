@@ -40,7 +40,7 @@ static uint32_t sheets_count(ctest_t *test, const posting_sheets_page *page, con
     rows_place place = {0};
     uint32_t count = 0u;
     CHECK(test, rows_data_open(&data, page->place, page->bytes, table));
-    CHECK_EQ_U64(test, rows_data_rest(&data, (rows_place){0u, page->bytes}, POSTING_SHEETS_SHAPE_WAITING), rest);
+    CHECK_EQ_U64(test, rows_data_rest(&data, (rows_place){0u, page->bytes}, POSTING_SHEETS_SHAPE_POST), rest);
     while (rows_data_next(&data, &place)) count += 1u;
     return count;
 }
@@ -58,7 +58,7 @@ static void sheets_check_list(ctest_t *test, core_str_t after, uint32_t before, 
     CHECK(test, posting_view_collect_list(&ask, &page));
     CHECK_EQ_U64(test, page.before, before);
     CHECK_EQ_U64(test, page.gone, after.len > 0u && before == 0u);
-    CHECK_EQ_U64(test, sheets_count(test, &page, &posting_sheets_waiting_table, SHEETS_POSTS - before - rows), rows);
+    CHECK_EQ_U64(test, sheets_count(test, &page, &posting_sheets_list_table, SHEETS_POSTS - before - rows), rows);
 }
 
 static void list_goes_on_and_begins_anew(ctest_t *test) {
@@ -96,7 +96,7 @@ static void post_is_there_or_not(ctest_t *test) {
     posting_view_show_kit_seed(SHOW_KIT_DRAFT_READY);
     ask = sheets_ask(sheets_number(POSTING_VIEW_SHOW_KIT_POST));
     CHECK(test, posting_view_collect_post(&ask, &page));
-    CHECK_EQ_U64(test, sheets_count(test, &page, &posting_sheets_post_table, 0u), 1u);
+    CHECK_EQ_U64(test, sheets_count(test, &page, &posting_sheets_whole_table, 0u), 1u);
     ask = sheets_ask(sheets_number(99u));
     CHECK(test, posting_view_collect_post(&ask, &page));
     CHECK_EQ_U64(test, page.bytes, 0u);

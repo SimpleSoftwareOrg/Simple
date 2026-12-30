@@ -54,7 +54,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     yes_sheet_fuzz_seed(data, post_id);
     capacity = yes_sheet_fuzz_capacity(data);
     memset(yes_sheet_fuzz_place + capacity, 0x5a, YES_SHEET_FUZZ_GUARD);
-    const yes_sheet_ask ask = {.posts = &yes_sheet_fuzz_posts, .content = &yes_sheet_fuzz_content, .post_id = post_id,
+    const yes_rows_ask ask = {.posts = &yes_sheet_fuzz_posts, .content = &yes_sheet_fuzz_content, .post_id = post_id,
                                .hides_person = (data[7] & 2u) != 0u};
     if (!yes_sheet_collect(&ask, yes_sheet_fuzz_place, capacity, &bytes) && bytes != 0u) abort();
     yes_sheet_fuzz_check(yes_sheet_fuzz_place, bytes, capacity);

@@ -25,7 +25,6 @@
 2	0	discarded-result	//apps/club/clubd:status	apps/club/clubd/clubd_states.c	clubd_say	{}
 1	0	discarded-result	//apps/club/clubd:status	apps/club/clubd/clubd_states.c	clubd_say_newer	{}
 2	0	discarded-result	//apps/club/clubd:status	apps/club/clubd/clubd_status_main.c	say_error	{}
-1	0	discarded-result	//apps/club/face/lead:lead	apps/club/face/lead/src/lead.c	lead_span	{}
 1	0	discarded-result	//apps/club/face/night:night	apps/club/face/night/src/night_lead_next.c	night_read_parse_i64	{}
 1	0	discarded-result	//apps/club/face/tests/invented:families	apps/club/face/tests/invented/invented_recipes.c	invented_calendar_pick_bytes	{}
 1	0	discarded-result	//apps/club/face:collect_day	apps/club/face/face_collect_knowhow.c	knowhow_keep_from_text	{}
@@ -649,13 +648,6 @@
 1	0	discarded-result	//lib/view/panels:panels_kit	lib/view/panels/tests/panels_kit.c	a2ui_view_init	{}
 1	0	discarded-result	//lib/view/projectarg:projectarg	lib/view/projectarg/src/projectarg.c	args_u64	{}
 1	0	discarded-result	//lib/view/rowspanel:rowspanel_kit	lib/view/rowspanel/tests/rowspanel_kit.c	a2ui_view_init	{}
-3	0	discarded-result	//lib/view/screenmerge:kit	lib/view/screenmerge/tests/merge_kit.c	merge_kit_put	{}
-1	0	discarded-result	//lib/view/screenmerge:screenmerge	lib/view/screenmerge/src/merge_page.c	screenmerge_arrange	{}
-1	0	discarded-result	//lib/view/screenmerge:screenmerge	lib/view/screenmerge/src/merge_page.c	screenmerge_read	{}
-1	0	discarded-result	//lib/view/screenmerge:screenmerge	lib/view/screenmerge/src/merge_settings.c	screenmerge_width_in	{}
-3	0	discarded-result	//lib/view/screensheet:screensheet	lib/view/screensheet/src/sheet_order.c	screensheet_drop_name	{}
-2	0	discarded-result	//lib/view/screensheet:screensheet	lib/view/screensheet/src/sheet_place.c	screensheet_drop_name	{}
-1	0	discarded-result	//lib/view/screensheet:screensheet	lib/view/screensheet/src/sheet_ways.c	screensheet_open	{}
 11	0	discarded-result	//lib/view/served:served	lib/view/served/src/served_build.c	text_at	{}
 1	0	discarded-result	//lib/view/shell:shell	lib/view/shell/src/shell_data.c	shell_open_json	{}
 1	0	discarded-result	//lib/view/shell:shell	lib/view/shell/src/shell_follow.c	follow_one	{}
@@ -829,7 +821,6 @@
 4	0	discarded-result	//systems/inbox/sources/sources_setup:sources_setup	systems/inbox/sources/sources_setup/src/sources_setup_set.c	sources_setup_narrow_u8	{}
 2	0	discarded-result	//systems/inbox/sources/sources_setup:sources_setup	systems/inbox/sources/sources_setup/src/sources_setup_set.c	telegram_in_poll_settings	{}
 2	0	discarded-result	//systems/inbox/sources/sources_setup:sources_setup	systems/inbox/sources/sources_setup/src/sources_setup_target.c	sources_setup_put_number	{}
-4	0	discarded-result	//systems/inbox/sources/submit_ask:submit_ask	systems/inbox/sources/submit_ask/src/submit_ask_hash.c	submit_ask_narrow_u8	{}
 1	0	discarded-result	//systems/inbox/sources/telegram_in:bench	systems/inbox/sources/telegram_in/tests/telegram_in_bench.c	evtest_kit_fold	{}
 1	0	discarded-result	//systems/inbox/sources/telegram_in:telegram_in	systems/inbox/sources/telegram_in/src/telegram_in_request.c	put_bytes	{}
 1	0	discarded-result	//systems/inbox/sources/telegram_in:telegram_in	systems/inbox/sources/telegram_in/src/telegram_in_sync.c	emit_poll_start	{}
@@ -985,7 +976,6 @@
 1	0	discarded-result	//systems/money/money/view_cash_books:view_cash_books	systems/money/money/view_cash_books/src/view_cash_books_counts.c	money_ledger_shared_counts_between	{}
 1	0	discarded-result	//systems/money/money/view_cash_books:view_cash_books	systems/money/money/view_cash_books/src/view_cash_books_list.c	money_ledger_shared_lines	{}
 1	0	discarded-result	//systems/money/money/view_cash_write:bench	systems/money/money/view_cash_write/tests/view_cash_write_bench.c	cwb_stage_entry	{}
-1	0	discarded-result	//systems/money/money/view_money:view_money	systems/money/money/view_money/src/view_money_sheet.c	words_long_day_text	{}
 1	0	discarded-result	//systems/money/pos/changes:bench	systems/money/pos/changes/tests/changes_bench.c	changes_bench_put_item	{}
 1	0	discarded-result	//systems/money/pos/changes:bench	systems/money/pos/changes/tests/changes_bench.c	changes_bench_put_name	{}
 1	0	discarded-result	//systems/money/pos/changes:bench	systems/money/pos/changes/tests/changes_bench.c	ev_reserve	{}
@@ -2756,7 +2746,6 @@
 1	0	fnptr-not-constant	//lib/view/screenframe:screenframe	lib/view/screenframe/src/screenframe_notes.c	frame_notes_words	{"callback":"frame_note.says","source":"port"}
 1	0	fnptr-not-constant	//lib/view/screenframe:screenframe	lib/view/screenframe/src/screenframe_notes.c	notes_own	{"callback":"frame_note.shown","source":"port"}
 1	0	fnptr-not-constant	//lib/view/screenframe:screenframe	lib/view/screenframe/src/screenframe_room.c	room_message	{"callback":"room_kind.read","source":"port"}
-1	0	fnptr-not-constant	//lib/view/screenmerge:screenmerge	lib/view/screenmerge/src/merge_rights.c	screenmerge_sees	{"callback":"screenmerge_asker.sees","source":"port"}
 1	0	fnptr-not-constant	//lib/view/uiscreens:uiscreens	lib/view/uiscreens/src/uiscreens.c	draw_one	{"callback":"uiscreens_look.render","source":"port"}
 1	0	fnptr-not-constant	//lib/view/uiscreens:uiscreens	lib/view/uiscreens/src/uiscreens.c	note_answer	{"callback":"uiscreens_look.answered","source":"port"}
 1	0	fnptr-not-constant	//lib/view/viewerscreens:viewerscreens	lib/view/viewerscreens/src/viewerscreens.c	draw_one	{"callback":"viewerscreens_look.render","source":"port"}
@@ -3275,8 +3264,6 @@
 6	8	magic-literal	//apps/club/clubd/press_ends:press_ends	apps/club/clubd/press_ends/press_ends.c		{}
 2	15	magic-literal	//apps/club/clubd:status	apps/club/clubd/clubd_states.c		{}
 4	4	magic-literal	//apps/club/clubd:status	apps/club/clubd/clubd_status_main.c		{}
-2	127	magic-literal	//apps/club/face/evening:evening	apps/club/face/evening/src/evening_emit.c		{}
-6	14	magic-literal	//apps/club/face/lead:lead	apps/club/face/lead/src/lead.c		{}
 2	10	magic-literal	//apps/club/face/month:month	apps/club/face/month/src/month_join.c		{}
 2	2166136261	magic-literal	//apps/club/face/month:month	apps/club/face/month/src/month_needs.c		{}
 2	2	magic-literal	//apps/club/face/night:night	apps/club/face/night/src/night_lead.c		{}
@@ -3306,7 +3293,7 @@
 5	7	magic-literal	//apps/desk/ctl_cfg:ctl_cfg	apps/desk/ctl_cfg/desk_ctl_screen.c		{}
 3	3	magic-literal	//apps/desk/ctl_cfg:ctl_cfg	apps/desk/ctl_cfg/desk_ctl_settings_guest.c		{}
 19	127	magic-literal	//apps/desk/ctl_cfg:ctl_cfg	apps/desk/ctl_cfg/desk_ctl_settings_parse.c		{}
-19	511	magic-literal	//apps/desk/ctl_cfg:ctl_cfg	apps/desk/ctl_cfg/desk_ctl_util.c		{}
+14	511	magic-literal	//apps/desk/ctl_cfg:ctl_cfg	apps/desk/ctl_cfg/desk_ctl_util.c		{}
 1	64	magic-literal	//apps/desk/ctl_cfg:ctl_cfg	lib/base/ports/ports.h		{}
 4	18	magic-literal	//apps/desk/ctl_spool:ctl_spool	apps/desk/ctl_spool/desk_ctl_spool.c		{}
 19	1000000	magic-literal	//apps/desk/ctl_spool:ctl_spool	apps/desk/ctl_spool/desk_ctl_spool_request.c		{}
@@ -3320,7 +3307,7 @@
 4	3	magic-literal	//apps/factory/app:programs	apps/factory/app/factory_programs.c		{}
 6	4	magic-literal	//apps/factory/check/hands:hands	apps/factory/check/hands/src/hands_main.c		{}
 1	4	magic-literal	//apps/factory/check/hands:hands_pure	apps/factory/check/hands/src/hands_compare.c		{}
-6	15	magic-literal	//apps/factory/check/hands:hands_pure	apps/factory/check/hands/src/hands_fill.c		{}
+1	15	magic-literal	//apps/factory/check/hands:hands_pure	apps/factory/check/hands/src/hands_fill.c		{}
 10	128	magic-literal	//apps/factory/check/hands:hands_pure	apps/factory/check/hands/src/hands_read.c		{}
 35	2147483648	magic-literal	//apps/factory/check/hands:hands_pure	apps/factory/check/hands/src/hands_text.c		{}
 3	2	magic-literal	//apps/factory/check:check	apps/factory/check/src/check_blobs.c		{}
@@ -3347,10 +3334,10 @@
 1	2	magic-literal	//apps/factory/loop:loopsys	apps/factory/loop/src/loopsys_beside.c		{}
 1	2	magic-literal	//apps/factory/loop:loopsys	apps/factory/loop/src/loopsys_run.c		{}
 1	2	magic-literal	//apps/factory/panels/agents:agents	apps/factory/panels/agents/src/agents.c		{}
-12	255	magic-literal	//apps/factory/panels/code:code	apps/factory/panels/code/src/code.c		{}
+7	255	magic-literal	//apps/factory/panels/code:code	apps/factory/panels/code/src/code.c		{}
 1	16	magic-literal	//apps/factory/panels/decision:decision	apps/factory/panels/decision/src/decision_draw.c		{}
 1	4	magic-literal	//apps/factory/panels/decision:decision	apps/factory/panels/decision/src/decision_question.c		{}
-4	17	magic-literal	//apps/factory/panels/decision:decision	apps/factory/panels/decision/src/decision_words.c		{}
+2	17	magic-literal	//apps/factory/panels/decision:decision	apps/factory/panels/decision/src/decision_words.c		{}
 1	2	magic-literal	//apps/factory/panels/foryou:foryou	apps/factory/panels/foryou/src/foryou.c		{}
 1	3	magic-literal	//apps/factory/panels/log:log	apps/factory/panels/log/src/log.c		{}
 1	2	magic-literal	//apps/factory/panels/news:news	apps/factory/panels/news/src/news.c		{}
@@ -3374,11 +3361,8 @@
 4	1000	magic-literal	//apps/factory/starter:app	apps/factory/starter/src/starter_load.c		{}
 4	2	magic-literal	//apps/factory/starter:app	apps/factory/starter/src/starter_main.c		{}
 2	2	magic-literal	//apps/factory/starter:rules	apps/factory/starter/src/starter_text.c		{}
-4	16	magic-literal	//apps/fleet/list:list	apps/fleet/list/src/fleetlist_line.c		{}
 1	2	magic-literal	//apps/fleet/list:list	apps/fleet/list/src/fleetlist_main.c		{}
 1	64	magic-literal	//lib/base/core:core	lib/base/core/arena.h		{}
-2	10	magic-literal	//lib/base/core:core	lib/base/core/src/buf.c		{}
-4	10	magic-literal	//lib/base/core:core	lib/base/core/src/parse.c		{}
 9	3	magic-literal	//lib/draw/ink:ink	lib/draw/ink/src/ink.c		{}
 4	2	magic-literal	//lib/draw/ink:ink	lib/draw/ink/src/ink_raster.c		{}
 6	4	magic-literal	//lib/drv/agebox:agebox	lib/drv/agebox/src/agebox.c		{}
@@ -3563,7 +3547,7 @@
 5	59	magic-literal	//lib/fmt/cardform:cardform	lib/fmt/cardform/src/cardform_value.c		{}
 39	4294901760	magic-literal	//lib/fmt/cff:cff	lib/fmt/cff/src/cff_dict.c		{}
 46	4294901760	magic-literal	//lib/fmt/cff:cff	lib/fmt/cff/src/cff_exec.c		{}
-15	2147483648	magic-literal	//lib/fmt/cff:cff	lib/fmt/cff/src/cff_num.c		{}
+8	2147483648	magic-literal	//lib/fmt/cff:cff	lib/fmt/cff/src/cff_num.c		{}
 9	3	magic-literal	//lib/fmt/cff:cff	lib/fmt/cff/src/cff_open.c		{}
 54	37	magic-literal	//lib/fmt/cff:cff	lib/fmt/cff/src/cff_ops_flex.c		{}
 47	22	magic-literal	//lib/fmt/cff:cff	lib/fmt/cff/src/cff_ops_path.c		{}
@@ -3604,8 +3588,6 @@
 9	5000	magic-literal	//lib/fmt/jpegwrite:jpegwrite	lib/fmt/jpegwrite/src/jpegwrite_tables.c		{}
 3	64	magic-literal	//lib/fmt/kernkeys:kernkeys	lib/fmt/kernkeys/src/kernkeys.c		{}
 10	9	magic-literal	//lib/fmt/kerntables:kerntables	lib/fmt/kerntables/src/kerntables.c		{}
-2	8	magic-literal	//lib/fmt/keybook:keybook	lib/fmt/keybook/src/keybook_read.c		{}
-1	8	magic-literal	//lib/fmt/keybook:keybook	lib/fmt/keybook/src/keybook_write.c		{}
 1	2	magic-literal	//lib/fmt/landmark:landmark	lib/fmt/landmark/src/landmark_check.c		{}
 1	2	magic-literal	//lib/fmt/landmark:landmark	lib/fmt/landmark/src/landmark_text.c		{}
 9	412	magic-literal	//lib/fmt/landmark:landmark_real_git	lib/fmt/landmark/tests/landmark_real_git.c		{}
@@ -3624,10 +3606,9 @@
 2	126	magic-literal	//lib/fmt/playbook:playbook	lib/fmt/playbook/src/playbook_parse.c		{}
 11	4	magic-literal	//lib/fmt/playbook:playbook	lib/fmt/playbook/src/playbook_records.c		{}
 16	5	magic-literal	//lib/fmt/playbook:playbook	lib/fmt/playbook/src/playbook_steps.c		{}
-3	15	magic-literal	//lib/fmt/playbook:playbook	lib/fmt/playbook/src/playbook_write.c		{}
 3	4294967295	magic-literal	//lib/fmt/pngrows:pngrows	lib/fmt/pngrows/src/pngrows_crc.c		{}
 4	255	magic-literal	//lib/fmt/pngrows:pngrows	lib/fmt/pngrows/src/pngrows_decode.c		{}
-21	29	magic-literal	//lib/fmt/pngrows:pngrows	lib/fmt/pngrows/src/pngrows_header.c		{}
+16	29	magic-literal	//lib/fmt/pngrows:pngrows	lib/fmt/pngrows/src/pngrows_header.c		{}
 1	32	magic-literal	//lib/fmt/pngrows:pngrows	lib/fmt/pngrows/src/pngrows_parse.c		{}
 2	100	magic-literal	//lib/fmt/post:post	lib/fmt/post/src/post_render.c		{}
 3	400	magic-literal	//lib/fmt/post:post	lib/fmt/post/src/post_validate.c		{}
@@ -3689,7 +3670,6 @@
 4	1000000	magic-literal	//lib/mod/acts/catalog:rules	lib/mod/acts/catalog/src/acts_rules_open.c		{}
 2	1000000	magic-literal	//lib/mod/acts/catalog:rules	lib/mod/acts/catalog/src/acts_rules_use.c		{}
 3	4	magic-literal	//lib/mod/acts:acts	lib/mod/acts/src/acts_glue.c		{}
-2	8	magic-literal	//lib/mod/advicebook/catalog:book	lib/mod/advicebook/catalog/src/advicebook_check.c		{}
 3	1000000	magic-literal	//lib/mod/advicebook/catalog:book	lib/mod/advicebook/catalog/src/advicebook_read.c		{}
 1	2	magic-literal	//lib/mod/buildwork/catalog:read	lib/mod/buildwork/catalog/src/buildwork_rules.c		{}
 1	2	magic-literal	//lib/mod/clock/catalog:wake	lib/mod/clock/catalog/src/clockwake_need.c		{}
@@ -3701,7 +3681,6 @@
 6	64	magic-literal	//lib/mod/explore/explorebook:explorebook	lib/mod/explore/explorebook/src/explorebook_book.c		{}
 8	240	magic-literal	//lib/mod/explore/explorebook:explorebook	lib/mod/explore/explorebook/src/explorebook_table.c		{}
 2	10	magic-literal	//lib/mod/explore/exploreplan:exploreplan	lib/mod/explore/exploreplan/src/exploreplan_util.c		{}
-4	5	magic-literal	//lib/mod/keyring:keyring	lib/mod/keyring/src/keyring_glue.c		{}
 1	2	magic-literal	//lib/mod/keyring:keyring	lib/mod/keyring/src/keyring_waiting.c		{}
 1	2	magic-literal	//lib/mod/landing/catalog:checks	lib/mod/landing/catalog/src/landing_line_pairs.c		{}
 1	2	magic-literal	//lib/mod/landing/hands:hands	lib/mod/landing/hands/src/hands_fold.c		{}
@@ -3730,14 +3709,10 @@
 6	8	magic-literal	//lib/rt/evcat:evcat	lib/rt/evcat/src/evcat_payload.c		{}
 4	15	magic-literal	//lib/rt/evcat:evcat	lib/rt/evcat/src/evcat_text.c		{}
 1	2	magic-literal	//lib/rt/evdry:evdry	lib/rt/evdry/src/evdry_standin.c		{}
-7	32	magic-literal	//lib/rt/evfollow:evfollow	lib/rt/evfollow/src/evfollow_bytes.c		{}
-6	255	magic-literal	//lib/rt/evfollow:evfollow	lib/rt/evfollow/src/evfollow_place.c		{}
 2	127	magic-literal	//lib/rt/evhandback:evhandback	lib/rt/evhandback/src/evhandback_file.c		{}
-5	24	magic-literal	//lib/rt/evhost:evhost	lib/rt/evhost/src/evhost_group.c		{}
-1	8	magic-literal	//lib/rt/evhost:evhost	lib/rt/evhost/src/evhost_skip.c		{}
 3	7	magic-literal	//lib/rt/evlink:evlink	lib/rt/evlink/src/evlink_ahead.c		{}
 2	2	magic-literal	//lib/rt/evlink:evlink	lib/rt/evlink/src/evlink_body.c		{}
-19	4294967295	magic-literal	//lib/rt/evlink:evlink	lib/rt/evlink/src/evlink_bytes.c		{}
+5	4294967295	magic-literal	//lib/rt/evlink:evlink	lib/rt/evlink/src/evlink_bytes.c		{}
 3	4	magic-literal	//lib/rt/evlink:evlink	lib/rt/evlink/src/evlink_identity.c		{}
 1	2	magic-literal	//lib/rt/evlink:evlink	lib/rt/evlink/src/evlink_load.c		{}
 4	4	magic-literal	//lib/rt/evlink:evlink	lib/rt/evlink/src/evlink_load_parts.c		{}
@@ -3745,9 +3720,8 @@
 1	7	magic-literal	//lib/rt/evlink:evlink	lib/rt/evlink/src/evlink_save.c		{}
 1	2	magic-literal	//lib/rt/evplan:evplan	lib/rt/evplan/src/evplan_shared.c		{}
 1	2	magic-literal	//lib/rt/evrehearse:evrehearse	lib/rt/evrehearse/src/evrehearse_compare.c		{}
-2	8	magic-literal	//lib/rt/evreplay:evreplay	lib/rt/evreplay/src/evreplay_report.c		{}
 2	2	magic-literal	//lib/rt/evreplay:evreplay	lib/rt/evreplay/src/evreplay_run.c		{}
-19	255	magic-literal	//lib/rt/evsaved:evsaved	lib/rt/evsaved/src/evsaved_bytes.c		{}
+1	255	magic-literal	//lib/rt/evsaved:evsaved	lib/rt/evsaved/src/evsaved_bytes.c		{}
 3	31	magic-literal	//lib/rt/evstep:evstep	lib/rt/evstep/src/evstep_digest.c		{}
 1	2	magic-literal	//lib/rt/evstep:evstep	lib/rt/evstep/src/evstep_near.c		{}
 2	2	magic-literal	//lib/rt/evstep:evstep	lib/rt/evstep/src/evstep_refuse.c		{}
@@ -3756,7 +3730,7 @@
 1	2	magic-literal	//lib/rt/evtest:evtest	lib/rt/evtest/src/evtest_kit_delivery.c		{}
 1	2	magic-literal	//lib/rt/evwire:evwire	lib/rt/evwire/src/evwire_catalogs.c		{}
 4	2	magic-literal	//lib/rt/evwire:evwire	lib/rt/evwire/src/evwire_names.c		{}
-22	4294967295	magic-literal	//lib/rt/rawfile:rawfile	lib/rt/rawfile/src/rawfile_bytes.c		{}
+1	4294967295	magic-literal	//lib/rt/rawfile:rawfile	lib/rt/rawfile/src/rawfile_bytes.c		{}
 1	2	magic-literal	//lib/rt/rawfile:rawfile	lib/rt/rawfile/src/rawfile_create.c		{}
 1	4	magic-literal	//lib/rt/rawfile:rawfile	lib/rt/rawfile/src/rawfile_cut.c		{}
 5	24	magic-literal	//lib/rt/rawfile:rawfile	lib/rt/rawfile/src/rawfile_parse.c		{}
@@ -3785,7 +3759,7 @@
 1	2	magic-literal	//lib/sim/nastyserve:nastyserve	lib/sim/nastyserve/src/nastyserve.c		{}
 1	2	magic-literal	//lib/sim/nastyserve:nastyserve	lib/sim/nastyserve/src/nastyserve_done.c		{}
 1	2	magic-literal	//lib/sim/nastyserve:nastyserve	lib/sim/nastyserve/src/nastyserve_strange.c		{}
-11	65535	magic-literal	//lib/sim/passkeysim:passkeysim	lib/sim/passkeysim/src/passkeysim_bytes.c		{}
+8	65535	magic-literal	//lib/sim/passkeysim:passkeysim	lib/sim/passkeysim/src/passkeysim_bytes.c		{}
 2	2	magic-literal	//lib/sim/placesim:placesim	lib/sim/placesim/src/placesim_account.c		{}
 1	2	magic-literal	//lib/sim/placesim:placesim	lib/sim/placesim/src/placesim_files.c		{}
 1	2	magic-literal	//lib/sim/placesim:placesim	lib/sim/placesim/src/placesim_machine.c		{}
@@ -3794,7 +3768,7 @@
 1	2	magic-literal	//lib/sim/queuesim:queuesim	lib/sim/queuesim/src/queuesim.c		{}
 2	10	magic-literal	//lib/sim/readsim:readsim	lib/sim/readsim/src/readsim.c		{}
 5	1000	magic-literal	//lib/sim/simclock:simclock	lib/sim/simclock/src/simclock.c		{}
-5	3988292384	magic-literal	//lib/sim/simforeign:simforeign	lib/sim/simforeign/src/simforeign.c		{}
+2	3988292384	magic-literal	//lib/sim/simforeign:simforeign	lib/sim/simforeign/src/simforeign.c		{}
 1	2147483647	magic-literal	//lib/sim/simfs:simfs	lib/sim/simfs/simfs.h		{}
 5	1397312838	magic-literal	//lib/sim/simfs:simfs	lib/sim/simfs/src/simfs.c		{}
 2	127	magic-literal	//lib/sim/simfs_tab:simfs_tab	lib/sim/simfs_tab/src/simfs_tab.c		{}
@@ -3873,7 +3847,6 @@
 1	2	magic-literal	//lib/view/screenframe:screenframe	lib/view/screenframe/src/screenframe_signs.c		{}
 1	127	magic-literal	//lib/view/screenline:screenline	lib/view/screenline/src/screenline_read.c		{}
 2	127	magic-literal	//lib/view/screenline:screenline	lib/view/screenline/src/screenline_words.c		{}
-1	2	magic-literal	//lib/view/screensheet:screensheet	lib/view/screensheet/src/sheet_ways.c		{}
 2	2	magic-literal	//lib/view/screentext:screentext	lib/view/screentext/src/screentext_call.c		{}
 1	127	magic-literal	//lib/view/screentext:screentext	lib/view/screentext/src/screentext_fold.c		{}
 2	2	magic-literal	//lib/view/screenweight:screenweight	lib/view/screenweight/src/screenweight.c		{}
@@ -3884,8 +3857,8 @@
 2	3	magic-literal	//lib/view/words:words	lib/view/words/src/words_time.c		{}
 6	15	magic-literal	//lib/view/words:words	lib/view/words/src/words_uuid.c		{}
 7	8	magic-literal	//systems/access/work/access_ask:access_ask	systems/access/work/access_ask/src/access_ask_glue.c		{}
-5	8	magic-literal	//systems/access/work/access_ask:access_ask	systems/access/work/access_ask/src/access_ask_openers.c		{}
-7	32	magic-literal	//systems/access/work/access_ask:access_ask	systems/access/work/access_ask/src/access_ask_people.c		{}
+2	8	magic-literal	//systems/access/work/access_ask:access_ask	systems/access/work/access_ask/src/access_ask_openers.c		{}
+1	32	magic-literal	//systems/access/work/access_ask:access_ask	systems/access/work/access_ask/src/access_ask_people.c		{}
 3	4	magic-literal	//systems/access/work/access_ask:access_ask	systems/access/work/access_ask/src/access_ask_rights.c		{}
 3	10	magic-literal	//systems/access/work/access_view:access_view	systems/access/work/access_view/src/access_view_data.c		{}
 8	9	magic-literal	//systems/access/work/access_view:access_view	systems/access/work/access_view/src/access_view_glue.c		{}
@@ -3905,14 +3878,13 @@
 1	5	magic-literal	//systems/desk/system:system	systems/desk/system/desk_system.c		{}
 5	126	magic-literal	//systems/desk/work/catalog:catalog	systems/desk/work/catalog/work_control_entries.c		{}
 1	100	magic-literal	//systems/desk/work/catalog:catalog	systems/desk/work/catalog/work_screen_entries.c		{}
-17	122	magic-literal	//systems/desk/work/club_calls:club_calls	systems/desk/work/club_calls/src/club_calls_math.c		{}
-1	8	magic-literal	//systems/desk/work/club_calls:club_calls	systems/desk/work/club_calls/src/club_calls_on.c		{}
+12	122	magic-literal	//systems/desk/work/club_calls:club_calls	systems/desk/work/club_calls/src/club_calls_math.c		{}
 7	599	magic-literal	//systems/desk/work/club_calls:club_calls	systems/desk/work/club_calls/src/club_calls_parse.c		{}
 14	64	magic-literal	//systems/desk/work/club_calls:club_calls	systems/desk/work/club_calls/src/club_calls_req.c		{}
 3	200	magic-literal	//systems/desk/work/content_bind:content_bind	systems/desk/work/content_bind/src/cbind_fold.c		{}
 4	126	magic-literal	//systems/desk/work/content_bind:content_bind	systems/desk/work/content_bind/src/cbind_keys.c		{}
 5	5000	magic-literal	//systems/desk/work/content_bind:content_bind	systems/desk/work/content_bind/src/cbind_on.c		{}
-23	65535	magic-literal	//systems/desk/work/content_bind:content_bind	systems/desk/work/content_bind/src/cbind_parse.c		{}
+16	65535	magic-literal	//systems/desk/work/content_bind:content_bind	systems/desk/work/content_bind/src/cbind_parse.c		{}
 9	255	magic-literal	//systems/desk/work/content_bind:content_bind	systems/desk/work/content_bind/src/cbind_reply.c		{}
 1	2	magic-literal	//systems/desk/work/page_run:page_run	systems/desk/work/page_run/src/page_run_glue.c		{}
 1	1000	magic-literal	//systems/desk/work/page_run:page_run	systems/desk/work/page_run/src/page_run_rules.c		{}
@@ -3921,7 +3893,7 @@
 1	2	magic-literal	//systems/desk/work/run_plan:run_plan	systems/desk/work/run_plan/src/run_plan_typed.c		{}
 8	255	magic-literal	//systems/desk/work/run_rules:run_rules	systems/desk/work/run_rules/src/run_rules.c		{}
 1	100	magic-literal	//systems/desk/work/screen_rules:screen_rules	systems/desk/work/screen_rules/src/screen_rules.c		{}
-4	255	magic-literal	//systems/desk/work/site_rest:site_rest	systems/desk/work/site_rest/src/site_rest_lookup.c		{}
+1	255	magic-literal	//systems/desk/work/site_rest:site_rest	systems/desk/work/site_rest/src/site_rest_lookup.c		{}
 6	57	magic-literal	//systems/desk/work/verify_answer:verify_answer	systems/desk/work/verify_answer/src/verify_answer.c		{}
 2	2	magic-literal	//systems/desk/work/verify_client:verify_client	systems/desk/work/verify_client/src/verify_client_control.c		{}
 2	1280	magic-literal	//systems/desk/work/verify_client:verify_client	systems/desk/work/verify_client/src/verify_client_on.c		{}
@@ -3949,18 +3921,12 @@
 1	2	magic-literal	//systems/factory_work/run/disk_words:disk_words	systems/factory_work/run/disk_words/src/disk_words_lines.c		{}
 11	226	magic-literal	//systems/factory_work/run/hide:hide	systems/factory_work/run/hide/src/hide.c		{}
 2	2	magic-literal	//systems/factory_work/run/page_rows:page_rows	systems/factory_work/run/page_rows/src/page_rows.c		{}
-2	255	magic-literal	//systems/factory_work/run/patch:patch	systems/factory_work/run/patch/src/patch_check.c		{}
-47	18	magic-literal	//systems/factory_work/run/patch:patch	systems/factory_work/run/patch/src/patch_parse.c		{}
-3	32	magic-literal	//systems/factory_work/run/patch:patch	systems/factory_work/run/patch/src/patch_path.c		{}
-3	10	magic-literal	//systems/factory_work/run/patch:patch	systems/factory_work/run/patch/src/patch_rows.c		{}
-11	226	magic-literal	//systems/factory_work/run/patch:patch	systems/factory_work/run/patch/src/patch_text.c		{}
 4	3	magic-literal	//systems/factory_work/run/publish:publish	systems/factory_work/run/publish/src/publish_name.c		{}
 1	2	magic-literal	//systems/factory_work/run/publish:publish	systems/factory_work/run/publish/src/publish_text.c		{}
 8	10	magic-literal	//systems/factory_work/run/pull:pull	systems/factory_work/run/pull/src/pull_check.c		{}
 2	3	magic-literal	//systems/factory_work/run/report:report	systems/factory_work/run/report/src/report_done.c		{}
 3	1000000	magic-literal	//systems/factory_work/run/run_book:run_book	systems/factory_work/run/run_book/src/run_ledger_rules.c		{}
 1	2	magic-literal	//systems/factory_work/run/run_brief:run_brief	systems/factory_work/run/run_brief/src/run_brief_glue.c		{}
-5	15	magic-literal	//systems/factory_work/run/run_clone:run_clone	systems/factory_work/run/run_clone/src/run_clone_on.c		{}
 2	2	magic-literal	//systems/factory_work/run/run_disk:run_disk	systems/factory_work/run/run_disk/src/run_disk_send.c		{}
 1	2	magic-literal	//systems/factory_work/run/run_keep:run_keep	systems/factory_work/run/run_keep/src/run_keep_rules.c		{}
 2	3	magic-literal	//systems/factory_work/run/run_order:run_order	systems/factory_work/run/run_order/src/run_order_glue.c		{}
@@ -3991,7 +3957,6 @@
 2	3	magic-literal	//systems/house/knowhow/knowhow_ask:knowhow_ask	systems/house/knowhow/knowhow_ask/src/knowhow_ask_glue.c		{}
 2	2	magic-literal	//systems/house/knowhow/knowhow_columns:knowhow_columns	systems/house/knowhow/knowhow_columns/src/knowhow_columns_get.c		{}
 4	192	magic-literal	//systems/house/knowhow/knowhow_columns:knowhow_columns	systems/house/knowhow/knowhow_columns/src/knowhow_columns_helpers.c		{}
-1	2	magic-literal	//systems/house/knowhow/knowhow_columns:knowhow_columns	systems/house/knowhow/knowhow_columns/src/knowhow_columns_line.c		{}
 1	2	magic-literal	//systems/house/knowhow/knowhow_columns:knowhow_columns	systems/house/knowhow/knowhow_columns/src/knowhow_columns_list.c		{}
 4	2	magic-literal	//systems/house/knowhow/knowhow_columns:knowhow_columns	systems/house/knowhow/knowhow_columns/src/knowhow_columns_order.c		{}
 4	63	magic-literal	//systems/house/knowhow/knowhow_columns:knowhow_columns	systems/house/knowhow/knowhow_columns/src/knowhow_columns_page.c		{}
@@ -4008,7 +3973,7 @@
 5	11	magic-literal	//systems/inbox/mail/inbox_ask:inbox_ask	systems/inbox/mail/inbox_ask/src/inbox_ask_read.c		{}
 4	3	magic-literal	//systems/inbox/mail/inbox_ask:inbox_ask	systems/inbox/mail/inbox_ask/src/inbox_ask_replies.c		{}
 5	3	magic-literal	//systems/inbox/mail/inbox_setup:inbox_setup	systems/inbox/mail/inbox_setup/src/inbox_setup_actions.c		{}
-16	16	magic-literal	//systems/inbox/mail/inbox_setup:inbox_setup	systems/inbox/mail/inbox_setup/src/inbox_setup_args.c		{}
+12	16	magic-literal	//systems/inbox/mail/inbox_setup:inbox_setup	systems/inbox/mail/inbox_setup/src/inbox_setup_args.c		{}
 3	4	magic-literal	//systems/inbox/mail/inbox_setup:inbox_setup	systems/inbox/mail/inbox_setup/src/inbox_setup_glue.c		{}
 2	1000000	magic-literal	//systems/inbox/mail/inbox_setup:inbox_setup	systems/inbox/mail/inbox_setup/src/inbox_setup_on.c		{}
 3	4	magic-literal	//systems/inbox/mail/inbox_view:inbox_view	systems/inbox/mail/inbox_view/src/inbox_view_glue.c		{}
@@ -4018,12 +3983,11 @@
 4	3	magic-literal	//systems/inbox/mail/inbox_view:inbox_view	systems/inbox/mail/inbox_view/src/inbox_view_waiting.c		{}
 2	3	magic-literal	//systems/inbox/mail/mail_actor:mail_actor	systems/inbox/mail/mail_actor/src/mail_actor_glue.c		{}
 2	4	magic-literal	//systems/inbox/mail/mail_link:mail_link	systems/inbox/mail/mail_link/src/mail_link_actions.c		{}
-22	194	magic-literal	//systems/inbox/mail/mail_link:mail_link	systems/inbox/mail/mail_link/src/mail_link_args.c		{}
+18	194	magic-literal	//systems/inbox/mail/mail_link:mail_link	systems/inbox/mail/mail_link/src/mail_link_args.c		{}
 2	3	magic-literal	//systems/inbox/mail/mail_link:mail_link	systems/inbox/mail/mail_link/src/mail_link_glue.c		{}
 2	1000000	magic-literal	//systems/inbox/mail/mail_link:mail_link	systems/inbox/mail/mail_link/src/mail_link_on.c		{}
 1	2	magic-literal	//systems/inbox/mail/waiting_summary:waiting_summary	systems/inbox/mail/waiting_summary/src/waiting_summary_glue.c		{}
 2	1000	magic-literal	//systems/inbox/sources/hooks_in:hooks_in	systems/inbox/sources/hooks_in/src/hooks_in_fold.c		{}
-3	255	magic-literal	//systems/inbox/sources/hooks_in:hooks_in	systems/inbox/sources/hooks_in/src/hooks_in_hash.c		{}
 2	10	magic-literal	//systems/inbox/sources/hooks_in:hooks_in	systems/inbox/sources/hooks_in/src/hooks_in_json.c		{}
 2	2	magic-literal	//systems/inbox/sources/hooks_in:hooks_in	systems/inbox/sources/hooks_in/src/hooks_in_parse_cmt.c		{}
 2	1000	magic-literal	//systems/inbox/sources/hooks_in:hooks_in	systems/inbox/sources/hooks_in/src/hooks_in_parse_dm.c		{}
@@ -4033,9 +3997,6 @@
 1	2	magic-literal	//systems/inbox/sources/hooks_send:hooks_send	systems/inbox/sources/hooks_send/src/hooks_send_request.c		{}
 6	1000000	magic-literal	//systems/inbox/sources/hooks_send:hooks_send	systems/inbox/sources/hooks_send/src/hooks_send_select.c		{}
 5	16	magic-literal	//systems/inbox/sources/hooks_send:hooks_send	systems/inbox/sources/hooks_send/src/hooks_send_sync.c		{}
-3	10	magic-literal	//systems/inbox/sources/reviews_answer:reviews_answer	systems/inbox/sources/reviews_answer/src/reviews_answer_hash.c		{}
-3	32	magic-literal	//systems/inbox/sources/reviews_answer:reviews_answer	systems/inbox/sources/reviews_answer/src/reviews_answer_json.c		{}
-62	100000000	magic-literal	//systems/inbox/sources/reviews_answer:reviews_answer	systems/inbox/sources/reviews_answer/src/reviews_answer_time.c		{}
 2	253	magic-literal	//systems/inbox/sources/reviews_in:core	systems/inbox/sources/reviews_in/src/reviews_in_fold.c		{}
 1	1000000	magic-literal	//systems/inbox/sources/reviews_in:parse	systems/inbox/sources/reviews_in/src/reviews_in_parse.c		{}
 2	2	magic-literal	//systems/inbox/sources/reviews_in:sync	systems/inbox/sources/reviews_in/src/reviews_in_sync.c		{}
@@ -4052,7 +4013,7 @@
 5	6	magic-literal	//systems/inbox/sources/sources_setup:sources_setup	systems/inbox/sources/sources_setup/src/sources_setup_glue.c		{}
 1	32	magic-literal	//systems/inbox/sources/sources_setup:sources_setup	systems/inbox/sources/sources_setup/src/sources_setup_roles.c		{}
 2	3	magic-literal	//systems/inbox/sources/sources_setup:sources_setup	systems/inbox/sources/sources_setup/src/sources_setup_set.c		{}
-14	255	magic-literal	//systems/inbox/sources/submit_ask:submit_ask	systems/inbox/sources/submit_ask/src/submit_ask_hash.c		{}
+5	255	magic-literal	//systems/inbox/sources/submit_ask:submit_ask	systems/inbox/sources/submit_ask/src/submit_ask_hash.c		{}
 1	1000000	magic-literal	//systems/inbox/sources/submit_ask:submit_ask	systems/inbox/sources/submit_ask/src/submit_ask_on.c		{}
 5	6	magic-literal	//systems/inbox/sources/submit_ask:submit_ask	systems/inbox/sources/submit_ask/src/submit_ask_reply.c		{}
 2	10	magic-literal	//systems/inbox/sources/telegram_in:telegram_in	systems/inbox/sources/telegram_in/src/telegram_in_json.c		{}
@@ -4070,18 +4031,17 @@
 1	3	magic-literal	//systems/money/bank/bank_ask:bank_ask	systems/money/bank/bank_ask/src/bank_ask_list.c		{}
 1	6	magic-literal	//systems/money/bank/bank_ask:bank_ask	systems/money/bank/bank_ask/src/bank_ask_request.c		{}
 1	3	magic-literal	//systems/money/bank/bank_ask:bank_ask	systems/money/bank/bank_ask/src/bank_ask_wallet.c		{}
-1	8	magic-literal	//systems/money/bank/bank_lines:bank_lines	systems/money/bank/bank_lines/src/bank_lines_put.c		{}
 3	4	magic-literal	//systems/money/bank/payreq:payreq	systems/money/bank/payreq/src/payreq_glue.c		{}
 1	2	magic-literal	//systems/money/bank/view_card:view_card	systems/money/bank/view_card/src/view_card_glue.c		{}
 3	4	magic-literal	//systems/money/bank/view_requests:view_requests	systems/money/bank/view_requests/src/view_requests_glue.c		{}
 1	2	magic-literal	//systems/money/bank/wallet:wallet	systems/money/bank/wallet/src/wallet_find.c		{}
-8	15	magic-literal	//systems/money/bank/wallet:wallet	systems/money/bank/wallet/src/wallet_id.c		{}
+3	15	magic-literal	//systems/money/bank/wallet:wallet	systems/money/bank/wallet/src/wallet_id.c		{}
 2	7	magic-literal	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_confirm.c		{}
 1	10	magic-literal	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_device.c		{}
 2	3	magic-literal	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_glue.c		{}
 3	3	magic-literal	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_month.c		{}
 1	13	magic-literal	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_report.c		{}
-30	32	magic-literal	//systems/money/books/ask_lines:ask_lines	systems/money/books/ask_lines/src/ask_lines_ref.c		{}
+24	32	magic-literal	//systems/money/books/ask_lines:ask_lines	systems/money/books/ask_lines/src/ask_lines_ref.c		{}
 1	2	magic-literal	//systems/money/books/ask_lines:ask_lines	systems/money/books/ask_lines/src/ask_lines_statement.c		{}
 4	5	magic-literal	//systems/money/books/ask_match:ask_match	systems/money/books/ask_match/src/ask_match_glue.c		{}
 2	3	magic-literal	//systems/money/books/ask_match:ask_match	systems/money/books/ask_match/src/ask_match_ids.c		{}
@@ -4142,13 +4102,10 @@
 1	2	magic-literal	//systems/money/money/view_cash_books:view_cash_books	systems/money/money/view_cash_books/src/view_cash_books_summary.c		{}
 1	100	magic-literal	//systems/money/money/view_cash_write:view_cash_write	systems/money/money/view_cash_write/src/view_cash_write_after.c		{}
 1	2	magic-literal	//systems/money/money/view_cash_write:view_cash_write	systems/money/money/view_cash_write/src/view_cash_write_glue.c		{}
-1	2	magic-literal	//systems/money/money/view_costs:view_costs	systems/money/money/view_costs/src/view_costs_lines.c		{}
 1	2	magic-literal	//systems/money/money/view_money:view_money	systems/money/money/view_money/src/view_money_glue.c		{}
 8	1000	magic-literal	//systems/money/money/view_money:view_money	systems/money/money/view_money/src/view_money_text.c		{}
 2	10	magic-literal	//systems/money/pos/changes:changes	systems/money/pos/changes/src/changes_text.c		{}
-1	3	magic-literal	//systems/money/pos/items:items	systems/money/pos/items/src/items_put.c		{}
 1	2	magic-literal	//systems/money/pos/items:items	systems/money/pos/items/src/items_select.c		{}
-38	244	magic-literal	//systems/money/pos/items:items	systems/money/pos/items/src/items_text.c		{}
 2	127	magic-literal	//systems/money/pos/pos_ask:pos_ask	systems/money/pos/pos_ask/src/pos_ask_fields.c		{}
 7	127	magic-literal	//systems/money/pos/view_categories:view_categories	systems/money/pos/view_categories/src/view_categories_waits.c		{}
 12	244	magic-literal	//systems/money/pos/view_products:view_products	systems/money/pos/view_products/src/view_products_asked.c		{}
@@ -4212,19 +4169,19 @@
 1	3	magic-literal	//systems/posting/assist/desk_ask:desk_ask	systems/posting/assist/desk_ask/src/desk_ask_blob.c		{}
 1	2	magic-literal	//systems/posting/assist/desk_ask:desk_ask	systems/posting/assist/desk_ask/src/desk_ask_glue.c		{}
 2	32	magic-literal	//systems/posting/assist/desk_ask:desk_ask	systems/posting/assist/desk_ask/src/desk_ask_reply.c		{}
-15	1000000	magic-literal	//systems/posting/assist/desk_ask:desk_ask	systems/posting/assist/desk_ask/src/desk_ask_util.c		{}
+10	1000000	magic-literal	//systems/posting/assist/desk_ask:desk_ask	systems/posting/assist/desk_ask/src/desk_ask_util.c		{}
 3	2	magic-literal	//systems/posting/assist/desk_jobs:desk_jobs	systems/posting/assist/desk_jobs/src/desk_jobs_apply.c		{}
-11	255	magic-literal	//systems/posting/assist/desk_jobs:desk_jobs	systems/posting/assist/desk_jobs/src/desk_jobs_key.c		{}
-4	16	magic-literal	//systems/posting/assist/desk_setup:desk_setup	systems/posting/assist/desk_setup/src/desk_setup_actions.c		{}
+2	255	magic-literal	//systems/posting/assist/desk_jobs:desk_jobs	systems/posting/assist/desk_jobs/src/desk_jobs_key.c		{}
+3	16	magic-literal	//systems/posting/assist/desk_setup:desk_setup	systems/posting/assist/desk_setup/src/desk_setup_actions.c		{}
 1	2	magic-literal	//systems/posting/assist/desk_setup:desk_setup	systems/posting/assist/desk_setup/src/desk_setup_glue.c		{}
 3	32	magic-literal	//systems/posting/assist/desk_setup:desk_setup	systems/posting/assist/desk_setup/src/desk_setup_owners.c		{}
-14	255	magic-literal	//systems/posting/assist/desk_setup:desk_setup	systems/posting/assist/desk_setup/src/desk_setup_util.c		{}
-11	255	magic-literal	//systems/posting/assist/manual:manual	systems/posting/assist/manual/src/manual_key.c		{}
+10	255	magic-literal	//systems/posting/assist/desk_setup:desk_setup	systems/posting/assist/desk_setup/src/desk_setup_util.c		{}
+2	255	magic-literal	//systems/posting/assist/manual:manual	systems/posting/assist/manual/src/manual_key.c		{}
 3	4	magic-literal	//systems/posting/assist/manual:manual	systems/posting/assist/manual/src/manual_pack.c		{}
 3	3	magic-literal	//systems/posting/assist/manual_ask:manual_ask	systems/posting/assist/manual_ask/src/manual_ask_actions.c		{}
 2	3	magic-literal	//systems/posting/assist/manual_ask:manual_ask	systems/posting/assist/manual_ask/src/manual_ask_glue.c		{}
 4	32	magic-literal	//systems/posting/assist/manual_ask:manual_ask	systems/posting/assist/manual_ask/src/manual_ask_reply.c		{}
-11	1000000	magic-literal	//systems/posting/assist/manual_ask:manual_ask	systems/posting/assist/manual_ask/src/manual_ask_util.c		{}
+6	1000000	magic-literal	//systems/posting/assist/manual_ask:manual_ask	systems/posting/assist/manual_ask/src/manual_ask_util.c		{}
 8	126	magic-literal	//systems/posting/channels/catalog:catalog	systems/posting/channels/catalog/channels_address.c		{}
 9	240	magic-literal	//systems/posting/channels/catalog:catalog	systems/posting/channels/catalog/channels_catalog.c		{}
 2	126	magic-literal	//systems/posting/channels/catalog:catalog	systems/posting/channels/catalog/channels_keys.c		{}
@@ -4256,13 +4213,6 @@
 1	1000000	magic-literal	//systems/posting/channels/facebook:facebook_parse	systems/posting/channels/facebook/src/facebook_parse_ok.c		{}
 3	15	magic-literal	//systems/posting/channels/facebook:facebook_request	systems/posting/channels/facebook/src/facebook_request.c		{}
 1	2	magic-literal	//systems/posting/channels/gbp:gbp	systems/posting/channels/gbp/src/gbp_glue.c		{}
-2	10	magic-literal	//systems/posting/channels/gbp:gbp_parse	systems/posting/channels/gbp/src/gbp_parse_error.c		{}
-2	16	magic-literal	//systems/posting/channels/gbp:gbp_parse	systems/posting/channels/gbp/src/gbp_parse_json.c		{}
-32	599	magic-literal	//systems/posting/channels/gbp:gbp_parse	systems/posting/channels/gbp/src/gbp_parse_verdict.c		{}
-1	2	magic-literal	//systems/posting/channels/gbp:gbp_request	systems/posting/channels/gbp/src/gbp_request_check.c		{}
-1	1000000	magic-literal	//systems/posting/channels/gbp:gbp_request	systems/posting/channels/gbp/src/gbp_request_link.c		{}
-59	146096	magic-literal	//systems/posting/channels/gbp_common:gbp_common	systems/posting/channels/gbp_common/src/gbp_time.c		{}
-2	127	magic-literal	//systems/posting/channels/gbp_common:gbp_common	systems/posting/channels/gbp_common/src/gbp_utf8.c		{}
 1	2	magic-literal	//systems/posting/channels/instagram:instagram	systems/posting/channels/instagram/src/instagram_glue.c		{}
 1	1000000	magic-literal	//systems/posting/channels/instagram:instagram	systems/posting/channels/instagram/src/instagram_on.c		{}
 14	65535	magic-literal	//systems/posting/channels/instagram:instagram_common	systems/posting/channels/instagram/src/instagram_common.c		{}
@@ -4279,7 +4229,6 @@
 3	16	magic-literal	//systems/posting/channels/telegram:telegram_request	systems/posting/channels/telegram/src/telegram_request_wire.c		{}
 5	127	magic-literal	//systems/posting/channels/viber:viber_parse	systems/posting/channels/viber/src/viber_parse_body.c		{}
 4	126	magic-literal	//systems/posting/channels/viber:viber_request	systems/posting/channels/viber/src/viber_request_check.c		{}
-4	255	magic-literal	//systems/posting/editorial/alert_book:alert_book	systems/posting/editorial/alert_book/src/alert_book_records.c		{}
 2	5	magic-literal	//systems/posting/editorial/alert_words:alert_words	systems/posting/editorial/alert_words/src/alert_words.c		{}
 12	36	magic-literal	//systems/posting/editorial/answer_words:answer_words	systems/posting/editorial/answer_words/src/answer_words.c		{}
 8	127	magic-literal	//systems/posting/editorial/answer_words:answer_words	systems/posting/editorial/answer_words/src/answer_words_item.c		{}
@@ -4302,7 +4251,7 @@
 2	3	magic-literal	//systems/posting/editorial/drafting:drafting	systems/posting/editorial/drafting/src/drafting_glue.c		{}
 2	126	magic-literal	//systems/posting/editorial/editorial_inputs:editorial_inputs	systems/posting/editorial/editorial_inputs/src/editorial_forms.c		{}
 2	2	magic-literal	//systems/posting/editorial/editorial_rules:rules	systems/posting/editorial/editorial_rules/src/rules_time.c		{}
-3	15	magic-literal	//systems/posting/editorial/form_setup:form_setup	systems/posting/editorial/form_setup/src/form_setup_account.c		{}
+1	15	magic-literal	//systems/posting/editorial/form_setup:form_setup	systems/posting/editorial/form_setup/src/form_setup_account.c		{}
 2	3	magic-literal	//systems/posting/editorial/form_setup:form_setup	systems/posting/editorial/form_setup/src/form_setup_glue.c		{}
 1	3	magic-literal	//systems/posting/editorial/form_setup:form_setup	systems/posting/editorial/form_setup/src/form_setup_image.c		{}
 3	1000000	magic-literal	//systems/posting/editorial/form_setup:form_setup	systems/posting/editorial/form_setup/src/form_setup_route.c		{}
@@ -4310,7 +4259,6 @@
 2	10	magic-literal	//systems/posting/editorial/kept_words:kept_words	systems/posting/editorial/kept_words/src/kept_words.c		{}
 4	256	magic-literal	//systems/posting/editorial/lost_words:lost_words	systems/posting/editorial/lost_words/src/lost_words.c		{}
 1	1000000	magic-literal	//systems/posting/editorial/notice_setup:notice_setup	systems/posting/editorial/notice_setup/src/notice_setup_channel.c		{}
-9	10	magic-literal	//systems/posting/editorial/notice_setup:notice_setup	systems/posting/editorial/notice_setup/src/notice_setup_glue.c		{}
 4	10	magic-literal	//systems/posting/editorial/notice_setup:notice_setup	systems/posting/editorial/notice_setup/src/notice_setup_on.c		{}
 3	1000000	magic-literal	//systems/posting/editorial/notice_setup:notice_setup	systems/posting/editorial/notice_setup/src/notice_setup_show.c		{}
 3	127	magic-literal	//systems/posting/editorial/notices:notices	systems/posting/editorial/notices/src/notice_words_place.c		{}
@@ -4333,16 +4281,16 @@
 3	1000000	magic-literal	//systems/posting/editorial/posting_ask:posting_ask	systems/posting/editorial/posting_ask/src/posting_ask_schedule.c		{}
 8	194	magic-literal	//systems/posting/editorial/posting_columns:posting_columns	systems/posting/editorial/posting_columns/src/posting_columns_amount.c		{}
 2	2	magic-literal	//systems/posting/editorial/posting_columns:posting_columns	systems/posting/editorial/posting_columns/src/posting_columns_write.c		{}
-6	15	magic-literal	//systems/posting/editorial/posting_compose:posting_compose	systems/posting/editorial/posting_compose/src/posting_compose_answer.c		{}
+1	15	magic-literal	//systems/posting/editorial/posting_compose:posting_compose	systems/posting/editorial/posting_compose/src/posting_compose_answer.c		{}
 7	8	magic-literal	//systems/posting/editorial/posting_compose:posting_compose	systems/posting/editorial/posting_compose/src/posting_compose_glue.c		{}
 1	1000000	magic-literal	//systems/posting/editorial/posting_compose:posting_compose	systems/posting/editorial/posting_compose/src/posting_compose_on.c		{}
 1	2	magic-literal	//systems/posting/editorial/posting_compose:posting_compose	systems/posting/editorial/posting_compose/src/posting_compose_picture.c		{}
 1	12	magic-literal	//systems/posting/editorial/posting_compose:posting_compose	systems/posting/editorial/posting_compose/src/posting_compose_week.c		{}
-12	255	magic-literal	//systems/posting/editorial/posting_fields:posting_fields	systems/posting/editorial/posting_fields/src/posting_fields.c		{}
+7	255	magic-literal	//systems/posting/editorial/posting_fields:posting_fields	systems/posting/editorial/posting_fields/src/posting_fields.c		{}
 1	1000000	magic-literal	//systems/posting/editorial/posting_groups:posting_groups	systems/posting/editorial/posting_groups/src/posting_groups.c		{}
 12	3266489917	magic-literal	//systems/posting/editorial/posting_left:posting_left	systems/posting/editorial/posting_left/src/posting_left.c		{}
 1	2	magic-literal	//systems/posting/editorial/posting_length:posting_length	systems/posting/editorial/posting_length/src/posting_length.c		{}
-18	3600	magic-literal	//systems/posting/editorial/posting_lines:posting_lines	systems/posting/editorial/posting_lines/src/posting_lines_buf.c		{}
+14	3600	magic-literal	//systems/posting/editorial/posting_lines:posting_lines	systems/posting/editorial/posting_lines/src/posting_lines_buf.c		{}
 3	1000000	magic-literal	//systems/posting/editorial/posting_lines:posting_lines	systems/posting/editorial/posting_lines/src/posting_lines_moved.c		{}
 1	1000000	magic-literal	//systems/posting/editorial/posting_lines:posting_lines	systems/posting/editorial/posting_lines/src/posting_lines_rows.c		{}
 1	2	magic-literal	//systems/posting/editorial/posting_order:posting_order	systems/posting/editorial/posting_order/src/posting_order.c		{}
@@ -4379,7 +4327,6 @@
 1	1000000	magic-literal	//systems/posting/editorial/posting_view:posting_view	systems/posting/editorial/posting_view/src/posting_view_show_page.c		{}
 2	1000000	magic-literal	//systems/posting/editorial/posting_view:posting_view	systems/posting/editorial/posting_view/src/posting_view_waiting.c		{}
 1	32	magic-literal	//systems/posting/editorial/posting_watch:posting_watch	systems/posting/editorial/posting_watch/src/posting_watch_alerts_more.c		{}
-11	12	magic-literal	//systems/posting/editorial/posting_watch:posting_watch	systems/posting/editorial/posting_watch/src/posting_watch_glue.c		{}
 1	255	magic-literal	//systems/posting/editorial/posting_watch:posting_watch	systems/posting/editorial/posting_watch/src/posting_watch_planned.c		{}
 6	1000000	magic-literal	//systems/posting/editorial/posting_watch:posting_watch	systems/posting/editorial/posting_watch/src/posting_watch_walk.c		{}
 9	65535	magic-literal	//systems/posting/editorial/posting_watch:posting_watch	systems/posting/editorial/posting_watch/src/posting_watch_where.c		{}
@@ -4390,7 +4337,7 @@
 1	4	magic-literal	//systems/posting/editorial/posts:posts	systems/posting/editorial/posts/src/posts_entry.c		{}
 1	4	magic-literal	//systems/posting/editorial/posts:posts	systems/posting/editorial/posts/src/posts_fold.c		{}
 1	2	magic-literal	//systems/posting/editorial/posts:posts	systems/posting/editorial/posts/src/posts_glue.c		{}
-7	255	magic-literal	//systems/posting/editorial/posts_checks:posts_checks	systems/posting/editorial/posts_checks/src/posts_checks.c		{}
+4	255	magic-literal	//systems/posting/editorial/posts_checks:posts_checks	systems/posting/editorial/posts_checks/src/posts_checks.c		{}
 3	4	magic-literal	//systems/posting/editorial/pub_follow:pub_follow	systems/posting/editorial/pub_follow/src/pub_follow_glue.c		{}
 2	3	magic-literal	//systems/posting/editorial/publications:publications	systems/posting/editorial/publications/src/publications_glue.c		{}
 1	1000000	magic-literal	//systems/posting/editorial/publications:publications	systems/posting/editorial/publications/src/publications_links.c		{}
@@ -4421,10 +4368,8 @@
 1	2	magic-literal	//systems/posting/editorial/week_watch:week_watch	systems/posting/editorial/week_watch/src/week_watch_events.c		{}
 1	2	magic-literal	//systems/posting/editorial/week_words:week_words	systems/posting/editorial/week_words/src/week_words.c		{}
 5	15	magic-literal	//systems/posting/shared/keys_look:keys_look	systems/posting/shared/keys_look/src/keys_look_words.c		{}
-3	255	magic-literal	//systems/posting/shared/posting_approval:posting_approval	systems/posting/shared/posting_approval/src/posting_approval.c		{}
 1	5	magic-literal	//systems/posting/shared/posting_approval:posting_approval	systems/posting/shared/posting_approval/src/posting_button.c		{}
-13	255	magic-literal	//systems/posting/shared/posting_approval:posting_approval	systems/posting/shared/posting_approval/src/posting_content_digest.c		{}
-100	1114111	magic-literal	//systems/posting/shared/posting_desk_json:posting_desk_json	systems/posting/shared/posting_desk_json/src/posting_desk_json.c		{}
+10	255	magic-literal	//systems/posting/shared/posting_approval:posting_approval	systems/posting/shared/posting_approval/src/posting_content_digest.c		{}
 5	6	magic-literal	//systems/posting/shared/posting_event_book:posting_event_book	systems/posting/shared/posting_event_book/src/posting_event_book_facts.c		{}
 3	1000000	magic-literal	//systems/posting/shared/posting_event_times:posting_event_times	systems/posting/shared/posting_event_times/src/posting_event_times.c		{}
 3	10	magic-literal	//systems/posting/shared/posting_media:posting_media	systems/posting/shared/posting_media/src/posting_media.c		{}
@@ -4437,7 +4382,6 @@
 5	410	magic-literal	//systems/posting/shared/posting_picture_ask:posting_picture_ask	systems/posting/shared/posting_picture_ask/src/posting_picture_ask_judge.c		{}
 7	126	magic-literal	//systems/posting/shared/posting_picture_ask:posting_picture_ask	systems/posting/shared/posting_picture_ask/src/posting_picture_ask_place.c		{}
 4	126	magic-literal	//systems/posting/shared/posting_pictures:posting_pictures	systems/posting/shared/posting_pictures/src/posting_pictures_check.c		{}
-9	255	magic-literal	//systems/posting/shared/posting_pub_derive:posting_pub_derive	systems/posting/shared/posting_pub_derive/src/posting_pub_derive_key.c		{}
 3	2	magic-literal	//systems/posting/shared/posting_route:posting_route	systems/posting/shared/posting_route/src/posting_route_applied.c		{}
 5	126	magic-literal	//systems/posting/shared/posting_route:posting_route	systems/posting/shared/posting_route/src/posting_route_ids.c		{}
 5	1000000	magic-literal	//systems/posting/shared/posting_stops:posting_stops	systems/posting/shared/posting_stops/src/posting_stops.c		{}
@@ -4488,7 +4432,7 @@
 4	10	magic-literal	//systems/venue/reservations/reservations_view:reservations_view	systems/venue/reservations/reservations_view/src/reservations_view_put.c		{}
 2	8	magic-literal	//systems/venue/reservations/resv:resv	systems/venue/reservations/resv/src/resv_find.c		{}
 6	255	magic-literal	//systems/venue/reservations/resv:resv	systems/venue/reservations/resv/src/resv_pool.c		{}
-13	255	magic-literal	//systems/venue/reservations/resv_change:resv_change	systems/venue/reservations/resv_change/src/resv_change_emit.c		{}
+9	255	magic-literal	//systems/venue/reservations/resv_change:resv_change	systems/venue/reservations/resv_change/src/resv_change_emit.c		{}
 8	240	magic-literal	//systems/venue/shared/venue_calendar:venue_calendar	systems/venue/shared/venue_calendar/src/venue_calendar_name.c		{}
 1	9	magic-literal	//systems/venue/shared/venue_calendar_content:venue_calendar_content	systems/venue/shared/venue_calendar_content/src/venue_calendar_content_fold_lists.c		{}
 1	2	magic-literal	//systems/venue/shared/venue_money:venue_money	systems/venue/shared/venue_money/src/venue_money_find.c		{}
@@ -4543,4 +4487,3 @@
 1	23	statement-count	//systems/posting/shared/posting_event_times:history_kit	systems/posting/shared/posting_event_times/tests/posting_history_kit.c	history_kit_fill	{"limit":20}
 1	23	statement-count	//systems/venue/staff/view_records:model	systems/venue/staff/view_records/tests/view_records_model.c	body	{"limit":20}
 1	25	statement-count	//systems/venue/staff/view_records:model	systems/venue/staff/view_records/tests/view_records_model.c	refusal_words	{"limit":20}
-1	0	unchecked-narrowing-cast	//lib/view/screenmerge:kit	lib/view/screenmerge/tests/merge_kit.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}

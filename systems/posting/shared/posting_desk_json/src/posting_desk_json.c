@@ -3,7 +3,31 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/units.h"
+#include "lib/fmt/eutime/eutime.h"
+#include "lib/fmt/jutf8/jutf8.h"
 #include "systems/posting/shared/posting_desk_json/posting_desk_json.h"
+
+enum {
+    PDJ_FIRST_PRINTABLE = 0x20,
+    PDJ_DELETE = 0x7F,
+    PDJ_LAST_CONTROL = 0x9F,
+    PDJ_EMBEDDING_FIRST = 0x202A,
+    PDJ_OVERRIDE_LAST = 0x202E,
+    PDJ_ISOLATE_FIRST = 0x2066,
+    PDJ_ISOLATE_LAST = 0x2069,
+    PDJ_FIRST_YEAR = 1970,
+    PDJ_LAST_YEAR = 2199,
+    PDJ_YEAR_DIGITS = 4,
+    PDJ_TWO_DIGITS = 2,
+    PDJ_MONTH_AT = PDJ_YEAR_DIGITS + 1,
+    PDJ_DAY_AT = PDJ_MONTH_AT + PDJ_TWO_DIGITS + 1,
+    PDJ_CLOCK_COLON_AT = PDJ_TWO_DIGITS,
+    PDJ_MINUTE_AT = PDJ_CLOCK_COLON_AT + 1,
+    PDJ_CLOCK_BYTES = PDJ_MINUTE_AT + PDJ_TWO_DIGITS,
+    PDJ_CENTS_PER_EURO = 100,
+    PDJ_U64_DIGITS_MAX = 20
+};
 
 static const char PDJ_DIGITS[11] = "0123456789";
 
@@ -33,81 +57,44 @@ static void pdj_put_raw(pdj_writer *writer, const char *bytes, size_t len) {
     }
 }
 
+static void pdj_put_words(pdj_writer *writer, const char *words) {
+    pdj_put_raw(writer, words, strlen(words));
+}
+
 static bool pdj_is_control(uint32_t code_point) {
     if (code_point == (uint32_t)'\n' || code_point == (uint32_t)'\t') return false;
-    return code_point < 0x20u || (code_point >= 0x7Fu && code_point <= 0x9Fu);
+    return code_point < PDJ_FIRST_PRINTABLE || (code_point >= PDJ_DELETE && code_point <= PDJ_LAST_CONTROL);
 }
 
 static bool pdj_turns_text(uint32_t code_point) {
-    return (code_point >= 0x202Au && code_point <= 0x202Eu) || (code_point >= 0x2066u && code_point <= 0x2069u);
+    return (code_point >= PDJ_EMBEDDING_FIRST && code_point <= PDJ_OVERRIDE_LAST) ||
+           (code_point >= PDJ_ISOLATE_FIRST && code_point <= PDJ_ISOLATE_LAST);
 }
 
 static bool pdj_is_typeable(uint32_t code_point) {
     return !pdj_is_control(code_point) && !pdj_turns_text(code_point);
 }
 
-static bool pdj_cont_byte(unsigned char byte) {
-    return (byte & 0xC0u) == 0x80u;
-}
-
-static uint32_t pdj_utf8_two(const unsigned char bytes[4], size_t left, uint32_t *out_cp) {
-    if (left < 2u || !pdj_cont_byte(bytes[1])) return 0u;
-    *out_cp = ((uint32_t)(bytes[0] & 0x1Fu) << 6u) | (uint32_t)(bytes[1] & 0x3Fu);
-    return 2u;
-}
-
-static uint32_t pdj_utf8_three(const unsigned char bytes[4], size_t left, uint32_t *out_cp) {
-    uint32_t value;
-    if (left < 3u || !pdj_cont_byte(bytes[1]) || !pdj_cont_byte(bytes[2])) return 0u;
-    value = ((uint32_t)(bytes[0] & 0x0Fu) << 12u) | ((uint32_t)(bytes[1] & 0x3Fu) << 6u) |
-            (uint32_t)(bytes[2] & 0x3Fu);
-    if (value < 0x0800u || (value >= 0xD800u && value <= 0xDFFFu)) return 0u;
-    *out_cp = value;
-    return 3u;
-}
-
-static uint32_t pdj_utf8_four(const unsigned char bytes[4], size_t left, uint32_t *out_cp) {
-    uint32_t value;
-    if (left < 4u || !pdj_cont_byte(bytes[1]) || !pdj_cont_byte(bytes[2]) || !pdj_cont_byte(bytes[3])) {
-        return 0u;
-    }
-    value = ((uint32_t)(bytes[0] & 0x07u) << 18u) | ((uint32_t)(bytes[1] & 0x3Fu) << 12u) |
-            ((uint32_t)(bytes[2] & 0x3Fu) << 6u) | (uint32_t)(bytes[3] & 0x3Fu);
-    if (value < 0x10000u || value > 0x10FFFFu) return 0u;
-    *out_cp = value;
-    return 4u;
-}
-
-static uint32_t pdj_utf8_step(const unsigned char bytes[4], size_t left, uint32_t *out_cp) {
-    unsigned char lead = bytes[0];
-    if (lead < 0x80u) { *out_cp = lead; return 1u; }
-    if (lead >= 0xC2u && lead <= 0xDFu) return pdj_utf8_two(bytes, left, out_cp);
-    if (lead >= 0xE0u && lead <= 0xEFu) return pdj_utf8_three(bytes, left, out_cp);
-    if (lead >= 0xF0u && lead <= 0xF4u) return pdj_utf8_four(bytes, left, out_cp);
-    return 0u;
-}
-
 static void pdj_put_escaped(pdj_writer *writer, unsigned char byte) {
-    if (byte == '"') { pdj_put_raw(writer, "\\\"", 2u); return; }
-    if (byte == '\\') { pdj_put_raw(writer, "\\\\", 2u); return; }
-    if (byte == '\n') { pdj_put_raw(writer, "\\n", 2u); return; }
-    if (byte == '\t') { pdj_put_raw(writer, "\\t", 2u); return; }
+    if (byte == '"') { pdj_put_words(writer, "\\\""); return; }
+    if (byte == '\\') { pdj_put_words(writer, "\\\\"); return; }
+    if (byte == '\n') { pdj_put_words(writer, "\\n"); return; }
+    if (byte == '\t') { pdj_put_words(writer, "\\t"); return; }
     pdj_put_byte(writer, byte);
 }
 
 static size_t pdj_advance(pdj_writer *writer, const char *ptr, size_t left) {
-    unsigned char chunk[4] = {0u, 0u, 0u, 0u};
-    size_t take = left < 4u ? left : 4u;
-    uint32_t code_point = 0u;
-    uint32_t step;
+    unsigned char chunk[UTF8_MAX_LENGTH] = {0u};
+    size_t take = left < sizeof chunk ? left : sizeof chunk;
+    size_t step;
     memcpy(chunk, ptr, take);
-    step = pdj_utf8_step(chunk, take, &code_point);
-    if (step == 0u || !pdj_is_typeable(code_point)) {
+    step = json_utf8_seq_len(chunk, take);
+    if (step == 0u || !pdj_is_typeable(json_utf8_character(chunk, step))) {
         if (writer->untypeable == 0u) writer->first_field = writer->current_field;
         if (writer->untypeable < UINT32_MAX) writer->untypeable += 1u;
         return step == 0u ? 1u : step;
     }
-    for (uint32_t index = 0u; index < step; index++) pdj_put_escaped(writer, chunk[index]);
+    for (size_t index = 0u; index < step; index++) pdj_put_escaped(writer, chunk[index]);
     return step;
 }
 
@@ -123,8 +110,8 @@ static void pdj_open_field(pdj_writer *writer, const char *name) {
     writer->current_field = name;
     if (writer->field_count > 0u) pdj_put_byte(writer, ',');
     pdj_put_byte(writer, '"');
-    pdj_put_raw(writer, name, strlen(name));
-    pdj_put_raw(writer, "\":\"", 3u);
+    pdj_put_words(writer, name);
+    pdj_put_words(writer, "\":\"");
     writer->field_count += 1u;
 }
 
@@ -135,99 +122,84 @@ static void pdj_put_field(pdj_writer *writer, const char *name, core_str_t value
     pdj_put_byte(writer, '"');
 }
 
-static void pdj_put_digits(char *dst, uint32_t value, size_t width) {
+static void pdj_put_digits(char *dst, uint64_t value, size_t width) {
     for (size_t idx = width; idx > 0u; idx--) {
-        dst[idx - 1u] = PDJ_DIGITS[value % 10u];
-        value /= 10u;
+        dst[idx - 1u] = PDJ_DIGITS[value % CORE_DECIMAL_BASE];
+        value /= CORE_DECIMAL_BASE;
     }
 }
 
-static bool pdj_is_leap_year(uint16_t year) {
-    if (year % 400u == 0u) return true;
-    if (year % 100u == 0u) return false;
-    return year % 4u == 0u;
-}
-
-static uint8_t pdj_month_length(uint16_t year, uint8_t month) {
-    static const uint8_t lengths[12] = {
-        31u, 28u, 31u, 30u, 31u, 30u, 31u, 31u, 30u, 31u, 30u, 31u
-    };
-    if (month != 2u) return lengths[month - 1u];
-    return pdj_is_leap_year(year) ? 29u : 28u;
-}
-
 static bool pdj_date_valid(const post_local_date *date) {
-    if (date->year < 1970u || date->year > 2199u) return false;
-    if (date->month < 1u || date->month > 12u) return false;
-    if (date->day < 1u || date->day > pdj_month_length(date->year, date->month)) return false;
-    return date->hour <= 23u && date->minute <= 59u;
+    int32_t day;
+    if (date->year < PDJ_FIRST_YEAR || date->year > PDJ_LAST_YEAR) return false;
+    if (!eutime_day_of_date((eutime_date){date->year, date->month, date->day}, &day)) return false;
+    return date->hour < CORE_HOURS_PER_DAY && date->minute < CORE_MINUTES_PER_HOUR;
+}
+
+static void pdj_put_clock(char *dst, const post_local_date *date) {
+    pdj_put_digits(dst, date->hour, PDJ_TWO_DIGITS);
+    dst[PDJ_CLOCK_COLON_AT] = ':';
+    pdj_put_digits(dst + PDJ_MINUTE_AT, date->minute, PDJ_TWO_DIGITS);
 }
 
 static void pdj_put_time(pdj_writer *writer, const posting_desk_json_fields *fields) {
-    char time_buf[11];
-    size_t time_len = 5u;
-    pdj_put_digits(time_buf, fields->start_local.hour, 2u);
-    time_buf[2] = ':';
-    pdj_put_digits(time_buf + 3u, fields->start_local.minute, 2u);
+    char time_buf[PDJ_CLOCK_BYTES + 1 + PDJ_CLOCK_BYTES];
+    size_t time_len = PDJ_CLOCK_BYTES;
+    pdj_put_clock(time_buf, &fields->start_local);
     if (fields->has_end_local != 0u && pdj_date_valid(&fields->end_local)) {
-        time_buf[5] = '-';
-        pdj_put_digits(time_buf + 6u, fields->end_local.hour, 2u);
-        time_buf[8] = ':';
-        pdj_put_digits(time_buf + 9u, fields->end_local.minute, 2u);
-        time_len = 11u;
+        time_buf[PDJ_CLOCK_BYTES] = '-';
+        pdj_put_clock(time_buf + PDJ_CLOCK_BYTES + 1, &fields->end_local);
+        time_len = sizeof time_buf;
     }
     pdj_put_field(writer, "event_time", (core_str_t){time_buf, time_len});
 }
 
 static void pdj_put_dates(pdj_writer *writer, const posting_desk_json_fields *fields) {
-    char date_buf[10];
+    char date_buf[PDJ_DAY_AT + PDJ_TWO_DIGITS];
     if (fields->has_start_local == 0u || !pdj_date_valid(&fields->start_local)) return;
-    pdj_put_digits(date_buf, fields->start_local.year, 4u);
-    date_buf[4] = '-';
-    pdj_put_digits(date_buf + 5u, fields->start_local.month, 2u);
-    date_buf[7] = '-';
-    pdj_put_digits(date_buf + 8u, fields->start_local.day, 2u);
-    pdj_put_field(writer, "event_date", (core_str_t){date_buf, 10u});
+    pdj_put_digits(date_buf, fields->start_local.year, PDJ_YEAR_DIGITS);
+    date_buf[PDJ_YEAR_DIGITS] = '-';
+    pdj_put_digits(date_buf + PDJ_MONTH_AT, fields->start_local.month, PDJ_TWO_DIGITS);
+    date_buf[PDJ_MONTH_AT + PDJ_TWO_DIGITS] = '-';
+    pdj_put_digits(date_buf + PDJ_DAY_AT, fields->start_local.day, PDJ_TWO_DIGITS);
+    pdj_put_field(writer, "event_date", (core_str_t){date_buf, sizeof date_buf});
     pdj_put_time(writer, fields);
 }
 
-static size_t pdj_u64_digits(uint64_t value, char out[20]) {
-    char temp[20];
+static size_t pdj_u64_digits(uint64_t value, char out[PDJ_U64_DIGITS_MAX]) {
+    char temp[PDJ_U64_DIGITS_MAX];
     size_t count = 0u;
     if (value == 0u) { out[0] = '0'; return 1u; }
     while (value > 0u && count < sizeof temp) {
-        temp[count] = PDJ_DIGITS[value % 10u];
+        temp[count] = PDJ_DIGITS[value % CORE_DECIMAL_BASE];
         count += 1u;
-        value /= 10u;
+        value /= CORE_DECIMAL_BASE;
     }
     for (size_t idx = 0u; idx < count; idx++) out[idx] = temp[count - 1u - idx];
     return count;
 }
 
 static void pdj_put_price(pdj_writer *writer, int64_t price) {
-    char digits[20];
+    char digits[PDJ_U64_DIGITS_MAX];
     uint64_t cents;
-    uint64_t rest;
-    if (price <= 0) { pdj_put_raw(writer, "free", 4u); return; }
+    if (price <= 0) { pdj_put_words(writer, "free"); return; }
     cents = (uint64_t)price;
-    rest = cents % 100u;
-    pdj_put_raw(writer, digits, pdj_u64_digits(cents / 100u, digits));
+    pdj_put_raw(writer, digits, pdj_u64_digits(cents / PDJ_CENTS_PER_EURO, digits));
     pdj_put_byte(writer, '.');
-    digits[0] = PDJ_DIGITS[rest / 10u];
-    digits[1] = PDJ_DIGITS[rest % 10u];
-    pdj_put_raw(writer, digits, 2u);
-    pdj_put_raw(writer, " EUR", 4u);
+    pdj_put_digits(digits, cents % PDJ_CENTS_PER_EURO, PDJ_TWO_DIGITS);
+    pdj_put_raw(writer, digits, PDJ_TWO_DIGITS);
+    pdj_put_words(writer, " EUR");
 }
 
 static void pdj_put_ticket_row(pdj_writer *writer, const posting_desk_json_ticket *row) {
     if (row->name.ptr != NULL && row->name.len > 0u) {
         pdj_put_text(writer, row->name);
     } else {
-        pdj_put_raw(writer, "ticket", 6u);
+        pdj_put_words(writer, "ticket");
     }
-    pdj_put_raw(writer, ": ", 2u);
+    pdj_put_words(writer, ": ");
     pdj_put_price(writer, row->price);
-    if (row->per_couple != 0u) pdj_put_raw(writer, " (per couple)", 13u);
+    if (row->per_couple != 0u) pdj_put_words(writer, " (per couple)");
 }
 
 static void pdj_put_tickets(pdj_writer *writer, const posting_desk_json_fields *fields) {
@@ -263,7 +235,7 @@ void posting_desk_json_open_tickets(posting_desk_json_writer *writer) {
 
 void posting_desk_json_put_ticket(posting_desk_json_writer *writer, uint8_t index,
                                   const posting_desk_json_ticket *row) {
-    if (index > 0u) pdj_put_raw(writer, "\\n", 2u);
+    if (index > 0u) pdj_put_words(writer, "\\n");
     pdj_put_ticket_row(writer, row);
 }
 
@@ -322,6 +294,10 @@ static void pdj_buf_append(pdj_buf *buf, const char *text, size_t len) {
     buf->used += len;
 }
 
+static void pdj_buf_append_words(pdj_buf *buf, const char *words) {
+    pdj_buf_append(buf, words, strlen(words));
+}
+
 static size_t pdj_buf_finish(pdj_buf *buf) {
     if (buf->overflow != 0u || buf->used >= buf->cap) {
         buf->data[0] = '\0';
@@ -332,11 +308,11 @@ static size_t pdj_buf_finish(pdj_buf *buf) {
 }
 
 static size_t pdj_copy_counted(const char *prefix, uint32_t count, const char *suffix, pdj_buf *buf) {
-    char digits[20];
+    char digits[PDJ_U64_DIGITS_MAX];
     size_t dlen = pdj_u64_digits(count, digits);
-    pdj_buf_append(buf, prefix, strlen(prefix));
+    pdj_buf_append_words(buf, prefix);
     pdj_buf_append(buf, digits, dlen);
-    pdj_buf_append(buf, suffix, strlen(suffix));
+    pdj_buf_append_words(buf, suffix);
     return pdj_buf_finish(buf);
 }
 
@@ -350,13 +326,13 @@ size_t posting_desk_json_format_untypeable(uint32_t count, char *buf, size_t cap
 static size_t pdj_format_note_untypeable(const posting_desk_json_result *result, pdj_buf *buf) {
     const char *field = result->first_field != NULL ? result->first_field : "unknown";
     const char *mid = result->untypeable_count == 1u ? " character, first field " : " characters, first field ";
-    char digits[20];
+    char digits[PDJ_U64_DIGITS_MAX];
     size_t dlen = pdj_u64_digits(result->untypeable_count, digits);
-    pdj_buf_append(buf, "desk cannot type post (", 23u);
+    pdj_buf_append_words(buf, "desk cannot type post (");
     pdj_buf_append(buf, digits, dlen);
-    pdj_buf_append(buf, mid, strlen(mid));
-    pdj_buf_append(buf, field, strlen(field));
-    pdj_buf_append(buf, ")", 1u);
+    pdj_buf_append_words(buf, mid);
+    pdj_buf_append_words(buf, field);
+    pdj_buf_append_words(buf, ")");
     return pdj_buf_finish(buf);
 }
 

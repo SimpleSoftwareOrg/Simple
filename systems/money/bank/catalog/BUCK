@@ -90,6 +90,7 @@ c_test(
         ":catalog",
         "//lib/view/declare:declare",
         "//tools/e2e/golden:rows_bank",
+        "//tools/e2e/golden:schema",
     ],
 )
 

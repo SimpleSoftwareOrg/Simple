@@ -1,5 +1,5 @@
-#include "lib/fmt/eutime/eutime.h"
 #include "lib/view/pageblocks/src/pageblocks_internal.h"
+#include "lib/view/words/words.h"
 
 enum { PLAN_CLASS_LAST = SCREENBLOCK_CLASSES };
 
@@ -50,7 +50,6 @@ static void plan_rights(pageblocks *look, const pageblocks_bound *bound, uint32_
 
 static void plan_block(pageblocks *look, uint32_t index) {
     uint32_t first = index * SCREENBLOCK_SOURCES;
-    pageblocks_form_block(look, index);
     const pageblocks_bound *bound = pageblocks_bound_of(look, index);
     if (bound == NULL) return;
     plan_rights(look, bound, first);
@@ -80,6 +79,13 @@ static void plan_way_home(pageblocks *look) {
     page->back = (blockpage_way){.address = first, .says = core_str_from_cstr(home.row->title)};
 }
 
+static core_str_t plan_fact(pageblocks *look, uint8_t kind, int64_t value, char place[PAGEBLOCKS_NOW_BYTES]) {
+    core_buf_t out;
+    if (!core_buf_init(&out, place, PAGEBLOCKS_NOW_BYTES)) return (core_str_t){0};
+    core_buf_put_str(&out, face_words_plain(&look->told, kind, value));
+    return core_buf_str(&out);
+}
+
 static void plan_page(pageblocks *look) {
     pageblocks_plan *plan = &look->plan;
     bool settled = look->found && look->own.anew > PAGEBLOCKS_ANEW;
@@ -92,7 +98,9 @@ static void plan_page(pageblocks *look) {
     plan->page.route = look->own.ask.address;
     plan->page.wide = look->own.ask.wide;
     look->told.base_offset_s = look->own.asks.rules->base_offset_s;
-    look->told.today = eutime_local_day(look->own.ask.now_utc, look->told.base_offset_s);
+    look->told.today = words_shown_day(look->own.ask.now_utc, look->told.base_offset_s);
+    plan->page.today = plan_fact(look, ROWS_COLUMN_DAY, look->told.today, look->today);
+    plan->page.now = plan_fact(look, ROWS_COLUMN_MOMENT, look->own.ask.now_utc, look->now);
     pageblocks_place(look, &plan->page);
 }
 
@@ -119,12 +127,26 @@ static bool plan_counts(const pageblocks_plan *plan) {
     return true;
 }
 
+static bool plan_address(pageblocks *look) {
+    const pageblocks_asks *asks = &look->own.asks;
+    if (pageaddress_read(asks->rules->addresses, asks->rules->address_count, look->own.ask.address, &look->address)) return true;
+    look->address = (pageaddress){0};
+    return false;
+}
+
+static bool plan_room(pageblocks *look) {
+    look->plan.room = &look->room_left;
+    look->plan.scratch = &look->arena;
+    return core_arena_init(&look->room_left, look->room, sizeof look->room);
+}
+
 bool pageblocks_make_plan(pageblocks *look) {
-    const pageblocks_rules *rules = look->own.asks.rules;
     pageblocks_plan *plan = &look->plan;
-    look->found = pageaddress_read(rules->addresses, rules->address_count, look->own.ask.address, &look->address);
+    if (!plan_room(look)) return false;
+    look->found = plan_address(look);
     pageblocks_found found = look->own.asks.plan(look->own.asks.context, look->found ? &look->address : NULL, &look->own.ask, plan);
-    look->found = look->found && found == PAGEBLOCKS_PAGE;
+    if (!look->found) look->address = plan->address;
+    look->found = look->address.row != NULL && found == PAGEBLOCKS_PAGE;
     if (!plan_counts(plan)) return false;
     if (!pageblocks_own_plan(look)) return false;
     plan_page(look);
