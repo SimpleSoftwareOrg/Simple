@@ -54,6 +54,7 @@ typedef struct reservations_ask_booking {
 
 static void reservations_ask_book_args(const reservations_ask_run *run, reservations_ask_booking *booking) {
     reservations_ask_values *values = &booking->values;
+    core_str_t language = {NULL, 0};
     args_known(run->reader, &reservations_ask_book_keys);
     reservations_ask_target_of(run, &booking->target);
     if (!args_failing(run->reader)) reservations_ask_event_of(run, &booking->target);
@@ -63,9 +64,9 @@ static void reservations_ask_book_args(const reservations_ask_run *run, reservat
     values->party_given = args_i64(run->reader, &reservations_ask_party_required, &values->party);
     values->arrival_given = argday_arrival(run->reader, &reservations_ask_arrival_required, &values->arrival);
     for (size_t index = 0; index < RESERVATIONS_ASK_BOOK_TEXTS; index++) {
-        (void)argtext_bytes(run->reader, &reservations_ask_texts[index], &booking->texts[index]);
+        booking->texts[index] = argtext_bytes_or(run->reader, &reservations_ask_texts[index], booking->texts[index]);
     }
-    (void)argtext_language(run->reader, &reservations_ask_language_field, &booking->language);
+    if (argtext_language(run->reader, &reservations_ask_language_field, &language) == ARGS_GIVEN) booking->language = language;
 }
 
 static bool reservations_ask_fill_book(reservations_book *request, const reservations_ask_booking *booking) {

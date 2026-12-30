@@ -39,7 +39,7 @@ static void ask_shifts_read_id(const ask_shifts_run *run, uint8_t *number) {
 static void ask_shifts_position_read(const ask_shifts_run *run, ask_shifts_position_args *args) {
     args->pay_cents = SHIFTS_NO_PAY;
     ask_shifts_read_id(run, &args->number);
-    (void)argtext_position_name(run->reader, &ask_shifts_name_field, &args->name);
+    if (argtext_position_name(run->reader, &ask_shifts_name_field, &args->name) == ARGS_FAILED) return;
     ask_shifts_pay(run, &args->pay_given, &args->pay_cents);
     if (args_failing(run->reader)) return;
     if (args->number == 0u && args->name.len == 0u) {
