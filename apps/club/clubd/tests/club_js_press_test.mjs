@@ -47,7 +47,7 @@ function makeLookBody(pagePath, surface, stamp, mark, extra = {}) {
     createSurface: {
       surfaceId: surface,
       catalogId: "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
-      components: [],
+      components: extra.components ?? [],
       dataModel: { _: { as_of: `As of ${mark}` }, answers: [] },
     },
   });
@@ -143,6 +143,8 @@ export function makeHarness(source = scriptSource, given = {}) {
       return fetchHandler(target, init);
     },
     loadEmoji: async () => { throw new Error("no such file"); },
+    loadTry: async () => { throw new Error("no such file"); },
+    loadForm: async () => { throw new Error("no such file"); },
     ...given,
     startJui: async (canvas, options) => {
       onMessage = options.onMessage;
@@ -168,7 +170,7 @@ export function makeHarness(source = scriptSource, given = {}) {
   const patched = source.replace(
     'const { startJui } = await import(`${base}js/main.js`);',
     "const { startJui } = globalThis;",
-  ).replace('await import("./emoji.js")', "await loadEmoji()");
+  ).replace('import("./emoji.js")', "loadEmoji()").replace('import("./try.js")', "loadTry()").replace('import("./form.js")', "loadForm()");
   const ctx = vm.createContext(context);
   vm.runInContext(patched, ctx);
 

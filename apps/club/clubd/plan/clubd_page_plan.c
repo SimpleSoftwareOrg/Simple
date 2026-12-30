@@ -4,12 +4,15 @@
 
 #include "apps/club/clubd/plan/clubd_page_need.h"
 #include "apps/club/clubd/plan/clubd_page_reads.h"
+#include "apps/club/clubd/plan/clubd_page_strip.h"
 #include "apps/club/face/reach/face_states.h"
 #include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
 
 enum { PLAN_NARROW_BELOW = 360 };
+
+_Static_assert(CLUBD_PAGES_MENU == (int)BLOCKPAGE_ENTRIES, "no more pages are taken into the menu than it shows");
 
 static const may_person plan_viewer = {.flags = MAY_IS_ACTIVE | MAY_IS_OWNER};
 static const char *const plan_viewer_pages[] = {"tonight", "nights", "night", "shifts", "bar", "group",
@@ -248,7 +251,12 @@ static uint32_t plan_menu_next(clubd_plan_desk *desk, const may_asking *asking, 
     return best;
 }
 
-static void plan_menu(clubd_plan_desk *desk, const may_asking *asking, blockpage_page *page) {
+static uint8_t plan_menu_mark(const clubd_plan_desk *desk, const clubd_try *tried, const pageaddress_row *row) {
+    return clubd_try_is(tried, SCREENBOOK_PAGE, core_str_from_cstr(row->name)) ? desk->now.marks.menu : 0;
+}
+
+static void plan_menu(clubd_plan_desk *desk, const clubd_plan_asked *asked, blockpage_page *page) {
+    const may_asking *asking = asked->ask->asking;
     const clubd_pages *pages = plan_table(desk);
     page->entries = desk->now.entries;
     uint32_t index = plan_menu_next(desk, asking, pages, 0);
@@ -259,7 +267,8 @@ static void plan_menu(clubd_plan_desk *desk, const may_asking *asking, blockpage
             desk->now.entries[page->entry_count] = (blockpage_entry){.address = core_str_from_cstr(row->pattern),
                                                                     .title = core_str_from_cstr(row->title),
                                                                     .icon = core_str_from_cstr(about->icon),
-                                                                    .says = row->says == NULL ? (core_str_t){0} : core_str_from_cstr(row->says)};
+                                                                    .says = row->says == NULL ? (core_str_t){0} : core_str_from_cstr(row->says),
+                                                                    .mark = plan_menu_mark(desk, &asked->facts->tried, row)};
             page->entry_count++;
         }
         index = plan_menu_next(desk, asking, pages, plan_menu_rank(desk, asking, pages, index));
@@ -315,9 +324,7 @@ static void plan_note(clubd_plan_desk *desk, blockpage_page *page, const blockpa
 }
 
 static void plan_first_notes(clubd_plan_desk *desk, const clubd_plan_facts *facts, blockpage_page *page) {
-    blockpage_note tried;
     if (facts->viewer) return;
-    if (clubd_try_note_of(&facts->tried, &desk->now.tried, &tried)) plan_note(desk, page, &tried);
     if (facts->note.len > 0) plan_note(desk, page, &(blockpage_note){.name = core_str_from_cstr("practice"), .words = facts->note});
 }
 
@@ -337,19 +344,21 @@ static core_str_t plan_person(const clubd_plan_facts *facts, const may_person *p
     return venue_people_name(clubd_page_people(facts->ports), person->person);
 }
 
-static void plan_begin(clubd_plan_desk *desk, const clubd_plan_asked *asked, const may_person *person, blockpage_page *page) {
+static void plan_begin(clubd_plan_desk *desk, const clubd_plan_asked *asked, const may_person *person, pageblocks_plan *plan) {
+    blockpage_page *page = &plan->page;
     memset(&desk->now, 0, sizeof desk->now);
     page->wide = asked->ask->wide;
     page->person = plan_person(asked->facts, person);
     plan_first_notes(desk, asked->facts, page);
-    plan_menu(desk, asked->ask->asking, page);
+    clubd_plan_strip(desk, asked, plan);
+    plan_menu(desk, asked, page);
 }
 
 static bool plan_blocks(clubd_plan_desk *desk, const clubd_plan_asked *asked, const screenfile_page *page, pageblocks_plan *plan) {
     const clubd_plan_facts *facts = asked->facts;
     const may_person *person = clubd_plan_asker(asked->ask->asking);
-    const clubd_blocks_ask blocks = {.program = &desk->screens->program.program, .facts = facts, .asking = asked->ask->asking, .page = page,
-                                     .outside = plan_links(desk, facts, person, &plan->page),
+    const clubd_blocks_ask blocks = {.program = &desk->screens->program.program, .facts = facts, .asking = asked->ask->asking,
+                                     .page = page, .marks = &desk->now.marks, .outside = plan_links(desk, facts, person, &plan->page),
                                      .choice = plan_choice_of(desk, page->address.name, &facts->tried, facts->shelf), .page_state = desk->now.page_state};
     if (!clubd_plan_blocks(&blocks, plan, &desk->now.blocks)) return false;
     if ((person->flags & MAY_IS_OWNER) == 0 || facts->viewer) return true;
@@ -368,7 +377,7 @@ pageblocks_found clubd_plan_page_in(clubd_plan_desk *desk, const clubd_plan_aske
     const screenfile_desk reading = {.program = &desk->screens->program.program, .room = plan->room, .scratch = plan->scratch};
     int32_t day = 0;
     if (person == NULL) return PAGEBLOCKS_NO_PAGE;
-    plan_begin(desk, asked, person, &plan->page);
+    plan_begin(desk, asked, person, plan);
     if (address == NULL || clubd_plan_page_off(desk, address->row->name) || !plan_opens(ask->asking, address->row->name)) return PAGEBLOCKS_NO_PAGE;
     const clubd_choice choice = plan_choice_of(desk, address->row->name, &asked->facts->tried, asked->facts->shelf);
     const screenfile_page *page = clubd_plan_document(&reading, &choice, core_str_from_cstr(address->row->name), &desk->now.page_state);

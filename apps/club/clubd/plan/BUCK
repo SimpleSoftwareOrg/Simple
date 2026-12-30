@@ -2,8 +2,8 @@ load("@gate//rules:c.bzl", "c_library")
 
 c_library(
     name = "plan",
-    srcs = ["clubd_page_blocks_plan.c", "clubd_page_need.c", "clubd_page_plan.c", "clubd_page_plan_held.c", "clubd_page_plan_posts.c", "clubd_page_reads.c", "clubd_page_store.c", "clubd_page_try.c", "clubd_page_ways.c"],
-    headers = ["clubd_page_blocks_plan.h", "clubd_page_need.h", "clubd_page_plan.h", "clubd_page_plan_desk.h", "clubd_page_reads.h", "clubd_page_store.h", "clubd_page_try.h", "clubd_page_ways.h"],
+    srcs = ["clubd_page_blocks_plan.c", "clubd_page_need.c", "clubd_page_plan.c", "clubd_page_plan_held.c", "clubd_page_plan_posts.c", "clubd_page_reads.c", "clubd_page_store.c", "clubd_page_strip.c", "clubd_page_try.c", "clubd_page_ways.c"],
+    headers = ["clubd_page_blocks_plan.h", "clubd_page_need.h", "clubd_page_plan.h", "clubd_page_plan_desk.h", "clubd_page_reads.h", "clubd_page_store.h", "clubd_page_strip.h", "clubd_page_try.h", "clubd_page_ways.h"],
     deps = [
         "//apps/club/app:app",
         "//apps/club/face/reach:reach",
@@ -12,7 +12,10 @@ c_library(
         "//lib/fmt/eutime:eutime",
         "//systems/money/money/view_month:view_month",
         "//lib/view/words:words",
+        "//lib/view/blockpage/words:words",
+        "//lib/view/screendiff:screendiff",
         "//systems/front/system:needs",
+        "//lib/view/screendiff/book:screendiff_book",
         "//systems/venue/shared/venue_calendar:venue_calendar",
     ],
     exported_deps = [

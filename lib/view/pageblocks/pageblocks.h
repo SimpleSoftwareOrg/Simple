@@ -80,7 +80,7 @@ typedef struct pageblocks_block {
     pageblocks_value values[PAGEBLOCKS_SETTINGS];
     uint32_t value_count;
     bool folded;
-    bool fresh;
+    uint8_t mark;
     bool self_titled;
     uint8_t quiet;
     bool counts;
@@ -96,6 +96,7 @@ typedef struct pageblocks_plan {
     pageblocks_block blocks[BLOCKPAGE_BLOCKS];
     pageblocks_value values[SCREENDOC_PARAMETERS_MAX];
     core_str_t thing;
+    core_str_t over;
     pageaddress address;
     core_arena_t *room;
     core_arena_t *scratch;

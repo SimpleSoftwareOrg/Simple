@@ -104,7 +104,7 @@ static void put_step(const screens_ask_run *run, const screenbook_step *step) {
     screens_ask_say(run, " | before ");
     screens_ask_number(run, step->before);
     screens_ask_say(run, " | ");
-    screens_ask_put(run, (core_str_t){.ptr = step->reason, .len = step->reason_bytes});
+    screens_ask_one_line(run, (core_str_t){.ptr = step->reason, .len = step->reason_bytes}, SCREENBOOK_REASON_BYTES);
 }
 
 void screens_ask_history(screens_ask_run *run) {

@@ -43,7 +43,8 @@ static void require_line(const icash_lines_line *line) {
 static void require_head(const icash_lines_receipt *receipt, uint8_t held) {
     icash_lines_fuzz_require(receipt->operation != 0 && receipt->status >= 1 && receipt->status <= 5);
     icash_lines_fuzz_require(receipt->kind >= 1 && receipt->kind <= 3 && within(receipt->total_cents, 1000000000));
-    icash_lines_fuzz_require(receipt->more == (receipt->count > 64) && held == (receipt->count > 64 ? 64 : receipt->count));
+    icash_lines_fuzz_require(receipt->more == (receipt->count > ICASH_LINES_MAX));
+    icash_lines_fuzz_require(held == (receipt->count > ICASH_LINES_MAX ? ICASH_LINES_MAX : receipt->count));
     icash_lines_fuzz_require(receipt->total_known || receipt->total_cents == 0);
 }
 
@@ -56,7 +57,7 @@ static void require_shape(icash_lines_rc result, const icash_lines_receipt *rece
         return;
     }
     require_head(receipt, held);
-    for (uint8_t index = 0; index < 64; index++) {
+    for (uint8_t index = 0; index < ICASH_LINES_MAX; index++) {
         if (index < held) require_line(&receipt->lines[index]);
         else icash_lines_fuzz_require(memcmp(&receipt->lines[index], &unused, sizeof unused) == 0);
     }

@@ -69,14 +69,14 @@ static void add_up(const model_state *state, const money_answered_cash_books *an
 }
 
 static size_t put_count(size_t used, uint64_t count, const char *one, const char *many) {
-    used = model_put_str(expected, model_put_u64(expected, used, count), " ");
-    return model_put_str(expected, used, count == 1u ? one : many);
+    used = cash_put_str(expected, cash_put_u64(expected, used, count), " ");
+    return cash_put_str(expected, used, count == 1u ? one : many);
 }
 
 static size_t put_head_balance(size_t used, const char *label, int64_t day, int64_t cents) {
-    used = model_put_str(expected, used, label);
+    used = cash_put_str(expected, used, label);
     used = view_cash_books_model_date(expected, used, day);
-    used = model_put_str(expected, used, ": ");
+    used = cash_put_str(expected, used, ": ");
     return model_cents(expected, used, cents);
 }
 
@@ -84,38 +84,38 @@ static size_t put_head(size_t used, const money_answered_cash_books *answered, c
     int64_t nights = (int64_t)answered->last_night - answered->first_night + 1;
     int64_t opening = model_balance_after(state->ledger, (int64_t)answered->first_night - 1);
     int64_t closing = model_balance_after(state->ledger, answered->last_night);
-    used = model_put_str(expected, used, "Cash ledger from ");
+    used = cash_put_str(expected, used, "Cash ledger from ");
     used = view_cash_books_model_date(expected, used, answered->first_night);
-    used = model_put_str(expected, used, " to ");
+    used = cash_put_str(expected, used, " to ");
     used = view_cash_books_model_date(expected, used, answered->last_night);
-    used = put_count(model_put_str(expected, used, " ("), (uint64_t)nights, "night", "nights");
+    used = put_count(cash_put_str(expected, used, " ("), (uint64_t)nights, "night", "nights");
     used = put_head_balance(used, "). Amounts in EUR.\nBook balance before ", answered->first_night, opening);
     used = put_head_balance(used, "; after ", answered->last_night, closing);
-    used = model_put_str(expected, used, closing - opening < 0 ? "; change " : "; change +");
+    used = cash_put_str(expected, used, closing - opening < 0 ? "; change " : "; change +");
     used = model_cents(expected, used, closing - opening);
-    return model_put_str(expected, used, ".\n");
+    return cash_put_str(expected, used, ".\n");
 }
 
 static size_t put_flows(size_t used) {
-    used = model_put_str(expected, used, "In ");
+    used = cash_put_str(expected, used, "In ");
     used = model_cents(expected, used, total.in_cents);
-    used = put_count(model_put_str(expected, used, " in "), total.in_entries, "entry", "entries");
-    used = model_put_str(expected, used, "; out ");
+    used = put_count(cash_put_str(expected, used, " in "), total.in_entries, "entry", "entries");
+    used = cash_put_str(expected, used, "; out ");
     used = model_cents(expected, used, total.out_cents);
-    used = put_count(model_put_str(expected, used, " in "), total.out_entries, "entry", "entries");
-    if (total.voided > 0) used = put_count(model_put_str(expected, used, "; "), total.voided, "voided entry", "voided entries");
-    if (total.voided > 0) used = model_put_str(expected, used, " not counted");
-    return model_put_str(expected, used, ".\n");
+    used = put_count(cash_put_str(expected, used, " in "), total.out_entries, "entry", "entries");
+    if (total.voided > 0) used = put_count(cash_put_str(expected, used, "; "), total.voided, "voided entry", "voided entries");
+    if (total.voided > 0) used = cash_put_str(expected, used, " not counted");
+    return cash_put_str(expected, used, ".\n");
 }
 
 static size_t put_cell(size_t used, unsigned direction, unsigned kind, unsigned category) {
     if (total.entries[direction][kind][category] == 0) return used;
-    used = model_put_str(expected, used, direction == 1 ? "in " : "out ");
-    used = model_put_str(expected, model_put_str(expected, used, kinds[kind]), "/");
-    used = model_put_str(expected, model_put_str(expected, used, categories[category]), " ");
+    used = cash_put_str(expected, used, direction == 1 ? "in " : "out ");
+    used = cash_put_str(expected, cash_put_str(expected, used, kinds[kind]), "/");
+    used = cash_put_str(expected, cash_put_str(expected, used, categories[category]), " ");
     used = model_cents(expected, used, total.cents[direction][kind][category]);
-    used = put_count(model_put_str(expected, used, " ("), total.entries[direction][kind][category], "entry", "entries");
-    return model_put_str(expected, used, ")\n");
+    used = put_count(cash_put_str(expected, used, " ("), total.entries[direction][kind][category], "entry", "entries");
+    return cash_put_str(expected, used, ")\n");
 }
 
 static size_t put_cells(size_t used) {
@@ -156,16 +156,16 @@ static count_tally tally_counts(const model_state *state, const money_answered_c
 
 static size_t put_counts(const model_state *state, const money_answered_cash_books *answered, size_t used) {
     count_tally tally = tally_counts(state, answered);
-    if (tally.matched == 0) return model_put_str(expected, used, "Counts: none.\n");
-    used = model_put_u64(expected, model_put_str(expected, used, "Counts: "), tally.matched);
-    used = model_put_u64(expected, model_put_str(expected, used, ": exact "), tally.bands[0]);
-    used = model_put_u64(expected, model_put_str(expected, used, ", till change "), tally.bands[1]);
-    used = model_put_u64(expected, model_put_str(expected, used, ", recheck "), tally.bands[2]);
-    used = model_put_u64(expected, model_put_str(expected, used, ", real gap "), tally.bands[3]);
-    used = model_put_str(expected, used, tally.sum < 0 ? "; differences sum " : "; differences sum +");
+    if (tally.matched == 0) return cash_put_str(expected, used, "Counts: none.\n");
+    used = cash_put_u64(expected, cash_put_str(expected, used, "Counts: "), tally.matched);
+    used = cash_put_u64(expected, cash_put_str(expected, used, ": exact "), tally.bands[0]);
+    used = cash_put_u64(expected, cash_put_str(expected, used, ", till change "), tally.bands[1]);
+    used = cash_put_u64(expected, cash_put_str(expected, used, ", recheck "), tally.bands[2]);
+    used = cash_put_u64(expected, cash_put_str(expected, used, ", real gap "), tally.bands[3]);
+    used = cash_put_str(expected, used, tally.sum < 0 ? "; differences sum " : "; differences sum +");
     used = model_cents(expected, used, tally.sum);
-    used = put_count(model_put_str(expected, used, "; "), tally.booked, "booked as a correction", "booked as corrections");
-    return model_put_str(expected, used, ".\n");
+    used = put_count(cash_put_str(expected, used, "; "), tally.booked, "booked as a correction", "booked as corrections");
+    return cash_put_str(expected, used, ".\n");
 }
 
 static const money_sales_shared_night *night_record(const money_sales_shared_sales *sales, int64_t night) {
@@ -218,17 +218,17 @@ static night_view view_of(const model_state *state, int64_t night) {
 static size_t put_night(size_t used, int64_t night, const night_view *figures) {
     int64_t difference = figures->booked_cents - figures->pos_cents;
     used = view_cash_books_model_date(expected, used, night);
-    used = model_put_str(expected, model_put_str(expected, used, " "), weekdays[((night % 7) + 7) % 7]);
+    used = cash_put_str(expected, cash_put_str(expected, used, " "), weekdays[((night % 7) + 7) % 7]);
     if (figures->imported) {
-        used = model_put_str(expected, used, " | POS cash not known (imported night totals) | booked ");
-        return model_put_str(expected, model_cents(expected, used, figures->booked_cents), "\n");
+        used = cash_put_str(expected, used, " | POS cash not known (imported night totals) | booked ");
+        return cash_put_str(expected, model_cents(expected, used, figures->booked_cents), "\n");
     }
-    used = model_cents(expected, model_put_str(expected, used, " | POS cash "), figures->pos_cents);
-    if (!figures->final) used = model_put_str(expected, used, ", not final");
-    if (!figures->booked) return model_put_str(expected, used, " | booked none | not booked\n");
-    used = model_cents(expected, model_put_str(expected, used, " | booked "), figures->booked_cents);
-    used = model_put_str(expected, used, difference < 0 ? " | difference " : " | difference +");
-    return model_put_str(expected, model_cents(expected, used, difference), "\n");
+    used = model_cents(expected, cash_put_str(expected, used, " | POS cash "), figures->pos_cents);
+    if (!figures->final) used = cash_put_str(expected, used, ", not final");
+    if (!figures->booked) return cash_put_str(expected, used, " | booked none | not booked\n");
+    used = model_cents(expected, cash_put_str(expected, used, " | booked "), figures->booked_cents);
+    used = cash_put_str(expected, used, difference < 0 ? " | difference " : " | difference +");
+    return cash_put_str(expected, model_cents(expected, used, difference), "\n");
 }
 
 typedef struct till_totals {
@@ -242,19 +242,19 @@ typedef struct till_totals {
 
 static size_t put_closing(size_t used, const till_totals *sums) {
     int64_t difference = sums->booked_cents - sums->pos_cents;
-    used = model_cents(expected, model_put_str(expected, used, "POS cash "), sums->pos_cents);
-    used = put_count(model_put_str(expected, used, " on "), sums->pos_nights, "night", "nights");
-    used = model_put_str(expected, used, sums->pos_nights == 1u ? "; till cash booked on that night " : "; till cash booked on those nights ");
+    used = model_cents(expected, cash_put_str(expected, used, "POS cash "), sums->pos_cents);
+    used = put_count(cash_put_str(expected, used, " on "), sums->pos_nights, "night", "nights");
+    used = cash_put_str(expected, used, sums->pos_nights == 1u ? "; till cash booked on that night " : "; till cash booked on those nights ");
     used = model_cents(expected, used, sums->booked_cents);
-    used = model_put_str(expected, used, difference < 0 ? "; difference " : "; difference +");
+    used = cash_put_str(expected, used, difference < 0 ? "; difference " : "; difference +");
     used = model_cents(expected, used, difference);
-    used = put_count(model_put_str(expected, used, "; "), sums->not_booked, "night", "nights");
-    used = model_put_str(expected, used, " not booked");
+    used = put_count(cash_put_str(expected, used, "; "), sums->not_booked, "night", "nights");
+    used = cash_put_str(expected, used, " not booked");
     if (sums->listed != sums->pos_nights) {
-        used = put_count(model_put_str(expected, used, "; "), sums->listed - sums->pos_nights, "night", "nights");
-        used = model_put_str(expected, used, " of imported night totals left out");
+        used = put_count(cash_put_str(expected, used, "; "), sums->listed - sums->pos_nights, "night", "nights");
+        used = cash_put_str(expected, used, " of imported night totals left out");
     }
-    return model_put_str(expected, used, ".\n");
+    return cash_put_str(expected, used, ".\n");
 }
 
 static till_totals gather_till(const model_state *state, const money_answered_cash_books *answered) {
@@ -302,7 +302,7 @@ static size_t put_till(const model_state *state, const money_answered_cash_books
     till_page page = {used, 0};
     size_t closing;
     if (sums.listed == 0) return used;
-    used = model_put_str(expected, used, "Till cash against the POS receipts (cash paid on the night's receipts, refunds subtracted, tips "
+    used = cash_put_str(expected, used, "Till cash against the POS receipts (cash paid on the night's receipts, refunds subtracted, tips "
                                          "recorded at the POS included):\n");
     closing = put_closing(used, &sums) - used;
     if (answered->offset < sums.listed) page = put_nights(state, answered, used, BUDGET - RESERVE - closing);
@@ -310,7 +310,7 @@ static size_t put_till(const model_state *state, const money_answered_cash_books
     if ((uint64_t)answered->offset + page.shown < sums.listed) {
         uint64_t next = (uint64_t)answered->offset + page.shown;
         page.used = put_count(page.used, sums.listed - next, "more night", "more nights");
-        page.used = model_put_str(expected, model_put_u64(expected, model_put_str(expected, page.used, " not shown; call again with offset "), next),
+        page.used = cash_put_str(expected, cash_put_u64(expected, cash_put_str(expected, page.used, " not shown; call again with offset "), next),
                                   " to see them.\n");
     }
     return put_closing(page.used, &sums);
@@ -323,9 +323,9 @@ void model_check_summary(const model_state *state, const money_answered_cash_boo
     used = put_flows(used);
     used = put_cells(used);
     if (total.till_entries > 0) {
-        used = model_cents(expected, model_put_str(expected, used, "Till cash booked: "), total.till_cents);
-        used = put_count(model_put_str(expected, used, " in "), total.till_entries, "entry", "entries");
-        used = model_put_str(expected, used, ".\n");
+        used = model_cents(expected, cash_put_str(expected, used, "Till cash booked: "), total.till_cents);
+        used = put_count(cash_put_str(expected, used, " in "), total.till_entries, "entry", "entries");
+        used = cash_put_str(expected, used, ".\n");
     }
     used = put_counts(state, answered, used);
     used = put_till(state, answered, used);

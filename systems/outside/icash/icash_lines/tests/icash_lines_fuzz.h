@@ -7,7 +7,7 @@
 
 #include "systems/outside/icash/icash_lines/icash_lines.h"
 
-enum { FUZZ_LINES_MOST = 70, FUZZ_BODY_ROOM = 65536 };
+enum { FUZZ_LINES_MOST = 134, FUZZ_BODY_ROOM = 65536 };
 
 typedef struct fuzz_source {
     const uint8_t *data;
