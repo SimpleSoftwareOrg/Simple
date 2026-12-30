@@ -26,6 +26,11 @@ static ports_kfs_err_t remove_when_it_may(void *context, core_str_t name) {
     return removes ? files.ops->remove(files.ctx, name) : PORTS_KFS_E_IO;
 }
 
+static uint8_t make(const void *context, const exports_ask *ask, exports_text *text) {
+    const exports_source source = desk_source();
+    return context == NULL ? source.make(source.context, ask, text) : EXPORT_NO_CASE;
+}
+
 static void prepare(void) {
     root_fx_reset();
     desk_reset();
@@ -43,7 +48,7 @@ static void prepare(void) {
     rows[fx_config.binding_count++] = (root_binding){.system = DESK, .kind = KIND_WRITE, .driver = ROOT_DRIVER_EXPORTS};
     rows[fx_config.binding_count++] = (root_binding){.system = DESK, .kind = KIND_DROP, .driver = ROOT_DRIVER_EXPORTS};
     fx_config.bindings = rows;
-    fx_config.exports = desk_source();
+    fx_config.exports = (exports_source){.make = make};
 }
 
 static bool asked(desk_ask ask) {
