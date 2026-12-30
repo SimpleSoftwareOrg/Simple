@@ -46,7 +46,7 @@ static void t_a_flush_is_due_after_ten_seconds_or_at_half_full(ctest_t *test) {
 }
 
 static void t_a_full_buffer_and_a_full_disk_only_lose_rows(ctest_t *test) {
-    const simfs_fault_t full = {.kind = SIMFS_FAULT_NO_SPACE, .arg = REQTIME_KIT_BYTES};
+    const simfs_fault_t full = {.kind = SIMFS_FAULT_NO_SPACE, .arg = 0};
     const simfs_fault_t none = {.kind = SIMFS_FAULT_NONE};
     CHECK(test, reqtime_kit_start(TIMEROW_CALL));
     for (uint32_t row = 0; row < REQTIME_ROWS + 3; row++) reqtime_kit_row();

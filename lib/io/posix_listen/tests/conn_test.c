@@ -388,7 +388,51 @@ static void t_wait_passes_the_timeout_through_and_changes_nothing(ctest_t *t) {
     CHECK_EQ_U64(t, posix_listen_kit_count(K_CLOSE) + posix_listen_kit_count(K_ACCEPT) + posix_listen_kit_count(K_RECV) + posix_listen_kit_count(K_SEND), 0);
 }
 
+static void t_a_seam_goes_between_only_while_nothing_is_open(ctest_t *t) {
+    static int other;
+    const plis_seam between = {.sys = &posix_listen_k_sys, .sys_ctx = &other};
+    plis_seam was = {.sys = NULL};
+    plis_t p;
+    posix_listen_kit_reset();
+    CHECK(t, plis_init(&p, &posix_listen_k_sys, &k_token));
+    CHECK(t, plis_through(&p, &between, &was));
+    CHECK(t, was.sys == &posix_listen_k_sys && was.sys_ctx == &k_token);
+    CHECK(t, plis_through(&p, &was, &was) && was.sys_ctx == &other);
+    start_listening(t, &p);
+    CHECK(t, !plis_through(&p, &between, &was));
+    CHECK(t, p.sys_ctx == &k_token);
+}
+
+static void t_a_seam_that_is_not_whole_is_refused(ctest_t *t) {
+    static const plis_sys_t EMPTY;
+    const plis_seam hollow = {.sys = &EMPTY};
+    const plis_seam none = {.sys = NULL};
+    plis_seam was = {.sys = NULL};
+    plis_t p;
+    posix_listen_kit_reset();
+    CHECK(t, plis_init(&p, &posix_listen_k_sys, &k_token));
+    CHECK(t, !plis_through(&p, &hollow, &was));
+    CHECK(t, !plis_through(&p, &none, &was));
+    CHECK(t, !plis_through(&p, NULL, &was));
+    CHECK(t, !plis_through(NULL, &hollow, &was));
+    CHECK(t, p.sys == &posix_listen_k_sys && was.sys == NULL);
+}
+
+static void t_the_descriptor_of_an_open_connection_is_told(ctest_t *t) {
+    plis_t p;
+    posix_listen_kit_reset();
+    start_with(t, &p, 2);
+    CHECK_EQ_I64(t, plis_descriptor(&p, 0), 20);
+    CHECK_EQ_I64(t, plis_descriptor(&p, 1), 21);
+    CHECK_EQ_I64(t, plis_descriptor(&p, 2), -1);
+    CHECK_EQ_I64(t, plis_descriptor(&p, UINT32_MAX), -1);
+    CHECK_EQ_I64(t, plis_descriptor(NULL, 0), -1);
+}
+
 CTEST_SUITE("posix_listen_conn",
+    {"a_seam_goes_between_only_while_nothing_is_open", t_a_seam_goes_between_only_while_nothing_is_open},
+    {"a_seam_that_is_not_whole_is_refused", t_a_seam_that_is_not_whole_is_refused},
+    {"the_descriptor_of_an_open_connection_is_told", t_the_descriptor_of_an_open_connection_is_told},
     {"accept_fills_the_lowest_free_slot", t_accept_fills_the_lowest_free_slot},
     {"accept_again_cases", t_accept_again_cases},
     {"accept_failure_is_net", t_accept_failure_is_net},

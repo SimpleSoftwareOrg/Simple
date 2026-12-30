@@ -59,9 +59,9 @@ static void t_a_long_name_is_cut_and_an_old_one_leaves_nothing(ctest_t *test) {
 }
 
 static void t_a_sealed_row_of_no_known_kind_is_no_row(ctest_t *test) {
-    unsigned char bytes[TIMEROW_BYTES];
+    static unsigned char bytes[TIMEROW_BYTES];
+    static timerow found;
     timerow row = made_row();
-    timerow found;
     row.kind = TIMEROW_KINDS;
     timerow_seal(&row);
     memcpy(bytes, &row, sizeof bytes);
