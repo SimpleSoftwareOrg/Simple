@@ -136,17 +136,22 @@ static void strip_of_page(strip_work *work) {
     if (own && !open && clubd_plan_sees(work->asked->ask->asking, &page->need)) strip_way(work, &page->address);
 }
 
-static const char *strip_here(const strip_work *work) {
+static const char *strip_lonely(const strip_work *work) {
+    return work->tried->given ? "No page shows this block yet. In this try it stands at the end of every page." : "No page shows this block yet.";
+}
+
+static const char *strip_elsewhere(const strip_work *work) {
     bool leads = work->strip->way_count > 0;
-    if (work->here) return "";
-    if (work->found != NULL && work->found->count == 0) return "This try is the same as what everybody has now.";
-    if (work->tried->kind == SCREENBOOK_BLOCK && !work->listed) {
-        return work->tried->given ? "No page shows this block yet. In this try it stands at the end of every page." : "No page shows this block yet.";
-    }
     if (work->found != NULL && work->found->menu != SCREENDIFF_SAME) {
         return leads ? "On this page only the menu differs. More differs on:" : "On this page only the menu differs.";
     }
     return leads ? "Nothing differs on this page. It differs on:" : "Nothing differs on this page.";
+}
+
+static const char *strip_here(const strip_work *work) {
+    if (work->here) return "";
+    if (work->found != NULL && work->found->count == 0) return "This try is the same as what everybody has now.";
+    return work->tried->kind == SCREENBOOK_BLOCK && !work->listed ? strip_lonely(work) : strip_elsewhere(work);
 }
 
 __attribute__((noinline)) static void strip_ways_end(strip_work *work) {
@@ -161,23 +166,26 @@ __attribute__((noinline)) static void strip_ways_end(strip_work *work) {
     work->strip->ways[BLOCKPAGE_STRIP_WAYS - 1] = (blockpage_strip_way){.title = strip_keep(work, core_buf_str(&out))};
 }
 
-__attribute__((noinline)) static void strip_lines(const strip_work *work) {
+__attribute__((noinline)) static core_str_t strip_rest(const strip_work *work, uint32_t shown) {
+    char bytes[STRIP_WORDS_BYTES];
+    core_buf_t more;
+    if (work->found == NULL) return core_str_from_cstr("What changes could not be worked out.");
+    if (shown == 0) return core_str_from_cstr("Nothing differs.");
+    CORE_BUF_START(&more, bytes);
+    screendiff_more(work->found, shown, &more);
+    return core_buf_len(&more) == 0 ? (core_str_t){0} : strip_keep(work, core_buf_str(&more));
+}
+
+static void strip_lines(const strip_work *work) {
     blockpage_strip *strip = work->strip;
     core_str_t *lines = core_arena_alloc(work->plan->room, STRIP_LINES * sizeof *lines, _Alignof(core_str_t));
     uint32_t shown = work->found == NULL ? 0 : screendiff_shown(work->found);
-    char bytes[STRIP_WORDS_BYTES];
-    core_buf_t more;
     if (lines == NULL) return;
-    CORE_BUF_START(&more, bytes);
     for (uint32_t index = 0; index < shown; index++) lines[index] = strip_keep(work, screendiff_words(work->found, index));
-    if (work->found != NULL) screendiff_more(work->found, shown, &more);
-    if (shown == 0) core_buf_put_str(&more, core_str_from_cstr(work->found == NULL ? "What changes could not be worked out." : "Nothing differs."));
+    lines[shown] = strip_rest(work, shown);
     strip->lines = lines;
-    strip->line_count = shown;
+    strip->line_count = lines[shown].len > 0 ? shown + 1 : shown;
     strip->changes = work->found == NULL ? 0 : work->found->count;
-    if (core_buf_len(&more) == 0) return;
-    lines[shown] = strip_keep(work, core_buf_str(&more));
-    strip->line_count++;
 }
 
 static void strip_marks(const strip_work *work) {
@@ -185,8 +193,10 @@ static void strip_marks(const strip_work *work) {
     bool block = work->tried->kind == SCREENBOOK_BLOCK;
     marks->ends = work->tried->given && block && !work->listed;
     if (!work->tried->given || work->found == NULL || work->found->count == 0) return;
-    if (block) marks->block = work->stands.len == 0 || !work->listed ? BLOCKPAGE_NEW : BLOCKPAGE_CHANGED;
-    if (block) return;
+    if (block) {
+        marks->block = work->stands.len == 0 || !work->listed ? BLOCKPAGE_NEW : BLOCKPAGE_CHANGED;
+        return;
+    }
     marks->menu = work->found->menu;
     for (uint32_t index = 0; index < SCREENDIFF_ENTRIES; index++) marks->entries[index] = work->found->entries[index];
 }
@@ -223,6 +233,18 @@ __attribute__((noinline)) static void strip_fill(strip_work *work) {
                                                                      : "Somebody has changed this block since. Ask Claude to make the try again.");
 }
 
+static void strip_all(strip_work *work) {
+    *work->strip = (blockpage_strip){0};
+    work->found = strip_found(work);
+    strip_fill(work);
+    strip_lines(work);
+    if (work->tried->kind == SCREENBOOK_BLOCK) strip_of_block(work);
+    else strip_of_page(work);
+    strip_ways_end(work);
+    work->strip->says = core_str_from_cstr(strip_here(work));
+    strip_marks(work);
+}
+
 void clubd_plan_strip(clubd_plan_desk *desk, const clubd_plan_asked *asked, pageblocks_plan *plan) {
     const clubd_try *tried = &asked->facts->tried;
     strip_work work = {.desk = desk, .asked = asked, .tried = tried, .plan = plan};
@@ -232,14 +254,6 @@ void clubd_plan_strip(clubd_plan_desk *desk, const clubd_plan_asked *asked, page
     size_t mark = core_arena_mark(plan->scratch);
     work.strip = core_arena_alloc(plan->room, sizeof *work.strip, _Alignof(blockpage_strip));
     if (work.strip == NULL) return;
-    *work.strip = (blockpage_strip){0};
-    work.found = strip_found(&work);
-    strip_fill(&work);
-    strip_lines(&work);
-    if (tried->kind == SCREENBOOK_BLOCK) strip_of_block(&work);
-    else strip_of_page(&work);
-    strip_ways_end(&work);
-    work.strip->says = core_str_from_cstr(strip_here(&work));
-    strip_marks(&work);
+    strip_all(&work);
     if (core_arena_reset_to(plan->scratch, mark)) plan->page.strip = work.strip;
 }

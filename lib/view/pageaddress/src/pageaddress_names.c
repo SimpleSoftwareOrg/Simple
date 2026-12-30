@@ -22,11 +22,11 @@ static bool is_after(core_str_t text) {
     return pageaddress_is_name(key) && pageaddress_row_id_fits(row);
 }
 
-static bool is_try(core_str_t text) {
+static core_str_t number_of_try(core_str_t text) {
     core_str_t number = text;
-    core_str_t before = {NULL, 0};
-    if (core_str_split_once(text, core_str_from_cstr("."), &number, &before) && !core_str_eq(before, core_str_from_cstr("before"))) return false;
-    return pageaddress_kind_accepts(PAGEADDRESS_KIND_NUMBER, number);
+    core_str_t side = {NULL, 0};
+    bool sided = core_str_split_once(text, core_str_from_cstr("."), &number, &side);
+    return sided && core_str_eq(side, core_str_from_cstr("before")) ? number : text;
 }
 
 static bool is_span(core_str_t text) {
@@ -48,7 +48,7 @@ static const name_row names[] = {
     [PAGEADDRESS_AFTER] = {"after", is_after, PAGEADDRESS_KIND_COUNT},
     [PAGEADDRESS_FROM] = {"from", is_from_shape, PAGEADDRESS_KIND_COUNT},
     [PAGEADDRESS_PICK] = {"pick", NULL, PAGEADDRESS_KIND_NAME},
-    [PAGEADDRESS_TRY] = {"try", is_try, PAGEADDRESS_KIND_COUNT},
+    [PAGEADDRESS_TRY] = {"try", NULL, PAGEADDRESS_KIND_NUMBER},
     [PAGEADDRESS_PART] = {"part", NULL, PAGEADDRESS_KIND_NUMBER},
     [PAGEADDRESS_ON] = {"on", pageaddress_row_id_fits, PAGEADDRESS_KIND_COUNT},
     [PAGEADDRESS_NIGHT] = {"night", NULL, PAGEADDRESS_KIND_NIGHT},
@@ -58,7 +58,7 @@ static const name_row names[] = {
 
 bool pageaddress_name_accepts(uint8_t name, core_str_t value) {
     if (name < PAGEADDRESS_AFTER || name > PAGEADDRESS_SPAN) return false;
-    if (names[name].accepts == NULL) return pageaddress_kind_accepts(names[name].kind, value);
+    if (names[name].accepts == NULL) return pageaddress_kind_accepts(names[name].kind, name == PAGEADDRESS_TRY ? number_of_try(value) : value);
     return names[name].accepts(value);
 }
 

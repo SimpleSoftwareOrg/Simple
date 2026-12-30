@@ -101,7 +101,8 @@ static void t_an_open_page_of_an_owner_learns_of_every_try(ctest_t *test) {
     CHECK(test, page_screens_start() && strip_mark("page01", owner[0]) && strip_mark("page02", other[0]));
     CHECK(test, strip_tried(strip_shifts) && strip_mark("page01", owner[1]));
     CHECK(test, page_screens_call("\"action\":\"drop\",\"number\":1") && strip_mark("page01", owner[2]) && strip_mark("page02", other[1]));
-    CHECK(test, strcmp(owner[0], owner[1]) != 0 && strcmp(owner[1], owner[2]) != 0);
+    CHECK(test, strcmp(owner[0], owner[1]) != 0);
+    CHECK(test, strcmp(owner[1], owner[2]) != 0);
     CHECK_EQ_STR(test, other[0], other[1]);
 }
 

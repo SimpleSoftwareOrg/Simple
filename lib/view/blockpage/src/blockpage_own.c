@@ -183,8 +183,23 @@ static core_str_t own_facts(blockpage_work *work) {
 
 static void own_strip_data(blockpage_work *work) {
     const blockpage_strip *strip = work->build->page.strip;
+    if (strip == NULL) return;
     blockpage_strip_rows(&work->data, strip);
     work->extra += strip->line_count;
+}
+
+static core_str_t own_since(const core_buf_t *out, size_t from) {
+    return (core_str_t){.ptr = core_buf_str(out).ptr + from, .len = core_buf_len(out) - from};
+}
+
+static void own_route(blockpage_work *work) {
+    core_buf_t *out = &work->data;
+    frame_put(out, ",'nav':", own_none);
+    size_t from = core_buf_len(out);
+    frame_put(out, "{'route':", own_none);
+    frame_put_string(out, blockpage_menu_lit(work->build));
+    core_buf_put_char(out, '}');
+    work->route = own_since(out, from);
 }
 
 static void own_data(blockpage_work *work) {
@@ -196,16 +211,11 @@ static void own_data(blockpage_work *work) {
     blockpage_menu_words(work);
     blockpage_notes_words(work);
     own_quiet(work);
-    if (work->build->page.strip != NULL) own_strip_data(work);
+    own_strip_data(work);
     core_buf_put_char(out, '}');
-    work->top = (core_str_t){.ptr = core_buf_str(out).ptr + from, .len = core_buf_len(out) - from};
+    work->top = own_since(out, from);
     work->facts = own_facts(work);
-    frame_put(out, ",'nav':", own_none);
-    from = core_buf_len(out);
-    frame_put(out, "{'route':", own_none);
-    frame_put_string(out, blockpage_menu_lit(work->build));
-    core_buf_put_char(out, '}');
-    work->route = (core_str_t){.ptr = core_buf_str(out).ptr + from, .len = core_buf_len(out) - from};
+    own_route(work);
     if (work->build->page.strip != NULL) frame_put(out, ",'try':{'open':false,'all':true}", own_none);
     frame_put(out, ",'~':[]}", core_str_from_cstr(screendoc_answers));
 }
