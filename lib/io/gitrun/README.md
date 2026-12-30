@@ -27,8 +27,11 @@ Starts git with fixed words and takes back a limited answer. No shell; no word o
 | `GITRUN_NOT_A_REPOSITORY` | Repository folder missing or not a directory (code 0), or error text starts with `fatal: not a git repository` |
 | `GITRUN_TOO_LATE` | Call did not finish within `time_ms`; the process group is sent TERM then KILL and waited on for up to 2,000 ms |
 | `GITRUN_TOO_MUCH_OUTPUT` | Standard output exceeded `output_bytes`; the process group is ended |
-| `GITRUN_COULD_NOT_START` | Failed to open folder, start git, or confirm exec (or a previous unclosed process still occupies the handle) |
-| `GITRUN_REFUSED` | An argument failed validation before git started (code 0) |
+| `GITRUN_COULD_NOT_START` | Failed to open folder, start git, or confirm exec |
+| `GITRUN_REFUSED` | An argument failed validation before git started, or `ready` is false (code 0) |
+
+A git that is not gone 2,000 ms after its end was asked for keeps its handle: the call that waited for it says why it was
+ended, `ready` becomes false, and every later call is `GITRUN_REFUSED` until `gitrun_open` is called again.
 
 Limits: 60 s (`GITRUN_TIME_MS`) for each start of git (`gitrun_lay` starts it twice), 4 MiB output (`GITRUN_OUTPUT_BYTES`), 400 bytes of error text (`GITRUN_SAID_BYTES`), message up to 128 KiB (`GITRUN_MESSAGE_BYTES`).
 
