@@ -66,7 +66,7 @@ last 50 requests hold only what people and Claude ask for (`timesums_is_asked`),
 seconds whether something changed: 50 of those would push every slow request out within minutes. A failure is a
 tool that failed, a status of 500 or more, and an answer that was cut or never came. A tool answers with 200 also when the program is to blame: a call that was
 not finished in time, a list that is full, data that cannot be read. So every answer with `isError` counts. Only those whose words begin as in `CALLERS` of `src/reqtime_read.c` do not count: wrong arguments, not found, expired sign-in, and plain missing rights
-(refusals that can come from a wrong proxy or server setting, such as missing or unusable sign-in email, still count as ours). That is how a tool refuses, and Claude tries again. Words that are not in the list count, so
+(refusals that can come from a wrong proxy or server setting, such as missing or unusable sign-in email or a service token refusal, still count as ours). That is how a tool refuses, and Claude tries again. Words that are not in the list count, so
 some refusals for wrong arguments in other words count too: a ring too many is better than a fault that nobody hears of. What fails inside a page or a press
 that is answered in words is not seen here. A look of a page (`page`, `measurement`) without a whole answer is
 `left`: somebody tapped on or went away. But the page itself gives up after 20 s (`READ_MS` in `apps/club/clubd/page/club.js`), and nobody chose that. So a

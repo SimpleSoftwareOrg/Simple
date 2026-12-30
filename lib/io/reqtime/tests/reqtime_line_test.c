@@ -168,7 +168,7 @@ static void t_the_fault_of_the_caller_is_no_failure(ctest_t *test) {
     static const char *const words[] = {
         "Invalid: malformed JSON arguments.", "Bad argument system: it must be a string.", "Not found: there is no case 7.", "Refused: caller not permitted.",
         "Refused: only owners can open a case; nothing was changed.", "Refused: you may not do this; nothing was shown or changed.",
-        "Refused: the sign-in has expired or is not valid yet.", "Refused: this service token may not use this action."};
+        "Refused: the sign-in has expired or is not valid yet."};
     CHECK(test, reqtime_kit_start(TIMEROW_CALL));
     for (size_t index = 0; index < sizeof words / sizeof words[0]; index++) {
         CHECK_EQ_U64(test, failed_with(test, words[index], false), 0);
@@ -182,6 +182,7 @@ static void t_our_own_fault_and_words_nobody_knows_are_failures(ctest_t *test) {
         "The server did not finish this call in time. Whether it took effect is unknown; check before trying again.",
         "Refused: the list of payment requests is full (2048); nothing changed.", "the change could not be recorded", "the bank tools are not available.",
         "Refused: the figures could not be computed; nothing changed.", "Refused: the server cannot check sign-ins right now. Try again in a minute.",
+        "Refused: this service token may not use this action.", "Refused: this service token is not allowed here.",
         "the note says: Not found: there is no case 7.", "", "Not"};
     CHECK(test, reqtime_kit_start(TIMEROW_CALL));
     for (size_t index = 0; index < sizeof words / sizeof words[0]; index++) {
