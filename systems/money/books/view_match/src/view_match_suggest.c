@@ -4,6 +4,8 @@
 #include "systems/money/books/view_match/src/view_match_glue.h"
 
 static const words_noun view_match_item_noun = {"item", "items"};
+static const words_noun view_match_more_noun = {"more suggestion not shown.", "more suggestions not shown."};
+static const words_noun view_match_unsearched_noun = {"more open invoice of this IBAN", "more open invoices of this IBAN"};
 
 typedef struct view_match_page {
     uint64_t seen;
@@ -11,17 +13,33 @@ typedef struct view_match_page {
     bool cut;
 } view_match_page;
 
+static void view_match_put_left_out(rows *builder, const rules_item *item) {
+    if (item->more > 0u) {
+        rows_begin(builder, VIEW_MATCH_SHAPE_LINE);
+        rows_literal(builder, "  -> ");
+        words_put_count(builder, VIEW_MATCH_KEY_NUMBER, item->more, &view_match_more_noun);
+        rows_literal(builder, "\n");
+    }
+    if (item->unsearched == 0u) return;
+    rows_begin(builder, VIEW_MATCH_SHAPE_LINE);
+    rows_literal(builder, "  -> ");
+    words_put_count(builder, VIEW_MATCH_KEY_NUMBER, item->unsearched, &view_match_unsearched_noun);
+    rows_literal(builder, " not searched for a sum; only the ");
+    rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, RULES_IBAN_INVOICES_MAX);
+    rows_literal(builder, " oldest are.\n");
+}
+
 static void view_match_put_suggested(rows *builder, const view_match_subject *subject, rules_item *item) {
     view_match_put_money_line(builder, subject, item->source == BOOKS_FROM_BANK ? BOOKS_MEMBER_LINE : BOOKS_MEMBER_CASH,
                               item->item);
     if (!rules_find(&subject->rules, item)) {
         rows_begin(builder, VIEW_MATCH_SHAPE_LINE);
         rows_literal(builder, "  -> no suggestion\n");
-        return;
     }
     for (uint32_t position = 0; position < item->count && position < RULES_CANDIDATES_MAX; position++) {
         view_match_put_candidate(builder, subject, item, &item->candidates[position]);
     }
+    view_match_put_left_out(builder, item);
 }
 
 static bool view_match_put_page_item(rows *builder, const view_match_subject *subject, rules_item *item,

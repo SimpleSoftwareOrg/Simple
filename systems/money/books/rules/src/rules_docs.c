@@ -43,6 +43,14 @@ static bool rules_invoice_iban(const rules_inputs *reads, uint32_t invoice, core
     return iban.len == party.len && iban.len > 0 && memcmp(iban.ptr, party.ptr, party.len) == 0;
 }
 
+static bool rules_invoices_by_sum(const rules_inputs *reads, const rules_oldest *oldest, rules_candidate *found, rules_item *item) {
+    uint32_t seen = 0;
+    item->unsearched = oldest->left_out;
+    if (!rules_combination(reads, oldest, -rules_open(reads, BOOKS_MEMBER_LINE, item->item), found)) return false;
+    rules_keep(item, found, &seen);
+    return true;
+}
+
 static bool rules_invoice_by_iban(const rules_inputs *reads, rules_item *item) {
     core_str_t party = bankbook_text(reads->book, item->item, BOOKS_TEXT_PARTY_ACCOUNT);
     rules_candidate found = rules_candidate_of(RULES_INVOICE_BY_IBAN, BOOKS_MEMBER_INVOICE);
@@ -58,9 +66,7 @@ static bool rules_invoice_by_iban(const rules_inputs *reads, rules_item *item) {
         found.ref_count = 1;
         rules_keep(item, &found, &seen);
     }
-    if (seen > 0 || !rules_combination(reads, &oldest, target, &found)) return seen > 0;
-    rules_keep(item, &found, &seen);
-    return true;
+    return seen > 0 || rules_invoices_by_sum(reads, &oldest, &found, item);
 }
 
 static bool rules_invoice_by_number(const rules_inputs *reads, rules_item *item) {

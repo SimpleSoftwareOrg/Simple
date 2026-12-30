@@ -117,6 +117,69 @@ static void t_a_combination_uses_the_sixteen_oldest_invoices(ctest_t *test) {
                  "L1: maybe R6 invoice by IBAN = invoices 15+16 open 1000 | lines 1;\n");
 }
 
+static bool only_maybes(rules_item *item) {
+    return rules_find(world_inputs(), item) && !rules_item_certain(item) && rules_to_apply(item) == NULL;
+}
+
+static bool later_invoice(uint32_t invoice, int32_t cents) {
+    return rules_world_invoice(cents, INVOICES_KIND_INVOICE, "L", supplier_iban) == invoice && world_invoice_day(invoice, "2026-05-01");
+}
+
+static void t_invoices_past_the_sixteen_oldest_are_counted(ctest_t *test) {
+    rules_item item = {.item = 1, .source = BOOKS_FROM_BANK};
+    CHECK(test, paid_line(-1000, "Halves", supplier_iban));
+    CHECK(test, small_invoices(0, 14) && two_halves(15));
+    CHECK(test, rules_find(world_inputs(), &item));
+    CHECK_EQ_U64(test, item.unsearched, 0);
+    CHECK(test, later_invoice(17, 7) && later_invoice(18, 7));
+    CHECK(test, rules_find(world_inputs(), &item));
+    CHECK_EQ_U64(test, item.unsearched, 2);
+    CHECK_EQ_U64(test, item.count, 1);
+    CHECK(test, only_maybes(&item));
+}
+
+static void t_no_suggestion_counts_the_invoices_not_searched(ctest_t *test) {
+    rules_item item = {.item = 1, .source = BOOKS_FROM_BANK};
+    CHECK(test, paid_line(-1000, "Halves", supplier_iban));
+    CHECK(test, small_invoices(0, 15) && two_halves(16));
+    CHECK(test, !rules_find(world_inputs(), &item));
+    CHECK_EQ_U64(test, item.unsearched, 1);
+    CHECK_EQ_U64(test, item.count + item.more, 0);
+}
+
+static void t_one_invoice_of_the_amount_leaves_nothing_unsearched(ctest_t *test) {
+    rules_item item = {.item = 1, .source = BOOKS_FROM_BANK};
+    CHECK(test, paid_line(-1000, "Ice", supplier_iban));
+    CHECK(test, small_invoices(0, 17) && later_invoice(18, 1000));
+    CHECK(test, rules_find(world_inputs(), &item));
+    CHECK_EQ_U64(test, item.candidates[0].refs[0], 18);
+    CHECK_EQ_U64(test, item.unsearched, 0);
+}
+
+static bool equal_requests(uint32_t before, uint32_t count) {
+    for (uint32_t made = before + 1u; made <= count; made++) {
+        if (world_request(2500, supplier_iban, "2026-11-10") != made) return false;
+    }
+    return true;
+}
+
+static void t_requests_past_the_fourth_are_counted_and_none_is_certain(ctest_t *test) {
+    rules_item item = {.item = 1, .source = BOOKS_FROM_BANK};
+    CHECK(test, paid_line(-2500, "Advance", supplier_iban));
+    CHECK(test, equal_requests(0, 1));
+    CHECK(test, rules_find(world_inputs(), &item));
+    CHECK(test, rules_item_certain(&item));
+    CHECK(test, rules_to_apply(&item) != NULL);
+    CHECK_EQ_U64(test, item.more, 0);
+    CHECK(test, equal_requests(1, 4));
+    CHECK(test, only_maybes(&item));
+    CHECK_EQ_U64(test, item.more, 0);
+    CHECK(test, equal_requests(4, 7));
+    CHECK(test, only_maybes(&item));
+    CHECK_EQ_U64(test, item.count, 4);
+    CHECK_EQ_U64(test, item.more, 3);
+}
+
 static void t_proformas_and_paid_invoices_are_not_offered(ctest_t *test) {
     CHECK(test, paid_line(-1000, "Ice", supplier_iban));
     CHECK_EQ_U64(test, rules_world_invoice(1000, INVOICES_KIND_PROFORMA, "PF-1", supplier_iban), 1);
@@ -181,6 +244,10 @@ CTEST_SUITE("rules_doc_rule", {"a_request_by_iban_reaches_thirty_days_back", t_a
             {"an_invoice_by_iban_may_combine_open_invoices", t_an_invoice_by_iban_may_combine_open_invoices},
             {"a_combination_may_use_the_two_oldest_invoices", t_a_combination_may_use_the_two_oldest_invoices},
             {"a_combination_uses_the_sixteen_oldest_invoices", t_a_combination_uses_the_sixteen_oldest_invoices},
+            {"invoices_past_the_sixteen_oldest_are_counted", t_invoices_past_the_sixteen_oldest_are_counted},
+            {"no_suggestion_counts_the_invoices_not_searched", t_no_suggestion_counts_the_invoices_not_searched},
+            {"one_invoice_of_the_amount_leaves_nothing_unsearched", t_one_invoice_of_the_amount_leaves_nothing_unsearched},
+            {"requests_past_the_fourth_are_counted_and_none_is_certain", t_requests_past_the_fourth_are_counted_and_none_is_certain},
             {"proformas_and_paid_invoices_are_not_offered", t_proformas_and_paid_invoices_are_not_offered},
             {"a_credit_note_answers_money_coming_back", t_a_credit_note_answers_money_coming_back},
             {"an_invoice_number_in_the_reference_is_a_maybe", t_an_invoice_number_in_the_reference_is_a_maybe},

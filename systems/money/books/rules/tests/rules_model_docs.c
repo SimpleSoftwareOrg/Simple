@@ -102,7 +102,7 @@ static bool model_combine(const model_world *world, const model_oldest *oldest, 
 static bool model_iban_rule(const model_world *world, model_item *item, int64_t target) {
     static model_oldest oldest;
     model_candidate found;
-    uint32_t seen = 0;
+    uint32_t seen = 0, all = 0;
     int64_t open = 0;
     memset(&found, 0, sizeof found);
     oldest.count = 0;
@@ -112,11 +112,13 @@ static bool model_iban_rule(const model_world *world, model_item *item, int64_t 
         if (!model_invoice_open(world, invoice, &open)) continue;
         if (world->invoices[invoice - 1u].iban != world->lines[item->item - 1u].party) continue;
         model_oldest_add(world, &oldest, invoice);
+        all++;
         if (open != target) continue;
         found.refs[0] = invoice;
         found.ref_count = 1;
         model_keep(item, &found, &seen);
     }
+    if (seen == 0 && all > MODEL_OLDEST) item->unsearched = all - MODEL_OLDEST;
     if (seen > 0 || !model_combine(world, &oldest, target, &found)) return seen > 0;
     model_keep(item, &found, &seen);
     return true;
