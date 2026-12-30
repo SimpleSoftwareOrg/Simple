@@ -49,16 +49,24 @@ static bool sign_read(webhead_bytes *rest, unsigned char sign) {
     return true;
 }
 
+static uint32_t word_of(uint64_t number) {
+    return number & UINT32_MAX;
+}
+
+static uint8_t byte_of(uint64_t number) {
+    return number & UINT8_MAX;
+}
+
 static timetap tap_of(const uint64_t *fields) {
     return (timetap){
-        .kind = (uint8_t)fields[FELT_KIND],
-        .ended = (uint8_t)fields[FELT_END],
+        .kind = byte_of(fields[FELT_KIND]),
+        .ended = byte_of(fields[FELT_END]),
         .numbers = {(int64_t)fields[FELT_NUMBER], (int64_t)fields[FELT_NUMBER_NEXT]},
-        .reacted_ms = (uint32_t)fields[FELT_REACTED],
-        .sent_ms = {(uint32_t)fields[FELT_SENT], (uint32_t)fields[FELT_SENT_NEXT]},
-        .answered_ms = {(uint32_t)fields[FELT_ANSWERED], (uint32_t)fields[FELT_ANSWERED_NEXT]},
-        .drawn_ms = (uint32_t)fields[FELT_DRAWN],
-        .missed = (uint32_t)fields[FELT_MISSED],
+        .reacted_ms = word_of(fields[FELT_REACTED]),
+        .sent_ms = {word_of(fields[FELT_SENT]), word_of(fields[FELT_SENT_NEXT])},
+        .answered_ms = {word_of(fields[FELT_ANSWERED]), word_of(fields[FELT_ANSWERED_NEXT])},
+        .drawn_ms = word_of(fields[FELT_DRAWN]),
+        .missed = word_of(fields[FELT_MISSED]),
     };
 }
 
