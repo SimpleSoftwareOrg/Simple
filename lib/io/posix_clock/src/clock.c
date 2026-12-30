@@ -1,5 +1,6 @@
 #include "lib/io/posix_clock/posix_clock.h"
 
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/units.h"
 
 enum { LAST_NANO = CORE_NANOS_PER_SECOND - 1, MICROS_PER_SECOND = 1000000, MICROS_PER_MILLI = 1000, NANOS_PER_MICRO = 1000 };
@@ -54,11 +55,12 @@ static bool apply_wall_offset(int64_t sec, int64_t nsec, int64_t offset_ms, port
         t -= CORE_MILLIS_PER_SECOND;
         q += 1;
     }
-    if (q > INT64_MAX - sec) {
+    uint16_t ms = 0;
+    if (q > INT64_MAX - sec || t < 0 || !core_narrow_u16((uint64_t)t, &ms)) {
         return false;
     }
     out->sec = sec + q;
-    out->ms = t & UINT16_MAX;
+    out->ms = ms;
     return true;
 }
 

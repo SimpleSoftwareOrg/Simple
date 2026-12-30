@@ -4,6 +4,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/io/posix_fs/foreign.h"
 #include "lib/io/posix_fs/src/ops_at.h"
 
@@ -110,6 +111,19 @@ static bool posix_fs_foreign_ready(const posix_fs_foreign *reader, const ports_f
     return room != NULL && (room->bytes != NULL || room->cap == 0u);
 }
 
+static ports_foreign_err posix_fs_foreign_read_file(const posix_fs_foreign *reader, int64_t file, ports_foreign_room *room) {
+    int32_t fd = 0;
+    if (file < 0) {
+        return posix_fs_foreign_open_err(file);
+    }
+    if (!core_narrow_i32(file, &fd)) {
+        return PORTS_FOREIGN_E_IO;
+    }
+    ports_foreign_err status = posix_fs_foreign_read_open(reader, fd, room);
+    (void)reader->sys->close(reader->context, fd);
+    return status;
+}
+
 static ports_foreign_err posix_fs_foreign_read_once(void *context, core_str_t name, ports_foreign_room *room) {
     const posix_fs_foreign *reader = context;
     char plain_name[PORTS_KFS_NAME_MAX + 1u];
@@ -121,13 +135,7 @@ static ports_foreign_err posix_fs_foreign_read_once(void *context, core_str_t na
     if (named != PORTS_KFS_OK) {
         return named == PORTS_KFS_E_NAME ? PORTS_FOREIGN_E_ARG : PORTS_FOREIGN_E_IO;
     }
-    int64_t file = posix_fs_foreign_open_name(reader, plain_name);
-    if (file < 0) {
-        return posix_fs_foreign_open_err(file);
-    }
-    ports_foreign_err status = posix_fs_foreign_read_open(reader, file & INT32_MAX, room);
-    (void)reader->sys->close(reader->context, file & INT32_MAX);
-    return status;
+    return posix_fs_foreign_read_file(reader, posix_fs_foreign_open_name(reader, plain_name), room);
 }
 
 static const ports_foreign_ops posix_fs_foreign_ops = {.read_once = posix_fs_foreign_read_once};

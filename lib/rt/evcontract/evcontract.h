@@ -109,11 +109,13 @@ __attribute__((warn_unused_result)) static inline uint16_t ev_view_base(const ev
 }
 
 __attribute__((warn_unused_result)) static inline uint16_t ev_system_place(uint16_t number) {
-    return number == 0 ? EV_NO_SYSTEM : (number - 1u) & UINT16_MAX;
+    if (number == 0u) return EV_NO_SYSTEM;
+    number--;
+    return number;
 }
 
 __attribute__((warn_unused_result)) static inline uint16_t ev_system_number(uint16_t place) {
-    return place == EV_NO_SYSTEM ? 0 : (place + 1u) & UINT16_MAX;
+    return place < EV_NO_SYSTEM ? (place + 1u) & UINT16_MAX : 0u;
 }
 
 __attribute__((warn_unused_result)) static inline uint16_t ev_view_system(const ev_view *view) {

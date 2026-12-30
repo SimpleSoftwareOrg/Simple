@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/edge/dooradd/tests/dooradd_kit.h"
 
 #include <stdlib.h>
@@ -109,7 +110,8 @@ static void logged(dooradd_kit_world *world) {
     const doortalk_result *result = &world->memory.result;
     for (size_t index = 0; index < result->event_count; index++) {
         const doortalk_event *event = &result->events[index];
-        uint32_t bytes = event->bytes & UINT32_MAX;
+        uint32_t bytes = 0;
+        require(core_narrow_u32(event->bytes, &bytes));
         require(event->bytes <= sizeof world->log - world->log_bytes);
         require(evcat_layout(event->entry, event->payload, bytes) == EVCAT_VALID);
         require(evcat_values(event->entry, event->payload, bytes) == EVCAT_VALID);
@@ -403,7 +405,9 @@ static uint32_t digit_of(char digit) {
 void dooradd_kit_bytes(const char *digits, uint8_t digest[PEOPLE_DIGEST_BYTES]) {
     require(strlen(digits) == (size_t)2 * PEOPLE_DIGEST_BYTES);
     for (size_t index = 0; index < PEOPLE_DIGEST_BYTES; index++) {
-        digest[index] = (digit_of(digits[2 * index]) * 16u + digit_of(digits[2 * index + 1])) & UINT8_MAX;
+        uint8_t byte = 0;
+        require(core_narrow_u8(digit_of(digits[2 * index]) * 16u + digit_of(digits[2 * index + 1]), &byte));
+        digest[index] = byte;
     }
 }
 

@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "mbedtls/ecdsa.h"
 #include "mbedtls/platform.h"
@@ -84,7 +85,9 @@ size_t passkeycheck_kit_bytes(const char *digits, uint8_t *bytes, size_t room) {
         return 0;
     }
     for (size_t index = 0; index < size; index++) {
-        bytes[index] = (nibble(digits[2 * index]) * HIGH_NIBBLE + nibble(digits[2 * index + 1])) & UINT8_MAX;
+        uint8_t byte = 0;
+        require(core_narrow_u8(nibble(digits[2 * index]) * HIGH_NIBBLE + nibble(digits[2 * index + 1]), &byte));
+        bytes[index] = byte;
     }
     return size;
 }
