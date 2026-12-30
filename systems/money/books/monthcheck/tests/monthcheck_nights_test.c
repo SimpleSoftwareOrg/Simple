@@ -8,6 +8,7 @@
 #include "systems/money/foreign/money_foreign.h"
 
 enum { HOUR_S = 3600, POSITION = 1, EVENTS_A_NIGHT = 4, SHIFTS_AN_EVENT = 12 };
+enum { SERIES = 3, DEFAULT_SHIFTS = 12, POSITION_PAY = 7000, EVENTS_LEFT = 3 };
 
 static monthcheck_list list;
 static books_month_figures figures;
@@ -42,6 +43,38 @@ static bool shift_at(uint8_t mark, uint8_t slot, uint32_t person, int32_t pay) {
     row.person = person;
     row.pay_cents = pay;
     return world_fold(WORLD_TO_VENUE, MONEY_FOREIGN_STAFF_SHIFTS_ROW_SET, &row, sizeof row);
+}
+
+static bool position_pays(void) {
+    staff_position position = {.position = POSITION, .pay_cents = POSITION_PAY, .name = "barman"};
+    return world_fold(WORLD_TO_VENUE, MONEY_FOREIGN_STAFF_SHIFTS_POSITION_SET, &position, sizeof position);
+}
+
+static bool default_shifts(uint8_t mark, uint8_t count) {
+    unsigned char payload[sizeof(staff_defaults) + sizeof(money_venue_line)];
+    staff_defaults defaults = {.series = {SERIES}, .line_count = 1};
+    money_venue_line line = {.position = POSITION, .count = count};
+    calendar_put_event_series link = {.event_id = {mark}, .series_id = {SERIES}};
+    memcpy(payload, &defaults, sizeof defaults);
+    memcpy(payload + sizeof defaults, &line, sizeof line);
+    return world_fold(WORLD_TO_VENUE, MONEY_FOREIGN_STAFF_SHIFTS_DEFAULTS_SET, payload, sizeof payload) &&
+           world_fold(WORLD_TO_VENUE, MONEY_FOREIGN_CALENDAR_EVENT_SERIES_SET, &link, sizeof link);
+}
+
+static bool takes_default_shift(uint8_t mark, uint32_t person) {
+    staff_shift_row row = {.event = {mark}, .position = POSITION, .slot = 1, .person = person,
+                           .pay_cents = MONEY_VENUE_NO_PAY};
+    return world_fold(WORLD_TO_VENUE, MONEY_FOREIGN_STAFF_SHIFTS_ROW_SET, &row, sizeof row);
+}
+
+static bool event_starts(uint8_t mark, int64_t start_utc) {
+    staff_frozen frozen = {.event = {mark}, .start_utc = start_utc, .end_utc = start_utc + HOUR_S};
+    return world_fold(WORLD_TO_VENUE, MONEY_FOREIGN_STAFF_SHIFTS_EVENT_FROZEN, &frozen, sizeof frozen);
+}
+
+static bool event_leaves(uint8_t mark) {
+    calendar_drop_event left = {.event_id = {mark}};
+    return world_fold(WORLD_TO_VENUE, MONEY_FOREIGN_CALENDAR_EVENT_REMOVED, &left, sizeof left);
 }
 
 static int64_t night_begins(const char *night) {
@@ -89,6 +122,37 @@ static void t_a_shift_without_a_person_or_without_pay_costs_nothing(ctest_t *tes
     CHECK(test, shift_at(1, 1, WORLD_PERSON, 5000) && shift_at(1, 2, 0, 900));
     CHECK(test, shift_at(1, 3, WORLD_PERSON + 1u, MONEY_VENUE_NO_PAY) && shift_at(1, 4, WORLD_PERSON + 2u, 0));
     CHECK_EQ_I64(test, shift_pay("2026-11-01"), 5000);
+}
+
+static void t_the_default_shifts_of_a_planned_event_keep_the_month_open(ctest_t *test) {
+    CHECK(test, world_clean_month() && check_november());
+    CHECK_EQ_U64(test, shifts_item()->state, MONTHCHECK_DONE);
+    CHECK(test, event_at(1, night_begins("2026-11-21")));
+    world_time(night_begins("2026-11-20"));
+    CHECK(test, default_shifts(1, DEFAULT_SHIFTS) && check_november());
+    CHECK_EQ_U64(test, shifts_item()->code, MONTHCHECK_CODE_TIMES_NOT_FIXED);
+    CHECK_EQ_U64(test, shifts_item()->count, DEFAULT_SHIFTS);
+    CHECK_EQ_I64(test, shifts_item()->day, world_day("2026-11-21"));
+    CHECK_EQ_U64(test, list.ready, 0);
+}
+
+static void t_a_person_on_a_default_shift_is_paid_as_the_position(ctest_t *test) {
+    world_reset();
+    world_time(night_begins("2026-11-13"));
+    CHECK(test, position_pays() && event_at(1, night_begins("2026-11-14")) && default_shifts(1, 2));
+    CHECK_EQ_I64(test, shift_pay("2026-11-01"), 0);
+    CHECK(test, takes_default_shift(1, WORLD_PERSON));
+    CHECK_EQ_I64(test, shift_pay("2026-11-01"), POSITION_PAY);
+}
+
+static void t_every_started_event_that_left_the_calendar_is_paid(ctest_t *test) {
+    int64_t start = night_begins("2026-11-14");
+    world_reset();
+    for (uint8_t mark = 1; mark <= EVENTS_LEFT; mark++) {
+        CHECK(test, event_at(mark, start) && shift_at(mark, 1, WORLD_PERSON, 100 * mark));
+        CHECK(test, event_starts(mark, start) && event_leaves(mark));
+    }
+    CHECK_EQ_I64(test, shift_pay("2026-11-01"), 100 + 200 + 300);
 }
 
 static void t_nights_without_staff_are_counted_and_the_first_is_named(ctest_t *test) {
@@ -144,6 +208,12 @@ CTEST_SUITE("monthcheck_nights",
             {"a_night_belongs_to_the_month_it_begins_in", t_a_night_belongs_to_the_month_it_begins_in},
             {"a_shift_without_a_person_or_without_pay_costs_nothing",
              t_a_shift_without_a_person_or_without_pay_costs_nothing},
+            {"the_default_shifts_of_a_planned_event_keep_the_month_open",
+             t_the_default_shifts_of_a_planned_event_keep_the_month_open},
+            {"a_person_on_a_default_shift_is_paid_as_the_position",
+             t_a_person_on_a_default_shift_is_paid_as_the_position},
+            {"every_started_event_that_left_the_calendar_is_paid",
+             t_every_started_event_that_left_the_calendar_is_paid},
             {"nights_without_staff_are_counted_and_the_first_is_named",
              t_nights_without_staff_are_counted_and_the_first_is_named},
             {"a_night_known_only_by_its_totals_needs_staff_too",

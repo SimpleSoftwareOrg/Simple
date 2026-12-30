@@ -85,15 +85,29 @@ static void check_timed_wait_and_cleanup(ctest_t *t, const ports_osal_t *os) {
     CHECK_EQ_I64(t, os->ops->mutex_destroy(os->ctx, &S.mu), PORTS_OS_OK);
 }
 
-static void t_real_threads_ping_pong_and_timed_wait(ctest_t *t) {
-    const ports_osal_t *os = osal_port();
-    ports_thread_t th0, th1;
+static bool port_ready(const ports_osal_t *os) { return os != NULL && os->ops != NULL; }
+
+static bool shared_ready(const ports_osal_t *os) {
     bool inh = false;
     memset(&S, 0, sizeof S);
     S.os = os;
-    REQUIRE(t, os != NULL && os->ops != NULL);
-    REQUIRE(t, os->ops->mutex_init(os->ctx, &S.mu, true, &inh) == PORTS_OS_OK);
-    REQUIRE(t, os->ops->cond_init(os->ctx, &S.cv) == PORTS_OS_OK);
+    if (!port_ready(os) || os->ops->mutex_init(os->ctx, &S.mu, true, &inh) != PORTS_OS_OK) return false;
+    return os->ops->cond_init(os->ctx, &S.cv) == PORTS_OS_OK;
+}
+
+static void check_both_ended(ctest_t *t, const ports_osal_t *os, ports_thread_t *th0, ports_thread_t *th1) {
+    CHECK_EQ_I64(t, os->ops->thread_join(os->ctx, th0), PORTS_OS_OK);
+    CHECK_EQ_I64(t, os->ops->thread_join(os->ctx, th1), PORTS_OS_OK);
+    CHECK_EQ_I64(t, S.hits[0], ROUNDS);
+    CHECK_EQ_I64(t, S.hits[1], ROUNDS);
+    CHECK_EQ_I64(t, S.fail, 0);
+    CHECK_EQ_I64(t, os->ops->thread_join(os->ctx, th0), PORTS_OS_E_ARG);
+}
+
+static void t_real_threads_ping_pong_and_timed_wait(ctest_t *t) {
+    const ports_osal_t *os = osal_port();
+    ports_thread_t th0, th1;
+    REQUIRE(t, shared_ready(os));
     REQUIRE(t, os->ops->thread_start(os->ctx, &th0, g_stack[0], STACK_BYTES, side, (void *)(intptr_t)0) == PORTS_OS_OK);
     ports_os_err_t rc1 = os->ops->thread_start(os->ctx, &th1, g_stack[1], STACK_BYTES, side, (void *)(intptr_t)1);
     CHECK_EQ_I64(t, rc1, PORTS_OS_OK);
@@ -101,32 +115,32 @@ static void t_real_threads_ping_pong_and_timed_wait(ctest_t *t) {
         abort_first_thread(os, &th0);
         return;
     }
-    CHECK_EQ_I64(t, os->ops->thread_join(os->ctx, &th0), PORTS_OS_OK);
-    CHECK_EQ_I64(t, os->ops->thread_join(os->ctx, &th1), PORTS_OS_OK);
-    CHECK_EQ_I64(t, S.hits[0], ROUNDS);
-    CHECK_EQ_I64(t, S.hits[1], ROUNDS);
-    CHECK_EQ_I64(t, S.fail, 0);
-    CHECK_EQ_I64(t, os->ops->thread_join(os->ctx, &th0), PORTS_OS_E_ARG);
+    check_both_ended(t, os, &th0, &th1);
     check_timed_wait_and_cleanup(t, os);
 }
 
 static void quick(void *arg) { (*(int *)arg)++; }
 
-static void t_real_thread_runs_fn_and_handle_rules(ctest_t *t) {
-    const ports_osal_t *os = osal_port();
-    ports_thread_t th, zero;
-    static int ran;
-    ran = 0;
+static void check_thread_refusals(ctest_t *t, const ports_osal_t *os, ports_thread_t *th, int *ran) {
+    ports_thread_t zero;
     memset(&zero, 0, sizeof zero);
-    REQUIRE(t, os != NULL && os->ops != NULL);
-    CHECK_EQ_I64(t, os->ops->thread_start(os->ctx, NULL, g_stack[0], STACK_BYTES, quick, (void *)&ran), PORTS_OS_E_ARG);
-    CHECK_EQ_I64(t, os->ops->thread_start(os->ctx, &th, g_stack[0], STACK_BYTES, NULL, NULL), PORTS_OS_E_ARG);
-    CHECK_EQ_I64(t, os->ops->thread_start(os->ctx, &th, NULL, STACK_BYTES, quick, (void *)&ran), PORTS_OS_E_STACK);
-    CHECK_EQ_I64(t, os->ops->thread_start(os->ctx, &th, g_stack[0], 1024, quick, (void *)&ran), PORTS_OS_E_STACK);
-    CHECK_EQ_I64(t, os->ops->thread_start(os->ctx, &th, g_stack[0], OSAL_STACK_MIN, quick, (void *)&ran), PORTS_OS_E_STACK);
+    CHECK_EQ_I64(t, os->ops->thread_start(os->ctx, NULL, g_stack[0], STACK_BYTES, quick, (void *)ran), PORTS_OS_E_ARG);
+    CHECK_EQ_I64(t, os->ops->thread_start(os->ctx, th, g_stack[0], STACK_BYTES, NULL, NULL), PORTS_OS_E_ARG);
+    CHECK_EQ_I64(t, os->ops->thread_start(os->ctx, th, NULL, STACK_BYTES, quick, (void *)ran), PORTS_OS_E_STACK);
+    CHECK_EQ_I64(t, os->ops->thread_start(os->ctx, th, g_stack[0], 1024, quick, (void *)ran), PORTS_OS_E_STACK);
+    CHECK_EQ_I64(t, os->ops->thread_start(os->ctx, th, g_stack[0], OSAL_STACK_MIN, quick, (void *)ran), PORTS_OS_E_STACK);
     CHECK_EQ_I64(t, os->ops->thread_join(os->ctx, &zero), PORTS_OS_E_ARG);
     CHECK_EQ_I64(t, os->ops->thread_join(os->ctx, NULL), PORTS_OS_E_ARG);
-    CHECK_EQ_I64(t, ran, 0);
+    CHECK_EQ_I64(t, *ran, 0);
+}
+
+static void t_real_thread_runs_fn_and_handle_rules(ctest_t *t) {
+    const ports_osal_t *os = osal_port();
+    ports_thread_t th;
+    static int ran;
+    ran = 0;
+    REQUIRE(t, port_ready(os));
+    check_thread_refusals(t, os, &th, &ran);
     REQUIRE(t, os->ops->thread_start(os->ctx, &th, g_stack[0] + 5, STACK_BYTES - 16u, quick, (void *)&ran) == PORTS_OS_OK);
     CHECK_EQ_I64(t, os->ops->thread_join(os->ctx, &th), PORTS_OS_OK);
     CHECK_EQ_I64(t, ran, 1);
@@ -149,26 +163,30 @@ static void check_cond_lifecycle(ctest_t *t, const ports_osal_t *os, ports_mutex
     CHECK_EQ_I64(t, os->ops->cond_destroy(os->ctx, &c), PORTS_OS_OK);
 }
 
+static bool mutexes_ready(const ports_osal_t *os, ports_mutex_t m[3]) {
+    bool inh = false;
+    if (os->ops->mutex_init(os->ctx, &m[0], false, &inh) != PORTS_OS_OK || inh) return false;
+    if (os->ops->mutex_init(os->ctx, &m[1], true, NULL) != PORTS_OS_OK) return false;
+    return os->ops->mutex_init(os->ctx, &m[2], true, &inh) == PORTS_OS_OK;
+}
+
+static void check_lock_and_unlock(ctest_t *t, const ports_osal_t *os, ports_mutex_t *m) {
+    CHECK_EQ_I64(t, os->ops->mutex_lock(os->ctx, m), PORTS_OS_OK);
+    CHECK_EQ_I64(t, os->ops->mutex_unlock(os->ctx, m), PORTS_OS_OK);
+}
+
 static void t_real_mutex_cond_lifecycle(ctest_t *t) {
     const ports_osal_t *os = osal_port();
-    ports_mutex_t m, m2, m3;
+    ports_mutex_t m[3];
     bool inh = false;
-    REQUIRE(t, os != NULL && os->ops != NULL);
+    REQUIRE(t, port_ready(os));
     CHECK_EQ_I64(t, os->ops->mutex_init(os->ctx, NULL, false, &inh), PORTS_OS_E_ARG);
     CHECK_EQ_I64(t, os->ops->cond_init(os->ctx, NULL), PORTS_OS_E_ARG);
-    REQUIRE(t, os->ops->mutex_init(os->ctx, &m, false, &inh) == PORTS_OS_OK);
-    CHECK(t, !inh);
-    REQUIRE(t, os->ops->mutex_init(os->ctx, &m2, true, NULL) == PORTS_OS_OK);
-    inh = false;
-    REQUIRE(t, os->ops->mutex_init(os->ctx, &m3, true, &inh) == PORTS_OS_OK);
-    CHECK_EQ_I64(t, os->ops->mutex_lock(os->ctx, &m), PORTS_OS_OK);
-    CHECK_EQ_I64(t, os->ops->mutex_unlock(os->ctx, &m), PORTS_OS_OK);
-    CHECK_EQ_I64(t, os->ops->mutex_lock(os->ctx, &m2), PORTS_OS_OK);
-    CHECK_EQ_I64(t, os->ops->mutex_unlock(os->ctx, &m2), PORTS_OS_OK);
-    check_cond_lifecycle(t, os, &m);
-    CHECK_EQ_I64(t, os->ops->mutex_destroy(os->ctx, &m), PORTS_OS_OK);
-    CHECK_EQ_I64(t, os->ops->mutex_destroy(os->ctx, &m2), PORTS_OS_OK);
-    CHECK_EQ_I64(t, os->ops->mutex_destroy(os->ctx, &m3), PORTS_OS_OK);
+    REQUIRE(t, mutexes_ready(os, m));
+    check_lock_and_unlock(t, os, &m[0]);
+    check_lock_and_unlock(t, os, &m[1]);
+    check_cond_lifecycle(t, os, &m[0]);
+    for (size_t index = 0; index < 3; index++) CHECK_EQ_I64(t, os->ops->mutex_destroy(os->ctx, &m[index]), PORTS_OS_OK);
 }
 
 static void check_prio_bounds(ctest_t *t, const ports_osal_t *os) {
@@ -189,7 +207,7 @@ static void check_prio_bounds(ctest_t *t, const ports_osal_t *os) {
 static void t_real_priority_asks_never_lower(ctest_t *t) {
     const ports_osal_t *os = osal_port();
     int32_t nice = 99;
-    REQUIRE(t, os != NULL && os->ops != NULL);
+    REQUIRE(t, port_ready(os));
     ports_os_err_t rc = os->ops->thread_nice(os->ctx, &nice);
     CHECK(t, rc == PORTS_OS_OK || rc == PORTS_OS_E_UNSUPPORTED);
     if (rc == PORTS_OS_OK) {
