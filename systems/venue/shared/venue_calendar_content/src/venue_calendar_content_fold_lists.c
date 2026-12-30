@@ -3,6 +3,9 @@
 
 #include "systems/venue/shared/venue_calendar_content/src/venue_calendar_content_glue.h"
 
+/* The head and at least one sign behind it: sizeof counts the closing NUL. */
+enum { IMAGE_URL_LEAST = sizeof "https://" };
+
 static bool ticket_rows_ok(const unsigned char *bytes, uint8_t count) {
     for (uint8_t index = 0; index < count; index++) {
         calendar_ticket_row row;
@@ -18,7 +21,7 @@ static bool image_rows_ok(const unsigned char *bytes, uint8_t count) {
         calendar_image_row row;
         memcpy(&row, bytes + (size_t)index * sizeof row, sizeof row);
         if (row.var_len < 1u || row.var_len > CALENDAR_IMAGE_VARIANT_MAX) return false;
-        if (row.url_len < 9u || row.url_len > CALENDAR_IMAGE_URL_MAX) return false;
+        if (row.url_len < IMAGE_URL_LEAST || row.url_len > CALENDAR_IMAGE_URL_MAX) return false;
     }
     return true;
 }
