@@ -67,16 +67,16 @@ static void t_put_content_tickets_and_images_emit_facts_and_are_idempotent(ctest
     CHECK_EQ_I64(test, send_content(1, "DJ One\nDJ Two", "A night out", 0x02), EVTEST_OK);
     CHECK(test, cal_bench_only_kind(CALENDAR_EVENT_CONTENT_SET));
     CHECK_EQ_I64(test, send_content(1, "DJ One\nDJ Two", "A night out", 0x02), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_U64(test, cal_bench_outputs(), 0);
     CHECK_EQ_I64(test, cal_bench_send(CALENDAR_PUT_TICKETS, &tick_head, sizeof tick_head, &tick_tail), EVTEST_OK);
     CHECK(test, cal_bench_only_kind(CALENDAR_EVENT_TICKETS_SET));
     CHECK_EQ_I64(test, cal_bench_send(CALENDAR_PUT_TICKETS, &tick_head, sizeof tick_head, &tick_tail), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_U64(test, cal_bench_outputs(), 0);
     CHECK_EQ_I64(test, cal_bench_send(CALENDAR_PUT_IMAGES, &img_head, sizeof img_head, &img_tail), EVTEST_OK);
     CHECK(test, cal_bench_only_kind(CALENDAR_EVENT_IMAGES_SET));
     CHECK_EQ_I64(test, cal_bench_send(CALENDAR_PUT_IMAGES, &img_head, sizeof img_head, &img_tail), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
-    CHECK_EQ_U64(test, venue_calendar_content_cut(bench_content(), event_id), 2u | 128u | 256u);
+    CHECK_EQ_U64(test, cal_bench_outputs(), 0);
+    CHECK_EQ_U64(test, venue_calendar_content_cut(cal_bench_content(), event_id), 2u | 128u | 256u);
 }
 
 static void t_drop_event_removes_content_slot(ctest_t *test) {
@@ -84,11 +84,11 @@ static void t_drop_event_removes_content_slot(ctest_t *test) {
     cal_bench_id(event_id, 1);
     CHECK(test, open_seeded());
     CHECK_EQ_I64(test, send_content(1, "DJ One", "Desc", 1), EVTEST_OK);
-    CHECK(test, venue_calendar_content_of(bench_content(), event_id) != NULL);
+    CHECK(test, venue_calendar_content_of(cal_bench_content(), event_id) != NULL);
     CHECK_EQ_I64(test, cal_bench_drop_event(1), EVTEST_OK);
     CHECK(test, cal_bench_only_kind(CALENDAR_EVENT_REMOVED));
-    CHECK(test, venue_calendar_content_of(bench_content(), event_id) == NULL);
-    CHECK_EQ_U64(test, bench_content()->n_entries, 0);
+    CHECK(test, venue_calendar_content_of(cal_bench_content(), event_id) == NULL);
+    CHECK_EQ_U64(test, cal_bench_content()->n_entries, 0);
 }
 
 static void t_invalid_content_djs_and_cut_bits_are_rejected(ctest_t *test) {
@@ -166,10 +166,10 @@ static bool seed_legacy_log(void) {
 static void t_old_log_without_content_replays_to_identical_calendar(ctest_t *test) {
     CHECK(test, seed_legacy_log());
     memcpy(&old_snapshot, bench_calendar(), sizeof old_snapshot);
-    CHECK_EQ_U64(test, bench_content()->n_entries, 0);
+    CHECK_EQ_U64(test, cal_bench_content()->n_entries, 0);
     CHECK(test, seed_legacy_log());
     CHECK_EQ_MEM(test, bench_calendar(), sizeof old_snapshot, &old_snapshot, sizeof old_snapshot);
-    CHECK_EQ_U64(test, bench_content()->n_entries, 0);
+    CHECK_EQ_U64(test, cal_bench_content()->n_entries, 0);
 }
 
 static void t_empty_put_content_clears_texts_and_is_idempotent(ctest_t *test) {
@@ -180,16 +180,16 @@ static void t_empty_put_content_clears_texts_and_is_idempotent(ctest_t *test) {
     CHECK_EQ_I64(test, cal_bench_send(CALENDAR_PUT_CONTENT, &empty, sizeof empty, NULL), EVTEST_OK);
     CHECK(test, cal_bench_only_kind(CALENDAR_EVENT_CONTENT_SET));
     CHECK_EQ_I64(test, cal_bench_send(CALENDAR_PUT_CONTENT, &empty, sizeof empty, NULL), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_U64(test, cal_bench_outputs(), 0);
     CHECK_EQ_I64(test, send_content(1, "DJ One", "A night out", 2), EVTEST_OK);
     CHECK(test, cal_bench_only_kind(CALENDAR_EVENT_CONTENT_SET));
     CHECK_EQ_I64(test, cal_bench_send(CALENDAR_PUT_CONTENT, &empty, sizeof empty, NULL), EVTEST_OK);
     CHECK(test, cal_bench_only_kind(CALENDAR_EVENT_CONTENT_SET));
-    entry = venue_calendar_content_of(bench_content(), empty.event_id);
+    entry = venue_calendar_content_of(cal_bench_content(), empty.event_id);
     CHECK(test, entry != NULL && entry->has_content == 1u);
     CHECK_EQ_U64(test, entry->djs_bytes, 0);
     CHECK_EQ_U64(test, entry->description_en_bytes, 0);
-    CHECK_EQ_U64(test, venue_calendar_content_cut(bench_content(), empty.event_id), 0);
+    CHECK_EQ_U64(test, venue_calendar_content_cut(cal_bench_content(), empty.event_id), 0);
 }
 
 static void t_empty_put_tickets_clears_rows_and_is_idempotent(ctest_t *test) {
@@ -205,15 +205,15 @@ static void t_empty_put_tickets_clears_rows_and_is_idempotent(ctest_t *test) {
     CHECK_EQ_I64(test, cal_bench_send(CALENDAR_PUT_TICKETS, &empty, sizeof empty, NULL), EVTEST_OK);
     CHECK(test, cal_bench_only_kind(CALENDAR_EVENT_TICKETS_SET));
     CHECK_EQ_I64(test, cal_bench_send(CALENDAR_PUT_TICKETS, &empty, sizeof empty, NULL), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_U64(test, cal_bench_outputs(), 0);
     CHECK_EQ_I64(test, cal_bench_send(CALENDAR_PUT_TICKETS, &filled, sizeof filled, &tail), EVTEST_OK);
     CHECK(test, cal_bench_only_kind(CALENDAR_EVENT_TICKETS_SET));
     CHECK_EQ_I64(test, cal_bench_send(CALENDAR_PUT_TICKETS, &empty, sizeof empty, NULL), EVTEST_OK);
     CHECK(test, cal_bench_only_kind(CALENDAR_EVENT_TICKETS_SET));
-    entry = venue_calendar_content_of(bench_content(), empty.event_id);
+    entry = venue_calendar_content_of(cal_bench_content(), empty.event_id);
     CHECK(test, entry != NULL && entry->has_tickets == 1u);
     CHECK_EQ_U64(test, entry->tickets_count, 0);
-    CHECK_EQ_U64(test, venue_calendar_content_cut(bench_content(), empty.event_id), 0);
+    CHECK_EQ_U64(test, venue_calendar_content_cut(cal_bench_content(), empty.event_id), 0);
 }
 
 static void t_empty_put_images_clears_rows_and_is_idempotent(ctest_t *test) {
@@ -229,15 +229,15 @@ static void t_empty_put_images_clears_rows_and_is_idempotent(ctest_t *test) {
     CHECK_EQ_I64(test, cal_bench_send(CALENDAR_PUT_IMAGES, &empty, sizeof empty, NULL), EVTEST_OK);
     CHECK(test, cal_bench_only_kind(CALENDAR_EVENT_IMAGES_SET));
     CHECK_EQ_I64(test, cal_bench_send(CALENDAR_PUT_IMAGES, &empty, sizeof empty, NULL), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_U64(test, cal_bench_outputs(), 0);
     CHECK_EQ_I64(test, cal_bench_send(CALENDAR_PUT_IMAGES, &filled, sizeof filled, &tail), EVTEST_OK);
     CHECK(test, cal_bench_only_kind(CALENDAR_EVENT_IMAGES_SET));
     CHECK_EQ_I64(test, cal_bench_send(CALENDAR_PUT_IMAGES, &empty, sizeof empty, NULL), EVTEST_OK);
     CHECK(test, cal_bench_only_kind(CALENDAR_EVENT_IMAGES_SET));
-    entry = venue_calendar_content_of(bench_content(), empty.event_id);
+    entry = venue_calendar_content_of(cal_bench_content(), empty.event_id);
     CHECK(test, entry != NULL && entry->has_images == 1u);
     CHECK_EQ_U64(test, entry->images_count, 0);
-    CHECK_EQ_U64(test, venue_calendar_content_cut(bench_content(), empty.event_id), 0);
+    CHECK_EQ_U64(test, venue_calendar_content_cut(cal_bench_content(), empty.event_id), 0);
 }
 
 CTEST_SUITE("cal_content",

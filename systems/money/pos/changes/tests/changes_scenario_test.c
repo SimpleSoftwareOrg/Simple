@@ -26,8 +26,8 @@ static unsigned pull_menu(int32_t gin_price, const char *espresso_name) {
 static void t_the_same_pull_twice_appends_nothing(ctest_t *test) {
     CHECK(test, bench_open_menu());
     CHECK_EQ_U64(test, pull_menu(650, "Espresso"), 0);
-    CHECK_EQ_U64(test, bench_menu()->n_items, 4);
-    CHECK_EQ_U64(test, bench_menu()->n_groups, 3);
+    CHECK_EQ_U64(test, changes_bench_menu()->n_items, 4);
+    CHECK_EQ_U64(test, changes_bench_menu()->n_groups, 3);
 }
 
 static void t_a_pull_while_a_change_waits_keeps_the_requested_value(ctest_t *test) {
@@ -40,7 +40,7 @@ static void t_a_pull_while_a_change_waits_keeps_the_requested_value(ctest_t *tes
     CHECK_EQ_U64(test, pull_menu(680, "Espresso"), 1);
     CHECK_EQ_I64(test, bench_view(1)->price_cents, 700);
     CHECK_EQ_U64(test, bench_view(1)->last, ITEMS_LAST_NONE);
-    CHECK_EQ_I64(test, bench_menu()->items[0].price_cents, 680);
+    CHECK_EQ_I64(test, changes_bench_menu()->items[0].price_cents, 680);
 }
 
 static void t_an_applied_change_is_confirmed_by_the_next_pull(ctest_t *test) {
@@ -65,7 +65,7 @@ static void t_a_failed_change_edited_and_requested_again_reaches_the_pos(ctest_t
     CHECK_EQ_U64(test, bench_view(2)->sync, ITEMS_SYNC_FAILED);
     rename = bench_rename(2, "Еспресо");
     CHECK_EQ_U64(test, bench_request(&rename), 2);
-    CHECK_EQ_U64(test, bench_change(2)->rev, 2);
+    CHECK_EQ_U64(test, changes_bench_change(2)->rev, 2);
     CHECK_EQ_U64(test, bench_view(2)->sync, ITEMS_SYNC_WAITING);
     CHECK(test, bench_named(2, "Еспресо"));
     CHECK_EQ_U64(test, changes_bench_refused(1, 1, "Name is too long"), 1);
@@ -86,12 +86,12 @@ static void t_an_add_bound_by_a_pull_is_then_applied_without_a_duplicate(ctest_t
     CHECK_EQ_U64(test, outputs_of(changes_bench_put_name(60, "Айрян")), 1);
     CHECK_EQ_U64(test, bench_view(5)->last, ITEMS_LAST_NONE);
     CHECK_EQ_U64(test, bench_view(5)->sync, ITEMS_SYNC_WAITING);
-    CHECK_EQ_U64(test, bench_change(5)->kind, POS_CHANGE_UPDATE);
+    CHECK_EQ_U64(test, changes_bench_change(5)->kind, POS_CHANGE_UPDATE);
     CHECK_EQ_U64(test, changes_bench_done(1, 1, 60), 1);
     CHECK_EQ_U64(test, bench_view(5)->sync, ITEMS_SYNC_ON_POS);
     CHECK_EQ_U64(test, bench_view(5)->last, ITEMS_LAST_APPLIED);
     CHECK_EQ_U64(test, changes_bench_key(60), 5);
-    CHECK_EQ_U64(test, bench_menu()->n_items, 5);
+    CHECK_EQ_U64(test, changes_bench_menu()->n_items, 5);
     CHECK(test, bench_inv_is(5, "CLUB-5"));
     CHECK_EQ_U64(test, outputs_of(changes_bench_put_item(&put)), 0);
 }
@@ -103,7 +103,7 @@ static void t_an_item_gone_while_its_change_waits_ends_the_change(ctest_t *test)
     CHECK_EQ_U64(test, outputs_of(changes_bench_pull_complete(BENCH_LEMONADE, 3)), 1);
     CHECK_EQ_U64(test, bench_view(4)->sale, ITEMS_SALE_GONE);
     CHECK_EQ_U64(test, bench_view(4)->sync, ITEMS_SYNC_NONE);
-    CHECK_EQ_U64(test, bench_change(4)->change, 0);
+    CHECK_EQ_U64(test, changes_bench_change(4)->change, 0);
     CHECK_EQ_U64(test, changes_bench_done(1, 1, 0), 1);
     CHECK_EQ_U64(test, bench_reason(0), POS_REJECT_UNKNOWN_CHANGE);
     CHECK_EQ_U64(test, bench_request(&reprice), 1);
@@ -142,14 +142,14 @@ static void run_scripted_session(void) {
 static void t_replaying_the_facts_of_a_session_rebuilds_the_same_state(ctest_t *test) {
     CHECK(test, bench_open_menu());
     run_scripted_session();
-    CHECK_EQ_U64(test, bench_menu()->n_items, 4);
-    CHECK_EQ_U64(test, bench_menu()->n_changes, 0);
-    CHECK_EQ_U64(test, bench_menu()->n_rejected, 1);
+    CHECK_EQ_U64(test, changes_bench_menu()->n_items, 4);
+    CHECK_EQ_U64(test, changes_bench_menu()->n_changes, 0);
+    CHECK_EQ_U64(test, changes_bench_menu()->n_rejected, 1);
     CHECK_EQ_U64(test, bench_view(1)->last, ITEMS_LAST_OUTSIDE);
     CHECK(test, bench_named(2, "Еспресо"));
-    memcpy(&before, bench_menu(), sizeof before);
+    memcpy(&before, changes_bench_menu(), sizeof before);
     CHECK_EQ_I64(test, evtest_kit_refold(changes_bench_kit()), EVTEST_OK);
-    CHECK_EQ_MEM(test, bench_menu(), sizeof before, &before, sizeof before);
+    CHECK_EQ_MEM(test, changes_bench_menu(), sizeof before, &before, sizeof before);
 }
 
 CTEST_SUITE("changes_scenario",

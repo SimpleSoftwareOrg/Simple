@@ -9,10 +9,12 @@
 _Static_assert((int)BOOKS_REGISTER_DOOR == (int)MONEY_REG_DOOR && (int)BOOKS_REGISTER_BAR == (int)MONEY_REG_BAR,
                "a register kind is the sales register");
 
+static const int64_t fiscal_round_half = 2;
+
 int64_t fiscal_group_vat(int64_t turnover, uint16_t rate) {
     int64_t size = fiscal_magnitude(turnover);
     int64_t divisor = (int64_t)FISCAL_RATE_SCALE + rate;
-    int64_t vat = (size * rate * 2 + divisor) / (2 * divisor);
+    int64_t vat = (size * rate * fiscal_round_half + divisor) / (fiscal_round_half * divisor);
     return turnover < 0 ? -vat : vat;
 }
 

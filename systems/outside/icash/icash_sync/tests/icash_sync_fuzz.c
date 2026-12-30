@@ -177,9 +177,9 @@ static bool step_wake_holds(clockwake_need want, uint32_t count, const clock_wak
 }
 
 static void check_wake(uint16_t kind, const fuzz_record *record, uint32_t wake_before) {
-    clockwake_need want = icash_sync_need(&sync_state, fuzz_host_money(), fuzz_host_venue(), record->time_us);
+    clockwake_need want = icash_sync_need(&sync_state, fuzz_host_money(), icash_sync_fuzz_host_venue(), record->time_us);
     clock_wake wake = {0};
-    uint32_t count = fuzz_wakes(&wake);
+    uint32_t count = icash_sync_fuzz_wakes(&wake);
     if (kind == ICASH_CLOCK_TICK) require(tick_wake_holds(want, count, &wake, record));
     else require(step_wake_holds(want, count, &wake, wake_before));
     if (count == 0) return;

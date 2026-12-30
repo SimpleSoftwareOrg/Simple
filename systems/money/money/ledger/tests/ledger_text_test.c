@@ -22,7 +22,7 @@ static void copy_text(char *out, const char *text) {
 
 static void t_a_768_byte_cyrillic_note_round_trips_in_one_request(ctest_t *test) {
     bench_entry entry = bench_cash(LEDGER_SHARED_OUT, 4000, NIGHT);
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     copy_text(note, bench_repeat("\xd0\x96", 384));
     CHECK_EQ_U64(test, strlen(note), LEDGER_SHARED_NOTE_MAX);
     entry.note = note;
@@ -38,7 +38,7 @@ static void t_a_768_byte_cyrillic_note_round_trips_in_one_request(ctest_t *test)
 static void t_a_mixed_note_is_stored_whole(ctest_t *test) {
     bench_entry entry = bench_cash(LEDGER_SHARED_OUT, 4000, NIGHT);
     bench_count count = bench_counting(NIGHT, 0, false);
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     entry.note = mixed_note;
     count.note = mixed_note;
     CHECK_EQ_U64(test, bench_add(&entry), 1);
@@ -51,7 +51,7 @@ static void t_a_mixed_note_is_stored_whole(ctest_t *test) {
 static void t_cyrillic_counterparty_and_reason_round_trip_at_their_limits(ctest_t *test) {
     bench_entry entry = bench_cash(LEDGER_SHARED_OUT, 3000, NIGHT);
     bench_void voiding;
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     copy_text(note, bench_repeat("\xd0\x94", 16));
     entry.counterparty = note;
     entry.note = "";
@@ -61,7 +61,7 @@ static void t_cyrillic_counterparty_and_reason_round_trip_at_their_limits(ctest_
     CHECK_EQ_U64(test, strlen(other), LEDGER_SHARED_REASON_MAX);
     voiding = bench_voiding(1, other);
     CHECK_EQ_I64(test, bench_send_void(&voiding), EVTEST_OK);
-    CHECK_EQ_U64(test, ledger_bench_answered().outcome, MONEY_WRITE_CHANGED);
+    CHECK_EQ_U64(test, cash_ledger_bench_answered().outcome, MONEY_WRITE_CHANGED);
     CHECK(test, ledger_bench_text_is(money_ledger_shared_void_reason(bench_ledger(), 1), other));
     CHECK_EQ_U64(test, bench_ledger()->pool_used, LEDGER_SHARED_COUNTERPARTY_MAX + LEDGER_SHARED_REASON_MAX);
 }
@@ -69,7 +69,7 @@ static void t_cyrillic_counterparty_and_reason_round_trip_at_their_limits(ctest_
 static void t_a_note_that_is_not_utf8_is_missing_and_the_line_stands(ctest_t *test) {
     bench_entry entry = bench_cash(LEDGER_SHARED_OUT, 4000, NIGHT);
     bench_count count = bench_counting(NIGHT, 0, false);
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     entry.note = "half a letter \xd0";
     CHECK_EQ_U64(test, bench_add(&entry), 1);
     CHECK_EQ_U64(test, bench_added_at(0).text_missing, 1);
@@ -87,7 +87,7 @@ static void t_a_note_that_is_not_utf8_is_missing_and_the_line_stands(ctest_t *te
 static void t_texts_past_their_limits_or_not_printable_are_bad_fields(ctest_t *test) {
     bench_entry entry = bench_cash(LEDGER_SHARED_OUT, 4000, NIGHT);
     bench_void voiding = bench_voiding(1, "");
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     CHECK_EQ_U64(test, bench_add_cash(LEDGER_SHARED_IN, 100, NIGHT), 1);
     entry.counterparty = bench_repeat("C", LEDGER_SHARED_COUNTERPARTY_MAX + 1u);
     CHECK_EQ_U64(test, bench_entry_refusal(&entry), LEDGER_REASON_BAD_FIELD);
@@ -123,7 +123,7 @@ static void t_tails_the_catalog_bounds_are_bad_fields_when_sent_directly(ctest_t
 
 static void t_texts_that_do_not_fit_are_refused_before_anything_is_emitted(ctest_t *test) {
     bench_entry entry = bench_cash(LEDGER_SHARED_OUT, 4000, NIGHT);
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     bench_fill(&preset, 0, 0);
     preset.pool_used = LEDGER_SHARED_TEXT_POOL - 100u;
     CHECK(test, ledger_bench_preset(&preset));

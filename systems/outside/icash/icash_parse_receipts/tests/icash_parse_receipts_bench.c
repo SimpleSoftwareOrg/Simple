@@ -176,7 +176,7 @@ evtest_kit *receipts_bench_kit(void) {
     return &kit;
 }
 
-const icash_parse_receipts_receipts *bench_receipts(void) {
+const icash_parse_receipts_receipts *icash_parse_receipts_bench_receipts(void) {
     return evtest_state(&kit.bench, "icash.receipts", NULL);
 }
 
@@ -347,7 +347,7 @@ static bench_parsed parsed_of(uint32_t steps) {
 bench_parsed receipts_bench_walk(void) {
     uint32_t steps = 1;
     while (receipts_bench_find(ICASH_OUTCALL_RESULT, 0) == BENCH_NO_INDEX && steps <= BENCH_WALK_TICKS) {
-        const icash_parse_receipts_receipts *receipts = bench_receipts();
+        const icash_parse_receipts_receipts *receipts = icash_parse_receipts_bench_receipts();
         if (receipts == NULL || receipts->walk.open == 0 || receipts_bench_tick() != EVTEST_OK) break;
         steps++;
     }

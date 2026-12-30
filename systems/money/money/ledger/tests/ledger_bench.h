@@ -51,7 +51,7 @@ typedef struct bench_fact {
     uint32_t correction_entry;
 } bench_fact;
 
-__attribute__((warn_unused_result)) bool bench_open(void);
+__attribute__((warn_unused_result)) bool cash_ledger_bench_open(void);
 __attribute__((warn_unused_result)) bool ledger_bench_open_direct(void);
 __attribute__((warn_unused_result)) bool ledger_bench_direct(void);
 __attribute__((warn_unused_result)) evtest_kit *money_ledger_bench_kit(void);
@@ -80,7 +80,7 @@ __attribute__((warn_unused_result)) uint32_t ledger_bench_outputs(void);
 __attribute__((warn_unused_result)) bool bench_output_at(uint32_t index, bench_record *record);
 __attribute__((warn_unused_result)) uint16_t ledger_bench_kind(uint32_t index);
 __attribute__((warn_unused_result)) bool bench_caused_by_the_request(void);
-__attribute__((warn_unused_result)) money_answered_cash_write ledger_bench_answered(void);
+__attribute__((warn_unused_result)) money_answered_cash_write cash_ledger_bench_answered(void);
 __attribute__((warn_unused_result)) money_ledger_rejected ledger_bench_rejected(void);
 __attribute__((warn_unused_result)) money_ledger_entry_added bench_added_at(uint32_t index);
 __attribute__((warn_unused_result)) money_ledger_count_recorded bench_counted(void);

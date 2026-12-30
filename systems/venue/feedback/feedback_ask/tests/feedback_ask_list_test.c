@@ -7,7 +7,7 @@ static const char status_text[] = "status must be open or one of idea, reported,
                                   "in_progress, implemented, fixed, declined, duplicate, withdrawn\n";
 
 static bool three_requests(void) {
-    return ask_bench_reset() && ask_bench_seed(ASK_BENCH_MIRA, FEEDBACK_KIND_FEATURE, "Remind me of my shifts") == 1u &&
+    return feedback_ask_bench_reset() && ask_bench_seed(ASK_BENCH_MIRA, FEEDBACK_KIND_FEATURE, "Remind me of my shifts") == 1u &&
            ask_bench_seed(ASK_BENCH_TEO, FEEDBACK_KIND_BUG, "Calendar shows last week's party") == 2u &&
            ask_bench_seed(ASK_BENCH_MIRA, FEEDBACK_KIND_FEATURE, "Export sales by weekday") == 3u;
 }
@@ -18,12 +18,12 @@ static bool listed_as(const char *arguments, uint8_t word, uint8_t kind, uint8_t
 }
 
 static bool bounded(const char *arguments, const char *highest) {
-    const char *text = ask_bench_join(ask_bench_join("offset must be an integer from 0 to ", highest), "\n");
+    const char *text = feedback_ask_bench_join(feedback_ask_bench_join("offset must be an integer from 0 to ", highest), "\n");
     return ask_bench_refused(FEEDBACK_TOOL_LIST_REQUESTS, arguments, text);
 }
 
 static void t_an_empty_list_says_zero_requests_match(ctest_t *test) {
-    CHECK(test, ask_bench_reset());
+    CHECK(test, feedback_ask_bench_reset());
     CHECK(test, listed_as("{}", FEEDBACK_WORD_ANY, 0, 0));
     CHECK(test, bounded("{\"offset\":1}", "0"));
 }
@@ -77,14 +77,14 @@ static void t_mine_shows_only_the_callers_requests(ctest_t *test) {
 }
 
 static void t_a_page_shows_twenty_and_says_how_many_more_and_which_offset(ctest_t *test) {
-    CHECK(test, ask_bench_reset());
+    CHECK(test, feedback_ask_bench_reset());
     CHECK(test, ask_bench_seed_many(45, ASK_BENCH_TEO, FEEDBACK_KIND_FEATURE) == 45u);
     CHECK(test, listed_as("{}", FEEDBACK_WORD_ANY, 0, 0));
 }
 
 static void t_the_last_page_has_no_more_line(ctest_t *test) {
     feedback_answered answered = {.position = 40};
-    CHECK(test, ask_bench_reset());
+    CHECK(test, feedback_ask_bench_reset());
     CHECK(test, ask_bench_seed_many(45, ASK_BENCH_TEO, FEEDBACK_KIND_FEATURE) == 45u);
     CHECK(test, ask_bench_read_is(FEEDBACK_TOOL_LIST_REQUESTS, "{\"offset\":40}", &answered));
     answered.position = 44;
@@ -93,7 +93,7 @@ static void t_the_last_page_has_no_more_line(ctest_t *test) {
 
 static void t_an_offset_past_the_matches_names_the_range(ctest_t *test) {
     feedback_answered answered = {.position = 0};
-    CHECK(test, ask_bench_reset());
+    CHECK(test, feedback_ask_bench_reset());
     CHECK(test, ask_bench_seed_many(45, ASK_BENCH_TEO, FEEDBACK_KIND_FEATURE) == 45u);
     CHECK(test, bounded("{\"offset\":45}", "44"));
     CHECK(test, bounded("{\"offset\":-1}", "44"));
@@ -111,9 +111,9 @@ static void t_a_duplicate_names_its_original(ctest_t *test) {
 static void t_every_status_word_is_carried_by_its_number(ctest_t *test) {
     static const char *const words[] = {"open", "idea", "reported", "accepted", "confirmed", "planned",
                                         "in_progress", "implemented", "fixed", "declined", "duplicate", "withdrawn"};
-    CHECK(test, ask_bench_reset());
+    CHECK(test, feedback_ask_bench_reset());
     for (size_t index = 0; index < sizeof words / sizeof words[0]; index++) {
-        const char *arguments = ask_bench_join(ask_bench_join("{\"status\":\"", words[index]), "\"}");
+        const char *arguments = feedback_ask_bench_join(feedback_ask_bench_join("{\"status\":\"", words[index]), "\"}");
         CHECK(test, listed_as(arguments, (uint8_t)(index + 1u), 0, 0));
     }
 }

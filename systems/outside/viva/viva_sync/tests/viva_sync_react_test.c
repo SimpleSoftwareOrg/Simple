@@ -35,7 +35,7 @@ static bool failing_for(uint32_t age_s, int32_t night) {
 
 static uint32_t failure_done(uint16_t operation, uint8_t outcome) {
     outcall_done done;
-    if (!bench_call(operation)) return UINT32_MAX;
+    if (!viva_sync_bench_call(operation)) return UINT32_MAX;
     done = bench_outcall_done(outcome, NULL);
     done.done_arg[0] = 1;
     return done_outputs(&done);
@@ -54,7 +54,7 @@ static void t_an_idle_tick_starts_the_picked_call(ctest_t *test) {
     outcall_want want;
     CHECK(test, viva_sync_bench_reset() && bench_pick_in(0, &picked));
     CHECK_EQ_U64(test, tick_outputs(0), 2);
-    CHECK_EQ_U64(test, bench_output_kind(0), VIVA_STARTED);
+    CHECK_EQ_U64(test, viva_sync_bench_output_kind(0), VIVA_STARTED);
     CHECK(test, viva_sync_bench_output(VIVA_STARTED, &started, sizeof started));
     CHECK(test, viva_sync_bench_output(VIVA_OUTCALL_WANT, &want, sizeof want));
     CHECK_EQ_MEM(test, &started, sizeof started, &picked, sizeof picked);
@@ -68,7 +68,7 @@ static void t_an_idle_tick_starts_the_picked_call(ctest_t *test) {
 
 static void t_a_call_in_flight_is_given_up_after_a_minute(ctest_t *test) {
     viva_ended ended;
-    CHECK(test, viva_sync_bench_reset() && bench_call(VIVA_OP_BENEFICIARIES));
+    CHECK(test, viva_sync_bench_reset() && viva_sync_bench_call(VIVA_OP_BENEFICIARIES));
     CHECK_EQ_U64(test, tick_outputs(VIVA_SYNC_GIVE_UP_S - 2u), 0);
     CHECK_EQ_U64(test, tick_outputs(VIVA_SYNC_GIVE_UP_S - 1u), 1);
     CHECK(test, viva_sync_bench_output(VIVA_ENDED, &ended, sizeof ended));
@@ -98,10 +98,10 @@ static void t_sync_now_for_another_adapter_does_nothing(ctest_t *test) {
 
 static void t_a_done_for_another_call_or_adapter_gives_nothing(ctest_t *test) {
     outcall_done done;
-    CHECK(test, viva_sync_bench_reset() && failing_for(2 * DAY, bench_night(NOON)));
+    CHECK(test, viva_sync_bench_reset() && failing_for(2 * DAY, viva_sync_bench_night(NOON)));
     done = bench_outcall_done(OUTCALL_OUTCOME_TIMEOUT, NULL);
     CHECK_EQ_U64(test, done_outputs(&done), 0);
-    CHECK(test, bench_call(VIVA_OP_WALLETS));
+    CHECK(test, viva_sync_bench_call(VIVA_OP_WALLETS));
     done = bench_outcall_done(OUTCALL_OUTCOME_TIMEOUT, NULL);
     done.call = 7;
     CHECK_EQ_U64(test, done_outputs(&done), 0);
@@ -117,7 +117,7 @@ static void t_a_done_becomes_an_ended_copy(ctest_t *test) {
     viva_done answer = viva_sync_bench_done(VIVA_ANSWER_DATA, 0, 15);
     outcall_done done;
     viva_ended ended;
-    CHECK(test, viva_sync_bench_reset() && bench_call(VIVA_OP_SALES));
+    CHECK(test, viva_sync_bench_reset() && viva_sync_bench_call(VIVA_OP_SALES));
     answer.to_utc = NOON;
     done = bench_outcall_done(OUTCALL_OUTCOME_OK, &answer);
     done.http_status = HTTP_OK;
@@ -138,7 +138,7 @@ static void t_a_done_becomes_an_ended_copy(ctest_t *test) {
 static uint8_t note_after(uint16_t operation, uint8_t outcome, uint16_t http, uint8_t arg_byte) {
     outcall_done done;
     viva_ended ended;
-    if (!viva_sync_bench_reset() || !bench_call(operation)) return UINT8_MAX;
+    if (!viva_sync_bench_reset() || !viva_sync_bench_call(operation)) return UINT8_MAX;
     done = bench_outcall_done(outcome, NULL);
     done.http_status = http;
     done.done_arg[0] = arg_byte;
@@ -168,11 +168,11 @@ static void t_a_failure_after_a_day_of_failures_raises_one_notification(ctest_t 
         char title[TITLE_BYTES];
     } raise;
     uint8_t subject[NOTIFY_SUBJECT_BYTES];
-    int32_t night = bench_night(NOON - DAY);
+    int32_t night = viva_sync_bench_night(NOON - DAY);
     CHECK(test, viva_sync_bench_reset() && failing_for(DAY, night));
     CHECK_EQ_U64(test, failure_done(VIVA_OP_SALES, OUTCALL_OUTCOME_UNREACHABLE), 2);
-    CHECK_EQ_U64(test, bench_output_kind(0), VIVA_ENDED);
-    CHECK_EQ_U64(test, bench_output_kind(1), OUTSIDE_FOREIGN_NOTIFY_RAISE);
+    CHECK_EQ_U64(test, viva_sync_bench_output_kind(0), VIVA_ENDED);
+    CHECK_EQ_U64(test, viva_sync_bench_output_kind(1), OUTSIDE_FOREIGN_NOTIFY_RAISE);
     CHECK(test, viva_sync_bench_output(OUTSIDE_FOREIGN_NOTIFY_RAISE, &raise, sizeof raise.head + TITLE_BYTES));
     viva_sync_failing_subject(night, subject);
     CHECK_EQ_U64(test, raise.head.kind, VIVA_NOTIFY_ADAPTER_FAILING);
@@ -184,14 +184,14 @@ static void t_a_failure_after_a_day_of_failures_raises_one_notification(ctest_t 
 }
 
 static void t_no_notification_before_a_day(ctest_t *test) {
-    CHECK(test, viva_sync_bench_reset() && failing_for(DAY - 1u, bench_night(NOON)));
+    CHECK(test, viva_sync_bench_reset() && failing_for(DAY - 1u, viva_sync_bench_night(NOON)));
     CHECK_EQ_U64(test, failure_done(VIVA_OP_SALES, OUTCALL_OUTCOME_UNREACHABLE), 1);
     CHECK(test, viva_sync_bench_reset());
     CHECK_EQ_U64(test, failure_done(VIVA_OP_SALES, OUTCALL_OUTCOME_UNREACHABLE), 1);
 }
 
 static void t_no_notification_when_one_was_raised_for_the_episode(ctest_t *test) {
-    int32_t night = bench_night(NOON - 2 * DAY);
+    int32_t night = viva_sync_bench_night(NOON - 2 * DAY);
     CHECK(test, viva_sync_bench_reset() && failing_for(2 * DAY, night));
     CHECK_EQ_I64(test, viva_sync_bench_opened(night), EVTEST_OK);
     CHECK(test, viva_sync_raised(state(), night));
@@ -202,13 +202,13 @@ static void t_no_notification_when_one_was_raised_for_the_episode(ctest_t *test)
 
 static void t_no_notification_for_success_not_configured_or_account_off(ctest_t *test) {
     outcall_done done;
-    CHECK(test, viva_sync_bench_reset() && failing_for(2 * DAY, bench_night(NOON)) && bench_call(VIVA_OP_WALLETS));
+    CHECK(test, viva_sync_bench_reset() && failing_for(2 * DAY, viva_sync_bench_night(NOON)) && viva_sync_bench_call(VIVA_OP_WALLETS));
     done = bench_outcall_done(OUTCALL_OUTCOME_OK, NULL);
     done.http_status = HTTP_OK;
     CHECK_EQ_U64(test, done_outputs(&done), 1);
     done = bench_outcall_done(OUTCALL_OUTCOME_REFUSED, NULL);
     CHECK_EQ_U64(test, done_outputs(&done), 1);
-    CHECK(test, viva_sync_bench_finish(NULL, OUTCALL_OUTCOME_UNREACHABLE) && bench_call(VIVA_OP_ACCOUNT_TXNS));
+    CHECK(test, viva_sync_bench_finish(NULL, OUTCALL_OUTCOME_UNREACHABLE) && viva_sync_bench_call(VIVA_OP_ACCOUNT_TXNS));
     done = bench_outcall_done(OUTCALL_OUTCOME_REFUSED, NULL);
     CHECK_EQ_U64(test, done_outputs(&done), 1);
 }

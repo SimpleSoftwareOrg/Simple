@@ -261,11 +261,13 @@ const money_invoices_slice *watch_read_invoices(const ev_view *view) {
 }
 
 const money_bank_bank *watch_read_bank(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(money_bank_bank));
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(money_bank_bank));
 }
 
 const money_ledger_shared_ledger *watch_read_ledger(const ev_view *view) {
-    return ev_view_state(view, 3, sizeof(money_ledger_shared_ledger));
+    enum { row = 3 };
+    return ev_view_state(view, row, sizeof(money_ledger_shared_ledger));
 }
 
 unsigned char *watch_emit_notify_raise(ev_out *out, const notify_raise *event, uint32_t tail_bytes) {

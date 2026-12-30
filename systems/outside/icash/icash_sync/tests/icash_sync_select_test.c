@@ -22,7 +22,7 @@ static bool queue_one(uint32_t receipt) {
 }
 
 static void t_a_completed_row_is_fetched_unless_sales_has_it_complete(ctest_t *test) {
-    CHECK(test, bench_reset());
+    CHECK(test, icash_sync_bench_reset());
     CHECK(test, bench_sales_receipt(11, MONEY_RECEIPT_OPEN, 0));
     CHECK(test, bench_sales_receipt(12, MONEY_RECEIPT_COMPLETE, BENCH_EVENING));
     CHECK(test, bench_sales_receipt(13, MONEY_RECEIPT_VOID, 0));
@@ -33,13 +33,13 @@ static void t_a_completed_row_is_fetched_unless_sales_has_it_complete(ctest_t *t
 }
 
 static void t_a_queued_receipt_is_not_fetched_twice(ctest_t *test) {
-    CHECK(test, bench_reset() && queue_one(10));
+    CHECK(test, icash_sync_bench_reset() && queue_one(10));
     CHECK(test, !needs(10, MONEY_RECEIPT_COMPLETE));
     CHECK(test, !needs(10, MONEY_RECEIPT_OPEN));
 }
 
 static void t_a_fetch_that_sales_refused_is_not_repeated(ctest_t *test) {
-    CHECK(test, bench_reset());
+    CHECK(test, icash_sync_bench_reset());
     CHECK(test, remember(20, MONEY_RECEIPT_COMPLETE));
     CHECK(test, remember(21, ICASH_SYNC_FETCHED_SKIPPED));
     CHECK(test, remember(22, MONEY_RECEIPT_OPEN));
@@ -49,7 +49,7 @@ static void t_a_fetch_that_sales_refused_is_not_repeated(ctest_t *test) {
 }
 
 static bool remember_each_status(void) {
-    if (!bench_reset() || !remember(30, MONEY_RECEIPT_OPEN) || !remember(31, MONEY_RECEIPT_COMPLETE)) return false;
+    if (!icash_sync_bench_reset() || !remember(30, MONEY_RECEIPT_OPEN) || !remember(31, MONEY_RECEIPT_COMPLETE)) return false;
     return remember(32, MONEY_RECEIPT_VOID) && remember(33, ICASH_SYNC_FETCHED_SKIPPED);
 }
 
@@ -68,7 +68,7 @@ static void t_a_receipt_that_left_the_open_list_is_fetched_until_closed(ctest_t 
 }
 
 static void t_needs_fetch_refuses_bad_arguments(ctest_t *test) {
-    CHECK(test, bench_reset());
+    CHECK(test, icash_sync_bench_reset());
     CHECK(test, !icash_sync_needs_fetch(NULL, bench_money(), 10, MONEY_RECEIPT_COMPLETE));
     CHECK(test, !icash_sync_needs_fetch(bench_sync(), NULL, 10, MONEY_RECEIPT_COMPLETE));
     CHECK(test, !needs(0, MONEY_RECEIPT_COMPLETE));
@@ -77,7 +77,7 @@ static void t_needs_fetch_refuses_bad_arguments(ctest_t *test) {
 
 static void t_the_ring_of_fetched_ids_overwrites_its_oldest(ctest_t *test) {
     bool all = true;
-    CHECK(test, bench_reset());
+    CHECK(test, icash_sync_bench_reset());
     for (uint32_t receipt = 1; receipt <= ICASH_SYNC_FETCHED_CAP + 1u; receipt++) {
         all = remember(1000 + receipt, MONEY_RECEIPT_COMPLETE) && all;
     }
@@ -88,7 +88,7 @@ static void t_the_ring_of_fetched_ids_overwrites_its_oldest(ctest_t *test) {
 }
 
 static void t_queue_selectors_on_null_and_empty(ctest_t *test) {
-    CHECK(test, bench_reset());
+    CHECK(test, icash_sync_bench_reset());
     CHECK_EQ_U64(test, icash_sync_queue_head(NULL), 0);
     CHECK_EQ_U64(test, icash_sync_queue_len(NULL), 0);
     CHECK_EQ_U64(test, icash_sync_skipped(NULL), 0);
@@ -107,13 +107,13 @@ static bool open_receipts(const uint32_t *ids, uint32_t count) {
 static bool queued_exactly(uint8_t listing, const uint32_t *ids, uint8_t count, uint8_t overflow) {
     icash_queued queued;
     if (icash_sync_bench_outputs() == 0) return count == 0 && overflow == 0;
-    if (icash_sync_bench_outputs() != 1 || !bench_output(ICASH_QUEUED, &queued, sizeof queued)) return false;
+    if (icash_sync_bench_outputs() != 1 || !icash_sync_bench_output(ICASH_QUEUED, &queued, sizeof queued)) return false;
     return queued.listing == listing && queued.count == count && queued.overflow == overflow &&
            memcmp(queued.ids, ids, count * sizeof ids[0]) == 0;
 }
 
 static evtest_rc react_listed(const icash_listed *listed) {
-    return bench_deliver(ICASH_LISTED, listed, sizeof *listed, false);
+    return icash_sync_bench_deliver(ICASH_LISTED, listed, sizeof *listed, false);
 }
 
 static void t_open_receipts_between_listed_ids_have_left_the_open_list(ctest_t *test) {
@@ -122,7 +122,7 @@ static void t_open_receipts_between_listed_ids_have_left_the_open_list(ctest_t *
     const uint32_t left[] = {105, 120};
     icash_listed listed = bench_listed(ICASH_LISTING_OPEN, ids, 2, 0);
     listed.prev_id = 100;
-    CHECK(test, bench_reset() && open_receipts(open, 5));
+    CHECK(test, icash_sync_bench_reset() && open_receipts(open, 5));
     CHECK_EQ_I64(test, react_listed(&listed), EVTEST_OK);
     CHECK(test, queued_exactly(ICASH_LISTING_OPEN, left, 2, 0));
 }
@@ -132,7 +132,7 @@ static void t_the_last_chunk_also_covers_everything_above_it(ctest_t *test) {
     const uint32_t ids[] = {110, 125};
     const uint32_t left[] = {100, 105, 120, 130};
     icash_listed listed = bench_listed(ICASH_LISTING_OPEN, ids, 2, ICASH_LISTED_END);
-    CHECK(test, bench_reset() && open_receipts(open, 5));
+    CHECK(test, icash_sync_bench_reset() && open_receipts(open, 5));
     CHECK_EQ_I64(test, react_listed(&listed), EVTEST_OK);
     CHECK(test, queued_exactly(ICASH_LISTING_OPEN, left, 4, 0));
 }
@@ -142,7 +142,7 @@ static void t_an_empty_last_chunk_covers_everything_above_its_prev(ctest_t *test
     const uint32_t left[] = {120, 130};
     icash_listed listed = bench_listed(ICASH_LISTING_OPEN, NULL, 0, ICASH_LISTED_END);
     listed.prev_id = 115;
-    CHECK(test, bench_reset() && open_receipts(open, 5));
+    CHECK(test, icash_sync_bench_reset() && open_receipts(open, 5));
     CHECK_EQ_I64(test, react_listed(&listed), EVTEST_OK);
     CHECK(test, queued_exactly(ICASH_LISTING_OPEN, left, 2, 0));
 }
@@ -151,7 +151,7 @@ static void t_a_listing_out_of_order_finds_nothing(ctest_t *test) {
     const uint32_t open[] = {100, 105};
     const uint32_t ids[] = {110};
     icash_listed listed = bench_listed(ICASH_LISTING_OPEN, ids, 1, ICASH_LISTED_END | ICASH_LISTED_UNSORTED);
-    CHECK(test, bench_reset() && open_receipts(open, 2));
+    CHECK(test, icash_sync_bench_reset() && open_receipts(open, 2));
     CHECK_EQ_I64(test, react_listed(&listed), EVTEST_OK);
     CHECK_EQ_U64(test, icash_sync_bench_outputs(), 0);
 }
@@ -160,7 +160,7 @@ static void t_receipts_seen_closed_or_queued_are_not_queued_again(ctest_t *test)
     const uint32_t open[] = {100, 105, 110};
     const uint32_t left[] = {110};
     icash_listed listed = bench_listed(ICASH_LISTING_OPEN, NULL, 0, ICASH_LISTED_END);
-    CHECK(test, bench_reset() && open_receipts(open, 3));
+    CHECK(test, icash_sync_bench_reset() && open_receipts(open, 3));
     CHECK(test, remember(100, MONEY_RECEIPT_VOID) && queue_one(105));
     CHECK_EQ_I64(test, react_listed(&listed), EVTEST_OK);
     CHECK(test, queued_exactly(ICASH_LISTING_OPEN, left, 1, 0));
@@ -170,14 +170,14 @@ static void t_more_than_sixteen_left_set_overflow(ctest_t *test) {
     icash_listed listed = bench_listed(ICASH_LISTING_OPEN, NULL, 0, ICASH_LISTED_END);
     icash_queued queued;
     bool all = true;
-    CHECK(test, bench_reset());
+    CHECK(test, icash_sync_bench_reset());
     for (uint32_t receipt = 201; receipt <= 220; receipt++) {
         all = bench_sales_receipt(receipt, MONEY_RECEIPT_OPEN, 0) && all;
     }
     CHECK(test, all);
     CHECK_EQ_I64(test, react_listed(&listed), EVTEST_OK);
     CHECK_EQ_U64(test, icash_sync_bench_outputs(), 1);
-    CHECK(test, bench_output(ICASH_QUEUED, &queued, sizeof queued));
+    CHECK(test, icash_sync_bench_output(ICASH_QUEUED, &queued, sizeof queued));
     CHECK_EQ_U64(test, queued.count, ICASH_LISTED_IDS);
     CHECK_EQ_U64(test, queued.overflow, 1);
     CHECK_EQ_U64(test, queued.ids[0], 201);
@@ -190,11 +190,11 @@ static void t_a_full_queue_overflows_the_pass_which_then_sets_no_mark(ctest_t *t
     icash_arg arg = bench_arg(BENCH_EVENING, 0);
     icash_listed listed = bench_listed(ICASH_LISTING_COMPLETED, ids, 2, ICASH_LISTED_END);
     icash_done done = bench_done(ICASH_ANSWER_DATA, ICASH_DONE_END, 2);
-    CHECK(test, bench_reset() && bench_in_flight(ICASH_OP_COMPLETED, &arg));
+    CHECK(test, icash_sync_bench_reset() && bench_in_flight(ICASH_OP_COMPLETED, &arg));
     image = *bench_sync();
     for (uint32_t index = 0; index < ICASH_SYNC_QUEUE_CAP - 1u; index++) image.queue[index] = 50000 + index;
     image.queue_len = ICASH_SYNC_QUEUE_CAP - 1u;
-    CHECK(test, bench_preset(&image));
+    CHECK(test, icash_sync_bench_preset(&image));
     CHECK_EQ_I64(test, icash_sync_bench_step(ICASH_LISTED, &listed, sizeof listed, false), EVTEST_OK);
     CHECK_EQ_U64(test, bench_sync()->pass_overflow, 1);
     CHECK_EQ_U64(test, bench_sync()->queue_len, ICASH_SYNC_QUEUE_CAP);
@@ -209,7 +209,7 @@ static bool running_at(int64_t now_s) {
 
 static void t_a_published_event_runs_from_an_hour_before_to_an_hour_after(ctest_t *test) {
     int64_t start = BENCH_EVENING, end = BENCH_EVENING + 6 * 3600;
-    CHECK(test, bench_reset() && icash_sync_bench_cal_event(1, start, end, BENCH_CAL_PUBLISHED));
+    CHECK(test, icash_sync_bench_reset() && icash_sync_bench_cal_event(1, start, end, BENCH_CAL_PUBLISHED));
     CHECK(test, !running_at(start - ICASH_RUNNING_LEAD_S - 1));
     CHECK(test, running_at(start - ICASH_RUNNING_LEAD_S));
     CHECK(test, running_at(end + ICASH_RUNNING_TAIL_S - 1));
@@ -217,23 +217,23 @@ static void t_a_published_event_runs_from_an_hour_before_to_an_hour_after(ctest_
 }
 
 static void t_a_completed_event_runs_and_a_cancelled_one_does_not(ctest_t *test) {
-    CHECK(test, bench_reset() && icash_sync_bench_cal_event(1, BENCH_EVENING, BENCH_EVENING + 3600, BENCH_CAL_COMPLETED));
+    CHECK(test, icash_sync_bench_reset() && icash_sync_bench_cal_event(1, BENCH_EVENING, BENCH_EVENING + 3600, BENCH_CAL_COMPLETED));
     CHECK(test, running_at(BENCH_EVENING + 60));
-    CHECK(test, bench_reset() && icash_sync_bench_cal_event(1, BENCH_EVENING, BENCH_EVENING + 3600, BENCH_CAL_CANCELLED));
+    CHECK(test, icash_sync_bench_reset() && icash_sync_bench_cal_event(1, BENCH_EVENING, BENCH_EVENING + 3600, BENCH_CAL_CANCELLED));
     CHECK(test, !running_at(BENCH_EVENING + 60));
 }
 
 static void t_an_entry_without_a_core_is_not_an_event(ctest_t *test) {
     calendar_event_set core = bench_cal_core(1, BENCH_EVENING, BENCH_EVENING + 3600, BENCH_CAL_PUBLISHED);
     core.brand = 0;
-    CHECK(test, bench_reset());
-    CHECK_EQ_I64(test, bench_fold(OUTSIDE_FOREIGN_CALENDAR_EVENT_SET, &core, sizeof core, true), EVTEST_OK);
+    CHECK(test, icash_sync_bench_reset());
+    CHECK_EQ_I64(test, icash_sync_bench_fold(OUTSIDE_FOREIGN_CALENDAR_EVENT_SET, &core, sizeof core, true), EVTEST_OK);
     CHECK(test, !running_at(BENCH_EVENING + 60));
 }
 
 static void t_a_receipt_in_the_last_half_hour_makes_the_night_run(ctest_t *test) {
     static icash_sync_sync image;
-    CHECK(test, bench_reset());
+    CHECK(test, icash_sync_bench_reset());
     image = *bench_sync();
     image.newest_utc = BENCH_EVENING;
     CHECK(test, icash_sync_running(&image, icash_sync_bench_venue(), BENCH_EVENING + ICASH_SYNC_ACTIVE_S - 1));

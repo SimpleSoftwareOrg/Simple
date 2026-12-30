@@ -34,7 +34,7 @@ money_sales_receipt smodel_invent(uint64_t *state, uint32_t receipt, int32_t nig
     invent_amounts(state, &invented);
     if (status == MONEY_RECEIPT_COMPLETE) {
         invented.complete_utc =
-            bench_start(night) + TIME_MARGIN_S + smodel_random_below(state, SHORTEST_NIGHT_S - TIME_MARGIN_S);
+            sales_bench_start(night) + TIME_MARGIN_S + smodel_random_below(state, SHORTEST_NIGHT_S - TIME_MARGIN_S);
     }
     return invented;
 }
@@ -49,7 +49,7 @@ static bool completed_after_midnight(const money_sales_receipt *receipt) {
 }
 
 static unsigned hour_bucket(const money_sales_receipt *receipt) {
-    int64_t hour = (receipt->complete_utc - bench_start(receipt->night)) / SECONDS_PER_HOUR;
+    int64_t hour = (receipt->complete_utc - sales_bench_start(receipt->night)) / SECONDS_PER_HOUR;
     return hour > LAST_HOUR ? (unsigned)LAST_HOUR : testfit_signed_u32(hour);
 }
 

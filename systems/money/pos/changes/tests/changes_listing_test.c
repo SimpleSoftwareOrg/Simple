@@ -58,8 +58,8 @@ static void t_category_put_lists_once_and_then_yields_nothing(ctest_t *test) {
     unsigned flags = POS_CATEGORY_FLAG_EXTRAS | POS_CATEGORY_FLAG_STAND_CUT;
     CHECK(test, bench_open_menu());
     CHECK_EQ_U64(test, bench_list_count(), 3);
-    CHECK_EQ_I64(test, bench_category(BENCH_SOFT)->order, BENCH_ORDER_SOFT);
-    CHECK(test, bench_category(BENCH_SOFT)->order_known);
+    CHECK_EQ_I64(test, changes_bench_category(BENCH_SOFT)->order, BENCH_ORDER_SOFT);
+    CHECK(test, changes_bench_category(BENCH_SOFT)->order_known);
     CHECK_EQ_U64(test, bench_list_count(), 0);
     put.order = -2;
     CHECK_EQ_U64(test, changes_bench_put_category(&put), 1);
@@ -85,8 +85,8 @@ static void t_a_gap_in_the_list_marks_at_most_six_categories_gone(ctest_t *test)
     CHECK_EQ_U64(test, changes_bench_put_category(&put), 7);
     for (unsigned index = 0; index < 6; index++) CHECK_EQ_U64(test, bench_group_of(index), 2 + index);
     CHECK_EQ_U64(test, bench_kind(6), POS_CATEGORY_SET);
-    CHECK_EQ_U64(test, bench_category(7)->flags, POS_CATEGORY_FLAG_GONE);
-    CHECK_EQ_U64(test, bench_category(8)->flags, 0);
+    CHECK_EQ_U64(test, changes_bench_category(7)->flags, POS_CATEGORY_FLAG_GONE);
+    CHECK_EQ_U64(test, changes_bench_category(8)->flags, 0);
     CHECK_EQ_U64(test, changes_bench_put_category(&put), 2);
     CHECK_EQ_U64(test, bench_group_of(1), 9);
 }
@@ -112,17 +112,17 @@ static void t_complete_marks_at_most_eight_above_the_last_never_a_local(ctest_t 
     CHECK_EQ_U64(test, bench_complete(1, 1), 1);
     CHECK_EQ_U64(test, bench_group_of(0), 10);
     CHECK_EQ_U64(test, bench_complete(1, 1), 0);
-    CHECK_EQ_U64(test, bench_category(BENCH_FIRST_LOCAL)->flags, POS_CATEGORY_FLAG_LOCAL);
+    CHECK_EQ_U64(test, changes_bench_category(BENCH_FIRST_LOCAL)->flags, POS_CATEGORY_FLAG_LOCAL);
 }
 
 static void t_a_gone_category_listed_again_is_back(ctest_t *test) {
     CHECK(test, bench_open_menu());
     CHECK(test, bench_list_menu());
     CHECK_EQ_U64(test, bench_complete(BENCH_COCKTAILS, 1), 2);
-    CHECK_EQ_U64(test, bench_category(BENCH_SOFT)->sync, ITEMS_SYNC_NONE);
+    CHECK_EQ_U64(test, changes_bench_category(BENCH_SOFT)->sync, ITEMS_SYNC_NONE);
     CHECK_EQ_U64(test, bench_list_count(), 2);
-    CHECK_EQ_U64(test, bench_category(BENCH_SOFT)->flags, POS_CATEGORY_FLAG_LISTED);
-    CHECK_EQ_U64(test, bench_category(BENCH_SOFT)->sync, ITEMS_SYNC_ON_POS);
+    CHECK_EQ_U64(test, changes_bench_category(BENCH_SOFT)->flags, POS_CATEGORY_FLAG_LISTED);
+    CHECK_EQ_U64(test, changes_bench_category(BENCH_SOFT)->sync, ITEMS_SYNC_ON_POS);
 }
 
 static void t_a_waiting_update_fails_when_the_list_shows_extras(ctest_t *test) {
@@ -136,14 +136,14 @@ static void t_a_waiting_update_fails_when_the_list_shows_extras(ctest_t *test) {
     CHECK_EQ_U64(test, bench_kind(0), POS_CATEGORY_SET);
     CHECK_EQ_U64(test, bench_failed_fact(1)->change, 1);
     CHECK_EQ_STR(test, bench_failed_fact(1)->reason, "it now has POS settings a change from here would erase");
-    CHECK_EQ_U64(test, bench_category(BENCH_COCKTAILS)->sync, ITEMS_SYNC_FAILED);
+    CHECK_EQ_U64(test, changes_bench_category(BENCH_COCKTAILS)->sync, ITEMS_SYNC_FAILED);
     CHECK(test, bench_category_named(BENCH_COCKTAILS, "Коктейли"));
 }
 
 static unsigned put_cut_name(uint32_t group, const char *name) {
     pos_group put = {.group = group, .flags = POS_FLAG_NAME_CUT};
     changes_bench_copy(put.name, sizeof put.name, name);
-    return bench_step(POS_PUT_CATEGORY_NAME, &put, sizeof put) == EVTEST_OK ? bench_facts() : UINT32_MAX;
+    return changes_bench_step(POS_PUT_CATEGORY_NAME, &put, sizeof put) == EVTEST_OK ? bench_facts() : UINT32_MAX;
 }
 
 static unsigned relist(uint32_t group, uint32_t prev_group, int32_t order) {
@@ -162,7 +162,7 @@ static void t_a_waiting_update_fails_on_a_cut_name_without_a_rename(ctest_t *tes
     CHECK(test, bench_failed_is(0, 1, "its POS name is too long to send back; give a new name too"));
     CHECK_EQ_U64(test, put_cut_name(BENCH_SOFT, "Безалкохолни"), 1);
     CHECK_EQ_U64(test, relist(BENCH_SOFT, BENCH_HOT, BENCH_ORDER_SOFT), 0);
-    CHECK_EQ_U64(test, bench_category(BENCH_SOFT)->sync, ITEMS_SYNC_WAITING);
+    CHECK_EQ_U64(test, changes_bench_category(BENCH_SOFT)->sync, ITEMS_SYNC_WAITING);
 }
 
 CTEST_SUITE("changes_listing",

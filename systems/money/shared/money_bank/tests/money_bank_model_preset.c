@@ -35,24 +35,27 @@ static void preset_ring(model *wanted, uint32_t raw) {
     wanted->frozen = (int32_t)(raw % 11u);
 }
 
+static void preset_one_request(model_request *record, uint32_t index) {
+    memset(record, 0, sizeof *record);
+    record->requested_by = 3;
+    record->amount = 1000;
+    record->due_day = 20000;
+    record->status = 1u + index % 3u;
+    record->iban_len = 22;
+    memcpy(record->iban, "BG92PRQX40017766554433", 22);
+    record->reason_len = 1u + index % 5u;
+    memset(record->reason, 'q', record->reason_len);
+    if (record->status == 2) {
+        record->paid_by = 1;
+        record->closed_by = 4;
+    }
+    if (record->status == 3) record->closed_by = 5;
+}
+
 static void preset_requests(model *wanted, uint32_t raw) {
     uint32_t filled = MODEL_REQUESTS - 1u - raw % 8u;
     for (uint32_t index = 0; index < filled; index++) {
-        model_request *record = &wanted->request[index];
-        memset(record, 0, sizeof *record);
-        record->requested_by = 3;
-        record->amount = 1000;
-        record->due_day = 20000;
-        record->status = 1u + index % 3u;
-        record->iban_len = 22;
-        memcpy(record->iban, "BG92PRQX40017766554433", 22);
-        record->reason_len = 1u + index % 5u;
-        memset(record->reason, 'q', record->reason_len);
-        if (record->status == 2) {
-            record->paid_by = 1;
-            record->closed_by = 4;
-        }
-        if (record->status == 3) record->closed_by = 5;
+        preset_one_request(&wanted->request[index], index);
     }
     wanted->n_requests = filled;
     wanted->pool_used = MODEL_POOL - raw % 150u;
@@ -90,25 +93,29 @@ void money_bank_model_preset(model *wanted, uint8_t selector, uint32_t raw) {
     if (choice == 5) preset_counts(wanted, raw);
 }
 
+static void export_request_body(const model_request *from, money_bank_request *target, uint32_t index) {
+    target->request = from->status == 0 ? 0 : index + 1u;
+    target->requested_by = from->requested_by;
+    target->requested_utc = from->requested_at;
+    target->amount_cents = from->amount;
+    target->due_day = from->due_day;
+    target->paid_day = from->paid_day;
+    target->closed_by = from->closed_by;
+    target->closed_utc = from->closed_at;
+    target->status = from->status;
+    target->paid_by = from->paid_by;
+    target->iban_len = from->iban_len;
+    target->text_missing = from->text_missing;
+    memcpy(target->iban, from->iban, sizeof target->iban);
+    memcpy(target->txn, from->txn, sizeof target->txn);
+}
+
 static void export_requests(const model *wanted, money_bank_bank *state) {
     uint32_t offset = 0;
     for (uint32_t index = 0; index < MODEL_REQUESTS; index++) {
         const model_request *from = &wanted->request[index];
         money_bank_request *target = &state->request[index];
-        target->request = from->status == 0 ? 0 : index + 1u;
-        target->requested_by = from->requested_by;
-        target->requested_utc = from->requested_at;
-        target->amount_cents = from->amount;
-        target->due_day = from->due_day;
-        target->paid_day = from->paid_day;
-        target->closed_by = from->closed_by;
-        target->closed_utc = from->closed_at;
-        target->status = from->status;
-        target->paid_by = from->paid_by;
-        target->iban_len = from->iban_len;
-        target->text_missing = from->text_missing;
-        memcpy(target->iban, from->iban, sizeof target->iban);
-        memcpy(target->txn, from->txn, sizeof target->txn);
+        export_request_body(from, target, index);
         target->reason_len = testfit_u16(from->reason_len);
         target->reason_at = offset;
         memcpy(state->reasons + offset, from->reason, from->reason_len);

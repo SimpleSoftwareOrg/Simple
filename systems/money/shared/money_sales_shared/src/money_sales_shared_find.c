@@ -8,11 +8,13 @@ uint32_t money_sales_shared_nights_used(const money_sales_shared_sales *state) {
     return state->n_nights < MONEY_SALES_SHARED_NIGHTS_CAP ? state->n_nights : MONEY_SALES_SHARED_NIGHTS_CAP;
 }
 
+static const uint32_t sales_shared_search_half = 2u;
+
 uint32_t money_sales_shared_night_lower(const money_sales_shared_sales *state, int32_t night) {
     uint32_t low = 0;
     uint32_t high = money_sales_shared_nights_used(state);
     while (low < high) {
-        uint32_t middle = low + (high - low) / 2u;
+        uint32_t middle = low + (high - low) / sales_shared_search_half;
         if (state->nights[middle].night < night) {
             low = middle + 1u;
         } else {

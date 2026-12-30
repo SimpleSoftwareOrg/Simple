@@ -9,7 +9,7 @@ static bench_record record;
 
 static bool stored(void (*change)(bankbook_book *)) {
     if (!bankbook_bench_open_direct() || !bench_october()) return false;
-    memcpy(&image, bench_book(), sizeof image);
+    memcpy(&image, bankbook_bench_book(), sizeof image);
     change(&image);
     if (!bankbook_bench_open()) return false;
     memcpy(bankbook_bench_image(), &image, sizeof image);
@@ -74,13 +74,13 @@ static void t_stored_fold_outside_the_array_changes_nothing_in_a_full_state(ctes
     books_bankbook_line_set line;
     CHECK(test, bankbook_bench_open_direct());
     CHECK(test, bench_october());
-    account = *bankbook_account(bench_book(), 1);
-    statement = *bankbook_statement(bench_book(), 1);
-    line = *bankbook_line_of(bench_book(), 1);
+    account = *bankbook_account(bankbook_bench_book(), 1);
+    statement = *bankbook_statement(bankbook_bench_book(), 1);
+    line = *bankbook_line_of(bankbook_bench_book(), 1);
     CHECK(test, stored(counts_past_the_arrays));
-    memcpy(&before, bench_book(), sizeof before);
+    memcpy(&before, bankbook_bench_book(), sizeof before);
     CHECK_EQ_U64(test, fold_outside(&account, &statement, &line), 6);
-    CHECK(test, memcmp(&before, bench_book(), sizeof before) == 0);
+    CHECK(test, memcmp(&before, bankbook_bench_book(), sizeof before) == 0);
 }
 
 static void t_put_account_on_a_stored_count_past_the_limit_is_refused(ctest_t *test) {
@@ -111,7 +111,7 @@ static void t_put_line_on_a_stored_pool_past_the_limit_is_refused(ctest_t *test)
     bench_texts(&extra, NULL, NULL, NULL);
     CHECK_EQ_U64(test, bench_put_line(1, &extra), BENCH_ACCEPTED);
     CHECK(test, bench_fold_text(4, BOOKS_TEXT_NAME, "Seller"));
-    CHECK_EQ_U64(test, bench_book()->pool_used, BANKBOOK_POOL_BYTES + 1u);
+    CHECK_EQ_U64(test, bankbook_bench_book()->pool_used, BANKBOOK_POOL_BYTES + 1u);
 }
 
 static void t_selectors_on_stored_counts_past_the_limits_stay_inside(ctest_t *test) {
@@ -121,17 +121,17 @@ static void t_selectors_on_stored_counts_past_the_limits_stay_inside(ctest_t *te
     bankbook_range range = {.account = 1, .from_day = bench_day("2026-10-01"), .to_day = bench_day("2026-10-31")};
     bankbook_page page = {.skip = 0, .lines = lines, .cap = 4, .matched = 0};
     CHECK(test, stored(counts_past_the_arrays));
-    CHECK(test, bankbook_space_of(bench_book(), &space));
+    CHECK(test, bankbook_space_of(bankbook_bench_book(), &space));
     CHECK_EQ_U64(test, space.lines_free, 0);
     CHECK_EQ_U64(test, space.pool_free, 0);
     CHECK_EQ_U64(test, space.accounts_used, BOOKS_ACCOUNTS_MAX);
-    CHECK_EQ_U64(test, bankbook_statement_after(bench_book(), &range, 0), 1);
-    CHECK_EQ_U64(test, bankbook_statement_after(bench_book(), &range, 1), 0);
-    CHECK_EQ_U64(test, bankbook_lines_between(bench_book(), &range, &page), 3);
-    CHECK(test, bankbook_coverage_of(bench_book(), 1, range.from_day, &coverage));
-    CHECK(test, bankbook_month_closed(bench_book(), range.from_day) == false);
-    CHECK(test, bankbook_line_of(bench_book(), BOOKS_LINES_MAX) != NULL);
-    CHECK(test, bankbook_line_of(bench_book(), BOOKS_LINES_MAX + 1u) == NULL);
+    CHECK_EQ_U64(test, bankbook_statement_after(bankbook_bench_book(), &range, 0), 1);
+    CHECK_EQ_U64(test, bankbook_statement_after(bankbook_bench_book(), &range, 1), 0);
+    CHECK_EQ_U64(test, bankbook_lines_between(bankbook_bench_book(), &range, &page), 3);
+    CHECK(test, bankbook_coverage_of(bankbook_bench_book(), 1, range.from_day, &coverage));
+    CHECK(test, bankbook_month_closed(bankbook_bench_book(), range.from_day) == false);
+    CHECK(test, bankbook_line_of(bankbook_bench_book(), BOOKS_LINES_MAX) != NULL);
+    CHECK(test, bankbook_line_of(bankbook_bench_book(), BOOKS_LINES_MAX + 1u) == NULL);
 }
 
 static void t_stored_extremes_are_read_without_overflow(ctest_t *test) {
@@ -142,14 +142,14 @@ static void t_stored_extremes_are_read_without_overflow(ctest_t *test) {
     static books_line_put extra;
     bench_line(&extra, bench_day("2026-10-15"), 100, 9);
     CHECK(test, stored(extremes));
-    CHECK(test, !bankbook_statement_done(bench_book(), 1, &lines, &sum));
-    CHECK(test, bankbook_coverage_of(bench_book(), 1, bench_day("2026-10-01"), &coverage));
-    CHECK(test, bankbook_line_euro(bench_book(), 1, &euro));
-    CHECK_EQ_U64(test, bankbook_text(bench_book(), 1, BOOKS_TEXT_NAME).len, 0);
-    CHECK_EQ_U64(test, bankbook_void_problem(bench_book(), &voiding), BANKBOOK_VALID);
+    CHECK(test, !bankbook_statement_done(bankbook_bench_book(), 1, &lines, &sum));
+    CHECK(test, bankbook_coverage_of(bankbook_bench_book(), 1, bench_day("2026-10-01"), &coverage));
+    CHECK(test, bankbook_line_euro(bankbook_bench_book(), 1, &euro));
+    CHECK_EQ_U64(test, bankbook_text(bankbook_bench_book(), 1, BOOKS_TEXT_NAME).len, 0);
+    CHECK_EQ_U64(test, bankbook_void_problem(bankbook_bench_book(), &voiding), BANKBOOK_VALID);
     CHECK_EQ_U64(test, bench_put_line(1, &extra), BENCH_ACCEPTED);
-    CHECK(test, !bankbook_month_closed(bench_book(), INT32_MIN));
-    CHECK_EQ_U64(test, bankbook_first_closed_month(bench_book(), INT32_MIN, INT32_MAX), 0);
+    CHECK(test, !bankbook_month_closed(bankbook_bench_book(), INT32_MIN));
+    CHECK_EQ_U64(test, bankbook_first_closed_month(bankbook_bench_book(), INT32_MIN, INT32_MAX), 0);
 }
 
 CTEST_SUITE("bankbook_stored",

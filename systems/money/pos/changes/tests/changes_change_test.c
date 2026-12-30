@@ -20,7 +20,7 @@ static const pos_change_applied *applied_fact(void) {
 static direct_sink sink;
 
 static uint8_t direct_reason(const pos_request_change *request) {
-    direct_call call = {.kind = POS_REQUEST_CHANGE, .payload = request, .payload_bytes = sizeof *request, .menu = bench_menu()};
+    direct_call call = {.kind = POS_REQUEST_CHANGE, .payload = request, .payload_bytes = sizeof *request, .menu = changes_bench_menu()};
     changes_direct_run(&call, &sink);
     return direct_rejected(&sink, 0).reason;
 }
@@ -175,7 +175,7 @@ static void t_two_requests_merge_into_one_change_with_rev_2(ctest_t *test) {
     CHECK_EQ_U64(test, set.mask, POS_FIELD_PRICE | POS_FIELD_NAME);
     CHECK_EQ_I64(test, set.price_cents, 220);
     CHECK_EQ_U64(test, bench_kind(1), POS_CHANGE_NAMED);
-    CHECK_EQ_U64(test, bench_menu()->n_changes, 1);
+    CHECK_EQ_U64(test, changes_bench_menu()->n_changes, 1);
     CHECK(test, bench_named(2, "Еспресо"));
     CHECK_EQ_I64(test, bench_view(2)->price_cents, 220);
     CHECK_EQ_U64(test, bench_view(2)->sync, ITEMS_SYNC_WAITING);
@@ -211,8 +211,8 @@ static void t_done_with_the_current_rev_ends_the_change(ctest_t *test) {
     CHECK_EQ_U64(test, applied.outcome, POS_APPLIED_DONE);
     CHECK_EQ_U64(test, applied.pos_id, BENCH_ESPRESSO);
     CHECK_EQ_U64(test, applied.key, 2);
-    CHECK_EQ_STR(test, bench_menu()->items[1].name, "Еспресо");
-    CHECK_EQ_U64(test, bench_menu()->n_changes, 0);
+    CHECK_EQ_STR(test, changes_bench_menu()->items[1].name, "Еспресо");
+    CHECK_EQ_U64(test, changes_bench_menu()->n_changes, 0);
     CHECK_EQ_U64(test, bench_view(2)->last, ITEMS_LAST_APPLIED);
     CHECK_EQ_U64(test, bench_view(2)->sync, ITEMS_SYNC_ON_POS);
     CHECK_EQ_U64(test, changes_bench_put_name(BENCH_ESPRESSO, "Еспресо"), 0);
@@ -228,13 +228,13 @@ static void t_done_with_an_older_rev_keeps_the_change_waiting(ctest_t *test) {
     (void)bench_request(&reprice);
     CHECK_EQ_U64(test, changes_bench_done(1, 1, 240), 1);
     CHECK_EQ_U64(test, applied_fact()->outcome, POS_APPLIED_STILL_WAITING);
-    CHECK_EQ_U64(test, bench_change(5)->kind, POS_CHANGE_UPDATE);
-    CHECK_EQ_U64(test, bench_change(5)->state, POS_STATE_WAITING);
-    CHECK_EQ_U64(test, bench_change(5)->pos_id, 240);
+    CHECK_EQ_U64(test, changes_bench_change(5)->kind, POS_CHANGE_UPDATE);
+    CHECK_EQ_U64(test, changes_bench_change(5)->state, POS_STATE_WAITING);
+    CHECK_EQ_U64(test, changes_bench_change(5)->pos_id, 240);
     CHECK_EQ_U64(test, changes_bench_done(1, 2, 240), 1);
     CHECK_EQ_U64(test, applied_fact()->outcome, POS_APPLIED_DONE);
-    CHECK_EQ_I64(test, bench_menu()->items[4].price_cents, 320);
-    CHECK_EQ_U64(test, bench_menu()->items[4].tax_group, BENCH_TAX);
+    CHECK_EQ_I64(test, changes_bench_menu()->items[4].price_cents, 320);
+    CHECK_EQ_U64(test, changes_bench_menu()->items[4].tax_group, BENCH_TAX);
     CHECK_EQ_U64(test, bench_view(5)->flags, 0);
 }
 
@@ -271,7 +271,7 @@ static void t_done_reserved_bytes_are_bad_command(ctest_t *test) {
     direct_call call = {.kind = POS_CHANGE_DONE, .payload = &done, .payload_bytes = sizeof done};
     CHECK(test, bench_open_menu());
     (void)bench_request(&reprice);
-    call.menu = bench_menu();
+    call.menu = changes_bench_menu();
     changes_direct_run(&call, &sink);
     CHECK_EQ_U64(test, direct_rejected(&sink, 0).reason, POS_REJECT_BAD_COMMAND);
     CHECK_EQ_U64(test, direct_rejected(&sink, 0).change, 1);
@@ -308,7 +308,7 @@ static void t_refused_with_another_rev_is_stale(ctest_t *test) {
     CHECK_EQ_U64(test, bench_reason(0), POS_REJECT_BAD_COMMAND);
     CHECK_EQ_U64(test, changes_bench_refused(1, 0, "x"), 1);
     CHECK_EQ_U64(test, bench_reason(0), POS_REJECT_BAD_COMMAND);
-    CHECK_EQ_U64(test, bench_change(2)->state, POS_STATE_WAITING);
+    CHECK_EQ_U64(test, changes_bench_change(2)->state, POS_STATE_WAITING);
 }
 
 static void t_an_invalid_reason_is_stored_empty(ctest_t *test) {
@@ -332,7 +332,7 @@ static void t_a_failed_change_is_retried_by_any_request(ctest_t *test) {
     CHECK_EQ_U64(test, bench_request(&same), 1);
     CHECK_EQ_U64(test, change_set_fact()->rev, 2);
     CHECK_EQ_U64(test, change_set_fact()->change, 1);
-    CHECK_EQ_U64(test, bench_change(2)->state, POS_STATE_WAITING);
+    CHECK_EQ_U64(test, changes_bench_change(2)->state, POS_STATE_WAITING);
     CHECK_EQ_I64(test, bench_view(2)->price_cents, 200);
 }
 
@@ -346,8 +346,8 @@ static void t_retiring_a_failed_add_drops_it(ctest_t *test) {
     CHECK(test, bench_named(5, "Боза"));
     CHECK_EQ_U64(test, bench_request(&retire), 1);
     CHECK_EQ_U64(test, bench_kind(0), POS_ITEM_DROPPED);
-    CHECK_EQ_U64(test, bench_menu()->n_items, 4);
-    CHECK_EQ_U64(test, bench_menu()->n_changes, 0);
+    CHECK_EQ_U64(test, changes_bench_menu()->n_items, 4);
+    CHECK_EQ_U64(test, changes_bench_menu()->n_changes, 0);
     CHECK_EQ_U64(test, bench_view(5)->key, UINT32_MAX);
 }
 

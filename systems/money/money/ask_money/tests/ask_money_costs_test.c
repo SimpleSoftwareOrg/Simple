@@ -49,7 +49,7 @@ static bool read_outputs(void) {
         bool answer = ask_money_bench_output_kind(index) == MONEY_ANSWERED_MONEY;
         if (!answer) facts++;
         else if (index + 1u != outputs) return false;
-        if (answer && bench_output_payload(index, &payload, &bytes)) keep(payload, bytes);
+        if (answer && ask_money_bench_output_payload(index, &payload, &bytes)) keep(payload, bytes);
     }
     return outcome != 0;
 }

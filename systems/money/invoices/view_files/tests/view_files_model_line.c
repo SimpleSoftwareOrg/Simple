@@ -127,6 +127,28 @@ static void put_totals_check(fmodel_text *text, const money_invoices_record *rec
     fmodel_put(text, ".\n");
 }
 
+static void put_code_check(fmodel_text *text, const char *label, core_str_t code, const char *after) {
+    fmodel_put(text, label);
+    fmodel_put_str(text, code);
+    fmodel_put(text, after);
+}
+
+static void put_code_checks(fmodel_text *text, const fmodel_world *world, uint32_t invoice, uint32_t problems) {
+    if ((problems & MONEY_INVOICES_PROBLEM_EIK_CHECK) != 0) {
+        put_code_check(text, "Check: the EIK ", money_invoices_code(world->invoices, invoice, 2), " fails its check digit.\n");
+    }
+    if ((problems & MONEY_INVOICES_PROBLEM_IBAN_CHECK) != 0) {
+        put_code_check(text, "Check: the IBAN ", money_invoices_code(world->invoices, invoice, 4),
+                       " fails its check digits; it cannot be paid by bank until corrected.\n");
+    }
+}
+
+static void put_twin_check(fmodel_text *text, const fmodel_world *world, uint32_t invoice) {
+    fmodel_put(text, "Check: invoice ");
+    fmodel_put_u64(text, money_invoices_twin(world->invoices, invoice));
+    fmodel_put(text, " has the same supplier EIK and number; one of them is probably a second scan: mark it with mark_not_an_invoice.\n");
+}
+
 void fmodel_put_checks(fmodel_text *text, const fmodel_world *world, uint32_t invoice) {
     const money_invoices_record *record = money_invoices_record_of(world->invoices, invoice);
     uint32_t problems = money_invoices_problems(world->invoices, invoice);
@@ -135,25 +157,12 @@ void fmodel_put_checks(fmodel_text *text, const fmodel_world *world, uint32_t in
                       "; correct_invoice with the right value (also the same value) clears this.\n");
     }
     if ((problems & MONEY_INVOICES_PROBLEM_MISSING) != 0) put_list_line(text, "Check: ", missing_fields(world, invoice), " not read.\n");
-    if ((problems & MONEY_INVOICES_PROBLEM_EIK_CHECK) != 0) {
-        fmodel_put(text, "Check: the EIK ");
-        fmodel_put_str(text, money_invoices_code(world->invoices, invoice, 2));
-        fmodel_put(text, " fails its check digit.\n");
-    }
-    if ((problems & MONEY_INVOICES_PROBLEM_IBAN_CHECK) != 0) {
-        fmodel_put(text, "Check: the IBAN ");
-        fmodel_put_str(text, money_invoices_code(world->invoices, invoice, 4));
-        fmodel_put(text, " fails its check digits; it cannot be paid by bank until corrected.\n");
-    }
+    put_code_checks(text, world, invoice, problems);
     if ((problems & MONEY_INVOICES_PROBLEM_TOTALS) != 0) put_totals_check(text, record);
     if ((problems & MONEY_INVOICES_PROBLEM_INCOMPLETE) != 0) {
         put_list_line(text, "Check: ", incomplete_fields(record), " not recorded completely; send the same call again.\n");
     }
-    if ((problems & MONEY_INVOICES_PROBLEM_TWIN) != 0) {
-        fmodel_put(text, "Check: invoice ");
-        fmodel_put_u64(text, money_invoices_twin(world->invoices, invoice));
-        fmodel_put(text, " has the same supplier EIK and number; one of them is probably a second scan: mark it with mark_not_an_invoice.\n");
-    }
+    if ((problems & MONEY_INVOICES_PROBLEM_TWIN) != 0) put_twin_check(text, world, invoice);
 }
 
 static bool below_tenth(uint64_t room, uint64_t capacity) {

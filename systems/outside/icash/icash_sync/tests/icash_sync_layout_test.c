@@ -130,7 +130,7 @@ static void t_the_fold_owns_the_sync_selector_and_takes_eighteen_kinds(ctest_t *
 }
 
 static void t_the_wiring_opens_in_the_bench_with_its_neighbours(ctest_t *test) {
-    CHECK(test, bench_reset());
+    CHECK(test, icash_sync_bench_reset());
     CHECK(test, bench_sync() != NULL);
     CHECK(test, bench_money() != NULL);
     CHECK(test, icash_sync_bench_venue() != NULL);
@@ -146,13 +146,13 @@ static void shape(int state) {
 
 static bool enter(int state) {
     icash_arg arg = bench_arg(BENCH_EVENING, 0);
-    if (!bench_reset() || (state == STATE_QUIET && !bench_quiet())) return false;
+    if (!icash_sync_bench_reset() || (state == STATE_QUIET && !bench_quiet())) return false;
     if ((state == STATE_FLYING || state == STATE_FLYING_A_MINUTE) && !bench_in_flight(ICASH_OP_DELETED, &arg)) {
         return false;
     }
     image = *bench_sync();
     shape(state);
-    return bench_preset(&image);
+    return icash_sync_bench_preset(&image);
 }
 
 static evtest_rc feed(int input) {
@@ -163,10 +163,10 @@ static evtest_rc feed(int input) {
     if (input == INPUT_TICK_WITHOUT_TIME || input == INPUT_TICK) return bench_tick_deliver(0);
     if (input == INPUT_DONE_OTHER_CALL) done.call++;
     if (input == INPUT_DONE || input == INPUT_DONE_OTHER_CALL) {
-        return bench_deliver(ICASH_OUTCALL_DONE, &done, sizeof done, false);
+        return icash_sync_bench_deliver(ICASH_OUTCALL_DONE, &done, sizeof done, false);
     }
     if (input == INPUT_LISTED_BAD) listed.listing = ICASH_LISTING_BACKFILL + 1u;
-    return bench_deliver(ICASH_LISTED, &listed, sizeof listed, true);
+    return icash_sync_bench_deliver(ICASH_LISTED, &listed, sizeof listed, true);
 }
 
 static void t_every_cell_of_the_table_emits_what_it_should(ctest_t *test) {

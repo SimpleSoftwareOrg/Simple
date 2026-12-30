@@ -31,7 +31,7 @@ static bool put_a_night_of_receipts(void) {
     held = held && put_first_kind(&open) == MONEY_SALES_RECEIPT_SET;
     sale.status = MONEY_RECEIPT_VOID;
     held = held && put_first_kind(&sale) == MONEY_SALES_RECEIPT_SET;
-    held = held && sales_bench_mark(bench_start(BENCH_NIGHT + 1)) == EVTEST_OK && sales_bench_kind(0) == MONEY_SALES_TAKEN_UP_TO;
+    held = held && sales_bench_mark(sales_bench_start(BENCH_NIGHT + 1)) == EVTEST_OK && sales_bench_kind(0) == MONEY_SALES_TAKEN_UP_TO;
     count_facts();
     return held;
 }
@@ -110,7 +110,7 @@ static void t_replaying_the_log_rebuilds_the_same_slice(ctest_t *test) {
 static bool put_sales_at(const int64_t *after_start_s, uint32_t count) {
     for (uint32_t index = 0; index < count; index++) {
         money_sales_receipt sale = bench_sale(201u + index, BENCH_NIGHT);
-        sale.complete_utc = bench_start(BENCH_NIGHT) + after_start_s[index];
+        sale.complete_utc = sales_bench_start(BENCH_NIGHT) + after_start_s[index];
         if (put_first_kind(&sale) != MONEY_SALES_RECEIPT_SET) return false;
     }
     return true;
@@ -129,7 +129,7 @@ static void t_replay_rebuilds_receipt_times_and_the_night_listing(ctest_t *test)
     CHECK_EQ_U64(test, listed[1]->receipt, 204);
     CHECK_EQ_U64(test, listed[2]->receipt, 201);
     CHECK_EQ_U64(test, listed[3]->receipt, 203);
-    CHECK_EQ_I64(test, listed[3]->complete_utc, bench_start(BENCH_NIGHT) + 20000);
+    CHECK_EQ_I64(test, listed[3]->complete_utc, sales_bench_start(BENCH_NIGHT) + 20000);
 }
 
 CTEST_SUITE("sales_rx",

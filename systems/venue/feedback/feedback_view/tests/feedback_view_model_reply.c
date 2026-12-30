@@ -50,23 +50,31 @@ static void put_bad_duplicate(const model_case *current, model_text *out) {
     model_put_text(out, " as duplicate_of instead.");
 }
 
+static void put_not_author(const model_case *current, model_text *out, uint32_t request, uint32_t author) {
+    model_put_text(out, "only the author of ");
+    model_put_id(out, request);
+    model_put_text(out, ", ");
+    model_put_name(current, out, author);
+    model_put_text(out, ", can edit or withdraw it; you can comment on it instead.");
+}
+
+static void put_withdrawn_reason(const model_case *current, model_text *out, uint32_t request, uint32_t author) {
+    model_put_id(out, request);
+    model_put_text(out, " was withdrawn by its author, ");
+    model_put_name(current, out, author);
+    model_put_text(out, "; only the author can reopen it.");
+}
+
 static bool put_request_reason(const model_case *current, model_text *out, const requests_entry *entry) {
     uint8_t reason = current->answered->reason;
     uint32_t request = current->answered->request;
     if (entry == NULL) return false;
     if (reason == FEEDBACK_REJECT_NOT_AUTHOR) {
-        model_put_text(out, "only the author of ");
-        model_put_id(out, request);
-        model_put_text(out, ", ");
-        model_put_name(current, out, entry->author);
-        model_put_text(out, ", can edit or withdraw it; you can comment on it instead.");
+        put_not_author(current, out, request, entry->author);
         return true;
     }
     if (reason == FEEDBACK_REJECT_WITHDRAWN) {
-        model_put_id(out, request);
-        model_put_text(out, " was withdrawn by its author, ");
-        model_put_name(current, out, entry->author);
-        model_put_text(out, "; only the author can reopen it.");
+        put_withdrawn_reason(current, out, request, entry->author);
         return true;
     }
     if (reason != FEEDBACK_REJECT_CLOSED && reason != FEEDBACK_REJECT_SAME_STATUS) return false;
@@ -168,14 +176,9 @@ static void changed_move(const model_case *current, model_text *out, const reque
     put_whole(current, out, ".\n");
 }
 
-static void changed(const model_case *current, model_text *out) {
-    const feedback_answered *answered = current->answered;
-    const requests_entry *entry = feedback_view_model_find(current, answered->request);
-    uint8_t edits = 0;
-    uint16_t tool = answered->call.ticket.tool;
-    if (entry == NULL || (tool == FEEDBACK_TOOL_EDIT_REQUEST && !latest_edit(current, &edits))) {
-        broken(current, out);
-    } else if (tool == FEEDBACK_TOOL_REQUEST_FEATURE || tool == FEEDBACK_TOOL_REPORT_BUG) {
+static void changed_tool(const model_case *current, model_text *out, const requests_entry *entry, uint8_t edits) {
+    uint16_t tool = current->answered->call.ticket.tool;
+    if (tool == FEEDBACK_TOOL_REQUEST_FEATURE || tool == FEEDBACK_TOOL_REPORT_BUG) {
         changed_add(current, out);
     } else if (tool == FEEDBACK_TOOL_COMMENT_ON_REQUEST) {
         changed_comment(current, out);
@@ -183,11 +186,22 @@ static void changed(const model_case *current, model_text *out) {
         changed_edit(current, out, edits);
     } else if (tool == FEEDBACK_TOOL_WITHDRAW_REQUEST) {
         model_put_text(out, "Withdrawn ");
-        model_put_id(out, answered->request);
+        model_put_id(out, current->answered->request);
         put_whole(current, out, ".\n");
     } else {
         changed_move(current, out, entry);
     }
+}
+
+static void changed(const model_case *current, model_text *out) {
+    const feedback_answered *answered = current->answered;
+    const requests_entry *entry = feedback_view_model_find(current, answered->request);
+    uint8_t edits = 0;
+    if (entry == NULL || (answered->call.ticket.tool == FEEDBACK_TOOL_EDIT_REQUEST && !latest_edit(current, &edits))) {
+        broken(current, out);
+        return;
+    }
+    changed_tool(current, out, entry, edits);
 }
 
 static void read_get(const model_case *current, model_text *out) {

@@ -163,7 +163,7 @@ static void prepare(const uint8_t *data, size_t size, scene_state *scene) {
     memcpy(&scene->random, data + 24, sizeof scene->random);
     scene->through_kit = kit_chosen(data, size);
     memset(&local, 0, sizeof local);
-    if (scene->through_kit) require(ask_bench_reset());
+    if (scene->through_kit) require(feedback_ask_bench_reset());
     if ((data[17] & 7u) == 0u) preset_extremes(scene);
     for (uint8_t index = 0; index < stored; index++) folders[pick_of(&scene->random, 6)](scene);
     if (scene->through_kit) require(memcmp(ask_bench_book_state(), &local.book, sizeof local.book) == 0);

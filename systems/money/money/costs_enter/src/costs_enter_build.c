@@ -39,9 +39,11 @@ static rate_search rate_of_night(costs_enter_call *call) {
     return found;
 }
 
+static const int32_t costs_enter_round_half = 2;
+
 static int64_t quarters_at(uint32_t number, int64_t amount) {
     int64_t product = (int64_t)number * amount;
-    int64_t half = MONEY_COSTS_QUARTERS / 2;
+    int64_t half = MONEY_COSTS_QUARTERS / costs_enter_round_half;
     return (product + (product < 0 ? -half : half)) / MONEY_COSTS_QUARTERS;
 }
 

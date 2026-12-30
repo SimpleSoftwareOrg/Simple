@@ -24,7 +24,7 @@ static unsigned number_of(const resv_view_row *row) {
 
 static uint32_t ask_cancel(unsigned resv) {
     resv_request request = bench_cancel(resv);
-    return bench_ask(&request, NULL);
+    return resv_bench_ask(&request, NULL);
 }
 
 static void t_the_list_orders_by_arrival_then_table_then_id(ctest_t *test) {
@@ -70,7 +70,7 @@ static void t_a_waiting_cancel_leaves_the_list_unless_cancelled_are_asked_for(ct
 static void t_a_waiting_booking_is_listed_and_a_failed_one_is_not_booked(ctest_t *test) {
     resv_request request = resv_bench_book_request(1, "terrace-3", 2, RESERVATIONS_TEXT_BIT_NAME);
     CHECK(test, resv_bench_open());
-    CHECK_EQ_U64(test, bench_ask(&request, NULL), 1);
+    CHECK_EQ_U64(test, resv_bench_ask(&request, NULL), 1);
     CHECK_EQ_U64(test, list(1, false), 1);
     CHECK_EQ_U64(test, rows[0].core.status, RESERVATIONS_STATUS_ACTIVE);
     CHECK_EQ_U64(test, rows[0].mark, RESV_MARK_WAITING);
@@ -93,7 +93,7 @@ static void t_a_waiting_move_frees_the_old_table(ctest_t *test) {
     bench_event_id(event, 1);
     resv_bench_table(table, "booth-1");
     CHECK(test, resv_table_taken(resv_bench_book(), nobody, event, table));
-    CHECK_EQ_U64(test, bench_ask(&move, NULL), 1);
+    CHECK_EQ_U64(test, resv_bench_ask(&move, NULL), 1);
     CHECK(test, memcmp(resv_bench_view(1)->core.table, "booth-5", 8) == 0);
     CHECK(test, !resv_table_taken(resv_bench_book(), nobody, event, table));
     resv_bench_table(table, "booth-5");
@@ -129,14 +129,14 @@ static void t_marks_follow_the_newest_change(ctest_t *test) {
     CHECK(test, resv_bench_open());
     seed(1, "booth-1", 1320);
     CHECK_EQ_U64(test, resv_bench_view(1)->mark, RESV_IN_SYNC);
-    CHECK_EQ_U64(test, bench_ask(&request, NULL), 1);
-    CHECK_EQ_U64(test, bench_ask(&request, NULL), 2);
+    CHECK_EQ_U64(test, resv_bench_ask(&request, NULL), 1);
+    CHECK_EQ_U64(test, resv_bench_ask(&request, NULL), 2);
     CHECK_EQ_U64(test, bench_fail(2, "website: busy"), 1);
     CHECK_EQ_U64(test, resv_bench_view(1)->mark, RESV_MARK_WAITING);
     CHECK_EQ_U64(test, bench_apply(1), 1);
     CHECK_EQ_U64(test, resv_bench_view(1)->mark, RESV_MARK_FAILED);
     CHECK_EQ_U64(test, resv_bench_view(1)->last_change, 2);
-    CHECK_EQ_U64(test, bench_ask(&request, NULL), 3);
+    CHECK_EQ_U64(test, resv_bench_ask(&request, NULL), 3);
     CHECK_EQ_U64(test, bench_apply(3), 1);
     CHECK_EQ_U64(test, resv_bench_view(1)->mark, RESV_IN_SYNC);
 }
@@ -149,19 +149,19 @@ static void t_effective_text_comes_from_the_newest_covering_change(ctest_t *test
     bench_texts mirror = {{"Mira Example", NULL, NULL, "Quiet table", NULL}};
     CHECK(test, resv_bench_open());
     (void)bench_put_row(&core, &mirror);
-    CHECK(test, bench_str_is(bench_text(1, RESERVATIONS_FIELD_NOTES), "Quiet table"));
+    CHECK(test, resv_bench_str_is(resv_bench_text(1, RESERVATIONS_FIELD_NOTES), "Quiet table"));
     request.texts = RESERVATIONS_TEXT_BIT_NOTES;
-    CHECK_EQ_U64(test, bench_ask(&request, &first), 1);
-    CHECK_EQ_U64(test, bench_ask(&request, &second), 2);
-    CHECK(test, bench_str_is(bench_text(1, RESERVATIONS_FIELD_NOTES), "Near the stage"));
-    CHECK(test, bench_str_is(bench_text(1, RESERVATIONS_FIELD_NAME), "Mira Example"));
+    CHECK_EQ_U64(test, resv_bench_ask(&request, &first), 1);
+    CHECK_EQ_U64(test, resv_bench_ask(&request, &second), 2);
+    CHECK(test, resv_bench_str_is(resv_bench_text(1, RESERVATIONS_FIELD_NOTES), "Near the stage"));
+    CHECK(test, resv_bench_str_is(resv_bench_text(1, RESERVATIONS_FIELD_NAME), "Mira Example"));
     request.texts = 0;
-    CHECK_EQ_U64(test, bench_ask(&request, NULL), 3);
-    CHECK_EQ_U64(test, bench_text(1, RESERVATIONS_FIELD_NOTES).len, 0);
+    CHECK_EQ_U64(test, resv_bench_ask(&request, NULL), 3);
+    CHECK_EQ_U64(test, resv_bench_text(1, RESERVATIONS_FIELD_NOTES).len, 0);
     CHECK_EQ_U64(test, resv_bench_view(1)->core.texts & RESERVATIONS_TEXT_BIT_NOTES, 0);
-    CHECK_EQ_U64(test, bench_text(1, 0).len, 0);
-    CHECK_EQ_U64(test, bench_text(1, 6).len, 0);
-    CHECK_EQ_U64(test, bench_text(2, RESERVATIONS_FIELD_NAME).len, 0);
+    CHECK_EQ_U64(test, resv_bench_text(1, 0).len, 0);
+    CHECK_EQ_U64(test, resv_bench_text(1, 6).len, 0);
+    CHECK_EQ_U64(test, resv_bench_text(2, RESERVATIONS_FIELD_NAME).len, 0);
 }
 
 static void t_history_lists_every_change_oldest_first(ctest_t *test) {
@@ -171,10 +171,10 @@ static void t_history_lists_every_change_oldest_first(ctest_t *test) {
     CHECK(test, resv_bench_open());
     seed(1, "booth-1", 1320);
     seed(2, "booth-2", 1320);
-    CHECK_EQ_U64(test, bench_ask(&request, NULL), 1);
+    CHECK_EQ_U64(test, resv_bench_ask(&request, NULL), 1);
     CHECK_EQ_U64(test, ask_cancel(2), 2);
-    CHECK_EQ_U64(test, bench_ask(&request, NULL), 3);
-    CHECK_EQ_U64(test, bench_ask(&request, NULL), 4);
+    CHECK_EQ_U64(test, resv_bench_ask(&request, NULL), 3);
+    CHECK_EQ_U64(test, resv_bench_ask(&request, NULL), 4);
     bench_id(identity, 1);
     CHECK_EQ_U64(test, resv_history(resv_bench_book(), identity, out, 2), 3);
     CHECK_EQ_U64(test, out[0]->request.change, 1);
@@ -192,7 +192,7 @@ static void t_counts_report_waiting_failed_and_bookings(ctest_t *test) {
     CHECK(test, resv_bench_open());
     seed(1, "booth-1", 1320);
     seed(2, "booth-2", 1320);
-    CHECK_EQ_U64(test, bench_ask(&request, NULL), 1);
+    CHECK_EQ_U64(test, resv_bench_ask(&request, NULL), 1);
     CHECK_EQ_U64(test, ask_cancel(1), 2);
     CHECK_EQ_U64(test, ask_cancel(2), 3);
     CHECK_EQ_U64(test, bench_fail(3, "website: busy"), 1);
@@ -214,7 +214,7 @@ static void t_record_ids_walk_the_mirror_in_byte_order(ctest_t *test) {
     seed(300, "booth-1", 1320);
     seed(2, "booth-2", 1320);
     seed(40, "booth-3", 1320);
-    CHECK_EQ_U64(test, bench_ask(&request, NULL), 1);
+    CHECK_EQ_U64(test, resv_bench_ask(&request, NULL), 1);
     CHECK_EQ_U64(test, resv_record_ids(resv_bench_book(), NULL, out, 2), 2);
     bench_id(after, 2);
     CHECK(test, memcmp(out[0], after, 16) == 0);
@@ -253,7 +253,7 @@ static void t_text_missing_shows_incomplete(ctest_t *test) {
     core.texts = RESERVATIONS_TEXT_BIT_NAME | RESERVATIONS_TEXT_BIT_NOTES;
     CHECK_EQ_U64(test, resv_bench_put(&core, &texts), 1);
     CHECK_EQ_U64(test, resv_bench_view(1)->missing, RESERVATIONS_TEXT_BIT_NOTES);
-    CHECK_EQ_U64(test, bench_text(1, RESERVATIONS_FIELD_NOTES).len, 0);
+    CHECK_EQ_U64(test, resv_bench_text(1, RESERVATIONS_FIELD_NOTES).len, 0);
     CHECK_EQ_U64(test, list(1, false), 1);
     CHECK_EQ_U64(test, rows[0].missing, RESERVATIONS_TEXT_BIT_NOTES);
     CHECK_EQ_U64(test, ask_cancel(1), 1);

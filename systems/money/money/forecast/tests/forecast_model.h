@@ -27,7 +27,7 @@ typedef struct model_request {
 __attribute__((warn_unused_result)) bool forecast_model_call_holds(const call_request *call);
 void model_fold_set(forecast_nights *state, const forecast_record *record, int64_t time_us);
 void model_fold_cleared(forecast_nights *state, int32_t night);
-void model_fold_rejected(forecast_nights *state);
+void forecast_model_fold_rejected(forecast_nights *state);
 void forecast_model_put(const forecast_nights *state, const model_request *request, model_output *output);
 void model_fold_output(forecast_nights *state, const model_output *output, int64_t time_us);
 

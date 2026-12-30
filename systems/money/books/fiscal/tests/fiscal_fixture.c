@@ -87,7 +87,7 @@ void bench_z(books_fiscal_report_set *report, uint32_t first_z, uint32_t last_z,
     report->z_count = z_count;
 }
 
-fiscal_key bench_key(uint8_t device, uint8_t kind, int32_t month_day, uint8_t source) {
+fiscal_key fiscal_bench_key(uint8_t device, uint8_t kind, int32_t month_day, uint8_t source) {
     fiscal_key key = {.month_day = month_day, .currency = FISCAL_EURO, .device = device, .kind = kind,
                       .source = source};
     return key;
@@ -104,6 +104,15 @@ call_request fiscal_bench_call(void) {
     return call;
 }
 
+static void copy_device_texts(books_monthend_set_device *request, const books_fiscal_device_set *device) {
+    memcpy(request->serial, device->serial, sizeof request->serial);
+    memcpy(request->memory, device->memory, sizeof request->memory);
+    memcpy(request->label, device->label, sizeof request->label);
+    request->serial_len = device->serial_len;
+    request->memory_len = device->memory_len;
+    request->label_len = device->label_len;
+}
+
 books_monthend_set_device bench_set_request(const books_fiscal_device_set *device) {
     books_monthend_set_device request;
     memset(&request, 0, sizeof request);
@@ -115,12 +124,7 @@ books_monthend_set_device bench_set_request(const books_fiscal_device_set *devic
     request.to_day = device->to_day;
     request.vendor = device->vendor;
     request.mirror = device->mirror;
-    memcpy(request.serial, device->serial, sizeof request.serial);
-    memcpy(request.memory, device->memory, sizeof request.memory);
-    memcpy(request.label, device->label, sizeof request.label);
-    request.serial_len = device->serial_len;
-    request.memory_len = device->memory_len;
-    request.label_len = device->label_len;
+    copy_device_texts(&request, device);
     request.given = device->device == 0 ? 0 : BOOKS_DEVICE_GIVEN_ALL;
     if (memcmp(device->reserved, zero_reserved, sizeof device->reserved) != 0) request.reserved[0] = 1;
     return request;

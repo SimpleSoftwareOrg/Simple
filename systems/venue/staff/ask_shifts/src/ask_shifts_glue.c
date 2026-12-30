@@ -102,5 +102,6 @@ const venue_calendar_calendar *ask_shifts_read_calendar(const ev_view *view) {
 }
 
 const venue_people_people *ask_shifts_read_people(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(venue_people_people));
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(venue_people_people));
 }

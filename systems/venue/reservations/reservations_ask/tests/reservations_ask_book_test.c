@@ -77,7 +77,7 @@ static void t_a_draft_on_the_night_is_not_counted(ctest_t *test) {
     CHECK_EQ_I64(test, ask_bench_publish_calendar(), EVTEST_OK);
     CHECK(test, ask_bench_ask(RESERVATIONS_TOOL_BOOK, "{\"date\":\"2026-12-05\",\"table\":\"b\",\"party_size\":3,"
                                                       "\"arrival\":\"23:15\",\"guest_name\":\"C\"}") == EVTEST_OK);
-    CHECK_EQ_U64(test, ask_bench_output_kind(0), RESERVATIONS_BOOK);
+    CHECK_EQ_U64(test, reservations_ask_bench_output_kind(0), RESERVATIONS_BOOK);
 }
 
 static void t_a_ninth_event_of_a_night_is_counted(ctest_t *test) {

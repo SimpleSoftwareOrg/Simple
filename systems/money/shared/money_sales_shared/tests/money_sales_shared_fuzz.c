@@ -124,7 +124,7 @@ static void run_rejected(const step_record *step) {
     money_sales_rejected fact = {.receipt = read_u32(step->bytes + 2), .night = pick_night(step->bytes[1], read_u32(step->bytes + 2)),
                                  .command = MONEY_SALES_COMMAND_RECEIPT, .reason = reasons[step->bytes[6] % 6u]};
     apply_fact(step, MONEY_SALES_REJECTED, &fact, sizeof fact);
-    model_rejected(&fact);
+    sales_shared_model_rejected(&fact);
 }
 
 static void apply(const step_record *step) {

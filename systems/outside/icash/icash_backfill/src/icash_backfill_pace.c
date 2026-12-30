@@ -34,11 +34,15 @@ void icash_backfill_limited(icash_backfill *backfill, uint32_t retry_after_s) {
     else icash_backfill_wait(backfill, ICASH_BACKFILL_WAIT_MAX_S);
 }
 
+static const uint32_t icash_backfill_backoff_factor = 2u;
+
 void icash_backfill_failed(icash_backfill *backfill) {
     uint32_t delay = ICASH_BACKFILL_BASE_S;
     if (backfill->streak < ICASH_BACKFILL_STREAK_MAX) backfill->streak++;
     else backfill->streak = ICASH_BACKFILL_STREAK_MAX;
-    for (uint8_t step = 1; step < backfill->streak && delay < ICASH_BACKFILL_TOP_S; step++) delay *= 2u;
+    for (uint8_t step = 1; step < backfill->streak && delay < ICASH_BACKFILL_TOP_S; step++) {
+        delay *= icash_backfill_backoff_factor;
+    }
     icash_backfill_wait(backfill, delay < ICASH_BACKFILL_TOP_S ? delay : ICASH_BACKFILL_TOP_S);
 }
 

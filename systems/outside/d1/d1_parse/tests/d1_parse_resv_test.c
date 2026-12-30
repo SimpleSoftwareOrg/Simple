@@ -108,7 +108,7 @@ static void t_a_cancel_time_is_put_only_for_a_cancelled_row(ctest_t *test) {
     rows[0] = fx_resv_row(fx_quoted(fx_resv_one));
     rows[0].value[FX_COL_CANCELLED] = "\"2027-01-14T09:07:00.9Z\"";
     CHECK_EQ_U64(test, parse_all(fx_answer(rows, 1), &done), OUTCALL_OUTCOME_OK);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_RESERVATIONS_PUT_CANCELLED), 0);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_RESERVATIONS_PUT_CANCELLED), 0);
     rows[0].value[FX_COL_CANCELLED] = "\"not a time\"";
     CHECK_EQ_U64(test, parse_all(fx_answer(rows, 1), &done), OUTCALL_OUTCOME_OK);
     CHECK_EQ_U64(test, done.skipped, 0);
@@ -120,7 +120,7 @@ static void t_a_cancel_time_is_put_only_for_a_cancelled_row(ctest_t *test) {
     CHECK(test, d1_parse_bench_is(1, &(bench_expect){OUTSIDE_FOREIGN_RESERVATIONS_PUT_CANCELLED, sizeof cancelled, &cancelled, fx_text("")}));
     rows[0].value[FX_COL_CANCELLED] = "null";
     CHECK_EQ_U64(test, parse_all(fx_answer(rows, 1), &done), OUTCALL_OUTCOME_OK);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_RESERVATIONS_PUT_CANCELLED), 0);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_RESERVATIONS_PUT_CANCELLED), 0);
     CHECK_EQ_U64(test, done.skipped, 0);
 }
 
@@ -169,7 +169,7 @@ static void t_a_page_at_its_row_limit_with_the_longest_values_continues(ctest_t 
     CHECK_EQ_U64(test, done.rows, D1_PARSE_RESV_PAGE);
     CHECK_EQ_U64(test, done.skipped, 0);
     CHECK_EQ_MEM(test, done.last_row, D1_ID_BYTES, last, D1_ID_BYTES);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_RESERVATIONS_PUT), D1_PARSE_RESV_PAGE);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_RESERVATIONS_PUT), D1_PARSE_RESV_PAGE);
 }
 
 CTEST_SUITE("d1_parse_resv",

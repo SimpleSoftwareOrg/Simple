@@ -56,25 +56,31 @@ const monthend_months *view_status_read_months(const ev_view *view) {
 }
 
 const recon_matches *view_status_read_matches(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(recon_matches));
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(recon_matches));
 }
 
 const fiscal_book *view_status_read_fiscal(const ev_view *view) {
-    return ev_view_state(view, 3, sizeof(fiscal_book));
+    enum { row = 3 };
+    return ev_view_state(view, row, sizeof(fiscal_book));
 }
 
 const money_ledger_shared_ledger *view_status_read_ledger(const ev_view *view) {
-    return ev_view_state(view, 4, sizeof(money_ledger_shared_ledger));
+    enum { row = 4 };
+    return ev_view_state(view, row, sizeof(money_ledger_shared_ledger));
 }
 
 const money_invoices_slice *view_status_read_invoices(const ev_view *view) {
-    return ev_view_state(view, 5, sizeof(money_invoices_slice));
+    enum { row = 5 };
+    return ev_view_state(view, row, sizeof(money_invoices_slice));
 }
 
 const money_sales_shared_sales *view_status_read_sales(const ev_view *view) {
-    return ev_view_state(view, 6, sizeof(money_sales_shared_sales));
+    enum { row = 6 };
+    return ev_view_state(view, row, sizeof(money_sales_shared_sales));
 }
 
 const money_venue_venue *view_status_read_venue(const ev_view *view) {
-    return ev_view_state(view, 7, sizeof(money_venue_venue));
+    enum { row = 7 };
+    return ev_view_state(view, row, sizeof(money_venue_venue));
 }

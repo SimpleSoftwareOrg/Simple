@@ -11,13 +11,13 @@ static bool open_night(void) {
 }
 
 static uint8_t refusal(uint16_t kind, const void *payload, uint32_t length) {
-    if (bench_send(kind, payload, length) == 0) return 0;
+    if (resv_bench_send(kind, payload, length) == 0) return 0;
     return resv_bench_reason(0) == BENCH_NO_OUTPUT ? 0 : resv_bench_reason(0);
 }
 
 static uint32_t ask_cancel(unsigned resv, const bench_texts *texts) {
     resv_request request = bench_cancel(resv);
-    return bench_ask(&request, texts);
+    return resv_bench_ask(&request, texts);
 }
 
 static void t_request_text_refuses_texts_the_change_does_not_take(ctest_t *test) {
@@ -30,7 +30,7 @@ static void t_request_text_refuses_texts_the_change_does_not_take(ctest_t *test)
     CHECK_EQ_I64(test, bench_fold_requested(&request, &texts, true), EVTEST_OK);
     CHECK_EQ_U64(test, resv_bench_book()->n_refused, 1);
     CHECK(test, resv_outbound_of(resv_bench_book(), 1, &out));
-    CHECK(test, bench_str_is(out.text[RESERVATIONS_FIELD_REASON - 1], "Guest called"));
+    CHECK(test, resv_bench_str_is(out.text[RESERVATIONS_FIELD_REASON - 1], "Guest called"));
     CHECK_EQ_U64(test, out.text[RESERVATIONS_FIELD_NAME - 1].len, 0);
 }
 
@@ -65,7 +65,7 @@ static void t_apply_checks_in_order_and_is_idempotent(ctest_t *test) {
     check_a_cancel_applied(test);
     CHECK_EQ_U64(test, bench_apply(2), 0);
     CHECK_EQ_U64(test, bench_mirror(1)->core.status, RESERVATIONS_STATUS_CANCELLED);
-    CHECK(test, bench_str_is(bench_text(1, RESERVATIONS_FIELD_REASON), "Guest called"));
+    CHECK(test, resv_bench_str_is(resv_bench_text(1, RESERVATIONS_FIELD_REASON), "Guest called"));
 }
 
 static void t_apply_of_a_failed_change_is_not_waiting(ctest_t *test) {
@@ -104,7 +104,7 @@ static void t_fail_checks_in_order(ctest_t *test) {
 static void t_fail_of_an_applied_change_is_not_waiting(ctest_t *test) {
     resv_request request = bench_update(1, RESERVATIONS_CHANGE_PARTY, NULL, 5);
     CHECK(test, open_night());
-    CHECK_EQ_U64(test, bench_ask(&request, NULL), 1);
+    CHECK_EQ_U64(test, resv_bench_ask(&request, NULL), 1);
     CHECK_EQ_U64(test, bench_apply(1), 1);
     CHECK_EQ_U64(test, bench_fail(1, "website: no such row"), 1);
     CHECK_EQ_U64(test, resv_bench_reason(0), RESERVATIONS_REJECT_NOT_WAITING);
@@ -134,7 +134,7 @@ static void t_the_tick_ignores_other_inputs(ctest_t *test) {
     CHECK(test, open_night());
     CHECK_EQ_U64(test, ask_cancel(1, NULL), 1);
     bench_id(drop.reservation, 9);
-    CHECK_EQ_U64(test, bench_send(RESERVATIONS_DROP, &drop, sizeof drop), 0);
+    CHECK_EQ_U64(test, resv_bench_send(RESERVATIONS_DROP, &drop, sizeof drop), 0);
     CHECK_EQ_U64(test, resv_entry_of(resv_bench_book(), 1)->state, RESV_ENTRY_WAITING);
     CHECK_EQ_U64(test, resv_bench_tick(), 1);
 }
@@ -143,8 +143,8 @@ static void t_the_queue_yields_the_oldest_ready_change_first(ctest_t *test) {
     static resv_outbound out;
     resv_request request = bench_update(1, RESERVATIONS_CHANGE_PARTY, NULL, 5);
     CHECK(test, open_night());
-    CHECK_EQ_U64(test, bench_ask(&request, NULL), 1);
-    CHECK_EQ_U64(test, bench_ask(&request, NULL), 2);
+    CHECK_EQ_U64(test, resv_bench_ask(&request, NULL), 1);
+    CHECK_EQ_U64(test, resv_bench_ask(&request, NULL), 2);
     CHECK_EQ_U64(test, ask_cancel(2, NULL), 3);
     CHECK(test, resv_next_outbound(resv_bench_book(), &out));
     CHECK_EQ_U64(test, out.request.change, 1);
@@ -156,7 +156,7 @@ static void t_the_queue_yields_the_oldest_ready_change_first(ctest_t *test) {
     CHECK_EQ_U64(test, ask_cancel(2, &called), 4);
     CHECK(test, resv_outbound_of(resv_bench_book(), 4, &out));
     CHECK_EQ_U64(test, out.request.kind, RESERVATIONS_KIND_CANCEL);
-    CHECK(test, bench_str_is(out.text[RESERVATIONS_FIELD_REASON - 1], "Guest called"));
+    CHECK(test, resv_bench_str_is(out.text[RESERVATIONS_FIELD_REASON - 1], "Guest called"));
     CHECK_EQ_U64(test, out.text[RESERVATIONS_FIELD_NAME - 1].len, 0);
     CHECK(test, !resv_next_outbound(NULL, &out));
     CHECK(test, !resv_outbound_of(resv_bench_book(), 4, NULL));
@@ -168,13 +168,13 @@ static void t_a_booking_hands_out_its_guest_texts(ctest_t *test) {
     resv_request request = resv_bench_book_request(1, "terrace-3", 2, bits);
     bench_texts guest = {{"Ben Sample", "+000 000 0303", NULL, NULL, NULL}};
     CHECK(test, open_night());
-    CHECK_EQ_U64(test, bench_ask(&request, &guest), 1);
+    CHECK_EQ_U64(test, resv_bench_ask(&request, &guest), 1);
     CHECK(test, resv_next_outbound(resv_bench_book(), &out));
     CHECK_EQ_U64(test, out.request.kind, RESERVATIONS_KIND_BOOK);
     CHECK_EQ_U64(test, out.request.party, 2);
-    CHECK(test, bench_str_is(out.text[RESERVATIONS_FIELD_NAME - 1], "Ben Sample"));
-    CHECK(test, bench_str_is(out.text[RESERVATIONS_FIELD_PHONE - 1], "+000 000 0303"));
-    CHECK(test, bench_str_is(resv_view_text(resv_bench_book(), out.request.resv, RESERVATIONS_FIELD_PHONE), "+000 000 0303"));
+    CHECK(test, resv_bench_str_is(out.text[RESERVATIONS_FIELD_NAME - 1], "Ben Sample"));
+    CHECK(test, resv_bench_str_is(out.text[RESERVATIONS_FIELD_PHONE - 1], "+000 000 0303"));
+    CHECK(test, resv_bench_str_is(resv_view_text(resv_bench_book(), out.request.resv, RESERVATIONS_FIELD_PHONE), "+000 000 0303"));
 }
 
 CTEST_SUITE("resv_lifecycle",

@@ -97,6 +97,15 @@ static void end_imported(vm_result *result, uint32_t visitors) {
     view_money_vm_put(result, ".\n");
 }
 
+static void put_money_head(vm_result *result, const vm_night *view, const money_sales_shared_night *record, bool imported) {
+    view_money_vm_put(result, imported || view->final ? "Income " : "Income so far ");
+    vm_put_cents(result, vm_income(record));
+    view_money_vm_put(result, imported ? " EUR (gross, VAT included): bar " : " EUR (gross, VAT included; tips not included): bar ");
+    vm_put_cents(result, record->bar_cents);
+    view_money_vm_put(result, ", door ");
+    vm_put_cents(result, record->door_cents);
+}
+
 static void put_money(vm_result *result, const vm_night *view) {
     const money_sales_shared_night *record = view->record;
     bool imported;
@@ -105,12 +114,7 @@ static void put_money(vm_result *result, const vm_night *view) {
         return;
     }
     imported = record->source == MONEY_SOURCE_TOTALS;
-    view_money_vm_put(result, imported || view->final ? "Income " : "Income so far ");
-    vm_put_cents(result, vm_income(record));
-    view_money_vm_put(result, imported ? " EUR (gross, VAT included): bar " : " EUR (gross, VAT included; tips not included): bar ");
-    vm_put_cents(result, record->bar_cents);
-    view_money_vm_put(result, ", door ");
-    vm_put_cents(result, record->door_cents);
+    put_money_head(result, view, record, imported);
     if (imported) {
         end_imported(result, record->visitors);
         return;

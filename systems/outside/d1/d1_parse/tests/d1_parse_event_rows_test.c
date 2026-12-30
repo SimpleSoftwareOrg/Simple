@@ -156,7 +156,7 @@ static void t_a_null_name_is_an_empty_name(ctest_t *test) {
     CHECK(test, d1_parse_bench_open());
     row.value[FX_COL_NAME] = "null";
     CHECK_EQ_U64(test, parse_one(&row, &done), OUTCALL_OUTCOME_OK);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_NAME), 1);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_NAME), 1);
     CHECK_EQ_U64(test, put_text(OUTSIDE_FOREIGN_CALENDAR_PUT_NAME).len, 0);
 }
 

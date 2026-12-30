@@ -63,7 +63,7 @@ static bool through_kit(const fuzz_input *input) {
     changes_fuzz_require(changes_bench_open());
     memcpy(changes_bench_image(), &work, sizeof work);
     changes_fuzz_require(changes_bench_preset_image());
-    if (bench_step(input->kind, payload, input->bytes) != EVTEST_OK) return false;
+    if (changes_bench_step(input->kind, payload, input->bytes) != EVTEST_OK) return false;
     seen.count = changes_bench_outputs();
     for (uint32_t index = 0; index < seen.count && index < MODEL_RECORDS; index++) {
         changes_fuzz_require(evtest_output(&changes_bench_kit()->bench, index, &head, &seen.payloads[index]));
@@ -113,7 +113,7 @@ static void deliver(const uint8_t *record, bool kit) {
     check_shape(&input);
     check_model();
     if (kit) {
-        memcpy(&work, bench_menu(), sizeof work);
+        memcpy(&work, changes_bench_menu(), sizeof work);
         return;
     }
     for (uint32_t index = 0; index < seen.count; index++) fold(seen.kinds[index], seen.payloads[index], seen.lengths[index]);

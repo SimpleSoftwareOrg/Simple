@@ -65,9 +65,11 @@ static bool decimal_read(core_str_t text, icash_decimal *decimal) {
     return true;
 }
 
+static const uint64_t icash_text_round_factor = 2u;
+
 static int64_t rounded(const icash_decimal *decimal, uint64_t per_whole, uint64_t micro_per_unit) {
     uint64_t magnitude = decimal->whole * per_whole + decimal->micro / micro_per_unit;
-    if ((decimal->micro % micro_per_unit) * 2u >= micro_per_unit) magnitude++;
+    if ((decimal->micro % micro_per_unit) * icash_text_round_factor >= micro_per_unit) magnitude++;
     return decimal->negative ? -(int64_t)magnitude : (int64_t)magnitude;
 }
 

@@ -107,7 +107,7 @@ static const uint8_t expected[] = {
 static void t_each_of_the_fifteen_reasons_is_given_where_the_contract_says(ctest_t *test) {
     CHECK_EQ_U64(test, sizeof scenarios / sizeof scenarios[0], REACHED);
     for (uint32_t index = 0; index < REACHED; index++) {
-        CHECK(test, bench_open());
+        CHECK(test, cash_ledger_bench_open());
         CHECK_EQ_U64(test, scenarios[index](), expected[index]);
         CHECK_EQ_U64(test, ledger_bench_rejected().reason, expected[index]);
     }
@@ -117,7 +117,7 @@ static void t_each_of_the_fifteen_reasons_is_given_where_the_contract_says(ctest
 }
 
 static void t_a_refusal_changes_nothing_but_the_rejection_count(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     CHECK_EQ_U64(test, bench_add_cash(LEDGER_SHARED_IN, 100, NIGHT), 1);
     before = *bench_ledger();
     CHECK_EQ_U64(test, bad_field_on_add(), LEDGER_REASON_BAD_FIELD);
