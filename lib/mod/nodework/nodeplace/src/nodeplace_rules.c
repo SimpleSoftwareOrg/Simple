@@ -17,7 +17,7 @@ nodeplace_answer nodeplace_first_fit(const nodeplace_question *question) {
 
 static const nodeplace_way ways[] = {
     [NODEPLACE_FIRST_FIT] = {.rule = nodeplace_first_fit},
-    [NODEPLACE_LEAST_LOADED] = {.rule = nodeplace_least_loaded, .before = nodeplace_least_before, .fits = nodeplace_least_fits},
+    [NODEPLACE_LEAST_LOADED] = {.rule = nodeplace_least_loaded, .before = nodeplace_least_before, .least_fits = true},
 };
 
 const nodeplace_way *nodeplace_way_of(uint32_t number) {
