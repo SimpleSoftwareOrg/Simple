@@ -27,12 +27,11 @@ void viva_request_on_go(const ev_view *view, const ev_head *head, const outcall_
     viva_request_work *work = work_of(out);
     outcall_request fixed;
     unsigned char *tail;
-    if (!built(work, viva_request_read_config(view), event)) {
+    if (!built(work, viva_request_read_config(view), event) || !viva_request_fixed_of(work, head, event, &fixed)) {
         refuse(out, head);
         return;
     }
-    viva_request_fixed_of(work, head, event, &fixed);
-    tail = viva_request_emit_request(out, &fixed, viva_request_tail_bytes(work));
+    tail = viva_request_emit_request(out, &fixed, viva_request_tail_bytes(&fixed));
     if (tail == NULL) return;
     viva_request_tail_of(work, tail);
     ev_commit(out);

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/credfile/src/credfile_internal.h"
 
 _Static_assert(CREDFILE_BYTES < UINT16_MAX, "offsets and line numbers fit 16 bits");
@@ -76,15 +77,16 @@ static bool check_hosts(const credfile_scan *scan, credfile_kind kind) {
     return kind != CREDFILE_HOST_LINE || credfile_hosts_ok(line_value(scan), &reason) || refuse_key(scan, reason);
 }
 
-static void keep_line(const credfile_scan *scan, credfile_kind kind) {
+static bool keep_line(const credfile_scan *scan, credfile_kind kind) {
     credfile_entry *entry = &scan->file->entry[scan->file->count];
-    entry->key_at = (uint16_t)scan->start;
-    entry->value_at = (uint16_t)(scan->equals + 1u);
-    entry->value_len = (uint16_t)(scan->end - scan->equals - 1u);
-    entry->line = (uint16_t)scan->number;
-    entry->key_len = (uint8_t)(scan->equals - scan->start);
-    entry->kind = (uint8_t)kind;
+    if (!core_narrow_u16(scan->start, &entry->key_at) || !core_narrow_u16(scan->equals + 1u, &entry->value_at) ||
+        !core_narrow_u16(line_value(scan).len, &entry->value_len) || !core_narrow_u16(scan->number, &entry->line) ||
+        !core_narrow_u8(line_key(scan).len, &entry->key_len)) {
+        return refuse_line(scan, CREDFILE_WHY_TOO_LONG);
+    }
+    entry->kind = core_at_most_u8(kind, UINT8_MAX);
     scan->file->count++;
+    return true;
 }
 
 static bool take_line(credfile_scan *scan) {
@@ -104,8 +106,7 @@ static bool take_line(credfile_scan *scan) {
     if (!check_value(scan) || !check_hosts(scan, kind)) {
         return false;
     }
-    keep_line(scan, kind);
-    return true;
+    return keep_line(scan, kind);
 }
 
 static bool take_all(credfile_scan *scan) {

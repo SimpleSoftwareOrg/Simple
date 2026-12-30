@@ -68,7 +68,7 @@ void fetch_go_decide(const ev_view *view, const ev_head *head, const outcall_go 
     if (!signin_fetch_wire_of(pace, event, scratch, &wire)) return;
     wire.fixed.go_seq = head->seq;
     place = fetch_emit_request(out, &wire.fixed,
-                                      (uint32_t)(wire.wire.method.len + wire.wire.host.len + wire.wire.path.len));
+                                      (uint32_t)wire.fixed.method_bytes + wire.fixed.host_bytes + wire.fixed.path_bytes);
     if (place == NULL) return;
     put_part(&place, wire.wire.method);
     put_part(&place, wire.wire.host);

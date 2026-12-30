@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/socket/src/socket_internal.h"
 #include "lib/mod/http/catalog/http_catalog.h"
 
@@ -81,7 +82,7 @@ void sock_read(sock *driver, uint32_t index) {
             sock_drop(driver, index);
             return;
         }
-        slot->read_len += (uint32_t)got;
+        slot->read_len += core_at_most_u32(got, room);
         if (sock_frame(driver, index, got == 0, true)) return;
     }
 }

@@ -1,6 +1,7 @@
 /* posix_listen: a loopback-only non-blocking TCP listener over a const seam (see posix_listen.h). */
 #include <errno.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/io/posix_listen/posix_listen.h"
 
 static bool seam_complete(const plis_sys_t *s) {
@@ -68,10 +69,10 @@ plis_rc_t plis_listen(plis_t *p, uint16_t *port) {
         return PLIS_ARG;
     }
     int64_t fd = p->sys->socket(p->sys_ctx);
-    if (fd < 0) {
+    int f = -1;
+    if (fd < 0 || !core_narrow_i32(fd, &f)) {
         return PLIS_NET;
     }
-    int f = (int)fd;
     uint16_t bound = 0u;
     plis_rc_t rc = listen_steps(p, f, *port, &bound);
     if (rc != PLIS_OK) {
@@ -95,10 +96,9 @@ plis_rc_t plis_accept(plis_t *p, uint32_t *conn) {
         return PLIS_AGAIN;
     }
     int64_t r = p->sys->accept(p->sys_ctx, p->lfd);
-    if (r < 0) {
+    if (r < 0 || !core_narrow_i32(r, &p->fd[slot])) {
         return map_err(r);
     }
-    p->fd[slot] = (int32_t)r;
     *conn = slot;
     return PLIS_OK;
 }

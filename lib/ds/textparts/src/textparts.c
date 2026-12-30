@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/ds/textparts/textparts.h"
 
 #include <string.h>
@@ -103,9 +104,9 @@ bool textparts_make(core_str_t text, size_t part, textparts_part_t *out) {
     }
     len = part_bytes_at(text, pos);
     memset(out, 0, sizeof *out);
-    out->part = (uint8_t)part;
-    out->n_parts = (uint8_t)n;
-    out->len = (uint8_t)len;
+    out->part = core_at_most_u8(part, TEXTPARTS_MAX_PARTS);
+    out->n_parts = core_at_most_u8(n, TEXTPARTS_MAX_PARTS);
+    out->len = core_at_most_u8(len, TEXTPARTS_PART_BYTES);
     memcpy(out->text, text.ptr + pos, len);
     return true;
 }
@@ -151,8 +152,8 @@ textparts_rc_t textparts_apply(textparts_state_t *state, char *dst, size_t cap, 
         return TEXTPARTS_REFUSED;
     }
     memcpy(dst + at, part->text, part->len);
-    state->len = (uint16_t)(at + part->len);
-    state->next_part = (uint8_t)(part->part + 1);
+    state->len = core_at_most_u16(at + part->len, TEXTPARTS_MAX_TEXT);
+    state->next_part = core_at_most_u8(part->part + 1u, TEXTPARTS_MAX_PARTS);
     state->n_parts = part->n_parts;
     return textparts_complete(state) ? TEXTPARTS_COMPLETE : TEXTPARTS_MORE;
 }

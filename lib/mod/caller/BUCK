@@ -4,7 +4,7 @@ c_library(
     name = "caller",
     srcs = glob(["src/*.c"]),
     headers = ["caller.h"] + glob(["src/*.h"]),
-    deps = ["//lib/rt/evcontract:evcontract", "//lib/view/caller:caller"],
+    deps = ["//lib/base/core:core", "//lib/rt/evcontract:evcontract", "//lib/view/caller:caller"],
     exported_deps = ["//lib/rt/evdecl:evdecl", "//lib/mod/caller/catalog:catalog"],
     visibility = ["PUBLIC"],
 )
