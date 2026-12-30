@@ -8,8 +8,10 @@ typedef struct pagetree_rect {
     int64_t bottom;
 } pagetree_rect;
 
+enum { PAGETREE_HALF_DIVISOR = 2 };
+
 int32_t pagetree_half(int32_t length) {
-    return length / 2;
+    return length / PAGETREE_HALF_DIVISOR;
 }
 
 static pagetree_rect pagetree_box_rect(pagetree_box box) {
