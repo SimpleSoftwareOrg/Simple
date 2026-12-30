@@ -42,9 +42,9 @@ static size_t kit_put(unsigned char *dest, size_t used, const void *bytes, size_
 
 static proc_start_wanted kit_fixed(const kit_ask *ask, const kit_recipe *recipe) {
     return (proc_start_wanted){.starts = ask->starts, .run_id = ask->run_id, .wall_limit_ms = ask->wall_limit_ms,
-                               .arg_count = recipe->arg_count, .program_bytes = strlen(recipe->program) & UINT16_MAX,
-                               .cwd_bytes = strlen(recipe->cwd) & UINT16_MAX,
-                               .cred_ref_bytes = strlen(recipe->cred) & UINT16_MAX, .args_bytes = recipe->args_bytes,
+                               .arg_count = recipe->arg_count, .program_bytes = testfit_u16(strlen(recipe->program)),
+                               .cwd_bytes = testfit_u16(strlen(recipe->cwd)),
+                               .cred_ref_bytes = testfit_u16(strlen(recipe->cred)), .args_bytes = recipe->args_bytes,
                                .stream_mask = 3u};
 }
 

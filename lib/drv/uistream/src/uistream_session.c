@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/uistream/src/uistream_internal.h"
 
 static uint32_t take_skipped(uistream *stream, uint32_t slot) {
@@ -16,7 +17,8 @@ static void reset_screens(uistream *stream, uint32_t slot) {
 static void post_notice(uistream *stream, uint32_t slot) {
     uistream_slot *open = &stream->slots[slot];
     ui_closed note = {.conn = open->conn, .sent = open->sent, .drop_bytes = open->drop_bytes,
-                      .reason = open->reason & UINT8_MAX, .skipped = open->skipped & UINT8_MAX};
+                      .reason = core_at_most_u8(open->reason, UI_CLOSED_STALE_TIMEOUT),
+                      .skipped = core_at_most_u8(open->skipped, UINT8_MAX)};
     open->phase = UISTREAM_NOTICE;
     if (drv_inlet_holding(&stream->inlet)) return;
     memcpy(stream->event, &note, sizeof note);
@@ -73,7 +75,7 @@ void uistream_reopened(uistream *stream, uint64_t starts) {
 
 static void push_opened(uistream *stream, uint32_t slot) {
     uistream_slot *open = &stream->slots[slot];
-    ui_opened note = {.slot = slot & UINT8_MAX};
+    ui_opened note = {.slot = core_at_most_u8(slot, UI_SLOT_LAST)};
     open->conn = (stream->starts << UISTREAM_CONN_SHIFT) | stream->counter;
     stream->counter++;
     note.conn = open->conn;
@@ -83,8 +85,9 @@ static void push_opened(uistream *stream, uint32_t slot) {
 
 static void push_viewer(uistream *stream, uint32_t slot) {
     uistream_slot *open = &stream->slots[slot];
-    ui_viewer note = {.person = open->who.person, .session = open->who.session, .slot = slot & UINT8_MAX,
-                      .way = UI_WAY_LOCAL, .how = open->who.how & UINT8_MAX};
+    ui_viewer note = {.person = open->who.person, .session = open->who.session,
+                      .slot = core_at_most_u8(slot, UI_SLOT_LAST),
+                      .way = UI_WAY_LOCAL, .how = core_at_most_u8(open->who.how, UI_HOW_SESSION)};
     stream->viewers = stream->viewers % UISTREAM_VIEWER_LAST + 1u;
     open->conn = (stream->starts << UISTREAM_CONN_SHIFT) | ((uint32_t)UI_WAY_LOCAL << UI_WAY_SHIFT) | stream->viewers;
     note.conn = open->conn;

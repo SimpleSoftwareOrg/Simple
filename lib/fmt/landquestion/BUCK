@@ -21,7 +21,10 @@ c_library(
     name = "landquestionkit",
     srcs = ["tests/landquestionkit.c"],
     headers = ["tests/landquestionkit.h"],
-    deps = ["//lib/fmt/sha256:sha256"],
+    deps = [
+        "//lib/fmt/sha256:sha256",
+        "//lib/sim/testfit:testfit",
+    ],
     exported_deps = [":landquestion"],
 )
 

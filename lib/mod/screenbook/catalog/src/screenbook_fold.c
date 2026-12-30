@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/mod/screenbook/catalog/src/screenbook_inner.h"
 
 typedef struct screenbook_maker {
@@ -32,9 +33,9 @@ static void note_number(screenbook_book *book, uint32_t number) {
 
 static screenbook_version *put_parts(screenbook_book *book, uint32_t place, const screenbook_parts *parts) {
     screenbook_version *held = &book->versions[place];
-    held->name_bytes = parts->name.len & UINT8_MAX;
-    held->reason_bytes = parts->reason.len & UINT8_MAX;
-    held->text_bytes = parts->text.len & UINT16_MAX;
+    held->name_bytes = core_at_most_u8(parts->name.len, SCREENBOOK_NAME_BYTES);
+    held->reason_bytes = core_at_most_u8(parts->reason.len, SCREENBOOK_REASON_BYTES);
+    held->text_bytes = core_at_most_u16(parts->text.len, SCREENBOOK_TEXT_BYTES);
     memcpy(held->name, parts->name.ptr, held->name_bytes);
     if (held->reason_bytes != 0) memcpy(held->reason, parts->reason.ptr, held->reason_bytes);
     held->text_at = book->store_used;
@@ -75,7 +76,7 @@ static void put_step(screenbook_document *document, const screenbook_move *move,
     step->person = move->maker.person;
     step->doer = move->maker.doer;
     step->how = move->how;
-    step->reason_bytes = reason.len & UINT8_MAX;
+    step->reason_bytes = core_at_most_u8(reason.len, SCREENBOOK_REASON_BYTES);
     if (reason.len != 0) memcpy(step->reason, reason.ptr, step->reason_bytes);
     if (document->step_count < UINT32_MAX) document->step_count++;
     document->current = move->number;

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/sim/landworld/src/landworld_inside.h"
 
 enum { EACH_CHECK = LANDWORLD_CHECKS };
@@ -61,7 +62,7 @@ static void do_check(landworld *world, work *now, uint32_t check) {
     answer->work_s += run_s;
     if (run_s > answer->time_s) answer->time_s = run_s;
     if (says_red(world, now, check)) {
-        if (answer->reds < LANDWORLD_REDS) answer->red[answer->reds] = check & UINT16_MAX;
+        if (answer->reds < LANDWORLD_REDS) answer->red[answer->reds] = landworld_index(check, world->plan->config.checks);
         answer->reds++;
     } else if (each) {
         landworld_put(answer->green, check);

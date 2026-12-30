@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/fmt/landorder/src/landorder_walk.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     KIT_MESSAGE = 15000,
@@ -88,7 +89,7 @@ static uint32_t kit_most(const landorder_walk *walk, const landorder_field *fiel
             most = limits[place].most;
         }
     }
-    return most & UINT32_MAX;
+    return testfit_u32(most);
 }
 
 static const char *kit_letters(const landorder_field *field) {

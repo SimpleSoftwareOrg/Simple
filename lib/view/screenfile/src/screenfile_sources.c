@@ -1,5 +1,6 @@
 #include <stddef.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/screenfile/src/screenfile_internal.h"
 
 enum { SOURCES_ALSO_MOST = 24, SOURCES_READ_BYTES = 64, SOURCES_COLUMN_BYTES = 128, SOURCES_FROM_WORDS = 3, SOURCES_COLUMN_AT = 2, SOURCES_GIVEN_WORDS = 2 };
@@ -40,7 +41,7 @@ static void sources_from(screenfile_work *work, const json_value_t *given, face_
         from[index].column = screenfile_kept(work, screenfile_text(json_at(entry, SOURCES_COLUMN_AT)));
     }
     source->from = from;
-    source->from_count = count & UINT16_MAX;
+    source->from_count = core_at_most_u16(count, PAGEBLOCKS_HANDED);
 }
 
 static const char *sources_fixed(screenfile_work *work, const json_value_t *value) {
@@ -90,7 +91,7 @@ static void sources_given(screenfile_work *work, const json_value_t *given, face
     face_given *values = screenfile_room(work, count * sizeof *values, _Alignof(face_given));
     if (values == NULL || !sources_values(work, asked, fixed, values)) return;
     source->given = values;
-    source->given_count = count & UINT16_MAX;
+    source->given_count = core_at_most_u16(count, PAGEBLOCKS_GIVEN);
 }
 
 static void sources_also(screenfile_work *work, const json_value_t *given, face_source *source) {
@@ -104,7 +105,7 @@ static void sources_also(screenfile_work *work, const json_value_t *given, face_
         if (also[index][0] == '\0') screenfile_say(work, "also", "holds names of columns.");
     }
     source->also = also;
-    source->also_count = count & UINT16_MAX;
+    source->also_count = core_at_most_u16(count, SOURCES_ALSO_MOST);
 }
 
 static void sources_one(screenfile_work *work, const json_value_t *given, bool joined, face_source *source) {
@@ -162,6 +163,6 @@ void screenfile_sources(screenfile_work *work, const json_value_t *root, screenf
     sources_extras(work, sources, count, join != NULL);
     sources_join(work, join, block);
     block->drawn.sources = count == 0 ? NULL : sources;
-    block->drawn.source_count = count & UINT8_MAX;
-    block->row.reads = count & UINT8_MAX;
+    block->drawn.source_count = core_at_most_u8(count, SCREENBLOCK_SOURCES);
+    block->row.reads = core_at_most_u8(count, SCREENBLOCK_SOURCES);
 }

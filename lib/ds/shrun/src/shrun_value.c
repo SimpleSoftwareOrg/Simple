@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/ds/shrun/src/shrun_internal.h"
 
 static const char *const g_forbidden[] = {
@@ -92,9 +93,9 @@ bool shrun_value_set(shrun *run, core_str_t name, core_str_t value) {
     run->variables[run->variable_count] = (shrun_variable){
         .name = name,
         .from = run->value_bytes,
-        .length = value.len & UINT32_MAX,
+        .length = core_at_most_u32(value.len, SHRUN_VALUES),
     };
-    run->value_bytes += value.len & UINT32_MAX;
+    run->value_bytes += core_at_most_u32(value.len, SHRUN_VALUES);
     run->variable_count++;
     return true;
 }

@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/drv/uistream/tests/uistreamkit.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { LETTERS = 26 };
 
@@ -104,12 +105,12 @@ void uistreamkit_watch(bool noted, bool moved) {
 }
 
 uint32_t uistreamkit_client(uint64_t offset, const char *text) {
-    uint32_t len = text == NULL ? 0u : strlen(text) & UINT32_MAX;
+    uint32_t len = text == NULL ? 0u : testfit_u32(strlen(text));
     return hostsim_unix_client_at(&uikit_unix, hostsim_now(&uikit_sim) + offset, text, len);
 }
 
 bool uistreamkit_more(uint32_t client, uint64_t offset, const char *text) {
-    hostsim_unix_span span = {.ptr = text, .len = strlen(text) & UINT32_MAX};
+    hostsim_unix_span span = {.ptr = text, .len = testfit_u32(strlen(text))};
     return hostsim_unix_client_more(&uikit_unix, client, hostsim_now(&uikit_sim) + offset, span);
 }
 

@@ -5,6 +5,7 @@
 
 #include "lib/sim/fleetsim/tests/fleetkit_app.h"
 #include "lib/sim/fleetsim/tests/fleetsweep.h"
+#include "lib/sim/testfit/testfit.h"
 #include "lib/sim/fleetsim/tests/fleetsweep_ledger.h"
 
 enum { DISK_BYTES = 8388608, WALL_SEC = 1700000000, INBOX_INPUTS = 4, LINK_LEAST_MS = 1, LINK_MOST_MS = 20, RETRY_MS = 10000,
@@ -49,7 +50,7 @@ static bool ask(uint32_t index) {
     const fleetsweep_job *job = &world.plan->jobs[index];
     fleetsweep_ask *row = &world.asks[world.ask_count];
     nodework_job_wanted wanted = {.demand = job->demand, .wall_limit_ms = job->wall_limit_ms, .work_class = job->work_class};
-    wanted.spec_digest[0] = world.ask_count & UINT8_MAX;
+    wanted.spec_digest[0] = testfit_u8(world.ask_count);
     wanted.spec_digest[sizeof wanted.spec_digest - 1u] = 1;
     row->job = index;
     world.ask_count++;

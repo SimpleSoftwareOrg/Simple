@@ -21,6 +21,7 @@ c_library(
     name = "treerows_kit",
     srcs = ["tests/treerows_kit.c"],
     headers = ["tests/treerows_kit.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [":treerows"],
 )
 

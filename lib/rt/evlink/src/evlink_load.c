@@ -60,6 +60,7 @@ static evlink_rc load_all(evlink *links, evlink_reader *reader) {
     evlink_saved saved;
     read_head(links, reader, &saved);
     if (reader->broken || !head_sound(links, &saved) || !places_sound(links)) return EVLINK_CORRUPT;
+    if (saved.import_state > EVLINK_IMPORT_ENDED) return EVLINK_CORRUPT;
     links->opened = links->starts > 0;
     links->stepped_since_open = saved.stepped == 1u;
     links->import_state = saved.import_state & UINT8_MAX;

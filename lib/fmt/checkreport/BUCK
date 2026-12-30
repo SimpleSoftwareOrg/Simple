@@ -32,7 +32,10 @@ c_library(
     name = "checkreportkit",
     srcs = ["tests/checkreportkit.c"],
     headers = ["tests/checkreportkit.h"],
-    deps = ["//lib/fmt/sha256:sha256"],
+    deps = [
+        "//lib/fmt/sha256:sha256",
+        "//lib/sim/testfit:testfit",
+    ],
     exported_deps = [":checkreport"],
 )
 

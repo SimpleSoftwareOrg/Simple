@@ -13,6 +13,10 @@ c_library(
         "landworld.h",
         "src/landworld_inside.h",
     ],
+    deps = [
+        "//lib/base/core:core",
+        "gate//rt:require",
+    ],
     exported_deps = ["//lib/sim/simrng:simrng"],
     visibility = ["PUBLIC"],
 )

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/mod/relbook/src/relbook_inner.h"
 
 _Static_assert(RELPLAN_FILE == RELEASE_AS_FILE && RELPLAN_SWITCH == RELEASE_AS_SWITCH, "the ways are those of the plan");
@@ -108,7 +109,7 @@ release_moved relbook_move(const relbook_row *row, const relbook_table *table) {
     const relbook_step *next = &row->steps[row->step];
     release_moved moved = {.release = row->release, .project = row->project, .share = row->parts, .value = row->value,
                            .property = row->property};
-    moved.step = (row->step + 1u) & UINT16_MAX;
+    moved.step = core_at_most_u16(row->step + 1u, RELEASE_STEPS_MOST);
     moved.stage = stage_of(next->kind);
     moved.by_whom = row->agreed_step == moved.step ? RELEASE_BY_PERSON : RELEASE_BY_PLAN;
     if (next->property_bytes > 0u) add_property(&moved, row, table);

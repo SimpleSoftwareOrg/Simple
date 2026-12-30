@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/gitrows/src/gitrows_internal.h"
 
 typedef struct type_word {
@@ -41,7 +42,7 @@ static gitrows_answer take_head(gitrows_contents *contents, core_str_t *rest) {
     text = (core_str_t){contents->line.bytes, contents->line.length};
     if (!core_str_split_once(text, core_str_from_cstr(" "), &object, &text)) return GITROWS_BAD_ROW;
     if (!gitrows_object_ok(object)) return GITROWS_BAD_ROW;
-    contents->object_length = object.len & UINT32_MAX;
+    if (!core_narrow_u32(object.len, &contents->object_length)) return GITROWS_BAD_ROW;
     if (core_str_eq(text, core_str_from_cstr("missing"))) return GITROWS_MISSING;
     return read_size(contents, text);
 }
@@ -56,7 +57,7 @@ static gitrows_answer take_object(gitrows_contents *contents, core_str_t *rest, 
     }
     *bytes = (core_str_t){rest->ptr, length};
     gitrows_pass(rest, length);
-    contents->left = (contents->left - length) & UINT32_MAX;
+    if (!core_narrow_u32(contents->left - length, &contents->left)) return GITROWS_BAD_ROW;
     return GITROWS_BYTES;
 }
 

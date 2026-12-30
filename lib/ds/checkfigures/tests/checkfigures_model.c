@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "lib/ds/checkfigures/checkfigures.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { FIGURES = 11, MAY_NOT_FALL = 5, RUNS = 2, VERSIONS = 3, DAYS = 4 };
 
@@ -86,16 +87,16 @@ static checkfigures_totals totals_of(const plain_row *wish) {
                                  .processor_ms = wish->figures[0],
                                  .wait_ms = wish->figures[1],
                                  .corner = wish->corner,
-                                 .runs = wish->figures[RUNS] & UINT32_MAX,
-                                 .reds = wish->figures[5] & UINT32_MAX,
-                                 .catches = wish->figures[6] & UINT32_MAX,
-                                 .false_alarms = wish->figures[7] & UINT32_MAX,
-                                 .unsteady = wish->figures[8] & UINT32_MAX,
-                                 .left_out = wish->figures[9] & UINT32_MAX,
+                                 .runs = testfit_u32(wish->figures[RUNS]),
+                                 .reds = testfit_u32(wish->figures[5]),
+                                 .catches = testfit_u32(wish->figures[6]),
+                                 .false_alarms = testfit_u32(wish->figures[7]),
+                                 .unsteady = testfit_u32(wish->figures[8]),
+                                 .left_out = testfit_u32(wish->figures[9]),
                                  .first_day = wish->first_day,
-                                 .last_day = wish->figures[10] & UINT32_MAX,
-                                 .wait_timed = wish->figures[3] & UINT32_MAX,
-                                 .cpu_timed = wish->figures[4] & UINT32_MAX,
+                                 .last_day = testfit_u32(wish->figures[10]),
+                                 .wait_timed = testfit_u32(wish->figures[3]),
+                                 .cpu_timed = testfit_u32(wish->figures[4]),
                                  .series = wish->series};
 }
 
@@ -120,7 +121,7 @@ static checkfigures_rc plain_judge(const plain_row *known, const plain_row *wish
 
 static void plain_take(plain_row *known, const plain_row *wish) {
     bool other = known->version != wish->version || known->series != wish->series;
-    if (other && known->version != 0) known->back_runs = wish->figures[RUNS] & UINT32_MAX;
+    if (other && known->version != 0) known->back_runs = testfit_u32(wish->figures[RUNS]);
     known->version = wish->version;
     known->series = wish->series;
     known->first_day = wish->first_day;
@@ -145,7 +146,7 @@ static checkfigures_rc plain_miss(const plain_row *wish) {
 static checkfigures_rc plain_back(const plain_row *wish) {
     plain_row *known = plain_find(wish->check, wish->corner);
     if (known == NULL) return CHECKFIGURES_NO_SUCH_ROW;
-    known->back_runs = known->figures[RUNS] & UINT32_MAX;
+    known->back_runs = testfit_u32(known->figures[RUNS]);
     return CHECKFIGURES_APPLIED;
 }
 

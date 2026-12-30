@@ -71,7 +71,10 @@ static passkeydata_code read_new_key(reader *rest, passkeydata_device *device) {
         return PASSKEYDATA_E_SIZE;
     }
     size = number(id_size, ID_SIZE_BYTES);
-    device->id = size > PASSKEYDATA_ID_MAX_BYTES ? NULL : take(rest, size);
+    if (size > PASSKEYDATA_ID_MAX_BYTES) {
+        return PASSKEYDATA_E_SIZE;
+    }
+    device->id = take(rest, size);
     if (device->id == NULL) {
         return PASSKEYDATA_E_SIZE;
     }

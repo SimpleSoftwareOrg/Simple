@@ -19,6 +19,7 @@ c_library(
     name = "verwirekit",
     srcs = ["tests/verwirekit.c"],
     headers = ["tests/verwirekit.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [":verwire"],
 )
 

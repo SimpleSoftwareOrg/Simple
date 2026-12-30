@@ -4,6 +4,7 @@
 #include <string.h>
 #include <unistd.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/boxrun/src/boxrun_parts.h"
 
 enum { BOXRUN_STREAMS = 3, BOXRUN_ANSWER = 3, BOXRUN_HEARING = 4, BOXRUN_FIRST_FOREIGN = 5, BOXRUN_ENDS = 2 };
@@ -58,7 +59,8 @@ static int32_t boxrun_child(boxrun *run, const int32_t ends[BOXRUN_ENDS]) {
     }
     boxrun_forget_environment();
     code = boxrun_begin(run);
-    byte = code & UINT8_MAX;
+    byte = BOXRUN_NO_ANSWER;
+    if (code >= 0 && !core_narrow_u8((uint64_t)code, &byte)) byte = BOXRUN_NO_ANSWER;
     (void)boxrun_sys->write(NULL, BOXRUN_ANSWER, &byte, sizeof byte);
     (void)boxrun_sys->close(NULL, BOXRUN_ANSWER);
     return code == BOXRUN_OK ? boxrun_turns(run) : code;

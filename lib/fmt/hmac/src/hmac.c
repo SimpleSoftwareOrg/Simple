@@ -117,19 +117,23 @@ static int nibble(unsigned char c) {
     return -1;
 }
 
+static bool hmac_hex_byte(const char *pair, uint8_t *out) {
+    int hi = nibble((unsigned char)pair[0]);
+    int lo = nibble((unsigned char)pair[1]);
+    int value = hi * HEX_BASE + lo;
+    if (hi < 0 || lo < 0 || value < 0 || value > UINT8_MAX) return false;
+    *out = value & UINT8_MAX;
+    return true;
+}
+
 bool hmac_hex_decode(const char *hex, size_t n, uint8_t out[SHA256_DIGEST_BYTES]) {
-    if (hex == NULL || out == NULL || n != DIGEST_HEX_LENGTH) {
-        return false;
-    }
     uint8_t bytes[SHA256_DIGEST_BYTES];
+    if (hex == NULL || out == NULL || n != DIGEST_HEX_LENGTH) return false;
     for (size_t i = 0; i < SHA256_DIGEST_BYTES; i++) {
-        int hi = nibble((unsigned char)hex[HEX_DIGITS_PER_BYTE * i]);
-        int lo = nibble((unsigned char)hex[HEX_DIGITS_PER_BYTE * i + 1]);
-        if (hi < 0 || lo < 0) {
+        if (!hmac_hex_byte(hex + HEX_DIGITS_PER_BYTE * i, &bytes[i])) {
             mbedtls_platform_zeroize(bytes, sizeof bytes);
             return false;
         }
-        bytes[i] = (hi * HEX_BASE + lo) & UINT8_MAX;
     }
     memcpy(out, bytes, sizeof bytes);
     mbedtls_platform_zeroize(bytes, sizeof bytes);

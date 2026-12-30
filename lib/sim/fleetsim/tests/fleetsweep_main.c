@@ -7,6 +7,7 @@
 #include <time.h>
 
 #include "lib/sim/fleetsim/tests/fleetsweep.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { DECIMAL = 10, FIGURES_MOST = 9, MINUTE_MS = 60000, RUNS_OF_A_SEED = 2, EXIT_WRONG_CALL = 2 };
 enum { ARGUMENT_FIRST_SEED = 1, ARGUMENT_SEEDS, ARGUMENT_PLANT, ARGUMENTS };
@@ -31,7 +32,7 @@ static const fleetsweep_plant plants[FLEETSWEEP_PLANTS] = {
 static bool read_number(const char *text, uint32_t *number) {
     const size_t figures = strspn(text, "0123456789");
     if (figures == 0 || figures > FIGURES_MOST || text[figures] != '\0') return false;
-    *number = strtoul(text, NULL, DECIMAL) & UINT32_MAX;
+    *number = testfit_u32(strtoul(text, NULL, DECIMAL));
     return true;
 }
 

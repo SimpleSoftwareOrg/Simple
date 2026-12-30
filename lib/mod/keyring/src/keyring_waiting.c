@@ -3,6 +3,7 @@
 
 #include "lib/base/core/buf.h"
 #include "lib/base/core/hex.h"
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/str.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "lib/mod/keyring/src/keyring_glue.h"
@@ -69,7 +70,7 @@ void keyring_write_asked(keyring_asked *row, uint64_t asked, const keyring_opene
     row->machine = event->machine;
     row->replaces = event->replaces;
     row->public_bytes = event->public_bytes;
-    row->name_bytes = event->name_bytes & UINT8_MAX;
+    row->name_bytes = core_at_most_u8(event->name_bytes, KEYRING_NAME_HELD_MOST);
     row->name_held = event->name_held;
     row->seal_version = event->seal_version;
     row->kind = event->kind;
@@ -170,7 +171,7 @@ void keyring_ask_act(const keyring_openers *openers, uint64_t reference, keyring
     if (!keyring_short_form(row->public_part, row->public_bytes, short_form)) return;
     if (!core_buf_init(&text, room->text, sizeof room->text)) return;
     put_text(&text, row, short_form);
-    asked.text_bytes = core_buf_str(&text).len & UINT16_MAX;
+    if (!core_narrow_u16(core_buf_str(&text).len, &asked.text_bytes)) return;
     tail = keyring_emit_act_asked(out, &asked, asked.text_bytes);
     if (tail == NULL) return;
     memcpy(tail, room->text, asked.text_bytes);

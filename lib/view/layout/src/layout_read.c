@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/layout/src/layout_internal.h"
 
 typedef struct layout_reader {
@@ -29,7 +30,7 @@ static core_str_t take_until(layout_reader *reader, const char *ends) {
 static layout_rc read_columns(layout_reader *reader, layout_panel *panel) {
     uint32_t columns = 0;
     if (!layout_number(take_until(reader, ":,)"), &columns) || columns == 0 || columns > LAYOUT_COLUMNS_MAX) return LAYOUT_COLUMNS;
-    panel->columns = columns & UINT8_MAX;
+    panel->columns = core_at_most_u8(columns, LAYOUT_COLUMNS_MAX);
     return take(reader, ":") ? LAYOUT_OK : LAYOUT_COLUMNS;
 }
 
@@ -62,7 +63,7 @@ static layout_rc read_group(layout_reader *reader, uint16_t share, layout_kind k
     uint8_t group = tree->node_count;
     uint8_t tab = 0;
     if (layout_groups(tree) == LAYOUT_GROUPS_MAX) return LAYOUT_GROUPS;
-    tree->nodes[group] = (layout_node){.share = share, .kind = kind & UINT8_MAX, .parent = reader->split};
+    tree->nodes[group] = (layout_node){.share = share, .kind = core_at_most_u8(kind, LAYOUT_TILES), .parent = reader->split};
     tree->node_count++;
     if (take(reader, ")")) return LAYOUT_EMPTY;
     do {
@@ -76,7 +77,7 @@ static layout_rc read_group(layout_reader *reader, uint16_t share, layout_kind k
 static layout_rc open_split(layout_reader *reader, uint16_t share, layout_kind kind) {
     layout *tree = reader->tree;
     if (tree->node_count - layout_groups(tree) == LAYOUT_SPLITS_MAX) return LAYOUT_SPLITS;
-    tree->nodes[tree->node_count] = (layout_node){.share = share, .kind = kind & UINT8_MAX, .parent = reader->split};
+    tree->nodes[tree->node_count] = (layout_node){.share = share, .kind = core_at_most_u8(kind, LAYOUT_TILES), .parent = reader->split};
     reader->split = tree->node_count;
     tree->node_count++;
     reader->open_splits++;
@@ -100,10 +101,10 @@ static layout_rc read_part(layout_reader *reader) {
     uint32_t share = LAYOUT_WHOLE;
     layout_rc fault;
     if (!read_share(reader, &share)) return LAYOUT_SHARE;
-    if (take(reader, "row(")) return open_split(reader, share & UINT16_MAX, LAYOUT_ROW);
-    if (take(reader, "column(")) return open_split(reader, share & UINT16_MAX, LAYOUT_COLUMN);
-    if (take(reader, "tabs(")) fault = read_group(reader, share & UINT16_MAX, LAYOUT_GROUP);
-    else if (take(reader, "tiles(")) fault = read_group(reader, share & UINT16_MAX, LAYOUT_TILES);
+    if (take(reader, "row(")) return open_split(reader, core_at_most_u16(share, LAYOUT_WHOLE), LAYOUT_ROW);
+    if (take(reader, "column(")) return open_split(reader, core_at_most_u16(share, LAYOUT_WHOLE), LAYOUT_COLUMN);
+    if (take(reader, "tabs(")) fault = read_group(reader, core_at_most_u16(share, LAYOUT_WHOLE), LAYOUT_GROUP);
+    else if (take(reader, "tiles(")) fault = read_group(reader, core_at_most_u16(share, LAYOUT_WHOLE), LAYOUT_TILES);
     else return LAYOUT_WORD;
     return fault == LAYOUT_OK ? close_splits(reader) : fault;
 }
@@ -129,7 +130,7 @@ static layout_rc read_side(layout_reader *reader, layout_side *side) {
     side->folded = take(reader, "-") ? 1 : 0;
     if (!layout_number(take_until(reader, ":"), &size) || size < LAYOUT_SIDE_LEAST || size > LAYOUT_SIDE_MOST) return LAYOUT_SIZE;
     if (!take(reader, ":")) return LAYOUT_SIZE;
-    side->size = size & UINT16_MAX;
+    side->size = core_at_most_u16(size, LAYOUT_SIDE_MOST);
     fault = read_tree(reader);
     if (fault != LAYOUT_OK) return fault;
     if (!take(reader, ")")) return LAYOUT_WORD;

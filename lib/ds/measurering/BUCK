@@ -11,6 +11,7 @@ c_library(
     name = "measurering_plain",
     srcs = ["tests/measurering_plain.c"],
     headers = ["tests/measurering_plain.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [":measurering"],
 )
 

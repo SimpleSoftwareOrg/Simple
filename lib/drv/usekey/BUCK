@@ -25,6 +25,7 @@ c_library(
     name = "usekey_kit",
     srcs = ["tests/usekey_kit.c"],
     headers = ["tests/usekey_kit.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [":usekey"],
 )
 
