@@ -21,7 +21,7 @@ static bool view_export_paid_by_money(view_export_csv *csv, uint32_t invoice) {
 static void view_export_put_paid(view_export_csv *csv, uint32_t invoice, const money_invoices_record *record) {
     static const char *const paid_words[] = {"", "request", "cash", "elsewhere"};
     if (view_export_paid_by_money(csv, invoice)) return;
-    view_export_csv_word(csv, record->paid_by < 4u ? paid_words[record->paid_by] : "");
+    view_export_csv_word(csv, record->paid_by < sizeof paid_words / sizeof paid_words[0] ? paid_words[record->paid_by] : "");
     view_export_csv_next(csv);
     if (record->paid_by == INVOICES_PAID_BY_REQUEST || record->paid_by == INVOICES_PAID_BY_LEDGER) {
         view_export_csv_number(csv, record->paid_ref);

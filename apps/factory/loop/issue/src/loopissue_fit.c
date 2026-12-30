@@ -102,7 +102,7 @@ void loopissue_put_done(core_str_t body, size_t most, core_buf_t *into) {
         if (line.len == 0 && listed && !heading) return;
         if (line.len == 0) continue;
         listed = true;
-        if (core_buf_len(into) + line.len + sizeof more + 3u > end) {
+        if (core_buf_len(into) + line.len + sizeof more + LOOPISSUE_FRAME > end) {
             looptext_put(into, more);
             return;
         }

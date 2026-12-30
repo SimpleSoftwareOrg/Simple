@@ -3,7 +3,10 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/factory_work/run/pull/pull.h"
+
+enum { PULL_COUNT_DIGITS = 4 };
 
 static const unsigned char pull_digit_zero = '0';
 static const unsigned char pull_digit_nine = '9';
@@ -15,6 +18,13 @@ typedef struct pull_merge_word {
     uint8_t merge;
 } pull_merge_word;
 
+typedef struct pull_state_word {
+    const char *text;
+    uint8_t state;
+} pull_state_word;
+
+static const pull_state_word pull_states[] = {{"OPEN ", PULL_OPEN}, {"MERGED ", PULL_MERGED}, {"CLOSED ", PULL_CLOSED}};
+
 static const pull_merge_word pull_merges[] = {
     {" MERGEABLE", PULL_MERGE_CLEAR}, {" CONFLICTING", PULL_MERGE_CONFLICT}, {" UNKNOWN", PULL_MERGE_UNKNOWN}};
 
@@ -24,19 +34,11 @@ static bool cleared(pull_state *into) {
 }
 
 static bool state_at(const unsigned char *bytes, size_t len, size_t *cursor, uint8_t *into) {
-    if (len >= 5u && memcmp(bytes, "OPEN ", 5u) == 0) {
-        *into = PULL_OPEN;
-        *cursor = 5u;
-        return true;
-    }
-    if (len >= 7u && memcmp(bytes, "MERGED ", 7u) == 0) {
-        *into = PULL_MERGED;
-        *cursor = 7u;
-        return true;
-    }
-    if (len >= 7u && memcmp(bytes, "CLOSED ", 7u) == 0) {
-        *into = PULL_CLOSED;
-        *cursor = 7u;
+    for (size_t index = 0; index < sizeof pull_states / sizeof pull_states[0]; index++) {
+        const size_t size = strlen(pull_states[index].text);
+        if (len < size || memcmp(bytes, pull_states[index].text, size) != 0) continue;
+        *into = pull_states[index].state;
+        *cursor = size;
         return true;
     }
     return false;
@@ -47,8 +49,8 @@ static bool number_at(const unsigned char *bytes, size_t len, size_t *cursor, ui
     size_t start = *cursor;
     size_t count = 0;
     while (*cursor < len && bytes[*cursor] >= pull_digit_zero && bytes[*cursor] <= pull_digit_nine) {
-        if (count == 4u) return false;
-        value = value * 10u + (bytes[*cursor] - pull_digit_zero);
+        if (count == PULL_COUNT_DIGITS) return false;
+        value = value * CORE_DECIMAL_BASE + (bytes[*cursor] - pull_digit_zero);
         (*cursor)++;
         count++;
     }

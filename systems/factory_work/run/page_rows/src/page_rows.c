@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/hex.h"
 #include "lib/fmt/jutf8/jutf8.h"
 #include "systems/factory_work/run/hide/hide.h"
 #include "systems/factory_work/run/page_rows/page_rows.h"
@@ -90,7 +91,7 @@ static void put_code(page_rows *pen, const char *before, uint32_t code, uint32_t
     char room[PAGE_CODE_MAX];
     core_buf_t text;
     uint32_t count = least;
-    while (count < 2u * sizeof code && code >> (PAGE_NIBBLE_BITS * count) != 0u) count++;
+    while (count < CORE_HEX_SIGNS_OF_BYTE * sizeof code && code >> (PAGE_NIBBLE_BITS * count) != 0u) count++;
     CORE_BUF_START(&text, room);
     core_buf_put_str(&text, core_str_from_cstr(before));
     for (uint32_t left = count; left > 0u; left--) {
@@ -135,7 +136,7 @@ static size_t put_letter(page_rows *pen, core_str_t rest) {
     const unsigned char *bytes = (const unsigned char *)rest.ptr;
     size_t len = json_utf8_seq_len(bytes, rest.len);
     if (len == 0u) {
-        put_code(pen, "<0x", bytes[0], 2);
+        put_code(pen, "<0x", bytes[0], CORE_HEX_SIGNS_OF_BYTE);
         return 1;
     }
     if (bytes[0] == '\t') put_whole(pen, PAGE_TAB, sizeof PAGE_TAB - 1u);

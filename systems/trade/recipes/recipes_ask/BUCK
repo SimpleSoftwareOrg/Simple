@@ -7,6 +7,7 @@ c_library(
     deps = [
         "//lib/base/core:core",
         "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jutf8:jutf8",
         "//lib/mod/call/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
         "//lib/view/argday:argday",

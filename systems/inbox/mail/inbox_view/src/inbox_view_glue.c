@@ -77,7 +77,7 @@ static void inbox_view_audit_book_thunk_viewed(void *state, const ev_head *head,
 
 static const ev_emit inbox_view_answered_emits[] = {
     {.kind = MAIL_CALL_REPLY, .most = 1, .entry = &call_reply_entry},
-    {.kind = MAIL_IO_BLOB_PART, .most = 4, .entry = &io_blob_part_entry},
+    {.kind = MAIL_IO_BLOB_PART, .most = INBOX_VIEW_BLOB_PARTS_MAX, .entry = &io_blob_part_entry},
     {.kind = MAIL_IO_BLOB_CLOSE, .most = 1, .entry = &io_blob_close_entry},
 };
 

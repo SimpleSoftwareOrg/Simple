@@ -18,6 +18,7 @@ c_library(
         "src/itemsim_internal.h",
         "src/itemsim_script.h",
     ],
+    deps = ["//lib/base/core:core"],
     exported_deps = [
         "//lib/ds/askbook:askbook",
         "//lib/ds/folderhold:folderhold",

@@ -5,9 +5,11 @@
 
 #include "apps/factory/said/src/said_event.h"
 #include "lib/base/core/arena.h"
+#include "lib/base/core/parse.h"
+#include "lib/base/core/units.h"
 #include "lib/fmt/jdom/jdom.h"
 
-enum { SAID_LATER_BITS = 0xC0, SAID_LATER_MARK = 0x80, SAID_EXIT_LINES = 5, SAID_MS_PER_SEC = 1000, SAID_FRAC_TOP = 100 };
+enum { SAID_LATER_BITS = 0xC0, SAID_LATER_MARK = 0x80, SAID_EXIT_LINES = 5, SAID_EXIT_SHORTEST = sizeof "0." - 1, SAID_MS_PER_SEC = 1000, SAID_FRAC_TOP = 100 };
 
 static const json_value_t *member(const json_value_t *value, const char *key) {
     return json_obj_get(value, core_str_from_cstr(key));
@@ -86,15 +88,9 @@ static int32_t code_of(int64_t code) {
 }
 
 static bool read_bounded_uint(core_str_t text, uint64_t limit, uint64_t *out) {
-    uint64_t sum = 0;
-    if (text.len == 0u) return false;
-    for (size_t index = 0; index < text.len; index++) {
-        unsigned char byte = (unsigned char)text.ptr[index];
-        if (byte < '0' || byte > '9') return false;
-        sum = sum * 10u + (uint64_t)(byte - '0');
-        if (sum > limit) return false;
-    }
-    *out = sum;
+    uint64_t number = 0;
+    if (!core_parse_u64(text, &number) || number > limit) return false;
+    *out = number;
     return true;
 }
 
@@ -106,7 +102,7 @@ static bool parse_frac_millis(core_str_t frac, uint32_t *out) {
         unsigned char byte = (unsigned char)frac.ptr[index];
         if (byte < '0' || byte > '9') return false;
         sum += (uint32_t)(byte - '0') * scale;
-        scale /= 10u;
+        scale /= CORE_DECIMAL_BASE;
     }
     *out = sum;
     return true;
@@ -115,7 +111,7 @@ static bool parse_frac_millis(core_str_t frac, uint32_t *out) {
 static bool parse_exit_number(core_str_t tail, int32_t *out) {
     bool neg = false;
     uint64_t mag = 0;
-    if (tail.len < 2u || tail.ptr[tail.len - 1u] != '.') return false;
+    if (tail.len < SAID_EXIT_SHORTEST || tail.ptr[tail.len - 1u] != '.') return false;
     tail.len--;
     if (tail.ptr[0] == '-') {
         neg = true;

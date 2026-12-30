@@ -2,6 +2,8 @@
 
 enum { NEWS_SECOND_MOST = 255 };
 
+enum { NEWS_COMMA_BYTES = sizeof ", " - 1 };
+
 static void news_put(core_buf_t *line, const char *words) {
     core_buf_put_str(line, core_str_from_cstr(words));
 }
@@ -51,7 +53,7 @@ static void news_fill(const void *facts, uint32_t index, parts_row *row, core_bu
     news_put(note, ", ");
     core_buf_put_str(note, news_kind(entry->kind));
     news_when(note, data, entry);
-    if (extra.len > 0 && core_buf_len(note) + 2 + extra.len <= NEWS_SECOND_MOST) {
+    if (extra.len > 0 && core_buf_len(note) + NEWS_COMMA_BYTES + extra.len <= NEWS_SECOND_MOST) {
         news_put(note, ", ");
         core_buf_put_str(note, extra);
     }

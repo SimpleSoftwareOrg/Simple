@@ -46,7 +46,7 @@ static void fill_article(rows *builder, const supply_article *article) {
 void supply_ask_articles(const supply_ask_run *run) {
     char eik[SUPPLY_EIK_BYTES] = {0};
     supply_ask_page page = {.fill = fill_article, .none = "No articles; add them with set_article.\n"};
-    supply_ask_known(run, list_keys, 2);
+    supply_ask_known(run, list_keys, sizeof list_keys / sizeof list_keys[0]);
     page.supplier = supply_ask_supplier(run, eik);
     page.offset = supply_ask_offset(run);
     if (supply_ask_refused(run)) return;
@@ -88,7 +88,7 @@ void supply_ask_set_article(const supply_ask_run *run) {
     const supply_supplier *supplier = NULL;
     memset(&event, 0, sizeof event);
     memset(&shown, 0, sizeof shown);
-    supply_ask_known(run, set_keys, 6);
+    supply_ask_known(run, set_keys, sizeof set_keys / sizeof set_keys[0]);
     supplier = supply_ask_supplier(run, event.eik);
     supply_ask_text(run->reader, &code_field, event.code, sizeof event.code);
     supply_ask_text(run->reader, &name_field, event.name, sizeof event.name);

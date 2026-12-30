@@ -1,5 +1,7 @@
 #include "lib/view/pagediff/src/pagediff_internal.h"
 
+enum { INNER_MARK_BYTES = sizeof "[]." - 1 };
+
 static const char *const setting_names[] = {
     "area",
     "columns",
@@ -65,10 +67,10 @@ mockup_kind pagediff_kind(uint32_t row, core_str_t key) {
 }
 
 static bool table_inner_match(core_str_t entry, core_str_t key, core_str_t member) {
-    if (entry.len != key.len + 3 + member.len) return false;
+    if (entry.len != key.len + INNER_MARK_BYTES + member.len) return false;
     if (!core_str_starts_with(entry, key)) return false;
     if (!core_str_starts_with((core_str_t){entry.ptr + key.len, entry.len - key.len}, pagediff_text_of("[]."))) return false;
-    return core_str_eq((core_str_t){entry.ptr + key.len + 3, member.len}, member);
+    return core_str_eq((core_str_t){entry.ptr + key.len + INNER_MARK_BYTES, member.len}, member);
 }
 
 static mockup_kind table_inner_in(uint32_t row, core_str_t key, core_str_t member) {

@@ -34,13 +34,21 @@ static const acttable_row access_ask_right_rows[ACCESS_ASK_ROWS] = {
 
 const acttable access_ask_rights = {.rows = access_ask_right_rows, .count = ACCESS_ASK_ROWS};
 
+enum {
+    ROW_OWNER_ACCEPT_ASKED = ACCESS_TOOL_COUNT,
+    ROW_TEAM_ADD_ASKED,
+    ROW_MACHINE_IN_ASKED,
+    ROW_TAKE_OUT_ASKED,
+    ROW_PAPER_REPLACE_ASKED
+};
+
 static uint16_t row_for_tool(uint16_t tool, uint32_t kind) {
     if (kind == ACTS_ASKER_PERSON) return tool;
-    if (tool == ACCESS_TOOL_OWNER_ACCEPT) return ACCESS_TOOL_COUNT;
-    if (tool == ACCESS_TOOL_TEAM_ADD) return ACCESS_TOOL_COUNT + 1;
-    if (tool == ACCESS_TOOL_MACHINE_IN) return ACCESS_TOOL_COUNT + 2;
-    if (tool == ACCESS_TOOL_OPENER_TAKE_OUT) return ACCESS_TOOL_COUNT + 3;
-    if (tool == ACCESS_TOOL_PAPER_REPLACE) return ACCESS_TOOL_COUNT + 4;
+    if (tool == ACCESS_TOOL_OWNER_ACCEPT) return ROW_OWNER_ACCEPT_ASKED;
+    if (tool == ACCESS_TOOL_TEAM_ADD) return ROW_TEAM_ADD_ASKED;
+    if (tool == ACCESS_TOOL_MACHINE_IN) return ROW_MACHINE_IN_ASKED;
+    if (tool == ACCESS_TOOL_OPENER_TAKE_OUT) return ROW_TAKE_OUT_ASKED;
+    if (tool == ACCESS_TOOL_PAPER_REPLACE) return ROW_PAPER_REPLACE_ASKED;
     return tool;
 }
 

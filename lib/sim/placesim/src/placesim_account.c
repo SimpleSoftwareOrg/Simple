@@ -176,11 +176,12 @@ static void look_ahead(placesim_account_state *acct, uint64_t at_ms) {
     for (uint32_t win = 0; win < acct->check.window_count; win++) {
         accountroom_window *window = &acct->check.window[win];
         uint64_t taken[] = {acct->reserved_ppm[win], acct->reserved_next_ppm[win], acct->reserved_later_ppm[win]};
+        const uint64_t last = sizeof taken / sizeof taken[0] - 1u;
         uint64_t resets;
         sync_window(window, (int64_t)(at_ms * PLACESIM_WHOLE));
         resets = resets_between(&acct->view.window[win], window);
-        window->left_ppm = placesim_less_ppm(window->left_ppm, taken[placesim_smaller(resets, 2)]);
-        window->fresh_ppm = placesim_less_ppm(window->fresh_ppm, taken[placesim_smaller(resets + 1u, 2)]);
+        window->left_ppm = placesim_less_ppm(window->left_ppm, taken[placesim_smaller(resets, last)]);
+        window->fresh_ppm = placesim_less_ppm(window->fresh_ppm, taken[placesim_smaller(resets + 1u, last)]);
     }
 }
 

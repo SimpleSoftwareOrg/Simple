@@ -96,6 +96,7 @@ Each name stands after `ITEMSIM_E_`.
 ## Rules carried by cases
 
 A rule stands at a case only when breaking its gate in the code makes this case fail. R4 is checked before every run.
+In the case tables each rule is a bit with a name, `RULE_...` in `src/itemsim_script.h`, in the order of this table.
 
 | Rule | Description | Cases |
 |---|---|---|

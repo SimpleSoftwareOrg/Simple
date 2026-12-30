@@ -10,7 +10,7 @@ c_library(
         "markpage.h",
         "src/markpage_internal.h",
     ],
-    deps = [],
+    deps = ["//lib/base/core:core"],
     visibility = ["PUBLIC"],
 )
 
