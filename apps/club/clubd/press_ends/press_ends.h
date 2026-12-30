@@ -16,7 +16,8 @@ typedef struct press_ends_from {
     const press_book *book;
     face_day_from days;
     core_str_t audience;
-    bool (*is_off)(const char *page);
+    bool (*is_off)(const void *closed, const char *page);
+    const void *closed;
     bool press_on;
     uint8_t reserved[7];
 } press_ends_from;

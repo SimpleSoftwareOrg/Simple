@@ -349,8 +349,33 @@ static void t_no_schema_repeats_the_end_that_front_writes_for_the_family(ctest_t
     }
 }
 
+static bool service_table_ok(const char *const *list, uint8_t count) {
+    if (count > 0u && list == NULL) return false;
+    for (uint8_t index = 0; index < count; index++) {
+        const char *tool = list[index];
+        if (tool == NULL || tool[0] == '\0' || declared_tool(tool) == NULL) return false;
+        for (uint8_t prev = 0; prev < index; prev++) {
+            if (strcmp(list[prev], tool) == 0) return false;
+        }
+    }
+    return true;
+}
+
+static void t_the_service_tables_name_existing_unique_tools(ctest_t *test) {
+    static const char *const missing[] = {"no_such_tool"};
+    static const char *const twice[] = {"list_people", "list_people"};
+    CHECK(test, service_table_ok(front_server.service_tools, front_server.service_tool_count));
+    CHECK(test, service_table_ok(front_server.desk_tools, front_server.desk_tool_count));
+    CHECK(test, service_table_ok(front_server.inbox_tools, front_server.inbox_tool_count));
+    CHECK(test, service_table_ok(front_server.audited_refusal_tools, front_server.audited_refusal_tool_count));
+    CHECK(test, !service_table_ok(NULL, 1));
+    CHECK(test, !service_table_ok(missing, 1));
+    CHECK(test, !service_table_ok(twice, 2));
+}
+
 CTEST_SUITE("club_tables",
             {"every_tool_is_declared_once_and_run_by_one_action", t_every_tool_is_declared_once_and_run_by_one_action},
+            {"the_service_tables_name_existing_unique_tools", t_the_service_tables_name_existing_unique_tools},
             {"the_table_list_is_every_declare_rows_table", t_the_table_list_is_every_declare_rows_table},
             {"only_front_declares_families_and_actions", t_only_front_declares_families_and_actions},
             {"the_list_names_each_systems_tables_in_system_order", t_the_list_names_each_systems_tables_in_system_order},

@@ -164,7 +164,7 @@ static void ends_article(ends_thing *thing, const press_ends_from *from, const p
     char digits[ENDS_ARTICLE_BYTES];
     core_buf_t number;
     int64_t article = 0;
-    if (from->is_off("knowhow") || !ends_read(row, &value)) return;
+    if (from->is_off(from->closed, "knowhow") || !ends_read(row, &value)) return;
     if (!jnum_to_i64((core_str_t){.ptr = value.text, .len = value.len}, &article) || article <= 0) return;
     CORE_BUF_START(&number, digits);
     core_buf_put_u64(&number, (uint64_t)article);
@@ -176,7 +176,7 @@ static void ends_article(ends_thing *thing, const press_ends_from *from, const p
 static void ends_post(ends_thing *thing, const press_ends_from *from, const press_row *row, const face_day_ask *asker) {
     face_day_ask ask = *asker;
     ends_value value = {.name = "post_id", .kind = JP_STRING};
-    if (from->is_off("posts") || !ends_read(row, &value)) return;
+    if (from->is_off(from->closed, "posts") || !ends_read(row, &value)) return;
     ask.after = (core_str_t){.ptr = value.text, .len = value.len};
     thing->title = face_posts_title(&from->days, &ask, thing->title_room);
     if (thing->title.len > 0) thing->address = ends_path(thing, "/posts/", ask.after);

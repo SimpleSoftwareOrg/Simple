@@ -26,6 +26,7 @@ typedef struct clubd_choice {
 } clubd_choice;
 
 typedef struct clubd_blocks_ask {
+    const screenfile_program *program;
     const clubd_plan_facts *facts;
     const may_asking *asking;
     const screenfile_page *page;

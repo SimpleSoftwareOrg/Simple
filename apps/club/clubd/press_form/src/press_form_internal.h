@@ -8,8 +8,9 @@
 #include "lib/view/screenblock/screenblock.h"
 
 typedef struct press_form_looking {
-    const root_memory *memory;
+    const root_page_ports *ports;
     press_form_room *room;
+    clubd_screens_room *screens;
     const json_value_t *args;
     int64_t now_utc;
     uint64_t now_ms;

@@ -36,7 +36,8 @@ READERS_START = "root"
 STATE_CALLS = {"kept->state_bytes": "only the function of the application that comes with it reads this state",
                "uint32_t bytes": "the function itself"}
 DIRECT_READERS = {"lib/drv/rootsetup/src/rootsetup_console.c": "root_state_named itself",
-                  "lib/drv/rootserve/src/rootserve_settings.c": "the state goes to the function of the application that comes with the setting"}
+                  "lib/drv/rootserve/src/rootserve_settings.c": "the state goes to the function of the application that comes with the setting",
+                  "lib/drv/rootpages/src/rootpages_ports.c": "the state goes to the page of the application, which compares the bytes with its own type"}
 # The header that the shape includes for a state whose own header a driver package may not use.
 INSTEAD = {"lib/view/declare/declare.h": "lib/mod/endpoints/catalog/endpoints_complete.h"}
 # What a uint8_t means: the enum whose values it holds (its name, or one of its values when it has none), or None for a plain number.
@@ -47,6 +48,8 @@ CODES = {"credfile_entry.kind": "credfile_kind", "credfile_entry.key_len": None,
          "root_driver_spec.driver_id": "root_driver", "root_driver_spec.slot": None, "root_page_link.need": "ROOT_PAGE_NEED_NONE",
          "root_setting_fn": "root_setting_verdict",
          "declare_endpoint.verbs": "HTTPROUTE_POST", "declare_endpoint.serve": "ENDPOINTS_SERVE_MCP", "declare_server.has_directory": None,
+         "declare_server.service_tool_count": None, "declare_server.desk_tool_count": None, "declare_server.inbox_tool_count": None,
+         "declare_server.audited_refusal_tool_count": None,
          "declare_tool.annotations": "DECLARE_READ_ONLY", "endpoints_action.accepted": None, "endpoints_family.accepted": None,
          "endpoints_tool.annotations": "DECLARE_READ_ONLY", "endpoints_tool.accepted": None, "endpoints_server.has_directory": None,
          "endpoints_server.accepted": None, "endpoints_rows.endpoint_count": None, "endpoints_endpoint.path_bytes": None,

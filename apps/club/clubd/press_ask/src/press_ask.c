@@ -79,7 +79,7 @@ press_ask_tap_status press_ask_desk_tap(press_ask_desk *desk, press_ask_tap_ask 
     const char *words;
     if (ask == NULL || ask->press == NULL || ask->ready == NULL) return PRESS_ASK_TAP_REFUSED;
     if (!desk->has_mono || !desk->has_random) return press_ask_refuse(ask, PRESS_ASK_UNABLE);
-    if (!press_ask_load_facts(ask->host, ask->press->now_utc, &facts) || !press_ask_visible(ask->host, ask->press->person.number)) {
+    if (!press_ask_load_facts(ask->ports, ask->press->now_utc, &facts) || !press_ask_visible(ask->ports, ask->press->person.number)) {
         return press_ask_refuse(ask, PRESS_ASK_NOT_HERE);
     }
     desk->sheet.room = &desk->view_room;
