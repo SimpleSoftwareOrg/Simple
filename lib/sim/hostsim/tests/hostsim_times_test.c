@@ -151,6 +151,7 @@ static void t_the_event_file_is_the_same_with_and_without_times(ctest_t *test) {
     evreplay_report report;
     CHECK(test, ready(false) && served() && events_kept(&without_times));
     CHECK_EQ_U64(test, folders_opened, 0);
+    CHECK_EQ_U64(test, rows_read(), 0);
     CHECK(test, ready(true) && served() && events_kept(&with_times));
     CHECK_EQ_U64(test, folders_opened, 1);
     CHECK(test, rows_read() > 0);
