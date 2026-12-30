@@ -1,6 +1,6 @@
 #include "lib/view/pagediff/src/pagediff_internal.h"
 
-enum { HIGH_BYTE = 128 };
+enum { HIGH_BYTE = 128, OPEN_BYTES = sizeof "${" - 1, ESCAPED_OPEN_BYTES = sizeof "\\${" - 1 };
 
 typedef struct text_scan {
     pagediff_fill *fill;
@@ -80,23 +80,23 @@ static void text_quoted(text_scan *scan, char quote) {
 }
 
 static void text_outside_open(text_scan *scan) {
-    size_t len = text_word_len(scan->pattern, scan->pos + 2);
-    core_str_t word = {scan->pattern.ptr + scan->pos + 2, len};
-    if (text_is_path(word) && scan->pos + 2 + len < scan->pattern.len && scan->pattern.ptr[scan->pos + 2 + len] == '}') {
+    size_t len = text_word_len(scan->pattern, scan->pos + OPEN_BYTES);
+    core_str_t word = {scan->pattern.ptr + scan->pos + OPEN_BYTES, len};
+    if (text_is_path(word) && scan->pos + OPEN_BYTES + len < scan->pattern.len && scan->pattern.ptr[scan->pos + OPEN_BYTES + len] == '}') {
         core_buf_put_str(&scan->fill->text, text_value(scan->fill, word));
-        scan->pos += 3 + len;
+        scan->pos += OPEN_BYTES + len + 1;
         return;
     }
     core_buf_put_str(&scan->fill->text, pagediff_text_of("${"));
     scan->open = 1;
-    scan->pos += 2;
+    scan->pos += OPEN_BYTES;
 }
 
 static void text_outside(text_scan *scan) {
     char byte;
     if (text_starts(scan, "\\${")) {
         core_buf_put_str(&scan->fill->text, pagediff_text_of("${"));
-        scan->pos += 3;
+        scan->pos += ESCAPED_OPEN_BYTES;
         return;
     }
     if (text_starts(scan, "${")) {
@@ -129,7 +129,7 @@ static bool text_inside_brace(text_scan *scan, char byte) {
     if (text_starts(scan, "${")) {
         core_buf_put_str(&scan->fill->text, pagediff_text_of("${"));
         scan->open++;
-        scan->pos += 2;
+        scan->pos += OPEN_BYTES;
         return true;
     }
     if (byte == '}') {

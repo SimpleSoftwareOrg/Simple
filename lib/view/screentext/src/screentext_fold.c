@@ -1,3 +1,4 @@
+#include "lib/base/core/parse.h"
 #include "lib/fmt/jutf8/jutf8.h"
 #include "lib/view/screentext/screentext.h"
 
@@ -32,7 +33,7 @@ screentext_letter screentext_letter_at(core_str_t text, size_t place) {
     const unsigned char *bytes = (const unsigned char *)text.ptr + place;
     size_t length = json_utf8_seq_len(bytes, text.len - place);
     if (length <= 1) {
-        bool hidden = length == 0 || bytes[0] == 0x7F || (bytes[0] < ' ' && bytes[0] != '\n');
+        bool hidden = length == 0 || bytes[0] == CORE_ASCII_DELETE || (bytes[0] < ' ' && bytes[0] != '\n');
         return (screentext_letter){.code = bytes[0], .bytes = 1, .hidden = hidden};
     }
     uint32_t lead = length == UTF8_MULTIBYTE_MIN_LENGTH ? FOLD_LEAD_TWO : length == UTF8_BMP_MAX_LENGTH ? FOLD_LEAD_THREE : FOLD_LEAD_FOUR;

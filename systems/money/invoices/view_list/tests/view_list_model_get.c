@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/invoices/view_list/tests/view_list_model.h"
 
 static const char *const kinds[] = {"", "invoice", "credit_note", "debit_note", "proforma"};
@@ -73,7 +74,7 @@ static bool put_any(model_text *text, const model_world *world, uint32_t invoice
 void model_put_field_lines(model_text *text, const model_world *world, uint32_t invoice) {
     const money_invoices_record *record = money_invoices_record_of(world->invoices, invoice);
     for (uint8_t field = 1; field <= 16u; field++) {
-        uint16_t bit = (uint16_t)(1u << (field - 1u));
+        uint16_t bit = testfit_u16(1u << (field - 1u));
         size_t before;
         view_list_model_put_str(text, model_field_name(field));
         view_list_model_put(text, ": ");

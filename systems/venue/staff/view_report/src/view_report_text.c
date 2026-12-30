@@ -20,8 +20,8 @@ void view_report_put_literal_line(rows *builder, const char *line) {
 
 static void put_two_digits(rows *builder, uint8_t key, uint64_t value) {
     char digits[2];
-    digits[0] = (char)('0' + (value / TENS) % TENS);
-    digits[1] = (char)('0' + value % TENS);
+    digits[0] = '0' + (value / TENS) % TENS;
+    digits[1] = '0' + value % TENS;
     rows_text(builder, key, (core_str_t){digits, sizeof digits});
 }
 

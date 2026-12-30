@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/view_devices/tests/view_devices_bench.h"
 #include "systems/money/books/view_devices/tests/view_devices_fuzz_seed.h"
 
@@ -20,11 +21,11 @@ uint8_t devices_fuzz_byte(fuzz_cursor *source) {
     source->state ^= source->state << 13;
     source->state ^= source->state >> 7;
     source->state ^= source->state << 17;
-    return (uint8_t)(source->state >> 24);
+    return (source->state >> 24) & UINT8_MAX;
 }
 
 uint32_t devices_fuzz_pick(fuzz_cursor *source, size_t count) {
-    return (uint32_t)(devices_fuzz_byte(source) % count);
+    return devices_fuzz_byte(source) % count;
 }
 
 uint32_t devices_fuzz_word(fuzz_cursor *source) {
@@ -48,12 +49,13 @@ static void seed_devices(fuzz_cursor *source) {
         uint32_t when = devices_fuzz_pick(source, 4);
         devices_device_seed seed = {.label = devices_fuzz_pick(source, 6) == 0u ? "" : labels[devices_fuzz_pick(source, 4)], .serial = "XS000000",
                                     .memory = devices_fuzz_pick(source, 5) == 0u ? "" : "50000000",
-                                    .vendor = (uint8_t)(1u + devices_fuzz_pick(source, 2)), .register_kind = (uint8_t)(1u + devices_fuzz_pick(source, 3)),
+                                    .vendor = testfit_u8(1u + devices_fuzz_pick(source, 2)), .register_kind = testfit_u8(1u + devices_fuzz_pick(source, 3)),
                                     .mirror = devices_fuzz_pick(source, 2) == 0u ? BOOKS_MIRROR_POS : BOOKS_MIRROR_NONE,
-                                    .pos_register = (uint8_t)devices_fuzz_pick(source, 4), .from = starts[when], .until = ends[devices_fuzz_pick(source, 4)]};
+                                    .pos_register = testfit_u8(devices_fuzz_pick(source, 4)), .from = starts[when],
+                                    .until = ends[devices_fuzz_pick(source, 4)]};
         char serial[9];
         memcpy(serial, "XS000000", 9);
-        serial[7] = (char)('0' + place);
+        serial[7] = testfit_ascii('0' + place);
         seed.serial = serial;
         if (seed.until != NULL && when > 1u) seed.until = NULL;
         (void)devices_device(&seed);
@@ -64,16 +66,16 @@ static void seed_reports(fuzz_cursor *source) {
     uint32_t count = devices_fuzz_pick(source, 14);
     uint32_t devices = devices_book()->n_devices;
     for (uint32_t place = 0; place < count && devices > 0u; place++) {
-        devices_report_seed seed = {.device = (uint8_t)(1u + devices_fuzz_pick(source, devices)), .kind = (uint8_t)(1u + devices_fuzz_pick(source, 2)),
-                                    .source = (uint8_t)(1u + devices_fuzz_pick(source, 2)), .month = months[devices_fuzz_pick(source, 4)],
-                                    .currency = devices_fuzz_pick(source, 5) == 0u ? 975u : 978u, .flags = (uint8_t)devices_fuzz_pick(source, 2),
-                                    .review = (uint8_t)(devices_fuzz_pick(source, 3) == 0u ? devices_fuzz_pick(source, 32) : 0u),
+        devices_report_seed seed = {.device = testfit_u8(1u + devices_fuzz_pick(source, devices)), .kind = testfit_u8(1u + devices_fuzz_pick(source, 2)),
+                                    .source = testfit_u8(1u + devices_fuzz_pick(source, 2)), .month = months[devices_fuzz_pick(source, 4)],
+                                    .currency = devices_fuzz_pick(source, 5) == 0u ? 975u : 978u, .flags = testfit_u8(devices_fuzz_pick(source, 2)),
+                                    .review = testfit_u8(devices_fuzz_pick(source, 3) == 0u ? devices_fuzz_pick(source, 32) : 0u),
                                     .file = devices_fuzz_pick(source, 3) == 0u ? 0u : 1000u + devices_fuzz_pick(source, 500)};
         for (int index = 0; index < BOOKS_AMOUNTS; index++) seed.amounts[index] = figure(source);
-        for (int index = 0; index < BOOKS_RATES; index++) seed.rates[index] = (uint16_t)(devices_fuzz_pick(source, 3) * 900u);
+        for (int index = 0; index < BOOKS_RATES; index++) seed.rates[index] = testfit_u16(devices_fuzz_pick(source, 3) * 900u);
         if (seed.source == BOOKS_REPORT_ZSUM) {
             seed.first_z = 1u + devices_fuzz_pick(source, 100);
-            seed.z_count = (uint8_t)(1u + devices_fuzz_pick(source, 30));
+            seed.z_count = testfit_u8(1u + devices_fuzz_pick(source, 30));
             seed.last_z = seed.first_z + seed.z_count - 1u;
         }
         (void)devices_report(&seed);
@@ -86,11 +88,11 @@ static void seed_sales(fuzz_cursor *source) {
         const char *night = months[2 + devices_fuzz_pick(source, 2)];
         char day[11];
         memcpy(day, night, 11);
-        day[8] = (char)('0' + 1 + devices_fuzz_pick(source, 2));
-        devices_sale sale = {.night = day, .register_kind = (uint8_t)(1u + devices_fuzz_pick(source, 3)),
+        day[8] = testfit_ascii('0' + 1 + devices_fuzz_pick(source, 2));
+        devices_sale sale = {.night = day, .register_kind = testfit_u8(1u + devices_fuzz_pick(source, 3)),
                              .cash = (int32_t)(devices_fuzz_word(source) % 900000u), .card = (int32_t)(devices_fuzz_word(source) % 900000u),
                              .tip = (int32_t)(devices_fuzz_word(source) % 90000u)};
-        devices_sale refund = {.night = day, .register_kind = (uint8_t)(1u + devices_fuzz_pick(source, 3)),
+        devices_sale refund = {.night = day, .register_kind = testfit_u8(1u + devices_fuzz_pick(source, 3)),
                                .cash = (int32_t)(devices_fuzz_word(source) % 5000u), .refund = true};
         (void)devices_receipt(&sale);
         if (devices_fuzz_pick(source, 6) == 0u) (void)devices_receipt(&refund);
@@ -99,7 +101,7 @@ static void seed_sales(fuzz_cursor *source) {
 
 static void seed_marks(fuzz_cursor *source) {
     if (devices_fuzz_pick(source, 3) != 0u) return;
-    (void)devices_waive(months[devices_fuzz_pick(source, 4)], (uint8_t)devices_fuzz_pick(source, 3), (uint8_t)devices_fuzz_pick(source, 3));
+    (void)devices_waive(months[devices_fuzz_pick(source, 4)], testfit_u8(devices_fuzz_pick(source, 3)), testfit_u8(devices_fuzz_pick(source, 3)));
 }
 
 static void seed_damage(fuzz_cursor *source) {
@@ -111,7 +113,7 @@ static void seed_damage(fuzz_cursor *source) {
         book->devices[place].serial_len = (uint8_t)devices_fuzz_byte(source);
         book->devices[place].memory_len = (uint8_t)devices_fuzz_byte(source);
         book->devices[place].vendor = devices_fuzz_byte(source);
-        book->devices[place].register_kind = (uint8_t)devices_fuzz_pick(source, 6);
+        book->devices[place].register_kind = testfit_u8(devices_fuzz_pick(source, 6));
     }
     if (book->n_reports > 0u) book->reports[devices_fuzz_pick(source, book->n_reports)].review = devices_fuzz_byte(source);
 }

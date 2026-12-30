@@ -1,5 +1,7 @@
 #include "lib/view/mockup/src/mockup_internal.h"
 
+enum { TEMPLATE_MEMBERS = 2 };
+
 void mockup_put_label(const mockup_work *work, core_str_t name) {
     core_buf_t *words = &work->room->words;
     CORE_BUF_START(words, work->room->words_bytes);
@@ -47,7 +49,7 @@ static bool names_template(mockup_work *work, const json_value_t *value) {
     json_writer_t *writer = &work->room->writer;
     core_str_t path = {0};
     const json_value_t *part = json_obj_get(value, mockup_str("componentId"));
-    if (json_len(value) != 2 || !json_get_str(json_obj_get(value, mockup_str("path")), &path) || part == NULL) {
+    if (json_len(value) != TEMPLATE_MEMBERS || !json_get_str(json_obj_get(value, mockup_str("path")), &path) || part == NULL) {
         return mockup_refuse(work, core_buf_str(&work->room->place), "must be ids, or path and componentId");
     }
     json_w_begin_object(writer);

@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/view_pnl/tests/view_pnl_bench.h"
 
 enum { MONTHS = 4, EIKS = 8, NIGHTS = 5 };
@@ -27,11 +28,11 @@ uint8_t view_pnl_fuzz_byte(fuzz_cursor *source) {
     source->state ^= source->state << 13;
     source->state ^= source->state >> 7;
     source->state ^= source->state << 17;
-    return (uint8_t)(source->state >> 24);
+    return (source->state >> 24) & UINT8_MAX;
 }
 
 uint32_t view_pnl_fuzz_pick(fuzz_cursor *source, size_t count) {
-    return (uint32_t)(view_pnl_fuzz_byte(source) % count);
+    return view_pnl_fuzz_byte(source) % count;
 }
 
 uint32_t view_pnl_fuzz_word(fuzz_cursor *source) {
@@ -60,9 +61,9 @@ const char *fuzz_eik(fuzz_cursor *source) {
 static void seed_invoices(fuzz_cursor *source) {
     uint32_t total = view_pnl_fuzz_pick(source, 14);
     for (uint32_t place = 0; place < total; place++) {
-        vp_invoice_seed seed = {.kind = (uint8_t)(view_pnl_fuzz_pick(source, 12) == 0u ? INVOICES_KIND_PROFORMA : 1u + view_pnl_fuzz_pick(source, 3)),
-                                .currency = currencies[view_pnl_fuzz_pick(source, 5)], .net_cents = (int32_t)(view_pnl_fuzz_modest(source) % 90000),
-                                .gross_cents = (int32_t)(view_pnl_fuzz_modest(source) % 90000),
+        vp_invoice_seed seed = {.kind = testfit_u8(view_pnl_fuzz_pick(source, 12) == 0u ? INVOICES_KIND_PROFORMA : 1u + view_pnl_fuzz_pick(source, 3)),
+                                .currency = currencies[view_pnl_fuzz_pick(source, 5)], .net_cents = view_pnl_fuzz_modest(source) % 90000,
+                                .gross_cents = view_pnl_fuzz_modest(source) % 90000,
                                 .tax_day = view_pnl_fuzz_pick(source, 3) == 0u ? nights[view_pnl_fuzz_pick(source, NIGHTS)] : NULL,
                                 .issued_day = view_pnl_fuzz_pick(source, 8) == 0u ? NULL : nights[view_pnl_fuzz_pick(source, NIGHTS)],
                                 .eik = fuzz_eik(source), .supplier = names[view_pnl_fuzz_pick(source, 4)]};
@@ -72,7 +73,7 @@ static void seed_invoices(fuzz_cursor *source) {
 
 static void seed_classes(fuzz_cursor *source) {
     for (uint32_t place = 0; place < EIKS - 1u; place++) {
-        if (view_pnl_fuzz_pick(source, 3) == 0u) (void)vp_class(eiks[place], (uint8_t)view_pnl_fuzz_pick(source, 10));
+        if (view_pnl_fuzz_pick(source, 3) == 0u) (void)vp_class(eiks[place], testfit_u8(view_pnl_fuzz_pick(source, 10)));
     }
 }
 
@@ -81,7 +82,7 @@ static void seed_stored_class(fuzz_cursor *source) {
     const char *eik = eiks[view_pnl_fuzz_pick(source, EIKS - 1u)];
     if (view_pnl_fuzz_pick(source, 16) != 0u || held->n_classes >= MONTHEND_CLASSES) return;
     memcpy(held->classes[held->n_classes].eik, eik, strlen(eik));
-    held->classes[held->n_classes].supplier_class = (uint8_t)(10u + view_pnl_fuzz_pick(source, 200));
+    held->classes[held->n_classes].supplier_class = testfit_u8(10u + view_pnl_fuzz_pick(source, 200));
     held->n_classes++;
 }
 
@@ -100,19 +101,19 @@ static void seed_money(fuzz_cursor *source) {
             (void)vp_invoice_member(view_pnl_fuzz_month(source), 1u + view_pnl_fuzz_pick(source, 16), view_pnl_fuzz_modest(source));
         } else {
             uint8_t reason = reasons[which];
-            uint8_t kind = reason == BOOKS_REASON_UNDOCUMENTED ? (uint8_t)(BOOKS_UNDOCUMENTED_SHIFT_PAY + view_pnl_fuzz_pick(source, 4)) : 0u;
+            uint8_t kind = reason == BOOKS_REASON_UNDOCUMENTED ? testfit_u8(BOOKS_UNDOCUMENTED_SHIFT_PAY + view_pnl_fuzz_pick(source, 4)) : 0u;
             (void)vp_reason(view_pnl_fuzz_month(source), reason, kind, view_pnl_fuzz_modest(source));
         }
     }
     for (uint32_t place = 0; place < vp_matches()->n_matches; place++) {
-        if (view_pnl_fuzz_pick(source, 6) == 0u) vp_matches()->matches[place].flags = (uint8_t)view_pnl_fuzz_pick(source, 8);
+        if (view_pnl_fuzz_pick(source, 6) == 0u) vp_matches()->matches[place].flags = testfit_u8(view_pnl_fuzz_pick(source, 8));
     }
 }
 
 static void seed_reports(fuzz_cursor *source, uint8_t device) {
     for (uint32_t place = 0; place < 4u; place++) {
         int64_t amounts[BOOKS_AMOUNTS];
-        vp_report_seed seed = {.device = device, .kind = (uint8_t)(1u + place % 2u), .source = (uint8_t)(1u + place / 2u),
+        vp_report_seed seed = {.device = device, .kind = 1u + place % 2u, .source = testfit_u8(1u + place / 2u),
                                .month = view_pnl_fuzz_month(source), .amounts = amounts};
         for (size_t slot = 0; slot < BOOKS_AMOUNTS; slot++) amounts[slot] = view_pnl_fuzz_modest(source);
         if (view_pnl_fuzz_pick(source, 3) != 0u) (void)vp_report(&seed);
@@ -122,7 +123,7 @@ static void seed_reports(fuzz_cursor *source, uint8_t device) {
 static void seed_fiscal(fuzz_cursor *source) {
     uint32_t total = view_pnl_fuzz_pick(source, 4);
     for (uint32_t place = 0; place < total; place++) {
-        uint8_t device = vp_device((uint8_t)(1u + view_pnl_fuzz_pick(source, 3)), view_pnl_fuzz_pick(source, 2) == 0u ? BOOKS_MIRROR_POS : BOOKS_MIRROR_NONE,
+        uint8_t device = vp_device(testfit_u8(1u + view_pnl_fuzz_pick(source, 3)), view_pnl_fuzz_pick(source, 2) == 0u ? BOOKS_MIRROR_POS : BOOKS_MIRROR_NONE,
                                    view_pnl_fuzz_pick(source, 4) == 0u ? "2026-11-20" : "2025-06-01");
         if (device != 0u) seed_reports(source, device);
     }
@@ -131,11 +132,11 @@ static void seed_fiscal(fuzz_cursor *source) {
 static void seed_nights(fuzz_cursor *source) {
     uint32_t total = view_pnl_fuzz_pick(source, 4);
     for (uint32_t place = 0; place < total; place++) {
-        (void)vp_receipt(nights[view_pnl_fuzz_pick(source, NIGHTS)], (uint8_t)(1u + view_pnl_fuzz_pick(source, 3)),
-                (int32_t)(view_pnl_fuzz_modest(source) % 90000),
-                         (int32_t)(view_pnl_fuzz_modest(source) % 90000));
+        (void)vp_receipt(nights[view_pnl_fuzz_pick(source, NIGHTS)], testfit_u8(1u + view_pnl_fuzz_pick(source, 3)),
+                view_pnl_fuzz_modest(source) % 90000,
+                         view_pnl_fuzz_modest(source) % 90000);
         if (view_pnl_fuzz_pick(source, 2) == 0u) (void)vp_shift(nights[view_pnl_fuzz_pick(source, NIGHTS)], 41,
-                (int32_t)(view_pnl_fuzz_modest(source) % 90000));
+                view_pnl_fuzz_modest(source) % 90000);
         if (view_pnl_fuzz_pick(source, 2) == 0u) (void)vp_bank_night(nights[view_pnl_fuzz_pick(source, NIGHTS)], view_pnl_fuzz_modest(source),
                 view_pnl_fuzz_modest(source));
     }

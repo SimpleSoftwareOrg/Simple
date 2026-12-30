@@ -46,7 +46,7 @@ typedef struct bench_answer {
     uint8_t position;
     uint8_t line_position;
     uint32_t holder;
-    unsigned series;
+    uint32_t series;
 } bench_answer;
 
 __attribute__((warn_unused_result)) bool shifts_bench_open(void);
@@ -67,24 +67,24 @@ void shifts_bench_fold_into(shifts_roster *roster, uint16_t kind, const void *pa
 __attribute__((warn_unused_result)) bool shifts_bench_fold_at(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us);
 __attribute__((warn_unused_result)) bool bench_position(uint8_t number, const char *name, int32_t pay_cents);
 __attribute__((warn_unused_result)) bool bench_positions(void);
-__attribute__((warn_unused_result)) bool bench_defaults(unsigned series, const shifts_line *lines, unsigned count, int64_t since_s);
-__attribute__((warn_unused_result)) staff_shift_row bench_row_fact(unsigned event, shifts_place place, uint8_t flags, uint32_t person);
+__attribute__((warn_unused_result)) bool bench_defaults(uint32_t series, const shifts_line *lines, uint32_t count, int64_t since_s);
+__attribute__((warn_unused_result)) staff_shift_row bench_row_fact(uint32_t event, shifts_place place, uint8_t flags, uint32_t person);
 __attribute__((warn_unused_result)) bool bench_fold_row(const staff_shift_row *row);
-__attribute__((warn_unused_result)) bool bench_row(unsigned event, shifts_place place, uint8_t flags, uint32_t person);
-__attribute__((warn_unused_result)) bool bench_drop_row(unsigned event, uint8_t position, uint8_t slot);
-__attribute__((warn_unused_result)) bool bench_note(unsigned event, uint8_t position, uint8_t slot, const char *text);
-__attribute__((warn_unused_result)) bool bench_frozen(unsigned event, unsigned series, int64_t start, int64_t end);
+__attribute__((warn_unused_result)) bool bench_row(uint32_t event, shifts_place place, uint8_t flags, uint32_t person);
+__attribute__((warn_unused_result)) bool bench_drop_row(uint32_t event, uint8_t position, uint8_t slot);
+__attribute__((warn_unused_result)) bool bench_note(uint32_t event, uint8_t position, uint8_t slot, const char *text);
+__attribute__((warn_unused_result)) bool bench_frozen(uint32_t event, uint32_t series, int64_t start, int64_t end);
 
-__attribute__((warn_unused_result)) bool bench_event(unsigned number, int64_t start, int64_t end);
+__attribute__((warn_unused_result)) bool bench_event(uint32_t number, int64_t start, int64_t end);
 __attribute__((warn_unused_result)) bool shifts_bench_draft(uint32_t number);
-__attribute__((warn_unused_result)) bool bench_series(unsigned number);
-__attribute__((warn_unused_result)) bool bench_link(unsigned event, unsigned series);
-__attribute__((warn_unused_result)) bool bench_drop_event(unsigned number);
+__attribute__((warn_unused_result)) bool bench_series(uint32_t number);
+__attribute__((warn_unused_result)) bool bench_link(uint32_t event, uint32_t series);
+__attribute__((warn_unused_result)) bool bench_drop_event(uint32_t number);
 __attribute__((warn_unused_result)) bool bench_commit_calendar(void);
 __attribute__((warn_unused_result)) bool shifts_bench_scene(void);
 
 __attribute__((warn_unused_result)) evtest_rc bench_put_position(uint8_t number, const char *name, int32_t pay_cents, bool step);
-__attribute__((warn_unused_result)) evtest_rc bench_put_defaults(unsigned series, const shifts_line *lines, unsigned count, bool step);
+__attribute__((warn_unused_result)) evtest_rc bench_put_defaults(uint32_t series, const shifts_line *lines, uint32_t count, bool step);
 __attribute__((warn_unused_result)) evtest_rc shifts_bench_tick(int64_t seconds);
 __attribute__((warn_unused_result)) evtest_rc bench_tick_us(int64_t time_us);
 __attribute__((warn_unused_result)) evtest_rc shifts_bench_step(const evtest_event *event);
@@ -97,12 +97,12 @@ __attribute__((warn_unused_result)) call_request shifts_bench_call(uint16_t tool
 __attribute__((warn_unused_result)) uint32_t shifts_bench_count(void);
 __attribute__((warn_unused_result)) uint16_t shifts_bench_kind(uint32_t index);
 __attribute__((warn_unused_result)) bool bench_is_position_set(uint32_t index, uint8_t number, const char *name, int32_t pay_cents);
-__attribute__((warn_unused_result)) bool bench_is_defaults_set(uint32_t index, unsigned series, const shifts_line *lines, unsigned count);
+__attribute__((warn_unused_result)) bool bench_is_defaults_set(uint32_t index, uint32_t series, const shifts_line *lines, uint32_t count);
 __attribute__((warn_unused_result)) bool bench_is_rejected(uint32_t index, uint8_t command, uint8_t reason);
 __attribute__((warn_unused_result)) bool bench_is_answered(uint32_t index, const bench_answer *answer);
-__attribute__((warn_unused_result)) bool bench_is_frozen(uint32_t index, unsigned event, unsigned series, int64_t start);
+__attribute__((warn_unused_result)) bool bench_is_frozen(uint32_t index, uint32_t event, uint32_t series, int64_t start);
 __attribute__((warn_unused_result)) const shifts_entry *shifts_bench_entry(uint32_t event);
-__attribute__((warn_unused_result)) bool bench_event_of(unsigned event, shifts_event *found);
+__attribute__((warn_unused_result)) bool bench_event_of(uint32_t event, shifts_event *found);
 __attribute__((warn_unused_result)) size_t shifts_bench_view(uint32_t event, shifts_shift *shifts, size_t cap);
 __attribute__((warn_unused_result)) uint32_t shifts_bench_code(const shifts_shift *shift);
 

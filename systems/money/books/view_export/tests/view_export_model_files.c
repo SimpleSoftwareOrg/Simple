@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/view_export/tests/view_export_model.h"
 
 static bool letter_or_digit(char byte) {
@@ -29,7 +30,7 @@ void model_put_extension(model_text *out, const model_state *state, uint32_t fil
     }
     for (size_t place = dot; place < path.len; place++) {
         char byte = path.ptr[place];
-        char lowered = byte >= 'A' && byte <= 'Z' ? (char)(byte + ('a' - 'A')) : byte;
+        char lowered = byte >= 'A' && byte <= 'Z' ? testfit_ascii(byte + ('a' - 'A')) : byte;
         model_put_str(out, (core_str_t){&lowered, 1});
     }
 }
@@ -111,7 +112,7 @@ static void report_file(model_csv *csv, const books_fiscal_report_set *report) {
 void model_files(model_csv *csv) {
     const fiscal_book *fiscal = csv->state->fiscal;
     model_csv_head(csv, "part;file_id;drive_id;source_path;target_name");
-    for (uint32_t account = 1; bankbook_account(csv->state->book, account) != NULL; account++) account_files(csv, (uint8_t)account);
+    for (uint32_t account = 1; bankbook_account(csv->state->book, account) != NULL; account++) account_files(csv, testfit_u8(account));
     for (uint32_t place = 0; place < fiscal->n_reports; place++) {
         const books_fiscal_report_set *report = &fiscal->reports[place];
         if (report->month_day == csv->month && report->source == BOOKS_REPORT_PRINTED && report->file != 0u) report_file(csv, report);

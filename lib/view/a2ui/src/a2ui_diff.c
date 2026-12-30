@@ -6,8 +6,13 @@ enum {
     DIFF_RESET_CAP = 4096u,
     DIFF_HASH_SLOTS = 8192u,
     DIFF_HASH_MASK = DIFF_HASH_SLOTS - 1u,
-    DIFF_HASH_OFFSET = DIFF_RESET_CAP * 4u
+    DIFF_HASH_OFFSET = DIFF_RESET_CAP * sizeof(uint32_t)
 };
+
+enum { DIFF_JSON_PLAIN = 0, DIFF_JSON_OBJECT = 1, DIFF_JSON_ARRAY = 2 };
+
+static const uint32_t diff_fnv_offset_basis = 2166136261u;
+static const uint32_t diff_fnv_prime = 16777619u;
 
 static const uint32_t diff_empty_slot = 0xFFFFFFFFu;
 
@@ -19,19 +24,19 @@ typedef struct diff_out_t {
 
 static uint32_t load_u32(const char *room, size_t slot) {
     uint32_t value = 0u;
-    memcpy(&value, room + slot * 4u, 4u);
+    memcpy(&value, room + slot * sizeof value, sizeof value);
     return value;
 }
 
 static void store_u32(char *room, size_t slot, uint32_t value) {
-    memcpy(room + slot * 4u, &value, 4u);
+    memcpy(room + slot * sizeof value, &value, sizeof value);
 }
 
 static uint32_t hash_str(core_str_t text) {
-    uint32_t hash = 2166136261u;
+    uint32_t hash = diff_fnv_offset_basis;
     for (size_t index = 0u; index < text.len; index++) {
         hash ^= (uint8_t)text.ptr[index];
-        hash *= 16777619u;
+        hash *= diff_fnv_prime;
     }
     return hash;
 }
@@ -72,12 +77,12 @@ static const a2ui_view_data_t *lookup_data(
 
 static int json_value_kind(core_str_t json) {
     if (json.len == 0u) {
-        return 0;
+        return DIFF_JSON_PLAIN;
     }
     if (json.ptr[0] == '{') {
-        return 1;
+        return DIFF_JSON_OBJECT;
     }
-    return (json.ptr[0] == '[') ? 2 : 0;
+    return (json.ptr[0] == '[') ? DIFF_JSON_ARRAY : DIFF_JSON_PLAIN;
 }
 
 static bool key_in_reset_list(

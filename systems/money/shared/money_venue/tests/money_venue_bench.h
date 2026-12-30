@@ -46,24 +46,24 @@ __attribute__((warn_unused_result)) evtest_rc money_venue_bench_fold_at(uint16_t
 void money_venue_bench_fold_direct(uint16_t kind, const void *bytes, uint32_t length);
 void money_venue_bench_fold_direct_at(uint16_t kind, const void *bytes, uint32_t length, int64_t time_us);
 __attribute__((warn_unused_result)) evtest_rc money_venue_bench_step(uint16_t kind, const void *bytes, uint32_t length);
-void money_venue_bench_sample_of(unsigned index, money_venue_bench_sample *sample);
+void money_venue_bench_sample_of(uint32_t index, money_venue_bench_sample *sample);
 
-void money_venue_bench_id(uint8_t identity[16], unsigned number);
-void money_venue_bench_series_id(uint8_t identity[16], unsigned number);
-__attribute__((warn_unused_result)) int64_t money_venue_bench_start(unsigned night);
+void money_venue_bench_id(uint8_t identity[16], uint32_t number);
+void money_venue_bench_series_id(uint8_t identity[16], uint32_t number);
+__attribute__((warn_unused_result)) int64_t money_venue_bench_start(uint32_t night);
 __attribute__((warn_unused_result)) bool money_venue_bench_is(core_str_t value, const char *expected);
 
-__attribute__((warn_unused_result)) calendar_event_set money_venue_bench_core(unsigned number, int64_t start, int64_t end, uint8_t brand);
-__attribute__((warn_unused_result)) unsigned money_venue_bench_number_of(const money_venue_event *entry);
+__attribute__((warn_unused_result)) calendar_event_set money_venue_bench_core(uint32_t number, int64_t start, int64_t end, uint8_t brand);
+__attribute__((warn_unused_result)) uint32_t money_venue_bench_number_of(const money_venue_event *entry);
 __attribute__((warn_unused_result)) bool money_venue_bench_event_set(const calendar_event_set *core);
-__attribute__((warn_unused_result)) bool money_venue_bench_event(unsigned number, int64_t start, int64_t end);
-__attribute__((warn_unused_result)) bool money_venue_bench_draft(unsigned number);
-__attribute__((warn_unused_result)) bool money_venue_bench_text(uint16_t kind, unsigned number, const char *text);
-__attribute__((warn_unused_result)) bool money_venue_bench_text_of(uint16_t kind, unsigned number, const char *text, uint32_t bytes);
-__attribute__((warn_unused_result)) bool money_venue_bench_remove_event(unsigned number);
-__attribute__((warn_unused_result)) bool money_venue_bench_link(unsigned event, unsigned series);
-__attribute__((warn_unused_result)) bool money_venue_bench_fill_events(unsigned count);
-__attribute__((warn_unused_result)) const money_venue_event *money_venue_bench_entry(unsigned number);
+__attribute__((warn_unused_result)) bool money_venue_bench_event(uint32_t number, int64_t start, int64_t end);
+__attribute__((warn_unused_result)) bool money_venue_bench_draft(uint32_t number);
+__attribute__((warn_unused_result)) bool money_venue_bench_text(uint16_t kind, uint32_t number, const char *text);
+__attribute__((warn_unused_result)) bool money_venue_bench_text_of(uint16_t kind, uint32_t number, const char *text, uint32_t bytes);
+__attribute__((warn_unused_result)) bool money_venue_bench_remove_event(uint32_t number);
+__attribute__((warn_unused_result)) bool money_venue_bench_link(uint32_t event, uint32_t series);
+__attribute__((warn_unused_result)) bool money_venue_bench_fill_events(uint32_t count);
+__attribute__((warn_unused_result)) const money_venue_event *money_venue_bench_entry(uint32_t number);
 
 __attribute__((warn_unused_result)) evtest_rc money_venue_bench_people_texts(uint32_t person, const char *name, const char *email, bool stored);
 __attribute__((warn_unused_result)) evtest_rc money_venue_bench_people_fixed(const people_added *fixed, const char *name, const char *email, bool stored);
@@ -76,17 +76,17 @@ __attribute__((warn_unused_result)) evtest_rc money_venue_bench_fill_people(uint
 
 __attribute__((warn_unused_result)) bool money_venue_bench_position(uint8_t number, const char *name, int32_t pay_cents);
 __attribute__((warn_unused_result)) bool money_venue_bench_positions(void);
-__attribute__((warn_unused_result)) bool money_venue_bench_defaults(unsigned series, const money_venue_line *lines, unsigned count);
-__attribute__((warn_unused_result)) bool money_venue_bench_defaults_at(unsigned series, const money_venue_line *lines, unsigned count, int64_t since_s);
-__attribute__((warn_unused_result)) staff_shift_row money_venue_bench_row_fact(unsigned event, money_venue_bench_place place, uint8_t flags, uint32_t person);
+__attribute__((warn_unused_result)) bool money_venue_bench_defaults(uint32_t series, const money_venue_line *lines, uint32_t count);
+__attribute__((warn_unused_result)) bool money_venue_bench_defaults_at(uint32_t series, const money_venue_line *lines, uint32_t count, int64_t since_s);
+__attribute__((warn_unused_result)) staff_shift_row money_venue_bench_row_fact(uint32_t event, money_venue_bench_place place, uint8_t flags, uint32_t person);
 __attribute__((warn_unused_result)) bool money_venue_bench_row_fact_fold(const staff_shift_row *row);
-__attribute__((warn_unused_result)) bool money_venue_bench_row(unsigned event, money_venue_bench_place place, uint8_t flags, uint32_t person);
-__attribute__((warn_unused_result)) bool money_venue_bench_drop_row(unsigned event, money_venue_bench_place place);
-__attribute__((warn_unused_result)) bool money_venue_bench_frozen(unsigned event, unsigned series, int64_t start, int64_t end);
-__attribute__((warn_unused_result)) const money_venue_held *money_venue_bench_held(unsigned event);
-__attribute__((warn_unused_result)) bool money_venue_bench_shifts_event(unsigned event, money_venue_shifts_event *found);
-__attribute__((warn_unused_result)) size_t money_venue_bench_view(unsigned event, money_venue_shifts_shift *shifts, size_t cap);
-__attribute__((warn_unused_result)) unsigned money_venue_bench_code(const money_venue_shifts_shift *shift);
+__attribute__((warn_unused_result)) bool money_venue_bench_row(uint32_t event, money_venue_bench_place place, uint8_t flags, uint32_t person);
+__attribute__((warn_unused_result)) bool money_venue_bench_drop_row(uint32_t event, money_venue_bench_place place);
+__attribute__((warn_unused_result)) bool money_venue_bench_frozen(uint32_t event, uint32_t series, int64_t start, int64_t end);
+__attribute__((warn_unused_result)) const money_venue_held *money_venue_bench_held(uint32_t event);
+__attribute__((warn_unused_result)) bool money_venue_bench_shifts_event(uint32_t event, money_venue_shifts_event *found);
+__attribute__((warn_unused_result)) size_t money_venue_bench_view(uint32_t event, money_venue_shifts_shift *shifts, size_t cap);
+__attribute__((warn_unused_result)) uint32_t money_venue_bench_code(const money_venue_shifts_shift *shift);
 __attribute__((warn_unused_result)) bool money_venue_bench_scene(void);
 
 #endif

@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/staff/view_shifts/src/view_shifts_glue.h"
 
@@ -90,7 +91,7 @@ static size_t view_shifts_collect_nights(const view_shifts_subject *subject, uin
 size_t view_shifts_collect_upcoming(const view_shifts_subject *subject, uint32_t person) {
     shifts_query query = {.person = person, .from_utc = subject->now_utc, .to_utc = INT64_MAX};
     size_t found = view_shifts_walk(subject, &query, subject->scratch->mine);
-    subject->scratch->first = (uint32_t)(found < VIEW_SHIFTS_MINE_CAP ? found : VIEW_SHIFTS_MINE_CAP);
+    subject->scratch->first = core_at_most_u32(found < VIEW_SHIFTS_MINE_CAP ? found : VIEW_SHIFTS_MINE_CAP, UINT32_MAX);
     subject->scratch->second = (uint32_t)view_shifts_collect_orphans(subject, person, subject->scratch->first);
     return found;
 }

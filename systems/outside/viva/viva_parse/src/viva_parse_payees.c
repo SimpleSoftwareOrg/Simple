@@ -139,7 +139,7 @@ static const uint8_t *previous_of(const viva_parse_payees *payees, uint32_t plac
     return place == 0 ? no_account : payees->list[place - 1u].account;
 }
 
-static int scan(viva_parse_walker *walker) {
+static viva_parse_end scan(viva_parse_walker *walker) {
     walker->payees.count = 0;
     walker->done.rows = 0;
     walker->done.skipped = 0;
@@ -147,7 +147,7 @@ static int scan(viva_parse_walker *walker) {
     return viva_parse_rows_read(walker, &payee_rows);
 }
 
-static int put_from(viva_parse_walker *walker, uint32_t first, bool complete) {
+static viva_parse_end put_from(viva_parse_walker *walker, uint32_t first, bool complete) {
     const viva_parse_payees *payees = &walker->payees;
     uint32_t last = payees->count - first > VIVA_PARSE_PAYEES_SLICE ? first + VIVA_PARSE_PAYEES_SLICE : payees->count;
     for (uint32_t place = first; place < last; place++) {
@@ -159,8 +159,8 @@ static int put_from(viva_parse_walker *walker, uint32_t first, bool complete) {
     return VIVA_PARSE_ENDED;
 }
 
-int viva_parse_payees_slice(viva_parse_walker *walker, const viva_parse_job *job) {
-    int read = scan(walker);
+viva_parse_end viva_parse_payees_slice(viva_parse_walker *walker, const viva_parse_job *job) {
+    viva_parse_end read = scan(walker);
     if (read != VIVA_PARSE_ENDED) return read;
     if (job->first_row > walker->payees.count) return VIVA_PARSE_BROKEN;
     if (job->inline_body && walker->payees.count > VIVA_PARSE_PAYEES_SLICE) return VIVA_PARSE_BROKEN;

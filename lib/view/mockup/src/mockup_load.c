@@ -2,6 +2,8 @@
 
 #include "lib/view/mockup/src/mockup_internal.h"
 
+enum { MESSAGE_MEMBERS = 2 };
+
 typedef bool (*load_fn)(mockup_work *work, const json_value_t *body);
 
 typedef struct load_row {
@@ -133,7 +135,7 @@ static bool load_data(mockup_work *work, const json_value_t *body) {
 
 static bool load_message(mockup_work *work, const json_value_t *line) {
     static const load_row rows[] = {{"createSurface", load_create}, {"updateComponents", load_update}, {"updateDataModel", load_data}};
-    if (json_len(line) != 2 || !mockup_is(mockup_member(line, "version"), "1.0")) {
+    if (json_len(line) != MESSAGE_MEMBERS || !mockup_is(mockup_member(line, "version"), "1.0")) {
         return mockup_refuse(work, load_none, "a line is not one message of version 1.0");
     }
     for (uint32_t row = 0; row < sizeof rows / sizeof *rows; row++) {

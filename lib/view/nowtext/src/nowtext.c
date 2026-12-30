@@ -89,7 +89,7 @@ static void measure_rows(now_work *work, nowtext_section section) {
         plan->matched++;
         work->answer->after_now += times_after(work, section, row);
     }
-    if (plan->matched != 0) plan->need += strlen(sections[section].name) + 2u;
+    if (plan->matched != 0) plan->need += strlen(sections[section].name) + sizeof ":\n" - 1u;
 }
 
 static void measure(now_work *work, nowtext_section section) {
