@@ -43,7 +43,7 @@ static bool recover(void) {
         master.kills++;
         arm(master.next_kill);
         master.next_kill = 0;
-        if (!kit_restart(&bench) && !is_dead()) return false;
+        if (!nodekeep_kit_restart(&bench) && !is_dead()) return false;
     }
     return true;
 }
@@ -73,13 +73,13 @@ static bool head_turn(const story *tale, uint32_t turn) {
 }
 
 static bool begin(const story *tale, uint64_t step) {
-    if (!kit_open(&bench) || !world_open(&bench.place)) return false;
+    if (!nodekeep_kit_open(&bench) || !world_open(&bench.place)) return false;
     bench.place.start_ms = tale->start_ms;
     bench.place.endless = tale->endless;
     bench.place.keeps_disk = !master.machine_dies;
     bench.want.demand.memory_bytes = tale->memory;
     arm(step);
-    return kit_restart(&bench) ? recover() : is_dead() && recover();
+    return nodekeep_kit_restart(&bench) ? recover() : is_dead() && recover();
 }
 
 static bool is_settled(const story *tale) {
