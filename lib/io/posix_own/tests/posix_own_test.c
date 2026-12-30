@@ -47,10 +47,12 @@ static void t_an_address_beside_the_file_is_not_meant(ctest_t *test) {
 static void t_pages_that_nobody_touched_cost_nothing(ctest_t *test) {
     pown_report before;
     pown_report after;
-    memset(pages, 1, sizeof pages);
-    CHECK_EQ_I64(test, pown_search(far_away(), &before), POWN_NOTHING);
-    CHECK(test, pown_give_back(pages, sizeof pages));
-    CHECK_EQ_I64(test, pown_search(far_away(), &after), POWN_NOTHING);
+    for (uint32_t round = 0; round < 2; round++) {
+        memset(pages, 1, sizeof pages);
+        CHECK_EQ_I64(test, pown_search(far_away(), &before), POWN_NOTHING);
+        CHECK(test, pown_give_back(pages, sizeof pages));
+        CHECK_EQ_I64(test, pown_search(far_away(), &after), POWN_NOTHING);
+    }
     CHECK_EQ_U64(test, before.words - after.words, BYTES / sizeof(uintptr_t));
 }
 
