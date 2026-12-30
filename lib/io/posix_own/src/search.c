@@ -168,15 +168,14 @@ __attribute__((noinline)) static uintptr_t stack_here(void) {
     return pown_address(&deepest);
 }
 
-static bool is_on_the_stack(uintptr_t place) {
-    return room.maps.stack < room.maps.count && lies_in(room.maps.spans[room.maps.stack], place);
+static bool mark_stands(uintptr_t place) {
+    return room.maps.stack < room.maps.count && lies_in(room.maps.spans[room.maps.stack], place) && place > stack_here();
 }
 
 static bool begin_look(look *now) {
     size_t length = 0;
-    if (now->here <= stack_here()) return false;
     if (!pown_sys_open(&now->reader) || !pown_sys_alone() || !pown_sys_maps(room.text, sizeof room.text, &length)) return false;
-    return pown_maps_read(&room.maps, room.text, length) && (room.maps.shadowed || is_on_the_stack(now->here));
+    return pown_maps_read(&room.maps, room.text, length) && (room.maps.shadowed || mark_stands(now->here));
 }
 
 pown_result pown_turn(pown_search *search) {

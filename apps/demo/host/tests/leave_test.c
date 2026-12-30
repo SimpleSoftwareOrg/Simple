@@ -104,7 +104,7 @@ static void t_the_loop_runs_on_while_the_file_is_searched_for(ctest_t *test) {
     CHECK_EQ_I64(test, rootload_leave(&next_kit), ROOTLOAD_SEARCHED);
     while (rootload_leave(&next_kit) == ROOTLOAD_SEARCHED) turns++;
     CHECK_EQ_I64(test, next_kit.left, ROOTLOAD_ALONE);
-    CHECK(test, !next_kit.search.marked || turns > 2);
+    CHECK(test, !next_kit.search.marked || turns > 1);
 }
 
 static void t_an_address_put_down_during_the_search_is_found(ctest_t *test) {

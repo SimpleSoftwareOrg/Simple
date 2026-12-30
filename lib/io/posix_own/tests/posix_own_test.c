@@ -185,7 +185,7 @@ static void t_a_place_lies_in_a_room_or_beside_it(ctest_t *test) {
 
 static void t_a_loop_that_did_not_mark_its_place_is_told(ctest_t *test) {
     CHECK(test, begins() && begins_deeper());
-    CHECK_EQ_I64(test, ends(), POWN_FAILED);
+    CHECK_EQ_I64(test, ends(), search.narrow ? POWN_NOTHING : POWN_FAILED);
 }
 
 CTEST_SUITE("posix_own",

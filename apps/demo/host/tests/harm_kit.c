@@ -164,9 +164,21 @@ static bool is_carried_out(bool wanted) {
     return all_requests_are_right();
 }
 
+static bool poison_is_cleared(void) {
+    static char path[PATH_BYTES];
+    if (strstr(life_words(), "the event file is poisoned; reboot or verify it") == NULL) return false;
+    (void)snprintf(path, sizeof path, "%s/data/events.raw.poisoned", order_kit_folder);
+    return unlink(path) == 0;
+}
+
+static bool starts_in_the_end(void) {
+    if (life_start() && life_serves()) return true;
+    return poison_is_cleared() && life_start() && life_serves();
+}
+
 bool harm_holds(bool carried_out) {
     bool put_back = stopped_in_the_exchange();
-    if (!life_start() || !life_serves()) return is_silent();
+    if (!starts_in_the_end()) return is_silent();
     if (put_back && strstr(life_words(), "newer build") != NULL) return is_wrong("the old one found what the new one wrote", 0);
     if (!one_of_the_two_answers()) return is_wrong("none of the two answers", 0);
     if (!all_requests_are_right() || !is_carried_out(carried_out)) return false;

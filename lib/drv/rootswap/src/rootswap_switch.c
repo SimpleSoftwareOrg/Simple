@@ -40,13 +40,14 @@ static int32_t settle(rootswap *swap, const rootswap_ended *how) {
 
 int32_t rootswap_put_back(rootswap *swap, const rootswap_ended *how) {
     const rootswap_port *port = &swap->port;
+    const root_crew crew = root_crew_of(&swap->running);
     evhost_left left;
     evhost_rc result;
     if (!port->begun(port->context, &left)) return ROOT_GOING;
     result = evhost_put_back(&swap->running.memory->hosting, &left);
     if (result == EVHOST_OK) return settle(swap, how);
     rootswap_say_why(swap, result == EVHOST_STRANGER ? STRANGER : UNSAVED, result);
-    return ROOT_EXIT_FAILED;
+    return result == EVHOST_POISONED ? root_poisoned(&crew) : ROOT_EXIT_FAILED;
 }
 
 int32_t rootswap_back(rootswap *swap, bool wanted) {
