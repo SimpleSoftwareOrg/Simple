@@ -57,6 +57,7 @@ typedef struct exports {
     uint64_t owed_at_ms;
     uint32_t owed_count;
     bool beyond;
+    bool sweep_owed;
     bool ready;
     bool usable;
     bool low_space;

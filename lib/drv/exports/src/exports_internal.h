@@ -12,6 +12,7 @@ void exports_answer(exports *driver, const export_written *record);
 void exports_flush(exports *driver);
 void exports_empty(exports *driver);
 void exports_remove(exports *driver, const uint8_t *hash);
+void exports_sweep_owe(exports *driver);
 void exports_keep(exports *driver, const uint8_t *hash);
 __attribute__((warn_unused_result)) bool exports_writable(exports *driver);
 __attribute__((warn_unused_result)) uint32_t exports_owed_wait(const exports *driver);

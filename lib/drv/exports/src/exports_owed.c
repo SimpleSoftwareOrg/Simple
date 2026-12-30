@@ -22,12 +22,9 @@ static uint32_t place_of(const exports *driver, const uint8_t *hash) {
     return place;
 }
 
-static bool nothing_there(media_store *store) {
-    return media_sure(store) == MEDIA_OK && store->used.files == 0;
-}
-
 void exports_empty(exports *driver) {
     driver->usable = driver->config.store->ready && media_clear(driver->config.store) == MEDIA_OK;
+    if (driver->usable) driver->sweep_owed = false;
     wait_from_now(driver);
 }
 
@@ -57,8 +54,18 @@ void exports_remove(exports *driver, const uint8_t *hash) {
     driver->owed_count++;
 }
 
+static bool owes(const exports *driver) {
+    return driver->owed_count > 0 || driver->beyond || driver->sweep_owed;
+}
+
+void exports_sweep_owe(exports *driver) {
+    if (!owes(driver)) wait_from_now(driver);
+    driver->sweep_owed = true;
+}
+
 static void remove_owed(exports *driver) {
     uint32_t left = 0;
+    bool sure;
     for (uint32_t index = 0; index < driver->owed_count; index++) {
         exports_file file = driver->owed[index];
         if (media_erase(driver->config.store, file.hash) == MEDIA_OK) continue;
@@ -66,22 +73,24 @@ static void remove_owed(exports *driver) {
         left++;
     }
     driver->owed_count = left;
-    if (driver->beyond && left == 0) {
-        driver->beyond = !nothing_there(driver->config.store);
-    } else if (media_sure(driver->config.store) != MEDIA_OK) {
-        driver->config.store->uncounted = true;
+    if (driver->sweep_owed) {
+        sure = media_sweep(driver->config.store, NULL, 0) == MEDIA_OK;
+        if (sure) driver->sweep_owed = false;
+    } else {
+        sure = media_sure(driver->config.store) == MEDIA_OK;
     }
+    if (driver->beyond && left == 0) driver->beyond = !(sure && driver->config.store->used.files == 0);
     wait_from_now(driver);
-}
-
-static bool owes(const exports *driver) {
-    return driver->owed_count > 0 || driver->beyond;
 }
 
 bool exports_writable(exports *driver) {
     if (!driver->usable) return false;
-    if (owes(driver)) remove_owed(driver);
-    return driver->owed_count < EXPORTS_OWED && !driver->beyond;
+    if (owes(driver)) {
+        remove_owed(driver);
+    } else if (media_sure(driver->config.store) != MEDIA_OK) {
+        return false;
+    }
+    return driver->owed_count < EXPORTS_OWED && !driver->beyond && !driver->config.store->uncounted;
 }
 
 uint32_t exports_owed_wait(const exports *driver) {
@@ -108,7 +117,9 @@ static uint32_t files_to_empty(const media_store *store) {
 }
 
 uint32_t exports_owed(const exports *driver) {
+    uint32_t files;
     if (!driver->ready) return 0;
     if (to_empty(driver)) return files_to_empty(driver->config.store);
-    return driver->owed_count + (driver->beyond ? 1u : 0u);
+    files = driver->owed_count + (driver->beyond ? 1u : 0u);
+    return files == 0 && driver->sweep_owed ? 1u : files;
 }

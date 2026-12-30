@@ -237,6 +237,36 @@ static void t_a_clock_at_max_does_not_spin(ctest_t *test) {
     CHECK_EQ_U64(test, idle(), MINUTE_MS);
 }
 
+static void t_a_failed_recount_does_not_run_source_make(ctest_t *test) {
+    uint32_t made;
+    CHECK(test, begin_with(1));
+    refusals = 1;
+    CHECK(test, drop(0));
+    CHECK_EQ_U64(test, exports_owed(&desk_driver), 1);
+    owed_tap = (simfs_tap){.fail_lists = true};
+    desk_store.config.files = simfs_tap_port(&owed_tap, simfs_port(&desk_files));
+    desk_store.uncounted = true;
+    made = desk_made;
+    CHECK_EQ_U64(test, outcome_of_export(1), EXPORT_DISK);
+    CHECK_EQ_U64(test, desk_made, made);
+    CHECK_EQ_U64(test, owed_tap.lists, 1);
+}
+
+static void t_a_left_staging_file_whose_sweep_fails_is_owed(ctest_t *test) {
+    CHECK(test, begin_with(0));
+    owed_tap = (simfs_tap){.name_len = 16, .fail_removes = true};
+    desk_store.config.files = simfs_tap_port(&owed_tap, simfs_port(&desk_files));
+    CHECK_EQ_U64(test, outcome_of_export(0), EXPORT_OK);
+    CHECK_EQ_U64(test, desk_count().stagings, 1);
+    CHECK_EQ_U64(test, exports_owed(&desk_driver), 1);
+    CHECK_EQ_U64(test, idle(), MINUTE_MS);
+    owed_tap.fail_removes = false;
+    wait_and_turn(MINUTE_MS);
+    CHECK_EQ_U64(test, exports_owed(&desk_driver), 0);
+    CHECK_EQ_U64(test, desk_count().stagings, 0);
+    CHECK_EQ_U64(test, idle(), UINT32_MAX);
+}
+
 CTEST_SUITE("exports_owed",
             {"the_second_of_three_stays_and_goes_after_a_minute", t_the_second_of_three_stays_and_goes_after_a_minute},
             {"a_file_dropped_twice_is_owed_once", t_a_file_dropped_twice_is_owed_once},
@@ -249,4 +279,6 @@ CTEST_SUITE("exports_owed",
             {"a_start_that_cannot_empty_the_directory_tries_again", t_a_start_that_cannot_empty_the_directory_tries_again},
             {"a_dir_fsync_failure_on_export_owes_the_file", t_a_dir_fsync_failure_on_export_owes_the_file},
             {"an_empty_uncountable_directory_is_owed", t_an_empty_uncountable_directory_is_owed},
-            {"a_clock_at_max_does_not_spin", t_a_clock_at_max_does_not_spin})
+            {"a_clock_at_max_does_not_spin", t_a_clock_at_max_does_not_spin},
+            {"a_failed_recount_does_not_run_source_make", t_a_failed_recount_does_not_run_source_make},
+            {"a_left_staging_file_whose_sweep_fails_is_owed", t_a_left_staging_file_whose_sweep_fails_is_owed})

@@ -23,7 +23,12 @@ static media_outcome keep(exports *driver, uint32_t len) {
     if (outcome == MEDIA_OK && !driver->stored.staging_left) return MEDIA_OK;
     if (outcome != MEDIA_OK && (driver->stored.added & 1u) != 0) exports_remove(driver, driver->stored.parts[0]);
     media_release(store, STAGED_AS);
-    if (media_sweep(store, NULL, 0) != MEDIA_OK) store->uncounted = true;
+    if (outcome != MEDIA_OK && store->uncounted) {
+        exports_sweep_owe(driver);
+    } else if (media_sweep(store, NULL, 0) != MEDIA_OK) {
+        store->uncounted = true;
+        exports_sweep_owe(driver);
+    }
     return outcome;
 }
 
