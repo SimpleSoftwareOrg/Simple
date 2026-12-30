@@ -92,6 +92,7 @@ bool posix_clock_init(posix_clock_t *c, const posix_clock_sys_t *sys, void *sys_
     c->sys = sys;
     c->sys_ctx = sys_ctx;
     c->last_ms = 1;
+    c->last_us = 1;
     c->faults = 0;
     c->wall_offset_ms = 0;
     return true;

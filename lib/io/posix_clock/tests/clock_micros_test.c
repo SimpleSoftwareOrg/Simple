@@ -1,6 +1,7 @@
 #include <errno.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "ctest/ctest.h"
 #include "lib/io/posix_clock/posix_clock.h"
@@ -44,6 +45,17 @@ static void t_the_wall_time_in_micros_is_zero_when_not_known(ctest_t *test) {
     CHECK_EQ_I64(test, posix_clock_utc_us(NULL), 0);
 }
 
+static void t_first_fault_after_init_returns_one_micro(ctest_t *test) {
+    static const micros_reading script[] = {{0, 0, -EINVAL}};
+    const micros_reading *next = script;
+    posix_clock_t clock;
+    memset(&clock, 0xA5, sizeof clock);
+    CHECK(test, posix_clock_init(&clock, &SCRIPTED, (void *)&next));
+    CHECK_EQ_U64(test, posix_clock_now_us(&clock), 1);
+    CHECK_EQ_U64(test, posix_clock_faults(&clock), 1);
+}
+
 CTEST_SUITE("clock_micros",
             {"micros_are_read_and_never_go_back", t_micros_are_read_and_never_go_back},
+            {"first_fault_after_init_returns_one_micro", t_first_fault_after_init_returns_one_micro},
             {"the_wall_time_in_micros_is_zero_when_not_known", t_the_wall_time_in_micros_is_zero_when_not_known})
