@@ -50,24 +50,22 @@ static void file_kit_fold_people(cases_people *state, const ev_head *head, const
 }
 
 static void file_kit_fold_actions(cases_actions *state, const ev_head *head, const unsigned char *payload) {
+    uint32_t fixed = 0;
     if (head->kind == CASES_ACTION_SET) {
         cases_action_set event;
-        uint32_t fixed = sizeof event;
-        ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
-        memcpy(&event, payload, sizeof event);
-        cases_file_actions_on_action_set(state, head, &event, tail);
+        fixed = sizeof event;
+        memcpy(&event, payload, fixed);
+        cases_file_actions_on_action_set(state, head, &event, (ev_bytes){payload + fixed, head->len - fixed, 0});
     } else if (head->kind == CASES_ACTION_DONE) {
         cases_action_done event;
-        uint32_t fixed = sizeof event;
-        ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
-        memcpy(&event, payload, sizeof event);
-        cases_file_actions_on_action_done(state, head, &event, tail);
+        fixed = sizeof event;
+        memcpy(&event, payload, fixed);
+        cases_file_actions_on_action_done(state, head, &event, (ev_bytes){payload + fixed, head->len - fixed, 0});
     } else if (head->kind == CASES_OUTCOME_SET) {
         cases_outcome_set event;
-        uint32_t fixed = sizeof event;
-        ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
-        memcpy(&event, payload, sizeof event);
-        cases_file_actions_on_outcome_set(state, head, &event, tail);
+        fixed = sizeof event;
+        memcpy(&event, payload, fixed);
+        cases_file_actions_on_outcome_set(state, head, &event, (ev_bytes){payload + fixed, head->len - fixed, 0});
     }
 }
 

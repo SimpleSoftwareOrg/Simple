@@ -47,16 +47,8 @@ static void cases_kit_fold_book_tail(cases_book *state, const ev_head *head, con
     }
 }
 
-static void cases_kit_fold_book(cases_book *state, const ev_head *head, const unsigned char *payload) {
-    if (head->kind == CASES_ACCESS_SET) {
-        cases_access_set event;
-        memcpy(&event, payload, sizeof event);
-        cases_keep_book_on_access_set(state, head, &event);
-    } else if (head->kind == EV_KIND_STARTED) {
-        ev_started event;
-        memcpy(&event, payload, sizeof event);
-        cases_keep_book_on_started(state, head, &event);
-    } else if (head->kind == HOUSE_FOREIGN_PEOPLE_EMAIL_SET) {
+static void cases_kit_fold_book_people(cases_book *state, const ev_head *head, const unsigned char *payload) {
+    if (head->kind == HOUSE_FOREIGN_PEOPLE_EMAIL_SET) {
         people_email_set event;
         memcpy(&event, payload, sizeof event);
         cases_keep_book_on_email_set(state, head, &event);
@@ -66,6 +58,20 @@ static void cases_kit_fold_book(cases_book *state, const ev_head *head, const un
         cases_keep_book_on_removed(state, head, &event);
     } else {
         cases_kit_fold_book_tail(state, head, payload);
+    }
+}
+
+static void cases_kit_fold_book(cases_book *state, const ev_head *head, const unsigned char *payload) {
+    if (head->kind == CASES_ACCESS_SET) {
+        cases_access_set event;
+        memcpy(&event, payload, sizeof event);
+        cases_keep_book_on_access_set(state, head, &event);
+    } else if (head->kind == EV_KIND_STARTED) {
+        ev_started event;
+        memcpy(&event, payload, sizeof event);
+        cases_keep_book_on_started(state, head, &event);
+    } else {
+        cases_kit_fold_book_people(state, head, payload);
     }
 }
 

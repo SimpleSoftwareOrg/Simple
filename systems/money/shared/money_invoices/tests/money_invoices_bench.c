@@ -2,6 +2,8 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "systems/money/shared/money_invoices/src/money_invoices_glue.h"
+
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/sim/testfit/testfit.h"
 #include "rt/require.h"
@@ -188,15 +190,62 @@ evtest_rc bench_step_tail(uint16_t kind, const void *fixed, uint32_t fixed_bytes
     return evtest_kit_step(&kit, &event);
 }
 
+static void invoices_fold_tail_more(money_invoices_slice *state, const ev_head *head, const unsigned char *bytes) {
+    uint32_t fixed = 0;
+    if (head->kind == INVOICES_TEXT_SET && head->len >= sizeof(invoices_text_set)) {
+        invoices_text_set event;
+        fixed = sizeof event;
+        memcpy(&event, bytes, fixed);
+        money_invoices_slice_on_text_set(state, head, &event, (ev_bytes){bytes + fixed, head->len - fixed, 0});
+    } else if (head->kind == INVOICES_MARKED && head->len >= sizeof(invoices_marked)) {
+        invoices_marked event;
+        fixed = sizeof event;
+        memcpy(&event, bytes, fixed);
+        money_invoices_slice_on_marked(state, head, &event, (ev_bytes){bytes + fixed, head->len - fixed, 0});
+    } else if (head->kind == INVOICES_PAYMENT_SET && head->len >= sizeof(invoices_payment_set)) {
+        invoices_payment_set event;
+        fixed = sizeof event;
+        memcpy(&event, bytes, fixed);
+        money_invoices_slice_on_payment_set(state, head, &event, (ev_bytes){bytes + fixed, head->len - fixed, 0});
+    }
+}
+
+static void invoices_fold_rejected(money_invoices_slice *state, const ev_head *head, const unsigned char *bytes) {
+    if (head->kind == INVOICES_REJECTED && head->len >= sizeof(invoices_rejected)) {
+        invoices_rejected event;
+        memcpy(&event, bytes, sizeof event);
+        money_invoices_slice_on_rejected(state, head, &event);
+    } else {
+        invoices_fold_tail_more(state, head, bytes);
+    }
+}
+
+static void invoices_fold_direct(money_invoices_slice *state, const ev_head *head, const unsigned char *bytes) {
+    uint32_t fixed = 0;
+    if (head->kind == INVOICES_FILE_ADDED && head->len >= sizeof(invoices_file_added)) {
+        invoices_file_added event;
+        fixed = sizeof event;
+        memcpy(&event, bytes, fixed);
+        money_invoices_slice_on_file_added(state, head, &event, (ev_bytes){bytes + fixed, head->len - fixed, 0});
+    } else if (head->kind == INVOICES_READING_SET && head->len >= sizeof(invoices_reading_set)) {
+        invoices_reading_set event;
+        fixed = sizeof event;
+        memcpy(&event, bytes, fixed);
+        money_invoices_slice_on_reading_set(state, head, &event, (ev_bytes){bytes + fixed, head->len - fixed, 0});
+    } else if (head->kind == INVOICES_CORRECTED && head->len >= sizeof(invoices_corrected)) {
+        invoices_corrected event;
+        fixed = sizeof event;
+        memcpy(&event, bytes, fixed);
+        money_invoices_slice_on_corrected(state, head, &event, (ev_bytes){bytes + fixed, head->len - fixed, 0});
+    } else {
+        invoices_fold_rejected(state, head, bytes);
+    }
+}
+
 void bench_direct_tail_into(money_invoices_slice *state, const bench_fact *fact) {
-    const ev_selector *selector = &money_invoices_module.selectors[0];
     uint32_t length = compose(fact->fixed, fact->fixed_bytes, fact->tail);
     ev_head head = {.len = length, .kind = fact->kind, .time_us = current_time_us()};
-    for (uint32_t index = 0; index < selector->fold_count; index++) {
-        if (selector->folds[index].kind == fact->kind && length >= selector->folds[index].least) {
-            selector->folds[index].fold(state, &head, bench_buffer);
-        }
-    }
+    invoices_fold_direct(state, &head, bench_buffer);
 }
 
 bench_tail bench_tail_of(const char *first, const char *second, const char *third, const char *fourth) {
@@ -433,12 +482,9 @@ uint32_t bench_logged(void) {
 }
 
 void money_invoices_bench_replay_into(money_invoices_slice *state) {
-    const ev_selector *selector = &money_invoices_module.selectors[0];
     for (uint32_t fact = 0; fact < bench_log_count; fact++) {
         ev_head head = {.len = bench_log[fact].length, .kind = bench_log[fact].kind, .time_us = bench_log[fact].time_us};
-        for (uint32_t index = 0; index < selector->fold_count; index++) {
-            if (selector->folds[index].kind == head.kind) selector->folds[index].fold(state, &head, bench_log[fact].bytes);
-        }
+        invoices_fold_direct(state, &head, bench_log[fact].bytes);
     }
 }
 
@@ -456,11 +502,6 @@ evtest_rc bench_fold_raw(uint16_t kind, const unsigned char *bytes, uint32_t len
 }
 
 void bench_direct_raw_into(money_invoices_slice *state, const bench_raw *raw) {
-    const ev_selector *selector = &money_invoices_module.selectors[0];
     ev_head head = {.len = raw->length, .kind = raw->kind, .time_us = raw->time_us};
-    for (uint32_t index = 0; index < selector->fold_count; index++) {
-        if (selector->folds[index].kind == raw->kind && raw->length >= selector->folds[index].least) {
-            selector->folds[index].fold(state, &head, raw->bytes);
-        }
-    }
+    invoices_fold_direct(state, &head, raw->bytes);
 }

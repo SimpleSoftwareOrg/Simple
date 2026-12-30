@@ -1,5 +1,7 @@
 #include <string.h>
 
+#include "systems/money/shared/money_ledger_shared/src/money_ledger_shared_glue.h"
+
 #include "lib/sim/testfit/testfit.h"
 #include "rt/require.h"
 #include "systems/money/shared/money_ledger_shared/tests/ledger_scene.h"
@@ -102,11 +104,34 @@ void ledger_scene_reset(money_ledger_shared_ledger *ledger) {
     memset(ledger, 0, sizeof *ledger);
 }
 
+static void ledger_fold_with_tail(money_ledger_shared_ledger *ledger, const ev_head *head, const unsigned char *payload) {
+    uint32_t fixed = 0;
+    if (head->kind == MONEY_LEDGER_ENTRY_ADDED) {
+        money_ledger_entry_added event;
+        fixed = sizeof event;
+        memcpy(&event, payload, fixed);
+        money_ledger_shared_ledger_on_entry_added(ledger, head, &event, (ev_bytes){payload + fixed, head->len - fixed, 0});
+    } else if (head->kind == MONEY_LEDGER_ENTRY_VOIDED) {
+        money_ledger_entry_voided event;
+        fixed = sizeof event;
+        memcpy(&event, payload, fixed);
+        money_ledger_shared_ledger_on_entry_voided(ledger, head, &event, (ev_bytes){payload + fixed, head->len - fixed, 0});
+    } else if (head->kind == MONEY_LEDGER_COUNT_RECORDED) {
+        money_ledger_count_recorded event;
+        fixed = sizeof event;
+        memcpy(&event, payload, fixed);
+        money_ledger_shared_ledger_on_count_recorded(ledger, head, &event, (ev_bytes){payload + fixed, head->len - fixed, 0});
+    }
+}
+
 void ledger_scene_deliver(money_ledger_shared_ledger *ledger, int64_t time_us, const ledger_scene_fact *fact) {
-    const ev_selector *selector = &money_ledger_shared_module.selectors[0];
     ev_head head = {.len = fact->length, .kind = fact->kind, .seq = 1, .time_us = time_us};
-    for (uint16_t index = 0; index < selector->fold_count; index++) {
-        if (selector->folds[index].kind == fact->kind) selector->folds[index].fold(ledger, &head, fact->bytes);
+    if (fact->kind == MONEY_LEDGER_REJECTED) {
+        money_ledger_rejected event;
+        memcpy(&event, fact->bytes, sizeof event);
+        money_ledger_shared_ledger_on_rejected(ledger, &head, &event);
+    } else {
+        ledger_fold_with_tail(ledger, &head, fact->bytes);
     }
 }
 

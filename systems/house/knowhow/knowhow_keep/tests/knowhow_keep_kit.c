@@ -52,14 +52,8 @@ static void knowhow_kit_fold_book_more(knowhow_book *state, const ev_head *head,
     }
 }
 
-static void knowhow_kit_fold_book(knowhow_book *state, const ev_head *head, const unsigned char *payload) {
-    if (head->kind == KNOWHOW_ARTICLE_SET) {
-        knowhow_article_set event;
-        uint32_t fixed = sizeof event;
-        ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
-        memcpy(&event, payload, sizeof event);
-        knowhow_keep_book_on_article_set(state, head, &event, tail);
-    } else if (head->kind == KNOWHOW_BODY_STORED) {
+static void knowhow_kit_fold_book_core(knowhow_book *state, const ev_head *head, const unsigned char *payload) {
+    if (head->kind == KNOWHOW_BODY_STORED) {
         knowhow_body_stored event;
         memcpy(&event, payload, sizeof event);
         knowhow_keep_book_on_body_stored(state, head, &event);
@@ -73,6 +67,18 @@ static void knowhow_kit_fold_book(knowhow_book *state, const ev_head *head, cons
         knowhow_keep_book_on_linked(state, head, &event);
     } else {
         knowhow_kit_fold_book_more(state, head, payload);
+    }
+}
+
+static void knowhow_kit_fold_book(knowhow_book *state, const ev_head *head, const unsigned char *payload) {
+    if (head->kind == KNOWHOW_ARTICLE_SET) {
+        knowhow_article_set event;
+        uint32_t fixed = sizeof event;
+        ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+        memcpy(&event, payload, sizeof event);
+        knowhow_keep_book_on_article_set(state, head, &event, tail);
+    } else {
+        knowhow_kit_fold_book_core(state, head, payload);
     }
 }
 
