@@ -10,10 +10,10 @@ c_library(
         "//lib/mod/press/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
         "//lib/view/args:args",
+        "//lib/view/screendiff/book:screendiff_book",
         "//lib/view/screendoc:screendoc",
         "//lib/view/screendoc/kinds:kinds",
         "//systems/screens/book/catalog:catalog",
-        "//systems/screens/book/screens_diff:screens_diff",
         "//systems/screens/book/screens_people:screens_people",
     ],
     exported_deps = [

@@ -12,7 +12,8 @@ out from the documents alone; what somebody wrote about a change plays no part.
 | `screendiff_tell(&found, &out)` | the whole list, with the small name of a block in parentheses behind its line |
 
 `ask.title` gives the title of a page, a block, a setting or a deed by its small name. Where it knows none, the small name stands in
-the sentence with spaces for `_`.
+the sentence with spaces for `_`. `book/` (`screendiff_book_read`) gives the titles from the documents that stand now, from those of the program
+and from the deeds of the program.
 
 ## Rules
 

@@ -1,11 +1,11 @@
-#include "systems/screens/book/screens_diff/screens_diff.h"
+#include "lib/view/screendiff/book/screendiff_book.h"
 
 #include <string.h>
 
 #include "lib/fmt/jdom/jdom.h"
 
 typedef struct diff_titles {
-    const screens_diff_ask *ask;
+    const screendiff_book_ask *ask;
     core_arena_t *arena;
 } diff_titles;
 
@@ -22,7 +22,7 @@ static core_str_t titles_deed(const screendoc_rules *rules, core_str_t name) {
     return (core_str_t){0};
 }
 
-static core_str_t titles_text(const screens_diff_ask *ask, const screendiff_name *wanted) {
+static core_str_t titles_text(const screendiff_book_ask *ask, const screendiff_name *wanted) {
     uint8_t kind = wanted->kind == SCREENDIFF_OF_PAGE ? SCREENBOOK_PAGE : SCREENBOOK_BLOCK;
     screenbook_found found;
     core_str_t text = {0};
@@ -58,7 +58,7 @@ static core_str_t titles_of(void *context, const screendiff_name *wanted) {
     return text.len == 0 ? text : titles_read(titles->arena, text, wanted);
 }
 
-const screendiff *screens_diff_read(const screens_diff_ask *ask, core_arena_t *arena) {
+const screendiff *screendiff_book_read(const screendiff_book_ask *ask, core_arena_t *arena) {
     diff_titles titles = {.ask = ask, .arena = arena};
     screendiff *found = core_arena_alloc(arena, sizeof *found, _Alignof(screendiff));
     const screendiff_ask asked = {.before = ask->before, .after = ask->after, .title = titles_of, .context = &titles, .page = ask->kind == SCREENBOOK_PAGE};
