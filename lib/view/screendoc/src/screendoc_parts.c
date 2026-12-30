@@ -163,5 +163,4 @@ void screendoc_parts(screendoc_judge *judge, const json_value_t *list) {
     for (uint32_t next = 0; next < judge->placed; next++) parts_judge(judge, &doc->parts[doc->order[next]]);
     parts_left(judge);
     if (judge->reason_count == 0) screendoc_buttons(judge);
-    screendoc_charts_judge(judge);
 }
