@@ -207,7 +207,7 @@ static void t_it_comes_before_the_limit_and_in_a_full_book(ctest_t *test) {
     askbook_question question = askbook_grant_kit_question(NEXT, ASKBOOK_VERSION_FOR_ALL, ASKBOOK_MAY_STAND);
     askbook_giving *fact;
     begin();
-    for (uint64_t seq = FIRST; seq <= ASKBOOK_OPEN_MOST; seq++) (void)kit_ask_kind(&g_book, seq, ASKBOOK_MONEY);
+    for (uint64_t seq = FIRST; seq <= ASKBOOK_OPEN_MOST; seq++) (void)askbook_kit_ask_kind(&g_book, seq, ASKBOOK_MONEY);
     give_one(test, 900, ASKBOOK_VERSION_FOR_ALL);
     CHECK_EQ_U64(test, askbook_grant_kit_ask_at(&g_book, &question, KIT_START_S), ASKBOOK_APPLIED);
     CHECK_EQ_U64(test, askbook_grant_kit_how(&g_book, NEXT), ASKBOOK_BY_STANDING_YES);
