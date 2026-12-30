@@ -98,12 +98,15 @@ pdl_result pdl_step_load(pdl_file *file, const pdl_order *order) {
 }
 
 pdl_result pdl_step_end(pdl_file *file, pdl_result result) {
+    pdl_span place;
+    const bool is_placed = pdl_range(file, &place);
     file->exported = NULL;
     unmapped(file);
     if (file->handle != NULL && dlclose(file->handle) != 0) {
         keep_reason(file);
         return PDL_CLOSE;
     }
+    if (is_placed) pdl_sys_never_again(place);
     if (file->copy >= 0) pdl_sys_drop(file->copy);
     file->handle = NULL;
     file->copy = -1;

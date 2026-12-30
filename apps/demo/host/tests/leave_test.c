@@ -1,14 +1,18 @@
+#include <stdlib.h>
 #include <string.h>
 
 #include "apps/demo/file/demo_a_so_bytes.h"
 #include "apps/demo/file/demo_b_so_bytes.h"
+#include "apps/demo/file/demo_late_so_bytes.h"
+#include "apps/demo/file/demo_more_so_bytes.h"
+#include "apps/demo/file/demo_wide_so_bytes.h"
 #include "apps/demo/host/demo_rooms.h"
 #include "apps/demo/host/tests/next_kit.h"
 #include "ctest/ctest.h"
 #include "lib/drv/rootswap/src/rootswap_internal.h"
 #include "lib/io/posix_own/posix_own.h"
 
-enum { LOOK = ROOTLOAD_LOOK_MS, IN_THE_MIDDLE = 4096, INSIDE = 8 };
+enum { LOOK = ROOTLOAD_LOOK_MS, IN_THE_MIDDLE = 4096, INSIDE = 8, REFUSED_FILES = 3, REFUSED_ORDERS = 12, HEAP_BYTES = 64 };
 
 typedef struct planted {
     void *place;
@@ -83,6 +87,73 @@ static void t_an_address_in_the_root_keeps_the_old_file(ctest_t *test) {
     check_places(test, places, sizeof places / sizeof places[0]);
 }
 
+static const char IN_USE[] = "an application file before is still in use; start the program again";
+
+static bool order_waits_behind_a_file(order_kit_file wanted) {
+    const uint64_t kept_ms = ROOTPLAN_KEEP_MS + 3 * LOOK;
+    if (!exchanged()) return false;
+    pown_mark();
+    if (!put_address(&somewhere, INSIDE) || next_kit_look(kept_ms) != ROOTSWAP_NOTHING || next_kit.left != ROOTLOAD_STUCK) return false;
+    return order_kit_give(wanted) && next_kit_look(kept_ms + LOOK) == ROOTSWAP_NOTHING;
+}
+
+static void t_an_order_behind_a_file_in_use_is_taken_by_the_next_start(ctest_t *test) {
+    const order_kit_file three = {.bytes = demo_a_so_bytes, .size = demo_a_so_bytes_len, .number = 3};
+    CHECK(test, order_waits_behind_a_file(three));
+    CHECK_EQ_I64(test, next_kit_answer()->state, ROOTANSWER_WAITS);
+    CHECK_EQ_STR(test, next_kit_answer()->sentence, IN_USE);
+    CHECK(test, !next_kit_runs(three) && next_kit_stop(2 * ROOTPLAN_KEEP_MS));
+    somewhere = 1;
+    CHECK_EQ_STR(test, next_kit_start_again(), "started");
+    CHECK(test, next_kit_runs(three) && next_kit_look(0) == ROOTSWAP_NOTHING);
+    CHECK_EQ_I64(test, next_kit_answer()->state, ROOTANSWER_SERVING);
+}
+
+static void t_a_newer_order_replaces_the_one_that_waits(ctest_t *test) {
+    const order_kit_file three = {.bytes = demo_a_so_bytes, .size = demo_a_so_bytes_len, .number = 3};
+    const order_kit_file four = {.bytes = demo_more_so_bytes, .size = demo_more_so_bytes_len, .number = 4};
+    CHECK(test, order_waits_behind_a_file(three));
+    CHECK(test, order_kit_give(four) && next_kit_look(2 * ROOTPLAN_KEEP_MS) == ROOTSWAP_NOTHING);
+    CHECK_EQ_U64(test, next_kit_answer()->number, 4);
+    CHECK_EQ_I64(test, next_kit_answer()->state, ROOTANSWER_WAITS);
+    CHECK(test, next_kit_stop(3 * ROOTPLAN_KEEP_MS));
+    somewhere = 1;
+    CHECK_EQ_STR(test, next_kit_start_again(), "started");
+    CHECK(test, next_kit_runs(four));
+}
+
+static bool is_loaded_and_dropped(order_kit_file wanted) {
+    const uint64_t now_ms = wanted.number * 2u * LOOK;
+    const rootswap_ended how = {.end = ROOTSWAP_REFUSED, .sentence = "it is refused"};
+    if (!order_kit_give(wanted) || next_kit_look(now_ms) != ROOTSWAP_FOUND || !next_kit_settle(now_ms, &how)) return false;
+    next_kit_end(how);
+    return true;
+}
+
+static void t_refused_files_of_any_size_leave_room_for_the_next(ctest_t *test) {
+    const order_kit_file one = {.bytes = demo_a_so_bytes, .size = demo_a_so_bytes_len, .number = 1};
+    const order_kit_file files[REFUSED_FILES] = {{.bytes = demo_late_so_bytes, .size = demo_late_so_bytes_len},
+                                                 {.bytes = demo_more_so_bytes, .size = demo_more_so_bytes_len},
+                                                 {.bytes = demo_wide_so_bytes, .size = demo_wide_so_bytes_len}};
+    CHECK(test, order_kit_give(one) && strcmp(next_kit_start(), "started") == 0 && next_kit_look(LOOK) == ROOTSWAP_NOTHING);
+    pown_mark();
+    for (uint32_t index = 0; index < REFUSED_ORDERS; index++) {
+        order_kit_file wanted = files[(index + index / REFUSED_FILES) % REFUSED_FILES];
+        wanted.number = index + 2u;
+        CHECK(test, is_loaded_and_dropped(wanted));
+        CHECK_EQ_STR(test, next_kit_answer()->sentence, "it is refused");
+    }
+}
+
+static void t_an_address_on_the_heap_keeps_the_old_file(ctest_t *test) {
+    unsigned char *heap = malloc(HEAP_BYTES);
+    CHECK(test, heap != NULL && exchanged());
+    pown_mark();
+    CHECK(test, heap != NULL && put_address(heap, INSIDE));
+    CHECK(test, !rootload_leave_now(&next_kit) || next_kit.search.narrow);
+    free(heap);
+}
+
 static void t_a_file_that_stays_refuses_the_next_order(ctest_t *test) {
     order_kit_file three = {.bytes = demo_a_so_bytes, .size = demo_a_so_bytes_len, .number = 3};
     CHECK(test, exchanged());
@@ -90,7 +161,7 @@ static void t_a_file_that_stays_refuses_the_next_order(ctest_t *test) {
     CHECK(test, put_address(&somewhere, INSIDE));
     CHECK(test, order_kit_give(three) && next_kit_look(3 * LOOK) == ROOTSWAP_NOTHING);
     CHECK_EQ_I64(test, next_kit.left, ROOTLOAD_STUCK);
-    CHECK_EQ_STR(test, next_kit_answer()->sentence, "an application file before is still in use; start the program again");
+    CHECK_EQ_STR(test, next_kit_answer()->sentence, IN_USE);
     somewhere = 1;
     three.number = 4;
     CHECK(test, order_kit_give(three) && next_kit_look(4 * LOOK) == ROOTSWAP_FOUND);
@@ -142,4 +213,8 @@ CTEST_SUITE("leave",
             {"the_loop_runs_on_while_the_file_is_searched_for", t_the_loop_runs_on_while_the_file_is_searched_for},
             {"an_address_put_down_during_the_search_is_found", t_an_address_put_down_during_the_search_is_found},
             {"an_order_that_changes_while_it_is_read_is_refused", t_an_order_that_changes_while_it_is_read_is_refused},
+            {"an_order_behind_a_file_in_use_is_taken_by_the_next_start", t_an_order_behind_a_file_in_use_is_taken_by_the_next_start},
+            {"a_newer_order_replaces_the_one_that_waits", t_a_newer_order_replaces_the_one_that_waits},
+            {"refused_files_of_any_size_leave_room_for_the_next", t_refused_files_of_any_size_leave_room_for_the_next},
+            {"an_address_on_the_heap_keeps_the_old_file", t_an_address_on_the_heap_keeps_the_old_file},
             {"a_file_that_stays_refuses_the_next_order", t_a_file_that_stays_refuses_the_next_order})

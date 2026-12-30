@@ -67,9 +67,17 @@ static rootswap_found begin_next(rootload_next *next) {
     return ROOTSWAP_GOING;
 }
 
+static rootswap_found left_to_a_start(rootload_next *next, const char *sentence) {
+    const rootplan_ended end = {.end = ROOTPLAN_AT_START, .digest = next->seen.order.name, .sentence = sentence};
+    next->work = ROOTLOAD_WAITS;
+    rootload_refuse(next, sentence);
+    rootplan_ends(&next->plan, &end);
+    return ROOTSWAP_NOTHING;
+}
+
 static rootswap_found leave_on(rootload_next *next) {
     rootload_left left = rootload_leave(next);
-    if (left == ROOTLOAD_STUCK) return refused(next, "an application file before is still in use; start the program again");
+    if (left == ROOTLOAD_STUCK) return left_to_a_start(next, "an application file before is still in use; start the program again");
     return left == ROOTLOAD_ALONE ? begin_next(next) : ROOTSWAP_GOING;
 }
 
