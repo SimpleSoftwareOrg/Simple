@@ -6,6 +6,7 @@
 #include "systems/money/money/costs_night/src/costs_night_part.h"
 
 enum { COSTS_NIGHT_QUARTER_SECONDS = 900 };
+static const int costs_night_half_divisor = 2;
 
 bool costs_night_day_fits(int32_t day) {
     return day >= 0 && day <= COSTS_NIGHT_DAY_MAX;
@@ -15,7 +16,7 @@ static uint32_t quarters_of(const money_venue_shifts_shift *shift) {
     int64_t seconds = 0;
     if (__builtin_sub_overflow(shift->end_utc, shift->start_utc, &seconds) || seconds <= 0) return 0;
     if (seconds > (int64_t)COSTS_NIGHT_QUARTER_SECONDS * MONEY_COSTS_NUMBER_MAX) return 0;
-    return ((seconds + COSTS_NIGHT_QUARTER_SECONDS / 2) / COSTS_NIGHT_QUARTER_SECONDS) & UINT32_MAX;
+    return ((seconds + COSTS_NIGHT_QUARTER_SECONDS / costs_night_half_divisor) / COSTS_NIGHT_QUARTER_SECONDS) & UINT32_MAX;
 }
 
 static costs_shift shift_of(const money_venue_shifts_event *held, const money_venue_shifts_shift *seen) {
