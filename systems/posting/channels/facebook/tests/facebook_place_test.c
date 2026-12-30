@@ -118,7 +118,7 @@ static void t_facebook_place_only_a_listed_error_is_a_clear_no(ctest_t *test) {
     const error_row rows[] = {
         {3, 0, KEY, REFUSED}, {10, 0, KEY, REFUSED}, {200, 0, KEY, REFUSED}, {299, 0, KEY, REFUSED}, {1, 2853006, KEY, REFUSED},
         {102, 0, KEY, KEY}, {104, 0, KEY, KEY}, {190, 2069032, KEY, KEY}, {100, 0, REFUSED, REFUSED}, {324, 0, REFUSED, REFUSED},
-        {368, 0, REFUSED, REFUSED}, {506, 0, REFUSED, REFUSED}, {1609005, 0, REFUSED, REFUSED}, {4, 0, LIMIT, LIMIT},
+        {368, 0, REFUSED, REFUSED}, {506, 0, LOST, REFUSED}, {1609005, 0, REFUSED, REFUSED}, {4, 0, LIMIT, LIMIT},
         {17, 0, LIMIT, LIMIT}, {32, 0, LIMIT, LIMIT}, {613, 0, LIMIT, LIMIT}, {80001, 0, LIMIT, LIMIT},
         {0, 0, LOST, LOST}, {1, 0, LOST, LOST}, {1, 99, LOST, LOST}, {2, 0, LOST, LOST}, {2, 2853006, LOST, LOST}, {5, 0, LOST, LOST},
         {101, 0, LOST, LOST}, {103, 0, LOST, LOST}, {199, 0, LOST, LOST}, {300, 0, LOST, LOST}, {323, 0, LOST, LOST},

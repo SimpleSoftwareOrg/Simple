@@ -8,21 +8,20 @@ static void view_export_put_ref(view_export_csv *csv, const books_bankbook_line_
 }
 
 static void view_export_put_matches(view_export_csv *csv, uint32_t line) {
-    uint32_t matches[VIEW_EXPORT_LINE_MATCHES];
-    size_t count = recon_matches_of(csv->reads->matches, (recon_ref){.ref = line, .kind = BOOKS_MEMBER_LINE}, matches,
-                                    VIEW_EXPORT_LINE_MATCHES);
-    for (size_t place = 0; place < count; place++) {
-        if (place > 0u) rows_literal(csv->builder, " ");
-        rows_unsigned(csv->builder, VIEW_EXPORT_KEY_NUMBER, matches[place]);
+    recon_walk walk;
+    const char *separator = "";
+    if (csv->builder == NULL) return;
+    recon_walk_start(&walk, csv->reads->matches, (recon_ref){.ref = line, .kind = BOOKS_MEMBER_LINE});
+    for (uint32_t match = recon_walk_next(&walk); match != 0u; match = recon_walk_next(&walk)) {
+        if (separator[0] != 0) rows_literal(csv->builder, separator);
+        rows_unsigned(csv->builder, VIEW_EXPORT_KEY_NUMBER, match);
+        separator = " ";
     }
 }
 
 void view_export_put_explained(view_export_csv *csv, recon_ref subject) {
-    core_buf_t text;
-    char *explained = csv->reads->scratch->explained;
-    if (csv->builder == NULL || !core_buf_init(&text, explained, VIEW_EXPORT_EXPLAINED_BYTES)) return;
-    view_export_explain(&text, csv->reads, subject);
-    view_export_csv_text(csv, core_buf_str(&text));
+    if (csv->builder == NULL) return;
+    view_export_csv_text(csv, view_export_explain(csv->reads, subject));
 }
 
 static void view_export_put_line_head(view_export_csv *csv, const books_bankbook_line_set *line) {

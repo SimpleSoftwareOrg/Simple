@@ -31,8 +31,9 @@ The text of an export never enters the event log. The log holds the request and 
 3. `export.drop` removes the file at once. It can be repeated. A file the disk does not let go is put on a list of 64 and
    removed after a minute, or before the next export is written. While the list is full a new export is answered with disk.
    So it is after a file did not fit on the list, until the list is empty and no export is left in the directory: the driver
-   does not know which files House still wants, so it removes none by guess. `exports_owed` counts these files; the root says
-   it in the log.
+   does not know which files House still wants, so it removes none by guess. A staging file left behind after a failed
+   sweep is owed too and swept after a minute or before the next export. `exports_owed` counts these files; the root says
+   it in the log. A monotonic clock standing still or at its maximum only delays retries (accepted).
 4. A delivery again, a request of an earlier start and one of a wrong length are ignored, without an answer.
 5. When the store did not start, nothing is made: every request is answered with disk until the next start. A directory that
    could not be emptied is emptied again after a minute; until then every request is answered with disk, and the files in

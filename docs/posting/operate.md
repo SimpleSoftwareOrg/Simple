@@ -678,7 +678,8 @@ is being sent, the deletion waits for its end and then follows by itself. That s
 ### When the channel's answer was lost
 
 A call can end without an answer. Then nobody knows whether the message is online, and Simple never sends it a second time on
-its own. Google, Facebook and Instagram are looked at first; when that does not settle it, and at once on Telegram, `alerts`,
+its own. The same holds when Facebook refuses a post as a duplicate: the same text is there already, from an earlier send or posted by hand.
+Google, Facebook and Instagram are looked at first; when that does not settle it, and at once on Telegram, `alerts`,
 `waiting`, `waiting_all` and `show` name the action `resolve`, the first three with the `pub_id`. An approver does this:
 
 1. Call `resolve` with the `pub_id` alone. It changes nothing and says which channel to open, near which time to look, and how the
@@ -699,7 +700,7 @@ its own. Google, Facebook and Instagram are looked at first; when that does not 
 
 | `outcome` | When | What happens |
 |---|---|---|
-| `online` | The message is there | The post is live. Give `message` (its number; Telegram: digits only) or `url`. Simple never changes or deletes a message whose number was typed by hand, because it does not look whether that number is right (see "A message whose number was typed by hand"). Without a number it can do neither either, and the answer says so. The same holds when the channel has another destination by now: change or delete the message by hand |
+| `online` | The message is there, also when the same text was posted there earlier or by hand | The post is live. Give `message` (its number; Telegram: digits only) or `url`. Simple never changes or deletes a message whose number was typed by hand, because it does not look whether that number is right (see "A message whose number was typed by hand"). Without a number it can do neither either, and the answer says so. The same holds when the channel has another destination by now: change or delete the message by hand |
 | `send_again` | It is not there and shall go out | It goes out once more, at once, or at its time when that is still ahead. The approval, the pictures, the missed limit and the event's start are checked anew, with the same sentences as `schedule` |
 | `not_online` | It is not there and nothing shall be sent | The publication is closed. To post it later: `withdraw`, `edit`, `approve`, `schedule`. Once the event has begun there is nothing more to do, and the answer says so |
 

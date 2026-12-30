@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+#include "rt/require.h"
+
 enum { WAIT_MOST_S = 3600, REPEATS = 2 };
 
 typedef enum { AGAIN = 0, GREEN, RED } verdict;
@@ -183,6 +185,7 @@ static void add_by_arrival(landplain *now, uint16_t change) {
 
 static void pick_batch(landplain *now) {
     uint32_t count = landworld_open(now->world, now->open, LANDWORLD_ROWS);
+    rigor_require(count <= LANDWORLD_ROWS);
     now->batch.count = 0;
     for (uint32_t place = 0; place < count; place++) add_by_arrival(now, now->open[place]);
 }

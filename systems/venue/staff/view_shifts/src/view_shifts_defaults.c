@@ -55,11 +55,28 @@ static bool view_shifts_follows(const view_shifts_subject *subject, const venue_
     return shifts_event_of(&reader, entry->core.event_id, event) && event->state == SHIFTS_STATE_PLANNED;
 }
 
-static size_t view_shifts_found(const view_shifts_subject *subject) {
+static bool view_shifts_starts_before(const calendar_event_set *left, const calendar_event_set *right) {
+    if (left->start_utc != right->start_utc) return left->start_utc < right->start_utc;
+    return memcmp(left->event_id, right->event_id, STAFF_ID_BYTES) < 0;
+}
+
+static bool view_shifts_ahead(const view_shifts_subject *subject, const calendar_event_set *core) {
     int64_t until = subject->now_utc + (int64_t)VIEW_SHIFTS_FOLLOW_DAYS * DAY_SECONDS;
-    venue_calendar_span window = {.from_utc = subject->now_utc, .to_utc = until};
-    size_t found = venue_calendar_events_between(subject->calendar, &window, subject->scratch->found, VIEW_SHIFTS_FOUND_CAP);
-    return found < VIEW_SHIFTS_FOUND_CAP ? found : VIEW_SHIFTS_FOUND_CAP;
+    int64_t last_second = core->end_utc > core->start_utc ? core->end_utc - 1 : core->start_utc;
+    if (eutime_night(last_second, VENUE_CALENDAR_UTC_OFFSET_S) < eutime_night(subject->now_utc, VENUE_CALENDAR_UTC_OFFSET_S)) return false;
+    return eutime_night(core->start_utc, VENUE_CALENDAR_UTC_OFFSET_S) <= eutime_night(until - 1, VENUE_CALENDAR_UTC_OFFSET_S);
+}
+
+static const venue_calendar_entry *view_shifts_next_of_series(const view_shifts_subject *subject, const venue_calendar_entry *previous) {
+    const venue_calendar_entry *next = NULL;
+    for (size_t index = 0; index < VENUE_CALENDAR_EVENTS_CAP; index++) {
+        const venue_calendar_entry *entry = venue_calendar_event_at(subject->calendar, index);
+        if (entry == NULL || memcmp(entry->series, subject->answered->series, STAFF_ID_BYTES) != 0) continue;
+        if (previous != NULL && !view_shifts_starts_before(&previous->core, &entry->core)) continue;
+        if (next != NULL && !view_shifts_starts_before(&entry->core, &next->core)) continue;
+        if (view_shifts_ahead(subject, &entry->core)) next = entry;
+    }
+    return next;
 }
 
 static size_t view_shifts_kept_of(const view_shifts_subject *subject, const shifts_event *event) {
@@ -99,43 +116,45 @@ static size_t view_shifts_put_kept_of(rows *builder, const view_shifts_subject *
     return shown;
 }
 
-static size_t view_shifts_put_all_kept(rows *builder, const view_shifts_subject *subject, size_t found) {
+static size_t view_shifts_put_all_kept(rows *builder, const view_shifts_subject *subject) {
+    const venue_calendar_entry *entry = view_shifts_next_of_series(subject, NULL);
     size_t shown = 0;
     bool cut = false;
     shifts_event event;
     rows_begin(builder, VIEW_SHIFTS_SHAPE_HEAD);
     rows_literal(builder, "Kept outside the set:\n");
-    for (size_t index = 0; index < found && !cut; index++) {
-        if (view_shifts_follows(subject, subject->scratch->found[index], &event)) {
-            shown += view_shifts_put_kept_of(builder, subject, &event, &cut);
-        }
+    while (entry != NULL && !cut) {
+        if (view_shifts_follows(subject, entry, &event)) shown += view_shifts_put_kept_of(builder, subject, &event, &cut);
+        entry = view_shifts_next_of_series(subject, entry);
     }
     return shown;
 }
 
-static size_t view_shifts_count_followers(const view_shifts_subject *subject, size_t found, size_t *kept) {
+static size_t view_shifts_count_followers(const view_shifts_subject *subject, size_t *kept) {
+    const venue_calendar_entry *entry = view_shifts_next_of_series(subject, NULL);
     size_t followers = 0;
     shifts_event event;
     *kept = 0;
-    for (size_t index = 0; index < found; index++) {
-        if (!view_shifts_follows(subject, subject->scratch->found[index], &event)) continue;
-        followers++;
-        *kept += view_shifts_kept_of(subject, &event);
+    while (entry != NULL) {
+        if (view_shifts_follows(subject, entry, &event)) {
+            followers++;
+            *kept += view_shifts_kept_of(subject, &event);
+        }
+        entry = view_shifts_next_of_series(subject, entry);
     }
     return followers;
 }
 
 void view_shifts_put_followers(rows *builder, const view_shifts_subject *subject) {
-    size_t found = view_shifts_found(subject);
     size_t kept = 0;
-    size_t followers = view_shifts_count_followers(subject, found, &kept);
+    size_t followers = view_shifts_count_followers(subject, &kept);
     size_t shown;
     rows_begin(builder, VIEW_SHIFTS_SHAPE_HEAD);
     rows_unsigned(builder, VIEW_SHIFTS_KEY_COUNT, followers);
     rows_literal(builder, followers == 1u ? " planned event of this series follows it.\n"
                                           : " planned events of this series follow it.\n");
     if (kept == 0u) return;
-    shown = view_shifts_put_all_kept(builder, subject, found);
+    shown = view_shifts_put_all_kept(builder, subject);
     if (shown == kept) return;
     rows_begin(builder, VIEW_SHIFTS_SHAPE_HEAD);
     rows_literal(builder, "More not shown: ");

@@ -54,7 +54,9 @@ equals once, and a refold gives the same bytes.
 ## Selectors
 
 As the old module, over `recon_matches`: `recon_match_of`, `recon_members_of`, `recon_*_allocated`,
-`recon_unbalanced_of`, `recon_matches_of` (live holders in id order, the lowest kept), `recon_month_unbalanced`,
+`recon_unbalanced_of`, `recon_matches_of` (live holders in id order, the lowest kept: what does not fit in `cap` is left out and
+not reported, so a caller that needs all of them walks), `recon_walk_start` and `recon_walk_next` (every live holder in id order,
+0 at the end; the walk reads the members once for every 16 matches it gives), `recon_month_unbalanced`,
 `recon_line_matched`, `recon_cash_matched`, `recon_transit`, `recon_reason_sum`, `recon_text`, `recon_text_missing`.
 Bank lines belong to `books.bankbook` (T647a), so a line's facts come as `recon_line` (known, booked day, voided, euro
 value). The old `recon_month_open_money` is `recon_open_cash(book, ledger, month, report)` followed by

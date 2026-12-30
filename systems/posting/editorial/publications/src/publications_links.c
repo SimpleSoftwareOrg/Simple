@@ -398,7 +398,7 @@ static void copy_live_tail(unsigned char *dst, const publications_book *book, co
     uint16_t url_len = item->url_bytes <= item->tail_len ? item->url_bytes : 0;
     if (extra.len > 0) {
         memcpy(dst, extra.ptr, extra.len);
-        if ((uint32_t)extra.len + url_len > EDITORIAL_LIVE_TAIL_MAX) url_len = 0;
+        if (extra.len + url_len > EDITORIAL_LIVE_TAIL_MAX) url_len = 0;
         if (url_len == 0) return;
         if (slot < PUBLICATIONS_CAP) memcpy(dst + extra.len, book->ends[slot], url_len);
         else memset(dst + extra.len, 0, url_len);

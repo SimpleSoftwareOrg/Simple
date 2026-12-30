@@ -1,0 +1,4 @@
+[module."//systems/front/shared/watchbook:kit"]
+callbacks = [
+    "ev_fold.fold",
+]

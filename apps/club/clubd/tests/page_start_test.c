@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "apps/club/clubd/clubd_page.h"
 #include "apps/club/clubd/clubd_page_blocks.h"
 #include "apps/club/clubd/clubd_root.h"
 #include "apps/club/clubd/tests/page_kit.h"
@@ -12,6 +13,7 @@
 static void t_every_block_fits_what_it_reads(ctest_t *test) {
     char problem[ROOT_PROBLEM_BYTES] = "";
     CHECK(test, clubd_root_config.check(clubd_root_config.check_context, problem, sizeof problem));
+    CHECK(test, clubd_app_page.check(clubd_app_page.asks.context, problem, sizeof problem));
     CHECK_EQ_STR(test, problem, "");
 }
 

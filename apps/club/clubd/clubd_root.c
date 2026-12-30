@@ -1,12 +1,9 @@
 #include "apps/club/clubd/clubd_root.h"
 
-#include <stdint.h>
-
 #include "apps/club/app/club_app.h"
 #include "apps/club/clubd/clubd_kept.h"
 #include "apps/club/clubd/clubd_keys.h"
 #include "apps/club/clubd/clubd_page.h"
-#include "apps/club/clubd/clubd_page_blocks.h"
 #include "apps/club/clubd/media_page.h"
 #include "apps/club/clubd/media_script.h"
 #include "apps/club/venue/club_venue.h"
@@ -14,15 +11,11 @@
 #include "systems/front/mcp/catalog/mcp_catalog.h"
 #include "systems/house/system/house_system.h"
 
-static bool clubd_check(void *context, char *problem, uint32_t capacity) {
-    return club_check(context, problem, capacity) && clubd_blocks_check(SIZE_MAX, problem, capacity);
-}
-
 const root_config clubd_root_config = {
     .host = &club_host,
     .program = "clubd",
     .bindings = club_bindings,
-    .check = clubd_check,
+    .check = club_check,
     .check_context = NULL,
     .counts = club_counts,
     .binding_count = CLUB_BINDINGS,

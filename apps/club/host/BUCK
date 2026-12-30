@@ -1,0 +1,15 @@
+load("@gate//rules:c.bzl", "c_binary", "c_library")
+
+c_library(
+    name = "rooms",
+    srcs = ["club_rooms.c"],
+    headers = ["club_rooms.h"],
+    exported_deps = ["//lib/drv/rootload:rootload"],
+    visibility = ["//apps/club/..."],
+)
+
+c_binary(
+    name = "club_host",
+    srcs = ["main.c"],
+    deps = [":rooms"],
+)

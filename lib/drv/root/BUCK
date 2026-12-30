@@ -31,7 +31,6 @@ c_library(
     deps = [
         "//lib/io/posix_clock:posix_clock",
         "//lib/drv/roottimes:roottimes",
-        "//lib/fmt/sha256:sha256_steps",
         "//lib/mod/hooks/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
         "//lib/io/posix_rand:posix_rand",
@@ -58,6 +57,7 @@ c_library(
         "//lib/drv/socket:socket",
         "//lib/edge/access:access",
         "//lib/edge/tokencheck:tokencheck",
+        "//lib/fmt/sha256:sha256_steps",
         "//lib/io/httpsx:httpsx",
         "//lib/io/posix_fs:posix_fs",
         "//lib/io/posix_listen:posix_listen",
