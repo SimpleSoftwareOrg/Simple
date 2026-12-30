@@ -9,9 +9,10 @@ void reqtime_date(const reqtime *times, timerow *row, uint64_t at_us);
 
 __attribute__((warn_unused_result)) timerow_kind reqtime_page_kind(core_str_t lead);
 void reqtime_answer_head(reqtime_conn *conn, core_str_t head);
-__attribute__((warn_unused_result)) bool reqtime_tool_failed(core_str_t end);
+__attribute__((warn_unused_result)) bool reqtime_tool_failed(const reqtime_tail *tail, core_str_t offered);
+void reqtime_tail_add(reqtime_tail *tail, core_str_t bytes);
 
 void reqtime_put(reqtime_store *store, timerow *row);
-__attribute__((warn_unused_result)) bool reqtime_store_flush(reqtime_store *store);
+__attribute__((warn_unused_result)) reqtime_kept reqtime_store_flush(reqtime_store *store);
 
 #endif

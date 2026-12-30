@@ -25,23 +25,31 @@ void reqtime_taken(reqtime_line *line, uint32_t conn, core_str_t bytes) {
     take_lead(asked, bytes.ptr, bytes.len);
 }
 
+static void note_last(reqtime_conn *conn, const reqtime_mark *now) {
+    conn->last_us = now->at_us;
+    conn->last_still_us = now->spent_us[REQTIME_STILL];
+}
+
 void reqtime_sending(reqtime_line *line, uint32_t conn, core_str_t bytes) {
     reqtime_conn *asked = conn_of(line, conn);
     if (asked == NULL) return;
     if (!asked->answered) {
         asked->first = reqtime_look(&line->times->book);
-        asked->last_us = asked->first.at_us;
+        note_last(asked, &asked->first);
         reqtime_answer_head(asked, bytes);
     }
     asked->answered = true;
-    if (line->kind == TIMEROW_CALL) asked->failed = reqtime_tool_failed(bytes);
+    if (line->kind == TIMEROW_CALL) asked->failed = reqtime_tool_failed(&asked->tail, bytes);
 }
 
-void reqtime_sent(reqtime_line *line, uint32_t conn, size_t len) {
+void reqtime_sent(reqtime_line *line, uint32_t conn, core_str_t bytes) {
     reqtime_conn *asked = conn_of(line, conn);
+    reqtime_mark now;
     if (asked == NULL) return;
-    asked->bytes_out = plus_bytes(asked->bytes_out, len);
-    asked->last_us = reqtime_look(&line->times->book).at_us;
+    asked->bytes_out = plus_bytes(asked->bytes_out, bytes.len);
+    if (line->kind == TIMEROW_CALL) reqtime_tail_add(&asked->tail, bytes);
+    now = reqtime_look(&line->times->book);
+    note_last(asked, &now);
 }
 
 static timerow_end ended(const reqtime_conn *conn) {
@@ -50,11 +58,15 @@ static timerow_end ended(const reqtime_conn *conn) {
     return conn->bytes_out >= conn->wanted ? TIMEROW_WHOLE : TIMEROW_CUT;
 }
 
+static void never_answered(reqtime *times, reqtime_conn *conn) {
+    conn->first = reqtime_look(&times->book);
+    note_last(conn, &conn->first);
+}
+
 static void conn_ends(reqtime_line *line, reqtime_conn *conn) {
     reqtime *times = line->times;
     timerow row = conn->named;
-    if (!conn->answered) conn->first = reqtime_look(&times->book);
-    if (!conn->answered) conn->last_us = conn->first.at_us;
+    if (!conn->answered) never_answered(times, conn);
     row.kind = (line->kind == TIMEROW_PAGE ? reqtime_page_kind((core_str_t){conn->lead, conn->lead_bytes}) : line->kind) & UINT8_MAX;
     row.ended = ended(conn) & UINT8_MAX;
     row.status = conn->status;
@@ -63,7 +75,8 @@ static void conn_ends(reqtime_line *line, reqtime_conn *conn) {
     row.bytes_out = conn->bytes_out;
     row.whole_us = reqtime_between(conn->whole.at_us, conn->last_us);
     row.wait_us = reqtime_between(conn->whole.at_us, conn->begun.at_us);
-    row.send_us = reqtime_between(conn->first.at_us, conn->last_us);
+    row.reader_us = reqtime_between(conn->first.spent_us[REQTIME_STILL], conn->last_still_us);
+    row.send_us = reqtime_between(conn->first.at_us + row.reader_us, conn->last_us);
     row.longest_us = conn->unseen_us;
     reqtime_spread(&row, &conn->begun, &conn->first);
     reqtime_date(times, &row, conn->whole.at_us);

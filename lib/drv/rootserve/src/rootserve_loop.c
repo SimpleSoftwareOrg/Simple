@@ -82,8 +82,7 @@ bool root_loop_init(const root_crew *crew) {
     const root_driver_spec *drivers = root_active_drivers(memory, &count);
     drvloop_config config = {.host = &memory->host, .mono = crew->world->mono, .drivers = wiring->drivers,
                              .bindings = wiring->bindings, .driver_count = count,
-                             .binding_count = wiring->binding_count,
-                             .times = memory->times.running ? &memory->times.times : NULL};
+                             .binding_count = wiring->binding_count};
     drvloop_slow_port slow = {.context = &memory->crew, .say = say_slow_turn};
     if (count > DRVLOOP_DRIVERS) return false;
     for (uint8_t index = 0; index < count; index++) {

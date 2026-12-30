@@ -25,6 +25,15 @@ c_library(
 
 c_test(name = "roottimes_name_test", srcs = ["tests/roottimes_name_test.c"], deps = [":roottimes"])
 
+c_test(
+    name = "roottimes_call_test",
+    srcs = ["tests/roottimes_call_test.c"],
+    deps = [
+        ":roottimes",
+        "//lib/mod/http/catalog:catalog",
+    ],
+)
+
 c_test(name = "roottimes_press_test", srcs = ["tests/roottimes_press_test.c"], deps = [":roottimes"])
 
 c_fuzz(name = "roottimes_name_fuzz", srcs = ["tests/roottimes_name_fuzz.c"], deps = [":roottimes"])

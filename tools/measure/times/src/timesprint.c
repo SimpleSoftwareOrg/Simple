@@ -4,7 +4,7 @@
 
 #include "lib/base/core/buf.h"
 
-static const char HEAD[] = "began_us,kind,name,status,ended,failed,whole_us,wait_us,own_us,sync_us,outside_us,still_us,send_us,"
+static const char HEAD[] = "began_us,kind,name,status,ended,failed,whole_us,wait_us,own_us,sync_us,outside_us,still_us,send_us,reader_us,"
                            "longest_us,bytes_in,bytes_out,syncs,calls,lost\n";
 
 static void put_text(core_buf_t *line, core_str_t text) {
@@ -19,7 +19,7 @@ static void put_number(core_buf_t *line, uint32_t number) {
 
 static void put_row(core_buf_t *line, const timerow *row) {
     const uint32_t numbers[] = {row->failed,     row->whole_us, row->wait_us,    row->own_us,   row->sync_us,   row->outside_us, row->still_us,
-                                row->send_us, row->longest_us, row->bytes_in, row->bytes_out, row->syncs,      row->calls,    row->lost};
+                                row->send_us, row->reader_us, row->longest_us, row->bytes_in, row->bytes_out, row->syncs,      row->calls,    row->lost};
     core_buf_put_u64(line, row->began_us > 0 ? (uint64_t)row->began_us : 0);
     core_buf_put_str(line, core_str_from_cstr(","));
     put_text(line, core_str_from_cstr(timerow_kind_name(row->kind)));

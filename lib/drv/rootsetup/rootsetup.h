@@ -216,10 +216,11 @@ typedef struct root_times {
     reqtime times;
     reqtime_line *calls;
     reqtime_line *pages;
+    posix_fs_sys_t system;
     uint64_t noted[PAGESERVE_CONNECTIONS];
+    reqtime_kept told;
     bool running;
-    bool told;
-    uint8_t reserved[6];
+    uint8_t reserved[3];
 } root_times;
 
 struct root_memory;

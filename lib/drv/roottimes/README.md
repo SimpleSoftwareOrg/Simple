@@ -14,6 +14,7 @@ the rows their names. Nothing here can stop the server.
 | `src/roottimes_watch.c` | which connection a delivered `http.received` or a press of a page belongs to |
 | `src/roottimes_name.c` | the name: the body gives the words, but only words of the program's own table or list are written |
 
-Journal lines, once until it works again: `request times are not kept: the folder cannot be opened`, `... the file cannot be written`.
+Journal lines, each once until it works again: `request times are not kept: ` and then `the folder cannot be opened`, `the file cannot be written`,
+`the file of this day is full` (its limit is reached, the next day has a new file) or `the folder is full`.
 
 A page that was refused before it began has no name: its row says `page` and the status.

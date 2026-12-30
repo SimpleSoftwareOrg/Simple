@@ -48,8 +48,8 @@ void reqtime_spread(timerow *row, const reqtime_mark *from, const reqtime_mark *
     row->sync_us = reqtime_between(from->spent_us[REQTIME_SYNC], until->spent_us[REQTIME_SYNC]);
     row->outside_us = reqtime_between(from->spent_us[REQTIME_OUTSIDE], until->spent_us[REQTIME_OUTSIDE]);
     row->still_us = reqtime_between(from->spent_us[REQTIME_STILL], until->spent_us[REQTIME_STILL]);
-    row->syncs = until->entered[REQTIME_SYNC] - from->entered[REQTIME_SYNC];
-    row->calls = until->entered[REQTIME_OUTSIDE] - from->entered[REQTIME_OUTSIDE];
+    row->syncs = core_at_most_u16(until->entered[REQTIME_SYNC] - from->entered[REQTIME_SYNC], UINT16_MAX);
+    row->calls = core_at_most_u16(until->entered[REQTIME_OUTSIDE] - from->entered[REQTIME_OUTSIDE], UINT16_MAX);
 }
 
 void reqtime_date(const reqtime *times, timerow *row, uint64_t at_us) {
@@ -95,7 +95,7 @@ bool reqtime_flush_due(const reqtime *times) {
     return times->book.sums.at_us - times->flushed_us >= REQTIME_FLUSH_US;
 }
 
-bool reqtime_flush(reqtime *times) {
+reqtime_kept reqtime_flush(reqtime *times) {
     times->flushed_us = times->book.sums.at_us;
     return reqtime_store_flush(&times->store);
 }

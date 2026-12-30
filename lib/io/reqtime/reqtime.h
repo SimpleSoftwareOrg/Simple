@@ -18,6 +18,9 @@ enum {
     REQTIME_CONNS = 24,
     REQTIME_ENTRIES = 16,
     REQTIME_LEAD_BYTES = 24,
+    REQTIME_TAIL_BYTES = 96,
+    REQTIME_DAYS_MOST = 60,
+    REQTIME_REMOVES_MOST = 16,
     REQTIME_SLOW_TURN_US = 100000,
     REQTIME_FLUSH_US = 10000000,
     REQTIME_DAY_BYTES = 32 * 1024 * 1024,
@@ -25,6 +28,8 @@ enum {
 };
 
 typedef enum { REQTIME_OWN = 0, REQTIME_SYNC, REQTIME_OUTSIDE, REQTIME_STILL, REQTIME_CLASSES } reqtime_class;
+
+typedef enum { REQTIME_KEPT = 0, REQTIME_DAY_FULL, REQTIME_FOLDER_FULL, REQTIME_NOT_WRITTEN } reqtime_kept;
 
 typedef struct reqtime_mark {
     uint64_t at_us;
@@ -45,27 +50,43 @@ typedef struct reqtime_limits {
     uint64_t folder_bytes;
 } reqtime_limits;
 
+typedef struct reqtime_folder {
+    uint64_t bytes;
+    uint64_t today_bytes;
+    uint32_t files;
+    uint32_t old_count;
+    int32_t old_days[REQTIME_REMOVES_MOST];
+    uint64_t old_bytes[REQTIME_REMOVES_MOST];
+    bool today_taken;
+    uint8_t reserved[7];
+} reqtime_folder;
+
 typedef struct reqtime_store {
     posix_fs_t *files;
     reqtime_limits limits;
-    uint64_t today_bytes;
-    uint64_t folder_bytes;
+    reqtime_folder folder;
     int64_t day;
     uint32_t held;
     uint32_t lost;
     uint32_t writes;
     bool looked;
-    bool refused;
+    bool day_full;
     uint8_t reserved[2];
     ports_kfs_dirent_t entries[REQTIME_ENTRIES];
     timerow rows[REQTIME_ROWS];
 } reqtime_store;
+
+typedef struct reqtime_tail {
+    uint32_t len;
+    char bytes[REQTIME_TAIL_BYTES];
+} reqtime_tail;
 
 typedef struct reqtime_conn {
     reqtime_mark whole;
     reqtime_mark begun;
     reqtime_mark first;
     uint64_t last_us;
+    uint64_t last_still_us;
     uint64_t wanted;
     uint32_t bytes_in;
     uint32_t bytes_out;
@@ -77,6 +98,8 @@ typedef struct reqtime_conn {
     bool failed;
     uint8_t reserved[6];
     char lead[REQTIME_LEAD_BYTES];
+    reqtime_tail tail;
+    uint32_t reserved_tail;
     timerow named;
 } reqtime_conn;
 
@@ -125,7 +148,7 @@ void reqtime_nobody(reqtime_line *line);
 void reqtime_accepted(reqtime_line *line, uint32_t conn);
 void reqtime_taken(reqtime_line *line, uint32_t conn, core_str_t bytes);
 void reqtime_sending(reqtime_line *line, uint32_t conn, core_str_t bytes);
-void reqtime_sent(reqtime_line *line, uint32_t conn, size_t len);
+void reqtime_sent(reqtime_line *line, uint32_t conn, core_str_t bytes);
 void reqtime_closing(reqtime_line *line, uint32_t conn);
 void reqtime_waiting(reqtime_line *line);
 void reqtime_waited(reqtime_line *line);
@@ -137,6 +160,6 @@ void reqtime_turn_begin(reqtime *times);
 void reqtime_turn_part(reqtime *times, uint8_t part);
 void reqtime_turn_end(reqtime *times, core_str_t longest);
 __attribute__((warn_unused_result)) bool reqtime_flush_due(const reqtime *times);
-__attribute__((warn_unused_result)) bool reqtime_flush(reqtime *times);
+__attribute__((warn_unused_result)) reqtime_kept reqtime_flush(reqtime *times);
 
 #endif

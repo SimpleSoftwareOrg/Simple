@@ -7,6 +7,15 @@ static const char FOLDER[] = "/times";
 static const char OFF_LINE[] = "REQUEST_TIMES";
 static const char NOT_KEPT[] = "request times are not kept: ";
 
+static const char *const WHY[] = {[REQTIME_KEPT] = "", [REQTIME_DAY_FULL] = "the file of this day is full",
+                                  [REQTIME_FOLDER_FULL] = "the folder is full", [REQTIME_NOT_WRITTEN] = "the file cannot be written"};
+
+static int64_t fsync_skipped(void *context, int descriptor) {
+    (void)context;
+    (void)descriptor;
+    return 0;
+}
+
 static void say(const root_crew *crew, const char *text) {
     core_buf_t line;
     root_line_open(crew, &line);
@@ -30,9 +39,12 @@ static bool folder_path(root_memory *memory) {
 static bool times_open(const root_crew *crew) {
     root_memory *memory = crew->memory;
     const root_times_ports *ports = &crew->world->times;
+    posix_fs_sys_t *system = &memory->times.system;
     const reqtime_config config = {.clock = ports->clock, .files = ports->folder,
                                    .limits = {.day_bytes = REQTIME_DAY_BYTES, .folder_bytes = REQTIME_FOLDER_BYTES}};
-    if (!folder_path(memory) || posix_fs_open(ports->folder, ports->system, NULL, memory->path, FOLDER_MODE) != PORTS_KFS_OK) return false;
+    *system = *ports->system;
+    system->fsync = fsync_skipped;
+    if (!folder_path(memory) || posix_fs_open(ports->folder, system, NULL, memory->path, FOLDER_MODE) != PORTS_KFS_OK) return false;
     return reqtime_init(&memory->times.times, &config);
 }
 
@@ -59,7 +71,7 @@ static void times_unlisten(const root_world *world) {
 void root_times_start(const root_crew *crew, bool wanted) {
     root_memory *memory = crew->memory;
     const root_times_ports *ports = &crew->world->times;
-    if (!wanted || ports->clock == NULL || ports->folder == NULL || switched_off(memory)) return;
+    if (!wanted || ports->clock == NULL || ports->folder == NULL || ports->system == NULL || switched_off(memory)) return;
     if (!times_open(crew)) {
         say(crew, "the folder cannot be opened");
         return;
@@ -71,12 +83,9 @@ void root_times_start(const root_crew *crew, bool wanted) {
 
 static void flush(const root_crew *crew) {
     root_times *watch = &crew->memory->times;
-    if (reqtime_flush(&watch->times)) {
-        watch->told = false;
-        return;
-    }
-    if (!watch->told) say(crew, "the file cannot be written");
-    watch->told = true;
+    reqtime_kept kept = reqtime_flush(&watch->times);
+    if (kept != REQTIME_KEPT && kept != watch->told) say(crew, WHY[kept]);
+    watch->told = kept;
 }
 
 void root_times_turn_begin(root_memory *memory) {
