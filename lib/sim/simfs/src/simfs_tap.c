@@ -27,8 +27,9 @@ static ports_kfs_err_t tap_read_at(void *context, core_str_t name, uint64_t offs
 static ports_kfs_err_t tap_replace(void *context, core_str_t name, const void *bytes, size_t count, uint16_t mode) {
     simfs_tap *tap = context;
     if (should_fail(tap, SIMFS_TAP_REPLACE, name.len, false)) {
-        if (tap->after && tap->base.ops->replace(tap->base.ctx, name, bytes, count, mode) != PORTS_KFS_OK) {
-            return PORTS_KFS_E_IO;
+        if (tap->after) {
+            ports_kfs_err_t err = tap->base.ops->replace(tap->base.ctx, name, bytes, count, mode);
+            if (err != PORTS_KFS_OK) return err;
         }
         return PORTS_KFS_E_IO;
     }
