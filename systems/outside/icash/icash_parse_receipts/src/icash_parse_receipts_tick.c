@@ -21,7 +21,7 @@ bool icash_parse_receipts_tick_decide(const ev_view *view, const ev_head *head, 
     slice.offset = receipts->walk.offset;
     slice.rows = receipts->walk.rows;
     slice.phase = receipts->walk.phase;
-    return icash_parse_receipts_emit_parse_slice(out, &slice);
+    return icash_parse_receipts_emit_slice(out, &slice);
 }
 
 static bool slice_of_walk(const icash_parse_receipts_walk *walk, const icash_parse_slice *event) {

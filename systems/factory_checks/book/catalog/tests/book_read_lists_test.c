@@ -12,7 +12,7 @@ static void expect_all(ctest_t *test, const book_kit_change *changes, size_t cou
     static book_kit_record record;
     for (size_t index = 0; index < count; index++) {
         CHECK(test, book_kit_read(core_str_from_cstr(book_kit_good[changes[index].line]), &record));
-        CHECK(test, book_kit_is_sound(&record) && book_kit_apply(&record, &changes[index]));
+        CHECK(test, book_kit_is_sound(&record) && catalog_book_kit_apply(&record, &changes[index]));
         CHECK_EQ_STR(test, book_kit_is_sound(&record) == want ? "" : changes[index].head, "");
     }
 }

@@ -44,7 +44,7 @@ static void before_add(before_article *article, const supply_price *price) {
 }
 
 static void start(void) {
-    kit_reset();
+    supply_keep_kit_reset();
     memset(before, 0, sizeof before);
     kit_supplier(eik, "First");
     for (uint32_t index = 0; index < ARTICLES; index++) {
@@ -61,7 +61,7 @@ static void put(void) {
         kit_prices(eik, day, &(kit_row){.code = codes[article], .cents = cents, .vat_permille = 200}, 1);
     } else {
         price.source = SUPPLY_SOURCE_INVOICE;
-        kit_lines(eik, day, &(kit_line){.code = codes[article], .quantity_milli = 1000, .cents = cents, .unit = INVOICES_UNIT_PACK}, 1);
+        supply_keep_kit_lines(eik, day, &(kit_line){.code = codes[article], .quantity_milli = 1000, .cents = cents, .unit = INVOICES_UNIT_PACK}, 1);
     }
     before_add(&before[article], &price);
 }

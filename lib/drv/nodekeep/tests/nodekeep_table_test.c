@@ -26,7 +26,7 @@ static bool order(uint8_t verb) {
 }
 
 static bool begin(void) {
-    return kit_open(&bench) && order(NODEWORK_RUN);
+    return nodekeep_kit_open(&bench) && order(NODEWORK_RUN);
 }
 
 static bool lay_files(uint8_t files) {
@@ -39,22 +39,22 @@ static bool lay_files(uint8_t files) {
 }
 
 static bool restart_and_run(void) {
-    return kit_restart(&bench) && order(NODEWORK_RUN);
+    return nodekeep_kit_restart(&bench) && order(NODEWORK_RUN);
 }
 
 static bool comes_back(bool reboots, uint8_t phase, uint8_t cause) {
-    return (reboots ? kit_reboot(&bench) : kit_restart(&bench)) && comes_to(0, phase, cause);
+    return (reboots ? kit_reboot(&bench) : nodekeep_kit_restart(&bench)) && comes_to(0, phase, cause);
 }
 
 static void lay(ctest_t *test, const table_row *row) {
     world *place = &bench.place;
-    CHECK(test, kit_open(&bench));
+    CHECK(test, nodekeep_kit_open(&bench));
     place->endless = true;
     place->start_ms = row->box == NODEKEEP_BOX_STARTING ? 100000 : 0;
     if (row->box != NODEKEEP_BOX_GONE) CHECK(test, world_appear(place, SEQ));
     world_advance(place, SHORT_MS);
     if (row->box == NODEKEEP_BOX_ALIVE) CHECK(test, world_erase(place, SEQ, ATTEMPTFILE_STARTED));
-    CHECK(test, lay_files(row->files) && kit_restart(&bench) && kit_pass(&bench, SHORT_MS));
+    CHECK(test, lay_files(row->files) && nodekeep_kit_restart(&bench) && kit_pass(&bench, SHORT_MS));
 }
 
 static void t_files_and_box_decide_after_a_restart(ctest_t *test) {
@@ -104,7 +104,7 @@ static void t_an_alive_box_is_running_once_started_is_written(ctest_t *test) {
 }
 
 static void t_a_box_taken_over_starts_no_second_time(ctest_t *test) {
-    CHECK(test, kit_open(&bench));
+    CHECK(test, nodekeep_kit_open(&bench));
     bench.place.start_ms = 500;
     CHECK(test, order(NODEWORK_RUN) && restart_and_run());
     CHECK(test, kit_pass(&bench, 700) && restart_and_run());
@@ -157,7 +157,7 @@ static void t_a_box_that_vanishes_before_started_after_a_stop_is_a_no(ctest_t *t
 }
 
 static void t_a_run_after_a_stop_before_started_ends_as_lost_when_its_box_is_lost(ctest_t *test) {
-    CHECK(test, kit_open(&bench));
+    CHECK(test, nodekeep_kit_open(&bench));
     bench.place.start_ms = 5000;
     bench.place.holds_stops = true;
     CHECK(test, order(NODEWORK_RUN) && comes_to(SHORT_MS, NODEWORK_ACCEPTED, 0) && order(NODEWORK_STOP));
@@ -169,7 +169,7 @@ static void t_a_run_after_a_stop_before_started_ends_as_lost_when_its_box_is_los
 }
 
 static void t_a_start_over_a_box_that_is_gone_works(ctest_t *test) {
-    CHECK(test, kit_open(&bench));
+    CHECK(test, nodekeep_kit_open(&bench));
     bench.place.start_ms = 1000;
     CHECK(test, order(NODEWORK_RUN) && comes_to(SHORT_MS, NODEWORK_ACCEPTED, 0));
     boxsim_crash(&bench.place.boxes);
@@ -208,7 +208,7 @@ static bool a_late_box_ends_between_two_turns(void) {
 }
 
 static void t_the_end_of_a_late_box_is_kept_when_its_key_is_closed(ctest_t *test) {
-    CHECK(test, kit_open(&bench) && lay_files(SPEC | CLOSED));
+    CHECK(test, nodekeep_kit_open(&bench) && lay_files(SPEC | CLOSED));
     CHECK(test, a_late_box_ends_between_two_turns());
     CHECK(test, comes_to(0, NODEWORK_ENDED, NODEWORK_CAUSE_EXIT) && world_holds(&bench.place, SEQ, ATTEMPTFILE_END));
     CHECK(test, order(NODEWORK_RUN) && comes_to(0, NODEWORK_ENDED, NODEWORK_CAUSE_EXIT));
@@ -224,7 +224,7 @@ static void t_files_of_another_cluster_or_epoch_are_left_alone(ctest_t *test) {
     static const char *const names[] = {"c4-e1-a21.spec", "c4-e1-a21.started", "c4-e1-a21.end",
                                         "c3-e2-a21.spec", "c3-e2-a21.started", "c3-e2-a21.end"};
     for (uint32_t index = 0; index < sizeof names / sizeof names[0]; index++) {
-        CHECK(test, kit_open(&bench) && world_write_text(&bench.place, names[index], "of others"));
+        CHECK(test, nodekeep_kit_open(&bench) && world_write_text(&bench.place, names[index], "of others"));
         CHECK(test, comes_back(false, 0, 0) && bench.head.count == 0u);
         CHECK(test, runs_to_its_end() && order(NODEWORK_FORGET));
         CHECK(test, comes_back(false, 0, 0) && world_holds_text(&bench.place, names[index], "of others"));
@@ -234,7 +234,7 @@ static void t_files_of_another_cluster_or_epoch_are_left_alone(ctest_t *test) {
 static void t_boxes_of_another_cluster_or_epoch_are_left_alone(ctest_t *test) {
     static const attemptfile_key strangers[] = {{SEQ, WORLD_CLUSTER + 1, WORLD_EPOCH}, {SEQ, WORLD_CLUSTER, WORLD_EPOCH + 1}};
     for (uint32_t index = 0; index < sizeof strangers / sizeof strangers[0]; index++) {
-        CHECK(test, kit_open(&bench) && kit_pass(&bench, 0));
+        CHECK(test, nodekeep_kit_open(&bench) && kit_pass(&bench, 0));
         bench.place.stranger = strangers[index];
         CHECK(test, kit_pass(&bench, NODEKEEP_REPORT_MS) && bench.head.count == 0u);
         CHECK(test, comes_back(false, 0, 0) && bench.head.count == 0u);
@@ -257,7 +257,7 @@ static void t_a_box_that_ends_while_it_is_asked_keeps_its_end(ctest_t *test) {
 
 static void t_each_cause_is_reported_as_the_file_says(ctest_t *test) {
     for (uint8_t cause = NODEWORK_CAUSE_EXIT; cause <= NODEWORK_CAUSE_LOST; cause++) {
-        CHECK(test, kit_open(&bench) && world_write_end(&bench.place, SEQ, cause, 0));
+        CHECK(test, nodekeep_kit_open(&bench) && world_write_end(&bench.place, SEQ, cause, 0));
         CHECK(test, comes_back(false, NODEWORK_ENDED, cause));
     }
 }
@@ -273,21 +273,21 @@ static void t_an_end_is_reported_until_it_is_forgotten(ctest_t *test) {
 }
 
 static void t_the_end_of_a_box_that_appeared_after_closed_survives_a_restart(ctest_t *test) {
-    CHECK(test, kit_open(&bench));
+    CHECK(test, nodekeep_kit_open(&bench));
     bench.place.late_seq = SEQ;
     bench.want.demand.memory_bytes = KIT_MEMORY + 1;
     CHECK(test, kit_order(&bench, NODEWORK_RUN, SEQ) && kit_pass(&bench, 2000));
     CHECK(test, kit_shows(&bench, SEQ, NODEWORK_ENDED, NODEWORK_CAUSE_EXIT) && bench.refusals == 0u);
-    CHECK(test, kit_restart(&bench) && kit_pass(&bench, 0) && kit_shows(&bench, SEQ, NODEWORK_ENDED, NODEWORK_CAUSE_EXIT));
+    CHECK(test, nodekeep_kit_restart(&bench) && kit_pass(&bench, 0) && kit_shows(&bench, SEQ, NODEWORK_ENDED, NODEWORK_CAUSE_EXIT));
 }
 
 static void t_a_box_without_spec_that_ends_right_after_a_restart_is_reported(ctest_t *test) {
-    CHECK(test, kit_open(&bench) && world_appear(&bench.place, SEQ) && kit_restart(&bench));
+    CHECK(test, nodekeep_kit_open(&bench) && world_appear(&bench.place, SEQ) && nodekeep_kit_restart(&bench));
     CHECK(test, kit_pass(&bench, 2000) && kit_shows(&bench, SEQ, NODEWORK_ENDED, NODEWORK_CAUSE_EXIT));
 }
 
 static void t_a_box_that_nobody_ordered_is_reported_as_running(ctest_t *test) {
-    CHECK(test, kit_open(&bench) && kit_pass(&bench, 0));
+    CHECK(test, nodekeep_kit_open(&bench) && kit_pass(&bench, 0));
     bench.place.endless = true;
     CHECK(test, world_appear(&bench.place, SEQ) && comes_to(SHORT_MS, NODEWORK_RUNNING, 0));
     CHECK_EQ_U64(test, kit_seen(&bench, SEQ).spec_digest[0], 0);
@@ -295,7 +295,7 @@ static void t_a_box_that_nobody_ordered_is_reported_as_running(ctest_t *test) {
 }
 
 static void t_a_box_port_that_counts_too_many_is_read_within_the_room(ctest_t *test) {
-    CHECK(test, kit_open(&bench) && kit_pass(&bench, 0));
+    CHECK(test, nodekeep_kit_open(&bench) && kit_pass(&bench, 0));
     bench.place.endless = true;
     bench.place.counts_too_many = true;
     CHECK(test, world_appear(&bench.place, SEQ) && comes_to(SHORT_MS, NODEWORK_RUNNING, 0));
@@ -303,7 +303,7 @@ static void t_a_box_port_that_counts_too_many_is_read_within_the_room(ctest_t *t
 }
 
 static void t_the_list_is_read_beyond_its_first_page(ctest_t *test) {
-    CHECK(test, kit_open(&bench) && world_write_text(&bench.place, "a-note", "not ours"));
+    CHECK(test, nodekeep_kit_open(&bench) && world_write_text(&bench.place, "a-note", "not ours"));
     for (uint64_t seq = 1; seq <= NODEWORK_TRIES_MOST; seq++) CHECK(test, kit_order(&bench, NODEWORK_RUN, seq));
     CHECK(test, kit_pass(&bench, 2000) && kit_reboot(&bench) && kit_pass(&bench, 0));
     CHECK_EQ_U64(test, bench.head.count, NODEWORK_TRIES_MOST);
@@ -313,26 +313,26 @@ static void t_the_list_is_read_beyond_its_first_page(ctest_t *test) {
 static void t_a_damaged_file_keeps_the_node_from_starting(ctest_t *test) {
     static const char *const names[] = {"c3-e1-a21.spec", "c3-e1-a21.started", "c3-e1-a21.end", "closed", "starts"};
     for (uint32_t index = 0; index < sizeof names / sizeof names[0]; index++) {
-        CHECK(test, kit_open(&bench) && world_write_text(&bench.place, names[index], "damaged"));
-        CHECK(test, !kit_restart(&bench) && !kit_pass(&bench, SHORT_MS));
+        CHECK(test, nodekeep_kit_open(&bench) && world_write_text(&bench.place, names[index], "damaged"));
+        CHECK(test, !nodekeep_kit_restart(&bench) && !kit_pass(&bench, SHORT_MS));
         CHECK_EQ_U64(test, bench.reports, 0);
     }
 }
 
 static void t_a_record_under_the_name_of_another_try_is_damaged(ctest_t *test) {
     for (attemptfile_kind kind = ATTEMPTFILE_SPEC; kind <= ATTEMPTFILE_END; kind++) {
-        CHECK(test, kit_open(&bench) && world_write_under(&bench.place, SEQ, kind, SEQ + 1) && !kit_restart(&bench));
+        CHECK(test, nodekeep_kit_open(&bench) && world_write_under(&bench.place, SEQ, kind, SEQ + 1) && !nodekeep_kit_restart(&bench));
     }
 }
 
 static void t_a_node_that_cannot_write_stops_itself(ctest_t *test) {
-    CHECK(test, kit_open(&bench) && kit_pass(&bench, 0));
+    CHECK(test, nodekeep_kit_open(&bench) && kit_pass(&bench, 0));
     CHECK(test, simfs_fault(&bench.place.machine.disk, &(simfs_fault_t){SIMFS_FAULT_FSYNC_IO, 1}));
     CHECK(test, !order(NODEWORK_STOP) && !kit_order(&bench, NODEWORK_RUN, SEQ + 1) && !kit_pass(&bench, NODEKEEP_REPORT_MS));
     CHECK_EQ_U64(test, bench.reports, 1);
     CHECK_EQ_U64(test, bench.beats, 1);
     CHECK_EQ_U64(test, bench.refusals + bench.place.starts, 0);
-    CHECK(test, kit_restart(&bench) && order(NODEWORK_STOP) && kit_refused(&bench, 1, SEQ, NODEWORK_STOPPED));
+    CHECK(test, nodekeep_kit_restart(&bench) && order(NODEWORK_STOP) && kit_refused(&bench, 1, SEQ, NODEWORK_STOPPED));
 }
 
 CTEST_SUITE("nodekeep_table",

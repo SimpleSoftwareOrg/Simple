@@ -20,7 +20,7 @@ static lab_kit *wide_stray(ctest_t *test, uint16_t stray, bool check_states, evs
     CHECK_EQ_I64(test, kit->built, EVPLAN_OK);
     kit->engine.check_states = check_states;
     kit_go(kit, &order, NULL);
-    CHECK_EQ_I64(test, kit_run(kit), expected);
+    CHECK_EQ_I64(test, evstep_kit_run(kit), expected);
     return kit;
 }
 

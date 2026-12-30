@@ -28,6 +28,10 @@ body {
 #notice-text + p { display: flex; flex-wrap: wrap; gap: 8px; }
 p { margin: 0; }
 button { min-height: 48px; padding: 0 16px; font: inherit; border: 1px solid var(--colorBorder); border-radius: 8px; background: none; color: var(--colorText); }
+dialog { box-sizing: border-box; width: min(30rem, 100vw - 32px); max-height: calc(100vh - 32px); padding: 16px; border: 1px solid var(--colorBorder); border-radius: 8px; background: var(--colorBgPopup); color: var(--colorText); }
+dialog[open] { display: grid; grid-template: auto minmax(0, 1fr) auto / auto auto 1fr; gap: 16px 8px; }
+dialog > h2, dialog > div { grid-column: 1 / -1; margin: 0; }
+dialog > div { display: grid; gap: 8px; overflow: auto; overflow-wrap: anywhere; }
 [hidden] { display: none; }
 :focus-visible { outline: 2px solid var(--colorLink); outline-offset: 2px; }
 @media (min-width: 37.5em) and (min-height: 500px), (min-width: 37.5em) and (not (pointer: coarse)) {

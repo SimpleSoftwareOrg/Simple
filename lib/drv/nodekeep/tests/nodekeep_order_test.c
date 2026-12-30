@@ -9,7 +9,7 @@ enum { SEQ = 11, OTHER = 12, SHORT_MS = 10, HALF = KIT_MEMORY / 2, FULL = NODEWO
 static kit bench;
 
 static bool begin(void) {
-    return kit_open(&bench) && kit_order(&bench, NODEWORK_RUN, SEQ);
+    return nodekeep_kit_open(&bench) && kit_order(&bench, NODEWORK_RUN, SEQ);
 }
 
 static bool order(uint8_t verb, uint64_t seq) {
@@ -31,7 +31,7 @@ static uint32_t tries_after(uint64_t milliseconds) {
 }
 
 static bool restart_and_stop(void) {
-    return kit_restart(&bench) && order(NODEWORK_STOP, SEQ);
+    return nodekeep_kit_restart(&bench) && order(NODEWORK_STOP, SEQ);
 }
 
 static bool has_files(void) {
@@ -67,10 +67,10 @@ static void t_the_end_carries_its_figures(ctest_t *test) {
 
 static void late_order(ctest_t *test, uint8_t reason, bool restarts) {
     const bool full = reason == NODEWORK_NO_ROOM;
-    CHECK(test, kit_open(&bench));
+    CHECK(test, nodekeep_kit_open(&bench));
     bench.want.demand.memory_bytes = full ? KIT_MEMORY + 1 : 1;
     CHECK(test, order_is_refused(full ? NODEWORK_RUN : NODEWORK_STOP, SEQ, reason) && world_is_closed(&bench.place, SEQ));
-    if (restarts) CHECK(test, kit_restart(&bench));
+    if (restarts) CHECK(test, nodekeep_kit_restart(&bench));
     bench.want.demand.memory_bytes = 1;
     CHECK(test, order_is_refused(NODEWORK_RUN, SEQ, NODEWORK_CLOSED) && kit_pass(&bench, 1000));
     CHECK_EQ_U64(test, bench.head.count, 0);
@@ -85,7 +85,7 @@ static void t_a_late_order_after_a_no_starts_nothing(ctest_t *test) {
 }
 
 static void stop_starting(ctest_t *test, bool restarts, uint64_t more_ms) {
-    CHECK(test, kit_open(&bench));
+    CHECK(test, nodekeep_kit_open(&bench));
     bench.place.start_ms = 5000;
     bench.place.holds_stops = true;
     CHECK(test, order(NODEWORK_RUN, SEQ) && comes_to(SHORT_MS, NODEWORK_ACCEPTED, 0));
@@ -111,7 +111,7 @@ static void t_a_stop_while_a_box_is_starting_is_answered_only_when_it_is_gone(ct
 }
 
 static void appear_late(ctest_t *test, uint8_t verb) {
-    CHECK(test, kit_open(&bench));
+    CHECK(test, nodekeep_kit_open(&bench));
     bench.place.endless = true;
     bench.place.late_seq = SEQ;
     bench.want.demand.memory_bytes = KIT_MEMORY + 1;
@@ -131,7 +131,7 @@ static void t_a_box_that_appears_after_closed_is_not_answered_with_a_no(ctest_t 
 static void t_a_late_order_after_forget_starts_nothing(ctest_t *test) {
     CHECK(test, begin() && kit_pass(&bench, 2000) && order(NODEWORK_FORGET, SEQ));
     CHECK_EQ_U64(test, tries_after(SHORT_MS), 0);
-    CHECK(test, order_is_refused(NODEWORK_RUN, SEQ, NODEWORK_CLOSED) && kit_restart(&bench));
+    CHECK(test, order_is_refused(NODEWORK_RUN, SEQ, NODEWORK_CLOSED) && nodekeep_kit_restart(&bench));
     CHECK(test, order_is_refused(NODEWORK_RUN, SEQ, NODEWORK_CLOSED) && order(NODEWORK_FORGET, OTHER));
     CHECK(test, order_is_refused(NODEWORK_RUN, OTHER, NODEWORK_CLOSED));
     CHECK_EQ_U64(test, tries_after(1000), 0);
@@ -152,7 +152,7 @@ static void t_forget_asks_the_box_port_first_and_deletes_all_files(ctest_t *test
 }
 
 static void t_forget_of_a_try_that_has_not_ended_changes_nothing(ctest_t *test) {
-    CHECK(test, kit_open(&bench));
+    CHECK(test, nodekeep_kit_open(&bench));
     bench.place.start_ms = 1000;
     CHECK(test, order(NODEWORK_RUN, SEQ) && order(NODEWORK_FORGET, SEQ) && !world_is_closed(&bench.place, SEQ));
     CHECK(test, kit_pass(&bench, 1500) && order(NODEWORK_FORGET, SEQ) && !world_is_closed(&bench.place, SEQ));
@@ -171,7 +171,7 @@ static void t_other_work_under_the_same_key_is_refused(ctest_t *test) {
 }
 
 static void fill(ctest_t *test, const nodework_demand *demand) {
-    CHECK(test, kit_open(&bench));
+    CHECK(test, nodekeep_kit_open(&bench));
     bench.place.start_ms = 500;
     bench.want.demand = (nodework_demand){HALF, HALF, HALF, HALF, HALF};
     CHECK(test, order(NODEWORK_RUN, SEQ));
@@ -192,15 +192,15 @@ static void t_each_part_of_the_room_counts(ctest_t *test) {
 
 static void t_the_room_can_be_used_to_the_last_byte_also_after_a_restart(ctest_t *test) {
     fill(test, &(nodework_demand){HALF, HALF, HALF, HALF, HALF});
-    CHECK(test, kit_restart(&bench) && order(NODEWORK_RUN, OTHER));
+    CHECK(test, nodekeep_kit_restart(&bench) && order(NODEWORK_RUN, OTHER));
     CHECK(test, order_is_refused(NODEWORK_RUN, OTHER + 1, NODEWORK_NO_ROOM));
 }
 
 static void t_an_ended_try_keeps_its_place_until_it_is_forgotten(ctest_t *test) {
-    CHECK(test, kit_open(&bench));
+    CHECK(test, nodekeep_kit_open(&bench));
     for (uint64_t seq = 1; seq <= FULL; seq++) CHECK(test, order(NODEWORK_RUN, seq));
     CHECK_EQ_U64(test, tries_after(2000), FULL);
-    CHECK(test, order_is_refused(NODEWORK_RUN, FULL + 1, NODEWORK_NO_ROOM) && kit_restart(&bench));
+    CHECK(test, order_is_refused(NODEWORK_RUN, FULL + 1, NODEWORK_NO_ROOM) && nodekeep_kit_restart(&bench));
     CHECK_EQ_U64(test, tries_after(1), FULL);
     CHECK(test, order(NODEWORK_FORGET, 3) && order(NODEWORK_RUN, FULL + 2));
     CHECK_EQ_U64(test, tries_after(2000), FULL);
@@ -213,7 +213,7 @@ static bool is_ignored(const nodework_want *want) {
 
 static void t_orders_for_others_are_ignored(ctest_t *test) {
     nodework_want want;
-    CHECK(test, kit_open(&bench));
+    CHECK(test, nodekeep_kit_open(&bench));
     want = bench.want;
     want.verb = NODEWORK_RUN;
     want.key = (nodework_key){SEQ, WORLD_CLUSTER, WORLD_EPOCH + 1};
@@ -230,7 +230,7 @@ static void t_orders_for_others_are_ignored(ctest_t *test) {
 }
 
 static void t_a_box_that_did_not_start_is_started_by_the_next_order(ctest_t *test) {
-    CHECK(test, kit_open(&bench));
+    CHECK(test, nodekeep_kit_open(&bench));
     bench.place.refuses_start = true;
     CHECK(test, order(NODEWORK_RUN, SEQ) && comes_to(1000, NODEWORK_ACCEPTED, 0));
     bench.place.refuses_start = false;

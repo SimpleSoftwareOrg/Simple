@@ -17,7 +17,7 @@ static const ev_entry *entry_at(size_t index) {
 
 static void put(const book_kit_field *field, uint32_t base, uint32_t element, uint64_t value) {
     uint32_t width = book_kit_width(field->scalar);
-    book_kit_set(payload + base + field->offset + element * width, width, value);
+    catalog_book_kit_set(payload + base + field->offset + element * width, width, value);
 }
 
 static void put_lows(const book_kit_field *fields, size_t count, uint32_t base) {
@@ -152,7 +152,7 @@ static void t_a_move_to_removed_without_a_yes_passes_the_ranges(ctest_t *test) {
     for (size_t index = 0; index < sizeof changes / sizeof changes[0]; index++) {
         CHECK(test, book_kit_read(core_str_from_cstr(book_kit_good[changes[index].line]), &record));
         CHECK(test, book_kit_is_valid(&record) && book_kit_is_sound(&record));
-        CHECK(test, book_kit_apply(&record, &changes[index]));
+        CHECK(test, catalog_book_kit_apply(&record, &changes[index]));
         CHECK(test, book_kit_is_valid(&record));
         CHECK(test, !book_kit_is_sound(&record));
     }

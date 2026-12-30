@@ -28,7 +28,9 @@ static void describe(const screens_ask_run *run, const screens_ask_move *move, c
     } else {
         screens_ask_say(run, " is new");
     }
-    screens_ask_say(run, ".\nEverybody who may open it sees it so at once.");
+    screens_ask_say(run, ".");
+    screens_ask_changes(run, stands, move->name.kind, move->held.text);
+    screens_ask_say(run, "\nEverybody who may open it sees it so at once.");
     screens_ask_reason(run, move->reason);
 }
 

@@ -42,13 +42,13 @@ static void t_a_stored_input_with_a_version_runs_the_same_step(ctest_t *test) {
     lab_kit *kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     uint32_t used;
     kit_routed(kit, 77, ORIGIN_SEQ);
-    CHECK_EQ_I64(test, kit_run(kit), EVSTEP_DONE);
+    CHECK_EQ_I64(test, evstep_kit_run(kit), EVSTEP_DONE);
     used = kit->area.used;
     memcpy(plain, kit->area.bytes, sizeof plain);
     kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     kit_routed(kit, 77, ORIGIN_SEQ);
     kit->input.head.reserved = VERSION;
-    CHECK_EQ_I64(test, kit_run(kit), EVSTEP_DONE);
+    CHECK_EQ_I64(test, evstep_kit_run(kit), EVSTEP_DONE);
     CHECK_EQ_U64(test, kit->area.used, used);
     CHECK_EQ_MEM(test, kit->area.bytes, sizeof plain, plain, sizeof plain);
 }

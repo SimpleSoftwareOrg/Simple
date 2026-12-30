@@ -140,23 +140,23 @@ static void require(bool holds) {
 static void check_fact(void) {
     const unsigned char *payload = NULL;
     uint32_t bytes = 0;
-    uint16_t kind = bench_output_kind(0);
+    uint16_t kind = recipes_ask_bench_output_kind(0);
     const ev_entry *entry = evcat_entry(&recipes_catalog, kind);
     require(kind == RECIPES_RECIPE_SET || kind == RECIPES_RECIPE_DROPPED || kind == RECIPES_SIZE_SET);
-    require(entry != NULL && bench_output_payload(0, &payload, &bytes));
+    require(entry != NULL && recipes_ask_bench_output_payload(0, &payload, &bytes));
     require(evcat_values(entry, payload, bytes) == EVCAT_VALID);
 }
 
 static void check_call(uint32_t person) {
     bool is_error = false;
-    const char *text = bench_reply(&is_error);
-    uint32_t outputs = bench_outputs();
+    const char *text = recipes_ask_bench_reply(&is_error);
+    uint32_t outputs = recipes_ask_bench_outputs();
     require(text != NULL && text[0] != 0 && (outputs == 1u || outputs == 2u));
     if (outputs == 2u) {
         require(!is_error && person != 0u);
         check_fact();
     }
-    require(bench_fold_outputs() == EVTEST_OK);
+    require(recipes_ask_bench_fold_outputs() == EVTEST_OK);
     require(keep_sorted(bench_kept()) && keep_drainable(bench_kept()));
 }
 
@@ -182,7 +182,7 @@ static void fuzz_call(fuzz_reader *reader) {
     call = bench_call(tool, json.used);
     call.ticket.person = person;
     recipes_ask_kit_check_page(&call, json.text, json.used);
-    require(bench_send(&call, json.text, json.used) == EVTEST_OK);
+    require(recipes_ask_bench_send(&call, json.text, json.used) == EVTEST_OK);
     check_call(person);
 }
 
@@ -279,9 +279,9 @@ static void check_page(uint32_t product) {
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     fuzz_reader reader = {.data = data, .size = size};
-    require(bench_reset());
+    require(recipes_ask_bench_reset());
     stage_book(&reader);
-    require(bench_preset());
+    require(recipes_ask_bench_preset());
     for (uint32_t calls = 0; calls < CALLS_MAX && reader.place < reader.size; calls++) fuzz_call(&reader);
     for (uint32_t product = 1; product <= KEY_POOL + 1u; product++) check_page(product);
     return 0;

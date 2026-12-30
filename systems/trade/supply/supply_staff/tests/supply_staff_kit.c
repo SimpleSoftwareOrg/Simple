@@ -65,15 +65,20 @@ void staff_kit_removed(uint8_t event) {
     staff_kit_fold(TRADE_FOREIGN_CALENDAR_EVENT_REMOVED, &fact, sizeof fact);
 }
 
-void staff_kit_shift_set(const staff_kit_shift *shift) {
+void staff_kit_shift_put(const staff_kit_shift *shift, uint8_t flags, uint32_t person) {
     staff_shift_row fact;
     memset(&fact, 0, sizeof fact);
     put_identity(fact.event, shift->event);
     fact.position = shift->position;
     fact.slot = shift->slot;
-    fact.person = 3;
+    fact.flags = flags;
+    fact.person = person;
     fact.pay_cents = shift->pay_cents;
     staff_kit_fold(TRADE_FOREIGN_STAFF_SHIFTS_ROW_SET, &fact, sizeof fact);
+}
+
+void staff_kit_shift_set(const staff_kit_shift *shift) {
+    staff_kit_shift_put(shift, 0, 3);
 }
 
 void staff_kit_shift_dropped(uint8_t event, uint8_t position, uint8_t slot) {

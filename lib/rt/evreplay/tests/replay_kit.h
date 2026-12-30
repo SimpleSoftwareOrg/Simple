@@ -117,7 +117,7 @@ __attribute__((warn_unused_result)) unsigned char *kit_blob_bytes(void);
 __attribute__((warn_unused_result)) evreplay_config evreplay_kit_config(const ev_application *application);
 __attribute__((warn_unused_result)) evreplay_rc replay_kit_replay(const evreplay_config *config, evreplay_report *report);
 __attribute__((warn_unused_result)) evreplay *kit_replayed(void);
-__attribute__((warn_unused_result)) unsigned char *kit_memory(void);
+__attribute__((warn_unused_result)) unsigned char *evreplay_kit_memory(void);
 __attribute__((warn_unused_result)) rawfile_guard *evreplay_kit_guard(void);
 __attribute__((warn_unused_result)) bool kit_model_fold(kit_model *model);
 __attribute__((warn_unused_result)) bool evreplay_kit_states_match(const kit_model *model);

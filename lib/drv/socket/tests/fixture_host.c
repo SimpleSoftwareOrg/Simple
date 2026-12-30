@@ -254,7 +254,7 @@ void kit_died(void) {
     net_died();
 }
 
-bool kit_start(void) {
+bool socket_kit_start(void) {
     static sock_config config;
     static evhost_config hosting;
     uint16_t port = 0;
@@ -265,13 +265,13 @@ bool kit_start(void) {
     return sock_listen(&kit_sock, &port);
 }
 
-bool kit_restart(void) {
+bool socket_kit_restart(void) {
     testfit_sure(simfs_revive(&kit_event_fs));
     kit_died();
-    return kit_start();
+    return socket_kit_start();
 }
 
-drvloop_rc kit_turn(void) {
+drvloop_rc socket_kit_turn(void) {
     return drvloop_turn(&socket_kit_loop);
 }
 

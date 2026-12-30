@@ -25,7 +25,7 @@ static bool echoes(uint64_t starts, uint64_t heard_ms, uint64_t own_ms) {
 }
 
 static void t_a_report_goes_out_each_minute(ctest_t *test) {
-    CHECK(test, kit_open(&bench));
+    CHECK(test, nodekeep_kit_open(&bench));
     CHECK_EQ_U64(test, reports_after(0), 1);
     CHECK_EQ_U64(test, reports_after(NODEKEEP_REPORT_MS - 1), 1);
     CHECK_EQ_U64(test, reports_after(1), 2);
@@ -34,7 +34,7 @@ static void t_a_report_goes_out_each_minute(ctest_t *test) {
 }
 
 static void t_a_report_goes_out_at_each_change(ctest_t *test) {
-    CHECK(test, kit_open(&bench) && kit_pass(&bench, 0));
+    CHECK(test, nodekeep_kit_open(&bench) && kit_pass(&bench, 0));
     bench.place.start_ms = 500;
     CHECK(test, kit_order(&bench, NODEWORK_RUN, SEQ));
     CHECK_EQ_U64(test, reports_after(0), 2);
@@ -52,11 +52,11 @@ static void t_a_report_goes_out_at_each_change(ctest_t *test) {
 }
 
 static void t_a_report_says_who_and_how_large_the_node_is(ctest_t *test) {
-    CHECK(test, kit_open(&bench) && kit_pass(&bench, 0) && numbers(1, 1));
+    CHECK(test, nodekeep_kit_open(&bench) && kit_pass(&bench, 0) && numbers(1, 1));
     CHECK_EQ_U64(test, bench.head.node, KIT_NODE);
     CHECK_EQ_U64(test, bench.head.size.memory_bytes + bench.head.size.disk_operations, 2 * KIT_MEMORY);
     CHECK_EQ_U64(test, reports_after(NODEKEEP_REPORT_MS), 2);
-    CHECK(test, numbers(1, 2) && kit_restart(&bench));
+    CHECK(test, numbers(1, 2) && nodekeep_kit_restart(&bench));
     CHECK_EQ_U64(test, reports_after(0), 3);
     CHECK(test, numbers(2, 1) && kit_reboot(&bench));
     CHECK_EQ_U64(test, reports_after(0), 4);
@@ -65,7 +65,7 @@ static void t_a_report_says_who_and_how_large_the_node_is(ctest_t *test) {
 }
 
 static void t_a_report_goes_out_when_the_head_was_started_anew(ctest_t *test) {
-    CHECK(test, kit_open(&bench) && kit_pass(&bench, 0));
+    CHECK(test, nodekeep_kit_open(&bench) && kit_pass(&bench, 0));
     CHECK(test, kit_head_beat(&bench, 4, 100));
     CHECK_EQ_U64(test, reports_after(0), 2);
     CHECK(test, kit_head_beat(&bench, 4, 200));
@@ -77,7 +77,7 @@ static void t_a_report_goes_out_when_the_head_was_started_anew(ctest_t *test) {
 }
 
 static void t_a_beat_goes_out_every_two_seconds_with_the_echo(ctest_t *test) {
-    CHECK(test, kit_open(&bench) && kit_pass(&bench, 0) && echoes(0, 0, 0));
+    CHECK(test, nodekeep_kit_open(&bench) && kit_pass(&bench, 0) && echoes(0, 0, 0));
     CHECK(test, kit_head_beat(&bench, 4, 900) && kit_head_beat(&bench, 4, 800));
     CHECK_EQ_U64(test, beats_after(1999), 1);
     CHECK_EQ_U64(test, beats_after(1), 2);
@@ -91,7 +91,7 @@ static void t_a_beat_goes_out_every_two_seconds_with_the_echo(ctest_t *test) {
 }
 
 static void t_a_report_that_was_not_sent_comes_with_the_next_turn(ctest_t *test) {
-    CHECK(test, kit_open(&bench));
+    CHECK(test, nodekeep_kit_open(&bench));
     bench.line_down = true;
     CHECK_EQ_U64(test, reports_after(0), 0);
     bench.line_down = false;

@@ -21,14 +21,14 @@ static void accept_every_tool(ctest_t *test, bench_set set, uint16_t count) {
 static void t_a_tick_without_a_change_writes_and_hashes_no_row(ctest_t *test) {
     accept_every_tool(test, BENCH_MANY, BENCH_MANY_TOOLS);
     CHECK_EQ_I64(test, declare_bench_tick(0, bench_time() + BENCH_SECOND), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_sent(), 0);
+    CHECK_EQ_U64(test, mod_declare_bench_sent(), 0);
     CHECK_EQ_U64(test, bench_written(), 0);
 }
 
 static void t_rows_without_a_digest_are_still_compared_at_a_tick(ctest_t *test) {
     accept_every_tool(test, BENCH_SMALL, SMALL_TOOLS);
     CHECK_EQ_I64(test, declare_bench_tick(0, bench_time() + BENCH_SECOND), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_sent(), 0);
+    CHECK_EQ_U64(test, mod_declare_bench_sent(), 0);
     CHECK(test, bench_written() > 0u);
 }
 
@@ -38,14 +38,14 @@ static void t_a_row_accepted_with_another_hash_is_sent_at_the_tick(ctest_t *test
     edited.rows[CHANGED].hash[DECLARE_HASH_BYTES - 1] ^= 1u;
     CHECK_EQ_I64(test, evtest_kit_preset(declare_bench_kit(), "declare.progress", &edited, sizeof edited), EVTEST_OK);
     CHECK_EQ_I64(test, declare_bench_tick(0, bench_time() + BENCH_SECOND), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_sent(), 1);
+    CHECK_EQ_U64(test, mod_declare_bench_sent(), 1);
     CHECK(test, bench_row_matches(0, DECLARE_TOOL, CHANGED));
 }
 
 static void t_a_start_compares_every_row_with_its_text(ctest_t *test) {
     accept_every_tool(test, BENCH_MANY, BENCH_MANY_TOOLS);
     CHECK_EQ_I64(test, declare_bench_start(2), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_sent(), 0);
+    CHECK_EQ_U64(test, mod_declare_bench_sent(), 0);
     CHECK(test, bench_written() > 0u);
 }
 

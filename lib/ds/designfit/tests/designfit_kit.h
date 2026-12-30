@@ -31,6 +31,6 @@ void kit_add_give(kit_tree *tree, uint32_t part, uint32_t on, uint32_t event);
 __attribute__((warn_unused_result)) designfit_line *kit_line(kit_tree *tree, uint32_t part, uint32_t event, uint32_t partner);
 void kit_drop_line(kit_tree *tree, uint32_t part, uint32_t event, uint32_t partner);
 void kit_shuffle(kit_tree *tree, simrng_t *random);
-__attribute__((warn_unused_result)) designfit_tree kit_view(const kit_tree *tree);
+__attribute__((warn_unused_result)) designfit_tree designfit_kit_view(const kit_tree *tree);
 
 #endif

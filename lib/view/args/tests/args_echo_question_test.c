@@ -42,25 +42,25 @@ static void t_notifications_unknown_key_cut_and_marked(ctest_t *test) {
     CHECK_EQ_STR(test, kit_unknown("{\"status\":\"x\",\"action\":\"list\"}", &alert_list_keys),
                  "unknown argument: action.");
     CHECK_EQ_STR(test, kit_unknown(kit_object(kit_repeat("a", 71), "1"), &alert_list_keys),
-                 kit_join(kit_join("unknown argument: ", kit_repeat("a", 64)), "."));
-    CHECK_EQ_STR(test, kit_unknown(kit_object(kit_join("a", kit_repeat("\xd0\xb6", 36)), "1"), &alert_mark_keys),
-                 kit_join(kit_join("unknown argument: a", kit_repeat("\xd0\xb6", 31)), "."));
+                 args_kit_join(args_kit_join("unknown argument: ", kit_repeat("a", 64)), "."));
+    CHECK_EQ_STR(test, kit_unknown(kit_object(args_kit_join("a", kit_repeat("\xd0\xb6", 36)), "1"), &alert_mark_keys),
+                 args_kit_join(args_kit_join("unknown argument: a", kit_repeat("\xd0\xb6", 31)), "."));
     CHECK_EQ_STR(test, kit_unknown("{\"a\\nb\":1}", &alert_mark_keys), "unknown argument: a?b.");
     CHECK_EQ_STR(test, kit_unknown("{\"note\":\"\",\"action\":1}", &alert_mark_keys), "unknown argument: action.");
 }
 
 static void t_bank_unknown_key_cut_on_a_character(ctest_t *test) {
     CHECK_EQ_STR(test, kit_unknown("{\"nights\":1,\"date\":5}", &bank_wallet_keys), "unknown argument: nights.");
-    CHECK_EQ_STR(test, kit_unknown(kit_object(kit_join(kit_repeat("a", 63), "\xd0\x96tail"), "1"), &bank_wallet_keys),
-                 kit_join(kit_join("unknown argument: ", kit_repeat("a", 63)), "."));
+    CHECK_EQ_STR(test, kit_unknown(kit_object(args_kit_join(kit_repeat("a", 63), "\xd0\x96tail"), "1"), &bank_wallet_keys),
+                 args_kit_join(args_kit_join("unknown argument: ", kit_repeat("a", 63)), "."));
 }
 
 static void t_invoices_unknown_key_cut_on_a_character(ctest_t *test) {
     CHECK_EQ_STR(test, kit_unknown("{\"invoice_id\":1,\"note\":\"x\"}", &invoice_unlink_keys),
                  "unknown argument: note.");
     CHECK_EQ_STR(test,
-                 kit_unknown(kit_object(kit_join(kit_repeat("a", 63), "\xd0\x96\xd0\x96"), "1"), &invoice_get_keys),
-                 kit_join(kit_join("unknown argument: ", kit_repeat("a", 63)), "."));
+                 kit_unknown(kit_object(args_kit_join(kit_repeat("a", 63), "\xd0\x96\xd0\x96"), "1"), &invoice_get_keys),
+                 args_kit_join(args_kit_join("unknown argument: ", kit_repeat("a", 63)), "."));
 }
 
 static void t_books_unknown_key_at_the_top(ctest_t *test) {
@@ -85,7 +85,7 @@ static void t_question_marks_control_and_delete_and_shows_empty_as_nothing(ctest
                  "unknown argument: ?? ?~.");
     CHECK_EQ_STR(test, kit_unknown("{\"\":1}", &labour_role_keys), "unknown argument: .");
     CHECK_EQ_STR(test, kit_unknown(kit_object(kit_repeat("q", 65), "1"), &invoice_get_keys),
-                 kit_join(kit_join("unknown argument: ", kit_repeat("q", 64)), "."));
+                 args_kit_join(args_kit_join("unknown argument: ", kit_repeat("q", 64)), "."));
 }
 
 CTEST_SUITE("args_echo_question", {"notifications_unknown_key_cut_and_marked", t_notifications_unknown_key_cut_and_marked},

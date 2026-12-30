@@ -42,8 +42,8 @@ static bool no_unnamed_host_gets_it(void) {
 }
 
 static bool null_views_get_nothing(void) {
-    core_str_t name = kit_view("access_token");
-    core_str_t host = kit_view("api.example");
+    core_str_t name = secrets_kit_view("access_token");
+    core_str_t host = secrets_kit_view("api.example");
     if (!kit_empty(secrets_taken_for_host(kit_store(), name, (core_str_t){NULL, 0}))) {
         return false;
     }

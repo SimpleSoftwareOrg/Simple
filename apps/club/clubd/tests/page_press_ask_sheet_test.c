@@ -34,24 +34,24 @@ static const char sheet_live_place[] =
     "Destination: the same as for all 4 earlier approved posts on this channel.|";
 
 static bool build_event(char out_id[POSTS_KIT_DIGITS + 1]) {
-    return sheet_kit_start() && sheet_kit_event(out_id);
+    return clubd_sheet_kit_start() && sheet_kit_event(out_id);
 }
 
 static bool build_alone(char out_id[POSTS_KIT_DIGITS + 1]) {
-    return sheet_kit_start() && sheet_kit_compose("alone", "A quiet word about Fridays.", out_id);
+    return clubd_sheet_kit_start() && sheet_kit_compose("alone", "A quiet word about Fridays.", out_id);
 }
 
 static bool build_correction(char out_id[POSTS_KIT_DIGITS + 1]) {
-    return sheet_kit_start() && sheet_kit_live_correction(out_id);
+    return clubd_sheet_kit_start() && sheet_kit_live_correction(out_id);
 }
 
 static bool build_switched_off(char out_id[POSTS_KIT_DIGITS + 1]) {
-    return sheet_kit_start() && sheet_kit_compose("off", "Cloakroom is free tonight.", out_id) &&
+    return clubd_sheet_kit_start() && sheet_kit_compose("off", "Cloakroom is free tonight.", out_id) &&
            sheet_kit_call("\"action\":\"switch_set\",\"channel\":1,\"enabled\":false,\"old_publisher_stopped\":true");
 }
 
 static bool build_by_hand(char out_id[POSTS_KIT_DIGITS + 1]) {
-    return sheet_kit_start() &&
+    return clubd_sheet_kit_start() &&
            sheet_kit_call("\"action\":\"channel_set\",\"channel\":1,\"mode\":2,\"enabled\":true,\"lang_count\":1,"
                           "\"name\":\"tg_main\"") &&
            sheet_kit_compose("hand", "Ask at the bar for the list.", out_id);

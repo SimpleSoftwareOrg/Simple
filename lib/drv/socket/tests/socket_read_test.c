@@ -9,7 +9,7 @@ enum { SECOND_MS = 1000 };
 
 static void started(ctest_t *test) {
     socket_kit_reset();
-    CHECK(test, kit_start());
+    CHECK(test, socket_kit_start());
 }
 
 static net_conn *client_with(uint32_t len, uint32_t cut) {
@@ -100,7 +100,7 @@ static void a_stalled_request_closes_after_ten_seconds_and_pushes_nothing(ctest_
     net_conn *conn;
     started(test);
     conn = client_with(kit_initialize(), 30);
-    for (uint32_t turn = 0; turn < 30 && !conn->closed; turn++) (void)kit_turn();
+    for (uint32_t turn = 0; turn < 30 && !conn->closed; turn++) (void)socket_kit_turn();
     CHECK(test, conn->closed);
     CHECK_EQ_U64(test, conn->closed_ms - conn->accepted_ms, SOCK_REQUEST_MS);
     CHECK_EQ_U64(test, kit_front.received + kit_front.refused + kit_front.closed, 0);

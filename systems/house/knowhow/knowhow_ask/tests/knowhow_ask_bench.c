@@ -70,25 +70,25 @@ static bool bench_open(void) {
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
-uint32_t bench_length(const char *text) {
+uint32_t knowhow_ask_bench_length(const char *text) {
     uint32_t length = 0;
     while (text[length] != 0) length++;
     return length;
 }
 
-evtest_rc bench_fold(uint16_t kind, const void *payload, uint32_t bytes) {
+evtest_rc knowhow_ask_bench_fold(uint16_t kind, const void *payload, uint32_t bytes) {
     evtest_event event = {.kind = kind, .len = bytes, .payload = payload, .time_us = now_us, .stored = true};
     return evtest_kit_fold(&kit, &event);
 }
 
 static void person(uint32_t number, const char *name, const char *email) {
     unsigned char *payload = people_payload;
-    people_added added = {.person = number, .name_bytes = bench_length(name) & UINT16_MAX,
-                          .email_bytes = bench_length(email) & UINT16_MAX};
+    people_added added = {.person = number, .name_bytes = knowhow_ask_bench_length(name) & UINT16_MAX,
+                          .email_bytes = knowhow_ask_bench_length(email) & UINT16_MAX};
     memcpy(payload, &added, sizeof added);
     memcpy(payload + sizeof added, name, added.name_bytes);
     memcpy(payload + sizeof added + added.name_bytes, email, added.email_bytes);
-    testfit_sure(bench_fold(HOUSE_FOREIGN_PEOPLE_ADDED, payload, (sizeof added + added.name_bytes + added.email_bytes) & UINT32_MAX) == EVTEST_OK);
+    testfit_sure(knowhow_ask_bench_fold(HOUSE_FOREIGN_PEOPLE_ADDED, payload, (sizeof added + added.name_bytes + added.email_bytes) & UINT32_MAX) == EVTEST_OK);
 }
 
 static void people(void) {
@@ -101,12 +101,12 @@ static void people(void) {
     person(BENCH_GONE, "Gil Example", "gone@example.com");
     memcpy(payload, &seeded, sizeof seeded);
     memcpy(payload + sizeof seeded, "owner@example.com", seeded.email_1_bytes);
-    testfit_sure(bench_fold(HOUSE_FOREIGN_PEOPLE_OWNERS_SEEDED, payload, (sizeof seeded + seeded.email_1_bytes) & UINT32_MAX) == EVTEST_OK);
-    testfit_sure(bench_fold(HOUSE_FOREIGN_PEOPLE_REMOVED, &removed, sizeof removed) == EVTEST_OK);
-    testfit_sure(bench_fold(EV_KIND_STARTED, &started, sizeof started) == EVTEST_OK);
+    testfit_sure(knowhow_ask_bench_fold(HOUSE_FOREIGN_PEOPLE_OWNERS_SEEDED, payload, (sizeof seeded + seeded.email_1_bytes) & UINT32_MAX) == EVTEST_OK);
+    testfit_sure(knowhow_ask_bench_fold(HOUSE_FOREIGN_PEOPLE_REMOVED, &removed, sizeof removed) == EVTEST_OK);
+    testfit_sure(knowhow_ask_bench_fold(EV_KIND_STARTED, &started, sizeof started) == EVTEST_OK);
 }
 
-bool bench_reset(void) {
+bool knowhow_ask_bench_reset(void) {
     static bool opened;
     if (!opened || evtest_kit_spoiled(&kit)) opened = bench_open();
     if (!opened) return false;
@@ -123,7 +123,7 @@ void bench_at(int64_t time_us) {
     now_us = time_us;
 }
 
-const knowhow_book *bench_book(void) {
+const knowhow_book *knowhow_ask_bench_book(void) {
     uint32_t bytes = 0;
     return evtest_state(&kit.bench, "knowhow.book", &bytes);
 }
@@ -142,7 +142,7 @@ const house_roles_book *bench_roles(void) {
     return &roles_state.book;
 }
 
-evtest_rc bench_send(const call_request *call, const void *tail, uint32_t tail_bytes) {
+evtest_rc knowhow_ask_bench_send(const call_request *call, const void *tail, uint32_t tail_bytes) {
     evtest_event event = {.kind = KNOWHOW_CALL_ASKED, .len = CALL_REQUEST_BYTES + tail_bytes, .payload = sent, .time_us = now_us,
                           .stored = true};
     if (tail_bytes > BENCH_TAIL_MAX) return EVTEST_ARG;
@@ -152,48 +152,48 @@ evtest_rc bench_send(const call_request *call, const void *tail, uint32_t tail_b
     return evtest_kit_deliver(&kit, &event);
 }
 
-evtest_rc bench_ask_as(uint16_t tool, uint32_t person_number, const char *arguments) {
-    uint32_t length = bench_length(arguments);
+evtest_rc knowhow_ask_bench_ask_as(uint16_t tool, uint32_t person_number, const char *arguments) {
+    uint32_t length = knowhow_ask_bench_length(arguments);
     call_request call = {.ticket = {.conn = BENCH_CONN, .person = person_number, .tool = tool, .caller = CALL_CALLER_PERSON},
                          .starts = BENCH_STARTS, .address = {.system = BENCH_SYSTEM, .slot = BENCH_SLOT}, .args_bytes = length};
-    return bench_send(&call, arguments, length);
+    return knowhow_ask_bench_send(&call, arguments, length);
 }
 
-evtest_rc bench_ask(uint16_t tool, const char *arguments) {
-    return bench_ask_as(tool, BENCH_OWNER, arguments);
+evtest_rc knowhow_ask_bench_ask(uint16_t tool, const char *arguments) {
+    return knowhow_ask_bench_ask_as(tool, BENCH_OWNER, arguments);
 }
 
-evtest_rc bench_deliver(uint16_t kind, const void *payload, uint32_t bytes) {
+evtest_rc knowhow_ask_bench_deliver(uint16_t kind, const void *payload, uint32_t bytes) {
     evtest_event event = {.kind = kind, .len = bytes, .payload = payload, .time_us = now_us, .stored = true};
     return evtest_kit_deliver(&kit, &event);
 }
 
-uint32_t bench_outputs(void) {
+uint32_t knowhow_ask_bench_outputs(void) {
     return evtest_output_count(&kit.bench);
 }
 
-uint16_t bench_output_kind(uint32_t index) {
+uint16_t knowhow_ask_bench_output_kind(uint32_t index) {
     ev_head head;
     const unsigned char *payload = NULL;
     if (!evtest_output(&kit.bench, index, &head, &payload)) return EV_NO_KIND;
     return head.kind;
 }
 
-bool bench_output_payload(uint32_t index, const unsigned char **payload, uint32_t *bytes) {
+bool knowhow_ask_bench_output_payload(uint32_t index, const unsigned char **payload, uint32_t *bytes) {
     ev_head head;
     if (!evtest_output(&kit.bench, index, &head, payload)) return false;
     *bytes = head.len;
     return true;
 }
 
-const char *bench_reply(bool *is_error) {
+const char *knowhow_ask_bench_reply(bool *is_error) {
     const unsigned char *payload = NULL;
     uint32_t bytes = 0;
     call_reply fixed;
     core_buf_t buffer;
-    uint32_t last = bench_outputs();
-    if (last == 0u || bench_output_kind(last - 1u) != KNOWHOW_CALL_REPLY) return NULL;
-    if (!bench_output_payload(last - 1u, &payload, &bytes) || bytes < CALL_REPLY_BYTES) return NULL;
+    uint32_t last = knowhow_ask_bench_outputs();
+    if (last == 0u || knowhow_ask_bench_output_kind(last - 1u) != KNOWHOW_CALL_REPLY) return NULL;
+    if (!knowhow_ask_bench_output_payload(last - 1u, &payload, &bytes) || bytes < CALL_REPLY_BYTES) return NULL;
     memcpy(&fixed, payload, sizeof fixed);
     if (fixed.conn != BENCH_CONN || !core_buf_init(&buffer, rendered, ROWS_TEXT_MAX + 1u)) return NULL;
     if (rows_render(payload + CALL_REPLY_BYTES, fixed.bytes, &buffer) != ROWS_RENDERED) return NULL;
@@ -207,17 +207,17 @@ static bool last_error;
 static bool answer_with(uint16_t tool, uint32_t person_number, const char *arguments, const char *text) {
     const char *reply = NULL;
     last_error = false;
-    if (bench_ask_as(tool, person_number, arguments) != EVTEST_OK) return false;
-    reply = bench_reply(&last_error);
+    if (knowhow_ask_bench_ask_as(tool, person_number, arguments) != EVTEST_OK) return false;
+    reply = knowhow_ask_bench_reply(&last_error);
     return reply != NULL && strcmp(reply, text) == 0;
 }
 
-bool bench_answer_is(uint16_t tool, const char *arguments, const char *text) {
+bool knowhow_ask_bench_answer_is(uint16_t tool, const char *arguments, const char *text) {
     return answer_with(tool, BENCH_OWNER, arguments, text) && !last_error;
 }
 
-bool bench_refused_is(uint16_t tool, uint32_t person_number, const char *arguments, const char *text) {
-    return answer_with(tool, person_number, arguments, text) && last_error && bench_outputs() == 1u;
+bool knowhow_ask_bench_refused_is(uint16_t tool, uint32_t person_number, const char *arguments, const char *text) {
+    return answer_with(tool, person_number, arguments, text) && last_error && knowhow_ask_bench_outputs() == 1u;
 }
 
 bool bench_done_is(uint16_t tool, uint32_t person_number, const char *arguments, const char *text) {
@@ -229,7 +229,7 @@ bool bench_preset_receipts(const knowhow_receipts *receipts) {
     return evtest_kit_preset(&kit, "knowhow.receipts", receipts, sizeof *receipts) == EVTEST_OK;
 }
 
-evtest_rc bench_fold_outputs(void) {
+evtest_rc knowhow_ask_bench_fold_outputs(void) {
     return evtest_kit_fold_outputs(&kit);
 }
 
@@ -237,18 +237,18 @@ uint32_t bench_create(const char *arguments) {
     const unsigned char *payload = NULL;
     uint32_t bytes = 0;
     knowhow_article_set event;
-    if (bench_ask(KNOWHOW_TOOL_CREATE, arguments) != EVTEST_OK || bench_outputs() != 4u) return 0;
-    if (!bench_output_payload(0, &payload, &bytes) || bytes < sizeof event) return 0;
+    if (knowhow_ask_bench_ask(KNOWHOW_TOOL_CREATE, arguments) != EVTEST_OK || knowhow_ask_bench_outputs() != 4u) return 0;
+    if (!knowhow_ask_bench_output_payload(0, &payload, &bytes) || bytes < sizeof event) return 0;
     memcpy(&event, payload, sizeof event);
-    if (bench_fold_outputs() != EVTEST_OK || bench_store(IO_STORED_OK) != EVTEST_OK) return 0;
-    return bench_fold_outputs() == EVTEST_OK ? event.article : 0u;
+    if (knowhow_ask_bench_fold_outputs() != EVTEST_OK || bench_store(IO_STORED_OK) != EVTEST_OK) return 0;
+    return knowhow_ask_bench_fold_outputs() == EVTEST_OK ? event.article : 0u;
 }
 
 static bool last_part(io_blob_part *part, const unsigned char **text) {
     const unsigned char *payload = NULL;
     uint32_t bytes = 0;
-    for (uint32_t index = 0; index < bench_outputs(); index++) {
-        if (bench_output_kind(index) != KNOWHOW_IO_BLOB_PART || !bench_output_payload(index, &payload, &bytes)) continue;
+    for (uint32_t index = 0; index < knowhow_ask_bench_outputs(); index++) {
+        if (knowhow_ask_bench_output_kind(index) != KNOWHOW_IO_BLOB_PART || !knowhow_ask_bench_output_payload(index, &payload, &bytes)) continue;
         memcpy(part, payload, sizeof *part);
         *text = payload + sizeof *part;
         return bytes == sizeof *part + part->bytes;
@@ -271,20 +271,20 @@ evtest_rc bench_store(uint8_t outcome) {
     blob->bytes = part.bytes;
     memcpy(blob->text, text, part.bytes);
     blob_count++;
-    return bench_deliver(KNOWHOW_IO_BLOB_STORED, &stored, sizeof stored);
+    return knowhow_ask_bench_deliver(KNOWHOW_IO_BLOB_STORED, &stored, sizeof stored);
 }
 
 evtest_rc bench_wanted(void) {
     const unsigned char *payload = NULL;
     uint32_t bytes = 0;
     static knowhow_version_wanted wanted;
-    if (bench_outputs() != 1u || bench_output_kind(0) != KNOWHOW_VERSION_WANTED) return EVTEST_ARG;
-    if (!bench_output_payload(0, &payload, &bytes) || bytes != sizeof wanted) return EVTEST_ARG;
+    if (knowhow_ask_bench_outputs() != 1u || knowhow_ask_bench_output_kind(0) != KNOWHOW_VERSION_WANTED) return EVTEST_ARG;
+    if (!knowhow_ask_bench_output_payload(0, &payload, &bytes) || bytes != sizeof wanted) return EVTEST_ARG;
     memcpy(&wanted, payload, sizeof wanted);
-    return bench_deliver(KNOWHOW_VERSION_WANTED, &wanted, sizeof wanted);
+    return knowhow_ask_bench_deliver(KNOWHOW_VERSION_WANTED, &wanted, sizeof wanted);
 }
 
-bool bench_preset(const knowhow_keep_state *state) {
+bool knowhow_ask_bench_preset(const knowhow_keep_state *state) {
     if (evtest_kit_preset(&kit, "knowhow.book", &state->book, sizeof state->book) != EVTEST_OK) return false;
     return evtest_kit_preset(&kit, "knowhow.text", &state->text, sizeof state->text) == EVTEST_OK;
 }
@@ -293,16 +293,16 @@ uint32_t bench_change(uint16_t tool, const char *arguments) {
     const unsigned char *payload = NULL;
     uint32_t bytes = 0;
     knowhow_article_set event;
-    if (bench_ask(tool, arguments) != EVTEST_OK || bench_outputs() != 4u) return 0;
-    if (!bench_output_payload(0, &payload, &bytes) || bytes < sizeof event) return 0;
+    if (knowhow_ask_bench_ask(tool, arguments) != EVTEST_OK || knowhow_ask_bench_outputs() != 4u) return 0;
+    if (!knowhow_ask_bench_output_payload(0, &payload, &bytes) || bytes < sizeof event) return 0;
     memcpy(&event, payload, sizeof event);
-    return bench_fold_outputs() == EVTEST_OK ? event.version : 0u;
+    return knowhow_ask_bench_fold_outputs() == EVTEST_OK ? event.version : 0u;
 }
 
 uint32_t bench_number_after(const char *text, const char *label) {
     const char *place = text == NULL ? NULL : strstr(text, label);
     if (place == NULL) return 0;
-    return strtoul(place + bench_length(label), NULL, 10) & UINT32_MAX;
+    return strtoul(place + knowhow_ask_bench_length(label), NULL, 10) & UINT32_MAX;
 }
 
 uint32_t bench_text_reads(void) {

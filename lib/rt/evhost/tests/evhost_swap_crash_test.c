@@ -42,7 +42,7 @@ static void expect_whole(ctest_t *test, uint32_t number) {
 
 static void t_a_swap_writes_the_version_before_the_new_code_writes(ctest_t *test) {
     uint32_t count;
-    kit_reset();
+    evhost_kit_reset();
     swap_there_and_back();
     CHECK(test, !evhost_is_open(&kit_host));
     count = kit_walk();
@@ -54,13 +54,13 @@ static void t_a_swap_writes_the_version_before_the_new_code_writes(ctest_t *test
 
 static void t_a_death_at_every_file_step_leaves_a_whole_file(ctest_t *test) {
     uint64_t steps;
-    kit_reset();
+    evhost_kit_reset();
     swap_there_and_back();
     steps = simfs_steps(&kit_fs);
     CHECK(test, steps > STEPS_LEAST);
     for (uint64_t step = 1; step <= steps; step++) {
         for (uint32_t number = 0; number < SWAP_BOXES; number++) {
-            kit_reset();
+            evhost_kit_reset();
             CHECK(test, simfs_fault(&kit_fs, &(simfs_fault_t){SIMFS_FAULT_DIE, step}));
             swap_there_and_back();
             CHECK(test, simfs_revive(&kit_fs));

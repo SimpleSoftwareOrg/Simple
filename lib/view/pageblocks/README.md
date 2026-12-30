@@ -132,7 +132,7 @@ address in a call of `openUrl`, which the renderer opens in a new tab without te
 
 ## The first line
 
-`{"at","title","how","surface","stamp","weight","drop"}`. The title is cleaned like the one on the page: 160 bytes, no hidden signs. `how` is `new`, `over` or `stay`. The browser gives `surface.stamp.weight` of each page back in
+`{"at","title","how","surface","stamp","weight","drop"}`. The title is cleaned like the one on the page: 160 bytes, no hidden signs. When the plan has words in `over`, they stand in `ended` behind them: the try behind this address is over. `how` is `new`, `over` or `stay`. The browser gives `surface.stamp.weight` of each page back in
 `holds` (`lib/view/pageblocks/holds/`), at most two, the lower one first. `weight` has **four** numbers: components, values, bytes, and the bytes of the settings. With three, the
 page counts as full in
 the fourth. What is not whole counts as nothing held.

@@ -23,7 +23,7 @@ static const unsigned char *window(void *context, const unsigned char *hash, uin
 static net_conn *waiting_with(ctest_t *test, uint32_t bytes) {
     net_conn *conn;
     socket_kit_reset();
-    CHECK(test, kit_start());
+    CHECK(test, socket_kit_start());
     socket_kit_host.blobs = window;
     socket_kit_host.blob_context = NULL;
     memset(held, FILL, sizeof held);

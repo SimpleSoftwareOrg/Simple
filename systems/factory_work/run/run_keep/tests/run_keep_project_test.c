@@ -62,10 +62,10 @@ static void one_step(ctest_t *test, uint64_t run_id, const project_step *step) {
 }
 
 static void walk(ctest_t *test, bool again) {
-    CHECK(test, run_bench_open());
+    CHECK(test, run_keep_bench_open());
     CHECK_EQ_I64(test, run_bench_project(FIRST, OTHER), EVTEST_OK);
     for (uint32_t index = 0; index < STEPS; index++) {
-        if (again) CHECK_EQ_I64(test, run_bench_restart(index + 2u), EVTEST_OK);
+        if (again) CHECK_EQ_I64(test, run_keep_bench_restart(index + 2u), EVTEST_OK);
         one_step(test, FIRST, &way[index]);
         one_step(test, SECOND, &way[index]);
     }
@@ -82,7 +82,7 @@ static void over_restarts(ctest_t *test) {
 static void both_places(ctest_t *test) {
     static const project_step first = {.program = "docker", .folder = "runs/7"};
     static const project_step second = {.program = "docker-2", .folder = "runs/8"};
-    CHECK(test, run_bench_open());
+    CHECK(test, run_keep_bench_open());
     CHECK_EQ_I64(test, run_bench_project(FIRST, OTHER), EVTEST_OK);
     CHECK_EQ_I64(test, run_bench_project(SECOND, THIRD), EVTEST_OK);
     CHECK_EQ_STR(test, starts(FIRST, &first), "docker-p2 runs/7");
@@ -90,7 +90,7 @@ static void both_places(ctest_t *test) {
 }
 
 static void named_first(ctest_t *test) {
-    CHECK(test, run_bench_open());
+    CHECK(test, run_keep_bench_open());
     CHECK_EQ_I64(test, run_bench_project(FIRST, RUN_PROJECT_FIRST), EVTEST_OK);
     CHECK_EQ_STR(test, starts(FIRST, &way[1]), "git-head mirror");
     CHECK_EQ_U64(test, run_bench_table()->projects.used, 0);
@@ -103,7 +103,7 @@ static void refused(ctest_t *test, const project_step *step) {
 }
 
 static void forgotten(ctest_t *test) {
-    CHECK(test, run_bench_open());
+    CHECK(test, run_keep_bench_open());
     CHECK_EQ_I64(test, run_bench_project(FIRST, OTHER), EVTEST_OK);
     for (uint32_t index = 0; index < RUN_KEEP_PROJECTS; index++) {
         CHECK_EQ_I64(test, run_bench_project((uint64_t)LATER + index, OTHER), EVTEST_OK);
@@ -120,7 +120,7 @@ static void longest_name(ctest_t *test) {
     project_step step = {.program = name, .folder = "runs"};
     memset(name, 'a', sizeof name - 1u);
     name[NAME - 1] = 0;
-    CHECK(test, run_bench_open());
+    CHECK(test, run_keep_bench_open());
     CHECK(test, strncmp(starts(FIRST, &step), name, sizeof name - 1u) == 0);
 }
 
@@ -134,13 +134,13 @@ static bool has_tail(uint32_t program, uint32_t folder, uint32_t given) {
 }
 
 static void too_long(ctest_t *test) {
-    CHECK(test, run_bench_open());
+    CHECK(test, run_keep_bench_open());
     CHECK(test, has_tail(NAME - 1, 1, NAME));
     CHECK(test, !has_tail(NAME, 1, NAME + 1));
 }
 
 static void too_short(ctest_t *test) {
-    CHECK(test, run_bench_open());
+    CHECK(test, run_keep_bench_open());
     CHECK(test, has_tail(TASK, FIRST, TASK + FIRST));
     CHECK(test, !has_tail(TASK, FIRST, TASK + FIRST - 1));
 }

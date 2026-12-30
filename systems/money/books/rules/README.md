@@ -47,13 +47,17 @@ count difference only).
 | R6 invoice by IBAN | line with a party account | open invoices (read, not proforma, open with the gross's sign) with that IBAN of exactly `-open`; else the first combination of 2 to 4 of the 16 oldest | never |
 | R7 invoice number | line with a reference | open invoices of `-open` whose number's digits (at most 48) appear in the reference | never |
 | R8 linked invoices | cash entry | the 1 to 31 invoices linked to it, all open, summing to `-open` | always |
-| R9 cash only | cash entry | a correction: count difference; a staff advance with no linked invoice: undocumented shift pay of its night | correction |
+| R9 cash only | cash entry | a correction: count difference; a staff advance with no linked invoice: undocumented shift pay of its night | correction with no linked invoice |
 
 ## Plans for the planner
 
 `rules_plan_of(inputs, item, candidate, plan)` lists the members of the match (`books_match_member`, at most 32): the
 money first (the two lines of R1 by booked day, the line, the cash entry), then the explanation (the invoices, a
-request after its linked invoices, or one reason member with ref 0). `rules_allocation` gives each member's amount:
+request after its linked invoices, or one reason member with ref 0). 31 or more linked invoices for R5 (line, invoices,
+request) or more than 31 for R8 (cash entry, invoices) makes it answer false while keeping the first 31 invoices in the
+plan (for R8, `rules_find` already emits no suggestion above 31 because `rules_linked_sum` refuses more than 31, so this
+is a second lock behind `rules_find`); `rules_invoices_of` still cuts to `RULES_LINKED_MAX` (31) for callers with 31-slot
+arrays. `rules_allocation` gives each member's amount:
 its open amount, or a given `amount_cents` (0 to 100,000,000, signed like the member's money or gross) when
 `amount_given`; a request with linked invoices allocates 0; the reason takes minus the sum of the others, or a given
 amount signed by the reason (fee, salary, contributions, other tax, undocumented +; card income -; else by the
@@ -82,7 +86,7 @@ transit, as before.
 | `rules_bank_rule_test` | R1 to R4 edges: 3 and 4 days, same account, voided and matched sides, two sides, month end, fee limit, Cyrillic folding, wallet and value day |
 | `rules_doc_rule_test` | R5 to R7 edges: 30 and 31 days, status, amount, IBAN, matched requests, combinations, the 16 oldest, proformas, credit notes, 48 digits |
 | `rules_cash_rule_test` | R8, R9; item order, account filter, settled lines and entries |
-| `rules_plan_test` | allocations, given amounts and their signs, request with invoices, draft, 32 members, apply |
+| `rules_plan_test` | allocations, given amounts and their signs, request with invoices, draft, 32 members, R8 with 31/32/33 linked invoices, apply |
 | `rules_stored_test` | T1: allocations and drafts past the limit, counts past arrays, extreme days and times, sums past the limit |
 | `rules_module_test` | the answer through the kit and directly, dropped requests, BROKEN, out-of-range echoes, the descriptor |
 | `rules_fuzz` | a plain C model (`tests/rules_model*.c`) against the module over decoded worlds with extreme stored values; every item, candidate, apply choice, plan allocation and tally; the handler directly, the kit 1 run in 64 |

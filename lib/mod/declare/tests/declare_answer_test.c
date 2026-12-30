@@ -18,7 +18,7 @@ static void t_a_verdict_emitted_in_the_step_is_folded_by_the_same_step(ctest_t *
     CHECK(test, declare_bench_open(BENCH_FRONT, bench_own()));
     fixture_answer(FIXTURE_ACCEPTS);
     CHECK_EQ_I64(test, declare_bench_start(1), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_sent(), FRONT_ROWS);
+    CHECK_EQ_U64(test, mod_declare_bench_sent(), FRONT_ROWS);
     CHECK_EQ_U64(test, accepted_rows(), FRONT_ROWS);
     CHECK_EQ_U64(test, bench_waiting(), 0);
 }
@@ -40,9 +40,9 @@ static void t_rows_the_table_refuses_are_sent_again_after_a_start(ctest_t *test)
     CHECK_EQ_U64(test, accepted_rows(), 2);
     CHECK_EQ_U64(test, bench_waiting(), 0);
     CHECK_EQ_I64(test, declare_bench_tick(0, bench_time() + BENCH_SECOND), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_sent(), 0);
+    CHECK_EQ_U64(test, mod_declare_bench_sent(), 0);
     CHECK_EQ_I64(test, declare_bench_start(2), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_sent(), FRONT_ROWS - 2u);
+    CHECK_EQ_U64(test, mod_declare_bench_sent(), FRONT_ROWS - 2u);
     CHECK(test, bench_row_is(0, DECLARE_ENDPOINT, 0));
     CHECK(test, bench_row_is(1, DECLARE_SERVER, 0));
     CHECK(test, bench_row_is(2, DECLARE_FAMILY, 0));
@@ -52,12 +52,12 @@ static void t_rows_the_table_refuses_are_sent_again_after_a_start(ctest_t *test)
 static void t_the_answer_of_a_refused_start_never_comes_and_the_tick_asks_again(ctest_t *test) {
     CHECK(test, declare_bench_open(BENCH_SMALL, bench_own()));
     fixture_answer(FIXTURE_ACCEPTS);
-    bench_refuse(true);
+    mod_declare_bench_refuse(true);
     CHECK_EQ_I64(test, declare_bench_start(1), EVTEST_REFUSED);
     CHECK_EQ_U64(test, accepted_rows(), 0);
-    bench_refuse(false);
+    mod_declare_bench_refuse(false);
     CHECK_EQ_I64(test, declare_bench_tick(0, bench_time() + BENCH_SECOND), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_sent(), 3);
+    CHECK_EQ_U64(test, mod_declare_bench_sent(), 3);
     CHECK_EQ_U64(test, accepted_rows(), 3);
 }
 
@@ -66,7 +66,7 @@ static void t_a_row_sent_again_is_answered_again(ctest_t *test) {
     CHECK(test, bench_silent(60));
     fixture_answer(FIXTURE_ACCEPTS);
     CHECK_EQ_I64(test, declare_bench_tick(0, bench_time() + BENCH_SECOND), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_sent(), 3);
+    CHECK_EQ_U64(test, mod_declare_bench_sent(), 3);
     CHECK_EQ_U64(test, accepted_rows(), 3);
     CHECK(test, bench_silent(LONG_TICKS));
 }

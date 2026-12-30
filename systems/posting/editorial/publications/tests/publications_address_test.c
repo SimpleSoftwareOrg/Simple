@@ -49,17 +49,17 @@ static core_str_t publications_address_test_finish(ctest_t *test, uint32_t post_
                           .time_us = 1797000010000000};
     const publications_record *record;
     CHECK(test, publications_address_test_ended_live(due.pub_id));
-    CHECK_EQ_I64(test, evtest_kit_deliver(bench_kit(), &event), EVTEST_OK);
-    CHECK_EQ_I64(test, evtest_kit_fold_outputs(bench_kit()), EVTEST_OK);
-    record = publications_by_id(bench_book(), due.pub_id);
+    CHECK_EQ_I64(test, evtest_kit_deliver(publications_bench_kit(), &event), EVTEST_OK);
+    CHECK_EQ_I64(test, evtest_kit_fold_outputs(publications_bench_kit()), EVTEST_OK);
+    record = publications_by_id(publications_bench_book(), due.pub_id);
     CHECK(test, record != NULL);
-    return publications_url(bench_book(), record);
+    return publications_url(publications_bench_book(), record);
 }
 
 static void publications_address_test_keeps_32(ctest_t *test) {
     static const char url[] = "https://events.example/post/1";
     core_str_t kept;
-    CHECK(test, bench_open());
+    CHECK(test, publications_bench_open());
     for (uint32_t index = 1u; index <= 32u; index++) {
         publications_address_test_seed_put(test, index, url);
     }
@@ -73,7 +73,7 @@ static void publications_address_test_evicts_oldest(ctest_t *test) {
     core_str_t evicted;
     core_str_t second;
     core_str_t latest;
-    CHECK(test, bench_open());
+    CHECK(test, publications_bench_open());
     for (uint32_t index = 1u; index <= 33u; index++) {
         publications_address_test_seed_put(test, index, url);
     }
@@ -89,7 +89,7 @@ static void publications_address_test_evicts_oldest(ctest_t *test) {
 
 static void publications_address_test_drops_non_https(ctest_t *test) {
     core_str_t stored;
-    CHECK(test, bench_open());
+    CHECK(test, publications_bench_open());
     publications_address_test_seed_put(test, 7u, "http://events.example/post/1");
     stored = publications_address_test_finish(test, 7u);
     CHECK_EQ_U64(test, stored.len, 0u);

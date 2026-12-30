@@ -47,7 +47,7 @@ static void check_mended(ctest_t *test, uint64_t conn, const mend_case *entry) {
     spec.action = BENCH_ACTION_PING;
     spec.tool = MENU_KIOSK_PING;
     CHECK_EQ_I64(test, reply_bench_open_call(&spec), EVTEST_OK);
-    CHECK_EQ_I64(test, bench_reply(conn, entry->stored, entry->is_error), EVTEST_OK);
+    CHECK_EQ_I64(test, reply_bench_reply(conn, entry->stored, entry->is_error), EVTEST_OK);
     CHECK_EQ_U64(test, reply_bench_count(BENCH_SEND), 1);
     CHECK(test, reply_bench_same_answer(conn, &request, &shown));
     check_note(test, conn, entry->replaced);
@@ -66,14 +66,14 @@ static void t_sound_text_is_answered_as_it_is_and_leaves_no_note(ctest_t *test) 
     mcp_in_t request = reply_bench_request(&spec, core_str_from_cstr(add_body));
     CHECK(test, reply_bench_open());
     CHECK_EQ_I64(test, reply_bench_open_call(&spec), EVTEST_OK);
-    CHECK_EQ_I64(test, bench_reply(200, sound, 0), EVTEST_OK);
+    CHECK_EQ_I64(test, reply_bench_reply(200, sound, 0), EVTEST_OK);
     CHECK(test, reply_bench_same_answer(200, &request, &shown));
     CHECK_EQ_U64(test, reply_bench_count(BENCH_MENDED), 0);
 }
 
 static void t_a_reply_no_call_waits_for_leaves_no_note(ctest_t *test) {
     CHECK(test, reply_bench_open());
-    CHECK_EQ_I64(test, bench_reply(300, "cut \xD0", 0), EVTEST_OK);
+    CHECK_EQ_I64(test, reply_bench_reply(300, "cut \xD0", 0), EVTEST_OK);
     CHECK_EQ_U64(test, reply_bench_outputs(), 0);
 }
 

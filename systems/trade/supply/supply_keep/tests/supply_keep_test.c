@@ -27,7 +27,7 @@ static void t_the_module_is_pinned(ctest_t *test) {
 }
 
 static void t_suppliers_are_added_renamed_and_capped_at_four(ctest_t *test) {
-    kit_reset();
+    supply_keep_kit_reset();
     kit_supplier(first_eik, "First Ltd");
     kit_supplier(first_eik, "First Trading Ltd");
     kit_supplier("175000002", "Second");
@@ -42,7 +42,7 @@ static void t_suppliers_are_added_renamed_and_capped_at_four(ctest_t *test) {
 
 static void t_articles_are_kept_per_supplier(ctest_t *test) {
     kit_article wrong = crate;
-    kit_reset();
+    supply_keep_kit_reset();
     kit_article_set(&bottle);
     CHECK_EQ_U64(test, kit_book()->refused, 1);
     kit_supplier(first_eik, "First");
@@ -65,7 +65,7 @@ static void t_articles_are_kept_per_supplier(ctest_t *test) {
 
 static void t_prices_are_kept_newest_first(ctest_t *test) {
     kit_row row = {.code = "B-07", .cents = 1500, .vat_permille = 200};
-    kit_reset();
+    supply_keep_kit_reset();
     kit_supplier(first_eik, "First");
     kit_article_set(&bottle);
     kit_prices(first_eik, DAY, &row, 1);
@@ -88,7 +88,7 @@ static void put_price(int32_t effective, int32_t cents) {
 }
 
 static void open_bottle(void) {
-    kit_reset();
+    supply_keep_kit_reset();
     kit_supplier(first_eik, "First");
     kit_article_set(&bottle);
 }
@@ -137,7 +137,7 @@ static void t_a_price_that_leaves_is_counted_and_said(ctest_t *test) {
 
 static void t_unknown_codes_and_broken_lists_are_counted(ctest_t *test) {
     kit_row rows[2] = {{.code = "B-07", .cents = 900, .vat_permille = 200}, {.code = "Z-99", .cents = 900, .vat_permille = 200}};
-    kit_reset();
+    supply_keep_kit_reset();
     kit_supplier(first_eik, "First");
     kit_article_set(&bottle);
     kit_prices(first_eik, DAY, rows, 2);
@@ -154,15 +154,15 @@ static void t_invoice_lines_become_pack_prices(ctest_t *test) {
                          {.code = "C-24", .quantity_milli = 1000, .cents = 2600, .unit = INVOICES_UNIT_PACK},
                          {.code = "B-07", .quantity_milli = 1000, .cents = 2000, .unit = INVOICES_UNIT_LITRE},
                          {.code = "C-24", .quantity_milli = 1000, .cents = 500, .unit = INVOICES_UNIT_KILOGRAM}};
-    kit_reset();
+    supply_keep_kit_reset();
     kit_supplier(first_eik, "First");
     kit_article_set(&bottle);
     kit_article_set(&crate);
-    kit_lines(first_eik, DAY, lines, 2);
+    supply_keep_kit_lines(first_eik, DAY, lines, 2);
     CHECK_EQ_I64(test, latest_cents("B-07"), 1250);
     CHECK_EQ_I64(test, latest_cents("C-24"), 2760);
     CHECK_EQ_U64(test, kit_find(first_eik, "C-24")->prices[0].source, SUPPLY_SOURCE_INVOICE);
-    kit_lines(first_eik, DAY + 1, lines + 2, 3);
+    supply_keep_kit_lines(first_eik, DAY + 1, lines + 2, 3);
     CHECK_EQ_I64(test, latest_cents("C-24"), 2600);
     CHECK_EQ_I64(test, latest_cents("B-07"), 1400);
     CHECK_EQ_U64(test, kit_book()->unmatched, 1);
@@ -172,12 +172,12 @@ static void t_lines_that_say_no_price_are_skipped(ctest_t *test) {
     kit_line lines[3] = {{.code = "B-07", .quantity_milli = -1000, .cents = 1250, .unit = INVOICES_UNIT_PIECE},
                          {.code = "", .quantity_milli = 1000, .cents = 1250, .unit = INVOICES_UNIT_PIECE},
                          {.code = "B-07", .quantity_milli = 1000, .cents = 0, .unit = INVOICES_UNIT_PIECE}};
-    kit_reset();
+    supply_keep_kit_reset();
     kit_supplier(first_eik, "First");
     kit_article_set(&bottle);
-    kit_lines(first_eik, DAY, lines, 3);
-    kit_lines("175000009", DAY, lines, 3);
-    kit_lines(first_eik, 0, lines, 3);
+    supply_keep_kit_lines(first_eik, DAY, lines, 3);
+    supply_keep_kit_lines("175000009", DAY, lines, 3);
+    supply_keep_kit_lines(first_eik, 0, lines, 3);
     CHECK_EQ_U64(test, kit_book()->unmatched, 3);
     CHECK_EQ_U64(test, kit_book()->observed, 0);
     CHECK_EQ_I64(test, latest_cents("B-07"), -1);

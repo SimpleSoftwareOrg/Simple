@@ -463,10 +463,10 @@ static void open_marked(void) {
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     fuzz_bytes bytes = {data, size, 0};
-    kit_reset();
+    evhost_kit_reset();
     memset(&ledger, 0, sizeof ledger);
     faults = (fuzz_faults){false, false, false};
-    config = kit_config(next_byte(&bytes) % 2u == 0 ? &pair_application : &pair_roomy_application);
+    config = evhost_kit_config(next_byte(&bytes) % 2u == 0 ? &pair_application : &pair_roomy_application);
     config.check_states = next_byte(&bytes) % STATES_CHECKED_ONE_IN == 0;
     config.group_steps = (uint16_t)(1u + next_byte(&bytes) % GROUP_STEPS_MOST);
     choose_waits(next_byte(&bytes) % WAIT_CHOICES);
