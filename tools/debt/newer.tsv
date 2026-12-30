@@ -3706,12 +3706,6 @@
 1	2	magic-literal	//lib/fmt/buildask:buildask	lib/fmt/buildask/src/buildask_question.c		{}
 1	2	magic-literal	//lib/fmt/cardform:cardform	lib/fmt/cardform/src/cardform_scan.c		{}
 5	59	magic-literal	//lib/fmt/cardform:cardform	lib/fmt/cardform/src/cardform_value.c		{}
-39	4294901760	magic-literal	//lib/fmt/cff:cff	lib/fmt/cff/src/cff_dict.c		{}
-46	4294901760	magic-literal	//lib/fmt/cff:cff	lib/fmt/cff/src/cff_exec.c		{}
-8	2147483648	magic-literal	//lib/fmt/cff:cff	lib/fmt/cff/src/cff_num.c		{}
-9	3	magic-literal	//lib/fmt/cff:cff	lib/fmt/cff/src/cff_open.c		{}
-54	37	magic-literal	//lib/fmt/cff:cff	lib/fmt/cff/src/cff_ops_flex.c		{}
-47	22	magic-literal	//lib/fmt/cff:cff	lib/fmt/cff/src/cff_ops_path.c		{}
 3	4	magic-literal	//lib/fmt/checkreport:checkreport	lib/fmt/checkreport/src/checkreport_take.c		{}
 2	15	magic-literal	//lib/fmt/checkreport:checkreport	lib/fmt/checkreport/src/checkreport_write.c		{}
 4	4	magic-literal	//lib/fmt/designform:designform	lib/fmt/designform/src/designform_read.c		{}

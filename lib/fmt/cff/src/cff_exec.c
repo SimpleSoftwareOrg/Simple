@@ -3,6 +3,8 @@
 
 #include <string.h>
 
+enum { CFF_CHARSTRING_FIXED = 255 };
+
 static cff_rc_t cff_push_num(cff_exec_t *exec, int32_t value) {
     if (exec->stack_len >= CFF_STACK_MAX) {
         return CFF_STACK_OVERFLOW;
@@ -13,21 +15,21 @@ static cff_rc_t cff_push_num(cff_exec_t *exec, int32_t value) {
 }
 
 static cff_rc_t cff_read_cs_short(cff_exec_t *exec) {
-    if (exec->current.end - exec->current.cursor < 2u) {
+    if (exec->current.end - exec->current.cursor < CFF_NUM_SHORT_SIZE) {
         return CFF_TRUNCATED;
     }
     uint32_t raw = (uint32_t)core_load_be16(exec->face->table + exec->current.cursor);
-    exec->current.cursor += 2u;
-    uint32_t extended = (raw >= 0x8000u) ? (raw | 0xFFFF0000u) : raw;
+    exec->current.cursor += CFF_NUM_SHORT_SIZE;
+    uint32_t extended = (raw > INT16_MAX) ? (raw | ~(uint32_t)UINT16_MAX) : raw;
     return cff_push_num(exec, cff_i16_to_fixed(cff_u32_to_i32(extended)));
 }
 
 static cff_rc_t cff_read_cs_fixed(cff_exec_t *exec) {
-    if (exec->current.end - exec->current.cursor < 4u) {
+    if (exec->current.end - exec->current.cursor < CFF_NUM_LONG_SIZE) {
         return CFF_TRUNCATED;
     }
     uint32_t raw = core_load_be32(exec->face->table + exec->current.cursor);
-    exec->current.cursor += 4u;
+    exec->current.cursor += CFF_NUM_LONG_SIZE;
     return cff_push_num(exec, cff_u32_to_i32(raw));
 }
 
@@ -38,23 +40,23 @@ static cff_rc_t cff_read_cs_two_byte(cff_exec_t *exec, uint8_t lead) {
     int32_t extra = (int32_t)exec->face->table[exec->current.cursor];
     exec->current.cursor += 1u;
     int32_t whole = 0;
-    if (lead <= 250u) {
-        whole = ((int32_t)lead - 247) * 256 + extra + 108;
+    if (lead <= CFF_NUM_PLUS_LAST) {
+        whole = ((int32_t)lead - CFF_NUM_PLUS_FIRST) * CFF_NUM_PAIR_STEP + extra + CFF_NUM_PAIR_LEAST;
     } else {
-        whole = -((int32_t)lead - 251) * 256 - extra - 108;
+        whole = -((int32_t)lead - CFF_NUM_MINUS_FIRST) * CFF_NUM_PAIR_STEP - extra - CFF_NUM_PAIR_LEAST;
     }
     return cff_push_num(exec, cff_i16_to_fixed(whole));
 }
 
 static cff_rc_t cff_read_cs_num(cff_exec_t *exec, uint8_t lead) {
-    if (lead == 28u) {
+    if (lead == CFF_NUM_SHORT) {
         return cff_read_cs_short(exec);
     }
-    if (lead == 255u) {
+    if (lead == CFF_CHARSTRING_FIXED) {
         return cff_read_cs_fixed(exec);
     }
-    if (lead <= 246u) {
-        return cff_push_num(exec, cff_i16_to_fixed((int32_t)lead - 139));
+    if (lead <= CFF_NUM_BYTE_LAST) {
+        return cff_push_num(exec, cff_i16_to_fixed((int32_t)lead - CFF_NUM_BYTE_ZERO));
     }
     return cff_read_cs_two_byte(exec, lead);
 }
@@ -116,7 +118,7 @@ static cff_rc_t cff_op_call(cff_exec_t *exec, uint8_t is_global) {
         return CFF_BAD_SUBR;
     }
     const cff_index_t *table = (is_global != 0u) ? &exec->face->global_subrs : &exec->face->local_subrs;
-    int64_t slot_val = (int64_t)(raw / 65536) + (int64_t)cff_subr_bias(table->count);
+    int64_t slot_val = (int64_t)(raw / CFF_FIXED_ONE) + (int64_t)cff_subr_bias(table->count);
     uint16_t slot = 0u;
     if (slot_val < 0 || (uint64_t)slot_val >= (uint64_t)table->count) {
         return CFF_BAD_SUBR;
@@ -138,31 +140,31 @@ static cff_rc_t cff_op_return(cff_exec_t *exec) {
 
 static cff_rc_t cff_dispatch_curves(cff_exec_t *exec, uint8_t opcode) {
     switch (opcode) {
-        case 8u:
+        case CFF_OP_RRCURVETO:
             return cff_op_rrcurveto(exec);
-        case 24u:
+        case CFF_OP_RCURVELINE:
             return cff_op_rcurveline(exec);
-        case 25u:
+        case CFF_OP_RLINECURVE:
             return cff_op_rlinecurve(exec);
-        case 26u:
-        case 27u:
-            return cff_op_axis_curveto(exec, opcode == 26u);
-        case 30u:
-        case 31u:
-            return cff_op_alt_curveto(exec, opcode == 30u);
+        case CFF_OP_VVCURVETO:
+        case CFF_OP_HHCURVETO:
+            return cff_op_axis_curveto(exec, opcode == CFF_OP_VVCURVETO);
+        case CFF_OP_VHCURVETO:
+        case CFF_OP_HVCURVETO:
+            return cff_op_alt_curveto(exec, opcode == CFF_OP_VHCURVETO);
         default:
             return CFF_BAD_OPERATOR;
     }
 }
 
 static cff_rc_t cff_dispatch_more(cff_exec_t *exec, uint8_t opcode) {
-    if (opcode == 10u || opcode == 29u) {
-        return cff_op_call(exec, (opcode == 29u) ? 1u : 0u);
+    if (opcode == CFF_OP_CALLSUBR || opcode == CFF_OP_CALLGSUBR) {
+        return cff_op_call(exec, (opcode == CFF_OP_CALLGSUBR) ? 1u : 0u);
     }
-    if (opcode == 11u) {
+    if (opcode == CFF_OP_RETURN) {
         return cff_op_return(exec);
     }
-    if (opcode == 14u) {
+    if (opcode == CFF_OP_ENDCHAR) {
         return cff_op_endchar(exec);
     }
     return cff_dispatch_curves(exec, opcode);
@@ -170,13 +172,13 @@ static cff_rc_t cff_dispatch_more(cff_exec_t *exec, uint8_t opcode) {
 
 static cff_rc_t cff_dispatch_stem_or_move(cff_exec_t *exec, uint8_t opcode, bool *handled) {
     *handled = true;
-    if (opcode == 1u || opcode == 3u || opcode == 18u || opcode == 23u) {
+    if (opcode == CFF_OP_HSTEM || opcode == CFF_OP_VSTEM || opcode == CFF_OP_HSTEMHM || opcode == CFF_OP_VSTEMHM) {
         return cff_op_stem(exec);
     }
-    if (opcode == 19u || opcode == 20u) {
+    if (opcode == CFF_OP_HINTMASK || opcode == CFF_OP_CNTRMASK) {
         return cff_op_hintmask(exec);
     }
-    if (opcode == 4u || opcode == 21u || opcode == 22u) {
+    if (opcode == CFF_OP_VMOVETO || opcode == CFF_OP_RMOVETO || opcode == CFF_OP_HMOVETO) {
         return cff_op_moveto(exec, opcode);
     }
     *handled = false;
@@ -189,7 +191,7 @@ static cff_rc_t cff_dispatch_core(cff_exec_t *exec, uint8_t opcode) {
     if (handled) {
         return status;
     }
-    if (opcode == 5u || opcode == 6u || opcode == 7u) {
+    if (opcode == CFF_OP_RLINETO || opcode == CFF_OP_HLINETO || opcode == CFF_OP_VLINETO) {
         return cff_op_lineto(exec, opcode);
     }
     return cff_dispatch_more(exec, opcode);
@@ -200,7 +202,7 @@ static cff_rc_t cff_exec_op(cff_exec_t *exec, uint8_t opcode) {
         return CFF_TOO_MANY_OPS;
     }
     exec->op_count += 1u;
-    if (opcode == 12u) {
+    if (opcode == CFF_OP_ESCAPE) {
         if (exec->current.end - exec->current.cursor < 1u) {
             return CFF_TRUNCATED;
         }
@@ -219,7 +221,7 @@ static cff_rc_t cff_exec_loop(cff_exec_t *exec) {
         uint8_t lead = exec->face->table[exec->current.cursor];
         exec->current.cursor += 1u;
         cff_rc_t status = CFF_OK;
-        if (lead == 28u || lead >= 32u) {
+        if (lead == CFF_NUM_SHORT || lead >= CFF_NUM_BYTE_FIRST) {
             status = cff_read_cs_num(exec, lead);
         } else {
             status = cff_exec_op(exec, lead);

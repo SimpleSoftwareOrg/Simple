@@ -8,7 +8,12 @@ enum {
     CFF_MAJOR_SUPPORTED = 1,
     CFF_MINOR_SUPPORTED = 0,
     CFF_OFF_SIZE_MIN = 1,
-    CFF_OFF_SIZE_MAX = 4
+    CFF_OFF_SIZE_MAX = 4,
+    CFF_HEADER_SIZE_AT = 2,
+    CFF_HEADER_OFF_SIZE_AT = 3,
+    CFF_INDEX_COUNT_SIZE = 2,
+    CFF_INDEX_OFF_SIZE_AT = CFF_INDEX_COUNT_SIZE,
+    CFF_INDEX_OFFSETS_AT = CFF_INDEX_OFF_SIZE_AT + 1
 };
 
 static cff_rc_t cff_index_check_one(uint32_t slot, uint32_t value, uint32_t prev, size_t avail) {
@@ -42,15 +47,15 @@ static cff_rc_t cff_index_check_offsets(const uint8_t *table, size_t length, cff
 }
 
 static cff_rc_t cff_index_finish_header(const uint8_t *table, size_t length, size_t start, cff_index_t *out) {
-    if (length - start < 3u) {
+    if (length - start < CFF_INDEX_OFFSETS_AT) {
         return CFF_TRUNCATED;
     }
     uint16_t count = core_load_be16(table + start);
-    uint8_t off_size = table[start + 2u];
+    uint8_t off_size = table[start + CFF_INDEX_OFF_SIZE_AT];
     if (off_size < CFF_OFF_SIZE_MIN || off_size > CFF_OFF_SIZE_MAX) {
         return CFF_BAD_OFF_SIZE;
     }
-    size_t offsets_pos = start + 3u;
+    size_t offsets_pos = start + CFF_INDEX_OFFSETS_AT;
     size_t offset_bytes = (size_t)((uint32_t)count + 1u) * (size_t)off_size;
     if (length - offsets_pos < offset_bytes) {
         return CFF_TRUNCATED;
@@ -64,12 +69,12 @@ static cff_rc_t cff_index_finish_header(const uint8_t *table, size_t length, siz
 
 cff_rc_t cff_index_parse(const uint8_t *table, size_t length, size_t start, cff_index_t *out) {
     memset(out, 0, sizeof *out);
-    if (start > length || length - start < 2u) {
+    if (start > length || length - start < CFF_INDEX_COUNT_SIZE) {
         return CFF_TRUNCATED;
     }
     uint16_t count = core_load_be16(table + start);
     if (count == 0u) {
-        out->data_end = start + 2u;
+        out->data_end = start + CFF_INDEX_COUNT_SIZE;
         return CFF_OK;
     }
     return cff_index_finish_header(table, length, start, out);
@@ -113,16 +118,16 @@ static cff_rc_t cff_parse_header(const uint8_t *table, size_t length, size_t *af
     if (table[0] != CFF_MAJOR_SUPPORTED || table[1] != CFF_MINOR_SUPPORTED) {
         return CFF_BAD_VERSION;
     }
-    if (table[2] < CFF_HEADER_MIN) {
+    if (table[CFF_HEADER_SIZE_AT] < CFF_HEADER_MIN) {
         return CFF_BAD_HEADER;
     }
-    if ((size_t)table[2] > length) {
+    if ((size_t)table[CFF_HEADER_SIZE_AT] > length) {
         return CFF_TRUNCATED;
     }
-    if (table[3] < CFF_OFF_SIZE_MIN || table[3] > CFF_OFF_SIZE_MAX) {
+    if (table[CFF_HEADER_OFF_SIZE_AT] < CFF_OFF_SIZE_MIN || table[CFF_HEADER_OFF_SIZE_AT] > CFF_OFF_SIZE_MAX) {
         return CFF_BAD_OFF_SIZE;
     }
-    *after_header = (size_t)table[2];
+    *after_header = (size_t)table[CFF_HEADER_SIZE_AT];
     return CFF_OK;
 }
 
