@@ -109,7 +109,7 @@ static void t_the_sums_are_known_once_every_day_was_read(ctest_t *test) {
     CHECK(test, known());
     CHECK(test, written(1) && known());
     CHECK(test, again() && !known());
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static bool readable_again(void) {
@@ -125,7 +125,7 @@ static void t_a_day_that_cannot_be_read_at_the_start_leaves_the_sums_not_known(c
     catch_up();
     CHECK(test, known());
     CHECK_EQ_U64(test, counted(TODAY), 2);
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static void t_sums_that_were_known_are_not_while_a_day_cannot_be_read(ctest_t *test) {
@@ -138,7 +138,7 @@ static void t_sums_that_were_known_are_not_while_a_day_cannot_be_read(ctest_t *t
     catch_up();
     CHECK(test, known());
     CHECK_EQ_U64(test, counted(TODAY), 2);
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static bool appended(size_t len) {
