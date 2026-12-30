@@ -3,7 +3,6 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "lib/base/core/narrow.h"
 #include "lib/drv/rootpages/rootpages.h"
 #include "lib/drv/rootpages/src/rootpages_internal.h"
 
@@ -213,15 +212,14 @@ static bool root_pages_seatable(const root_driver_spec *drivers, uint8_t count) 
 }
 
 static void root_pages_table(root_pages *pages, const root_driver_spec *drivers, uint8_t count) {
-    uint8_t socket_slot = 0;
-    if (count == 0 || count >= DRVLOOP_DRIVERS || !core_narrow_u8(count - 1u, &socket_slot)) return;
+    const uint8_t socket_slot = (count - 1u) & UINT8_MAX;
     for (uint8_t index = 0; index < count; index++) {
         pages->table[index] = drivers[index];
         if (drivers[index].slot == socket_slot) pages->table[index].slot = count;
     }
     pages->table[count] = (root_driver_spec){
         .driver_id = ROOT_DRIVER_PAGES, .slot = socket_slot, .port = root_pages_port, .wire = root_pages_wire_nothing};
-    pages->table_count = core_at_most_u8(count + 1u, DRVLOOP_DRIVERS);
+    pages->table_count = (count + 1u) & UINT8_MAX;
 }
 
 void root_pages_seat(const root_crew *crew, const root_driver_spec *drivers, uint8_t count) {
