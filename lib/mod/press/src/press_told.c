@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/narrow.h"
 #include "lib/mod/press/src/press_glue.h"
 #include "lib/view/rows/rows.h"
 
@@ -19,7 +20,7 @@ static void press_keep_told(press_row *row, const char *text, uint32_t bytes) {
     uint32_t kept = press_whole_bytes(text, whole);
     memset(row->told, 0, sizeof row->told);
     memcpy(row->told, text, kept);
-    row->told_bytes = kept & UINT16_MAX;
+    row->told_bytes = core_at_most_u16(kept, PRESS_TOLD_BYTES);
     row->told_cut = kept < whole ? 1u : 0u;
 }
 
@@ -33,8 +34,9 @@ void press_book_on_reply(press_book *state, const ev_head *head, const call_repl
     if (slot >= state->book_cap || state->rows[slot].outcome != 0u) return;
     row = &state->rows[slot];
     if (!core_buf_init(&text, state->told_room, sizeof state->told_room)) return;
-    if (rows_render(tail.bytes, tail.len, &text) == ROWS_RENDERED) {
-        press_keep_told(row, state->told_room, core_buf_len(&text) & UINT32_MAX);
+    uint32_t rendered = 0;
+    if (rows_render(tail.bytes, tail.len, &text) == ROWS_RENDERED && core_narrow_u32(core_buf_len(&text), &rendered)) {
+        press_keep_told(row, state->told_room, rendered);
     } else {
         row->told_cut = 1u;
     }

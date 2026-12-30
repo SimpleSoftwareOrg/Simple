@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "lib/mod/landing/order/src/order_part.h"
 
@@ -29,7 +30,7 @@ static bool read_answer(const order_step *step, const landing_answer_came *event
 }
 
 static void tell(const order_step *step, const landing_told *event, const order_reds *reds) {
-    ev_bytes tail = {.bytes = (const unsigned char *)reds->rows, .len = (event->named * sizeof reds->rows[0]) & UINT32_MAX};
+    ev_bytes tail = {.bytes = (const unsigned char *)reds->rows, .len = core_at_most_u32(event->named * sizeof reds->rows[0], sizeof reds->rows)};
     order_put_tail(step->out, order_emit_told(step->out, event, tail.len), tail);
     order_book_on_told(step->after, step->head, event);
 }
@@ -47,10 +48,7 @@ void order_tell_silence(const order_step *step, const order_line *line) {
 static void tell_fault(const order_step *step, const order_line *line, const landing_answer_came *event) {
     static const order_reds nothing;
     landing_told told = begin_told(line, LANDING_VERDICT_MACHINE_FAULT);
-    if (event->answer_bytes == 0 || event->what == LANDING_CAME_WITHDRAWN) {
-        order_tell_silence(step, line);
-        return;
-    }
+    if (event->answer_bytes == 0 || event->what == LANDING_CAME_WITHDRAWN) { order_tell_silence(step, line); return; }
     memcpy(told.answer, event->answer, sizeof told.answer);
     told.answer_bytes = event->answer_bytes;
     tell(step, &told, &nothing);
@@ -61,7 +59,8 @@ static void fill_told(const order_step *step, const landing_answer_came *event, 
     told->required = capped(answer->required);
     told->seen = capped(answer->covered);
     told->took_ms = capped(answer->ended_ms);
-    told->level = answer->level & UINT8_MAX;
+    uint8_t level = told->level;
+    if (core_narrow_u8(answer->level, &level)) told->level = level;
     told->answer_bytes = event->answer_bytes;
     memcpy(told->answer, event->answer, sizeof told->answer);
     if (event->log_bytes != 0) memcpy(told->log, event->log, sizeof told->log);
@@ -80,7 +79,9 @@ static uint64_t key_of(core_str_t name) {
 }
 
 static uint32_t name_check(const order_step *step, uint32_t project, core_str_t name) {
-    landing_check_named event = {.key = key_of(name), .project = project, .name_bytes = name.len & UINT16_MAX};
+    uint16_t name_bytes = 0;
+    if (!core_narrow_u16(name.len, &name_bytes)) return 0;
+    landing_check_named event = {.key = key_of(name), .project = project, .name_bytes = name_bytes};
     ev_bytes tail = {.bytes = (const unsigned char *)name.ptr, .len = event.name_bytes};
     event.check = order_check_of(step->after, event.key, project);
     if (event.check != 0) return event.check;
@@ -114,8 +115,7 @@ static uint8_t word_of(landproof_result result) {
         [LANDPROOF_MISSING] = LANDING_VERDICT_MACHINE_FAULT, [LANDPROOF_GREEN] = LANDING_VERDICT_GREEN,
         [LANDPROOF_RED_ALL_CLEARED] = LANDING_VERDICT_MACHINE_FAULT, [LANDPROOF_RED] = LANDING_VERDICT_RED,
         [LANDPROOF_OTHER_QUESTION] = LANDING_VERDICT_OTHER_QUESTION, [LANDPROOF_NOT_PROVEN] = LANDING_VERDICT_NOT_PROVEN,
-        [LANDPROOF_MACHINE_FAULT] = LANDING_VERDICT_MACHINE_FAULT, [LANDPROOF_LOWER_LEVEL] = LANDING_VERDICT_LOWER_LEVEL,
-    };
+        [LANDPROOF_MACHINE_FAULT] = LANDING_VERDICT_MACHINE_FAULT, [LANDPROOF_LOWER_LEVEL] = LANDING_VERDICT_LOWER_LEVEL};
     return words[result];
 }
 
@@ -131,7 +131,10 @@ static judged judge(const order_step *step, const order_line *line) {
     memset(&scratch->proof, 0, sizeof scratch->proof);
     landproof_judge(&scratch->proof, &ask, &scratch->struck, &view);
     judged said = {.verdict = word_of(view.result)};
-    if (said.verdict == LANDING_VERDICT_NOT_PROVEN) said.reason = view.reason == 0 ? BUILDASK_NOT_CLAIMED : view.reason & UINT8_MAX;
+    uint8_t reason = BUILDASK_NOT_CLAIMED;
+    if (said.verdict == LANDING_VERDICT_NOT_PROVEN) {
+        said.reason = view.reason != 0 && core_narrow_u8(view.reason, &reason) ? reason : BUILDASK_NOT_CLAIMED;
+    }
     return said;
 }
 
@@ -149,8 +152,7 @@ static judged judge_more(const order_step *step, judged said) {
     uint64_t required = step->scratch->question.required_checks_ahead;
     if (said.verdict != LANDING_VERDICT_GREEN) return said;
     if (checks_that_ran(answer) < required) return (judged){LANDING_VERDICT_NOT_PROVEN, BUILDASK_CHECK_MISSING};
-    if (answer->not_covered.len != 0) return (judged){LANDING_VERDICT_NOT_PROVEN, BUILDASK_NOT_COVERED};
-    return said;
+    return answer->not_covered.len != 0 ? (judged){LANDING_VERDICT_NOT_PROVEN, BUILDASK_NOT_COVERED} : said;
 }
 
 static void send_back(const order_step *step, const order_line *line) {
@@ -214,7 +216,7 @@ static void take_build(const order_step *step, const order_line *line, const lan
     fill_told(step, event, &told);
     told.reason = said.reason;
     told.reds = reds->count;
-    told.named = reds->named & UINT8_MAX;
+    told.named = core_at_most_u8(reds->named, ORDER_REDS_MOST);
     for (uint32_t index = 0; index < reds->named; index++) reds->rows[index].machine = told.machine;
     tell(step, &told, reds);
     if (said.verdict == LANDING_VERDICT_RED) send_back(step, line);

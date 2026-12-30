@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/mod/landing/order/src/order_part.h"
 
 order_seen order_look(const ev_view *view, int64_t time_us) {
@@ -91,8 +92,9 @@ static void fill_proof(landing_left *event, const order_line *line) {
 void order_leave(const order_step *step, const order_change *row, landing_left *event, core_str_t name) {
     const order_line *line = order_line_of(step->after, row->project);
     const intake_change *change = intake_find(step->seen.intake, row->change);
-    ev_bytes tail = {.bytes = (const unsigned char *)name.ptr, .len = name.len & UINT32_MAX};
-    if (line == NULL) return;
+    uint16_t name_bytes = 0;
+    if (line == NULL || !core_narrow_u16(name.len, &name_bytes)) return;
+    ev_bytes tail = {.bytes = (const unsigned char *)name.ptr, .len = name_bytes};
     if (change != NULL) event->item = change->offer.item;
     event->change = row->change;
     event->version = row->version;
@@ -100,7 +102,7 @@ void order_leave(const order_step *step, const order_change *row, landing_left *
     event->project = line->project;
     event->landing = line->landing;
     event->id_bytes = line->id_bytes;
-    event->name_bytes = name.len & UINT16_MAX;
+    event->name_bytes = name_bytes;
     memcpy(event->tree, row->tree, sizeof event->tree);
     fill_proof(event, line);
     order_put_tail(step->out, order_emit_left(step->out, event, tail.len), tail);

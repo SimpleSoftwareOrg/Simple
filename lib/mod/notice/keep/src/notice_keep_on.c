@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/mod/notice/keep/src/keep_glue.h"
 #include "lib/mod/notice/keep/src/notice_keep_inner.h"
 
@@ -10,7 +11,7 @@ static bool job_open(notice_keep_job *job, const ev_view *view, const ev_head *h
     job->table = keep_read_table(view);
     job->book = ev_scratch(out, &bytes);
     job->head = *head;
-    job->system = ev_view_system(view) & UINT8_MAX;
+    if (!core_narrow_u8(ev_view_system(view), &job->system)) return false;
     if (book == NULL || job->table == NULL || job->book == NULL || bytes < sizeof *book) return false;
     *job->book = *book;
     job->now_s = notice_keep_now(book, head);

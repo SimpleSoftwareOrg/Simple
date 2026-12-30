@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/base/core/hex.h"
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "lib/mod/landing/order/src/order_part.h"
 
@@ -74,7 +75,9 @@ static landing_asked begin_asked(const order_step *step, const order_line *line)
 }
 
 static void ask(const order_step *step, const landing_asked *event, core_str_t text) {
-    ev_bytes tail = {.bytes = (const unsigned char *)text.ptr, .len = text.len & UINT32_MAX};
+    uint32_t len = 0;
+    if (!core_narrow_u32(text.len, &len)) return;
+    ev_bytes tail = {.bytes = (const unsigned char *)text.ptr, .len = len};
     order_put_tail(step->out, order_emit_asked(step->out, event, tail.len), tail);
     order_book_on_asked(step->after, step->head, event, tail);
 }
@@ -137,13 +140,13 @@ bool order_make_build(const order_step *step, const order_line *line, core_str_t
 }
 
 void order_ask_build(const order_step *step, const order_line *line, core_str_t text) {
-    if (!order_make_build(step, line, text)) {
+    landing_asked event = begin_asked(step, line);
+    if (!order_make_build(step, line, text) || !core_narrow_u16(text.len, &event.question_bytes) ||
+        event.question_bytes > LANDING_QUESTION_BYTES_MOST) {
         order_shut(step, line->project, LANDING_REASON_NO_SETTINGS);
         return;
     }
-    landing_asked event = begin_asked(step, line);
     event.form = LANDING_FORM_GREEN;
-    event.question_bytes = text.len & UINT16_MAX;
     memcpy(event.key, step->scratch->build.question.key.bytes, sizeof event.key);
     memcpy(event.question, step->scratch->question.digest.bytes, sizeof event.question);
     ask(step, &event, text);
