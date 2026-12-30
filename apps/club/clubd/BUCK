@@ -175,7 +175,7 @@ c_library(
 c_binary(
     name = "clubd",
     srcs = ["main.c"],
-    deps = [":words", "gate//rt:require"],
+    deps = [":words"],
 )
 
 c_library(

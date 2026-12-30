@@ -12,7 +12,6 @@ c_library(
         "//lib/view/words:words",
         "//lib/view/argday:argday",
         "//lib/view/argtext:argtext",
-        "gate//rt:conv",
     ],
     exported_deps = [
         "//lib/mod/call/catalog:catalog",

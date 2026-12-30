@@ -3,7 +3,6 @@
 #include <string.h>
 
 #include "lib/base/core/narrow.h"
-#include "rt/conv.h"
 #include "systems/venue/staff/ask_shifts/src/ask_shifts_glue.h"
 
 static const char *const ask_shifts_line_keys[] = {"position", "count", "start_offset_min", "end_offset_min"};
@@ -109,8 +108,8 @@ static bool ask_shifts_line(const ask_shifts_run *run, size_t index, const json_
     if (!ask_shifts_line_number(&read, &ask_shifts_start_number, &start)) return false;
     if (!ask_shifts_line_number(&read, &ask_shifts_end_number, &end)) return false;
     line->count = count > 0 ? core_at_most_u8((uint64_t)count, ASK_SHIFTS_COUNT_MAX) : 0u;
-    if (conv_i64_to_i16(start, &line->start_offset) != CONV_OK) return false;
-    return conv_i64_to_i16(end, &line->end_offset) == CONV_OK;
+    if (!core_narrow_i16(start, &line->start_offset)) return false;
+    return core_narrow_i16(end, &line->end_offset);
 }
 
 void ask_shifts_lines(const ask_shifts_run *run, staff_request_line *lines, uint16_t *count) {

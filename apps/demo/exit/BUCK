@@ -340,6 +340,5 @@ c_binary(
         "//apps/demo/app:app",
         "//lib/base/core:core",
         "//lib/sim/testfit:testfit",
-        "gate//rt:require",
     ],
 )

@@ -6,7 +6,6 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/view/argday/argday.h"
 #include "lib/view/argtext/argtext.h"
-#include "rt/conv.h"
 #include "systems/venue/staff/ask_shifts/src/ask_shifts_glue.h"
 
 enum { ASK_SHIFTS_NOON_MINUTE = 720, ASK_SHIFTS_MINUTE_S = 60 };
@@ -43,7 +42,7 @@ bool ask_shifts_minutes_between(int64_t later, int64_t earlier, int16_t *minutes
     if (earlier > 0 && later < INT64_MIN + earlier) return false;
     difference = (later - earlier) / ASK_SHIFTS_MINUTE_S;
     if (difference < -SHIFTS_OFFSET_MAX_MIN || difference > SHIFTS_OFFSET_MAX_MIN) return false;
-    return conv_i64_to_i16(difference, minutes) == CONV_OK;
+    return core_narrow_i16(difference, minutes);
 }
 
 static int64_t ask_shifts_on_night(const shifts_event *event, uint16_t minute) {
