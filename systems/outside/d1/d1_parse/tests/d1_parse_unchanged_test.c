@@ -49,9 +49,9 @@ static bool pull(int64_t seconds) {
 }
 
 static bool put_are(content_puts expected) {
-    return bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_CONTENT) == expected.texts &&
-           bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_TICKETS) == expected.tickets &&
-           bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_IMAGES) == expected.images;
+    return d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_CONTENT) == expected.texts &&
+           d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_TICKETS) == expected.tickets &&
+           d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_IMAGES) == expected.images;
 }
 
 static bool pull_puts(int64_t seconds, content_puts expected) { return pull(seconds) && put_are(expected); }
@@ -80,7 +80,7 @@ static void t_a_pull_without_changes_adds_no_row_and_stays_on_record(ctest_t *te
     CHECK(test, settled());
     first = last;
     CHECK(test, pull_puts(PULL_EVERY_S, (content_puts){0, 0, 0}));
-    CHECK_EQ_U64(test, bench_count(D1_OUTCALL_RESULT), 1);
+    CHECK_EQ_U64(test, d1_parse_bench_count(D1_OUTCALL_RESULT), 1);
     CHECK(test, last.go_seq > first.go_seq);
     CHECK_EQ_U64(test, last.commands, first.commands);
     CHECK_EQ_MEM(test, last.done_arg, sizeof last.done_arg, first.done_arg, sizeof first.done_arg);
