@@ -27,6 +27,7 @@ static void fill_missing(rows *builder, const void *subject) {
     uint32_t count = total->unrecipied_count < TRADE_DRAIN_MISSING_MAX ? total->unrecipied_count : TRADE_DRAIN_MISSING_MAX;
     recipes_ask_nights_head(builder, unsold->nights, "Sold without a recipe");
     if (unsold->nights->found == 0u) return;
+    recipes_ask_nights_full(builder, unsold->nights);
     for (uint32_t index = 0; index < count; index++) {
         if (rows_shown(builder) > RECIPES_ASK_PAGE_BYTES) {
             recipes_ask_line(builder, "More products not shown: ");

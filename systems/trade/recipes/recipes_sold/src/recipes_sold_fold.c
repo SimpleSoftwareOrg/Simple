@@ -28,6 +28,10 @@ const recipes_sold_night *recipes_sold_night_of(const recipes_sold_book *book, i
     return &book->nights[slot];
 }
 
+bool recipes_sold_full(const recipes_sold_night *night) {
+    return night != NULL && night->count >= RECIPES_SOLD_PRODUCTS;
+}
+
 static bool lines_hold(const mix_night_sold *event, ev_bytes tail) {
     if (event->count > RECIPES_SOLD_PRODUCTS) return false;
     return tail.len == (uint32_t)event->count * RECORD_BYTES;
