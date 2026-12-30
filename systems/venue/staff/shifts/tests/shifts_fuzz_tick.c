@@ -105,7 +105,8 @@ static size_t collect(const shifts_roster *before, const venue_calendar_span *sp
         if (!qualifies(before, &calendar->events[index], span)) continue;
         memcpy(found.identity, calendar->events[index].core.event_id, STAFF_ID_BYTES);
         found.start_utc = calendar->events[index].core.start_utc;
-        insert_wanted(count++, &found);
+        insert_wanted(count, &found);
+        count++;
     }
     return count;
 }

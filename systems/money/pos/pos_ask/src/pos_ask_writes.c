@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/argtext/argtext.h"
 #include "systems/money/pos/pos_ask/src/pos_ask_glue.h"
 
@@ -37,8 +38,9 @@ typedef struct pos_ask_adding {
 } pos_ask_adding;
 
 static int32_t pos_ask_price_of(const pos_ask_product_fields *fields) {
-    if (fields->eur_given == ARGS_GIVEN) return (int32_t)fields->euro_cents;
-    return (int32_t)fields->cents;
+    uint32_t cents = core_at_most_u32(fields->cents, POS_PRICE_MAX_CENTS);
+    if (fields->eur_given == ARGS_GIVEN) return core_clamp_i32(fields->euro_cents);
+    return core_clamp_i32(cents);
 }
 
 static bool pos_ask_priced(const pos_ask_product_fields *fields) {

@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "lib/rt/evlink/evlink.h"
 #include "lib/rt/evplan/evplan.h"

@@ -36,7 +36,9 @@ int64_t monthcheck_seconds(const ev_head *head) {
 
 static int32_t digits_of(const char *text, uint32_t count) {
     int32_t value = 0;
-    for (uint32_t position = 0; position < count; position++) value = value * DECIMAL + (text[position] - '0');
+    for (uint32_t position = 0; position < count; position++) {
+        value = value * DECIMAL + ((unsigned char)text[position] - '0');
+    }
     return value;
 }
 

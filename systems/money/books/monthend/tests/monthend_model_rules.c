@@ -1,5 +1,6 @@
 #include "systems/money/books/monthend/tests/monthend_model.h"
 
+#include "lib/base/core/parse.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/fmt/jutf8/jutf8.h"
 
@@ -93,19 +94,20 @@ bool model_in_time(int32_t month_day, int64_t seconds) {
 static bool model_digit_holds(const char *digits, const unsigned *first, const unsigned *second, size_t count) {
     unsigned sum = 0, again = 0;
     for (size_t index = 0; index < count; index++) {
-        sum += (unsigned)(digits[index] - '0') * first[index];
-        again += (unsigned)(digits[index] - '0') * second[index];
+        unsigned digit = (unsigned)((unsigned char)digits[index] - '0');
+        sum += digit * first[index];
+        again += digit * second[index];
     }
     sum %= 11u;
     if (sum == 10u) sum = (again % 11u) % 10u;
-    return sum == (unsigned)(digits[count] - '0');
+    return sum == (unsigned)((unsigned char)digits[count] - '0');
 }
 
 static bool model_eik(const char *eik) {
     size_t length = monthend_model_length(eik, 13u);
     if ((length != 9u && length != 13u) || !monthend_model_zero(eik + length, 13u - length)) return false;
     for (size_t index = 0; index < length; index++) {
-        if (eik[index] < '0' || eik[index] > '9') return false;
+        if (!core_ascii_digit((unsigned char)eik[index])) return false;
     }
     if (!model_digit_holds(eik, eik_company[0], eik_company[1], 8u)) return false;
     return length == 9u || model_digit_holds(eik + 8, eik_branch[0], eik_branch[1], 4u);

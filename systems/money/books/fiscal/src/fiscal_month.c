@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/books/fiscal/src/fiscal_glue.h"
 
 typedef struct fiscal_mirrored {
@@ -84,7 +85,7 @@ static void settle_mirrored(const fiscal_expected *expected, const fiscal_mirror
 static void take_devices(const fiscal_book *book, int32_t month_day, fiscal_register_month *result,
                          fiscal_mirrored *mirrored) {
     for (uint32_t position = 0; position < fiscal_devices_used(book); position++) {
-        fiscal_key key = {.month_day = month_day, .currency = FISCAL_EURO, .device = (uint8_t)(position + 1u)};
+        fiscal_key key = {.month_day = month_day, .currency = FISCAL_EURO, .device = core_at_most_u8(position + 1u, UINT8_MAX)};
         if (book->devices[position].register_kind != result->register_kind) continue;
         if (!fiscal_active(book, key.device, month_day)) continue;
         if (result->devices < UINT8_MAX) result->devices++;

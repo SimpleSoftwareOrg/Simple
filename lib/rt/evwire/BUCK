@@ -4,6 +4,7 @@ c_library(
     name = "evwire",
     srcs = glob(["src/*.c"]),
     headers = ["evwire.h"] + glob(["src/*.h"]),
+    deps = ["//lib/base/core:core"],
     exported_deps = [
         "//lib/rt/evcat:evcat",
         "//lib/rt/evdecl:evdecl",

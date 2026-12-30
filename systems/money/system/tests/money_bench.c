@@ -87,13 +87,15 @@ static bool has_handler(const money_bench_standin *standin, uint16_t kind) {
 }
 
 static void add_emit(money_bench_standin *standin, const ev_route *route) {
-    standin->emits[standin->emit_count++] = (ev_emit){.kind = route->from_kind, .most = 1, .entry = route->entry};
+    standin->emits[standin->emit_count] = (ev_emit){.kind = route->from_kind, .most = 1, .entry = route->entry};
+    standin->emit_count++;
 }
 
 static void add_handler(money_bench_standin *standin, const ev_route *route) {
     if (has_handler(standin, route->into_kind)) return;
-    standin->handlers[standin->handler_count++] = (ev_handler){
+    standin->handlers[standin->handler_count] = (ev_handler){
         .kind = route->into_kind, .least = route->entry->fixed_bytes, .entry = route->entry, .handle = handle_nothing};
+    standin->handler_count++;
 }
 
 static void place_routes(money_bench *bench) {
@@ -106,9 +108,10 @@ static void place_routes(money_bench *bench) {
 
 static void describe_standin(money_bench *bench, uint16_t index) {
     money_bench_standin *standin = &bench->standins[index];
-    standin->handlers[standin->handler_count++] = (ev_handler){
+    standin->handlers[standin->handler_count] = (ev_handler){
         .kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry, .handle = handle_nothing,
         .emits = standin->emits, .emit_count = standin->emit_count};
+    standin->handler_count++;
     standin->module = (ev_module){.name = standin_rows[index].module, .handlers = standin->handlers,
                                   .handler_count = standin->handler_count};
     standin->instance = (ev_instance){.module = &standin->module};

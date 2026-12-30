@@ -110,13 +110,13 @@ int64_t posix_fs_c_openat(const posix_fs_t *f, const char *nm, posix_fs_open_kin
     return r < 0 || core_narrow_i32(r, fd) ? r : -EBADF;
 }
 
-int64_t posix_fs_c_fsize(const posix_fs_t *f, int fd) {
+int64_t posix_fs_c_fsize(const posix_fs_t *f, int32_t fd) {
     int64_t r;
     do { r = f->sys->fsize(f->sys_ctx, fd); } while (r == -EINTR);
     return r;
 }
 
-int64_t posix_fs_c_fsync(const posix_fs_t *f, int fd) {
+int64_t posix_fs_c_fsync(const posix_fs_t *f, int32_t fd) {
     int64_t r;
     do { r = f->sys->fsync(f->sys_ctx, fd); } while (r == -EINTR);
     return r;
@@ -132,7 +132,7 @@ void posix_fs_c_take_back(const posix_fs_t *f, const char *nm) {
     while (f->sys->unlinkat(f->sys_ctx, f->dir_fd, nm) == -EINTR) {}
 }
 
-void posix_fs_c_close(const posix_fs_t *f, int fd) { (void)f->sys->close(f->sys_ctx, fd); }
+void posix_fs_c_close(const posix_fs_t *f, int32_t fd) { (void)f->sys->close(f->sys_ctx, fd); }
 
 static bool name_ok(core_str_t s) {
     if (s.ptr == NULL || s.len < 1u || s.len > PORTS_KFS_NAME_MAX || s.ptr[0] == '.') {

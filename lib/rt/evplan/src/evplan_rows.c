@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/rt/evplan/src/evplan_internal.h"
 
 const evplan_system *evplan_system_row(const evplan *plan, uint16_t system) {
@@ -39,7 +40,7 @@ uint16_t evplan_kind_at_row(const evplan_system *system, uint32_t row) {
     for (uint16_t scope = 0; scope < EV_SCOPE_COUNT; scope++) {
         uint32_t first = system->first_kind[scope];
         if (row >= first && row - first < system->scope_entries[scope]) {
-            return (uint16_t)(scope * EV_SCOPE_KINDS + (row - first));
+            return core_at_most_u16((uint32_t)scope * EV_SCOPE_KINDS + (row - first), UINT16_MAX);
         }
     }
     return EV_NO_KIND;

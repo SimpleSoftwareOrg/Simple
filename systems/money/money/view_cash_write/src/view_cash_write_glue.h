@@ -73,8 +73,8 @@ void view_cash_write_put_entry_after(rows *builder, const view_cash_write_subjec
 void view_cash_write_each_row(const view_cash_write_subject *subject, int32_t from_night, view_cash_write_visit visit,
                               void *context);
 __attribute__((warn_unused_result)) bool view_cash_write_entry_row(const view_cash_write_subject *subject, uint32_t entry, money_ledger_shared_view *row);
-__attribute__((warn_unused_result)) uint32_t view_cash_write_first_count_after_night(const view_cash_write_subject *subject, int32_t night);
-__attribute__((warn_unused_result)) uint32_t view_cash_write_first_count_after_entry(const view_cash_write_subject *subject, uint32_t entry);
+__attribute__((warn_unused_result)) uint32_t view_cash_write_night_next_count(const view_cash_write_subject *subject, int32_t night);
+__attribute__((warn_unused_result)) uint32_t view_cash_write_entry_next_count(const view_cash_write_subject *subject, uint32_t entry);
 __attribute__((warn_unused_result)) uint32_t view_cash_write_follow_counts(const view_cash_write_subject *subject, uint32_t entry, bool *more);
 
 #endif

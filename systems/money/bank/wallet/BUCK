@@ -116,7 +116,7 @@ c_library(
         "tests/wallet_fuzz_prelude.c",
         "tests/wallet_fuzz_records.c",
     ],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = ["//lib/base/core:core", "//lib/sim/testfit:testfit"],
     headers = ["tests/wallet_model.h", "tests/wallet_fuzz.h"],
     exported_deps = [":bench"],
 )

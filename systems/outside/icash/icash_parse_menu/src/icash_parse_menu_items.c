@@ -132,7 +132,10 @@ static bool group_put_before(menu_order *order, uint32_t group) {
     for (uint32_t index = 0; index < order->put_count; index++) {
         if (order->put_groups[index] == group) return true;
     }
-    if (order->put_count < ICASH_PARSE_MENU_GROUPS_PUT_CAP) order->put_groups[order->put_count++] = group;
+    if (order->put_count < ICASH_PARSE_MENU_GROUPS_PUT_CAP) {
+        order->put_groups[order->put_count] = group;
+        order->put_count++;
+    }
     return false;
 }
 
@@ -150,7 +153,8 @@ static uint32_t new_groups(menu_order *order, const menu_item_row *row, uint32_t
     uint32_t count = 0;
     for (uint32_t index = 0; index < row->ids && index < POS_ITEM_GROUPS; index++) {
         if (group_name_of(row, index)[0] == 0 || group_put_before(order, row->groups[index])) continue;
-        slots[count++] = index;
+        slots[count] = index;
+        count++;
     }
     return count;
 }

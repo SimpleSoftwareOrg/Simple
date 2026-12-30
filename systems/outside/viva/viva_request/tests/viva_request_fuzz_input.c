@@ -16,7 +16,13 @@ static const uint32_t pages[PAGES] = {0, 1, 3, 20, UINT32_MAX};
 static const uint64_t wallets[WALLETS] = {0, 4471002, 1, UINT64_MAX};
 static const uint32_t budgets[BUDGETS] = {0, 1, 10000, 15000, 15001, UINT32_MAX};
 
-uint8_t viva_request_fuzz_byte(fuzz_input *input) { return input->place < input->size ? input->data[input->place++] : 0; }
+uint8_t viva_request_fuzz_byte(fuzz_input *input) {
+    uint8_t byte;
+    if (input->place >= input->size) return 0;
+    byte = input->data[input->place];
+    input->place++;
+    return byte;
+}
 
 uint16_t viva_request_fuzz_u16(fuzz_input *input) {
     uint16_t low = viva_request_fuzz_byte(input);

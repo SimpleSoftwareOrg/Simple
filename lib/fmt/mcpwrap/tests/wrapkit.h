@@ -49,7 +49,7 @@ __attribute__((warn_unused_result)) wrapkit_verdict wrapkit_compare(const mcp_in
 __attribute__((warn_unused_result)) wrapkit_answer wrapkit_one_pass(void);
 __attribute__((warn_unused_result)) wrapkit_answer wrapkit_two_pass(void);
 __attribute__((warn_unused_result)) mcpwrap_rc wrapkit_routed(void);
-__attribute__((warn_unused_result)) unsigned wrapkit_admissions(void);
+__attribute__((warn_unused_result)) uint32_t wrapkit_admissions(void);
 __attribute__((warn_unused_result)) bool wrapkit_body_is(wrapkit_answer answer, const char *want);
 __attribute__((warn_unused_result)) core_str_t wrapkit_bad_id_answer(void);
 __attribute__((warn_unused_result)) size_t wrapkit_id_text_length(core_str_t body);

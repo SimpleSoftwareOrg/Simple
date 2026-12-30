@@ -62,10 +62,11 @@ static void put_line(model_csv *csv, uint32_t line_id, const books_bankbook_line
 }
 
 void model_bank(model_csv *csv) {
-    const books_bankbook_line_set *line;
     model_csv_head(csv, "account;booked;value;amount;balance_after;name;party_account;reference;bank_ref;kind;rows;match;"
                         "explained_by");
-    for (uint32_t line_id = 1; (line = bankbook_line_of(csv->state->book, line_id)) != NULL; line_id++) {
+    for (uint32_t line_id = 1;; line_id++) {
+        const books_bankbook_line_set *line = bankbook_line_of(csv->state->book, line_id);
+        if (line == NULL) break;
         if (line->void_reason != 0u || eutime_month_first(line->booked_day) != csv->month) continue;
         count_line(csv, line_id);
         put_line(csv, line_id, line);

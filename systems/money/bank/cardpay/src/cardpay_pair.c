@@ -26,7 +26,9 @@ static void list_fiscal(const money_sales_shared_sales *sales, cardpay_match *ma
     given = money_sales_shared_night_receipts(sales, match->night, match->fiscal, CARDPAY_NIGHT_RECEIPTS_MAX);
     listed = core_at_most_u32(given, CARDPAY_NIGHT_RECEIPTS_MAX);
     for (size_t position = 0; position < listed; position++) {
-        if (pairs_by_card(match->fiscal[position])) match->fiscal[kept++] = match->fiscal[position];
+        if (!pairs_by_card(match->fiscal[position])) continue;
+        match->fiscal[kept] = match->fiscal[position];
+        kept++;
     }
     for (size_t position = kept; position < listed; position++) match->fiscal[position] = NULL;
     match->fiscal_receipts = kept;

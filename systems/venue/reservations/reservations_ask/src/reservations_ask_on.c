@@ -23,7 +23,7 @@ void reservations_ask_answer(const reservations_answered *answered, core_str_t t
     reservations_answered fixed = *answered;
     unsigned char *tail = NULL;
     if (!core_narrow_u16(text.len, &fixed.text_bytes)) return;
-    tail = reservations_ask_emit_reservations_answered(out, &fixed, fixed.text_bytes);
+    tail = reservations_ask_emit_answered(out, &fixed, fixed.text_bytes);
     if (tail == NULL) return;
     if (fixed.text_bytes > 0u) memcpy(tail, text.ptr, fixed.text_bytes);
     ev_commit(out);

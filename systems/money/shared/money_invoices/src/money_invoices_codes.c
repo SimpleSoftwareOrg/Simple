@@ -1,21 +1,16 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
+#include "lib/base/core/parse.h"
 #include "systems/money/shared/money_invoices/src/money_invoices_part.h"
 
 enum { EIK_SHORT = 9, EIK_LONG = 13, BIC_SHORT = 8, BIC_LONG = 11, BIC_BANK_LETTERS = 4, IBAN_CHECK_AT = 2, IBAN_HEAD = 4 };
 
-static bool is_digit(char letter) {
-    return letter >= '0' && letter <= '9';
-}
-
-static bool is_upper(char letter) {
-    return letter >= 'A' && letter <= 'Z';
-}
-
 static bool upper_or_digit(const char *text, size_t from, size_t length) {
     for (size_t position = from; position < length; position++) {
-        if (!is_upper(text[position]) && !is_digit(text[position])) return false;
+        unsigned char byte = (unsigned char)text[position];
+        if (!core_ascii_capital(byte) && !core_ascii_digit(byte)) return false;
     }
     return true;
 }
@@ -23,21 +18,22 @@ static bool upper_or_digit(const char *text, size_t from, size_t length) {
 static bool eik_shape(const char *text, size_t length) {
     if (length != EIK_SHORT && length != EIK_LONG) return false;
     for (size_t position = 0; position < length; position++) {
-        if (!is_digit(text[position])) return false;
+        if (!core_ascii_digit((unsigned char)text[position])) return false;
     }
     return true;
 }
 
 static bool iban_shape(const char *text, size_t length) {
     if (length < MONEY_INVOICES_IBAN_MIN || length > INVOICES_IBAN_MAX) return false;
-    return is_upper(text[0]) && is_upper(text[1]) && is_digit(text[IBAN_CHECK_AT]) && is_digit(text[IBAN_CHECK_AT + 1]) &&
-           upper_or_digit(text, IBAN_HEAD, length);
+    return core_ascii_capital((unsigned char)text[0]) && core_ascii_capital((unsigned char)text[1]) &&
+           core_ascii_digit((unsigned char)text[IBAN_CHECK_AT]) &&
+           core_ascii_digit((unsigned char)text[IBAN_CHECK_AT + 1]) && upper_or_digit(text, IBAN_HEAD, length);
 }
 
 static bool bic_shape(const char *text, size_t length) {
     if (length != BIC_SHORT && length != BIC_LONG) return false;
     for (size_t position = 0; position < BIC_BANK_LETTERS; position++) {
-        if (!is_upper(text[position])) return false;
+        if (!core_ascii_capital((unsigned char)text[position])) return false;
     }
     return upper_or_digit(text, BIC_BANK_LETTERS, length);
 }
@@ -72,8 +68,7 @@ static bool store_iban(money_invoices_slice *slice, money_invoices_record *recor
         slice->n_ibans++;
         entry = slice->n_ibans;
     }
-    record->iban = (uint16_t)entry;
-    return true;
+    return core_narrow_u16(entry, &record->iban);
 }
 
 static void clear_code(money_invoices_record *record, uint8_t field) {

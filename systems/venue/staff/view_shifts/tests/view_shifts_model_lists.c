@@ -134,7 +134,10 @@ static size_t nights_of(vm_model *model, const person_query *query, size_t found
     size_t count = 0;
     for (size_t index = 0; index < found && index < SHIFTS_EVENTS_CAP; index++) {
         int64_t start = model->mine[index].event.start_utc;
-        if (start >= from && start < until) model->mine[count++] = model->mine[index];
+        if (start >= from && start < until) {
+            model->mine[count] = model->mine[index];
+            count++;
+        }
     }
     return count;
 }

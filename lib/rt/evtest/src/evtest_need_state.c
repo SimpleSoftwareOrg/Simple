@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/rt/evtest/src/evtest_kit_internal.h"
 
 static const uint64_t hash_seed = 0xcbf29ce484222325ull;
@@ -16,7 +17,7 @@ typedef struct need_place {
 
 static bool within(const unsigned char *state, uint32_t bytes, const unsigned char *place, uint32_t size) {
     if (place < state || (uintptr_t)(place - state) > bytes) return false;
-    return size <= bytes - (uint32_t)(place - state);
+    return size <= bytes - core_at_most_u32((uint64_t)(place - state), bytes);
 }
 
 static const evplan_instance *instance_of(const evtest *bench) {
@@ -42,7 +43,7 @@ static bool locate(const evtest *bench, need_place *where) {
     const unsigned char *place = instance == NULL ? NULL : wake_place(bench);
     if (place == NULL || !within(instance->state, instance->module->state_bytes, place, sizeof(uint32_t))) return false;
     *where = (need_place){.state = instance->state, .bytes = instance->module->state_bytes,
-                          .wake_at = (uint32_t)(place - (const unsigned char *)instance->state)};
+                          .wake_at = core_at_most_u32((uint64_t)(place - (const unsigned char *)instance->state), UINT32_MAX)};
     return true;
 }
 

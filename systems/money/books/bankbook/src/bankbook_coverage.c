@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/books/bankbook/src/bankbook_part.h"
 
@@ -81,7 +82,7 @@ static void bankbook_find_problems(const bankbook_book *book, uint8_t account, b
         const books_bankbook_statement_set *statement = &book->statements[place];
         if (!bankbook_counts_for(statement, account)) continue;
         if (statement->to_day < report->needed_from || statement->from_day > report->needed_to) continue;
-        bankbook_judge(book, (uint16_t)(place + 1u), report, &findings);
+        bankbook_judge(book, core_at_most_u16(place + 1u, UINT16_MAX), report, &findings);
     }
     if (findings.broken != 0u) report->balance_break_day = book->statements[findings.broken - 1u].from_day;
     report->incomplete_statement = findings.incomplete;

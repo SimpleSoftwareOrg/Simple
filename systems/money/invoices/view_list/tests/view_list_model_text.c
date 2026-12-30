@@ -34,10 +34,14 @@ void model_put_u64(model_text *text, uint64_t value) {
     char digits[24];
     size_t count = 0;
     do {
-        digits[count++] = '0' + value % 10u;
+        digits[count] = '0' + value % 10u;
+        count++;
         value /= 10u;
     } while (value != 0u);
-    while (count > 0) view_list_model_put_bytes(text, &digits[--count], 1);
+    while (count > 0) {
+        count--;
+        view_list_model_put_bytes(text, &digits[count], 1);
+    }
 }
 
 void view_list_model_put_cents(model_text *text, int64_t cents) {

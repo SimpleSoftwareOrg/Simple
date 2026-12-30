@@ -74,9 +74,9 @@ static void view_cash_write_put_extras(rows *builder, const view_cash_write_subj
 
 static void view_cash_write_put_count_note(rows *builder, const view_cash_write_subject *subject, uint32_t number) {
     const money_ledger_shared_ledger *ledger = subject->ledger;
-    if (money_ledger_shared_count_note_missing(ledger, number)) {
+    if (money_ledger_shared_missing_count_note(ledger, number)) {
         rows_literal(builder, " | note incomplete");
-    } else if (money_ledger_shared_count_note_complete(ledger, number)) {
+    } else if (money_ledger_shared_complete_count_note(ledger, number)) {
         rows_literal(builder, " | note: ");
         rows_text(builder, VIEW_CASH_WRITE_KEY_TEXT, money_ledger_shared_count_note(ledger, number));
     }

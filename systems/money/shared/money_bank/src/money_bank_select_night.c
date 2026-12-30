@@ -32,7 +32,8 @@ size_t money_bank_nights_between(const money_bank_bank *state, const money_bank_
     used = money_bank_nights_used(state);
     for (uint32_t position = money_bank_night_lower(state, span->from_night); position < used && count < cap; position++) {
         if (state->night[position].night > span->to_night) break;
-        out[count++] = &state->night[position];
+        out[count] = &state->night[position];
+        count++;
     }
     return count;
 }

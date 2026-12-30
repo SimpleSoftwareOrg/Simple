@@ -24,7 +24,12 @@ static size_t insert_by_name(const outside_venue_series *entry, const outside_ve
                              size_t cap) {
     size_t place;
     if (count == cap && !comes_before(entry, out[count - 1u])) return count;
-    place = count < cap ? count++ : count - 1u;
+    if (count < cap) {
+        place = count;
+        count++;
+    } else {
+        place = count - 1u;
+    }
     while (place > 0 && comes_before(entry, out[place - 1u])) {
         out[place] = out[place - 1u];
         place--;

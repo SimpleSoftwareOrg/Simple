@@ -141,25 +141,30 @@ static bool entry_accepted(const model *held, const money_ledger_entry_added *fi
     return fixed->entry == held->n_entries + 1u && held->n_entries < MODEL_ENTRIES && entry_fact_ok(fixed);
 }
 
-void model_entry_fact(model *held, const model_input *input, const money_ledger_entry_added *fixed) {
-    model_entry *entry;
+static void store_entry_text(model *held, model_text *text, const model_input *input, const money_ledger_entry_added *fixed) {
     bool text_fits = fixed->counterparty_bytes <= 32 && fixed->note_bytes <= 768 &&
                      input->tail_length == (uint32_t)fixed->counterparty_bytes + fixed->note_bytes;
+    if (!text_fits) {
+        refuse_text(held, text);
+        return;
+    }
+    keep_text(held, text, input, fixed->counterparty_bytes);
+    mark_partial(text, fixed->text_missing);
+}
+
+void model_entry_fact(model *held, const model_input *input, const money_ledger_entry_added *fixed) {
+    model_entry *entry;
     if (fixed->entry <= held->n_entries) return;
     if (!entry_accepted(held, fixed)) {
         bump(&held->n_rejected);
         return;
     }
     insert_line(held, entry_position(held, fixed), testfit_u16(held->n_entries));
-    entry = &held->entries[held->n_entries++];
+    entry = &held->entries[held->n_entries];
+    held->n_entries++;
     *entry = entry_of(fixed, input->time_us);
     link_replacement(held, fixed->replaces, fixed->entry);
-    if (!text_fits) {
-        refuse_text(held, &entry->text);
-        return;
-    }
-    keep_text(held, &entry->text, input, fixed->counterparty_bytes);
-    mark_partial(&entry->text, fixed->text_missing);
+    store_entry_text(held, &entry->text, input, fixed);
 }
 
 static bool void_accepted(const model *held, const money_ledger_entry_voided *fixed) {
@@ -176,7 +181,8 @@ void model_void_fact(model *held, const model_input *input, const money_ledger_e
         bump(&held->n_rejected);
         return;
     }
-    record = &held->voids[held->n_voids++];
+    record = &held->voids[held->n_voids];
+    held->n_voids++;
     *record = (model_void){.entry = fixed->entry, .voided_by = fixed->voided_by, .voided_utc = seconds_of(input->time_us),
                            .flags = fixed->flags};
     held->entries[fixed->entry - 1u].flags |= MODEL_VOIDED;
@@ -207,7 +213,8 @@ void model_count_fact(model *held, const model_input *input, const money_ledger_
         return;
     }
     insert_line(held, night_end(held, fixed->night), testfit_u16(MODEL_COUNT_LINE | held->n_counts));
-    count = &held->counts[held->n_counts++];
+    count = &held->counts[held->n_counts];
+    held->n_counts++;
     *count = count_of(fixed, input->time_us);
     if (fixed->note_bytes > 768 || input->tail_length != fixed->note_bytes) {
         refuse_text(held, &count->text);

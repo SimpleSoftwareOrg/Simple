@@ -192,13 +192,22 @@ uint8_t bankbook_model_void(model_book *book, uint8_t what, uint32_t target, uin
 }
 
 void model_store_account(model_book *book, const model_account *account) {
-    if (book->n_accounts < BOOKS_ACCOUNTS_MAX) book->accounts[book->n_accounts++] = *account;
+    if (book->n_accounts < BOOKS_ACCOUNTS_MAX) {
+        book->accounts[book->n_accounts] = *account;
+        book->n_accounts++;
+    }
 }
 
 void model_store_statement(model_book *book, const model_statement *statement) {
-    if (book->n_statements < MODEL_STATEMENTS) book->statements[book->n_statements++] = *statement;
+    if (book->n_statements < MODEL_STATEMENTS) {
+        book->statements[book->n_statements] = *statement;
+        book->n_statements++;
+    }
 }
 
 void model_store_line(model_book *book, const model_line *line) {
-    if (book->n_lines < MODEL_LINES) book->lines[book->n_lines++] = *line;
+    if (book->n_lines < MODEL_LINES) {
+        book->lines[book->n_lines] = *line;
+        book->n_lines++;
+    }
 }

@@ -23,7 +23,10 @@ static void collect(const rqm_state *state, const bank_answered_requests *answer
     for (uint32_t request = used; request > 0u; request--) {
         const money_bank_request *record = &state->bank->request[request - 1u];
         if (wanted != 0u && record->status != wanted) continue;
-        if (found->matched >= answered->offset && found->got < VIEW_REQUESTS_PAGE) found->page[found->got++] = record;
+        if (found->matched >= answered->offset && found->got < VIEW_REQUESTS_PAGE) {
+            found->page[found->got] = record;
+            found->got++;
+        }
         found->matched++;
     }
 }

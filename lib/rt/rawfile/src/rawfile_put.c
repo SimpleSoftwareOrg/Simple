@@ -2,13 +2,25 @@
 #include <string.h>
 
 #include "lib/base/core/bytes.h"
+#include "lib/base/core/narrow.h"
 #include "lib/rt/rawfile/src/rawfile_internal.h"
+
+static unsigned char type_byte(rawfile_type type) {
+    switch (type) {
+    case RAWFILE_EVENT: return RAWFILE_EVENT;
+    case RAWFILE_RECEIVED: return RAWFILE_RECEIVED;
+    case RAWFILE_OPEN: return RAWFILE_OPEN;
+    case RAWFILE_COMMIT: return RAWFILE_COMMIT;
+    case RAWFILE_IMPORT: return RAWFILE_IMPORT;
+    default: return 0;
+    }
+}
 
 static void put_frame(unsigned char *record, uint32_t size, uint16_t system, rawfile_type type) {
     core_store_le32(record, 0);
     core_store_le32(record + RAWFILE_SIZE_AT, size);
     core_store_le16(record + RAWFILE_SYSTEM_AT, system);
-    record[RAWFILE_TYPE_AT] = (unsigned char)type;
+    record[RAWFILE_TYPE_AT] = type_byte(type);
     record[RAWFILE_ZERO_AT] = 0;
 }
 
@@ -32,7 +44,7 @@ static bool event_is_storable(const rawfile_event *event) {
 uint32_t rawfile_event_bytes(rawfile_type type, uint32_t len) {
     uint32_t padded;
     if (len > EV_MAX_PAYLOAD_BYTES) return 0;
-    padded = (uint32_t)rawfile_round8(len);
+    padded = core_at_most_u32(rawfile_round8(len), UINT32_MAX);
     if (type == RAWFILE_EVENT) return RAWFILE_EVENT_HEAD_AT + EV_HEAD_BYTES + padded;
     if (type == RAWFILE_RECEIVED) return RAWFILE_RECEIVED_HEAD_AT + EV_HEAD_BYTES + padded;
     return 0;
@@ -65,10 +77,10 @@ uint32_t rawfile_put_body(unsigned char *place, uint32_t cap, rawfile_type type,
     if (body.bytes == NULL && body.len > 0) return 0;
     if (body.len > 0) memmove(place + RAWFILE_BODY_AT, body.bytes, body.len);
     memset(place + RAWFILE_BODY_AT + body.len, 0, (size_t)(size - RAWFILE_BODY_AT - body.len));
-    put_frame(place, (uint32_t)size, 0, type);
+    put_frame(place, core_at_most_u32(size, cap), 0, type);
     core_store_le32(place + RAWFILE_DETAIL_AT, body.len);
     if (!rawfile_seal(place, cap)) return 0;
-    return (uint32_t)size;
+    return core_at_most_u32(size, cap);
 }
 
 bool rawfile_seal(unsigned char *record, uint32_t cap) {

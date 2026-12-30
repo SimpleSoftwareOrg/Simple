@@ -18,7 +18,8 @@ static void view_match_put_explained(rows *builder, const view_match_subject *su
         view_match_why why = {members[place]->reason, members[place]->undocumented, members[place]->night,
                               members[place]->payee};
         if (rules_is_money(members[place]->kind)) continue;
-        if (listed++ > 0u) rows_literal(builder, ", ");
+        if (listed > 0u) rows_literal(builder, ", ");
+        listed++;
         if (members[place]->kind == BOOKS_MEMBER_REASON) {
             view_match_put_why(builder, subject, &why);
         } else {

@@ -4,6 +4,7 @@
 
 #include "lib/base/core/narrow.h"
 #include "lib/view/argcode/argcode.h"
+#include "lib/base/core/narrow.h"
 #include "lib/view/argpick/argpick.h"
 #include "systems/money/books/ask_lines/src/ask_lines_glue.h"
 
@@ -45,7 +46,10 @@ static void ask_lines_kind_currency(args_reader *reader, books_set_account *requ
                                                          "CZK, HUF, SEK, DKK, NOK, TRY."};
     argpick_choice choice = {.words = &ask_lines_kinds};
     core_str_t code = {NULL, 0};
-    if (argpick_exact_word(reader, &kind, &choice) == ARGS_GIVEN) request->kind = (uint8_t)(choice.choice + 1u);
+    uint8_t picked = 0;
+    if (argpick_exact_word(reader, &kind, &choice) == ARGS_GIVEN && core_narrow_u8(choice.choice + 1u, &picked)) {
+        request->kind = picked;
+    }
     if (argcode_currency(reader, &currency, &code) == ARGS_GIVEN) request->currency = ask_lines_currency_of(code);
 }
 

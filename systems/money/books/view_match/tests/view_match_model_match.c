@@ -18,7 +18,8 @@ static void explained(const model_state *state, const recon_member *const *membe
     for (size_t place = 0; place < count; place++) {
         model_why why = {members[place]->reason, members[place]->undocumented, members[place]->night, members[place]->payee};
         if (rules_is_money(members[place]->kind)) continue;
-        if (listed++ > 0u) match_model_put(", ");
+        if (listed > 0u) match_model_put(", ");
+        listed++;
         if (members[place]->kind == BOOKS_MEMBER_REASON) {
             match_model_put("reason ");
             model_why_words(state, &why);

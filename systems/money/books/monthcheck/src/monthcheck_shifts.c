@@ -24,13 +24,13 @@ bool monthcheck_staffing_of(const monthcheck_scope *scope, monthcheck_staffing *
 }
 
 static bool unmirrored_device(const monthcheck_scope *scope, uint8_t *device) {
-    const books_fiscal_device_set *record;
-    for (uint8_t number = 1; (record = fiscal_device(scope->inputs->fiscal, number)) != NULL; number++) {
+    for (uint8_t number = 1;; number++) {
+        const books_fiscal_device_set *record = fiscal_device(scope->inputs->fiscal, number);
+        if (record == NULL) return false;
         if (record->mirror != BOOKS_MIRROR_NONE || !fiscal_active(scope->inputs->fiscal, number, scope->month)) continue;
         *device = number;
         return true;
     }
-    return false;
 }
 
 static void staffing_gap(const monthcheck_scope *scope, const monthcheck_staffing *staffing, monthcheck_item *item) {

@@ -48,7 +48,8 @@ void ask_cash_model_put_u64(model_line *line, uint64_t value) {
     size_t place = sizeof digits - 1u;
     digits[place] = '\0';
     do {
-        digits[--place] = '0' + value % 10u;
+        place--;
+        digits[place] = '0' + value % 10u;
         value /= 10u;
     } while (value != 0u);
     ask_cash_model_put(line, digits + place);

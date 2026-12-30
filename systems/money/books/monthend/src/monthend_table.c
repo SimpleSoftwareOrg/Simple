@@ -86,7 +86,10 @@ uint32_t monthend_closed_months(const monthend_months *months, int32_t *month_da
     uint32_t used = monthend_months_stored(months), count = 0;
     if (month_days == NULL) return 0;
     for (uint32_t position = 0; position < used && count < cap; position++) {
-        if (months->months[position].state == MONTHEND_STATE_CLOSED) month_days[count++] = months->months[position].month_day;
+        if (months->months[position].state == MONTHEND_STATE_CLOSED) {
+            month_days[count] = months->months[position].month_day;
+            count++;
+        }
     }
     return count;
 }

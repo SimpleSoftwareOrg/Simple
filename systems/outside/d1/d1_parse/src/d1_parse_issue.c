@@ -182,7 +182,8 @@ static void missing_end(d1_parse_walker *walker) {
         page->ids_over = true;
         return;
     }
-    memcpy(page->ids[page->id_count++], walker->row.ident, D1_ID_BYTES);
+    memcpy(page->ids[page->id_count], walker->row.ident, D1_ID_BYTES);
+    page->id_count++;
 }
 
 bool d1_parse_drops(d1_parse_walker *walker) {

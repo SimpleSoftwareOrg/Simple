@@ -10,7 +10,10 @@ static void planner_collect_from(planner_run *run, const rules_range *range) {
     rules_cursor_start(&cursor);
     while (rules_next_item(&run->rules, range, &cursor, &scratch->item)) {
         if (!rules_find(&run->rules, &scratch->item) || !planner_item_word(&scratch->item, &word)) continue;
-        if (scratch->stored < PLANNER_STORED_MAX) scratch->words[scratch->stored++] = word;
+        if (scratch->stored < PLANNER_STORED_MAX) {
+            scratch->words[scratch->stored] = word;
+            scratch->stored++;
+        }
         if (scratch->total < UINT32_MAX) scratch->total++;
     }
 }

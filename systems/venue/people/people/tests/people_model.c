@@ -173,7 +173,8 @@ void model_clear(model_output *output) {
 unsigned char *people_model_push(model_output *output, uint16_t kind, const void *fixed, uint32_t fixed_bytes) {
     model_record *record;
     if (output->count >= MODEL_RECORDS) return NULL;
-    record = &output->record[output->count++];
+    record = &output->record[output->count];
+    output->count++;
     record->kind = kind;
     record->length = fixed_bytes;
     memcpy(record->bytes, fixed, fixed_bytes);

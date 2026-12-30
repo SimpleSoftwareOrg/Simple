@@ -79,8 +79,8 @@ __attribute__((warn_unused_result)) evtest_rc signin_fetch_bench_step(uint16_t k
 __attribute__((warn_unused_result)) evtest_rc signin_fetch_bench_kit_step(const evtest_event *event);
 __attribute__((warn_unused_result)) evtest_rc signin_fetch_bench_tick_at(int64_t time_us, uint32_t missed);
 __attribute__((warn_unused_result)) evtest_rc signin_fetch_bench_tick(uint32_t missed);
-__attribute__((warn_unused_result)) uint32_t signin_fetch_bench_ticks_until_ended(uint32_t most);
-__attribute__((warn_unused_result)) uint32_t signin_fetch_bench_ticks_until_started(uint32_t most);
+__attribute__((warn_unused_result)) uint32_t signin_fetch_end_ticks(uint32_t most);
+__attribute__((warn_unused_result)) uint32_t signin_fetch_start_ticks(uint32_t most);
 __attribute__((warn_unused_result)) evtest_rc signin_fetch_bench_issuer(const char *host);
 __attribute__((warn_unused_result)) evtest_rc signin_fetch_bench_fetch_now(void);
 __attribute__((warn_unused_result)) evtest_rc signin_fetch_bench_token(uint8_t verdict);

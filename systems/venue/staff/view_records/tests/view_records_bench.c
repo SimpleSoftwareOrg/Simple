@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/sim/testfit/testfit.h"
 #include "systems/venue/shared/venue_people/venue_people.h"
@@ -135,9 +136,8 @@ int32_t rb_day(const char *date) {
     return eutime_day_from_text(core_str_from_cstr(date), &day) ? day : 0;
 }
 
-static int nibble(char digit) {
-    if (digit >= '0' && digit <= '9') return digit - '0';
-    return digit - 'a' + 10;
+static int32_t nibble(char digit) {
+    return core_parse_hex_nibble(digit);
 }
 
 void rb_id(uint8_t identity[16], const char *text) {

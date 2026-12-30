@@ -1,9 +1,10 @@
+#include "lib/base/core/parse.h"
 #include "systems/outside/viva/viva_parse/src/viva_parse_part.h"
 
 enum { DISPUTED_BYTES = 1, DISPUTED_WITH_STEP_BYTES = 2 };
 
 static bool is_letter(char byte) {
-    return (byte >= 'A' && byte <= 'Z') || (byte >= 'a' && byte <= 'z');
+    return core_ascii_letter((unsigned char)byte);
 }
 
 static uint8_t status_of_letter(char letter) {
