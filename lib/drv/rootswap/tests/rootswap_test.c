@@ -165,6 +165,48 @@ static void t_a_look_into_the_past_is_left_to_a_start(ctest_t *test) {
     CHECK_EQ_I64(test, swap_kit_turns(SOME_TURNS), ROOT_GOING);
 }
 
+static drv_patience holds;
+static drv_patience let_go_at;
+
+static bool holds_on(const void *self, drv_patience patience) {
+    (void)self;
+    return holds <= patience;
+}
+
+static void is_let_go(void *self, drv_patience patience) {
+    (void)self;
+    let_go_at = patience;
+    holds = DRV_WAITS;
+}
+
+static uint64_t waits_for(drv_patience kind) {
+    drv *driver = &rootswap_one.running.memory->loop.drivers[0];
+    const uint64_t ordered = rootswap_now(&rootswap_one);
+    holds = kind;
+    let_go_at = DRV_WAITS;
+    driver->calm = holds_on;
+    driver->let_go = is_let_go;
+    while (swap_kit.ends == 0 && rootswap_now(&rootswap_one) - ordered < ROOTSWAP_GIVE_UP_MS) {
+        simclock_advance(&fx_clock, SLOW_MS);
+        if (swap_kit_turns(1) != ROOT_GOING) return 0;
+    }
+    return swap_kit.begun_ms - ordered;
+}
+
+static bool ends_after(drv_patience kind, uint64_t limit) {
+    uint64_t waited;
+    root_fx_reset();
+    if (!serves()) return false;
+    waited = waits_for(kind);
+    return swap_kit.end == ROOTSWAP_SWITCHED && let_go_at == kind && waited >= limit && waited < limit + SOME_TURNS * SLOW_MS;
+}
+
+static void t_the_wait_for_others_ends(ctest_t *test) {
+    CHECK(test, ends_after(DRV_WAITS_FOR_NO_REQUEST, ROOTSWAP_REQUESTS_MS));
+    CHECK(test, ends_after(DRV_WAITS_FOR_NO_ANSWER, ROOTSWAP_ANSWERS_MS));
+    CHECK(test, ends_after(DRV_WAITS_FOR_NO_UPLOAD, ROOTSWAP_UPLOADS_MS));
+}
+
 static https_outcome slow_exchange(void *context, const root_asked *asked) {
     simclock_advance(&fx_clock, SLOW_MS);
     return quick.exchange(context, asked);
@@ -219,6 +261,7 @@ CTEST_SUITE("rootswap",
             {"a_write_behind_the_place_is_refused_and_seen", t_a_write_behind_the_place_is_refused_and_seen},
             {"a_new_one_without_its_tool_rows_gives_way", t_a_new_one_without_its_tool_rows_gives_way},
             {"a_look_into_the_past_is_left_to_a_start", t_a_look_into_the_past_is_left_to_a_start},
+            {"the_wait_for_others_ends", t_the_wait_for_others_ends},
             {"a_slow_turn_after_the_exchange_is_told", t_a_slow_turn_after_the_exchange_is_told},
             {"a_start_is_counted_once_and_with_the_lock", t_a_start_is_counted_once_and_with_the_lock},
             {"a_start_that_finds_another_server_is_not_counted", t_a_start_that_finds_another_server_is_not_counted},

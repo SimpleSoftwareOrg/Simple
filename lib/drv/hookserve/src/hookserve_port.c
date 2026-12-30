@@ -90,5 +90,5 @@ static bool hookserve_take(void *self, const evhost_delivery *delivery) {
 
 drv hookserve_driver(hookserve *driver) {
     return (drv){.self = driver, .take = hookserve_take, .idle_ms = hookserve_idle_for,
-                 .turn = hookserve_turn_driver, .busy = hookserve_never_busy, .rests = hookserve_rests, .calm = hookserve_calm};
+                 .turn = hookserve_turn_driver, .busy = hookserve_never_busy, .rests = hookserve_rests, .calm = hookserve_calm, .let_go = hookserve_let_go};
 }

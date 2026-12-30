@@ -3,6 +3,7 @@ callbacks = [
     "drv.busy",
     "drv.calm",
     "drv.idle_ms",
+    "drv.let_go",
     "drv.report",
     "drv.rests",
     "drv.take",

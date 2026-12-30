@@ -64,11 +64,14 @@ that said nothing yet, and one whose answer is written and that only waits for t
 
 | What runs | What happens |
 |---|---|
-| a request half received (head or body) | the exchange waits until it is whole, before anybody else has to wait (`drv.calm`) |
+| a request half received (head or body) | the exchange waits until it is whole, before anybody else has to wait (`drv.calm`), but not longer than 10 s after the order: then it is closed (`drv.let_go`); nothing of it was accepted |
 | a page or an answer in work | it is finished in the drain |
-| an answer that the other side reads slowly | the exchange waits until it is read |
-| an upload of media, from its opening to the record of the file | the exchange waits until it has ended: the store keeps an open upload in memory only |
-| a media file that is being sent | the exchange waits until it is sent |
+| an answer that the other side reads slowly | the exchange waits until it is read, not longer than 30 s after the order |
+| an upload of media, from its opening to the record of the file | the exchange waits until it has ended: the store keeps an open upload in memory only. After 130 s, 10 s more than one part may take, an upload that is still open ends as `CUT` and has to be sent again |
+| a media file that is being sent | the exchange waits until it is sent, not longer than 30 s after the order. Then the connection is closed, and the player asks for the rest with `Range` |
+| an export that is being sent | it has no pieces, so the exchange waits up to 130 s after the order |
 | a permit to read a media file on in pieces | left behind on purpose: the module empties its own list at a start and could no longer withdraw a permit that the driver carried over, so access that was taken away would stay open for up to ten minutes; the next piece costs one more question |
+
+All limits are counted from the order and not from the request, so many slow ones after each other hold an exchange no longer than one. A connection is closed only when nothing else holds the exchange.
 
 A listener that only one of the two applications has is closed or opened when requests are served again.

@@ -38,7 +38,7 @@ static bool two_ask_while_shut(void) {
 
 static bool may_change(void) {
     drv port = hookserve_driver(&fixture_driver);
-    return port.rests(port.self) && port.calm(port.self);
+    return port.rests(port.self) && port.calm(port.self, DRV_WAITS);
 }
 
 static bool the_next_takes(drv_open left) {
@@ -67,15 +67,30 @@ static void hookserve_over_half_a_request_is_waited_for(ctest_t *test) {
     const hookserve *driver = &fixture_driver;
     drv port = hookserve_driver(&fixture_driver);
     CHECK(test, hookserve_test_start() && one_waits_silent());
-    CHECK(test, port.calm(driver));
+    CHECK(test, port.calm(driver, DRV_WAITS));
     memcpy(fresh->given, HALF, sizeof HALF);
     fresh->given_len = sizeof HALF;
     CHECK(test, hookserve_test_settle(TURNS));
-    CHECK(test, !port.calm(driver) && !port.rests(driver));
+    CHECK(test, !port.calm(driver, DRV_WAITS) && !port.rests(driver));
     CHECK_EQ_U64(test, hookserve_still_open(driver).fresh, 0);
     turn_shut();
     CHECK(test, !fresh->closed);
 }
 
+static void hookserve_over_half_a_request_is_closed_when_nobody_waits_for_it(ctest_t *test) {
+    drv port = hookserve_driver(&fixture_driver);
+    CHECK(test, hookserve_test_start() && one_waits_silent());
+    port.let_go(port.self, DRV_WAITS_FOR_NO_ANSWER);
+    CHECK(test, !fresh->closed);
+    memcpy(fresh->given, HALF, sizeof HALF);
+    fresh->given_len = sizeof HALF;
+    CHECK(test, hookserve_test_settle(TURNS));
+    port.let_go(port.self, DRV_WAITS);
+    CHECK(test, !fresh->closed && port.calm(port.self, DRV_WAITS_FOR_NO_REQUEST));
+    port.let_go(port.self, DRV_WAITS_FOR_NO_REQUEST);
+    CHECK(test, fresh->closed && may_change());
+}
+
 CTEST_SUITE("hookserve_over", {"a_silent_connection_goes_on_with_the_next", hookserve_over_a_silent_connection_goes_on_with_the_next},
+            {"half_a_request_is_closed_when_nobody_waits_for_it", hookserve_over_half_a_request_is_closed_when_nobody_waits_for_it},
             {"half_a_request_is_waited_for", hookserve_over_half_a_request_is_waited_for})

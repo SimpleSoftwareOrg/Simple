@@ -50,6 +50,8 @@ typedef struct drv_inlet {
     uint8_t reserved[2];
 } drv_inlet;
 
+typedef enum { DRV_WAITS = 0, DRV_WAITS_FOR_NO_REQUEST, DRV_WAITS_FOR_NO_ANSWER, DRV_WAITS_FOR_NO_UPLOAD } drv_patience;
+
 typedef struct drv {
     void *self;
     bool (*take)(void *self, const evhost_delivery *delivery);
@@ -60,7 +62,8 @@ typedef struct drv {
     drv_report_fn report;
     uint32_t watch_max;
     bool (*rests)(const void *self);
-    bool (*calm)(const void *self);
+    bool (*calm)(const void *self, drv_patience patience);
+    void (*let_go)(void *self, drv_patience patience);
 } drv;
 
 typedef struct drv_open {

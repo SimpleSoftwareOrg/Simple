@@ -6,7 +6,7 @@
 #include "ctest/ctest.h"
 #include "lib/drv/mediaserve/tests/porter.h"
 
-enum { TURNS = 12, SMALL = 3000 };
+enum { TURNS = 12, SMALL = 3000, SMALL_WINDOW = 300 };
 
 static const unsigned char HALF[] = {'G', 'E', 'T', ' ', '/'};
 
@@ -36,7 +36,7 @@ static bool two_ask_while_shut(void) {
 
 static bool may_change(void) {
     drv port = mserve_driver(&porter_driver);
-    return port.rests(port.self) && port.calm(port.self);
+    return port.rests(port.self) && port.calm(port.self, DRV_WAITS);
 }
 
 static bool the_next_takes(drv_open left) {
@@ -65,11 +65,11 @@ static void mserve_over_half_a_request_is_waited_for(ctest_t *test) {
     const mserve *driver = &porter_driver;
     drv port = mserve_driver(&porter_driver);
     CHECK(test, porter_start() && one_waits_silent());
-    CHECK(test, port.calm(driver));
+    CHECK(test, port.calm(driver, DRV_WAITS));
     memcpy(fresh->given, HALF, sizeof HALF);
     fresh->given_len = sizeof HALF;
     CHECK(test, porter_settle(TURNS));
-    CHECK(test, !port.calm(driver) && !port.rests(driver));
+    CHECK(test, !port.calm(driver, DRV_WAITS) && !port.rests(driver));
     CHECK_EQ_U64(test, mserve_still_open(driver).fresh, 0);
     turn_shut();
     CHECK(test, !fresh->closed);
@@ -79,13 +79,13 @@ static void mserve_over_an_open_upload_is_waited_for(ctest_t *test) {
     drv port = mserve_driver(&porter_driver);
     uint32_t upload;
     CHECK(test, porter_start());
-    CHECK(test, port.calm(port.self));
+    CHECK(test, port.calm(port.self, DRV_WAITS));
     upload = porter_loaded(SMALL, 1);
     CHECK(test, porter_settle(TURNS));
-    CHECK(test, !port.calm(port.self) && !port.rests(port.self));
+    CHECK(test, !port.calm(port.self, DRV_WAITS) && !port.rests(port.self));
     CHECK_EQ_U64(test, porter_status(porter_settle_one(porter_done(upload))), MEDIA_STATUS_OK);
     CHECK(test, porter_settle(TURNS));
-    CHECK(test, port.calm(port.self) && port.rests(port.self));
+    CHECK(test, port.calm(port.self, DRV_WAITS) && port.rests(port.self));
 }
 
 static bool a_piece_was_read(void) {
@@ -124,7 +124,64 @@ static void mserve_over_access_withdrawn_before_the_change_is_refused_by_the_nex
     CHECK_EQ_U64(test, status_of_the_next_piece(), MEDIA_STATUS_NOT_FOUND);
 }
 
+static porter_client *read_slowly(const char *address) {
+    porter_client *client = porter_get(address, NULL);
+    if (client == NULL) return NULL;
+    client->window = SMALL_WINDOW;
+    return porter_settle_one(client);
+}
+
+static bool holds_until(drv_patience patience) {
+    drv port = mserve_driver(&porter_driver);
+    return !port.calm(port.self, patience - 1u) && port.calm(port.self, patience);
+}
+
+static bool goes_at(const porter_client *client, drv_patience patience) {
+    drv port = mserve_driver(&porter_driver);
+    port.let_go(port.self, patience - 1u);
+    if (client->closed) return false;
+    port.let_go(port.self, patience);
+    return client->closed && porter_settle(TURNS) && may_change();
+}
+
+static void mserve_over_half_a_request_is_closed_when_nobody_waits_for_it(ctest_t *test) {
+    CHECK(test, porter_start() && one_waits_silent());
+    memcpy(fresh->given, HALF, sizeof HALF);
+    fresh->given_len = sizeof HALF;
+    CHECK(test, porter_settle(TURNS) && holds_until(DRV_WAITS_FOR_NO_REQUEST) && goes_at(fresh, DRV_WAITS_FOR_NO_REQUEST));
+}
+
+static void mserve_over_a_slow_player_goes_on_with_a_piece(ctest_t *test) {
+    const porter_client *slow = porter_start() ? read_slowly("/media/2") : NULL;
+    CHECK(test, slow != NULL && porter_status(slow) == MEDIA_STATUS_OK);
+    CHECK(test, holds_until(DRV_WAITS_FOR_NO_ANSWER) && goes_at(slow, DRV_WAITS_FOR_NO_ANSWER));
+    CHECK(test, the_next_takes_what_is_open());
+    CHECK_EQ_U64(test, status_of_the_next_piece(), MEDIA_STATUS_PART);
+}
+
+static void mserve_over_an_export_has_no_pieces_and_is_waited_for(ctest_t *test) {
+    const porter_client *slow = porter_start() ? read_slowly("/media/export/3") : NULL;
+    CHECK(test, slow != NULL && holds_until(DRV_WAITS_FOR_NO_UPLOAD) && goes_at(slow, DRV_WAITS_FOR_NO_UPLOAD));
+}
+
+static void mserve_over_an_open_upload_ends_when_nobody_waits_for_it(ctest_t *test) {
+    drv port = mserve_driver(&porter_driver);
+    uint32_t upload;
+    CHECK(test, porter_start());
+    upload = porter_loaded(SMALL, 1);
+    CHECK(test, porter_settle(TURNS) && holds_until(DRV_WAITS_FOR_NO_UPLOAD));
+    port.let_go(port.self, DRV_WAITS_FOR_NO_ANSWER);
+    CHECK(test, porter_settle(TURNS) && !may_change());
+    port.let_go(port.self, DRV_WAITS_FOR_NO_UPLOAD);
+    CHECK(test, porter_settle(TURNS) && may_change() && porter_book.finished_outcome == UPLOAD_PUT_CUT);
+    CHECK_EQ_U64(test, porter_status(porter_settle_one(porter_done(upload))), MEDIA_STATUS_NOT_FOUND);
+}
+
 CTEST_SUITE("mserve_over", {"a_silent_connection_goes_on_with_the_next", mserve_over_a_silent_connection_goes_on_with_the_next},
+            {"half_a_request_is_closed_when_nobody_waits_for_it", mserve_over_half_a_request_is_closed_when_nobody_waits_for_it},
+            {"a_slow_player_goes_on_with_a_piece", mserve_over_a_slow_player_goes_on_with_a_piece},
+            {"an_export_has_no_pieces_and_is_waited_for", mserve_over_an_export_has_no_pieces_and_is_waited_for},
+            {"an_open_upload_ends_when_nobody_waits_for_it", mserve_over_an_open_upload_ends_when_nobody_waits_for_it},
             {"half_a_request_is_waited_for", mserve_over_half_a_request_is_waited_for},
             {"an_open_upload_is_waited_for", mserve_over_an_open_upload_is_waited_for},
             {"a_player_reads_on_after_one_more_question", mserve_over_a_player_reads_on_after_one_more_question},

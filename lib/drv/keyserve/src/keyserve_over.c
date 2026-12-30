@@ -12,18 +12,28 @@ static bool keyserve_slot_rests(const keyserve_slot *slot) {
     return slot->phase == KEYSERVE_FREE || keyserve_is_fresh(slot) || slot->phase == KEYSERVE_DRAINING;
 }
 
-static bool keyserve_slot_calm(const keyserve_slot *slot) {
-    if (slot->phase == KEYSERVE_HEAD) return slot->head_len == 0;
-    return slot->phase != KEYSERVE_BODY && !(slot->phase == KEYSERVE_SENDING && slot->blocked);
+static drv_patience keyserve_slot_holds(const keyserve_slot *slot) {
+    if (slot->phase == KEYSERVE_SENDING && slot->blocked) return DRV_WAITS_FOR_NO_ANSWER;
+    if (slot->phase == KEYSERVE_BODY) return DRV_WAITS_FOR_NO_REQUEST;
+    return slot->phase == KEYSERVE_HEAD && slot->head_len > 0 ? DRV_WAITS_FOR_NO_REQUEST : DRV_WAITS;
 }
 
-bool keyserve_calm(const void *self) {
+bool keyserve_calm(const void *self, drv_patience patience) {
     const keyserve *driver = self;
     if (driver == NULL) return true;
     for (uint32_t index = 0; index < KEYSERVE_CONNECTIONS; index++) {
-        if (!keyserve_slot_calm(&driver->slots[index])) return false;
+        if (keyserve_slot_holds(&driver->slots[index]) > patience) return false;
     }
     return true;
+}
+
+void keyserve_let_go(void *self, drv_patience patience) {
+    keyserve *driver = self;
+    if (driver == NULL) return;
+    for (uint32_t index = 0; index < KEYSERVE_CONNECTIONS; index++) {
+        const drv_patience holds = keyserve_slot_holds(&driver->slots[index]);
+        if (holds != DRV_WAITS && holds <= patience) keyserve_close(driver, index);
+    }
 }
 
 bool keyserve_rests(const void *self) {

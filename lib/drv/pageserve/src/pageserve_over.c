@@ -12,18 +12,28 @@ static bool pageserve_slot_rests(const pageserve_slot *slot) {
     return slot->phase == PAGESERVE_FREE || pageserve_is_fresh(slot) || slot->phase == PAGESERVE_DRAINING;
 }
 
-static bool pageserve_slot_calm(const pageserve_slot *slot) {
-    if (slot->phase == PAGESERVE_HEAD) return slot->head_len == 0;
-    return slot->phase != PAGESERVE_PRESS_BODY && !(slot->phase == PAGESERVE_SENDING && slot->blocked);
+static drv_patience pageserve_slot_holds(const pageserve_slot *slot) {
+    if (slot->phase == PAGESERVE_SENDING && slot->blocked) return DRV_WAITS_FOR_NO_ANSWER;
+    if (slot->phase == PAGESERVE_PRESS_BODY) return DRV_WAITS_FOR_NO_REQUEST;
+    return slot->phase == PAGESERVE_HEAD && slot->head_len > 0 ? DRV_WAITS_FOR_NO_REQUEST : DRV_WAITS;
 }
 
-bool pageserve_calm(const void *self) {
+bool pageserve_calm(const void *self, drv_patience patience) {
     const pageserve *driver = self;
     if (driver == NULL) return true;
     for (uint32_t index = 0; index < PAGESERVE_CONNECTIONS; index++) {
-        if (!pageserve_slot_calm(&driver->slots[index])) return false;
+        if (pageserve_slot_holds(&driver->slots[index]) > patience) return false;
     }
     return true;
+}
+
+void pageserve_let_go(void *self, drv_patience patience) {
+    pageserve *driver = self;
+    if (driver == NULL) return;
+    for (uint32_t index = 0; index < PAGESERVE_CONNECTIONS; index++) {
+        const drv_patience holds = pageserve_slot_holds(&driver->slots[index]);
+        if (holds != DRV_WAITS && holds <= patience) pageserve_close(driver, index);
+    }
 }
 
 bool pageserve_rests(const void *self) {

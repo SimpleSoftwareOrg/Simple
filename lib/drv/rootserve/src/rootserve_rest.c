@@ -19,11 +19,11 @@ static bool page_holds(const root_pages *pages) {
     return pages->served && page != NULL && page->under_way != NULL && page->under_way(page->presses.context);
 }
 
-bool root_calm(const root_memory *memory) {
+bool root_calm(const root_memory *memory, drv_patience patience) {
     if (evhost_searching(&memory->host) || drv_inlet_holding(&memory->issuer_inlet) || drv_inlet_holding(&memory->keys.gone)) return false;
-    return !root_settings_holding(memory) && !drivers_hold(memory) && !page_holds(&memory->pages) && drvloop_calm(&memory->loop);
+    return !root_settings_holding(memory) && !drivers_hold(memory) && !page_holds(&memory->pages) && drvloop_calm(&memory->loop, patience);
 }
 
 bool root_rests(const root_memory *memory) {
-    return root_calm(memory) && drvloop_rests(&memory->loop);
+    return root_calm(memory, DRV_WAITS) && drvloop_rests(&memory->loop);
 }

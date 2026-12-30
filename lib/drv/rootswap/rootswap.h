@@ -14,6 +14,9 @@ enum {
     ROOTSWAP_READ_BACK_COST = 10000000,
     ROOTSWAP_DRAIN_MS = 1000,
     ROOTSWAP_AGAIN_MS = 5000,
+    ROOTSWAP_REQUESTS_MS = 10000,
+    ROOTSWAP_ANSWERS_MS = 30000,
+    ROOTSWAP_UPLOADS_MS = 130000,
     ROOTSWAP_GIVE_UP_MS = 600000,
     ROOTSWAP_READY_MS = 1000,
     ROOTSWAP_BACKLOG = 64
@@ -65,6 +68,7 @@ typedef struct rootswap {
     uint32_t rows_waited;
     bool is_strange;
     uint64_t read_back_most;
+    uint64_t ordered_ms;
     uint64_t again_ms;
     uint64_t give_up_ms;
     uint64_t until_ms;

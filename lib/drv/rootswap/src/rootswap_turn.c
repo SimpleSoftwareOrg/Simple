@@ -16,6 +16,7 @@ static void look(rootswap *swap) {
     drvloop_hurry(loop_of(swap), found != ROOTSWAP_NOTHING);
     if (found != ROOTSWAP_FOUND) return;
     swap->other.config = config;
+    swap->ordered_ms = sight.now_ms;
     swap->step = ROOTSWAP_SEATING;
 }
 
@@ -58,6 +59,21 @@ static bool reads_back_long(const rootswap *swap) {
     return cost > swap->read_back_most && evlink_reads_back(&swap->beside.folding.links);
 }
 
+static drv_patience patience_of(const rootswap *swap, uint64_t now) {
+    const uint64_t waited = now > swap->ordered_ms ? now - swap->ordered_ms : 0;
+    if (waited >= ROOTSWAP_UPLOADS_MS) return DRV_WAITS_FOR_NO_UPLOAD;
+    if (waited >= ROOTSWAP_ANSWERS_MS) return DRV_WAITS_FOR_NO_ANSWER;
+    return waited >= ROOTSWAP_REQUESTS_MS ? DRV_WAITS_FOR_NO_REQUEST : DRV_WAITS;
+}
+
+static bool is_quiet(rootswap *swap, uint64_t now) {
+    root_memory *memory = swap->running.memory;
+    const drv_patience patience = patience_of(swap, now);
+    if (!root_calm(memory, patience)) return false;
+    if (patience != DRV_WAITS) drvloop_let_go(&memory->loop, patience);
+    return root_calm(memory, DRV_WAITS);
+}
+
 static int32_t fold(rootswap *swap) {
     uint64_t now = rootswap_now(swap);
     evhost_behind behind;
@@ -70,8 +86,7 @@ static int32_t fold(rootswap *swap) {
         rootswap_leave_to_a_start(swap);
         return ROOT_GOING;
     }
-    if (behind.bytes > 0 || now < swap->again_ms || !root_calm(swap->running.memory)) return ROOT_GOING;
-    return begin_drain(swap);
+    return behind.bytes == 0 && now >= swap->again_ms && is_quiet(swap, now) ? begin_drain(swap) : ROOT_GOING;
 }
 
 static bool is_wanted_back(const rootswap *swap) {
