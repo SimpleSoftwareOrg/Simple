@@ -168,16 +168,9 @@ money_ledger_shared_filter ledger_scene_everything(void) {
     return filter;
 }
 
-static size_t append_number(char *out, size_t slot, char letter, uint32_t number) {
+static size_t write_number_digits(char *out, size_t slot, uint32_t number) {
     char digits[12];
     size_t used = 0;
-    if (slot + 14 >= SCENE_ORDER_BYTES) return slot;
-    if (slot > 0) {
-        out[slot] = ' ';
-        slot++;
-    }
-    out[slot] = letter;
-    slot++;
     do {
         digits[used] = '0' + number % 10u;
         used++;
@@ -189,6 +182,17 @@ static size_t append_number(char *out, size_t slot, char letter, uint32_t number
         slot++;
     }
     return slot;
+}
+
+static size_t append_number(char *out, size_t slot, char letter, uint32_t number) {
+    if (slot + 14 >= SCENE_ORDER_BYTES) return slot;
+    if (slot > 0) {
+        out[slot] = ' ';
+        slot++;
+    }
+    out[slot] = letter;
+    slot++;
+    return write_number_digits(out, slot, number);
 }
 
 const char *ledger_scene_order(const money_ledger_shared_ledger *ledger) {
