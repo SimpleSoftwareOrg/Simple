@@ -4,8 +4,9 @@
 #include "ctest/ctest.h"
 #include "lib/drv/root/tests/fixture.h"
 #include "lib/drv/rootswap/tests/swap_kit.h"
+#include "lib/mod/clock/catalog/clock_catalog.h"
 
-enum { SOME_TURNS = 4, MINUTE_MS = 60000, TICKS = 2000, LONG_LOG_BYTES = 150000, HELD_READS_MOST = 4096, KEPT_BYTES = 10 };
+enum { SOME_TURNS = 4, TICKS = 2000, LONG_LOG_BYTES = 150000, HELD_READS_MOST = 4096, KEPT_BYTES = 10 };
 
 static bool is_kept_missing;
 
@@ -22,10 +23,11 @@ static bool serves(void) {
 }
 
 static bool grows(void) {
+    const clock_tick tick = {.at_s = FX_WALL_SECONDS};
+    const evhost_input input = {.system = FX_FRONT, .kind = FX_TICK, .len = sizeof tick, .payload = &tick};
     swap_kit.offered = false;
-    for (uint32_t tick = 0; tick < TICKS; tick++) {
-        simclock_advance(&fx_clock, MINUTE_MS);
-        if (swap_kit_turns(1) != ROOT_GOING) return false;
+    for (uint32_t count = 0; count < TICKS; count++) {
+        if (evhost_push(&rootswap_one.running.memory->host, &input) != EVHOST_OK || swap_kit_turns(1) != ROOT_GOING) return false;
     }
     swap_kit.offered = true;
     return true;
