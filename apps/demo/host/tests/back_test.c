@@ -2,10 +2,9 @@
 #include <string.h>
 
 #include "apps/demo/file/demo_a_so_bytes.h"
-#include "apps/demo/file/demo_b_so_bytes.h"
 #include "apps/demo/file/demo_late_so_bytes.h"
-#include "apps/demo/file/demo_more_so_bytes.h"
 #include "apps/demo/file/demo_other_so_bytes.h"
+#include "apps/demo/file/demo_wide_so_bytes.h"
 #include "apps/demo/host/tests/life.h"
 #include "apps/demo/host/tests/order_kit.h"
 #include "ctest/ctest.h"
@@ -62,8 +61,8 @@ static void t_a_file_of_another_boundary_changes_nothing(ctest_t *test) {
 }
 
 static void t_one_that_cannot_read_the_event_file_changes_nothing(ctest_t *test) {
-    order_kit_file bad = {.bytes = demo_b_so_bytes, .size = demo_b_so_bytes_len, .number = 2};
-    before = (order_kit_file){.bytes = demo_more_so_bytes, .size = demo_more_so_bytes_len, .number = 1};
+    order_kit_file bad = {.bytes = demo_a_so_bytes, .size = demo_a_so_bytes_len, .number = 2};
+    before = (order_kit_file){.bytes = demo_wide_so_bytes, .size = demo_wide_so_bytes_len, .number = 1};
     version = "\"0.2.0\"";
     check_that_it_goes_on(test, bad, "the new application cannot read the event file: ");
 }

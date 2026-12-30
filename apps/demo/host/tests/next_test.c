@@ -43,6 +43,10 @@ static void t_the_first_application_is_kept_at_once(ctest_t *test) {
     CHECK(test, names(file_a(1)));
 }
 
+static bool looked_and(uint64_t now_ms, rootanswer_state state) {
+    return next_kit_look(now_ms) == ROOTSWAP_NOTHING && answer_is(state, 2, 1);
+}
+
 static bool begun_and_ended(uint64_t now_ms, rootswap_ended how) {
     if (!next_kit_begin(now_ms) || !next_kit_settle(now_ms, &how)) return false;
     next_kit_end(how);
@@ -57,14 +61,10 @@ static void t_the_new_one_is_kept_after_sixty_seconds(ctest_t *test) {
     CHECK(test, started_with_a() && order_kit_give(file_b(2)));
     CHECK_EQ_I64(test, next_kit_look(2 * LOOK), ROOTSWAP_FOUND);
     CHECK(test, answer_is(ROOTANSWER_TRYING, 2, 1));
-    CHECK(test, begun_and_ended(2 * LOOK, (rootswap_ended){.end = ROOTSWAP_SWITCHED, .sentence = ""}));
-    CHECK(test, answer_is(ROOTANSWER_SERVING, 2, 1));
-    CHECK_EQ_I64(test, next_kit_look(3 * LOOK), ROOTSWAP_NOTHING);
-    CHECK(test, answer_is(ROOTANSWER_SERVING, 2, 1) && names(file_a(1)));
-    CHECK_EQ_I64(test, next_kit_look(2 * LOOK + KEEP), ROOTSWAP_NOTHING);
-    CHECK(test, answer_is(ROOTANSWER_SERVING, 2, 1));
-    CHECK_EQ_I64(test, next_kit_look(3 * LOOK + KEEP), ROOTSWAP_NOTHING);
-    CHECK(test, answer_is(ROOTANSWER_KEPT, 2, 1) && names(file_b(2)));
+    CHECK(test, begun_and_ended(2 * LOOK, (rootswap_ended){.end = ROOTSWAP_SWITCHED, .sentence = ""}) && answer_is(ROOTANSWER_SERVING, 2, 1));
+    CHECK(test, looked_and(3 * LOOK, ROOTANSWER_SERVING) && names(file_a(1)));
+    CHECK(test, looked_and(2 * LOOK + KEEP, ROOTANSWER_SERVING));
+    CHECK(test, looked_and(3 * LOOK + KEEP, ROOTANSWER_KEPT) && names(file_b(2)));
 }
 
 static void t_another_order_waits_sixty_seconds(ctest_t *test) {
@@ -149,10 +149,6 @@ static void t_the_place_stays_until_it_is_settled(ctest_t *test) {
     CHECK(test, next_kit_let_write(false) && !next_kit_settle(LOOK, NULL));
     CHECK(test, next_kit_let_write(true) && begun_is(next_kit_place.offset));
     CHECK(test, next_kit_settle(LOOK, NULL) && begun_is(0));
-}
-
-static bool looked_and(uint64_t now_ms, rootanswer_state state) {
-    return next_kit_look(now_ms) == ROOTSWAP_NOTHING && answer_is(state, 2, 1);
 }
 
 static void t_the_ordered_one_runs_when_the_one_before_cannot(ctest_t *test) {
