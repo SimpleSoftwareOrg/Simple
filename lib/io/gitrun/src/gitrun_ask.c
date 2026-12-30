@@ -62,7 +62,7 @@ gitrun_result gitrun_is_before(gitrun *git, const gitrun_id *older, const gitrun
         *before = true;
         return GITRUN_OK;
     }
-    if (result == GITRUN_SAID_NO && git->code == 1) {
+    if (result == GITRUN_SAID_NO && git->code == 1 && git->said_used == 0u) {
         return GITRUN_OK;
     }
     return result;
