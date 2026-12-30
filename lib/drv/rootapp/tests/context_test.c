@@ -26,7 +26,11 @@ static _Alignas(8) evplan_kind kinds[PLAN_ROWS];
 static _Alignas(8) evplan_ref refs[PLAN_ROWS];
 static _Alignas(8) evplan_instance instances[PLAN_ROWS];
 
-static const ev_catalog counts = {.name = "counts", .scope = EV_SCOPE_FIRST_SUBSYSTEM};
+static const ev_field total = {.name = "total", .scalar = EV_U64, .count = 1};
+static const ev_entry added = {.name = "counts.added", .border = EV_INTERNAL, .use = EV_RECORDED_ONLY, .fixed_bytes = COUNT_BYTES,
+                               .fields = &total, .field_count = 1};
+static const ev_entry *const entries[] = {&added};
+static const ev_catalog counts = {.name = "tally.counts", .scope = EV_SCOPE_FIRST_SUBSYSTEM, .entries = entries, .entry_count = 1};
 static const ev_module counter = {.name = "counts.counter", .state_bytes = COUNT_BYTES};
 static const ev_instance file_instances[] = {{.module = &counter, .state_bytes = COUNT_BYTES}};
 static const ev_subsystem file_subsystem = {.name = "counts", .catalog = &counts, .instances = file_instances, .instance_count = 1};
@@ -74,12 +78,16 @@ static rootapp_state seated(const root_config *config) {
     return state;
 }
 
+static const char *seated_words(const root_config *config) {
+    return seated(config) == ROOTAPP_READY ? "ready" : application.sentence;
+}
+
 static void t_a_page_reads_the_state_in_the_memory_of_the_program(ctest_t *test) {
     static const unsigned char hash[] = {1};
     static const root_key_page keys = {.asks = {.context = &file_system, .known = known}, .screen = {.context = &file_system, .write = writes}};
     static const root_config config = {.host = &file_host, .key_page = &keys, .media_fate = {.context = &file_system, .look = fate}};
     const root_config *taken = &application.config;
-    CHECK_EQ_I64(test, seated(&config), ROOTAPP_READY);
+    CHECK_EQ_STR(test, seated_words(&config), "ready");
     CHECK_EQ_U64(test, fate(&file_system, hash), 0);
     states[0] = MARK;
     CHECK_EQ_U64(test, taken->media_fate.look(taken->media_fate.context, hash), MARK + 1u);
@@ -90,7 +98,7 @@ static void t_a_page_reads_the_state_in_the_memory_of_the_program(ctest_t *test)
 static void t_a_context_that_nobody_gave_stays_away(ctest_t *test) {
     static const root_key_page keys = {.asks = {.known = known}};
     static const root_config config = {.host = &file_host, .key_page = &keys};
-    CHECK_EQ_I64(test, seated(&config), ROOTAPP_READY);
+    CHECK_EQ_STR(test, seated_words(&config), "ready");
     CHECK(test, application.config.media_fate.context == NULL && application.config.exports.context == NULL);
     CHECK(test, application.config.key_page->asks.context == NULL && application.config.key_page->asks.known == known);
 }
