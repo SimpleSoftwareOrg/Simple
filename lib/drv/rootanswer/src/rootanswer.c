@@ -8,6 +8,8 @@
 enum { STATES = 5, FIRST_PRINTED = 32 };
 
 static const char *const state_words[STATES] = {"none", "trying", "serving", "kept", "refused"};
+static const rootanswer_state states[STATES] = {ROOTANSWER_NONE, ROOTANSWER_TRYING, ROOTANSWER_SERVING, ROOTANSWER_KEPT, ROOTANSWER_REFUSED};
+static const char HEX_DIGITS[] = "0123456789abcdef";
 static const char NOTHING[] = "none";
 
 bool rootanswer_has_begun(const rootanswer_place *place) {
@@ -27,8 +29,7 @@ static bool take_line(core_str_t *rest, const char *word, core_str_t *value) {
 
 static bool is_hex(core_str_t text) {
     for (size_t index = 0; index < text.len; index++) {
-        char letter = text.ptr[index];
-        if ((letter < '0' || letter > '9') && (letter < 'a' || letter > 'f')) return false;
+        if (memchr(HEX_DIGITS, text.ptr[index], sizeof HEX_DIGITS - 1u) == NULL) return false;
     }
     return text.len == ROOTANSWER_HEX_BYTES;
 }
@@ -43,7 +44,7 @@ static bool running_of(core_str_t text, rootanswer *answer) {
 static bool state_of(core_str_t text, rootanswer *answer) {
     for (uint32_t index = 0; index < STATES; index++) {
         if (!core_str_eq(text, core_str_from_cstr(state_words[index]))) continue;
-        answer->state = (rootanswer_state)index;
+        answer->state = states[index];
         return true;
     }
     return false;

@@ -28,19 +28,20 @@ static void open_requests(rootswap *swap) {
 }
 
 int32_t rootswap_put_back(rootswap *swap, const rawfile_place *place, const rootswap_ended *how) {
+    const rootswap_port *port = &swap->port;
     const rootswap_sight sight = rootswap_seen(swap);
     evhost_rc result = evhost_put_back(&swap->running.memory->hosting, place);
     if (result != EVHOST_OK) rootswap_say_why(swap, "what the new application wrote stays in the event file: ", result);
-    if (swap->port.settled(swap->port.context, &sight, how)) return ROOT_GOING;
+    if (port->settled(port->context, &sight, how)) return ROOT_GOING;
     rootswap_say(swap, "the answer to the order cannot be written");
     return ROOT_EXIT_FAILED;
 }
 
 int32_t rootswap_back(rootswap *swap, bool wanted) {
-    static char why[ROOTSWAP_SAID_BYTES];
+    static char why[ROOT_HEARD_BYTES];
     const rootswap_ended how = {.end = ROOTSWAP_BACK, .wanted = wanted, .sentence = why};
     int32_t code;
-    memcpy(why, swap->said, sizeof why);
+    memcpy(why, swap->heard.text, sizeof why);
     evhost_close(&swap->running.memory->host);
     swap->other.memory->guard = swap->running.memory->guard;
     rootswap_turn_round(swap);
@@ -63,9 +64,10 @@ static int32_t wait_for_ready(rootswap *swap) {
 }
 
 static bool hold_place(rootswap *swap) {
+    const rootswap_port *port = &swap->port;
     const rootswap_sight sight = rootswap_seen(swap);
     swap->place = swap->beside.reader.place;
-    return swap->port.begins(swap->port.context, &sight, &swap->place);
+    return port->begins(port->context, &sight, &swap->place);
 }
 
 int32_t rootswap_switch(rootswap *swap) {
@@ -96,9 +98,10 @@ static void say_exchanged(const rootswap *swap) {
 }
 
 int32_t rootswap_open(rootswap *swap) {
+    const rootswap_port *port = &swap->port;
     const rootswap_ended how = {.end = ROOTSWAP_SWITCHED, .sentence = ""};
     const rootswap_sight sight = rootswap_seen(swap);
-    if (!swap->port.settled(swap->port.context, &sight, &how)) {
+    if (!port->settled(port->context, &sight, &how)) {
         rootswap_say(swap, "the answer to the order cannot be written");
         return rootswap_back(swap, false);
     }

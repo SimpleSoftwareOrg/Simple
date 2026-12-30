@@ -20,31 +20,31 @@ bool pown_holds(const void *start, size_t bytes, uintptr_t address) {
     return address - pown_address(start) < bytes;
 }
 
-static uint32_t touched_pages(const pown_reader *reader, pown_span left, uint64_t *marks) {
+static uint64_t touched_pages(const pown_reader *reader, pown_span left, uint64_t *marks) {
     uint64_t pages = (left.end - left.start + POWN_PAGE - 1u) / POWN_PAGE;
-    uint32_t count = pages < BLOCK_PAGES ? (uint32_t)pages : BLOCK_PAGES;
+    uint64_t count = pages < BLOCK_PAGES ? pages : BLOCK_PAGES;
     if (!pown_sys_read(reader->marks, left.start / POWN_PAGE * sizeof *marks, marks, count * sizeof *marks)) return 0;
-    for (uint32_t index = 0; index < count; index++) {
-        marks[index] = pown_holds(&room, sizeof room, left.start + index * (uintptr_t)POWN_PAGE) ? 0 : marks[index] >> MARK_IN_MEMORY;
+    for (uint64_t index = 0; index < count; index++) {
+        marks[index] = pown_holds(&room, sizeof room, left.start + index * POWN_PAGE) ? 0 : marks[index] >> MARK_IN_MEMORY;
     }
     return count;
 }
 
-static bool holds(const uintptr_t *words, uint32_t count, pown_span wanted) {
+static bool holds(const uintptr_t *words, uint64_t count, pown_span wanted) {
     const uintptr_t size = wanted.end - wanted.start;
     bool found = false;
-    for (uint32_t index = 0; index < count; index++) found |= words[index] - wanted.start < size;
+    for (uint64_t index = 0; index < count; index++) found |= words[index] - wanted.start < size;
     return found;
 }
 
-static uint32_t first_in(const uintptr_t *words, uint32_t count, pown_span wanted) {
-    uint32_t index = 0;
+static uint64_t first_in(const uintptr_t *words, uint64_t count, pown_span wanted) {
+    uint64_t index = 0;
     while (index < count && words[index] - wanted.start >= wanted.end - wanted.start) index++;
     return index;
 }
 
 static pown_result search_run(const pown_reader *reader, pown_span run, pown_span wanted, pown_report *report) {
-    uint32_t count = (uint32_t)((run.end - run.start) / sizeof(uintptr_t));
+    uint64_t count = (run.end - run.start) / sizeof(uintptr_t);
     if (!pown_sys_read(reader->memory, run.start, room.words, run.end - run.start)) return POWN_FAILED;
     report->words += count;
     if (!holds(room.words, count, wanted)) return POWN_NOTHING;
@@ -52,24 +52,24 @@ static pown_result search_run(const pown_reader *reader, pown_span run, pown_spa
     return POWN_FOUND;
 }
 
-static uint32_t run_from(const uint64_t *marks, uint32_t first, uint32_t count) {
-    uint32_t last = first;
+static uint64_t run_from(const uint64_t *marks, uint64_t first, uint64_t count) {
+    uint64_t last = first;
     while (last < count && marks[last] != 0) last++;
     return last;
 }
 
 static pown_result search_block(const pown_reader *reader, pown_span *left, pown_span wanted, pown_report *report) {
     uint64_t marks[BLOCK_PAGES];
-    uint32_t count = touched_pages(reader, *left, marks);
+    uint64_t count = touched_pages(reader, *left, marks);
     pown_result result = count > 0 ? POWN_NOTHING : POWN_FAILED;
-    for (uint32_t first = 0; first < count && result == POWN_NOTHING; first++) {
-        uint32_t last = run_from(marks, first, count);
-        pown_span run = {left->start + first * (uintptr_t)POWN_PAGE, left->start + last * (uintptr_t)POWN_PAGE};
+    for (uint64_t first = 0; first < count && result == POWN_NOTHING; first++) {
+        uint64_t last = run_from(marks, first, count);
+        pown_span run = {left->start + first * POWN_PAGE, left->start + last * POWN_PAGE};
         if (last == first) continue;
         result = search_run(reader, run, wanted, report);
         first = last;
     }
-    left->start += (uintptr_t)count * POWN_PAGE;
+    left->start += count * POWN_PAGE;
     return result;
 }
 
@@ -89,7 +89,7 @@ pown_result pown_search(pown_span wanted, pown_report *report) {
     pown_result result = POWN_FAILED;
     *report = (pown_report){.words = 0};
     if (wanted.start >= wanted.end) return POWN_FAILED;
-    if (pown_sys_open(&reader) && pown_sys_segments(&segments)) result = search_all(&reader, &segments, wanted, report);
+    if (pown_sys_open(&reader) && pown_sys_segments(&reader, &segments)) result = search_all(&reader, &segments, wanted, report);
     pown_sys_close(&reader);
     memset(&room, 0, sizeof room);
     return result;

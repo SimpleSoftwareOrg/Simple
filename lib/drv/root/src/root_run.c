@@ -139,7 +139,7 @@ int32_t root_begin(root_job *job, const root_words *words) {
     memset(job->memory, 0, sizeof *job->memory);
     if (config_sound(job->config)) return begin(job, words);
     root_said said = {.line = core_str_from_cstr("root: the root configuration is invalid"), .error = true};
-    job->world->say(job->world->context, &said);
+    root_say(job->world, &said);
     return ROOT_EXIT_FAILED;
 }
 

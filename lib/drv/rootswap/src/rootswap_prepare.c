@@ -28,8 +28,7 @@ static bool folds(rootswap *swap) {
     root_crew crew = root_crew_of(&swap->other);
     evhost_rc result = evhost_beside_open(&swap->beside, &swap->running.memory->host, &swap->other.memory->hosting);
     if (result == EVHOST_OK) return true;
-    (void)root_fail_on(&crew, "the new application cannot read the event file: ", core_str_from_cstr(root_host_rc_name(result)));
-    return false;
+    return root_fail_on(&crew, "the new application cannot read the event file: ", core_str_from_cstr(root_host_rc_name(result))) == ROOT_GOING;
 }
 
 bool rootswap_seat(rootswap *swap, const root_config *config) {
@@ -58,20 +57,21 @@ void rootswap_drop_other(rootswap *swap) {
 }
 
 void rootswap_forget(rootswap *swap, rootswap_ended ended) {
+    const rootswap_port *port = &swap->port;
     rootswap_drop_other(swap);
     evhost_beside_close(&swap->beside);
     memset(&swap->beside, 0, sizeof swap->beside);
     memset(&swap->parked, 0, sizeof swap->parked);
     memset(&swap->place, 0, sizeof swap->place);
     swap->step = ROOTSWAP_LOOKING;
-    swap->port.ended(swap->port.context, &ended);
-    memset(swap->said, 0, sizeof swap->said);
+    port->ended(port->context, &ended);
+    memset(&swap->heard, 0, sizeof swap->heard);
 }
 
 void rootswap_refuse(rootswap *swap, bool wanted) {
     drvloop_hurry(&swap->running.memory->loop, false);
     drvloop_shut(&swap->running.memory->loop, false);
-    rootswap_forget(swap, (rootswap_ended){.end = ROOTSWAP_REFUSED, .wanted = wanted, .sentence = swap->said});
+    rootswap_forget(swap, (rootswap_ended){.end = ROOTSWAP_REFUSED, .wanted = wanted, .sentence = swap->heard.text});
 }
 
 int32_t rootswap_refuse_for(rootswap *swap, const char *sentence, evhost_rc result) {

@@ -4,6 +4,8 @@
 
 #include "lib/drv/socket/src/socket_internal.h"
 
+enum { STARTS_SHIFT = 32 };
+
 static bool was_never_pushed(const sock_connection *slot) {
     uint8_t state = sock_state(slot);
     return state == SOCK_PHASE_READING || state == SOCK_PHASE_KEYS;
@@ -24,7 +26,7 @@ static void take_one(sock *driver, uint32_t index, const sock_connection *left) 
     uint64_t until = sock_later(sock_now(driver), SOCK_REQUEST_MS);
     memcpy(slot, left, sizeof *slot);
     driver->counter++;
-    slot->conn = driver->starts << 32 | driver->counter;
+    slot->conn = driver->starts << STARTS_SHIFT | driver->counter;
     slot->deadline_ms = until;
     slot->socket_ms = until;
 }
