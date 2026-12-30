@@ -4,6 +4,8 @@
 
 #include "systems/posting/channels/chan_sync/src/chan_sync_glue.h"
 
+enum { SERVER_FAULTS_FROM = 500 };
+
 static void fill_done_input(const chan_sync_channel *chan, const chan_sync_item *item, const outcall_done *event,
                             posting_media_done_input *input) {
     channels_done_arg arg;
@@ -36,13 +38,18 @@ void chan_sync_classify_done(const chan_sync_channel *chan, const chan_sync_item
     memcpy(parsed, &output, sizeof *parsed);
 }
 
-static bool is_first_container(const chan_sync_item *item) {
-    return item->operation == CHANNELS_OP_SEND && item->step == CHANNELS_STEP_CONTAINER && item->stage == CHAN_STAGE_FIRST;
+static bool is_container(const chan_sync_item *item, const outcall_done *event) {
+    if (event->service != CHANNELS_SERVICE_PHOTO_NET) return false;
+    return item->operation == CHANNELS_OP_SEND && item->step == CHANNELS_STEP_CONTAINER;
+}
+
+static bool is_surely_refused(const outcall_done *event, const chan_sync_parsed_done *parsed) {
+    return parsed->result == CHANNELS_RESULT_AUTH_REFUSED && event->http_status < SERVER_FAULTS_FROM;
 }
 
 bool chan_sync_answer_is_of_before(const chan_sync_channel *chan, const chan_sync_item *item, const outcall_done *event,
                                    const chan_sync_parsed_done *parsed) {
     const bool is_made = parsed->result == CHANNELS_RESULT_LIVE || parsed->result == CHANNELS_RESULT_CONTAINER_READY;
     if (chan->service == CHANNELS_SERVICE_NONE || chan->service == (event->service & UINT8_MAX)) return false;
-    return parsed->result == CHANNELS_RESULT_AUTH_REFUSED || (is_made && is_first_container(item));
+    return is_surely_refused(event, parsed) || (is_made && is_container(item, event));
 }

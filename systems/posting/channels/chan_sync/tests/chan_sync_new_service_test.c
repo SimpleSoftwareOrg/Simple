@@ -5,7 +5,7 @@
 #include "ctest/ctest.h"
 #include "systems/posting/channels/chan_sync/tests/chan_sync_bench.h"
 
-enum { MOVED = 3, MOVED_TOKEN_LIFE_S = 3599, MOVED_QUOTA = 100, MOVED_LATER_S = 3000 };
+enum { MOVED = 3, MOVED_TOKEN_LIFE_S = 3599, MOVED_QUOTA = 100, MOVED_LATER_S = 3000, MOVED_QUIET_TICKS = 4 };
 
 typedef struct moved_answer {
     uint8_t service;
@@ -83,6 +83,13 @@ static void moved_goes_on(ctest_t *test) {
     CHECK_EQ_U64(test, chan_sync_channel_of(bench_book(), MOVED)->halted, 0u);
 }
 
+static void moved_stays(ctest_t *test) {
+    for (uint32_t tick = 0; tick < MOVED_QUIET_TICKS; tick++) {
+        CHECK(test, bench_tick(1));
+        CHECK_EQ_U64(test, bench_count_kind(CHANNELS_OUTCALL_WANT), 0u);
+    }
+}
+
 static void t_a_send_refused_by_the_service_before_goes_again(ctest_t *test) {
     for (size_t index = 0; index < sizeof moved_refusals / sizeof moved_refusals[0]; index++) {
         outcall_want want = moved_send_by(test, moved_refusals[index].service);
@@ -105,6 +112,16 @@ static void t_a_send_refused_by_the_service_of_now_still_stops(ctest_t *test) {
     }
 }
 
+static void t_a_send_that_failed_at_the_service_before_asks_a_person(ctest_t *test) {
+    const moved_answer failed = {CHANNELS_SERVICE_BOT, OUTCALL_OUTCOME_UNAUTHORIZED, 500, {.flags = CHANNELS_DONE_FLAG_EXCHANGED}};
+    const outcall_want want = moved_send_by(test, CHANNELS_SERVICE_BOT);
+    moved_away(test, CHANNELS_SERVICE_BROADCAST);
+    moved_is_answered(test, &want, &failed);
+    moved_ended(test, CHANNELS_RESULT_AUTH_REFUSED);
+    CHECK_EQ_U64(test, bench_count_kind(CHANNELS_ALERT), 1u);
+    moved_stays(test);
+}
+
 static void t_a_look_refused_by_the_service_before_goes_again(ctest_t *test) {
     const moved_answer lost = {.service = CHANNELS_SERVICE_BOT, .outcome = OUTCALL_OUTCOME_LOST};
     for (size_t index = 0; index < 2u; index++) {
@@ -118,27 +135,122 @@ static void t_a_look_refused_by_the_service_before_goes_again(ctest_t *test) {
     }
 }
 
-static void t_a_container_of_the_service_before_is_no_live_post(ctest_t *test) {
-    const moved_answer quota = {CHANNELS_SERVICE_PHOTO_NET, OUTCALL_OUTCOME_OK, 200,
-                                {.flags = CHANNELS_DONE_FLAG_EXCHANGED, .expires_in_s = MOVED_QUOTA}};
-    moved_answer made = {CHANNELS_SERVICE_PHOTO_NET, OUTCALL_OUTCOME_OK, 200,
-                         {.flags = CHANNELS_DONE_FLAG_EXCHANGED, .remote_id_bytes = 5, .remote_id = "ctr42"}};
+static const moved_answer moved_token = {CHANNELS_SERVICE_BUSINESS, OUTCALL_OUTCOME_OK, 200,
+                                         {.flags = CHANNELS_DONE_FLAG_EXCHANGED | CHANNELS_DONE_FLAG_CAPTURED, .expires_in_s = MOVED_TOKEN_LIFE_S}};
+static const moved_answer moved_quota = {CHANNELS_SERVICE_PHOTO_NET, OUTCALL_OUTCOME_OK, 200,
+                                         {.flags = CHANNELS_DONE_FLAG_EXCHANGED, .expires_in_s = MOVED_QUOTA}};
+
+static moved_answer moved_made(uint8_t service, uint32_t pictures) {
+    return (moved_answer){service, OUTCALL_OUTCOME_OK, 200,
+                          {.flags = CHANNELS_DONE_FLAG_EXCHANGED, .expires_in_s = pictures, .remote_id_bytes = 5, .remote_id = "ctr42"}};
+}
+
+static uint8_t moved_step(const outcall_want *want) {
+    channels_call_arg arg;
+    memcpy(&arg, want->arg, sizeof arg);
+    return arg.step;
+}
+
+static outcall_want moved_by_photo_net(ctest_t *test) {
     outcall_want want;
     moved_open(test, CHANNELS_SERVICE_PHOTO_NET, EDITORIAL_CHAN_TWO_STEP);
     want = moved_next(test, 0, CHANNELS_OP_CHECK);
-    moved_is_answered(test, &want, &quota);
+    moved_is_answered(test, &want, &moved_quota);
+    return moved_next(test, 0, CHANNELS_OP_SEND);
+}
+
+static outcall_want moved_by_business_queued_for_photo_net(ctest_t *test) {
+    outcall_want want;
+    moved_open(test, CHANNELS_SERVICE_PHOTO_NET, EDITORIAL_CHAN_TWO_STEP);
+    moved_to(test, CHANNELS_SERVICE_BUSINESS, 0);
+    want = moved_next(test, 0, CHANNELS_OP_TOKEN_REFRESH);
+    moved_is_answered(test, &want, &moved_token);
     want = moved_next(test, 0, CHANNELS_OP_SEND);
+    CHECK_EQ_U64(test, want.service, CHANNELS_SERVICE_BUSINESS);
+    return want;
+}
+
+static void t_a_container_of_the_service_before_is_no_live_post(ctest_t *test) {
+    moved_answer made = moved_made(CHANNELS_SERVICE_PHOTO_NET, 0);
+    outcall_want want = moved_by_photo_net(test);
     moved_away(test, CHANNELS_SERVICE_BROADCAST);
     moved_is_answered(test, &want, &made);
     moved_goes_on(test);
     want = moved_after_a_pause(test, 0, CHANNELS_OP_SEND);
+    CHECK_EQ_U64(test, moved_step(&want), CHANNELS_STEP_SINGLE);
     made.service = CHANNELS_SERVICE_BROADCAST;
     moved_is_answered(test, &want, &made);
     moved_ended(test, CHANNELS_RESULT_LIVE);
 }
 
+static void t_a_picture_of_an_album_of_the_service_before_is_no_live_post(ctest_t *test) {
+    const moved_answer made = moved_made(CHANNELS_SERVICE_PHOTO_NET, 2);
+    channels_call_arg arg;
+    outcall_want want = moved_by_photo_net(test);
+    moved_is_answered(test, &want, &made);
+    want = moved_next(test, 0, CHANNELS_OP_SEND);
+    moved_away(test, CHANNELS_SERVICE_BROADCAST);
+    moved_is_answered(test, &want, &made);
+    moved_goes_on(test);
+    want = moved_after_a_pause(test, 0, CHANNELS_OP_SEND);
+    memcpy(&arg, want.arg, sizeof arg);
+    CHECK_EQ_U64(test, arg.step, CHANNELS_STEP_SINGLE);
+    CHECK_EQ_U64(test, arg.ref_bytes, 0u);
+}
+
+static void t_a_live_post_queued_for_two_steps_is_not_sent_again(ctest_t *test) {
+    const moved_answer live = moved_made(CHANNELS_SERVICE_BUSINESS, 0);
+    const outcall_want want = moved_by_business_queued_for_photo_net(test);
+    moved_away(test, CHANNELS_SERVICE_BROADCAST);
+    moved_is_answered(test, &want, &live);
+    moved_ended(test, CHANNELS_RESULT_LIVE);
+    moved_stays(test);
+}
+
+static void t_a_live_post_queued_for_two_steps_is_not_a_container_later(ctest_t *test) {
+    const moved_answer live = moved_made(CHANNELS_SERVICE_BUSINESS, 0);
+    const outcall_want want = moved_by_business_queued_for_photo_net(test);
+    CHECK(test, bench_leaves(MOVED));
+    moved_to(test, CHANNELS_SERVICE_PHOTO_NET, EDITORIAL_CHAN_TWO_STEP);
+    moved_is_answered(test, &want, &live);
+    moved_ended(test, CHANNELS_RESULT_LIVE);
+    moved_stays(test);
+}
+
+static void t_a_look_that_finds_nothing_sends_no_second_post(ctest_t *test) {
+    const moved_answer lost = {.service = CHANNELS_SERVICE_BUSINESS, .outcome = OUTCALL_OUTCOME_LOST};
+    const moved_answer absent = {CHANNELS_SERVICE_BUSINESS, OUTCALL_OUTCOME_OK, 200,
+                                 {.flags = CHANNELS_DONE_FLAG_EXCHANGED, .check_verdict = CHANNELS_CHECK_ABSENT}};
+    outcall_want want = moved_by_business_queued_for_photo_net(test);
+    moved_is_answered(test, &want, &lost);
+    want = moved_after_a_pause(test, 59, CHANNELS_OP_CHECK);
+    moved_is_answered(test, &want, &absent);
+    CHECK_EQ_U64(test, bench_count_kind(CHANNELS_ENDED), 0u);
+    (void)moved_after_a_pause(test, 119, CHANNELS_OP_CHECK);
+}
+
+static void t_a_post_queued_for_one_step_is_no_live_post_as_a_container(ctest_t *test) {
+    const moved_answer made = moved_made(CHANNELS_SERVICE_PHOTO_NET, 0);
+    outcall_want want;
+    moved_open(test, CHANNELS_SERVICE_BOT, 0);
+    moved_to(test, CHANNELS_SERVICE_PHOTO_NET, EDITORIAL_CHAN_TWO_STEP);
+    want = moved_next(test, 0, CHANNELS_OP_CHECK);
+    moved_is_answered(test, &want, &moved_quota);
+    want = moved_next(test, 0, CHANNELS_OP_SEND);
+    CHECK_EQ_U64(test, moved_step(&want), CHANNELS_STEP_CONTAINER);
+    moved_is_answered(test, &want, &made);
+    moved_ended(test, CHANNELS_RESULT_CONTAINER_READY);
+    (void)moved_next(test, 0, CHANNELS_OP_PUBLISH_STEP);
+}
+
 CTEST_SUITE("chan_sync_new_service",
             {"a_send_refused_by_the_service_before_goes_again", t_a_send_refused_by_the_service_before_goes_again},
             {"a_send_refused_by_the_service_of_now_still_stops", t_a_send_refused_by_the_service_of_now_still_stops},
+            {"a_send_that_failed_at_the_service_before_asks_a_person", t_a_send_that_failed_at_the_service_before_asks_a_person},
             {"a_look_refused_by_the_service_before_goes_again", t_a_look_refused_by_the_service_before_goes_again},
-            {"a_container_of_the_service_before_is_no_live_post", t_a_container_of_the_service_before_is_no_live_post})
+            {"a_container_of_the_service_before_is_no_live_post", t_a_container_of_the_service_before_is_no_live_post},
+            {"a_picture_of_an_album_of_the_service_before_is_no_live_post", t_a_picture_of_an_album_of_the_service_before_is_no_live_post},
+            {"a_live_post_queued_for_two_steps_is_not_sent_again", t_a_live_post_queued_for_two_steps_is_not_sent_again},
+            {"a_live_post_queued_for_two_steps_is_not_a_container_later", t_a_live_post_queued_for_two_steps_is_not_a_container_later},
+            {"a_look_that_finds_nothing_sends_no_second_post", t_a_look_that_finds_nothing_sends_no_second_post},
+            {"a_post_queued_for_one_step_is_no_live_post_as_a_container", t_a_post_queued_for_one_step_is_no_live_post_as_a_container})

@@ -14,6 +14,7 @@ enum {
 };
 
 void chan_sync_item_set_stage(chan_sync_item *item, uint8_t stage);
+void chan_sync_item_leaves_as(chan_sync_item *item, uint8_t step);
 void chan_sync_book_on_carousel_item_ready(chan_sync_book *book, const ev_head *head,
                                            const channels_carousel_item_ready *event, ev_bytes tail);
 void chan_sync_book_on_switch_set(chan_sync_book *book, const ev_head *head, const channels_switch_set *event);
