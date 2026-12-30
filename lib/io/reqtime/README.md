@@ -11,7 +11,7 @@ files of their own beside the event file. They are no events and no state: no re
 | Field | What it says |
 |---|---|
 | `began_us` | UTC in microseconds: the first byte of the request came, or the turn began. The clock has steps of a millisecond. No two requests of a running program have the same number: one that is not later than the last one gets the next. So after the clock was set back the numbers go on one by one from the last, and the times of requests stand still until the clock is there again or the program starts anew; only a new program can give a number again |
-| `kind` | `call`, `page`, `press`, `picture`, `measurement`, `file`, `media`, `hook`, `keys`, `turn` |
+| `kind` | `call`, `page`, `press`, `picture`, `measurement` (what a page tells or asks by itself: `/receipt`, `/pic-ok`, the mark `/look?mark`), `file`, `media`, `hook`, `keys`, `turn` |
 | `name` | the action (`family.action`), the method, or the page; of a turn the part that took longest |
 | `status`, `ended`, `failed` | the HTTP status; `whole`, `cut`, `unanswered` or `unknown`; 1 when a tool said that it failed, however the answer was cut into sends |
 | `whole_us` | last byte of the request in to last byte of the answer out = `wait` + `own` + `sync` + `outside` + `still` + `send` + `reader` |
@@ -29,7 +29,7 @@ files of their own beside the event file. They are no events and no state: no re
 **A tap** is the second kind of row: also 112 bytes, with the same mark and check, layout 2 (`row/timetap.h`). A page that a person used tells it
 afterwards; the program only writes it down. It holds the numbers of the one or two requests that the tap caused (their `began_us`) and the times
 on the device from the tap to the first picture, to each request, to its answer and to the picture with the answer. `told_us` is when the program
-took it. What reads only layout 1 passes it over, and the sums below do not count it.
+took it. What reads only layout 1 passes it over, and the sums below count it apart from the requests.
 
 **A life** is another kind of row: also 112 bytes, with the same mark and check, layout 3 (`row/timelife.h`). `start`: the program began to
 serve, `whole_us` after it opened its folder. `stop`: it ended in order. `switch`: another application began to serve in the running program.
@@ -62,6 +62,15 @@ other, write to the same file. There is no `fsync`: a power cut loses the last r
 `sums/` keeps the last 8 days in memory: for each day up to 320 names with count, failures, worst, the time in each class and 32 classes of
 length (two for each doubling, from 256 µs to 8.4 s), and for each of 48 hours the waits outside, the long turns, the requests and the failures.
 `sums.life` says since when the program serves and how long it was offline before.
+
+**What people waited for** (`taps` of a day, `src/timesums_taps.c`): the taps told that day, how many failed, how many nobody waited for (`left`), how
+many took over a second, whatever their end (`slow`; who did not see the picture waited at least so long), and for the drawn ones the same classes as
+the requests (`timesums_taps_most`). `server_us` is the server's own part of `known_us`, the time from the tap to the picture: the requests of the tap
+without what their reader took. For it each of the last two days holds the numbers of its last 1,024 pages and presses. A drawn tap whose number is
+not among them, whose request has no answer or began on another day (UTC), or whose parts do not fit into each other counts in `unknown` and in
+neither of the two sums; a drawn tap without a time is in `unknown` and in no class. So the taps of a day follow from the file of that day alone and
+are the same after a restart. Only a clock that was two days ahead and went back can change `unknown`: the later day has taken the place of the
+numbers. Nothing about a person is in them.
 
 **The files are the only source.** After each write, and after a start for the last 8 days, `reqtime_catch_up` reads on where it stopped, at most
 256 rows in a turn. So a row counts once, whoever wrote it, also when one application takes over from another, and no sums are handed over. The
