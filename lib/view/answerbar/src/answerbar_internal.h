@@ -18,7 +18,7 @@ __attribute__((warn_unused_result)) bool answerbar_same_number(const screenasks_
 __attribute__((warn_unused_result)) bool answerbar_same_hash(const uint8_t left[SCREENASKS_HASH_BYTES], const uint8_t right[SCREENASKS_HASH_BYTES]);
 
 __attribute__((warn_unused_result)) bool answerbar_alive(const answerbar_bar *bar, uint64_t now);
-__attribute__((warn_unused_result)) answerbar_told answerbar_again(answerbar_bar *bar, const answerbar_moment *moment, answerbar_notice notice);
+void answerbar_again(answerbar_bar *bar, const answerbar_moment *moment, answerbar_notice notice);
 __attribute__((warn_unused_result)) bool answerbar_offers(const answerbar_bar *bar, uint32_t slot);
 __attribute__((warn_unused_result)) uint32_t answerbar_choice(const answerbar_bar *bar);
 

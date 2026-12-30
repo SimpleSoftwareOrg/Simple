@@ -42,20 +42,21 @@ static diffrows_kind kind_of(core_str_t text) {
     return text.len != 0 && text.ptr[0] == '-' ? DIFFROWS_REMOVED : DIFFROWS_SAME;
 }
 
-diffrows_step diffrows_next(core_str_t patch, diffrows_cursor *cursor) {
-    core_str_t text = diffrows_text_at(patch, cursor->place);
+diffrows_step diffrows_next(core_str_t patch, diffrows_cursor cursor) {
+    core_str_t text = diffrows_text_at(patch, cursor.place);
     diffrows_step step = {.kind = kind_of(text)};
     if (text.len != 0) step.text = (core_str_t){.ptr = text.ptr + 1, .len = text.len - 1u};
     if (step.kind != DIFFROWS_ADDED) {
-        step.old_number = cursor->old_number;
-        cursor->old_number++;
+        step.old_number = cursor.old_number;
+        cursor.old_number++;
     }
     if (step.kind != DIFFROWS_REMOVED) {
-        step.new_number = cursor->new_number;
-        cursor->new_number++;
+        step.new_number = cursor.new_number;
+        cursor.new_number++;
     }
-    cursor->place = diffrows_after(patch, cursor->place);
-    step.without_newline = core_str_eq(diffrows_text_at(patch, cursor->place), core_str_from_cstr(no_newline));
-    if (step.without_newline) cursor->place = diffrows_after(patch, cursor->place);
+    cursor.place = diffrows_after(patch, cursor.place);
+    step.without_newline = core_str_eq(diffrows_text_at(patch, cursor.place), core_str_from_cstr(no_newline));
+    if (step.without_newline) cursor.place = diffrows_after(patch, cursor.place);
+    step.after = cursor;
     return step;
 }

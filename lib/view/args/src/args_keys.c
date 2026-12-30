@@ -30,7 +30,7 @@ static void refuse_key(args_reader *reader, const args_keys *keys, core_str_t pr
 static void judge_keys(args_reader *reader, const json_value_t *object, const args_keys *keys, core_str_t prefix) {
     size_t members = json_len(object);
     if (!args_can_read(reader) || keys == NULL) {
-        (void)args_refuse(reader, NULL);
+        args_fail(reader, NULL);
         return;
     }
     if (json_type(object) != JSON_OBJECT) return;

@@ -132,8 +132,9 @@ static bool bind_buttons(bind_work *work, uint32_t place) {
     for (uint32_t index = 0; index < work->doc->part_count; index++) {
         const screendoc_part *part = &work->doc->parts[index];
         core_str_t component = {0};
-        (void)json_get_str(json_obj_get(part->value, core_str_from_cstr("component")), &component);
-        if (part->source != place || part->scope != SCREENDOC_ROW || !core_str_eq(component, core_str_from_cstr("Button"))) continue;
+        if (part->source != place || part->scope != SCREENDOC_ROW) continue;
+        if (!json_get_str(json_obj_get(part->value, core_str_from_cstr("component")), &component)) continue;
+        if (!core_str_eq(component, core_str_from_cstr("Button"))) continue;
         if (bind_sends_ids(work, place, part->shape)) {
             work->bound->sources[place].pressed = true;
         } else if (!bind_only_leads(part)) {
@@ -154,10 +155,9 @@ static bool bind_words(const bind_work *work, uint32_t place) {
     const pageblocks_words *words = &work->bound->part->words[place];
     const json_value_t *source = work->doc->sources[place].value;
     int64_t rows = 0;
-    (void)json_get_i64(json_obj_get(source, core_str_from_cstr("rows")), &rows);
     if (words->name == NULL || words->area == NULL || words->calm == NULL) return false;
     if (json_obj_get(source, core_str_from_cstr("hide")) != NULL || json_obj_get(source, core_str_from_cstr("only")) != NULL) return false;
-    if (words->many == NULL) return rows == 1;
+    if (words->many == NULL) return json_get_i64(json_obj_get(source, core_str_from_cstr("rows")), &rows) && rows == 1;
     return words->one != NULL && (bind_first(work, place) || work->doc->sources[place].name.len <= BLOCKPAGE_SOURCE_BYTES);
 }
 

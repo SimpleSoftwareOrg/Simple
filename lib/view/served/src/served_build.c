@@ -207,24 +207,29 @@ static bool counts_hold(const endpoints_menu *menu) {
            menu->action_count <= ENDPOINTS_ACTIONS_MAX;
 }
 
+static void check_text(view_build *build, endpoints_text span) {
+    core_str_t text;
+    if (!served_text(build->table, span, &text)) build->sound = false;
+}
+
 static void check_tool(view_build *build, const endpoints_tool *tool) {
-    (void)text_at(build, tool->name);
-    (void)text_at(build, tool->title);
-    (void)text_at(build, tool->description);
-    (void)text_at(build, tool->schema);
+    check_text(build, tool->name);
+    check_text(build, tool->title);
+    check_text(build, tool->description);
+    check_text(build, tool->schema);
 }
 
 static void check_family(view_build *build, const endpoints_family *family) {
-    (void)text_at(build, family->name);
-    (void)text_at(build, family->title);
-    (void)text_at(build, family->summary);
+    check_text(build, family->name);
+    check_text(build, family->title);
+    check_text(build, family->summary);
 }
 
 static void check_action(view_build *build, const endpoints_action *action) {
-    (void)text_at(build, action->family);
-    (void)text_at(build, action->name);
-    (void)text_at(build, action->summary);
-    (void)text_at(build, action->tool);
+    check_text(build, action->family);
+    check_text(build, action->name);
+    check_text(build, action->summary);
+    check_text(build, action->tool);
 }
 
 static void check_spans(view_build *build) {

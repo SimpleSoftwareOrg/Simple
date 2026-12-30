@@ -88,9 +88,8 @@ static const project_row *row_named(args_reader *reader, const project_book *pro
 }
 
 static const project_row *row_numbered(args_reader *reader, const project_book *projects, uint32_t *project) {
-    uint64_t number = PROJECTARG_FIRST;
     const project_row *row = NULL;
-    (void)args_u64(reader, &arg_field, &number);
+    uint64_t number = args_u64_or(reader, &arg_field, PROJECTARG_FIRST);
     *project = number & UINT32_MAX;
     if (projects == NULL || projects->count == 0u) return NULL;
     row = project_find(projects, *project);
