@@ -87,6 +87,6 @@ that said nothing yet, and one whose answer is written and that only waits for t
 | a permit to read a media file on in pieces | left behind on purpose: the module empties its own list at a start and could no longer withdraw a permit that the driver carried over, so access that was taken away would stay open for up to ten minutes; the next piece costs one more question |
 
 The 10 s are counted from the order and not from the request, so many halves after each other hold an exchange no longer than one. Media have no end of their own yet: an exchange that finds no moment
-between uploads and files being sent for 10 minutes is refused, in words.
+between uploads and files being sent for 10 minutes is refused, in words (Simple#2337).
 
 A listener that only one of the two applications has is closed or opened when requests are served again.
