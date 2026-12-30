@@ -62,43 +62,73 @@ static rootswap_found refused(rootload_next *next, const char *sentence) {
     return ROOTSWAP_NOTHING;
 }
 
-static rootswap_found begin_next(rootload_next *next) {
+static rootswap_found left_to_a_start(rootload_next *next, const ports_kfs_t *data, const char *sentence) {
+    const rootplan_ended end = {.end = ROOTPLAN_AT_START, .digest = next->seen.order.name, .sentence = sentence};
+    next->work = ROOTLOAD_WAITS;
+    next->said[0] = '\0';
+    rootload_tell_refusal(next->host->program, core_str_from_cstr("the next application waits for a start: "), sentence);
+    if (!rootplan_settles(&next->plan, data, &end)) rootplan_ends(&next->plan, &end);
+    return ROOTSWAP_NOTHING;
+}
+
+static rootswap_found retry_unblamed(rootload_next *next, const rootswap_sight *sight, const char *sentence, bool has_mark) {
+    bool began = false;
+    if (rootswap_retry_fail(&next->retry, sight->now_ms, &began)) return left_to_a_start(next, sight->data, sentence);
+    next->work = ROOTLOAD_WAITS;
+    if (has_mark) {
+        const rootplan_ended unblamed = {.end = ROOTPLAN_UNBLAMED, .digest = next->seen.order.name, .sentence = sentence};
+        if (!rootplan_settles(&next->plan, sight->data, &unblamed)) rootanswer_say(&next->plan.answer, sentence);
+    } else {
+        rootanswer_say(&next->plan.answer, sentence);
+    }
+    next->plan.after = next->seen.order.number - 1u;
+    next->plan.tries_it = false;
+    if (began) tell_once(next, "the next application waits to be tried again: ", sentence);
+    return ROOTSWAP_NOTHING;
+}
+
+static rootswap_found begin_next(rootload_next *next, const rootswap_sight *sight) {
     uint8_t other = rootload_other(next);
     rootload *file = &next->files[other];
     rootload_place place = next->place;
     place.after = next->seen.order.number - 1u;
-    if (!rootload_begin(file, &place)) return refused(next, file->sentence);
+    if (!rootload_begin(file, &place)) {
+        return file->may_pass ? retry_unblamed(next, sight, file->sentence, true) : refused(next, file->sentence);
+    }
     next->work = ROOTLOAD_READS;
     return ROOTSWAP_GOING;
 }
 
-static rootswap_found left_to_a_start(rootload_next *next, const char *sentence) {
-    const rootplan_ended end = {.end = ROOTPLAN_AT_START, .digest = next->seen.order.name, .sentence = sentence};
-    next->work = ROOTLOAD_WAITS;
-    tell_once(next, "the next application waits for a start: ", sentence);
-    rootplan_ends(&next->plan, &end);
-    return ROOTSWAP_NOTHING;
-}
-
-static rootswap_found leave_on(rootload_next *next) {
+static rootswap_found leave_on(rootload_next *next, const rootswap_sight *sight) {
     rootload_left left = rootload_leave(next);
-    if (left == ROOTLOAD_STUCK) return left_to_a_start(next, next->search.maps_full ? MAPS_FULL : STILL_IN_USE);
-    return left == ROOTLOAD_ALONE ? begin_next(next) : ROOTSWAP_GOING;
+    if (left == ROOTLOAD_STUCK) {
+        const bool full = next->search.where == 0 && next->search.maps_full;
+        return left_to_a_start(next, sight->data, full ? MAPS_FULL : STILL_IN_USE);
+    }
+    return left == ROOTLOAD_ALONE ? begin_next(next, sight) : ROOTSWAP_GOING;
 }
 
-static rootswap_found load_next(rootload_next *next) {
-    if (next->search.maps_full) return left_to_a_start(next, MAPS_FULL);
+static rootswap_found load_next(rootload_next *next, const rootswap_sight *sight) {
+    if (next->search.where == 0 && next->search.maps_full) return left_to_a_start(next, sight->data, MAPS_FULL);
     if (next->left == ROOTLOAD_STUCK) next->left = ROOTLOAD_LEAVING;
     next->work = ROOTLOAD_LEAVES;
-    return leave_on(next);
+    return leave_on(next, sight);
 }
 
-static rootswap_found read_on(rootload_next *next) {
+static void note_recovered(rootload_next *next) {
+    if (!rootswap_retry_ok(&next->retry)) return;
+    next->said[0] = '\0';
+    rootload_tell_refusal(next->host->program, core_str_from_cstr("the next application: "), "the error that held the exchange is over");
+}
+
+static rootswap_found read_on(rootload_next *next, const rootswap_sight *sight) {
     uint8_t other = rootload_other(next);
     rootload *file = &next->files[other];
     rootapp_state state = rootload_turn(file);
     if (state == ROOTAPP_GOING) return ROOTSWAP_GOING;
-    if (state == ROOTAPP_REFUSED) return refused(next, file->sentence);
+    if (state == ROOTAPP_REFUSED) {
+        return file->may_pass ? retry_unblamed(next, sight, file->sentence, true) : refused(next, file->sentence);
+    }
     next->left = ROOTLOAD_LEAVING;
     if (memcmp(&file->order, &next->seen.order, sizeof file->order) != 0) return refused(next, "the order changed while it was read");
     next->work = ROOTLOAD_SEATS;
@@ -115,11 +145,16 @@ static rootswap_found look_for_order(rootload_next *next, const rootswap_sight *
         return ROOTSWAP_NOTHING;
     }
     order = (rootplan_order){.number = next->seen.order.number, .digest = next->seen.order.name};
+    if (rootswap_retry_waits(&next->retry, order.number, sight->now_ms)) return ROOTSWAP_NOTHING;
     found = rootplan_sees(&next->plan, &order, sight->now_ms);
     if (found == ROOTPLAN_LEAVES) return ROOTSWAP_NOTHING;
-    next->said[0] = '\0';
-    if (rootplan_counts(&next->plan, sight->data)) return found == ROOTPLAN_TRIES_IT ? load_next(next) : ROOTSWAP_NOTHING;
-    if (found == ROOTPLAN_TRIES_IT) return refused(next, UNWRITTEN);
+    rootswap_retry_begin(&next->retry, order.number, sight->now_ms);
+    if (rootplan_counts(&next->plan, sight->data)) {
+        if (found == ROOTPLAN_HAS_IT) note_recovered(next);
+        next->said[0] = '\0';
+        return found == ROOTPLAN_TRIES_IT ? load_next(next, sight) : ROOTSWAP_NOTHING;
+    }
+    if (found == ROOTPLAN_TRIES_IT) return retry_unblamed(next, sight, UNWRITTEN, false);
     rootload_refuse(next, UNWRITTEN);
     return ROOTSWAP_NOTHING;
 }
@@ -163,11 +198,13 @@ static rootswap_found start_work(rootload_next *next, const rootswap_sight *sigh
 static rootswap_found look(void *context, const rootswap_sight *sight, const root_config **config) {
     rootload_next *next = context;
     rootswap_found found;
-    if (next->work == ROOTLOAD_LEAVES) found = leave_on(next);
-    else if (next->work == ROOTLOAD_READS) found = read_on(next);
+    if (next->work == ROOTLOAD_LEAVES) found = leave_on(next, sight);
+    else if (next->work == ROOTLOAD_READS) found = read_on(next, sight);
     else if (next->work == ROOTLOAD_SEATS) found = seat_on(next, config);
     else found = start_work(next, sight);
-    if (next->plan.unwritten && !rootplan_keep(&next->plan, sight->data)) rootload_refuse(next, UNWRITTEN);
+    if (next->plan.unwritten && !rootplan_keep(&next->plan, sight->data) && !next->retry.failing && !next->retry.waiting) {
+        rootload_refuse(next, UNWRITTEN);
+    }
     return found;
 }
 
@@ -251,6 +288,6 @@ static void ended(void *context, const rootswap_ended *how) {
 }
 
 rootswap_port rootload_next_port(rootload_next *next) {
-    return (rootswap_port){.context = next, .look = look, .instead = instead, .starts = starts, .begins = begins, .begun = begun,
+    return (rootswap_port){.context = next, .retry = &next->retry, .look = look, .instead = instead, .starts = starts, .begins = begins, .begun = begun,
                            .settled = settled, .stopped = stopped, .gives_up = gives_up, .wants_back = wants_back, .ended = ended};
 }

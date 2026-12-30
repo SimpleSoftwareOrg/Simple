@@ -23,6 +23,7 @@ static bool arm_free_at_opening;
 static bool arm_fsync_at_begins;
 static bool arm_blob_list_at_begins;
 static bool arm_poison_at_begins;
+static bool arm_guard_at_begins;
 static bool arm_poison_at_fold;
 static bool arm_room_at_begins;
 static bool arm_begins_room;
@@ -64,6 +65,7 @@ static bool watch_begins(void *context, const rootswap_sight *sight, const rawfi
         simfs_watch_set(&drv_root_fx_blob_fs, &blob_watch);
     }
     if (arm_poison_at_begins) (void)fx_data_put("events.raw.poisoned", "0\n");
+    if (arm_guard_at_begins) rootswap_one.running.memory->guard.poisoned = true;
     if (arm_low_space_settle) {
         arm_room_at_begins_free_on_begun = true;
         fx_data_room(room_at_begins);
@@ -135,6 +137,7 @@ static void reset_flags(void) {
     arm_fsync_at_begins = false;
     arm_blob_list_at_begins = false;
     arm_poison_at_begins = false;
+    arm_guard_at_begins = false;
     arm_poison_at_fold = false;
     arm_room_at_begins = false;
     arm_begins_room = false;
@@ -289,7 +292,7 @@ static void t_a_failing_beside_open_keeps_the_order_open(ctest_t *test) {
     CHECK_EQ_I64(test, swap_kit_turns(SOME_TURNS), ROOT_GOING);
     CHECK(test, watch.hit && swap_kit.ends == 0 && rootswap_one.step == ROOTSWAP_BEGINNING);
     clear_watches();
-    simclock_advance(&fx_clock, ROOTSWAP_AGAIN_MS);
+    simclock_advance(&fx_clock, ROOTSWAP_RETRY_FIRST_MS);
     CHECK(test, swap_kit_turns_until(1) == ROOT_GOING && swap_kit.end == ROOTSWAP_SWITCHED && swap_kit_running() == 1);
 }
 
@@ -301,7 +304,7 @@ static void t_a_failing_beside_fold_keeps_the_order_open(ctest_t *test) {
     CHECK_EQ_I64(test, swap_kit_turns(SOME_TURNS), ROOT_GOING);
     CHECK(test, watch.hit && swap_kit.ends == 0 && rootswap_one.step == ROOTSWAP_FOLDING);
     clear_watches();
-    simclock_advance(&fx_clock, ROOTSWAP_AGAIN_MS);
+    simclock_advance(&fx_clock, ROOTSWAP_RETRY_FIRST_MS);
     CHECK(test, swap_kit_turns_until(1) == ROOT_GOING && swap_kit.end == ROOTSWAP_SWITCHED && swap_kit_running() == 1);
 }
 
@@ -312,7 +315,7 @@ static void t_a_failing_credentials_read_keeps_the_order_open(ctest_t *test) {
     CHECK_EQ_I64(test, swap_kit_turns(SOME_TURNS), ROOT_GOING);
     CHECK(test, secret_watch.hit && swap_kit.ends == 0 && rootswap_one.step == ROOTSWAP_SEATING);
     clear_watches();
-    simclock_advance(&fx_clock, ROOTSWAP_AGAIN_MS);
+    simclock_advance(&fx_clock, ROOTSWAP_RETRY_FIRST_MS);
     CHECK(test, swap_kit_turns_until(1) == ROOT_GOING && swap_kit.end == ROOTSWAP_SWITCHED && swap_kit_running() == 1);
 }
 
@@ -332,6 +335,15 @@ static void t_a_poisoned_event_file_in_open_blames_nobody(ctest_t *test) {
     CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_EXIT_FAILED);
     CHECK(test, swap_kit.stops == 1 && swap_kit.ends == 0 && swap_kit.begun);
     CHECK_EQ_U64(test, fx_said_count("the event file is poisoned"), 1);
+    clear_watches();
+}
+
+static void t_a_poisoned_guard_without_mark_is_handed_over(ctest_t *test) {
+    CHECK(test, serves(false));
+    arm_guard_at_begins = true;
+    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_EXIT_HOST);
+    CHECK(test, swap_kit.stops == 1 && swap_kit.ends == 0 && swap_kit.begun);
+    CHECK_EQ_U64(test, fx_said_count("no mark of that could be left"), 1);
     clear_watches();
 }
 
@@ -359,4 +371,5 @@ CTEST_SUITE("rootswap_fault",
             {"a_failing_credentials_read_keeps_the_order_open", t_a_failing_credentials_read_keeps_the_order_open},
             {"a_failing_blob_sweep_at_open_keeps_the_order_open", t_a_failing_blob_sweep_at_open_keeps_the_order_open},
             {"a_poisoned_event_file_in_open_blames_nobody", t_a_poisoned_event_file_in_open_blames_nobody},
+            {"a_poisoned_guard_without_mark_is_handed_over", t_a_poisoned_guard_without_mark_is_handed_over},
             {"a_poisoned_event_file_in_fold_blames_nobody", t_a_poisoned_event_file_in_fold_blames_nobody})

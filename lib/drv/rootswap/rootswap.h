@@ -15,14 +15,14 @@ enum {
     ROOTSWAP_READ_BACK_COST = 10000000,
     ROOTSWAP_DRAIN_MS = 1000,
     ROOTSWAP_AGAIN_MS = 5000,
+    ROOTSWAP_RETRY_FIRST_MS = 10000,
+    ROOTSWAP_RETRY_SECOND_MS = 60000,
+    ROOTSWAP_RETRIES = 3,
     ROOTSWAP_REQUESTS_MS = 10000,
     ROOTSWAP_GIVE_UP_MS = 600000,
     ROOTSWAP_READY_MS = 1000,
     ROOTSWAP_ANSWER_MS = 1000,
     ROOTSWAP_SIGNIN_MS = 1000,
-    ROOTSWAP_SIGNIN_ASKS = 3,
-    ROOTSWAP_SIGNIN_SECOND_MS = 60000,
-    ROOTSWAP_SIGNIN_THIRD_MS = 240000,
     ROOTSWAP_SIGNIN_FRESH_MS = 60000,
     ROOTSWAP_SIGNIN_KEPT_MS = 75000,
     ROOTSWAP_BACKLOG = 64
@@ -45,8 +45,18 @@ typedef struct rootswap_ended {
     const char *sentence;
 } rootswap_ended;
 
+typedef struct rootswap_retry {
+    uint64_t order;
+    uint64_t next_ms;
+    uint64_t give_up_ms;
+    uint8_t failures;
+    bool failing;
+    bool waiting;
+} rootswap_retry;
+
 typedef struct rootswap_port {
     void *context;
+    rootswap_retry *retry;
     rootswap_found (*look)(void *context, const rootswap_sight *sight, const root_config **config);
     bool (*instead)(void *context, const root_config **config);
     bool (*starts)(void *context, const rootswap_sight *sight);
@@ -76,8 +86,6 @@ typedef struct rootswap_signin {
     https_wire wire;
     https_reply reply;
     uint64_t answered_ms;
-    uint64_t next_ms;
-    uint8_t asks_in_vain;
     bool is_held;
     bool is_unproven;
     bool is_due;
@@ -107,16 +115,19 @@ typedef struct rootswap {
     uint64_t read_back_most;
     uint64_t ordered_ms;
     uint64_t again_ms;
-    uint64_t retry_ms;
-    uint64_t give_up_ms;
     uint64_t until_ms;
     uint64_t shut_ms;
+    rootswap_retry retry;
     evhost_config before;
     bool came_back;
     uint32_t turns_open;
     rootswap_signin signin;
 } rootswap;
 
+__attribute__((warn_unused_result)) bool rootswap_retry_waits(const rootswap_retry *retry, uint64_t order, uint64_t now_ms);
+void rootswap_retry_begin(rootswap_retry *retry, uint64_t order, uint64_t now_ms);
+__attribute__((warn_unused_result)) bool rootswap_retry_fail(rootswap_retry *retry, uint64_t now_ms, bool *began);
+__attribute__((warn_unused_result)) bool rootswap_retry_ok(rootswap_retry *retry);
 __attribute__((warn_unused_result)) int32_t rootswap_turn(rootswap *swap);
 __attribute__((warn_unused_result)) bool rootswap_clear_begins(const root_world *world, const root_words *words, ports_kfs_t *data);
 __attribute__((warn_unused_result)) bool rootswap_clear_ends(const root_world *world);

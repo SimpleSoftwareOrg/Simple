@@ -75,27 +75,32 @@ static bool may_go_without(const rootswap *swap) {
     return only_logs(swap->running.memory) && only_logs(swap->other.memory);
 }
 
+void rootswap_signin_reset(rootswap_signin *signin) {
+    signin->is_held = false;
+    signin->is_unproven = false;
+    signin->is_due = false;
+}
+
 static void ask(rootswap *swap) {
     rootswap_signin *signin = &swap->signin;
     signin->is_held = is_asked(swap);
     signin->answered_ms = rootswap_now(swap);
-    signin->next_ms = 0;
-    if (signin->is_held) {
-        signin->asks_in_vain = 0;
+    if (signin->is_held) return;
+    signin->is_unproven = signin->wire.host.len > 0 && may_go_without(swap);
+    if (signin->is_unproven) {
+        rootswap_say(swap, UNPROVEN);
         return;
     }
-    signin->asks_in_vain++;
-    signin->next_ms = signin->answered_ms + (signin->asks_in_vain == 1 ? ROOTSWAP_SIGNIN_SECOND_MS : ROOTSWAP_SIGNIN_THIRD_MS);
-    signin->is_unproven = signin->wire.host.len > 0 && may_go_without(swap);
-    if (signin->asks_in_vain == 1) rootswap_say(swap, signin->is_unproven ? UNPROVEN : NO_ANSWER);
+    if (rootswap_disk_wait(swap, NO_ANSWER, EVHOST_OK) == ROOT_GOING) return;
 }
 
 bool rootswap_signin_answers(rootswap *swap) {
     const rootswap_signin *signin = &swap->signin;
+    const rootswap_retry *retry = rootswap_retry_of(swap);
     const uint64_t now = rootswap_now(swap);
     if (!asks_at_all(&swap->other)) return true;
     if ((signin->is_held || signin->is_unproven) && now - signin->answered_ms < ROOTSWAP_SIGNIN_FRESH_MS) return true;
-    if (now >= signin->next_ms && signin->asks_in_vain < ROOTSWAP_SIGNIN_ASKS) ask(swap);
+    if (now >= retry->next_ms && !retry->waiting) ask(swap);
     return false;
 }
 

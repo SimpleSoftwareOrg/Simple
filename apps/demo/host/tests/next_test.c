@@ -227,7 +227,7 @@ static void t_a_way_back_that_is_killed_goes_on_with_the_new_one(ctest_t *test) 
 static void t_a_way_back_without_its_file_goes_on_with_the_new_one(ctest_t *test) {
     CHECK(test, exchanged_for_b() && order_kit_give_without_file(file_a(3)));
     CHECK_EQ_I64(test, next_kit_look(4 * LOOK), ROOTSWAP_NOTHING);
-    CHECK(test, answer_is(ROOTANSWER_REFUSED, 3, 0) && next_kit_stop(5 * LOOK) && b_goes_on());
+    CHECK(test, answer_is(ROOTANSWER_TRYING, 3, 0) && next_kit_stop(5 * LOOK) && b_goes_on());
 }
 
 static void t_a_start_that_cannot_be_counted_goes_on(ctest_t *test) {

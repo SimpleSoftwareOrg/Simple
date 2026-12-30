@@ -76,3 +76,16 @@ c_test(
         "//lib/mod/clock/catalog:catalog",
     ],
 )
+
+c_test(
+    name = "rootswap_retry_test",
+    srcs = ["tests/rootswap_retry_test.c"],
+    deps = [
+        ":swap_kit",
+        "//lib/base/core:core",
+        "//lib/drv/root:root_kit",
+        "//lib/drv/rootplan:rootplan",
+        "//lib/fmt/keyset:doc_kit",
+        "//lib/mod/clock/catalog:catalog",
+    ],
+)

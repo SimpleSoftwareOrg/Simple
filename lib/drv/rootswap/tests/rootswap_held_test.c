@@ -50,6 +50,7 @@ static void maybe_arm_tail(void) {
     if (!pushed_in_drain || synced <= rootswap_one.beside.reader.start) return;
     if (arm_tail_read_fail) {
         arm_tail_read_fail = false;
+        drvloop_hurry(&rootswap_one.running.memory->loop, true);
         tail_watch = (simfs_watch){.fail_kind = SIMFS_WATCH_READ_AT, .fail_at = 1, .name_len = sizeof "events.raw" - 1u};
         simfs_watch_set(&fx_data_fs, &tail_watch);
     }
@@ -188,8 +189,9 @@ static void t_a_tail_that_cannot_be_read_before_the_hand_over_holds_nothing(ctes
         CHECK_EQ_I64(test, swap_kit_turns(1), ROOT_GOING);
     }
     CHECK(test, tail_watch.hit && swap_kit.begins == 0 && swap_kit.ends == 0);
+    CHECK(test, !rootswap_one.running.memory->loop.hurry);
     simfs_watch_set(&fx_data_fs, NULL);
-    simclock_advance(&fx_clock, ROOTSWAP_AGAIN_MS);
+    simclock_advance(&fx_clock, ROOTSWAP_RETRY_FIRST_MS);
     CHECK(test, swap_kit_turns_until(1) == ROOT_GOING && swap_kit.end == ROOTSWAP_SWITCHED && swap_kit_running() == 1);
 }
 

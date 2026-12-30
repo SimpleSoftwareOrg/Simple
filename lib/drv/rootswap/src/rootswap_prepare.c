@@ -25,6 +25,45 @@ static void take_places(root_memory *into, const root_memory *from) {
     memcpy(into->lock_key, from->lock_key, sizeof into->lock_key);
 }
 
+bool rootswap_retry_waits(const rootswap_retry *retry, uint64_t order, uint64_t now_ms) {
+    return retry->order == order && (retry->waiting || now_ms < retry->next_ms);
+}
+
+void rootswap_retry_begin(rootswap_retry *retry, uint64_t order, uint64_t now_ms) {
+    if (retry->order == order) return;
+    *retry = (rootswap_retry){.order = order, .give_up_ms = now_ms + ROOTSWAP_GIVE_UP_MS};
+}
+
+bool rootswap_retry_fail(rootswap_retry *retry, uint64_t now_ms, bool *began) {
+    const uint64_t pause = retry->failures == 0 ? ROOTSWAP_RETRY_FIRST_MS : ROOTSWAP_RETRY_SECOND_MS;
+    if (retry->failures < ROOTSWAP_RETRIES) retry->failures++;
+    *began = !retry->failing;
+    if (retry->failures >= ROOTSWAP_RETRIES || (retry->give_up_ms > 0 && now_ms >= retry->give_up_ms)) {
+        retry->waiting = true;
+        retry->failing = false;
+        retry->next_ms = 0;
+        return true;
+    }
+    retry->failing = true;
+    retry->next_ms = now_ms + pause;
+    return false;
+}
+
+bool rootswap_retry_ok(rootswap_retry *retry) {
+    const bool was = retry->failing;
+    retry->failing = false;
+    retry->next_ms = 0;
+    return was;
+}
+
+rootswap_retry *rootswap_retry_of(rootswap *swap) {
+    return swap->port.retry != NULL ? swap->port.retry : &swap->retry;
+}
+
+void rootswap_retry_recovered(rootswap *swap) {
+    if (rootswap_retry_ok(rootswap_retry_of(swap))) rootswap_note(swap, "the error that held the exchange is over");
+}
+
 bool rootswap_is_outside(const root_memory *memory) {
     return memory->outside_failed || memory->disk_failed;
 }
@@ -33,10 +72,41 @@ bool rootswap_is_disk_rc(evhost_rc result) {
     return result == EVHOST_IO || result == EVHOST_NO_SPACE;
 }
 
-int32_t rootswap_disk_wait(rootswap *swap, evhost_rc result) {
-    rootswap_say_why(swap, "the new application cannot read the event file for now: ", result);
-    swap->retry_ms = rootswap_now(swap) + ROOTSWAP_AGAIN_MS;
+static const char *heard_body(const char *text, char *kept) {
+    const char *body;
+    rootswap_copy_text(kept, ROOT_HEARD_BYTES, text);
+    body = strstr(kept, ": ");
+    return body == NULL ? kept : body + 2;
+}
+
+static const char *join_why(char *into, size_t cap, const char *sentence, evhost_rc result) {
+    core_buf_t out;
+    if (!core_buf_init(&out, into, cap)) return sentence;
+    core_buf_put_str(&out, core_str_from_cstr(sentence));
+    if (result != EVHOST_OK) core_buf_put_str(&out, core_str_from_cstr(root_host_rc_name(result)));
+    return core_buf_cstr(&out);
+}
+
+int32_t rootswap_disk_wait(rootswap *swap, const char *sentence, evhost_rc result) {
+    static char kept[ROOT_HEARD_BYTES];
+    static char full[ROOT_HEARD_BYTES];
+    bool began = false;
+    if (rootswap_retry_fail(rootswap_retry_of(swap), rootswap_now(swap), &began)) {
+        const char *why = sentence != NULL ? sentence : heard_body(swap->heard.text, kept);
+        const char *named = join_why(full, sizeof full, why, result);
+        rootswap_say_waits(swap, named, EVHOST_OK);
+        rootswap_forget(swap, (rootswap_ended){.end = ROOTSWAP_AT_START, .sentence = named});
+        return ROOT_GOING;
+    }
+    if (began && sentence != NULL) rootswap_say_why(swap, sentence, result);
     return ROOT_GOING;
+}
+
+int32_t rootswap_fold_failed(rootswap *swap, evhost_rc result) {
+    if (result == EVHOST_POISONED) return rootswap_poisoned(swap);
+    if (!rootswap_is_disk_rc(result)) return rootswap_refuse_for(swap, "the new application cannot read the event file: ", result);
+    swap->step = swap->beside.open ? ROOTSWAP_FOLDING : ROOTSWAP_BEGINNING;
+    return rootswap_disk_wait(swap, "the new application cannot read the event file for now: ", result);
 }
 
 int32_t rootswap_poisoned(rootswap *swap) {
@@ -44,14 +114,16 @@ int32_t rootswap_poisoned(rootswap *swap) {
     return root_poisoned(&crew);
 }
 
-bool rootswap_folds(rootswap *swap) {
+evhost_rc rootswap_folds(rootswap *swap) {
     root_crew crew = root_crew_of(&swap->other);
     evhost_rc result;
     swap->other.memory->guard = swap->running.memory->guard;
     result = evhost_beside_open(&swap->beside, &swap->running.memory->host, &swap->other.memory->hosting);
-    if (result == EVHOST_OK) return true;
-    if (result == EVHOST_POISONED || rootswap_is_disk_rc(result)) return false;
-    return root_fail_on(&crew, "the new application cannot read the event file: ", core_str_from_cstr(root_host_rc_name(result))) == ROOT_GOING;
+    if (result == EVHOST_OK || result == EVHOST_POISONED || rootswap_is_disk_rc(result)) return result;
+    if (root_fail_on(&crew, "the new application cannot read the event file: ", core_str_from_cstr(root_host_rc_name(result))) == ROOT_GOING) {
+        return EVHOST_OK;
+    }
+    return result;
 }
 
 bool rootswap_seat(rootswap *swap, const root_config *config) {
@@ -88,7 +160,7 @@ void rootswap_forget(rootswap *swap, rootswap_ended ended) {
     evhost_beside_close(&swap->beside);
     memset(&swap->beside, 0, sizeof swap->beside);
     memset(&swap->parked, 0, sizeof swap->parked);
-    swap->retry_ms = 0;
+    if (!ended.unblamed) *rootswap_retry_of(swap) = (rootswap_retry){.order = 0};
     swap->step = ROOTSWAP_LOOKING;
     port->ended(port->context, &ended);
     memset(&swap->heard, 0, sizeof swap->heard);

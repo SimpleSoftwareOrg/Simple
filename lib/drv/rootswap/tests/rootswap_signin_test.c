@@ -10,7 +10,7 @@
 #include "lib/fmt/keyset/tests/keyset_fixture.h"
 #include "lib/fmt/sha256/sha256.h"
 
-enum { SOME_TURNS = 4, STATUS_OK = 200, STATUS_AWAY = 503, SECOND_MS = 1000, MINUTE_SECONDS = 60, MANY_MINUTES = 8 };
+enum { SOME_TURNS = 4, STATUS_OK = 200, STATUS_AWAY = 503, SECOND_MS = 1000, MINUTE_SECONDS = 60 };
 enum { ANSWERS = 3, ANSWER_BYTES = 4096, FILE_MODE = 0600 };
 
 static const char KEY_REST[] = "\"kty\":\"RSA\",\"alg\":\"RS256\",\"use\":\"sig\",\"e\":\"AQAB\"";
@@ -79,9 +79,11 @@ static bool serves_with_keys(void) {
 }
 
 static bool passes(uint32_t seconds) {
-    for (uint32_t second = 0; second < seconds; second++) {
-        simclock_advance(&fx_clock, SECOND_MS);
+    const uint64_t target_ms = rootswap_now(&rootswap_one) + (uint64_t)seconds * SECOND_MS;
+    while (rootswap_now(&rootswap_one) < target_ms) {
+        const uint64_t before = rootswap_now(&rootswap_one);
         if (swap_kit_turns(1) != ROOT_GOING) return false;
+        if (rootswap_now(&rootswap_one) == before) simclock_advance(&fx_clock, SECOND_MS);
     }
     return true;
 }
@@ -108,24 +110,24 @@ static void t_on_the_way_back_the_old_one_holds_its_keys_too(ctest_t *test) {
 static void t_an_exchange_waits_for_the_sign_in_service(ctest_t *test) {
     CHECK(test, serves_with_keys());
     is_silent = true;
-    CHECK(test, passes(MINUTE_SECONDS / 2));
+    CHECK(test, passes(ROOTSWAP_RETRY_FIRST_MS / SECOND_MS - 1u));
     CHECK(test, swap_kit.ends == 0 && swap_kit.begins == 0 && swap_kit_running() == 0);
     CHECK_EQ_U64(test, fx_exchanges, 2);
     CHECK_EQ_U64(test, fx_said_count("the sign-in service gives no good answer; the exchange waits for it"), 1);
     is_silent = false;
-    CHECK(test, passes(MINUTE_SECONDS));
+    CHECK(test, passes(4) && swap_kit_turns_until(1) == ROOT_GOING);
     CHECK(test, swap_kit.end == ROOTSWAP_SWITCHED && swap_kit_running() == 1 && swap_kit_keys() == 1);
 }
 
-static void t_a_service_is_asked_three_times_and_then_the_order_is_refused(ctest_t *test) {
+static void t_a_service_is_asked_three_times_and_then_the_order_waits(ctest_t *test) {
     CHECK(test, serves_with_keys());
     is_silent = true;
-    CHECK(test, passes(2 * MINUTE_SECONDS) && swap_kit.ends == 0);
+    CHECK(test, passes(ROOTSWAP_RETRY_FIRST_MS / SECOND_MS + 5u) && swap_kit.ends == 0);
     CHECK_EQ_U64(test, fx_exchanges, 3);
-    CHECK(test, passes(MANY_MINUTES * MINUTE_SECONDS));
+    CHECK(test, passes(ROOTSWAP_RETRY_SECOND_MS / SECOND_MS));
     CHECK_EQ_U64(test, fx_exchanges, 4);
-    CHECK(test, swap_kit.ends == 1 && swap_kit.end == ROOTSWAP_REFUSED && swap_kit.begins == 0);
-    CHECK_EQ_U64(test, fx_said_count("the sign-in service gave no good answer"), 1);
+    CHECK(test, swap_kit.ends == 1 && swap_kit.end == ROOTSWAP_AT_START && swap_kit.begins == 0);
+    CHECK_EQ_U64(test, fx_said_count("the next application waits for a start: the sign-in service gives no good answer"), 1);
 }
 
 static void t_kept_answers_are_read_once_and_only_with_the_keys_at_hand(ctest_t *test) {
@@ -134,10 +136,10 @@ static void t_kept_answers_are_read_once_and_only_with_the_keys_at_hand(ctest_t 
     CHECK(test, serves_with_keys());
     before = simfs_bytes_read(&drv_root_fx_blob_fs);
     is_silent = true;
-    CHECK(test, passes(MINUTE_SECONDS / 2) && fx_exchanges == 2);
+    CHECK(test, passes(ROOTSWAP_RETRY_FIRST_MS / SECOND_MS - 1u) && fx_exchanges == 2);
     CHECK_EQ_U64(test, simfs_bytes_read(&drv_root_fx_blob_fs) - before, 0);
     is_silent = false;
-    CHECK(test, passes(MINUTE_SECONDS) && swap_kit.end == ROOTSWAP_SWITCHED);
+    CHECK(test, passes(4) && swap_kit_turns_until(1) == ROOT_GOING && swap_kit.end == ROOTSWAP_SWITCHED);
     CHECK_EQ_U64(test, simfs_bytes_read(&drv_root_fx_blob_fs) - before, ANSWERS * ANSWER_BYTES);
     answers_kept = 0;
 }
@@ -245,7 +247,7 @@ CTEST_SUITE("rootswap_signin",
             {"the_new_one_holds_its_keys_before_requests_are_read", t_the_new_one_holds_its_keys_before_requests_are_read},
             {"on_the_way_back_the_old_one_holds_its_keys_too", t_on_the_way_back_the_old_one_holds_its_keys_too},
             {"an_exchange_waits_for_the_sign_in_service", t_an_exchange_waits_for_the_sign_in_service},
-            {"a_service_is_asked_three_times_and_then_the_order_is_refused", t_a_service_is_asked_three_times_and_then_the_order_is_refused},
+            {"a_service_is_asked_three_times_and_then_the_order_waits", t_a_service_is_asked_three_times_and_then_the_order_waits},
             {"kept_answers_are_read_once_and_only_with_the_keys_at_hand", t_kept_answers_are_read_once_and_only_with_the_keys_at_hand},
             {"an_application_that_gets_no_keys_gives_way", t_an_application_that_gets_no_keys_gives_way},
             {"only_the_same_request_is_answered_from_what_is_kept", t_only_the_same_request_is_answered_from_what_is_kept},

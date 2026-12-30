@@ -81,16 +81,16 @@ static void t_a_taken_port_is_no_verdict_on_the_new_one(ctest_t *test) {
     CHECK_EQ_I64(test, life_stop(), 0);
 }
 
-static bool refuses_the_order(void) {
-    for (uint32_t look = 0; look < LOOKS_MOST && answer_now()->state != ROOTANSWER_REFUSED; look++) life_pause(LOOK_US);
-    return answer_now()->state == ROOTANSWER_REFUSED;
+static bool waits_to_retry_the_order(void) {
+    for (uint32_t look = 0; look < LOOKS_MOST && answer_now()->state != ROOTANSWER_TRYING; look++) life_pause(LOOK_US);
+    return answer_now()->state == ROOTANSWER_TRYING && answer_now()->sentence[0] != '\0';
 }
 
 static void t_a_way_back_without_its_file_changes_nothing(ctest_t *test) {
     const order_kit_file gone = {.bytes = demo_a_so_bytes, .size = demo_a_so_bytes_len, .number = 3};
     CHECK(test, harm_lay_settled());
     CHECK(test, goes_on_with_the_new_one());
-    CHECK(test, order_kit_give_without_file(gone) && refuses_the_order());
+    CHECK(test, order_kit_give_without_file(gone) && waits_to_retry_the_order());
     CHECK_EQ_I64(test, life_stop(), 0);
     CHECK(test, goes_on_with_the_new_one());
     CHECK_EQ_I64(test, life_stop(), 0);

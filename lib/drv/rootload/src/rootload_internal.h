@@ -48,6 +48,7 @@ typedef struct rootload_next {
     pown_search search;
     rootload seen;
     rootplan plan;
+    rootswap_retry retry;
     bool may_pass;
     bool is_stopped;
     uint64_t look_ms;
