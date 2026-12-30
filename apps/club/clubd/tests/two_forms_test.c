@@ -95,9 +95,15 @@ static void t_the_room_of_the_host_is_no_smaller_than_the_linked_one(ctest_t *te
     CHECK(test, club_host_rooms.page_room_bytes >= sizeof(clubd_page_room));
 }
 
+static void t_the_host_takes_nothing_that_is_meant_for_tests(ctest_t *test) {
+    CHECK(test, !club_host_rooms.own_folder_allowed);
+    CHECK(test, !club_host_rooms.local_allowed);
+}
+
 CTEST_SUITE("club_two_forms",
             {"the_settings_differ_in_what_holds_memory_alone", t_the_settings_differ_in_what_holds_memory_alone},
             {"the_key_pages_differ_in_their_system_alone", t_the_key_pages_differ_in_their_system_alone},
             {"the_first_pages_differ_in_their_room_alone", t_the_first_pages_differ_in_their_room_alone},
             {"the_pages_of_blocks_differ_in_their_room_alone", t_the_pages_of_blocks_differ_in_their_room_alone},
-            {"the_room_of_the_host_is_no_smaller_than_the_linked_one", t_the_room_of_the_host_is_no_smaller_than_the_linked_one})
+            {"the_room_of_the_host_is_no_smaller_than_the_linked_one", t_the_room_of_the_host_is_no_smaller_than_the_linked_one},
+            {"the_host_takes_nothing_that_is_meant_for_tests", t_the_host_takes_nothing_that_is_meant_for_tests})
