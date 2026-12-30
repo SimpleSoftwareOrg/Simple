@@ -42,12 +42,11 @@ static void t_the_settings_differ_in_what_holds_memory_alone(ctest_t *test) {
     memcpy(&config, &clubd_root_config, sizeof config);
     settings_take_equal_texts(filed);
     config.host = filed->host;
-    config.check = filed->check;
     config.media_fate.context = filed->media_fate.context;
     config.key_page = filed->key_page;
     config.club_page = filed->club_page;
     CHECK_EQ_U64(test, first_difference(&config, filed, sizeof config), sizeof config);
-    CHECK(test, filed->host != NULL && filed->check != NULL && filed->media_fate.context != NULL);
+    CHECK(test, filed->host != NULL && filed->media_fate.context != NULL);
     CHECK(test, filed->key_page != NULL && filed->club_page != NULL);
 }
 
@@ -88,7 +87,8 @@ static void t_the_first_pages_differ_in_their_room_alone(ctest_t *test) {
     page.switched = filed->switched;
     CHECK_EQ_U64(test, first_difference(&page, filed, sizeof page), sizeof page);
     CHECK(test, answers_all(&filed->asks) && filed->told != NULL && filed->owned != NULL);
-    CHECK(test, filed->check != NULL && filed->under_way != NULL && filed->switched != NULL);
+    CHECK(test, clubd_root_config.club_page->check != NULL && filed->check == clubd_page_room_check);
+    CHECK(test, filed->under_way != NULL && filed->switched != NULL);
 }
 
 static void t_the_pages_of_blocks_differ_in_their_room_alone(ctest_t *test) {

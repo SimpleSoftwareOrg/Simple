@@ -1,4 +1,7 @@
 #include "lib/io/posix_dl/posix_dl.h"
+
+#include <string.h>
+
 #include "lib/io/posix_dl/src/steps.h"
 #include "lib/io/posix_dl/src/sys.h"
 
@@ -8,6 +11,18 @@ static const char *const result_names[] = {"ok",   "arg",    "static",  "copy", 
 const char *pdl_result_name(pdl_result result) {
     size_t index = (size_t)result;
     return index < sizeof result_names / sizeof result_names[0] ? result_names[index] : "unknown";
+}
+
+static const char no_memory[] = ": Cannot allocate memory";
+
+static bool says_no_memory(const char *reason) {
+    size_t length = strnlen(reason, PDL_REASON_CAP);
+    size_t end = sizeof no_memory - 1u;
+    return length >= end && length < PDL_REASON_CAP && memcmp(reason + length - end, no_memory, end) == 0;
+}
+
+bool pdl_may_pass(const pdl_file *file, pdl_result result) {
+    return result == PDL_COPY || (result == PDL_LOAD && file != NULL && says_no_memory(file->reason));
 }
 
 static bool order_whole(const pdl_order *order) {

@@ -1,7 +1,9 @@
+#include <string.h>
+
 #include "lib/drv/roottimes/src/roottimes_internal.h"
 #include "lib/drv/secrets/secrets.h"
 
-enum { FOLDER_MODE = 0700 };
+enum { FOLDER_MODE = 0700, VERSION_PATIENCE_US = 30000000 };
 
 static const char EVENTS[] = "events.raw";
 static const char FOLDER[] = "/times";
@@ -84,18 +86,23 @@ void root_times_start(const root_crew *crew, bool wanted) {
 
 static void live(const root_crew *crew, timelife_kind kind) {
     const ports_kfs_t *data = &crew->memory->data;
+    const root_times *watch = &crew->memory->times;
     timelife life = {.kind = kind & UINT8_MAX, .ended = TIMEROW_WHOLE};
     size_t bytes = 0;
     ports_kfs_err_t looked = data->ops->read_all(data->ctx, core_str_from_cstr(EVENTS), NULL, 0, &bytes);
     if (looked == PORTS_KFS_OK || looked == PORTS_KFS_E_TOO_BIG) life.log_bytes = bytes;
-    timelife_digits(life.host, crew->world->times.program);
-    timelife_digits(life.application, crew->memory->times.application);
+    memcpy(life.host, watch->version, sizeof life.host);
+    memcpy(life.application, watch->version, sizeof life.application);
+    if (watch->application.len > 0) timelife_digits(life.application, watch->application);
     reqtime_live(&crew->memory->times.times, &life);
 }
 
 void root_times_serving(const root_crew *crew) {
     root_times *watch = &crew->memory->times;
     if (!watch->running) return;
+    watch->versioned = false;
+    watch->served_us = reqtime_look(&watch->times.book).at_us;
+    memset(watch->version, 0, sizeof watch->version);
     live(crew, TIMELIFE_START);
     watch->serving = true;
 }
@@ -114,6 +121,26 @@ static void flush(const root_crew *crew) {
     watch->told = kept;
 }
 
+static bool version_turn(root_memory *memory) {
+    root_times *watch = &memory->times;
+    if (reqtime_nobody_waits(&watch->times) && drvloop_wait_ms(&memory->loop) > 0) return true;
+    return reqtime_look(&watch->times.book).at_us - watch->served_us >= VERSION_PATIENCE_US;
+}
+
+static void version_read_on(const root_crew *crew) {
+    const root_times_ports *ports = &crew->world->times;
+    root_times *watch = &crew->memory->times;
+    core_str_t digits = {NULL, 0};
+    if (watch->versioned || !watch->serving || ports->read_on == NULL || !version_turn(crew->memory)) return;
+    if (!ports->read_on(ports->program, &digits)) {
+        drvloop_stay_awake(&crew->memory->loop);
+        return;
+    }
+    watch->versioned = true;
+    timelife_digits(watch->version, digits);
+    if (digits.len > 0) live(crew, TIMELIFE_VERSION);
+}
+
 void root_times_turn_begin(root_memory *memory) {
     if (memory->times.running) reqtime_turn_begin(&memory->times.times);
 }
@@ -129,6 +156,7 @@ void root_times_turn_end(const root_crew *crew, core_str_t longest) {
     reqtime_turn_end(&watch->times, longest);
     if (!crew->memory->low_space && reqtime_flush_due(&watch->times)) flush(crew);
     reqtime_catch_up(&watch->times);
+    version_read_on(crew);
 }
 
 void root_times_end(const root_crew *crew) {

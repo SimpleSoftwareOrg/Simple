@@ -267,15 +267,18 @@ jobs:
         env:
           MODE: ${{ matrix.mode }}
           SHARD: ${{ matrix.shard }}
-          PACKAGES: ${{ matrix.packages }}
           TEST_REPORTS: ${{ needs.plan.outputs.switch == 'on' && (github.event_name == 'merge_group' || github.event_name == 'pull_request') && 'off' || '' }}
         run: |
+          # One word of the environment or of a command holds at most 131,071 bytes, and this list can be longer: it goes into a file, not into env.
+          cat > "$RUNNER_TEMP/packages" << 'PACKAGES'
+          ${{ matrix.packages }}
+          PACKAGES
+          read -r -a packages < "$RUNNER_TEMP/packages"
           start=$SECONDS
           out="$RUNNER_TEMP/out/$MODE"
           mkdir -p "$RUNNER_TEMP/out"
           code=0
-          # shellcheck disable=SC2086 # PACKAGES is a list of target patterns
-          .github/ci/in-image.sh .github/ci/test.sh "$MODE" "$out" $PACKAGES 2> "$out.err" || code=$?
+          .github/ci/in-image.sh .github/ci/test.sh "$MODE" "$out" "${packages[@]}" 2> "$out.err" || code=$?
           echo "build exit $code in $((SECONDS - start)) s"
           grep -E 'Commands:' "$out.err" || true
           cat "$out.phases" 2> /dev/null || true
@@ -288,7 +291,6 @@ jobs:
         env:
           MODE: ${{ matrix.mode }}
           SHARD: ${{ matrix.shard }}
-          PACKAGES: ${{ matrix.packages }}
           VERDICT: ${{ steps.tests.outcome }}
           GATE_RECORD: ${{ vars.GATE_RECORD }}
           BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
@@ -299,13 +301,13 @@ jobs:
           [ -f "$out.report" ] && cp "$out.report" "$dir/$MODE-$SHARD.report"
           [ -f "$out.build" ] && cp "$out.build" "$dir/$MODE-$SHARD.build"
           [ -f "$out.phases" ] && cp "$out.phases" "$dir/$MODE-$SHARD.phases"
-          [ -s "$out.actions" ] && .github/ci/timings.sh "$MODE" "$out.actions" "$PACKAGES" > "$dir/$MODE-$SHARD.timings"
+          [ -s "$out.actions" ] && .github/ci/timings.sh "$MODE" "$out.actions" "$RUNNER_TEMP/packages" > "$dir/$MODE-$SHARD.timings"
           group="/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/self/cgroup)"
           # what ran and what failed, for a statistic of the checks; it judges and prints nothing (repository variable GATE_RECORD=0: off)
           code="$(sed -n 's/^build \([0-9]*\) .*/\1/p' "$out.build" 2> /dev/null || true)"
           case "$VERDICT" in success) code=0 ;; failure) [ "${code:-0}" != 0 ] || code=10 ;; *) code=130 ;; esac
           { GATE_RECORD_LEG="$MODE-$SHARD" GATE_RECORD_SPOOL="$dir/gate-spool" GATE_RECORD_MIN_FREE_GB=1 GATE_RECORD_SECONDS=90 timeout -k 2 120 \
-            .github/ci/gate-record --wait --tool ci-test --source ci --exit "$code" --platform "linux_$MODE" --scope "$PACKAGES" --base "$BASE" --command ".github/ci/test.sh $MODE" \
+            .github/ci/gate-record --wait --tool ci-test --source ci --exit "$code" --platform "linux_$MODE" --scope "$(head -c 2000 "$RUNNER_TEMP/packages")" --base "$BASE" --command ".github/ci/test.sh $MODE" \
             --listing "$out.listing" --actions "$out.actions" --verdicts "$out.verdicts" --console "$out.err" < /dev/null > /dev/null 2>&1 || true; } 2> /dev/null
           echo "disk: $(df -h / | sed 1d), peak memory $(( $(cat "$group/memory.peak" 2> /dev/null || echo 0) / 1048576 )) MiB"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
