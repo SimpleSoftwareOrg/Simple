@@ -41,7 +41,8 @@ void press_ends_begin(press_ends_desk *desk, press_ends_seat *seat, const pagese
     if (desk->memory == NULL || !core_buf_init(&out, seat->text, sizeof seat->text)) return;
     const press_ends_from from = {.book = clubd_press_desk_book(desk->press),
                                   .days = {.context = desk, .state = ends_state, .scratch = desk->scratch},
-                                  .audience = ends_audience(desk), .is_off = desk->host.is_off, .press_on = ends_any_press_on(desk)};
+                                  .audience = ends_audience(desk), .is_off = desk->host.is_off,
+                                  .closed = desk->host.context, .press_on = ends_any_press_on(desk)};
     const face_day_ask asker = ends_asker(desk, ask);
     press_ends_write(&out, &from, ask->was, &asker);
     if (!core_buf_overflow(&out)) seat->bytes = core_buf_len(&out) & UINT32_MAX;

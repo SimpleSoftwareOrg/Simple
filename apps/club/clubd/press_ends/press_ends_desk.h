@@ -14,7 +14,7 @@
 typedef struct press_ends_host {
     const void *(*state)(const root_memory *memory, const char *name, size_t bytes);
     bool (*rights)(const root_memory *memory, uint32_t person, may_person *rights);
-    bool (*is_off)(const char *page);
+    bool (*is_off)(const void *context, const char *page);
     bool (*is_on)(const void *context, clubd_press_family family);
     const void *context;
 } press_ends_host;

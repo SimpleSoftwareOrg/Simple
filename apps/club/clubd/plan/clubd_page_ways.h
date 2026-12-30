@@ -10,6 +10,7 @@
 #include "lib/view/pageaddress/pageaddress.h"
 #include "lib/view/pageblocks/pageblocks.h"
 
+struct clubd_plan_desk;
 struct venue_calendar_calendar;
 struct calendar_view_scratch;
 
@@ -40,9 +41,9 @@ typedef struct clubd_page_night_fill {
 __attribute__((warn_unused_result)) core_str_t clubd_page_money_title(core_str_t day_words, core_str_t plain, core_buf_t *title);
 __attribute__((warn_unused_result)) core_str_t clubd_page_day_title(const pageaddress_row *row, int32_t day, bool narrow, core_buf_t *title);
 __attribute__((warn_unused_result)) bool clubd_page_is_night(const pageaddress_row *row);
-__attribute__((warn_unused_result)) core_str_t clubd_page_back(const pageaddress_row *above, const pageaddress *address);
-__attribute__((warn_unused_result)) bool clubd_page_leads_money(const may_asking *asking, core_str_t address);
-__attribute__((warn_unused_result)) bool clubd_page_costs(const root_memory *memory);
+__attribute__((warn_unused_result)) core_str_t clubd_page_back(struct clubd_plan_desk *desk, const pageaddress_row *above, const pageaddress *address);
+__attribute__((warn_unused_result)) bool clubd_page_leads_money(struct clubd_plan_desk *desk, const may_asking *asking, core_str_t address);
+__attribute__((warn_unused_result)) bool clubd_page_costs(const struct clubd_plan_desk *desk, const root_memory *memory);
 __attribute__((warn_unused_result)) bool clubd_page_is_month(const pageaddress_row *row);
 __attribute__((warn_unused_result)) bool clubd_page_is_money_of_night(const pageaddress_row *row);
 __attribute__((warn_unused_result)) bool clubd_page_month(const pageaddress *address, int32_t today, char *month);
