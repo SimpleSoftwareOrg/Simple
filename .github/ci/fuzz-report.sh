@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# .github/ci/fuzz-report.sh OUT DIR SHARD TARGET=SEEDS...: what a fuzz job of a full run leaves for main-red.sh and for the table of seconds, from the files
+# .github/ci/fuzz-report.sh OUT DIR SHARD TARGET=SEEDS[@TRIES][+KIND]...: what a fuzz job of a full run leaves for main-red.sh and for the table of seconds, from the files
 # that fuzz.sh wrote (OUT.verdicts) and ci.yml's fuzz step (OUT.seconds): DIR/fuzz-SHARD.red, the targets of which not every run passed, only their names;
 # and DIR/fuzz-SHARD.seconds, lines "TARGET<TAB>SECONDS" as in fuzz-seconds.tsv (none in the nightly, whose times say nothing). When there is no
 # verdict at all, the build broke, and no target is named. Tested by main-red-test.sh.
@@ -10,6 +10,16 @@ mkdir -p "$dir"
 [ ! -s "$out.seconds" ] || cp "$out.seconds" "$dir/fuzz-$shard.seconds"
 [ -s "$out.verdicts" ] || exit 0
 for item in "$@"; do
-  passed="$(awk -F'\t' -v target="${item%%=*}" '$1 == target && $3 == "pass"' "$out.verdicts" | wc -l)"
-  [ "$passed" = "$(tr ',' '\n' <<< "${item#*=}" | wc -l)" ] || echo "${item%%=*}"
-done > "$dir/fuzz-$shard.red"
+  target="${item%%=*}"
+  spec=1
+  [ "$target" = "$item" ] || spec="${item#*=}"
+  kind=ordinary
+  if [ "${spec#*+}" != "$spec" ]; then
+    kind="${spec##*+}"
+    spec="${spec%+*}"
+  fi
+  spec="${spec%@*}"
+  wanted="$(tr ',' '\n' <<< "$spec" | wc -l)"
+  passed="$(awk -F'\t' -v target="$target" -v kind="$kind" '{ k = ($4 != "" ? $4 : "ordinary") } $1 == target && k == kind && $3 == "pass"' "$out.verdicts" | wc -l)"
+  [ "$passed" = "$wanted" ] || echo "$target"
+done | sort -u > "$dir/fuzz-$shard.red"

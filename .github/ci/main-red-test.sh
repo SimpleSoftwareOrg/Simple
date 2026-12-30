@@ -276,6 +276,9 @@ row simple//a:x 3.5 > "$work/out.seconds"
 "$here/fuzz-report.sh" "$work/out" "$work/left" 4 simple//a:x=1,2 simple//a:y=1 simple//a:z=1
 is "the red targets by name, also one without a verdict" "simple//a:x simple//a:z" "$(paste -s -d ' ' "$work/left/fuzz-4.red")"
 is "and the seconds" "$(cat "$work/out.seconds")" "$(cat "$work/left/fuzz-4.seconds")"
+printf '%s\t%s\t%s\t%s\t%s\n' simple//a:x 1 pass ordinary 15000 simple//a:x 1 'fail rc=77' long 2000 simple//a:y 1 'fail rc=77' ordinary 15000 simple//a:y 1 pass long 2000 simple//a:w 1 pass ordinary 15000 simple//a:w 1 pass long 2000 > "$work/out.verdicts"
+"$here/fuzz-report.sh" "$work/out" "$work/left" 5 simple//a:x=1 simple//a:x=1@2000+long simple//a:y=1 simple//a:y=1@2000+long simple//a:w=1 simple//a:w=1@2000+long
+is "a failure in either kind names the target once" "simple//a:x simple//a:y" "$(paste -s -d ' ' "$work/left/fuzz-5.red")"
 rm -r "$work/left" && : > "$work/out.verdicts" && rm "$work/out.seconds"
 "$here/fuzz-report.sh" "$work/out" "$work/left" 4 simple//a:x=20261224
 is "a build that broke names no target" "" "$(ls "$work/left")"
