@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "apps/club/face/tests/say_kit_internal.h"
+#include "lib/base/core/narrow.h"
 
 enum { SAY_CENTS = 100, SAY_TENS = 10, SAY_THOUSAND = 1000, SAY_DECIMALS = 6 };
 enum { SAY_FIELD = 1, SAY_WHERE = 2, SAY_IS = 3 };
@@ -123,6 +124,11 @@ static say_value say_rounded(int64_t whole, int64_t divider) {
     return say_whole(whole / divider + (rest >= say_size(divider) - rest ? step : 0));
 }
 
+static say_value say_trimmed(say_value part) {
+    for (; part.decimals > 0 && part.number % SAY_TENS == 0; part.decimals--) part.number /= SAY_TENS;
+    return part;
+}
+
 static say_value say_divide(const say_call *call) {
     say_value whole = call->got[0];
     say_value places = call->got[2];
@@ -132,8 +138,7 @@ static say_value say_divide(const say_call *call) {
         if (__builtin_mul_overflow(whole.number, SAY_TENS, &whole.number)) return (say_value){0};
     }
     say_value part = say_rounded(whole.number, call->got[1].number);
-    for (part.decimals = (uint8_t)places.number; part.decimals > 0 && part.number % SAY_TENS == 0; part.decimals--) part.number /= SAY_TENS;
-    return part;
+    return core_narrow_u8((uint64_t)places.number, &part.decimals) ? say_trimmed(part) : (say_value){0};
 }
 
 static say_value say_same(say_value first, say_value second) {

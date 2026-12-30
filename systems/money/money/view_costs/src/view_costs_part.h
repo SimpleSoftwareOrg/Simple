@@ -3,7 +3,8 @@
 
 #include "systems/money/money/view_costs/view_costs_sheet.h"
 
-enum { VIEW_COSTS_ROW_NIGHT = 1, VIEW_COSTS_ROW_LINE, VIEW_COSTS_ROW_BELOW, VIEW_COSTS_ROW_LOOSE };
+enum { VIEW_COSTS_ROW_NIGHT = 1, VIEW_COSTS_ROW_LINE, VIEW_COSTS_ROW_BELOW, VIEW_COSTS_ROW_LOOSE,
+       VIEW_COSTS_ROW_MORE, VIEW_COSTS_ROW_MORE_BELOW, VIEW_COSTS_ROW_GAP };
 
 enum {
     VIEW_COSTS_KEY_ID = 1,
@@ -26,9 +27,14 @@ enum {
     VIEW_COSTS_KEY_QUARTERS,
     VIEW_COSTS_KEY_LEFT_OUT,
     VIEW_COSTS_KEY_PAY_DIFFERS,
-    VIEW_COSTS_KEY_PERSONS
+    VIEW_COSTS_KEY_PERSONS,
+    VIEW_COSTS_KEY_UNKNOWN,
+    VIEW_COSTS_KEY_GUESSED,
+    VIEW_COSTS_KEY_COSTS
 };
 
+void view_costs_choose(const costs_night *night, view_costs_choice *choice);
+__attribute__((warn_unused_result)) bool view_costs_is_short(const view_costs_sheet_read *read, uint32_t index);
 void view_costs_put_lines(rows *builder, const view_costs_sheet_read *read);
 void view_costs_put_loose(rows *builder, const view_costs_sheet_read *read);
 

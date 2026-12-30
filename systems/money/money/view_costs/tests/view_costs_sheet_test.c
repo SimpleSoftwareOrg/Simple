@@ -2,51 +2,15 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
-#include "lib/base/core/buf.h"
-#include "lib/fmt/jw/jw.h"
-#include "lib/view/face/face_words.h"
-#include "systems/money/money/costs_night/tests/costs_night_kit.h"
-#include "systems/money/money/view_costs/view_costs_sheet.h"
-
-enum { SHEET_JSON_BYTES = 16384, SHEET_WORDS_BYTES = 256, SHEET_OFFSET_S = 7200 };
+#include "systems/money/money/view_costs/tests/view_costs_kit.h"
 
 static const char SHEET_KNOWN[] =
     "{\"id\":\"2026-12-04\",\"night_day\":\"2026-12-04\",\"final\":true,\"income\":\"known\",\"gross_cents\":12000,\"net_cents\":10000,"
     "\"bar_vat_known\":true,\"door_vat_known\":true,\"other_vat_known\":true,\"beyond\":false,\"known\":true,"
+    "\"unknown_count\":0,\"estimated_count\":1,\"costs_cents\":3000,"
     "\"lines\":[{\"name\":\"\",\"cents\":3000,\"known\":true,\"estimated\":true,\"how\":\"night\",\"source\":\"rate\",\"left_out\":false,"
-    "\"pay_differs\":false,\"why\":null,\"number_quarters\":null}],\"below\":[],\"loose\":[]}";
-
-static view_costs_scratch sheet_scratch;
-static unsigned char sheet_reply[ROWS_TAIL_MAX];
-static char sheet_json[SHEET_JSON_BYTES];
-
-static core_str_t sheet_shown(void *context, uint8_t kind, core_str_t text) {
-    (void)context;
-    (void)kind;
-    return text;
-}
-
-static const char *sheet_written(int32_t day) {
-    static char place[SHEET_WORDS_BYTES];
-    static face_words told = {.base_offset_s = SHEET_OFFSET_S};
-    const rows_words words = {.place = place, .capacity = sizeof place, .shown = sheet_shown, .context = &told,
-                              .told = face_words_told, .broken = core_str_from_cstr("BROKEN")};
-    view_costs_sheet_read read = {.book = &kit_book, .venue = &kit_venue, .sales = &kit_sales_state,
-                                  .scratch = &sheet_scratch, .night = day};
-    uint32_t bytes = 0;
-    rows_data data;
-    rows_place row = {0};
-    rows_place loose = {0};
-    core_buf_t out;
-    json_writer_t writer;
-    if (!view_costs_sheet_night_collect(&read, sheet_reply, sizeof sheet_reply, &bytes)) return "refused";
-    if (!rows_data_open(&data, sheet_reply, bytes, &view_costs_sheet_night_table)) return "not open";
-    if (rows_data_unnamed(&data, &loose) || rows_data_idless(&data, &loose) || !rows_data_next(&data, &row)) return "no row";
-    if (!core_buf_init(&out, sheet_json, sizeof sheet_json - 1) || !json_w_init(&writer, &out)) return "no room";
-    if (!rows_data_write(&data, row, &words, &writer) || !json_w_done(&writer)) return "not written";
-    sheet_json[core_buf_str(&out).len] = '\0';
-    return sheet_json;
-}
+    "\"pay_differs\":false,\"why\":null,\"number_quarters\":null}],\"below\":[],"
+    "\"loose\":[],\"more\":[],\"more_below\":[],\"gaps\":[]}";
 
 static bool says(const char *json, const char *words) {
     return strstr(json, words) != NULL;
@@ -87,15 +51,15 @@ static void t_the_count_of_missing_costs_is_the_rows_of_them(ctest_t *test) {
     kit_shift(1, KIT_UNNAMED, 7, -1);
     kit_shift(1, KIT_CLEANER, 8, -1);
     const char *json = sheet_written(KIT_DAY);
-    CHECK(test, says(json, "\"beyond\":false,\"known\":false,\"lines\""));
-    CHECK(test, says(json, "\"cents\":0,\"known\":false") && says(json, "\"why\":\"rate\""));
+    CHECK(test, says(json, "\"beyond\":false,\"known\":false,\"unknown_count\":1,"));
+    CHECK(test, says(json, "\"gaps\":[{\"name\":\"\",\"how\":\"person_night\",\"why\":\"rate\"}]") && says(json, "\"more\":[]"));
     CHECK(test, says(json, "\"loose\":[{\"persons_count\":1,\"name\":null}]"));
 }
 
 static void t_a_vat_that_is_not_entered_is_not_counted_as_a_cost(ctest_t *test) {
     one_line_night(3000, 12000, false);
     const char *json = sheet_written(KIT_DAY);
-    CHECK(test, says(json, "\"income\":\"no_vat\",\"gross_cents\":12000") && says(json, "\"known\":false,\"net_cents\":null"));
+    CHECK(test, says(json, "\"income\":\"no_vat\",\"gross_cents\":12000") && says(json, "\"known\":false,\"unknown_count\":0,"));
     CHECK(test, says(json, "\"bar_vat_known\":false,\"door_vat_known\":true,\"other_vat_known\":true"));
     CHECK(test, says(json, "\"loose\":[]") && !says(json, "\"why\":\""));
 }
@@ -171,33 +135,29 @@ static void t_a_share_of_an_unknown_door_says_so(ctest_t *test) {
     uint32_t line = kit_line(MONEY_COSTS_SHARE_OF_DOOR, MONEY_COSTS_IS_COST);
     (void)kit_rate(line, 1000, 0);
     kit_sales_state.nights[0].door_cents = 5000;
-    CHECK(test, says(sheet_written(KIT_DAY), "\"known\":false,\"estimated\":false,\"how\":\"share_of_door\",\"why\":\"entry\""));
-}
-
-static bool costs_known(void) {
-    view_costs_sheet_read read = {.book = &kit_book, .venue = &kit_venue, .sales = &kit_sales_state,
-                                  .scratch = &sheet_scratch, .night = KIT_DAY};
-    return view_costs_sheet_known(&read);
+    CHECK(test, says(sheet_written(KIT_DAY),
+                     "\"lines\":[],\"below\":[],\"loose\":[],\"more\":[],\"more_below\":[],"
+                     "\"gaps\":[{\"name\":\"\",\"how\":\"share_of_door\",\"why\":\"entry\"}]"));
 }
 
 static void t_a_rate_alone_is_not_a_known_cost(ctest_t *test) {
     kit_reset();
-    CHECK(test, !costs_known() && !view_costs_sheet_known(NULL));
+    CHECK(test, !sheet_known() && !view_costs_sheet_known(NULL));
     one_line_night(3000, 0, true);
-    CHECK(test, !costs_known());
+    CHECK(test, !sheet_known());
     (void)kit_entry((kit_said){1, KIT_DAY, 0, 0, MONEY_COSTS_ENTRY_REAL, 700});
-    CHECK(test, costs_known());
+    CHECK(test, sheet_known());
 }
 
 static void t_a_shift_of_the_list_is_a_known_cost(ctest_t *test) {
     (void)night_with_line(MONEY_COSTS_PER_PERSON_NIGHT, 5000);
-    CHECK(test, !costs_known());
+    CHECK(test, !sheet_known());
     kit_shift(1, KIT_BAR, 1, 5000);
-    CHECK(test, costs_known());
+    CHECK(test, sheet_known());
     kit_reset();
     kit_event(1, KIT_DAY, 1);
     kit_shift(1, KIT_BAR, 1, 5000);
-    CHECK(test, !costs_known());
+    CHECK(test, !sheet_known());
 }
 
 CTEST_SUITE("view_costs_sheet", {"a_rate_alone_is_not_known", t_a_rate_alone_is_not_a_known_cost},

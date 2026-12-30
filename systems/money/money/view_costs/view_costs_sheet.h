@@ -9,11 +9,18 @@
 #include "systems/money/money/costs_night/costs_night.h"
 
 enum { VIEW_COSTS_SHEET_NIGHT_MIN = 10957, VIEW_COSTS_SHEET_NIGHT_MAX = 47481 };
+enum { VIEW_COSTS_LINES_MOST = 15, VIEW_COSTS_BELOW_MOST = 3, VIEW_COSTS_GAPS_MOST = 8 };
+
+typedef struct view_costs_choice {
+    bool whole[COSTS_LINES_CAP];
+    bool gap[COSTS_LINES_CAP];
+} view_costs_choice;
 
 typedef struct view_costs_scratch {
     costs_picked picked;
     costs_night_scratch gathered;
     costs_night reckoned;
+    view_costs_choice choice;
 } view_costs_scratch;
 
 typedef struct view_costs_sheet_read {

@@ -3,11 +3,13 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "systems/money/shared/money_venue/money_venue.h"
 #include "systems/trade/mix/mix_attend/mix_attend.h"
 #include "systems/trade/mix/mix_scheme/mix_scheme.h"
 #include "systems/trade/mix/mix_views/tests/mix_views_bench.h"
 
 enum { STAGE_DRINKS = 101, STAGE_FOOD = 102, STAGE_DOOR = 103, STAGE_LAGER = 501, STAGE_RUM = 502, STAGE_ENTRY = 503 };
+enum { STAGE_RATE_FACT = 100, STAGE_ONE_IN = 4, STAGE_COST_CENTS = 1234, STAGE_COST_STEP = 335, STAGE_NAME_BYTES = 46 };
 enum { STAGE_HALF = 40, STAGE_MANY = 2 * STAGE_HALF + 1 };
 
 static const mix_kit_line stage_bar[] = {{"1001", 40000, 180000, 0}, {"1002", 10000, 90000, 0}};
@@ -17,6 +19,8 @@ static uint32_t stage_asked;
 static const mix_sales_book *stage_book;
 static mix_attend_book stage_entries;
 static mix_scheme_book stage_schemes;
+static costs_book stage_costs;
+static money_venue_venue stage_venue;
 
 static void stage_menu(void) {
     stage_book = kit_reset();
@@ -83,6 +87,32 @@ void face_money_stage_night(uint8_t source, int64_t bar_cents, uint32_t lines, b
     if (taken) sheet_kit_taken_up_to(SHEET_KIT_NIGHT);
 }
 
+static void stage_cost_rate(uint32_t index) {
+    money_costs_rate_set *said = &stage_costs.rate[stage_costs.n_rates].said;
+    stage_costs.n_rates++;
+    said->fact = STAGE_RATE_FACT + index;
+    said->line = index + 1;
+    said->amount_days = MONEY_COSTS_WEEKDAYS_ALL;
+    said->state = MONEY_COSTS_RATE_IS_SET;
+    said->estimated = index % STAGE_ONE_IN == 0;
+    for (uint32_t day = 0; day < MONEY_COSTS_WEEKDAYS; day++) said->amounts[day] = STAGE_COST_CENTS + (int64_t)index * STAGE_COST_STEP;
+}
+
+void face_money_stage_costs(face_money_costs given) {
+    memset(&stage_costs, 0, sizeof stage_costs);
+    stage_costs.n_lines = given.lines;
+    stage_costs.last_fact = STAGE_RATE_FACT + given.lines;
+    for (uint32_t index = 0; index < given.lines; index++) {
+        costs_line *line = &stage_costs.line[index];
+        line->fact = index + 1;
+        line->how = index < given.unknown ? MONEY_COSTS_SHARE_OF_DOOR : MONEY_COSTS_PER_NIGHT;
+        line->result = index < given.lines - given.below ? MONEY_COSTS_IS_COST : MONEY_COSTS_IS_INVESTMENT;
+        (void)snprintf(line->name, sizeof line->name, "An invented cost with a very long name, no. %02u", index);
+        line->name_bytes = STAGE_NAME_BYTES;
+        stage_cost_rate(index);
+    }
+}
+
 uint32_t face_money_stage_asked(void) {
     return stage_asked;
 }
@@ -94,11 +124,17 @@ static const void *stage_sold_state(const char *name, size_t bytes) {
     return NULL;
 }
 
+static const void *stage_cost_state(const char *name, size_t bytes) {
+    if (strcmp(name, "money.costs") == 0 && bytes == sizeof stage_costs) return &stage_costs;
+    if (strcmp(name, "money.venue") == 0 && bytes == sizeof stage_venue) return &stage_venue;
+    return NULL;
+}
+
 const void *face_money_stage_state(void *context, const char *name, size_t bytes) {
     (void)context;
     if (strncmp(name, "money.", 6) == 0 || strncmp(name, "mix.", 4) == 0) stage_asked++;
     if (strncmp(name, "mix.", 4) == 0) return stage_sold_state(name, bytes);
     if (strcmp(name, "money.sales_shared") == 0 && bytes == sizeof(money_sales_shared_sales)) return sheet_kit_sales();
     if (strcmp(name, "money.bank") == 0 && bytes == sizeof(money_bank_bank)) return sheet_kit_bank();
-    return NULL;
+    return stage_cost_state(name, bytes);
 }
