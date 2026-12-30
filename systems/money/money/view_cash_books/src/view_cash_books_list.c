@@ -15,17 +15,19 @@ typedef struct view_cash_books_page {
     size_t got;
 } view_cash_books_page;
 
+enum { BITS_OF_U8 = 8, BITS_OF_U16 = 16 };
+
 static const words_noun view_cash_books_lines = {"line", "lines"};
 
 static uint16_t bit_u16(uint8_t index) {
     uint16_t bit = 0;
-    if (index < 16u && core_narrow_u16((uint64_t)1u << index, &bit)) return bit;
+    if (index < BITS_OF_U16 && core_narrow_u16((uint64_t)1u << index, &bit)) return bit;
     return 0;
 }
 
 static uint8_t bit_u8(uint8_t index) {
     uint8_t bit = 0;
-    if (index < 8u && core_narrow_u8((uint64_t)1u << index, &bit)) return bit;
+    if (index < BITS_OF_U8 && core_narrow_u8((uint64_t)1u << index, &bit)) return bit;
     return 0;
 }
 
