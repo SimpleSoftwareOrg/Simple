@@ -79,11 +79,13 @@ static void loopissue_quote_first(core_str_t text, size_t most, core_buf_t *into
     }
 }
 
+static const size_t LOOPISSUE_TAIL_DIVISOR = 2u;
+
 void loopissue_put_quoted(core_str_t text, size_t most, core_buf_t *into) {
     static const char more[] = "> (more was said, it is cut here)\n";
     const bool fits = loopissue_quoted_bytes(text) <= most;
     const size_t room = fits ? most : most - (sizeof more - 1u);
-    const core_str_t last = fits ? (core_str_t){NULL, 0} : loopissue_last_lines(text, room / 2u);
+    const core_str_t last = fits ? (core_str_t){NULL, 0} : loopissue_last_lines(text, room / LOOPISSUE_TAIL_DIVISOR);
     loopissue_quote_first(text, room - loopissue_quoted_bytes(last), into);
     if (fits) return;
     looptext_put(into, more);

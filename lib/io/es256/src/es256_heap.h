@@ -5,19 +5,15 @@
 #include <stddef.h>
 #include <stdint.h>
 
-enum { ES256_HEAP_ALIGN = 16 };
+enum { ES256_HEAP_ALIGN = 16, ES256_KEY_WORK_BYTES = 384 };
 
-typedef struct es256_heap_t {
-    uint8_t *base;
-    size_t size;
-    size_t skew;
-    size_t reached;
-    bool refused;
-} es256_heap_t;
+__attribute__((warn_unused_result)) bool es256_heap_enter(void *work, size_t work_size);
 
-__attribute__((warn_unused_result)) bool es256_heap_enter(es256_heap_t *heap, void *work, size_t work_size);
+__attribute__((warn_unused_result)) bool es256_heap_enter_key(void);
 
 void es256_heap_leave(void);
 
-__attribute__((warn_unused_result)) size_t es256_heap_used(const es256_heap_t *heap);
+__attribute__((warn_unused_result)) bool es256_heap_refused(void);
+
+__attribute__((warn_unused_result)) size_t es256_heap_used(void);
 #endif

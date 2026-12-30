@@ -41,6 +41,18 @@ static int wait_ready(tls_obj_t *o, bool for_write)
     }
 }
 
+static bool send_wait_or_fail(tls_obj_t *o, long n)
+{
+    if (n == -(long) EAGAIN) {
+        return wait_ready(o, true) == 0;
+    }
+    if (n != -(long) EINTR) {
+        fail(o, PORTS_STREAM_E_NET);
+        return false;
+    }
+    return true;
+}
+
 int tls_bio_send(void *ctx, const unsigned char *buf, size_t len)
 {
     tls_obj_t *o = ctx;
@@ -54,15 +66,22 @@ int tls_bio_send(void *ctx, const unsigned char *buf, size_t len)
         if (n > 0 && (size_t) n <= len && core_narrow_i32(n, &moved)) {
             return moved;
         }
-        if (n == -(long) EAGAIN) {
-            if (wait_ready(o, true) != 0) {
-                return MBEDTLS_ERR_NET_SEND_FAILED;
-            }
-        } else if (n != -(long) EINTR) {
-            fail(o, PORTS_STREAM_E_NET);
+        if (!send_wait_or_fail(o, n)) {
             return MBEDTLS_ERR_NET_SEND_FAILED;
         }
     }
+}
+
+static bool recv_wait_or_fail(tls_obj_t *o, long n)
+{
+    if (n == -(long) EAGAIN) {
+        return wait_ready(o, false) == 0;
+    }
+    if (n != -(long) EINTR) {
+        fail(o, PORTS_STREAM_E_NET);
+        return false;
+    }
+    return true;
 }
 
 int tls_bio_recv(void *ctx, unsigned char *buf, size_t len)
@@ -76,18 +95,12 @@ int tls_bio_recv(void *ctx, unsigned char *buf, size_t len)
         }
         long n = o->cfg.transport.ops->recv(o->cfg.transport.ctx, buf, len);
         if (n == 0) {
-            return 0; /* transport end of file: mbedTLS reports CONN_EOF, never close_notify */
+            return 0;
         }
-        /* n == 0 returned above, so a negative n (cast to size_t, far above any buffer length) fails this test */
         if ((size_t) n <= len && core_narrow_i32(n, &moved)) {
             return moved;
         }
-        if (n == -(long) EAGAIN) {
-            if (wait_ready(o, false) != 0) {
-                return MBEDTLS_ERR_NET_RECV_FAILED;
-            }
-        } else if (n != -(long) EINTR) {
-            fail(o, PORTS_STREAM_E_NET);
+        if (!recv_wait_or_fail(o, n)) {
             return MBEDTLS_ERR_NET_RECV_FAILED;
         }
     }

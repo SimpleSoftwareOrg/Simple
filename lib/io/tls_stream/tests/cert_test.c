@@ -9,18 +9,26 @@
 
 static tls_stream_t g_s;
 
-static void run(ctest_t *t, int identity, const char *host, uint64_t wall, ports_stream_err_t want, bool tls12)
+typedef struct cert_case_t {
+    int identity;
+    const char *host;
+    uint64_t wall;
+    ports_stream_err_t want;
+    bool tls12;
+} cert_case_t;
+
+static void run(ctest_t *t, const cert_case_t *spec)
 {
     ports_stream_t p;
     ports_stream_err_t got;
     unsigned char b[4];
     size_t n = 0;
     tls_stream_kit_reset();
-    kit()->wall_s = wall;
-    got = tls_stream_kit_open(&g_s, &p, (kit_dial){identity, tls12, kit_ca_root(), host, KIT_DEADLINE});
-    CHECK_EQ_I64(t, got, want);
+    kit()->wall_s = spec->wall;
+    got = tls_stream_kit_open(&g_s, &p, (kit_dial){spec->identity, spec->tls12, kit_ca_root(), spec->host, KIT_DEADLINE});
+    CHECK_EQ_I64(t, got, spec->want);
     CHECK_EQ_U64(t, kit()->calls[KIT_OP_CONNECT], 1);
-    if (want == PORTS_STREAM_OK) {
+    if (spec->want == PORTS_STREAM_OK) {
         CHECK(t, tls_stream_kit_exchange(p, 16, 16, 16));
         CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_OK);
     } else {
@@ -34,9 +42,9 @@ static void run(ctest_t *t, int identity, const char *host, uint64_t wall, ports
     kit_done(&g_s);
 }
 
-#define CASE(name, identity, host, wall, want)                                           \
-    static void t_##name##_tls13(ctest_t *t) { run(t, identity, host, wall, want, false); } \
-    static void t_##name##_tls12(ctest_t *t) { run(t, identity, host, wall, want, true); }
+#define CASE(name, identity, host, wall, want)                                                           \
+    static void t_##name##_tls13(ctest_t *t) { const cert_case_t spec = {identity, host, wall, want, false}; run(t, &spec); } \
+    static void t_##name##_tls12(ctest_t *t) { const cert_case_t spec = {identity, host, wall, want, true}; run(t, &spec); }
 
 CASE(ec_valid_is_accepted, TLS_PEER_EC_VALID, TLS_PEER_HOST, KIT_TIME_VALID, PORTS_STREAM_OK)
 CASE(rsa_valid_is_accepted, TLS_PEER_RSA_VALID, TLS_PEER_HOST, KIT_TIME_VALID, PORTS_STREAM_OK)

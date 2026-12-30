@@ -5,7 +5,7 @@
 #include "apps/club/app/club_shape.h"
 #include "lib/base/core/str.h"
 
-enum { DIFF_SAFE = 0, DIFF_REFUSED = 1, DIFF_ERROR = 2, DIFF_ARGUMENTS = 3, DIFF_USED_UP = 4, DIFF_SAY_BYTES = 4096 };
+enum { DIFF_SAFE = 0, DIFF_REFUSED = 1, DIFF_ERROR = 2, DIFF_AFTER_ARG = 2, DIFF_ARGUMENTS = 3, DIFF_USED_UP = 4, DIFF_SAY_BYTES = 4096 };
 
 static char g_before[CLUB_SHAPE_BYTES];
 static char g_after[CLUB_SHAPE_BYTES];
@@ -44,7 +44,7 @@ int main(int argc, char **argv) {
     club_shape_report report;
     club_shape_finding finding;
     if (argc != DIFF_ARGUMENTS) return DIFF_ERROR;
-    if (!read_shape(argv[1], g_before, &before) || !read_shape(argv[2], g_after, &after)) return DIFF_ERROR;
+    if (!read_shape(argv[1], g_before, &before) || !read_shape(argv[DIFF_AFTER_ARG], g_after, &after)) return DIFF_ERROR;
     finding = club_shape_compare(before, after, &report);
     if (finding != CLUB_SHAPE_SAME && finding != CLUB_SHAPE_STALE) return refuse(&report);
     return puts(finding == CLUB_SHAPE_SAME ? "shape: unchanged" : "shape: additions only") < 0 ? DIFF_ERROR : DIFF_SAFE;

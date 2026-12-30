@@ -6,6 +6,7 @@ landworld_plan kit_plan;
 landworld kit_world;
 landscore kit_score;
 landplain kit_plain;
+static landplain_rule kit_rule;
 
 void kit_three_changes(void) {
     static const uint16_t run_s[KIT_THREE] = {30, 20, 10};
@@ -19,7 +20,8 @@ void kit_three_changes(void) {
 }
 
 bool kit_run(const landplain_rule *rule) {
-    return landworld_start(&kit_world, &kit_plan) && landplain_run(&kit_plain, &kit_world, rule, &kit_score) && kit_world.now_s == rule->ends_s;
+    kit_rule = *rule;
+    return landworld_start(&kit_world, &kit_plan) && landplain_run(&kit_plain, &kit_world, &kit_rule, &kit_score) && kit_world.now_s == kit_rule.ends_s;
 }
 
 void kit_check_fates(ctest_t *test, uint32_t landed, uint32_t sent_back, uint32_t wrongly_sent_back) {

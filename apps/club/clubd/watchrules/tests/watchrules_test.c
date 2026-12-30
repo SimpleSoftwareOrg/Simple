@@ -20,11 +20,11 @@ static watchrules_figures ordinary_day(void) {
     return (watchrules_figures){.sums_known = true, .full_days = watchrules_known(7), .slow_of_last = watchrules_known(2),
                                 .slow_ago_s = watchrules_known(7200), .slow_six_hours = watchrules_known(1),
                                 .requests_six_hours = watchrules_known(200), .long_turns_hour = watchrules_known(0),
-                                .long_turns_six_hours = watchrules_known(0), .outside_ms_hour = watchrules_known(29000),
-                                .outside_ms_most_of_four = watchrules_known(29000), .requests_hour = watchrules_known(40),
+                                .long_turns_six_hours = watchrules_known(0), .outside_ms_hour = watchrules_known(65000),
+                                .outside_ms_most_of_four = watchrules_known(65000), .requests_hour = watchrules_known(40),
                                 .failed_hour = watchrules_known(1), .failed_four_hours = watchrules_known(0),
                                 .grown_today = watchrules_known(56000000), .grown_yesterday = watchrules_known(50000000),
-                                .offline_ms = watchrules_known(24000), .tables = ordinary_tables, .table_count = 2};
+                                .grown_usual = watchrules_known(50000000), .offline_ms = watchrules_known(3000), .tables = ordinary_tables, .table_count = 2};
 }
 
 static watchbook_state book;
@@ -93,8 +93,8 @@ static void check_stays_then_ends(ctest_t *test) {
 static void t_an_ordinary_day_tells_nothing(ctest_t *test) {
     start();
     CHECK_EQ_U64(test, told(day, 0), 0);
-    day.offline_ms = watchrules_known(27000);
-    day.outside_ms_hour = watchrules_known(55000);
+    day.offline_ms = watchrules_known(14000);
+    day.outside_ms_hour = watchrules_known(88000);
     day.grown_today = watchrules_known(79000000);
     CHECK_EQ_U64(test, told(day, 1), 0);
 }
@@ -103,8 +103,8 @@ static void t_an_alarm_without_figures_neither_begins_nor_ends(ctest_t *test) {
     start();
     day.slow_of_last = watchrules_known(3);
     day.long_turns_hour = watchrules_known(3);
-    day.outside_ms_hour = watchrules_known(60001);
-    day.offline_ms = watchrules_known(30001);
+    day.outside_ms_hour = watchrules_known(180001);
+    day.offline_ms = watchrules_known(15001);
     day.grown_today = watchrules_known(80000001);
     day.failed_hour = watchrules_known(5);
     check_nothing_known_decides_nothing(test);
@@ -163,26 +163,26 @@ static void t_turn(ctest_t *test) {
 
 static void t_outside(ctest_t *test) {
     start();
-    day.outside_ms_hour = watchrules_known(60001);
-    day.outside_ms_most_of_four = watchrules_known(60001);
-    between.outside_ms_most_of_four = watchrules_known(40000);
+    day.outside_ms_hour = watchrules_known(180001);
+    day.outside_ms_most_of_four = watchrules_known(180001);
+    between.outside_ms_most_of_four = watchrules_known(120000);
     well.outside_ms_hour = watchrules_known(100);
-    well.outside_ms_most_of_four = watchrules_known(39999);
+    well.outside_ms_most_of_four = watchrules_known(119999);
     check_begins_once(test, NOTIFY_WATCH_OUTSIDE);
-    check_figure(test, 60001, 60000);
+    check_figure(test, 180001, 180000);
     check_stays_then_ends(test);
-    check_figure(test, 39999, 40000);
+    check_figure(test, 119999, 120000);
 }
 
 static void t_offline(ctest_t *test) {
     start();
-    day.offline_ms = watchrules_known(30001);
+    day.offline_ms = watchrules_known(15001);
     between.offline_ms = unknown;
-    well.offline_ms = watchrules_known(24999);
+    well.offline_ms = watchrules_known(9999);
     check_begins_once(test, NOTIFY_WATCH_OFFLINE);
-    check_figure(test, 30001, 30000);
+    check_figure(test, 15001, 15000);
     check_stays_then_ends(test);
-    check_figure(test, 24999, 25000);
+    check_figure(test, 9999, 10000);
 }
 
 static void t_growth(ctest_t *test) {
@@ -203,10 +203,14 @@ static void grows(int64_t today, int64_t yesterday, int64_t usual) {
     day.grown_usual = watchrules_known(usual * MEGA);
 }
 
+static uint32_t told_grown(int64_t today, int64_t yesterday, int64_t usual, int64_t hours) {
+    grows(today, yesterday, usual);
+    return told(day, hours);
+}
+
 static void t_growth_of_a_week_is_the_usual_one(ctest_t *test) {
     start();
-    grows(81, 70, 70);
-    CHECK_EQ_U64(test, told(day, 0), 1);
+    CHECK_EQ_U64(test, told_grown(81, 70, 70, 0), 1);
     CHECK_EQ_U64(test, told(day, 7 * HOURS_OF_DAY - 1), 0);
     CHECK_EQ_U64(test, told(day, 7 * HOURS_OF_DAY), 1);
     check_figure(test, 70 * MEGA, 112 * MEGA);
@@ -214,63 +218,60 @@ static void t_growth_of_a_week_is_the_usual_one(ctest_t *test) {
     day.grown_today = watchrules_known(112 * MEGA + 1);
     CHECK_EQ_U64(test, told(day, 200), 1);
     check_figure(test, 112 * MEGA + 1, 112 * MEGA);
-    grows(20, 70, 70);
-    CHECK_EQ_U64(test, told(day, 206), 1);
+    CHECK_EQ_U64(test, told_grown(20, 70, 70, 206), 1);
     check_figure(test, 70 * MEGA, 91 * MEGA);
-    grows(111, 70, 70);
-    CHECK_EQ_U64(test, told(day, 300), 0);
+    CHECK_EQ_U64(test, told_grown(111, 70, 70, 300), 0);
+}
+
+static void t_large_and_small_days_in_turn_are_one_alarm(ctest_t *test) {
+    start();
+    for (int64_t passed = 0; passed < 7; passed++) {
+        const bool large = passed % 2 == 0;
+        CHECK_EQ_U64(test, told_grown(large ? 90 : 40, large ? 40 : 90, 70, passed * HOURS_OF_DAY), passed == 0 ? 1U : 0U);
+    }
+    CHECK_EQ_U64(test, book.open_count, 1);
 }
 
 static void t_one_large_day_does_not_become_the_usual_one(ctest_t *test) {
     start();
-    grows(81, 50, 50);
-    CHECK_EQ_U64(test, told(day, 0), 1);
-    grows(600, 70, 70);
-    CHECK_EQ_U64(test, told(day, 7 * HOURS_OF_DAY), 2);
+    CHECK_EQ_U64(test, told_grown(81, 50, 50, 0), 1);
+    CHECK_EQ_U64(test, told_grown(600, 70, 70, 7 * HOURS_OF_DAY), 2);
     CHECK_EQ_U64(test, book.open_count, 1);
     check_figure(test, 600 * MEGA, 112 * MEGA);
-    grows(600, 600, 70);
-    CHECK_EQ_U64(test, told(day, 8 * HOURS_OF_DAY), 0);
+    CHECK_EQ_U64(test, told_grown(600, 600, 70, 8 * HOURS_OF_DAY), 0);
     CHECK_EQ_U64(test, book.open_count, 1);
 }
 
 static void t_the_limit_of_growth_comes_down_again(ctest_t *test) {
     start();
-    grows(200, 200, 50);
-    CHECK_EQ_U64(test, told(day, 0), 1);
-    grows(200, 200, 200);
-    CHECK_EQ_U64(test, told(day, 9 * HOURS_OF_DAY), 1);
+    CHECK_EQ_U64(test, told_grown(200, 200, 50, 0), 1);
+    CHECK_EQ_U64(test, told_grown(200, 200, 200, 9 * HOURS_OF_DAY), 1);
     check_figure(test, 200 * MEGA, 320 * MEGA);
-    grows(300, 200, 200);
-    CHECK_EQ_U64(test, told(day, 10 * HOURS_OF_DAY), 0);
-    grows(300, 50, 50);
-    CHECK_EQ_U64(test, told(day, 100 * HOURS_OF_DAY), 1);
+    CHECK_EQ_U64(test, told_grown(300, 200, 200, 10 * HOURS_OF_DAY), 0);
+    CHECK_EQ_U64(test, told_grown(300, 50, 50, 100 * HOURS_OF_DAY), 1);
     check_figure(test, 300 * MEGA, 80 * MEGA);
 }
 
 static void t_a_week_nobody_saw_is_not_the_usual_one(ctest_t *test) {
     start();
-    grows(81, 50, 50);
-    CHECK_EQ_U64(test, told(day, 0), 1);
+    CHECK_EQ_U64(test, told_grown(81, 50, 50, 0), 1);
     grows(75, 75, 0);
     day.grown_usual = (watchrules_figure){.value = 75 * MEGA, .known = false};
     CHECK_EQ_U64(test, told(day, 9 * HOURS_OF_DAY), 0);
     CHECK_EQ_U64(test, book.open_count, 1);
-    grows(75, 75, 50);
-    CHECK_EQ_U64(test, told(day, 9 * HOURS_OF_DAY), 0);
+    CHECK_EQ_U64(test, told_grown(75, 75, 50, 9 * HOURS_OF_DAY), 0);
     grows(75, 75, 75);
     day.grown_today = (watchrules_figure){.value = 75 * MEGA, .known = false};
     CHECK_EQ_U64(test, told(day, 9 * HOURS_OF_DAY), 0);
-    grows(75, 75, 75);
-    CHECK_EQ_U64(test, told(day, 9 * HOURS_OF_DAY), 1);
+    CHECK_EQ_U64(test, told_grown(75, 75, 75, 9 * HOURS_OF_DAY), 1);
 }
 
 static void t_failed(ctest_t *test) {
     start();
     day.failed_hour = watchrules_known(5);
-    day.requests_hour = watchrules_known(100);
+    day.requests_hour = watchrules_known(500);
     CHECK_EQ_U64(test, told(day, 0), 0);
-    day.requests_hour = watchrules_known(99);
+    day.requests_hour = watchrules_known(499);
     day.full_days = watchrules_known(1);
     CHECK_EQ_U64(test, told(day, 0), 0);
     day.full_days = watchrules_known(2);
@@ -344,8 +345,8 @@ static void full_tables(int64_t percent) {
 static void every_rule_begins(watchrules_figures *figures) {
     figures->slow_of_last = watchrules_known(3);
     figures->long_turns_hour = watchrules_known(3);
-    figures->outside_ms_hour = watchrules_known(60001);
-    figures->offline_ms = watchrules_known(30001);
+    figures->outside_ms_hour = watchrules_known(180001);
+    figures->offline_ms = watchrules_known(15001);
     figures->grown_today = watchrules_known(300000000);
     figures->failed_hour = watchrules_known(5);
 }
@@ -385,7 +386,7 @@ static void t_with_one_figure_missing_its_alarm_does_not_end(ctest_t *test) {
         {offsetof(watchrules_figures, slow_of_last), NOTIFY_WATCH_SLOW},         {offsetof(watchrules_figures, long_turns_six_hours), NOTIFY_WATCH_TURN},
         {offsetof(watchrules_figures, outside_ms_most_of_four), NOTIFY_WATCH_OUTSIDE}, {offsetof(watchrules_figures, offline_ms), NOTIFY_WATCH_OFFLINE},
         {offsetof(watchrules_figures, grown_yesterday), NOTIFY_WATCH_GROWTH},    {offsetof(watchrules_figures, grown_today), NOTIFY_WATCH_GROWTH},
-        {offsetof(watchrules_figures, failed_four_hours), NOTIFY_WATCH_FAILED}};
+        {offsetof(watchrules_figures, grown_usual), NOTIFY_WATCH_GROWTH},        {offsetof(watchrules_figures, failed_four_hours), NOTIFY_WATCH_FAILED}};
     for (size_t index = 0; index < sizeof cases / sizeof cases[0]; index++) {
         start();
         every_rule_begins(&day);
@@ -481,6 +482,7 @@ CTEST_SUITE("watchrules", {"an_ordinary_day_tells_nothing", t_an_ordinary_day_te
             {"a_figure_below_nought_is_not_known", t_a_figure_below_nought_is_not_known}, {"slow", t_slow},
             {"slow_ends_in_a_quiet_night", t_slow_ends_in_a_quiet_night}, {"turn", t_turn}, {"outside", t_outside},
             {"offline", t_offline}, {"growth", t_growth}, {"growth_of_a_week_is_the_usual_one", t_growth_of_a_week_is_the_usual_one},
+            {"large_and_small_days_in_turn_are_one_alarm", t_large_and_small_days_in_turn_are_one_alarm},
             {"one_large_day_does_not_become_the_usual_one", t_one_large_day_does_not_become_the_usual_one},
             {"the_limit_of_growth_comes_down_again", t_the_limit_of_growth_comes_down_again},
             {"a_week_nobody_saw_is_not_the_usual_one", t_a_week_nobody_saw_is_not_the_usual_one},

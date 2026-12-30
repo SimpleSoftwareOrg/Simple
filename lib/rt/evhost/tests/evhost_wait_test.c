@@ -16,9 +16,9 @@ static unsigned char first_file[FILE_MOST];
 static unsigned char second_file[FILE_MOST];
 
 static evhost_rc open_wide(const evhost_wait_kind *waits, uint16_t count) {
-    kit_reset();
+    evhost_kit_reset();
     wide_reset();
-    config = kit_config(&wide_application);
+    config = evhost_kit_config(&wide_application);
     config.wait_kinds = waits;
     config.wait_kind_count = count;
     if (count <= EVHOST_MAX_WAIT_KINDS && (waits != NULL || count == 0)) config.reserve_bytes = evhost_drain_bytes(&config);
@@ -250,7 +250,7 @@ static void t_a_marked_input_behind_a_ready_one_keeps_its_place(ctest_t *test) {
 static void t_the_reserve_counts_the_held_entry(ctest_t *test) {
     static evhost_config plain;
     static evhost_config marked;
-    plain = kit_config(&wide_application);
+    plain = evhost_kit_config(&wide_application);
     marked = plain;
     marked.wait_kinds = bulk_waits;
     marked.wait_kind_count = 1;

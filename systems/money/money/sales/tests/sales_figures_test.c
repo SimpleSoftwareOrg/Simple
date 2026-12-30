@@ -52,7 +52,7 @@ static bool step_mark(int64_t up_to_utc) {
 static money_sales_receipt sale_at(uint32_t receipt, int32_t night, uint8_t reg, int64_t hour) {
     money_sales_receipt sale = bench_sale(receipt, night);
     sale.reg = reg;
-    sale.complete_utc = bench_start(night) + hour * HOUR_S + 60;
+    sale.complete_utc = sales_bench_start(night) + hour * HOUR_S + 60;
     return sale;
 }
 
@@ -61,7 +61,7 @@ static bool receipts_follow(money_sales_receipt *sale, money_sales_receipt *bar,
     sale->kind = MONEY_RECEIPT_REFUND;
     if (!step_put(sale)) return false;
     bar->night = BENCH_NEXT_NIGHT;
-    bar->complete_utc = bench_start(BENCH_NEXT_NIGHT) + 20 * HOUR_S;
+    bar->complete_utc = sales_bench_start(BENCH_NEXT_NIGHT) + 20 * HOUR_S;
     return step_put(bar);
 }
 
@@ -75,13 +75,13 @@ static void t_night_figures_follow_each_changed_night(ctest_t *test) {
     CHECK_EQ_I64(test, bench_store_totals(BENCH_NEXT_NIGHT, 70000, 28000), EVTEST_OK);
     next->held = sales_night_figures_of(bench_part(), BENCH_NEXT_NIGHT, &next->figures);
     CHECK(test, receipts_follow(&sale, &bar, &open));
-    CHECK(test, step_mark(bench_start(BENCH_NIGHT + 1) + 10));
+    CHECK(test, step_mark(sales_bench_start(BENCH_NIGHT + 1) + 10));
     open.status = MONEY_RECEIPT_VOID;
     CHECK(test, step_put(&open));
     sale.status = MONEY_RECEIPT_OPEN;
     sale.complete_utc = 0;
     CHECK(test, step_put(&sale));
-    CHECK(test, step_mark(bench_start(BENCH_NIGHT + 3)));
+    CHECK(test, step_mark(sales_bench_start(BENCH_NIGHT + 3)));
     CHECK(test, next->figures.fixed.final == 1);
     CHECK_EQ_U64(test, copy[BENCH_NIGHT - FIRST].figures.hours[3].receipts, 0);
 }
@@ -140,7 +140,7 @@ static void t_figures_of_a_night_without_a_record_follow_the_mark(ctest_t *test)
     CHECK_EQ_U64(test, figures.fixed.source, MONEY_SOURCE_NONE);
     CHECK_EQ_U64(test, figures.fixed.final, 0);
     CHECK_EQ_U64(test, figures.fixed.hours, MONEY_FIGURE_HOURS);
-    CHECK_EQ_I64(test, bench_store_mark(bench_start(BENCH_NIGHT + 1)), EVTEST_OK);
+    CHECK_EQ_I64(test, bench_store_mark(sales_bench_start(BENCH_NIGHT + 1)), EVTEST_OK);
     CHECK(test, sales_night_figures_of(bench_part(), BENCH_NIGHT, &figures));
     CHECK_EQ_U64(test, figures.fixed.final, 1);
     CHECK(test, sales_night_figures_of(bench_part(), BENCH_NIGHT + 1, &figures));

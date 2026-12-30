@@ -32,8 +32,8 @@ typedef struct fuzz_decimal {
     uint8_t places;
 } fuzz_decimal;
 
-void fuzz_require(bool holds);
-__attribute__((warn_unused_result)) uint8_t fuzz_byte(fuzz_source *source);
+void icash_lines_fuzz_require(bool holds);
+__attribute__((warn_unused_result)) uint8_t icash_lines_fuzz_byte(fuzz_source *source);
 __attribute__((warn_unused_result)) uint8_t fuzz_below(fuzz_source *source, uint8_t bound);
 __attribute__((warn_unused_result)) bool fuzz_to_i32(int64_t value, int32_t *out);
 void fuzz_put(fuzz_doc *doc, const char *text);

@@ -7,7 +7,7 @@
 
 static void started(ctest_t *test) {
     socket_kit_reset();
-    CHECK(test, kit_start());
+    CHECK(test, socket_kit_start());
 }
 
 static void while_https_is_busy_nothing_is_accepted(ctest_t *test) {

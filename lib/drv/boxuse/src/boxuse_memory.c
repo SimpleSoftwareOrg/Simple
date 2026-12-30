@@ -1,15 +1,18 @@
 #include "lib/drv/boxuse/src/boxuse_parts.h"
 #include "lib/fmt/kernkeys/kernkeys.h"
 
-enum { BOXUSE_NEAR_PARTS = 20 };
+enum { BOXUSE_NEAR_PARTS = 20, BOXUSE_HALF_DIVISOR = 2 };
+
+static const uint32_t BOXUSE_THIN_STEP = 2u;
+static const uint32_t BOXUSE_MIDDLE_DIVISOR = 2u;
 
 static const boxuse_amount boxuse_nothing = {0, false};
 
 static void boxuse_thin(boxuse *use) {
-    use->kept = BOXUSE_SAMPLES / 2;
-    use->stride *= 2u;
+    use->kept = BOXUSE_SAMPLES / BOXUSE_HALF_DIVISOR;
+    use->stride *= BOXUSE_THIN_STEP;
     for (uint32_t place = 0; place < use->kept; place++) {
-        use->samples[place] = use->samples[2u * place];
+        use->samples[place] = use->samples[BOXUSE_THIN_STEP * place];
     }
 }
 
@@ -39,7 +42,7 @@ void boxuse_sample(boxuse *use) {
 }
 
 static bool boxuse_is_middle(const boxuse *use, uint64_t sample) {
-    uint32_t middle = (use->kept - 1u) / 2u;
+    uint32_t middle = (use->kept - 1u) / BOXUSE_MIDDLE_DIVISOR;
     uint32_t below = 0;
     uint32_t same = 0;
     for (uint32_t place = 0; place < use->kept; place++) {

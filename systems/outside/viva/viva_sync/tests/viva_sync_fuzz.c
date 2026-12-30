@@ -119,7 +119,7 @@ static void seed_times(fuzz_reader *reader, viva_sync_sync *sync) {
     sync->account_page = take_byte(reader) % 24u;
     sync->window_s = count_of(take_byte(reader));
     sync->failing_age_s = age_of(take_byte(reader));
-    sync->failing_night = bench_night(BENCH_EVENING) - (int32_t)(take_byte(reader) % 3u);
+    sync->failing_night = viva_sync_bench_night(BENCH_EVENING) - (int32_t)(take_byte(reader) % 3u);
 }
 
 static void seed_state(fuzz_reader *reader) {
@@ -246,7 +246,7 @@ static void check_wake(uint16_t kind, const fuzz_record *record, uint32_t wake_b
     const viva_sync_world *reads = fuzz_host_reads(0);
     clockwake_need need = viva_sync_need(&sync_state, reads->money, reads->venue, record->time_us);
     clock_wake wake = {0};
-    uint32_t count = fuzz_wakes(&wake);
+    uint32_t count = viva_sync_fuzz_wakes(&wake);
     if (kind == VIVA_CLOCK_TICK) require(tick_wake_holds(need, count, &wake, record));
     else require(step_wake_holds(need, count, &wake, wake_before));
     if (count == 0) return;

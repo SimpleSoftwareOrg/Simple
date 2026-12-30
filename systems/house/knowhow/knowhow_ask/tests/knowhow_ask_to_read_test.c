@@ -22,8 +22,8 @@ static uint32_t tread_person;
 static knowhow_keep_state tread_preset;
 
 static void knowhow_ask_tread_do(uint16_t tool, uint32_t person, const char *args) {
-    (void)bench_ask_as(tool, person, args);
-    (void)bench_fold_outputs();
+    (void)knowhow_ask_bench_ask_as(tool, person, args);
+    (void)knowhow_ask_bench_fold_outputs();
 }
 
 static void knowhow_ask_tread_expect_both(ctest_t *test, const char *args, const uint32_t *wanted, uint32_t wanted_count) {
@@ -33,8 +33,8 @@ static void knowhow_ask_tread_expect_both(ctest_t *test, const char *args, const
     uint32_t text_count = 0;
     uint32_t page_count = 0;
     uint32_t person = tread_person;
-    CHECK_EQ_I64(test, bench_ask_as(KNOWHOW_TOOL_LIST, person, args), EVTEST_OK);
-    reply = bench_reply(&is_error);
+    CHECK_EQ_I64(test, knowhow_ask_bench_ask_as(KNOWHOW_TOOL_LIST, person, args), EVTEST_OK);
+    reply = knowhow_ask_bench_reply(&is_error);
     CHECK(test, !is_error && reply != NULL);
     text_count = knowhow_ask_dkit_text_ids(reply, true, tread_text_ids, TREAD_IDS_MAX);
     CHECK_EQ_U64(test, text_count, wanted_count);
@@ -89,7 +89,7 @@ static void knowhow_ask_tread_kinds_and_other_hidden(ctest_t *test) {
     uint32_t articles[6] = {0};
     uint32_t expected_staff[4] = {0};
     uint32_t expected_offset[2] = {0};
-    CHECK(test, bench_reset());
+    CHECK(test, knowhow_ask_bench_reset());
     knowhow_ask_tread_seed_kinds(articles);
     expected_staff[0] = articles[0];
     expected_staff[1] = articles[1];
@@ -106,7 +106,7 @@ static void knowhow_ask_tread_kinds_and_other_hidden(ctest_t *test) {
 static void knowhow_ask_tread_marks_and_new_version(ctest_t *test) {
     uint32_t article = 0;
     uint32_t only[1] = {0};
-    CHECK(test, bench_reset());
+    CHECK(test, knowhow_ask_bench_reset());
     knowhow_ask_dkit_person_add(TREAD_OTHER, "Pat Example", "pat@example.com");
     article = knowhow_ask_tread_make("Policy", "");
     knowhow_ask_tread_require(article, ",\"everyone\":true");
@@ -127,7 +127,7 @@ static void knowhow_ask_tread_owners_and_may_see_first(ctest_t *test) {
     uint32_t secret = 0;
     uint32_t staff_want[1] = {0};
     uint32_t owner_want[2] = {0};
-    CHECK(test, bench_reset());
+    CHECK(test, knowhow_ask_bench_reset());
     first = knowhow_ask_tread_make("Public", "");
     secret = knowhow_ask_tread_make("Secret", ",\"access\":\"owners\"");
     knowhow_ask_tread_require(first, ",\"everyone\":true");
@@ -145,7 +145,7 @@ static void knowhow_ask_tread_owners_and_may_see_first(ctest_t *test) {
 static void knowhow_ask_tread_archived_removed_and_empty(ctest_t *test) {
     uint32_t archived = 0;
     uint32_t cleared = 0;
-    CHECK(test, bench_reset());
+    CHECK(test, knowhow_ask_bench_reset());
     knowhow_ask_tread_expect_empty(test, BENCH_STAFF, "{\"to_read\":true}");
     archived = knowhow_ask_tread_make("Archived", "");
     cleared = knowhow_ask_tread_make("Cleared", "");
@@ -158,12 +158,12 @@ static void knowhow_ask_tread_archived_removed_and_empty(ctest_t *test) {
 }
 
 static void knowhow_ask_tread_refusals_and_bad_kinds(ctest_t *test) {
-    CHECK(test, bench_reset());
-    CHECK(test, bench_refused_is(KNOWHOW_TOOL_LIST, BENCH_OWNER, "{\"to_read\":\"yes\"}", "to_read must be true or false\n"));
-    CHECK(test, bench_refused_is(KNOWHOW_TOOL_LIST, BENCH_OWNER, "{\"newest\":1}", "newest must be true or false\n"));
-    CHECK(test, bench_refused_is(KNOWHOW_TOOL_LIST, BENCH_OWNER, "{\"to_read\":true,\"archived\":true}",
+    CHECK(test, knowhow_ask_bench_reset());
+    CHECK(test, knowhow_ask_bench_refused_is(KNOWHOW_TOOL_LIST, BENCH_OWNER, "{\"to_read\":\"yes\"}", "to_read must be true or false\n"));
+    CHECK(test, knowhow_ask_bench_refused_is(KNOWHOW_TOOL_LIST, BENCH_OWNER, "{\"newest\":1}", "newest must be true or false\n"));
+    CHECK(test, knowhow_ask_bench_refused_is(KNOWHOW_TOOL_LIST, BENCH_OWNER, "{\"to_read\":true,\"archived\":true}",
                                  "to_read cannot be given with archived\n"));
-    CHECK(test, bench_refused_is(KNOWHOW_TOOL_LIST, BENCH_OWNER, "{\"archived\":true,\"to_read\":true}",
+    CHECK(test, knowhow_ask_bench_refused_is(KNOWHOW_TOOL_LIST, BENCH_OWNER, "{\"archived\":true,\"to_read\":true}",
                                  "to_read cannot be given with archived\n"));
     CHECK(test, knowhow_ask_dkit_refused_page(KNOWHOW_TOOL_LIST, BENCH_OWNER, "{\"to_read\":true,\"archived\":true}"));
     CHECK(test, knowhow_ask_dkit_refused_page(KNOWHOW_TOOL_LIST, BENCH_OWNER, "{\"archived\":true,\"to_read\":true}"));
@@ -176,7 +176,7 @@ static void knowhow_ask_tread_newest_order_and_ties(ctest_t *test) {
     uint32_t third = 0;
     uint32_t want[3] = {0};
     uint32_t tail_want[1] = {0};
-    CHECK(test, bench_reset());
+    CHECK(test, knowhow_ask_bench_reset());
     first = knowhow_ask_tread_make("First", "");
     bench_at(bench_time_us + 1000000);
     second = knowhow_ask_tread_make("Second", "");
@@ -200,7 +200,7 @@ static void knowhow_ask_tread_newest_with_filters(ctest_t *test) {
     uint32_t second = 0;
     uint32_t third = 0;
     uint32_t want[2] = {0};
-    CHECK(test, bench_reset());
+    CHECK(test, knowhow_ask_bench_reset());
     first = knowhow_ask_tread_make("One", ",\"category\":4,\"tags\":[\"bar\"]");
     bench_at(bench_time_us + 1000000);
     second = knowhow_ask_tread_make("Two", ",\"category\":4,\"tags\":[\"bar\"]");
@@ -256,8 +256,8 @@ static void knowhow_ask_tread_walk_pages(ctest_t *test, uint32_t total, bool pag
             got = knowhow_ask_dkit_page_ids(&data, tread_page_ids, TREAD_IDS_MAX);
             knowhow_ask_tread_mark_seen(test, tread_page_ids, got, total);
         } else {
-            CHECK_EQ_I64(test, bench_ask_as(KNOWHOW_TOOL_LIST, BENCH_OWNER, tread_asked), EVTEST_OK);
-            got = knowhow_ask_dkit_text_ids(bench_reply(&is_error), true, tread_text_ids, TREAD_IDS_MAX);
+            CHECK_EQ_I64(test, knowhow_ask_bench_ask_as(KNOWHOW_TOOL_LIST, BENCH_OWNER, tread_asked), EVTEST_OK);
+            got = knowhow_ask_dkit_text_ids(knowhow_ask_bench_reply(&is_error), true, tread_text_ids, TREAD_IDS_MAX);
             CHECK(test, !is_error);
             knowhow_ask_tread_mark_seen(test, tread_text_ids, got, total);
         }
@@ -268,9 +268,9 @@ static void knowhow_ask_tread_walk_pages(ctest_t *test, uint32_t total, bool pag
 }
 
 static void knowhow_ask_tread_multi_page_once_each(ctest_t *test) {
-    CHECK(test, bench_reset());
+    CHECK(test, knowhow_ask_bench_reset());
     knowhow_ask_tread_seed_plain(TREAD_PAGES_COUNT, false);
-    CHECK(test, bench_preset(&tread_preset));
+    CHECK(test, knowhow_ask_bench_preset(&tread_preset));
     knowhow_ask_tread_walk_pages(test, TREAD_PAGES_COUNT, false);
     knowhow_ask_tread_walk_pages(test, TREAD_PAGES_COUNT, true);
 }
@@ -287,11 +287,11 @@ static void knowhow_ask_tread_check_512_page(ctest_t *test) {
 static void knowhow_ask_tread_512_order_and_bound(ctest_t *test) {
     bool is_error = false;
     uint32_t got = 0;
-    CHECK(test, bench_reset());
+    CHECK(test, knowhow_ask_bench_reset());
     knowhow_ask_tread_seed_plain(KNOWHOW_KEEP_ARTICLES, true);
-    CHECK(test, bench_preset(&tread_preset));
-    CHECK_EQ_I64(test, bench_ask_as(KNOWHOW_TOOL_LIST, BENCH_STAFF, "{\"newest\":true,\"to_read\":true}"), EVTEST_OK);
-    got = knowhow_ask_dkit_text_ids(bench_reply(&is_error), true, tread_text_ids, TREAD_IDS_MAX);
+    CHECK(test, knowhow_ask_bench_preset(&tread_preset));
+    CHECK_EQ_I64(test, knowhow_ask_bench_ask_as(KNOWHOW_TOOL_LIST, BENCH_STAFF, "{\"newest\":true,\"to_read\":true}"), EVTEST_OK);
+    got = knowhow_ask_dkit_text_ids(knowhow_ask_bench_reply(&is_error), true, tread_text_ids, TREAD_IDS_MAX);
     CHECK(test, !is_error && got == TREAD_TEXT_PAGE);
     CHECK(test, bench_text_reads() <= 150u && bench_comparisons() <= 10000u);
     for (uint32_t index = 0; index < got; index++) CHECK_EQ_U64(test, tread_text_ids[index], 5511u - index);

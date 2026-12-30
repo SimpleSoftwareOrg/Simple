@@ -1,3 +1,4 @@
+#include "systems/money/bank/view_requests/src/view_requests_glue.h"
 #include "systems/money/bank/view_requests/tests/view_requests_bench.h"
 
 #include <stddef.h>
@@ -326,11 +327,9 @@ void rqb_direct_run(const bank_answered_requests *answered, const rqb_direct *gi
     ev_view view = {.tail = (const unsigned char *)given->tail, .tail_bytes = given->tail_bytes, .reads = reads,
                     .read_count = READ_COUNT};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = book, .scratch = direct_scratch};
-    unsigned char payload[sizeof(bank_answered_requests)];
-    ev_head head = {.len = testfit_u32(sizeof payload + given->tail_bytes), .kind = BANK_ANSWERED_REQUESTS, .seq = 1,
+    ev_head head = {.len = testfit_u32(sizeof(bank_answered_requests) + given->tail_bytes), .kind = BANK_ANSWERED_REQUESTS, .seq = 1,
                     .time_us = given->time_us};
-    memcpy(payload, answered, sizeof payload);
     memset(book, 0, sizeof *book);
     direct_without_scratch = given->without_scratch;
-    view_requests_module.handlers[0].handle(&view, &head, payload, &out);
+    view_requests_on_answered(&view, &head, answered, &out);
 }

@@ -3,6 +3,7 @@
 #include <stdint.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/view/blockpage/words/blockpage_words.h"
 #include "systems/screens/book/screens_ask/src/screens_ask_part.h"
 
 enum { MICROSECONDS = 1000000, SOFIA_OFFSET_S = 7200, NEXT_BYTES = 0x80, NEXT_MASK = 0xC0 };
@@ -58,7 +59,11 @@ bool screens_ask_goes_on(core_str_t text, size_t place) {
 void screens_ask_reason(const screens_ask_run *run, core_str_t reason) {
     if (reason.len == 0) return;
     screens_ask_say(run, "\nWhy: ");
-    screens_ask_put(run, reason);
+    screens_ask_one_line(run, reason, SCREENBOOK_REASON_BYTES);
+}
+
+void screens_ask_one_line(const screens_ask_run *run, core_str_t reason, size_t most) {
+    blockpage_clean(run->text, reason, most);
 }
 
 void screens_ask_standing(const screens_ask_run *run, uint32_t number) {

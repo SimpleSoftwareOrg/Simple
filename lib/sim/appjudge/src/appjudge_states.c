@@ -11,10 +11,20 @@ typedef struct seat {
 
 typedef struct sweep sweep;
 
+typedef enum {
+    SWEEP_NONE = 0,
+    SWEEP_DIGEST_KEEP,
+    SWEEP_DIGEST_COMPARE,
+    SWEEP_NAME_HIDE,
+    SWEEP_FOLD_TOUCH,
+    SWEEP_PART_LOOK,
+    SWEEP_KINDS
+} sweep_kind;
+
 typedef void (*seat_fn)(sweep *run, const seat *place);
 
 struct sweep {
-    seat_fn visit;
+    sweep_kind kind;
     uint64_t *kept;
     const uint64_t *digests;
     appjudge *judge;
@@ -36,15 +46,36 @@ uint64_t appjudge_digest(const void *bytes, uint64_t count) {
     return digest;
 }
 
+static void digest_keep(sweep *run, const seat *place);
+static void digest_compare(sweep *run, const seat *place);
+static void name_hide(sweep *run, const seat *place);
+static void fold_touch(sweep *run, const seat *place);
+static void part_look(sweep *run, const seat *place);
+
+static const seat_fn sweep_actions[SWEEP_KINDS] = {
+    [SWEEP_NONE] = NULL,
+    [SWEEP_DIGEST_KEEP] = digest_keep,
+    [SWEEP_DIGEST_COMPARE] = digest_compare,
+    [SWEEP_NAME_HIDE] = name_hide,
+    [SWEEP_FOLD_TOUCH] = fold_touch,
+    [SWEEP_PART_LOOK] = part_look,
+};
+
 static void instance_sweep(sweep *run, const ev_instance *instance) {
     const ev_module *module = instance->module;
     const unsigned char *state = instance->state;
-    for (uint16_t number = 0; module != NULL && number < module->selector_count; number++) {
+    const sweep_kind kind = run->kind;
+    if (module == NULL) return;
+    if (kind == SWEEP_NONE) {
+        run->count += module->selector_count;
+        return;
+    }
+    for (uint16_t number = 0; number < module->selector_count; number++) {
         const ev_selector *selector = &module->selectors[number];
         const seat place = {.selector = selector, .bytes = state == NULL ? NULL : state + selector->offset,
                             .index = run->count, .system = run->system};
         run->count++;
-        if (run->visit != NULL) run->visit(run, &place);
+        sweep_actions[kind](run, &place);
     }
 }
 
@@ -66,7 +97,7 @@ static void states_sweep(sweep *run, const ev_application *application) {
 }
 
 bool appjudge_states_fit(const ev_application *application) {
-    sweep run = {.visit = NULL};
+    sweep run = {.kind = SWEEP_NONE};
     states_sweep(&run, application);
     return run.count <= APPJUDGE_SELECTORS;
 }
@@ -76,7 +107,7 @@ static void digest_keep(sweep *run, const seat *place) {
 }
 
 void appjudge_states_keep(const ev_application *application, uint64_t *digests) {
-    sweep run = {.visit = digest_keep, .kept = digests};
+    sweep run = {.kind = SWEEP_DIGEST_KEEP, .kept = digests};
     states_sweep(&run, application);
 }
 
@@ -88,7 +119,7 @@ static void digest_compare(sweep *run, const seat *place) {
 }
 
 bool appjudge_states_differ(const ev_application *application, const uint64_t *digests, appjudge_place *found) {
-    sweep run = {.visit = digest_compare, .digests = digests, .found = found};
+    sweep run = {.kind = SWEEP_DIGEST_COMPARE, .digests = digests, .found = found};
     states_sweep(&run, application);
     return found->what != NULL;
 }
@@ -100,7 +131,7 @@ static void name_hide(sweep *run, const seat *place) {
 }
 
 bool appjudge_states_hide(appjudge *judge, core_str_t name) {
-    sweep run = {.visit = name_hide, .judge = judge, .name = name};
+    sweep run = {.kind = SWEEP_NAME_HIDE, .judge = judge, .name = name};
     states_sweep(&run, judge->application);
     return run.moved != NULL;
 }
@@ -127,7 +158,7 @@ static void fold_touch(sweep *run, const seat *place) {
 void appjudge_states_touch(appjudge *judge, uint16_t system, const ev_entry *entry) {
     sweep run = {.judge = judge, .entry = entry};
     for (uint16_t index = 0; index < judge->application->system_count; index++) {
-        run.visit = index == system ? fold_touch : NULL;
+        run.kind = index == system ? SWEEP_FOLD_TOUCH : SWEEP_NONE;
         system_sweep(&run, judge->application->systems[index]);
     }
 }
@@ -151,6 +182,6 @@ static void part_look(sweep *run, const seat *place) {
 }
 
 void appjudge_states_look(appjudge *judge) {
-    sweep run = {.visit = part_look, .judge = judge};
+    sweep run = {.kind = SWEEP_PART_LOOK, .judge = judge};
     states_sweep(&run, judge->application);
 }

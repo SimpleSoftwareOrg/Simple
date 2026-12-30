@@ -195,7 +195,8 @@ static bool begun(void *context, evhost_left *left) {
 
 static rootplan_ended ended_as(const rootload_next *next, const rootswap_ended *how) {
     rootplan_ended ended = {.end = ROOTPLAN_REFUSED, .digest = next->files[rootload_other(next)].order.name, .sentence = how->sentence};
-    if (how->end == ROOTSWAP_SWITCHED) ended.end = ROOTPLAN_SWITCHED;
+    if (how->unblamed) ended.end = ROOTPLAN_UNBLAMED;
+    else if (how->end == ROOTSWAP_SWITCHED) ended.end = ROOTPLAN_SWITCHED;
     else if (how->end == ROOTSWAP_AT_START) ended.end = ROOTPLAN_AT_START;
     else if (how->wanted) ended.end = ROOTPLAN_CAME_BACK;
     return ended;
@@ -234,7 +235,7 @@ static bool wants_back(void *context, const rootswap_sight *sight) {
 static void ended(void *context, const rootswap_ended *how) {
     rootload_next *next = context;
     next->left = ROOTLOAD_LEAVING;
-    if (how->end == ROOTSWAP_REFUSED || how->end == ROOTSWAP_AT_START) {
+    if (!how->unblamed && (how->end == ROOTSWAP_REFUSED || how->end == ROOTSWAP_AT_START)) {
         const rootplan_ended end = ended_as(next, how);
         rootplan_ends(&next->plan, &end);
     }

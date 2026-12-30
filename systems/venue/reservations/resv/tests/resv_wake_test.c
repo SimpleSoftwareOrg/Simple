@@ -13,7 +13,7 @@ static bool open_night(void) {
 
 static uint32_t ask_cancel(unsigned resv, const bench_texts *texts) {
     resv_request request = bench_cancel(resv);
-    return bench_ask(&request, texts);
+    return resv_bench_ask(&request, texts);
 }
 
 static uint32_t wakes(void) {

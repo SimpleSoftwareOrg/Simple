@@ -47,6 +47,7 @@ c_library(
         "//systems/factory_work/run/catalog:catalog",
         "//systems/factory_work/run/run_keep:run_keep",
         "//systems/factory_work/run/run_ledger:run_ledger",
+        "gate//rt:require",
     ],
 )
 

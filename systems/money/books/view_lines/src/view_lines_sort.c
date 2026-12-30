@@ -29,9 +29,11 @@ static bool view_lines_before(const view_lines_subject *subject, uint32_t left, 
     return view_lines_compare_entries(subject->reads.ledger, left, right) < 0;
 }
 
+static const size_t view_lines_heap_arity = 2u;
+
 static void view_lines_sift(const view_lines_subject *subject, size_t root, size_t end) {
     uint32_t *items = subject->reads.scratch->order;
-    for (size_t child = 2u * root + 1u; child < end; child = 2u * root + 1u) {
+    for (size_t child = view_lines_heap_arity * root + 1u; child < end; child = view_lines_heap_arity * root + 1u) {
         if (child + 1u < end && view_lines_before(subject, items[child], items[child + 1u])) child++;
         if (!view_lines_before(subject, items[root], items[child])) return;
         uint32_t held = items[root];
@@ -43,7 +45,7 @@ static void view_lines_sift(const view_lines_subject *subject, size_t root, size
 
 void view_lines_sort(const view_lines_subject *subject, size_t count) {
     uint32_t *items = subject->reads.scratch->order;
-    for (size_t start = count / 2u; start > 0; start--) view_lines_sift(subject, start - 1u, count);
+    for (size_t start = count / view_lines_heap_arity; start > 0; start--) view_lines_sift(subject, start - 1u, count);
     for (size_t end = count; end > 1u; end--) {
         uint32_t held = items[0];
         items[0] = items[end - 1u];

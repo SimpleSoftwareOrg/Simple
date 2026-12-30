@@ -10,7 +10,7 @@ enum { NO_RUN = 1000, BGN_GROSS = 85543, BGN_IN_EURO = 43737 };
 static const char cyrillic_number[] = "Фактура №0000004711";
 
 static uint32_t outputs(void) {
-    return evtest_output_count(&bench_kit()->bench);
+    return evtest_output_count(&watch_bench_kit()->bench);
 }
 
 static void t_an_overdue_invoice_raises_once_with_its_payload(ctest_t *test) {

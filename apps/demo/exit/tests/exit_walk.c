@@ -27,11 +27,7 @@ static void index_record(uint32_t index) {
     by_seq[record->system][record->seq] = index;
 }
 
-static bool keep_record(void *context, const rawfile_record *record) {
-    walk_state *state = context;
-    if (state->count >= EXIT_RECORDS) return false;
-    exit_record *kept = &exit_records[state->count];
-    memset(kept, 0, sizeof *kept);
+static void copy_record_fields(exit_record *kept, const rawfile_record *record) {
     kept->type = record->type;
     kept->system = record->system == 0 ? EXIT_NONE : testfit_u16(record->system - 1u);
     kept->kind = record->head.kind;
@@ -44,6 +40,14 @@ static bool keep_record(void *context, const rawfile_record *record) {
     kept->group = record->group;
     kept->origin = record->origin;
     kept->origin.system = record->origin.system == 0 ? EXIT_NONE : testfit_u16(record->origin.system - 1u);
+}
+
+static bool keep_record(void *context, const rawfile_record *record) {
+    walk_state *state = context;
+    if (state->count >= EXIT_RECORDS) return false;
+    exit_record *kept = &exit_records[state->count];
+    memset(kept, 0, sizeof *kept);
+    copy_record_fields(kept, record);
     if (record->payload != NULL) memcpy(kept->payload, record->payload, kept->len < EXIT_PAYLOAD_COPY ? kept->len : EXIT_PAYLOAD_COPY);
     index_record(state->count);
     state->count++;

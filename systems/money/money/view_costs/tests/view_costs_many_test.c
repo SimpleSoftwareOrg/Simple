@@ -41,7 +41,7 @@ static void add_cost(many_kind kind, uint32_t index) {
     static const uint8_t ways[MANY_KINDS] = {[MANY_SURE] = MONEY_COSTS_PER_NIGHT, [MANY_GUESSED] = MONEY_COSTS_PER_NIGHT,
                                              [MANY_UNKNOWN] = MONEY_COSTS_SHARE_OF_DOOR, [MANY_PARTLY] = MONEY_COSTS_PER_PERSON_EVENT,
                                              [MANY_BELOW] = MONEY_COSTS_PER_NIGHT};
-    uint32_t line = kit_line(ways[kind], kind == MANY_BELOW ? MONEY_COSTS_IS_INVESTMENT : MONEY_COSTS_IS_COST);
+    uint32_t line = costs_night_kit_line(ways[kind], kind == MANY_BELOW ? MONEY_COSTS_IS_INVESTMENT : MONEY_COSTS_IS_COST);
     costs_line *named = &kit_book.line[line - 1];
     const uint8_t state = kind == MANY_GUESSED || index % 2 == 1 ? MONEY_COSTS_ENTRY_ESTIMATED : MONEY_COSTS_ENTRY_REAL;
     int bytes = snprintf(named->name, sizeof named->name, "%u", line);
@@ -52,7 +52,7 @@ static void add_cost(many_kind kind, uint32_t index) {
 }
 
 static void night_of(many_mix mix, uint32_t costs) {
-    kit_reset();
+    costs_night_kit_reset();
     kit_event(1, KIT_DAY, 1);
     kit_event(2, KIT_DAY, 1);
     (void)kit_vat(2000, 0, MONEY_COSTS_INCOME_BAR);
@@ -100,7 +100,7 @@ static void tell_list(many_told *told, many_list list) {
     bool below = list == LIST_BELOW || list == LIST_MORE_BELOW;
     for (size_t index = 0; index < json_len(rows); index++) {
         const json_value_t *shown = json_at(rows, index);
-        const costs_night_row *row = kit_row(told->night, line_at(shown));
+        const costs_night_row *row = costs_night_kit_row(told->night, line_at(shown));
         told->times[list][row->line]++;
         if (list == LIST_GAPS) {
             told->alike = told->alike && !row->known && !row->below;

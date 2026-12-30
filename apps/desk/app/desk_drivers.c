@@ -137,8 +137,6 @@ bool desk_app_init_drivers(desk_app *app) {
     if (!desk_app_init_clock(app)) return false;
     if (!desk_app_init_guestmon(app) || !desk_app_init_consolelock(app)) return false;
     if (!desk_app_init_framecheck(app) || !desk_app_init_pages(app)) return false;
-    app->guestmon_port = guestmon_driver(&app->guestmon_drv);
-    app->consolelock_port = consolelock_driver(&app->consolelock_drv);
     evhost_set_blobs(&app->host, blobs_window, &app->blobs_drv);
     return desk_app_init_loop(app);
 }
@@ -199,7 +197,7 @@ void desk_app_dispatch_mon_payload(desk_app *app, const desk_app_mon_req *req, c
     app->next_mon_req_num++;
     if (app->next_mon_req_num == 0u) app->next_mon_req_num = 1u;
     if (app->counts.monitor_sent < UINT64_MAX) app->counts.monitor_sent++;
-    (void)app->guestmon_port.take(app->guestmon_port.self, &delivery);
+    guestmon_take_delivery(&app->guestmon_drv, &delivery);
 }
 
 static void desk_app_dispatch_button(desk_app *app, const desk_app_mon_req *req) {
@@ -386,7 +384,7 @@ void desk_app_step_drivers(desk_app *app, uint32_t away_ms, bool low_space) {
                      .accept = true, .low_space = low_space};
     desk_media_run_pending_stage(app);
     desk_app_step_opening(app);
-    app->consolelock_port.turn(app->consolelock_port.self, &turn);
+    consolelock_turn_step(&app->consolelock_drv, &turn);
     if (desk_app_host_locked(app)) {
         desk_app_step_locked(app);
     } else if (!guestmon_in_flight(&app->guestmon_drv) && !desk_app_dispatch_release(app) &&
@@ -396,7 +394,7 @@ void desk_app_step_drivers(desk_app *app, uint32_t away_ms, bool low_space) {
         desk_app_mon_req req = desk_app_take_mon(app);
         desk_app_dispatch_mon(app, &req);
     }
-    app->guestmon_port.turn(app->guestmon_port.self, &turn);
+    guestmon_turn_step(&app->guestmon_drv, &turn);
 }
 
 static void desk_app_run_probe(desk_app *app) {
@@ -410,7 +408,7 @@ static void desk_app_run_probe(desk_app *app) {
     app->next_probe_num++;
     if (app->next_probe_num == 0u) app->next_probe_num = 1u;
     if (app->counts.probe_runs < UINT64_MAX) app->counts.probe_runs++;
-    (void)app->consolelock_port.take(app->consolelock_port.self, &delivery);
+    consolelock_take_delivery(&app->consolelock_drv, &delivery);
 }
 
 static void desk_app_push_ticks(desk_app *app) {

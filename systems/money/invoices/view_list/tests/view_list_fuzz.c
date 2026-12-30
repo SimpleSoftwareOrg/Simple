@@ -30,13 +30,13 @@ static void require(bool holds) {
 static void fold_stored(fuzz_random *random) {
     static _Alignas(8) unsigned char payload[PAYLOAD_CAP];
     const ev_selector *selector = &money_invoices_module.selectors[0];
-    const ev_fold *fold = &selector->folds[fuzz_below(random, selector->fold_count)];
+    const ev_fold *fold = &selector->folds[view_list_fuzz_below(random, selector->fold_count)];
     uint32_t bytes = fold->entry->fixed_bytes;
     ev_head head = {.kind = fold->kind, .seq = 1, .time_us = 1, .len = bytes};
     require(bytes <= sizeof payload);
     memset(payload, 0, bytes);
     for (uint32_t offset = 0; offset + 4u <= bytes; offset += 4u) {
-        uint32_t value = fuzz_below(random, 3) == 0 ? (uint32_t)view_list_fuzz_next(random) : fuzz_below(random, 20);
+        uint32_t value = view_list_fuzz_below(random, 3) == 0 ? (uint32_t)view_list_fuzz_next(random) : view_list_fuzz_below(random, 20);
         memcpy(payload + offset, &value, sizeof value);
     }
     if (evcat_layout(fold->entry, payload, bytes) == EVCAT_VALID) fold->fold(vlb_invoices(), &head, payload);
@@ -44,17 +44,21 @@ static void fold_stored(fuzz_random *random) {
 
 static uint32_t pick_invoice(fuzz_random *random, const fuzz_extent *extent) {
     const uint32_t picks[] = {0, 1, 2, 3, extent->records, extent->records + 1u, 8192u, UINT32_MAX};
-    return fuzz_below(random, 3) == 0 ? picks[fuzz_below(random, sizeof picks / sizeof picks[0])] : 1u + fuzz_below(random, extent->records + 1u);
+    return view_list_fuzz_below(random, 3) == 0
+               ? picks[view_list_fuzz_below(random, sizeof picks / sizeof picks[0])]
+               : 1u + view_list_fuzz_below(random, extent->records + 1u);
 }
 
 static void fill_numbers(fuzz_random *random, invoices_answered_list *answered) {
     const int32_t picks[] = {0, 20770, 20780, 20788, 20800, 10957, 47481, INT32_MAX, INT32_MIN, 84006};
     answered->status = (uint8_t)(1u + fuzz_skewed(random, 8, 256, 4));
-    answered->from_day = fuzz_below(random, 2) == 0 ? 0 : picks[fuzz_below(random, sizeof picks / sizeof picks[0])];
-    answered->to_day = fuzz_below(random, 2) == 0 ? 0 : picks[fuzz_below(random, sizeof picks / sizeof picks[0])];
-    answered->offset = fuzz_below(random, 4) == 0 ? (uint32_t)view_list_fuzz_next(random) : fuzz_below(random, 4);
+    answered->from_day = view_list_fuzz_below(random, 2) == 0 ? 0 : picks[view_list_fuzz_below(random, sizeof picks / sizeof picks[0])];
+    answered->to_day = view_list_fuzz_below(random, 2) == 0 ? 0 : picks[view_list_fuzz_below(random, sizeof picks / sizeof picks[0])];
+    answered->offset = view_list_fuzz_below(random, 4) == 0 ? (uint32_t)view_list_fuzz_next(random) : view_list_fuzz_below(random, 4);
     answered->entry = fuzz_skewed(random, 3, 12, 1);
-    answered->given = fuzz_below(random, 3) == 0 ? (uint16_t)view_list_fuzz_next(random) : (uint16_t)((1u << fuzz_below(random, 16)) * fuzz_below(random, 2));
+    answered->given = view_list_fuzz_below(random, 3) == 0
+                          ? (uint16_t)view_list_fuzz_next(random)
+                          : (uint16_t)((1u << view_list_fuzz_below(random, 16)) * view_list_fuzz_below(random, 2));
     answered->result = (uint8_t)fuzz_skewed(random, 8, 256, 3);
     answered->refusal = (uint8_t)fuzz_skewed(random, 8, 256, 19);
     answered->flags = (uint8_t)fuzz_skewed(random, 8, 256, 8);
@@ -62,30 +66,33 @@ static void fill_numbers(fuzz_random *random, invoices_answered_list *answered) 
 }
 
 static invoices_answered_list make_answered(fuzz_random *random, const fuzz_extent *extent) {
-    uint16_t tool = (uint16_t)(fuzz_below(random, 10) == 0 ? fuzz_below(random, 14) : 3u + fuzz_below(random, 6));
-    uint8_t outcome = (uint8_t)(fuzz_below(random, 6) == 0 ? fuzz_below(random, 8) : (tool <= 4u ? 1u : 2u + fuzz_below(random, 2)));
+    uint16_t tool = (uint16_t)(view_list_fuzz_below(random, 10) == 0 ? view_list_fuzz_below(random, 14) : 3u + view_list_fuzz_below(random, 6));
+    uint8_t outcome = (uint8_t)(view_list_fuzz_below(random, 6) == 0 ? view_list_fuzz_below(random, 8)
+                                                                     : (tool <= 4u ? 1u : 2u + view_list_fuzz_below(random, 2)));
     invoices_answered_list answered = vlb_answered(tool, outcome);
-    if (fuzz_below(random, 12) == 0) outcome = INVOICES_OUTCOME_BAD_ARGUMENTS;
+    if (view_list_fuzz_below(random, 12) == 0) outcome = INVOICES_OUTCOME_BAD_ARGUMENTS;
     answered.outcome = outcome;
     answered.invoice = pick_invoice(random, extent);
-    answered.by_md5 = (uint8_t)(fuzz_below(random, 3) == 0 ? 1 : 0);
+    answered.by_md5 = (uint8_t)(view_list_fuzz_below(random, 3) == 0 ? 1 : 0);
     for (size_t position = 0; position < sizeof answered.checksum; position++) {
-        answered.checksum[position] = fuzz_below(random, 2) == 0 ? vlb_invoices()->records[0].checksum[position] : (uint8_t)view_list_fuzz_next(random);
+        answered.checksum[position] = view_list_fuzz_below(random, 2) == 0
+                                          ? vlb_invoices()->records[0].checksum[position]
+                                          : (uint8_t)view_list_fuzz_next(random);
     }
     fill_numbers(random, &answered);
     return answered;
 }
 
 static uint32_t skew_tail(fuzz_random *random, uint32_t total) {
-    if (fuzz_below(random, 16) != 0) return total;
-    return total == 0 || fuzz_below(random, 2) == 0 ? total + 1u : total - 1u;
+    if (view_list_fuzz_below(random, 16) != 0) return total;
+    return total == 0 || view_list_fuzz_below(random, 2) == 0 ? total + 1u : total - 1u;
 }
 
 static uint32_t fill_tail(fuzz_random *random, invoices_answered_list *answered) {
-    const char *argument = argument_texts[fuzz_below(random, sizeof argument_texts / sizeof argument_texts[0])];
-    const char *supplier = suppliers[fuzz_below(random, sizeof suppliers / sizeof suppliers[0])];
-    size_t text_bytes = answered->outcome == INVOICES_OUTCOME_BAD_ARGUMENTS || fuzz_below(random, 20) == 0 ? strlen(argument) : 0u;
-    size_t supplier_bytes = answered->call.ticket.tool == 3u || fuzz_below(random, 20) == 0 ? strlen(supplier) : 0u;
+    const char *argument = argument_texts[view_list_fuzz_below(random, sizeof argument_texts / sizeof argument_texts[0])];
+    const char *supplier = suppliers[view_list_fuzz_below(random, sizeof suppliers / sizeof suppliers[0])];
+    size_t text_bytes = answered->outcome == INVOICES_OUTCOME_BAD_ARGUMENTS || view_list_fuzz_below(random, 20) == 0 ? strlen(argument) : 0u;
+    size_t supplier_bytes = answered->call.ticket.tool == 3u || view_list_fuzz_below(random, 20) == 0 ? strlen(supplier) : 0u;
     memcpy(tail, argument, text_bytes);
     memcpy(tail + text_bytes, supplier, supplier_bytes);
     answered->text_bytes = (uint16_t)text_bytes;
@@ -111,8 +118,8 @@ static int64_t run_direct(const invoices_answered_list *answered, uint32_t tail_
     core_str_t shown = {NULL, 0};
     bool is_error = false;
     int64_t now_us = fuzz_world_now(random);
-    uint32_t missing = fuzz_below(random, 24) == 0 ? 1u + fuzz_below(random, 4) : 0u;
-    bool scratch = fuzz_below(random, 24) != 0;
+    uint32_t missing = view_list_fuzz_below(random, 24) == 0 ? 1u + view_list_fuzz_below(random, 4) : 0u;
+    bool scratch = view_list_fuzz_below(random, 24) != 0;
     world.today = today_of(now_us);
     expected.len = 0;
     vlb_set_time_us(now_us);
@@ -156,13 +163,13 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     memcpy(&random.state, data, SEED_BYTES);
     for (size_t position = SEED_BYTES; position < size && position < SEED_BYTES + 8u; position++) random.state = random.state * 31u + data[position];
     extent = fuzz_world_records(&random);
-    folds = fuzz_below(&random, STORED_MAX + 1u);
+    folds = view_list_fuzz_below(&random, STORED_MAX + 1u);
     for (uint32_t folded = 0; folded < folds; folded++) fold_stored(&random);
     fuzz_world_extremes(&random, &extent);
     answered = make_answered(&random, &extent);
     tail_bytes = fill_tail(&random, &answered);
     now_us = run_direct(&answered, tail_bytes, &random);
-    if (fuzz_below(&random, 64) == 0) run_kit(&answered, tail_bytes, now_us);
+    if (view_list_fuzz_below(&random, 64) == 0) run_kit(&answered, tail_bytes, now_us);
     fuzz_world_clear(&extent);
     return 0;
 }

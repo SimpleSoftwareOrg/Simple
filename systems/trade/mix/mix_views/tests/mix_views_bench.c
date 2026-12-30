@@ -119,5 +119,5 @@ void views_sell(const views_receipt *receipt) {
         head.total_cents += given->line_cents;
     }
     memcpy(payload, &head, sizeof head);
-    kit_fold(MIX_PUT_RECEIPT_LINES, payload, sizeof head + receipt->count * sizeof(mix_receipt_line));
+    mix_sales_kit_fold(MIX_PUT_RECEIPT_LINES, payload, sizeof head + receipt->count * sizeof(mix_receipt_line));
 }

@@ -1,3 +1,4 @@
+#include "systems/money/books/view_pnl/src/view_pnl_glue.h"
 #include "systems/money/books/view_pnl/tests/view_pnl_bench.h"
 
 #include <stddef.h>
@@ -188,6 +189,15 @@ static evtest_rc publish_one(const char *name, void *state, uint32_t bytes) {
     return evtest_kit_preset(&kit, name, state, bytes);
 }
 
+static evtest_rc publish_shared(void) {
+    evtest_rc result = publish_one("money.ledger_shared", &ledger_live.ledger, sizeof ledger_live.ledger);
+    if (result == EVTEST_OK) result = publish_one("money.invoices", &invoices_live.invoices, sizeof invoices_live.invoices);
+    if (result == EVTEST_OK) result = publish_one("money.sales_shared", &sales_live.sales, sizeof sales_live.sales);
+    if (result == EVTEST_OK) result = publish_one("money.venue", &venue_live.venue, sizeof venue_live.venue);
+    if (result == EVTEST_OK) result = publish_one("money.bank", &bank_live.bank, sizeof bank_live.bank);
+    return result;
+}
+
 static evtest_rc publish(void) {
     evtest_rc result;
     kit.journal_used = 0;
@@ -196,12 +206,7 @@ static evtest_rc publish(void) {
     if (result == EVTEST_OK) result = publish_one("books.book", &book_live.book, sizeof book_live.book);
     if (result == EVTEST_OK) result = publish_one("books.matches", &matches_live.matches, sizeof matches_live.matches);
     if (result == EVTEST_OK) result = publish_one("books.fiscal", &fiscal_live.book, sizeof fiscal_live.book);
-    if (result == EVTEST_OK) result = publish_one("money.ledger_shared", &ledger_live.ledger, sizeof ledger_live.ledger);
-    if (result == EVTEST_OK) result = publish_one("money.invoices", &invoices_live.invoices, sizeof invoices_live.invoices);
-    if (result == EVTEST_OK) result = publish_one("money.sales_shared", &sales_live.sales, sizeof sales_live.sales);
-    if (result == EVTEST_OK) result = publish_one("money.venue", &venue_live.venue, sizeof venue_live.venue);
-    if (result == EVTEST_OK) result = publish_one("money.bank", &bank_live.bank, sizeof bank_live.bank);
-    return result;
+    return result == EVTEST_OK ? publish_shared() : result;
 }
 
 evtest_rc view_pnl_vp_deliver(const books_answered *answered, const void *tail, uint32_t tail_bytes, bool stored) {
@@ -304,8 +309,8 @@ static void *direct_scratch(ev_out *out, uint32_t *bytes) {
     return direct_without_scratch ? NULL : scratch;
 }
 
-void vp_direct_run(const books_answered *answered, const vp_direct *given, vp_capture *capture) {
-    ev_view_read reads[VP_READS] = {
+static void fill_direct_reads(ev_view_read reads[VP_READS], const vp_direct *given) {
+    const ev_view_read source[VP_READS] = {
         {.state = &months_live.months, .bytes = sizeof months_live.months},
         {.state = &book_live.book, .bytes = sizeof book_live.book},
         {.state = &matches_live.matches, .bytes = sizeof matches_live.matches},
@@ -315,14 +320,20 @@ void vp_direct_run(const books_answered *answered, const vp_direct *given, vp_ca
         {.state = &sales_live.sales, .bytes = sizeof sales_live.sales},
         {.state = &venue_live.venue, .bytes = sizeof venue_live.venue},
         {.state = &bank_live.bank, .bytes = sizeof bank_live.bank}};
+    for (size_t place = 0; place < VP_READS; place++) {
+        reads[place] = source[place];
+        if (given->without[place]) reads[place].state = NULL;
+    }
+}
+
+void vp_direct_run(const books_answered *answered, const vp_direct *given, vp_capture *capture) {
+    ev_view_read reads[VP_READS];
     ev_view view = {.tail = given->tail, .tail_bytes = given->tail_bytes, .reads = reads, .read_count = VP_READS};
     ev_head head = {.len = testfit_u32(sizeof *answered + given->tail_bytes), .kind = BOOKS_ANSWERED_PNL, .seq = 1};
     ev_out out;
     memset(capture, 0, sizeof *capture);
     direct_without_scratch = given->without_scratch;
     out = (ev_out){.reserve = direct_reserve, .commit = direct_commit, .host = capture, .scratch = direct_scratch};
-    for (size_t place = 0; place < VP_READS; place++) {
-        if (given->without[place]) reads[place].state = NULL;
-    }
-    view_pnl_module.handlers[0].handle(&view, &head, (const unsigned char *)answered, &out);
+    fill_direct_reads(reads, given);
+    view_pnl_on_answered(&view, &head, answered, &out);
 }

@@ -36,6 +36,11 @@ static void fold_brands_counted(uint8_t count) {
     require(memcmp(direct_brands(), &defaults, sizeof defaults) == 0);
 }
 
+static void fold_filled(uint16_t kind, void *item, uint32_t length) {
+    memset(item, 0xFF, length);
+    require(d1_parse_direct_fold(kind, item, length) != 0);
+}
+
 static void fold_extremes(void) {
     static outcall_go request;
     static d1_parse_next next;
@@ -44,20 +49,13 @@ static void fold_extremes(void) {
     outcall_result result;
     outcall_done lost;
     calendar_put_event event;
-    memset(&request, 0xFF, sizeof request);
-    memset(&next, 0xFF, sizeof next);
-    memset(&again, 0xFF, sizeof again);
-    memset(&answered, 0xFF, sizeof answered);
-    memset(&result, 0xFF, sizeof result);
-    memset(&lost, 0xFF, sizeof lost);
-    memset(&event, 0xFF, sizeof event);
-    require(d1_parse_direct_fold(D1_OUTCALL_GO, &request, sizeof request) != 0);
-    require(d1_parse_direct_fold(OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT, &event, sizeof event) != 0);
-    require(d1_parse_direct_fold(D1_PARSE_NEXT, &next, sizeof next) != 0);
-    require(d1_parse_direct_fold(D1_OUTCALL_ANSWERED, &answered, sizeof answered) != 0);
-    require(d1_parse_direct_fold(D1_PULL_AGAIN, &again, sizeof again) != 0);
-    require(d1_parse_direct_fold(D1_OUTCALL_RESULT, &result, sizeof result) != 0);
-    require(d1_parse_direct_fold(D1_OUTCALL_DONE, &lost, sizeof lost) != 0);
+    fold_filled(D1_OUTCALL_GO, &request, sizeof request);
+    fold_filled(OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT, &event, sizeof event);
+    fold_filled(D1_PARSE_NEXT, &next, sizeof next);
+    fold_filled(D1_OUTCALL_ANSWERED, &answered, sizeof answered);
+    fold_filled(D1_PULL_AGAIN, &again, sizeof again);
+    fold_filled(D1_OUTCALL_RESULT, &result, sizeof result);
+    fold_filled(D1_OUTCALL_DONE, &lost, sizeof lost);
 }
 
 static void refuse_extremes(uint8_t selector) {

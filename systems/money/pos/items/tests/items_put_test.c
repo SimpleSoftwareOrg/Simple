@@ -12,46 +12,46 @@ static void check_bad_put(ctest_t *test, const pos_put_item *put) {
 }
 
 static void t_put_item_with_bad_ids_counts_or_flags_is_bad_command(ctest_t *test) {
-    pos_put_item put = bench_item(0, 0, 100, BENCH_HOT);
+    pos_put_item put = items_bench_item(0, 0, 100, BENCH_HOT);
     CHECK(test, items_bench_open_menu());
     check_bad_put(test, &put);
-    put = bench_item(60, 0, 100, BENCH_HOT);
+    put = items_bench_item(60, 0, 100, BENCH_HOT);
     put.n_groups = 5;
     check_bad_put(test, &put);
-    put = bench_item(60, 0, 100, 0);
+    put = items_bench_item(60, 0, 100, 0);
     put.n_groups = 1;
     check_bad_put(test, &put);
-    put = bench_item(60, 0, 100, BENCH_HOT);
+    put = items_bench_item(60, 0, 100, BENCH_HOT);
     put.groups[1] = BENCH_SOFT;
     check_bad_put(test, &put);
-    put = bench_item(60, 0, 100, BENCH_HOT);
+    put = items_bench_item(60, 0, 100, BENCH_HOT);
     put.status = 2;
     check_bad_put(test, &put);
-    put = bench_item(60, 0, 100, BENCH_HOT);
+    put = items_bench_item(60, 0, 100, BENCH_HOT);
     put.forbid = 2;
     check_bad_put(test, &put);
-    put = bench_item(60, 0, 100, BENCH_HOT);
+    put = items_bench_item(60, 0, 100, BENCH_HOT);
     put.flags = POS_FLAG_NAME_CUT;
     check_bad_put(test, &put);
-    put = bench_item(60, 0, 100, POS_GROUP_LOCAL + 1u);
+    put = items_bench_item(60, 0, 100, POS_GROUP_LOCAL + 1u);
     check_bad_put(test, &put);
     CHECK_EQ_U64(test, items_bench_menu()->n_rejected, 8);
 }
 
 static void t_put_item_with_an_invalid_inventory_number_is_bad_command(ctest_t *test) {
-    pos_put_item put = bench_item(BENCH_GIN, 0, 650, BENCH_COCKTAILS);
+    pos_put_item put = items_bench_item(BENCH_GIN, 0, 650, BENCH_COCKTAILS);
     CHECK(test, items_bench_open_menu());
     put.inv[2] = (char)0xC0;
     check_bad_put(test, &put);
     CHECK_EQ_U64(test, items_bench_rejected(0).key, items_key_of_pos_id(items_bench_menu(), BENCH_GIN));
-    put = bench_item(BENCH_GIN, 0, 650, BENCH_COCKTAILS);
+    put = items_bench_item(BENCH_GIN, 0, 650, BENCH_COCKTAILS);
     put.inv[19] = 'X';
     put.inv[10] = 0;
     check_bad_put(test, &put);
 }
 
 static void t_bad_put_emits_no_gone_facts(ctest_t *test) {
-    pos_put_item put = bench_item(BENCH_MOJITO, 0, 750, BENCH_COCKTAILS);
+    pos_put_item put = items_bench_item(BENCH_MOJITO, 0, 750, BENCH_COCKTAILS);
     CHECK(test, items_bench_open_menu());
     put.status = 7;
     check_bad_put(test, &put);
@@ -59,7 +59,7 @@ static void t_bad_put_emits_no_gone_facts(ctest_t *test) {
 }
 
 static void t_new_put_sets_an_item_with_the_next_key_and_copies_corr(ctest_t *test) {
-    pos_put_item put = bench_item(50, BENCH_MOJITO, 300, BENCH_SOFT);
+    pos_put_item put = items_bench_item(50, BENCH_MOJITO, 300, BENCH_SOFT);
     ev_head head;
     const unsigned char *payload = NULL;
     CHECK(test, items_bench_open_menu());
@@ -77,7 +77,7 @@ static void t_new_put_sets_an_item_with_the_next_key_and_copies_corr(ctest_t *te
 }
 
 static void t_identical_put_yields_nothing(ctest_t *test) {
-    pos_put_item put = bench_item(BENCH_ESPRESSO, BENCH_GIN, 200, BENCH_HOT);
+    pos_put_item put = items_bench_item(BENCH_ESPRESSO, BENCH_GIN, 200, BENCH_HOT);
     CHECK(test, items_bench_open_menu());
     CHECK_EQ_I64(test, bench_put_item(&put), EVTEST_OK);
     CHECK_EQ_U64(test, items_bench_outputs(), 0);
@@ -88,7 +88,7 @@ static void t_identical_put_yields_nothing(ctest_t *test) {
 }
 
 static void t_changed_put_is_an_outside_edit(ctest_t *test) {
-    pos_put_item put = bench_item(BENCH_ESPRESSO, BENCH_GIN, 220, BENCH_HOT);
+    pos_put_item put = items_bench_item(BENCH_ESPRESSO, BENCH_GIN, 220, BENCH_HOT);
     CHECK(test, items_bench_open_menu());
     CHECK_EQ_I64(test, bench_put_item(&put), EVTEST_OK);
     CHECK_EQ_U64(test, items_bench_outputs(), 1);
@@ -100,7 +100,7 @@ static void t_changed_put_is_an_outside_edit(ctest_t *test) {
 
 static void t_outside_is_clear_for_fields_a_waiting_change_covers(ctest_t *test) {
     pos_change_set reprice = bench_change_fact(1, 2, POS_CHANGE_UPDATE, POS_FIELD_PRICE);
-    pos_put_item put = bench_item(BENCH_ESPRESSO, BENCH_GIN, 220, BENCH_HOT);
+    pos_put_item put = items_bench_item(BENCH_ESPRESSO, BENCH_GIN, 220, BENCH_HOT);
     CHECK(test, items_bench_open_menu());
     reprice.price_cents = 250;
     CHECK(test, bench_change_set_fact(&reprice));
@@ -115,14 +115,14 @@ static void t_outside_is_clear_for_fields_a_waiting_change_covers(ctest_t *test)
 
 static void t_tax_unit_status_and_inventory_are_never_covered(ctest_t *test) {
     pos_change_set all = bench_change_fact(1, 2, POS_CHANGE_UPDATE, POS_FIELD_PRICE | POS_FIELD_SALES);
-    pos_put_item put = bench_item(BENCH_ESPRESSO, BENCH_GIN, 200, BENCH_HOT);
+    pos_put_item put = items_bench_item(BENCH_ESPRESSO, BENCH_GIN, 200, BENCH_HOT);
     CHECK(test, items_bench_open_menu());
     all.price_cents = 250;
     CHECK(test, bench_change_set_fact(&all));
     put.unit = 3;
     CHECK_EQ_I64(test, bench_put_item(&put), EVTEST_OK);
     CHECK_EQ_U64(test, bench_item_set(0).flags, POS_FLAG_OUTSIDE);
-    put = bench_item(BENCH_ESPRESSO, BENCH_GIN, 200, BENCH_HOT);
+    put = items_bench_item(BENCH_ESPRESSO, BENCH_GIN, 200, BENCH_HOT);
     put.inv[0] = 'C';
     CHECK_EQ_I64(test, bench_put_item(&put), EVTEST_OK);
     CHECK_EQ_U64(test, bench_item_set(0).flags, POS_FLAG_OUTSIDE);
@@ -130,7 +130,7 @@ static void t_tax_unit_status_and_inventory_are_never_covered(ctest_t *test) {
 
 static void t_a_failed_change_does_not_cover(ctest_t *test) {
     pos_change_set reprice = bench_change_fact(1, 2, POS_CHANGE_UPDATE, POS_FIELD_PRICE);
-    pos_put_item put = bench_item(BENCH_ESPRESSO, BENCH_GIN, 220, BENCH_HOT);
+    pos_put_item put = items_bench_item(BENCH_ESPRESSO, BENCH_GIN, 220, BENCH_HOT);
     CHECK(test, items_bench_open_menu());
     reprice.price_cents = 250;
     CHECK(test, bench_change_set_fact(&reprice));
@@ -140,7 +140,7 @@ static void t_a_failed_change_does_not_cover(ctest_t *test) {
 }
 
 static void check_bind(ctest_t *test, const char *inv, uint32_t pos_id) {
-    pos_put_item put = bench_item(pos_id, BENCH_MOJITO, 450, BENCH_SOFT);
+    pos_put_item put = items_bench_item(pos_id, BENCH_MOJITO, 450, BENCH_SOFT);
     pos_change_applied applied;
     bench_copy(put.inv, sizeof put.inv, inv);
     CHECK_EQ_I64(test, bench_put_item(&put), EVTEST_OK);
@@ -181,7 +181,7 @@ static void t_bind_revives_a_failed_add(ctest_t *test) {
 }
 
 static void t_a_cut_inventory_number_never_binds(ctest_t *test) {
-    pos_put_item put = bench_item(63, BENCH_MOJITO, 450, BENCH_SOFT);
+    pos_put_item put = items_bench_item(63, BENCH_MOJITO, 450, BENCH_SOFT);
     CHECK(test, items_bench_open_menu());
     CHECK(test, bench_local_add(1, 5, "Айрян"));
     bench_copy(put.inv, sizeof put.inv, "CLUB-5");
@@ -193,7 +193,7 @@ static void t_a_cut_inventory_number_never_binds(ctest_t *test) {
 }
 
 static void t_put_of_an_applied_but_never_pulled_item_sets_it_without_outside(ctest_t *test) {
-    pos_put_item put = bench_item(64, BENCH_MOJITO, 999, BENCH_SOFT);
+    pos_put_item put = items_bench_item(64, BENCH_MOJITO, 999, BENCH_SOFT);
     CHECK(test, items_bench_open_menu());
     CHECK(test, bench_local_add(1, 5, "Айрян"));
     CHECK(test, bench_change_applied(1, 5, 64, POS_APPLIED_DONE));

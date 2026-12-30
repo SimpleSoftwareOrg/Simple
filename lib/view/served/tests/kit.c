@@ -17,7 +17,7 @@ endpoints_state *kit_table(void) {
     return &table;
 }
 
-void kit_reset(void) {
+void served_kit_reset(void) {
     memset(&table, 0, sizeof table);
     table.menu.server.name = put("invented");
     table.menu.server.version = put("1");
@@ -57,7 +57,7 @@ void kit_add_action(kit_action row) {
 }
 
 void kit_shop(void) {
-    kit_reset();
+    served_kit_reset();
     kit_add_tool((kit_tool){"lamp_light", 3, 1, 0});
     kit_add_tool((kit_tool){"bell_ring", 2, 1, 1});
     kit_add_tool((kit_tool){"bell_hang", 2, 1, 0});
@@ -71,7 +71,7 @@ void kit_shop(void) {
     kit_add_action((kit_action){"doors", "open", "door_open"});
 }
 
-bool kit_build(uint32_t systems, uint16_t actions) {
+bool served_kit_build(uint32_t systems, uint16_t actions) {
     return served_build(&built, &table, systems, actions);
 }
 

@@ -45,7 +45,7 @@ static void put_tail(core_buf_t *tail, outcall_request *fixed, const payments_it
     fixed->body_bytes = part_of(tail, &from);
 }
 
-bool payments_send_request(ev_out *out, const ev_head *head, const outcall_go *event, const payments_item *item) {
+void payments_send_request(ev_out *out, const ev_head *head, const outcall_go *event, const payments_item *item) {
     char storage[PAYMENTS_TAIL_BYTES];
     core_buf_t tail;
     outcall_request fixed = {.starts = event->starts, .go_seq = head->seq, .start_by_us = event->start_by_us,
@@ -53,15 +53,14 @@ bool payments_send_request(ev_out *out, const ev_head *head, const outcall_go *e
                              .answer_max = PAYMENTS_ANSWER_MAX};
     unsigned char *place;
     size_t len;
-    if (!core_buf_init(&tail, storage, sizeof storage)) return false;
+    if (!core_buf_init(&tail, storage, sizeof storage)) return;
     put_tail(&tail, &fixed, item, event->operation == TILL_OPERATION_PAY);
     len = core_buf_len(&tail);
-    if (core_buf_overflow(&tail)) return false;
+    if (core_buf_overflow(&tail)) return;
     place = payments_emit_outcall_request(out, &fixed, len & UINT16_MAX);
-    if (place == NULL) return false;
+    if (place == NULL) return;
     memcpy(place, storage, len);
     ev_commit(out);
-    return true;
 }
 
 static uint8_t outcome_of(const outcall_answered *event) {

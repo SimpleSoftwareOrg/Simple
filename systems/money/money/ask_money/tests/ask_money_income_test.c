@@ -14,7 +14,7 @@ static bool income_is(const char *arguments, const money_sales_night_income *wan
     income.call = ask_money_bench_call(INCOME, (uint32_t)strlen(arguments));
     if (ask_money_bench_ask(INCOME, arguments) != EVTEST_OK || ask_money_bench_outputs() != 1) return false;
     if (ask_money_bench_output_kind(0) != MONEY_SALES_PUT_NIGHT_INCOME) return false;
-    if (!bench_output_payload(0, &payload, &bytes) || bytes != sizeof income) return false;
+    if (!ask_money_bench_output_payload(0, &payload, &bytes) || bytes != sizeof income) return false;
     return memcmp(payload, &income, sizeof income) == 0;
 }
 

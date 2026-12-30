@@ -56,11 +56,11 @@ static void fold_stored_one(fuzz_cursor *cursor, uint8_t tag) {
     else if (slot == 10 || slot == 11) extra = (uint32_t)(take_byte(cursor) % 33);
     else if (slot == 12) extra = (uint32_t)(take_byte(cursor) % 33);
     take_bytes(cursor, buf, sizes[slot] + extra);
-    (void)bench_fold(kinds[slot], buf, sizes[slot] + extra);
+    (void)chan_sync_bench_fold(kinds[slot], buf, sizes[slot] + extra);
 }
 
 static void fuzz_answer_flying(fuzz_cursor *cursor) {
-    const chan_sync_book *book = bench_book();
+    const chan_sync_book *book = chan_sync_bench_book();
     for (uint8_t channel = 1; channel <= CHANNELS_CHANNELS_MAX; channel++) {
         const chan_sync_item *item = chan_sync_in_flight(book, channel);
         const chan_sync_channel *chan = chan_sync_channel_of(book, channel);
@@ -136,11 +136,11 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     for (uint8_t idx = 0; idx < stored_count && cursor.pos < cursor.size; idx++) {
         fold_stored_one(&cursor, take_byte(&cursor));
     }
-    check_selectors(bench_book());
+    check_selectors(chan_sync_bench_book());
     step_count = (uint8_t)(take_byte(&cursor) % FUZZ_MAX_STEPS);
     for (uint8_t idx = 0; idx < step_count && cursor.pos < cursor.size; idx++) {
         drive_step(&cursor, take_byte(&cursor));
-        check_selectors(bench_book());
+        check_selectors(chan_sync_bench_book());
     }
     return 0;
 }

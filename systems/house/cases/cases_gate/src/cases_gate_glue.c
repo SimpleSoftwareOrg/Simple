@@ -199,9 +199,9 @@ const cases_book *cases_gate_read_book(const ev_view *view) {
 }
 
 const cases_media_book *cases_gate_read_media(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(cases_media_book));
+    enum { row = 2 }; return ev_view_state(view, row, sizeof(cases_media_book));
 }
 
 const cases_media_desk *cases_gate_read_desk(const ev_view *view) {
-    return ev_view_state(view, 3, sizeof(cases_media_desk));
+    enum { row = 3 }; return ev_view_state(view, row, sizeof(cases_media_desk));
 }

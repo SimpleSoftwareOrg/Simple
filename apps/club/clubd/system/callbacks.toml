@@ -1,0 +1,4 @@
+[module."//apps/club/clubd/system:system"]
+callbacks = [
+    "root_page_ports.times",
+]

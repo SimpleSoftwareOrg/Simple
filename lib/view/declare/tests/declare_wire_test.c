@@ -39,7 +39,7 @@ static void check_pinned(ctest_t *test, declare_ref ref, const unsigned char *ex
     CHECK_EQ_U64(test, bytes, expected_bytes);
     CHECK_EQ_U64(test, declare_wire_bytes(&pinned, ref), expected_bytes);
     CHECK(test, intact);
-    CHECK_EQ_MEM(test, kit_wire(), bytes, expected, expected_bytes);
+    CHECK_EQ_MEM(test, view_declare_kit_wire(), bytes, expected, expected_bytes);
 }
 
 static void t_tool_wire_is_header_then_four_strings(ctest_t *test) {

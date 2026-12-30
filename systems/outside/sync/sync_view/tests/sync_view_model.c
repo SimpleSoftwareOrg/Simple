@@ -106,18 +106,8 @@ static void put_failure(model *out, const outside_status_adapter *adapter) {
     put_outcome(out, adapter->last_outcome);
 }
 
-static void put_line(model *out, const model_case *current, unsigned index) {
-    const outside_status_adapter *adapter = &view_bench_status()->adapters[index];
-    model_counts counts = {0, 0};
+static void put_line_tail(model *out, const outside_status_adapter *adapter, model_counts counts) {
     uint32_t skipped = adapter->skipped < 65535u ? adapter->skipped : 65535u;
-    if (index == 0u) counts = pos_counts(view_bench_money());
-    if (index == 2u) counts = website_counts(view_bench_venue());
-    (void)current;
-    sync_view_model_put_text(out, names[index]);
-    sync_view_model_put_text(out, ": last successful pull ");
-    if (adapter->last_ok_s == 0) sync_view_model_put_text(out, "never");
-    else sync_view_model_put_time(out, adapter->last_ok_s);
-    put_failure(out, adapter);
     sync_view_model_put_text(out, "; waiting changes ");
     sync_view_model_put_number(out, counts.waiting);
     sync_view_model_put_text(out, "; failed changes ");
@@ -127,6 +117,20 @@ static void put_line(model *out, const model_case *current, unsigned index) {
         sync_view_model_put_number(out, skipped);
     }
     sync_view_model_put_text(out, adapter->call != 0u ? "; a call is running now.\n" : "; idle.\n");
+}
+
+static void put_line(model *out, const model_case *current, unsigned index) {
+    const outside_status_adapter *adapter = &view_bench_status()->adapters[index];
+    model_counts counts = {0, 0};
+    if (index == 0u) counts = pos_counts(view_bench_money());
+    if (index == 2u) counts = website_counts(view_bench_venue());
+    (void)current;
+    sync_view_model_put_text(out, names[index]);
+    sync_view_model_put_text(out, ": last successful pull ");
+    if (adapter->last_ok_s == 0) sync_view_model_put_text(out, "never");
+    else sync_view_model_put_time(out, adapter->last_ok_s);
+    put_failure(out, adapter);
+    put_line_tail(out, adapter, counts);
 }
 
 static void put_names(model *out, uint8_t systems) {

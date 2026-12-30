@@ -21,10 +21,32 @@ static void take_places(root_memory *into, const root_memory *from) {
     memcpy(into->lock_key, from->lock_key, sizeof into->lock_key);
 }
 
+bool rootswap_is_outside(const root_memory *memory) {
+    return memory->outside_failed || memory->disk_failed;
+}
+
+bool rootswap_is_disk_rc(evhost_rc result) {
+    return result == EVHOST_IO || result == EVHOST_NO_SPACE;
+}
+
+int32_t rootswap_disk_wait(rootswap *swap, evhost_rc result) {
+    rootswap_say_why(swap, "the new application cannot read the event file for now: ", result);
+    swap->retry_ms = rootswap_now(swap) + ROOTSWAP_AGAIN_MS;
+    return ROOT_GOING;
+}
+
+int32_t rootswap_poisoned(rootswap *swap) {
+    const root_crew crew = root_crew_of(&swap->running);
+    return root_poisoned(&crew);
+}
+
 bool rootswap_folds(rootswap *swap) {
     root_crew crew = root_crew_of(&swap->other);
-    evhost_rc result = evhost_beside_open(&swap->beside, &swap->running.memory->host, &swap->other.memory->hosting);
+    evhost_rc result;
+    swap->other.memory->guard = swap->running.memory->guard;
+    result = evhost_beside_open(&swap->beside, &swap->running.memory->host, &swap->other.memory->hosting);
     if (result == EVHOST_OK) return true;
+    if (result == EVHOST_POISONED || rootswap_is_disk_rc(result)) return false;
     return root_fail_on(&crew, "the new application cannot read the event file: ", core_str_from_cstr(root_host_rc_name(result))) == ROOT_GOING;
 }
 
@@ -56,6 +78,7 @@ void rootswap_forget(rootswap *swap, rootswap_ended ended) {
     memset(&swap->beside, 0, sizeof swap->beside);
     memset(&swap->parked, 0, sizeof swap->parked);
     memset(&swap->ports, 0, sizeof swap->ports);
+    swap->retry_ms = 0;
     swap->step = ROOTSWAP_LOOKING;
     port->ended(port->context, &ended);
     memset(&swap->heard, 0, sizeof swap->heard);

@@ -109,7 +109,7 @@ static void t_a_link_may_lead_to_a_page_that_takes_no_value(ctest_t *test) {
 }
 
 static void t_a_link_to_a_whole_page_asks_the_right_to_it(ctest_t *test) {
-    char closed[] = "shelf";
+    static char closed[] = "shelf";
     static const rows_field column = {.name = "to", .kind = ROWS_COLUMN_LINK, .class = ROWS_CLASS_OPEN, .thing = "page_shelf"};
     pageblocks *look = link_look(NULL);
     CHECK(test, pageblocks_link_open(look, &column));

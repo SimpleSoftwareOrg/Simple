@@ -125,7 +125,7 @@ const declare_wait *bench_wait(uint8_t row_kind, uint16_t row) {
     return place < DECLARE_PLACES ? &bench_progress()->rows[place] : NULL;
 }
 
-void bench_refuse(bool refusing) {
+void mod_declare_bench_refuse(bool refusing) {
     declare_fixture_refuse(refusing);
 }
 
@@ -147,7 +147,7 @@ evtest_rc declare_bench_tick(uint32_t missed, int64_t time_us) {
 evtest_rc declare_bench_ticks(uint32_t count) {
     for (uint32_t tick = 0; tick < count; tick++) {
         evtest_rc result = declare_bench_tick(0, now_us + BENCH_SECOND);
-        if (result != EVTEST_OK || bench_sent() > 0u) return result;
+        if (result != EVTEST_OK || mod_declare_bench_sent() > 0u) return result;
     }
     return EVTEST_OK;
 }
@@ -237,13 +237,13 @@ static void sent_listed(void) {
     }
 }
 
-uint32_t bench_sent(void) {
+uint32_t mod_declare_bench_sent(void) {
     sent_listed();
     return listed.count;
 }
 
 static bool nth_output(uint32_t nth, ev_head *head, const unsigned char **payload) {
-    if (nth >= bench_sent()) return false;
+    if (nth >= mod_declare_bench_sent()) return false;
     *head = listed.heads[nth];
     *payload = listed.payloads[nth];
     return true;

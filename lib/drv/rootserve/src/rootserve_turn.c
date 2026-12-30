@@ -54,6 +54,7 @@ static int32_t host_failed(const root_crew *crew) {
     uint32_t result;
     evhost_close(&crew->memory->host);
     result = stop_cause(crew->memory);
+    if (result == EVHOST_POISONED) return root_poisoned(crew);
     if (result == EVHOST_IO || result == EVHOST_NO_SPACE) {
         crew->memory->disk_failed = true;
         root_warn(crew, APPEND_FAILED);

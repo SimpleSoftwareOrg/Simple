@@ -36,7 +36,7 @@ static uint32_t limit_of(uint16_t operation) {
 
 static bool ends(uint16_t operation, uint8_t outcome) {
     viva_done done = viva_sync_bench_done(VIVA_ANSWER_DATA, VIVA_DONE_LIST_COMPLETE, 0);
-    return bench_call(operation) && viva_sync_bench_finish(&done, outcome);
+    return viva_sync_bench_call(operation) && viva_sync_bench_finish(&done, outcome);
 }
 
 static bool open_with_keys(void) {

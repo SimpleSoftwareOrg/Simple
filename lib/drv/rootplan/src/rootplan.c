@@ -46,12 +46,19 @@ static bool is_kept(const rootplan *plan) {
     return rootplan_same(plan->serving, plan->answer.running);
 }
 
+static void settled_at_start(rootplan *plan) {
+    if (is_kept(plan)) {
+        rootplan_forget_served(plan);
+        rootplan_state(plan, ROOTANSWER_KEPT, plan->why);
+    } else {
+        rootplan_now_serves(plan, plan->serving, plan->why);
+    }
+    plan->answer.place = (rootanswer_place){.offset = 0};
+}
+
 void rootplan_serves(rootplan *plan, uint64_t now_ms) {
     const bool first = plan->answer.running[0] == '\0';
-    if (plan->tried_at_start) {
-        rootplan_now_serves(plan, plan->serving, plan->why);
-        plan->answer.place = (rootanswer_place){.offset = 0};
-    }
+    if (plan->tried_at_start) settled_at_start(plan);
     plan->tried_at_start = false;
     if (plan->begins_anew) plan->keep_ms = now_ms + ROOTPLAN_KEEP_MS;
     plan->begins_anew = false;
@@ -109,7 +116,7 @@ static void waits_for_a_start(rootplan *plan, const char *sentence) {
 }
 
 void rootplan_ends(rootplan *plan, const rootplan_ended *how) {
-    const bool waits = how->end == ROOTPLAN_AT_START && !rootplan_same(how->digest, plan->answer.running);
+    const bool waits = how->end == ROOTPLAN_AT_START && !rootplan_same(how->digest, plan->serving);
     if (how->end == ROOTPLAN_SWITCHED) switches(plan, how);
     else if (waits) waits_for_a_start(plan, how->sentence);
     else rootplan_state(plan, how->end == ROOTPLAN_CAME_BACK ? ROOTANSWER_KEPT : ROOTANSWER_REFUSED, how->sentence);

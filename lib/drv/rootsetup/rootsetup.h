@@ -237,6 +237,7 @@ typedef struct root_times {
     posix_fs_sys_t system;
     uint64_t noted[PAGESERVE_CONNECTIONS];
     uint64_t served_us;
+    uint64_t size_due_us;
     reqtime_kept told;
     bool running;
     bool serving;
@@ -251,7 +252,8 @@ typedef struct root_watch {
     uint64_t looked_ms;
     bool again;
     bool blind;
-    uint8_t reserved[6];
+    bool unread;
+    uint8_t reserved[5];
     unsigned char held[ROOT_WATCH_BYTES];
     _Alignas(8) unsigned char payload[ROOT_WATCH_BYTES];
     _Alignas(ROOT_WATCH_ROOM_ALIGN) unsigned char room[ROOT_WATCH_ROOM_BYTES];

@@ -195,7 +195,8 @@ const recipes_book *recipes_drained_read_recipes(const ev_view *view) {
 }
 
 const recipes_sold_book *recipes_drained_read_sold(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(recipes_sold_book));
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(recipes_sold_book));
 }
 
 unsigned char *recipes_drained_emit_night_drained(ev_out *out, const recipes_night_drained *event, uint32_t tail_bytes) {

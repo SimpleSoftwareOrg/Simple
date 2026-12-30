@@ -159,7 +159,7 @@ static void data_title_part(blockpage_work *work, bool leads) {
     const blockpage_block *block = work->block;
     if (block->self_titled && !work->denied) return;
     frame_put(&work->data, ",'_title':", work->key);
-    data_said(work, "### ", data_title(work), block->fresh && !work->denied ? " \u00b7 New" : "");
+    data_said(work, "### ", data_title(work), work->denied ? "" : blockpage_mark_tail(block->mark));
     if (block->counts && !work->denied && !leads) blockpage_data_count(work);
 }
 

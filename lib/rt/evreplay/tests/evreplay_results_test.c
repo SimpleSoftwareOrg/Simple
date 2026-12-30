@@ -42,7 +42,7 @@ static void t_arg_for_null_and_bad_configuration(ctest_t *test) {
     CHECK_EQ_I64(test, report.result, EVREPLAY_ARG);
     CHECK_EQ_I64(test, evreplay_run(kit_replayed(), NULL, &report), EVREPLAY_ARG);
     CHECK_EQ_I64(test, evreplay_run(kit_replayed(), NULL, NULL), EVREPLAY_ARG);
-    config.memory = kit_memory() + 4;
+    config.memory = evreplay_kit_memory() + 4;
     CHECK_EQ_I64(test, replay_kit_replay(&config, &report), EVREPLAY_ARG);
     config = evreplay_kit_config(&replay_app);
     config.guard = NULL;
@@ -53,7 +53,7 @@ static void t_arg_for_null_and_bad_configuration(ctest_t *test) {
     config.file_name = core_str_from_cstr("");
     CHECK_EQ_I64(test, replay_kit_replay(&config, &report), EVREPLAY_ARG);
     config = evreplay_kit_config(&replay_app);
-    config.scratch = kit_memory() + 1;
+    config.scratch = evreplay_kit_memory() + 1;
     config.scratch_bytes = 8;
     CHECK_EQ_I64(test, replay_kit_replay(&config, &report), EVREPLAY_ARG);
     config = evreplay_kit_config(&replay_app);

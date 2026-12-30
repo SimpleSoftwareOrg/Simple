@@ -18,7 +18,7 @@ static const ev_system *system_of(const evwire_walk *walk, uint16_t system) {
     return walk->application->systems[system];
 }
 
-static evwire_finding unknown_row(evwire_walk *walk, const evwire_row *row) {
+evwire_finding evwire_unknown_row(evwire_walk *walk, const evwire_row *row) {
     if (evwire_is_slot(row->kind) || evwire_system_entry(walk->system_decl, row->kind) != NULL) return EVWIRE_OK;
     return evwire_fail(walk, EVWIRE_UNKNOWN_KIND, row->kind, row->number);
 }
@@ -42,7 +42,7 @@ static evwire_finding unknown_route(evwire_walk *walk, const ev_route *route, ui
 }
 
 evwire_finding evwire_find_unknown_kind(evwire_walk *walk) {
-    evwire_finding finding = evwire_each_row(walk, unknown_row);
+    evwire_finding finding = evwire_each_row(walk, EVWIRE_CHECK_UNKNOWN);
     if (finding == EVWIRE_OK) finding = evwire_each_ref(walk, unknown_ref);
     if (finding == EVWIRE_OK) finding = evwire_each_route(walk, unknown_route);
     return finding;
@@ -52,7 +52,7 @@ static bool entry_differs(const evwire_walk *walk, const evwire_row *row, uint16
     return evwire_system_entry(walk->system_decl, kind) != row->entry;
 }
 
-static evwire_finding mismatch_row(evwire_walk *walk, const evwire_row *row) {
+evwire_finding evwire_mismatch_row(evwire_walk *walk, const evwire_row *row) {
     evwire_detail detail = {.kind = row->kind, .other = row->number, .bytes = row->least, .limit = 0};
     uint16_t kind;
     if (row->entry == NULL) return EVWIRE_OK;
@@ -82,7 +82,7 @@ static evwire_finding mismatch_route(evwire_walk *walk, const ev_route *route, u
 }
 
 evwire_finding evwire_find_entry_mismatch(evwire_walk *walk) {
-    evwire_finding finding = evwire_each_row(walk, mismatch_row);
+    evwire_finding finding = evwire_each_row(walk, EVWIRE_CHECK_MISMATCH);
     if (finding == EVWIRE_OK) finding = evwire_each_ref(walk, mismatch_ref);
     if (finding == EVWIRE_OK) finding = evwire_each_route(walk, mismatch_route);
     return finding;
@@ -95,7 +95,7 @@ static bool runtime_refused(const evwire_walk *walk, const evwire_row *row, uint
     return kind != EV_KIND_STARTED && kind != EV_KIND_STEP_REFUSED;
 }
 
-static evwire_finding runtime_row(evwire_walk *walk, const evwire_row *row) {
+evwire_finding evwire_runtime_row(evwire_walk *walk, const evwire_row *row) {
     uint16_t kind = evwire_row_first(walk, row, runtime_refused);
     if (kind == EVWIRE_NONE) return EVWIRE_OK;
     return evwire_fail(walk, EVWIRE_RUNTIME_KIND, kind, row->number);
@@ -118,7 +118,7 @@ static evwire_finding runtime_route(evwire_walk *walk, const ev_route *route, ui
 }
 
 evwire_finding evwire_find_runtime_kind(evwire_walk *walk) {
-    evwire_finding finding = evwire_each_row(walk, runtime_row);
+    evwire_finding finding = evwire_each_row(walk, EVWIRE_CHECK_RUNTIME);
     if (finding == EVWIRE_OK) finding = evwire_each_ref(walk, runtime_ref);
     if (finding == EVWIRE_OK) finding = evwire_each_route(walk, runtime_route);
     return finding;

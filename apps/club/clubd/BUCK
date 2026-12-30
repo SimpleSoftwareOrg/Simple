@@ -18,6 +18,8 @@ c_embed(name = "club_script", src = "page/club.js", symbol = "clubd_club_script"
 
 c_embed(name = "club_form", src = "page/form.js", symbol = "clubd_club_form", max_bytes = 4096)
 
+c_embed(name = "club_try", src = "page/try.js", symbol = "clubd_club_try", max_bytes = 4096)
+
 c_embed(name = "club_emoji", src = "page/emoji.js", symbol = "clubd_club_emoji", max_bytes = 4096)
 
 c_embed(name = "club_style", src = "page/club.css", symbol = "clubd_club_style", max_bytes = 8192)
@@ -81,6 +83,7 @@ c_library(
         ":club_emoji",
         ":club_form",
         ":club_script",
+        ":club_try",
         ":club_page",
         ":club_style",
         ":club_style_wide",
@@ -100,6 +103,7 @@ c_library(
         "//systems/venue/shared/venue_calendar:venue_calendar",
     ],
     exported_deps = [
+        "//apps/club/clubd/system:system",
         "//apps/club/clubd/plan:plan",
         "//apps/club/clubd/press:press",
         "//apps/club/clubd/press_ends:press_ends",
@@ -788,6 +792,12 @@ c_test(
 )
 
 c_test(
+    name = "page_system_reads_test",
+    srcs = ["tests/page_system_reads_test.c", "tests/page_screens_kit.c"],
+    deps = [":page_screens_kit", "//apps/club/app:app", "//lib/mod/screenbook/catalog:book"],
+)
+
+c_test(
     name = "page_screens_shelf_test",
     srcs = ["tests/page_screens_shelf_test.c", "tests/page_screens_kit.c"],
     deps = [":page_screens_kit", "//apps/club/app:app", "//lib/mod/screenbook/catalog:book"],
@@ -835,6 +845,29 @@ c_test(
         "//apps/club/app:app",
         "//lib/drv/pageserve:pageserve",
         "//lib/mod/call/catalog:catalog",
+        "//lib/mod/screenbook/catalog:book",
+    ],
+)
+
+c_test(
+    name = "page_try_hold_test",
+    srcs = ["tests/page_try_hold_test.c", "tests/page_screens_kit.c"],
+    deps = [
+        ":page_press_ask_kit",
+        ":page_screens_kit",
+        "//apps/club/app:app",
+        "//lib/mod/screenbook/catalog:book",
+        "//systems/venue/people/people:people",
+    ],
+)
+
+c_test(
+    name = "page_screens_strip_test",
+    srcs = ["tests/page_screens_strip_test.c", "tests/page_screens_kit.c"],
+    deps = [
+        ":page_press_ask_kit",
+        ":page_screens_kit",
+        "//apps/club/app:app",
         "//lib/mod/screenbook/catalog:book",
     ],
 )
@@ -893,7 +926,7 @@ c_test(
 c_test(
     name = "club_page_test",
     srcs = ["tests/club_page_test.c"],
-    deps = [":club_emoji", ":club_page", ":club_script", ":club_style", ":club_style_wide", "//lib/base/core:core", "//lib/view/drawnsigns:drawnsigns"],
+    deps = [":club_emoji", ":club_page", ":club_script", ":club_style", ":club_style_wide", "//lib/base/core:core", "//lib/io/reqtime/sums:sums", "//lib/view/drawnsigns:drawnsigns"],
 )
 
 c_test(
@@ -906,6 +939,7 @@ c_test(
         ":club_script",
         ":club_style",
         ":club_style_wide",
+        ":club_try",
         ":keys",
         ":keys_page",
         ":keys_script",

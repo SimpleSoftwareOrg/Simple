@@ -92,6 +92,12 @@ static void name_application(char *digits, const evhost_config *host, const char
     else memcpy(digits, program, TIMELIFE_DIGITS);
 }
 
+static uint64_t next_hour_us(root_times *watch) {
+    static const int64_t HOUR_US = 3600000000;
+    const int64_t now_us = posix_clock_utc_us(watch->times.book.clock);
+    return reqtime_look(&watch->times.book).at_us + (uint64_t)(HOUR_US - (now_us > 0 ? now_us % HOUR_US : 0));
+}
+
 static timelife life_of(const root_crew *crew, timelife_kind kind) {
     const ports_kfs_t *data = &crew->memory->data;
     timelife life = {.kind = kind & UINT8_MAX, .ended = TIMEROW_WHOLE};
@@ -101,6 +107,19 @@ static timelife life_of(const root_crew *crew, timelife_kind kind) {
     memcpy(life.host, crew->memory->times.version, sizeof life.host);
     name_application(life.application, &crew->memory->hosting, crew->memory->times.version);
     return life;
+}
+
+static void record_life(root_times *watch, timelife *life) {
+    reqtime_live(&watch->times, life);
+    watch->size_due_us = next_hour_us(watch);
+}
+
+static void size_turn(const root_crew *crew) {
+    root_times *watch = &crew->memory->times;
+    timelife life;
+    if (!watch->serving || reqtime_look(&watch->times.book).at_us < watch->size_due_us) return;
+    life = life_of(crew, TIMELIFE_SIZE);
+    record_life(watch, &life);
 }
 
 static void version_begins(root_times *watch) {
@@ -124,7 +143,7 @@ void root_times_serving(const root_crew *crew) {
     if (!watch->running) return;
     version_begins(watch);
     life = life_of(crew, TIMELIFE_START);
-    reqtime_live(&watch->times, &life);
+    record_life(watch, &life);
     watch->serving = true;
 }
 
@@ -133,7 +152,7 @@ void root_times_stopping(const root_crew *crew) {
     timelife life;
     if (!watch->running || !watch->serving) return;
     life = life_of(crew, TIMELIFE_STOP);
-    reqtime_live(&watch->times, &life);
+    record_life(watch, &life);
     watch->serving = false;
 }
 
@@ -147,7 +166,7 @@ void root_times_switched(const root_crew *crew, const root_times_switch *how) {
     if (how->came_back) life.ended = TIMEROW_CUT;
     life.whole_us = core_at_most_u32(how->waited_ms * MICROS_OF_MILLI, UINT32_MAX);
     name_application(life.before, how->before, watch->version);
-    reqtime_live(&watch->times, &life);
+    record_life(watch, &life);
     watch->serving = true;
 }
 
@@ -175,7 +194,7 @@ static void version_read_on(const root_crew *crew) {
     }
     if (watch->version[0] == '\0') return;
     life = life_of(crew, TIMELIFE_VERSION);
-    reqtime_live(&watch->times, &life);
+    record_life(watch, &life);
 }
 
 void root_times_turn_begin(root_memory *memory) {
@@ -191,6 +210,7 @@ uint8_t root_times_ran(root_memory *memory) {
 void root_times_turn_end(const root_crew *crew, core_str_t longest) {
     root_times *watch = &crew->memory->times;
     reqtime_turn_end(&watch->times, longest);
+    size_turn(crew);
     if (!crew->memory->low_space && reqtime_flush_due(&watch->times)) flush(crew);
     reqtime_catch_up(&watch->times);
     version_read_on(crew);

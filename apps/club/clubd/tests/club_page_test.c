@@ -10,6 +10,7 @@
 #include "apps/club/clubd/club_style_wide.h"
 #include "ctest/ctest.h"
 #include "lib/base/core/str.h"
+#include "lib/io/reqtime/sums/timesums.h"
 #include "lib/view/drawnsigns/drawnsigns.h"
 
 enum { CLUB_VERSION_SIGNS = 12, CLUB_PRELOADS = 3 };
@@ -173,9 +174,9 @@ static void t_the_script_asks_as_the_server_reads(ctest_t *test) {
 static const char *const club_buttons[] = {"if (name === \"_again\") look();",
                                            "if (name === \"_signin\") reload();",
                                            "if (/^_(next|first)$/.test(name)) listed(name, context, tag);",
-                                           ("const named = [name === \"_next\" && `after=${list ?? source}.${after}`,"
-                                           " /try=\\d+/.exec(top().at)?.[0]].filter(Boolean).join();"),
-                                           "if (name.startsWith(\"_go\")) go(name.slice(4) || context.to, tag);",
+                                           "const at = carried(plain(top().at) + (name === \"_next\" ? `?after=${list ?? source}.${after}` : \"\"));",
+                                           "if (name.startsWith(\"_go\")) go(name.slice(4) || context.to, tag, context?.turn);",
+                                           "if (name === \"_try\") trial?.listed(context.open);",
                                            "if (name.startsWith(\"_back\")) goBack(name.slice(6), tag);",
                                            "if (/^[a-z]+\\./.test(name)) filled(action);"};
 
@@ -186,7 +187,7 @@ static void t_every_button_of_the_server_does_something(ctest_t *test) {
 }
 
 static const char *const club_steps[] = {"  settled();\n  const stop = asking = new AbortController();\n",
-                                         ("  const answer = await request(sent, stop, 0, undefined, tag);\n"
+                                         ("  const answer = await request(sent, stop, 0, undefined, tag);\n  trial = await tools;\n"
                                           "  if (stop !== asking) return felt(\"ended\", tag, \"left\");\n  settled();\n"),
                                          "function settled() {\n  asking?.abort();\n  asking = null;\n  clearTimeout(retry);\n"};
 
@@ -265,7 +266,8 @@ static const char club_probe_text[] =
     "async function probeEmoji() {\n"
     "  if (!shown || emoji !== null || emojiLost > 2) return;\n"
     "  try {\n"
-    "    const { probe } = await import(\"./emoji.js\");\n"
+    "    const { probe, roll } = await import(\"./emoji.js\");\n"
+    "    roll(byId);\n"
     "    const told = await probe(request, uiBase());\n"
     "    if (emoji === null) emoji = told;\n"
     "  } catch {\n"
@@ -370,8 +372,8 @@ static const char *const club_press_pieces[] = {
     "const NO_BUTTON = \"This button does not work now. Look at the page.\";",
     "crypto.getRandomValues(new Uint8Array(16))",
     "if (notes.cannot) return;",
-    "say(\"refused\", BUSY, \"OK\", calm);",
-    "const { status, text } = await request(\"/press\", new AbortController(), 0, JSON.stringify(here.me ? { ...sent, who: here.me } : sent), tag);",
+    "noted(\"refused\", BUSY);",
+    "const { status, text } = await request(\"/press\", undefined, 0, JSON.stringify({ ...sent, who: here.me || undefined }), tag);",
     "method: body || receipt ? \"POST\" : \"GET\", body, keepalive: receipt, credentials: \"same-origin\", redirect: \"manual\",",
     "headers: { ...(body ? { \"Content-Type\": \"application/json\" } : { \"X-Requested-With\": \"XMLHttpRequest\" }",
     "const HARMLESS = \"knowhow.read\";",
@@ -380,7 +382,7 @@ static const char *const club_press_pieces[] = {
     "if (note.s && old.s === note.s && (!old.o || old.o === \"unknown\")) forget(number);\n    told = await look(goal, top()?.at === here.at ? tag : null);",
     "else if ([401, 429].includes(status)) refused(status);",
     "const shut = [403, 404].includes(status);",
-    "else if (!end && words) say(\"refused\", words, \"OK\", calm);",
+    "else if (!end && words) noted(\"refused\", words);",
     "return release(here, told ? null : tag, end === \"done\");",
     "if (asking || notes.cannot || top()?.at !== here.at) return felt(\"ended\", tag, \"left\");",
     "const out = done ? [] : [`{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"${here.surface}\",\"path\":\"/answers\",\"value\":[]}}`];",
@@ -404,6 +406,7 @@ static void t_the_press_script_sends_and_handles_one_press(ctest_t *test) {
     CHECK_EQ_U64(test, club_count(press, "Done."), 0);
     CHECK_EQ_U64(test, club_count(press, "body ? LONG_MS"), 0);
     CHECK_EQ_U64(test, club_count(club_body(script, "async function request("), "body ? LONG_MS : READ_MS"), 1);
+    CHECK_EQ_U64(test, club_count(script, "const READ_MS = 20000;"), TIMESUMS_GIVEN_UP_US < 20000000 ? 1u : 2u);
 }
 
 CTEST_SUITE("clubd_club_page",

@@ -201,7 +201,7 @@ static void run_case(lab_kit *kit, const fuzz_case *fuzz, fuzz_outcome *outcome)
         build_input(kit, fuzz, step);
         if (step > 0) kit->input.head.seq = 1u + fuzz->seq + 64u * step;
         lab_remembered.cheated = false;
-        outcome->results[step] = kit_run(kit);
+        outcome->results[step] = evstep_kit_run(kit);
         check_step(kit, outcome->results[step], used_before);
         check_cheats(kit, outcome->results[step], scripted_up_to(fuzz, step));
         if (outcome->results[step] == EVSTEP_DONE || outcome->results[step] == EVSTEP_REFUSED) {

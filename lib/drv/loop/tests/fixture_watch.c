@@ -6,13 +6,9 @@
 
 turn_watch fx_watch;
 
-static void watch_at_driver_turn(void) {
-    fx_watch.checks++;
-}
-
 void watch_start(void) {
     memset(&fx_watch, 0, sizeof fx_watch);
-    fake_turn_hook = watch_at_driver_turn;
+    fake_turn_count_watch = true;
 }
 
 drvloop_rc watch_turn(uint64_t step_ms) {

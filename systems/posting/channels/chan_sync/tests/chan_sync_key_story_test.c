@@ -51,7 +51,7 @@ static uint8_t story_outcome(story *now, uint32_t post) {
 }
 
 static void story_answers(ctest_t *test, story *now, uint8_t channel) {
-    const chan_sync_item *item = chan_sync_in_flight(bench_book(), channel);
+    const chan_sync_item *item = chan_sync_in_flight(chan_sync_bench_book(), channel);
     channels_done_arg arg = {.flags = CHANNELS_DONE_FLAG_NOT_SENT};
     outcall_done done;
     if (item == NULL) return;
@@ -81,7 +81,7 @@ static void story_queues(ctest_t *test, story *now) {
 
 static void story_restarts(ctest_t *test, story *now) {
     for (uint8_t channel = 1; channel <= CHANNELS; channel++) {
-        const chan_sync_item *item = chan_sync_in_flight(bench_book(), channel);
+        const chan_sync_item *item = chan_sync_in_flight(chan_sync_bench_book(), channel);
         if (item == NULL || story_roll(now, 2) == 0) continue;
         if (now->store == CHANNELS_STORE_OPEN && story_roll(now, 2) == 0) now->online[story_number_of(item->pub_id)] += 1;
         CHECK(test, bench_leaves(channel));
@@ -133,8 +133,8 @@ static uint32_t story_told(ctest_t *test, uint32_t seed, story_plant plant, uint
     story_opens(test);
     for (uint32_t act = 0; act < ACTS; act++) story_acts(test, &now);
     story_ends(test, &now);
-    for (uint8_t channel = 1; channel <= CHANNELS; channel++) CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), channel).total, 0);
-    CHECK(test, bench_refold());
+    for (uint8_t channel = 1; channel <= CHANNELS; channel++) CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), channel).total, 0);
+    CHECK(test, chan_sync_bench_refold());
     *waits += now.waits;
     return story_faults(&now);
 }

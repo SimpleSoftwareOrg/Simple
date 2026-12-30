@@ -279,7 +279,8 @@ to `STATE` with `words_of` 0, the same `label` and `class`, and no second column
   stop has a test for it. Reserved for it is the shape `ROWS_SHAPE_REST`; a cell written after it belongs to no row and is found as unnamed.
 - **One row at a time.** Start with `rows_place place = {0}`; `rows_data_next` gives the next outer row, `rows_data_text` one of its cells by
   name (to filter and count), `rows_data_write` the row as a JSON object. Every list of the table is there, also when it is empty; a column
-  without a cell is not. Of two cells with one name the first counts.
+  without a cell is not. A column that is a fact is there in any case: first the cells, in the order in which the read wrote them, then every fact
+  without a cell as `null`, in the order of the columns. Of two cells with one name the first counts.
 - **`rows_words`** is needed for every write: `place` and `capacity`, bytes in which masked text is prepared; `shown`, the cleaner every text goes
   through (hidden marks, line breaks), with the kind of its column, so that it breaks lines in words and never in an identity; `shown_whole`, optional
   cleaner used instead of `shown` for columns with `whole` set to 1 (a long text of kind `ROWS_COLUMN_WORDS`, without `words_of`); a text

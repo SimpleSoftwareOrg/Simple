@@ -4,9 +4,15 @@
 #include "lib/view/mockuppage/tests/mockuppage_kit.h"
 
 static bool agreed_begin(uint32_t variant, const uint8_t *digest) {
+    static uint8_t saved_digest[MOCKUPPAGE_HASH_BYTES];
     mockuppage_kit *kit = mockuppage_kit_now();
     kit->opening.agreed = variant;
-    kit->opening.digest = digest;
+    if (digest != NULL) {
+        memcpy(saved_digest, digest, sizeof saved_digest);
+        kit->opening.digest = saved_digest;
+    } else {
+        kit->opening.digest = NULL;
+    }
     return mockuppage_begin(&kit->state, &kit->opening);
 }
 

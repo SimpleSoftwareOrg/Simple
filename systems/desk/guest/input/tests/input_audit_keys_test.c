@@ -58,7 +58,7 @@ static const uint16_t audit_unlisted_codes[] = {1, 53, 56, 57};
 static void input_audit_keys_expect_accepted(ctest_t *test, uint16_t key_code, uint8_t modifiers,
                                              uint32_t expected_count) {
     memset(&audit_trace, 0, sizeof audit_trace);
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     CHECK_EQ_I64(test, bench_set_seed(19), EVTEST_OK);
     CHECK_EQ_I64(test, bench_key(key_code, modifiers, 0, 0), EVTEST_OK);
     CHECK_EQ_U64(test, bench_out_kind(0), GUEST_INPUT_KEY);
@@ -79,7 +79,7 @@ static void input_audit_keys_closed_key_name_set_accepted(ctest_t *test) {
 
 static void input_audit_keys_playbook_refused_chords_refused(ctest_t *test) {
     uint32_t count = (uint32_t)(sizeof audit_chord_cases / sizeof audit_chord_cases[0]);
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     memcpy(&audit_saved, bench_state(), sizeof audit_saved);
     for (uint32_t index = 0; index < count; index++) {
         uint16_t key_code = audit_chord_cases[index].key_code;
@@ -91,7 +91,7 @@ static void input_audit_keys_playbook_refused_chords_refused(ctest_t *test) {
 
 static void input_audit_keys_unlisted_names_refused(ctest_t *test) {
     uint32_t count = (uint32_t)(sizeof audit_unlisted_codes / sizeof audit_unlisted_codes[0]);
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     memcpy(&audit_saved, bench_state(), sizeof audit_saved);
     for (uint32_t index = 0; index < count; index++) {
         uint16_t key_code = audit_unlisted_codes[index];
@@ -103,7 +103,7 @@ static void input_audit_keys_unlisted_names_refused(ctest_t *test) {
 
 static void input_audit_keys_bad_key_refused(ctest_t *test) {
     uint32_t count = (uint32_t)(sizeof audit_bad_key_cases / sizeof audit_bad_key_cases[0]);
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     memcpy(&audit_saved, bench_state(), sizeof audit_saved);
     for (uint32_t index = 0; index < count; index++) {
         uint16_t key_code = audit_bad_key_cases[index].key_code;

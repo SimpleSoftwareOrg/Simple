@@ -12,13 +12,13 @@ static const requests_change *changes[OUT_CAP];
 static const requests_comment_entry *comments[OUT_CAP];
 
 static void open_at(uint32_t author, uint8_t kind, int64_t offset) {
-    bench_set_time(bench_seconds(BENCH_NOW + offset));
+    requests_bench_set_time(bench_seconds(BENCH_NOW + offset));
     (void)bench_seed_request(author, kind, "Idea", "");
 }
 
 static void set_at(uint32_t request, uint8_t status, int64_t offset) {
     bench_status change = {BENCH_TEO, request, 0, status, NULL};
-    bench_set_time(bench_seconds(BENCH_NOW + offset));
+    requests_bench_set_time(bench_seconds(BENCH_NOW + offset));
     (void)bench_seed_status(&change);
 }
 

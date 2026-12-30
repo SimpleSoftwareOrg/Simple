@@ -62,15 +62,25 @@ static void t_the_table_of_the_checker_is_what_the_actions_say(ctest_t *test) {
         if (name != NULL) table_check(test, &club_presses[index], name);
     }
     for (uint32_t index = 0; index < FRONT_PRESS_RULES; index++) open += table_open(&front_press_names[index]) ? 1u : 0u;
-    CHECK_EQ_U64(test, open, CLUB_PRESSES + 1u);
+    CHECK_EQ_U64(test, open, CLUB_PRESSES + 2u);
 }
 
-static void t_keep_is_the_only_open_one_that_no_document_can_place(ctest_t *test) {
-    const front_press_name *keep = table_name("screens.keep");
-    CHECK(test, keep != NULL && table_open(keep));
-    for (uint32_t index = 0; index < CLUB_PRESSES; index++) CHECK(test, strcmp(club_presses[index].name, "screens.keep") != 0);
+static bool table_named_open(const char *name) {
+    return table_name(name) != NULL && table_open(table_name(name));
+}
+
+static bool table_of_screens(const char *name) {
+    return strncmp(name, "screens.", strlen("screens.")) == 0;
+}
+
+static void t_no_document_can_place_keep_or_discard(ctest_t *test) {
+    CHECK(test, table_named_open("screens.keep"));
+    CHECK(test, table_named_open("screens.drop"));
+    for (uint32_t index = 0; index < CLUB_PRESSES; index++) CHECK(test, !table_of_screens(club_presses[index].name));
+    CHECK(test, strstr(table_told("screens.drop"), "\"asks_first\":true") != NULL);
     CHECK(test, strstr(table_told("screens.keep"), "\"asks_first\":true") != NULL);
-    CHECK(test, strstr(table_told("screens.keep"), "seen") == NULL && strstr(table_told("screens.keep"), "confirm") == NULL);
+    CHECK(test, strstr(table_told("screens.keep"), "seen") == NULL);
+    CHECK(test, strstr(table_told("screens.keep"), "confirm") == NULL);
 }
 
 static void t_an_action_tells_what_it_asks_for(ctest_t *test) {
@@ -86,5 +96,5 @@ static void t_an_action_tells_what_it_asks_for(ctest_t *test) {
 
 CTEST_SUITE("press_form_table",
             {"the_table_of_the_checker_is_what_the_actions_say", t_the_table_of_the_checker_is_what_the_actions_say},
-            {"keep_is_the_only_open_one_that_no_document_can_place", t_keep_is_the_only_open_one_that_no_document_can_place},
+            {"no_document_can_place_keep_or_discard", t_no_document_can_place_keep_or_discard},
             {"an_action_tells_what_it_asks_for", t_an_action_tells_what_it_asks_for})

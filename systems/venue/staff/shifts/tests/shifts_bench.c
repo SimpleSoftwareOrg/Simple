@@ -5,6 +5,7 @@
 #include "lib/sim/testfit/testfit.h"
 #include "rt/require.h"
 #include "systems/venue/staff/shifts/src/shifts_glue.h"
+#include "systems/venue/staff/shifts/tests/shifts_direct.h"
 #include "systems/venue/staff/shifts/tests/shifts_bench.h"
 
 enum { AREA_BYTES = 65536, JOURNAL_BYTES = 4194304, SENT_BYTES = 512, EVENT_MARK = 0xE7, SERIES_MARK = 0x5E };
@@ -161,11 +162,8 @@ int64_t shifts_bench_start(uint32_t night) {
 }
 
 void shifts_bench_fold_into(shifts_roster *roster, uint16_t kind, const void *payload, uint32_t bytes) {
-    const ev_selector *selector = &shifts_module.selectors[0];
     ev_head head = {.len = bytes, .kind = kind, .seq = 1, .time_us = shifts_bench_seconds(BENCH_NOW)};
-    for (uint16_t index = 0; index < selector->fold_count; index++) {
-        if (selector->folds[index].kind == kind) selector->folds[index].fold(roster, &head, payload);
-    }
+    shifts_direct_fold_into(roster, &head, payload);
 }
 
 bool shifts_bench_fold_at(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us) {

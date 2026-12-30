@@ -29,6 +29,15 @@ static void put_state(const model_state *state, const cardpay_match *match) {
     }
 }
 
+static void put_not_counted(const money_bank_night *viva) {
+    if (viva->not_counted == 0) return;
+    view_card_model_put("Not counted: ");
+    model_count(viva->not_counted, "Viva row", "Viva rows");
+    view_card_model_put(", ");
+    view_card_model_eur(viva->not_counted_cents);
+    view_card_model_put(" (failed, pending, refunded, cancelled, disputed or not a card charge).\n");
+}
+
 static void put_extras(const money_bank_night *viva) {
     if (viva->tip_cents != 0) {
         view_card_model_put("Viva's own tip figure: ");
@@ -42,13 +51,7 @@ static void put_extras(const money_bank_night *viva) {
         view_card_model_eur(viva->other_cents);
         view_card_model_put(", not compared.\n");
     }
-    if (viva->not_counted != 0) {
-        view_card_model_put("Not counted: ");
-        model_count(viva->not_counted, "Viva row", "Viva rows");
-        view_card_model_put(", ");
-        view_card_model_eur(viva->not_counted_cents);
-        view_card_model_put(" (failed, pending, refunded, cancelled, disputed or not a card charge).\n");
-    }
+    put_not_counted(viva);
 }
 
 static void put_totals(const model_state *state, const cardpay_match *match) {

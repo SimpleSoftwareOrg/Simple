@@ -35,13 +35,13 @@ static receipts_room *begin(const ev_view *view, const ev_head *head, ev_out *ou
 void icash_parse_receipts_put_result(ev_out *out, const outcall_result *event) {
     receipts_room *room = room_of(out);
     if (!icash_parse_receipts_emit_result(out, event)) return;
-    if (room != NULL) icash_parse_receipts_receipts_on_result(&room->after, &room->head, event);
+    if (room != NULL) icash_parse_receipts_run_on_result(&room->after, &room->head, event);
 }
 
 void icash_parse_receipts_put_next(ev_out *out, const icash_parse_next *event) {
     receipts_room *room = room_of(out);
-    if (!icash_parse_receipts_emit_parse_next(out, event)) return;
-    if (room != NULL) icash_parse_receipts_receipts_on_parse_next(&room->after, &room->head, event);
+    if (!icash_parse_receipts_emit_next(out, event)) return;
+    if (room != NULL) icash_parse_receipts_run_on_next(&room->after, &room->head, event);
 }
 
 static void post(ev_out *out, const icash_parse_receipts_receipts *after, int64_t time_us, const clock_tick *tick) {

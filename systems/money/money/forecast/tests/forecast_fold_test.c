@@ -11,14 +11,14 @@ static forecast_nights empty;
 static void fill_four(void) {
     for (int32_t index = 0; index < 4; index++) {
         forecast_record record = bench_record(BENCH_NIGHT + index, 1000 + (int64_t)index, BENCH_MADE);
-        (void)bench_store(&record);
+        (void)forecast_bench_store(&record);
     }
 }
 
 static void t_set_inserts_into_an_empty_table(ctest_t *test) {
     forecast_record record = bench_every_part(BENCH_NIGHT, BENCH_MADE);
     CHECK(test, forecast_bench_open());
-    CHECK(test, bench_store(&record));
+    CHECK(test, forecast_bench_store(&record));
     CHECK_EQ_U64(test, bench_nights()->n_nights, 1);
     CHECK_EQ_MEM(test, &bench_nights()->record[0], sizeof record, &record, sizeof record);
     CHECK_EQ_U64(test, bench_nights()->n_rejected, 0);
@@ -29,7 +29,7 @@ static void t_sets_keep_nights_ascending(ctest_t *test) {
     forecast_record early = bench_record(BENCH_NIGHT, 10000, BENCH_MADE);
     forecast_record middle = bench_record(BENCH_NIGHT + 10, 20000, BENCH_MADE);
     CHECK(test, forecast_bench_open());
-    CHECK(test, bench_store(&late) && bench_store(&early) && bench_store(&middle));
+    CHECK(test, forecast_bench_store(&late) && forecast_bench_store(&early) && forecast_bench_store(&middle));
     CHECK_EQ_U64(test, bench_nights()->n_nights, 3);
     CHECK_EQ_I64(test, bench_nights()->record[0].night, BENCH_NIGHT);
     CHECK_EQ_I64(test, bench_nights()->record[1].night, BENCH_NIGHT + 10);
@@ -41,7 +41,7 @@ static void t_set_replaces_the_record_of_its_night(ctest_t *test) {
     forecast_record first = bench_record(BENCH_NIGHT, 10000, BENCH_MADE);
     forecast_record second = bench_every_part(BENCH_NIGHT, BENCH_MADE + 60);
     CHECK(test, forecast_bench_open());
-    CHECK(test, bench_store(&first) && bench_store(&second));
+    CHECK(test, forecast_bench_store(&first) && forecast_bench_store(&second));
     CHECK_EQ_U64(test, bench_nights()->n_nights, 1);
     CHECK_EQ_MEM(test, &bench_nights()->record[0], sizeof second, &second, sizeof second);
 }
@@ -50,9 +50,9 @@ static void t_same_set_twice_leaves_identical_bytes(ctest_t *test) {
     forecast_record record = bench_every_part(BENCH_NIGHT, BENCH_MADE);
     forecast_record other = bench_record(BENCH_NIGHT + 1, 9000, BENCH_MADE);
     CHECK(test, forecast_bench_open());
-    CHECK(test, bench_store(&other) && bench_store(&record));
+    CHECK(test, forecast_bench_store(&other) && forecast_bench_store(&record));
     before = *bench_nights();
-    CHECK(test, bench_store(&record));
+    CHECK(test, forecast_bench_store(&record));
     CHECK_EQ_MEM(test, bench_nights(), sizeof before, &before, sizeof before);
 }
 
@@ -60,10 +60,10 @@ static void t_the_made_time_is_the_head_time_in_seconds(ctest_t *test) {
     forecast_record record = bench_record(BENCH_NIGHT, 10000, 0);
     CHECK(test, forecast_bench_open());
     record.made_utc = BENCH_MADE;
-    CHECK(test, bench_store(&record));
+    CHECK(test, forecast_bench_store(&record));
     CHECK_EQ_I64(test, bench_nights()->record[0].made_utc, BENCH_MADE);
     record.made_utc = 0;
-    CHECK(test, bench_store(&record));
+    CHECK(test, forecast_bench_store(&record));
     CHECK_EQ_I64(test, bench_nights()->record[0].made_utc, 0);
 }
 

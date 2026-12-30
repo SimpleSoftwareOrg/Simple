@@ -20,7 +20,7 @@ static void t_a_replacing_change_carries_the_replaced_record(ctest_t *test) {
     forecast_record put = bench_every_part(BENCH_NIGHT, BENCH_MADE + 60);
     bench_answer answer = {.outcome = MONEY_OUTCOME_CHANGED, .night = BENCH_NIGHT, .replaced = &stored};
     CHECK(test, forecast_bench_open());
-    CHECK(test, bench_store(&stored));
+    CHECK(test, forecast_bench_store(&stored));
     CHECK_EQ_I64(test, bench_put_at(&put, false), EVTEST_OK);
     CHECK(test, forecast_bench_is_answered(1, &answer));
     stored.source = MONEY_FORECAST_HAND;
@@ -31,7 +31,7 @@ static void t_an_unchanged_put_answers_unchanged_and_emits_no_fact(ctest_t *test
     forecast_record stored = bench_every_part(BENCH_NIGHT, BENCH_MADE);
     bench_answer answer = {.outcome = MONEY_OUTCOME_UNCHANGED, .night = BENCH_NIGHT};
     CHECK(test, forecast_bench_open());
-    CHECK(test, bench_store(&stored));
+    CHECK(test, forecast_bench_store(&stored));
     CHECK_EQ_I64(test, bench_put_at(&stored, false), EVTEST_OK);
     CHECK(test, bench_only_answer(&answer));
 }
@@ -54,7 +54,7 @@ static void t_every_request_ends_with_answered(ctest_t *test) {
     CHECK_EQ_U64(test, forecast_bench_kind(forecast_bench_count() - 1u), MONEY_ANSWERED_MONEY);
     CHECK_EQ_I64(test, bench_put_at(&bad, false), EVTEST_OK);
     CHECK_EQ_U64(test, forecast_bench_kind(forecast_bench_count() - 1u), MONEY_ANSWERED_MONEY);
-    CHECK(test, bench_store(&good));
+    CHECK(test, forecast_bench_store(&good));
     CHECK_EQ_I64(test, bench_put_at(&good, false), EVTEST_OK);
     CHECK_EQ_U64(test, forecast_bench_kind(forecast_bench_count() - 1u), MONEY_ANSWERED_MONEY);
 }

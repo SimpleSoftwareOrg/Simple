@@ -87,7 +87,7 @@ static void t_a_get_carries_nothing_but_the_night(ctest_t *test) {
     CHECK(test, ask_money_bench_reset());
     CHECK_EQ_I64(test, ask_money_bench_ask(GET, "{\"date\":\"2026-12-05\"}"), EVTEST_OK);
     CHECK_EQ_U64(test, ask_money_bench_outputs(), 1);
-    CHECK(test, bench_output_payload(0, &payload, &bytes));
+    CHECK(test, ask_money_bench_output_payload(0, &payload, &bytes));
     CHECK_EQ_U64(test, bytes, sizeof answered);
     memcpy(&answered, payload, sizeof answered);
     CHECK_EQ_I64(test, answered.night, ask_money_bench_night("2026-12-05"));

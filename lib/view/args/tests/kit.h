@@ -11,7 +11,7 @@ __attribute__((warn_unused_result)) const char *args_kit_text(void);
 __attribute__((warn_unused_result)) const char *kit_unknown(const char *json, const args_keys *keys);
 __attribute__((warn_unused_result)) const char *kit_shown(const char *bytes, size_t len, uint8_t echo);
 __attribute__((warn_unused_result)) const char *kit_repeat(const char *piece, size_t times);
-__attribute__((warn_unused_result)) const char *kit_join(const char *first, const char *second);
+__attribute__((warn_unused_result)) const char *args_kit_join(const char *first, const char *second);
 __attribute__((warn_unused_result)) const char *kit_object(const char *key, const char *value);
 
 #endif

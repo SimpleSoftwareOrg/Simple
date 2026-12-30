@@ -282,7 +282,7 @@ static void rows_batch_turned(ctest_t *test) {
 }
 
 static void rows_starts(ctest_t *test) {
-    sheet_kit_start(test, ROWS_BOT);
+    posting_sheet_kit_start(test, ROWS_BOT);
 }
 
 static void rows_ends(ctest_t *test) {

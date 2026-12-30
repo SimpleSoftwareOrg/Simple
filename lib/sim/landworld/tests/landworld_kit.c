@@ -28,13 +28,13 @@ landworld_stack kit_stack(uint32_t count, const uint16_t *changes) {
     return stack;
 }
 
-bool kit_build(uint32_t count, const uint16_t *changes, uint32_t slots, landworld_answer *answer) {
+bool landworld_kit_build(uint32_t count, const uint16_t *changes, uint32_t slots, landworld_answer *answer) {
     landworld_order order = {.stack = kit_stack(count, changes), .slots = slots};
     return landworld_build(&kit_world, &order, answer) == LANDWORLD_OK;
 }
 
 bool kit_build_and_keep(uint32_t count, const uint16_t *changes, landworld_answer *answer) {
-    if (!kit_build(count, changes, 1, answer)) return false;
+    if (!landworld_kit_build(count, changes, 1, answer)) return false;
     landworld_keep(&kit_world, answer);
     return true;
 }

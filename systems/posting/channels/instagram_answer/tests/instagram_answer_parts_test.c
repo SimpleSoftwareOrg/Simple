@@ -141,7 +141,8 @@ static void t_instagram_answer_parse_list_body_verdicts(ctest_t *test) {
     static const char match_body[] =
         "{\"data\":[{\"id\":\"med_1\",\"caption\":\"Wanted\","
         "\"timestamp\":\"2026-01-31T20:00:00+0000\",\"permalink\":\"https://example.invalid/p/1\"}]}";
-    instagram_check_target target = instagram_answer_parts_target(1769889600, "Wanted", 6);
+    static instagram_check_target target;
+    target = instagram_answer_parts_target(1769889600, "Wanted", 6);
     instagram_parse_list_body(core_str_from_cstr(match_body), &target, &instagram_answer_parts_work,
                               &instagram_answer_parts_verdict);
     CHECK_EQ_U64(test, instagram_answer_parts_verdict.malformed, 0);

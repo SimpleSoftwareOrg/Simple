@@ -12,7 +12,7 @@ static watch_raises world_raises;
 static _Alignas(8) unsigned char packed[64];
 
 static uint32_t outputs(void) {
-    return evtest_output_count(&bench_kit()->bench);
+    return evtest_output_count(&watch_bench_kit()->bench);
 }
 
 static void keep(void) {
@@ -51,7 +51,7 @@ static void t_refold_gives_the_same_state(ctest_t *test) {
     CHECK_EQ_I64(test, watch_bench_fold_raise(INVOICES_NOTIFY_UNPAID, LAST + 1u), EVTEST_OK);
     CHECK_EQ_I64(test, fold_refused(5), EVTEST_OK);
     keep();
-    CHECK_EQ_I64(test, evtest_kit_refold(bench_kit()), EVTEST_OK);
+    CHECK_EQ_I64(test, evtest_kit_refold(watch_bench_kit()), EVTEST_OK);
     CHECK(test, same_as_kept());
     CHECK(test, watch_raised(watch_bench_raises(), 1));
     CHECK(test, watch_waiting(watch_bench_raises(), 9));

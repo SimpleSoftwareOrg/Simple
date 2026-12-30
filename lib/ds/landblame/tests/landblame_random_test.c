@@ -103,7 +103,7 @@ static landblame_kind steady_verdict(simrng_t *random, uint32_t *wrong) {
     truth facts = random_truth(random, world.count);
     landblame_answer answer;
     put_steady(&world, &facts);
-    answer = kit_ask(&world, random).answer;
+    answer = landblame_kit_ask(&world, random).answer;
     if (!is_right(&facts, world.count, answer)) (*wrong)++;
     return answer.kind;
 }
@@ -132,7 +132,7 @@ static void t_any_answers_end_after_at_most_7_trees(ctest_t *test) {
         uint32_t *most = &most_runs[world.needed_reds / LANDBLAME_MOST_REDS];
         kit_result result;
         put_unsteady(&world, &random);
-        result = kit_ask(&world, &random);
+        result = landblame_kit_ask(&world, &random);
         if (result.answer.kind < LANDBLAME_CHANGE) without_verdict++;
         most_trees = larger(most_trees, result.trees);
         *most = larger(*most, result.runs);

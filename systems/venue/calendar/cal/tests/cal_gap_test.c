@@ -16,7 +16,7 @@ static bool reset_with_events_and_series(unsigned count) {
 }
 
 static bool removed_in_order(uint16_t kind, unsigned first, unsigned count) {
-    if (bench_outputs() != count) return false;
+    if (cal_bench_outputs() != count) return false;
     for (unsigned index = 0; index < count; index++) {
         if (cal_bench_kind(index) != kind || bench_removed_number(index) != first + index) return false;
     }
@@ -39,7 +39,7 @@ static bool series_gap_removes(unsigned after, unsigned before, uint8_t bounds, 
 }
 
 static bool one_cause_for_all(void) {
-    for (uint32_t index = 0; index < bench_outputs(); index++) {
+    for (uint32_t index = 0; index < cal_bench_outputs(); index++) {
         if (bench_cause(index) != bench_cause(0)) return false;
     }
     return true;
@@ -47,12 +47,12 @@ static bool one_cause_for_all(void) {
 
 static uint32_t event_gap_count(unsigned after, unsigned before, uint8_t bounds) {
     if (bench_event_gap(after, before, bounds) != EVTEST_OK) return UINT32_MAX;
-    return bench_outputs();
+    return cal_bench_outputs();
 }
 
 static uint32_t series_gap_count(unsigned after, unsigned before, uint8_t bounds) {
     if (bench_series_gap(after, before, bounds) != EVTEST_OK) return UINT32_MAX;
-    return bench_outputs();
+    return cal_bench_outputs();
 }
 
 static void t_event_gap_ends_are_exclusive(ctest_t *test) {
@@ -164,7 +164,7 @@ static void t_every_removal_copies_corr_and_time(ctest_t *test) {
     CHECK(test, reset_with_events_and_series(3));
     cal_bench_set_time(cal_bench_seconds(TIME_SECONDS));
     CHECK(test, event_gap_removes(0, 0, BOTH, (removal){1, 3}));
-    for (uint32_t index = 0; index < bench_outputs(); index++) {
+    for (uint32_t index = 0; index < cal_bench_outputs(); index++) {
         CHECK_EQ_I64(test, cal_bench_time(index), cal_bench_seconds(TIME_SECONDS));
         CHECK(test, bench_cause(index) == bench_cause(0));
     }

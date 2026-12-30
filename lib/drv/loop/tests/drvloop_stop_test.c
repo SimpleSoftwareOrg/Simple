@@ -6,12 +6,9 @@
 
 enum { WAITED = 7, SENT = 5, BAD_ACT = ACT_HIGH + 1 };
 
-static drv_push_rc said_inside;
-
 static bool open_waiting(bool waits) {
     loop_fx_reset();
     fx_settings.calm_waits = waits;
-    said_inside = DRV_PUSHED;
     return fx_open();
 }
 
@@ -19,10 +16,6 @@ static drv_push_rc push_bad(uint8_t driver) {
     fixture_ask ask;
     evhost_input input = fx_input(TOCK, BAD_ACT, 1, &ask);
     return drv_inlet_push(&fake_drivers[driver].inlet, &input);
-}
-
-static void push_bad_inside(void) {
-    said_inside = push_bad(0);
 }
 
 static void expect_stopped(ctest_t *test) {
@@ -106,11 +99,12 @@ static void t_a_stop_where_nothing_waits_drops_the_queue_like_a_close(ctest_t *t
 static void t_a_stop_inside_a_delivery_leaves_the_host_open(ctest_t *test) {
     CHECK(test, open_waiting(true));
     fake_script(&fake_drivers[0], TOCK, ACT_LEFT, SENT);
-    fake_take_hook = push_bad_inside;
+    fake_take_bad_act = BAD_ACT;
+    fake_take_push_bad = true;
     CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_OK);
-    CHECK_EQ_I64(test, said_inside, DRV_STOPPED);
+    CHECK_EQ_I64(test, fake_take_bad_rc, DRV_STOPPED);
     CHECK(test, evhost_is_open(&loop_fx_host));
-    fake_take_hook = NULL;
+    fake_take_push_bad = false;
     fake_script(&fake_drivers[1], CALM, ACT_QUIET, WAITED);
     fake_script(&fake_drivers[1], TOCK, ACT_QUIET, SENT);
     CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_OK);

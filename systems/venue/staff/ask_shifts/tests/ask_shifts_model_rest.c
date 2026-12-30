@@ -119,10 +119,22 @@ static uint8_t lines_of(model_run *run, staff_request_line *lines) {
     return pick->line_count;
 }
 
+static void write_put_defaults(model_run *run, const model_selection *selection, const staff_request_line *lines,
+                               uint8_t count) {
+    staff_put_defaults put;
+    memset(&put, 0, sizeof put);
+    put.call = *run->prefix;
+    memcpy(put.series, selection->series, STAFF_ID_BYTES);
+    put.line_count = count;
+    run->want->kind = STAFF_SHIFTS_PUT_DEFAULTS;
+    run->want->bytes = testfit_u32(sizeof put + count * sizeof lines[0]);
+    memcpy(run->want->payload, &put, sizeof put);
+    memcpy(run->want->payload + sizeof put, lines, count * sizeof lines[0]);
+}
+
 static void set_defaults(model_run *run) {
     model_selection selection;
     staff_request_line lines[MODEL_LINES_MAX];
-    staff_put_defaults put;
     uint8_t count = 0;
     memset(&selection, 0, sizeof selection);
     memset(lines, 0, sizeof lines);
@@ -133,14 +145,7 @@ static void set_defaults(model_run *run) {
         model_refuse(run);
         return;
     }
-    memset(&put, 0, sizeof put);
-    put.call = *run->prefix;
-    memcpy(put.series, selection.series, STAFF_ID_BYTES);
-    put.line_count = count;
-    run->want->kind = STAFF_SHIFTS_PUT_DEFAULTS;
-    run->want->bytes = testfit_u32(sizeof put + count * sizeof lines[0]);
-    memcpy(run->want->payload, &put, sizeof put);
-    memcpy(run->want->payload + sizeof put, lines, count * sizeof lines[0]);
+    write_put_defaults(run, &selection, lines, count);
 }
 
 void model_defaults_tool(model_run *run) {
@@ -200,25 +205,29 @@ static void position_record(const model_run *run, const model_position_args *arg
     if (args->pay_given) put->pay_cents = args->pay;
 }
 
+static void finish_set_position(model_run *run, const model_position_args *args) {
+    staff_put_position put;
+    memset(&put, 0, sizeof put);
+    put.call = *run->prefix;
+    put.position = args->number;
+    if (put.position == 0u) put.position = shifts_position_by_name(run->reader.roster, core_str_from_cstr(args->name));
+    if (put.position != 0u && !args->pay_given && !args->number_given) {
+        unchanged(run, put.position);
+        return;
+    }
+    position_record(run, args, &put);
+    run->want->kind = STAFF_SHIFTS_PUT_POSITION;
+    run->want->bytes = sizeof put;
+    memcpy(run->want->payload, &put, sizeof put);
+}
+
 void model_set_position(model_run *run) {
     model_position_args args;
-    staff_put_position put;
     memset(&args, 0, sizeof args);
     position_args(run, &args);
     if (run->failed) {
         model_refuse(run);
         return;
     }
-    memset(&put, 0, sizeof put);
-    put.call = *run->prefix;
-    put.position = args.number;
-    if (put.position == 0u) put.position = shifts_position_by_name(run->reader.roster, core_str_from_cstr(args.name));
-    if (put.position != 0u && !args.pay_given && !args.number_given) {
-        unchanged(run, put.position);
-        return;
-    }
-    position_record(run, &args, &put);
-    run->want->kind = STAFF_SHIFTS_PUT_POSITION;
-    run->want->bytes = sizeof put;
-    memcpy(run->want->payload, &put, sizeof put);
+    finish_set_position(run, &args);
 }

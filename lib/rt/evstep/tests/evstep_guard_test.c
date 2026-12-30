@@ -102,7 +102,7 @@ static void t_state_of_another_system_write_without_the_flag_completes(ctest_t *
 static void fill_runs(ctest_t *test, lab_kit *kit, uint16_t len, uint32_t used) {
     probe_go order = expect_order(GO_FILL, len);
     kit_go(kit, &order, NULL);
-    CHECK_EQ_I64(test, kit_run(kit), EVSTEP_DONE);
+    CHECK_EQ_I64(test, evstep_kit_run(kit), EVSTEP_DONE);
     CHECK_EQ_U64(test, kit->result.records, 2);
     CHECK_EQ_U64(test, kit->area.used, used);
     CHECK(test, kit_walk_area(kit, &walk) && walk.count == 2);
@@ -150,7 +150,7 @@ static void t_non_zero_byte_past_used_on_entry_is_arg_with_the_flag(ctest_t *tes
     for (uint32_t index = 0; index < 3; index++) {
         lab_kit *kit = dirty_area(places[index][0], places[index][1]);
         evstep_result untouched = kit->result;
-        CHECK_EQ_I64(test, kit_run(kit), EVSTEP_ARG);
+        CHECK_EQ_I64(test, evstep_kit_run(kit), EVSTEP_ARG);
         CHECK_EQ_U64(test, kit->area.used, places[index][0]);
         CHECK_EQ_MEM(test, &kit->result, sizeof kit->result, &untouched, sizeof untouched);
         CHECK(test, kit_zero_from(kit, places[index][1] + 1u) && kit->area.bytes[places[index][1]] == STRAY_BYTE);
@@ -161,14 +161,14 @@ static void t_non_zero_byte_past_used_on_entry_is_arg_with_the_flag(ctest_t *tes
 static void t_non_zero_byte_past_used_on_entry_is_accepted_without_the_flag(ctest_t *test) {
     lab_kit *kit = dirty_area(0, KIT_AREA_BYTES - 1u);
     kit->engine.check_states = false;
-    CHECK_EQ_I64(test, kit_run(kit), EVSTEP_DONE);
+    CHECK_EQ_I64(test, evstep_kit_run(kit), EVSTEP_DONE);
     CHECK_EQ_U64(test, kit->result.records, 2);
     CHECK_EQ_U64(test, kit->area.bytes[KIT_AREA_BYTES - 1u], STRAY_BYTE);
 }
 
 static void t_non_zero_byte_before_used_is_accepted_with_the_flag(ctest_t *test) {
     lab_kit *kit = dirty_area(64, 63);
-    CHECK_EQ_I64(test, kit_run(kit), EVSTEP_DONE);
+    CHECK_EQ_I64(test, evstep_kit_run(kit), EVSTEP_DONE);
     CHECK_EQ_U64(test, kit->result.start, 64);
     CHECK_EQ_U64(test, kit->result.records, 2);
 }

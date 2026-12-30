@@ -260,8 +260,10 @@ static bool loopwork_end_runs(loopwork *work) {
     return true;
 }
 
+static const size_t LOOPWORK_TROUBLE_RESERVE_FACTOR = 2u;
+
 static void loopwork_add_trouble(loopwork *work, core_buf_t *troubles, int64_t issue) {
-    if (core_buf_len(troubles) + 2u * LOOPWORK_WHY_BYTES > sizeof work->troubles) return;
+    if (core_buf_len(troubles) + LOOPWORK_TROUBLE_RESERVE_FACTOR * LOOPWORK_WHY_BYTES > sizeof work->troubles) return;
     looptext_put(troubles, "; #");
     core_buf_put_u64(troubles, (uint64_t)issue);
     looptext_put(troubles, ": ");
@@ -271,7 +273,7 @@ static void loopwork_add_trouble(loopwork *work, core_buf_t *troubles, int64_t i
 static void loopwork_say_looks(loopwork *work, int64_t issue) {
     loopwork_begin_words(work, "looks at #");
     core_buf_put_u64(&work->words, (uint64_t)issue);
-    (void)loopwork_alive(work, "on", core_buf_str(&work->words));
+    loopwork_alive(work, "on", core_buf_str(&work->words));
 }
 
 static void loopwork_add_clean(loopwork *work, core_buf_t *troubles, const char *words) {
@@ -309,11 +311,11 @@ static void loopwork_watch(loopwork *work, uint32_t index, bool goes_on) {
 }
 
 static bool loopwork_go_on(loopwork *work, loopbook_ticket *ticket) {
-    loopwork_step step;
+    loopbook_state state;
     if (loopwork_steps[ticket->state] == NULL) return true;
     if (!loopwork_leave_pull(work, ticket)) return false;
-    step = loopwork_steps[ticket->state];
-    return step == NULL || step(work, ticket);
+    state = ticket->state;
+    return loopwork_steps[state] == NULL || loopwork_steps[state](work, ticket);
 }
 
 static bool loopwork_visit(loopwork *work, loopbook_ticket *ticket) {
@@ -409,13 +411,13 @@ static void loopwork_finish(loopwork *work, core_str_t troubles) {
     if (looptext_begins(all, "; ")) all = looptext_rest(all, strlen("; "));
     CORE_BUF_START(&state, name);
     loopwork_name_state(work, &state);
-    (void)loopwork_alive(work, core_buf_cstr(&state), looptext_cut(all, LOOPWORK_ALL_SAID));
+    loopwork_alive(work, core_buf_cstr(&state), looptext_cut(all, LOOPWORK_ALL_SAID));
 }
 
 void loopwork_round(loopwork *work) {
     core_buf_t troubles;
     if (!loopwork_orders(work) || !loopwork_look(work) || !loopwork_adopt(work) || !loopwork_end_runs(work)) {
-        (void)loopwork_alive(work, "waits", core_str_from_cstr(work->trouble));
+        loopwork_alive(work, "waits", core_str_from_cstr(work->trouble));
         return;
     }
     CORE_BUF_START(&troubles, work->troubles);

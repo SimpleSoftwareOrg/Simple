@@ -71,7 +71,7 @@ static bool read_piece(reqtime *times, int64_t day) {
     CORE_BUF_START(&name, room);
     if (!reqtime_day_name(day, &name)) return false;
     if (posix_fs_ops.read_at(times->store.files, core_buf_str(&name), follow->taken[place], follow->bytes, sizeof follow->bytes, &len) != PORTS_KFS_OK) {
-        follow->failed = follow->failed || !day_is_missing(times, core_buf_str(&name));
+        if (!day_is_missing(times, core_buf_str(&name))) follow->failing |= timesums_day_bit(day);
         return false;
     }
     follow->found_taps = 0;
@@ -86,14 +86,15 @@ static bool begin(reqtime *times) {
     if (today < TIMESUMS_DAYS) return false;
     follow->last = today;
     follow->day = today - (follow->known ? 1 : TIMESUMS_DAYS - 1);
-    follow->failed = false;
+    follow->failing = 0;
     return true;
 }
 
 static void end_pass(reqtime_follow *follow) {
     follow->day = 0;
-    follow->known = !follow->failed;
-    follow->behind = follow->behind || follow->failed;
+    follow->unread = follow->failing;
+    follow->known = follow->failing == 0;
+    follow->behind = follow->behind || !follow->known;
 }
 
 void reqtime_catch_up(reqtime *times) {
@@ -109,3 +110,13 @@ void reqtime_catch_up(reqtime *times) {
 }
 
 bool reqtime_sums_known(const reqtime *times) { return times->follow.known; }
+
+uint8_t reqtime_days_unread(const reqtime *times) { return times->follow.unread; }
+
+bool reqtime_unread_name(const reqtime *times, core_buf_t *name) {
+    const reqtime_follow *follow = &times->follow;
+    for (int64_t day = follow->last - TIMESUMS_DAYS + 1; day <= follow->last; day++) {
+        if ((follow->unread & timesums_day_bit(day)) != 0) return reqtime_day_name(day, name);
+    }
+    return false;
+}

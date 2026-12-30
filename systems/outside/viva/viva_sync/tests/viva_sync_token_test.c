@@ -47,7 +47,7 @@ static void t_token_never_in_an_event(ctest_t *test) {
     outcall_want want;
     outcall_done done;
     viva_ended ended;
-    CHECK(test, account_running(0) && bench_tick(0));
+    CHECK(test, account_running(0) && viva_sync_bench_tick(0));
     started = bench_chosen();
     CHECK_EQ_U64(test, started.operation, VIVA_OP_TOKEN);
     CHECK(test, viva_sync_bench_output(VIVA_OUTCALL_WANT, &want, sizeof want));
@@ -87,9 +87,9 @@ static uint32_t calls_until_renewal(uint16_t *renewed_by) {
     while (seconds < 2 * SHORT_LIFE && *renewed_by != VIVA_OP_TOKEN) {
         viva_sync_bench_at(bench_now() + 1);
         seconds++;
-        if (!bench_tick(0)) return UINT32_MAX;
+        if (!viva_sync_bench_tick(0)) return UINT32_MAX;
         *renewed_by = bench_chosen().operation;
-        if (*renewed_by == VIVA_OP_ACCOUNT_TXNS && bench_answer(OUTCALL_OUTCOME_OK, &done) != EVTEST_OK) return 0;
+        if (*renewed_by == VIVA_OP_ACCOUNT_TXNS && viva_sync_bench_answer(OUTCALL_OUTCOME_OK, &done) != EVTEST_OK) return 0;
         if (*renewed_by == VIVA_OP_ACCOUNT_TXNS && !bench_edit(back_to_page_two)) return 0;
     }
     return seconds;
@@ -99,9 +99,9 @@ static void t_a_short_token_is_renewed_before_it_expires(ctest_t *test) {
     viva_done_token token = bench_token(SHORT_LIFE);
     uint16_t renewed_by;
     uint32_t seconds;
-    CHECK(test, account_running(0) && bench_tick(0));
+    CHECK(test, account_running(0) && viva_sync_bench_tick(0));
     CHECK_EQ_U64(test, bench_chosen().operation, VIVA_OP_TOKEN);
-    CHECK_EQ_I64(test, bench_answer(OUTCALL_OUTCOME_OK, &token), EVTEST_OK);
+    CHECK_EQ_I64(test, viva_sync_bench_answer(OUTCALL_OUTCOME_OK, &token), EVTEST_OK);
     CHECK_EQ_U64(test, state()->left_s[VIVA_SYNC_COUNT_TOKEN], SHORT_LIFE);
     CHECK_EQ_U64(test, state()->account_page, 2);
     seconds = calls_until_renewal(&renewed_by);
@@ -134,7 +134,7 @@ static uint32_t token_after(uint16_t operation, uint8_t outcome, uint16_t http_s
     viva_ended ended;
     if (!account_running(BENCH_LIFE_S)) return UINT32_MAX;
     image = *state();
-    if (!bench_call(operation)) return UINT32_MAX;
+    if (!viva_sync_bench_call(operation)) return UINT32_MAX;
     ended = bench_ending(VIVA_NOTE_NONE, outcome, NULL);
     ended.http_status = http_status;
     if (!bench_ended(&ended)) return UINT32_MAX;
@@ -158,7 +158,7 @@ static void t_a_limited_token_call_is_limited_and_drops_the_token(ctest_t *test)
 static void t_a_token_answer_out_of_range_is_a_failure(ctest_t *test) {
     viva_done_token token = bench_token(VIVA_TOKEN_LIFE_MAX_S + 1u);
     viva_ended ended;
-    CHECK(test, account_running(0) && bench_call(VIVA_OP_TOKEN));
+    CHECK(test, account_running(0) && viva_sync_bench_call(VIVA_OP_TOKEN));
     ended = bench_ending(VIVA_NOTE_NONE, OUTCALL_OUTCOME_OK, &token);
     CHECK(test, bench_ended(&ended));
     CHECK_EQ_U64(test, state()->left_s[VIVA_SYNC_COUNT_TOKEN], 0);

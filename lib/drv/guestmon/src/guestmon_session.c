@@ -250,8 +250,7 @@ static void guestmon_step_ready(guestmon *driver, uint64_t now_ms) {
     }
 }
 
-void guestmon_turn(void *self, const drv_turn *turn) {
-    guestmon *driver = self;
+void guestmon_turn_step(guestmon *driver, const drv_turn *turn) {
     if (driver == NULL || turn == NULL || !driver->ready) {
         return;
     }
@@ -265,6 +264,10 @@ void guestmon_turn(void *self, const drv_turn *turn) {
         guestmon_step_handshake(driver, now_ms);
     }
     guestmon_answers_flush(driver);
+}
+
+void guestmon_turn(void *self, const drv_turn *turn) {
+    guestmon_turn_step(self, turn);
 }
 
 static uint32_t guestmon_state_wait_ms(const guestmon *driver, uint64_t now_ms) {

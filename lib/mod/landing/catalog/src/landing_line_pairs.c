@@ -114,12 +114,14 @@ static bool task_change_fits(const landing_task_wanted *event) {
     return event->why != LANDING_TASK_OWED || event->change != 0;
 }
 
+enum { LANDING_REASONS_FACTOR = 2 };
+
 static bool task_wanted_fits(ev_bytes payload) {
     landing_task_wanted event;
     memcpy(&event, payload.bytes, sizeof event);
     if (payload.len != sizeof event + event.name_bytes + event.folder_bytes || !landing_stored(event.proof, event.proof_bytes)) return false;
     if ((event.why == LANDING_TASK_RED_LANDING) != (event.reasons != 0)) return false;
-    return event.reasons < 2 * LANDING_WHY_NOT_PROTECTED && task_check_fits(&event) && task_change_fits(&event);
+    return event.reasons < LANDING_REASONS_FACTOR * LANDING_WHY_NOT_PROTECTED && task_check_fits(&event) && task_change_fits(&event);
 }
 
 const landing_pairs landing_line_pairs[] = {

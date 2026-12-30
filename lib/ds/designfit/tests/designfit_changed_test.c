@@ -11,8 +11,8 @@ static void start(void) {
 }
 
 static void compares(ctest_t *test, uint32_t count) {
-    designfit_tree left = kit_view(&old);
-    designfit_tree right = kit_view(&new);
+    designfit_tree left = designfit_kit_view(&old);
+    designfit_tree right = designfit_kit_view(&new);
     CHECK(test, designfit_changed(&left, &right, &changes));
     CHECK_EQ_U64(test, changes.count, count);
 }
@@ -85,8 +85,8 @@ static void t_128_names_have_room(ctest_t *test) {
 
 static void t_a_tree_that_names_nothing_is_not_compared(ctest_t *test) {
     start();
-    designfit_tree left = kit_view(&old);
-    designfit_tree right = kit_view(&new);
+    designfit_tree left = designfit_kit_view(&old);
+    designfit_tree right = designfit_kit_view(&new);
     right.part_count = 1;
     CHECK(test, !designfit_changed(&left, &right, &changes) && changes.count == 0);
     CHECK(test, !designfit_changed(&right, &left, &changes));

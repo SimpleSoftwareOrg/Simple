@@ -88,7 +88,7 @@ __attribute__((warn_unused_result)) evtest_rc d1_parse_bench_fold(uint16_t kind,
 __attribute__((warn_unused_result)) evtest_rc d1_parse_bench_deliver(uint16_t kind, const void *payload, uint32_t length);
 __attribute__((warn_unused_result)) evtest_rc d1_parse_bench_refusal(uint64_t origin_seq, uint16_t origin_system);
 void d1_parse_bench_forget(void);
-__attribute__((warn_unused_result)) uint32_t bench_count(uint16_t kind);
+__attribute__((warn_unused_result)) uint32_t d1_parse_bench_count(uint16_t kind);
 __attribute__((warn_unused_result)) uint32_t bench_total(void);
 __attribute__((warn_unused_result)) uint32_t d1_parse_bench_step_outputs(void);
 __attribute__((warn_unused_result)) const unsigned char *d1_parse_bench_record(uint16_t kind, uint32_t nth, uint32_t *length, uint64_t *seq);

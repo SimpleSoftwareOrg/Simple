@@ -110,13 +110,15 @@ uint32_t club_calls_effective_budget_ms(const club_calls_config *config) {
     return config->budget_ms > WORK_CLUB_BUDGET_MAX_MS ? WORK_CLUB_BUDGET_MAX_MS : config->budget_ms;
 }
 
+static const uint32_t CLUB_CALLS_BACKOFF_FACTOR = 2u;
+
 uint32_t club_calls_backoff_delay(const club_calls_config *config, uint32_t attempts) {
     uint32_t delay = club_calls_effective_base_s(config);
     uint32_t limit = club_calls_effective_max_s(config);
     uint32_t shift = attempts > BACKOFF_STEPS_MAX ? BACKOFF_STEPS_MAX : attempts;
     for (uint32_t step = 0u; step < shift; step++) {
-        if (delay >= limit / 2u) return limit;
-        delay *= 2u;
+        if (delay >= limit / CLUB_CALLS_BACKOFF_FACTOR) return limit;
+        delay *= CLUB_CALLS_BACKOFF_FACTOR;
     }
     return delay > limit ? limit : delay;
 }

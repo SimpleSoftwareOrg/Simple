@@ -207,7 +207,8 @@ static void t_a_settle_writes_its_last_note_and_keeps_no_room(ctest_t *test) {
     outindex_digest d_digest;
     outindex_result found;
     outstore_report report;
-    next_hook clear_next = {clear_index_fault};
+    static next_hook clear_next;
+    clear_next = (next_hook){clear_index_fault};
     const outstore_round round = {.now_s = start_s, .ended = NULL, .ended_count = 0u};
     outstore_kit_reset();
     CHECK(test, outstore_kit_seed_abc() && outstore_kit_init_store(0, 50u, 100u));
@@ -246,7 +247,8 @@ static void t_the_last_turn_that_found_no_room_keeps_what_moved(ctest_t *test) {
 static void check_note_busy_vs_no_room(ctest_t *test) {
     outindex_digest d_digest;
     outstore_report report;
-    next_hook busy_next = {hold_other_lock};
+    static next_hook busy_next;
+    busy_next = (next_hook){hold_other_lock};
     const outstore_round round = {.now_s = start_s, .ended = NULL, .ended_count = 0u};
     outstore_kit_reset();
     CHECK(test, outstore_kit_seed_abc() && outstore_kit_init_store(0, 50u, 100u));
@@ -261,7 +263,8 @@ static void check_note_busy_vs_no_room(ctest_t *test) {
 static void check_note_failed_vs_no_room(ctest_t *test) {
     outindex_digest d_digest;
     outstore_report report;
-    next_hook fail_next = {fail_index_fsync};
+    static next_hook fail_next;
+    fail_next = (next_hook){fail_index_fsync};
     const outstore_round round = {.now_s = start_s, .ended = NULL, .ended_count = 0u};
     outstore_kit_reset();
     CHECK(test, outstore_kit_seed_abc() && outstore_kit_init_store(0, 50u, 100u));
@@ -319,7 +322,8 @@ static void t_a_busy_turn_stops_without_the_last_note(ctest_t *test) {
     outindex_digest d_digest;
     outindex_result found;
     outstore_report report;
-    busy_stop stop = {false, false};
+    static busy_stop stop;
+    stop = (busy_stop){false, false};
     const outstore_round round = {.now_s = start_s, .ended = NULL, .ended_count = 0u};
     outstore_kit_reset();
     CHECK(test, outstore_kit_seed_abc() && outstore_kit_init_store(0, 50u, 100u));

@@ -15,7 +15,7 @@ typedef struct look_kit_one {
 
 static look_kit_one look_kit_seats[LOOK_KIT_SEATS];
 
-bool look_kit_begin(uint32_t seat, const char *address, uint32_t person) {
+bool clubd_look_kit_begin(uint32_t seat, const char *address, uint32_t person) {
     static const char *const emails[] = {"", "caller01@example.org", "caller02@example.org"};
     const pageserve_asks *asks = &clubd_blocks_page.asks;
     look_kit_one *one = &look_kit_seats[seat];
@@ -49,6 +49,6 @@ uint32_t look_kit_steps(uint32_t seat) {
     return look_kit_seats[seat].steps;
 }
 
-const char *look_kit_lines(uint32_t seat) {
+const char *clubd_look_kit_lines(uint32_t seat) {
     return look_kit_seats[seat].bytes;
 }

@@ -121,7 +121,7 @@ const monthend_months *monthend_read_months(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(monthend_months));
 }
 
-bool monthend_emit_books_monthend_marked(ev_out *out, const books_monthend_marked *event) {
+bool monthend_emit_marked(ev_out *out, const books_monthend_marked *event) {
     unsigned char *payload = ev_reserve(out, BOOKS_MONTHEND_MARKED, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
@@ -129,7 +129,7 @@ bool monthend_emit_books_monthend_marked(ev_out *out, const books_monthend_marke
     return true;
 }
 
-bool monthend_emit_books_monthend_reopened(ev_out *out, const books_monthend_reopened *event) {
+bool monthend_emit_reopened(ev_out *out, const books_monthend_reopened *event) {
     unsigned char *payload = ev_reserve(out, BOOKS_MONTHEND_REOPENED, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
@@ -137,7 +137,7 @@ bool monthend_emit_books_monthend_reopened(ev_out *out, const books_monthend_reo
     return true;
 }
 
-bool monthend_emit_books_monthend_class_set(ev_out *out, const books_monthend_class_set *event) {
+bool monthend_emit_class_set(ev_out *out, const books_monthend_class_set *event) {
     unsigned char *payload = ev_reserve(out, BOOKS_MONTHEND_CLASS_SET, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
@@ -145,7 +145,7 @@ bool monthend_emit_books_monthend_class_set(ev_out *out, const books_monthend_cl
     return true;
 }
 
-bool monthend_emit_books_monthend_rejected(ev_out *out, const books_monthend_rejected *event) {
+bool monthend_emit_rejected(ev_out *out, const books_monthend_rejected *event) {
     unsigned char *payload = ev_reserve(out, BOOKS_MONTHEND_REJECTED, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);

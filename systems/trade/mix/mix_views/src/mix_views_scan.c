@@ -2,7 +2,7 @@
 
 #include "systems/trade/mix/mix_views/src/mix_views_part.h"
 
-enum { PERCENT = 100 };
+enum { PERCENT = 100, HALF_ROUND_FACTOR = 2 };
 
 bool mix_views_counted(const mix_sales_row *row, int32_t first, int32_t last) {
     if (row->receipt == 0u || row->night < first || row->night > last) return false;
@@ -54,7 +54,7 @@ static uint32_t rate_of(const mix_sales_amounts *amounts) {
     int64_t whole = size_of(amounts->lines_cents - amounts->tip_cents);
     int64_t off = size_of(amounts->discount_cents) * PERCENT;
     uint32_t rate = 0;
-    while (rate < MIX_VIEWS_RATES - 1u && (off - whole * rate) * 2 >= whole) rate++;
+    while (rate < MIX_VIEWS_RATES - 1u && (off - whole * rate) * HALF_ROUND_FACTOR >= whole) rate++;
     return rate;
 }
 
@@ -83,6 +83,7 @@ static void take_row(const mix_views_run *run, const mix_sales_row *row) {
         totals->lines_gone++;
         return;
     }
+    if ((row->flags & MIX_ROW_MORE) != 0u) totals->lines_more++;
     take_amounts(totals, row, &amounts);
     for (uint32_t index = 0; index < row->line_count; index++) {
         take_line(run, row, mix_sales_line_at(run->book, row->line_first + index));

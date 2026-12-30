@@ -8,7 +8,7 @@
 enum { RUN = 1000, TASK = 1 };
 
 static bool ready(void) {
-    return run_bench_open() && run_bench_want(RUN, TASK) == EVTEST_OK;
+    return run_keep_bench_open() && run_keep_bench_want(RUN, TASK) == EVTEST_OK;
 }
 
 static evtest_rc end(uint16_t kind) {

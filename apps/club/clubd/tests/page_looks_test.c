@@ -41,14 +41,14 @@ static bool looks_put(const looks_change *change) {
 
 static bool looks_alone(const looks_change *change, uint32_t *reads, uint32_t *steps) {
     uint32_t before = clubd_blocks_reads();
-    if (!look_kit_begin(1, change->address, 1) || !look_kit_finish(1)) return false;
+    if (!clubd_look_kit_begin(1, change->address, 1) || !look_kit_finish(1)) return false;
     *reads = clubd_blocks_reads() - before;
     *steps = look_kit_steps(1);
     return true;
 }
 
 static bool looks_changed_at(const looks_change *change, uint32_t steps) {
-    if (!look_kit_begin(0, change->address, 1)) return false;
+    if (!clubd_look_kit_begin(0, change->address, 1)) return false;
     for (uint32_t count = 0; count < steps; count++) {
         if (!look_kit_step(0)) return false;
     }
@@ -73,7 +73,7 @@ static void looks_check(ctest_t *test, const looks_change *change) {
         uint32_t used = clubd_blocks_reads() - before;
         CHECK_EQ_U64(test, used > reads, change->anew);
         CHECK(test, looks_alone(change, &alone, &ignored));
-        CHECK_EQ_STR(test, look_kit_lines(0), look_kit_lines(1));
+        CHECK_EQ_STR(test, clubd_look_kit_lines(0), clubd_look_kit_lines(1));
     }
 }
 
@@ -91,8 +91,8 @@ static void t_a_change_begins_the_page_that_reads_it_anew(ctest_t *test) {
 
 static bool looks_keep(const char *const *addresses, const uint32_t *people) {
     for (uint32_t seat = 0; seat < LOOK_KIT_SEATS; seat++) {
-        if (!look_kit_begin(seat, addresses[seat], people[seat]) || !look_kit_finish(seat)) return false;
-        memcpy(looks_kept[seat], look_kit_lines(seat), sizeof looks_kept[seat]);
+        if (!clubd_look_kit_begin(seat, addresses[seat], people[seat]) || !look_kit_finish(seat)) return false;
+        memcpy(looks_kept[seat], clubd_look_kit_lines(seat), sizeof looks_kept[seat]);
     }
     return true;
 }
@@ -107,11 +107,11 @@ static void t_looks_step_by_step_keep_their_own_plan(ctest_t *test) {
     static const uint32_t people[LOOK_KIT_SEATS] = {1, 2, 1, 2};
     const looks_change change = {"/bar", "pos", looks_price, true};
     CHECK(test, looks_club() && looks_put(&change) && looks_keep(addresses, people));
-    for (uint32_t seat = 0; seat < LOOK_KIT_SEATS; seat++) CHECK(test, look_kit_begin(seat, addresses[seat], people[seat]));
+    for (uint32_t seat = 0; seat < LOOK_KIT_SEATS; seat++) CHECK(test, clubd_look_kit_begin(seat, addresses[seat], people[seat]));
     for (uint32_t turn = 0; turn < LOOK_KIT_SEATS * LOOK_KIT_STEPS; turn++) (void)look_kit_step(turn % LOOK_KIT_SEATS);
     for (uint32_t seat = 0; seat < LOOK_KIT_SEATS; seat++) {
         CHECK(test, look_kit_finish(seat));
-        CHECK_EQ_STR(test, look_kit_lines(seat), looks_kept[seat]);
+        CHECK_EQ_STR(test, clubd_look_kit_lines(seat), looks_kept[seat]);
     }
     CHECK(test, looks_differ());
 }

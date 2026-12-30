@@ -65,7 +65,7 @@ static void t_a_missing_field_or_reader_fails_with_no_text(ctest_t *test) {
         CHECK_EQ_STR(test, kit_day(day_readers[index], valid, NULL, &day), "");
         CHECK_EQ_STR(test, kit_day(month_readers[index], valid, &nameless, &day), "");
         CHECK_EQ_STR(test, kit_minutes(minute_readers[index], valid, NULL, &minutes), "");
-        CHECK_EQ_U64(test, kit_last(), ARGS_FAILED);
+        CHECK_EQ_U64(test, argday_kit_last(), ARGS_FAILED);
         CHECK_EQ_U64(test, day_readers[index](NULL, &date_field, &day), ARGS_FAILED);
         CHECK_EQ_U64(test, month_readers[index](NULL, &month_field, &day), ARGS_FAILED);
         CHECK_EQ_U64(test, minute_readers[index](NULL, &time_field, &minutes), ARGS_FAILED);

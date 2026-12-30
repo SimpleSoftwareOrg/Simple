@@ -65,7 +65,7 @@ static void t_a_series_name_is_written_the_same_way(ctest_t *test) {
     calendar_answered answered = vb_list_series();
     char name[VENUE_CALENDAR_TEXT + 1];
     char line[128];
-    CHECK(test, vb_open());
+    CHECK(test, calendar_view_vb_open());
     expected_bytes = 0;
     expect_literal("3 series.\n");
     for (unsigned number = 1; number <= 3; number++) {

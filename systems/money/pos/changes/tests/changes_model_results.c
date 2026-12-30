@@ -48,21 +48,25 @@ static void failure_of(uint32_t change, uint32_t rev, pos_failure *failed) {
     memcpy(failed->reason, reason, sizeof reason - 1u);
 }
 
+static void reject_change_done(const model_scene *scene, const pos_change_done *done, int slot, unsigned problem) {
+    const items_menu *menu = scene->menu;
+    pos_rejected rejected = {.reason = testfit_u8(problem), .change = done->change, .pos_id = done->pos_id};
+    int known = done->change == 0 ? MODEL_NONE : model_change_slot(menu, done->change);
+    pos_failure failed;
+    rejected.key = known == MODEL_NONE ? 0 : menu->changes[known].key;
+    model_rejection(scene, &rejected);
+    if (done->reserved == 0 || slot == MODEL_NONE) return;
+    failure_of(menu->changes[slot].change, menu->changes[slot].rev, &failed);
+    changes_model_push(scene->out, POS_CHANGE_FAILED, &failed, sizeof failed);
+}
+
 void model_change_done(const model_scene *scene, const pos_change_done *done) {
     const items_menu *menu = scene->menu;
     int slot = waiting_change(menu, done->change);
     unsigned problem = done_problem(menu, done, slot);
-    pos_rejected rejected = {.reason = testfit_u8(problem), .change = done->change, .pos_id = done->pos_id};
     pos_change_applied applied = {.change = done->change, .rev = done->rev};
-    pos_failure failed;
     if (problem != 0) {
-        int known = done->change == 0 ? MODEL_NONE : model_change_slot(menu, done->change);
-        rejected.key = known == MODEL_NONE ? 0 : menu->changes[known].key;
-        model_rejection(scene, &rejected);
-        if (done->reserved != 0 && slot != MODEL_NONE) {
-            failure_of(menu->changes[slot].change, menu->changes[slot].rev, &failed);
-            changes_model_push(scene->out, POS_CHANGE_FAILED, &failed, sizeof failed);
-        }
+        reject_change_done(scene, done, slot, problem);
         return;
     }
     applied.key = menu->changes[slot].key;
@@ -120,21 +124,26 @@ static void category_applied_of(const items_menu *menu, const pos_category_done 
     changes_model_push(out, POS_CATEGORY_APPLIED, &applied, sizeof applied);
 }
 
+static void reject_category_done(const model_scene *scene, const pos_category_done *done, int slot, unsigned problem) {
+    const items_menu *menu = scene->menu;
+    pos_rejected rejected = {.reason = testfit_u8(problem), .change = done->change, .pos_id = done->group};
+    int known = model_category_of_change(menu, done->change);
+    pos_failure failed;
+    rejected.other = known == MODEL_NONE ? 0 : menu->groups[known].group;
+    model_rejection(scene, &rejected);
+    if (done->reserved == 0 || slot == MODEL_NONE) return;
+    failure_of(menu->categories.entries[slot].change, menu->categories.entries[slot].rev, &failed);
+    changes_model_push(scene->out, POS_CATEGORY_FAILED, &failed, sizeof failed);
+}
+
 void model_category_done(const model_scene *scene, const pos_category_done *done) {
     const items_menu *menu = scene->menu;
     int slot = waiting_category(menu, done->change);
     bool taken = false;
     unsigned problem = category_done_problem(menu, done, slot, &taken);
-    pos_rejected rejected = {.reason = testfit_u8(problem), .change = done->change, .pos_id = done->group};
     pos_failure failed;
-    int known = model_category_of_change(menu, done->change);
     if (problem != 0) {
-        rejected.other = known == MODEL_NONE ? 0 : menu->groups[known].group;
-        model_rejection(scene, &rejected);
-        if (done->reserved != 0 && slot != MODEL_NONE) {
-            failure_of(menu->categories.entries[slot].change, menu->categories.entries[slot].rev, &failed);
-            changes_model_push(scene->out, POS_CATEGORY_FAILED, &failed, sizeof failed);
-        }
+        reject_category_done(scene, done, slot, problem);
         return;
     }
     if (!taken) {

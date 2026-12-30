@@ -32,9 +32,9 @@ static void t_ok_with_remote_id_ends_live_and_records_last_success(ctest_t *test
     CHECK_EQ_U64(test, ended.result, 1);
     CHECK_EQ_U64(test, ended.http_status, 200);
     CHECK_EQ_STR(test, tail, "post99");
-    CHECK(test, chan_sync_last_success(bench_book(), 3, &ok_time));
+    CHECK(test, chan_sync_last_success(chan_sync_bench_book(), 3, &ok_time));
     CHECK_EQ_I64(test, ok_time, BENCH_BASE_TIME_S + 1);
-    CHECK(test, chan_sync_in_flight(bench_book(), 3) == NULL);
+    CHECK(test, chan_sync_in_flight(chan_sync_bench_book(), 3) == NULL);
 }
 
 static void t_not_sent_transport_failure_is_retryable_with_backoff(ctest_t *test) {
@@ -87,7 +87,7 @@ static void t_rate_limit_waits_far_side_time_bounded_to_3600(ctest_t *test) {
     CHECK_EQ_U64(test, ended.result, 3);
     CHECK_EQ_U64(test, ended.retryable, 0);
     CHECK_EQ_U64(test, ended.wait_s, 360);
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 1).rate_limited, 1);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), 1).rate_limited, 1);
     CHECK(test, bench_tick(0));
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_OUTCALL_WANT), 0);
     CHECK(test, bench_tick(359));
@@ -105,8 +105,8 @@ static void t_queue_full_stays_due_without_counting_as_failure(ctest_t *test) {
     CHECK_EQ_U64(test, ended.result, 4);
     CHECK_EQ_U64(test, ended.retryable, 1);
     CHECK_EQ_U64(test, ended.wait_s, 5);
-    CHECK(test, !chan_sync_last_failure(bench_book(), 1, &fail));
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 1).total, 1);
+    CHECK(test, !chan_sync_last_failure(chan_sync_bench_book(), 1, &fail));
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), 1).total, 1);
 }
 
 static void t_content_refused_and_too_large_never_repeat(ctest_t *test) {
@@ -120,7 +120,7 @@ static void t_content_refused_and_too_large_never_repeat(ctest_t *test) {
     CHECK(test, bench_find_output(CHANNELS_ENDED, 0, &ended, sizeof ended));
     CHECK_EQ_U64(test, ended.result, 5);
     CHECK_EQ_U64(test, ended.retryable, 0);
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 1).total, 0);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), 1).total, 0);
 }
 
 static bool open_auth_channel(uint8_t channel, uint32_t first_pub, uint32_t second_pub) {
@@ -154,11 +154,11 @@ static void t_unauthorized_halts_only_that_channel_and_alerts(ctest_t *test) {
     CHECK(test, bench_find_output(CHANNELS_ALERT, 0, &alert, sizeof alert));
     CHECK_EQ_U64(test, alert.reason, 1);
     CHECK_EQ_U64(test, alert.stopped, 1);
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 1).halted, 2);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), 1).halted, 2);
     done = bench_make_done(other_want.call, 2, 1, OUTCALL_OUTCOME_OK);
     done = bench_done_with_arg(&done, &arg);
     CHECK(test, bench_answer(&done));
-    CHECK_EQ_U64(test, chan_sync_channel_of(bench_book(), 2)->halted, 0);
+    CHECK_EQ_U64(test, chan_sync_channel_of(chan_sync_bench_book(), 2)->halted, 0);
 }
 
 static void t_five_consecutive_failures_stop_channel_and_alert(ctest_t *test) {
@@ -182,7 +182,7 @@ static void t_five_consecutive_failures_stop_channel_and_alert(ctest_t *test) {
     CHECK_EQ_U64(test, alert.reason, 3);
     CHECK_EQ_U64(test, alert.failure_count, 5);
     CHECK_EQ_U64(test, alert.stopped, 1);
-    CHECK_EQ_U64(test, chan_sync_channel_of(bench_book(), 1)->halted, 1);
+    CHECK_EQ_U64(test, chan_sync_channel_of(chan_sync_bench_book(), 1)->halted, 1);
 }
 
 static void t_not_configured_halts_channel_and_keeps_due_item(ctest_t *test) {
@@ -195,7 +195,7 @@ static void t_not_configured_halts_channel_and_keeps_due_item(ctest_t *test) {
     CHECK(test, bench_find_output(CHANNELS_ALERT, 0, &alert, sizeof alert));
     CHECK_EQ_U64(test, alert.reason, 2);
     CHECK_EQ_U64(test, alert.stopped, 1);
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 1).halted, 1);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), 1).halted, 1);
 }
 
 static void t_bad_answer_and_lost_become_unknown(ctest_t *test) {

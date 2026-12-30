@@ -24,7 +24,7 @@ static costs_book stage_costs;
 static money_venue_venue stage_venue;
 
 static void stage_menu(void) {
-    stage_book = kit_reset();
+    stage_book = mix_sales_kit_reset();
     kit_category(STAGE_DRINKS, "Beer");
     kit_category(STAGE_FOOD, "Spirits");
     kit_category(STAGE_DOOR, "\xd0\x92\xd1\x85\xd0\xbe\xd0\xb4");

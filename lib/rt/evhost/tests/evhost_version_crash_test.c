@@ -22,7 +22,7 @@ static void both_programs(void) {
 }
 
 static uint64_t steps_of_both(uint16_t group_steps) {
-    kit_reset();
+    evhost_kit_reset();
     choose(group_steps);
     both_programs();
     return simfs_steps(&kit_fs);
@@ -43,7 +43,7 @@ static void die_everywhere(ctest_t *test, uint16_t group_steps) {
     uint64_t steps = steps_of_both(group_steps);
     CHECK(test, steps > STEPS_LEAST);
     for (uint64_t step = 1; step <= steps; step++) {
-        kit_reset();
+        evhost_kit_reset();
         choose(group_steps);
         CHECK(test, simfs_fault(&kit_fs, &(simfs_fault_t){SIMFS_FAULT_DIE, step}));
         both_programs();
@@ -55,7 +55,7 @@ static void die_everywhere(ctest_t *test, uint16_t group_steps) {
 
 static void t_the_number_is_explained_before_it_is_used(ctest_t *test) {
     uint32_t count;
-    kit_reset();
+    evhost_kit_reset();
     choose(KIT_GROUP_STEPS);
     both_programs();
     count = kit_walk();

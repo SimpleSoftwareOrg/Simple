@@ -112,8 +112,10 @@ void run_words_count(core_buf_t *into, const char *before, uint64_t count, const
     run_words_put(into, after);
 }
 
+static const uint64_t WORDS_HALF_DIVISOR = 2u;
+
 static uint64_t nearest(uint64_t amount, uint64_t unit) {
-    return amount / unit + (amount % unit >= unit / 2u ? 1u : 0u);
+    return amount / unit + (amount % unit >= unit / WORDS_HALF_DIVISOR ? 1u : 0u);
 }
 
 void run_words_amount(core_buf_t *into, uint64_t amount) {

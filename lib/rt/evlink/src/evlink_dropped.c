@@ -73,7 +73,7 @@ static evlink_rc look_undelivered(const evlink *links, const evlink_route *route
     return look(links, route, evlink_history_gate(links, route->into), found);
 }
 
-static evlink_rc check_removed(evlink_pass *pass, const evlink_route *route) {
+evlink_rc evlink_check_removed(evlink_pass *pass, const evlink_route *route) {
     evlink *links = pass->links;
     uint16_t total = evlink_system_total(links);
     uint64_t found = 0;
@@ -102,7 +102,7 @@ static evlink_rc walk_last_open(evlink *links) {
     read = rawfile_next(links->args.file, &cursor, &open);
     if (read != RAWFILE_OK) return evlink_file_rc(read);
     if (open.type != RAWFILE_OPEN || open.offset != links->opened_at) return EVLINK_CORRUPT;
-    pass = (evlink_pass){links, &open, NULL, NULL, check_removed, {0, 0, 0}, 0, 0, 0, 0, 0, 0, 0};
+    pass = (evlink_pass){.links = links, .record = &open, .kind = EVLINK_PASS_DROPPED};
     return evlink_open_walk(&pass);
 }
 

@@ -34,7 +34,7 @@ extern const char payreq_bench_reason[];
 
 __attribute__((warn_unused_result)) bool payreq_bench_open(void);
 __attribute__((warn_unused_result)) evtest_kit *payreq_bench_kit(void);
-__attribute__((warn_unused_result)) bool bench_book_same(const payreq_raises *kept);
+__attribute__((warn_unused_result)) bool payreq_bench_book_same(const payreq_raises *kept);
 __attribute__((warn_unused_result)) evtest_rc payreq_bench_kit_step(const evtest_event *event);
 __attribute__((warn_unused_result)) evtest_rc payreq_bench_start(int64_t time_us);
 __attribute__((warn_unused_result)) uint16_t payreq_bench_sales_kind(uint16_t bind);

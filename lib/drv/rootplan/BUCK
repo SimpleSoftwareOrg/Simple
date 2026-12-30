@@ -23,3 +23,5 @@ c_library(
 )
 
 c_test(name = "rootplan_walk_test", srcs = ["tests/rootplan_walk_test.c"], deps = [":walk_kit"])
+
+c_test(name = "rootplan_waits_test", srcs = ["tests/rootplan_waits_test.c"], deps = [":walk_kit"])

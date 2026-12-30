@@ -92,11 +92,11 @@ static void optional_row(model_text *out, uint8_t view, const char *label, int64
 }
 
 static int64_t result_of(const model_figures *figures) {
-    int64_t result = model_add(figures->sales, figures->fees);
-    result = model_add(result, figures->salaries);
-    result = model_add(result, figures->contributions);
-    result = model_add(result, figures->other_taxes);
-    for (size_t slot = 0; slot < MODEL_CLASSES; slot++) result = model_add(result, figures->purchases[slot]);
+    int64_t result = view_pnl_model_add(figures->sales, figures->fees);
+    result = view_pnl_model_add(result, figures->salaries);
+    result = view_pnl_model_add(result, figures->contributions);
+    result = view_pnl_model_add(result, figures->other_taxes);
+    for (size_t slot = 0; slot < MODEL_CLASSES; slot++) result = view_pnl_model_add(result, figures->purchases[slot]);
     return result;
 }
 
@@ -104,7 +104,7 @@ static int64_t real_rows(model_text *out, uint8_t view, const model_figures *fig
     static const char *const labels[3] = {"Undocumented: shift pay", "Undocumented: purchases", "Undocumented: other"};
     int64_t real = result;
     for (size_t kind = 0; kind < 3u; kind++) {
-        real = model_add(real, figures->undocumented[kind]);
+        real = view_pnl_model_add(real, figures->undocumented[kind]);
         if (view == BOOKS_VIEW_ACCOUNTING || figures->undocumented[kind] == 0) continue;
         view_pnl_model_put(out, labels[kind]);
         pad_to(out, LABEL);

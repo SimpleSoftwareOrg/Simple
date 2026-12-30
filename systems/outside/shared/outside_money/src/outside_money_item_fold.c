@@ -26,7 +26,7 @@ static bool set_in_range(const pos_item_set *event) {
     return event->n_groups <= POS_ITEM_GROUPS && event->status <= POS_STATUS_DELETED && event->forbid <= 1;
 }
 
-void outside_money_money_on_pos_item_set(outside_money_money *state, const ev_head *head, const pos_item_set *event) {
+void outside_money_all_on_item_set(outside_money_money *state, const ev_head *head, const pos_item_set *event) {
     outside_money_pos *pos = &state->pos;
     (void)head;
     if (event->key == 0) return;
@@ -41,7 +41,7 @@ void outside_money_money_on_pos_item_set(outside_money_money *state, const ev_he
     if (event->status == POS_STATUS_DELETED) outside_money_free_change_of(pos, event->key);
 }
 
-void outside_money_money_on_pos_item_gone(outside_money_money *state, const ev_head *head, const pos_key *event) {
+void outside_money_all_on_item_gone(outside_money_money *state, const ev_head *head, const pos_key *event) {
     (void)head;
     outside_money_item *item = held_item(&state->pos, event->key);
     if (item == NULL) return;
@@ -49,7 +49,7 @@ void outside_money_money_on_pos_item_gone(outside_money_money *state, const ev_h
     item->flags = item->flags | POS_FLAG_GONE;
 }
 
-void outside_money_money_on_pos_item_dropped(outside_money_money *state, const ev_head *head, const pos_key *event) {
+void outside_money_all_on_item_dropped(outside_money_money *state, const ev_head *head, const pos_key *event) {
     outside_money_pos *pos = &state->pos;
     (void)head;
     outside_money_item *item = held_item(pos, event->key);

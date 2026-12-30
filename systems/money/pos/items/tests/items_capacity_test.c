@@ -6,7 +6,7 @@
 
 static evtest_rc put_one(uint32_t pos_id) {
     static pos_put_item put;
-    put = bench_item(pos_id, pos_id, 100 + (int32_t)pos_id, BENCH_SOFT);
+    put = items_bench_item(pos_id, pos_id, 100 + (int32_t)pos_id, BENCH_SOFT);
     return bench_put_item(&put);
 }
 

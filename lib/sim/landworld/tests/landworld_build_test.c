@@ -17,11 +17,11 @@ static void check_cost(ctest_t *test, uint32_t work_s, uint32_t time_s) {
 static void t_nothing_cached_with_one_slot_and_with_several(ctest_t *test) {
     kit_plan_small();
     CHECK(test, kit_start_small());
-    CHECK(test, kit_build(1, first_two, 1, &answer));
+    CHECK(test, landworld_kit_build(1, first_two, 1, &answer));
     check_cost(test, ALL_S, ALL_S);
-    CHECK(test, kit_build(1, first_two, 2, &answer));
+    CHECK(test, landworld_kit_build(1, first_two, 2, &answer));
     check_cost(test, ALL_S, SHARED_BY_TWO_S);
-    CHECK(test, kit_build(1, first_two, 8, &answer));
+    CHECK(test, landworld_kit_build(1, first_two, 8, &answer));
     check_cost(test, ALL_S, 30);
 }
 
@@ -29,9 +29,9 @@ static void t_a_long_check_is_the_shortest_time(ctest_t *test) {
     kit_plan_small();
     kit_plan.checks[KIT_BOTTOM].run_s = LONG_S;
     CHECK(test, kit_start_small());
-    CHECK(test, kit_build(0, first_two, 1, &answer));
+    CHECK(test, landworld_kit_build(0, first_two, 1, &answer));
     check_cost(test, LONG_ALL_S, LONG_ALL_S);
-    CHECK(test, kit_build(0, first_two, 2, &answer));
+    CHECK(test, landworld_kit_build(0, first_two, 2, &answer));
     check_cost(test, LONG_ALL_S, LONG_S);
 }
 
@@ -39,15 +39,15 @@ static void t_with_everything_cached_only_the_fixed_time_is_left(ctest_t *test) 
     kit_plan_small();
     CHECK(test, kit_start_small());
     CHECK(test, kit_build_and_keep(2, first_two, &answer));
-    CHECK(test, kit_build(2, first_two, 1, &answer));
+    CHECK(test, landworld_kit_build(2, first_two, 1, &answer));
     check_cost(test, 0, 0);
 }
 
 static void t_a_result_is_not_known_before_its_build_ended(ctest_t *test) {
     kit_plan_small();
     CHECK(test, kit_start_small());
-    CHECK(test, kit_build(2, first_two, 1, &answer));
-    CHECK(test, kit_build(2, first_two, 1, &answer));
+    CHECK(test, landworld_kit_build(2, first_two, 1, &answer));
+    CHECK(test, landworld_kit_build(2, first_two, 1, &answer));
     check_cost(test, ALL_S, ALL_S);
 }
 
@@ -60,9 +60,9 @@ static void t_content_that_did_not_change_is_not_built_again(ctest_t *test) {
     check_cost(test, 50, 50);
     const landworld_stack landing = kit_stack(1, stack);
     CHECK_EQ_I64(test, landworld_move_main(&kit_world, &landing, 1), LANDWORLD_OK);
-    CHECK(test, kit_build(1, stack + 1, 1, &answer));
+    CHECK(test, landworld_kit_build(1, stack + 1, 1, &answer));
     check_cost(test, 0, 0);
-    CHECK(test, kit_build(2, stack + 1, 1, &answer));
+    CHECK(test, landworld_kit_build(2, stack + 1, 1, &answer));
     check_cost(test, 20, 20);
 }
 
@@ -72,13 +72,13 @@ static void t_the_17th_key_pushes_out_the_oldest(ctest_t *test) {
     CHECK(test, kit_start_small());
     for (uint16_t change = 0; change < LANDWORLD_KEYS; change++) CHECK(test, kit_build_and_keep(1, &change, &answer));
     CHECK_EQ_U64(test, kit_world.lost_keys, 0);
-    CHECK(test, kit_build(1, &(uint16_t){0}, 1, &answer));
+    CHECK(test, landworld_kit_build(1, &(uint16_t){0}, 1, &answer));
     check_cost(test, 0, 0);
     CHECK(test, kit_build_and_keep(1, &(uint16_t){LANDWORLD_KEYS}, &answer));
     CHECK_EQ_U64(test, kit_world.lost_keys, 1);
-    CHECK(test, kit_build(1, &(uint16_t){1}, 1, &answer));
+    CHECK(test, landworld_kit_build(1, &(uint16_t){1}, 1, &answer));
     check_cost(test, 0, 0);
-    CHECK(test, kit_build(1, &(uint16_t){0}, 1, &answer));
+    CHECK(test, landworld_kit_build(1, &(uint16_t){0}, 1, &answer));
     check_cost(test, 11, 11);
 }
 
@@ -102,7 +102,7 @@ static void t_a_run_of_one_check_leaves_the_cache_alone(ctest_t *test) {
         CHECK_EQ_U64(test, answer.time_s, KIT_FIXED_S + 20);
         CHECK_EQ_U64(test, answer.required, 1);
         CHECK_EQ_U64(test, answer.seen, 1);
-        CHECK(test, kit_build(2, first_two, 1, &answer));
+        CHECK(test, landworld_kit_build(2, first_two, 1, &answer));
         check_cost(test, again == 0 ? ALL_S : 0, again == 0 ? ALL_S : 0);
         landworld_keep(&kit_world, &answer);
     }

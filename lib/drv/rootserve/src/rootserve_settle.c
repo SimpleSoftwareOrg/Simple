@@ -66,6 +66,11 @@ static int32_t check_endpoints(const root_crew *crew) {
     root_memory *memory = crew->memory;
     const endpoints_rows *rows = rows_of(memory);
     core_str_t path = {NULL, 0};
+    if (memory->low_space && (rows == NULL || !endpoint_path(rows, &path))) {
+        memory->disk_failed = true;
+        root_warn(crew, "low disk space prevented settling the application");
+        return ROOT_EXIT_HOST;
+    }
     if (rows == NULL) return root_fail(crew, "the tool table is invalid: the endpoint table cannot be read");
     if (!endpoint_path(rows, &path)) return root_fail(crew, "the tool table is invalid: no endpoint");
     memset(memory->path, 0, sizeof memory->path);

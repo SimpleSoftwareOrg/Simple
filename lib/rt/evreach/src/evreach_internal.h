@@ -21,10 +21,11 @@ typedef struct evreach_visit {
     evreach_walk *walk;
 } evreach_visit;
 
+typedef enum { EVREACH_ROW_NONE = 0, EVREACH_ROW_LINK, EVREACH_ROW_EMITTED_UNCONSUMED, EVREACH_ROW_MODES } evreach_row_mode;
+typedef enum { EVREACH_READ_NONE = 0, EVREACH_READ_UNKNOWN, EVREACH_READ_OUTSIDE, EVREACH_READ_SIZE, EVREACH_READ_MODES } evreach_read_mode;
+
 typedef bool (*evreach_rule)(evreach_walk *walk);
 typedef bool (*evreach_visitor)(const evreach_visit *visit);
-typedef bool (*evreach_row_rule)(evreach_walk *walk, const evreach_row *row);
-typedef bool (*evreach_read_rule)(evreach_walk *walk, const ev_read *read, uint16_t index);
 typedef bool (*evreach_ref_rule)(evreach_walk *walk, const ev_kind_ref *ref, uint16_t index);
 typedef bool (*evreach_route_rule)(evreach_walk *walk, const ev_route *route, uint16_t index);
 typedef bool (*evreach_kind_test)(const evreach_walk *walk, const evreach_row *row, uint16_t kind);
@@ -32,8 +33,8 @@ typedef bool (*evreach_kind_test)(const evreach_walk *walk, const evreach_row *r
 struct evreach_walk {
     const ev_application *application;
     evwire_report report;
-    evreach_row_rule row_rule;
-    evreach_read_rule read_rule;
+    evreach_row_mode row_mode;
+    evreach_read_mode read_mode;
     const ev_instance *instance_decl;
     const ev_module *module;
     evwire_place place;
@@ -63,8 +64,13 @@ __attribute__((warn_unused_result)) bool evreach_route_fail(evreach_walk *walk, 
 __attribute__((warn_unused_result)) bool evreach_each_instance(evreach_walk *walk, evreach_visitor visitor);
 __attribute__((warn_unused_result)) bool evreach_system_instances(evreach_walk *walk, uint16_t system, evreach_visitor visitor);
 __attribute__((warn_unused_result)) bool evreach_instance_rows(const evreach_visit *visit);
-__attribute__((warn_unused_result)) bool evreach_each_row(evreach_walk *walk, evreach_row_rule rule);
-__attribute__((warn_unused_result)) bool evreach_each_read(evreach_walk *walk, evreach_read_rule rule);
+__attribute__((warn_unused_result)) bool evreach_each_row(evreach_walk *walk, evreach_row_mode mode);
+__attribute__((warn_unused_result)) bool evreach_each_read(evreach_walk *walk, evreach_read_mode mode);
+__attribute__((warn_unused_result)) bool evreach_link_row(evreach_walk *walk, const evreach_row *row);
+__attribute__((warn_unused_result)) bool evreach_emitted_unconsumed(evreach_walk *walk, const evreach_row *row);
+__attribute__((warn_unused_result)) bool evreach_unknown_read(evreach_walk *walk, const ev_read *read, uint16_t index);
+__attribute__((warn_unused_result)) bool evreach_outside_read(evreach_walk *walk, const ev_read *read, uint16_t index);
+__attribute__((warn_unused_result)) bool evreach_sized_read(evreach_walk *walk, const ev_read *read, uint16_t index);
 __attribute__((warn_unused_result)) bool evreach_each_input(evreach_walk *walk, evreach_ref_rule rule);
 __attribute__((warn_unused_result)) bool evreach_each_route(evreach_walk *walk, evreach_route_rule rule);
 

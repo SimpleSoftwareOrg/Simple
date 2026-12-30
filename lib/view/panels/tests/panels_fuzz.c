@@ -37,12 +37,12 @@ static void check_page(void) {
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     static char own[LAYOUT_TEXT_MAX + 1];
     size_t length = size < sizeof own ? size : sizeof own - 1;
-    kit_begin();
+    panels_kit_begin();
     for (size_t start = 0; start + STEP_BYTES <= size && start < STEP_BYTES * 8; start += STEP_BYTES) {
         const char *name = names[data[start] % NAMES];
         *kit_size_of(name) = (kit_size){.components = 1 + data[start + 1] * 2u, .drawn = data[start + 2] * 2u,
                                          .signs = data[start + 4] * 2u, .values = data[start + 5] % 64u, .value_signs = data[start + 5] / 64u * 21800u};
-        kit_row(name)->scrolls = data[start + 3] % 2 == 0;
+        panels_kit_row(name)->scrolls = data[start + 3] % 2 == 0;
         require(kit_show(layouts[data[start + 3] / 2 % LAYOUTS]) == A2UI_VIEW_OK);
         check_page();
     }

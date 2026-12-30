@@ -95,14 +95,9 @@ static uint64_t next_magic(uint64_t size, uint64_t from) {
     return size;
 }
 
-bool side_read(ports_kfs_t port, core_str_t side_name, side_walk *walk) {
-    ports_kfs_err_t err = read_whole(port, side_name, g_side, &walk->size);
+static void scan_side_records(side_walk *walk) {
     side_record record;
     uint64_t start = 0;
-    walk->count = 0;
-    walk->skipped = 0;
-    walk->present = err != PORTS_KFS_E_NOT_FOUND;
-    if (err != PORTS_KFS_OK && err != PORTS_KFS_E_NOT_FOUND) return false;
     while (start < walk->size) {
         if (walk->count < SIDE_RECORDS_MAX && whole_at(walk->size, start, &record)) {
             walk->records[walk->count] = record;
@@ -114,6 +109,15 @@ bool side_read(ports_kfs_t port, core_str_t side_name, side_walk *walk) {
         walk->skipped += next - start;
         start = next;
     }
+}
+
+bool side_read(ports_kfs_t port, core_str_t side_name, side_walk *walk) {
+    ports_kfs_err_t err = read_whole(port, side_name, g_side, &walk->size);
+    walk->count = 0;
+    walk->skipped = 0;
+    walk->present = err != PORTS_KFS_E_NOT_FOUND;
+    if (err != PORTS_KFS_OK && err != PORTS_KFS_E_NOT_FOUND) return false;
+    scan_side_records(walk);
     return true;
 }
 

@@ -4,13 +4,13 @@
 #include "lib/view/words/tests/kit.h"
 
 static const char *time_of(int64_t utc, int32_t base_offset_s) {
-    words_put_time(kit_begin(), KIT_KEY, utc, base_offset_s);
-    return kit_end();
+    words_put_time(words_kit_begin(), KIT_KEY, utc, base_offset_s);
+    return words_kit_end();
 }
 
 static const char *clock_of(int64_t utc, int32_t base_offset_s) {
-    words_put_clock(kit_begin(), KIT_KEY, utc, base_offset_s);
-    return kit_end();
+    words_put_clock(words_kit_begin(), KIT_KEY, utc, base_offset_s);
+    return words_kit_end();
 }
 
 static void t_a_time_is_the_local_date_and_clock(ctest_t *test) {
@@ -58,8 +58,8 @@ static void t_a_clock_is_held_inside_1970_to_2199_utc(ctest_t *test) {
 }
 
 static const char *hours_of(int64_t minutes) {
-    words_put_hours_minutes(kit_begin(), KIT_KEY, minutes);
-    return kit_end();
+    words_put_hours_minutes(words_kit_begin(), KIT_KEY, minutes);
+    return words_kit_end();
 }
 
 static void t_hours_and_minutes_are_signed_with_two_minute_digits(ctest_t *test) {

@@ -20,7 +20,7 @@ static askbook_undo undo_of(askbook_kind kind) {
     return kind < ASKBOOK_MONEY ? ASKBOOK_CAN_BE_UNDONE : ASKBOOK_LASTS;
 }
 
-askbook_question kit_question(uint64_t seq, askbook_kind kind) {
+askbook_question askbook_kit_question(uint64_t seq, askbook_kind kind) {
     askbook_question question = {.asker = KIT_ASKER, .kind = kind, .person = KIT_PERSON, .minutes = KIT_MINUTES};
     question.ask = kit_key(seq);
     question.item = kit_key(KIT_ITEM);
@@ -42,19 +42,19 @@ askbook_question kit_question(uint64_t seq, askbook_kind kind) {
 }
 
 askbook_question kit_choice(uint64_t seq, uint32_t person) {
-    askbook_question question = kit_question(seq, ASKBOOK_CHOOSE);
+    askbook_question question = askbook_kit_question(seq, ASKBOOK_CHOOSE);
     question.person = person;
     question.from = ASKBOOK_FROM_AGENT;
     return question;
 }
 
-askbook_rc kit_ask(askbook *book, const askbook_question *question) {
+askbook_rc askbook_kit_ask(askbook *book, const askbook_question *question) {
     return askbook_apply(book, &(askbook_fact){.kind = ASKBOOK_ASKED, .question = *question, .time_s = KIT_START_S});
 }
 
-askbook_rc kit_ask_kind(askbook *book, uint64_t seq, askbook_kind kind) {
-    askbook_question question = kit_question(seq, kind);
-    return kit_ask(book, &question);
+askbook_rc askbook_kit_ask_kind(askbook *book, uint64_t seq, askbook_kind kind) {
+    askbook_question question = askbook_kit_question(seq, kind);
+    return askbook_kit_ask(book, &question);
 }
 
 askbook_fact kit_word(uint64_t seq, askbook_answer answer) {

@@ -10,6 +10,7 @@
 #include "apps/club/clubd/club_script.h"
 #include "apps/club/clubd/club_style.h"
 #include "apps/club/clubd/club_style_wide.h"
+#include "apps/club/clubd/club_try.h"
 #include "apps/club/clubd/clubd_keys.h"
 #include "apps/club/clubd/clubd_page.h"
 #include "apps/club/clubd/clubd_page_blocks.h"
@@ -58,6 +59,11 @@ static bool page_test_has_form(const root_club_page *page) {
     return strcmp(file->name, "form.js") == 0 && file->bytes == clubd_club_form && file->len == clubd_club_form_len;
 }
 
+static bool page_test_has_try(const root_club_page *page) {
+    const pageserve_file *file = &page->files[4];
+    return strcmp(file->name, "try.js") == 0 && file->bytes == clubd_club_try && file->len == clubd_club_try_len;
+}
+
 static void t_the_club_page_is_served_whole(ctest_t *test) {
     CHECK(test, clubd_root_config.club_page == &clubd_app_page);
     CHECK_EQ_U64(test, clubd_app_page.shell.len, clubd_club_page_len);
@@ -77,7 +83,8 @@ static void t_the_new_pages_are_served_whole_with_the_same_shell(ctest_t *test) 
 }
 
 static void t_the_new_pages_bring_the_files_of_the_shell_and_the_form(ctest_t *test) {
-    CHECK_EQ_U64(test, clubd_blocks_page.file_count, 4);
+    CHECK_EQ_U64(test, clubd_blocks_page.file_count, 5);
+    CHECK(test, page_test_has_try(&clubd_blocks_page));
     CHECK(test, page_test_has_form(&clubd_blocks_page));
     CHECK(test, page_test_has_emoji(&clubd_blocks_page));
     CHECK(test, clubd_blocks_page.files[0].bytes == clubd_club_script && clubd_blocks_page.files[1].bytes == clubd_club_style_wide);
@@ -191,8 +198,8 @@ static void t_jui_gets_no_address_it_could_send_its_recording_to(ctest_t *test) 
     CHECK(test, has(keys_shell_text(), "layout: `${base}catalogs/site.json`"));
     CHECK(test, has(keys_shell_text(), "window.addEventListener(\"paste\", guard, true)"));
     CHECK(test, has(keys_shell_text(), "window.addEventListener(\"drop\", guard, true)"));
-    CHECK(test, has(keys_page_text(), "<meta name=\"jui\" content=\"/ui/6ea492a61057/\">"));
-    CHECK_EQ_U64(test, keys_count(keys_page_text(), "<link rel=\"modulepreload\" href=\"/ui/6ea492a61057/js/"), 3);
+    CHECK(test, has(keys_page_text(), "<meta name=\"jui\" content=\"/ui/fe7ce213f137/\">"));
+    CHECK_EQ_U64(test, keys_count(keys_page_text(), "<link rel=\"modulepreload\" href=\"/ui/fe7ce213f137/js/"), 3);
     CHECK_EQ_U64(test, keys_count(keys_page_text(), "rel=\"modulepreload\""), 3);
     CHECK(test, !has(keys_shell_text(), "keys"));
 }

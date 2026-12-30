@@ -145,25 +145,25 @@ const cases_book *cases_ask_read_book(const ev_view *view) {
 }
 
 const cases_text *cases_ask_read_text(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(cases_text));
+    enum { row = 2 }; return ev_view_state(view, row, sizeof(cases_text));
 }
 
 const cases_people *cases_ask_read_people(const ev_view *view) {
-    return ev_view_state(view, 3, sizeof(cases_people));
+    enum { row = 3 }; return ev_view_state(view, row, sizeof(cases_people));
 }
 
 const cases_entries *cases_ask_read_entries(const ev_view *view) {
-    return ev_view_state(view, 4, sizeof(cases_entries));
+    enum { row = 4 }; return ev_view_state(view, row, sizeof(cases_entries));
 }
 
 const cases_actions *cases_ask_read_actions(const ev_view *view) {
-    return ev_view_state(view, 5, sizeof(cases_actions));
+    enum { row = 5 }; return ev_view_state(view, row, sizeof(cases_actions));
 }
 
 const cases_audit_book *cases_ask_read_audit(const ev_view *view) {
-    return ev_view_state(view, 6, sizeof(cases_audit_book));
+    enum { row = 6 }; return ev_view_state(view, row, sizeof(cases_audit_book));
 }
 
 const cases_media_book *cases_ask_read_media(const ev_view *view) {
-    return ev_view_state(view, 7, sizeof(cases_media_book));
+    enum { row = 7 }; return ev_view_state(view, row, sizeof(cases_media_book));
 }

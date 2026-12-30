@@ -36,7 +36,7 @@ static bool every_day_reads_back(kit_day_reader read, const args_field *field, i
         int32_t value = -1;
         if (eutime_day_to_text(day, text, sizeof text) != EUTIME_DAY_TEXT_BYTES) return false;
         if (kit_day(read, kit_member(field->name, text), field, &value)[0] != '\0' || value != day) return false;
-        if (kit_last() != ARGS_GIVEN) return false;
+        if (argday_kit_last() != ARGS_GIVEN) return false;
     }
     return true;
 }
@@ -68,7 +68,7 @@ static void t_day_1970_refuses_one_past_each_end_and_impossible_days(ctest_t *te
     for (size_t index = 0; index < sizeof impossible / sizeof impossible[0]; index++) {
         CHECK_EQ_STR(test, kit_day(argday_day_1970, kit_member("date", impossible[index]), &calendar_date, &value),
                      "date must be a date as YYYY-MM-DD");
-        CHECK_EQ_U64(test, kit_last(), ARGS_FAILED);
+        CHECK_EQ_U64(test, argday_kit_last(), ARGS_FAILED);
     }
     CHECK_EQ_I64(test, value, 5);
 }
@@ -135,15 +135,15 @@ static void t_days_give_the_bad_text_for_a_string_outside_the_format(ctest_t *te
 static void t_days_absent_are_optional_or_missing(ctest_t *test) {
     int32_t value = 5;
     CHECK_EQ_STR(test, kit_day(argday_day_1970, "{}", &calendar_date, &value), "");
-    CHECK_EQ_U64(test, kit_last(), ARGS_ABSENT);
+    CHECK_EQ_U64(test, argday_kit_last(), ARGS_ABSENT);
     CHECK_EQ_STR(test, kit_day(argday_day_1970, "{\"from_date\":\"2024-01-01\"}", &shift_date, &value), "");
-    CHECK_EQ_U64(test, kit_last(), ARGS_GIVEN);
+    CHECK_EQ_U64(test, argday_kit_last(), ARGS_GIVEN);
     CHECK_EQ_STR(test, kit_day(argday_day_1970, "{\"Date\":\"2024-01-01\"}", &reservation_date, &value),
                  "date: expected YYYY-MM-DD");
     CHECK_EQ_STR(test, kit_day(argday_day_2000, "{}", &night_date, &value), "date: required.");
-    CHECK_EQ_U64(test, kit_last(), ARGS_FAILED);
+    CHECK_EQ_U64(test, argday_kit_last(), ARGS_FAILED);
     CHECK_EQ_STR(test, kit_day(argday_day_2000, "{}", &bank_date, &value), "");
-    CHECK_EQ_U64(test, kit_last(), ARGS_ABSENT);
+    CHECK_EQ_U64(test, argday_kit_last(), ARGS_ABSENT);
     CHECK_EQ_I64(test, value, 19723);
 }
 

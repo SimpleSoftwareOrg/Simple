@@ -123,39 +123,39 @@ const posts_state *posting_ask_read_posts(const ev_view *view) {
 }
 
 const publications_book *posting_ask_read_pubs(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(publications_book));
+    enum { row = 2 }; return ev_view_state(view, row, sizeof(publications_book));
 }
 
 const drafting_state *posting_ask_read_drafting(const ev_view *view) {
-    return ev_view_state(view, 3, sizeof(drafting_state));
+    enum { row = 3 }; return ev_view_state(view, row, sizeof(drafting_state));
 }
 
 const rules_state *posting_ask_read_rules(const ev_view *view) {
-    return ev_view_state(view, 4, sizeof(rules_state));
+    enum { row = 4 }; return ev_view_state(view, row, sizeof(rules_state));
 }
 
 const posting_content_state *posting_ask_read_content(const ev_view *view) {
-    return ev_view_state(view, 5, sizeof(posting_content_state));
+    enum { row = 5 }; return ev_view_state(view, row, sizeof(posting_content_state));
 }
 
 const schedule_state *posting_ask_read_schedule(const ev_view *view) {
-    return ev_view_state(view, 6, sizeof(schedule_state));
+    enum { row = 6 }; return ev_view_state(view, row, sizeof(schedule_state));
 }
 
 const week_batch_state *posting_ask_read_week_batch(const ev_view *view) {
-    return ev_view_state(view, 7, sizeof(week_batch_state));
+    enum { row = 7 }; return ev_view_state(view, row, sizeof(week_batch_state));
 }
 
 const pub_follow_state *posting_ask_read_follow(const ev_view *view) {
-    return ev_view_state(view, 8, sizeof(pub_follow_state));
+    enum { row = 8 }; return ev_view_state(view, row, sizeof(pub_follow_state));
 }
 
 const posting_alerts_state *posting_ask_read_alerts(const ev_view *view) {
-    return ev_view_state(view, 10, sizeof(posting_alerts_state));
+    enum { row = 10 }; return ev_view_state(view, row, sizeof(posting_alerts_state));
 }
 
 const pub_marks_state *posting_ask_read_marks(const ev_view *view) {
-    return ev_view_state(view, 9, sizeof(pub_marks_state));
+    enum { row = 9 }; return ev_view_state(view, row, sizeof(pub_marks_state));
 }
 
 bool posting_ask_emit_post_stale(ev_out *out, const editorial_post_stale *event) {

@@ -49,7 +49,7 @@ static bulk_write neighbour_edge(const bulk_layout *layout) {
 static evstep_rc run_with(lab_kit *kit, bulk_writer writer, const bulk_write *write) {
     near_prepare(kit);
     bulk_arm(writer, write);
-    return kit_run(kit);
+    return evstep_kit_run(kit);
 }
 
 static void t_watches_are_every_stateful_instance_in_address_order(ctest_t *test) {
@@ -107,7 +107,7 @@ static void t_a_write_left_in_the_folded_state_is_found_at_the_group_check(ctest
     lab_kit *kit = near_open(&bulk_small);
     near_prepare(kit);
     bulk_small.states[BULK_KEEP_STATE].bytes[0] ^= FLIP;
-    CHECK_EQ_U64(test, kit_run(kit), EVSTEP_DONE);
+    CHECK_EQ_U64(test, evstep_kit_run(kit), EVSTEP_DONE);
     CHECK(test, !evstep_near_holds(&near));
 }
 

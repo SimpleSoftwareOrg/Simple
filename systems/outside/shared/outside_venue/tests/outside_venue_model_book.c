@@ -84,25 +84,33 @@ static model_blob *free_blob(model_book *model) {
     return NULL;
 }
 
+typedef struct text_slice {
+    const unsigned char *bytes;
+    uint32_t length;
+} text_slice;
+
+static void store_one_text(model_book *model, model_blob *blob, unsigned field, text_slice slice) {
+    if (!blob->held) count(&model->n_blobs);
+    model->used += slice.length + (blob->held ? 0u : (uint32_t)HEADER);
+    blob->held = 1;
+    blob->lengths[field] = testfit_u16(slice.length);
+    memcpy(blob->bytes + places[field], slice.bytes, slice.length);
+}
+
 static void store_texts(model_book *model, const reservations_requested *head, const unsigned char *tail) {
     const uint16_t lengths[FIELDS] = {head->name_bytes, head->phone_bytes, head->email_bytes, head->notes_bytes, head->reason_bytes};
     model_blob *blob = free_blob(model);
     uint32_t start = 0;
     for (unsigned field = 0; field < FIELDS && blob != NULL; field++) {
         uint32_t length = lengths[field];
-        bool declared = (head->texts & (1u << field)) != 0;
         start += length;
         if (length == 0) continue;
-        if (!declared || length > limits[field] || !room_for(model, blob->held, length)) {
+        if ((head->texts & (1u << field)) == 0 || length > limits[field] || !room_for(model, blob->held, length)) {
             count(&model->n_refused);
             continue;
         }
-        model->used += length + (blob->held ? 0u : (uint32_t)HEADER);
-        if (!blob->held) count(&model->n_blobs);
-        blob->held = 1;
         blob->change = head->change;
-        blob->lengths[field] = testfit_u16(length);
-        memcpy(blob->bytes + places[field], tail + start - length, length);
+        store_one_text(model, blob, field, (text_slice){tail + start - length, length});
     }
 }
 

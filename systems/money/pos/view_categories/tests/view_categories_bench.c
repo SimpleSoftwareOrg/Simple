@@ -1,4 +1,5 @@
 #include "lib/sim/testfit/testfit.h"
+#include "systems/money/pos/view_categories/src/view_categories_glue.h"
 #include "systems/money/pos/view_categories/tests/view_categories_bench.h"
 
 #include <string.h>
@@ -106,10 +107,8 @@ const vc_direct_run *vc_direct(const vc_direct_input *input) {
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = &run, .scratch = direct_scratch};
     ev_head head = {.len = testfit_u32(sizeof(pos_answered_categories) + input->tail_bytes), .kind = POS_ANSWERED_CATEGORIES,
                     .seq = 1, .time_us = 1};
-    unsigned char payload[sizeof(pos_answered_categories)];
-    memcpy(payload, input->answered, sizeof payload);
     memset(&run, 0, sizeof run);
     run.with_scratch = input->with_scratch;
-    view_categories_module.handlers[0].handle(&view, &head, payload, &out);
+    view_categories_on_answered(&view, &head, input->answered, &out);
     return &run;
 }

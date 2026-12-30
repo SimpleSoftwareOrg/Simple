@@ -62,7 +62,7 @@ static bool bench_open(void) {
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
-bool bench_reset(void) {
+bool recipes_ask_bench_reset(void) {
     static bool opened;
     if (!opened || evtest_kit_spoiled(&kit)) opened = bench_open();
     if (!opened) return false;
@@ -70,10 +70,10 @@ bool bench_reset(void) {
     kit.bench.next_seq = 1;
     memset(&staged, 0, sizeof staged);
     memset(&staged_sold, 0, sizeof staged_sold);
-    return bench_preset();
+    return recipes_ask_bench_preset();
 }
 
-bool bench_preset(void) {
+bool recipes_ask_bench_preset(void) {
     if (evtest_kit_preset(&kit, "recipes.book", &staged.book, sizeof staged.book) != EVTEST_OK) return false;
     return evtest_kit_preset(&kit, "recipes.sold", &staged_sold.book, sizeof staged_sold.book) == EVTEST_OK;
 }
@@ -94,7 +94,7 @@ void bench_night(int32_t night, uint16_t count, const mix_sold_product *lines) {
     fold->fold(&staged_sold, &head, night_payload);
 }
 
-recipes_book *bench_book(void) {
+recipes_book *recipes_ask_bench_book(void) {
     return &staged.book;
 }
 
@@ -103,11 +103,12 @@ const recipes_book *bench_kept(void) {
     return evtest_state(&kit.bench, "recipes.book", &bytes);
 }
 
-void bench_fold(uint16_t kind, const void *payload, uint32_t bytes) {
+void recipes_ask_bench_fold(uint16_t kind, const void *payload, uint32_t bytes) {
     const ev_selector *selector = &recipes_keep_module.selectors[0];
     ev_head head = {.len = bytes, .kind = kind, .seq = 1};
     for (uint16_t index = 0; index < selector->fold_count; index++) {
-        if (selector->folds[index].kind == kind) selector->folds[index].fold(&staged, &head, payload);
+        const ev_fold *fold = &selector->folds[index];
+        if (fold->kind == kind) fold->fold(&staged, &head, payload);
     }
 }
 
@@ -115,19 +116,19 @@ void bench_item(uint32_t pos_id, uint32_t group, const char *name) {
     pos_put_item item = {.pos_id = pos_id, .price_cents = 650, .groups = {group}, .n_groups = group != 0u ? 1 : 0};
     pos_put_name named = {.pos_id = pos_id};
     memcpy(named.name, name, strlen(name) < sizeof named.name ? strlen(name) : sizeof named.name);
-    bench_fold(TRADE_FOREIGN_POS_PUT_ITEM, &item, sizeof item);
-    bench_fold(TRADE_FOREIGN_POS_PUT_ITEM_NAME, &named, sizeof named);
+    recipes_ask_bench_fold(TRADE_FOREIGN_POS_PUT_ITEM, &item, sizeof item);
+    recipes_ask_bench_fold(TRADE_FOREIGN_POS_PUT_ITEM_NAME, &named, sizeof named);
 }
 
 void bench_category(uint32_t group, const char *name) {
     pos_group event = {.group = group};
     strncpy(event.name, name, sizeof event.name - 1u);
-    bench_fold(TRADE_FOREIGN_POS_PUT_CATEGORY_NAME, &event, sizeof event);
+    recipes_ask_bench_fold(TRADE_FOREIGN_POS_PUT_CATEGORY_NAME, &event, sizeof event);
 }
 
 void bench_size(uint32_t stock, uint8_t unit, int32_t size_milli) {
     recipes_size_set event = {.stock = stock, .unit = unit, .size_milli = size_milli};
-    bench_fold(RECIPES_SIZE_SET, &event, sizeof event);
+    recipes_ask_bench_fold(RECIPES_SIZE_SET, &event, sizeof event);
 }
 
 void bench_article(uint32_t product, int32_t pack_milli) {
@@ -143,7 +144,7 @@ void bench_recipe(uint32_t product, uint8_t count, const recipes_part *parts) {
     bytes *= PART_BYTES;
     memcpy(payload, &head, sizeof head);
     if (bytes > 0u) memcpy(payload + sizeof head, parts, bytes);
-    bench_fold(RECIPES_RECIPE_SET, payload, HEAD_BYTES + bytes);
+    recipes_ask_bench_fold(RECIPES_RECIPE_SET, payload, HEAD_BYTES + bytes);
 }
 
 bool bench_menu(void) {
@@ -160,10 +161,10 @@ bool bench_menu(void) {
     bench_size(BENCH_GIN, RECIPES_UNIT_ML, 700000);
     bench_size(BENCH_TONIC, RECIPES_UNIT_ML, 1000000);
     bench_size(BENCH_LEMON, RECIPES_UNIT_PIECE, 24000);
-    return bench_preset();
+    return recipes_ask_bench_preset();
 }
 
-uint32_t bench_length(const char *text) {
+uint32_t recipes_ask_bench_length(const char *text) {
     uint32_t length = 0;
     while (text[length] != 0) length++;
     return length;
@@ -175,7 +176,7 @@ call_request bench_call(uint16_t tool, uint32_t args_bytes) {
     return call;
 }
 
-evtest_rc bench_send(const call_request *call, const void *tail, uint32_t tail_bytes) {
+evtest_rc recipes_ask_bench_send(const call_request *call, const void *tail, uint32_t tail_bytes) {
     evtest_event event = {.kind = RECIPES_CALL_ASKED, .len = CALL_REQUEST_BYTES + tail_bytes, .payload = sent, .time_us = 1000,
                           .stored = true};
     if (tail_bytes > BENCH_TAIL_MAX) return EVTEST_ARG;
@@ -185,43 +186,43 @@ evtest_rc bench_send(const call_request *call, const void *tail, uint32_t tail_b
     return evtest_kit_deliver(&kit, &event);
 }
 
-evtest_rc bench_ask_as(uint16_t tool, uint32_t person, const char *arguments) {
-    uint32_t length = bench_length(arguments);
+evtest_rc recipes_ask_bench_ask_as(uint16_t tool, uint32_t person, const char *arguments) {
+    uint32_t length = recipes_ask_bench_length(arguments);
     call_request call = bench_call(tool, length);
     call.ticket.person = person;
-    return bench_send(&call, arguments, length);
+    return recipes_ask_bench_send(&call, arguments, length);
 }
 
-evtest_rc bench_ask(uint16_t tool, const char *arguments) {
-    return bench_ask_as(tool, BENCH_PERSON, arguments);
+evtest_rc recipes_ask_bench_ask(uint16_t tool, const char *arguments) {
+    return recipes_ask_bench_ask_as(tool, BENCH_PERSON, arguments);
 }
 
-uint32_t bench_outputs(void) {
+uint32_t recipes_ask_bench_outputs(void) {
     return evtest_output_count(&kit.bench);
 }
 
-uint16_t bench_output_kind(uint32_t index) {
+uint16_t recipes_ask_bench_output_kind(uint32_t index) {
     ev_head head;
     const unsigned char *payload = NULL;
     if (!evtest_output(&kit.bench, index, &head, &payload)) return EV_NO_KIND;
     return head.kind;
 }
 
-bool bench_output_payload(uint32_t index, const unsigned char **payload, uint32_t *bytes) {
+bool recipes_ask_bench_output_payload(uint32_t index, const unsigned char **payload, uint32_t *bytes) {
     ev_head head;
     if (!evtest_output(&kit.bench, index, &head, payload)) return false;
     *bytes = head.len;
     return true;
 }
 
-const char *bench_reply(bool *is_error) {
+const char *recipes_ask_bench_reply(bool *is_error) {
     const unsigned char *payload = NULL;
     uint32_t bytes = 0;
     call_reply fixed;
     core_buf_t buffer;
-    uint32_t last = bench_outputs();
-    if (last == 0u || bench_output_kind(last - 1u) != RECIPES_CALL_REPLY) return NULL;
-    if (!bench_output_payload(last - 1u, &payload, &bytes) || bytes < CALL_REPLY_BYTES) return NULL;
+    uint32_t last = recipes_ask_bench_outputs();
+    if (last == 0u || recipes_ask_bench_output_kind(last - 1u) != RECIPES_CALL_REPLY) return NULL;
+    if (!recipes_ask_bench_output_payload(last - 1u, &payload, &bytes) || bytes < CALL_REPLY_BYTES) return NULL;
     memcpy(&fixed, payload, sizeof fixed);
     if (fixed.conn != BENCH_CONN || !core_buf_init(&buffer, rendered, ROWS_TEXT_MAX)) return NULL;
     if (rows_render(payload + CALL_REPLY_BYTES, fixed.bytes, &buffer) != ROWS_RENDERED) return NULL;
@@ -233,19 +234,19 @@ const char *bench_reply(bool *is_error) {
 static bool answer_with(uint16_t tool, const char *arguments, const char *text, bool error) {
     bool is_error = !error;
     const char *reply = NULL;
-    if (bench_ask(tool, arguments) != EVTEST_OK) return false;
-    reply = bench_reply(&is_error);
+    if (recipes_ask_bench_ask(tool, arguments) != EVTEST_OK) return false;
+    reply = recipes_ask_bench_reply(&is_error);
     return reply != NULL && is_error == error && strcmp(reply, text) == 0;
 }
 
-bool bench_answer_is(uint16_t tool, const char *arguments, const char *text) {
+bool recipes_ask_bench_answer_is(uint16_t tool, const char *arguments, const char *text) {
     return answer_with(tool, arguments, text, false);
 }
 
-bool bench_refused_is(uint16_t tool, const char *arguments, const char *text) {
-    return answer_with(tool, arguments, text, true) && bench_outputs() == 1u;
+bool recipes_ask_bench_refused_is(uint16_t tool, const char *arguments, const char *text) {
+    return answer_with(tool, arguments, text, true) && recipes_ask_bench_outputs() == 1u;
 }
 
-evtest_rc bench_fold_outputs(void) {
+evtest_rc recipes_ask_bench_fold_outputs(void) {
     return evtest_kit_fold_outputs(&kit);
 }

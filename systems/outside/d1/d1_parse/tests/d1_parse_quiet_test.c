@@ -9,7 +9,7 @@ static const char prefix[] = "c0c1c2c3-d0d1-4e0e-9f0f-00000000";
 static fx_row rows[LISTED];
 static unsigned char fact[sizeof(reservations_core) + RESERVATIONS_TEXTS_TAIL_MAX];
 
-static uint32_t puts_made(void) { return bench_count(OUTSIDE_FOREIGN_RESERVATIONS_PUT); }
+static uint32_t puts_made(void) { return d1_parse_bench_count(OUTSIDE_FOREIGN_RESERVATIONS_PUT); }
 
 static void rows_of(int changed, const char *notes) {
     for (int index = 0; index < LISTED; index++) {
@@ -107,14 +107,14 @@ static void t_a_cancelled_reservation_is_left_out_with_its_time(ctest_t *test) {
     rows[1].value[FX_COL_CANCELLED] = "\"2027-01-14T10:00:00.000Z\"";
     d1_parse_bench_later(HOUR_S);
     CHECK_EQ_U64(test, listed_rows(), 1);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_RESERVATIONS_PUT_CANCELLED), 1);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_RESERVATIONS_PUT_CANCELLED), 1);
     CHECK(test, venue_says(0, false));
     d1_parse_bench_later(HOUR_S);
     CHECK_EQ_U64(test, listed_rows(), 0);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_RESERVATIONS_PUT_CANCELLED), 0);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_RESERVATIONS_PUT_CANCELLED), 0);
     rows[1].value[FX_COL_CANCELLED] = "\"2027-01-14T10:00:07.000Z\"";
     CHECK_EQ_U64(test, listed_rows(), 1);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_RESERVATIONS_PUT_CANCELLED), 1);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_RESERVATIONS_PUT_CANCELLED), 1);
 }
 
 static void t_a_requested_sync_puts_every_reservation_once(ctest_t *test) {

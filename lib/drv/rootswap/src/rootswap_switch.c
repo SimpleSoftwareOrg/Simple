@@ -78,10 +78,10 @@ int32_t rootswap_put_back(rootswap *swap, const rootswap_ended *how) {
     return result == EVHOST_STRANGER ? ROOT_EXIT_FAILED : ROOT_EXIT_HOST;
 }
 
-int32_t rootswap_back(rootswap *swap, bool wanted) {
+static int32_t back_with(rootswap *swap, bool wanted, bool unblamed) {
     static char why[ROOT_HEARD_BYTES];
     const root_crew failed = root_crew_of(&swap->running);
-    const rootswap_ended how = {.end = ROOTSWAP_BACK, .wanted = wanted, .sentence = why};
+    const rootswap_ended how = {.end = ROOTSWAP_BACK, .wanted = wanted, .unblamed = unblamed, .sentence = why};
     int32_t code;
     memcpy(why, swap->heard.text, sizeof why);
     root_ports_undo(&failed, swap->ports.held);
@@ -94,6 +94,14 @@ int32_t rootswap_back(rootswap *swap, bool wanted) {
     swap->step = ROOTSWAP_RETURNING;
     if (!rootswap_signin_misses(swap)) rootswap_let_in(swap);
     return ROOT_GOING;
+}
+
+int32_t rootswap_back(rootswap *swap, bool wanted) {
+    return back_with(swap, wanted, false);
+}
+
+int32_t rootswap_back_unblamed(rootswap *swap) {
+    return back_with(swap, false, true);
 }
 
 static int32_t wait_for_ready(rootswap *swap) {
@@ -111,10 +119,15 @@ static bool hold_place(rootswap *swap) {
     return port->begins(port->context, &sight, &swap->beside.reader.place);
 }
 
-static int32_t give_up_place(rootswap *swap, const char *sentence) {
-    const rootswap_ended how = {.end = ROOTSWAP_REFUSED, .sentence = sentence};
+static int32_t give_up_place(rootswap *swap, const char *sentence, bool unblamed) {
+    const rootswap_ended how = {.end = ROOTSWAP_REFUSED, .unblamed = unblamed, .sentence = sentence};
     int32_t code = settle(swap, &how);
-    return code == ROOT_GOING ? rootswap_refuse_for(swap, sentence, EVHOST_OK) : code;
+    if (code != ROOT_GOING) return code;
+    rootswap_say_why(swap, sentence, EVHOST_OK);
+    rootswap_shut(swap, false);
+    drvloop_hurry(&swap->running.memory->loop, false);
+    rootswap_forget(swap, how);
+    return ROOT_GOING;
 }
 
 static int32_t open_new(rootswap *swap) {
@@ -128,17 +141,33 @@ static int32_t open_new(rootswap *swap) {
     return code;
 }
 
+static int32_t tail_failed(rootswap *swap, evhost_rc result) {
+    if (result == EVHOST_POISONED) return rootswap_poisoned(swap);
+    if (!rootswap_is_disk_rc(result)) {
+        return rootswap_refuse_for(swap, "the new application cannot read the event file: ", result);
+    }
+    rootswap_shut(swap, false);
+    swap->step = swap->beside.open ? ROOTSWAP_FOLDING : ROOTSWAP_BEGINNING;
+    return rootswap_disk_wait(swap, result);
+}
+
 int32_t rootswap_switch(rootswap *swap) {
     evhost_behind behind;
     int32_t code;
-    if (evhost_beside_turn(&swap->beside, UINT64_MAX, &behind) != EVHOST_OK || behind.bytes > 0) {
+    if (evhost_beside_turn(&swap->beside, UINT64_MAX, &behind) != EVHOST_OK) {
+        return tail_failed(swap, swap->beside.report.result);
+    }
+    if (behind.bytes > 0) {
         return rootswap_refuse_for(swap, "the new application cannot read the event file: ", swap->beside.report.result);
     }
-    if (!hold_place(swap)) return give_up_place(swap, "the place of the exchange cannot be written");
-    if (evhost_written_late(&swap->running.memory->host)) return give_up_place(swap, "the old application would write behind the place of the exchange");
+    if (!hold_place(swap)) return give_up_place(swap, "the place of the exchange cannot be written", true);
+    if (evhost_written_late(&swap->running.memory->host)) {
+        return give_up_place(swap, "the old application would write behind the place of the exchange", false);
+    }
     code = open_new(swap);
     if (code == ROOT_GOING) return wait_for_ready(swap);
-    return code == ROOT_EXIT_OK ? code : rootswap_back(swap, false);
+    if (code == ROOT_EXIT_OK || rootswap_is_outside(swap->running.memory)) return code;
+    return rootswap_back(swap, false);
 }
 
 int32_t rootswap_open(rootswap *swap) {
@@ -147,7 +176,7 @@ int32_t rootswap_open(rootswap *swap) {
     const rootswap_sight sight = rootswap_seen(swap);
     if (!port->settled(port->context, &sight, &how)) {
         rootswap_say(swap, "the answer to the order cannot be written");
-        return rootswap_back(swap, false);
+        return rootswap_back_unblamed(swap);
     }
     take_over(swap, &how);
     rootswap_let_in(swap);

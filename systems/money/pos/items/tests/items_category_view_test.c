@@ -141,8 +141,8 @@ static void t_order_and_stand_are_known_only_from_the_list(ctest_t *test) {
 static bool add_deleted_and_retired_items(void) {
     static pos_put_item deleted;
     static pos_put_item retired;
-    deleted = bench_item(50, 50, 300, BENCH_SOFT);
-    retired = bench_item(51, 51, 300, BENCH_SOFT);
+    deleted = items_bench_item(50, 50, 300, BENCH_SOFT);
+    retired = items_bench_item(51, 51, 300, BENCH_SOFT);
     deleted.status = POS_STATUS_DELETED;
     retired.forbid = 1;
     return bench_put_item(&deleted) == EVTEST_OK && bench_put_item(&retired) == EVTEST_OK;

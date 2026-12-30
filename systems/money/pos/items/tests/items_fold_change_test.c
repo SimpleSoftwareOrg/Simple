@@ -4,7 +4,7 @@
 #include "systems/money/pos/items/tests/items_bench.h"
 
 static bool fold_item(uint32_t key, uint32_t pos_id, int32_t price_cents) {
-    pos_put_item put = bench_item(pos_id, 0, price_cents, BENCH_COCKTAILS);
+    pos_put_item put = items_bench_item(pos_id, 0, price_cents, BENCH_COCKTAILS);
     pos_item_set set;
     memcpy(&set, &put, sizeof set);
     set.key = key;

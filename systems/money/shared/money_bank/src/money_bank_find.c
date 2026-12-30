@@ -16,11 +16,13 @@ uint32_t money_bank_requests_used(const money_bank_bank *state) {
     return state->n_requests < MONEY_BANK_REQUESTS_CAP ? state->n_requests : MONEY_BANK_REQUESTS_CAP;
 }
 
+static const uint32_t money_bank_search_half = 2u;
+
 uint32_t money_bank_night_lower(const money_bank_bank *state, int32_t night) {
     uint32_t low = 0;
     uint32_t high = money_bank_nights_used(state);
     while (low < high) {
-        uint32_t middle = low + (high - low) / 2u;
+        uint32_t middle = low + (high - low) / money_bank_search_half;
         if (state->night[middle].night < night) low = middle + 1u;
         else high = middle;
     }

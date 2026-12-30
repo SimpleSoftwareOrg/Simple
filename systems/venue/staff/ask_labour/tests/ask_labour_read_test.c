@@ -12,10 +12,10 @@ static staff_answered_report span(const char *first, const char *last) {
 static void t_a_report_defaults_to_the_month_of_the_step(ctest_t *test) {
     staff_answered_report wanted = span("2026-12-01", "2026-12-31");
     CHECK(test, bench_world("2026-12-01", 10));
-    CHECK(test, bench_report(STAFF_TOOL_GET_LABOUR_REPORT, "{}", &wanted));
+    CHECK(test, ask_labour_bench_report(STAFF_TOOL_GET_LABOUR_REPORT, "{}", &wanted));
     ask_labour_bench_set_now("2026-11-30", 23);
     wanted = span("2026-11-01", "2026-11-30");
-    CHECK(test, bench_report(STAFF_TOOL_GET_LABOUR_REPORT, "{}", &wanted));
+    CHECK(test, ask_labour_bench_report(STAFF_TOOL_GET_LABOUR_REPORT, "{}", &wanted));
 }
 
 static void t_a_report_carries_months_person_and_offset(ctest_t *test) {
@@ -23,11 +23,11 @@ static void t_a_report_carries_months_person_and_offset(ctest_t *test) {
     CHECK(test, bench_world("2026-12-01", 10));
     wanted.person = BENCH_BAR_A;
     wanted.offset = 5;
-    CHECK(test, bench_report(STAFF_TOOL_GET_LABOUR_REPORT,
+    CHECK(test, ask_labour_bench_report(STAFF_TOOL_GET_LABOUR_REPORT,
                              "{\"month\":\"2026-11\",\"to_month\":\"2027-02\",\"person\":2,\"offset\":5}", &wanted));
     wanted = span("2026-02-01", "2026-02-28");
     wanted.person = BENCH_CAI;
-    CHECK(test, bench_report(STAFF_TOOL_GET_LABOUR_REPORT, "{\"month\":\"2026-02\",\"person\":\"cai@example.test\"}",
+    CHECK(test, ask_labour_bench_report(STAFF_TOOL_GET_LABOUR_REPORT, "{\"month\":\"2026-02\",\"person\":\"cai@example.test\"}",
                              &wanted));
 }
 
@@ -44,15 +44,15 @@ static void t_a_report_range_is_checked(ctest_t *test) {
 static void t_coverage_carries_one_night_a_range_or_the_default(ctest_t *test) {
     staff_answered_report wanted = span("2026-11-06", NULL);
     CHECK(test, bench_world("2026-12-01", 10));
-    CHECK(test, bench_report(STAFF_TOOL_GET_STAFF_COVERAGE, "{\"date\":\"2026-11-06\"}", &wanted));
+    CHECK(test, ask_labour_bench_report(STAFF_TOOL_GET_STAFF_COVERAGE, "{\"date\":\"2026-11-06\"}", &wanted));
     wanted = span("2026-11-01", "2026-11-30");
     wanted.offset = 3;
-    CHECK(test, bench_report(STAFF_TOOL_GET_STAFF_COVERAGE,
+    CHECK(test, ask_labour_bench_report(STAFF_TOOL_GET_STAFF_COVERAGE,
                              "{\"from_date\":\"2026-11-01\",\"to_date\":\"2026-11-30\",\"offset\":3}", &wanted));
     wanted = span(NULL, NULL);
-    CHECK(test, bench_report(STAFF_TOOL_GET_STAFF_COVERAGE, "{}", &wanted));
+    CHECK(test, ask_labour_bench_report(STAFF_TOOL_GET_STAFF_COVERAGE, "{}", &wanted));
     wanted = span("2026-11-01", "2026-12-01");
-    CHECK(test, bench_report(STAFF_TOOL_GET_STAFF_COVERAGE, "{\"from_date\":\"2026-11-01\",\"to_date\":\"2026-12-01\"}",
+    CHECK(test, ask_labour_bench_report(STAFF_TOOL_GET_STAFF_COVERAGE, "{\"from_date\":\"2026-11-01\",\"to_date\":\"2026-12-01\"}",
                              &wanted));
 }
 

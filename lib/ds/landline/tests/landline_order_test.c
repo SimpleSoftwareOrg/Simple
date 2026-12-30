@@ -26,10 +26,10 @@ static void seats_are(ctest_t *test, const uint32_t *seats, uint32_t count) {
 }
 
 static void t_a_production_repair_passes_the_repairs_of_latest(ctest_t *test) {
-    CHECK(test, kit_begin(&g_line, USUAL));
+    CHECK(test, landline_kit_begin(&g_line, USUAL));
     joins(test, 3, LANDLINE_REPAIR_OF_LATEST);
     joins(test, 4, LANDLINE_REPAIR_OF_LATEST);
-    for (uint32_t depth = 0; depth <= STACK; depth++) CHECK_EQ_U64(test, kit_start(&g_line, depth + 1u, depth), LANDLINE_APPLIED);
+    for (uint32_t depth = 0; depth <= STACK; depth++) CHECK_EQ_U64(test, landline_kit_start(&g_line, depth + 1u, depth), LANDLINE_APPLIED);
     for (uint32_t depth = 0; depth <= STACK; depth++) CHECK_EQ_U64(test, kit_depth(&g_line, depth + 1u), depth);
     joins(test, 5, LANDLINE_REPAIR_FOR_PRODUCTION);
     seats_are(test, (const uint32_t[]){5, 3, 4, 1, 2}, 5);
@@ -38,7 +38,7 @@ static void t_a_production_repair_passes_the_repairs_of_latest(ctest_t *test) {
 }
 
 static void t_each_kind_of_repair_keeps_the_order_of_joining(ctest_t *test) {
-    CHECK(test, kit_begin(&g_line, 1));
+    CHECK(test, landline_kit_begin(&g_line, 1));
     joins(test, 2, LANDLINE_REPAIR_FOR_PRODUCTION);
     joins(test, 3, LANDLINE_REPAIR_OF_LATEST);
     joins(test, 4, LANDLINE_REPAIR_FOR_PRODUCTION);
@@ -48,7 +48,7 @@ static void t_each_kind_of_repair_keeps_the_order_of_joining(ctest_t *test) {
 }
 
 static void t_a_held_production_repair_comes_back_behind_its_own_kind(ctest_t *test) {
-    CHECK(test, kit_begin(&g_line, 1));
+    CHECK(test, landline_kit_begin(&g_line, 1));
     joins(test, 2, LANDLINE_REPAIR_OF_LATEST);
     for (uint32_t seat = 3; seat <= 5; seat++) joins(test, seat, LANDLINE_REPAIR_FOR_PRODUCTION);
     CHECK_EQ_U64(test, kit_hold(&g_line, 4, 3), LANDLINE_APPLIED);
@@ -58,7 +58,7 @@ static void t_a_held_production_repair_comes_back_behind_its_own_kind(ctest_t *t
 }
 
 static void t_a_higher_number_is_no_repair(ctest_t *test) {
-    CHECK(test, kit_begin(&g_line, USUAL));
+    CHECK(test, landline_kit_begin(&g_line, USUAL));
     memcpy(&g_before, &g_line, sizeof g_before);
     CHECK_EQ_U64(test, join(3, NO_REPAIR, false), LANDLINE_UNKNOWN_FACT);
     CHECK_EQ_U64(test, join(3, UINT16_MAX, true), LANDLINE_UNKNOWN_FACT);
@@ -67,7 +67,7 @@ static void t_a_higher_number_is_no_repair(ctest_t *test) {
 }
 
 static void t_the_line_remembers_who_is_alone(ctest_t *test) {
-    CHECK(test, kit_begin(&g_line, 1));
+    CHECK(test, landline_kit_begin(&g_line, 1));
     CHECK_EQ_U64(test, join(2, LANDLINE_USUAL, true), LANDLINE_APPLIED);
     joins(test, 3, LANDLINE_USUAL);
     seats_are(test, (const uint32_t[]){1, 2, 3}, 3);

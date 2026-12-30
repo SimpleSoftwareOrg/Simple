@@ -72,7 +72,7 @@ static void t_each_limit_holds_at_its_edge(ctest_t *test) {
     static layout tree;
     for (size_t index = 0; index < sizeof edges / sizeof edges[0]; index++) {
         CHECK_EQ_I64(test, kit_read(&tree, edges[index].last_good), LAYOUT_OK);
-        CHECK_EQ_STR(test, kit_write(&tree), edges[index].last_good);
+        CHECK_EQ_STR(test, layout_kit_write(&tree), edges[index].last_good);
         CHECK_EQ_I64(test, kit_read(&tree, edges[index].one_over), edges[index].reason);
     }
 }
@@ -82,15 +82,15 @@ static void t_the_longest_layout_without_phone_has_593_bytes(ctest_t *test) {
     CHECK_EQ_I64(test, kit_read(&tree, longest_without_phone), LAYOUT_OK);
     CHECK_EQ_U64(test, tree.node_count, LAYOUT_NODES_MAX);
     CHECK_EQ_U64(test, tree.panel_count, LAYOUT_PANELS_MAX);
-    CHECK_EQ_STR(test, kit_write(&tree), longest_without_phone);
-    CHECK_EQ_U64(test, strlen(kit_write(&tree)), 593);
+    CHECK_EQ_STR(test, layout_kit_write(&tree), longest_without_phone);
+    CHECK_EQ_U64(test, strlen(layout_kit_write(&tree)), 593);
 }
 
 static void t_a_text_has_640_bytes_at_most(ctest_t *test) {
     static layout tree;
     CHECK_EQ_U64(test, strlen(bytes_640), LAYOUT_TEXT_MAX);
     CHECK_EQ_I64(test, kit_read(&tree, bytes_640), LAYOUT_OK);
-    CHECK_EQ_STR(test, kit_write(&tree), bytes_640);
+    CHECK_EQ_STR(test, layout_kit_write(&tree), bytes_640);
     CHECK_EQ_U64(test, strlen(bytes_641), LAYOUT_TEXT_MAX + 1);
     CHECK_EQ_I64(test, kit_read(&tree, bytes_641), LAYOUT_LONG);
 }
@@ -110,7 +110,7 @@ static void t_names_of_12_letters_fit_with_all_in_phone(ctest_t *test) {
     core_buf_t text;
     CHECK_EQ_U64(test, write_long(&tree, 12, LAYOUT_PANELS_MAX, &text), 616);
     CHECK_EQ_I64(test, kit_read(&tree, core_buf_cstr(&text)), LAYOUT_OK);
-    CHECK_EQ_STR(test, kit_write(&tree), core_buf_cstr(&text));
+    CHECK_EQ_STR(test, layout_kit_write(&tree), core_buf_cstr(&text));
 }
 
 static void t_names_of_24_letters_can_be_too_long_with_phone(ctest_t *test) {

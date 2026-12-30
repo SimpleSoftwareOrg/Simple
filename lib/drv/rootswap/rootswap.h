@@ -41,6 +41,7 @@ typedef struct rootswap_sight {
 typedef struct rootswap_ended {
     rootswap_end end;
     bool wanted;
+    bool unblamed;
     const char *sentence;
 } rootswap_ended;
 
@@ -107,6 +108,7 @@ typedef struct rootswap {
     uint64_t read_back_most;
     uint64_t ordered_ms;
     uint64_t again_ms;
+    uint64_t retry_ms;
     uint64_t give_up_ms;
     uint64_t until_ms;
     uint64_t shut_ms;

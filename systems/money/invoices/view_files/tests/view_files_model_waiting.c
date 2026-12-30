@@ -50,6 +50,15 @@ static uint32_t put_page(const fmodel_call *call, fmodel_text *text, size_t limi
     return shown;
 }
 
+static void put_more_waiting(const fmodel_call *call, fmodel_text *text, uint32_t matched, uint64_t shown) {
+    uint64_t offset = call->answered->offset;
+    if (offset + shown >= matched) return;
+    fmodel_put_count(text, matched - offset - shown, "more file", "more files");
+    fmodel_put(text, " not shown; call again with offset ");
+    fmodel_put_u64(text, offset + shown);
+    fmodel_put(text, " to see them.\n");
+}
+
 bool fmodel_waiting(const fmodel_call *call, fmodel_text *text) {
     uint32_t matched = matches(call);
     uint64_t offset = call->answered->offset;
@@ -63,12 +72,7 @@ bool fmodel_waiting(const fmodel_call *call, fmodel_text *text) {
         fmodel_put(text, call->answered->include_unreadable == 1 ? " or read again.\n" : ".\n");
     }
     if (offset < matched) shown = put_page(call, text, start + FMODEL_BUDGET - 128 - warning_bytes(call));
-    if (offset + shown < matched) {
-        fmodel_put_count(text, matched - offset - shown, "more file", "more files");
-        fmodel_put(text, " not shown; call again with offset ");
-        fmodel_put_u64(text, offset + shown);
-        fmodel_put(text, " to see them.\n");
-    }
+    put_more_waiting(call, text, matched, shown);
     fmodel_put_warning(text, call->world);
     return true;
 }

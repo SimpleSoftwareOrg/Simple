@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/fmt/cred/cred.h"
+#include "systems/posting/channels/viber/src/viber_glue.h"
 #include "rt/require.h"
 #include "systems/posting/channels/viber/tests/viber_bench.h"
 #include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
@@ -296,7 +297,7 @@ void viber_bench_run_request(const posting_content_view *item, const outcall_go 
     } else {
         reads[0] = (ev_view_read){NULL, 0, 0};
     }
-    viber_module.handlers[0].handle(&evview, &head, (const unsigned char *)req, &evout);
+    viber_on_go(&evview, &head, req, &evout);
 }
 
 void viber_bench_run_parse_table(const viber_go_table *table, const outcall_answered_headers *ans,
@@ -309,7 +310,7 @@ void viber_bench_run_parse_table(const viber_go_table *table, const outcall_answ
     viber_fake_out fake = {captured, bench_parse_scratch, sizeof bench_parse_scratch, false, 0, 0};
     ev_out evout = {fake_reserve, fake_commit, fake_scratch, &fake};
     memset(captured, 0, sizeof *captured);
-    viber_2_module.handlers[0].handle(&evview, &head, (const unsigned char *)ans, &evout);
+    viber_on_answered(&evview, &head, ans, &evout);
 }
 
 void viber_bench_run_parse(const outcall_answered_headers *ans, const viber_parse_input *input,
@@ -327,7 +328,7 @@ void viber_bench_run_parse(const outcall_answered_headers *ans, const viber_pars
                                               .channel = VIBER_CHANNEL_SLOT, .used = 1u};
     viber_bench_make_id(bench_go_table.slots[0].pub_id, 99u);
     memset(captured, 0, sizeof *captured);
-    viber_2_module.handlers[0].handle(&evview, &head, (const unsigned char *)ans, &evout);
+    viber_on_answered(&evview, &head, ans, &evout);
 }
 
 void viber_bench_run_parse_raw(const outcall_answered_headers *ans, core_str_t body,

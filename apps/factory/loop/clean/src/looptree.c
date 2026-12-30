@@ -37,7 +37,6 @@ static loopworld_tree looptree_find(looptree *tree, const loopworld_output *outp
     int32_t runs;
     int32_t error;
     *run = -1;
-    tree->output = output;
     if (output->run <= 0 || !looptext_copy(tree->runs, sizeof tree->runs, output->runs)) return LOOPWORLD_BROKEN;
     (void)snprintf(tree->run, sizeof tree->run, "%llu", (unsigned long long)output->run);
     runs = looptree_open_top(tree->runs);

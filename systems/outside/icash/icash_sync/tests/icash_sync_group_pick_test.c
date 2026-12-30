@@ -21,14 +21,14 @@ static uint16_t op_now(void) {
 }
 
 static bool quiet_after_a_pull(void) {
-    if (!bench_reset() || !bench_quiet()) return false;
+    if (!icash_sync_bench_reset() || !bench_quiet()) return false;
     image = *bench_sync();
     return true;
 }
 
 static bool want_of_tick(outcall_want *want) {
-    if (!bench_preset(&image) || bench_tick_deliver(0) != EVTEST_OK) return false;
-    return bench_output(ICASH_OUTCALL_WANT, want, sizeof *want);
+    if (!icash_sync_bench_preset(&image) || bench_tick_deliver(0) != EVTEST_OK) return false;
+    return icash_sync_bench_output(ICASH_OUTCALL_WANT, want, sizeof *want);
 }
 
 static void t_the_phases_and_the_group_page_limit(ctest_t *test) {
@@ -41,7 +41,7 @@ static void t_the_phases_and_the_group_page_limit(ctest_t *test) {
 static void t_the_first_tick_from_a_zeroed_slice_asks_for_the_group_list(ctest_t *test) {
     outcall_want want;
     icash_arg arg;
-    CHECK(test, bench_reset());
+    CHECK(test, icash_sync_bench_reset());
     image = *bench_sync();
     image.sort_off = 1;
     CHECK(test, want_of_tick(&want));
@@ -56,7 +56,7 @@ static void t_the_first_tick_from_a_zeroed_slice_asks_for_the_group_list(ctest_t
 }
 
 static void t_a_running_group_list_continues_with_its_cursor(ctest_t *test) {
-    CHECK(test, bench_reset());
+    CHECK(test, icash_sync_bench_reset());
     image = *bench_sync();
     image.pull_active = 1;
     image.pull_phase = ICASH_SYNC_PHASE_GROUPS;
@@ -136,16 +136,16 @@ static uint8_t note_for_refused_build(uint16_t operation, uint32_t item, uint32_
     arg.group = group;
     image = *bench_sync();
     image.operation = ICASH_SYNC_OPERATION_NONE;
-    if (!bench_preset(&image) || !bench_in_flight(operation, &arg)) return NOTE_MISSING;
+    if (!icash_sync_bench_preset(&image) || !bench_in_flight(operation, &arg)) return NOTE_MISSING;
     answer = icash_sync_bench_outcall_done(OUTCALL_OUTCOME_REFUSED, NULL);
-    if (bench_deliver(ICASH_OUTCALL_DONE, &answer, sizeof answer, false) != EVTEST_OK) return NOTE_MISSING;
-    if (icash_sync_bench_outputs() != 1 || !bench_output(ICASH_ENDED, &ended, sizeof ended)) return NOTE_MISSING;
+    if (icash_sync_bench_deliver(ICASH_OUTCALL_DONE, &answer, sizeof answer, false) != EVTEST_OK) return NOTE_MISSING;
+    if (icash_sync_bench_outputs() != 1 || !icash_sync_bench_output(ICASH_ENDED, &ended, sizeof ended)) return NOTE_MISSING;
     return ended.note;
 }
 
 static void t_a_refused_category_build_is_stale_once_it_moved_on(ctest_t *test) {
     const uint32_t change = BENCH_CATEGORY_CHANGE, added = BENCH_CATEGORY_CHANGE + 1u;
-    CHECK(test, bench_reset() && bench_pos_group(BENCH_GROUP, "Invented Beers", POS_CATEGORY_FLAG_LISTED));
+    CHECK(test, icash_sync_bench_reset() && bench_pos_group(BENCH_GROUP, "Invented Beers", POS_CATEGORY_FLAG_LISTED));
     CHECK(test, bench_pos_category_update(change, 2, BENCH_GROUP, "Invented Lagers"));
     CHECK(test, bench_pos_category_add(added, 1, CATEGORY_KEY, "Invented Specials"));
     CHECK_EQ_U64(test, note_for_refused_build(ICASH_OP_GROUP_UPDATE, change, 2, BENCH_GROUP), ICASH_NOTE_NOT_CONFIGURED);
@@ -161,7 +161,7 @@ static void t_a_refused_category_build_is_stale_once_it_moved_on(ctest_t *test) 
 }
 
 static void t_a_refused_build_of_a_product_for_a_new_category_is_stale(ctest_t *test) {
-    CHECK(test, bench_reset());
+    CHECK(test, icash_sync_bench_reset());
     CHECK(test, bench_pos_category_add(BENCH_CATEGORY_CHANGE, 1, CATEGORY_KEY, "Invented Specials"));
     CHECK(test, bench_pos_add_into(LOCAL_ITEM_CHANGE, LOCAL_ITEM_KEY, POS_GROUP_LOCAL + CATEGORY_KEY));
     CHECK_EQ_U64(test, note_for_refused_build(ICASH_OP_ADD, LOCAL_ITEM_CHANGE, 1, 0), ICASH_NOTE_STALE);

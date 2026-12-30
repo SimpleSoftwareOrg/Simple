@@ -34,6 +34,22 @@ static bool first_part(void) {
     return vlb_invoices()->n_records == 411u;
 }
 
+static void fill_primary_reading(vlb_reading *reading) {
+    reading->supplier = primary_supplier;
+    reading->number = "0000004711";
+    reading->vat_no = "BG204123454";
+    reading->iban = "BG31XMPL96611012345678";
+    reading->bic = "XMPLBGSF";
+    reading->tax_day = reading->issued_day;
+    reading->due_day = vlb_day("2026-12-16");
+    reading->net_cents = 36448;
+    reading->vat_cents = 7290;
+    reading->method = INVOICES_METHOD_BANK;
+    reading->flags = INVOICES_FLAG_CLAUDE;
+    reading->review = 1u << 3;
+    for (size_t index = 0; index < INVOICES_FIELDS; index++) reading->confidence[index] = primary_confidence[index];
+}
+
 static bool primary_invoice(void) {
     vlb_file file = {.seed = 0, .path = "inbox/scan_20261203_101500.pdf", .drive_id = "1Exmpl0Fi1e0000000000000000000A01",
                      .modified_utc = 1796292900,
@@ -45,19 +61,7 @@ static bool primary_invoice(void) {
     if (invoice != 412u) return false;
     vlb_set_now(vlb_local("2026-12-03", 10, 20));
     reading = vlb_reading_of(invoice, "204123454", "2026-12-02", 43738);
-    reading.supplier = primary_supplier;
-    reading.number = "0000004711";
-    reading.vat_no = "BG204123454";
-    reading.iban = "BG31XMPL96611012345678";
-    reading.bic = "XMPLBGSF";
-    reading.tax_day = reading.issued_day;
-    reading.due_day = vlb_day("2026-12-16");
-    reading.net_cents = 36448;
-    reading.vat_cents = 7290;
-    reading.method = INVOICES_METHOD_BANK;
-    reading.flags = INVOICES_FLAG_CLAUDE;
-    reading.review = 1u << 3;
-    for (size_t index = 0; index < INVOICES_FIELDS; index++) reading.confidence[index] = primary_confidence[index];
+    fill_primary_reading(&reading);
     return vlb_read(&reading);
 }
 

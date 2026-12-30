@@ -63,10 +63,14 @@ static bool run_once(const bench_args *args, bench_result *result) {
     return done;
 }
 
+static const uint32_t BENCH_MEDIAN_DIVISOR = 2u;
+
 static int by_time(const void *left, const void *right) {
-    int64_t first = ((const bench_result *)left)->spent_ns;
-    int64_t second = ((const bench_result *)right)->spent_ns;
-    return (first > second) - (first < second);
+    bench_result first;
+    bench_result second;
+    memcpy(&first, left, sizeof first);
+    memcpy(&second, right, sizeof second);
+    return (first.spent_ns > second.spent_ns) - (first.spent_ns < second.spent_ns);
 }
 
 static void print_result(const bench_args *args, const bench_result *result) {
@@ -94,7 +98,7 @@ static int bench_runs(const bench_args *args) {
     posix_fs_close(&bench_disk);
     if (!removed) return 1;
     qsort(results, BENCH_RUNS, sizeof results[0], by_time);
-    print_result(args, &results[BENCH_RUNS / 2]);
+    print_result(args, &results[BENCH_RUNS / BENCH_MEDIAN_DIVISOR]);
     return 0;
 }
 
@@ -104,7 +108,7 @@ static int bench_main(int count, char **words) {
     if (count == PROBE_WORDS && strcmp(words[OPTION], "--sync-probe") == 0) return bench_sync_probe(words[OPTION_DIRECTORY]);
     if (count == REFOLD_WORDS && strcmp(words[OPTION], "--refold") == 0 &&
         parse_count(words[REFOLD_ASKS], BENCH_MAX_ASKS, &args.asks)) {
-        return bench_refold(words[OPTION_DIRECTORY], args.asks);
+        return exit_bench_refold(words[OPTION_DIRECTORY], args.asks);
     }
     if (count != RUN_WORDS || !parse_count(words[RUN_ASKS], BENCH_MAX_ASKS, &args.asks)) return BENCH_WRONG_CALL;
     if (!parse_count(words[RUN_GROUP_STEPS], EVHOST_MAX_GROUP_STEPS, &steps)) return BENCH_WRONG_CALL;

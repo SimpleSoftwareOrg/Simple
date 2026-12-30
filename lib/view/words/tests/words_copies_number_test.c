@@ -138,7 +138,7 @@ static void t_the_uuid_copies_print_as_words_put_uuid(ctest_t *test) {
     size_t differing = 0;
     kit_input input = {0};
     for (size_t pass = 0; pass < IDENTITIES; pass++) {
-        for (size_t index = 0; index < WORDS_IDENTITY_BYTES; index++) input.identity[index] = (uint8_t)kit_next(&state);
+        for (size_t index = 0; index < WORDS_IDENTITY_BYTES; index++) input.identity[index] = (uint8_t)words_kit_next(&state);
         if (pass < 256u) memset(input.identity, (int)pass, sizeof input.identity);
         differing += words_kit_same(old_view_money_put_uuid, new_uuid, &input) ? 0u : 1u;
         differing += words_kit_same(old_ask_shifts_put_uuid, new_uuid, &input) ? 0u : 1u;

@@ -48,7 +48,9 @@ is the position reached.
 
 The test world is Money's plan in bench mode with the owners' folds; requests go straight to the handlers with a sink
 that checks every record against its catalog entry and `most`, and the records are then folded. One void also runs
-through the `evtest` kit. `planner_room_test` presets a book at its caps by folds (255 live matches on a line, 16,384
+through the `evtest` kit. `planner_full_test` checks the 32-member bound for requests (30 matched, 31 refused by apply as
+`PLANNER_FAIL_NOT_RECORDED`) and linked cash entries (31 matched; with 32 or 33, apply answers `count = 0` because
+`rules_find` gives no R8 above 31, and calling `rules_plan_of` directly returns false). `planner_room_test` presets a book at its caps by folds (255 live matches on a line, 16,384
 matches, 40,959 members) to show that refused items no longer stop an apply. `planner_fuzz` compares fee matches,
 voids, unmatches and applies of fee lines (with the per-kind room and the unstored rejection) with a plain-C model of
 the old tool, and folds stored records with extreme values before it delivers wild requests. Its repeatable run, used

@@ -2,10 +2,12 @@
 
 #include "systems/posting/editorial/posting_request/posting_request.h"
 
+static const size_t EDIT_ESCAPE_PARITY = 2u;
+
 static bool edit_quote_escaped(core_str_t args, size_t quote) {
     size_t slashes = 0;
     while (slashes < quote && args.ptr[quote - slashes - 1u] == '\\') slashes += 1u;
-    return slashes % 2u != 0;
+    return slashes % EDIT_ESCAPE_PARITY != 0;
 }
 
 static size_t edit_opening_quote(core_str_t args, size_t offset) {
