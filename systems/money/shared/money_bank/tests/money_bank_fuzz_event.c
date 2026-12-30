@@ -69,27 +69,31 @@ static uint32_t pick_request(uint8_t mode, uint32_t known) {
     return picks[mode % 10u];
 }
 
-static void build_added(const uint8_t *record, uint32_t known, model_fact *fact) {
+static void fill_added_text(const uint8_t *record, bank_payreq_added *added, model_fact *fact) {
     static const uint16_t lengths[] = {0, 3, 12, 140, 141, 70, 1, 139};
+    const char *iban = ibans[record[7] % 8u];
+    added->reason_len = lengths[record[5] % 8u];
+    added->text_missing = ((added->reason_len == 0) != (record[6] % 16u == 0)) ? 1u : 0u;
+    added->iban_len = record[8] % 16u == 0 ? testfit_u8(strlen(iban) + 1u) : testfit_u8(strlen(iban));
+    memcpy(added->iban, iban, strlen(iban));
+    if (record[9] % 32u == 0) added->iban[BANK_IBAN_MAX - 1u] = 'A';
+    added->reserved[1] = record[10] % 32u == 0 ? 1u : 0u;
+    fact->kind = BANK_PAYREQ_ADDED;
+    fact->length = testfit_u32(sizeof *added) + added->reason_len + (record[11] % 16u == 0 ? 1u : 0u);
+    memcpy(fact->bytes, added, sizeof *added);
+    memset(fact->bytes + sizeof *added, 'a' + (int)(record[12] % 3u), sizeof fact->bytes - sizeof *added);
+}
+
+static void build_added(const uint8_t *record, uint32_t known, model_fact *fact) {
     static const int32_t days[] = {20800, 10957, 47481, 47482, 10956, 20792};
     static const int32_t amounts[] = {1, 7300, 10000000, 10000001, 0, -1, 4250};
     bank_payreq_added added;
-    const char *iban = ibans[record[7] % 8u];
     memset(&added, 0, sizeof added);
     added.request = pick_request(record[1], known);
     added.requested_by = record[2] % 8u == 0 ? 0u : 7u;
     added.amount_cents = amounts[record[3] % 7u];
     added.due_day = days[record[4] % 6u];
-    added.reason_len = lengths[record[5] % 8u];
-    added.text_missing = ((added.reason_len == 0) != (record[6] % 16u == 0)) ? 1u : 0u;
-    added.iban_len = record[8] % 16u == 0 ? testfit_u8(strlen(iban) + 1u) : testfit_u8(strlen(iban));
-    memcpy(added.iban, iban, strlen(iban));
-    if (record[9] % 32u == 0) added.iban[BANK_IBAN_MAX - 1u] = 'A';
-    added.reserved[1] = record[10] % 32u == 0 ? 1u : 0u;
-    fact->kind = BANK_PAYREQ_ADDED;
-    fact->length = testfit_u32(sizeof added) + added.reason_len + (record[11] % 16u == 0 ? 1u : 0u);
-    memcpy(fact->bytes, &added, sizeof added);
-    memset(fact->bytes + sizeof added, 'a' + (int)(record[12] % 3u), sizeof fact->bytes - sizeof added);
+    fill_added_text(record, &added, fact);
 }
 
 static void build_paid(const uint8_t *record, uint32_t known, model_fact *fact) {
@@ -122,10 +126,7 @@ static void build_closing(const uint8_t *record, uint32_t known, model_fact *fac
     memcpy(fact->bytes, &rejected, sizeof rejected);
 }
 
-void fuzz_event_build(const uint8_t *record, uint32_t known_requests, model_fact *fact) {
-    static const int64_t times[] = {1795000000000000LL, INT64_MIN, 0, 1500000, -1500000, INT64_MAX, 1000000};
-    memset(fact, 0, sizeof *fact);
-    fact->time_us = times[record[13] % 7u];
+static void fuzz_event_dispatch(const uint8_t *record, uint32_t known_requests, model_fact *fact) {
     switch (record[0] % FUZZ_OP_KINDS) {
     case 0:
     case 1: build_sale(record, fact); break;
@@ -135,6 +136,13 @@ void fuzz_event_build(const uint8_t *record, uint32_t known_requests, model_fact
     case 5: build_paid(record, known_requests, fact); break;
     default: build_closing(record, known_requests, fact); break;
     }
+}
+
+void fuzz_event_build(const uint8_t *record, uint32_t known_requests, model_fact *fact) {
+    static const int64_t times[] = {1795000000000000LL, INT64_MIN, 0, 1500000, -1500000, INT64_MAX, 1000000};
+    memset(fact, 0, sizeof *fact);
+    fact->time_us = times[record[13] % 7u];
+    fuzz_event_dispatch(record, known_requests, fact);
 }
 
 bool fuzz_event_layout_ok(const model_fact *fact) {
