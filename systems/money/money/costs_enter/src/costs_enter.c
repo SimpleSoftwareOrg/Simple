@@ -4,7 +4,6 @@
 
 #include "systems/money/money/costs_enter/src/costs_enter_part.h"
 
-/* seen is the sum of two facts: the one of the line and the newest entry of it. */
 enum { COSTS_ENTER_FACTS_IN_SEEN = 2 };
 
 static bool flag(costs_enter_call *call, const char *name) {

@@ -4,8 +4,7 @@
 
 enum { PLANNER_EACH_MODE = 1 };
 
-/* One line or cash entry and the reason beside it. */
-enum { PLANNER_EACH_MEMBERS = 2 };
+enum { PLANNER_MONEY_AND_REASON = 2 };
 
 static bool planner_match_holds(const books_match *event, uint32_t tail_bytes) {
     uint32_t members = (uint32_t)event->member_count + (event->reason != 0u ? 1u : 0u);
@@ -68,7 +67,7 @@ static void planner_each_plan(const rules_plan *whole, uint32_t position, rules_
         plan->members[plan->count++] = whole->members[member];
     }
     for (uint32_t member = 0; member < planner_members_used(whole); member++) {
-        if (whole->members[member].kind != BOOKS_MEMBER_REASON || plan->count >= PLANNER_EACH_MEMBERS) continue;
+        if (whole->members[member].kind != BOOKS_MEMBER_REASON || plan->count >= PLANNER_MONEY_AND_REASON) continue;
         plan->members[plan->count++] = whole->members[member];
     }
 }

@@ -4,7 +4,6 @@
 #include "lib/base/core/units.h"
 #include "systems/money/money/costs_ask/src/costs_ask_part.h"
 
-/* Two people called the same are enough to ask which one is meant. */
 enum { COSTS_ASK_NAMESAKES = 2 };
 
 static uint32_t people_held(const costs_ask_work *work) {
