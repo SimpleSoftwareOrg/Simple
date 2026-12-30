@@ -56,7 +56,8 @@ static void edited_title(requests_entry *entry, const feedback_edited *event, ev
 static void edited_history(requests_book *book, const ev_head *head, const feedback_edited *event) {
     requests_change *change;
     if (book->n_changes >= FEEDBACK_CHANGES_CAP) return;
-    change = &book->change[book->n_changes++];
+    change = &book->change[book->n_changes];
+    book->n_changes++;
     memset(change, 0, sizeof *change);
     change->time_utc = requests_seconds(head->time_us);
     change->request = event->request;

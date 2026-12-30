@@ -35,7 +35,9 @@ static model_request *touch_zero(model_state *model, uint32_t request) {
     }
     if (model->n_zero >= MODEL_MAX) return NULL;
     model->zero_id[model->n_zero] = request;
-    return &model->zero[model->n_zero++];
+    model_request *slot = &model->zero[model->n_zero];
+    model->n_zero++;
+    return slot;
 }
 
 const model_request *model_find(const model_state *model, uint32_t request) {
@@ -52,9 +54,12 @@ model_request *model_find_mutable(model_state *model, uint32_t request) {
 
 void requests_model_reset(model_state *model, const uint32_t counts[3], const uint64_t pools[2]) {
     memset(model, 0, sizeof *model);
-    model->base_requests = model->n_requests = counts[0];
-    model->base_comments = model->n_comments = counts[1];
-    model->base_changes = model->n_changes = counts[2];
+    model->base_requests = counts[0];
+    model->n_requests = counts[0];
+    model->base_comments = counts[1];
+    model->n_comments = counts[1];
+    model->base_changes = counts[2];
+    model->n_changes = counts[2];
     model->body_used = pools[0];
     model->comment_used = pools[1];
 }
@@ -69,8 +74,10 @@ static void fold_opened(model_state *model, const model_input *input) {
         return;
     }
     entry = &model->request[model->n_requests - model->base_requests];
-    entry->created = entry->changed = requests_model_seconds(input->time_us);
-    entry->author = entry->changed_by = event.author;
+    entry->created = requests_model_seconds(input->time_us);
+    entry->changed = entry->created;
+    entry->author = event.author;
+    entry->changed_by = event.author;
     entry->kind = event.kind;
     entry->status = 1;
     entry->title_len = event.title_bytes;
@@ -122,8 +129,9 @@ static void fold_edited(model_state *model, const model_input *input) {
     if ((event.edits & 2u) != 0) fold_body(model, entry, &event, input->tail + event.title_bytes);
     if ((event.edits & 2u) != 0) entry->missing |= event.missing & 2u;
     if (model->n_changes >= FEEDBACK_CHANGES_CAP) return;
-    model->change[model->n_changes++ - model->base_changes] =
+    model->change[model->n_changes - model->base_changes] =
         (model_change){.time = entry->edited, .request = event.request, .person = event.editor, .edits = event.edits & 3u};
+    model->n_changes++;
 }
 
 static void fold_status_set(model_state *model, const model_input *input) {
@@ -143,7 +151,8 @@ static void fold_status_set(model_state *model, const model_input *input) {
     entry->changed_by = event.changer;
     entry->duplicate_of = event.duplicate_of;
     if (model->n_changes >= FEEDBACK_CHANGES_CAP) return;
-    change = &model->change[model->n_changes++ - model->base_changes];
+    change = &model->change[model->n_changes - model->base_changes];
+    model->n_changes++;
     *change = (model_change){.time = entry->changed, .request = event.request, .person = event.changer,
                              .duplicate_of = event.duplicate_of, .status = event.status, .from = event.from_status,
                              .note_len = testfit_u8(event.note_bytes)};
@@ -161,7 +170,8 @@ static void fold_commented(model_state *model, const model_input *input) {
         model->n_unapplied++;
         return;
     }
-    comment = &model->comment[model->n_comments++ - model->base_comments];
+    comment = &model->comment[model->n_comments - model->base_comments];
+    model->n_comments++;
     *comment = (model_comment){.created = requests_model_seconds(input->time_us), .request = event.request, .author = event.author,
                                .missing = event.missing & 1u};
     if (event.text_bytes > 0 && model_fits(model->comment_used, 0, event.text_bytes, REQUESTS_COMMENT_POOL_BYTES)) {
