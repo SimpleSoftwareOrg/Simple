@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/trade/supply/supply_keep/tests/supply_keep_kit.h"
 
 #include <string.h>
@@ -58,7 +59,7 @@ void kit_prices(const char *eik, int32_t effective, const kit_row *rows, uint8_t
         put_text(row.code, sizeof row.code, rows[index].code);
         memcpy(payload + sizeof event + index * sizeof row, &row, sizeof row);
     }
-    kit_fold(SUPPLY_PRICES_SET, payload, (sizeof event + count * sizeof(supply_price_row)) & UINT32_MAX);
+    kit_fold(SUPPLY_PRICES_SET, payload, testfit_u32(sizeof event + count * sizeof(supply_price_row)));
 }
 
 void kit_lines(const char *eik, int32_t issued, const kit_line *lines, uint8_t count) {
@@ -73,7 +74,7 @@ void kit_lines(const char *eik, int32_t issued, const kit_line *lines, uint8_t c
         put_text(line.name, sizeof line.name, "Line");
         memcpy(payload + sizeof event + index * sizeof line, &line, sizeof line);
     }
-    kit_fold(TRADE_FOREIGN_INVOICES_LINES_SET, payload, (sizeof event + count * sizeof(invoices_line)) & UINT32_MAX);
+    kit_fold(TRADE_FOREIGN_INVOICES_LINES_SET, payload, testfit_u32(sizeof event + count * sizeof(invoices_line)));
 }
 
 const supply_article *kit_find(const char *eik, const char *code) {

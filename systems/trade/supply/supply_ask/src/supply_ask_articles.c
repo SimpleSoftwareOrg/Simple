@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/argtext/argtext.h"
 #include "systems/trade/supply/supply_ask/src/supply_ask_glue.h"
 
@@ -65,9 +66,10 @@ static void read_numbers(args_reader *reader, supply_article_set *event) {
     int64_t pack = 0;
     uint64_t stock = 0;
     supply_ask_scaled(reader, &pack_rule, &pack);
-    event->pack_milli = pack & INT32_MAX;
-    if (argtext_product_id(reader, &stock_field, &stock) == ARGS_GIVEN && stock > UINT32_MAX) args_fail(reader, stock_field.bad);
-    event->stock = stock & UINT32_MAX;
+    if (!core_narrow_i32(pack, &event->pack_milli)) args_fail(reader, pack_rule.wrong);
+    if (argtext_product_id(reader, &stock_field, &stock) == ARGS_GIVEN && !core_narrow_u32(stock, &event->stock)) {
+        args_fail(reader, stock_field.bad);
+    }
 }
 
 static void fill_set(rows *builder, const void *subject) {

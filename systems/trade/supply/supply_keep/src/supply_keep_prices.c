@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/trade/supply/supply_keep/src/supply_keep_part.h"
 
 enum { ROW_BYTES = sizeof(supply_price_row) };
@@ -27,7 +28,7 @@ void supply_keep_add_price(supply_book *book, supply_article *article, const sup
     if (!same) {
         uint32_t moved = (count < SUPPLY_KEEP_PRICES ? count : SUPPLY_KEEP_PRICES - 1u) - place;
         memmove(&article->prices[place + 1u], &article->prices[place], (size_t)moved * sizeof article->prices[0]);
-        article->price_count = (count < SUPPLY_KEEP_PRICES ? count + 1u : count) & UINT8_MAX;
+        article->price_count = core_at_most_u8(count < SUPPLY_KEEP_PRICES ? count + 1u : count, SUPPLY_KEEP_PRICES);
     }
     article->prices[place] = *price;
 }
