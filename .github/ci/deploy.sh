@@ -59,6 +59,23 @@ later_on_main() { # main's head, when it is a later commit than COMMIT: that pus
     [ "$(gh api "repos/$repo/compare/$commit...$head" --jq .status 2> /dev/null || true)" = ahead ] && echo "$head"
 }
 
+# waiting_changes COMMIT: the changes since COMMIT, the program that runs, in what is part of the program and not of the application. They are
+# merged and not live. A list for people: without an answer it says so, and the deploy stays what it is.
+waiting_changes() {
+  local part
+  [[ "$1" =~ ^[0-9a-f]{40}$ ]] || { echo "deploy: no list of the changes that wait: the VM named no commit of its program"; return 0; }
+  if ! gh api --paginate "repos/$repo/compare/$1...$commit?per_page=100" --jq '.commits[].sha' > "$work/since" 2> /dev/null; then
+    echo "deploy: the list of the changes that wait could not be read"
+    return 0
+  fi
+  for part in lib/drv lib/io lib/rt apps/club/host; do
+    gh api "repos/$repo/commits?sha=$commit&path=$part&per_page=100" --jq '.[] | select(.parents | length == 1) | "\(.sha) \(.commit.message | split("\n")[0])"' 2> /dev/null ||
+      echo "deploy: $part could not be read" >&2
+  done | grep -F -f "$work/since" | sort -u > "$work/waiting" || true
+  echo "deploy: merged under the program and not live yet: $(wc -l < "$work/waiting")"
+  cut -c1-9,41-160 "$work/waiting" | sed 's/^/  /'
+}
+
 superseded() { # superseded HEAD: ends the job, nothing to do
   echo "deploy: main is at $1, a later commit than $commit, whose own run deploys it: nothing to do"
   say_summary "superseded: main is at $1"
@@ -335,6 +352,7 @@ if [ "$rc" = 0 ]; then
   fi
   if [ -n "$(host_note "$line")" ]; then
     echo "::notice title=deploy::$(host_note "$line")"
+    waiting_changes "$(field "$line" host_commit || true)"
     note="$(host_note "$line")${note:+. $note}"
   fi
   if [ -n "$(page_note "$line")" ]; then

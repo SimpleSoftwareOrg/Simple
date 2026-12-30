@@ -50,7 +50,7 @@ case "$step:$command" in
     [ "${command%% *}" = deploy ] || result="sha=$APP commit=$COMMIT live=$SHA"
     echo "result=deployed $result reason=ok watch=ok pulls=ok" ;;
   on-behind:pair*) cat > "$WORK/stdin"; echo "$command" > "$WORK/command"
-    echo "result=deployed sha=$APP commit=$COMMIT live=$SHA reason=ok watch=ok pulls=ok way=attach way_why=host_waits host_behind=41 host_waits=2026-01-02 log=/x" ;;
+    echo "result=deployed sha=$APP commit=$COMMIT live=$SHA reason=ok watch=ok pulls=ok way=attach way_why=host_waits host_behind=41 host_waits=2026-01-02 host_commit=$RUNS log=/x" ;;
   over:pair*) cat > /dev/null; echo "another deploy runs: this one waits on the server and goes in after it, unless a newer one comes"
     echo "result=superseded sha=$APP commit=$COMMIT live=$SHA reason=newer_commit superseded_by=$LATER log=/x" ;;
   down:deploy*) cat > /dev/null; echo "result=refused $result reason=service_not_active log=/x"; exit 3 ;;
@@ -68,6 +68,10 @@ case "$*" in
     [ ! -s "$WORK/connections" ] || head="$HEAD_AFTER"
     [ "$head" != unread ] || exit 1
     echo "$head" ;;
+  "api --paginate repos/o/r/compare/$RUNS...$COMMIT"*) [ -z "${NO_LIST:-}" ] || exit 1; printf '%s\n' "$LATER" "$COMMIT" ;;
+  "api repos/o/r/commits?sha=$COMMIT&path=lib/io&"*) echo "$LATER The door closes"; echo "$RUNS An older one" ;;
+  "api repos/o/r/commits?sha=$COMMIT&path=lib/rt&"*) echo "$LATER The door closes" ;;
+  "api repos/o/r/commits?sha=$COMMIT&path="*) ;;
   "api repos/o/r/compare/"*) echo ahead ;;
   "issue list"*) [ -z "${OPEN_ISSUE:-}" ] || echo "$OPEN_ISSUE" ;;
   "issue create"* | "issue comment"*) echo "$*" | sed -n 1p >> "$WORK/issues"; echo "$*" >> "$WORK/public" ;;
@@ -87,7 +91,7 @@ esac
 GIT
 chmod +x "$work"/bin/*
 export PATH="$work/bin:$PATH" WORK="$work" SHA="$sha" COMMIT="$commit" GITHUB_REPOSITORY=o/r GITHUB_OUTPUT="$work/output"
-export LATER="$later" APP=-
+export LATER="$later" APP=- RUNS=00000000000000000000000000000000000000aa
 export DEPLOY_KEY=k DEPLOY_KNOWN_HOSTS=h DEPLOY_HOST=vm DEPLOY_PORT=1 DEPLOY_USER=u GITHUB_STEP_SUMMARY="$work/summary"
 
 n=0 bad=0
@@ -230,6 +234,10 @@ pairs "two parts, a VM that takes the pair" "on-up" "0, 1, 0, 0"
 pairs "the application is live, the program under it waits" "on-behind" "0, 1, 0, 0"
 grep -q "^::notice title=deploy::live, the host waits: 41 changes$" "$work/said" && grep -q "^live, the host waits: 41 changes" "$work/summary" ||
   { bad=1; echo "deploy-test: nothing says how many changes of the program are not live"; }
+grep -qx "deploy: merged under the program and not live yet: 1" "$work/said" && grep -qx "  ${later:0:9} The door closes" "$work/said" && ! grep -q "An older one" "$work/said" ||
+  { bad=1; echo "deploy-test: the changes that wait are not listed, each once and none that is live"; }
+NO_LIST=1 pairs "the list of the changes that wait cannot be read" "on-behind" "0, 1, 0, 0"
+grep -qx "deploy: the list of the changes that wait could not be read" "$work/said" || { bad=1; echo "deploy-test: nothing says that the list is missing"; }
 [ "$(wc -c < "$work/command")" -le 161 ] || { bad=1; echo "deploy-test: the order of a pair is longer than the 160 characters that the VM reads"; }
 FETCH_FAILS=2 pairs "the merges are counted at the third try" "on-up" "0, 1, 0, 0"
 FETCH_FAILS=3 try "the merges cannot be counted" yes "on-up" "1, 0, 1, 0"
