@@ -26,7 +26,7 @@ static uint32_t pending(void) {
 
 static void t_unsent_rows_post_1(ctest_t *test) {
     evtest_wake_record wake;
-    CHECK(test, declare_bench_open(BENCH_MANY, bench_own()));
+    CHECK(test, declare_bench_open(BENCH_HUGE, bench_own()));
     CHECK_EQ_I64(test, declare_bench_start(1), EVTEST_OK);
     CHECK_EQ_U64(test, mod_declare_bench_sent(), DECLARE_SEND_MAX);
     wake = only_wake(test);
@@ -34,7 +34,7 @@ static void t_unsent_rows_post_1(ctest_t *test) {
     CHECK_EQ_U64(test, wake.from_s, 0);
     CHECK_EQ_U64(test, pending(), 1);
     CHECK_EQ_I64(test, declare_bench_tick(0, bench_time() + BENCH_SECOND), EVTEST_OK);
-    CHECK_EQ_U64(test, mod_declare_bench_sent(), DECLARE_SEND_MAX);
+    CHECK_EQ_U64(test, mod_declare_bench_sent(), DECLARE_PLACES - DECLARE_SEND_MAX);
     CHECK_EQ_U64(test, only_wake(test).after_s, 1);
 }
 

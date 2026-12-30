@@ -8,6 +8,14 @@
 
 enum { AREA_BYTES = 524288, JOURNAL_BYTES = 4194304, STEP_BYTES = 524288 };
 
+typedef struct sent_list {
+    ev_head heads[DECLARE_SEND_MAX];
+    const unsigned char *payloads[DECLARE_SEND_MAX];
+    uint64_t first_seq;
+    uint32_t outputs;
+    uint32_t count;
+} sent_list;
+
 const int64_t declare_bench_t0 = 1767225600000000;
 
 static _Alignas(8) unsigned char area[AREA_BYTES];
@@ -19,6 +27,7 @@ static evtest_kit kit;
 static int64_t now_us;
 static bool opened;
 static bench_set current_set;
+static sent_list listed;
 
 static const ev_entry *const bench_entries[] = {&clock_tick_entry, &declare_row_entry, &endpoints_verdict_entry,
                                                 &clock_wake_entry};
@@ -87,6 +96,7 @@ bool declare_bench_open(bench_set set, call_address own) {
     declare_fixture_refuse(false);
     fixture_answer(FIXTURE_SILENT);
     now_us = declare_bench_t0;
+    listed.outputs = UINT32_MAX;
     if (!opened || evtest_kit_spoiled(&kit)) {
         opened = open_new();
         return opened;
@@ -171,6 +181,7 @@ evtest_rc declare_bench_refused_handled(uint64_t origin_seq, uint8_t reason) {
     refused.origin_seq = origin_seq;
     refused.reason = reason;
     refused.origin_system = BENCH_SYSTEM;
+    listed.outputs = UINT32_MAX;
     return evtest_kit_deliver(&kit, &event);
 }
 
@@ -210,23 +221,32 @@ uint32_t declare_bench_outputs(void) {
     return evtest_output_count(&kit.bench);
 }
 
-uint32_t mod_declare_bench_sent(void) {
-    uint32_t count = 0;
-    for (uint32_t index = 0; index < declare_bench_outputs(); index++) {
-        ev_head head;
-        if (evtest_output(&kit.bench, index, &head, NULL) && head.kind == BENCH_ROW) count++;
+static uint64_t first_seq(void) {
+    ev_head head;
+    return evtest_output(&kit.bench, 0, &head, NULL) ? head.seq : 0u;
+}
+
+static void sent_listed(void) {
+    if (listed.outputs == declare_bench_outputs() && listed.first_seq == first_seq()) return;
+    listed.outputs = declare_bench_outputs();
+    listed.first_seq = first_seq();
+    listed.count = 0;
+    for (uint32_t index = 0; index < listed.outputs && listed.count < DECLARE_SEND_MAX; index++) {
+        if (!evtest_output(&kit.bench, index, &listed.heads[listed.count], &listed.payloads[listed.count])) continue;
+        if (listed.heads[listed.count].kind == BENCH_ROW) listed.count++;
     }
-    return count;
+}
+
+uint32_t mod_declare_bench_sent(void) {
+    sent_listed();
+    return listed.count;
 }
 
 static bool nth_output(uint32_t nth, ev_head *head, const unsigned char **payload) {
-    uint32_t seen = 0;
-    for (uint32_t index = 0; index < declare_bench_outputs(); index++) {
-        if (!evtest_output(&kit.bench, index, head, payload) || head->kind != BENCH_ROW) continue;
-        if (seen == nth) return true;
-        seen++;
-    }
-    return false;
+    if (nth >= mod_declare_bench_sent()) return false;
+    *head = listed.heads[nth];
+    *payload = listed.payloads[nth];
+    return true;
 }
 
 bool bench_sent_row(uint32_t nth, declare_row *row, uint64_t *seq) {
