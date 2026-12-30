@@ -24,7 +24,7 @@ static void t_rows_of_two_days_go_to_two_files(ctest_t *test) {
     CHECK_EQ_U64(test, reqtime_kit_size(TOMORROW), 2 * TIMEROW_BYTES);
     CHECK_EQ_U64(test, reqtime_kit_count(), 2);
     CHECK_EQ_U64(test, reqtime_kit_times.store.held, 0);
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static void t_a_flush_is_due_after_ten_seconds_or_at_half_full(ctest_t *test) {
@@ -44,7 +44,7 @@ static void t_a_flush_is_due_after_ten_seconds_or_at_half_full(ctest_t *test) {
     }
     reqtime_kit_times.flushed_us = reqtime_kit_times.book.sums.at_us;
     CHECK(test, reqtime_flush_due(&reqtime_kit_times));
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static void t_a_full_buffer_and_a_full_disk_only_lose_rows(ctest_t *test) {
@@ -61,7 +61,7 @@ static void t_a_full_buffer_and_a_full_disk_only_lose_rows(ctest_t *test) {
     CHECK_EQ_U64(test, reqtime_kit_times.store.rows[0].lost, REQTIME_ROWS + 3);
     CHECK(test, reqtime_flush(&reqtime_kit_times) == REQTIME_KEPT);
     CHECK_EQ_U64(test, reqtime_kit_size(TODAY), TIMEROW_BYTES);
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static void t_a_day_stops_at_its_limit(ctest_t *test) {
@@ -79,7 +79,7 @@ static void t_a_day_stops_at_its_limit(ctest_t *test) {
     reqtime_kit_row();
     CHECK(test, reqtime_flush(&reqtime_kit_times) == REQTIME_KEPT);
     CHECK_EQ_U64(test, reqtime_kit_size(TOMORROW), TIMEROW_BYTES);
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static void t_the_oldest_day_goes_when_the_folder_is_full(ctest_t *test) {
@@ -99,7 +99,7 @@ static void t_the_oldest_day_goes_when_the_folder_is_full(ctest_t *test) {
     CHECK_EQ_U64(test, reqtime_kit_size(TOMORROW), TIMEROW_BYTES);
     CHECK_EQ_U64(test, reqtime_kit_size(LATER), 2 * TIMEROW_BYTES);
     CHECK_EQ_U64(test, reqtime_kit_size("notes"), 4096);
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static void t_two_programs_write_one_file_one_after_the_other(ctest_t *test) {
@@ -120,7 +120,7 @@ static void t_two_programs_write_one_file_one_after_the_other(ctest_t *test) {
     CHECK_EQ_U64(test, got, sizeof bytes);
     CHECK(test, timerow_read(bytes, &row) && row.whole_us == REQTIME_SLOW_TURN_US + 1);
     CHECK(test, timerow_read(bytes + TIMEROW_BYTES, &row) && row.whole_us == 2 * REQTIME_SLOW_TURN_US);
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static void row_kept(ctest_t *test, reqtime_kept kept) {
@@ -139,7 +139,7 @@ static void t_only_whole_names_of_a_day_are_ours(ctest_t *test) {
     for (size_t index = 0; index < sizeof foreign / sizeof foreign[0]; index++) CHECK_EQ_U64(test, reqtime_kit_size(foreign[index]), 4096);
     CHECK_EQ_U64(test, reqtime_kit_count(), sizeof foreign / sizeof foreign[0] + 1u);
     CHECK_EQ_U64(test, reqtime_kit_size(TODAY), TIMEROW_BYTES);
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static void t_a_folder_is_left_alone_and_stops_nothing(ctest_t *test) {
@@ -156,7 +156,7 @@ static void t_a_folder_is_left_alone_and_stops_nothing(ctest_t *test) {
     row_kept(test, REQTIME_KEPT);
     CHECK_EQ_U64(test, reqtime_kit_size(LATER), TIMEROW_BYTES);
     CHECK_EQ_U64(test, reqtime_kit_count(), 4);
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static void t_sixty_days_are_kept(ctest_t *test) {
@@ -176,7 +176,7 @@ static void t_sixty_days_are_kept(ctest_t *test) {
     CHECK_EQ_U64(test, reqtime_kit_size(TODAY), 3 * TIMEROW_BYTES);
     CHECK_EQ_U64(test, reqtime_kit_size("times-2026-01-25.rows"), 0);
     CHECK_EQ_U64(test, reqtime_kit_size("times-2026-01-26.rows"), TIMEROW_BYTES);
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static void t_a_folder_that_today_fills_alone_is_told_apart(ctest_t *test) {
@@ -185,7 +185,7 @@ static void t_a_folder_that_today_fills_alone_is_told_apart(ctest_t *test) {
     row_kept(test, REQTIME_KEPT);
     row_kept(test, REQTIME_FOLDER_FULL);
     CHECK_EQ_U64(test, reqtime_kit_size(TODAY), TIMEROW_BYTES);
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 CTEST_SUITE("reqtime_store",

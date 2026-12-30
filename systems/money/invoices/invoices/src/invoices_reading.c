@@ -149,7 +149,9 @@ static uint8_t invoices_reading_emit(ev_out *out, const money_invoices_slice *sl
         made.text_missing = INVOICES_MISSING_IBAN;
         flags = INVOICES_FILES_IBANS_FULL;
     }
-    if (!invoices_commit_tail(out, invoices_emit_reading_set(out, &made, tail_bytes), texts)) return UINT8_MAX;
+    unsigned char *tail = invoices_emit_reading_set(out, &made, tail_bytes);
+    if (tail == NULL) return UINT8_MAX;
+    invoices_commit_tail(out, tail, texts);
     return flags;
 }
 

@@ -24,7 +24,10 @@ static uint8_t invoices_mark_problem(const money_invoices_slice *slice, const in
 
 static bool invoices_emit_mark(ev_out *out, const invoices_mark_not_invoice *mark, const invoices_texts *texts) {
     invoices_marked made = {.invoice = mark->invoice, .person = mark->call.ticket.person, .note_len = mark->note_len};
-    return invoices_commit_tail(out, invoices_emit_marked(out, &made, mark->note_len), texts);
+    unsigned char *tail = invoices_emit_marked(out, &made, mark->note_len);
+    if (tail == NULL) return false;
+    invoices_commit_tail(out, tail, texts);
+    return true;
 }
 
 void invoices_on_mark_not_invoice(const ev_view *view, const ev_head *head, const invoices_mark_not_invoice *event,
