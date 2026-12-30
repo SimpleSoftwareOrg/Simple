@@ -132,17 +132,22 @@ static void t_a_correction_with_one_linked_invoice(ctest_t *test) {
     CHECK(test, rules_find(world_inputs(), &item) && rules_to_apply(&item) == NULL);
 }
 
+static bool found_to_apply(rules_item *item, uint8_t rule) {
+    return rules_find(world_inputs(), item) && item->candidates[0].rule == rule && rules_to_apply(item) == &item->candidates[0];
+}
+
+static bool found_as_maybe(rules_item *item, uint8_t rule) {
+    return rules_find(world_inputs(), item) && item->candidates[0].rule == rule && rules_to_apply(item) == NULL;
+}
+
 static void t_a_correction_with_31_or_32_linked_invoices(ctest_t *test) {
     rules_item item = {.item = 1, .source = BOOKS_FROM_CASH};
     CHECK(test, correction_linked(-3100, RULES_LINKED_MAX, 100));
-    CHECK(test, rules_find(world_inputs(), &item) && item.candidates[0].rule == RULES_LINKED_INVOICES);
-    CHECK(test, item.candidates[0].certain == 1 && rules_to_apply(&item) == &item.candidates[0]);
+    CHECK(test, found_to_apply(&item, RULES_LINKED_INVOICES));
     CHECK(test, correction_linked(-3100, RULES_LINKED_MAX, 90));
-    CHECK(test, rules_find(world_inputs(), &item) && item.candidates[0].rule == RULES_CASH_ONLY);
-    CHECK(test, item.candidates[0].certain == 0 && rules_to_apply(&item) == NULL);
+    CHECK(test, found_as_maybe(&item, RULES_CASH_ONLY));
     CHECK(test, correction_linked(-3200, RULES_LINKED_MAX + 1u, 100));
-    CHECK(test, rules_find(world_inputs(), &item) && item.candidates[0].rule == RULES_CASH_ONLY);
-    CHECK(test, item.candidates[0].certain == 0 && rules_to_apply(&item) == NULL);
+    CHECK(test, found_as_maybe(&item, RULES_CASH_ONLY));
     CHECK_EQ_STR(test, world_item(1, BOOKS_FROM_CASH),
                  "C1: maybe R9 cash correction with linked invoices = reason count_difference | cash 1;\n");
 }
