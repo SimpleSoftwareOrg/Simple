@@ -83,8 +83,8 @@ static bool count_record(void *context, const rawfile_record *record) {
 
 static evhost_rc push_sort(uint64_t value) {
     static const uint16_t acts[SORTS] = {[SORT_REPLY] = ACT_REPLY, [SORT_ORDER] = ACT_ORDER, [SORT_EFFECT] = ACT_EFFECT};
-    if (value % SORTS == SORT_JOB) return evhost_kit_job(VALUE_BASE + value);
-    return evhost_kit_ask(VALUE_BASE + value, acts[value % SORTS]);
+    if (value % SORTS == SORT_JOB) return kit_job(VALUE_BASE + value);
+    return kit_ask(VALUE_BASE + value, acts[value % SORTS]);
 }
 
 static bool push_until_taken(uint64_t value) {
@@ -121,7 +121,7 @@ static bool opened(uint32_t number) {
     static evhost_config config;
     config = swap_kit_config(number);
     config.outlet.deliver = deliver_counted;
-    return evhost_kit_open(&config, NULL) == EVHOST_OK;
+    return kit_open(&config, NULL) == EVHOST_OK;
 }
 
 static void keep_ending(ending *end) {
@@ -218,7 +218,7 @@ static void t_the_free_space_marks_are_those_of_the_new_version(ctest_t *test) {
     swap_boxes[1].system.step_bytes = ROOMY_STEP_BYTES;
     config = swap_kit_config(0);
     config.reserve_bytes = swap_kit_reserve(&swap_boxes[1].application);
-    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
     before = kit_host.step_mark;
     CHECK_EQ_I64(test, swap_kit_to(1), EVHOST_OK);
     after = kit_host.step_mark;
@@ -234,8 +234,8 @@ static void t_without_digests_no_record_is_written(ctest_t *test) {
     start(0);
     swap_kit_make(1);
     config = evhost_kit_config(&swap_boxes[0].application);
-    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_OK);
-    CHECK_EQ_I64(test, evhost_kit_ask(1, ACT_ORDER), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_ask(1, ACT_ORDER), EVHOST_OK);
     args = swap_kit_args(1);
     CHECK_EQ_I64(test, evhost_swap(&kit_host, &args, NULL), EVHOST_ARG);
     args.codes = NULL;
@@ -265,7 +265,7 @@ static void t_no_address_of_the_old_version_is_left(ctest_t *test) {
     config.outlet.deliver = deliver_counted;
     config.head_rows = heads;
     config.head_cap = EVLINK_AHEAD_MAX;
-    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
     CHECK(test, points_into(&kit_host, sizeof kit_host, &swap_boxes[0], sizeof swap_boxes[0]));
     CHECK(test, points_into(heads, sizeof heads, &swap_boxes[0], sizeof swap_boxes[0]));
     swap_kit_make(1);

@@ -69,19 +69,19 @@ static uint32_t unknown_asks(void) {
 static void t_crash_after_the_start_group_loses_a_pushed_unknown_outcome(ctest_t *test) {
     evhost_kit_reset();
     config = evhost_kit_config(&pair_application);
-    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_OK);
-    CHECK_EQ_I64(test, evhost_kit_ask(1, ACT_EFFECT), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_ask(1, ACT_EFFECT), EVHOST_OK);
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_OK);
     evhost_close(&kit_host);
     kit_outlet.push_unknown = true;
-    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
     CHECK_EQ_U64(test, kit_outlet.unknowns, 1);
     CHECK_EQ_I64(test, kit_outlet.pushed, EVHOST_OK);
     CHECK(test, simfs_fault(&kit_fs, &(simfs_fault_t){SIMFS_FAULT_DIE, 1}));
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_IO);
     CHECK(test, simfs_revive(&kit_fs));
     kit_process_died();
-    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
     CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
     CHECK_EQ_U64(test, kit_outlet.unknowns, 1);
     CHECK_EQ_U64(test, unknown_asks(), 0);

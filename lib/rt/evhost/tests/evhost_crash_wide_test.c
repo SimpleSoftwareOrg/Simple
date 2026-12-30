@@ -34,7 +34,7 @@ static void push_bulk(uint64_t value) {
 
 static void first_process(void) {
     config = evhost_kit_config(&wide_application);
-    (void)evhost_kit_open(&config, NULL);
+    (void)kit_open(&config, NULL);
     for (uint64_t value = 1; value <= 5; value++) push_tick(VENUE, value);
     push_tick(LOBBY, 6);
     (void)evhost_run(&kit_host, NULL);
@@ -122,7 +122,7 @@ static void expect_sound(ctest_t *test, bool *shared, bool drained) {
 
 static void second_process(ctest_t *test, bool *shared) {
     wide_reset();
-    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
     expect_sound(test, shared, false);
     CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
     expect_sound(test, shared, true);

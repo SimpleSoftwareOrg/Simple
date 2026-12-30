@@ -86,6 +86,16 @@ static core_str_t plan_fact(pageblocks *look, uint8_t kind, int64_t value, char 
     return core_buf_str(&out);
 }
 
+static void plan_told(pageblocks *look) {
+    blockpage_page *page = &look->plan.page;
+    look->told.base_offset_s = look->own.asks.rules->base_offset_s;
+    look->told.today = words_shown_day(look->own.ask.now_utc, look->told.base_offset_s);
+    page->charts_told = !look->own.ask.charts;
+    page->classes_left_out = look->classes_left_out;
+    page->today = plan_fact(look, ROWS_COLUMN_DAY, look->told.today, look->today);
+    page->now = plan_fact(look, ROWS_COLUMN_MOMENT, look->own.ask.now_utc, look->now);
+}
+
 static void plan_page(pageblocks *look) {
     pageblocks_plan *plan = &look->plan;
     bool settled = look->found && look->own.anew > PAGEBLOCKS_ANEW;
@@ -97,10 +107,7 @@ static void plan_page(pageblocks *look) {
     plan->page.closed = core_str_from_cstr(pageblocks_viewing(look) ? plan_closed : "");
     plan->page.route = look->own.ask.address;
     plan->page.wide = look->own.ask.wide;
-    look->told.base_offset_s = look->own.asks.rules->base_offset_s;
-    look->told.today = words_shown_day(look->own.ask.now_utc, look->told.base_offset_s);
-    plan->page.today = plan_fact(look, ROWS_COLUMN_DAY, look->told.today, look->today);
-    plan->page.now = plan_fact(look, ROWS_COLUMN_MOMENT, look->own.ask.now_utc, look->now);
+    plan_told(look);
     pageblocks_place(look, &plan->page);
 }
 
@@ -149,9 +156,9 @@ bool pageblocks_make_plan(pageblocks *look) {
     look->found = look->address.row != NULL && found == PAGEBLOCKS_PAGE;
     if (!plan_counts(plan)) return false;
     if (!pageblocks_own_plan(look)) return false;
+    plan_classes(look);
     plan_page(look);
     pageblocks_plan_columns(plan);
-    plan_classes(look);
     for (uint32_t index = 0; index < plan->block_count; index++) plan_block(look, index);
     plan_slots(look);
     pageblocks_after_plan(look);

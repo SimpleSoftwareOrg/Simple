@@ -15,7 +15,7 @@ void supply_keep_kit_reset(void) {
     memset(&state, 0, sizeof state);
 }
 
-void supply_keep_kit_fold(uint16_t kind, const void *bytes, uint32_t length) {
+void kit_fold(uint16_t kind, const void *bytes, uint32_t length) {
     const ev_selector *selector = &supply_keep_module.selectors[0];
     ev_head head = {.len = length, .kind = kind, .seq = 1};
     for (uint32_t index = 0; index < selector->fold_count; index++) {
@@ -33,7 +33,7 @@ void kit_supplier(const char *eik, const char *name) {
     memset(&event, 0, sizeof event);
     put_text(event.eik, sizeof event.eik, eik);
     put_text(event.name, sizeof event.name, name);
-    supply_keep_kit_fold(SUPPLY_SUPPLIER_SET, &event, sizeof event);
+    kit_fold(SUPPLY_SUPPLIER_SET, &event, sizeof event);
 }
 
 void kit_article_set(const kit_article *article) {
@@ -45,7 +45,7 @@ void kit_article_set(const kit_article *article) {
     event.unit = article->unit;
     event.pack_milli = article->pack_milli;
     event.stock = 7;
-    supply_keep_kit_fold(SUPPLY_ARTICLE_SET, &event, sizeof event);
+    kit_fold(SUPPLY_ARTICLE_SET, &event, sizeof event);
 }
 
 void kit_prices(const char *eik, int32_t effective, const kit_row *rows, uint8_t count) {
@@ -58,7 +58,7 @@ void kit_prices(const char *eik, int32_t effective, const kit_row *rows, uint8_t
         put_text(row.code, sizeof row.code, rows[index].code);
         memcpy(payload + sizeof event + index * sizeof row, &row, sizeof row);
     }
-    supply_keep_kit_fold(SUPPLY_PRICES_SET, payload, (sizeof event + count * sizeof(supply_price_row)) & UINT32_MAX);
+    kit_fold(SUPPLY_PRICES_SET, payload, (sizeof event + count * sizeof(supply_price_row)) & UINT32_MAX);
 }
 
 void supply_keep_kit_lines(const char *eik, int32_t issued, const kit_line *lines, uint8_t count) {
@@ -73,7 +73,7 @@ void supply_keep_kit_lines(const char *eik, int32_t issued, const kit_line *line
         put_text(line.name, sizeof line.name, "Line");
         memcpy(payload + sizeof event + index * sizeof line, &line, sizeof line);
     }
-    supply_keep_kit_fold(TRADE_FOREIGN_INVOICES_LINES_SET, payload, (sizeof event + count * sizeof(invoices_line)) & UINT32_MAX);
+    kit_fold(TRADE_FOREIGN_INVOICES_LINES_SET, payload, (sizeof event + count * sizeof(invoices_line)) & UINT32_MAX);
 }
 
 const supply_article *kit_find(const char *eik, const char *code) {

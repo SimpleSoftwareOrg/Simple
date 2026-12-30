@@ -68,6 +68,23 @@ static void test_selector_next_view_walks_every_publication_in_the_same_order(ct
     CHECK_EQ_MEM(test, item.pub_id, 16u, rows[39].pub_id, 16u);
 }
 
+static void test_selector_latest_by_post_keeps_the_end_of_the_same_order(ctest_t *test) {
+    static publications_channel_view rows[40];
+    static publications_channel_view latest[40];
+    uint8_t post_id[16];
+    CHECK(test, publications_bench_open());
+    CHECK(test, seed_revisions(40));
+    bench_post_id(post_id, 51);
+    CHECK_EQ_U64(test, publications_by_post(publications_bench_book(), post_id, rows, 40), 40u);
+    for (size_t room = 1; room <= 40u; room++) {
+        CHECK_EQ_U64(test, publications_latest_by_post(publications_bench_book(), post_id, latest, room), 40u);
+        for (size_t row = 0; row < room; row++) {
+            CHECK_EQ_MEM(test, latest[row].pub_id, 16u, rows[40u - room + row].pub_id, 16u);
+        }
+    }
+    CHECK_EQ_U64(test, publications_latest_by_post(publications_bench_book(), post_id, NULL, 1), 0u);
+}
+
 static void test_selector_waiting_person_lists_only_waiting_records(ctest_t *test) {
     editorial_pub_due waiting = bench_make_due(60, 1, 2, EDITORIAL_MODE_MANUAL);
     editorial_pub_due live = bench_make_due(61, 1, 3, EDITORIAL_MODE_API);
@@ -138,6 +155,8 @@ CTEST_SUITE("publications_select",
             {"selector_by_post_keeps_lowest_when_capped", test_selector_by_post_keeps_lowest_when_capped},
             {"selector_next_view_walks_every_publication_in_the_same_order",
              test_selector_next_view_walks_every_publication_in_the_same_order},
+            {"selector_latest_by_post_keeps_the_end_of_the_same_order",
+             test_selector_latest_by_post_keeps_the_end_of_the_same_order},
             {"selector_waiting_person_lists_only_waiting_records",
              test_selector_waiting_person_lists_only_waiting_records},
             {"selector_unknown_lists_earliest_next_check_first",

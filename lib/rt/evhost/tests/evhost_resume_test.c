@@ -81,7 +81,7 @@ static bool opens_in_full(const evhost_config *config) {
     static evhost_report report;
     full = *config;
     full.resume = NULL;
-    if (evhost_kit_open(&full, &report) != EVHOST_OK || report.resumed) return false;
+    if (kit_open(&full, &report) != EVHOST_OK || report.resumed) return false;
     evhost_close(&kit_host);
     return true;
 }
@@ -92,9 +92,9 @@ static bool refused(const evhost_config *wanted) {
     uint64_t left = 0;
     config = *wanted;
     config.resume = &beside_fold;
-    if (!kit_read_file(before, sizeof before, &size) || evhost_kit_open(&config, NULL) != EVHOST_PLACE) return false;
+    if (!kit_read_file(before, sizeof before, &size) || kit_open(&config, NULL) != EVHOST_PLACE) return false;
     if (kit_lock_held() || beside_fold.open || !kit_read_file(after, sizeof after, &left)) return false;
-    if (size != left || memcmp(before, after, size) != 0 || evhost_kit_open(&config, NULL) != EVHOST_PLACE) return false;
+    if (size != left || memcmp(before, after, size) != 0 || kit_open(&config, NULL) != EVHOST_PLACE) return false;
     return opens_in_full(&config);
 }
 
@@ -143,10 +143,10 @@ static void t_another_file_is_refused(ctest_t *test) {
     CHECK(test, kit_write_file(before, 0));
     config = beside_config(BESIDE_NEW);
     config.resume = &beside_fold;
-    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_CORRUPT);
+    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_CORRUPT);
     CHECK(test, ready());
     config.file_name.len--;
-    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_PLACE);
+    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_PLACE);
 }
 
 static bool goes_another_way(uint64_t *size) {
@@ -182,7 +182,7 @@ static void t_a_copy_that_went_another_way_to_the_same_end_is_refused(ctest_t *t
     CHECK(test, in_other_files(&config, size));
     config.resume = &beside_fold;
     steps = simfs_steps(&other_files);
-    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_PLACE);
+    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_PLACE);
     CHECK_EQ_U64(test, simfs_steps(&other_files), steps);
     CHECK(test, opens_in_full(&config));
 }
@@ -202,7 +202,7 @@ static void t_the_last_delivery_is_given_again_and_said_so(ctest_t *test) {
     kit_clear_outlet();
     config = beside_config(BESIDE_NEW);
     config.resume = &beside_fold;
-    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_OK);
     CHECK(test, report.resumed && report.redelivered == kit_outlet.count);
     CHECK_EQ_U64(test, deliveries_called_new(), 0);
     CHECK(test, kit_outlet.effects == 0 && kit_outlet.unknowns == 1);
@@ -214,11 +214,11 @@ static void t_a_fold_is_used_once_and_the_report_says_so(ctest_t *test) {
     CHECK(test, ready());
     config = beside_config(BESIDE_NEW);
     config.resume = &beside_fold;
-    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_OK);
     CHECK(test, report.resumed && report.records == beside_fold.report.records);
     CHECK(test, kit_host.config.resume == NULL && !beside_fold.open);
     evhost_close(&kit_host);
-    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_PLACE);
+    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_PLACE);
     CHECK(test, opens_in_full(&config));
 }
 
@@ -231,7 +231,7 @@ static void t_unread_records_are_judged_as_in_a_start(ctest_t *test) {
     CHECK_EQ_I64(test, evhost_beside_turn(&beside_fold, UINT64_MAX, NULL), EVHOST_UNREAD);
     CHECK(test, !beside_fold.open && beside_fold.report.system == FRONT && beside_fold.report.offset > 0);
     evhost_close(&kit_host);
-    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_UNREAD);
+    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_UNREAD);
 }
 
 static void t_a_catalog_of_another_history_ends_the_fold(ctest_t *test) {

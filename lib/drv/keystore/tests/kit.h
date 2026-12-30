@@ -38,7 +38,7 @@ __attribute__((warn_unused_result)) keystore_config keystore_kit_config(void);
 __attribute__((warn_unused_result)) keystore_rc kit_fetch(const char *name, const char *host);
 __attribute__((warn_unused_result)) core_str_t kit_fetched(void);
 void kit_forget_fetched(void);
-void keystore_kit_turn(void);
+void kit_turn(void);
 void kit_run_ms(uint64_t wait_ms);
 __attribute__((warn_unused_result)) const kit_picture *keystore_kit_last(void);
 __attribute__((warn_unused_result)) bool keystore_kit_driver_holds(const char *text);

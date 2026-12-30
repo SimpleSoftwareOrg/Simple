@@ -165,7 +165,7 @@ static uint32_t most_steps_in_a_turn(uint32_t turns) {
     uint32_t most = 0;
     for (uint32_t round = 0; round < turns; round++) {
         uint32_t before = kit_made.steps;
-        keystore_kit_turn();
+        kit_turn();
         if (kit_made.steps - before > most) most = kit_made.steps - before;
         simclock_advance(&kit_clock, 1);
     }
@@ -178,7 +178,7 @@ static void t_a_look_never_waits_in_a_turn(ctest_t *test) {
     kit_made.fault = MADE_SILENT;
     for (uint32_t round = 0; round < 50; round++) {
         uint64_t before = keystore_kit_config().mono.ops->now_ms(&kit_clock);
-        keystore_kit_turn();
+        kit_turn();
         CHECK_EQ_U64(test, keystore_kit_config().mono.ops->now_ms(&kit_clock), before);
         simclock_advance(&kit_clock, 100);
     }
@@ -214,7 +214,7 @@ static uint64_t away_after_ms(uint32_t every_ms) {
         if (now < next) kit_run_ms(next - now);
         (void)kit_fetch("MADE_UP_BOT", "one.example");
         next += every_ms;
-        keystore_kit_turn();
+        kit_turn();
     }
     return clock.ops->now_ms(clock.ctx) - began;
 }
@@ -243,7 +243,7 @@ static void t_away_is_told_when_the_request_comes_before_every_turn(ctest_t *tes
     kit_made.fault = MADE_SILENT;
     for (uint32_t round = 0; round < 1000; round++) {
         (void)kit_fetch("MADE_UP_BOT", "one.example");
-        keystore_kit_turn();
+        kit_turn();
         simclock_advance(&kit_clock, 20);
     }
     CHECK_EQ_U64(test, keystore_kit_last()->state, KEYSTORE_IS_AWAY);
@@ -289,7 +289,7 @@ static void t_a_fetch_that_asks_nobody_leaves_the_look_alone(ctest_t *test) {
     kit_made.fault = MADE_WELL;
     kit_made.naps = 1;
     simclock_advance(&kit_clock, KEYSTORE_SOON_MS);
-    while (kit_keystore.job.stage != KEYSTORE_ASK_VERSION || kit_keystore.job.row != 1) keystore_kit_turn();
+    while (kit_keystore.job.stage != KEYSTORE_ASK_VERSION || kit_keystore.job.row != 1) kit_turn();
     CHECK_EQ_I64(test, kit_fetch("MADE_UP_BOT", "one.example"), KEYSTORE_UNREACHABLE);
     kit_run_ms(500);
     CHECK(test, picture_is(KEYSTORE_IS_OPEN, KEYSTORE_KEY_THERE, KEYSTORE_KEY_THERE, KEYSTORE_KEY_MISSING));
@@ -300,7 +300,7 @@ static void t_without_a_store_nothing_runs(ctest_t *test) {
     memset(&kit_keystore, 0, sizeof kit_keystore);
     drv port = keystore_driver(&kit_keystore);
     for (uint32_t round = 0; round < 10; round++) {
-        keystore_kit_turn();
+        kit_turn();
         simclock_advance(&kit_clock, 60000);
     }
     CHECK_EQ_U64(test, port.idle_ms(port.self), UINT32_MAX);
@@ -315,7 +315,7 @@ static void t_without_a_store_nothing_runs(ctest_t *test) {
 static void t_a_fetch_in_the_middle_of_a_look_gets_its_key(ctest_t *test) {
     CHECK(test, keystore_kit_start());
     kit_made.naps = 1;
-    while (kit_keystore.job.stage != KEYSTORE_ASK_VERSION) keystore_kit_turn();
+    while (kit_keystore.job.stage != KEYSTORE_ASK_VERSION) kit_turn();
     CHECK_EQ_I64(test, kit_fetch("MADE_UP_BOT", "one.example"), KEYSTORE_OK);
     kit_run_ms(2000);
     CHECK_EQ_U64(test, kit_folded.count, 1);

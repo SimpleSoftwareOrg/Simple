@@ -22,7 +22,6 @@
 1	0	discarded-result	//lib/sim/fleetsim:fleetsweep_kit	lib/sim/fleetsim/tests/fleetsweep.c	simrng_u64	{}
 1	0	discarded-result	//apps/factory/loop:loopsys	apps/factory/loop/src/loopsys_beside.c	syscall	{}
 1	0	discarded-result	//systems/demo_shop/till/payments:payments	systems/demo_shop/till/payments/src/payments_on.c	payments_emit_payment_ended	{}
-1	0	discarded-result	//systems/money/books/view_match:view_match	systems/money/books/view_match/src/view_match_pick.c	rules_plan_of	{}
 26	0	fnptr-not-constant	//apps/club/app:app	lib/rt/evcontract/evcontract.h	ev_commit	{"source":"mutable"}
 26	0	fnptr-not-constant	//apps/club/app:app	lib/rt/evcontract/evcontract.h	ev_reserve	{"source":"mutable"}
 26	0	fnptr-not-constant	//apps/club/app:app	lib/rt/evcontract/evcontract.h	ev_scratch	{"source":"mutable"}
@@ -207,4 +206,5 @@
 2	0	kept-stack-address	//systems/posting/editorial/posting_sheets:posting_sheets_yes_test	systems/posting/editorial/posting_sheets/tests/posting_sheets_yes_test.c	yes_sheets_test_no_entry_no_row	{"callee":"yes_sheets_post_viewer","into":"static storage","parameter":3,"path":["systems/posting/editorial/posting_sheets/tests/posting_sheets_yes_test.c yes_sheets_test_no_entry_no_row","systems/posting/editorial/posting_sheets/tests/posting_sheets_yes_test.c yes_sheets_post_viewer"]}
 2	0	kept-stack-address	//systems/posting/editorial/posting_sheets:posting_sheets_yes_test	systems/posting/editorial/posting_sheets/tests/posting_sheets_yes_test.c	yes_sheets_test_who_only_looks_gets_no_person	{"callee":"yes_sheets_post_viewer","into":"static storage","parameter":3,"path":["systems/posting/editorial/posting_sheets/tests/posting_sheets_yes_test.c yes_sheets_test_who_only_looks_gets_no_person","systems/posting/editorial/posting_sheets/tests/posting_sheets_yes_test.c yes_sheets_post_viewer"]}
 1	64	magic-literal	//apps/desk/ctl_cfg:ctl_cfg	lib/base/ports/ports.h		{}
+1	2	magic-literal	//lib/drv/rootserve:rootserve	lib/drv/rootserve/src/rootserve_places.c		{}
 1	0	missing-warn-unused-result	//lib/drv/agebox:agebox	gate/third_party/mbedtls/gate_mbedtls_config.h	mbedtls_gate_time_unset	{}

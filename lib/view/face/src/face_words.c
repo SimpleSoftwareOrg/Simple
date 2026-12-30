@@ -7,7 +7,7 @@
 #include "lib/view/rows/rows.h"
 #include "lib/view/words/words.h"
 
-enum { FACE_CENTS = 100, FACE_TEN = 10, FACE_GROUP = 3, FACE_DIGITS_MOST = 20, FACE_HOUR_MINUTES = 60, FACE_DAY_S = 86400, FACE_YEAR_BYTES = 4 };
+enum { FACE_CENTS_DECIMALS = 2, FACE_TEN = 10, FACE_GROUP = 3, FACE_DIGITS_MOST = 20, FACE_HOUR_MINUTES = 60, FACE_DAY_S = 86400, FACE_YEAR_BYTES = 4 };
 
 static const char face_digits[] = "0123456789";
 static const char face_minus[] = "\xE2\x88\x92";
@@ -48,20 +48,32 @@ static core_str_t face_words_done(const core_buf_t *out) {
     return core_buf_overflow(out) ? (core_str_t){NULL, 0} : core_buf_str(out);
 }
 
-core_str_t face_words_number(face_words *words, int64_t value) {
+static void face_put_decimal(core_buf_t *out, uint64_t value, uint32_t decimals) {
+    uint64_t one = 1;
+    for (uint32_t place = 0; place < decimals; place++) one *= FACE_TEN;
+    face_put_grouped(out, value / one);
+    if (decimals > 0) core_buf_put_char(out, '.');
+    while (one > 1) {
+        one /= FACE_TEN;
+        core_buf_put_char(out, face_digits[value / one % FACE_TEN]);
+    }
+}
+
+core_str_t face_words_decimal(face_words *words, int64_t value, uint32_t decimals) {
     core_buf_t out;
-    if (!face_words_open(words, &out)) return (core_str_t){NULL, 0};
-    face_put_grouped(&out, face_put_sign(&out, value));
+    if (decimals > FACE_WORDS_DECIMALS_MOST || !face_words_open(words, &out)) return (core_str_t){NULL, 0};
+    face_put_decimal(&out, face_put_sign(&out, value), decimals);
     return face_words_done(&out);
+}
+
+core_str_t face_words_number(face_words *words, int64_t value) {
+    return face_words_decimal(words, value, 0);
 }
 
 core_str_t face_words_money(face_words *words, int64_t cents) {
     core_buf_t out;
     if (!face_words_open(words, &out)) return (core_str_t){NULL, 0};
-    uint64_t size = face_put_sign(&out, cents);
-    face_put_grouped(&out, size / FACE_CENTS);
-    core_buf_put_char(&out, '.');
-    face_put_pair(&out, size % FACE_CENTS);
+    face_put_decimal(&out, face_put_sign(&out, cents), FACE_CENTS_DECIMALS);
     core_buf_put_str(&out, core_str_from_cstr(face_euro_sign));
     return face_words_done(&out);
 }

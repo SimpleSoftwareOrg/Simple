@@ -6,17 +6,12 @@ static void names_id(blockpage_work *work, core_str_t name) {
     core_buf_put_char(&work->parts, '"');
 }
 
-static core_str_t names_form(const screendoc *doc, core_str_t name) {
-    uint32_t index = screendoc_part_named(doc, name);
-    return index < doc->part_count ? doc->parts[doc->parts[index].form].name : name;
-}
-
 static void names_list(blockpage_work *work, const json_value_t *children) {
     if (json_type(children) == JSON_OBJECT) {
         frame_put(&work->parts, "{'path':", (core_str_t){0});
         blockpage_rename_path(&work->rename, frame_key(children, "path"));
         frame_put(&work->parts, ",'componentId':", (core_str_t){0});
-        names_id(work, names_form(work->block->doc, frame_key(children, "componentId")));
+        names_id(work, screendoc_form_named(work->block->doc, frame_key(children, "componentId")));
         core_buf_put_char(&work->parts, '}');
         return;
     }
@@ -107,6 +102,8 @@ static void names_nothing(blockpage_work *work, const screendoc_part *part) {
 static void names_part(blockpage_work *work, const screendoc_part *part, uint32_t index) {
     const screendoc *doc = work->block->doc;
     uint32_t source = frame_list_of(doc, part->value);
+    work->chart.part = part;
+    if (screenchart_parts(&work->chart, &work->parts, &work->text)) return;
     frame_put(&work->parts, ",{'id':", (core_str_t){0});
     names_id(work, part->name);
     if (names_plain(work, part, index)) return;

@@ -146,7 +146,7 @@ static void damage_then_push(void) {
     evinbox *inbox = &kit_host.inboxes[FRONT];
     kit_outlet.damage_inbox = false;
     inbox->entries = inbox->max_entries + 1u;
-    kit_outlet.pushed = evhost_kit_ask(KIT_UNKNOWN_BASE, ACT_QUIET);
+    kit_outlet.pushed = kit_ask(KIT_UNKNOWN_BASE, ACT_QUIET);
 }
 
 static void act_inside(const evhost_delivery *delivery, kit_seen *seen) {
@@ -158,7 +158,7 @@ static void act_inside(const evhost_delivery *delivery, kit_seen *seen) {
         return;
     }
     kit_outlet.unknowns++;
-    if (kit_outlet.push_unknown) kit_outlet.pushed = evhost_kit_ask(KIT_UNKNOWN_BASE + delivery->head.seq, ACT_QUIET);
+    if (kit_outlet.push_unknown) kit_outlet.pushed = kit_ask(KIT_UNKNOWN_BASE + delivery->head.seq, ACT_QUIET);
 }
 
 static bool kit_deliver(const evhost_outlet *outlet, const evhost_delivery *delivery) {
@@ -251,13 +251,13 @@ evhost_config kit_second_config(const ev_application *application) {
     return config_in(application, &second_room, &second_lock);
 }
 
-evhost_rc evhost_kit_open(const evhost_config *config, evhost_report *report) {
+evhost_rc kit_open(const evhost_config *config, evhost_report *report) {
     return evhost_open(&kit_host, config, report);
 }
 
 evhost_rc kit_open_app(const ev_application *application) {
     evhost_config config = evhost_kit_config(application);
-    return evhost_kit_open(&config, NULL);
+    return kit_open(&config, NULL);
 }
 
 bool kit_lock_held(void) {
@@ -280,11 +280,11 @@ evhost_rc kit_ask_tail(uint64_t value, uint16_t act, const unsigned char *tail, 
     return evhost_push(&kit_host, &input);
 }
 
-evhost_rc evhost_kit_ask(uint64_t value, uint16_t act) {
+evhost_rc kit_ask(uint64_t value, uint16_t act) {
     return kit_ask_tail(value, act, NULL, 0);
 }
 
-evhost_rc evhost_kit_job(uint64_t value) {
+evhost_rc kit_job(uint64_t value) {
     pair_note note = {.value = value};
     evhost_input input = kit_input(BACK, WORK_JOB, &note, sizeof note);
     return evhost_push(&kit_host, &input);

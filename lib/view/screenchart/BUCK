@@ -1,0 +1,54 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "screenchart",
+    srcs = [
+        "src/screenchart.c",
+        "src/screenchart_cells.c",
+        "src/screenchart_words.c",
+    ],
+    headers = [
+        "screenchart.h",
+        "src/screenchart_internal.h",
+    ],
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/view/face:face",
+        "//lib/view/screenframe:screenframe",
+        "//lib/view/words:words",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/view/screendoc/chart:chart",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/screenchart_kit.c"],
+    headers = ["tests/screenchart_kit.h"],
+    deps = ["//lib/view/screendoc:kit"],
+    exported_deps = [":screenchart"],
+    visibility = ["//lib/view/screenchart/..."],
+)
+
+c_test(
+    name = "screenchart_test",
+    srcs = ["tests/screenchart_test.c"],
+    deps = [
+        ":kit",
+        "//lib/view/screendoc:chart_kit",
+        "//lib/view/screendoc:kit",
+    ],
+)
+
+c_fuzz(
+    name = "screenchart_fuzz",
+    srcs = ["tests/screenchart_fuzz.c"],
+    deps = [
+        ":kit",
+        "//lib/view/screendoc:chart_kit",
+    ],
+)

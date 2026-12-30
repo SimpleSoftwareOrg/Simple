@@ -9,8 +9,8 @@
 enum { STEPS_LEAST = 20, LAST_VALUE = 50 };
 
 static bool push_some(uint64_t from) {
-    if (evhost_kit_ask(from, ACT_ORDER) != EVHOST_OK || evhost_kit_job(from + 1u) != EVHOST_OK) return false;
-    return evhost_kit_ask(from + 2u, ACT_REPLY) == EVHOST_OK && evhost_run(&kit_host, NULL) == EVHOST_OK;
+    if (kit_ask(from, ACT_ORDER) != EVHOST_OK || kit_job(from + 1u) != EVHOST_OK) return false;
+    return kit_ask(from + 2u, ACT_REPLY) == EVHOST_OK && evhost_run(&kit_host, NULL) == EVHOST_OK;
 }
 
 static void swap_there_and_back(void) {
@@ -18,7 +18,7 @@ static void swap_there_and_back(void) {
     swap_kit_make(0);
     swap_kit_make(1);
     config = swap_kit_config(0);
-    if (evhost_kit_open(&config, NULL) != EVHOST_OK || !push_some(1) || swap_kit_to(1) != EVHOST_OK) return;
+    if (kit_open(&config, NULL) != EVHOST_OK || !push_some(1) || swap_kit_to(1) != EVHOST_OK) return;
     if (!push_some(11) || swap_kit_to(0) != EVHOST_OK || !push_some(21)) return;
     if (kit_drain(NULL) == EVHOST_IDLE) evhost_close(&kit_host);
 }
@@ -29,8 +29,8 @@ static void expect_whole(ctest_t *test, uint32_t number) {
     swap_kit_make(0);
     swap_kit_make(1);
     config = swap_kit_config(number);
-    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_OK);
-    CHECK_EQ_I64(test, evhost_kit_ask(LAST_VALUE, ACT_ORDER), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_ask(LAST_VALUE, ACT_ORDER), EVHOST_OK);
     CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
     CHECK(test, kit_states_match());
     count = kit_walk();

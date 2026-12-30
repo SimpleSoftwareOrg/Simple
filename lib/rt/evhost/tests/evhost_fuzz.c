@@ -362,7 +362,7 @@ static void reopen(void) {
     kit_outlet.refuse_at = 0;
     read_image("events", &before_open);
     if (config.codes != NULL) config.codes = version_kit_codes[(ledger.reopens + ledger.runs) % VERSION_PROGRAMS];
-    require(evhost_kit_open(&config, NULL) == EVHOST_OK);
+    require(kit_open(&config, NULL) == EVHOST_OK);
     model_opened(&fuzz_host_model, &config);
     require_every_byte_kept();
     require(kit_states_match());
@@ -452,12 +452,12 @@ static void open_marked(void) {
     require(evhost_drain_bytes(&config) == model_drain_bytes(&config));
     config.reserve_bytes = evhost_drain_bytes(&config);
     if (!model_marks_hold(&config)) {
-        require(evhost_kit_open(&config, NULL) == EVHOST_ARG);
+        require(kit_open(&config, NULL) == EVHOST_ARG);
         require(!evhost_is_open(&kit_host) && !kit_lock_held());
         config.wait_kind_count = 0;
         config.reserve_bytes = evhost_drain_bytes(&config);
     }
-    require(evhost_kit_open(&config, NULL) == EVHOST_OK);
+    require(kit_open(&config, NULL) == EVHOST_OK);
     model_opened(&fuzz_host_model, &config);
 }
 

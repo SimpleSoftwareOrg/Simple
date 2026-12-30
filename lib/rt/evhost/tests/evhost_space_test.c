@@ -31,13 +31,13 @@ static void t_space_marks_reproduce_the_demo_figures(ctest_t *test) {
     config.group_bytes = DEMO_GROUP_BYTES;
     config.block_bytes = DEMO_BLOCK_BYTES;
     config.reserve_bytes = DEMO_RESERVE_BYTES;
-    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
     CHECK_EQ_U64(test, kit_host.floor_bytes, DEMO_FLOOR);
     CHECK_EQ_U64(test, kit_host.step_mark, DEMO_STEP_MARK);
     CHECK_EQ_U64(test, kit_host.push_mark, DEMO_PUSH_MARK);
     evhost_close(&kit_host);
     config.reserve_bytes = DEMO_RESERVE_BYTES - 1;
-    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_ARG);
+    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_ARG);
 }
 
 static void t_space_marks_follow_the_formula_for_the_pair(ctest_t *test) {
@@ -52,14 +52,14 @@ static void t_space_low_below_the_step_mark_with_inputs_keeps_the_host_open(ctes
     uint64_t steps;
     evhost_kit_reset();
     CHECK_EQ_I64(test, kit_open_app(&pair_application), EVHOST_OK);
-    CHECK_EQ_I64(test, evhost_kit_ask(1, ACT_REPLY), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_ask(1, ACT_REPLY), EVHOST_OK);
     leave_free(test, PAIR_STEP_MARK - 1);
     steps = simfs_steps(&kit_fs);
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_LOW_SPACE);
     CHECK_EQ_U64(test, simfs_steps(&kit_fs), steps);
     CHECK(test, evhost_is_open(&kit_host));
     CHECK_EQ_U64(test, evinbox_count(&kit_host.inboxes[FRONT]), 1);
-    CHECK_EQ_I64(test, evhost_kit_ask(2, ACT_REPLY), EVHOST_FULL);
+    CHECK_EQ_I64(test, kit_ask(2, ACT_REPLY), EVHOST_FULL);
     CHECK_EQ_U64(test, kit_outlet.count, 0);
     leave_free(test, PAIR_STEP_MARK);
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_OK);
@@ -69,7 +69,7 @@ static void t_space_low_below_the_step_mark_with_inputs_keeps_the_host_open(ctes
 static void t_space_low_below_the_step_mark_with_routed_records(ctest_t *test) {
     evhost_kit_reset();
     CHECK_EQ_I64(test, kit_open_app(&pair_application), EVHOST_OK);
-    CHECK_EQ_I64(test, evhost_kit_ask(1, ACT_ORDER), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_ask(1, ACT_ORDER), EVHOST_OK);
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_OK);
     leave_free(test, PAIR_STEP_MARK - 8);
     CHECK_EQ_U64(test, evinbox_count(&kit_host.inboxes[BACK]), 0);
@@ -91,10 +91,10 @@ static void t_space_idle_is_not_low_space(ctest_t *test) {
 static void t_space_between_the_marks_queued_inputs_drain_and_pushes_are_full(ctest_t *test) {
     evhost_kit_reset();
     CHECK_EQ_I64(test, kit_open_app(&pair_application), EVHOST_OK);
-    for (uint64_t value = 1; value <= 4; value++) CHECK_EQ_I64(test, evhost_kit_ask(value, ACT_ORDER), EVHOST_OK);
+    for (uint64_t value = 1; value <= 4; value++) CHECK_EQ_I64(test, kit_ask(value, ACT_ORDER), EVHOST_OK);
     leave_free(test, PAIR_STEP_MARK + 8192);
     CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
-    CHECK_EQ_I64(test, evhost_kit_ask(9, ACT_QUIET), EVHOST_FULL);
+    CHECK_EQ_I64(test, kit_ask(9, ACT_QUIET), EVHOST_FULL);
     CHECK_EQ_U64(test, pair_front_state()->dones, 4);
     CHECK(test, kit_states_match());
 }
@@ -104,7 +104,7 @@ static void t_space_the_open_sequence_is_exempt_from_the_marks(ctest_t *test) {
     evhost_kit_reset();
     pair_knob.started_reply = true;
     CHECK_EQ_I64(test, kit_open_app(&pair_application), EVHOST_OK);
-    CHECK_EQ_I64(test, evhost_kit_ask(1, ACT_REPLY), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_ask(1, ACT_REPLY), EVHOST_OK);
     leave_free(test, PAIR_FLOOR);
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_LOW_SPACE);
     evhost_close(&kit_host);
@@ -112,7 +112,7 @@ static void t_space_the_open_sequence_is_exempt_from_the_marks(ctest_t *test) {
     CHECK_EQ_I64(test, kit_open_app(&pair_application), EVHOST_OK);
     CHECK(test, kit_file_size() > size);
     CHECK(test, kit_file_size() - size <= PAIR_FLOOR);
-    CHECK_EQ_I64(test, evhost_kit_ask(1, ACT_REPLY), EVHOST_FULL);
+    CHECK_EQ_I64(test, kit_ask(1, ACT_REPLY), EVHOST_FULL);
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_IDLE);
 }
 

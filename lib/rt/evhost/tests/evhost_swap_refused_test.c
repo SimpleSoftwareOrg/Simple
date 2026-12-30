@@ -94,14 +94,14 @@ static void begin(ctest_t *test) {
     swap_kit_make(1);
     config = swap_kit_config(0);
     config.reserve_bytes = swap_kit_reserve(&pair_huge_application);
-    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_OK);
-    CHECK_EQ_I64(test, evhost_kit_ask(3, ACT_ORDER), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_ask(3, ACT_ORDER), EVHOST_OK);
 }
 
 static void goes_on(ctest_t *test) {
     uint32_t count;
     CHECK(test, kit_host.config.application == &swap_boxes[0].application);
-    CHECK_EQ_I64(test, evhost_kit_ask(4, ACT_REPLY), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_ask(4, ACT_REPLY), EVHOST_OK);
     CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
     CHECK(test, kit_states_match());
     count = kit_walk();
@@ -196,7 +196,7 @@ static evhost_rc swapped_from(uint64_t old_asks, uint64_t new_asks, uint32_t wit
     swap_boxes[1].initial.tally.asks = new_asks;
     swap_boxes[without].instance.initial = NULL;
     config = swap_kit_config(0);
-    if (evhost_kit_open(&config, NULL) != EVHOST_OK) return EVHOST_DAMAGED;
+    if (kit_open(&config, NULL) != EVHOST_OK) return EVHOST_DAMAGED;
     return swap_kit_to(1);
 }
 
@@ -234,8 +234,8 @@ static void t_a_swap_inside_a_delivery_is_refused(ctest_t *test) {
     config = swap_kit_config(0);
     config.outlet.deliver = swap_inside;
     said_inside = EVHOST_OK;
-    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_OK);
-    CHECK_EQ_I64(test, evhost_kit_ask(3, ACT_REPLY), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_ask(3, ACT_REPLY), EVHOST_OK);
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_OK);
     CHECK_EQ_I64(test, said_inside, EVHOST_ARG);
     CHECK(test, kit_host.config.application == &swap_boxes[0].application);
@@ -250,7 +250,7 @@ static void t_a_step_larger_than_a_group_of_the_file_is_refused(ctest_t *test) {
     config = swap_kit_config(0);
     config.group_bytes = WIDE_GROUP_BYTES;
     config.reserve_bytes = swap_kit_reserve(&pair_huge_application);
-    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
     huge_step(&swap_boxes[1]);
     CHECK_EQ_I64(test, swap_kit_to(1), EVHOST_GROUP);
     goes_on(test);

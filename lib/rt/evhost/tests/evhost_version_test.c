@@ -110,7 +110,7 @@ static void t_a_driver_and_an_outlet_get_the_stored_head_with_its_number(ctest_t
     kit_clear_outlet();
     pair_knob.started_reply = true;
     config = version_kit_config(VERSION_SECOND);
-    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
     check_seen(test, true, 1, 1);
     check_seen(test, false, 2, 1);
     CHECK_EQ_I64(test, evhost_scan(&kit_host, number_seen, &numbered), EVHOST_OK);
@@ -153,7 +153,7 @@ static void expect_refused(ctest_t *test, const evhost_code *codes, uint16_t cou
     config = evhost_kit_config(&pair_application);
     config.codes = codes;
     config.code_count = count;
-    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), EVHOST_ARG);
+    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_ARG);
     CHECK(test, !kit_lock_held());
     CHECK_EQ_U64(test, kit_file_size(), 0);
 }
@@ -173,13 +173,13 @@ static void t_a_list_of_digests_that_does_not_fit_is_refused(ctest_t *test) {
     codes[BACK].form = EV_VERSION_SHARED_OBJECT;
     config.code_count = VERSION_SYSTEMS;
     config.codes = codes;
-    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_OK);
 }
 
 static void t_the_floor_counts_the_version_records(ctest_t *test) {
     evhost_kit_reset();
     config = version_kit_config(VERSION_FIRST);
-    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
     CHECK_EQ_U64(test, kit_host.floor_bytes, FLOOR_WITH);
     evhost_close(&kit_host);
     CHECK_EQ_I64(test, kit_open_app(&pair_application), EVHOST_OK);
@@ -191,10 +191,10 @@ static void t_a_record_broken_in_its_own_step_is_not_sealed_again(ctest_t *test)
     evhost_kit_reset();
     config = version_kit_config(VERSION_FIRST);
     config.check_states = false;
-    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
     size = kit_file_size();
     pair_knob.stray_cheat = CHEAT_OWN;
-    CHECK_EQ_I64(test, evhost_kit_ask(5, ACT_STRAY), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_ask(5, ACT_STRAY), EVHOST_OK);
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_DAMAGED);
     CHECK(test, !evhost_is_open(&kit_host));
     CHECK_EQ_U64(test, kit_file_size(), size);
@@ -207,7 +207,7 @@ static void t_a_refusal_in_the_version_step_carries_the_number(ctest_t *test) {
     before = run_program(test, VERSION_FIRST);
     config = version_kit_config(VERSION_SECOND);
     pair_knob.state_target = (unsigned char *)pair_back_state();
-    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_OK);
     pair_knob.state_target = NULL;
     evhost_close(&kit_host);
     count = kit_walk();
@@ -233,7 +233,7 @@ static void t_no_driver_can_send_rt_version(ctest_t *test) {
     config.wait_kinds = waits;
     config.wait_kind_count = 1;
     config.reserve_bytes = evhost_drain_bytes(&config);
-    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_ARG);
+    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_ARG);
 }
 
 CTEST_SUITE("evhost_version",
