@@ -151,6 +151,8 @@ It declares the `mail` and `sources` subsystems with `inbox.foreign` and no shar
   Telegram twin: JSON-escaped hostile text from blobs, secret hiding, full `telegram_in` to `telegram_send` chain,
   withdrawn/edited/erased/missing-blob refusals, 400 refusal, bounded 429 retry, timeout and restart ending `unknown`,
   unsupported channel staying `approved`, and model-draft disclosure flag.
+- `tests/inbox_down_answer_actor_test.c`: a `5xx` whose body names a key, limit or refusal code, for the messenger and
+  the review reply: sent once, `unknown`, locked for a second approval; a true refusal may go again.
 - `tests/inbox_reviews_actor_test.c`: review polling to `reviews_send` reply, path/body/auth, secret and id hiding,
   refusal, unauthorized, timeout, restart, bad review ids, and text-length limit.
 - `tests/inbox_hooks_actor_test.c`: full Page comment webhook through `hooks_in` to `hooks_send`: escaped form body,
