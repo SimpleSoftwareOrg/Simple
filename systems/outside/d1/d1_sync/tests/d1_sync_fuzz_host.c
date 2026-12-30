@@ -123,12 +123,12 @@ static void split_wakes(void) {
     output_count = kept;
 }
 
-uint32_t fuzz_wakes(clock_wake *first) {
+uint32_t d1_sync_fuzz_wakes(clock_wake *first) {
     if (wake_count > 0) *first = wakes[0];
     return wake_count;
 }
 
-const outside_venue_venue *fuzz_host_venue(void) {
+const outside_venue_venue *d1_sync_fuzz_host_venue(void) {
     return &worlds_venue[world];
 }
 
