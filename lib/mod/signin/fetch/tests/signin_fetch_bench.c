@@ -224,18 +224,30 @@ static void note_fetched(const ev_head *head, const unsigned char *payload) {
     ledger.fetched++;
 }
 
+static void note_want(const unsigned char *payload) {
+    ledger.wants++;
+    memcpy(&ledger.last_want, payload, sizeof ledger.last_want);
+}
+
+static void note_result(const unsigned char *payload) {
+    ledger.results++;
+    memcpy(&ledger.last_result, payload, sizeof ledger.last_result);
+}
+
+static void note_done(const unsigned char *payload) {
+    ledger.dones++;
+    memcpy(&ledger.last_done, payload, sizeof ledger.last_done);
+}
+
 static void note_one(const ev_head *head, const unsigned char *payload) {
     switch (head->kind) {
     case SIGNIN_FETCH_BENCH_STATUS: note_status(payload); break;
-    case SIGNIN_FETCH_BENCH_WANT: ledger.wants++; memcpy(&ledger.last_want, payload, sizeof ledger.last_want); break;
+    case SIGNIN_FETCH_BENCH_WANT: note_want(payload); break;
     case SIGNIN_FETCH_BENCH_GO: ledger.gos++; ledger.last_go_seq = head->seq; break;
     case SIGNIN_FETCH_BENCH_REQUEST: note_request(head, payload); break;
-    case SIGNIN_FETCH_BENCH_RESULT:
-        ledger.results++;
-        memcpy(&ledger.last_result, payload, sizeof ledger.last_result);
-        break;
+    case SIGNIN_FETCH_BENCH_RESULT: note_result(payload); break;
     case SIGNIN_FETCH_BENCH_FETCHED: note_fetched(head, payload); break;
-    case SIGNIN_FETCH_BENCH_DONE: ledger.dones++; memcpy(&ledger.last_done, payload, sizeof ledger.last_done); break;
+    case SIGNIN_FETCH_BENCH_DONE: note_done(payload); break;
     default: break;
     }
 }

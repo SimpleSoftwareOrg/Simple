@@ -412,19 +412,23 @@ const people_teams *people_book_read_teams(const ev_view *view) {
 }
 
 const people_invites *people_book_read_invites(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(people_invites));
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(people_invites));
 }
 
 const people_owners *people_book_read_owners(const ev_view *view) {
-    return ev_view_state(view, 3, sizeof(people_owners));
+    enum { row = 3 };
+    return ev_view_state(view, row, sizeof(people_owners));
 }
 
 const people_agreed *people_book_read_agreed(const ev_view *view) {
-    return ev_view_state(view, 4, sizeof(people_agreed));
+    enum { row = 4 };
+    return ev_view_state(view, row, sizeof(people_agreed));
 }
 
 const people_run *people_book_read_run(const ev_view *view) {
-    return ev_view_state(view, 5, sizeof(people_run));
+    enum { row = 5 };
+    return ev_view_state(view, row, sizeof(people_run));
 }
 
 bool people_book_emit_owner_accepted(ev_out *out, const people_owner_accepted *event) {

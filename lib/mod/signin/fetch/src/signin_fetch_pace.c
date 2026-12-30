@@ -15,10 +15,12 @@ static uint32_t smaller(uint32_t first, uint32_t second) {
     return first < second ? first : second;
 }
 
+static const uint32_t SIGNIN_BACKOFF_FACTOR = 2u;
+
 uint32_t signin_pace_backoff_s(uint8_t failures) {
     uint32_t wait = SIGNIN_PACE_BACKOFF_FIRST_S;
     if (failures == 0u) return 0;
-    for (uint8_t doubled = 1; doubled < failures && wait < SIGNIN_PACE_BACKOFF_MAX_S; doubled++) wait *= 2u;
+    for (uint8_t doubled = 1; doubled < failures && wait < SIGNIN_PACE_BACKOFF_MAX_S; doubled++) wait *= SIGNIN_BACKOFF_FACTOR;
     return smaller(wait, SIGNIN_PACE_BACKOFF_MAX_S);
 }
 

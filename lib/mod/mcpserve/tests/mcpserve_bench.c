@@ -311,6 +311,15 @@ static uint8_t header_bits(const bench_http *http) {
     return bits;
 }
 
+typedef struct bench_part { const char *text; uint16_t *bytes; } bench_part;
+
+static void pack_parts(const bench_http *http, http_received *event, unsigned char *payload, uint32_t *used) {
+    const bench_part rows[] = {{http->path, &event->path_bytes}, {http->kid, &event->kid_bytes},
+        {http->email, &event->email_bytes}, {http->claim, &event->claim_bytes}, {http->version, &event->version_bytes},
+        {http->method, &event->method_bytes}, {http->name, &event->name_bytes}};
+    for (size_t row = 0; row < sizeof rows / sizeof rows[0]; row++) put_part(payload, used, rows[row].text, rows[row].bytes);
+}
+
 uint32_t bench_pack(const bench_http *http, unsigned char *payload, uint32_t room) {
     http_received event;
     uint32_t used = sizeof event;
@@ -319,13 +328,7 @@ uint32_t bench_pack(const bench_http *http, unsigned char *payload, uint32_t roo
     memset(&event, 0, sizeof event);
     event.conn = http->conn;
     event.check = http->check;
-    put_part(payload, &used, http->path, &event.path_bytes);
-    put_part(payload, &used, http->kid, &event.kid_bytes);
-    put_part(payload, &used, http->email, &event.email_bytes);
-    put_part(payload, &used, http->claim, &event.claim_bytes);
-    put_part(payload, &used, http->version, &event.version_bytes);
-    put_part(payload, &used, http->method, &event.method_bytes);
-    put_part(payload, &used, http->name, &event.name_bytes);
+    pack_parts(http, &event, payload, &used);
     if (body > 0u) memcpy(payload + used, http->body, body);
     event.body_bytes = body;
     event.verb = http->verb;

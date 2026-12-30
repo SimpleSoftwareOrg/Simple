@@ -38,6 +38,17 @@ uint8_t outcall_codec_outcome(uint8_t driver_outcome, uint16_t status) {
     return driver_outcomes[driver_outcome];
 }
 
+static void fill_codec_request(outcall_request *request, const outcall_go *sent, uint64_t go_seq) {
+    memset(request, 0, sizeof *request);
+    request->starts = sent->starts;
+    request->go_seq = go_seq;
+    request->start_by_us = sent->start_by_us;
+    request->deadline_us = sent->deadline_us;
+    request->budget_ms = sent->budget_ms <= OUTCALL_BUDGET_MAX_MS ? sent->budget_ms : (uint32_t)OUTCALL_BUDGET_MAX_MS;
+    request->method_bytes = CODEC_METHOD_BYTES;
+    request->host_bytes = CODEC_HOST_BYTES;
+}
+
 static void codec_on_go(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     outcall_go sent;
     outcall_request request;
@@ -45,14 +56,7 @@ static void codec_on_go(const ev_view *view, const ev_head *head, const unsigned
     uint32_t tail = CODEC_METHOD_BYTES + CODEC_HOST_BYTES;
     (void)view;
     memcpy(&sent, payload, sizeof sent);
-    memset(&request, 0, sizeof request);
-    request.starts = sent.starts;
-    request.go_seq = head->seq;
-    request.start_by_us = sent.start_by_us;
-    request.deadline_us = sent.deadline_us;
-    request.budget_ms = sent.budget_ms <= OUTCALL_BUDGET_MAX_MS ? sent.budget_ms : (uint32_t)OUTCALL_BUDGET_MAX_MS;
-    request.method_bytes = CODEC_METHOD_BYTES;
-    request.host_bytes = CODEC_HOST_BYTES;
+    fill_codec_request(&request, &sent, head->seq);
     place = ev_reserve(out, CODEC_SLOT_REQUEST, testfit_u32(sizeof request) + tail);
     if (place == NULL) return;
     memcpy(place, &request, sizeof request);

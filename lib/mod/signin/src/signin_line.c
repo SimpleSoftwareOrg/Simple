@@ -30,9 +30,11 @@ static void put_kid(core_buf_t *line, core_str_t kid) {
     core_buf_put_char(line, '-');
 }
 
+static const int64_t SIGNIN_EXP_HALF = 2;
+
 static void put_exp_in(core_buf_t *line, const caller_check *check, int64_t time_us) {
     bool read = (check->times & SIGNIN_TIMES_EXP) != 0u;
-    bool fits = check->exp_utc >= INT64_MIN / 2 && check->exp_utc <= INT64_MAX / 2;
+    bool fits = check->exp_utc >= INT64_MIN / SIGNIN_EXP_HALF && check->exp_utc <= INT64_MAX / SIGNIN_EXP_HALF;
     put_text(line, " exp_in=");
     if (read && fits && time_us != INT64_MIN) {
         put_signed(line, check->exp_utc - signin_whole_seconds(time_us));
