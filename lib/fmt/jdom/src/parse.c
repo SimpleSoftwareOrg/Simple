@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/jdom/src/internal.h"
 #include "lib/fmt/jkidx/jkidx.h"
 #include "lib/fmt/jnum/jnum.h"
@@ -63,22 +64,23 @@ static json_err_t write_str(json_parser_t *p, size_t start, char *buf, size_t le
 
 /* Decodes the string at p->i into the arena: a counting pass first, so errors win over NOMEM and the
  * allocation is exact. */
-static json_err_t read_str(json_parser_t *p, core_str_t *out) {
+static json_err_t alloc_text(json_parser_t *p, size_t len, uint32_t *out_len, char **buf) {
+    if (!core_narrow_u32(len, out_len)) return fail(p, JSON_E_LIMIT, p->i);
+    *buf = core_arena_alloc(p->a, len, 1);
+    return *buf == NULL ? nomem(p) : JSON_OK;
+}
+
+static json_err_t read_str(json_parser_t *p, const char **ptr, uint32_t *out_len) {
     size_t start = p->i, len;
     char *buf = NULL;
     json_err_t e = decode_str(p, NULL, &len);
-    if (e != JSON_OK) {
-        return e;
-    }
-    *out = (core_str_t){g_empty, 0};
-    if (len == 0) {
-        return JSON_OK;
-    }
-    buf = core_arena_alloc(p->a, len, 1);
-    if (buf == NULL) {
-        return nomem(p);
-    }
-    *out = (core_str_t){buf, len};
+    if (e != JSON_OK) return e;
+    *ptr = g_empty;
+    *out_len = 0;
+    if (len == 0) return JSON_OK;
+    e = alloc_text(p, len, out_len, &buf);
+    if (e != JSON_OK) return e;
+    *ptr = buf;
     return write_str(p, start, buf, len);
 }
 
@@ -92,29 +94,28 @@ static json_err_t literal(json_parser_t *p, const char *rest, size_t len) {
     return ok ? JSON_OK : JSON_E_SYNTAX;
 }
 
-static json_err_t read_number(json_parser_t *p, core_str_t *out) {
-    size_t start = p->i;
+static json_err_t read_number(json_parser_t *p, const char **ptr, uint32_t *out_len) {
+    size_t start = p->i, len;
     jnum_out_t res = {p->i, p->err};
-    char *buf;
+    char *buf = NULL;
+    json_err_t e;
     if (!jnum_scan((jnum_span_t){p->s, p->n}, start, &res)) {
         p->err = res.err;
         return JSON_E_NUMBER;
     }
     p->i = res.end;
-    buf = core_arena_alloc(p->a, p->i - start, 1);
-    if (buf == NULL) {
-        return nomem(p);
-    }
-    memcpy(buf, p->s + start, p->i - start);
-    out->ptr = buf;
-    out->len = p->i - start;
+    len = p->i - start;
+    e = alloc_text(p, len, out_len, &buf);
+    if (e != JSON_OK) return e;
+    memcpy(buf, p->s + start, len);
+    *ptr = buf;
     return JSON_OK;
 }
 
 static json_err_t scalar(json_parser_t *p, json_value_t *v) {
     switch (v->type) {
-    case JSON_STRING: return read_str(p, &v->u.s);
-    case JSON_NUMBER: return read_number(p, &v->u.s);
+    case JSON_STRING: return read_str(p, &v->str, &v->len);
+    case JSON_NUMBER: return read_number(p, &v->str, &v->len);
     case JSON_NULL: return literal(p, "ull", NULL_REST_LENGTH);
     default:
         v->b = p->s[p->i] == 't';
@@ -122,39 +123,31 @@ static json_err_t scalar(json_parser_t *p, json_value_t *v) {
     }
 }
 
-/* jtok kinds in order, as DOM types. */
-static const json_type_t g_kind_type[] = {JSON_NONE, JSON_NULL, JSON_BOOL, JSON_NUMBER, JSON_STRING, JSON_ARRAY, JSON_OBJECT};
+static const uint8_t g_kind_type[] = {JSON_NONE, JSON_NULL, JSON_BOOL, JSON_NUMBER, JSON_STRING, JSON_ARRAY, JSON_OBJECT};
 
-static json_type_t start_type(unsigned char c) { return g_kind_type[jtok_kind(c)]; }
+static uint8_t start_type(unsigned char c) { return g_kind_type[jtok_kind(c)]; }
 
 /* Links v as the next child of the current container p->cur (never NULL here). */
 static void link_node(json_parser_t *p, json_value_t *v) {
-    v->parent = p->cur;
-    if (p->cur->u.c.first == NULL) {
-        p->cur->u.c.first = v;
-        p->cur->u.c.last = v;
-        p->cur->u.c.n = 1;
-    } else {
-        p->cur->u.c.last->next = v;
-        p->cur->u.c.last = v;
-        p->cur->u.c.n++;
-    }
+    json_value_t *cur = p->cur;
+    v->parent = cur;
+    v->next = cur->head;
+    cur->head = v;
+    cur->len++;
 }
 
-/* Allocates a zeroed node of type ty, unlinked. NULL: out of memory. */
-static json_value_t *alloc_node(json_parser_t *p, json_type_t ty) {
+static json_value_t *alloc_node(json_parser_t *p) {
     json_value_t *v = core_arena_alloc(p->a, sizeof *v, _Alignof(json_value_t));
     if (v == NULL) {
         return NULL;
     }
     memset(v, 0, sizeof *v);
-    v->type = ty;
     return v;
 }
 
 /* Checks that a value may start at the cursor and yields its type. */
-static json_err_t value_check(json_parser_t *p, json_type_t *out) {
-    json_type_t ty;
+static json_err_t value_check(json_parser_t *p, uint8_t *out) {
+    uint8_t ty;
     skip_ws(p);
     if (p->i >= p->n) {
         return fail(p, JSON_E_SYNTAX, p->n);
@@ -173,8 +166,7 @@ static json_err_t value_check(json_parser_t *p, json_type_t *out) {
     return JSON_OK;
 }
 
-/* Reads the scalar, or opens the container, for the linked node v. */
-static json_err_t value_finish(json_parser_t *p, json_value_t *v, json_type_t ty) {
+static json_err_t value_finish(json_parser_t *p, json_value_t *v, uint8_t ty) {
     bool box = ty == JSON_ARRAY || ty == JSON_OBJECT;
     v->type = ty;
     p->elems++;
@@ -188,15 +180,14 @@ static json_err_t value_finish(json_parser_t *p, json_value_t *v, json_type_t ty
     return JSON_OK;
 }
 
-/* Starts the document's root value: the only node without a container. */
 static json_err_t root_start(json_parser_t *p) {
-    json_type_t ty;
+    uint8_t ty;
     json_value_t *v;
     json_err_t e = value_check(p, &ty);
     if (e != JSON_OK) {
         return e;
     }
-    v = alloc_node(p, ty);
+    v = alloc_node(p);
     if (v == NULL) {
         return nomem(p);
     }
@@ -204,16 +195,15 @@ static json_err_t root_start(json_parser_t *p) {
     return value_finish(p, v, ty);
 }
 
-/* `pre` is the already linked member node of an object, or NULL (an array element). */
 static json_err_t value_start(json_parser_t *p, json_value_t *pre) {
-    json_type_t ty;
+    uint8_t ty;
     json_value_t *v = pre;
     json_err_t e = value_check(p, &ty);
     if (e != JSON_OK) {
         return e;
     }
     if (v == NULL) {
-        v = alloc_node(p, ty);
+        v = alloc_node(p);
         if (v == NULL) {
             return nomem(p);
         }
@@ -236,12 +226,16 @@ static member_t *new_member(json_parser_t *p, core_str_t key) {
 }
 
 static json_err_t read_member_key(json_parser_t *p, core_str_t *key, size_t *start) {
+    uint32_t len = 0;
+    json_err_t e;
     skip_ws(p);
     if (!jtok_byte_is(p->s, p->n, p->i, '"')) {
         return fail(p, JSON_E_SYNTAX, p->i);
     }
     *start = p->i;
-    return read_str(p, key);
+    e = read_str(p, &key->ptr, &len);
+    key->len = len;
+    return e;
 }
 
 static json_err_t insert_member(json_parser_t *p, core_str_t key, size_t start, member_t **out) {
@@ -249,7 +243,7 @@ static json_err_t insert_member(json_parser_t *p, core_str_t key, size_t start, 
     if (m == NULL) {
         return nomem(p);
     }
-    if (!jkidx_insert(&p->cur->u.c.tree, &m->idx)) {
+    if (!jkidx_insert(&p->cur->tree, &m->idx)) {
         return fail(p, JSON_E_SYNTAX, start);
     }
     *out = m;
@@ -276,20 +270,27 @@ static json_err_t member(json_parser_t *p) {
     return value_start(p, &m->v);
 }
 
+static void reverse_into(json_value_t **w, json_value_t *ch, uint32_t len) {
+    json_value_t *prev = NULL;
+    w += len;
+    while (ch != NULL) {
+        json_value_t *next = ch->next;
+        *(--w) = ch;
+        ch->next = prev;
+        prev = ch;
+        ch = next;
+    }
+}
+
 static json_err_t collect_items(json_parser_t *p, json_value_t *c) {
     json_value_t *const *items = NULL;
-    if (c->u.c.n > 0) {
-        json_value_t **w = core_arena_alloc(p->a, c->u.c.n * sizeof *w, _Alignof(json_value_t *));
-        if (w == NULL) {
-            return nomem(p);
-        }
+    if (c->len > 0) {
+        json_value_t **w = core_arena_alloc(p->a, (size_t)c->len * sizeof *w, _Alignof(json_value_t *));
+        if (w == NULL) return nomem(p);
+        reverse_into(w, c->head, c->len);
         items = w;
-        for (json_value_t *ch = c->u.c.first; ch != NULL; ch = ch->next) {
-            *w = ch;
-            w++;
-        }
     }
-    c->u.c.items = items;
+    c->items = items;
     return JSON_OK;
 }
 

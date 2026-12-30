@@ -84,4 +84,3 @@
 1	0	pointer-cast	//lib/sim/simfs:simfs	lib/sim/simfs/src/simfs.c		{"cast":"pointer-to-integer","source":"void *","target":"unsigned long"}
 1	0	unchecked-narrowing-cast	//systems/money/shared/money_sales_shared:money_sales_shared	systems/money/shared/money_sales_shared/src/money_sales_shared_tally.c		{"cast":"narrowing","source":"long","target":"unsigned int"}
 1	0	union-not-allowed	//apps/demo/app:app	apps/demo/app/demo_served_host.c		{}
-2	0	union-not-allowed	//lib/fmt/jdom:jdom	lib/fmt/jdom/src/internal.h		{}
