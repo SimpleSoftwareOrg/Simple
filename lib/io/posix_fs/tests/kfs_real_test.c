@@ -5,6 +5,7 @@
 #include <errno.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/resource.h>
 #include <sys/stat.h>
 #include <sys/statvfs.h>
 #include <unistd.h>
@@ -338,10 +339,33 @@ static void t_real_the_object_follows_its_directory_descriptor(ctest_t *t) {
     CHECK_EQ_U64(t, kit_tmpdir_remove(t, moved), 1);
 }
 
+static void t_real_dir_begin_keeps_openat_errno(ctest_t *t) {
+    const posix_fs_sys_t *s = &posix_fs_sys_libc;
+    int sentinel = 0;
+    void *it = &sentinel;
+    struct rlimit saved;
+    kit_tmpdir_make(t, g_dir);
+    int64_t d = s->open_dir(NULL, g_dir);
+    CHECK(t, d >= 0);
+    int have = getrlimit(RLIMIT_NOFILE, &saved);
+    struct rlimit none = {0, have == 0 ? saved.rlim_max : 0};
+    int lowered = have == 0 ? setrlimit(RLIMIT_NOFILE, &none) : -1;
+    int64_t r = lowered == 0 ? s->dir_begin(NULL, (int)d, &it) : 0;
+    int restored = lowered == 0 ? setrlimit(RLIMIT_NOFILE, &saved) : -1;
+    CHECK_EQ_I64(t, have, 0);
+    CHECK_EQ_I64(t, lowered, 0);
+    CHECK_EQ_I64(t, restored, 0);
+    CHECK_EQ_I64(t, r, -EMFILE);
+    CHECK(t, it == &sentinel);
+    CHECK_EQ_I64(t, s->close(NULL, (int)d), 0);
+    CHECK_EQ_U64(t, kit_tmpdir_remove(t, g_dir), 0);
+}
+
 CTEST_SUITE("posix_fs_real",
     {"real_table_is_complete", t_real_table_is_complete},
     {"real_seam_calls_and_negative_errno", t_real_seam_calls_and_negative_errno},
     {"real_closed_or_bad_descriptors_are_ebadf", t_real_closed_or_bad_descriptors_are_ebadf},
+    {"real_dir_begin_keeps_openat_errno", t_real_dir_begin_keeps_openat_errno},
     {"real_scan_yields_every_entry_once", t_real_scan_yields_every_entry_once},
     {"real_replace_append_read_list_remove", t_real_replace_append_read_list_remove},
     {"real_modes_do_not_depend_on_the_umask", t_real_modes_do_not_depend_on_the_umask},

@@ -67,11 +67,12 @@ static int64_t sys_statvfs(void *c, int dir_fd, uint64_t *avail, uint64_t *frsiz
 }
 
 static int64_t sys_dir_begin(void *c, int dir_fd, void **it) {
-    int fd = openat(dir_fd, ".", DIR_FLAGS);
-    DIR *d = fdopendir(fd);
-    int e = errno;
     (void)c;
+    int fd = openat(dir_fd, ".", DIR_FLAGS);
+    if (fd < 0) return -(int64_t)errno;
+    DIR *d = fdopendir(fd);
     if (d == NULL) {
+        int e = errno;
         (void)close(fd);
         return -(int64_t)e;
     }
