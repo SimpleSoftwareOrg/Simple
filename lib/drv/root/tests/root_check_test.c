@@ -83,8 +83,25 @@ static void t_a_passing_check_runs_once_and_the_start_goes_on(ctest_t *test) {
     CHECK(test, fx_store_zero());
 }
 
+static void t_the_page_is_asked_after_the_application(ctest_t *test) {
+    static root_club_page page = {.check = failing_check, .asks = {.context = "the page has no blocks"}};
+    begin();
+    fx_config.check = passing_check;
+    fx_config.club_page = &page;
+    CHECK_EQ_I64(test, fx_serve(8), ROOT_EXIT_FAILED);
+    CHECK_EQ_U64(test, checks, 2);
+    CHECK_EQ_STR(test, fx_line_at(0)->text, "demo: the start check found: the page has no blocks");
+    begin();
+    fx_config.check = failing_check;
+    fx_config.check_context = "no tools";
+    fx_config.club_page = &page;
+    CHECK_EQ_I64(test, fx_serve(8), ROOT_EXIT_FAILED);
+    CHECK_EQ_U64(test, checks, 1);
+}
+
 CTEST_SUITE("root_check",
             {"a_failed_start_check_exits_1_before_the_open", t_a_failed_start_check_exits_1_before_the_open},
             {"an_unterminated_problem_is_cut_at_its_room", t_an_unterminated_problem_is_cut_at_its_room},
+            {"the_page_is_asked_after_the_application", t_the_page_is_asked_after_the_application},
             {"a_null_check_is_none", t_a_null_check_is_none},
             {"a_passing_check_runs_once_and_the_start_goes_on", t_a_passing_check_runs_once_and_the_start_goes_on})

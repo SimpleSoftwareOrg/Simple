@@ -70,6 +70,7 @@ clubd_screens_room *clubd_screens_open(void *room, size_t bytes) {
     clubd_screens_room *held = room;
     if (room == NULL || bytes < sizeof *held) return NULL;
     clubd_program_open(&held->program);
+    held->pages.stands = NULL;
     clubd_pages_close(&held->pages, NULL, 0);
     return held;
 }
@@ -91,6 +92,16 @@ const clubd_pages *clubd_pages_live_in(clubd_screens_room *held, const screenboo
     core_arena_t scratch;
     clubd_screens_desk_in(held, &desk, &room, &scratch);
     return screens_pages_fresh(held, book, &scratch) ? &held->pages : NULL;
+}
+
+const clubd_pages *clubd_pages_tried_in(clubd_screens_room *held, clubd_pages *pages, const screenbook_book *book, const clubd_pages_tried *tried) {
+    screenfile_desk desk;
+    core_arena_t room;
+    core_arena_t scratch;
+    clubd_screens_desk_in(held, &desk, &room, &scratch);
+    const clubd_pages_work work = {.program = desk.program, .scratch = &scratch, .room = &held->work, .tried = *tried};
+    pages->stands = &held->pages;
+    return clubd_pages_fresh(pages, book, &work) && pages->tried_laid ? pages : NULL;
 }
 
 static bool screens_place_fits(clubd_screens_room *held, const screenfile_page *page, const screenbook_book *book, const screenfile_desk *desk) {

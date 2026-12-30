@@ -18,13 +18,14 @@ static void take_event(const monthcheck_scope *scope, const money_venue_shifts_e
     money_venue_shifts_walk walk;
     money_venue_shifts_shift shift;
     uint32_t staffed_before = result->staffed;
+    uint32_t unfixed_before = result->unfixed;
     bool unfixed = false;
     money_venue_shifts_open(scope->inputs->venue, event, &walk);
     while (money_venue_shifts_next(&walk, &shift)) {
         if (take_shift(&shift, result)) unfixed = true;
     }
     if (result->staffed != staffed_before) result->staffed_nights |= (uint32_t)1 << (night - scope->month);
-    if (unfixed && (result->unfixed_day == 0 || night < result->unfixed_day)) result->unfixed_day = night;
+    if (unfixed && (unfixed_before == 0 || night < result->unfixed_day)) result->unfixed_day = night;
 }
 
 static bool in_month(const monthcheck_scope *scope, int32_t night) {

@@ -5,6 +5,7 @@
 #include "rt/require.h"
 #include "systems/posting/assist/catalog/assist_catalog.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
+#include "systems/posting/editorial/pub_follow_book/pub_follow_book.h"
 #include "systems/posting/editorial/publications/tests/publications_bench.h"
 
 enum { BENCH_FOREIGN_BASE = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS };
@@ -17,6 +18,7 @@ static publications_state bench_state;
 static posts_state bench_posts_state;
 static drafting_state bench_drafting_state;
 static rules_state bench_rules_state;
+static pub_follow_state bench_follow_state;
 static evtest_kit kit_instance;
 static int64_t current_time_us = 1797000000000000;
 
@@ -40,12 +42,15 @@ static const ev_bind bench_binds[] = {
 static const ev_selector bench_stub_posts_sel[] = {{.name = "editorial.posts", .bytes = sizeof(posts_state)}};
 static const ev_selector bench_stub_draft_sel[] = {{.name = "editorial.drafting", .bytes = sizeof(drafting_state)}};
 static const ev_selector bench_stub_rules_sel[] = {{.name = "editorial.rules", .bytes = sizeof(rules_state)}};
+static const ev_selector bench_stub_follow_sel[] = {{.name = "editorial.pub_follow", .bytes = sizeof(pub_follow_state)}};
 static const ev_module bench_stub_posts = {
     .name = "editorial.posts", .selectors = bench_stub_posts_sel, .selector_count = 1, .state_bytes = sizeof(posts_state)};
 static const ev_module bench_stub_draft = {
     .name = "editorial.drafting", .selectors = bench_stub_draft_sel, .selector_count = 1, .state_bytes = sizeof(drafting_state)};
 static const ev_module bench_stub_rules = {
     .name = "editorial.rules", .selectors = bench_stub_rules_sel, .selector_count = 1, .state_bytes = sizeof(rules_state)};
+static const ev_module bench_stub_follow = {
+    .name = "editorial.pub_follow", .selectors = bench_stub_follow_sel, .selector_count = 1, .state_bytes = sizeof(pub_follow_state)};
 
 static const ev_instance bench_instances[] = {
     {.module = &publications_module, .state = &bench_state, .state_bytes = sizeof bench_state,
@@ -53,10 +58,11 @@ static const ev_instance bench_instances[] = {
     {.module = &bench_stub_posts, .state = &bench_posts_state, .state_bytes = sizeof bench_posts_state},
     {.module = &bench_stub_draft, .state = &bench_drafting_state, .state_bytes = sizeof bench_drafting_state},
     {.module = &bench_stub_rules, .state = &bench_rules_state, .state_bytes = sizeof bench_rules_state},
+    {.module = &bench_stub_follow, .state = &bench_follow_state, .state_bytes = sizeof bench_follow_state},
 };
 
 static const ev_subsystem bench_subsystems[] = {
-    {.name = "editorial", .catalog = &editorial_catalog, .instances = bench_instances, .instance_count = 4},
+    {.name = "editorial", .catalog = &editorial_catalog, .instances = bench_instances, .instance_count = 5},
     {.name = "channels", .catalog = &channels_catalog, .instances = NULL, .instance_count = 0},
 };
 
@@ -92,6 +98,7 @@ bool bench_open(void) {
     memset(&bench_posts_state, 0, sizeof bench_posts_state);
     memset(&bench_drafting_state, 0, sizeof bench_drafting_state);
     memset(&bench_rules_state, 0, sizeof bench_rules_state);
+    memset(&bench_follow_state, 0, sizeof bench_follow_state);
     current_time_us = 1797000000000000;
     if (evplan_build(&kit_instance.bench.plan, &args, NULL) != EVPLAN_OK) return false;
     kit_instance.bench.instance = 0u;

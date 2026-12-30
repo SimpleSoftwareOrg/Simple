@@ -6,7 +6,7 @@
 
 #include "lib/base/ports/ports.h"
 #include "lib/drv/pageserve/pageserve.h"
-#include "lib/rt/evhost/evhost.h"
+#include "lib/drv/rootsetup/rootclubpage.h"
 #include "lib/view/screenasks/screenasks.h"
 
 enum {
@@ -33,7 +33,7 @@ typedef struct press_ask_number {
 } press_ask_number;
 
 typedef struct press_ask_tap_ask {
-    evhost *host;
+    const root_page_ports *ports;
     const pageserve_press *press;
     press_ask_ready *ready;
     const char *words;

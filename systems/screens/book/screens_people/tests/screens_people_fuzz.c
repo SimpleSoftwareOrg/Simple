@@ -71,7 +71,7 @@ static bool in_book(uint32_t person) {
 static void do_added(fuzz_reader *reader) {
     uint32_t person = pick_person(reader);
     uint8_t email = next_byte(reader) % EMAIL_POOL;
-    require(people_bench_added(person, "Fuzz Example", emails[email]) == EVTEST_OK);
+    require(screens_people_bench_added(person, "Fuzz Example", emails[email]) == EVTEST_OK);
     if (!in_book(person)) return;
     if (newest(&model.people[person].active_part)) model.people[person].active = true;
     if (newest(&model.people[person].email_part)) model.people[person].email = email;
@@ -80,23 +80,23 @@ static void do_added(fuzz_reader *reader) {
 static void do_email(fuzz_reader *reader) {
     uint32_t person = pick_person(reader);
     uint8_t email = next_byte(reader) % EMAIL_POOL;
-    require(people_bench_email(person, emails[email]) == EVTEST_OK);
+    require(screens_people_bench_email(person, emails[email]) == EVTEST_OK);
     if (in_book(person) && newest(&model.people[person].email_part)) model.people[person].email = email;
 }
 
 static void do_removed(fuzz_reader *reader) {
     uint32_t person = pick_person(reader);
-    require(people_bench_removed(person) == EVTEST_OK);
+    require(screens_people_bench_removed(person) == EVTEST_OK);
     if (in_book(person) && newest(&model.people[person].active_part)) model.people[person].active = false;
 }
 
 static void do_time(fuzz_reader *reader) {
-    people_bench_at(times_us[next_byte(reader) % (sizeof times_us / sizeof times_us[0])]);
+    screens_people_bench_at(times_us[next_byte(reader) % (sizeof times_us / sizeof times_us[0])]);
 }
 
 static void do_source(fuzz_reader *reader) {
     now_seq = source_seqs[next_byte(reader) % (sizeof source_seqs / sizeof source_seqs[0])];
-    people_bench_source(now_seq);
+    screens_people_bench_source(now_seq);
 }
 
 static void do_owners(fuzz_reader *reader) {
@@ -109,7 +109,7 @@ static void do_owners(fuzz_reader *reader) {
         chosen[index] = emails[picks[index]];
         if (index < count && picks[index] == 3u) valid = false;
     }
-    require(people_bench_owners(count, chosen) == EVTEST_OK);
+    require(screens_people_bench_owners(count, chosen) == EVTEST_OK);
     if (!valid || !newest(&model.owners_part)) return;
     model.owner_count = count;
     memcpy(model.owners, picks, sizeof picks);
@@ -128,18 +128,18 @@ static bool model_owns(uint32_t person) {
 }
 
 static void check_all(void) {
-    const screens_people_book *book = people_bench_book();
+    const screens_people_book *book = screens_people_bench_book();
     require(book != NULL && book->owner_count <= SCREENS_PEOPLE_OWNERS);
-    for (uint32_t person = 0; person < MODEL_PEOPLE; person++) require(people_bench_owner(person) == model_owns(person));
+    for (uint32_t person = 0; person < MODEL_PEOPLE; person++) require(screens_people_bench_owner(person) == model_owns(person));
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     fuzz_reader reader = {.data = data, .size = size};
     memset(&model, 0, sizeof model);
-    require(people_bench_open());
+    require(screens_people_bench_open());
     now_seq = 0;
-    people_bench_source(now_seq);
-    people_bench_at(0);
+    screens_people_bench_source(now_seq);
+    screens_people_bench_at(0);
     for (uint32_t step = 0; step < STEPS_MAX && reader.place < reader.size; step++) {
         uint8_t choice = next_byte(&reader) % 6u;
         if (choice == 4u) do_time(&reader);

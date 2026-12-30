@@ -40,7 +40,7 @@ static void fill_night(costs_month_night *night, const costs_night *reckoned) {
     night->cost_cents = reckoned->cost_cents;
     night->left_cents = reckoned->left_known ? reckoned->left_cents : 0;
     night->left_known = reckoned->left_known;
-    night->missing = reckoned->n_unknown + reckoned->n_loose;
+    night->missing = reckoned->n_unknown + reckoned->n_loose + reckoned->n_loose_unlisted;
     night->reasons = reckoned->reasons;
     night->income_state = reckoned->income.state;
     night->estimated = reckoned->n_estimated != 0;

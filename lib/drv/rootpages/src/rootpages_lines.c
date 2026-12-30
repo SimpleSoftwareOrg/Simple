@@ -18,6 +18,7 @@ enum {
 
 const char *const root_pages_link_names[ROOT_PAGE_LINKS] = {"keys", "staff", "shift_sheet", "site", "store"};
 
+const char root_pages_room[] = "its room is missing, too small or not aligned";
 const char root_pages_need[] = "PAGE_LINKS asks for a need that is not known";
 
 static const char CLIENT_END[] = ".access";
@@ -170,10 +171,11 @@ bool root_pages_note_sound(core_str_t note) {
     return root_pages_printable(note, ROOT_PAGES_FIRST_SIGN);
 }
 
-bool root_pages_viewer_sound(core_str_t viewer, core_str_t reader) {
+bool root_pages_viewer_sound(core_str_t viewer, core_str_t reader, core_str_t desk, core_str_t inbox) {
     core_str_t name = {.ptr = viewer.ptr, .len = ROOT_PAGES_CLIENT_SIGNS};
     core_str_t end;
-    if (viewer.ptr == NULL || viewer.len != ROOT_PAGES_VIEWER_BYTES || core_str_eq(viewer, reader)) return false;
+    if (viewer.ptr == NULL || viewer.len != ROOT_PAGES_VIEWER_BYTES) return false;
+    if (core_str_eq(viewer, reader) || core_str_eq(viewer, desk) || core_str_eq(viewer, inbox)) return false;
     end = (core_str_t){.ptr = viewer.ptr + name.len, .len = viewer.len - name.len};
     return root_pages_small_hex(name) && core_str_eq(end, core_str_from_cstr(CLIENT_END));
 }

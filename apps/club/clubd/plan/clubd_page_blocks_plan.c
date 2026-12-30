@@ -335,7 +335,7 @@ __attribute__((noinline)) static void blocks_put(blocks_work *work, uint32_t pla
 }
 
 bool clubd_plan_blocks(const clubd_blocks_ask *asked, pageblocks_plan *plan, clubd_blocks_room *room) {
-    blocks_work work = {.asked = asked, .plan = plan, .room = room, .desk = {.program = clubd_program(), .room = plan->room, .scratch = plan->scratch}};
+    blocks_work work = {.asked = asked, .plan = plan, .room = room, .desk = {.program = asked->program, .room = plan->room, .scratch = plan->scratch}};
     if (asked->page_state != CLUBD_PAGE_STANDS) {
         blocks_note(&work, core_str_from_cstr(asked->page->address.name), asked->page_state == CLUBD_PAGE_BARE ? BLOCKS_BARE : BLOCKS_PAGE);
     }

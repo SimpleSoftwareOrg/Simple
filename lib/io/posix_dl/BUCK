@@ -6,7 +6,7 @@ c_library(
     headers = ["posix_dl.h", "src/steps.h", "src/sys.h"],
     system_libs = ["dl"],
     deps = [":alone", "//lib/fmt/sha256:sha256"],
-    visibility = ["//systems/demo_tally/system/..."],
+    visibility = ["//lib/drv/rootload/...", "//systems/demo_tally/system/..."],
 )
 
 c_library(name = "alone", srcs = ["src/alone.c"], headers = ["src/alone.h"])

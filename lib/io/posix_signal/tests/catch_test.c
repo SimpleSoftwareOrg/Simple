@@ -29,6 +29,16 @@ static void t_a_caught_signal_does_not_restart_calls(ctest_t *t) {
     CHECK_EQ_I64(t, now.sa_flags & (SA_RESTART | (int)SA_RESETHAND), 0);
 }
 
+static void t_a_blocked_signal_is_let_through(ctest_t *t) {
+    sigset_t one;
+    CHECK(t, sigemptyset(&one) == 0 && sigaddset(&one, SIGTERM) == 0);
+    CHECK_EQ_I64(t, sigprocmask(SIG_BLOCK, &one, NULL), 0);
+    caught = 0;
+    CHECK(t, posix_signal_catch(SIGTERM, count_signal));
+    CHECK_EQ_I64(t, raise(SIGTERM), 0);
+    CHECK_EQ_I64(t, caught, 1);
+}
+
 static void t_a_number_that_is_no_signal_is_refused(ctest_t *t) {
     CHECK(t, !posix_signal_catch(SIGKILL, count_signal));
     CHECK(t, !posix_signal_catch(-1, count_signal));
@@ -36,4 +46,5 @@ static void t_a_number_that_is_no_signal_is_refused(ctest_t *t) {
 
 CTEST_SUITE("posix_signal", {"every_signal_reaches_the_handler", t_every_signal_reaches_the_handler},
             {"a_caught_signal_does_not_restart_calls", t_a_caught_signal_does_not_restart_calls},
+            {"a_blocked_signal_is_let_through", t_a_blocked_signal_is_let_through},
             {"a_number_that_is_no_signal_is_refused", t_a_number_that_is_no_signal_is_refused})

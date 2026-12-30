@@ -107,8 +107,10 @@ typedef struct costs_night {
     int64_t cost_cents;
     int64_t below_cents;
     int64_t left_cents;
+    int64_t loose_pay_cents;
     uint32_t n_rows;
     uint32_t n_loose;
+    uint32_t n_loose_unlisted;
     uint32_t n_unknown;
     uint32_t n_estimated;
     uint32_t n_below_unknown;
@@ -116,6 +118,7 @@ typedef struct costs_night {
     bool cost_known;
     bool below_known;
     bool left_known;
+    bool loose_unpaid;
     bool has_lines;
 } costs_night;
 

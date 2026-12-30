@@ -79,12 +79,20 @@ static int32_t settings_check(root_job *job) {
     return root_settings_check(&crew);
 }
 
+static bool application_checks(const root_config *config, char *problem) {
+    return config->check == NULL || config->check(config->check_context, problem, ROOT_PROBLEM_BYTES);
+}
+
+static bool page_checks(const root_club_page *page, char *problem) {
+    if (page == NULL || page->check == NULL) return true;
+    return page->check(page->asks.context, problem, ROOT_PROBLEM_BYTES);
+}
+
 int32_t root_start_check(root_job *job) {
     root_crew crew = root_crew_of(job);
     char *problem = job->memory->problem;
-    if (job->config->check == NULL) return settings_check(job);
     memset(problem, 0, ROOT_PROBLEM_BYTES);
-    if (job->config->check(job->config->check_context, problem, ROOT_PROBLEM_BYTES)) return settings_check(job);
+    if (application_checks(job->config, problem) && page_checks(job->memory->pages.fitting, problem)) return settings_check(job);
     problem[ROOT_PROBLEM_BYTES - 1u] = '\0';
     return root_fail_on(&crew, "the start check found: ", core_str_from_cstr(problem));
 }

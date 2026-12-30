@@ -5,6 +5,7 @@ c_library(
     srcs = [
         "src/rootpages_lines.c",
         "src/rootpages_plan.c",
+        "src/rootpages_ports.c",
         "src/rootpages_run.c",
     ],
     headers = [
@@ -12,6 +13,7 @@ c_library(
         "src/rootpages_internal.h",
     ],
     deps = [
+        "//lib/drv/keystore:keystore",
         "//lib/drv/loop:loop",
         "//lib/drv/pageserve:pageserve",
         "//lib/drv/rootslots:rootslots",

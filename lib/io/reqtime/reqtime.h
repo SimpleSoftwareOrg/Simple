@@ -9,7 +9,10 @@
 #include "lib/base/ports/ports.h"
 #include "lib/io/posix_clock/posix_clock.h"
 #include "lib/io/posix_fs/posix_fs.h"
+#include "lib/io/reqtime/row/timelife.h"
 #include "lib/io/reqtime/row/timerow.h"
+#include "lib/io/reqtime/row/timetap.h"
+#include "lib/io/reqtime/sums/timesums.h"
 
 enum {
     REQTIME_ROWS = 256,
@@ -21,8 +24,10 @@ enum {
     REQTIME_TAIL_BYTES = 96,
     REQTIME_DAYS_MOST = 60,
     REQTIME_REMOVES_MOST = 16,
+    REQTIME_READ_ROWS = 256,
     REQTIME_SLOW_TURN_US = 100000,
     REQTIME_FLUSH_US = 10000000,
+    REQTIME_TAPS_SHARE = 8,
     REQTIME_DAY_BYTES = 32 * 1024 * 1024,
     REQTIME_FOLDER_BYTES = 128 * 1024 * 1024
 };
@@ -88,6 +93,7 @@ typedef struct reqtime_conn {
     uint64_t last_us;
     uint64_t last_still_us;
     uint64_t wanted;
+    int64_t number;
     uint32_t bytes_in;
     uint32_t bytes_out;
     uint32_t unseen_us;
@@ -121,14 +127,33 @@ typedef struct reqtime_turn {
     uint8_t reserved[7];
 } reqtime_turn;
 
+typedef struct reqtime_follow {
+    timesums sums;
+    int64_t days[TIMESUMS_DAYS];
+    uint64_t taken[TIMESUMS_DAYS];
+    uint32_t taps[TIMESUMS_DAYS];
+    int64_t day;
+    int64_t last;
+    uint32_t found_taps;
+    bool behind;
+    bool begun;
+    uint8_t reserved[2];
+    timerow row;
+    timelife life;
+    unsigned char bytes[REQTIME_READ_ROWS * TIMEROW_BYTES];
+} reqtime_follow;
+
 typedef struct reqtime {
     reqtime_book book;
     reqtime_turn turn;
+    uint64_t began_us;
     uint64_t flushed_us;
+    int64_t numbered;
     reqtime_store store;
     reqtime_line lines[REQTIME_LINES];
     uint32_t line_count;
     uint32_t reserved;
+    reqtime_follow follow;
 } reqtime;
 
 typedef struct reqtime_config {
@@ -155,11 +180,16 @@ void reqtime_waited(reqtime_line *line);
 void reqtime_begun(reqtime_line *line, uint32_t conn, const reqtime_mark *begun);
 void reqtime_begins(reqtime_line *line, uint32_t conn);
 void reqtime_named(reqtime_line *line, uint32_t conn, core_str_t name);
+__attribute__((warn_unused_result)) int64_t reqtime_number(const reqtime_line *line, uint32_t conn);
+void reqtime_tap(reqtime_line *line, const timetap *tap);
 
 void reqtime_turn_begin(reqtime *times);
 void reqtime_turn_part(reqtime *times, uint8_t part);
 void reqtime_turn_end(reqtime *times, core_str_t longest);
 __attribute__((warn_unused_result)) bool reqtime_flush_due(const reqtime *times);
 __attribute__((warn_unused_result)) reqtime_kept reqtime_flush(reqtime *times);
+
+void reqtime_live(reqtime *times, timelife *life);
+void reqtime_catch_up(reqtime *times);
 
 #endif

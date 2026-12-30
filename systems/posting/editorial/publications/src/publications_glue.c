@@ -208,7 +208,8 @@ static const ev_read publications_reads[] = {
     {.selector = "editorial.publications", .bytes = sizeof(publications_book)},
     {.selector = "editorial.posts", .bytes = sizeof(posts_state)},
     {.selector = "editorial.drafting", .bytes = sizeof(drafting_state)},
-    {.selector = "editorial.rules", .bytes = sizeof(rules_state)}};
+    {.selector = "editorial.rules", .bytes = sizeof(rules_state)},
+    {.selector = "editorial.pub_follow", .bytes = sizeof(pub_follow_state)}};
 static const ev_fold publications_book_folds[] = {
     {.kind = EDITORIAL_PUB_DUE, .least = sizeof(editorial_pub_due), .entry = &editorial_pub_due_entry, .fold = publications_book_thunk_pub_due},
     {.kind = EDITORIAL_PUB_IN_FLIGHT, .least = sizeof(editorial_pub_in_flight),
@@ -255,13 +256,14 @@ static const ev_selector publications_selectors[] = {
      .bytes = sizeof(publications_book), .folds = publications_book_folds, .fold_count = 23}};
 const ev_module publications_module = {
     .name = "editorial.publications", .handlers = publications_handlers, .handler_count = 18,
-    .reads = publications_reads, .read_count = 4, .selectors = publications_selectors, .selector_count = 1,
+    .reads = publications_reads, .read_count = 5, .selectors = publications_selectors, .selector_count = 1,
     .slots = publications_slots, .slot_count = 11,
     .state_bytes = sizeof(publications_state), .scratch_bytes = sizeof(publications_desk_scratch)};
 const publications_book *publications_read_book(const ev_view *view) { return ev_view_state(view, 0, sizeof(publications_book)); }
 const posts_state *publications_read_posts(const ev_view *view) { return ev_view_state(view, 1, sizeof(posts_state)); }
 const drafting_state *publications_read_drafting(const ev_view *view) { return ev_view_state(view, 2, sizeof(drafting_state)); }
 const rules_state *publications_read_rules(const ev_view *view) { return ev_view_state(view, 3, sizeof(rules_state)); }
+const pub_follow_state *publications_read_follow(const ev_view *view) { return ev_view_state(view, 4, sizeof(pub_follow_state)); }
 void publications_emit_pub_due(ev_out *out, const editorial_pub_due *event) {
     unsigned char *payload = ev_reserve(out, EDITORIAL_PUB_DUE, sizeof *event);
     if (payload == NULL) return;

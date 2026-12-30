@@ -280,6 +280,27 @@ static void t_events_that_do_not_fit_are_counted(ctest_t *test) {
     CHECK(test, bench_refused(STAFF_TOOL_REMOVE_SHIFT, removal, crowded_night(130, 91)));
 }
 
+static void move_fri_to(const uint8_t event_id[STAFF_ID_BYTES], int64_t start_utc, int64_t end_utc) {
+    venue_calendar_calendar *calendar = bench_calendar_image();
+    for (size_t index = 0; index < VENUE_CALENDAR_EVENTS_CAP; index++) {
+        if (calendar->events[index].used == 0u) continue;
+        if (memcmp(calendar->events[index].core.event_id, event_id, STAFF_ID_BYTES) != 0) continue;
+        calendar->events[index].core.start_utc = start_utc;
+        calendar->events[index].core.end_utc = end_utc;
+    }
+}
+
+static void t_a_moved_started_event_is_found_on_its_calendar_night(ctest_t *test) {
+    staff_frozen frozen = {.start_utc = bench_local("2026-12-04", 1320), .end_utc = bench_local("2026-12-05", 300)};
+    CHECK(test, ask_shifts_bench_scene());
+    CHECK(test, bench_uuid(bench_uuid_of(BENCH_FRI), frozen.event) && bench_uuid(bench_uuid_of(BENCH_VELVET), frozen.series));
+    CHECK(test, ask_shifts_bench_fold(STAFF_SHIFTS_EVENT_FROZEN, &frozen, sizeof frozen));
+    move_fri_to(frozen.event, bench_local("2026-12-08", 1320), bench_local("2026-12-09", 300));
+    CHECK(test, bench_commit());
+    CHECK(test, bench_refused(STAFF_TOOL_REMOVE_SHIFT, "{\"date\":\"2026-12-08\",\"position\":\"dj\"}",
+                              "no open dj shift on this event; give slot, or use add_shift\n"));
+}
+
 CTEST_SUITE("ask_shifts_args",
             {"the_shape_and_names_of_the_arguments_are_checked", t_the_shape_and_names_of_the_arguments_are_checked},
             {"event_arguments_name_what_is_wrong", t_event_arguments_name_what_is_wrong},
@@ -289,4 +310,6 @@ CTEST_SUITE("ask_shifts_args",
             {"default_set_arguments_name_what_is_wrong", t_default_set_arguments_name_what_is_wrong},
             {"position_arguments_name_what_is_wrong", t_position_arguments_name_what_is_wrong},
             {"an_unbound_context_has_no_staff_data", t_an_unbound_context_has_no_staff_data},
-            {"events_that_do_not_fit_are_counted", t_events_that_do_not_fit_are_counted})
+            {"events_that_do_not_fit_are_counted", t_events_that_do_not_fit_are_counted},
+            {"a_moved_started_event_is_found_on_its_calendar_night",
+             t_a_moved_started_event_is_found_on_its_calendar_night})

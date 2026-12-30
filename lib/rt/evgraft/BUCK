@@ -40,6 +40,7 @@ c_library(
         "//lib/rt/evplan:evplan",
         "//lib/rt/evwire:evwire",
     ],
+    visibility = ["//lib/rt/evhost/seat/..."],
 )
 
 c_library(
@@ -71,6 +72,8 @@ c_test(
 )
 
 c_test(name = "evgraft_rows_test", srcs = ["tests/evgraft_rows_test.c"], deps = _DEPS)
+
+c_test(name = "evgraft_known_test", srcs = ["tests/evgraft_known_test.c"], deps = _DEPS)
 
 c_test(name = "evgraft_limit_test", srcs = ["tests/evgraft_limit_test.c"], deps = _DEPS)
 

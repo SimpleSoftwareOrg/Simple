@@ -1,0 +1,24 @@
+load("@gate//rules:c.bzl", "c_library", "c_shared")
+
+_DEPS = [
+    "//apps/demo/app:sizes",
+    "//apps/demo/app:wires",
+    "//lib/drv/rootapp:export",
+    "//systems/demo_front/mcp/catalog:catalog",
+    "//systems/demo_front/system:file",
+    "//systems/demo_kiosk/system:file",
+    "//systems/demo_tally/system:served_file",
+]
+
+c_library(name = "file_a", srcs = ["demo_file_a.c"], deps = _DEPS, visibility = ["//apps/demo/..."])
+
+c_library(name = "file_b", srcs = ["demo_file_b.c"], deps = _DEPS, visibility = ["//apps/demo/..."])
+
+c_shared(name = "demo_a_so", deps = [":file_a"], symbol = "simple_application", max_bytes = 1048576, visibility = ["//apps/demo/..."])
+
+c_shared(name = "demo_b_so", deps = [":file_b"], symbol = "simple_application", max_bytes = 1048576, visibility = ["//apps/demo/..."])
+
+# An application of the next boundary, which the program has to refuse.
+c_library(name = "file_other", srcs = ["demo_file_other.c"], deps = ["//lib/drv/rootapp:export"])
+
+c_shared(name = "demo_other_so", deps = [":file_other"], symbol = "simple_application", max_bytes = 16384, visibility = ["//apps/demo/..."])

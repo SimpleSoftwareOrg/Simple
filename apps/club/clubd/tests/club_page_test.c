@@ -46,7 +46,7 @@ static uint32_t club_count(core_str_t text, const char *words) {
 
 static void t_the_files_of_the_club_page_stay_small(ctest_t *test) {
     CHECK(test, clubd_club_page_len > 0 && clubd_club_page_len <= 4096);
-    CHECK(test, clubd_club_script_len > 0 && clubd_club_script_len <= 24576);
+    CHECK(test, clubd_club_script_len > 0 && clubd_club_script_len <= 28672);
     CHECK(test, clubd_club_emoji_len > 0 && clubd_club_emoji_len <= 4096);
     CHECK(test, clubd_club_style_len > 0 && clubd_club_style_len <= 8192);
 }
@@ -157,6 +157,7 @@ static void t_the_script_has_words_for_every_trouble(ctest_t *test) {
 static const char *const club_asks[] = {"`/look?at=${goal.at}${holding()}&wide=${wide}&line=${line}&ground=",
                                         "[page.surface, page.stamp, ...page.weight].join(\".\")",
                                         "\"X-Requested-With\": \"XMLHttpRequest\"",
+                                        "(told && { Felt: told })",
                                         "redirect: \"manual\"",
                                         "cache: full ? \"default\" : \"no-store\"",
                                         "{ signs: 1, unsent: 2, left: 3, other: 4, refused: 5, lost: 6, broken: 7, package: 8 }",
@@ -171,11 +172,11 @@ static void t_the_script_asks_as_the_server_reads(ctest_t *test) {
 
 static const char *const club_buttons[] = {"if (name === \"_again\") look();",
                                            "if (name === \"_signin\") reload();",
-                                           "if (/^_(next|first)$/.test(name)) listed(name, context);",
+                                           "if (/^_(next|first)$/.test(name)) listed(name, context, tag);",
                                            ("const named = [name === \"_next\" && `after=${list ?? source}.${after}`,"
                                            " /try=\\d+/.exec(top().at)?.[0]].filter(Boolean).join();"),
-                                           "if (name.startsWith(\"_go\")) go(name.slice(4) || context.to);",
-                                           "if (name.startsWith(\"_back\")) goBack(name.slice(6));",
+                                           "if (name.startsWith(\"_go\")) go(name.slice(4) || context.to, tag);",
+                                           "if (name.startsWith(\"_back\")) goBack(name.slice(6), tag);",
                                            "if (/^[a-z]+\\./.test(name)) filled(action);"};
 
 static void t_every_button_of_the_server_does_something(ctest_t *test) {
@@ -185,7 +186,8 @@ static void t_every_button_of_the_server_does_something(ctest_t *test) {
 }
 
 static const char *const club_steps[] = {"  settled();\n  const stop = asking = new AbortController();\n",
-                                         "  const answer = await request(sent, stop);\n  if (stop !== asking) return;\n  settled();\n",
+                                         ("  const answer = await request(sent, stop, 0, undefined, tag);\n"
+                                          "  if (stop !== asking) return felt(\"ended\", tag, \"left\");\n  settled();\n"),
                                          "function settled() {\n  asking?.abort();\n  asking = null;\n  clearTimeout(retry);\n"};
 
 static void t_a_press_during_a_look_ends_it_and_a_late_answer_is_dropped(ctest_t *test) {
@@ -303,9 +305,9 @@ static void t_the_emoji_claim_waits_for_the_first_picture_and_signs_file(ctest_t
 
 static void t_a_good_look_retries_the_emoji_probe(ctest_t *test) {
     core_str_t script = club_js();
-    core_str_t look = club_body(script, "async function look(next)");
+    core_str_t look = club_body(script, "async function look(next, tag)");
     core_str_t pictured = club_body(script, "function pictured()");
-    size_t taken = club_next(look, "  try {\n    await take(answer.text, sent, began);\n    probeEmoji();\n", 0);
+    size_t taken = club_next(look, "  try {\n    await take(answer.text, sent, began, tag);\n    probeEmoji();\n", 0);
     CHECK(test, look.len > 0 && pictured.len > 0);
     CHECK_EQ_U64(test, club_count(club_emoji(), "const AGAIN_MS = 60000;"), 1);
     CHECK_EQ_U64(test, club_count(club_emoji(), "let tries = 0;\nlet last = 0;\n"), 1);
@@ -336,12 +338,13 @@ static void t_emoji_is_set_only_in_its_three_places(ctest_t *test) {
 }
 
 static void t_a_refused_emoji_claim_is_dropped_and_retried_once(ctest_t *test) {
-    core_str_t look = club_body(club_js(), "async function look(next)");
+    core_str_t look = club_body(club_js(), "async function look(next, tag)");
     size_t claim = club_next(look, "  const claimed = emoji === true;\n", 0);
-    size_t ask = club_next(look, "  const answer = await request(sent, stop);\n", 0);
+    size_t ask = club_next(look, "  const answer = await request(sent, stop, 0, undefined, tag);\n", 0);
     size_t drop = club_next(look, "  if (answer.status === 400 && (claimed || sent.includes(\"&was=\"))) {\n    if (claimed) emoji = false;\n"
-                                  "    older ||= sent.includes(\"&was=\");\n    return look(goal);\n  }\n", 0);
-    size_t refuse = club_next(look, "  if (answer.status !== 200) {\n    refused(answer.status);\n    return settle(sent, began);\n  }\n", 0);
+                                  "    older ||= sent.includes(\"&was=\");\n    return look(goal, tag);\n  }\n", 0);
+    size_t refuse = club_next(look, "  if (answer.status !== 200) {\n    felt(\"ended\", tag, \"failed\");\n"
+                                  "    refused(answer.status);\n    return settle(sent, began);\n  }\n", 0);
     CHECK(test, look.len > 0);
     CHECK(test, claim < ask && ask < drop && drop < refuse && refuse < look.len);
 }
@@ -367,26 +370,28 @@ static const char *const club_press_pieces[] = {
     "crypto.getRandomValues(new Uint8Array(16))",
     "if (notes.cannot) return;",
     "say(\"refused\", BUSY, \"OK\", calm);",
-    "const { status, text } = await request(\"/press\", new AbortController(), 0, JSON.stringify(here.me ? { ...sent, who: here.me } : sent));",
-    "method: body ? \"POST\" : \"GET\", body, credentials: \"same-origin\", redirect: \"manual\",",
-    "headers: body ? { \"Content-Type\": \"application/json\" } : { \"X-Requested-With\": \"XMLHttpRequest\" }",
+    "const { status, text } = await request(\"/press\", new AbortController(), 0, JSON.stringify(here.me ? { ...sent, who: here.me } : sent), tag);",
+    "method: body || receipt ? \"POST\" : \"GET\", body, keepalive: receipt, credentials: \"same-origin\", redirect: \"manual\",",
+    "headers: { ...(body ? { \"Content-Type\": \"application/json\" } : { \"X-Requested-With\": \"XMLHttpRequest\" }",
     "const HARMLESS = \"knowhow.read\";",
     "if (!keep(sent.number, note) && !note.s) {",
     "const end = status === 200 ? data?.outcome : shut && \"not_done\";",
-    "if (note.s && old.s === note.s && (!old.o || old.o === \"unknown\")) forget(number);\n    await look(goal);",
+    "if (note.s && old.s === note.s && (!old.o || old.o === \"unknown\")) forget(number);\n    told = await look(goal, top()?.at === here.at ? tag : null);",
     "else if ([401, 429].includes(status)) refused(status);",
     "const shut = [403, 404].includes(status);",
     "else if (!end && words) say(\"refused\", words, \"OK\", calm);",
-    "return release(here, tag, end === \"done\");",
-    "if (asking || notes.cannot || top()?.at !== here.at) return;",
+    "return release(here, told ? null : tag, end === \"done\");",
+    "if (asking || notes.cannot || top()?.at !== here.at) return felt(\"ended\", tag, \"left\");",
     "const out = done ? [] : [`{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"${here.surface}\",\"path\":\"/answers\",\"value\":[]}}`];",
-    "if (tag) out.push(`{\"version\":\"1.0\",\"juiAnswered\":{\"press\":\"${tag}\"}}`);",
+    "const answeredTo = (tag) => `{\"version\":\"1.0\",\"juiAnswered\":{\"press\":\"${tag}\"}}`;",
+    "if (tag) out.push(answeredTo(tag));",
     "if (out.length) feed(out);",
     "const { tap, thing, seen } = context;",
-    "const raw = action.metadata?.extensions?.org_simplesoftware_jui_press;",
+    "const raw = action?.metadata?.extensions?.org_simplesoftware_jui_press;",
     "const hit = /^([0-9a-f]{16})-([1-9]\\d{0,9})$/.exec(typeof raw === \"string\" ? raw : \"\");",
     "const num = hit && hit[2] < 2 ** 32 && hit[1] + (+hit[2]).toString(16).padStart(16, 0);",
-    "press({ tap, thing, seen, number: num || hex() }, num && raw, context);"};
+    "press({ tap, thing, seen, number: num || hex() }, tag, context);",
+    "const tag = num ? raw : null;"};
 
 static void t_the_press_script_sends_and_handles_one_press(ctest_t *test) {
     core_str_t script = club_js();

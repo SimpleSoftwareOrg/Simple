@@ -156,7 +156,7 @@ bool inbox_bench_submit_call_spec(inbox_bench *bench, const inbox_bench_call_spe
     if (!inbox_bench_narrow_u32(len, &len_u32) || !inbox_bench_narrow_u32(sizeof req, &req_u32)) return false;
     if (req_u32 > sizeof inbox_bench_submit_buf - len_u32) return false;
     req = (call_request){.ticket = {.conn = bench->next_seq, .person = spec->person,
-                                    .tool = spec->tool, .caller = CALL_CALLER_READER},
+                                    .tool = spec->tool, .caller = CALL_CALLER_INBOX},
                          .starts = spec->starts,
                          .address = {.system = INBOX_BENCH_SYSTEM_NUM, .slot = SOURCES_SCOPE},
                          .args_bytes = len_u32};

@@ -9,6 +9,7 @@ static const char PAGESERVE_OWN_FILES[] = "/app/";
 static const char PAGESERVE_SIGNED_IN[] = "/app/in";
 static const char PAGESERVE_LOOK_PATH[] = "/look";
 static const char PAGESERVE_MARK_PATH[] = "/look?mark";
+static const char PAGESERVE_RECEIPT_PATH[] = "/receipt";
 static const char PAGESERVE_PRESS_PATH[] = "/press";
 static const char PAGESERVE_PRESS_DIR[] = "/press/";
 static const char *const PAGESERVE_FRONTS[] = {"/app/", "/ui/", "/cdn-cgi/", "/pic/"};
@@ -54,6 +55,11 @@ pageserve_route pageserve_path_route(webhead_bytes path) {
     return pageserve_path_sound(path) ? PAGESERVE_ROUTE_SHELL : PAGESERVE_ROUTE_BAD;
 }
 
+static pageserve_route pageserve_other_route(webhead_bytes target) {
+    if (webhead_equal(target, core_str_from_cstr(PAGESERVE_RECEIPT_PATH))) return PAGESERVE_ROUTE_RECEIPT;
+    return pageserve_path_route(pageserve_path_part(target));
+}
+
 pageserve_place pageserve_place_of(const pageserve *driver, webhead_bytes target) {
     pageserve_place place = {.route = PAGESERVE_ROUTE_NONE, .kept = false, .file = NULL};
     webhead_bytes path = pageserve_path_part(target);
@@ -69,7 +75,7 @@ pageserve_place pageserve_place_of(const pageserve *driver, webhead_bytes target
     } else if (pageserve_begins(target, PAGESERVE_OWN_FILES)) {
         place = pageserve_file_place(driver, (webhead_bytes){.bytes = target.bytes + front, .len = target.len - front});
     } else {
-        place.route = pageserve_path_route(path);
+        place.route = pageserve_other_route(target);
     }
     return place;
 }

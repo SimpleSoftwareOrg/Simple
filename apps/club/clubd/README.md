@@ -12,7 +12,7 @@ configuration), `status` (the commands `status` and `states` and the dispatch
 (the test kit).
 
 ```
-clubd serve --dir D --port P [--origin O]... [--credentials PATH] [--media-port P --media-origin O] [--hooks-port P]
+clubd serve --dir D --port P [--origin O]... [--credentials PATH] [--media-port P --media-origin O] [--hooks-port P] [--app-dir FOLDER]
 clubd status --dir D
 clubd states --dir D
 clubd fill --dir D
@@ -22,6 +22,9 @@ clubd names
 `--hooks-port P` binds the public webhook listener (`ROOT_DRIVER_HOOKS`) of the inbox on loopback, serving
 `/hooks/page` and `/hooks/instagram`. It reads `PAGE_SECRET`, `PAGE_TOKEN`, `INSTAGRAM_SECRET` and `INSTAGRAM_TOKEN`
 from the credentials file. Without the flag no listener opens and the start lines are unchanged.
+
+`--app-dir FOLDER` is taken and not used. The program that loads the club from a file (`club_host`) needs the word, so the command line of the service can
+have it before the program changes, and after a way back.
 
 ## The key page
 
@@ -51,6 +54,15 @@ the rest are the browser's own colour names. The version of the renderer stands 
 `page/emoji.js` (`club_emoji`) judges whether the device draws emoji in colour. The script asks for it only after the first picture and at most three times
 when it does not come. Late, missing or broken it changes nothing else: the page then makes no claim, and signs that need colour are shown as on a device
 without them (`tests/club_js_emoji_test.mjs`, in node).
+
+**How long a tap took** (`tapWatch` in `page/club.js`, `tests/club_js_felt_test.mjs`). When the server numbers its answers (`Request-Number`) and JUI
+measures (`felt: true`), the script notes for each tap that asks for a page or presses: its kind, the times to its one or two requests and their answers,
+the numbers of these answers, and from JUI the first picture after the finger and the picture with the answer. A tap that ends in another way (failed, left for another tap, page hidden) has
+the time until then: the person waited at least so long. The same tap again while its look runs is no new one, and the first goes on counting. At most eight taps wait in memory, never on
+the device; four go with the next look in the header `Felt`, and what is left when the page is hidden goes once with `POST /receipt`, four in each. Nobody waits
+for that answer and there is no second try. A look that no finger caused is no tap, and forms (`page/form.js`), which may ask a question first, are not
+measured. The first error in it ends it for this page: every request, line and word is as without it. After go, back and next too the script says
+`juiAnswered`, in the same stream as the lines of the look, so that the picture with the lines is the one that counts.
 
 The server's half is `clubd_page.c` (who asks, which page, its words) and `plan/clubd_page_reads.c` (the reads). `/` shows the first page,
 `page/first.json`: the own shift that runs or comes next in one sentence, the nights of this day with their hour under "Tonight", ten coming nights, fourteen own shifts and the
@@ -102,7 +114,10 @@ above stays as it is, byte for byte (`page_blocks_same_test`). Any other word is
   page asks for its look again, as after any other change. The login that only looks does not get it.
 - **`/menu`** lists every page of the menu that this person may open, as buttons, at every width (`lists_pages`), above the links to other sites. The other pages
   do not. `page_menu_test` holds the bytes of the other four.
-- **Desk** (`clubd_page_blocks.c`): one place for each of the eight connections, and one arena for all, because a call of the page server ends before the next begins.
+- **Desk** (`clubd_page_blocks_desk.h`, handed in with every call; the linked program keeps its one desk in `clubd_page_blocks_held.c`): one place for each of the eight connections, and one arena for all, because a call of the page server ends before the next begins.
+- **Room of the host** (`clubd_page_room.h`): both pages can stand in one room that the host gives. `told` clears it and writes nothing into a room that does
+  not fit. `clubd_page_room_check` does not refuse a room in use, because after a restart it still holds the last run and cannot be told from one; it keeps which
+  pages are off.
 - **Documents are read once**: the desk owns the shelf (`lib/view/screenfile/shelf`, about 8.4 MB). At the start it takes every document of the program, 3.7 MB; kept
   ones and tries come from their first look. A document is found by its own bytes, so after a keep, an undo or a try no look can meet an older one. When the shelf is
   full, a document is read as without it; room is made when no page is being drawn.
@@ -126,7 +141,7 @@ above stays as it is, byte for byte (`page_blocks_same_test`). Any other word is
   number, so a cut line and a new press in the same place touch nothing, and a person whose press still runs gets "Your last press is still at work." The answer comes from `press.book` only: "Done." stands there after
   the tool of the owning system has answered and the log holds it. Every action but `posting.approve` goes the one way of `press_form` (`press_form/README.md`). `knowhow.read` works at once (from the `I have read this` button on `/knowhow/<number>`, which replaces the `tell Claude` line of the article when `PAGE_PRESS=knowhow` is on, the reader is a known person, and the receipts book has room); `posting.approve` opens an in-memory question via `screenasks` (`world->mono` and `world->random`, handed over by `blocks_told` through `clubd_press_ports`) and writes `press.asked` (`PRESS_KIND_ASKED`) only on *Yes*, after the wait of 1.5 s; the question names everything on the sheet that the yes covers (`press_ask/README.md`); `money.set_income`, `money.set_cost` and `screens.keep` ask first; `posting.schedule` and `notifications.mark_done` are still refused. The person is the one who signed in with this
   request, so none of the events that look for a caller is written. `page_press_test` and the `page_press_ask_*` tests hold all of this.
-  `tests/club_js_press_test.mjs` runs the page script's side of a press in node, `club_js_was_test.mjs` the notes of presses, `club_js_emoji_test.mjs` the emoji file and, through it, `club_js_form_test.mjs` the forms (`page/form.js`, loaded with the first press on one): the job `checks` starts all three, by hand it is
+  `tests/club_js_press_test.mjs` runs the page script's side of a press in node, `club_js_was_test.mjs` the notes of presses, `club_js_emoji_test.mjs` the emoji file and, through it, `club_js_form_test.mjs` the forms (`page/form.js`, loaded with the first press on one) and `club_js_felt_test.mjs` the times of taps: the job `checks` starts the first three and so runs all five, by hand it is
   `node apps/club/clubd/tests/club_js_press_test.mjs` from the root of the repository. No target of the build runs it.
   In `page/club.js`, `_press` takes `action.metadata.extensions.org_simplesoftware_jui_press` when it matches 16 lowercase hex digits, `-`, and decimal 1 to 4,294,967,295 without a leading zero (written as the 16 hex session digits plus the count zero-padded to 16 hex digits), or else draws 16 random bytes with `crypto.getRandomValues` as a 32-char hex `number`; sends `POST /press` with `{"tap","thing","seen","number"}` (10 s timeout, `credentials: "same-origin"`, `redirect: "manual"`); re-looks on `done` (200); shows the words of the server (at most 200 characters, `textContent`) with `Load again` when it sent some, else says that it is not known and sends the same `number` again on `Try again` without a second `juiAnswered`; ignores a second tap while running; and ignores answers arriving after leaving the page. On a refusal (401, 403, 404, 429, refusal words, or unknown), it sends `updateDataModel` for the surface with path `/answers` and value `[]` (every club page already holds `"answers": []`, never filled by `club.js`, so nothing on the page changes) to release `juiBusyOnPress`. When the action carried a valid number and the person is still on the page, it sends `juiAnswered` once with the original text, after the follow-up look on `done` or after the `/answers` write on a refusal.
 - **Frame**: `page/club_wide.css` is `club.css` with 1,440 px and the page in the middle (`page_test`). JUI keeps the 16 px beside the page itself (`page: true`), so the frame has none; only at 600 px and more it leaves 16 px above, because a `Row` as the root gets none from JUI. The column of at most 840 px stands beside the menu, 24 px from the top.

@@ -86,9 +86,9 @@ reply to it ends `failed` before any call.
   class (`BAD_CONFIG`, 3) and are not retried.
 - `429` and Graph rate codes `4`, `17`, `32`, `613` with positive `Retry-After` or `retry_after_s` (clamped
   `1..3600` s) retry up to `3` total attempts; without a wait they end `failed` (`REFUSED`, 1).
-- Other `4xx`, `413`, error codes `100` and `368` end `failed` (`REFUSED`, 1). `5xx`, malformed JSON, a `200`
-  without a lawful id field, `BAD_ANSWER`, `TOO_LARGE`, `NO_ROOM`, `LOST`, `AGAIN`, exchanged
-  `TIMEOUT`/`UNREACHABLE`, and `rt.started` end `unknown` and are never retried.
+- Other `4xx`, `413`, error codes `100` and `368` end `failed` (`REFUSED`, 1). `5xx`, whatever code its body
+  names, malformed JSON, a `200` without a lawful id field, `BAD_ANSWER`, `TOO_LARGE`, `NO_ROOM`, `LOST`, `AGAIN`,
+  exchanged `TIMEOUT`/`UNREACHABLE`, and `rt.started` end `unknown` and are never retried.
 - `HTTPS_BAD_BLOB`, `HTTPS_BUSY`, pre-send `UNREACHABLE`/`TLS`/`TIMEOUT` (`exchanged = 0`), and cancels before
   `outcall.go` end `failed` (`NOT_SENT` 4 or `UNREACHABLE` 2).
 - An `outcall.want` whose call is zero, or whose sequence, reply id or reserved argument does not match a queued item,

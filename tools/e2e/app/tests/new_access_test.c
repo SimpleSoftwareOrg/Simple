@@ -28,6 +28,21 @@ static const char scripted_case[] =
     "call token:second_key_own_kid people.list {}\n"
     "call token:caller01 people.list {}\n";
 
+static const char reader_case[] =
+    "case reader\n"
+    "at 1796889600\n"
+    "call token:service_reader invoices.submit_file {\"drive_file_id\":\"file-one\",\"path\":\"one.pdf\","
+    "\"md5\":\"00112233445566778899aabbccddeeff\",\"size_bytes\":1000,\"mime_type\":\"application/pdf\"}\n"
+    "call token:service_reader invoices.list_files {}\n"
+    "call token:service_reader invoices.submit_reading {\"invoice_id\":1,\"outcome\":\"read\",\"extractors\":\"local\","
+    "\"invoice_number\":\"A-1\",\"issue_date\":\"2026-12-01\",\"gross\":12,\"currency\":\"EUR\"}\n"
+    "call token:service_reader invoices.mark_not_invoice {\"invoice_id\":1,\"reason\":\"no\"}\n"
+    "call token:service_reader books.match {\"line_ids\":[1,4]}\n"
+    "call token:service_reader people.list {}\n"
+    "call token:service_reader list_invoices {}\n"
+    "call token:caller01 people.list {}\n"
+    "call token:caller01 invoices.get {\"invoice_id\":1}\n";
+
 static const char refused_keys[] = "Refused: the server cannot check sign-ins right now. Try again in a minute.";
 
 static void t_a_fixture_token_signs_a_caller_in(ctest_t *test) {
@@ -40,6 +55,21 @@ static void t_a_fixture_token_signs_a_caller_in(ctest_t *test) {
     CHECK_EQ_STR(test, newkit_line(6), "6 1 http 403");
     CHECK_EQ_U64(test, hostsim_rule_used(&newkit_runner()->sim, newkit_runner()->keys_rule), 1);
     CHECK_EQ_U64(test, hostsim_exchanges(&newkit_runner()->sim), 1);
+}
+
+static void t_the_reader_calls_only_its_own_three_actions(ctest_t *test) {
+    CHECK_EQ_I64(test, newkit_run(reader_case), E2E_OK);
+    CHECK(test, newkit_line_starts(1, "1 0 Added invoice 1:"));
+    CHECK(test, newkit_line_starts(2, "2 0 "));
+    CHECK(test, newkit_line_holds(2, "invoice 1 | found "));
+    CHECK(test, newkit_line_starts(3, "3 0 Recorded the reading"));
+    CHECK_EQ_STR(test, newkit_line(4), "4 1 Refused: this service token may not use this action. Nothing changed.");
+    CHECK_EQ_STR(test, newkit_line(5), "5 1 Refused: this service token may not use this action. Nothing changed.");
+    CHECK_EQ_STR(test, newkit_line(6), "6 1 Refused: this service token may not use this action. Nothing changed.");
+    CHECK_EQ_STR(test, newkit_line(7), "7 1 Refused: this service token may not use this action. Nothing changed.");
+    CHECK(test, newkit_line_holds(8, "person 1: Invoice reader;"));
+    CHECK(test, newkit_line_starts(8, "8 0 Active people: 2."));
+    CHECK(test, newkit_line_starts(9, "9 0 Invoice 1: read"));
 }
 
 static void t_a_token_of_another_key_is_refused(ctest_t *test) {
@@ -81,6 +111,7 @@ static void t_an_answer_for_another_service_is_kept(ctest_t *test) {
 
 CTEST_SUITE("new_access",
             {"a_fixture_token_signs_a_caller_in", t_a_fixture_token_signs_a_caller_in},
+            {"the_reader_calls_only_its_own_three_actions", t_the_reader_calls_only_its_own_three_actions},
             {"a_token_of_another_key_is_refused", t_a_token_of_another_key_is_refused},
             {"scripted_answers_reach_the_key_fetch", t_scripted_answers_reach_the_key_fetch},
             {"an_unread_body_stops_the_case", t_an_unread_body_stops_the_case},

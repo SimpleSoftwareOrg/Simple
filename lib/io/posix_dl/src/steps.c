@@ -24,7 +24,8 @@ static void keep_reason(pdl_file *file) {
 }
 
 pdl_result pdl_step_copy(pdl_file *file, const pdl_order *order) {
-    file->copy = pdl_sys_sealed_copy(order->source, PDL_FILE_MAX, &file->size);
+    const char *label = order->label == NULL ? "part" : order->label;
+    file->copy = pdl_sys_sealed_copy(order->source, label, PDL_FILE_MAX, &file->size);
     if (file->copy < 0) return PDL_COPY;
     return file->size == 0 || file->size > PDL_FILE_MAX ? PDL_SIZE : PDL_OK;
 }

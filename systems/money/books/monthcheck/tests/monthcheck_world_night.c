@@ -149,3 +149,25 @@ bool world_event_starts_and_leaves(const char *night, uint8_t event) {
            world_fold(WORLD_TO_VENUE, MONEY_FOREIGN_CALENDAR_EVENT_REMOVED, &left, sizeof left) &&
            money_venue_event_of(&world_now()->venue.venue, left.event_id) == NULL;
 }
+
+bool world_event_moves(const char *from, const char *target, uint8_t event) {
+    int64_t moved = eutime_night_start_utc(world_day(target), MONTHCHECK_UTC_OFFSET_S) + EVENT_STARTS_AFTER_S;
+    calendar_event_set core;
+    memset(&core, 0, sizeof core);
+    event_id(world_day(from), event, core.event_id);
+    core.start_utc = moved;
+    core.end_utc = moved + EVENT_HOURS_S;
+    core.brand = 1;
+    core.status = 1;
+    core.kind = 1;
+    return world_fold(WORLD_TO_VENUE, MONEY_FOREIGN_CALENDAR_EVENT_SET, &core, sizeof core);
+}
+
+bool world_event_starts_and_moves(const char *from, const char *target, uint8_t event) {
+    int32_t day = world_day(from);
+    int64_t begin = eutime_night_start_utc(day, MONTHCHECK_UTC_OFFSET_S) + EVENT_STARTS_AFTER_S;
+    staff_frozen frozen = {.start_utc = begin, .end_utc = begin + EVENT_HOURS_S};
+    event_id(day, event, frozen.event);
+    return world_fold(WORLD_TO_VENUE, MONEY_FOREIGN_STAFF_SHIFTS_EVENT_FROZEN, &frozen, sizeof frozen) &&
+           world_event_moves(from, target, event);
+}

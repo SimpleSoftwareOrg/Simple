@@ -19,6 +19,27 @@ here: they are read from `books.bankbook` and `books.monthend`, and the close ru
 
 The module is pure: no writable data, no I/O, no allocation, no recursion. Time is the head's: `head->time_us / 1,000,000`, and an unknown time is 0.
 
+## The fiscal item and its waivers
+
+The item looks at each device first (`fiscal_device_check_of`), then compares each register with its receipts
+(`fiscal_compare_of`, from February 2026). The comparison has two parts, payments and VAT, and a waiver switches off only
+its own part: a waived VAT report leaves the payments of that register compared, a waived payments report leaves the VAT
+compared, a waiver of both reports or of the whole item covers both.
+
+- One mirrored device with a waived part is enough to leave that part of the whole register out, because the reports of
+  the other devices alone cannot equal the receipts of the register. The other part needs the reports of all its devices:
+  one that is missing and not waived keeps the item open as `REPORT_MISSING`, before any comparison.
+- Only a mirrored device in use that month can switch a part off. The reports of a device outside the mirror are never in
+  the comparison, so a waiver for one covers that device's own checks and nothing else.
+- A waiver counts as used only where something is wrong. A part that is in order is done, waiver or not; a part that is
+  not in order (a report missing, without a scan, or away from the receipts) makes the item waived, never done. So a
+  waived report that is entered later is done when it agrees and waived when it does not.
+- The amount of `RECEIPTS_DIFFER` is the largest difference of the parts that are not waived.
+- The comparison of a printed report with the Z sums of a device outside the mirror already followed the waived kind and is as it was.
+
+The checklist is computed when somebody asks, nothing of it is stored. A month closed earlier with such a waiver stays
+closed and its stored figures count as unchanged, but its fiscal item can now show a difference.
+
 ## The wake (P744, `perf-ticks.md` K)
 
 `monthcheck_need(world, time)` is the need of rules M2 to M9: none without the raises or any read, with a full pending
@@ -58,6 +79,16 @@ that each module stays under 2,000 code lines. This module keeps the four other 
 unmatched, month open) and the kinds 4097 to 4100 of the notify facts; `monthcheck_month_changed(inputs, month)` is the
 comparison the rule uses, public so that `monthchange` reads the same figures.
 
+## The shifts of a night
+
+`monthcheck_staff_month` walks every event of the month and every shift an event can hold (`MONEY_VENUE_PER_EVENT`),
+so a month is never judged or closed on a part of its shifts. Every event counts on one night, by the rule of
+`money.costs_night`: on its calendar night as long as the calendar has it, also when it is moved after it started, and
+on the night it started with when it has left the calendar. So its pay stands on the same night on every money page.
+
+A month closed while this module read fewer shifts keeps the figures stored at the close. If the shifts it left out
+have pay, the month now shows as changed, because the figures of today are complete.
+
 ## The close
 
 A call that does not hold (tool, caller, ticket reserve, arguments, address) gets no answer. Otherwise the first
@@ -77,10 +108,14 @@ the checklist is computed, the answer carries the first day the month can be clo
 
 ## Stored values (T1)
 
-Every count read from another module's state is capped at its array, every sum saturates, and a checked add or
-subtract that would overflow makes the item unknown. The fuzz target (`monthcheck_fuzz`) folds bank, fiscal, month,
-match and outside-money records with extreme values through the real modules before it delivers ticks, refusals and
-closes, and checks the raise book and every answer against a plain-C model in `tests/monthcheck_fuzz_model.c`.
+Every count read from another module's state is capped at its array. Sums of 64-bit amounts saturate; sums of 32-bit amounts are plain, because the caps keep them far below the limit. Amounts the
+other modules accept cannot come near the limit: a bank line is at most 1,000,000.00 and a book holds 16,384 of them, a
+fiscal report is at most 100,000,000.00 for each of 8 devices, a receipt at most 100,000.00. Only a stored record that no
+module writes can saturate a sum; the figure is then the largest or the smallest number, never a wrapped one.
+`recon_reason_sum` is checked: when it would overflow, the month has no figures. The fuzz target (`monthcheck_fuzz`)
+folds bank, fiscal, month, match and outside-money records with extreme values through the real modules before it
+delivers ticks, refusals and closes, and checks the raise book and every answer against a plain-C model in
+`tests/monthcheck_fuzz_model.c`.
 
 ## The two invoice-month rules (ruling BT2)
 

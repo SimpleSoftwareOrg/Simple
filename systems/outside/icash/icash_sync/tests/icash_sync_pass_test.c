@@ -108,6 +108,17 @@ static void t_a_page_of_one_second_is_passed_by_rows(ctest_t *test) {
     CHECK_EQ_I64(test, state()->pass_from_utc, BENCH_NOON + 8);
 }
 
+static void t_a_page_without_a_time_is_passed_by_rows(ctest_t *test) {
+    icash_done page = bench_done(ICASH_ANSWER_DATA, 0, 100);
+    CHECK(test, bench_reset() && start(ICASH_OP_COMPLETED, 0));
+    load();
+    image.pass_from_utc = BENCH_NOON;
+    page.newest_utc = INT64_MIN;
+    CHECK(test, save() && bench_finish(&page, OUTCALL_OUTCOME_OK));
+    CHECK_EQ_U64(test, state()->pass_offset, 100);
+    CHECK_EQ_I64(test, state()->pass_from_utc, BENCH_NOON);
+}
+
 static void t_a_pass_within_one_second_reads_on_and_ends_at_its_limit(ctest_t *test) {
     icash_done page = bench_done(ICASH_ANSWER_DATA, 0, 100);
     CHECK(test, bench_reset() && start(ICASH_OP_COMPLETED, 0));
@@ -141,5 +152,6 @@ CTEST_SUITE("icash_sync_pass",
             {"a_pass_at_its_limit_moves_the_mark_to_what_it_read", t_a_pass_at_its_limit_moves_the_mark_to_what_it_read},
             {"a_pass_at_its_limit_out_of_order_sets_no_mark", t_a_pass_at_its_limit_out_of_order_sets_no_mark},
             {"a_page_of_one_second_is_passed_by_rows", t_a_page_of_one_second_is_passed_by_rows},
+            {"a_page_without_a_time_is_passed_by_rows", t_a_page_without_a_time_is_passed_by_rows},
             {"a_pass_within_one_second_reads_on_and_ends_at_its_limit", t_a_pass_within_one_second_reads_on_and_ends_at_its_limit},
             {"after_a_page_out_of_order_rows_are_counted_to_the_end", t_after_a_page_out_of_order_rows_are_counted_to_the_end})

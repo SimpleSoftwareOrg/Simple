@@ -29,7 +29,7 @@ and turns the call into one typed request or the closing `reservations.answered`
 
 | Tool | Order |
 |---|---|
-| list | keys; `event_id` (UUID), `date` (YYYY-MM-DD); both or neither; `include_cancelled`; `offset` (0 or more); then the bound `offset: expected an integer from 0 to <n>` over the matching reservations (all known events among the night's first 8) |
+| list | keys; `event_id` (UUID), `date` (YYYY-MM-DD); both or neither; `include_cancelled`; `offset` (0 or more); then the bound `offset: expected an integer from 0 to <n>` over the matching reservations (every known event of the night) |
 | get | keys; `reservation_id` (UUID); `reservation_id: no reservation with this id` |
 | update | keys; `reservation_id` and its lookup; `table` (1 to 16), `party_size`, `arrival` (HH:MM), `notes` (at most 1024); `give at least one of table, party_size, arrival, notes` |
 | cancel | keys; `reservation_id` and its lookup; `reason` (1 to 128, required) |

@@ -56,10 +56,16 @@ c_library(
     deps = [
         "gate//rt:require",
         "//lib/mod/call/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/rawfile:rawfile",
+        "//systems/posting/assist/catalog:catalog",
         "//systems/posting/shared/posting_approval:posting_approval",
     ],
-    exported_deps = ["//systems/posting/system:e2e_helpers", "//systems/posting/editorial/post_step:post_step"],
+    exported_deps = [
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/post_step:post_step",
+        "//systems/posting/system:e2e_helpers",
+    ],
 )
 
 c_test(

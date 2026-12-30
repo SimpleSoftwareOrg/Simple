@@ -168,27 +168,6 @@ static void t_reviews_send_refusal_json_invalid_utf8_refused(ctest_t *test) {
     reviews_send_json_expect_malformed(test, "{\"comment\":\"\xff\"}");
 }
 
-static void reviews_send_json_expect_code_malformed(ctest_t *test, const char *body) {
-    const reviews_send_item *item = reviews_send_json_start_item();
-    outcall_result result;
-    reviews_send_done_arg done_arg;
-    CHECK(test, item != NULL);
-    if (item == NULL) return;
-    CHECK(test, reviews_send_bench_answer_inline(500U, body, 0U, item->go_seq));
-    CHECK_EQ_U64(test, evtest_output_count(&reviews_send_bench_kit()->bench), 1);
-    CHECK(test, reviews_send_json_result(&result));
-    memcpy(&done_arg, result.done_arg, sizeof done_arg);
-    CHECK_EQ_U64(test, result.outcome, 9);
-    CHECK_EQ_U64(test, result.http_status, 500);
-    CHECK_EQ_U64(test, result.exchanged, 1);
-    CHECK_EQ_U64(test, done_arg.fail_reason, 0);
-    CHECK_EQ_U64(test, done_arg.unk_reason, 4);
-    CHECK_EQ_U64(test, item->state, 3);
-    CHECK_EQ_U64(test, reviews_send_pending_count(reviews_send_bench_book()), 1);
-    CHECK_EQ_U64(test, reviews_send_bench_count_kind(SOURCES_SEND_ENDED), 0);
-    CHECK_EQ_U64(test, reviews_send_bench_count_kind(SOURCES_OUTCALL_REQUEST_BLOBS), 0);
-}
-
 static void t_reviews_send_refusal_json_code_array_refused(ctest_t *test) {
     reviews_send_json_expect_malformed(test, "{\"error\":{\"code\":[]}}");
 }
@@ -198,11 +177,11 @@ static void t_reviews_send_refusal_json_code_object_refused(ctest_t *test) {
 }
 
 static void t_reviews_send_refusal_json_code_array_after_code_refused(ctest_t *test) {
-    reviews_send_json_expect_code_malformed(test, "{\"error\":{\"code\":400,\"code\":[]}}");
+    reviews_send_json_expect_malformed(test, "{\"error\":{\"code\":400,\"code\":[]}}");
 }
 
 static void t_reviews_send_refusal_json_code_object_after_code_refused(ctest_t *test) {
-    reviews_send_json_expect_code_malformed(test, "{\"error\":{\"code\":400,\"code\":{}}}");
+    reviews_send_json_expect_malformed(test, "{\"error\":{\"code\":400,\"code\":{}}}");
 }
 
 CTEST_SUITE("reviews_send_refusal_json",

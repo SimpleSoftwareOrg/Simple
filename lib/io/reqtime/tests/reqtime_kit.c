@@ -23,14 +23,16 @@ bool reqtime_kit_disk_full;
 static posix_clock_t kit_clock;
 static int64_t kit_now_us;
 static int64_t kit_days_s;
+static int64_t kit_back_us;
 static char kit_path[KIT_PATH_BYTES];
 static posix_fs_sys_t kit_system;
 static ports_kfs_dirent_t kit_entries[KIT_FILES];
 
 static int64_t read_clock(void *context, int clock_id, int64_t *sec, int64_t *nsec) {
     (void)context;
-    *sec = kit_now_us / MICROS + (clock_id == POSIX_CLOCK_REALTIME ? REQTIME_KIT_WALL_S + kit_days_s : 0);
-    *nsec = kit_now_us % MICROS * NANOS;
+    int64_t now = kit_now_us - (clock_id == POSIX_CLOCK_REALTIME ? kit_back_us : 0);
+    *sec = now / MICROS + (clock_id == POSIX_CLOCK_REALTIME ? REQTIME_KIT_WALL_S + kit_days_s : 0);
+    *nsec = now % MICROS * NANOS;
     return 0;
 }
 
@@ -45,6 +47,8 @@ static int64_t write_or_full(void *context, int descriptor, const void *bytes, s
 void reqtime_kit_pass(uint32_t micros) { kit_now_us += micros; }
 
 void reqtime_kit_day(void) { kit_days_s += DAY_S; }
+
+void reqtime_kit_wall_back(uint32_t micros) { kit_back_us += micros; }
 
 bool reqtime_kit_limits(uint64_t day_bytes, uint64_t folder_bytes) {
     const reqtime_config config = {.clock = &kit_clock, .files = &reqtime_kit_folder,
@@ -64,6 +68,7 @@ static bool folder_ready(void) {
 bool reqtime_kit_start(timerow_kind kind) {
     kit_now_us = KIT_BEGINS_US;
     kit_days_s = 0;
+    kit_back_us = 0;
     reqtime_kit_disk_full = false;
     if (!folder_ready() || !posix_clock_init(&kit_clock, &KIT_CLOCK, NULL)) return false;
     if (!reqtime_kit_limits(REQTIME_DAY_BYTES, REQTIME_FOLDER_BYTES)) return false;
