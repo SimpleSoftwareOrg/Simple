@@ -1,6 +1,6 @@
 #include <string.h>
 
-#include "apps/club/clubd/clubd_page_system.h"
+#include "apps/club/clubd/system/clubd_page_system.h"
 #include "apps/club/face/looks.h"
 #include "ctest/ctest.h"
 
@@ -59,7 +59,7 @@ static void t_a_person_who_may_not_see_it_costs_nothing(ctest_t *test) {
     CHECK_EQ_I64(test, held.taken_utc, 0);
 }
 
-CTEST_SUITE("page_system_titles",
+CTEST_SUITE("clubd_page_system",
             {"a_slow_request_has_the_words_of_the_menu", t_a_slow_request_has_the_words_of_the_menu},
             {"a_name_nobody_knows_has_no_title", t_a_name_nobody_knows_has_no_title},
             {"a_person_who_may_not_see_it_costs_nothing", t_a_person_who_may_not_see_it_costs_nothing})

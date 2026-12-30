@@ -26,7 +26,6 @@ callbacks = [
     "ports_clock_ops_t.now_ms",
     "root_page_ports.store_serves",
     "root_page_ports.system",
-    "root_page_ports.times",
 ]
 
 [module."//apps/club/clubd:page_compose"]
