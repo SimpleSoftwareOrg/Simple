@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/fmt/euro/euro.h"
 #include "lib/sim/testfit/testfit.h"
 #include "systems/money/invoices/view_list/tests/view_list_model.h"
@@ -23,14 +24,12 @@ typedef struct list_totals {
     model_group table[MODEL_GROUPS];
 } list_totals;
 
-static char fold(char letter) {
-    return letter >= 'A' && letter <= 'Z' ? testfit_ascii(letter + 32) : letter;
-}
-
 static bool contains(core_str_t text, core_str_t part) {
     for (size_t offset = 0; offset + part.len <= text.len; offset++) {
         size_t position = 0;
-        while (position < part.len && fold(text.ptr[offset + position]) == fold(part.ptr[position])) position++;
+        while (position < part.len && core_ascii_lower(text.ptr[offset + position]) == core_ascii_lower(part.ptr[position])) {
+            position++;
+        }
         if (position == part.len) return true;
     }
     return false;
@@ -38,7 +37,7 @@ static bool contains(core_str_t text, core_str_t part) {
 
 static bool digits_only(core_str_t text) {
     for (size_t position = 0; position < text.len; position++) {
-        if (text.ptr[position] < '0' || text.ptr[position] > '9') return false;
+        if (!core_ascii_digit((unsigned char)text.ptr[position])) return false;
     }
     return true;
 }
@@ -221,7 +220,12 @@ static uint64_t put_page(model_text *text, const list_run *run) {
     for (uint32_t invoice = 1; invoice <= money_invoices_count(run->call->world->invoices); invoice++) {
         size_t before = text->len;
         if (run->call->answered->offset >= run->totals->matched) break;
-        if (!wanted(run->call->world, &run->filter, invoice) || index++ < run->call->answered->offset) continue;
+        if (!wanted(run->call->world, &run->filter, invoice)) continue;
+        if (index < run->call->answered->offset) {
+            index++;
+            continue;
+        }
+        index++;
         model_put_invoice_line(text, run->call->world, invoice);
         if ((int64_t)text->len > limit) {
             text->len = before;
