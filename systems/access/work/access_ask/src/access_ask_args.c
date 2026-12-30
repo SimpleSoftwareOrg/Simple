@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/access/work/access_ask/src/access_ask_glue.h"
 
 enum { PUBLIC_PART_LEAST = 8, PUBLIC_PREFIX_BYTES = 7 };
@@ -116,12 +117,14 @@ static void read_public_part(args_reader *reader, core_str_t *target) {
 
 static void read_u32(args_reader *reader, const args_field *field, uint32_t *target) {
     uint64_t value = 0;
-    if (args_u64(reader, field, &value) == ARGS_GIVEN) *target = value & UINT32_MAX;
+    if (args_u64(reader, field, &value) != ARGS_GIVEN) return;
+    if (!core_narrow_u32(value, target)) args_fail(reader, field->wrong);
 }
 
 static void read_u16_optional(args_reader *reader, const args_field *field, uint16_t *target) {
     uint64_t value = 0;
-    if (args_u64(reader, field, &value) == ARGS_GIVEN) *target = value & UINT16_MAX;
+    if (args_u64(reader, field, &value) != ARGS_GIVEN) return;
+    if (!core_narrow_u16(value, target)) args_fail(reader, field->wrong);
 }
 
 static void read_opener_why(args_reader *reader, uint8_t *target) {

@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/cred/cred.h"
 #include "lib/fmt/httpdef/httpdef.h"
 #include "systems/posting/channels/chan_picture/src/chan_picture_internal.h"
@@ -59,8 +60,8 @@ static bool picture_send(chan_picture_scratch *room, outcall_request_headers fix
     size_t path_bytes = 0;
     unsigned char *tail;
     if (!posting_picture_ask_date(since_utc, date) || !picture_path(room, &path_bytes)) return false;
-    fixed.host_bytes = room->place.host.len & UINT16_MAX;
-    fixed.path_bytes = path_bytes & UINT16_MAX;
+    fixed.host_bytes = core_at_most_u16(room->place.host.len, POSTING_PICTURE_ASK_HOST_MAX);
+    fixed.path_bytes = core_at_most_u16(path_bytes, sizeof room->path);
     tail = chan_picture_emit_request(out, &fixed, (uint32_t)fixed.method_bytes + fixed.host_bytes + fixed.path_bytes +
                                      fixed.header_name_bytes_1 + fixed.header_name_bytes_2 + fixed.header_value_bytes_1 +
                                      fixed.header_value_bytes_2);
@@ -107,7 +108,7 @@ void chan_picture_on_answered(const ev_view *view, const ev_head *head, const ou
     if (state == NULL || event->go_seq == 0u) return;
     while (slot < CHANNELS_CHANNELS_MAX && state->rows[slot].go_seq != event->go_seq) slot++;
     if (slot == CHANNELS_CHANNELS_MAX) return;
-    result.done_arg[0] = picture_judge(event) & UINT8_MAX;
+    result.done_arg[0] = core_at_most_u8(picture_judge(event), POSTING_PICTURE_SAID_SILENT);
     if (event->status == HTTP_STATUS_TOO_MANY_REQUESTS) result.outcome = OUTCALL_OUTCOME_LIMITED;
     chan_picture_emit_result(out, &result);
 }

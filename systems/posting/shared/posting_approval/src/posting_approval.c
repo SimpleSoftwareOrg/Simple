@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/base/core/bytes.h"
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 
@@ -70,7 +71,7 @@ static bool approval_around_half(const posting_approval_facts *facts, uint8_t ou
     approval_join join;
     approval_begin(&join, APPROVAL_PART_AROUND, facts->content);
     approval_put_byte(&join, facts->button_status);
-    approval_put_byte(&join, facts->button.len & UINT8_MAX);
+    approval_put_byte(&join, core_at_most_u8(facts->button.len, POSTING_BUTTON_ADDRESS_MAX));
     if (!approval_put_text(&join, facts->button)) return false;
     approval_put_byte(&join, facts->has_event != 0 ? 1u : 0u);
     approval_put_time(&join, facts->has_event != 0 ? facts->start_utc : 0);

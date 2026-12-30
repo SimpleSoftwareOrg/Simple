@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "apps/club/clubd/press_form/src/press_form_internal.h"
+#include "lib/base/core/narrow.h"
 
 static bool card_start(json_writer_t *writer, core_buf_t *buffer, press_ask_ready *ready, const char *outcome) {
     ready->len = 0;
@@ -14,7 +15,7 @@ static bool card_start(json_writer_t *writer, core_buf_t *buffer, press_ask_read
 static bool card_end(json_writer_t *writer, const core_buf_t *buffer, press_ask_ready *ready) {
     json_w_end_object(writer);
     if (!json_w_done(writer) || core_buf_len(buffer) > UINT32_MAX) return false;
-    ready->len = core_buf_len(buffer) & UINT32_MAX;
+    ready->len = core_at_most_u32(core_buf_len(buffer), sizeof ready->bytes);
     return true;
 }
 

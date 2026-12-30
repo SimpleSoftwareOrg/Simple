@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/money/costs_ask/src/costs_ask_part.h"
 
 typedef struct costs_ask_choice {
@@ -66,7 +67,7 @@ static void write_new(costs_ask_work *work, core_str_t name) {
     added->fact = costs_ask_next(work);
     added->line = work->input->book->n_lines + 1u;
     added->person = work->input->person;
-    added->name_bytes = (name.len & UINT16_MAX);
+    added->name_bytes = core_at_most_u16(name.len, MONEY_COSTS_NAME_MAX);
     work->plan->tail = name;
     work->plan->kind = MONEY_COSTS_LINE_ADDED;
     work->plan->count = 1;
@@ -93,7 +94,7 @@ static void write_rename(costs_ask_work *work, uint32_t line, core_str_t name) {
     renamed->fact = costs_ask_next(work);
     renamed->line = line;
     renamed->person = work->input->person;
-    renamed->name_bytes = (name.len & UINT16_MAX);
+    renamed->name_bytes = core_at_most_u16(name.len, MONEY_COSTS_NAME_MAX);
     work->plan->tail = name;
     work->plan->kind = MONEY_COSTS_LINE_RENAMED;
     work->plan->count = 1;

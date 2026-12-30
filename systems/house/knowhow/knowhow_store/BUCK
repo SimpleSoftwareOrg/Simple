@@ -23,6 +23,7 @@ c_library(
         "//lib/base/core:core",
         "//lib/mod/call/catalog:catalog",
         "//lib/rt/evtest:evtest",
+        "//lib/sim/testfit:testfit",
         "//lib/view/rows:rows",
         "//systems/house/foreign:foreign",
         "//systems/house/knowhow/knowhow_ask:knowhow_ask",

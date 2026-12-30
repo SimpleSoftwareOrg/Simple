@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "systems/posting/editorial/editorial_rules/src/rules_internal.h"
 
 #include <string.h>
@@ -36,15 +37,7 @@ uint16_t rules_to_u16(int64_t value) {
 }
 
 int32_t rules_to_i32(int64_t value) {
-    int64_t safe = value < INT32_MIN ? INT32_MIN : (value > INT32_MAX ? INT32_MAX : value);
-    uint32_t mag = 0;
-    int32_t answer = 0;
-    if (safe == INT32_MIN) {
-        return INT32_MIN;
-    }
-    mag = (safe >= 0 ? (uint64_t)safe : (uint64_t)(-safe)) & UINT32_MAX;
-    answer = (int32_t)mag;
-    return safe >= 0 ? answer : -answer;
+    return core_clamp_i32(value);
 }
 
 uint8_t rules_size_to_u8(size_t value) {

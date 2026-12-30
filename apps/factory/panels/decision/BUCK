@@ -25,6 +25,7 @@ c_library(
     name = "decision_kit",
     srcs = ["tests/decision_kit.c"],
     headers = ["tests/decision_kit.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [
         ":decision",
         "//apps/factory/panels/panel:panel_kit",

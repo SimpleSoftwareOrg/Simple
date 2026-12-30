@@ -1,11 +1,21 @@
 #include <stdbool.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
 #include "lib/fmt/jw/jw.h"
 #include "systems/venue/staff/view_shifts/tests/view_shifts_bench.h"
 
-enum { GONE_ROWS = 10, GONE_PLACE_BYTES = 65488, GONE_JSON_BYTES = 65536, GONE_CLEAN_BYTES = 512 };
+enum {
+    GONE_ROWS = 10,
+    GONE_PLACE_BYTES = 65488,
+    GONE_JSON_BYTES = 65536,
+    GONE_CLEAN_BYTES = 512,
+    GONE_ORPHAN_EVENTS = 45,
+    GONE_ORPHAN_POSITIONS = 16,
+    GONE_ORPHAN_REST = GONE_ORPHAN_EVENTS * GONE_ORPHAN_POSITIONS - GONE_ROWS,
+    GONE_EVENT_TEXT_BYTES = 40
+};
 
 static unsigned char gone_place[GONE_PLACE_BYTES];
 static uint32_t gone_bytes;
@@ -129,6 +139,38 @@ static void t_an_event_moved_while_it_runs_has_its_shift_on_its_new_night(ctest_
     CHECK(test, !gone_stands_on("2026-12-04"));
 }
 
+static bool gone_many_orphans(void) {
+    char event[GONE_EVENT_TEXT_BYTES];
+    if (!vb_scene()) return false;
+    for (unsigned number = 1; number <= GONE_ORPHAN_EVENTS; number++) {
+        (void)snprintf(event, sizeof event, "d2000000-0000-4000-8000-000000000%03u", number);
+        for (uint8_t position = 1; position <= GONE_ORPHAN_POSITIONS; position++) {
+            vb_row_spec row = {event, position, 1, 0, VB_ALEX};
+            if (!vb_row(&row)) return false;
+        }
+    }
+    return vb_publish();
+}
+
+static uint64_t gone_orphan_rest(int32_t night) {
+    view_shifts_mine_read read = {.roster = vb_roster(), .calendar = vb_calendar(), .people = vb_people(),
+                                  .now_utc = vb_local("2026-12-01", 12, 0), .person = VB_ALEX, .rows = GONE_ROWS,
+                                  .names_lost = true, .from_night = night, .to_night = night};
+    rows_data data;
+    rows_place place = {0};
+    rows_place last = {0};
+    read.scratch = vb_view_scratch();
+    if (!view_shifts_mine_collect(&read, gone_place, sizeof gone_place, &gone_bytes)) return UINT64_MAX;
+    if (!rows_data_open(&data, gone_place, gone_bytes, &view_shifts_mine_table)) return UINT64_MAX;
+    while (rows_data_next(&data, &place)) last = place;
+    return rows_data_rest(&data, last, VIEW_SHIFTS_SHAPE_MINE);
+}
+
+static void t_more_than_704_orphans_on_requested_nights_are_all_counted(ctest_t *test) {
+    CHECK(test, gone_many_orphans());
+    CHECK_EQ_U64(test, gone_orphan_rest(vb_day("2026-12-04")), GONE_ORPHAN_REST);
+}
+
 CTEST_SUITE("view_shifts_mine_gone",
             {"an_event_removed_while_it_runs_is_gone_and_keeps_its_times",
              t_an_event_removed_while_it_runs_is_gone_and_keeps_its_times},
@@ -138,4 +180,6 @@ CTEST_SUITE("view_shifts_mine_gone",
             {"a_shift_with_the_most_extreme_times_is_still_a_row", t_a_shift_with_the_most_extreme_times_is_still_a_row},
             {"an_event_removed_after_it_ended_stands_on_its_night", t_an_event_removed_after_it_ended_stands_on_its_night},
             {"an_event_moved_while_it_runs_has_its_shift_on_its_new_night",
-             t_an_event_moved_while_it_runs_has_its_shift_on_its_new_night})
+             t_an_event_moved_while_it_runs_has_its_shift_on_its_new_night},
+            {"more_than_704_orphans_on_requested_nights_are_all_counted",
+             t_more_than_704_orphans_on_requested_nights_are_all_counted})

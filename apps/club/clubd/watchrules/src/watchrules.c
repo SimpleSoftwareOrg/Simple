@@ -1,4 +1,5 @@
 #include "apps/club/clubd/watchrules/watchrules.h"
+#include "lib/base/core/narrow.h"
 
 #include <string.h>
 
@@ -210,7 +211,9 @@ bool watchrules_next(const watchbook_state *book, const watchrules_figures *figu
 }
 
 uint16_t watchrules_event(const watchrules_change *change, const uint8_t program[NOTIFY_WATCH_PROGRAM_BYTES], notify_watch *event) {
-    *event = (notify_watch){.value = change->value, .limit = change->limit, .subject_bytes = change->subject.len & UINT16_MAX, .rule = change->rule};
+    *event = (notify_watch){.value = change->value, .limit = change->limit,
+                            .subject_bytes = core_at_most_u16(change->subject.len, NOTIFY_WATCH_SUBJECT_MAX),
+                            .rule = change->rule};
     memcpy(event->program, program, sizeof event->program);
     return change->over ? NOTIFY_WATCH_OVER : NOTIFY_WATCH_BEGAN;
 }

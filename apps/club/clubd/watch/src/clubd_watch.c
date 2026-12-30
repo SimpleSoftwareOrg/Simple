@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/base/core/hex.h"
+#include "lib/base/core/narrow.h"
 
 enum { MICROS_IN_MILLI = 1000, HOURS_SIX = 6, HOURS_FOUR = 4, HOUR_S = 3600, DAY_S = 86400, USUAL_DAYS = TIMESUMS_DAYS - 2, USUAL_MIDDLE = 3,
        PROGRAM_DIGITS = NOTIFY_WATCH_PROGRAM_BYTES * CORE_HEX_SIGNS_OF_BYTE };
@@ -120,7 +121,7 @@ static bool clubd_watch_next(root_watch_look *look) {
     look->kind = watchrules_event(&change, program, &event);
     memcpy(look->payload, &event, sizeof event);
     if (change.subject.len > 0) memcpy(look->payload + sizeof event, change.subject.ptr, change.subject.len);
-    look->length = (sizeof event + change.subject.len) & UINT32_MAX;
+    look->length = core_at_most_u32(sizeof event + change.subject.len, look->capacity);
     return true;
 }
 

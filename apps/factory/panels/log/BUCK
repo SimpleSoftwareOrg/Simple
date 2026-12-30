@@ -4,6 +4,7 @@ c_library(
     name = "log",
     srcs = ["src/log.c"],
     headers = ["log.h"],
+    deps = ["//lib/base/core:core"],
     exported_deps = [
         "//apps/factory/panels/parts:parts",
         "//systems/factory_work/run/run_screen:look",

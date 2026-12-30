@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/factory_work/run/run_publish/tests/publish_bench.h"
 #include "rt/require.h"
 
@@ -71,7 +72,7 @@ static const unsigned char *bench_blob_of(void *context, const unsigned char *ha
     for (uint32_t blob = 0; blob < bench_blob_count; blob++) {
         bench_hash(blob, want);
         if (memcmp(want, hash, sizeof want) != 0) continue;
-        *bytes = bench_blobs[blob].len & UINT32_MAX;
+        *bytes = testfit_u32(bench_blobs[blob].len);
         return bench_blobs[blob].bytes;
     }
     return NULL;
@@ -116,7 +117,7 @@ static void bench_blob_add(const void *bytes, size_t len, uint8_t *hash) {
 
 run_publish_wanted publish_bench_order(uint64_t run_id, const char *patch) {
     run_publish_wanted want = {.run_id = run_id, .issue = PUBLISH_BENCH_ISSUE,
-                               .patch_bytes = strlen(patch) & UINT32_MAX,
+                               .patch_bytes = testfit_u32(strlen(patch)),
                                .title_bytes = sizeof publish_bench_title - 1u};
     bench_blob_add(patch, strlen(patch), want.patch);
     memcpy(want.base, publish_bench_base, sizeof want.base);
@@ -154,7 +155,7 @@ evtest_rc publish_bench_want_as(const run_publish_wanted *want, const run_ledger
     book.used = 1;
     book.rows[0] = *row;
     if (evtest_kit_preset(&bench_kit, "run.ledger", &book, sizeof book) != EVTEST_OK) return EVTEST_ARG;
-    return bench_step(RUN_PUBLISH_WANTED, payload, (sizeof *want + want->title_bytes) & UINT32_MAX);
+    return bench_step(RUN_PUBLISH_WANTED, payload, testfit_u32(sizeof *want + want->title_bytes));
 }
 
 evtest_rc publish_bench_exit(uint64_t run_id, int32_t code, uint32_t chunks) {
@@ -183,7 +184,7 @@ evtest_rc publish_bench_end(uint16_t kind, uint64_t run_id) {
 }
 
 evtest_rc publish_bench_output(uint64_t run_id, const void *bytes, size_t len) {
-    proc_output_stored stored = {.run_id = run_id, .index = 0u, .length = len & UINT32_MAX,
+    proc_output_stored stored = {.run_id = run_id, .index = 0u, .length = testfit_u32(len),
                                  .stream = PROC_STREAM_STDOUT};
     bench_blob_add(bytes, len, stored.hash);
     return bench_step(RUN_PROC_OUTPUT_STORED, &stored, sizeof stored);
@@ -227,14 +228,14 @@ evtest_rc publish_bench_asked(uint8_t step) {
     static const char dir[] = "publish/1";
     unsigned char payload[sizeof(run_wanted) + RUN_PUBLISH_TAIL_MAX];
     size_t program = strlen(publish_programs[step]);
-    run_wanted want = {.run_id = steps_id(publish_bench_seq(), (STEPS_PUBLISH_FIRST + step) & UINT8_MAX),
+    run_wanted want = {.run_id = steps_id(publish_bench_seq(), testfit_signed_u8(STEPS_PUBLISH_FIRST + step)),
                        .task_id = PUBLISH_BENCH_RUN, .wall_limit_ms = RUN_PUBLISH_STEP_WALL_MS,
-                       .stream_mask = RUN_PUBLISH_STREAMS, .program_bytes = program & UINT16_MAX,
+                       .stream_mask = RUN_PUBLISH_STREAMS, .program_bytes = testfit_u16(program),
                        .cwd_bytes = sizeof dir - 1u};
     memcpy(payload, &want, sizeof want);
     memcpy(payload + sizeof want, publish_programs[step], program);
     memcpy(payload + sizeof want + program, dir, sizeof dir - 1u);
-    return bench_step(RUN_WANTED, payload, (sizeof want + program + sizeof dir - 1u) & UINT32_MAX);
+    return bench_step(RUN_WANTED, payload, testfit_u32(sizeof want + program + sizeof dir - 1u));
 }
 
 evtest_rc publish_bench_stored(uint64_t step_id, uint8_t outcome, uint8_t fill) {

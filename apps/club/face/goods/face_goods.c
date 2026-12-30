@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 
 enum { GOODS_MILLI = 1000, GOODS_HALF = 2, GOODS_WORD_BITS = 64 };
@@ -134,7 +135,9 @@ __attribute__((noinline)) static void take_cover(const face_goods_states *states
 
 static uint32_t whole_units(int64_t milli) {
     int64_t units = milli / GOODS_MILLI;
-    return units < UINT32_MAX ? units & UINT32_MAX : UINT32_MAX;
+    uint32_t out = 0;
+    if (units <= 0) return 0u;
+    return core_narrow_u32((uint64_t)units, &out) ? out : UINT32_MAX;
 }
 
 static void say_cover(const face_goods_scratch *scratch, costs_month_goods *goods) {

@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/factory_work/run/run_keep/src/run_keep_internal.h"
 
 static int64_t deadline_of(const ev_head *head, uint32_t wall_limit_ms) {
@@ -62,8 +63,8 @@ void run_keep_on_wanted(const ev_view *view, const ev_head *head, const run_want
     if (reason == 0u && !run_keep_tail_of(&after->table, event, bytes, &tail)) reason = RUN_REFUSED_AT_CAPACITY;
     if (reason == 0u) {
         proc_start_wanted start = start_of(&after->table, head, event);
-        start.program_bytes = tail.name_bytes & UINT16_MAX;
-        start.cwd_bytes = tail.folder_bytes & UINT16_MAX;
+        start.program_bytes = core_at_most_u16(tail.name_bytes, UINT16_MAX);
+        start.cwd_bytes = core_at_most_u16(tail.folder_bytes, UINT16_MAX);
         run_keep_send_start(out, &start, &tail);
     } else {
         run_refused refused = {.run_id = event->run_id, .task_id = event->task_id, .reason = reason};

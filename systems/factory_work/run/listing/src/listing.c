@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/jutf8/jutf8.h"
 #include "systems/factory_work/run/listing/listing.h"
 
@@ -55,7 +56,7 @@ static size_t cut_at(core_str_t title) {
 static void put_character(listing_list *list, const unsigned char *bytes, size_t size) {
     bool control = bytes[0] < LISTING_SPACE || bytes[0] == LISTING_DELETE;
     memcpy(list->text + list->text_bytes, control ? (const unsigned char *)" " : bytes, size);
-    list->text_bytes += size & UINT32_MAX;
+    list->text_bytes += core_at_most_u32(size, LISTING_TEXT_MAX - list->text_bytes);
 }
 
 static void put_title(listing_list *list, core_str_t title) {
@@ -75,7 +76,7 @@ static void put_row(listing_list *list, core_str_t line, const listing_row *row)
     size_t head = line.len - row->title.len;
     uint32_t start = list->text_bytes;
     memcpy(list->text + list->text_bytes, line.ptr, head);
-    list->text_bytes += head & UINT32_MAX;
+    list->text_bytes += core_at_most_u32(head, LISTING_TEXT_MAX - list->text_bytes);
     put_title(list, row->title);
     if (list->text_bytes == start + head) {
         list->text_bytes = start;

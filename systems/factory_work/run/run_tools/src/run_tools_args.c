@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/projectarg/projectarg.h"
 #include "systems/factory_work/run/brief/brief.h"
 #include "systems/factory_work/run/run_tools/src/run_tools_glue.h"
@@ -65,10 +66,10 @@ bool run_tools_read_start(args_reader *reader, const project_book *projects, run
     start->project = projectarg_number(reader, projects);
     minutes = args_u64_or(reader, &minutes_field, 0);
     steps = args_u64_or(reader, &steps_field, 0);
-    start->issue = issue & UINT32_MAX;
+    start->issue = core_at_most_u32(issue, LISTING_NUMBER_MAX);
     start->role = RUN_ROLE_BUILDING;
-    start->wall_limit_ms = (minutes * RUN_MINUTE_MS) & UINT32_MAX;
-    start->steps = steps & UINT16_MAX;
+    start->wall_limit_ms = core_at_most_u32(minutes * RUN_MINUTE_MS, RUN_TOOLS_MINUTES_MAX * RUN_MINUTE_MS);
+    start->steps = core_at_most_u16(steps, RUN_STEPS_MAX);
     start->source = RUN_SOURCE_TOOL;
     if (minutes > 0u) start->given |= RUN_GIVEN_WALL;
     if (steps > 0u) start->given |= RUN_GIVEN_STEPS;
@@ -86,7 +87,7 @@ bool run_tools_read_part(args_reader *reader, run_show_read *asked) {
     args_known(reader, &part_keys);
     asked->run_id = args_u64_or(reader, &named_field, asked->run_id);
     part = args_u64_or(reader, &part_field, 1);
-    asked->part = (part - 1u) & UINT32_MAX;
+    asked->part = core_at_most_u32(part - 1u, RUN_TOOLS_PARTS_MAX - 1u);
     return !args_failing(reader);
 }
 
@@ -106,7 +107,7 @@ bool run_tools_read_again(args_reader *reader, run_again_asked *asked, core_str_
     asked->run_id = args_u64_or(reader, &named_field, asked->run_id);
     *note = args_string_or(reader, &note_field, *note);
     check_note(reader, *note);
-    asked->note_bytes = note->len & UINT16_MAX;
+    asked->note_bytes = core_at_most_u16(note->len, RUN_NOTE_MAX);
     asked->source = RUN_SOURCE_TOOL;
     return !args_failing(reader);
 }

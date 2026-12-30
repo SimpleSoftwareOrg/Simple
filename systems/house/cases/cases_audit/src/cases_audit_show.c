@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/house/cases/cases_audit/cases_audit_show.h"
 
 static const args_field offset_field = {.name = "offset", .wrong = "offset must be a number from 0 to 8192",
@@ -146,5 +147,5 @@ void cases_audit_read_trail(args_reader *reader, cases_audit_trail *list) {
     want->person = cases_words_id(reader, "person", false);
     want->has_from = cases_words_day(reader, "from", &want->from) == ARGS_GIVEN;
     want->has_until = cases_words_day(reader, "until", &want->until) == ARGS_GIVEN;
-    if (args_u64(reader, &offset_field, &offset) == ARGS_GIVEN) list->offset = offset & UINT32_MAX;
+    if (args_u64(reader, &offset_field, &offset) == ARGS_GIVEN) list->offset = core_at_most_u32(offset, CASES_AUDIT_ALLOWED_ROWS);
 }

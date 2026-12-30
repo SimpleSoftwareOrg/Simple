@@ -11,6 +11,7 @@ c_library(
         "src/run_guard_glue.h",
     ],
     deps = [
+        "//lib/base/core:core",
         "//lib/mod/proc/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
         "//systems/factory_work/run/catalog:catalog",

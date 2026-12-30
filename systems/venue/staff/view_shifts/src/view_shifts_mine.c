@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/staff/view_shifts/src/view_shifts_glue.h"
 
@@ -419,7 +420,7 @@ static size_t view_shifts_first_after(const view_shifts_scratch *scratch, size_t
     for (size_t index = 0; index < kept; index++) {
         if (!core_str_eq(view_shifts_identity(&scratch->mine[index], place), start->after)) continue;
         start->found = true;
-        start->before = (index + 1) & UINT32_MAX;
+        start->before = core_at_most_u32(index + 1, VIEW_SHIFTS_MINE_CAP);
         return index + 1;
     }
     return 0;

@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/house/cases/cases_ask/src/cases_ask_glue.h"
 
 enum { OUTCOME_KEYS = 10, OUTCOMES = 5, SCOPES = 2, SERIES_TEXT_MAX = 160 };
@@ -40,7 +41,7 @@ static void read_outcome(const cases_ask_run *run, outcome_draft *draft) {
     if (picked == 0u && !args_failing(run->reader)) {
         args_fail(run->reader, "outcome is required: withdrawn, talked, warned, banned or reported");
     }
-    draft->event.outcome = picked > 0u ? (picked - 1u) & UINT8_MAX : 0u;
+    draft->event.outcome = picked > 0u ? core_at_most_u8(picked - 1u, OUTCOMES - 1u) : 0u;
     draft->event.day = run->today;
     draft->day_given = cases_words_day(run->reader, "day", &draft->event.day) == ARGS_GIVEN;
     draft->from_given = cases_words_day(run->reader, "from", &draft->event.ban_from) == ARGS_GIVEN;
@@ -121,8 +122,8 @@ static void outcome_room(const cases_ask_run *run, outcome_draft *draft) {
     const cases_file_outcome *found = cases_file_outcome_of(actions, draft->event.case_id, draft->event.profile);
     uint32_t held = found == NULL ? 0u : (uint32_t)found->authority_bytes + found->reference_bytes;
     keep_texts(run, draft, found);
-    draft->event.authority_bytes = draft->authority.len & UINT16_MAX;
-    draft->event.reference_bytes = draft->reference.len & UINT16_MAX;
+    draft->event.authority_bytes = core_at_most_u16(draft->authority.len, CASES_AUTHORITY_MAX);
+    draft->event.reference_bytes = core_at_most_u16(draft->reference.len, CASES_REFERENCE_MAX);
     if (args_failing(run->reader)) return;
     if (found == NULL && cases_file_bounded(actions->outcome_count, CASES_FILE_OUTCOMES) >= CASES_FILE_OUTCOMES) {
         cases_ask_limit(run, "Refused: the case files hold 256 outcomes, the most they can; nothing was changed.");

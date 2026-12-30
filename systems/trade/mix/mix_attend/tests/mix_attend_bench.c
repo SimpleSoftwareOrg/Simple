@@ -4,6 +4,7 @@
 
 #include "lib/base/core/buf.h"
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "lib/rt/evtest/evtest.h"
 #include "lib/view/rows/rows.h"
 #include "systems/trade/foreign/trade_foreign.h"
@@ -152,7 +153,7 @@ bool attend_event(uint8_t event, uint8_t series, int32_t night, const char *name
     static unsigned char named[sizeof(calendar_put_name) + CALENDAR_TEXT_MAX];
     calendar_event_set core = {.event_id = {event}, .brand = 1, .status = 1};
     calendar_put_event_series link = {.event_id = {event}, .series_id = {series}};
-    calendar_put_name head = {.event_id = {event}, .text_bytes = strlen(name) & UINT16_MAX};
+    calendar_put_name head = {.event_id = {event}, .text_bytes = testfit_u16(strlen(name))};
     core.start_utc = eutime_night_start_utc(night, MIX_SCHEME_UTC_OFFSET_S) + EVENING_S;
     core.end_utc = core.start_utc + EVENING_S;
     memcpy(named, &head, sizeof head);

@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/house/knowhow/knowhow_columns/src/knowhow_columns_internal.h"
 #include "systems/house/knowhow/knowhow_pieces/knowhow_pieces.h"
 
@@ -100,7 +101,7 @@ static bool knowhow_columns_plan_one(const knowhow_columns_detail *detail, const
         plan->next = index;
         return true;
     }
-    plan->words_bytes += words.len & UINT32_MAX;
+    plan->words_bytes += core_at_most_u32(words.len, KNOWHOW_COLUMNS_LOOK_BYTES - plan->words_bytes);
     plan->emitted++;
     return false;
 }

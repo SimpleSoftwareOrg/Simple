@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/sim/testfit/testfit.h"
 #include "systems/outside/d1/d1_parse/tests/d1_parse_bench.h"
 
@@ -261,7 +262,7 @@ evtest_rc d1_parse_bench_answer_blob(uint16_t status, core_str_t body) {
     outcall_answered fixed = d1_parse_bench_answered_of(status);
     fixed.in_blob = 1;
     memset(fixed.blob_hash, 0x5A, sizeof fixed.blob_hash);
-    fixed.blob_hash[0] = last_go_seq & 0xFF;
+    core_store_le64(fixed.blob_hash, last_go_seq);
     memcpy(blob_hash, fixed.blob_hash, sizeof blob_hash);
     blob_bytes = (const unsigned char *)body.ptr;
     blob_length = testfit_u32(body.len);

@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/factory_work/run/brief/brief.h"
 #include "systems/factory_work/run/run_order/src/run_order_glue.h"
 
@@ -168,9 +169,9 @@ static bool send_follows(const ev_view *view, const run_order_choice *choice, ev
     const unsigned char *note = ev_view_tail(view, &note_bytes);
     unsigned char *tail;
     run_follows follows = {.run_id = choice->run_id, .parent = row->run_id, .patch_bytes = row->patch_bytes,
-                           .tries = (row->tries + 1u) & UINT8_MAX};
+                           .tries = core_at_most_u8(row->tries + 1u, UINT8_MAX)};
     if (note == NULL || note_bytes == 0u || note_bytes > RUN_NOTE_MAX) return false;
-    follows.note_bytes = note_bytes & UINT16_MAX;
+    follows.note_bytes = core_at_most_u16(note_bytes, RUN_NOTE_MAX);
     memcpy(follows.base, row->base, sizeof follows.base);
     memcpy(follows.patch, row->patch, sizeof follows.patch);
     tail = run_order_emit_follows(out, &follows, note_bytes);

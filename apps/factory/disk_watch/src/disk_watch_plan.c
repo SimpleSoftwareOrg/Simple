@@ -3,6 +3,8 @@
 #include <limits.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
+
 enum {
     DW_PLAN_GIB_SHIFT = 30
 };
@@ -72,7 +74,7 @@ static bool dw_plan_emit(disk_watch_state_t *state, const diskline *line) {
         state->io_failed = true;
         return false;
     }
-    dw_plan_record_line(state, line->kind, len & UINT32_MAX);
+    dw_plan_record_line(state, line->kind, core_at_most_u32(len, sizeof state->line_buf));
     return true;
 }
 
@@ -387,7 +389,7 @@ static int32_t dw_plan_finish(disk_watch_state_t *state) {
     }
     memset(&line, 0, sizeof line);
     line.kind = DISKLINE_END;
-    line.root = (state->args->root_count - 1u) & UINT8_MAX;
+    line.root = core_at_most_u8(state->args->root_count - 1u, DISK_WATCH_ROOT_MAX - 1u);
     line.folders = state->folders_sent;
     line.done = state->all_answered && !state->byte_capped && !state->found_stopped ? 1u : 0u;
     return dw_plan_emit(state, &line) ? DISK_WATCH_EXIT_OK : DISK_WATCH_EXIT_IO;

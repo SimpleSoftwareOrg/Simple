@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/factory_work/run/run_output/src/run_output_internal.h"
 
 typedef struct output_cursor {
@@ -77,7 +78,7 @@ static uint32_t locate(const run_output_stream *stream, uint64_t first, uint32_t
     for (uint32_t index = 0; index < stream->count; index++) {
         const run_output_chunk *row = &stream->chunks[index];
         if (first < seen + row->lines || (first == seen + row->lines && row->open != 0u)) {
-            *skip = (first - seen) & UINT32_MAX;
+            *skip = core_at_most_u32(first - seen, row->lines);
             return index;
         }
         seen += row->lines;
@@ -96,7 +97,7 @@ static void plan(const run_output_stream *stream, const run_output_wanted *event
     window->total = total;
     window->kept_from = stream->kept_from;
     window->count = event->count;
-    if (left < event->count) window->count = left & UINT32_MAX;
+    if (left < event->count) window->count = core_at_most_u32(left, event->count);
 }
 
 static uint32_t lines_of_a_read(const run_output_stream *stream, uint32_t chunk, uint32_t skip) {

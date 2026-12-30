@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/house/cases/cases_ask/src/cases_ask_glue.h"
 
@@ -16,7 +17,7 @@ static const cases_words_choice role_choice = {.name = "role", .words = role_wor
 static uint8_t read_role(const cases_ask_run *run) {
     uint8_t picked = cases_words_pick(run->reader, &role_choice);
     if (picked == 0u && !args_failing(run->reader)) args_fail(run->reader, "role is required: subject, victim, witness, reporter, staff or none");
-    return picked > 0u ? (picked - 1u) & UINT8_MAX : 0u;
+    return picked > 0u ? core_at_most_u8(picked - 1u, ROLES - 1u) : 0u;
 }
 
 static void link_room(const cases_ask_run *run, const cases_person_role *event) {

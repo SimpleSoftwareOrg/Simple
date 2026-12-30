@@ -5,6 +5,7 @@
 
 #include "lib/base/core/units.h"
 #include "systems/factory_work/run/patch/patch.h"
+#include "lib/base/core/narrow.h"
 #include "systems/factory_work/run/patch/src/patch_internal.h"
 
 enum { PATCH_ROW_MAX = 1 + 2 + 1 + 10 + 1 + 10 + 1 + PATCH_PATH_MAX + 1 };
@@ -94,7 +95,7 @@ static size_t build_row(const patch_file *file, char *row) {
 
 static void append_row(patch_scan *scan, const patch_file *file) {
     char row[PATCH_ROW_MAX];
-    uint32_t row_len = build_row(file, row) & UINT32_MAX;
+    uint32_t row_len = core_at_most_u32(build_row(file, row), PATCH_ROW_MAX);
     if (scan->rows_closed || row_len > PATCH_ROWS_BYTES - scan->sum->rows_bytes) {
         scan->rows_closed = true;
         return;

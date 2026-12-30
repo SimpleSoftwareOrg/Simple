@@ -56,6 +56,7 @@ c_library(
         "//lib/fmt/jutf8:jutf8",
         "//lib/rt/evcontract:evcontract",
         "//lib/rt/evdecl:evdecl",
+        "//lib/sim/testfit:testfit",
         "//lib/view/words:words",
         "//systems/house/knowhow/catalog:catalog",
         "//systems/money/pos/catalog:catalog",
@@ -87,6 +88,7 @@ c_library(
         "//lib/fmt/jw:jw",
         "//lib/rt/evcontract:evcontract",
         "//lib/rt/evdecl:evdecl",
+        "//lib/sim/testfit:testfit",
         "//systems/venue/calendar/catalog:catalog",
     ],
     exported_deps = [
@@ -111,6 +113,7 @@ c_library(
         "//lib/fmt/jw:jw",
         "//lib/rt/evcontract:evcontract",
         "//lib/rt/evdecl:evdecl",
+        "//lib/sim/testfit:testfit",
         "//systems/house/foreign:foreign",
     ],
     exported_deps = [
@@ -175,6 +178,7 @@ c_test(
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evcontract:evcontract",
         "//lib/rt/evdecl:evdecl",
+        "//lib/sim/testfit:testfit",
         "//lib/view/words:words",
         "//systems/venue/calendar/calendar_view:calendar_view",
         "//systems/venue/calendar/catalog:catalog",

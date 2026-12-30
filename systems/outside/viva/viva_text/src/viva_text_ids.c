@@ -2,6 +2,7 @@
 
 #include "lib/base/core/bytes.h"
 #include "lib/base/core/hex.h"
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/parse.h"
 #include "lib/view/argtext/argtext.h"
 #include "systems/outside/viva/viva_text/viva_text.h"
@@ -12,9 +13,10 @@ static const uint8_t uuid_pair_at[VIVA_TEXT_ID_BYTES] = {0, 2, 4, 6, 9, 11, 14, 
 static const uint8_t uuid_dash_at[] = {8, 13, 18, 23};
 
 static bool hex_pair(const char *text, uint8_t *byte) {
-    int32_t high = core_parse_hex_nibble(text[0]), low = core_parse_hex_nibble(text[1]);
+    int32_t high = core_parse_hex_nibble(text[0]);
+    int32_t low = core_parse_hex_nibble(text[1]);
     if (high < 0 || low < 0) return false;
-    *byte = (high * HEX_BASE + low) & UINT8_MAX;
+    *byte = core_at_most_u8((uint32_t)(high * HEX_BASE + low), UINT8_MAX);
     return true;
 }
 

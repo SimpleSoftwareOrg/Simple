@@ -1,4 +1,5 @@
 #include "apps/club/clubd/press_form/src/press_form_internal.h"
+#include "lib/base/core/narrow.h"
 
 static bool merge_put(core_buf_t *out, core_str_t key, const json_value_t *value) {
     if (core_buf_len(out) > 1) core_buf_put_char(out, ',');
@@ -23,6 +24,6 @@ bool press_form_merge(const press_form_looking *looking, press_form_command *com
         if (!merge_put(&out, json_key_at(sets, index), json_at(sets, index))) return false;
     }
     core_buf_put_char(&out, '}');
-    command->args_bytes = core_buf_len(&out) & UINT32_MAX;
+    command->args_bytes = core_at_most_u32(core_buf_len(&out), sizeof command->args);
     return !core_buf_overflow(&out);
 }

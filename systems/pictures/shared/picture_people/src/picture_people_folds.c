@@ -1,6 +1,8 @@
 #include <stdbool.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
+
 #include "systems/pictures/shared/picture_people/src/picture_people_internal.h"
 
 static void folds_refused(picture_people_book *book) {
@@ -20,7 +22,7 @@ static picture_people_person *folds_person(picture_people_book *book, uint32_t n
 static void folds_email(picture_people_person *person, const uint8_t *bytes, uint32_t count) {
     memset(person->email, 0, sizeof person->email);
     if (count > 0) memcpy(person->email, bytes, count);
-    person->email_bytes = count & UINT8_MAX;
+    person->email_bytes = core_at_most_u8(count, PICTURE_PEOPLE_EMAIL);
 }
 
 void picture_people_book_on_added(picture_people_book *book, const ev_head *head, const people_added *event, ev_bytes tail) {

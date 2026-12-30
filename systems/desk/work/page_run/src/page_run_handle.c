@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/desk/work/page_run/src/page_run_internal.h"
 #include "systems/desk/work/run_rules/run_rules.h"
 
@@ -82,7 +83,7 @@ void page_run_on_input_refused(const ev_view *view, const ev_head *head, const w
     const page_run_state *state = page_run_active(view);
     (void)head;
     if (state != NULL) {
-        page_run_next stop = page_run_stop_with(WORK_PAGE_WHY_NOT_TAKEN, event->reason & UINT8_MAX);
+        page_run_next stop = page_run_stop_with(WORK_PAGE_WHY_NOT_TAKEN, core_at_most_u8(event->reason, WORK_BRIDGE_INPUT_REFUSE_MAX));
         page_run_go_on(state, &stop, out);
     }
 }

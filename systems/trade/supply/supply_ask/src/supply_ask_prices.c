@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/argday/argday.h"
 #include "systems/trade/supply/supply_ask/src/supply_ask_glue.h"
 
@@ -48,7 +49,8 @@ static void fill_kept(rows *builder, const void *subject) {
 }
 
 static void emit_kept(const supply_ask_run *run, const supply_ask_kept *kept) {
-    supply_prices_set event = {.source = SUPPLY_SOURCE_LIST, .count = kept->kept & UINT8_MAX, .effective = kept->effective};
+    supply_prices_set event = {.source = SUPPLY_SOURCE_LIST, .count = core_at_most_u8(kept->kept, SUPPLY_ROWS_MAX),
+                               .effective = kept->effective};
     unsigned char *tail = NULL;
     uint32_t used = 0;
     memcpy(event.eik, kept->supplier->eik, sizeof event.eik);

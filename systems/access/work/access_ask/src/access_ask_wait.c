@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/access/work/access_ask/src/access_ask_glue.h"
 
 static const acts_open *find_open_same(const acts_waiting *waiting, const acts_asked *event, int64_t now_us) {
@@ -17,10 +18,11 @@ static const acts_open *find_open_same(const acts_waiting *waiting, const acts_a
 
 static void emit_asked_with_text(const access_ask_run *run, acts_asked *event) {
     core_str_t text = core_buf_str(run->reader->text);
+    uint16_t text_bytes = core_at_most_u16(text.len, ACCESS_ASK_TEXT_BYTES);
     unsigned char *tail = NULL;
-    event->text_bytes = text.len & UINT16_MAX;
+    event->text_bytes = text_bytes;
     access_ask_answer(run, ACCESS_WAITS, ACCESS_NOT_REFUSED, run->wish.number);
-    tail = access_ask_emit_acts_asked(run->out, event, text.len & UINT32_MAX);
+    tail = access_ask_emit_acts_asked(run->out, event, text_bytes);
     if (tail == NULL) return;
     if (text.len > 0u) memcpy(tail, text.ptr, text.len);
     ev_commit(run->out);

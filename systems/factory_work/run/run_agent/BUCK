@@ -12,6 +12,7 @@ c_library(
         "run_agent.h",
         "src/run_agent_glue.h",
     ],
+    deps = ["//lib/base/core:core"],
     exported_deps = [
         "//lib/mod/proc/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
@@ -32,6 +33,7 @@ c_library(
     name = "bench",
     srcs = ["tests/agent_bench.c"],
     headers = ["tests/agent_bench.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [
         ":run_agent",
         "//lib/rt/evtest:evtest",
