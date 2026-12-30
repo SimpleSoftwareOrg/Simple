@@ -58,10 +58,16 @@ static void a_text_of_another_length_is_not_read(ctest_t *t) {
     CHECK(t, !core_hex_read(back, core_str_from_cstr("abc"), 2));
     CHECK(t, !core_hex_read(back, core_str_from_cstr("abcdef"), 2));
     CHECK(t, !core_hex_read(back, core_str_from_cstr(""), 1));
-    CHECK(t, !core_hex_read(back, (core_str_t){NULL, 2}, 1));
-    CHECK(t, !core_hex_read(NULL, core_str_from_cstr("ab"), 1));
     CHECK(t, back[0] == 0x5A && back[1] == 0x5A);
-    CHECK(t, core_hex_read(back, core_str_from_cstr("0fa0"), 2) && back[0] == 0x0F && back[1] == 0xA0);
+    CHECK(t, core_hex_read(back, core_str_from_cstr("0fa0"), 2));
+    CHECK(t, back[0] == 0x0F && back[1] == 0xA0);
+}
+
+static void without_a_text_or_a_place_nothing_is_read(ctest_t *t) {
+    unsigned char back = 0x5A;
+    CHECK(t, !core_hex_read(&back, (core_str_t){NULL, 2}, 1));
+    CHECK(t, !core_hex_read(NULL, core_str_from_cstr("ab"), 1));
+    CHECK(t, back == 0x5A);
 }
 
 CTEST_SUITE("hex",
@@ -70,4 +76,5 @@ CTEST_SUITE("hex",
     {"every_byte_comes_back_from_its_two_digits", every_byte_comes_back_from_its_two_digits},
     {"every_byte_is_read_back_from_its_text", every_byte_is_read_back_from_its_text},
     {"only_small_digits_are_read", only_small_digits_are_read},
-    {"a_text_of_another_length_is_not_read", a_text_of_another_length_is_not_read})
+    {"a_text_of_another_length_is_not_read", a_text_of_another_length_is_not_read},
+    {"without_a_text_or_a_place_nothing_is_read", without_a_text_or_a_place_nothing_is_read})

@@ -14,8 +14,8 @@ void core_hex_write(char *out, const unsigned char *bytes, size_t count) {
 }
 
 static bool small_digit(char sign, uint32_t *half) {
-    int32_t value = sign >= 'A' && sign <= 'F' ? -1 : core_parse_hex_nibble(sign);
-    if (value < 0) return false;
+    int32_t value = core_parse_hex_nibble(sign);
+    if (value < 0 || core_ascii_lower(sign) != sign) return false;
     *half = value & HALF_MOST;
     return true;
 }
