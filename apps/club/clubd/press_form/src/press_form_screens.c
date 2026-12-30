@@ -14,17 +14,35 @@ static bool screens_page_need(const screenbook_found *held, screenblock_need *ne
     return page != NULL;
 }
 
-static bool screens_say_rights(core_buf_t *words, const screenblock_need *need) {
-    press_form_say(words, "\nWhoever has the right to ");
+static bool screens_in_force(const may_areas *areas, const screenblock_need *need) {
+    const bool any = need->rule == SCREENBLOCK_ANY;
     for (uint32_t index = 0; index < need->term_count; index++) {
-        const may_area *area = may_area_of(front_needs.areas, need->terms[index].area);
+        const may_area *area = may_area_of(areas, need->terms[index].area);
+        if ((area != NULL && area->armed != 0) == any) return any;
+    }
+    return !any;
+}
+
+static bool screens_say_terms(core_buf_t *words, const may_areas *areas, const screenblock_need *need, bool in_force) {
+    uint32_t said = 0;
+    for (uint32_t index = 0; index < need->term_count; index++) {
+        const may_area *area = may_area_of(areas, need->terms[index].area);
         if (area == NULL) return false;
-        if (index > 0) press_form_say(words, need->rule == SCREENBLOCK_ANY ? " or to " : " and to ");
+        if ((area->armed != 0) != in_force) continue;
+        if (said > 0) press_form_say(words, need->rule == SCREENBLOCK_ANY ? " or to " : " and to ");
         press_form_say(words, need->terms[index].level == SCREENBLOCK_CHANGE ? "change " : "see ");
         press_form_say(words, area->name);
+        said++;
     }
-    press_form_say(words, " may open it and sees it so at once.");
-    return need->term_count > 0;
+    return said > 0;
+}
+
+bool press_form_say_rights(core_buf_t *words, const may_areas *areas, const screenblock_need *need) {
+    const bool in_force = screens_in_force(areas, need);
+    press_form_say(words, in_force ? "\nWhoever has the right to " : "\nNobody can open it yet, not even an owner: the right to ");
+    if (!screens_say_terms(words, areas, need, in_force)) return false;
+    press_form_say(words, in_force ? " may open it and sees it so at once." : " is not in use.");
+    return true;
 }
 
 static bool screens_say_who(core_buf_t *words, const screenbook_found *held) {
@@ -34,7 +52,7 @@ static bool screens_say_who(core_buf_t *words, const screenbook_found *held) {
         return true;
     }
     if (!screens_page_need(held, &need)) return false;
-    if (need.kind == SCREENBLOCK_AREA) return screens_say_rights(words, &need);
+    if (need.kind == SCREENBLOCK_AREA) return press_form_say_rights(words, front_needs.areas, &need);
     press_form_say(words, need.kind == SCREENBLOCK_OWNER ? "\nOnly owners may open it. They see it so at once."
                                                          : "\nEverybody on the list may open it and sees it so at once.");
     return true;

@@ -80,7 +80,7 @@ Every transition follows the Post state table in `docs/posting/records.md`:
 - `images_acc = SHA-256(image_count_u8)`, then for each `i`: `images_acc = SHA-256(images_acc || image_digest_i)`
 - `content_hash = SHA-256("POSTHASH\x02" || text_digest || images_acc || image_count_u8 || text_bytes_le16 || lang[0..2))`
 
-`posts_post_content_hash` resolves image URLs from the folded `calendar.event_images_set` table (64-event window,
+`posts_post_content_hash` resolves image URLs from the folded `calendar.event_images_set` table (128-event window,
 see "Image table eviction") and calls `posts_content_hash`. A changed URL under the same variant name changes `content_hash` and blocks scheduling until re-approved;
 `drafting` marks the post `stale` on the same event.
 
@@ -155,7 +155,7 @@ Unknown cut bits (bits `9..15`) fail closed and refuse with reason `5`. When no 
 
 ## Limits and failure cases
 
-- Capacity: `POSTS_CAP` is 2,048 posts (`EDITORIAL_REJECTED_FULL`); `POSTS_EVENTS_CAP` is 64 cached event image tables.
+- Capacity: `POSTS_CAP` is 2,048 posts (`EDITORIAL_REJECTED_FULL`); `POSTS_EVENTS_CAP` is 128 cached event image tables.
 - Text length: `EDITORIAL_TEXT_MAX` is 8,192 bytes (`EDITORIAL_REJECTED_TOO_LONG`).
 - Note length: `EDITORIAL_NOTE_MAX` is 512 bytes (`EDITORIAL_REJECTED_TOO_LONG`).
 - Images per post: `EDITORIAL_IMAGES_MAX` is 4, 32-byte zero-padded ASCII slots (`a-z`, `0-9`, `-`)
@@ -173,6 +173,6 @@ Unknown cut bits (bits `9..15`) fail closed and refuse with reason `5`. When no 
 ## State size
 
 - `posts_entry`: 368 bytes (explicitly padded, no implicit padding).
-- `posts_event_images`: 4,768 bytes (64 slots in `posts_state`).
-- `posts_state`: 19,109,960 bytes (2,048 entries, 2,048 x 8,192 B texts, 2,048 x 512 B notes, 64 image tables, order,
+- `posts_event_images`: 4,768 bytes (128 slots in `posts_state`).
+- `posts_state`: 19,415,112 bytes (2,048 entries, 2,048 x 8,192 B texts, 2,048 x 512 B notes, 128 image tables, order,
   `count`, `unapplied`, `posting_event_times` of 69,680 B, and `posting_pictures_book` of 155,656 B).

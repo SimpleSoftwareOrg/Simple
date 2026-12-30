@@ -83,6 +83,7 @@ static void make_box(beside_box number, const ev_application *from) {
 
 static const ev_application *old_of(beside_change change) {
     if (change == BESIDE_FEWER_KINDS) return evhost_unread_newer();
+    if (change == BESIDE_FEWER_SYSTEMS) return &trio_backfill_application;
     return change == BESIDE_OLD_LINK ? &trio_late_application : &pair_application;
 }
 
@@ -107,6 +108,14 @@ const beside_states *beside_states_of(beside_box box) {
     return &boxes[box].states;
 }
 
+static bool wrote_before(void) {
+    if (kit_open_app(&pair_application) != EVHOST_OK || kit_ask(BESIDE_VALUE, ACT_ORDER) != EVHOST_OK) return false;
+    if (kit_drain(NULL) != EVHOST_IDLE) return false;
+    evhost_close(&kit_host);
+    kit_clear_outlet();
+    return true;
+}
+
 bool beside_start(beside_change change) {
     static evhost_config config;
     kit_reset();
@@ -118,6 +127,7 @@ bool beside_start(beside_change change) {
     make_box(BESIDE_NEW, new_of(change));
     if (change == BESIDE_LOUD_FOLD) boxes[BESIDE_NEW].instances[FRONT][0].module = loud_clerk();
     config = beside_config(BESIDE_OLD);
+    if (change == BESIDE_FEWER_SYSTEMS && !wrote_before()) return false;
     return kit_open(&config, NULL) == EVHOST_OK;
 }
 
@@ -279,7 +289,8 @@ static bool play_step(uint8_t byte, uint64_t value) {
 }
 
 static const beside_change CHANGES[BESIDE_CHANGES] = {BESIDE_SAME,     BESIDE_LOUD_FOLD, BESIDE_NEW_KINDS, BESIDE_NEW_SYSTEMS,
-                                                      BESIDE_NEW_LINK, BESIDE_LATE_LINK, BESIDE_OLD_LINK,  BESIDE_FEWER_KINDS};
+                                                      BESIDE_NEW_LINK, BESIDE_LATE_LINK, BESIDE_OLD_LINK,  BESIDE_FEWER_KINDS,
+                                                      BESIDE_FEWER_SYSTEMS};
 
 bool beside_play(const uint8_t *bytes, size_t count) {
     if (count == 0) return true;
