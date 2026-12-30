@@ -43,11 +43,12 @@ static bool hex_bytes(core_str_t text, uint8_t ident[VIVA_TEXT_ID_BYTES]) {
     return true;
 }
 
-static void decimal_bytes(core_str_t text, uint8_t ident[VIVA_TEXT_ID_BYTES]) {
-    uint64_t value = 0;
-    (void)viva_text_digits_u64(text, &value);
+static bool decimal_bytes(core_str_t text, uint8_t ident[VIVA_TEXT_ID_BYTES]) {
+    uint64_t value;
+    if (!viva_text_digits_u64(text, &value)) return false;
     memset(ident, 0, VIVA_TEXT_ID_BYTES);
     core_store_le64(ident, value);
+    return true;
 }
 
 bool viva_text_uuid(core_str_t text, uint8_t ident[VIVA_TEXT_ID_BYTES]) {
@@ -64,8 +65,8 @@ bool viva_text_account_id(core_str_t text, uint8_t account[VIVA_TEXT_ID_BYTES]) 
         if (!uuid_bytes(text, parsed)) return false;
     } else if (text.len == HEX_TEXT) {
         if (!hex_bytes(text, parsed)) return false;
-    } else {
-        decimal_bytes(text, parsed);
+    } else if (!decimal_bytes(text, parsed)) {
+        return false;
     }
     if (all_zero(parsed, sizeof parsed)) return false;
     memcpy(account, parsed, sizeof parsed);

@@ -15,10 +15,16 @@ enum {
 static const char before_route[] = "\"action\":\"route_set\",\"route_id\":11,\"channel\":10,\"brand\":1,\"kind_mask\":1,"
                                    "\"enabled\":true,\"lang\":\"en\"";
 
-int64_t club_life_before_world(uint32_t number) {
-    uint32_t move = number == BEFORE_MOVED_EVENT ? 1u : 0u;
-    club_order_world_set(number, move, "published");
-    return club_order_start_of(number, move);
+static uint32_t before_move(uint32_t number) {
+    return number == BEFORE_MOVED_EVENT ? 1u : 0u;
+}
+
+void club_life_before_world(uint32_t number) {
+    club_order_world_set(number, before_move(number), "published");
+}
+
+int64_t club_life_before_start(uint32_t number) {
+    return club_order_start_of(number, before_move(number));
 }
 
 static bool before_sync(void) {
@@ -74,7 +80,7 @@ static bool before_events(club_life_before *before) {
     if (before_event(before, CLUB_LIFE_WAS_DRAFT, CLUB_LIFE_BEFORE_EVENTS) == NULL) return false;
     if (!before_plan(planned, CLUB_LIFE_HOUR_S) || !club_life_approve(approved->post)) return false;
     if (!before_plan(stale, CLUB_LIFE_HOUR_S)) return false;
-    (void)club_life_before_world(BEFORE_MOVED_EVENT);
+    club_life_before_world(BEFORE_MOVED_EVENT);
     return before_sync();
 }
 

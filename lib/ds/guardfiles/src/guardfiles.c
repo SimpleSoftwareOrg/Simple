@@ -64,13 +64,21 @@ static bool learn_list(guardfiles_space *space, const guardfiles_input *input) {
     return list->there && guardfiles_read_list(space, list);
 }
 
+static void judge_all(guardfiles_space *space, const guardfiles_input *input, bool known, guardfiles_answer *answers) {
+    for (uint32_t index = 0; index < input->change_count; index++) {
+        answers[index] = known ? judge_one(space, input->list_path, &input->changes[index]) : GUARDFILES_NOT_KNOWN;
+    }
+}
+
+void guardfiles_judge_each(guardfiles_space *space, const guardfiles_input *input, guardfiles_answer *answers) {
+    judge_all(space, input, learn_list(space, input), answers);
+}
+
 guardfiles_answer guardfiles_judge(guardfiles_space *space, const guardfiles_input *input, guardfiles_answer *answers) {
     bool known = learn_list(space, input);
     guardfiles_answer worst = known ? GUARDFILES_NOT_PROTECTED : GUARDFILES_NOT_KNOWN;
-    for (uint32_t index = 0; index < input->change_count; index++) {
-        answers[index] = known ? judge_one(space, input->list_path, &input->changes[index]) : GUARDFILES_NOT_KNOWN;
-        worst = worse(worst, answers[index]);
-    }
+    judge_all(space, input, known, answers);
+    for (uint32_t index = 0; index < input->change_count; index++) worst = worse(worst, answers[index]);
     return worst;
 }
 

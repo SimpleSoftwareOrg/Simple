@@ -45,7 +45,7 @@ static void sync_ask_walk(args_reader *reader) {
     size_t members = json_len(reader->root);
     for (size_t index = 0; index < members && !args_failing(reader); index++) {
         if (core_str_eq(json_key_at(reader->root, index), system)) {
-            (void)args_string(reader, &sync_ask_system_field, &value);
+            value = args_string_or(reader, &sync_ask_system_field, value);
         } else {
             args_known(reader, &sync_ask_now_keys);
         }

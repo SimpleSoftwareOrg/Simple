@@ -74,9 +74,9 @@ static void part_fields(part_read *read, const json_value_t *item, trade_drain_p
     core_buf_put_u64(reader->text, read->index);
     core_buf_put_char(reader->text, ']');
     reader->root = item;
-    (void)recipes_ask_product(reader, &stock_field, &part->stock);
-    (void)recipes_ask_milli(reader, &amount_field, &part->amount_milli);
-    (void)recipes_ask_unit(reader, &unit_field, &read->unit);
+    recipes_ask_product(reader, &stock_field, &part->stock);
+    recipes_ask_milli(reader, &amount_field, &part->amount_milli);
+    recipes_ask_unit(reader, &unit_field, &read->unit);
     reader->root = root;
     if (!args_failing(reader)) part_stock(read, part);
     if (!args_failing(reader)) core_buf_truncate(reader->text, mark);
@@ -134,7 +134,7 @@ void recipes_ask_set(const recipes_ask_run *run) {
     recipes_ask_shown shown = {.book = run->book, .recipe = &recipe, .head = "Recipe set: "};
     memset(&recipe, 0, sizeof recipe);
     recipes_ask_known(run, recipes_ask_set_keys, sizeof recipes_ask_set_keys / sizeof recipes_ask_set_keys[0]);
-    (void)recipes_ask_product(run->reader, &product_field, &recipe.product);
+    recipes_ask_product(run->reader, &product_field, &recipe.product);
     read_parts(run, &recipe);
     product_holds(run, recipe.product);
     if (recipes_ask_refused(run) || recipes_ask_nobody(run)) return;

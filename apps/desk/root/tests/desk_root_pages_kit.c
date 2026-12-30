@@ -57,7 +57,7 @@ bool pages_put(simfs_t *folder, const char *name, const char *text) {
 static void pages_name_file(core_buf_t *out, const char *key, const char *text) {
     uint8_t digest[SHA256_BYTES];
     char hex[2 * SHA256_BYTES + 1] = {0};
-    (void)sha256_of(text, strlen(text), digest);
+    sha256_must(text, strlen(text), digest);
     desk_ctl_hex_lower(digest, SHA256_BYTES, hex);
     core_buf_put_str(out, core_str_from_cstr(key));
     core_buf_put_str(out, core_str_from_cstr(hex));
@@ -74,7 +74,7 @@ bool pages_write(const pages_files *files) {
         pages_name_file(&out, "page_plan page.plan ", files->plan_as_named);
         pages_name_file(&out, "page_site page.site ", files->site);
     }
-    (void)sha256_of(files->plan, strlen(files->plan), pages_plan_hash);
+    sha256_must(files->plan, strlen(files->plan), pages_plan_hash);
     return !core_buf_overflow(&out) && pages_put(&pages_kit.settings_fs, "desk.cfg", core_buf_str(&out).ptr) &&
            pages_put(&pages_kit.settings_fs, "page.plan", files->plan) && pages_put(&pages_kit.settings_fs, "page.site", files->site);
 }

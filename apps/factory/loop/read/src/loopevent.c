@@ -123,7 +123,7 @@ static bool loopevent_read_flags(const json_value_t *root, loopevent *event) {
 
 static void loopevent_read_texts(const json_value_t *root, loopevent *event) {
     for (size_t index = 0; index < LOOPEVENT_TEXTS; index++) {
-        (void)json_get_str(loopevent_get(root, loopevent_texts[index]), &event->text[index]);
+        event->text[index] = json_str_or(loopevent_get(root, loopevent_texts[index]), event->text[index]);
     }
 }
 
@@ -186,7 +186,7 @@ static void loopevent_write_flags(json_writer_t *writer, const loopevent *event)
 
 bool loopevent_write(const loopevent *event, core_buf_t *into) {
     json_writer_t writer;
-    (void)json_w_init(&writer, into);
+    json_w_start(&writer, into);
     json_w_begin_object(&writer);
     json_w_key(&writer, core_str_from_cstr("at"));
     json_w_i64(&writer, event->when);

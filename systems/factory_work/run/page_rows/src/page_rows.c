@@ -160,7 +160,7 @@ static size_t put_stars(page_rows *pen, size_t count) {
 void page_rows_put(page_rows *pen, char mark, core_str_t text) {
     pen->mark = mark;
     begin_row(pen, false);
-    (void)put_letters(pen, text, text.len);
+    for (size_t place = 0; place < text.len;) place += put_letter(pen, (core_str_t){text.ptr + place, text.len - place});
     end_row(pen);
 }
 

@@ -10,10 +10,10 @@ enum { DIRECTORY_MODE = 0700 };
 
 static posix_fs_t event_directory;
 
-static bool print_line(void *context, bool error, core_str_t text) {
-    FILE *stream = error ? stderr : stdout;
+static void print_line(void *context, clubd_line *line) {
+    FILE *stream = line->error ? stderr : stdout;
     (void)context;
-    return fwrite(text.ptr, 1, text.len, stream) == text.len && fputc('\n', stream) != EOF;
+    line->lost = fwrite(line->text.ptr, 1, line->text.len, stream) != line->text.len || fputc('\n', stream) == EOF;
 }
 
 int main(int count, char **words) {

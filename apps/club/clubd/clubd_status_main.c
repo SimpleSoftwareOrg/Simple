@@ -68,10 +68,10 @@ static int64_t refuse_unlink(void *context, int directory, const char *name) {
     return -EROFS;
 }
 
-static bool print_line(void *context, bool error, core_str_t text) {
-    FILE *stream = error ? stderr : stdout;
+static void print_line(void *context, clubd_line *line) {
+    FILE *stream = line->error ? stderr : stdout;
     (void)context;
-    return fwrite(text.ptr, 1, text.len, stream) == text.len && fputc('\n', stream) != EOF;
+    line->lost = fwrite(line->text.ptr, 1, line->text.len, stream) != line->text.len || fputc('\n', stream) == EOF;
 }
 
 posix_fs_sys_t clubd_status_table(void) {
@@ -89,9 +89,8 @@ static bool usage_valid(int32_t count, char **words) {
     return count == 4 && strcmp(words[2], "--dir") == 0 && words[3][0] != '\0';
 }
 
-static int32_t say_error(const char *command, const char *problem) {
+static void say_error(const char *command, const char *problem) {
     fprintf(stderr, "%s%s\n", command, problem);
-    return CLUBD_STATUS_FAILED;
 }
 
 static int32_t status_of(ports_kfs_t files, clubd_status_sink sink) {
@@ -113,16 +112,17 @@ static int32_t read_main(const read_command *command, int32_t count, char **word
     static posix_fs_sys_t table;
     int32_t code;
     if (!usage_valid(count, words)) {
-        (void)say_error(command->usage, "");
+        say_error(command->usage, "");
         return CLUBD_STATUS_USAGE;
     }
     table = clubd_status_table();
     if (posix_fs_open(&status_directory, &table, NULL, words[3], DIRECTORY_MODE) != PORTS_KFS_OK) {
-        return say_error(command->title, ": cannot open the data directory");
+        say_error(command->title, ": cannot open the data directory");
+        return CLUBD_STATUS_FAILED;
     }
     code = command->print(posix_fs_port(&status_directory), (clubd_status_sink){NULL, print_line});
     posix_fs_close(&status_directory);
-    return fflush(stdout) == 0 ? code : CLUBD_STATUS_FAILED;
+    return fflush(stdout) == 0 && ferror(stderr) == 0 ? code : CLUBD_STATUS_FAILED;
 }
 
 static bool memory_closed(void) {
@@ -133,6 +133,6 @@ int32_t clubd_dispatch(int32_t count, char **words) {
     for (size_t index = 0; count > 1 && index < sizeof read_commands / sizeof read_commands[0]; index++) {
         if (strcmp(words[1], read_commands[index].word) == 0) return read_main(&read_commands[index], count, words);
     }
-    if (!memory_closed()) (void)say_error("clubd", ": the system can still write this server's memory to a core file");
+    if (!memory_closed()) say_error("clubd", ": the system can still write this server's memory to a core file");
     return root_main(&clubd_root_config, count, words);
 }

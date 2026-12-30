@@ -102,7 +102,7 @@ void clubd_page_told(void *context, const root_page_facts *facts) {
     desk->links = facts->links;
     desk->link_count = facts->link_count;
     desk->note = facts->note;
-    (void)pagelook_open(&desk->look, desk->arena, sizeof desk->arena);
+    pagelook_start(&desk->look, desk->arena, sizeof desk->arena);
 }
 
 static bool clubd_page_owned(void *context) {

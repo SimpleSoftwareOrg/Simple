@@ -63,5 +63,5 @@ void icash_parse_receipts_slice_decide(const ev_view *view, const ev_head *head,
         core_str_t body = {(const char *)blob, bytes};
         run->ended = icash_parse_receipts_slice(run, body);
     }
-    (void)icash_parse_receipts_conclude(out, &receipts->walk, &run->base, run);
+    icash_parse_receipts_conclude(out, &receipts->walk, &run->base, run);
 }

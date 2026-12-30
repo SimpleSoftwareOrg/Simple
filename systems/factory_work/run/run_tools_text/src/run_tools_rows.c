@@ -235,11 +235,10 @@ bool run_tools_working(const run_ledger_row *row) {
            row->phase == RUN_PHASE_PUBLISHING || row->phase == RUN_PHASE_DISCARDING;
 }
 
-bool run_tools_say_unchanged(core_buf_t *text, const char *before, const run_ledger_book *book, const run_ledger_row *row) {
-    if (!run_ledger_unchanged(book, row)) return false;
+void run_tools_say_unchanged(core_buf_t *text, const char *before, const run_ledger_book *book, const run_ledger_row *row) {
+    if (!run_ledger_unchanged(book, row)) return;
     run_tools_put(text, before);
     run_tools_put_number(text, "No change against run ", row->parent, "");
-    return true;
 }
 
 static void say_chain(core_buf_t *text, const run_tools_row_view *asked) {
@@ -250,7 +249,7 @@ static void say_chain(core_buf_t *text, const run_tools_row_view *asked) {
         core_buf_put_u64(text, RUN_TRIES_MAX);
     }
     if (follower != NULL) run_tools_put_number(text, "\ncontinued by: run ", follower->run_id, "");
-    (void)run_tools_say_unchanged(text, "\n", asked->book, asked->row);
+    run_tools_say_unchanged(text, "\n", asked->book, asked->row);
 }
 
 static bool possible(const run_tools_row_view *asked, uint8_t verb) {

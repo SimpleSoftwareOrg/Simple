@@ -129,7 +129,7 @@ void bench_default_brands(d1_parse_brands *brands) {
 
 void bench_set_brands(const d1_parse_brands *brands) {
     bench_initial.brands = *brands;
-    (void)evtest_kit_refold(&kit);
+    testfit_sure(evtest_kit_refold(&kit) == EVTEST_OK);
 }
 
 bool d1_parse_bench_open(void) {

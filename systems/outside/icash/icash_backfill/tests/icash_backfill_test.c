@@ -12,7 +12,7 @@ static icash_backfill backfill;
 
 static void opened(void) {
     memset(&backfill, 0, sizeof backfill);
-    (void)icash_backfill_open(&backfill, NIGHT, NIGHT + 1);
+    icash_backfill_open(&backfill, NIGHT, NIGHT + 1);
 }
 
 static void t_a_window_runs_from_the_first_night_to_the_start_after_the_last(ctest_t *test) {
@@ -22,9 +22,9 @@ static void t_a_window_runs_from_the_first_night_to_the_start_after_the_last(cte
     CHECK_EQ_U64(test, backfill.listing, 1);
     CHECK(test, icash_backfill_page_is(&backfill, backfill.from_utc, backfill.until_utc - 1, 0));
     CHECK(test, !icash_backfill_page_is(&backfill, backfill.from_utc, backfill.until_utc, 0));
-    CHECK(test, !icash_backfill_open(&backfill, NIGHT + 1, NIGHT));
-    CHECK(test, !icash_backfill_open(&backfill, NIGHT, NIGHT + ICASH_BACKFILL_NIGHTS_MAX));
-    CHECK(test, icash_backfill_open(&backfill, NIGHT, NIGHT + ICASH_BACKFILL_NIGHTS_MAX - 1));
+    CHECK(test, !icash_backfill_nights_fit(NIGHT + 1, NIGHT));
+    CHECK(test, !icash_backfill_nights_fit(NIGHT, NIGHT + ICASH_BACKFILL_NIGHTS_MAX));
+    CHECK(test, icash_backfill_nights_fit(NIGHT, NIGHT + ICASH_BACKFILL_NIGHTS_MAX - 1));
 }
 
 static void t_the_queue_keeps_each_id_once_and_counts_what_finds_it_full(ctest_t *test) {

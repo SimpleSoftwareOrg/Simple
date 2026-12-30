@@ -5,22 +5,21 @@
 #include "lib/base/core/narrow.h"
 #include "systems/front/notify/alerts/src/alerts_glue.h"
 
-static bool alerts_say_opened(ev_out *out, const notify_opened *opened, core_str_t title) {
+static void alerts_say_opened(ev_out *out, const notify_opened *opened, core_str_t title) {
     uint32_t title_bytes = 0;
     unsigned char *tail = NULL;
-    if (!core_narrow_u32(title.len, &title_bytes)) return false;
+    if (!core_narrow_u32(title.len, &title_bytes)) return;
     tail = alerts_emit_notify_opened(out, opened, title_bytes);
-    if (tail == NULL) return false;
+    if (tail == NULL) return;
     memcpy(tail, title.ptr, title.len);
     ev_commit(out);
-    return true;
 }
 
-bool alerts_say_new(ev_out *out, const notify_raise *raise, core_str_t title) {
+void alerts_say_new(ev_out *out, const notify_raise *raise, core_str_t title) {
     notify_opened opened = {.kind = raise->kind, .title_bytes = raise->title_bytes, .night = raise->night,
                             .amount_cents = raise->amount_cents};
     memcpy(opened.subject, raise->subject, sizeof opened.subject);
-    return alerts_say_opened(out, &opened, title);
+    alerts_say_opened(out, &opened, title);
 }
 
 bool alerts_record_fits(const alerts_record *record) {
@@ -28,17 +27,17 @@ bool alerts_record_fits(const alerts_record *record) {
     return record->night >= 0 && alerts_kind_known(record->kind);
 }
 
-bool alerts_say_existing(ev_out *out, const alerts_record *record) {
+void alerts_say_existing(ev_out *out, const alerts_record *record) {
     notify_opened opened = {.kind = record->kind, .title_bytes = record->title_bytes, .night = record->night,
                             .amount_cents = record->amount_cents};
     memcpy(opened.subject, record->subject, sizeof opened.subject);
-    return alerts_say_opened(out, &opened, alerts_title(record));
+    alerts_say_opened(out, &opened, alerts_title(record));
 }
 
-bool alerts_reject(ev_out *out, const notify_raise *raise, uint8_t reason) {
+void alerts_reject(ev_out *out, const notify_raise *raise, uint8_t reason) {
     notify_rejected rejected = {.kind = raise->kind, .reason = reason};
     memcpy(rejected.subject, raise->subject, sizeof rejected.subject);
-    return alerts_emit_notify_rejected(out, &rejected);
+    alerts_emit_notify_rejected(out, &rejected);
 }
 
 bool alerts_say_done(ev_out *out, const alerts_mark *mark) {
@@ -58,13 +57,10 @@ bool alerts_say_refused(ev_out *out, const alerts_mark *mark, uint8_t reason) {
     return alerts_emit_notify_refused(out, &refused);
 }
 
-bool alerts_answer(ev_out *out, const alerts_mark *mark, uint8_t outcome, uint8_t reason) {
+void alerts_answer(ev_out *out, const alerts_mark *mark, uint8_t outcome, uint8_t reason) {
     uint32_t notification = mark->event->notification;
     notify_answered answered = {.call = mark->event->call, .notification = notification <= NOTIFY_CAP ? notification : 0u,
                                 .outcome = outcome, .reason = reason,
                                 .note_given = mark->event->note_bytes > 0u};
-    unsigned char *tail = alerts_emit_notify_answered(out, &answered, 0);
-    if (tail == NULL) return false;
-    ev_commit(out);
-    return true;
+    if (alerts_emit_notify_answered(out, &answered, 0) != NULL) ev_commit(out);
 }

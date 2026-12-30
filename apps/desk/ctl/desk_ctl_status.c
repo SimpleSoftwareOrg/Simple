@@ -347,22 +347,21 @@ static core_str_t desk_st_build_digest(const desk_app *app, desk_ctl_state *ctl,
     return core_buf_str(&body_buf);
 }
 
-bool desk_ctl_maybe_write_status(const desk_app *app, desk_ctl_state *ctl, bool force) {
+void desk_ctl_maybe_write_status(const desk_app *app, desk_ctl_state *ctl, bool force) {
     uint64_t now_ms = 0u;
     int64_t now_sec;
     core_str_t body;
     uint8_t digest[WORK_HASH_BYTES];
     bool changed;
-    if (!desk_st_ready_to_write(app, ctl, &now_ms)) return false;
+    if (!desk_st_ready_to_write(app, ctl, &now_ms)) return;
     now_sec = desk_st_wall_sec(ctl->wall);
     body = desk_st_build_digest(app, ctl, now_sec, digest);
-    if (body.ptr == NULL) return false;
+    if (body.ptr == NULL) return;
     changed = ctl->status_written == 0u || memcmp(digest, ctl->last_status_hash, WORK_HASH_BYTES) != 0;
-    if (!force && !changed && desk_st_heartbeat_idle(ctl, now_ms)) return false;
-    if (!desk_st_flush(ctl, now_sec, body, digest)) return false;
+    if (!force && !changed && desk_st_heartbeat_idle(ctl, now_ms)) return;
+    if (!desk_st_flush(ctl, now_sec, body, digest)) return;
     ctl->last_status_ms = now_ms;
     ctl->status_writes++;
-    return true;
 }
 
 
