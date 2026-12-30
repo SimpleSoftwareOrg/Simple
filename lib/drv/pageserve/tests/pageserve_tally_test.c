@@ -3,6 +3,7 @@
 
 #include "ctest/ctest.h"
 #include "lib/drv/pageserve/tests/pageserve_kit.h"
+#include "rt/require.h"
 
 enum { HOUR_MS = 3600000, NOON_MS = 9 * HOUR_MS + 40 * 60000 };
 
@@ -13,9 +14,8 @@ static void pageserve_tally_looks(ctest_t *test, const char *page, uint32_t coun
     static char saved_page[64];
     if (page != NULL) {
         size_t len = strlen(page);
-        if (len >= sizeof saved_page) len = sizeof saved_page - 1u;
-        memcpy(saved_page, page, len);
-        saved_page[len] = '\0';
+        rigor_require(len < sizeof saved_page);
+        memcpy(saved_page, page, len + 1u);
         pageserve_kit_asked.page = saved_page;
     } else {
         pageserve_kit_asked.page = NULL;

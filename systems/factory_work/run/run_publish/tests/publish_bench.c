@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "systems/factory_work/run/run_publish/tests/publish_bench.h"
+#include "rt/require.h"
 
 enum { BENCH_AREA = 262144, BENCH_STEP = 131072, BENCH_JOURNAL = 2097152, BENCH_SECOND = 1000000, BENCH_FILL = 0x55, BENCH_BLOB_POOL = 16384 };
 
@@ -105,7 +106,7 @@ static evtest_rc bench_step(uint16_t kind, const void *payload, uint32_t len) {
 }
 
 static void bench_blob_add(const void *bytes, size_t len, uint8_t *hash) {
-    if (bench_blob_count >= PUBLISH_BENCH_BLOBS || len > sizeof bench_blob_pool - bench_blob_used) return;
+    rigor_require(bench_blob_count < PUBLISH_BENCH_BLOBS && len <= sizeof bench_blob_pool - bench_blob_used);
     if (len > 0u) memcpy(bench_blob_pool + bench_blob_used, bytes, len);
     bench_blobs[bench_blob_count] = (bench_blob){.bytes = bench_blob_pool + bench_blob_used, .len = len};
     bench_blob_used += len;

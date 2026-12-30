@@ -2,6 +2,7 @@
 
 #include "ctest/ctest.h"
 #include "lib/view/screenframe/tests/screenframe_page_kit.h"
+#include "rt/require.h"
 
 enum { HEAD_LINKS = 5, HEAD_LONGEST = 200 };
 
@@ -26,8 +27,9 @@ static page_kit *head_of(const char *title, const char *read_at) {
 static page_kit *head_links(const screenframe_link *links, uint32_t count) {
     static screenframe_link saved[HEAD_LINKS];
     page_kit *kit = page_kit_begin(page_kit_today());
+    rigor_require(count <= HEAD_LINKS);
     if (links != NULL) {
-        memcpy(saved, links, (count <= HEAD_LINKS ? count : HEAD_LINKS) * sizeof *saved);
+        memcpy(saved, links, count * sizeof *saved);
         kit->page.links = saved;
     }
     kit->page.link_count = count;
