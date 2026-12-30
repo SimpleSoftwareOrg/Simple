@@ -13,8 +13,9 @@ static const char *const left_free[] = {"Ctrl+Enter", "Alt+1", "Alt+8",  "F6",  
 
 static keytable_rc start_with(const char *key) {
     static keytable table;
+    static keytable_action action;
     uint32_t which = 0;
-    const keytable_action action = {"one", "", key, KEYTABLE_MOVES};
+    action = (keytable_action){"one", "", key, KEYTABLE_MOVES};
     return keytable_start(&table, &action, 1, &which);
 }
 

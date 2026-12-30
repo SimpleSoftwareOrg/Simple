@@ -24,8 +24,12 @@ static page_kit *head_of(const char *title, const char *read_at) {
 }
 
 static page_kit *head_links(const screenframe_link *links, uint32_t count) {
+    static screenframe_link saved[HEAD_LINKS];
     page_kit *kit = page_kit_begin(page_kit_today());
-    kit->page.links = links;
+    if (links != NULL) {
+        memcpy(saved, links, (count <= HEAD_LINKS ? count : HEAD_LINKS) * sizeof *saved);
+        kit->page.links = saved;
+    }
     kit->page.link_count = count;
     return kit;
 }

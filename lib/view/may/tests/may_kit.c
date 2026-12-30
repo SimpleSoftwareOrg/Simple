@@ -1,6 +1,11 @@
+#include <stdlib.h>
+#include <string.h>
+
 #include "lib/view/may/tests/may_kit.h"
 
 #include "lib/mod/call/catalog/call_catalog.h"
+
+enum { KIT_NEEDS_CAP = 16 };
 
 static const may_area kit_rows[KIT_AREAS] = {
     {.number = 1, .name = "plants", .says = "What grows", .no_see = "no see plants", .no_change = "no change plants"},
@@ -32,10 +37,17 @@ const may_areas *may_kit_wide(void) {
 }
 
 const may_needs *may_kit_needs(const may_need *rows, size_t count, uint32_t armed) {
+    static may_need saved_rows[KIT_NEEDS_CAP];
     static const may_need *parts[1];
     static size_t counts[1];
     static may_needs needs;
-    parts[0] = rows;
+    if (rows != NULL) {
+        if (count > KIT_NEEDS_CAP) abort();
+        if (count > 0u) memcpy(saved_rows, rows, count * sizeof *saved_rows);
+        parts[0] = saved_rows;
+    } else {
+        parts[0] = NULL;
+    }
     counts[0] = count;
     needs = (may_needs){.parts = parts, .part_counts = counts, .part_count = 1, .areas = may_kit_areas(armed)};
     return &needs;

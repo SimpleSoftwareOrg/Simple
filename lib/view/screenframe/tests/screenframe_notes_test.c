@@ -12,8 +12,12 @@ static screenframe_note notes_named(const char *name) {
 }
 
 static page_kit *notes_with(const screenframe_note *notes, uint32_t count) {
+    static screenframe_note saved[NOTES_GIVEN];
     page_kit *kit = page_kit_begin(page_kit_today());
-    kit->page.notes = notes;
+    if (notes != NULL) {
+        memcpy(saved, notes, (count <= NOTES_GIVEN ? count : NOTES_GIVEN) * sizeof *saved);
+        kit->page.notes = saved;
+    }
     kit->page.note_count = count;
     return kit;
 }
