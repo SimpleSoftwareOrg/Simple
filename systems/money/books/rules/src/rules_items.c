@@ -95,6 +95,8 @@ bool rules_next_item(const rules_inputs *reads, const rules_range *range, rules_
 bool rules_find(const rules_inputs *reads, rules_item *item) {
     if (item == NULL) return false;
     item->count = 0;
+    item->more = 0;
+    item->unsearched = 0;
     if (!rules_reads_whole(reads)) return false;
     if (item->source == BOOKS_FROM_CASH) return rules_cash_rules(reads, item);
     return rules_bank_rules(reads, item) || rules_invoice_rules(reads, item);

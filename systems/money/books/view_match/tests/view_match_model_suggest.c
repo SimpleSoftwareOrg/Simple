@@ -105,11 +105,18 @@ static void item_text(const model_state *state, rules_item *item) {
     model_money_line(state, item->source == BOOKS_FROM_BANK ? BOOKS_MEMBER_LINE : BOOKS_MEMBER_CASH, item->item);
     if (!rules_find(&inputs, item)) {
         match_model_put("  -> no suggestion\n");
-        return;
     }
     for (uint32_t place = 0; place < item->count && place < RULES_CANDIDATES_MAX; place++) {
         candidate_line(state, item, &item->candidates[place]);
     }
+    if (item->more != 0u) {
+        match_model_put("  -> ");
+        match_model_count(item->more, "more suggestion not shown.\n", "more suggestions not shown.\n");
+    }
+    if (item->unsearched == 0u) return;
+    match_model_put("  -> ");
+    match_model_count(item->unsearched, "more open invoice", "more open invoices");
+    match_model_put(" of this IBAN not searched for a sum; only the 16 oldest are.\n");
 }
 
 static rules_item shared_item;
