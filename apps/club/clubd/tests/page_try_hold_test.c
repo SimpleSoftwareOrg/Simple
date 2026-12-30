@@ -123,9 +123,14 @@ static void t_who_made_a_try_and_is_no_owner_learns_nothing_of_it(ctest_t *test)
     CHECK_EQ_STR(test, page_kit_reply, "{\"outcome\":\"not_done\",\"words\":\"Refused: only an owner can do this. Nothing changed.\"}");
 }
 
+static bool hold_both_buttons(const char *token) {
+    return page_screens_shows("/shifts?try=1", token, "\"screens.drop\"") && page_kit_says("\"screens.keep\"");
+}
+
 static void t_the_strip_goes_with_the_owners(ctest_t *test) {
-    CHECK(test, page_screens_start() && page_screens_try("page", "shifts", hold_times));
-    CHECK(test, page_screens_shows("/shifts?try=1", "page01", "\"screens.drop\"") && page_kit_says("\"screens.keep\""));
+    CHECK(test, page_screens_start());
+    CHECK(test, page_screens_try("page", "shifts", hold_times));
+    CHECK(test, hold_both_buttons("page01"));
     CHECK(test, hold_asked(HOLD_PRESS("screens.drop", "1"), "page01"));
     people_owners *owners = hold_owners();
     CHECK(test, owners != NULL);
@@ -134,8 +139,9 @@ static void t_the_strip_goes_with_the_owners(ctest_t *test) {
     page_ask_pass(PAGE_ASK_WAIT_MS);
     CHECK_EQ_U64(test, page_ask_yes(page_ask_number, "page01"), 200);
     CHECK(test, page_kit_says("only an owner can do this"));
-    CHECK(test, page_screens_shows("/shifts?try=1", "page02", "\"screens.drop\"") && page_kit_says("\"screens.keep\""));
-    CHECK(test, page_screens_shows("/shifts?try=1", "page01", "\"ended\"") && !page_kit_says("\"_try"));
+    CHECK(test, hold_both_buttons("page02"));
+    CHECK(test, page_screens_shows("/shifts?try=1", "page01", "\"ended\""));
+    CHECK(test, !page_kit_says("\"_try"));
 }
 
 static void t_the_second_owner_is_an_owner_too(ctest_t *test) {
@@ -149,7 +155,7 @@ static void t_the_second_owner_is_an_owner_too(ctest_t *test) {
     owners->count = 2;
     for (uint32_t place = 0; place < 2; place++) {
         const char *token = place == 0 ? "page01" : "page02";
-        CHECK(test, page_screens_shows("/shifts?try=1", token, "\"screens.drop\"") && page_kit_says("\"screens.keep\""));
+        CHECK(test, hold_both_buttons(token));
         CHECK(test, hold_asked(HOLD_PRESS("screens.keep", "1"), token));
     }
 }
@@ -197,20 +203,25 @@ static void t_a_question_never_reaches_what_was_kept(ctest_t *test) {
     CHECK(test, book != NULL && screenbook_a_version(book, 1, &found));
 }
 
-static void t_a_question_about_an_older_try_keeps_nothing(ctest_t *test) {
+static uint32_t hold_stands(void) {
     const screenbook_name name = {.kind = SCREENBOOK_PAGE, .name = core_str_from_cstr("shifts"), .whose = SCREENBOOK_THE_CLUB};
-    const screenbook_book *book;
+    const screenbook_book *book = hold_state(CLUB_SCREENS, screenbook_state_name);
     screenbook_found stands = {0};
-    CHECK(test, page_screens_start() && page_screens_try("page", "shifts", hold_times) && page_screens_try("page", "shifts", hold_later));
+    return book != NULL && screenbook_now(book, &name, &stands) ? stands.number : 0;
+}
+
+static void t_a_question_about_an_older_try_keeps_nothing(ctest_t *test) {
+    CHECK(test, page_screens_start());
+    CHECK(test, page_screens_try("page", "shifts", hold_times));
+    CHECK(test, page_screens_try("page", "shifts", hold_later));
     CHECK(test, hold_asked(HOLD_PRESS("screens.keep", "1"), "page01"));
     CHECK(test, page_screens_keep(2));
     page_ask_pass(PAGE_ASK_WAIT_MS);
     CHECK_EQ_U64(test, page_ask_yes(page_ask_number, "page01"), 200);
     CHECK(test, page_kit_says("Something newer stands meanwhile"));
-    book = hold_state(CLUB_SCREENS, screenbook_state_name);
-    CHECK(test, book != NULL && screenbook_now(book, &name, &stands));
-    CHECK_EQ_U64(test, stands.number, 2);
-    CHECK(test, !hold_asked(HOLD_PRESS("screens.keep", "1"), "page01") && page_kit_says("Something newer stands meanwhile"));
+    CHECK_EQ_U64(test, hold_stands(), 2);
+    CHECK(test, !hold_asked(HOLD_PRESS("screens.keep", "1"), "page01"));
+    CHECK(test, page_kit_says("Something newer stands meanwhile"));
 }
 
 static void t_no_document_places_the_strip(ctest_t *test) {
