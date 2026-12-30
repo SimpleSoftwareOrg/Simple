@@ -7,6 +7,7 @@
 #include <unistd.h>
 
 #include "apps/demo/file/demo_a_so_bytes.h"
+#include "apps/demo/file/demo_b_so_bytes.h"
 #include "apps/demo/file/demo_more_so_bytes.h"
 #include "apps/demo/host/tests/life.h"
 #include "apps/demo/host/tests/order_kit.h"
@@ -67,14 +68,17 @@ static bool client_ends(void) {
     return waitpid(client, NULL, 0) == client;
 }
 
-static bool lay_the_first(void) {
+static bool lay_two(order_kit_file two) {
     order_kit_file one = {.bytes = demo_a_so_bytes, .size = demo_a_so_bytes_len, .number = 1};
-    order_kit_file two = {.bytes = demo_more_so_bytes, .size = demo_more_so_bytes_len, .number = 2};
     void *shared = mmap(NULL, sizeof *seen, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
     if (shared == MAP_FAILED || !order_kit_give(one) || !life_start() || !life_serves()) return false;
     seen = shared;
     if (!life_ask(life_hello, &answer) || life_stop() != 0) return false;
     return life_save() && order_kit_give(two);
+}
+
+static bool lay_one_with_a_system_more(void) {
+    return lay_two((order_kit_file){.bytes = demo_more_so_bytes, .size = demo_more_so_bytes_len, .number = 2});
 }
 
 static bool is_wrong(const char *what, uint32_t which) {
@@ -134,7 +138,7 @@ static const char *killed_at(steps_order order, steps_seen *steps) {
 static void check_share(ctest_t *test, uint32_t share) {
     steps_seen steps = {.killed = true};
     uint32_t point = share + 1u;
-    CHECK(test, lay_the_first());
+    CHECK(test, lay_one_with_a_system_more());
     while (steps.killed && point < POINTS_MOST) {
         char told[SHOWN * 2];
         char wanted[SHOWN];
@@ -152,7 +156,7 @@ static uint32_t drawn(uint32_t seed, uint32_t most) {
 }
 
 static void t_a_kill_at_a_random_call(ctest_t *test) {
-    CHECK(test, lay_the_first());
+    CHECK(test, lay_one_with_a_system_more());
     for (uint32_t seed = 1; seed <= RANDOM_KILLS; seed++) {
         steps_seen steps = {.calls = 0};
         steps_order order = {.kill_at = drawn(seed, RANDOM_CALLS), .after_exchange = AFTER_EXCHANGE, .every_call = true};
@@ -161,7 +165,7 @@ static void t_a_kill_at_a_random_call(ctest_t *test) {
 }
 
 static void t_a_kill_at_a_random_moment(ctest_t *test) {
-    CHECK(test, lay_the_first());
+    CHECK(test, lay_one_with_a_system_more());
     for (uint32_t seed = 1; seed <= RANDOM_KILLS; seed++) {
         (void)snprintf(problem, sizeof problem, "right");
         CHECK(test, life_restore() && life_start() && client_begins());
@@ -174,7 +178,7 @@ static void t_a_kill_at_a_random_moment(ctest_t *test) {
 }
 
 static void t_two_kills_and_the_first_one_stays(ctest_t *test) {
-    CHECK(test, lay_the_first());
+    CHECK(test, lay_two((order_kit_file){.bytes = demo_b_so_bytes, .size = demo_b_so_bytes_len, .number = 2}));
     CHECK(test, life_start() && life_said("exchanged; requests waited"));
     life_kill();
     CHECK(test, life_start() && life_said("exchanged; requests waited"));
