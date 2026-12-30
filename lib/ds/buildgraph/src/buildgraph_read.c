@@ -5,8 +5,10 @@
 
 #include "lib/ds/buildgraph/src/buildgraph_internal.h"
 
+enum { ENDING = sizeof ".c" - 1 };
+
 static bool is_source_file(core_str_t path) {
-    if (path.len < 2u || path.ptr[path.len - 2u] != '.') return false;
+    if (path.len < ENDING || path.ptr[path.len - ENDING] != '.') return false;
     return path.ptr[path.len - 1u] == 'c' || path.ptr[path.len - 1u] == 'h';
 }
 
