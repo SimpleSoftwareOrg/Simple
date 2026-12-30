@@ -74,8 +74,8 @@ static void t_the_program_goes_on_and_a_new_starter_finds_it(ctest_t *test) {
 }
 
 static bool pipe_put_aside(bool aside) {
-    char pipe_path[STARTER_PATH];
-    char kept[STARTER_PATH];
+    static char pipe_path[STARTER_PATH];
+    static char kept[STARTER_PATH];
     (void)snprintf(pipe_path, sizeof pipe_path, "%s/pipe", kit->folder);
     (void)snprintf(kept, sizeof kept, "%s/pipe.kept", kit->folder);
     if (aside) return rename(pipe_path, kept) == 0 && mkdir(pipe_path, 0700) == 0;

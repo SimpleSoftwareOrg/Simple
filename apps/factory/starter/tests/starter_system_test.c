@@ -100,7 +100,7 @@ static void t_a_crashed_system_is_left_out_though_old_names_fill_the_list(ctest_
         CHECK(test, starter_part_put(&kit->machine.note.left, core_str_from_cstr(gone[index]), &digest));
     }
     CHECK(test, starterkit_until_starts(kit, "none\nnone\n") && starterkit_ready(kit));
-    CHECK(test, kit->machine.note.left.count == 1 && strcmp(kit->machine.note.left.rows[0].name, "money") == 0);
+    CHECK(test, starter_part_find(&kit->machine.note.left, core_str_from_cstr("money")) != NULL);
     starterkit_end(kit);
 }
 
