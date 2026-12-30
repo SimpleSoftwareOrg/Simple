@@ -164,7 +164,7 @@ static bool chart_stands(const char *lines) {
 
 static void t_a_block_with_many_rows_becomes_shorter(ctest_t *test) {
     static const char point[] = "{\"day\":\"2026-12-24\",\"asked_count\":123456}";
-    static const char money[] = "{\"day\":\"2025-12-24\",\"taken_cents\":-1000000000000000}";
+    static const char money[] = "{\"day\":\"2025-12-24\",\"taken_cents\":-1073741823}";
     const char *parts = chart_edited(1, "asked_count", "taken_cents");
     CHECK(test, chart_stands(chart_page_with(screendoc_chart_kit_listed(parts), chart_many_rows(3, money), false)));
     CHECK(test, chart_stands(chart_page_with(screendoc_chart_kit_listed(parts), chart_many_rows(7, money), false)));
