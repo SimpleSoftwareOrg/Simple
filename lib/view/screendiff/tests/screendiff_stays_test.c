@@ -1,12 +1,13 @@
 #include "ctest/ctest.h"
 #include "lib/view/screendiff/tests/screendiff_kit.h"
 
-enum { STAYS_TEXT_BYTES = 1024 };
+enum { STAYS_TEXT_BYTES = 1024, STAYS_BUTTONS = 24 };
 
 typedef struct stays_case {
     const char *before;
     const char *after;
     const char *form;
+    const char *form_after;
 } stays_case;
 
 static const char stays_go[] = "{'id':'root','children':['box','other']},{'id':'box','juiShown':{'@path':'waits'},'children':['go']},"
@@ -29,7 +30,7 @@ static const char *stays_text(char *room, const char *document, const char *form
 static const char *stays_told(const stays_case *one, const char *form) {
     static char rooms[2][STAYS_TEXT_BYTES];
     const char *before = stays_text(rooms[0], one->before, form, one->form);
-    return screendiff_kit_told(false, before, stays_text(rooms[1], one->after, form, one->form));
+    return screendiff_kit_told(false, before, stays_text(rooms[1], one->after, form, one->form_after == NULL ? one->form : one->form_after));
 }
 
 static void t_a_button_that_goes_stays_on_a_phone(ctest_t *test) {
@@ -132,9 +133,75 @@ static void t_what_stands_under_a_condition_stays_or_is_told_once(ctest_t *test)
                  "\n- The way it is drawn changed: 2 parts are changed.");
 }
 
+#define STAYS_PLAIN(id, child) "{'id':'" id "','component':'Button','child':'" child "','action':{'event':{'name':'post.stop'}}}"
+#define STAYS_TWO(child) \
+    "{'id':'root','children':['one','two']}," STAYS_PLAIN("one", child) "," STAYS_PLAIN("two", "a") \
+    ",{'id':'a','text':{'@path':'a'}},{'id':'b','text':{'@path':'b'}}"
+
+static void t_what_changes_on_a_phone_too_does_not_stay(ctest_t *test) {
+    static const char keys[] = STAYS_ROOT STAYS_BUTTON("t", "keys") "," STAYS_WORDS("t", "Open");
+    static const char staff[] = STAYS_ROOT STAYS_BUTTON("t", "staff") "," STAYS_WORDS("t", "Open");
+    static const char due[] = STAYS_CHECKED(",'@checks':[{'condition':{'@path':'due'}}]");
+    static const char open[] = STAYS_CHECKED(",'@checks':[{'condition':{'@path':'open'}}]");
+    static const char back[] = STAYS_ROOT STAYS_BUTTON("t", "keys");
+    static const char away[] = "{'id':'root','children':['t']}";
+    CHECK_EQ_STR(test, stays_told(&(stays_case){.before = keys, .after = staff, .form = away, .form_after = back}, "narrow"),
+                 "\n- The button \"Open\" leads to the page \"staff\" outside now, before: leads to the page \"keys\" outside."
+                 "\n- On a phone: The button \"Open\" stands there now: it leads to the page \"keys\" outside."
+                 "\n- On a phone: The way it is drawn changed: 1 part is changed.");
+    CHECK_EQ_STR(test, stays_told(&(stays_case){.before = due, .after = STAYS_CHECKED(""), .form = due, .form_after = open}, "narrow"),
+                 "\n- The condition of the button \"Stop\" is gone: it could be pressed only when \"due\" is yes."
+                 "\n- On a phone: The button \"Stop\" can be pressed only when \"open\" is yes now, before only when \"due\" is yes.");
+}
+
+static void t_two_buttons_without_words_are_told_apart(ctest_t *test) {
+    static const char before[] = STAYS_TWO("a");
+    static const char after[] = STAYS_TWO("b");
+    static const char form[] = STAYS_PLAIN("two", "a");
+    static const char form_after[] = STAYS_PLAIN("two", "b");
+    CHECK_EQ_STR(test, stays_told(&(stays_case){.before = before, .after = after, .form = form, .form_after = form_after}, "narrow"),
+                 "\n- A button in \"Links\" carries other words now. It still does \"Stop\". (one)"
+                 "\n- On a phone: A button in \"Links\" carries other words now. It still does \"Stop\". (two)"
+                 "\n- The way it is drawn changed: 1 part is changed."
+                 "\n- On a phone: The way it is drawn changed: 1 part is changed.");
+}
+
+static void stays_name(core_buf_t *out, const char *begin, uint32_t index) {
+    core_buf_put_str(out, core_str_from_cstr(begin));
+    core_buf_put_str(out, core_str_from_cstr("'go"));
+    core_buf_put_char(out, (char)('a' + index));
+    core_buf_put_char(out, '\'');
+}
+
+static const char *stays_many(char *room, const char *child) {
+    core_buf_t out;
+    if (!core_buf_init(&out, room, STAYS_TEXT_BYTES * STAYS_BUTTONS)) return "";
+    core_buf_put_str(&out, core_str_from_cstr("{'title':'Links','narrow':[{'id':'z','text':'Z'}],'document':[{'id':'root','children':['z'"));
+    for (uint32_t index = 0; index < STAYS_BUTTONS; index++) stays_name(&out, ",", index);
+    core_buf_put_str(&out, core_str_from_cstr("]},{'id':'z','text':'Y'},{'id':'a','text':{'@path':'a'}},{'id':'b','text':{'@path':'b'}}"));
+    for (uint32_t index = 0; index < STAYS_BUTTONS; index++) {
+        stays_name(&out, ",{'id':", index);
+        core_buf_put_str(&out, core_str_from_cstr(",'component':'Button','action':{'event':{'name':'post.stop'}},'child':'"));
+        core_buf_put_str(&out, core_str_from_cstr(child));
+        core_buf_put_str(&out, core_str_from_cstr("'}"));
+    }
+    core_buf_put_str(&out, core_str_from_cstr("]}"));
+    return core_buf_cstr(&out);
+}
+
+static void t_what_does_not_fit_is_counted_once(ctest_t *test) {
+    static char rooms[2][STAYS_TEXT_BYTES * STAYS_BUTTONS];
+    (void)screendiff_kit_told(false, stays_many(rooms[0], "a"), stays_many(rooms[1], "b"));
+    CHECK_EQ_U64(test, screendiff_kit_found.count, STAYS_BUTTONS + 1);
+    CHECK_EQ_U64(test, screendiff_kit_found.weighty, STAYS_BUTTONS);
+}
+
 CTEST_SUITE("screendiff_stays", {"a_button_that_goes_stays_on_a_phone", t_a_button_that_goes_stays_on_a_phone},
             {"a_condition_stays_on_a_phone", t_a_condition_stays_on_a_phone},
             {"what_a_button_does_stays_on_a_phone", t_what_a_button_does_stays_on_a_phone},
             {"the_words_inside_a_button_stay_on_a_phone", t_the_words_inside_a_button_stay_on_a_phone},
             {"when_a_button_can_be_pressed_stays_on_a_phone", t_when_a_button_can_be_pressed_stays_on_a_phone},
-            {"what_stands_under_a_condition_stays_or_is_told_once", t_what_stands_under_a_condition_stays_or_is_told_once})
+            {"what_stands_under_a_condition_stays_or_is_told_once", t_what_stands_under_a_condition_stays_or_is_told_once},
+            {"what_changes_on_a_phone_too_does_not_stay", t_what_changes_on_a_phone_too_does_not_stay},
+            {"two_buttons_without_words_are_told_apart", t_two_buttons_without_words_are_told_apart},
+            {"what_does_not_fit_is_counted_once", t_what_does_not_fit_is_counted_once})

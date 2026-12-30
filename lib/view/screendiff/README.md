@@ -59,7 +59,7 @@ and from the deeds of the program.
   document is told, but not that a phone form leaves it out.
 - When a form writes a button or a condition itself, and it goes, comes or changes there and in the document alike, that is told for both.
 - Of the changes in one document or page the first 20 are told and the rest is counted, with the number of those that weigh. A line that says
-  what a phone keeps can be among those that are only counted.
+  what a phone keeps can be among those that are only counted. A line that the document and a form have alike is counted for both there.
 - A block that stands twice on a page is compared in the order in which it stands.
 - Of a chart the title, the values, the names of the points, the unit and the words for a number that is not known are only counted as
   a changed part. A `Series` that is new or gone is counted too; its label is told as words. A chart has no
