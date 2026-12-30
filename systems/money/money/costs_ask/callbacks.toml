@@ -1,0 +1,4 @@
+[module."//systems/money/money/costs_ask:costs_ask"]
+callbacks = [
+    "series_fits:fits",
+]

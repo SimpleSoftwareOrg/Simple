@@ -1,0 +1,4 @@
+[module."//systems/money/pos/view_products:view_products"]
+callbacks = [
+    "view_products_run.put",
+]

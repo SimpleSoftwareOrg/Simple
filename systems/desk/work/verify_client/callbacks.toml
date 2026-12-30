@@ -1,0 +1,5 @@
+[module."//systems/desk/work/verify_client:verify_client"]
+callbacks = [
+    "verify_client_codec.build_request",
+    "verify_client_codec.parse_answer",
+]

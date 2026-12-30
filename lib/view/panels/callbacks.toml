@@ -1,0 +1,6 @@
+[module."//lib/view/panels:panels"]
+callbacks = [
+    "panels_frame.draw",
+    "panels_row.draw",
+    "written:write",
+]

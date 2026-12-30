@@ -1,0 +1,5 @@
+[module."//systems/money/books/fiscal:bench"]
+callbacks = [
+    "ev_fold.fold",
+    "ev_handler.handle",
+]

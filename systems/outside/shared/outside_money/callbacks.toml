@@ -1,0 +1,4 @@
+[module."//systems/outside/shared/outside_money:bench"]
+callbacks = [
+    "ev_fold.fold",
+]
