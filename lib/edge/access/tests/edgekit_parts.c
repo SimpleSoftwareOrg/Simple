@@ -14,9 +14,11 @@ static const uint8_t header_bits[3] = {HTTP_HEADER_VERSION, HTTP_HEADER_METHOD, 
 
 static core_str_t claim_of(core_str_t token, claims_segment_t segment, const char *name) {
     size_t len = 0;
+    claims_query_t query = {token, segment, core_str_from_cstr(name)};
+    claims_scratch_t scratch = {g_scratch, sizeof g_scratch};
+    claims_buf_t out = {g_claim, sizeof g_claim, &len};
     memset(g_claim, 0, sizeof g_claim);
-    if (claims_string(token, segment, core_str_from_cstr(name), g_scratch, sizeof g_scratch, g_claim, sizeof g_claim,
-                      &len) != CLAIMS_OK) {
+    if (claims_string(query, scratch, out) != CLAIMS_OK) {
         return (core_str_t){NULL, 0};
     }
     return (core_str_t){g_claim, len};

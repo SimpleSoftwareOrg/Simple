@@ -23,7 +23,6 @@
 1	0	discarded-result	//lib/drv/verstore:verstore	lib/drv/verstore/src/verstore.c	verstore_settle	{}
 1	0	discarded-result	//lib/fmt/cred:cred	lib/fmt/cred/src/cred_index.c	cred_index_order	{}
 1	0	discarded-result	//lib/fmt/cred:cred	lib/fmt/cred/src/cred_index.c	cred_index_search	{}
-1	0	discarded-result	//lib/fmt/testrows:testrows	lib/fmt/testrows/src/testrows_report.c	testrows_keep	{}
 1	0	discarded-result	//lib/io/posix_twin:posix_twin	lib/io/posix_twin/src/twin.c	put_plain_memory	{}
 1	0	discarded-result	//lib/mod/explore/exploreplan:exploreplan	lib/mod/explore/exploreplan/src/exploreplan_fold.c	exploreplan_take_told	{}
 1	0	discarded-result	//lib/mod/notice/keep:keep	lib/mod/notice/keep/src/notice_keep_take.c	keep_entry	{}
@@ -142,7 +141,6 @@
 1	0	duplicate-definition			kit_next	{"locations":["lib/sim/landsim/tests/landsim_kit.c","lib/view/words/tests/kit.c"]}
 1	0	duplicate-definition			kit_open	{"locations":["lib/drv/nodekeep/tests/nodekeep_kit.c","lib/rt/evhost/tests/kit.c"]}
 1	0	duplicate-definition			kit_question	{"locations":["lib/ds/askbook/tests/askbook_kit.c","lib/ds/costbook/tests/costbook_kit.c"]}
-1	0	duplicate-definition			kit_repeat	{"locations":["lib/fmt/designform/tests/designform_kit.c","lib/view/args/tests/kit.c"]}
 1	0	duplicate-definition			kit_reset	{"locations":["lib/drv/nodelink/tests/kit_host.c","lib/rt/evhost/tests/kit.c","lib/view/served/tests/kit.c","systems/money/money/costs_night/tests/costs_night_kit.c","systems/trade/mix/mix_sales/tests/mix_sales_kit.c","systems/trade/supply/supply_keep/tests/supply_keep_kit.c"]}
 1	0	duplicate-definition			kit_restart	{"locations":["lib/drv/nodekeep/tests/nodekeep_kit.c","lib/drv/socket/tests/fixture_host.c"]}
 1	0	duplicate-definition			kit_row	{"locations":["lib/ds/treerows/tests/treerows_kit.c","lib/view/panels/tests/panels_kit.c","systems/money/money/costs_night/tests/costs_night_kit.c"]}
@@ -717,15 +715,6 @@
 1	2	magic-literal	//lib/drv/personkeys:personkeys	lib/drv/personkeys/src/personkeys_rows.c		{}
 1	2	magic-literal	//lib/drv/rootserve:rootserve	lib/drv/rootserve/src/rootserve_places.c		{}
 1	2	magic-literal	//lib/drv/usekey:usekey	lib/drv/usekey/src/usekey_line.c		{}
-1	2	magic-literal	//lib/fmt/buildask:buildask	lib/fmt/buildask/src/buildask_judge.c		{}
-1	2	magic-literal	//lib/fmt/buildask:buildask	lib/fmt/buildask/src/buildask_question.c		{}
-38	7	magic-literal	//lib/fmt/jpegwrite:jpegwrite	lib/fmt/jpegwrite/src/jpegwrite_dct.c		{}
-1	2	magic-literal	//lib/fmt/pagetree:pagetree	lib/fmt/pagetree/src/pagetree_cover.c		{}
-2	2	magic-literal	//lib/fmt/pngrows:pngrows	lib/fmt/pngrows/src/pngrows_decode.c		{}
-1	2	magic-literal	//lib/fmt/textdiff:textdiff	lib/fmt/textdiff/src/textdiff_hunk.c		{}
-3	2	magic-literal	//lib/fmt/textdiff:textdiff	lib/fmt/textdiff/src/textdiff_kinds.c		{}
-3	2	magic-literal	//lib/fmt/textdiff:textdiff	lib/fmt/textdiff/src/textdiff_walk.c		{}
-4	2	magic-literal	//lib/fmt/treepack:treepack	lib/fmt/treepack/src/treepack_missing.c		{}
 3	4	magic-literal	//lib/mod/acts:acts	lib/mod/acts/src/acts_glue.c		{}
 1	2	magic-literal	//lib/mod/buildwork/catalog:read	lib/mod/buildwork/catalog/src/buildwork_rules.c		{}
 1	2	magic-literal	//lib/mod/landing/catalog:checks	lib/mod/landing/catalog/src/landing_line_pairs.c		{}
@@ -873,9 +862,6 @@
 1	2	magic-literal	//systems/venue/staff/view_shifts:view_shifts	systems/venue/staff/view_shifts/src/view_shifts_glue.c		{}
 1	2	magic-literal	//systems/venue/staff/worktime:worktime	systems/venue/staff/worktime/src/worktime_minutes.c		{}
 1	0	missing-warn-unused-result	//lib/drv/agebox:agebox	gate/third_party/mbedtls/gate_mbedtls_config.h	mbedtls_gate_time_unset	{}
-1	21	statement-count	//lib/fmt/a2uiwire:a2uiwire	lib/fmt/a2uiwire/src/a2uiwire_out.c	emit_scalar_token	{"limit":20}
-1	53	statement-count	//lib/fmt/jw:writer_test	lib/fmt/jw/tests/writer_test.c	play	{"limit":30}
-1	22	statement-count	//lib/fmt/talkform:talkform	lib/fmt/talkform/src/talkform_write.c	put_value	{"limit":20}
 1	28	statement-count	//lib/mod/signin/fetch:bench	lib/mod/signin/fetch/tests/signin_fetch_bench.c	note_one	{"limit":20}
 1	25	statement-count	//systems/money/bank/payreq:model	systems/money/bank/payreq/tests/payreq_fuzz_world.c	payreq_fuzz_place	{"limit":20}
 1	26	statement-count	//systems/money/books/fiscal:model	systems/money/books/fiscal/tests/fiscal_fuzz_records.c	spoil_device	{"limit":20}

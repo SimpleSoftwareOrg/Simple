@@ -94,15 +94,22 @@ static bool open_envelope(core_buf_t *out, json_writer_t *writer, const env_spec
     return true;
 }
 
+static void emit_fixed_token(json_writer_t *writer, jpull_kind_t kind) {
+    if (kind == JP_TRUE) {
+        json_w_bool(writer, true);
+    } else if (kind == JP_FALSE) {
+        json_w_bool(writer, false);
+    } else if (kind == JP_NULL) {
+        json_w_null(writer);
+    }
+}
+
 static void emit_scalar_token(json_writer_t *writer, const jpull_tok_t *tok) {
     switch (tok->kind) {
     case JP_KEY: json_w_key(writer, tok->text); break;
     case JP_STRING: json_w_string(writer, tok->text); break;
     case JP_NUMBER: json_w_number_text(writer, tok->text); break;
-    case JP_TRUE: json_w_bool(writer, true); break;
-    case JP_FALSE: json_w_bool(writer, false); break;
-    case JP_NULL: json_w_null(writer); break;
-    default: break;
+    default: emit_fixed_token(writer, tok->kind); break;
     }
 }
 

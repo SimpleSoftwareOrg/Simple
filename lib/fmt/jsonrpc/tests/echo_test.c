@@ -49,7 +49,7 @@ static void check_same_id(ctest_t *t, const json_value_t *v, const jsonrpc_id_t 
 
 static void echo_both_and_compare(ctest_t *t, const jsonrpc_id_t *id) {
     CHECK(t, fresh_writer(sizeof g_out));
-    jsonrpc_error(&g_w, id, JSONRPC_INVALID_REQUEST, str("Invalid Request"), NULL, 0);
+    jsonrpc_error(&g_w, id, (jsonrpc_err_t){JSONRPC_INVALID_REQUEST, str("Invalid Request"), NULL, 0});
     check_same_id(t, json_obj_get(parse_back(t), str("id")), id);
     CHECK(t, fresh_writer(sizeof g_out));
     jsonrpc_result_begin(&g_w, id);
@@ -96,7 +96,7 @@ static size_t write_full_error(const jsonrpc_id_t *id, const core_str_t *sup, si
     if (!fresh_writer(sizeof g_out)) {
         return 0;
     }
-    jsonrpc_error(&g_w, id, -32022, str("Unsupported \"version\""), sup, n);
+    jsonrpc_error(&g_w, id, (jsonrpc_err_t){-32022, str("Unsupported \"version\""), sup, n});
     s = core_buf_str(&g_buf);
     memcpy(g_full, s.ptr, s.len);
     return json_w_done(&g_w) ? s.len : 0;
@@ -120,11 +120,11 @@ static void t_overflow_leaves_an_invalid_prefix_and_a_failed_writer(ctest_t *t) 
     CHECK(t, full > 0);
     for (size_t cap = 0; cap <= full; cap++) {
         CHECK(t, fresh_writer(cap));
-        jsonrpc_error(&g_w, &id, -32022, str("Unsupported \"version\""), sup, 2);
+        jsonrpc_error(&g_w, &id, (jsonrpc_err_t){-32022, str("Unsupported \"version\""), sup, 2});
         check_overflowed_prefix(t, full);
     }
     CHECK(t, fresh_writer(full + 1u));
-    jsonrpc_error(&g_w, &id, -32022, str("Unsupported \"version\""), sup, 2);
+    jsonrpc_error(&g_w, &id, (jsonrpc_err_t){-32022, str("Unsupported \"version\""), sup, 2});
     CHECK(t, json_w_done(&g_w));
     CHECK_EQ_U64(t, core_buf_len(&g_buf), full);
 }
@@ -139,7 +139,7 @@ static void t_after_overflow_a_reinitialised_buffer_takes_a_short_error(ctest_t 
     jsonrpc_result_end(&g_w);
     CHECK(t, !json_w_ok(&g_w));
     CHECK(t, fresh_writer(sizeof g_out));
-    jsonrpc_error(&g_w, &id, -32603, str("Internal error"), NULL, 0);
+    jsonrpc_error(&g_w, &id, (jsonrpc_err_t){-32603, str("Internal error"), NULL, 0});
     root = parse_back(t);
     CHECK(t, json_get_i64(json_obj_get(json_obj_get(root, str("error")), str("code")), &code));
     CHECK_EQ_I64(t, code, -32603);

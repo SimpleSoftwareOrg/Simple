@@ -86,7 +86,7 @@ static json_err_t read_str(json_parser_t *p, core_str_t *out) {
 static json_err_t literal(json_parser_t *p, const char *rest, size_t len) {
     jtok_rest_t r = {rest, len};
     jtok_lit_result_t res = {p->i, p->err};
-    bool ok = jtok_literal(p->s, p->n, p->i + 1, r, &res);
+    bool ok = jtok_literal((jtok_span_t){p->s, p->n}, p->i + 1, r, &res);
     p->i = res.end;
     p->err = res.err;
     return ok ? JSON_OK : JSON_E_SYNTAX;
@@ -94,10 +94,13 @@ static json_err_t literal(json_parser_t *p, const char *rest, size_t len) {
 
 static json_err_t read_number(json_parser_t *p, core_str_t *out) {
     size_t start = p->i;
+    jnum_out_t res = {p->i, p->err};
     char *buf;
-    if (!jnum_scan(p->s, p->n, start, &p->i, &p->err)) {
+    if (!jnum_scan((jnum_span_t){p->s, p->n}, start, &res)) {
+        p->err = res.err;
         return JSON_E_NUMBER;
     }
+    p->i = res.end;
     buf = core_arena_alloc(p->a, p->i - start, 1);
     if (buf == NULL) {
         return nomem(p);

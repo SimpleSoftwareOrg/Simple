@@ -16,13 +16,16 @@ static edgetoken_verdict_t issuer_verdict(const edgetoken_job_t *job) {
 
 static edgetoken_verdict_t audience_verdict(const edgetoken_job_t *job) {
     bool found = false;
-    claims_rc_t outcome = claims_has_string(job->token, CLAIMS_PAYLOAD, core_str_from_cstr("aud"),
-                                            job->config->audience, job->scratch, CLAIMS_SCRATCH_BYTES, &found);
+    claims_query_t query = {job->token, CLAIMS_PAYLOAD, core_str_from_cstr("aud")};
+    claims_scratch_t scratch = {job->scratch, CLAIMS_SCRATCH_BYTES};
+    claims_rc_t outcome = claims_has_string(query, job->config->audience, scratch, &found);
     return outcome == CLAIMS_OK && found ? EDGETOKEN_OK : EDGETOKEN_E_AUDIENCE;
 }
 
 static claims_rc_t read_time(const edgetoken_job_t *job, const char *name, int64_t *value) {
-    return claims_i64(job->token, CLAIMS_PAYLOAD, core_str_from_cstr(name), job->scratch, CLAIMS_SCRATCH_BYTES, value);
+    claims_query_t query = {job->token, CLAIMS_PAYLOAD, core_str_from_cstr(name)};
+    claims_scratch_t scratch = {job->scratch, CLAIMS_SCRATCH_BYTES};
+    return claims_i64(query, scratch, value);
 }
 
 static bool before_allowance(int64_t now_utc, int64_t nbf_utc) {

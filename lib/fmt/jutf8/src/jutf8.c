@@ -18,7 +18,18 @@ enum {
 
 static bool cont(unsigned char c, unsigned char lo, unsigned char hi) { return c >= lo && c <= hi; }
 
-/* Required length and the allowed range of the second byte for lead byte c; len 0 when c cannot lead. */
+static size_t lead_three(unsigned char c, unsigned char *lo, unsigned char *hi) {
+    *lo = (c == UTF8_THREE_BYTE_LEAD) ? NOT_OVERLONG_THREE_BYTE_SECOND_FIRST : UTF8_CONTINUATION;
+    *hi = (c == UTF8_SURROGATE_LEAD) ? NOT_SURROGATE_SECOND_LAST : UTF8_CONTINUATION_LAST;
+    return UTF8_BMP_MAX_LENGTH;
+}
+
+static size_t lead_four(unsigned char c, unsigned char *lo, unsigned char *hi) {
+    *lo = (c == UTF8_FOUR_BYTE_LEAD) ? NOT_OVERLONG_FOUR_BYTE_SECOND_FIRST : UTF8_CONTINUATION;
+    *hi = (c == UTF8_FOUR_BYTE_LEAD_LAST) ? UNICODE_MAX_SECOND_LAST : UTF8_CONTINUATION_LAST;
+    return UTF8_MAX_LENGTH;
+}
+
 static size_t lead_info(unsigned char c, unsigned char *lo, unsigned char *hi) {
     *lo = UTF8_CONTINUATION;
     *hi = UTF8_CONTINUATION_LAST;
@@ -29,14 +40,10 @@ static size_t lead_info(unsigned char c, unsigned char *lo, unsigned char *hi) {
         return UTF8_MULTIBYTE_MIN_LENGTH;
     }
     if (c >= UTF8_THREE_BYTE_LEAD && c <= UTF8_THREE_BYTE_LEAD_LAST) {
-        *lo = (c == UTF8_THREE_BYTE_LEAD) ? NOT_OVERLONG_THREE_BYTE_SECOND_FIRST : UTF8_CONTINUATION;
-        *hi = (c == UTF8_SURROGATE_LEAD) ? NOT_SURROGATE_SECOND_LAST : UTF8_CONTINUATION_LAST;
-        return UTF8_BMP_MAX_LENGTH;
+        return lead_three(c, lo, hi);
     }
     if (c >= UTF8_FOUR_BYTE_LEAD && c <= UTF8_FOUR_BYTE_LEAD_LAST) {
-        *lo = (c == UTF8_FOUR_BYTE_LEAD) ? NOT_OVERLONG_FOUR_BYTE_SECOND_FIRST : UTF8_CONTINUATION;
-        *hi = (c == UTF8_FOUR_BYTE_LEAD_LAST) ? UNICODE_MAX_SECOND_LAST : UTF8_CONTINUATION_LAST;
-        return UTF8_MAX_LENGTH;
+        return lead_four(c, lo, hi);
     }
     return 0;
 }

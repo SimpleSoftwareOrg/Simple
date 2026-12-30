@@ -1,32 +1,6 @@
 1	13	cyclomatic-complexity	//lib/base/core:buf_test	lib/base/core/tests/buf_test.c	t_put_u64_capacity_boundaries	{"limit":10}
 1	14	cyclomatic-complexity	//lib/base/core:str_test	lib/base/core/tests/str_test.c	t_eq_unequal_cases	{"limit":10}
 1	12	cyclomatic-complexity	//lib/base/core:str_test	lib/base/core/tests/str_test.c	t_starts_with	{"limit":10}
-1	11	cyclomatic-complexity	//lib/fmt/eutime:eutime	lib/fmt/eutime/src/eutime.c	eutime_month_from_text	{"limit":10}
-1	15	cyclomatic-complexity	//lib/fmt/eutime:month_text_test	lib/fmt/eutime/tests/month_text_test.c	t_anything_but_exactly_yyyy_mm_is_rejected	{"limit":10}
-1	15	cyclomatic-complexity	//lib/fmt/eutime:text_test	lib/fmt/eutime/tests/text_test.c	t_anything_but_exactly_yyyy_mm_dd_is_rejected	{"limit":10}
-1	11	cyclomatic-complexity	//lib/fmt/eutime:text_test	lib/fmt/eutime/tests/text_test.c	t_impossible_dates_are_rejected	{"limit":10}
-1	15	cyclomatic-complexity	//lib/fmt/hmac:edge_test	lib/fmt/hmac/tests/edge_test.c	t_null_with_length_rejected_writes_nothing	{"limit":10}
-1	11	cyclomatic-complexity	//lib/fmt/hmac:pinned_test	lib/fmt/hmac/tests/pinned_test.c	t_hmac_sha256_verify_gives_the_pinned_answers_for_every_row	{"limit":10}
-1	18	cyclomatic-complexity	//lib/fmt/jkidx:jkidx_rot_test	lib/fmt/jkidx/tests/jkidx_rot_test.c	shape	{"limit":10}
-1	17	cyclomatic-complexity	//lib/fmt/jkidx:jkidx_test	lib/fmt/jkidx/tests/jkidx_test.c	check	{"limit":10}
-1	12	cyclomatic-complexity	//lib/fmt/jkidx:jkidx_test	lib/fmt/jkidx/tests/jkidx_test.c	t_first_insert_is_a_black_root	{"limit":10}
-1	11	cyclomatic-complexity	//lib/fmt/jkidx:jkidx_test	lib/fmt/jkidx/tests/jkidx_test.c	t_larger_trees	{"limit":10}
-1	11	cyclomatic-complexity	//lib/fmt/jkidx:jkidx_test	lib/fmt/jkidx/tests/jkidx_test.c	t_order_is_by_length_then_bytes	{"limit":10}
-1	15	cyclomatic-complexity	//lib/fmt/jnum:jnum	lib/fmt/jnum/src/jnum.c	jnum_scan	{"limit":10}
-1	25	cyclomatic-complexity	//lib/fmt/jpnum:jpnum_test	lib/fmt/jpnum/tests/jpnum_test.c	model	{"limit":10}
-1	12	cyclomatic-complexity	//lib/fmt/jutf8:jutf8	lib/fmt/jutf8/src/jutf8.c	lead_info	{"limit":10}
-1	12	cyclomatic-complexity	//lib/fmt/jutf8:jutf8_test	lib/fmt/jutf8/tests/jutf8_test.c	ref_len	{"limit":10}
-1	15	cyclomatic-complexity	//lib/fmt/jutf8:jutf8_test	lib/fmt/jutf8/tests/jutf8_test.c	t_continuation_positions	{"limit":10}
-1	11	cyclomatic-complexity	//lib/fmt/jutf8:jutf8_test	lib/fmt/jutf8/tests/jutf8_test.c	t_every_codepoint	{"limit":10}
-1	15	cyclomatic-complexity	//lib/fmt/jutf8:jutf8_test	lib/fmt/jutf8/tests/jutf8_test.c	t_sample_4	{"limit":10}
-1	18	cyclomatic-complexity	//lib/fmt/jw:writer_test	lib/fmt/jw/tests/writer_test.c	play	{"limit":10}
-1	13	cyclomatic-complexity	//lib/fmt/jw:writer_test	lib/fmt/jw/tests/writer_test.c	t_buffer_overflow_boundaries	{"limit":10}
-1	13	cyclomatic-complexity	//lib/fmt/jw:writer_test	lib/fmt/jw/tests/writer_test.c	t_number_text_root_and_what_follows	{"limit":10}
-1	12	cyclomatic-complexity	//lib/fmt/pct:url_pct_test	lib/fmt/pct/tests/url_pct_test.c	t_roundtrip_random_bytes	{"limit":10}
-1	37	cyclomatic-complexity	//lib/fmt/url:survivor_url_test	lib/fmt/url/tests/survivor_url_test.c	t_labels	{"limit":10}
-1	15	cyclomatic-complexity	//lib/fmt/url:url_base_test	lib/fmt/url/tests/url_base_test.c	t_validity_per_byte	{"limit":10}
-1	27	cyclomatic-complexity	//lib/fmt/url:url_test	lib/fmt/url/tests/url_test.c	t_host_dns	{"limit":10}
-1	32	cyclomatic-complexity	//lib/fmt/url:url_test	lib/fmt/url/tests/url_test.c	t_host_ipv4	{"limit":10}
 1	18	cyclomatic-complexity	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_mutex_cond_lifecycle	{"limit":10}
 1	11	cyclomatic-complexity	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_priority_asks_never_lower	{"limit":10}
 1	11	cyclomatic-complexity	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_thread_runs_fn_and_handle_rules	{"limit":10}
@@ -67,7 +41,6 @@
 1	26	cyclomatic-complexity	//lib/io/posix_net:real_test	lib/io/posix_net/tests/real_test.c	t_real_table_primitives	{"limit":10}
 1	12	cyclomatic-complexity	//lib/io/tls_stream:alert_test	lib/io/tls_stream/tests/kit_net.c	t_wait	{"limit":10}
 1	14	cyclomatic-complexity	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c	config_ok	{"limit":10}
-1	623	file-length	//lib/fmt/jw:writer_test	lib/fmt/jw/tests/writer_test.c		{"limit":500}
 1	1025	file-length	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c		{"limit":500}
 1	623	file-length	//lib/io/posix_clock:clock_test	lib/io/posix_clock/tests/clock_test.c		{"limit":500}
 1	25	function-length	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_rig.c	config_in	{"limit":20}
@@ -86,33 +59,7 @@
 1	27	function-length	//lib/drv/socket:socket_kit	lib/drv/socket/tests/fixture_host.c	host_config	{"limit":20}
 1	21	function-length	//lib/drv/socket:socket_kit	lib/drv/socket/tests/fixture_host.c	kit_restore	{"limit":20}
 1	21	function-length	//lib/edge/access:kit	lib/edge/access/tests/edgekit_read.c	read_received	{"limit":20}
-1	22	function-length	//lib/fmt/claims:claims	lib/fmt/claims/src/claims.c	parse_i64	{"limit":20}
 1	22	function-length	//lib/fmt/hmac:hmac	lib/fmt/hmac/src/hmac.c	hmac_sha256	{"limit":20}
-1	32	function-length	//lib/fmt/httpchunk:httpchunk_test	lib/fmt/httpchunk/tests/httpchunk_test.c	t_ext_control_bytes	{"limit":30}
-1	31	function-length	//lib/fmt/jkidx:jkidx	lib/fmt/jkidx/src/jkidx.c	descend	{"limit":20}
-1	33	function-length	//lib/fmt/jkidx:jkidx_test	lib/fmt/jkidx/tests/jkidx_test.c	t_larger_trees	{"limit":30}
-1	40	function-length	//lib/fmt/jkidx:jkidx_test	lib/fmt/jkidx/tests/jkidx_test.c	t_order_is_by_length_then_bytes	{"limit":30}
-1	40	function-length	//lib/fmt/jnum:jnum	lib/fmt/jnum/src/jnum.c	jnum_scan	{"limit":20}
-1	21	function-length	//lib/fmt/jnum:jnum	lib/fmt/jnum/src/jnum.c	jnum_to_i64	{"limit":20}
-1	42	function-length	//lib/fmt/jpnum:jpnum_test	lib/fmt/jpnum/tests/jpnum_test.c	t_whole_numbers	{"limit":30}
-1	21	function-length	//lib/fmt/jutf8:jutf8	lib/fmt/jutf8/src/jutf8.c	lead_info	{"limit":20}
-1	34	function-length	//lib/fmt/jutf8:jutf8_test	lib/fmt/jutf8/tests/jutf8_test.c	ref_len	{"limit":30}
-1	35	function-length	//lib/fmt/jutf8:jutf8_test	lib/fmt/jutf8/tests/jutf8_test.c	t_every_codepoint	{"limit":30}
-1	31	function-length	//lib/fmt/jutf8:jutf8_test	lib/fmt/jutf8/tests/jutf8_test.c	t_sample_3	{"limit":30}
-1	37	function-length	//lib/fmt/jutf8:jutf8_test	lib/fmt/jutf8/tests/jutf8_test.c	t_sample_4	{"limit":30}
-1	48	function-length	//lib/fmt/jw:writer_test	lib/fmt/jw/tests/writer_test.c	t_number_text_root_and_what_follows	{"limit":30}
-1	33	function-length	//lib/fmt/jw:writer_test	lib/fmt/jw/tests/writer_test.c	t_string_and_key_end_at_the_length	{"limit":30}
-1	40	function-length	//lib/fmt/jw:writer_test	lib/fmt/jw/tests/writer_test.c	t_utf8_sequence_at_the_end	{"limit":30}
-1	33	function-length	//lib/fmt/pct:url_pct_test	lib/fmt/pct/tests/url_pct_test.c	t_decode_malformed_sequences	{"limit":30}
-1	33	function-length	//lib/fmt/pct:url_pct_test	lib/fmt/pct/tests/url_pct_test.c	t_encode_reserved_and_special	{"limit":30}
-1	34	function-length	//lib/fmt/pct:url_pct_test	lib/fmt/pct/tests/url_pct_test.c	t_roundtrip_random_bytes	{"limit":30}
-1	33	function-length	//lib/fmt/url:survivor_url_test	lib/fmt/url/tests/survivor_url_test.c	t_bytes_and_length	{"limit":30}
-1	61	function-length	//lib/fmt/url:survivor_url_test	lib/fmt/url/tests/survivor_url_test.c	t_labels	{"limit":30}
-1	33	function-length	//lib/fmt/url:survivor_url_test	lib/fmt/url/tests/survivor_url_test.c	t_ports	{"limit":30}
-1	26	function-length	//lib/fmt/url:url	lib/fmt/url/src/base.c	url_base_normalize	{"limit":20}
-1	32	function-length	//lib/fmt/url:url	lib/fmt/url/src/split.c	http_url_split	{"limit":20}
-1	37	function-length	//lib/fmt/url:url_base_test	lib/fmt/url/tests/url_base_test.c	t_invalid_domains	{"limit":30}
-1	33	function-length	//lib/fmt/url:url_test	lib/fmt/url/tests/url_test.c	t_host_ipv4	{"limit":30}
 1	23	function-length	//lib/io/osal:osal	lib/io/osal/src/osal.c	map_g	{"limit":20}
 1	22	function-length	//lib/io/osal:osal	lib/io/osal/src/osal.c	op_cond_init	{"limit":20}
 1	23	function-length	//lib/io/osal:osal	lib/io/osal/src/osal.c	op_mutex_init	{"limit":20}
@@ -399,17 +346,10 @@
 1	0	identifier-collision	//systems/outside/viva/viva_parse:viva_parse	systems/outside/viva/viva_parse/src/viva_parse_glue.c	viva_parse_emit_bank_wallet_put_txn	{"clashes":"viva_parse_emit_bank_wallet_put_balance"}
 1	0	indirect-cycle-possible	//lib/io/osal:osal	lib/io/osal/src/sys.c	s_thread_create	{"caller":"s_thread_create","caller_file":"lib/io/osal/src/sys.c","path":["s_thread_create"],"sites":["lib/io/osal/src/sys.c callback:pthread_create"]}
 1	165	line-length	//lib/fmt/hmac:hmac	gate/third_party/mbedtls/gate_mbedtls_config.h		{"limit":160}
-1	216	line-length	//lib/fmt/hmac:wipe_test	lib/fmt/hmac/tests/wipe_test.c		{"limit":160}
-1	181	line-length	//lib/fmt/pct:wipe_test	lib/fmt/pct/tests/wipe_test.c		{"limit":160}
 1	189	line-length	//lib/io/posix_fs:kfs_at_real_test	lib/io/posix_fs/tests/kfs_at_real_test.c		{"limit":160}
 1	165	line-length	//lib/io/rs256:rs256	gate/third_party/mbedtls/gate_mbedtls_config.h		{"limit":160}
 1	165	line-length	//lib/rt/evcat:evcat	gate/third_party/mbedtls/gate_mbedtls_config.h		{"limit":160}
 1	165	line-length	//lib/view/declare:declare	gate/third_party/mbedtls/gate_mbedtls_config.h		{"limit":160}
-1	4	nesting-depth	//lib/fmt/jkidx:jkidx_test	lib/fmt/jkidx/tests/jkidx_test.c	t_larger_trees	{"limit":3}
-1	4	nesting-depth	//lib/fmt/jutf8:jutf8_test	lib/fmt/jutf8/tests/jutf8_test.c	t_exhaustive_1_2	{"limit":3}
-1	5	nesting-depth	//lib/fmt/jutf8:jutf8_test	lib/fmt/jutf8/tests/jutf8_test.c	t_sample_3	{"limit":3}
-1	6	nesting-depth	//lib/fmt/jutf8:jutf8_test	lib/fmt/jutf8/tests/jutf8_test.c	t_sample_4	{"limit":3}
-1	4	nesting-depth	//lib/fmt/pct:url_pct_test	lib/fmt/pct/tests/url_pct_test.c	t_roundtrip_random_bytes	{"limit":3}
 1	5	nesting-depth	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_mutex_init_error_at_each_seam_call	{"limit":3}
 1	6	parameter-count	//lib/base/core:buf_truncate_test	lib/base/core/tests/buf_truncate_test.c	start	{"limit":4}
 1	6	parameter-count	//lib/base/ports:ports_compile_test	lib/base/ports/tests/ports_compile_test.c	k_list	{"limit":4}
@@ -417,28 +357,9 @@
 1	6	parameter-count	//lib/base/ports:ports_compile_test	lib/base/ports/tests/ports_compile_test.c	k_read_at	{"limit":4}
 1	5	parameter-count	//lib/base/ports:ports_compile_test	lib/base/ports/tests/ports_compile_test.c	k_replace	{"limit":4}
 1	6	parameter-count	//lib/base/ports:ports_compile_test	lib/base/ports/tests/ports_compile_test.c	o_tstart	{"limit":4}
-1	7	parameter-count	//lib/fmt/claims:claims	lib/fmt/claims/src/claims.c	claims_has_string	{"limit":4}
-1	6	parameter-count	//lib/fmt/claims:claims	lib/fmt/claims/src/claims.c	claims_i64	{"limit":4}
-1	8	parameter-count	//lib/fmt/claims:claims	lib/fmt/claims/src/claims.c	claims_string	{"limit":4}
-1	5	parameter-count	//lib/fmt/claims:claims	lib/fmt/claims/src/claims.c	storage_ok	{"limit":4}
-1	5	parameter-count	//lib/fmt/claims:claims_has_string_test	lib/fmt/claims/tests/has_string_test.c	call_with	{"limit":4}
-1	5	parameter-count	//lib/fmt/claims:claims_i64_test	lib/fmt/claims/tests/i64_test.c	call_with	{"limit":4}
-1	5	parameter-count	//lib/fmt/claims:claims_string_test	lib/fmt/claims/tests/string_test.c	call_with	{"limit":4}
-1	6	parameter-count	//lib/fmt/hmac:edge_test	lib/fmt/hmac/tests/edge_test.c	expect	{"limit":4}
 1	5	parameter-count	//lib/fmt/hmac:hmac	lib/fmt/hmac/src/hmac.c	hmac_sha256	{"limit":4}
 1	6	parameter-count	//lib/fmt/hmac:hmac	lib/fmt/hmac/src/hmac.c	hmac_sha256_verify	{"limit":4}
 1	5	parameter-count	//lib/fmt/hmac:hmac	lib/fmt/hmac/src/hmac.c	sha256_cat	{"limit":4}
-1	6	parameter-count	//lib/fmt/hmac:rfc4231_test	lib/fmt/hmac/tests/rfc4231_test.c	expect	{"limit":4}
-1	5	parameter-count	//lib/fmt/jkidx:jkidx	lib/fmt/jkidx/src/jkidx.c	fix_red	{"limit":4}
-1	5	parameter-count	//lib/fmt/jkidx:jkidx_test	lib/fmt/jkidx/tests/jkidx_test.c	check	{"limit":4}
-1	5	parameter-count	//lib/fmt/jnum:jnum	lib/fmt/jnum/src/jnum.c	jnum_scan	{"limit":4}
-1	5	parameter-count	//lib/fmt/jnum:jnum_test	lib/fmt/jnum/tests/jnum_test.c	scan	{"limit":4}
-1	6	parameter-count	//lib/fmt/jsonrpc:jsonrpc	lib/fmt/jsonrpc/src/jsonrpc.c	jsonrpc_error	{"limit":4}
-1	5	parameter-count	//lib/fmt/jtok:jtok	lib/fmt/jtok/src/jtok.c	jtok_literal	{"limit":4}
-1	5	parameter-count	//lib/fmt/pct:url_pct_test	lib/fmt/pct/tests/url_pct_test.c	dec	{"limit":4}
-1	5	parameter-count	//lib/fmt/pct:url_pct_test	lib/fmt/pct/tests/url_pct_test.c	enc	{"limit":4}
-1	5	parameter-count	//lib/fmt/url:url_base_test	lib/fmt/url/tests/url_base_test.c	norm_ok	{"limit":4}
-1	5	parameter-count	//lib/fmt/url:url_test	lib/fmt/url/tests/url_test.c	ok	{"limit":4}
 1	5	parameter-count	//lib/io/httpsx:deadline_test	lib/io/httpsx/tests/kit_net.c	net_resolve	{"limit":4}
 1	6	parameter-count	//lib/io/httpsx:httpsx	lib/io/httpsx/src/httpsx.c	httpsx_exchange	{"limit":4}
 1	5	parameter-count	//lib/io/osal:osal	lib/io/osal/src/osal.c	create_on	{"limit":4}
@@ -500,57 +421,7 @@
 1	0	plain-integer-type	//lib/drv/root:root	lib/io/posix_fs/posix_fs.h	dir_fd	{"type":"int","where":"member"}
 1	0	plain-integer-type	//lib/drv/root:root	lib/io/posix_net/posix_net.h	pnet_fd	{"type":"int","where":"return"}
 1	0	plain-integer-type	//lib/drv/root:root	lib/io/posix_net/posix_net.h	pnet_wait#param2	{"type":"unsigned int","where":"param"}
-1	0	plain-integer-type	//lib/fmt/cred:cred	lib/fmt/httpdef/httpdef.h	aux	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/cred:cred	lib/fmt/httpdef/httpdef.h	flags	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/cred:cred	lib/fmt/httpdef/httpdef.h	header_count	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/cred:cred	lib/fmt/httpdef/httpdef.h	state	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/cred:cred	lib/fmt/httpdef/httpdef.h	status	{"type":"int","where":"member"}
 1	0	plain-integer-type	//lib/fmt/hmac:hmac	gate/third_party/mbedtls/gate_mbedtls_config.h	mbedtls_gate_time_unset	{"type":"long","where":"return"}
-1	0	plain-integer-type	//lib/fmt/httpchunk:httpchunk	lib/fmt/httpdef/httpdef.h	aux	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httpchunk:httpchunk	lib/fmt/httpdef/httpdef.h	err	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httpchunk:httpchunk	lib/fmt/httpdef/httpdef.h	flags	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httpchunk:httpchunk	lib/fmt/httpdef/httpdef.h	header_count	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httpchunk:httpchunk	lib/fmt/httpdef/httpdef.h	state	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httpchunk:httpchunk	lib/fmt/httpdef/httpdef.h	status	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httphdr:httphdr	lib/fmt/httpdef/httpdef.h	aux	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httphdr:httphdr	lib/fmt/httpdef/httpdef.h	flags	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httphdr:httphdr	lib/fmt/httpdef/httpdef.h	header_count	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httphdr:httphdr	lib/fmt/httpdef/httpdef.h	state	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httphdr:httphdr	lib/fmt/httpdef/httpdef.h	status	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httpreq:httpreq	lib/fmt/httpdef/httpdef.h	aux	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httpreq:httpreq	lib/fmt/httpdef/httpdef.h	err	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httpreq:httpreq	lib/fmt/httpdef/httpdef.h	flags	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httpreq:httpreq	lib/fmt/httpdef/httpdef.h	header_count	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httpreq:httpreq	lib/fmt/httpdef/httpdef.h	state	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httpreq:httpreq	lib/fmt/httpdef/httpdef.h	status	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httpresp:httpresp	lib/fmt/httpdef/httpdef.h	aux	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httpresp:httpresp	lib/fmt/httpdef/httpdef.h	err	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httpresp:httpresp	lib/fmt/httpdef/httpdef.h	flags	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httpresp:httpresp	lib/fmt/httpdef/httpdef.h	header_count	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httpresp:httpresp	lib/fmt/httpdef/httpdef.h	state	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httpresp:httpresp	lib/fmt/httpdef/httpdef.h	status	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httpresp:httpresp	lib/fmt/httphdr/httphdr.h	minor	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httpresp:httpresp	lib/fmt/httphdr/httphdr.h	status	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/pct:pct	lib/fmt/httpdef/httpdef.h	aux	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/pct:pct	lib/fmt/httpdef/httpdef.h	err	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/pct:pct	lib/fmt/httpdef/httpdef.h	flags	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/pct:pct	lib/fmt/httpdef/httpdef.h	header_count	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/pct:pct	lib/fmt/httpdef/httpdef.h	state	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/pct:pct	lib/fmt/httpdef/httpdef.h	status	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/url:url	lib/fmt/httpdef/httpdef.h	aux	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/url:url	lib/fmt/httpdef/httpdef.h	err	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/url:url	lib/fmt/httpdef/httpdef.h	flags	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/url:url	lib/fmt/httpdef/httpdef.h	header_count	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/url:url	lib/fmt/httpdef/httpdef.h	state	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/url:url	lib/fmt/httpdef/httpdef.h	status	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/io/httpsx:httpsx	lib/fmt/httpdef/httpdef.h	aux	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/io/httpsx:httpsx	lib/fmt/httpdef/httpdef.h	err	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/io/httpsx:httpsx	lib/fmt/httpdef/httpdef.h	flags	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/io/httpsx:httpsx	lib/fmt/httpdef/httpdef.h	header_count	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//lib/io/httpsx:httpsx	lib/fmt/httpdef/httpdef.h	state	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/io/httpsx:httpsx	lib/fmt/httpdef/httpdef.h	status	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/io/httpsx:httpsx	lib/fmt/httphdr/httphdr.h	minor	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/io/httpsx:httpsx	lib/fmt/httphdr/httphdr.h	status	{"type":"int","where":"member"}
 1	0	plain-integer-type	//lib/io/httpsx:httpsx	lib/io/posix_net/posix_net.h	pnet_fd	{"type":"int","where":"return"}
 1	0	plain-integer-type	//lib/io/httpsx:httpsx	lib/io/posix_net/posix_net.h	pnet_wait#param2	{"type":"unsigned int","where":"param"}
 1	0	plain-integer-type	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/ops_at.c	posix_fs_sys_pread#param2	{"type":"int","where":"param"}
@@ -565,11 +436,6 @@
 1	0	plain-integer-type	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/internal.h	tls_bio_send	{"type":"int","where":"return"}
 1	0	plain-integer-type	//lib/rt/evcat:evcat	gate/third_party/mbedtls/gate_mbedtls_config.h	mbedtls_gate_time_unset	{"type":"long","where":"return"}
 1	0	plain-integer-type	//lib/view/declare:declare	gate/third_party/mbedtls/gate_mbedtls_config.h	mbedtls_gate_time_unset	{"type":"long","where":"return"}
-1	0	plain-integer-type	//systems/outside/icash/icash_request:icash_request	lib/fmt/httpdef/httpdef.h	aux	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//systems/outside/icash/icash_request:icash_request	lib/fmt/httpdef/httpdef.h	flags	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//systems/outside/icash/icash_request:icash_request	lib/fmt/httpdef/httpdef.h	header_count	{"type":"unsigned int","where":"member"}
-1	0	plain-integer-type	//systems/outside/icash/icash_request:icash_request	lib/fmt/httpdef/httpdef.h	state	{"type":"int","where":"member"}
-1	0	plain-integer-type	//systems/outside/icash/icash_request:icash_request	lib/fmt/httpdef/httpdef.h	status	{"type":"int","where":"member"}
 1	0	platform-asserts-missing	//apps/club/clubd:clubd			{"header":"rt/platform.h"}
 1	0	platform-asserts-missing	//apps/demo/exit:demo_bench			{"header":"rt/platform.h"}
 1	0	platform-asserts-missing	//apps/demo/root:demo			{"header":"rt/platform.h"}
@@ -686,21 +552,6 @@
 1	23	statement-count	//lib/drv/https:https_kit	lib/drv/https/tests/fixture_host.c	host_config	{"limit":20}
 1	23	statement-count	//lib/drv/loop:loop_kit	lib/drv/loop/tests/fixture_host.c	host_config	{"limit":20}
 1	25	statement-count	//lib/drv/socket:socket_kit	lib/drv/socket/tests/fixture_host.c	host_config	{"limit":20}
-1	24	statement-count	//lib/fmt/jkidx:jkidx	lib/fmt/jkidx/src/jkidx.c	descend	{"limit":20}
-1	33	statement-count	//lib/fmt/jkidx:jkidx_test	lib/fmt/jkidx/tests/jkidx_test.c	t_order_is_by_length_then_bytes	{"limit":30}
-1	28	statement-count	//lib/fmt/jnum:jnum	lib/fmt/jnum/src/jnum.c	jnum_scan	{"limit":20}
-1	36	statement-count	//lib/fmt/jpnum:jpnum_test	lib/fmt/jpnum/tests/jpnum_test.c	t_whole_numbers	{"limit":30}
-1	34	statement-count	//lib/fmt/jutf8:jutf8_test	lib/fmt/jutf8/tests/jutf8_test.c	t_sample_4	{"limit":30}
-1	46	statement-count	//lib/fmt/jw:writer_test	lib/fmt/jw/tests/writer_test.c	t_number_text_root_and_what_follows	{"limit":30}
-1	35	statement-count	//lib/fmt/jw:writer_test	lib/fmt/jw/tests/writer_test.c	t_utf8_sequence_at_the_end	{"limit":30}
-1	31	statement-count	//lib/fmt/pct:url_pct_test	lib/fmt/pct/tests/url_pct_test.c	t_decode_malformed_sequences	{"limit":30}
-1	31	statement-count	//lib/fmt/pct:url_pct_test	lib/fmt/pct/tests/url_pct_test.c	t_encode_reserved_and_special	{"limit":30}
-1	31	statement-count	//lib/fmt/pct:url_pct_test	lib/fmt/pct/tests/url_pct_test.c	t_roundtrip_random_bytes	{"limit":30}
-1	56	statement-count	//lib/fmt/url:survivor_url_test	lib/fmt/url/tests/survivor_url_test.c	t_labels	{"limit":30}
-1	31	statement-count	//lib/fmt/url:survivor_url_test	lib/fmt/url/tests/survivor_url_test.c	t_ports	{"limit":30}
-1	22	statement-count	//lib/fmt/url:url	lib/fmt/url/src/split.c	http_url_split	{"limit":20}
-1	35	statement-count	//lib/fmt/url:url_base_test	lib/fmt/url/tests/url_base_test.c	t_invalid_domains	{"limit":30}
-1	31	statement-count	//lib/fmt/url:url_test	lib/fmt/url/tests/url_test.c	t_host_ipv4	{"limit":30}
 1	49	statement-count	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_mutex_cond_lifecycle	{"limit":30}
 1	37	statement-count	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_priority_asks_never_lower	{"limit":30}
 1	33	statement-count	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_thread_runs_fn_and_handle_rules	{"limit":30}

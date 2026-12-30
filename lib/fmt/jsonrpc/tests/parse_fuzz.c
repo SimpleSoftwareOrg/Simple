@@ -53,7 +53,7 @@ static void require_error_echoes(const jsonrpc_id_t *id, jsonrpc_rc_t code, core
     const json_value_t *root;
     int64_t c = 0;
     require(core_buf_init(&b, g_out, sizeof g_out) && json_w_init(&w, &b));
-    jsonrpc_error(&w, id, (int32_t)code, method, &method, 1);
+    jsonrpc_error(&w, id, (jsonrpc_err_t){(int32_t)code, method, &method, 1});
     root = require_parses_back(&b, &w);
     require_same_id(json_obj_get(root, core_str_from_cstr("id")), id);
     require(json_get_i64(json_obj_get(json_obj_get(root, core_str_from_cstr("error")), core_str_from_cstr("code")), &c));
