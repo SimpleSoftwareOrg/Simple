@@ -86,32 +86,56 @@ static void render(jpull_kind_t k, const jpull_tok_t *tok) {
     }
 }
 
-static bool feed_next(jpull_t *p, core_str_t in, const cfg_t *c, size_t *ci, size_t *fed) {
-    size_t end = *ci < c->ncuts ? c->cuts[*ci] : in.len;
-    bool last = *ci >= c->ncuts;
+typedef struct feed_state_t {
+    size_t ci;
+    size_t fed;
+} feed_state_t;
+
+static bool feed_next(jpull_t *p, core_str_t in, const cfg_t *c, feed_state_t *fs) {
+    size_t end = fs->ci < c->ncuts ? c->cuts[fs->ci] : in.len;
+    bool last = fs->ci >= c->ncuts;
     if (end > in.len) {
         end = in.len;
     }
-    if (end < *fed) {
-        end = *fed;
+    if (end < fs->fed) {
+        end = fs->fed;
     }
-    core_str_t ch = {in.ptr, end - *fed};
+    core_str_t ch = {in.ptr, end - fs->fed};
     if (ch.len > 0) {
-        ch.ptr += *fed;
+        ch.ptr += fs->fed;
     }
     if (!jpull_feed(p, ch, last)) {
         put("FEEDFAIL");
         return false;
     }
-    *fed = end;
-    (*ci)++;
+    fs->fed = end;
+    fs->ci++;
     return true;
+}
+
+static bool handle_more(jpull_t *p, core_str_t in, const cfg_t *c, feed_state_t *fs) {
+    if (fs->ci > c->ncuts) {
+        put("STUCK");
+        return false;
+    }
+    return feed_next(p, in, c, fs);
+}
+
+static void record_tok(jpull_t *p, const cfg_t *c, const jpull_tok_t *tok, size_t *nobj) {
+    if (g_n > 0) put(" ");
+    render(tok->kind, tok);
+    if (tok->kind == JP_BEGIN_OBJ && *nobj < c->nschemas && c->schemas[*nobj] != NULL &&
+        !jpull_schema(p, c->schemas[*nobj])) {
+        put(" SCHEMAFAIL");
+    }
+    *nobj += tok->kind == JP_BEGIN_OBJ;
 }
 
 static void run(core_str_t in, const cfg_t *c) {
     jpull_t p;
     jpull_tok_t tok;
-    size_t ci = 0, fed = 0, guard, nobj = 0;
+    feed_state_t fs = {0, 0};
+    size_t guard, nobj = 0;
     g_n = 0;
     g_tr[0] = '\0';
     if (!jpull_init(&p, g_scratch, c->cap, c->lim)) {
@@ -121,26 +145,11 @@ static void run(core_str_t in, const cfg_t *c) {
     for (guard = 0; guard < 200000u; guard++) {
         jpull_kind_t k = jpull_next(&p, &tok);
         if (k == JP_NEED_MORE) {
-            if (ci > c->ncuts) {
-                put("STUCK");
-                return;
-            }
-            if (!feed_next(&p, in, c, &ci, &fed)) {
-                return;
-            }
+            if (!handle_more(&p, in, c, &fs)) return;
             continue;
         }
-        if (g_n > 0) {
-            put(" ");
-        }
-        render(k, &tok);
-        if (k == JP_BEGIN_OBJ && nobj < c->nschemas && c->schemas[nobj] != NULL && !jpull_schema(&p, c->schemas[nobj])) {
-            put(" SCHEMAFAIL");
-        }
-        nobj += k == JP_BEGIN_OBJ;
-        if (k == JP_END || k == JP_ERROR) {
-            return;
-        }
+        record_tok(&p, c, &tok, &nobj);
+        if (k == JP_END || k == JP_ERROR) return;
     }
     put(" LOOP");
 }
@@ -162,17 +171,21 @@ static const jpull_schema_t S_NONE = {NULL, 0};
 
 typedef const jpull_schema_t *sp_t;
 
-static const char *sch_run(core_str_t in, const sp_t *s, size_t n, size_t cap, const jpull_limits_t *lim) {
-    cfg_t c = {cap, lim, NULL, 0, s, n};
+typedef struct sch_list_t {
+    const sp_t *items;
+    size_t count;
+} sch_list_t;
+
+static const char *sch_run(core_str_t in, sch_list_t s, size_t cap, const jpull_limits_t *lim) {
+    cfg_t c = {cap, lim, NULL, 0, s.items, s.count};
     run(in, &c);
     return g_tr;
 }
 
-/* Whole-document transcript must equal `want`; then every split point and byte-wise must give the same. */
-static void check_sch(ctest_t *t, core_str_t in, const sp_t *s, size_t n, const char *want) {
-    cfg_t c = {64, NULL, g_cuts, 1, s, n};
+static void check_sch(ctest_t *t, core_str_t in, sch_list_t s, const char *want) {
+    cfg_t c = {64, NULL, g_cuts, 1, s.items, s.count};
     size_t i;
-    CHECK_EQ_STR(t, sch_run(in, s, n, 64, NULL), want);
+    CHECK_EQ_STR(t, sch_run(in, s, 64, NULL), want);
     (void)snprintf(g_ref, sizeof g_ref, "%s", g_tr);
     for (i = 0; i <= in.len; i++) {
         g_cuts[0] = i;
@@ -192,53 +205,58 @@ static void check_sch(ctest_t *t, core_str_t in, const sp_t *s, size_t n, const 
 
 static void t_declared_keys_are_accepted(ctest_t *t) {
     static const sp_t one[] = {&S_AB};
-    check_sch(t, LIT("{\"a\":1,\"b\":2}"), one, 1, "{@0 K@1<a> N@5<1> K@7<b> N@11<2> }@12 END@13");
-    check_sch(t, LIT("{\"b\":2,\"a\":1}"), one, 1, "{@0 K@1<b> N@5<2> K@7<a> N@11<1> }@12 END@13");
-    check_sch(t, LIT("{\"a\":[1,{\"zz\":2}]}"), one, 1, "{@0 K@1<a> [@5 N@6<1> {@8 K@9<zz> N@14<2> }@15 ]@16 }@17 END@18");
-    check_sch(t, LIT("{\"b\":null}"), one, 1, "{@0 K@1<b> Z@5 }@9 END@10");
-    check_sch(t, LIT("{}"), one, 1, "{@0 }@1 END@2");
-    check_sch(t, LIT(" { \"a\" : 1 } "), one, 1, "{@1 K@3<a> N@9<1> }@11 END@13");
+    sch_list_t list = {one, 1};
+    check_sch(t, LIT("{\"a\":1,\"b\":2}"), list, "{@0 K@1<a> N@5<1> K@7<b> N@11<2> }@12 END@13");
+    check_sch(t, LIT("{\"b\":2,\"a\":1}"), list, "{@0 K@1<b> N@5<2> K@7<a> N@11<1> }@12 END@13");
+    check_sch(t, LIT("{\"a\":[1,{\"zz\":2}]}"), list, "{@0 K@1<a> [@5 N@6<1> {@8 K@9<zz> N@14<2> }@15 ]@16 }@17 END@18");
+    check_sch(t, LIT("{\"b\":null}"), list, "{@0 K@1<b> Z@5 }@9 END@10");
+    check_sch(t, LIT("{}"), list, "{@0 }@1 END@2");
+    check_sch(t, LIT(" { \"a\" : 1 } "), list, "{@1 K@3<a> N@9<1> }@11 END@13");
 }
 
 static void t_undeclared_key_is_an_error(ctest_t *t) {
     static const sp_t one[] = {&S_AB};
-    check_sch(t, LIT("{\"a\":1,\"c\":2}"), one, 1, "{@0 K@1<a> N@5<1> E8@7");
-    check_sch(t, LIT("{\"z\":1}"), one, 1, "{@0 E8@1");
-    check_sch(t, LIT("{\"ab\":1}"), one, 1, "{@0 E8@1");
-    check_sch(t, LIT("{\"A\":1}"), one, 1, "{@0 E8@1");
-    check_sch(t, LIT("{\"\":1}"), one, 1, "{@0 E8@1");
-    check_sch(t, LIT("{\"a\":1,\"b\":2,\"\\u0063\":3}"), one, 1, "{@0 K@1<a> N@5<1> K@7<b> N@11<2> E8@13");
-    check_sch(t, LIT("{\"c\" 1}"), one, 1, "{@0 E8@1");           /* reported before the colon is examined */
-    check_sch(t, LIT("{\"c\""), one, 1, "{@0 E8@1");
-    check_sch(t, LIT("{\"a\":1,"), one, 1, "{@0 K@1<a> N@5<1> E1@7");
+    sch_list_t list = {one, 1};
+    check_sch(t, LIT("{\"a\":1,\"c\":2}"), list, "{@0 K@1<a> N@5<1> E8@7");
+    check_sch(t, LIT("{\"z\":1}"), list, "{@0 E8@1");
+    check_sch(t, LIT("{\"ab\":1}"), list, "{@0 E8@1");
+    check_sch(t, LIT("{\"A\":1}"), list, "{@0 E8@1");
+    check_sch(t, LIT("{\"\":1}"), list, "{@0 E8@1");
+    check_sch(t, LIT("{\"a\":1,\"b\":2,\"\\u0063\":3}"), list, "{@0 K@1<a> N@5<1> K@7<b> N@11<2> E8@13");
+    check_sch(t, LIT("{\"c\" 1}"), list, "{@0 E8@1");
+    check_sch(t, LIT("{\"c\""), list, "{@0 E8@1");
+    check_sch(t, LIT("{\"a\":1,"), list, "{@0 K@1<a> N@5<1> E1@7");
 }
 
 static void t_repeated_key_is_a_syntax_error(ctest_t *t) {
     static const sp_t one[] = {&S_AB};
-    check_sch(t, LIT("{\"a\":1,\"a\":2}"), one, 1, "{@0 K@1<a> N@5<1> E1@7");
-    check_sch(t, LIT("{\"a\":1,\"b\":2,\"a\":3}"), one, 1, "{@0 K@1<a> N@5<1> K@7<b> N@11<2> E1@13");
-    check_sch(t, LIT("{\"a\":1,\"\\u0061\":2}"), one, 1, "{@0 K@1<a> N@5<1> E1@7");       /* compared decoded */
-    check_sch(t, LIT("{\"a\":1,\"a\" 2}"), one, 1, "{@0 K@1<a> N@5<1> E1@7");            /* before the colon */
-    check_sch(t, LIT("{\"b\":{},\"b\":[]}"), one, 1, "{@0 K@1<b> {@5 }@6 E1@8");
+    sch_list_t list = {one, 1};
+    check_sch(t, LIT("{\"a\":1,\"a\":2}"), list, "{@0 K@1<a> N@5<1> E1@7");
+    check_sch(t, LIT("{\"a\":1,\"b\":2,\"a\":3}"), list, "{@0 K@1<a> N@5<1> K@7<b> N@11<2> E1@13");
+    check_sch(t, LIT("{\"a\":1,\"\\u0061\":2}"), list, "{@0 K@1<a> N@5<1> E1@7");
+    check_sch(t, LIT("{\"a\":1,\"a\" 2}"), list, "{@0 K@1<a> N@5<1> E1@7");
+    check_sch(t, LIT("{\"b\":{},\"b\":[]}"), list, "{@0 K@1<b> {@5 }@6 E1@8");
 }
 
 static void t_keys_are_compared_by_decoded_bytes(ctest_t *t) {
     static const sp_t one[] = {&S_ENC};
-    check_sch(t, LIT("{\"\\u00e9\":1,\"a\\u0000b\":2}"), one, 1,
+    sch_list_t list = {one, 1};
+    check_sch(t, LIT("{\"\\u00e9\":1,\"a\\u0000b\":2}"), list,
               "{@0 K@1<\\xc3\\xa9> N@10<1> K@12<a\\x00b> N@23<2> }@24 END@25");
-    check_sch(t, LIT("{\"\xc3\xa9\":1}"), one, 1, "{@0 K@1<\\xc3\\xa9> N@6<1> }@7 END@8");
-    check_sch(t, LIT("{\"a\":1}"), one, 1, "{@0 E8@1");
-    check_sch(t, LIT("{\"a\\u0000\":1}"), one, 1, "{@0 E8@1");
+    check_sch(t, LIT("{\"\xc3\xa9\":1}"), list, "{@0 K@1<\\xc3\\xa9> N@6<1> }@7 END@8");
+    check_sch(t, LIT("{\"a\":1}"), list, "{@0 E8@1");
+    check_sch(t, LIT("{\"a\\u0000\":1}"), list, "{@0 E8@1");
 }
 
 static void t_empty_schema_declares_no_keys(ctest_t *t) {
     static const sp_t one[] = {&S_NONE};
-    check_sch(t, LIT("{}"), one, 1, "{@0 }@1 END@2");
-    check_sch(t, LIT("{\"a\":1}"), one, 1, "{@0 E8@1");
+    sch_list_t list = {one, 1};
+    check_sch(t, LIT("{}"), list, "{@0 }@1 END@2");
+    check_sch(t, LIT("{\"a\":1}"), list, "{@0 E8@1");
 }
 
 static void t_no_schema_means_no_checks(ctest_t *t) {
-    check_sch(t, LIT("{\"a\":1,\"a\":2,\"zz\":3}"), NULL, 0,
+    check_sch(t, LIT("{\"a\":1,\"a\":2,\"zz\":3}"), (sch_list_t){NULL, 0},
               "{@0 K@1<a> N@5<1> K@7<a> N@11<2> K@13<zz> N@18<3> }@19 END@20");
 }
 
@@ -246,27 +264,27 @@ static void t_nested_objects_need_their_own_schema(ctest_t *t) {
     static const sp_t outer_only[] = {&S_XY};
     static const sp_t with_inner[] = {&S_XY, &S_A};
     static const sp_t three[] = {&S_XY, &S_A, &S_P};
-    check_sch(t, LIT("{\"x\":{\"a\":1,\"a\":2},\"y\":{\"q\":1}}"), outer_only, 1,
+    check_sch(t, LIT("{\"x\":{\"a\":1,\"a\":2},\"y\":{\"q\":1}}"), (sch_list_t){outer_only, 1},
               "{@0 K@1<x> {@5 K@6<a> N@10<1> K@12<a> N@16<2> }@17 K@19<y> {@23 K@24<q> N@28<1> }@29 }@30 END@31");
-    check_sch(t, LIT("{\"x\":{\"a\":1,\"a\":2},\"y\":{\"q\":1}}"), with_inner, 2,
+    check_sch(t, LIT("{\"x\":{\"a\":1,\"a\":2},\"y\":{\"q\":1}}"), (sch_list_t){with_inner, 2},
               "{@0 K@1<x> {@5 K@6<a> N@10<1> E1@12");
-    check_sch(t, LIT("{\"x\":{\"a\":1},\"y\":{\"q\":1}}"), three, 3,
+    check_sch(t, LIT("{\"x\":{\"a\":1},\"y\":{\"q\":1}}"), (sch_list_t){three, 3},
               "{@0 K@1<x> {@5 K@6<a> N@10<1> }@11 K@13<y> {@17 E8@18");
-    check_sch(t, LIT("{\"x\":{\"x\":1}}"), outer_only, 1, "{@0 K@1<x> {@5 K@6<x> N@10<1> }@11 }@12 END@13");
-    check_sch(t, LIT("{\"x\":{\"q\":1},\"x\":2}"), outer_only, 1,
+    check_sch(t, LIT("{\"x\":{\"x\":1}}"), (sch_list_t){outer_only, 1}, "{@0 K@1<x> {@5 K@6<x> N@10<1> }@11 }@12 END@13");
+    check_sch(t, LIT("{\"x\":{\"q\":1},\"x\":2}"), (sch_list_t){outer_only, 1},
               "{@0 K@1<x> {@5 K@6<q> N@10<1> }@11 E1@13");
-    check_sch(t, LIT("{\"x\":{\"a\":{\"b\":1}}}"), with_inner, 2,
+    check_sch(t, LIT("{\"x\":{\"a\":{\"b\":1}}}"), (sch_list_t){with_inner, 2},
               "{@0 K@1<x> {@5 K@6<a> {@10 K@11<b> N@15<1> }@16 }@17 }@18 END@19");
 }
 
 static void t_schema_ends_with_its_object(ctest_t *t) {
     static const sp_t first_only[] = {&S_A};
     static const sp_t both[] = {&S_A, &S_A};
-    check_sch(t, LIT("[{\"a\":1},{\"q\":1}]"), first_only, 1,
+    check_sch(t, LIT("[{\"a\":1},{\"q\":1}]"), (sch_list_t){first_only, 1},
               "[@0 {@1 K@2<a> N@6<1> }@7 {@9 K@10<q> N@14<1> }@15 ]@16 END@17");
-    check_sch(t, LIT("[{\"a\":1},{\"a\":2}]"), both, 2,
+    check_sch(t, LIT("[{\"a\":1},{\"a\":2}]"), (sch_list_t){both, 2},
               "[@0 {@1 K@2<a> N@6<1> }@7 {@9 K@10<a> N@14<2> }@15 ]@16 END@17");
-    check_sch(t, LIT("[{\"a\":1},{\"q\":1}]"), both, 2, "[@0 {@1 K@2<a> N@6<1> }@7 {@9 E8@10");
+    check_sch(t, LIT("[{\"a\":1},{\"q\":1}]"), (sch_list_t){both, 2}, "[@0 {@1 K@2<a> N@6<1> }@7 {@9 E8@10");
 }
 
 static void t_nesting_limit_of_schemas(ctest_t *t) {
@@ -275,15 +293,16 @@ static void t_nesting_limit_of_schemas(ctest_t *t) {
     static const sp_t eight[] = {&S_A, &S_A, &S_A, &S_A, &S_A, &S_A, &S_A, &S_A};
     static char tr[TR_CAP];
     CHECK_EQ_U64(t, JPULL_SCHEMA_NEST, 4);
-    (void)snprintf(tr, sizeof tr, "%s", sch_run(LIT("{\"a\":{\"a\":{\"a\":{\"a\":1}}}}"), five, 4, 8, NULL));
+    (void)snprintf(tr, sizeof tr, "%s", sch_run(LIT("{\"a\":{\"a\":{\"a\":{\"a\":1}}}}"), (sch_list_t){five, 4}, 8, NULL));
     CHECK(t, strstr(tr, "SCHEMAFAIL") == NULL && strstr(tr, "END@") != NULL);
-    (void)snprintf(tr, sizeof tr, "%s", sch_run(LIT("{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":1}}}}}"), five, 5, 8, NULL));
-    CHECK(t, strstr(tr, "{@20 SCHEMAFAIL") != NULL && strstr(tr, "END@") != NULL);   /* the 5th is refused */
-    (void)snprintf(tr, sizeof tr, "%s", sch_run(LIT("{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":1}}}}}"), skip, 5, 8, NULL));
-    CHECK(t, strstr(tr, "SCHEMAFAIL") == NULL && strstr(tr, "END@") != NULL);          /* undeclared ones do not count */
+    (void)snprintf(tr, sizeof tr, "%s", sch_run(LIT("{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":1}}}}}"), (sch_list_t){five, 5}, 8, NULL));
+    CHECK(t, strstr(tr, "{@20 SCHEMAFAIL") != NULL && strstr(tr, "END@") != NULL);
+    (void)snprintf(tr, sizeof tr, "%s", sch_run(LIT("{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":1}}}}}"), (sch_list_t){skip, 5}, 8, NULL));
+    CHECK(t, strstr(tr, "SCHEMAFAIL") == NULL && strstr(tr, "END@") != NULL);
     (void)snprintf(tr, sizeof tr, "%s",
-                   sch_run(LIT("[{\"a\":{\"a\":{\"a\":{\"a\":1}}}},{\"a\":{\"a\":{\"a\":{\"a\":1}}}}]"), eight, 8, 8, NULL));
-    CHECK(t, strstr(tr, "SCHEMAFAIL") == NULL && strstr(tr, "END@") != NULL);          /* closing objects frees slots */
+                   sch_run(LIT("[{\"a\":{\"a\":{\"a\":{\"a\":1}}}},{\"a\":{\"a\":{\"a\":{\"a\":1}}}}]"),
+                           (sch_list_t){eight, 8}, 8, NULL));
+    CHECK(t, strstr(tr, "SCHEMAFAIL") == NULL && strstr(tr, "END@") != NULL);
 }
 
 static void t_thirty_two_keys(ctest_t *t) {
@@ -307,59 +326,74 @@ static void t_thirty_two_keys(ctest_t *t) {
     base = n;
     doc[n++] = '}';
     (void)snprintf(want, sizeof want, "END@%zu", n);
-    CHECK(t, strstr(sch_run((core_str_t){doc, n}, list, 1, 8, NULL), want) != NULL);
+    CHECK(t, strstr(sch_run((core_str_t){doc, n}, (sch_list_t){list, 1}, 8, NULL), want) != NULL);
     n = base + (size_t)snprintf(doc + base, sizeof doc - base, ",\"k31\":0}");
     (void)snprintf(want, sizeof want, "E1@%zu", base + 1);
-    CHECK(t, strstr(sch_run((core_str_t){doc, n}, list, 1, 8, NULL), want) != NULL);
+    CHECK(t, strstr(sch_run((core_str_t){doc, n}, (sch_list_t){list, 1}, 8, NULL), want) != NULL);
     n = base + (size_t)snprintf(doc + base, sizeof doc - base, ",\"k32\":0}");
     (void)snprintf(want, sizeof want, "E8@%zu", base + 1);
-    CHECK(t, strstr(sch_run((core_str_t){doc, n}, list, 1, 8, NULL), want) != NULL);
+    CHECK(t, strstr(sch_run((core_str_t){doc, n}, (sch_list_t){list, 1}, 8, NULL), want) != NULL);
     CHECK(t, strstr(g_tr, "END@") == NULL);
 }
 
 static void t_key_limit_errors_come_first(ctest_t *t) {
     static const sp_t one[] = {&S_A};
     jpull_limits_t lim = {JPULL_MAX_DEPTH, 2, false};
-    CHECK_EQ_STR(t, sch_run(LIT("{\"abc\":1}"), one, 1, 8, &lim), "{@0 E3@1");
-    CHECK_EQ_STR(t, sch_run(LIT("{\"abc\":1}"), one, 1, 2, NULL), "{@0 E4@1");
-    CHECK_EQ_STR(t, sch_run(LIT("{\"ab\":1}"), one, 1, 8, &lim), "{@0 E8@1");
+    CHECK_EQ_STR(t, sch_run(LIT("{\"abc\":1}"), (sch_list_t){one, 1}, 8, &lim), "{@0 E3@1");
+    CHECK_EQ_STR(t, sch_run(LIT("{\"abc\":1}"), (sch_list_t){one, 1}, 2, NULL), "{@0 E4@1");
+    CHECK_EQ_STR(t, sch_run(LIT("{\"ab\":1}"), (sch_list_t){one, 1}, 8, &lim), "{@0 E8@1");
+}
+
+static void check_schema_refusals(ctest_t *t, jpull_t *p) {
+    static core_str_t big[JPULL_SCHEMA_MAX_KEYS + 1];
+    jpull_schema_t too_many = {big, JPULL_SCHEMA_MAX_KEYS + 1};
+    jpull_schema_t null_keys = {NULL, 3};
+    size_t i;
+    for (i = 0; i < JPULL_SCHEMA_MAX_KEYS + 1; i++) {
+        big[i] = LIT("k");
+    }
+    CHECK(t, !jpull_schema(p, NULL));
+    CHECK(t, !jpull_schema(p, &too_many));
+    CHECK(t, !jpull_schema(p, &null_keys));
+}
+
+static void check_empty_schema_call(ctest_t *t, jpull_t *p) {
+    jpull_tok_t tok;
+    jpull_schema_t empty = {NULL, 0};
+    CHECK(t, jpull_init(p, g_scratch, 8, NULL));
+    CHECK_EQ_I64(t, jpull_next(p, &tok), JP_NEED_MORE);
+    CHECK(t, jpull_feed(p, LIT("{}"), true));
+    CHECK_EQ_I64(t, jpull_next(p, &tok), JP_BEGIN_OBJ);
+    CHECK(t, jpull_schema(p, &empty));
+}
+
+static void check_schema_after_obj(ctest_t *t, jpull_t *p) {
+    jpull_tok_t tok;
+    CHECK(t, jpull_schema(p, &S_A));
+    CHECK(t, !jpull_schema(p, &S_A));
+    CHECK_EQ_I64(t, jpull_next(p, &tok), JP_KEY);
+    CHECK(t, !jpull_schema(p, &S_A));
+    CHECK_EQ_I64(t, jpull_next(p, &tok), JP_NUMBER);
+    CHECK_EQ_I64(t, jpull_next(p, &tok), JP_END_OBJ);
+    CHECK(t, !jpull_schema(p, &S_A));
+    CHECK_EQ_I64(t, jpull_next(p, &tok), JP_ERROR);
+    CHECK(t, !jpull_schema(p, &S_A));
 }
 
 static void t_schema_call_rules(ctest_t *t) {
     jpull_t p;
     jpull_tok_t tok;
-    static core_str_t big[JPULL_SCHEMA_MAX_KEYS + 1];
-    jpull_schema_t too_many, null_keys = {NULL, 3}, empty = {NULL, 0};
-    size_t i;
-    too_many = (jpull_schema_t){big, JPULL_SCHEMA_MAX_KEYS + 1};
-    for (i = 0; i < JPULL_SCHEMA_MAX_KEYS + 1; i++) {
-        big[i] = LIT("k");
-    }
     CHECK(t, !jpull_schema(NULL, &S_A));
     CHECK(t, jpull_init(&p, g_scratch, 8, NULL));
-    CHECK(t, !jpull_schema(&p, &S_A));                                  /* no token yet */
+    CHECK(t, !jpull_schema(&p, &S_A));
     CHECK_EQ_I64(t, jpull_next(&p, &tok), JP_NEED_MORE);
     CHECK(t, jpull_feed(&p, LIT("[{\"a\":1}{}"), false));
     CHECK_EQ_I64(t, jpull_next(&p, &tok), JP_BEGIN_ARR);
-    CHECK(t, !jpull_schema(&p, &S_A));                                  /* an array, not an object */
+    CHECK(t, !jpull_schema(&p, &S_A));
     CHECK_EQ_I64(t, jpull_next(&p, &tok), JP_BEGIN_OBJ);
-    CHECK(t, !jpull_schema(&p, NULL));
-    CHECK(t, !jpull_schema(&p, &too_many));
-    CHECK(t, !jpull_schema(&p, &null_keys));
-    CHECK(t, jpull_schema(&p, &S_A));                                   /* failed attempts changed nothing */
-    CHECK(t, !jpull_schema(&p, &S_A));                                  /* once per object */
-    CHECK_EQ_I64(t, jpull_next(&p, &tok), JP_KEY);
-    CHECK(t, !jpull_schema(&p, &S_A));
-    CHECK_EQ_I64(t, jpull_next(&p, &tok), JP_NUMBER);
-    CHECK_EQ_I64(t, jpull_next(&p, &tok), JP_END_OBJ);
-    CHECK(t, !jpull_schema(&p, &S_A));
-    CHECK_EQ_I64(t, jpull_next(&p, &tok), JP_ERROR);                   /* `}{`: no comma */
-    CHECK(t, !jpull_schema(&p, &S_A));
-    CHECK(t, jpull_init(&p, g_scratch, 8, NULL));
-    CHECK_EQ_I64(t, jpull_next(&p, &tok), JP_NEED_MORE);
-    CHECK(t, jpull_feed(&p, LIT("{}"), true));
-    CHECK_EQ_I64(t, jpull_next(&p, &tok), JP_BEGIN_OBJ);
-    CHECK(t, jpull_schema(&p, &empty));                                 /* nkeys 0 with NULL keys is fine */
+    check_schema_refusals(t, &p);
+    check_schema_after_obj(t, &p);
+    check_empty_schema_call(t, &p);
 }
 
 static void t_schema_arguments(ctest_t *t) {

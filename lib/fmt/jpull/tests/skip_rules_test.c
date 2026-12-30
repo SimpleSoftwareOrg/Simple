@@ -69,6 +69,26 @@ static void put_text(const jpull_tok_t *tok) {
     put(">");
 }
 
+static bool overlong_bad(const jpull_tok_t *tok, bool text) {
+    if (!tok->overlong) return false;
+    return !text || tok->text.ptr != NULL || tok->text.len != 0;
+}
+
+static bool normal_bad(const jpull_tok_t *tok, bool text, size_t cap) {
+    if (tok->overlong) return false;
+    return text ? tok->text.len > cap : tok->text.len != 0;
+}
+
+static void check_tok_flags(jpull_kind_t k, const jpull_tok_t *tok, size_t cap) {
+    bool text = k == JP_KEY || k == JP_STRING || k == JP_NUMBER;
+    if (overlong_bad(tok, text)) {
+        put(!text ? " BADTEXT BADFLAG" : " BADTEXT");
+    }
+    if (normal_bad(tok, text, cap)) {
+        put(" BADTEXT");
+    }
+}
+
 static void render(jpull_kind_t k, const jpull_tok_t *tok, size_t cap) {
     static const char *const tag[] = {"{", "}", "[", "]", "K", "S", "N", "T", "F", "Z", "END"};
     bool text = k == JP_KEY || k == JP_STRING || k == JP_NUMBER;
@@ -83,18 +103,7 @@ static void render(jpull_kind_t k, const jpull_tok_t *tok, size_t cap) {
     if (text) {
         put_text(tok);
     }
-    if (tok->overlong && (!text || tok->text.ptr != NULL || tok->text.len != 0)) {
-        put(" BADTEXT");
-    }
-    if (!tok->overlong && !text && tok->text.len != 0) {
-        put(" BADTEXT");
-    }
-    if (tok->overlong && !text) {
-        put(" BADFLAG");
-    }
-    if (text && !tok->overlong && tok->text.len > cap) {
-        put(" BADTEXT");
-    }
+    check_tok_flags(k, tok, cap);
 }
 
 static size_t chunk_end(size_t pos, size_t len, const cfg_t *c) {
@@ -113,6 +122,19 @@ static bool canary_ok(size_t cap) {
     return true;
 }
 
+static void record_tok(jpull_t *p, const cfg_t *c, const jpull_tok_t *tok, size_t *nobj) {
+    if (g_n > 0) put(" ");
+    render(tok->kind, tok, c->cap);
+    if (tok->kind == JP_BEGIN_OBJ && c->schema != NULL && (*nobj)++ == c->sch_obj && !jpull_schema(p, c->schema)) {
+        put(" SCHEMAFAIL");
+    }
+}
+
+static bool finish_run(size_t cap) {
+    if (!canary_ok(cap)) put(" CANARY");
+    return true;
+}
+
 static void run(core_str_t in, const cfg_t *c) {
     jpull_t p;
     jpull_tok_t tok;
@@ -126,9 +148,8 @@ static void run(core_str_t in, const cfg_t *c) {
     }
     for (guard = 0; guard < 3000000u; guard++) {
         jpull_kind_t k = jpull_next(&p, &tok);
-        size_t end;
         if (k == JP_NEED_MORE) {
-            end = chunk_end(fed, in.len, c);
+            size_t end = chunk_end(fed, in.len, c);
             if (!jpull_feed(&p, (core_str_t){in.ptr + fed, end - fed}, end == in.len)) {
                 put("FEEDFAIL");
                 return;
@@ -136,19 +157,8 @@ static void run(core_str_t in, const cfg_t *c) {
             fed = end;
             continue;
         }
-        if (g_n > 0) {
-            put(" ");
-        }
-        render(k, &tok, c->cap);
-        if (k == JP_BEGIN_OBJ && c->schema != NULL && nobj++ == c->sch_obj && !jpull_schema(&p, c->schema)) {
-            put(" SCHEMAFAIL");
-        }
-        if (k == JP_END || k == JP_ERROR) {
-            if (!canary_ok(c->cap)) {
-                put(" CANARY");
-            }
-            return;
-        }
+        record_tok(&p, c, &tok, &nobj);
+        if ((k == JP_END || k == JP_ERROR) && finish_run(c->cap)) return;
     }
     put(" LOOP");
 }
@@ -173,8 +183,14 @@ static void check_c(ctest_t *t, core_str_t in, cfg_t c, const char *want) {
     }
 }
 
-static void check(ctest_t *t, core_str_t in, size_t cap, const jpull_limits_t *lim, const char *want) {
-    check_c(t, in, cfg(cap, lim), want);
+typedef struct check_spec_t {
+    size_t cap;
+    const jpull_limits_t *lim;
+    const char *want;
+} check_spec_t;
+
+static void check(ctest_t *t, core_str_t in, check_spec_t spec) {
+    check_c(t, in, cfg(spec.cap, spec.lim), spec.want);
 }
 
 /* ---- validation of what is not stored: the errors of the unflagged parse, at the same offsets ---- */
@@ -187,7 +203,7 @@ static const char *last_token(const char *tr) {
 /* `want` is the skip transcript; the last token must also be the one the unflagged parse gives with room to spare. */
 static void err_case(ctest_t *t, core_str_t in, const char *want) {
     cfg_t c = cfg(SCR_LEN, NULL);
-    check(t, in, 4, &SKIP, want);
+    check(t, in, (check_spec_t){4, &SKIP, want});
     run(in, &c);
     (void)snprintf(g_ref, sizeof g_ref, "%s", last_token(g_tr));
     CHECK_EQ_STR(t, last_token(want), g_ref);
@@ -240,67 +256,82 @@ static void t_number_errors_after_the_cap(ctest_t *t) {
 static void t_max_string_with_skip_overlong(ctest_t *t) {
     static const jpull_limits_t m8 = {JPULL_MAX_DEPTH, 8, true}, m4 = {JPULL_MAX_DEPTH, 4, true},
                                 m3 = {JPULL_MAX_DEPTH, 3, true}, m0 = {JPULL_MAX_DEPTH, 0, true};
-    check(t, LIT("\"abcdefgh\""), 4, &m8, "S@0<!> END@10");
-    check(t, LIT("\"abcdefghi\""), 4, &m8, "E3@0");
-    check(t, LIT("\"\\u00e9\\u00e9\\u00e9\\u00e9\""), 4, &m8, "S@0<!> END@26");
-    check(t, LIT("\"\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\""), 4, &m8, "E3@0");
-    check(t, LIT("\"abcdefghi\\q\""), 4, &m8, "E3@0");
-    check(t, LIT("\"abcdefgh\\q\""), 4, &m8, "E1@10");
-    check(t, LIT("\"abcdefghi"), 4, &m8, "E3@0");
-    check(t, LIT("{\"abcdefghi\":1}"), 4, &m8, "{@0 E3@1");
-    check(t, LIT("{\"abcdefgh\":1}"), 4, &m8, "{@0 K@1<!> N@12<1> }@13 END@14");
-    check(t, LIT("[123456789012345]"), 4, &m8, "[@0 N@1<!> ]@16 END@17");
-    check(t, LIT("\"abc\""), 4, &m3, "S@0<abc> END@5");
-    check(t, LIT("\"abcd\""), 4, &m3, "E3@0");
-    check(t, LIT("\"abcd\""), 4, &m4, "S@0<abcd> END@6");
-    check(t, LIT("\"abcde\""), 4, &m4, "E3@0");
-    check(t, LIT("\"abcd\""), 2, &m4, "S@0<!> END@6");
-    check(t, LIT("\"abcde\""), 2, &m4, "E3@0");
-    check(t, LIT("\"\\ud83d\\ude00\""), 2, &m4, "S@0<!> END@14");
-    check(t, LIT("\"a\\ud83d\\ude00\""), 2, &m4, "E3@0");
-    check(t, LIT("\"\\u00e9\\u00e9\\q\""), 4, &m4, "E1@14");
-    check(t, LIT("\"\\u00e9\\u00e9a\\q\""), 4, &m4, "E3@0");
-    check(t, LIT("\"\""), 4, &m0, "S@0<> END@2");
-    check(t, LIT("\"a\""), 4, &m0, "E3@0");
-    check(t, LIT("{\"\":\"\"}"), 0, &m0, "{@0 K@1<> S@4<> }@6 END@7");
+    check(t, LIT("\"abcdefgh\""), (check_spec_t){4, &m8, "S@0<!> END@10"});
+    check(t, LIT("\"abcdefghi\""), (check_spec_t){4, &m8, "E3@0"});
+    check(t, LIT("\"\\u00e9\\u00e9\\u00e9\\u00e9\""), (check_spec_t){4, &m8, "S@0<!> END@26"});
+    check(t, LIT("\"\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\""), (check_spec_t){4, &m8, "E3@0"});
+    check(t, LIT("\"abcdefghi\\q\""), (check_spec_t){4, &m8, "E3@0"});
+    check(t, LIT("\"abcdefgh\\q\""), (check_spec_t){4, &m8, "E1@10"});
+    check(t, LIT("\"abcdefghi"), (check_spec_t){4, &m8, "E3@0"});
+    check(t, LIT("{\"abcdefghi\":1}"), (check_spec_t){4, &m8, "{@0 E3@1"});
+    check(t, LIT("{\"abcdefgh\":1}"), (check_spec_t){4, &m8, "{@0 K@1<!> N@12<1> }@13 END@14"});
+    check(t, LIT("[123456789012345]"), (check_spec_t){4, &m8, "[@0 N@1<!> ]@16 END@17"});
+    check(t, LIT("\"abc\""), (check_spec_t){4, &m3, "S@0<abc> END@5"});
+    check(t, LIT("\"abcd\""), (check_spec_t){4, &m3, "E3@0"});
+    check(t, LIT("\"abcd\""), (check_spec_t){4, &m4, "S@0<abcd> END@6"});
+    check(t, LIT("\"abcde\""), (check_spec_t){4, &m4, "E3@0"});
+    check(t, LIT("\"abcd\""), (check_spec_t){2, &m4, "S@0<!> END@6"});
+    check(t, LIT("\"abcde\""), (check_spec_t){2, &m4, "E3@0"});
+    check(t, LIT("\"\\ud83d\\ude00\""), (check_spec_t){2, &m4, "S@0<!> END@14"});
+    check(t, LIT("\"a\\ud83d\\ude00\""), (check_spec_t){2, &m4, "E3@0"});
+    check(t, LIT("\"\\u00e9\\u00e9\\q\""), (check_spec_t){4, &m4, "E1@14"});
+    check(t, LIT("\"\\u00e9\\u00e9a\\q\""), (check_spec_t){4, &m4, "E3@0"});
+    check(t, LIT("\"\""), (check_spec_t){4, &m0, "S@0<> END@2"});
+    check(t, LIT("\"a\""), (check_spec_t){4, &m0, "E3@0"});
+    check(t, LIT("{\"\":\"\"}"), (check_spec_t){0, &m0, "{@0 K@1<> S@4<> }@6 END@7"});
 }
 
 static void t_flag_off_is_unchanged(ctest_t *t) {
     static const jpull_limits_t off = {JPULL_MAX_DEPTH, SIZE_MAX, false};
     jpull_limits_t d = jpull_limits_default();
     CHECK(t, !d.skip_overlong && d.max_depth == JPULL_MAX_DEPTH && d.max_string == SIZE_MAX);
-    check(t, LIT("\"abcd\""), 4, NULL, "S@0<abcd> END@6");
-    check(t, LIT("\"abcde\""), 4, NULL, "E4@0");
-    check(t, LIT("\"abcde\""), 4, &off, "E4@0");
-    check(t, LIT("{\"abcde\":1}"), 4, &off, "{@0 E4@1");
-    check(t, LIT("12345"), 4, &off, "E4@0");
-    check(t, LIT("[1234,\"abcd\"]"), 4, &off, "[@0 N@1<1234> S@6<abcd> ]@12 END@13");
-    check(t, LIT("\"a\""), 0, &off, "E4@0");
+    check(t, LIT("\"abcd\""), (check_spec_t){4, NULL, "S@0<abcd> END@6"});
+    check(t, LIT("\"abcde\""), (check_spec_t){4, NULL, "E4@0"});
+    check(t, LIT("\"abcde\""), (check_spec_t){4, &off, "E4@0"});
+    check(t, LIT("{\"abcde\":1}"), (check_spec_t){4, &off, "{@0 E4@1"});
+    check(t, LIT("12345"), (check_spec_t){4, &off, "E4@0"});
+    check(t, LIT("[1234,\"abcd\"]"), (check_spec_t){4, &off, "[@0 N@1<1234> S@6<abcd> ]@12 END@13"});
+    check(t, LIT("\"a\""), (check_spec_t){0, &off, "E4@0"});
 }
 
 /* ---- schema mode ---- */
 
-static void sch_case(ctest_t *t, core_str_t in, const jpull_schema_t *sc, size_t obj, size_t cap, const char *want) {
-    cfg_t c = cfg(cap, &SKIP);
-    c.schema = sc;
-    c.sch_obj = obj;
-    check_c(t, in, c, want);
+typedef struct sch_spec_t {
+    const jpull_schema_t *sc;
+    size_t obj;
+    size_t cap;
+    const char *want;
+} sch_spec_t;
+
+static void sch_case(ctest_t *t, core_str_t in, sch_spec_t spec) {
+    cfg_t c = cfg(spec.cap, &SKIP);
+    c.schema = spec.sc;
+    c.sch_obj = spec.obj;
+    check_c(t, in, c, spec.want);
 }
 
 static void t_schema_overlong_key_is_undeclared(ctest_t *t) {
     static const core_str_t abc[] = {{"a", 1}, {"bc", 2}}, empty[] = {{"", 0}};
     static const jpull_schema_t s_abc = {abc, 2}, s_empty = {empty, 1};
-    sch_case(t, LIT("{\"a\":1,\"abcde\":2}"), &s_abc, 0, 4, "{@0 K@1<a> N@5<1> E8@7");
-    sch_case(t, LIT("{\"abcde\":1}"), &s_abc, 0, 4, "{@0 E8@1");
-    sch_case(t, LIT("{\"bc\":1,\"a\":2}"), &s_abc, 0, 4, "{@0 K@1<bc> N@6<1> K@8<a> N@12<2> }@13 END@14");
-    sch_case(t, LIT("{\"a\":1,\"a\":2}"), &s_abc, 0, 4, "{@0 K@1<a> N@5<1> E1@7");
-    sch_case(t, LIT("{\"\":1}"), &s_empty, 0, 4, "{@0 K@1<> N@4<1> }@5 END@6");
-    sch_case(t, LIT("{\"abcde\":1}"), &s_empty, 0, 4, "{@0 E8@1");
-    sch_case(t, LIT("{\"a\":1}"), &s_empty, 0, 0, "{@0 E8@1");
-    sch_case(t, LIT("{\"\":12345}"), &s_empty, 0, 0, "{@0 K@1<> N@4<!> }@9 END@10");
-    sch_case(t, LIT("[{\"abcde\":1},{\"abcde\":1}]"), &s_abc, 1, 4,
-             "[@0 {@1 K@2<!> N@10<1> }@11 {@13 E8@14");
-    sch_case(t, LIT("{\"abcde\":1,\"abcde\":2}"), NULL, 0, 4, "{@0 K@1<!> N@9<1> K@11<!> N@19<2> }@20 END@21");
+    sch_case(t, LIT("{\"a\":1,\"abcde\":2}"), (sch_spec_t){&s_abc, 0, 4, "{@0 K@1<a> N@5<1> E8@7"});
+    sch_case(t, LIT("{\"abcde\":1}"), (sch_spec_t){&s_abc, 0, 4, "{@0 E8@1"});
+    sch_case(t, LIT("{\"bc\":1,\"a\":2}"), (sch_spec_t){&s_abc, 0, 4, "{@0 K@1<bc> N@6<1> K@8<a> N@12<2> }@13 END@14"});
+    sch_case(t, LIT("{\"a\":1,\"a\":2}"), (sch_spec_t){&s_abc, 0, 4, "{@0 K@1<a> N@5<1> E1@7"});
+    sch_case(t, LIT("{\"\":1}"), (sch_spec_t){&s_empty, 0, 4, "{@0 K@1<> N@4<1> }@5 END@6"});
+    sch_case(t, LIT("{\"abcde\":1}"), (sch_spec_t){&s_empty, 0, 4, "{@0 E8@1"});
+    sch_case(t, LIT("{\"a\":1}"), (sch_spec_t){&s_empty, 0, 0, "{@0 E8@1"});
+    sch_case(t, LIT("{\"\":12345}"), (sch_spec_t){&s_empty, 0, 0, "{@0 K@1<> N@4<!> }@9 END@10"});
+    sch_case(t, LIT("[{\"abcde\":1},{\"abcde\":1}]"), (sch_spec_t){&s_abc, 1, 4,
+             "[@0 {@1 K@2<!> N@10<1> }@11 {@13 E8@14"});
+    sch_case(t, LIT("{\"abcde\":1,\"abcde\":2}"), (sch_spec_t){NULL, 0, 4, "{@0 K@1<!> N@9<1> K@11<!> N@19<2> }@20 END@21"});
+}
+
+static void check_begin_obj(ctest_t *t, jpull_t *p, cfg_t spec, core_str_t doc) {
+    jpull_tok_t tok;
+    CHECK(t, jpull_init(p, g_scr, spec.cap, spec.lim));
+    CHECK_EQ_I64(t, jpull_next(p, &tok), JP_NEED_MORE);
+    CHECK(t, jpull_feed(p, doc, true));
+    CHECK_EQ_I64(t, jpull_next(p, &tok), JP_BEGIN_OBJ);
 }
 
 static void t_schema_refuses_keys_longer_than_the_cap(ctest_t *t) {
@@ -309,27 +340,18 @@ static void t_schema_refuses_keys_longer_than_the_cap(ctest_t *t) {
     jpull_limits_t lim = SKIP;
     jpull_t p;
     jpull_tok_t tok;
-    CHECK(t, jpull_init(&p, g_scr, 4, &lim));
-    CHECK_EQ_I64(t, jpull_next(&p, &tok), JP_NEED_MORE);
-    CHECK(t, jpull_feed(&p, LIT("{\"ab\":1}"), true));
-    CHECK_EQ_I64(t, jpull_next(&p, &tok), JP_BEGIN_OBJ);
-    CHECK(t, !jpull_schema(&p, &s5));          /* refused, nothing changed: a valid declaration still works */
+    check_begin_obj(t, &p, cfg(4, &lim), LIT("{\"ab\":1}"));
+    CHECK(t, !jpull_schema(&p, &s5));
     CHECK(t, jpull_schema(&p, &s4));
-    CHECK(t, !jpull_schema(&p, &s4));          /* a second declaration is refused as before */
+    CHECK(t, !jpull_schema(&p, &s4));
     CHECK_EQ_I64(t, jpull_next(&p, &tok), JP_ERROR);
     CHECK_EQ_I64(t, tok.err, JPULL_E_KEY);
     CHECK_EQ_U64(t, tok.offset, 1);
-    CHECK(t, jpull_init(&p, g_scr, 0, &lim));
-    CHECK_EQ_I64(t, jpull_next(&p, &tok), JP_NEED_MORE);
-    CHECK(t, jpull_feed(&p, LIT("{}"), true));
-    CHECK_EQ_I64(t, jpull_next(&p, &tok), JP_BEGIN_OBJ);
+    check_begin_obj(t, &p, cfg(0, &lim), LIT("{}"));
     CHECK(t, !jpull_schema(&p, &s_a));
     CHECK(t, jpull_schema(&p, &s_e));
-    lim.skip_overlong = false;                 /* without the flag the cap does not limit the declaration */
-    CHECK(t, jpull_init(&p, g_scr, 4, &lim));
-    CHECK_EQ_I64(t, jpull_next(&p, &tok), JP_NEED_MORE);
-    CHECK(t, jpull_feed(&p, LIT("{}"), true));
-    CHECK_EQ_I64(t, jpull_next(&p, &tok), JP_BEGIN_OBJ);
+    lim.skip_overlong = false;
+    check_begin_obj(t, &p, cfg(4, &lim), LIT("{}"));
     CHECK(t, jpull_schema(&p, &s5));
 }
 
@@ -359,10 +381,25 @@ static void t_closed_schemas_leave_nothing_behind(ctest_t *t) {
 /* ---- the tokens around an overlong one ---- */
 
 static void t_token_after_an_overlong_one(ctest_t *t) {
-    check(t, LIT("[\"abcdefgh\",\"xy\",12345678,\"zzzz\",9,{\"abcdefg\":\"v\"}]"), 4, &SKIP,
-          "[@0 S@1<!> S@12<xy> N@17<!> S@26<zzzz> N@33<9> {@35 K@36<!> S@46<v> }@49 ]@50 END@51");
-    check(t, LIT("[true,\"abcdefgh\",false,null,12345,true]"), 4, &SKIP,
-          "[@0 T@1 S@6<!> F@17 Z@23 N@28<!> T@34 ]@38 END@39");
+    check(t, LIT("[\"abcdefgh\",\"xy\",12345678,\"zzzz\",9,{\"abcdefg\":\"v\"}]"), (check_spec_t){4, &SKIP,
+          "[@0 S@1<!> S@12<xy> N@17<!> S@26<zzzz> N@33<9> {@35 K@36<!> S@46<v> }@49 ]@50 END@51"});
+    check(t, LIT("[true,\"abcdefgh\",false,null,12345,true]"), (check_spec_t){4, &SKIP,
+          "[@0 T@1 S@6<!> F@17 Z@23 N@28<!> T@34 ]@38 END@39"});
+}
+
+static void check_flag_reset_after_num(ctest_t *t, jpull_t *p, jpull_tok_t *tok) {
+    tok->overlong = true;
+    CHECK_EQ_I64(t, jpull_next(p, tok), JP_NEED_MORE);
+    CHECK(t, !tok->overlong);
+    CHECK(t, jpull_feed(p, LIT("2345678]"), true));
+    tok->overlong = true;
+    CHECK_EQ_I64(t, jpull_next(p, tok), JP_NUMBER);
+    CHECK(t, tok->overlong && tok->text.ptr == NULL && tok->text.len == 0 && tok->offset == 17);
+    CHECK_EQ_I64(t, jpull_next(p, tok), JP_END_ARR);
+    CHECK(t, !tok->overlong);
+    tok->overlong = true;
+    CHECK_EQ_I64(t, jpull_next(p, tok), JP_END);
+    CHECK(t, !tok->overlong);
 }
 
 static void t_text_points_into_the_scratch_and_the_flag_is_reset(ctest_t *t) {
@@ -378,20 +415,12 @@ static void t_text_points_into_the_scratch_and_the_flag_is_reset(ctest_t *t) {
     CHECK_EQ_I64(t, jpull_next(&p, &tok), JP_STRING);
     CHECK(t, tok.overlong);
     CHECK_EQ_I64(t, jpull_next(&p, &tok), JP_STRING);
-    CHECK(t, !tok.overlong && tok.text.ptr == (const char *)g_scr && tok.text.len == 2);
-    CHECK(t, memcmp(g_scr, "xy", 2) == 0 && canary_ok(4));
-    tok.overlong = true;
-    CHECK_EQ_I64(t, jpull_next(&p, &tok), JP_NEED_MORE);
     CHECK(t, !tok.overlong);
-    CHECK(t, jpull_feed(&p, LIT("2345678]"), true));
-    tok.overlong = true;
-    CHECK_EQ_I64(t, jpull_next(&p, &tok), JP_NUMBER);
-    CHECK(t, tok.overlong && tok.text.ptr == NULL && tok.text.len == 0 && tok.offset == 17);
-    CHECK_EQ_I64(t, jpull_next(&p, &tok), JP_END_ARR);
-    CHECK(t, !tok.overlong);
-    tok.overlong = true;
-    CHECK_EQ_I64(t, jpull_next(&p, &tok), JP_END);
-    CHECK(t, !tok.overlong);
+    CHECK(t, tok.text.ptr == (const char *)g_scr);
+    CHECK_EQ_U64(t, tok.text.len, 2);
+    CHECK(t, memcmp(g_scr, "xy", 2) == 0);
+    CHECK(t, canary_ok(4));
+    check_flag_reset_after_num(t, &p, &tok);
     CHECK(t, canary_ok(4));
 }
 
