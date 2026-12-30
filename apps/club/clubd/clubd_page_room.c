@@ -5,9 +5,17 @@
 #include "apps/club/clubd/club_page.h"
 #include "apps/club/clubd/clubd_page_switches.h"
 #include "apps/club/clubd/plan/clubd_page_need.h"
+#include "apps/club/face/pages.h"
+#include "systems/front/system/front_needs.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
 
 _Static_assert(offsetof(clubd_page_room, blocks) == 0, "the page of blocks takes the room for its desk");
+_Static_assert(sizeof(clubd_page_room) <= CLUBD_PAGE_ROOM_MOST, "a second page room fits beside the first one for an exchange");
+
+static const pageblocks_rules room_rules = {.documents = &club_documents, .needs = &front_needs,
+                                            .classes = club_class_needs, .class_words = club_class_words,
+                                            .base_offset_s = VENUE_CALENDAR_UTC_OFFSET_S,
+                                            .viewer_classes = 1U << ROWS_CLASS_OPEN | 1U << ROWS_CLASS_MONEY};
 
 static void room_first_told(void *context, const root_page_facts *facts) {
     clubd_page_room *room = context;
@@ -53,6 +61,7 @@ static pageserve_read room_first_slowest(void *context) {
 static void room_blocks_told(void *context, const root_page_facts *facts) {
     clubd_page_room *room = context;
     if (clubd_screens_open(&room->screens, sizeof room->screens) == NULL) return;
+    room->rules = room_rules;
     clubd_plan_open(&room->plan, &room->rules, &room->screens);
     room->first.look = (pagelook){0};
     room->blocks.plan = &room->plan;

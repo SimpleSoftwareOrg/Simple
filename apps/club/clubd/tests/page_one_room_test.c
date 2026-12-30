@@ -134,6 +134,17 @@ static void t_a_new_start_keeps_no_page_of_the_last_file(ctest_t *test) {
     CHECK(test, one_blocks.owned(&one_room) && !clubd_page_room_under_way(&one_room));
 }
 
+static void t_the_room_has_the_rules_of_the_linked_pages(ctest_t *test) {
+    const pageblocks_rules linked = clubd_plan_rules;
+    CHECK(test, page_kit_start_root(one_seated(), ONE_BLOCKS));
+    CHECK(test, one_room.rules.address_count > 0);
+    CHECK(test, one_room.rules.documents == linked.documents && one_room.rules.needs == linked.needs);
+    CHECK(test, one_room.rules.classes == linked.classes && one_room.rules.class_words == linked.class_words);
+    CHECK(test, one_room.rules.letters == linked.letters && one_room.rules.drawn == linked.drawn);
+    CHECK_EQ_I64(test, one_room.rules.base_offset_s, linked.base_offset_s);
+    CHECK_EQ_U64(test, one_room.rules.viewer_classes, linked.viewer_classes);
+}
+
 static void t_the_check_needs_nothing_told(ctest_t *test) {
     char problem[ONE_SAID_BYTES] = {0};
     memset(&one_room, ONE_LAST_RUN, sizeof one_room);
@@ -144,4 +155,5 @@ static void t_the_check_needs_nothing_told(ctest_t *test) {
 CTEST_SUITE("clubd_page_one_room", {"the_pages_in_one_room_answer_as_the_linked_ones", t_the_pages_in_one_room_answer_as_the_linked_ones},
             {"the_first_page_in_one_room_answers_as_the_linked_one", t_the_first_page_in_one_room_answers_as_the_linked_one},
             {"a_new_start_keeps_no_page_of_the_last_file", t_a_new_start_keeps_no_page_of_the_last_file},
+            {"the_room_has_the_rules_of_the_linked_pages", t_the_room_has_the_rules_of_the_linked_pages},
             {"the_check_needs_nothing_told", t_the_check_needs_nothing_told})

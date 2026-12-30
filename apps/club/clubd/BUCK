@@ -89,6 +89,7 @@ c_library(
         "//apps/club/app:app",
         "//apps/club/clubd/press_form:press_form",
         "//apps/club/face:looks",
+        "//apps/club/face:pages",
         "//apps/club/face/night:night",
         "//lib/fmt/jdom:jdom",
         "//lib/mod/call/catalog:catalog",
