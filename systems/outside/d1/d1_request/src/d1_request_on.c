@@ -27,12 +27,11 @@ void d1_request_on_go(const ev_view *view, const ev_head *head, const outcall_go
     d1_request_work *work = work_of(out);
     outcall_request fixed;
     unsigned char *tail;
-    if (!built(work, d1_request_read_venue(view), event)) {
+    if (!built(work, d1_request_read_venue(view), event) || !d1_request_fixed_of(work, head, event, &fixed)) {
         refuse(out, head);
         return;
     }
-    d1_request_fixed_of(work, head, event, &fixed);
-    tail = d1_request_emit_request(out, &fixed, d1_request_tail_bytes(work));
+    tail = d1_request_emit_request(out, &fixed, d1_request_tail_bytes(&fixed));
     if (tail == NULL) return;
     d1_request_tail_of(work, tail);
     ev_commit(out);

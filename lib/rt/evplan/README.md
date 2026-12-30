@@ -105,8 +105,9 @@ no memory, and for every selector with folds a selector of the same name with th
 zeroes) and the same number of folds on each kind. A selector without folds is constant and always fits; one that is gone is left behind. `misfit` names the first
 instance and selector that do not fit. `evplan_carry` resets the states of `system` in `into` to their `initial` and copies the bytes
 of each selector with folds, found by its name. Neither can see what a fold does with a record: that is what `mark` is for.
-`evplan_tables_meet` says whether two sets of tables share a byte. The tests
-are those of `evhost_swap` (`lib/rt/evhost`).
+`evplan_tables_meet` says whether two sets of tables share a byte, `evplan_memory_meets` the same of two pieces of memory, and
+`evplan_stands_apart` says that no state of one plan shares memory with a state of the other. The tests
+are those of `evhost_swap` and `evhost_beside_open` (`lib/rt/evhost`); `tests/evplan_shared_test.c` has the edges of `evplan_memory_meets`.
 
 ## The bound (sections 3.6 and 7.2)
 

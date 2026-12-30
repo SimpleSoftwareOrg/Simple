@@ -83,7 +83,7 @@ static size_t value_wiped(wipe_job *job, size_t name_end) {
         stop++;
     }
     (void)signs_taken(job, (core_str_t){(const char *)job->bytes + start, stop - start});
-    memset(job->bytes + start, 0, stop - start);
+    sessioncheck_clear(job->bytes + start, stop - start);
     return stop;
 }
 
@@ -100,7 +100,7 @@ static void copies_wiped(const wipe_job *job) {
     core_str_t signs = {(const char *)job->signs, sizeof job->signs};
     size_t place = next_place(job->bytes, job->len, 0, signs);
     while (place < job->len) {
-        memset(job->bytes + place, 0, signs.len);
+        sessioncheck_clear(job->bytes + place, signs.len);
         place = next_place(job->bytes, job->len, place + signs.len, signs);
     }
 }

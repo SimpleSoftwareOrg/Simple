@@ -63,8 +63,8 @@ void d1_request_param_text(json_writer_t *writer, core_str_t text);
 __attribute__((warn_unused_result)) bool d1_request_missing_list(d1_request_work *work, const outside_venue_venue *venue, const d1_arg_missing *arg);
 
 __attribute__((warn_unused_result)) bool d1_request_templates(d1_request_work *work);
-__attribute__((warn_unused_result)) uint32_t d1_request_tail_bytes(const d1_request_work *work);
-void d1_request_fixed_of(const d1_request_work *work, const ev_head *head, const outcall_go *event,
+__attribute__((warn_unused_result)) uint32_t d1_request_tail_bytes(const outcall_request *fixed);
+__attribute__((warn_unused_result)) bool d1_request_fixed_of(const d1_request_work *work, const ev_head *head, const outcall_go *event,
                          outcall_request *fixed);
 void d1_request_tail_of(const d1_request_work *work, unsigned char *tail);
 

@@ -18,6 +18,8 @@ Source files, by concern:
 | `src/evhost_recover.c` | the recovery visit (section 10.1) and the mapping of rawfile and evlink results |
 | `src/evhost_skip.c` | the rule about unread records, the rows of the skipped kinds and their system names |
 | `src/evhost_open.c` | `evhost_open`: the open sequence |
+| `src/evhost_beside.c` | the fold beside a host that serves: `evhost_beside_open`, `evhost_beside_turn`, `evhost_beside_close` |
+| `src/evhost_resume.c` | what an open with `config.resume` checks and takes over |
 | `src/evhost_start.c` | the OPEN group, redelivery, the start group |
 | `src/evhost_version.c` | the version that wrote a record: the digests of the config, the number at a start, `rt.version`, the stamp after a step |
 | `src/evhost_group.c` | one group: wall stamp, budget check, one step, the `check_states` digest |
@@ -243,6 +245,73 @@ The caller has to see to these:
 After `EVHOST_OK` the host holds no address of the old version: not in the plan, the configuration or the remembered heads.
 Its code and its data may go away.
 
+## A second set of states beside the host: `evhost_beside` and `config.resume`
+
+A new version folds the whole event file into states of its own while the old version serves, and a host then opens with these states
+instead of a fold. This works for any change that a start works for: other folds, new event kinds, new systems, new links. Everything
+is folded from the first event with the new wiring. Nothing calls it in production yet.
+
+```c
+evhost_config config = config_of_the_new_version;                 /* application, states, memory, tables, head_rows of its own */
+evhost_beside_open(&beside, &host, &config);                      /* beside the open host, same files and name */
+evhost_beside_turn(&beside, EVHOST_TURN_COST, &behind);           /* again and again between two runs; behind.bytes: what is left */
+evhost_close(&host);                                              /* drained by the caller; its last groups are written here */
+config.resume = &beside;
+if (evhost_open(&host, &config, &report) == EVHOST_PLACE) {       /* folds the rest, then goes on as any open */
+    config.resume = NULL;                                         /* does not fit: nothing was written, fold everything */
+    evhost_open(&host, &config, &report);
+}
+```
+
+**What a turn does.** It reads whole groups up to `evhost_synced_end` of the serving host, with every check of a start, and folds them.
+It takes no lock, writes nothing, calls no handler, no outlet and no driver. What is torn, or written and not yet synced, lies behind
+the synced end and is not read. A turn ends behind the group with which `cost` is reached, so it is over by one group at most; a `cost`
+of 0 only says how far the fold is behind. The states always stand at the end of a group.
+
+**The budget** is counted in instructions, estimated and not measured: `EVHOST_FOLD_RECORD_COST` for a record plus
+`EVHOST_FOLD_BYTE_COST` for a byte of the file. `EVHOST_TURN_COST` is one turn of a program that also answers. The first turn with an
+empty window also copies up to one `group_max` from the page cache. An OPEN record costs one hash of every catalog when the
+configuration has no `head_rows`, and that is not in the estimate: give the new version `head_rows` of its own.
+
+**The last piece.** What the serving host wrote since the last turn is folded by the open itself, or by one more turn with `UINT64_MAX`.
+One `evhost_run` writes one group. So with a turn after every run that reaches `behind.bytes == 0`, the piece is what the caller writes
+after that turn: at most (`group_max` + 40) bytes for each run of the drain, and at most 64 runs in `evhost_close` when an input waits
+(`wait_kinds`). In practice it is a few records.
+
+**What the open takes over**, and why nothing is missing. "Same" means: the same value as after a full fold of the same file.
+
+| What `evhost_recover` sets up in a start | With `resume` |
+|---|---|
+| the states of every selector with folds | stand in the memory of the application; `evplan_build` would clear them, so the plan is built without that |
+| selectors without folds | from `initial`, set when the fold beside was opened |
+| the next number of each system | copied |
+| the links: positions, routes and their `since`, history markers, outlet lists, starts, the last step group, IMPORT marks, catalogs and systems ahead | `evlink_save` into the group area, `evlink_load` into the new host, which checks names, catalogs and order against the plan |
+| the last version of the code of each system, for `rt.version` | copied |
+| skipped kinds and their counts, `records`, `skipped` in the report | copied, then counted on |
+| synced end, next group number, group limit, file value | read from the file: header, the COMMIT of the place, the rest behind it |
+| a torn tail, the poison mark, the guard | as in any open |
+| windows, inboxes, waits, refusals, space marks | empty, as in any open |
+
+After that the open is the usual one: `evlink_begin`, the OPEN group, the last group delivered again, `rt.version` and `rt.started`.
+**A new backfill link** therefore begins at the first record as after any start, and that reading is not part of the fold beside: the
+first `evhost_run` that looks at this target reads the file up to the next record for it, in one call. In a large file this is a pause.
+
+**What is checked.** For the fold: the serving host is open; same `files`, same name, same file value (`EVHOST_ARG`, `EVHOST_PLACE`);
+memory, tables, `head_rows` (`EVHOST_ARG`) and the states of every instance (`EVHOST_STATES`) do not meet those of the serving host.
+For the open: the fold did not end and was not used; the same application object, files, name and skip rule; the COMMIT at the place has
+the same number, CRC and file value (`EVHOST_PLACE`). `report.resumed` says whether the open went this way.
+An open with `resume` ends the fold whatever its result is: a second try needs a full fold.
+
+Not seen: a file whose older groups were changed by hand with the last COMMIT left as it was (`lib/rt/rawfile/README.md`, "Beginning in
+the middle"), and other code or another `initial` behind the same application object.
+
+**When a turn fails.** `EVHOST_IO` from a read: the states stand where they stood and the next turn goes on. Any other failure ends the
+fold, `beside.report` says what a start would say (`system`, `seq`, `offset`, `links`, `file`), and the serving host goes on: a version
+that cannot open the file is known before the switch.
+
+**Limits.** A pointer from a state of the new version into memory of the old one is not seen. While the fold is open, its memory, tables
+and states belong to it. After an `evhost_swap` of the serving host the fold goes on: it reads only the file.
+
 ## Catalog heads
 
 `evhost_config.head_rows` and `head_cap` are handed to `evlink` unchanged (see its README): a table of catalog heads that
@@ -381,7 +450,8 @@ before delivery), `evhost_push` works, `evhost_run` is `EVHOST_ARG`, `evhost_sto
 | `EVHOST_OUTLET` | open, run | `deliver` returned false |
 | `EVHOST_REFUSALS` | open, run | `refusal_limit` refusals since open |
 | `EVHOST_STATES` | swap | the states of the running version do not fit the new one |
-| `EVHOST_NOT_OPEN` | run, push | the host is closed |
+| `EVHOST_PLACE` | open with `resume`, beside | the fold that was handed over does not belong to this file, this place or this wiring, or was used before; nothing written |
+| `EVHOST_NOT_OPEN` | run, push, beside | the host is closed; for a turn also a fold that ended |
 | `EVHOST_IDLE` | run | nothing ready; nothing written |
 | `EVHOST_LOW_SPACE` | run | something ready, free space below `S`; host open |
 | `EVHOST_FULL` | push | the inbox count or bytes are full, or free space below `P` (after the kind and layout checks) |
@@ -548,6 +618,13 @@ delivery is counted by its value, in the file and at the outlet, and the end sta
 remembered heads or the tables points into the old box. Every misfit is refused and the old version goes on. A process that dies at
 every file step of two swaps leaves a file that either version opens, with each record explained. The box is memory of the test program;
 a version that comes from a file is `systems/demo_tally/system`.
+
+`evhost_beside_test`, `evhost_resume_test` and `evhost_beside_play_test` hold "A second set of states beside the host" (kit
+`tests/beside_kit.c`: an old and a new version with states, codes and heads of their own, in eight kinds of change). The states equal a
+model at every end of a group. A switch from every group is compared with a normal start on a copy of the same file: result, report,
+states, numbers, deliveries and every byte of the file, after the open and after more work. The same is done after 400 random orders
+of inputs, runs, turns and new beginnings, and `evhost_beside_fuzz` plays such orders from its input. An end cut at any byte, any
+changed byte, an unsynced group, another file, name, wiring, rule or a file that lost groups are refused or not read.
 
 `evhost_version_test`, `evhost_version_crash_test` and `evhost_version_file_test` hold "The version that wrote a
 record" (kit `tests/version_kit.c`, whose reader looks as a person would): builds that take turns on one file; the same

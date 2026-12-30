@@ -76,6 +76,14 @@ void chan_sync_item_set_stage(chan_sync_item *item, uint8_t stage) {
     item->retry_count = 0;
 }
 
+void chan_sync_item_leaves_as(chan_sync_item *item, uint8_t step) {
+    item->step = step;
+    if (step != CHANNELS_STEP_SINGLE) return;
+    item->stage = CHAN_STAGE_FIRST;
+    memset(&item->carousel, 0, sizeof item->carousel);
+    save_container(item, (ev_bytes){.bytes = NULL, .len = 0});
+}
+
 static posting_media_carousel_ready carousel_ready_of(const channels_carousel_item_ready *event, ev_bytes tail) {
     posting_media_carousel_ready ready = {.tail = tail.bytes, .tail_len = tail.len,
                                           .container_id_bytes = event->container_id_bytes,
@@ -151,6 +159,7 @@ static void assign_started(chan_sync_item *item, const channels_started *event) 
     item->operation = event->operation;
     item->attempt = event->attempt;
     item->step = event->step <= CHANNELS_STEP_MAX ? event->step : CHANNELS_STEP_SINGLE;
+    if (event->operation == CHANNELS_OP_SEND) chan_sync_item_leaves_as(item, item->step);
     item->phase = event->operation == CHANNELS_OP_CHECK ? CHAN_PHASE_CHECK_IN_FLIGHT : CHAN_PHASE_IN_FLIGHT;
     item->has_left = 0;
     item->wait_s = 0;

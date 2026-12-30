@@ -81,6 +81,7 @@ enum {
     HTTP_STATUS_PRECONDITION_REQUIRED = 428,
     HTTP_STATUS_TOO_MANY_REQUESTS = 429,
     HTTP_STATUS_REQUEST_HEADER_FIELDS_TOO_LARGE = 431,
+    HTTP_STATUS_SERVER_ERROR_FIRST = 500,
     HTTP_STATUS_INTERNAL_SERVER_ERROR = 500,
     HTTP_STATUS_NOT_IMPLEMENTED = 501,
     HTTP_STATUS_BAD_GATEWAY = 502,
@@ -109,7 +110,7 @@ typedef struct http_parser_t {
     unsigned header_count;
     int state;
     int status;
-    int err;                           /* sticky http_status_t */
+    http_status_t err;                 /* sticky */
     unsigned flags;
     unsigned aux;
 } http_parser_t;
