@@ -11,6 +11,7 @@ __attribute__((warn_unused_result)) timerow_kind reqtime_page_kind(core_str_t le
 void reqtime_answer_head(reqtime_conn *conn, core_str_t head);
 void reqtime_tool_ends(reqtime_conn *conn, core_str_t offered);
 void reqtime_tail_add(reqtime_tail *tail, core_str_t bytes);
+void reqtime_say_add(reqtime_say *say, core_str_t bytes);
 
 void reqtime_put(reqtime_store *store, timerow *row, uint16_t layout);
 void reqtime_lose(reqtime_store *store, uint32_t count);

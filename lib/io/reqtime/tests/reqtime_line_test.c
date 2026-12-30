@@ -8,10 +8,8 @@
 
 enum { REFUSAL_BYTES = 256 };
 
-static const char ASKED[] = "POST /mcp HTTP/1.1\r\nHost: a\r\n\r\n{}";
-static const char ANSWER[] = "HTTP/1.1 200 OK\r\ncontent-length: 5\r\n\r\nabcde";
+static const char ASKED[] = "POST /mcp HTTP/1.1\r\nHost: a\r\n\r\n{}", ANSWER[] = "HTTP/1.1 200 OK\r\ncontent-length: 5\r\n\r\nabcde";
 static const char ANSWER_HEAD[] = "HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\n";
-
 static const char REFUSAL[] = "HTTP/1.1 200 OK\r\ncontent-length: 9\r\n\r\n{\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"%s\"}],\"isError\":true}}";
 
 static uint64_t parts_of(const timerow *row) {
@@ -153,12 +151,14 @@ static uint8_t failed_with(ctest_t *test, const char *words, bool in_two_buffers
     char answer[REFUSAL_BYTES];
     const timerow *row;
     const int bytes = snprintf(answer, sizeof answer, REFUSAL, words);
+    const size_t cut = in_two_buffers && bytes > 16 ? (size_t)bytes - 16u : (size_t)(bytes > 0 ? bytes : 0);
     CHECK(test, bytes > 0 && (size_t)bytes < sizeof answer);
     reqtime_kit_times.store.held = 0;
     reqtime_accepted(reqtime_kit_line, 0);
     reqtime_kit_take(0, ASKED);
-    offer(answer, in_two_buffers ? strlen(answer) - 1u : strlen(answer));
-    if (in_two_buffers) offer(answer + strlen(answer) - 1u, 1);
+    reqtime_sending(reqtime_kit_line, 0, (core_str_t){answer, cut});
+    reqtime_sent(reqtime_kit_line, 0, (core_str_t){answer, cut});
+    if (cut < (size_t)bytes) offer(answer + cut, (size_t)bytes - cut);
     row = reqtime_kit_close(0);
     CHECK(test, row != NULL && row->status == 200);
     return row == NULL ? UINT8_MAX : row->failed;

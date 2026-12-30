@@ -3,7 +3,7 @@
 #include "lib/base/core/narrow.h"
 #include "lib/io/reqtime/src/reqtime_internal.h"
 
-enum { STATUS_AT = 9, STATUS_DIGITS = 3, DECIMAL = 10, LENGTH_MOST = 1 << 30, HEAD_END_BYTES = 4 };
+enum { STATUS_AT = 9, STATUS_DIGITS = 3, DECIMAL = 10, LENGTH_MOST = 1 << 30, HEAD_END_BYTES = 4, SAY_FIND = 0, SAY_CALLER, SAY_MATCHED, SAY_MISSED };
 
 static const char LENGTH_LINE[] = "\r\ncontent-length:";
 static const char FAILED[] = "\"isError\":true";
@@ -84,12 +84,54 @@ void reqtime_tail_add(reqtime_tail *tail, core_str_t bytes) {
     tail->len = core_at_most_u32(kept + added, REQTIME_TAIL_BYTES);
 }
 
-static bool callers_fault(core_str_t answer) {
-    size_t said = place_of(answer, core_str_from_cstr(SAID)) + sizeof SAID - 1u;
-    for (size_t index = 0; index < sizeof CALLERS / sizeof CALLERS[0]; index++) {
-        if (stands_at(answer, said, core_str_from_cstr(CALLERS[index]))) return true;
+enum { CALLERS_COUNT = sizeof CALLERS / sizeof CALLERS[0] };
+_Static_assert(CALLERS_COUNT <= 32, "one bit per caller prefix");
+
+static uint8_t say_fallback(uint8_t len) {
+    const core_str_t whole = {SAID, sizeof SAID - 1u};
+    for (uint8_t back = len; back > 1u; back--) {
+        const uint8_t keep = (uint8_t)(back - 1u);
+        if (stands_at(whole, (size_t)(len - keep), (core_str_t){SAID, keep})) return keep;
     }
-    return false;
+    return 0;
+}
+
+static void say_step_find(reqtime_say *say, uint8_t code) {
+    uint8_t next = say->at;
+    const uint32_t letter = small_letter(code);
+    while (next > 0 && letter != small_letter((uint8_t)SAID[next])) next = say_fallback(next);
+    next = letter == small_letter((uint8_t)SAID[next]) ? (uint8_t)(next + 1u) : 0u;
+    if (next == sizeof SAID - 1u) {
+        say->phase = SAY_CALLER;
+        say->at = 0;
+        say->candidates = (uint32_t)((UINT64_C(1) << CALLERS_COUNT) - 1u);
+        return;
+    }
+    say->at = next;
+}
+
+static void say_step_caller(reqtime_say *say, uint8_t code) {
+    const uint32_t letter = small_letter(code);
+    for (uint32_t index = 0; index < CALLERS_COUNT; index++) {
+        const uint32_t bit = UINT32_C(1) << index;
+        if ((say->candidates & bit) == 0) continue;
+        const size_t len = strlen(CALLERS[index]);
+        if (len == 0 || letter != small_letter((uint8_t)CALLERS[index][say->at])) say->candidates &= ~bit;
+        else if ((size_t)say->at + 1u == len) {
+            say->phase = SAY_MATCHED;
+            return;
+        }
+    }
+    if (say->candidates == 0 || say->at == UINT8_MAX) say->phase = SAY_MISSED;
+    else say->at++;
+}
+
+void reqtime_say_add(reqtime_say *say, core_str_t bytes) {
+    if (bytes.ptr == NULL) return;
+    for (size_t index = 0; index < bytes.len && say->phase < SAY_MATCHED; index++) {
+        if (say->phase == SAY_FIND) say_step_find(say, code_at(bytes, index));
+        else say_step_caller(say, code_at(bytes, index));
+    }
 }
 
 static bool tool_failed(const reqtime_tail *tail, core_str_t offered) {
@@ -101,8 +143,7 @@ static bool tool_failed(const reqtime_tail *tail, core_str_t offered) {
 }
 
 void reqtime_tool_ends(reqtime_conn *conn, core_str_t offered) {
-    conn->failed = !conn->callers && tool_failed(&conn->tail, offered);
-    if (!conn->failed || !callers_fault(offered)) return;
-    conn->callers = true;
-    conn->failed = false;
+    reqtime_say end = conn->say;
+    reqtime_say_add(&end, offered);
+    conn->failed = end.phase != SAY_MATCHED && tool_failed(&conn->tail, offered);
 }
