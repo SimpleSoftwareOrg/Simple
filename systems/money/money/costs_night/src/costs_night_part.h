@@ -27,6 +27,6 @@ void costs_night_walk_month(const costs_night_walk *walk);
 void costs_night_take_till(costs_night_till *till, int64_t gross, uint16_t vat, bool said);
 void costs_night_take_income(const costs_night_input *input, costs_night *out);
 void costs_night_take_rows(const costs_night_input *input, costs_night_scratch *scratch, costs_night *out);
-void costs_night_take_loose(const costs_night_input *input, const costs_night_scratch *scratch, costs_night *out);
+void costs_night_take_loose(const costs_night_input *input, costs_night_scratch *scratch, costs_night *out);
 
 #endif
