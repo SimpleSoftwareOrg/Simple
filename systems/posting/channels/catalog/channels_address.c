@@ -3,11 +3,15 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
 
+static const char address_scheme[] = "https://";
+
+enum { ADDRESS_SCHEME_BYTES = sizeof address_scheme - 1, ADDRESS_HOST_MIN = 2, ADDRESS_MIN = ADDRESS_SCHEME_BYTES + ADDRESS_HOST_MIN };
+
 static bool address_byte_ok(unsigned char byte) {
-    if (byte < 0x21u || byte > 0x7Eu) return false;
-    return byte != (unsigned char)'\\';
+    return core_ascii_visible(byte) && byte != (unsigned char)'\\';
 }
 
 static bool address_chars_ok(const unsigned char *src, size_t len) {
@@ -18,14 +22,14 @@ static bool address_chars_ok(const unsigned char *src, size_t len) {
 }
 
 static bool authority_ok(const unsigned char *src, size_t len) {
-    size_t end = 8u;
+    size_t end = ADDRESS_SCHEME_BYTES;
     while (end < len && src[end] != (unsigned char)'/' && src[end] != (unsigned char)'?' &&
            src[end] != (unsigned char)'#') {
         if (src[end] == (unsigned char)'@') return false;
         end += 1u;
     }
-    if (end == 8u) return false;
-    return src[8] != (unsigned char)':';
+    if (end == ADDRESS_SCHEME_BYTES) return false;
+    return src[ADDRESS_SCHEME_BYTES] != (unsigned char)':';
 }
 
 static bool address_letter_same(unsigned char left, unsigned char right) {
@@ -75,7 +79,7 @@ static bool query_ok(const unsigned char *src, size_t start, size_t end) {
 }
 
 static bool query_part_ok(const unsigned char *src, size_t len) {
-    size_t pos = 8u;
+    size_t pos = ADDRESS_SCHEME_BYTES;
     size_t end;
     while (pos < len && src[pos] != (unsigned char)'?' && src[pos] != (unsigned char)'#') pos += 1u;
     if (pos >= len || src[pos] != (unsigned char)'?') return true;
@@ -86,8 +90,8 @@ static bool query_part_ok(const unsigned char *src, size_t len) {
 
 bool channels_address_valid(const void *src, size_t len) {
     const unsigned char *bytes = src;
-    if (bytes == NULL || len < 10u || len > CHANNELS_ADDRESS_MAX) return false;
-    if (memcmp(bytes, "https://", 8u) != 0) return false;
+    if (bytes == NULL || len < ADDRESS_MIN || len > CHANNELS_ADDRESS_MAX) return false;
+    if (memcmp(bytes, address_scheme, ADDRESS_SCHEME_BYTES) != 0) return false;
     if (!address_chars_ok(bytes, len)) return false;
     if (!authority_ok(bytes, len)) return false;
     return query_part_ok(bytes, len);

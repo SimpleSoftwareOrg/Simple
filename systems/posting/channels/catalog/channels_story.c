@@ -6,7 +6,7 @@ static const ev_field channels_story_refused_fields[] = {
     {.name = "channel", .scalar = EV_U8, .offset = offsetof(channels_story_refused, channel), .count = 1,
      .bounded = true, .low = 1, .high = CHANNELS_CHANNELS_MAX},
     {.name = "reason", .scalar = EV_U8, .offset = offsetof(channels_story_refused, reason), .count = 1,
-     .bounded = true, .low = 1, .high = 2},
+     .bounded = true, .low = CHANNELS_STORY_REFUSED_NO_IMAGE, .high = CHANNELS_STORY_REFUSED_MANY_IMAGES},
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
      .offset = offsetof(channels_story_refused, reserved), .count = 6},
 };

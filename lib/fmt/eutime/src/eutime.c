@@ -1,4 +1,5 @@
 #include "lib/base/core/narrow.h"
+#include "lib/base/core/units.h"
 #include "lib/fmt/eutime/eutime.h"
 
 enum {
@@ -52,6 +53,10 @@ enum {
     MINUTE_AT = MINUTE_COLON_AT + 1,
     SECOND_COLON_AT = MINUTE_AT + CLOCK_DIGITS,
     SECOND_AT = SECOND_COLON_AT + 1,
+    ZONE_HOUR_AT = 1,
+    ZONE_COLON_AT = ZONE_HOUR_AT + CLOCK_DIGITS,
+    ZONE_BYTES = ZONE_COLON_AT + CLOCK_DIGITS,
+    ZONE_WITH_COLON_BYTES = ZONE_BYTES + 1,
     LAST_WRITTEN_YEAR = 9999,
     FIRST_DAY_OF_YEAR_1 = -719162,
     LAST_DAY_OF_YEAR_9999 = 2932896
@@ -157,8 +162,11 @@ static bool is_leap(int32_t year) {
     return (year % YEARS_PER_LEAP_CYCLE == 0 && year % YEARS_PER_CENTURY != 0) || year % YEARS_PER_ERA == 0;
 }
 
-static int32_t days_in_month(int32_t year, int32_t month) {
+int32_t eutime_days_in_month(int32_t year, int32_t month) {
     static const int32_t lengths[MONTHS_PER_YEAR] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    if (month < 1 || month > MONTHS_PER_YEAR) {
+        return 0;
+    }
     return month == FEBRUARY && is_leap(year) ? DAYS_IN_LEAP_FEBRUARY : lengths[month - 1];
 }
 
@@ -184,10 +192,7 @@ static bool read_civil(const char *p, eutime_date *c) {
 }
 
 static bool is_date(eutime_date c) {
-    if (c.month < 1 || c.month > MONTHS_PER_YEAR) {
-        return false;
-    }
-    return c.day >= 1 && c.day <= days_in_month(c.year, c.month);
+    return c.day >= 1 && c.day <= eutime_days_in_month(c.year, c.month);
 }
 
 static bool civil_supported(eutime_date c) {
@@ -218,6 +223,57 @@ bool eutime_stamp_read(core_str_t text, eutime_stamp *stamp) {
     }
     return read_digits(text.ptr + HOUR_AT, CLOCK_DIGITS, &stamp->hour) && read_digits(text.ptr + MINUTE_AT, CLOCK_DIGITS, &stamp->minute) &&
            read_digits(text.ptr + SECOND_AT, CLOCK_DIGITS, &stamp->second);
+}
+
+static bool read_zone_offset(core_str_t zone, int32_t *offset_s) {
+    size_t minute_at = zone.len == ZONE_BYTES ? ZONE_COLON_AT : ZONE_COLON_AT + 1;
+    int32_t hour;
+    int32_t minute;
+    if (zone.len != ZONE_BYTES && (zone.len != ZONE_WITH_COLON_BYTES || zone.ptr[ZONE_COLON_AT] != ':')) {
+        return false;
+    }
+    if (!read_digits(zone.ptr + ZONE_HOUR_AT, CLOCK_DIGITS, &hour) || !read_digits(zone.ptr + minute_at, CLOCK_DIGITS, &minute)) {
+        return false;
+    }
+    if (hour >= CORE_HOURS_PER_DAY || minute >= CORE_MINUTES_PER_HOUR) {
+        return false;
+    }
+    *offset_s = hour * CORE_SECONDS_PER_HOUR + minute * CORE_SECONDS_PER_MINUTE;
+    return true;
+}
+
+static bool read_zone(core_str_t zone, int32_t *east_s) {
+    int32_t offset_s;
+    if (zone.len == 1 && zone.ptr[0] == 'Z') {
+        *east_s = 0;
+        return true;
+    }
+    if (zone.len == 0 || (zone.ptr[0] != '+' && zone.ptr[0] != '-') || !read_zone_offset(zone, &offset_s)) {
+        return false;
+    }
+    *east_s = zone.ptr[0] == '-' ? -offset_s : offset_s;
+    return true;
+}
+
+static bool is_clock(const eutime_stamp *stamp) {
+    return stamp->hour < CORE_HOURS_PER_DAY && stamp->minute < CORE_MINUTES_PER_HOUR && stamp->second < CORE_SECONDS_PER_MINUTE;
+}
+
+bool eutime_utc_read(core_str_t text, int64_t *utc) {
+    eutime_stamp stamp;
+    int32_t east_s;
+    if (utc == NULL || !eutime_stamp_read(text, &stamp) || text.ptr[EUTIME_DAY_TEXT_BYTES] != 'T') {
+        return false;
+    }
+    if (!civil_supported(stamp.date) || !is_clock(&stamp)) {
+        return false;
+    }
+    if (!read_zone((core_str_t){text.ptr + EUTIME_STAMP_TEXT_BYTES, text.len - EUTIME_STAMP_TEXT_BYTES}, &east_s)) {
+        return false;
+    }
+    *utc = (int64_t)day_from_civil(stamp.date) * SECONDS_PER_DAY + stamp.hour * CORE_SECONDS_PER_HOUR +
+           stamp.minute * CORE_SECONDS_PER_MINUTE + stamp.second - east_s;
+    return true;
 }
 
 bool eutime_day_from_text(core_str_t text, int32_t *day) {
@@ -272,7 +328,7 @@ int32_t eutime_month_days(int32_t month_first) {
         return 0;
     }
     date = civil_from_day(month_first);
-    return days_in_month(date.year, date.month);
+    return eutime_days_in_month(date.year, date.month);
 }
 
 int32_t eutime_month_next(int32_t month_first) {

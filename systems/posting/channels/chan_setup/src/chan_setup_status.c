@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/fmt/httpdef/httpdef.h"
 #include "systems/posting/channels/chan_setup/src/chan_setup_internal.h"
 #include "systems/posting/shared/posting_halt/posting_halt.h"
 
@@ -13,6 +14,12 @@ static const char CHAN_SETUP_STATUS_RESULTS[10][STATUS_WORD_BYTES] = {
 static const char CHAN_SETUP_STATUS_OUTCOMES[11][STATUS_WORD_BYTES] = {
     "ok", "refused", "unreachable", "timeout", "bad_answer", "too_large",
     "unauthorized", "limited", "not_configured", "unknown", "lost"};
+
+enum {
+    STATUS_MODE_LAST = sizeof CHAN_SETUP_STATUS_MODES / sizeof CHAN_SETUP_STATUS_MODES[0] - 1,
+    STATUS_RESULT_LAST = sizeof CHAN_SETUP_STATUS_RESULTS / sizeof CHAN_SETUP_STATUS_RESULTS[0] - 1,
+    STATUS_OUTCOME_LAST = sizeof CHAN_SETUP_STATUS_OUTCOMES / sizeof CHAN_SETUP_STATUS_OUTCOMES[0] - 1
+};
 
 static const args_field CHAN_SETUP_STATUS_CHANNEL = {
     .name = "channel", .wrong = "Refused: channel must be an integer between 1 and 16.\n",
@@ -39,7 +46,7 @@ _Static_assert(sizeof "ch= mode= switch=off halted=yes why= ok_utc= ok_id= fail_
                        4u * STATUS_COUNT_BYTES + 3u * STATUS_WORD_BYTES + POSTING_HALT_WORD_BYTES + 2u * STATUS_TIME_BYTES + CHANNELS_REMOTE_ID_MAX +
                        2u * STATUS_HELD_BYTES + STATUS_STOP_BYTES + sizeof STATUS_AWAY + sizeof STATUS_NO_PLACE <= STATUS_LINE_BYTES,
                "the longest line of a channel fits its share of the answer");
-_Static_assert(sizeof STATUS_FIRST + CHANNELS_CHANNELS_MAX * STATUS_LINE_BYTES <= CHAN_SETUP_REPLY_BYTES - 16u,
+_Static_assert(sizeof STATUS_FIRST + CHANNELS_CHANNELS_MAX * STATUS_LINE_BYTES <= CHAN_SETUP_REPLY_TEXT_MAX,
                "the longest line of every channel fits the answer");
 
 static const char *chan_setup_status_word(const char table[][STATUS_WORD_BYTES], uint8_t limit, uint8_t value) {
@@ -83,7 +90,7 @@ static const char *chan_setup_status_fail_word(const chan_sync_failure *failure)
     if (failure->result == CHANNELS_RESULT_CONTENT_REFUSED && failure->outcall_outcome == 0u && failure->http_status == 0u) {
         return "never_sent";
     }
-    return chan_setup_status_word(CHAN_SETUP_STATUS_OUTCOMES, 10u, failure->outcall_outcome);
+    return chan_setup_status_word(CHAN_SETUP_STATUS_OUTCOMES, STATUS_OUTCOME_LAST, failure->outcall_outcome);
 }
 
 static void chan_setup_status_append_fail(chan_setup_buf *buf, const chan_sync_book *sync, uint8_t channel) {
@@ -95,7 +102,7 @@ static void chan_setup_status_append_fail(chan_setup_buf *buf, const chan_sync_b
     chan_setup_buf_cstr(buf, " fail_utc=");
     chan_setup_buf_i64(buf, failure.time_utc);
     chan_setup_buf_cstr(buf, " fail_class=");
-    chan_setup_buf_cstr(buf, chan_setup_status_word(CHAN_SETUP_STATUS_RESULTS, 9u, failure.result));
+    chan_setup_buf_cstr(buf, chan_setup_status_word(CHAN_SETUP_STATUS_RESULTS, STATUS_RESULT_LAST, failure.result));
     chan_setup_buf_cstr(buf, " fail_reason=");
     chan_setup_buf_cstr(buf, chan_setup_status_fail_word(&failure));
     chan_setup_buf_kv(buf, " fail_status=", failure.http_status);
@@ -110,7 +117,7 @@ static uint16_t chan_setup_halt_status(const chan_sync_book *sync, uint8_t chann
     chan_sync_failure failure;
     if (!chan_sync_last_failure(sync, channel, &failure)) return 0u;
     if (failure.result != CHANNELS_RESULT_AUTH_REFUSED) return 0u;
-    return failure.http_status == 400u && chan_setup_takes_token(sync, channel) ? 0u : failure.http_status;
+    return failure.http_status == HTTP_STATUS_BAD_REQUEST && chan_setup_takes_token(sync, channel) ? 0u : failure.http_status;
 }
 
 const char *chan_setup_halt_word(const chan_sync_book *sync, uint8_t channel) {
@@ -203,7 +210,7 @@ static void chan_setup_status_one(chan_setup_buf *buf, const chan_setup_facts *f
     sync = chan_sync_channel_of(facts->sync, channel);
     chan_setup_buf_kv(buf, "ch=", channel);
     chan_setup_buf_cstr(buf, " mode=");
-    chan_setup_buf_cstr(buf, chan_setup_status_word(CHAN_SETUP_STATUS_MODES, 3u,
+    chan_setup_buf_cstr(buf, chan_setup_status_word(CHAN_SETUP_STATUS_MODES, STATUS_MODE_LAST,
                                                      chan_setup_status_mode(facts, channel)));
     chan_setup_buf_cstr(buf, " switch=");
     chan_setup_buf_cstr(buf, sync != NULL && sync->switch_on != 0u ? "on" : "off");
@@ -253,7 +260,7 @@ void chan_setup_do_status(chan_setup_run *run) {
     uint64_t raw_ch = 0u;
     uint8_t filter = 0u;
     args_rc got_ch;
-    chan_setup_buf buf = {.data = run->scratch->reply_buf, .cap = CHAN_SETUP_REPLY_BYTES - 16u};
+    chan_setup_buf buf = {.data = run->scratch->reply_buf, .cap = CHAN_SETUP_REPLY_TEXT_MAX};
     chan_setup_audit_spec spec = {.outcome = CHANNELS_SETUP_OUTCOME_ALLOWED, .text = run->scratch->reply_buf};
     args_known(run->reader, &keys);
     got_ch = args_u64(run->reader, &CHAN_SETUP_STATUS_CHANNEL, &raw_ch);
