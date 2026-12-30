@@ -16,6 +16,7 @@ c_library(
         "//lib/drv/loop:loop",
         "//lib/drv/rootserve:rootserve",
         "//lib/drv/rootsetup:rootsetup",
+        "//lib/drv/roottimes:roottimes",
         "//lib/io/posix_listen:posix_listen",
     ],
     exported_deps = [

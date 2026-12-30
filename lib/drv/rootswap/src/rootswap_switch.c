@@ -2,10 +2,13 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/drv/roottimes/roottimes.h"
 #include "lib/drv/rootswap/src/rootswap_internal.h"
 
 void rootswap_turn_round(rootswap *swap) {
-    root_job left = swap->running;
+    const root_job left = swap->running;
+    const root_crew crew = root_crew_of(&left);
+    root_times_end(&crew);
     swap->running = swap->other;
     swap->other = left;
 }

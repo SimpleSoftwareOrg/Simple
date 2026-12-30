@@ -116,6 +116,7 @@ static void turn_one(drvloop *loop, uint8_t index, uint32_t wait_ms) {
     loop->turn_ended_ms[index] = ended > 0 ? (uint64_t)ended : 0;
     if (index + 1u == loop->config.outside) loop->outside_ms += time_spent(began, ended, wait_ms);
     note_slow_turn(loop, index, time_spent(began, ended, wait_ms));
+    if (loop->times != NULL) reqtime_turn_part(loop->times, index);
 }
 
 static bool turn_drivers(drvloop *loop) {

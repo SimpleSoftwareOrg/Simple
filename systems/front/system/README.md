@@ -49,7 +49,7 @@ A row's index is stored (`declare.row`, the shape lock), so a fragment never gro
 `recipes` rows came after House's, so they are in `front_*_stock.h`, not in `front_*_trade.h`. Likewise each
 later task adds its own fragments (`front_actions_f533.h`, `front_actions_f534.h`), so a family's later actions follow the rows appended before
 them (`knowhow`'s article actions come after `supply`'s restock actions).
-- `front_serve_binds` in `front_system.c` (F502c): `front_binds_trade.h`, then `front_binds_house.h`. A system numbered
+- `front_serve_binds` in `front_rows.h` (F502c): `front_binds_trade.h`, then `front_binds_house.h`. A system numbered
   N serves its tools through envelope slot `MCPSERVE_ENVELOPE_SLOT_FIRST + N - 1`, so its fragment row binds that slot
   to its `call.request_N` kind. The lane bumps `FRONT_SERVE_BINDS` in `front_system.h` in the same PR; the first
   `FRONT_LEGACY_SERVE_BINDS` (4) rows stay pinned by value, and later rows must follow in rising slot order.
@@ -163,3 +163,12 @@ stand-in, then to rest) until Front's declarations are complete (`endpoints_comp
 | `front_declaring_test` | ruling BN2 end to end: on a new log a call is answered 503 with `Retry-After: 1` and opens no call until the rows are in; a restart on a full log is complete with no tick (`a_restart_on_a_full_log_is_complete_when_the_rows_are_back`); an upgrade whose 99 action rows changed is 503 again until they are accepted (a change of at most 8 rows is accepted inside the start's own cascade, so no request sees it); a refused row (an endpoint with `serve` 2, `MALFORMED`) keeps 503 past 30 ticks (no operator line: see `lib/mod/endpoints/catalog/README.md`) |
 | `front_line_test` | a full `outcall.queue` of 16 waiting calls goes in order, one at a time, over a restart; none is lost or sent twice |
 | `front_serve_test` | a `tools/call` is answered with the stand-in's text and the call table is empty; a refusal routed back is answered once; a `notifications` list and a mark-done go through `mcpserve` to `notify_ask` and `alerts` and are answered |
+
+## Two forms: states apart from code and tables
+
+The pattern is `systems/demo_tally/system/README.md`. `front_rows.h` holds the tables, `front_states.h` and `front_states.c` the states: one struct,
+`front_memory`, the only writable data of the package. `front_system.c` is the form that is linked into a program; `front_file.c` has the same
+rows with every `state` empty, for a host that gives the memory (`lib/rt/evgraft`). A new instance is a row in `front_rows.h` and a member
+in `front_states.h`. There is no `simple_system` here: the file that a program opens is made by the application.
+
+`tests/front_file_test.c`: both forms have the same rows but for the states, and `evgraft_graft` takes the file form and starts each state as told.

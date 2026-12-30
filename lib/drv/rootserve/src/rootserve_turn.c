@@ -6,6 +6,7 @@
 #include "lib/drv/rootpages/rootpages.h"
 #include "lib/drv/rootserve/rootserve.h"
 #include "lib/drv/rootstore/rootstore.h"
+#include "lib/drv/roottimes/roottimes.h"
 
 static const char APPEND_FAILED[] = "appending to the event log failed; stopping so that a restart replays the log";
 
@@ -98,9 +99,11 @@ int32_t root_turn_one(const root_crew *crew) {
     if (drv_inlet_retry(&crew->memory->issuer_inlet) == DRV_STOPPED) return host_failed(crew);
     if (!root_settings_retry(crew->memory) || !root_keys_retry(crew->memory)) return host_failed(crew);
     crew->memory->counter.spent = (root_spent){{0}};
+    root_times_turn_begin(crew->memory);
     result = drvloop_turn(&crew->memory->loop);
     if (result != DRVLOOP_OK && result != DRVLOOP_LOW_SPACE) return host_failed(crew);
     space_note(crew, result);
+    if (crew->memory->times.running) root_times_turn_end(crew, root_part_name(crew->memory, root_times_ran(crew->memory)));
     root_ready_check(crew);
     return ROOT_GOING;
 }
@@ -174,6 +177,7 @@ int32_t root_exit(const root_crew *crew, int32_t code) {
     const root_world *world = crew->world;
     root_forget(crew);
     ports_close(crew);
+    root_times_end(crew);
     if (memory->locked) (void)world->lock.ops->release(world->lock.ctx);
     memory->locked = false;
     return code;

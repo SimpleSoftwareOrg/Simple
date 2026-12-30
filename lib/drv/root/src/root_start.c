@@ -6,6 +6,7 @@
 #include "lib/drv/rootkeys/rootkeys.h"
 #include "lib/drv/rootpages/rootpages.h"
 #include "lib/drv/rootstore/rootstore.h"
+#include "lib/drv/roottimes/roottimes.h"
 #include "lib/mod/hooks/catalog/hooks_catalog.h"
 #include "lib/mod/io/catalog/io_catalog.h"
 
@@ -180,11 +181,17 @@ static void keep_front(root_job *job) {
     job->memory->media.source = job->config->exports;
 }
 
+static void prepare(root_job *job) {
+    const root_crew crew = root_crew_of(job);
+    root_times_start(&crew, job->config->request_times);
+    root_hosting_prepare(&crew, job->config->host);
+    keep_front(job);
+}
+
 int32_t root_start_drivers(root_job *job) {
     root_crew crew = root_crew_of(job);
     int32_t code;
-    root_hosting_prepare(&crew, job->config->host);
-    keep_front(job);
+    prepare(job);
     root_keys_start(&crew, root_keys_of);
     root_pages_start(&crew, root_keys_of);
     code = root_drivers_init(&crew);

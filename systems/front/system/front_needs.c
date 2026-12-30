@@ -15,7 +15,7 @@
 #include "systems/front/system/front_needs_notifications.h"
 #include "systems/front/system/front_needs_people.h"
 #include "systems/front/system/front_needs_pos.h"
-#include "systems/front/system/front_needs_posting.h"
+#include "systems/front/shared/front_posting/front_needs_posting.h"
 #include "systems/front/system/front_needs_recipes.h"
 #include "systems/front/system/front_needs_reservations.h"
 #include "systems/front/system/front_needs_sales.h"

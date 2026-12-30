@@ -1,3 +1,4 @@
+#include <errno.h>
 #include <signal.h>
 #include <stdbool.h>
 #include <stddef.h>
@@ -20,6 +21,9 @@ typedef struct root_production {
     posix_fs_t credentials;
     posix_fs_t media;
     posix_fs_t exports;
+    posix_fs_t times;
+    root_times *watched;
+    posix_fs_sys_t timed_sys;
     posix_fs_sys_t credentials_sys;
     root_keydir keys;
     posix_clock_t clock;
@@ -47,8 +51,28 @@ static void catch_signals(void) {
     (void)posix_signal_catch(SIGINT, on_signal);
 }
 
+static int64_t fsync_timed(void *context, int descriptor) {
+    const root_production *self = context;
+    root_times *watch = self->watched;
+    reqtime_class was;
+    int64_t result;
+    if (watch == NULL || !watch->running) return posix_fs_libc_fsync(descriptor);
+    was = reqtime_enter(&watch->times.book, REQTIME_SYNC);
+    result = posix_fs_libc_fsync(descriptor);
+    reqtime_leave(&watch->times.book, was);
+    return result;
+}
+
+static int64_t write_counted(void *context, int descriptor, const void *bytes, size_t len) {
+    const root_production *self = context;
+    ssize_t wrote = write(descriptor, bytes, len);
+    if (wrote < 0) return -(int64_t)errno;
+    if (self->watched != NULL) self->watched->times.book.sums.written += (uint64_t)wrote;
+    return wrote;
+}
+
 static posix_fs_t *place_of(root_production *self, uint8_t place, const posix_fs_sys_t **sys) {
-    *sys = &posix_fs_sys_libc;
+    *sys = &self->timed_sys;
     if (place == ROOT_PLACE_DATA) return &self->data;
     if (place == ROOT_PLACE_BLOBS) return &self->blobs;
     if (place == ROOT_PLACE_MEDIA) return &self->media;
@@ -69,7 +93,7 @@ static bool open_place(void *context, uint8_t place, const char *path, ports_kfs
     }
     opened = place_of(self, place, &sys);
     posix_fs_close(opened);
-    if (posix_fs_open(opened, sys, NULL, path, DIRECTORY_MODE) != PORTS_KFS_OK) return false;
+    if (posix_fs_open(opened, sys, self, path, DIRECTORY_MODE) != PORTS_KFS_OK) return false;
     *files = posix_fs_port(opened);
     return true;
 }
@@ -111,9 +135,17 @@ static bool production_listeners(root_production *self) {
            plis_init_real(&self->pages_listener);
 }
 
+static void production_files(root_production *self) {
+    self->timed_sys = posix_fs_sys_libc;
+    self->timed_sys.fsync = fsync_timed;
+    self->timed_sys.write = write_counted;
+    self->world.times = (root_times_ports){.clock = &self->clock, .folder = &self->times, .system = &posix_fs_sys_libc, .watched = &self->watched};
+}
+
 static bool production_init(root_production *self) {
     root_world *world = &self->world;
     if (!posix_clock_init_real(&self->clock) || !production_listeners(self)) return false;
+    production_files(self);
     world->context = self;
     world->open = open_place;
     world->close = close_place;

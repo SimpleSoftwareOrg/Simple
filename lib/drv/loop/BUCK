@@ -15,6 +15,7 @@ c_library(
     ],
     exported_deps = [
         "//lib/base/ports:ports",
+        "//lib/io/reqtime:reqtime",
         "//lib/rt/evcontract:evcontract",
         "//lib/rt/evhost:evhost",
     ],

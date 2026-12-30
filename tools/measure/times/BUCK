@@ -1,0 +1,16 @@
+load("@gate//rules:c.bzl", "c_binary", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "times",
+    srcs = ["src/timesprint.c"],
+    headers = ["timesprint.h"],
+    deps = ["//lib/base/core:core"],
+    exported_deps = ["//lib/io/reqtime/row:row"],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(name = "timesprint", srcs = ["src/timesprint_main.c"], deps = [":times"])
+
+c_test(name = "timesprint_test", srcs = ["tests/timesprint_test.c"], deps = [":times"])
+
+c_fuzz(name = "timesprint_fuzz", srcs = ["tests/timesprint_fuzz.c"], deps = [":times"])
