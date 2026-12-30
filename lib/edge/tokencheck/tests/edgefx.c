@@ -35,7 +35,8 @@ static bool put_record(keyset_key_t *record, const char *kid, const uint8_t *mod
     memset(record, 0, sizeof *record);
     memcpy(record->kid, kid, kid_len);
     record->kid_len = testfit_u8(kid_len);
-    return rs256_key_set(&record->key, modulus, modulus_len, exponent_65537, EXPONENT_BYTES) == RS256_OK;
+    return rs256_key_set(&record->key, (rs256_bytes_t){modulus, modulus_len},
+                         (rs256_bytes_t){exponent_65537, EXPONENT_BYTES}) == RS256_OK;
 }
 
 void edgefx_fill_store(signin_store *keys) {

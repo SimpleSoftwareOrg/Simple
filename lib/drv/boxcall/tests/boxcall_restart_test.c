@@ -79,8 +79,8 @@ static bool open_all(void) {
     call.lock = pflock_port(&hold);
     call.runner.run = run_keeper;
     call.folder = core_str_from_cstr(folder);
-    return posix_fs_open(&box_files, &stepping, NULL, folder, OWNER) == PORTS_KFS_OK
-           && posix_fs_open(&note_files, &stepping, NULL, home, OWNER) == PORTS_KFS_OK && pflock_init_real(&hold);
+    return posix_fs_open(&box_files, &stepping, NULL, (posix_fs_dir_t){folder, OWNER}) == PORTS_KFS_OK
+           && posix_fs_open(&note_files, &stepping, NULL, (posix_fs_dir_t){home, OWNER}) == PORTS_KFS_OK && pflock_init_real(&hold);
 }
 
 static bool put(ports_kfs_t files, const char *name, const void *bytes, size_t count) {

@@ -165,7 +165,7 @@ static bool only_the_end_is_the_same(uint64_t size) {
 static bool in_other_files(evhost_config *config, uint64_t size) {
     static _Alignas(16) unsigned char room[OTHER_ROOM_BYTES];
     ports_kfs_t files;
-    if (simfs_storage_bytes(1, OTHER_BYTES) > sizeof room || !simfs_init(&other_files, room, sizeof room, 1, OTHER_BYTES)) return false;
+    if (simfs_storage_bytes(1, OTHER_BYTES) > sizeof room || !simfs_init(&other_files, (simfs_storage){room, sizeof room}, 1, OTHER_BYTES)) return false;
     files = simfs_port(&other_files);
     if (files.ops->replace(files.ctx, config->file_name, after, (size_t)size, RAWFILE_FILE_MODE) != PORTS_KFS_OK) return false;
     config->files.ctx = files.ctx;

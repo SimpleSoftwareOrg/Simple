@@ -28,6 +28,23 @@ bool url_base_is_valid(core_str_t s) {
     return true;
 }
 
+static core_str_t strip_scheme(core_str_t raw) {
+    if (core_str_starts_with(raw, LIT("https://"))) {
+        return (core_str_t){raw.ptr + HTTPS_PREFIX_LENGTH, raw.len - HTTPS_PREFIX_LENGTH};
+    }
+    if (core_str_starts_with(raw, LIT("http://"))) {
+        return (core_str_t){raw.ptr + HTTP_PREFIX_LENGTH, raw.len - HTTP_PREFIX_LENGTH};
+    }
+    return raw;
+}
+
+static core_str_t strip_trailing_slash(core_str_t raw) {
+    if (raw.ptr[raw.len - 1U] == '/') {
+        raw.len--;
+    }
+    return raw;
+}
+
 url_status_t url_base_normalize(core_str_t raw, core_buf_t *out) {
     if (out == NULL || bad_ptr(raw)) {
         return URL_E_ARG;
@@ -35,19 +52,11 @@ url_status_t url_base_normalize(core_str_t raw, core_buf_t *out) {
     if (raw.len == 0) {
         return URL_E_INVALID;
     }
-    if (core_str_starts_with(raw, LIT("https://"))) {
-        raw.ptr += HTTPS_PREFIX_LENGTH;
-        raw.len -= HTTPS_PREFIX_LENGTH;
-    } else if (core_str_starts_with(raw, LIT("http://"))) {
-        raw.ptr += HTTP_PREFIX_LENGTH;
-        raw.len -= HTTP_PREFIX_LENGTH;
-    }
+    raw = strip_scheme(raw);
     if (raw.len == 0) {
-        return URL_E_INVALID; /* nothing left after the scheme */
+        return URL_E_INVALID;
     }
-    if (raw.ptr[raw.len - 1U] == '/') {
-        raw.len--;
-    }
+    raw = strip_trailing_slash(raw);
     if (!url_base_is_valid(raw)) {
         return URL_E_INVALID;
     }

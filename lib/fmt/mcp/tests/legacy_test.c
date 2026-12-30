@@ -7,7 +7,8 @@
 
 const mcp_server_t *fx_server(void);
 const mcp_server_t *fx_server_bare(void);
-bool fx_post(const mcp_server_t *srv, const char *version, const char *method, const char *name, const char *body);
+mcp_in_t fx_in(const char *version, const char *method, const char *name, const char *body);
+bool fx_post(const mcp_server_t *srv, mcp_in_t in);
 uint16_t fx_status(void);
 bool fx_has_body(void);
 size_t fx_body_len(void);
@@ -29,7 +30,7 @@ static const char k_init_tail[] = "\",\"capabilities\":{},\"clientInfo\":{\"name
 
 static const json_value_t *initialize_asking(ctest_t *t, const char *version) {
     const json_value_t *root;
-    CHECK(t, fx_post(fx_server(), NULL, NULL, NULL, fx_join(k_init_head, version, k_init_tail)));
+    CHECK(t, fx_post(fx_server(), fx_in(NULL, NULL, NULL, fx_join(k_init_head, version, k_init_tail))));
     CHECK_EQ_I64(t, fx_status(), 200);
     CHECK(t, fx_has_body());
     root = fx_root();
@@ -76,7 +77,7 @@ static void t_initialize_without_a_version_answers_the_newest_legacy_version(cte
         "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":[\"2025-06-18\"]}",
     };
     for (size_t k = 0; k < sizeof bodies / sizeof bodies[0]; k++) {
-        CHECK(t, fx_post(fx_server(), NULL, NULL, NULL, bodies[k]));
+        CHECK(t, fx_post(fx_server(), fx_in(NULL, NULL, NULL, bodies[k])));
         CHECK_EQ_I64(t, fx_status(), 200);
         check_initialize_result(t, fx_root(), "2025-11-25");
     }
@@ -87,14 +88,14 @@ static void t_initialize_ignores_protocol_headers_and_meta(ctest_t *t) {
                                "\"params\":{\"protocolVersion\":"
                                "\"2025-06-18\","
                                "\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\"}}}";
-    CHECK(t, fx_post(fx_server(), "1999-01-01", "tools/list", "x", body));
+    CHECK(t, fx_post(fx_server(), fx_in("1999-01-01", "tools/list", "x", body)));
     CHECK_EQ_I64(t, fx_status(), 200);
     check_initialize_result(t, fx_root(), "2025-06-18");
 }
 
 static void t_initialize_without_instructions_leaves_the_field_out(ctest_t *t) {
     const json_value_t *root;
-    CHECK(t, fx_post(fx_server_bare(), NULL, NULL, NULL, fx_join(k_init_head, "2025-11-25", k_init_tail)));
+    CHECK(t, fx_post(fx_server_bare(), fx_in(NULL, NULL, NULL, fx_join(k_init_head, "2025-11-25", k_init_tail))));
     root = fx_root();
     CHECK(t, fx_is_result(root));
     CHECK_EQ_U64(t, fx_len(root, "result"), 3);
@@ -103,8 +104,8 @@ static void t_initialize_without_instructions_leaves_the_field_out(ctest_t *t) {
 }
 
 static void t_notifications_initialized_is_accepted_with_202_and_no_body(ctest_t *t) {
-    CHECK(t, fx_post(fx_server(), "2025-11-25", NULL, NULL,
-                     "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}"));
+    CHECK(t, fx_post(fx_server(), fx_in("2025-11-25", NULL, NULL,
+                                        "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}")));
     CHECK_EQ_I64(t, fx_status(), 202);
     CHECK(t, !fx_has_body());
     CHECK_EQ_U64(t, fx_body_len(), 0);
@@ -112,8 +113,8 @@ static void t_notifications_initialized_is_accepted_with_202_and_no_body(ctest_t
 
 static void t_ping_answers_an_empty_result_and_echoes_a_string_id(ctest_t *t) {
     const json_value_t *root;
-    CHECK(t, fx_post(fx_server(), "2025-11-25", NULL, NULL,
-                     "{\"jsonrpc\":\"2.0\",\"id\":\"ping-1\",\"method\":\"ping\"}"));
+    CHECK(t, fx_post(fx_server(), fx_in("2025-11-25", NULL, NULL,
+                                        "{\"jsonrpc\":\"2.0\",\"id\":\"ping-1\",\"method\":\"ping\"}")));
     CHECK_EQ_I64(t, fx_status(), 200);
     root = fx_root();
     CHECK(t, fx_is_result(root));
@@ -124,14 +125,14 @@ static void t_ping_answers_an_empty_result_and_echoes_a_string_id(ctest_t *t) {
 
 static void t_requests_without_a_protocol_header_are_served_as_2025_03_26(ctest_t *t) {
     const json_value_t *root;
-    CHECK(t, fx_post(fx_server(), NULL, NULL, NULL,
-                     "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"tools/list\",\"params\":{}}"));
+    CHECK(t, fx_post(fx_server(), fx_in(NULL, NULL, NULL,
+                                        "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"tools/list\",\"params\":{}}")));
     CHECK_EQ_I64(t, fx_status(), 200);
     root = fx_root();
     CHECK(t, fx_is_result(root));
     CHECK(t, fx_i64_is(root, "id", 7));
     CHECK_EQ_U64(t, fx_len(root, "result>tools"), 5);
-    CHECK(t, fx_post(fx_server(), NULL, NULL, NULL, "{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"ping\"}"));
+    CHECK(t, fx_post(fx_server(), fx_in(NULL, NULL, NULL, "{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"ping\"}")));
     CHECK_EQ_I64(t, fx_status(), 200);
     CHECK(t, fx_i64_is(fx_root(), "id", 8));
 }
@@ -146,8 +147,8 @@ static void check_tool_entry(ctest_t *t, const json_value_t *tool, const char *n
 
 static void t_tools_list_lists_every_tool_in_table_order_without_modern_fields(ctest_t *t) {
     const json_value_t *root;
-    CHECK(t, fx_post(fx_server(), "2025-11-25", NULL, NULL,
-                     "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\",\"params\":{}}"));
+    CHECK(t, fx_post(fx_server(), fx_in("2025-11-25", NULL, NULL,
+                                        "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\",\"params\":{}}")));
     CHECK_EQ_I64(t, fx_status(), 200);
     root = fx_root();
     CHECK(t, fx_is_result(root));
@@ -163,9 +164,9 @@ static void t_tools_list_lists_every_tool_in_table_order_without_modern_fields(c
 
 static void t_tools_call_wraps_the_text_without_result_type(ctest_t *t) {
     const json_value_t *root;
-    CHECK(t, fx_post(fx_server(), "2025-11-25", NULL, NULL,
-                     "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"echo\","
-                     "\"arguments\":{\"q\":1}}}"));
+    CHECK(t, fx_post(fx_server(), fx_in("2025-11-25", NULL, NULL,
+                                        "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"echo\","
+                                        "\"arguments\":{\"q\":1}}}")));
     CHECK_EQ_I64(t, fx_status(), 200);
     root = fx_root();
     CHECK(t, fx_is_result(root));
@@ -180,8 +181,8 @@ static void t_tools_call_wraps_the_text_without_result_type(ctest_t *t) {
 
 static void t_unknown_method_is_32601_with_status_200(ctest_t *t) {
     const json_value_t *root;
-    CHECK(t, fx_post(fx_server(), "2025-11-25", NULL, NULL,
-                     "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"does/not_exist\",\"params\":{}}"));
+    CHECK(t, fx_post(fx_server(), fx_in("2025-11-25", NULL, NULL,
+                                        "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"does/not_exist\",\"params\":{}}")));
     CHECK_EQ_I64(t, fx_status(), 200);
     root = fx_root();
     CHECK(t, fx_is_error(root, -32601));
@@ -191,8 +192,8 @@ static void t_unknown_method_is_32601_with_status_200(ctest_t *t) {
 
 static void t_server_discover_without_modern_markers_is_an_unknown_legacy_method(ctest_t *t) {
     const json_value_t *root;
-    CHECK(t, fx_post(fx_server(), NULL, NULL, NULL,
-                     "{\"jsonrpc\":\"2.0\",\"id\":\"d\",\"method\":\"server/discover\"}"));
+    CHECK(t, fx_post(fx_server(), fx_in(NULL, NULL, NULL,
+                                        "{\"jsonrpc\":\"2.0\",\"id\":\"d\",\"method\":\"server/discover\"}")));
     CHECK_EQ_I64(t, fx_status(), 200);
     root = fx_root();
     CHECK(t, fx_is_error(root, -32601));
@@ -201,8 +202,8 @@ static void t_server_discover_without_modern_markers_is_an_unknown_legacy_method
 
 static void t_unsupported_protocol_header_is_400(ctest_t *t) {
     const json_value_t *root;
-    CHECK(t, fx_post(fx_server(), "1999-01-01", NULL, NULL,
-                     "{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"tools/list\",\"params\":{}}"));
+    CHECK(t, fx_post(fx_server(), fx_in("1999-01-01", NULL, NULL,
+                                        "{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"tools/list\",\"params\":{}}")));
     CHECK_EQ_I64(t, fx_status(), 400);
     root = fx_root();
     CHECK(t, fx_is_error(root, -32022));
@@ -212,9 +213,9 @@ static void t_unsupported_protocol_header_is_400(ctest_t *t) {
 
 static void t_unknown_tool_is_32602_with_status_200(ctest_t *t) {
     const json_value_t *root;
-    CHECK(t, fx_post(fx_server(), "2025-11-25", NULL, NULL,
-                     "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\","
-                     "\"params\":{\"name\":\"no_such_tool_exists\",\"arguments\":{}}}"));
+    CHECK(t, fx_post(fx_server(), fx_in("2025-11-25", NULL, NULL,
+                                        "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\","
+                                        "\"params\":{\"name\":\"no_such_tool_exists\",\"arguments\":{}}}")));
     CHECK_EQ_I64(t, fx_status(), 200);
     root = fx_root();
     CHECK(t, fx_is_error(root, -32602));
@@ -228,7 +229,7 @@ static void t_tools_call_without_a_string_name_is_32602_with_status_200(ctest_t 
         "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\"}",
     };
     for (size_t k = 0; k < sizeof bodies / sizeof bodies[0]; k++) {
-        CHECK(t, fx_post(fx_server(), "2025-11-25", NULL, NULL, bodies[k]));
+        CHECK(t, fx_post(fx_server(), fx_in("2025-11-25", NULL, NULL, bodies[k])));
         CHECK_EQ_I64(t, fx_status(), 200);
         CHECK(t, fx_is_error(fx_root(), -32602));
     }

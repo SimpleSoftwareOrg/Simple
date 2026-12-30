@@ -2,6 +2,8 @@
 
 #include "lib/ds/shwrite/src/shwrite_internal.h"
 
+enum { MIDPOINT_HALVES = 2 };
+
 enum {
     KIND_NONE = 0,
     KIND_NEW = 1,
@@ -228,7 +230,7 @@ static bool refuse_two_names(shwrite_work *work, core_str_t old_name, core_str_t
 static bool split_whole(shwrite_work *work, patch_run *run) {
     core_str_t whole = run->flags.whole;
     if (whole.len < SHORTEST_PAIR) return refuse_one_name(work, run->flags.start_line);
-    size_t half = (whole.len - 1u) / 2u;
+    size_t half = (whole.len - 1u) / MIDPOINT_HALVES;
     core_str_t one = {whole.ptr, half};
     core_str_t two = {whole.ptr + half + 1u, whole.len - half - 1u};
     if (whole.ptr[half] != ' ') return refuse_one_name(work, run->flags.start_line);

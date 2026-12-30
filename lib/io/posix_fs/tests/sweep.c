@@ -32,41 +32,53 @@ static void common(ctest_t *t, kit_rig_t *r, const sw_op_t *op, const char *what
     CHECK(t, r->kf.dir_open);
 }
 
-static void verify(ctest_t *t, const sw_op_t *op, const sw_expect_t *x, const char *want_log, ports_kfs_err_t got) {
+typedef struct sw_check_t {
+    const sw_op_t *op;
+    const sw_expect_t *expect;
+    const char *want_log;
+    ports_kfs_err_t got;
+} sw_check_t;
+
+static void verify(ctest_t *t, sw_check_t chk) {
     char what[64];
-    (void)snprintf(what, sizeof what, "%s k=%zu %c", op->name, x->k, x->letter == 0 ? '-' : x->letter);
-    if (got != x->status || strcmp(kf_log(&g_rig.kf), want_log) != 0) {
-        printf("sweep %s: status %d want %d, log '%s' want '%s'\n", what, (int)got, (int)x->status,
-               kf_log(&g_rig.kf), want_log);
+    (void)snprintf(what, sizeof what, "%s k=%zu %c", chk.op->name, chk.expect->k,
+                   chk.expect->letter == 0 ? '-' : chk.expect->letter);
+    if (chk.got != chk.expect->status || strcmp(kf_log(&g_rig.kf), chk.want_log) != 0) {
+        printf("sweep %s: status %d want %d, log '%s' want '%s'\n", what, (int)chk.got, (int)chk.expect->status,
+               kf_log(&g_rig.kf), chk.want_log);
     }
-    CHECK_EQ_I64(t, got, x->status);
-    CHECK_EQ_STR(t, kf_log(&g_rig.kf), want_log);
-    common(t, &g_rig, op, what);
-    op->check(t, &g_rig, x);
+    CHECK_EQ_I64(t, chk.got, chk.expect->status);
+    CHECK_EQ_STR(t, kf_log(&g_rig.kf), chk.want_log);
+    common(t, &g_rig, chk.op, what);
+    chk.op->check(t, &g_rig, chk.expect);
 }
 
-static void run_one(ctest_t *t, const sw_op_t *op, size_t k, int err, bool eintr) {
+typedef struct sw_fault_t {
+    size_t k;
+    int err;
+    bool eintr;
+} sw_fault_t;
+
+static void run_one(ctest_t *t, const sw_op_t *op, sw_fault_t fault) {
     char want[KF_LOG + 1u];
-    size_t len = strlen(op->clean_log);
-    sw_expect_t x = {PORTS_KFS_OK, true, "", op->clean_log[k - 1u], k};
+    sw_expect_t x = {PORTS_KFS_OK, true, "", op->clean_log[fault.k - 1u], fault.k};
     kit_rig_open(t, &g_rig);
     op->seed(&g_rig);
     kf_log_reset(&g_rig.kf);
-    kf_fail(&g_rig.kf, (unsigned)k, 1u, err);
+    kf_fail(&g_rig.kf, (unsigned)fault.k, 1u, fault.err);
     ports_kfs_err_t got = op->act(&g_rig);
     bool immune = x.letter == 'C' || x.letter == 'E';
-    if (!eintr && !immune) {
-        op->expect(op, k, err, &x);
+    if (!fault.eintr && !immune) {
+        op->expect(op, fault.k, fault.err, &x);
     }
     if (x.cont) {
-        size_t dup = (eintr && !immune) ? 1u : 0u;
-        (void)snprintf(want, sizeof want, "%.*s%.*s%s", (int)k, op->clean_log, (int)dup, op->clean_log + k - 1u,
-                       op->clean_log + k);
-        (void)len;
+        size_t dup = (fault.eintr && !immune) ? 1u : 0u;
+        (void)snprintf(want, sizeof want, "%.*s%.*s%s", (int)fault.k, op->clean_log, (int)dup,
+                       op->clean_log + fault.k - 1u, op->clean_log + fault.k);
     } else {
-        (void)snprintf(want, sizeof want, "%.*s%s", (int)k, op->clean_log, x.tail);
+        (void)snprintf(want, sizeof want, "%.*s%s", (int)fault.k, op->clean_log, x.tail);
     }
-    verify(t, op, &x, want, got);
+    verify(t, (sw_check_t){op, &x, want, got});
 }
 
 static const int k_errs[] = {EIO, ENOSPC, EDQUOT, EFBIG, ENOENT, EBADF};
@@ -76,11 +88,11 @@ void sw_run(ctest_t *t, const sw_op_t *op) {
     kit_rig_open(t, &g_rig);
     op->seed(&g_rig);
     kf_log_reset(&g_rig.kf);
-    verify(t, op, &clean, op->clean_log, op->act(&g_rig));
+    verify(t, (sw_check_t){op, &clean, op->clean_log, op->act(&g_rig)});
     for (size_t k = 1; k <= strlen(op->clean_log); k++) {
         for (size_t e = 0; e < sizeof k_errs / sizeof k_errs[0]; e++) {
-            run_one(t, op, k, k_errs[e], false);
+            run_one(t, op, (sw_fault_t){k, k_errs[e], false});
         }
-        run_one(t, op, k, EINTR, true);
+        run_one(t, op, (sw_fault_t){k, EINTR, true});
     }
 }

@@ -54,12 +54,8 @@ static size_t b64_padding(const char *q) {
     return q[B64_THIRD_SYMBOL_AT] == '=' ? B64_MAX_PADDING : 1u;
 }
 
-static bool b64_quantum(const char *q, bool last, unsigned char out[B64_BYTES], size_t *n) {
-    size_t pad = b64_padding(q);
+static bool b64_decode_bits(const char *q, size_t pad, uint32_t *out_bits) {
     uint32_t bits = 0;
-    if (pad > 0 && !last) {
-        return false;
-    }
     for (size_t k = 0; k < B64_QUANTUM; k++) {
         int d = k < B64_QUANTUM - pad ? b64_digit((unsigned char)q[k]) : 0;
         if (d == B64_NOT_A_DIGIT) {
@@ -68,6 +64,16 @@ static bool b64_quantum(const char *q, bool last, unsigned char out[B64_BYTES], 
         bits = (bits << B64_SEXTET_BITS) | (uint32_t)d;
     }
     if (pad > 0 && (bits & ((1u << (BYTE_BITS * pad)) - 1u)) != 0) {
+        return false;
+    }
+    *out_bits = bits;
+    return true;
+}
+
+static bool b64_quantum(const char *q, bool last, unsigned char out[B64_BYTES], size_t *n) {
+    size_t pad = b64_padding(q);
+    uint32_t bits = 0;
+    if ((pad > 0 && !last) || !b64_decode_bits(q, pad, &bits)) {
         return false;
     }
     out[0] = (bits >> FIRST_BYTE_SHIFT) & UINT8_MAX;

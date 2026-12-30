@@ -5,6 +5,8 @@
 #include "lib/ds/itembook/itembook.h"
 #include "lib/ds/itembook/src/itembook_internal.h"
 
+enum { SEARCH_HALVES = 2 };
+
 enum { WAITER_SHIFT = 16, BY_DOUBLE = 1 << (ITEMBOOK_WHY_DOUBLE - 1) };
 
 _Static_assert(ITEMBOOK_ROWS_MOST <= UINT16_MAX, "a slot fits into its part of a pair");
@@ -27,7 +29,7 @@ static uint32_t first_from(const itembook_state *state, uint32_t order) {
     uint32_t first = 0;
     uint32_t end = state->pair_count;
     while (first < end) {
-        uint32_t middle = first + (end - first) / 2u;
+        uint32_t middle = first + (end - first) / SEARCH_HALVES;
         if (order_of(&state->pairs[middle]) < order) {
             first = middle + 1u;
         } else {

@@ -65,7 +65,7 @@ static bool link_open(const char *hosts) {
     memcpy(link_pair.plan_hash, link_loaded.plan_hash, sizeof link_pair.plan_hash);
     memcpy(link_pair.site_hash, link_loaded.site_hash, sizeof link_pair.site_hash);
     link_files = posix_fs_own_sys();
-    return posix_fs_open(&link_store, &link_files, NULL, link_folder, 0700) == PORTS_KFS_OK && link_put("hosts", hosts) &&
+    return posix_fs_open(&link_store, &link_files, NULL, (posix_fs_dir_t){link_folder, 0700}) == PORTS_KFS_OK && link_put("hosts", hosts) &&
            link_put("start.html", link_old);
 }
 

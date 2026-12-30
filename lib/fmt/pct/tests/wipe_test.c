@@ -1,8 +1,3 @@
-/* Tests for pct.h (T538c): the stack probe. After url_pct_encode has returned, a chain of functions called at the same depth, each
- * with a 448-byte volatile local array (below the 512-byte frame limit), reads the stack the call used. The last "%XX" triple that
- * the encoder built must not be there. Before each call the same stack is scrubbed with zeros, and a control shows that the probe
- * does find bytes that a function leaves behind. Under the sanitizer build the fake stack of AddressSanitizer is switched off for this binary, so that frames are on the real stack.
- * Public header only. */
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>

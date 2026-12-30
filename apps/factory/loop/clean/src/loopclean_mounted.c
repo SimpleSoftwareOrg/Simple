@@ -48,7 +48,7 @@ static bool loopclean_box_free(loopclean *clean, const json_value_t *box) {
 static bool loopclean_boxes_free(loopclean *clean, uint32_t asked) {
     const json_value_t *root = NULL;
     core_arena_empty(clean->arena);
-    if (json_parse(clean->arena, clean->answer.out, NULL, &root, NULL) != JSON_OK || json_type(root) != JSON_ARRAY) return false;
+    if (json_parse(clean->arena, clean->answer.out, NULL, (json_output_t){&root, NULL}) != JSON_OK || json_type(root) != JSON_ARRAY) return false;
     if (json_len(root) != asked) return false;
     for (size_t index = 0; index < json_len(root); index++) {
         if (!loopclean_box_free(clean, json_at(root, index))) return false;

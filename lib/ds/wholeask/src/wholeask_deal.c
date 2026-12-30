@@ -3,7 +3,7 @@
 #include "lib/ds/wholeask/src/wholeask_internal.h"
 #include "lib/ds/wholeask/wholeask.h"
 
-enum { KINDS = 8, SPAN_MS = WHOLEASK_TIME_MOST_MS + 1 };
+enum { KINDS = 8, SPAN_MS = WHOLEASK_TIME_MOST_MS + 1, MEDIAN_HALVES = 2 };
 
 static uint64_t middle_of(const wholeask_case *given, uint32_t modes, uint64_t *known) {
     uint32_t count = 0;
@@ -14,7 +14,7 @@ static uint64_t middle_of(const wholeask_case *given, uint32_t modes, uint64_t *
         count++;
     }
     wholeask_sort(known, count);
-    return count != 0 ? known[(count - 1u) / 2u] : 0;
+    return count != 0 ? known[(count - 1u) / MEDIAN_HALVES] : 0;
 }
 
 static uint64_t time_of(const wholeask_time *time, const uint64_t *middles) {
@@ -51,7 +51,7 @@ static uint64_t longest_of(const uint64_t *lengths_ms) {
     return longest_ms;
 }
 
-uint64_t wholeask_deal(const wholeask_case *given, uint32_t parts, wholeask_room *room) {
+void wholeask_deal(const wholeask_case *given, uint32_t parts, wholeask_room *room, uint64_t *longest_ms) {
     uint64_t lengths_ms[BUILDASK_PARTS] = {0};
     for (uint32_t rank = 0; rank < given->count; rank++) {
         uint64_t index = room->keys[rank] % WHOLEASK_TARGETS;
@@ -59,5 +59,5 @@ uint64_t wholeask_deal(const wholeask_case *given, uint32_t parts, wholeask_room
         room->part_of[index] = part;
         lengths_ms[part] += room->times_ms[index];
     }
-    return longest_of(lengths_ms);
+    if (longest_ms != NULL) *longest_ms = longest_of(lengths_ms);
 }

@@ -36,10 +36,8 @@ static void vcm_key_lines(vcm_model *model, size_t count, size_t *stop) {
     *stop = count;
 }
 
-static void vcm_holding(vcm_model *model, const items_category_info *info) {
+static void vcm_holding_head(vcm_model *model, const items_category_info *info) {
     uint64_t held = (uint64_t)info->on_sale + info->retired + info->deleted;
-    size_t count;
-    size_t stop = 0;
     vcm_words(model, "Refused: the POS does not let this server delete categories; ");
     vcm_label(model, info);
     vcm_words(model, " still holds ");
@@ -48,7 +46,12 @@ static void vcm_holding(vcm_model *model, const items_category_info *info) {
     vcm_words(model, ". Move them to another category with update_product, then ");
     vcm_words(model, vcm_back_office);
     vcm_info_line(model, info);
-    count = vcm_products_in(model, info->group);
+}
+
+static void vcm_holding(vcm_model *model, const items_category_info *info) {
+    size_t count = vcm_products_in(model, info->group);
+    size_t stop = 0;
+    vcm_holding_head(model, info);
     vcm_key_lines(model, count, &stop);
     if (stop >= count) return;
     vcm_words(model, "\n");
@@ -56,6 +59,12 @@ static void vcm_holding(vcm_model *model, const items_category_info *info) {
     vcm_words(model, " more not shown; list_products with category ");
     vcm_category_id(model, info->group);
     vcm_words(model, " and include_retired shows them.");
+}
+
+static void vcm_removable_words(vcm_model *model, const items_category_info *info, const char *words) {
+    vcm_words(model, words);
+    vcm_words(model, vcm_back_office);
+    vcm_info_line(model, info);
 }
 
 void vcm_not_removable(vcm_model *model) {
@@ -69,15 +78,11 @@ void vcm_not_removable(vcm_model *model) {
     } else if (reason == POS_REMOVE_WAITING_ADD) {
         vcm_words(model, "Refused: ");
         vcm_label(model, &info);
-        vcm_words(model, " is still waiting to be added to the POS and cannot be withdrawn now; once it is on the POS, ");
-        vcm_words(model, vcm_back_office);
-        vcm_info_line(model, &info);
+        vcm_removable_words(model, &info, " is still waiting to be added to the POS and cannot be withdrawn now; once it is on the POS, ");
     } else if (reason == POS_REMOVE_EMPTY) {
         vcm_words(model, "Refused: the POS does not let this server delete categories; ");
         vcm_label(model, &info);
-        vcm_words(model, " holds no products, so ");
-        vcm_words(model, vcm_back_office);
-        vcm_info_line(model, &info);
+        vcm_removable_words(model, &info, " holds no products, so ");
     } else {
         vcm_holding(model, &info);
     }
@@ -96,21 +101,25 @@ static size_t vcm_waiting_for(vcm_model *model, uint32_t group) {
     return kept;
 }
 
+static void vcm_in_use_target(vcm_model *model, uint32_t group) {
+    items_category_info info;
+    if (items_category_describe(model->input.menu, group, &info)) {
+        vcm_label(model, &info);
+        return;
+    }
+    vcm_words(model, "category ");
+    vcm_category_id(model, group);
+}
+
 void vcm_in_use(vcm_model *model) {
     uint32_t group = model->input.answered->group;
     size_t count = vcm_waiting_for(model, group);
     size_t stop = 0;
-    items_category_info info;
     vcm_words(model, "Refused: ");
     vcm_number(model, count);
     vcm_words(model, count == 1u ? " product waits" : " products wait");
     vcm_words(model, " to go into ");
-    if (items_category_describe(model->input.menu, group, &info)) {
-        vcm_label(model, &info);
-    } else {
-        vcm_words(model, "category ");
-        vcm_category_id(model, group);
-    }
+    vcm_in_use_target(model, group);
     vcm_words(model, "; give them another category with update_product, or remove them with remove_product, first.");
     vcm_key_lines(model, count, &stop);
     if (stop >= count) return;

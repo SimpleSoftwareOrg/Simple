@@ -47,10 +47,10 @@ static void t_an_analysis_with_two_folders_reads_and_writes_back_the_same(ctest_
 
 static void t_another_order_is_written_in_the_usual_one(ctest_t *test) {
     designform_start(&made, DESIGNFORM_CARD);
-    kit_repeat(&made, "needs c\nexample X1 for R2\nnever d\nthen e f=1\nwhen g h=1\nrule R2 i\n", 1);
+    designform_repeat(&made, "needs c\nexample X1 for R2\nnever d\nthen e f=1\nwhen g h=1\nrule R2 i\n", 1);
     reads(test, core_buf_str(&made.buf));
     designform_start(&usual, DESIGNFORM_CARD);
-    kit_repeat(&usual, "rule R2 i\nexample X1 for R2\nwhen g h=1\nthen e f=1\nnever d\nneeds c\n", 1);
+    designform_repeat(&usual, "rule R2 i\nexample X1 for R2\nwhen g h=1\nthen e f=1\nnever d\nneeds c\n", 1);
     writes(test, core_buf_str(&usual.buf));
 }
 

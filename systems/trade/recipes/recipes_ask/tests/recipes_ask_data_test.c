@@ -393,7 +393,7 @@ static bool recipes_ask_data_test_write_valid(const rows_data *data) {
     }
     json_w_end_array(&writer);
     if (!json_w_done(&writer) || !core_arena_init(&arena, data_arena_storage, sizeof data_arena_storage)) return false;
-    return json_parse(&arena, core_buf_str(&json_buf), NULL, &root, &offset) == JSON_OK;
+    return json_parse(&arena, core_buf_str(&json_buf), NULL, (json_output_t){&root, &offset}) == JSON_OK;
 }
 
 static bool recipes_ask_data_test_json_has(const char *part) {

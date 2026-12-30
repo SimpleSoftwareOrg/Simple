@@ -112,8 +112,8 @@ static void process_gone(void) {
 }
 
 void desk_reset(void) {
-    testfit_sure(simfs_init(&event_files, event_storage, sizeof event_storage, EVENT_FILES, EVENT_DATA_BYTES));
-    testfit_sure(simfs_init(&desk_files, export_storage, sizeof export_storage, DESK_FILES, EXPORT_DATA_BYTES));
+    testfit_sure(simfs_init(&event_files, (simfs_storage){event_storage, sizeof event_storage}, EVENT_FILES, EVENT_DATA_BYTES));
+    testfit_sure(simfs_init(&desk_files, (simfs_storage){export_storage, sizeof export_storage}, DESK_FILES, EXPORT_DATA_BYTES));
     simclock_init(&desk_clock, CLOCK_START_MS);
     simclock_wall_set(&desk_clock, WALL_SECONDS, 0);
     simrng_seed(&rng, RANDOM_SEED);

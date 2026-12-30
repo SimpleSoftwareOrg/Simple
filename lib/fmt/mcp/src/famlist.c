@@ -44,21 +44,27 @@ static bool parse_members(mcpi_call_t *call, const mcp_family_t *family, const j
     return true;
 }
 
-static bool write_family(mcpi_call_t *call, const mcp_family_t *family) {
-    json_writer_t *writer = call->w;
-    const json_value_t **schemas = NULL;
-    core_str_t description = {NULL, 0};
-    size_t text_cap = 0;
-    if (!parse_members(call, family, &schemas, &text_cap) ||
-        !mcpi_family_description(call->scratch, family, schemas, &description)) {
-        return false;
-    }
+static void write_family_meta(json_writer_t *writer, const mcp_family_t *family, core_str_t description) {
     json_w_begin_object(writer);
     mcpi_key_str(writer, "name", family->name);
     mcpi_key_str_if_any(writer, "title", family->title);
     mcpi_key_str(writer, "description", description);
     mcpi_key(writer, "inputSchema");
-    if (!mcpi_family_schema(writer, call->scratch, family, schemas, text_cap)) {
+}
+
+static bool write_family(mcpi_call_t *call, const mcp_family_t *family) {
+    json_writer_t *writer = call->w;
+    const json_value_t **schemas = NULL;
+    core_str_t description = {NULL, 0};
+    size_t text_cap = 0;
+    mcpi_family_spec_t spec;
+    if (!parse_members(call, family, &schemas, &text_cap) ||
+        !mcpi_family_description(call->scratch, family, schemas, &description)) {
+        return false;
+    }
+    spec = (mcpi_family_spec_t){family, schemas, text_cap};
+    write_family_meta(writer, family, description);
+    if (!mcpi_family_schema(writer, call->scratch, &spec)) {
         return false;
     }
     mcpi_write_annotations(writer, mcpi_family_flags(call->srv, family));

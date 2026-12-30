@@ -86,12 +86,15 @@ static bool header_allowed(httpsrv_hdr_t h) {
            !hs_is_ows((unsigned char)h.value.ptr[0]) && !hs_is_ows((unsigned char)h.value.ptr[h.value.len - 1]);
 }
 
-static bool response_allowed(uint16_t status, const httpsrv_hdr_t *hdrs, size_t n_hdrs, core_str_t body) {
-    if (!status_allowed(status) || !str_valid(body) || (hdrs == NULL && n_hdrs > 0)) {
+static bool response_allowed(const httpsrv_response_t *response) {
+    if (!status_allowed(response->status) || !str_valid(response->body)) {
         return false;
     }
-    for (size_t i = 0; i < n_hdrs; i++) {
-        if (!header_allowed(hdrs[i])) {
+    if (response->hdrs == NULL && response->n_hdrs > 0) {
+        return false;
+    }
+    for (size_t i = 0; i < response->n_hdrs; i++) {
+        if (!header_allowed(response->hdrs[i])) {
             return false;
         }
     }
@@ -105,30 +108,29 @@ static void put_field(core_buf_t *out, core_str_t name, core_str_t value) {
     core_buf_put(out, "\r\n", HTTP_CRLF_LENGTH);
 }
 
-static void put_head(core_buf_t *out, uint16_t status, const httpsrv_hdr_t *hdrs, size_t n_hdrs) {
+static void put_head(core_buf_t *out, const httpsrv_response_t *response) {
     core_buf_put_str(out, core_str_from_cstr("HTTP/1.1 "));
-    core_buf_put_u64(out, status);
+    core_buf_put_u64(out, response->status);
     core_buf_put_char(out, ' ');
-    core_buf_put_str(out, reason_of(status));
+    core_buf_put_str(out, reason_of(response->status));
     core_buf_put(out, "\r\n", HTTP_CRLF_LENGTH);
-    for (size_t i = 0; i < n_hdrs; i++) {
-        put_field(out, hdrs[i].name, hdrs[i].value);
+    for (size_t i = 0; i < response->n_hdrs; i++) {
+        put_field(out, response->hdrs[i].name, response->hdrs[i].value);
     }
 }
 
-bool httpsrv_write_response(core_buf_t *out, uint16_t status, const httpsrv_hdr_t *hdrs, size_t n_hdrs,
-                            core_str_t body, bool keep_alive) {
-    if (out == NULL || !response_allowed(status, hdrs, n_hdrs, body)) {
+bool httpsrv_write_response(core_buf_t *out, const httpsrv_response_t *response) {
+    if (out == NULL || response == NULL || !response_allowed(response)) {
         return false;
     }
     size_t start = core_buf_len(out);
-    put_head(out, status, hdrs, n_hdrs);
+    put_head(out, response);
     core_buf_put_str(out, core_str_from_cstr("Content-Length: "));
-    core_buf_put_u64(out, body.len);
+    core_buf_put_u64(out, response->body.len);
     core_buf_put(out, "\r\n", HTTP_CRLF_LENGTH);
-    put_field(out, core_str_from_cstr("Connection"), core_str_from_cstr(keep_alive ? "keep-alive" : "close"));
+    put_field(out, core_str_from_cstr("Connection"), core_str_from_cstr(response->keep_alive ? "keep-alive" : "close"));
     core_buf_put(out, "\r\n", HTTP_CRLF_LENGTH);
-    core_buf_put_str(out, body);
+    core_buf_put_str(out, response->body);
     if (core_buf_overflow(out)) {
         core_buf_truncate(out, start);
         return false;

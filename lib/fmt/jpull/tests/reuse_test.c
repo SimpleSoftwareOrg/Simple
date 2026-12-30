@@ -97,27 +97,37 @@ static const cfg_t k_cfgs[] = {
     {5, {64, SIZE_MAX, true}},  {64, {64, SIZE_MAX, true}}, {64, {64, 3, true}},
 };
 
-/* All splits of one document: sizes 1, 2, 3 and every two-piece split; under every config. */
+static size_t check_widths(core_str_t d, const cfg_t *cfg, size_t ci, const char *doc) {
+    size_t w, bad = 0;
+    for (w = 1; w <= 3; w++) {
+        size_t j;
+        for (j = 0; j < DOC; j++) g_sz[j] = w;
+        if (!one_buffer(d, cfg, g_sz, DOC) || strcmp(g_ref, g_got) != 0) {
+            bad++;
+            if (bad == 1) (void)fprintf(stderr, "FAIL w=%zu cfg=%zu doc=%s\n ref=%s\n got=%s\n", w, ci, doc, g_ref, g_got);
+        }
+    }
+    return bad;
+}
+
+static size_t check_cuts(core_str_t d, const cfg_t *cfg, size_t ci, const char *doc) {
+    size_t cut, bad = 0;
+    for (cut = 0; cut <= d.len; cut++) {
+        if (!one_buffer(d, cfg, &cut, 1) || strcmp(g_ref, g_got) != 0) {
+            bad++;
+            if (bad == 1) (void)fprintf(stderr, "FAIL cut=%zu cfg=%zu doc=%s\n ref=%s\n got=%s\n", cut, ci, doc, g_ref, g_got);
+        }
+    }
+    return bad;
+}
+
 static void check_doc(ctest_t *t, const char *doc) {
     core_str_t d = {doc, strlen(doc)};
-    size_t ci, cut, bad = 0;
+    size_t ci, bad = 0;
     for (ci = 0; ci < NELEM(k_cfgs); ci++) {
-        size_t w;
         reference(d, &k_cfgs[ci]);
-        for (w = 1; w <= 3; w++) {
-            size_t j;
-            for (j = 0; j < DOC; j++) g_sz[j] = w;
-            if (!one_buffer(d, &k_cfgs[ci], g_sz, DOC) || strcmp(g_ref, g_got) != 0) {
-                bad++;
-                if (bad == 1) (void)fprintf(stderr, "FAIL w=%zu cfg=%zu doc=%s\n ref=%s\n got=%s\n", w, ci, doc, g_ref, g_got);
-            }
-        }
-        for (cut = 0; cut <= d.len; cut++) {
-            if (!one_buffer(d, &k_cfgs[ci], &cut, 1) || strcmp(g_ref, g_got) != 0) {
-                bad++;
-                if (bad == 1) (void)fprintf(stderr, "FAIL cut=%zu cfg=%zu doc=%s\n ref=%s\n got=%s\n", cut, ci, doc, g_ref, g_got);
-            }
-        }
+        bad += check_widths(d, &k_cfgs[ci], ci, doc);
+        bad += check_cuts(d, &k_cfgs[ci], ci, doc);
     }
     CHECK(t, g_ref[0] != '\0');
     CHECK_EQ_U64(t, bad, 0);

@@ -28,7 +28,7 @@ static bool weigh_read(blockpage_work *work, const core_buf_t *from, const json_
     static const json_limits_t limits = {
         .max_depth = WEIGH_DEPTH, .max_input = BLOCKPAGE_BUFFER_BYTES, .max_string = SCREENFRAME_ROOM_TEXT, .max_elements = WEIGH_ELEMENTS};
     if (!blockpage_good(work)) return false;
-    json_err_t end = json_parse(work->arena, core_buf_str(from), &limits, into, NULL);
+    json_err_t end = json_parse(work->arena, core_buf_str(from), &limits, (json_output_t){into, NULL});
     work->full = work->full || end == JSON_E_LIMIT;
     return end == JSON_OK;
 }

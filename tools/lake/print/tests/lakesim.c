@@ -25,7 +25,7 @@ static ports_kfs_t lakesim_port(void) {
 
 bool lakesim_start(void) {
     if (simfs_storage_bytes(LAKESIM_FILES, LAKESIM_DATA_CAP) > sizeof lakesim_store) return false;
-    if (!simfs_init(&lakesim_files, lakesim_store, sizeof lakesim_store, LAKESIM_FILES, LAKESIM_DATA_CAP)) return false;
+    if (!simfs_init(&lakesim_files, (simfs_storage){lakesim_store, sizeof lakesim_store}, LAKESIM_FILES, LAKESIM_DATA_CAP)) return false;
     memset(&lakesim_current, 0, sizeof lakesim_current);
     lakesim_out_limit = LAKESIM_OUTPUT_BYTES;
     lakesim_expect_reset();

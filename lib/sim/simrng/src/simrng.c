@@ -4,6 +4,7 @@
 enum { MIX_SHIFT_FIRST = 30, MIX_SHIFT_SECOND = 27, MIX_SHIFT_LAST = 31 };
 enum { XOSHIRO_FACTOR_FIRST = 5, XOSHIRO_TURN = 7, XOSHIRO_FACTOR_LAST = 9, XOSHIRO_STATE_SHIFT = 17, XOSHIRO_STATE_TURN = 45 };
 enum { STATE_WORD_BITS = sizeof(uint64_t) * CORE_BITS_OF_BYTE };
+enum { STATE_LANE_A = 0, STATE_LANE_B, STATE_LANE_C, STATE_LANE_D };
 
 static const uint64_t MIX_FACTOR_FIRST = 0xBF58476D1CE4E5B9u;
 static const uint64_t MIX_FACTOR_SECOND = 0x94D049BB133111EBu;
@@ -39,14 +40,14 @@ uint64_t simrng_u64(simrng_t *r) {
         return 0;
     }
     uint64_t *s = r->s;
-    uint64_t result = rotl(s[1] * XOSHIRO_FACTOR_FIRST, XOSHIRO_TURN) * XOSHIRO_FACTOR_LAST;
-    uint64_t t = s[1] << XOSHIRO_STATE_SHIFT;
-    s[2] ^= s[0];
-    s[3] ^= s[1];
-    s[1] ^= s[2];
-    s[0] ^= s[3];
-    s[2] ^= t;
-    s[3] = rotl(s[3], XOSHIRO_STATE_TURN);
+    uint64_t result = rotl(s[STATE_LANE_B] * XOSHIRO_FACTOR_FIRST, XOSHIRO_TURN) * XOSHIRO_FACTOR_LAST;
+    uint64_t t = s[STATE_LANE_B] << XOSHIRO_STATE_SHIFT;
+    s[STATE_LANE_C] ^= s[STATE_LANE_A];
+    s[STATE_LANE_D] ^= s[STATE_LANE_B];
+    s[STATE_LANE_B] ^= s[STATE_LANE_C];
+    s[STATE_LANE_A] ^= s[STATE_LANE_D];
+    s[STATE_LANE_C] ^= t;
+    s[STATE_LANE_D] = rotl(s[STATE_LANE_D], XOSHIRO_STATE_TURN);
     return result;
 }
 

@@ -129,7 +129,7 @@ static screendoc_feed more_make_list_feed(uint32_t count) {
     }
     core_buf_put_str(&buf, core_str_from_cstr("]}],\"none\":[]}}"));
     if (!core_arena_init(&arena, more_feed_arena, sizeof more_feed_arena)) return feed;
-    if (json_parse(&arena, core_buf_str(&buf), NULL, &feed.data, NULL) != JSON_OK) return feed;
+    if (json_parse(&arena, core_buf_str(&buf), NULL, (json_output_t){&feed.data, NULL}) != JSON_OK) return feed;
     feed.rows[0] = 1;
     return feed;
 }
@@ -289,7 +289,7 @@ static void t_face_detail_hostile_words_and_bad_args(ctest_t *test) {
     CHECK(test, core_buf_init(&out, more_room, sizeof more_room));
     CHECK_EQ_U64(test, face_detail_write(&ask, &out), FACE_LIST_MADE);
     CHECK(test, core_arena_init(&arena, more_arena, sizeof more_arena));
-    CHECK_EQ_U64(test, json_parse(&arena, core_buf_str(&out), NULL, &root, NULL), JSON_OK);
+    CHECK_EQ_U64(test, json_parse(&arena, core_buf_str(&out), NULL, (json_output_t){&root, NULL}), JSON_OK);
     more_check_hostile_meta(test, root, ask.title);
     more_check_list_title(test, root, spec.title);
 }
@@ -443,7 +443,7 @@ static screendoc_feed more_make_link_feed(const char *link_value) {
     core_buf_put_str(&buf, core_str_from_cstr(link_value));
     core_buf_put_str(&buf, core_str_from_cstr("\"}]}],\"none\":[]}}"));
     if (!core_arena_init(&arena, more_feed_arena, sizeof more_feed_arena)) return feed;
-    if (json_parse(&arena, core_buf_str(&buf), NULL, &feed.data, NULL) != JSON_OK) return feed;
+    if (json_parse(&arena, core_buf_str(&buf), NULL, (json_output_t){&feed.data, NULL}) != JSON_OK) return feed;
     feed.rows[0] = 1;
     return feed;
 }

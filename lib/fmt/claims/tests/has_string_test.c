@@ -18,8 +18,10 @@ static uint8_t g_scratch[CLAIMS_SCRATCH_BYTES + 1];
 static bool g_found;
 
 static claims_rc_t look_in(core_str_t token, claims_segment_t segment, const char *name, core_str_t value) {
+    claims_query_t query = {token, segment, tk_s(name)};
+    claims_scratch_t scratch = {g_scratch, CLAIMS_SCRATCH_BYTES};
     g_found = true;
-    return claims_has_string(token, segment, tk_s(name), value, g_scratch, CLAIMS_SCRATCH_BYTES, &g_found);
+    return claims_has_string(query, value, scratch, &g_found);
 }
 
 static claims_rc_t look(const char *payload, const char *value) {
@@ -116,25 +118,26 @@ static void t_json_shape_and_base64_errors_come_first(ctest_t *t) {
     expect_failure(t, look_in(tk_s("e30.Zh.c2ln"), CLAIMS_PAYLOAD, "aud", tk_s("tag")), CLAIMS_E_BASE64);
 }
 
-static claims_rc_t call_with(core_str_t name, core_str_t value, void *scratch, size_t cap, bool *found) {
-    return claims_has_string(tk_example(), CLAIMS_PAYLOAD, name, value, scratch, cap, found);
+static claims_rc_t call_with(core_str_t name, core_str_t value, claims_scratch_t scratch, bool *found) {
+    claims_query_t query = {tk_example(), CLAIMS_PAYLOAD, name};
+    return claims_has_string(query, value, scratch, found);
 }
 
 static void t_invalid_arguments_are_refused_and_found_is_cleared(ctest_t *t) {
     core_str_t aud = tk_s("aud");
     core_str_t tag = tk_s("tag");
+    claims_scratch_t ok_scratch = {g_scratch, CLAIMS_SCRATCH_BYTES};
+    claims_query_t bad_seg = {tk_example(), (claims_segment_t)2, aud};
     g_found = true;
-    CHECK_EQ_I64(t, call_with(aud, (core_str_t){NULL, 2}, g_scratch, CLAIMS_SCRATCH_BYTES, &g_found), CLAIMS_E_ARG);
+    CHECK_EQ_I64(t, call_with(aud, (core_str_t){NULL, 2}, ok_scratch, &g_found), CLAIMS_E_ARG);
     CHECK_EQ_U64(t, g_found, false);
     g_found = true;
-    CHECK_EQ_I64(t, call_with(aud, tag, NULL, CLAIMS_SCRATCH_BYTES, &g_found), CLAIMS_E_ARG);
+    CHECK_EQ_I64(t, call_with(aud, tag, (claims_scratch_t){NULL, CLAIMS_SCRATCH_BYTES}, &g_found), CLAIMS_E_ARG);
     CHECK_EQ_U64(t, g_found, false);
-    CHECK_EQ_I64(t, call_with(aud, tag, g_scratch, CLAIMS_SCRATCH_BYTES - 1, &g_found), CLAIMS_E_ARG);
-    CHECK_EQ_I64(t, call_with(aud, tag, g_scratch, CLAIMS_SCRATCH_BYTES, NULL), CLAIMS_E_ARG);
-    CHECK_EQ_I64(t, call_with(tk_s(""), tag, g_scratch, CLAIMS_SCRATCH_BYTES, &g_found), CLAIMS_E_ARG);
-    CHECK_EQ_I64(t, claims_has_string(tk_example(), (claims_segment_t)2, aud, tag, g_scratch, CLAIMS_SCRATCH_BYTES,
-                                      &g_found),
-                 CLAIMS_E_ARG);
+    CHECK_EQ_I64(t, call_with(aud, tag, (claims_scratch_t){g_scratch, CLAIMS_SCRATCH_BYTES - 1}, &g_found), CLAIMS_E_ARG);
+    CHECK_EQ_I64(t, call_with(aud, tag, ok_scratch, NULL), CLAIMS_E_ARG);
+    CHECK_EQ_I64(t, call_with(tk_s(""), tag, ok_scratch, &g_found), CLAIMS_E_ARG);
+    CHECK_EQ_I64(t, claims_has_string(bad_seg, tag, ok_scratch, &g_found), CLAIMS_E_ARG);
 }
 
 static void t_scratch_is_not_written_past_the_constant(ctest_t *t) {

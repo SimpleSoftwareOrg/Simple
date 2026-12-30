@@ -18,7 +18,7 @@ static const char *scratch_directory(void) {
 
 static ports_kfs_t opened(void) {
     counts = (perf_counts){0, 0, 0};
-    if (posix_fs_open(&directory, perf_sys_counting(), &counts, scratch_directory(), 0700) != PORTS_KFS_OK) {
+    if (posix_fs_open(&directory, perf_sys_counting(), &counts, (posix_fs_dir_t){scratch_directory(), 0700}) != PORTS_KFS_OK) {
         return (ports_kfs_t){NULL, NULL};
     }
     return posix_fs_port(&directory);

@@ -48,7 +48,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     size_t length = size < sizeof named_nights_fuzz_text ? size : sizeof named_nights_fuzz_text;
     if (length > 0) memcpy(named_nights_fuzz_text, data, length);
     if (!core_arena_init(&named_nights_fuzz_arena, named_nights_fuzz_memory, sizeof named_nights_fuzz_memory)) return 0;
-    if (json_parse(&named_nights_fuzz_arena, (core_str_t){named_nights_fuzz_text, length}, NULL, &root, &offset) != JSON_OK) {
+    if (json_parse(&named_nights_fuzz_arena, (core_str_t){named_nights_fuzz_text, length}, NULL, (json_output_t){&root, &offset}) != JSON_OK) {
         return 0;
     }
     if (named_nights_read(root, &named_nights_fuzz_given)) named_nights_fuzz_check(&named_nights_fuzz_given);

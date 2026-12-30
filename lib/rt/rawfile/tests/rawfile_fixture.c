@@ -18,7 +18,7 @@ static simrng_t g_rng;
 bool fixture_start(void) {
     if (simfs_storage_bytes(FIXTURE_FILES, FIXTURE_DATA_CAP) > STORE_BYTES) return false;
     simrng_seed(&g_rng, FIXTURE_SEED);
-    return simfs_init(&g_fs, g_store, sizeof g_store, FIXTURE_FILES, FIXTURE_DATA_CAP);
+    return simfs_init(&g_fs, (simfs_storage){g_store, sizeof g_store}, FIXTURE_FILES, FIXTURE_DATA_CAP);
 }
 
 simfs_t *fixture_fs(void) {

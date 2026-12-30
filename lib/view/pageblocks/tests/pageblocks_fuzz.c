@@ -164,7 +164,7 @@ static void fuzz_whole_check_lines(void) {
     while (core_str_split_once(rest, core_str_from_cstr("\n"), &line, &rest)) {
         const json_value_t *root = NULL;
         blocks_require(core_arena_init(&arena, fuzz_whole_parse, sizeof fuzz_whole_parse));
-        blocks_require(json_parse(&arena, line, NULL, &root, NULL) == JSON_OK);
+        blocks_require(json_parse(&arena, line, NULL, (json_output_t){&root, NULL}) == JSON_OK);
         const json_value_t *model = json_obj_get(json_obj_get(root, core_str_from_cstr("createSurface")), core_str_from_cstr("dataModel"));
         const json_value_t *rows = json_obj_get(json_obj_get(json_obj_get(model, core_str_from_cstr("b1")), core_str_from_cstr("notes")),
                                                 core_str_from_cstr("rows"));
@@ -289,7 +289,7 @@ static void fuzz_whole_drawn_check_places(const screenframe_letters *letters, co
     while (core_str_split_once(rest, core_str_from_cstr("\n"), &line, &rest)) {
         const json_value_t *root = NULL;
         blocks_require(core_arena_init(&arena, fuzz_whole_parse, sizeof fuzz_whole_parse));
-        blocks_require(json_parse(&arena, line, NULL, &root, NULL) == JSON_OK);
+        blocks_require(json_parse(&arena, line, NULL, (json_output_t){&root, NULL}) == JSON_OK);
         const json_value_t *model = json_obj_get(json_obj_get(root, core_str_from_cstr("createSurface")), core_str_from_cstr("dataModel"));
         const json_value_t *rows = json_obj_get(json_obj_get(json_obj_get(model, core_str_from_cstr("b1")), core_str_from_cstr("notes")),
                                                 core_str_from_cstr("rows"));

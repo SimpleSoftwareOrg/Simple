@@ -11,15 +11,14 @@ bool invoices_reject(ev_out *out, const invoices_request *request, uint8_t reaso
     return invoices_emit_rejected(out, &rejected);
 }
 
-bool invoices_commit_tail(ev_out *out, unsigned char *tail, const invoices_texts *texts) {
+void invoices_commit_tail(ev_out *out, unsigned char *tail, const invoices_texts *texts) {
     uint32_t place = 0;
-    if (tail == NULL) return false;
+    if (tail == NULL) return;
     for (uint32_t part = 0; texts != NULL && part < texts->count && part < INVOICES_TEXT_PARTS; part++) {
         if (texts->part[part].len > 0u) memcpy(tail + place, texts->part[part].bytes, texts->part[part].len);
         place += texts->part[part].len;
     }
     ev_commit(out);
-    return true;
 }
 
 static bool invoices_file_texts_fit(const invoices_texts *texts) {
@@ -39,7 +38,7 @@ void invoices_answer_files(ev_out *out, const invoices_answered_files *answer, c
         shown = *texts;
     }
     tail = invoices_emit_answered_files(out, &made, (uint32_t)made.path_len + made.drive_id_len);
-    if (!invoices_commit_tail(out, tail, &shown)) return;
+    invoices_commit_tail(out, tail, &shown);
 }
 
 bool invoices_refused(ev_out *out, const invoices_request *request, uint8_t problem) {

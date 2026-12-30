@@ -24,14 +24,16 @@ static json_err_t run(core_str_t in, const json_limits_t *lim, const json_value_
     }
     *root = SENTINEL;
     *off = OFF_MARK;
-    return json_parse(&g_a, in, lim, root, off);
+    return json_parse(&g_a, in, lim, (json_output_t){root, off});
 }
 
-static void expect_err(ctest_t *t, core_str_t in, const json_limits_t *lim, json_err_t code, size_t at) {
+typedef struct err_want_t { json_err_t code; size_t at; } err_want_t;
+
+static void expect_err(ctest_t *t, core_str_t in, const json_limits_t *lim, err_want_t want) {
     const json_value_t *root;
     size_t off;
-    CHECK_EQ_I64(t, run(in, lim, &root, &off), code);
-    CHECK_EQ_U64(t, off, at);
+    CHECK_EQ_I64(t, run(in, lim, &root, &off), want.code);
+    CHECK_EQ_U64(t, off, want.at);
     CHECK(t, root == NULL);
 }
 
@@ -65,7 +67,7 @@ static void check_object_order(ctest_t *t, char keys[][8], const size_t *order, 
     }
     for (j = 0; j < n; j++) {
         size_t extra = (size_t)snprintf(g_doc + len, sizeof g_doc - len, ",\"%s\":1}", keys[j]);
-        expect_err(t, (core_str_t){g_doc, len + extra}, NULL, JSON_E_SYNTAX, len + 1);
+        expect_err(t, (core_str_t){g_doc, len + extra}, NULL, (err_want_t){JSON_E_SYNTAX, len + 1});
     }
 }
 
@@ -165,8 +167,8 @@ static void t_repeated_key_is_per_object(ctest_t *t) {
                         &root, &off),
                  JSON_OK);
     CHECK_EQ_U64(t, json_len(root), 3);
-    expect_err(t, LIT("{\"b\":{\"a\":1},\"a\":1,\"b\":2}"), NULL, JSON_E_SYNTAX, 19);
-    expect_err(t, LIT("{\"a\":{\"x\":1,\"y\":2,\"x\":3},\"x\":1}"), NULL, JSON_E_SYNTAX, 18);
+    expect_err(t, LIT("{\"b\":{\"a\":1},\"a\":1,\"b\":2}"), NULL, (err_want_t){JSON_E_SYNTAX, 19});
+    expect_err(t, LIT("{\"a\":{\"x\":1,\"y\":2,\"x\":3},\"x\":1}"), NULL, (err_want_t){JSON_E_SYNTAX, 18});
 }
 
 
@@ -204,34 +206,45 @@ static void make_keys(size_t n, unsigned family) {
     }
 }
 
-static void make_order(size_t n, unsigned pattern) {
+static void fill_zigzag_order(size_t n) {
     size_t i;
     long lo = (long)(n - 1u) / 2, hi = lo + 1;
-    uint32_t x = pattern == 4 ? 12345u : 987654321u;
     for (i = 0; i < n; i++) {
-        switch (pattern) {
-        case 0: g_order[i] = i; break;
-        case 1: g_order[i] = n - 1u - i; break;
-        case 2: g_order[i] = (i % 2 == 0) ? i / 2 : n - 1u - i / 2; break;
-        case 3:
-            if ((i % 2 == 0 && lo >= 0) || hi >= (long)n) {
-                g_order[i] = (size_t)lo--;
-            } else {
-                g_order[i] = (size_t)hi++;
-            }
-            break;
-        default: g_order[i] = i; break;
+        if ((i % 2 == 0 && lo >= 0) || hi >= (long)n) {
+            g_order[i] = (size_t)lo--;
+        } else {
+            g_order[i] = (size_t)hi++;
         }
     }
+}
+
+static void shuffle_order(size_t n, uint32_t seed) {
+    size_t i;
+    for (i = 0; i < n; i++) g_order[i] = i;
+    for (i = n - 1u; i > 0; i--) {
+        size_t k, tmp;
+        seed = seed * 1664525u + 1013904223u;
+        k = (size_t)((seed >> 8) % (i + 1u));
+        tmp = g_order[i];
+        g_order[i] = g_order[k];
+        g_order[k] = tmp;
+    }
+}
+
+static void make_order(size_t n, unsigned pattern) {
+    size_t i;
+    if (pattern == 3) {
+        fill_zigzag_order(n);
+        return;
+    }
     if (pattern >= 4) {
-        for (i = n - 1u; i > 0; i--) {
-            size_t k, tmp;
-            x = x * 1664525u + 1013904223u;
-            k = (size_t)((x >> 8) % (i + 1u));
-            tmp = g_order[i];
-            g_order[i] = g_order[k];
-            g_order[k] = tmp;
-        }
+        shuffle_order(n, pattern == 4 ? 12345u : 987654321u);
+        return;
+    }
+    for (i = 0; i < n; i++) {
+        if (pattern == 0) g_order[i] = i;
+        else if (pattern == 1) g_order[i] = n - 1u - i;
+        else g_order[i] = (i % 2 == 0) ? i / 2 : n - 1u - i / 2;
     }
 }
 
@@ -271,7 +284,7 @@ static void probe(ctest_t *t, size_t k, const char *cand, size_t clen) {
     len += clen;
     len += (size_t)snprintf(g_probe + len, TREE_DOC - len, "\":%d}", VAL_MARK);
     if (in_prefix(k, cand, clen)) {
-        expect_err(t, (core_str_t){g_probe, len}, NULL, JSON_E_SYNTAX, g_end[k] + 1u);
+        expect_err(t, (core_str_t){g_probe, len}, NULL, (err_want_t){JSON_E_SYNTAX, g_end[k] + 1u});
         return;
     }
     CHECK_EQ_I64(t, run((core_str_t){g_probe, len}, NULL, &root, &off), JSON_OK);
@@ -398,8 +411,19 @@ static void t_tree_every_prefix(ctest_t *t) {
 }
 
 /* Every repeat of every prefix, for objects small enough to afford it. */
+static void probe_prefix_repeats(ctest_t *t, size_t k) {
+    size_t j;
+    for (j = 0; j < k; j++) {
+        probe(t, k, g_keys[g_order[j]], g_klen[g_order[j]]);
+    }
+    for (j = 0; j < 5u; j++) {
+        size_t len = near_miss(g_order[k - 1u], j);
+        probe(t, k, g_cand, len);
+    }
+}
+
 static void t_tree_every_repeat_of_every_prefix(ctest_t *t) {
-    size_t n, k, j;
+    size_t n, k;
     unsigned pattern;
     for (n = 1; n <= 24u; n++) {
         make_keys(n, (unsigned)(n % 3u));
@@ -407,13 +431,7 @@ static void t_tree_every_repeat_of_every_prefix(ctest_t *t) {
             make_order(n, pattern);
             (void)build_tree_doc(n);
             for (k = 1; k <= n; k++) {
-                for (j = 0; j < k; j++) {
-                    probe(t, k, g_keys[g_order[j]], g_klen[g_order[j]]);
-                }
-                for (j = 0; j < 5u; j++) {
-                    size_t len = near_miss(g_order[k - 1u], j);
-                    probe(t, k, g_cand, len);
-                }
+                probe_prefix_repeats(t, k);
             }
         }
     }

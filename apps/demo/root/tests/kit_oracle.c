@@ -77,6 +77,7 @@ core_str_t kit_oracle(const char *body, const char *text, bool is_error) {
     core_arena_t arena;
     core_buf_t scratch;
     core_buf_t answer;
+    mcp_scratch_t workspace;
     said = (oracle_said){.text = text, .is_error = is_error};
     memset(&last_out, 0, sizeof last_out);
     if (!core_arena_init(&arena, arena_memory, sizeof arena_memory) ||
@@ -84,7 +85,8 @@ core_str_t kit_oracle(const char *body, const char *text, bool is_error) {
         !core_buf_init(&answer, body_memory, sizeof body_memory)) {
         return (core_str_t){NULL, 0};
     }
-    if (!mcp_handle(&oracle_server, &request, &arena, &scratch, &answer, &last_out)) return (core_str_t){NULL, 0};
+    workspace = (mcp_scratch_t){&arena, &scratch, &answer};
+    if (!mcp_handle(&oracle_server, &request, &workspace, &last_out)) return (core_str_t){NULL, 0};
     return (core_str_t){body_memory, core_buf_len(&answer)};
 }
 

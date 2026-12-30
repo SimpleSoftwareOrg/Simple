@@ -234,7 +234,7 @@ bool check_plant_has_blobs(const check_plant *plant) {
     bool there;
     calls = posix_fs_sys_libc;
     calls.mkdir = make_nothing;
-    there = posix_fs_open(&files, &calls, NULL, plant->blobs, FOLDER_MODE) == PORTS_KFS_OK;
+    there = posix_fs_open(&files, &calls, NULL, (posix_fs_dir_t){plant->blobs, FOLDER_MODE}) == PORTS_KFS_OK;
     posix_fs_close(&files);
     return there;
 }
@@ -245,7 +245,7 @@ bool check_plant_cut(const check_plant *plant, uint32_t bytes) {
     ports_kfs_t port;
     size_t used = 0;
     bool good;
-    if (posix_fs_open(&files, &posix_fs_sys_libc, NULL, plant->folder, FOLDER_MODE) != PORTS_KFS_OK) return false;
+    if (posix_fs_open(&files, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){plant->folder, FOLDER_MODE}) != PORTS_KFS_OK) return false;
     port = posix_fs_port(&files);
     good = port.ops->read_all(port.ctx, name, cut_file, sizeof cut_file, &used) == PORTS_KFS_OK && used > bytes &&
            port.ops->replace(port.ctx, name, cut_file, used - bytes, FILE_MODE) == PORTS_KFS_OK;
@@ -304,7 +304,7 @@ static bool open_world(const check_plant *plant, const evhost_config *host) {
     memset(&world, 0, sizeof world);
     memcpy(press.line, press_line, sizeof press.line);
     if (!posix_clock_init_real(&world.clock)) return false;
-    if (posix_fs_open(&world.files, &posix_fs_sys_libc, NULL, plant->folder, FOLDER_MODE) != PORTS_KFS_OK) return false;
+    if (posix_fs_open(&world.files, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){plant->folder, FOLDER_MODE}) != PORTS_KFS_OK) return false;
     fill_world(&config);
     return evhost_open(&world.host, &config, &world.report) == EVHOST_OK;
 }
@@ -330,7 +330,7 @@ bool check_plant_blob(const check_plant *plant, const char *name, const char *te
     posix_fs_t files;
     ports_kfs_t port;
     bool good;
-    if (posix_fs_open(&files, &posix_fs_sys_libc, NULL, plant->blobs, FOLDER_MODE) != PORTS_KFS_OK) return false;
+    if (posix_fs_open(&files, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){plant->blobs, FOLDER_MODE}) != PORTS_KFS_OK) return false;
     port = posix_fs_port(&files);
     good = port.ops->replace(port.ctx, core_str_from_cstr(name), text, strlen(text), FILE_MODE) == PORTS_KFS_OK;
     posix_fs_close(&files);

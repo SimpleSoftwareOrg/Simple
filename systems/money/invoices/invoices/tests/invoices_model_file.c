@@ -117,27 +117,31 @@ static void model_file_refused(const model_run *run, invoices_answered_files *an
     answer->refusal = problem;
 }
 
+static void model_file_resolve(const model_run *run, const invoices_submit_file *file,
+                               const model_file_texts *texts, invoices_answered_files *answer) {
+    uint8_t problem = model_file_problem(run, file, texts);
+    answer->call = file->call;
+    answer->outcome = INVOICES_OUTCOME_DONE;
+    answer->result = problem == MODEL_SAME ? INVOICES_RESULT_UNCHANGED : INVOICES_RESULT_DONE;
+    if (problem == MODEL_VALID) {
+        answer->invoice = invoices_model_used(run->world->invoices) + 1;
+        model_file_added(run, file, texts);
+    } else if (problem == MODEL_SAME) {
+        answer->invoice = model_known(run->world->invoices, file->checksum);
+        answer->flags = model_top_ups(run, answer->invoice, texts);
+    } else {
+        model_file_refused(run, answer, problem);
+    }
+}
+
 void model_file(const model_run *run) {
     invoices_submit_file file;
     model_file_texts texts;
     invoices_answered_files answer;
-    uint8_t problem;
     memcpy(&file, run->request->bytes, sizeof file);
     if (!model_call_ok(&file.call)) return;
     texts = model_file_split(run->request, &file);
-    problem = model_file_problem(run, &file, &texts);
     memset(&answer, 0, sizeof answer);
-    answer.call = file.call;
-    answer.outcome = INVOICES_OUTCOME_DONE;
-    answer.result = problem == MODEL_SAME ? INVOICES_RESULT_UNCHANGED : INVOICES_RESULT_DONE;
-    if (problem == MODEL_VALID) {
-        answer.invoice = invoices_model_used(run->world->invoices) + 1;
-        model_file_added(run, &file, &texts);
-    } else if (problem == MODEL_SAME) {
-        answer.invoice = model_known(run->world->invoices, file.checksum);
-        answer.flags = model_top_ups(run, answer.invoice, &texts);
-    } else {
-        model_file_refused(run, &answer, problem);
-    }
+    model_file_resolve(run, &file, &texts, &answer);
     model_files_answer(run->output, &answer, &texts);
 }

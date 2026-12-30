@@ -3,7 +3,7 @@
 #include "lib/base/core/buf.h"
 #include "lib/sim/nastyserve/src/nastyserve_internal.h"
 
-enum { DIGEST_PARTS = 4 };
+enum { DIGEST_PARTS = 4, REPEATED_TIMES = 2 };
 
 static void put_clipped(core_buf_t *name, core_str_t text) {
     size_t room = NASTYSERVE_NAME_BYTES - 1u - core_buf_len(name);
@@ -49,7 +49,7 @@ const nastyserve_work *nastyserve_done_twice(const nastyserve *serve, uint32_t i
     uint32_t found = 0;
     for (uint32_t place = 0; place < serve->work_count; place++) {
         const nastyserve_work *work = &serve->works[place];
-        if (work->times < 2 || work->reads || !serve->config.fakes[work->fake].once) continue;
+        if (work->times < REPEATED_TIMES || work->reads || !serve->config.fakes[work->fake].once) continue;
         if (found == index) return work;
         found++;
     }

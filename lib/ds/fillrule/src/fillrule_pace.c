@@ -4,6 +4,8 @@
 #include "lib/ds/fillrule/fillrule.h"
 #include "lib/ds/fillrule/src/fillrule_internal.h"
 
+enum { END_SAMPLES = 2, MEDIAN_HALVES = 2 };
+
 static const fillrule_sample *sample_at(const fillrule *disk, uint64_t number) {
     return &disk->samples[number % FILLRULE_SAMPLES];
 }
@@ -35,7 +37,7 @@ fillrule_pace fillrule_pace_of(const fillrule *disk, uint64_t window_s) {
     uint64_t wanted = 0;
     if (disk->entered - first <= FILLRULE_CHANGES_LEAST) return (fillrule_pace){0, false};
     if (!is_long_enough(disk)) return (fillrule_pace){0, false};
-    wanted = (disk->entered - first - 2) / 2;
+    wanted = (disk->entered - first - END_SAMPLES) / MEDIAN_HALVES;
     while (rank_of(disk, first, number) != wanted) number++;
     return (fillrule_pace){sample_at(disk, number)->loss_per_s, true};
 }

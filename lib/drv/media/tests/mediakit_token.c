@@ -62,7 +62,9 @@ static void fill_keys(void) {
     keys.issuer_bytes = sizeof ISSUER_HOST - 1u;
     memcpy(record->kid, KID, sizeof KID - 1u);
     record->kid_len = sizeof KID - 1u;
-    keys.store.n_keys = rs256_key_set(&record->key, MODULUS, sizeof MODULUS, EXPONENT, EXPONENT_BYTES) == RS256_OK ? 1u : 0u;
+    rs256_bytes_t modulus_bytes = {MODULUS, sizeof MODULUS};
+    rs256_bytes_t exponent_bytes = {EXPONENT, EXPONENT_BYTES};
+    keys.store.n_keys = rs256_key_set(&record->key, modulus_bytes, exponent_bytes) == RS256_OK ? 1u : 0u;
     keys.store.fetched_utc = MEDIAKIT_NBF;
     keys.age_known = 1;
     keys.age_s = KEY_AGE_S;

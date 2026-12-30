@@ -10,9 +10,11 @@ static size_t g_used;
 static size_t g_len;
 
 static httpsrv_rc_t parse_text(const char *text, size_t max_body) {
+    httpsrv_input_t input;
     g_len = strlen(text);
     memcpy(g_buf, text, g_len);
-    return httpsrv_parse(g_buf, g_len, max_body, &g_req, &g_used);
+    input = (httpsrv_input_t){g_buf, g_len, max_body};
+    return httpsrv_parse(&input, &g_req, &g_used);
 }
 
 static void check_str(ctest_t *t, core_str_t got, const char *want) {
@@ -181,13 +183,18 @@ static void t_status_of_maps_every_code(ctest_t *t) {
 
 static void t_null_arguments_are_bad_request(ctest_t *t) {
     size_t used = 7;
+    httpsrv_input_t ready = {g_buf, 18, 0};
+    httpsrv_input_t missing = {NULL, 18, 0};
+    httpsrv_input_t empty_null = {NULL, 0, 0};
+    httpsrv_input_t empty = {g_buf, 0, 0};
     memcpy(g_buf, "GET / HTTP/1.0\r\n\r\n", 18);
-    CHECK_EQ_I64(t, httpsrv_parse(g_buf, 18, 0, NULL, &used), HTTPSRV_BAD_REQUEST);
+    CHECK_EQ_I64(t, httpsrv_parse(&ready, NULL, &used), HTTPSRV_BAD_REQUEST);
     CHECK_EQ_U64(t, used, 0);
-    CHECK_EQ_I64(t, httpsrv_parse(g_buf, 18, 0, &g_req, NULL), HTTPSRV_BAD_REQUEST);
-    CHECK_EQ_I64(t, httpsrv_parse(NULL, 18, 0, &g_req, &used), HTTPSRV_BAD_REQUEST);
-    CHECK_EQ_I64(t, httpsrv_parse(NULL, 0, 0, &g_req, &used), HTTPSRV_NEED_MORE);
-    CHECK_EQ_I64(t, httpsrv_parse(g_buf, 0, 0, &g_req, &used), HTTPSRV_NEED_MORE);
+    CHECK_EQ_I64(t, httpsrv_parse(&ready, &g_req, NULL), HTTPSRV_BAD_REQUEST);
+    CHECK_EQ_I64(t, httpsrv_parse(&missing, &g_req, &used), HTTPSRV_BAD_REQUEST);
+    CHECK_EQ_I64(t, httpsrv_parse(&empty_null, &g_req, &used), HTTPSRV_NEED_MORE);
+    CHECK_EQ_I64(t, httpsrv_parse(&empty, &g_req, &used), HTTPSRV_NEED_MORE);
+    CHECK_EQ_I64(t, httpsrv_parse(NULL, &g_req, &used), HTTPSRV_BAD_REQUEST);
 }
 
 CTEST_SUITE("httpsrv_request",

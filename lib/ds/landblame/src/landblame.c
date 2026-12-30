@@ -3,6 +3,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+enum { SEARCH_HALVES = 2 };
+
 enum { ENOUGH_MACHINES = 2 };
 
 static bool is_question(const landblame_question *question) {
@@ -39,7 +41,7 @@ static landblame_answer halve(const landblame_question *question) {
     uint32_t green = 0;
     uint32_t red = question->count - 1u;
     while (red - green > 1u) {
-        uint32_t middle = green + (red - green) / 2u;
+        uint32_t middle = green + (red - green) / SEARCH_HALVES;
         if (is_open(question, question->steps[middle])) return run_step(question, middle);
         if (question->steps[middle].green) green = middle;
         else red = middle;

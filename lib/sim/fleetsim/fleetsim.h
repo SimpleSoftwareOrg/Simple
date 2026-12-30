@@ -131,6 +131,8 @@ struct fleetsim {
     uint64_t world_ms;
     uint64_t trace;
     uint32_t stops;
+    uint32_t refused_sends;
+    uint32_t lost_ends;
     uint8_t record[ATTEMPTFILE_END_BYTES];
     netsim_frame taken;
     netsim_frame sent;

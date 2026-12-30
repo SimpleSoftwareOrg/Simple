@@ -53,8 +53,9 @@ const httpsrv_req_t *routekit_parse(const char *raw) {
     if (len > sizeof parsed_bytes) {
         return NULL;
     }
+    httpsrv_input_t input = {parsed_bytes, len, BODY_MAX};
     memcpy(parsed_bytes, raw, len);
-    if (httpsrv_parse(parsed_bytes, len, BODY_MAX, &parsed_request, &consumed) != HTTPSRV_DONE) {
+    if (httpsrv_parse(&input, &parsed_request, &consumed) != HTTPSRV_DONE) {
         return NULL;
     }
     return &parsed_request;
