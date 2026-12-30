@@ -217,7 +217,7 @@ static void t_a_clock_set_back_restarts_reap_and_upload_timers(ctest_t *test) {
     CHECK_EQ_U64(test, porter_driver.uploads.rows[0].stage, MBOOK_STAGE_FREE);
 }
 
-static void t_a_store_that_is_not_ready_puts_the_sweep_off_without_turning_at_once(ctest_t *test) {
+static void t_a_store_that_is_not_ready_puts_the_sweep_off(ctest_t *test) {
     media_store *store;
     CHECK(test, porter_start());
     CHECK(test, porter_settle(TURNS));
@@ -240,5 +240,4 @@ CTEST_SUITE("mserve_retry",
             {"a_failed_list_in_end_stale_does_not_end_a_storing_upload", t_a_failed_list_in_end_stale_does_not_end_a_storing_upload},
             {"a_clock_set_back_restarts_owed_and_sweep_timers", t_a_clock_set_back_restarts_owed_and_sweep_timers},
             {"a_clock_set_back_restarts_reap_and_upload_timers", t_a_clock_set_back_restarts_reap_and_upload_timers},
-            {"a_store_that_is_not_ready_puts_the_sweep_off_without_turning_at_once",
-             t_a_store_that_is_not_ready_puts_the_sweep_off_without_turning_at_once})
+            {"a_store_that_is_not_ready_puts_the_sweep_off", t_a_store_that_is_not_ready_puts_the_sweep_off})
