@@ -88,7 +88,7 @@ bool hmac_sha256_verify(const uint8_t *key, size_t kl, const uint8_t *msg, size_
 }
 
 /* The value of one hex digit, or -1 when c is not one. */
-static int nibble(char c) {
+static int nibble(unsigned char c) {
     if (c >= '0' && c <= '9') {
         return c - '0';
     }
@@ -107,8 +107,8 @@ bool hmac_hex_decode(const char *hex, size_t n, uint8_t out[SHA256_DIGEST_BYTES]
     }
     uint8_t bytes[SHA256_DIGEST_BYTES];
     for (size_t i = 0; i < SHA256_DIGEST_BYTES; i++) {
-        int hi = nibble(hex[HEX_DIGITS_PER_BYTE * i]);
-        int lo = nibble(hex[HEX_DIGITS_PER_BYTE * i + 1]);
+        int hi = nibble((unsigned char)hex[HEX_DIGITS_PER_BYTE * i]);
+        int lo = nibble((unsigned char)hex[HEX_DIGITS_PER_BYTE * i + 1]);
         if (hi < 0 || lo < 0) {
             mbedtls_platform_zeroize(bytes, sizeof bytes);
             return false;

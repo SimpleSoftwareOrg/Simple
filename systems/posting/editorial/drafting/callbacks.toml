@@ -1,0 +1,4 @@
+[module."//systems/posting/editorial/drafting:drafting"]
+callbacks = [
+    "ev_fold.fold",
+]

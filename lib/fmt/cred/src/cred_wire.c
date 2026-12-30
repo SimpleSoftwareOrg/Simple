@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/fmt/cred/src/cred_internal.h"
 
 enum { HEADER_SIZE_AT = 2, HMAC_OPERANDS = 2, THIRD_BYTE_AT = 2, FOURTH_BYTE_AT = 3 };
@@ -37,10 +38,8 @@ uint8_t cred_arity(uint8_t kind) {
     return 1;
 }
 
-static bool name_symbol(char symbol) {
-    bool letter = (symbol >= 'A' && symbol <= 'Z') || (symbol >= 'a' && symbol <= 'z');
-    bool digit = symbol >= '0' && symbol <= '9';
-    return letter || digit || symbol == '_' || symbol == '-' || symbol == '.';
+static bool name_symbol(unsigned char symbol) {
+    return core_ascii_letter(symbol) || core_ascii_digit(symbol) || symbol == '_' || symbol == '-' || symbol == '.';
 }
 
 bool cred_name_ok(core_str_t name) {
@@ -48,7 +47,7 @@ bool cred_name_ok(core_str_t name) {
         return false;
     }
     for (uint64_t index = 0; index < name.len; index++) {
-        if (!name_symbol(name.ptr[index])) {
+        if (!name_symbol((unsigned char)name.ptr[index])) {
             return false;
         }
     }

@@ -270,6 +270,18 @@ static void t_ascii_visible_and_control_all_256_bytes(ctest_t *t) {
     }
 }
 
+static void t_ascii_digits_and_letters_all_256_bytes(ctest_t *t) {
+    for (uint32_t value = 0; value <= UINT8_MAX; value++) {
+        const unsigned char byte = value & UINT8_MAX;
+        const bool small = value >= 0x61 && value <= 0x7A;
+        const bool capital = value >= 0x41 && value <= 0x5A;
+        CHECK_EQ_I64(t, core_ascii_digit(byte), value >= 0x30 && value <= 0x39);
+        CHECK_EQ_I64(t, core_ascii_small(byte), small);
+        CHECK_EQ_I64(t, core_ascii_capital(byte), capital);
+        CHECK_EQ_I64(t, core_ascii_letter(byte), small || capital);
+    }
+}
+
 CTEST_SUITE("parse",
     {"u64_small_values", t_u64_small_values},
     {"u64_every_digit", t_u64_every_digit},
@@ -290,4 +302,5 @@ CTEST_SUITE("parse",
     {"ascii_lower_letters", t_ascii_lower_letters},
     {"ascii_lower_neighbours_and_others_unchanged", t_ascii_lower_neighbours_and_others_unchanged},
     {"ascii_lower_all_256_bytes", t_ascii_lower_all_256_bytes},
-    {"ascii_visible_and_control_all_256_bytes", t_ascii_visible_and_control_all_256_bytes})
+    {"ascii_visible_and_control_all_256_bytes", t_ascii_visible_and_control_all_256_bytes},
+    {"ascii_digits_and_letters_all_256_bytes", t_ascii_digits_and_letters_all_256_bytes})

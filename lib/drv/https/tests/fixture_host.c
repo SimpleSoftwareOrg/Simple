@@ -230,7 +230,8 @@ bool fx_take_bytes(uint16_t kind, const unsigned char *bytes, uint32_t len, bool
     memset(&delivery, 0, sizeof delivery);
     delivery.system = DESK;
     delivery.again = again;
-    delivery.head = (ev_head){.len = len, .kind = kind, .seq = ++delivery_seq, .time_us = 0};
+    delivery_seq++;
+    delivery.head = (ev_head){.len = len, .kind = kind, .seq = delivery_seq, .time_us = 0};
     delivery.payload = bytes;
     return port.take(port.self, &delivery);
 }

@@ -1,0 +1,5 @@
+[module."//lib/view/viewerscreens:viewerscreens"]
+callbacks = [
+    "viewerscreens_look.answered",
+    "viewerscreens_look.render",
+]

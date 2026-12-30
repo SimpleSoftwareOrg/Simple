@@ -1,0 +1,5 @@
+[module."//systems/house/knowhow/knowhow_columns:knowhow_columns"]
+callbacks = [
+    "knowhow_columns_order.before",
+    "knowhow_columns_order.swap",
+]

@@ -119,7 +119,8 @@ static size_t exponent_bytes(uint32_t exponent, uint8_t out[RS256_EXPONENT_MAX_B
     for (shift = HIGH_BYTE_SHIFT; shift >= 0; shift -= CORE_BITS_OF_BYTE) {
         uint8_t byte = (exponent >> shift) & UINT8_MAX;
         if (len > 0 || byte != 0) {
-            out[len++] = byte;
+            out[len] = byte;
+            len++;
         }
     }
     return len;

@@ -1,0 +1,4 @@
+[module."//lib/mod/switches:closed"]
+callbacks = [
+    "switches_app.run",
+]

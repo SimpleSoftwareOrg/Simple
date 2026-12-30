@@ -1,0 +1,4 @@
+[module."//systems/venue/reservations/resv_change:bench"]
+callbacks = [
+    "ev_handler.handle",
+]

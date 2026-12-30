@@ -1,0 +1,4 @@
+[module."//systems/trade/supply/supply_ask:supply_ask"]
+callbacks = [
+    "supply_ask_page.fill",
+]

@@ -1,0 +1,12 @@
+[module."//lib/view/rows:kit"]
+callbacks = [
+    "kit_agrees:fill",
+]
+
+[module."//lib/view/rows:rows"]
+callbacks = [
+    "rows_reply.fill",
+    "rows_reply.fill_data",
+    "rows_words.led",
+    "rows_words.told",
+]

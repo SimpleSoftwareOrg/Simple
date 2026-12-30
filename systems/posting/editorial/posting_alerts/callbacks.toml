@@ -1,0 +1,4 @@
+[module."//systems/posting/editorial/posting_alerts:posting_alerts"]
+callbacks = [
+    "ev_fold.fold",
+]

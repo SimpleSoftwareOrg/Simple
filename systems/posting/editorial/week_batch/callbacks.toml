@@ -1,0 +1,4 @@
+[module."//systems/posting/editorial/week_batch:week_batch"]
+callbacks = [
+    "book_one:seen",
+]
