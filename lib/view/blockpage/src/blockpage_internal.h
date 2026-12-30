@@ -34,6 +34,7 @@ typedef struct blockpage_work {
     core_buf_t words;
     core_buf_t text;
     blockpage_rename rename;
+    screenchart chart;
     screenchart_out charts;
     char *parts_bytes;
     size_t mark;
@@ -77,7 +78,6 @@ __attribute__((warn_unused_result)) bool blockpage_rule_waits(const blockpage_wo
 __attribute__((warn_unused_result)) bool blockpage_ruled(const blockpage_work *work);
 __attribute__((warn_unused_result)) bool blockpage_pair_asked(const blockpage *build);
 __attribute__((warn_unused_result)) bool blockpage_lead_active(const blockpage_block *block);
-void blockpage_lead_box(blockpage_work *work, bool quiet);
 void blockpage_lead_data(blockpage_work *work);
 void blockpage_block_data(blockpage_work *work);
 void blockpage_line_data(blockpage_work *work, core_str_t line, bool open);

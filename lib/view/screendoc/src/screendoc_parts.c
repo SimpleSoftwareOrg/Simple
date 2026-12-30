@@ -134,7 +134,8 @@ static void parts_judge(screendoc_judge *judge, const screendoc_part *part) {
     screendoc_verbatim(&spot);
     screendoc_press_busy(&spot);
     parts_settings(&spot, kind);
-    if (screendoc_get(part->value, "value") != NULL && (screendoc_is(part->value, "Series") || screendoc_is(part->value, "PieChart"))) screendoc_whole_judge(&spot);
+    if (screendoc_get(part->value, "value") != NULL &&
+        (screendoc_is(part->value, "Series") || screendoc_is(part->value, "PieChart"))) screendoc_whole_judge(&spot);
 }
 
 static void parts_left(screendoc_judge *judge) {

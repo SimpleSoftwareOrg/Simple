@@ -1,7 +1,8 @@
 #include "lib/view/pageblocks/tests/pageblocks_kit_parts.h"
 
 enum { SHAPE_LOAN = 1, SHAPE_READER, SHAPE_DAY, SHAPE_DUTY, SHAPE_JOINED, SHAPE_LENT };
-enum { KEY_ID = 1, KEY_TITLE, KEY_DAY, KEY_FEE, KEY_SECRET, KEY_OPEN, KEY_COUNT, KEY_FEES, PARTS_FEES = 777, PARTS_LENT = 5, PARTS_TITLE_BYTES = 8192, PARTS_ID_BYTES = 32, PARTS_BRAND_MOST = 9 };
+enum { KEY_ID = 1, KEY_TITLE, KEY_DAY, KEY_FEE, KEY_SECRET, KEY_OPEN, KEY_COUNT, KEY_FEES,
+      PARTS_FEES = 777, PARTS_LENT = 5, PARTS_TITLE_BYTES = 8192, PARTS_ID_BYTES = 32, PARTS_BRAND_MOST = 9 };
 
 static const rows_field parts_loan_columns[] = {
     {.name = "id", .shape = SHAPE_LOAN, .key = KEY_ID, .kind = ROWS_COLUMN_IDENTITY, .rank = 1, .class = ROWS_CLASS_OPEN, .label = "Loan"},
@@ -14,8 +15,10 @@ static const rows_field parts_loan_columns[] = {
     {.name = "open", .shape = SHAPE_LOAN, .key = KEY_OPEN, .kind = ROWS_COLUMN_LINK, .rank = 1, .class = ROWS_CLASS_OPEN, .label = "Open",
      .thing = "night"},
     {.name = "day", .shape = SHAPE_LENT, .key = KEY_DAY, .kind = ROWS_COLUMN_DAY, .rank = 1, .class = ROWS_CLASS_OPEN, .label = "Day", .fact = "the day"},
-    {.name = "lent_count", .shape = SHAPE_LENT, .key = KEY_COUNT, .kind = ROWS_COLUMN_NUMBER, .rank = 1, .class = ROWS_CLASS_OPEN, .label = "Lent", .fact = "how many"},
-    {.name = "fee_count", .shape = SHAPE_LENT, .key = KEY_FEES, .kind = ROWS_COLUMN_NUMBER, .rank = 1, .class = ROWS_CLASS_MONEY, .label = "Fees", .fact = "the fees"},
+    {.name = "lent_count", .shape = SHAPE_LENT, .key = KEY_COUNT, .kind = ROWS_COLUMN_NUMBER, .rank = 1, .class = ROWS_CLASS_OPEN,
+     .label = "Lent", .fact = "how many"},
+    {.name = "fee_count", .shape = SHAPE_LENT, .key = KEY_FEES, .kind = ROWS_COLUMN_NUMBER, .rank = 1, .class = ROWS_CLASS_MONEY,
+     .label = "Fees", .fact = "the fees"},
 };
 static const rows_list parts_loan_lists[] = {{.name = "readers", .shape = SHAPE_READER, .parent = SHAPE_LOAN},
                                              {.name = "days", .shape = SHAPE_LENT, .parent = SHAPE_LOAN}};

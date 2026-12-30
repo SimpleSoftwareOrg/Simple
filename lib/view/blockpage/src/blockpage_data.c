@@ -78,30 +78,34 @@ static void data_calm(blockpage_work *work, const screenframe_source *rows) {
     frame_put(&work->data, state == SCREENFRAME_ROWS || state == SCREENFRAME_NONE ? "],'may':[{}]" : "],'may':[]", work->key);
 }
 
-__attribute__((noinline)) static void data_source(blockpage_work *work, uint32_t source) {
-    const screenframe_source *rows = &work->block->sources[source];
-    const screenchart charts = {.doc = work->block->doc, .key = work->key, .today = work->build->page.today, .source = source,
-                                .classes_left_out = work->build->page.classes_left_out, .told = work->build->page.charts_told};
-    core_buf_t *out = &work->data;
-    frame_put(out, ",'~':{'rows':[", work->block->doc->sources[source].name);
-    size_t from = 0;
-    for (uint32_t row = 0; row < work->feed.rows[source]; row++) {
-        const json_value_t *one = json_at(rows->rows, row);
-        if (row == BLOCKPAGE_ROWS_LEAST) {
-            from = core_buf_len(out);
-            work->rows_charts[source] = work->charts;
-        }
-        if (row > 0) core_buf_put_char(out, ',');
-        frame_row(out, one, data_pictures(work, one));
-        screenchart_row(&charts, one, &work->charts);
+static void data_mark(blockpage_work *work, uint32_t source) {
+    work->rows_text[source] = core_buf_len(&work->data);
+    work->rows_charts[source] = work->charts;
+}
+
+static void data_rows(blockpage_work *work, uint32_t source) {
+    uint32_t count = work->feed.rows[source];
+    work->chart.source = source;
+    for (uint32_t row = 0; row < count; row++) {
+        const json_value_t *one = json_at(work->block->sources[source].rows, row);
+        if (row == BLOCKPAGE_ROWS_LEAST) data_mark(work, source);
+        if (row > 0) core_buf_put_char(&work->data, ',');
+        frame_row(&work->data, one, data_pictures(work, one));
+        screenchart_row(&work->chart, one, &work->charts);
     }
-    work->rows_text[source] = from == 0 ? 0 : core_buf_len(out) - from;
-    work->rows_charts[source].spoken = from == 0 ? 0 : work->charts.spoken - work->rows_charts[source].spoken;
-    work->rows_charts[source].drawn = from == 0 ? 0 : work->charts.drawn - work->rows_charts[source].drawn;
-    data_calm(work, rows);
+    if (count <= BLOCKPAGE_ROWS_LEAST) data_mark(work, source);
+    work->rows_text[source] = core_buf_len(&work->data) - work->rows_text[source];
+    work->rows_charts[source].spoken = work->charts.spoken - work->rows_charts[source].spoken;
+    work->rows_charts[source].drawn = work->charts.drawn - work->rows_charts[source].drawn;
+}
+
+static void data_source(blockpage_work *work, uint32_t source) {
+    frame_put(&work->data, ",'~':{'rows':[", work->block->doc->sources[source].name);
+    data_rows(work, source);
+    data_calm(work, &work->block->sources[source]);
     data_head(work, source);
     data_more(work, source);
-    core_buf_put_char(out, '}');
+    core_buf_put_char(&work->data, '}');
 }
 
 static void data_state(blockpage_work *work) {

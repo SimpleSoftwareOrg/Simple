@@ -48,8 +48,10 @@ static void t_a_chart_becomes_a_picture_and_a_text_under_it(ctest_t *test) {
                  "\"children\":[\"b1__asked\",\"b1__slow\"]}");
     CHECK_EQ_STR(test, screenchart_kit_parts("asked", false),
                  ",{\"id\":\"b1__asked\",\"component\":\"Series\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.chart.v1\","
-                 "\"label\":\"Requests\",\"color\":\"blue\",\"values\":{\"@path\":\"asked\"},\"unknown\":{\"@path\":\"_u__asked\"},\"unknownLabel\":\"not known\"}");
-    CHECK(test, strstr(screenchart_kit_parts("slow", false), "\"label\":\"Slow ones (ms)\",\"values\":{\"@path\":\"slow\"},\"unknown\":{\"@path\":\"_u__slow\"}") != NULL);
+                 "\"label\":\"Requests\",\"color\":\"blue\",\"values\":{\"@path\":\"asked\"},"
+                 "\"unknown\":{\"@path\":\"_u__asked\"},\"unknownLabel\":\"not known\"}");
+    CHECK(test, strstr(screenchart_kit_parts("slow", false), "\"label\":\"Slow ones (ms)\",\"values\":{\"@path\":\"slow\"},"
+                                                         "\"unknown\":{\"@path\":\"_u__slow\"}") != NULL);
     CHECK(test, strstr(screenchart_kit_parts("pie", false), "\"decimals\":0,\"values\":{\"@path\":\"_values\"},"
                                                                  "\"unknown\":{\"@path\":\"_unknown\"},\"unknownLabel\":\"unknown\"}") != NULL);
     CHECK_EQ_STR(test, screenchart_kit_parts("card", false), "no chart");
@@ -149,7 +151,8 @@ static void t_a_number_that_is_known_is_not_called_unknown(ctest_t *test) {
 
 static void t_a_point_that_is_not_whole_is_not_known(ctest_t *test) {
     CHECK(test, whole_value(",\"known\":{\"@path\":\"known\"}"));
-    CHECK(test, drawn(whole_days, "\"one\":[812,0,0],\"_u__one\":[0,1,1],\"_told\":\"Per day. Thu 24 Dec: 812; Fri 25 Dec: not known; Sat 26 Dec: not known.\""));
+    CHECK(test, drawn(whole_days, "\"one\":[812,0,0],\"_u__one\":[0,1,1],"
+                                 "\"_told\":\"Per day. Thu 24 Dec: 812; Fri 25 Dec: not known; Sat 26 Dec: not known.\""));
     CHECK(test, strstr(screenchart_kit_row(whole_days, false), "55") == NULL && strstr(screenchart_kit_row(whole_days, true), "55") == NULL);
 }
 
@@ -183,7 +186,8 @@ static void t_a_long_name_is_cut(ctest_t *test) {
         .fresh = "\"label\":{\"@path\":\"old\"}"})), "");
     CHECK(test, drawn("{\"days\":[{\"old\":\"Twenty four bytes of name\",\"asked_count\":1,\"slow_ms_count\":1},{\"old\":\"Twenty and four of these\"}]}",
                       "\"_labels\":[\"Twenty four bytes of \u2026\",\"Twenty and four of these\"]"));
-    CHECK(test, drawn("{\"days\":[{\"old\":\"Twenty letters here \u00e9\u00e9\u00e9\u00e9\",\"asked_count\":1}]}", "\"_labels\":[\"Twenty letters here \u2026\"]"));
+    CHECK(test, drawn("{\"days\":[{\"old\":\"Twenty letters here \u00e9\u00e9\u00e9\u00e9\",\"asked_count\":1}]}",
+                      "\"_labels\":[\"Twenty letters here \u2026\"]"));
 }
 
 CTEST_SUITE("screenchart", {"a_chart_becomes_a_picture_and_a_text_under_it", t_a_chart_becomes_a_picture_and_a_text_under_it},

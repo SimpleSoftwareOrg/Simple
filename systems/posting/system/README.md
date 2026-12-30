@@ -120,6 +120,8 @@ subsystem's event into a bounded queue and posts its own subsystem's `clock.wake
   it, the approver `clear` action closing it, and replay rebuilding the same alert table.
 - `tests/posting_ends_system_test.c` — every answer of the far side to a send, check, container, publish, edit and
   delete call, for each outcome class; the queue and the publications agree after it, after a switch-on and a restart.
+- `tests/posting_duplicate_system_test.c` — a page that calls a send a duplicate: our own first post is found and is live, a post by hand or an empty list
+  is left to a person, and a true refusal stays one.
 - `tests/posting_down_answer_system_test.c` — an answer 5xx that names the key, a limit or the content: the publish step and the message
   leave once, also after a person switched the channel on, and `alerts` asks to look first.
 - `tests/posting_missed_system_test.c` — a post that missed its time or was refused as too late: the alert, `show`, `waiting`

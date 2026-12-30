@@ -249,7 +249,8 @@ void screendoc_charts_judge(screendoc_judge *judge) {
         screendoc_say(judge, where, "hold charts with more than 372 values in the rows that a page always shows: 31 for the points of a BarChart and 62 for "
                                     "each Series, 24 for a PieChart. Take some out, or say in \"rows\" of the source that it is one.");
     } else if (sum.told > SCREENDOC_CHART_TOLD_MAX) {
-        screendoc_say(judge, where, "hold charts that take more than 5200 bytes to tell with 31 points, in the rows that a page always shows. Take a chart or a "
+        screendoc_say(judge, where, "hold charts that take more than 5200 bytes to tell with 31 points, in the rows that a page always shows. "
+                           "Take a chart or a "
                                     "Series out, write shorter labels, or say in \"rows\" of the source that it is one.");
     }
 }

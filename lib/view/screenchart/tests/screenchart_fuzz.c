@@ -11,7 +11,8 @@ static const char *const fuzz_words[] = {
     "null", "[]", "{}", "\"\"", "0", "1", "40", "\"root\"", "\"days\"", "\"parts\"", "\"day\"", "\"day_state\"", "\"asked_count\"", "\"slow_ms_count\"",
     "\"taken_cents\"", "\"share_count\"", "\"total_count\"", "\"old\"", "\"part\"", "\"bars\"", "\"pie\"", "\"asked\"", "\"slow\"", "\"card\"",
     "\"Series\"", "\"BarChart\"", "\"PieChart\"", "\"Column\"", "\"Text\"", "\"rows\"", "\"label\"", "\"value\"", "\"values\"", "\"unknown\"", "\"unit\"",
-    "\"color\"", "\"red\"", "\"@path\"", "\"@call\"", "\"juiPick\"", "\"juiDivide\"", "{\"@path\":\"taken_cents\"}", "{\"@path\":\"day\"}", "\"known\"", "\"spent_count\"", "\"rough_count\"", "\"estimated\"", "{\"@path\":\"known\"}",
+    "\"color\"", "\"red\"", "\"@path\"", "\"@call\"", "\"juiPick\"", "\"juiDivide\"", "{\"@path\":\"taken_cents\"}", "{\"@path\":\"day\"}", "\"known\"",
+    "\"spent_count\"", "\"rough_count\"", "\"estimated\"", "{\"@path\":\"known\"}",
     "{\"@path\":\"spent_count\"}",
     "{\"@call\":\"juiDivide\",\"args\":{\"a\":{\"@path\":\"asked_count\"},\"b\":7,\"decimals\":3}}",
     "{\"@call\":\"juiDivide\",\"args\":{\"a\":{\"@path\":\"share_count\"},\"b\":-1}}", "[\"asked\"]", "[\"slow\",\"asked\"]", "[\"asked\",\"asked\"]"};

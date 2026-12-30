@@ -135,11 +135,13 @@ static const char *whole_said(const char *fresh) {
 static void t_a_value_that_is_not_always_whole_names_its_state(ctest_t *test) {
     CHECK(test, screendoc_kit_holds(whole_said("\"value\":{\"@path\":\"spent_count\"}"), "Name in \"known\" of this part: known"));
     CHECK_EQ_STR(test, whole_said("\"value\":{\"@path\":\"spent_count\"},\"known\":{\"@path\":\"known\"}"), "");
-    CHECK(test, screendoc_kit_holds(whole_said("\"value\":{\"@path\":\"spent_count\"},\"known\":{\"@path\":\"estimated\"}"), "names the fact beside the value"));
+    CHECK(test, screendoc_kit_holds(whole_said("\"value\":{\"@path\":\"spent_count\"},\"known\":{\"@path\":\"estimated\"}"),
+                                    "names the fact beside the value"));
     CHECK(test, screendoc_kit_holds(whole_said("\"value\":{\"@path\":\"spent_count\"},\"known\":true"), "part asked, known: "));
     CHECK(test, screendoc_kit_holds(whole_said("\"value\":{\"@path\":\"asked_count\"},\"known\":{\"@path\":\"known\"}"), "names the fact beside the value"));
     CHECK(test, screendoc_kit_holds(whole_said("\"value\":{\"@path\":\"rough_count\"}"), "so a chart cannot show this value yet."));
-    CHECK(test, screendoc_kit_holds(whole_said("\"value\":{\"@path\":\"rough_count\"},\"known\":{\"@path\":\"estimated\"}"), "cannot be shown in a chart yet."));
+    CHECK(test, screendoc_kit_holds(whole_said("\"value\":{\"@path\":\"rough_count\"},\"known\":{\"@path\":\"estimated\"}"),
+                                    "cannot be shown in a chart yet."));
 }
 
 CTEST_SUITE("screendoc_chart", {"bars_and_a_pie_pass_and_mark_what_they_show", t_bars_and_a_pie_pass_and_mark_what_they_show},

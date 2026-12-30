@@ -76,16 +76,19 @@ static void parts_drawn(const screenchart *chart, const chart_set *set, core_buf
     core_buf_put_char(json, '}');
 }
 
-static void parts_chart(const screenchart *chart, core_buf_t *json) {
+static void parts_weight(const screenchart *chart, core_buf_t *json) {
     int64_t weight = 0;
+    if (!json_get_i64(screendoc_get(chart->part->value, "weight"), &weight)) return;
+    frame_put(json, ",'weight':", chart->key);
+    core_buf_put_u64(json, (uint64_t)weight);
+}
+
+static void parts_chart(const screenchart *chart, core_buf_t *json) {
     chart_set set;
     chart_set_of(chart, &set);
     bool told = chart->told || set.count == 0;
     parts_open(chart, json, "\"");
-    if (json_get_i64(screendoc_get(chart->part->value, "weight"), &weight)) {
-        frame_put(json, ",'weight':", chart->key);
-        core_buf_put_u64(json, (uint64_t)weight);
-    }
+    parts_weight(chart, json);
     frame_put(json, ",'component':'Column','children':[", chart->key);
     if (!told) {
         frame_put(json, "'~__", chart->key);

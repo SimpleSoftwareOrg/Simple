@@ -49,6 +49,17 @@ c_test(
 )
 
 c_test(
+    name = "desk_ctl_status_evidence_test",
+    srcs = ["tests/desk_ctl_status_evidence_test.c"],
+    deps = [
+        ":ctl",
+        "//lib/rt/evplan:evplan",
+        "//lib/rt/evwire:evwire",
+        "//systems/desk/system:system",
+    ],
+)
+
+c_test(
     name = "desk_ctl_status_test",
     srcs = ["tests/desk_ctl_status_test.c"],
     deps = [
