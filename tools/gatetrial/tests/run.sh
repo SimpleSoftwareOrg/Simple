@@ -62,6 +62,33 @@ case_a_fuzz_target_that_was_not_built_is_named() {
   trial sides 1 "$unbuilt" "$debt" "$unbuilt" lib && row sides/table.tsv 'random\tall\t1\t1\t0' &&
     row sides/tests.tsv "$far\t*\tno answer\tno answer"
 }
+case_five_column_fuzz_verdicts_keep_kinds_apart() {
+  local due=root//lib/ds/due:due_fuzz far=root//lib/ds/due:far_fuzz
+  trial small 0 "$old" "$debt" "$new" lib/ds/due || return 1
+  cp -r "$top/small" "$top/five" || return 1
+  printf '%s\t1\tpass\tordinary\t15000\n%s\t1\tpass\tlong\t2000\n%s\t1\tpass\tordinary\t15000\n%s\t1\tpass\tlong\t2000\n' \
+    "$due" "$due" "$far" "$far" > "$top/five/out/before/random.verdicts"
+  printf '%s\t1\tpass\tordinary\t15000\n%s\t1\tfail rc=77\tlong\t2000\n%s\t1\tpass\tordinary\t15000\n%s\t1\tfail rc=0 (missing runner proof: no runner Done count)\tlong\t2000\n' \
+    "$due" "$due" "$far" "$far" > "$top/five/out/after/random.verdicts"
+  "$here/../compare.sh" "$top/five" 1 release > /dev/null || { why="five-column verdicts failed"; return 1; }
+  row five/table.tsv 'random\tall\t0\t2\t2' &&
+    row five/table.tsv 'random\tfailed\t0\t2\t2' &&
+    row five/tests.tsv "random\t$due\tlong seed 1\tpass\tfail" &&
+    row five/tests.tsv "random\t$far\tlong seed 1\tpass\tfail" || return 1
+  # 3-column before with 5-column after matches ordinary seed 1 and adds long seed 1 without collision
+  cp -r "$top/small" "$top/mixed" || return 1
+  printf '%s\t1\tpass\tordinary\t15000\n%s\t1\tfail rc=77\tlong\t2000\n%s\t1\tpass\tordinary\t15000\n%s\t1\tpass\tlong\t2000\n' \
+    "$due" "$due" "$far" "$far" > "$top/mixed/out/after/random.verdicts"
+  "$here/../compare.sh" "$top/mixed" 1 release > /dev/null || { why="3-vs-5-column verdicts failed"; return 1; }
+  row mixed/table.tsv 'random\tall\t0\t1\t1' &&
+    row mixed/tests.tsv "random\t$due\tlong seed 1\tno such test\tfail" &&
+    row mixed/tests.tsv "random\t$far\tlong seed 1\tno such test\tpass" || return 1
+  # Invalid 4-column, bad kind, bad tries, and duplicate (target, kind, seed) all mark random as did not run
+  spoiled four-cols random 0 'printf "%s\t1\tpass\tordinary\n%s\t1\tpass\tordinary\n" root//lib/ds/due:due_fuzz root//lib/ds/due:far_fuzz > random.verdicts' &&
+    spoiled bad-kind random 0 'printf "%s\t1\tpass\textra\t10\n%s\t1\tpass\tordinary\t15000\n" root//lib/ds/due:due_fuzz root//lib/ds/due:far_fuzz > random.verdicts' &&
+    spoiled bad-tries random 0 'printf "%s\t1\tpass\tlong\t0\n%s\t1\tpass\tordinary\t15000\n" root//lib/ds/due:due_fuzz root//lib/ds/due:far_fuzz > random.verdicts' &&
+    spoiled dup-kind random 0 'printf "%s\t1\tpass\tordinary\t15000\n%s\t1\tpass\tordinary\t15000\n%s\t1\tpass\tordinary\t15000\n" root//lib/ds/due:due_fuzz root//lib/ds/due:due_fuzz root//lib/ds/due:far_fuzz > random.verdicts'
+}
 case_a_program_that_does_not_build_is_named() {
   local all='tests-release\t*\t*\tbuild ended with'
   trial program 0 "$old" "$debt" "$program" lib && row program/table.tsv 'tests-release\tall\t0\t0\t0' &&
