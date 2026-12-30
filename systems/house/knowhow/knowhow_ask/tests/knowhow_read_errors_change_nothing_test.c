@@ -117,7 +117,7 @@ static uint32_t kh_read_err_articles[2];
 
 static void kh_read_err_capture(kh_read_err_snap *snap) {
     snap->roles = *bench_roles();
-    snap->book = *bench_book();
+    snap->book = *knowhow_ask_bench_book();
     snap->text = *bench_text();
     snap->receipts = *bench_receipts();
 }
@@ -125,7 +125,7 @@ static void kh_read_err_capture(kh_read_err_snap *snap) {
 static void kh_read_err_check_same(ctest_t *test) {
     CHECK_EQ_U64(test, strlen(kh_read_err_audit_selectors), 0u);
     CHECK(test, memcmp(bench_roles(), &kh_read_err_before.roles, sizeof kh_read_err_before.roles) == 0);
-    CHECK(test, memcmp(bench_book(), &kh_read_err_before.book, sizeof kh_read_err_before.book) == 0);
+    CHECK(test, memcmp(knowhow_ask_bench_book(), &kh_read_err_before.book, sizeof kh_read_err_before.book) == 0);
     CHECK(test, memcmp(bench_text(), &kh_read_err_before.text, sizeof kh_read_err_before.text) == 0);
     CHECK(test, memcmp(bench_receipts(), &kh_read_err_before.receipts, sizeof kh_read_err_before.receipts) == 0);
 }
@@ -150,7 +150,7 @@ static void kh_read_err_fill_receipts_full(void) {
 
 static bool kh_read_err_setup(uint32_t setup) {
     char update_args[KH_READ_ERR_ARGS_MAX];
-    if (!bench_reset()) return false;
+    if (!knowhow_ask_bench_reset()) return false;
     kh_read_err_articles[0] = bench_create(kh_read_err_closing);
     kh_read_err_articles[1] = bench_create(kh_read_err_secret);
     if (kh_read_err_articles[0] == 0u || kh_read_err_articles[1] == 0u) return false;
@@ -202,20 +202,20 @@ static void kh_read_err_run_row(ctest_t *test, const kh_read_err_row *row) {
     CHECK(test, kh_read_err_setup(row->setup));
     kh_read_err_format(row->args_format, article, kh_read_err_args, sizeof kh_read_err_args);
     kh_read_err_format(row->expected, article, kh_read_err_want, sizeof kh_read_err_want);
-    args_bytes = bench_length(kh_read_err_args);
+    args_bytes = knowhow_ask_bench_length(kh_read_err_args);
     call = (call_request){.ticket = {.conn = BENCH_CONN, .person = row->person, .tool = KNOWHOW_TOOL_READ,
                                      .caller = row->caller},
                           .starts = BENCH_STARTS,
                           .address = {.system = BENCH_SYSTEM, .slot = BENCH_SLOT},
                           .args_bytes = args_bytes};
     kh_read_err_capture(&kh_read_err_before);
-    CHECK_EQ_I64(test, bench_send(&call, kh_read_err_args, args_bytes), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 1u);
-    CHECK_EQ_U64(test, bench_output_kind(0u), KNOWHOW_CALL_REPLY);
-    reply = bench_reply(&is_error);
+    CHECK_EQ_I64(test, knowhow_ask_bench_send(&call, kh_read_err_args, args_bytes), EVTEST_OK);
+    CHECK_EQ_U64(test, knowhow_ask_bench_outputs(), 1u);
+    CHECK_EQ_U64(test, knowhow_ask_bench_output_kind(0u), KNOWHOW_CALL_REPLY);
+    reply = knowhow_ask_bench_reply(&is_error);
     CHECK(test, is_error);
     CHECK_EQ_STR(test, reply, kh_read_err_want);
-    CHECK_EQ_I64(test, bench_fold_outputs(), EVTEST_OK);
+    CHECK_EQ_I64(test, knowhow_ask_bench_fold_outputs(), EVTEST_OK);
     kh_read_err_check_same(test);
 }
 
@@ -258,7 +258,7 @@ static const char *kh_read_err_sink_reply(ctest_t *test) {
 }
 
 static void kh_read_err_run_direct(ev_view *view, const call_request *call, uint32_t scratch_bytes, const char *args) {
-    uint32_t args_bytes = bench_length(args);
+    uint32_t args_bytes = knowhow_ask_bench_length(args);
     ev_out out = {.reserve = kh_read_err_reserve, .commit = kh_read_err_commit,
                   .scratch = kh_read_err_get_scratch, .host = &kh_read_err_sink_state};
     ev_head head = {.kind = KNOWHOW_CALL_ASKED, .len = CALL_REQUEST_BYTES + args_bytes, .seq = 1u,
@@ -298,7 +298,7 @@ static void t_knowhow_read_bad_access_changes_nothing(ctest_t *test) {
     ev_view view = {.reads = reads, .slots = slot_indices, .read_count = 4u, .slot_count = 4u, .system = BENCH_SYSTEM};
     call_request call;
     CHECK(test, kh_read_err_setup(KH_READ_ERR_BASE));
-    kh_read_err_bad_book = *bench_book();
+    kh_read_err_bad_book = *knowhow_ask_bench_book();
     kh_read_err_bad_book.articles[0].access = KH_READ_ERR_BAD_ACCESS;
     reads[0] = (ev_view_read){.state = bench_roles(), .bytes = sizeof(house_roles_book)};
     reads[1] = (ev_view_read){.state = &kh_read_err_bad_book, .bytes = sizeof kh_read_err_bad_book};
@@ -310,7 +310,7 @@ static void t_knowhow_read_bad_access_changes_nothing(ctest_t *test) {
                                      .caller = CALL_CALLER_PERSON},
                           .starts = BENCH_STARTS,
                           .address = {.system = BENCH_SYSTEM, .slot = BENCH_SLOT},
-                          .args_bytes = bench_length(kh_read_err_args)};
+                          .args_bytes = knowhow_ask_bench_length(kh_read_err_args)};
     kh_read_err_run_direct(&view, &call, sizeof kh_read_err_scratch, kh_read_err_args);
     CHECK_EQ_STR(test, kh_read_err_sink_reply(test),
                  "Refused: only owners can update or restore know-how articles; nothing was changed.\n");
@@ -328,7 +328,7 @@ static void t_knowhow_read_tail_mismatch_changes_nothing(ctest_t *test) {
                          .args_bytes = 3u};
     CHECK(test, kh_read_err_setup(KH_READ_ERR_BASE));
     reads[0] = (ev_view_read){.state = bench_roles(), .bytes = sizeof(house_roles_book)};
-    reads[1] = (ev_view_read){.state = bench_book(), .bytes = sizeof(knowhow_book)};
+    reads[1] = (ev_view_read){.state = knowhow_ask_bench_book(), .bytes = sizeof(knowhow_book)};
     reads[2] = (ev_view_read){.state = bench_text(), .bytes = sizeof(knowhow_text)};
     reads[3] = (ev_view_read){.state = bench_receipts(), .bytes = sizeof(knowhow_receipts)};
     kh_read_err_capture(&kh_read_err_before);
