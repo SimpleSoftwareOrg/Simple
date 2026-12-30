@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/rt/evcontract/evcontract.h"
+#include "lib/sim/testfit/testfit.h"
 
 static _Alignas(16) unsigned char direct_scratch[sizeof(http_route_scratch) + 64];
 static _Alignas(8) unsigned char direct_payload[HTTP_RECEIVED_BYTES];
@@ -53,8 +54,8 @@ bool http_direct_sent(const http_direct_book *book, uint64_t conn, const char *b
     if (book->reserved_bytes != HTTP_SEND_BYTES + length) return false;
     memset(&send, 0, sizeof send);
     send.conn = conn;
-    send.total = (uint32_t)length;
-    send.bytes = (uint32_t)length;
+    send.total = testfit_u32(length);
+    send.bytes = testfit_u32(length);
     send.last = 1;
     return memcmp(book->bytes, &send, sizeof send) == 0 && memcmp(book->bytes + sizeof send, bytes, length) == 0;
 }

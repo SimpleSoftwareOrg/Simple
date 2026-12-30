@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_fuzz.h"
 
 static const uint8_t driver_map[10] = {0, 2, 2, 3, 5, 4, 8, 7, 5, 9};
@@ -67,7 +68,7 @@ static void fold_next(icash_parse_menu_menu *state, const icash_parse_next *next
     memset(walk, 0, sizeof *walk);
     *walk = (icash_parse_menu_walk){.go_seq = next->go_seq, .call = next->call, .offset = next->offset,
                                     .rows = next->rows, .operation = next->operation, .open = 1, .phase = next->phase};
-    walk->slices = count > UINT32_MAX ? UINT32_MAX : (uint32_t)count;
+    walk->slices = count > UINT32_MAX ? UINT32_MAX : testfit_u32(count);
     memcpy(walk->hash, next->hash, 32);
     memcpy(walk->arg, next->arg, 56);
     memcpy(walk->done, next->done, 48);

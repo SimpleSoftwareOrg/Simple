@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/bankbook/tests/bankbook_bench.h"
 
 enum { OCTOBER_OPENING = 100000, OCTOBER_FILE = 7, OCTOBER_LINES = 3 };
@@ -39,9 +40,9 @@ uint8_t bench_void(uint8_t what, uint32_t target, uint8_t reason) {
 }
 
 bool bench_fold_text(uint32_t line, uint8_t field, const char *text) {
-    books_bankbook_text_set made = {.line = line, .field = field, .text_bytes = (uint16_t)strlen(text)};
+    books_bankbook_text_set made = {.line = line, .field = field, .text_bytes = testfit_u16(strlen(text))};
     fact_record.kind = BOOKS_BANKBOOK_TEXT_SET;
-    fact_record.length = (uint32_t)(sizeof made + made.text_bytes);
+    fact_record.length = testfit_u32(sizeof made + made.text_bytes);
     memcpy(fact_record.bytes, &made, sizeof made);
     memcpy(fact_record.bytes + sizeof made, text, made.text_bytes);
     return bankbook_bench_fold(&fact_record, true) == EVTEST_OK;
@@ -50,7 +51,7 @@ bool bench_fold_text(uint32_t line, uint8_t field, const char *text) {
 bool bench_fold_line(const books_bankbook_line_set *line, const char *texts) {
     size_t length = texts == NULL ? 0u : strlen(texts);
     fact_record.kind = BOOKS_BANKBOOK_LINE_SET;
-    fact_record.length = (uint32_t)(sizeof *line + length);
+    fact_record.length = testfit_u32(sizeof *line + length);
     memcpy(fact_record.bytes, line, sizeof *line);
     if (length > 0u) memcpy(fact_record.bytes + sizeof *line, texts, length);
     return bankbook_bench_fold(&fact_record, true) == EVTEST_OK;

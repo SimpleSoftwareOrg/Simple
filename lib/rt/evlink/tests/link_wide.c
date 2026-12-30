@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/rt/evlink/tests/link_apps.h"
+#include "lib/sim/testfit/testfit.h"
 
 static const ev_field plain_fields[] = {
     {.name = "value", .scalar = EV_U64, .role = EV_PLAIN, .offset = 0, .count = 1},
@@ -101,7 +102,7 @@ static void fill_system(uint16_t system) {
     char *name = wide_names[system];
     memset(name, 'x', WIDE_NAME_BYTES);
     memcpy(name, stem, sizeof stem - 1);
-    name[sizeof stem - 1] = (char)('a' + system);
+    name[sizeof stem - 1] = testfit_ascii('a' + system);
     name[WIDE_NAME_BYTES] = '\0';
     wide_systems[system] = (ev_system){.name = name, .subsystems = wide_subsystems,
                                        .subsystem_count = WIDE_SUBSYSTEMS, .foreign = &wide_foreign,
@@ -114,7 +115,7 @@ static void fill_route(uint16_t index) {
     uint16_t into = (from + 1u + (index / WIDE_SYSTEMS) % (WIDE_SYSTEMS - 1u)) % WIDE_SYSTEMS;
     uint16_t counted = 1u + index / ((WIDE_SYSTEMS - 1u) * WIDE_SYSTEMS);
     uint16_t scope = index == WIDE_ROUTES - 1u ? WIDE_SUBSYSTEMS : counted;
-    uint16_t kind = (uint16_t)(scope * EV_SCOPE_KINDS);
+    uint16_t kind = testfit_signed_u16(scope * EV_SCOPE_KINDS);
     wide_routes[index] = (ev_route){from, kind, into, kind, &wide_entries[scope - 1u], false};
 }
 

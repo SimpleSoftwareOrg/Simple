@@ -1,4 +1,5 @@
 #include "lib/rt/evstep/tests/flip.h"
+#include "lib/sim/testfit/testfit.h"
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -126,7 +127,7 @@ static const ev_system *const flip_systems[] = {&flip_system, &far_system};
 static const ev_application flip_application = {.name = "flip", .systems = flip_systems, .system_count = 2};
 
 static void fill_initial(unsigned char *bytes, uint32_t count, unsigned char seed) {
-    for (uint32_t index = 0; index < count; index++) bytes[index] = (unsigned char)(seed + index * 37u);
+    for (uint32_t index = 0; index < count; index++) bytes[index] = (seed + index * 37u) & UINT8_MAX;
 }
 
 lab_kit *flip_open(void) {
@@ -169,7 +170,7 @@ void flip_arm(lab_kit *kit, const flip_change *change) {
 bool flip_rooms_hold(void) {
     for (uint32_t state = 0; state < FLIP_STATES; state++) {
         const unsigned char *room = rooms[state];
-        uint32_t first = (uint32_t)(flip_states[state].bytes - room);
+        uint32_t first = testfit_signed_u32(flip_states[state].bytes - room);
         uint32_t last = first + flip_states[state].count;
         for (uint32_t index = 0; index < FLIP_ROOM_BYTES; index++) {
             if ((index < first || index >= last) && room[index] != ROOM_FILL) return false;

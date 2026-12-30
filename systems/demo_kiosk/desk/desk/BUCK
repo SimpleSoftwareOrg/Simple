@@ -4,7 +4,7 @@ c_library(
     name = "desk",
     srcs = glob(["src/*.c"]),
     headers = ["desk.h"] + glob(["src/*.h"]),
-    deps = ["//lib/rt/evcontract:evcontract"],
+    deps = ["//lib/base/core:core", "//lib/rt/evcontract:evcontract"],
     exported_deps = [
         "//lib/mod/roll/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
@@ -17,6 +17,7 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/desk_bench.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/desk_bench.h"],
     exported_deps = [
         ":desk",

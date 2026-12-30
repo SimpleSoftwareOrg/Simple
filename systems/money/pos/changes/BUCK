@@ -112,6 +112,7 @@ c_library(
         "tests/changes_fuzz_inputs.c",
         "tests/changes_fuzz_seed.c",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/changes_model.h", "tests/changes_fuzz.h"],
     exported_deps = [
         ":bench",

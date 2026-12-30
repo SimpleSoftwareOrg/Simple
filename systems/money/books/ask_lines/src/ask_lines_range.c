@@ -18,8 +18,8 @@ static void ask_lines_choose(args_reader *reader, const args_field *field, const
 static void ask_lines_offset(args_reader *reader, uint32_t *offset) {
     args_field field = {.name = "offset", .wrong = "offset: give a whole number from 0 to 16384.", .low = 0,
                         .high = BOOKS_OFFSET_MAX};
-    uint64_t given = 0;
-    if (args_u64(reader, &field, &given) == ARGS_GIVEN) *offset = (uint32_t)given;
+    uint32_t given = 0;
+    if (args_u32(reader, &field, &given) == ARGS_GIVEN) *offset = given;
 }
 
 static void ask_lines_range_given(const ask_lines_run *run, ask_lines_range *range) {

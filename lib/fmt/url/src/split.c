@@ -1,6 +1,7 @@
 /* lib/fmt/url/src/split.c: the https URL splitter and host validation (see url.h). */
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/parse.h"
 #include "lib/fmt/url/url.h"
 
@@ -12,7 +13,6 @@ enum {
     HEX_PREFIX_LENGTH = 2,
     IPV4_OCTETS = 4,
     IPV4_OCTET_MAX = 255,
-    PORT_MAX = 65535,
     ASCII_LOWER_CASE_BIT = 0x20,
     HTTPS_NAME_LENGTH = 5,
     SCHEME_SEPARATOR_LENGTH = 3
@@ -133,10 +133,9 @@ bool http_host_valid(core_str_t s) {
 /* 1 to 5 decimal digits, no leading zero, value 1..65535 (core_parse_u64 rejects empty and non-digits). */
 static http_status_t port_parse(core_str_t p, uint16_t *port) {
     uint64_t v;
-    if (!core_parse_u64(p, &v) || p.ptr[0] == '0' || v > PORT_MAX) {
+    if (!core_parse_u64(p, &v) || p.ptr[0] == '0' || !core_narrow_u16(v, port)) {
         return HTTP_E_URL;
     }
-    *port = (uint16_t)v;
     return HTTP_OK;
 }
 

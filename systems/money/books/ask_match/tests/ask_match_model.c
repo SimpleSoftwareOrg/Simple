@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/ask_match/tests/ask_match_model.h"
 
 #include <stdio.h>
@@ -86,7 +87,7 @@ uint32_t ask_match_model_json(const model_call *call, char *json, size_t capacit
         first = false;
     }
     if (used < capacity) used += (size_t)snprintf(json + used, capacity - used, "}");
-    return used < capacity ? (uint32_t)used : 0u;
+    return used < capacity ? testfit_u32(used) : 0u;
 }
 
 bool ask_match_model_given(const model_pick *pick) {
@@ -115,7 +116,7 @@ void ask_match_model_put(model_expect *want, uint16_t kind, const void *fixed, u
 void ask_match_model_append(model_expect *want, const void *bytes, size_t length) {
     if (want->bytes + length > sizeof want->payload) return;
     if (length > 0u) memcpy(want->payload + want->bytes, bytes, length);
-    want->bytes += (uint32_t)length;
+    want->bytes += testfit_u32(length);
 }
 
 void ask_match_model_refused(const model_run *run) {
@@ -123,7 +124,7 @@ void ask_match_model_refused(const model_run *run) {
     memset(&answered, 0, sizeof answered);
     answered.call = *run->prefix;
     answered.outcome = BOOKS_OUTCOME_BAD_ARGUMENTS;
-    answered.text_bytes = (uint16_t)strlen(run->text);
+    answered.text_bytes = testfit_u16(strlen(run->text));
     ask_match_model_put(run->want, BOOKS_ANSWERED_MATCH, &answered, sizeof answered);
     ask_match_model_append(run->want, run->text, strlen(run->text));
 }
@@ -137,12 +138,12 @@ static void model_suggest(model_run *run) {
     memset(&request, 0, sizeof request);
     request.call = *run->prefix;
     if (!ask_match_model_formats(run, 0, 4)) return;
-    request.account = (uint8_t)run->call->picks[1]->number;
-    request.source = (uint8_t)run->call->picks[2]->number;
-    request.offset = (uint32_t)run->call->picks[3]->number;
+    request.account = testfit_signed_u8(run->call->picks[1]->number);
+    request.source = testfit_signed_u8(run->call->picks[2]->number);
+    request.offset = testfit_signed_u32(run->call->picks[3]->number);
     if (request.account != 0u && request.source == BOOKS_FROM_CASH) ask_match_model_fail(run, "account: not with source cash.");
     if (run->failed) return;
-    request.from_day = ask_match_model_given(run->call->picks[0]) ? (int32_t)run->call->picks[0]->number : 20758;
+    request.from_day = ask_match_model_given(run->call->picks[0]) ? testfit_signed_i32(run->call->picks[0]->number) : 20758;
     request.to_day = model_month_last(request.from_day);
     request.month_given = 1;
     ask_match_model_put(run->want, BOOKS_SUGGEST, &request, sizeof request);
@@ -153,8 +154,8 @@ static void model_apply(model_run *run) {
     memset(&request, 0, sizeof request);
     request.call = *run->prefix;
     if (!ask_match_model_formats(run, 0, 2)) return;
-    request.month_day = (int32_t)run->call->picks[0]->number;
-    request.account = (uint8_t)run->call->picks[1]->number;
+    request.month_day = testfit_signed_i32(run->call->picks[0]->number);
+    request.account = testfit_signed_u8(run->call->picks[1]->number);
     ask_match_model_put(run->want, BOOKS_APPLY_SUGGESTIONS, &request, sizeof request);
 }
 
@@ -163,8 +164,8 @@ static void model_unmatch(model_run *run) {
     memset(&request, 0, sizeof request);
     request.call = *run->prefix;
     if (!ask_match_model_formats(run, 0, 2)) return;
-    request.match = (uint32_t)run->call->picks[0]->number;
-    request.why_len = (uint16_t)run->call->picks[1]->number;
+    request.match = testfit_signed_u32(run->call->picks[0]->number);
+    request.why_len = testfit_signed_u16(run->call->picks[1]->number);
     ask_match_model_put(run->want, BOOKS_UNMATCH, &request, sizeof request);
     ask_match_model_append(run->want, "wrong line", request.why_len);
 }
@@ -177,7 +178,7 @@ static void model_void_target(model_run *run, books_void *request) {
         return;
     }
     request->what = ask_match_model_given(line) ? BOOKS_VOID_LINE : BOOKS_VOID_STATEMENT;
-    request->target = (uint32_t)(ask_match_model_given(line) ? line->number : statement->number);
+    request->target = testfit_signed_u32(ask_match_model_given(line) ? line->number : statement->number);
     if (ask_match_model_given(line) && line->missing != NULL) ask_match_model_fail(run, line->missing);
     if (ask_match_model_given(statement) && statement->missing != NULL) ask_match_model_fail(run, statement->missing);
 }
@@ -187,7 +188,7 @@ static void model_void(model_run *run) {
     memset(&request, 0, sizeof request);
     request.call = *run->prefix;
     if (!ask_match_model_formats(run, 0, 3)) return;
-    request.reason = (uint8_t)run->call->picks[2]->number;
+    request.reason = testfit_signed_u8(run->call->picks[2]->number);
     model_void_target(run, &request);
     if (run->failed) return;
     ask_match_model_put(run->want, BOOKS_VOID, &request, sizeof request);

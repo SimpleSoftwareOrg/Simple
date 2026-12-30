@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/venue/reservations/resv/src/resv_glue.h"
 
 static bool carried(const resv_put_run *run, uint8_t field) {
@@ -41,10 +42,10 @@ static bool emit_text_set(const resv_put_run *run, ev_out *out, uint8_t field) {
     memset(&event, 0, sizeof event);
     memcpy(event.reservation, run->core.reservation, sizeof event.reservation);
     event.field = field;
-    event.text_bytes = (uint16_t)text.len;
-    tail = resv_emit_text_set(out, &event, (uint32_t)text.len);
+    if (!core_narrow_u16(text.len, &event.text_bytes)) return false;
+    tail = resv_emit_text_set(out, &event, event.text_bytes);
     if (tail == NULL) return false;
-    memcpy(tail, text.ptr, text.len);
+    memcpy(tail, text.ptr, event.text_bytes);
     ev_commit(out);
     return true;
 }

@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/viva/viva_parse/tests/viva_parse_bench.h"
 
 enum {
@@ -201,7 +202,7 @@ uint32_t bench_blob_reads_most(void) {
 void bench_set_blob(const unsigned char *hash, core_str_t body) {
     memcpy(blob_hash, hash, sizeof blob_hash);
     blob_bytes = (const unsigned char *)body.ptr;
-    blob_length = (uint32_t)body.len;
+    blob_length = testfit_u32(body.len);
 }
 
 static evtest_rc step(uint16_t kind, const void *payload, uint32_t length) {
@@ -269,7 +270,7 @@ outcall_answered bench_answered_of(uint16_t status) {
 
 evtest_rc viva_parse_bench_answered(const outcall_answered *fixed, core_str_t body) {
     outcall_answered copy = *fixed;
-    uint32_t tail = copy.in_blob != 0 ? 0 : (uint32_t)body.len;
+    uint32_t tail = copy.in_blob != 0 ? 0 : testfit_u32(body.len);
     if (tail > sizeof bench_room - sizeof copy) return EVTEST_ARG;
     if (copy.in_blob == 0) copy.body_bytes = tail;
     if (copy.in_blob != 0) {
@@ -278,11 +279,11 @@ evtest_rc viva_parse_bench_answered(const outcall_answered *fixed, core_str_t bo
         copy.blob_hash[0] = blob_number;
         memcpy(blob_hash, copy.blob_hash, sizeof blob_hash);
         blob_bytes = (const unsigned char *)body.ptr;
-        blob_length = (uint32_t)body.len;
+        blob_length = testfit_u32(body.len);
     }
     memcpy(bench_room, &copy, sizeof copy);
     if (tail > 0) memcpy(bench_room + sizeof copy, body.ptr, tail);
-    return step(VIVA_OUTCALL_ANSWERED, bench_room, (uint32_t)sizeof copy + tail);
+    return step(VIVA_OUTCALL_ANSWERED, bench_room, testfit_u32(sizeof copy) + tail);
 }
 
 evtest_rc viva_parse_bench_answer(uint16_t status, core_str_t body) {

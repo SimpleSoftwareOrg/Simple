@@ -38,6 +38,7 @@ c_library(
     deps = [
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evcat:evcat",
+        "//lib/sim/testfit:testfit",
         "//systems/money/foreign:foreign",
         "//systems/money/money/catalog:catalog",
         "//systems/money/pos/catalog:catalog",
@@ -117,7 +118,7 @@ c_library(
         "tests/planner_fuzz_stored.c",
     ],
     headers = ["tests/planner_fuzz.h"],
-    deps = ["//lib/rt/evcat:evcat"],
+    deps = ["//lib/rt/evcat:evcat", "//lib/sim/testfit:testfit"],
     exported_deps = [":world"],
 )
 

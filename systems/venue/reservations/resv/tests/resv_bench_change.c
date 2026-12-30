@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/reservations/resv/tests/resv_bench.h"
 
 enum { PAYLOAD_BYTES = 2048 };
@@ -56,9 +57,9 @@ static uint32_t requested_tail(const bench_texts *texts, reservations_requested 
     for (size_t field = 0; field < RESV_TEXT_FIELDS; field++) {
         const char *text = texts == NULL ? NULL : texts->text[field];
         size_t length = text == NULL ? 0 : strlen(text);
-        *lengths[field] = (uint16_t)length;
+        *lengths[field] = testfit_u16(length);
         if (length > 0) memcpy(requested_buffer + sizeof *made + used, text, length);
-        used += (uint32_t)length;
+        used += testfit_u32(length);
     }
     return used;
 }
@@ -80,7 +81,7 @@ static uint32_t requested_payload(const resv_request *request, const bench_texts
     memcpy(made.lang, request->lang, sizeof made.lang);
     used = requested_tail(texts, &made);
     memcpy(requested_buffer, &made, sizeof made);
-    return (uint32_t)sizeof made + used;
+    return testfit_u32(sizeof made) + used;
 }
 
 static int64_t requested_time(const resv_request *request, bool stored) {

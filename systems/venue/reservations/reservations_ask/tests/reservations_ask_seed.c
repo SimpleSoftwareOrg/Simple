@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/reservations/reservations_ask/tests/reservations_ask_bench.h"
 
 static venue_calendar_calendar staged;
@@ -8,15 +9,15 @@ void ask_bench_resv_id(uint8_t identity[16], unsigned number) {
     static const uint8_t base[16] = {0x2b, 0x7e, 0x15, 0x16, 0x28, 0xae, 0x4d, 0x2a,
                                      0x9f, 0x15, 0x88, 0x09, 0x4f, 0x3c, 0x4a, 0x00};
     memcpy(identity, base, sizeof base);
-    identity[14] = (uint8_t)(0x4au + (number >> 8));
-    identity[15] = (uint8_t)number;
+    identity[14] = testfit_u8(0x4au + (number >> 8));
+    identity[15] = number & UINT8_MAX;
 }
 
 void ask_bench_event_id(uint8_t identity[16], unsigned number) {
     static const uint8_t base[16] = {0x6f, 0x1c, 0x2d, 0x3e, 0x4a, 0x5b, 0x4c, 0x6d,
                                      0x8e, 0x7f, 0x0a, 0x1b, 0x2c, 0x3d, 0x4e, 0x00};
     memcpy(identity, base, sizeof base);
-    identity[15] = (uint8_t)number;
+    identity[15] = testfit_u8(number);
 }
 
 venue_calendar_calendar *ask_bench_staged_calendar(void) {

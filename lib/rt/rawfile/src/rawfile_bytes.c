@@ -3,7 +3,7 @@
 #include "lib/rt/rawfile/src/rawfile_internal.h"
 
 uint16_t rawfile_load16(const unsigned char *bytes) {
-    return (uint16_t)((unsigned)bytes[0] | ((unsigned)bytes[1] << 8));
+    return ((unsigned)bytes[0] | ((unsigned)bytes[1] << 8)) & UINT16_MAX;
 }
 
 uint32_t rawfile_load32(const unsigned char *bytes) {

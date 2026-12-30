@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/calendar/calendar_ask/tests/calendar_ask_bench.h"
 
 #include <string.h>
@@ -108,11 +109,11 @@ bool calendar_ask_bench_output_payload(uint32_t index, const unsigned char **pay
 
 bool calendar_ask_bench_answered_is(uint16_t tool, const char *arguments, const calendar_answered *answered, const char *text) {
     calendar_answered fixed = *answered;
-    uint32_t length = (uint32_t)strlen(text);
+    uint32_t length = testfit_u32(strlen(text));
     evtest_expect want = {.kind = CALENDAR_ANSWERED, .len = CALENDAR_ANSWERED_BYTES + length, .payload = expected};
     if (calendar_ask_bench_ask(tool, arguments) != EVTEST_OK) return false;
-    fixed.call = calendar_ask_bench_call(tool, (uint32_t)strlen(arguments));
-    fixed.text_bytes = (uint16_t)length;
+    fixed.call = calendar_ask_bench_call(tool, testfit_u32(strlen(arguments)));
+    fixed.text_bytes = testfit_u16(length);
     memset(expected, 0, sizeof expected);
     memcpy(expected, &fixed, sizeof fixed);
     memcpy(expected + sizeof fixed, text, length);

@@ -92,7 +92,7 @@ static int64_t s_socket(void *ctx, uint8_t family) {
 }
 
 static in_port_t wire_port(uint16_t port) {
-    return (in_port_t)(((unsigned)port >> 8) | ((unsigned)(port & 0xffu) << 8));
+    return ((unsigned)port >> 8 | (unsigned)port << 8) & UINT16_MAX;
 }
 
 static int connect_v4(int fd, const pnet_addr_t *addr, uint16_t port) {

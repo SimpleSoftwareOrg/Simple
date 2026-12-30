@@ -100,12 +100,16 @@ bool json_utf8_hidden(const unsigned char *p, size_t len) {
     return jutf8_in_ranges(code_point(p, len), hidden, sizeof hidden / sizeof hidden[0]);
 }
 
+uint32_t json_utf8_character(const unsigned char *p, size_t len) {
+    return len < UTF8_MULTIBYTE_MIN_LENGTH ? p[0] : code_point(p, len);
+}
+
 json_utf8_blank_kind json_utf8_blank(const unsigned char *bytes, size_t len) {
     uint32_t point;
     if (len == 0) {
         return JSON_UTF8_NOT_BLANK;
     }
-    point = len < UTF8_MULTIBYTE_MIN_LENGTH ? bytes[0] : code_point(bytes, len);
+    point = json_utf8_character(bytes, len);
     if (jutf8_in_ranges(point, jutf8_wide_blanks, sizeof jutf8_wide_blanks / sizeof jutf8_wide_blanks[0])) {
         return JSON_UTF8_BLANK_WIDE;
     }

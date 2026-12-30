@@ -11,6 +11,7 @@
 #include "lib/mod/signin/fetch/signin_fetch.h"
 #include "lib/mod/signin/signin.h"
 #include "lib/sim/hostsim/tests/fixture.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { STATUS_DIGITS = 3, SEND_PARTS = 6, FLAG_BYTES = 1 };
 
@@ -56,7 +57,7 @@ static unsigned char *put_number(unsigned char *place, uint32_t value, uint32_t 
 
 static uint32_t parts_len(const core_str_t *parts, uint32_t count) {
     uint32_t total = 0;
-    for (uint32_t index = 0; index < count; index++) total += (uint32_t)parts[index].len;
+    for (uint32_t index = 0; index < count; index++) total += testfit_u32(parts[index].len);
     return total;
 }
 
@@ -69,10 +70,10 @@ typedef struct fix_answer {
 
 static void send_answer(ev_out *out, const fix_answer *answer) {
     uint32_t body = parts_len(answer->parts, answer->count);
-    uint32_t total = (uint32_t)(sizeof HEAD_START - 1u + STATUS_DIGITS + sizeof HEAD_LENGTH - 1u + digits_of(body) +
+    uint32_t total = testfit_u32(sizeof HEAD_START - 1u + STATUS_DIGITS + sizeof HEAD_LENGTH - 1u + digits_of(body) +
                                 sizeof HEAD_END - 1u + body);
     http_send fixed = {.conn = answer->conn, .offset = 0, .total = total, .bytes = total, .last = 1};
-    unsigned char *place = ev_reserve(out, FIX_SEND, (uint32_t)sizeof fixed + total);
+    unsigned char *place = ev_reserve(out, FIX_SEND, testfit_u32(sizeof fixed) + total);
     if (place == NULL) return;
     memcpy(place, &fixed, sizeof fixed);
     place = put_text(place + sizeof fixed, (core_str_t){HEAD_START, sizeof HEAD_START - 1u});
@@ -85,7 +86,7 @@ static void send_answer(ev_out *out, const fix_answer *answer) {
 }
 
 static core_str_t email_of(const http_received *fixed, const ev_head *head, const unsigned char *payload) {
-    uint32_t offset = (uint32_t)sizeof *fixed + fixed->path_bytes + fixed->kid_bytes;
+    uint32_t offset = testfit_u32(sizeof *fixed) + fixed->path_bytes + fixed->kid_bytes;
     if (offset > head->len || fixed->email_bytes > head->len - offset) return (core_str_t){NULL, 0};
     return (core_str_t){(const char *)payload + offset, fixed->email_bytes};
 }
@@ -97,7 +98,7 @@ static void on_received(const ev_view *view, const ev_head *head, const unsigned
     core_str_t parts[SEND_PARTS];
     (void)view;
     memcpy(&fixed, payload, sizeof fixed);
-    present = (char)('0' + (fixed.check.present > 9 ? 9 : fixed.check.present));
+    present = testfit_ascii('0' + (fixed.check.present > 9 ? 9 : fixed.check.present));
     verdict[0] = '0' + fixed.check.verdict / 10u % 10u;
     verdict[1] = '0' + fixed.check.verdict % 10u;
     parts[0] = core_str_from_cstr("present ");

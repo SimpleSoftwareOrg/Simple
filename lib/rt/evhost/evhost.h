@@ -47,7 +47,8 @@ typedef enum {
     EVHOST_DAMAGED,
     EVHOST_UNSAVED,
     EVHOST_UNREAD,
-    EVHOST_STATES
+    EVHOST_STATES,
+    EVHOST_PLACE
 } evhost_rc;
 
 typedef struct evhost_delivery {
@@ -82,6 +83,10 @@ typedef struct evhost_code {
     unsigned char digest[EV_VERSION_DIGEST_BYTES];
     uint16_t form;
 } evhost_code;
+
+enum { EVHOST_FOLD_RECORD_COST = 3000, EVHOST_FOLD_BYTE_COST = 3, EVHOST_TURN_COST = 40000000 };
+
+typedef struct evhost_beside evhost_beside;
 
 typedef enum { EVHOST_SKIP_ALL = 0, EVHOST_SKIP_LISTED, EVHOST_SKIP_NONE } evhost_skip_rule;
 
@@ -127,6 +132,7 @@ typedef struct evhost_config {
     evhost_skip_rule skip_rule;
     const evhost_skip_kind *skip_kinds;
     const evhost_code *codes;
+    evhost_beside *resume;
 } evhost_config;
 
 typedef struct evhost_report {
@@ -137,6 +143,7 @@ typedef struct evhost_report {
     uint16_t system;
     bool saved;
     bool more_skipped_kinds;
+    bool resumed;
     uint64_t seq;
     uint64_t offset;
     uint64_t records;
@@ -219,6 +226,21 @@ typedef struct evhost {
     ev_version versions[EV_MAX_SYSTEMS];
 } evhost;
 
+struct evhost_beside {
+    evhost folding;
+    const evhost *serving;
+    evhost_report report;
+    rawfile_reader reader;
+    bool open;
+};
+
+typedef struct evhost_behind {
+    uint64_t bytes;
+    uint64_t groups;
+    uint64_t records;
+    uint64_t cost;
+} evhost_behind;
+
 __attribute__((warn_unused_result)) size_t evhost_memory_bytes(const evhost_config *config);
 __attribute__((warn_unused_result)) uint64_t evhost_drain_bytes(const evhost_config *config);
 void evhost_set_blobs(evhost *host, evhost_blob_fn window, void *context);
@@ -227,6 +249,9 @@ __attribute__((warn_unused_result)) evhost_rc evhost_open(evhost *host, const ev
 __attribute__((warn_unused_result)) evhost_rc evhost_push(evhost *host, const evhost_input *input);
 __attribute__((warn_unused_result)) evhost_rc evhost_run(evhost *host, evhost_ran *ran);
 __attribute__((warn_unused_result)) evhost_rc evhost_swap(evhost *host, const evhost_swap_args *args, evhost_swapped *report);
+__attribute__((warn_unused_result)) evhost_rc evhost_beside_open(evhost_beside *beside, const evhost *serving, const evhost_config *config);
+__attribute__((warn_unused_result)) evhost_rc evhost_beside_turn(evhost_beside *beside, uint64_t cost, evhost_behind *behind);
+void evhost_beside_close(evhost_beside *beside);
 void evhost_stop(evhost *host);
 void evhost_close(evhost *host);
 __attribute__((warn_unused_result)) bool evhost_is_open(const evhost *host);

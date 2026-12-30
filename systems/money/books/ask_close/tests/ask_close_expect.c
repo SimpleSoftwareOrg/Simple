@@ -1,12 +1,13 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/ask_close/tests/ask_close_bench.h"
 
 static const char close_failure[] = "the month-end tools are not available.";
 
 static uint32_t length_of(const char *text) {
-    return (uint32_t)(text == NULL ? 0u : strlen(text));
+    return testfit_u32(text == NULL ? 0u : strlen(text));
 }
 
 uint16_t ask_bench_answer_kind(uint16_t tool) {
@@ -21,7 +22,7 @@ uint16_t ask_bench_answer_kind(uint16_t tool) {
 bool ask_bench_answers(uint16_t tool, const char *arguments, const books_answered *answered, const char *tail) {
     books_answered fixed = *answered;
     fixed.call = ask_close_ask_bench_call(tool, length_of(arguments));
-    fixed.text_bytes = (uint16_t)length_of(tail);
+    fixed.text_bytes = testfit_u16(length_of(tail));
     if (ask_close_ask_bench_ask(tool, arguments) != EVTEST_OK) return false;
     ask_bench_record record = {.fixed = &fixed, .fixed_bytes = sizeof fixed, .tail = tail,
                                .tail_bytes = length_of(tail)};

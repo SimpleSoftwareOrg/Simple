@@ -40,6 +40,7 @@ c_library(
     deps = [
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evcat:evcat",
+        "//lib/sim/testfit:testfit",
         "//systems/money/books/catalog:catalog",
         "//systems/money/money/catalog:catalog",
         "//systems/money/pos/catalog:catalog",
@@ -102,7 +103,7 @@ c_library(
         "tests/payreq_model_watch.c",
     ],
     headers = ["tests/payreq_fuzz_input.h", "tests/payreq_model.h"],
-    deps = ["//lib/fmt/eutime:eutime"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
     exported_deps = [":bench", "//systems/front/notify/catalog:full_list_model"],
 )
 

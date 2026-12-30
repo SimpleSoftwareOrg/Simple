@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/outside/icash/icash_parse_menu/src/icash_parse_menu_part.h"
 
 enum {
@@ -38,8 +39,7 @@ static bool item_status(const icash_doc_reader *reader, jpull_kind_t kind, uint8
 static bool flag_value(const icash_doc_reader *reader, jpull_kind_t kind, uint8_t *flag) {
     uint32_t value;
     if (kind == JP_NULL || !icash_doc_u32(reader, kind, true, &value) || value > 1) return false;
-    *flag = (uint8_t)value;
-    return true;
+    return core_narrow_u8(value, flag);
 }
 
 static bool inv_value(const icash_doc_reader *reader, jpull_kind_t kind, menu_item_row *row) {
@@ -208,7 +208,7 @@ static void item_put_of(const menu_item_row *row, uint32_t prev, pos_put_item *p
     put->tax_group = row->tax_group;
     put->unit = row->unit;
     memcpy(put->groups, row->groups, sizeof put->groups);
-    put->n_groups = (uint8_t)(row->ids < POS_ITEM_GROUPS ? row->ids : POS_ITEM_GROUPS);
+    put->n_groups = core_at_most_u8(row->ids, POS_ITEM_GROUPS);
     put->status = row->status;
     put->forbid = row->forbid;
     put->flags = row->inv_cut ? POS_FLAG_INV_CUT : 0;

@@ -21,6 +21,7 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/sync_ask_bench.c", "tests/sync_ask_direct.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/sync_ask_bench.h"],
     exported_deps = [
         ":sync_ask",
@@ -32,6 +33,7 @@ c_library(
 c_library(
     name = "model",
     srcs = ["tests/sync_ask_model.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/sync_ask_model.h"],
 )
 

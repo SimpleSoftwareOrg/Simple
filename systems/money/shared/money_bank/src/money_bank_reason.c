@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/shared/money_bank/src/money_bank_part.h"
 
 static uint32_t pool_used(const money_bank_bank *state) {
@@ -17,9 +18,9 @@ bool money_bank_reason_store(money_bank_bank *state, money_bank_request *record,
                              uint32_t length) {
     uint32_t used = pool_used(state);
     if (length == 0 || length > MONEY_BANK_REASON_MAX || length > MONEY_BANK_REASON_POOL_BYTES - used) return false;
+    if (!core_narrow_u16(length, &record->reason_len)) return false;
     memcpy(state->reasons + used, bytes, length);
     record->reason_at = used;
-    record->reason_len = (uint16_t)length;
     state->reasons_used = used + length;
     return true;
 }

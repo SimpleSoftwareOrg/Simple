@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/invoices/watch/tests/watch_bench.h"
 
 enum { MICROSECONDS = 1000000, PACKED_BYTES = 1024, FILE_BYTES = 20000, CONFIDENCE = 90, FOUND_DAYS_AGO = 20 };
@@ -67,15 +68,15 @@ static uint32_t pack_file(uint32_t invoice, int64_t seen_s) {
     file.invoice = invoice;
     file.size = FILE_BYTES + invoice;
     file.modified_utc = seen_s - 3600;
-    file.checksum[0] = (uint8_t)invoice;
-    file.checksum[1] = (uint8_t)(invoice >> 8);
+    file.checksum[0] = invoice & UINT8_MAX;
+    file.checksum[1] = (invoice >> 8) & UINT8_MAX;
     file.mime = INVOICES_MIME_PDF;
-    file.path_len = (uint16_t)strlen(bench_path);
-    file.drive_id_len = (uint16_t)strlen(bench_drive_id);
+    file.path_len = testfit_u16(strlen(bench_path));
+    file.drive_id_len = testfit_u16(strlen(bench_drive_id));
     memcpy(packed, &file, sizeof file);
     memcpy(packed + sizeof file, bench_path, file.path_len);
     memcpy(packed + sizeof file + file.path_len, bench_drive_id, file.drive_id_len);
-    return (uint32_t)sizeof file + file.path_len + file.drive_id_len;
+    return testfit_u32(sizeof file) + file.path_len + file.drive_id_len;
 }
 
 uint32_t bench_add_at(int64_t seen_s) {
@@ -93,13 +94,13 @@ uint32_t watch_bench_add(void) {
 static uint16_t put_word(uint32_t *place, const char *word) {
     size_t length = word == NULL ? 0u : strlen(word);
     if (length != 0) memcpy(packed + *place, word, length);
-    *place += (uint32_t)length;
-    return (uint16_t)length;
+    *place += testfit_u32(length);
+    return testfit_u16(length);
 }
 
 static void put_eik(invoices_reading_set *reading, const char *eik) {
     size_t length = eik == NULL ? 0u : strlen(eik);
-    reading->eik_len = (uint8_t)length;
+    reading->eik_len = testfit_u8(length);
     if (length != 0) memcpy(reading->eik, eik, length);
 }
 

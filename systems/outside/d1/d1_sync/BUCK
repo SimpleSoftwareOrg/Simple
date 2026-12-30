@@ -32,6 +32,7 @@ c_library(
         "tests/d1_sync_bench_site.c",
         "tests/d1_sync_bench_venue.c",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/d1_sync_bench.h"],
     exported_deps = [
         ":d1_sync",
@@ -140,6 +141,7 @@ c_library(
         "tests/d1_sync_fuzz_out.c",
         "tests/d1_sync_fuzz_tie.c",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/d1_sync_fuzz.h"],
     exported_deps = [
         ":bench",

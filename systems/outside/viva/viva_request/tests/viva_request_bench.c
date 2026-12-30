@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/viva/viva_request/tests/viva_request_bench.h"
 
 enum {
@@ -155,7 +156,7 @@ bool bench_sent_of(bench_sent *sent) {
     if (head.len < sizeof sent->fixed) return false;
     memcpy(&sent->fixed, payload, sizeof sent->fixed);
     if (sent->fixed.go_seq != last_go_seq) return false;
-    if (!bench_parts_of(payload + sizeof sent->fixed, head.len - (uint32_t)sizeof sent->fixed, &sent->fixed,
+    if (!bench_parts_of(payload + sizeof sent->fixed, head.len - testfit_u32(sizeof sent->fixed), &sent->fixed,
                         &sent->parts)) {
         return false;
     }

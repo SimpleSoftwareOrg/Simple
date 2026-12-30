@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/bankbook/tests/bankbook_model.h"
 
 enum { KINDS = 15, FLAGS_ALL = 7, VALUE_DAYS = 7, MAX_TEXTS = 3 };
@@ -97,11 +98,11 @@ static void keep_texts(model_line *line, const model_texts *texts, books_line_re
         line->lengths[place] = texts->lengths[place];
         if (texts->lengths[place] == 0u || kind == MODEL_TEXT_VALID) continue;
         if (kind == MODEL_TEXT_STOPPED) {
-            result->stopped_field = (uint8_t)(place + 1u);
+            result->stopped_field = testfit_u8(place + 1u);
             result->stopped_reason = BOOKS_BANKBOOK_REJECT_BAD_FIELD;
         }
         line->lengths[place] = 0;
-        line->missing |= (uint8_t)(1u << place);
+        line->missing |= testfit_u8(1u << place);
     }
 }
 

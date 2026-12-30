@@ -148,7 +148,7 @@ static void t_person_marks_seen_and_answered_update_waiting(ctest_t *test) {
 
 static void flow_check_removed_fate(ctest_t *test, const uint8_t text_hash[MAIL_HASH_BYTES]) {
     CHECK_EQ_U64(test, mail_messages_blob_fate(inbox_bench_mail(&flow_bench), text_hash), 2);
-    CHECK_EQ_U64(test, inbox_blob_fate(NULL, text_hash), 2);
+    CHECK_EQ_U64(test, inbox_blob_fate(&inbox_system, text_hash), 2);
 }
 
 static void t_retention_sweep_removes_text_refs_and_keeps_records(ctest_t *test) {

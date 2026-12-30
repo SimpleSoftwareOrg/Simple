@@ -71,7 +71,8 @@ url_status_t url_pct_decode(core_buf_t *out, core_str_t in) {
         if (in.ptr[i] == '%') {
             int hi = core_parse_hex_nibble(in.ptr[i + 1U]);
             int lo = core_parse_hex_nibble(in.ptr[i + LOW_DIGIT_AT]);
-            core_buf_put_char(out, (char)(unsigned char)((hi << NIBBLE_BITS) | lo));
+            uint8_t byte = ((hi << NIBBLE_BITS) | lo) & UINT8_MAX;
+            core_buf_put_char(out, (char)byte);
             i += HEX_DIGITS_PER_BYTE;
         } else {
             core_buf_put_char(out, in.ptr[i]);

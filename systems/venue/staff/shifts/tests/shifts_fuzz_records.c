@@ -1,6 +1,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/staff/shifts/tests/shifts_fuzz.h"
 
 _Alignas(8) unsigned char shifts_fuzz_payload[FUZZ_PAYLOAD_CAP];
@@ -147,14 +148,14 @@ static uint32_t lines_into(unsigned char *place, const uint8_t *seed, uint16_t c
                             .end_offset = offset_edge(seed[(9u + index) % 16u])};
         memcpy(place + index * sizeof line, &line, sizeof line);
     }
-    return (uint32_t)(count * sizeof(shifts_line));
+    return testfit_u32(count * sizeof(shifts_line));
 }
 
 static uint32_t defaults_set_record(const uint8_t *seed) {
     staff_defaults fact = {.line_count = seed[2] % (SHIFTS_LINES_CAP + 1u)};
     series_id(seed[1], fact.series);
     memcpy(shifts_fuzz_payload, &fact, sizeof fact);
-    return (uint32_t)sizeof fact + lines_into(shifts_fuzz_payload + sizeof fact, seed, fact.line_count);
+    return testfit_u32(sizeof fact) + lines_into(shifts_fuzz_payload + sizeof fact, seed, fact.line_count);
 }
 
 static uint32_t row_set_record(const uint8_t *seed) {
@@ -180,7 +181,7 @@ static uint32_t note_set_record(const uint8_t *seed) {
     fuzz_event_id(seed[1], note.event);
     memcpy(shifts_fuzz_payload, &note, sizeof note);
     memset(shifts_fuzz_payload + sizeof note, seed[5] % 4u == 0u ? 0 : 'n', note.note_bytes);
-    return (uint32_t)sizeof note + note.note_bytes;
+    return testfit_u32(sizeof note) + note.note_bytes;
 }
 
 static uint32_t frozen_record(const uint8_t *seed) {
@@ -236,7 +237,7 @@ static uint32_t put_defaults_record(const uint8_t *seed) {
                                   .line_count = seed[2] % (SHIFTS_LINES_CAP + 1u)};
     series_id(seed[1], request.series);
     memcpy(shifts_fuzz_payload, &request, sizeof request);
-    return (uint32_t)sizeof request + lines_into(shifts_fuzz_payload + sizeof request, seed, request.line_count);
+    return testfit_u32(sizeof request) + lines_into(shifts_fuzz_payload + sizeof request, seed, request.line_count);
 }
 
 fuzz_record fuzz_step_record(const uint8_t *seed) {

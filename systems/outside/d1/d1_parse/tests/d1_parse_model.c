@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/d1/d1_seen/d1_seen.h"
 #include "systems/outside/d1/d1_parse/tests/d1_parse_model.h"
 #include "systems/outside/foreign/outside_foreign.h"
@@ -29,7 +30,7 @@ void model_id_text(uint16_t number, char text[37]) {
     text[ID_TEXT] = '\0';
 }
 
-static uint8_t nibble(char digit) { return (uint8_t)(digit <= '9' ? digit - '0' : digit - 'a' + 10); }
+static uint8_t nibble(char digit) { return testfit_signed_u8(digit <= '9' ? digit - '0' : digit - 'a' + 10); }
 
 void model_ident_of(uint16_t number, uint8_t ident[16]) {
     char text[37];
@@ -38,7 +39,7 @@ void model_ident_of(uint16_t number, uint8_t ident[16]) {
     memset(ident, 0, 16);
     for (size_t index = 0; index < ID_TEXT; index++) {
         if (text[index] == '-') continue;
-        ident[place / 2] = (uint8_t)(ident[place / 2] | nibble(text[index]) << (place % 2 == 0 ? 4 : 0));
+        ident[place / 2] = (ident[place / 2] | nibble(text[index]) << (place % 2 == 0 ? 4 : 0)) & UINT8_MAX;
         place++;
     }
 }
@@ -57,7 +58,7 @@ static model_record *add(model_result *result, uint16_t kind, const void *fixed,
 
 static void with_tail(model_record *record, const char *tail) {
     if (record == NULL) return;
-    record->tail_bytes = (uint8_t)strlen(tail);
+    record->tail_bytes = testfit_u8(strlen(tail));
     memcpy(record->tail, tail, record->tail_bytes);
 }
 
@@ -82,7 +83,7 @@ static void issue(model_walk *walk, model_result *result, const uint8_t ident[16
     bool any = (walk->flags & D1_PAGE_ISSUED_ANY) != 0;
     memset(&series, 0, sizeof series);
     memcpy(series.series_id, ident, 16);
-    series.name_bytes = (uint16_t)strlen(kept_names[name]);
+    series.name_bytes = testfit_u16(strlen(kept_names[name]));
     with_tail(add(result, OUTSIDE_FOREIGN_CALENDAR_PUT_SERIES, &series, sizeof series), kept_names[name]);
     if ((walk->flags & D1_PAGE_GAPS_OK) != 0) add_gap(result, any ? walk->after_issued : NULL, ident, any ? 0 : GAP_FROM_LOWEST);
     memcpy(walk->after_issued, ident, 16);

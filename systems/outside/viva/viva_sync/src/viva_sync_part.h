@@ -30,7 +30,7 @@ __attribute__((warn_unused_result)) uint32_t viva_sync_step_of(uint32_t missed);
 __attribute__((warn_unused_result)) uint8_t viva_sync_outcome_of(uint8_t outcome);
 __attribute__((warn_unused_result)) bool viva_sync_operation_known(uint16_t operation);
 __attribute__((warn_unused_result)) uint32_t viva_sync_next_call(uint32_t call);
-__attribute__((warn_unused_result)) int64_t viva_sync_window_s(const viva_sync_sync *sync);
+__attribute__((warn_unused_result)) uint32_t viva_sync_window_s(const viva_sync_sync *sync);
 __attribute__((warn_unused_result)) int64_t viva_sync_plus(int64_t time_utc, int64_t seconds);
 __attribute__((warn_unused_result)) uint32_t viva_sync_doubling(uint32_t base_s, uint8_t streak);
 

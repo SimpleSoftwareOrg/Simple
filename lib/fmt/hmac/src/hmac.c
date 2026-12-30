@@ -113,7 +113,7 @@ bool hmac_hex_decode(const char *hex, size_t n, uint8_t out[SHA256_DIGEST_BYTES]
             mbedtls_platform_zeroize(bytes, sizeof bytes);
             return false;
         }
-        bytes[i] = (uint8_t)(hi * HEX_BASE + lo);
+        bytes[i] = (hi * HEX_BASE + lo) & UINT8_MAX;
     }
     memcpy(out, bytes, sizeof bytes);
     mbedtls_platform_zeroize(bytes, sizeof bytes);

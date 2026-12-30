@@ -5,6 +5,7 @@
 
 #include "lib/rt/evhost/tests/kit.h"
 #include "lib/sim/simrng/simrng.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     KIT_FILES = 8,
@@ -267,7 +268,7 @@ evhost_rc kit_ask_tail(uint64_t value, uint16_t act, const unsigned char *tail, 
     memset(payload, 0, sizeof payload);
     memcpy(payload, &ask, sizeof ask);
     if (bytes > 0) memcpy(payload + sizeof ask, tail, bytes);
-    input = kit_input(FRONT, DESK_ASK, payload, (uint32_t)sizeof ask + bytes);
+    input = kit_input(FRONT, DESK_ASK, payload, testfit_u32(sizeof ask) + bytes);
     return evhost_push(&kit_host, &input);
 }
 

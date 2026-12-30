@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/money/ask_money/tests/ask_money_model.h"
 
 static const char long_key_shown[] = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
@@ -204,5 +205,5 @@ uint32_t ask_money_model_json(const model_call *call, char *json, size_t capacit
     member(&writer, "\"visitors\"", call->visitors);
     unknown_member(&writer, call, false);
     put(&writer, "}");
-    return (uint32_t)writer.used;
+    return testfit_u32(writer.used);
 }

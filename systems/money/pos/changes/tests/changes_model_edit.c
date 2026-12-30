@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/pos/changes/tests/changes_model.h"
 
 typedef struct model_edit {
@@ -120,11 +121,11 @@ static void emit_merged(const model_scene *scene, const model_edit *edit, pos_an
 }
 
 static void refuse_change(const model_scene *scene, const model_edit *edit, unsigned problem, pos_answered_products *answered) {
-    pos_rejected rejected = {.reason = (uint8_t)problem, .key = edit->request.key, .other = answered->other,
+    pos_rejected rejected = {.reason = testfit_u8(problem), .key = edit->request.key, .other = answered->other,
                              .change = edit->change == MODEL_NONE ? 0 : scene->menu->changes[edit->change].change};
     model_rejection(scene, &rejected);
     answered->outcome = problem == POS_REJECT_NO_CHANGE ? POS_OUTCOME_UNCHANGED : POS_OUTCOME_REFUSED;
-    answered->reason = (uint8_t)problem;
+    answered->reason = testfit_u8(problem);
 }
 
 static void change_run(const model_scene *scene, model_edit *edit, pos_answered_products *answered) {

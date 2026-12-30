@@ -30,6 +30,7 @@ c_embed(name = "pos_lock", src = "pos.lock", symbol = "pos_lock", max_bytes = 65
 c_library(
     name = "kit",
     srcs = ["tests/pos_kit.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/pos_kit.h"],
     exported_deps = [":catalog", "//lib/rt/evcat:evcat"],
 )

@@ -4,7 +4,7 @@ c_library(
     name = "load",
     srcs = ["load/demo_load.c"],
     headers = ["load/demo_load.h"],
-    deps = ["//apps/demo/app:app"],
+    deps = ["//apps/demo/app:app", "//lib/sim/testfit:testfit"],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
         "//lib/rt/evhost:evhost",
@@ -65,6 +65,7 @@ c_library(
     ],
     deps = [
         "//lib/mod/roll/catalog:catalog",
+        "//lib/sim/testfit:testfit",
         "//systems/demo_kiosk/foreign:foreign",
         "//systems/demo_tally/counts/catalog:catalog",
     ],
@@ -337,5 +338,6 @@ c_binary(
     deps = [
         ":bench",
         "//apps/demo/app:app",
+        "//lib/sim/testfit:testfit",
     ],
 )

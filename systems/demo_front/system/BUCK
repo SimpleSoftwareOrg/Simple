@@ -49,6 +49,7 @@ c_library(
         "//lib/sim/simclock:simclock",
         "//lib/sim/simfs:simfs",
         "//lib/sim/simrng:simrng",
+        "//lib/sim/testfit:testfit",
         "//lib/view/rows:rows",
         "//systems/demo_front/mcp/catalog:catalog",
     ],

@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/staff/labourwatch/tests/labourwatch_bench.h"
 
 enum { EVENT_MARK = 0xE7, BRAND = 1, PLANNED_BYTES = 64 };
@@ -13,9 +14,9 @@ static uint16_t contracts_held;
 static void event_id(uint8_t identity[STAFF_ID_BYTES], unsigned number) {
     memset(identity, 0, STAFF_ID_BYTES);
     identity[0] = EVENT_MARK;
-    identity[1] = (uint8_t)number;
-    identity[2] = (uint8_t)(number >> 8);
-    identity[15] = (uint8_t)number;
+    identity[1] = number & UINT8_MAX;
+    identity[2] = (number >> 8) & UINT8_MAX;
+    identity[15] = number & UINT8_MAX;
 }
 
 static bool place_event(unsigned number, int64_t start_utc, int64_t end_utc) {
@@ -76,7 +77,7 @@ staff_contract labourwatch_bench_summarised(uint32_t person, const char *start_d
 
 bool labourwatch_bench_put(const staff_contract *contract) {
     staff_contract held = *contract;
-    held.contract = (uint16_t)(contracts_held + 1u);
+    held.contract = testfit_u16(contracts_held + 1u);
     if (labourwatch_bench_fold(STAFF_CONTRACTS_CONTRACT_SET, &held, sizeof held, true) != EVTEST_OK) return false;
     contracts_held++;
     return true;
@@ -111,7 +112,7 @@ static venue_money_night *night_slot(int32_t night) {
 
 bool labourwatch_bench_receipts(int32_t night, const bench_sales *sales) {
     venue_money_hour *bucket = &night_slot(night)->hours[sales->lane][sales->hour];
-    bucket->receipts = (uint16_t)(bucket->receipts + sales->receipts);
+    bucket->receipts = testfit_signed_u16(bucket->receipts + sales->receipts);
     bucket->cents += (int32_t)sales->receipts * sales->cents_each;
     return bench_commit_money();
 }

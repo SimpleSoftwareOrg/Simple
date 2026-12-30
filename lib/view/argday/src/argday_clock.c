@@ -17,7 +17,7 @@ typedef struct argday_clock {
 
 static bool digit_pair(const char *pair, uint16_t *number) {
     if (pair[0] < '0' || pair[0] > '9' || pair[1] < '0' || pair[1] > '9') return false;
-    *number = (uint16_t)((pair[0] - '0') * DECIMAL_BASE + (pair[1] - '0'));
+    *number = ((pair[0] - '0') * DECIMAL_BASE + (pair[1] - '0')) & UINT16_MAX;
     return true;
 }
 
@@ -33,7 +33,7 @@ static args_rc read_clock(args_reader *reader, const args_field *field, uint16_t
     args_rc given = argday_text(reader, field, value, &text);
     if (given != ARGS_GIVEN) return given;
     if (!clock_of(text, &clock) || clock.hours >= hours_below) return argday_refuse(reader, argday_bad(field));
-    *value = (uint16_t)(clock.hours * MINUTES_PER_HOUR + clock.minutes);
+    *value = (clock.hours * MINUTES_PER_HOUR + clock.minutes) & UINT16_MAX;
     return ARGS_GIVEN;
 }
 

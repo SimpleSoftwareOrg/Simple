@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/calendar/cal/tests/cal_bench.h"
 
 enum { TAIL_MAX = 160 };
@@ -26,14 +27,14 @@ evtest_rc bench_put_event(const calendar_put_event *core) {
 }
 
 evtest_rc bench_put_text_bytes(uint16_t kind, unsigned number, const uint8_t *bytes, uint32_t count) {
-    calendar_put_name head = {.text_bytes = (uint16_t)count};
+    calendar_put_name head = {.text_bytes = testfit_u16(count)};
     cal_bench_id(head.event_id, number);
     bench_span tail = {bytes, count};
     return cal_bench_send(kind, &head, sizeof head, &tail);
 }
 
 evtest_rc bench_put_text(uint16_t kind, unsigned number, const char *text) {
-    return bench_put_text_bytes(kind, number, (const uint8_t *)text, (uint32_t)strlen(text));
+    return bench_put_text_bytes(kind, number, (const uint8_t *)text, testfit_u32(strlen(text)));
 }
 
 evtest_rc bench_put_brand_of(const calendar_put_brand *head, const char *tail, uint32_t tail_bytes) {
@@ -43,7 +44,7 @@ evtest_rc bench_put_brand_of(const calendar_put_brand *head, const char *tail, u
 
 evtest_rc bench_put_brand(uint8_t brand, const char *name, const char *url) {
     char tail[TAIL_MAX];
-    calendar_put_brand head = {.brand = brand, .name_bytes = (uint8_t)strlen(name), .url_bytes = (uint8_t)strlen(url)};
+    calendar_put_brand head = {.brand = brand, .name_bytes = testfit_u8(strlen(name)), .url_bytes = testfit_u8(strlen(url))};
     memcpy(tail, name, head.name_bytes);
     memcpy(tail + head.name_bytes, url, head.url_bytes);
     return bench_put_brand_of(&head, tail, (uint32_t)head.name_bytes + head.url_bytes);
@@ -63,14 +64,14 @@ evtest_rc bench_put_event_series(unsigned event, unsigned series) {
 }
 
 evtest_rc bench_put_series_bytes(unsigned number, const uint8_t *bytes, uint32_t count) {
-    calendar_put_series head = {.name_bytes = (uint16_t)count};
+    calendar_put_series head = {.name_bytes = testfit_u16(count)};
     bench_series_id(head.series_id, number);
     bench_span tail = {bytes, count};
     return cal_bench_send(CALENDAR_PUT_SERIES, &head, sizeof head, &tail);
 }
 
 evtest_rc bench_put_series(unsigned number, const char *name) {
-    return bench_put_series_bytes(number, (const uint8_t *)name, (uint32_t)strlen(name));
+    return bench_put_series_bytes(number, (const uint8_t *)name, testfit_u32(strlen(name)));
 }
 
 evtest_rc bench_drop_series(unsigned number) {

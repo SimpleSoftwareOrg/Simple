@@ -22,7 +22,7 @@ static uint16_t heads_without_row(const money_venue_shifts_scope *scope) {
     for (uint8_t head = 0; scope->defaults != NULL && head < scope->defaults->n_heads && head < 16; head++) {
         if (!money_venue_shifts_head_at(scope->defaults, head, &item)) break;
         if (money_venue_shifts_row_index(scope->entry, (money_venue_shifts_place){item.position, item.slot}) == MONEY_VENUE_NOT_FOUND) {
-            open = (uint16_t)(open | (1u << head));
+            open = (open | (1u << head)) & UINT16_MAX;
         }
     }
     return open;

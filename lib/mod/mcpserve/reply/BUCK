@@ -33,6 +33,7 @@ c_library(
     deps = [
         "//lib/fmt/httpsrv:httpsrv",
         "//lib/fmt/jdom:jdom",
+        "//lib/sim/testfit:testfit",
         "//lib/view/rows:rows",
     ],
     exported_deps = [

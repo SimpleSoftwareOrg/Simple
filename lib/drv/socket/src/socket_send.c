@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/narrow.h"
 #include "lib/drv/socket/src/socket_internal.h"
 #include "lib/fmt/httproute/httproute.h"
 #include "lib/mod/http/catalog/http_catalog.h"
@@ -43,15 +44,17 @@ static void start_sending(sock *driver, sock_connection *slot) {
 static sock_write write_some(sock *driver, uint32_t index) {
     sock_connection *slot = &driver->connections[index];
     size_t taken = 0;
+    uint32_t moved;
     plis_rc_t result;
     if (slot->send_len == 0) return SOCK_WRITE_DONE;
     result = plis_send(driver->config.listener, index, slot->send, slot->send_len, &taken);
     if (result == PLIS_AGAIN) return SOCK_WRITE_BLOCKED;
     if (result != PLIS_OK || taken == 0 || taken > slot->send_len) return SOCK_WRITE_FAILED;
-    memmove(slot->send, slot->send + taken, slot->send_len - taken);
-    memset(slot->send + slot->send_len - taken, 0, taken);
-    slot->send_len -= (uint32_t)taken;
-    slot->sent += (uint32_t)taken;
+    moved = core_at_most_u32(taken, slot->send_len);
+    memmove(slot->send, slot->send + moved, slot->send_len - moved);
+    memset(slot->send + slot->send_len - moved, 0, moved);
+    slot->send_len -= moved;
+    slot->sent += moved;
     return SOCK_WRITE_PROGRESS;
 }
 
@@ -66,8 +69,7 @@ static bool wait_writable(sock *driver, uint32_t index) {
     uint64_t deadline = driver->connections[index].deadline_ms;
     uint64_t left = deadline > now ? deadline - now : 0;
     if (left == 0) return false;
-    left = left > UINT32_MAX ? UINT32_MAX : left;
-    return plis_wait_conn(driver->config.listener, index, PLIS_WRITABLE, (uint32_t)left) != PLIS_NET;
+    return plis_wait_conn(driver->config.listener, index, PLIS_WRITABLE, core_at_most_u32(left, UINT32_MAX)) != PLIS_NET;
 }
 
 static bool make_room(sock *driver, uint32_t index, uint32_t need) {
@@ -125,7 +127,7 @@ static void stage_failure(sock *driver, sock_connection *slot) {
     if (!core_buf_init(&answer, (char *)slot->send, sizeof slot->send)) return;
     if (!httproute_write_bare(SOCK_STATUS_FAILED, 0, &answer) || core_buf_overflow(&answer)) return;
     start_sending(driver, slot);
-    slot->send_len = (uint32_t)core_buf_len(&answer);
+    slot->send_len = core_at_most_u32(core_buf_len(&answer), sizeof slot->send);
     slot->phase |= SOCK_LAST_SEEN | SOCK_DRAIN_AFTER;
 }
 
