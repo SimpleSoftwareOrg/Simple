@@ -24,13 +24,27 @@ static void put_closing(model_text *out, const books_bankbook_statement_set *las
     view_export_model_put(out, "\n");
 }
 
+static bool comes_after(const books_bankbook_statement_set *later, const books_bankbook_statement_set *earlier) {
+    if (earlier == NULL) return true;
+    return later->from_day > earlier->from_day || (later->from_day == earlier->from_day && later > earlier);
+}
+
+const books_bankbook_statement_set *model_statement_after(const model_state *state, const bankbook_range *range,
+                                                          const books_bankbook_statement_set *previous) {
+    const books_bankbook_statement_set *next = NULL;
+    for (uint32_t place = 0; place < state->book->n_statements; place++) {
+        const books_bankbook_statement_set *held = &state->book->statements[place];
+        if (held->account != range->account || held->from_day > range->to_day || held->to_day < range->from_day) continue;
+        if (comes_after(held, previous) && (next == NULL || comes_after(next, held))) next = held;
+    }
+    return next;
+}
+
 static void put_statements(model_text *out, const model_state *state, const bankbook_range *range, uint16_t currency) {
-    uint16_t found[VIEW_EXPORT_STATEMENTS];
+    const books_bankbook_statement_set *held;
     const books_bankbook_statement_set *last = NULL;
-    size_t count = bankbook_statements_of(state->book, range, found, VIEW_EXPORT_STATEMENTS);
-    for (size_t place = 0; place < count; place++) {
-        const books_bankbook_statement_set *held = bankbook_statement(state->book, found[place]);
-        if (held == NULL || held->void_reason != 0u) continue;
+    for (held = model_statement_after(state, range, NULL); held != NULL; held = model_statement_after(state, range, held)) {
+        if (held->void_reason != 0u) continue;
         view_export_model_put(out, last == NULL ? " | statements " : ", ");
         model_put_number(out, held->statement);
         if (last == NULL || held->to_day >= last->to_day) last = held;

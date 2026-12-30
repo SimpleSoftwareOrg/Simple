@@ -8,8 +8,14 @@ the rows their names. Nothing here can stop the server.
 - It is off too when the world has no clock or no folder for it (`root_world.times`).
 - Nothing is written while the disk is short of space.
 - A program that listens leaves a `start`, one that ends in order a `stop`. A program that never served leaves neither.
-  Both hold the first 12 digits of the digest of the program and of the application. They are the same in a linked program; one that is started
-  from a file has the digits of that file (`root_config.application`, set by `lib/drv/rootapp`, never by the application).
+- The version of a `start` is not known yet. The program reads its own file, opened before anything else, after its port is open: 64 KiB at the end of a
+  turn in which no request is under way and nothing is due; an open connection that asks nothing does not count. After 30 seconds a piece is read at
+  the end of every turn, so the version is known even when somebody always waits. The loop does not sleep between two pieces, so the whole takes a
+  moment. A request that comes in just then waits for one piece, about 3.6 M instructions. When the file is read the row `version` follows. A program
+  that ends before leaves its `start` all the same.
+- Every row has two digests, the first 12 digits each: of the program and of the application. They are the same in a linked program. An application
+  that is loaded from a file has its digest in the name of that file (`root_config.application`, set by `lib/drv/rootapp`, never by the
+  application), so it is known from the `start` on, and only the digest of the program that loads it comes with `version`.
 
 | File | What it holds |
 |---|---|

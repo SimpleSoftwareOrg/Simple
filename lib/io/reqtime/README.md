@@ -32,7 +32,8 @@ on the device from the tap to the first picture, to each request, to its answer 
 took it. What reads only layout 1 passes it over, and the sums below do not count it.
 
 **A life** is another kind of row: also 112 bytes, with the same mark and check, layout 3 (`row/timelife.h`). `start`: the program began to
-serve, `whole_us` after it opened its folder. `stop`: it ended in order. `switch`: another application began to serve in the running program. Each
+serve, `whole_us` after it opened its folder. `stop`: it ended in order. `switch`: another application began to serve in the running program.
+`version`: the digits of the program are known now; a `start` has none, because they are read after it. Each
 holds the size of the event file and the first 12 digits of the sha256 of the program and of the application (the same in a program without a file
 for the application; empty when it cannot be read). Offline is from a stop to the next start. Without a stop the program was killed; then it is
 at most the time from the last row to the start. A switch is never offline. What reads only layout 1 passes these rows over.

@@ -48,11 +48,9 @@ static void t_an_account_is_active_on_some_day_of_a_range(ctest_t *test) {
     CHECK(test, !bankbook_active(bench_book(), NULL));
 }
 
-static uint16_t found_statements[4];
-
-static size_t statements_of(uint8_t account, const char *from, const char *until, size_t cap) {
+static uint32_t statement_after(uint8_t account, const char *from, const char *until, uint32_t previous) {
     bankbook_range range = {.account = account, .from_day = bench_day(from), .to_day = bench_day(until)};
-    return bankbook_statements_of(bench_book(), &range, cap == 0u ? NULL : found_statements, cap == 0u ? 4u : cap);
+    return bankbook_statement_after(bench_book(), &range, previous);
 }
 
 static void t_statements_of_an_account_come_by_first_day_then_id(ctest_t *test) {
@@ -64,16 +62,26 @@ static void t_statements_of_an_account_come_by_first_day_then_id(ctest_t *test) 
     CHECK_EQ_U64(test, bench_put_statement(&late), BENCH_ACCEPTED);
     CHECK_EQ_U64(test, bench_put_statement(&early), BENCH_ACCEPTED);
     CHECK_EQ_U64(test, bench_put_statement(&same_day), BENCH_ACCEPTED);
-    CHECK_EQ_U64(test, statements_of(1, "2026-09-05", "2026-11-01", 4), 4);
-    CHECK_EQ_U64(test, found_statements[0], 4);
-    CHECK_EQ_U64(test, found_statements[1], 5);
-    CHECK_EQ_U64(test, found_statements[2], 1);
-    CHECK_EQ_U64(test, found_statements[3], 3);
-    CHECK_EQ_U64(test, statements_of(1, "2026-09-08", "2026-12-01", 2), 2);
-    CHECK_EQ_U64(test, found_statements[0], 4);
-    CHECK_EQ_U64(test, found_statements[1], 1);
-    CHECK_EQ_U64(test, statements_of(2, "2026-09-01", "2026-09-30", 4), 0);
-    CHECK_EQ_U64(test, statements_of(1, "2026-09-01", "2026-09-30", 0), 0);
+    CHECK_EQ_U64(test, statement_after(1, "2026-09-05", "2026-11-01", 0), 4);
+    CHECK_EQ_U64(test, statement_after(1, "2026-09-05", "2026-11-01", 4), 5);
+    CHECK_EQ_U64(test, statement_after(1, "2026-09-05", "2026-11-01", 5), 1);
+    CHECK_EQ_U64(test, statement_after(1, "2026-09-05", "2026-11-01", 1), 3);
+    CHECK_EQ_U64(test, statement_after(1, "2026-09-05", "2026-11-01", 3), 0);
+    CHECK_EQ_U64(test, statement_after(1, "2026-09-08", "2026-12-01", 0), 4);
+    CHECK_EQ_U64(test, statement_after(1, "2026-09-08", "2026-12-01", 4), 1);
+    CHECK_EQ_U64(test, statement_after(2, "2026-09-01", "2026-09-30", 0), 0);
+    CHECK_EQ_U64(test, statement_after(2, "2026-10-31", "2026-10-31", 0), 2);
+}
+
+static void t_a_statement_after_nothing_known_is_none(ctest_t *test) {
+    bankbook_range range = {.account = 1, .from_day = bench_day("2026-10-01"), .to_day = bench_day("2026-10-31")};
+    CHECK(test, october());
+    CHECK_EQ_U64(test, bankbook_statement_after(NULL, &range, 0), 0);
+    CHECK_EQ_U64(test, bankbook_statement_after(bench_book(), NULL, 0), 0);
+    CHECK_EQ_U64(test, bankbook_statement_after(bench_book(), &range, 0), 1);
+    CHECK_EQ_U64(test, bankbook_statement_after(bench_book(), &range, UINT32_MAX), 0);
+    CHECK_EQ_U64(test, statement_after(1, "2026-10-31", "2026-10-01", 0), 0);
+    CHECK_EQ_U64(test, statement_after(0, "2026-10-01", "2026-10-31", 0), 0);
 }
 
 static size_t lines_between(uint8_t account, const char *from, bankbook_page *page) {
@@ -176,6 +184,7 @@ CTEST_SUITE("bankbook_select",
     {"accounts_are_found_by_id_and_by_label", t_accounts_are_found_by_id_and_by_label},
     {"an_account_is_active_on_some_day_of_a_range", t_an_account_is_active_on_some_day_of_a_range},
     {"statements_of_an_account_come_by_first_day_then_id", t_statements_of_an_account_come_by_first_day_then_id},
+            {"a_statement_after_nothing_known_is_none", t_a_statement_after_nothing_known_is_none},
     {"lines_between_come_in_book_order_after_a_skip", t_lines_between_come_in_book_order_after_a_skip},
     {"a_lev_line_has_its_euro_value_and_a_refused_currency_has_none",
      t_a_lev_line_has_its_euro_value_and_a_refused_currency_has_none},

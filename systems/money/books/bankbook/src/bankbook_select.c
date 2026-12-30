@@ -41,29 +41,10 @@ const books_bankbook_statement_set *bankbook_statement(const bankbook_book *book
     return &book->statements[statement - 1u];
 }
 
-static bool bankbook_statement_before(const bankbook_book *book, uint16_t left, uint16_t right) {
+static bool bankbook_statement_before(const bankbook_book *book, uint32_t left, uint32_t right) {
     int32_t left_from = book->statements[left - 1u].from_day;
     int32_t right_from = book->statements[right - 1u].from_day;
     return left_from < right_from || (left_from == right_from && left < right);
-}
-
-typedef struct bankbook_sorted {
-    uint16_t *statements;
-    size_t count;
-    size_t cap;
-} bankbook_sorted;
-
-static void bankbook_insert_sorted(const bankbook_book *book, bankbook_sorted *sorted, uint16_t statement) {
-    uint16_t *kept = sorted->statements;
-    size_t place = sorted->count;
-    if (sorted->count == sorted->cap && !bankbook_statement_before(book, statement, kept[sorted->count - 1u])) return;
-    if (sorted->count == sorted->cap) place = sorted->count - 1u;
-    while (place > 0u && bankbook_statement_before(book, statement, kept[place - 1u])) {
-        kept[place] = kept[place - 1u];
-        place--;
-    }
-    kept[place] = statement;
-    if (sorted->count < sorted->cap) sorted->count++;
 }
 
 static bool bankbook_overlaps(const books_bankbook_statement_set *statement, const bankbook_range *range) {
@@ -71,16 +52,22 @@ static bool bankbook_overlaps(const books_bankbook_statement_set *statement, con
            statement->to_day >= range->from_day;
 }
 
-size_t bankbook_statements_of(const bankbook_book *book, const bankbook_range *range, uint16_t *out, size_t cap) {
-    bankbook_sorted sorted = {.statements = out, .count = 0, .cap = cap};
+static bool bankbook_statement_between(const bankbook_book *book, uint32_t left, uint32_t statement, uint32_t right) {
+    if (left != 0u && !bankbook_statement_before(book, left, statement)) return false;
+    return right == 0u || bankbook_statement_before(book, statement, right);
+}
+
+uint32_t bankbook_statement_after(const bankbook_book *book, const bankbook_range *range, uint32_t previous) {
+    uint32_t next = 0;
     uint32_t used;
-    if (book == NULL || range == NULL || out == NULL || cap == 0u || range->account == 0u) return 0;
-    if (range->from_day > range->to_day) return 0;
+    if (book == NULL || range == NULL || range->account == 0u || range->from_day > range->to_day) return 0;
     used = bankbook_statements_used(book);
-    for (uint32_t place = 0; place < used; place++) {
-        if (bankbook_overlaps(&book->statements[place], range)) bankbook_insert_sorted(book, &sorted, (uint16_t)(place + 1u));
+    if (previous > used) return 0;
+    for (uint32_t statement = 1; statement <= used; statement++) {
+        if (!bankbook_overlaps(&book->statements[statement - 1u], range)) continue;
+        if (bankbook_statement_between(book, previous, statement, next)) next = statement;
     }
-    return sorted.count;
+    return next;
 }
 
 static bool bankbook_add_checked(int64_t *sum, int64_t amount) {
