@@ -230,8 +230,8 @@ static void check_staffing(const monthcheck_inputs *inputs, int32_t month, const
 
 static void probe(fuzz_cursor *cursor) {
     monthcheck_inputs inputs = monthcheck_world_inputs();
-    monthcheck_list list;
-    books_month_figures figures;
+    static monthcheck_list list;
+    static books_month_figures figures;
     int32_t month = monthcheck_fuzz_month(cursor);
     int32_t today = fuzz_day(cursor);
     bool has_figures;
