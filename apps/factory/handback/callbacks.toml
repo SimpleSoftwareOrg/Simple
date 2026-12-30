@@ -1,0 +1,8 @@
+[module."//apps/factory/handback:handback"]
+callbacks = [
+    "evhandback_program.look",
+    "evhandback_program.open",
+    "evhandback_program.push",
+    "evhandback_program.run",
+    "ports_clock_ops_t.now_ms",
+]

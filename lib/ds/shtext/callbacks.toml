@@ -1,0 +1,8 @@
+[module."//lib/ds/shtext:shtext"]
+callbacks = [
+    "shtext_word.ready",
+    "shtext_word.step",
+    "shtext_word.take",
+    "treerows_port.bytes",
+    "treerows_port.find",
+]

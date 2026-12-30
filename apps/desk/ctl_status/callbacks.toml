@@ -1,0 +1,5 @@
+[module."//apps/desk/ctl_status:ctl_status"]
+callbacks = [
+    "desk_ctl_stat_ops.probe",
+    "ports_kfs_ops_t.read_all",
+]

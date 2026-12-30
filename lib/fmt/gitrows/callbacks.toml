@@ -1,0 +1,4 @@
+[module."//lib/fmt/gitrows:gitrows_kit"]
+callbacks = [
+    "gitrows_kit_same:reader",
+]

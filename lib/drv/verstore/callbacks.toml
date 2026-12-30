@@ -1,0 +1,15 @@
+[module."//lib/drv/verstore:verstore"]
+callbacks = [
+    "ports_kfs_ops_t.append_sync",
+    "ports_kfs_ops_t.list",
+    "ports_kfs_ops_t.read_all",
+    "ports_kfs_ops_t.read_at",
+    "ports_kfs_ops_t.remove",
+    "ports_kfs_ops_t.replace",
+    "ports_kfs_ops_t.truncate",
+]
+
+[module."//lib/drv/verstore:verstore_kit"]
+callbacks = [
+    "ports_kfs_ops_t.replace",
+]

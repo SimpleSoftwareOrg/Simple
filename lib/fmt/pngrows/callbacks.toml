@@ -1,0 +1,4 @@
+[module."//lib/fmt/pngrows:pngrows"]
+callbacks = [
+    "pngrows_request_t.sink",
+]

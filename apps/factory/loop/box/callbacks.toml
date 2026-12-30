@@ -1,0 +1,6 @@
+[module."//apps/factory/loop/box:box"]
+callbacks = [
+    "loopbox_old:needed",
+    "loopworld_ops.make",
+    "loopworld_ops.now_ms",
+]
