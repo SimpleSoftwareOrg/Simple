@@ -1,0 +1,39 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "reqtime",
+    srcs = [
+        "src/reqtime_book.c",
+        "src/reqtime_line.c",
+        "src/reqtime_read.c",
+        "src/reqtime_store.c",
+    ],
+    headers = [
+        "reqtime.h",
+        "src/reqtime_internal.h",
+    ],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/io/reqtime/row:row",
+        "//lib/io/posix_clock:posix_clock",
+        "//lib/io/posix_fs:posix_fs",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "reqtime_kit",
+    srcs = ["tests/reqtime_kit.c"],
+    headers = ["tests/reqtime_kit.h"],
+    exported_deps = [
+        ":reqtime",
+    ],
+)
+
+c_test(name = "reqtime_line_test", srcs = ["tests/reqtime_line_test.c"], deps = [":reqtime_kit"])
+
+c_test(name = "reqtime_store_test", srcs = ["tests/reqtime_store_test.c"], deps = [":reqtime_kit"])
+
+c_test(name = "reqtime_turn_test", srcs = ["tests/reqtime_turn_test.c"], deps = [":reqtime_kit"])
