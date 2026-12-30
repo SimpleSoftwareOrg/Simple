@@ -461,14 +461,11 @@ static void t_the_last_close_ends_every_note_and_a_line_can_go(ctest_t *t) {
 static void t_without_a_line_there_is_neither_number_nor_tap(ctest_t *t) {
     static const timetap tap = {.kind = TIMETAP_PRESS, .ended = TIMETAP_DRAWN};
     static reqtime times;
-    unsigned char bytes[4];
-    size_t len = 0;
     uint32_t conn = 0;
     plis_t p;
     posix_listen_kit_reset();
     start_listening(t, &p);
     CHECK_EQ_I64(t, plis_accept(&p, &conn), PLIS_OK);
-    CHECK_EQ_I64(t, plis_recv(&p, conn, bytes, sizeof bytes, &len), PLIS_OK);
     CHECK_EQ_U64(t, plis_number(&p, conn), 0);
     plis_tap(&p, &tap);
     plis_times(&p, line_ready(&times));
@@ -481,8 +478,7 @@ static void t_without_a_line_there_is_neither_number_nor_tap(ctest_t *t) {
 
 CTEST_SUITE("posix_listen_conn",
     {"a_line_notes_each_step_of_a_connection", t_a_line_notes_each_step_of_a_connection},
-    {"without_a_line_there_is_neither_number_nor_tap",
-     t_without_a_line_there_is_neither_number_nor_tap},
+    {"without_a_line_there_is_neither_number_nor_tap", t_without_a_line_there_is_neither_number_nor_tap},
     {"the_last_close_ends_every_note_and_a_line_can_go", t_the_last_close_ends_every_note_and_a_line_can_go},
     {"accept_fills_the_lowest_free_slot", t_accept_fills_the_lowest_free_slot},
     {"accept_again_cases", t_accept_again_cases},

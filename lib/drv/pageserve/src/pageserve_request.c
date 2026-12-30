@@ -111,6 +111,18 @@ static uint16_t pageserve_head_status(pageserve *driver, pageserve_slot *slot, p
     return pageserve_head_after_signin(driver, slot, &fields, out);
 }
 
+static void pageserve_answer_place(pageserve *driver, uint32_t index, const pageserve_place *place) {
+    if (place->route == PAGESERVE_ROUTE_LOOK) {
+        pageserve_look_enter(driver, index);
+    } else if (place->route == PAGESERVE_ROUTE_MARK) {
+        pageserve_answer_mark(driver, index);
+    } else if (place->route == PAGESERVE_ROUTE_RECEIPT) {
+        pageserve_answer_receipt(driver, index);
+    } else {
+        pageserve_answer(driver, index, place);
+    }
+}
+
 static void pageserve_head_dispatch(pageserve *driver, uint32_t index, const pageserve_head_out *out) {
     pageserve_slot *slot = &driver->slots[index];
     slot->number = pageserve_number_told(slot, out->place.route);
@@ -122,14 +134,8 @@ static void pageserve_head_dispatch(pageserve *driver, uint32_t index, const pag
         pageserve_press_enter(driver, index, out->head_bytes, out->body_len);
     } else if (out->status != 0) {
         pageserve_refuse(driver, index, out->status);
-    } else if (out->place.route == PAGESERVE_ROUTE_LOOK) {
-        pageserve_look_enter(driver, index);
-    } else if (out->place.route == PAGESERVE_ROUTE_MARK) {
-        pageserve_answer_mark(driver, index);
-    } else if (out->place.route == PAGESERVE_ROUTE_RECEIPT) {
-        pageserve_answer_receipt(driver, index);
     } else {
-        pageserve_answer(driver, index, &out->place);
+        pageserve_answer_place(driver, index, &out->place);
     }
 }
 
