@@ -118,6 +118,10 @@ static void t_a_write_of_the_times_takes_no_look_away(ctest_t *test) {
     CHECK(test, ended());
 }
 
+static bool as_new(const root_watch *watch) {
+    return watch->plan == &plan && watch->looked_ms == 0 && !watch->again && !watch->blind && !drv_inlet_holding(&watch->inlet);
+}
+
 static void t_a_new_application_finds_the_room_empty(ctest_t *test) {
     const root_crew crew = {.world = &j1_sim.world, .memory = &j1_sim.memory, .program = "hostsim"};
     root_watch *watch = &j1_sim.memory.watch;
@@ -126,7 +130,7 @@ static void t_a_new_application_finds_the_room_empty(ctest_t *test) {
     watch->again = watch->blind = true;
     root_watch_begin(&crew, &plan);
     CHECK(test, all_are(watch->room, 0));
-    CHECK(test, watch->plan == &plan && watch->looked_ms == 0 && !watch->again && !watch->blind && !drv_inlet_holding(&watch->inlet));
+    CHECK(test, as_new(watch));
     CHECK(test, ended());
 }
 
