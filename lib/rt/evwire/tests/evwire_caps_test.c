@@ -122,6 +122,46 @@ static void t_most_zero_or_past_64(ctest_t *test) {
     over(test, &bulk->application, 0, &place);
 }
 
+static void t_with_bytes_most_goes_to_512(ctest_t *test) {
+    bulk_parts *bulk = bulk_build();
+    cap_place place = {0, 0, BULK_KIND, 0, 0, 512};
+    bulk->module.handler_count = 1;
+    bulk->handlers[0].emits = bulk->emits;
+    bulk->handlers[0].emit_count = 1;
+    bulk->emits[0].most = 512;
+    bulk->emits[0].bytes = 1;
+    expect_passes(test, &bulk->application);
+    bulk->emits[0].most = 0;
+    over(test, &bulk->application, 0, &place);
+    bulk->emits[0].most = 513;
+    place.bytes = 513;
+    over(test, &bulk->application, 0, &place);
+}
+
+static void t_two_emit_rows_with_bytes_in_one_handler(ctest_t *test) {
+    bulk_parts *bulk = bulk_build();
+    const cap_place place = {0, 0, NONE, 0, 2, 1};
+    bulk->module.handler_count = 1;
+    bulk->handlers[0].emits = bulk->emits;
+    bulk->handlers[0].emit_count = 2;
+    bulk->emits[1].bytes = 8;
+    expect_passes(test, &bulk->application);
+    bulk->emits[0].bytes = 8;
+    over(test, &bulk->application, 0, &place);
+}
+
+static void t_bytes_of_an_emit_row_past_the_largest_step(ctest_t *test) {
+    bulk_parts *bulk = bulk_build();
+    const cap_place place = {0, 0, BULK_KIND, 0, EV_MAX_STEP_BYTES + 1u, EV_MAX_STEP_BYTES};
+    bulk->module.handler_count = 1;
+    bulk->handlers[0].emits = bulk->emits;
+    bulk->handlers[0].emit_count = 1;
+    bulk->emits[0].bytes = EV_MAX_STEP_BYTES;
+    expect_passes(test, &bulk->application);
+    bulk->emits[0].bytes = EV_MAX_STEP_BYTES + 1u;
+    over(test, &bulk->application, 0, &place);
+}
+
 static void t_reads_past_16_and_selectors_past_8(ctest_t *test) {
     bulk_parts *bulk = bulk_build();
     bulk->module.read_count = 16;
@@ -185,6 +225,9 @@ CTEST_SUITE("evwire_caps",
             {"routes_past_512_inputs_and_outlets_past_256", t_routes_past_512_inputs_and_outlets_past_256},
             {"handlers_past_64_and_emits_past_20", t_handlers_past_64_and_emits_past_20},
             {"most_zero_or_past_64", t_most_zero_or_past_64},
+            {"with_bytes_most_goes_to_512", t_with_bytes_most_goes_to_512},
+            {"two_emit_rows_with_bytes_in_one_handler", t_two_emit_rows_with_bytes_in_one_handler},
+            {"bytes_of_an_emit_row_past_the_largest_step", t_bytes_of_an_emit_row_past_the_largest_step},
             {"reads_past_16_and_selectors_past_8", t_reads_past_16_and_selectors_past_8},
             {"folds_past_64_in_one_selector", t_folds_past_64_in_one_selector},
             {"slots_and_binds_past_64", t_slots_and_binds_past_64},

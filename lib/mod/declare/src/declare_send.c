@@ -11,7 +11,9 @@ typedef struct declare_work {
     declare_scratch *scratch;
     uint32_t missed;
     uint32_t sent;
+    uint32_t sent_bytes;
     bool starting;
+    bool full;
     bool failed;
 } declare_work;
 
@@ -47,7 +49,12 @@ static bool emit_row(declare_work *work, declare_ref ref, uint32_t bytes, const 
     memcpy(tail, work->scratch->wire, bytes);
     ev_commit(work->out);
     work->sent++;
+    work->sent_bytes += DECLARE_ROW_BYTES + bytes;
     return true;
+}
+
+static bool has_room(const declare_work *work, uint32_t bytes) {
+    return work->sent < DECLARE_SEND_MAX && work->sent_bytes + DECLARE_ROW_BYTES + bytes <= DECLARE_SEND_BYTES;
 }
 
 static void consider(declare_work *work, declare_ref ref) {
@@ -60,11 +67,12 @@ static void consider(declare_work *work, declare_ref ref) {
     if (bytes == 0u) return;
     declare_wire_hash(work->scratch->wire, bytes, hash);
     if (wait->accepted == 1u && memcmp(hash, wait->hash, DECLARE_HASH_BYTES) == 0) return;
-    work->failed = !emit_row(work, ref, bytes, hash);
+    work->full = !has_room(work, bytes);
+    if (!work->full) work->failed = !emit_row(work, ref, bytes, hash);
 }
 
 static bool going(const declare_work *work) {
-    return !work->failed && work->sent < DECLARE_SEND_MAX;
+    return !work->failed && !work->full;
 }
 
 static void scan(declare_work *work) {

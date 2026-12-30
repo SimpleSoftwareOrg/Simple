@@ -102,11 +102,11 @@ route but the five `declare.row` routes (the known gap, pinned by `a_missing_dec
 | Start kind | Bound in bytes |
 |---|---|
 | routed `call.request_2` | 4,138,488 (the largest) |
-| `rt.started` | 1,315,120 |
-| `clock.tick` of `money`, `pos` | 263,032 each |
-| `clock.tick` of `bank` | 263,200 |
-| `clock.tick` of `books` | 263,368 |
-| `clock.tick` of `invoices` | 263,200 |
+| `rt.started` | 1,288,240 |
+| `clock.tick` of `money`, `pos` | 257,656 each |
+| `clock.tick` of `bank` | 257,824 |
+| `clock.tick` of `books` | 257,992 |
+| `clock.tick` of `invoices` | 257,824 |
 | routed `rt.step_refused` | 888 |
 | routed pos mirror inputs | 312 to 784 (`pos.put_category` 784, `put_item` 776) |
 | routed `money.sales_put_taken_up_to` | 28,576 |

@@ -47,7 +47,7 @@ static const ev_entry cl_ask_probe_entry = {
     .name = "lockwatch.ask_probe", .border = EV_INTERNAL, .use = EV_CONSUMED,
     .fixed_bytes = sizeof(consolelock_probe), .fields = cl_ask_probe_fields, .field_count = 1};
 
-static const ev_emit cl_kit_emits[] = {{CL_KIT_OUT_PROBE, 1, &consolelock_probe_entry}};
+static const ev_emit cl_kit_emits[] = {{.kind = CL_KIT_OUT_PROBE, .most = 1, .entry = &consolelock_probe_entry}};
 
 static const ev_handler cl_kit_handlers[] = {
     {CL_KIT_ASK_PROBE, sizeof(consolelock_probe), &cl_ask_probe_entry, cl_kit_on_ask, cl_kit_emits, 1},
