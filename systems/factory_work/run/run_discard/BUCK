@@ -15,6 +15,7 @@ c_library(
         "src/run_discard_send.h",
     ],
     deps = [
+        "//lib/base/core:core",
         "//lib/rt/evcontract:evcontract",
         "//systems/factory_work/run/run_names:run_names",
     ],
@@ -31,6 +32,7 @@ c_library(
     name = "bench",
     srcs = ["tests/discard_bench.c"],
     headers = ["tests/discard_bench.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [
         ":run_discard",
         "//lib/mod/clock/catalog:catalog",

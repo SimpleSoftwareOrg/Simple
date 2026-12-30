@@ -12,6 +12,7 @@ c_library(
         "src/run_order_glue.h",
     ],
     deps = [
+        "//lib/base/core:core",
         "//lib/mod/project/catalog:book",
         "//lib/rt/evcontract:evcontract",
         "//systems/factory_work/run/brief:brief",
@@ -36,6 +37,7 @@ c_library(
     name = "bench",
     srcs = ["tests/order_bench.c"],
     headers = ["tests/order_bench.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [
         ":run_order",
         "//lib/mod/project/catalog:book",

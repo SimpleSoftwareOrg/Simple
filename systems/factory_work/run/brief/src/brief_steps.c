@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/factory_work/run/brief/brief.h"
 
 enum { BRIEF_NIBBLE = 4, BRIEF_LOW_NIBBLE = 15, BRIEF_PAIR = 2 };
@@ -40,7 +41,7 @@ bool brief_is_step(uint64_t run_id) {
 
 uint8_t brief_step_of(uint64_t run_id) {
     if (!brief_is_step(run_id)) return BRIEF_STEPS;
-    return (field_of(run_id) - BRIEF_FIELD_FIRST) & UINT8_MAX;
+    return core_at_most_u8(field_of(run_id) - BRIEF_FIELD_FIRST, BRIEF_STEPS - 1u);
 }
 
 uint64_t brief_target_of(uint64_t run_id) {

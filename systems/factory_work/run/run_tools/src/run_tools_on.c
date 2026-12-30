@@ -5,6 +5,7 @@
 
 #include "lib/base/core/arena.h"
 #include "lib/base/core/buf.h"
+#include "lib/base/core/narrow.h"
 #include "lib/view/rows/rows.h"
 #include "systems/factory_work/run/disk_words/disk_words.h"
 #include "systems/factory_work/run/run_tools/src/run_tools_glue.h"
@@ -291,10 +292,12 @@ void run_tools_on_answered(const ev_view *view, const ev_head *head, const run_a
     run_tools_scratch *scratch = ev_scratch(out, &scratch_bytes);
     run_tools_row_view known = {.book = run_tools_read_ledger(view), .projects = run_tools_read_projects(view), .now_us = head->time_us};
     core_buf_t text;
+    uint32_t project = 0;
     if (event->source != RUN_SOURCE_TOOL || event->call_seq == 0u || wait == NULL) return;
     if (scratch == NULL || scratch_bytes < sizeof *scratch) return;
+    if (event->answer == RUN_ANSWER_TAKEN && !core_narrow_u32(wait->project, &project)) return;
     CORE_BUF_START(&text, scratch->text);
     run_tools_say_answer(&text, event, &known);
-    if (event->answer == RUN_ANSWER_TAKEN) run_tools_put_project(&text, " of project ", known.projects, wait->project & UINT32_MAX);
+    if (event->answer == RUN_ANSWER_TAKEN) run_tools_put_project(&text, " of project ", known.projects, project);
     run_tools_reply(out, wait->conn, core_buf_str(&text), event->answer == RUN_ANSWER_TAKEN ? 0 : 1);
 }

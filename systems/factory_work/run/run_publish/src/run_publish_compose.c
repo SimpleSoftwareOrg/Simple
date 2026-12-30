@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/factory_work/run/run_publish/src/run_publish_send.h"
 
 typedef struct run_publish_texts {
@@ -91,7 +92,7 @@ void run_publish_on_blob(const ev_view *view, const ev_head *head, const io_blob
     (void)head;
     if (index >= RUN_PUBLISH_SLOTS || event->source != IO_SOURCE_PARTS) return;
     slot = table->slots[index];
-    slot.step = (steps_field(event->stream) - STEPS_PUBLISH_FIRST) & UINT8_MAX;
+    slot.step = core_at_most_u8(steps_field(event->stream) - STEPS_PUBLISH_FIRST, RUN_PUBLISH_LAST_STEP);
     if (event->outcome != IO_STORED_OK) {
         run_publish_send_failed(out, &slot, RUN_WHY_STORE);
         return;

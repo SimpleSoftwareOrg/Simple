@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/factory_work/run/run_brief/src/run_brief_send.h"
 #include "systems/factory_work/run/run_names/run_names.h"
 
@@ -59,14 +60,15 @@ static void tail_arg(run_brief_tail *tail, const void *text, size_t len) {
 static run_wanted step_want(const run_brief_slot *slot, uint8_t step, const run_brief_tail *tail) {
     run_wanted want = {.run_id = brief_step_id(slot->run_id, step), .task_id = slot->task_id,
                        .wall_limit_ms = RUN_BRIEF_STEP_WALL_MS, .arg_count = tail->count,
-                       .program_bytes = tail->program & UINT16_MAX, .cwd_bytes = tail->cwd & UINT16_MAX,
-                       .args_bytes = tail->args & UINT32_MAX, .stream_mask = RUN_BRIEF_STREAMS};
+                       .program_bytes = core_at_most_u16(tail->program, RUN_BRIEF_TAIL_MAX),
+                       .cwd_bytes = core_at_most_u16(tail->cwd, RUN_BRIEF_TAIL_MAX),
+                       .args_bytes = core_at_most_u32(tail->args, RUN_BRIEF_TAIL_MAX), .stream_mask = RUN_BRIEF_STREAMS};
     return want;
 }
 
 static void send_tail(ev_out *out, const run_brief_slot *slot, uint8_t step, const run_brief_tail *tail) {
     run_wanted want = step_want(slot, step, tail);
-    unsigned char *rest = run_brief_emit_wanted(out, &want, tail->used & UINT32_MAX);
+    unsigned char *rest = run_brief_emit_wanted(out, &want, core_at_most_u32(tail->used, RUN_BRIEF_TAIL_MAX));
     if (rest == NULL) return;
     memcpy(rest, tail->bytes, tail->used);
     ev_commit(out);
