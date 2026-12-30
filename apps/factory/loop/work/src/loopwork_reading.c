@@ -44,7 +44,7 @@ static void loopwork_put_guard(const loopwork *work, json_writer_t *writer) {
 
 static bool loopwork_write_request(const loopwork *work, const loopbook_ticket *ticket, const char *check, core_buf_t *into) {
     json_writer_t writer;
-    (void)json_w_init(&writer, into);
+    json_w_start(&writer, into);
     json_w_begin_object(&writer);
     loopwork_put_number(&writer, "run", (uint64_t)ticket->run);
     loopwork_put_number(&writer, "issue", (uint64_t)ticket->issue);

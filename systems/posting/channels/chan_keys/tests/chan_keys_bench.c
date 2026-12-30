@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "rt/require.h"
 #include "lib/base/core/buf.h"
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/view/rows/rows.h"
@@ -95,13 +96,13 @@ void chan_keys_bench_add_person(uint32_t person, const char *email) {
     ev_head head = {.kind = POSTING_FOREIGN_PEOPLE_ADDED, .len = chan_keys_bench_u32(sizeof event + strlen(email)), .time_us = 100};
     memcpy(keys_bench_event, &event, sizeof event);
     memcpy(keys_bench_event + sizeof event, email, strlen(email));
-    (void)chan_setup_fold(&keys_bench_owners, &head, keys_bench_event);
+    rigor_require(chan_setup_fold(&keys_bench_owners, &head, keys_bench_event));
 }
 
 void chan_keys_bench_remove_person(uint32_t person) {
     people_removed event = {.person = person};
     ev_head head = {.kind = POSTING_FOREIGN_PEOPLE_REMOVED, .len = sizeof event, .time_us = 200};
-    (void)chan_setup_fold(&keys_bench_owners, &head, &event);
+    rigor_require(chan_setup_fold(&keys_bench_owners, &head, &event));
 }
 
 void chan_keys_bench_seed_owners(const char *first, const char *second) {
@@ -115,7 +116,7 @@ void chan_keys_bench_seed_owners(const char *first, const char *second) {
     memcpy(keys_bench_event + used, second, strlen(second));
     used += strlen(second);
     head.len = chan_keys_bench_u32(used);
-    (void)chan_setup_fold(&keys_bench_owners, &head, keys_bench_event);
+    rigor_require(chan_setup_fold(&keys_bench_owners, &head, keys_bench_event));
 }
 
 void chan_keys_bench_seed_people(void) {

@@ -38,6 +38,7 @@ c_library(
         "//systems/posting/editorial/alert_book:alert_book",
         "//systems/posting/editorial/editorial_rules:rules",
         "//systems/posting/shared/posting_keys:posting_keys",
+        "gate//rt:require",
     ],
     exported_deps = ["//systems/posting/shared/switch_list:switch_list"],
     visibility = ["PUBLIC"],

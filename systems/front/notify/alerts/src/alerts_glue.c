@@ -106,12 +106,11 @@ unsigned char *alerts_emit_notify_opened(ev_out *out, const notify_opened *event
     return payload + sizeof *event;
 }
 
-bool alerts_emit_notify_rejected(ev_out *out, const notify_rejected *event) {
+void alerts_emit_notify_rejected(ev_out *out, const notify_rejected *event) {
     unsigned char *payload = ev_reserve(out, NOTIFY_REJECTED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 bool alerts_emit_notify_refused(ev_out *out, const notify_refused *event) {

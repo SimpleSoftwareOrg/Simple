@@ -23,8 +23,8 @@ typedef struct desk_cfg_read_req {
     size_t max_bytes;
 } desk_cfg_read_req;
 
-__attribute__((warn_unused_result)) bool desk_ctl_apply_next_setting(desk_app *app, desk_ctl_state *ctl);
-__attribute__((warn_unused_result)) bool desk_ctl_settings_load(desk_app *app, desk_ctl_state *ctl, bool force);
+void desk_ctl_apply_next_setting(desk_app *app, desk_ctl_state *ctl);
+void desk_ctl_settings_load(desk_app *app, desk_ctl_state *ctl, bool force);
 void desk_ctl_settings_record_error(desk_ctl_state *ctl, const desk_ctl_parse_err *err);
 __attribute__((warn_unused_result)) bool desk_ctl_playbook_crops_ok(desk_app *app, desk_ctl_state *ctl, desk_ctl_parse_err *err);
 __attribute__((warn_unused_result)) bool desk_ctl_playbook_checks_sync(desk_app *app, desk_ctl_state *ctl, bool *emitted);
@@ -44,7 +44,7 @@ __attribute__((warn_unused_result)) bool desk_ctl_status_refusals_7d(const desk_
                                                                      uint64_t *out_count);
 void desk_ctl_status_put_facts(const evidence_state *evi, const desk_ctl_state *ctl,
                                int64_t now_utc_s, core_buf_t *out);
-__attribute__((warn_unused_result)) bool desk_ctl_maybe_write_status(const desk_app *app, desk_ctl_state *ctl, bool force);
+void desk_ctl_maybe_write_status(const desk_app *app, desk_ctl_state *ctl, bool force);
 
 void desk_ctl_observe(void *context, const evhost_delivery *delivery);
 void desk_ctl_init(desk_ctl_state *ctl, desk_app *app);

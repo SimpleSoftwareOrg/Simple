@@ -182,6 +182,12 @@ static void keep_front(root_job *job) {
     job->memory->media.source = job->config->exports;
 }
 
+static int32_t wired_to_the_end(root_job *job) {
+    root_crew crew = root_crew_of(job);
+    const int32_t code = root_outlets_bound(job);
+    return code == ROOT_GOING ? root_watch_stands(&crew) : code;
+}
+
 static int32_t start_drivers(root_job *job) {
     root_crew crew = root_crew_of(job);
     int32_t code;
@@ -192,7 +198,7 @@ static int32_t start_drivers(root_job *job) {
     code = root_drivers_init(&crew);
     if (code == ROOT_GOING) code = root_events_open(&crew);
     if (code == ROOT_GOING) root_kept_mend(&crew);
-    if (code == ROOT_GOING) code = root_outlets_bound(job);
+    if (code == ROOT_GOING) code = wired_to_the_end(job);
     if (code == ROOT_GOING) code = root_settle(&crew, job->config->issuer_kind);
     if (code == ROOT_GOING) root_keys_clear(&crew);
     if (code == ROOT_GOING) root_pages_open(&crew);

@@ -19,8 +19,8 @@ void resv_change_run(const ev_view *view, const resv_change_ask *ask, ev_out *ou
     memset(&plan, 0, sizeof plan);
     resv_change_decide(&world, ask, &plan);
     if (plan.reason != 0) {
-        (void)resv_change_refuse(out, ask, &plan);
+        resv_change_refuse(out, ask, &plan);
         return;
     }
-    (void)resv_change_accept(out, ask, &plan);
+    resv_change_accept(out, ask, &plan);
 }

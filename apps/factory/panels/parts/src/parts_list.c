@@ -49,10 +49,10 @@ static void list_data(panels_pen *pen, const parts_rows *list) {
     if (!core_buf_init(&json, pen->room->json, LIST_JSON) || !json_w_init(&writer, &json)) return;
     json_w_begin_array(&writer);
     for (uint32_t index = 0; index < list->count; index++) {
-        if (!list_row(&writer, list, index, pen->room->json + LIST_JSON)) (void)parts_fail(pen);
+        if (!list_row(&writer, list, index, pen->room->json + LIST_JSON)) parts_note_fault(pen);
     }
     json_w_end_array(&writer);
-    if (!json_w_done(&writer)) (void)parts_fail(pen);
+    if (!json_w_done(&writer)) parts_note_fault(pen);
     panels_data(pen, "rows", core_buf_str(&json));
 }
 

@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "lib/sim/testfit/testfit.h"
+#include "rt/require.h"
 #include "systems/venue/staff/shifts/tests/shifts_fuzz.h"
 
 _Alignas(8) unsigned char shifts_fuzz_payload[FUZZ_PAYLOAD_CAP];
@@ -254,16 +255,16 @@ void fuzz_setup_calendar(const uint8_t *seed) {
                                       BENCH_NOW, BENCH_NOW - 3 * BENCH_DAY, BENCH_NOW + 1};
     int64_t start = seed[9] % 4u == 0u ? BENCH_NOW : starts[seed[0] % 6u];
     shifts_line line = {BENCH_BARMAN, 1, 0, 0};
-    if (seed[9] % 4u == 0u) (void)bench_defaults(1, &line, 1, BENCH_NOW);
-    (void)bench_series(1);
-    (void)bench_series(2);
-    (void)bench_event(1, BENCH_NOW - BENCH_HOUR, BENCH_NOW + BENCH_HOUR);
-    (void)bench_event(2, BENCH_NOW - 5 * BENCH_DAY, BENCH_NOW - 5 * BENCH_DAY + BENCH_HOUR);
-    (void)bench_event(3, start, start + 60);
-    (void)bench_event(4, BENCH_NOW - 40 * BENCH_DAY, BENCH_NOW - 39 * BENCH_DAY);
-    (void)bench_link(1, 1);
-    (void)bench_link(2, 2);
-    (void)bench_link(3, seed[9] % 4u == 0u ? 1u : 1u + seed[9] % 2u);
-    (void)bench_link(4, 1);
-    (void)bench_commit_calendar();
+    if (seed[9] % 4u == 0u) rigor_require(bench_defaults(1, &line, 1, BENCH_NOW));
+    rigor_require(bench_series(1));
+    rigor_require(bench_series(2));
+    rigor_require(bench_event(1, BENCH_NOW - BENCH_HOUR, BENCH_NOW + BENCH_HOUR));
+    rigor_require(bench_event(2, BENCH_NOW - 5 * BENCH_DAY, BENCH_NOW - 5 * BENCH_DAY + BENCH_HOUR));
+    rigor_require(bench_event(3, start, start + 60));
+    rigor_require(bench_event(4, BENCH_NOW - 40 * BENCH_DAY, BENCH_NOW - 39 * BENCH_DAY));
+    rigor_require(bench_link(1, 1));
+    rigor_require(bench_link(2, 2));
+    rigor_require(bench_link(3, seed[9] % 4u == 0u ? 1u : 1u + seed[9] % 2u));
+    rigor_require(bench_link(4, 1));
+    rigor_require(bench_commit_calendar());
 }

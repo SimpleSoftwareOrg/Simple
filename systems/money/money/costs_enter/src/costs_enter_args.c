@@ -52,16 +52,15 @@ static bool read_when(costs_enter_call *call) {
 
 static bool read_part(costs_enter_call *call) {
     args_field field = {.name = "part", .wrong = "part: a whole number from 0 to 255.", .low = 0, .high = UINT8_MAX};
-    int64_t part = 0;
-    (void)args_i64(call->work.input->reader, &field, &part);
+    int64_t part = args_i64_or(call->work.input->reader, &field, 0);
     call->said.part = (part & UINT8_MAX);
     return !failing(call);
 }
 
 static bool read_texts(costs_enter_call *call) {
-    if (given(call, "event")) (void)costs_ask_string(&call->work, "event", &call->event_given, NULL);
-    if (given(call, "moved_event")) (void)costs_ask_string(&call->work, "moved_event", &call->moved_event, NULL);
-    if (given(call, "reason")) (void)costs_ask_words(&call->work, "reason", MONEY_COSTS_REASON_MAX, &call->reason);
+    if (given(call, "event") && !costs_ask_string(&call->work, "event", &call->event_given, NULL)) return false;
+    if (given(call, "moved_event") && !costs_ask_string(&call->work, "moved_event", &call->moved_event, NULL)) return false;
+    if (given(call, "reason") && !costs_ask_words(&call->work, "reason", MONEY_COSTS_REASON_MAX, &call->reason)) return false;
     return !failing(call);
 }
 
@@ -105,9 +104,9 @@ static bool read_paid(costs_enter_call *call) {
 
 static bool read_figures(costs_enter_call *call) {
     args_field estimated = {.name = "estimated", .wrong = "confirm, take_back and estimated are true or false."};
-    bool about = false;
+    bool about;
     if (!read_amount(call) || !read_number(call) || !read_vat(call) || !read_paid(call)) return false;
-    (void)args_bool(call->work.input->reader, &estimated, &about);
+    about = args_bool_or(call->work.input->reader, &estimated, false);
     call->said.state = about ? MONEY_COSTS_ENTRY_ESTIMATED : MONEY_COSTS_ENTRY_REAL;
     if (!call->has_amount && call->said.has_number == 0)
         return fail(call, "give amount, or number (people; hours for a line per hour).");

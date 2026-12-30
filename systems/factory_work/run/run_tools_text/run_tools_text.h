@@ -67,7 +67,7 @@ void run_tools_say_run(core_buf_t *text, const run_tools_row_view *asked);
 void run_tools_say_answers(core_buf_t *text, const run_ledger_row *row);
 void run_tools_say_log(core_buf_t *text, const run_view *screen, const run_ledger_book *book);
 __attribute__((warn_unused_result)) bool run_tools_say_only_one(core_buf_t *text, const char *before, const run_ledger_book *book, uint64_t run_id);
-__attribute__((warn_unused_result)) bool run_tools_say_unchanged(core_buf_t *text, const char *before, const run_ledger_book *book, const run_ledger_row *row);
+void run_tools_say_unchanged(core_buf_t *text, const char *before, const run_ledger_book *book, const run_ledger_row *row);
 
 void run_tools_say_said(core_buf_t *text, const run_ledger_row *row);
 __attribute__((warn_unused_result)) bool run_tools_working(const run_ledger_row *row);

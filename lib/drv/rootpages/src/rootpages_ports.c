@@ -39,7 +39,7 @@ static root_page_times ports_times(void *context) {
     const root_memory *memory = context;
     const root_times *times = &memory->times;
     const core_str_t version = {times->version, times->versioned ? sizeof times->version : 0};
-    const bool known = times->running && reqtime_caught_up(&times->times);
+    const bool known = times->running && reqtime_sums_known(&times->times);
     const void *room = memory->watch.plan == NULL ? NULL : memory->watch.room;
     return (root_page_times){.sums = &times->times.follow.sums, .watch_room = room, .version = version, .known = known};
 }

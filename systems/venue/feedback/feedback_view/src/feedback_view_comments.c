@@ -13,10 +13,7 @@ typedef struct feedback_view_window {
 } feedback_view_window;
 
 size_t feedback_view_comment_total(const feedback_view_subject *subject, uint32_t request) {
-    const requests_comment_entry *none[1];
-    requests_page page = {.skip = 0, .room = 0, .total = 0};
-    (void)requests_comments_of(subject->book, request, none, &page);
-    return page.total;
+    return requests_comment_count(subject->book, request);
 }
 
 size_t feedback_view_comments_highest(const feedback_view_subject *subject) {

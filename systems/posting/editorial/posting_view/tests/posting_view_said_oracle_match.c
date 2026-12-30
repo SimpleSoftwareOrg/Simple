@@ -238,8 +238,8 @@ static bool view_said_or_match_fact_head(const view_said_row_info *info, core_st
         return core_str_eq(view_said_oracle_cell(info, "event"), (core_str_t){line.ptr + 7u, line.len - 7u});
     }
     if (view_said_or_starts(line, "channel: ")) {
-        (void)view_said_or_parse_u64((core_str_t){line.ptr + 9u, line.len - 9u}, &valid);
-        return valid && view_said_oracle_cell(info, "channel").len > 0u;
+        const uint64_t number = view_said_or_parse_u64((core_str_t){line.ptr + 9u, line.len - 9u}, &valid);
+        return valid && number > 0u && view_said_oracle_cell(info, "channel").len > 0u;
     }
     if (view_said_or_starts(line, "lang: ")) return view_said_or_match_lang(info, line);
     if (view_said_or_starts(line, "revision: ")) {

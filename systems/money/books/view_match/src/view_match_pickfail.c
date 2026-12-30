@@ -25,8 +25,8 @@ static int32_t view_match_member_day(const view_match_subject *subject, const vi
 static void view_match_pick_sums(const view_match_subject *subject, const view_match_pick *pick, view_match_failure *failure) {
     int64_t money = 0;
     int64_t explained = 0;
-    (void)rules_money_sum(&subject->rules, &pick->plan, &money);
-    (void)rules_explained_sum(&subject->rules, &pick->plan, &explained);
+    if (!rules_money_sum(&subject->rules, &pick->plan, &money)) return;
+    if (!rules_explained_sum(&subject->rules, &pick->plan, &explained)) return;
     failure->money = money;
     failure->explained = explained;
 }

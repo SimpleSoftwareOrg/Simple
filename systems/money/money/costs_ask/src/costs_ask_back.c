@@ -27,8 +27,8 @@ static bool read_meant(costs_ask_work *work, costs_ask_meant *meant) {
     meant->line = costs_ask_line(work, "line");
     if (meant->line == 0) return false;
     meant->days_given = args_value(work->input->reader, "days") != NULL;
-    (void)costs_ask_date(work, "from", &meant->since);
-    (void)costs_ask_days(work, &meant->days);
+    costs_ask_date(work, "from", &meant->since);
+    costs_ask_days(work, &meant->days);
     return !args_failing(work->input->reader) && costs_ask_series(work, meant->series);
 }
 
@@ -107,6 +107,7 @@ static void put_head(costs_ask_work *work, uint32_t line, int32_t since, const u
 static void take_rate(costs_ask_work *work, const money_costs_rate_set *held, core_str_t reason) {
     money_costs_rate_set *said = &work->plan->rate;
     costs_words_from from = {.book = work->input->book, .venue = work->input->venue, .day = held->since_day};
+    costs_ask_old changed;
     *said = *held;
     said->state = MONEY_COSTS_RATE_IS_WITHDRAWN;
     said->replaces = held->fact;
@@ -115,7 +116,8 @@ static void take_rate(costs_ask_work *work, const money_costs_rate_set *held, co
     said->reason_bytes = (reason.len & UINT16_MAX);
     put_head(work, held->line, held->since_day, held->series);
     costs_words_rate_fact(work->text, work->input->book->line[held->line - 1].how, held);
-    (void)costs_ask_rate_effect(work, said);
+    changed = costs_ask_rate_changes(work, said);
+    costs_ask_put_rate_changes(work, said, &changed);
     costs_words_rate_afterwards(work->text, &from, said);
     if (!costs_ask_settle(work, work->input->book->line[held->line - 1].fact)) return;
     work->plan->tail = reason;
@@ -130,8 +132,7 @@ void costs_ask_rate_back(costs_ask_work *work) {
     core_str_t reason = {0};
     uint32_t count = 0;
     if (!only_the_fact(work, values, sizeof values / sizeof values[0]) || !read_meant(work, &meant)) return;
-    (void)costs_ask_words(work, "reason", MONEY_COSTS_REASON_MAX, &reason);
-    if (args_failing(work->input->reader)) return;
+    if (!costs_ask_words(work, "reason", MONEY_COSTS_REASON_MAX, &reason) && args_failing(work->input->reader)) return;
     count = rates_that_fit(work, &meant, &held);
     if (count == 0) refuse_none(work);
     else if (count > 1) list_rates(work, &meant);
@@ -298,7 +299,7 @@ void costs_ask_vat_back(costs_ask_work *work) {
     const money_costs_income_vat_set *held = NULL;
     costs_ask_vat_meant meant = {.wanted = wanted_parts(work)};
     uint32_t count = 0;
-    (void)costs_ask_date(work, "from", &meant.since);
+    costs_ask_date(work, "from", &meant.since);
     if (args_failing(work->input->reader)) return;
     count = vats_that_fit(work, &meant, &held);
     if (count == 0) refuse_none(work);

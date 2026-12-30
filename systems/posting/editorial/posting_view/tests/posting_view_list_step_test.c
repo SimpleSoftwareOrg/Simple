@@ -101,8 +101,9 @@ static void lstep_check_rendered(ctest_t *test, int64_t now_utc, uint8_t action_
     posting_view_note_waiting(&facts);
     CHECK_EQ_I64(test, posting_view_bench_render(&lstep_bench, &wait_ans, NULL, 0u), EVTEST_OK);
     for (uint32_t slot = 0u; slot < POSTS_CAP; slot++) {
-        if (facts.order->post_waits[slot] != POSTING_VIEW_GROUP_NONE) {
-            posting_view_note_refused(&lstep_ctx, &facts.posts->entries[slot]);
+        const posts_entry *entry = &facts.posts->entries[slot];
+        if (facts.order->post_waits[slot] != POSTING_VIEW_GROUP_NONE && entry->state != 0u) {
+            CHECK(test, posting_facts_may_approve(&lstep_ctx.facts, entry) != POSTING_APPROVE_NOT_ASKED);
         }
         lstep_check_post(test, &facts, slot, lstep_bench.rendered);
     }

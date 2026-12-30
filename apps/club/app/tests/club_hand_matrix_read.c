@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "apps/club/app/club_posting.h"
+#include "lib/sim/testfit/testfit.h"
 #include "lib/view/rows/rows.h"
 #include "systems/posting/editorial/posting_ask/posting_ask.h"
 #include "systems/posting/editorial/posting_view/posting_view_sheets.h"
@@ -199,14 +200,16 @@ static void read_alert_lines(hand_matrix_snap *snap) {
     }
 }
 
+static const char *read_answer(bool said_yes) {
+    testfit_sure(said_yes || club_life_reply()[0] != '\0');
+    return club_life_reply();
+}
+
 static void read_tools(const hand_matrix_world *world, hand_matrix_snap *snap) {
-    (void)club_life_show(world->post_hex);
-    read_copy_cstr(snap->show_text, sizeof snap->show_text, club_life_reply());
+    read_copy_cstr(snap->show_text, sizeof snap->show_text, read_answer(club_life_show(world->post_hex)));
     (void)snprintf(read_args, sizeof read_args, "\"action\":\"where\",\"event_id\":\"%s\"", world->event_hex);
-    (void)club_life_call("posting", read_args);
-    read_copy_cstr(snap->where_text, sizeof snap->where_text, club_life_reply());
-    (void)club_life_call("posting", "\"action\":\"alerts\"");
-    read_copy_cstr(snap->alerts_raw, sizeof snap->alerts_raw, club_life_reply());
+    read_copy_cstr(snap->where_text, sizeof snap->where_text, read_answer(club_life_call("posting", read_args)));
+    read_copy_cstr(snap->alerts_raw, sizeof snap->alerts_raw, read_answer(club_life_call("posting", "\"action\":\"alerts\"")));
     read_alert_lines(snap);
 }
 
@@ -290,7 +293,6 @@ void hand_matrix_probe_approve(const hand_matrix_world *world, hand_matrix_snap 
         snap->approve_checked = 1u;
         return;
     }
-    (void)club_life_approve(world->post_hex);
-    read_copy_cstr(snap->approve_text, sizeof snap->approve_text, club_life_reply());
+    read_copy_cstr(snap->approve_text, sizeof snap->approve_text, read_answer(club_life_approve(world->post_hex)));
     snap->approve_checked = 1u;
 }

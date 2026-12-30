@@ -103,8 +103,8 @@ static void check_ranges(const shifts_reader *reader, const uint8_t *seed) {
     for (size_t index = 1; index < count && index < LIST_CAP; index++) {
         fuzz_require(listed[index - 1u].start_utc <= listed[index].start_utc);
     }
-    (void)shifts_of_person(reader, &query, mine, LIST_CAP);
-    (void)shifts_orphans(reader, listed, LIST_CAP);
+    fuzz_require(shifts_of_person(reader, &query, mine, LIST_CAP) == shifts_of_person(reader, &query, NULL, 0));
+    fuzz_require(shifts_orphans(reader, listed, LIST_CAP) == shifts_orphans(reader, NULL, 0));
 }
 
 void fuzz_check_reads(const shifts_roster *roster, const uint8_t *seed) {

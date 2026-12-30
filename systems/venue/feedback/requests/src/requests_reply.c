@@ -4,28 +4,27 @@
 
 #include "systems/venue/feedback/requests/src/requests_glue.h"
 
-bool requests_answer(ev_out *out, const requests_ask *ask, const feedback_answered *shape) {
+void requests_answer(ev_out *out, const requests_ask *ask, const feedback_answered *shape) {
     feedback_answered answered = *shape;
     unsigned char *tail;
     answered.call = *ask->call;
     answered.duplicate_of = ask->duplicate_of;
     tail = requests_emit_answered(out, &answered, 0);
-    if (tail == NULL) return false;
+    if (tail == NULL) return;
     ev_commit(out);
-    return true;
 }
 
-bool requests_refuse(ev_out *out, const requests_ask *ask, uint32_t subject, const requests_problem *problem) {
+void requests_refuse(ev_out *out, const requests_ask *ask, uint32_t subject, const requests_problem *problem) {
     feedback_rejected rejected = {.subject = subject, .command = ask->command, .reason = problem->reason,
                                   .field = problem->field};
     feedback_answered answered = {.request = subject, .outcome = FEEDBACK_OUTCOME_REFUSED, .reason = problem->reason};
-    if (!requests_emit_rejected(out, &rejected)) return false;
-    return requests_answer(out, ask, &answered);
+    if (!requests_emit_rejected(out, &rejected)) return;
+    requests_answer(out, ask, &answered);
 }
 
-bool requests_changed(ev_out *out, const requests_ask *ask, uint32_t request) {
+void requests_changed(ev_out *out, const requests_ask *ask, uint32_t request) {
     feedback_answered answered = {.request = request, .outcome = FEEDBACK_OUTCOME_CHANGED};
-    return requests_answer(out, ask, &answered);
+    requests_answer(out, ask, &answered);
 }
 
 void requests_put_tail(unsigned char *tail, const requests_ask *ask) {

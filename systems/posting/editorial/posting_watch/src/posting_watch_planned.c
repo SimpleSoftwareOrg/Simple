@@ -66,7 +66,7 @@ static void planned_fill_answer(const posting_view_facts *facts, const posts_ent
     const goes_out_plan plan = {.post_id = entry->post_id, .due_utc = entry->due_utc, .channel = entry->channel,
                                 .is_quiet = posting_facts_waits_for_its_day(facts, entry) ? 1u : 0u};
     const stands_now_ask ask = {.facts = &goes, .plan = &plan, .for_schedule = true, .allow_own_pub = true};
-    (void)stands_now_answer_of(&buf, &ask, out);
+    stands_now_read(&buf, &ask, out);
 }
 
 static bool planned_has_key_halt(const posting_alert_record *stop) {
@@ -136,10 +136,9 @@ static void planned_reset(posting_watch_planned *planned) {
     }
 }
 
-uint32_t posting_watch_rank_planned(const posting_watch_ctx *ctx) {
+void posting_watch_rank_planned(const posting_watch_ctx *ctx) {
     const posting_view_facts *facts = &ctx->facts;
     posting_watch_planned *planned = ctx->work.planned;
-    uint32_t shown = 0u;
     planned_reset(planned);
     for (uint32_t slot = 0u; slot < POSTS_CAP; slot++) {
         const posts_entry *entry = &facts->posts->entries[slot];
@@ -150,10 +149,6 @@ uint32_t posting_watch_rank_planned(const posting_watch_ctx *ctx) {
         if (!planned_reason_of(facts, entry, &answer, &reason)) continue;
         planned_record_group(ctx, slot, reason);
     }
-    for (uint32_t group = 0u; group < POSTING_WATCH_PLANNED_GROUPS; group++) {
-        shown += planned->rank[group] != POSTING_ORDER_HIDDEN ? 1u : 0u;
-    }
-    return shown;
 }
 
 bool posting_watch_planned_is_unknown(uint32_t group) {
@@ -228,7 +223,7 @@ void posting_watch_put_planned_alert(posting_view_buf *buf, const posting_watch_
     posting_view_buf_u64(buf, entry->channel);
     posting_view_buf_cstr(buf, " severity=person reason=");
     planned_put_reason(buf, ctx, entry, reason);
-    (void)posting_names_append_time(buf, &ctx->facts, entry->due_utc, " planned=");
+    posting_names_append_time(buf, &ctx->facts, entry->due_utc, " planned=");
     posting_view_buf_cstr(buf, " first_utc=");
     posting_view_buf_i64(buf, entry->due_utc);
     posting_view_buf_cstr(buf, " count=");

@@ -26,9 +26,9 @@ __attribute__((warn_unused_result)) bool icash_sync_emit_queued(ev_out *out, con
 __attribute__((warn_unused_result)) bool icash_sync_emit_unsure(ev_out *out, const icash_unsure *event);
 void icash_sync_emit_want(ev_out *out, const outcall_want *event);
 void icash_sync_emit_change_done(ev_out *out, const pos_change_done *event);
-__attribute__((warn_unused_result)) bool icash_sync_emit_change_refused(ev_out *out, const pos_failure *event);
+void icash_sync_emit_change_refused(ev_out *out, const pos_failure *event);
 void icash_sync_emit_category_done(ev_out *out, const pos_category_done *event);
-__attribute__((warn_unused_result)) bool icash_sync_emit_category_refused(ev_out *out, const pos_failure *event);
+void icash_sync_emit_category_refused(ev_out *out, const pos_failure *event);
 __attribute__((warn_unused_result)) bool icash_sync_emit_change_held(ev_out *out, const pos_failure *event);
 __attribute__((warn_unused_result)) bool icash_sync_emit_category_held(ev_out *out, const pos_failure *event);
 __attribute__((warn_unused_result)) unsigned char *icash_sync_emit_raise(ev_out *out, const notify_raise *event, uint32_t tail_bytes);
@@ -66,7 +66,7 @@ typedef struct icash_sync_after {
 
 _Static_assert(sizeof(icash_sync_after) <= ICASH_SYNC_SCRATCH_BYTES, "the copy of the state fits the scratch");
 
-__attribute__((warn_unused_result)) icash_sync_after *icash_sync_begin(const ev_view *view, const ev_head *head, ev_out *out);
+void icash_sync_begin(const ev_view *view, const ev_head *head, ev_out *out);
 __attribute__((warn_unused_result)) icash_sync_after *icash_sync_after_of(ev_out *out);
 void icash_sync_after_started(ev_out *out, const icash_started *event);
 void icash_sync_after_ended(ev_out *out, const icash_ended *event);

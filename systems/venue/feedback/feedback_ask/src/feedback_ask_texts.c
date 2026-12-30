@@ -53,8 +53,8 @@ static void feedback_ask_send_open(const feedback_ask_run *run, uint8_t kind, co
 static void feedback_ask_create(const feedback_ask_run *run, uint8_t kind) {
     feedback_ask_texts texts = {.first = {NULL, 0}, .second = {NULL, 0}};
     args_known(run->reader, &feedback_ask_create_keys);
-    (void)argtext_feedback_line(run->reader, &feedback_ask_title_required, &texts.first);
-    (void)argtext_feedback_lines(run->reader, &feedback_ask_body_field, &texts.second);
+    texts.first = argtext_feedback_line_or(run->reader, &feedback_ask_title_required, texts.first);
+    texts.second = argtext_feedback_lines_or(run->reader, &feedback_ask_body_field, texts.second);
     if (feedback_ask_settled(run, 0u, 0u)) return;
     feedback_ask_send_open(run, kind, &texts);
 }
@@ -72,8 +72,8 @@ void feedback_ask_comment(const feedback_ask_run *run) {
     core_str_t said = {NULL, 0};
     unsigned char *tail = NULL;
     args_known(run->reader, &feedback_ask_comment_keys);
-    (void)feedback_ask_request(run, &feedback_ask_id_field, &request.request);
-    (void)argtext_feedback_lines(run->reader, &feedback_ask_text_field, &said);
+    request.request = feedback_ask_request(run, &feedback_ask_id_field);
+    said = argtext_feedback_lines_or(run->reader, &feedback_ask_text_field, said);
     if (feedback_ask_settled(run, request.request, 0u)) return;
     if (!core_narrow_u16(said.len, &request.text_bytes)) return;
     tail = feedback_ask_emit_feedback_comment(run->out, &request, request.text_bytes);
@@ -99,7 +99,7 @@ void feedback_ask_edit(const feedback_ask_run *run) {
     args_rc titled = ARGS_FAILED;
     args_rc bodied = ARGS_FAILED;
     args_known(run->reader, &feedback_ask_edit_keys);
-    (void)feedback_ask_request(run, &feedback_ask_id_field, &request.request);
+    request.request = feedback_ask_request(run, &feedback_ask_id_field);
     titled = argtext_feedback_line(run->reader, &feedback_ask_title_optional, &texts.first);
     bodied = argtext_feedback_lines(run->reader, &feedback_ask_body_field, &texts.second);
     if (titled == ARGS_ABSENT && bodied == ARGS_ABSENT) args_fail(run->reader, "give title, body or both");

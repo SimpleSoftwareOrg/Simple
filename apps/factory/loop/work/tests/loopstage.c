@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "apps/factory/loop/read/looptext.h"
+#include "lib/sim/testfit/testfit.h"
 
 static const char loopstage_conf[] =
     "{\"factory_call\":\"factory-call\",\"factory_dir\":\"/\",\"blobs\":\"/blobs\",\"gh\":\"gh\",\"repo\":\"o/r\",\"label\":\"in progress\","
@@ -29,7 +30,7 @@ bool loopstage_is_dead(loopstage *stage) {
 
 void loopstage_die_in_write(loopstage *stage, uint64_t write) {
     const simfs_fault_t fault = {.kind = SIMFS_FAULT_DIE, .arg = write};
-    (void)simfs_fault(&stage->home.files, &fault);
+    testfit_sure(simfs_fault(&stage->home.files, &fault));
 }
 
 bool loopstage_revive(loopstage *stage) {
@@ -358,7 +359,7 @@ static bool loopstage_run_command(void *context, const loopcommand *command, loo
     loopstage *stage = context;
     const core_str_t name = core_str_from_cstr(command->word[0]);
     if (!loopstage_step(stage)) return false;
-    if (looptext_is(name, "factory-call")) (void)loopstage_factory(stage, command, answer);
+    if (looptext_is(name, "factory-call")) loopstage_factory(stage, command, answer);
     if (looptext_is(name, "gh") && !loopstage_github(stage, command, answer)) return false;
     if (looptext_is(name, "git")) loopstage_git(stage, command, answer);
     if (looptext_is(name, "docker")) loopstage_docker(stage, command, answer);
@@ -379,7 +380,7 @@ static const loopworld_ops loopstage_ops = {
 };
 
 static void loopstage_empty(loopstage_files *files) {
-    (void)simfs_init(&files->files, files->storage, sizeof files->storage, LOOPSTAGE_FILES, LOOPSTAGE_FILE_BYTES);
+    testfit_sure(simfs_init(&files->files, files->storage, sizeof files->storage, LOOPSTAGE_FILES, LOOPSTAGE_FILE_BYTES));
 }
 
 static void loopstage_put_answer(const loopstage *stage, core_buf_t *into, const loopstage_verdict *said) {

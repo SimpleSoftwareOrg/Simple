@@ -28,14 +28,14 @@ static requests_problem open_store(const requests_ask *ask, const feedback_open 
     return problem;
 }
 
-static bool open_emit(ev_out *out, const requests_ask *ask, const feedback_open *event) {
+static void open_emit(ev_out *out, const requests_ask *ask, const feedback_open *event) {
     feedback_opened opened = {.request = ask->book->n_requests + 1u, .author = ask->call->ticket.person,
                               .title_bytes = event->title_bytes, .body_bytes = event->body_bytes, .kind = event->kind};
     unsigned char *tail = requests_emit_opened(out, &opened, (uint32_t)event->title_bytes + event->body_bytes);
-    if (tail == NULL) return false;
+    if (tail == NULL) return;
     requests_put_tail(tail, ask);
     ev_commit(out);
-    return requests_changed(out, ask, opened.request);
+    requests_changed(out, ask, opened.request);
 }
 
 void requests_on_open(const ev_view *view, const ev_head *head, const feedback_open *event, ev_out *out) {
@@ -43,12 +43,12 @@ void requests_on_open(const ev_view *view, const ev_head *head, const feedback_o
     requests_problem problem;
     requests_start(&ask, view, head, &event->call);
     if (ask.book == NULL || !requests_call_holds(&event->call)) return;
-    (void)requests_split(view, event->title_bytes, event->body_bytes, &ask);
+    requests_split(view, event->title_bytes, event->body_bytes, &ask);
     problem = open_shape(&ask, event);
     if (problem.reason == REQUESTS_NO_PROBLEM) problem = open_store(&ask, event);
     if (problem.reason != REQUESTS_NO_PROBLEM) {
-        (void)requests_refuse(out, &ask, 0, &problem);
+        requests_refuse(out, &ask, 0, &problem);
         return;
     }
-    (void)open_emit(out, &ask, event);
+    open_emit(out, &ask, event);
 }

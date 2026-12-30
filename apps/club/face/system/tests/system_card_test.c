@@ -109,7 +109,7 @@ static void t_an_open_alarm_says_what_it_is_about(ctest_t *test) {
     facts.since_utc = NOW_S;
     facts.away_ms = 2000;
     text = run(system_card_now, &system_card_now_table);
-    CHECK(test, says(text, "\"away_ms_count\":2000,\"away_most_ms_count\":null,\"open_count\":1"));
+    CHECK(test, says(text, "\"away_ms_count\":2000,\"open_count\":1") && says(text, "\"away_most_ms_count\":null"));
     CHECK(test, says(text, "\"rule\":\"room\",\"value_count\":83,\"limit_count\":80,\"subject\":\"editorial.posts entries\",\"thing\":\"posts\""));
     CHECK(test, says(text, "\"last\":[]"));
 }
@@ -122,7 +122,7 @@ static void t_an_alarm_of_a_group_names_the_fullest_table_and_the_others(ctest_t
     book.open[0] = (watchbook_row){.began_us = NOW_S * INT64_C(1000000), .value = 81, .limit = 80, .rule = NOTIFY_WATCH_ROOM, .subject_bytes = 20};
     memcpy(book.open[0].subject, "endpoints.table menu", 20);
     text = run(system_card_now, &system_card_now_table);
-    CHECK(test, says(text, "\"thing\":\"menu\",\"fullest\":null,\"others\":null"));
+    CHECK(test, says(text, "\"thing\":\"menu\",") && says(text, "\"fullest\":null,\"others\":null"));
     facts.table_count = 4;
     for (uint32_t index = 0; index < 4; index++) facts.tables[index] = (system_card_table){.name = core_str_from_cstr(names[index]), .percent = 90 - index};
     text = run(system_card_now, &system_card_now_table);
@@ -147,12 +147,16 @@ static void t_only_a_whole_day_has_figures(ctest_t *test) {
     facts.sums_known = true;
     facts.count = 214;
     facts.failed = 2;
+    facts.left = 4;
+    facts.by_itself = 30;
+    facts.by_itself_failed = 1;
     facts.typical_us = 95600;
     facts.most_us = 640000;
     facts.days[5] = (system_card_day){.day = FIRST_DAY + 5, .count = 90, .most_us = 1000, .grown_bytes = 7000};
     facts.days[6] = (system_card_day){.day = FIRST_DAY + 6, .whole = true, .count = 311, .most_us = 480400, .grown_bytes = 52000000};
     text = run(system_card_requests, &system_card_requests_table);
-    CHECK(test, says(text, "\"day_state\":\"running\",\"today_count\":214,\"failed_count\":2,\"typical_ms_count\":96,\"most_ms_count\":640"));
+    CHECK(test, says(text, "\"day_state\":\"running\",\"today_count\":214,\"failed_count\":2,\"left_count\":4,"));
+    CHECK(test, says(text, "\"by_itself_count\":30,\"by_itself_failed_count\":1,\"typical_ms_count\":96,\"most_ms_count\":640"));
     CHECK(test, says(text, "\"day\":20814,\"day_state\":\"unknown\",\"request_count\":null"));
     CHECK(test, says(text, "\"day\":20815,\"day_state\":\"part\",\"request_count\":null,\"most_ms_count\":null"));
     CHECK(test, says(text, "\"day\":20816,\"day_state\":\"whole\",\"request_count\":311,\"most_ms_count\":480"));

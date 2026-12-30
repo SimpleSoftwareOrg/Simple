@@ -4,6 +4,7 @@
 
 #include "lib/base/core/buf.h"
 #include "lib/fmt/said/said.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { KIT_OUT = 131072, KIT_PAGES = 2, KIT_STORES = 8, KIT_STORE = FIRST_KIT_MESSAGE + SAID_FACTS_BYTES };
 
@@ -103,7 +104,7 @@ void first_kit_fill(void) {
 static void kit_clear(uint32_t page) {
     const a2ui_view_caps_t caps = {first_kit_comps, FIRST_PROPS, FIRST_DATA, FIRST_TEXT};
     const a2ui_view_mem_t mem = {rooms[page].comps, rooms[page].props, rooms[page].data, rooms[page].words};
-    (void)a2ui_view_init(&pages[page], &caps, &mem);
+    testfit_sure(a2ui_view_init(&pages[page], &caps, &mem) == A2UI_VIEW_OK);
     CORE_BUF_START(&out, out_room);
 }
 

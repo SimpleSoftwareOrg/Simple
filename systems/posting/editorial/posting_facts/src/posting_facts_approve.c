@@ -27,14 +27,11 @@ static uint8_t posting_facts_ask_one(const posting_view_facts *facts, const post
 uint8_t posting_facts_may_approve(const posting_view_facts *facts, const posts_entry *entry) {
     size_t slot;
     uint8_t verdict;
-    if (facts == NULL || facts->posts == NULL || entry == NULL || facts->approve_ask == NULL) {
-        return POSTING_APPROVE_NOT_ASKED;
-    }
+    if (facts == NULL || facts->posts == NULL || entry == NULL || facts->approve_ask == NULL) return POSTING_APPROVE_NOT_ASKED;
     slot = (size_t)(entry - facts->posts->entries);
     if (slot >= POSTS_CAP) return POSTING_APPROVE_NOT_ASKED;
     verdict = facts->approve_ask->marks[slot];
-    if (verdict != POSTING_APPROVE_TAKES && verdict != POSTING_APPROVE_REFUSES) verdict = POSTING_APPROVE_NOT_ASKED;
-    if (verdict != POSTING_APPROVE_NOT_ASKED) return verdict;
+    if (verdict == POSTING_APPROVE_TAKES || verdict == POSTING_APPROVE_REFUSES) return verdict;
     verdict = posting_facts_ask_one(facts, entry);
     facts->approve_ask->marks[slot] = verdict;
     return verdict;

@@ -7,7 +7,7 @@
 
 #include "lib/base/core/str.h"
 
-enum { MESSAGE_NUMBER_MAX = 31 };
+enum { MESSAGE_NUMBER_MAX = 36 };
 
 typedef enum message_number_service {
     MESSAGE_NUMBER_NONE = 0,

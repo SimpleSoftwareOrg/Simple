@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/trade/supply/supply_report/tests/supply_report_goods_random.h"
 
 #include <string.h>
@@ -64,7 +65,7 @@ static void stage_books(random_reader *reader) {
     for (uint32_t index = 0; index < nights; index++) stage_night(reader, REPORT_BENCH_NIGHT + (int32_t)(next_byte(reader) % 90u));
     if (next_byte(reader) % 8u != 0u) return;
     for (int32_t night = 0; report_bench_nights()->count < SUPPLY_NIGHTS; night++) {
-        (void)report_bench_night(REPORT_BENCH_NIGHT + 100 + night, 0, 0);
+        testfit_sure(report_bench_night(REPORT_BENCH_NIGHT + 100 + night, 0, 0)->night == REPORT_BENCH_NIGHT + 100 + night);
     }
 }
 

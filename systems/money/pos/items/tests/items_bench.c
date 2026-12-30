@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "rt/require.h"
 #include "systems/money/pos/items/tests/items_bench.h"
 
 enum { AREA_BYTES = 65536, STEP_BYTES = 16384, JOURNAL_BYTES = 8388608, MICROSECONDS = 1000000 };
@@ -16,7 +17,7 @@ static void refuser_on_applied(const ev_view *view, const ev_head *head, const u
     (void)view;
     (void)head;
     (void)payload;
-    if (refusing) (void)ev_reserve(out, POS_PUT_ITEM, 8);
+    if (refusing) rigor_require(ev_reserve(out, POS_PUT_ITEM, 8) == NULL);
 }
 
 static const ev_handler refuser_handlers[] = {
@@ -131,7 +132,7 @@ pos_put_item bench_item(uint32_t pos_id, uint32_t prev_pos_id, int32_t price_cen
 
 void items_bench_pull(uint32_t pos_id, uint32_t prev_pos_id, int32_t price_cents, uint32_t group) {
     pos_put_item put = bench_item(pos_id, prev_pos_id, price_cents, group);
-    (void)bench_put_item(&put);
+    rigor_require(bench_put_item(&put) == EVTEST_OK);
 }
 
 bool items_bench_open_menu(void) {
@@ -163,7 +164,6 @@ items_view items_bench_view(uint32_t key) {
 
 items_change_info items_bench_change(uint32_t key) {
     items_change_info info;
-    memset(&info, 0, sizeof info);
-    (void)items_change_of(items_bench_menu(), key, &info);
+    if (!items_change_of(items_bench_menu(), key, &info)) memset(&info, 0, sizeof info);
     return info;
 }

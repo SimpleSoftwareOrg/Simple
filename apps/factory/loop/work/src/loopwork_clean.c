@@ -71,7 +71,7 @@ static bool loopwork_clear_on(loopwork *work, int64_t run) {
         default: work->unclean = true; break;
     }
     loopwork_say_uncleared(work, run);
-    (void)loopwork_fail(work, work->clean.words, core_str_from_cstr(work->clean.said));
+    loopwork_note_trouble(work, work->clean.words, core_str_from_cstr(work->clean.said));
     return true;
 }
 

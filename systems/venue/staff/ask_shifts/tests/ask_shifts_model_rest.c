@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "lib/sim/testfit/testfit.h"
+#include "rt/require.h"
 #include "systems/venue/staff/ask_shifts/tests/ask_shifts_model.h"
 
 enum { LINE_TEXT = 160, HEADS_MAX = 12, COUNT_MAX = 12, OFFSET_MAX = 1440 };
@@ -39,7 +40,7 @@ static void select_series(model_run *run, model_selection *selection) {
     if (!model_given(run, MEMBER_SERIES)) {
         series_of_event(run, selection);
     } else if (model_format(run, MEMBER_SERIES)) {
-        (void)ask_shifts_model_uuid(model_pick_of(run, MEMBER_SERIES)->ident, selection->series);
+        rigor_require(ask_shifts_model_uuid(model_pick_of(run, MEMBER_SERIES)->ident, selection->series));
     }
 }
 

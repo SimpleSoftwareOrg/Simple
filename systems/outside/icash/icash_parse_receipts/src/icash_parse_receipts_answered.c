@@ -49,11 +49,11 @@ static void body_answer(const ev_view *view, const outcall_answered *event, cons
     if (body_of(view, event, &body)) run->ended = icash_parse_receipts_slice(run, body);
     if (run->ended == RECEIPTS_SLICE_REFUSED) {
         icash_parse_receipts_error(&run->survey, &run->verdict);
-        (void)icash_parse_receipts_emit_verdict(run->out, &run->base, &run->verdict);
+        icash_parse_receipts_emit_verdict(run->out, &run->base, &run->verdict);
         return;
     }
     walk_of(event, sent, &walk);
-    (void)icash_parse_receipts_conclude(run->out, &walk, &run->base, run);
+    icash_parse_receipts_conclude(run->out, &walk, &run->base, run);
 }
 
 const icash_parse_receipts_tills *icash_parse_receipts_tills_of(const ev_view *view) {
@@ -87,5 +87,5 @@ void icash_parse_receipts_answered_decide(const ev_view *view, const ev_head *he
         body_answer(view, event, sent, run);
         return;
     }
-    (void)icash_parse_receipts_emit_verdict(out, &run->base, &run->verdict);
+    icash_parse_receipts_emit_verdict(out, &run->base, &run->verdict);
 }

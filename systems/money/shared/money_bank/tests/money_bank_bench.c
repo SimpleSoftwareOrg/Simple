@@ -4,6 +4,7 @@
 
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/sim/testfit/testfit.h"
+#include "rt/require.h"
 #include "systems/money/shared/money_bank/tests/money_bank_bench.h"
 
 enum { BENCH_AREA_BYTES = 262144, BENCH_JOURNAL_BYTES = 16777216, BENCH_PAYLOAD_BYTES = 256, BENCH_SYSTEM = 2 };
@@ -21,7 +22,7 @@ static void refuser_on_fact(const ev_view *view, const ev_head *head, const unsi
     (void)view;
     (void)head;
     (void)payload;
-    if (refusing) (void)ev_reserve(out, BANK_CARDPAY_PUT_SALE, 8);
+    if (refusing) rigor_require(ev_reserve(out, BANK_CARDPAY_PUT_SALE, 8) == NULL);
 }
 
 static const ev_handler refuser_handlers[] = {

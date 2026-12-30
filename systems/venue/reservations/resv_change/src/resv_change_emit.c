@@ -74,10 +74,9 @@ static bool emit_requested(ev_out *out, const resv_change_ask *ask, const resv_r
     return true;
 }
 
-static bool emit_answered(ev_out *out, const reservations_answered *answered) {
-    if (resv_change_emit_answered(out, answered, 0) == NULL) return false;
+static void emit_answered(ev_out *out, const reservations_answered *answered) {
+    if (resv_change_emit_answered(out, answered, 0) == NULL) return;
     ev_commit(out);
-    return true;
 }
 
 static reservations_answered answered_of(const resv_change_ask *ask, const uint8_t *event, uint8_t outcome) {
@@ -89,20 +88,20 @@ static reservations_answered answered_of(const resv_change_ask *ask, const uint8
     return answered;
 }
 
-bool resv_change_accept(ev_out *out, const resv_change_ask *ask, const resv_change_plan *plan) {
+void resv_change_accept(ev_out *out, const resv_change_ask *ask, const resv_change_plan *plan) {
     resv_request made = ask->request;
     reservations_answered answered;
     made.change = plan->change;
     memcpy(made.event, plan->event, sizeof made.event);
     if (made.kind == RESERVATIONS_KIND_BOOK) resv_change_booking_identity(&made);
-    if (!emit_forgotten(out, plan->forget) || !emit_requested(out, ask, &made)) return false;
+    if (!emit_forgotten(out, plan->forget) || !emit_requested(out, ask, &made)) return;
     answered = answered_of(ask, made.event, RESERVATIONS_OUTCOME_REQUESTED);
     answered.change = made.change;
     memcpy(answered.reservation, made.resv, sizeof answered.reservation);
-    return emit_answered(out, &answered);
+    emit_answered(out, &answered);
 }
 
-bool resv_change_refuse(ev_out *out, const resv_change_ask *ask, const resv_change_plan *plan) {
+void resv_change_refuse(ev_out *out, const resv_change_ask *ask, const resv_change_plan *plan) {
     reservations_rejected rejected;
     reservations_answered answered = answered_of(ask, plan->event, RESERVATIONS_OUTCOME_REFUSED);
     memset(&rejected, 0, sizeof rejected);
@@ -114,6 +113,6 @@ bool resv_change_refuse(ev_out *out, const resv_change_ask *ask, const resv_chan
     answered.field = plan->field;
     memcpy(answered.reservation, ask->request.resv, sizeof answered.reservation);
     memcpy(answered.table, plan->table, sizeof answered.table);
-    if (!resv_change_emit_rejected(out, &rejected)) return false;
-    return emit_answered(out, &answered);
+    if (!resv_change_emit_rejected(out, &rejected)) return;
+    emit_answered(out, &answered);
 }

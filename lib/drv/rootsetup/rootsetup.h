@@ -242,7 +242,8 @@ typedef struct root_watch {
     drv_inlet inlet;
     uint64_t looked_ms;
     bool again;
-    uint8_t reserved[7];
+    bool blind;
+    uint8_t reserved[6];
     unsigned char held[ROOT_WATCH_BYTES];
     _Alignas(8) unsigned char payload[ROOT_WATCH_BYTES];
     _Alignas(ROOT_WATCH_ROOM_ALIGN) unsigned char room[ROOT_WATCH_ROOM_BYTES];

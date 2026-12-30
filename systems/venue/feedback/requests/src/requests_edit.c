@@ -52,14 +52,14 @@ static requests_problem edit_problem(const requests_ask *ask, const requests_ent
     return edit_content(ask, entry, event);
 }
 
-static bool edit_emit(ev_out *out, const requests_ask *ask, const feedback_edit *event) {
+static void edit_emit(ev_out *out, const requests_ask *ask, const feedback_edit *event) {
     feedback_edited edited = {.request = event->request, .editor = ask->call->ticket.person,
                               .title_bytes = event->title_bytes, .body_bytes = event->body_bytes, .edits = event->edits};
     unsigned char *tail = requests_emit_edited(out, &edited, (uint32_t)event->title_bytes + event->body_bytes);
-    if (tail == NULL) return false;
+    if (tail == NULL) return;
     requests_put_tail(tail, ask);
     ev_commit(out);
-    return requests_changed(out, ask, event->request);
+    requests_changed(out, ask, event->request);
 }
 
 void requests_on_edit(const ev_view *view, const ev_head *head, const feedback_edit *event, ev_out *out) {
@@ -67,11 +67,11 @@ void requests_on_edit(const ev_view *view, const ev_head *head, const feedback_e
     requests_problem problem;
     requests_start(&ask, view, head, &event->call);
     if (ask.book == NULL || !requests_call_holds(&event->call)) return;
-    (void)requests_split(view, event->title_bytes, event->body_bytes, &ask);
+    requests_split(view, event->title_bytes, event->body_bytes, &ask);
     problem = edit_problem(&ask, requests_get(ask.book, event->request), event);
     if (problem.reason != REQUESTS_NO_PROBLEM) {
-        (void)requests_refuse(out, &ask, event->request, &problem);
+        requests_refuse(out, &ask, event->request, &problem);
         return;
     }
-    (void)edit_emit(out, &ask, event);
+    edit_emit(out, &ask, event);
 }

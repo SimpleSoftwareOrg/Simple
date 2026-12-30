@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/posting/channels/chan_setup/src/chan_setup_internal.h"
 
 static const char *const SWITCH_KEYS[5] = {"channel", "enabled", "old_publisher_stopped", "leaves", "from"};
@@ -28,7 +29,7 @@ static bool chan_setup_names_place(const posting_content_state *content, uint8_t
            posting_route_names_place(&content->places.route_slot_ids[idx]);
 }
 
-bool chan_setup_has_route_and_ids(const posting_content_state *content, uint8_t channel, bool *has_route, bool *has_ids) {
+void chan_setup_has_route_and_ids(const posting_content_state *content, uint8_t channel, bool *has_route, bool *has_ids) {
     *has_route = false;
     *has_ids = posting_route_names_place(posting_route_channel_ids(&content->places, channel));
     for (uint32_t idx = 0u; idx < POSTING_CONTENT_ROUTES_CAP; idx++) {
@@ -37,7 +38,6 @@ bool chan_setup_has_route_and_ids(const posting_content_state *content, uint8_t 
         *has_route = true;
         if (chan_setup_names_place(content, channel, idx)) *has_ids = true;
     }
-    return *has_route && *has_ids;
 }
 
 static bool chan_setup_check_desc(chan_setup_run *run, uint8_t channel) {
@@ -68,7 +68,7 @@ static bool chan_setup_fail_switch(chan_setup_run *run, uint8_t reason, const ch
 static bool chan_setup_switch_ready(chan_setup_run *run, uint8_t channel, bool old_stopped) {
     bool has_route = false, has_ids = false;
     if (!chan_setup_check_desc(run, channel)) return false;
-    (void)chan_setup_has_route_and_ids(run->facts.content, channel, &has_route, &has_ids);
+    chan_setup_has_route_and_ids(run->facts.content, channel, &has_route, &has_ids);
     if (!has_route) {
         return chan_setup_fail_switch(run, CHAN_SETUP_REASON_NO_ROUTE,
                                       "Refused: channel needs an enabled route before turning the publish switch on.\n");
@@ -129,11 +129,10 @@ static void chan_setup_say_already(chan_setup_run *run, uint8_t channel) {
 
 static bool chan_setup_read_code(chan_setup_run *run, channels_switch_asked *asked) {
     core_str_t code = {0};
-    uint64_t from = 1u;
     asked->has_code = args_string(run->reader, &FIELD_LEAVES, &code) == ARGS_GIVEN ? 1u : 0u;
-    (void)args_u64(run->reader, &FIELD_FROM, &from);
+    uint64_t from = args_u64_or(run->reader, &FIELD_FROM, 1u);
     if (code.len == sizeof asked->code) memcpy(asked->code, code.ptr, sizeof asked->code);
-    return !args_failing(run->reader) && chan_setup_narrow_u32(from, &asked->from);
+    return !args_failing(run->reader) && core_narrow_u32(from, &asked->from);
 }
 
 static void chan_setup_ask_switch(chan_setup_run *run, channels_switch_asked *asked) {
@@ -148,15 +147,12 @@ static void chan_setup_ask_switch(chan_setup_run *run, channels_switch_asked *as
 
 void chan_setup_do_switch(chan_setup_run *run) {
     const args_keys keys = {.names = SWITCH_KEYS, .count = sizeof SWITCH_KEYS / sizeof SWITCH_KEYS[0]};
-    uint64_t raw_channel = 0u;
     channels_switch_asked asked = {0};
-    bool enabled = false;
-    bool old_stopped = false;
     args_known(run->reader, &keys);
-    (void)args_u64(run->reader, &FIELD_CHANNEL, &raw_channel);
-    (void)args_bool(run->reader, &FIELD_ENABLED, &enabled);
-    (void)args_bool(run->reader, &FIELD_OLD_STOP, &old_stopped);
-    if (!chan_setup_read_code(run, &asked) || !chan_setup_narrow_u8(raw_channel, &asked.channel)) {
+    uint64_t raw_channel = args_u64_or(run->reader, &FIELD_CHANNEL, 0u);
+    bool enabled = args_bool_or(run->reader, &FIELD_ENABLED, false);
+    bool old_stopped = args_bool_or(run->reader, &FIELD_OLD_STOP, false);
+    if (!chan_setup_read_code(run, &asked) || !core_narrow_u8(raw_channel, &asked.channel)) {
         chan_setup_finish_fail(run, CHANNELS_SETUP_OUTCOME_INVALID, CHAN_SETUP_REASON_BAD_ARGS,
                                "Refused: switch_set takes channel 1..16, enabled, and leaves and from of the list.\n");
         return;

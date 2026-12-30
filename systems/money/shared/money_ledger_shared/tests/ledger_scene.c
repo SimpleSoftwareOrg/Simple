@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/sim/testfit/testfit.h"
+#include "rt/require.h"
 #include "systems/money/shared/money_ledger_shared/tests/ledger_scene.h"
 
 static char scene_order[SCENE_ORDER_BYTES];
@@ -144,7 +145,7 @@ static void book_correction(money_ledger_shared_ledger *ledger, int32_t night, i
     given.night = night;
     given.flags = LEDGER_SHARED_FLAG_FROM_COUNT;
     given.counterparty = NULL;
-    (void)ledger_scene_add(ledger, &given);
+    rigor_require(ledger_scene_add(ledger, &given) != 0u);
 }
 
 uint32_t ledger_scene_record_cash(money_ledger_shared_ledger *ledger, int32_t night, int32_t counted_cents, bool settle) {

@@ -337,7 +337,9 @@ static void desk_ctl_status_test_write_at_cap(ctest_t *test, desk_ctl_state *ctl
     ctl->mono = simclock_port(&desk_ctl_status_test_clock);
     ctl->wall = simclock_wall_port(&desk_ctl_status_test_clock);
     memcpy(ctl->status_file_name, "desk.status", 11u);
-    CHECK(test, desk_ctl_maybe_write_status(app, ctl, true));
+    ctl->status_writes = 0u;
+    desk_ctl_maybe_write_status(app, ctl, true);
+    CHECK_EQ_U64(test, ctl->status_writes, 1u);
     port = simfs_port(&desk_ctl_status_test_fs);
     CHECK(test, port.ops->read_all(port.ctx, core_str_from_cstr("desk.status"),
                                    desk_ctl_status_test_file, sizeof desk_ctl_status_test_file,
@@ -396,7 +398,9 @@ static void desk_ctl_status_test_write_at_bound(ctest_t *test, desk_ctl_state *c
     ctl->mono = simclock_port(&desk_ctl_status_test_clock);
     ctl->wall = simclock_wall_port(&desk_ctl_status_test_clock);
     memcpy(ctl->status_file_name, "desk.status", 11u);
-    CHECK(test, desk_ctl_maybe_write_status(app, ctl, true));
+    ctl->status_writes = 0u;
+    desk_ctl_maybe_write_status(app, ctl, true);
+    CHECK_EQ_U64(test, ctl->status_writes, 1u);
     port = simfs_port(&desk_ctl_status_test_fs);
     CHECK(test, port.ops->read_all(port.ctx, core_str_from_cstr("desk.status"),
                                    desk_ctl_status_test_file, sizeof desk_ctl_status_test_file,

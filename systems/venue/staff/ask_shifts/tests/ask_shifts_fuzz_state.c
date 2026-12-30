@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "lib/sim/testfit/testfit.h"
+#include "rt/require.h"
 #include "systems/venue/staff/ask_shifts/tests/ask_shifts_fuzz.h"
 
 enum { STORED_MAX = 12, FOLD_CAP = 256, EXTRA_SLOT = 40, KIT_SHARE = 0x30 };
@@ -71,7 +72,7 @@ static void stored_defaults(uint64_t *state) {
     staff_defaults fact;
     staff_default_line line;
     memset(&fact, 0, sizeof fact);
-    (void)bench_uuid(series_ids[pick_of(state, 3)], fact.series);
+    rigor_require(bench_uuid(series_ids[pick_of(state, 3)], fact.series));
     fact.line_count = testfit_u16(pick_of(state, 14));
     memcpy(folded, &fact, sizeof fact);
     for (uint16_t index = 0; index < fact.line_count; index++) {
@@ -89,7 +90,7 @@ static void stored_row(uint64_t *state) {
     static const uint8_t slots[] = {0, 1, 2, 3, 16, 255};
     staff_shift_row fact;
     memset(&fact, 0, sizeof fact);
-    (void)bench_uuid(events[pick_of(state, sizeof events / sizeof events[0])], fact.event);
+    rigor_require(bench_uuid(events[pick_of(state, sizeof events / sizeof events[0])], fact.event));
     fact.position = testfit_u8(pick_of(state, 7));
     fact.slot = slots[pick_of(state, sizeof slots)];
     fact.flags = next_random(state) & UINT8_MAX;
@@ -104,7 +105,7 @@ static void stored_row(uint64_t *state) {
 static void stored_note(uint64_t *state) {
     staff_note fact;
     memset(&fact, 0, sizeof fact);
-    (void)bench_uuid(events[pick_of(state, sizeof events / sizeof events[0])], fact.event);
+    rigor_require(bench_uuid(events[pick_of(state, sizeof events / sizeof events[0])], fact.event));
     fact.position = testfit_u8(pick_of(state, 7));
     fact.slot = testfit_u8(pick_of(state, 4));
     fact.note_bytes = testfit_u16(pick_of(state, 3));
@@ -116,8 +117,8 @@ static void stored_note(uint64_t *state) {
 static void stored_frozen(uint64_t *state) {
     staff_frozen fact;
     memset(&fact, 0, sizeof fact);
-    (void)bench_uuid(events[2u + pick_of(state, 2)], fact.event);
-    if (pick_of(state, 2) == 0u) (void)bench_uuid(series_ids[pick_of(state, 3)], fact.series);
+    rigor_require(bench_uuid(events[2u + pick_of(state, 2)], fact.event));
+    if (pick_of(state, 2) == 0u) rigor_require(bench_uuid(series_ids[pick_of(state, 3)], fact.series));
     fact.start_utc = extremes[pick_of(state, sizeof extremes / sizeof extremes[0])];
     fact.end_utc = extremes[pick_of(state, sizeof extremes / sizeof extremes[0])];
     memcpy(folded, &fact, sizeof fact);
@@ -128,12 +129,12 @@ static void stored_extra(uint64_t *state) {
     venue_calendar_entry *entry = &calendar.events[EXTRA_SLOT + pick_of(state, 2)];
     memset(entry, 0, sizeof *entry);
     entry->used = 1;
-    (void)bench_uuid(events[2u + pick_of(state, 2)], entry->core.event_id);
+    rigor_require(bench_uuid(events[2u + pick_of(state, 2)], entry->core.event_id));
     entry->core.brand = testfit_u8(pick_of(state, 2));
     entry->core.status = testfit_u8(pick_of(state, 4));
     entry->core.start_utc = extremes[pick_of(state, sizeof extremes / sizeof extremes[0])];
     entry->core.end_utc = extremes[pick_of(state, sizeof extremes / sizeof extremes[0])];
-    if (pick_of(state, 2) == 0u) (void)bench_uuid(series_ids[pick_of(state, 3)], entry->series);
+    if (pick_of(state, 2) == 0u) rigor_require(bench_uuid(series_ids[pick_of(state, 3)], entry->series));
 }
 
 static void fold_stored(uint64_t *state) {

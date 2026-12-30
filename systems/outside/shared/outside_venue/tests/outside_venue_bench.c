@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/d1/catalog/d1_catalog.h"
 #include "systems/outside/shared/outside_venue/tests/outside_venue_bench.h"
 
@@ -17,7 +18,7 @@ static void refuser_on_fact(const ev_view *view, const ev_head *head, const unsi
     (void)view;
     (void)head;
     (void)payload;
-    if (refusing) (void)ev_reserve(out, D1_UNSURE, D1_UNSURE_BYTES);
+    if (refusing) testfit_sure(ev_reserve(out, D1_UNSURE, D1_UNSURE_BYTES) == NULL);
 }
 
 static const ev_handler refuser_handlers[] = {

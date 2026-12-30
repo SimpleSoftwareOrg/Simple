@@ -54,7 +54,7 @@ __attribute__((warn_unused_result)) bool requests_zero(const void *bytes, size_t
 __attribute__((warn_unused_result)) bool requests_tail_is(ev_bytes tail, uint32_t first_bytes, uint32_t second_bytes);
 void requests_count_unapplied(requests_book *book);
 __attribute__((warn_unused_result)) bool requests_call_holds(const call_request *call);
-__attribute__((warn_unused_result)) bool requests_split(const ev_view *view, uint32_t first_bytes, uint32_t second_bytes, requests_ask *ask);
+void requests_split(const ev_view *view, uint32_t first_bytes, uint32_t second_bytes, requests_ask *ask);
 __attribute__((warn_unused_result)) uint8_t requests_status_of(const requests_entry *entry);
 __attribute__((warn_unused_result)) bool requests_body_fits(const requests_book *book, uint32_t freed, uint32_t added);
 __attribute__((warn_unused_result)) bool requests_comment_fits(const requests_book *book, uint32_t added);
@@ -64,9 +64,9 @@ void requests_body_append(requests_book *book, requests_entry *entry, const unsi
 
 __attribute__((warn_unused_result)) requests_problem requests_problem_of(uint8_t reason, uint8_t field);
 __attribute__((warn_unused_result)) requests_problem requests_text_problem(core_str_t text, uint8_t field);
-__attribute__((warn_unused_result)) bool requests_refuse(ev_out *out, const requests_ask *ask, uint32_t subject, const requests_problem *problem);
-__attribute__((warn_unused_result)) bool requests_answer(ev_out *out, const requests_ask *ask, const feedback_answered *shape);
-__attribute__((warn_unused_result)) bool requests_changed(ev_out *out, const requests_ask *ask, uint32_t request);
+void requests_refuse(ev_out *out, const requests_ask *ask, uint32_t subject, const requests_problem *problem);
+void requests_answer(ev_out *out, const requests_ask *ask, const feedback_answered *shape);
+void requests_changed(ev_out *out, const requests_ask *ask, uint32_t request);
 void requests_put_tail(unsigned char *tail, const requests_ask *ask);
 void requests_start(requests_ask *ask, const ev_view *view, const ev_head *head, const call_request *call);
 

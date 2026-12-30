@@ -163,7 +163,7 @@ static void put_all(brief_writer *writer, const brief_input *input, const render
     put_body(writer, input->card, plan);
     put_decisions(writer, input->card);
     brief_put_text(writer, render_done);
-    (void)brief_items(writer, input->card->body, &plan->done);
+    brief_items(writer, input->card->body, &plan->done);
     brief_put_text(writer, render_rules);
     brief_quote(writer, input->rules, input->rules_len);
     brief_quote(writer, input->checks, input->checks_len);
@@ -220,7 +220,8 @@ static uint8_t check(const brief_input *input, render_plan *plan) {
     brief_writer writer = {NULL, 0, 0, false};
     const brief_card *card = input->card;
     if (!brief_done_find(card->body, card->body_len, &plan->done)) return BRIEF_NO_DONE;
-    if (brief_items(&writer, card->body, &plan->done) == 0u) return BRIEF_NO_DONE;
+    brief_items(&writer, card->body, &plan->done);
+    if (writer.used == 0u) return BRIEF_NO_DONE;
     if (writer.used > BRIEF_DONE_MAX) return BRIEF_BAD_ISSUE;
     return input->rules_len > BRIEF_RULES_MAX || input->checks_len > BRIEF_RULES_MAX - input->rules_len ? BRIEF_BAD_RULES : BRIEF_OK;
 }

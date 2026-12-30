@@ -129,7 +129,7 @@ void supply_report_order(const supply_report_run *run) {
     supply_report_span span;
     supply_report_shown shown = {.run = run, .span = &span};
     if (!supply_report_span_read(run, &span, false)) {
-        (void)supply_report_refused(run);
+        supply_report_say_failure(run);
         return;
     }
     shown.supplier = supply_report_supplier_read(run);

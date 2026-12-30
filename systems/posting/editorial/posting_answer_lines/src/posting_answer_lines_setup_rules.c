@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/str.h"
 #include "systems/posting/editorial/alert_lines/alert_lines.h"
 #include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
@@ -24,7 +25,7 @@ static bool rules_req_u8(args_reader *reader, const char *name, uint8_t high, ui
     args_field fld = {name, "Refused: missing required rule field.\n", "Refused: rule field out of range.\n",
                       "Refused: rule field out of range.\n", 0, high};
     uint64_t val = 0u;
-    return args_u64(reader, &fld, &val) == ARGS_GIVEN && posting_values_narrow_u8(val, out);
+    return args_u64(reader, &fld, &val) == ARGS_GIVEN && core_narrow_u8(val, out);
 }
 
 static bool rules_opt_cadence(args_reader *reader, editorial_rule_cadence_set *item) {
@@ -36,23 +37,20 @@ static bool rules_opt_cadence(args_reader *reader, editorial_rule_cadence_set *i
                         "Refused: max_per_day out of range.\n", 0, UINT16_MAX};
     args_field f_forbid = {"forbid_prices", NULL, "Refused: forbid_prices must be boolean.\n",
                            "Refused: forbid_prices must be boolean.\n", 0, 0};
-    uint64_t v_lead = 0u, v_gap = 0u, v_max = 0u;
-    bool forbid = false;
-    (void)args_u64(reader, &f_lead, &v_lead);
-    (void)args_u64(reader, &f_gap, &v_gap);
-    (void)args_u64(reader, &f_max, &v_max);
-    (void)args_bool(reader, &f_forbid, &forbid);
+    uint64_t v_lead = args_u64_or(reader, &f_lead, 0u);
+    uint64_t v_gap = args_u64_or(reader, &f_gap, 0u);
+    uint64_t v_max = args_u64_or(reader, &f_max, 0u);
+    bool forbid = args_bool_or(reader, &f_forbid, false);
     item->forbid_prices = forbid ? 1u : 0u;
-    return posting_values_narrow_u32(v_lead, &item->lead_s) && posting_values_narrow_u32(v_gap, &item->min_gap_s) &&
-           posting_values_narrow_u16(v_max, &item->max_per_day);
+    return core_narrow_u32(v_lead, &item->lead_s) && core_narrow_u32(v_gap, &item->min_gap_s) &&
+           core_narrow_u16(v_max, &item->max_per_day);
 }
 
 bool posting_answer_lines_read_zone(args_reader *reader, editorial_rule_zone_set *item) {
-    int64_t std_val = 0, dst_val = 0;
-    (void)args_i64(reader, &RULES_FIELD_OFFSET_STD, &std_val);
-    (void)args_i64(reader, &RULES_FIELD_OFFSET_DST, &dst_val);
-    return posting_values_narrow_i32(std_val, &item->std_offset_s) &&
-           posting_values_narrow_i32(dst_val, &item->dst_offset_s) &&
+    int64_t std_val = args_i64_or(reader, &RULES_FIELD_OFFSET_STD, 0);
+    int64_t dst_val = args_i64_or(reader, &RULES_FIELD_OFFSET_DST, 0);
+    return core_narrow_i32(std_val, &item->std_offset_s) &&
+           core_narrow_i32(dst_val, &item->dst_offset_s) &&
            rules_req_u8(reader, "dst_start_month", RULES_MONTH_LAST, &item->dst_start_month) &&
            rules_req_u8(reader, "dst_start_hour_utc", RULES_HOUR_LAST, &item->dst_start_hour_utc) &&
            rules_req_u8(reader, "dst_end_month", RULES_MONTH_LAST, &item->dst_end_month) &&
@@ -61,9 +59,8 @@ bool posting_answer_lines_read_zone(args_reader *reader, editorial_rule_zone_set
 }
 
 bool posting_answer_lines_read_cadence(args_reader *reader, editorial_rule_cadence_set *item) {
-    uint64_t raw_ch = 0u;
-    (void)args_u64(reader, &RULES_FIELD_CHANNEL, &raw_ch);
-    return posting_values_narrow_u8(raw_ch, &item->channel) && rules_opt_cadence(reader, item) &&
+    uint64_t raw_ch = args_u64_or(reader, &RULES_FIELD_CHANNEL, 0u);
+    return core_narrow_u8(raw_ch, &item->channel) && rules_opt_cadence(reader, item) &&
            rules_req_u8(reader, "pref_hour", RULES_HOUR_LAST, &item->pref_hour) &&
            rules_req_u8(reader, "pref_minute", RULES_MINUTE_LAST, &item->pref_minute) &&
            rules_req_u8(reader, "quiet_weekdays", EDITORIAL_RULE_WEEKDAYS_MASK, &item->quiet_weekdays) &&
@@ -72,12 +69,10 @@ bool posting_answer_lines_read_cadence(args_reader *reader, editorial_rule_caden
 
 bool posting_answer_lines_read_slot_id(args_reader *reader, uint8_t event_id[EDITORIAL_ID_BYTES],
                                              uint8_t *channel) {
-    core_str_t ev_hex = {0};
-    uint64_t raw_ch = 0u;
-    (void)args_string(reader, &RULES_FIELD_EVENT_ID, &ev_hex);
-    (void)args_u64(reader, &RULES_FIELD_CHANNEL, &raw_ch);
+    core_str_t ev_hex = args_string_or(reader, &RULES_FIELD_EVENT_ID, (core_str_t){0});
+    uint64_t raw_ch = args_u64_or(reader, &RULES_FIELD_CHANNEL, 0u);
     return !args_failing(reader) && posting_values_parse_hex_id(ev_hex, event_id) &&
-           posting_values_narrow_u8(raw_ch, channel);
+           core_narrow_u8(raw_ch, channel);
 }
 
 bool posting_answer_lines_setup_parse_section(args_reader *reader, uint8_t *out) {
@@ -149,25 +144,20 @@ bool posting_answer_lines_read_limits(args_reader *reader, posting_answer_lines_
     out->has_missed = args_u64(reader, &LIMITS_FIELD_MISSED, &raw_missed) == ARGS_GIVEN;
     out->has_window = args_u64(reader, &LIMITS_FIELD_WINDOW, &raw_window) == ARGS_GIVEN;
     if (args_failing(reader) || (!out->has_missed && !out->has_window)) return false;
-    (void)posting_values_narrow_u32(raw_missed, &out->missed);
-    (void)posting_values_narrow_u16(raw_window, &out->window);
-    return true;
+    return core_narrow_u32(raw_missed, &out->missed) && core_narrow_u16(raw_window, &out->window);
 }
 
 bool posting_answer_lines_read_editor(args_reader *reader, editorial_posting_editor_set *out) {
-    uint64_t raw_person = 0u, raw_role = 0u;
-    (void)args_u64(reader, &LIMITS_FIELD_PERSON, &raw_person);
-    (void)args_u64(reader, &LIMITS_FIELD_ROLE, &raw_role);
-    return !args_failing(reader) && posting_values_narrow_u32(raw_person, &out->person) &&
-           posting_values_narrow_u8(raw_role, &out->role);
+    uint64_t raw_person = args_u64_or(reader, &LIMITS_FIELD_PERSON, 0u);
+    uint64_t raw_role = args_u64_or(reader, &LIMITS_FIELD_ROLE, 0u);
+    return !args_failing(reader) && core_narrow_u32(raw_person, &out->person) &&
+           core_narrow_u8(raw_role, &out->role);
 }
 
 bool posting_answer_lines_read_approver(args_reader *reader, editorial_posting_approver_set *out) {
-    uint64_t raw_person = 0u;
-    bool enabled = false;
-    (void)args_u64(reader, &LIMITS_FIELD_PERSON, &raw_person);
-    (void)args_bool(reader, &LIMITS_FIELD_ENABLED, &enabled);
-    if (args_failing(reader) || !posting_values_narrow_u32(raw_person, &out->person)) return false;
+    uint64_t raw_person = args_u64_or(reader, &LIMITS_FIELD_PERSON, 0u);
+    bool enabled = args_bool_or(reader, &LIMITS_FIELD_ENABLED, false);
+    if (args_failing(reader) || !core_narrow_u32(raw_person, &out->person)) return false;
     out->enabled = enabled ? 1u : 0u;
     return true;
 }

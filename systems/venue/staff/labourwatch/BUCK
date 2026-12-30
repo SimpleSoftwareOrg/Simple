@@ -33,6 +33,7 @@ c_library(
     ],
     headers = ["tests/labourwatch_bench.h", "tests/labourwatch_direct.h"],
     deps = [
+        "gate//rt:require",
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evcat:evcat",
         "//lib/sim/testfit:testfit",

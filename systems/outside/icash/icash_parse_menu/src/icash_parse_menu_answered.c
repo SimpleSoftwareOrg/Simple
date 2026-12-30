@@ -39,15 +39,16 @@ static void walk_of(const outcall_answered *event, const icash_parse_menu_go *se
     memcpy(walk->arg, sent->arg, sizeof walk->arg);
 }
 
-static bool list_answer(const outcall_answered *event, const icash_parse_menu_go *sent, menu_run *run, core_str_t body) {
+static void list_answer(const outcall_answered *event, const icash_parse_menu_go *sent, menu_run *run, core_str_t body) {
     icash_parse_menu_walk walk;
     run->ended = icash_parse_menu_slice(run, body);
     if (run->ended != MENU_SLICE_REFUSED) {
         walk_of(event, sent, &walk);
-        return icash_parse_menu_conclude(run->out, &walk, &run->base, run);
+        icash_parse_menu_conclude(run->out, &walk, &run->base, run);
+        return;
     }
     icash_parse_menu_error(sent->operation, &run->survey, &run->verdict);
-    return icash_parse_menu_emit_verdict(run->out, &run->base, &run->verdict, sent->call);
+    icash_parse_menu_emit_verdict(run->out, &run->base, &run->verdict, sent->call);
 }
 
 static void write_answer(const icash_parse_menu_go *sent, menu_run *run, core_str_t body) {
@@ -64,12 +65,12 @@ static void body_answer(const ev_view *view, const outcall_answered *event, cons
     icash_parse_menu_verdict_of(ICASH_ANSWER_MALFORMED, OUTCALL_OUTCOME_BAD_ANSWER, &run->verdict);
     if (body_of(view, event, &body)) {
         if (icash_parse_menu_is_list(sent->operation)) {
-            (void)list_answer(event, sent, run, body);
+            list_answer(event, sent, run, body);
             return;
         }
         write_answer(sent, run, body);
     }
-    (void)icash_parse_menu_emit_verdict(run->out, &run->base, &run->verdict, sent->call);
+    icash_parse_menu_emit_verdict(run->out, &run->base, &run->verdict, sent->call);
 }
 
 static void login_answer(const ev_view *view, const outcall_answered *event, menu_verdict *verdict) {
@@ -104,5 +105,5 @@ void icash_parse_menu_answered_decide(const ev_view *view, const ev_head *head, 
         body_answer(view, event, sent, run);
         return;
     }
-    (void)icash_parse_menu_emit_verdict(out, &run->base, &run->verdict, sent->call);
+    icash_parse_menu_emit_verdict(out, &run->base, &run->verdict, sent->call);
 }

@@ -86,7 +86,7 @@ static void note_untimely(icash_sync_sync *sync) {
 
 static bool goes_on(icash_sync_sync *sync, const icash_done *done) {
     if ((done->flags & ICASH_DONE_UNSORTED) != 0) note_untimely(sync);
-    if (sync->pass_untimely != 0 || done->newest_utc - 1 <= sync->pass_from_utc) return false;
+    if (sync->pass_untimely != 0 || done->newest_utc == INT64_MIN || done->newest_utc - 1 <= sync->pass_from_utc) return false;
     sync->pass_from_utc = done->newest_utc - 1;
     sync->pass_offset = 0;
     return true;

@@ -266,12 +266,10 @@ void posting_content_book_on_plive(void *raw, const ev_head *head, const editori
     slot = pc_find_pub(state, event->pub_id);
     if (slot == PC_NO_SLOT) return;
     pub = &state->pubs[slot];
-    posting_book_note_arrived(pub);
-    posting_book_note_late_change(state->pubs, pub);
+    posting_book_take_live(state->pubs, pub, tail.bytes, event->remote_id_bytes);
     if (event->confirmed != 0 && event->actor == EDITORIAL_PUB_ACTOR_SYSTEM) pub->is_closed = 0;
     note_live(state, pub);
     pub->is_final = 1;
-    if (event->remote_id_bytes > 0 && tail.bytes != NULL) posting_book_set_number(pub, tail.bytes, event->remote_id_bytes);
     pc_note_held(state, pub->post_id);
 }
 

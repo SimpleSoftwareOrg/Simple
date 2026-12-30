@@ -109,7 +109,7 @@ static void see_post(void *context, const posts_entry *entry, int64_t due_utc) {
         return;
     }
     if (release->is_late != 0u) {
-        if (is_own_post(release, entry)) (void)emit_planned(release->eval, entry, due_utc);
+        if (is_own_post(release, entry) && !emit_planned(release->eval, entry, due_utc)) release->is_stopped = 1u;
         return;
     }
     if (release->planned < release->room) {

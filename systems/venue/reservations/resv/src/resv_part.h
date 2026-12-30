@@ -87,7 +87,7 @@ void resv_store_texts(resv_book *book, const resv_owner *owner, uint8_t bits, co
 
 __attribute__((warn_unused_result)) reservations_rejected resv_rejection(const uint8_t *identity, uint16_t command, uint8_t reason);
 __attribute__((warn_unused_result)) bool resv_put_emit_core_or_texts(const resv_put_run *run, ev_out *out);
-__attribute__((warn_unused_result)) bool resv_put_emit_refusals(const resv_put_run *run, ev_out *out);
+void resv_put_emit_refusals(const resv_put_run *run, ev_out *out);
 void resv_put_emit_outside(const resv_put_run *run, ev_out *out);
 
 void resv_core_from_booking(const resv_request *request, uint8_t status, resv_core *core);

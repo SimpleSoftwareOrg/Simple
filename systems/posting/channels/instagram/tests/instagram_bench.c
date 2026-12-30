@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "rt/require.h"
 #include "systems/posting/channels/instagram/tests/instagram_bench.h"
 #include "systems/posting/channels/chan_sends/tests/chan_sends_kit.h"
 #include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
@@ -142,7 +143,7 @@ void bench_load_pc(posting_content_state *dest, const posting_content_view *item
     if (text_len > 0) memcpy(post->text, item->text.ptr, text_len);
     if (item->image_count > 0) ig_seed_photo(dest, item);
     ig_seed_pub(dest, item);
-    (void)posting_content_kit_approve_held(dest, post->post_id);
+    rigor_require(posting_content_kit_approve_held(dest, post->post_id));
 }
 
 outcall_go bench_make_go(uint16_t operation, uint8_t step, const char *ref) {

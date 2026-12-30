@@ -1,4 +1,5 @@
 #include "systems/posting/editorial/posting_ask/tests/posting_ask_bench_refusal.h"
+#include "rt/require.h"
 #include "systems/posting/editorial/posting_ask/tests/posting_ask_bench.h"
 
 #include <string.h>
@@ -215,7 +216,7 @@ void posting_ask_bench_put_blob(posting_ask_bench *bench, const unsigned char *d
     uint32_t safe = len <= EDITORIAL_TEXT_MAX ? len : EDITORIAL_TEXT_MAX;
     const unsigned char empty[1] = {0};
     while (slot + 1u < POSTING_ASK_BENCH_BLOBS && bench->blobs[slot].used != 0) slot += 1u;
-    (void)sha256_of(safe > 0 && data != NULL ? data : empty, safe, out_hash);
+    rigor_require(sha256_of(safe > 0 && data != NULL ? data : empty, safe, out_hash));
     memcpy(bench->blobs[slot].hash, out_hash, EDITORIAL_HASH_BYTES);
     bench->blobs[slot].bytes = safe;
     bench->blobs[slot].used = 1u;

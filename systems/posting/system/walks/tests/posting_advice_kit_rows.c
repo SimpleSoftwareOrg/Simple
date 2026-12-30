@@ -128,18 +128,17 @@ static bool advice_quiet_pub_id(const char *pub, uint8_t out[EDITORIAL_ID_BYTES]
     return true;
 }
 
-static bool advice_quiet_row_id(const char *row, uint8_t out[EDITORIAL_ID_BYTES]) {
+static void advice_quiet_row_id(const char *row, uint8_t out[EDITORIAL_ID_BYTES]) {
     const char *direct = advice_row_direct_post(row);
     const char *pub = advice_row_find_label(row, "pub_id=", 7u);
     char own_hex[WALK_HEX];
     if (direct != NULL) {
         advice_row_parse_pub(direct, out);
-        return true;
+        return;
     }
-    if (pub != NULL && advice_quiet_pub_id(pub, out)) return true;
+    if (pub != NULL && advice_quiet_pub_id(pub, out)) return;
     walk_name_post(own_hex);
     advice_row_parse_pub(own_hex, out);
-    return false;
 }
 
 static const posts_entry *advice_quiet_post_entry(const uint8_t post_id[EDITORIAL_ID_BYTES]) {
@@ -160,7 +159,7 @@ bool advice_quiet_claim_right(const char *row) {
     const posts_entry *entry;
     const rules_state *rules = posting_bench_rules(approval_kit_bench());
     const posting_content_state *content = posting_bench_content(approval_kit_bench());
-    (void)advice_quiet_row_id(row, post_id);
+    advice_quiet_row_id(row, post_id);
     entry = advice_quiet_post_entry(post_id);
     if (entry == NULL || rules == NULL || content == NULL) {
         return false;

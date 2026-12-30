@@ -27,11 +27,11 @@ uint8_t alerts_mark_problem(const alerts_list *list, const alerts_mark *mark) {
 static void alerts_mark_act(ev_out *out, const alerts_list *list, const alerts_mark *mark) {
     uint8_t problem = alerts_mark_problem(list, mark);
     if (problem == ALERTS_ALREADY_DONE) {
-        (void)alerts_answer(out, mark, NOTIFY_OUTCOME_UNCHANGED, 0);
+        alerts_answer(out, mark, NOTIFY_OUTCOME_UNCHANGED, 0);
     } else if (problem != 0u) {
-        if (alerts_say_refused(out, mark, problem)) (void)alerts_answer(out, mark, NOTIFY_OUTCOME_REFUSED, problem);
+        if (alerts_say_refused(out, mark, problem)) alerts_answer(out, mark, NOTIFY_OUTCOME_REFUSED, problem);
     } else if (alerts_say_done(out, mark)) {
-        (void)alerts_answer(out, mark, NOTIFY_OUTCOME_CHANGED, 0);
+        alerts_answer(out, mark, NOTIFY_OUTCOME_CHANGED, 0);
     }
 }
 

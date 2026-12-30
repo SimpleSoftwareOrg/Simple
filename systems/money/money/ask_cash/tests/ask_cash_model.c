@@ -147,10 +147,9 @@ int32_t model_write_night(model_run *run, const char *missing, bool *given) {
     return *given ? testfit_signed_i32(pick->number) : 0;
 }
 
-bool model_write_night_ok(model_run *run, int32_t night) {
-    if (night >= MONEY_NIGHT_MIN && night <= MONEY_NIGHT_MAX && night <= run->tonight) return true;
+void model_check_write_night(model_run *run, int32_t night) {
+    if (night >= MONEY_NIGHT_MIN && night <= MONEY_NIGHT_MAX && night <= run->tonight) return;
     ask_cash_model_fail(run, run->late.bytes);
-    return false;
 }
 
 static uint8_t word_set(uint8_t key) {
@@ -170,6 +169,11 @@ bool model_word(model_run *run, uint8_t key, uint8_t *value) {
     }
     ask_cash_model_fail(run, word_refusals[set]);
     return false;
+}
+
+uint8_t model_word_or(model_run *run, uint8_t key, uint8_t other) {
+    uint8_t value = other;
+    return model_word(run, key, &value) ? value : other;
 }
 
 const char *model_kind_name(uint8_t kind) {
@@ -239,9 +243,9 @@ static int64_t offset_most(uint16_t tool) {
 static void ranged(model_run *run, uint16_t tool, money_answered_cash_books *answered) {
     range(run, tool == MONEY_TOOL_LIST_CASH_COUNTS ? 365 : 6, tool == MONEY_TOOL_GET_CASH_SUMMARY, answered);
     if (tool == MONEY_TOOL_LIST_CASH_LEDGER) {
-        (void)model_word(run, KEY_KIND, &answered->kind);
-        (void)model_word(run, KEY_CATEGORY, &answered->category);
-        (void)model_word(run, KEY_DIRECTION, &answered->direction);
+        answered->kind = model_word_or(run, KEY_KIND, answered->kind);
+        answered->category = model_word_or(run, KEY_CATEGORY, answered->category);
+        answered->direction = model_word_or(run, KEY_DIRECTION, answered->direction);
     }
     offset(run, offset_most(tool), answered);
 }

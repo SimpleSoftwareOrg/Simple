@@ -19,8 +19,8 @@ static void put_event_changed(posting_view_buf *buf, const posting_view_facts *f
     const int64_t old_start_utc = post_known_start_online(&books, record);
     posting_alerts_put_reason(buf, record);
     if (event != NULL && event->has_core != 0 && old_start_utc > 0 && event->start_utc != old_start_utc) {
-        (void)posting_names_append_time(buf, facts, old_start_utc, ": its start, from ");
-        (void)posting_names_append_time(buf, facts, event->start_utc, " to ");
+        posting_names_append_time(buf, facts, old_start_utc, ": its start, from ");
+        posting_names_append_time(buf, facts, event->start_utc, " to ");
     }
     posting_view_buf_cstr(buf, post_known_lost_change(&books, record->post_id) == NULL
                                    ? "; the old text is still online" : "; it is not known whether the new text is online");
@@ -94,7 +94,7 @@ static void put_looks(posting_view_buf *buf, const posting_view_facts *facts, co
     sent_words_put_old(buf, &event);
     if (record->total == 0u) return;
     posting_answer_lines_put_looks_count(buf, record->total);
-    (void)posting_names_append_time(buf, facts, posting_view_utc(record->last_us), ", last at ");
+    posting_names_append_time(buf, facts, posting_view_utc(record->last_us), ", last at ");
     posting_view_buf_cstr(buf, ", and could not settle it");
 }
 
@@ -292,7 +292,7 @@ void posting_view_put_lost_plan(posting_view_buf *buf, const posting_view_facts 
     }
     if (lost && post_known_is_being_sent(&books, entry)) return;
     posting_view_buf_part(buf, POSTING_PART_OTHER, lost ? "plan lost" : "not sent");
-    (void)posting_names_append_time(buf, facts, record->due_utc, ", it was planned for ");
+    posting_names_append_time(buf, facts, record->due_utc, ", it was planned for ");
     posting_view_buf_cstr(buf, ": ");
     posting_view_put_alert_reason(buf, facts, record);
     if (!lost && posting_rows_no_step(facts, record) == NULL) put_lost_do(buf, facts, record, entry);

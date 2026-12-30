@@ -17,16 +17,13 @@ typedef enum posting_watch_held_kind {
     POSTING_WATCH_HELD_QUIET = 6
 } posting_watch_held_kind;
 
-static uint32_t posting_watch_rank_posts(const posting_view_facts *facts) {
+static void posting_watch_rank_posts(const posting_view_facts *facts) {
     const post_known_books books = posting_facts_books(facts);
-    uint32_t shown = 0;
     for (uint32_t slot = 0; slot < POSTS_CAP; slot++) {
         const posts_entry *entry = &facts->posts->entries[slot];
         const bool is_shown = posting_watch_alerts_nowhere(facts, entry) || posting_facts_alerts_held_back(facts, entry);
         facts->order->post_rank[slot] = is_shown ? post_known_rank(&books, entry, facts->now_utc) : POSTING_ORDER_HIDDEN;
-        shown += is_shown ? 1u : 0u;
     }
-    return shown;
 }
 
 static bool posting_watch_edit_waits(const posting_view_facts *facts, const publications_record *rec) {
@@ -165,24 +162,21 @@ static void posting_watch_put_held_too_late(posting_view_buf *buf, const posting
     missed_words_too_late(buf, &held);
 }
 
-static uint32_t posting_watch_rank_pubs(const posting_view_facts *facts) {
+static void posting_watch_rank_pubs(const posting_view_facts *facts) {
     const post_known_books books = posting_facts_books(facts);
-    uint32_t shown = 0;
     uint32_t told = 0;
     for (uint32_t slot = 0; slot < PUBLICATIONS_CAP; slot++) {
         const publications_record *rec = &facts->pubs->records[slot];
         const bool is_shown = posting_watch_is_leaving(facts, rec) || posting_watch_leads_channel(facts, rec, &told);
         facts->order->pub_rank[slot] = is_shown ? post_known_rank(&books, posts_find(facts->posts, rec->post_id), facts->now_utc)
                                                 : POSTING_ORDER_HIDDEN;
-        shown += is_shown ? 1u : 0u;
     }
-    return shown;
 }
 
-uint32_t posting_watch_more_alerts(const posting_watch_ctx *ctx) {
-    const uint32_t posts = posting_watch_rank_posts(&ctx->facts);
-    const uint32_t pubs = posting_watch_rank_pubs(&ctx->facts);
-    return posts + pubs + posting_watch_rank_planned(ctx);
+void posting_watch_more_alerts(const posting_watch_ctx *ctx) {
+    posting_watch_rank_posts(&ctx->facts);
+    posting_watch_rank_pubs(&ctx->facts);
+    posting_watch_rank_planned(ctx);
 }
 
 static void posting_watch_put_pub(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec) {

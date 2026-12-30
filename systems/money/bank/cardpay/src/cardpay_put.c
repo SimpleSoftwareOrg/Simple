@@ -5,7 +5,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/bank/cardpay/src/cardpay_glue.h"
 
-static bool reject(ev_out *out, const bank_cardpay_sale *sale, uint8_t reason) {
+static void reject(ev_out *out, const bank_cardpay_sale *sale, uint8_t reason) {
     bank_cardpay_rejected rejected;
     memset(&rejected, 0, sizeof rejected);
     rejected.command = BANK_CARDPAY_COMMAND_PUT_TAKEN_UP_TO;
@@ -15,7 +15,7 @@ static bool reject(ev_out *out, const bank_cardpay_sale *sale, uint8_t reason) {
         rejected.command = BANK_CARDPAY_COMMAND_PUT_SALE;
     }
     rejected.reason = reason;
-    return cardpay_emit_rejected(out, &rejected);
+    cardpay_emit_rejected(out, &rejected);
 }
 
 static uint8_t sale_refusal(const money_bank_bank *bank, const bank_cardpay_sale *sale, const bank_cardpay_sale *kept) {
@@ -35,7 +35,7 @@ void cardpay_on_put_sale(const ev_view *view, const ev_head *head, const bank_ca
     kept = money_bank_sale_of(bank, event->sale_id);
     refusal = sale_refusal(bank, event, kept);
     if (refusal != CARDPAY_NO_PROBLEM) {
-        (void)reject(out, event, refusal);
+        reject(out, event, refusal);
         return;
     }
     if (kept != NULL && memcmp(kept, event, sizeof *event) == 0) return;
@@ -53,7 +53,7 @@ void cardpay_on_put_taken_up_to(const ev_view *view, const ev_head *head, const 
     (void)head;
     if (bank == NULL) return;
     if (!cardpay_mark_valid(event->up_to_utc)) {
-        (void)reject(out, NULL, BANK_CARDPAY_REJECT_BAD_TIME);
+        reject(out, NULL, BANK_CARDPAY_REJECT_BAD_TIME);
         return;
     }
     if (mark_adds_nothing(money_bank_taken_up_to(bank), event->up_to_utc)) return;

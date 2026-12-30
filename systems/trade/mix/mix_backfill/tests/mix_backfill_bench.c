@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/trade/mix/mix_backfill/tests/mix_backfill_bench.h"
 
 #include <string.h>
@@ -130,7 +131,7 @@ const mix_backfill_book *backfill_book(void) {
 
 int32_t backfill_night(const char *date) {
     int32_t night = 0;
-    (void)eutime_day_from_text(core_str_from_cstr(date), &night);
+    testfit_sure(eutime_day_from_text(core_str_from_cstr(date), &night));
     return night;
 }
 

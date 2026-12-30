@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "rt/require.h"
 #include "systems/posting/editorial/alert_book/alert_book_write.h"
 #include "systems/posting/editorial/editorial_rules/rules.h"
 #include "systems/posting/shared/posting_keys/posting_keys.h"
@@ -120,7 +121,7 @@ void switch_source_kit_limits(uint8_t channel, uint32_t text_max, uint32_t capti
 
 void switch_source_kit_forbid(const char *word) {
     const size_t length = strlen(word);
-    (void)rules_apply_term_add(&switch_source_kit_rules, (const uint8_t *)word, length);
+    rigor_require(rules_apply_term_add(&switch_source_kit_rules, (const uint8_t *)word, length) == RULES_OK);
 }
 
 void switch_source_kit_key_missing(void) {

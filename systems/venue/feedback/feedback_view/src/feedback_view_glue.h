@@ -73,7 +73,7 @@ void feedback_view_fill_offset(rows *builder, const void *subject);
 void feedback_view_fill_get(rows *builder, const void *subject);
 void feedback_view_fill_comments_from(rows *builder, const void *subject);
 
-__attribute__((warn_unused_result)) bool feedback_view_edit_bits(const feedback_view_subject *subject, uint8_t *edits);
+__attribute__((warn_unused_result)) uint8_t feedback_view_edit_bits(const feedback_view_subject *subject);
 __attribute__((warn_unused_result)) requests_filter feedback_view_filter(const feedback_view_subject *subject);
 __attribute__((warn_unused_result)) size_t feedback_view_list_total(const feedback_view_subject *subject);
 __attribute__((warn_unused_result)) size_t feedback_view_comment_total(const feedback_view_subject *subject, uint32_t request);

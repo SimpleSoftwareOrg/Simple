@@ -42,7 +42,7 @@ __attribute__((warn_unused_result)) bool waits_has_ready_match(const waits_book 
 __attribute__((warn_unused_result)) bool waits_answer_holds(const crew_talk_answered *event);
 
 __attribute__((warn_unused_result)) const waits_book *waits_read_book(const ev_view *view);
-__attribute__((warn_unused_result)) bool waits_emit_over(ev_out *out, const crew_wait_over *event);
+void waits_emit_over(ev_out *out, const crew_wait_over *event);
 
 void waits_on_asked(const ev_view *view, const ev_head *head, const crew_wait_asked *event, ev_out *out);
 void waits_on_said(const ev_view *view, const ev_head *head, const crew_talk_said *event, ev_out *out);

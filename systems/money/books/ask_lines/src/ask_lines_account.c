@@ -61,13 +61,12 @@ static void ask_lines_iban(args_reader *reader, books_set_account *request) {
 static void ask_lines_account_days(args_reader *reader, books_set_account *request) {
     const json_value_t *closed = args_value(reader, "closed_date");
     core_str_t empty = {NULL, 0};
-    if (ask_lines_day(reader, "", "opened_date", &request->opened_day) == ARGS_GIVEN) {
-        request->given |= BOOKS_ACCOUNT_GIVEN_OPENED;
-    }
+    request->opened_day = ask_lines_day(reader, "", "opened_date");
+    if (request->opened_day != 0) request->given |= BOOKS_ACCOUNT_GIVEN_OPENED;
     if (closed == NULL || args_failing(reader)) return;
     request->given |= BOOKS_ACCOUNT_GIVEN_CLOSED;
     if (json_get_str(closed, &empty) && empty.len == 0u) return;
-    (void)ask_lines_day(reader, "", "closed_date", &request->closed_day);
+    request->closed_day = ask_lines_day(reader, "", "closed_date");
 }
 
 static void ask_lines_add_ready(args_reader *reader, const books_set_account *request) {
@@ -126,7 +125,7 @@ static void ask_lines_change_ready(args_reader *reader, const books_set_account 
 static void ask_lines_account_args(const ask_lines_run *run, books_set_account *request) {
     static const char *const names[] = {"account", "label", "kind", "currency", "iban", "opened_date", "closed_date"};
     ask_lines_known(run, names, sizeof names / sizeof names[0]);
-    (void)ask_lines_account(run, &request->account);
+    ask_lines_account(run, &request->account);
     ask_lines_label(run->reader, request);
     ask_lines_kind_currency(run->reader, request);
     ask_lines_iban(run->reader, request);

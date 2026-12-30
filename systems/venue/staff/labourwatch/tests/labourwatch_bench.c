@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "rt/require.h"
 #include "systems/venue/staff/labourwatch/tests/labourwatch_bench.h"
 #include "systems/venue/staff/shifts/tests/shifts_calendar.h"
 
@@ -63,7 +64,7 @@ static void refuser_on_raise(const ev_view *view, const ev_head *head, const uns
     (void)view;
     (void)head;
     (void)payload;
-    if (refusing) (void)ev_reserve(out, STAFF_CONTRACTS_REJECTED, sizeof(staff_contract_refusal));
+    if (refusing) rigor_require(ev_reserve(out, STAFF_CONTRACTS_REJECTED, sizeof(staff_contract_refusal)) == NULL);
 }
 
 static const ev_entry *const refuser_slots[] = {&notify_raise_entry};

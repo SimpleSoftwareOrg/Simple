@@ -3,18 +3,20 @@
 #include <string.h>
 
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
+#include "rt/require.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/system/walks/tests/posting_walk_kit.h"
 
 enum { SERVICE_LIST = 6000, SERVICE_BODY = 256, SERVICE_ROW = 700, SERVICE_HOUR_S = 3600, SERVICE_DAY_S = 86400,
        SERVICE_MIDNIGHT_UTC = POSTING_BENCH_START_UTC - 8 * SERVICE_HOUR_S, SERVICE_FIRST_DAY = 15 };
 
-static const char *const SERVICE_NUMBERS[] = {"\"message_id\":", "live", "100000000001_"};
-static const char *const SERVICE_PREFIXES[] = {"", "live", "100000000001_"};
+static const char *const SERVICE_NUMBERS[] = {"\"message_id\":", "live", "100000000001_", "100000000000001_1000000000000000"};
+static const char *const SERVICE_PREFIXES[] = {"", "live", "100000000001_", "100000000000001_1000000000000000"};
 
 static size_t service_place(void) {
     if (walk_now()->channel == WALK_GOOGLE) return 1;
-    return walk_now()->channel == WALK_FACEBOOK ? 2 : 0;
+    if (walk_now()->channel != WALK_FACEBOOK) return 0;
+    return walk_now()->has_long_number != 0 ? 3 : 2;
 }
 
 static const char *service_find(const char *bytes, size_t length, const char *needle) {
@@ -149,8 +151,8 @@ static void service_facebook_body(char *body, size_t size, const walk_reply *rep
     if (reply->is_gone) (void)snprintf(body, size, "%s", gone);
     else if (reply->is_refused) (void)snprintf(body, size, "{\"error\":{\"message\":\"refused\",\"type\":\"OAuthException\",\"code\":100}}");
     else if (reply->method != WALK_SEND) (void)snprintf(body, size, "{\"success\":true}");
-    else if (reply->is_photo) (void)snprintf(body, size, "{\"id\":\"101\",\"post_id\":\"100000000001_%u\"}", (unsigned)reply->number);
-    else (void)snprintf(body, size, "{\"id\":\"100000000001_%u\"}", (unsigned)reply->number);
+    else if (reply->is_photo) (void)snprintf(body, size, "{\"id\":\"101\",\"post_id\":\"%s%u\"}", SERVICE_PREFIXES[service_place()], (unsigned)reply->number);
+    else (void)snprintf(body, size, "{\"id\":\"%s%u\"}", SERVICE_PREFIXES[service_place()], (unsigned)reply->number);
 }
 
 uint16_t walk_service_body(char *body, size_t size, const walk_reply *reply) {
@@ -173,8 +175,8 @@ static void service_row(char *row, size_t size, const walk_message *message) {
         (void)snprintf(row, size, "{\"name\":\"accounts/100001/locations/200002/localPosts/live%u\",\"state\":\"LIVE\",\"createTime\":\"%sZ\",\"event\":%s}",
                        (unsigned)message->number, made, message->said[0] == '\0' ? "{}" : message->said);
     } else {
-        (void)snprintf(row, size, "{\"id\":\"100000000001_%u\",\"message\":\"%s\",\"created_time\":\"%s+0000\"}",
-                       (unsigned)message->number, message->said, made);
+        (void)snprintf(row, size, "{\"id\":\"%s%u\",\"message\":\"%s\",\"created_time\":\"%s+0000\"}",
+                       SERVICE_PREFIXES[service_place()], (unsigned)message->number, message->said, made);
     }
 }
 
@@ -242,7 +244,7 @@ void walk_answer_look(void) {
     if (walk_now()->looked_at > 0) spec = service_one();
     else spec.body = service_list();
     walk_now()->is_looking = 0;
-    (void)walk_answer_to(walk_now()->look_seq, &spec);
+    rigor_require(walk_answer_to(walk_now()->look_seq, &spec) == EVSTEP_DONE);
     walk_read_log();
     e2e_drain_editorial(approval_kit_bench(), 3);
     walk_read_log();

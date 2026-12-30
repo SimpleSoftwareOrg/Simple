@@ -86,6 +86,13 @@ static void t_nothing_is_not_the_same_as_not_known(ctest_t *test) {
                                             "\"lines\":[{\"open_count\":null}]}]");
 }
 
+static void t_what_is_not_known_comes_after_what_is_known(ctest_t *test) {
+    rows builder = fact_begin();
+    rows_text(&builder, KEY_NAME, core_str_from_cstr("A name"));
+    CHECK_EQ_STR(test, fact_json(&builder), "[{\"name\":\"A name\",\"bar_cents\":null,\"night_day\":null,\"source\":null,\"to_costs\":null,"
+                                            "\"lines\":[]}]");
+}
+
 static void t_what_a_person_may_not_see_is_not_there(ctest_t *test) {
     rows builder = fact_begin();
     CHECK_EQ_STR(test, fact_json_left_out(&builder, UINT32_C(1) << FACT_CLASS),
@@ -181,6 +188,7 @@ static void t_a_state_is_one_word_of_its_list(ctest_t *test) {
 CTEST_SUITE("rows_fact", {"a_fact_is_its_plain_value_and_an_old_column_its_words",
             t_a_fact_is_its_plain_value_and_an_old_column_its_words},
            {"nothing_is_not_the_same_as_not_known", t_nothing_is_not_the_same_as_not_known},
+           {"what_is_not_known_comes_after_what_is_known", t_what_is_not_known_comes_after_what_is_known},
            {"what_a_person_may_not_see_is_not_there", t_what_a_person_may_not_see_is_not_there},
            {"a_link_that_leads_nowhere_is_not_known", t_a_link_that_leads_nowhere_is_not_known},
            {"a_word_outside_the_list_or_a_day_that_is_none_is_refused",

@@ -1,7 +1,7 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/posting/editorial/posting_compose/src/posting_compose_internal.h"
-#include "systems/posting/editorial/posting_values/posting_values.h"
 #include "systems/posting/editorial/posting_when/posting_when.h"
 #include "systems/posting/shared/posting_phase/posting_phase.h"
 #include "systems/posting/shared/posting_zone/posting_zone.h"
@@ -37,30 +37,25 @@ static posting_zone_setting posting_compose_week_zone(const posting_compose_run 
     return (posting_zone_setting){0};
 }
 
-static bool posting_compose_week_year_u16(int32_t year, uint16_t *out) {
-    if (year < POSTING_ZONE_FIRST_YEAR || year > POSTING_ZONE_LAST_YEAR) return false;
-    return posting_values_narrow_u16((size_t)year, out);
+static uint16_t posting_compose_week_year(int32_t year) {
+    return year < POSTING_ZONE_FIRST_YEAR || year > POSTING_ZONE_LAST_YEAR ? 0u : core_at_most_u16((uint64_t)year, POSTING_ZONE_LAST_YEAR);
 }
 
 static posting_when_moment posting_compose_week_moment(int32_t local_day) {
     int32_t year = 0;
-    uint16_t year_u16 = 0;
     uint8_t month = 0;
     uint8_t day = 0;
     posting_zone_civil_from_day(local_day, &year, &month, &day);
-    (void)posting_compose_week_year_u16(year, &year_u16);
-    return (posting_when_moment){.year = year_u16, .month = month, .day = day,
+    return (posting_when_moment){.year = posting_compose_week_year(year), .month = month, .day = day,
                                  .weekday = posting_zone_weekday(local_day), .is_local = 1u};
 }
 
 static post_local_date posting_compose_week_local_day(int32_t local_day) {
     int32_t year = 0;
-    uint16_t year_u16 = 0;
     uint8_t month = 0;
     uint8_t day = 0;
     posting_zone_civil_from_day(local_day, &year, &month, &day);
-    (void)posting_compose_week_year_u16(year, &year_u16);
-    return (post_local_date){.year = year_u16, .month = month, .day = day,
+    return (post_local_date){.year = posting_compose_week_year(year), .month = month, .day = day,
                              .weekday = posting_zone_weekday(local_day)};
 }
 
@@ -405,6 +400,6 @@ void posting_compose_week_propose(const posting_compose_run *run, const posting_
         .caption_max_units = desc->caption_max_chars, .language = posting_compose_week_lang(input->lang),
         .service = desc->service, .with_picture = input->with_picture ? 1u : 0u,
         .with_links = input->links ? 1u : 0u};
-    (void)week_text_build(&room->ask, &room->out);
+    week_text_make(&room->ask, &room->out);
     posting_compose_week_reply(run, input, &room->out);
 }

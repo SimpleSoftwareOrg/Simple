@@ -195,6 +195,7 @@ c_test(
         ":hostsim",
         ":hostsim_j1_kit",
         ":times_kit",
+        "//lib/drv/rootwatch:rootwatch",
         "//lib/mod/signin/catalog:catalog",
     ],
 )

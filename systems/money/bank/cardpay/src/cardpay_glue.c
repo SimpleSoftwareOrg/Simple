@@ -69,10 +69,9 @@ void cardpay_emit_taken_up_to(ev_out *out, const bank_cardpay_mark *event) {
     ev_commit(out);
 }
 
-bool cardpay_emit_rejected(ev_out *out, const bank_cardpay_rejected *event) {
+void cardpay_emit_rejected(ev_out *out, const bank_cardpay_rejected *event) {
     unsigned char *payload = ev_reserve(out, BANK_CARDPAY_REJECTED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
