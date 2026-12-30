@@ -90,7 +90,17 @@ static void t_a_file_that_needs_more_room_is_refused_with_both_numbers(ctest_t *
     CHECK(test, rootload_close(&loads[0]));
 }
 
+static void t_a_turn_reads_only_a_part_of_the_file(ctest_t *test) {
+    const rootload_place place = {.folder = order_kit_folder, .own_allowed = true};
+    uint32_t turns = 1;
+    CHECK(test, order_kit_give(file_a()) && rootload_begin(&loads[0], &place));
+    while (rootload_turn(&loads[0]) == ROOTAPP_GOING) turns++;
+    CHECK_EQ_U64(test, turns, (demo_a_so_bytes_len + PDL_TURN_BYTES - 1u) / PDL_TURN_BYTES + 1u);
+    CHECK(test, loads[0].exported != NULL && rootload_close(&loads[0]));
+}
+
 CTEST_SUITE("loaded",
+            {"a_turn_reads_only_a_part_of_the_file", t_a_turn_reads_only_a_part_of_the_file},
             {"the_file_does_what_the_linked_application_does", t_the_file_does_what_the_linked_application_does},
             {"two_files_are_loaded_beside_each_other_and_answer_differently",
              t_two_files_are_loaded_beside_each_other_and_answer_differently},

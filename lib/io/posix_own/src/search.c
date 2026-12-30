@@ -2,13 +2,27 @@
 
 #include "lib/io/posix_own/src/own_internal.h"
 
-enum { BLOCK_PAGES = 16, BLOCK_WORDS = BLOCK_PAGES * POWN_PAGE / sizeof(uintptr_t), MARK_IN_MEMORY = 62 };
+enum { BLOCK_PAGES = 16, BLOCK_WORDS = BLOCK_PAGES * POWN_PAGE / sizeof(uintptr_t), MARKS = 256, MARKS_A_PAGE = 64 };
+enum { MARK_IN_MEMORY = 62, MARK_CHANGED = 55 };
 
-typedef struct block {
+typedef struct own_room {
     _Alignas(POWN_PAGE) uintptr_t words[BLOCK_WORDS];
-} block;
+    uint64_t marks[MARKS];
+    pown_maps maps;
+    char text[POWN_MAP_TEXT];
+} own_room;
 
-static block room;
+typedef struct look {
+    pown_search *search;
+    pown_reader reader;
+    uintptr_t here;
+    uint64_t pages_left;
+    bool only_changed;
+} look;
+
+static own_room room;
+static uintptr_t floor_of_the_loop;
+static _Alignas(POWN_PAGE) volatile unsigned char probe[POWN_PAGE];
 
 uintptr_t pown_address(const void *place) {
     uintptr_t address = 0;
@@ -20,77 +34,180 @@ bool pown_holds(const void *start, size_t bytes, uintptr_t address) {
     return address - pown_address(start) < bytes;
 }
 
-static uint64_t touched_pages(const pown_reader *reader, pown_span left, uint64_t *marks) {
-    uint64_t pages = (left.end - left.start + POWN_PAGE - 1u) / POWN_PAGE;
-    uint64_t count = pages < BLOCK_PAGES ? pages : BLOCK_PAGES;
-    if (!pown_sys_read(reader->marks, left.start / POWN_PAGE * sizeof *marks, marks, count * sizeof *marks)) return 0;
-    for (uint64_t index = 0; index < count; index++) {
-        marks[index] = pown_holds(&room, sizeof room, left.start + index * POWN_PAGE) ? 0 : marks[index] >> MARK_IN_MEMORY;
-    }
-    return count;
+static uintptr_t probe_address(void) {
+    const volatile unsigned char *place = probe;
+    uintptr_t address = 0;
+    memcpy(&address, &place, sizeof address);
+    return address;
 }
 
-static bool holds(const uintptr_t *words, uint64_t count, pown_span wanted) {
-    const uintptr_t size = wanted.end - wanted.start;
+static uintptr_t page_of(uintptr_t place) {
+    return place / POWN_PAGE * POWN_PAGE;
+}
+
+static bool lies_in(pown_span span, uintptr_t address) {
+    return address >= span.start && address < span.end;
+}
+
+static bool is_wanted_page(const look *now, uintptr_t page, uint64_t mark) {
+    const pown_span file = now->search->file;
+    if (mark >> MARK_IN_MEMORY == 0 || pown_holds(&room, sizeof room, page)) return false;
+    if (page >= page_of(file.start) && page < file.end) return false;
+    return !now->only_changed || (mark >> MARK_CHANGED & 1u) != 0;
+}
+
+static bool is_meant(const look *now, uintptr_t place, uintptr_t address) {
+    const pown_search *search = now->search;
+    if (pown_holds(search, sizeof *search, place) || lies_in((pown_span){page_of(now->here), now->here}, place)) return false;
+    for (uint32_t index = 0; index < search->part_count; index++) {
+        if (lies_in(search->parts[index], address)) return true;
+    }
+    return false;
+}
+
+static bool holds(uint64_t count, pown_span file) {
+    const uintptr_t size = file.end - file.start;
     bool found = false;
-    for (uint64_t index = 0; index < count; index++) found |= words[index] - wanted.start < size;
+    for (uint64_t index = 0; index < count; index++) found |= room.words[index] - file.start < size;
     return found;
 }
 
-static uint64_t first_in(const uintptr_t *words, uint64_t count, pown_span wanted) {
-    uint64_t index = 0;
-    while (index < count && words[index] - wanted.start >= wanted.end - wanted.start) index++;
-    return index;
+static pown_result search_run(look *now, pown_span run) {
+    pown_search *search = now->search;
+    const uint64_t count = (run.end - run.start) / sizeof(uintptr_t);
+    if (!pown_sys_read(now->reader.memory, run.start, room.words, run.end - run.start)) return POWN_FAILED;
+    search->words += count;
+    if (!holds(count, search->file)) return POWN_NOTHING;
+    for (uint64_t index = 0; index < count; index++) {
+        const uintptr_t place = run.start + index * sizeof(uintptr_t);
+        if (!lies_in(search->file, room.words[index]) || !is_meant(now, place, room.words[index])) continue;
+        search->where = place;
+        return POWN_FOUND;
+    }
+    return POWN_NOTHING;
 }
 
-static pown_result search_run(const pown_reader *reader, pown_span run, pown_span wanted, pown_report *report) {
-    uint64_t count = (run.end - run.start) / sizeof(uintptr_t);
-    if (!pown_sys_read(reader->memory, run.start, room.words, run.end - run.start)) return POWN_FAILED;
-    report->words += count;
-    if (!holds(room.words, count, wanted)) return POWN_NOTHING;
-    report->where = run.start + first_in(room.words, count, wanted) * sizeof(uintptr_t);
-    return POWN_FOUND;
-}
-
-static uint64_t run_from(const uint64_t *marks, uint64_t first, uint64_t count) {
+static uint64_t run_from(const look *now, uintptr_t start, uint64_t first, uint64_t count) {
     uint64_t last = first;
-    while (last < count && marks[last] != 0) last++;
+    while (last < count && last - first < BLOCK_PAGES && is_wanted_page(now, start + last * POWN_PAGE, room.marks[last])) last++;
     return last;
 }
 
-static pown_result search_block(const pown_reader *reader, pown_span *left, pown_span wanted, pown_report *report) {
-    uint64_t marks[BLOCK_PAGES];
-    uint64_t count = touched_pages(reader, *left, marks);
-    pown_result result = count > 0 ? POWN_NOTHING : POWN_FAILED;
+static pown_result search_block(look *now, pown_span *left) {
+    const uint64_t pages = (left->end - left->start) / POWN_PAGE;
+    const uint64_t count = pages < MARKS ? pages : MARKS;
+    uint64_t cost = 1u + count / MARKS_A_PAGE;
+    pown_result result = POWN_NOTHING;
+    if (!pown_sys_read(now->reader.marks, left->start / POWN_PAGE * sizeof room.marks[0], room.marks, count * sizeof room.marks[0])) return POWN_FAILED;
     for (uint64_t first = 0; first < count && result == POWN_NOTHING; first++) {
-        uint64_t last = run_from(marks, first, count);
-        pown_span run = {left->start + first * POWN_PAGE, left->start + last * POWN_PAGE};
+        const uint64_t last = run_from(now, left->start, first, count);
         if (last == first) continue;
-        result = search_run(reader, run, wanted, report);
-        first = last;
+        result = search_run(now, (pown_span){left->start + first * POWN_PAGE, left->start + last * POWN_PAGE});
+        cost += last - first;
+        first = last - 1u;
     }
     left->start += count * POWN_PAGE;
+    now->pages_left -= cost < now->pages_left ? cost : now->pages_left;
     return result;
 }
 
-static pown_result search_all(const pown_reader *reader, const pown_segments *segments, pown_span wanted, pown_report *report) {
+static pown_result search_span(look *now, pown_span left) {
     pown_result result = POWN_NOTHING;
-    for (uint32_t index = 0; index < segments->count && result == POWN_NOTHING; index++) {
-        pown_span left = segments->spans[index];
-        left.start = left.start / POWN_PAGE * POWN_PAGE;
-        while (left.start < left.end && result == POWN_NOTHING) result = search_block(reader, &left, wanted, report);
+    while (left.start < left.end && result == POWN_NOTHING) {
+        if (now->pages_left == 0) {
+            now->search->place = left.start;
+            return POWN_GOING;
+        }
+        result = search_block(now, &left);
     }
     return result;
 }
 
-pown_result pown_search(pown_span wanted, pown_report *report) {
-    pown_segments segments;
-    pown_reader reader;
-    pown_result result = POWN_FAILED;
-    *report = (pown_report){.words = 0};
-    if (wanted.start >= wanted.end) return POWN_FAILED;
-    if (pown_sys_open(&reader) && pown_sys_segments(&reader, &segments)) result = search_all(&reader, &segments, wanted, report);
-    pown_sys_close(&reader);
-    memset(&room, 0, sizeof room);
+static bool is_left_out(const look *now, uint32_t index) {
+    if (!room.maps.shadowed) return false;
+    return !room.maps.named[index] || (index == room.maps.stack && !lies_in(room.maps.spans[index], now->here));
+}
+
+__attribute__((noinline)) static pown_result search_first(look *now) {
+    pown_result result = POWN_NOTHING;
+    now->pages_left = POWN_TURN_PAGES;
+    for (uint32_t index = 0; index < room.maps.count && result == POWN_NOTHING; index++) {
+        pown_span span = room.maps.spans[index];
+        if (is_left_out(now, index) || lies_in(span, now->here) || span.end <= now->search->place) continue;
+        if (span.start < now->search->place) span.start = now->search->place;
+        result = search_span(now, span);
+    }
+    if (result != POWN_NOTHING) return result;
+    now->search->place = UINTPTR_MAX;
+    return POWN_GOING;
+}
+
+__attribute__((noinline)) static pown_result search_last(look *now) {
+    const uint64_t before = now->search->words;
+    pown_result result = POWN_NOTHING;
+    now->pages_left = UINT64_MAX;
+    for (uint32_t index = 0; index < room.maps.count && result == POWN_NOTHING; index++) {
+        pown_span span = room.maps.spans[index];
+        const bool live = lies_in(span, now->here);
+        if (is_left_out(now, index)) continue;
+        if (live) span.start = page_of(now->here);
+        now->only_changed = now->search->marked && !live;
+        result = search_span(now, span);
+    }
+    now->search->last_words = now->search->words - before;
     return result;
+}
+
+__attribute__((noinline)) void pown_mark(void) {
+    const bool kept = pown_sys_registers();
+    floor_of_the_loop = kept ? pown_address(&kept) : 0;
+}
+
+__attribute__((noinline)) static uintptr_t stack_here(void) {
+    const uintptr_t deepest = 0;
+    return pown_address(&deepest);
+}
+
+static bool mark_stands(uintptr_t place) {
+    return room.maps.stack < room.maps.count && lies_in(room.maps.spans[room.maps.stack], place) && place > stack_here();
+}
+
+static bool begin_look(look *now) {
+    size_t length = 0;
+    if (!pown_sys_open(&now->reader) || !pown_sys_alone() || !pown_sys_maps(room.text, sizeof room.text, &length)) return false;
+    return pown_maps_read(&room.maps, room.text, length) && (room.maps.shadowed || mark_stands(now->here));
+}
+
+pown_result pown_turn(pown_search *search) {
+    look now = {.search = search, .here = floor_of_the_loop};
+    pown_result result = POWN_FAILED;
+    if (begin_look(&now)) result = search->place < UINTPTR_MAX ? search_first(&now) : search_last(&now);
+    search->narrow = room.maps.shadowed;
+    pown_sys_close(&now.reader);
+    return result;
+}
+
+static bool probe_changed(const pown_reader *reader) {
+    uint64_t mark = 0;
+    const uintptr_t page = probe_address() / POWN_PAGE;
+    return pown_sys_read(reader->marks, page * sizeof mark, &mark, sizeof mark) && (mark >> MARK_CHANGED & 1u) != 0;
+}
+
+static bool changes_are_marked(const pown_reader *reader) {
+    probe[0]++;
+    if (!pown_sys_unmark() || probe_changed(reader)) return false;
+    probe[0]++;
+    return probe_changed(reader);
+}
+
+pown_result pown_begin(pown_search *search) {
+    pown_reader reader;
+    const bool opened = pown_sys_open(&reader);
+    search->marked = opened && changes_are_marked(&reader);
+    search->place = search->marked ? 0 : UINTPTR_MAX;
+    search->where = 0;
+    search->words = 0;
+    search->last_words = 0;
+    pown_sys_close(&reader);
+    return opened && search->file.start < search->file.end && search->part_count > 0 && search->part_count <= POWN_PARTS ? POWN_GOING : POWN_FAILED;
 }

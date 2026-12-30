@@ -42,6 +42,8 @@ typedef struct rootload_host {
 
 __attribute__((warn_unused_result)) bool rootload_peek(rootload *load, const rootload_place *place);
 __attribute__((warn_unused_result)) bool rootload_ordered(rootload *load, const rootload_place *place);
+__attribute__((warn_unused_result)) bool rootload_begin(rootload *load, const rootload_place *place);
+__attribute__((warn_unused_result)) rootapp_state rootload_turn(rootload *load);
 __attribute__((warn_unused_result)) bool rootload_close(rootload *load);
 __attribute__((warn_unused_result)) int32_t rootload_main(const rootload_host *host, int32_t count, char **words);
 

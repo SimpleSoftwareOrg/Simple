@@ -5,6 +5,8 @@
 #include "apps/factory/app/factory_programs.h"
 #include "apps/factory/app/factory_programs_inner.h"
 
+enum { LIST_LEAST_PIECES = 2 };
+
 static uint8_t slot_of(uint8_t slot) {
     return slot == CONTAINER_FIXED ? PROCD_SLOT_NONE : PROCD_SLOT_UINT;
 }
@@ -15,7 +17,7 @@ static uint8_t source_of(uint8_t slot) {
 
 bool factory_box_row(const container_list *list, const char *name, procd_template *templates, procd_program *row) {
     uint32_t count = list->count;
-    if (count < 2u || count - 1u > PROCD_TEMPLATES_MAX) return false;
+    if (count < LIST_LEAST_PIECES || count - 1u > PROCD_TEMPLATES_MAX) return false;
     for (uint32_t index = 1; index < count; index++) {
         const container_piece *piece = &list->pieces[index];
         templates[index - 1u] = (procd_template){.prefix = piece->prefix, .suffix = piece->suffix,
@@ -63,7 +65,7 @@ static bool beside_rows_of(factory_programs *programs, const container_spec *bes
 
 bool factory_step_row(const clone_rows_list *list, const char *name, procd_template *templates, procd_program *row) {
     uint32_t count = list->count;
-    if (count < 2u || count - 1u > PROCD_TEMPLATES_MAX) return false;
+    if (count < LIST_LEAST_PIECES || count - 1u > PROCD_TEMPLATES_MAX) return false;
     for (uint32_t index = 1; index < count; index++) {
         const clone_rows_piece *piece = &list->pieces[index];
         templates[index - 1u] = (procd_template){
@@ -101,9 +103,9 @@ static bool result_rows_of(factory_programs *programs, const factory_programs_sp
     if (!harvest_rows_build(&spec->container, &programs->harvest)) return false;
     if (!scan_rows_build(&spec->scan, &programs->scan)) return false;
     programs->rows[FACTORY_PROGRAM_HARVEST] = programs->harvest.row;
-    programs->rows[FACTORY_PROGRAM_HARVEST + 1] = programs->harvest.again;
-    programs->rows[FACTORY_PROGRAM_HARVEST + 2] = programs->harvest.clear;
-    programs->rows[FACTORY_PROGRAM_HARVEST + 3] = programs->harvest.agent_clear;
+    programs->rows[FACTORY_PROGRAM_HARVEST_AGAIN] = programs->harvest.again;
+    programs->rows[FACTORY_PROGRAM_HARVEST_CLEAR] = programs->harvest.clear;
+    programs->rows[FACTORY_PROGRAM_AGENT_CLEAR] = programs->harvest.agent_clear;
     programs->rows[FACTORY_PROGRAM_SCAN] = programs->scan.row;
     programs->rows[FACTORY_PROGRAM_SCAN_PUBLISH] = programs->scan.publish;
     programs->rows[FACTORY_PROGRAM_SCAN_TEXT] = programs->scan.text;

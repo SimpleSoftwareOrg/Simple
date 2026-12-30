@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/rt/evcontract/evsource.h"
 #include "systems/inbox/mail/inbox_view/src/inbox_view_internal.h"
 
@@ -149,18 +150,11 @@ void inbox_view_roles_book_on_owners_seeded(inbox_view_roles_book *state, const 
     inbox_view_owners_replace(state, lengths, event->count, tail);
 }
 
-static uint8_t inbox_view_ascii_lower(const char *text, size_t place) {
-    uint8_t byte = 0;
-    memcpy(&byte, text + place, 1U);
-    if (byte >= 'A' && byte <= 'Z') byte += 32U;
-    return byte;
-}
-
 static bool inbox_view_same_email(const char *left, uint32_t left_bytes, const char *right, uint32_t right_bytes) {
     if (left_bytes != right_bytes) return false;
     if (left_bytes < INBOX_VIEW_OWNER_EMAIL_MIN || left_bytes > INBOX_VIEW_TEXT_MAX) return false;
     for (size_t place = 0; place < left_bytes; place++) {
-        if (inbox_view_ascii_lower(left, place) != inbox_view_ascii_lower(right, place)) return false;
+        if (core_ascii_lower(left[place]) != core_ascii_lower(right[place])) return false;
     }
     return true;
 }

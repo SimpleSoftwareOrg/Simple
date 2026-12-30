@@ -7,4 +7,7 @@
 - `clubd_program`: the reads, joins, areas and rules a document of the club may name.
 - `clubd_pages`: the table of addresses, built-in and kept pages together. It is made anew when the number of changes in the store moved. A kept page of a built-in name
   keeps the address and may change the rest; a new page takes any address that clashes with none.
+- `clubd_screens_room.h`: the same functions with the room they work in (`_in`), 1.2 MB. The caller owns it; `clubd_screens_open` starts it, and what lies in it
+  before does not matter. The screens tool takes it from the host's scratch, for one call.
+- `clubd_screens_held`: the one room of the page and of the tests, and the short names that work in it. Texts and pages of an answer stay valid until the next call.
 - `closed/`: reads and columns no document may take, with the sentence that says why.

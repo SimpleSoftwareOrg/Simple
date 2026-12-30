@@ -25,7 +25,6 @@ c_library(
     deps = [
         "//lib/base/core:core",
         "//lib/drv/rootsetup:rootsetup",
-        "//lib/io/posix_own:posix_own",
     ],
     exported_deps = [
         ":order",
@@ -33,6 +32,7 @@ c_library(
         "//lib/drv/rootapp:rootapp",
         "//lib/drv/rootswap:rootswap",
         "//lib/io/posix_dl:posix_dl",
+        "//lib/io/posix_own:posix_own",
     ],
     visibility = ["PUBLIC"],
 )

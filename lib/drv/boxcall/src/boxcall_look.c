@@ -3,6 +3,8 @@
 #include "lib/drv/boxcall/src/boxcall_parts.h"
 #include "lib/fmt/boxorder/boxorder.h"
 
+enum { BOXCALL_ORDER_MODE = 0600 };
+
 static const char boxcall_spec_ending[] = ".spec";
 static const char *const boxcall_words[] = {"start", "settle"};
 
@@ -51,5 +53,5 @@ bool boxcall_order(const boxcall *call, const attemptfile_key *key, boxcall_word
 bool boxcall_stop(const boxcall *call, const attemptfile_key *key) {
     char name[BOXORDER_NAME_BYTES];
     return boxorder_name(name, key, BOXORDER_STOP)
-           && call->files.ops->replace(call->files.ctx, core_str_from_cstr(name), "", 0, 0600) == PORTS_KFS_OK;
+           && call->files.ops->replace(call->files.ctx, core_str_from_cstr(name), "", 0, BOXCALL_ORDER_MODE) == PORTS_KFS_OK;
 }

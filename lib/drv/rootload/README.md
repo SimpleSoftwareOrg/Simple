@@ -32,9 +32,11 @@ has served for 60 seconds; the very first one at once, since there is none to go
   that file is ever overwritten.
 - If the ordered application was killed after its first request, the application of `running` may not be able to read what it wrote. Then the ordered
   one goes on, and one line says so.
+- The file is read through the port that writes it. No file means none was written yet. One that cannot be read, or is damaged, stops the start with one line: it could name a
+  place that has to be put back.
 - An order with a number that was answered is not looked at again. To try the same file again, order it under a higher number.
 - `tries` is written before anybody waits. If the program ends before the 60 seconds are over, the next start takes `running` and tries the order once more. After the second
-  end the order is refused, so a bad application cannot keep a program down.
+  end the order is refused, so a bad application cannot keep a program down. A stop (SIGTERM) takes its try back.
 - Within the 60 seconds other orders wait. Only the way back, an order for what `running` names, is taken at once, also while the new application is not ready yet.
 - If the file of `running` is gone or does not fit this program any more, the start takes the order.
 
@@ -42,14 +44,16 @@ Every system gets a version record with the digest of the file, so the event fil
 
 ## When a file is unloaded
 
-After an exchange, or a refusal, the room of the one that left goes back to the kernel (`host->pages`, `host->page_rooms`) and `lib/io/posix_own` looks through all memory of the program for an
-address inside its file. Only when there is none the file is closed. Otherwise it stays loaded, one line says where the address was, and further orders are refused until a later search
-finds nothing or the program starts again. The search is made about a second after the exchange, in one piece. No order is read in the same turn, so requests are answered between the search and the next load.
+After an exchange, or a refusal, the room of the one that left goes back to the kernel (`host->pages`, `host->page_rooms`) and `lib/io/posix_own` looks through all memory of the program that can be written for an
+address of the code or the data that the file brought. Only when there is none the file is closed. Otherwise it stays loaded, one line says where the address was, and an order is refused
+until a later search finds nothing or the program starts again; every new order searches once more. The search begins about a second after the exchange and takes a piece of 4 MiB in
+a turn, so requests are answered in between; the last turn reads the pages that changed meanwhile. The digest of the next file is computed 256 KiB in a turn.
 
 ## Who may order
 
 Whoever may write in FOLDER. So the folder, the order and the application must belong to another user than the one that the program runs as, and neither
-group nor others may write them; the order and the application are no links. `own_folder_allowed` lifts the first rule, for programs that
+group nor others may write them; the order and the application are no links. The order and the application belong to the owner of FOLDER or to root. For a
+program that runs as root only what belongs to root counts, because any other owner could make root run a file of his. `own_folder_allowed` lifts the first rule, for programs that
 only tests start. It is set in the program, never by the application.
 
 FOLDER is given with its whole path. Every folder on the way, `/` too, belongs to root or to the owner of FOLDER, and neither group nor others may write

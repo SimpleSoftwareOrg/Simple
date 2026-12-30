@@ -1,5 +1,7 @@
 #include "lib/view/pagediff/src/pagediff_internal.h"
 
+enum { PART_DEPTH = 2 };
+
 core_str_t pagediff_shown(const pagediff_side *side, uint32_t value) {
     if (value == 0) return (core_str_t){NULL, 0};
     if (side->values[value].kind == JP_STRING || side->values[value].kind == JP_NUMBER) return side->values[value].text;
@@ -65,7 +67,7 @@ static void fill_close(pagediff_fill *fill) {
 }
 
 static bool fill_is_name(const pagediff_fill *fill, const pagediff_frame *frame, uint32_t child) {
-    return fill->depth == 2 && !frame->is_data &&
+    return fill->depth == PART_DEPTH && !frame->is_data &&
            pagediff_inner(fill->row, fill->key, fill->side->values[child].key) == MOCKUP_PART;
 }
 

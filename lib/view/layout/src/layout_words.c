@@ -1,6 +1,8 @@
 #include "lib/view/layout/src/layout_internal.h"
 
 enum { WORDS_MAX = 5, MOVE_WORDS = 4, INTO_WORDS = 5, NUMBER_WORDS = 3, SHORT_WORDS = 2 };
+enum { VERB_AT, PANEL_AT, SIDE_AT, TARGET_AT, INTO_NUMBER_AT };
+enum { SUBJECT_AT = 1, SETTING_AT = 2 };
 
 typedef struct layout_line {
     core_str_t words[WORDS_MAX];
@@ -49,31 +51,31 @@ static layout_rc read_target(core_str_t word, layout_wish *wish) {
 }
 
 static layout_rc read_place(const layout_line *line, layout_wish *wish) {
-    uint32_t side = line->count < MOVE_WORDS ? (uint32_t)SIDES : find_word(line->words[2], sides, SIDES);
+    uint32_t side = line->count < MOVE_WORDS ? (uint32_t)SIDES : find_word(line->words[SIDE_AT], sides, SIDES);
     if (side == SIDES || line->count != (side == LAYOUT_INTO ? INTO_WORDS : MOVE_WORDS)) return LAYOUT_WORD;
-    if (side == LAYOUT_INTO && !layout_number(line->words[4], &wish->number)) return LAYOUT_WORD;
+    if (side == LAYOUT_INTO && !layout_number(line->words[INTO_NUMBER_AT], &wish->number)) return LAYOUT_WORD;
     wish->side = side;
-    return side == LAYOUT_ON_SIDE ? read_area(line->words[3], wish) : read_target(line->words[3], wish);
+    return side == LAYOUT_ON_SIDE ? read_area(line->words[TARGET_AT], wish) : read_target(line->words[TARGET_AT], wish);
 }
 
 static layout_rc read_share(const layout_line *line, layout_wish *wish) {
     if (line->count != NUMBER_WORDS) return LAYOUT_WORD;
-    if (!layout_number(line->words[1], &wish->number) || !layout_number(line->words[2], &wish->share)) return LAYOUT_WORD;
+    if (!layout_number(line->words[SUBJECT_AT], &wish->number) || !layout_number(line->words[SETTING_AT], &wish->share)) return LAYOUT_WORD;
     return wish->share > LAYOUT_WHOLE ? LAYOUT_SHARE : LAYOUT_OK;
 }
 
 static layout_rc read_side(const layout_line *line, layout_wish *wish) {
-    if (line->count != NUMBER_WORDS || read_area(line->words[1], wish) != LAYOUT_OK) return LAYOUT_WORD;
-    if (layout_number(line->words[2], &wish->number)) return LAYOUT_OK;
-    wish->fold = find_word(line->words[2], folds, FOLDS);
+    if (line->count != NUMBER_WORDS || read_area(line->words[SUBJECT_AT], wish) != LAYOUT_OK) return LAYOUT_WORD;
+    if (layout_number(line->words[SETTING_AT], &wish->number)) return LAYOUT_OK;
+    wish->fold = find_word(line->words[SETTING_AT], folds, FOLDS);
     return wish->fold < FOLDS ? LAYOUT_OK : LAYOUT_WORD;
 }
 
 static layout_rc read_number(const layout_line *line, layout_wish *wish) {
     bool is_tile = wish->verb == LAYOUT_SET_TILE;
     if (line->count != NUMBER_WORDS) return LAYOUT_WORD;
-    wish->out = !is_tile && core_str_eq(line->words[2], core_str_from_cstr("-"));
-    if (!wish->out && !layout_number(line->words[2], &wish->number)) return LAYOUT_WORD;
+    wish->out = !is_tile && core_str_eq(line->words[SETTING_AT], core_str_from_cstr("-"));
+    if (!wish->out && !layout_number(line->words[SETTING_AT], &wish->number)) return LAYOUT_WORD;
     return is_tile && (wish->number == 0 || wish->number > LAYOUT_COLUMNS_MAX) ? LAYOUT_COLUMNS : LAYOUT_OK;
 }
 
@@ -89,9 +91,9 @@ layout_rc layout_words(core_str_t change, layout_wish *wish) {
     uint32_t verb;
     if (change.len > LAYOUT_CHANGE_MAX) return LAYOUT_LONG;
     if (!split_line(change, &line)) return LAYOUT_WORD;
-    verb = find_word(line.words[0], verbs, VERBS);
+    verb = find_word(line.words[VERB_AT], verbs, VERBS);
     if (verb == VERBS || line.count == 1) return LAYOUT_WORD;
-    *wish = (layout_wish){.verb = verb, .panel = line.words[1]};
+    *wish = (layout_wish){.verb = verb, .panel = line.words[PANEL_AT]};
     if (verb == LAYOUT_SET_SIDE) return read_side(&line, wish);
     return verb == LAYOUT_RESIZE ? read_share(&line, wish) : read_panel(&line, wish);
 }

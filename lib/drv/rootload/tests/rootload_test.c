@@ -49,13 +49,25 @@ static const char *refusal(bool own_allowed) {
 static void t_only_a_folder_that_the_program_cannot_change_is_taken(ctest_t *test) {
     static const uint32_t modes[] = {FOLDER_KIND | 0755, FOLDER_KIND | 0775, FOLDER_KIND | 0757, FILE_KIND | 0644, LINK_KIND | 0644};
     static const bool held[] = {true, false, false, true, false};
-    rootload_reader reader = {.user = OWN_USER};
+    rootload_reader reader = {.user = OWN_USER, .owner = OTHER_USER};
     for (size_t index = 0; index < sizeof modes / sizeof modes[0]; index++) {
         struct stat found = {.st_mode = modes[index], .st_uid = OTHER_USER};
         CHECK(test, rootload_is_held(&found, &reader) == held[index]);
         found.st_uid = OWN_USER;
         CHECK(test, !rootload_is_held(&found, &reader));
     }
+}
+
+static bool is_held_by(uint32_t user, uint32_t owner, uint32_t of_the_file) {
+    const rootload_reader reader = {.user = user, .owner = owner};
+    const struct stat found = {.st_mode = FILE_KIND | 0644, .st_uid = of_the_file};
+    return rootload_is_held(&found, &reader);
+}
+
+static void t_a_file_belongs_to_the_owner_of_the_folder_or_to_root(ctest_t *test) {
+    CHECK(test, is_held_by(OWN_USER, OTHER_USER, OTHER_USER) && is_held_by(OWN_USER, OTHER_USER, 0));
+    CHECK(test, !is_held_by(OWN_USER, OTHER_USER, OTHER_USER + 1u) && !is_held_by(OWN_USER, 0, OTHER_USER));
+    CHECK(test, is_held_by(0, 0, 0) && !is_held_by(0, OTHER_USER, OTHER_USER) && !is_held_by(OWN_USER, OWN_USER, OWN_USER));
 }
 
 static void t_a_missing_folder_is_refused(ctest_t *test) {
@@ -97,6 +109,7 @@ static void t_a_file_that_is_missing_or_another_one_is_refused(ctest_t *test) {
 
 CTEST_SUITE("rootload",
             {"only_a_folder_that_the_program_cannot_change_is_taken", t_only_a_folder_that_the_program_cannot_change_is_taken},
+            {"a_file_belongs_to_the_owner_of_the_folder_or_to_root", t_a_file_belongs_to_the_owner_of_the_folder_or_to_root},
             {"a_missing_folder_is_refused", t_a_missing_folder_is_refused},
             {"a_folder_or_an_order_of_the_program_itself_is_refused", t_a_folder_or_an_order_of_the_program_itself_is_refused},
             {"an_order_that_is_missing_or_not_whole_is_refused", t_an_order_that_is_missing_or_not_whole_is_refused},

@@ -47,10 +47,12 @@ static bool usable(const receipts_run *run, bool repeated) {
     return icash_parse_receipts_kind_ok(row) && timed(run);
 }
 
+enum { ROOM_FOR_LAST_LIST = 1, ROOM_FOR_FULL_AND_LAST_LIST = 2 };
+
 static bool fits(const receipts_run *run) {
     uint32_t puts = puts_receipts(run->operation) ? 1u : 0u;
     uint32_t listed = 0;
-    if (lists_ids(run->operation)) listed = run->chunk.count >= ICASH_LISTED_IDS ? 2u : 1u;
+    if (lists_ids(run->operation)) listed = run->chunk.count >= ICASH_LISTED_IDS ? ROOM_FOR_FULL_AND_LAST_LIST : ROOM_FOR_LAST_LIST;
     return icash_parse_receipts_room(run, puts, listed);
 }
 

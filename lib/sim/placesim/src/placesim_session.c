@@ -4,6 +4,8 @@
 
 #include "lib/sim/placesim/src/placesim_internal.h"
 
+enum { EDGES_OF_A_PEAK = 2 };
+
 static uint32_t raised_peak(uint32_t safe_kib, uint32_t allowed_kib, uint32_t largest_kib) {
     uint64_t least_kib = allowed_kib == 0 ? 1u : 2u * (uint64_t)allowed_kib;
     if (safe_kib == DEMAND_UNKNOWN) return safe_kib;
@@ -223,8 +225,8 @@ static uint64_t active_memory_on(const placesim *sim, uint32_t machine) {
 static void finish_peak(placesim_state *state, const placesim_session_job *meta) {
     state->peaking = false;
     state->peak_index++;
-    if (state->peak_index < meta->peak_count * 2u) {
-        uint64_t offset = meta->peak_start_ms + (uint64_t)(state->peak_index / 2u) * meta->peak_period_ms;
+    if (state->peak_index < meta->peak_count * EDGES_OF_A_PEAK) {
+        uint64_t offset = meta->peak_start_ms + (uint64_t)(state->peak_index / EDGES_OF_A_PEAK) * meta->peak_period_ms;
         state->next_peak_ms = state->started_ms + offset;
         return;
     }

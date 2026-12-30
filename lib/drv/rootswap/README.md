@@ -19,6 +19,15 @@ the file as it left it. This is allowed because nobody was answered: until `sett
 program that was killed between `begins` and `settled` finds the place at its next start (`begun`) and does the same before it opens the file. When `settled` cannot be
 written, nobody is served.
 
+What stands behind the place is put aside only when it begins with the start and the version record of the application that `begun` names. Anything else was
+written by somebody else: nothing is cut, nothing is served, and a line says so. When it cannot be put aside, the place stays, nothing is served, and the next start
+tries again. When `begins` fails, the port may have written the place all the same (a rename that went through before its folder could not be synced), so the old one
+confirms nothing more until `settled` has taken the place away; if that fails too, the program ends.
+
+A stop (SIGTERM) in the middle is no verdict on the new application: the order stays open and the try is not counted (`stopped`).
+
+The loop calls `pown_mark()` before each turn, for the search that comes before a file is unloaded (`lib/io/posix_own`).
+
 Behind `settled` nothing is cut any more. If the application before is started later and cannot read what the ordered one wrote, the port may give another one
 (`instead`), and one line says so.
 

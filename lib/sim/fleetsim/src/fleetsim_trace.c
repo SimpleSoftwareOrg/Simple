@@ -4,9 +4,9 @@
 
 #include "lib/sim/fleetsim/src/fleetsim_internal.h"
 
-#define MIX_FACTOR 0x9E3779B97F4A7C15ull
-
 enum { MIX_SHIFT = 32 };
+
+static const uint64_t MIX_FACTOR = 0x9E3779B97F4A7C15u;
 
 static uint64_t mix(uint64_t sum, uint64_t word) {
     const uint64_t mixed = (sum ^ word) * MIX_FACTOR;

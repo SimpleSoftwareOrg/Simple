@@ -57,7 +57,6 @@ void rootswap_forget(rootswap *swap, rootswap_ended ended) {
     memset(&swap->beside, 0, sizeof swap->beside);
     memset(&swap->parked, 0, sizeof swap->parked);
     memset(&swap->ports, 0, sizeof swap->ports);
-    memset(&swap->place, 0, sizeof swap->place);
     swap->step = ROOTSWAP_LOOKING;
     port->ended(port->context, &ended);
     memset(&swap->heard, 0, sizeof swap->heard);

@@ -1,43 +1,46 @@
 #define _GNU_SOURCE
 #include <fcntl.h>
-#include <link.h>
-#include <sys/auxv.h>
 #include <sys/mman.h>
+#include <sys/stat.h>
+#include <ucontext.h>
 #include <unistd.h>
 
 #include "lib/io/posix_own/src/own_internal.h"
 
-typedef struct pown_heads {
-    ElfW(Phdr) parts[POWN_HEADS];
-    uint64_t count;
-    uint64_t moved;
-} pown_heads;
+enum { LINKS_OF_ONE_THREAD = 3 };
 
-static bool heads_read(const pown_reader *reader, pown_heads *heads) {
-    const uint64_t place = getauxval(AT_PHDR);
-    heads->count = getauxval(AT_PHNUM);
-    if (place == 0 || heads->count > POWN_HEADS) return false;
-    if (!pown_sys_read(reader->memory, place, heads->parts, heads->count * sizeof heads->parts[0])) return false;
-    for (uint64_t index = 0; index < heads->count; index++) {
-        if (heads->parts[index].p_type != PT_PHDR) continue;
-        heads->moved = place - heads->parts[index].p_vaddr;
-        return true;
-    }
-    return false;
+static ucontext_t registers;
+
+bool pown_sys_registers(void) {
+    return getcontext(&registers) == 0;
 }
 
-bool pown_sys_segments(const pown_reader *reader, pown_segments *segments) {
-    static pown_heads heads;
-    *segments = (pown_segments){.count = 0};
-    if (!heads_read(reader, &heads)) return false;
-    for (uint64_t index = 0; index < heads.count; index++) {
-        const ElfW(Phdr) *part = &heads.parts[index];
-        if (part->p_type != PT_LOAD || (part->p_flags & PF_W) == 0) continue;
-        if (segments->count == POWN_SEGMENTS) return false;
-        segments->spans[segments->count] = (pown_span){heads.moved + part->p_vaddr, heads.moved + part->p_vaddr + part->p_memsz};
-        segments->count++;
+bool pown_sys_alone(void) {
+    struct stat threads;
+    return stat("/proc/self/task", &threads) == 0 && threads.st_nlink == LINKS_OF_ONE_THREAD;
+}
+
+bool pown_sys_maps(char *text, size_t room, size_t *length) {
+    const int32_t file = open("/proc/self/maps", O_RDONLY | O_CLOEXEC);
+    ssize_t count = 1;
+    *length = 0;
+    if (file < 0) return false;
+    while (count > 0 && *length < room) {
+        count = read(file, text + *length, room - *length);
+        if (count > 0) *length += (size_t)count;
     }
-    return segments->count > 0;
+    (void)close(file);
+    return count == 0;
+}
+
+bool pown_sys_unmark(void) {
+    static const char SINCE_NOW[] = "4";
+    const int32_t file = open("/proc/self/clear_refs", O_WRONLY | O_CLOEXEC);
+    bool written;
+    if (file < 0) return false;
+    written = write(file, SINCE_NOW, sizeof SINCE_NOW - 1u) == (ssize_t)(sizeof SINCE_NOW - 1u);
+    (void)close(file);
+    return written;
 }
 
 bool pown_sys_open(pown_reader *reader) {

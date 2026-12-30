@@ -33,9 +33,10 @@ static const char *const HOST_RC_NAMES[] = {
     [EVHOST_UNREAD] = "EVHOST_UNREAD",
     [EVHOST_STATES] = "EVHOST_STATES",
     [EVHOST_PLACE] = "EVHOST_PLACE",
+    [EVHOST_STRANGER] = "EVHOST_STRANGER",
 };
 
-_Static_assert(sizeof HOST_RC_NAMES / sizeof HOST_RC_NAMES[0] == EVHOST_PLACE + 1, "every result has its name");
+_Static_assert(sizeof HOST_RC_NAMES / sizeof HOST_RC_NAMES[0] == EVHOST_STRANGER + 1, "every result has its name");
 
 const char *root_host_rc_name(uint32_t result) {
     size_t count = sizeof HOST_RC_NAMES / sizeof HOST_RC_NAMES[0];

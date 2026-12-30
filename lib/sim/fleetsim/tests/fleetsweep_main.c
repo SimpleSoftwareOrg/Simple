@@ -8,7 +8,8 @@
 
 #include "lib/sim/fleetsim/tests/fleetsweep.h"
 
-enum { DECIMAL = 10, FIGURES_MOST = 9, ARGUMENTS = 4, MINUTE_MS = 60000 };
+enum { DECIMAL = 10, FIGURES_MOST = 9, MINUTE_MS = 60000, RUNS_OF_A_SEED = 2, EXIT_WRONG_CALL = 2 };
+enum { ARGUMENT_FIRST_SEED = 1, ARGUMENT_SEEDS, ARGUMENT_PLANT, ARGUMENTS };
 
 typedef struct tally {
     uint64_t simulated_ms;
@@ -44,7 +45,7 @@ static void run_seed(uint64_t seed, fleetsweep_plant plant, tally *sums) {
     static char text[FLEETSWEEP_TEXT_BYTES];
     fleetsweep_plan_make(&plan, seed);
     fleetsweep_run(&plan, plant, &result);
-    sums->simulated_ms += 2u * result.world_ms;
+    sums->simulated_ms += RUNS_OF_A_SEED * result.world_ms;
     sums->begun += result.begun;
     if (result.longest_wait_ms > sums->longest_wait_ms) sums->longest_wait_ms = result.longest_wait_ms;
     sums->dropped += result.dropped;
@@ -70,12 +71,14 @@ int main(int count, char **arguments) {
     bool good = count == ARGUMENTS - 1 || count == ARGUMENTS;
     double begin;
     for (int index = 1; good && index < count; index++) good = read_number(arguments[index], &numbers[index]);
-    if (!good || numbers[2] == 0 || numbers[3] >= FLEETSWEEP_PLANTS) {
+    if (!good || numbers[ARGUMENT_SEEDS] == 0 || numbers[ARGUMENT_PLANT] >= FLEETSWEEP_PLANTS) {
         fprintf(stderr, "fleetsweep FIRST_SEED SEEDS [PLANTED_FAULT]\n");
-        return 2;
+        return EXIT_WRONG_CALL;
     }
     begin = seconds_used();
-    for (uint32_t index = 0; index < numbers[2]; index++) run_seed((uint64_t)numbers[1] + index, plants[numbers[3]], &sums);
-    print_sums(&sums, numbers[2], seconds_used() - begin);
+    for (uint32_t index = 0; index < numbers[ARGUMENT_SEEDS]; index++) {
+        run_seed((uint64_t)numbers[ARGUMENT_FIRST_SEED] + index, plants[numbers[ARGUMENT_PLANT]], &sums);
+    }
+    print_sums(&sums, numbers[ARGUMENT_SEEDS], seconds_used() - begin);
     return sums.red == 0 ? 0 : 1;
 }

@@ -51,6 +51,27 @@ static void t_the_range_of_a_file_holds_its_table_and_its_code(ctest_t *test) {
     CHECK(test, !pdl_range(&file, &span) && !pdl_range(NULL, &span));
 }
 
+static bool lies_in_a_part(const pdl_parts *parts, uintptr_t address) {
+    for (uint32_t index = 0; index < parts->count; index++) {
+        if (lies_in(parts->spans[index], address)) return true;
+    }
+    return false;
+}
+
+static void t_the_parts_of_a_file_leave_out_what_the_loader_reads(ctest_t *test) {
+    static pdl_file file;
+    pdl_parts parts;
+    pdl_span span;
+    const part_table *table;
+    CHECK_EQ_U64(test, opened(&file, dl_kit_add(), dl_kit_add()), PDL_OK);
+    CHECK(test, pdl_parts_of(&file, &parts) && pdl_range(&file, &span));
+    table = file.exported;
+    CHECK(test, lies_in_a_part(&parts, (uintptr_t)table) && lies_in_a_part(&parts, (uintptr_t)table->join));
+    CHECK(test, !lies_in_a_part(&parts, span.start) && !lies_in_a_part(&parts, span.end));
+    CHECK_EQ_U64(test, pdl_close(&file), PDL_OK);
+    CHECK(test, !pdl_parts_of(&file, &parts) && !pdl_parts_of(NULL, &parts));
+}
+
 static void t_another_file_with_the_same_name_is_refused(ctest_t *test) {
     pdl_file file;
     CHECK_EQ_U64(test, opened(&file, dl_kit_times(), dl_kit_add()), PDL_DIGEST);
@@ -166,8 +187,45 @@ static void t_a_thousand_times_leave_nothing_behind(ctest_t *test) {
     CHECK_EQ_U64(test, dl_kit_copies_mapped(), 0);
 }
 
-CTEST_SUITE("open", {"the_ordered_file_is_opened_and_called", t_the_ordered_file_is_opened_and_called},
+static void t_a_file_is_opened_in_turns_without_its_source(ctest_t *test) {
+    static pdl_file file;
+    dl_kit_order asked;
+    dl_kit_order later;
+    dl_kit_ask(&asked, dl_kit_file(dl_kit_add()), dl_kit_add());
+    CHECK_EQ_U64(test, pdl_begin(&file, &asked.order), PDL_GOING);
+    CHECK(test, dl_kit_rewrite(asked.order.source, dl_kit_times()));
+    dl_kit_shut(asked.order.source);
+    dl_kit_ask(&later, -1, dl_kit_add());
+    CHECK_EQ_U64(test, pdl_turn(&file, &later.order), PDL_GOING);
+    CHECK(test, file.handle == NULL && file.exported == NULL);
+    CHECK_EQ_U64(test, pdl_turn(&file, &later.order), PDL_OK);
+    CHECK_EQ_I64(test, joined(&file), 9);
+    CHECK_EQ_U64(test, pdl_turn(&file, &later.order), PDL_ARG);
+    CHECK_EQ_U64(test, pdl_close(&file), PDL_OK);
+}
+
+static void t_a_turn_refuses_another_digest_and_leaves_nothing_open(ctest_t *test) {
+    static pdl_file file;
+    dl_kit_order asked;
+    dl_kit_order other;
+    dl_kit_ask(&asked, dl_kit_file(dl_kit_add()), dl_kit_add());
+    dl_kit_ask(&other, -1, dl_kit_times());
+    CHECK_EQ_U64(test, pdl_begin(&file, &other.order), PDL_ARG);
+    CHECK_EQ_U64(test, pdl_begin(&file, &asked.order), PDL_GOING);
+    dl_kit_shut(asked.order.source);
+    CHECK_EQ_U64(test, pdl_turn(&file, &other.order), PDL_GOING);
+    CHECK_EQ_U64(test, pdl_turn(&file, &other.order), PDL_DIGEST);
+    CHECK(test, file.handle == NULL && file.exported == NULL && file.copy == -1);
+    CHECK_EQ_U64(test, dl_kit_copies_mapped(), 0);
+    CHECK_EQ_U64(test, pdl_turn(&file, &other.order), PDL_COPY);
+    CHECK_EQ_U64(test, pdl_turn(NULL, &other.order), PDL_ARG);
+}
+
+CTEST_SUITE("open", {"a_file_is_opened_in_turns_without_its_source", t_a_file_is_opened_in_turns_without_its_source},
+            {"a_turn_refuses_another_digest_and_leaves_nothing_open", t_a_turn_refuses_another_digest_and_leaves_nothing_open},
+            {"the_ordered_file_is_opened_and_called", t_the_ordered_file_is_opened_and_called},
             {"the_range_of_a_file_holds_its_table_and_its_code", t_the_range_of_a_file_holds_its_table_and_its_code},
+            {"the_parts_of_a_file_leave_out_what_the_loader_reads", t_the_parts_of_a_file_leave_out_what_the_loader_reads},
             {"another_file_with_the_same_name_is_refused", t_another_file_with_the_same_name_is_refused},
             {"one_changed_byte_is_refused", t_one_changed_byte_is_refused},
             {"a_shortened_file_is_refused", t_a_shortened_file_is_refused},

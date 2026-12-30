@@ -4,10 +4,13 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/narrow.h"
+#include "lib/base/core/parse.h"
 #include "lib/base/core/str.h"
 #include "systems/money/pos/view_products/src/view_products_glue.h"
 
 enum {
+    NEW_WORD_BYTES = sizeof "new-" - 1,
     VIEW_PRODUCTS_READ_ID_BYTES = 32
 };
 
@@ -109,18 +112,9 @@ bool view_products_one_collect(const view_products_read *read, unsigned char *pl
 }
 
 static bool view_products_parse_u32(core_str_t text, uint32_t limit, uint32_t *number) {
-    uint32_t value = 0;
+    uint64_t value = 0;
     if (text.ptr == NULL || text.len == 0u || text.ptr[0] == '0') return false;
-    for (size_t index = 0; index < text.len; index++) {
-        unsigned char byte = (unsigned char)text.ptr[index];
-        uint32_t digit;
-        if (byte < '0' || byte > '9') return false;
-        digit = (uint32_t)(byte - '0');
-        if (digit > limit || value > (limit - digit) / 10u) return false;
-        value = value * 10u + digit;
-    }
-    *number = value;
-    return true;
+    return core_parse_u64(text, &value) && value <= limit && core_narrow_u32(value, number);
 }
 
 typedef struct view_products_parsed_id {
@@ -131,8 +125,8 @@ typedef struct view_products_parsed_id {
 
 static bool view_products_parse_id(core_str_t text, uint32_t plain_limit, uint32_t local_limit,
                                    view_products_parsed_id *parsed) {
-    bool local = text.ptr != NULL && text.len >= 4u && memcmp(text.ptr, "new-", 4u) == 0;
-    core_str_t rest = local ? (core_str_t){text.ptr + 4u, text.len - 4u} : text;
+    bool local = text.ptr != NULL && core_str_starts_with(text, core_str_from_cstr("new-"));
+    core_str_t rest = local ? (core_str_t){text.ptr + NEW_WORD_BYTES, text.len - NEW_WORD_BYTES} : text;
     if (!view_products_parse_u32(rest, local ? local_limit : plain_limit, &parsed->number)) return false;
     parsed->local = local;
     return true;

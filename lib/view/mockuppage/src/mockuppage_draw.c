@@ -1,5 +1,7 @@
 #include "lib/view/mockuppage/src/mockuppage_internal.h"
 
+enum { QUOTES_BYTES = sizeof "\"\"" - 1 };
+
 static const char draw_catalog[] = "\"io.github.simplesoftwareorg.jui.mark.v1\"";
 
 typedef struct draw_side {
@@ -76,7 +78,7 @@ static void draw_names(mockuppage_pen *pen, const char *key, bool sides) {
     for (uint32_t variant = 1; variant <= MOCKUP_VARIANTS_MAX; variant++) {
         const draw_side *side = &draw_sides[variant - 1];
         core_str_t label = mockuppage_str(side->label);
-        core_str_t words = {.ptr = label.ptr + 1, .len = label.len - 2};
+        core_str_t words = {.ptr = label.ptr + 1, .len = label.len - QUOTES_BYTES};
         if (mockuppage_shows(state, variant)) json_w_string(writer, sides ? mockuppage_str(side->side) : words);
     }
     json_w_end_array(writer);

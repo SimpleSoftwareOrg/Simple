@@ -4,20 +4,22 @@ static bool goes_on(outstore_rc said) {
     return said == OUTSTORE_OK || said == OUTSTORE_FULL || said == OUTSTORE_NO_ROOM;
 }
 
-static uint32_t settle_rank(outstore_rc said) {
+typedef enum settle_order { RANK_FINE, RANK_BUSY, RANK_FULL, RANK_NO_ROOM, RANK_DAMAGED, RANK_FAILED } settle_order;
+
+static settle_order settle_rank(outstore_rc said) {
     switch (said) {
         case OUTSTORE_OK:
-            return 0u;
+            return RANK_FINE;
         case OUTSTORE_BUSY:
-            return 1u;
+            return RANK_BUSY;
         case OUTSTORE_FULL:
-            return 2u;
+            return RANK_FULL;
         case OUTSTORE_NO_ROOM:
-            return 3u;
+            return RANK_NO_ROOM;
         case OUTSTORE_DAMAGED:
-            return 4u;
+            return RANK_DAMAGED;
         default:
-            return 5u;
+            return RANK_FAILED;
     }
 }
 

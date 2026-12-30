@@ -21,6 +21,12 @@ static int32_t start_shut(rootswap *swap, evhost_beside *resume) {
     return root_start_drivers(&swap->running);
 }
 
+static void note_switch(const rootswap *swap, bool came_back) {
+    const root_crew crew = root_crew_of(&swap->running);
+    const root_times_switch how = {.before = &swap->other.memory->hosting, .waited_ms = rootswap_now(swap) - swap->shut_ms, .came_back = came_back};
+    root_times_switched(&crew, &how);
+}
+
 static void open_requests(rootswap *swap) {
     root_memory *memory = swap->running.memory;
     const root_crew crew = root_crew_of(&swap->running);
@@ -31,14 +37,27 @@ static void open_requests(rootswap *swap) {
     drvloop_indoors(&memory->loop, false);
 }
 
-int32_t rootswap_put_back(rootswap *swap, const rawfile_place *place, const rootswap_ended *how) {
+static const char STRANGER[] = "what stands behind the place of the exchange is not from the new application; nothing is cut and nothing is served: ";
+static const char UNSAVED[] = "what the new application wrote cannot be put aside; nothing is served: ";
+
+static int32_t settle(rootswap *swap, const rootswap_ended *how) {
     const rootswap_port *port = &swap->port;
     const rootswap_sight sight = rootswap_seen(swap);
-    evhost_rc result = evhost_put_back(&swap->running.memory->hosting, place);
-    if (result != EVHOST_OK) rootswap_say_why(swap, "what the new application wrote stays in the event file: ", result);
     if (port->settled(port->context, &sight, how)) return ROOT_GOING;
-    rootswap_say(swap, "the answer to the order cannot be written");
+    rootswap_say(swap, "the answer to the order cannot be written; the program ends before anybody is answered");
     return ROOT_EXIT_FAILED;
+}
+
+int32_t rootswap_put_back(rootswap *swap, const rootswap_ended *how) {
+    const rootswap_port *port = &swap->port;
+    const root_crew crew = root_crew_of(&swap->running);
+    evhost_left left;
+    evhost_rc result;
+    if (!port->begun(port->context, &left)) return ROOT_GOING;
+    result = evhost_put_back(&swap->running.memory->hosting, &left);
+    if (result == EVHOST_OK) return settle(swap, how);
+    rootswap_say_why(swap, result == EVHOST_STRANGER ? STRANGER : UNSAVED, result);
+    return result == EVHOST_POISONED ? root_poisoned(&crew) : ROOT_EXIT_FAILED;
 }
 
 int32_t rootswap_back(rootswap *swap, bool wanted) {
@@ -51,11 +70,12 @@ int32_t rootswap_back(rootswap *swap, bool wanted) {
     evhost_close(&swap->running.memory->host);
     swap->other.memory->guard = swap->running.memory->guard;
     rootswap_turn_round(swap);
-    code = rootswap_put_back(swap, &swap->place, &how);
+    code = rootswap_put_back(swap, &how);
     if (code == ROOT_GOING) code = start_shut(swap, NULL);
     if (code != ROOT_GOING) return code;
     open_requests(swap);
     rootswap_say(swap, "back to the application before");
+    note_switch(swap, true);
     rootswap_forget(swap, how);
     return ROOT_GOING;
 }
@@ -72,25 +92,39 @@ static int32_t wait_for_ready(rootswap *swap) {
 static bool hold_place(rootswap *swap) {
     const rootswap_port *port = &swap->port;
     const rootswap_sight sight = rootswap_seen(swap);
-    swap->place = swap->beside.reader.place;
-    return port->begins(port->context, &sight, &swap->place);
+    return port->begins(port->context, &sight, &swap->beside.reader.place);
 }
 
-int32_t rootswap_switch(rootswap *swap) {
+static int32_t give_up_place(rootswap *swap) {
+    static const char SENTENCE[] = "the place of the exchange cannot be written";
+    const rootswap_ended how = {.end = ROOTSWAP_REFUSED, .sentence = SENTENCE};
+    int32_t code = settle(swap, &how);
+    return code == ROOT_GOING ? rootswap_refuse_for(swap, SENTENCE, EVHOST_OK) : code;
+}
+
+static int32_t open_new(rootswap *swap) {
     root_memory *left = swap->running.memory;
-    evhost_behind behind;
-    if (evhost_beside_turn(&swap->beside, UINT64_MAX, &behind) != EVHOST_OK || behind.bytes > 0) {
-        return rootswap_refuse_for(swap, "the new application cannot read the event file: ", swap->beside.report.result);
-    }
-    if (!hold_place(swap)) return rootswap_refuse_for(swap, "the answer to the order cannot be written", EVHOST_OK);
+    int32_t code;
     memcpy(&swap->parked, &left->sockets, sizeof swap->parked);
     swap->ports = root_ports_left(left);
     swap->other.memory->guard = left->guard;
     evhost_close(&left->host);
     rootswap_turn_round(swap);
-    if (start_shut(swap, &swap->beside) != ROOT_GOING) return rootswap_back(swap, false);
-    swap->running.memory->listening = left->listening;
-    return wait_for_ready(swap);
+    code = start_shut(swap, &swap->beside);
+    if (code == ROOT_GOING) swap->running.memory->listening = left->listening;
+    return code;
+}
+
+int32_t rootswap_switch(rootswap *swap) {
+    evhost_behind behind;
+    int32_t code;
+    if (evhost_beside_turn(&swap->beside, UINT64_MAX, &behind) != EVHOST_OK || behind.bytes > 0) {
+        return rootswap_refuse_for(swap, "the new application cannot read the event file: ", swap->beside.report.result);
+    }
+    if (!hold_place(swap)) return give_up_place(swap);
+    code = open_new(swap);
+    if (code == ROOT_GOING) return wait_for_ready(swap);
+    return code == ROOT_EXIT_OK ? code : rootswap_back(swap, false);
 }
 
 static void say_exchanged(const rootswap *swap) {
@@ -114,6 +148,7 @@ int32_t rootswap_open(rootswap *swap) {
     }
     open_requests(swap);
     say_exchanged(swap);
+    note_switch(swap, false);
     rootswap_forget(swap, how);
     return ROOT_GOING;
 }

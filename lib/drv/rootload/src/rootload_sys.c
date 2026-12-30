@@ -10,12 +10,15 @@ uint32_t rootload_user(void) {
 bool rootload_is_held(const struct stat *found, const rootload_reader *reader) {
     if (!S_ISDIR(found->st_mode) && !S_ISREG(found->st_mode)) return false;
     if ((found->st_mode & ROOTLOAD_OTHERS_WRITE) != 0) return false;
-    return found->st_uid != reader->user || reader->own_allowed;
+    if (reader->own_allowed || found->st_uid == 0) return true;
+    return reader->user != 0 && found->st_uid != reader->user && found->st_uid == reader->owner;
 }
 
-bool rootload_held(int32_t file, bool own_allowed) {
+bool rootload_held(int32_t file, int32_t folder, bool own_allowed) {
     rootload_reader reader = {.user = rootload_user(), .own_allowed = own_allowed};
     struct stat found;
+    if (fstat(folder, &found) != 0) return false;
+    reader.owner = found.st_uid;
     return fstat(file, &found) == 0 && rootload_is_held(&found, &reader);
 }
 
@@ -29,20 +32,6 @@ bool rootload_text(int32_t file, char *text, size_t *length) {
         *length += (size_t)taken;
     }
     return false;
-}
-
-bool rootload_read_file(const char *folder, const char *name, core_buf_t *into) {
-    char bytes[ROOTORDER_TEXT_BYTES];
-    int32_t place = pdl_folder(folder);
-    int32_t file = pdl_source(place, name);
-    ssize_t taken = file < 0 ? -1 : read(file, bytes, sizeof bytes);
-    while (taken > 0) {
-        core_buf_put_str(into, (core_str_t){bytes, (size_t)taken});
-        taken = read(file, bytes, sizeof bytes);
-    }
-    rootload_shut(file);
-    rootload_shut(place);
-    return taken == 0;
 }
 
 void rootload_shut(int32_t file) {

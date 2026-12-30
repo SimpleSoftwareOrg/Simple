@@ -2,10 +2,12 @@
 
 #include "lib/view/face/src/face_internal.h"
 
+enum { READ_BYTES = 2 * FACE_WORD_BYTES };
+
 static bool face_read_sound(const char *read) {
     core_str_t text = core_str_from_cstr(read);
     size_t dot = core_str_find(text, core_str_from_cstr("."));
-    return dot != CORE_NPOS && dot > 0 && dot + 1 < text.len && text.len <= FACE_WORD_BYTES * 2;
+    return dot != CORE_NPOS && dot > 0 && dot + 1 < text.len && text.len <= READ_BYTES;
 }
 
 static bool face_never_bare(const face_look *look) {

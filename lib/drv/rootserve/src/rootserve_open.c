@@ -8,7 +8,7 @@ enum { CUT_OFFSET_AT = 16, CUT_OFFSET_BYTES = 8, BYTE_BITS = 8 };
 
 static const char CUT_NAME[] = "events.raw.cut";
 
-static int32_t poisoned(const root_crew *crew) {
+int32_t root_poisoned(const root_crew *crew) {
     core_buf_t line;
     root_line_open(crew, &line);
     root_line_put(&line, "the event file is poisoned; reboot or verify it, then run ");
@@ -19,7 +19,7 @@ static int32_t poisoned(const root_crew *crew) {
 }
 
 static int32_t open_failed(const root_crew *crew, evhost_rc result) {
-    if (result == EVHOST_POISONED) return poisoned(crew);
+    if (result == EVHOST_POISONED) return root_poisoned(crew);
     if (result == EVHOST_LOCKED) {
         return root_fail_on(crew, "another server is already running on ", core_str_from_cstr(crew->memory->lock_key));
     }

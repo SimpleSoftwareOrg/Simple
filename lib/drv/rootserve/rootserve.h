@@ -18,6 +18,7 @@ typedef struct root_ports {
 
 __attribute__((warn_unused_result)) bool root_path_with(char *into, const char *dir, const char *suffix);
 __attribute__((warn_unused_result)) const signin_store *root_keys_of(void *context);
+__attribute__((warn_unused_result)) int32_t root_poisoned(const root_crew *crew);
 __attribute__((warn_unused_result)) int32_t root_places_open(const root_crew *crew);
 void root_hosting_prepare(const root_crew *crew, const evhost_config *template);
 __attribute__((warn_unused_result)) uint64_t root_push_mark(const evhost_config *hosting);

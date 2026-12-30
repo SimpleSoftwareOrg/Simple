@@ -6,7 +6,7 @@
 #include "lib/fmt/jdom/jdom.h"
 #include "lib/fmt/jw/jw.h"
 
-enum { LOOPCLI_NEEDS = 3, LOOPCLI_NOTE_MOST = 2000, LOOPCLI_VERDICT_MODE = 0644 };
+enum { LOOPCLI_NOTE_MOST = 2000, LOOPCLI_VERDICT_MODE = 0644 };
 
 typedef struct loopcli_verdict_words {
     core_str_t run;
@@ -35,11 +35,11 @@ static bool loopcli_read_words(const loopcli_words *more, loopcli_verdict_words 
     uint64_t run = 0;
     core_str_t text;
     *said = (loopcli_verdict_words){0};
-    if (more->count < LOOPCLI_NEEDS) return false;
-    said->run = core_str_from_cstr(more->word[0]);
-    said->digest = core_str_from_cstr(more->word[1]);
-    said->word = core_str_from_cstr(more->word[2]);
-    for (uint32_t index = LOOPCLI_NEEDS; index < more->count; index++) {
+    if (more->count < LOOPCLI_VERDICT_NEEDS) return false;
+    said->run = core_str_from_cstr(more->word[LOOPCLI_RUN_WORD]);
+    said->digest = core_str_from_cstr(more->word[LOOPCLI_DIGEST_WORD]);
+    said->word = core_str_from_cstr(more->word[LOOPCLI_VERDICT_WORD]);
+    for (uint32_t index = LOOPCLI_VERDICT_NEEDS; index < more->count; index++) {
         const char *word = more->word[index];
         if (loopcli_take_name(more, &index, said)) continue;
         if (strcmp(word, "--closes") == 0) said->closes = true;

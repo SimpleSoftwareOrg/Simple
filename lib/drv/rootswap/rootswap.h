@@ -38,8 +38,9 @@ typedef struct rootswap_port {
     rootswap_found (*look)(void *context, const rootswap_sight *sight, const root_config **config);
     bool (*instead)(void *context, const root_config **config);
     bool (*begins)(void *context, const rootswap_sight *sight, const rawfile_place *place);
-    bool (*begun)(void *context, rawfile_place *place);
+    bool (*begun)(void *context, evhost_left *left);
     bool (*settled)(void *context, const rootswap_sight *sight, const rootswap_ended *how);
+    bool (*stopped)(void *context, const rootswap_sight *sight);
     bool (*wants_back)(void *context, const rootswap_sight *sight);
     void (*ended)(void *context, const rootswap_ended *ended);
 } rootswap_port;
@@ -57,7 +58,6 @@ typedef struct rootswap {
     sock parked;
     root_ports ports;
     rootswap_step step;
-    rawfile_place place;
     uint32_t rows_changed;
     uint64_t again_ms;
     uint64_t give_up_ms;

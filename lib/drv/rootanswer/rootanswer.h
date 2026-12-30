@@ -15,6 +15,7 @@ typedef struct rootanswer_place {
     uint64_t offset;
     uint64_t group;
     uint32_t crc;
+    char digest[ROOTANSWER_HEX_BYTES + 1];
 } rootanswer_place;
 
 typedef struct rootanswer {

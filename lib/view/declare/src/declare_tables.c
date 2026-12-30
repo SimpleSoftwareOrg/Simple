@@ -3,6 +3,8 @@
 #include "lib/base/core/str.h"
 #include "lib/view/declare/src/declare_internal.h"
 
+enum { RUNS_OF_A_CLASH = 2 };
+
 typedef struct declare_set {
     const declare_table *const *tables;
     uint16_t count;
@@ -95,7 +97,7 @@ static uint8_t declare_runs(const declare_set *set, const char *tool, declare_cl
         for (uint16_t row = 0; row < held->action_count; row++) {
             if (!declare_live(held->actions[row].name) || !declare_same(held->actions[row].tool, tool)) continue;
             runs++;
-            if (runs < 2) continue;
+            if (runs < RUNS_OF_A_CLASH) continue;
             found->second_table = table;
             found->second_row = row;
             return runs;

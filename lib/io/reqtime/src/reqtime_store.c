@@ -16,7 +16,7 @@ static int64_t day_of(const timerow *row) {
     return row->began_us <= 0 ? 0 : row->began_us / DAY_US;
 }
 
-static bool day_name(int64_t day, core_buf_t *name) {
+bool reqtime_day_name(int64_t day, core_buf_t *name) {
     char text[EUTIME_DAY_TEXT_BYTES + 1];
     int32_t number = 0;
     if (!core_narrow_i32(day, &number)) return false;
@@ -88,7 +88,7 @@ static void remove_old(reqtime_store *store, uint64_t bytes) {
         core_buf_t name;
         CORE_BUF_START(&name, room);
         if (!too_many(look) && look->bytes + bytes <= store->limits.folder_bytes) return;
-        if (!day_name(look->old_days[index], &name)) continue;
+        if (!reqtime_day_name(look->old_days[index], &name)) continue;
         if (posix_fs_ops.remove(store->files, core_buf_str(&name)) != PORTS_KFS_OK) continue;
         look->files--;
         look->bytes -= look->old_bytes[index];
@@ -128,7 +128,7 @@ static reqtime_kept write_day(reqtime_store *store, uint32_t first, uint32_t cou
     reqtime_kept kept = has_room(store, day, bytes);
     CORE_BUF_START(&name, room);
     if (kept != REQTIME_KEPT) return kept;
-    if (!day_name(day, &name)) return REQTIME_NOT_WRITTEN;
+    if (!reqtime_day_name(day, &name)) return REQTIME_NOT_WRITTEN;
     store->writes++;
     if (posix_fs_ops.append_sync(store->files, core_buf_str(&name), &store->rows[first], bytes) != PORTS_KFS_OK) {
         store->looked = false;
@@ -145,13 +145,13 @@ static uint32_t same_day(const reqtime_store *store, uint32_t first) {
     return end - first;
 }
 
-void reqtime_put(reqtime_store *store, timerow *row) {
+void reqtime_put(reqtime_store *store, timerow *row, uint16_t layout) {
     if (store->held >= REQTIME_ROWS) {
         store->lost += store->lost < UINT32_MAX ? 1u : 0u;
         return;
     }
     row->lost = store->lost;
-    timerow_seal(row);
+    timerow_seal_as(row, layout);
     store->rows[store->held] = *row;
     store->held++;
 }

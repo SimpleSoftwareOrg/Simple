@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/hex.h"
 #include "lib/drv/rootload/src/rootload_internal.h"
 
 _Static_assert(sizeof(((evhost_code *)0)->digest) == ROOTORDER_DIGEST_BYTES, "a version names a digest");
@@ -48,7 +49,7 @@ void rootload_refuse(rootload_next *next, const char *sentence) {
 }
 
 static rootswap_found refused(rootload_next *next, const char *sentence) {
-    next->seating = false;
+    next->work = ROOTLOAD_WAITS;
     rootload_refuse(next, sentence);
     rootload_answered(next, ROOTANSWER_REFUSED, sentence);
     return ROOTSWAP_NOTHING;
@@ -57,6 +58,7 @@ static rootswap_found refused(rootload_next *next, const char *sentence) {
 static void take_number(rootload_next *next, uint64_t number) {
     bool again = next->answer.number == number && next->answer.state != ROOTANSWER_REFUSED;
     if (!again) next->answer.tries = 0;
+    if (!again) next->counted = false;
     next->answer.number = number;
     next->place.after = number;
     next->said[0] = '\0';
@@ -68,20 +70,42 @@ static bool is_kept(const rootload_next *next) {
 
 static bool count_try(rootload_next *next, const ports_kfs_t *data) {
     next->answer.tries++;
+    next->counted = true;
     rootload_answered(next, ROOTANSWER_TRYING, "");
     return rootload_answer_keep(next, data);
 }
 
-static rootswap_found load_next(rootload_next *next) {
+static rootswap_found begin_next(rootload_next *next) {
     uint8_t other = rootload_other(next);
     rootload *file = &next->files[other];
     rootload_place place = next->place;
-    if (!rootload_leave(next)) return refused(next, "an application file before is still in use; start the program again");
     place.after = next->seen.order.number - 1u;
-    if (!rootload_ordered(file, &place)) return refused(next, file->sentence);
+    if (!rootload_begin(file, &place)) return refused(next, file->sentence);
+    next->work = ROOTLOAD_READS;
+    return ROOTSWAP_GOING;
+}
+
+static rootswap_found leave_on(rootload_next *next) {
+    rootload_left left = rootload_leave(next);
+    if (left == ROOTLOAD_STUCK) return refused(next, "an application file before is still in use; start the program again");
+    return left == ROOTLOAD_ALONE ? begin_next(next) : ROOTSWAP_GOING;
+}
+
+static rootswap_found load_next(rootload_next *next) {
+    if (next->left == ROOTLOAD_STUCK) next->left = ROOTLOAD_LEAVING;
+    next->work = ROOTLOAD_LEAVES;
+    return leave_on(next);
+}
+
+static rootswap_found read_on(rootload_next *next) {
+    uint8_t other = rootload_other(next);
+    rootload *file = &next->files[other];
+    rootapp_state state = rootload_turn(file);
+    if (state == ROOTAPP_GOING) return ROOTSWAP_GOING;
+    if (state == ROOTAPP_REFUSED) return refused(next, file->sentence);
     next->left = ROOTLOAD_LEAVING;
     if (memcmp(&file->order, &next->seen.order, sizeof file->order) != 0) return refused(next, "the order changed while it was read");
-    next->seating = true;
+    next->work = ROOTLOAD_SEATS;
     if (rootload_seat(next, other) == ROOTAPP_REFUSED) return refused(next, next->seats[other].sentence);
     return ROOTSWAP_GOING;
 }
@@ -107,7 +131,7 @@ static rootswap_found seat_on(rootload_next *next, const root_config **config) {
     rootapp_state state = rootload_seat_turn(next, other);
     if (state == ROOTAPP_GOING) return ROOTSWAP_GOING;
     if (state == ROOTAPP_REFUSED) return refused(next, next->seats[other].sentence);
-    next->seating = false;
+    next->work = ROOTLOAD_WAITS;
     *config = &next->seats[other].config;
     return ROOTSWAP_FOUND;
 }
@@ -125,18 +149,28 @@ static void keep_running(rootload_next *next, uint64_t now_ms) {
 
 static rootswap_found leave_before(rootload_next *next, uint64_t now_ms) {
     next->look_ms = now_ms;
-    if (rootload_leave(next)) next->said[0] = '\0';
+    if (rootload_leave(next) == ROOTLOAD_ALONE) next->said[0] = '\0';
     return ROOTSWAP_GOING;
+}
+
+static bool is_leaving(const rootload_next *next) {
+    return next->left == ROOTLOAD_LEAVING || next->left == ROOTLOAD_SEARCHED;
+}
+
+static rootswap_found start_work(rootload_next *next, const rootswap_sight *sight) {
+    if (sight->now_ms < next->look_ms) return ROOTSWAP_NOTHING;
+    next->look_ms = sight->now_ms + ROOTLOAD_LOOK_MS;
+    keep_running(next, sight->now_ms);
+    return is_leaving(next) ? leave_before(next, sight->now_ms) : look_for_order(next, sight);
 }
 
 static rootswap_found look(void *context, const rootswap_sight *sight, const root_config **config) {
     rootload_next *next = context;
     rootswap_found found;
-    if (next->seating) return seat_on(next, config);
-    if (sight->now_ms < next->look_ms) return ROOTSWAP_NOTHING;
-    next->look_ms = sight->now_ms + ROOTLOAD_LOOK_MS;
-    keep_running(next, sight->now_ms);
-    found = next->left == ROOTLOAD_LEAVING ? leave_before(next, sight->now_ms) : look_for_order(next, sight);
+    if (next->work == ROOTLOAD_LEAVES) found = leave_on(next);
+    else if (next->work == ROOTLOAD_READS) found = read_on(next);
+    else if (next->work == ROOTLOAD_SEATS) found = seat_on(next, config);
+    else found = start_work(next, sight);
     if (next->unwritten && !rootload_answer_keep(next, sight->data)) rootload_refuse(next, "its answer cannot be written into the data directory");
     return found;
 }
@@ -158,13 +192,18 @@ static bool keep_place(rootload_next *next, const ports_kfs_t *data, rootanswer_
 }
 
 static bool begins(void *context, const rootswap_sight *sight, const rawfile_place *place) {
-    return keep_place(context, sight->data, (rootanswer_place){.offset = place->offset, .group = place->group, .crc = place->crc});
+    rootload_next *next = context;
+    rootanswer_place begun = {.offset = place->offset, .group = place->group, .crc = place->crc};
+    memcpy(begun.digest, next->files[rootload_other(next)].order.name, ROOTANSWER_HEX_BYTES);
+    return keep_place(next, sight->data, begun);
 }
 
-static bool begun(void *context, rawfile_place *place) {
+static bool begun(void *context, evhost_left *left) {
     const rootload_next *next = context;
-    *place = (rawfile_place){.offset = next->answer.begun.offset, .group = next->answer.begun.group, .crc = next->answer.begun.crc};
-    return rootanswer_has_begun(&next->answer.begun);
+    const rootanswer_place *place = &next->answer.begun;
+    if (!rootanswer_has_begun(place)) return false;
+    left->place = (rawfile_place){.offset = place->offset, .group = place->group, .crc = place->crc};
+    return core_hex_read(left->digest, core_str_from_cstr(place->digest), sizeof left->digest);
 }
 
 static rootanswer_state state_after(const rootload_next *next, const rootswap_ended *how) {
@@ -175,6 +214,10 @@ static rootanswer_state state_after(const rootload_next *next, const rootswap_en
 static bool settled(void *context, const rootswap_sight *sight, const rootswap_ended *how) {
     if (how != NULL) rootload_answered(context, state_after(context, how), how->sentence);
     return keep_place(context, sight->data, (rootanswer_place){.offset = 0});
+}
+
+static bool stopped(void *context, const rootswap_sight *sight) {
+    return rootload_try_back(context, sight->data);
 }
 
 static bool wants_back(void *context, const rootswap_sight *sight) {
@@ -198,6 +241,6 @@ static void ended(void *context, const rootswap_ended *how) {
 }
 
 rootswap_port rootload_next_port(rootload_next *next) {
-    return (rootswap_port){.context = next, .look = look, .instead = instead, .begins = begins, .begun = begun, .settled = settled,
+    return (rootswap_port){.context = next, .look = look, .instead = instead, .begins = begins, .begun = begun, .settled = settled, .stopped = stopped,
                            .wants_back = wants_back, .ended = ended};
 }

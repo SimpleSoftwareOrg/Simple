@@ -7,19 +7,26 @@
 
 #include "lib/io/posix_own/posix_own.h"
 
-enum { POWN_PAGE = 4096, POWN_SEGMENTS = 8, POWN_HEADS = 32 };
+enum { POWN_PAGE = 4096, POWN_MAPS = 2048, POWN_MAP_TEXT = 262144 };
 
 typedef struct pown_reader {
     int32_t memory;
     int32_t marks;
 } pown_reader;
 
-typedef struct pown_segments {
-    pown_span spans[POWN_SEGMENTS];
+typedef struct pown_maps {
+    pown_span spans[POWN_MAPS];
+    bool named[POWN_MAPS];
     uint32_t count;
-} pown_segments;
+    uint32_t stack;
+    bool shadowed;
+} pown_maps;
 
-__attribute__((warn_unused_result)) bool pown_sys_segments(const pown_reader *reader, pown_segments *segments);
+__attribute__((warn_unused_result)) bool pown_maps_read(pown_maps *maps, const char *text, size_t length);
+__attribute__((warn_unused_result)) bool pown_sys_maps(char *text, size_t room, size_t *length);
+__attribute__((warn_unused_result)) bool pown_sys_alone(void);
+__attribute__((warn_unused_result)) bool pown_sys_registers(void);
+__attribute__((warn_unused_result)) bool pown_sys_unmark(void);
 __attribute__((warn_unused_result)) bool pown_sys_open(pown_reader *reader);
 void pown_sys_close(const pown_reader *reader);
 __attribute__((warn_unused_result)) bool pown_sys_read(int32_t file, uint64_t offset, void *into, size_t size);

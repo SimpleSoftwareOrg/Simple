@@ -6,6 +6,8 @@
 
 #include "lib/drv/socket/socket.h"
 
+enum { SOCK_COUNTER_BITS = 32 };
+
 enum {
     SOCK_PHASE_FREE = 0,
     SOCK_PHASE_READING,

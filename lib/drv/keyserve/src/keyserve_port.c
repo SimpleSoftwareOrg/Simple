@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/hex.h"
 #include "lib/drv/keyserve/src/keyserve_internal.h"
 
 enum { KEYSERVE_VISIBLE_LOW = 0x21, KEYSERVE_VISIBLE_HIGH = 0x7E };
@@ -64,7 +65,7 @@ static bool keyserve_draw_run(keyserve *driver) {
     const ports_random_t *random = &driver->config.random;
     uint8_t drawn[KEYSERVE_RUN_BYTES] = {0};
     if (random->ops->fill(random->ctx, drawn, sizeof drawn) != PORTS_RANDOM_OK) return false;
-    keyserve_hex(drawn, sizeof drawn, driver->run);
+    core_hex_write(driver->run, drawn, sizeof drawn);
     return memcmp(drawn, nothing, sizeof drawn) != 0;
 }
 

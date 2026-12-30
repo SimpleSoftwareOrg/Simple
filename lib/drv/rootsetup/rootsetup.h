@@ -101,6 +101,7 @@ typedef struct root_times_ports {
     posix_fs_t *folder;
     const posix_fs_sys_t *system;
     struct root_times **watched;
+    core_str_t program;
 } root_times_ports;
 
 typedef struct root_world {
@@ -230,7 +231,8 @@ typedef struct root_times {
     uint64_t noted[PAGESERVE_CONNECTIONS];
     reqtime_kept told;
     bool running;
-    uint8_t reserved[3];
+    bool serving;
+    uint8_t reserved[2];
 } root_times;
 
 struct root_memory;

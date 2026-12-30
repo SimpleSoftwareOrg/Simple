@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/factory_work/run/listing/listing.h"
 #include "systems/factory_work/run/run_book/run_book.h"
 
@@ -85,9 +86,14 @@ const run_ledger_row *run_ledger_working_on(const run_ledger_book *book, uint32_
     return NULL;
 }
 
+static uint32_t older_rows(const run_ledger_book *book) {
+    const uint32_t used = rows_used(book);
+    return used > 0u ? used - 1u : 0u;
+}
+
 const run_ledger_row *run_ledger_second(const run_ledger_book *book) {
-    for (uint32_t place = rows_used(book); place > 1u; place--) {
-        if (run_ledger_works(&book->rows[place - 2u])) return &book->rows[place - 2u];
+    for (uint32_t place = older_rows(book); place > 0u; place--) {
+        if (run_ledger_works(&book->rows[place - 1u])) return &book->rows[place - 1u];
     }
     return NULL;
 }
@@ -95,8 +101,8 @@ const run_ledger_row *run_ledger_second(const run_ledger_book *book) {
 const run_ledger_row *run_ledger_beside(const run_ledger_book *book) {
     const run_ledger_row *second = run_ledger_second(book);
     if (second != NULL) return second;
-    for (uint32_t place = rows_used(book); place > 1u; place--) {
-        if (book->rows[place - 2u].beside != 0u) return &book->rows[place - 2u];
+    for (uint32_t place = older_rows(book); place > 0u; place--) {
+        if (book->rows[place - 1u].beside != 0u) return &book->rows[place - 1u];
     }
     return NULL;
 }
@@ -372,7 +378,7 @@ uint32_t run_ledger_seconds(const run_ledger_row *row, int64_t now_us) {
     end_us = row->ended_us != 0 ? row->ended_us : now_us;
     if (end_us == 0 || end_us < row->asked_us) return 0;
     span = (uint64_t)end_us - (uint64_t)row->asked_us;
-    span /= 1000000u;
+    span /= CORE_MICROS_PER_SECOND;
     if (span > UINT32_MAX) return UINT32_MAX;
     return span & UINT32_MAX;
 }

@@ -69,7 +69,7 @@ static void t_a_copy_that_cannot_be_read_is_refused(ctest_t *test) {
 }
 
 static void t_the_step_that_loads_compares_the_digest_itself(ctest_t *test) {
-    pdl_file file;
+    static pdl_file file;
     dl_kit_order asked;
     dl_kit_order other;
     CHECK_EQ_U64(test, copied(&file, &asked, dl_kit_times()), PDL_OK);
@@ -113,8 +113,8 @@ static pdl_result loaded_as(pdl_file *file, dl_kit_part part, int32_t number) {
 }
 
 static void t_a_name_that_the_loader_still_knows_is_refused(ctest_t *test) {
-    pdl_file add;
-    pdl_file times;
+    static pdl_file add;
+    static pdl_file times;
     CHECK_EQ_U64(test, loaded_as(&add, dl_kit_add(), FIXED_NUMBER), PDL_OK);
     CHECK_EQ_U64(test, loaded_as(&times, dl_kit_times(), FIXED_NUMBER), PDL_LOAD);
     CHECK_EQ_I64(test, joined(&times), -1);

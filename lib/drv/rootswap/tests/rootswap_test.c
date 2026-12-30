@@ -1,0 +1,111 @@
+#include <stdint.h>
+
+#include "ctest/ctest.h"
+#include "lib/drv/root/tests/fixture.h"
+#include "lib/drv/rootswap/tests/swap_kit.h"
+
+enum { SOME_TURNS = 4 };
+
+static bool serves(void) {
+    if (!swap_kit_starts() || swap_kit_turns(SOME_TURNS) != ROOT_GOING) return false;
+    swap_kit.offered = true;
+    return true;
+}
+
+static void t_a_new_one_takes_the_place_of_the_old_one(ctest_t *test) {
+    root_fx_reset();
+    CHECK(test, serves());
+    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_GOING);
+    CHECK(test, swap_kit.end == ROOTSWAP_SWITCHED && swap_kit_running() == 1 && !swap_kit.begun);
+    CHECK(test, swap_kit.begins == 1 && swap_kit.settles == 1);
+    CHECK_EQ_I64(test, swap_kit_turns(SOME_TURNS), ROOT_GOING);
+}
+
+static void t_no_outside_call_begins_before_the_exchange_is_settled(ctest_t *test) {
+    root_fx_reset();
+    fx_requests = 1;
+    CHECK(test, serves());
+    CHECK_EQ_U64(test, fx_exchanges, 1);
+    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_GOING);
+    CHECK(test, swap_kit.end == ROOTSWAP_SWITCHED);
+    CHECK_EQ_U64(test, swap_kit.outside_calls_at_settle, 1);
+    CHECK_EQ_I64(test, swap_kit_turns(SOME_TURNS), ROOT_GOING);
+    CHECK_EQ_U64(test, fx_exchanges, 2);
+}
+
+static void t_a_call_of_one_that_gives_way_is_never_made(ctest_t *test) {
+    root_fx_reset();
+    fx_requests = 1;
+    CHECK(test, serves());
+    swap_kit.settles_that_fail = 1;
+    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_GOING);
+    CHECK(test, swap_kit.end == ROOTSWAP_BACK && swap_kit_running() == 0);
+    CHECK_EQ_U64(test, swap_kit.outside_calls_at_settle, 1);
+}
+
+static void t_an_exchange_that_cannot_be_settled_is_taken_back(ctest_t *test) {
+    root_fx_reset();
+    CHECK(test, serves());
+    swap_kit.settles_that_fail = 1;
+    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_GOING);
+    CHECK(test, swap_kit.end == ROOTSWAP_BACK && swap_kit_running() == 0 && swap_kit.settles == 2 && !swap_kit.begun);
+    CHECK_EQ_I64(test, swap_kit_turns(SOME_TURNS), ROOT_GOING);
+    CHECK(test, fx_said("back to the application before") && fx_data_has("events.raw.cut"));
+}
+
+static void t_a_way_back_that_cannot_be_settled_ends_the_program(ctest_t *test) {
+    root_fx_reset();
+    CHECK(test, serves());
+    swap_kit.settles_that_fail = 2;
+    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_EXIT_FAILED);
+    CHECK(test, swap_kit.ends == 0 && swap_kit.begun);
+    CHECK_EQ_U64(test, fx_said_count("the answer to the order cannot be written; the program ends before anybody is answered"), 1);
+}
+
+static void t_a_place_that_cannot_be_written_changes_nothing(ctest_t *test) {
+    root_fx_reset();
+    CHECK(test, serves());
+    swap_kit.refuses_the_place = true;
+    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_GOING);
+    CHECK(test, swap_kit.end == ROOTSWAP_REFUSED && swap_kit_running() == 0 && swap_kit.settles == 1);
+    CHECK_EQ_I64(test, swap_kit_turns(SOME_TURNS), ROOT_GOING);
+}
+
+static void t_a_place_that_can_neither_be_written_nor_taken_back_ends_the_program(ctest_t *test) {
+    root_fx_reset();
+    CHECK(test, serves());
+    swap_kit.refuses_the_place = true;
+    swap_kit.settles_that_fail = 1;
+    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_EXIT_FAILED);
+    CHECK(test, swap_kit.ends == 0 && swap_kit.settles == 1);
+}
+
+static void t_an_exchange_waits_until_the_new_one_is_ready(ctest_t *test) {
+    root_fx_reset();
+    fx_use_rows(true);
+    fx_set_endpoint("/mcp", false);
+    CHECK(test, serves());
+    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_GOING);
+    CHECK(test, swap_kit.end == ROOTSWAP_SWITCHED);
+    CHECK(test, swap_kit.settled_ms - swap_kit.begun_ms >= ROOTSWAP_READY_MS);
+}
+
+static void t_a_stop_is_told_once(ctest_t *test) {
+    root_fx_reset();
+    CHECK(test, serves());
+    fx_turns_left = 0;
+    CHECK_EQ_I64(test, swap_kit_turns(SOME_TURNS), ROOT_EXIT_OK);
+    CHECK_EQ_U64(test, swap_kit.stops, 1);
+}
+
+CTEST_SUITE("rootswap",
+            {"a_new_one_takes_the_place_of_the_old_one", t_a_new_one_takes_the_place_of_the_old_one},
+            {"no_outside_call_begins_before_the_exchange_is_settled", t_no_outside_call_begins_before_the_exchange_is_settled},
+            {"a_call_of_one_that_gives_way_is_never_made", t_a_call_of_one_that_gives_way_is_never_made},
+            {"an_exchange_that_cannot_be_settled_is_taken_back", t_an_exchange_that_cannot_be_settled_is_taken_back},
+            {"a_way_back_that_cannot_be_settled_ends_the_program", t_a_way_back_that_cannot_be_settled_ends_the_program},
+            {"a_place_that_cannot_be_written_changes_nothing", t_a_place_that_cannot_be_written_changes_nothing},
+            {"a_place_that_can_neither_be_written_nor_taken_back_ends_the_program",
+             t_a_place_that_can_neither_be_written_nor_taken_back_ends_the_program},
+            {"an_exchange_waits_until_the_new_one_is_ready", t_an_exchange_waits_until_the_new_one_is_ready},
+            {"a_stop_is_told_once", t_a_stop_is_told_once})

@@ -244,15 +244,22 @@ static void t_a_catalog_of_another_history_ends_the_fold(ctest_t *test) {
     CHECK(test, !beside_fold.open && evhost_is_open(&kit_host) && beside_traffic(ROUNDS, 1));
 }
 
-static bool put_back_twice(const evhost_config *config, const rawfile_place *place) {
-    return evhost_put_back(config, place) == EVHOST_OK && evhost_put_back(config, place) == EVHOST_OK && !kit_lock_held();
+static bool put_back_twice(const evhost_config *config, const evhost_left *left) {
+    return evhost_put_back(config, left) == EVHOST_OK && evhost_put_back(config, left) == EVHOST_OK && !kit_lock_held();
+}
+
+static evhost_left left_by(beside_box box) {
+    const evhost_config config = beside_config(box);
+    evhost_left left = {.place = beside_fold.reader.place};
+    memcpy(left.digest, config.codes[0].digest, sizeof left.digest);
+    return left;
 }
 
 static bool keeps_file(void) {
     static evhost_config config;
     uint64_t size = 0;
     uint64_t left = 0;
-    rawfile_place place = beside_fold.reader.place;
+    evhost_left left_behind = left_by(BESIDE_NEW);
     evhost_close(&kit_host);
     if (!kit_read_file(before, sizeof before, &size)) return false;
     config = beside_config(BESIDE_NEW);
@@ -260,7 +267,7 @@ static bool keeps_file(void) {
     if (kit_open(&config, NULL) != EVHOST_OK || !beside_traffic(ROUNDS, 2)) return false;
     evhost_close(&kit_host);
     config = beside_config(BESIDE_OLD);
-    if (!put_back_twice(&config, &place)) return false;
+    if (!put_back_twice(&config, &left_behind)) return false;
     if (!kit_read_file(after, sizeof after, &left) || size != left || memcmp(before, after, size) != 0) return false;
     return kit_open(&config, NULL) == EVHOST_OK && beside_traffic(ROUNDS, 1);
 }
@@ -273,24 +280,66 @@ static void t_what_was_written_behind_a_place_is_put_aside(ctest_t *test) {
     }
 }
 
-static void t_a_place_that_is_not_in_the_file_cuts_nothing(ctest_t *test) {
+static bool cuts_nothing(const evhost_left *wanted, evhost_rc because) {
     static evhost_config config;
-    rawfile_place place;
     uint64_t size = 0;
     uint64_t left = 0;
-    CHECK(test, ready());
     config = beside_config(BESIDE_OLD);
-    place = beside_fold.reader.place;
-    place.crc++;
-    CHECK(test, kit_read_file(before, sizeof before, &size));
-    CHECK_EQ_I64(test, evhost_put_back(&config, &place), EVHOST_PLACE);
-    CHECK(test, kit_read_file(after, sizeof after, &left) && size == left && memcmp(before, after, size) == 0);
+    if (!kit_read_file(before, sizeof before, &size) || evhost_put_back(&config, wanted) != because) return false;
+    return kit_read_file(after, sizeof after, &left) && size == left && memcmp(before, after, size) == 0 && !kit_lock_held();
+}
+
+static void t_a_place_that_is_not_in_the_file_cuts_nothing(ctest_t *test) {
+    static evhost_config config;
+    evhost_left left;
+    CHECK(test, ready());
+    left = left_by(BESIDE_NEW);
+    left.place.crc++;
+    CHECK(test, cuts_nothing(&left, EVHOST_PLACE));
+    config = beside_config(BESIDE_OLD);
     CHECK_EQ_I64(test, evhost_put_back(&config, NULL), EVHOST_ARG);
-    CHECK(test, !kit_lock_held());
+}
+
+static bool caught_up(void) {
+    return beside_start(BESIDE_SAME) && beside_traffic(0, ROUNDS) && beside_begin() == EVHOST_OK && beside_catch_up(ONE_GROUP);
+}
+
+static void t_what_the_one_before_wrote_on_is_never_cut(ctest_t *test) {
+    evhost_left left;
+    CHECK(test, caught_up());
+    left = left_by(BESIDE_NEW);
+    CHECK(test, beside_traffic(ROUNDS, 1));
+    evhost_close(&kit_host);
+    CHECK(test, cuts_nothing(&left, EVHOST_STRANGER));
+}
+
+static void t_the_start_of_another_program_is_never_cut(ctest_t *test) {
+    static evhost_config config;
+    evhost_left left;
+    CHECK(test, caught_up());
+    left = left_by(BESIDE_NEW);
+    evhost_close(&kit_host);
+    config = beside_config(BESIDE_OLD);
+    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
+    evhost_close(&kit_host);
+    CHECK(test, cuts_nothing(&left, EVHOST_STRANGER));
+    CHECK(test, caught_up());
+    left = left_by(BESIDE_NEW);
+    left.digest[0]++;
+    evhost_close(&kit_host);
+    config = beside_config(BESIDE_NEW);
+    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
+    evhost_close(&kit_host);
+    CHECK(test, cuts_nothing(&left, EVHOST_STRANGER));
+    left.digest[0]--;
+    config = beside_config(BESIDE_OLD);
+    CHECK_EQ_I64(test, evhost_put_back(&config, &left), EVHOST_OK);
 }
 
 CTEST_SUITE("evhost_resume",
             {"what_was_written_behind_a_place_is_put_aside", t_what_was_written_behind_a_place_is_put_aside},
+            {"what_the_one_before_wrote_on_is_never_cut", t_what_the_one_before_wrote_on_is_never_cut},
+            {"the_start_of_another_program_is_never_cut", t_the_start_of_another_program_is_never_cut},
             {"a_place_that_is_not_in_the_file_cuts_nothing", t_a_place_that_is_not_in_the_file_cuts_nothing},
             {"a_switch_from_every_group_is_a_start_with_the_same_program", t_a_switch_from_every_group_is_a_start_with_the_same_program},
             {"a_switch_from_every_group_is_a_start_with_a_changed_fold", t_a_switch_from_every_group_is_a_start_with_a_changed_fold},

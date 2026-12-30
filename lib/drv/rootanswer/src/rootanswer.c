@@ -34,11 +34,14 @@ static bool is_hex(core_str_t text) {
     return text.len == ROOTANSWER_HEX_BYTES;
 }
 
-static bool running_of(core_str_t text, rootanswer *answer) {
-    if (core_str_eq(text, core_str_from_cstr(NOTHING))) return true;
+static bool digest_of(core_str_t text, char *digest) {
     if (!is_hex(text)) return false;
-    memcpy(answer->running, text.ptr, text.len);
+    memcpy(digest, text.ptr, text.len);
     return true;
+}
+
+static bool running_of(core_str_t text, rootanswer *answer) {
+    return core_str_eq(text, core_str_from_cstr(NOTHING)) || digest_of(text, answer->running);
 }
 
 static bool state_of(core_str_t text, rootanswer *answer) {
@@ -68,17 +71,19 @@ static bool counts_read(core_str_t *rest, rootanswer *answer) {
     return take_line(rest, "tries ", &value) && core_parse_u64(value, &answer->tries);
 }
 
+static bool next_number(core_str_t *rest, uint64_t *number) {
+    core_str_t digits;
+    return core_str_split_once(*rest, core_str_from_cstr(" "), &digits, rest) && core_parse_u64(digits, number);
+}
+
 static bool place_of(core_str_t text, rootanswer_place *place) {
-    core_str_t offset;
-    core_str_t group;
-    core_str_t rest;
+    core_str_t rest = text;
     uint64_t crc = 0;
     if (core_str_eq(text, core_str_from_cstr(NOTHING))) return true;
-    if (!core_str_split_once(text, core_str_from_cstr(" "), &offset, &rest) || !core_parse_u64(offset, &place->offset)) return false;
-    if (!core_str_split_once(rest, core_str_from_cstr(" "), &group, &rest) || !core_parse_u64(group, &place->group)) return false;
-    if (!core_parse_u64(rest, &crc) || crc > UINT32_MAX || !rootanswer_has_begun(place)) return false;
+    if (!next_number(&rest, &place->offset) || !next_number(&rest, &place->group) || !next_number(&rest, &crc)) return false;
+    if (crc > UINT32_MAX || !rootanswer_has_begun(place)) return false;
     place->crc = core_at_most_u32(crc, UINT32_MAX);
-    return true;
+    return digest_of(rest, place->digest);
 }
 
 static bool begun_read(core_str_t *rest, rootanswer *answer) {
@@ -119,6 +124,8 @@ static void put_place(core_buf_t *into, const rootanswer_place *place) {
     core_buf_put_u64(into, place->group);
     put(into, " ");
     core_buf_put_u64(into, place->crc);
+    put(into, " ");
+    put(into, place->digest);
 }
 
 void rootanswer_write(const rootanswer *answer, core_buf_t *into) {

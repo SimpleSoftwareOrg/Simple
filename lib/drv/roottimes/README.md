@@ -9,6 +9,8 @@ the rows their names. Nothing here can stop the server.
 - Nothing is written while the disk is short of space.
 - In an exchange of the application (`lib/drv/rootswap`) the rows of the old one are written and the new one goes on with rows of its own. A connection that
   was open and had asked for nothing gets no row.
+- A program that listens leaves a `start`, one that ends in order a `stop`. A program that never served leaves neither. An exchange leaves a
+  `switch` with how long the requests waited and both applications; `ended` is `cut` when the application before came back.
 
 | File | What it holds |
 |---|---|

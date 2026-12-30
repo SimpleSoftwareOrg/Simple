@@ -65,7 +65,7 @@ static void emit_kept(const supply_ask_run *run, const supply_ask_kept *kept) {
 void supply_ask_submit_prices(const supply_ask_run *run) {
     char eik[SUPPLY_EIK_BYTES] = {0};
     supply_ask_kept kept = {.rows = run->scratch->rows};
-    supply_ask_known(run, submit_keys, 3);
+    supply_ask_known(run, submit_keys, sizeof submit_keys / sizeof submit_keys[0]);
     kept.supplier = supply_ask_supplier(run, eik);
     (void)argday_day_2000(run->reader, &effective_field, &kept.effective);
     kept.count = supply_ask_read_rows(run);
@@ -113,7 +113,7 @@ void supply_ask_prices(const supply_ask_run *run) {
     char code[SUPPLY_CODE_BYTES] = {0};
     const supply_article *article = NULL;
     supply_ask_page page = {.fill = fill_latest, .none = "No prices yet; submit them with submit_prices.\n", .priced_only = true};
-    supply_ask_known(run, prices_keys, 3);
+    supply_ask_known(run, prices_keys, sizeof prices_keys / sizeof prices_keys[0]);
     page.supplier = supply_ask_supplier(run, eik);
     supply_ask_text(run->reader, &code_field, code, sizeof code);
     page.offset = supply_ask_offset(run);

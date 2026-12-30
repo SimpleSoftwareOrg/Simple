@@ -17,6 +17,8 @@ enum {
     LINE_US_PER_S = 1000000
 };
 
+enum { FIRST_START = 1, START_AFTER_RESTART };
+
 typedef struct line_run {
     const queuesim_place *place;
     const outcall_calls *calls;
@@ -184,7 +186,7 @@ static bool replay_line(void) {
 }
 
 static bool restart_line(void) {
-    if (!replay_line() || !start_line(2u)) return false;
+    if (!replay_line() || !start_line(START_AFTER_RESTART)) return false;
     line.result->kept = line.calls->count;
     return true;
 }
@@ -205,7 +207,7 @@ static void count_once(void) {
 }
 
 bool queuesim_run(const queuesim_place *place, queuesim_result *result) {
-    if (!open_line(place, result) || !start_line(1u) || !fill_line() || !tick_line(0u)) return false;
+    if (!open_line(place, result) || !start_line(FIRST_START) || !fill_line() || !tick_line(0u)) return false;
     result->first_gos = line.step_gos;
     if (!restart_line() || !drain_line()) return false;
     count_once();

@@ -84,21 +84,11 @@ evgraft_rc evgraft_fail_name(evgraft_report *report, evgraft_rc result, const ch
     return result;
 }
 
-bool evgraft_name_valid(const char *name) {
-    const char *end;
-    if (name == NULL) return false;
-    end = memchr(name, '\0', EV_MAX_NAME_BYTES + 1);
-    return end != NULL && end != name;
-}
-
 bool evgraft_same_name(const char *left, const char *right) {
-    size_t left_len;
-    size_t right_len;
-    if (!evgraft_name_valid(left) || !evgraft_name_valid(right)) return false;
-    if (left[0] != right[0]) return false;
-    left_len = strlen(left);
-    right_len = strlen(right);
-    return left_len == right_len && memcmp(left, right, left_len) == 0;
+    size_t place = 0;
+    if (left == NULL || right == NULL || left[0] == '\0') return false;
+    while (place < EV_MAX_NAME_BYTES && left[place] == right[place] && left[place] != '\0') place++;
+    return left[place] == '\0' && right[place] == '\0';
 }
 
 bool evgraft_aligned(const void *ptr) {
