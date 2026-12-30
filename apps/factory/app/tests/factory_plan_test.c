@@ -8,7 +8,7 @@
 #include "systems/factory_work/run/catalog/run_catalog.h"
 #include "systems/factory_work/screen/catalog/screen_catalog.h"
 
-enum { PINNED_START_BYTES = 1827416, ROOM_FLOOR_BYTES = 200000, LOG_LOOKS = 6 };
+enum { PINNED_START_BYTES = 1816664, ROOM_FLOOR_BYTES = 200000, LOG_LOOKS = 6 };
 
 static _Alignas(8) evplan_kind plan_kinds[FACTORY_PLAN_KINDS];
 static _Alignas(8) evplan_ref plan_refs[FACTORY_PLAN_REFS];

@@ -52,6 +52,7 @@ typedef struct evstep_turn {
     uint16_t open_kind;
     uint16_t open_row;
     bool open;
+    uint32_t shared_bytes;
     uint16_t counts[EV_MAX_EMITS];
 } evstep_turn;
 

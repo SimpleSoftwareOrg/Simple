@@ -113,7 +113,10 @@ are those of `evhost_swap` and `evhost_beside_open` (`lib/rt/evhost`); `tests/ev
 
 `rec(k) = 48 + round8(fixed + tail max)` of the kind's entry. `C(k) = rec(k) + Σ over the handler references of k,
 Σ over the emit rows (j, most) of that handler row, j relocated to its primary kind: most × C(j)`, all in 64 bits
-with saturating sums and products, so the largest counts give `UINT64_MAX` and are refused, never wrapped. The
+with saturating sums and products, so the largest counts give `UINT64_MAX` and are refused, never wrapped. An emit row
+that names `bytes` adds the smaller of that and `most × (C(j) - rec(j) + 48) + (bytes + 7 × most) / 8 × 8`: the payloads of
+its records, padded, fit the bytes together, while the 48 bytes of a record and what each brings along count for every one.
+A row without `bytes` adds what it always did. The
 graph has an edge k → j for each such emit. It is solved without recursion in passes over the system's kind rows
 (Kahn's order, from the sinks back): `pending` is the number of successors not yet solved and 0 when `bound`
 holds `C(k)`; a pass solves every row whose successors are all solved. When a pass solves nothing and a row is
