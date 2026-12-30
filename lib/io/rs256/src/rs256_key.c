@@ -1,0 +1,55 @@
+#include <string.h>
+
+#include "lib/io/rs256/rs256.h"
+
+static bool modulus_ok(const uint8_t *n, size_t n_len) {
+    return n_len >= RS256_MODULUS_MIN_BYTES && n_len <= RS256_MODULUS_MAX_BYTES && n[0] != 0 &&
+           (n[n_len - 1] & 1U) != 0;
+}
+
+static bool exponent_ok(uint32_t exponent) {
+    return exponent >= 3 && (exponent & 1U) != 0;
+}
+
+static bool all_zero(const uint8_t *bytes, size_t len) {
+    size_t index;
+    for (index = 0; index < len; index++) {
+        if (bytes[index] != 0) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static uint32_t exponent_value(const uint8_t *e, size_t e_len) {
+    uint32_t value = 0;
+    size_t index;
+    for (index = 0; index < e_len; index++) {
+        value = value << 8 | e[index];
+    }
+    return value;
+}
+
+rs256_rc_t rs256_key_set(rs256_key_t *key, const uint8_t *n, size_t n_len, const uint8_t *e, size_t e_len) {
+    uint32_t exponent;
+    if (key == NULL || n == NULL || e == NULL) {
+        return RS256_E_ARG;
+    }
+    if (!modulus_ok(n, n_len) || e_len < 1 || e_len > RS256_EXPONENT_MAX_BYTES || e[0] == 0) {
+        return RS256_E_KEY;
+    }
+    exponent = exponent_value(e, e_len);
+    if (!exponent_ok(exponent)) {
+        return RS256_E_KEY;
+    }
+    memset(key, 0, sizeof *key);
+    key->n_len = (uint16_t)n_len;
+    key->e = exponent;
+    memcpy(key->n, n, n_len);
+    return RS256_OK;
+}
+
+bool rs256_key_ok(const rs256_key_t *key) {
+    return key != NULL && modulus_ok(key->n, key->n_len) && exponent_ok(key->e) && key->reserved[0] == 0 &&
+           key->reserved[1] == 0 && all_zero(key->n + key->n_len, RS256_MODULUS_MAX_BYTES - key->n_len);
+}
