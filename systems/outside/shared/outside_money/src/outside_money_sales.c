@@ -37,7 +37,7 @@ static bool room_for_night(const outside_money_sales *sales, int32_t night) {
     return used < OUTSIDE_MONEY_SALES_NIGHTS_CAP || outside_money_night_held(sales->nights, used, night);
 }
 
-void outside_money_money_on_sales_receipt_set(outside_money_money *state, const ev_head *head, const money_sales_receipt *event) {
+void outside_money_all_on_sales_receipt_set(outside_money_money *state, const ev_head *head, const money_sales_receipt *event) {
     outside_money_sales *sales = &state->sales;
     money_sales_receipt kept = normalised(event);
     (void)head;
@@ -52,7 +52,7 @@ void outside_money_money_on_sales_receipt_set(outside_money_money *state, const 
     sales->kept[slot] = kept;
 }
 
-void outside_money_money_on_sales_taken_up_to(outside_money_money *state, const ev_head *head, const money_sales_mark *event) {
+void outside_money_all_on_sales_taken_up_to(outside_money_money *state, const ev_head *head, const money_sales_mark *event) {
     (void)head;
     if (event->up_to_utc > state->sales.taken_up_to_utc) state->sales.taken_up_to_utc = event->up_to_utc;
 }
