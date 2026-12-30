@@ -56,6 +56,13 @@ void plis_begins(const plis_t *listener, uint32_t conn) { reqtime_begins(listene
 
 void plis_named(const plis_t *listener, uint32_t conn, core_str_t name) { reqtime_named(listener->times, conn, name); }
 
+uint64_t plis_number(const plis_t *listener, uint32_t conn) {
+    int64_t number = reqtime_number(listener->times, conn);
+    return number > 0 ? (uint64_t)number : 0;
+}
+
+void plis_tap(const plis_t *listener, const struct timetap *tap) { reqtime_tap(listener->times, tap); }
+
 /* Map a negative seam result: AGAIN for -EAGAIN/-EINTR, NET otherwise. */
 static plis_rc_t map_err(int64_t r) { return (r == -(int64_t)EAGAIN || r == -(int64_t)EINTR) ? PLIS_AGAIN : PLIS_NET; }
 

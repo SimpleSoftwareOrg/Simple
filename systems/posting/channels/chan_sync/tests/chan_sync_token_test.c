@@ -420,9 +420,10 @@ static void chan_sync_token_answer_after_a_new_service(ctest_t *test, uint8_t ou
     chan_sync_token_answer(test, &refresh, outcome, status);
 }
 
-static void chan_sync_token_expect_no_stop(ctest_t *test, uint8_t result) {
-    CHECK_EQ_U64(test, chan_sync_token_ended(test).result, result);
+static void chan_sync_token_expect_no_stop(ctest_t *test) {
+    CHECK_EQ_U64(test, chan_sync_token_ended(test).result, CHANNELS_RESULT_QUEUE_BUSY);
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_ALERT), 0u);
+    CHECK_EQ_U64(test, chan_sync_token_channel()->fail_streak, 0u);
     CHECK_EQ_U64(test, chan_sync_token_channel()->halted, 0u);
 }
 
@@ -430,15 +431,15 @@ static void t_chan_sync_token_side_down_after_a_new_service_stops_nothing(ctest_
     static const uint8_t outcomes[] = {OUTCALL_OUTCOME_UNREACHABLE, OUTCALL_OUTCOME_TIMEOUT, OUTCALL_OUTCOME_UNKNOWN, OUTCALL_OUTCOME_LOST};
     for (uint32_t index = 0; index < sizeof outcomes; index++) {
         chan_sync_token_answer_after_a_new_service(test, outcomes[index], 0);
-        chan_sync_token_expect_no_stop(test, CHANNELS_RESULT_RETRY);
+        chan_sync_token_expect_no_stop(test);
     }
     chan_sync_token_answer_after_a_new_service(test, OUTCALL_OUTCOME_LIMITED, 429);
-    chan_sync_token_expect_no_stop(test, CHANNELS_RESULT_RATE_LIMITED);
+    chan_sync_token_expect_no_stop(test);
 }
 
-static void t_chan_sync_token_refused_after_a_new_service_still_stops(ctest_t *test) {
+static void t_chan_sync_token_refused_after_a_new_service_stops_nothing(ctest_t *test) {
     chan_sync_token_answer_after_a_new_service(test, OUTCALL_OUTCOME_UNAUTHORIZED, 401);
-    chan_sync_token_expect_stop(test, CHANNELS_ALERT_AUTH_EXPIRED);
+    chan_sync_token_expect_no_stop(test);
 }
 
 CTEST_SUITE("chan_sync_token",
@@ -453,7 +454,7 @@ CTEST_SUITE("chan_sync_token",
             {"side_down_waits_and_asks_again", t_chan_sync_token_side_down_waits_and_asks_again},
             {"side_down_five_times_stops_with_one_alert", t_chan_sync_token_side_down_five_times_stops_with_one_alert},
             {"side_down_after_a_new_service_stops_nothing", t_chan_sync_token_side_down_after_a_new_service_stops_nothing},
-            {"refused_after_a_new_service_still_stops", t_chan_sync_token_refused_after_a_new_service_still_stops},
+            {"refused_after_a_new_service_stops_nothing", t_chan_sync_token_refused_after_a_new_service_stops_nothing},
             {"limited_waits_as_told", t_chan_sync_token_limited_waits_as_told},
             {"restart_while_asking_asks_again_without_an_alert",
              t_chan_sync_token_restart_while_asking_asks_again_without_an_alert},

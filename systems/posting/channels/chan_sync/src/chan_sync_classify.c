@@ -43,8 +43,12 @@ static bool may_go_elsewhere(const chan_sync_item *item, const outcall_done *eve
     return parsed->result == CHANNELS_RESULT_AUTH_REFUSED && event->http_status < SERVER_FAULTS_FROM;
 }
 
+bool chan_sync_has_moved(const chan_sync_channel *chan, const outcall_done *event) {
+    return chan->service != CHANNELS_SERVICE_NONE && chan->service != (event->service & UINT8_MAX);
+}
+
 bool chan_sync_answer_is_of_before(const chan_sync_channel *chan, const chan_sync_item *item, const outcall_done *event,
                                    const chan_sync_parsed_done *parsed) {
-    if (chan->service == CHANNELS_SERVICE_NONE || chan->service == (event->service & UINT8_MAX)) return false;
+    if (!chan_sync_has_moved(chan, event)) return false;
     return may_go_elsewhere(item, event, parsed) || parsed->result == CHANNELS_RESULT_CONTAINER_READY;
 }

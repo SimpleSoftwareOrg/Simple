@@ -5,10 +5,12 @@ c_library(
     srcs = [
         "src/timelife.c",
         "src/timerow.c",
+        "src/timetap.c",
     ],
     headers = [
         "timelife.h",
         "timerow.h",
+        "timetap.h",
     ],
     exported_deps = ["//lib/base/core:core"],
     visibility = ["PUBLIC"],
@@ -18,6 +20,10 @@ c_test(name = "timerow_test", srcs = ["tests/timerow_test.c"], deps = [":row"])
 
 c_test(name = "timelife_test", srcs = ["tests/timelife_test.c"], deps = [":row"])
 
+c_test(name = "timetap_test", srcs = ["tests/timetap_test.c"], deps = [":row"])
+
 c_fuzz(name = "timerow_fuzz", srcs = ["tests/timerow_fuzz.c"], deps = [":row"])
 
 c_fuzz(name = "timelife_fuzz", srcs = ["tests/timelife_fuzz.c"], deps = [":row"])
+
+c_fuzz(name = "timetap_fuzz", srcs = ["tests/timetap_fuzz.c"], deps = [":row"])

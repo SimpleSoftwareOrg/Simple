@@ -13,6 +13,7 @@ Every address needs somebody who is signed in for this page's own origin and aud
 - `GET /app/in`: a small page that says "You are signed in. Go back to the other page."
 - `GET` of any other path of `a-z 0-9 / _ . -`, at most 128 bytes, without `..` or `//`, with or without a query: the shell. The bytes are the same for every address and every person.
 - Never pages: what begins with `/ui/`, `/cdn-cgi/`, `/app/` or `/pic/`, and exactly `/look`, `/press`, `/text`, `/receipt`, `/pic-ok`.
+- `POST /receipt`: what a page tells about its last taps when it is hidden, see "How long a tap took". 404 while the times of requests are off.
 - `POST /press` (when `config.presses` is set): accepts one JSON press body (`lib/fmt/pressbody`), checks it through `webhead_write_check`, runs at most two presses at once (body included), and answers 200 `application/json` with `Cache-Control: no-store`. A `who` in the body is handed on as `press.who` with `press.has_who`; the driver does not judge it. When `config.presses` is all empty, `/press` stays off and answers 404 as before.
 
 ## The target of a look
@@ -48,7 +49,7 @@ Somebody who is signed in and whom the application does not know gets the shell 
 ## Counters
 
 For each person in 60 seconds: 30 looks, 90 changes, 60 receipts, 200 pictures. None eats from another. The shell and the files are not counted, and a refused request is not counted.
-Only looks are asked today. 32 persons are counted at once; one more is refused with 429 until a counter is free. All persons with number 0 share one counter.
+The mark and `/receipt` are the receipts. 32 persons are counted at once; one more is refused with 429 until a counter is free. All persons with number 0 share one counter.
 When `config.presses` is set, presses use `PAGESERVE_KIND_CHANGE` (90 in 60 seconds), and a refused press counts once the person is known.
 There is no counter by address, because every request comes from the proxy.
 
@@ -103,6 +104,21 @@ The time of a page is the sum of its steps. The clock has whole milliseconds, so
 The mark is the first 12 hex digits of SHA-256 over the SHA-256 digests of the files, in their order.
 It is worked out at the start. `config.files_mark` holds 12 signs that stand in the shell for it, and every one of them is replaced; a shell without them does not start.
 A file under the present mark may be kept by the browser. Under another mark the present file is given and may not be kept: a shell from before a restart must not stay without its script.
+
+## How long a tap took
+
+Only while the listener has a line of [`lib/io/reqtime`](../../io/reqtime/README.md) (`plis_times`):
+
+- Every answer to `/look` and `/press` of a person says `Request-Number: <n>`. `n` is `began_us` of its own row there, so it is the time at which the
+  request came, and nothing about who asked. Each is higher than all before it since the program started, also when the clock is set back.
+- A look may carry the header `Felt` ([`felt`](felt/README.md)): one to four finished taps, only numbers. Each is kept as one row of 112 bytes.
+  A page that is hidden may send the same header with `POST /receipt`, without a body, and gets `{}`. A wrong `Felt` is passed over and costs the request
+  nothing. It is read after every check of the request, so a refused one leaves none.
+- The last 1,024 numbers are held in memory with the person who got each. A number that this person was not given, or that is no longer held (also after a
+  restart), is written as 0; the times of the tap stay. No row says who told it.
+- The login that only looks gets no number, and its `Felt` is passed over.
+
+Without the line there is no number, `Felt` is passed over and `/receipt` is 404. The body of a look is the same in every case.
 
 ## Presses
 
