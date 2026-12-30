@@ -248,24 +248,16 @@ static bool advice_exec_step(ctest_t *test, advice_context *context, const advic
     advice_case_mark();
     static const char LETTERS[] = "earwp";
     advice_bump_calls();
-    if (step->kind == ADVICE_STEP_WITHDRAW) {
-        return advice_do_withdraw(test);
-    }
-    if (step->kind == ADVICE_STEP_SCHEDULE) {
-        return advice_do_schedule(test);
-    }
-    if (step->kind >= ADVICE_STEP_EDIT && step->kind <= ADVICE_STEP_REJECT) {
-        return walk_act(test, LETTERS[step->kind - ADVICE_STEP_EDIT]);
-    }
-    if (step->kind == ADVICE_STEP_ROUTE_IDS) {
-        return advice_do_route_ids(test);
-    }
+    if (step->kind == ADVICE_STEP_WITHDRAW) return advice_do_withdraw(test);
+    if (step->kind == ADVICE_STEP_SCHEDULE) return advice_do_schedule(test);
+    if (step->kind >= ADVICE_STEP_EDIT && step->kind <= ADVICE_STEP_REJECT) return walk_act(test, LETTERS[step->kind - ADVICE_STEP_EDIT]);
+    if (step->kind == ADVICE_STEP_ROUTE_IDS) return advice_do_route_ids(test);
     return step->kind == ADVICE_STEP_COMPOSE ? advice_do_compose(test, context) : advice_run_other(test, step);
 }
 
 static void advice_exec_step_into(ctest_t *test, advice_context *context, const advice_step *step, bool *accepted) {
-    bool ok = advice_exec_step(test, context, step);
-    if (accepted != NULL) *accepted = ok;
+    bool is_accepted = advice_exec_step(test, context, step);
+    if (accepted != NULL) *accepted = is_accepted;
 }
 
 bool advice_run_step(ctest_t *test, advice_context *context, const advice_step *step) {

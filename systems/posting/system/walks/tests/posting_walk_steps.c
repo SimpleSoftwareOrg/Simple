@@ -287,9 +287,9 @@ bool walk_take(ctest_t *test, const walk_step *step) {
     return walk_take_result(test, step);
 }
 
-void walk_take_into(ctest_t *test, const walk_step *step, bool *ok) {
-    bool took = walk_take_result(test, step);
-    if (ok != NULL) *ok = took;
+void walk_take_into(ctest_t *test, const walk_step *step, bool *took) {
+    bool result = walk_take_result(test, step);
+    if (took != NULL) *took = result;
 }
 
 static void walk_answer_all(ctest_t *test) {
