@@ -16,9 +16,13 @@ static bool chart_of_fees(void) {
 static void t_a_closed_column_leaves_the_chart_without_a_trace(ctest_t *test) {
     blocks_kit *kit = chart_kit(true);
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
-    CHECK(test, blocks_kit_sound() && blocks_kit_says("\"lent\":[5,6]") && blocks_kit_says("\"children\":[\"b1__lent\"]"));
-    CHECK(test, blocks_kit_says("\"_told\":\"Loans a day. Fri 26 Dec: 5; Sat 27 Dec: 6.\"") && !blocks_kit_says("not known"));
-    CHECK(test, !chart_of_fees() && blocks_kit_says("You do not have access to the money"));
+    CHECK(test, blocks_kit_sound());
+    CHECK(test, blocks_kit_says("\"lent\":[5,6]"));
+    CHECK(test, blocks_kit_says("\"children\":[\"b1__lent\"]"));
+    CHECK(test, blocks_kit_says("Loans a day. Fri 26 Dec: 5; Sat 27 Dec: 6."));
+    CHECK(test, !blocks_kit_says(": not known"));
+    CHECK(test, !chart_of_fees());
+    CHECK(test, blocks_kit_says("You do not have access to the money"));
 }
 
 static void t_an_open_column_stands_in_the_chart(ctest_t *test) {

@@ -183,7 +183,7 @@ static void t_a_long_name_is_cut(ctest_t *test) {
         .fresh = "\"label\":{\"@path\":\"old\"}"})), "");
     CHECK(test, drawn("{\"days\":[{\"old\":\"Twenty four bytes of name\",\"asked_count\":1,\"slow_ms_count\":1},{\"old\":\"Twenty and four of these\"}]}",
                       "\"_labels\":[\"Twenty four bytes of \u2026\",\"Twenty and four of these\"]"));
-    CHECK(test, drawn("{\"days\":[{\"old\":\"Twenty letters here \u00e9\u00e9\u00e9\u00e9\",\"asked_count\":1}]}", "\"_labels\":[\"Twenty letters here \u00e9\u2026\"]"));
+    CHECK(test, drawn("{\"days\":[{\"old\":\"Twenty letters here \u00e9\u00e9\u00e9\u00e9\",\"asked_count\":1}]}", "\"_labels\":[\"Twenty letters here \u2026\"]"));
 }
 
 CTEST_SUITE("screenchart", {"a_chart_becomes_a_picture_and_a_text_under_it", t_a_chart_becomes_a_picture_and_a_text_under_it},

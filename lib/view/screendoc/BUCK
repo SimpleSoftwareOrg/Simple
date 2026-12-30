@@ -124,8 +124,7 @@ c_library(
     name = "chart_kit",
     srcs = ["tests/screendoc_chart_kit.c"],
     headers = ["tests/screendoc_chart_kit.h"],
-    deps = [":kit"],
-    exported_deps = [":screendoc"],
+    exported_deps = [":kit", ":screendoc"],
     visibility = ["//lib/view/..."],
 )
 

@@ -1,6 +1,6 @@
 #include "lib/view/screendoc/tests/screendoc_chart_kit.h"
 
-#include "lib/view/screendoc/tests/screendoc_kit.h"
+#include <string.h>
 
 enum { KIT_MANY_BYTES = 16384 };
 enum { SHAPE_CARD = 1, SHAPE_DAY, SHAPE_PART, KEY_ID = 1, KEY_TOTAL, KEY_DAY, KEY_STATE, KEY_COUNT, KEY_SLOW, KEY_MONEY, KEY_SHARE, KEY_BARE, KEY_SPENT, KEY_KNOWN, KEY_ROUGH, KEY_ESTIMATED };
@@ -54,6 +54,23 @@ const char *screendoc_chart_kit_judged(const char *parts) {
 
 const char *screendoc_chart_kit_listed(const char *parts) {
     return screendoc_kit_judged(&screendoc_chart_kit_rules, screendoc_kit_small("\"told\":{\"read\":\"club.figures\"}", parts), "today");
+}
+
+const char *screendoc_chart_kit_everywhere(const char *parts, screendoc_kit_edit edit) {
+    static char edited[2][KIT_MANY_BYTES];
+    static uint32_t turn;
+    core_buf_t text;
+    const char *place = strstr(parts, edit.old);
+    if (place == NULL) return "the edit fits no place";
+    turn ^= 1U;
+    if (!core_buf_init(&text, edited[turn], sizeof edited[turn])) return "no room";
+    for (; place != NULL; place = strstr(parts, edit.old)) {
+        core_buf_put(&text, parts, (size_t)(place - parts));
+        core_buf_put_str(&text, core_str_from_cstr(edit.fresh));
+        parts = place + strlen(edit.old);
+    }
+    core_buf_put_str(&text, core_str_from_cstr(parts));
+    return core_buf_overflow(&text) ? "too long" : core_buf_cstr(&text);
 }
 
 const screendoc *screendoc_chart_kit_read(void) {

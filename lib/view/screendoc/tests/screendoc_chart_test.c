@@ -111,7 +111,7 @@ static void t_the_rows_that_always_show_count_each(ctest_t *test) {
 }
 
 static const char *many_edited(uint32_t charts, uint32_t series, screendoc_kit_edit edit) {
-    return screendoc_chart_kit_judged(screendoc_kit_edited(screendoc_chart_kit_many(charts, series, "Requests"), edit));
+    return screendoc_chart_kit_judged(screendoc_chart_kit_everywhere(screendoc_chart_kit_many(charts, series, "Requests"), edit));
 }
 
 static void t_what_can_be_long_is_counted(ctest_t *test) {
@@ -122,9 +122,9 @@ static void t_what_can_be_long_is_counted(ctest_t *test) {
     CHECK_EQ_STR(test, many_edited(1, 1, words), "");
     CHECK(test, screendoc_kit_holds(many_edited(1, 5, words), "take more than 5200 bytes to tell"));
     CHECK_EQ_STR(test, many_edited(4, 1, money), "");
-    CHECK(test, screendoc_kit_holds(many_edited(1, 5, money), "is of another kind than the first Series"));
+    CHECK(test, screendoc_kit_holds(many_edited(1, 5, money), "take more than 5200 bytes to tell"));
     CHECK_EQ_STR(test, many_edited(3, 1, names), "");
-    CHECK(test, screendoc_kit_holds(many_edited(1, 5, names), "take more than 5200 bytes to tell"));
+    CHECK(test, screendoc_kit_holds(many_edited(4, 1, names), "take more than 5200 bytes to tell"));
 }
 
 static const char *whole_said(const char *fresh) {

@@ -144,7 +144,7 @@ static void t_the_heaviest_block_of_charts_fits(ctest_t *test) {
 }
 
 static const char *chart_edited(uint32_t charts, const char *old_text, const char *fresh) {
-    return screendoc_kit_edited(screendoc_chart_kit_many(charts, 1, "Requests"), (screendoc_kit_edit){.old = old_text, .fresh = fresh});
+    return screendoc_chart_kit_everywhere(screendoc_chart_kit_many(charts, 1, "Requests"), (screendoc_kit_edit){.old = old_text, .fresh = fresh});
 }
 
 static void t_what_is_accepted_is_drawn_with_long_words_too(ctest_t *test) {

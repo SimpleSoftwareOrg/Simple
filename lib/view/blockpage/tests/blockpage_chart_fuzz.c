@@ -23,9 +23,9 @@ static const char *fuzz_document(const uint8_t *data) {
     const char *parts = screendoc_chart_kit_parts;
     if (data[0] % 8 != 0) {
         parts = screendoc_chart_kit_many(1 + data[0] % 5, 1 + data[1] % 5, names[data[2] % 3]);
-        parts = screendoc_kit_edited(parts, (screendoc_kit_edit){.old = "asked_count", .fresh = values[data[3] % 4]});
+        parts = screendoc_chart_kit_everywhere(parts, (screendoc_kit_edit){.old = "asked_count", .fresh = values[data[3] % 4]});
     }
-    return screendoc_kit_edited(parts, (screendoc_kit_edit){.old = "not known", .fresh = words[data[4] % 3]});
+    return screendoc_chart_kit_everywhere(parts, (screendoc_kit_edit){.old = "not known", .fresh = words[data[4] % 3]});
 }
 
 static void fuzz_value(core_buf_t *text, const char *name, uint8_t drawn) {
