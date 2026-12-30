@@ -1,13 +1,9 @@
-/* posix_clock: monotonic and wall ports over a clock_gettime seam. */
 #include "lib/io/posix_clock/posix_clock.h"
 
 #include "lib/base/core/units.h"
 
-enum { LAST_NANO = CORE_NANOS_PER_SECOND - 1 };
+enum { LAST_NANO = CORE_NANOS_PER_SECOND - 1, MICROS_PER_SECOND = 1000000, MICROS_PER_MILLI = 1000, NANOS_PER_MICRO = 1000 };
 
-enum { MICROS_PER_SECOND = 1000000, MICROS_PER_MILLI = 1000, NANOS_PER_MICRO = 1000 };
-
-/* One seam call; true iff it returned a valid reading. Counts a fault otherwise. */
 static bool read_clock(posix_clock_t *c, int clock_id, int64_t *sec, int64_t *nsec) {
     int64_t s;
     int64_t n;
@@ -21,7 +17,6 @@ static bool read_clock(posix_clock_t *c, int clock_id, int64_t *sec, int64_t *ns
     return true;
 }
 
-/* sec * 1000 + nsec / 1000000, saturating at UINT64_MAX. Inputs are valid readings. */
 static uint64_t to_ms(int64_t sec, int64_t nsec) {
     uint64_t frac = (uint64_t)(nsec / CORE_NANOS_PER_MILLI);
     uint64_t s = (uint64_t)sec;
@@ -49,6 +44,24 @@ static uint64_t mono_now(void *ctx) {
     return c->last_ms;
 }
 
+static bool apply_wall_offset(int64_t sec, int64_t nsec, int64_t offset_ms, ports_wall_time_t *out) {
+    int64_t q = offset_ms / CORE_MILLIS_PER_SECOND;
+    int64_t t = nsec / CORE_NANOS_PER_MILLI + offset_ms % CORE_MILLIS_PER_SECOND;
+    if (t < 0) {
+        t += CORE_MILLIS_PER_SECOND;
+        q -= 1;
+    } else if (t >= CORE_MILLIS_PER_SECOND) {
+        t -= CORE_MILLIS_PER_SECOND;
+        q += 1;
+    }
+    if (q > INT64_MAX - sec) {
+        return false;
+    }
+    out->sec = sec + q;
+    out->ms = t & UINT16_MAX;
+    return true;
+}
+
 static ports_wall_err_t wall_now(void *ctx, ports_wall_time_t *out) {
     posix_clock_t *c = ctx;
     if (out == NULL) {
@@ -62,22 +75,10 @@ static ports_wall_err_t wall_now(void *ctx, ports_wall_time_t *out) {
     if (!read_clock(c, POSIX_CLOCK_REALTIME, &sec, &nsec)) {
         return PORTS_WALL_E_UNSYNCED;
     }
-    /* Whole seconds of the offset (truncated) and a ms part in -999..999, then one floor normalisation. */
-    int64_t q = c->wall_offset_ms / CORE_MILLIS_PER_SECOND;
-    int64_t t = nsec / CORE_NANOS_PER_MILLI + c->wall_offset_ms % CORE_MILLIS_PER_SECOND; /* -999..1998 */
-    if (t < 0) {
-        t += CORE_MILLIS_PER_SECOND;
-        q -= 1;
-    } else if (t >= CORE_MILLIS_PER_SECOND) {
-        t -= CORE_MILLIS_PER_SECOND;
-        q += 1;
-    }
-    if (q > INT64_MAX - sec) { /* sec >= 0, so the bound cannot overflow */
+    if (!apply_wall_offset(sec, nsec, c->wall_offset_ms, out)) {
         c->faults++;
         return PORTS_WALL_E_UNSYNCED;
     }
-    out->sec = sec + q;
-    out->ms = t & UINT16_MAX;
     return PORTS_WALL_OK;
 }
 
@@ -96,9 +97,7 @@ bool posix_clock_init(posix_clock_t *c, const posix_clock_sys_t *sys, void *sys_
     return true;
 }
 
-bool posix_clock_init_real(posix_clock_t *c) {
-    return posix_clock_init(c, &posix_clock_sys_libc, NULL);
-}
+bool posix_clock_init_real(posix_clock_t *c) { return posix_clock_init(c, &posix_clock_sys_libc, NULL); }
 
 void posix_clock_set_wall_offset(posix_clock_t *c, int64_t offset_ms) {
     if (c != NULL) {
@@ -133,6 +132,4 @@ int64_t posix_clock_utc_us(posix_clock_t *c) {
     return now.sec * MICROS_PER_SECOND + (int64_t)now.ms * MICROS_PER_MILLI;
 }
 
-uint64_t posix_clock_faults(const posix_clock_t *c) {
-    return c == NULL ? 0 : c->faults;
-}
+uint64_t posix_clock_faults(const posix_clock_t *c) { return c == NULL ? 0 : c->faults; }

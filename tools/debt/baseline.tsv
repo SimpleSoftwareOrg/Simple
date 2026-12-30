@@ -56,7 +56,6 @@
 1	14	cyclomatic-complexity	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c	config_ok	{"limit":10}
 1	623	file-length	//lib/fmt/jw:writer_test	lib/fmt/jw/tests/writer_test.c		{"limit":500}
 1	1025	file-length	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c		{"limit":500}
-1	623	file-length	//lib/io/posix_clock:clock_test	lib/io/posix_clock/tests/clock_test.c		{"limit":500}
 1	25	function-length	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_rig.c	config_in	{"limit":20}
 1	22	function-length	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_walk.c	keep_record	{"limit":20}
 1	33	function-length	//lib/base/core:buf_test	lib/base/core/tests/buf_test.c	t_put_u64_capacity_boundaries	{"limit":30}
@@ -115,7 +114,6 @@
 1	33	function-length	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_thread_start_checks_arguments_and_stack_size	{"limit":30}
 1	45	function-length	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_thread_start_error_at_each_seam_call	{"limit":30}
 1	31	function-length	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_thread_start_seam_calls_and_stack_geometry	{"limit":30}
-1	31	function-length	//lib/io/posix_clock:posix_clock	lib/io/posix_clock/src/clock.c	wall_now	{"limit":20}
 1	35	function-length	//lib/io/posix_fs:kfs_args_test	lib/io/posix_fs/tests/kit.c	k_write	{"limit":30}
 1	33	function-length	//lib/io/posix_fs:kfs_at_fake_test	lib/io/posix_fs/tests/kfs_at_fake_test.c	t_read_at_errno_mapping_and_not_found	{"limit":30}
 1	31	function-length	//lib/io/posix_fs:kfs_at_real_test	lib/io/posix_fs/tests/kfs_at_real_test.c	t_real_read_at_errors_leave_outputs	{"limit":30}
@@ -666,7 +664,6 @@
 1	34	statement-count	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_port_over_validates_and_shares_ops	{"limit":30}
 1	48	statement-count	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_thread_start_error_at_each_seam_call	{"limit":30}
 1	31	statement-count	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_thread_start_seam_calls_and_stack_geometry	{"limit":30}
-1	23	statement-count	//lib/io/posix_clock:posix_clock	lib/io/posix_clock/src/clock.c	wall_now	{"limit":20}
 1	31	statement-count	//lib/io/posix_fs:kfs_real_test	lib/io/posix_fs/tests/kfs_real_test.c	t_real_replace_append_read_list_remove	{"limit":30}
 1	32	statement-count	//lib/io/posix_fs:kfs_real_test	lib/io/posix_fs/tests/kfs_real_test.c	t_real_seam_calls_and_negative_errno	{"limit":30}
 1	22	statement-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/ops_at.c	posix_fs_op_read_at	{"limit":20}
