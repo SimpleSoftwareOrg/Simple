@@ -1,9 +1,10 @@
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/base/core/narrow.h"
 #include "systems/outside/shared/outside_venue/src/outside_venue_part.h"
 
-enum { KIND_AT = 16, LENGTHS_AT = 18, CHANGE_BYTES = 4 };
+enum { KIND_AT = 16, LENGTHS_AT = 18 };
 
 typedef struct pool_plan {
     uint32_t used;
@@ -13,12 +14,15 @@ typedef struct pool_plan {
 
 static void owner_of(uint8_t owner[OUTSIDE_VENUE_ID_BYTES], uint32_t change) {
     memset(owner, 0, OUTSIDE_VENUE_ID_BYTES);
-    for (size_t index = 0; index < CHANGE_BYTES; index++) owner[index] = (change >> (8u * index)) & UINT8_MAX;
+    core_store_le32(owner, change);
+}
+
+static uint32_t length_place(uint32_t offset, uint8_t field) {
+    return offset + LENGTHS_AT + (field - 1u) * (uint32_t)sizeof(uint16_t);
 }
 
 static uint16_t length_at(const outside_venue_reservations *book, uint32_t offset, uint8_t field) {
-    const uint8_t *place = book->pool + offset + LENGTHS_AT + 2u * (field - 1u);
-    return (place[0] | (place[1] << 8)) & UINT16_MAX;
+    return core_load_le16(book->pool + length_place(offset, field));
 }
 
 static uint32_t bytes_before(const outside_venue_reservations *book, uint32_t offset, uint8_t field) {
@@ -90,8 +94,7 @@ static void write_blob(outside_venue_reservations *book, uint32_t change, const 
     place += OUTSIDE_VENUE_BLOB_HEADER;
     for (uint8_t field = RESERVATIONS_FIELD_NAME; field <= RESERVATIONS_FIELD_REASON; field++) {
         uint16_t length = plan->lengths[field - 1u];
-        book->pool[book->used + LENGTHS_AT + 2u * (field - 1u)] = length & 0xFFu;
-        book->pool[book->used + LENGTHS_AT + 2u * (field - 1u) + 1u] = length >> 8;
+        core_store_le16(book->pool + length_place(book->used, field), length);
         if (length > 0) memcpy(place, outside_venue_texts_field(texts, field).ptr, length);
         place += length;
     }
