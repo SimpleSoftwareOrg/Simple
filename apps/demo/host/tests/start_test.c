@@ -41,7 +41,7 @@ static void t_a_start_without_a_file_that_fits_ends(ctest_t *test) {
 }
 
 static bool files_left(rlim_t count, struct rlimit *before) {
-    int next = open("/dev/null", O_RDONLY | O_CLOEXEC);
+    int next = open("/dev/null", O_RDONLY);
     struct rlimit least;
     if (next < 0 || close(next) != 0 || getrlimit(RLIMIT_NOFILE, before) != 0) return false;
     least = *before;

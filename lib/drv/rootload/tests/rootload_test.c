@@ -116,11 +116,12 @@ static void t_a_missing_file_may_pass_and_another_one_does_not(ctest_t *test) {
 }
 
 static void t_the_application_gets_the_digits_of_its_file(ctest_t *test) {
+    static const char NAME[] = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef.so";
     const rootload_host host = {.program = "file"};
-    CHECK(test, made_folder("digits") && put_order());
-    CHECK(test, strcmp(refusal(true), "taken") != 0);
+    CHECK(test, made_folder("digits") && put_order() && put(NAME, "no program at all"));
+    CHECK(test, refused_until_somebody_changes_it());
     CHECK_EQ_STR(test, rootload_given(&load, &host).digits, "0123456789ab");
-    CHECK(test, unlink(path_in("order")) == 0 && rmdir(folder) == 0);
+    CHECK(test, unlink(path_in(NAME)) == 0 && unlink(path_in("order")) == 0 && rmdir(folder) == 0);
 }
 
 CTEST_SUITE("rootload",

@@ -25,7 +25,6 @@ c_library(
     headers = ["tests/order_kit.h"],
     deps = ["//lib/fmt/sha256:sha256"],
     exported_deps = ["//lib/drv/rootload:rootload"],
-    visibility = ["//apps/club/clubd/..."],
 )
 
 c_test(
