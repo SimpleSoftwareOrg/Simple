@@ -47,8 +47,12 @@ static https_outcome counted(void *context, const https_exchange *exchange, http
     root_counter *counter = context;
     const root_exchanger *inner = &counter->inner;
     root_asked asked = {.exchange = exchange, .reply = reply, .spent = &counter->spent};
+    https_outcome outcome;
     if (counter->exchanges < UINT32_MAX) counter->exchanges++;
-    return inner->exchange(inner->context, &asked);
+    if (counter->watch.told != NULL) counter->watch.told(counter->watch.context, true);
+    outcome = inner->exchange(inner->context, &asked);
+    if (counter->watch.told != NULL) counter->watch.told(counter->watch.context, false);
+    return outcome;
 }
 
 https_transport root_counter_transport(root_counter *counter, root_exchanger inner) {

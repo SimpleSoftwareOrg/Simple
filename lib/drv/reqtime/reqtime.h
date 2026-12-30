@@ -72,26 +72,30 @@ typedef struct reqtime_conn {
     uint32_t bytes_in;
     uint32_t bytes_out;
     uint32_t unseen_us;
-    int32_t descriptor;
     uint16_t status;
     uint8_t lead_bytes;
     bool used;
     bool answered;
     bool failed;
-    uint8_t reserved[2];
+    uint8_t reserved[6];
     char lead[REQTIME_LEAD_BYTES];
     timerow named;
 } reqtime_conn;
 
 struct reqtime;
 
+typedef struct reqtime_namer {
+    void *context;
+    void (*name)(void *context, uint32_t handle, uint16_t status);
+} reqtime_namer;
+
 typedef struct reqtime_line {
     struct reqtime *times;
     plis_t *listener;
-    plis_seam inner;
+    reqtime_namer namer;
     uint64_t looked_us;
     timerow_kind kind;
-    uint32_t reserved;
+    reqtime_class was;
     reqtime_conn conns[PLIS_ROOM_CONN];
 } reqtime_line;
 
@@ -127,6 +131,7 @@ __attribute__((warn_unused_result)) reqtime_class reqtime_enter(reqtime_book *bo
 void reqtime_leave(reqtime_book *book, reqtime_class back);
 
 __attribute__((warn_unused_result)) reqtime_line *reqtime_listen(reqtime *times, plis_t *listener, timerow_kind kind);
+void reqtime_ask_name(reqtime_line *line, const reqtime_namer *namer);
 void reqtime_unlisten(reqtime *times);
 void reqtime_begun(reqtime_line *line, uint32_t handle, const reqtime_mark *begun);
 void reqtime_named(reqtime_line *line, uint32_t handle, core_str_t name);

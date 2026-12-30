@@ -23,6 +23,7 @@ typedef struct drvloop_wait_port {
 typedef struct drvloop_slow_port {
     void *context;
     void (*say)(void *context, uint8_t driver, uint32_t millis);
+    void (*turned)(void *context, uint8_t driver);
 } drvloop_slow_port;
 
 typedef struct drvloop_config {

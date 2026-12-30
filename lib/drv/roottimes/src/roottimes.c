@@ -54,6 +54,7 @@ void root_times_start(const root_crew *crew, bool wanted) {
     }
     watch->running = true;
     times_listen(crew);
+    root_times_watch(memory);
 }
 
 static void flush(const root_crew *crew) {
@@ -70,6 +71,12 @@ void root_times_turn_begin(root_memory *memory) {
     if (memory->times.running) reqtime_turn_begin(&memory->times.times);
 }
 
+void root_times_turned(root_memory *memory, core_str_t name) {
+    if (!memory->times.running) return;
+    root_times_note_pages(memory);
+    reqtime_turn_part(&memory->times.times, name);
+}
+
 void root_times_turn_end(const root_crew *crew) {
     root_times *watch = &crew->memory->times;
     if (!watch->running) return;
@@ -83,43 +90,4 @@ void root_times_end(const root_crew *crew) {
     if (!crew->memory->low_space) flush(crew);
     reqtime_unlisten(&watch->times);
     watch->running = false;
-}
-
-static bool driver_take(void *self, const evhost_delivery *delivery) {
-    const root_timed_driver *timed = self;
-    return timed->inner.take(timed->inner.self, delivery);
-}
-
-static uint32_t driver_idle_ms(const void *self) {
-    const root_timed_driver *timed = self;
-    return timed->inner.idle_ms(timed->inner.self);
-}
-
-static bool driver_busy(const void *self) {
-    const root_timed_driver *timed = self;
-    return timed->inner.busy(timed->inner.self);
-}
-
-static uint32_t driver_report(const void *self, drv_watch *watches, uint32_t capacity) {
-    const root_timed_driver *timed = self;
-    return timed->inner.report(timed->inner.self, watches, capacity);
-}
-
-static void driver_turn(void *self, const drv_turn *turn) {
-    const root_timed_driver *timed = self;
-    timed->inner.turn(timed->inner.self, turn);
-    reqtime_turn_part(timed->times, timed->name);
-}
-
-drv root_times_driver(root_memory *memory, uint8_t slot, const char *name, drv inner) {
-    root_timed_driver *timed;
-    drv outer = {.take = driver_take, .idle_ms = driver_idle_ms, .turn = driver_turn, .busy = driver_busy,
-                 .inlet = inner.inlet, .watch_max = inner.watch_max};
-    if (!memory->times.running || slot >= DRVLOOP_DRIVERS || inner.take == NULL || inner.turn == NULL) return inner;
-    if (inner.idle_ms == NULL || inner.busy == NULL) return inner;
-    timed = &memory->times.drivers[slot];
-    *timed = (root_timed_driver){.times = &memory->times.times, .inner = inner, .name = core_str_from_cstr(name)};
-    outer.self = timed;
-    if (inner.report != NULL) outer.report = driver_report;
-    return outer;
 }

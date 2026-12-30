@@ -4,22 +4,19 @@
 #include "lib/drv/roottimes/src/roottimes_internal.h"
 #include "lib/mod/http/catalog/http_catalog.h"
 
+enum { ANSWERED_WELL = 200 };
+
 static const endpoints_state *table_of(root_memory *memory) {
     return root_state_named(memory, memory->access.endpoints_selector, sizeof(endpoints_state));
 }
 
-static https_outcome times_exchange(void *context, const root_asked *asked) {
+static void outside_told(void *context, bool begins) {
     root_times *watch = context;
-    reqtime_class was = reqtime_enter(&watch->times.book, REQTIME_OUTSIDE);
-    https_outcome outcome = watch->exchanger.exchange(watch->exchanger.context, asked);
-    reqtime_leave(&watch->times.book, was);
-    return outcome;
-}
-
-root_exchanger root_times_exchanger(root_memory *memory, root_exchanger inner) {
-    if (!memory->times.running) return inner;
-    memory->times.exchanger = inner;
-    return (root_exchanger){.context = &memory->times, .exchange = times_exchange};
+    if (begins) {
+        watch->was = reqtime_enter(&watch->times.book, REQTIME_OUTSIDE);
+    } else {
+        reqtime_leave(&watch->times.book, watch->was);
+    }
 }
 
 static core_str_t body_of(const evhost_delivery *delivery, uint64_t *conn) {
@@ -50,118 +47,61 @@ static void note_call(root_memory *memory, uint64_t conn, core_str_t body) {
     }
 }
 
-static bool times_deliver(const evhost_outlet *outlet, const evhost_delivery *delivery) {
+bool root_times_deliver(const evhost_outlet *outlet, const evhost_delivery *delivery) {
     root_memory *memory = outlet->context;
     const sock_kinds *kinds = &memory->wiring.sockets;
     uint64_t conn = 0;
-    if (delivery->system == kinds->system && delivery->head.kind == kinds->received_kind) {
+    if (memory->times.running && delivery->system == kinds->system && delivery->head.kind == kinds->received_kind) {
         core_str_t body = body_of(delivery, &conn);
         if (conn != 0) note_call(memory, conn, body);
     }
-    return memory->times.outlet.deliver(&memory->times.outlet, delivery);
+    return drvloop_take(&memory->loop, delivery);
 }
 
-evhost_outlet root_times_outlet(root_memory *memory, evhost_outlet inner) {
-    if (!memory->times.running) return inner;
-    memory->times.outlet = inner;
-    return (evhost_outlet){.context = memory, .deliver = times_deliver};
+static void put_press(root_memory *memory, uint32_t handle, core_buf_t *name) {
+    const pageserve_slot *slot = &memory->pages.server.slots[handle];
+    const pageserve_press_room *room;
+    if (slot->place >= PAGESERVE_PRESS_PLACES) return;
+    room = &memory->pages.server.press_rooms[slot->place];
+    root_times_tap_name(table_of(memory), (core_str_t){.ptr = room->parsed.tap, .len = room->parsed.tap_len}, name);
 }
 
-static uint32_t page_slot(const root_memory *memory, uint64_t ticket) {
-    for (uint32_t index = 0; index < PAGESERVE_CONNECTIONS; index++) {
-        if (memory->pages.server.slots[index].order == ticket) return index;
-    }
-    return PLIS_ROOM_CONN;
+static core_str_t look_name(const root_memory *memory, uint32_t handle) {
+    const pageserve_asks *asks = &memory->pages.server.config.asks;
+    if (asks->turn_to != NULL) asks->turn_to(asks->context, memory->pages.server.slots[handle].place);
+    return asks->page_name(asks->context);
 }
 
-static void note_begun(root_memory *memory, uint64_t ticket) {
-    reqtime_mark now = reqtime_look(&memory->times.times.book);
-    reqtime_begun(memory->times.pages, page_slot(memory, ticket), &now);
-}
-
-static void note_page(root_memory *memory) {
+static void note_page(root_memory *memory, uint32_t handle) {
     root_times *watch = &memory->times;
-    core_str_t name = watch->asks.page_name(watch->asks.context);
-    reqtime_named(watch->pages, page_slot(memory, watch->tickets[watch->place]), name);
-}
-
-static pageserve_person times_person(void *context, core_str_t email) {
-    const root_memory *memory = context;
-    return memory->times.asks.person(memory->times.asks.context, email);
-}
-
-static bool times_begin(void *context, const pageserve_ask *ask) {
-    root_memory *memory = context;
-    root_times *watch = &memory->times;
-    note_begun(memory, ask->counter);
-    watch->tickets[watch->place] = ask->counter;
-    if (!watch->asks.begin(watch->asks.context, ask)) return false;
-    note_page(memory);
-    return true;
-}
-
-static pageserve_step times_step(void *context, core_buf_t *lines) {
-    root_memory *memory = context;
-    pageserve_step step = memory->times.asks.step(memory->times.asks.context, lines);
-    note_page(memory);
-    return step;
-}
-
-static void times_drop(void *context) {
-    const root_memory *memory = context;
-    memory->times.asks.drop(memory->times.asks.context);
-}
-
-static core_str_t times_page_name(void *context) {
-    const root_memory *memory = context;
-    return memory->times.asks.page_name(memory->times.asks.context);
-}
-
-static pageserve_read times_slowest_read(void *context) {
-    const root_memory *memory = context;
-    return memory->times.asks.slowest_read(memory->times.asks.context);
-}
-
-static void times_turn_to(void *context, uint32_t place) {
-    root_memory *memory = context;
-    memory->times.place = place < PAGESERVE_CONNECTIONS ? place : 0;
-    memory->times.asks.turn_to(memory->times.asks.context, place);
-}
-
-pageserve_asks root_times_asks(root_memory *memory, pageserve_asks inner) {
-    pageserve_asks asks = {.context = memory, .person = times_person, .begin = times_begin, .step = times_step, .drop = times_drop,
-                           .page_name = times_page_name, .places = inner.places};
-    if (!memory->times.running || inner.person == NULL || inner.begin == NULL || inner.step == NULL) return inner;
-    if (inner.drop == NULL || inner.page_name == NULL) return inner;
-    memory->times.asks = inner;
-    if (inner.slowest_read != NULL) asks.slowest_read = times_slowest_read;
-    if (inner.turn_to != NULL) asks.turn_to = times_turn_to;
-    return asks;
-}
-
-static bool times_press_begin(void *context, const pageserve_press *press) {
-    root_memory *memory = context;
+    const pageserve_slot *slot = &memory->pages.server.slots[handle];
     char room[TIMEROW_NAME_BYTES * 4];
     core_buf_t name;
+    if (watch->noted[handle] == slot->order) return;
+    watch->noted[handle] = slot->order;
     CORE_BUF_START(&name, room);
-    note_begun(memory, press->handle.ticket);
-    root_times_tap_name(table_of(memory), press->tap, &name);
-    reqtime_named(memory->times.pages, page_slot(memory, press->handle.ticket), core_buf_str(&name));
-    return memory->times.presses.begin(memory->times.presses.context, press);
+    if (slot->press) put_press(memory, handle, &name);
+    if (!slot->press) core_buf_put_str(&name, look_name(memory, handle));
+    reqtime_begun(watch->pages, handle, &watch->times.turn.part);
+    reqtime_named(watch->pages, handle, core_buf_str(&name));
 }
 
-static pageserve_step times_press_step(void *context, const pageserve_press_handle *handle, pageserve_press_answer *answer) {
-    const root_memory *memory = context;
-    return memory->times.presses.step(memory->times.presses.context, handle, answer);
+void root_times_note_pages(root_memory *memory) {
+    if (!memory->pages.listening) return;
+    for (uint32_t handle = 0; handle < PAGESERVE_CONNECTIONS; handle++) {
+        if (memory->pages.server.slots[handle].phase == PAGESERVE_WORKING) note_page(memory, handle);
+    }
 }
 
-static void times_press_drop(void *context, const pageserve_press_handle *handle) {
-    const root_memory *memory = context;
-    memory->times.presses.drop(memory->times.presses.context, handle);
+static void name_page(void *context, uint32_t handle, uint16_t status) {
+    root_memory *memory = context;
+    const pageserve_slot *slot;
+    if (handle >= PAGESERVE_CONNECTIONS || status != ANSWERED_WELL) return;
+    slot = &memory->pages.server.slots[handle];
+    if (!slot->press && slot->target.address_len > 0) note_page(memory, handle);
 }
 
-pageserve_presses root_times_presses(root_memory *memory, pageserve_presses inner) {
-    if (!memory->times.running || inner.begin == NULL || inner.step == NULL || inner.drop == NULL) return inner;
-    memory->times.presses = inner;
-    return (pageserve_presses){.context = memory, .begin = times_press_begin, .step = times_press_step, .drop = times_press_drop};
+void root_times_watch(root_memory *memory) {
+    memory->counter.watch = (root_counter_watch){.context = &memory->times, .told = outside_told};
+    reqtime_ask_name(memory->times.pages, &(reqtime_namer){.context = memory, .name = name_page});
 }

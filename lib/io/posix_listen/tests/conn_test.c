@@ -388,51 +388,85 @@ static void t_wait_passes_the_timeout_through_and_changes_nothing(ctest_t *t) {
     CHECK_EQ_U64(t, posix_listen_kit_count(K_CLOSE) + posix_listen_kit_count(K_ACCEPT) + posix_listen_kit_count(K_RECV) + posix_listen_kit_count(K_SEND), 0);
 }
 
-static void t_a_seam_goes_between_only_while_nothing_is_open(ctest_t *t) {
-    static int other;
-    const plis_seam between = {.sys = &posix_listen_k_sys, .sys_ctx = &other};
-    plis_seam was = {.sys = NULL};
+typedef struct told_list {
+    plis_told_kind kinds[16];
+    uint32_t conns[16];
+    size_t bytes;
+    size_t count;
+} told_list;
+
+static void keep_told(void *context, const plis_told *told) {
+    told_list *list = context;
+    if (list->count >= sizeof list->kinds / sizeof list->kinds[0]) return;
+    list->kinds[list->count] = told->kind;
+    list->conns[list->count] = told->conn;
+    list->bytes += told->len;
+    list->count++;
+}
+
+static void t_a_watcher_is_told_each_step_of_a_connection(ctest_t *t) {
+    static const plis_told_kind wanted[] = {PLIS_TOLD_ACCEPTED, PLIS_TOLD_WAITING, PLIS_TOLD_WAITED, PLIS_TOLD_TAKEN,
+                                            PLIS_TOLD_SENDING,  PLIS_TOLD_SENT,    PLIS_TOLD_CLOSING};
+    told_list list = {.count = 0};
+    const plis_watch watch = {.context = &list, .told = keep_told};
+    unsigned char bytes[4];
+    uint32_t conn = 9;
+    size_t len = 0;
     plis_t p;
     posix_listen_kit_reset();
-    CHECK(t, plis_init(&p, &posix_listen_k_sys, &k_token));
-    CHECK(t, plis_through(&p, &between, &was));
-    CHECK(t, was.sys == &posix_listen_k_sys && was.sys_ctx == &k_token);
-    CHECK(t, plis_through(&p, &was, &was) && was.sys_ctx == &other);
     start_listening(t, &p);
-    CHECK(t, !plis_through(&p, &between, &was));
-    CHECK(t, p.sys_ctx == &k_token);
+    CHECK(t, plis_tell(&p, &watch));
+    CHECK_EQ_I64(t, plis_accept(&p, &conn), PLIS_OK);
+    CHECK_EQ_I64(t, plis_wait(&p, 0), PLIS_OK);
+    CHECK_EQ_I64(t, plis_wait(&p, 5), PLIS_OK);
+    CHECK_EQ_I64(t, plis_recv(&p, conn, bytes, sizeof bytes, &len), PLIS_OK);
+    CHECK_EQ_I64(t, plis_send(&p, conn, bytes, len, &len), PLIS_OK);
+    CHECK_EQ_I64(t, plis_close_conn(&p, conn), PLIS_OK);
+    CHECK_EQ_U64(t, list.count, sizeof wanted / sizeof wanted[0]);
+    CHECK_EQ_MEM(t, list.kinds, sizeof wanted, wanted, sizeof wanted);
 }
 
-static void t_a_seam_that_is_not_whole_is_refused(ctest_t *t) {
-    static const plis_sys_t EMPTY;
-    const plis_seam hollow = {.sys = &EMPTY};
-    const plis_seam none = {.sys = NULL};
-    plis_seam was = {.sys = NULL};
-    plis_t p;
-    posix_listen_kit_reset();
-    CHECK(t, plis_init(&p, &posix_listen_k_sys, &k_token));
-    CHECK(t, !plis_through(&p, &hollow, &was));
-    CHECK(t, !plis_through(&p, &none, &was));
-    CHECK(t, !plis_through(&p, NULL, &was));
-    CHECK(t, !plis_through(NULL, &hollow, &was));
-    CHECK(t, p.sys == &posix_listen_k_sys && was.sys == NULL);
-}
-
-static void t_the_descriptor_of_an_open_connection_is_told(ctest_t *t) {
+static void t_a_watcher_hears_of_failures_and_the_last_close(ctest_t *t) {
+    static const int64_t none[] = {-EAGAIN};
+    static const plis_told_kind wanted[] = {PLIS_TOLD_NOBODY, PLIS_TOLD_SENDING, PLIS_TOLD_CLOSING, PLIS_TOLD_CLOSING};
+    told_list list = {.count = 0};
+    const plis_watch watch = {.context = &list, .told = keep_told};
+    size_t len = 0;
+    uint32_t conn = 0;
     plis_t p;
     posix_listen_kit_reset();
     start_with(t, &p, 2);
-    CHECK_EQ_I64(t, plis_descriptor(&p, 0), 20);
-    CHECK_EQ_I64(t, plis_descriptor(&p, 1), 21);
-    CHECK_EQ_I64(t, plis_descriptor(&p, 2), -1);
-    CHECK_EQ_I64(t, plis_descriptor(&p, UINT32_MAX), -1);
-    CHECK_EQ_I64(t, plis_descriptor(NULL, 0), -1);
+    CHECK(t, plis_tell(&p, &watch));
+    posix_listen_kit_set(&K.accept, none, 1);
+    posix_listen_kit_set(&K.send, none, 1);
+    CHECK_EQ_I64(t, plis_accept(&p, &conn), PLIS_AGAIN);
+    CHECK_EQ_I64(t, plis_send(&p, 1, "a", 1, &len), PLIS_AGAIN);
+    CHECK_EQ_I64(t, plis_close(&p), PLIS_OK);
+    CHECK_EQ_U64(t, list.count, sizeof wanted / sizeof wanted[0]);
+    CHECK_EQ_MEM(t, list.kinds, sizeof wanted, wanted, sizeof wanted);
+    CHECK_EQ_U64(t, list.conns[3], 1);
+}
+
+static void t_a_watcher_can_go_and_must_be_whole(ctest_t *t) {
+    told_list list = {.count = 0};
+    const plis_watch watch = {.context = &list, .told = keep_told};
+    const plis_watch hollow = {.context = &list};
+    uint32_t conn = 0;
+    plis_t p;
+    posix_listen_kit_reset();
+    start_listening(t, &p);
+    CHECK(t, !plis_tell(NULL, &watch));
+    CHECK(t, plis_tell(&p, &watch));
+    CHECK(t, !plis_tell(&p, &hollow));
+    CHECK(t, plis_tell(&p, NULL));
+    CHECK_EQ_I64(t, plis_accept(&p, &conn), PLIS_OK);
+    CHECK_EQ_U64(t, list.count, 0);
 }
 
 CTEST_SUITE("posix_listen_conn",
-    {"a_seam_goes_between_only_while_nothing_is_open", t_a_seam_goes_between_only_while_nothing_is_open},
-    {"a_seam_that_is_not_whole_is_refused", t_a_seam_that_is_not_whole_is_refused},
-    {"the_descriptor_of_an_open_connection_is_told", t_the_descriptor_of_an_open_connection_is_told},
+    {"a_watcher_is_told_each_step_of_a_connection", t_a_watcher_is_told_each_step_of_a_connection},
+    {"a_watcher_hears_of_failures_and_the_last_close", t_a_watcher_hears_of_failures_and_the_last_close},
+    {"a_watcher_can_go_and_must_be_whole", t_a_watcher_can_go_and_must_be_whole},
     {"accept_fills_the_lowest_free_slot", t_accept_fills_the_lowest_free_slot},
     {"accept_again_cases", t_accept_again_cases},
     {"accept_failure_is_net", t_accept_failure_is_net},

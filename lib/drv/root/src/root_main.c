@@ -1,3 +1,4 @@
+#include <errno.h>
 #include <signal.h>
 #include <stdbool.h>
 #include <stddef.h>
@@ -55,17 +56,18 @@ static int64_t fsync_timed(void *context, int descriptor) {
     root_times *watch = context;
     reqtime_class was;
     int64_t result;
-    if (!watch->running) return posix_fs_sys_libc.fsync(NULL, descriptor);
+    if (!watch->running) return posix_fs_libc_fsync(descriptor);
     was = reqtime_enter(&watch->times.book, REQTIME_SYNC);
-    result = posix_fs_sys_libc.fsync(NULL, descriptor);
+    result = posix_fs_libc_fsync(descriptor);
     reqtime_leave(&watch->times.book, was);
     return result;
 }
 
 static int64_t write_counted(void *context, int descriptor, const void *bytes, size_t len) {
     root_times *watch = context;
-    int64_t wrote = posix_fs_sys_libc.write(NULL, descriptor, bytes, len);
-    if (wrote > 0) watch->times.book.sums.written += (uint64_t)wrote;
+    ssize_t wrote = write(descriptor, bytes, len);
+    if (wrote < 0) return -(int64_t)errno;
+    watch->times.book.sums.written += (uint64_t)wrote;
     return wrote;
 }
 

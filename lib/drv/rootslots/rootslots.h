@@ -67,8 +67,14 @@ typedef struct root_exchanger {
     https_outcome (*exchange)(void *context, const root_asked *asked);
 } root_exchanger;
 
+typedef struct root_counter_watch {
+    void *context;
+    void (*told)(void *context, bool begins);
+} root_counter_watch;
+
 typedef struct root_counter {
     root_exchanger inner;
+    root_counter_watch watch;
     uint32_t exchanges;
     uint32_t reserved;
     root_spent spent;

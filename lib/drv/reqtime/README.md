@@ -14,8 +14,8 @@ files of their own beside the event file. They are no events and no state: no re
 | `kind` | `call`, `page`, `press`, `picture`, `measurement`, `file`, `media`, `hook`, `keys`, `turn` |
 | `name` | the action (`family.action`), the method, or the page; of a turn the part that took longest |
 | `status`, `ended`, `failed` | the HTTP status; `whole`, `cut`, `unanswered` or `unknown`; 1 when a tool said that it failed |
-| `whole_us` | first byte in to last byte out = `wait` + `own` + `sync` + `outside` + `still` + `send` |
-| `wait_us` | from the first byte until the run that answers it began |
+| `whole_us` | last byte of the request in to last byte of the answer out = `wait` + `own` + `sync` + `outside` + `still` + `send` |
+| `wait_us` | from then until the run that answers it began |
 | `own_us` | work of the program itself, for this request or for others in the same time |
 | `sync_us`, `syncs` | the file system making writes last |
 | `outside_us`, `calls` | exchanges with other servers |
@@ -45,7 +45,7 @@ other, write to the same file. There is no `fsync`: a power cut loses the last r
 | File | What it holds |
 |---|---|
 | `src/reqtime_book.c` | the clock port, and which of four classes the time belongs to |
-| `src/reqtime_line.c`, `src/reqtime_read.c` | the seam between a listener and the system, and what it reads from the first bytes |
+| `src/reqtime_line.c`, `src/reqtime_read.c` | what a listener tells (`plis_tell`), and what is read from the first bytes |
 | `src/reqtime_store.c` | the buffer, the days and the limits |
 
 The clock is a port, so a test gives its own. A clock call costs one `clock_gettime`; there are some ten in a request.

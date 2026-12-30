@@ -11,7 +11,9 @@ the rows their names. Nothing here can stop the server.
 | File | What it holds |
 |---|---|
 | `src/roottimes.c` | start, end, the turn and its parts |
-| `src/roottimes_watch.c` | what stands in front of the exchanger, the outlet of `http.received`, the asks and the presses of the pages |
+| `src/roottimes_watch.c` | what is told by the exchanger, the outlet of `http.received` and the page server, and which connection it belongs to |
 | `src/roottimes_name.c` | the name: the body gives the words, but only words of the program's own table or list are written |
 
 Journal lines, once until it works again: `request times are not kept: the folder cannot be opened`, `... the file cannot be written`.
+
+A page has no name when its first step already failed (503) or when it was refused before it began: the row says `page` and the status.

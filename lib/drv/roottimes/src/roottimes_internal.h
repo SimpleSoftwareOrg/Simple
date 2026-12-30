@@ -15,6 +15,8 @@ typedef struct root_times_asked {
     uint8_t action_bytes;
 } root_times_asked;
 
+void root_times_watch(root_memory *memory);
+void root_times_note_pages(root_memory *memory);
 void root_times_read(core_str_t body, root_times_asked *asked);
 void root_times_name(const endpoints_state *table, const root_times_asked *asked, core_buf_t *name);
 void root_times_tap_name(const endpoints_state *table, core_str_t tap, core_buf_t *name);

@@ -207,23 +207,12 @@ typedef struct root_pages {
     char viewer_bytes[ROOT_PAGES_VIEWER_BYTES];
 } root_pages;
 
-typedef struct root_timed_driver {
-    reqtime *times;
-    drv inner;
-    core_str_t name;
-} root_timed_driver;
-
 typedef struct root_times {
     reqtime times;
     reqtime_line *calls;
     reqtime_line *pages;
-    root_exchanger exchanger;
-    evhost_outlet outlet;
-    pageserve_asks asks;
-    pageserve_presses presses;
-    root_timed_driver drivers[DRVLOOP_DRIVERS];
-    uint64_t tickets[PAGESERVE_CONNECTIONS];
-    uint32_t place;
+    uint64_t noted[PAGESERVE_CONNECTIONS];
+    reqtime_class was;
     bool running;
     bool told;
     uint8_t reserved[2];

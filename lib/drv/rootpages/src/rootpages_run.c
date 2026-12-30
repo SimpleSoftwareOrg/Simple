@@ -5,7 +5,6 @@
 
 #include "lib/drv/rootpages/rootpages.h"
 #include "lib/drv/rootpages/src/rootpages_internal.h"
-#include "lib/drv/roottimes/roottimes.h"
 
 const char root_pages_serving[] = "serving pages on http://127.0.0.1:";
 
@@ -38,8 +37,8 @@ static pageserve_config root_pages_config(const root_crew *crew, const signin_st
                               .signin = {.site = root_pages_site(memory),
                                          .context = memory,
                                          .keys = signin_keys},
-                              .asks = root_times_asks(memory, page->asks),
-                              .presses = root_times_presses(memory, memory->pages.press != 0 ? page->presses : (pageserve_presses){0}),
+                              .asks = page->asks,
+                              .presses = memory->pages.press != 0 ? page->presses : (pageserve_presses){0},
                               .sink = {.context = &memory->crew, .say = root_pages_say},
                               .shell = page->shell,
                               .files = page->files,
