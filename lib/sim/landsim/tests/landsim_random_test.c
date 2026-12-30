@@ -25,7 +25,7 @@ static bool run_world(uint64_t seed) {
     kit_small(1);
     kit_setup.machine_slots = 2;
     kit_setup.ends_s = 60 * HOUR_S;
-    return landworld_invent(&kit_plan, &config) && kit_run();
+    return landworld_invent(&kit_plan, &config) && landsim_kit_run();
 }
 
 static bool is_landed(uint32_t change) {
@@ -71,14 +71,14 @@ static void check_run_is_new(ctest_t *test, const landbook_run *run) {
 }
 
 static uint32_t next_fact(uint32_t from, landline_kind kind, uint32_t build) {
-    uint32_t index = kit_next(kind, from);
-    while (index < kit_sim.records && kit_log[index].fact.build != build) index = kit_next(kind, index + 1u);
+    uint32_t index = landsim_kit_next(kind, from);
+    while (index < kit_sim.records && kit_log[index].fact.build != build) index = landsim_kit_next(kind, index + 1u);
     return index;
 }
 
 static uint32_t build_with(uint64_t digest, uint32_t before) {
     uint32_t build = 0;
-    for (uint32_t index = kit_next(LANDLINE_BUILD_STARTED, 0); index < before; index = kit_next(LANDLINE_BUILD_STARTED, index + 1u)) {
+    for (uint32_t index = landsim_kit_next(LANDLINE_BUILD_STARTED, 0); index < before; index = landsim_kit_next(LANDLINE_BUILD_STARTED, index + 1u)) {
         if (kit_log[index].fact.digest == digest) build = kit_log[index].fact.build;
     }
     return build;
@@ -119,8 +119,8 @@ static void t_every_change_ends_once_and_no_tree_runs_twice(ctest_t *test) {
         CHECK(test, run_world(seed));
         check_fates(test);
         check_log(test);
-        held += kit_count(LANDLINE_HELD);
-        marked += kit_count(LANDLINE_MAIN_RED);
+        held += landsim_kit_count(LANDLINE_HELD);
+        marked += landsim_kit_count(LANDLINE_MAIN_RED);
     }
     CHECK(test, held > 0 && marked > 0);
 }
@@ -131,7 +131,7 @@ static void t_steady_faults_blame_nobody_wrongly(ctest_t *test) {
         config.faults.unsteadies_permille = config.faults.unsteady_checks_permille = 0;
         kit_small(1);
         kit_setup.ends_s = 60 * HOUR_S;
-        CHECK(test, landworld_invent(&kit_plan, &config) && kit_run());
+        CHECK(test, landworld_invent(&kit_plan, &config) && landsim_kit_run());
         check_fates(test);
         CHECK_EQ_U64(test, kit_score.wrongly_sent_back, 0);
         CHECK(test, kit_score.sent_back > 0);
