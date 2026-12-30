@@ -10,6 +10,8 @@ static bool admit_and_record(void *context, size_t toolset, size_t tool, core_bu
     return true;
 }
 
+static const mcp_admission admit_and_record_row = {admit_and_record};
+
 static bool capture_arguments(mcpwrap_work *work, const json_value_t *args) {
     work->captured = 1;
     if (!json_write(work->out->args, args)) {
@@ -40,17 +42,19 @@ static bool wrapped_tool(void *context, const json_value_t *args, core_buf_t *te
     return work->phase == MCPWRAP_PHASE_ANSWER && give_reply(work, text, is_error);
 }
 
+static const mcp_tool_call wrapped_tool_row = {wrapped_tool};
+
 void mcpwrap_bind(mcpwrap_server *server) {
     if (server == NULL) {
         return;
     }
     for (size_t index = 0; index < MCPWRAP_TOOLS; index++) {
-        server->tools[index].call = wrapped_tool;
+        server->tools[index].call = &wrapped_tool_row;
     }
     for (size_t index = 0; index < MCPWRAP_TOOLSETS; index++) {
         server->toolsets[index].ctx = &server->work;
     }
-    server->server.admit = admit_and_record;
+    server->server.admit = &admit_and_record_row;
     server->server.admit_ctx = &server->work;
 }
 

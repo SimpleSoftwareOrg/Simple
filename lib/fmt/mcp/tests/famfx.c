@@ -55,8 +55,10 @@ static bool echo_with_label(void *ctx, const json_value_t *args, core_buf_t *tex
     return json_write(text, args);
 }
 
+static const mcp_tool_call echo_with_label_row = {echo_with_label};
+
 static mcp_tool_t tool_row(const char *name, const char *schema, uint8_t flags) {
-    mcp_tool_t row = {text_of(name), text_of(""), text_of(""), text_of(schema), echo_with_label, flags};
+    mcp_tool_t row = {text_of(name), text_of(""), text_of(""), text_of(schema), &echo_with_label_row, flags};
     return row;
 }
 
@@ -146,10 +148,12 @@ static bool admit_and_record(void *ctx, size_t toolset, size_t tool, core_buf_t 
     return true;
 }
 
+static const mcp_admission admit_and_record_row = {admit_and_record};
+
 const mcp_server_t *famfx_admitting(void) {
     famfx_server(FAMFX_FINE);
     g_admitted = (famfx_admit_t){0, SIZE_MAX, SIZE_MAX};
-    g_server.admit = admit_and_record;
+    g_server.admit = &admit_and_record_row;
     g_server.admit_ctx = &g_admitted;
     return &g_server;
 }
