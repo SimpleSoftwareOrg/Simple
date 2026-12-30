@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/base/core/bytes.h"
+#include "lib/base/core/parse.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/posting/assist/manual/src/manual_internal.h"
 
@@ -50,9 +51,7 @@ bool manual_all_zero(const void *bytes, size_t count) {
 
 static bool ascii_printable_no_space(const char *url, uint16_t url_bytes) {
     for (uint16_t index = 0; index < url_bytes; index++) {
-        unsigned char byte;
-        memcpy(&byte, &url[index], 1);
-        if (byte < 0x21u || byte > 0x7Eu) return false;
+        if (!core_ascii_visible((unsigned char)url[index])) return false;
     }
     return true;
 }

@@ -84,7 +84,7 @@ static void on_simple_tok(simple_walk *walk, const jpull_tok_t *tok, bool want_s
 }
 
 static bool init_simple_pull(jpull_t *pull, core_str_t body, instagram_parse_work *work) {
-    jpull_limits_t limits = {.max_depth = 16, .max_string = INSTAGRAM_PARSE_TOK_CAP, .skip_overlong = true};
+    jpull_limits_t limits = {.max_depth = INSTAGRAM_PARSE_DEPTH_MAX, .max_string = INSTAGRAM_PARSE_TOK_CAP, .skip_overlong = true};
     if (body.len == 0 || body.ptr == NULL || work == NULL) return false;
     return jpull_init(pull, work->tok_room, sizeof work->tok_room, &limits) && jpull_feed(pull, body, true);
 }

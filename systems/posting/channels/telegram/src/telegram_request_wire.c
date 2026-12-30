@@ -96,10 +96,10 @@ static bool fill_fixed(const telegram_req_work *work, const telegram_req_call *c
     fixed->deadline_us = call->event->deadline_us;
     fixed->budget_ms = budget;
     fixed->answer_max = OUTCALL_ANSWER_MAX;
-    fixed->method_bytes = 4u;
-    fixed->host_bytes = 16u;
+    fixed->method_bytes = sizeof tg_method - 1u;
+    fixed->host_bytes = sizeof tg_host - 1u;
     fixed->path_bytes = work->path_bytes & UINT16_MAX;
-    fixed->type_bytes = 16u;
+    fixed->type_bytes = sizeof tg_content_type - 1u;
     fixed->body_bytes = work->body_bytes;
     return true;
 }

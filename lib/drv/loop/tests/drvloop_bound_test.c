@@ -4,7 +4,7 @@
 #include "ctest/ctest.h"
 #include "lib/drv/loop/tests/fixture.h"
 
-enum { BOUND_TURNS = 10, WINDOW_STEPS = 2 * EV_MAX_SYSTEMS, LOG_TURNS = 20, CALM_ASKS = 24, SPACE_LEFT = 100 };
+enum { BOUND_TURNS = 10, WINDOW_STEPS = 2 * EV_MAX_SYSTEMS, LOG_TURNS = 20, CALM_ASKS = 24, SPACE_LEFT = 100, SEARCH_TURNS = 100 };
 
 static unsigned char first_file[FIXTURE_FILE_BYTES];
 static unsigned char second_file[FIXTURE_FILE_BYTES];
@@ -134,10 +134,30 @@ static void t_the_same_flood_and_clock_steps_give_the_same_file(ctest_t *test) {
     CHECK_EQ_MEM(test, first_file, first, second_file, second);
 }
 
+static void t_a_long_search_ends_the_turn_and_the_next_goes_on(ctest_t *test) {
+    evlink_target *calm = &loop_fx_host.links.targets[CALM];
+    uint64_t end;
+    loop_fx_reset();
+    CHECK(test, fx_open());
+    spin_from(0, TOCK);
+    for (uint32_t turn = 0; turn < SEARCH_TURNS; turn++) CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_OK);
+    fake_drivers[0].spin = false;
+    CHECK(test, drain_quiet(SEARCH_TURNS));
+    end = calm->next;
+    calm->next = RAWFILE_HEADER_BYTES;
+    calm->seek = 0;
+    CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_OK);
+    CHECK(test, fx_loop.work_left && calm->next > RAWFILE_HEADER_BYTES && calm->next < end);
+    CHECK_EQ_U64(test, drvloop_wait_ms(&fx_loop), 0);
+    CHECK(test, drain_quiet(SEARCH_TURNS));
+    CHECK(test, !fx_loop.work_left && calm->next >= end);
+}
+
 CTEST_SUITE("drvloop_bound",
             {"a_turn_stops_after_64_steps_and_the_next_starts_at_once",
              t_a_turn_stops_after_64_steps_and_the_next_starts_at_once},
             {"with_one_step_groups_a_turn_runs_exactly_64_steps", t_with_one_step_groups_a_turn_runs_exactly_64_steps},
             {"two_spinning_systems_both_make_progress", t_two_spinning_systems_both_make_progress},
             {"every_waiting_system_takes_a_step_within_32_steps", t_every_waiting_system_takes_a_step_within_32_steps},
-            {"the_same_flood_and_clock_steps_give_the_same_file", t_the_same_flood_and_clock_steps_give_the_same_file})
+            {"the_same_flood_and_clock_steps_give_the_same_file", t_the_same_flood_and_clock_steps_give_the_same_file},
+            {"a_long_search_ends_the_turn_and_the_next_goes_on", t_a_long_search_ends_the_turn_and_the_next_goes_on})
