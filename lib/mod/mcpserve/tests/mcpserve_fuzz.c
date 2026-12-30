@@ -36,6 +36,29 @@ static mcpserve_calls before;
 static mcpserve_calls prior;
 static int64_t clock_us;
 static bool opened;
+static const declare_table *active_front;
+
+static const declare_table *front_of(uint8_t pick) {
+    if (pick == 1u) return menu_services_front(1);
+    if (pick == 2u) return menu_refusing_front(1);
+    return menu_reader_front(1);
+}
+
+static uint8_t service_identity_of(uint8_t selector) {
+    uint8_t slot = selector % 6u;
+    if (slot == 1u) return BENCH_IDENTITY_READER;
+    if (slot == 2u) return HTTP_IDENTITY_DESK;
+    if (slot == 3u) return HTTP_IDENTITY_INBOX;
+    return 0u;
+}
+
+static uint8_t stored_caller_of(uint8_t reader) {
+    if (reader == MCPSERVE_CALLER_PERSON) return CALL_CALLER_PERSON;
+    if (reader == MCPSERVE_CALLER_READER) return CALL_CALLER_READER;
+    if (reader == MCPSERVE_CALLER_DESK) return CALL_CALLER_DESK;
+    if (reader == MCPSERVE_CALLER_INBOX) return CALL_CALLER_INBOX;
+    return 0u;
+}
 
 static void require(bool holds) {
     if (!holds) abort();
@@ -57,7 +80,7 @@ static uint32_t pack_pending(const uint8_t *bytes) {
     memset(&pending, 0, sizeof pending);
     pending.conn = conns[bytes[2] % PICKS];
     pending.state = bytes[3] % 4u == 3u ? UINT8_MAX : bytes[3] % 4u;
-    pending.reader = bytes[4] % 3u;
+    pending.reader = bytes[4] % 6u == 5u ? UINT8_MAX : bytes[4] % 5u;
     pending.family = bytes[5] < 128u ? bytes[5] % 4u : UINT16_MAX;
     pending.action = bytes[6] < 128u ? bytes[6] % 5u : UINT16_MAX;
     pending.tool = bytes[7] < 128u ? bytes[7] % 5u : (bytes[7] < 192u ? MCPSERVE_TOOL_MAX + (bytes[7] & 1u) : UINT16_MAX);
@@ -97,7 +120,7 @@ static void check_calls(void) {
         if (call->used == 0u) continue;
         require(call->used == 1u && call->left_s <= MCPSERVE_WAIT_S && call->fresh <= 1u && call->refused <= 1u);
         require(call->pending.state == MCPSERVE_SENT || call->pending.state == MCPSERVE_PARKED);
-        require(call->pending.tool <= MCPSERVE_TOOL_MAX && call->pending.reader <= 1u);
+        require(call->pending.tool <= MCPSERVE_TOOL_MAX && call->pending.reader <= MCPSERVE_READER_MAX);
     }
 }
 
@@ -229,11 +252,16 @@ static const char *body_of(const uint8_t *bytes, const uint8_t *rest, size_t res
     return raw;
 }
 
+static void apply_caller(bench_http *http, uint8_t selector) {
+    uint8_t identity = service_identity_of(selector);
+    if (identity != 0u) http->check.identity = identity;
+    else if (selector % 6u == 4u) http->check.mode = BENCH_MODE_LOG;
+    else if (selector % 6u == 5u) http->check.present = 0;
+}
+
 static uint32_t pack_http(const uint8_t *bytes, const uint8_t *rest, size_t rest_size) {
     bench_http http = mcpserve_bench_call(conns[bytes[1] % PICKS], emails[bytes[2] % PICKS], body_of(bytes, rest, rest_size));
-    if (bytes[4] % 4u == 1u) http.check.identity = BENCH_IDENTITY_READER;
-    if (bytes[4] % 4u == 2u) http.check.mode = BENCH_MODE_LOG;
-    if (bytes[4] % 4u == 3u) http.check.present = 0;
+    apply_caller(&http, bytes[4]);
     if (bytes[5] % 2u == 1u) http.version = bytes[5] < 128u ? "" : "2025-06-18";
     if (bytes[6] % 2u == 1u) http.method = bytes[6] < 128u ? "" : "tools/call";
     if (bytes[7] % 4u == 1u) {
@@ -266,12 +294,44 @@ static void check_answers(void) {
     require(lasts <= MCPSERVE_CALLS_MAX);
 }
 
-static void check_reader_kept(const uint8_t *bytes) {
+static core_str_t tool_name_of(const call_request *request) {
+    const endpoints_state *table = mcpserve_bench_table();
+    for (uint16_t slot = 0; slot < table->menu.tool_count; slot++) {
+        const endpoints_tool *tool = &table->menu.tools[slot];
+        if (tool->address.system != request->address.system || tool->address.slot != request->address.slot) continue;
+        if (tool->row != request->ticket.tool) continue;
+        return (core_str_t){(const char *)table->texts.bytes + tool->name.start, tool->name.bytes};
+    }
+    return (core_str_t){NULL, 0};
+}
+
+static void check_service_allowed(uint8_t caller, const call_request *request) {
+    core_str_t name = tool_name_of(request);
+    require(request->ticket.caller == caller && name.len > 0u);
+    require(declare_service_may_as(active_front, caller, name) || declare_service_system_refuses(active_front, name));
+}
+
+static void check_service_kept(const uint8_t *bytes) {
     call_request request;
     core_str_t args = {NULL, 0};
-    if (bytes[4] % 4u != 1u) return;
+    uint8_t identity = service_identity_of(bytes[4]);
+    if (identity == 0u) return;
+    for (uint32_t nth = 0; bench_envelope(nth, &request, &args); nth++) check_service_allowed(identity, &request);
+}
+
+static void check_known_kept(void) {
+    call_request request;
+    core_str_t args = {NULL, 0};
     for (uint32_t nth = 0; bench_envelope(nth, &request, &args); nth++) {
-        require(request.ticket.caller == CALL_CALLER_READER && request.ticket.tool == 0u);
+        const mcpserve_call *found = NULL;
+        for (uint32_t index = 0; index < MCPSERVE_CALLS_MAX; index++) {
+            if (prior.calls[index].used == 1u && prior.calls[index].pending.conn == request.ticket.conn) {
+                found = &prior.calls[index];
+            }
+        }
+        require(found != NULL);
+        if (found->pending.reader == MCPSERVE_CALLER_PERSON) require(request.ticket.caller == CALL_CALLER_PERSON);
+        else check_service_allowed(stored_caller_of(found->pending.reader), &request);
     }
 }
 
@@ -289,7 +349,8 @@ static void deliver(const uint8_t *bytes, const uint8_t *rest, size_t rest_size)
     result = evtest_kit_deliver(mcpserve_bench_kit(), &event);
     require(result == EVTEST_OK);
     check_answers();
-    if (kind == BENCH_RECEIVED) check_reader_kept(bytes);
+    if (kind == BENCH_RECEIVED) check_service_kept(bytes);
+    if (kind == BENCH_KNOWN) check_known_kept();
     require(evtest_kit_fold_delivery(mcpserve_bench_kit(), &event) == EVTEST_OK);
     if (kind == BENCH_TICK) check_tick(tick.missed);
 }
@@ -301,11 +362,13 @@ static bool delivers(const uint8_t *data, size_t size) {
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
+    uint8_t first = size > 0u ? data[0] : 0u;
     size_t offset = 1;
     clock_us = bench_t0;
     require(opened ? mcpserve_bench_reset() : mcpserve_bench_open());
     opened = true;
-    require(bench_front(menu_reader_front(1)));
+    active_front = front_of(first % 3u);
+    require(bench_front(active_front));
     require(mcpserve_bench_fold(BENCH_KNOWN, packed, pack_caller((const uint8_t[]){0, 0, 0, 40}, BENCH_KNOWN)) == EVTEST_OK);
     for (uint32_t record = 0; record < PRELUDE_MAX && offset + PRELUDE_BYTES <= size && data[offset] < 96u; record++) {
         prelude(data + offset);
@@ -317,6 +380,10 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
         offset += OP_BYTES;
     }
     if (offset + OP_BYTES <= size && delivers(data, size)) {
+        if ((first / 9u) % 2u == 1u) {
+            active_front = front_of((first / 3u) % 3u);
+            require(bench_front(active_front));
+        }
         deliver(data + offset, data + offset + OP_BYTES, size - offset - OP_BYTES);
         check_calls();
     }

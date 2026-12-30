@@ -130,6 +130,26 @@ static void check_front_action_services(ctest_t *test, const char *tool) {
     CHECK(test, (uint32_t)reader + (uint32_t)desk + (uint32_t)inbox + (uint32_t)audited <= 1u);
 }
 
+static void check_list_existing_unique(ctest_t *test, const char *const *list, uint8_t count) {
+    CHECK(test, count == 0u || list != NULL);
+    for (uint8_t index = 0; index < count && list != NULL; index++) {
+        const char *tool = list[index];
+        CHECK(test, tool != NULL && tool[0] != '\0');
+        if (tool == NULL || tool[0] == '\0') continue;
+        CHECK_EQ_U64(test, actions_naming(tool), 1);
+        for (uint8_t prev = 0; prev < index; prev++) {
+            CHECK(test, list[prev] == NULL || strcmp(list[prev], tool) != 0);
+        }
+    }
+}
+
+static void t_the_service_tables_name_existing_unique_tools(ctest_t *test) {
+    check_list_existing_unique(test, front_server.service_tools, front_server.service_tool_count);
+    check_list_existing_unique(test, front_server.desk_tools, front_server.desk_tool_count);
+    check_list_existing_unique(test, front_server.inbox_tools, front_server.inbox_tool_count);
+    check_list_existing_unique(test, front_server.audited_refusal_tools, front_server.audited_refusal_tool_count);
+}
+
 static void t_every_other_front_action_refuses_every_service(ctest_t *test) {
     for (uint16_t index = 0; index < front_table.action_count; index++) {
         check_front_action_services(test, front_actions[index].tool);
@@ -148,5 +168,7 @@ CTEST_SUITE("front_initial",
              t_the_desk_and_inbox_workers_keep_only_their_tools},
             {"the_audited_refusal_list_holds_only_the_cases_tools",
              t_the_audited_refusal_list_holds_only_the_cases_tools},
+            {"the_service_tables_name_existing_unique_tools",
+             t_the_service_tables_name_existing_unique_tools},
             {"every_other_front_action_refuses_every_service",
              t_every_other_front_action_refuses_every_service})
