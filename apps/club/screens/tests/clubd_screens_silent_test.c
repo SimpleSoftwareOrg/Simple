@@ -8,9 +8,15 @@
 #include "lib/view/screendiff/screendiff.h"
 
 enum { SILENT_TEXT_BYTES = SCREENBOOK_TEXT_BYTES * 2, SILENT_ROOM_BYTES = 1048576, SILENT_WHY_BYTES = 4096 };
-enum { SILENT_DEPTH = JSON_MAX_DEPTH + 2, SILENT_LANES = 6 };
+enum { SILENT_DEPTH = JSON_MAX_DEPTH + 2, SILENT_LANES = 6, SILENT_LANES_LEFT_OUT = 24 };
 
 typedef enum { SILENT_DROP = 0, SILENT_SWAP, SILENT_TWICE, SILENT_CUTS } silent_kind;
+
+typedef struct silent_lane {
+    uint32_t first;
+    uint32_t step;
+    silent_kind kind;
+} silent_lane;
 
 typedef struct silent_step {
     const json_value_t *node;
@@ -164,14 +170,15 @@ static bool silent_told(const screenbook_name *name, core_str_t before) {
     return silent_no_change(&silent_now.cut) || !clubd_screens_check(&change, &why);
 }
 
-static uint32_t silent_cuts(const screenbook_name *name, core_str_t text, silent_kind kind) {
+static uint32_t silent_cuts(const screenbook_name *name, core_str_t text, const silent_lane *lane) {
     const json_value_t *root = NULL;
     core_arena_t arena;
     uint32_t silent = 0;
     CORE_ARENA_START(&arena, silent_tree);
     if (json_parse(&arena, text, NULL, (json_output_t){&root, NULL}) != JSON_OK) return 1;
-    for (uint32_t wanted = 0; wanted == 0 || silent_now.cut.done; wanted++) {
-        silent_now.cut = (silent_cut){.kind = kind, .wanted = wanted};
+    silent_now.cut.done = true;
+    for (uint32_t wanted = lane->first; silent_now.cut.done; wanted += lane->step) {
+        silent_now.cut = (silent_cut){.kind = lane->kind, .wanted = wanted};
         silent_write(&silent_now, root);
         if (!silent_now.cut.done || silent_told(name, text)) continue;
         (void)printf("nothing is said of %.30s in %.30s\n", name->name.ptr, silent_now.cut.above.len > 0 ? silent_now.cut.above.ptr : "the document");
@@ -180,11 +187,11 @@ static uint32_t silent_cuts(const screenbook_name *name, core_str_t text, silent
     return silent;
 }
 
-static void silent_lane(ctest_t *test, uint32_t lane, silent_kind kind) {
+static void silent_blocks(ctest_t *test, const silent_lane *lane) {
     screenbook_name name = {.kind = SCREENBOOK_BLOCK};
     core_str_t text = {0};
-    for (uint32_t index = lane; clubd_screens_standard_at(SCREENBOOK_BLOCK, index, &name.name, &text); index += SILENT_LANES) {
-        CHECK_EQ_U64(test, silent_cuts(&name, text, kind), 0);
+    for (uint32_t index = 0; clubd_screens_standard_at(SCREENBOOK_BLOCK, index, &name.name, &text); index++) {
+        CHECK_EQ_U64(test, silent_cuts(&name, text, lane), 0);
     }
 }
 
@@ -192,86 +199,163 @@ static void t_what_a_page_loses_is_told(ctest_t *test) {
     screenbook_name name = {.kind = SCREENBOOK_PAGE};
     core_str_t text = {0};
     for (uint32_t index = 0; clubd_screens_standard_at(SCREENBOOK_PAGE, index, &name.name, &text); index++) {
-        for (uint32_t cut = SILENT_DROP; cut < SILENT_CUTS; cut++) CHECK_EQ_U64(test, silent_cuts(&name, text, (silent_kind)cut), 0);
+        for (uint32_t cut = SILENT_DROP; cut < SILENT_CUTS; cut++) {
+            CHECK_EQ_U64(test, silent_cuts(&name, text, &(silent_lane){.step = 1, .kind = (silent_kind)cut}), 0);
+        }
     }
 }
 
 static void t_left_out_0(ctest_t *test) {
-    silent_lane(test, 0, SILENT_DROP);
+    silent_blocks(test, &(silent_lane){.first = 0, .step = SILENT_LANES_LEFT_OUT, .kind = SILENT_DROP});
 }
 
 static void t_left_out_1(ctest_t *test) {
-    silent_lane(test, 1, SILENT_DROP);
+    silent_blocks(test, &(silent_lane){.first = 1, .step = SILENT_LANES_LEFT_OUT, .kind = SILENT_DROP});
 }
 
 static void t_left_out_2(ctest_t *test) {
-    silent_lane(test, 2, SILENT_DROP);
+    silent_blocks(test, &(silent_lane){.first = 2, .step = SILENT_LANES_LEFT_OUT, .kind = SILENT_DROP});
 }
 
 static void t_left_out_3(ctest_t *test) {
-    silent_lane(test, 3, SILENT_DROP);
+    silent_blocks(test, &(silent_lane){.first = 3, .step = SILENT_LANES_LEFT_OUT, .kind = SILENT_DROP});
 }
 
 static void t_left_out_4(ctest_t *test) {
-    silent_lane(test, 4, SILENT_DROP);
+    silent_blocks(test, &(silent_lane){.first = 4, .step = SILENT_LANES_LEFT_OUT, .kind = SILENT_DROP});
 }
 
 static void t_left_out_5(ctest_t *test) {
-    silent_lane(test, 5, SILENT_DROP);
+    silent_blocks(test, &(silent_lane){.first = 5, .step = SILENT_LANES_LEFT_OUT, .kind = SILENT_DROP});
+}
+
+static void t_left_out_6(ctest_t *test) {
+    silent_blocks(test, &(silent_lane){.first = 6, .step = SILENT_LANES_LEFT_OUT, .kind = SILENT_DROP});
+}
+
+static void t_left_out_7(ctest_t *test) {
+    silent_blocks(test, &(silent_lane){.first = 7, .step = SILENT_LANES_LEFT_OUT, .kind = SILENT_DROP});
+}
+
+static void t_left_out_8(ctest_t *test) {
+    silent_blocks(test, &(silent_lane){.first = 8, .step = SILENT_LANES_LEFT_OUT, .kind = SILENT_DROP});
+}
+
+static void t_left_out_9(ctest_t *test) {
+    silent_blocks(test, &(silent_lane){.first = 9, .step = SILENT_LANES_LEFT_OUT, .kind = SILENT_DROP});
+}
+
+static void t_left_out_10(ctest_t *test) {
+    silent_blocks(test, &(silent_lane){.first = 10, .step = SILENT_LANES_LEFT_OUT, .kind = SILENT_DROP});
+}
+
+static void t_left_out_11(ctest_t *test) {
+    silent_blocks(test, &(silent_lane){.first = 11, .step = SILENT_LANES_LEFT_OUT, .kind = SILENT_DROP});
+}
+
+static void t_left_out_12(ctest_t *test) {
+    silent_blocks(test, &(silent_lane){.first = 12, .step = SILENT_LANES_LEFT_OUT, .kind = SILENT_DROP});
+}
+
+static void t_left_out_13(ctest_t *test) {
+    silent_blocks(test, &(silent_lane){.first = 13, .step = SILENT_LANES_LEFT_OUT, .kind = SILENT_DROP});
+}
+
+static void t_left_out_14(ctest_t *test) {
+    silent_blocks(test, &(silent_lane){.first = 14, .step = SILENT_LANES_LEFT_OUT, .kind = SILENT_DROP});
+}
+
+static void t_left_out_15(ctest_t *test) {
+    silent_blocks(test, &(silent_lane){.first = 15, .step = SILENT_LANES_LEFT_OUT, .kind = SILENT_DROP});
+}
+
+static void t_left_out_16(ctest_t *test) {
+    silent_blocks(test, &(silent_lane){.first = 16, .step = SILENT_LANES_LEFT_OUT, .kind = SILENT_DROP});
+}
+
+static void t_left_out_17(ctest_t *test) {
+    silent_blocks(test, &(silent_lane){.first = 17, .step = SILENT_LANES_LEFT_OUT, .kind = SILENT_DROP});
+}
+
+static void t_left_out_18(ctest_t *test) {
+    silent_blocks(test, &(silent_lane){.first = 18, .step = SILENT_LANES_LEFT_OUT, .kind = SILENT_DROP});
+}
+
+static void t_left_out_19(ctest_t *test) {
+    silent_blocks(test, &(silent_lane){.first = 19, .step = SILENT_LANES_LEFT_OUT, .kind = SILENT_DROP});
+}
+
+static void t_left_out_20(ctest_t *test) {
+    silent_blocks(test, &(silent_lane){.first = 20, .step = SILENT_LANES_LEFT_OUT, .kind = SILENT_DROP});
+}
+
+static void t_left_out_21(ctest_t *test) {
+    silent_blocks(test, &(silent_lane){.first = 21, .step = SILENT_LANES_LEFT_OUT, .kind = SILENT_DROP});
+}
+
+static void t_left_out_22(ctest_t *test) {
+    silent_blocks(test, &(silent_lane){.first = 22, .step = SILENT_LANES_LEFT_OUT, .kind = SILENT_DROP});
+}
+
+static void t_left_out_23(ctest_t *test) {
+    silent_blocks(test, &(silent_lane){.first = 23, .step = SILENT_LANES_LEFT_OUT, .kind = SILENT_DROP});
 }
 
 static void t_exchanged_0(ctest_t *test) {
-    silent_lane(test, 0, SILENT_SWAP);
+    silent_blocks(test, &(silent_lane){.first = 0, .step = SILENT_LANES, .kind = SILENT_SWAP});
 }
 
 static void t_exchanged_1(ctest_t *test) {
-    silent_lane(test, 1, SILENT_SWAP);
+    silent_blocks(test, &(silent_lane){.first = 1, .step = SILENT_LANES, .kind = SILENT_SWAP});
 }
 
 static void t_exchanged_2(ctest_t *test) {
-    silent_lane(test, 2, SILENT_SWAP);
+    silent_blocks(test, &(silent_lane){.first = 2, .step = SILENT_LANES, .kind = SILENT_SWAP});
 }
 
 static void t_exchanged_3(ctest_t *test) {
-    silent_lane(test, 3, SILENT_SWAP);
+    silent_blocks(test, &(silent_lane){.first = 3, .step = SILENT_LANES, .kind = SILENT_SWAP});
 }
 
 static void t_exchanged_4(ctest_t *test) {
-    silent_lane(test, 4, SILENT_SWAP);
+    silent_blocks(test, &(silent_lane){.first = 4, .step = SILENT_LANES, .kind = SILENT_SWAP});
 }
 
 static void t_exchanged_5(ctest_t *test) {
-    silent_lane(test, 5, SILENT_SWAP);
+    silent_blocks(test, &(silent_lane){.first = 5, .step = SILENT_LANES, .kind = SILENT_SWAP});
 }
 
 static void t_twice_0(ctest_t *test) {
-    silent_lane(test, 0, SILENT_TWICE);
+    silent_blocks(test, &(silent_lane){.first = 0, .step = SILENT_LANES, .kind = SILENT_TWICE});
 }
 
 static void t_twice_1(ctest_t *test) {
-    silent_lane(test, 1, SILENT_TWICE);
+    silent_blocks(test, &(silent_lane){.first = 1, .step = SILENT_LANES, .kind = SILENT_TWICE});
 }
 
 static void t_twice_2(ctest_t *test) {
-    silent_lane(test, 2, SILENT_TWICE);
+    silent_blocks(test, &(silent_lane){.first = 2, .step = SILENT_LANES, .kind = SILENT_TWICE});
 }
 
 static void t_twice_3(ctest_t *test) {
-    silent_lane(test, 3, SILENT_TWICE);
+    silent_blocks(test, &(silent_lane){.first = 3, .step = SILENT_LANES, .kind = SILENT_TWICE});
 }
 
 static void t_twice_4(ctest_t *test) {
-    silent_lane(test, 4, SILENT_TWICE);
+    silent_blocks(test, &(silent_lane){.first = 4, .step = SILENT_LANES, .kind = SILENT_TWICE});
 }
 
 static void t_twice_5(ctest_t *test) {
-    silent_lane(test, 5, SILENT_TWICE);
+    silent_blocks(test, &(silent_lane){.first = 5, .step = SILENT_LANES, .kind = SILENT_TWICE});
 }
 
 CTEST_SUITE("clubd_screens_silent", {"what_a_page_loses_is_told", t_what_a_page_loses_is_told},
-            {"left_out_0", t_left_out_0}, {"left_out_1", t_left_out_1}, {"left_out_2", t_left_out_2},
-            {"left_out_3", t_left_out_3}, {"left_out_4", t_left_out_4}, {"left_out_5", t_left_out_5},
-            {"exchanged_0", t_exchanged_0}, {"exchanged_1", t_exchanged_1}, {"exchanged_2", t_exchanged_2},
-            {"exchanged_3", t_exchanged_3}, {"exchanged_4", t_exchanged_4}, {"exchanged_5", t_exchanged_5},
-            {"twice_0", t_twice_0}, {"twice_1", t_twice_1}, {"twice_2", t_twice_2},
-            {"twice_3", t_twice_3}, {"twice_4", t_twice_4}, {"twice_5", t_twice_5})
+            {"left_out_0", t_left_out_0}, {"left_out_1", t_left_out_1}, {"left_out_2", t_left_out_2}, {"left_out_3", t_left_out_3},
+            {"left_out_4", t_left_out_4}, {"left_out_5", t_left_out_5}, {"left_out_6", t_left_out_6}, {"left_out_7", t_left_out_7},
+            {"left_out_8", t_left_out_8}, {"left_out_9", t_left_out_9}, {"left_out_10", t_left_out_10}, {"left_out_11", t_left_out_11},
+            {"left_out_12", t_left_out_12}, {"left_out_13", t_left_out_13}, {"left_out_14", t_left_out_14}, {"left_out_15", t_left_out_15},
+            {"left_out_16", t_left_out_16}, {"left_out_17", t_left_out_17}, {"left_out_18", t_left_out_18}, {"left_out_19", t_left_out_19},
+            {"left_out_20", t_left_out_20}, {"left_out_21", t_left_out_21}, {"left_out_22", t_left_out_22}, {"left_out_23", t_left_out_23},
+            {"exchanged_0", t_exchanged_0}, {"exchanged_1", t_exchanged_1}, {"exchanged_2", t_exchanged_2}, {"exchanged_3", t_exchanged_3},
+            {"exchanged_4", t_exchanged_4}, {"exchanged_5", t_exchanged_5}, {"twice_0", t_twice_0}, {"twice_1", t_twice_1},
+            {"twice_2", t_twice_2}, {"twice_3", t_twice_3}, {"twice_4", t_twice_4}, {"twice_5", t_twice_5})
