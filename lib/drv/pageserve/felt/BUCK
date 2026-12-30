@@ -1,0 +1,22 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "felt",
+    srcs = [
+        "src/pageserve_felt.c",
+        "src/pageserve_given.c",
+    ],
+    headers = [
+        "pageserve_felt.h",
+        "pageserve_given.h",
+    ],
+    exported_deps = [
+        "//lib/drv/webhead:webhead",
+        "//lib/io/reqtime/row:row",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "pageserve_felt_read_test", srcs = ["tests/pageserve_felt_read_test.c"], deps = [":felt"])
+
+c_fuzz(name = "pageserve_felt_fuzz", srcs = ["tests/pageserve_felt_fuzz.c"], deps = [":felt"])
