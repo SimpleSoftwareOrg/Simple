@@ -54,6 +54,7 @@ c_library(
         "tests/posting_walk_rules.h",
     ],
     deps = [
+        "gate//rt:require",
         "//lib/mod/call/catalog:catalog",
         "//lib/rt/rawfile:rawfile",
         "//systems/posting/shared/posting_approval:posting_approval",

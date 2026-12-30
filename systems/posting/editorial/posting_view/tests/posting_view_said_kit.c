@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "rt/require.h"
 #include "systems/posting/editorial/alert_book/alert_book_write.h"
 #include "systems/posting/editorial/posting_view/tests/posting_view_show_kit.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
@@ -13,7 +14,7 @@ static char view_said_kit_url[64];
 
 static void view_said_kit_sync_hash(void) {
     posts_entry *entry = &posting_view_bench_posts()->entries[0];
-    (void)posts_post_content_hash(posting_view_bench_posts(), entry->post_id, entry->content_hash);
+    rigor_require(posts_post_content_hash(posting_view_bench_posts(), entry->post_id, entry->content_hash));
 }
 
 static uint8_t view_said_kit_u8(size_t value, size_t limit) {
@@ -96,7 +97,7 @@ static void view_said_kit_put_pub(uint32_t slot, uint32_t rev, uint8_t state, co
     rec->mode = EDITORIAL_MODE_API;
     rec->due_utc = POSTING_VIEW_SHOW_KIT_NOW + 600;
     rec->changed_us = POSTING_VIEW_BENCH_BASE_US + (int64_t)slot;
-    (void)publications_key(rec->post_id, rev, rec->channel, rec->pub_id);
+    rigor_require(publications_key(rec->post_id, rev, rec->channel, rec->pub_id));
     view_said_kit_put_pub_url(pubs, slot, url);
     view_said_kit_fill_held_pub(rec, state);
 }
@@ -303,12 +304,11 @@ static void view_said_kit_taking_down(void) {
 static void view_said_kit_gone_checks(uint8_t checks) {
     publications_record *rec = &posting_view_bench_pubs()->records[0];
     channels_gone event = {.channel = POSTING_VIEW_SHOW_KIT_CHAN,
-                           .gone_utc = POSTING_VIEW_SHOW_KIT_NOW - 60,
-                           .absent_count = checks};
+                           .gone_utc = POSTING_VIEW_SHOW_KIT_NOW - 60, .absent_count = checks};
     ev_head head = {.kind = CHANNELS_GONE, .len = sizeof event, .time_us = POSTING_VIEW_BENCH_BASE_US};
     if (rec->state == 0u) view_said_kit_put_pub(0u, 1u, EDITORIAL_PUB_LIVE_STATE, "https://post.example.test/gn");
     memcpy(event.pub_id, rec->pub_id, EDITORIAL_ID_BYTES);
-    (void)pub_marks_fold(posting_view_bench_marks(), &head, &event);
+    rigor_require(pub_marks_fold(posting_view_bench_marks(), &head, &event));
 }
 
 static void view_said_kit_gone_one(void) { view_said_kit_gone_checks(1u); }
@@ -404,10 +404,10 @@ static void view_said_kit_lost_plan(void) {
     ev_head head = {.kind = EDITORIAL_POST_SCHEDULED, .len = sizeof plan, .time_us = POSTING_VIEW_BENCH_BASE_US};
     memcpy(plan.post_id, entry->post_id, EDITORIAL_ID_BYTES);
     memcpy(stale.post_id, entry->post_id, EDITORIAL_ID_BYTES);
-    (void)posting_alerts_fold(posting_view_bench_alerts(), &head, &plan);
+    rigor_require(posting_alerts_fold(posting_view_bench_alerts(), &head, &plan));
     head.kind = EDITORIAL_POST_STALE;
     head.len = sizeof stale;
-    (void)posting_alerts_fold(posting_view_bench_alerts(), &head, &stale);
+    rigor_require(posting_alerts_fold(posting_view_bench_alerts(), &head, &stale));
 }
 
 static void view_said_kit_missed_post(void) {

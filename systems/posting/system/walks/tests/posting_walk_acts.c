@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "rt/require.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 #include "systems/posting/system/tests/posting_kit_checks.h"
 #include "systems/posting/system/walks/tests/posting_walk_kit.h"
@@ -16,7 +17,7 @@ void walk_name_post(char post_hex[WALK_HEX]) {
     uint8_t post_id[EDITORIAL_ID_BYTES] = {0};
     posting_bench_id(event_id, 0x20u, APPROVAL_KIT_EVENT);
     if (walk_now()->kind != 0 && walk_now()->kind != WALK_FOR_LATER && walk_now()->kind != WALK_IN_A_WEEK) posting_bench_id(post_id, 0x10u, APPROVAL_KIT_EVENT);
-    else (void)drafting_post_id(event_id, walk_now()->channel, "en", post_id);
+    else rigor_require(drafting_post_id(event_id, walk_now()->channel, "en", post_id));
     walk_hex(post_id, post_hex);
 }
 
@@ -68,7 +69,7 @@ static bool walk_show(ctest_t *test) {
     static const char label[] = "content_hash: ";
     walk_world *world = walk_now();
     const char *found;
-    (void)walk_post_tool(test, POSTING_TOOL_SHOW, "");
+    posting_kit_true(test, walk_post_tool(test, POSTING_TOOL_SHOW, ""), __LINE__);
     (void)snprintf(world->shown, sizeof world->shown, "%s", approval_kit_reply());
     found = strstr(world->shown, label);
     world->has_shown = found != NULL ? 1 : 0;
@@ -99,7 +100,7 @@ uint32_t walk_shown_text(const char *shown) {
 
 static const char *walk_other_than_shown(ctest_t *test) {
     static const char *const LABELS[] = {"\ntitle: ", "\nstarts: ", "\nends: ", "\nbutton: ", "\nplace: ", "\nimage: "};
-    (void)walk_post_tool(test, POSTING_TOOL_SHOW, "");
+    posting_kit_true(test, walk_post_tool(test, POSTING_TOOL_SHOW, ""), __LINE__);
     if (walk_now()->place != walk_now()->shown_place) return "the destination";
     if (walk_shown_text(approval_kit_reply()) != walk_shown_text(walk_now()->shown)) return "the text";
     for (size_t index = 0; index < sizeof LABELS / sizeof LABELS[0]; index++) {
@@ -305,7 +306,8 @@ static bool walk_time_to(int64_t utc) {
 }
 
 static bool walk_begins(ctest_t *test) {
-    if (walk_now()->call.is_open == 0) (void)walk_week_goes_out(test);
+    (void)test;
+    if (walk_now()->call.is_open == 0) walk_wait_out_the_week();
     return walk_time_to(walk_now()->start_utc + 60);
 }
 

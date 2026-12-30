@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
+#include "rt/require.h"
 #include "systems/posting/system/tests/posting_kit_checks.h"
 #include "systems/posting/system/walks/tests/posting_walk_kit.h"
 
@@ -55,7 +56,7 @@ static bool twin_approves(ctest_t *test) {
     static const char label[] = "content_hash: ";
     char more[96];
     const char *found;
-    (void)twin_tool(test, POSTING_TOOL_SHOW, "");
+    posting_kit_true(test, twin_tool(test, POSTING_TOOL_SHOW, ""), __LINE__);
     if (walk_now()->twin.is_online == 0 && !approval_kit_says("with the TEST bot")) {
         walk_note(WALK_RULE_SHOWN, "the test channel's sheet does not name the TEST bot", "");
     }
@@ -82,7 +83,7 @@ bool walk_twin_approved(ctest_t *test) {
     if (twin->is_there == 0 || twin->is_withdrawn != 0) return false;
     if (twin->approved == twin->texts) return twin_goes_out();
     if (!twin_approves(test)) return false;
-    if (twin->sent == 0 && !walk_is_in_a_week()) (void)twin_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\"");
+    if (twin->sent == 0 && !walk_is_in_a_week()) posting_kit_true(test, twin_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\""), __LINE__);
     return true;
 }
 
@@ -202,7 +203,7 @@ void walk_answer_twin(void) {
     }
     twin->loses_next = 0;
     twin_is_done();
-    (void)walk_answer_to(twin->go_seq, &spec);
+    rigor_require(walk_answer_to(twin->go_seq, &spec) == EVSTEP_DONE);
     walk_read_log();
     e2e_drain_editorial(approval_kit_bench(), 3);
     walk_read_log();

@@ -343,11 +343,11 @@ static void rows_text(ctest_t *test) {
 }
 
 static void rows_rejected(ctest_t *test) {
-    (void)approval_kit_post_tool(test, POSTING_TOOL_REJECT, ",\"note\":\"no\"");
+    posting_kit_true(test, approval_kit_post_tool(test, POSTING_TOOL_REJECT, ",\"note\":\"no\""), __LINE__);
 }
 
 static void rows_withdrawn(ctest_t *test) {
-    (void)approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, "");
+    posting_kit_true(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""), __LINE__);
 }
 
 static void rows_withdrawn_alone(ctest_t *test) {

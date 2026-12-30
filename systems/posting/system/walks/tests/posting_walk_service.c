@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
+#include "rt/require.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/system/walks/tests/posting_walk_kit.h"
 
@@ -242,7 +243,7 @@ void walk_answer_look(void) {
     if (walk_now()->looked_at > 0) spec = service_one();
     else spec.body = service_list();
     walk_now()->is_looking = 0;
-    (void)walk_answer_to(walk_now()->look_seq, &spec);
+    rigor_require(walk_answer_to(walk_now()->look_seq, &spec) == EVSTEP_DONE);
     walk_read_log();
     e2e_drain_editorial(approval_kit_bench(), 3);
     walk_read_log();

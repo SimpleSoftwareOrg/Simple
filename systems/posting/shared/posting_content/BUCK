@@ -83,7 +83,7 @@ c_library(
     name = "kit",
     srcs = ["tests/posting_content_kit.c"],
     headers = ["tests/posting_content_kit.h"],
-    deps = ["//systems/posting/shared/posting_zone:posting_zone"],
+    deps = ["//systems/posting/shared/posting_zone:posting_zone", "gate//rt:require"],
     exported_deps = [":posting_content"],
     visibility = ["PUBLIC"],
 )

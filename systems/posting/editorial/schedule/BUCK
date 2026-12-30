@@ -114,6 +114,7 @@ c_library(
     name = "choice_bench",
     srcs = ["tests/schedule_choice_bench.c"],
     headers = ["tests/schedule_choice_bench.h"],
+    deps = ["gate//rt:require"],
     exported_deps = [
         ":schedule",
         "//systems/posting/editorial/posting_when:posting_when",

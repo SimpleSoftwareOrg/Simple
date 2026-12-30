@@ -91,6 +91,7 @@ c_library(
     srcs = ["tests/gbp_request_bench.c"],
     headers = ["tests/gbp_request_bench.h"],
     deps = [
+        "gate//rt:require",
         "//lib/rt/evplan:evplan",
         "//systems/posting/channels/chan_sends:kit",
         "//systems/posting/editorial/catalog:catalog",
@@ -116,6 +117,7 @@ c_library(
     srcs = ["tests/gbp_parse_bench.c"],
     headers = ["tests/gbp_parse_bench.h"],
     deps = [
+        "gate//rt:require",
         "//lib/fmt/sha256:sha256",
         "//lib/rt/evplan:evplan",
         "//systems/posting/channels/chan_sends:kit",

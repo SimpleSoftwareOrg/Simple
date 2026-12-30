@@ -220,7 +220,7 @@ static uint32_t sheet_states_promise(void) {
     const char *line = strstr(sheet_states_before, "\nafter approve: ");
     static char said[STATES_LINE];
     if (line == NULL) return STATES_NOTHING;
-    (void)sheet_states_line(line + 1, said);
+    if (sheet_states_line(line + 1, said) == NULL) return STATES_NOTHING;
     if (strstr(said, "nothing goes out while") != NULL || strstr(said, "somebody has to put it up") != NULL) return STATES_NOTHING;
     if (strstr(said, "goes out by itself") != NULL) return STATES_BY_ITSELF;
     return strstr(said, "it still has to be scheduled") != NULL ? STATES_AFTER_SCHEDULE : STATES_NOTHING;
@@ -262,7 +262,7 @@ sheet_states_given sheet_states_give(ctest_t *test, bool in_period) {
     static char old[SHEET_KIT_HEX + 1];
     sheet_states_given given;
     memcpy(old, sheet_kit_hash(), SHEET_KIT_HEX);
-    (void)sheet_kit_look(test, sheet_states_after);
+    posting_kit_true(test, sheet_kit_look(test, sheet_states_after), __LINE__);
     given.ended = memcmp(old, sheet_kit_hash(), SHEET_KIT_HEX) != 0;
     given.is_taken = sheet_kit_give_back(test, old, in_period);
     given.reads_same = sheet_states_reads_same(in_period);

@@ -46,6 +46,7 @@ c_library(
     srcs = ["tests/posting_compose_bench.c"],
     headers = ["tests/posting_compose_bench.h"],
     deps = [
+        "gate//rt:require",
         "//lib/view/rows:rows",
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/editorial/alert_book:alert_book",

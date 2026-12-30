@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "rt/require.h"
 #include "systems/posting/assist/catalog/assist_catalog.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/editorial/publications/tests/publications_bench.h"
@@ -136,7 +137,7 @@ editorial_pub_due bench_make_due(uint32_t post_num, uint32_t revision, uint8_t c
     due.attempt = 0;
     due.channel = channel;
     due.mode = mode;
-    (void)publications_key(due.post_id, revision, channel, due.pub_id);
+    rigor_require(publications_key(due.post_id, revision, channel, due.pub_id));
     return due;
 }
 

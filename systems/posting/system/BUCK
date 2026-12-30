@@ -82,6 +82,7 @@ c_library(
         "//systems/posting/editorial/editorial_rules:rules",
         "//systems/posting/editorial/schedule:schedule",
         "//systems/posting/editorial/week_batch:week_batch",
+        "gate//rt:require",
     ],
     exported_deps = [
         ":system",
@@ -397,6 +398,7 @@ c_library(
         "tests/posting_e2e_helpers.h",
     ],
     deps = [
+        "gate//rt:require",
         "//lib/fmt/sha256:sha256",
         "//lib/mod/call/catalog:catalog",
         "//lib/rt/rawfile:rawfile",

@@ -1,4 +1,5 @@
 #include "systems/posting/system/tests/posting_kit_checks.h"
+#include "rt/require.h"
 #include "systems/posting/system/walks/tests/posting_walk_kit.h"
 
 #include <stdio.h>
@@ -318,22 +319,22 @@ void walk_read_log(void) {
 static void walk_channels_wait(uint32_t seconds) {
     const clock_tick tick = {.at_s = approval_kit_bench()->tick_at_s, .missed = seconds > 0 ? seconds - 1u : 0u};
     if (walk_state.call.is_open != 0) return;
-    (void)posting_bench_step(approval_kit_bench(), CHANNELS_CLOCK_TICK, &tick, sizeof tick);
+    rigor_require(posting_bench_step(approval_kit_bench(), CHANNELS_CLOCK_TICK, &tick, sizeof tick) == EVSTEP_DONE);
     walk_read_log();
 }
 
 static void walk_packs_wait(uint32_t seconds) {
     const clock_tick tick = {.at_s = approval_kit_bench()->tick_at_s, .missed = seconds > 0 ? seconds - 1u : 0u};
-    (void)posting_bench_step(approval_kit_bench(), ASSIST_CLOCK_TICK, &tick, sizeof tick);
+    rigor_require(posting_bench_step(approval_kit_bench(), ASSIST_CLOCK_TICK, &tick, sizeof tick) == EVSTEP_DONE);
     walk_read_log();
 }
 
 void walk_pass(uint32_t seconds) {
-    (void)e2e_tick_kind(approval_kit_bench(), EDITORIAL_CLOCK_TICK, seconds);
+    rigor_require(e2e_tick_kind(approval_kit_bench(), EDITORIAL_CLOCK_TICK, seconds) == EVSTEP_DONE);
     walk_read_log();
     walk_packs_wait(seconds);
     walk_channels_wait(seconds);
-    (void)e2e_tick_channels(approval_kit_bench(), 1);
+    rigor_require(e2e_tick_channels(approval_kit_bench(), 1) == EVSTEP_DONE);
     walk_read_log();
     walk_answer_neighbour();
     walk_answer_twin();

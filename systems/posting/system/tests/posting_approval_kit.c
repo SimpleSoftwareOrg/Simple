@@ -364,7 +364,7 @@ bool approval_kit_approve(ctest_t *test) {
     static const char label[] = "content_hash: ";
     char more[96];
     const char *found;
-    (void)approval_kit_post_tool(test, POSTING_TOOL_SHOW, "");
+    posting_kit_true(test, approval_kit_post_tool(test, POSTING_TOOL_SHOW, ""), __LINE__);
     found = strstr(approval_kit_reply_text, label);
     posting_kit_true(test, found != NULL, __LINE__);
     if (found == NULL) return false;

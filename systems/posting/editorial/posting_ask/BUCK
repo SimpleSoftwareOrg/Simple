@@ -81,6 +81,7 @@ c_library(
         "//systems/posting/shared/posting_refusals:guard",
         "//systems/posting/editorial/posting_words:posting_words",
         "//systems/posting/editorial/posts_checks:posts_checks",
+        "gate//rt:require",
     ],
     exported_deps = [
         ":posting_ask",

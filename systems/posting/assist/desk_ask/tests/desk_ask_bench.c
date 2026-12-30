@@ -3,6 +3,7 @@
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/rt/evcat/evcat.h"
 #include "lib/view/rows/rows.h"
+#include "rt/require.h"
 #include "systems/posting/assist/desk_ask/tests/desk_ask_bench.h"
 #include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
 
@@ -147,7 +148,7 @@ static void desk_ask_bench_sync_jobs(const desk_ask_bench *bench) {
         if (!evtest_output(&bench->kit.bench, idx, &head, &payload)) continue;
         if (head.kind == ASSIST_JOB_CLAIMED || head.kind == ASSIST_LEASE_EXPIRED ||
             head.kind == ASSIST_JOB_REPORTED) {
-            (void)desk_jobs_fold(&desk_ask_bench_jobs_storage, &head, payload);
+            rigor_require(desk_jobs_fold(&desk_ask_bench_jobs_storage, &head, payload));
         }
     }
 }

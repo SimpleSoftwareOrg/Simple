@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+#include "rt/require.h"
+
 static rules_state when_bench_rules;
 static rules_state when_bench_room;
 static posts_state when_bench_posts;
@@ -28,7 +30,7 @@ void schedule_choice_bench_open(void) {
     schedule_init(&when_bench_schedule);
     memset(&when_bench_pubs, 0, sizeof when_bench_pubs);
     memset(&when_bench_entry, 0, sizeof when_bench_entry);
-    (void)rules_apply_zone(&when_bench_rules, &ZONE);
+    rigor_require(rules_apply_zone(&when_bench_rules, &ZONE) == RULES_OK);
     when_bench_entry.post_id[0] = 1u;
     when_bench_entry.event_id[0] = 1u;
     when_bench_entry.revision = 1u;

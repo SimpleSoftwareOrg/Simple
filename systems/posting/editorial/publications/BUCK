@@ -33,6 +33,7 @@ c_library(
     srcs = ["tests/publications_bench.c"],
     headers = ["tests/publications_bench.h"],
     deps = [
+        "gate//rt:require",
         "//systems/posting/assist/catalog:catalog",
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/editorial/drafting:drafting",

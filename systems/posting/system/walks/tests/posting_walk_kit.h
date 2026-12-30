@@ -272,6 +272,7 @@ __attribute__((warn_unused_result)) bool walk_is_in_a_week(void);
 void walk_open_the_week(ctest_t *test);
 __attribute__((warn_unused_result)) bool walk_neighbour_approved(ctest_t *test);
 __attribute__((warn_unused_result)) bool walk_neighbour_withdrawn(ctest_t *test);
+void walk_wait_out_the_week(void);
 __attribute__((warn_unused_result)) bool walk_week_goes_out(ctest_t *test);
 __attribute__((warn_unused_result)) bool walk_names_the_neighbour(const char *words);
 __attribute__((warn_unused_result)) bool walk_is_the_neighbour(const char *words);
