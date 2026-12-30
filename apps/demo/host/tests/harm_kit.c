@@ -198,7 +198,8 @@ static bool ended_after_the_exchange(void) {
 
 static bool went_on_with_the_new_one(void) {
     if (strstr(life_words(), "the program ended twice with this application") != NULL) return true;
-    if (strstr(life_words(), "newer build") != NULL || strstr(life_words(), "exchanged; ") != NULL) return is_wrong("the old one started after the exchange", 0);
+    if (strstr(life_words(), "exchanged; ") != NULL) return is_wrong("the old one started after the exchange", 0);
+    if (strstr(life_words(), "newer build") != NULL) return is_wrong("a start after the exchange skipped records", 0);
     return the_new_one_answers() || is_wrong("the new one did not go on", 0);
 }
 

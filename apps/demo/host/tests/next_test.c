@@ -148,11 +148,17 @@ static void t_after_two_ends_before_it_served_the_order_is_refused(ctest_t *test
     CHECK(test, starts_again_with(file_a(1)) && is_refused_after_two_ends());
 }
 
+static bool stops_and_goes_on_with_b(void) {
+    return next_kit_stop(3 * LOOK) && starts_again_with(file_b(2)) && answer_is(ROOTANSWER_SERVING, 2, 0);
+}
+
 static void t_a_stop_goes_on_with_the_new_one(ctest_t *test) {
-    CHECK(test, exchanged_for_b());
-    for (uint32_t again = 0; again < ROOTLOAD_TRIES * 2u; again++) {
-        CHECK(test, next_kit_stop(3 * LOOK) && starts_again_with(file_b(2)) && answer_is(ROOTANSWER_SERVING, 2, 0));
-    }
+    CHECK(test, exchanged_for_b() && stops_and_goes_on_with_b());
+    CHECK(test, stops_and_goes_on_with_b() && stops_and_goes_on_with_b());
+}
+
+static void t_the_sixty_seconds_begin_anew_after_a_stop(ctest_t *test) {
+    CHECK(test, exchanged_for_b() && stops_and_goes_on_with_b());
     CHECK(test, order_kit_give(file_b(2)) && looked_and(LOOK, ROOTANSWER_SERVING) && names(file_a(1)));
     CHECK(test, order_kit_give(file_b(2)) && looked_and(KEEP, ROOTANSWER_SERVING));
     CHECK(test, looked_and(LOOK + KEEP, ROOTANSWER_KEPT) && names(file_b(2)));
@@ -278,12 +284,19 @@ static void t_an_answer_file_that_cannot_be_read_stops_the_start(ctest_t *test) 
     CHECK_EQ_STR(test, next_kit_start_again(), "started");
 }
 
+static bool b_is(uint64_t now_ms, rootanswer_state state) {
+    return order_kit_give(file_b(2)) && next_kit_look(now_ms) == ROOTSWAP_NOTHING && answer_is(state, 2, 1);
+}
+
+static bool b_runs_instead(void) {
+    return order_kit_give(file_b(2)) && next_kit_instead() && next_kit_runs(file_b(2));
+}
+
 static void t_the_ordered_one_runs_when_the_one_before_cannot(ctest_t *test) {
-    CHECK(test, started_with_a() && found_b_and_ended() && starts_again_with(file_a(1)) && order_kit_give(file_b(2)));
-    CHECK(test, next_kit_instead() && next_kit_runs(file_b(2)));
-    CHECK(test, next_kit_look(LOOK) == ROOTSWAP_NOTHING && answer_is(ROOTANSWER_SERVING, 2, 1) && names(file_a(1)));
-    CHECK(test, order_kit_give(file_b(2)));
-    CHECK(test, next_kit_look(2 * LOOK + KEEP) == ROOTSWAP_NOTHING && answer_is(ROOTANSWER_KEPT, 2, 1) && names(file_b(2)));
+    CHECK(test, started_with_a() && found_b_and_ended());
+    CHECK(test, starts_again_with(file_a(1)) && b_runs_instead());
+    CHECK(test, b_is(LOOK, ROOTANSWER_SERVING) && names(file_a(1)));
+    CHECK(test, b_is(2 * LOOK + KEEP, ROOTANSWER_KEPT) && names(file_b(2)));
 }
 
 static void t_nothing_runs_instead_of_the_one_that_served(ctest_t *test) {
@@ -317,6 +330,7 @@ CTEST_SUITE("next",
             {"after_two_ends_the_order_is_refused", t_after_two_ends_the_order_is_refused},
             {"after_two_ends_before_it_served_the_order_is_refused", t_after_two_ends_before_it_served_the_order_is_refused},
             {"a_stop_goes_on_with_the_new_one", t_a_stop_goes_on_with_the_new_one},
+            {"the_sixty_seconds_begin_anew_after_a_stop", t_the_sixty_seconds_begin_anew_after_a_stop},
             {"a_stop_goes_on_with_the_new_one_when_another_is_ordered", t_a_stop_goes_on_with_the_new_one_when_another_is_ordered},
             {"a_new_one_that_is_gone_gives_way_to_the_one_before", t_a_new_one_that_is_gone_gives_way_to_the_one_before},
             {"a_start_that_cannot_be_counted_goes_on", t_a_start_that_cannot_be_counted_goes_on},

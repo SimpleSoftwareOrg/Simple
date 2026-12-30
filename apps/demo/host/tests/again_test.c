@@ -10,7 +10,8 @@
 #include "lib/drv/rootanswer/rootanswer.h"
 #include "lib/drv/rootsetup/rootsetup.h"
 
-enum { SHARES = 8, KILLS_LEAST = 20, WRITES_LEAST = 3, CALLS_AFTER = 8, ENDS_WITHIN_MS = 5000, PATH_BYTES = 2000, FULL_AT = 40, LOOK_US = 250000, FULL_ENDS = 4 };
+enum { SHARES = 8, KILLS_LEAST = 20, WRITES_LEAST = 3, CALLS_AFTER = 8 };
+enum { ENDS_WITHIN_MS = 5000, PATH_BYTES = 2000, FULL_AT = 40, LOOK_US = 250000, FULL_ENDS = 4 };
 
 static life_answer said;
 
