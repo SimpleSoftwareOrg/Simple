@@ -34,55 +34,13 @@
 1	16	cyclomatic-complexity	//lib/fmt/httpresp:survivor_edges_test	lib/fmt/httpresp/tests/survivor_edges_test.c	t_host_hex_and_slices	{"limit":10}
 1	17	cyclomatic-complexity	//lib/fmt/httpresp:survivor_edges_test	lib/fmt/httpresp/tests/survivor_edges_test.c	t_request_args_and_chars	{"limit":10}
 1	14	cyclomatic-complexity	//lib/fmt/httpsrv:httpsrv	lib/fmt/httpsrv/src/body.c	hs_check_framing	{"limit":10}
-1	11	cyclomatic-complexity	//lib/fmt/jdom:arena_test	lib/fmt/jdom/tests/arena_test.c	t_dom_independent_of_input	{"limit":10}
-1	13	cyclomatic-complexity	//lib/fmt/jdom:arena_test	lib/fmt/jdom/tests/arena_test.c	t_text_lives_in_the_arena	{"limit":10}
-1	14	cyclomatic-complexity	//lib/fmt/jdom:corpus_test	lib/fmt/jdom/tests/corpus_test.c	shallow_same	{"limit":10}
-1	12	cyclomatic-complexity	//lib/fmt/jdom:jdom	lib/fmt/jdom/src/parse.c	json_parse	{"limit":10}
-1	11	cyclomatic-complexity	//lib/fmt/jdom:limits_test	lib/fmt/jdom/tests/limits_test.c	nomem_sweep	{"limit":10}
-1	11	cyclomatic-complexity	//lib/fmt/jdom:roundtrip_test	lib/fmt/jdom/tests/roundtrip_test.c	t_write_subtrees	{"limit":10}
-1	30	cyclomatic-complexity	//lib/fmt/jdom:string_test	lib/fmt/jdom/tests/string_test.c	t_hex_digit_positions	{"limit":10}
-1	13	cyclomatic-complexity	//lib/fmt/jdom:survivor_input_test	lib/fmt/jdom/tests/survivor_input_test.c	sweep	{"limit":10}
-1	13	cyclomatic-complexity	//lib/fmt/jdom:survivor_keys_test	lib/fmt/jdom/tests/survivor_keys_test.c	make_order	{"limit":10}
-1	13	cyclomatic-complexity	//lib/fmt/jdom:syntax_test	lib/fmt/jdom/tests/syntax_test.c	t_every_leading_byte	{"limit":10}
-1	30	cyclomatic-complexity	//lib/fmt/jdom:value_test	lib/fmt/jdom/tests/value_test.c	t_error_codes_distinct	{"limit":10}
-1	12	cyclomatic-complexity	//lib/fmt/jdom:value_test	lib/fmt/jdom/tests/value_test.c	t_many_elements_and_members	{"limit":10}
-1	20	cyclomatic-complexity	//lib/fmt/jdom:value_test	lib/fmt/jdom/tests/value_test.c	t_object_lookup	{"limit":10}
-1	12	cyclomatic-complexity	//lib/fmt/jdom:value_test	lib/fmt/jdom/tests/value_test.c	t_object_members_in_source_order	{"limit":10}
-1	18	cyclomatic-complexity	//lib/fmt/jdom:value_test	lib/fmt/jdom/tests/value_test.c	t_wrong_type_accessors	{"limit":10}
 1	18	cyclomatic-complexity	//lib/fmt/jkidx:jkidx_rot_test	lib/fmt/jkidx/tests/jkidx_rot_test.c	shape	{"limit":10}
 1	17	cyclomatic-complexity	//lib/fmt/jkidx:jkidx_test	lib/fmt/jkidx/tests/jkidx_test.c	check	{"limit":10}
 1	12	cyclomatic-complexity	//lib/fmt/jkidx:jkidx_test	lib/fmt/jkidx/tests/jkidx_test.c	t_first_insert_is_a_black_root	{"limit":10}
 1	11	cyclomatic-complexity	//lib/fmt/jkidx:jkidx_test	lib/fmt/jkidx/tests/jkidx_test.c	t_larger_trees	{"limit":10}
 1	11	cyclomatic-complexity	//lib/fmt/jkidx:jkidx_test	lib/fmt/jkidx/tests/jkidx_test.c	t_order_is_by_length_then_bytes	{"limit":10}
-1	12	cyclomatic-complexity	//lib/fmt/jlex:jlex_test	lib/fmt/jlex/tests/jlex_test.c	t_more_and_active	{"limit":10}
 1	15	cyclomatic-complexity	//lib/fmt/jnum:jnum	lib/fmt/jnum/src/jnum.c	jnum_scan	{"limit":10}
 1	25	cyclomatic-complexity	//lib/fmt/jpnum:jpnum_test	lib/fmt/jpnum/tests/jpnum_test.c	model	{"limit":10}
-1	13	cyclomatic-complexity	//lib/fmt/jpull:chunk_test	lib/fmt/jpull/tests/chunk_test.c	invariance	{"limit":10}
-1	12	cyclomatic-complexity	//lib/fmt/jpull:chunk_test	lib/fmt/jpull/tests/chunk_test.c	stream_big	{"limit":10}
-1	13	cyclomatic-complexity	//lib/fmt/jpull:depth_test	lib/fmt/jpull/tests/depth_test.c	run	{"limit":10}
-1	13	cyclomatic-complexity	//lib/fmt/jpull:diff_corpus_a_test	lib/fmt/jpull/tests/diff_corpus_a_test.c	differs	{"limit":10}
-1	11	cyclomatic-complexity	//lib/fmt/jpull:diff_corpus_a_test	lib/fmt/jpull/tests/diff_corpus_a_test.c	scan	{"limit":10}
-1	13	cyclomatic-complexity	//lib/fmt/jpull:diff_corpus_b_test	lib/fmt/jpull/tests/diff_corpus_b_test.c	differs	{"limit":10}
-1	11	cyclomatic-complexity	//lib/fmt/jpull:diff_corpus_b_test	lib/fmt/jpull/tests/diff_corpus_b_test.c	scan	{"limit":10}
-1	13	cyclomatic-complexity	//lib/fmt/jpull:diff_corpus_c_test	lib/fmt/jpull/tests/diff_corpus_c_test.c	differs	{"limit":10}
-1	11	cyclomatic-complexity	//lib/fmt/jpull:diff_corpus_c_test	lib/fmt/jpull/tests/diff_corpus_c_test.c	scan	{"limit":10}
-1	13	cyclomatic-complexity	//lib/fmt/jpull:diff_enum_test	lib/fmt/jpull/tests/diff_enum_test.c	differs	{"limit":10}
-1	11	cyclomatic-complexity	//lib/fmt/jpull:diff_enum_test	lib/fmt/jpull/tests/diff_enum_test.c	scan	{"limit":10}
-1	15	cyclomatic-complexity	//lib/fmt/jpull:errors_test	lib/fmt/jpull/tests/errors_test.c	t_last_ends_an_incomplete_document	{"limit":10}
-1	11	cyclomatic-complexity	//lib/fmt/jpull:jpull	lib/fmt/jpull/src/jpull.c	advance	{"limit":10}
-1	11	cyclomatic-complexity	//lib/fmt/jpull:jpull	lib/fmt/jpull/src/jpull.c	jpull_schema	{"limit":10}
-1	12	cyclomatic-complexity	//lib/fmt/jpull:reuse_test	lib/fmt/jpull/tests/reuse_test.c	check_doc	{"limit":10}
-1	13	cyclomatic-complexity	//lib/fmt/jpull:schema_diff_test	lib/fmt/jpull/tests/schema_diff_test.c	run	{"limit":10}
-1	13	cyclomatic-complexity	//lib/fmt/jpull:schema_test	lib/fmt/jpull/tests/schema_test.c	run	{"limit":10}
-1	18	cyclomatic-complexity	//lib/fmt/jpull:schema_test	lib/fmt/jpull/tests/schema_test.c	t_schema_call_rules	{"limit":10}
-1	17	cyclomatic-complexity	//lib/fmt/jpull:skip_rules_test	lib/fmt/jpull/tests/skip_rules_test.c	render	{"limit":10}
-1	14	cyclomatic-complexity	//lib/fmt/jpull:skip_rules_test	lib/fmt/jpull/tests/skip_rules_test.c	run	{"limit":10}
-1	13	cyclomatic-complexity	//lib/fmt/jpull:skip_rules_test	lib/fmt/jpull/tests/skip_rules_test.c	t_schema_refuses_keys_longer_than_the_cap	{"limit":10}
-1	18	cyclomatic-complexity	//lib/fmt/jpull:skip_rules_test	lib/fmt/jpull/tests/skip_rules_test.c	t_text_points_into_the_scratch_and_the_flag_is_reset	{"limit":10}
-1	17	cyclomatic-complexity	//lib/fmt/jpull:skip_test	lib/fmt/jpull/tests/skip_test.c	render	{"limit":10}
-1	14	cyclomatic-complexity	//lib/fmt/jpull:skip_test	lib/fmt/jpull/tests/skip_test.c	run	{"limit":10}
-1	13	cyclomatic-complexity	//lib/fmt/jpull:skip_test	lib/fmt/jpull/tests/skip_test.c	t_cap_zero_with_null_scratch	{"limit":10}
-1	30	cyclomatic-complexity	//lib/fmt/jstr:jstr_test	lib/fmt/jstr/tests/jstr_test.c	t_hex_digit_positions	{"limit":10}
 1	12	cyclomatic-complexity	//lib/fmt/jutf8:jutf8	lib/fmt/jutf8/src/jutf8.c	lead_info	{"limit":10}
 1	12	cyclomatic-complexity	//lib/fmt/jutf8:jutf8_test	lib/fmt/jutf8/tests/jutf8_test.c	ref_len	{"limit":10}
 1	15	cyclomatic-complexity	//lib/fmt/jutf8:jutf8_test	lib/fmt/jutf8/tests/jutf8_test.c	t_continuation_positions	{"limit":10}
@@ -153,7 +111,6 @@
 1	14	cyclomatic-complexity	//lib/sim/simfs_tab:simfs_tab_test	lib/sim/simfs_tab/tests/simfs_tab_test.c	t_sorted_insert_and_search	{"limit":10}
 1	11	cyclomatic-complexity	//lib/sim/simrng:simrng_port_shape_test	lib/sim/simrng/tests/simrng_port_shape_test.c	t_port	{"limit":10}
 1	536	file-length	//lib/fmt/httphdr:httphdr_test	lib/fmt/httphdr/tests/httphdr_test.c		{"limit":500}
-1	720	file-length	//lib/fmt/jlex:jlex_test	lib/fmt/jlex/tests/jlex_test.c		{"limit":500}
 1	623	file-length	//lib/fmt/jw:writer_test	lib/fmt/jw/tests/writer_test.c		{"limit":500}
 1	1025	file-length	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c		{"limit":500}
 1	623	file-length	//lib/io/posix_clock:clock_test	lib/io/posix_clock/tests/clock_test.c		{"limit":500}
@@ -227,55 +184,12 @@
 1	43	function-length	//lib/fmt/httpresp:survivor_head_test	lib/fmt/httpresp/tests/survivor_head_test.c	t_te_spelling	{"limit":30}
 1	22	function-length	//lib/fmt/httpsrv:httpsrv	lib/fmt/httpsrv/src/body.c	hs_check_framing	{"limit":20}
 1	22	function-length	//lib/fmt/httpsrv:httpsrv	lib/fmt/httpsrv/src/head.c	content_length	{"limit":20}
-1	32	function-length	//lib/fmt/jdom:complexity_test	lib/fmt/jdom/tests/complexity_test.c	t_long_number	{"limit":30}
-1	37	function-length	//lib/fmt/jdom:complexity_test	lib/fmt/jdom/tests/complexity_test.c	t_writer_wide	{"limit":30}
-1	31	function-length	//lib/fmt/jdom:corpus_test	lib/fmt/jdom/tests/corpus_test.c	same_dom	{"limit":30}
-1	22	function-length	//lib/fmt/jdom:jdom	lib/fmt/jdom/src/parse.c	close_container	{"limit":20}
-1	31	function-length	//lib/fmt/jdom:jdom	lib/fmt/jdom/src/parse.c	json_parse	{"limit":20}
-1	28	function-length	//lib/fmt/jdom:jdom	lib/fmt/jdom/src/parse.c	member	{"limit":20}
-1	23	function-length	//lib/fmt/jdom:jdom	lib/fmt/jdom/src/write.c	json_write	{"limit":20}
-1	32	function-length	//lib/fmt/jdom:number_test	lib/fmt/jdom/tests/number_test.c	t_integer_range_edges	{"limit":30}
-1	37	function-length	//lib/fmt/jdom:roundtrip_test	lib/fmt/jdom/tests/roundtrip_test.c	t_writer_document_equals_dom_write	{"limit":30}
-1	31	function-length	//lib/fmt/jdom:roundtrip_test	lib/fmt/jdom/tests/roundtrip_test.c	t_writer_numbers_survive_a_parse	{"limit":30}
-1	42	function-length	//lib/fmt/jdom:string_test	lib/fmt/jdom/tests/string_test.c	t_hex_digit_positions	{"limit":30}
-1	36	function-length	//lib/fmt/jdom:string_test	lib/fmt/jdom/tests/string_test.c	t_unicode_escapes_by_encoded_length	{"limit":30}
-1	33	function-length	//lib/fmt/jdom:survivor_input_test	lib/fmt/jdom/tests/survivor_input_test.c	t_parse_arguments	{"limit":30}
-1	33	function-length	//lib/fmt/jdom:value_test	lib/fmt/jdom/tests/value_test.c	t_error_codes_distinct	{"limit":30}
 1	31	function-length	//lib/fmt/jkidx:jkidx	lib/fmt/jkidx/src/jkidx.c	descend	{"limit":20}
 1	33	function-length	//lib/fmt/jkidx:jkidx_test	lib/fmt/jkidx/tests/jkidx_test.c	t_larger_trees	{"limit":30}
 1	40	function-length	//lib/fmt/jkidx:jkidx_test	lib/fmt/jkidx/tests/jkidx_test.c	t_order_is_by_length_then_bytes	{"limit":30}
-1	22	function-length	//lib/fmt/jlex:jlex	lib/fmt/jlex/src/jlex.c	encode	{"limit":20}
-1	31	function-length	//lib/fmt/jlex:jlex_test	lib/fmt/jlex/tests/jlex_test.c	t_literals	{"limit":30}
-1	38	function-length	//lib/fmt/jlex:jlex_test	lib/fmt/jlex/tests/jlex_test.c	t_more_and_active	{"limit":30}
-1	67	function-length	//lib/fmt/jlex:jlex_test	lib/fmt/jlex/tests/jlex_test.c	t_numbers	{"limit":30}
-1	40	function-length	//lib/fmt/jlex:jlex_test	lib/fmt/jlex/tests/jlex_test.c	t_one_scanner_many_units	{"limit":30}
-1	42	function-length	//lib/fmt/jlex:jlex_test	lib/fmt/jlex/tests/jlex_test.c	t_string_limits	{"limit":30}
-1	42	function-length	//lib/fmt/jlex:jlex_test	lib/fmt/jlex/tests/jlex_test.c	t_string_unicode_escapes	{"limit":30}
-1	46	function-length	//lib/fmt/jlex:jlex_test	lib/fmt/jlex/tests/jlex_test.c	t_string_utf8	{"limit":30}
 1	40	function-length	//lib/fmt/jnum:jnum	lib/fmt/jnum/src/jnum.c	jnum_scan	{"limit":20}
 1	21	function-length	//lib/fmt/jnum:jnum	lib/fmt/jnum/src/jnum.c	jnum_to_i64	{"limit":20}
 1	42	function-length	//lib/fmt/jpnum:jpnum_test	lib/fmt/jpnum/tests/jpnum_test.c	t_whole_numbers	{"limit":30}
-1	32	function-length	//lib/fmt/jpull:chunk_test	lib/fmt/jpull/tests/chunk_test.c	run	{"limit":30}
-1	31	function-length	//lib/fmt/jpull:depth_test	lib/fmt/jpull/tests/depth_test.c	run	{"limit":30}
-1	32	function-length	//lib/fmt/jpull:diff_corpus_a_test	lib/fmt/jpull/tests/diff_corpus_a_test.c	differs	{"limit":30}
-1	32	function-length	//lib/fmt/jpull:diff_corpus_a_test	lib/fmt/jpull/tests/diff_corpus_a_test.c	run	{"limit":30}
-1	32	function-length	//lib/fmt/jpull:diff_corpus_b_test	lib/fmt/jpull/tests/diff_corpus_b_test.c	differs	{"limit":30}
-1	32	function-length	//lib/fmt/jpull:diff_corpus_b_test	lib/fmt/jpull/tests/diff_corpus_b_test.c	run	{"limit":30}
-1	32	function-length	//lib/fmt/jpull:diff_corpus_c_test	lib/fmt/jpull/tests/diff_corpus_c_test.c	differs	{"limit":30}
-1	32	function-length	//lib/fmt/jpull:diff_corpus_c_test	lib/fmt/jpull/tests/diff_corpus_c_test.c	run	{"limit":30}
-1	32	function-length	//lib/fmt/jpull:diff_enum_test	lib/fmt/jpull/tests/diff_enum_test.c	differs	{"limit":30}
-1	32	function-length	//lib/fmt/jpull:diff_enum_test	lib/fmt/jpull/tests/diff_enum_test.c	run	{"limit":30}
-1	32	function-length	//lib/fmt/jpull:errors_test	lib/fmt/jpull/tests/errors_test.c	run	{"limit":30}
-1	22	function-length	//lib/fmt/jpull:jpull	lib/fmt/jpull/src/jpull.c	advance	{"limit":20}
-1	32	function-length	//lib/fmt/jpull:limits_test	lib/fmt/jpull/tests/limits_test.c	run	{"limit":30}
-1	36	function-length	//lib/fmt/jpull:schema_diff_test	lib/fmt/jpull/tests/schema_diff_test.c	run	{"limit":30}
-1	36	function-length	//lib/fmt/jpull:schema_test	lib/fmt/jpull/tests/schema_test.c	run	{"limit":30}
-1	36	function-length	//lib/fmt/jpull:schema_test	lib/fmt/jpull/tests/schema_test.c	t_schema_call_rules	{"limit":30}
-1	39	function-length	//lib/fmt/jpull:skip_rules_test	lib/fmt/jpull/tests/skip_rules_test.c	run	{"limit":30}
-1	39	function-length	//lib/fmt/jpull:skip_test	lib/fmt/jpull/tests/skip_test.c	run	{"limit":30}
-1	32	function-length	//lib/fmt/jpull:tokens_test	lib/fmt/jpull/tests/tokens_test.c	run	{"limit":30}
-1	22	function-length	//lib/fmt/jstr:jstr	lib/fmt/jstr/src/jstr.c	put_cp	{"limit":20}
-1	37	function-length	//lib/fmt/jstr:jstr_test	lib/fmt/jstr/tests/jstr_test.c	t_hex_digit_positions	{"limit":30}
 1	21	function-length	//lib/fmt/jutf8:jutf8	lib/fmt/jutf8/src/jutf8.c	lead_info	{"limit":20}
 1	34	function-length	//lib/fmt/jutf8:jutf8_test	lib/fmt/jutf8/tests/jutf8_test.c	ref_len	{"limit":30}
 1	35	function-length	//lib/fmt/jutf8:jutf8_test	lib/fmt/jutf8/tests/jutf8_test.c	t_every_codepoint	{"limit":30}
@@ -792,7 +706,6 @@
 1	0	indirect-cycle-possible	//lib/io/osal:osal	lib/io/osal/src/sys.c	s_thread_create	{"caller":"s_thread_create","caller_file":"lib/io/osal/src/sys.c","path":["s_thread_create"],"sites":["lib/io/osal/src/sys.c callback:pthread_create"]}
 1	165	line-length	//lib/fmt/hmac:hmac	gate/third_party/mbedtls/gate_mbedtls_config.h		{"limit":160}
 1	216	line-length	//lib/fmt/hmac:wipe_test	lib/fmt/hmac/tests/wipe_test.c		{"limit":160}
-1	196	line-length	//lib/fmt/jstr:jstr_test	lib/fmt/jstr/tests/jstr_test.c		{"limit":160}
 1	181	line-length	//lib/fmt/pct:wipe_test	lib/fmt/pct/tests/wipe_test.c		{"limit":160}
 1	189	line-length	//lib/io/posix_fs:kfs_at_real_test	lib/io/posix_fs/tests/kfs_at_real_test.c		{"limit":160}
 1	165	line-length	//lib/io/rs256:rs256	gate/third_party/mbedtls/gate_mbedtls_config.h		{"limit":160}
@@ -953,9 +866,7 @@
 1	0	multiple-side-effects	//systems/venue/staff/view_shifts:model	systems/venue/staff/view_shifts/tests/view_shifts_model_writes.c		{}
 2	0	multiple-side-effects	//systems/venue/staff/view_shifts:view_shifts	systems/venue/staff/view_shifts/src/view_shifts_person.c		{}
 1	4	nesting-depth	//lib/fmt/httpresp:parse_split_test	lib/fmt/httpresp/tests/parse_split_test.c	t_double_mutations_are_split_invariant	{"limit":3}
-1	4	nesting-depth	//lib/fmt/jdom:survivor_keys_test	lib/fmt/jdom/tests/survivor_keys_test.c	t_tree_every_repeat_of_every_prefix	{"limit":3}
 1	4	nesting-depth	//lib/fmt/jkidx:jkidx_test	lib/fmt/jkidx/tests/jkidx_test.c	t_larger_trees	{"limit":3}
-1	4	nesting-depth	//lib/fmt/jpull:reuse_test	lib/fmt/jpull/tests/reuse_test.c	check_doc	{"limit":3}
 1	4	nesting-depth	//lib/fmt/jutf8:jutf8_test	lib/fmt/jutf8/tests/jutf8_test.c	t_exhaustive_1_2	{"limit":3}
 1	5	nesting-depth	//lib/fmt/jutf8:jutf8_test	lib/fmt/jutf8/tests/jutf8_test.c	t_sample_3	{"limit":3}
 1	6	nesting-depth	//lib/fmt/jutf8:jutf8_test	lib/fmt/jutf8/tests/jutf8_test.c	t_sample_4	{"limit":3}
@@ -1007,51 +918,11 @@
 1	5	parameter-count	//lib/fmt/httpsrv:parse_fuzz	lib/fmt/httpsrv/tests/parse_fuzz.c	require_prefix_agrees	{"limit":4}
 1	5	parameter-count	//lib/fmt/httpsrv:stream_test	lib/fmt/httpsrv/tests/stream_test.c	check_same_view	{"limit":4}
 1	5	parameter-count	//lib/fmt/httpsrv:write_test	lib/fmt/httpsrv/tests/write_test.c	check_refused_untouched	{"limit":4}
-1	5	parameter-count	//lib/fmt/jdom:jdom	lib/fmt/jdom/src/parse.c	json_parse	{"limit":4}
-1	5	parameter-count	//lib/fmt/jdom:jdom	lib/fmt/jdom/src/parse.c	run	{"limit":4}
-1	5	parameter-count	//lib/fmt/jdom:limits_test	lib/fmt/jdom/tests/limits_test.c	expect_err	{"limit":4}
-1	5	parameter-count	//lib/fmt/jdom:survivor_input_test	lib/fmt/jdom/tests/survivor_input_test.c	expect_err	{"limit":4}
-1	5	parameter-count	//lib/fmt/jdom:survivor_input_test	lib/fmt/jdom/tests/survivor_input_test.c	parse_guarded	{"limit":4}
-1	5	parameter-count	//lib/fmt/jdom:survivor_keys_test	lib/fmt/jdom/tests/survivor_keys_test.c	expect_err	{"limit":4}
-1	5	parameter-count	//lib/fmt/jdom:survivor_text_test	lib/fmt/jdom/tests/survivor_text_test.c	expect_err	{"limit":4}
-1	5	parameter-count	//lib/fmt/jdom:utf8_test	lib/fmt/jdom/tests/utf8_test.c	second_byte_case	{"limit":4}
 1	5	parameter-count	//lib/fmt/jkidx:jkidx	lib/fmt/jkidx/src/jkidx.c	fix_red	{"limit":4}
 1	5	parameter-count	//lib/fmt/jkidx:jkidx_test	lib/fmt/jkidx/tests/jkidx_test.c	check	{"limit":4}
-1	5	parameter-count	//lib/fmt/jlex:jlex_test	lib/fmt/jlex/tests/jlex_test.c	check_fill	{"limit":4}
 1	5	parameter-count	//lib/fmt/jnum:jnum	lib/fmt/jnum/src/jnum.c	jnum_scan	{"limit":4}
 1	5	parameter-count	//lib/fmt/jnum:jnum_test	lib/fmt/jnum/tests/jnum_test.c	scan	{"limit":4}
-1	5	parameter-count	//lib/fmt/jpull:chunk_test	lib/fmt/jpull/tests/chunk_test.c	exact	{"limit":4}
-1	5	parameter-count	//lib/fmt/jpull:chunk_test	lib/fmt/jpull/tests/chunk_test.c	feed_next	{"limit":4}
-1	5	parameter-count	//lib/fmt/jpull:chunk_test	lib/fmt/jpull/tests/chunk_test.c	same_as_ref	{"limit":4}
-1	5	parameter-count	//lib/fmt/jpull:depth_test	lib/fmt/jpull/tests/depth_test.c	run	{"limit":4}
-1	5	parameter-count	//lib/fmt/jpull:diff_corpus_a_test	lib/fmt/jpull/tests/diff_corpus_a_test.c	differs	{"limit":4}
-1	5	parameter-count	//lib/fmt/jpull:diff_corpus_a_test	lib/fmt/jpull/tests/diff_corpus_a_test.c	feed_next	{"limit":4}
-1	5	parameter-count	//lib/fmt/jpull:diff_corpus_b_test	lib/fmt/jpull/tests/diff_corpus_b_test.c	differs	{"limit":4}
-1	5	parameter-count	//lib/fmt/jpull:diff_corpus_b_test	lib/fmt/jpull/tests/diff_corpus_b_test.c	feed_next	{"limit":4}
-1	5	parameter-count	//lib/fmt/jpull:diff_corpus_c_test	lib/fmt/jpull/tests/diff_corpus_c_test.c	differs	{"limit":4}
-1	5	parameter-count	//lib/fmt/jpull:diff_corpus_c_test	lib/fmt/jpull/tests/diff_corpus_c_test.c	feed_next	{"limit":4}
-1	5	parameter-count	//lib/fmt/jpull:diff_enum_test	lib/fmt/jpull/tests/diff_enum_test.c	differs	{"limit":4}
-1	7	parameter-count	//lib/fmt/jpull:diff_enum_test	lib/fmt/jpull/tests/diff_enum_test.c	enumerate	{"limit":4}
-1	5	parameter-count	//lib/fmt/jpull:diff_enum_test	lib/fmt/jpull/tests/diff_enum_test.c	feed_next	{"limit":4}
-1	5	parameter-count	//lib/fmt/jpull:errors_test	lib/fmt/jpull/tests/errors_test.c	feed_next	{"limit":4}
-1	6	parameter-count	//lib/fmt/jpull:limits_test	lib/fmt/jpull/tests/limits_test.c	expect_err	{"limit":4}
-1	5	parameter-count	//lib/fmt/jpull:limits_test	lib/fmt/jpull/tests/limits_test.c	expect_tail	{"limit":4}
-1	5	parameter-count	//lib/fmt/jpull:limits_test	lib/fmt/jpull/tests/limits_test.c	feed_next	{"limit":4}
-1	5	parameter-count	//lib/fmt/jpull:schema_diff_test	lib/fmt/jpull/tests/schema_diff_test.c	feed_next	{"limit":4}
-1	5	parameter-count	//lib/fmt/jpull:schema_test	lib/fmt/jpull/tests/schema_test.c	check_sch	{"limit":4}
-1	5	parameter-count	//lib/fmt/jpull:schema_test	lib/fmt/jpull/tests/schema_test.c	feed_next	{"limit":4}
-1	5	parameter-count	//lib/fmt/jpull:schema_test	lib/fmt/jpull/tests/schema_test.c	sch_run	{"limit":4}
-1	5	parameter-count	//lib/fmt/jpull:skip_rules_test	lib/fmt/jpull/tests/skip_rules_test.c	check	{"limit":4}
-1	6	parameter-count	//lib/fmt/jpull:skip_rules_test	lib/fmt/jpull/tests/skip_rules_test.c	sch_case	{"limit":4}
-1	5	parameter-count	//lib/fmt/jpull:skip_test	lib/fmt/jpull/tests/skip_test.c	check	{"limit":4}
-1	5	parameter-count	//lib/fmt/jpull:skip_test	lib/fmt/jpull/tests/skip_test.c	fill_doc	{"limit":4}
-1	5	parameter-count	//lib/fmt/jpull:tokens_test	lib/fmt/jpull/tests/tokens_test.c	feed_next	{"limit":4}
 1	6	parameter-count	//lib/fmt/jsonrpc:jsonrpc	lib/fmt/jsonrpc/src/jsonrpc.c	jsonrpc_error	{"limit":4}
-1	5	parameter-count	//lib/fmt/jstr:jstr	lib/fmt/jstr/src/jstr.c	jstr_decode	{"limit":4}
-1	5	parameter-count	//lib/fmt/jstr:jstr_limit_test	lib/fmt/jstr/tests/jstr_limit_test.c	want_limit	{"limit":4}
-1	6	parameter-count	//lib/fmt/jstr:jstr_limit_test	lib/fmt/jstr/tests/jstr_limit_test.c	want_ok	{"limit":4}
-1	5	parameter-count	//lib/fmt/jstr:jstr_test	lib/fmt/jstr/tests/jstr_test.c	decode_at	{"limit":4}
-1	5	parameter-count	//lib/fmt/jstr:jstr_test	lib/fmt/jstr/tests/jstr_test.c	second_byte_case	{"limit":4}
 1	5	parameter-count	//lib/fmt/jtok:jtok	lib/fmt/jtok/src/jtok.c	jtok_literal	{"limit":4}
 1	5	parameter-count	//lib/fmt/mcp:admit_test	lib/fmt/mcp/tests/fixture.c	fx_post	{"limit":4}
 1	5	parameter-count	//lib/fmt/mcp:admit_test	lib/fmt/mcp/tests/fixture.c	tool	{"limit":4}
@@ -1322,9 +1193,6 @@
 1	0	pointer-cast	//lib/edge/access:access	lib/edge/access/src/access_frame.c		{"cast":"byte-to-object","source":"void *","target":"edgetoken_result_t *"}
 1	0	pointer-cast	//lib/edge/access:access	lib/edge/access/src/access_frame.c		{"cast":"byte-to-object","source":"void *","target":"httpsrv_req_t *"}
 1	0	pointer-cast	//lib/edge/access:access	lib/edge/access/src/access_frame.c		{"cast":"pointer-to-integer","source":"unsigned char *","target":"unsigned long"}
-4	0	pointer-cast	//lib/fmt/jlex:jlex	lib/fmt/jlex/src/jlex.c		{"cast":"unrelated-object","source":"const jlex_t *","target":"const lx_t *"}
-6	0	pointer-cast	//lib/fmt/jlex:jlex	lib/fmt/jlex/src/jlex.c		{"cast":"unrelated-object","source":"jlex_t *","target":"lx_t *"}
-4	0	pointer-cast	//lib/fmt/jpull:jpull	lib/fmt/jpull/src/jpull.c		{"cast":"unrelated-object","source":"jpull_t *","target":"jp_t *"}
 1	0	pointer-cast	//lib/fmt/keyset:keyset	lib/fmt/keyset/src/keyset_doc.c		{"cast":"byte-to-object","source":"void *","target":"rs256_key_t *"}
 1	0	pointer-cast	//lib/fmt/keyset:keyset	lib/fmt/keyset/src/keyset_doc.c		{"cast":"pointer-to-integer","source":"uint8_t *","target":"unsigned long"}
 2	0	pointer-cast	//lib/io/httpsx:httpsx	lib/io/httpsx/src/httpsx.c		{"cast":"unrelated-object","source":"httpsx_t *","target":"httpsx_obj_t *"}
@@ -1528,18 +1396,10 @@
 1	35	statement-count	//lib/fmt/httpresp:parse_stream_test	lib/fmt/httpresp/tests/parse_stream_test.c	stream_body	{"limit":30}
 1	37	statement-count	//lib/fmt/httpresp:survivor_edges_test	lib/fmt/httpresp/tests/survivor_edges_test.c	t_request_args_and_chars	{"limit":30}
 1	40	statement-count	//lib/fmt/httpresp:survivor_head_test	lib/fmt/httpresp/tests/survivor_head_test.c	t_te_spelling	{"limit":30}
-1	32	statement-count	//lib/fmt/jdom:complexity_test	lib/fmt/jdom/tests/complexity_test.c	t_writer_wide	{"limit":30}
-1	22	statement-count	//lib/fmt/jdom:jdom	lib/fmt/jdom/src/parse.c	json_parse	{"limit":20}
-1	21	statement-count	//lib/fmt/jdom:jdom	lib/fmt/jdom/src/parse.c	member	{"limit":20}
-1	32	statement-count	//lib/fmt/jdom:roundtrip_test	lib/fmt/jdom/tests/roundtrip_test.c	t_writer_document_equals_dom_write	{"limit":30}
-1	31	statement-count	//lib/fmt/jdom:survivor_input_test	lib/fmt/jdom/tests/survivor_input_test.c	t_parse_arguments	{"limit":30}
 1	24	statement-count	//lib/fmt/jkidx:jkidx	lib/fmt/jkidx/src/jkidx.c	descend	{"limit":20}
 1	33	statement-count	//lib/fmt/jkidx:jkidx_test	lib/fmt/jkidx/tests/jkidx_test.c	t_order_is_by_length_then_bytes	{"limit":30}
-1	36	statement-count	//lib/fmt/jlex:jlex_test	lib/fmt/jlex/tests/jlex_test.c	t_more_and_active	{"limit":30}
-1	38	statement-count	//lib/fmt/jlex:jlex_test	lib/fmt/jlex/tests/jlex_test.c	t_one_scanner_many_units	{"limit":30}
 1	28	statement-count	//lib/fmt/jnum:jnum	lib/fmt/jnum/src/jnum.c	jnum_scan	{"limit":20}
 1	36	statement-count	//lib/fmt/jpnum:jpnum_test	lib/fmt/jpnum/tests/jpnum_test.c	t_whole_numbers	{"limit":30}
-1	33	statement-count	//lib/fmt/jpull:schema_test	lib/fmt/jpull/tests/schema_test.c	t_schema_call_rules	{"limit":30}
 1	34	statement-count	//lib/fmt/jutf8:jutf8_test	lib/fmt/jutf8/tests/jutf8_test.c	t_sample_4	{"limit":30}
 1	46	statement-count	//lib/fmt/jw:writer_test	lib/fmt/jw/tests/writer_test.c	t_number_text_root_and_what_follows	{"limit":30}
 1	35	statement-count	//lib/fmt/jw:writer_test	lib/fmt/jw/tests/writer_test.c	t_utf8_sequence_at_the_end	{"limit":30}
