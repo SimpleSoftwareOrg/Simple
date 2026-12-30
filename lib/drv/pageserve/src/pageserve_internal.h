@@ -32,6 +32,7 @@ typedef enum pageserve_route {
     PAGESERVE_ROUTE_LOOK,
     PAGESERVE_ROUTE_MARK,
     PAGESERVE_ROUTE_PRESS,
+    PAGESERVE_ROUTE_RECEIPT,
     PAGESERVE_ROUTES
 } pageserve_route;
 
@@ -69,6 +70,10 @@ __attribute__((warn_unused_result)) bool pageserve_rate_take(pageserve *driver, 
 
 __attribute__((warn_unused_result)) bool pageserve_viewing(const pageserve_slot *slot);
 __attribute__((warn_unused_result)) uint16_t pageserve_viewer_status(pageserve *driver, pageserve_slot *slot, pageserve_route route, uint16_t status);
+
+__attribute__((warn_unused_result)) uint16_t pageserve_receipt_head(const pageserve_slot *slot, const webhead_fields *fields);
+__attribute__((warn_unused_result)) uint64_t pageserve_number_told(const pageserve_slot *slot, pageserve_route route);
+void pageserve_felt_keep(const pageserve *driver, const pageserve_slot *slot, const webhead_fields *fields);
 
 void pageserve_tally_roll(pageserve *driver, int64_t now_utc);
 void pageserve_tally_viewer(pageserve *driver);
@@ -112,6 +117,7 @@ void pageserve_refuse_press(pageserve *driver, uint32_t index, uint16_t reason);
 void pageserve_answer(pageserve *driver, uint32_t index, const pageserve_place *place);
 void pageserve_answer_lines(pageserve *driver, uint32_t index);
 void pageserve_answer_mark(pageserve *driver, uint32_t index);
+void pageserve_answer_receipt(pageserve *driver, uint32_t index);
 void pageserve_answer_press(pageserve *driver, uint32_t index);
 void pageserve_press_unknown(pageserve *driver, uint32_t index);
 void pageserve_send(pageserve *driver, uint32_t index);

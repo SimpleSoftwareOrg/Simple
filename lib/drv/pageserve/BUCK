@@ -14,6 +14,7 @@ c_library(
         "src/pageserve_route.c",
         "src/pageserve_slots.c",
         "src/pageserve_tally.c",
+        "src/pageserve_taps.c",
         "src/pageserve_viewer.c",
     ],
     headers = [
@@ -28,6 +29,7 @@ c_library(
         "//lib/base/core:core",
         "//lib/base/ports:ports",
         "//lib/drv/loop:loop",
+        "//lib/drv/pageserve/felt:felt",
         "//lib/drv/pageserve/target:target",
         "//lib/drv/webhead:webhead",
         "//lib/io/posix_listen:posix_listen",
