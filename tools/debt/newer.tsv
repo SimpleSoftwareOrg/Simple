@@ -138,6 +138,7 @@
 2	0	fnptr-not-constant	//apps/factory/root:root	apps/factory/root/factory_procs.c	factory_procs_hooks	{"source":"mutable"}
 1	0	fnptr-not-constant	//lib/drv/agebox:agebox	lib/drv/agebox/src/agebox_run.c	agebox_follow	{"source":"mutable"}
 1	0	fnptr-not-constant	//lib/drv/agebox:agebox	lib/drv/agebox/src/agebox_run.c	agebox_reap	{"source":"mutable"}
+1	0	fnptr-not-constant	//lib/drv/agebox:agebox_kit	lib/drv/agebox/tests/agebox_kit.c	agebox_kit_pause	{"source":"mutable"}
 1	0	fnptr-not-constant	//lib/drv/blobcopy:blobcopy	lib/drv/blobcopy/src/blobcopy.c	blobcopy_tell_once	{"source":"mutable"}
 1	0	fnptr-not-constant	//lib/drv/blobcopy:blobcopy	lib/drv/blobcopy/src/blobcopy_fetch.c	send_ask	{"source":"mutable"}
 1	0	fnptr-not-constant	//lib/drv/blobcopy:blobcopy	lib/drv/blobcopy/src/blobcopy_give.c	send_part_frame	{"source":"mutable"}

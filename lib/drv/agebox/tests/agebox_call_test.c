@@ -8,6 +8,7 @@ static char large_input[AGEBOX_LOCKED_BYTES + 1];
 static char long_opener[AGEBOX_OPENER_BYTES + 2];
 static core_str_t many_rows[AGEBOX_OPENERS + 1];
 static agebox_kit_state *paused_kit;
+static agebox_rc nested_rc;
 static unsigned char nested_bytes[64];
 
 static void t_locked_bytes_come_back(ctest_t *test) {
@@ -188,6 +189,13 @@ static void t_the_room_at_its_edge(ctest_t *test) {
     CHECK_EQ_I64(test, agebox_lock(&kit->box, core_str_from_cstr(agebox_kit_plain), &openers, &room), AGEBOX_TOO_MUCH);
 }
 
+static void try_nested_open(void) {
+    agebox_room inner = {nested_bytes, sizeof nested_bytes, 0};
+    if (nested_rc == AGEBOX_OK) {
+        nested_rc = agebox_open(&paused_kit->box, core_str_from_cstr(agebox_kit_locked), &inner);
+    }
+}
+
 static void t_one_at_a_time(ctest_t *test) {
     simproc_chunk chunk = {0, agebox_kit_locked, AGEBOX_KIT_LOCKED_LEN, PPROC_STDOUT};
     simproc_program slow = {
@@ -202,14 +210,12 @@ static void t_one_at_a_time(ctest_t *test) {
     agebox_openers openers = agebox_kit_three();
     agebox_room room = {room_bytes, sizeof room_bytes, 0};
     paused_kit = agebox_kit_begin(0);
-    paused_kit->nested_bytes = nested_bytes;
-    paused_kit->nested_cap = sizeof nested_bytes;
-    paused_kit->nested_rc = AGEBOX_OK;
-    paused_kit->try_nested_open = true;
+    nested_rc = AGEBOX_OK;
+    paused_kit->on_pause = try_nested_open;
     agebox_kit_add_program(&slow);
     CHECK_EQ_I64(test, agebox_kit_init(), AGEBOX_OK);
     CHECK_EQ_I64(test, agebox_lock(&paused_kit->box, core_str_from_cstr(agebox_kit_plain), &openers, &room), AGEBOX_OK);
-    CHECK_EQ_I64(test, paused_kit->nested_rc, AGEBOX_BUSY);
+    CHECK_EQ_I64(test, nested_rc, AGEBOX_BUSY);
 }
 
 CTEST_SUITE("agebox_call",

@@ -14,9 +14,10 @@ static const ev_system without_queue = {.name = "without_queue"};
 
 static bool runs(const ev_system *system, uint16_t scope, uint16_t services) {
     static queuesim_place place;
-    queuesim_result result;
+    static queuesim_result result;
     place = (queuesim_place){.system = system, .services = services};
     place.want = scope * EV_SCOPE_KINDS;
+    result = (queuesim_result){0};
     return queuesim_run(&place, &result);
 }
 

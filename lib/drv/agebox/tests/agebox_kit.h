@@ -44,10 +44,7 @@ typedef struct agebox_kit_state {
     uint32_t last_args;
     uint32_t last_envs;
     agebox_kit_open_note opens[AGEBOX_KIT_OPENS];
-    unsigned char *nested_bytes;
-    size_t nested_cap;
-    agebox_rc nested_rc;
-    bool try_nested_open;
+    void (*on_pause)(void);
 } agebox_kit_state;
 
 extern const char agebox_kit_file[];
