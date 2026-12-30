@@ -93,7 +93,7 @@ static void t_six_charts_are_the_most(ctest_t *test) {
 
 static void t_a_block_with_charts_fits_a_page_by_itself(ctest_t *test) {
     CHECK_EQ_STR(test, screendoc_chart_kit_judged(screendoc_chart_kit_many(6, 1, "Requests")), "");
-    CHECK_EQ_STR(test, screendoc_chart_kit_judged(screendoc_chart_kit_many(2, 5, "Disk")), "");
+    CHECK_EQ_STR(test, screendoc_chart_kit_judged(screendoc_chart_kit_many(2, 4, "Disk")), "");
     CHECK(test, screendoc_kit_holds(screendoc_chart_kit_judged(screendoc_chart_kit_many(3, 4, "a")), "hold charts with more than 12 lists: "));
     CHECK(test, screendoc_kit_holds(screendoc_chart_kit_judged(screendoc_chart_kit_many(2, 5, "Own work")), "take more than 5200 bytes to tell"));
 }

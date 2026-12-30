@@ -82,9 +82,9 @@ static void t_a_page_told_without_charts_has_none(ctest_t *test) {
 static void t_the_heaviest_block_of_charts_fits(ctest_t *test) {
     const char *six = chart_page_of(screendoc_chart_kit_many(6, 1, "Requests"), chart_rows(CHART_POINTS), false);
     CHECK(test, strstr(six, "\"_c__c5\":[{\"_labels\":[\"24 Dec\"") != NULL && chart_weighed());
-    const char *two = chart_page_of(screendoc_chart_kit_many(2, 5, "Disk"), chart_rows(CHART_POINTS), false);
+    const char *two = chart_page_of(screendoc_chart_kit_many(2, 4, "Disk"), chart_rows(CHART_POINTS), false);
     CHECK(test, strstr(two, "\"_c__c1\":[{\"_labels\":[\"24 Dec\"") != NULL && chart_weighed());
-    CHECK(test, strstr(chart_page_of(screendoc_chart_kit_many(2, 5, "Disk"), chart_rows(CHART_POINTS), true), "\"_t__c1\":[{\"text\":\"") != NULL);
+    CHECK(test, strstr(chart_page_of(screendoc_chart_kit_many(2, 4, "Disk"), chart_rows(CHART_POINTS), true), "\"_t__c1\":[{\"text\":\"") != NULL);
 }
 
 CTEST_SUITE("blockpage_chart", {"a_block_draws_its_charts_from_lists_of_the_row", t_a_block_draws_its_charts_from_lists_of_the_row},

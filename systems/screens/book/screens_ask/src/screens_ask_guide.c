@@ -51,8 +51,8 @@ static const char guide_document[] =
     "\nThe parts and their settings; * must be there:";
 
 static const char guide_chart[] =
-    "\n\nA chart stands in the part that is drawn for a row of a source, and takes one list of that row, at most 31 points (a PieChart 8), at most 6 charts "
-    "and 12 lists (points and Series) in a block. The server writes the numbers, also as text; a point that is not known is left out and named under the chart. Example:\n"
+    "\n\nA chart stands in the part that is drawn for a row of a source, and takes one list of that row, at most 31 points (a PieChart 8), at most 6 "
+    "charts and 12 lists (points and Series) in a block. The server writes the numbers, also as text; a point that is not known is left out and named under the chart. Example:\n"
     "{\"id\":\"days\",\"component\":\"BarChart\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.chart.v1\",\"@accessibility\":{\"label\":\"Requests a day\"},"
     "\"rows\":{\"path\":\"days\"},\"label\":{\"@path\":\"day\"},\"unknown\":\"not known\",\"children\":[\"asked\"]},\n"
     "{\"id\":\"asked\",\"component\":\"Series\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.chart.v1\",\"label\":\"Requests\","

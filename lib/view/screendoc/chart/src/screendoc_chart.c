@@ -132,8 +132,10 @@ static size_t charts_series(const screendoc *doc, const json_value_t *chart) {
     size_t point = CHART_POINT_BYTES;
     for (size_t index = 0; index < json_len(children); index++) {
         uint32_t place = screendoc_part_named(doc, screendoc_text(json_at(children, index)));
-        if (place < doc->part_count) point += charts_length(doc->parts[place].value, "label") + charts_length(doc->parts[place].value, "unit");
         point += CHART_NUMBER_BYTES;
+        if (place == doc->part_count) continue;
+        point += charts_length(doc->parts[place].value, "unit");
+        if (json_len(children) > 1) point += charts_length(doc->parts[place].value, "label");
     }
     return point;
 }
