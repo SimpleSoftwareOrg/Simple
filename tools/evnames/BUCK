@@ -29,7 +29,7 @@ c_library(
         "tests/evnames_made.h",
     ],
     exported_deps = [":evnames"],
-    visibility = ["//tools/lake/names:"],
+    visibility = ["PUBLIC"],
 )
 
 c_test(
