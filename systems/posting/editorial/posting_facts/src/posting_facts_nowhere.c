@@ -42,7 +42,7 @@ bool posting_facts_put_nowhere_change(posting_view_buf *buf, const posting_view_
     if (!posting_content_change_has_no_place(facts->content, entry->post_id, &route_id)) return false;
     approval_words_nowhere_change(buf, entry->channel, route_id);
     posting_view_buf_mark_step(buf, "route_ids_set");
-    (void)posting_names_append_time(buf, facts, old->live_utc, " at ");
+    posting_names_append_time(buf, facts, old->live_utc, " at ");
     posting_view_buf_cstr(buf, "; then call edit and approve, and Simple changes the old post");
     return true;
 }

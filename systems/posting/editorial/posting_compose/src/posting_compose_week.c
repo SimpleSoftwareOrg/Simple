@@ -398,6 +398,6 @@ void posting_compose_week_propose(const posting_compose_run *run, const posting_
         .caption_max_units = desc->caption_max_chars, .language = posting_compose_week_lang(input->lang),
         .service = desc->service, .with_picture = input->with_picture ? 1u : 0u,
         .with_links = input->links ? 1u : 0u};
-    (void)week_text_build(&room->ask, &room->out);
+    week_text_make(&room->ask, &room->out);
     posting_compose_week_reply(run, input, &room->out);
 }

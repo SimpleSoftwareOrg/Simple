@@ -29,6 +29,6 @@ resolve_words_no resolve_number_of_edit(const resolve_number_wish *wish, core_st
     if (message_number_text(dest).len > 0 && !message_number_same(message_number_text(dest), known, true)) {
         return wish->is_corrected != 0 ? RESOLVE_WORDS_NO_CLEAR : RESOLVE_WORDS_NO_KNOWN;
     }
-    (void)message_number_keep(known, dest);
+    message_number_keep(known, dest);
     return RESOLVE_WORDS_NO_CLEAR;
 }

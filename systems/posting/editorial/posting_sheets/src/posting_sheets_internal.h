@@ -67,7 +67,7 @@ __attribute__((warn_unused_result)) uint8_t posting_sheets_lacks_for_step(const 
 __attribute__((warn_unused_result)) core_str_t posting_sheets_without_refused_steps(const posting_sheets_viewer *viewer, core_str_t text);
 
 __attribute__((warn_unused_result)) shown_state_facts posting_sheets_facts_of(const posting_sheets_source *source);
-__attribute__((warn_unused_result)) bool posting_sheets_note_state(posting_columns_item *item, const posting_sheets_source *source);
+void posting_sheets_note_state(posting_columns_item *item, const posting_sheets_source *source);
 void posting_sheets_gather_left(const posting_page_wait_source *source, uint32_t slot, posting_sheets_source *said, posting_columns_waiting *row);
 __attribute__((warn_unused_result)) goes_out_say posting_sheets_promise(const posting_columns_item *item, const posting_sheets_source *source);
 

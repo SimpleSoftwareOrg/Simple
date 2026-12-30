@@ -83,6 +83,7 @@ typedef struct week_text_out {
     uint8_t reserved[2];
 } week_text_out;
 
+void week_text_make(const week_text_ask *ask, week_text_out *out);
 __attribute__((warn_unused_result)) week_text_outcome week_text_build(const week_text_ask *ask, week_text_out *out);
 void week_text_say_refusal(posting_view_buf *buf, const week_text_out *out);
 

@@ -128,10 +128,13 @@ static void t_number_too_long_to_send_is_not_kept(ctest_t *test) {
     number_check(test, MESSAGE_NUMBER_BOT, &(number_row){NUMBER_CLOSED, LONGEST, "", "-1009998887776:1234567890123456", MESSAGE_NUMBER_OK});
     number_check(test, MESSAGE_NUMBER_BOT, &(number_row){NUMBER_CLOSED, "12345678901234567", "", "", MESSAGE_NUMBER_OK});
     CHECK_EQ_U64(test, MESSAGE_NUMBER_MAX, 31);
-    CHECK(test, message_number_keep(core_str_from_cstr(NUMBER_CLOSED), &kept));
+    message_number_keep(core_str_from_cstr(NUMBER_CLOSED), &kept);
     CHECK(test, core_str_eq(message_number_text(&kept), core_str_from_cstr(NUMBER_CLOSED)));
-    CHECK(test, !message_number_keep(core_str_from_cstr(NUMBER_FULL), &kept));
-    CHECK(test, !message_number_keep((core_str_t){NULL, 0}, &kept));
+    message_number_keep(core_str_from_cstr(NUMBER_FULL), &kept);
+    CHECK_EQ_U64(test, message_number_text(&kept).len, 0);
+    kept.len = 1u;
+    message_number_keep((core_str_t){NULL, 0}, &kept);
+    CHECK_EQ_U64(test, message_number_text(&kept).len, 0);
 }
 
 static bool number_same(const char *left, const char *right, bool one_place) {

@@ -338,11 +338,11 @@ static lost_words_step lost_words_online_step(lost_words_step step, post_moves_s
 
 lost_words_step lost_words_next(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t post_state) {
     const lost_words_step settle = lost_words_settle(content, post_id);
-    posting_content_approval found = {0};
+    posting_content_approval found;
     lost_words_step step;
     post_moves_step named;
     if (settle.pub_id != NULL) return settle;
-    (void)posting_content_approval_of(content, post_id, &found);
+    if (!posting_content_approval_of(content, post_id, &found)) found = (posting_content_approval){0};
     named = post_moves_named(&found, post_state);
     step = STEPS[named];
     if (named == POST_MOVES_APPROVE && posting_content_waits_for_its_place(content, post_id)) return SET_THE_PLACE;

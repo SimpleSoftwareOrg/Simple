@@ -18,10 +18,14 @@ bool posting_length_units(uint8_t service, core_str_t text, uint64_t *units) {
     return true;
 }
 
-bool posting_length_fits(const editorial_channel_desc *desc, core_str_t text, bool pictured, posting_length *out) {
+posting_length posting_length_limits(const editorial_channel_desc *desc, bool pictured) {
     bool captioned = pictured && desc->caption_max_chars > 0;
-    *out = (posting_length){.limit = captioned ? desc->caption_max_chars : desc->text_max_chars,
+    return (posting_length){.limit = captioned ? desc->caption_max_chars : desc->text_max_chars,
                             .bare_limit = desc->text_max_chars};
+}
+
+bool posting_length_fits(const editorial_channel_desc *desc, core_str_t text, bool pictured, posting_length *out) {
+    *out = posting_length_limits(desc, pictured);
     if (out->limit == 0) return true;
     return posting_length_units(desc->service, text, &out->units) && out->units <= out->limit;
 }

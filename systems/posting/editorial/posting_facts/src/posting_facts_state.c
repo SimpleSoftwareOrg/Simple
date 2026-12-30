@@ -10,13 +10,12 @@ bool posting_view_is_old_version(const posting_view_facts *facts, const posts_en
     return change->actor == EDITORIAL_PUB_ACTOR_PERSON && posting_facts_is_online(facts, entry->post_id);
 }
 
-bool posting_view_put_old_version(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, const char *lead) {
+void posting_view_put_old_version(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, const char *lead) {
     const post_known_books books = posting_facts_books(facts);
-    if (!posting_view_is_old_version(facts, entry)) return false;
+    if (!posting_view_is_old_version(facts, entry)) return;
     posting_view_buf_cstr(buf, lead);
     posting_view_buf_cstr(buf, "the old version, the change did not arrive");
     post_known_put_what_differs(&books, buf, entry->post_id);
-    return true;
 }
 
 void posting_view_put_post_state(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
@@ -27,7 +26,10 @@ void posting_view_put_post_state(posting_view_buf *buf, const posting_view_facts
         posting_view_buf_cstr(buf, "missed");
         return;
     }
-    if (posting_view_put_old_version(buf, facts, entry, "live with ")) return;
+    if (posting_view_is_old_version(facts, entry)) {
+        posting_view_put_old_version(buf, facts, entry, "live with ");
+        return;
+    }
     if (rec != NULL) {
         if (pub_marks_put_gone(buf, &mark_books, facts->content, rec) || post_known_append_stopped(&books, buf, rec->pub_id, facts->now_utc)) return;
         posting_view_buf_cstr(buf, posting_view_pub_state_name(rec->state));

@@ -209,10 +209,12 @@ static bool week_put_known(posting_view_buf *buf, const week_watch_state *week, 
 }
 
 bool week_words_put(posting_view_buf *buf, const week_watch_state *week, const week_words_ask *ask) {
+    bool has_days;
     if (week == NULL) return false;
-    if (ask->start_utc == 0) return week_put_known(buf, week, ask, ask->lead);
-    posting_view_buf_cstr(buf, ask->lead);
-    week_put_days(buf, week, ask);
-    (void)week_put_known(buf, week, ask, " Changed since this text was written or approved: ");
-    return true;
+    has_days = ask->start_utc != 0;
+    if (has_days) {
+        posting_view_buf_cstr(buf, ask->lead);
+        week_put_days(buf, week, ask);
+    }
+    return week_put_known(buf, week, ask, has_days ? " Changed since this text was written or approved: " : ask->lead) || has_days;
 }

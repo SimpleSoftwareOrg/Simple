@@ -376,7 +376,7 @@ static void render_waiting_blob_with_rights(const posting_view_ctx *ctx, const p
     size_t listed = collect_waiting_rows(ctx, pages->offset, POSTING_REPLY_PAGES_BLOB_ROWS_MAX, &list);
     size_t shown;
     if (!core_narrow_u32(list.used, &list_len)) return;
-    (void)posting_reply_pages_emit_blob(ctx->reply_io, ctx->scratch->list_buf, list_len, ctx->scratch->blob_hash);
+    if (!posting_reply_pages_emit_blob(ctx->reply_io, ctx->scratch->list_buf, list_len, ctx->scratch->blob_hash)) return;
     put_waiting_blob_head(ctx, pages, &reply, list_len);
     if (pages->offset + listed < pages->total) posting_view_buf_cstr(&reply, " truncated=1");
     posting_view_buf_raw(&reply, "\n", 1u);

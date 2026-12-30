@@ -57,7 +57,7 @@ bool resolve_case_time_over(posting_view_buf *buf, const resolve_words_case *wor
 resolve_words_no resolve_case_read_number(const posting_content_state *content, const publications_record *record,
                                           const resolve_case_number_ask *ask, message_number *dest) {
     resolve_number_wish wish = {.given = ask->given, .is_corrected = ask->is_corrected};
-    (void)sent_place_of(&(sent_place_source){.content = content}, record, ask->service, &wish.place);
+    sent_place_of(&(sent_place_source){.content = content}, record, ask->service, &wish.place);
     if (ask->is_edit != 0u) return resolve_number_of_edit(&wish, ask->known, dest);
     return resolve_number_of_send(&wish, dest);
 }

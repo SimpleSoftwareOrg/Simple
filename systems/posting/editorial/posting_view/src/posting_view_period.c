@@ -68,7 +68,7 @@ static bool put_period_list(const posting_view_ctx *ctx, posting_view_buf *reply
     uint32_t list_len = 0;
     put_period_lines(&list, ctx);
     if (!core_narrow_u32(list.used, &list_len)) return false;
-    (void)posting_reply_pages_emit_blob(ctx->reply_io, ctx->scratch->list_buf, list_len, ctx->scratch->blob_hash);
+    if (!posting_reply_pages_emit_blob(ctx->reply_io, ctx->scratch->list_buf, list_len, ctx->scratch->blob_hash)) return false;
     posting_lines_put_blob_ref(reply, "list_blob", ctx->scratch->blob_hash, list_len);
     posting_view_buf_raw(reply, "\n", 1u);
     return true;

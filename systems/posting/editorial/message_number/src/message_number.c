@@ -105,10 +105,9 @@ message_number_why message_number_read(const message_number_place *place, const 
     return why;
 }
 
-bool message_number_keep(core_str_t number, message_number *dest) {
+void message_number_keep(core_str_t number, message_number *dest) {
     memset(dest, 0, sizeof *dest);
     join(dest, (core_str_t){NULL, 0}, ':', number);
-    return dest->len > 0;
 }
 
 core_str_t message_number_text(const message_number *number) {

@@ -104,9 +104,9 @@ static void append_show_pictures(const posting_view_ctx *ctx, const posts_entry 
     approval_words_picture_unknown(reply, ctx->facts.content, entry->post_id);
 }
 
-static void emit_show_hash(const posting_view_ctx *ctx, const unsigned char *bytes, uint32_t text_len) {
-    if (ctx->out != NULL) (void)posting_reply_pages_emit_blob(ctx->reply_io, bytes, text_len, ctx->scratch->blob_hash);
-    else (void)sha256_of(bytes, text_len, ctx->scratch->blob_hash);
+static bool emit_show_hash(const posting_view_ctx *ctx, const unsigned char *bytes, uint32_t text_len) {
+    if (ctx->out == NULL) return sha256_of(bytes, text_len, ctx->scratch->blob_hash);
+    return posting_reply_pages_emit_blob(ctx->reply_io, bytes, text_len, ctx->scratch->blob_hash);
 }
 
 static void append_show_tail(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply, core_str_t text) {
@@ -128,7 +128,7 @@ void posting_view_render_show_found(const posting_view_ctx *ctx, const posts_ent
     uint32_t text_len = 0;
     size_t bounded = text.len <= EDITORIAL_TEXT_MAX ? text.len : EDITORIAL_TEXT_MAX;
     if (!core_narrow_u32(bounded, &text_len)) return;
-    emit_show_hash(ctx, (const unsigned char *)(text.ptr != NULL ? text.ptr : ""), text_len);
+    if (!emit_show_hash(ctx, (const unsigned char *)(text.ptr != NULL ? text.ptr : ""), text_len)) return;
     append_show_head(reply, ctx, entry);
     append_show_approval(ctx, entry, reply);
     append_show_tail(ctx, entry, reply, (core_str_t){text.ptr, text_len});

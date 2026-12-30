@@ -55,7 +55,7 @@ static void posting_reply_pages_send_part(const posting_reply_io *reply_io, cons
     size_t shown;
     size_t listed = pages->rows(pages->ctx, pages->offset, POSTING_REPLY_PAGES_BLOB_ROWS_MAX, &list);
     if (!core_narrow_u32(list.used, &list_len)) return;
-    (void)posting_reply_pages_emit_blob(reply_io, buffers->list_buf, list_len, buffers->blob_hash);
+    if (!posting_reply_pages_emit_blob(reply_io, buffers->list_buf, list_len, buffers->blob_hash)) return;
     pages->head(&reply, pages->ctx, pages->total);
     posting_lines_put_blob_ref(&reply, "list_blob", buffers->blob_hash, list_len);
     if (pages->offset + listed < pages->total) posting_view_buf_cstr(&reply, " truncated=1");

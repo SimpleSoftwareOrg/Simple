@@ -106,7 +106,7 @@ void posting_approve_reset(posting_approve_ask *ask);
 __attribute__((warn_unused_result)) uint8_t posting_facts_may_approve(const posting_view_facts *facts, const posts_entry *entry);
 
 void posting_names_append_tail(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, const char *channel_label);
-__attribute__((warn_unused_result)) bool posting_names_append_time(posting_view_buf *buf, const posting_view_facts *facts, int64_t utc, const char *label);
+void posting_names_append_time(posting_view_buf *buf, const posting_view_facts *facts, int64_t utc, const char *label);
 void posting_names_append_show(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 
 __attribute__((warn_unused_result)) bool posting_rows_can_be_corrected(const posting_view_facts *facts, const posts_entry *entry);
@@ -148,7 +148,7 @@ void posting_facts_put_quiet_row(posting_view_buf *buf, const posting_view_facts
 void posting_facts_stands(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, stands_now_place place);
 
 __attribute__((warn_unused_result)) bool posting_view_is_old_version(const posting_view_facts *facts, const posts_entry *entry);
-__attribute__((warn_unused_result)) bool posting_view_put_old_version(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry,
+void posting_view_put_old_version(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry,
                                                                       const char *lead);
 void posting_view_put_post_state(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 

@@ -21,20 +21,19 @@ uint8_t sent_place_stands(const sent_place_source *source, const publications_re
     return posting_content_place_held(source->content, record->pub_id) ? SENT_PLACE_HOLDS : SENT_PLACE_MOVED;
 }
 
-bool sent_place_of(const sent_place_source *source, const publications_record *record, message_number_service service,
+void sent_place_of(const sent_place_source *source, const publications_record *record, message_number_service service,
                    message_number_place *dest) {
     const uint8_t stand = sent_place_stands(source, record);
     uint8_t kind = EDITORIAL_ROUTE_ID_ACCOUNT;
     const posting_route_ids *ids;
     *dest = (message_number_place){.service = service, .is_unknown = 1};
-    if (stand == SENT_PLACE_UNKNOWN) return false;
+    if (stand == SENT_PLACE_UNKNOWN) return;
     ids = posting_content_sent_place(source->content, record->pub_id);
     if (service == MESSAGE_NUMBER_BOT) kind = EDITORIAL_ROUTE_ID_CHAT;
     if (service == MESSAGE_NUMBER_FEED) kind = EDITORIAL_ROUTE_ID_PAGE;
     dest->home = posting_route_id_of(ids, kind);
     dest->location = posting_route_id_of(ids, EDITORIAL_ROUTE_ID_LOCATION);
     dest->is_unknown = stand != SENT_PLACE_HOLDS || (service == MESSAGE_NUMBER_BOT && dest->home.len == 0) ? 1u : 0u;
-    return stand == SENT_PLACE_HOLDS;
 }
 
 bool sent_place_holds(const sent_place_source *source, const publications_record *record) {
