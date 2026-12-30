@@ -84,9 +84,15 @@ static bool cancel_params(model_request *out, const outside_venue_outbound *outb
     return true;
 }
 
-static char lower(char letter) { return letter >= 'A' && letter <= 'Z' ? testfit_ascii(letter - 'A' + 'a') : letter; }
+static char lower(char letter) {
+    unsigned char byte = (unsigned char)letter;
+    return byte >= 'A' && byte <= 'Z' ? testfit_ascii(byte - 'A' + 'a') : letter;
+}
 
-static bool is_space(char letter) { return letter == ' ' || (letter >= '\t' && letter <= '\r'); }
+static bool is_space(char letter) {
+    unsigned char byte = (unsigned char)letter;
+    return byte == ' ' || (byte >= '\t' && byte <= '\r');
+}
 
 static core_str_t trimmed(core_str_t text) {
     while (text.len > 0 && is_space(text.ptr[0])) text = (core_str_t){text.ptr + 1, text.len - 1};

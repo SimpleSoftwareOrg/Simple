@@ -25,8 +25,9 @@ static size_t pool_used;
 void d1_parse_fx_reset(void) { pool_used = 0; }
 
 static int hex_value(char digit) {
-    if (digit >= '0' && digit <= '9') return digit - '0';
-    if (digit >= 'a' && digit <= 'f') return digit - 'a' + 10;
+    unsigned char byte = (unsigned char)digit;
+    if (byte >= '0' && byte <= '9') return byte - '0';
+    if (byte >= 'a' && byte <= 'f') return byte - 'a' + 10;
     return 0;
 }
 
