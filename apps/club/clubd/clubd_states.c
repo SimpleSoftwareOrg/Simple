@@ -33,8 +33,8 @@ static void put_name(core_buf_t *text, const states_walk *walk, const states_one
     clubd_put_word(text, one->declared->name);
 }
 
-static const unsigned int STATES_NIBBLE_SHIFT = 4u;
-static const unsigned int STATES_NIBBLE_MASK = 15u;
+static const uint32_t STATES_NIBBLE_SHIFT = 4u;
+static const uint32_t STATES_NIBBLE_MASK = 15u;
 
 static void put_hash(core_buf_t *text, const uint8_t *hash) {
     static const char digits[] = "0123456789abcdef";

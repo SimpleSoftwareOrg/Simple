@@ -72,8 +72,8 @@ void press_ask_add_words(press_ask_out *out, const char *words) {
 }
 
 static const size_t PRESS_ASK_HEX_WIDTH = 2u;
-static const unsigned int PRESS_ASK_NIBBLE_SHIFT = 4u;
-static const unsigned int PRESS_ASK_NIBBLE_MASK = 0x0Fu;
+static const uint32_t PRESS_ASK_NIBBLE_SHIFT = 4u;
+static const uint32_t PRESS_ASK_NIBBLE_MASK = 0x0Fu;
 
 void press_ask_add_mark(press_ask_out *out, const uint8_t mark[PRESS_ASK_MARK_BYTES]) {
     static const char digits[] = "0123456789ABCDEF";
