@@ -157,16 +157,16 @@ static void book_fill_menu(ctest_t *test, uint32_t count) {
 }
 
 static void t_a_full_menu_takes_no_other_page(ctest_t *test) {
-    book_fill_menu(test, 8);
+    book_fill_menu(test, 7);
     CHECK_EQ_STR(test, book_check(SCREENBOOK_PAGE, "own9", book_in_menu(9, 1)), book_full);
-    CHECK_EQ_STR(test, book_check(SCREENBOOK_PAGE, "own8", book_in_menu(8, 1)), "");
+    CHECK_EQ_STR(test, book_check(SCREENBOOK_PAGE, "own7", book_in_menu(7, 1)), "");
     CHECK_EQ_STR(test, book_check(SCREENBOOK_PAGE, "own9", book_page("own9", "/own/own9", "{\"block\":\"month\"}")), "");
-    book_put(SCREENBOOK_PAGE, "own8", book_page("own8", "/own/own8", "{\"block\":\"month\"}"), true);
+    book_put(SCREENBOOK_PAGE, "own7", book_page("own7", "/own/own7", "{\"block\":\"month\"}"), true);
     CHECK_EQ_STR(test, book_check(SCREENBOOK_PAGE, "own9", book_in_menu(9, 1)), "");
 }
 
 static void t_a_page_goes_back_only_into_a_menu_with_room(ctest_t *test) {
-    book_fill_menu(test, 7);
+    book_fill_menu(test, 6);
     CHECK_EQ_STR(test, book_check(SCREENBOOK_PAGE, "bar", book_bar), "");
     book_put(SCREENBOOK_PAGE, "bar", book_bar, true);
     CHECK(test, book_back(SCREENBOOK_PAGE, "bar", "", ""));

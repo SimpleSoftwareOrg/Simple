@@ -56,6 +56,8 @@ static void t_nothing_is_known_before_the_sums_are_read(ctest_t *test) {
     CHECK_EQ_I64(test, held.facts.days[6].count, SYSTEM_CARD_NOT_KNOWN);
     CHECK_EQ_I64(test, held.facts.services[0].silent_s, SYSTEM_CARD_NOT_KNOWN);
     CHECK_EQ_I64(test, held.facts.counted_utc, 0);
+    CHECK_EQ_U64(test, held.facts.growth_usual_parts, WATCHRULES_GROWTH_USUAL_PARTS);
+    CHECK_EQ_U64(test, held.facts.growth_begins_parts, WATCHRULES_GROWTH_BEGINS_PARTS);
 }
 
 static void t_what_people_asked_for_is_counted_and_nothing_else(ctest_t *test) {
@@ -281,7 +283,60 @@ static void t_the_fullest_tables_come_first(ctest_t *test) {
     CHECK_EQ_U64(test, held.facts.tables[SYSTEM_CARD_TABLES - 1].percent, CLUBD_FIGURES_FULL_PERCENT + 2u);
 }
 
+static void t_unknown_room_is_not_counted_and_unknown_percent_is_not_zero(ctest_t *test) {
+    clubd_figures_ask ask = ask_now();
+    clear();
+    rooms.count = 1;
+    rooms.tables[0] = (watchrules_table){.name = core_str_from_cstr("pos.menu items"), .percent = {.value = 70, .known = false}};
+    clubd_figures_take(&held, &ask);
+    CHECK_EQ_I64(test, held.facts.counted_utc, 0);
+    rooms.counted_us = NOW * MICROS;
+    clubd_figures_take(&held, &ask);
+    CHECK_EQ_U64(test, held.facts.tables_counted, 0);
+    CHECK(test, held.facts.table_count == 1 && (int64_t)held.facts.tables[0].percent == SYSTEM_CARD_NOT_KNOWN);
+    rooms.tables[0] = (watchrules_table){0};
+    clubd_figures_take(&held, &ask);
+    CHECK(test, held.facts.counted_utc == 0 && held.facts.table_count == 0);
+}
+
+static void t_room_states_zero_good_and_bad(ctest_t *test) {
+    clubd_figures_ask ask = ask_now();
+    clear();
+    rooms.counted_us = NOW * MICROS;
+    rooms.count = 2;
+    rooms.tables[0] = (watchrules_table){0};
+    rooms.tables[1] = (watchrules_table){.name = core_str_from_cstr("pos.menu items"), .percent = watchrules_known(0)};
+    clubd_figures_take(&held, &ask);
+    CHECK(test, held.facts.counted_utc == NOW && held.facts.tables_counted == 1 && held.facts.table_count == 0);
+    rooms.tables[1].percent = watchrules_known(50);
+    clubd_figures_take(&held, &ask);
+    CHECK(test, held.facts.tables_counted == 1 && held.facts.table_count == 0);
+    rooms.tables[1].percent = watchrules_known(85);
+    clubd_figures_take(&held, &ask);
+    CHECK(test, held.facts.table_count == 1 && (int64_t)held.facts.tables[0].percent == 85);
+}
+
+static void t_outside_missing_differs_from_not_asked_yet(ctest_t *test) {
+    clubd_figures_ask ask = ask_now();
+    clear();
+    ask.outside = NULL;
+    clubd_figures_take(&held, &ask);
+    CHECK(test, held.facts.services[0].answer != SYSTEM_CARD_NOT_YET);
+    ask.outside = &outside;
+    clubd_figures_take(&held, &ask);
+    CHECK_EQ_I64(test, held.facts.services[0].answer, SYSTEM_CARD_NOT_YET);
+    outside.adapters[0].last_ok_s = NOW - 60;
+    clubd_figures_take(&held, &ask);
+    CHECK_EQ_I64(test, held.facts.services[0].answer, SYSTEM_CARD_ANSWERED);
+    outside.adapters[0].last_failure_s = NOW - 10;
+    clubd_figures_take(&held, &ask);
+    CHECK_EQ_I64(test, held.facts.services[0].answer, SYSTEM_CARD_REFUSED);
+}
+
 CTEST_SUITE("clubd_figures",
+            {"unknown_room_is_not_counted_and_unknown_percent_is_not_zero", t_unknown_room_is_not_counted_and_unknown_percent_is_not_zero},
+            {"room_states_zero_good_and_bad", t_room_states_zero_good_and_bad},
+            {"outside_missing_differs_from_not_asked_yet", t_outside_missing_differs_from_not_asked_yet},
             {"a_stop_without_a_word_has_only_a_most", t_a_stop_without_a_word_has_only_a_most},
             {"nothing_is_known_before_the_sums_are_read", t_nothing_is_known_before_the_sums_are_read},
             {"what_people_asked_for_is_counted_and_nothing_else", t_what_people_asked_for_is_counted_and_nothing_else},

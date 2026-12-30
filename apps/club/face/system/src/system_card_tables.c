@@ -37,6 +37,9 @@ static const rows_field now_columns[] = {
     {.name = "limit_count", .shape = CARD_ALARM, .key = CARD_KEY_LIMIT, .kind = ROWS_COLUMN_NUMBER,
      .label = "Limit", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
      .fact = "From where on it is an alarm, in the unit of value_count"},
+    {.name = "usual_count", .shape = CARD_ALARM, .key = CARD_KEY_USUAL, .kind = ROWS_COLUMN_NUMBER,
+     .label = "Usual", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
+     .fact = "The usual value in the unit of value_count for growth; not known for the other alarms"},
     {.name = "subject", .shape = CARD_ALARM, .key = CARD_KEY_SUBJECT, .kind = ROWS_COLUMN_WORDS,
      .label = "Of", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
      .fact = "The internal name of the table that is nearly full; not known for the other alarms"},
@@ -151,7 +154,7 @@ static const rows_field tables_columns[] = {
      .fact = "All places"},
     {.name = "percent_count", .shape = SYSTEM_CARD_SHAPE, .key = CARD_KEY_PERCENT, .kind = ROWS_COLUMN_NUMBER,
      .label = "Full", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
-     .fact = "Percent of the places that are taken; the fullest table is first"},
+     .fact = "Percent of the places that are taken; the fullest table is first; not known: cannot be counted"},
 };
 
 const rows_table system_card_tables_table = {

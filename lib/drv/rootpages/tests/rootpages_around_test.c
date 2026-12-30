@@ -220,15 +220,23 @@ static void t_a_link_keeps_its_need_and_an_unknown_one_opens_no_page(ctest_t *te
     CHECK(test, !around_memory.pages.planned);
 }
 
+static void around_off_note(uint64_t bits, core_buf_t *out) {
+    core_buf_put_str(out, core_str_from_cstr(bits == 0 ? "off: /system" : "off: /bar"));
+}
+
 static void t_an_unknown_page_is_passed_over_and_an_unknown_press_is_not(ctest_t *test) {
     CHECK_EQ_STR(test, around_blocks("PAGE_BLOCKS=on\nPAGE_OFF=/bar,/posts\nPAGE_PRESS=knowhow,notifications\n", &around_other), "");
     CHECK_EQ_U64(test, around_memory.pages.off, 6u);
     CHECK_EQ_U64(test, around_memory.pages.press, 5u);
     CHECK_EQ_STR(test, around_blocks("PAGE_BLOCKS=on\nPAGE_OFF=/bar,/psots\n", &around_other),
-                 "demo: PAGE_OFF is not understood in full, the pages known here stay off: /psots");
+                 "demo: PAGE_OFF is not understood in full, known entries are kept: /psots");
     CHECK_EQ_U64(test, around_memory.pages.off, 2u);
-    CHECK_EQ_STR(test, around_blocks("PAGE_BLOCKS=on\nPAGE_OFF=/psots\n", &around_other), "demo: PAGE_OFF is not understood, no page is off: /psots");
+    CHECK_EQ_STR(test, around_blocks("PAGE_BLOCKS=on\nPAGE_OFF=/psots\n", &around_other),
+                 "demo: PAGE_OFF is not understood, no known entry is applied: /psots");
     CHECK_EQ_U64(test, around_memory.pages.off, 0u);
+    around_other.off_note = around_off_note;
+    CHECK_EQ_STR(test, around_blocks("PAGE_BLOCKS=on\nPAGE_OFF=/bar,/psots\n", &around_other), "demo: PAGE_OFF does not know /psots; off: /bar");
+    around_other.off_note = NULL;
     CHECK_EQ_STR(test, around_blocks("PAGE_BLOCKS=on\nPAGE_PRESS=knowhow,typo\n", &around_other), "demo: PAGE_PRESS is not understood: typo");
     CHECK_EQ_U64(test, around_memory.pages.press, 0u);
 }

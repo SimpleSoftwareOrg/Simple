@@ -102,6 +102,24 @@ static void t_the_days_tell_how_the_file_grew(ctest_t *test) {
     CHECK(test, !figures.grown_today.known && !figures.offline_ms.known);
 }
 
+static void t_a_long_start_is_told_for_a_day(ctest_t *test) {
+    static const int64_t DAY_US = 86400000000;
+    const int64_t began_us = NOW_US - DAY_US;
+    timelife life = {.kind = TIMELIFE_STOP, .began_us = began_us - 20 * SECOND_US};
+    memset(&sums, 0, sizeof sums);
+    timesums_live(&sums, &life);
+    life = (timelife){.kind = TIMELIFE_START, .began_us = began_us};
+    timesums_live(&sums, &life);
+    take_figures(true, NOW_US - 1);
+    check_known(test, figures.offline_ms, 20000);
+    take_figures(true, NOW_US);
+    check_known(test, figures.offline_ms, 0);
+    life = (timelife){.kind = TIMELIFE_SWITCH, .began_us = began_us + SECOND_US};
+    timesums_live(&sums, &life);
+    take_figures(true, began_us + 2 * SECOND_US);
+    check_known(test, figures.offline_ms, 0);
+}
+
 static void t_the_usual_growth_is_the_middle_of_six_known_days(ctest_t *test) {
     static const uint64_t sizes[TIMESUMS_DAYS] = {1000, 1600, 1610, 1680, 1750, 1820, 1890, 9999};
     memset(&sums, 0, sizeof sums);
@@ -307,6 +325,7 @@ static void t_a_program_that_writes_its_times_in_every_turn_rings(ctest_t *test)
 CTEST_SUITE("clubd_watch",
             {"an_empty_book_of_sums_knows_nothing", t_an_empty_book_of_sums_knows_nothing},
             {"the_hours_are_taken_apart", t_the_hours_are_taken_apart},
+            {"a_long_start_is_told_for_a_day", t_a_long_start_is_told_for_a_day},
             {"the_usual_growth_is_the_middle_of_six_known_days", t_the_usual_growth_is_the_middle_of_six_known_days},
             {"the_days_tell_how_the_file_grew", t_the_days_tell_how_the_file_grew},
             {"a_month_that_goes_up_and_down_is_few_alarms", t_a_month_that_goes_up_and_down_is_few_alarms},
