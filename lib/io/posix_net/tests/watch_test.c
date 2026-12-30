@@ -62,9 +62,10 @@ static void expect_steps(ctest_t *t, const pnet_step_t *steps, size_t count) {
 
 static void t_a_watch_without_a_part_is_refused(ctest_t *t) {
     pnet_watch_t whole = watch_of();
-    pnet_watch_t broken[4] = {whole, whole, whole, whole};
+    static pnet_watch_t broken[4];
     static const ports_clock_ops_t no_clock;
     start();
+    for (size_t i = 0; i < 4; i++) broken[i] = whole;
     broken[0].clock.ops = NULL;
     broken[1].clock.ops = &no_clock;
     broken[2].known = NULL;

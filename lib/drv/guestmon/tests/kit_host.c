@@ -12,6 +12,7 @@ enum {
     KIT_KINDS_CAP = 32,
     KIT_REFS_CAP = 32,
     KIT_INST_CAP = 4,
+    KIT_STEPS_CAP = 16,
     KIT_LARGE_SHOT = 1048577
 };
 
@@ -26,6 +27,7 @@ static _Alignas(16) unsigned char kit_shot_payload[KIT_LARGE_SHOT];
 static evplan_kind kit_plan_kinds[KIT_KINDS_CAP];
 static evplan_ref kit_plan_refs[KIT_REFS_CAP];
 static evplan_instance kit_plan_inst[KIT_INST_CAP];
+static qmpsim_step kit_steps[KIT_STEPS_CAP];
 static rawfile_guard kit_guard;
 static simrng_t kit_rng;
 static bool kit_lock_held;
@@ -126,9 +128,18 @@ static qmp_io_rc kit_wrap_close(void *ctx) {
 
 static const qmp_port_ops kit_wrap_ops = {kit_wrap_connect, kit_wrap_send, kit_wrap_recv, kit_wrap_close};
 
+static const qmpsim_step *kit_keep_steps(const qmpsim_step *steps, size_t step_count) {
+    if (steps == NULL || step_count == 0u) {
+        return NULL;
+    }
+    testfit_sure(step_count <= KIT_STEPS_CAP);
+    memcpy(kit_steps, steps, step_count * sizeof *kit_steps);
+    return kit_steps;
+}
+
 static void kit_init_peer(const qmpsim_step *steps, size_t step_count) {
     qmpsim_config cfg = {
-        .steps = steps,
+        .steps = kit_keep_steps(steps, step_count),
         .step_count = step_count,
         .record_buf = guestmon_kit.sim_rec,
         .record_cap = sizeof guestmon_kit.sim_rec,
@@ -166,7 +177,7 @@ void guestmon_kit_reset(const qmpsim_step *steps, size_t step_count, uint32_t ti
 }
 
 void guestmon_kit_set_steps(const qmpsim_step *steps, size_t step_count) {
-    guestmon_kit.peer.config.steps = steps;
+    guestmon_kit.peer.config.steps = kit_keep_steps(steps, step_count);
     guestmon_kit.peer.config.step_count = step_count;
     guestmon_kit.peer.step_pos = 0u;
 }

@@ -127,7 +127,7 @@ static void t_secrets_without_a_key_page_the_rules_still_count(ctest_t *test) {
 }
 
 static void t_secrets_a_table_with_one_number_twice_is_no_table(ctest_t *test) {
-    const keybook_rule twice[] = {twin_rules[1], twin_rules[2], twin_rules[2]};
+    static const keybook_rule twice[] = {twin_rules[1], twin_rules[2], twin_rules[2]};
     CHECK(test, kit_load(twin_file) == SECRETS_OK);
     secrets_keys_apart(kit_store(), twice, sizeof twice / sizeof twice[0]);
     CHECK_EQ_U64(test, twin_given("BOT_STAFF").len, sizeof bot_one_again - 1u);
