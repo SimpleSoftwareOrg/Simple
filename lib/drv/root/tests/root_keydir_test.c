@@ -1,4 +1,5 @@
 #include <errno.h>
+#include <signal.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -258,6 +259,14 @@ static void t_the_real_world_gives_the_directory_back(ctest_t *test) {
     CHECK(test, opened() && cleared());
 }
 
+static void t_a_stop_between_two_looks_at_the_world_is_kept(ctest_t *test) {
+    const root_world *world = root_world_real();
+    CHECK(test, world != NULL && !world->stopping(world->context));
+    CHECK_EQ_I64(test, raise(SIGTERM), 0);
+    world = root_world_real();
+    CHECK(test, world != NULL && world->stopping(world->context));
+}
+
 static void t_the_next_server_gets_the_directory_when_the_first_closes(ctest_t *test) {
     CHECK(test, prepared() && opened());
     CHECK_EQ_I64(test, changed(KEYDIR_SECOND), SECRETS_KEY_OK);
@@ -319,6 +328,7 @@ static void t_only_a_private_file_of_the_user_is_a_good_book(ctest_t *test) {
 CTEST_SUITE("root_keydir",
             {"only_a_private_file_of_the_user_is_a_good_book", t_only_a_private_file_of_the_user_is_a_good_book},
             {"a_second_server_on_the_directory_is_refused", t_a_second_server_on_the_directory_is_refused},
+            {"a_stop_between_two_looks_at_the_world_is_kept", t_a_stop_between_two_looks_at_the_world_is_kept},
             {"the_real_world_gives_the_directory_back", t_the_real_world_gives_the_directory_back},
             {"the_next_server_gets_the_directory_when_the_first_closes", t_the_next_server_gets_the_directory_when_the_first_closes},
             {"a_book_that_others_can_use_is_refused", t_a_book_that_others_can_use_is_refused},

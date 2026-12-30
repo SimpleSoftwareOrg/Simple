@@ -12,6 +12,7 @@
 enum { TURNS_MOST = 1000, FOLDER_MODE = 0700, READ_MODE = 0500 };
 
 rootload_next next_kit;
+uint64_t next_kit_skipped;
 const rawfile_place next_kit_place = {.offset = 4096, .group = 12, .crc = 77};
 
 static const rootload_host host = {.program = "demo", .rooms = demo_rooms, .pages = demo_room_pages, .own_folder_allowed = true, .local_allowed = true};
@@ -21,7 +22,7 @@ static rootswap_sight sight_of(uint64_t now_ms) {
     static ports_kfs_t data;
     posix_fs_close(&files);
     if (posix_fs_open(&files, &posix_fs_sys_libc, NULL, order_kit_folder, FOLDER_MODE) == PORTS_KFS_OK) data = posix_fs_port(&files);
-    return (rootswap_sight){.now_ms = now_ms, .data = &data};
+    return (rootswap_sight){.now_ms = now_ms, .skipped = next_kit_skipped, .data = &data};
 }
 
 bool next_kit_let_write(bool allowed) {
@@ -42,10 +43,22 @@ const char *next_kit_start_again(void) {
     return refusal == NULL ? "started" : refusal;
 }
 
-const char *next_kit_start(void) {
+bool next_kit_counts(void) {
+    const rootswap_port held = rootload_next_port(&next_kit);
+    const rootswap_port *port = &held;
+    const rootswap_sight sight = sight_of(0);
+    return port->starts(port->context, &sight);
+}
+
+static void forget(const char *name) {
     static char path[ROOTLOAD_SENTENCE_BYTES * 4];
-    (void)snprintf(path, sizeof path, "%s/application", order_kit_folder);
+    (void)snprintf(path, sizeof path, "%s/%s", order_kit_folder, name);
     (void)remove(path);
+}
+
+const char *next_kit_start(void) {
+    forget("application");
+    forget("application.try");
     return next_kit_start_again();
 }
 

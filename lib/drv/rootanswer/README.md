@@ -4,11 +4,13 @@ The text of the file `application` in the data directory, read and written:
 
 ```
 application 1
-running <digest that a start takes, or none>
+running <digest that is kept: the way back, or none>
+served <digest that served last and is not kept yet, or none>
 number <the last order>
-tries <how often it was tried>
+tries <how often the program ended badly with it, the running try not counted>
 begun <offset> <group> <checksum of the last group before an exchange that is not settled> <digest of the new application> | none
 state none | trying | serving | kept | refused
+skipped <records of a newer application that the serving one skips>
 said <one sentence, or nothing>
 ```
 

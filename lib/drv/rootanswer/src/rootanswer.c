@@ -40,8 +40,8 @@ static bool digest_of(core_str_t text, char *digest) {
     return true;
 }
 
-static bool running_of(core_str_t text, rootanswer *answer) {
-    return core_str_eq(text, core_str_from_cstr(NOTHING)) || digest_of(text, answer->running);
+static bool digest_or_nothing(core_str_t text, char *digest) {
+    return core_str_eq(text, core_str_from_cstr(NOTHING)) || digest_of(text, digest);
 }
 
 static bool state_of(core_str_t text, rootanswer *answer) {
@@ -62,7 +62,8 @@ static bool sentence_of(core_str_t text, rootanswer *answer) {
 static bool head_read(core_str_t *rest, rootanswer *answer) {
     core_str_t value;
     if (!take_line(rest, "application ", &value) || !core_str_eq(value, core_str_from_cstr("1"))) return false;
-    return take_line(rest, "running ", &value) && running_of(value, answer);
+    if (!take_line(rest, "running ", &value) || !digest_or_nothing(value, answer->running)) return false;
+    return take_line(rest, "served ", &value) && digest_or_nothing(value, answer->served);
 }
 
 static bool counts_read(core_str_t *rest, rootanswer *answer) {
@@ -94,6 +95,7 @@ static bool begun_read(core_str_t *rest, rootanswer *answer) {
 static bool words_read(core_str_t *rest, rootanswer *answer) {
     core_str_t value;
     if (!take_line(rest, "state ", &value) || !state_of(value, answer)) return false;
+    if (!take_line(rest, "skipped ", &value) || !core_parse_u64(value, &answer->skipped)) return false;
     return take_line(rest, "said ", &value) && sentence_of(value, answer) && rest->len == 0;
 }
 
@@ -128,9 +130,15 @@ static void put_place(core_buf_t *into, const rootanswer_place *place) {
     put(into, place->digest);
 }
 
+static void put_digest(core_buf_t *into, const char *digest) {
+    put(into, digest[0] == '\0' ? NOTHING : digest);
+}
+
 void rootanswer_write(const rootanswer *answer, core_buf_t *into) {
     put(into, "application 1\nrunning ");
-    put(into, answer->running[0] == '\0' ? NOTHING : answer->running);
+    put_digest(into, answer->running);
+    put(into, "\nserved ");
+    put_digest(into, answer->served);
     put(into, "\nnumber ");
     core_buf_put_u64(into, answer->number);
     put(into, "\ntries ");
@@ -139,6 +147,8 @@ void rootanswer_write(const rootanswer *answer, core_buf_t *into) {
     put_place(into, &answer->begun);
     put(into, "\nstate ");
     put(into, state_words[answer->state]);
+    put(into, "\nskipped ");
+    core_buf_put_u64(into, answer->skipped);
     put(into, "\nsaid ");
     put(into, answer->sentence);
     put(into, "\n");

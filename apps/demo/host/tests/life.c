@@ -147,9 +147,12 @@ bool life_save(void) {
 }
 
 bool life_restore(void) {
-    static char aside[LIFE_PATH * 2];
-    (void)snprintf(aside, sizeof aside, "%s/data/events.raw.cut", order_kit_folder);
-    (void)unlink(aside);
+    static const char *const left[] = {"data/events.raw.cut", "data/application.try"};
+    static char path[LIFE_PATH * 2];
+    for (size_t index = 0; index < sizeof left / sizeof left[0]; index++) {
+        (void)snprintf(path, sizeof path, "%s/%s", order_kit_folder, left[index]);
+        (void)unlink(path);
+    }
     return copy_file("events.kept", "data/events.raw") && copy_file("application.kept", "data/application");
 }
 
@@ -320,6 +323,10 @@ int32_t life_ended(void) {
 int32_t life_stop(void) {
     if (kill(process, SIGTERM) != 0) return LIFE_NOT_ENDED;
     return life_ended();
+}
+
+uint16_t life_port(void) {
+    return port;
 }
 
 void life_kill(void) {

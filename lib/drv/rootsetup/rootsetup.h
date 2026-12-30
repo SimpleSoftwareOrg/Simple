@@ -290,6 +290,7 @@ typedef struct root_memory {
     uint64_t ready_look_ms;
     uint64_t dropped;
     bool low_space;
+    bool disk_failed;
     bool locked;
     bool listening;
     bool ready_said;

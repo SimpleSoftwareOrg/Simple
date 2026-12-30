@@ -49,6 +49,7 @@ typedef struct rootload_next {
     rootload seen;
     rootanswer answer;
     bool counted;
+    bool uncounted;
     bool unwritten;
     bool just_exchanged;
     uint64_t keep_ms;
@@ -67,9 +68,13 @@ __attribute__((warn_unused_result)) bool rootload_leave_now(rootload_next *next)
 __attribute__((warn_unused_result)) const char *rootload_first(rootload_next *next);
 __attribute__((warn_unused_result)) bool rootload_instead(rootload_next *next);
 __attribute__((warn_unused_result)) const char *rootload_answer_load(rootload_next *next, const ports_kfs_t *data);
+__attribute__((warn_unused_result)) bool rootload_answer_is_open(const rootanswer *answer);
+void rootload_try_load(rootload_next *next, const ports_kfs_t *data);
+__attribute__((warn_unused_result)) bool rootload_try_begin(rootload_next *next, const ports_kfs_t *data);
 __attribute__((warn_unused_result)) bool rootload_try_back(rootload_next *next, const ports_kfs_t *data);
 __attribute__((warn_unused_result)) bool rootload_answer_keep(rootload_next *next, const ports_kfs_t *data);
 void rootload_answered(rootload_next *next, rootanswer_state state, const char *sentence);
+void rootload_serving(rootload_next *next, uint8_t which, const char *sentence);
 __attribute__((warn_unused_result)) bool rootload_is_way_back(const rootload_next *next, const rootload *file);
 void rootload_tell_refusal(const char *program, core_str_t before, const char *sentence);
 void rootload_tell_loaded(const char *program, const rootload *load);

@@ -82,12 +82,14 @@ static int32_t one_turn(rootswap *swap) {
     return swap->step == ROOTSWAP_OPENING ? wait_for_ready(swap) : fold_or_drain(swap);
 }
 
-int32_t rootswap_turn(rootswap *swap) {
+int32_t rootswap_ended_with(rootswap *swap, int32_t code) {
     const rootswap_port *port = &swap->port;
-    int32_t code = one_turn(swap);
-    if (code == ROOT_EXIT_OK) {
-        const rootswap_sight sight = rootswap_seen(swap);
-        if (!port->stopped(port->context, &sight)) rootswap_say(swap, "the answer to the order cannot be written");
-    }
+    const rootswap_sight sight = rootswap_seen(swap);
+    if (code == ROOT_GOING || (code != ROOT_EXIT_OK && !swap->running.memory->disk_failed)) return code;
+    if (!port->stopped(port->context, &sight)) rootswap_say(swap, "the answer to the order cannot be written");
     return code;
+}
+
+int32_t rootswap_turn(rootswap *swap) {
+    return rootswap_ended_with(swap, one_turn(swap));
 }
