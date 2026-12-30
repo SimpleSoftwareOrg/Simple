@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/inbox/sources/submit_ask/src/submit_ask_internal.h"
 
@@ -71,19 +72,12 @@ bool submit_ask_parse_sha256_hex(core_str_t text, uint8_t out_hash[SOURCES_HASH_
     return !submit_ask_all_zero(out_hash, SOURCES_HASH_BYTES);
 }
 
-static void submit_ask_encode_u32_le(uint32_t value, uint8_t out[4]) {
-    (void)submit_ask_narrow_u8(value & 0xFFU, &out[0]);
-    (void)submit_ask_narrow_u8((value >> 8U) & 0xFFU, &out[1]);
-    (void)submit_ask_narrow_u8((value >> 16U) & 0xFFU, &out[2]);
-    (void)submit_ask_narrow_u8((value >> 24U) & 0xFFU, &out[3]);
-}
-
 bool submit_ask_worker_hash(uint32_t person, uint8_t out_hash[SOURCES_HASH_BYTES]) {
     static const char prefix[] = "inbox:worker:";
     uint8_t buf[sizeof prefix - 1U + 4U];
     if (person == 0 || out_hash == NULL) return false;
     memcpy(buf, prefix, sizeof prefix - 1U);
-    submit_ask_encode_u32_le(person, buf + sizeof prefix - 1U);
+    core_store_le32(buf + sizeof prefix - 1U, person);
     return sha256_of(buf, sizeof buf, out_hash);
 }
 

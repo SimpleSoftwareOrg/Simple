@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/posting/assist/manual/src/manual_internal.h"
 
@@ -33,13 +34,6 @@ static const char *const MANUAL_REFUSAL_TEXTS[] = {
     "field value is invalid",
     "pack state does not allow this operation",
 };
-
-static uint8_t low_byte(uint32_t value) {
-    uint32_t masked = value & 0xFFu;
-    uint8_t byte;
-    memcpy(&byte, &masked, sizeof byte);
-    return byte;
-}
 
 void manual_init(manual_state *state) {
     if (state == NULL) return;
@@ -109,11 +103,8 @@ bool manual_pub_key(const uint8_t post_id[ASSIST_ID_BYTES], uint32_t revision, u
     uint8_t digest[SHA256_BYTES];
     if (post_id == NULL || out_key == NULL || channel == 0 || channel > ASSIST_CHANNELS_MAX) return false;
     memcpy(input, post_id, ASSIST_ID_BYTES);
-    input[16] = low_byte(revision);
-    input[17] = low_byte(revision >> 8);
-    input[18] = low_byte(revision >> 16);
-    input[19] = low_byte(revision >> 24);
-    input[20] = channel;
+    core_store_le32(input + ASSIST_ID_BYTES, revision);
+    input[ASSIST_ID_BYTES + sizeof revision] = channel;
     if (!sha256_of(input, sizeof input, digest)) return false;
     memcpy(out_key, digest, ASSIST_ID_BYTES);
     return true;

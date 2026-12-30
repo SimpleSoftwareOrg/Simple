@@ -1,3 +1,4 @@
+#include "lib/base/core/bytes.h"
 #include "lib/fmt/cff/src/cff_internal.h"
 
 #include <string.h>
@@ -185,7 +186,7 @@ static cff_rc_t cff_dict_read_large_int(cff_dict_reader_t *reader, uint8_t lead,
         if (remain < 2u) {
             return CFF_BAD_DICT;
         }
-        uint32_t raw = (uint32_t)cff_read_u16_be(reader->bytes + reader->cursor);
+        uint32_t raw = (uint32_t)core_load_be16(reader->bytes + reader->cursor);
         reader->cursor += 2u;
         uint32_t extended = (raw >= 0x8000u) ? (raw | 0xFFFF0000u) : raw;
         return cff_dict_set_int(out, cff_u32_to_i32(extended));
@@ -193,7 +194,7 @@ static cff_rc_t cff_dict_read_large_int(cff_dict_reader_t *reader, uint8_t lead,
     if (remain < 4u) {
         return CFF_BAD_DICT;
     }
-    uint32_t raw = cff_read_u32_be(reader->bytes + reader->cursor);
+    uint32_t raw = core_load_be32(reader->bytes + reader->cursor);
     reader->cursor += 4u;
     return cff_dict_set_int(out, cff_u32_to_i32(raw));
 }

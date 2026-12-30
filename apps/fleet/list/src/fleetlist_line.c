@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "apps/fleet/list/fleetlist.h"
+#include "lib/base/core/hex.h"
 #include "lib/mod/nodework/catalog/nodework_catalog.h"
 #include "lib/rt/evcat/evcat.h"
 #include "systems/fleet/work/catalog/work_catalog.h"
@@ -24,11 +25,7 @@ static void put_key(const nodework_key *key, char *text) {
 }
 
 static void put_digest(const uint8_t *digest, char *text) {
-    static const char digits[] = "0123456789abcdef";
-    for (size_t index = 0; index < NODEWORK_DIGEST_BYTES; index++) {
-        text[2 * index] = digits[digest[index] / 16];
-        text[2 * index + 1] = digits[digest[index] % 16];
-    }
+    core_hex_write(text, digest, NODEWORK_DIGEST_BYTES);
     text[DIGEST_TEXT_BYTES - 1] = '\0';
 }
 
