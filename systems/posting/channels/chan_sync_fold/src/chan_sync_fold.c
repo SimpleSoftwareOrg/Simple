@@ -122,6 +122,22 @@ void chan_sync_book_on_switch_set(chan_sync_book *book, const ev_head *head, con
     chan->fail_streak = 0;
 }
 
+static bool is_flying(const chan_sync_item *item) {
+    return (item->phase == CHAN_PHASE_IN_FLIGHT || item->phase == CHAN_PHASE_CHECK_IN_FLIGHT) && valid_channel(item->channel);
+}
+
+void chan_sync_book_on_outcall_go(chan_sync_book *book, const ev_head *head, const outcall_go *event) {
+    (void)head;
+    for (uint32_t index = 0; index < CHAN_SYNC_QUEUE_CAP; index++) {
+        chan_sync_item *item = &book->items[index];
+        if (is_flying(item) && item->call == event->call && item->operation == event->operation) item->has_left = 1;
+    }
+}
+
+bool chan_sync_ends_at_start(const chan_sync_item *item) {
+    return is_flying(item) && item->has_left != 0;
+}
+
 static bool call_is_own(const chan_sync_book *book, const outcall_done *event) {
     for (uint32_t index = 0; index < CHAN_SYNC_QUEUE_CAP; index++) {
         const chan_sync_item *item = &book->items[index];

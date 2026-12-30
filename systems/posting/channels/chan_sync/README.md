@@ -17,7 +17,7 @@ and handles restarts with calls in flight according to each channel's `outcome_c
 | scratch | `CHAN_SYNC_SCRATCH_BYTES` (40,960 bytes) for wake computation and staged work |
 
 The module is pure: no allocation, no writable static data, no I/O, and no calls into other modules.
-Its event folds for started, ended, carousel ready, switch set, quota, looks and alerts are in the helper `systems/posting/channels/chan_sync_fold`,
+Its event folds for started, left, ended, carousel ready, switch set, quota, looks, pictures and alerts are in the helper `systems/posting/channels/chan_sync_fold`,
 its public selectors in `systems/posting/channels/chan_sync_base`.
 A descriptor by hand that names no service leaves the last one in place, so the answer of a call that is still out is noted.
 It never compares channel names or channel numbers; it reads `mode`, `outcome_class`, `service`, `enabled`,

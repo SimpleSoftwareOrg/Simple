@@ -71,8 +71,6 @@ void chan_sync_on_store_seen(const ev_view *view, const ev_head *head, const cha
 void chan_sync_on_picture_said(const ev_view *view, const ev_head *head, const channels_picture_said *event, ev_out *out);
 void chan_sync_book_on_account(chan_sync_book *book, const ev_head *head, const editorial_channel_account *event);
 void chan_sync_book_on_store_seen(chan_sync_book *book, const ev_head *head, const channels_store_seen *event);
-void chan_sync_book_on_picture_wanted(chan_sync_book *book, const ev_head *head, const channels_picture_wanted *event);
-void chan_sync_book_on_picture_said(chan_sync_book *book, const ev_head *head, const channels_picture_said *event);
 void chan_sync_on_outcall_done(const ev_view *view, const ev_head *head, const outcall_done *event, ev_out *out);
 void chan_sync_on_rt_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out);
 void chan_sync_on_switch_set(const ev_view *view, const ev_head *head, const channels_switch_set *event, ev_out *out);
@@ -86,8 +84,6 @@ void chan_sync_on_pub_follow(const ev_view *view, const ev_head *head, const edi
 
 void chan_sync_book_on_clock_tick(chan_sync_book *book, const ev_head *head, const clock_tick *event);
 void chan_sync_book_on_clock_wake(chan_sync_book *book, const ev_head *head, const clock_wake *event);
-void chan_sync_book_on_outcall_go(chan_sync_book *book, const ev_head *head, const outcall_go *event);
-__attribute__((warn_unused_result)) bool chan_sync_ends_at_start(const chan_sync_item *item);
 void chan_sync_book_on_rt_started(chan_sync_book *book, const ev_head *head, const ev_started *event);
 void chan_sync_book_on_pub_due(chan_sync_book *book, const ev_head *head, const editorial_pub_due *event);
 void chan_sync_book_on_channel_desc(chan_sync_book *book, const ev_head *head, const editorial_channel_desc *event);
