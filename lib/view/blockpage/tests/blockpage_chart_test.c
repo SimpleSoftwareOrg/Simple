@@ -12,7 +12,7 @@ static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char chart_scratch_bytes[CHART_AR
 static char chart_lines[BLOCKPAGE_BUFFER_BYTES];
 static blockpage chart_build;
 
-static const char *chart_page(const char *rows, bool told) {
+static const char *chart_page_of(const char *parts, const char *rows, bool told) {
     core_arena_t arena;
     core_arena_t scratch;
     core_buf_t lines;
@@ -24,11 +24,15 @@ static const char *chart_page(const char *rows, bool told) {
     CORE_ARENA_START(&scratch, chart_scratch_bytes);
     CORE_BUF_START(&lines, chart_lines);
     if (json_parse(&arena, core_str_from_cstr(rows), NULL, &source.rows, NULL) != JSON_OK) return "no rows";
-    if (*screendoc_chart_kit_judged(screendoc_chart_kit_parts) != '\0') return "refused";
+    if (*screendoc_chart_kit_judged(parts) != '\0') return "refused";
     blockpage_block block = {.key = core_str_from_cstr("b1"), .title = core_str_from_cstr("Figures"), .doc = screendoc_kit_read(), .sources = &source,
                              .source_count = 1};
     if (!blockpage_open(&chart_build, &page) || !blockpage_put(&chart_build, 0, &block, &scratch)) return "not put";
     return blockpage_close(&chart_build, &lines, &scratch).verdict == BLOCKPAGE_FITS ? core_buf_cstr(&lines) : "does not fit";
+}
+
+static const char *chart_page(const char *rows, bool told) {
+    return chart_page_of(screendoc_chart_kit_parts, rows, told);
 }
 
 static bool chart_weighed(void) {
@@ -75,6 +79,15 @@ static void t_a_page_told_without_charts_has_none(ctest_t *test) {
     CHECK(test, chart_weighed());
 }
 
+static void t_the_heaviest_block_of_charts_fits(ctest_t *test) {
+    const char *six = chart_page_of(screendoc_chart_kit_many(6, 1, "Requests"), chart_rows(CHART_POINTS), false);
+    CHECK(test, strstr(six, "\"_c__c5\":[{\"_labels\":[\"24 Dec\"") != NULL && chart_weighed());
+    const char *two = chart_page_of(screendoc_chart_kit_many(2, 5, "Disk"), chart_rows(CHART_POINTS), false);
+    CHECK(test, strstr(two, "\"_c__c1\":[{\"_labels\":[\"24 Dec\"") != NULL && chart_weighed());
+    CHECK(test, strstr(chart_page_of(screendoc_chart_kit_many(2, 5, "Disk"), chart_rows(CHART_POINTS), true), "\"_t__c1\":[{\"text\":\"") != NULL);
+}
+
 CTEST_SUITE("blockpage_chart", {"a_block_draws_its_charts_from_lists_of_the_row", t_a_block_draws_its_charts_from_lists_of_the_row},
             {"what_a_chart_tells_counts_as_spoken", t_what_a_chart_tells_counts_as_spoken},
-            {"a_page_told_without_charts_has_none", t_a_page_told_without_charts_has_none})
+            {"a_page_told_without_charts_has_none", t_a_page_told_without_charts_has_none},
+            {"the_heaviest_block_of_charts_fits", t_the_heaviest_block_of_charts_fits})

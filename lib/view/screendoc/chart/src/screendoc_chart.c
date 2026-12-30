@@ -1,6 +1,14 @@
 #include "lib/view/screendoc/chart/screendoc_chart.h"
 #include "lib/view/screendoc/compute/screendoc_compute.h"
 
+enum { CHART_POINT_BYTES = 14, CHART_NUMBER_BYTES = 13, CHART_SLICE_BYTES = 48 };
+
+typedef struct chart_sum {
+    size_t charts;
+    size_t lists;
+    size_t told;
+} chart_sum;
+
 static const char *const chart_binding[] = {"@path"};
 
 static const screendoc_part *chart_of(const screendoc_spot *spot) {
@@ -115,8 +123,38 @@ void screendoc_amount_judge(const screendoc_spot *spot, const json_value_t *give
     if (!screendoc_chart_is(spot->part->value)) amount_alike(spot, &measure);
 }
 
+static size_t charts_length(const json_value_t *part, const char *setting) {
+    return screendoc_text(screendoc_get(part, setting)).len;
+}
+
+static size_t charts_series(const screendoc *doc, const json_value_t *chart) {
+    const json_value_t *children = screendoc_get(chart, "children");
+    size_t point = CHART_POINT_BYTES;
+    for (size_t index = 0; index < json_len(children); index++) {
+        uint32_t place = screendoc_part_named(doc, screendoc_text(json_at(children, index)));
+        if (place < doc->part_count) point += charts_length(doc->parts[place].value, "label") + charts_length(doc->parts[place].value, "unit");
+        point += CHART_NUMBER_BYTES;
+    }
+    return point;
+}
+
+static void charts_add(const screendoc *doc, const json_value_t *part, chart_sum *sum) {
+    if (!screendoc_chart_is(part)) return;
+    bool pie = screendoc_is(part, "PieChart");
+    sum->charts++;
+    sum->lists += pie ? 2 : 1 + json_len(screendoc_get(part, "children"));
+    sum->told += pie ? SCREENDOC_SLICES_MAX * (CHART_SLICE_BYTES + charts_length(part, "unit")) : SCREENDOC_POINTS_MAX * charts_series(doc, part);
+}
+
 void screendoc_charts_judge(screendoc_judge *judge) {
-    uint32_t count = 0;
-    for (uint32_t index = 0; index < judge->doc->part_count; index++) count += screendoc_chart_is(judge->doc->parts[index].value) ? 1 : 0;
-    if (count > SCREENDOC_CHARTS_MAX) screendoc_say(judge, screendoc_at("components"), "hold more than 6 charts. Make a second block.");
+    chart_sum sum = {0};
+    for (uint32_t index = 0; index < judge->doc->part_count; index++) charts_add(judge->doc, judge->doc->parts[index].value, &sum);
+    screendoc_where where = screendoc_at("components");
+    if (sum.charts > SCREENDOC_CHARTS_MAX) {
+        screendoc_say(judge, where, "hold more than 6 charts. Make a second block.");
+    } else if (sum.lists > SCREENDOC_CHART_LISTS_MAX) {
+        screendoc_say(judge, where, "hold charts with more than 12 lists: one for the points of a chart, one for each of its Series. Take some out.");
+    } else if (sum.told > SCREENDOC_CHART_TOLD_MAX) {
+        screendoc_say(judge, where, "hold charts that take more than 5200 bytes to tell with 31 points. Take a Series out, or write shorter labels.");
+    }
 }

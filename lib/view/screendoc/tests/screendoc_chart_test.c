@@ -91,6 +91,13 @@ static void t_six_charts_are_the_most(ctest_t *test) {
         "hold more than 6 charts."));
 }
 
+static void t_a_block_with_charts_fits_a_page_by_itself(ctest_t *test) {
+    CHECK_EQ_STR(test, screendoc_chart_kit_judged(screendoc_chart_kit_many(6, 1, "Requests")), "");
+    CHECK_EQ_STR(test, screendoc_chart_kit_judged(screendoc_chart_kit_many(2, 5, "Disk")), "");
+    CHECK(test, screendoc_kit_holds(screendoc_chart_kit_judged(screendoc_chart_kit_many(3, 4, "a")), "hold charts with more than 12 lists: "));
+    CHECK(test, screendoc_kit_holds(screendoc_chart_kit_judged(screendoc_chart_kit_many(2, 5, "Own work")), "take more than 5200 bytes to tell"));
+}
+
 CTEST_SUITE("screendoc_chart", {"bars_and_a_pie_pass_and_mark_what_they_show", t_bars_and_a_pie_pass_and_mark_what_they_show},
             {"a_chart_stands_in_the_row_that_has_the_list", t_a_chart_stands_in_the_row_that_has_the_list},
             {"a_chart_has_its_title_and_the_word_for_not_known", t_a_chart_has_its_title_and_the_word_for_not_known},
@@ -99,4 +106,5 @@ CTEST_SUITE("screendoc_chart", {"bars_and_a_pie_pass_and_mark_what_they_show", t
             {"series_of_one_chart_are_of_one_kind", t_series_of_one_chart_are_of_one_kind},
             {"series_stand_in_bars_and_nowhere_else", t_series_stand_in_bars_and_nowhere_else},
             {"what_the_server_writes_is_refused", t_what_the_server_writes_is_refused},
-            {"six_charts_are_the_most", t_six_charts_are_the_most})
+            {"six_charts_are_the_most", t_six_charts_are_the_most},
+            {"a_block_with_charts_fits_a_page_by_itself", t_a_block_with_charts_fits_a_page_by_itself})

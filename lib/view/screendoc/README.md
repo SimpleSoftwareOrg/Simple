@@ -44,7 +44,8 @@ text of `formatString`. `compute/src/screendoc_functions.c` is the table: what e
 - **Charts** (package `chart`). A BarChart with 1 to 5 Series, or a PieChart, stands in the part drawn for a row of a source and takes one list of that row.
   `label` names a point: a day, words, or `juiPick` over a state. `value` is a number or money of the list, or `juiDivide` by a written whole number with at
   most 3 decimals; all Series of a chart are of one kind. The title (`@accessibility`) and the words for a number that is not known are written in the screen.
-  At most 6 charts, 31 points, 8 parts of a pie. What is drawn of it: `lib/view/screenchart`.
+  At most 6 charts, 31 points, 8 parts of a pie; and in one document 12 lists (one for the points of a chart, one for each Series) and 5,200 bytes to tell
+  the charts with 31 points, so that a block with charts always fits a page by itself. What is drawn of it: `lib/view/screenchart`.
 - One setting holds at most 128 values, paths and functions.
 
 - **Marks nobody sees** are those of `json_utf8_hidden`, and signs without a shape of their own: U+2800, private letters, rings around

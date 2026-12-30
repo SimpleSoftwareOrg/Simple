@@ -64,10 +64,13 @@ static void pageserve_a_name_stands_once_and_is_known(ctest_t *test) {
     CHECK(test, !pageserve_target_text("at=/&wide=412&line=38&"));
     CHECK(test, !pageserve_target_text("at=/&wide=412&line=38&&ground=1"));
     CHECK(test, !pageserve_target_text("at=/&wide=412&line=38&ground"));
+    CHECK(test, !pageserve_target_text(""));
+}
+
+static void pageserve_plain_is_only_1(ctest_t *test) {
     CHECK(test, pageserve_target_text("at=/&wide=412&line=38") && !target.plain);
     CHECK(test, pageserve_target_text("at=/&wide=412&line=38&plain=1") && target.plain);
     CHECK(test, !pageserve_target_text("at=/&wide=412&line=38&plain=0") && !pageserve_target_text("at=/&wide=412&line=38&plain="));
-    CHECK(test, !pageserve_target_text(""));
 }
 
 static void pageserve_an_address_is_one_of_ours(ctest_t *test) {

@@ -2,6 +2,7 @@
 
 #include "lib/view/screendoc/tests/screendoc_kit.h"
 
+enum { KIT_MANY_BYTES = 16384 };
 enum { SHAPE_CARD = 1, SHAPE_DAY, SHAPE_PART, KEY_ID = 1, KEY_TOTAL, KEY_DAY, KEY_STATE, KEY_COUNT, KEY_SLOW, KEY_MONEY, KEY_SHARE, KEY_BARE };
 
 static const rows_field chart_columns[] = {
@@ -46,4 +47,49 @@ const char *screendoc_chart_kit_judged(const char *parts) {
 
 const screendoc *screendoc_chart_kit_read(void) {
     return screendoc_kit_read();
+}
+
+static void kit_ids(core_buf_t *text, uint32_t count, const char *before) {
+    for (uint32_t index = 0; index < count; index++) {
+        core_buf_put_str(text, core_str_from_cstr(index == 0 ? "\"" : ",\""));
+        core_buf_put_str(text, core_str_from_cstr(before));
+        core_buf_put_u64(text, index);
+        core_buf_put_char(text, '"');
+    }
+}
+
+static void kit_series(core_buf_t *text, uint32_t chart, uint32_t place, const char *label) {
+    core_buf_put_str(text, core_str_from_cstr(",{\"id\":\"s"));
+    core_buf_put_u64(text, chart);
+    core_buf_put_str(text, core_str_from_cstr("_"));
+    core_buf_put_u64(text, place);
+    core_buf_put_str(text, core_str_from_cstr("\",\"component\":\"Series\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.chart.v1\","
+                                              "\"value\":{\"@path\":\"asked_count\"},\"label\":\""));
+    core_buf_put_str(text, core_str_from_cstr(label));
+    core_buf_put_str(text, core_str_from_cstr("\"}"));
+}
+
+static void kit_chart(core_buf_t *text, uint32_t chart, uint32_t series, const char *label) {
+    char before[] = "s0_";
+    before[1] = (char)('0' + chart);
+    core_buf_put_str(text, core_str_from_cstr(",{\"id\":\"c"));
+    core_buf_put_u64(text, chart);
+    core_buf_put_str(text, core_str_from_cstr("\",\"component\":\"BarChart\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.chart.v1\","
+                                              "\"@accessibility\":{\"label\":\"Per day\"},\"rows\":{\"path\":\"days\"},"
+                                              "\"label\":{\"@path\":\"day\"},\"unknown\":\"not known\",\"children\":["));
+    kit_ids(text, series, before);
+    core_buf_put_str(text, core_str_from_cstr("]}"));
+    for (uint32_t place = 0; place < series; place++) kit_series(text, chart, place, label);
+}
+
+const char *screendoc_chart_kit_many(uint32_t charts, uint32_t series, const char *label) {
+    static char parts[KIT_MANY_BYTES];
+    core_buf_t text;
+    CORE_BUF_START(&text, parts);
+    core_buf_put_str(&text, core_str_from_cstr("{\"id\":\"root\",\"component\":\"Column\",\"children\":{\"path\":\"/told/rows\",\"componentId\":\"card\"}},"
+                                               "{\"id\":\"card\",\"component\":\"Column\",\"children\":["));
+    kit_ids(&text, charts, "c");
+    core_buf_put_str(&text, core_str_from_cstr("]}"));
+    for (uint32_t chart = 0; chart < charts; chart++) kit_chart(&text, chart, series, label);
+    return core_buf_overflow(&text) ? "too long" : core_buf_cstr(&text);
 }
