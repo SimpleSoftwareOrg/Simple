@@ -2379,8 +2379,6 @@
 1	0	fnptr-not-constant	//lib/fmt/keybook:keybook	lib/fmt/keybook/src/keybook_form.c	keybook_all	{"callback":"keybook_all:accepts","source":"parameter"}
 1	0	fnptr-not-constant	//lib/fmt/keyset:keyset	lib/fmt/keyset/src/keyset_wire.c	keyset_build	{"callback":"keyset_config_t.get","source":"port"}
 1	0	fnptr-not-constant	//lib/fmt/landorder:landorder	lib/fmt/landorder/src/landorder_walk.c	landorder_one_row	{"source":"mutable"}
-1	0	fnptr-not-constant	//lib/fmt/mcp:mcp	lib/fmt/mcp/src/call.c	mcpi_admit_and_run	{"callback":"mcp_server_t.admit","source":"port"}
-1	0	fnptr-not-constant	//lib/fmt/mcp:mcp	lib/fmt/mcp/src/call.c	run_tool	{"callback":"mcp_tool_t.call","source":"port"}
 1	0	fnptr-not-constant	//lib/fmt/mcpwrap:wrapkit	lib/fmt/mcpwrap/tests/wrapkit.c	work_elsewhere	{"source":"mutable"}
 1	0	fnptr-not-constant	//lib/fmt/pngrows:pngrows	lib/fmt/pngrows/src/pngrows_decode.c	pngrows_emit_row	{"callback":"pngrows_request_t.sink","source":"port"}
 1	0	fnptr-not-constant	//lib/fmt/treepack:treepack	lib/fmt/treepack/src/treepack_missing.c	pick_missing	{"callback":"treepack_store.has","source":"port"}
