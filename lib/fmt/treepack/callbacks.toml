@@ -1,0 +1,4 @@
+[module."//lib/fmt/treepack:treepack"]
+callbacks = [
+    "treepack_store.has",
+]

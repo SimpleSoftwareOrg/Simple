@@ -1,0 +1,5 @@
+[module."//lib/fmt/includes:includes"]
+callbacks = [
+    "includes_port.has",
+    "includes_port.read",
+]

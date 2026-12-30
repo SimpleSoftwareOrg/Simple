@@ -1,0 +1,4 @@
+[module."//lib/fmt/keybook:keybook"]
+callbacks = [
+    "keybook_all:accepts",
+]

@@ -1,0 +1,4 @@
+[module."//lib/fmt/keyset:keyset"]
+callbacks = [
+    "keyset_config_t.get",
+]

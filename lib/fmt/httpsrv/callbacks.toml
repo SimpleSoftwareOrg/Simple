@@ -1,0 +1,4 @@
+[module."//lib/fmt/httpsrv:httpsrv"]
+callbacks = [
+    "hs_span:in_class",
+]

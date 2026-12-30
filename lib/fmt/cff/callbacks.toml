@@ -1,0 +1,4 @@
+[module."//lib/fmt/cff:cff"]
+callbacks = [
+    "cff_dict_step_op:handler",
+]

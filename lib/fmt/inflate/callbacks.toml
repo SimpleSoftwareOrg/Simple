@@ -1,0 +1,4 @@
+[module."//lib/fmt/inflate:inflate"]
+callbacks = [
+    "inflate_request.sink",
+]
