@@ -60,7 +60,7 @@ Reads are the selectors a module declares (`money.*` and the shared ones are sys
 | | `rules` | 0 | 0 | `books.book`, `books.matches`, `money.ledger_shared`, `money.invoices`, `money.bank` |
 | | `planner` | 0 | 53,624 | the three `books.*`, `money.ledger_shared`, `money.invoices`, `money.bank` |
 | | `ask_lines`, `ask_match`, `ask_close` | 0 | 285,040, 266,240, 266,240 | `books.book`, `books.matches` / `books.months` / `books.fiscal`, `money.*` |
-| | `view_lines`, `view_match`, `view_status`, `view_pnl`, `view_devices`, `view_export` | 0 | 66,560, 2,216, 360, 2,048, 0, 2,688 | `books.*` and `money.*` per view (`money.sales_shared` for status, pnl, devices, export) |
+| | `view_lines`, `view_match`, `view_status`, `view_pnl`, `view_devices`, `view_export` | 0 | 66,560, 2,216, 360, 2,048, 0, 2,560 | `books.*` and `money.*` per view (`money.sales_shared` for status, pnl, devices, export) |
 | each tools subsystem | `declare.rows` | 23,408 (`declare.table` 48, `declare.progress` 23,360) | 32,768 | its own two |
 | | `call.unwrap_2` | 8 (`call.starts`) | 0 | `call.starts` |
 
