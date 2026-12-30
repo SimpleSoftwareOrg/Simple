@@ -65,10 +65,13 @@ static uint64_t order_digits(cred_index *table) {
     return compared;
 }
 
-uint64_t cred_index_order(cred_index *table) {
-    uint64_t compared = cred_heap_sort(table->windows, table->mixed);
-    table->mixed = core_at_most_u32(cred_keys_unique(table->windows, table->mixed, &compared), table->mixed);
-    return compared + order_digits(table);
+void cred_index_order(cred_index *table, uint64_t *compared) {
+    uint64_t steps = cred_heap_sort(table->windows, table->mixed);
+    table->mixed = core_at_most_u32(cred_keys_unique(table->windows, table->mixed, &steps), table->mixed);
+    steps += order_digits(table);
+    if (compared != NULL) {
+        *compared = steps;
+    }
 }
 
 void cred_index_seal(cred_index *table) {
@@ -79,7 +82,7 @@ void cred_index_seal(cred_index *table) {
         table->state = CRED_INDEX_FAILED;
         return;
     }
-    (void)cred_index_order(table);
+    cred_index_order(table, NULL);
     table->state = CRED_INDEX_SEALED;
 }
 
@@ -117,18 +120,20 @@ static uint64_t search_unit(const cred_index *table, core_str_t text, uint64_t o
     return used;
 }
 
-uint64_t cred_index_search(const cred_index *table, core_str_t text, bool *found) {
+void cred_index_search(const cred_index *table, core_str_t text, bool *found, uint64_t *compared) {
     cred_search_state state;
     uint64_t offset = 0;
-    uint64_t compared;
+    uint64_t steps;
     memset(&state, 0, sizeof state);
     while (offset < text.len && !state.found) {
         offset += search_unit(table, text, offset, &state);
     }
     *found = state.found;
-    compared = state.compared;
+    steps = state.compared;
     cred_wipe(&state, sizeof state);
-    return compared;
+    if (compared != NULL) {
+        *compared = steps;
+    }
 }
 
 static bool index_usable(const cred_index *table) {
@@ -143,7 +148,7 @@ bool cred_index_finds(const cred_index *table, core_str_t text) {
     if (text.len == 0 || (uint64_t)table->mixed + table->digits == 0) {
         return false;
     }
-    (void)cred_index_search(table, text, &found);
+    cred_index_search(table, text, &found, NULL);
     return found;
 }
 
