@@ -25,6 +25,21 @@ static void note_switch(const rootswap *swap, bool came_back) {
     root_times_switched(&crew, &how);
 }
 
+static void put_waited(const rootswap *swap, core_buf_t *line) {
+    root_line_put(line, "; requests waited ");
+    core_buf_put_u64(line, rootswap_now(swap) - swap->shut_ms);
+    root_line_put(line, " ms");
+}
+
+static void say_back(const rootswap *swap) {
+    const root_crew crew = root_crew_of(&swap->running);
+    core_buf_t line;
+    root_line_open(&crew, &line);
+    root_line_put(&line, "back to the application before");
+    put_waited(swap, &line);
+    root_line_say(&crew, &line, true);
+}
+
 static void open_requests(rootswap *swap) {
     root_memory *memory = swap->running.memory;
     sock_take_over(&memory->sockets, &swap->parked);
@@ -55,7 +70,8 @@ int32_t rootswap_put_back(rootswap *swap, const rootswap_ended *how) {
     if (result == EVHOST_OK) return settle(swap, how);
     rootswap_say_why(swap, result == EVHOST_STRANGER ? STRANGER : UNSAVED, result);
     if (result == EVHOST_POISONED) return root_poisoned(&crew);
-    swap->running.memory->disk_failed = result != EVHOST_STRANGER;
+    swap->is_strange = result == EVHOST_STRANGER;
+    swap->running.memory->disk_failed = !swap->is_strange;
     return result == EVHOST_STRANGER ? ROOT_EXIT_FAILED : ROOT_EXIT_HOST;
 }
 
@@ -71,7 +87,7 @@ int32_t rootswap_back(rootswap *swap, bool wanted) {
     if (code == ROOT_GOING) code = start_shut(&swap->running, NULL);
     if (code != ROOT_GOING) return code;
     open_requests(swap);
-    rootswap_say(swap, "back to the application before");
+    say_back(swap);
     note_switch(swap, true);
     rootswap_forget(swap, how);
     return ROOT_GOING;
@@ -81,9 +97,9 @@ static int32_t wait_for_ready(rootswap *swap) {
     root_crew crew = root_crew_of(&swap->running);
     swap->until_ms = rootswap_now(swap) + ROOTSWAP_READY_MS;
     swap->step = ROOTSWAP_OPENING;
-    swap->rows_changed = root_rows_changed(swap->running.memory);
+    swap->rows_waited = root_rows_missing(swap->running.memory);
     root_ready_begin(&crew);
-    return swap->running.memory->ready_said ? rootswap_open(swap) : ROOT_GOING;
+    return swap->rows_waited == 0 ? rootswap_open(swap) : ROOT_GOING;
 }
 
 static bool hold_place(rootswap *swap) {
@@ -127,10 +143,10 @@ static void say_exchanged(const rootswap *swap) {
     root_crew crew = root_crew_of(&swap->running);
     core_buf_t line;
     root_line_open(&crew, &line);
-    root_line_put(&line, "exchanged; requests waited ");
-    core_buf_put_u64(&line, rootswap_now(swap) - swap->shut_ms);
-    root_line_put(&line, " ms, tool rows changed ");
-    core_buf_put_u64(&line, swap->rows_changed);
+    root_line_put(&line, "exchanged");
+    put_waited(swap, &line);
+    root_line_put(&line, ", tool rows waited for ");
+    core_buf_put_u64(&line, swap->rows_waited);
     root_line_say(&crew, &line, false);
 }
 

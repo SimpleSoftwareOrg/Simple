@@ -89,6 +89,7 @@ static bool file_taken(rootload *load, int32_t source) {
 static bool file_read(rootload *load, int32_t folder, bool own_allowed) {
     int32_t source = pdl_source(folder, load->order.name);
     bool taken;
+    load->is_gone = source < 0 && rootload_is_missing();
     if (source < 0) return say_for_now(load, (rootload_told){"the ordered application is not there: ", load->order.name});
     memcpy(load->label, LABEL_START, sizeof LABEL_START - 1u);
     memcpy(load->label + sizeof LABEL_START - 1u, load->order.name, LABEL_DIGITS);

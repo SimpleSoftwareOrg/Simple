@@ -36,7 +36,7 @@ static const char LOCAL_WITH_ISSUER[] = "ACCESS_MODE=local cannot be combined wi
 static const char DEFAULT_LOCAL_EMAIL[] = "local@localhost";
 static const char NO_CREDENTIALS[] = "cannot read the credentials file";
 
-static bool split_path(char *dir, core_str_t path, core_str_t *name) {
+bool root_path_split(char *dir, core_str_t path, core_str_t *name) {
     static const char here[] = ".";
     size_t cut = path.len;
     while (cut > 0 && path.ptr[cut - 1u] != '/') cut--;
@@ -51,12 +51,17 @@ static bool split_path(char *dir, core_str_t path, core_str_t *name) {
     return name->len > 0;
 }
 
+static int32_t unread(const root_crew *crew) {
+    crew->memory->outside_failed = true;
+    return root_fail(crew, NO_CREDENTIALS);
+}
+
 static int32_t load_from(const root_crew *crew, ports_kfs_t files, core_str_t name) {
     root_memory *memory = crew->memory;
     core_buf_t why;
     if (!core_buf_init(&why, memory->why, sizeof memory->why)) return root_fail(crew, NO_CREDENTIALS);
     if (secrets_load(&memory->store, files, name, &why) != SECRETS_OK) {
-        if (core_buf_len(&why) == 0) return root_fail(crew, NO_CREDENTIALS);
+        if (core_buf_len(&why) == 0) return unread(crew);
         root_say_lines(crew, core_buf_str(&why));
         return ROOT_EXIT_FAILED;
     }
@@ -70,9 +75,9 @@ int32_t root_credentials_load(const root_crew *crew) {
     core_str_t name = {NULL, 0};
     ports_kfs_t files = {NULL, NULL};
     if (memory->args.credentials.ptr == NULL) return ROOT_GOING;
-    if (!split_path(memory->path, memory->args.credentials, &name) ||
+    if (!root_path_split(memory->path, memory->args.credentials, &name) ||
         !world->open(world->context, ROOT_PLACE_CREDENTIALS, memory->path, &files)) {
-        return root_fail(crew, NO_CREDENTIALS);
+        return unread(crew);
     }
     return load_from(crew, files, name);
 }

@@ -8,6 +8,13 @@
 #include "lib/mod/signin/catalog/signin_catalog.h"
 #include "lib/rt/evhost/evhost.h"
 
+typedef struct root_clear_note {
+    bool (*write)(void *context, const ports_kfs_t *data);
+    void *context;
+} root_clear_note;
+
+__attribute__((warn_unused_result)) bool root_is_clear(const root_crew *crew, const root_clear_note *note);
+void root_wipe(void *bytes, size_t len);
 __attribute__((warn_unused_result)) bool root_path_with(char *into, const char *dir, const char *suffix);
 __attribute__((warn_unused_result)) const signin_store *root_keys_of(void *context);
 __attribute__((warn_unused_result)) int32_t root_poisoned(const root_crew *crew);
@@ -36,8 +43,9 @@ __attribute__((warn_unused_result)) bool root_settings_retry(root_memory *memory
 __attribute__((warn_unused_result)) bool root_settings_holding(const root_memory *memory);
 __attribute__((warn_unused_result)) uint32_t root_settings_stop_cause(const root_memory *memory);
 void root_ready_begin(const root_crew *crew);
-__attribute__((warn_unused_result)) uint32_t root_rows_changed(root_memory *memory);
+__attribute__((warn_unused_result)) uint32_t root_rows_missing(root_memory *memory);
 void root_ready_check(const root_crew *crew);
+void root_ready_say_late(const root_crew *crew, uint64_t after_ms);
 __attribute__((warn_unused_result)) int32_t root_turn_one(const root_crew *crew);
 __attribute__((warn_unused_result)) int32_t root_listen_all(const root_crew *crew);
 __attribute__((warn_unused_result)) bool root_calm(const root_memory *memory);

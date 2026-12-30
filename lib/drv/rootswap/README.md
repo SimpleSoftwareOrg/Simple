@@ -9,7 +9,7 @@ other in two memories; listener, data directory and lock are handed over.
 | folding | the new one folds the event file beside the old one, at most `ROOTSWAP_FOLD_COST` a turn; the port was told before that it is tried | refused |
 | draining | it begins when the running one holds no input, waits for nobody outside and searches nothing in the event file (`evhost_searching`); no driver takes work; what was accepted is finished and what waited for the next group (`wait_kinds`) is written (`evhost_hurry`) within 1 s, else everybody is served again and the next try comes 5 s later, for 10 minutes | refused |
 | the exchange | the old host is sealed (`evhost_seal`): from here on it writes nothing; the last piece of the file, the port keeps the place where the file ends (`begins`), the old host closes, the new one opens on the fold, its drivers start | the way back |
-| opening | the search in the event file has ended and the tool table is accepted; after 5 s the new one opens without it, as after any start; the port settles the exchange (`settled`) | the way back |
+| opening | the tool table is accepted; the requests are served as soon as it is, what else the start still writes comes beside them; if it is not after 1 s, the line says how many rows are missing and which is the first; the port settles the exchange (`settled`) | the way back |
 
 Then the requests go on: a connection whose request was not taken yet keeps its bytes and is served by the new application, new ones waited in the queue of the listener.
 

@@ -9,7 +9,7 @@
 #include "lib/drv/rootload/rootorder.h"
 #include "lib/io/posix_dl/posix_dl.h"
 
-enum { ROOTLOAD_SENTENCE_BYTES = 320, ROOTLOAD_LABEL_BYTES = 17, ROOTLOAD_ROOMS = 2 };
+enum { ROOTLOAD_REST_MS = 200000, ROOTLOAD_SENTENCE_BYTES = 320, ROOTLOAD_LABEL_BYTES = 17, ROOTLOAD_ROOMS = 2 };
 
 typedef struct rootload_place {
     const char *folder;
@@ -23,6 +23,7 @@ typedef struct rootload {
     rootorder order;
     const rootapp_export *exported;
     bool may_pass;
+    bool is_gone;
     char label[ROOTLOAD_LABEL_BYTES];
     char sentence[ROOTLOAD_SENTENCE_BYTES];
 } rootload;
@@ -37,6 +38,7 @@ typedef struct rootload_host {
     const evseat_room *rooms;
     const rootload_pages *pages;
     const rootload_pages *page_rooms;
+    uint32_t rest_ms;
     bool own_folder_allowed;
     bool local_allowed;
 } rootload_host;

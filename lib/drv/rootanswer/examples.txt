@@ -44,7 +44,9 @@ running none
 served none
 number 0
 tries 0
+ends 0
 begun none
+place none
 state none
 skipped 0
 said 
@@ -54,7 +56,9 @@ running 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
 served none
 number 17
 tries 0
+ends 0
 begun none
+place none
 state kept
 skipped 0
 said 
@@ -64,7 +68,9 @@ running 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
 served none
 number 18
 tries 1
+ends 0
 begun none
+place none
 state trying
 skipped 0
 said 
@@ -74,7 +80,9 @@ running 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
 served none
 number 18
 tries 1
+ends 0
 begun 4096 12 77 fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210
+place none
 state trying
 skipped 0
 said 
@@ -84,7 +92,9 @@ running 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
 served fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210
 number 18
 tries 1
+ends 1
 begun none
+place 4096 12 77 fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210
 state serving
 skipped 0
 said 
@@ -94,7 +104,9 @@ running fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210
 served none
 number 18
 tries 1
+ends 0
 begun none
+place 4096 12 77 fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210
 state kept
 skipped 0
 said 
@@ -104,7 +116,9 @@ running 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
 served none
 number 18
 tries 1
+ends 0
 begun none
+place none
 state refused
 skipped 0
 said the application is refused: it was built for the boundary 2, this program has 1
@@ -114,7 +128,9 @@ running 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
 served none
 number 18
 tries 2
+ends 0
 begun none
+place none
 state refused
 skipped 12
 said the program ended twice with this application
@@ -124,7 +140,9 @@ running 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
 served none
 number 17
 tries 0
+ends 0
 begun none
+place none
 state kept
 skipped 0
 said 
@@ -134,7 +152,9 @@ running 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
 served none
 number 17
 tries 0
+ends 0
 begun none
+place none
 state odd
 skipped 0
 said 
@@ -144,7 +164,9 @@ running 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcde
 served none
 number 17
 tries 0
+ends 0
 begun none
+place none
 state kept
 skipped 0
 said 
@@ -154,7 +176,9 @@ running 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
 served none
 number 17
 tries 0
+ends 0
 begun 4096 12 77
+place none
 state serving
 skipped 0
 said 
@@ -164,7 +188,9 @@ running 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
 served none
 number 17
 tries 0
+ends 0
 begun none
+place none
 state kept
 skipped 0
 said 
@@ -174,7 +200,20 @@ application 1
 running 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
 served none
 number 17
+ends 0
 begun none
+place none
+state kept
+skipped 0
+said 
+== answer bad no ends
+application 1
+running 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+served none
+number 17
+tries 0
+begun none
+place none
 state kept
 skipped 0
 said 
@@ -183,7 +222,9 @@ application 1
 running 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
 number 17
 tries 0
+ends 0
 begun none
+place none
 state kept
 skipped 0
 said 
@@ -193,6 +234,19 @@ running 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
 served none
 number 17
 tries 0
+ends 0
+begun none
+place none
+state kept
+said 
+== answer bad no place
+application 1
+running 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+served none
+number 17
+tries 0
+ends 0
 begun none
 state kept
+skipped 0
 said 

@@ -61,3 +61,9 @@ int32_t rootswap_main(const root_config *config, const rootswap_port *port, cons
     crew = root_crew_of(&rootswap_one.running);
     return root_exit(&crew, code);
 }
+
+bool rootswap_is_clear(const root_words *words, const root_clear_note *note) {
+    root_memory *memory = rootswap_one.running.memory == NULL ? &rootswap_memories[0] : rootswap_one.running.memory;
+    const root_crew crew = {.world = root_world_real(), .memory = memory, .program = ""};
+    return crew.world != NULL && root_args_parse(words, &memory->args) && root_is_clear(&crew, note);
+}

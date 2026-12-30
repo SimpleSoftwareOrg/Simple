@@ -4,6 +4,7 @@ callbacks = [
     "rootswap_port.begins",
     "rootswap_port.begun",
     "rootswap_port.ended",
+    "rootswap_port.gives_up",
     "rootswap_port.instead",
     "rootswap_port.look",
     "rootswap_port.settled",

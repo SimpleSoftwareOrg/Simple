@@ -7,7 +7,7 @@
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
 
-enum { ROOTANSWER_HEX_BYTES = 64, ROOTANSWER_SENTENCE_BYTES = 256, ROOTANSWER_TEXT_BYTES = 768 };
+enum { ROOTANSWER_HEX_BYTES = 64, ROOTANSWER_SENTENCE_BYTES = 256, ROOTANSWER_TEXT_BYTES = 1024 };
 
 typedef enum { ROOTANSWER_NONE = 0, ROOTANSWER_TRYING, ROOTANSWER_SERVING, ROOTANSWER_KEPT, ROOTANSWER_REFUSED } rootanswer_state;
 
@@ -21,9 +21,11 @@ typedef struct rootanswer_place {
 typedef struct rootanswer {
     uint64_t number;
     uint64_t tries;
+    uint64_t ends;
     uint64_t skipped;
     rootanswer_state state;
     rootanswer_place begun;
+    rootanswer_place place;
     char running[ROOTANSWER_HEX_BYTES + 1];
     char served[ROOTANSWER_HEX_BYTES + 1];
     char sentence[ROOTANSWER_SENTENCE_BYTES];

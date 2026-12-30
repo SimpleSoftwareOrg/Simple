@@ -19,9 +19,7 @@ int32_t root_poisoned(const root_crew *crew) {
     return ROOT_EXIT_FAILED;
 }
 
-static int32_t open_failed(const root_crew *crew, evhost_rc result) {
-    if (result == EVHOST_POISONED) return root_poisoned(crew);
-    crew->memory->disk_failed = result == EVHOST_IO || result == EVHOST_NO_SPACE || result == EVHOST_UNSAVED;
+static int32_t say_open_failed(const root_crew *crew, evhost_rc result) {
     if (result == EVHOST_LOCKED) {
         return root_fail_on(crew, "another server is already running on ", core_str_from_cstr(crew->memory->lock_key));
     }
@@ -34,6 +32,15 @@ static int32_t open_failed(const root_crew *crew, evhost_rc result) {
                                "(EVHOST_GROUP); every event is kept; start the build that made it, or use an empty --dir");
     }
     return root_fail_on(crew, "cannot open the event file: ", core_str_from_cstr(root_host_rc_name(result)));
+}
+
+static int32_t open_failed(const root_crew *crew, evhost_rc result) {
+    int32_t code;
+    if (result == EVHOST_POISONED) return root_poisoned(crew);
+    if (result == EVHOST_LOCKED) crew->memory->outside_failed = true;
+    crew->memory->disk_failed = result == EVHOST_IO || result == EVHOST_NO_SPACE || result == EVHOST_UNSAVED;
+    code = say_open_failed(crew, result);
+    return crew->memory->disk_failed ? ROOT_EXIT_HOST : code;
 }
 
 static bool cut_offset(const root_crew *crew, uint64_t *offset) {

@@ -5,7 +5,7 @@
 #include "lib/drv/root/tests/fixture.h"
 #include "lib/drv/rootapp/rootapp.h"
 
-enum { ROOMS = 2, STATE_BYTES = 8388608, TABLE_BYTES = 4194304, BUFFER_BYTES = 4194304, SCRATCH = 65536, PLAN_ROWS = 512 };
+enum { ROOMS = 2, STATE_BYTES = 8388608, TABLE_BYTES = 4194304, BUFFER_BYTES = 4194304, SCRATCH = 131072, PLAN_ROWS = 512 };
 enum { WORDS = 8, WORD_BYTES = 64, SEAT_TURNS = 64, INSTANCES = 4, SYSTEMS = 2 };
 
 typedef struct kit_room {
@@ -140,6 +140,12 @@ static bool stopped(void *context, const rootswap_sight *sight) {
     return true;
 }
 
+static bool gives_up(void *context, const rootswap_sight *sight) {
+    (void)context;
+    (void)sight;
+    return false;
+}
+
 static bool wants_back(void *context, const rootswap_sight *sight) {
     (void)context;
     (void)sight;
@@ -185,7 +191,7 @@ static bool whole_is_bare(void) {
 
 bool swap_kit_starts(void) {
     const rootswap_port port = {.context = &swap_kit, .look = look, .instead = instead, .starts = starts, .begins = begins, .begun = begun, .settled = settled,
-                                .stopped = stopped, .wants_back = wants_back, .ended = ended};
+                                .stopped = stopped, .gives_up = gives_up, .wants_back = wants_back, .ended = ended};
     for (uint32_t index = 0; index < WORDS; index++) words[index] = word_bytes[index];
     memset(&swap_kit, 0, sizeof swap_kit);
     memset(&rootswap_one, 0, sizeof rootswap_one);

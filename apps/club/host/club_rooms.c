@@ -44,4 +44,5 @@ const evseat_room club_rooms[CLUB_ROOMS] = {
 static const rootload_pages whole_rooms[CLUB_ROOMS] = {{&first, sizeof first}, {&second, sizeof second}};
 static const rootload_pages page_rooms[CLUB_ROOMS] = {{first.pages, sizeof first.pages}, {second.pages, sizeof second.pages}};
 
-const rootload_host club_host_rooms = {.program = "club_host", .rooms = club_rooms, .pages = whole_rooms, .page_rooms = page_rooms};
+const rootload_host club_host_rooms = {.program = "club_host", .rest_ms = ROOTLOAD_REST_MS,
+                                       .rooms = club_rooms, .pages = whole_rooms, .page_rooms = page_rooms};

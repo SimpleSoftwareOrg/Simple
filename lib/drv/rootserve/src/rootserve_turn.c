@@ -113,13 +113,18 @@ int32_t root_turn_one(const root_crew *crew) {
     return ROOT_GOING;
 }
 
+static int32_t not_bound(const root_crew *crew, plis_rc_t result) {
+    crew->memory->outside_failed = true;
+    if (result == PLIS_INUSE) return root_fail(crew, "cannot listen on 127.0.0.1: the port is in use");
+    return root_fail(crew, "cannot listen on 127.0.0.1: the bind failed");
+}
+
 static int32_t listen_now(const root_crew *crew) {
     root_memory *memory = crew->memory;
     uint16_t port = memory->args.port;
     plis_rc_t result = plis_listen(crew->world->listener, &port);
     core_buf_t line;
-    if (result == PLIS_INUSE) return root_fail(crew, "cannot listen on 127.0.0.1: the port is in use");
-    if (result != PLIS_OK) return root_fail(crew, "cannot listen on 127.0.0.1: the bind failed");
+    if (result != PLIS_OK) return not_bound(crew, result);
     memory->listening = true;
     if (!core_buf_init(&line, memory->line, sizeof memory->line)) return ROOT_EXIT_FAILED;
     root_line_put(&line, "serving http://127.0.0.1:");
@@ -142,7 +147,7 @@ int32_t root_listen_all(const root_crew *crew) {
     return code;
 }
 
-static void wipe(void *bytes, size_t len) {
+void root_wipe(void *bytes, size_t len) {
     volatile unsigned char *cursor = bytes;
     for (size_t index = 0; index < len; index++) cursor[index] = 0;
 }
@@ -173,8 +178,8 @@ void root_forget(const root_crew *crew) {
     say_dropped(crew);
     root_store_end(crew);
     secrets_forget(&memory->store);
-    wipe(&memory->access, sizeof memory->access);
-    wipe(memory->why, sizeof memory->why);
+    root_wipe(&memory->access, sizeof memory->access);
+    root_wipe(memory->why, sizeof memory->why);
     evhost_close(&memory->host);
 }
 

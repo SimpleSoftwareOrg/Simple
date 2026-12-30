@@ -4,7 +4,9 @@
 #include "lib/drv/root/tests/fixture.h"
 #include "lib/drv/rootswap/tests/swap_kit.h"
 
-enum { SOME_TURNS = 4, MANY_CALLS = 8 };
+enum { SOME_TURNS = 4, MANY_CALLS = 8, SLOW_MS = 400 };
+
+static root_exchanger quick;
 
 static bool serves(void) {
     if (!swap_kit_starts() || swap_kit_turns(SOME_TURNS) != ROOT_GOING) return false;
@@ -126,13 +128,45 @@ static void t_a_write_behind_the_place_is_refused_and_seen(ctest_t *test) {
     CHECK(test, swap_kit.end == ROOTSWAP_SWITCHED && swap_kit_running() == 1);
 }
 
-static void t_an_exchange_waits_until_the_new_one_is_ready(ctest_t *test) {
+static void t_a_new_one_without_its_tool_rows_gives_way(ctest_t *test) {
     root_fx_reset();
     fx_use_rows(true);
     CHECK(test, serves());
     CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_GOING);
-    CHECK(test, swap_kit.end == ROOTSWAP_SWITCHED);
+    CHECK(test, swap_kit.end == ROOTSWAP_BACK && swap_kit_running() == 0 && !swap_kit.begun);
     CHECK(test, swap_kit.settled_ms - swap_kit.begun_ms >= ROOTSWAP_READY_MS);
+    CHECK(test, swap_kit.settled_ms - swap_kit.begun_ms < 2 * ROOTSWAP_READY_MS);
+    CHECK(test, fx_said_error("not ready after 1 s: ") && fx_said_error("back to the application before; requests waited "));
+    CHECK_EQ_I64(test, swap_kit_turns(SOME_TURNS), ROOT_GOING);
+}
+
+static void t_a_refusal_before_the_seat_leaves_the_old_one(ctest_t *test) {
+    root_fx_reset();
+    CHECK(test, serves());
+    rootswap_one.running.memory->pages.listening = true;
+    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_GOING);
+    rootswap_one.running.memory->pages.listening = false;
+    CHECK(test, swap_kit.end == ROOTSWAP_REFUSED && swap_kit_running() == 0 && swap_kit.begins == 0);
+    swap_kit.offered = true;
+    CHECK_EQ_I64(test, swap_kit_turns_until(2), ROOT_GOING);
+    CHECK(test, swap_kit.end == ROOTSWAP_SWITCHED && swap_kit_running() == 1);
+}
+
+static https_outcome slow_exchange(void *context, const root_asked *asked) {
+    simclock_advance(&fx_clock, SLOW_MS);
+    return quick.exchange(context, asked);
+}
+
+static void t_a_slow_turn_after_the_exchange_is_told(ctest_t *test) {
+    root_fx_reset();
+    fx_requests = 1;
+    CHECK(test, serves());
+    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_GOING);
+    CHECK(test, swap_kit.end == ROOTSWAP_SWITCHED && fx_said_count("slow turn: https") == 0);
+    quick = rootswap_one.running.memory->counter.inner;
+    rootswap_one.running.memory->counter.inner.exchange = slow_exchange;
+    CHECK_EQ_I64(test, swap_kit_turns(SOME_TURNS), ROOT_GOING);
+    CHECK_EQ_U64(test, fx_said_count("slow turn: https"), 1);
 }
 
 static void t_a_start_is_counted_once_and_with_the_lock(ctest_t *test) {
@@ -170,7 +204,9 @@ CTEST_SUITE("rootswap",
             {"a_place_that_cannot_be_written_changes_nothing", t_a_place_that_cannot_be_written_changes_nothing},
             {"a_place_neither_written_nor_taken_back_ends_the_program", t_a_place_neither_written_nor_taken_back_ends_the_program},
             {"a_write_behind_the_place_is_refused_and_seen", t_a_write_behind_the_place_is_refused_and_seen},
-            {"an_exchange_waits_until_the_new_one_is_ready", t_an_exchange_waits_until_the_new_one_is_ready},
+            {"a_new_one_without_its_tool_rows_gives_way", t_a_new_one_without_its_tool_rows_gives_way},
+            {"a_refusal_before_the_seat_leaves_the_old_one", t_a_refusal_before_the_seat_leaves_the_old_one},
+            {"a_slow_turn_after_the_exchange_is_told", t_a_slow_turn_after_the_exchange_is_told},
             {"a_start_is_counted_once_and_with_the_lock", t_a_start_is_counted_once_and_with_the_lock},
             {"a_start_that_finds_another_server_is_not_counted", t_a_start_that_finds_another_server_is_not_counted},
             {"a_stop_is_told_once", t_a_stop_is_told_once})

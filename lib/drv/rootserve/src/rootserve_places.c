@@ -24,6 +24,7 @@ static int32_t open_data(const root_crew *crew) {
     root_memory *memory = crew->memory;
     core_str_t dir = core_str_from_cstr(memory->args.dir);
     if (!world->open(world->context, ROOT_PLACE_DATA, memory->args.dir, &memory->data)) {
+        memory->outside_failed = true;
         return root_fail_on(crew, "cannot open the data directory: ", dir);
     }
     return ROOT_GOING;
@@ -40,6 +41,7 @@ static int32_t take_lock(const root_crew *crew) {
     key = core_str_from_cstr(memory->lock_key);
     taken = world->lock.ops->acquire(world->lock.ctx, key, ROOT_LOCK_DEADLINE);
     memory->locked = taken == PORTS_LOCK_OK;
+    if (!memory->locked) memory->outside_failed = true;
     if (taken == PORTS_LOCK_E_BUSY) return root_fail_on(crew, "another server is already running on ", key);
     if (!memory->locked) return root_fail_on(crew, "cannot take the lock ", key);
     return ROOT_GOING;
@@ -50,6 +52,7 @@ static int32_t open_blobs(const root_crew *crew) {
     root_memory *memory = crew->memory;
     if (!root_path_with(memory->path, memory->args.dir, BLOBS_SUFFIX) ||
         !world->open(world->context, ROOT_PLACE_BLOBS, memory->path, &memory->blob_files)) {
+        memory->outside_failed = true;
         return root_fail_on(crew, "cannot open the blob directory: ", core_str_from_cstr(memory->path));
     }
     return ROOT_GOING;

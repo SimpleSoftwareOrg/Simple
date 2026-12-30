@@ -25,7 +25,7 @@ static void take_places(root_memory *into, const root_memory *from) {
     memcpy(into->lock_key, from->lock_key, sizeof into->lock_key);
 }
 
-static bool folds(rootswap *swap) {
+bool rootswap_folds(rootswap *swap) {
     root_crew crew = root_crew_of(&swap->other);
     evhost_rc result = evhost_beside_open(&swap->beside, &swap->running.memory->host, &swap->other.memory->hosting);
     if (result == EVHOST_OK) return true;
@@ -44,15 +44,18 @@ bool rootswap_seat(rootswap *swap, const root_config *config) {
     return true;
 }
 
-bool rootswap_prepare(rootswap *swap, const root_config *config) {
-    if (!listens_elsewhere(swap->running.memory)) return rootswap_seat(swap, config) && folds(swap);
+bool rootswap_takes(rootswap *swap, const root_config *config) {
+    swap->other.config = config;
+    if (!listens_elsewhere(swap->running.memory)) return true;
     rootswap_say(swap, "an application with more than one listener cannot be exchanged yet");
     return false;
 }
 
 void rootswap_drop_other(rootswap *swap) {
-    const root_crew crew = root_crew_of(&swap->other);
-    root_forget(&crew);
+    if (swap->other.config != NULL) {
+        const root_crew crew = root_crew_of(&swap->other);
+        root_forget(&crew);
+    }
     memset(swap->other.memory, 0, sizeof *swap->other.memory);
     swap->other.config = NULL;
 }

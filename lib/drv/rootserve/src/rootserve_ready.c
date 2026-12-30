@@ -26,12 +26,13 @@ static void say_ready(const root_crew *crew) {
     root_line_say(crew, &line, false);
 }
 
-static void say_late(const root_crew *crew, ready_tables tables) {
-    endpoints_gap gap = endpoints_missing(tables.held, tables.wanted);
+void root_ready_say_late(const root_crew *crew, uint64_t after_ms) {
+    const ready_tables tables = tables_of(crew->memory);
+    const endpoints_gap gap = endpoints_missing(tables.held, tables.wanted);
     core_buf_t line;
     root_line_open(crew, &line);
     root_line_put(&line, "not ready after ");
-    core_buf_put_u64(&line, ROOT_READY_WITHIN_MS / READY_MS_PER_S);
+    core_buf_put_u64(&line, after_ms / READY_MS_PER_S);
     root_line_put(&line, " s: ");
     core_buf_put_u64(&line, gap.held);
     root_line_put(&line, " of ");
@@ -41,7 +42,7 @@ static void say_late(const root_crew *crew, ready_tables tables) {
     root_line_say(crew, &line, true);
 }
 
-uint32_t root_rows_changed(root_memory *memory) {
+uint32_t root_rows_missing(root_memory *memory) {
     const ready_tables tables = tables_of(memory);
     endpoints_gap gap;
     if (tables.held == NULL || tables.wanted == NULL) return 0;
@@ -63,7 +64,7 @@ void root_ready_check(const root_crew *crew) {
         return;
     }
     if (now < memory->ready_look_ms) return;
-    if (!memory->ready_late) say_late(crew, tables);
+    if (!memory->ready_late) root_ready_say_late(crew, ROOT_READY_WITHIN_MS);
     memory->ready_late = true;
     memory->ready_look_ms = now + ROOT_READY_AGAIN_MS;
 }

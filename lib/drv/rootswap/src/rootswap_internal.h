@@ -12,7 +12,8 @@ extern rootswap rootswap_one;
 extern root_memory rootswap_memories[ROOTSWAP_MEMORIES];
 
 __attribute__((warn_unused_result)) uint64_t rootswap_now(const rootswap *swap);
-__attribute__((warn_unused_result)) bool rootswap_prepare(rootswap *swap, const root_config *config);
+__attribute__((warn_unused_result)) bool rootswap_takes(rootswap *swap, const root_config *config);
+__attribute__((warn_unused_result)) bool rootswap_folds(rootswap *swap);
 __attribute__((warn_unused_result)) rootswap_sight rootswap_seen(const rootswap *swap);
 void rootswap_watch(rootswap *swap, const root_world *real);
 void rootswap_say(rootswap *swap, const char *sentence);
