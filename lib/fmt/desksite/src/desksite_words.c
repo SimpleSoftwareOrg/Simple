@@ -26,7 +26,7 @@ bool desksite_take_word(core_str_t *rest, core_str_t *word) {
 
 bool desksite_take_quoted(core_str_t *rest, core_str_t *inner) {
     size_t end = 1u;
-    if (rest->ptr == NULL || rest->len < 2u || rest->ptr[0] != '"') {
+    if (rest->ptr == NULL || rest->len <= 1u || rest->ptr[0] != '"') {
         return false;
     }
     while (end < rest->len && rest->ptr[end] != '"') {

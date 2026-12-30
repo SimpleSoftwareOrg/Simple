@@ -85,10 +85,10 @@ bool pushoffer_greet(const pushoffer_reader *reader, core_buf_t *into) {
         return false;
     }
     start = core_buf_len(into);
-    parts[0] = (core_str_t){"version=1", 9};
+    parts[0] = (core_str_t){"version=1", sizeof "version=1" - 1u};
     if (reader->push_options) {
-        parts[1] = (core_str_t){"\0push-options", 13};
-        count = 2;
+        parts[1] = (core_str_t){"\0push-options", sizeof "\0push-options" - 1u};
+        count = sizeof parts / sizeof parts[0];
     }
     put_packet(into, parts, count);
     core_buf_put(into, "0000", PACKET_HEAD);
@@ -97,7 +97,7 @@ bool pushoffer_greet(const pushoffer_reader *reader, core_buf_t *into) {
 
 static void put_pair(core_buf_t *into, const char *label, core_str_t value) {
     core_str_t parts[2] = {core_str_from_cstr(label), value};
-    put_packet(into, parts, 2);
+    put_packet(into, parts, sizeof parts / sizeof parts[0]);
 }
 
 bool pushoffer_take(const pushoffer_reader *reader, const pushoffer_place *place, core_buf_t *into) {
@@ -127,7 +127,7 @@ static void put_refusal_line(core_buf_t *into, const pushoffer_command *command,
         {" ", 1},
         reason,
     };
-    put_packet(into, parts, 4);
+    put_packet(into, parts, sizeof parts / sizeof parts[0]);
 }
 
 bool pushoffer_refuse(const pushoffer_reader *reader, core_str_t reason, core_buf_t *into) {

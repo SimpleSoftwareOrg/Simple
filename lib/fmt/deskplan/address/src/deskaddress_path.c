@@ -35,7 +35,7 @@ static bool deskaddress_segments_valid(core_str_t path, size_t *bad_at) {
 
 bool deskaddress_path(core_str_t path, size_t *bad_at) {
     *bad_at = 0;
-    if (path.len < 2u || path.ptr == NULL || path.ptr[0] != '/') {
+    if (path.len <= 1u || path.ptr == NULL || path.ptr[0] != '/') {
         return false;
     }
     return deskaddress_segments_valid(path, bad_at);

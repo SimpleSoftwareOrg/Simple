@@ -1,5 +1,8 @@
 #include <string.h>
 
+#include "lib/base/core/hex.h"
+#include "lib/base/core/parse.h"
+#include "lib/base/core/units.h"
 #include "lib/fmt/deskplan/address/deskaddress.h"
 #include "lib/fmt/pagetree/src/pagetree_internal.h"
 
@@ -8,7 +11,8 @@ enum {
     PAGETREE_DNS_HOST_MAX = 253,
     PAGETREE_IPV4_OCTET_MAX = 255,
     PAGETREE_IPV4_OCTETS = 4,
-    PAGETREE_LOWER_HEX_OFFSET = 10
+    PAGETREE_HEX_PREFIX_BYTES = sizeof "0x" - 1,
+    PAGETREE_ESCAPE_NIBBLE_BITS = 4
 };
 
 static const unsigned char pagetree_url_min_byte = 0x21u;
@@ -44,19 +48,6 @@ static bool pagetree_is_lower_label_char(unsigned char byte) {
            byte == (unsigned char)'-';
 }
 
-static int32_t pagetree_hex_val(unsigned char byte) {
-    if (pagetree_is_digit(byte)) {
-        return (int32_t)(byte - (unsigned char)'0');
-    }
-    if (byte >= (unsigned char)'a' && byte <= (unsigned char)'f') {
-        return (int32_t)(byte - (unsigned char)'a') + PAGETREE_LOWER_HEX_OFFSET;
-    }
-    if (byte >= (unsigned char)'A' && byte <= (unsigned char)'F') {
-        return (int32_t)(byte - (unsigned char)'A') + PAGETREE_LOWER_HEX_OFFSET;
-    }
-    return -1;
-}
-
 static bool pagetree_scan_label_chars(core_str_t label, bool *all_digits_out, uint32_t *value_out) {
     bool all_digits = true;
     uint32_t value = 0u;
@@ -68,7 +59,7 @@ static bool pagetree_scan_label_chars(core_str_t label, bool *all_digits_out, ui
         if (!pagetree_is_digit(byte)) {
             all_digits = false;
         } else if (value <= (uint32_t)PAGETREE_IPV4_OCTET_MAX) {
-            value = value * 10u + (uint32_t)(byte - (unsigned char)'0');
+            value = value * CORE_DECIMAL_BASE + (uint32_t)(byte - (unsigned char)'0');
         }
     }
     *all_digits_out = all_digits;
@@ -94,11 +85,11 @@ static bool pagetree_label_valid(core_str_t label, bool *all_digits_out, bool *o
 }
 
 static bool pagetree_hex_numeric_label(core_str_t label) {
-    if (label.len < 3u || label.ptr[0] != '0' || label.ptr[1] != 'x') {
+    if (label.len <= PAGETREE_HEX_PREFIX_BYTES || label.ptr[0] != '0' || label.ptr[1] != 'x') {
         return false;
     }
-    for (size_t index = 2u; index < label.len; index++) {
-        if (pagetree_hex_val((unsigned char)label.ptr[index]) < 0) {
+    for (size_t index = PAGETREE_HEX_PREFIX_BYTES; index < label.len; index++) {
+        if (core_parse_hex_nibble(label.ptr[index]) < 0) {
             return false;
         }
     }
@@ -153,19 +144,19 @@ bool pagetree_host_valid(core_str_t host) {
 }
 
 static bool pagetree_bad_pct_value(uint32_t decoded) {
-    return decoded == 0x2Eu || decoded == 0x2Fu || decoded == 0x5Cu || decoded == 0x00u;
+    return decoded == '.' || decoded == '/' || decoded == '\\' || decoded == '\0';
 }
 
 static bool pagetree_pct_ok(core_str_t segment, size_t index) {
-    if (index + 2u >= segment.len) {
+    if (index + CORE_HEX_SIGNS_OF_BYTE >= segment.len) {
         return false;
     }
-    int32_t high = pagetree_hex_val((unsigned char)segment.ptr[index + 1u]);
-    int32_t low = pagetree_hex_val((unsigned char)segment.ptr[index + 2u]);
+    int32_t high = core_parse_hex_nibble(segment.ptr[index + 1u]);
+    int32_t low = core_parse_hex_nibble(segment.ptr[index + CORE_HEX_SIGNS_OF_BYTE]);
     if (high < 0 || low < 0) {
         return false;
     }
-    uint32_t decoded = ((uint32_t)high << 4u) | (uint32_t)low;
+    uint32_t decoded = ((uint32_t)high << PAGETREE_ESCAPE_NIBBLE_BITS) | (uint32_t)low;
     return !pagetree_bad_pct_value(decoded);
 }
 
@@ -180,7 +171,7 @@ static bool pagetree_path_segment_valid(core_str_t segment) {
         if (!pagetree_pct_ok(segment, index)) {
             return false;
         }
-        index += 2u;
+        index += CORE_HEX_SIGNS_OF_BYTE;
     }
     return true;
 }

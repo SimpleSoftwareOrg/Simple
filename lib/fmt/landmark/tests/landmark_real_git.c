@@ -3,6 +3,17 @@
 
 #include "lib/fmt/landmark/landmark.h"
 
+enum {
+    LANDING = 412,
+    PLACE = 2,
+    TOTAL = 3,
+    FIRST_CHANGE = 57,
+    FIRST_VERSION = 2,
+    SECOND_CHANGE = 61,
+    TAKEN_BACK = 398,
+    BOTH = 2
+};
+
 static landmark_mark mark;
 static char output_room[LANDMARK_MESSAGE_BYTES + 2];
 static core_buf_t output_buf;
@@ -13,19 +24,19 @@ static const char question_hex[LANDMARK_QUESTION_HEX + 1] =
     "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
 static void fill_figures(void) {
-    mark.landing = 412u;
-    mark.place = 2u;
-    mark.total = 3u;
+    mark.landing = LANDING;
+    mark.place = PLACE;
+    mark.total = TOTAL;
     mark.change_count = 1u;
-    mark.changes[0] = (landmark_change){57u, 2u};
+    mark.changes[0] = (landmark_change){FIRST_CHANGE, FIRST_VERSION};
     mark.question = (core_str_t){question_hex, LANDMARK_QUESTION_HEX};
 }
 
 static core_str_t fill_full_case(void) {
-    mark.change_count = 2u;
-    mark.changes[1] = (landmark_change){61u, 1u};
-    mark.takes_back = 398u;
-    mark.break_count = 2u;
+    mark.change_count = BOTH;
+    mark.changes[1] = (landmark_change){SECOND_CHANGE, 1u};
+    mark.takes_back = TAKEN_BACK;
+    mark.break_count = BOTH;
     mark.breaks[0] = core_str_from_cstr("lib/fmt/alpha");
     mark.breaks[1] = core_str_from_cstr("tools/beta");
     return core_str_from_cstr("add parser\n\nSigned-off-by: Alice <alice@example.invalid>");

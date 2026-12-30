@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/hex.h"
 #include "lib/fmt/pressbody/pressbody.h"
 
 enum {
@@ -16,9 +17,7 @@ enum {
     PRESSBODY_BIT_WHO = 1u << 7,
     PRESSBODY_MEMBERS_MAX = 5,
     PRESSBODY_FORM_BITS = PRESSBODY_BIT_WHO - 1u,
-    PRESSBODY_MASK_TAP = PRESSBODY_BIT_TAP | PRESSBODY_BIT_THING | PRESSBODY_BIT_SEEN | PRESSBODY_BIT_NUMBER,
-    PRESSBODY_HEX_BASE = 16,
-    PRESSBODY_HEX_BAD = 16
+    PRESSBODY_MASK_TAP = PRESSBODY_BIT_TAP | PRESSBODY_BIT_THING | PRESSBODY_BIT_SEEN | PRESSBODY_BIT_NUMBER
 };
 
 typedef struct pressbody_cursor {
@@ -42,18 +41,6 @@ static bool pressbody_is_tap(unsigned char code) {
 
 static bool pressbody_is_label(unsigned char code) {
     return (code >= 'A' && code <= 'Z') || pressbody_is_tap(code) || code == '-' || code == ':';
-}
-
-static uint8_t pressbody_hex_value(unsigned char code) {
-    if (code >= '0' && code <= '9') {
-        uint8_t value = code - '0';
-        return value;
-    }
-    if (code >= 'a' && code <= 'f') {
-        uint8_t value = code - 'a';
-        return value + 10u;
-    }
-    return PRESSBODY_HEX_BAD;
 }
 
 static void pressbody_skip_space(pressbody_cursor *cursor) {
@@ -110,16 +97,7 @@ static bool pressbody_copy_text(pressbody_span span, char *dest, uint8_t *out_le
 }
 
 static bool pressbody_read_hex(pressbody_span span, uint8_t *out, size_t bytes) {
-    if (span.len != bytes * 2u) return false;
-    for (size_t index = 0; index < bytes; index++) {
-        uint8_t high = pressbody_hex_value(span.bytes[index * 2u]);
-        uint8_t low = pressbody_hex_value(span.bytes[index * 2u + 1u]);
-        uint32_t value;
-        if (high == PRESSBODY_HEX_BAD || low == PRESSBODY_HEX_BAD) return false;
-        value = (uint32_t)high * PRESSBODY_HEX_BASE + low;
-        out[index] = value & UINT8_MAX;
-    }
-    return true;
+    return core_hex_read(out, (core_str_t){(const char *)span.bytes, span.len}, bytes);
 }
 
 static bool pressbody_read_number(pressbody_span span, uint8_t number[PRESSBODY_NUMBER_BYTES]) {
