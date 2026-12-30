@@ -251,8 +251,8 @@ static void check_request(const call_request *call, uint16_t kind, const unsigne
 static bool through_kit(const call_request *call, const sending *send, delivered *seen) {
     evtest_rc sent = reserve_ask_bench_send(call, send->tail, send->tail_bytes, (send->flags & 2u) != 0u);
     if (sent != EVTEST_OK) return false;
-    seen->count = ask_bench_outputs();
-    seen->kind = ask_bench_output_kind(0);
+    seen->count = reservations_ask_bench_outputs();
+    seen->kind = reservations_ask_bench_output_kind(0);
     if (seen->count > 0u) require(ask_bench_output_payload(0, &seen->payload, &seen->bytes));
     return true;
 }
