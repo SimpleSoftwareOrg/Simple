@@ -9,6 +9,8 @@
 #include "lib/base/ports/ports.h"
 #include "lib/io/posix_fs/posix_fs.h"
 
+enum { POSIX_FS_PERMISSION_BITS = 0777 };
+
 /* The real pread entry of posix_fs_sys_libc. */
 __attribute__((warn_unused_result)) int64_t posix_fs_sys_pread(void *ctx, int fd, void *buf, size_t len, uint64_t offset);
 /* Shared helpers of posix_fs.c: errno mapping, check 3 and 4 with the NUL-terminated name copy, EINTR-repeating

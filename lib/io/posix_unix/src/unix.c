@@ -1,10 +1,20 @@
 #include <errno.h>
-#include <limits.h>
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
+#include "lib/base/core/narrow.h"
 #include "lib/io/posix_unix/posix_unix.h"
 
-#define PUNIX_STAGE_TRIES 256u
+enum { STAGE_TRIES = 256, STAGE_MODE = 0700, PERMISSION_BITS = 0777 };
+
+enum {
+    STAGE_TAG_AT = sizeof "/." - 1,
+    STAGE_TAG_SIGNS = 2,
+    STAGE_NAME_BYTES = STAGE_TAG_AT + STAGE_TAG_SIGNS,
+    LEAF_BYTES = sizeof "/s" - 1
+};
+
+_Static_assert(STAGE_NAME_BYTES + LEAF_BYTES == PUNIX_STAGE_EXTRA, "what the stage adds to the folder of the path");
 
 typedef struct stage_ctx_t {
     const char *path;
@@ -15,18 +25,8 @@ typedef struct stage_ctx_t {
 } stage_ctx_t;
 
 static int to_fd(int64_t val) {
-    if (val < 0 || val > (int64_t)INT_MAX) {
-        return -1;
-    }
-    int out = 0;
-    int64_t rem = val;
-    for (int bit = 1 << 30; bit != 0; bit >>= 1) {
-        if (rem >= (int64_t)bit) {
-            rem -= (int64_t)bit;
-            out |= bit;
-        }
-    }
-    return out;
+    int32_t fd = -1;
+    return val >= 0 && core_narrow_i32(val, &fd) ? fd : -1;
 }
 
 static bool fs_seam_a_ok(const punix_sys_t *sys) {
@@ -212,24 +212,28 @@ static punix_rc_t move_and_judge(punix_t *listener, const stage_ctx_t *stage) {
 }
 
 static uint64_t mix64(uint64_t val) {
-    val += 0x9e3779b97f4a7c15ULL;
-    val = (val ^ (val >> 30)) * 0xbf58476d1ce4e5b9ULL;
-    val = (val ^ (val >> 27)) * 0x94d049bb133111ebULL;
-    return val ^ (val >> 31);
+    enum { FIRST_SHIFT = 30, SECOND_SHIFT = 27, LAST_SHIFT = 31 };
+    static const uint64_t golden_step = 0x9e3779b97f4a7c15ULL;
+    static const uint64_t first_factor = 0xbf58476d1ce4e5b9ULL, second_factor = 0x94d049bb133111ebULL;
+    val += golden_step;
+    val = (val ^ (val >> FIRST_SHIFT)) * first_factor;
+    val = (val ^ (val >> SECOND_SHIFT)) * second_factor;
+    return val ^ (val >> LAST_SHIFT);
 }
 
-static void fmt_b36_2(char out[2], uint64_t val) {
+static void fmt_tag(char out[STAGE_TAG_SIGNS], uint64_t val) {
     static const char alpha[] = "0123456789abcdefghijklmnopqrstuvwxyz";
-    uint64_t idx = val % (36u * 36u);
-    out[0] = alpha[(idx / 36u) % 36u];
-    out[1] = alpha[idx % 36u];
+    enum { BASE = sizeof alpha - 1 };
+    uint64_t idx = val % (BASE * BASE);
+    out[0] = alpha[(idx / BASE) % BASE];
+    out[1] = alpha[idx % BASE];
 }
 
 static void set_leaf(char dst[PUNIX_PATH_MAX + 1u], const char *dir, size_t len, char leaf) {
     memcpy(dst, dir, len);
     dst[len] = '/';
     dst[len + 1u] = leaf;
-    dst[len + 2u] = '\0';
+    dst[len + LEAF_BYTES] = '\0';
 }
 
 static bool make_stage_paths(stage_ctx_t *stage, uint64_t tag, size_t *dir_len_out) {
@@ -242,19 +246,21 @@ static bool make_stage_paths(stage_ctx_t *stage, uint64_t tag, size_t *dir_len_o
     }
     stage->dir[dlen] = '/';
     stage->dir[dlen + 1u] = '.';
-    fmt_b36_2(stage->dir + dlen + 2u, tag);
-    stage->dir[dlen + 4u] = '\0';
-    set_leaf(stage->sock, stage->dir, dlen + 4u, 's');
-    set_leaf(stage->old, stage->dir, dlen + 4u, 'o');
+    fmt_tag(stage->dir + dlen + STAGE_TAG_AT, tag);
+    stage->dir[dlen + STAGE_NAME_BYTES] = '\0';
+    set_leaf(stage->sock, stage->dir, dlen + STAGE_NAME_BYTES, 's');
+    set_leaf(stage->old, stage->dir, dlen + STAGE_NAME_BYTES, 'o');
     *dir_len_out = dlen;
     return true;
 }
 
 static uint64_t stage_seed(const punix_t *listener, const stage_ctx_t *stage, uint32_t seq) {
-    uint64_t hash = 0xcbf29ce484222325ULL ^ ((uint64_t)seq << 32) ^ (uint64_t)stage->mode ^
+    static const uint64_t fnv_offset_basis = 0xcbf29ce484222325ULL;
+    static const uint64_t fnv_prime = 0x100000001b3ULL;
+    uint64_t hash = fnv_offset_basis ^ ((uint64_t)seq << CORE_BITS_OF_32) ^ (uint64_t)stage->mode ^
                     (uint64_t)listener->max_conn;
     for (size_t index = 0; stage->path[index] != '\0'; index++) {
-        hash = (hash ^ (uint64_t)(unsigned char)stage->path[index]) * 0x100000001b3ULL;
+        hash = (hash ^ (uint64_t)(unsigned char)stage->path[index]) * fnv_prime;
     }
     return hash;
 }
@@ -262,7 +268,7 @@ static uint64_t stage_seed(const punix_t *listener, const stage_ctx_t *stage, ui
 static int mkdir_stage_once(punix_t *listener, const char *dir) {
     int64_t mk_res = listener->sys->mkdir_priv(listener->sys_ctx, dir);
     if (mk_res == 0) {
-        if (listener->sys->chmod(listener->sys_ctx, dir, 0700u) < 0) {
+        if (listener->sys->chmod(listener->sys_ctx, dir, STAGE_MODE) < 0) {
             (void)listener->sys->rmdir(listener->sys_ctx, dir);
             return -1;
         }
@@ -294,7 +300,7 @@ static bool create_stage_dir(punix_t *listener, stage_ctx_t *stage) {
     listener->stage_seq = seq + 1u;
     uint64_t seed = stage_seed(listener, stage, seq);
     const char *base = target_base(stage->path);
-    for (uint32_t attempt = 0; attempt < PUNIX_STAGE_TRIES; attempt++) {
+    for (uint32_t attempt = 0; attempt < STAGE_TRIES; attempt++) {
         int status = try_stage_dir(listener, stage, base, mix64(seed + attempt));
         if (status <= 0) {
             return status == 0;
@@ -348,7 +354,7 @@ static punix_rc_t bind_and_publish(punix_t *listener, const stage_ctx_t *stage) 
 }
 
 punix_rc_t punix_listen(punix_t *listener, const char *path, uint32_t mode) {
-    if (listener == NULL || listener->lfd >= 0 || !valid_path(path) || (mode & ~0777u) != 0u) {
+    if (listener == NULL || listener->lfd >= 0 || !valid_path(path) || (mode & ~(uint32_t)PERMISSION_BITS) != 0u) {
         return PUNIX_ARG;
     }
     bool need_move = false;
@@ -437,7 +443,7 @@ static size_t watched_fds(punix_t *listener, uint64_t watch) {
         listener->wait_fds[count] = listener->lfd;
         count++;
     }
-    for (uint32_t slot = 0; slot < listener->max_conn && slot < 63u; slot++) {
+    for (uint32_t slot = 0; slot < listener->max_conn && slot < PUNIX_WATCH_LISTENER_BIT; slot++) {
         if ((watch & ((uint64_t)1u << slot)) != 0u && listener->fd[slot] >= 0) {
             listener->wait_fds[count] = listener->fd[slot];
             count++;

@@ -156,8 +156,10 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define PLIS_MAX_CONN 4u /* accepted connections held at once, unless plis_set_limits gave another number */
-#define PLIS_BACKLOG 4   /* the backlog passed to the seam's listen, unless plis_set_limits gave another */
+enum {
+    PLIS_MAX_CONN = 4, /* accepted connections held at once, unless plis_set_limits gave another number */
+    PLIS_BACKLOG = 4   /* the backlog passed to the seam's listen, unless plis_set_limits gave another */
+};
 
 enum { PLIS_ROOM_CONN = 24, PLIS_ROOM_BACKLOG = 64 };
 

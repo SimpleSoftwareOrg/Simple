@@ -28,7 +28,7 @@ enum { PAIR_WANTS = PNET_POLL_IN | PNET_POLL_OUT | PNET_PAIR_GONE };
 
 static struct pollfd pair_entry(int32_t sock, uint32_t want) {
     static const short events[4] = {0, POLLIN, POLLOUT, POLLIN | POLLOUT};
-    struct pollfd entry = {want == 0u ? -1 : sock, events[want & 3u], 0};
+    struct pollfd entry = {want == 0u ? -1 : sock, events[want & (PNET_POLL_IN | PNET_POLL_OUT)], 0};
     return entry;
 }
 
@@ -48,7 +48,7 @@ static int64_t pair_wait(void *ctx, pnet_pair_wait_t *both, int32_t timeout_ms) 
     struct pollfd entries[2] = {pair_entry(both->sock[0], both->want[0]), pair_entry(both->sock[1], both->want[1])};
     both->ready[0] = 0u;
     both->ready[1] = 0u;
-    int count = poll(entries, 2, timeout_ms < 0 ? -1 : timeout_ms);
+    int count = poll(entries, sizeof entries / sizeof entries[0], timeout_ms < 0 ? -1 : timeout_ms);
     if (count < 0) {
         return pair_error();
     }

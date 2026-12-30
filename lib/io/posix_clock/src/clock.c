@@ -1,16 +1,16 @@
 /* posix_clock: monotonic and wall ports over a clock_gettime seam. */
 #include "lib/io/posix_clock/posix_clock.h"
 
-#define MS_PER_SEC INT64_C(1000)
-#define NS_PER_MS INT64_C(1000000)
-#define MAX_NSEC INT64_C(999999999)
+#include "lib/base/core/units.h"
+
+enum { LAST_NANO = CORE_NANOS_PER_SECOND - 1 };
 
 /* One seam call; true iff it returned a valid reading. Counts a fault otherwise. */
 static bool read_clock(posix_clock_t *c, int clock_id, int64_t *sec, int64_t *nsec) {
     int64_t s;
     int64_t n;
     int64_t rc = c->sys->gettime(c->sys_ctx, clock_id, &s, &n);
-    if (rc != 0 || s < 0 || n < 0 || n > MAX_NSEC) {
+    if (rc != 0 || s < 0 || n < 0 || n > LAST_NANO) {
         c->faults++;
         return false;
     }
@@ -21,12 +21,12 @@ static bool read_clock(posix_clock_t *c, int clock_id, int64_t *sec, int64_t *ns
 
 /* sec * 1000 + nsec / 1000000, saturating at UINT64_MAX. Inputs are valid readings. */
 static uint64_t to_ms(int64_t sec, int64_t nsec) {
-    uint64_t frac = (uint64_t)(nsec / NS_PER_MS);
+    uint64_t frac = (uint64_t)(nsec / CORE_NANOS_PER_MILLI);
     uint64_t s = (uint64_t)sec;
-    if (s > UINT64_MAX / 1000u) {
+    if (s > UINT64_MAX / CORE_MILLIS_PER_SECOND) {
         return UINT64_MAX;
     }
-    s *= 1000u;
+    s *= CORE_MILLIS_PER_SECOND;
     uint64_t total = s + frac;
     return total < s ? UINT64_MAX : total;
 }
@@ -61,13 +61,13 @@ static ports_wall_err_t wall_now(void *ctx, ports_wall_time_t *out) {
         return PORTS_WALL_E_UNSYNCED;
     }
     /* Whole seconds of the offset (truncated) and a ms part in -999..999, then one floor normalisation. */
-    int64_t q = c->wall_offset_ms / MS_PER_SEC;
-    int64_t t = nsec / NS_PER_MS + c->wall_offset_ms % MS_PER_SEC; /* -999..1998 */
+    int64_t q = c->wall_offset_ms / CORE_MILLIS_PER_SECOND;
+    int64_t t = nsec / CORE_NANOS_PER_MILLI + c->wall_offset_ms % CORE_MILLIS_PER_SECOND; /* -999..1998 */
     if (t < 0) {
-        t += MS_PER_SEC;
+        t += CORE_MILLIS_PER_SECOND;
         q -= 1;
-    } else if (t >= MS_PER_SEC) {
-        t -= MS_PER_SEC;
+    } else if (t >= CORE_MILLIS_PER_SECOND) {
+        t -= CORE_MILLIS_PER_SECOND;
         q += 1;
     }
     if (q > INT64_MAX - sec) { /* sec >= 0, so the bound cannot overflow */

@@ -1,3 +1,4 @@
+#include "lib/base/core/units.h"
 #include "lib/io/httpsx/src/internal.h"
 
 static const char k_retry_after[] = "retry-after";
@@ -18,7 +19,7 @@ static uint32_t delta_seconds(core_str_t value)
         if (digit < '0' || digit > '9') {
             return 0;
         }
-        seconds = seconds * 10u + (uint32_t) (digit - '0');
+        seconds = seconds * CORE_DECIMAL_BASE + (uint32_t) (digit - '0');
         if (seconds > HTTPSX_RETRY_AFTER_MAX_S) {
             return 0;
         }
