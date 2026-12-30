@@ -24,37 +24,44 @@ static int same_prefix(const uint8_t *a, const uint8_t *b, size_t n) {
     return 1;
 }
 
-static void expect(ctest_t *t, const uint8_t *key, size_t kl, const uint8_t *msg, size_t ml, const char *hex) {
+typedef struct hmac_bytes_t {
+    const uint8_t *ptr;
+    size_t len;
+} hmac_bytes_t;
+
+static void expect(ctest_t *t, hmac_bytes_t key, hmac_bytes_t msg, const char *hex) {
     uint8_t want[32];
     unhex(hex, want, 32);
     memset(OUT, 0xA5, sizeof OUT);
-    CHECK(t, hmac_sha256(key, kl, msg, ml, OUT));
+    CHECK(t, hmac_sha256(key.ptr, key.len, msg.ptr, msg.len, OUT));
     CHECK_EQ_MEM(t, OUT, 32, want, 32);
     for (size_t i = 32; i < sizeof OUT; i++) CHECK(t, OUT[i] == 0xA5);
 }
 
 static void t_case1(ctest_t *t) {
     memset(KEY, 0x0b, 20);
-    expect(t, KEY, 20, (const uint8_t *)"Hi There", 8,
+    expect(t, (hmac_bytes_t){KEY, 20}, (hmac_bytes_t){(const uint8_t *)"Hi There", 8},
            "b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7");
 }
 
 static void t_case2(ctest_t *t) {
     const char *m = "what do ya want for nothing?";
-    expect(t, (const uint8_t *)"Jefe", 4, (const uint8_t *)m, strlen(m),
+    expect(t, (hmac_bytes_t){(const uint8_t *)"Jefe", 4}, (hmac_bytes_t){(const uint8_t *)m, strlen(m)},
            "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843");
 }
 
 static void t_case3(ctest_t *t) {
     memset(KEY, 0xaa, 20);
     memset(MSG, 0xdd, 50);
-    expect(t, KEY, 20, MSG, 50, "773ea91e36800e46854db8ebd09181a72959098b3ef8c122d9635514ced565fe");
+    expect(t, (hmac_bytes_t){KEY, 20}, (hmac_bytes_t){MSG, 50},
+           "773ea91e36800e46854db8ebd09181a72959098b3ef8c122d9635514ced565fe");
 }
 
 static void t_case4(ctest_t *t) {
     for (size_t i = 0; i < 25; i++) KEY[i] = (uint8_t)(i + 1);
     memset(MSG, 0xcd, 50);
-    expect(t, KEY, 25, MSG, 50, "82558a389a443c0ea4cc819899f2083a85f0faa3e578f8077a2e3ff46729665b");
+    expect(t, (hmac_bytes_t){KEY, 25}, (hmac_bytes_t){MSG, 50},
+           "82558a389a443c0ea4cc819899f2083a85f0faa3e578f8077a2e3ff46729665b");
 }
 
 static void t_case5_truncated_128(ctest_t *t) {
@@ -65,14 +72,13 @@ static void t_case5_truncated_128(ctest_t *t) {
     memset(OUT, 0, sizeof OUT);
     CHECK(t, hmac_sha256(KEY, 20, (const uint8_t *)m, strlen(m), OUT));
     CHECK(t, same_prefix(OUT, want, 16));
-    /* a 16-byte tag is not a tag: verify takes the full 32 bytes only */
     CHECK(t, !hmac_sha256_verify(KEY, 20, (const uint8_t *)m, strlen(m), want, 16));
 }
 
 static void t_case6_key_larger_than_block(ctest_t *t) {
     const char *m = "Test Using Larger Than Block-Size Key - Hash Key First";
     memset(KEY, 0xaa, 131);
-    expect(t, KEY, 131, (const uint8_t *)m, strlen(m),
+    expect(t, (hmac_bytes_t){KEY, 131}, (hmac_bytes_t){(const uint8_t *)m, strlen(m)},
            "60e431591ee0b67f0d8a26aacbf5b77f8e0bc6213728c5140546040f0ee37f54");
 }
 
@@ -81,7 +87,7 @@ static void t_case7_key_and_data_larger_than_block(ctest_t *t) {
                     "The key needs to be hashed before being used by the HMAC algorithm.";
     memset(KEY, 0xaa, 131);
     CHECK_EQ_U64(t, strlen(m), 152);
-    expect(t, KEY, 131, (const uint8_t *)m, strlen(m),
+    expect(t, (hmac_bytes_t){KEY, 131}, (hmac_bytes_t){(const uint8_t *)m, strlen(m)},
            "9b09ffa71b942fcb27635fbcd5b0e944bfdc63644f0713938a7f51535c3a35e2");
 }
 
