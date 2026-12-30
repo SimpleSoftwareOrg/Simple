@@ -18,7 +18,7 @@ static uint32_t pngrows_paeth(uint32_t left, uint32_t upper, uint32_t upper_left
     uint32_t distance_left = upper >= upper_left ? upper - upper_left : upper_left - upper;
     uint32_t distance_upper = left >= upper_left ? left - upper_left : upper_left - left;
     uint32_t sum = left + upper;
-    uint32_t twice = upper_left * 2u;
+    uint32_t twice = upper_left + upper_left;
     uint32_t distance_corner = sum >= twice ? sum - twice : twice - sum;
     if (distance_left <= distance_upper && distance_left <= distance_corner) {
         return left;
@@ -40,7 +40,7 @@ static uint32_t pngrows_predictor(uint32_t filter, uint32_t left, uint32_t upper
         return upper;
     }
     if (filter == PNGROWS_FILTER_AVERAGE) {
-        return (left + upper) / 2u;
+        return (left + upper) >> 1u;
     }
     return pngrows_paeth(left, upper, upper_left);
 }
