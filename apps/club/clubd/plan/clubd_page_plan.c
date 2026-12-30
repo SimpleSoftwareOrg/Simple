@@ -6,6 +6,7 @@
 #include "apps/club/clubd/plan/clubd_page_reads.h"
 #include "apps/club/face/reach/face_states.h"
 #include "lib/fmt/eutime/eutime.h"
+#include "systems/venue/shared/venue_calendar/venue_calendar.h"
 
 enum { PLAN_NARROW_BELOW = 360 };
 
@@ -29,7 +30,6 @@ static bool plan_named(const char *name, const char *wanted) {
 
 void clubd_plan_open(clubd_plan_desk *desk, pageblocks_rules *rules, clubd_screens_room *screens) {
     memset(desk, 0, sizeof *desk);
-    *rules = (pageblocks_rules)CLUBD_PLAN_RULES;
     desk->rules = rules;
     desk->screens = screens;
 }
@@ -275,11 +275,12 @@ static bool plan_links(clubd_plan_desk *desk, const clubd_plan_facts *facts, con
     return outside;
 }
 
-static void plan_head(clubd_plan_desk *desk, const clubd_plan_facts *facts, const pageaddress *address, const pageblocks_ask *ask, blockpage_page *page) {
+static void plan_head(clubd_plan_desk *desk, const clubd_plan_asked *asked, blockpage_page *page) {
+    const pageaddress *address = asked->address;
     const pageaddress_row *above = address->row->parent == NULL ? NULL : clubd_plan_row_in(desk, address->row->parent);
-    size_t clock = words_clock_text(ask->now_utc, VENUE_CALENDAR_UTC_OFFSET_S, desk->now.clock, sizeof desk->now.clock);
+    size_t clock = words_clock_text(asked->ask->now_utc, VENUE_CALENDAR_UTC_OFFSET_S, desk->now.clock, sizeof desk->now.clock);
     page->as_of = (core_str_t){desk->now.clock, clock};
-    page->owners = plan_owners(desk, facts);
+    page->owners = plan_owners(desk, asked->facts);
     page->next_answered = true;
     page->lists_pages = plan_named(address->row->name, "menu");
     page->empty = core_str_from_cstr(page->lists_pages ? "No other pages are set here yet." : "There is nothing here to show you now.");
@@ -320,20 +321,21 @@ static core_str_t plan_person(const clubd_plan_facts *facts, const may_person *p
     return venue_people_name(clubd_page_people(facts->memory), person->person);
 }
 
-static void plan_begin(clubd_plan_desk *desk, const clubd_plan_facts *facts, const may_person *person, const pageblocks_ask *ask, blockpage_page *page) {
+static void plan_begin(clubd_plan_desk *desk, const clubd_plan_asked *asked, const may_person *person, blockpage_page *page) {
     memset(&desk->now, 0, sizeof desk->now);
-    page->wide = ask->wide;
-    page->person = plan_person(facts, person);
-    plan_first_notes(desk, facts, page);
-    plan_menu(desk, ask->asking, page);
+    page->wide = asked->ask->wide;
+    page->person = plan_person(asked->facts, person);
+    plan_first_notes(desk, asked->facts, page);
+    plan_menu(desk, asked->ask->asking, page);
 }
 
-static bool plan_blocks(clubd_plan_desk *desk, const clubd_plan_facts *facts, const screenfile_page *page, const pageblocks_ask *ask, pageblocks_plan *plan) {
-    const may_person *person = clubd_plan_asker(ask->asking);
-    const clubd_blocks_ask asked = {.program = &desk->screens->program.program, .facts = facts, .asking = ask->asking, .page = page,
-                                    .outside = plan_links(desk, facts, person, &plan->page),
-                                    .choice = plan_choice_of(desk, page->address.name, &facts->tried, facts->shelf), .page_state = desk->now.page_state};
-    if (!clubd_plan_blocks(&asked, plan, &desk->now.blocks)) return false;
+static bool plan_blocks(clubd_plan_desk *desk, const clubd_plan_asked *asked, const screenfile_page *page, pageblocks_plan *plan) {
+    const clubd_plan_facts *facts = asked->facts;
+    const may_person *person = clubd_plan_asker(asked->ask->asking);
+    const clubd_blocks_ask blocks = {.program = &desk->screens->program.program, .facts = facts, .asking = asked->ask->asking, .page = page,
+                                     .outside = plan_links(desk, facts, person, &plan->page),
+                                     .choice = plan_choice_of(desk, page->address.name, &facts->tried, facts->shelf), .page_state = desk->now.page_state};
+    if (!clubd_plan_blocks(&blocks, plan, &desk->now.blocks)) return false;
     if ((person->flags & MAY_IS_OWNER) == 0 || facts->viewer) return true;
     for (uint32_t index = 0; index < desk->now.blocks.note_count; index++) plan_note(desk, &plan->page, &desk->now.blocks.notes[index]);
     return true;
@@ -343,20 +345,21 @@ static bool plan_day(clubd_plan_desk *desk, const pageaddress *address, const pa
     return plan_night(desk, address, ask, day) && clubd_page_month(address, *day, desk->now.month);
 }
 
-pageblocks_found clubd_plan_page_in(clubd_plan_desk *desk, const clubd_plan_facts *facts, const pageaddress *address, const pageblocks_ask *ask,
-                                    pageblocks_plan *plan) {
+pageblocks_found clubd_plan_page_in(clubd_plan_desk *desk, const clubd_plan_asked *asked, pageblocks_plan *plan) {
+    const pageaddress *address = asked->address;
+    const pageblocks_ask *ask = asked->ask;
     const may_person *person = clubd_plan_asker(ask->asking);
     const screenfile_desk reading = {.program = &desk->screens->program.program, .room = plan->room, .scratch = plan->scratch};
     int32_t day = 0;
     if (person == NULL) return PAGEBLOCKS_NO_PAGE;
-    plan_begin(desk, facts, person, ask, &plan->page);
+    plan_begin(desk, asked, person, &plan->page);
     if (address == NULL || clubd_plan_page_off(desk, address->row->name) || !plan_opens(ask->asking, address->row->name)) return PAGEBLOCKS_NO_PAGE;
-    const clubd_choice choice = plan_choice_of(desk, address->row->name, &facts->tried, facts->shelf);
+    const clubd_choice choice = plan_choice_of(desk, address->row->name, &asked->facts->tried, asked->facts->shelf);
     const screenfile_page *page = clubd_plan_document(&reading, &choice, core_str_from_cstr(address->row->name), &desk->now.page_state);
     if (page == NULL || !clubd_plan_sees(ask->asking, &page->need) || !plan_day(desk, address, ask, &day)) return PAGEBLOCKS_NO_PAGE;
-    plan_head(desk, facts, address, ask, &plan->page);
+    plan_head(desk, asked, &plan->page);
     plan->page.title = plan_title(desk, page, ask, day);
     plan->page.small_title = address->row->parent == NULL && !clubd_page_is_month(address->row);
     plan_put_values(desk, address, plan);
-    return plan_blocks(desk, facts, page, ask, plan) ? PAGEBLOCKS_PAGE : PAGEBLOCKS_NO_PAGE;
+    return plan_blocks(desk, asked, page, plan) ? PAGEBLOCKS_PAGE : PAGEBLOCKS_NO_PAGE;
 }

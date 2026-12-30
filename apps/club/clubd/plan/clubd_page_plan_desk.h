@@ -8,17 +8,10 @@
 #include "apps/club/clubd/plan/clubd_page_plan.h"
 #include "apps/club/clubd/plan/clubd_page_store.h"
 #include "apps/club/clubd/plan/clubd_page_ways.h"
-#include "apps/club/face/pages.h"
 #include "apps/club/screens/clubd_screens_room.h"
 #include "lib/view/words/words.h"
-#include "systems/front/system/front_needs.h"
-#include "systems/venue/shared/venue_calendar/venue_calendar.h"
 
 enum { CLUBD_PLAN_NOTES = 2 + CLUBD_BLOCKS_NOTES, CLUBD_PLAN_CLOSED = 9, CLUBD_PLAN_BACK_BYTES = 32 };
-
-#define CLUBD_PLAN_RULES                                                                                                    \
-    {.documents = &club_documents, .needs = &front_needs, .classes = club_class_needs, .class_words = club_class_words, \
-     .base_offset_s = VENUE_CALENDAR_UTC_OFFSET_S, .viewer_classes = 1U << ROWS_CLASS_OPEN | 1U << ROWS_CLASS_MONEY}
 
 typedef struct clubd_plan_now {
     clubd_blocks_room blocks;

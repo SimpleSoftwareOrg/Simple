@@ -266,7 +266,7 @@ static pageblocks_found blocks_plan(void *context, const pageaddress *address, c
     if (address == NULL && clubd_plan_tried(desk->plan, &desk->facts, ask, plan)) address = &plan->address;
     keycard_ask keys;
     desk->facts.keys = blocks_keys(desk, ask, &keys) ? &keys : NULL;
-    pageblocks_found found = clubd_plan_page_in(desk->plan, &desk->facts, address, ask, plan);
+    pageblocks_found found = clubd_plan_page_in(desk->plan, &(clubd_plan_asked){.facts = &desk->facts, .address = address, .ask = ask}, plan);
     const keycard_ask *shown = desk->facts.keys;
     desk->facts.keys = NULL;
     if (found != PAGEBLOCKS_PAGE) return found;
