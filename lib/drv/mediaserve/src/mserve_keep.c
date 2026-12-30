@@ -127,7 +127,7 @@ static bool clear_step(mserve *driver, uint32_t row, uint64_t now, bool solo) {
         job->wait = MSERVE_NOTHING_LEFT;
         return touched;
     }
-    job->wait = left;
+    job->wait = (uint8_t)left;
     mserve_owed_arm(driver, now);
     if (solo) sweep_parts(driver);
     return touched;
