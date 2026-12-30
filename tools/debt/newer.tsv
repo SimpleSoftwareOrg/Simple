@@ -782,7 +782,6 @@
 1	2	magic-literal	//lib/mod/signin/fetch:fetch	lib/mod/signin/fetch/src/signin_fetch_pace.c		{}
 1	2	magic-literal	//lib/mod/signin:signin	lib/mod/signin/src/signin_line.c		{}
 1	2	magic-literal	//lib/rt/evstep:evstep	lib/rt/evstep/src/evstep_near.c		{}
-2	2	magic-literal	//lib/view/spanrows:spanrows	lib/view/spanrows/src/spanrows_order.c		{}
 7	8	magic-literal	//systems/access/work/access_ask:access_ask	systems/access/work/access_ask/src/access_ask_glue.c		{}
 8	9	magic-literal	//systems/access/work/access_view:access_view	systems/access/work/access_view/src/access_view_glue.c		{}
 1	64	magic-literal	//systems/demo_kiosk/desk/desk:desk	systems/demo_kiosk/desk/desk/src/desk_fold.c		{}
