@@ -107,6 +107,7 @@ printed or compared here, and are checked by their own package tests; each such 
 | `staff.labourwatch_raises` | Venue `staff/labourwatch` | derived (7.3: a raiser's raised set) | `labour.*` (T617c) |
 | `venue.money` | Venue, shared | derived (7.3: a copy of another system's facts) | `money.venue_*` (T617c) |
 | `notify.list` | Front `notify/alerts` | compared (7.3: the `notify` states) | `notify.*` (T635c) |
+| `notify.watch` | Front `shared/watchbook` | starting empty | the alarms of the program about itself |
 | `front.people` | Front, shared | derived (7.3: a copy of another system's facts) | `front.*` (T635c) |
 | `money.sales_shared`, `money.forecast`, `money.ledger_shared`, `pos.menu`, `money.bank`, `bank.wallet`, `bank.payreq_reasons`, `money.invoices`, `books.book`, `books.matches`, `books.fiscal`, `books.months` | Money (12) | compared | `money.sales_counts`, `money.forecast_counts`, `cash.counts`, `pos.counts`, `bank.card_counts`, `bank.wallet_counts`, `bank.request_counts`, `invoices.counts`, `books.bank_counts`, `books.recon_counts`, `books.fiscal_counts`, `monthend.counts` (T651d) |
 | `bank.payreq_raises`, `invoices.watch_raises`, `books.monthcheck_raises`, `books.monthchange_raises` | Money | derived (7.3: a raiser's raised set) | `payreq.counts`, `watch.counts`, `monthcheck.counts` (T651d), `monthchange.counts` (P744) |

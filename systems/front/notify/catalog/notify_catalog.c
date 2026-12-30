@@ -1,5 +1,7 @@
 #include "systems/front/notify/catalog/notify_catalog.h"
 
+#include "systems/front/notify/catalog/notify_watch.h"
+
 static const ev_field notify_raise_fields[] = {
     {.name = "kind", .scalar = EV_U16, .offset = offsetof(notify_raise, kind), .count = 1,
      .bounded = true, .low = NOTIFY_KIND_FIRST, .high = NOTIFY_KIND_LAST},
@@ -154,7 +156,8 @@ const ev_entry notify_refused_entry = {
 
 static const ev_entry *const notify_entries[] = {
     &notify_raise_entry, &notify_opened_entry, &notify_rejected_entry, &notify_refused_entry,
-    &notify_done_entry, &notify_mark_done_entry, &notify_answered_entry, &notify_imported_call_entry};
+    &notify_done_entry, &notify_mark_done_entry, &notify_answered_entry, &notify_imported_call_entry,
+    &notify_watch_began_entry, &notify_watch_over_entry};
 
 const ev_catalog notify_catalog = {
     .name = "front.notify",
