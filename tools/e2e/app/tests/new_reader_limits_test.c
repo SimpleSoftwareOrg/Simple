@@ -14,7 +14,7 @@ enum { READER_CASE_BYTES = 65536, RECORDS_MOST = 64 };
 static const char case_start[] = "at 1796889600\n";
 static const char refusal[] = "1 Refused: this service token may not use this action. Nothing changed.";
 static const char cases_refusal[] =
-    "1 Refused: case files are for owners and the people they grant, signed in as a person; nothing was shown or changed.";
+    "1 Refused: case files are for owners and the people they grant, signed in as a person; nothing was shown or changed.\\n";
 static const char other_refusal[] = "1 Refused: this service token is not allowed here.";
 static const char day_of_the_reader[] =
     "case reader-day\n"
