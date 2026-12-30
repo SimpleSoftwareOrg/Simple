@@ -75,7 +75,7 @@ void measureout_say(measureout *out, const measureframe_record *record) {
 }
 
 static void hang_up(measureout *out) {
-    (void)qmp_io_close(&out->line);
+    qmp_io_drop(&out->line);
     out->taken = 0;
     out->source_taken = 0;
     out->try_at_ms = out->now_ms + out->wait_ms;
@@ -150,6 +150,6 @@ void measureout_turn(measureout *out, uint64_t now_ms) {
 }
 
 void measureout_close(measureout *out) {
-    if (out->is_on) (void)qmp_io_close(&out->line);
+    if (out->is_on) qmp_io_drop(&out->line);
     out->is_on = false;
 }

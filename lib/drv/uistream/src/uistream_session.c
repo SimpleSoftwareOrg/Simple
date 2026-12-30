@@ -26,7 +26,7 @@ static void post_notice(uistream *stream, uint32_t slot) {
 
 void uistream_close(uistream *stream, uint32_t slot, uint32_t reason) {
     uistream_slot *open = &stream->slots[slot];
-    (void)punix_close_conn(&stream->listener, slot);
+    punix_drop_conn(&stream->listener, slot);
     open->skipped = take_skipped(stream, slot);
     reset_screens(stream, slot);
     open->reason = reason;

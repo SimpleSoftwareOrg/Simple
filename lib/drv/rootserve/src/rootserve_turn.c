@@ -150,9 +150,9 @@ static void say_dropped(const root_crew *crew) {
 
 static void ports_close(const root_crew *crew) {
     root_memory *memory = crew->memory;
-    if (memory->listening) (void)plis_close(crew->world->listener);
-    if (memory->media.listening) (void)plis_close(crew->world->media_listener);
-    if (memory->hooks.listening) (void)plis_close(crew->world->hooks_listener);
+    if (memory->listening) plis_drop(crew->world->listener);
+    if (memory->media.listening) plis_drop(crew->world->media_listener);
+    if (memory->hooks.listening) plis_drop(crew->world->hooks_listener);
     root_keys_end(crew);
     root_pages_end(crew);
     memory->listening = false;

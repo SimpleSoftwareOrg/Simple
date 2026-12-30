@@ -14,7 +14,7 @@ static void pageread_wipe(pageread *driver) {
 }
 
 static void pageread_close(pageread *driver) {
-    (void)qmp_io_close(&driver->line);
+    qmp_io_drop(&driver->line);
     pageread_wipe(driver);
     driver->stage = PAGEREAD_STAGE_NONE;
 }

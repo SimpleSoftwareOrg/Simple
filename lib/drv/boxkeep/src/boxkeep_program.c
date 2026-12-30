@@ -89,8 +89,7 @@ static void boxkeep_follow(boxkeep *keep, uint64_t now_ms) {
 }
 
 static void boxkeep_leave(boxkeep *keep, uint64_t now_ms) {
-    (void)pproc_kill_step(&keep->program, now_ms, 0);
-    (void)pproc_kill_step(&keep->program, now_ms, 0);
+    pproc_kill_now(&keep->program, now_ms);
     keep->gone = true;
     keep->failing = false;
     if (keep->phase == BOXKEEP_STARTING || keep->phase == BOXKEEP_RUNNING) {

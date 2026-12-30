@@ -40,7 +40,7 @@ bool boxkeep_finish(boxkeep *keep, uint64_t now_ms) {
         boxkeep_fail(keep, now_ms);
         return false;
     }
-    (void)pproc_close(&keep->program);
+    pproc_drop(&keep->program);
     boxkeep_release(keep);
     return true;
 }

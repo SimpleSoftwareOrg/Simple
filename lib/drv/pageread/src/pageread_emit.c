@@ -28,16 +28,14 @@ void pageread_flush(pageread *driver) {
 
 static void pageread_emit(pageread *driver, const pageread_done *done) {
     pageread_flush(driver);
-    if (driver->pending_count == 0u && !drv_inlet_holding(&driver->inlet)) {
-        (void)pageread_push(driver, done);
-        return;
-    }
+
     if (driver->pending_count >= PAGEREAD_PENDING_MOST) {
         driver->counts.dropped_answers++;
         return;
     }
     driver->pending[(driver->pending_first + driver->pending_count) % PAGEREAD_PENDING_MOST] = *done;
     driver->pending_count++;
+    if (!drv_inlet_holding(&driver->inlet)) pageread_flush(driver);
 }
 
 void pageread_answer(pageread *driver, uint64_t request_num, pageread_verdict verdict) {

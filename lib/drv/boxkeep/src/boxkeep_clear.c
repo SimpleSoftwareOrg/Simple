@@ -44,7 +44,7 @@ static void boxkeep_clear_drop(boxkeep *keep, pproc_stream_t stream) {
 
 static void boxkeep_clear_ended(boxkeep *keep, const pproc_exit_t *exit, uint64_t now_ms) {
     bool in_time = keep->clear.command.kill_phase == 0;
-    (void)pproc_close(&keep->clear.command);
+    pproc_drop(&keep->clear.command);
     keep->clear.runs = false;
     if (in_time && exit->status == 0 && exit->signal_number == 0) {
         boxkeep_clear_worked(keep, now_ms);
@@ -59,7 +59,7 @@ static void boxkeep_clear_look(boxkeep *keep, uint64_t now_ms) {
     boxkeep_clear_drop(keep, PPROC_STDOUT);
     boxkeep_clear_drop(keep, PPROC_STDERR);
     if (now_ms >= keep->clear.limit_at_ms) {
-        (void)pproc_kill_step(command, now_ms, keep->config.term_wait_ms);
+        pproc_kill_ask(command, now_ms, keep->config.term_wait_ms);
     }
     if (pproc_poll_exit(command, &exit) == PPROC_OK) {
         boxkeep_clear_ended(keep, &exit, now_ms);
