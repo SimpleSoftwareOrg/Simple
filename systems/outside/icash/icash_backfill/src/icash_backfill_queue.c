@@ -78,14 +78,17 @@ static void restart(icash_backfill *backfill, int64_t from_utc, int64_t until_ut
     backfill->attempts = 0;
 }
 
-bool icash_backfill_open(icash_backfill *backfill, int32_t from_night, int32_t to_night) {
-    int64_t from_utc, until_utc;
+static int64_t night_start(int32_t night) {
+    return eutime_night_start_utc(night, ICASH_BACKFILL_UTC_OFFSET_S);
+}
+
+bool icash_backfill_nights_fit(int32_t from_night, int32_t to_night) {
     if (to_night < from_night || (int64_t)to_night - from_night >= ICASH_BACKFILL_NIGHTS_MAX) return false;
-    from_utc = eutime_night_start_utc(from_night, ICASH_BACKFILL_UTC_OFFSET_S);
-    until_utc = eutime_night_start_utc(to_night + 1, ICASH_BACKFILL_UTC_OFFSET_S);
-    if (from_utc <= 0 || until_utc <= from_utc) return false;
-    restart(backfill, from_utc, until_utc);
-    return true;
+    return night_start(from_night) > 0 && night_start(to_night + 1) > night_start(from_night);
+}
+
+void icash_backfill_open(icash_backfill *backfill, int32_t from_night, int32_t to_night) {
+    restart(backfill, night_start(from_night), night_start(to_night + 1));
 }
 
 void icash_backfill_page(const icash_backfill *backfill, int64_t *from_utc, int64_t *mark_utc, uint32_t *offset) {

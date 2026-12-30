@@ -69,7 +69,7 @@ static bool forget_failures(starter *self, starter_call call) {
     self->note.cuts = 0;
     self->note.leaves = 0;
     self->pause_ms = 0;
-    (void)starter_ordered(self);
+    starter_note_order(self);
     return !self->note_whole || starter_note_keep(self);
 }
 

@@ -39,7 +39,7 @@ __attribute__((warn_unused_result)) uint32_t run_pull_index(const run_pull_table
 __attribute__((warn_unused_result)) run_pull_slot *run_pull_step_slot(run_pull_table *table, uint64_t step_id);
 __attribute__((warn_unused_result)) const run_pull_slot *run_pull_step_find(const run_pull_table *table, uint64_t step_id);
 __attribute__((warn_unused_result)) run_pull_slot *run_pull_due(run_pull_table *table);
-__attribute__((warn_unused_result)) run_pull_slot *run_pull_claim(run_pull_table *table, const run_published *event);
+void run_pull_claim(run_pull_table *table, const run_published *event);
 void run_pull_wait(run_pull_slot *slot, uint32_t left_s);
 __attribute__((warn_unused_result)) bool run_pull_exited_good(const proc_exited *event);
 void run_pull_table_on_end(run_pull_table *table, uint64_t step_id, bool good);

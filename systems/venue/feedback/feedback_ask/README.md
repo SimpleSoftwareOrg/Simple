@@ -13,7 +13,7 @@ caller's person), and turns the call into one typed request of `feedback.request
 | module name | `feedback.ask`; descriptor `feedback_ask_module` (`src/feedback_ask_glue.c`) |
 | handles | `call.asked` (`FEEDBACK_CALL_ASKED`, with its tail: the arguments object) |
 | emits | `feedback.open`, `feedback.edit`, `feedback.set_status`, `feedback.comment`, `feedback.answered` (each at most 1, one record per call) |
-| reads | `feedback.book` (`requests_book`: `requests_get`, `requests_list`, `requests_comments_of`) |
+| reads | `feedback.book` (`requests_book`: `requests_get`, `requests_match_count`, `requests_comment_count`) |
 | state | none; scratch `feedback_ask_scratch` (arena 262,144 and text 4,096 bytes, 266,240, Venue's scratch) |
 | tool index | `call.ticket.tool` is the row of `feedback_table`: 0 `request_feature`, 1 `report_bug`, 2 `list_requests`, 3 `get_request`, 4 `comment_on_request`, 5 `edit_request`, 6 `withdraw_request`, 7 `set_request_status` (`FEEDBACK_TOOL_*`) |
 
@@ -85,7 +85,7 @@ are the handler's (`feedback.requests`), as they were the old reactor's. So is a
 
 ## Values from state (T1, D41)
 
-The module reads the book only through `requests_get`, `requests_list` and `requests_comments_of`, which clamp every
+The module reads the book only through `requests_get`, `requests_match_count` and `requests_comment_count`, which clamp every
 stored count to its array; it never indexes the book itself. The counts it gets back are at most 1,024 and 4,096 and
 are only compared and printed; the offset bound subtracts 1 from a count above 0. No stored value is used as an index,
 a size or in other arithmetic.

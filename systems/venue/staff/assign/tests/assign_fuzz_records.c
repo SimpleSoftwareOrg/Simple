@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "lib/sim/testfit/testfit.h"
+#include "rt/require.h"
 #include "systems/venue/staff/assign/tests/assign_fuzz.h"
 
 _Alignas(8) unsigned char fuzz_payload[FUZZ_PAYLOAD_CAP];
@@ -194,17 +195,17 @@ void fuzz_setup(const uint8_t *seed) {
     int64_t far = seed[9] % 4u == 0u ? INT64_MAX - 10 : BENCH_NOW + BENCH_DAY;
     shifts_line line = {BENCH_BARMAN, 2, -60, 60};
     staff_frozen frozen = {.start_utc = BENCH_NOW - BENCH_DAY, .end_utc = BENCH_NOW - BENCH_DAY + BENCH_HOUR};
-    (void)assign_bench_scene();
-    (void)assign_bench_series(1);
-    (void)assign_bench_defaults(1, &line, 1, BENCH_NOW);
-    (void)assign_bench_event(1, BENCH_NOW + BENCH_DAY, BENCH_NOW + BENCH_DAY + BENCH_HOUR);
-    (void)assign_bench_link(1, 1);
-    (void)assign_bench_event(2, far, far > INT64_MAX - 100 ? INT64_MAX : far + BENCH_HOUR);
-    (void)assign_bench_event(3, frozen.start_utc, frozen.end_utc);
-    (void)assign_bench_link(3, 1);
-    (void)bench_draft(4);
+    rigor_require(assign_bench_scene());
+    rigor_require(assign_bench_series(1));
+    rigor_require(assign_bench_defaults(1, &line, 1, BENCH_NOW));
+    rigor_require(assign_bench_event(1, BENCH_NOW + BENCH_DAY, BENCH_NOW + BENCH_DAY + BENCH_HOUR));
+    rigor_require(assign_bench_link(1, 1));
+    rigor_require(assign_bench_event(2, far, far > INT64_MAX - 100 ? INT64_MAX : far + BENCH_HOUR));
+    rigor_require(assign_bench_event(3, frozen.start_utc, frozen.end_utc));
+    rigor_require(assign_bench_link(3, 1));
+    rigor_require(bench_draft(4));
     assign_bench_id(frozen.event, 3);
     assign_bench_series_id(frozen.series, 1);
-    (void)assign_bench_commit_calendar();
-    if (seed[10] % 2u == 0u) (void)assign_bench_fold(STAFF_SHIFTS_EVENT_FROZEN, &frozen, sizeof frozen);
+    rigor_require(assign_bench_commit_calendar());
+    if (seed[10] % 2u == 0u) rigor_require(assign_bench_fold(STAFF_SHIFTS_EVENT_FROZEN, &frozen, sizeof frozen));
 }

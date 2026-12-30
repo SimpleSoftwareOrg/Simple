@@ -54,15 +54,23 @@ static void dpage_format_free(core_buf_t *text, uint64_t bytes) {
     core_buf_put_str(text, core_str_from_cstr(" PiB free"));
 }
 
-uint8_t disk_page_free(core_buf_t *text, const disk_words_view *view) {
-    const disk_book_root *best;
-    if (text == NULL) return DISK_PAGE_TONE_NONE;
+static const disk_book_root *dpage_free_root(const disk_words_view *view) {
+    if (view == NULL || view->book == NULL || view->watch != RUN_DISK_WATCH_ON) return NULL;
+    return dpage_find_nearest(view->book);
+}
+
+void disk_page_free_text(core_buf_t *text, const disk_words_view *view) {
+    const disk_book_root *best = dpage_free_root(view);
+    if (text == NULL) return;
     core_buf_truncate(text, 0);
-    if (view == NULL || view->book == NULL || view->watch != RUN_DISK_WATCH_ON) return DISK_PAGE_TONE_NONE;
-    best = dpage_find_nearest(view->book);
-    if (best == NULL) return DISK_PAGE_TONE_NONE;
+    if (best == NULL) return;
     if (disk_words_trouble(best) == DISK_WORDS_BELOW_LIMIT) core_buf_put_str(text, core_str_from_cstr("Low space: "));
     if (disk_words_trouble(best) == DISK_WORDS_GETTING_LOW) core_buf_put_str(text, core_str_from_cstr("Getting low: "));
     dpage_format_free(text, best->free);
-    return dpage_level_tone(best->level);
+}
+
+uint8_t disk_page_free(core_buf_t *text, const disk_words_view *view) {
+    const disk_book_root *best = dpage_free_root(view);
+    disk_page_free_text(text, view);
+    return text == NULL || best == NULL ? DISK_PAGE_TONE_NONE : dpage_level_tone(best->level);
 }

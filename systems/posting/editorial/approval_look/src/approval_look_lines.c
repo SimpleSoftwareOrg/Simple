@@ -119,17 +119,27 @@ static uint32_t look_own_count(const approval_look_text *look) {
     return count;
 }
 
-static const text_look_hit *look_other(const approval_look_text *look, uint32_t wanted, uint32_t *others) {
+static bool look_is_other(const approval_look_text *look, const text_look_hit *hit) {
+    return hit->kind != TEXT_LOOK_DASH && !look_is_own(look, hit);
+}
+
+static uint32_t look_other_count(const approval_look_text *look) {
     uint32_t count = 0u;
-    const text_look_hit *found = NULL;
+    for (uint32_t index = 0u; index < look->found->find_count; index++) {
+        if (look_is_other(look, &look->found->finds[index])) count += 1u;
+    }
+    return count;
+}
+
+static const text_look_hit *look_other(const approval_look_text *look, uint32_t wanted) {
+    uint32_t count = 0u;
     for (uint32_t index = 0u; index < look->found->find_count; index++) {
         const text_look_hit *hit = &look->found->finds[index];
-        if (hit->kind == TEXT_LOOK_DASH || look_is_own(look, hit)) continue;
-        if (count == wanted) found = hit;
+        if (!look_is_other(look, hit)) continue;
+        if (count == wanted) return hit;
         count += 1u;
     }
-    *others = count;
-    return found;
+    return NULL;
 }
 
 uint32_t approval_look_places(const text_look_out *found) {
@@ -137,21 +147,18 @@ uint32_t approval_look_places(const text_look_out *found) {
 }
 
 uint32_t approval_look_lines(const approval_look_text *look) {
-    uint32_t others = 0u;
-    (void)look_other(look, UINT32_MAX, &others);
-    return others + (look_own_count(look) > 0u ? 1u : 0u) + (look->found->counts[TEXT_LOOK_DASH] > 0u ? 1u : 0u);
+    return look_other_count(look) + (look_own_count(look) > 0u ? 1u : 0u) + (look->found->counts[TEXT_LOOK_DASH] > 0u ? 1u : 0u);
 }
 
 uint32_t approval_look_line(const approval_look_text *look, uint32_t index, posting_view_buf *buf) {
-    uint32_t others = 0u;
-    const text_look_hit *hit = look_other(look, index, &others);
+    const text_look_hit *hit = look_other(look, index);
     const uint32_t own = look_own_count(look);
     if (hit != NULL) {
         const text_look_hit whole = look_whole_hit(look->text, hit);
         text_look_say(&whole, look->text, buf);
         return 1u;
     }
-    if (own > 0u && index == others) {
+    if (own > 0u && index == look_other_count(look)) {
         posting_view_buf_cstr(buf, "our own link stands in it");
         return own;
     }

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/channels/catalog/channels_notices.h"
 #include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
@@ -23,8 +24,12 @@ static const args_field FIELD_ROUTE_ID_OPT = {"route_id", "Refused: route_id is 
 static const args_field FIELD_BASE_URL = {"base_url", "Refused: base_url is required.\n",
     "Refused: base_url must be a string.\n", "Refused: base_url must be empty or https:// (9..256).\n", 0, 0};
 
-static bool posting_setup_fail_chan(posting_setup_run *run, const char *msg) {
+static void posting_setup_refuse_chan(posting_setup_run *run, const char *msg) {
     posting_setup_finish_fail(run, EDITORIAL_SETUP_OUTCOME_INVALID, POSTING_SETUP_REASON_BAD_ARGS, msg);
+}
+
+static bool posting_setup_fail_chan(posting_setup_run *run, const char *msg) {
+    posting_setup_refuse_chan(run, msg);
     return false;
 }
 
@@ -44,7 +49,7 @@ void posting_setup_do_channel(posting_setup_run *run) {
     core_str_t name = {0};
     args_known(run->reader, &keys);
     if (!posting_answer_lines_read_channel(run->reader, &item, &name)) {
-        (void)posting_setup_fail_chan(run, "Refused: channel name must be 1 to 32 bytes of a-z, 0-9, _ or -.\n");
+        posting_setup_refuse_chan(run, "Refused: channel name must be 1 to 32 bytes of a-z, 0-9, _ or -.\n");
         return;
     }
     posting_setup_emit_chan_row(run, &item, name);
@@ -82,12 +87,11 @@ void posting_setup_do_desc(posting_setup_run *run) {
     unsigned char *tail;
     posting_setup_audit_spec spec = {.outcome = EDITORIAL_SETUP_OUTCOME_ALLOWED, .text = "Updated channel descriptor.\n"};
     args_known(run->reader, &keys);
-    if (!posting_answer_lines_read_desc(run->reader, &item, &name)) {
-        (void)posting_setup_fail_chan(run, "Refused: invalid channel descriptor field or range.\n");
+    if (!posting_answer_lines_read_desc(run->reader, &item, &name) || !core_narrow_u8(name.len, &item.name_bytes)) {
+        posting_setup_refuse_chan(run, "Refused: invalid channel descriptor field or range.\n");
         return;
     }
     if (!posting_setup_check_desc_rules(&item, run) || !posting_setup_check_desc_account(&item, run)) return;
-    (void)posting_values_narrow_u8(name.len, &item.name_bytes);
     tail = posting_setup_emit_channel_desc(run->out, &item, item.name_bytes);
     if (tail == NULL) return;
     memcpy(tail, name.ptr, item.name_bytes);
@@ -108,7 +112,7 @@ void posting_setup_do_route(posting_setup_run *run) {
     posting_setup_audit_spec spec = {.outcome = EDITORIAL_SETUP_OUTCOME_ALLOWED, .text = "Updated route.\n"};
     args_known(run->reader, &keys);
     if (!posting_answer_lines_read_route(run->reader, &item)) {
-        (void)posting_setup_fail_chan(run, "Refused: invalid route arguments; lang must be 2 lowercase ASCII letters.\n");
+        posting_setup_refuse_chan(run, "Refused: invalid route arguments; lang must be 2 lowercase ASCII letters.\n");
         return;
     }
     if (!posting_setup_emit_route_set(run->out, &item)) return;
@@ -158,20 +162,17 @@ static bool posting_setup_ids_are_usable(posting_setup_run *run, const editorial
 
 void posting_setup_do_route_ids(posting_setup_run *run) {
     args_keys keys = {.names = ROUTE_IDS_KEYS, .count = sizeof ROUTE_IDS_KEYS / sizeof ROUTE_IDS_KEYS[0]};
-    uint64_t route_id = 0u, ch_val = 0u;
     uint32_t tail_len = 0u;
     editorial_route_ids_set item = {0};
     args_known(run->reader, &keys);
-    (void)args_u64(run->reader, &FIELD_ROUTE_ID_OPT, &route_id);
-    (void)args_u64(run->reader, &FIELD_CHANNEL, &ch_val);
-    if (args_failing(run->reader) ||
+    uint64_t route_id = args_u64_or(run->reader, &FIELD_ROUTE_ID_OPT, 0u);
+    uint64_t ch_val = args_u64_or(run->reader, &FIELD_CHANNEL, 0u);
+    if (args_failing(run->reader) || !core_narrow_u16(route_id, &item.route_id) || !core_narrow_u8(ch_val, &item.channel) ||
         !posting_answer_lines_setup_collect_route_ids(run->reader, &item, run->scratch->emit_buf, &tail_len)) {
-        (void)posting_setup_fail_chan(run, "Refused: destinations must hold 0..4 {kind:1..8, value:1..64 printable ASCII}.\n");
+        posting_setup_refuse_chan(run, "Refused: destinations must hold 0..4 {kind:1..8, value:1..64 printable ASCII}.\n");
         return;
     }
     if (!posting_setup_leaves_staff_chat(run, &item) || !posting_setup_ids_are_usable(run, &item)) return;
-    (void)posting_values_narrow_u16(route_id, &item.route_id);
-    (void)posting_values_narrow_u8(ch_val, &item.channel);
     posting_setup_emit_rids(run, &item, tail_len);
 }
 
@@ -179,7 +180,7 @@ static void posting_setup_emit_image_base(posting_setup_run *run, core_str_t url
     editorial_image_base_set item = {0};
     unsigned char *tail;
     posting_setup_audit_spec spec = {.outcome = EDITORIAL_SETUP_OUTCOME_ALLOWED, .text = "Updated image base (hash logged).\n"};
-    (void)posting_values_narrow_u16(url.len, &item.base_bytes);
+    item.base_bytes = core_at_most_u16(url.len, EDITORIAL_IMAGE_BASE_MAX);
     posting_values_hash_bytes(url.ptr != NULL ? url.ptr : "", url.len, run->value_hash);
     run->has_hash = 1u;
     tail = posting_setup_emit_image_base_set(run->out, &item, item.base_bytes);
@@ -191,11 +192,10 @@ static void posting_setup_emit_image_base(posting_setup_run *run, core_str_t url
 
 void posting_setup_do_image_base(posting_setup_run *run) {
     args_keys keys = {.names = IMAGE_BASE_KEYS, .count = sizeof IMAGE_BASE_KEYS / sizeof IMAGE_BASE_KEYS[0]};
-    core_str_t url = {0};
     args_known(run->reader, &keys);
-    (void)args_string(run->reader, &FIELD_BASE_URL, &url);
+    core_str_t url = args_string_or(run->reader, &FIELD_BASE_URL, (core_str_t){0});
     if (args_failing(run->reader) || (url.len > 0u && !posting_values_valid_https_url(url))) {
-        (void)posting_setup_fail_chan(run, "Refused: base_url must be empty or a printable https:// URL (9 to 256 bytes).\n");
+        posting_setup_refuse_chan(run, "Refused: base_url must be empty or a printable https:// URL (9 to 256 bytes).\n");
         return;
     }
     posting_setup_emit_image_base(run, url);

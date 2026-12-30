@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/posting/assist/desk_setup/src/desk_setup_internal.h"
 
 static const char *const SHOW_KEYS[1] = {"channel"};
@@ -58,13 +59,11 @@ static void desk_setup_emit_caller(desk_setup_run *run, const assist_desk_caller
 
 void desk_setup_do_caller(desk_setup_run *run) {
     args_keys keys = {.names = CALLER_KEYS, .count = sizeof CALLER_KEYS / sizeof CALLER_KEYS[0]};
-    uint64_t raw_person = 0u;
-    bool enabled = false;
     assist_desk_caller_set item = {0};
     args_known(run->reader, &keys);
-    (void)args_u64(run->reader, &FIELD_PERSON, &raw_person);
-    (void)args_bool(run->reader, &FIELD_ENABLED, &enabled);
-    if (args_failing(run->reader) || !desk_setup_narrow_u32(raw_person, &item.person)) {
+    uint64_t raw_person = args_u64_or(run->reader, &FIELD_PERSON, 0u);
+    bool enabled = args_bool_or(run->reader, &FIELD_ENABLED, false);
+    if (args_failing(run->reader) || !core_narrow_u32(raw_person, &item.person)) {
         desk_setup_finish_fail(run, ASSIST_SETUP_OUTCOME_INVALID, DESK_SETUP_REASON_BAD_ARGS,
                                "Refused: desk_caller_set requires person >= 1 and enabled boolean.\n");
         return;
@@ -75,15 +74,14 @@ void desk_setup_do_caller(desk_setup_run *run) {
 
 void desk_setup_do_site(desk_setup_run *run) {
     args_keys keys = {.names = SITE_KEYS, .count = sizeof SITE_KEYS / sizeof SITE_KEYS[0]};
-    uint64_t raw_ch = 0u, raw_site = 0u, raw_flags = 0u;
     assist_desk_site_set item = {0};
     desk_setup_audit_spec spec = {.outcome = ASSIST_SETUP_OUTCOME_ALLOWED, .text = "Updated desk site.\n"};
     args_known(run->reader, &keys);
-    (void)args_u64(run->reader, &FIELD_CHANNEL, &raw_ch);
-    (void)args_u64(run->reader, &FIELD_SITE, &raw_site);
-    (void)args_u64(run->reader, &FIELD_FLAGS, &raw_flags);
-    if (args_failing(run->reader) || !desk_setup_narrow_u8(raw_ch, &item.channel) ||
-        !desk_setup_narrow_u16(raw_site, &item.site_id) || !desk_setup_narrow_u8(raw_flags, &item.flags)) {
+    uint64_t raw_ch = args_u64_or(run->reader, &FIELD_CHANNEL, 0u);
+    uint64_t raw_site = args_u64_or(run->reader, &FIELD_SITE, 0u);
+    uint64_t raw_flags = args_u64_or(run->reader, &FIELD_FLAGS, 0u);
+    if (args_failing(run->reader) || !core_narrow_u8(raw_ch, &item.channel) ||
+        !core_narrow_u16(raw_site, &item.site_id) || !core_narrow_u8(raw_flags, &item.flags)) {
         desk_setup_finish_fail(run, ASSIST_SETUP_OUTCOME_INVALID, DESK_SETUP_REASON_OUT_OF_RANGE,
                                "Refused: desk_site_set requires channel 1..16, site_id 1..65535, flags 0..3.\n");
         return;
@@ -94,12 +92,11 @@ void desk_setup_do_site(desk_setup_run *run) {
 
 void desk_setup_do_lease(desk_setup_run *run) {
     args_keys keys = {.names = LEASE_KEYS, .count = 1u};
-    uint64_t raw_min = 0u;
     assist_desk_lease_minutes_set item = {0};
     desk_setup_audit_spec spec = {.outcome = ASSIST_SETUP_OUTCOME_ALLOWED, .text = "Updated desk lease minutes.\n"};
     args_known(run->reader, &keys);
-    (void)args_u64(run->reader, &FIELD_LEASE, &raw_min);
-    if (args_failing(run->reader) || !desk_setup_narrow_u32(raw_min, &item.lease_minutes)) {
+    uint64_t raw_min = args_u64_or(run->reader, &FIELD_LEASE, 0u);
+    if (args_failing(run->reader) || !core_narrow_u32(raw_min, &item.lease_minutes)) {
         desk_setup_finish_fail(run, ASSIST_SETUP_OUTCOME_INVALID, DESK_SETUP_REASON_OUT_OF_RANGE,
                                "Refused: lease_minutes must be between 1 and 120.\n");
         return;
@@ -122,20 +119,18 @@ static void desk_setup_emit_playbook(desk_setup_run *run, const assist_playbook_
 
 void desk_setup_do_playbook(desk_setup_run *run) {
     args_keys keys = {.names = PLAYBOOK_KEYS, .count = sizeof PLAYBOOK_KEYS / sizeof PLAYBOOK_KEYS[0]};
-    uint64_t raw_ch = 0u;
-    core_str_t name = {0}, hex = {0};
     assist_playbook_set item = {0};
     args_known(run->reader, &keys);
-    (void)args_u64(run->reader, &FIELD_CHANNEL, &raw_ch);
-    (void)args_string(run->reader, &FIELD_PB_NAME, &name);
-    (void)args_string(run->reader, &FIELD_PB_HASH, &hex);
-    if (args_failing(run->reader) || !desk_setup_narrow_u8(raw_ch, &item.channel) ||
-        !desk_setup_valid_playbook_name(name) || !desk_setup_parse_hex_hash(hex, item.playbook_hash)) {
+    uint64_t raw_ch = args_u64_or(run->reader, &FIELD_CHANNEL, 0u);
+    core_str_t name = args_string_or(run->reader, &FIELD_PB_NAME, (core_str_t){0});
+    core_str_t hex = args_string_or(run->reader, &FIELD_PB_HASH, (core_str_t){0});
+    if (args_failing(run->reader) || !core_narrow_u8(raw_ch, &item.channel) ||
+        !desk_setup_valid_playbook_name(name) || !core_narrow_u8(name.len, &item.name_bytes) ||
+        !desk_setup_parse_hex_hash(hex, item.playbook_hash)) {
         desk_setup_finish_fail(run, ASSIST_SETUP_OUTCOME_INVALID, DESK_SETUP_REASON_BAD_ARGS,
                                "Refused: playbook_set needs channel 1..16, [a-z][a-z0-9_]* name, non-zero 64-hex hash.\n");
         return;
     }
-    (void)desk_setup_narrow_u8(name.len, &item.name_bytes);
     desk_setup_emit_playbook(run, &item, name);
 }
 
@@ -196,7 +191,7 @@ void desk_setup_do_show(desk_setup_run *run) {
     desk_setup_audit_spec spec = {.outcome = ASSIST_SETUP_OUTCOME_ALLOWED, .text = run->scratch->reply_buf};
     args_known(run->reader, &keys);
     got_ch = args_u64(run->reader, &FIELD_CHANNEL_OPT, &raw_ch);
-    if (args_failing(run->reader) || (got_ch == ARGS_GIVEN && !desk_setup_narrow_u8(raw_ch, &filter))) {
+    if (args_failing(run->reader) || (got_ch == ARGS_GIVEN && !core_narrow_u8(raw_ch, &filter))) {
         desk_setup_finish_fail(run, ASSIST_SETUP_OUTCOME_INVALID, DESK_SETUP_REASON_BAD_ARGS,
                                "Refused: channel must be between 1 and 16.\n");
         return;

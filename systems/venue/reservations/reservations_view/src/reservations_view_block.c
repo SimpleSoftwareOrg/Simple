@@ -90,9 +90,9 @@ static void reservations_view_sync(rows *builder, const resv_view_row *row) {
     rows_literal(builder, ")\n");
 }
 
-bool reservations_view_put_block(rows *builder, const reservations_view_subject *subject, const uint8_t identity[16]) {
+void reservations_view_put_block(rows *builder, const reservations_view_subject *subject, const uint8_t identity[16]) {
     resv_view_row row;
-    if (!resv_view(subject->book, identity, &row)) return false;
+    if (!resv_view(subject->book, identity, &row)) return;
     rows_begin(builder, RESERVATIONS_VIEW_SHAPE_FIELD);
     rows_literal(builder, "Reservation ");
     words_put_uuid(builder, RESERVATIONS_VIEW_KEY_RESERVATION, identity);
@@ -106,5 +106,4 @@ bool reservations_view_put_block(rows *builder, const reservations_view_subject 
     reservations_view_cancelled(builder, subject, &row);
     reservations_view_sync(builder, &row);
     reservations_view_put_history(builder, subject, identity);
-    return true;
 }

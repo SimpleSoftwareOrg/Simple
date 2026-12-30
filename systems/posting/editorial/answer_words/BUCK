@@ -12,7 +12,6 @@ c_library(
     deps = [
         "//systems/posting/editorial/goes_out:goes_out",
         "//systems/posting/editorial/posting_fields:posting_fields",
-        "//systems/posting/editorial/posting_values:posting_values",
         "//systems/posting/editorial/posting_words:posting_words",
         "//systems/posting/editorial/text_rules:text_rules",
     ],

@@ -77,14 +77,16 @@ static bool loopwork_end_new(loopwork *work, const loopbook_ticket *ticket, cons
     return loopwork_to_person(work, ticket, why, more);
 }
 
-static void loopwork_say_why_closed(loopwork *work, int64_t pull) {
+static bool loopwork_say_why_closed(loopwork *work, const loopbook_ticket *ticket) {
     loopwork_github(work, "pr comment");
-    loopcommand_add_number(&work->command, "", pull);
+    loopcommand_add_number(&work->command, "", ticket->leaves);
     loopcommand_add_words(&work->command, "-R");
     loopcommand_add(&work->command, work->conf.text[LOOPCONF_REPO]);
     loopcommand_add_words(&work->command, "--body");
     loopcommand_add(&work->command, core_str_from_cstr(loopwork_left_words));
-    (void)loopwork_call(work);
+    if (loopwork_call(work)) return true;
+    loopwork_say_old(work, ticket, "it was closed, but the comment that says why could not be written");
+    return loopwork_ask(work);
 }
 
 static bool loopwork_not_closed(loopwork *work, const loopbook_ticket *ticket) {
@@ -104,9 +106,9 @@ static bool loopwork_close_old(loopwork *work, const loopbook_ticket *ticket) {
     loopcommand_add_words(&work->command, "-R");
     loopcommand_add(&work->command, work->conf.text[LOOPCONF_REPO]);
     if (!loopwork_call(work)) return loopwork_not_closed(work, ticket);
-    loopwork_say_why_closed(work, ticket->leaves);
+    const bool said = loopwork_say_why_closed(work, ticket);
     loopwork_answered(work, ticket);
-    return loopwork_tell_old(work, LOOPEVENT_LEFT, ticket);
+    return loopwork_tell_old(work, LOOPEVENT_LEFT, ticket) && said;
 }
 
 static bool loopwork_end_old(loopwork *work, const loopbook_ticket *ticket) {

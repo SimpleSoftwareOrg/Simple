@@ -167,7 +167,7 @@ static void chan_setup_follow_setting(const ev_view *view, ev_out *out, const ch
     if (sync == NULL || !chan_setup_still_said_on(chan_setup_read_content(view), now->channel)) return;
     goes_off = chan_sync_is_shut(sync);
     if (chan_sync_setting_shuts(sync, now->mode, now->enabled, now->service)) goes_off = sync->switch_on != 0u;
-    if (goes_off) (void)chan_setup_emit_switch_set(out, &off);
+    if (goes_off) chan_setup_emit_switch_followed(out, &off);
 }
 
 void chan_setup_on_channel_set(const ev_view *view, const ev_head *head, const editorial_channel_set *event, ev_out *out) {

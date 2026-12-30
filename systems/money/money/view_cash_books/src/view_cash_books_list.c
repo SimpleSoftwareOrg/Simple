@@ -139,8 +139,7 @@ static void view_cash_books_put_empty(rows *builder, const view_cash_books_subje
 static uint64_t view_cash_books_matched(const view_cash_books_list *list) {
     money_ledger_shared_view first[1];
     money_ledger_shared_page page = {.skip = 0, .cap = 1, .matched = 0};
-    (void)money_ledger_shared_lines(list->paging.subject->ledger, &list->filter, &page, first);
-    return page.matched;
+    return money_ledger_shared_lines(list->paging.subject->ledger, &list->filter, &page, first) == 0u ? 0u : page.matched;
 }
 
 static void view_cash_books_put_body(rows *builder, view_cash_books_list *list, uint64_t matched) {

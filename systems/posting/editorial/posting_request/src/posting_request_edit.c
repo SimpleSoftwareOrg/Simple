@@ -1,7 +1,7 @@
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/posting/editorial/posting_fields/posting_fields.h"
 #include "systems/posting/editorial/posting_request/posting_request.h"
-#include "systems/posting/editorial/posting_values/posting_values.h"
 
 static const char *const EDIT_NAMES[] = {"post_id", "text_blob", "images", "text", "events"};
 static const char *const BLOB_NAMES[] = {"hash", "bytes"};
@@ -23,7 +23,7 @@ static bool read_blob_size(const json_value_t *blob, uint16_t *out_bytes, uint8_
         *out_reason = POSTING_REASON_TOO_LONG;
         return false;
     }
-    return posting_values_narrow_u16((size_t)size, out_bytes);
+    return core_narrow_u16((size_t)size, out_bytes);
 }
 
 static bool parse_blob_ref(args_reader *reader, editorial_posting_edit_blob *event, uint8_t *out_reason) {
@@ -56,7 +56,7 @@ static bool parse_inline_text(args_reader *reader, posting_request_edit *input, 
     }
     input->text = text;
     input->given_inline = true;
-    if (!posting_values_narrow_u16(text.len, &input->event.text_bytes)) return false;
+    if (!core_narrow_u16(text.len, &input->event.text_bytes)) return false;
     return sha256_of(text.len > 0 ? text.ptr : "", text.len, input->event.blob_hash);
 }
 

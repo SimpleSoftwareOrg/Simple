@@ -167,12 +167,12 @@ __attribute__((warn_unused_result)) const icash_parse_menu_go *icash_parse_menu_
 __attribute__((warn_unused_result)) bool icash_parse_menu_is_list(uint16_t operation);
 __attribute__((warn_unused_result)) bool icash_parse_menu_is_write(uint16_t operation);
 __attribute__((warn_unused_result)) bool icash_parse_menu_is_mine(uint16_t operation);
-__attribute__((warn_unused_result)) bool icash_parse_menu_emit_verdict(ev_out *out, const outcall_result *base, const menu_verdict *verdict, uint32_t call);
-__attribute__((warn_unused_result)) bool icash_parse_menu_conclude(ev_out *out, const icash_parse_menu_walk *walk, const outcall_result *base,
+void icash_parse_menu_emit_verdict(ev_out *out, const outcall_result *base, const menu_verdict *verdict, uint32_t call);
+void icash_parse_menu_conclude(ev_out *out, const icash_parse_menu_walk *walk, const outcall_result *base,
                                                                    const menu_run *run);
 __attribute__((warn_unused_result)) bool icash_parse_menu_walk_in_ranges(const icash_parse_menu_walk *walk);
-__attribute__((warn_unused_result)) bool icash_parse_menu_put_result(ev_out *out, const outcall_result *event);
-__attribute__((warn_unused_result)) bool icash_parse_menu_put_next(ev_out *out, const icash_parse_next *event);
+void icash_parse_menu_put_result(ev_out *out, const outcall_result *event);
+void icash_parse_menu_put_next(ev_out *out, const icash_parse_next *event);
 
 void icash_parse_menu_answered_decide(const ev_view *view, const ev_head *head, const outcall_answered *event, ev_out *out);
 __attribute__((warn_unused_result)) bool icash_parse_menu_tick_decide(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);

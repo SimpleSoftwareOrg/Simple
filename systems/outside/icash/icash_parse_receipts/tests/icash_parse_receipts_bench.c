@@ -40,7 +40,7 @@ static void refuser_on_record(const ev_view *view, const ev_head *head, const un
     (void)view;
     (void)head;
     (void)payload;
-    if (refusing) (void)ev_reserve(out, ICASH_UNSURE, ICASH_UNSURE_BYTES);
+    if (refusing) testfit_sure(ev_reserve(out, ICASH_UNSURE, ICASH_UNSURE_BYTES) == NULL);
 }
 
 static const ev_handler refuser_handlers[] = {
@@ -146,7 +146,7 @@ icash_parse_receipts_tills bench_default_tills(void) {
 
 void bench_set_tills(const icash_parse_receipts_tills *tills) {
     bench_initial.tills = *tills;
-    (void)evtest_kit_refold(&kit);
+    testfit_sure(evtest_kit_refold(&kit) == EVTEST_OK);
 }
 
 static bool reset_mode(uint32_t mode, const ev_subsystem *subsystem) {

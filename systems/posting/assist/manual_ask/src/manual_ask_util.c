@@ -16,24 +16,6 @@ bool manual_ask_parse_hex(core_str_t text, uint8_t *out, size_t out_bytes) {
     return core_hex_read(out, text, out_bytes) && !manual_ask_all_zero(out, out_bytes);
 }
 
-bool manual_ask_narrow_u8(uint64_t value, uint8_t *out) {
-    if (value > UINT8_MAX || out == NULL) return false;
-    memcpy(out, &value, sizeof *out);
-    return true;
-}
-
-bool manual_ask_narrow_u16(size_t value, uint16_t *out) {
-    if (value > UINT16_MAX || out == NULL) return false;
-    memcpy(out, &value, sizeof *out);
-    return true;
-}
-
-bool manual_ask_narrow_u32(size_t value, uint32_t *out) {
-    if (value > UINT32_MAX || out == NULL) return false;
-    memcpy(out, &value, sizeof *out);
-    return true;
-}
-
 int64_t manual_ask_now_utc(const ev_head *head) {
     if (head == NULL || head->time_us <= 0) return 0;
     return head->time_us / CORE_MICROS_PER_SECOND;

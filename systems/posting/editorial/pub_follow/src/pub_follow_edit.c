@@ -55,13 +55,12 @@ static bool pub_follow_fill_edit_content(pub_follow_scratch *scratch, const post
     return true;
 }
 
-static bool pub_follow_emit_prepared_edit(ev_out *out, pub_follow_scratch *scratch) {
+static void pub_follow_emit_prepared_edit(ev_out *out, pub_follow_scratch *scratch) {
     editorial_draft_wanted *request = &scratch->request;
     unsigned char *tail = pub_follow_emit_edit(out, request, request->text_bytes);
-    if (tail == NULL) return false;
+    if (tail == NULL) return;
     if (request->text_bytes > 0) memcpy(tail, scratch->room.text, request->text_bytes);
     ev_commit(out);
-    return true;
 }
 
 static bool attention_live_valid(const publications_book *book, const editorial_pub_attention *event) {
@@ -122,24 +121,23 @@ void pub_follow_on_attention(const ev_view *view, const ev_head *head, const edi
     scratch = pub_follow_scratch_of(out);
     edited = scratch != NULL && attention_edit_prepared(view, post, event->revision, scratch);
     if (attention_is_planned(post)) attention_emit_stale(out, head, event);
-    if (edited) (void)pub_follow_emit_prepared_edit(out, scratch);
+    if (edited) pub_follow_emit_prepared_edit(out, scratch);
 }
 
-static bool pub_follow_emit_address_for(ev_out *out, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel,
+static void pub_follow_emit_address_for(ev_out *out, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel,
                                         core_str_t url) {
     channels_address address;
     unsigned char *tail;
-    if (url.len == 0 || url.len > CHANNELS_ADDRESS_MAX || url.ptr == NULL) return false;
-    if (!channels_address_valid(url.ptr, url.len)) return false;
+    if (url.len == 0 || url.len > CHANNELS_ADDRESS_MAX || url.ptr == NULL) return;
+    if (!channels_address_valid(url.ptr, url.len)) return;
     memset(&address, 0, sizeof address);
     memcpy(address.pub_id, pub_id, EDITORIAL_ID_BYTES);
     address.url_bytes = pub_follow_u16(url.len);
     address.channel = channel;
     tail = pub_follow_emit_address(out, &address, pub_follow_u32(url.len));
-    if (tail == NULL) return false;
+    if (tail == NULL) return;
     memcpy(tail, url.ptr, url.len);
     ev_commit(out);
-    return true;
 }
 
 static bool pub_follow_emit_op_request(ev_out *out, const editorial_pub_follow_op *operation, core_str_t remote) {
@@ -231,7 +229,7 @@ static void pub_follow_handle_edit_approved(const ev_view *view, ev_out *out, ui
     if (hold == PUB_FOLLOW_HOLD_NONE) {
         if (!pub_follow_emit_edit_request(out, revision, old, remote)) return;
         if (publications_key(old->post_id, revision, old->channel, new_pub_id))
-            (void)pub_follow_emit_address_for(out, new_pub_id, old->channel, url);
+            pub_follow_emit_address_for(out, new_pub_id, old->channel, url);
         return;
     }
     pub_follow_emit_approved_alert(out, view, old, alert);

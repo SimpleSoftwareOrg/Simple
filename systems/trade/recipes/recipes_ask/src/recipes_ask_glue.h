@@ -86,14 +86,15 @@ void recipes_ask_fail_text(const recipes_ask_run *run, const char *text);
 void recipes_ask_answer(const recipes_ask_run *run, const rows_reply *reply);
 void recipes_ask_reply(const recipes_ask_run *run, rows_fill_fn fill, const void *subject, uint8_t is_error);
 __attribute__((warn_unused_result)) bool recipes_ask_listed(const recipes_ask_listing *listing, const recipes_item *item);
+void recipes_ask_say_failure(const recipes_ask_run *run);
 __attribute__((warn_unused_result)) bool recipes_ask_refused(const recipes_ask_run *run);
 __attribute__((warn_unused_result)) bool recipes_ask_nobody(const recipes_ask_run *run);
 void recipes_ask_known(const recipes_ask_run *run, const char *const *names, uint8_t count);
 void recipes_ask_fail_id(args_reader *reader, const char *head, uint32_t number, const char *rest);
 
-__attribute__((warn_unused_result)) args_rc recipes_ask_product(args_reader *reader, const args_field *field, uint32_t *value);
-__attribute__((warn_unused_result)) args_rc recipes_ask_milli(args_reader *reader, const args_field *field, int32_t *value);
-__attribute__((warn_unused_result)) args_rc recipes_ask_unit(args_reader *reader, const args_field *field, uint8_t *value);
+void recipes_ask_product(args_reader *reader, const args_field *field, uint32_t *value);
+void recipes_ask_milli(args_reader *reader, const args_field *field, int32_t *value);
+void recipes_ask_unit(args_reader *reader, const args_field *field, uint8_t *value);
 __attribute__((warn_unused_result)) const recipes_item *recipes_ask_stock(args_reader *reader, const recipes_book *book, uint32_t stock, const char *name);
 
 __attribute__((warn_unused_result)) size_t recipes_ask_name_bytes(const char *name);

@@ -9,15 +9,16 @@ static bool planner_unmatch_holds(const books_unmatch *event, uint32_t tail_byte
     return event->why_len <= BOOKS_NOTE_MAX && tail_bytes == event->why_len;
 }
 
-static void planner_members_plan(planner_scratch *scratch, const recon_matches *book, uint32_t match) {
+static bool planner_members_plan(planner_scratch *scratch, const recon_matches *book, uint32_t match) {
     const recon_member **listed = scratch->listed;
     rules_plan *plan = &scratch->plan;
     size_t count = recon_members_of(book, match, listed, RECON_MATCH_MEMBERS_MAX);
     rules_plan_clear(plan);
     for (size_t position = 0; position < count && position < RECON_MATCH_MEMBERS_MAX; position++) {
-        (void)rules_plan_add(plan, listed[position]->kind, listed[position]->ref);
+        if (!rules_plan_add(plan, listed[position]->kind, listed[position]->ref)) return false;
         if (listed[position]->kind == BOOKS_MEMBER_REASON) plan->reason = listed[position]->reason;
     }
+    return true;
 }
 
 static int32_t planner_closed_money_day(const planner_run *run, const rules_plan *plan) {
@@ -76,8 +77,12 @@ static void planner_unmatch_run(planner_run *run, const books_unmatch *event, co
                                 books_answered *answered) {
     recon_dissolving dissolving = planner_dissolving_of(run, event, tail);
     const rules_plan *plan = &run->scratch->plan;
-    planner_members_plan(run->scratch, run->rules.matches, event->match);
     answered->match = event->match;
+    if (!planner_members_plan(run->scratch, run->rules.matches, event->match)) {
+        answered->outcome = BOOKS_OUTCOME_BROKEN;
+        planner_answer(run, answered, 0);
+        return;
+    }
     answered->count = planner_members_used(plan);
     answered->reason = plan->reason;
     if (planner_unmatch_refused(run, event->match, answered)) return;

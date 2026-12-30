@@ -3,6 +3,7 @@
 
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/sim/testfit/testfit.h"
+#include "rt/require.h"
 #include "systems/money/books/view_export/tests/view_export_bench.h"
 
 enum { MICROSECONDS = 1000000, COPY_BYTES = 4096, RECEIPT_AT_S = 39600, OPENED = 10957 };
@@ -70,7 +71,7 @@ uint32_t export_line(const export_line_seed *seed) {
     held->name_len = put_pool(book, record, BOOKS_TEXT_NAME, seed->name);
     held->reference_len = put_pool(book, record, BOOKS_TEXT_REFERENCE, seed->reference);
     held->party_account_len = put_pool(book, record, BOOKS_TEXT_PARTY_ACCOUNT, seed->party);
-    if (seed->ref != NULL) (void)bankbook_ref_from_text(core_str_from_cstr(seed->ref), held->bank_ref);
+    if (seed->ref != NULL) rigor_require(bankbook_ref_from_text(core_str_from_cstr(seed->ref), held->bank_ref));
     book->n_lines++;
     return held->line;
 }

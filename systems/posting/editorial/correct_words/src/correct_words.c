@@ -51,5 +51,5 @@ void correct_words_why_not(posting_view_buf *buf, const correct_words_case *item
     else if (is_typed(item)) put_typed(buf, item, phase);
     else if (item->message == CORRECT_WORDS_GONE) posting_view_buf_cstr(buf, phase == POSTING_PHASE_AHEAD ? GONE_AHEAD : GONE_BEGUN);
     else if (is_online && phase != POSTING_PHASE_AHEAD) posting_view_buf_cstr(buf, LIVE_BEGUN);
-    else (void)approval_words_closed_for_edit(buf, &item->post);
+    else approval_words_closed_for_edit(buf, &item->post);
 }

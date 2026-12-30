@@ -50,7 +50,7 @@ static bool settle_note(ev_out *out, const assign_put_run *run, assign_result *r
     return emit_note(out, run, place);
 }
 
-bool assign_conclude(ev_out *out, const assign_put_run *run, assign_result *result) {
-    if (run->put->note_given != 0 && !settle_note(out, run, result)) return false;
-    return assign_answer(out, &run->request, result);
+void assign_conclude(ev_out *out, const assign_put_run *run, assign_result *result) {
+    if (run->put->note_given != 0 && !settle_note(out, run, result)) return;
+    assign_answer(out, &run->request, result);
 }

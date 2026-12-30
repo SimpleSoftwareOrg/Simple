@@ -1,4 +1,5 @@
 #include "systems/posting/system/tests/posting_kit_checks.h"
+#include "rt/require.h"
 #include "systems/posting/system/tests/posting_place_kit.h"
 
 #include <stdio.h>
@@ -57,7 +58,7 @@ static void place_kit_post_hex(char out[2u * EDITORIAL_ID_BYTES + 1u]) {
     uint8_t event_id[EDITORIAL_ID_BYTES];
     uint8_t post_id[EDITORIAL_ID_BYTES] = {0};
     posting_bench_id(event_id, 0x20u, APPROVAL_KIT_EVENT);
-    (void)drafting_post_id(event_id, 1, "en", post_id);
+    rigor_require(drafting_post_id(event_id, 1, "en", post_id));
     for (size_t index = 0; index < EDITORIAL_ID_BYTES; index++) {
         (void)snprintf(out + 2u * index, 3, "%02x", post_id[index]);
     }

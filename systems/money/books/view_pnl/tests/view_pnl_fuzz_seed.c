@@ -1,3 +1,4 @@
+#include "rt/require.h"
 #include "systems/money/books/view_pnl/tests/view_pnl_fuzz_seed.h"
 
 #include <string.h>
@@ -67,13 +68,13 @@ static void seed_invoices(fuzz_cursor *source) {
                                 .tax_day = view_pnl_fuzz_pick(source, 3) == 0u ? nights[view_pnl_fuzz_pick(source, NIGHTS)] : NULL,
                                 .issued_day = view_pnl_fuzz_pick(source, 8) == 0u ? NULL : nights[view_pnl_fuzz_pick(source, NIGHTS)],
                                 .eik = fuzz_eik(source), .supplier = names[view_pnl_fuzz_pick(source, 4)]};
-        (void)vp_invoice(&seed);
+        rigor_require(vp_invoice(&seed) != 0u);
     }
 }
 
 static void seed_classes(fuzz_cursor *source) {
     for (uint32_t place = 0; place < EIKS - 1u; place++) {
-        if (view_pnl_fuzz_pick(source, 3) == 0u) (void)vp_class(eiks[place], testfit_u8(view_pnl_fuzz_pick(source, 10)));
+        if (view_pnl_fuzz_pick(source, 3) == 0u) rigor_require(vp_class(eiks[place], testfit_u8(view_pnl_fuzz_pick(source, 10))));
     }
 }
 
@@ -98,11 +99,11 @@ static void seed_money(fuzz_cursor *source) {
     for (uint32_t place = 0; place < total; place++) {
         uint32_t which = view_pnl_fuzz_pick(source, 8);
         if (which == 7u) {
-            (void)vp_invoice_member(view_pnl_fuzz_month(source), 1u + view_pnl_fuzz_pick(source, 16), view_pnl_fuzz_modest(source));
+            rigor_require(vp_invoice_member(view_pnl_fuzz_month(source), 1u + view_pnl_fuzz_pick(source, 16), view_pnl_fuzz_modest(source)) != 0u);
         } else {
             uint8_t reason = reasons[which];
             uint8_t kind = reason == BOOKS_REASON_UNDOCUMENTED ? testfit_u8(BOOKS_UNDOCUMENTED_SHIFT_PAY + view_pnl_fuzz_pick(source, 4)) : 0u;
-            (void)vp_reason(view_pnl_fuzz_month(source), reason, kind, view_pnl_fuzz_modest(source));
+            rigor_require(vp_reason(view_pnl_fuzz_month(source), reason, kind, view_pnl_fuzz_modest(source)) != 0u);
         }
     }
     for (uint32_t place = 0; place < vp_matches()->n_matches; place++) {
@@ -135,10 +136,10 @@ static void seed_nights(fuzz_cursor *source) {
         (void)vp_receipt(nights[view_pnl_fuzz_pick(source, NIGHTS)], testfit_u8(1u + view_pnl_fuzz_pick(source, 3)),
                 view_pnl_fuzz_modest(source) % 90000,
                          view_pnl_fuzz_modest(source) % 90000);
-        if (view_pnl_fuzz_pick(source, 2) == 0u) (void)vp_shift(nights[view_pnl_fuzz_pick(source, NIGHTS)], 41,
-                view_pnl_fuzz_modest(source) % 90000);
-        if (view_pnl_fuzz_pick(source, 2) == 0u) (void)vp_bank_night(nights[view_pnl_fuzz_pick(source, NIGHTS)], view_pnl_fuzz_modest(source),
-                view_pnl_fuzz_modest(source));
+        if (view_pnl_fuzz_pick(source, 2) == 0u) rigor_require(vp_shift(nights[view_pnl_fuzz_pick(source, NIGHTS)], 41,
+                view_pnl_fuzz_modest(source) % 90000));
+        if (view_pnl_fuzz_pick(source, 2) == 0u) rigor_require(vp_bank_night(nights[view_pnl_fuzz_pick(source, NIGHTS)], view_pnl_fuzz_modest(source),
+                view_pnl_fuzz_modest(source)));
     }
 }
 

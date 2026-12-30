@@ -145,13 +145,16 @@ static void view_fuzz_check_approval_show(const uint8_t *data, size_t size) {
     posting_view_buf plain_buf = {.data = view_fuzz_plain_room, .cap = cap};
     uint8_t post_id[EDITORIAL_ID_BYTES];
     uint8_t event_id[EDITORIAL_ID_BYTES];
+    bool is_open;
     memset(&view_fuzz_parts, 0, sizeof view_fuzz_parts);
     posting_view_bench_id(post_id, 0x10u, 1u);
     posting_view_bench_id(event_id, 0x20u, 1u);
     post.post_id = post_id;
     post.event_id = event_id;
-    approval_words_show(&with_buf, &post, (core_str_t){(const char *)data, size});
-    approval_words_show(&plain_buf, &post, (core_str_t){(const char *)data, size});
+    is_open = approval_words_show_top(&with_buf, &post, (core_str_t){(const char *)data, size});
+    view_fuzz_require(approval_words_show_top(&plain_buf, &post, (core_str_t){(const char *)data, size}) == is_open);
+    approval_words_show_rest(&with_buf, &post, false);
+    approval_words_show_rest(&plain_buf, &post, false);
     view_fuzz_require(with_buf.overflow == plain_buf.overflow && with_buf.used == plain_buf.used);
     view_fuzz_require(memcmp(view_fuzz_with_room, view_fuzz_plain_room, with_buf.used) == 0);
     view_fuzz_check_spans(&with_buf);

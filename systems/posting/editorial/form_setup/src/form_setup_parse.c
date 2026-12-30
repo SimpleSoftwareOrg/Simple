@@ -1,7 +1,7 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/posting/editorial/form_setup/src/form_setup_internal.h"
-#include "systems/posting/editorial/posting_values/posting_values.h"
 
 enum { FORM_SETUP_PART_NAMES = 7 };
 
@@ -38,7 +38,7 @@ static uint8_t form_setup_part_bit(core_str_t name) {
     for (uint32_t index = 0u; index < FORM_SETUP_PART_NAMES; index++) {
         if (!core_str_eq(name, core_str_from_cstr(PART_NAMES[index]))) continue;
         uint8_t bit = 0u;
-        return posting_values_narrow_u8(1u << index, &bit) ? bit : 0u;
+        return core_narrow_u8(1u << index, &bit) ? bit : 0u;
     }
     return 0u;
 }
@@ -51,7 +51,7 @@ static const char *form_setup_parts(const form_setup_run *run, editorial_route_f
         uint8_t bit;
         if (!json_get_str(json_at(list, index), &name)) return PARTS_TEXT;
         bit = form_setup_part_bit(name);
-        if (bit == 0u || (form->parts & bit) != 0u || !posting_values_narrow_u8((uint32_t)form->parts | bit, &form->parts)) {
+        if (bit == 0u || (form->parts & bit) != 0u || !core_narrow_u8((uint32_t)form->parts | bit, &form->parts)) {
             return PARTS_TEXT;
         }
     }
@@ -94,11 +94,11 @@ static const char *form_setup_numbers(const form_setup_run *run, editorial_route
     uint64_t most = 0u;
     uint64_t chars = 0u;
     if (form_setup_number(run, &pictures, &most) != FORM_SETUP_GIVEN ||
-        !posting_values_narrow_u8(most, &form->image_max)) {
+        !core_narrow_u8(most, &form->image_max)) {
         return "Refused: image_max must be 0..4.\n";
     }
     if (form_setup_number(run, &length, &chars) == FORM_SETUP_WRONG ||
-        !posting_values_narrow_u16(chars, &form->text_max_chars)) {
+        !core_narrow_u16(chars, &form->text_max_chars)) {
         return "Refused: text_max_chars must be 0 (the channel's own) or up to 8192.\n";
     }
     return NULL;
@@ -130,7 +130,7 @@ static bool form_setup_take_variant(editorial_route_form_set *form, const json_v
     core_str_t name = {0};
     if (!json_get_str(item, &name) || !form_setup_name_ok(name) || form_setup_named(form, name)) return false;
     memcpy(form->variants + (size_t)form->variant_count * EDITORIAL_FORM_VARIANT_BYTES, name.ptr, name.len);
-    return posting_values_narrow_u8((uint32_t)form->variant_count + 1u, &form->variant_count);
+    return core_narrow_u8((uint32_t)form->variant_count + 1u, &form->variant_count);
 }
 
 static const char *form_setup_variants(const form_setup_run *run, editorial_route_form_set *form) {

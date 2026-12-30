@@ -20,6 +20,7 @@ void starter_begin(starter *self);
 void starter_judged(starter *self, starter_end end);
 void starter_wait(starter *self, bool longer);
 void starter_recover(starter *self);
+void starter_note_order(starter *self);
 __attribute__((warn_unused_result)) bool starter_ordered(starter *self);
 
 void starter_order_do(starter *self, core_str_t line, core_buf_t *answer);

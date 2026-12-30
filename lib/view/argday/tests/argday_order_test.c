@@ -92,7 +92,35 @@ static void t_readers_in_sequence_keep_the_first_failure(ctest_t *test) {
     CHECK_EQ_U64(test, minutes, 1290);
 }
 
+static void t_or_gives_the_day_or_the_other_value(ctest_t *test) {
+    static const args_field absent = {.name = "until", .wrong = "until: wrong."};
+    args_reader *reader = argday_kit_open(valid);
+    CHECK_EQ_I64(test, argday_day_1970_or(reader, &date_field, 0), 20772);
+    CHECK_EQ_I64(test, argday_day_2000_or(reader, &date_field, 0), 20772);
+    CHECK_EQ_I64(test, argday_month_or(reader, &month_field, 0), 20758);
+    CHECK_EQ_I64(test, argday_day_1970_or(reader, &absent, 7), 7);
+    CHECK_EQ_I64(test, argday_day_2000_or(reader, &absent, 7), 7);
+    CHECK_EQ_I64(test, argday_month_or(reader, &absent, 7), 7);
+    CHECK(test, !args_failing(reader));
+}
+
+static void t_or_leaves_the_refusal_in_the_reader(ctest_t *test) {
+    static const char *const wrong = "{\"date\":\"2026-13-15\",\"month\":\"2026-13\"}";
+    args_reader *reader = argday_kit_open(wrong);
+    CHECK_EQ_I64(test, argday_day_1970_or(reader, &date_field, 7), 7);
+    CHECK_EQ_STR(test, argday_kit_text(), "date: wrong.");
+    reader = argday_kit_open(wrong);
+    CHECK_EQ_I64(test, argday_day_2000_or(reader, &date_field, 7), 7);
+    CHECK_EQ_STR(test, argday_kit_text(), "date: wrong.");
+    reader = argday_kit_open(wrong);
+    CHECK_EQ_I64(test, argday_month_or(reader, &month_field, 7), 7);
+    CHECK_EQ_STR(test, argday_kit_text(), "month: wrong.");
+    CHECK(test, args_failing(reader));
+}
+
 CTEST_SUITE("argday_order",
+            {"or_gives_the_day_or_the_other_value", t_or_gives_the_day_or_the_other_value},
+            {"or_leaves_the_refusal_in_the_reader", t_or_leaves_the_refusal_in_the_reader},
             {"every_reader_does_nothing_once_the_reader_failed", t_every_reader_does_nothing_once_the_reader_failed},
             {"a_missing_value_pointer_fails_with_no_text", t_a_missing_value_pointer_fails_with_no_text},
             {"a_missing_field_or_reader_fails_with_no_text", t_a_missing_field_or_reader_fails_with_no_text},

@@ -35,33 +35,30 @@ run_after *run_keep_after_of(ev_out *out) {
     return after != NULL && after->begun ? after : NULL;
 }
 
-bool run_keep_send_start(ev_out *out, const proc_start_wanted *start, const run_keep_tail *tail) {
+void run_keep_send_start(ev_out *out, const proc_start_wanted *start, const run_keep_tail *tail) {
     run_after *after = run_keep_after_of(out);
     uint32_t folder = tail->marked ? tail->folder_bytes : 0u;
     unsigned char *rest;
-    if (after == NULL) return false;
+    if (after == NULL) return;
     rest = run_keep_emit_start(out, start, tail->name_bytes + folder + tail->rest_bytes);
-    if (rest == NULL) return false;
+    if (rest == NULL) return;
     memcpy(rest, tail->name, tail->name_bytes);
     memcpy(rest + tail->name_bytes, tail->folder, folder);
     if (tail->rest_bytes > 0u) memcpy(rest + tail->name_bytes + folder, tail->rest, tail->rest_bytes);
     ev_commit(out);
     run_keep_table_on_start(&after->table, &after->head, start);
-    return true;
 }
 
-bool run_keep_send_refused(ev_out *out, const run_refused *event) {
+void run_keep_send_refused(ev_out *out, const run_refused *event) {
     run_after *after = run_keep_after_of(out);
-    if (after == NULL || !run_keep_emit_refused(out, event)) return false;
+    if (after == NULL || !run_keep_emit_refused(out, event)) return;
     run_keep_table_on_refused(&after->table, &after->head, event);
-    return true;
 }
 
-bool run_keep_send_lost(ev_out *out, const run_lost *event) {
+void run_keep_send_lost(ev_out *out, const run_lost *event) {
     run_after *after = run_keep_after_of(out);
-    if (after == NULL || !run_keep_emit_lost(out, event)) return false;
+    if (after == NULL || !run_keep_emit_lost(out, event)) return;
     run_keep_table_on_lost(&after->table, &after->head, event);
-    return true;
 }
 
 bool run_keep_send_kill(ev_out *out, const proc_kill_wanted *event) {

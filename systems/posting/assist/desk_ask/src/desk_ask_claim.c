@@ -19,8 +19,7 @@ static const char *desk_ask_encode_content(const desk_ask_run *run, const desk_j
     desk_ask_content_result built = desk_ask_build_content_json(run->facts.content, job->pub_id,
                                                                 run->scratch->blob, sizeof run->scratch->blob);
     if (built.status == DESK_ASK_CONTENT_UNTYPEABLE) {
-        desk_ask_format_untypeable(built.untypeable_count, run->scratch->refusal, sizeof run->scratch->refusal);
-        return run->scratch->refusal;
+        return desk_ask_format_untypeable(built.untypeable_count, run->scratch->refusal, sizeof run->scratch->refusal);
     }
     if (built.status == DESK_ASK_CONTENT_TOO_LONG) {
         return "bad_content: field object exceeds 8192 bytes";
@@ -140,9 +139,9 @@ static bool desk_ask_claimable(const desk_ask_run *run, const desk_job_summary *
 
 static bool desk_ask_next_unclaimed(const desk_ask_run *run, desk_job_summary *out_job) {
     desk_summary_page page = {.items = run->scratch->summaries, .cap = DESK_JOBS_OPEN_CAP};
+    const size_t listed = desk_jobs_open_list(run->facts.jobs, &page);
     bool found = false;
-    (void)desk_jobs_open_list(run->facts.jobs, &page);
-    for (size_t idx = 0; idx < page.total && idx < page.cap; idx++) {
+    for (size_t idx = 0; idx < listed; idx++) {
         bool sendable;
         if (!desk_ask_claimable(run, &page.items[idx])) continue;
         sendable = desk_ask_send_refusal(run, &page.items[idx]) == NULL;

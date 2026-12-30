@@ -1,9 +1,9 @@
+#include "lib/base/core/narrow.h"
 #include "systems/posting/channels/notice_send/tests/notice_send_bench.h"
 
 #include <stdlib.h>
 #include <string.h>
 
-#include "systems/posting/editorial/posting_values/posting_values.h"
 
 enum { SEND_BENCH_SLOTS = 2, SEND_BENCH_AREA = 262144, SEND_BENCH_ROOM = 32768 };
 
@@ -42,7 +42,7 @@ void send_bench_restart(notice_send_bench *bench) {
 
 static uint32_t send_u32(size_t value) {
     uint32_t small = 0u;
-    if (!posting_values_narrow_u32(value, &small)) abort();
+    if (!core_narrow_u32(value, &small)) abort();
     return small;
 }
 

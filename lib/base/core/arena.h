@@ -65,5 +65,6 @@ __attribute__((warn_unused_result)) size_t core_arena_mark(const core_arena_t *a
  * Returns false and changes nothing when `a` is NULL or `mark > core_arena_used(a)`.
  * Resetting to the current mark succeeds and is a no-op. */
 __attribute__((warn_unused_result)) bool core_arena_reset_to(core_arena_t *a, size_t mark);
+void core_arena_empty(core_arena_t *arena);
 
 #endif

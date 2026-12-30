@@ -111,7 +111,7 @@ typedef struct stand_choice_ask {
     const stand_words_step *words;
 } stand_choice_ask;
 
-static bool put_stand_choice(posting_view_buf *buf, const stand_choice_ask *ask) {
+static void put_stand_choice(posting_view_buf *buf, const stand_choice_ask *ask) {
     const lost_words_step denied = posting_answer_lines_guard_draft(
         (lost_words_step){.action = "approve"}, EDITORIAL_POST_DRAFT, POSTING_ANSWER_LINES_APPROVE_REFUSES, 0u);
     if (ask->words->row == POST_STEP_ROW_PLACE_MOVED && ask->entry->state == EDITORIAL_POST_DRAFT &&
@@ -120,11 +120,10 @@ static bool put_stand_choice(posting_view_buf *buf, const stand_choice_ask *ask)
         posting_view_buf_part_cstr(buf, POSTING_PART_DO, " do=", stand_words_why(&ask->stand->facts));
         posting_view_buf_cstr(buf, "; ");
         posting_view_buf_cstr(buf, denied.todo);
-        return true;
+        return;
     }
     posting_answer_lines_put_step_of(buf, ask->stand, ask->words->action, ask->entry->post_id);
     posting_answer_lines_put_stand_step(buf, ask->stand, ask->words, number_of(ask->facts, ask->stand));
-    return false;
 }
 
 static const stand_words_step *wait_moved_words(const posting_view_facts *facts, const posts_entry *entry,
@@ -151,7 +150,7 @@ bool posting_facts_put_wait_stand(posting_view_buf *buf, const posting_view_fact
     const stand_words_step *words = wait_moved_words(facts, entry, &stand);
     const stand_choice_ask ask = {.facts = facts, .entry = entry, .stand = &stand, .words = words};
     if (words == NULL) return false;
-    (void)put_stand_choice(buf, &ask);
+    put_stand_choice(buf, &ask);
     return true;
 }
 
@@ -169,7 +168,7 @@ bool posting_facts_put_stand_action(posting_view_buf *buf, const posting_view_fa
     stand = posting_facts_stand(facts, entry);
     words = words_of(facts, record, &stand);
     if (words == NULL) return false;
-    if (put_stand_choice(buf, &(stand_choice_ask){.facts = facts, .entry = entry, .stand = &stand, .words = words})) return true;
+    put_stand_choice(buf, &(stand_choice_ask){.facts = facts, .entry = entry, .stand = &stand, .words = words});
     if (post_known_may_keep_the_old(&books, entry, words)) posting_view_buf_cstr(buf, "; or call reject if the old text is right");
     if (words->row != POST_STEP_ROW_CHANGE_REFUSED || post_known_typed_number(&books, record->subject).len == 0u) return true;
     posting_answer_lines_put_right_event(buf, facts->content, record);

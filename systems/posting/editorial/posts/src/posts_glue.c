@@ -310,12 +310,11 @@ unsigned char *posts_emit_post_withdrawn(ev_out *out, const editorial_post_withd
     return payload + sizeof *event;
 }
 
-bool posts_emit_post_stale(ev_out *out, const editorial_post_stale *event) {
+void posts_emit_post_stale(ev_out *out, const editorial_post_stale *event) {
     unsigned char *payload = ev_reserve(out, EDITORIAL_POST_STALE, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 void posts_emit_schedule_checked(ev_out *out, const editorial_schedule_wanted *event) {

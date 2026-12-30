@@ -301,6 +301,17 @@ static bool dispatch_fold(posts_state *state, const ev_head *head, const unsigne
     }
 }
 
+static bool fold_known(posts_state *state, const ev_head *head, const void *payload) {
+    if (!dispatch_fold(state, head, payload)) return false;
+    posting_event_times_see(&state->times, head->time_us);
+    return true;
+}
+
+static void fold_or_note(posts_state *state, const ev_head *head, const void *payload) {
+    if (state == NULL || head == NULL || payload == NULL) return;
+    if (!fold_known(state, head, payload)) note_unapplied(state);
+}
+
 void posts_posts_on_post_drafted(posts_state *state, const ev_head *head, const editorial_post_drafted *event,
                                  ev_bytes tail) {
     if (state == NULL || head == NULL || event == NULL) return;
@@ -309,15 +320,15 @@ void posts_posts_on_post_drafted(posts_state *state, const ev_head *head, const 
 }
 
 void posts_posts_on_post_stale(posts_state *state, const ev_head *head, const editorial_post_stale *event) {
-    (void)posts_fold(state, head, event);
+    fold_or_note(state, head, event);
 }
 
 void posts_posts_on_post_approved(posts_state *state, const ev_head *head, const editorial_post_approved *event) {
-    (void)posts_fold(state, head, event);
+    fold_or_note(state, head, event);
 }
 
 void posts_posts_on_post_scheduled(posts_state *state, const ev_head *head, const editorial_post_scheduled *event) {
-    (void)posts_fold(state, head, event);
+    fold_or_note(state, head, event);
 }
 
 void posts_posts_on_post_rejected(posts_state *state, const ev_head *head, const editorial_post_rejected *event,
@@ -333,10 +344,8 @@ void posts_posts_on_post_withdrawn(posts_state *state, const ev_head *head, cons
 }
 
 bool posts_fold(posts_state *state, const ev_head *head, const void *payload) {
-    bool applied;
     if (state == NULL || head == NULL || payload == NULL) return false;
-    applied = dispatch_fold(state, head, payload);
-    if (applied) posting_event_times_see(&state->times, head->time_us);
-    else note_unapplied(state);
-    return applied;
+    if (fold_known(state, head, payload)) return true;
+    note_unapplied(state);
+    return false;
 }

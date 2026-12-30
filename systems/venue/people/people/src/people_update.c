@@ -85,10 +85,10 @@ static void people_update_run(ev_out *out, const people_update_job *job) {
     problem.reason = people_person_problem(job->people, job->person);
     if (problem.reason == 0 && !people_update_steps(out, job, &problem, &changed)) return;
     if (problem.reason != 0) {
-        (void)people_refuse(out, job->request, &problem);
+        people_refuse(out, job->request, &problem);
         return;
     }
-    (void)people_answer(out, job->request, changed ? PEOPLE_OUTCOME_CHANGED : PEOPLE_OUTCOME_UNCHANGED, &problem);
+    people_answer(out, job->request, changed ? PEOPLE_OUTCOME_CHANGED : PEOPLE_OUTCOME_UNCHANGED, &problem);
 }
 
 void people_on_update(const ev_view *view, const ev_head *head, const people_update *event, ev_out *out) {
@@ -101,7 +101,7 @@ void people_on_update(const ev_view *view, const ev_head *head, const people_upd
     if (people_owner_refused(view, &request, out)) return;
     if (!people_texts_fit(event->name_bytes, event->email_bytes) || (!request.name_given && !request.email_given) ||
         !people_split(view, event->name_bytes, event->email_bytes, &job.texts)) {
-        (void)people_refuse(out, &request, &broken);
+        people_refuse(out, &request, &broken);
         return;
     }
     request.text = job.texts.second;

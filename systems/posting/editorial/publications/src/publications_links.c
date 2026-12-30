@@ -338,19 +338,52 @@ void publications_on_manual_link(const ev_view *view, const ev_head *head, const
 void publications_on_manual_closed(const ev_view *view, const ev_head *head, const assist_manual_closed *event, ev_out *out) {
     (void)head; (void)event; wake_for_pending(view, out);
 }
-static unsigned char *reserve_live_tail(ev_out *out, const publications_pending *item) {
+static core_str_t edited_action_remote(const publications_book *book, const publications_record *rec,
+                                       const pub_follow_action *action) {
+    const publications_record *old = lookup_pub(book, action->old_pub_id, rec->channel);
+    core_str_t stored = old == NULL ? (core_str_t){NULL, 0} : publications_remote_id(book, old);
+    if (old != NULL && stored.len != 0 && memcmp(old->post_id, rec->post_id, EDITORIAL_ID_BYTES) == 0) return stored;
+    if (action->remote_id_bytes > 0 && action->remote_id_bytes <= EDITORIAL_REMOTE_ID_MAX) {
+        return (core_str_t){action->remote_id, action->remote_id_bytes};
+    }
+    return (core_str_t){NULL, 0};
+}
+static core_str_t edited_remote_of(const publications_book *book, const pub_follow_state *follow,
+                                   const publications_pending *item) {
+    const publications_record *rec = lookup_pub(book, item->pub_id, item->channel);
+    const pub_follow_action *action = follow == NULL ? NULL : pub_follow_action_for(follow, item->pub_id, item->channel);
+    if (rec == NULL || rec->due_utc != 0 || action == NULL) return (core_str_t){NULL, 0};
+    if (action->operation != EDITORIAL_FOLLOW_OP_EDIT || memcmp(action->post_id, rec->post_id, EDITORIAL_ID_BYTES) != 0) {
+        return (core_str_t){NULL, 0};
+    }
+    return edited_action_remote(book, rec, action);
+}
+static core_str_t live_fallback_remote(const publications_book *book, const pub_follow_state *follow,
+                                       const publications_pending *item) {
+    uint16_t url_len = item->url_bytes <= item->tail_len ? item->url_bytes : 0;
+    core_str_t extra;
+    if (item->actor != EDITORIAL_PUB_ACTOR_SYSTEM || posting_pub_pending_remote_len(item, url_len) != 0) {
+        return (core_str_t){NULL, 0};
+    }
+    extra = edited_remote_of(book, follow, item);
+    if (extra.ptr == NULL || extra.len == 0 || extra.len > EDITORIAL_REMOTE_ID_MAX) return (core_str_t){NULL, 0};
+    return extra;
+}
+static unsigned char *reserve_live_tail(ev_out *out, const publications_pending *item, core_str_t extra) {
     editorial_pub_live live = {.live_utc = item->time_utc, .person = item->person, .channel = item->channel,
                                .actor = item->actor, .confirmed = item->confirmed};
     uint16_t url_len = item->url_bytes <= item->tail_len ? item->url_bytes : 0; uint16_t remote_len = 0;
     if (item->actor == EDITORIAL_PUB_ACTOR_SYSTEM) remote_len = posting_pub_pending_remote_len(item, url_len);
     else url_len = item->tail_len;
+    if (extra.len > 0) memcpy(&remote_len, &extra.len, sizeof remote_len);
+    if ((uint32_t)remote_len + url_len > EDITORIAL_LIVE_TAIL_MAX) url_len = 0;
     live.remote_id_bytes = remote_len; live.url_bytes = url_len;
-    memcpy(live.pub_id, item->pub_id, EDITORIAL_ID_BYTES); return publications_emit_pub_live(out, &live, item->tail_len);
+    memcpy(live.pub_id, item->pub_id, EDITORIAL_ID_BYTES);
+    return publications_emit_pub_live(out, &live, (uint32_t)remote_len + url_len);
 }
-
-static unsigned char *reserve_pending_tail(ev_out *out, uint8_t op_kind, const publications_pending *item) {
-    if (op_kind == PUBLICATIONS_OP_LIVE) return reserve_live_tail(out, item);
-    if (op_kind == PUBLICATIONS_OP_FAILED) {
+static unsigned char *reserve_pending_tail(ev_out *out, const publications_pending *item, core_str_t extra) {
+    if (item->op_kind == PUBLICATIONS_OP_LIVE) return reserve_live_tail(out, item, extra);
+    if (item->op_kind == PUBLICATIONS_OP_FAILED) {
         editorial_pub_failed failed = {.person = item->person, .http_status = item->http_status, .error_bytes = item->tail_len,
                                        .channel = item->channel, .outcome = item->outcome, .actor = item->actor, .retryable = item->retryable};
         memcpy(failed.pub_id, item->pub_id, EDITORIAL_ID_BYTES); return publications_emit_pub_failed(out, &failed, item->tail_len);
@@ -359,15 +392,31 @@ static unsigned char *reserve_pending_tail(ev_out *out, uint8_t op_kind, const p
                                        .channel = item->channel, .reason = item->reason};
     memcpy(wait.pub_id, item->pub_id, EDITORIAL_ID_BYTES); return publications_emit_pub_waits_person(out, &wait, item->tail_len);
 }
-static void emit_pending_tail(ev_out *out, const publications_book *book, const publications_pending *item) {
+static void copy_live_tail(unsigned char *dst, const publications_book *book, const publications_pending *item,
+                           core_str_t extra) {
     uint32_t slot = publications_find_slot(book, item->pub_id);
-    unsigned char *dst = item->tail_len <= EDITORIAL_LIVE_TAIL_MAX ? reserve_pending_tail(out, item->op_kind, item) : NULL;
-    if (dst == NULL) return;
+    uint16_t url_len = item->url_bytes <= item->tail_len ? item->url_bytes : 0;
+    if (extra.len > 0) {
+        memcpy(dst, extra.ptr, extra.len);
+        if (extra.len + url_len > EDITORIAL_LIVE_TAIL_MAX) url_len = 0;
+        if (url_len == 0) return;
+        if (slot < PUBLICATIONS_CAP) memcpy(dst + extra.len, book->ends[slot], url_len);
+        else memset(dst + extra.len, 0, url_len);
+        return;
+    }
     if (slot < PUBLICATIONS_CAP) memcpy(dst, book->ends[slot], item->tail_len);
-    else memset(dst, 0, item->tail_len);
+    else if (item->tail_len > 0) memset(dst, 0, item->tail_len);
+}
+static void emit_pending_tail(ev_out *out, const publications_book *book, const pub_follow_state *follow,
+                              const publications_pending *item) {
+    core_str_t extra = item->op_kind == PUBLICATIONS_OP_LIVE ? live_fallback_remote(book, follow, item) : (core_str_t){NULL, 0};
+    unsigned char *dst = item->tail_len <= EDITORIAL_LIVE_TAIL_MAX ? reserve_pending_tail(out, item, extra) : NULL;
+    if (dst == NULL) return;
+    copy_live_tail(dst, book, item, extra);
     ev_commit(out);
 }
-static void emit_pending_item(ev_out *out, const publications_book *book, const publications_pending *item) {
+static void emit_pending_item(ev_out *out, const publications_book *book, const pub_follow_state *follow,
+                              const publications_pending *item) {
     if (item->op_kind == PUBLICATIONS_OP_FLIGHT) {
         editorial_pub_in_flight flight = {.call_seq = item->call_seq, .deadline_utc = item->deadline_utc,
                                           .call = item->call, .attempt = item->attempt,
@@ -382,7 +431,7 @@ static void emit_pending_item(ev_out *out, const publications_book *book, const 
         publications_emit_pub_unknown(out, &unknown);
     } else if (item->op_kind == PUBLICATIONS_OP_LIVE || item->op_kind == PUBLICATIONS_OP_FAILED ||
                item->op_kind == PUBLICATIONS_OP_WAIT) {
-        emit_pending_tail(out, book, item);
+        emit_pending_tail(out, book, follow, item);
     }
 }
 static void emit_desk_wait(ev_out *out, const publications_record *rec, publications_desk_scratch *room, uint8_t images) {
@@ -422,7 +471,7 @@ void publications_on_clock_tick(const ev_view *view, const ev_head *head, const 
     if (publications_offer_again(book, out) > PUBLICATIONS_OFFERS_MAX) need.seconds = 1u;
     if (book->pending_count > 0 && book->pending[0].used != 0) {
         if (book->pending[0].op_kind == PUBLICATIONS_OP_DESK_CHECK) emit_desk_check(view, out, &book->pending[0]);
-        else emit_pending_item(out, book, &book->pending[0]);
+        else emit_pending_item(out, book, publications_read_follow(view), &book->pending[0]);
         if (book->pending_count > 1u) need.seconds = 1u;
     }
     clockwake_after_tick(out, EDITORIAL_CLOCK_WAKE, need, event);

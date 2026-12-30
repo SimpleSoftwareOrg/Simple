@@ -20,8 +20,9 @@ same functions, and the facts come from `posting_content_approval_of`, the check
 | `approval_words_may_plan` | May this approved post be planned? An edit that is already on its way counts as planned. |
 | `approval_words_send_why` | Why this post cannot go out: the cause of the approval, and after it the cause of the pictures. |
 | `approval_words_refuse` | Writes lead, cause and what to do. Returns false and writes nothing when the approval holds. |
+| `approval_words_refuse_sending` | The same for a post on its way out: an approved or scheduled one is judged as for its sending. |
 | `approval_words_put_why` | The cause alone, without the next step. |
-| `approval_words_show` | The lines `content_hash:`, `unseen:` (only when the text of a draft, of an approved or scheduled post, or of a stale one that can be approved again holds signs nobody can see, `text_signs`), `button:`, `place:`, `starts:`, `ends:` and, if there is one, the cause, for `show`. `approval_words_show_top` writes the first two and says whether the post still waits to go out; `approval_words_show_rest` writes the others. `approval_look` puts its lines between them. |
+| `approval_words_show_top`, `approval_words_show_rest` | The lines `content_hash:`, `unseen:` (only when the text of a draft, of an approved or scheduled post, or of a stale one that can be approved again holds signs nobody can see, `text_signs`), `button:`, `place:`, `starts:`, `ends:` and, if there is one, the cause, for `show`. `approval_words_show_top` writes the first two and says whether the post still waits to go out; `approval_words_show_rest` writes the others. `approval_look` puts its lines between them. |
 | `approval_words_approved_for` | `; it goes to ...`, for the answer of `approve`. It ends in `, with the TEST bot` where that is so and Simple sends the post itself. |
 | `approval_words_put_nowhere` | The first sentence of the answer of `approve` and `schedule` when the post has no destination yet: what is missing, and the call that sets it. Writes nothing when it has one. |
 | `approval_words_put_nowhere_note` | The same in the line of a post in `approve_period`. |

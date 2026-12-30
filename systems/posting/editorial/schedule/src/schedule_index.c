@@ -163,9 +163,8 @@ bool schedule_insert_fired(schedule_state *state, const uint8_t pub_id[EDITORIAL
     if (state == NULL || pub_id == NULL) return false;
     if (schedule_find_fired_slot(state, pub_id) != SCHEDULE_NO_SLOT) return true;
     slot = schedule_safe_fired_count(state);
-    if (slot >= SCHEDULE_FIRED_CAP) return false;
+    if (slot >= SCHEDULE_FIRED_CAP || !insert_fired_index(state, pub_id, slot)) return false;
     memcpy(state->fired_ids[slot], pub_id, EDITORIAL_ID_BYTES);
     state->fired_count = slot + 1u;
-    (void)insert_fired_index(state, pub_id, slot);
     return true;
 }

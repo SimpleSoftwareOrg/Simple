@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/factory_work/run/run_screen/tests/room_kit.h"
 
 #include <stddef.h>
@@ -25,7 +26,7 @@ bool room_kit_draw(void) {
     a2ui_view_caps_t caps = {RUN_SCREEN_COMPS, RUN_SCREEN_PROPS, RUN_SCREEN_DATA, RUN_SCREEN_TEXT};
     a2ui_view_mem_t mem = {comps, props, data, text};
     uiscreens_draw request = {.state = &look_kit_sight, .bytes = sizeof look_kit_sight, .out = &surface, .scratch = &scratch};
-    (void)a2ui_view_init(&surface, &caps, &mem);
+    testfit_sure(a2ui_view_init(&surface, &caps, &mem) == A2UI_VIEW_OK);
     return run_screen_render(&request) == A2UI_VIEW_OK;
 }
 

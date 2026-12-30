@@ -103,17 +103,17 @@ static void set_device(ev_out *out, const fiscal_book *book, const books_monthen
     books_fiscal_device_set record = wanted_record(held, event);
     uint8_t problem = device_problem(book, held, event, &record);
     if (problem != FISCAL_VALID) {
-        (void)fiscal_refuse(out, asked, BOOKS_REQUEST_MONTHEND_SET_DEVICE, problem);
+        fiscal_refuse(out, asked, BOOKS_REQUEST_MONTHEND_SET_DEVICE, problem);
         return;
     }
     if (held != NULL && memcmp(held, &record, sizeof record) == 0) {
-        (void)fiscal_answer(out, asked, BOOKS_OUTCOME_UNCHANGED, 0);
+        fiscal_answer(out, asked, BOOKS_OUTCOME_UNCHANGED, 0);
         return;
     }
     if (held == NULL) record.device = (uint8_t)(fiscal_devices_used(book) + 1u);
     asked->device = record.device;
     if (!fiscal_emit_device_set(out, &record)) return;
-    (void)fiscal_answer(out, asked, BOOKS_OUTCOME_DONE, 0);
+    fiscal_answer(out, asked, BOOKS_OUTCOME_DONE, 0);
 }
 
 void fiscal_on_set_device(const ev_view *view, const ev_head *head, const books_monthend_set_device *event,
@@ -123,7 +123,7 @@ void fiscal_on_set_device(const ev_view *view, const ev_head *head, const books_
     (void)head;
     if (!fiscal_call_holds(&event->call)) return;
     if (book == NULL) {
-        (void)fiscal_answer(out, &asked, BOOKS_OUTCOME_BROKEN, 0);
+        fiscal_answer(out, &asked, BOOKS_OUTCOME_BROKEN, 0);
         return;
     }
     set_device(out, book, event, &asked);

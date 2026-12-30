@@ -61,12 +61,12 @@ typedef struct costs_ask_work {
 } costs_ask_work;
 
 __attribute__((warn_unused_result)) bool costs_ask_known(costs_ask_work *work, const char *const *names, uint8_t count);
-__attribute__((warn_unused_result)) bool costs_ask_date(costs_ask_work *work, const char *name, int32_t *day);
+void costs_ask_date(costs_ask_work *work, const char *name, int32_t *day);
 __attribute__((warn_unused_result)) bool costs_ask_string(costs_ask_work *work, const char *name, core_str_t *value, const char *missing);
 __attribute__((warn_unused_result)) bool costs_ask_flag(costs_ask_work *work, const char *name);
 __attribute__((warn_unused_result)) bool costs_ask_hundredths(costs_ask_work *work, const char *name, int64_t high, int64_t *value);
 __attribute__((warn_unused_result)) bool costs_ask_words(costs_ask_work *work, const char *name, uint32_t most, core_str_t *value);
-__attribute__((warn_unused_result)) bool costs_ask_days(costs_ask_work *work, uint8_t *days);
+void costs_ask_days(costs_ask_work *work, uint8_t *days);
 
 void costs_ask_refuse(costs_ask_work *work, const char *words);
 void costs_ask_refuse_name(costs_ask_work *work, const char *words, core_str_t name);

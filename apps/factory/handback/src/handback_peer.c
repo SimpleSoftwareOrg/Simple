@@ -168,11 +168,10 @@ static bool ends_within(handback_peer *peer, uint32_t span_ms, pproc_exit_t *end
     return result == PPROC_OK;
 }
 
-static void end_by_force(handback_peer *peer) {
+static bool end_by_force(handback_peer *peer) {
     pproc_exit_t ended;
-    (void)pproc_kill_step(&peer->process, now_of(peer), 0);
-    (void)pproc_kill_step(&peer->process, now_of(peer), 0);
-    (void)ends_within(peer, PEER_KILLED_MS, &ended);
+    pproc_kill_now(&peer->process, now_of(peer));
+    return ends_within(peer, PEER_KILLED_MS, &ended);
 }
 
 void handback_peer_end(handback_peer *peer) {
@@ -180,11 +179,10 @@ void handback_peer_end(handback_peer *peer) {
     pproc_exit_t ended = {.status = HANDBACK_CANNOT};
     if (pproc_pid(&peer->process) <= 0) return;
     peer->broken = peer->broken || !give(peer, &message, sizeof message);
-    (void)pproc_end_input(&peer->process);
+    pproc_drop_input(&peer->process);
     peer->ended_well = !peer->broken && ends_within(peer, peer->answer_ms, &ended) && ended.status == HANDBACK_CAN &&
                        ended.signal_number == 0;
-    if (!peer->ended_well) end_by_force(peer);
-    peer->ended_well = pproc_close(&peer->process) == PPROC_OK && peer->ended_well;
+    if (peer->ended_well || end_by_force(peer)) pproc_drop(&peer->process);
 }
 
 static void peer_close(void *context) {

@@ -41,7 +41,7 @@ static void fill_post_event(const posting_content_state *state, const posting_co
     }
     if (src->has_core != 0) {
         posting_zone_setting zone = pc_zone_setting(state->has_zone != 0 ? &state->zone : NULL);
-        (void)posting_zone_local_date(&zone, src->start_utc, &dest->start_local);
+        if (!posting_zone_local_date(&zone, src->start_utc, &dest->start_local)) dest->start_local = (post_local_date){0};
     }
     dest->djs = (core_str_t){src->djs, src->djs_bytes};
     dest->description_en = (core_str_t){src->description_en, src->description_en_bytes};

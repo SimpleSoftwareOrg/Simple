@@ -33,7 +33,9 @@ bool shifts_freezable(const shifts_reader *reader, const venue_calendar_entry *k
     if (entry != NULL && entry->state == SHIFTS_ENTRY_FROZEN) return false;
     if (entry == NULL && free_entries == 0) return false;
     memcpy(fact->event, known->core.event_id, STAFF_ID_BYTES);
-    (void)venue_calendar_event_series(reader->calendar, known->core.event_id, fact->series);
+    if (!venue_calendar_event_series(reader->calendar, known->core.event_id, fact->series)) {
+        memset(fact->series, 0, sizeof fact->series);
+    }
     return has_a_shift(reader->roster, entry, fact);
 }
 

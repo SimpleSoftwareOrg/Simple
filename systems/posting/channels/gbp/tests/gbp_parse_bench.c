@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/rt/evplan/evplan.h"
+#include "rt/require.h"
 #include "systems/posting/channels/gbp/tests/gbp_parse_bench.h"
 #include "systems/posting/channels/chan_sends/tests/chan_sends_kit.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
@@ -230,7 +231,7 @@ void gbp_pbench_seed_content(const char *title, uint8_t approved) {
     pub->post_id[0] = 0x51u;
     gbp_pbench_seed_event(title);
     gbp_pbench_seed_start(1);
-    (void)posting_content_kit_approve_held(&bench_pc_state, post->post_id);
+    rigor_require(posting_content_kit_approve_held(&bench_pc_state, post->post_id));
 }
 
 bool gbp_pbench_seed_service(void) {

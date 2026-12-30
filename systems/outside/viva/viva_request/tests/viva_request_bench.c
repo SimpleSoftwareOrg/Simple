@@ -68,7 +68,7 @@ const viva_parse_config *viva_request_bench_config(void) { return evtest_state(&
 
 void bench_set_config(const viva_parse_config *config) {
     bench_initial.config = *config;
-    (void)evtest_kit_refold(&kit);
+    testfit_sure(evtest_kit_refold(&kit) == EVTEST_OK);
 }
 
 void bench_no_start(void) {

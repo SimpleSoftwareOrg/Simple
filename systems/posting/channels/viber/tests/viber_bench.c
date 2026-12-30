@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/fmt/cred/cred.h"
+#include "rt/require.h"
 #include "systems/posting/channels/viber/tests/viber_bench.h"
 #include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
 
@@ -278,7 +279,7 @@ static void viber_load_pc(const posting_content_view *item) {
     if (text_len > 0) memcpy(post->text, item->text.ptr, text_len);
     if (item->image_count > 0) viber_seed_photo(item);
     viber_seed_pub(item);
-    (void)posting_content_kit_approve_held(&bench_pc_state, post->post_id);
+    rigor_require(posting_content_kit_approve_held(&bench_pc_state, post->post_id));
 }
 
 void viber_bench_run_request(const posting_content_view *item, const outcall_go *req,

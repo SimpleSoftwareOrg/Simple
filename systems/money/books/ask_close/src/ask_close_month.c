@@ -23,7 +23,7 @@ static void ask_close_month_read(const ask_close_run *run, bool this_month) {
     books_answered answered;
     ask_close_month month;
     memset(&answered, 0, sizeof answered);
-    (void)ask_close_keys(run, ask_close_month_names, 1);
+    ask_close_keys(run, ask_close_month_names, 1);
     ask_close_month_of(run, false, &month);
     if (ask_close_settled(run)) return;
     answered.month_day = month.month_day;
@@ -50,7 +50,7 @@ void ask_close_pnl(const ask_close_run *run) {
     books_answered answered;
     ask_close_month month;
     memset(&answered, 0, sizeof answered);
-    (void)ask_close_keys(run, names, sizeof names / sizeof names[0]);
+    ask_close_keys(run, names, sizeof names / sizeof names[0]);
     ask_close_month_of(run, false, &month);
     answered.view = ask_close_chosen(run, &view, &ask_close_views, BOOKS_VIEW_ACCOUNTING);
     if (ask_close_settled(run)) return;
@@ -83,7 +83,7 @@ void ask_close_export(const ask_close_run *run) {
     books_answered answered;
     ask_close_month month;
     memset(&answered, 0, sizeof answered);
-    (void)ask_close_keys(run, names, sizeof names / sizeof names[0]);
+    ask_close_keys(run, names, sizeof names / sizeof names[0]);
     ask_close_month_of(run, true, &month);
     answered.part = ask_close_chosen(run, &part, &ask_close_parts, 0);
     ask_close_offset(run, &answered.offset);
@@ -97,7 +97,7 @@ void ask_close_close(const ask_close_run *run) {
     books_monthend_close request;
     ask_close_month month;
     memset(&request, 0, sizeof request);
-    (void)ask_close_keys(run, ask_close_month_names, 1);
+    ask_close_keys(run, ask_close_month_names, 1);
     ask_close_month_of(run, true, &month);
     if (ask_close_settled(run)) return;
     request.call = *run->call;
@@ -120,9 +120,7 @@ static core_str_t ask_close_reason(const ask_close_run *run) {
     static const char text[] = "reason: give 1 to 56 bytes of text without line breaks.";
     args_field field = {.name = "reason", .missing = "reason: required.", .wrong = text, .low = 1,
                         .high = BOOKS_REOPEN_NOTE_MAX};
-    core_str_t reason = {NULL, 0};
-    (void)argtext_printable(run->reader, &field, &reason);
-    return reason;
+    return argtext_printable_or(run->reader, &field, (core_str_t){NULL, 0});
 }
 
 void ask_close_reopen(const ask_close_run *run) {
@@ -131,7 +129,7 @@ void ask_close_reopen(const ask_close_run *run) {
     ask_close_month month;
     core_str_t reason = {NULL, 0};
     memset(&request, 0, sizeof request);
-    (void)ask_close_keys(run, names, sizeof names / sizeof names[0]);
+    ask_close_keys(run, names, sizeof names / sizeof names[0]);
     ask_close_month_of(run, true, &month);
     reason = ask_close_reason(run);
     if (ask_close_settled(run)) return;

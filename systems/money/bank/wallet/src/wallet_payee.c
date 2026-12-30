@@ -2,7 +2,7 @@
 
 #include "systems/money/bank/wallet/src/wallet_glue.h"
 
-static bool emit_gone(ev_out *out, const wallet_payee *payee) {
+static void emit_gone(ev_out *out, const wallet_payee *payee) {
     bank_wallet_beneficiary gone;
     memset(&gone, 0, sizeof gone);
     memcpy(gone.account, payee->account, BANK_ID_BYTES);
@@ -10,20 +10,19 @@ static bool emit_gone(ev_out *out, const wallet_payee *payee) {
     gone.iban_len = payee->iban_len;
     gone.flags = (payee->flags & BANK_BENEFICIARY_ARCHIVED) | BANK_BENEFICIARY_GONE;
     gone.currency = payee->currency;
-    return wallet_emit_beneficiary_set(out, &gone);
+    wallet_emit_beneficiary_set(out, &gone);
 }
 
-bool wallet_mark_gone(ev_out *out, const wallet_book *book, const uint8_t *above, const uint8_t *below) {
+void wallet_mark_gone(ev_out *out, const wallet_book *book, const uint8_t *above, const uint8_t *below) {
     uint32_t used = wallet_payees_used(book);
     uint32_t marked = 0;
     for (uint32_t index = 0; index < used && marked < WALLET_GONE_PER_PUT; index++) {
         const wallet_payee *payee = &book->payees[index];
-        if (below != NULL && wallet_account_order(payee->account, below) >= 0) return true;
+        if (below != NULL && wallet_account_order(payee->account, below) >= 0) return;
         if ((payee->flags & BANK_BENEFICIARY_GONE) != 0 || wallet_account_order(payee->account, above) <= 0) continue;
-        if (!emit_gone(out, payee)) return false;
+        emit_gone(out, payee);
         marked++;
     }
-    return true;
 }
 
 static bool payee_same(const wallet_payee *payee, const bank_wallet_beneficiary *beneficiary) {
@@ -39,11 +38,11 @@ static void put_one(ev_out *out, const wallet_book *book, const bank_wallet_bene
     if (wallet_find_payee(book, beneficiary->account, &place)) {
         if (payee_same(&book->payees[place], beneficiary)) return;
     } else if (wallet_payees_used(book) >= WALLET_PAYEES_CAP) {
-        (void)wallet_reject(out, beneficiary->account, BANK_WALLET_COMMAND_PUT_BENEFICIARY, BANK_WALLET_REJECT_FULL);
+        wallet_reject(out, beneficiary->account, BANK_WALLET_COMMAND_PUT_BENEFICIARY, BANK_WALLET_REJECT_FULL);
         return;
     }
     memset(fact.prev_account, 0, sizeof fact.prev_account);
-    (void)wallet_emit_beneficiary_set(out, &fact);
+    wallet_emit_beneficiary_set(out, &fact);
 }
 
 static uint8_t put_problem(const bank_wallet_beneficiary *beneficiary, bool end) {
@@ -59,9 +58,9 @@ void wallet_on_put_beneficiary(const ev_view *view, const ev_head *head, const b
     (void)head;
     if (book == NULL) return;
     if (reason != WALLET_NO_PROBLEM) {
-        (void)wallet_reject(out, event->account, BANK_WALLET_COMMAND_PUT_BENEFICIARY, reason);
+        wallet_reject(out, event->account, BANK_WALLET_COMMAND_PUT_BENEFICIARY, reason);
         return;
     }
-    if (!wallet_mark_gone(out, book, event->prev_account, end ? NULL : event->account)) return;
+    wallet_mark_gone(out, book, event->prev_account, end ? NULL : event->account);
     if (!end) put_one(out, book, event);
 }

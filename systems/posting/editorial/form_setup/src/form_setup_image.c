@@ -1,7 +1,7 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/posting/editorial/form_setup/src/form_setup_internal.h"
-#include "systems/posting/editorial/posting_values/posting_values.h"
 
 static const char *const IMAGE_KEYS[3] = {"kind", "channel", "prefix"};
 
@@ -9,13 +9,13 @@ static const char *form_setup_prefix(const form_setup_run *run, editorial_image_
     static const form_setup_range channels = {"channel", 1u, EDITORIAL_FORM_CHANNELS_MAX};
     uint64_t channel = 0u;
     if (form_setup_number(run, &channels, &channel) != FORM_SETUP_GIVEN ||
-        !posting_values_narrow_u8(channel, &form->channel)) {
+        !core_narrow_u8(channel, &form->channel)) {
         return "Refused: channel must be 1..16.\n";
     }
     if (!form_setup_only(run, IMAGE_KEYS, sizeof IMAGE_KEYS / sizeof IMAGE_KEYS[0])) return "Refused: image_form takes only channel and prefix.\n";
     if (!json_get_str(args_value(&run->args, "prefix"), prefix) ||
         !editorial_image_prefix_settable(prefix->ptr, prefix->len) ||
-        !posting_values_narrow_u16(prefix->len, &form->prefix_bytes)) {
+        !core_narrow_u16(prefix->len, &form->prefix_bytes)) {
         return "Refused: prefix must be up to 160 visible ASCII bytes without ? # or .., ending in / and not "
                "starting with /, or a folder with * for the picture's path and .jpg or .jpeg after it, such as jpeg/*.jpeg; "
                "an empty text clears it.\n";

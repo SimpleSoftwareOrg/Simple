@@ -117,6 +117,9 @@ __attribute__((warn_unused_result)) bool requests_body_complete(const requests_b
 __attribute__((warn_unused_result)) core_str_t requests_body(const requests_book *book, uint32_t request);
 __attribute__((warn_unused_result)) bool requests_comment_complete(const requests_comment_entry *comment);
 __attribute__((warn_unused_result)) core_str_t requests_comment_text(const requests_book *book, const requests_comment_entry *comment);
+__attribute__((warn_unused_result)) size_t requests_match_count(const requests_book *book, const requests_filter *filter);
+__attribute__((warn_unused_result)) size_t requests_change_count(const requests_book *book, uint32_t request);
+__attribute__((warn_unused_result)) size_t requests_comment_count(const requests_book *book, uint32_t request);
 __attribute__((warn_unused_result)) size_t requests_list(const requests_book *book, const requests_filter *filter, uint32_t *out, requests_page *page);
 __attribute__((warn_unused_result)) size_t requests_changes(const requests_book *book, uint32_t request, const requests_change **out, requests_page *page);
 __attribute__((warn_unused_result)) size_t requests_comments_of(const requests_book *book, uint32_t request, const requests_comment_entry **out,

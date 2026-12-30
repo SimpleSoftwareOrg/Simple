@@ -11,7 +11,7 @@ void costs_ask_list(costs_ask_work *work) {
     costs_words_from from = {.book = work->input->book, .venue = work->input->venue, .day = work->input->today};
     int64_t offset = 0;
     if (!costs_ask_known(work, names, sizeof names / sizeof names[0])) return;
-    (void)args_i64(work->input->reader, &field, &offset);
+    offset = args_i64_or(work->input->reader, &field, 0);
     if (args_value(work->input->reader, "line") != NULL) {
         from.line = costs_ask_line(work, "line");
         if (from.line == 0) return;

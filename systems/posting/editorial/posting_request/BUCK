@@ -8,7 +8,6 @@ c_library(
         "//lib/fmt/jdom:jdom",
         "//lib/fmt/sha256:sha256",
         "//systems/posting/editorial/posting_fields:posting_fields",
-        "//systems/posting/editorial/posting_values:posting_values",
     ],
     exported_deps = [
         "//lib/base/core:core",

@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "rt/require.h"
 #include "systems/money/shared/money_ledger_shared/tests/ledger_bench.h"
 
 enum { BENCH_AREA_BYTES = 65536, BENCH_JOURNAL_BYTES = 4194304 };
@@ -16,7 +17,7 @@ static void refuser_on_fact(const ev_view *view, const ev_head *head, const unsi
     (void)view;
     (void)head;
     (void)payload;
-    if (refusing) (void)ev_reserve(out, MONEY_FORECAST_CLEARED, MONEY_FORECAST_NIGHT_BYTES);
+    if (refusing) rigor_require(ev_reserve(out, MONEY_FORECAST_CLEARED, MONEY_FORECAST_NIGHT_BYTES) == NULL);
 }
 
 static const ev_handler refuser_handlers[] = {

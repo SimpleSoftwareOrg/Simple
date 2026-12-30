@@ -1,7 +1,7 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/posting/editorial/posting_compose/src/posting_compose_internal.h"
-#include "systems/posting/editorial/posting_values/posting_values.h"
 
 typedef enum posting_compose_ending {
     COMPOSE_ENDING_NONE = 0,
@@ -106,7 +106,7 @@ static void build_row(posting_compose_scratch *room, const uint8_t event_id[EDIT
     room->picture_set.count = 1u;
     room->picture.var_len = POSTING_COMPOSE_NAME_BYTES;
     memcpy(room->picture.variant, name, sizeof name);
-    if (!posting_values_narrow_u16(address.len, &room->picture.url_len)) return;
+    if (!core_narrow_u16(address.len, &room->picture.url_len)) return;
     if (address.len <= sizeof room->picture.url) memcpy(room->picture.url, address.ptr, address.len);
 }
 

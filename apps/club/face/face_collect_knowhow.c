@@ -41,7 +41,7 @@ static bool know_article(const face_day_from *from, const face_day_ask *ask, fac
     knowhow_keep_read read = know_read(from, ask);
     core_str_t text = {0};
     if (!json_get_str(json_obj_get(ask->arguments, core_str_from_cstr("article")), &text)) return false;
-    (void)knowhow_keep_from_text(text, &read);
+    if (!knowhow_keep_from_text(text, &read)) read.article = 0;
     return knowhow_keep_article_collect(&read, answer->place, answer->capacity, &answer->bytes);
 }
 

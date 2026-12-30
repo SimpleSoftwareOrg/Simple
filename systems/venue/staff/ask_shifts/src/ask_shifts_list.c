@@ -39,9 +39,9 @@ static const args_field ask_shifts_to_field = {.name = "to_date", .missing = NUL
 _Static_assert(ASK_SHIFTS_RANGE_NIGHTS == 31, "the list_shifts texts say 31 nights");
 
 static void ask_shifts_list_forms(const ask_shifts_run *run, staff_answered_shifts *answered, int32_t *date) {
-    (void)argday_day_1970(run->reader, &ask_shifts_date_field, date);
-    (void)argday_day_1970(run->reader, &ask_shifts_from_field, &answered->from_night);
-    (void)argday_day_1970(run->reader, &ask_shifts_to_field, &answered->to_night);
+    *date = argday_day_1970_or(run->reader, &ask_shifts_date_field, *date);
+    answered->from_night = argday_day_1970_or(run->reader, &ask_shifts_from_field, answered->from_night);
+    answered->to_night = argday_day_1970_or(run->reader, &ask_shifts_to_field, answered->to_night);
     ask_shifts_person(run, false, &answered->person);
     ask_shifts_offset(run, &answered->offset);
 }
