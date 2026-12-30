@@ -73,7 +73,9 @@ static void fold_one(const ev_head *head, const unsigned char *payload) {
 const d1_parse_brands *direct_brands(void) { return &state.brands; }
 
 uint64_t d1_parse_direct_fold(uint16_t kind, const void *payload, uint32_t length) {
-    ev_head head = {.len = length, .kind = kind, .seq = next_seq++};
+    ev_head head;
+    head = (ev_head){.len = length, .kind = kind, .seq = next_seq};
+    next_seq++;
     fold_one(&head, payload);
     return head.seq;
 }
@@ -125,7 +127,8 @@ static bool named(const unsigned char *hash) {
 static const unsigned char *fake_blob(const ev_view *view, const unsigned char *hash, uint32_t *bytes) {
     (void)view;
     *bytes = 0;
-    if (++windows > WINDOWS_MAX) refused = true;
+    windows++;
+    if (windows > WINDOWS_MAX) refused = true;
     if (windows > most_windows) most_windows = windows;
     if (refused || blob_body.ptr == NULL || memcmp(hash, blob_hash, sizeof blob_hash) != 0 || !named(hash)) return NULL;
     *bytes = testfit_u32(blob_body.len);
@@ -146,7 +149,8 @@ static const ev_handler *handler_of(uint16_t kind) {
 
 static void fold_outputs(uint32_t first) {
     for (uint32_t index = first; index < record_count; index++) {
-        ev_head head = {.len = records[index].length, .kind = records[index].kind, .seq = next_seq++};
+        ev_head head = {.len = records[index].length, .kind = records[index].kind, .seq = next_seq};
+        next_seq++;
         records[index].seq = head.seq;
         fold_one(&head, area + records[index].offset);
     }
@@ -165,8 +169,10 @@ static bool handle(const ev_head *head, const unsigned char *payload) {
     handled = payload;
     handled_bytes = head->len;
     fresh_call();
-    windows = reserves = 0;
-    refused = pending = false;
+    windows = 0;
+    reserves = 0;
+    refused = false;
+    pending = false;
     calling->handle(&view, head, payload, &out);
     if (!refused && !pending) return true;
     record_count = first;
@@ -175,7 +181,9 @@ static bool handle(const ev_head *head, const unsigned char *payload) {
 }
 
 static bool step_once(uint16_t kind, const void *payload, uint32_t length) {
-    ev_head head = {.len = length, .kind = kind, .seq = next_seq++};
+    ev_head head;
+    head = (ev_head){.len = length, .kind = kind, .seq = next_seq};
+    next_seq++;
     uint32_t first = record_count;
     if (!handle(&head, payload)) return false;
     fold_one(&head, payload);
@@ -228,7 +236,11 @@ const unsigned char *direct_at(uint32_t index, uint16_t *kind, uint32_t *length)
 const unsigned char *direct_record(uint16_t kind, uint32_t nth, uint32_t *length, uint64_t *seq) {
     uint32_t seen = 0;
     for (uint32_t index = 0; index < record_count; index++) {
-        if (records[index].kind != kind || seen++ != nth) continue;
+        if (records[index].kind != kind) continue;
+        if (seen != nth) {
+            seen++;
+            continue;
+        }
         if (length != NULL) *length = records[index].length;
         if (seq != NULL) *seq = records[index].seq;
         return area + records[index].offset;

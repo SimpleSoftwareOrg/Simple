@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/sim/testfit/testfit.h"
 #include "systems/money/pos/pos_ask/tests/pos_ask_model.h"
 
@@ -19,15 +20,15 @@ const char *model_unknown_text(uint16_t tool) {
     return tool < POS_TOOLS ? unknown_texts[tool] : "";
 }
 
-static bool blank(char symbol) {
+static bool blank(unsigned char symbol) {
     return symbol == ' ' || (symbol >= '\t' && symbol <= '\r');
 }
 
 static void trimmed(const char *text, const char **start, size_t *length) {
     size_t first = 0;
     size_t last = strlen(text);
-    while (first < last && blank(text[first])) first++;
-    while (last > first && blank(text[last - 1u])) last--;
+    while (first < last && blank((unsigned char)text[first])) first++;
+    while (last > first && blank((unsigned char)text[last - 1u])) last--;
     *start = text + first;
     *length = last - first;
 }
@@ -54,8 +55,9 @@ static bool decimal(const char *text, uint64_t *value) {
     uint64_t total = 0;
     if (length == 0u || length > 10u) return false;
     for (size_t index = 0; index < length; index++) {
-        if (text[index] < '0' || text[index] > '9') return false;
-        total = total * 10u + (uint64_t)(text[index] - '0');
+        unsigned char byte = (unsigned char)text[index];
+        if (!core_ascii_digit(byte)) return false;
+        total = total * 10u + (uint64_t)(byte - '0');
     }
     *value = total;
     return total <= UINT32_MAX;

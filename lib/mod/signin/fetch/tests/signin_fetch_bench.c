@@ -275,7 +275,7 @@ evtest_rc signin_fetch_bench_tick(uint32_t missed) {
     return signin_fetch_bench_tick_at(bench_clock, missed);
 }
 
-uint32_t signin_fetch_bench_ticks_until_ended(uint32_t most) {
+uint32_t signin_fetch_end_ticks(uint32_t most) {
     uint32_t before = ledger.ended;
     for (uint32_t tick = 1; tick <= most; tick++) {
         if (signin_fetch_bench_tick(0) != EVTEST_OK) return 0;
@@ -284,7 +284,7 @@ uint32_t signin_fetch_bench_ticks_until_ended(uint32_t most) {
     return 0;
 }
 
-uint32_t signin_fetch_bench_ticks_until_started(uint32_t most) {
+uint32_t signin_fetch_start_ticks(uint32_t most) {
     uint32_t before = ledger.started;
     for (uint32_t tick = 1; tick <= most; tick++) {
         if (signin_fetch_bench_tick(0) != EVTEST_OK) return 0;

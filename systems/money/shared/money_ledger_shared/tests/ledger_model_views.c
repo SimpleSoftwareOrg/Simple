@@ -177,8 +177,8 @@ static bool count_texts_match(const model *held, const money_ledger_shared_ledge
     const model_text *text = &held->counts[number - 1u].text;
     slice_spec note = {0, text->note_len, text->state == MODEL_TEXT_STORED};
     if (!slice_is(money_ledger_shared_count_note(state, number), held, text, &note)) return false;
-    if (money_ledger_shared_count_note_complete(state, number) != (note.present && text->note_len > 0)) return false;
-    return money_ledger_shared_count_note_missing(state, number) == (text->state >= MODEL_TEXT_PARTIAL);
+    if (money_ledger_shared_complete_count_note(state, number) != (note.present && text->note_len > 0)) return false;
+    return money_ledger_shared_missing_count_note(state, number) == (text->state >= MODEL_TEXT_PARTIAL);
 }
 
 static bool reason_matches(const model *held, const money_ledger_shared_ledger *state, uint32_t slot) {

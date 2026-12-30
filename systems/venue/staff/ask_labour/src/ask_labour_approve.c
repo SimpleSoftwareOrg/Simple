@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/staff/ask_labour/src/ask_labour_glue.h"
 
@@ -75,10 +76,10 @@ static void ask_labour_send_approve(const ask_labour_run *run, int32_t month, co
                                     const ask_labour_rows *rows) {
     int32_t today = eutime_local_day(run->now_s, CONTRACTS_UTC_OFFSET_S);
     staff_approve request = {.call = *run->call, .hash = print->hash, .month_day = month, .shifts = print->shifts,
-                             .minutes = print->minutes, .row_count = (uint16_t)rows->count,
+                             .minutes = print->minutes, .row_count = core_at_most_u16(rows->count, ASK_LABOUR_ROWS_CAP),
                              .late = today >= month ? 1u : 0u};
     uint32_t bytes = rows->count * ROW_BYTES;
-    unsigned char *tail = ask_labour_emit_staff_contracts_approve(run->out, &request, bytes);
+    unsigned char *tail = ask_labour_emit_approve(run->out, &request, bytes);
     if (tail == NULL) return;
     if (bytes > 0u) memcpy(tail, rows->rows, bytes);
     ev_commit(run->out);

@@ -33,7 +33,10 @@ const char *vp_joined(const char *const *lines, size_t count) {
     for (size_t index = 0; index < count; index++) {
         size_t length = strlen(lines[index]);
         if (used + length + 2u > sizeof joined) return "";
-        if (index > 0u) joined[used++] = '\n';
+        if (index > 0u) {
+            joined[used] = '\n';
+            used++;
+        }
         memcpy(joined + used, lines[index], length);
         used += length;
     }

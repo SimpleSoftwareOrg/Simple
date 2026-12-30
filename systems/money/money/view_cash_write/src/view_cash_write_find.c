@@ -74,7 +74,7 @@ static bool view_cash_write_after_row(const view_cash_write_subject *subject, co
     return false;
 }
 
-uint32_t view_cash_write_first_count_after_entry(const view_cash_write_subject *subject, uint32_t entry) {
+uint32_t view_cash_write_entry_next_count(const view_cash_write_subject *subject, uint32_t entry) {
     const money_ledger_shared_record *record = money_ledger_shared_entry(subject->ledger, entry);
     view_cash_write_after after = {.entry = entry};
     if (record == NULL) return 0;
@@ -82,7 +82,7 @@ uint32_t view_cash_write_first_count_after_entry(const view_cash_write_subject *
     return after.count;
 }
 
-uint32_t view_cash_write_first_count_after_night(const view_cash_write_subject *subject, int32_t night) {
+uint32_t view_cash_write_night_next_count(const view_cash_write_subject *subject, int32_t night) {
     money_ledger_shared_range range = {.from_night = 0, .to_night = MONEY_NIGHT_MAX};
     money_ledger_shared_page page = {.skip = 0, .cap = 1};
     if (night >= MONEY_NIGHT_MAX) return 0;

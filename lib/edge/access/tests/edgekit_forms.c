@@ -80,12 +80,19 @@ const edgekit_form edgekit_forms[] = {
 const size_t edgekit_form_count = sizeof edgekit_forms / sizeof edgekit_forms[0];
 
 size_t edgekit_token_cases(edgekit_case *cases, size_t room) {
+    static const edgekit_token tokens[EDGEKIT_TOKENS] = {
+        EDGEKIT_NONE, EDGEKIT_PERSON, EDGEKIT_READER, EDGEKIT_OTHER, EDGEKIT_PERSON_BAD, EDGEKIT_READER_BAD,
+        EDGEKIT_OTHER_BAD, EDGEKIT_NO_EMAIL, EDGEKIT_UNKNOWN_KID, EDGEKIT_ALG_NONE, EDGEKIT_GARBAGE, EDGEKIT_BOTH,
+        EDGEKIT_RESERVED};
+    static const edgekit_variant variants[EDGEKIT_UNSYNCED] = {
+        EDGEKIT_NORMAL, EDGEKIT_EXPIRED, EDGEKIT_NOT_YET, EDGEKIT_WRONG_ISSUER, EDGEKIT_WRONG_AUDIENCE,
+        EDGEKIT_EMPTY_STORE, EDGEKIT_FOREIGN_KEYS, EDGEKIT_DAY_OLD, EDGEKIT_NO_READER, EDGEKIT_NO_STORE};
     size_t total = (size_t)FIRST_FORMS * EDGEKIT_TOKENS * EDGEKIT_UNSYNCED * MODES;
     size_t count = 0;
     for (size_t index = 0; index < total && count < room; index++) {
         uint8_t mode = index % MODES + 1;
-        uint8_t variant = index / MODES % EDGEKIT_UNSYNCED;
-        uint8_t token = index / MODES / EDGEKIT_UNSYNCED % EDGEKIT_TOKENS;
+        edgekit_variant variant = variants[index / MODES % EDGEKIT_UNSYNCED];
+        edgekit_token token = tokens[index / MODES / EDGEKIT_UNSYNCED % EDGEKIT_TOKENS];
         uint8_t form = testfit_u8(index / MODES / EDGEKIT_UNSYNCED / EDGEKIT_TOKENS);
         cases[count] = (edgekit_case){form, token, variant, mode};
         count++;
@@ -94,14 +101,14 @@ size_t edgekit_token_cases(edgekit_case *cases, size_t room) {
 }
 
 size_t edgekit_request_cases(edgekit_case *cases, size_t room) {
-    static const uint8_t tokens[REQUEST_TOKENS] = {EDGEKIT_NONE, EDGEKIT_PERSON, EDGEKIT_PERSON_BAD};
-    static const uint8_t variants[REQUEST_VARIANTS] = {EDGEKIT_NORMAL, EDGEKIT_UNSYNCED};
+    static const edgekit_token tokens[REQUEST_TOKENS] = {EDGEKIT_NONE, EDGEKIT_PERSON, EDGEKIT_PERSON_BAD};
+    static const edgekit_variant variants[REQUEST_VARIANTS] = {EDGEKIT_NORMAL, EDGEKIT_UNSYNCED};
     size_t total = edgekit_form_count * REQUEST_TOKENS * REQUEST_VARIANTS * MODES;
     size_t count = 0;
     for (size_t index = 0; index < total && count < room; index++) {
         uint8_t mode = index % MODES + 1;
-        uint8_t variant = variants[index / MODES % REQUEST_VARIANTS];
-        uint8_t token = tokens[index / MODES / REQUEST_VARIANTS % REQUEST_TOKENS];
+        edgekit_variant variant = variants[index / MODES % REQUEST_VARIANTS];
+        edgekit_token token = tokens[index / MODES / REQUEST_VARIANTS % REQUEST_TOKENS];
         uint8_t form = testfit_u8(index / MODES / REQUEST_VARIANTS / REQUEST_TOKENS);
         cases[count] = (edgekit_case){form, token, variant, mode};
         count++;
@@ -110,7 +117,7 @@ size_t edgekit_request_cases(edgekit_case *cases, size_t room) {
 }
 
 edgekit_case edgekit_named(const char *form, edgekit_token token, edgekit_variant variant, uint8_t mode) {
-    edgekit_case item = {UINT8_MAX, (uint8_t)token, (uint8_t)variant, mode};
+    edgekit_case item = {UINT8_MAX, token, variant, mode};
     for (uint8_t index = 0; index < edgekit_form_count; index++) {
         if (strcmp(edgekit_forms[index].name, form) == 0) {
             item.form = index;

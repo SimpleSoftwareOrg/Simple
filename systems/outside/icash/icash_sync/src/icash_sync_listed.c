@@ -25,7 +25,8 @@ static void offer(icash_queued *queued, uint32_t room, uint32_t receipt) {
         queued->overflow = 1;
         return;
     }
-    queued->ids[queued->count++] = receipt;
+    queued->ids[queued->count] = receipt;
+    queued->count++;
 }
 
 static uint32_t room_of(const icash_sync_sync *sync) {

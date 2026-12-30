@@ -74,7 +74,10 @@ void model_page_expect(const model_page *page, model_result *expected) {
     refused(expected, page_outcome(page));
     if (expected->outcome != OUTCALL_OUTCOME_OK) return;
     for (uint32_t index = 0; index < page->count; index++) {
-        if (page->rows[index].shape == MODEL_VALID) expect_txn(&page->rows[index], &expected->puts[expected->put_count++]);
+        if (page->rows[index].shape == MODEL_VALID) {
+            expect_txn(&page->rows[index], &expected->puts[expected->put_count]);
+            expected->put_count++;
+        }
     }
     expected->done.rows = page->count;
     expected->done.put = expected->put_count;

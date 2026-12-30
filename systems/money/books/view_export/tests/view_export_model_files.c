@@ -1,11 +1,12 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/view_export/tests/view_export_model.h"
 
-static bool letter_or_digit(char byte) {
-    return (byte >= 'A' && byte <= 'Z') || (byte >= 'a' && byte <= 'z') || (byte >= '0' && byte <= '9');
+static bool letter_or_digit(unsigned char byte) {
+    return core_ascii_letter(byte) || core_ascii_digit(byte);
 }
 
 static size_t extension_start(core_str_t path) {
@@ -13,7 +14,7 @@ static size_t extension_start(core_str_t path) {
     while (dot > 0u && path.ptr[dot - 1u] != '.' && path.ptr[dot - 1u] != '/') dot--;
     if (dot == 0u || path.ptr[dot - 1u] != '.' || dot == path.len || path.len - dot > VIEW_EXPORT_EXTENSION_MAX) return 0;
     for (size_t place = dot; place < path.len; place++) {
-        if (!letter_or_digit(path.ptr[place])) return 0;
+        if (!letter_or_digit((unsigned char)path.ptr[place])) return 0;
     }
     return dot;
 }
@@ -29,8 +30,7 @@ void model_put_extension(model_text *out, const model_state *state, uint32_t fil
         return;
     }
     for (size_t place = dot; place < path.len; place++) {
-        char byte = path.ptr[place];
-        char lowered = byte >= 'A' && byte <= 'Z' ? testfit_ascii(byte + ('a' - 'A')) : byte;
+        char lowered = core_ascii_lower(path.ptr[place]);
         model_put_str(out, (core_str_t){&lowered, 1});
     }
 }
@@ -50,7 +50,9 @@ void model_put_target(model_text *out, const model_state *state, uint32_t invoic
     model_put_str(out, model_eik(record));
     view_export_model_put(out, "-");
     for (size_t place = 0; place < number.len; place++) {
-        if (letter_or_digit(number.ptr[place]) || number.ptr[place] == '-') model_put_str(out, (core_str_t){number.ptr + place, 1});
+        if (letter_or_digit((unsigned char)number.ptr[place]) || number.ptr[place] == '-') {
+            model_put_str(out, (core_str_t){number.ptr + place, 1});
+        }
     }
     view_export_model_put(out, ".");
     model_put_extension(out, state, invoice);

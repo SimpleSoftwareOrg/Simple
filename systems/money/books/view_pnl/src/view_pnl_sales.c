@@ -21,13 +21,13 @@ static uint8_t view_pnl_device_sources(const fiscal_book *book, uint8_t device, 
 }
 
 static uint8_t view_pnl_sources_of(const fiscal_book *book, uint8_t register_kind, int32_t month) {
-    const books_fiscal_device_set *record;
     uint8_t from = 0;
-    for (uint8_t device = 1; (record = fiscal_device(book, device)) != NULL; device++) {
+    for (uint8_t device = 1;; device++) {
+        const books_fiscal_device_set *record = fiscal_device(book, device);
+        if (record == NULL) return from;
         if (record->register_kind != register_kind || !fiscal_active(book, device, month)) continue;
         from |= view_pnl_device_sources(book, device, month, record->mirror);
     }
-    return from;
 }
 
 static int64_t view_pnl_net_of(const fiscal_register_month *month) {

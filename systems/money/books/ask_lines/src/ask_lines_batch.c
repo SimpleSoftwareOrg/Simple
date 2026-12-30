@@ -35,7 +35,7 @@ static void ask_lines_batch_lines(const ask_lines_run *run, books_submit_lines *
     while (argpick_records(run->reader, &field, &walk) == ARGS_GIVEN && walk.record != NULL) {
         ask_lines_read_line(run->reader, walk.record, walk.next - 1u, &run->scratch->lines[walk.next - 1u]);
     }
-    batch->line_count = (uint8_t)walk.count;
+    if (!core_narrow_u8(walk.count, &batch->line_count)) args_fail(run->reader, field.wrong);
 }
 
 void ask_lines_submit_lines(const ask_lines_run *run) {

@@ -82,7 +82,8 @@ static bool put_lower(email_room *room, core_str_t part, bool drop_dots) {
     for (size_t place = 0; place < part.len; place++) {
         if (drop_dots && part.ptr[place] == '.') continue;
         if (room->len == room->cap) return false;
-        room->bytes[room->len++] = core_ascii_lower(part.ptr[place]);
+        room->bytes[room->len] = core_ascii_lower(part.ptr[place]);
+        room->len++;
     }
     return true;
 }
@@ -113,7 +114,8 @@ static bool put_normalized(core_str_t email, size_t at_sign, email_room *room) {
     bool gmail = same_lower(domain, "gmail.com") || same_lower(domain, "googlemail.com");
     if (plus != CORE_NPOS) local.len = plus;
     if (!put_lower(room, local, gmail) || room->len == room->cap) return false;
-    room->bytes[room->len++] = '@';
+    room->bytes[room->len] = '@';
+    room->len++;
     return put_lower(room, domain, false);
 }
 

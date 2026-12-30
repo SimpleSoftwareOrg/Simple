@@ -61,11 +61,12 @@ static void view_export_put_count(view_export_csv *csv, uint32_t count_id, const
 }
 
 static void view_export_put_counts(view_export_csv *csv) {
-    const money_ledger_shared_count *count;
     view_export_csv_begin(csv);
     view_export_csv_literal(csv, "night;count;counted;book;difference");
     view_export_csv_end(csv);
-    for (uint32_t count_id = 1; (count = money_ledger_shared_count_of(csv->reads->ledger, count_id)) != NULL; count_id++) {
+    for (uint32_t count_id = 1;; count_id++) {
+        const money_ledger_shared_count *count = money_ledger_shared_count_of(csv->reads->ledger, count_id);
+        if (count == NULL) break;
         if (eutime_month_first(count->night) == csv->month) view_export_put_count(csv, count_id, count);
     }
 }
@@ -89,9 +90,10 @@ int64_t view_export_cash_without_documents(const view_export_inputs *reads, int3
 }
 
 void view_export_cash(view_export_csv *csv) {
-    const money_ledger_shared_record *record;
     view_export_csv_head(csv, "night;direction;amount;kind;category;counterparty;document");
-    for (uint32_t entry = 1; (record = money_ledger_shared_entry(csv->reads->ledger, entry)) != NULL; entry++) {
+    for (uint32_t entry = 1;; entry++) {
+        const money_ledger_shared_record *record = money_ledger_shared_entry(csv->reads->ledger, entry);
+        if (record == NULL) break;
         if ((record->flags & LEDGER_SHARED_FLAG_VOIDED) != 0u || eutime_month_first(record->night) != csv->month) continue;
         if (!view_export_exported(csv, entry, record)) continue;
         csv->entries++;

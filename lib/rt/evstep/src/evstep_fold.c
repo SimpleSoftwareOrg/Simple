@@ -24,7 +24,8 @@ static const ev_selector *selector_of(const evplan_instance *instance, uint16_t 
     uint16_t local;
     if (module == NULL || module->selectors == NULL || module->selector_count > EV_MAX_SELECTORS) return NULL;
     if (selector < instance->first_selector) return NULL;
-    local = (uint16_t)(selector - instance->first_selector);
+    local = selector;
+    local -= instance->first_selector;
     return local < module->selector_count ? &module->selectors[local] : NULL;
 }
 

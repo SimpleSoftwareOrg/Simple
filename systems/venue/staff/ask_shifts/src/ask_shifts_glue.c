@@ -42,14 +42,14 @@ const ev_module ask_shifts_module = {
     .scratch_bytes = sizeof(ask_shifts_scratch),
 };
 
-void ask_shifts_emit_staff_shifts_put_position(ev_out *out, const staff_put_position *event) {
+void ask_shifts_emit_position(ev_out *out, const staff_put_position *event) {
     unsigned char *payload = ev_reserve(out, STAFF_SHIFTS_PUT_POSITION, sizeof *event);
     if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
 }
 
-unsigned char *ask_shifts_emit_staff_shifts_put_defaults(ev_out *out, const staff_put_defaults *event,
+unsigned char *ask_shifts_emit_defaults(ev_out *out, const staff_put_defaults *event,
                                                          uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, STAFF_SHIFTS_PUT_DEFAULTS, STAFF_PUT_DEFAULTS_BYTES + tail_bytes);
     if (payload == NULL) return NULL;

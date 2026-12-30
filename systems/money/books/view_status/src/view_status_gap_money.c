@@ -1,5 +1,6 @@
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/books/view_status/src/view_status_glue.h"
 
 static void view_status_put_counted(rows *builder, const monthcheck_item *item, const char *what, const char *last) {
@@ -59,7 +60,7 @@ static void view_status_put_times_not_fixed(rows *builder, const monthcheck_item
 
 static void view_status_put_outside_mirror(rows *builder, const view_status_subject *subject, const monthcheck_item *item) {
     rows_literal(builder, "A fiscal device outside the mirror was in use (");
-    view_status_put_device(builder, subject->reads.fiscal, (uint8_t)item->subject);
+    view_status_put_device(builder, subject->reads.fiscal, core_at_most_u8(item->subject, UINT8_MAX));
     rows_literal(builder, "); check its nights, then waive with a note.");
 }
 

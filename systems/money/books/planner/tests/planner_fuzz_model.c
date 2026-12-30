@@ -73,14 +73,16 @@ bool planner_model_closed(const model_world *model, int32_t day) {
 bool planner_model_close(model_world *model, int32_t month_day) {
     if (planner_model_closed(model, month_day)) return true;
     if (model->n_closed >= MODEL_MONTHS) return false;
-    model->closed[model->n_closed++] = month_day;
+    model->closed[model->n_closed] = month_day;
+    model->n_closed++;
     return true;
 }
 
 bool model_add_line(model_world *model, int64_t cents, int32_t day) {
     model_line *line;
     if (model->n_lines >= MODEL_LINES) return false;
-    line = &model->lines[model->n_lines++];
+    line = &model->lines[model->n_lines];
+    model->n_lines++;
     memset(line, 0, sizeof *line);
     line->cents = cents;
     line->day = day;

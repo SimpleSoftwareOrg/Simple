@@ -53,7 +53,8 @@ uint64_t sync_view_bench_conn(void) {
 static void collect_inputs(const ev_module *module) {
     const ev_selector *selector = &module->selectors[0];
     for (uint16_t index = 0; index < selector->fold_count && input_count < INPUT_CAP; index++) {
-        inputs[input_count++] = (ev_kind_ref){selector->folds[index].kind, selector->folds[index].entry};
+        inputs[input_count] = (ev_kind_ref){selector->folds[index].kind, selector->folds[index].entry};
+        input_count++;
     }
 }
 

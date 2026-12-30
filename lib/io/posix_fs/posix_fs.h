@@ -205,7 +205,7 @@ __attribute__((warn_unused_result)) int64_t posix_fs_libc_fsync(int32_t descript
 typedef struct posix_fs_t {
     const posix_fs_sys_t *sys;
     void *sys_ctx;
-    int dir_fd;
+    int32_t dir_fd;
     bool is_open;
 } posix_fs_t;
 

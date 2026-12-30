@@ -2,6 +2,7 @@
 
 #include "lib/base/core/narrow.h"
 #include "systems/money/shared/money_ledger_shared/src/money_ledger_shared_glue.h"
+#include "lib/base/core/narrow.h"
 #include "systems/money/shared/money_ledger_shared/src/money_ledger_shared_part.h"
 
 static bool entry_fact_ok(const money_ledger_entry_added *event) {
@@ -64,8 +65,13 @@ void money_ledger_shared_ledger_on_entry_added(ledger_part *ledger, const ev_hea
         money_ledger_shared_count_rejected(ledger);
         return;
     }
+    uint16_t entry = 0;
+    if (!core_narrow_u16(ledger->n_entries, &entry)) {
+        money_ledger_shared_count_rejected(ledger);
+        return;
+    }
     position = money_ledger_shared_entry_position(ledger, event->night, event->flags, event->entry);
-    money_ledger_shared_order_insert(ledger, position, (uint16_t)ledger->n_entries);
+    money_ledger_shared_order_insert(ledger, position, entry);
     ledger->entries[ledger->n_entries] = record_of(event, money_ledger_shared_seconds(head));
     ledger->n_entries++;
     mark_replaced(ledger, event->replaces, event->entry);
@@ -98,7 +104,8 @@ void money_ledger_shared_ledger_on_entry_voided(ledger_part *ledger, const ev_he
         money_ledger_shared_count_rejected(ledger);
         return;
     }
-    slot = ledger->n_voids++;
+    slot = ledger->n_voids;
+    ledger->n_voids++;
     record = &ledger->voids[slot];
     *record = (money_ledger_shared_void){.entry = event->entry, .voided_by = event->voided_by,
                                          .voided_utc = money_ledger_shared_seconds(head), .flags = event->flags};

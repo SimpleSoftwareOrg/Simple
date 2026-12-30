@@ -15,7 +15,13 @@ static const int32_t prices[PRICE_POOL] = {INT32_MIN, -5, 0, 650, 100000, INT32_
 static const uint32_t wide[WIDE_POOL] = {0, 1, 41, UINT32_MAX};
 static const uint16_t statuses[STATUS_POOL] = {0, 200, 599, 600, UINT16_MAX};
 
-uint8_t icash_request_fuzz_byte(fuzz_input *input) { return input->place < input->size ? input->data[input->place++] : 0; }
+uint8_t icash_request_fuzz_byte(fuzz_input *input) {
+    uint8_t byte;
+    if (input->place >= input->size) return 0;
+    byte = input->data[input->place];
+    input->place++;
+    return byte;
+}
 
 uint32_t icash_request_fuzz_u32(fuzz_input *input) {
     uint32_t value = 0;

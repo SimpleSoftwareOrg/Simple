@@ -92,7 +92,10 @@ size_t bankbook_lines_between(const bankbook_book *book, const bankbook_range *r
     for (size_t rank = 0; rank < page->matched && written < page->cap; rank++) {
         line = bankbook_next_after(book, line, range);
         if (line == NULL) break;
-        if (rank >= page->skip) page->lines[written++] = line->line;
+        if (rank >= page->skip) {
+            page->lines[written] = line->line;
+            written++;
+        }
     }
     return written;
 }

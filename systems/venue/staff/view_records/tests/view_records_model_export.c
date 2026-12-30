@@ -65,7 +65,8 @@ static size_t kept_blocking(int32_t month_day, uint32_t *broken) {
         if (!blocking) continue;
         if ((seen & (1u << rule)) == 0u) (*broken)++;
         seen |= 1u << rule;
-        findings[kept++] = findings[index];
+        findings[kept] = findings[index];
+        kept++;
     }
     return kept;
 }
@@ -102,7 +103,8 @@ void rm_blocking(rm_buf *buf, int32_t month_day) {
 }
 
 void rm_row(rm_buf *buf, rm_page *page, const char *row) {
-    size_t index = page->index++;
+    size_t index = page->index;
+    page->index++;
     if (index < page->offset) return;
     if (page->not_shown > 0 || buf->used + strlen(row) > RM_LIMIT) {
         page->not_shown++;
@@ -238,7 +240,10 @@ static void gather(uint32_t person, int32_t from_day, int32_t to_day) {
     size_t found = shifts_of_person(&held.reader, &query, all, SHIFTS_EVENTS_CAP);
     mine_count = 0;
     for (size_t index = 0; index < found && index < SHIFTS_EVENTS_CAP; index++) {
-        if (all[index].shift.start_utc >= from_utc && all[index].shift.start_utc < to_utc) mine[mine_count++] = all[index];
+        if (all[index].shift.start_utc >= from_utc && all[index].shift.start_utc < to_utc) {
+            mine[mine_count] = all[index];
+            mine_count++;
+        }
     }
     qsort(mine, mine_count, sizeof mine[0], compare);
 }

@@ -275,7 +275,12 @@ static till_page put_nights(const model_state *state, const money_answered_cash_
     for (int64_t night = answered->first_night; night <= answered->last_night; night++) {
         night_view figures = view_of(state, night);
         size_t after;
-        if (!figures.listed || index++ < answered->offset) continue;
+        if (!figures.listed) continue;
+        if (index < answered->offset) {
+            index++;
+            continue;
+        }
+        index++;
         after = put_night(page.used, night, &figures);
         if (after > limit) break;
         page.used = after;

@@ -12,7 +12,7 @@ static int64_t c_write(const posix_fs_t *f, int fd, const void *buf, size_t len)
     return r;
 }
 
-ports_kfs_err_t posix_fs_write_all(const posix_fs_t *f, int fd, const unsigned char *p, size_t n, size_t *done) {
+ports_kfs_err_t posix_fs_write_all(const posix_fs_t *f, int32_t fd, const unsigned char *p, size_t n, size_t *done) {
     while (*done < n) {
         int64_t r = c_write(f, fd, p + *done, n - *done);
         if (r <= 0) {

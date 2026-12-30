@@ -29,7 +29,7 @@ static void ask_labour_send_report(const staff_answered_report *answered, core_s
     staff_answered_report fixed = *answered;
     unsigned char *tail = NULL;
     if (!core_narrow_u16(text.len, &fixed.text_bytes)) return;
-    tail = ask_labour_emit_staff_answered_report(out, &fixed, fixed.text_bytes);
+    tail = ask_labour_emit_report(out, &fixed, fixed.text_bytes);
     if (tail == NULL) return;
     if (fixed.text_bytes > 0u) memcpy(tail, text.ptr, fixed.text_bytes);
     ev_commit(out);
@@ -39,7 +39,7 @@ static void ask_labour_send_records(const staff_answered_records *answered, core
     staff_answered_records fixed = *answered;
     unsigned char *tail = NULL;
     if (!core_narrow_u16(text.len, &fixed.text_bytes)) return;
-    tail = ask_labour_emit_staff_answered_records(out, &fixed, fixed.text_bytes);
+    tail = ask_labour_emit_records(out, &fixed, fixed.text_bytes);
     if (tail == NULL) return;
     if (fixed.text_bytes > 0u) memcpy(tail, text.ptr, fixed.text_bytes);
     ev_commit(out);

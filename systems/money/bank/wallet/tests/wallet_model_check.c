@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "systems/money/bank/wallet/tests/wallet_model.h"
 
 bool wallet_model_zero(const void *bytes, size_t count) {
@@ -13,15 +14,15 @@ uint32_t model_used(uint32_t count, uint32_t cap) {
     return count > cap ? cap : count;
 }
 
-static int letter_or_digit_value(char symbol) {
-    if (symbol >= '0' && symbol <= '9') return symbol - '0';
-    if (symbol >= 'A' && symbol <= 'Z') return symbol - 'A' + 10;
+static int letter_or_digit_value(unsigned char symbol) {
+    if (core_ascii_digit(symbol)) return symbol - '0';
+    if (core_ascii_capital(symbol)) return symbol - 'A' + 10;
     return -1;
 }
 
 static bool iban_shape(const char *text, size_t length) {
     for (size_t index = 0; index < length; index++) {
-        int value = letter_or_digit_value(text[index]);
+        int value = letter_or_digit_value((unsigned char)text[index]);
         bool letter_place = index < 2;
         bool digit_place = index >= 2 && index < 4;
         if (value < 0 || (letter_place && value < 10) || (digit_place && value > 9)) return false;
@@ -33,7 +34,7 @@ bool model_iban_valid(const char *text, size_t length) {
     unsigned remainder = 0;
     if (length < BANK_IBAN_MIN || length > BANK_IBAN_MAX || !iban_shape(text, length)) return false;
     for (size_t index = 0; index < length; index++) {
-        int value = letter_or_digit_value(text[(index + 4u) % length]);
+        int value = letter_or_digit_value((unsigned char)text[(index + 4u) % length]);
         remainder = (value < 10 ? remainder * 10u + (unsigned)value : remainder * 100u + (unsigned)value) % 97u;
     }
     return remainder == 1;

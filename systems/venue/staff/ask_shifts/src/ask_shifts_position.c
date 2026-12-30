@@ -92,5 +92,5 @@ void ask_shifts_set_position(const ask_shifts_run *run) {
     put.pay_cents = args.pay_cents;
     ask_shifts_name_into(&put, args.name);
     if (put.position != 0u) ask_shifts_existing(run, &args, &put);
-    ask_shifts_emit_staff_shifts_put_position(run->out, &put);
+    ask_shifts_emit_position(run->out, &put);
 }

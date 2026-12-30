@@ -79,7 +79,7 @@ static void t_a_count_recorded_fact_stores_the_count(ctest_t *test) {
     CHECK_EQ_U64(test, count->note_len, 15);
     CHECK_EQ_U64(test, count->reserved[0] | count->reserved[5], 0);
     CHECK(test, ledger_scene_text_is(money_ledger_shared_count_note(ledger_bench_ledger(), 1), "drawer and safe"));
-    CHECK(test, money_ledger_shared_count_note_complete(ledger_bench_ledger(), 1));
+    CHECK(test, money_ledger_shared_complete_count_note(ledger_bench_ledger(), 1));
 }
 
 static void t_a_rejected_fact_is_counted_and_nothing_else_changes(ctest_t *test) {

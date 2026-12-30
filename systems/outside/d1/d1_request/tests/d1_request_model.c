@@ -79,9 +79,14 @@ void model_param_text(model_request *out, core_str_t text) {
 size_t d1_request_model_uuid(const uint8_t identity[D1_ID_BYTES], char out[D1_REQUEST_UUID_TEXT_BYTES]) {
     size_t len = 0;
     for (size_t byte = 0; byte < D1_ID_BYTES; byte++) {
-        if (byte == 4 || byte == 6 || byte == 8 || byte == 10) out[len++] = '-';
-        out[len++] = hex_digits[identity[byte] >> 4];
-        out[len++] = hex_digits[identity[byte] & 15];
+        if (byte == 4 || byte == 6 || byte == 8 || byte == 10) {
+            out[len] = '-';
+            len++;
+        }
+        out[len] = hex_digits[identity[byte] >> 4];
+        len++;
+        out[len] = hex_digits[identity[byte] & 15];
+        len++;
     }
     return len;
 }
@@ -152,15 +157,22 @@ static bool missing_params(model_request *out, const outside_venue_venue *venue,
     memcpy(&missing, outgoing->arg, sizeof missing);
     if (!all_zero(missing.reserved, sizeof missing.reserved)) return false;
     got = outside_venue_record_ids(venue, missing.from_lowest != 0 ? NULL : missing.after, ids, MISSING_MOST);
-    list[len++] = '[';
+    list[len] = '[';
+    len++;
     for (size_t place = 0; place < got && memcmp(ids[place], missing.upto, D1_ID_BYTES) <= 0; place++) {
-        if (place > 0) list[len++] = ',';
-        list[len++] = '"';
+        if (place > 0) {
+            list[len] = ',';
+            len++;
+        }
+        list[len] = '"';
+        len++;
         len += d1_request_model_uuid(ids[place], list + len);
-        list[len++] = '"';
+        list[len] = '"';
+        len++;
     }
     if (len == 1) return false;
-    list[len++] = ']';
+    list[len] = ']';
+    len++;
     model_param_string(out, (core_str_t){list, len});
     return true;
 }

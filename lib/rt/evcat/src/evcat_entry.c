@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/rt/evcat/src/evcat_internal.h"
 
 enum { ENTRY_NAME_WORDS_LEAST = 2 };
@@ -118,6 +119,5 @@ uint32_t evcat_payload_max(const ev_entry *entry) {
     uint64_t total;
     if (entry == NULL) return 0;
     total = (uint64_t)entry->fixed_bytes + entry->tail_max_bytes;
-    if (total > UINT32_MAX) return UINT32_MAX;
-    return (uint32_t)total;
+    return core_at_most_u32(total, UINT32_MAX);
 }

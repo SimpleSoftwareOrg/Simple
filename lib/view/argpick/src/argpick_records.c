@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/argpick/src/argpick_internal.h"
 
 enum { INDEX_TEXT = 24 };
@@ -68,7 +69,7 @@ args_rc argpick_records(args_reader *reader, const args_field *field, argpick_wa
     if (json_type(member) != JSON_ARRAY) return argpick_wrong(reader, field);
     count = json_len(member);
     if (count < value->least || count > value->most) return argpick_refuse(reader, field);
-    value->count = (uint32_t)count;
+    if (!core_narrow_u32(count, &value->count)) return argpick_broken(reader);
     value->record = NULL;
     if (value->next >= count) return ARGS_GIVEN;
     return check_record(reader, field, value, json_at(member, value->next));

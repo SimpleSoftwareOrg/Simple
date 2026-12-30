@@ -126,7 +126,9 @@ static void items(const model_state *state, const books_answered *answered) {
     while (rules_next_item(&inputs, &range, &cursor, item)) {
         size_t mark = match_model_length();
         uint64_t consumed;
-        if (seen++ < answered->offset) continue;
+        uint64_t current = seen;
+        seen++;
+        if (current < answered->offset) continue;
         item_text(state, item);
         if (match_model_length() > MODEL_BUDGET - MODEL_RESERVE) {
             match_model_truncate(mark);

@@ -39,7 +39,10 @@ size_t money_bank_requests_list(const money_bank_bank *state, money_bank_request
     for (uint32_t request = money_bank_requests_used(state); request > 0; request--) {
         const money_bank_request *record = &state->request[request - 1u];
         if (page->status != MONEY_BANK_REQUEST_UNKNOWN && record->status != page->status) continue;
-        if (found >= page->skip && written < page->cap) page->out[written++] = record;
+        if (found >= page->skip && written < page->cap) {
+            page->out[written] = record;
+            written++;
+        }
         found++;
     }
     page->matched = found;

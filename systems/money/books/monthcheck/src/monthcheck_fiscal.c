@@ -90,15 +90,15 @@ bool monthcheck_device_failing(const monthcheck_scope *scope, uint8_t device, bo
 }
 
 static bool register_has_waiver(const monthcheck_scope *scope, uint8_t register_kind) {
-    const books_fiscal_device_set *record;
-    for (uint8_t device = 1; (record = fiscal_device(scope->inputs->fiscal, device)) != NULL; device++) {
+    for (uint8_t device = 1;; device++) {
+        const books_fiscal_device_set *record = fiscal_device(scope->inputs->fiscal, device);
+        if (record == NULL) return false;
         if (record->register_kind != register_kind || !fiscal_active(scope->inputs->fiscal, device, scope->month)) {
             continue;
         }
         if (monthcheck_waived(scope, BOOKS_ITEM_FISCAL, device, BOOKS_REPORT_BOTH)) return true;
         if (waived_kinds_of(scope, device) != 0) return true;
     }
-    return false;
 }
 
 static bool register_differs(const monthcheck_scope *scope, uint8_t register_kind, monthcheck_item *gap) {

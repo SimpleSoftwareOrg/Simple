@@ -4,6 +4,7 @@
 
 #include "lib/base/core/buf.h"
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/base/core/narrow.h"
 #include "lib/view/argday/argday.h"
 #include "systems/money/books/ask_match/src/ask_match_glue.h"
 
@@ -46,10 +47,13 @@ void ask_match_account(const ask_match_run *run, uint8_t *account) {
     args_ref given;
     memset(&given, 0, sizeof given);
     if (argpick_account(run->reader, &ask_match_account_field, &given) != ARGS_GIVEN) return;
+    uint32_t number = 0;
+    uint8_t picked = 0;
     if (given.by_name != 0u) {
         *account = bankbook_account_by_label(run->reads->book, given.name);
-    } else if (bankbook_account(run->reads->book, (uint32_t)given.number) != NULL) {
-        *account = (uint8_t)given.number;
+    } else if (given.number >= 0 && core_narrow_u32((uint64_t)given.number, &number) &&
+               bankbook_account(run->reads->book, number) != NULL && core_narrow_u8(number, &picked)) {
+        *account = picked;
     }
     if (*account == 0u) args_fail(run->reader, ask_match_account_text);
 }

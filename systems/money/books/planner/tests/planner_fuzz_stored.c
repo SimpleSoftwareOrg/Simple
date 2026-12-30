@@ -181,7 +181,9 @@ static void wild_other(fuzz_cursor *cursor, uint8_t pick) {
     memset(&unmatch, 0, sizeof unmatch);
     memset(&voiding, 0, sizeof voiding);
     memset(&apply, 0, sizeof apply);
-    unmatch.call = voiding.call = apply.call = direct_call();
+    unmatch.call = direct_call();
+    voiding.call = direct_call();
+    apply.call = direct_call();
     unmatch.match = stored_ref(cursor);
     unmatch.why_len = planner_fuzz_byte(cursor) % 6u;
     voiding.what = planner_fuzz_byte(cursor) % 4u;

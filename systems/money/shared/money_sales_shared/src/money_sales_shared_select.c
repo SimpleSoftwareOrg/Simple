@@ -17,7 +17,8 @@ size_t money_sales_shared_nights_between(const money_sales_shared_sales *state, 
     for (uint32_t position = money_sales_shared_night_lower(state, range->first_night);
          position < used && count < capacity; position++) {
         if (state->nights[position].night > range->last_night) break;
-        out[count++] = &state->nights[position];
+        out[count] = &state->nights[position];
+        count++;
     }
     return count;
 }

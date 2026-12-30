@@ -156,7 +156,12 @@ void sales_fmodel_put(const money_sales_shared_sales *part, const money_sales_re
     prediction made = {.sink = predicted, .after = after};
     memset(predicted, 0, sizeof *predicted);
     memcpy(after, part, sizeof *after);
-    if (fact.status == 3) fact.cash_cents = fact.card_cents = fact.other_cents = fact.tip_cents = 0;
+    if (fact.status == 3) {
+        fact.cash_cents = 0;
+        fact.card_cents = 0;
+        fact.other_cents = 0;
+        fact.tip_cents = 0;
+    }
     rejected.reason = refusal_of(part, &fact);
     if (rejected.reason != 0) {
         refuse(&made, &rejected);
@@ -182,7 +187,10 @@ static uint32_t collect_turned(const money_sales_shared_sales *part, const money
         int32_t night = part->nights[index].night;
         if (index > 0 && night <= last) continue;
         last = night;
-        if (turned_final(part, after, index)) turned[count++] = night;
+        if (turned_final(part, after, index)) {
+            turned[count] = night;
+            count++;
+        }
     }
     return count;
 }

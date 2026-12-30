@@ -81,7 +81,8 @@ static uint32_t collect(const cwm_input *input, uint32_t entry, moved_count *hel
             if ((uint32_t)line + 1u == entry) seen = true;
         } else if (index < LEDGER_SHARED_COUNTS_CAP && ledger->counts[index].night >= night) {
             if (taken == COUNTS_SHOWN) { *more = true; break; }
-            held[taken++] = (moved_count){.count = index + 1u, .now = (int64_t)ledger->counts[index].counted_cents - balance, .follows = seen};
+            held[taken] = (moved_count){.count = index + 1u, .now = (int64_t)ledger->counts[index].counted_cents - balance, .follows = seen};
+            taken++;
         }
     }
     return taken;

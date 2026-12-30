@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/books/view_match/src/view_match_glue.h"
 
 static const char view_match_not_usable[] =
@@ -13,7 +14,7 @@ void view_match_put_not_usable(rows *builder) {
 void view_match_failure_of(const view_match_subject *subject, view_match_failure *failure) {
     const books_answered *answered = subject->answered;
     const recon_match *held = recon_match_of(subject->reads.matches, answered->match);
-    *failure = (view_match_failure){.kind = answered->refusal, .reject = (uint8_t)answered->reopens,
+    *failure = (view_match_failure){.kind = answered->refusal, .reject = core_at_most_u8(answered->reopens, UINT8_MAX),
                                     .member_kind = answered->item_kind, .plan_reason = answered->reason,
                                     .member_ref = answered->subject, .match = answered->match,
                                     .members = answered->count, .day = answered->month_day,

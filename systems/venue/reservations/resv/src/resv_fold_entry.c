@@ -34,17 +34,11 @@ static void remove_change_texts(resv_book *book, uint32_t change) {
     resv_blob_remove(book, owner, RESV_OWNER_CHANGE);
 }
 
-void resv_book_on_requested(resv_book *state, const ev_head *head, const reservations_requested *event, ev_bytes tail) {
+static void fill_entry_texts(resv_book *state, const reservations_requested *event, ev_bytes tail) {
     const uint16_t lengths[RESV_TEXT_FIELDS] = {event->name_bytes, event->phone_bytes, event->email_bytes,
                                                 event->notes_bytes, event->reason_bytes};
     uint8_t owner[RESV_ID_BYTES];
     resv_texts texts;
-    resv_entry *entry;
-    if (event->change == 0 || (entry = claim_entry(state, event->change)) == NULL) return;
-    memset(entry, 0, sizeof *entry);
-    request_of(event, head, &entry->request);
-    entry->state = RESV_ENTRY_WAITING;
-    if (event->change > state->last_change) state->last_change = event->change;
     remove_change_texts(state, event->change);
     if (!resv_texts_read(&texts, lengths, tail.bytes, tail.len)) {
         resv_count_up(&state->n_refused);
@@ -52,6 +46,18 @@ void resv_book_on_requested(resv_book *state, const ev_head *head, const reserva
     }
     resv_change_owner(owner, event->change);
     resv_store_texts(state, &(resv_owner){.identity = owner, .kind = RESV_OWNER_CHANGE}, event->texts, &texts);
+}
+
+void resv_book_on_requested(resv_book *state, const ev_head *head, const reservations_requested *event, ev_bytes tail) {
+    resv_entry *entry;
+    if (event->change == 0) return;
+    entry = claim_entry(state, event->change);
+    if (entry == NULL) return;
+    memset(entry, 0, sizeof *entry);
+    request_of(event, head, &entry->request);
+    entry->state = RESV_ENTRY_WAITING;
+    if (event->change > state->last_change) state->last_change = event->change;
+    fill_entry_texts(state, event, tail);
 }
 
 static resv_entry *waiting_entry(resv_book *book, uint32_t change) {

@@ -25,7 +25,8 @@ size_t venue_calendar_insert_by_start(const venue_calendar_entry *entry, const v
                                       size_t cap) {
     size_t place;
     if (count == cap && !venue_calendar_comes_before(entry, out[count - 1u])) return count;
-    place = count < cap ? count++ : count - 1u;
+    place = count < cap ? count : count - 1u;
+    if (count < cap) count++;
     while (place > 0 && venue_calendar_comes_before(entry, out[place - 1u])) {
         out[place] = out[place - 1u];
         place--;

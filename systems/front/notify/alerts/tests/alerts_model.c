@@ -101,7 +101,8 @@ static const model_entry *model_find(const model_list *list, uint16_t kind, cons
 }
 
 static void model_push(model_output *out, uint16_t kind, const void *fixed, uint32_t fixed_bytes) {
-    model_record *record = &out->record[out->count++];
+    model_record *record = &out->record[out->count];
+    out->count++;
     record->kind = kind;
     record->length = fixed_bytes;
     memcpy(record->bytes, fixed, fixed_bytes);
@@ -222,7 +223,8 @@ static void model_fold_opened(model_list *list, const model_record *record, int6
         return;
     }
     if (list->count >= list->touched) list->touched = list->count + 1u;
-    entry = &list->entry[list->count++];
+    entry = &list->entry[list->count];
+    list->count++;
     memset(entry, 0, sizeof *entry);
     entry->kind = opened.kind;
     memcpy(entry->subject, opened.subject, sizeof entry->subject);

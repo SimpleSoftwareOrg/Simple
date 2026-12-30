@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/rt/evcat/evcat.h"
 #include "lib/rt/evtest/src/evtest_kit_internal.h"
 
@@ -23,7 +24,7 @@ bool evtest_journal_add(evtest_kit *kit, const evtest_journal_head *head, const 
     memset(place, 0, (size_t)need);
     memcpy(place, head, sizeof *head);
     if (head->len > 0) memcpy(place + EVTEST_JOURNAL_HEAD_BYTES, payload, head->len);
-    kit->journal_used += (uint32_t)need;
+    kit->journal_used += core_at_most_u32(need, UINT32_MAX);
     return true;
 }
 
@@ -38,7 +39,7 @@ bool evtest_journal_entry_at(const evtest_kit *kit, uint32_t offset, evtest_jour
     if (left < EVTEST_JOURNAL_HEAD_BYTES) return false;
     memcpy(&entry->head, kit->extra.journal + offset, sizeof entry->head);
     if (entry->head.len > entry_cap(entry->head.kind) || evtest_journal_need(entry->head.len) > left) return false;
-    entry->size = (uint32_t)evtest_journal_need(entry->head.len);
+    entry->size = core_at_most_u32(evtest_journal_need(entry->head.len), UINT32_MAX);
     entry->payload = kit->extra.journal + offset + EVTEST_JOURNAL_HEAD_BYTES;
     return true;
 }

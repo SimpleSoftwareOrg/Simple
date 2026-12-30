@@ -43,7 +43,8 @@ void view_lines_collect(view_lines_subject *subject) {
     subject->totals = (view_lines_totals){0};
     for (uint32_t item = 1; item <= used; item++) {
         if (!view_lines_in_window(subject, item)) continue;
-        subject->reads.scratch->order[count++] = item;
+        subject->reads.scratch->order[count] = item;
+        count++;
         view_lines_count_item(subject, item);
     }
     subject->totals.window = count;

@@ -151,7 +151,8 @@ void model_entry_fact(model *held, const model_input *input, const money_ledger_
         return;
     }
     insert_line(held, entry_position(held, fixed), testfit_u16(held->n_entries));
-    entry = &held->entries[held->n_entries++];
+    entry = &held->entries[held->n_entries];
+    held->n_entries++;
     *entry = entry_of(fixed, input->time_us);
     link_replacement(held, fixed->replaces, fixed->entry);
     if (!text_fits) {
@@ -176,7 +177,8 @@ void model_void_fact(model *held, const model_input *input, const money_ledger_e
         bump(&held->n_rejected);
         return;
     }
-    record = &held->voids[held->n_voids++];
+    record = &held->voids[held->n_voids];
+    held->n_voids++;
     *record = (model_void){.entry = fixed->entry, .voided_by = fixed->voided_by, .voided_utc = seconds_of(input->time_us),
                            .flags = fixed->flags};
     held->entries[fixed->entry - 1u].flags |= MODEL_VOIDED;
@@ -207,7 +209,8 @@ void model_count_fact(model *held, const model_input *input, const money_ledger_
         return;
     }
     insert_line(held, night_end(held, fixed->night), testfit_u16(MODEL_COUNT_LINE | held->n_counts));
-    count = &held->counts[held->n_counts++];
+    count = &held->counts[held->n_counts];
+    held->n_counts++;
     *count = count_of(fixed, input->time_us);
     if (fixed->note_bytes > 768 || input->tail_length != fixed->note_bytes) {
         refuse_text(held, &count->text);
