@@ -1,15 +1,16 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/people/people/tests/people_model.h"
 
 static void push_known(model_output *output, uint64_t conn, uint32_t person, const model_span *email) {
-    caller_known known = {.conn = conn, .person = person, .email_bytes = (uint16_t)email->bytes};
+    caller_known known = {.conn = conn, .person = person, .email_bytes = testfit_u16(email->bytes)};
     (void)people_model_push(output, PEOPLE_CALLER_KNOWN, &known, sizeof known);
     model_append(output, email);
 }
 
 static void push_refused(model_output *output, uint64_t conn, const model_span *email, uint8_t reason) {
-    caller_refused refused = {.conn = conn, .email_bytes = (uint16_t)email->bytes, .reason = reason};
+    caller_refused refused = {.conn = conn, .email_bytes = testfit_u16(email->bytes), .reason = reason};
     (void)people_model_push(output, PEOPLE_CALLER_REFUSED, &refused, sizeof refused);
     model_append(output, email);
 }
@@ -40,7 +41,7 @@ static void add_caller(const model_case *input, uint64_t conn, model_output *out
     uint8_t reason = add_problem(input, &holder);
     uint32_t person = input->people->n_people + 1u;
     people_rejected rejected = {.holder = holder, .request = PEOPLE_REQUEST_CALLER, .reason = reason};
-    people_added added = {.person = person, .email_bytes = (uint16_t)input->first.bytes};
+    people_added added = {.person = person, .email_bytes = testfit_u16(input->first.bytes)};
     model_span shown = input->second;
     if (reason != 0) {
         (void)people_model_push(output, PEOPLE_REJECTED, &rejected, sizeof rejected);
@@ -51,7 +52,7 @@ static void add_caller(const model_case *input, uint64_t conn, model_output *out
         while (shown.bytes < input->first.bytes && input->first.text[shown.bytes] != '@') shown.bytes++;
         memcpy(shown.text, input->first.text, shown.bytes);
     }
-    added.name_bytes = (uint16_t)shown.bytes;
+    added.name_bytes = testfit_u16(shown.bytes);
     (void)people_model_push(output, PEOPLE_ADDED, &added, sizeof added);
     model_append(output, &shown);
     model_append(output, &input->first);

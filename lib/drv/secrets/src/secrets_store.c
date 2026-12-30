@@ -21,7 +21,7 @@ core_str_t secrets_none(void) { return (core_str_t){NULL, 0}; }
 
 static unsigned char folded(char byte) {
     unsigned char value = (unsigned char)byte;
-    return value >= 'A' && value <= 'Z' ? (unsigned char)(value + ('a' - 'A')) : value;
+    return value >= 'A' && value <= 'Z' ? (value + ('a' - 'A')) & UINT8_MAX : value;
 }
 
 bool secrets_same_host(core_str_t asked, core_str_t bound) {

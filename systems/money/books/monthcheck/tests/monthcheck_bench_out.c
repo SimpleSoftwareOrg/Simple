@@ -77,7 +77,7 @@ bool monthcheck_bench_raised_about(uint16_t kind, const uint8_t subject[BOOKS_SU
 static void month_at(uint8_t subject[BOOKS_SUBJECT_BYTES], uint32_t offset, const char *month) {
     uint32_t bits = (uint32_t)world_day(month);
     for (uint32_t index = 0; index < MONTH_BYTES; index++) {
-        subject[offset + index] = (uint8_t)(bits >> (BYTE_BITS * index));
+        subject[offset + index] = (bits >> (BYTE_BITS * index)) & UINT8_MAX;
     }
 }
 

@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/rules/tests/rules_world.h"
 
 static char text[WORLD_TEXT_BYTES];
@@ -18,7 +19,7 @@ static void text_put(const char *part) {
 }
 
 static void text_str(core_str_t part) {
-    int written = snprintf(text + used, sizeof text - used, "%.*s", (int)part.len, part.ptr == NULL ? "" : part.ptr);
+    int written = snprintf(text + used, sizeof text - used, "%.*s", testfit_i32(part.len), part.ptr == NULL ? "" : part.ptr);
     if (written > 0 && (size_t)written < sizeof text - used) used += (size_t)written;
 }
 

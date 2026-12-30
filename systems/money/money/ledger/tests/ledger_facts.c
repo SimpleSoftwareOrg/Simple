@@ -1,9 +1,10 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/money/ledger/tests/ledger_bench.h"
 
 static uint32_t text_length(const char *text) {
-    return text == NULL ? 0u : (uint32_t)strlen(text);
+    return text == NULL ? 0u : testfit_u32(strlen(text));
 }
 
 static void put_tail(bench_record *record, uint32_t fixed, const char *first, const char *second) {
@@ -20,8 +21,8 @@ void bench_entry_fact(const bench_entry *entry, const bench_fact *fact, bench_re
                                       .amount_cents = entry->add.amount_cents, .import_key = fact->import_key,
                                       .replaces = entry->add.replaces, .direction = entry->add.direction,
                                       .kind = entry->add.kind, .category = entry->add.category, .till = entry->add.till,
-                                      .counterparty_bytes = (uint16_t)text_length(entry->counterparty),
-                                      .note_bytes = (uint16_t)text_length(entry->note), .flags = fact->flags,
+                                      .counterparty_bytes = testfit_u16(text_length(entry->counterparty)),
+                                      .note_bytes = testfit_u16(text_length(entry->note)), .flags = fact->flags,
                                       .text_missing = fact->text_missing};
     memset(record, 0, sizeof *record);
     record->kind = MONEY_LEDGER_ENTRY_ADDED;
@@ -34,7 +35,7 @@ void bench_count_fact(const bench_count *count, const bench_fact *fact, bench_re
                                             .counted_cents = count->count.counted_cents, .book_cents = fact->book_cents,
                                             .import_key = fact->import_key, .correction_entry = fact->correction_entry,
                                             .coins_cents = count->count.coins_cents,
-                                            .note_bytes = (uint16_t)text_length(count->note), .flags = fact->flags,
+                                            .note_bytes = testfit_u16(text_length(count->note)), .flags = fact->flags,
                                             .text_missing = fact->text_missing};
     memcpy(recorded.pieces, count->count.pieces, sizeof recorded.pieces);
     memset(record, 0, sizeof *record);
@@ -44,8 +45,8 @@ void bench_count_fact(const bench_count *count, const bench_fact *fact, bench_re
 }
 
 void bench_void_fact(uint32_t entry, uint32_t number, const char *reason, bench_record *record) {
-    money_ledger_entry_voided voided = {.entry = entry, .voided_by = BENCH_PERSON, .number = (uint16_t)number,
-                                        .reason_bytes = (uint8_t)text_length(reason)};
+    money_ledger_entry_voided voided = {.entry = entry, .voided_by = BENCH_PERSON, .number = number & UINT16_MAX,
+                                        .reason_bytes = testfit_u8(text_length(reason))};
     memset(record, 0, sizeof *record);
     record->kind = MONEY_LEDGER_ENTRY_VOIDED;
     memcpy(record->bytes, &voided, sizeof voided);
@@ -69,7 +70,7 @@ static void import_correction(int32_t night, uint32_t entry, int64_t difference)
     static bench_record record;
     bench_entry correction = bench_typed(difference > 0 ? LEDGER_SHARED_IN : LEDGER_SHARED_OUT,
                                          LEDGER_SHARED_KIND_CORRECTION, LEDGER_SHARED_CATEGORY_COUNT_RECONCILIATION,
-                                         (int32_t)(difference > 0 ? difference : -difference));
+                                         testfit_signed_i32(difference > 0 ? difference : -difference));
     bench_fact fact = {.entry = entry, .flags = LEDGER_SHARED_FLAG_FROM_COUNT | LEDGER_SHARED_FLAG_IMPORTED};
     correction.add.night = night;
     correction.counterparty = "";
@@ -98,7 +99,7 @@ void bench_fill(money_ledger_shared_ledger *ledger, uint32_t entries, int32_t am
                                                              .recorded_by = BENCH_PERSON, .direction = LEDGER_SHARED_IN,
                                                              .kind = LEDGER_SHARED_KIND_INCOME,
                                                              .category = LEDGER_SHARED_CATEGORY_OPERATIONS};
-        ledger->order[slot] = (uint16_t)slot;
+        ledger->order[slot] = testfit_u16(slot);
     }
     ledger->n_entries = entries;
 }

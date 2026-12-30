@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { AREA_BYTES = 65536, JOURNAL_BYTES = 1310720, SENT_BYTES = CALL_REQUEST_BYTES + ASK_BENCH_TAIL_MAX + 16 };
 
@@ -89,7 +90,7 @@ evtest_rc reserve_ask_bench_send(const call_request *call, const void *tail, uin
 }
 
 evtest_rc ask_bench_ask(uint16_t tool, const char *arguments) {
-    uint32_t length = (uint32_t)strlen(arguments);
+    uint32_t length = testfit_u32(strlen(arguments));
     call_request call = reserve_ask_bench_call(tool, length);
     return reserve_ask_bench_send(&call, arguments, length, false);
 }
@@ -113,7 +114,7 @@ bool ask_bench_output_payload(uint32_t index, const unsigned char **payload, uin
 }
 
 static uint32_t text_without_newline(const char *text) {
-    uint32_t length = (uint32_t)strlen(text);
+    uint32_t length = testfit_u32(strlen(text));
     if (length > 0u && text[length - 1u] == '\n') length--;
     return length;
 }
@@ -125,8 +126,8 @@ bool ask_bench_answered_is(uint16_t tool, const char *arguments, const reservati
     evtest_expect want = {.kind = RESERVATIONS_ANSWERED, .len = RESERVATIONS_ANSWERED_BYTES + length,
                           .payload = expected};
     if (ask_bench_ask(tool, arguments) != EVTEST_OK) return false;
-    fixed.call = reserve_ask_bench_call(tool, (uint32_t)strlen(arguments));
-    fixed.text_bytes = (uint16_t)length;
+    fixed.call = reserve_ask_bench_call(tool, testfit_u32(strlen(arguments)));
+    fixed.text_bytes = testfit_u16(length);
     memset(expected, 0, sizeof expected);
     memcpy(expected, &fixed, sizeof fixed);
     memcpy(expected + sizeof fixed, text, length);
@@ -148,8 +149,8 @@ bool ask_bench_late(uint16_t tool, const char *arguments, const reservations_ans
 }
 
 bool reserve_ask_bench_request_is(uint16_t tool, const char *arguments, const ask_bench_request *request) {
-    call_request call = reserve_ask_bench_call(tool, (uint32_t)strlen(arguments));
-    uint32_t tail_bytes = request->tail == NULL ? 0u : (uint32_t)strlen(request->tail);
+    call_request call = reserve_ask_bench_call(tool, testfit_u32(strlen(arguments)));
+    uint32_t tail_bytes = request->tail == NULL ? 0u : testfit_u32(strlen(request->tail));
     evtest_expect want = {.kind = request->kind, .len = request->fixed_bytes + tail_bytes, .payload = expected};
     if (ask_bench_ask(tool, arguments) != EVTEST_OK) return false;
     memset(expected, 0, sizeof expected);

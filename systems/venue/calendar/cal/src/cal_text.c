@@ -26,10 +26,10 @@ bool cal_brand_tail(const ev_view *view, const calendar_put_brand *event, core_s
 }
 
 bool cal_emit_text_fact(ev_out *out, const calendar_put_name *event, core_str_t text, bool slug) {
-    unsigned char *tail = slug ? cal_emit_calendar_event_slugged(out, event, (uint32_t)text.len)
-                               : cal_emit_calendar_event_named(out, event, (uint32_t)text.len);
+    unsigned char *tail = slug ? cal_emit_calendar_event_slugged(out, event, event->text_bytes)
+                               : cal_emit_calendar_event_named(out, event, event->text_bytes);
     if (tail == NULL) return false;
-    if (text.len > 0) memcpy(tail, text.ptr, text.len);
+    if (event->text_bytes > 0) memcpy(tail, text.ptr, event->text_bytes);
     ev_commit(out);
     return true;
 }

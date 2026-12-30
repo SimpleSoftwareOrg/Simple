@@ -1,12 +1,13 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/venue/reservations/resv/src/resv_part.h"
 
 enum { KIND_AT = 16, LENGTHS_AT = 18 };
 
 uint16_t resv_blob_length(const resv_book *book, uint32_t offset, uint8_t field) {
     const uint8_t *place = book->pool + offset + LENGTHS_AT + 2u * (field - 1u);
-    return (uint16_t)(place[0] | (place[1] << 8));
+    return (place[0] | (place[1] << 8)) & UINT16_MAX;
 }
 
 void resv_pool_set_length(resv_book *book, uint32_t offset, uint8_t field, size_t length) {
@@ -68,7 +69,7 @@ uint32_t resv_pool_move_to_end(resv_book *book, uint32_t offset) {
     resv_pool_reverse(book->pool + offset, size);
     resv_pool_reverse(book->pool + offset + size, after);
     resv_pool_reverse(book->pool + offset, size + after);
-    return (uint32_t)(book->used - size);
+    return core_left_u32(book->used, size);
 }
 
 static uint32_t append_header(resv_book *book, const uint8_t *owner, uint8_t kind) {
@@ -88,7 +89,7 @@ void resv_pool_set_text(resv_book *book, uint32_t offset, uint8_t field, core_st
     memmove(book->pool + start + text.len, book->pool + start + old, old_used - start - old);
     if (text.len > 0) memcpy(book->pool + start, text.ptr, text.len);
     resv_pool_set_length(book, offset, field, text.len);
-    book->used = (uint32_t)(old_used - old + text.len);
+    book->used = core_at_most_u32(old_used - old + text.len, RESV_POOL_BYTES);
     if (book->used < old_used) memset(book->pool + book->used, 0, old_used - book->used);
 }
 
@@ -110,7 +111,7 @@ bool resv_blob_write(resv_book *book, const resv_owner *owner, uint8_t field, co
     if (resv_text_bit(field) == 0 || text.len > resv_text_max(field) || book->used > RESV_POOL_BYTES) return false;
     if (stored_equals(book, owner, field, text)) return true;
     resv_plan_of(book, owner->identity, owner->kind, &plan);
-    if (!resv_plan_fits(&plan, field, (uint32_t)text.len)) return false;
+    if (!resv_plan_fits(&plan, field, text.len)) return false;
     offset = resv_blob_at(book, owner->identity, owner->kind);
     offset = offset == RESV_NO_SLOT ? append_header(book, owner->identity, owner->kind) : resv_pool_move_to_end(book, offset);
     resv_pool_set_text(book, offset, field, text);
@@ -124,7 +125,7 @@ void resv_blob_remove(resv_book *book, const uint8_t *owner, uint8_t kind) {
     if (offset == RESV_NO_SLOT) return;
     size = resv_blob_size(book, offset);
     memmove(book->pool + offset, book->pool + offset + size, book->used - offset - size);
-    book->used -= (uint32_t)size;
+    book->used = core_left_u32(book->used, size);
     memset(book->pool + book->used, 0, size);
     if (book->n_blobs > 0) book->n_blobs--;
 }

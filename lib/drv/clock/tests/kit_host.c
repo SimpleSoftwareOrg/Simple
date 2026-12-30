@@ -5,6 +5,7 @@
 
 #include "lib/drv/clock/tests/kit.h"
 #include "lib/sim/simrng/simrng.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     KIT_FILES = 4,
@@ -300,7 +301,7 @@ const clock_tick *kit_tick_at(uint8_t binding, uint32_t position) {
 
 uint32_t kit_now_s(void) {
     if (!clock_kit_clock.started || mono_now <= clock_kit_clock.origin_ms) return 0;
-    return (uint32_t)((mono_now - clock_kit_clock.origin_ms) / DRVCLOCK_SECOND_MS);
+    return testfit_u32((mono_now - clock_kit_clock.origin_ms) / DRVCLOCK_SECOND_MS);
 }
 
 static bool first_tick_of(uint8_t binding) {

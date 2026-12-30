@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/rt/evtest/tests/chain.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     TWIN_KINDS = 16,
@@ -63,14 +64,14 @@ static uint64_t load(const unsigned char *bytes, uint32_t width) {
 }
 
 static bool twin_apply(const unsigned char *entry, uint32_t len) {
-    ev_head head = {.len = len, .kind = (uint16_t)load(entry, 2), .reserved = 0, .seq = load(entry + 24, 8),
+    ev_head head = {.len = len, .kind = testfit_u16(load(entry, 2)), .reserved = 0, .seq = load(entry + 24, 8),
                     .cause = load(entry + 32, 8), .time_us = (int64_t)load(entry + 8, 8)};
     unsigned char *place;
     if (head.kind != TWIN_PRESET) {
         evstep_fold(&twin_plan, 0, &head, entry + TWIN_HEAD_BYTES);
         return true;
     }
-    place = twin_place((uint16_t)load(entry + 2, 2), len);
+    place = twin_place(testfit_u16(load(entry + 2, 2)), len);
     if (place == NULL) return false;
     if (len > 0) memcpy(place, entry + TWIN_HEAD_BYTES, len);
     return true;
@@ -83,10 +84,10 @@ bool chain_twin_fold_journal(const unsigned char *journal, uint32_t used) {
         uint32_t len;
         uint64_t size;
         if (used - offset < TWIN_HEAD_BYTES) return false;
-        len = (uint32_t)load(journal + offset + 4, 4);
+        len = testfit_u32(load(journal + offset + 4, 4));
         size = TWIN_HEAD_BYTES + (((uint64_t)len + 7u) / 8u) * 8u;
         if (size > used - offset || !twin_apply(journal + offset, len)) return false;
-        offset += (uint32_t)size;
+        offset += testfit_u32(size);
     }
     return true;
 }

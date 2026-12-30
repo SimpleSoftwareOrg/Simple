@@ -1,12 +1,13 @@
 #include <string.h>
 
 #include "lib/mod/call/catalog/call_catalog.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/calendar/cal/tests/cal_bench.h"
 
 enum {
     AREA_BYTES = 65536,
     STEP_BYTES = 65536,
-    JOURNAL_BYTES = 4194304,
+    JOURNAL_BYTES = 16777216,
     TAIL_BYTES = 128,
     MICROSECONDS = 1000000,
     EVENT_MARK = 0xC0,
@@ -112,16 +113,16 @@ int64_t cal_bench_step_time(void) {
 void cal_bench_id(uint8_t identity[16], uint32_t number) {
     memset(identity, 0, 16);
     identity[0] = EVENT_MARK;
-    identity[14] = (uint8_t)(number >> 8);
-    identity[15] = (uint8_t)number;
+    identity[14] = (number >> 8) & UINT8_MAX;
+    identity[15] = number & UINT8_MAX;
 }
 
 void bench_series_id(uint8_t identity[16], unsigned number) {
     memset(identity, 0, 16);
     if (number == 0) return;
     identity[0] = SERIES_MARK;
-    identity[14] = (uint8_t)(number >> 8);
-    identity[15] = (uint8_t)number;
+    identity[14] = (number >> 8) & UINT8_MAX;
+    identity[15] = number & UINT8_MAX;
 }
 
 uint32_t cal_bench_number_of(const unsigned char *identity) {
@@ -147,7 +148,7 @@ bool cal_bench_fold_stored(uint16_t kind, const void *payload, uint32_t length) 
 
 static bool fold_with_tail(uint16_t kind, const void *fixed, uint32_t fixed_bytes, const char *tail) {
     unsigned char buffer[TAIL_BYTES] = {0};
-    uint32_t tail_bytes = (uint32_t)strlen(tail);
+    uint32_t tail_bytes = testfit_u32(strlen(tail));
     memcpy(buffer, fixed, fixed_bytes);
     memcpy(buffer + fixed_bytes, tail, tail_bytes);
     return cal_bench_fold_stored(kind, buffer, fixed_bytes + tail_bytes);
@@ -170,13 +171,13 @@ bool bench_seed_event(const calendar_put_event *core) {
 }
 
 bool bench_seed_text(uint16_t kind, unsigned number, const char *text) {
-    calendar_put_name head = {.text_bytes = (uint16_t)strlen(text)};
+    calendar_put_name head = {.text_bytes = testfit_u16(strlen(text))};
     cal_bench_id(head.event_id, number);
     return fold_with_tail(kind, &head, sizeof head, text);
 }
 
 bool bench_seed_series(unsigned number, const char *name) {
-    calendar_put_series head = {.name_bytes = (uint16_t)strlen(name)};
+    calendar_put_series head = {.name_bytes = testfit_u16(strlen(name))};
     bench_series_id(head.series_id, number);
     return fold_with_tail(CALENDAR_SERIES_SET, &head, sizeof head, name);
 }

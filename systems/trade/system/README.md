@@ -35,3 +35,12 @@ Trade is appended after Front, so an older build (from F500, forward reading) op
 system forward as a future system. New instances go after the last one.
 
 `tests/trade_system_test.c`: the declaration and budgets by value, the wiring check and the plan alone in bench and strict mode.
+
+## Two forms: states apart from code and tables
+
+The pattern is `systems/demo_tally/system/README.md`. `trade_rows.h` holds the tables, `trade_states.h` and `trade_states.c` the states: one struct,
+`trade_memory`, the only writable data of the package. `trade_system.c` is the form that is linked into a program; `trade_file.c` has the same
+rows with every `state` empty, for a host that gives the memory (`lib/rt/evgraft`). A new instance is a row in `trade_rows.h` and a member
+in `trade_states.h`. There is no `simple_system` here: the file that a program opens is made by the application.
+
+`tests/trade_file_test.c`: both forms have the same rows but for the states, and `evgraft_graft` takes the file form and starts each state as told.

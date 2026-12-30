@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/money/ask_money/tests/ask_money_bench.h"
 
 enum { NAME_BYTES = 128, MINUTE_S = 60 };
@@ -18,7 +19,7 @@ bool bench_identity(const char *uuid, uint8_t identity[16]) {
     for (size_t index = 0; index < 16u; index++) {
         if (place == 8u || place == 13u || place == 18u || place == 23u) place++;
         if (hex_value(uuid[place]) < 0 || hex_value(uuid[place + 1u]) < 0) return false;
-        identity[index] = (uint8_t)(hex_value(uuid[place]) * 16 + hex_value(uuid[place + 1u]));
+        identity[index] = testfit_signed_u8(hex_value(uuid[place]) * 16 + hex_value(uuid[place + 1u]));
         place += 2u;
     }
     return true;
@@ -49,11 +50,11 @@ bool ask_money_bench_event(const char *uuid, const char *date, int32_t start_hou
 bool ask_money_bench_draft(const char *uuid, const char *name) {
     unsigned char buffer[NAME_BYTES] = {0};
     size_t length = strlen(name);
-    calendar_put_name head = {.text_bytes = (uint16_t)length};
+    calendar_put_name head = {.text_bytes = testfit_u16(length)};
     if (!bench_identity(uuid, head.event_id)) return false;
     memcpy(buffer, &head, sizeof head);
     memcpy(buffer + sizeof head, name, length);
-    return ask_money_bench_fold(MONEY_FOREIGN_CALENDAR_EVENT_NAMED, buffer, (uint32_t)(sizeof head + length), false) == EVTEST_OK;
+    return ask_money_bench_fold(MONEY_FOREIGN_CALENDAR_EVENT_NAMED, buffer, testfit_u32(sizeof head + length), false) == EVTEST_OK;
 }
 
 bool bench_example(void) {

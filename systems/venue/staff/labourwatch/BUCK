@@ -35,6 +35,7 @@ c_library(
     deps = [
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evcat:evcat",
+        "//lib/sim/testfit:testfit",
         "//systems/venue/calendar/catalog:catalog",
         "//systems/venue/feedback/catalog:catalog",
         "//systems/venue/people/catalog:catalog",
@@ -89,7 +90,7 @@ c_library(
         "tests/labourwatch_model_tick.c",
     ],
     headers = ["tests/labourwatch_fuzz.h", "tests/labourwatch_model.h"],
-    deps = ["//lib/fmt/eutime:eutime"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
     exported_deps = [":bench", "//systems/front/notify/catalog:full_list_model"],
 )
 

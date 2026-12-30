@@ -1,10 +1,11 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/ask_match/tests/ask_match_bench.h"
 
 static uint32_t length_of(const char *text) {
-    return (uint32_t)(text == NULL ? 0u : strlen(text));
+    return testfit_u32(text == NULL ? 0u : strlen(text));
 }
 
 static bool closing_is(uint16_t tool, const char *arguments, uint8_t outcome, const char *text) {
@@ -12,7 +13,7 @@ static bool closing_is(uint16_t tool, const char *arguments, uint8_t outcome, co
     memset(&answered, 0, sizeof answered);
     answered.call = ask_match_ask_bench_call(tool, length_of(arguments));
     answered.outcome = outcome;
-    answered.text_bytes = (uint16_t)length_of(text);
+    answered.text_bytes = testfit_u16(length_of(text));
     if (ask_match_ask_bench_ask(tool, arguments) != EVTEST_OK) return false;
     ask_bench_record record = {.fixed = &answered, .fixed_bytes = sizeof answered, .tail = text,
                                  .tail_bytes = length_of(text)};
@@ -53,7 +54,7 @@ bool ask_bench_sends_match(const char *arguments, const books_match *request, co
     fixed.member_count = count;
     if (ask_match_ask_bench_ask(ASK_MATCH_MATCH, arguments) != EVTEST_OK) return false;
     ask_bench_record record = {.fixed = &fixed, .fixed_bytes = sizeof fixed, .tail = members,
-                                 .tail_bytes = count * (uint32_t)sizeof *members};
+                                 .tail_bytes = count * testfit_u32(sizeof *members)};
     return ask_bench_only(BOOKS_MATCH, &record);
 }
 
@@ -62,7 +63,7 @@ bool ask_bench_sends_unmatch(const char *arguments, uint32_t match, const char *
     memset(&fixed, 0, sizeof fixed);
     fixed.call = ask_match_ask_bench_call(ASK_MATCH_UNMATCH, length_of(arguments));
     fixed.match = match;
-    fixed.why_len = (uint16_t)length_of(why);
+    fixed.why_len = testfit_u16(length_of(why));
     if (ask_match_ask_bench_ask(ASK_MATCH_UNMATCH, arguments) != EVTEST_OK) return false;
     ask_bench_record record = {.fixed = &fixed, .fixed_bytes = sizeof fixed, .tail = why, .tail_bytes = length_of(why)};
     return ask_bench_only(BOOKS_UNMATCH, &record);

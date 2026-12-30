@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/ask_close/tests/ask_close_model.h"
 
 #include <stdio.h>
@@ -112,11 +113,11 @@ static void read_z(model_run *run, books_monthend_submit_fiscal_report *request)
     if (model_picked(run, REPORT_FIRST)->wrong != NULL) z_wrong(run, REPORT_FIRST);
     if (model_picked(run, REPORT_LAST)->wrong != NULL) z_wrong(run, REPORT_LAST);
     if (run->failed) return;
-    request->first_z = (uint32_t)number_of(run, REPORT_FIRST);
-    request->last_z = (uint32_t)number_of(run, REPORT_LAST);
+    request->first_z = testfit_signed_u32(number_of(run, REPORT_FIRST));
+    request->last_z = testfit_signed_u32(number_of(run, REPORT_LAST));
     if (request->last_z < request->first_z) ask_close_model_fail(run, "last_z: must not be below first_z.");
     if (!model_formats(run, REPORT_COUNT, REPORT_COUNT + 1u)) return;
-    request->z_count = (uint8_t)number_of(run, REPORT_COUNT);
+    request->z_count = testfit_signed_u8(number_of(run, REPORT_COUNT));
     if (request->last_z > 0u && (uint64_t)request->z_count > (uint64_t)request->last_z - request->first_z + 1u) {
         ask_close_model_fail(run, "z_count: give at most last_z - first_z + 1.");
     }
@@ -124,7 +125,7 @@ static void read_z(model_run *run, books_monthend_submit_fiscal_report *request)
 
 static void read_file(model_run *run, books_monthend_submit_fiscal_report *request) {
     if (!model_formats(run, REPORT_FILE, REPORT_FILE + 1u) || !ask_close_model_given(run, REPORT_FILE)) return;
-    request->file = (uint32_t)number_of(run, REPORT_FILE);
+    request->file = testfit_signed_u32(number_of(run, REPORT_FILE));
     if (request->file > MODEL_FILES) ask_close_model_fail(run, "file_id: no file 41.");
     if (request->source == BOOKS_REPORT_ZSUM) ask_close_model_fail(run, "file_id: not with source zsum.");
 }
@@ -138,17 +139,17 @@ static void read_tail(model_run *run, books_monthend_submit_fiscal_report *reque
     if (!run->failed && review->wrong[request->kind] != NULL) ask_close_model_fail(run, review->wrong[request->kind]);
     if (!model_formats(run, REPORT_CHECKED, REPORT_CHECKED + 1u)) return;
     request->review = review->review[request->kind];
-    request->flags = (uint8_t)(number_of(run, REPORT_OTHER) | number_of(run, REPORT_CHECKED));
+    request->flags = testfit_signed_u8(number_of(run, REPORT_OTHER) | number_of(run, REPORT_CHECKED));
 }
 
 static bool read_head(model_run *run, books_monthend_submit_fiscal_report *request) {
     if (!model_formats(run, REPORT_DEVICE, REPORT_FIGURES)) return false;
     request->call = *run->prefix;
-    request->device = (uint8_t)number_of(run, REPORT_DEVICE);
-    request->month_day = (int32_t)number_of(run, REPORT_MONTH);
-    request->kind = (uint8_t)number_of(run, REPORT_KIND);
-    request->source = (uint8_t)number_of(run, REPORT_SOURCE);
-    request->currency = (uint16_t)number_of(run, REPORT_CURRENCY);
+    request->device = testfit_signed_u8(number_of(run, REPORT_DEVICE));
+    request->month_day = testfit_signed_i32(number_of(run, REPORT_MONTH));
+    request->kind = testfit_signed_u8(number_of(run, REPORT_KIND));
+    request->source = testfit_signed_u8(number_of(run, REPORT_SOURCE));
+    request->currency = testfit_signed_u16(number_of(run, REPORT_CURRENCY));
     return true;
 }
 

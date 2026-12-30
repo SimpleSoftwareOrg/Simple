@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/front/system/tests/golden_rows.h"
 
 #include <stdlib.h>
@@ -60,7 +61,7 @@ bool golden_number(golden_file file, const char *key, size_t nth, uint32_t *numb
     unsigned long parsed;
     if (!golden_value(file, (golden_key){key, nth}, value, sizeof value) || value[0] == '\0') return false;
     parsed = strtoul(value, &end, 10);
-    *number = (uint32_t)parsed;
+    *number = testfit_u32(parsed);
     return *end == '\0' && parsed <= UINT32_MAX;
 }
 

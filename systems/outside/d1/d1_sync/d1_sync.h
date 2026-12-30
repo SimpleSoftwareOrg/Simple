@@ -137,7 +137,7 @@ __attribute__((warn_unused_result)) uint32_t d1_sync_left_after(const d1_sync_sy
 __attribute__((warn_unused_result)) bool d1_sync_pick(const d1_sync_sync *sync, const outside_venue_venue *venue, const d1_sync_clock *clock,
                                                       d1_started *chosen);
 __attribute__((warn_unused_result)) bool d1_sync_change_arg(const outside_venue_outbound *change, uint8_t rounds, d1_arg_change *made);
-__attribute__((warn_unused_result)) int64_t d1_sync_wait_s(uint8_t streak, uint32_t retry_after_s);
+__attribute__((warn_unused_result)) uint32_t d1_sync_wait_s(uint8_t streak, uint32_t retry_after_s);
 __attribute__((warn_unused_result)) clockwake_need d1_sync_need(const d1_sync_sync *sync, const outside_venue_venue *venue, int64_t time_us);
 __attribute__((warn_unused_result)) clockwake_need d1_sync_need_view(const ev_view *view, int64_t time_us);
 

@@ -2,6 +2,7 @@
 
 #include "lib/edge/access/tests/edgekit.h"
 #include "lib/fmt/keyset/keyset.h"
+#include "lib/sim/testfit/testfit.h"
 
 const char edgekit_reader_email[] = "invoice-reader@service.invalid";
 const char edgekit_origin[] = "https://app.club-team.example.net";
@@ -39,7 +40,7 @@ static bool fill_keys(signin_store *keys, const char *host) {
     if (keyset_parse_doc(text(edgekit_doc_reserved), scratch, &keys->store, &stats) != KEYSET_OK) {
         return false;
     }
-    keys->issuer_bytes = (uint16_t)strlen(host);
+    keys->issuer_bytes = testfit_u16(strlen(host));
     memcpy(keys->issuer, host, keys->issuer_bytes);
     keys->store.fetched_utc = EDGEKIT_FETCHED;
     keys->age_known = 1;

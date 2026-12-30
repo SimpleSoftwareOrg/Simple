@@ -6,6 +6,7 @@
 
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/rt/evcat/evcat.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { LISTING_LINE_BYTES = 160, LISTING_HEX_BYTES = 2 * EVCAT_HASH_BYTES + 1 };
 
@@ -38,7 +39,7 @@ static const char *entry_line_moved(const ev_catalog *catalog, const char *line)
     char digest[LISTING_HEX_BYTES];
     char now[LISTING_HEX_BYTES];
     if (sscanf(line, "%u %47s %64s", &index, name, digest) != 3) return found("unreadable", line);
-    const ev_entry *entry = evcat_entry(catalog, (uint16_t)(catalog->scope * EV_SCOPE_KINDS + index));
+    const ev_entry *entry = evcat_entry(catalog, testfit_u16(catalog->scope * EV_SCOPE_KINDS + index));
     if (entry == NULL || strcmp(entry->name, name) != 0) return found("moved", line);
     if (strcmp(name, "clock.tick") == 0) return entry == &clock_tick_entry ? "" : found("not the tick", line);
     if (!hash_text(entry, now) || strcmp(now, digest) != 0) return found("changed", line);

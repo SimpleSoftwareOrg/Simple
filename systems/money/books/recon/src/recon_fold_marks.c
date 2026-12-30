@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/books/recon/src/recon_glue.h"
 #include "systems/money/books/recon/src/recon_part.h"
 
@@ -62,13 +63,12 @@ void recon_mark(recon_matches *book, uint32_t match, bool unbalanced) {
 
 static void store(recon_matches *book, recon_text_ref *ref, ev_bytes text) {
     uint32_t used = recon_pool_used(book);
-    if (RECON_POOL_BYTES - used < text.len) {
+    if (RECON_POOL_BYTES - used < text.len || !core_narrow_u8(text.len, &ref->length)) {
         recon_count_refused(book);
         return;
     }
     memcpy(book->pool + used, text.bytes, text.len);
     ref->start = used;
-    ref->length = (uint8_t)text.len;
     ref->state = RECON_TEXT_STORED;
     book->pool_used = used + text.len;
 }

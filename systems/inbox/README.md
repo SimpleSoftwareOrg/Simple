@@ -54,7 +54,7 @@ No `ev_route` starts or ends in `inbox_system`, and the host forwards no cross-s
 - `mail.bridge` folds `sources.message_window` into a 32-entry pending ring and emits `mail.receive_window` when the
   matching `mail.message_received` arrives. `mail.io.blob_stored` is handled as a no-op.
 
-`inbox_system` declares 39 inputs (counted from `inbox_inputs` in `systems/inbox/system/inbox_system.c`) and
+`inbox_system` declares 39 inputs (counted from `inbox_inputs` in `systems/inbox/system/inbox_rows.h`) and
 24 outlets (counted from `inbox_outlets` in the same file). A bare module name is a package of this system; `senders`
 means `telegram_send`, `reviews_send`, and `hooks_send`.
 
@@ -217,7 +217,7 @@ An application must also:
 ## Not yet built
 
 - The per-text removable blob slicer driver, its removable store, and a sweep driver consuming `inbox_blob_fate`
-  (`systems/inbox/system/inbox_system.c`) in new `lib/drv` packages modeled on `lib/drv/media`
+  (`systems/inbox/system/inbox_rows.h`) in new `lib/drv` packages modeled on `lib/drv/media`
   (`lib/drv/media/README.md`).
 - A dedicated ingest-only MCP caller class in `lib/mod/call` or `lib/mod/mcpserve`; `submit_ask`
   (`systems/inbox/sources/submit_ask/README.md`) uses `CALL_CALLER_READER` (2) with an allow-listed worker hash.

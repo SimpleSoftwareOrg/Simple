@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/shared/money_bank/tests/money_bank_fuzz_event.h"
 
 static const char *const ibans[] = {
@@ -81,12 +82,12 @@ static void build_added(const uint8_t *record, uint32_t known, model_fact *fact)
     added.due_day = days[record[4] % 6u];
     added.reason_len = lengths[record[5] % 8u];
     added.text_missing = ((added.reason_len == 0) != (record[6] % 16u == 0)) ? 1u : 0u;
-    added.iban_len = record[8] % 16u == 0 ? (uint8_t)(strlen(iban) + 1u) : (uint8_t)strlen(iban);
+    added.iban_len = record[8] % 16u == 0 ? testfit_u8(strlen(iban) + 1u) : testfit_u8(strlen(iban));
     memcpy(added.iban, iban, strlen(iban));
     added.iban[BANK_IBAN_MAX - 1u] = record[9] % 32u == 0 ? 'A' : added.iban[BANK_IBAN_MAX - 1u];
     added.reserved[1] = record[10] % 32u == 0 ? 1u : 0u;
     fact->kind = BANK_PAYREQ_ADDED;
-    fact->length = (uint32_t)sizeof added + added.reason_len + (record[11] % 16u == 0 ? 1u : 0u);
+    fact->length = testfit_u32(sizeof added) + added.reason_len + (record[11] % 16u == 0 ? 1u : 0u);
     memcpy(fact->bytes, &added, sizeof added);
     memset(fact->bytes + sizeof added, 'a' + (int)(record[12] % 3u), sizeof fact->bytes - sizeof added);
 }

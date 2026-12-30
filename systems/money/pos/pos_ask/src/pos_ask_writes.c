@@ -32,8 +32,8 @@ static const args_field pos_ask_unit_field = {.name = "unit", .missing = NULL,
 
 typedef struct pos_ask_adding {
     pos_ask_product_fields fields;
-    uint64_t tax_group;
-    uint64_t unit;
+    uint32_t tax_group;
+    uint32_t unit;
 } pos_ask_adding;
 
 static int32_t pos_ask_price_of(const pos_ask_product_fields *fields) {
@@ -51,9 +51,9 @@ static void pos_ask_add_args(const pos_ask_run *run, pos_ask_adding *adding) {
     fields->name_given = pos_ask_name(run, &pos_ask_name_required, &fields->name);
     fields->category_given = argpick_category(run->reader, &pos_ask_category_required, &fields->category);
     pos_ask_prices(run, fields);
-    (void)args_u64(run->reader, &pos_ask_tax_group_field, &adding->tax_group);
-    (void)args_u64(run->reader, &pos_ask_unit_field, &adding->unit);
-    if (args_failing(run->reader) || !pos_ask_one_price(run, fields)) return;
+    args_rc taxed = args_u32(run->reader, &pos_ask_tax_group_field, &adding->tax_group);
+    args_rc measured = args_u32(run->reader, &pos_ask_unit_field, &adding->unit);
+    if (taxed == ARGS_FAILED || measured == ARGS_FAILED || args_failing(run->reader) || !pos_ask_one_price(run, fields)) return;
     if (!pos_ask_priced(fields)) args_fail(run->reader, "give the price as price_eur or as price_cents");
 }
 
@@ -67,8 +67,8 @@ void pos_ask_add_product(const pos_ask_run *run) {
         return;
     }
     request.price_cents = pos_ask_price_of(&adding.fields);
-    request.tax_group = (uint32_t)adding.tax_group;
-    request.unit = (uint32_t)adding.unit;
+    request.tax_group = adding.tax_group;
+    request.unit = adding.unit;
     pos_ask_copy_name(request.name, adding.fields.name);
     pos_ask_emit_pos_request_add(run->out, &request);
 }

@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/narrow.h"
 #include "lib/drv/socket/src/socket_internal.h"
 #include "lib/fmt/httproute/httproute.h"
 #include "lib/mod/http/catalog/http_catalog.h"
@@ -66,8 +67,7 @@ static bool wait_writable(sock *driver, uint32_t index) {
     uint64_t deadline = driver->connections[index].deadline_ms;
     uint64_t left = deadline > now ? deadline - now : 0;
     if (left == 0) return false;
-    left = left > UINT32_MAX ? UINT32_MAX : left;
-    return plis_wait_conn(driver->config.listener, index, PLIS_WRITABLE, (uint32_t)left) != PLIS_NET;
+    return plis_wait_conn(driver->config.listener, index, PLIS_WRITABLE, core_at_most_u32(left, UINT32_MAX)) != PLIS_NET;
 }
 
 static bool make_room(sock *driver, uint32_t index, uint32_t need) {

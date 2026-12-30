@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/mod/signin/fetch/tests/signin_fetch_doc.h"
+#include "lib/sim/testfit/testfit.h"
 
 static const char base64url[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 
@@ -21,12 +22,12 @@ static void put_bytes(signin_fetch_doc *doc, const char *bytes, uint32_t count) 
 }
 
 void signin_fetch_doc_put(signin_fetch_doc *doc, const char *text) {
-    put_bytes(doc, text, (uint32_t)strlen(text));
+    put_bytes(doc, text, testfit_u32(strlen(text)));
 }
 
 void signin_fetch_doc_modulus(uint32_t seed, uint8_t *modulus) {
     for (uint32_t index = 0; index < SIGNIN_FETCH_DOC_MODULUS; index++) {
-        modulus[index] = (uint8_t)(seed * 37u + index * 11u + 5u);
+        modulus[index] = (seed * 37u + index * 11u + 5u) & UINT8_MAX;
     }
     modulus[0] = 0xC1u + seed % 16u;
     modulus[SIGNIN_FETCH_DOC_MODULUS - 1u] |= 1u;

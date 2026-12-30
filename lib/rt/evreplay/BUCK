@@ -48,7 +48,7 @@ c_library(
         "tests/replay_host.h",
         "tests/replay_kit.h",
     ],
-    deps = [],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [
         ":evreplay",
         "//lib/base/core:core",

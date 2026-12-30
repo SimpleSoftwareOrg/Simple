@@ -5,6 +5,7 @@
 
 #include "apps/demo/root/tests/kit.h"
 #include "lib/base/core/buf.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/demo_tally/counts/counter/counter.h"
 
 hostsim kit_sim;
@@ -90,7 +91,7 @@ uint16_t kit_status_of(uint32_t client) {
     if (answer.len < 12 || !core_str_starts_with(answer, core_str_from_cstr("HTTP/1.1 "))) return 0;
     for (size_t index = 9; index < 12; index++) {
         if (answer.ptr[index] < '0' || answer.ptr[index] > '9') return 0;
-        status = (uint16_t)(status * 10u + (uint16_t)(answer.ptr[index] - '0'));
+        status = testfit_u16(status * 10u + testfit_signed_u16(answer.ptr[index] - '0'));
     }
     return status;
 }
@@ -141,5 +142,5 @@ uint32_t demo_root_kit_get(uint64_t at_ms, const char *path) {
     core_buf_put_str(&text, hostsim_token("caller01"));
     core_buf_put_str(&text, core_str_from_cstr("\r\n\r\n"));
     if (core_buf_overflow(&text)) return 0;
-    return hostsim_client_at(&kit_sim, at_ms, raw_request, (uint32_t)core_buf_len(&text));
+    return hostsim_client_at(&kit_sim, at_ms, raw_request, testfit_u32(core_buf_len(&text)));
 }

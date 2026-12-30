@@ -4,7 +4,16 @@ c_library(
     name = "system",
     srcs = ["money_system.c"],
     headers = ["money_system.h"],
-    deps = [
+    deps = [":rows"],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "rows",
+    headers = ["money_rows.h", "money_system.h"],
+    exported_deps = [
+        ":states",
         "//lib/mod/call:call",
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/declare:declare",
@@ -22,7 +31,7 @@ c_library(
         "//systems/money/books/catalog:catalog",
         "//systems/money/books/fiscal:fiscal",
         "//systems/money/books/monthchange:monthchange",
-    "//systems/money/books/monthcheck:monthcheck",
+        "//systems/money/books/monthcheck:monthcheck",
         "//systems/money/books/monthend:monthend",
         "//systems/money/books/planner:planner",
         "//systems/money/books/recon:recon",
@@ -62,7 +71,45 @@ c_library(
         "//systems/money/shared/money_ledger_shared:money_ledger_shared",
         "//systems/money/shared/money_sales_shared:money_sales_shared",
         "//systems/money/shared/money_venue:money_venue",
+        "//lib/rt/evdecl:evdecl",
     ],
+    visibility = ["//systems/money/system/..."],
+)
+
+c_library(
+    name = "states",
+    srcs = ["money_states.c"],
+    headers = ["money_states.h"],
+    exported_deps = [
+        "//lib/mod/call:call",
+        "//lib/mod/declare:declare",
+        "//systems/money/bank/payreq:payreq",
+        "//systems/money/bank/wallet:wallet",
+        "//systems/money/books/bankbook:bankbook",
+        "//systems/money/books/fiscal:fiscal",
+        "//systems/money/books/monthchange:monthchange",
+        "//systems/money/books/monthcheck:monthcheck",
+        "//systems/money/books/monthend:monthend",
+        "//systems/money/books/recon:recon",
+        "//systems/money/invoices/lines_book:lines_book",
+        "//systems/money/invoices/watch:watch",
+        "//systems/money/money/costs:costs",
+        "//systems/money/money/forecast:forecast",
+        "//systems/money/pos/items:items",
+        "//systems/money/shared/money_bank:money_bank",
+        "//systems/money/shared/money_invoices:money_invoices",
+        "//systems/money/shared/money_ledger_shared:money_ledger_shared",
+        "//systems/money/shared/money_sales_shared:money_sales_shared",
+        "//systems/money/shared/money_venue:money_venue",
+    ],
+    visibility = ["//systems/money/system/..."],
+)
+
+c_library(
+    name = "file",
+    srcs = ["money_file.c"],
+    headers = ["money_file.h"],
+    deps = [":rows"],
     exported_deps = ["//lib/rt/evdecl:evdecl"],
     visibility = ["PUBLIC"],
 )
@@ -258,3 +305,14 @@ c_test(name = "money_bounds_test", srcs = ["tests/money_bounds_test.c"], deps = 
     "//systems/money/money/catalog:catalog",
     "//systems/money/pos/catalog:catalog",
 ])
+
+c_test(
+    name = "money_file_test",
+    srcs = ["tests/money_file_test.c"],
+    deps = [
+        ":file",
+        ":states",
+        ":system",
+        "//lib/rt/evgraft:formkit",
+    ],
+)

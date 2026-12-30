@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/mod/endpoints/tests/endpoints_model.h"
+#include "lib/sim/testfit/testfit.h"
 
 typedef struct pack_spans {
     endpoints_text spans[MODEL_TEXTS];
@@ -15,8 +16,8 @@ static void pack_run(endpoints_state *state, uint8_t row_kind, uint16_t slot) {
         core_str_t text = model_text_of(row->texts[index]);
         if (text.len == 0) continue;
         memcpy(state->texts.bytes + state->texts.used, text.ptr, text.len);
-        places->spans[index] = (endpoints_text){state->texts.used, (uint32_t)text.len};
-        state->texts.used += (uint32_t)text.len;
+        places->spans[index] = (endpoints_text){state->texts.used, testfit_u32(text.len)};
+        state->texts.used += testfit_u32(text.len);
     }
 }
 
@@ -52,12 +53,12 @@ static void pack_endpoints(endpoints_state *state) {
         core_str_t path = model_text_of(row->texts[0]);
         if (!row->accepted) continue;
         memcpy(endpoint->path, path.ptr, path.len);
-        endpoint->path_bytes = (uint8_t)path.len;
+        endpoint->path_bytes = testfit_u8(path.len);
         endpoint->verbs = row->verbs;
         endpoint->serve = row->serve;
         endpoint->accepted = 1;
         memcpy(state->endpoint_hash[slot], row->hash, DECLARE_HASH_BYTES);
-        state->rows.endpoint_count = (uint8_t)(slot + 1);
+        state->rows.endpoint_count = testfit_signed_u8(slot + 1);
     }
 }
 

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/viva/viva_request/tests/viva_request_direct.h"
 
 static viva_parse_config config_read;
@@ -93,7 +94,7 @@ bool direct_sent(bench_sent *sent) {
     if (output_count != 1 || output_kind != VIVA_OUTCALL_REQUEST || output_bytes < sizeof sent->fixed) return false;
     memcpy(&sent->fixed, area, sizeof sent->fixed);
     if (sent->fixed.go_seq != DIRECT_GO_SEQ) return false;
-    if (!bench_parts_of(area + sizeof sent->fixed, output_bytes - (uint32_t)sizeof sent->fixed, &sent->fixed,
+    if (!bench_parts_of(area + sizeof sent->fixed, output_bytes - testfit_u32(sizeof sent->fixed), &sent->fixed,
                         &sent->parts)) {
         return false;
     }

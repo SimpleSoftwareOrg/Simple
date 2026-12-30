@@ -24,6 +24,7 @@ c_library(
     headers = ["tests/monthend_bench.h", "tests/monthend_world.h"],
     deps = [
         "//lib/fmt/eutime:eutime",
+        "//lib/sim/testfit:testfit",
     ],
     exported_deps = [
         ":monthend",
@@ -114,6 +115,7 @@ c_library(
     deps = [
         "//lib/fmt/eutime:eutime",
         "//lib/fmt/jutf8:jutf8",
+        "//lib/sim/testfit:testfit",
     ],
     exported_deps = [":bench"],
 )

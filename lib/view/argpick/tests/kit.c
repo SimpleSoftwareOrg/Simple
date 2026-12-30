@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "lib/view/argpick/tests/kit.h"
 
 #include <string.h>
@@ -163,15 +164,15 @@ static void kit_prepare(const kit_table *table, kit_value *value) {
         break;
     case KIT_MAP:
         value->map = *(const argpick_map *)table->setup;
-        value->map.used = (uint32_t)kit_sentinel;
+        value->map.used = testfit_u32(kit_sentinel);
         break;
     case KIT_IDS:
         value->ids = *(const argpick_ids *)table->setup;
-        value->ids.used = (uint32_t)kit_sentinel;
+        value->ids.used = testfit_u32(kit_sentinel);
         break;
     case KIT_LIST:
         value->list = *(const argpick_list *)table->setup;
-        value->list.used = (uint32_t)kit_sentinel;
+        value->list.used = testfit_u32(kit_sentinel);
         break;
     default: value->walk = *(const argpick_walk *)table->setup; break;
     }

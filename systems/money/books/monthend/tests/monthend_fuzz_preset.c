@@ -47,7 +47,7 @@ static void fill_marks(monthend_months *state, uint8_t flags) {
         row->month_day = fuzz_pool_month(index % KEY_MONTHS);
         row->item = 1u + rest % KEY_ITEMS;
         row->subject = rest / KEY_ITEMS % KEY_SUBJECTS;
-        row->report = (uint8_t)(rest / (KEY_ITEMS * KEY_SUBJECTS));
+        row->report = (rest / (KEY_ITEMS * KEY_SUBJECTS)) & UINT8_MAX;
         row->action = 1u + index % 3u;
         row->person = WORLD_PERSON;
         row->decided_utc = (int64_t)index;

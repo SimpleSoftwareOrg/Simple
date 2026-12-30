@@ -27,6 +27,7 @@ c_library(
         "tests/fixture_rogue.c",
         "tests/fixture_system.c",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/fixture.h"],
     exported_deps = [
         ":evtest",
@@ -44,6 +45,7 @@ c_library(
         "tests/chain_system.c",
         "tests/chain_twin.c",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/chain.h"],
     exported_deps = [
         ":evtest",
@@ -64,6 +66,7 @@ c_library(
         "tests/rest_system.c",
         "tests/rest_waiter.c",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/rest.h"],
     exported_deps = [
         ":evtest",

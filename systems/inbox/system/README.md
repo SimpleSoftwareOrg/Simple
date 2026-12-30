@@ -100,7 +100,7 @@ It declares the `mail` and `sources` subsystems with `inbox.foreign` and no shar
   (`POST /v26.0/<comment id>/replies` and assumed `POST /v26.0/me/messages`, `IG_ACCESS_TOKEN` bearer). Both message
   forms recheck `window_closes_utc` and fail with the window-closed class after it closes. Reply text over `8192`
   bytes fails with the too-long class before any call.
-- `inbox_blob_fate(context, hash)` combines `mail_messages_blob_fate` and `mail_replies_blob_fate` (`1` present if
+- `inbox_blob_fate(system, hash)` reads the states of the system that it is given and combines `mail_messages_blob_fate` and `mail_replies_blob_fate` (`1` present if
   either holds the hash live, else `2` removed if either removed it, else `0` unknown). No driver consumes it yet.
 - `mail.waiting_summary` reads `mail.messages` and `mail.replies` and emits `mail.waiting_summary` and
   `mail.waiting_for_posting` from `clock.tick` when its waiting count, oldest arrival, or pending approved/unknown
@@ -162,3 +162,12 @@ It declares the `mail` and `sources` subsystems with `inbox.foreign` and no shar
 - `tests/inbox_instagram_actor_test.c`: Instagram comment and message webhook bodies through `hooks_in` to
   `hooks_send`: paths, escaped forms, `IG_ACCESS_TOKEN` auth, window last-second and after-close, refusal,
   unauthorized, timeout, and restart.
+
+## Two forms: states apart from code and tables
+
+The pattern is `systems/demo_tally/system/README.md`. `inbox_rows.h` holds the tables, `inbox_states.h` and `inbox_states.c` the states: one struct,
+`inbox_memory`, the only writable data of the package. `inbox_system.c` is the form that is linked into a program; `inbox_file.c` has the same
+rows with every `state` empty, for a host that gives the memory (`lib/rt/evgraft`). A new instance is a row in `inbox_rows.h` and a member
+in `inbox_states.h`. There is no `simple_system` here: the file that a program opens is made by the application.
+
+`tests/inbox_file_test.c`: both forms have the same rows but for the states, and `evgraft_graft` takes the file form and starts each state as told.

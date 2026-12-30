@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/sync/sync_ask/tests/sync_ask_bench.h"
 
 static _Alignas(16) unsigned char scratch_area[sizeof(sync_ask_scratch)];
@@ -39,7 +40,7 @@ void ask_bench_direct(const ask_bench_scene *scene, const call_request *call, as
 
 bool ask_bench_book_broken(const ask_bench_book *book, const call_request *call) {
     sync_answered answered;
-    uint32_t text_bytes = (uint32_t)strlen(ask_bench_internal_failure);
+    uint32_t text_bytes = testfit_u32(strlen(ask_bench_internal_failure));
     if (book->commits != 1u || book->kinds[0] != SYNC_ANSWERED) return false;
     if (book->lengths[0] != SYNC_ANSWERED_BYTES + text_bytes) return false;
     memcpy(&answered, book->bytes[0], sizeof answered);

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/money/ask_cash/tests/ask_cash_model.h"
 
 enum { COUNT_MOST = 10000000, ENTRY_MOST_CENTS = 2000000, NOTE_MOST = 768, DENOMINATIONS = 9 };
@@ -68,13 +69,13 @@ static void settle(model_run *run, money_ledger_count *request, const model_coun
     if (!counted->pieces && !counted->coins && !counted->total) {
         ask_cash_model_fail(run, "give pieces, coins or total.");
     } else if (!counted->pieces && !counted->coins) {
-        request->counted_cents = (int32_t)counted->total_cents;
+        request->counted_cents = testfit_signed_i32(counted->total_cents);
     } else if (sum > COUNT_MOST) {
         ask_cash_model_fail(run, "pieces, coins: together above 100000.00.");
     } else if (counted->total && counted->total_cents != sum) {
         mismatch(run, counted->total_cents, sum);
     } else {
-        request->counted_cents = (int32_t)sum;
+        request->counted_cents = testfit_signed_i32(sum);
         request->flags = 1;
     }
 }
@@ -90,7 +91,7 @@ static void count_euros(model_run *run, money_ledger_count *request, model_count
     int64_t coins = 0;
     pieces_of(run, request, counted);
     counted->coins = euro_of(run, KEY_COINS, &coins);
-    request->coins_cents = (int32_t)coins;
+    request->coins_cents = testfit_signed_i32(coins);
     counted->total = euro_of(run, KEY_TOTAL, &counted->total_cents);
 }
 
@@ -105,7 +106,7 @@ void ask_cash_model_count(model_run *run) {
     note = count_note(run);
     settle(run, &request, &counted);
     request.flags = request.flags | (settles ? 2u : 0u);
-    request.note_bytes = (uint16_t)strlen(note);
+    request.note_bytes = testfit_u16(strlen(note));
     if (run->failed) {
         ask_cash_model_refuse(run);
         return;
@@ -194,7 +195,7 @@ static void till_answer(model_run *run, int32_t night, bool before) {
         return;
     }
     if (answered.reason == MONEY_TILL_ALREADY_BOOKED) answered.subject = booked;
-    answered.text_bytes = (uint16_t)line.used;
+    answered.text_bytes = testfit_u16(line.used);
     model_emit(run, MONEY_ANSWERED_CASH_WRITE, &answered, sizeof answered);
     model_emit_tail(run, line.bytes, line.used);
 }

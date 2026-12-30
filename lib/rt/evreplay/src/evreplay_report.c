@@ -40,7 +40,7 @@ evreplay_rc evreplay_of_file(rawfile_rc result) {
 }
 
 uint16_t evreplay_load16(const unsigned char *bytes) {
-    return (uint16_t)((uint16_t)bytes[0] | (uint16_t)((uint16_t)bytes[1] << 8));
+    return ((unsigned)bytes[0] | ((unsigned)bytes[1] << 8)) & UINT16_MAX;
 }
 
 uint64_t evreplay_load64(const unsigned char *bytes) {

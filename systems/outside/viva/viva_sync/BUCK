@@ -33,6 +33,7 @@ c_library(
         "tests/viva_sync_bench_records.c",
         "tests/viva_sync_bench_scene.c",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/viva_sync_bench.h"],
     exported_deps = [
         ":viva_sync",
@@ -142,6 +143,7 @@ c_library(
         "tests/viva_sync_fuzz_out.c",
         "tests/viva_sync_fuzz_tie.c",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/viva_sync_fuzz.h"],
     exported_deps = [
         ":bench",

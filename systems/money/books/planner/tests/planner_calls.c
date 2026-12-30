@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/planner/tests/planner_world.h"
 
 enum { CALLS_BYTES = 1024 };
@@ -44,21 +45,21 @@ static void calls_why(books_match *event, const scene_why *why) {
     event->payee = why->payee;
     event->reason_cents = why->reason_cents;
     event->reason_cents_given = why->reason_cents_given;
-    event->note_len = (uint8_t)(note < BOOKS_NOTE_MAX ? note : BOOKS_NOTE_MAX);
+    event->note_len = testfit_u8(note < BOOKS_NOTE_MAX ? note : BOOKS_NOTE_MAX);
     if (note > 0) memcpy(event->note, why->note, event->note_len);
 }
 
 const books_answered *direct_match(const books_match_member *members, uint32_t count, const scene_why *why) {
     books_match event;
-    uint32_t tail = count * (uint32_t)sizeof *members;
+    uint32_t tail = count * testfit_u32(sizeof *members);
     memset(&event, 0, sizeof event);
     event.call = direct_call();
-    event.member_count = (uint8_t)count;
+    event.member_count = testfit_u8(count);
     calls_why(&event, why);
     if (sizeof event + tail > sizeof request) return direct_answer();
     memcpy(request, &event, sizeof event);
     if (tail > 0) memcpy(request + sizeof event, members, tail);
-    (void)direct_handle(BOOKS_MATCH, request, (uint32_t)sizeof event + tail);
+    (void)direct_handle(BOOKS_MATCH, request, testfit_u32(sizeof event) + tail);
     return direct_answer();
 }
 
@@ -68,11 +69,11 @@ const books_answered *direct_unmatch(uint32_t match, const char *why) {
     memset(&event, 0, sizeof event);
     event.call = direct_call();
     event.match = match;
-    event.why_len = (uint16_t)length;
+    event.why_len = testfit_u16(length);
     if (sizeof event + length > sizeof request) return direct_answer();
     memcpy(request, &event, sizeof event);
     if (length > 0) memcpy(request + sizeof event, why, length);
-    (void)direct_handle(BOOKS_UNMATCH, request, (uint32_t)(sizeof event + length));
+    (void)direct_handle(BOOKS_UNMATCH, request, testfit_u32(sizeof event + length));
     return direct_answer();
 }
 

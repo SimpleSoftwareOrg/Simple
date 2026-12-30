@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/money/ledger/tests/ledger_bench.h"
 
 static uint32_t person = BENCH_PERSON;
@@ -59,7 +60,7 @@ bench_count bench_counting(int32_t night, int32_t counted_cents, bool settle) {
 }
 
 static uint32_t text_length(const char *text) {
-    return text == NULL ? 0u : (uint32_t)strlen(text);
+    return text == NULL ? 0u : testfit_u32(strlen(text));
 }
 
 static void put_texts(bench_record *record, uint32_t fixed, const char *first, const char *second) {
@@ -74,8 +75,8 @@ static void put_texts(bench_record *record, uint32_t fixed, const char *first, c
 void bench_entry_record(const bench_entry *entry, bench_record *record) {
     money_ledger_add add = entry->add;
     memset(record, 0, sizeof *record);
-    add.counterparty_bytes = (uint16_t)text_length(entry->counterparty);
-    add.note_bytes = (uint16_t)text_length(entry->note);
+    add.counterparty_bytes = testfit_u16(text_length(entry->counterparty));
+    add.note_bytes = testfit_u16(text_length(entry->note));
     record->kind = MONEY_LEDGER_ADD;
     memcpy(record->bytes, &add, sizeof add);
     put_texts(record, sizeof add, entry->counterparty, entry->note);
@@ -84,7 +85,7 @@ void bench_entry_record(const bench_entry *entry, bench_record *record) {
 void bench_void_record(const bench_void *voiding, bench_record *record) {
     money_ledger_void request = voiding->voiding;
     memset(record, 0, sizeof *record);
-    request.reason_bytes = (uint8_t)text_length(voiding->reason);
+    request.reason_bytes = testfit_u8(text_length(voiding->reason));
     record->kind = MONEY_LEDGER_VOID;
     memcpy(record->bytes, &request, sizeof request);
     put_texts(record, sizeof request, voiding->reason, NULL);
@@ -93,7 +94,7 @@ void bench_void_record(const bench_void *voiding, bench_record *record) {
 void bench_count_record(const bench_count *count, bench_record *record) {
     money_ledger_count request = count->count;
     memset(record, 0, sizeof *record);
-    request.note_bytes = (uint16_t)text_length(count->note);
+    request.note_bytes = testfit_u16(text_length(count->note));
     record->kind = MONEY_LEDGER_COUNT;
     memcpy(record->bytes, &request, sizeof request);
     put_texts(record, sizeof request, count->note, NULL);

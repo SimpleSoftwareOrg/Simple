@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/monthend/tests/monthend_model.h"
 
 enum {
@@ -82,11 +83,11 @@ static void model_answer(model_output *output, const model_asked *asked, books_a
     static unsigned char bytes[SINK_RECORD_BYTES];
     answered->call = *asked->call;
     answered->month_day = asked->month_day >= 0 && asked->month_day <= 47481 ? asked->month_day : 0;
-    answered->text_bytes = (uint16_t)asked->text_bytes;
+    answered->text_bytes = testfit_u16(asked->text_bytes);
     memset(bytes, 0, sizeof bytes);
     memcpy(bytes, answered, sizeof *answered);
     memcpy(bytes + sizeof *answered, asked->text, asked->text_bytes);
-    model_add(output, asked->kind, bytes, (uint32_t)sizeof *answered + asked->text_bytes);
+    model_add(output, asked->kind, bytes, testfit_u32(sizeof *answered) + asked->text_bytes);
 }
 
 static void model_finish(model_output *output, const model_asked *asked, books_answered *answered,

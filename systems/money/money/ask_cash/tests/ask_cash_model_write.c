@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/money/ask_cash/tests/ask_cash_model.h"
 
 enum { ENTRY_MOST = 6144, AMOUNT_MOST = 2000000, KINDS = 7 };
@@ -82,12 +83,12 @@ static bool entry_id(model_run *run, uint8_t key, bool needed, uint32_t *entry) 
     else if (pick->shape == MODEL_ABSENT) return false;
     else if (pick->shape == MODEL_WRONG || pick->number < 1 || pick->number > ENTRY_MOST) {
         ask_cash_model_put(&line, ": give a whole number from 1 to 6144.");
-    } else if (money_ledger_shared_entry(run->world->ledger, (uint32_t)pick->number) == NULL) {
+    } else if (money_ledger_shared_entry(run->world->ledger, testfit_signed_u32(pick->number)) == NULL) {
         ask_cash_model_put(&line, ": no entry ");
         ask_cash_model_put_u64(&line, (uint64_t)pick->number);
         ask_cash_model_put(&line, " in the cash ledger.");
     } else {
-        *entry = (uint32_t)pick->number;
+        *entry = testfit_signed_u32(pick->number);
         return true;
     }
     model_fail_line(run, &line);
@@ -117,7 +118,7 @@ static void amount_of(model_run *run, model_draft *draft, bool needed) {
     if (pick->shape == MODEL_ABSENT && needed) ask_cash_model_fail(run, "amount: required.");
     if (pick->shape == MODEL_ABSENT) return;
     if (pick->shape == MODEL_GOOD && pick->number >= 1 && pick->number <= AMOUNT_MOST) {
-        draft->request.amount_cents = (int32_t)pick->number;
+        draft->request.amount_cents = testfit_signed_i32(pick->number);
         return;
     }
     ask_cash_model_fail(run, amount_rule);
@@ -229,8 +230,8 @@ static void combination(model_run *run, model_draft *draft) {
 static void send_add(model_run *run, const model_draft *draft) {
     money_ledger_add request = draft->request;
     request.call = *run->prefix;
-    request.counterparty_bytes = (uint16_t)draft->counterparty_len;
-    request.note_bytes = (uint16_t)draft->note_len;
+    request.counterparty_bytes = testfit_u16(draft->counterparty_len);
+    request.note_bytes = testfit_u16(draft->note_len);
     request.flags = draft->before ? 2u : 0u;
     model_emit(run, MONEY_LEDGER_ADD, &request, sizeof request);
     model_emit_tail(run, draft->counterparty, draft->counterparty_len);
@@ -256,7 +257,7 @@ void model_void(model_run *run) {
     (void)entry_id(run, KEY_ENTRY, true, &request.entry);
     (void)text_of(run, &reason_rule, true, &reason);
     request.flags = model_flag(run, KEY_BEFORE, false) ? 2u : 0u;
-    request.reason_bytes = (uint8_t)strlen(reason);
+    request.reason_bytes = testfit_u8(strlen(reason));
     if (run->failed) {
         ask_cash_model_refuse(run);
         return;
@@ -266,7 +267,7 @@ void model_void(model_run *run) {
 }
 
 void model_book(model_run *run, const model_booking *booking) {
-    model_draft draft = {.request = {.night = booking->night, .amount_cents = (int32_t)booking->cash, .direction = 1,
+    model_draft draft = {.request = {.night = booking->night, .amount_cents = testfit_signed_i32(booking->cash), .direction = 1,
                                      .kind = 1, .category = 1, .till = 3},
                          .counterparty = "POS cash", .counterparty_len = 8, .note = booking->note,
                          .note_len = booking->note_len, .before = booking->before};

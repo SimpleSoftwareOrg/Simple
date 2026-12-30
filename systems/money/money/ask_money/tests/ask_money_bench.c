@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/money/ask_money/tests/ask_money_bench.h"
 
 #include <string.h>
@@ -123,13 +124,13 @@ evtest_rc ask_money_bench_send(const call_request *call, const void *tail, uint3
 }
 
 evtest_rc ask_money_bench_ask(uint16_t tool, const char *arguments) {
-    uint32_t length = (uint32_t)strlen(arguments);
+    uint32_t length = testfit_u32(strlen(arguments));
     call_request call = ask_money_bench_call(tool, length);
     return ask_money_bench_send(&call, arguments, length, false);
 }
 
 evtest_rc ask_money_bench_step(uint16_t tool, const char *arguments, int64_t time_us) {
-    uint32_t length = (uint32_t)strlen(arguments);
+    uint32_t length = testfit_u32(strlen(arguments));
     call_request call = ask_money_bench_call(tool, length);
     evtest_event event = bench_event_of(&call, arguments, length, true);
     event.time_us = time_us;
@@ -156,11 +157,11 @@ bool bench_output_payload(uint32_t index, const unsigned char **payload, uint32_
 
 bool bench_answered_is(uint16_t tool, const char *arguments, const money_answered_money *answered, const char *text) {
     money_answered_money fixed = *answered;
-    uint32_t length = (uint32_t)strlen(text);
+    uint32_t length = testfit_u32(strlen(text));
     evtest_expect want = {.kind = MONEY_ANSWERED_MONEY, .len = MONEY_ANSWERED_MONEY_BYTES + length, .payload = expected};
     if (ask_money_bench_ask(tool, arguments) != EVTEST_OK) return false;
-    fixed.call = ask_money_bench_call(tool, (uint32_t)strlen(arguments));
-    fixed.text_bytes = (uint16_t)length;
+    fixed.call = ask_money_bench_call(tool, testfit_u32(strlen(arguments)));
+    fixed.text_bytes = testfit_u16(length);
     memset(expected, 0, sizeof expected);
     memcpy(expected, &fixed, sizeof fixed);
     memcpy(expected + sizeof fixed, text, length);
@@ -196,7 +197,7 @@ bool ask_money_bench_put_is(const char *arguments, const money_forecast_put *put
     money_forecast_put fixed = *put;
     evtest_expect want = {.kind = MONEY_FORECAST_PUT, .len = MONEY_FORECAST_PUT_BYTES, .payload = expected};
     if (ask_money_bench_ask(MONEY_TOOL_SET_NIGHT_FORECAST, arguments) != EVTEST_OK) return false;
-    fixed.call = ask_money_bench_call(MONEY_TOOL_SET_NIGHT_FORECAST, (uint32_t)strlen(arguments));
+    fixed.call = ask_money_bench_call(MONEY_TOOL_SET_NIGHT_FORECAST, testfit_u32(strlen(arguments)));
     memset(expected, 0, sizeof expected);
     memcpy(expected, &fixed, sizeof fixed);
     return evtest_only_output(&kit.bench, &want);

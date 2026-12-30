@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/catalog/books_catalog.h"
 #include "systems/money/books/rules/tests/rules_model.h"
 #include "systems/money/invoices/catalog/invoices_limits.h"
@@ -91,7 +92,7 @@ static bool model_combine(const model_world *world, const model_oldest *oldest, 
         do {
             if (!model_picks_sum(world, oldest, &chosen)) continue;
             for (uint32_t place = 0; place < size; place++) found->refs[place] = oldest->ids[chosen.picks[place]];
-            found->ref_count = (uint8_t)size;
+            found->ref_count = testfit_u8(size);
             return true;
         } while (model_advance(chosen.picks, size, oldest->count));
     }

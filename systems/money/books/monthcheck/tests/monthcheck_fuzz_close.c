@@ -28,7 +28,7 @@ static call_request call_of(fuzz_cursor *cursor) {
     call.ticket.caller = monthcheck_fuzz_byte(cursor);
     if (call.ticket.caller < 230u) call.ticket.caller = CALL_CALLER_PERSON + call.ticket.caller % 3u;
     call.ticket.reserved = monthcheck_fuzz_byte(cursor) < 245u ? 0u : 1u;
-    call.address.system = monthcheck_fuzz_byte(cursor) < 240u ? MODEL_SYSTEM : (uint16_t)monthcheck_fuzz_word(cursor);
+    call.address.system = monthcheck_fuzz_byte(cursor) < 240u ? MODEL_SYSTEM : monthcheck_fuzz_word(cursor) & UINT16_MAX;
     call.address.slot = monthcheck_fuzz_byte(cursor) % 7u;
     call.args_bytes = monthcheck_fuzz_byte(cursor) < 240u ? 0u : monthcheck_fuzz_word(cursor);
     return call;

@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/shared/money_sales_shared/tests/money_sales_shared_model.h"
 
 enum { OFFSET_S = 7200, NIGHTS = 1024, RING = 65536, ROWS = 160, LAST_REJECT_NIGHT_REASON = 5 };
@@ -279,7 +280,7 @@ static void tally_time(money_sales_shared_night *record, const money_sales_recei
     split->tip_cents += scale * fact->tip_cents;
     if (scale < 0) split->refund_cents += -scale * ((int64_t)fact->cash_cents + fact->card_cents + fact->other_cents);
     if (scale > 0 && slot->receipts < UINT16_MAX) slot->receipts++;
-    slot->cents = (int32_t)((uint32_t)slot->cents + (uint32_t)(scale * income));
+    slot->cents = (int32_t)((uint32_t)slot->cents + testfit_low_u32(scale * income));
 }
 
 static int64_t *register_column(money_sales_shared_night *record, uint8_t reg) {

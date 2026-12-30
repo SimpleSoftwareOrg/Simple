@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/argtext/argtext.h"
 #include "systems/money/books/ask_match/src/ask_match_glue.h"
 
@@ -29,11 +30,9 @@ static const args_field ask_match_void_reason_field = {.name = "void_reason", .m
                                                        .wrong = "void_reason: give duplicate, wrong_import or other."};
 
 static void ask_match_match_id(const ask_match_run *run, uint32_t *match) {
-    uint64_t number = 0;
-    if (args_u64(run->reader, &ask_match_match_field, &number) != ARGS_GIVEN) return;
-    *match = (uint32_t)number;
+    if (args_u32(run->reader, &ask_match_match_field, match) != ARGS_GIVEN) return;
     if (recon_match_of(run->reads->matches, *match) != NULL) return;
-    ask_match_fail_number(run, "match_id: no match ", number, ".");
+    ask_match_fail_number(run, "match_id: no match ", *match, ".");
 }
 
 void ask_match_unmatch(const ask_match_run *run) {
@@ -45,15 +44,14 @@ void ask_match_unmatch(const ask_match_run *run) {
         ask_match_match_id(run, &request.match);
         (void)argtext_printable(run->reader, &ask_match_why_field, &why);
     }
-    if (ask_match_settled(run)) return;
-    request.why_len = (uint16_t)why.len;
-    ask_match_commit(run->out, ask_match_emit_books_unmatch(run->out, &request, (uint32_t)why.len), why.ptr,
-                     (uint32_t)why.len);
+    if (ask_match_settled(run) || !core_narrow_u16(why.len, &request.why_len)) return;
+    ask_match_commit(run->out, ask_match_emit_books_unmatch(run->out, &request, request.why_len), why.ptr,
+                     request.why_len);
 }
 
 static void ask_match_id(const ask_match_run *run, const args_field *field, uint32_t *target) {
-    uint64_t number = 0;
-    if (args_u64(run->reader, field, &number) == ARGS_GIVEN) *target = (uint32_t)number;
+    uint32_t number = 0;
+    if (args_u32(run->reader, field, &number) == ARGS_GIVEN) *target = number;
 }
 
 static void ask_match_void_reason(const ask_match_run *run, uint8_t *reason) {

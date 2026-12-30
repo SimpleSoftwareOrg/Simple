@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/rt/evstep/tests/lab.h"
+#include "lib/sim/testfit/testfit.h"
 
 typedef struct script_run {
     const ev_view *view;
@@ -36,14 +37,14 @@ static void op_first(script_run *run) {
     uint32_t note = next_byte(run) % (FIRST_NOTE_MAX + 1u);
     uint32_t index = next_byte(run) * 4u;
     uint16_t act = next_byte(run) % 2u == 0 ? FIRST_QUIET : FIRST_SCRIPT;
-    probe_first first = {.index = index, .seen = 0, .act = act, .note_bytes = (uint16_t)note};
+    probe_first first = {.index = index, .seen = 0, .act = act, .note_bytes = testfit_u16(note)};
     uint32_t copied = run->bytes - run->cursor < note ? run->bytes - run->cursor : note;
-    unsigned char *bytes = ev_reserve(run->out, PROBE_FIRST, (uint32_t)sizeof first + note);
+    unsigned char *bytes = ev_reserve(run->out, PROBE_FIRST, testfit_u32(sizeof first) + note);
     if (bytes == NULL) return;
     memcpy(bytes, &first, sizeof first);
     if (copied > 0) memcpy(bytes + sizeof first, run->script + run->cursor, copied);
     run->cursor += copied;
-    remember(run, bytes, (uint32_t)sizeof first + note);
+    remember(run, bytes, testfit_u32(sizeof first) + note);
 }
 
 static void op_second(script_run *run) {
@@ -147,7 +148,7 @@ static void op_raw(script_run *run) {
     uint16_t low = next_byte(run);
     uint16_t high = next_byte(run);
     uint32_t len = next_byte(run);
-    remember(run, ev_reserve(run->out, (uint16_t)(low | (high << 8)), len), len);
+    remember(run, ev_reserve(run->out, (low | (high << 8)) & UINT16_MAX, len), len);
 }
 
 static void op_stop(script_run *run) {

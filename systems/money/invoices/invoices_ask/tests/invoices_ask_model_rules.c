@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/invoices/invoices_ask/tests/invoices_ask_model.h"
 
 static const char only_read[] = ": give reading fields only with outcome read.";
@@ -26,7 +27,7 @@ static bool good(const model_pick *pick) {
 }
 
 static void check_exists(model_run *run, const model_slot *slot, const model_pick *pick) {
-    uint32_t number = (uint32_t)pick->number;
+    uint32_t number = testfit_signed_u32(pick->number);
     if (!run->call->bound) return;
     if (slot->role == MODEL_ROLE_INVOICE && number > invoices_ask_model_used(run->state->invoices->n_records, MONEY_INVOICES_CAP)) {
         fail_number(run, "invoice_id: no invoice ", pick->number, ".");
@@ -41,18 +42,18 @@ static bool read_only(const model_slot *slot) {
 }
 
 static void note_value(model_run *run, uint8_t index, const model_pick *pick) {
-    uint8_t field = (uint8_t)(index - (run->call->tool == MODEL_TOOL_READING ? 3u : 1u));
-    run->given |= (uint16_t)(1u << field);
+    uint8_t field = testfit_u8(index - (run->call->tool == MODEL_TOOL_READING ? 3u : 1u));
+    run->given |= testfit_u16(1u << field);
     if (field < MODEL_WORDS) run->words[field] = pick->shape == MODEL_CLEAR ? "" : pick->text;
     else run->numbers[field] = pick->shape == MODEL_CLEAR ? 0 : pick->number;
 }
 
 static void take(model_run *run, uint8_t index, const model_slot *slot, const model_pick *pick) {
     if (slot->role == MODEL_ROLE_VALUE) note_value(run, index, pick);
-    if (slot->role == MODEL_ROLE_OUTCOME) run->outcome = (uint8_t)pick->number;
-    if (strcmp(slot->name, "confidence") == 0) run->confidence = (uint32_t)pick->number;
-    if (strcmp(slot->name, "needs_review") == 0) run->review = (uint16_t)pick->number;
-    if (strcmp(slot->name, "extractors") == 0) run->flags |= (uint8_t)pick->number;
+    if (slot->role == MODEL_ROLE_OUTCOME) run->outcome = testfit_signed_u8(pick->number);
+    if (strcmp(slot->name, "confidence") == 0) run->confidence = testfit_signed_u32(pick->number);
+    if (strcmp(slot->name, "needs_review") == 0) run->review = testfit_signed_u16(pick->number);
+    if (strcmp(slot->name, "extractors") == 0) run->flags |= testfit_signed_u8(pick->number);
     run->seen[index] = pick;
 }
 
@@ -132,12 +133,12 @@ void invoices_ask_model_put(model_expect *want, uint16_t kind, const void *fixed
 void invoices_ask_model_append(model_expect *want, const char *text, size_t length) {
     if (text == NULL || length == 0u || want->bytes + length > sizeof want->payload) return;
     memcpy(want->payload + want->bytes, text, length);
-    want->bytes += (uint32_t)length;
+    want->bytes += testfit_u32(length);
 }
 
 static void closing(const model_run *run, uint8_t outcome, const char *text, model_expect *want) {
-    invoices_answered_files filed = {.call = *run->prefix, .outcome = outcome, .text_bytes = (uint16_t)strlen(text)};
-    invoices_answered_list listed = {.call = *run->prefix, .outcome = outcome, .text_bytes = (uint16_t)strlen(text)};
+    invoices_answered_files filed = {.call = *run->prefix, .outcome = outcome, .text_bytes = testfit_u16(strlen(text))};
+    invoices_answered_list listed = {.call = *run->prefix, .outcome = outcome, .text_bytes = testfit_u16(strlen(text))};
     if (run->call->tool >= MODEL_TOOL_LIST) invoices_ask_model_put(want, INVOICES_ANSWERED_LIST, &listed, sizeof listed);
     else invoices_ask_model_put(want, INVOICES_ANSWERED_FILES, &filed, sizeof filed);
     invoices_ask_model_append(want, text, strlen(text));

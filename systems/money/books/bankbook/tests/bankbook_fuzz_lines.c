@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/bankbook/tests/bankbook_fuzz.h"
 
 enum { LINE_BYTES = 3, FIRST_LINE_BYTE = 3, STEP_DAYS = 35, SPREAD = 192, SEEDS = 6, NAMES = 4, OTHERS = 3 };
@@ -46,7 +47,7 @@ static int32_t booked_of(const model_book *model, uint16_t statement, uint8_t ch
 }
 
 static void keep_text(model_texts *kept, uint8_t place, const fuzz_text *text) {
-    kept->lengths[place] = (uint8_t)strlen(text->text);
+    kept->lengths[place] = testfit_u8(strlen(text->text));
     kept->classes[place] = text->kind;
 }
 

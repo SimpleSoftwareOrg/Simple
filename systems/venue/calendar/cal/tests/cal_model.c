@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 #include "systems/venue/calendar/cal/tests/cal_model.h"
 
@@ -122,7 +123,7 @@ static bool brand_set(const venue_calendar_calendar *state, uint8_t brand) {
 static bool coorganizers_set(const venue_calendar_calendar *state, uint8_t extra) {
     bool every = true;
     for (unsigned bit = 0; bit < 8; bit++) {
-        if ((extra & (1u << bit)) != 0 && !brand_set(state, (uint8_t)(bit + 1u))) every = false;
+        if ((extra & (1u << bit)) != 0 && !brand_set(state, testfit_u8(bit + 1u))) every = false;
     }
     return every;
 }

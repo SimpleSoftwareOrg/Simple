@@ -30,6 +30,7 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/ask_labour_bench.c", "tests/ask_labour_seed.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/ask_labour_bench.h"],
     exported_deps = [
         ":ask_labour",
@@ -90,6 +91,7 @@ c_library(
         "tests/ask_labour_model_expect.c",
         "tests/ask_labour_model_json.c",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/ask_labour_fuzz.h"],
     exported_deps = [
         ":bench",
