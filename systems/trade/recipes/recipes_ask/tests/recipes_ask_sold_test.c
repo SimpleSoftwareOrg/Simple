@@ -211,7 +211,7 @@ static void t_the_old_night_names_are_still_read(ctest_t *test) {
 
 static bool sold_products(uint16_t count) {
     static mix_sold_product lines[MIX_SOLD_MAX];
-    if (!bench_reset()) return false;
+    if (!recipes_ask_bench_reset()) return false;
     bench_recipe(BENCH_GIN_TONIC, 2, gin_tonic);
     for (uint16_t index = 0; index < count; index++) lines[index] = (mix_sold_product){5000u + index, 1000, 100};
     lines[0] = night_sales[0];
@@ -221,7 +221,7 @@ static bool sold_products(uint16_t count) {
 
 static bool says(uint16_t tool, const char *part) {
     bool is_error = true;
-    const char *reply = bench_ask(tool, "{\"date\":\"2026-12-05\"}") == EVTEST_OK ? bench_reply(&is_error) : NULL;
+    const char *reply = recipes_ask_bench_ask(tool, "{\"date\":\"2026-12-05\"}") == EVTEST_OK ? recipes_ask_bench_reply(&is_error) : NULL;
     return reply != NULL && !is_error && strstr(reply, part) != NULL;
 }
 
