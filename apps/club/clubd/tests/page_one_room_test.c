@@ -9,7 +9,7 @@
 #include "apps/club/clubd/tests/page_kit.h"
 #include "ctest/ctest.h"
 
-enum { ONE_LOOKS = 9, ONE_REPLIES = ONE_LOOKS + 1, ONE_TEXT_BYTES = 8192, ONE_SAID_BYTES = 192, ONE_LAST_RUN = 0xa5, ONE_GAP_MS = 5200 };
+enum { ONE_LOOKS = 9, ONE_REPLIES = ONE_LOOKS + 1, ONE_TEXT_BYTES = 8192, ONE_SAID_BYTES = 192, ONE_LAST_RUN = 0xa5, ONE_GAP_MS = 5200, ONE_BEHIND = 64 };
 
 typedef struct one_look {
     const char *target;
@@ -33,6 +33,7 @@ static const char ONE_BLOCKS[] = "PAGE_BLOCKS=on\nPAGE_PRESS=knowhow\n";
 static const char ONE_CREATED[] = "Created article ";
 
 static clubd_page_room one_room;
+static _Alignas(_Alignof(clubd_page_room)) unsigned char one_wide[sizeof(clubd_page_room) + ONE_BEHIND];
 static root_club_page one_first;
 static root_club_page one_blocks;
 static root_config one_root;
@@ -182,35 +183,67 @@ static void t_a_page_that_is_off_stays_off_after_a_check(ctest_t *test) {
     CHECK(test, !page_kit_says("There is no such page for you."));
 }
 
-static void one_check_no_room(ctest_t *test, void *room, size_t bytes, const char *says) {
-    const root_config *root = one_seated();
-    one_first.asks.context = room;
-    one_first.room_given = bytes;
-    memset(&one_room, ONE_LAST_RUN, sizeof one_room);
-    CHECK(test, page_kit_start_root(root, ""));
-    CHECK_EQ_U64(test, hostsim_said(&clubd_kit_sim, says), 1);
-    CHECK_EQ_U64(test, one_room.first.link_count & 0xffU, ONE_LAST_RUN);
+static bool one_untouched(size_t from, size_t until) {
+    size_t place = from;
+    while (place < until && one_wide[place] == ONE_LAST_RUN) place++;
+    return place == until;
 }
 
-static void t_a_room_that_does_not_fit_is_said_and_not_written(ctest_t *test) {
+static bool one_wide_started(size_t shift, size_t given, const char *lines) {
+    const root_config *root = one_seated();
+    one_first.asks.context = one_wide + shift;
+    one_first.room_given = given;
+    one_blocks.asks.context = one_wide + shift;
+    one_blocks.presses.context = one_wide + shift;
+    one_blocks.room_given = given;
+    memset(one_wide, ONE_LAST_RUN, sizeof one_wide);
+    return page_kit_start_root(root, lines);
+}
+
+static void one_check_unfit(ctest_t *test, size_t shift, size_t given) {
+    static const char *const starts[] = {"", "PAGE_BLOCKS=on\nPAGE_PRESS=knowhow\n"};
+    for (size_t index = 0; index < sizeof starts / sizeof starts[0]; index++) {
+        CHECK(test, one_wide_started(shift, given, starts[index]));
+        CHECK_EQ_U64(test, hostsim_said(&clubd_kit_sim, "no page server: its room is missing, too small or not aligned"), 1);
+        CHECK(test, one_untouched(0, sizeof one_wide));
+    }
+}
+
+static void t_a_room_that_does_not_fit_is_said_and_no_byte_is_written(ctest_t *test) {
+    one_check_unfit(test, 0, sizeof(clubd_page_room) - 1U);
+    one_check_unfit(test, 1, sizeof(clubd_page_room));
+}
+
+static void t_a_room_that_fits_is_written_and_nothing_behind_it(ctest_t *test) {
+    CHECK(test, one_wide_started(0, sizeof(clubd_page_room), ONE_BLOCKS) && page_kit_club());
+    CHECK_EQ_U64(test, hostsim_said(&clubd_kit_sim, "no page server: its room is missing, too small or not aligned"), 0);
+    CHECK_EQ_U64(test, page_kit_get("/look?at=/&wide=412&line=38", "page01"), 200);
+    CHECK(test, !one_untouched(0, sizeof(clubd_page_room)));
+    CHECK(test, one_untouched(sizeof(clubd_page_room), sizeof one_wide));
+}
+
+static void t_a_page_that_nobody_gave_a_room_is_said(ctest_t *test) {
     char problem[ONE_SAID_BYTES] = {0};
-    static const char unfit[] = "its room is missing, too small or not aligned";
-    one_check_no_room(test, NULL, sizeof one_room, "the page has no room");
-    one_check_no_room(test, &one_room, sizeof one_room - 1U, unfit);
-    one_check_no_room(test, (unsigned char *)&one_room + 1, sizeof one_room, unfit);
+    const root_config *root = one_seated();
+    one_first.asks.context = NULL;
+    CHECK(test, page_kit_start_root(root, ""));
+    CHECK_EQ_U64(test, hostsim_said(&clubd_kit_sim, "no page server: its room is missing, too small or not aligned"), 1);
+    root = one_seated();
+    one_blocks.presses.context = NULL;
+    CHECK(test, page_kit_start_root(root, ONE_BLOCKS));
+    CHECK_EQ_U64(test, hostsim_said(&clubd_kit_sim, "no page server: its room is missing, too small or not aligned"), 1);
     CHECK(test, !clubd_page_room_check(NULL, problem, sizeof problem));
     CHECK_EQ_STR(test, problem, "the pages have no room");
 }
 
 static void t_told_itself_refuses_a_room_that_does_not_fit(ctest_t *test) {
     const root_page_facts small = {.ports = &clubd_kit_sim.memory.pages.ports, .room_bytes = sizeof one_room - 1U};
-    memset(&one_room, ONE_LAST_RUN, sizeof one_room);
-    clubd_room_page.told(&one_room, &small);
-    clubd_room_blocks_page.told(&one_room, &small);
+    memset(one_wide, ONE_LAST_RUN, sizeof one_wide);
+    clubd_room_page.told(one_wide, &small);
+    clubd_room_blocks_page.told(one_wide, &small);
     clubd_room_page.told(NULL, &small);
-    clubd_room_blocks_page.told((unsigned char *)&one_room + 1, &(root_page_facts){.room_bytes = sizeof one_room});
-    CHECK_EQ_U64(test, one_room.first.link_count & 0xffU, ONE_LAST_RUN);
-    CHECK_EQ_U64(test, one_room.blocks.reads & 0xffU, ONE_LAST_RUN);
+    clubd_room_blocks_page.told(one_wide + 1, &(root_page_facts){.room_bytes = sizeof one_room});
+    CHECK(test, one_untouched(0, sizeof one_wide));
 }
 
 CTEST_SUITE("clubd_page_one_room", {"the_pages_in_one_room_answer_as_the_linked_ones", t_the_pages_in_one_room_answer_as_the_linked_ones},
@@ -220,5 +253,7 @@ CTEST_SUITE("clubd_page_one_room", {"the_pages_in_one_room_answer_as_the_linked_
             {"the_check_needs_nothing_told", t_the_check_needs_nothing_told},
             {"no_press_of_the_last_start_is_under_way", t_no_press_of_the_last_start_is_under_way},
             {"a_page_that_is_off_stays_off_after_a_check", t_a_page_that_is_off_stays_off_after_a_check},
-            {"a_room_that_does_not_fit_is_said_and_not_written", t_a_room_that_does_not_fit_is_said_and_not_written},
+            {"a_room_that_does_not_fit_is_said_and_no_byte_is_written", t_a_room_that_does_not_fit_is_said_and_no_byte_is_written},
+            {"a_room_that_fits_is_written_and_nothing_behind_it", t_a_room_that_fits_is_written_and_nothing_behind_it},
+            {"a_page_that_nobody_gave_a_room_is_said", t_a_page_that_nobody_gave_a_room_is_said},
             {"told_itself_refuses_a_room_that_does_not_fit", t_told_itself_refuses_a_room_that_does_not_fit})
