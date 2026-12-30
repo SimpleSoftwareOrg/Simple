@@ -2,6 +2,7 @@
 
 #include <stdbool.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "lib/base/core/parse.h"
 #include "lib/fmt/jutf8/jutf8.h"
@@ -154,6 +155,27 @@ static jstr_err_t esc(jstr_cur_t *p, char *dst, size_t *o) {
     return JSTR_OK;
 }
 
+static bool plain_byte(unsigned char byte) {
+    return byte >= CONTROL_CHARACTER_LIMIT && byte < UTF8_ONE_BYTE_LIMIT && byte != '"' && byte != '\\';
+}
+
+/* Takes the run of plain bytes at p->i, at most as many as the input has and max allows. */
+static void plain_run(jstr_cur_t *p, char *dst, size_t *o) {
+    const unsigned char *from = p->s + p->i;
+    size_t left = p->i < p->n ? p->n - p->i : 0;
+    size_t room = p->max - *o;
+    size_t most = left < room ? left : room;
+    size_t count = 0;
+    while (count < most && plain_byte(from[count])) {
+        count++;
+    }
+    if (dst != NULL) {
+        memcpy(dst + *o, from, count);
+    }
+    p->i += count;
+    *o += count;
+}
+
 /* One non-quote step of a string at p->i. */
 static jstr_err_t str_step(jstr_cur_t *p, char *dst, size_t *o) {
     unsigned char c = p->s[p->i];
@@ -177,27 +199,21 @@ static jstr_err_t str_step(jstr_cur_t *p, char *dst, size_t *o) {
 }
 
 jstr_err_t jstr_decode(jstr_span_t in, size_t start, size_t max_len, char *dst, jstr_result_t *res) {
-    jstr_cur_t c = {.s = in.s, .n = in.n, .i = start, .max = max_len};
-    jstr_cur_t *p = &c;
+    jstr_cur_t c = {.s = in.s, .n = in.n, .i = start + 1, .max = max_len};
     size_t o = 0;
-    jstr_err_t e;
-    p->i++;
-    for (;;) {
-        if (p->i >= p->n) {
-            e = fail(p, JSTR_E_SYNTAX, p->n);
-        } else if (p->s[p->i] == '"') {
-            res->end = p->i + 1;
+    jstr_err_t e = JSTR_OK;
+    while (e == JSTR_OK) {
+        plain_run(&c, dst, &o);
+        if (byte_is(&c, c.i, '"')) {
+            res->end = c.i + 1;
             res->out_len = o;
             return JSTR_OK;
-        } else {
-            e = str_step(p, dst, &o);
-            if (e == JSTR_OK && o > p->max) {
-                e = fail(p, JSTR_E_LIMIT, start);
-            }
         }
-        if (e != JSTR_OK) {
-            res->err = p->err;
-            return e;
+        e = c.i < c.n ? str_step(&c, dst, &o) : fail(&c, JSTR_E_SYNTAX, c.n);
+        if (e == JSTR_OK && o > c.max) {
+            e = fail(&c, JSTR_E_LIMIT, start);
         }
     }
+    res->err = c.err;
+    return e;
 }
