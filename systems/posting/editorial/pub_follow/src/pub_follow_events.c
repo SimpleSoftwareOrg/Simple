@@ -10,6 +10,11 @@ static bool chan_event_valid(uint8_t channel) {
     return channel >= 1 && channel <= CHANNELS_CHANNELS_MAX;
 }
 
+static void take_mark_off(pub_follow_state *state, const pub_follow_action *landed) {
+    const uint32_t index = pub_follow_find_mark(state, landed->pub_id, landed->channel);
+    if (index < PUB_FOLLOW_MARK_CAP) memset(&state->marks[index], 0, sizeof state->marks[index]);
+}
+
 static void finish_edit_success(pub_follow_state *state, pub_follow_action *item, const ev_head *head, core_str_t number) {
     const pub_follow_mark_value value = {.changed_us = head->time_us, .state = PUB_FOLLOW_MARK_SUPERSEDED};
     item->status = PUB_FOLLOW_STATUS_APPLIED;
@@ -17,6 +22,7 @@ static void finish_edit_success(pub_follow_state *state, pub_follow_action *item
         pub_follow_set_mark(state, item->pub_id, item->channel, value);
         return;
     }
+    if (pub_follow_stays_after_all(state, item)) take_mark_off(state, item);
     pub_follow_set_mark(state, item->old_pub_id, item->channel, value);
     pub_follow_point_newer_at(state, item, number);
 }
