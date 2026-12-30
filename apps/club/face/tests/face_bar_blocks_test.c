@@ -191,7 +191,7 @@ static bool bar_row_collect(const face_day_stage *stage, const char *thing, bool
     face_day_ask ask = {.look = is_group ? &club_look_pos_list_categories : &club_look_pos_product, .rows = 1};
     int written = snprintf(args, sizeof args, is_group ? "{\"group\":\"%s\"}" : "{\"product\":\"%s\"}", thing);
     if (written <= 0 || (size_t)written >= sizeof args || !core_arena_init(&arena, bar_arena, sizeof bar_arena)) return false;
-    if (json_parse(&arena, core_str_from_cstr(args), NULL, &ask.arguments, NULL) != JSON_OK) return false;
+    if (json_parse(&arena, core_str_from_cstr(args), NULL, (json_output_t){&ask.arguments, NULL}) != JSON_OK) return false;
     *answer = (face_day_answer){.place = bar_place, .capacity = sizeof bar_place};
     return face_collect_day(&from, &ask, answer) && answer->bytes > 0;
 }

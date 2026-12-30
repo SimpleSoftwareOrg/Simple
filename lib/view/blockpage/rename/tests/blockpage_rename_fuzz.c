@@ -28,7 +28,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     const json_value_t *value = NULL;
     json_limits_t limits = json_limits_default();
     limits.max_depth = 20;
-    if (json_parse(&arena, input, &limits, &value, NULL) == JSON_OK) {
+    if (json_parse(&arena, input, &limits, (json_output_t){&value, NULL}) == JSON_OK) {
         if (!core_buf_init(&out, out_bytes, sizeof out_bytes)) abort();
         (void)blockpage_rename_value(&rename, value);
     }

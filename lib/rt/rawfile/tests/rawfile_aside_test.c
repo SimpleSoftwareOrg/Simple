@@ -100,7 +100,7 @@ static bool open_wide(uint32_t side_bytes) {
     ports_kfs_t port = wide_port();
     rawfile_open_args args = fixture_args(&g_guard, NULL);
     rawfile_opened opened;
-    if (!simfs_init(&g_wide, g_wide_store, sizeof g_wide_store, WIDE_FILES, WIDE_CAP)) return false;
+    if (!simfs_init(&g_wide, (simfs_storage){g_wide_store, sizeof g_wide_store}, WIDE_FILES, WIDE_CAP)) return false;
     if (port.ops->replace(port.ctx, fixture_name(), g_source.image.bytes, g_source.image.size, 0600) != PORTS_KFS_OK) return false;
     if (port.ops->replace(port.ctx, copybook_side_name(), g_zeros, side_bytes, 0600) != PORTS_KFS_OK) return false;
     g_guard.poisoned = false;

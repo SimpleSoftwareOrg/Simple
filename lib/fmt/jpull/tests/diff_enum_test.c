@@ -88,57 +88,46 @@ static void render(jpull_kind_t k, const jpull_tok_t *tok) {
     }
 }
 
-static bool feed_next(jpull_t *p, core_str_t in, const cfg_t *c, size_t *ci, size_t *fed) {
-    size_t end = *ci < c->ncuts ? c->cuts[*ci] : in.len;
-    bool last = *ci >= c->ncuts;
-    if (end > in.len) {
-        end = in.len;
-    }
-    if (end < *fed) {
-        end = *fed;
-    }
-    core_str_t ch = {in.ptr, end - *fed};
-    if (ch.len > 0) {
-        ch.ptr += *fed;
-    }
-    if (!jpull_feed(p, ch, last)) {
-        put("FEEDFAIL");
-        return false;
-    }
-    *fed = end;
-    (*ci)++;
+typedef struct feed_state_t {
+    size_t ci;
+    size_t fed;
+} feed_state_t;
+
+static bool feed_next(jpull_t *p, core_str_t in, const cfg_t *c, feed_state_t *fs) {
+    size_t end = fs->ci < c->ncuts ? c->cuts[fs->ci] : in.len;
+    bool last = fs->ci >= c->ncuts;
+    if (end > in.len) end = in.len;
+    if (end < fs->fed) end = fs->fed;
+    core_str_t ch = {in.ptr, end - fs->fed};
+    if (ch.len > 0) ch.ptr += fs->fed;
+    if (!jpull_feed(p, ch, last)) { put("FEEDFAIL"); return false; }
+    fs->fed = end;
+    fs->ci++;
     return true;
+}
+
+static bool handle_more(jpull_t *p, core_str_t in, const cfg_t *c, feed_state_t *fs) {
+    if (fs->ci > c->ncuts) { put("STUCK"); return false; }
+    return feed_next(p, in, c, fs);
 }
 
 static void run(core_str_t in, const cfg_t *c) {
     jpull_t p;
     jpull_tok_t tok;
-    size_t ci = 0, fed = 0, guard;
+    feed_state_t fs = {0, 0};
+    size_t guard;
     g_n = 0;
     g_tr[0] = '\0';
-    if (!jpull_init(&p, g_scratch, c->cap, c->lim)) {
-        put("INITFAIL");
-        return;
-    }
+    if (!jpull_init(&p, g_scratch, c->cap, c->lim)) { put("INITFAIL"); return; }
     for (guard = 0; guard < 200000u; guard++) {
         jpull_kind_t k = jpull_next(&p, &tok);
         if (k == JP_NEED_MORE) {
-            if (ci > c->ncuts) {
-                put("STUCK");
-                return;
-            }
-            if (!feed_next(&p, in, c, &ci, &fed)) {
-                return;
-            }
+            if (!handle_more(&p, in, c, &fs)) return;
             continue;
         }
-        if (g_n > 0) {
-            put(" ");
-        }
+        if (g_n > 0) put(" ");
         render(k, &tok);
-        if (k == JP_END || k == JP_ERROR) {
-            return;
-        }
+        if (k == JP_END || k == JP_ERROR) return;
     }
     put(" LOOP");
 }
@@ -229,6 +218,12 @@ static void track(dups_t *d, const jpull_tok_t *tok, scan_t *r) {
 
 static const char TAGS[] = "{}[]KSNTFZ";
 
+static bool scan_start(jpull_t *p, core_str_t in, const jpull_limits_t *lim) {
+    jpull_tok_t tok;
+    return jpull_init(p, g_scratch, sizeof g_scratch, lim) && jpull_next(p, &tok) == JP_NEED_MORE &&
+           jpull_feed(p, in, true);
+}
+
 static void scan(core_str_t in, const jpull_limits_t *lim, scan_t *r) {
     static dups_t d;
     jpull_t p;
@@ -241,10 +236,7 @@ static void scan(core_str_t in, const jpull_limits_t *lim, scan_t *r) {
     g_ws[0] = '\0';
     r->end = JP_ERROR;
     r->err = JPULL_E_ARG;
-    if (!jpull_init(&p, g_scratch, sizeof g_scratch, lim) || jpull_next(&p, &tok) != JP_NEED_MORE ||
-        !jpull_feed(&p, in, true)) {
-        return;
-    }
+    if (!scan_start(&p, in, lim)) return;
     for (guard = 0; guard < 100000u; guard++) {
         jpull_kind_t k = jpull_next(&p, &tok);
         if (k == JP_END || k == JP_ERROR || k == JP_NEED_MORE) {
@@ -303,37 +295,38 @@ static void walk(const json_value_t *root) {
     }
 }
 
-static bool differs(core_str_t in, const jpull_limits_t *jp, const json_limits_t *jd, char *why, size_t wcap) {
-    scan_t r;
-    const json_value_t *root = NULL;
-    size_t off = 0;
-    json_err_t e, want = JSON_OK;
-    size_t want_off = 0;
-    scan(in, jp, &r);
-    if (!core_arena_init(&g_a, g_mem, sizeof g_mem)) {
+typedef struct diff_lim_t { const jpull_limits_t *jp; const json_limits_t *jd; } diff_lim_t;
+typedef struct err_buf_t { char *why; size_t cap; } err_buf_t;
+
+static bool scan_broken(const scan_t *r) {
+    return r->bad || r->end == JP_NEED_MORE || (r->end == JP_ERROR && r->err == JPULL_OK);
+}
+
+static bool verdict_differs(const scan_t *r, json_err_t e, size_t off, err_buf_t msg) {
+    json_err_t want = r->dup ? JSON_E_SYNTAX : r->end != JP_END ? (json_err_t)r->err : JSON_OK;
+    size_t want_off = r->dup ? (size_t)r->dupoff : (size_t)r->off;
+    if (scan_broken(r) || e != want || (e != JSON_OK && off != want_off)) {
+        (void)snprintf(msg.why, msg.cap, "jdom=%d@%zu jpull=%d/%d@%llu dup=%d", (int)e, off, (int)r->end,
+                       (int)r->err, (unsigned long long)r->off, (int)r->dup);
         return true;
-    }
-    e = json_parse(&g_a, in, jd, &root, &off);
-    if (r.dup) {
-        want = JSON_E_SYNTAX;
-        want_off = (size_t)r.dupoff;
-    } else if (r.end != JP_END) {
-        want = (json_err_t)r.err;
-        want_off = (size_t)r.off;
-    }
-    if (r.bad || r.end == JP_NEED_MORE || (r.end == JP_ERROR && r.err == JPULL_OK) || e != want || (e != JSON_OK && off != want_off)) {
-        (void)snprintf(why, wcap, "jdom=%d@%zu jpull=%d/%d@%llu dup=%d", (int)e, off, (int)r.end, (int)r.err,
-                       (unsigned long long)r.off, (int)r.dup);
-        return true;
-    }
-    if (e == JSON_OK) {
-        walk(root);
-        if (strcmp(g_ds, g_ws) != 0) {
-            (void)snprintf(why, wcap, "stream differs: jdom=%.200s jpull=%.200s", g_ds, g_ws);
-            return true;
-        }
     }
     return false;
+}
+
+static bool differs(core_str_t in, diff_lim_t lim, err_buf_t msg) {
+    static scan_t r;
+    const json_value_t *root = NULL;
+    size_t off = 0;
+    json_err_t e;
+    scan(in, lim.jp, &r);
+    if (!core_arena_init(&g_a, g_mem, sizeof g_mem)) return true;
+    e = json_parse(&g_a, in, lim.jd, (json_output_t){&root, &off});
+    if (verdict_differs(&r, e, off, msg)) return true;
+    if (e != JSON_OK) return false;
+    walk(root);
+    if (strcmp(g_ds, g_ws) == 0) return false;
+    (void)snprintf(msg.why, msg.cap, "stream differs: jdom=%.200s jpull=%.200s", g_ds, g_ws);
+    return true;
 }
 
 static void show(ctest_t *t, core_str_t in, const char *why) {
@@ -361,44 +354,34 @@ static void check_chunks(ctest_t *t, core_str_t in, const jpull_limits_t *jp) {
             show(t, in, g_tr);
         }
     }
-    for (i = 0; i < n; i++) {
-        g_cuts[i] = i + 1;
-    }
+    for (i = 0; i < n; i++) g_cuts[i] = i + 1;
     c.ncuts = n;
     run(in, &c);
-    if (strcmp(g_tr, g_ref) != 0 && g_bad++ < 5) {
-        show(t, in, g_tr);
-    }
+    if (strcmp(g_tr, g_ref) != 0 && g_bad++ < 5) show(t, in, g_tr);
 }
 
-static void diff_one(ctest_t *t, core_str_t in, const jpull_limits_t *jp, const json_limits_t *jd) {
+static void diff_one(ctest_t *t, core_str_t in, diff_lim_t lim) {
     static char why[512];
-    if (differs(in, jp, jd, why, sizeof why)) {
+    if (differs(in, lim, (err_buf_t){why, sizeof why})) {
         if (g_bad++ < 5) show(t, in, why);
     } else if (g_count++ % g_inv_every == 0) {
-        check_chunks(t, in, jp);
+        check_chunks(t, in, lim.jp);
     }
 }
 
-/* Every string over `alpha` of length 0..maxlen, appended to `prefix`, through diff_one. */
-static void enumerate(ctest_t *t, const char *prefix, const unsigned char *alpha, size_t na, size_t maxlen,
-                      const jpull_limits_t *jp, const json_limits_t *jd) {
+typedef struct enum_spec_t { const char *prefix; const unsigned char *alpha; size_t na, maxlen; } enum_spec_t;
+
+static void enumerate(ctest_t *t, enum_spec_t spec, diff_lim_t lim) {
     char buf[32];
-    size_t idx[8], plen = strlen(prefix), len, i;
-    for (len = 0; len <= maxlen; len++) {
+    size_t idx[8], plen = strlen(spec.prefix), len, i;
+    for (len = 0; len <= spec.maxlen; len++) {
         memset(idx, 0, sizeof idx);
         for (;;) {
-            memcpy(buf, prefix, plen);
-            for (i = 0; i < len; i++) {
-                buf[plen + i] = (char)alpha[idx[i]];
-            }
-            diff_one(t, (core_str_t){buf, plen + len}, jp, jd);
-            for (i = 0; i < len && ++idx[i] == na; i++) {
-                idx[i] = 0;
-            }
-            if (i == len) {
-                break;
-            }
+            memcpy(buf, spec.prefix, plen);
+            for (i = 0; i < len; i++) buf[plen + i] = (char)spec.alpha[idx[i]];
+            diff_one(t, (core_str_t){buf, plen + len}, lim);
+            for (i = 0; i < len && ++idx[i] == spec.na; i++) idx[i] = 0;
+            if (i == len) break;
         }
     }
 }
@@ -410,7 +393,7 @@ static const unsigned char STR8[] = {'\\', 'u', '0', '1', '"', 'n', 0xc3, 0xa9};
 
 static void t_structure_alphabet(ctest_t *t) {
     g_inv_every = 16;
-    enumerate(t, "", STRUCT12, NELEM(STRUCT12), 4, NULL, NULL);
+    enumerate(t, (enum_spec_t){"", STRUCT12, NELEM(STRUCT12), 4}, (diff_lim_t){NULL, NULL});
     CHECK_EQ_U64(t, g_bad, 0);
 }
 
@@ -421,16 +404,16 @@ static void t_depth_limits(ctest_t *t) {
         jpull_limits_t jp = {d, SIZE_MAX, false};
         json_limits_t jd = json_limits_default();
         jd.max_depth = d;
-        enumerate(t, "", STRUCT8, NELEM(STRUCT8), 5, &jp, &jd);
+        enumerate(t, (enum_spec_t){"", STRUCT8, NELEM(STRUCT8), 5}, (diff_lim_t){&jp, &jd});
     }
     CHECK_EQ_U64(t, g_bad, 0);
 }
 
 static void t_string_alphabet(ctest_t *t) {
     g_inv_every = 16;
-    enumerate(t, "\"", STR12, NELEM(STR12), 4, NULL, NULL);
-    enumerate(t, "{\"", STR12, NELEM(STR12), 3, NULL, NULL);
-    enumerate(t, "[\"a", STR8, NELEM(STR8), 4, NULL, NULL);
+    enumerate(t, (enum_spec_t){"\"", STR12, NELEM(STR12), 4}, (diff_lim_t){NULL, NULL});
+    enumerate(t, (enum_spec_t){"{\"", STR12, NELEM(STR12), 3}, (diff_lim_t){NULL, NULL});
+    enumerate(t, (enum_spec_t){"[\"a", STR8, NELEM(STR8), 4}, (diff_lim_t){NULL, NULL});
     CHECK_EQ_U64(t, g_bad, 0);
 }
 
@@ -441,8 +424,8 @@ static void t_max_string(ctest_t *t) {
         jpull_limits_t jp = {JPULL_MAX_DEPTH, m, false};
         json_limits_t jd = json_limits_default();
         jd.max_string = m;
-        enumerate(t, "\"", STR8, NELEM(STR8), 5, &jp, &jd);
-        enumerate(t, "{\"", STR8, NELEM(STR8), 3, &jp, &jd);
+        enumerate(t, (enum_spec_t){"\"", STR8, NELEM(STR8), 5}, (diff_lim_t){&jp, &jd});
+        enumerate(t, (enum_spec_t){"{\"", STR8, NELEM(STR8), 3}, (diff_lim_t){&jp, &jd});
     }
     CHECK_EQ_U64(t, g_bad, 0);
 }
@@ -457,23 +440,23 @@ static void mutate_one(ctest_t *t, core_str_t base) {
     size_t pos, b;
     for (pos = 0; pos <= base.len; pos++) {
         for (b = 0; b < NELEM(MUT); b++) {
-            memcpy(buf, base.ptr, pos);                      /* insert MUT[b] before pos */
+            memcpy(buf, base.ptr, pos);
             buf[pos] = (char)MUT[b];
             memcpy(buf + pos + 1, base.ptr + pos, base.len - pos);
-            diff_one(t, (core_str_t){buf, base.len + 1}, NULL, NULL);
-            if (pos < base.len) {                            /* replace the byte at pos */
+            diff_one(t, (core_str_t){buf, base.len + 1}, (diff_lim_t){NULL, NULL});
+            if (pos < base.len) {
                 memcpy(buf, base.ptr, base.len);
                 buf[pos] = (char)MUT[b];
-                diff_one(t, (core_str_t){buf, base.len}, NULL, NULL);
+                diff_one(t, (core_str_t){buf, base.len}, (diff_lim_t){NULL, NULL});
             }
         }
-        if (pos < base.len) {                                /* delete the byte at pos */
+        if (pos < base.len) {
             memcpy(buf, base.ptr, pos);
             memcpy(buf + pos, base.ptr + pos + 1, base.len - pos - 1);
-            diff_one(t, (core_str_t){buf, base.len - 1}, NULL, NULL);
+            diff_one(t, (core_str_t){buf, base.len - 1}, (diff_lim_t){NULL, NULL});
         }
-        if (pos > 0) {                                       /* truncate to pos bytes */
-            diff_one(t, (core_str_t){base.ptr, pos}, NULL, NULL);
+        if (pos > 0) {
+            diff_one(t, (core_str_t){base.ptr, pos}, (diff_lim_t){NULL, NULL});
         }
     }
 }

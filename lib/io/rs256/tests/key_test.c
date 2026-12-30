@@ -30,7 +30,7 @@ static bool key_is_poisoned(const rs256_key_t *target) {
 
 static rs256_rc_t set_on_poisoned(rs256_key_t *target, size_t n_len, const uint8_t *e, size_t e_len) {
     memset(target, 0xEE, sizeof *target);
-    return rs256_key_set(target, modulus, n_len, e, e_len);
+    return rs256_key_set(target, (rs256_bytes_t){modulus, n_len}, (rs256_bytes_t){e, e_len});
 }
 
 static void expect_refused(ctest_t *t, size_t n_len, const uint8_t *e, size_t e_len) {
@@ -41,10 +41,12 @@ static void expect_refused(ctest_t *t, size_t n_len, const uint8_t *e, size_t e_
 static void t_null_arguments_are_refused_and_leave_the_key_unchanged(ctest_t *t) {
     fill_modulus(256);
     memset(&key, 0xEE, sizeof key);
-    CHECK_EQ_I64(t, rs256_key_set(NULL, modulus, 256, exponent_65537, 3), RS256_E_ARG);
-    CHECK_EQ_I64(t, rs256_key_set(&key, NULL, 256, exponent_65537, 3), RS256_E_ARG);
-    CHECK_EQ_I64(t, rs256_key_set(&key, modulus, 256, NULL, 3), RS256_E_ARG);
-    CHECK_EQ_I64(t, rs256_key_set(&key, NULL, 0, NULL, 0), RS256_E_ARG);
+    CHECK_EQ_I64(t, rs256_key_set(NULL, (rs256_bytes_t){modulus, 256}, (rs256_bytes_t){exponent_65537, 3}),
+                 RS256_E_ARG);
+    CHECK_EQ_I64(t, rs256_key_set(&key, (rs256_bytes_t){NULL, 256}, (rs256_bytes_t){exponent_65537, 3}),
+                 RS256_E_ARG);
+    CHECK_EQ_I64(t, rs256_key_set(&key, (rs256_bytes_t){modulus, 256}, (rs256_bytes_t){NULL, 3}), RS256_E_ARG);
+    CHECK_EQ_I64(t, rs256_key_set(&key, (rs256_bytes_t){NULL, 0}, (rs256_bytes_t){NULL, 0}), RS256_E_ARG);
     CHECK(t, key_is_poisoned(&key));
 }
 
@@ -112,7 +114,8 @@ static void t_the_copy_zeroes_reserved_and_every_byte_after_the_modulus(ctest_t 
     static const uint8_t zeros[RS256_MODULUS_MAX_BYTES] = {0};
     vec_key_t vec = vec_key(VEC_KEY_3072);
     memset(&key, 0xEE, sizeof key);
-    CHECK_EQ_I64(t, rs256_key_set(&key, vec.modulus.bytes, vec.modulus.len, vec.exponent.bytes, vec.exponent.len),
+    CHECK_EQ_I64(t, rs256_key_set(&key, (rs256_bytes_t){vec.modulus.bytes, vec.modulus.len},
+                                  (rs256_bytes_t){vec.exponent.bytes, vec.exponent.len}),
                  RS256_OK);
     CHECK_EQ_U64(t, key.n_len, 384);
     CHECK_EQ_U64(t, key.e, 65537);

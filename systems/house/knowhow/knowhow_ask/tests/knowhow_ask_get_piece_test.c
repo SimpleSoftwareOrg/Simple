@@ -43,7 +43,7 @@ static bool knowhow_ask_gpiece_json(const rows_data *data) {
     }
     json_w_end_array(&writer);
     if (!json_w_done(&writer) || !core_arena_init(&arena, gpiece_arena, sizeof gpiece_arena)) return false;
-    return json_parse(&arena, core_buf_str(&buffer), NULL, &root, NULL) == JSON_OK;
+    return json_parse(&arena, core_buf_str(&buffer), NULL, (json_output_t){&root, NULL}) == JSON_OK;
 }
 
 static uint32_t knowhow_ask_gpiece_put_part(uint32_t place, const char *part, size_t len) {
@@ -328,7 +328,7 @@ static bool knowhow_ask_gpiece_parse_page(const rows_data *data, core_arena_t *a
     if (!core_buf_init(&buffer, gpiece_json, sizeof gpiece_json) || !json_w_init(&writer, &buffer)) return false;
     if (!rows_data_next(data, &place) || !rows_data_write(data, place, &words, &writer) || !json_w_done(&writer)) return false;
     if (!core_arena_init(arena, gpiece_arena, sizeof gpiece_arena)) return false;
-    return json_parse(arena, core_buf_str(&buffer), NULL, root, NULL) == JSON_OK;
+    return json_parse(arena, core_buf_str(&buffer), NULL, (json_output_t){root, NULL}) == JSON_OK;
 }
 
 static core_str_t knowhow_ask_gpiece_skip_prefix(ctest_t *test, core_str_t words, uint32_t expected_token) {

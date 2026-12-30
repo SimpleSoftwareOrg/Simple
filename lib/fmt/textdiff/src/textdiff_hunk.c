@@ -29,6 +29,8 @@ static void skip_change(const textdiff *diff, textdiff_spot *spot) {
     while (spot->new_line < diff->new_side.count && diff->new_side.changed[spot->new_line]) spot->new_line++;
 }
 
+enum { CONTEXT_SIDES = 2 };
+
 static textdiff_spot hunk_end(const textdiff *diff, textdiff_spot spot) {
     for (;;) {
         textdiff_spot after;
@@ -37,7 +39,7 @@ static textdiff_spot hunk_end(const textdiff *diff, textdiff_spot spot) {
         after = spot;
         skip_same(diff, &after);
         gap = after.old_line - spot.old_line;
-        if (is_end(diff, &after) || gap > 2u * diff->print.around) {
+        if (is_end(diff, &after) || gap > CONTEXT_SIDES * diff->print.around) {
             gap = textdiff_smaller(gap, diff->print.around);
             return (textdiff_spot){spot.old_line + gap, spot.new_line + gap};
         }

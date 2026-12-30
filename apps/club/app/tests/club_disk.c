@@ -18,7 +18,7 @@ static bool open_disk(hostsim_config *config, uint64_t bytes) {
     disk_bytes = bytes;
     need = simfs_storage_bytes(CLUB_DISK_FILES, (size_t)disk_bytes);
     if (disk_bytes == 0 || need == 0 || need > sizeof disk_store) return false;
-    if (!simfs_init(&disk, disk_store, need, CLUB_DISK_FILES, (size_t)disk_bytes)) return false;
+    if (!simfs_init(&disk, (simfs_storage){disk_store, need}, CLUB_DISK_FILES, (size_t)disk_bytes)) return false;
     config->data = simfs_port(&disk);
     return true;
 }

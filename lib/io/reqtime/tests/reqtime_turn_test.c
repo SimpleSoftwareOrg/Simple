@@ -14,7 +14,7 @@ static void t_a_turn_of_100_ms_leaves_no_row_and_one_longer_does(ctest_t *test) 
     CHECK(test, one_row() == NULL);
     reqtime_kit_row();
     CHECK(test, one_row() != NULL && one_row()->kind == TIMEROW_TURN && one_row()->whole_us == REQTIME_SLOW_TURN_US + 1);
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static void wait_micros(uint32_t micros) {
@@ -48,7 +48,7 @@ static void t_a_slow_turn_knows_its_longest_part_and_divides_its_time(ctest_t *t
     CHECK_EQ_U64(test, row->outside_us, 300000);
     CHECK_EQ_U64(test, row->still_us, 900000);
     CHECK_EQ_U64(test, row->whole_us, 1203000);
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static void t_a_turn_that_only_waits_leaves_no_row(ctest_t *test) {
@@ -58,7 +58,7 @@ static void t_a_turn_that_only_waits_leaves_no_row(ctest_t *test) {
     reqtime_turn_part(&reqtime_kit_times, 0);
     reqtime_turn_end(&reqtime_kit_times, core_str_from_cstr("run"));
     CHECK(test, one_row() == NULL);
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static void t_a_configuration_without_a_clock_or_a_folder_is_refused(ctest_t *test) {
@@ -70,7 +70,7 @@ static void t_a_configuration_without_a_clock_or_a_folder_is_refused(ctest_t *te
     CHECK(test, !reqtime_init(&times, &config));
     config.files = &reqtime_kit_folder;
     CHECK(test, reqtime_init(&times, &config));
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 CTEST_SUITE("reqtime_turn",

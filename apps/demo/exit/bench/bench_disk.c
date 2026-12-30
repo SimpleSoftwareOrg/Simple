@@ -34,7 +34,7 @@ bool bench_open_disk(const char *directory) {
     counted_sys = posix_fs_sys_libc;
     counted_sys.fsync = counted_fsync;
     if (!posix_clock_init_real(&bench_clock)) return false;
-    return posix_fs_open(&bench_disk, &counted_sys, NULL, directory, BENCH_DIR_MODE) == PORTS_KFS_OK;
+    return posix_fs_open(&bench_disk, &counted_sys, NULL, (posix_fs_dir_t){directory, BENCH_DIR_MODE}) == PORTS_KFS_OK;
 }
 
 ports_kfs_t bench_files(void) {

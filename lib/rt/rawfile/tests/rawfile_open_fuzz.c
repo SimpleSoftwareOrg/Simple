@@ -474,7 +474,7 @@ static void check_opens(void) {
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     fuzz_input input = {data, size, 0};
     g_written.count = 0;
-    require(simfs_init(&g_fs, g_store, sizeof g_store, 4, DATA_CAP));
+    require(simfs_init(&g_fs, (simfs_storage){g_store, sizeof g_store}, 4, DATA_CAP));
     if (!make_file(&input)) return 0;
     check_opens();
     return 0;

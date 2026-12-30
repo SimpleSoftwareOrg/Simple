@@ -25,7 +25,7 @@ static int finish(void) {
 int main(int count, char **words) {
     bool good;
     if (count != 2) return refuse(STATESUM_USAGE, "usage: statesum FOLDER");
-    if (posix_fs_open(&main_folder, &posix_fs_sys_libc, NULL, words[1], STATESUM_MODE) != PORTS_KFS_OK) {
+    if (posix_fs_open(&main_folder, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){words[1], STATESUM_MODE}) != PORTS_KFS_OK) {
         return refuse(STATESUM_USAGE, "the folder cannot be opened");
     }
     good = statesum_run(&main_sum, &factory_host, posix_fs_port(&main_folder));

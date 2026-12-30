@@ -135,7 +135,8 @@ static void keep_key(walk_t *walk) {
 static bool key_set(walk_t *walk, rs256_key_t *target) {
     const uint8_t *modulus = walk->scratch + MODULUS_AT;
     const uint8_t *exponent = walk->scratch + EXPONENT_AT;
-    return rs256_key_set(target, modulus, walk->jwk.modulus_len, exponent, walk->jwk.exponent_len) == RS256_OK;
+    return rs256_key_set(target, (rs256_bytes_t){modulus, walk->jwk.modulus_len},
+                         (rs256_bytes_t){exponent, walk->jwk.exponent_len}) == RS256_OK;
 }
 
 static void jwk_finish(walk_t *walk) {

@@ -138,7 +138,7 @@ static void release_locks(void) {
 }
 
 void exit_reset(void) {
-    exit_need(simfs_init(&exit_fs, storage, sizeof storage, RIG_FILES, RIG_DATA_BYTES));
+    exit_need(simfs_init(&exit_fs, (simfs_storage){storage, sizeof storage}, RIG_FILES, RIG_DATA_BYTES));
     simclock_init(&exit_clock, 1);
     simclock_wall_set(&exit_clock, EXIT_WALL_SECONDS, EXIT_WALL_MS);
     simrng_seed(&file_rng, EXIT_FILE_SEED);

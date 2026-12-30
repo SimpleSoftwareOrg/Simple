@@ -4,6 +4,8 @@
 
 #include "lib/ds/buildgraph/src/buildgraph_internal.h"
 
+enum { SEARCH_HALVES = 2 };
+
 static bool range_ok(uint32_t first, uint32_t count, uint32_t total) {
     return first <= total && count <= total - first;
 }
@@ -106,7 +108,7 @@ uint32_t buildgraph_file_at(const buildgraph *graph, core_str_t path) {
     uint32_t low = 0;
     uint32_t high = graph->file_count;
     while (low < high) {
-        uint32_t middle = low + (high - low) / 2u;
+        uint32_t middle = low + (high - low) / SEARCH_HALVES;
         int order = buildgraph_compare(buildgraph_text(graph, graph->files[middle].path), path);
         if (order == 0) return middle;
         if (order < 0) low = middle + 1u;
@@ -119,7 +121,7 @@ uint32_t buildgraph_package_at(const buildgraph *graph, core_str_t path) {
     uint32_t low = 0;
     uint32_t high = graph->package_count;
     while (low < high) {
-        uint32_t middle = low + (high - low) / 2u;
+        uint32_t middle = low + (high - low) / SEARCH_HALVES;
         int order = buildgraph_label_order(buildgraph_text(graph, graph->packages[middle].path), path);
         if (order == 0) return middle;
         if (order < 0) low = middle + 1u;
@@ -148,7 +150,7 @@ uint32_t buildgraph_target_at(const buildgraph *graph, core_str_t package, core_
     row = &graph->packages[package_index];
     high = row->target_count;
     while (low < high) {
-        uint32_t middle = low + (high - low) / 2u;
+        uint32_t middle = low + (high - low) / SEARCH_HALVES;
         int order = buildgraph_compare(buildgraph_text(graph, graph->targets[row->first_target + middle].name), name);
         if (order == 0) return row->first_target + middle;
         if (order < 0) low = middle + 1u;

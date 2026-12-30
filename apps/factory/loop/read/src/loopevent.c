@@ -141,7 +141,7 @@ bool loopevent_read_order(core_arena_t *arena, core_str_t line, loopevent *event
     const json_value_t *when = NULL;
     core_str_t what;
     *event = (loopevent){.what = LOOPEVENT_WHATS};
-    if (json_parse(arena, line, NULL, &root, NULL) != JSON_OK || !json_get_str(loopevent_get(root, "what"), &what)) return false;
+    if (json_parse(arena, line, NULL, (json_output_t){&root, NULL}) != JSON_OK || !json_get_str(loopevent_get(root, "what"), &what)) return false;
     when = loopevent_get(root, "at");
     if (when != NULL && (!json_get_i64(when, &event->when) || event->when <= 0)) return false;
     event->what = loopevent_what_of(what);

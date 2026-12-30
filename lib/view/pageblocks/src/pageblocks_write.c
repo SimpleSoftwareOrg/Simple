@@ -47,7 +47,7 @@ static void write_source(write_work *work, uint32_t place) {
     if (slot->state != SCREENFRAME_ROWS && slot->state != SCREENFRAME_NONE) return;
     core_str_t text = {.ptr = (const char *)look->kept + slot->from, .len = slot->bytes};
     if (slot->state == SCREENFRAME_NONE) text = write_word("[]");
-    if (json_parse(&work->look->arena, text, &limits, &shown->rows, NULL) != JSON_OK) shown->state = SCREENFRAME_FAILED;
+    if (json_parse(&work->look->arena, text, &limits, (json_output_t){&shown->rows, NULL}) != JSON_OK) shown->state = SCREENFRAME_FAILED;
 }
 
 static uint32_t write_classes(const write_work *work) {

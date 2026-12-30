@@ -44,7 +44,7 @@ static bool buildask_only_names(const buildask_question *question) {
 
 static uint64_t buildask_mode_count(uint32_t modes) {
     uint64_t count = 0;
-    for (uint32_t mode = BUILDASK_RELEASE; mode <= BUILDASK_FUZZ; mode *= 2u) {
+    for (uint32_t mode = BUILDASK_RELEASE; mode <= BUILDASK_FUZZ; mode <<= 1u) {
         count += (modes & mode) != 0u ? 1u : 0u;
     }
     return count;

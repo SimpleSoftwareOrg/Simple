@@ -104,7 +104,8 @@ static void t_passed_deadline_touches_nothing(ctest_t *t)
     httpsx_response_t rs;
     httpsx_request_t rq = kit_get(k_host, "/");
     CHECK(t, ready(KIT_ACCEPT, "HTTP/1.1 204 No Content\r\n\r\n", KIT_END_HANG));
-    CHECK_EQ_U64(t, httpsx_exchange(kit_x(), &rq, kit_now(), NULL, 0u, &rs), HTTPSX_E_TIMEOUT);
+    httpsx_call_t call = {.request = &rq, .deadline_ms = kit_now(), .response = &rs};
+    CHECK_EQ_U64(t, httpsx_exchange_headers(kit_x(), &call), HTTPSX_E_TIMEOUT);
     CHECK_EQ_U64(t, kit_lookups(), 0);
     CHECK_EQ_U64(t, kit_attempts(), 0);
 }
@@ -115,7 +116,8 @@ static void t_passed_deadline_keeps_the_remembered_address(ctest_t *t)
     httpsx_request_t rq = kit_get(k_host, "/");
     CHECK(t, ready(KIT_ACCEPT, "HTTP/1.1 204 No Content\r\n\r\n", KIT_END_HANG));
     CHECK_EQ_U64(t, kit_exchange(&rq, 0u, &rs), HTTPSX_OK);
-    CHECK_EQ_U64(t, httpsx_exchange(kit_x(), &rq, kit_now() - 1u, NULL, 0u, &rs), HTTPSX_E_TIMEOUT);
+    httpsx_call_t call = {.request = &rq, .deadline_ms = kit_now() - 1u, .response = &rs};
+    CHECK_EQ_U64(t, httpsx_exchange_headers(kit_x(), &call), HTTPSX_E_TIMEOUT);
     CHECK_EQ_U64(t, kit_exchange(&rq, 0u, &rs), HTTPSX_OK);
     CHECK_EQ_U64(t, kit_lookups(), 1);
 }

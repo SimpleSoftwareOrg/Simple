@@ -25,7 +25,7 @@ static void boot(machinesim *machine) {
 
 bool machinesim_init(machinesim *machine, const machinesim_setup *setup) {
     memset(machine, 0, sizeof *machine);
-    if (!simfs_init(&machine->disk, setup->storage, setup->storage_bytes, setup->files, setup->content_bytes)) {
+    if (!simfs_init(&machine->disk, (simfs_storage){setup->storage, setup->storage_bytes}, setup->files, setup->content_bytes)) {
         return false;
     }
     machine->profile = *setup->profile;

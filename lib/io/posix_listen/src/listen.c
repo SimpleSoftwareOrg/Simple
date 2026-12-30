@@ -1,17 +1,23 @@
-/* posix_listen: a loopback-only non-blocking TCP listener over a const seam (see posix_listen.h). */
 #include <errno.h>
 
 #include "lib/base/core/narrow.h"
 #include "lib/io/posix_listen/posix_listen.h"
 #include "lib/io/reqtime/reqtime.h"
 
+enum { LOOPBACK_FIRST_OCTET = 127u };
+
 _Static_assert(PLIS_ROOM_CONN <= REQTIME_CONNS, "a line has a place for every connection");
 
-static bool seam_complete(const plis_sys_t *s) {
+static bool setup_ops_complete(const plis_sys_t *s) {
     return s->socket != NULL && s->reuse_addr != NULL && s->bind != NULL && s->listen != NULL &&
-           s->getsockname != NULL && s->accept != NULL && s->recv != NULL && s->send != NULL && s->close != NULL &&
-           s->wait_readable != NULL && s->wait_fd != NULL;
+           s->getsockname != NULL && s->accept != NULL;
 }
+
+static bool io_ops_complete(const plis_sys_t *s) {
+    return s->recv != NULL && s->send != NULL && s->close != NULL && s->wait_readable != NULL && s->wait_fd != NULL;
+}
+
+static bool seam_complete(const plis_sys_t *s) { return setup_ops_complete(s) && io_ops_complete(s); }
 
 static void reset(plis_t *p) {
     p->lfd = -1;
@@ -63,12 +69,10 @@ uint64_t plis_number(const plis_t *listener, uint32_t conn) {
 
 void plis_tap(const plis_t *listener, const struct timetap *tap) { reqtime_tap(listener->times, tap); }
 
-/* Map a negative seam result: AGAIN for -EAGAIN/-EINTR, NET otherwise. */
 static plis_rc_t map_err(int64_t r) { return (r == -(int64_t)EAGAIN || r == -(int64_t)EINTR) ? PLIS_AGAIN : PLIS_NET; }
 
-/* The steps after socket. The result is OK, INUSE (bind said -EADDRINUSE for a fixed port) or NET; *bound is set on OK. */
 static plis_rc_t listen_steps(plis_t *p, int f, uint16_t want, uint16_t *bound) {
-    static const uint8_t lo[4] = {127u, 0u, 0u, 1u};
+    static const uint8_t lo[4] = {LOOPBACK_FIRST_OCTET, 0u, 0u, 1u};
     if (p->sys->reuse_addr(p->sys_ctx, f) < 0) {
         return PLIS_NET;
     }
@@ -122,25 +126,25 @@ plis_rc_t plis_accept(plis_t *p, uint32_t *conn) {
     return PLIS_OK;
 }
 
-plis_rc_t plis_recv(plis_t *p, uint32_t conn, void *buf, size_t cap, size_t *n) {
-    if (p == NULL || buf == NULL || n == NULL || cap == 0u || !plis_conn_open(p, conn)) {
+plis_rc_t plis_recv(plis_t *p, uint32_t conn, plis_room_t room, size_t *n) {
+    if (p == NULL || room.data == NULL || n == NULL || room.cap == 0u || !plis_conn_open(p, conn)) {
         return PLIS_ARG;
     }
-    int64_t r = p->sys->recv(p->sys_ctx, p->fd[conn], buf, cap);
+    int64_t r = p->sys->recv(p->sys_ctx, p->fd[conn], room.data, room.cap);
     if (r < 0) {
         return map_err(r);
     }
     *n = (size_t)r;
-    if (r > 0) reqtime_taken(p->times, conn, (core_str_t){buf, *n});
+    if (r > 0) reqtime_taken(p->times, conn, (core_str_t){room.data, *n});
     return PLIS_OK;
 }
 
-plis_rc_t plis_send(plis_t *p, uint32_t conn, const void *buf, size_t len, size_t *n) {
-    if (p == NULL || buf == NULL || n == NULL || len == 0u || !plis_conn_open(p, conn)) {
+plis_rc_t plis_send(plis_t *p, uint32_t conn, plis_bytes_t bytes, size_t *n) {
+    if (p == NULL || bytes.data == NULL || n == NULL || bytes.len == 0u || !plis_conn_open(p, conn)) {
         return PLIS_ARG;
     }
-    reqtime_sending(p->times, conn, (core_str_t){buf, len});
-    int64_t r = p->sys->send(p->sys_ctx, p->fd[conn], buf, len);
+    reqtime_sending(p->times, conn, (core_str_t){bytes.data, bytes.len});
+    int64_t r = p->sys->send(p->sys_ctx, p->fd[conn], bytes.data, bytes.len);
     if (r < 0) {
         return map_err(r);
     }
@@ -148,7 +152,7 @@ plis_rc_t plis_send(plis_t *p, uint32_t conn, const void *buf, size_t len, size_
         return PLIS_AGAIN;
     }
     *n = (size_t)r;
-    reqtime_sent(p->times, conn, (core_str_t){buf, *n});
+    reqtime_sent(p->times, conn, (core_str_t){bytes.data, *n});
     return PLIS_OK;
 }
 

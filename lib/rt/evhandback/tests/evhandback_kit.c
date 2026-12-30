@@ -125,7 +125,7 @@ static void reset_peer(evhandback_kit_peer *peer, const ev_application *applicat
 }
 
 bool evhandback_kit_reset(void) {
-    bool mounted = simfs_init(&evhandback_kit_fs, g_disk, sizeof g_disk, HB_KIT_FILES, HB_KIT_DATA_CAP);
+    bool mounted = simfs_init(&evhandback_kit_fs, (simfs_storage){g_disk, sizeof g_disk}, HB_KIT_FILES, HB_KIT_DATA_CAP);
     simclock_init(&evhandback_kit_clock, 1);
     simclock_wall_set(&evhandback_kit_clock, 1700000000, 0);
     simrng_seed(&evhandback_kit_rng, 12345);

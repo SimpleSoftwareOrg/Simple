@@ -46,12 +46,14 @@ room), so `claims_string` never meets a segment above `CLAIMS_SEGMENT_MAX`. `cla
 `*len` is set to 0 first whenever `len` is not NULL. The whole text is checked before the length is compared with
 `cap`, so bad text is `CLAIMS_E_BASE64` whatever the capacity.
 
-`claims_string(token, segment, name, scratch, scratch_cap, out, cap, len)` sets `*len` to 0 first whenever `len` is
+The three readers take a question `(claims_query_t){token, segment, name}` and a work space `(claims_scratch_t){bytes, cap}`.
+
+`claims_string(query, scratch, (claims_buf_t){out, cap, len})` sets `*len` to 0 first whenever `len` is
 not NULL, then checks in this order:
 
 | Result | When |
 |---|---|
-| `CLAIMS_E_ARG` | `len`, `out` or `scratch` NULL; `cap == 0`; `scratch_cap < CLAIMS_SCRATCH_BYTES`; `segment` not `CLAIMS_HEADER` or `CLAIMS_PAYLOAD`; `name` empty or NULL |
+| `CLAIMS_E_ARG` | `len`, `out` or `scratch.bytes` NULL; `cap == 0`; `scratch.cap < CLAIMS_SCRATCH_BYTES`; `segment` not `CLAIMS_HEADER` or `CLAIMS_PAYLOAD`; `name` empty or NULL |
 | any `claims_split` result | the token's shape |
 | `CLAIMS_E_BASE64` | the chosen segment does not decode (the other one is not decoded at all) |
 | `CLAIMS_E_JSON` | the decoded bytes are not exactly one JSON object: jpull's grammar, strict UTF-8, depth at most 64 counting the root object, only whitespace after it |
@@ -62,33 +64,33 @@ not NULL, then checks in this order:
 | `CLAIMS_OK` | `out[0 .. *len)` holds the unescaped UTF-8 value and `out[*len]` is 0 |
 
 On every failure after the argument checks `out[0]` is 0. The value may hold any Unicode, `\u0000` included: the
-caller decides what it accepts. Only `scratch[0 .. CLAIMS_SCRATCH_BYTES)` and `out[0 .. cap)` are written.
+caller decides what it accepts. Only `scratch.bytes[0 .. CLAIMS_SCRATCH_BYTES)` and `out[0 .. cap)` are written.
 
 Example (invented): the payload `{"email":"ana@example.org","iss":"https://team.example.org"}` with header
 `{"alg":"RS256","kid":"k1"}` gives `ana@example.org` for `(CLAIMS_PAYLOAD, "email")` and `k1` for
 `(CLAIMS_HEADER, "kid")`.
 
-`claims_i64(token, segment, name, scratch, scratch_cap, out)` sets `*out` to 0 first whenever `out` is not NULL,
+`claims_i64(query, scratch, out)` sets `*out` to 0 first whenever `out` is not NULL,
 then checks in this order:
 
 | Result | When |
 |---|---|
-| `CLAIMS_E_ARG` | `out` or `scratch` NULL; `scratch_cap < CLAIMS_SCRATCH_BYTES`; bad `segment`; `name` empty or NULL |
+| `CLAIMS_E_ARG` | `out` or `scratch.bytes` NULL; `scratch.cap < CLAIMS_SCRATCH_BYTES`; bad `segment`; `name` empty or NULL |
 | any `claims_split` result, `CLAIMS_E_BASE64`, `CLAIMS_E_JSON`, `CLAIMS_E_TWICE`, `CLAIMS_E_MISSING` | as for `claims_string` |
 | `CLAIMS_E_NOT_INTEGER` | the value is not a JSON number of the form `-?(0\|[1-9][0-9]*)`, or is outside `int64_t`: `1.0`, `1e3`, `"1"`, `null` and `9223372036854775808` are not integers; `-0` is 0; `01` is already `CLAIMS_E_JSON` |
 | `CLAIMS_OK` | `*out` holds the value (`INT64_MIN` and `INT64_MAX` included) |
 
-`claims_has_string(token, segment, name, value, scratch, scratch_cap, found)` sets `*found` to false first whenever
+`claims_has_string(query, value, scratch, found)` sets `*found` to false first whenever
 `found` is not NULL, then checks in this order:
 
 | Result | When |
 |---|---|
-| `CLAIMS_E_ARG` | `found` or `scratch` NULL; `scratch_cap < CLAIMS_SCRATCH_BYTES`; bad `segment`; `name` empty or NULL; `value.ptr` NULL with `value.len > 0` |
+| `CLAIMS_E_ARG` | `found` or `scratch.bytes` NULL; `scratch.cap < CLAIMS_SCRATCH_BYTES`; bad `segment`; `name` empty or NULL; `value.ptr` NULL with `value.len > 0` |
 | any `claims_split` result, `CLAIMS_E_BASE64`, `CLAIMS_E_JSON`, `CLAIMS_E_TWICE`, `CLAIMS_E_MISSING` | as for `claims_string` |
 | `CLAIMS_E_NOT_STRING` | the value is neither a string nor an array whose every element is a string (an empty array is fine; a nested array, an object, a number or `null` as an element is not) |
 | `CLAIMS_OK` | `*found` is true iff the string, or some element, equals `value` byte for byte after unescaping |
 
-Neither function writes anything but `scratch[0 .. CLAIMS_SCRATCH_BYTES)` and its result. `claims_i64` never gives
+Neither function writes anything but `scratch.bytes[0 .. CLAIMS_SCRATCH_BYTES)` and its result. `claims_i64` never gives
 `CLAIMS_E_NOT_STRING` or `CLAIMS_E_TOO_SMALL`; `claims_has_string` never gives `CLAIMS_E_TOO_SMALL` or
 `CLAIMS_E_NOT_INTEGER`.
 

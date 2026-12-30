@@ -4,6 +4,8 @@
 
 #include "lib/sim/placesim/src/placesim_internal.h"
 
+enum { STOPPED_WRITTEN_PARTS = 2 };
+
 static uint32_t set_of(const placesim *sim, uint32_t job) {
     return sim->plan->moving == NULL ? 0 : sim->plan->moving->inputs[job].set;
 }
@@ -117,7 +119,7 @@ void placesim_files_end(placesim *sim, uint32_t machine, uint32_t job) {
     uint64_t written;
     if (sim->plan->moving == NULL) return;
     written = (uint64_t)sim->plan->moving->inputs[job].written_kib * PLACESIM_KIB;
-    sim->loads.written_bytes[machine] += sim->jobs[job].stop == PLACESIM_ENDED ? written : written / 2u;
+    sim->loads.written_bytes[machine] += sim->jobs[job].stop == PLACESIM_ENDED ? written : written / STOPPED_WRITTEN_PARTS;
     if (set != 0) leave_set(sim, machine, set);
 }
 

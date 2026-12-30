@@ -5,6 +5,8 @@
 #include "lib/ds/verbook/verbook.h"
 #include "lib/fmt/eutime/eutime.h"
 
+enum { WRAP_WEEKS = 2 };
+
 enum { DAY_S = 86400, MINUTE_S = 60, DAY_MINUTES = 1440, WEEK_DAYS = 7, WEEK_MINUTES = 10080 };
 enum { FIRST_DAY = 10958, AFTER_LAST_DAY = 47481 };
 
@@ -17,7 +19,7 @@ static bool is_weekly(const verbook_weekly *quiet, uint32_t minute_of_week) {
     uint32_t until = at_most_a_day(quiet->until_minute);
     uint32_t length = until > from ? until - from : until + DAY_MINUTES - from;
     for (uint32_t day = 0; day < WEEK_DAYS; day++) {
-        uint32_t since = (minute_of_week + 2u * WEEK_MINUTES - day * DAY_MINUTES - from) % WEEK_MINUTES;
+        uint32_t since = (minute_of_week + WRAP_WEEKS * WEEK_MINUTES - day * DAY_MINUTES - from) % WEEK_MINUTES;
         if ((quiet->days >> day & 1u) != 0 && since < length) return true;
     }
     return false;

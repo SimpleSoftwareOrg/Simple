@@ -31,7 +31,7 @@ static fleetlist_rc list_folder(const char *path, FILE *output) {
     bool missing = path[0] == '\0';
     fleetlist_rc result;
     system.mkdir = refuse_mkdir;
-    if (posix_fs_open(&main_files, &system, &missing, path, DIRECTORY_MODE) != PORTS_KFS_OK) {
+    if (posix_fs_open(&main_files, &system, &missing, (posix_fs_dir_t){path, DIRECTORY_MODE}) != PORTS_KFS_OK) {
         return missing ? FLEETLIST_MISSING : FLEETLIST_READ;
     }
     args.files = posix_fs_port(&main_files);

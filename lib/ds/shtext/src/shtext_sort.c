@@ -2,6 +2,8 @@
 
 #include "lib/ds/shtext/src/shtext_internal.h"
 
+enum { PAIR_RUNS = 2, MERGE_FACTOR = 2 };
+
 enum { SORT_READ = 0, SORT_MERGE, SORT_PRINT };
 
 static bool parse_key_part(core_str_t text, uint64_t *field, shtext_key *key) {
@@ -70,7 +72,7 @@ static void sort_read_step(shtext_run *run) {
         sorting->width = 1;
         sorting->middle = sorting->count > 1u ? 1u : sorting->count;
         sorting->right = sorting->middle;
-        sorting->high = sorting->count > 2u ? 2u : sorting->count;
+        sorting->high = sorting->count > PAIR_RUNS ? PAIR_RUNS : sorting->count;
         run->stage = sorting->count > 1u ? SORT_MERGE : SORT_PRINT;
         return;
     }
@@ -88,7 +90,7 @@ static bool advance_merge(shtext_run *run) {
     sorting->left = sorting->high;
     if (sorting->left >= sorting->count) {
         sorting->side = 1u - sorting->side;
-        sorting->width *= 2u;
+        sorting->width *= MERGE_FACTOR;
         if (sorting->width >= sorting->count) {
             sorting->out = 0;
             run->stage = SORT_PRINT;

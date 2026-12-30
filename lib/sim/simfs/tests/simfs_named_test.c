@@ -18,8 +18,8 @@ static _Alignas(16) unsigned char ported_storage[NAMED_STORAGE_BYTES];
 static const unsigned char LETTERS[] = {0x61, 0x62, 0x63, 0x64, 0x65, 0x66};
 
 static bool named_start(void) {
-    return simfs_init(&named_fs, named_storage, sizeof named_storage, NAMED_FILES, NAMED_DATA_BYTES) &&
-           simfs_init(&ported_fs, ported_storage, sizeof ported_storage, NAMED_FILES, NAMED_DATA_BYTES);
+    return simfs_init(&named_fs, (simfs_storage){named_storage, sizeof named_storage}, NAMED_FILES, NAMED_DATA_BYTES) &&
+           simfs_init(&ported_fs, (simfs_storage){ported_storage, sizeof ported_storage}, NAMED_FILES, NAMED_DATA_BYTES);
 }
 
 static ports_kfs_err_t named_read(simfs_t *files, unsigned char *buffer, size_t *bytes) {

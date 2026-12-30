@@ -42,7 +42,7 @@ static bool rig(uint32_t nf, size_t cap) {
     if (b == 0 || b > STORE_MAX) return false;
     memset(g_raw, GB, sizeof g_raw);
     g_bytes = b;
-    ok = simfs_init(&g_fs, g_raw + GUARD, b, nf, cap);
+    ok = simfs_init(&g_fs, (simfs_storage){g_raw + GUARD, b}, nf, cap);
     g_k = simfs_port(&g_fs);
     return ok;
 }
@@ -267,14 +267,21 @@ static void do_arm(ctest_t *t) {
     }
 }
 
-static void run_model(ctest_t *t, uint64_t seed, uint32_t nf, size_t cap, unsigned rounds) {
+typedef struct model_cfg {
+    uint64_t seed;
+    uint32_t nf;
+    size_t cap;
+    unsigned rounds;
+} model_cfg;
+
+static void run_model(ctest_t *t, model_cfg cfg) {
     unsigned r;
     memset(&g_r, 0, sizeof g_r);
-    g_r.rng = seed;
-    g_r.nf = nf;
-    g_r.cap = cap;
-    CHECK(t, rig(nf, cap));
-    for (r = 0; r < rounds; r++) {
+    g_r.rng = cfg.seed;
+    g_r.nf = cfg.nf;
+    g_r.cap = cfg.cap;
+    CHECK(t, rig(cfg.nf, cfg.cap));
+    for (r = 0; r < cfg.rounds; r++) {
         unsigned pick = rnd() % 100u, i = rnd() % NN;
         if (pick < 55u) do_write(t, pick % 3u, i);
         else if (pick < 75u) do_read(t, i);
@@ -288,19 +295,19 @@ static void run_model(ctest_t *t, uint64_t seed, uint32_t nf, size_t cap, unsign
 }
 
 static void t_model_roomy(ctest_t *t) {
-    run_model(t, 1, 6, 400, 500);
+    run_model(t, (model_cfg){1, 6, 400, 500});
 }
 
 static void t_model_tight_space(ctest_t *t) {
-    run_model(t, 2, 6, 70, 500);
+    run_model(t, (model_cfg){2, 6, 70, 500});
 }
 
 static void t_model_few_slots(ctest_t *t) {
-    run_model(t, 3, 3, 150, 500);
+    run_model(t, (model_cfg){3, 3, 150, 500});
 }
 
 static void t_model_one_slot(ctest_t *t) {
-    run_model(t, 4, 1, 40, 400);
+    run_model(t, (model_cfg){4, 1, 40, 400});
 }
 
 CTEST_SUITE("simfs_model",

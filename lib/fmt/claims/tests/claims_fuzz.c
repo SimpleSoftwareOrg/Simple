@@ -89,10 +89,12 @@ static void require_split_views(core_str_t token) {
 static void fuzz_string(core_str_t token, uint8_t choice) {
     size_t cap = 1 + (size_t)(choice / N_PICKS) % CAP_STEPS * (OUT_ROOM / CAP_STEPS);
     size_t len = SIZE_MAX;
+    claims_query_t query = {token, k_picks[choice % N_PICKS].segment, core_str_from_cstr(k_picks[choice % N_PICKS].name)};
+    claims_scratch_t scratch = {g_scratch, CLAIMS_SCRATCH_BYTES};
+    claims_buf_t out = {g_out, cap, &len};
     claims_rc_t rc;
     memset(g_out, CANARY, sizeof g_out);
-    rc = claims_string(token, k_picks[choice % N_PICKS].segment, core_str_from_cstr(k_picks[choice % N_PICKS].name),
-                       g_scratch, CLAIMS_SCRATCH_BYTES, g_out, cap, &len);
+    rc = claims_string(query, scratch, out);
     require(rc >= CLAIMS_OK && rc <= CLAIMS_E_TOO_SMALL);
     require(rc == CLAIMS_OK || len == 0);
     require(rc != CLAIMS_OK || (len < cap && g_out[len] == 0 && valid_utf8(g_out, len)));
@@ -102,8 +104,9 @@ static void fuzz_string(core_str_t token, uint8_t choice) {
 static void fuzz_i64(core_str_t token, uint8_t choice) {
     int64_t value = INT64_MIN;
     const pick_t *pick = &k_integer_picks[choice % N_PICKS];
-    claims_rc_t rc = claims_i64(token, pick->segment, core_str_from_cstr(pick->name), g_scratch, CLAIMS_SCRATCH_BYTES,
-                                &value);
+    claims_query_t query = {token, pick->segment, core_str_from_cstr(pick->name)};
+    claims_scratch_t scratch = {g_scratch, CLAIMS_SCRATCH_BYTES};
+    claims_rc_t rc = claims_i64(query, scratch, &value);
     require(rc >= CLAIMS_OK && rc <= CLAIMS_E_NOT_INTEGER);
     require(rc != CLAIMS_E_NOT_STRING && rc != CLAIMS_E_TOO_SMALL);
     require(rc == CLAIMS_OK || value == 0);
@@ -112,9 +115,9 @@ static void fuzz_i64(core_str_t token, uint8_t choice) {
 static void fuzz_has_string(core_str_t token, uint8_t choice, uint8_t value_choice) {
     bool found = true;
     const pick_t *pick = &k_list_picks[choice % N_PICKS];
-    claims_rc_t rc = claims_has_string(token, pick->segment, core_str_from_cstr(pick->name),
-                                       core_str_from_cstr(k_values[value_choice % N_VALUES]), g_scratch,
-                                       CLAIMS_SCRATCH_BYTES, &found);
+    claims_query_t query = {token, pick->segment, core_str_from_cstr(pick->name)};
+    claims_scratch_t scratch = {g_scratch, CLAIMS_SCRATCH_BYTES};
+    claims_rc_t rc = claims_has_string(query, core_str_from_cstr(k_values[value_choice % N_VALUES]), scratch, &found);
     require(rc >= CLAIMS_OK && rc <= CLAIMS_E_TOO_SMALL);
     require(rc != CLAIMS_E_TOO_SMALL);
     require(rc == CLAIMS_OK || !found);

@@ -67,7 +67,7 @@ static bool open_directory(const char *path, core_str_t *name) {
     main_reading.openat = open_for_reading;
     main_reading.renameat = refuse_rename;
     main_reading.unlinkat = refuse_unlink;
-    return posix_fs_open(&main_files, &main_reading, NULL, main_directory, MAIN_DIRECTORY_MODE) == PORTS_KFS_OK;
+    return posix_fs_open(&main_files, &main_reading, NULL, (posix_fs_dir_t){main_directory, MAIN_DIRECTORY_MODE}) == PORTS_KFS_OK;
 }
 
 static measureprint_rc print_file(const char *path, measureprint_ask *ask) {

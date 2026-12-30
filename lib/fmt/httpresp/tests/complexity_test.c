@@ -67,14 +67,17 @@ static void record(rec_t *r, bool pattern) {
     }
 }
 
-/* Feeds d[0..n) `step` bytes per fresh input slice, pulling every event each slice yields. Returns the first
- * parser error, else HTTP_OK. */
-static http_status_t drive(const char *d, size_t n, size_t step, rec_t *r, bool pattern) {
+typedef struct drive_opt_t {
+    size_t step;
+    bool pattern;
+} drive_opt_t;
+
+static http_status_t drive(const char *d, size_t n, const drive_opt_t *opt, rec_t *r) {
     size_t off = 0;
     memset(r, 0, sizeof *r);
     (void)http_parser_init(&g_p);
     while (off < n) {
-        size_t len = n - off < step ? n - off : step;
+        size_t len = n - off < opt->step ? n - off : opt->step;
         core_str_t in = S(d + off, len);
         for (;;) {
             http_status_t st = http_parser_next(&g_p, &in, &g_ev);
@@ -84,12 +87,14 @@ static http_status_t drive(const char *d, size_t n, size_t step, rec_t *r, bool 
             if (g_ev.kind == HTTP_EV_NONE) {
                 break;
             }
-            record(r, pattern);
+            record(r, opt->pattern);
         }
         off += len;
     }
     return HTTP_OK;
 }
+
+#define DRIVE(d, n, step, r, pattern) drive((d), (n), &(drive_opt_t){(step), (pattern)}, (r))
 
 #define CHUNK_HEAD "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n"
 
@@ -106,7 +111,7 @@ static void t_many_minimal_chunks(ctest_t *t) {
     }
     memcpy(g_big + n, "0\r\n\r\n", 5);
     n += 5;
-    CHECK_EQ_I64(t, drive(g_big, n, n, &r, false), HTTP_OK);
+    CHECK_EQ_I64(t, DRIVE(g_big, n, n, &r, false), HTTP_OK);
     CHECK(t, r.hdr_end);
     CHECK_EQ_I64(t, r.framing, HTTP_FRAMING_CHUNKED);
     CHECK_EQ_U64(t, r.bodies, 1000000u);
@@ -127,7 +132,7 @@ static void t_chunks_byte_at_a_time(ctest_t *t) {
     }
     memcpy(g_big + n, "0\r\n\r\n", 5);
     n += 5;
-    CHECK_EQ_I64(t, drive(g_big, n, 1, &r, false), HTTP_OK);
+    CHECK_EQ_I64(t, DRIVE(g_big, n, 1, &r, false), HTTP_OK);
     CHECK_EQ_I64(t, r.framing, HTTP_FRAMING_CHUNKED);
     CHECK_EQ_U64(t, r.bodies, 300000u);
     CHECK_EQ_U64(t, r.bytes, 300000u);
@@ -156,7 +161,7 @@ static void check_header_block(ctest_t *t, size_t step) {
     n = build_headers(17, 99u);
     memcpy(g_big + n, "Content-Length: 0\r\n\r\n", 21);
     n += 21;
-    CHECK_EQ_I64(t, drive(g_big, n, step, &r, true), HTTP_OK);
+    CHECK_EQ_I64(t, DRIVE(g_big, n, step, &r, true), HTTP_OK);
     CHECK_EQ_U64(t, r.headers, 100u);
     CHECK_EQ_U64(t, r.bad, 0);
     CHECK(t, r.hdr_end);
@@ -177,7 +182,7 @@ static void t_header_block_too_many(ctest_t *t) {
     n = build_headers(17, 100u);
     memcpy(g_big + n, "Y: z\r\n\r\n", 9);
     n += 9;
-    st = drive(g_big, n, sizeof g_big, &r, true);
+    st = DRIVE(g_big, n, sizeof g_big, &r, true);
     CHECK_EQ_I64(t, st, HTTP_E_TOO_MANY_HEADERS);
     CHECK_EQ_U64(t, r.headers, 100u);
     CHECK_EQ_U64(t, r.bad, 0);
@@ -189,53 +194,60 @@ static void t_line_too_long(ctest_t *t) {
     rec_t r;
     memcpy(g_big, "HTTP/1.1 200 OK\r\nX: ", 20);
     memset(g_big + 20, 'v', 1u << 20);
-    CHECK_EQ_I64(t, drive(g_big, 20 + (1u << 20), 4096u, &r, false), HTTP_E_LINE_TOO_LONG);
+    CHECK_EQ_I64(t, DRIVE(g_big, 20 + (1u << 20), 4096u, &r, false), HTTP_E_LINE_TOO_LONG);
     CHECK_EQ_U64(t, r.headers, 0);
 }
 
-/* 4000 chunks whose size line is the longest allowed: "1;" + 8190 'e' = 8192 bytes, then "\r\nx\r\n"
- * (8197 bytes a chunk, 33 MB in all, fed in 8197-byte slices). Each yields one 1-byte BODY; then "0" and
- * 98 trailers (the TE header is line 1, so the limit of 100 is not reached) and END. */
-static void t_long_chunk_extensions(ctest_t *t) {
-    static char blk[8197];
-    rec_t r;
-    size_t i, bodies = 0, trailers = 0;
-    core_str_t in;
+static http_status_t feed_long_chunks(const char *blk, size_t blk_size, size_t *bodies) {
     http_status_t st = HTTP_OK;
-    bool end = false;
-    memcpy(blk, "1;", 2);
-    memset(blk + 2, 'e', 8190u);
-    memcpy(blk + 8192, "\r\nx\r\n", 5);
-    CHECK(t, http_parser_init(&g_p));
-    CHECK_EQ_I64(t, drive(CHUNK_HEAD, sizeof CHUNK_HEAD - 1, sizeof CHUNK_HEAD, &r, false), HTTP_OK);
-    CHECK(t, r.hdr_end);
+    size_t i;
     for (i = 0; i < 4000u && st == HTTP_OK; i++) {
-        in = S(blk, sizeof blk);
+        core_str_t in = S(blk, blk_size);
         for (;;) {
             st = http_parser_next(&g_p, &in, &g_ev);
-            bodies += g_ev.kind == HTTP_EV_BODY ? 1u : 0u;
+            *bodies += g_ev.kind == HTTP_EV_BODY ? 1u : 0u;
             if (st != HTTP_OK || g_ev.kind == HTTP_EV_NONE) {
                 break;
             }
         }
     }
-    CHECK_EQ_I64(t, st, HTTP_OK);
-    CHECK_EQ_U64(t, bodies, 4000u);
+    return st;
+}
+
+static size_t feed_long_trailers(ctest_t *t) {
+    size_t i, trailers = 0;
     for (i = 0; i < 98u; i++) {
         char line[24];
         int l = snprintf(line, sizeof line, "%sT-%02zu: v\r\n", i == 0 ? "0\r\n" : "", i);
-        in = S(line, (size_t)l);
-        st = http_parser_next(&g_p, &in, &g_ev);
+        core_str_t in = S(line, (size_t)l);
+        http_status_t st = http_parser_next(&g_p, &in, &g_ev);
         if (g_ev.kind == HTTP_EV_TRAILER) {
             trailers++;
         }
         CHECK_EQ_I64(t, st, HTTP_OK);
     }
-    in = LIT("\r\n");
-    st = http_parser_next(&g_p, &in, &g_ev);
-    end = g_ev.kind == HTTP_EV_END;
+    return trailers;
+}
+
+static void t_long_chunk_extensions(ctest_t *t) {
+    static char blk[8197];
+    rec_t r;
+    size_t bodies = 0, trailers;
+    core_str_t in = LIT("\r\n");
+    http_status_t st;
+    memcpy(blk, "1;", 2);
+    memset(blk + 2, 'e', 8190u);
+    memcpy(blk + 8192, "\r\nx\r\n", 5);
+    CHECK(t, http_parser_init(&g_p));
+    CHECK_EQ_I64(t, DRIVE(CHUNK_HEAD, sizeof CHUNK_HEAD - 1, sizeof CHUNK_HEAD, &r, false), HTTP_OK);
+    CHECK(t, r.hdr_end);
+    st = feed_long_chunks(blk, sizeof blk, &bodies);
     CHECK_EQ_I64(t, st, HTTP_OK);
-    CHECK(t, end);
+    CHECK_EQ_U64(t, bodies, 4000u);
+    trailers = feed_long_trailers(t);
+    st = http_parser_next(&g_p, &in, &g_ev);
+    CHECK_EQ_I64(t, st, HTTP_OK);
+    CHECK(t, g_ev.kind == HTTP_EV_END);
     CHECK_EQ_U64(t, trailers, 98u);
 }
 
@@ -248,11 +260,11 @@ static void t_big_body(ctest_t *t) {
     memcpy(g_big, head, n);
     memset(g_big + n, 'b', 8000000u);
     n += 8000000u;
-    CHECK_EQ_I64(t, drive(g_big, n, n, &r, false), HTTP_OK);
+    CHECK_EQ_I64(t, DRIVE(g_big, n, n, &r, false), HTTP_OK);
     CHECK_EQ_U64(t, r.bodies, 1);
     CHECK_EQ_U64(t, r.bytes, 8000000u);
     CHECK(t, r.end);
-    CHECK_EQ_I64(t, drive(g_big, n, 100000u, &r, false), HTTP_OK);
+    CHECK_EQ_I64(t, DRIVE(g_big, n, 100000u, &r, false), HTTP_OK);
     CHECK_EQ_U64(t, r.bytes, 8000000u);
     CHECK_EQ_U64(t, r.bodies, 81u);
     CHECK(t, r.end);
@@ -263,15 +275,11 @@ static void t_big_body(ctest_t *t) {
 /* A URL of exactly HTTP_MAX_URL (8192) bytes with a 253-byte host (63.63.63.61), port 65535 and a long
  * path: split succeeds, the target is the rest; one byte more is HTTP_E_URL. The request writer then emits
  * the exact request (length checked by arithmetic). */
-static void t_url_and_request_at_cap(ctest_t *t) {
-    static const char tail[] = " HTTP/1.1\r\nHost: ";
-    static const char req_rest[] = "\r\nUser-Agent: simple-test/1.0\r\nAccept: */*\r\nConnection: close\r\n\r\n";
-    size_t n = 0, i;
-    http_url_t u;
-    char *h;
+static char *build_cap_url(ctest_t *t) {
+    size_t n = 8, i;
+    char *host;
     memcpy(g_big, "https://", 8);
-    n = 8;
-    h = g_big + n;
+    host = g_big + n;
     for (i = 0; i < 4u; i++) {
         size_t len = i < 3u ? 63u : 61u;
         memset(g_big + n, (int)('a' + (int)i), len);
@@ -284,7 +292,15 @@ static void t_url_and_request_at_cap(ctest_t *t) {
     memcpy(g_big + n, ":65535/", 7);
     n += 7;
     memset(g_big + n, 'p', HTTP_MAX_URL - n);
-    n = HTTP_MAX_URL;
+    return host;
+}
+
+static void t_url_and_request_at_cap(ctest_t *t) {
+    static const char tail[] = " HTTP/1.1\r\nHost: ";
+    static const char req_rest[] = "\r\nUser-Agent: simple-test/1.0\r\nAccept: */*\r\nConnection: close\r\n\r\n";
+    char *h = build_cap_url(t);
+    size_t n = HTTP_MAX_URL;
+    http_url_t u;
     CHECK_EQ_I64(t, http_url_split(S(g_big, n), &u), HTTP_OK);
     CHECK_EQ_U64(t, u.host.len, 253u);
     CHECK(t, u.host.ptr == h);
@@ -295,7 +311,6 @@ static void t_url_and_request_at_cap(ctest_t *t) {
     CHECK_EQ_I64(t, http_url_split(S(g_big, n), &u), HTTP_OK);
     CHECK(t, core_buf_init(&g_b, g_store, sizeof g_store));
     CHECK_EQ_I64(t, http_request_write(&g_b, &u, LIT("simple-test"), LIT("1.0")), HTTP_OK);
-    /* "GET " + target + " HTTP/1.1\r\nHost: " + host + ":65535" + the fixed trailer lines. */
     CHECK_EQ_U64(t, core_buf_len(&g_b), 4u + u.target.len + (sizeof tail - 1) + 253u + 6u + sizeof req_rest - 1);
     CHECK_EQ_MEM(t, core_buf_cstr(&g_b), 4, "GET ", 4);
     CHECK_EQ_MEM(t, core_buf_cstr(&g_b) + 4, u.target.len, u.target.ptr, u.target.len);

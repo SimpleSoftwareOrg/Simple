@@ -185,7 +185,7 @@ static void t_posting_args_every_served_name_is_accepted(ctest_t *test) {
         size_t offset = 0;
         CHECK(test, core_arena_init(&arena, args_arena, sizeof args_arena));
         CHECK_EQ_I64(test, json_parse(&arena, core_str_from_cstr(posting_args_kit_schema(call->slot, call->tool)), NULL,
-                                      &root, &offset), JSON_OK);
+                                      (json_output_t){&root, &offset}), JSON_OK);
         named = json_obj_get(root, core_str_from_cstr("properties"));
         CHECK(test, json_len(named) > 0);
         for (size_t key = 0; key < json_len(named); key++) {

@@ -134,6 +134,16 @@ typedef struct osal_nice {
     int32_t value;
 } osal_nice;
 
+typedef struct osal_entry_t {
+    void *(*fn)(void *);
+    void *arg;
+} osal_entry_t;
+
+typedef struct osal_deadline_t {
+    int64_t sec;
+    int64_t nsec;
+} osal_deadline_t;
+
 typedef struct osal_sys_t {
     /* pthread_attr_init / pthread_attr_destroy */
     int (*attr_init)(void *ctx, void *attr);
@@ -141,7 +151,7 @@ typedef struct osal_sys_t {
     /* pthread_attr_setstack(attr, addr, size) */
     int (*attr_setstack)(void *ctx, void *attr, void *addr, size_t size);
     /* pthread_create(slot, attr, entry, arg); stores the thread id in the OSAL_TID_SIZE-byte `slot` */
-    int (*thread_create)(void *ctx, void *slot, const void *attr, void *(*entry)(void *), void *arg);
+    int (*thread_create)(void *ctx, void *slot, const void *attr, osal_entry_t entry);
     /* pthread_join(id stored in slot, NULL) */
     int (*thread_join)(void *ctx, void *slot);
     /* pthread_mutexattr_init / pthread_mutexattr_destroy / pthread_mutexattr_setprotocol(PTHREAD_PRIO_INHERIT) */
@@ -161,7 +171,7 @@ typedef struct osal_sys_t {
      * time, _signal, _broadcast, _destroy */
     int (*cond_init)(void *ctx, void *c, const void *attr);
     int (*cond_wait)(void *ctx, void *c, void *m);
-    int (*cond_timedwait)(void *ctx, void *c, void *m, int64_t sec, int64_t nsec);
+    int (*cond_timedwait)(void *ctx, void *c, void *m, osal_deadline_t deadline);
     int (*cond_signal)(void *ctx, void *c);
     int (*cond_broadcast)(void *ctx, void *c);
     int (*cond_destroy)(void *ctx, void *c);

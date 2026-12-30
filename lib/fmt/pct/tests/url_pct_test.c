@@ -22,24 +22,23 @@ static int unreserved(unsigned c) {
            c == '.' || c == '_' || c == '~';
 }
 
-/* Encodes (in, inlen) into a fresh 512-byte buffer; expects URL_OK and exactly `ex`. */
-static void enc(ctest_t *t, const char *in, size_t inlen, const char *ex, size_t exlen) {
+static void enc(ctest_t *t, core_str_t in, core_str_t ex) {
     fresh(512);
-    CHECK_EQ_I64(t, url_pct_encode(&B, (core_str_t){in, inlen}), URL_OK);
-    CHECK_EQ_U64(t, core_buf_len(&B), exlen);
-    CHECK_EQ_MEM(t, core_buf_cstr(&B), core_buf_len(&B), ex, exlen);
+    CHECK_EQ_I64(t, url_pct_encode(&B, in), URL_OK);
+    CHECK_EQ_U64(t, core_buf_len(&B), ex.len);
+    CHECK_EQ_MEM(t, core_buf_cstr(&B), core_buf_len(&B), ex.ptr, ex.len);
     CHECK(t, !core_buf_overflow(&B));
 }
-#define ENC(t, in, ex) enc((t), (in), sizeof(in) - 1, (ex), sizeof(ex) - 1)
+#define ENC(t, in, ex) enc((t), LIT(in), LIT(ex))
 
-static void dec(ctest_t *t, const char *in, size_t inlen, const char *ex, size_t exlen) {
+static void dec(ctest_t *t, core_str_t in, core_str_t ex) {
     fresh(512);
-    CHECK_EQ_I64(t, url_pct_decode(&B, (core_str_t){in, inlen}), URL_OK);
-    CHECK_EQ_U64(t, core_buf_len(&B), exlen);
-    CHECK_EQ_MEM(t, core_buf_cstr(&B), core_buf_len(&B), ex, exlen);
+    CHECK_EQ_I64(t, url_pct_decode(&B, in), URL_OK);
+    CHECK_EQ_U64(t, core_buf_len(&B), ex.len);
+    CHECK_EQ_MEM(t, core_buf_cstr(&B), core_buf_len(&B), ex.ptr, ex.len);
     CHECK(t, !core_buf_overflow(&B));
 }
-#define DEC(t, in, ex) dec((t), (in), sizeof(in) - 1, (ex), sizeof(ex) - 1)
+#define DEC(t, in, ex) dec((t), LIT(in), LIT(ex))
 
 static void t_encode_unreserved_kept(ctest_t *t) {
     ENC(t, "abcxyz", "abcxyz");
@@ -58,37 +57,20 @@ static void t_encode_space_is_percent20(ctest_t *t) {
 }
 
 static void t_encode_reserved_and_special(ctest_t *t) {
-    ENC(t, "+", "%2B");
-    ENC(t, "a+b", "a%2Bb");
-    ENC(t, "%", "%25");
-    ENC(t, "100%", "100%25");
-    ENC(t, "%41", "%2541");
-    ENC(t, "a/b?c=d&e#f", "a%2Fb%3Fc%3Dd%26e%23f");
-    ENC(t, "!", "%21");
-    ENC(t, "*", "%2A");
-    ENC(t, "'", "%27");
-    ENC(t, "(", "%28");
-    ENC(t, ")", "%29");
-    ENC(t, ";", "%3B");
-    ENC(t, ":", "%3A");
-    ENC(t, "@", "%40");
-    ENC(t, "$", "%24");
-    ENC(t, ",", "%2C");
-    ENC(t, "[", "%5B");
-    ENC(t, "]", "%5D");
-    ENC(t, "\"", "%22");
-    ENC(t, "<", "%3C");
-    ENC(t, ">", "%3E");
-    ENC(t, "\\", "%5C");
-    ENC(t, "^", "%5E");
-    ENC(t, "`", "%60");
-    ENC(t, "{", "%7B");
-    ENC(t, "|", "%7C");
-    ENC(t, "}", "%7D");
-    ENC(t, "\x7f", "%7F");
-    ENC(t, "\t", "%09");
-    ENC(t, "\n", "%0A");
-    ENC(t, "\r\n", "%0D%0A");
+    static const struct {
+        const char *in;
+        const char *ex;
+    } cases[] = {
+        {"+", "%2B"}, {"a+b", "a%2Bb"}, {"%", "%25"}, {"100%", "100%25"}, {"%41", "%2541"},
+        {"a/b?c=d&e#f", "a%2Fb%3Fc%3Dd%26e%23f"}, {"!", "%21"}, {"*", "%2A"}, {"'", "%27"},
+        {"(", "%28"}, {")", "%29"}, {";", "%3B"}, {":", "%3A"}, {"@", "%40"}, {"$", "%24"},
+        {",", "%2C"}, {"[", "%5B"}, {"]", "%5D"}, {"\"", "%22"}, {"<", "%3C"}, {">", "%3E"},
+        {"\\", "%5C"}, {"^", "%5E"}, {"`", "%60"}, {"{", "%7B"}, {"|", "%7C"}, {"}", "%7D"},
+        {"\x7f", "%7F"}, {"\t", "%09"}, {"\n", "%0A"}, {"\r\n", "%0D%0A"}
+    };
+    for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
+        enc(t, core_str_from_cstr(cases[i].in), core_str_from_cstr(cases[i].ex));
+    }
 }
 
 static void t_encode_bytes_are_upper_case_hex(ctest_t *t) {
@@ -126,7 +108,7 @@ static void t_encode_every_byte_value(ctest_t *t) {
             ex[2] = hex[c & 15];
             exlen = 3;
         }
-        enc(t, in, 1, ex, exlen);
+        enc(t, (core_str_t){in, 1}, (core_str_t){ex, exlen});
     }
 }
 
@@ -248,9 +230,9 @@ static void t_decode_every_byte_both_cases(ctest_t *t) {
         char b[3] = {'%', up[c >> 4], up[c & 15]};
         char e[3] = {'%', up[c >> 4], lo[c & 15]};
         char ex[1] = {(char)c};
-        dec(t, a, 3, ex, 1);
-        dec(t, b, 3, ex, 1);
-        dec(t, e, 3, ex, 1);
+        dec(t, (core_str_t){a, 3}, (core_str_t){ex, 1});
+        dec(t, (core_str_t){b, 3}, (core_str_t){ex, 1});
+        dec(t, (core_str_t){e, 3}, (core_str_t){ex, 1});
     }
 }
 
@@ -265,37 +247,16 @@ static void bad(ctest_t *t, const char *in, size_t inlen) {
 #define BAD(t, in) bad((t), (in), sizeof(in) - 1)
 
 static void t_decode_malformed_sequences(ctest_t *t) {
-    BAD(t, "%");
-    BAD(t, "%4");
-    BAD(t, "%zz");
-    BAD(t, "%4g");
-    BAD(t, "%g4");
-    BAD(t, "%GG");
-    BAD(t, "abc%");
-    BAD(t, "abc%2");
-    BAD(t, "%%41");
-    BAD(t, "%41%");
-    BAD(t, "%41%4");
-    BAD(t, "%41%zz");
-    BAD(t, "a%zzb");
-    BAD(t, "% 20");
-    BAD(t, "%2 0");
-    BAD(t, "%-1");
-    BAD(t, "%+1");
-    BAD(t, "%\xc3\xa9");
+    static const char *const cases[] = {
+        "%", "%4", "%zz", "%4g", "%g4", "%GG", "abc%", "abc%2", "%%41", "%41%", "%41%4", "%41%zz",
+        "a%zzb", "% 20", "%2 0", "%-1", "%+1", "%\xc3\xa9", "%0x", "%/0", "%:0", "%@0", "%`0",
+        "%0/", "%0:", "%0@", "%0G", "%0`", "%0g"
+    };
+    for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
+        bad(t, cases[i], strlen(cases[i]));
+    }
     BAD(t, "%2\0");
     BAD(t, "%\0" "1");
-    BAD(t, "%0x");
-    BAD(t, "%/0");
-    BAD(t, "%:0");
-    BAD(t, "%@0");
-    BAD(t, "%`0");
-    BAD(t, "%0/");
-    BAD(t, "%0:");
-    BAD(t, "%0@");
-    BAD(t, "%0G");
-    BAD(t, "%0`");
-    BAD(t, "%0g");
 }
 
 static void t_decode_each_nonhex_digit_rejected(ctest_t *t) {
@@ -360,34 +321,47 @@ static unsigned rnd(void) {   /* xorshift64*, seeded and local to this file */
     return (unsigned)((g_state * UINT64_C(0x2545F4914F6CDD1D)) >> 33);
 }
 
-static void t_roundtrip_random_bytes(ctest_t *t) {
-    unsigned i;
-    g_state = UINT64_C(0x1234567890ABCDEF);
-    for (i = 0; i < 3000; i++) {
-        static char in[80], enc_[512], back[512];
-        size_t n = rnd() % 81, k, elen, expect_len = 0;
-        core_buf_t e, d;
-        int ok_shape = 1;
-        for (k = 0; k < n; k++) {
-            unsigned r = rnd();
-            in[k] = (char)((r & 3) == 0 ? (unsigned)(unsigned char)"-._~ /?#&=+%"[(r >> 2) % 12] : (r >> 8) & 255);
-            expect_len += unreserved((unsigned char)in[k]) ? 1 : 3;
+static size_t fill_random_sample(char *in, size_t n) {
+    size_t expect_len = 0;
+    for (size_t k = 0; k < n; k++) {
+        unsigned r = rnd();
+        in[k] = (char)((r & 3) == 0 ? (unsigned)(unsigned char)"-._~ /?#&=+%"[(r >> 2) % 12] : (r >> 8) & 255);
+        expect_len += unreserved((unsigned char)in[k]) ? 1 : 3;
+    }
+    return expect_len;
+}
+
+static bool is_upper_hex(char c) {
+    return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'F');
+}
+
+static bool encoded_shape_ok(const char *encoded, size_t elen) {
+    for (size_t k = 0; k < elen; k++) {
+        unsigned char c = (unsigned char)encoded[k];
+        if (c == '%') {
+            if (k + 2 >= elen || !is_upper_hex(encoded[k + 1]) || !is_upper_hex(encoded[k + 2])) {
+                return false;
+            }
+            k += 2;
+        } else if (!unreserved(c)) {
+            return false;
         }
+    }
+    return true;
+}
+
+static void t_roundtrip_random_bytes(ctest_t *t) {
+    g_state = UINT64_C(0x1234567890ABCDEF);
+    for (unsigned i = 0; i < 3000; i++) {
+        static char in[80], enc_[512], back[512];
+        size_t n = rnd() % 81;
+        size_t expect_len = fill_random_sample(in, n);
+        core_buf_t e, d;
         (void)core_buf_init(&e, enc_, sizeof enc_);
         CHECK_EQ_I64(t, url_pct_encode(&e, (core_str_t){in, n}), URL_OK);
-        elen = core_buf_len(&e);
+        size_t elen = core_buf_len(&e);
         CHECK_EQ_U64(t, elen, expect_len);
-        for (k = 0; k < elen; k++) {
-            unsigned char c = (unsigned char)enc_[k];
-            if (c == '%') {
-                if (k + 2 >= elen) { ok_shape = 0; break; }
-                if (!strchr("0123456789ABCDEF", enc_[k + 1]) || !strchr("0123456789ABCDEF", enc_[k + 2])) ok_shape = 0;
-                k += 2;
-            } else if (!unreserved(c)) {
-                ok_shape = 0;
-            }
-        }
-        CHECK(t, ok_shape);
+        CHECK(t, encoded_shape_ok(enc_, elen));
         (void)core_buf_init(&d, back, sizeof back);
         CHECK_EQ_I64(t, url_pct_decode(&d, (core_str_t){enc_, elen}), URL_OK);
         CHECK_EQ_U64(t, core_buf_len(&d), n);

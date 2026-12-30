@@ -23,7 +23,7 @@ enum {
     BODY_BYTES = 512
 };
 
-typedef union j1_scratch {
+typedef struct j1_scratch {
     mcpserve_scratch serve;
     reply_scratch reply;
     declare_scratch declare;

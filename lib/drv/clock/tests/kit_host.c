@@ -96,7 +96,7 @@ static void default_settings(void) {
 }
 
 void clock_kit_reset(void) {
-    testfit_sure(simfs_init(&clock_kit_fs, fs_storage, sizeof fs_storage, KIT_FILES, KIT_DATA_BYTES));
+    testfit_sure(simfs_init(&clock_kit_fs, (simfs_storage){fs_storage, sizeof fs_storage}, KIT_FILES, KIT_DATA_BYTES));
     simclock_init(&wall, KIT_MONO_START);
     simclock_wall_set(&wall, KIT_WALL_SECONDS, 0);
     mono_now = KIT_MONO_START;

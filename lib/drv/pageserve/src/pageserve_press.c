@@ -77,7 +77,7 @@ void pageserve_press_enter(pageserve *driver, uint32_t index, size_t head_bytes,
 static bool pageserve_press_no_extra(pageserve *driver, uint32_t index) {
     unsigned char extra = 0;
     size_t got = 0;
-    plis_rc_t more = plis_recv(driver->config.listener, index, &extra, 1, &got);
+    plis_rc_t more = plis_recv(driver->config.listener, index, (plis_room_t){&extra, 1}, &got);
     extra = 0;
     if (more == PLIS_OK && got > 0) {
         pageserve_refuse_press(driver, index, PAGESERVE_BAD_REQUEST);
@@ -121,7 +121,7 @@ void pageserve_read_body(pageserve *driver, uint32_t index) {
     while (slot->phase == PAGESERVE_PRESS_BODY && room->body_got < room->body_len) {
         size_t got = 0;
         size_t left = room->body_len - room->body_got;
-        plis_rc_t received = plis_recv(driver->config.listener, index, room->body + room->body_got, left, &got);
+        plis_rc_t received = plis_recv(driver->config.listener, index, (plis_room_t){room->body + room->body_got, left}, &got);
         if (received == PLIS_AGAIN) return;
         if (received != PLIS_OK || got == 0 || got > left) {
             pageserve_close(driver, index);

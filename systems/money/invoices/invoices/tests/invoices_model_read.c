@@ -181,6 +181,15 @@ static void model_reading_outputs(const model_run *run, const invoices_submit_re
     }
 }
 
+static void init_reading_answer(invoices_answered_files *answer, const invoices_submit_reading *reading) {
+    memset(answer, 0, sizeof *answer);
+    answer->call = reading->call;
+    answer->invoice = model_clamp(reading->invoice, 8192);
+    answer->reading_state = reading->outcome >= 2 && reading->outcome <= 5 ? reading->outcome : 0;
+    answer->outcome = INVOICES_OUTCOME_DONE;
+    answer->result = INVOICES_RESULT_DONE;
+}
+
 void model_reading(const model_run *run) {
     static invoices_submit_reading reading;
     static invoices_answered_files answer;
@@ -193,12 +202,7 @@ void model_reading(const model_run *run) {
     lengths[2] = reading.vat_no_len;
     lengths[3] = reading.note_len;
     parts = model_split(run->request, sizeof reading, lengths, 4);
-    memset(&answer, 0, sizeof answer);
-    answer.call = reading.call;
-    answer.invoice = model_clamp(reading.invoice, 8192);
-    answer.reading_state = reading.outcome >= 2 && reading.outcome <= 5 ? reading.outcome : 0;
-    answer.outcome = INVOICES_OUTCOME_DONE;
-    answer.result = INVOICES_RESULT_DONE;
+    init_reading_answer(&answer, &reading);
     model_reading_outputs(run, &reading, &parts, &answer);
     invoices_model_put(run->output, INVOICES_ANSWERED_FILES, &answer, sizeof answer);
 }

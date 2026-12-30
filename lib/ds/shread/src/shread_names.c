@@ -2,6 +2,8 @@
 
 #include "lib/ds/shread/src/shread_internal.h"
 
+enum { PAIR_BYTES = 2 };
+
 static core_str_t without_slashes(core_str_t name) {
     while (name.len > 1 && name.ptr[name.len - 1u] == '/') name.len--;
     return name;
@@ -10,7 +12,7 @@ static core_str_t without_slashes(core_str_t name) {
 core_str_t shread_base(core_str_t name) {
     name = without_slashes(name);
     size_t from = name.len;
-    if (name.len < 2) return name;
+    if (name.len < PAIR_BYTES) return name;
     while (from != 0 && name.ptr[from - 1u] != '/') from--;
     return (core_str_t){name.ptr + from, name.len - from};
 }

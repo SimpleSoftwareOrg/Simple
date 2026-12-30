@@ -73,7 +73,7 @@ bool times_kit_end(void) {
     uint32_t count = 0;
     bool more = false;
     posix_fs_t kept;
-    if (posix_fs_open(&kept, &posix_fs_sys_libc, NULL, folder_path, KIT_FOLDER_MODE) != PORTS_KFS_OK) return false;
+    if (posix_fs_open(&kept, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){folder_path, KIT_FOLDER_MODE}) != PORTS_KFS_OK) return false;
     if (posix_fs_ops.list(&kept, (core_str_t){NULL, 0}, names, KIT_NAMES, &count, &more) != PORTS_KFS_OK) count = 0;
     for (uint32_t index = 0; index < count; index++) {
         if (posix_fs_ops.remove(&kept, core_str_from_cstr(names[index].name)) != PORTS_KFS_OK) more = true;

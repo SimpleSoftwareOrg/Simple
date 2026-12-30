@@ -1,7 +1,6 @@
 /* posix_fs: read_at and truncate on the real libc table in fresh directories under $TMPDIR (the cwd when unset).
- * Windows at, inside and past the end, cap 0, the last 4096 bytes of a file built by appends, truncate to 0, to the middle and to the same size, the larger-size ARG, NOT_FOUND, NAME, IO (a
- * subdirectory), a read and an append after a truncate, and no descriptor left open. Public header and the kfs
- * table only; bytes are checked through the port and on disk. */
+ * Windows at, inside and past the end, cap 0, tail of an appended file, truncate to 0/middle/same size,
+ * larger-size ARG, NOT_FOUND, NAME, IO (a subdirectory), read/append after truncate, and no leaked descriptors. */
 #define _GNU_SOURCE
 #include <stdio.h>
 #include <string.h>
@@ -52,7 +51,7 @@ static ports_kfs_err_t at(const char *name, uint64_t off, size_t cap, size_t *n)
 
 static void begin(ctest_t *t) {
     kit_tmpdir_make(t, g_dir);
-    CHECK_EQ_I64(t, posix_fs_open(&g_fs, &posix_fs_sys_libc, NULL, g_dir, 0700u), PORTS_KFS_OK);
+    CHECK_EQ_I64(t, posix_fs_open(&g_fs, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){g_dir, 0700u}), PORTS_KFS_OK);
 }
 
 static void end(ctest_t *t, size_t leftover) {
@@ -66,24 +65,28 @@ static void pattern(void) {
     }
 }
 
-/* OK, n == want_n, the bytes equal src[off..off+want_n), and nothing after them was touched. */
-static void window(ctest_t *t, const char *name, uint64_t off, size_t cap, size_t want_n) {
+typedef struct win_req_t {
+    uint64_t off;
+    size_t cap;
+    size_t want_n;
+} win_req_t;
+
+static void window(ctest_t *t, const char *name, win_req_t req) {
     size_t n = 0;
-    CHECK_EQ_I64(t, at(name, off, cap, &n), PORTS_KFS_OK);
-    CHECK_EQ_U64(t, n, want_n);
-    if (n == want_n && want_n > 0u) {
-        CHECK_EQ_MEM(t, g_got, want_n, g_src + off, want_n);
+    CHECK_EQ_I64(t, at(name, req.off, req.cap, &n), PORTS_KFS_OK);
+    CHECK_EQ_U64(t, n, req.want_n);
+    if (n == req.want_n && req.want_n > 0u) {
+        CHECK_EQ_MEM(t, g_got, req.want_n, g_src + req.off, req.want_n);
     }
-    for (size_t i = want_n; i < want_n + 8u; i++) {
+    for (size_t i = req.want_n; i < req.want_n + 8u; i++) {
         CHECK_EQ_U64(t, g_got[i], SENT);
     }
 }
 
-/* The file on disk holds exactly src[0..len). */
 static void on_disk(ctest_t *t, const char *name, size_t len) {
     static unsigned char disk[BIGN + 64u];
     size_t n = 0;
-    CHECK(t, kit_dir_read(g_dir, name, disk, sizeof disk, &n));
+    CHECK(t, kit_dir_read(g_dir, name, (kit_buf_t){disk, sizeof disk}, &n));
     CHECK_EQ_U64(t, n, len);
     CHECK_EQ_MEM(t, disk, len, g_src, len);
 }
@@ -92,21 +95,21 @@ static void t_real_window_basics(ctest_t *t) {
     pattern();
     begin(t);
     CHECK_EQ_I64(t, rep("k", g_src, 3000), PORTS_KFS_OK);
-    window(t, "k", 0, 4, 4);
-    window(t, "k", 1000, 4, 4);
-    window(t, "k", 0, 1, 1);
-    window(t, "k", 2999, 1, 1);     /* the last byte (control for the next two) */
-    window(t, "k", 2996, 100, 4);   /* cap larger than the remainder: short, OK */
-    window(t, "k", 0, 3000, 3000);  /* cap == size */
-    window(t, "k", 0, 3001, 3000);  /* cap == size + 1 */
-    window(t, "k", 2990, 10, 10);   /* cap == remainder */
-    window(t, "k", 2990, 9, 9);
-    window(t, "k", 2990, 11, 10);
-    window(t, "k", 3000, 4, 0);     /* at the size */
-    window(t, "k", 3001, 4, 0);
-    window(t, "k", 0x100000000ull, 4, 0);
-    window(t, "k", UINT64_MAX, 4, 0);
-    window(t, "k", UINT64_MAX, 1, 0);
+    window(t, "k", (win_req_t){0, 4, 4});
+    window(t, "k", (win_req_t){1000, 4, 4});
+    window(t, "k", (win_req_t){0, 1, 1});
+    window(t, "k", (win_req_t){2999, 1, 1});
+    window(t, "k", (win_req_t){2996, 100, 4});
+    window(t, "k", (win_req_t){0, 3000, 3000});
+    window(t, "k", (win_req_t){0, 3001, 3000});
+    window(t, "k", (win_req_t){2990, 10, 10});
+    window(t, "k", (win_req_t){2990, 9, 9});
+    window(t, "k", (win_req_t){2990, 11, 10});
+    window(t, "k", (win_req_t){3000, 4, 0});
+    window(t, "k", (win_req_t){3001, 4, 0});
+    window(t, "k", (win_req_t){0x100000000ull, 4, 0});
+    window(t, "k", (win_req_t){UINT64_MAX, 4, 0});
+    window(t, "k", (win_req_t){UINT64_MAX, 1, 0});
     end(t, 1);
 }
 
@@ -132,9 +135,9 @@ static void t_real_cap_zero_and_empty_file(ctest_t *t) {
     CHECK_EQ_I64(t, k.ops->read_at(k.ctx, nm("nope"), 0, NULL, 0, &n), PORTS_KFS_E_NOT_FOUND); /* still checks */
     CHECK_EQ_U64(t, n, 99u);
     CHECK_EQ_I64(t, k.ops->read_at(k.ctx, nm("a/b"), 0, NULL, 0, &n), PORTS_KFS_E_NAME);
-    window(t, "k", 0, 4, 4);   /* control: cap 4 reads */
-    window(t, "e", 0, 4, 0);   /* an empty file */
-    window(t, "e", 7, 4, 0);
+    window(t, "k", (win_req_t){0, 4, 4});
+    window(t, "e", (win_req_t){0, 4, 0});
+    window(t, "e", (win_req_t){7, 4, 0});
     end(t, 2);
 }
 
@@ -144,16 +147,16 @@ static void t_real_tail_window_of_a_file_built_by_appends(ctest_t *t) {
     for (size_t i = 0; i < BIGN; i += 100u) {
         CHECK_EQ_I64(t, app("day", g_src + i, 100u), PORTS_KFS_OK);
     }
-    window(t, "day", BIGN - 4096u, 4096, 4096);
-    window(t, "day", BIGN - 4096u, 8192, 4096);
-    window(t, "day", BIGN - 4095u, 4096, 4095);
-    window(t, "day", BIGN - 4097u, 4096, 4096);
-    window(t, "day", 0, 4096, 4096);
-    window(t, "day", 4096, 4096, 4096);
-    window(t, "day", 8192, 4096, BIGN - 8192u);
-    window(t, "day", 0, BIGN, BIGN);         /* bigger than one block: no hidden cap */
-    window(t, "day", 100, 9000, 9000);
-    window(t, "day", 100, BIGN, BIGN - 100u);
+    window(t, "day", (win_req_t){BIGN - 4096u, 4096, 4096});
+    window(t, "day", (win_req_t){BIGN - 4096u, 8192, 4096});
+    window(t, "day", (win_req_t){BIGN - 4095u, 4096, 4095});
+    window(t, "day", (win_req_t){BIGN - 4097u, 4096, 4096});
+    window(t, "day", (win_req_t){0, 4096, 4096});
+    window(t, "day", (win_req_t){4096, 4096, 4096});
+    window(t, "day", (win_req_t){8192, 4096, BIGN - 8192u});
+    window(t, "day", (win_req_t){0, BIGN, BIGN});
+    window(t, "day", (win_req_t){100, 9000, 9000});
+    window(t, "day", (win_req_t){100, BIGN, BIGN - 100u});
     end(t, 1);
 }
 
@@ -187,13 +190,23 @@ static void t_real_tail_window_of_a_file_over_1_mib(ctest_t *t) {
     end(t, 1);
 }
 
+static void check_read_at_bad_args(ctest_t *t, ports_kfs_t k) {
+    size_t n = 99u;
+    memset(g_got, SENT, sizeof g_got);
+    CHECK_EQ_I64(t, k.ops->read_at(k.ctx, nm("k"), 0, g_got, 4, NULL), PORTS_KFS_E_ARG);
+    CHECK_EQ_I64(t, k.ops->read_at(k.ctx, nm("k"), 0, NULL, 4, &n), PORTS_KFS_E_ARG);
+    CHECK_EQ_I64(t, k.ops->read_at(k.ctx, nm("k"), 50, NULL, 4, &n), PORTS_KFS_E_ARG);
+    CHECK_EQ_I64(t, k.ops->read_at(NULL, nm("k"), 0, g_got, 4, &n), PORTS_KFS_E_ARG);
+    CHECK_EQ_U64(t, n, 99u);
+    CHECK_EQ_U64(t, g_got[0], SENT);
+}
+
 static void t_real_read_at_errors_leave_outputs(ctest_t *t) {
     static const char *const bad[] = {"", ".", "..", ".hid", "a/b", "a\x01", "a\x7f"};
     size_t n = 99u;
-    ports_kfs_t k;
     pattern();
     begin(t);
-    k = posix_fs_port(&g_fs);
+    ports_kfs_t k = posix_fs_port(&g_fs);
     CHECK_EQ_I64(t, rep("k", g_src, 10), PORTS_KFS_OK);
     CHECK_EQ_I64(t, at("nope", 0, 4, &n), PORTS_KFS_E_NOT_FOUND);
     CHECK_EQ_U64(t, n, 99u);
@@ -203,18 +216,11 @@ static void t_real_read_at_errors_leave_outputs(ctest_t *t) {
         CHECK_EQ_U64(t, n, 99u);
         CHECK_EQ_U64(t, g_got[0], SENT);
     }
-    n = 99u;
-    memset(g_got, SENT, sizeof g_got);
-    CHECK_EQ_I64(t, k.ops->read_at(k.ctx, nm("k"), 0, g_got, 4, NULL), PORTS_KFS_E_ARG);
-    CHECK_EQ_I64(t, k.ops->read_at(k.ctx, nm("k"), 0, NULL, 4, &n), PORTS_KFS_E_ARG);
-    CHECK_EQ_I64(t, k.ops->read_at(k.ctx, nm("k"), 50, NULL, 4, &n), PORTS_KFS_E_ARG);
-    CHECK_EQ_I64(t, k.ops->read_at(NULL, nm("k"), 0, g_got, 4, &n), PORTS_KFS_E_ARG);
-    CHECK_EQ_U64(t, n, 99u);
-    CHECK_EQ_U64(t, g_got[0], SENT);
-    window(t, "k", 0, 4, 4); /* control: valid arguments */
+    check_read_at_bad_args(t, k);
+    window(t, "k", (win_req_t){0, 4, 4});
     posix_fs_close(&g_fs);
     n = 99u;
-    CHECK_EQ_I64(t, at("k", 0, 4, &n), PORTS_KFS_E_IO); /* a closed object */
+    CHECK_EQ_I64(t, at("k", 0, 4, &n), PORTS_KFS_E_IO);
     CHECK_EQ_U64(t, n, 99u);
     CHECK_EQ_U64(t, kit_tmpdir_remove(t, g_dir), 1);
 }
@@ -300,9 +306,9 @@ static void t_real_read_and_append_after_truncate(ctest_t *t) {
     begin(t);
     CHECK_EQ_I64(t, rep("k", g_src, 1000), PORTS_KFS_OK);
     CHECK_EQ_I64(t, tr("k", 600), PORTS_KFS_OK);
-    window(t, "k", 590, 100, 10);   /* the cut shows */
-    window(t, "k", 600, 100, 0);
-    window(t, "k", 700, 100, 0);    /* old bytes do not come back */
+    window(t, "k", (win_req_t){590, 100, 10});
+    window(t, "k", (win_req_t){600, 100, 0});
+    window(t, "k", (win_req_t){700, 100, 0});
     CHECK_EQ_I64(t, app("k", "XY", 2), PORTS_KFS_OK);
     CHECK_EQ_I64(t, rd("k", &n), PORTS_KFS_OK);
     CHECK_EQ_U64(t, n, 602);

@@ -43,6 +43,7 @@
 #include <stdint.h>
 
 #include "lib/base/core/str.h"
+#include "lib/fmt/jpnum/jpnum.h"
 
 typedef enum { JLEX_MORE, JLEX_STR, JLEX_NUM, JLEX_TRUE, JLEX_FALSE, JLEX_NULL, JLEX_ERR } jlex_res_t;
 
@@ -56,7 +57,24 @@ typedef enum {
 
 /* Inline state: the caller declares it, never touches the fields. */
 typedef struct jlex_t {
-    uint64_t priv_[9];
+    unsigned char *scratch;
+    size_t cap;
+    size_t str_eff;
+    size_t len;
+    uint64_t tok_off;
+    uint64_t mark;
+    uint32_t cp;
+    uint32_t lo;
+    unsigned char ubuf[4];
+    unsigned char have;
+    unsigned char need;
+    unsigned char hexn;
+    unsigned char litpos;
+    unsigned char st;
+    unsigned char err;
+    unsigned char litk;
+    bool limit_first;
+    jpnum_t num;
 } jlex_t;
 
 /* scratch may be NULL only with cap 0. max_string: maximum decoded length of a string (SIZE_MAX: only cap limits it). */

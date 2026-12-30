@@ -6,6 +6,7 @@
 
 #include "lib/base/core/str.h"
 #include "lib/rt/evcontract/evcontract.h"
+#include "lib/view/argpick/argpick.h"
 #include "lib/view/args/args.h"
 #include "systems/money/books/ask_close/ask_close.h"
 #include "systems/money/books/bankbook/bankbook.h"
@@ -83,6 +84,7 @@ __attribute__((warn_unused_result)) uint8_t ask_close_held_length(uint8_t length
 void ask_close_read_device(const ask_close_run *run, ask_close_device_wanted *wanted);
 __attribute__((warn_unused_result)) bool ask_close_device_complete(const ask_close_run *run, const ask_close_device_wanted *wanted);
 __attribute__((warn_unused_result)) bool ask_close_device_free(const ask_close_run *run, const ask_close_device_wanted *wanted);
+void ask_close_keep_pair(books_monthend_submit_fiscal_report *request, const argpick_pair *pair);
 void ask_close_read_figures(const ask_close_run *run, books_monthend_submit_fiscal_report *request);
 void ask_close_read_counters(const ask_close_run *run, books_monthend_submit_fiscal_report *request);
 

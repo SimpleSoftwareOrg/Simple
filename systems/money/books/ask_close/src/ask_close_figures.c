@@ -25,14 +25,14 @@ static const args_keys ask_close_vat_names = {.names = ask_close_vat_figures, .c
 
 _Static_assert(BOOKS_AMOUNTS == 5 && BOOKS_RATES == 4, "five amounts and four rates per report");
 
-static void ask_close_keep_pair(books_monthend_submit_fiscal_report *request, const argpick_pair *pair) {
+void ask_close_keep_pair(books_monthend_submit_fiscal_report *request, const argpick_pair *pair) {
     if (pair->index >= BOOKS_AMOUNTS + BOOKS_RATES) return;
-    request->figures_given |= (1u << pair->index) & UINT16_MAX;
     if (pair->index < BOOKS_AMOUNTS) {
         request->amounts[pair->index] = pair->amount;
+    } else if (!core_narrow_u16((uint64_t)pair->amount, &request->rates[pair->index - BOOKS_AMOUNTS])) {
         return;
     }
-    if (!core_narrow_u16((uint64_t)pair->amount, &request->rates[pair->index - BOOKS_AMOUNTS])) return;
+    request->figures_given |= (1u << pair->index) & UINT16_MAX;
 }
 
 void ask_close_read_figures(const ask_close_run *run, books_monthend_submit_fiscal_report *request) {

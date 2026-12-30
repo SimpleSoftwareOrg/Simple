@@ -95,7 +95,7 @@ bool loopsys_open(loopsys *system, const char *home) {
     while (path.len > 1 && path.ptr[path.len - 1u] == '/') path.len--;
     if (path.len == 0 || path.len > LOOPSYS_HOME_MOST || !looptext_copy(system->home_path, sizeof system->home_path, path)) return false;
     if (access(system->home_path, F_OK) != 0 || !posix_clock_init_real(&system->clock) || !pflock_init_real(&system->lock)) return false;
-    if (posix_fs_open(&system->home, &posix_fs_sys_libc, NULL, system->home_path, LOOPSYS_HOME_MODE) != PORTS_KFS_OK) return false;
+    if (posix_fs_open(&system->home, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){system->home_path, LOOPSYS_HOME_MODE}) != PORTS_KFS_OK) return false;
     system->here = loopsys_narrow(posix_fs_sys_libc.open_dir(NULL, "."));
     system->world.home = posix_fs_port(&system->home);
     system->world.home_path = core_str_from_cstr(system->home_path);

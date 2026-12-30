@@ -93,11 +93,11 @@ static bool same_shape(const merge_t *merge, const json_value_t *left, const jso
 
 static bool same_value(const merge_t *merge, const json_value_t *left, const json_value_t *right) {
     size_t mark = core_arena_mark(merge->arena);
+    mcpi_emit_t emit = {merge->arena, merge->frames};
     core_str_t left_text = {NULL, 0};
     core_str_t right_text = {NULL, 0};
-    bool same = mcpi_text_of(merge->arena, merge->frames, left, merge->text_cap, &left_text) &&
-                mcpi_text_of(merge->arena, merge->frames, right, merge->text_cap, &right_text) &&
-                core_str_eq(left_text, right_text);
+    bool same = mcpi_text_of(&emit, left, merge->text_cap, &left_text) &&
+                mcpi_text_of(&emit, right, merge->text_cap, &right_text) && core_str_eq(left_text, right_text);
     return core_arena_reset_to(merge->arena, mark) && same;
 }
 
@@ -341,10 +341,21 @@ static bool write_properties(merge_t *merge) {
     return true;
 }
 
-bool mcpi_family_schema(json_writer_t *writer, core_arena_t *arena, const mcp_family_t *family,
-                        const json_value_t *const *schemas, size_t text_cap) {
-    merge_t merge = {family, schemas, writer, arena, mcpi_frames(arena), text_cap, NULL};
-    merge.uses = core_arena_alloc(arena, sizeof(*merge.uses) * family->n_actions, _Alignof(const json_value_t *));
+static bool write_schema_tail(json_writer_t *writer) {
+    mcpi_key(writer, "required");
+    json_w_begin_array(writer);
+    json_w_string(writer, mcpi_cstr("action"));
+    json_w_end_array(writer);
+    mcpi_key(writer, "additionalProperties");
+    json_w_bool(writer, false);
+    json_w_end_object(writer);
+    return json_w_ok(writer);
+}
+
+bool mcpi_family_schema(json_writer_t *writer, core_arena_t *arena, const mcpi_family_spec_t *spec) {
+    merge_t merge = {spec->family, spec->schemas, writer, arena, mcpi_frames(arena), spec->text_cap, NULL};
+    merge.uses =
+        core_arena_alloc(arena, sizeof(*merge.uses) * spec->family->n_actions, _Alignof(const json_value_t *));
     if (merge.frames == NULL || merge.uses == NULL) {
         return false;
     }
@@ -357,12 +368,5 @@ bool mcpi_family_schema(json_writer_t *writer, core_arena_t *arena, const mcp_fa
         return false;
     }
     json_w_end_object(writer);
-    mcpi_key(writer, "required");
-    json_w_begin_array(writer);
-    json_w_string(writer, mcpi_cstr("action"));
-    json_w_end_array(writer);
-    mcpi_key(writer, "additionalProperties");
-    json_w_bool(writer, false);
-    json_w_end_object(writer);
-    return json_w_ok(writer);
+    return write_schema_tail(writer);
 }

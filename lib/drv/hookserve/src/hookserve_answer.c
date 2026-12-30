@@ -115,7 +115,7 @@ static bool hookserve_send_step(hookserve *driver, uint32_t index) {
     hookserve_slot_t *slot = &driver->slots[index];
     size_t taken = 0;
     size_t left = slot->answer_len - slot->answer_sent;
-    plis_rc_t result = plis_send(driver->config.listener, index, slot->answer + slot->answer_sent, left, &taken);
+    plis_rc_t result = plis_send(driver->config.listener, index, (plis_bytes_t){slot->answer + slot->answer_sent, left}, &taken);
     if (result == PLIS_AGAIN) {
         slot->blocked = true;
         return false;

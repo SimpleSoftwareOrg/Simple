@@ -63,7 +63,7 @@ static json_err_t read_parse(pagelook *look, const pagelook_list *list, const js
     json_limits_t limits = json_limits_default();
     limits.max_elements = PAGELOOK_VALUES_MAX;
     look->lines[list->used] = ']';
-    return json_parse(&look->arena, (core_str_t){look->lines, list->used + 1}, &limits, rows, place);
+    return json_parse(&look->arena, (core_str_t){look->lines, list->used + 1}, &limits, (json_output_t){rows, place});
 }
 
 static void read_shorten(const pagelook *look, pagelook_list *list, size_t place) {

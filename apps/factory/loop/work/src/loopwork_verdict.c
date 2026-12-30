@@ -10,7 +10,7 @@ static bool loopwork_read_verdict(loopwork *work, const loopbook_ticket *ticket,
     core_str_t text;
     if (!loopwork_file(work, files, name, &text)) return false;
     if (text.ptr == NULL) return true;
-    if (json_parse(&work->arena[LOOPWORK_SMALL], text, NULL, &root, NULL) != JSON_OK || json_type(root) != JSON_OBJECT) {
+    if (json_parse(&work->arena[LOOPWORK_SMALL], text, NULL, (json_output_t){&root, NULL}) != JSON_OK || json_type(root) != JSON_OBJECT) {
         return loopwork_fail(work, "cannot be read", core_str_from_cstr(name));
     }
     *verdict = (looppick_verdict){0};

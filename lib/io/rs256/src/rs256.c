@@ -34,24 +34,24 @@ static uint32_t exponent_value(const uint8_t *e, size_t e_len) {
     return value;
 }
 
-rs256_rc_t rs256_key_set(rs256_key_t *key, const uint8_t *n, size_t n_len, const uint8_t *e, size_t e_len) {
-    uint32_t exponent;
-    if (key == NULL || n == NULL || e == NULL) {
+rs256_rc_t rs256_key_set(rs256_key_t *key, rs256_bytes_t modulus, rs256_bytes_t exponent) {
+    if (key == NULL || modulus.data == NULL || exponent.data == NULL) {
         return RS256_E_ARG;
     }
-    if (!modulus_ok(n, n_len) || e_len < 1 || e_len > RS256_EXPONENT_MAX_BYTES || e[0] == 0) {
+    if (!modulus_ok(modulus.data, modulus.len) || exponent.len < 1 || exponent.len > RS256_EXPONENT_MAX_BYTES ||
+        exponent.data[0] == 0) {
         return RS256_E_KEY;
     }
-    exponent = exponent_value(e, e_len);
-    if (!exponent_ok(exponent)) {
+    uint32_t value = exponent_value(exponent.data, exponent.len);
+    if (!exponent_ok(value)) {
         return RS256_E_KEY;
     }
     memset(key, 0, sizeof *key);
-    if (!core_narrow_u16(n_len, &key->n_len)) {
+    if (!core_narrow_u16(modulus.len, &key->n_len)) {
         return RS256_E_KEY;
     }
-    key->e = exponent;
-    memcpy(key->n, n, n_len);
+    key->e = value;
+    memcpy(key->n, modulus.data, modulus.len);
     return RS256_OK;
 }
 

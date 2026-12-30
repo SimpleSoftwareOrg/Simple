@@ -13,7 +13,7 @@ static char against_kit_out[AGAINST_KIT_TEXT_BYTES];
 static usage_against against_kit_run;
 
 bool against_kit_start(void) {
-    if (!simfs_init(&against_kit_fs, against_kit_store, sizeof against_kit_store, 4, AGAINST_KIT_DATA_BYTES)) return false;
+    if (!simfs_init(&against_kit_fs, (simfs_storage){against_kit_store, sizeof against_kit_store}, 4, AGAINST_KIT_DATA_BYTES)) return false;
     memset(&against_kit_run, 0, sizeof against_kit_run);
     against_kit_run.state = simfs_port(&against_kit_fs);
     against_kit_run.first_day = AGAINST_KIT_FIRST_DAY;

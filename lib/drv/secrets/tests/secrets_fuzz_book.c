@@ -57,7 +57,7 @@ void fuzz_book_begin(void) {
     memset(&book_model, 0, sizeof book_model);
     memset(book_long, 'k', sizeof book_long);
     simrng_seed(&book_random, 5);
-    secrets_fuzz_require(simfs_init(&book_disk, book_disk_memory, sizeof book_disk_memory, FUZZ_BOOK_FILES, FUZZ_BOOK_DATA));
+    secrets_fuzz_require(simfs_init(&book_disk, (simfs_storage){book_disk_memory, sizeof book_disk_memory}, FUZZ_BOOK_FILES, FUZZ_BOOK_DATA));
 }
 
 static size_t fuzz_book_named(core_str_t name) {

@@ -155,9 +155,9 @@ void guestmon_kit_reset(const qmpsim_step *steps, size_t step_count, uint32_t ti
     kit_lock_held = false;
     kit_timeout_cfg = timeout_ms;
     kit_delivery_seq = 0u;
-    testfit_sure(simfs_init(&guestmon_kit.event_fs, kit_event_mem, sizeof kit_event_mem, 4u, KIT_EVENT_DATA));
-    testfit_sure(simfs_init(&guestmon_kit.blob_fs, kit_blob_mem, sizeof kit_blob_mem, 16u, KIT_BLOB_DATA));
-    testfit_sure(simfs_init(&guestmon_kit.shot_fs, kit_shot_mem, sizeof kit_shot_mem, 16u, KIT_SHOT_DATA));
+    testfit_sure(simfs_init(&guestmon_kit.event_fs, (simfs_storage){kit_event_mem, sizeof kit_event_mem}, 4u, KIT_EVENT_DATA));
+    testfit_sure(simfs_init(&guestmon_kit.blob_fs, (simfs_storage){kit_blob_mem, sizeof kit_blob_mem}, 16u, KIT_BLOB_DATA));
+    testfit_sure(simfs_init(&guestmon_kit.shot_fs, (simfs_storage){kit_shot_mem, sizeof kit_shot_mem}, 16u, KIT_SHOT_DATA));
     simclock_init(&guestmon_kit.clock, 1000u);
     simclock_wall_set(&guestmon_kit.clock, 1700000000, 0u);
     simrng_seed(&kit_rng, 42u);

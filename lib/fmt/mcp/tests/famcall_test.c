@@ -11,7 +11,8 @@
 enum { NEWLINES = 600, ARENA_STEP = 256, ARENA_FULL = 1 << 16 };
 
 void fx_caps(size_t arena, size_t text, size_t body);
-bool fx_post(const mcp_server_t *srv, const char *version, const char *method, const char *name, const char *body);
+mcp_in_t fx_in(const char *version, const char *method, const char *name, const char *body);
+bool fx_post(const mcp_server_t *srv, mcp_in_t in);
 uint16_t fx_status(void);
 const json_value_t *fx_root(void);
 const json_value_t *fx_at(const json_value_t *root, const char *path);
@@ -29,7 +30,7 @@ static const char k_give_one[] = "action: give one of list, add, drop.";
 static char g_body[8192];
 
 static const json_value_t *called(ctest_t *t, const mcp_server_t *server, const char *params) {
-    CHECK(t, fx_post(server, k_legacy, NULL, NULL, fx_join(k_call_head, params, "}")));
+    CHECK(t, fx_post(server, fx_in(k_legacy, NULL, NULL, fx_join(k_call_head, params, "}"))));
     return fx_root();
 }
 
@@ -113,7 +114,7 @@ static const char k_modern_call[] =
     "\"io.modelcontextprotocol/clientCapabilities\":{}}}}";
 
 static void modern_call(ctest_t *t, const char *name_header) {
-    CHECK(t, fx_post(famfx_server(FAMFX_FINE), k_modern, "tools/call", name_header, k_modern_call));
+    CHECK(t, fx_post(famfx_server(FAMFX_FINE), fx_in(k_modern, "tools/call", name_header, k_modern_call)));
 }
 
 static void t_the_modern_name_header_names_the_family(ctest_t *t) {
@@ -143,7 +144,7 @@ static const char *many_newlines(void) {
 static void t_arguments_that_grow_three_times_when_rewritten_still_fit(ctest_t *t) {
     const json_value_t *text;
     core_str_t got = {NULL, 0};
-    CHECK(t, fx_post(famfx_server(FAMFX_FINE), k_legacy, NULL, NULL, many_newlines()));
+    CHECK(t, fx_post(famfx_server(FAMFX_FINE), fx_in(k_legacy, NULL, NULL, many_newlines())));
     CHECK_EQ_I64(t, fx_status(), 200);
     text = fx_at(fx_root(), "result>content>0>text");
     CHECK(t, json_get_str(text, &got));
@@ -156,7 +157,7 @@ static void t_every_arena_size_answers_and_never_runs_a_tool_on_failure(ctest_t 
     for (size_t arena = ARENA_STEP; arena <= ARENA_FULL; arena += ARENA_STEP) {
         unsigned before = famfx_tool_calls(0);
         fx_caps(arena, SIZE_MAX, SIZE_MAX);
-        CHECK(t, fx_post(famfx_server(FAMFX_FINE), k_legacy, NULL, NULL, body));
+        CHECK(t, fx_post(famfx_server(FAMFX_FINE), fx_in(k_legacy, NULL, NULL, body)));
         CHECK(t, fx_status() == 200 || fx_status() == 500);
         CHECK_EQ_U64(t, famfx_tool_calls(0), before + (fx_status() == 200 ? 1u : 0u));
     }

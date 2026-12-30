@@ -73,36 +73,33 @@ static void tr_pair(tr_t *r, const char *tag, const http_event_t *ev) {
     tr_str(r, "]\n");
 }
 
-static void tr_event(tr_t *r, const http_event_t *ev) {
+static void tr_status(tr_t *r, const http_event_t *ev) {
     char num[64];
+    snprintf(num, sizeof num, "S%d.%d[", ev->status, ev->minor);
+    tr_str(r, num);
+    tr_slice(r, ev->reason);
+    tr_str(r, "]\n");
+}
+
+static void tr_headers_end(tr_t *r, const http_event_t *ev) {
+    char num[64];
+    snprintf(num, sizeof num, "E%d:%llu\n", (int)ev->framing, (unsigned long long)ev->content_length);
+    tr_str(r, num);
+}
+
+static void tr_event(tr_t *r, const http_event_t *ev) {
     if (ev->kind == HTTP_EV_BODY) {
         tr_body(r, ev->data);
         return;
     }
     tr_flush(r);
     switch (ev->kind) {
-    case HTTP_EV_STATUS:
-        snprintf(num, sizeof num, "S%d.%d[", ev->status, ev->minor);
-        tr_str(r, num);
-        tr_slice(r, ev->reason);
-        tr_str(r, "]\n");
-        break;
-    case HTTP_EV_HEADER:
-        tr_pair(r, "H", ev);
-        break;
-    case HTTP_EV_TRAILER:
-        tr_pair(r, "T", ev);
-        break;
-    case HTTP_EV_HEADERS_END:
-        snprintf(num, sizeof num, "E%d:%llu\n", (int)ev->framing, (unsigned long long)ev->content_length);
-        tr_str(r, num);
-        break;
-    case HTTP_EV_END:
-        tr_str(r, "Z\n");
-        break;
-    default:
-        tr_str(r, "?\n");
-        break;
+    case HTTP_EV_STATUS: tr_status(r, ev); break;
+    case HTTP_EV_HEADER: tr_pair(r, "H", ev); break;
+    case HTTP_EV_TRAILER: tr_pair(r, "T", ev); break;
+    case HTTP_EV_HEADERS_END: tr_headers_end(r, ev); break;
+    case HTTP_EV_END: tr_str(r, "Z\n"); break;
+    default: tr_str(r, "?\n"); break;
     }
 }
 
@@ -144,12 +141,44 @@ static bool pump(core_str_t in, tr_t *r) {
     return false;
 }
 
-/* Feeds d[0..n) as pieces [0,c1) [c1,c2) and then `step`-byte pieces (0 = the rest in one piece),
- * optionally signals end of stream, and leaves the merged transcript in *r. */
-static void run(const char *d, size_t n, size_t c1, size_t c2, size_t step, int eof, tr_t *r) {
-    size_t off, take;
+typedef struct run_plan_t {
+    size_t c1;
+    size_t c2;
+    size_t step;
+    int eof;
+} run_plan_t;
+
+static void run_eof(tr_t *r) {
     http_event_t ev;
     http_status_t rc;
+    memset(&ev, 0xA5, sizeof ev);
+    rc = http_parser_eof(&g_p, &ev);
+    if (rc != HTTP_OK) {
+        tr_err(r, (int)rc);
+    } else if (ev.kind == HTTP_EV_END) {
+        tr_str(r, "Z\n");
+    } else {
+        tr_str(r, ev.kind == HTTP_EV_NONE ? "eofnone\n" : "?\n");
+    }
+}
+
+static bool pump_rest(const char *d, size_t n, const run_plan_t *plan, tr_t *r) {
+    size_t c1 = plan->c1 < n ? plan->c1 : n;
+    size_t c2 = plan->c2 < c1 ? c1 : (plan->c2 < n ? plan->c2 : n);
+    size_t off, take;
+    if (!pump((core_str_t){d, c1}, r) || !pump((core_str_t){d + c1, c2 - c1}, r)) {
+        return false;
+    }
+    for (off = c2; off < n; off += take) {
+        take = (plan->step == 0 || plan->step > n - off) ? n - off : plan->step;
+        if (!pump((core_str_t){d + off, take}, r)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static void run(const char *d, size_t n, const run_plan_t *plan, tr_t *r) {
     r->n = 0;
     r->bn = 0;
     r->full = false;
@@ -158,32 +187,16 @@ static void run(const char *d, size_t n, size_t c1, size_t c2, size_t step, int 
         tr_str(r, "!init\n");
         return;
     }
-    c1 = c1 < n ? c1 : n;
-    c2 = c2 < c1 ? c1 : (c2 < n ? c2 : n);
-    if (!pump((core_str_t){d, c1}, r) || !pump((core_str_t){d + c1, c2 - c1}, r)) {
+    if (!pump_rest(d, n, plan, r)) {
         return;
     }
-    for (off = c2; off < n; off += take) {
-        take = (step == 0 || step > n - off) ? n - off : step;
-        if (!pump((core_str_t){d + off, take}, r)) {
-            return;
-        }
-    }
     tr_flush(r);
-    if (eof) {
-        memset(&ev, 0xA5, sizeof ev);
-        rc = http_parser_eof(&g_p, &ev);
-        if (rc != HTTP_OK) {
-            tr_err(r, (int)rc);
-        } else if (ev.kind == HTTP_EV_END) {
-            tr_str(r, "Z\n");
-        } else if (ev.kind == HTTP_EV_NONE) {
-            tr_str(r, "eofnone\n");
-        } else {
-            tr_str(r, "?\n");
-        }
+    if (plan->eof) {
+        run_eof(r);
     }
 }
+
+#define RUN(d, n, c1, c2, step, eof, r) run((d), (n), &(run_plan_t){(c1), (c2), (step), (eof)}, (r))
 
 static bool tr_same(const tr_t *a, const tr_t *b) {
     return !a->full && !b->full && a->n == b->n && memcmp(a->b, b->b, a->n) == 0;
@@ -232,12 +245,12 @@ typedef struct case_t {
 
 static void run_case(ctest_t *t, const case_t *c) {
     size_t i;
-    run(c->in, c->len, 0, 0, 0, c->eof, &g_ta);
+    RUN(c->in, c->len, 0, 0, 0, c->eof, &g_ta);
     tr_expect(t, &g_ta, c->want, c->code);
-    run(c->in, c->len, 0, 0, 1, c->eof, &g_tb);
+    RUN(c->in, c->len, 0, 0, 1, c->eof, &g_tb);
     CHECK(t, tr_same(&g_ta, &g_tb));
     for (i = 1; i < c->len; i += 1 + c->len / 40) {
-        run(c->in, c->len, i, i, 0, c->eof, &g_tb);
+        RUN(c->in, c->len, i, i, 0, c->eof, &g_tb);
         CHECK(t, tr_same(&g_ta, &g_tb));
     }
 }
@@ -257,100 +270,100 @@ static void run_cases(ctest_t *t, const case_t *cs, size_t n) {
 #define P_CH S_OK H_TE E_CHUNKED /* transcript prefix of a chunked message up to its body */
 #define R(input, prefix, code) CX(input, prefix, code)
 
+static const case_t k_status_line_cases[] = {
+    R("HTTP/1.1 200 OK\nContent-Length: 0\r\n\r\n", "", HTTP_E_LINE_ENDING),
+    R("HTTP/1.1 200 OK\rContent-Length: 0\r\n\r\n", "", HTTP_E_LINE_ENDING),
+    R("HTTP/1.1 200 OK\r\r\n", "", HTTP_E_LINE_ENDING),
+    R("HTTP/1.1 200 O\nK\r\n", "", HTTP_E_LINE_ENDING),
+    R("HTTP/1.1  200 OK\r\n", "", HTTP_E_STATUS_LINE),
+    R("HTTP/2 200 OK\r\n", "", HTTP_E_STATUS_LINE),
+    R("HTTP/1.2 200 OK\r\n", "", HTTP_E_STATUS_LINE),
+    R("HTTP/1.11 200 OK\r\n", "", HTTP_E_STATUS_LINE),
+    R("HTTP/0.9 200 OK\r\n", "", HTTP_E_STATUS_LINE),
+    R("HTTP/1. 200 OK\r\n", "", HTTP_E_STATUS_LINE),
+    R("HTTP/1.x 200 OK\r\n", "", HTTP_E_STATUS_LINE),
+    R("http/1.1 200 OK\r\n", "", HTTP_E_STATUS_LINE),
+    R("HTTP/1.1200 OK\r\n", "", HTTP_E_STATUS_LINE),
+    R("HTTP/1.1\t200 OK\r\n", "", HTTP_E_STATUS_LINE),
+    R(" HTTP/1.1 200 OK\r\n", "", HTTP_E_STATUS_LINE),
+    R("\r\n", "", HTTP_E_STATUS_LINE),
+    R("GET / HTTP/1.1\r\n", "", HTTP_E_STATUS_LINE),
+    R("HTTP/1.1 20 OK\r\n", "", HTTP_E_STATUS_LINE),
+    R("HTTP/1.1 2000 OK\r\n", "", HTTP_E_STATUS_LINE),
+    R("HTTP/1.1 20x OK\r\n", "", HTTP_E_STATUS_LINE),
+    R("HTTP/1.1 +200 OK\r\n", "", HTTP_E_STATUS_LINE),
+    R("HTTP/1.1 -200 OK\r\n", "", HTTP_E_STATUS_LINE),
+    R("HTTP/1.1 200OK\r\n", "", HTTP_E_STATUS_LINE),
+    R("HTTP/1.1 OK\r\n", "", HTTP_E_STATUS_LINE),
+    R("HTTP/1.1 \r\n", "", HTTP_E_STATUS_LINE),
+    R("HTTP/1.1\r\n", "", HTTP_E_STATUS_LINE),
+    R("HTTP/1.1 000 x\r\n", "", HTTP_E_STATUS_LINE),
+    R("HTTP/1.1 100 Continue\r\n", "", HTTP_E_STATUS_LINE),
+    R("HTTP/1.1 101 Switching\r\n", "", HTTP_E_STATUS_LINE),
+    R("HTTP/1.1 199 x\r\n", "", HTTP_E_STATUS_LINE),
+    R("HTTP/1.1 600 x\r\n", "", HTTP_E_STATUS_LINE),
+    R("HTTP/1.1 999 x\r\n", "", HTTP_E_STATUS_LINE),
+    R("HTTP/1.1 200 O\0K\r\n", "", HTTP_E_STATUS_LINE),
+    R("HTTP/1.1 200 O\x01K\r\n", "", HTTP_E_STATUS_LINE),
+    R("HTTP/1.1 200 O\x1f" "K\r\n", "", HTTP_E_STATUS_LINE),
+    R("HTTP/1.1 200 O\x7f" "K\r\n", "", HTTP_E_STATUS_LINE),
+    C("HTTP/1.0 200 OK\r\n" CL0, "S200.0[OK]\n" H_("content-length", "0") E_LEN(0) Z_),
+    C("HTTP/1.1 200 OK\r\n" CL0, S_OK H_("content-length", "0") E_LEN(0) Z_),
+    C("HTTP/1.1 200\r\n" CL0, "S200.1[]\n" H_("content-length", "0") E_LEN(0) Z_),
+    C("HTTP/1.1 200 \r\n" CL0, "S200.1[]\n" H_("content-length", "0") E_LEN(0) Z_),
+    C("HTTP/1.1 200 O K\r\n" CL0, "S200.1[O K]\n" H_("content-length", "0") E_LEN(0) Z_),
+    C("HTTP/1.1 200 O\tK\r\n" CL0, "S200.1[O\tK]\n" H_("content-length", "0") E_LEN(0) Z_),
+    C("HTTP/1.1 200 O~K\r\n" CL0, "S200.1[O~K]\n" H_("content-length", "0") E_LEN(0) Z_),
+    C("HTTP/1.1 200 O\x80K\r\n" CL0, "S200.1[O\x80K]\n" H_("content-length", "0") E_LEN(0) Z_),
+};
+
 static void t_status_line(ctest_t *t) {
-    static const case_t cs[] = {
-        R("HTTP/1.1 200 OK\nContent-Length: 0\r\n\r\n", "", HTTP_E_LINE_ENDING),
-        R("HTTP/1.1 200 OK\rContent-Length: 0\r\n\r\n", "", HTTP_E_LINE_ENDING),
-        R("HTTP/1.1 200 OK\r\r\n", "", HTTP_E_LINE_ENDING),
-        R("HTTP/1.1 200 O\nK\r\n", "", HTTP_E_LINE_ENDING),
-        R("HTTP/1.1  200 OK\r\n", "", HTTP_E_STATUS_LINE),
-        R("HTTP/2 200 OK\r\n", "", HTTP_E_STATUS_LINE),
-        R("HTTP/1.2 200 OK\r\n", "", HTTP_E_STATUS_LINE),
-        R("HTTP/1.11 200 OK\r\n", "", HTTP_E_STATUS_LINE),
-        R("HTTP/0.9 200 OK\r\n", "", HTTP_E_STATUS_LINE),
-        R("HTTP/1. 200 OK\r\n", "", HTTP_E_STATUS_LINE),
-        R("HTTP/1.x 200 OK\r\n", "", HTTP_E_STATUS_LINE),
-        R("http/1.1 200 OK\r\n", "", HTTP_E_STATUS_LINE),
-        R("HTTP/1.1200 OK\r\n", "", HTTP_E_STATUS_LINE),
-        R("HTTP/1.1\t200 OK\r\n", "", HTTP_E_STATUS_LINE),
-        R(" HTTP/1.1 200 OK\r\n", "", HTTP_E_STATUS_LINE),
-        R("\r\n", "", HTTP_E_STATUS_LINE),
-        R("GET / HTTP/1.1\r\n", "", HTTP_E_STATUS_LINE),
-        R("HTTP/1.1 20 OK\r\n", "", HTTP_E_STATUS_LINE),
-        R("HTTP/1.1 2000 OK\r\n", "", HTTP_E_STATUS_LINE),
-        R("HTTP/1.1 20x OK\r\n", "", HTTP_E_STATUS_LINE),
-        R("HTTP/1.1 +200 OK\r\n", "", HTTP_E_STATUS_LINE),
-        R("HTTP/1.1 -200 OK\r\n", "", HTTP_E_STATUS_LINE),
-        R("HTTP/1.1 200OK\r\n", "", HTTP_E_STATUS_LINE),
-        R("HTTP/1.1 OK\r\n", "", HTTP_E_STATUS_LINE),
-        R("HTTP/1.1 \r\n", "", HTTP_E_STATUS_LINE),
-        R("HTTP/1.1\r\n", "", HTTP_E_STATUS_LINE),
-        R("HTTP/1.1 000 x\r\n", "", HTTP_E_STATUS_LINE),
-        R("HTTP/1.1 100 Continue\r\n", "", HTTP_E_STATUS_LINE),
-        R("HTTP/1.1 101 Switching\r\n", "", HTTP_E_STATUS_LINE),
-        R("HTTP/1.1 199 x\r\n", "", HTTP_E_STATUS_LINE),
-        R("HTTP/1.1 600 x\r\n", "", HTTP_E_STATUS_LINE),
-        R("HTTP/1.1 999 x\r\n", "", HTTP_E_STATUS_LINE),
-        R("HTTP/1.1 200 O\0K\r\n", "", HTTP_E_STATUS_LINE),
-        R("HTTP/1.1 200 O\x01K\r\n", "", HTTP_E_STATUS_LINE),
-        R("HTTP/1.1 200 O\x1f" "K\r\n", "", HTTP_E_STATUS_LINE),
-        R("HTTP/1.1 200 O\x7f" "K\r\n", "", HTTP_E_STATUS_LINE),
-        /* controls: the nearest valid neighbours */
-        C("HTTP/1.0 200 OK\r\n" CL0, "S200.0[OK]\n" H_("content-length", "0") E_LEN(0) Z_),
-        C("HTTP/1.1 200 OK\r\n" CL0, S_OK H_("content-length", "0") E_LEN(0) Z_),
-        C("HTTP/1.1 200\r\n" CL0, "S200.1[]\n" H_("content-length", "0") E_LEN(0) Z_),
-        C("HTTP/1.1 200 \r\n" CL0, "S200.1[]\n" H_("content-length", "0") E_LEN(0) Z_),
-        C("HTTP/1.1 200 O K\r\n" CL0, "S200.1[O K]\n" H_("content-length", "0") E_LEN(0) Z_),
-        C("HTTP/1.1 200 O\tK\r\n" CL0, "S200.1[O\tK]\n" H_("content-length", "0") E_LEN(0) Z_),
-        C("HTTP/1.1 200 O~K\r\n" CL0, "S200.1[O~K]\n" H_("content-length", "0") E_LEN(0) Z_),
-        C("HTTP/1.1 200 O\x80K\r\n" CL0, "S200.1[O\x80K]\n" H_("content-length", "0") E_LEN(0) Z_),
-    };
-    run_cases(t, cs, sizeof cs / sizeof cs[0]);
+    run_cases(t, k_status_line_cases, sizeof k_status_line_cases / sizeof k_status_line_cases[0]);
 }
 
+static const case_t k_header_syntax_cases[] = {
+    R(HEAD "Foo\r\n\r\n", S_OK, HTTP_E_HEADER),
+    R(HEAD "Foo bar: x\r\n\r\n", S_OK, HTTP_E_HEADER),
+    R(HEAD "Foo : x\r\n\r\n", S_OK, HTTP_E_HEADER),
+    R(HEAD "Foo\t: x\r\n\r\n", S_OK, HTTP_E_HEADER),
+    R(HEAD ": x\r\n\r\n", S_OK, HTTP_E_HEADER),
+    R(HEAD ":\r\n\r\n", S_OK, HTTP_E_HEADER),
+    R(HEAD "Fo o: x\r\n\r\n", S_OK, HTTP_E_HEADER),
+    R(HEAD "Fo(o: x\r\n\r\n", S_OK, HTTP_E_HEADER),
+    R(HEAD "Fo)o: x\r\n\r\n", S_OK, HTTP_E_HEADER),
+    R(HEAD "Fo/o: x\r\n\r\n", S_OK, HTTP_E_HEADER),
+    R(HEAD "Fo\"o: x\r\n\r\n", S_OK, HTTP_E_HEADER),
+    R(HEAD "F@o: x\r\n\r\n", S_OK, HTTP_E_HEADER),
+    R(HEAD "Fo<o: x\r\n\r\n", S_OK, HTTP_E_HEADER),
+    R(HEAD "Fo[o]: x\r\n\r\n", S_OK, HTTP_E_HEADER),
+    R(HEAD "Foo;bar: x\r\n\r\n", S_OK, HTTP_E_HEADER),
+    R(HEAD "Foo,: x\r\n\r\n", S_OK, HTTP_E_HEADER),
+    R(HEAD "Fo\0o: x\r\n\r\n", S_OK, HTTP_E_HEADER),
+    R(HEAD "Fo\x01o: x\r\n\r\n", S_OK, HTTP_E_HEADER),
+    R(HEAD "Fo\x7fo: x\r\n\r\n", S_OK, HTTP_E_HEADER),
+    R(HEAD "Fo\x80o: x\r\n\r\n", S_OK, HTTP_E_HEADER),
+    R(HEAD "Transfer-Encoding : chunked\r\n\r\n0\r\n\r\n", S_OK, HTTP_E_HEADER),
+    R(HEAD "Transfer-Encoding\t: chunked\r\n\r\n0\r\n\r\n", S_OK, HTTP_E_HEADER),
+    R(HEAD "Content-Length : 5\r\n\r\nhello", S_OK, HTTP_E_HEADER),
+    R(HEAD "X: a\0b\r\n\r\n", S_OK, HTTP_E_HEADER),
+    R(HEAD "X: a\x01" "b\r\n\r\n", S_OK, HTTP_E_HEADER),
+    R(HEAD "X: a\x08" "b\r\n\r\n", S_OK, HTTP_E_HEADER),
+    R(HEAD "X: a\x0b" "b\r\n\r\n", S_OK, HTTP_E_HEADER),
+    R(HEAD "X: a\x0c" "b\r\n\r\n", S_OK, HTTP_E_HEADER),
+    R(HEAD "X: a\x1f" "b\r\n\r\n", S_OK, HTTP_E_HEADER),
+    R(HEAD "X: a\x7f" "b\r\n\r\n", S_OK, HTTP_E_HEADER),
+    R(HEAD "X: ok\r\nY: a\0b\r\n\r\n", S_OK H_("x", "ok"), HTTP_E_HEADER),
+    C(HEAD "Foo: x\r\n\r\n", S_OK H_("foo", "x") E_CLOSE),
+    C(HEAD "Fo-o: x\r\n\r\n", S_OK H_("fo-o", "x") E_CLOSE),
+    C(HEAD "X: a\tb\r\n\r\n", S_OK H_("x", "a\tb") E_CLOSE),
+    C(HEAD "X: a\x80\xff" "b\r\n\r\n", S_OK H_("x", "a\x80\xff" "b") E_CLOSE),
+    C(HEAD "X: a~\x21\r\n\r\n", S_OK H_("x", "a~!") E_CLOSE),
+    C(HEAD "Transfer-Encoding: chunked\r\n\r\n0\r\n\r\n", S_OK H_TE E_CHUNKED Z_),
+    C(HEAD "Content-Length: 5\r\n\r\nhello", S_OK H_("content-length", "5") E_LEN(5) B_("hello") Z_),
+};
+
 static void t_header_syntax(ctest_t *t) {
-    static const case_t cs[] = {
-        R(HEAD "Foo\r\n\r\n", S_OK, HTTP_E_HEADER),
-        R(HEAD "Foo bar: x\r\n\r\n", S_OK, HTTP_E_HEADER),
-        R(HEAD "Foo : x\r\n\r\n", S_OK, HTTP_E_HEADER),
-        R(HEAD "Foo\t: x\r\n\r\n", S_OK, HTTP_E_HEADER),
-        R(HEAD ": x\r\n\r\n", S_OK, HTTP_E_HEADER),
-        R(HEAD ":\r\n\r\n", S_OK, HTTP_E_HEADER),
-        R(HEAD "Fo o: x\r\n\r\n", S_OK, HTTP_E_HEADER),
-        R(HEAD "Fo(o: x\r\n\r\n", S_OK, HTTP_E_HEADER),
-        R(HEAD "Fo)o: x\r\n\r\n", S_OK, HTTP_E_HEADER),
-        R(HEAD "Fo/o: x\r\n\r\n", S_OK, HTTP_E_HEADER),
-        R(HEAD "Fo\"o: x\r\n\r\n", S_OK, HTTP_E_HEADER),
-        R(HEAD "F@o: x\r\n\r\n", S_OK, HTTP_E_HEADER),
-        R(HEAD "Fo<o: x\r\n\r\n", S_OK, HTTP_E_HEADER),
-        R(HEAD "Fo[o]: x\r\n\r\n", S_OK, HTTP_E_HEADER),
-        R(HEAD "Foo;bar: x\r\n\r\n", S_OK, HTTP_E_HEADER),
-        R(HEAD "Foo,: x\r\n\r\n", S_OK, HTTP_E_HEADER),
-        R(HEAD "Fo\0o: x\r\n\r\n", S_OK, HTTP_E_HEADER),
-        R(HEAD "Fo\x01o: x\r\n\r\n", S_OK, HTTP_E_HEADER),
-        R(HEAD "Fo\x7fo: x\r\n\r\n", S_OK, HTTP_E_HEADER),
-        R(HEAD "Fo\x80o: x\r\n\r\n", S_OK, HTTP_E_HEADER),
-        R(HEAD "Transfer-Encoding : chunked\r\n\r\n0\r\n\r\n", S_OK, HTTP_E_HEADER),
-        R(HEAD "Transfer-Encoding\t: chunked\r\n\r\n0\r\n\r\n", S_OK, HTTP_E_HEADER),
-        R(HEAD "Content-Length : 5\r\n\r\nhello", S_OK, HTTP_E_HEADER),
-        R(HEAD "X: a\0b\r\n\r\n", S_OK, HTTP_E_HEADER),
-        R(HEAD "X: a\x01" "b\r\n\r\n", S_OK, HTTP_E_HEADER),
-        R(HEAD "X: a\x08" "b\r\n\r\n", S_OK, HTTP_E_HEADER),
-        R(HEAD "X: a\x0b" "b\r\n\r\n", S_OK, HTTP_E_HEADER),
-        R(HEAD "X: a\x0c" "b\r\n\r\n", S_OK, HTTP_E_HEADER),
-        R(HEAD "X: a\x1f" "b\r\n\r\n", S_OK, HTTP_E_HEADER),
-        R(HEAD "X: a\x7f" "b\r\n\r\n", S_OK, HTTP_E_HEADER),
-        R(HEAD "X: ok\r\nY: a\0b\r\n\r\n", S_OK H_("x", "ok"), HTTP_E_HEADER),
-        /* controls */
-        C(HEAD "Foo: x\r\n\r\n", S_OK H_("foo", "x") E_CLOSE),
-        C(HEAD "Fo-o: x\r\n\r\n", S_OK H_("fo-o", "x") E_CLOSE),
-        C(HEAD "X: a\tb\r\n\r\n", S_OK H_("x", "a\tb") E_CLOSE),
-        C(HEAD "X: a\x80\xff" "b\r\n\r\n", S_OK H_("x", "a\x80\xff" "b") E_CLOSE),
-        C(HEAD "X: a~\x21\r\n\r\n", S_OK H_("x", "a~!") E_CLOSE),
-        C(HEAD "Transfer-Encoding: chunked\r\n\r\n0\r\n\r\n", S_OK H_TE E_CHUNKED Z_),
-        C(HEAD "Content-Length: 5\r\n\r\nhello", S_OK H_("content-length", "5") E_LEN(5) B_("hello") Z_),
-    };
-    run_cases(t, cs, sizeof cs / sizeof cs[0]);
+    run_cases(t, k_header_syntax_cases, sizeof k_header_syntax_cases / sizeof k_header_syntax_cases[0]);
 }
 
 static void t_folding(ctest_t *t) {

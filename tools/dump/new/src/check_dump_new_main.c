@@ -109,7 +109,7 @@ int main(int count, char **arguments) {
     if (count != 3 && count != 4) {
         return fail("usage: check_dump_new <directory> <event file name> [<derived lines file>]", CHECK_EXIT_USAGE);
     }
-    if (posix_fs_open(&directory, &posix_fs_sys_libc, NULL, arguments[1], CHECK_DIRECTORY_MODE) != PORTS_KFS_OK) {
+    if (posix_fs_open(&directory, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){arguments[1], CHECK_DIRECTORY_MODE}) != PORTS_KFS_OK) {
         return fail("cannot open the directory", CHECK_EXIT_USAGE);
     }
     code = dump_with_derived(arguments, count == 4 ? arguments[3] : NULL);
