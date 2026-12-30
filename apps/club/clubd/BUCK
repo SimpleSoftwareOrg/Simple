@@ -751,7 +751,7 @@ c_test(
         ":page_screens_kit",
         "//apps/club/app:app",
         "//lib/mod/screenbook/catalog:book",
-        "//systems/front/shared/watchbook:watchbook",
+        "//systems/front/shared/watchbook:kit",
     ],
 )
 

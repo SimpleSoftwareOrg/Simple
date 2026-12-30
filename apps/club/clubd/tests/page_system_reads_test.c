@@ -4,7 +4,7 @@
 #include "apps/club/app/club_app.h"
 #include "apps/club/clubd/tests/page_press_ask_kit.h"
 #include "apps/club/clubd/tests/page_screens_kit.h"
-#include "systems/front/shared/watchbook/watchbook.h"
+#include "systems/front/shared/watchbook/tests/watchbook_kit.h"
 
 enum { READS_ALL = 6, READS_DOCUMENT_BYTES = 1024 };
 
@@ -80,6 +80,12 @@ static watchbook_state *reads_alarms(void) {
     return bytes == sizeof(watchbook_state) ? (watchbook_state *)(uintptr_t)book : NULL;
 }
 
+static void reads_two_alarms(watchbook_state *book) {
+    const int64_t now_us = hostsim_wall_ms(&clubd_kit_sim) * INT64_C(1000);
+    watchbook_kit_tell(book, &(watchbook_told){.kind = NOTIFY_WATCH_BEGAN, .rule = NOTIFY_WATCH_TURN, .time_us = now_us, .subject = ""});
+    watchbook_kit_tell(book, &(watchbook_told){.kind = NOTIFY_WATCH_BEGAN, .rule = NOTIFY_WATCH_OFFLINE, .time_us = now_us, .subject = ""});
+}
+
 static void t_an_open_alarm_marks_the_menu_of_the_owners(ctest_t *test) {
     static const page_screens_look_case well[] = {{"/nights", "page01", "/system", "badge__"}};
     static const page_screens_look_case alarm[] = {
@@ -93,7 +99,8 @@ static void t_an_open_alarm_marks_the_menu_of_the_owners(ctest_t *test) {
     page_screens_all(test, well, sizeof well / sizeof well[0]);
     CHECK(test, reads_alarms() != NULL);
     if (reads_alarms() == NULL) return;
-    reads_alarms()->open_count = 2;
+    reads_two_alarms(reads_alarms());
+    CHECK_EQ_U64(test, reads_alarms()->open_count, 2);
     page_screens_all(test, alarm, sizeof alarm / sizeof alarm[0]);
 }
 
