@@ -34,10 +34,11 @@ static bool page_seated(rootapp *application, const root_club_page *page, const 
 
 static const char CONTEXT[] = "the application names a state that is none of its systems";
 
-static rootapp_state config_taken(rootapp *application, const root_config *config) {
+static rootapp_state config_taken(rootapp *application, const root_config *config, const char *digits) {
     application->foreign = config;
     application->config = *config;
     application->config.host = &application->seat.hosting;
+    application->config.application = digits;
     if (config->club_page != NULL) application->config.club_page = &application->page;
     if (rootapp_contexts(application)) return ROOTAPP_GOING;
     application->foreign = NULL;
@@ -56,7 +57,7 @@ rootapp_state rootapp_begin(rootapp *application, const rootapp_export *exported
     args.room = host->room;
     args.foreign = exported->config->host;
     if (evseat_begin(&application->seat, &args, &application->report) != EVSEAT_OK) return rootapp_say_seat(application);
-    return config_taken(application, exported->config);
+    return config_taken(application, exported->config, host->digits);
 }
 
 rootapp_state rootapp_turn(rootapp *application) {
