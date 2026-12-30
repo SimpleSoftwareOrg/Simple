@@ -27,7 +27,7 @@ __attribute__((warn_unused_result)) int32_t rootswap_switch(rootswap *swap);
 __attribute__((warn_unused_result)) int32_t rootswap_back(rootswap *swap, bool wanted);
 __attribute__((warn_unused_result)) int32_t rootswap_open(rootswap *swap);
 __attribute__((warn_unused_result)) bool rootswap_signin_answers(rootswap *swap);
-__attribute__((warn_unused_result)) bool rootswap_signin_kept(const void *keeper, const root_asked *asked, https_outcome *outcome);
+__attribute__((warn_unused_result)) bool rootswap_signin_kept(void *keeper, const root_asked *asked, https_outcome *outcome);
 __attribute__((warn_unused_result)) bool rootswap_signin_misses(rootswap *swap);
 __attribute__((warn_unused_result)) const char *rootswap_signin_unproven(const rootswap *swap);
 void rootswap_let_in(rootswap *swap);

@@ -22,6 +22,7 @@ typedef struct pown_search {
     bool narrow;
     uintptr_t place;
     uintptr_t where;
+    uintptr_t found;
     uint64_t words;
     uint64_t last_words;
 } pown_search;

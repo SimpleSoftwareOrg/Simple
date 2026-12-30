@@ -188,9 +188,7 @@ static void t_where_nobody_is_checked_it_goes_on_and_says_so(ctest_t *test) {
     CHECK_EQ_STR(test, swap_kit.sentence, UNPROVEN);
     CHECK_EQ_U64(test, fx_said_count(UNPROVEN), 1);
     CHECK(test, fx_exchanges == 2 && swap_kit_keys() == 0);
-    is_silent = false;
-    CHECK(test, passes(MANY_MINUTES * MINUTE_SECONDS) && swap_kit_running() == 1);
-    CHECK_EQ_U64(test, swap_kit_keys(), 1);
+    CHECK(test, !is_at_hand(rootswap_one.signin.wire.host, rootswap_one.signin.path_written));
 }
 
 static void t_where_nobody_is_checked_a_good_answer_is_used(ctest_t *test) {

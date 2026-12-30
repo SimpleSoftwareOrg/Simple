@@ -66,6 +66,13 @@ __attribute__((warn_unused_result)) bool rootload_rest_looks(const rootload_rest
 __attribute__((warn_unused_result)) bool rootload_may_end_early(const ports_kfs_t *data, uint64_t now_s);
 void rootload_sleep(uint32_t milliseconds);
 
+typedef struct rootload_trace {
+    const char *name;
+    uintptr_t place;
+    uintptr_t into;
+    uint8_t room;
+} rootload_trace;
+
 __attribute__((warn_unused_result)) rootapp_state rootload_seat(rootload_next *next, uint8_t which);
 __attribute__((warn_unused_result)) rootapp_state rootload_seat_turn(rootload_next *next, uint8_t which);
 __attribute__((warn_unused_result)) rootswap_port rootload_next_port(rootload_next *next);
@@ -79,7 +86,7 @@ __attribute__((warn_unused_result)) bool rootload_instead(rootload_next *next);
 __attribute__((warn_unused_result)) const char *rootload_answer_load(rootload_next *next, const ports_kfs_t *data);
 void rootload_tell_refusal(const char *program, core_str_t before, const char *sentence);
 void rootload_tell_loaded(const char *program, const rootload *load);
-void rootload_tell_left(const char *program, const char *name, uintptr_t place);
+void rootload_tell_left(const char *program, const rootload_trace *trace);
 __attribute__((warn_unused_result)) bool rootload_is_held(const struct stat *found, const rootload_reader *reader);
 __attribute__((warn_unused_result)) bool rootload_held(int32_t file, int32_t folder, bool own_allowed);
 __attribute__((warn_unused_result)) bool rootload_way_takes(rootload_way *way, const struct stat *found, bool last);

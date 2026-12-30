@@ -67,7 +67,7 @@ One case goes on without keys: `ACCESS_MODE` is exactly `log` in the settings of
 media, hooks or the key page. There nobody is refused for want of keys. Pages are: without keys every address of theirs answers 503, before, during and after
 the exchange, and they open as soon as the keys come, as after a start. The service is still asked once, beside the running program; a good answer is used as
 always. Without one the log and the answer (`said`) hold the words `keys not proven: ACCESS_MODE=log and the sign-in service gave no good answer`, and the new
-application is told what the question brought, so that nothing is asked in the hold.
+application is told once what the question brought, so that nothing is asked in the hold; its next question, after the wait of `signin/fetch`, goes out.
 
 **What the way back costs.** The old one folds the whole event file while everybody waits. That happens only when the new one failed after the hold began.
 

@@ -71,6 +71,7 @@ int32_t rootswap_back(rootswap *swap, bool wanted) {
     int32_t code;
     memcpy(why, swap->heard.text, sizeof why);
     evhost_close(&swap->running.memory->host);
+    swap->signin.is_due = true;
     swap->other.memory->guard = swap->running.memory->guard;
     rootswap_turn_round(swap);
     code = rootswap_put_back(swap, &how);

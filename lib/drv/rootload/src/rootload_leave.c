@@ -41,6 +41,19 @@ const char *rootload_name_of(const rootload_next *next, uintptr_t place) {
     return name == NULL ? "memory without a name" : name;
 }
 
+static rootload_trace trace_of(const rootload_next *next) {
+    const pown_search *search = &next->search;
+    const rootload_pages *rooms = next->host->pages;
+    rootload_trace trace = {.name = rootload_name_of(next, search->where), .place = search->where, .room = ROOTLOAD_ROOMS};
+    trace.into = search->found - search->file.start;
+    for (uint8_t which = 0; rooms != NULL && which < ROOTLOAD_ROOMS; which++) {
+        if (!pown_holds(rooms[which].start, rooms[which].bytes, search->where)) continue;
+        trace.room = which;
+        trace.place = search->where - pown_address(rooms[which].start);
+    }
+    return trace;
+}
+
 static bool given_back(const rootload_pages *rooms, uint8_t which) {
     return rooms == NULL || rooms[which].bytes == 0 || pown_give_back(rooms[which].start, rooms[which].bytes);
 }
@@ -74,7 +87,8 @@ static bool begin_leave(rootload_next *next, uint8_t which) {
 }
 
 static rootload_left stay(rootload_next *next, pown_result result) {
-    if (result == POWN_FOUND) rootload_tell_left(next->host->program, rootload_name_of(next, next->search.where), next->search.where);
+    const rootload_trace trace = trace_of(next);
+    if (result == POWN_FOUND) rootload_tell_left(next->host->program, &trace);
     else rootload_tell_refusal(next->host->program, core_str_from_cstr("the application file before stays loaded: "), pown_opened() ? UNSEARCHED : UNOPENED);
     return ROOTLOAD_STUCK;
 }

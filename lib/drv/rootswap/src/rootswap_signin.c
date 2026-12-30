@@ -110,15 +110,16 @@ static bool is_kept_for(const rootswap *swap, const https_wire *wire, core_str_t
     return is_the_same(wire, &signin->wire) && core_str_eq(wire->path, path);
 }
 
-bool rootswap_signin_kept(const void *keeper, const root_asked *asked, https_outcome *outcome) {
-    const rootswap *swap = keeper;
-    const rootswap_signin *signin = &swap->signin;
+bool rootswap_signin_kept(void *keeper, const root_asked *asked, https_outcome *outcome) {
+    rootswap *swap = keeper;
+    rootswap_signin *signin = &swap->signin;
     const https_exchange *exchange = asked->exchange;
     if (asked->reply == NULL) return is_kept_for(swap, exchange->wire, signin->path_written);
     if (!is_kept_for(swap, exchange->wire, signin->wire.path) || exchange->capacity < signin->reply.body_len) return false;
     memcpy(exchange->answer, signin->answer, signin->reply.body_len);
     *asked->reply = signin->reply;
     *outcome = signin->outcome;
+    signin->is_due = signin->is_held;
     return true;
 }
 

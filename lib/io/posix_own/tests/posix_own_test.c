@@ -81,7 +81,7 @@ __attribute__((noinline)) static bool is_found_at(void *place) {
     bool found;
     memcpy(&before, place, sizeof before);
     put(place, MIDDLE);
-    found = searched() == POWN_FOUND && search.where == pown_address(place);
+    found = searched() == POWN_FOUND && search.where == pown_address(place) && search.found >= search.file.start && search.found < search.file.end;
     memcpy(place, &before, sizeof before);
     return found;
 }
