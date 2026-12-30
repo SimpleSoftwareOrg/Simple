@@ -1,4 +1,3 @@
-#include <fcntl.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -9,7 +8,8 @@
 enum { PIECE_BYTES = 65536 };
 
 void root_digest_open(root_digest *digest, const char *path) {
-    digest->file = open(path, O_RDONLY | O_CLOEXEC);
+    int64_t file = posix_fs_sys_libc.openat(NULL, -1, path, POSIX_FS_OPEN_READ);
+    digest->file = file < 0 ? -1 : (int32_t)file;
     sha256_steps_begin(&digest->steps);
 }
 
