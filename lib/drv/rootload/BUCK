@@ -1,0 +1,34 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "order",
+    srcs = ["src/rootorder.c"],
+    headers = ["rootorder.h"],
+    deps = ["//lib/fmt/hmac:hmac"],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "rootload",
+    srcs = ["src/rootload.c", "src/rootload_main.c", "src/rootload_sys.c", "src/rootload_way.c"],
+    headers = ["rootload.h", "src/rootload_internal.h"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/drv/root:root",
+        "//lib/drv/rootsetup:rootsetup",
+    ],
+    exported_deps = [
+        ":order",
+        "//lib/drv/rootapp:rootapp",
+        "//lib/io/posix_dl:posix_dl",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "rootorder_test", srcs = ["tests/rootorder_test.c"], deps = [":order"])
+
+c_test(name = "rootload_way_test", srcs = ["tests/rootload_way_test.c"], deps = [":rootload"])
+
+c_test(name = "rootload_test", srcs = ["tests/rootload_test.c"], deps = [":rootload"])
+
+c_fuzz(name = "rootorder_fuzz", srcs = ["tests/rootorder_fuzz.c"], deps = [":order"])

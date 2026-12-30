@@ -13,6 +13,7 @@ enum { ROOT_PAGES_OTHER_PORTS = 4, ROOT_PAGES_OTHER_ORIGINS = ROOT_ORIGINS + 2, 
 
 extern const char root_pages_off[];
 extern const char root_pages_need[];
+extern const char root_pages_room[];
 extern const char root_pages_serving[];
 extern const char *const root_pages_link_names[ROOT_PAGE_LINKS];
 
