@@ -102,6 +102,12 @@ static void t_the_way_back_ends_the_wait_for_ready(ctest_t *test) {
     CHECK(test, answer_is(ROOTANSWER_KEPT, 3, 0) && next_kit_runs(file_a(3)));
 }
 
+static bool another_file_comes_and_goes(void) {
+    static rootload passing;
+    const rootload_place place = {.folder = order_kit_folder, .own_allowed = true};
+    return order_kit_give(file_a(3)) && rootload_ordered(&passing, &place) && rootload_close(&passing);
+}
+
 static void t_a_failed_one_is_answered_and_not_tried_again(ctest_t *test) {
     CHECK(test, started_with_a() && order_kit_give(file_b(2)));
     CHECK_EQ_I64(test, next_kit_look(2 * LOOK), ROOTSWAP_FOUND);
@@ -109,6 +115,7 @@ static void t_a_failed_one_is_answered_and_not_tried_again(ctest_t *test) {
     CHECK(test, answer_is(ROOTANSWER_REFUSED, 2, 1));
     CHECK_EQ_STR(test, next_kit_answer()->sentence, "it did not start");
     CHECK_EQ_I64(test, next_kit_look(4 * LOOK), ROOTSWAP_NOTHING);
+    CHECK(test, another_file_comes_and_goes());
     CHECK(test, order_kit_give(file_b(3)) && next_kit_look(5 * LOOK) == ROOTSWAP_FOUND);
 }
 
