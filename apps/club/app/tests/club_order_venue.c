@@ -4,6 +4,7 @@
 #include "apps/club/app/club_posting.h"
 #include "apps/club/app/tests/club_order_kit.h"
 #include "lib/base/core/narrow.h"
+#include "rt/require.h"
 
 enum { CLUB_ORDER_WALL_BASE = 1800000000, CLUB_ORDER_MIDNIGHT = 1799971200, CLUB_ORDER_SYNC_S = 30, CLUB_ORDER_ROWS = 32768, CLUB_ORDER_CALL = 1024,
        CLUB_ORDER_CONTENT_PAGE = 5 };
@@ -36,7 +37,7 @@ int64_t club_order_start_of(uint32_t number, uint32_t move) {
 void club_order_id(uint8_t out[16], uint32_t number) {
     memset(out, 0, 16);
     out[0] = 0xE1u;
-    (void)core_narrow_u8(number, &out[15]);
+    rigor_require(core_narrow_u8(number, &out[15]));
 }
 
 void club_order_world_clear(void) {

@@ -651,6 +651,7 @@ c_library(
     ],
     headers = ["tests/club_order_kit.h"],
     deps = [
+        "gate//rt:require",
         "//systems/posting/assist/catalog:catalog",
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/editorial/catalog:catalog",
