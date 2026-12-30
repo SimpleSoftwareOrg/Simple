@@ -9,6 +9,10 @@ It uses no secret and no farm: plain Buck2, the pinned client of `gate/tools/buc
 sha256), runs every action on the runner itself, inside Simple's pinned worker image (`.github/ci/worker-image`, checked layer by layer
 against `image.id` before docker loads it).
 
+**The plan is handed on compressed.** GitHub fails a job whose outputs exceed 1,048,576 bytes, and seems to count two for a character. On 30 December 2026
+the test lists of a selection of 1,099 packages had 434,000 characters, the smoke lists 47,000 more, and `plan` failed after all its steps were green. `.github/ci/pack.sh`
+hands each test job its list as one compressed word (55,000 characters for all of them); the job prints the list it unpacks.
+
 **A failed merge group ends at once.** In a merge group the first failed leg of `test` or `fuzz` cancels the other legs of its matrix (`fail-fast`), and when a job
 that `ci green` needs has ended red, its job `stop-<name>` cancels the rest of the run. Jobs that run end within 20 seconds, jobs that wait for a place or a
 machine at once; then `ci green` runs all the same, names the red job apart from those that were cancelled, and is red, so the entry leaves the queue and those
