@@ -9,6 +9,7 @@ extern reqtime reqtime_kit_times;
 extern reqtime_line *reqtime_kit_line;
 extern posix_fs_t reqtime_kit_folder;
 extern bool reqtime_kit_disk_full;
+extern bool reqtime_kit_unreadable;
 
 __attribute__((warn_unused_result)) bool reqtime_kit_start(timerow_kind kind);
 __attribute__((warn_unused_result)) bool reqtime_kit_limits(uint64_t day_bytes, uint64_t folder_bytes);

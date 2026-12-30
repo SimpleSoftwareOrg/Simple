@@ -98,6 +98,39 @@ static void t_a_long_file_is_read_in_pieces(ctest_t *test) {
     reqtime_kit_end();
 }
 
+static void t_the_sums_are_known_once_every_day_was_read(ctest_t *test) {
+    CHECK(test, reqtime_kit_start(TIMEROW_CALL));
+    CHECK(test, !reqtime_sums_known(&reqtime_kit_times));
+    for (uint32_t day = 0; day + 1 < TIMESUMS_DAYS; day++) reqtime_catch_up(&reqtime_kit_times);
+    CHECK(test, !reqtime_sums_known(&reqtime_kit_times));
+    reqtime_catch_up(&reqtime_kit_times);
+    CHECK(test, reqtime_sums_known(&reqtime_kit_times));
+    rows(1);
+    CHECK(test, reqtime_flush(&reqtime_kit_times) == REQTIME_KEPT);
+    CHECK(test, reqtime_sums_known(&reqtime_kit_times));
+    CHECK(test, again() && !reqtime_sums_known(&reqtime_kit_times));
+    catch_up();
+    CHECK(test, reqtime_sums_known(&reqtime_kit_times) && counted(TODAY) == 1);
+    reqtime_kit_end();
+}
+
+static void t_a_day_that_cannot_be_read_leaves_the_sums_not_known(ctest_t *test) {
+    CHECK(test, reqtime_kit_start(TIMEROW_CALL) && written(2) && again());
+    reqtime_kit_unreadable = true;
+    catch_up();
+    CHECK(test, !reqtime_sums_known(&reqtime_kit_times) && counted(TODAY) == 0);
+    reqtime_kit_unreadable = false;
+    catch_up();
+    CHECK(test, reqtime_sums_known(&reqtime_kit_times) && counted(TODAY) == 2);
+    reqtime_kit_unreadable = true;
+    rows(1);
+    CHECK(test, flushed() && !reqtime_sums_known(&reqtime_kit_times));
+    reqtime_kit_unreadable = false;
+    catch_up();
+    CHECK(test, reqtime_sums_known(&reqtime_kit_times) && counted(TODAY) == 3);
+    reqtime_kit_end();
+}
+
 static bool appended(size_t len) {
     static unsigned char bytes[2 * TIMEROW_BYTES];
     timerow other = {.kind = 1, .ended = TIMEROW_WHOLE, .began_us = 1};
@@ -250,6 +283,8 @@ static void t_a_row_of_yesterday_that_comes_late_is_counted(ctest_t *test) {
 CTEST_SUITE("reqtime_follow", {"a_row_is_counted_once_when_it_is_in_the_file", t_a_row_is_counted_once_when_it_is_in_the_file},
             {"the_next_program_has_the_same_sums", t_the_next_program_has_the_same_sums},
             {"a_long_file_is_read_in_pieces", t_a_long_file_is_read_in_pieces},
+            {"the_sums_are_known_once_every_day_was_read", t_the_sums_are_known_once_every_day_was_read},
+            {"a_day_that_cannot_be_read_leaves_the_sums_not_known", t_a_day_that_cannot_be_read_leaves_the_sums_not_known},
             {"a_tap_is_counted_as_a_tap_and_as_no_request", t_a_tap_is_counted_as_a_tap_and_as_no_request},
             {"the_next_program_has_the_same_taps", t_the_next_program_has_the_same_taps},
             {"taps_have_an_eighth_of_a_day_and_requests_the_rest", t_taps_have_an_eighth_of_a_day_and_requests_the_rest},

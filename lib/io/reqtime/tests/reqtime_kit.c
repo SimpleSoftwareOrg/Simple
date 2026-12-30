@@ -19,6 +19,7 @@ reqtime reqtime_kit_times;
 reqtime_line *reqtime_kit_line;
 posix_fs_t reqtime_kit_folder;
 bool reqtime_kit_disk_full;
+bool reqtime_kit_unreadable;
 
 static posix_clock_t kit_clock;
 static int64_t kit_now_us;
@@ -44,6 +45,10 @@ static int64_t write_or_full(void *context, int descriptor, const void *bytes, s
     return taken < 0 ? -ENOSPC : taken;
 }
 
+static int64_t read_or_not(void *context, int descriptor, void *bytes, size_t len, uint64_t offset) {
+    return reqtime_kit_unreadable ? -EIO : posix_fs_sys_libc.pread(context, descriptor, bytes, len, offset);
+}
+
 void reqtime_kit_pass(uint32_t micros) { kit_now_us += micros; }
 
 void reqtime_kit_day(void) { kit_days_s += DAY_S; }
@@ -62,6 +67,7 @@ static bool folder_ready(void) {
     if (len < 0 || len >= KIT_PATH_BYTES || mkdtemp(kit_path) == NULL) return false;
     kit_system = posix_fs_sys_libc;
     kit_system.write = write_or_full;
+    kit_system.pread = read_or_not;
     return posix_fs_open(&reqtime_kit_folder, &kit_system, NULL, kit_path, KIT_FOLDER_MODE) == PORTS_KFS_OK;
 }
 
@@ -70,6 +76,7 @@ bool reqtime_kit_start(timerow_kind kind) {
     kit_days_s = 0;
     kit_back_us = 0;
     reqtime_kit_disk_full = false;
+    reqtime_kit_unreadable = false;
     if (!folder_ready() || !posix_clock_init(&kit_clock, &KIT_CLOCK, NULL)) return false;
     if (!reqtime_kit_limits(REQTIME_DAY_BYTES, REQTIME_FOLDER_BYTES)) return false;
     reqtime_kit_line = reqtime_listen(&reqtime_kit_times, kind);

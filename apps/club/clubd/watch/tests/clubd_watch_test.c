@@ -7,7 +7,8 @@
 #include "lib/sim/hostsim/tests/times_kit.h"
 #include "tools/fill/fill_tables.h"
 
-enum { TODAY = 20800, HOUR_NOW = TODAY * 24 + 12, PIECES_MOST = 1000, LARGEST_TABLE = 4194304, SLOW_LOOK_US = 40000, WATCH_MS = 130000 };
+enum { TODAY = 20800, HOUR_NOW = TODAY * 24 + 12, PIECES_MOST = 1000, LARGEST_TABLE = 4194304,
+       SLOW_LOOK_US = 40000, WRITES_EVERY_TURN_US = 4000000, WATCH_MS = 130000, WRITES_LEAST = 20 };
 
 static const int64_t SECOND_US = 1000000;
 static const int64_t HOUR_US = 3600000000;
@@ -176,10 +177,10 @@ static const watchbook_state *book_now(void) {
     return bytes == sizeof *book ? book : NULL;
 }
 
-static bool served_slowly(void) {
+static bool served_slowly(int64_t micros_a_look) {
     if (!kit_ready(NULL) || !times_kit_ready(&clubd_kit_sim) || hostsim_serve_keys(&clubd_kit_sim) != 1) return false;
     if (hostsim_start(&clubd_kit_sim) != HOSTSIM_RUNNING || !clubd_kit_quiet()) return false;
-    times_kit_micros_a_look = SLOW_LOOK_US;
+    times_kit_micros_a_look = micros_a_look;
     return hostsim_run_for(&clubd_kit_sim, WATCH_MS) == HOSTSIM_RUNNING;
 }
 
@@ -196,12 +197,19 @@ static void check_the_alarm(ctest_t *test, const watchbook_state *book) {
 
 static void t_a_slow_program_opens_an_alarm_once(ctest_t *test) {
     const watchbook_state *book;
-    CHECK(test, served_slowly());
+    CHECK(test, served_slowly(SLOW_LOOK_US));
     check_the_alarm(test, book_now());
     CHECK_EQ_I64(test, hostsim_run_for(&clubd_kit_sim, WATCH_MS), HOSTSIM_RUNNING);
     book = book_now();
     CHECK(test, book != NULL);
     CHECK_EQ_U64(test, book == NULL ? 1 : book->past_count, 0);
+    CHECK(test, clubd_kit_stopped() && times_kit_end());
+}
+
+static void t_a_program_that_writes_its_times_in_every_turn_rings(ctest_t *test) {
+    CHECK(test, served_slowly(WRITES_EVERY_TURN_US));
+    CHECK(test, clubd_kit_sim.memory.times.times.store.writes > WRITES_LEAST);
+    check_the_alarm(test, book_now());
     CHECK(test, clubd_kit_stopped() && times_kit_end());
 }
 
@@ -212,4 +220,5 @@ CTEST_SUITE("clubd_watch",
             {"the_days_tell_how_the_file_grew", t_the_days_tell_how_the_file_grew},
             {"a_clock_behind_the_sums_knows_nothing", t_a_clock_behind_the_sums_knows_nothing},
             {"every_table_is_counted_once_an_hour_in_pieces", t_every_table_is_counted_once_an_hour_in_pieces},
-            {"a_slow_program_opens_an_alarm_once", t_a_slow_program_opens_an_alarm_once})
+            {"a_slow_program_opens_an_alarm_once", t_a_slow_program_opens_an_alarm_once},
+            {"a_program_that_writes_its_times_in_every_turn_rings", t_a_program_that_writes_its_times_in_every_turn_rings})

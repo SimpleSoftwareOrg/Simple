@@ -1,11 +1,12 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "lib/drv/rootwatch/rootwatch.h"
 #include "lib/mod/signin/catalog/signin_catalog.h"
 #include "lib/sim/hostsim/tests/j1.h"
 #include "lib/sim/hostsim/tests/times_kit.h"
 
-enum { MINUTES = 5, MINUTE_MS = 60000, MORE_MS = 2000, THREE = 3, FILLED = 0xA5 };
+enum { MINUTES = 5, MINUTE_MS = 60000, MORE_MS = 2000, THREE = 3, FILLED = 0xA5, WRITES_EVERY_TURN_US = 4000000 };
 
 static uint32_t looks;
 static uint32_t pieces;
@@ -53,7 +54,7 @@ static bool say_some(root_watch_look *look) {
 
 static root_watch_plan plan = {.selector = "signin.keys", .state_bytes = sizeof(signin_store), .piece = count_piece, .next = say_some};
 
-static bool ready(bool times) {
+static bool prepared(bool times) {
     if (!j1_init() || !times_kit_ready(&j1_sim)) return false;
     j1_root.request_times = times;
     j1_root.watch = &plan;
@@ -67,7 +68,11 @@ static bool ready(bool times) {
     room_was_empty = false;
     room_is_one = false;
     memset(j1_sim.memory.watch.room, FILLED, sizeof j1_sim.memory.watch.room);
-    return hostsim_start(&j1_sim) == HOSTSIM_RUNNING && hostsim_settle(&j1_sim) == HOSTSIM_RUNNING;
+    return true;
+}
+
+static bool ready(bool times) {
+    return prepared(times) && hostsim_start(&j1_sim) == HOSTSIM_RUNNING && hostsim_settle(&j1_sim) == HOSTSIM_RUNNING;
 }
 
 static bool ended(void) { return hostsim_stop(&j1_sim) == ROOT_EXIT_OK && times_kit_end(); }
@@ -102,6 +107,29 @@ static bool began_empty(uint32_t for_ms) {
     return ready(true) && run(for_ms) && room_was_empty && looks > 0 && room_is_one;
 }
 
+static void t_a_write_of_the_times_takes_no_look_away(ctest_t *test) {
+    CHECK(test, ready(true));
+    times_kit_micros_a_look = WRITES_EVERY_TURN_US;
+    CHECK(test, run(MINUTE_MS));
+    looks = 0;
+    CHECK(test, run(MINUTES * MINUTE_MS));
+    CHECK(test, j1_sim.memory.times.times.store.writes > MINUTES);
+    CHECK(test, looks >= MINUTES - 1u && known_seen);
+    CHECK(test, ended());
+}
+
+static void t_a_new_application_finds_the_room_empty(ctest_t *test) {
+    const root_crew crew = {.world = &j1_sim.world, .memory = &j1_sim.memory, .program = "hostsim"};
+    root_watch *watch = &j1_sim.memory.watch;
+    CHECK(test, began_empty(2 * MINUTE_MS));
+    CHECK(test, all_are(watch->room, FILLED) && watch->looked_ms > 0);
+    watch->again = watch->blind = true;
+    root_watch_begin(&crew, &plan);
+    CHECK(test, all_are(watch->room, 0));
+    CHECK(test, watch->plan == &plan && watch->looked_ms == 0 && !watch->again && !watch->blind && !drv_inlet_holding(&watch->inlet));
+    CHECK(test, ended());
+}
+
 static void t_the_room_is_empty_at_a_start_and_lasts(ctest_t *test) {
     CHECK(test, began_empty(2 * MINUTE_MS));
     CHECK(test, ended());
@@ -116,6 +144,30 @@ static void t_a_plan_that_needs_more_room_does_not_start(ctest_t *test) {
     plan.room_bytes = ROOT_WATCH_ROOM_BYTES;
     CHECK(test, times_kit_end());
     CHECK(test, ready(true) && ended());
+}
+
+static bool refused(const char *selector, uint32_t state_bytes) {
+    bool stood = !prepared(true);
+    plan.selector = selector;
+    plan.state_bytes = state_bytes;
+    stood = stood || hostsim_start(&j1_sim) == HOSTSIM_RUNNING;
+    plan.selector = "signin.keys";
+    return !stood && hostsim_said(&j1_sim, "the front system has no state of this name and size for the watch: signin.") == 1 && times_kit_end();
+}
+
+static void t_a_plan_whose_state_is_not_there_does_not_start(ctest_t *test) {
+    CHECK(test, refused("signin.nobody", sizeof(signin_store)));
+    CHECK(test, refused("signin.keys", sizeof(signin_store) - 1u));
+}
+
+static void t_a_program_without_a_plan_says_so(ctest_t *test) {
+    CHECK(test, prepared(true));
+    j1_root.watch = NULL;
+    CHECK_EQ_I64(test, hostsim_start(&j1_sim), HOSTSIM_RUNNING);
+    CHECK(test, run(2 * MINUTE_MS));
+    CHECK_EQ_U64(test, hostsim_said(&j1_sim, "no alarms: the application has no plan for the watch"), 1);
+    CHECK_EQ_U64(test, looks, 0);
+    CHECK(test, ended());
 }
 
 static void t_every_event_of_one_look_is_kept_at_once(ctest_t *test) {
@@ -163,6 +215,10 @@ CTEST_SUITE("hostsim_watch",
             {"the_application_is_asked_once_a_minute", t_the_application_is_asked_once_a_minute},
             {"the_room_is_empty_at_a_start_and_lasts", t_the_room_is_empty_at_a_start_and_lasts},
             {"a_plan_that_needs_more_room_does_not_start", t_a_plan_that_needs_more_room_does_not_start},
+            {"a_plan_whose_state_is_not_there_does_not_start", t_a_plan_whose_state_is_not_there_does_not_start},
+            {"a_program_without_a_plan_says_so", t_a_program_without_a_plan_says_so},
+            {"a_write_of_the_times_takes_no_look_away", t_a_write_of_the_times_takes_no_look_away},
+            {"a_new_application_finds_the_room_empty", t_a_new_application_finds_the_room_empty},
             {"every_event_of_one_look_is_kept_at_once", t_every_event_of_one_look_is_kept_at_once},
             {"too_long_an_event_is_not_told", t_too_long_an_event_is_not_told},
             {"nobody_is_asked_without_times_or_without_the_state", t_nobody_is_asked_without_times_or_without_the_state},
