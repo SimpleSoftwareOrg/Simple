@@ -217,12 +217,21 @@ static int64_t page_limit(const list_run *run) {
     return (int64_t)MODEL_BUDGET - 128 - reserve - (int64_t)warning_length(run->call->world);
 }
 
+static bool put_page_line(model_text *text, const list_run *run, uint32_t invoice, int64_t limit) {
+    size_t before = text->len;
+    model_put_invoice_line(text, run->call->world, invoice);
+    if ((int64_t)text->len > limit) {
+        text->len = before;
+        return false;
+    }
+    return true;
+}
+
 static uint64_t put_page(model_text *text, const list_run *run) {
     int64_t limit = page_limit(run);
     uint64_t index = 0;
     uint64_t shown = 0;
     for (uint32_t invoice = 1; invoice <= money_invoices_count(run->call->world->invoices); invoice++) {
-        size_t before = text->len;
         if (run->call->answered->offset >= run->totals->matched) break;
         if (!wanted(run->call->world, &run->filter, invoice)) continue;
         if (index < run->call->answered->offset) {
@@ -230,11 +239,7 @@ static uint64_t put_page(model_text *text, const list_run *run) {
             continue;
         }
         index++;
-        model_put_invoice_line(text, run->call->world, invoice);
-        if ((int64_t)text->len > limit) {
-            text->len = before;
-            break;
-        }
+        if (!put_page_line(text, run, invoice, limit)) break;
         shown++;
     }
     return shown;
