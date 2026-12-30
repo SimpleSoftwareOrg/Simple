@@ -69,18 +69,20 @@ static void t_buttons_that_come_and_go(ctest_t *test) {
 static void t_a_button_is_named_by_its_words(ctest_t *test) {
     static const screendiff_kit_whole named = {.head = "{'document':[{'id':'go_on','component':'Button','action':{'event':{'name':'_back'}}", .tail = "]}"};
     static const char gone[] = "{'document':[{'id':'words','component':'Text','text':'Go'},{'id':'row'}]}";
-    CHECK_EQ_STR(test, screendiff_kit_member(&named, ",'@accessibility':{'label':'Way out'}}", ",'@accessibility':{'label':'Way out'},'juiShown':{'@path':'x'}}"),
+    CHECK_EQ_STR(test, screendiff_kit_member(&named, ",'@accessibility':{'label':'Way out'}}",
+                                             ",'@accessibility':{'label':'Way out'},'juiShown':{'@path':'x'}}"),
                  "\n- \"Way out\" is shown only under a condition now.");
     CHECK_EQ_STR(test, screendiff_kit_member(&named, "}", ",'juiShown':{'@path':'x'}}"), "\n- \"go on\" is shown only under a condition now.");
     CHECK(test, screendiff_kit_told(false, gone, "{'document':[{'id':'go_on','component':'Button','child':'row','action':{'event':{'name':'_back'}}},"
-                                                 "{'id':'row','children':['words','open']},{'id':'words','text':{'@path':'x'}},{'id':'open','text':'Open'}]}") != NULL);
-    CHECK_EQ_STR(test, core_str_eq(screendiff_words(&screendiff_kit_found, 0), core_str_from_cstr("The button \"go on\" is new: it goes back.")) ? "" : "other words", "");
+                                                 "{'id':'row','children':['words','open']},{'id':'words','text':{'@path':'x'}},"
+                                                 "{'id':'open','text':'Open'}]}") != NULL);
+    CHECK(test, core_str_eq(screendiff_words(&screendiff_kit_found, 0), core_str_from_cstr("The button \"go on\" is new: it goes back.")));
 }
 
 static void t_a_phone_can_have_its_own_button(ctest_t *test) {
-    CHECK_EQ_STR(test, screendiff_kit_told(false, "{'document':[{'id':'go','component':'Button','child':'words','action':{'event':{'name':'_back'}}},{'id':'words','text':'Go'}]}",
-                                           "{'document':[{'id':'go','component':'Button','child':'words','action':{'event':{'name':'_back'}}},{'id':'words','text':'Go'}],"
-                                           "'narrow':[{'id':'go','component':'Button','child':'words','action':{'event':{'name':'_again'}}}]}"),
+    CHECK_EQ_STR(test, screendiff_kit_told(false, "{'document':[{'id':'go','child':'words','action':{'event':{'name':'_back'}}},{'id':'words','text':'Go'}]}",
+                                           "{'document':[{'id':'go','child':'words','action':{'event':{'name':'_back'}}},{'id':'words','text':'Go'}],"
+                                           "'narrow':[{'id':'go','child':'words','action':{'event':{'name':'_again'}}}]}"),
                  "\n- On a phone: The button \"Go\" reads the page again now, before: goes back.");
 }
 

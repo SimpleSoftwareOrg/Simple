@@ -17,7 +17,8 @@ static bool diff_standard(uint8_t kind, core_str_t name, core_str_t *text) {
 static const char *diff_told(uint8_t kind, const char *before, const char *after) {
     static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char room[DIFF_ARENA_BYTES];
     static char told[DIFF_OUT_BYTES];
-    static const screendoc_press presses[] = {{.name = "post.approve", .says = "Approves a post"}, {.name = "post.stop", .says = "Stops it", .word = "Stop now"}};
+    static const screendoc_press presses[] = {{.name = "post.approve", .says = "Approves a post"},
+                                              {.name = "post.stop", .says = "Stops it", .word = "Stop now"}};
     static const screendoc_rules rules = {.presses = presses, .press_count = 2};
     const screens_diff_ask ask = {.book = &diff_book, .rules = &rules, .standard = diff_standard, .before = core_str_from_cstr(before),
                                   .after = core_str_from_cstr(after), .kind = kind};
@@ -32,7 +33,8 @@ static const char *diff_told(uint8_t kind, const char *before, const char *after
 }
 
 static void t_titles_come_from_what_stands(ctest_t *test) {
-    CHECK_EQ_STR(test, diff_told(SCREENBOOK_PAGE, "{\"blocks\":[]}", "{\"blocks\":[{\"block\":\"month\"},{\"block\":\"a_b\"},{\"block\":\"broken\"}],\"parent\":\"money\"}"),
+    CHECK_EQ_STR(test, diff_told(SCREENBOOK_PAGE, "{\"blocks\":[]}",
+                                 "{\"blocks\":[{\"block\":\"month\"},{\"block\":\"a_b\"},{\"block\":\"broken\"}],\"parent\":\"money\"}"),
                  "\n- The way back leads to \"Money\", before there was none.\n- \"The month\" is new on the page, at the top. (month)\n"
                  "- \"a b\" is new on the page, as the second block. (a_b)\n- \"broken\" is new on the page, at the end. (broken)");
     CHECK_EQ_STR(test, diff_told(SCREENBOOK_PAGE, "{\"blocks\":[{\"block\":\"month\"}]}",

@@ -96,7 +96,8 @@ static void t_what_a_page_sets_for_a_block(ctest_t *test) {
         {"{'block':'my_shifts','settings':{'days':'14'}}", "{'block':'my_shifts','settings':{'days':'31'}}",
          "\n- \"Your shifts\": Days is 31, before 14. (my_shifts)"},
         {"{'block':'my_shifts'}", "{'block':'my_shifts','settings':{'days':'31'}}", "\n- \"Your shifts\": Days is 31, before its usual value. (my_shifts)"},
-        {"{'block':'my_shifts','settings':{'days':'14'}}", "{'block':'my_shifts'}", "\n- \"Your shifts\": Days has its usual value again, before 14. (my_shifts)"},
+        {"{'block':'my_shifts','settings':{'days':'14'}}", "{'block':'my_shifts'}",
+         "\n- \"Your shifts\": Days has its usual value again, before 14. (my_shifts)"},
         {"{'block':'links'}", "{'block':'links','self_titled':true}", "\n- \"Links\" writes its heading itself now. (links)"},
         {"{'block':'links','self_titled':true}", "{'block':'links','self_titled':false}", "\n- \"Links\" gets its heading from the page now. (links)"},
         {"{'block':'links'}", "{'block':'links','counts':true}", "\n- \"Links\" shows how many there are now. (links)"},
@@ -127,7 +128,8 @@ static void t_a_new_page(ctest_t *test) {
 
 static void t_order_of_keys_and_spaces_are_nothing(ctest_t *test) {
     CHECK_EQ_STR(test, screendiff_kit_told(true, "{'title':'A','need':['basic'],'blocks':[{'block':'a','settings':{'x':'1','y':'2'}}]}",
-                                           " { 'blocks' : [ { 'settings':{'y':'2', 'x':'1'} , 'block':'a','title':'','counts':false}],\n'need':['basic'],'title':'A' }"),
+                                           " { 'blocks' : [ { 'settings':{'y':'2', 'x':'1'} , 'block':'a','title':'',"
+                                           "'counts':false}],\n'need':['basic'],'title':'A' }"),
                  "\nNothing differs.");
     CHECK_EQ_U64(test, screendiff_kit_found.count, 0);
 }

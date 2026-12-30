@@ -63,20 +63,21 @@ static core_str_t changes_slice(core_str_t text, size_t from, size_t until) {
     return (core_str_t){.ptr = text.ptr + from, .len = until - from};
 }
 
+static void changes_value(core_buf_t *out, core_str_t value) {
+    char first = value.ptr[0];
+    if (first == 't') core_buf_put_str(out, core_str_from_cstr("false"));
+    else if (first == 'f') core_buf_put_str(out, core_str_from_cstr("true"));
+    else if (first == '"') core_buf_put_str(out, core_str_from_cstr("\"z"));
+    else core_buf_put_str(out, core_str_from_cstr(first == '-' ? "-7" : "7"));
+    if (first == '"' || first == '-') core_buf_put_str(out, changes_slice(value, 1, value.len));
+    else if (first != 't' && first != 'f') core_buf_put_str(out, value);
+}
+
 static core_str_t changes_made(const changes_place *place) {
     core_buf_t out;
-    char first = place->text.ptr[place->at];
-    core_str_t value = changes_slice(place->text, place->at, place->until);
     CORE_BUF_START(&out, changes_text);
     core_buf_put_str(&out, changes_slice(place->text, 0, place->at));
-    if (first == 't') core_buf_put_str(&out, core_str_from_cstr("false"));
-    if (first == 'f') core_buf_put_str(&out, core_str_from_cstr("true"));
-    if (first == '"') core_buf_put_str(&out, core_str_from_cstr("\"z"));
-    if (first == '"') core_buf_put_str(&out, changes_slice(value, 1, value.len));
-    if (first != 't' && first != 'f' && first != '"') {
-        core_buf_put_str(&out, core_str_from_cstr(first == '-' ? "-7" : "7"));
-        core_buf_put_str(&out, first == '-' ? changes_slice(value, 1, value.len) : value);
-    }
+    changes_value(&out, changes_slice(place->text, place->at, place->until));
     core_buf_put_str(&out, changes_slice(place->text, place->until, place->text.len));
     return core_buf_overflow(&out) ? (core_str_t){0} : core_buf_str(&out);
 }

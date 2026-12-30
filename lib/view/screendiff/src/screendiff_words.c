@@ -89,7 +89,10 @@ core_str_t diff_value(diff_work *work, const json_value_t *value) {
 core_str_t diff_spaced(diff_work *work, core_str_t name) {
     core_buf_t out;
     if (name.len >= WORDS_ROOM || !diff_room(work, &out)) return name;
-    for (size_t index = 0; index < name.len; index++) core_buf_put_char(&out, name.ptr[index] == '_' ? ' ' : name.ptr[index]);
+    for (size_t index = 0; index < name.len; index++) {
+        if (name.ptr[index] == '_') core_buf_put_char(&out, ' ');
+        else core_buf_put_char(&out, name.ptr[index]);
+    }
     return core_buf_str(&out);
 }
 
@@ -125,13 +128,14 @@ core_str_t diff_who(diff_work *work, const json_value_t *root) {
     return core_buf_overflow(&out) ? core_str_from_cstr(words_more) : core_buf_str(&out);
 }
 
-static size_t words_shared(core_str_t one, core_str_t other, bool from_end, char quote) {
+static size_t words_shared(core_str_t one, core_str_t other, bool from_end, const char *quote) {
     size_t most = one.len < other.len ? one.len : other.len;
     size_t border = 0;
     for (size_t same = 0; same < most; same++) {
-        char sign = from_end ? one.ptr[one.len - 1 - same] : one.ptr[same];
-        if (sign != (from_end ? other.ptr[other.len - 1 - same] : other.ptr[same])) break;
-        if (sign == ' ' || sign == quote) border = same + 1;
+        size_t here = from_end ? one.len - 1 - same : same;
+        size_t there = from_end ? other.len - 1 - same : same;
+        if (one.ptr[here] != other.ptr[there]) break;
+        if (one.ptr[here] == ' ' || one.ptr[here] == *quote) border = same + 1;
     }
     return border;
 }
@@ -139,7 +143,7 @@ static size_t words_shared(core_str_t one, core_str_t other, bool from_end, char
 diff_said diff_middle(core_str_t now, core_str_t was, bool always) {
     diff_said said = {.now = now, .was = was};
     if (!always && now.len <= WORDS_MOST && was.len <= WORDS_MOST) return said;
-    char quote = always ? '\'' : ' ';
+    const char *quote = always ? "'" : " ";
     size_t start = words_shared(now, was, false, quote);
     said.now = (core_str_t){.ptr = now.ptr + start, .len = now.len - start};
     said.was = (core_str_t){.ptr = was.ptr + start, .len = was.len - start};

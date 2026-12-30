@@ -1,0 +1,4 @@
+[module."//systems/screens/book/screens_diff:screens_diff"]
+callbacks = [
+    "screens_diff_ask.standard",
+]

@@ -5,7 +5,8 @@
 
 static const screendiff_kit_whole block_whole = {.head = "{'name':'links'", .tail = "}"};
 static const screendiff_kit_whole block_source = {.head = "{'name':'links','sources':[{'name':'nights'", .tail = "}]}"};
-static const screendiff_kit_whole block_parts = {.head = "{'name':'links','document':[{'id':'go_words','component':'Text','text':'Go'},{'id':'line','component':'Text','text':{'@path':'x'}}",
+static const screendiff_kit_whole block_parts = {.head = "{'name':'links','document':[{'id':'go_words','component':'Text','text':'Go'}"
+                                                         ",{'id':'line','component':'Text','text':{'@path':'x'}}",
                                                  .tail = "]}"};
 
 static void block_check(ctest_t *test, const screendiff_kit_whole *whole, const screendiff_kit_case *cases, size_t count) {
@@ -100,7 +101,8 @@ static void t_words_of_a_block(ctest_t *test) {
          ",{'id':'a_b','component':'Text','text':{'@call':'formatString','args':{'value':'${y}'}}}", "\n- Words made from the data changed (\"a b\")."},
         {",{'id':'a','component':'Text','text':{'@path':'title_short'}}", ",{'id':'a','component':'Text','text':{'@path':'title'}}",
          "\n- Words from the data changed: they come from \"title\" now, before from \"title short\"."},
-        {",{'id':'a','component':'Text','text':{'@path':'title'}}", ",{'id':'a','component':'Text','text':'Title'}", "\n- Words made from the data changed (\"a\")."}};
+        {",{'id':'a','component':'Text','text':{'@path':'title'}}", ",{'id':'a','component':'Text','text':'Title'}",
+         "\n- Words made from the data changed (\"a\")."}};
     block_check(test, &block_parts, cases, sizeof cases / sizeof cases[0]);
 }
 
@@ -109,7 +111,8 @@ static void t_the_look_is_counted(ctest_t *test) {
                                              ",{'id':'a','component':'Column'},{'id':'b','component':'Row','align':'center'},{'id':'d','component':'Row'}"),
                  "\n- The way it is drawn changed: 1 part is new, 1 part is gone, 2 parts are changed.");
     CHECK_EQ_STR(test, screendiff_kit_told(false, "{'document':[{'id':'a','text':'One'},{'id':'b','text':'Two'}]}",
-                                           "{'document':[{'id':'a','text':'One'},{'id':'b','text':'Two'}],'narrow':[{'id':'a','text':'1'}],'pressed':[{'id':'c','text':'3'}]}"),
+                                           "{'document':[{'id':'a','text':'One'},{'id':'b','text':'Two'}],"
+                                           "'narrow':[{'id':'a','text':'1'}],'pressed':[{'id':'c','text':'3'}]}"),
                  "\n- On a phone: The words \"One\" become \"1\".\n- While buttons are on: The words \"3\" are new.");
     CHECK_EQ_STR(test, screendiff_kit_told(false, "{'document':[{'id':'a','text':'One'}]}",
                                            "{'document':[{'id':'a','text':'One'}],'narrow':[{'id':'a','text':'One'}]}"), "\nNothing differs.");
@@ -129,7 +132,8 @@ static void t_what_is_shown_under_a_condition(ctest_t *test) {
 
 static void t_a_new_block(ctest_t *test) {
     CHECK_EQ_STR(test, screendiff_kit_told(false, "", "{'title':'Links','need':['own'],'sources':[{'name':'a','read':'nights.list'}],'document':["
-                                                      "{'id':'b','component':'Button','child':'t','action':{'event':{'name':'post.approve'}}},{'id':'t','text':'Yes'}]}"),
+                                                      "{'id':'b','component':'Button','child':'t','action':{'event':{'name':'post.approve'}}},"
+                                                      "{'id':'t','text':'Yes'}]}"),
                  "\n- A new block, \"Links\".\n- It is for everybody on the team, each their own.\n- The button \"Yes\" is new: it does \"Approve\".\n"
                  "- It also shows \"a\" now (nights.list).");
     CHECK_EQ_U64(test, screendiff_kit_found.weighty, 4);

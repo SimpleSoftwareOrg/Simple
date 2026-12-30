@@ -1,6 +1,7 @@
 #include "lib/view/screendiff/src/screendiff_internal.h"
 
 enum { DEED_PLACES = 16 };
+enum { DEED_ONLY = 0, DEED_ALWAYS, DEED_ANOTHER, DEED_FORMS };
 
 static const char deed_go[] = "_go";
 
@@ -84,15 +85,15 @@ static void deed_action(diff_work *work, const diff_pair *part) {
     diff_say(work, form, &said);
 }
 
-static void deed_condition(diff_work *work, const char *const forms[], const diff_pair *condition) {
+static void deed_condition(diff_work *work, const char *const forms[DEED_FORMS], const diff_pair *condition) {
     if (diff_same(work, condition)) return;
-    if (condition->before == NULL) diff_say(work, forms[0], &(diff_said){0});
-    else if (condition->after == NULL) diff_say(work, forms[1], &(diff_said){0});
-    else diff_say(work, forms[2], &(diff_said){0});
+    if (condition->before == NULL) diff_say(work, forms[DEED_ONLY], &(diff_said){0});
+    else if (condition->after == NULL) diff_say(work, forms[DEED_ALWAYS], &(diff_said){0});
+    else diff_say(work, forms[DEED_ANOTHER], &(diff_said){0});
 }
 
 static void deed_checks(diff_work *work, const diff_pair *part) {
-    static const char *const forms[] = {"The button \"~a\" can be pressed only under a condition now.", "The button \"~a\" can always be pressed now.",
+    static const char *const forms[DEED_FORMS] = {"The button \"~a\" can be pressed only under a condition now.", "The button \"~a\" can always be pressed now.",
                                         "The button \"~a\" can be pressed under another condition now."};
     const diff_pair checks = diff_member(part, "@checks");
     const diff_pair first = {.before = json_at(checks.before, 0), .after = json_at(checks.after, 0)};
@@ -146,7 +147,7 @@ static core_str_t deed_name(diff_work *work, const json_value_t *list, const jso
 }
 
 void diff_deed(diff_work *work, const diff_deed_place *place, const diff_pair *part) {
-    static const char *const forms[] = {"\"~a\" is shown only under a condition now.", "\"~a\" is always shown now.",
+    static const char *const forms[DEED_FORMS] = {"\"~a\" is shown only under a condition now.", "\"~a\" is always shown now.",
                                         "\"~a\" is shown under another condition now."};
     const diff_pair shown = diff_member(part, "juiShown");
     if (diff_same(work, part)) return;

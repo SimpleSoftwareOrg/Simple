@@ -1,0 +1,4 @@
+[module."//lib/view/screendiff:screendiff"]
+callbacks = [
+    "screendiff_ask.title",
+]

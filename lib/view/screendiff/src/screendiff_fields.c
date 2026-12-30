@@ -21,15 +21,19 @@ static bool fields_know(const diff_rows *rows, core_str_t key) {
     return diff_listed(rows->told, key);
 }
 
+static void fields_say(diff_work *work, const char *form, core_str_t key, bool one_sided) {
+    bool for_claude = diff_listed(fields_for_claude, key);
+    if (for_claude && one_sided) return;
+    diff_say(work, for_claude ? "What only Claude reads about it changed: ~k." : form, &(diff_said){.key = key});
+}
+
 static void fields_other(diff_work *work, const diff_rows *rows, const diff_pair *pair, bool gone) {
     const json_value_t *from = gone ? pair->before : pair->after;
     for (size_t index = 0; index < json_len(from); index++) {
         core_str_t key = json_key_at(from, index);
         const diff_pair one = {.before = json_obj_get(pair->before, key), .after = json_obj_get(pair->after, key)};
-        bool for_claude = diff_listed(fields_for_claude, key);
         if (fields_know(rows, key) || (gone && one.after != NULL) || diff_same(work, &one)) continue;
-        if (for_claude && (one.after == NULL || one.before == NULL)) continue;
-        diff_say(work, for_claude ? "What only Claude reads about it changed: ~k." : rows->other, &(diff_said){.key = key});
+        fields_say(work, rows->other, key, one.after == NULL || one.before == NULL);
     }
 }
 
