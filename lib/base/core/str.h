@@ -25,6 +25,13 @@ __attribute__((warn_unused_result)) core_str_t core_str_from_cstr(const char *c)
  * Any two empty slices are equal. */
 __attribute__((warn_unused_result)) bool core_str_eq(core_str_t a, core_str_t b);
 
+/* core_str_eq for two NUL-terminated strings, without the C library's compare. NULL counts as the empty string. */
+__attribute__((warn_unused_result)) bool core_str_same(const char *first, const char *second);
+
+/* View of `text` up to its first NUL, at most `room` bytes: for a field that may fill its room without one.
+ * NULL gives {NULL, 0}. */
+__attribute__((warn_unused_result)) core_str_t core_str_from_bounded(const char *text, size_t room);
+
 /* True iff the first prefix.len bytes of s equal prefix. An empty prefix is a prefix of everything
  * (including the empty string). A prefix longer than s is false. */
 __attribute__((warn_unused_result)) bool core_str_starts_with(core_str_t s, core_str_t prefix);

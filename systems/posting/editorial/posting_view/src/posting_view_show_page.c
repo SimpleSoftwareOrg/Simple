@@ -71,18 +71,19 @@ static void show_fill_event(const posting_view_facts *facts, const posts_entry *
     if (draft != NULL && draft->has_tickets != 0u) input->ticket_count = draft->tickets_count;
 }
 
-static void show_get_ticket(const void *raw, uint32_t index, posting_page_ticket *ticket) {
-    const posting_view_ctx *ctx = raw;
+static posting_page_ticket show_ticket_of(const calendar_ticket_row *row) {
+    const size_t en_len = row->en_len <= sizeof row->name_en ? row->en_len : sizeof row->name_en;
+    const size_t bg_len = row->bg_len <= sizeof row->name_bg ? row->bg_len : sizeof row->name_bg;
+    return (posting_page_ticket){.name_en = {row->name_en, en_len}, .name_bg = {row->name_bg, bg_len},
+                                 .price = row->price, .per_couple = row->per_couple};
+}
+
+static void show_put_tickets(const posting_view_ctx *ctx, posting_page_show_input *input) {
     const drafting_event *draft = drafting_event_find(ctx->facts.drafting, ctx->scratch->show_event_id);
-    const calendar_ticket_row *row;
-    size_t en_len;
-    size_t bg_len;
-    if (draft == NULL || index >= draft->tickets_count || index >= CALENDAR_TICKETS_MAX) return;
-    row = &draft->tickets[index];
-    en_len = row->en_len <= sizeof row->name_en ? row->en_len : sizeof row->name_en;
-    bg_len = row->bg_len <= sizeof row->name_bg ? row->bg_len : sizeof row->name_bg;
-    *ticket = (posting_page_ticket){.name_en = {row->name_en, en_len}, .name_bg = {row->name_bg, bg_len},
-                                    .price = row->price, .per_couple = row->per_couple};
+    input->tickets = ctx->show_work->tickets;
+    for (uint32_t index = 0u; draft != NULL && index < draft->tickets_count && index < CALENDAR_TICKETS_MAX && index < POSTING_PAGE_TICKETS_MAX; index++) {
+        ctx->show_work->tickets[index] = show_ticket_of(&draft->tickets[index]);
+    }
 }
 
 static uint8_t show_place_word(const pub_marks_books *books, const publications_channel_view *item,
@@ -151,7 +152,7 @@ static void show_gather_input(const posting_view_ctx *ctx, const posts_entry *en
 
 static void show_page_visit(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_show_fn visit,
                             const void *user) {
-    const posting_view_show_cbs cbs = {.get_place = show_get_place, .get_ticket = show_get_ticket, .visit = visit, .user = user};
+    const posting_view_show_cbs cbs = {.get_place = show_get_place, .visit = visit, .user = user};
     posting_view_buf sheet = {.data = ctx->scratch->show_buf, .cap = POSTING_VIEW_SHOW_MAX,
                               .parts = &ctx->scratch->wait_parts};
     posting_page_show_input *input = ctx->show_input;
@@ -159,6 +160,7 @@ static void show_page_visit(const posting_view_ctx *ctx, const posts_entry *entr
     *input = (posting_page_show_input){0};
     posting_view_fill_show_sheet(ctx, entry, &sheet, &deed_kind);
     show_gather_input(ctx, entry, deed_kind, input);
+    show_put_tickets(ctx, input);
     posting_view_visit_show_page(ctx, &sheet, input, &cbs);
 }
 

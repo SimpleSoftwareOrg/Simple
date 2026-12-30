@@ -16,7 +16,7 @@ static const char *const rules_fee_words[] = {"fee", "\xD1\x82\xD0\xB0\xD0\xBA\x
                                               "\xD0\xBA\xD0\xBE\xD0\xBC\xD0\xB8\xD1\x81\xD0\xB8\xD0\xBE\xD0\xBD"};
 
 static unsigned char rules_lower(unsigned char byte) {
-    return byte >= 'A' && byte <= 'Z' ? (unsigned char)(byte + RULES_CASE_STEP) : byte;
+    return byte >= 'A' && byte <= 'Z' ? (byte + RULES_CASE_STEP) & UINT8_MAX : byte;
 }
 
 static size_t rules_fold_at(core_str_t text, size_t place, unsigned char folded[RULES_FOLDED_BYTES]) {
@@ -26,10 +26,10 @@ static size_t rules_fold_at(core_str_t text, size_t place, unsigned char folded[
     if (byte != RULES_CYRILLIC_LEAD || place + 1u >= text.len) return 1;
     second = (unsigned char)text.ptr[place + 1u];
     folded[1] = second;
-    if (second >= RULES_CAPITAL_FIRST && second < RULES_CAPITAL_MIDDLE) folded[1] = (unsigned char)(second + RULES_CASE_STEP);
+    if (second >= RULES_CAPITAL_FIRST && second < RULES_CAPITAL_MIDDLE) folded[1] = (second + RULES_CASE_STEP) & UINT8_MAX;
     if (second >= RULES_CAPITAL_MIDDLE && second <= RULES_CAPITAL_LAST) {
         folded[0] = RULES_CYRILLIC_NEXT;
-        folded[1] = (unsigned char)(second - RULES_CASE_STEP);
+        folded[1] = (second - RULES_CASE_STEP) & UINT8_MAX;
     }
     return RULES_FOLDED_BYTES;
 }

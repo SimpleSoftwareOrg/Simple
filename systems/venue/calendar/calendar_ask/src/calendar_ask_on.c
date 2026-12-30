@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/venue/calendar/calendar_ask/src/calendar_ask_glue.h"
 
 typedef void (*calendar_ask_fn)(const calendar_ask_run *run);
@@ -20,10 +21,10 @@ typedef struct calendar_ask_work {
 static void calendar_ask_answer(const calendar_answered *answered, core_str_t text, ev_out *out) {
     calendar_answered fixed = *answered;
     unsigned char *tail = NULL;
-    fixed.text_bytes = (uint16_t)text.len;
-    tail = calendar_ask_emit_calendar_answered(out, &fixed, (uint32_t)text.len);
+    if (!core_narrow_u16(text.len, &fixed.text_bytes)) return;
+    tail = calendar_ask_emit_calendar_answered(out, &fixed, fixed.text_bytes);
     if (tail == NULL) return;
-    if (text.len > 0u) memcpy(tail, text.ptr, text.len);
+    if (fixed.text_bytes > 0u) memcpy(tail, text.ptr, fixed.text_bytes);
     ev_commit(out);
 }
 

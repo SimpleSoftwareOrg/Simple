@@ -51,12 +51,16 @@ static bool echo_tool(void *ctx, const json_value_t *args, core_buf_t *text, boo
     return json_write(text, args);
 }
 
+static const mcp_tool_call echo_tool_row = {echo_tool};
+
 static bool soft_tool(void *ctx, const json_value_t *args, core_buf_t *text, bool *is_error) {
     require_admitted(ctx, &g_first_ctx);
     *is_error = json_len(args) == 0;
     core_buf_put_str(text, s("caf\xc3\xa9 \"done\"\n"));
     return !core_buf_overflow(text);
 }
+
+static const mcp_tool_call soft_tool_row = {soft_tool};
 
 static bool fail_tool(void *ctx, const json_value_t *args, core_buf_t *text, bool *is_error) {
     require_admitted(ctx, &g_second_ctx);
@@ -66,15 +70,17 @@ static bool fail_tool(void *ctx, const json_value_t *args, core_buf_t *text, boo
     return false;
 }
 
+static const mcp_tool_call fail_tool_row = {fail_tool};
+
 static const mcp_tool_t k_first[2] = {
-    {{"echo", 4}, {"Echo", 4}, {"Echoes its arguments.", 21}, {"{\"type\":\"object\"}", 17}, echo_tool,
+    {{"echo", 4}, {"Echo", 4}, {"Echoes its arguments.", 21}, {"{\"type\":\"object\"}", 17}, &echo_tool_row,
      MCP_TOOL_READ_ONLY},
-    {{"caf\xc3\xa9", 5}, {"", 0}, {"", 0}, {"{\"type\":\"object\",\"properties\":{\"q\":{}}}", 39}, soft_tool,
+    {{"caf\xc3\xa9", 5}, {"", 0}, {"", 0}, {"{\"type\":\"object\",\"properties\":{\"q\":{}}}", 39}, &soft_tool_row,
      MCP_TOOL_IDEMPOTENT},
 };
 
 static const mcp_tool_t k_second[1] = {
-    {{"fail", 4}, {"", 0}, {"", 0}, {"{\"type\":\"object\",\"additionalProperties\":false}", 46}, fail_tool,
+    {{"fail", 4}, {"", 0}, {"", 0}, {"{\"type\":\"object\",\"additionalProperties\":false}", 46}, &fail_tool_row,
      MCP_TOOL_DESTRUCTIVE | MCP_TOOL_IDEMPOTENT},
 };
 
@@ -90,8 +96,10 @@ static bool admit_two_of_three(void *ctx, size_t toolset, size_t tool, core_buf_
     return !g_refused;
 }
 
+static const mcp_admission admit_two_of_three_row = {admit_two_of_three};
+
 static const mcp_server_t k_server = {
-    {"fuzz-server", 11}, {"0.0.1", 5}, {"Fuzz.", 5}, k_toolsets, 2, admit_two_of_three, &g_admits, NULL, 0};
+    {"fuzz-server", 11}, {"0.0.1", 5}, {"Fuzz.", 5}, k_toolsets, 2, &admit_two_of_three_row, &g_admits, NULL, 0};
 
 static const mcp_action_t k_actions[3] = {
     {{"read", 4}, {"Echoes.", 7}, {"echo", 4}},
@@ -102,7 +110,7 @@ static const mcp_action_t k_actions[3] = {
 static const mcp_family_t k_families[1] = {{{"every", 5}, {"Every tool", 10}, {"All tools.", 10}, k_actions, 3}};
 
 static const mcp_server_t k_family_server = {
-    {"fuzz-server", 11}, {"0.0.1", 5}, {"Fuzz.", 5}, k_toolsets, 2, admit_two_of_three, &g_admits, k_families, 1};
+    {"fuzz-server", 11}, {"0.0.1", 5}, {"Fuzz.", 5}, k_toolsets, 2, &admit_two_of_three_row, &g_admits, k_families, 1};
 
 static core_str_t header(const char *const *table, size_t n, uint8_t pick) {
     core_str_t absent = {NULL, 0};

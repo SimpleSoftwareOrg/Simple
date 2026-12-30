@@ -1,6 +1,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/view/argtext/argtext.h"
 #include "systems/money/books/ask_lines/src/ask_lines_glue.h"
 
@@ -17,7 +18,7 @@ enum {
 };
 
 _Static_assert(ARGTEXT_BANK_REF_MAX < ASK_LINES_BLOCK_BYTES - ASK_LINES_LENGTH_BYTES, "a ref text is hashed in one block");
-_Static_assert(BOOKS_REF_BYTES <= ASK_LINES_DIGEST_BYTES, "a ref is a prefix of the digest");
+_Static_assert(BOOKS_REF_BYTES <= ASK_LINES_DIGEST_BYTES && BOOKS_REF_BYTES % ASK_LINES_WORD_BYTES == 0, "a ref is the first words of the digest");
 
 static const uint32_t ask_lines_round_constants[ASK_LINES_ROUNDS] = {
     0x428a2f98u, 0x71374491u, 0xb5c0fbcfu, 0xe9b5dba5u, 0x3956c25bu, 0x59f111f1u, 0x923f82a4u, 0xab1c5ed5u,
@@ -37,13 +38,9 @@ static uint32_t ask_lines_rotate(uint32_t value, unsigned bits) {
     return (value >> bits) | (value << (32u - bits));
 }
 
-static uint32_t ask_lines_word_at(const uint8_t *bytes) {
-    return ((uint32_t)bytes[0] << 24) | ((uint32_t)bytes[1] << 16) | ((uint32_t)bytes[2] << 8) | (uint32_t)bytes[3];
-}
-
 static void ask_lines_expand(const uint8_t *block, uint32_t *schedule) {
     for (size_t round = 0; round < ASK_LINES_FIRST_WORDS; round++) {
-        schedule[round] = ask_lines_word_at(block + round * ASK_LINES_WORD_BYTES);
+        schedule[round] = core_load_be32(block + round * ASK_LINES_WORD_BYTES);
     }
     for (size_t round = ASK_LINES_FIRST_WORDS; round < ASK_LINES_ROUNDS; round++) {
         uint32_t early = schedule[round - 15u], late = schedule[round - 2u];
@@ -83,13 +80,10 @@ static void ask_lines_digest(core_str_t text, uint8_t *ref) {
     memset(block, 0, sizeof block);
     memcpy(block, text.ptr, text.len);
     block[text.len] = ASK_LINES_FINAL_BIT;
-    for (size_t place = 0; place < ASK_LINES_LENGTH_BYTES; place++) {
-        block[ASK_LINES_BLOCK_BYTES - 1u - place] = (bits >> (ASK_LINES_BYTE_BITS * place)) & UINT8_MAX;
-    }
+    core_store_be64(block + ASK_LINES_BLOCK_BYTES - ASK_LINES_LENGTH_BYTES, bits);
     ask_lines_compress(state, block);
-    for (size_t place = 0; place < BOOKS_REF_BYTES; place++) {
-        uint32_t shift = 24u - ASK_LINES_BYTE_BITS * (uint32_t)(place % ASK_LINES_WORD_BYTES);
-        ref[place] = (state[place / ASK_LINES_WORD_BYTES] >> shift) & UINT8_MAX;
+    for (uint32_t word = 0; word < BOOKS_REF_BYTES / ASK_LINES_WORD_BYTES; word++) {
+        core_store_be32(ref + word * ASK_LINES_WORD_BYTES, state[word]);
     }
 }
 

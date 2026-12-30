@@ -11,6 +11,7 @@
 #include "lib/mod/http/catalog/http_catalog.h"
 #include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     LINE_MOST = 64,
@@ -41,8 +42,8 @@ static ev_catalog desk_catalog = {.name = "front.desk", .scope = 1, .entries = d
                                   .library_count = DESK_PLAIN_LIBRARIES};
 
 static void emit_line(ev_out *out, const char *text) {
-    io_line fixed = {.bytes = (uint16_t)strlen(text), .stream = IO_STREAM_ERROR};
-    unsigned char *bytes = ev_reserve(out, FX_LINE, (uint32_t)(sizeof fixed + fixed.bytes));
+    io_line fixed = {.bytes = testfit_u16(strlen(text)), .stream = IO_STREAM_ERROR};
+    unsigned char *bytes = ev_reserve(out, FX_LINE, testfit_u32(sizeof fixed + fixed.bytes));
     if (bytes == NULL) return;
     memcpy(bytes, &fixed, sizeof fixed);
     memcpy(bytes + sizeof fixed, text, fixed.bytes);
@@ -51,7 +52,7 @@ static void emit_line(ev_out *out, const char *text) {
 
 static void emit_request(ev_out *out, const unsigned char *host, uint16_t host_bytes, uint64_t number) {
     outcall_request fixed = {.go_seq = number, .method_bytes = METHOD_BYTES, .host_bytes = host_bytes};
-    unsigned char *bytes = ev_reserve(out, FX_REQUEST, (uint32_t)(sizeof fixed + METHOD_BYTES + host_bytes));
+    unsigned char *bytes = ev_reserve(out, FX_REQUEST, testfit_u32(sizeof fixed + METHOD_BYTES + host_bytes));
     if (bytes == NULL) return;
     memcpy(bytes, &fixed, sizeof fixed);
     memcpy(bytes + sizeof fixed, "GET", METHOD_BYTES);
@@ -189,7 +190,7 @@ void fx_set_endpoint(const char *path, bool accepted) {
     memset(&fx_initial.table.rows, 0, sizeof fx_initial.table.rows);
     if (path == NULL) return;
     fx_initial.table.rows.endpoint_count = 1;
-    endpoint->path_bytes = (uint8_t)strlen(path);
+    endpoint->path_bytes = testfit_u8(strlen(path));
     memcpy(endpoint->path, path, endpoint->path_bytes);
     endpoint->verbs = 1;
     endpoint->serve = ENDPOINTS_SERVE_MCP;

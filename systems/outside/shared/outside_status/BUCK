@@ -22,6 +22,7 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/outside_status_bench.c", "tests/outside_status_bench_records.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/outside_status_bench.h"],
     exported_deps = [
         ":outside_status",

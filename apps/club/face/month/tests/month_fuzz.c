@@ -4,7 +4,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "apps/club/face/month/month.h"
+#include "apps/club/face/month/tests/month_kit.h"
+#include "lib/base/core/parse.h"
 #include "lib/base/core/str.h"
 #include "lib/view/words/words.h"
 #include "systems/venue/calendar/calendar_view/calendar_view.h"
@@ -21,12 +22,6 @@ static const char *const month_fuzz_links[MONTH_FUZZ_LINKS] = {
     "", "night:2027-01-10", "night:2027-01-16", "night:2027-01-22",
 };
 
-static const rows_field month_fuzz_entry_fields[] = {
-    {.name = "day", .shape = 2, .key = 6, .kind = ROWS_COLUMN_WORDS},
-    {.name = "to", .shape = 2, .key = 10, .kind = ROWS_COLUMN_LINK,
-     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Open", .thing = "night"},
-};
-static const rows_table month_fuzz_entry_table = {.columns = month_fuzz_entry_fields, .shape = 2, .column_count = 2};
 
 static unsigned char month_fuzz_coming[MONTH_FUZZ_BYTES];
 static unsigned char month_fuzz_past[MONTH_FUZZ_BYTES];
@@ -64,12 +59,12 @@ static void month_fuzz_fill_source(rows *builder, const void *subject) {
     for (uint8_t index = 0; index < count; index++) {
         uint8_t pick = month_fuzz_byte();
         rows_begin(builder, CALENDAR_VIEW_SHAPE_UPCOMING);
-        rows_text_data(builder, CALENDAR_VIEW_KEY_EVENT, core_str_from_cstr(ids[pick % 5u]));
+        rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, core_str_from_cstr(ids[pick % 5u]));
         rows_text_data(builder, CALENDAR_VIEW_KEY_TITLE, core_str_from_cstr(titles[(pick >> 2u) % 4u]));
         rows_text_data(builder, CALENDAR_VIEW_KEY_STATE, core_str_from_cstr(states[month_fuzz_byte() % 5u]));
-        rows_text_data(builder, CALENDAR_VIEW_KEY_START, core_str_from_cstr((pick & 1u) != 0 ? "since 22:00" : "22:00"));
-        rows_text_data(builder, CALENDAR_VIEW_KEY_TO, core_str_from_cstr(month_fuzz_links[month_fuzz_byte() % MONTH_FUZZ_LINKS]));
-        rows_unsigned_data(builder, CALENDAR_VIEW_KEY_NIGHT, (uint64_t)days[month_fuzz_byte() % 6u]);
+        rows_signed_data(builder, CALENDAR_VIEW_KEY_START_AT, (pick & 1u) != 0 ? INT64_MIN : 1800123600);
+        rows_text_data(builder, CALENDAR_VIEW_KEY_TO_NIGHT, core_str_from_cstr(month_fuzz_links[month_fuzz_byte() % MONTH_FUZZ_LINKS]));
+        rows_signed_data(builder, CALENDAR_VIEW_KEY_NIGHT_DAY, days[month_fuzz_byte() % 6u]);
     }
     rows_rest(builder, CALENDAR_VIEW_SHAPE_UPCOMING, month_fuzz_byte() % 3u);
 }
@@ -81,30 +76,41 @@ static bool month_fuzz_link_known(core_str_t link) {
     return false;
 }
 
-static void month_fuzz_check_out(uint32_t bytes, bool structured) {
-    rows_data out_data = {0};
-    rows_data entries = {0};
-    rows_place root = {0};
-    rows_place place = {0};
-    rows_place found = {0};
+static uint64_t month_fuzz_day(const rows_data *entries, rows_place place) {
     char digits[ROWS_DIGITS_BYTES];
-    char prev_day[WORDS_DATE_BYTES + 1] = {0};
-    size_t prev_len = 0;
+    uint64_t day = 0;
+    month_fuzz_require(core_parse_u64(rows_data_text(entries, place, core_str_from_cstr("day"), digits), &day));
+    return day;
+}
+
+static void month_fuzz_check_entries(const rows_data *entries, bool structured) {
+    rows_place place = {0};
+    char digits[ROWS_DIGITS_BYTES];
+    uint64_t last_day = 0;
+    while (rows_data_next(entries, &place)) {
+        uint64_t day = month_fuzz_day(entries, place);
+        month_fuzz_require(last_day <= day);
+        last_day = day;
+        if (!structured) continue;
+        month_fuzz_require(month_fuzz_link_known(rows_data_text(entries, place, core_str_from_cstr("to"), digits)));
+    }
+}
+
+static void month_fuzz_check_out(uint32_t bytes, bool structured) {
+    static const char *const lists[2] = {"entries", "later"};
+    rows_data out_data = {0};
+    rows_place root = {0};
+    rows_place found = {0};
     uint32_t outer = 0;
     month_fuzz_require(rows_data_open(&out_data, month_fuzz_out, bytes, &month_table));
     month_fuzz_require(!rows_data_unnamed(&out_data, &found));
     while (rows_data_next(&out_data, &root)) {
         outer += 1u;
-        if (!rows_data_open(&entries, out_data.tail + root.start, root.end - root.start, &month_fuzz_entry_table)) continue;
-        while (rows_data_next(&entries, &place)) {
-            core_str_t day = rows_data_text(&entries, place, core_str_from_cstr("day"), digits);
-            core_str_t link = rows_data_text(&entries, place, core_str_from_cstr("to"), digits);
-            if (prev_len > 0 && day.len == prev_len) month_fuzz_require(memcmp(prev_day, day.ptr, prev_len) <= 0);
-            if (day.len <= WORDS_DATE_BYTES) {
-                memcpy(prev_day, day.ptr, day.len);
-                prev_len = day.len;
-            }
-            if (structured) month_fuzz_require(month_fuzz_link_known(link));
+        for (uint32_t index = 0; index < 2u; index++) {
+            rows_table table = month_kit_list(lists[index]);
+            rows_data entries = {0};
+            if (!rows_data_open(&entries, out_data.tail + root.start, root.end - root.start, &table)) continue;
+            month_fuzz_check_entries(&entries, structured);
         }
     }
     month_fuzz_require(outer == 1u);
@@ -118,7 +124,7 @@ static void month_fuzz_fill_due(rows *builder, const void *subject) {
         uint8_t pick = month_fuzz_byte();
         rows_begin(builder, CALENDAR_VIEW_SHAPE_LINE_UP_DUE);
         rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, core_str_from_cstr(ids[pick % 5u]));
-        rows_unsigned_data(builder, CALENDAR_VIEW_KEY_NIGHT, (uint64_t)(20828u + (pick >> 3u)));
+        rows_signed_data(builder, CALENDAR_VIEW_KEY_NIGHT_DAY, (20828u + (pick >> 3u)));
     }
 }
 

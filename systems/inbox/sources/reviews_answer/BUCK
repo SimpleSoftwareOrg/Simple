@@ -12,6 +12,7 @@ c_library(
     ],
     headers = ["reviews_answer.h"],
     deps = [
+        "//lib/fmt/eutime:eutime",
         "//lib/fmt/pct:pct",
         "//lib/fmt/sha256:sha256",
         "//systems/inbox/sources/reviews_shared:reviews_shared",

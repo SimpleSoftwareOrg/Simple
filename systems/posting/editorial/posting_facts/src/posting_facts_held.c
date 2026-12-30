@@ -1,5 +1,4 @@
-#include <string.h>
-
+#include "lib/base/core/str.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
 
@@ -25,7 +24,7 @@ posting_facts_missing posting_facts_missing_beside(const posting_view_facts *fac
     lost_words_step step;
     if (missing == NULL) return (posting_facts_missing){.post_id = held->post_id, .step = {.action = "show"}};
     step = posting_facts_wait_step(facts, missing);
-    if (missing->state == EDITORIAL_POST_DRAFT && strcmp(step.action, "show") == 0 &&
+    if (missing->state == EDITORIAL_POST_DRAFT && core_str_same(step.action, "show") &&
         posting_facts_may_approve(facts, missing) == POSTING_APPROVE_REFUSES &&
         post_known_rule_refuses(&books, missing)) {
         step.action = "edit";

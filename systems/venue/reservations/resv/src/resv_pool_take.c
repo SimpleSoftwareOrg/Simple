@@ -10,13 +10,13 @@ static void relabel(resv_book *book, uint32_t offset, const uint8_t *record) {
 static uint32_t move_text_across(resv_book *book, uint32_t record_at, uint32_t change_at, uint8_t field) {
     size_t target = record_at + RESV_BLOB_HEADER + resv_pool_before(book, record_at, field);
     size_t source = change_at + RESV_BLOB_HEADER + resv_pool_before(book, change_at, field);
-    size_t length = resv_blob_length(book, change_at, field);
+    uint16_t length = resv_blob_length(book, change_at, field);
     size_t span = source + length - target;
     if (length == 0) return change_at;
     resv_pool_reverse(book->pool + target, span);
     resv_pool_reverse(book->pool + target, length);
     resv_pool_reverse(book->pool + target + length, span - length);
-    change_at += (uint32_t)length;
+    change_at += length;
     resv_pool_set_length(book, record_at, field, length);
     resv_pool_set_length(book, change_at, field, 0);
     return change_at;

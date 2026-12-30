@@ -2,19 +2,9 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/access/work/access_ask/src/access_ask_glue.h"
-
-static void put_u16_le(unsigned char *out, uint16_t value) {
-    out[0] = value & UINT8_MAX;
-    out[1] = (value >> 8) & UINT8_MAX;
-}
-
-static void put_u64_le(unsigned char *out, uint64_t value) {
-    for (uint32_t index = 0; index < 8u; index++) {
-        out[index] = (value >> (index * 8u)) & UINT8_MAX;
-    }
-}
 
 static uint8_t asker_class_of(const access_ask_run *run) {
     return run->asker.kind == ACTS_ASKER_PERSON ? ACTS_ASKER_PERSON : ACTS_ASKER_AGENT;
@@ -96,9 +86,9 @@ uint8_t access_ask_do_opener_machine_in(const access_ask_run *run) {
 static bool opener_out_digest(const keyring_opener *opener, uint8_t why, uint8_t digest[ACTS_DIGEST_BYTES]) {
     unsigned char raw[16];
     memset(raw, 0, sizeof raw);
-    put_u16_le(raw, opener->opener);
+    core_store_le16(raw, opener->opener);
     raw[2] = why;
-    put_u64_le(raw + 8, (uint64_t)opener->added_us);
+    core_store_le64(raw + 8, (uint64_t)opener->added_us);
     return sha256_of(raw, sizeof raw, digest);
 }
 

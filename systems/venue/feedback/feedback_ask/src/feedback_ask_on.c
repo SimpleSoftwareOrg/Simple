@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/venue/feedback/feedback_ask/src/feedback_ask_glue.h"
 
 typedef void (*feedback_ask_fn)(const feedback_ask_run *run);
@@ -21,10 +22,10 @@ typedef struct feedback_ask_work {
 static void feedback_ask_answer(const feedback_answered *answered, core_str_t text, ev_out *out) {
     feedback_answered fixed = *answered;
     unsigned char *tail = NULL;
-    fixed.text_bytes = (uint16_t)text.len;
-    tail = feedback_ask_emit_feedback_answered(out, &fixed, (uint32_t)text.len);
+    if (!core_narrow_u16(text.len, &fixed.text_bytes)) return;
+    tail = feedback_ask_emit_feedback_answered(out, &fixed, fixed.text_bytes);
     if (tail == NULL) return;
-    if (text.len > 0u) memcpy(tail, text.ptr, text.len);
+    if (fixed.text_bytes > 0u) memcpy(tail, text.ptr, fixed.text_bytes);
     ev_commit(out);
 }
 

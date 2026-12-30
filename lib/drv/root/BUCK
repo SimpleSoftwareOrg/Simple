@@ -17,6 +17,7 @@ c_library(
     ],
     deps = [
         "//lib/io/posix_clock:posix_clock",
+        "//lib/drv/roottimes:roottimes",
         "//lib/mod/hooks/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
         "//lib/io/posix_rand:posix_rand",
@@ -71,6 +72,7 @@ c_library(
         "//lib/mod/http/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
         "//lib/sim/simrng:simrng",
+        "//lib/sim/testfit:testfit",
     ],
     exported_deps = [
         ":root",

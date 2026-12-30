@@ -9,6 +9,7 @@
 #include "lib/sim/simclock/simclock.h"
 #include "lib/sim/simfs/simfs.h"
 #include "lib/sim/simrng/simrng.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/demo_front/mcp/catalog/mcp_catalog.h"
 #include "systems/demo_front/system/tests/front_standin.h"
 
@@ -189,7 +190,7 @@ static uint32_t pack_call(unsigned char *payload, uint64_t conn, const char *bod
     fixed.path_bytes = sizeof path - 1u;
     fixed.kid_bytes = sizeof kid - 1u;
     fixed.email_bytes = sizeof email - 1u;
-    fixed.body_bytes = (uint32_t)strlen(body);
+    fixed.body_bytes = testfit_u32(strlen(body));
     fixed.verb = 1;
     memcpy(payload, &fixed, sizeof fixed);
     memcpy(payload + used, path, fixed.path_bytes);

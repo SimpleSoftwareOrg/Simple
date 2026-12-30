@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/rt/evlink/src/evlink_internal.h"
 
 static void forget_targets(evlink *links) {
@@ -33,7 +34,7 @@ static void adopt_outlets(evlink *links, const evlink_listed *listed) {
     uint16_t index;
     outlets->count = listed->outlets;
     for (index = 0; index < listed->outlets; index++) {
-        outlets->kinds[index] = evlink_load16(listed->outlet_bytes + (uint32_t)index * EVLINK_OUTLET_BYTES);
+        outlets->kinds[index] = core_load_le16(listed->outlet_bytes + (uint32_t)index * EVLINK_OUTLET_BYTES);
     }
 }
 

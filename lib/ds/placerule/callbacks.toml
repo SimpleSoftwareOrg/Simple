@@ -1,0 +1,4 @@
+[module."//lib/ds/placerule:placerule_kit"]
+callbacks = [
+    "placed_well:holds",
+]

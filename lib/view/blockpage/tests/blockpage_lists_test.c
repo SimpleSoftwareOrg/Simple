@@ -175,7 +175,16 @@ static void t_a_note_has_up_to_two_buttons(ctest_t *test) {
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/notes/0/buttons/1/note"), "alerts");
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/notes/0/buttons/1/words"), "Later");
     CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "_/notes/1/buttons")), 0);
-    CHECK(test, blockpage_kit_shows(kit, "{\"name\":\"_note\",\"context\":{\"note\":{\"@path\":\"note\"},\"press\":{\"@path\":\"press\"}}}"));
+    CHECK(test, blockpage_kit_shows(kit, "{\"name\":\"note.press\",\"context\":{\"note\":{\"@path\":\"note\"},\"press\":{\"@path\":\"press\"}}}"));
+}
+
+static void t_without_a_button_the_page_has_no_press(ctest_t *test) {
+    blockpage_kit *kit = blockpage_kit_begin(1);
+    lists_notes(kit, 2);
+    CHECK(test, blockpage_kit_write(kit) && blockpage_kit_part(kit, "_note__words") != NULL);
+    CHECK(test, blockpage_kit_part(kit, "_note__button") == NULL && blockpage_kit_part(kit, "_note__press") == NULL);
+    CHECK(test, !blockpage_kit_shows(kit, "note.press"));
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_note__in"), "_note__top _note__words");
 }
 
 static void t_a_seventh_note_is_left_out_with_a_word(ctest_t *test) {
@@ -259,6 +268,32 @@ static void t_the_second_list_of_a_block_has_a_name_of_its_own(ctest_t *test) {
     kit->rows.many = (core_str_t){0};
     CHECK(test, blockpage_kit_write(kit));
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "b2/shifts/more/0/next/0/list"), "b2");
+}
+
+static void lists_of_one_source(blockpage_kit *kit) {
+    static const char parts[] =
+        "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"list\",\"middle\",\"last\"]},"
+        "{\"id\":\"list\",\"component\":\"Column\",\"children\":{\"path\":\"/nights/rows\",\"componentId\":\"night\"}},"
+        "{\"id\":\"middle\",\"component\":\"Column\",\"children\":{\"path\":\"/nights/rows\",\"componentId\":\"again\"}},"
+        "{\"id\":\"last\",\"component\":\"Column\",\"children\":{\"path\":\"/nights/rows\",\"componentId\":\"third\"}},"
+        "{\"id\":\"night\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"title\"}},"
+        "{\"id\":\"again\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"title\"}},"
+        "{\"id\":\"third\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"title\"}}";
+    kit->documents[0] = screendoc_kit_small("\"nights\":{\"read\":\"diary.upcoming\"}", parts);
+}
+
+static void t_several_lists_of_one_source_have_one_head_and_one_button(ctest_t *test) {
+    blockpage_kit *kit = blockpage_kit_begin(1);
+    lists_of_one_source(kit);
+    kit->rows.cut = true;
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "b1__list"), "b1__list__head b1__list__rows");
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "b1__middle"), "b1__middle__rows");
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "b1__last"), "b1__last__rows b1__last__more");
+    CHECK(test, blockpage_kit_part(kit, "b1__list__head") != NULL && blockpage_kit_part(kit, "b1__last__more") != NULL);
+    CHECK(test, blockpage_kit_part(kit, "b1__list__more") == NULL && blockpage_kit_part(kit, "b1__last__head") == NULL);
+    CHECK(test, blockpage_kit_part(kit, "b1__middle__head") == NULL && blockpage_kit_part(kit, "b1__middle__more") == NULL);
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/nights/more/0/next/0/list"), "b1");
 }
 
 static void t_a_list_nobody_can_go_on_with_has_no_button(ctest_t *test) {
@@ -388,7 +423,9 @@ static void t_failed_list_says_only_that_without_more_button(ctest_t *test) {
     CHECK(test, !blockpage_kit_shows(kit, "Show "));
 }
 
-CTEST_SUITE("blockpage_lists", {"a_list_nobody_can_go_on_with_has_no_button", t_a_list_nobody_can_go_on_with_has_no_button},
+CTEST_SUITE("blockpage_lists",
+            {"several_lists_of_one_source_have_one_head_and_one_button", t_several_lists_of_one_source_have_one_head_and_one_button},
+            {"a_list_nobody_can_go_on_with_has_no_button", t_a_list_nobody_can_go_on_with_has_no_button},
             {"block_rows_ten_covers_edges_with_and_without_next", t_block_rows_ten_covers_edges_with_and_without_next},
             {"block_rows_ten_zero_left_omits_button", t_block_rows_ten_zero_left_omits_button},
             {"refresh_in_place_updates_rest_number_with_rows", t_refresh_in_place_updates_rest_number_with_rows},
@@ -404,6 +441,7 @@ CTEST_SUITE("blockpage_lists", {"a_list_nobody_can_go_on_with_has_no_button", t_
             {"the_next_rows_do_not_change_the_page", t_the_next_rows_do_not_change_the_page},
             {"pictures_are_counted_over_the_whole_page", t_pictures_are_counted_over_the_whole_page},
             {"a_note_has_up_to_two_buttons", t_a_note_has_up_to_two_buttons},
+            {"without_a_button_the_page_has_no_press", t_without_a_button_the_page_has_no_press},
             {"a_seventh_note_is_left_out_with_a_word", t_a_seventh_note_is_left_out_with_a_word},
             {"the_words_of_a_note_have_their_limits", t_the_words_of_a_note_have_their_limits},
             {"a_line_break_in_a_note_is_a_space", t_a_line_break_in_a_note_is_a_space},

@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/pos/pos_ask/tests/pos_ask_bench.h"
 
 #include <string.h>
@@ -80,7 +81,7 @@ evtest_rc pos_ask_bench_send(const call_request *call, const void *tail, uint32_
 }
 
 evtest_rc pos_ask_bench_ask(uint16_t tool, const char *arguments) {
-    uint32_t length = (uint32_t)strlen(arguments);
+    uint32_t length = testfit_u32(strlen(arguments));
     call_request call = pos_ask_bench_call(tool, length);
     return pos_ask_bench_send(&call, arguments, length, false);
 }
@@ -104,7 +105,7 @@ bool pos_ask_bench_output_payload(uint32_t index, const unsigned char **payload,
 }
 
 static bool only_record(uint16_t kind, const void *fixed, uint32_t fixed_bytes, const char *text) {
-    uint32_t length = text == NULL ? 0u : (uint32_t)strlen(text);
+    uint32_t length = text == NULL ? 0u : testfit_u32(strlen(text));
     evtest_expect want = {.kind = kind, .len = fixed_bytes + length, .payload = expected};
     if (fixed_bytes + length > sizeof expected) return false;
     memset(expected, 0, sizeof expected);
@@ -117,8 +118,8 @@ bool ask_bench_products_is(uint16_t tool, const char *arguments, const pos_answe
                            const char *text) {
     pos_answered_products fixed = *answered;
     if (pos_ask_bench_ask(tool, arguments) != EVTEST_OK) return false;
-    fixed.call = pos_ask_bench_call(tool, (uint32_t)strlen(arguments));
-    fixed.text_bytes = (uint16_t)(text == NULL ? 0u : strlen(text));
+    fixed.call = pos_ask_bench_call(tool, testfit_u32(strlen(arguments)));
+    fixed.text_bytes = testfit_u16(text == NULL ? 0u : strlen(text));
     return only_record(POS_ANSWERED_PRODUCTS, &fixed, sizeof fixed, text);
 }
 
@@ -126,8 +127,8 @@ bool ask_bench_categories_is(uint16_t tool, const char *arguments, const pos_ans
                              const char *text) {
     pos_answered_categories fixed = *answered;
     if (pos_ask_bench_ask(tool, arguments) != EVTEST_OK) return false;
-    fixed.call = pos_ask_bench_call(tool, (uint32_t)strlen(arguments));
-    fixed.text_bytes = (uint16_t)(text == NULL ? 0u : strlen(text));
+    fixed.call = pos_ask_bench_call(tool, testfit_u32(strlen(arguments)));
+    fixed.text_bytes = testfit_u16(text == NULL ? 0u : strlen(text));
     return only_record(POS_ANSWERED_CATEGORIES, &fixed, sizeof fixed, text);
 }
 
@@ -151,7 +152,7 @@ bool pos_ask_bench_broken(uint16_t tool, const char *arguments) {
 }
 
 bool pos_ask_bench_request_is(uint16_t tool, const char *arguments, const ask_bench_request *request) {
-    call_request call = pos_ask_bench_call(tool, (uint32_t)strlen(arguments));
+    call_request call = pos_ask_bench_call(tool, testfit_u32(strlen(arguments)));
     unsigned char copy[sizeof(pos_request_add)];
     if (request->bytes > sizeof copy || request->bytes < sizeof call) return false;
     if (pos_ask_bench_ask(tool, arguments) != EVTEST_OK) return false;

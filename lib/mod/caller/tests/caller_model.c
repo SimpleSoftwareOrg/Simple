@@ -3,9 +3,10 @@
 #include <string.h>
 
 #include "lib/mod/caller/tests/caller_model.h"
+#include "lib/sim/testfit/testfit.h"
 
 static unsigned char lowered(unsigned char value) {
-    return value >= 'A' && value <= 'Z' ? (unsigned char)(value - 'A' + 'a') : value;
+    return value >= 'A' && value <= 'Z' ? testfit_signed_u8(value - 'A' + 'a') : value;
 }
 
 static bool same_email(const caller_model_pair *pair, const unsigned char *email, uint32_t length) {
@@ -91,7 +92,7 @@ void caller_model_image(const caller_model *model, caller_emails *image) {
     image->ignored = model->ignored;
     for (uint32_t index = 0; index < model->count; index++) {
         image->entries[index].person = model->pairs[index].person;
-        image->entries[index].email_bytes = (uint16_t)model->pairs[index].length;
+        image->entries[index].email_bytes = testfit_u16(model->pairs[index].length);
         memcpy(image->entries[index].email, model->pairs[index].bytes, model->pairs[index].length);
     }
 }

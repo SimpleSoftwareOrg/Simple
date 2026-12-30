@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/venue/people/people/src/people_glue.h"
 
 typedef enum { STEP_SAME, STEP_CHANGED, STEP_REFUSED, STEP_STOPPED } people_step;
@@ -29,19 +30,23 @@ static uint8_t people_email_problem(const people_update_job *job, uint32_t *hold
 }
 
 static bool people_put_email_set(ev_out *out, uint32_t person, core_str_t email) {
-    people_email_set event = {.person = person, .email_bytes = (uint16_t)email.len};
-    unsigned char *tail = people_emit_people_email_set(out, &event, (uint32_t)email.len);
+    people_email_set event = {.person = person};
+    unsigned char *tail;
+    if (!core_narrow_u16(email.len, &event.email_bytes)) return false;
+    tail = people_emit_people_email_set(out, &event, event.email_bytes);
     if (tail == NULL) return false;
-    if (email.len > 0) memcpy(tail, email.ptr, email.len);
+    if (event.email_bytes > 0) memcpy(tail, email.ptr, event.email_bytes);
     ev_commit(out);
     return true;
 }
 
 static bool people_put_named(ev_out *out, uint32_t person, core_str_t name) {
-    people_named event = {.person = person, .name_bytes = (uint16_t)name.len};
-    unsigned char *tail = people_emit_people_named(out, &event, (uint32_t)name.len);
+    people_named event = {.person = person};
+    unsigned char *tail;
+    if (!core_narrow_u16(name.len, &event.name_bytes)) return false;
+    tail = people_emit_people_named(out, &event, event.name_bytes);
     if (tail == NULL) return false;
-    if (name.len > 0) memcpy(tail, name.ptr, name.len);
+    if (event.name_bytes > 0) memcpy(tail, name.ptr, event.name_bytes);
     ev_commit(out);
     return true;
 }

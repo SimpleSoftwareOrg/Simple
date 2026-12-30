@@ -3,10 +3,11 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     AREA_BYTES = 2097152,
-    JOURNAL_BYTES = 2097152,
+    JOURNAL_BYTES = 16777216,
     STEP_BYTES = 262144,
     SENT_BYTES = CALENDAR_ANSWERED_BYTES + CALENDAR_ANSWERED_TEXT_MAX + 16,
     MICROSECONDS = 1000000,
@@ -24,6 +25,7 @@ static venue_calendar_state calendar_state;
 static venue_calendar_content_state content_state;
 static venue_calendar_calendar staged;
 static venue_calendar_content staged_content;
+static bool content_lent;
 static int64_t now_us;
 static evtest_kit kit;
 
@@ -44,6 +46,7 @@ bool vb_open(void) {
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal, .step_bytes = STEP_BYTES};
     memset(&staged, 0, sizeof staged);
     memset(&staged_content, 0, sizeof staged_content);
+    content_lent = false;
     now_us = 0;
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
@@ -55,7 +58,7 @@ bool vb_reset(void) {
         return opened;
     }
     memset(&staged, 0, sizeof staged);
-    memset(&staged_content, 0, sizeof staged_content);
+    if (content_lent) memset(&staged_content, 0, sizeof staged_content);
     now_us = 0;
     kit.journal_used = 0;
     kit.bench.next_seq = 1;
@@ -71,6 +74,7 @@ venue_calendar_calendar *vb_staged(void) {
 }
 
 venue_calendar_content *vb_staged_content(void) {
+    content_lent = true;
     return &staged_content;
 }
 
@@ -79,7 +83,7 @@ evtest_rc calendar_view_vb_publish(void) {
     kit.journal_used = 0;
     kit.bench.next_seq = 1;
     first = evtest_kit_preset(&kit, "venue.calendar", &staged, sizeof staged);
-    if (first != EVTEST_OK) return first;
+    if (first != EVTEST_OK || !content_lent) return first;
     return evtest_kit_preset(&kit, "venue.calendar_content", &staged_content, sizeof staged_content);
 }
 
@@ -112,15 +116,15 @@ int32_t calendar_view_vb_day(const char *text) {
 void vb_event_id(uint8_t identity[16], unsigned number) {
     memset(identity, 0, 16);
     identity[0] = EVENT_MARK;
-    identity[14] = (uint8_t)(number >> 8);
-    identity[15] = (uint8_t)number;
+    identity[14] = (number >> 8) & UINT8_MAX;
+    identity[15] = number & UINT8_MAX;
 }
 
 void vb_series_id(uint8_t identity[16], unsigned number) {
     memset(identity, 0, 16);
     identity[0] = SERIES_MARK;
-    identity[14] = (uint8_t)(number >> 8);
-    identity[15] = (uint8_t)number;
+    identity[14] = (number >> 8) & UINT8_MAX;
+    identity[15] = number & UINT8_MAX;
 }
 
 static void put_text(char *place, size_t capacity, const char *text) {
@@ -231,7 +235,7 @@ evtest_rc calendar_view_vb_deliver_bytes(const calendar_answered *answered, cons
     evtest_event event = {.kind = CALENDAR_ANSWERED, .len = CALENDAR_ANSWERED_BYTES + length, .payload = sent,
                           .time_us = now_us, .stored = true};
     if (length > VB_TEXT_MAX) return EVTEST_ARG;
-    fixed.text_bytes = (uint16_t)length;
+    fixed.text_bytes = testfit_u16(length);
     memset(sent, 0, sizeof sent);
     memcpy(sent, &fixed, sizeof fixed);
     if (length > 0) memcpy(sent + sizeof fixed, tail, length);
@@ -239,11 +243,11 @@ evtest_rc calendar_view_vb_deliver_bytes(const calendar_answered *answered, cons
 }
 
 evtest_rc calendar_view_vb_deliver(const calendar_answered *answered, const char *tail, bool stored) {
-    uint32_t length = (uint32_t)strlen(tail);
+    uint32_t length = testfit_u32(strlen(tail));
     calendar_answered fixed = *answered;
     evtest_event event = {.kind = CALENDAR_ANSWERED, .len = CALENDAR_ANSWERED_BYTES + length, .payload = sent,
                           .time_us = now_us, .stored = stored};
-    fixed.text_bytes = (uint16_t)length;
+    fixed.text_bytes = testfit_u16(length);
     memset(sent, 0, sizeof sent);
     memcpy(sent, &fixed, sizeof fixed);
     memcpy(sent + sizeof fixed, tail, length);

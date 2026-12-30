@@ -188,6 +188,7 @@ jobs:
       - name: Plan
         id: plan
         env:
+          GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
           SHARDS: ${{ steps.width.outputs.shards }}
           TESTS: ${{ steps.width.outputs.tests }}
@@ -216,8 +217,8 @@ jobs:
           echo "unreached=$unreached" >> "$GITHUB_OUTPUT"
           # Every test and fuzz job takes one of 63 places (its concurrency group rb-legs-<place>). The merge queue and a push have places for
           # themselves, so no pull request stands in front of what is about to merge; every other run takes the rest (width.sh). A run's jobs
-          # take their places one after the other, first the tests, then the fuzz jobs, from its run number times STEP: a step of about 0.62
-          # of the places spreads the starts of any runs, however many jobs each has (docs/ci.md, "Runners").
+          # take the places that are free now (places.sh), looked for from its run number times STEP on; a step of about 0.62 of the places spreads
+          # the starts when GitHub does not say what is free (docs/ci.md, "Runners").
           # plan.sh lists release, then san; odd pull requests (the number of the pull request, or of the merge queue entry pr-<N>; else the
           # run number) list san first.
           number="$PR"
@@ -225,7 +226,8 @@ jobs:
           [[ "$number" =~ ^[0-9]+$ ]] || number="$GITHUB_RUN_NUMBER"
           [ $((number % 2)) = 0 ] || matrix="$(jq -c '{include: (.include | reverse)}' <<< "$matrix")"
           first=$((GITHUB_RUN_NUMBER * STEP % MANY))
-          matrix="$(jq -c --argjson from "$FROM" --argjson many "$MANY" --argjson first "$first" '{include: [.include | to_entries[] | .value + {place: ($from + ($first + .key) % $many)}]}' <<< "$matrix")"
+          places="$(.github/ci/places.sh "$FROM" "$MANY" "$first" "$legs" | jq -s -c .)"
+          matrix="$(jq -c --argjson places "$places" '{include: [.include | to_entries[] | .value + {place: $places[.key]}]}' <<< "$matrix")"
           echo "next=$((FROM + (first + legs) % MANY))" >> "$GITHUB_OUTPUT"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
@@ -261,6 +263,7 @@ jobs:
       - name: The files that no leg reads are not there, so that none can (.github/ci/checks-only-away.sh)
         run: .github/ci/checks-only-away.sh
       - name: Build and test ${{ matrix.mode }} shard ${{ matrix.shard }} (estimated ${{ matrix.seconds }} s)
+        id: tests
         env:
           MODE: ${{ matrix.mode }}
           SHARD: ${{ matrix.shard }}
@@ -286,6 +289,9 @@ jobs:
           MODE: ${{ matrix.mode }}
           SHARD: ${{ matrix.shard }}
           PACKAGES: ${{ matrix.packages }}
+          VERDICT: ${{ steps.tests.outcome }}
+          GATE_RECORD: ${{ vars.GATE_RECORD }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
         run: |
           out="$RUNNER_TEMP/out/$MODE"
           dir="$RUNNER_TEMP/report"
@@ -295,6 +301,12 @@ jobs:
           [ -f "$out.phases" ] && cp "$out.phases" "$dir/$MODE-$SHARD.phases"
           [ -s "$out.actions" ] && .github/ci/timings.sh "$MODE" "$out.actions" "$PACKAGES" > "$dir/$MODE-$SHARD.timings"
           group="/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/self/cgroup)"
+          # what ran and what failed, for a statistic of the checks; it judges and prints nothing (repository variable GATE_RECORD=0: off)
+          code="$(sed -n 's/^build \([0-9]*\) .*/\1/p' "$out.build" 2> /dev/null || true)"
+          case "$VERDICT" in success) code=0 ;; failure) [ "${code:-0}" != 0 ] || code=10 ;; *) code=130 ;; esac
+          { GATE_RECORD_LEG="$MODE-$SHARD" GATE_RECORD_SPOOL="$dir/gate-spool" GATE_RECORD_MIN_FREE_GB=1 GATE_RECORD_SECONDS=90 timeout -k 2 120 \
+            .github/ci/gate-record --wait --tool ci-test --source ci --exit "$code" --platform "linux_$MODE" --scope "$PACKAGES" --base "$BASE" --command ".github/ci/test.sh $MODE" \
+            --listing "$out.listing" --actions "$out.actions" --verdicts "$out.verdicts" --console "$out.err" < /dev/null > /dev/null 2>&1 || true; } 2> /dev/null
           echo "disk: $(df -h / | sed 1d), peak memory $(( $(cat "$group/memory.peak" 2> /dev/null || echo 0) / 1048576 )) MiB"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
@@ -399,6 +411,9 @@ jobs:
       - name: A failed download is tried again over a new connection, a failed build is not (.github/ci/downloads-test.sh)
         if: env.TESTED != 'true'
         run: .github/ci/downloads-test.sh
+      - name: A results file that is missing, empty or cut short is red, and a model that is proved is not (.github/ci/results-test.sh)
+        if: env.TESTED != 'true'
+        run: .github/ci/results-test.sh
       - name: The times the shards are cut by, and what stands in for a missing or broken table (.github/ci/timings-test.sh)
         if: env.TESTED != 'true'
         run: .github/ci/timings-test.sh
@@ -519,7 +534,7 @@ jobs:
         id: debt
         if: env.TESTED != 'true'
         run: |
-          .github/ci/when.sh --here gate-debt lib apps systems gate tools/debt tools/debtcheck.sh tools/wave5-check.sh .github/ci/debt-tools.sh -- \
+          .github/ci/when.sh --here gate-debt lib apps systems gate tools/debt tools/debtcheck.sh tools/debtpolicy.sh tools/wave5-check.sh .github/ci/debt-tools.sh -- \
             bash -c 'echo needed=true >> "$GITHUB_OUTPUT"'
       - name: Tools of the gate-debt ratchet
         if: steps.debt.outputs.needed == 'true'
@@ -660,9 +675,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: .github/ci/fuzz-seconds.sh fetch .github/ci/fuzz-seconds.tsv
-      - name: Every c_fuzz target with one seed, or those plan selected with up to five (fuzz-seeds.sh) or fewer tries (fuzz-tries.sh), in jobs of about equal work (fuzz-cut.sh)
+      - name: Every c_fuzz target with one seed, or those plan selected with up to five (fuzz-seeds.sh) or fewer tries (fuzz-tries.sh), or tries shared among seeds (fuzz-split.sh), in jobs of about equal work (fuzz-cut.sh)
         id: plan
         env:
+          GH_TOKEN: ${{ github.token }}
           SELECTED: ${{ needs.plan.outputs.fuzz }}
           NEAR: ${{ needs.plan.outputs.near }}
           NEXT: ${{ needs.plan.outputs.next }}
@@ -688,18 +704,26 @@ jobs:
             tr ' ' '\n' <<< "$NEAR" > "$RUNNER_TEMP/near.txt"
             .github/ci/fuzz-tries.sh "$RUNNER_TEMP/fuzz.txt" "$RUNNER_TEMP/chosen.txt" "$RUNNER_TEMP/near.txt" "$shards" .github/ci/fuzz-seconds.tsv "$FUZZ_RUNS" "$RUNNER_TEMP/seconds.tsv" > "$RUNNER_TEMP/tries.tsv"
           fi
-          .github/ci/fuzz-seeds.sh "$RUNNER_TEMP/fuzz.txt" "$RUNNER_TEMP/chosen.txt" "$shards" "$RUNNER_TEMP/seconds.tsv" > "$RUNNER_TEMP/seeds.tsv"
+          if [ "$SWITCH $EVENT" = "on merge_group" ] && [ "$SELECTED" = all ]; then
+            # Everything, and others wait behind it: jobs of about equal time, and a slow smoke makes its tries on several processors at once.
+            shards="240/$shards"
+            .github/ci/fuzz-split.sh "$RUNNER_TEMP/chosen.txt" .github/ci/fuzz-seconds.tsv "$FUZZ_RUNS" "$RUNNER_TEMP/seconds.tsv" "$RUNNER_TEMP/seeds.tsv" > "$RUNNER_TEMP/tries.tsv"
+          else
+            .github/ci/fuzz-seeds.sh "$RUNNER_TEMP/fuzz.txt" "$RUNNER_TEMP/chosen.txt" "$shards" "$RUNNER_TEMP/seconds.tsv" > "$RUNNER_TEMP/seeds.tsv"
+          fi
           .github/ci/fuzz-cut.sh "$RUNNER_TEMP/fuzz.txt" "$RUNNER_TEMP/seeds.tsv" "$shards" "$RUNNER_TEMP/seconds.tsv" > "$RUNNER_TEMP/cut.tsv"
           [ "$(cut -f2 "$RUNNER_TEMP/cut.tsv" | sort)" = "$(sort "$RUNNER_TEMP/chosen.txt")" ] || { echo "the fuzz jobs do not hold every chosen target once" >&2; exit 1; }
           # The nightly takes the date as its seed (20261224): the full runs and the merge groups have seed 1.
           night=""
           [ "$NIGHTLY" != true ] || night="$(date -u +%Y%m%d)"
-          # The places after the run's test jobs, from plan's output next.
-          matrix="$(jq -R -s -c --argjson next "${NEXT:-$from}" --argjson from "$from" --argjson many "$many" --arg night "$night" --rawfile seeds "$RUNNER_TEMP/seeds.tsv" --rawfile tries "$RUNNER_TEMP/tries.tsv" '
+          # The places that are free now, looked for after those of the run's test jobs (plan's output next).
+          legs="$(cut -f1 "$RUNNER_TEMP/cut.tsv" | sort -u | wc -l)"
+          places="$(.github/ci/places.sh "$from" "$many" $((${NEXT:-$from} - from)) "$legs" | jq -s -c .)"
+          matrix="$(jq -R -s -c --argjson places "$places" --arg night "$night" --rawfile seeds "$RUNNER_TEMP/seeds.tsv" --rawfile tries "$RUNNER_TEMP/tries.tsv" '
             ($seeds | [split("\n")[] | select(. != "") | split("\t") | {key: .[0], value: (if $night != "" then $night else [range(1; (.[1] | tonumber) + 1) | tostring] | join(",") end)}] | from_entries) as $lists
             | ($tries | [split("\n")[] | select(. != "") | split("\t") | {key: .[0], value: ("@" + .[1])}] | from_entries) as $fewer
             | [split("\n")[] | select(. != "") | split("\t") | {shard: (.[0] | tonumber), target: (.[1] + "=" + $lists[.[1]] + ($fewer[.[1]] // ""))}] | group_by(.shard)
-            | {include: [to_entries[] | {shard: (.key + 1), place: ($from + ($next - $from + .key) % $many),
+            | {include: [to_entries[] | {shard: (.key + 1), place: $places[.key],
                   targets: (.value | map(.target) | join(" "))}]}' \
             "$RUNNER_TEMP/cut.tsv")"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
@@ -742,6 +766,8 @@ jobs:
         env:
           TARGETS: ${{ matrix.targets }}
           FUZZ_NAMES_ONLY: ${{ (github.event_name == 'schedule' || inputs.nightly) && '1' || '' }}
+          GATE_RECORD: ${{ vars.GATE_RECORD }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
         run: |
           start=$SECONDS
           mkdir -p "$RUNNER_TEMP/fuzz"
@@ -758,6 +784,12 @@ jobs:
             echo "::endgroup::"
           fi
           echo "::notice title=metrics::mode=fuzz shard=${{ matrix.shard }} build=$((SECONDS - start))s"
+          # what ran and what failed, for a statistic of the checks (as in the job test); of the nightly, whose reports are not to be seen, only the exit
+          kept=(--listing "$RUNNER_TEMP/fuzz/out.none")
+          [ -n "$FUZZ_NAMES_ONLY" ] || kept=(--verdicts "$RUNNER_TEMP/fuzz/out.verdicts" --actions "$RUNNER_TEMP/fuzz/out.actions" --console "$RUNNER_TEMP/fuzz/build.err")
+          { GATE_RECORD_LEG="fuzz-${{ matrix.shard }}" GATE_RECORD_SPOOL="$RUNNER_TEMP/fuzz/gate-spool" GATE_RECORD_MIN_FREE_GB=1 GATE_RECORD_SECONDS=60 timeout -k 2 90 \
+            .github/ci/gate-record --wait --tool ci-test --source ci --exit "$code" --platform linux_fuzz --base "$BASE" --command ".github/ci/fuzz.sh" "${kept[@]}" < /dev/null > /dev/null 2>&1 || true; } 2> /dev/null
+          { mkdir -p "$RUNNER_TEMP/report" && cp -r "$RUNNER_TEMP/fuzz/gate-spool" "$RUNNER_TEMP/report/"; } 2> /dev/null || true # the upload of a full run; that of a red one takes the folder fuzz
           exit "$code"
       - name: What a full run leaves for the issue main:red and the table of seconds (.github/ci/fuzz-report.sh)
         if: always() && (github.event_name == 'schedule' || inputs.full)

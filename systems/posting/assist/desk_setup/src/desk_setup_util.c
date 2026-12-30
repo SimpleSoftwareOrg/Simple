@@ -1,9 +1,9 @@
 #include <string.h>
 
+#include "lib/base/core/hex.h"
 #include "lib/view/rows/rows.h"
 #include "systems/posting/assist/desk_setup/src/desk_setup_internal.h"
 
-static const char DESK_SETUP_HEX[16] = "0123456789abcdef";
 static const char DESK_SETUP_DIGITS[10] = "0123456789";
 
 bool desk_setup_all_zero(const uint8_t *bytes, size_t count) {
@@ -156,8 +156,7 @@ void desk_setup_buf_kv(desk_setup_buf *buf, const char *label, uint64_t value) {
 void desk_setup_buf_hex(desk_setup_buf *buf, const uint8_t *bytes, size_t len) {
     char pair[2];
     for (size_t idx = 0u; idx < len; idx++) {
-        pair[0] = DESK_SETUP_HEX[(bytes[idx] >> 4) & 0x0Fu];
-        pair[1] = DESK_SETUP_HEX[bytes[idx] & 0x0Fu];
-        desk_setup_buf_raw(buf, pair, 2u);
+        core_hex_write(pair, &bytes[idx], 1u);
+        desk_setup_buf_raw(buf, pair, sizeof pair);
     }
 }

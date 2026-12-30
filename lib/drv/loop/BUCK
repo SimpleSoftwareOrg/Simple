@@ -14,6 +14,7 @@ c_library(
     ],
     exported_deps = [
         "//lib/base/ports:ports",
+        "//lib/io/reqtime:reqtime",
         "//lib/rt/evcontract:evcontract",
         "//lib/rt/evhost:evhost",
     ],
@@ -29,6 +30,7 @@ c_library(
         "tests/fixture_host.c",
         "tests/fixture_watch.c",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = [
         "tests/fixture.h",
     ],

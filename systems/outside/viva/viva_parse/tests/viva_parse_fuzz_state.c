@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/viva/viva_parse/tests/viva_parse_fuzz.h"
 
 enum { CONTINUATION_TURNS = 8, SEED_ARG_BYTES = 2, STORED_MAX = 12, FINALS = 4, PAYLOAD_BYTES = 192, SMALL_SEQ = 8, SMALL_ROWS = 3, MICROS = 1000000 };
@@ -173,7 +174,7 @@ static uint32_t answered_body(fuzz_reader *reader, outcall_answered *answered) {
     answered->plain_state[0] = (flags >> 6) & 1u;
     memset(answered->reserved, 0, sizeof answered->reserved);
     if ((flags & 0x80u) == 0) memcpy(answered->blob_hash, shared_hash, sizeof answered->blob_hash);
-    answered->body_bytes = answered->in_blob != 0 ? 0u : (uint32_t)small_body.len;
+    answered->body_bytes = answered->in_blob != 0 ? 0u : testfit_u32(small_body.len);
     return answered->body_bytes;
 }
 
@@ -187,7 +188,7 @@ static uint32_t final_answer(fuzz_reader *reader) {
     tail = answered_body(reader, &answered);
     memcpy(final_bytes, &answered, sizeof answered);
     if (tail > 0) memcpy(final_bytes + sizeof answered, small_body.ptr, tail);
-    return (uint32_t)sizeof answered + tail;
+    return testfit_u32(sizeof answered) + tail;
 }
 
 static uint32_t final_slice(fuzz_reader *reader) {

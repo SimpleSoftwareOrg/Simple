@@ -1,0 +1,15 @@
+[module."//lib/drv/tailcopy:tailcopy"]
+callbacks = [
+    "ports_kfs_ops_t.append_sync",
+    "ports_kfs_ops_t.read_at",
+    "ports_kfs_ops_t.replace",
+    "ports_kfs_ops_t.truncate",
+    "tailcopy_config.tell",
+    "tailcopy_sys.append",
+    "tailcopy_sys.inside",
+    "tailcopy_sys.newest",
+    "tailcopy_sys.read",
+    "tailcopy_sys.remove",
+    "tailcopy_sys.see",
+    "tailcopy_sys.sync",
+]

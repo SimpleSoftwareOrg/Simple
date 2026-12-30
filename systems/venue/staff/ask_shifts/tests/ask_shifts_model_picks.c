@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/staff/ask_shifts/tests/ask_shifts_model.h"
 
 enum { ABSENT_WEIGHT = 3 };
@@ -327,5 +328,5 @@ uint32_t model_json(const model_call *call, char *json, size_t capacity) {
         put_member(call, chosen->members[place], &writer);
     }
     put_text(&writer, "}");
-    return writer.used >= capacity ? 0u : (uint32_t)writer.used;
+    return writer.used >= capacity ? 0u : testfit_u32(writer.used);
 }

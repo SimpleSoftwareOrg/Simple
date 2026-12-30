@@ -150,6 +150,7 @@ static bool restart_holds(const icash_sync_sync *before, const icash_sync_sync *
     memcpy(expected.book, before->book, sizeof expected.book);
     expected.book_next = before->book_next;
     expected.absent = before->absent;
+    expected.doubts = before->doubts;
     if (icash_sync_fuzz_known(before->operation)) {
         expected.arg = before->arg;
         expected.call = before->call;
@@ -171,6 +172,8 @@ static bool forward_holds(const icash_sync_sync *before, const icash_sync_sync *
     bool group_op = before->operation == ICASH_OP_GROUP_ADD || before->operation == ICASH_OP_GROUP_UPDATE;
     memcpy(&change, record->payload, sizeof change);
     expected = *before;
+    fuzz_doubt_told(&expected, before, entry, record->payload);
+    if (fuzz_doubt_held(entry)) return same(after);
     if (change == before->arg.item_id && ((change_class(entry) && change_op) || (!change_class(entry) && group_op))) {
         icash_sync_sent *sent = &expected.book[before->book_next % ICASH_SYNC_BOOK_CAP];
         memset(sent, 0, sizeof *sent);

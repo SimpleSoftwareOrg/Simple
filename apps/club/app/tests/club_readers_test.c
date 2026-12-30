@@ -8,7 +8,7 @@
 #include "systems/outside/foreign/outside_foreign.h"
 #include "systems/outside/icash/icash_seen/icash_seen.h"
 
-enum { MONEY = 1 << CLUB_MONEY, TRADE = 1 << CLUB_TRADE, VENUE = 1 << CLUB_VENUE, ICASH_KINDS = 7, D1_KINDS = 10 };
+enum { MONEY = 1 << CLUB_MONEY, TRADE = 1 << CLUB_TRADE, VENUE = 1 << CLUB_VENUE, ICASH_KINDS = 7, D1_KINDS = 13 };
 
 typedef struct readers {
     uint16_t kind;
@@ -31,6 +31,8 @@ static const readers d1_readers[D1_KINDS] = {
     {OUTSIDE_FOREIGN_CALENDAR_PUT_SERIES, VENUE},      {OUTSIDE_FOREIGN_CALENDAR_DROP_EVENT_GAP, VENUE},
     {OUTSIDE_FOREIGN_CALENDAR_DROP_SERIES_GAP, VENUE}, {OUTSIDE_FOREIGN_RESERVATIONS_PUT, VENUE},
     {OUTSIDE_FOREIGN_RESERVATIONS_PUT_CANCELLED, VENUE}, {OUTSIDE_FOREIGN_RESERVATIONS_DROP, VENUE},
+    {OUTSIDE_FOREIGN_CALENDAR_PUT_CONTENT, VENUE},     {OUTSIDE_FOREIGN_CALENDAR_PUT_TICKETS, VENUE},
+    {OUTSIDE_FOREIGN_CALENDAR_PUT_IMAGES, VENUE},
 };
 
 static uint16_t systems_reading(uint16_t kind) {

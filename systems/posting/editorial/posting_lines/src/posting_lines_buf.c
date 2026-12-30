@@ -1,8 +1,8 @@
 #include <string.h>
 
+#include "lib/base/core/hex.h"
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
 
-static const char VIEW_HEX[16] = "0123456789abcdef";
 static const char VIEW_DIGITS[10] = "0123456789";
 
 void posting_view_buf_raw(posting_view_buf *buf, const char *text, size_t len) {
@@ -23,9 +23,8 @@ void posting_view_buf_cstr(posting_view_buf *buf, const char *text) {
 void posting_view_buf_hex(posting_view_buf *buf, const uint8_t *bytes, size_t len) {
     char pair[2];
     for (size_t idx = 0; idx < len; idx++) {
-        pair[0] = VIEW_HEX[(bytes[idx] >> 4) & 0x0Fu];
-        pair[1] = VIEW_HEX[bytes[idx] & 0x0Fu];
-        posting_view_buf_raw(buf, pair, 2u);
+        core_hex_write(pair, &bytes[idx], 1u);
+        posting_view_buf_raw(buf, pair, sizeof pair);
     }
 }
 

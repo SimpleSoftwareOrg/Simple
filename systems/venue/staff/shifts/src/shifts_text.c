@@ -88,7 +88,7 @@ bool shifts_name_ok(const char *name, size_t cap) {
 }
 
 static char lower_ascii(char letter) {
-    return letter >= 'A' && letter <= 'Z' ? (char)(letter - 'A' + 'a') : letter;
+    return letter >= 'A' && letter <= 'Z' ? (letter - 'A' + 'a') & INT8_MAX : letter;
 }
 
 bool shifts_same_name(core_str_t left, core_str_t right) {

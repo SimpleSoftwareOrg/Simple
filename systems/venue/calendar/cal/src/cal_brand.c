@@ -11,10 +11,10 @@ static bool brand_unchanged(const venue_calendar_calendar *calendar, uint8_t bra
 
 static bool emit_brand(ev_out *out, const calendar_put_brand *event, core_str_t name, core_str_t url) {
     calendar_brand_set fact = {.brand = event->brand, .name_bytes = event->name_bytes, .url_bytes = event->url_bytes};
-    unsigned char *tail = cal_emit_calendar_brand_set(out, &fact, (uint32_t)(name.len + url.len));
+    unsigned char *tail = cal_emit_calendar_brand_set(out, &fact, (uint32_t)fact.name_bytes + fact.url_bytes);
     if (tail == NULL) return false;
-    if (name.len > 0) memcpy(tail, name.ptr, name.len);
-    if (url.len > 0) memcpy(tail + name.len, url.ptr, url.len);
+    if (fact.name_bytes > 0) memcpy(tail, name.ptr, fact.name_bytes);
+    if (fact.url_bytes > 0) memcpy(tail + fact.name_bytes, url.ptr, fact.url_bytes);
     ev_commit(out);
     return true;
 }

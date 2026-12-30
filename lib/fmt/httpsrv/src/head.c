@@ -40,7 +40,7 @@ static httpsrv_rc_t version_of(core_str_t v, uint8_t *minor) {
     if (v.ptr[MAJOR_VERSION_AT] != '1' || (v.ptr[MINOR_VERSION_AT] != '0' && v.ptr[MINOR_VERSION_AT] != '1')) {
         return HTTPSRV_VERSION;
     }
-    *minor = (uint8_t)(v.ptr[MINOR_VERSION_AT] - '0');
+    *minor = (v.ptr[MINOR_VERSION_AT] - '0') & UINT8_MAX;
     return HTTPSRV_DONE;
 }
 

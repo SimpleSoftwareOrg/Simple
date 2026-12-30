@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/people/people_view/tests/people_view_bench.h"
 
 #include <stdio.h>
@@ -124,7 +125,7 @@ evtest_rc view_bench_deliver_bytes(const people_answered *answered, const unsign
     people_answered fixed = *answered;
     evtest_event event = {.kind = PEOPLE_ANSWERED, .len = PEOPLE_ANSWERED_BYTES + length, .payload = sent,
                           .time_us = 1000, .stored = true};
-    fixed.text_bytes = (uint16_t)length;
+    fixed.text_bytes = testfit_u16(length);
     memset(sent, 0, sizeof sent);
     memcpy(sent, &fixed, sizeof fixed);
     if (length > 0) memcpy(sent + sizeof fixed, text, length);
@@ -132,11 +133,11 @@ evtest_rc view_bench_deliver_bytes(const people_answered *answered, const unsign
 }
 
 evtest_rc people_view_bench_deliver(const people_answered *answered, const char *text, bool stored) {
-    uint32_t length = (uint32_t)strlen(text);
+    uint32_t length = testfit_u32(strlen(text));
     people_answered fixed = *answered;
     evtest_event event = {.kind = PEOPLE_ANSWERED, .len = PEOPLE_ANSWERED_BYTES + length, .payload = sent,
                           .time_us = 1000, .stored = stored};
-    fixed.text_bytes = (uint16_t)length;
+    fixed.text_bytes = testfit_u16(length);
     memset(sent, 0, sizeof sent);
     memcpy(sent, &fixed, sizeof fixed);
     memcpy(sent + sizeof fixed, text, length);

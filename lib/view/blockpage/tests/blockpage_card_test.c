@@ -5,7 +5,7 @@
 #include "lib/view/blockpage/tests/blockpage_kit.h"
 #include "lib/view/screendoc/tests/screendoc_kit.h"
 
-enum { CARD_DOCUMENT_BYTES = 8192, CARD_FILLERS = 10, CARD_MORE_MOST = 24, CARD_PART_BYTES = 80 };
+enum { CARD_DOCUMENT_BYTES = 16384, CARD_FILLERS = 14, CARD_MORE_MOST = 24, CARD_LETTERS = 72, CARD_STEP = 64, CARD_PART_BYTES = 2048 };
 
 static char card_document[CARD_DOCUMENT_BYTES];
 static char card_longer[CARD_DOCUMENT_BYTES];
@@ -101,15 +101,19 @@ static void t_the_stamp_of_cards_does_not_follow_the_rows(ctest_t *test) {
     CHECK_EQ_STR(test, card_stamp(0), stamp);
 }
 
-static void card_filled(char *into, uint32_t fillers) {
+static void card_filled(char *into, uint32_t more) {
     static char parts[CARD_DOCUMENT_BYTES];
+    const char *words = screendoc_kit_repeated("w", CARD_LETTERS);
+    const char *longer = screendoc_kit_repeated("w", CARD_LETTERS + more);
     size_t used = (size_t)snprintf(parts, sizeof parts, "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"list\"");
-    for (uint32_t index = 0; index < fillers; index++) used += (size_t)snprintf(parts + used, CARD_PART_BYTES, ",\"t%u\"", index);
+    for (uint32_t index = 0; index < CARD_FILLERS; index++) used += (size_t)snprintf(parts + used, CARD_PART_BYTES, ",\"t%u\"", index);
     used += (size_t)snprintf(parts + used, sizeof parts - used,
                              "]},{\"id\":\"list\",\"component\":\"Column\",\"children\":{\"path\":\"/nights/rows\",\"componentId\":\"night\"}},"
                              "{\"id\":\"night\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"title\"}}");
-    for (uint32_t index = 0; index < fillers; index++) {
-        used += (size_t)snprintf(parts + used, CARD_PART_BYTES, ",{\"id\":\"t%u\",\"component\":\"Text\",\"text\":\"x\"}", index);
+    for (uint32_t index = 0; index < CARD_FILLERS; index++) {
+        used += (size_t)snprintf(parts + used, CARD_PART_BYTES,
+                                 ",{\"id\":\"t%u\",\"component\":\"Text\",\"variant\":\"caption\",\"juiTone\":\"quiet\",\"weight\":1,\"text\":\"%s\"}", index,
+                                 index == 0 ? longer : words);
     }
     const char *made = screendoc_kit_small("\"nights\":{\"read\":\"diary.upcoming\"}", parts);
     memcpy(into, made, strlen(made) + 1);
@@ -125,11 +129,11 @@ static bool card_folds(uint32_t cards, uint32_t *folds) {
 
 static void t_a_block_that_just_fits_folds_as_a_card_and_the_page_stands(ctest_t *test) {
     bool found = false;
-    card_filled(card_document, CARD_FILLERS);
+    card_filled(card_document, 0);
     for (uint32_t more = 0; more <= CARD_MORE_MOST && !found; more++) {
         uint32_t plain = 0;
         uint32_t cards = 0;
-        card_filled(card_longer, CARD_FILLERS + more);
+        card_filled(card_longer, more * CARD_STEP);
         CHECK(test, card_folds(0, &plain));
         CHECK(test, card_folds((1U << BLOCKPAGE_BLOCKS) - 1, &cards));
         found = plain == 0 && cards > 0;

@@ -107,6 +107,25 @@ If `table_hits > 0 || state_hits > 0`, it returns `EVGRAFT_IN_USE` with the firs
 (for state hits), and name (if any). Otherwise it returns `EVGRAFT_OK`. Code pointers (`handle`, `fold`) are not cast
 to integers.
 
+## How a system gets its two forms
+
+The states of a system stand apart from its code and tables, so that the same rows serve a program that links the system and a file that is
+loaded beside it. For a system `x` in `systems/x/system`, without a change to any row:
+
+1. `x_states.h`: one struct `x_states` with a member for each instance that has a state, and `extern x_states x_memory;`. `x_states.c` defines
+   it, and nothing else in the package is writable. Target `:states`.
+2. `x_rows.h`: every table of the old `x_system.c`, still `static const`. An instance has `.state = X_LINKED ? &x_memory.member : NULL` and
+   `.state_bytes = sizeof(member type)`. The host's needs (`step_bytes`, inbox) and the numbers stay in `x_system.h`. Target `:rows`, with all
+   dependencies on modules as `exported_deps`.
+3. `x_system.c` and `x_file.c`: `enum { X_LINKED = 1 };` or `0`, then `#include` of the rows, then `x_system` or `x_file_system`. A table that
+   something outside reads belongs in a `.c` file of `:rows`, not in `x_system.c`: who links that file links the states as well.
+4. A function that read a state by its name takes the `ev_system` as `context` and finds the instance by its place (`X_PART_AT`), and answers
+   "unknown" when there is no system or no state.
+5. A `static` room inside a module goes to its `scratch`, to the caller or to the stack (512 bytes a function). Hidden state is refused as well.
+6. `tests/x_file_test.c` with `:formkit`: both forms have the same rows, and the file form starts in memory that it is given.
+
+Proof that nothing else changed: the old and the new program write the same event file, and give the same states for one log.
+
 ## Result codes
 
 | Code | Meaning |
@@ -143,4 +162,5 @@ to integers.
 | `tests/evgraft_drop_test.c` | `an_address_left_in_a_state_is_found` (with `lib/mod/declare`), an address in the first and last word of a state and in the state of a shared instance, `nothing_points_into_the_foreign_system_but_code_and_text` (a walk over all rows). |
 | `tests/evgraft_rows_test.c` | `evgraft_drop` finds each kind of table row: the range is one table of a clean graft at a time, and the number of hits is worked out by hand. Range edges and text hits. |
 | `tests/evgraft_limit_test.c` | Tests all 18 checked `EV_MAX_*` limits across its test cases (starting with `a_count_beyond_the_limit_is_refused_before_it_is_used`, including `tail_field_count`, library `library_count`/`entry_count`, `emit_count`, `fold_count`, and module `state_bytes`), a non-zero count with a `NULL` pointer, and `evgraft_drop` limit checks. |
+| `tests/evgraft_formkit_test.c` | The kit `:formkit` names the row in which two forms of one system differ. `systems/*/system/tests/*_file_test.c` use the kit: the linked form and the file form have the same rows but for the states, and `evgraft_graft` takes the file form and starts each state as told. |
 | `tests/evgraft_fuzz.c` | Fuzz target mutating `subsystem_count`, `desk_catalog.entry_count`, `ask_entry.field_count`, `ask_fields[0].offset`, and toggling `kiosk_instances[0].state` non-NULL, checking refusal immutability and `evgraft_drop` over `fuzz_twin`. |

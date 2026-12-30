@@ -1,5 +1,4 @@
-#include <string.h>
-
+#include "lib/base/core/str.h"
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/need_words/need_words.h"
 #include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
@@ -31,7 +30,7 @@ static bool needs_shorter_text(const posting_view_facts *facts, const posts_entr
     const publications_record *own = post_known_own_pub(&books, entry);
     if (own != NULL && own->state == EDITORIAL_PUB_LIVE_STATE) return false;
     if (posting_facts_goes_nowhere(facts, entry)) return false;
-    if (step->action != NULL && (strcmp(step->action, "route_ids_set") == 0 || strcmp(step->action, "show") == 0)) return false;
+    if (step->action != NULL && (core_str_same(step->action, "route_ids_set") || core_str_same(step->action, "show"))) return false;
     return post_known_is_too_long(&books, entry);
 }
 
@@ -45,7 +44,7 @@ lost_words_step posting_facts_text_next(const posting_view_facts *facts, const p
     }
     step = posting_answer_lines_plan_step(facts->content, entry,
                                           facts->approve_ask == NULL ? NULL : &facts->approve_ask->room.approval, step);
-    if (step.action != NULL && strcmp(step.action, "approve") == 0) {
+    if (step.action != NULL && core_str_same(step.action, "approve")) {
         verdict = posting_facts_may_approve(facts, entry);
     }
     return lost_words_quiet_plan(posting_facts_all_days_quiet(facts, entry),
@@ -72,7 +71,7 @@ static bool today_is_quiet(const posting_view_facts *facts, const posts_entry *e
 
 static void put_another_day(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, const lost_words_step *step) {
     static const char another[] = "schedule it for another day, today is a quiet day";
-    if (step->action == NULL || strcmp(step->action, "schedule") != 0 || !today_is_quiet(facts, entry)) return;
+    if (step->action == NULL || !core_str_same(step->action, "schedule") || !today_is_quiet(facts, entry)) return;
     if (posting_view_buf_part_of(buf, POSTING_PART_DO).len > 0u) return;
     posting_view_buf_part_cstr(buf, POSTING_PART_DO, " do=", another);
 }

@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/shared/venue_calendar/tests/venue_calendar_model.h"
 
 enum { OFFSET = VENUE_CALENDAR_UTC_OFFSET_S, ID_BYTES = VENUE_CALENDAR_ID_BYTES };
@@ -168,8 +169,8 @@ void model_fill(venue_calendar_calendar *calendar, unsigned events, unsigned ser
         venue_calendar_entry *entry = &calendar->events[number];
         entry->used = 1;
         entry->core.event_id[0] = 0xC0;
-        entry->core.event_id[14] = (uint8_t)(number >> 8);
-        entry->core.event_id[15] = (uint8_t)number;
+        entry->core.event_id[14] = (number >> 8) & UINT8_MAX;
+        entry->core.event_id[15] = number & UINT8_MAX;
         entry->core.start_utc = (int64_t)number * 3600;
         entry->core.end_utc = entry->core.start_utc + 7200;
         entry->core.brand = 1 + number % 8;
@@ -178,7 +179,7 @@ void model_fill(venue_calendar_calendar *calendar, unsigned events, unsigned ser
     calendar->n_events = events;
     for (unsigned number = 1; number <= series; number++) {
         calendar->series[number - 1].series_id[0] = 0x5E;
-        calendar->series[number - 1].series_id[15] = (uint8_t)number;
+        calendar->series[number - 1].series_id[15] = testfit_u8(number);
     }
     calendar->n_series = series;
 }

@@ -241,59 +241,47 @@ static uint16_t night_get(const char *tail) {
 
 typedef struct night_figures {
     const char *income;
+    const char *state;
     const char *bar;
     const char *tickets;
+    const char *entries;
 } night_figures;
 
 static const night_figures night_early = {
-    .income = "\"total\":[{\"amount\":\"114.00\xc2\xa0\xe2\x82\xac\",\"text\":\"Income so far, VAT included. The last receipts have not been fetched yet.\"}],"
-              "\"parts\":[{\"name\":\"Bar\",\"amount\":\"54.00\xc2\xa0\xe2\x82\xac\"},{\"name\":\"Door\",\"amount\":\"60.00\xc2\xa0\xe2\x82\xac\"}],"
-              "\"paid\":[{\"text\":\"Paid in cash 75.00\xc2\xa0\xe2\x82\xac, by card 41.00\xc2\xa0\xe2\x82\xac, tips at the till included\"}],"
-              "\"tips\":[{\"name\":\"Tips at the till\",\"amount\":\"2.00\xc2\xa0\xe2\x82\xac\"}]",
-    .bar = "\"lines\":["
-           "{\"name\":\"Spirits\",\"count_words\":\"\",\"amount\":\"40.00\xc2\xa0\xe2\x82\xac\"},"
-           "{\"name\":\"Beer\",\"count_words\":\"\",\"amount\":\"14.00\xc2\xa0\xe2\x82\xac\"},"
-           "{\"name\":\"No group\",\"count_words\":\"\",\"amount\":\"8.00\xc2\xa0\xe2\x82\xac\"},"
-           "{\"name\":\"Discounts\",\"count_words\":\"\",\"amount\":\"\xe2\x88\x92""8.00\xc2\xa0\xe2\x82\xac\"}],"
-           "\"totals\":[{\"name\":\"Together\",\"amount\":\"54.00\xc2\xa0\xe2\x82\xac\"}]"
-           ",\"best\":[{\"name\":\"Best sellers\",\"sellers\":["
-           "{\"name\":\"Rum\",\"count_words\":\"5 sold\",\"amount\":\"40.00\xc2\xa0\xe2\x82\xac\"},"
-           "{\"name\":\"Lager\",\"count_words\":\"3 sold\",\"amount\":\"14.00\xc2\xa0\xe2\x82\xac\"},"
-           "{\"name\":\"Mystery\",\"count_words\":\"2 sold\",\"amount\":\"6.00\xc2\xa0\xe2\x82\xac\"},"
-           "{\"name\":\"Loose\",\"count_words\":\"1 sold\",\"amount\":\"2.00\xc2\xa0\xe2\x82\xac\"}]}]",
-    .tickets = "\"lines\":[{\"name\":\"Entry 15.00 \xe2\x82\xac\",\"count_words\":\"4 sold\",\"amount\":\"60.00\xc2\xa0\xe2\x82\xac\"}"
-               "],\"counts\":[{\"name\":\"Free entries\",\"number\":\"0\"},"
-               "{\"name\":\"Visitors\",\"number\":\"4\"}],"
-               "\"totals\":[{\"name\":\"Together\",\"amount\":\"60.00\xc2\xa0\xe2\x82\xac\"}]"};
+    .income = "\"bar_cents\":5400,\"door_cents\":6000,\"other_cents\":0,\"cash_cents\":7500,\"card_cents\":4100,\"other_paid_cents\":0,"
+              "\"till_tip_cents\":200,",
+    .state = "\"source\":\"receipts\",\"final\":false,\"begun\":true,\"over\":true,",
+    .bar = "\"final\":false,\"sold\":\"known\",\"bar_cents\":5400,\"receipts_cents\":5400,\"discount_cents\":800,\"above_cents\":0,"
+           "\"other_groups_cents\":null,\"other_products_cents\":null,\"other_products_milli\":null,\"groups\":["
+           "{\"name\":\"Spirits\",\"cents\":4000},{\"name\":\"Beer\",\"cents\":1400},{\"cents\":800,\"name\":null}],\"products\":["
+           "{\"name\":\"Rum\",\"sold_milli\":5000,\"cents\":4000,\"inventory\":null},"
+           "{\"name\":\"Lager\",\"sold_milli\":3000,\"cents\":1400,\"inventory\":null},"
+           "{\"name\":\"Mystery\",\"sold_milli\":2000,\"cents\":600,\"inventory\":null},"
+           "{\"name\":\"Loose\",\"sold_milli\":1000,\"cents\":200,\"inventory\":null}]}",
+    .tickets = "\"final\":false,\"sold\":\"known\",\"door_cents\":6000,\"has_lines\":true,\"receipts_cents\":6000,",
+    .entries = "\"tickets\":[{\"name\":\"Entry\",\"unit_cents\":1500,\"sold_milli\":4000,\"cents\":6000,\"inventory\":null}]}"};
 
 static const night_figures night_late = {
-    .income = "\"total\":[{\"amount\":\"122.00\xc2\xa0\xe2\x82\xac\",\"text\":\"Income, VAT included. All receipts are in.\"}],"
-              "\"parts\":[{\"name\":\"Bar\",\"amount\":\"62.00\xc2\xa0\xe2\x82\xac\"},{\"name\":\"Door\",\"amount\":\"60.00\xc2\xa0\xe2\x82\xac\"}],"
-              "\"paid\":[{\"text\":\"Paid in cash 84.00\xc2\xa0\xe2\x82\xac, by card 41.00\xc2\xa0\xe2\x82\xac, tips at the till included\"}],"
-              "\"tips\":[{\"name\":\"Tips at the till\",\"amount\":\"3.00\xc2\xa0\xe2\x82\xac\"}]",
-    .bar = "\"lines\":["
-           "{\"name\":\"Spirits\",\"count_words\":\"\",\"amount\":\"48.00\xc2\xa0\xe2\x82\xac\"},"
-           "{\"name\":\"Beer\",\"count_words\":\"\",\"amount\":\"14.00\xc2\xa0\xe2\x82\xac\"},"
-           "{\"name\":\"No group\",\"count_words\":\"\",\"amount\":\"8.00\xc2\xa0\xe2\x82\xac\"},"
-           "{\"name\":\"Discounts\",\"count_words\":\"\",\"amount\":\"\xe2\x88\x92""8.00\xc2\xa0\xe2\x82\xac\"}],"
-           "\"totals\":[{\"name\":\"Together\",\"amount\":\"62.00\xc2\xa0\xe2\x82\xac\"}]"
-           ",\"best\":[{\"name\":\"Best sellers\",\"sellers\":["
-           "{\"name\":\"Rum\",\"count_words\":\"6 sold\",\"amount\":\"48.00\xc2\xa0\xe2\x82\xac\"},"
-           "{\"name\":\"Lager\",\"count_words\":\"3 sold\",\"amount\":\"14.00\xc2\xa0\xe2\x82\xac\"},"
-           "{\"name\":\"Mystery\",\"count_words\":\"2 sold\",\"amount\":\"6.00\xc2\xa0\xe2\x82\xac\"},"
-           "{\"name\":\"Loose\",\"count_words\":\"1 sold\",\"amount\":\"2.00\xc2\xa0\xe2\x82\xac\"}]}]",
-    .tickets = "\"lines\":[{\"name\":\"Entry 15.00 \xe2\x82\xac\",\"count_words\":\"4 sold\",\"amount\":\"60.00\xc2\xa0\xe2\x82\xac\"}"
-               "],\"counts\":[{\"name\":\"Free entries\",\"number\":\"0\"},"
-               "{\"name\":\"Visitors\",\"number\":\"4\"}],"
-               "\"totals\":[{\"name\":\"Together\",\"amount\":\"60.00\xc2\xa0\xe2\x82\xac\"}]"};
+    .income = "\"bar_cents\":6200,\"door_cents\":6000,\"other_cents\":0,\"cash_cents\":8400,\"card_cents\":4100,\"other_paid_cents\":0,"
+              "\"till_tip_cents\":300,",
+    .state = "\"source\":\"receipts\",\"final\":true,\"begun\":true,\"over\":true,",
+    .bar = "\"final\":true,\"sold\":\"known\",\"bar_cents\":6200,\"receipts_cents\":6200,\"discount_cents\":800,\"above_cents\":0,"
+           "\"other_groups_cents\":null,\"other_products_cents\":null,\"other_products_milli\":null,\"groups\":["
+           "{\"name\":\"Spirits\",\"cents\":4800},{\"name\":\"Beer\",\"cents\":1400},{\"cents\":800,\"name\":null}],\"products\":["
+           "{\"name\":\"Rum\",\"sold_milli\":6000,\"cents\":4800,\"inventory\":null},"
+           "{\"name\":\"Lager\",\"sold_milli\":3000,\"cents\":1400,\"inventory\":null},"
+           "{\"name\":\"Mystery\",\"sold_milli\":2000,\"cents\":600,\"inventory\":null},"
+           "{\"name\":\"Loose\",\"sold_milli\":1000,\"cents\":200,\"inventory\":null}]}",
+    .tickets = "\"final\":true,\"sold\":\"known\",\"door_cents\":6000,\"has_lines\":true,\"receipts_cents\":6000,",
+    .entries = "\"tickets\":[{\"name\":\"Entry\",\"unit_cents\":1500,\"sold_milli\":4000,\"cents\":6000,\"inventory\":null}]}"};
 
 static void night_check(ctest_t *test, const night_figures *figures) {
     CHECK_EQ_U64(test, night_get(""), 200);
-    CHECK(test, page_kit_says(figures->income) && !page_kit_says(figures->bar) && page_kit_says("\"words\":\"What was sold\""));
+    CHECK(test, page_kit_says(figures->income) && !page_kit_says(figures->bar) && page_kit_says("\"to_sold\":\"/night/"));
     CHECK_EQ_U64(test, night_get("/money"), 200);
-    CHECK(test, page_kit_says(figures->income));
+    CHECK(test, page_kit_says(figures->income) && page_kit_says(figures->state));
     CHECK(test, page_kit_says(figures->bar));
-    CHECK(test, page_kit_says(figures->tickets));
+    CHECK(test, page_kit_says(figures->tickets) && page_kit_says(figures->entries));
 }
 
 static void night_play(ctest_t *test, const char *lines_sign, const char *total_sign) {
@@ -376,13 +364,13 @@ static void t_only_owners_learn_of_the_money_of_this_night(ctest_t *test) {
     night_lines_sign = "-";
     night_total_sign = "-";
     CHECK(test, night_stage());
-    CHECK(test, night_get("") == 200 && page_kit_says("\"words\":\"What was sold\"") && page_kit_says("/money\""));
+    CHECK(test, night_get("") == 200 && page_kit_says("\"to_sold\":\"/night/") && page_kit_says("/money\""));
     for (size_t index = 0; index < sizeof others / sizeof others[0]; index++) {
         const char *address = night_page_address(night_day);
         char money[NIGHT_PATH_BYTES];
         (void)snprintf(money, sizeof money, "%s/money", address + sizeof "/night/" - 1u);
         CHECK_EQ_U64(test, night_ask(address, others[index]), 200);
-        CHECK(test, !page_kit_says("\"words\":\"What was sold\"") && !page_kit_says(money));
+        CHECK(test, !page_kit_says("\"to_sold\":\"/night/") && !page_kit_says(money));
         CHECK(test, night_shut(others[index]));
     }
 }
@@ -414,11 +402,15 @@ static bool costs_enter(void) {
 
 static const char *night_blocks_of(char *kept, size_t capacity, const char *tail) {
     static const char when[] = "As of ";
+    static const char now[] = "\"now\":\"2027-01-01T";
     if (night_get(tail) != 200 || strchr(page_kit_reply, '\n') == NULL) return "no page";
     (void)snprintf(kept, capacity, "%s", strchr(page_kit_reply, '\n'));
     for (char *stamp = strstr(kept, when); stamp != NULL && strlen(stamp) >= sizeof when + 4u; stamp = strstr(stamp + 1, when)) {
         memcpy(stamp + sizeof when - 1u, "xx:xx", 5);
     }
+    char *clock = strstr(kept, "\"now\":\"");
+    if (clock == NULL || strlen(clock) < sizeof now + 4u) return "no page";
+    memcpy(clock + sizeof now - 1u, "xx:xx", 5);
     return kept;
 }
 
@@ -436,21 +428,20 @@ static void t_with_the_word_off_the_pages_are_those_without_a_line(ctest_t *test
     CHECK_EQ_STR(test, night_blocks_of(again, sizeof again, ""), night);
 }
 
-static const char *const costs_words[] = {"Costs and what is left", "What was sold", "Cloakroom"};
+static const char *const costs_words[] = {"\"to_costs\":\"/night/", "\"to_sold\":\"/night/", "Cloakroom"};
 
 static void t_with_a_cost_line_the_page_says_what_is_left(ctest_t *test) {
-    static const char *const money[] = {"\"amount\":\"about 70.05\xc2\xa0\xe2\x82\xac\",\"text\":\"is left of this night so far.\"",
-                                        "\"name\":\"Cloakroom\",\"how\":\"estimate: rate for each night\"",
-                                        "\"how\":\"not in the result\"",
-                                        "\"notes\":[{\"text\":\"So far: more can come in.\"}]",
-                                        "\"words\":\"What was sold\""};
-    static const char *const hidden[] = {"Cloakroom", "Paid in cash", "Tips at the till"};
+    static const char *const money[] = {"\"final\":false,\"income\":\"known\",\"gross_cents\":11400,\"net_cents\":10005,",
+                                        "\"name\":\"Cloakroom\",\"cents\":3000",
+                                        "\"name\":\"New sound desk\",\"cents\":50000", "\"source\":\"rate\"",
+                                        "\"to_sold\":\"/night/"};
+    static const char *const hidden[] = {"Cloakroom", "\"to_costs\":null", "New sound desk"};
     night_lines_sign = "-";
     night_total_sign = "-";
     CHECK(test, night_stage() && costs_enter());
     CHECK_EQ_U64(test, night_get("/money"), 200);
     CHECK_EQ_U64(test, night_said(money, sizeof money / sizeof money[0]), 5);
-    CHECK(test, !page_kit_says("\"sellers\""));
+    CHECK(test, !page_kit_says("\"products\""));
     CHECK_EQ_U64(test, night_get("/sold"), 200);
     CHECK(test, page_kit_says(night_early.bar) && page_kit_says(night_early.tickets) && !page_kit_says("Cloakroom"));
     CHECK_EQ_U64(test, night_get(""), 200);

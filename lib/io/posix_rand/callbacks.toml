@@ -1,0 +1,4 @@
+[module."//lib/io/posix_rand:posix_rand"]
+callbacks = [
+    "prand_sys_t.get",
+]

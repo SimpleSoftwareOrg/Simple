@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/narrow.h"
 #include "lib/view/argday/argday.h"
 #include "lib/view/argtext/argtext.h"
 #include "systems/money/books/ask_match/src/ask_match_glue.h"
@@ -53,8 +54,8 @@ static void ask_match_payee(const ask_match_run *run, books_match *request) {
 static void ask_match_note(const ask_match_run *run, books_match *request) {
     core_str_t note = {NULL, 0};
     if (argtext_printable(run->reader, &ask_match_note_field, &note) != ARGS_GIVEN) return;
-    memcpy(request->note, note.ptr, note.len);
-    request->note_len = (uint8_t)note.len;
+    if (!core_narrow_u8(note.len, &request->note_len)) return;
+    memcpy(request->note, note.ptr, request->note_len);
 }
 
 void ask_match_why(const ask_match_run *run, ask_match_plan *plan) {

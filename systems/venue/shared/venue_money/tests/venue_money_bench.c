@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/people/catalog/people_catalog.h"
 #include "systems/venue/shared/venue_money/tests/venue_money_bench.h"
 
@@ -87,14 +88,14 @@ evtest_rc venue_money_bench_step(uint16_t kind, const void *bytes, uint32_t leng
 }
 
 venue_money_hour venue_money_bench_hour(uint16_t seed, uint32_t index) {
-    return (venue_money_hour){.receipts = (uint16_t)(seed + index), .reserved = 0, .cents = (int32_t)((seed + index) * 100u)};
+    return (venue_money_hour){.receipts = (seed + index) & UINT16_MAX, .reserved = 0, .cents = (int32_t)((seed + index) * 100u)};
 }
 
 static uint32_t pack(const money_sales_night_figures *fixed, const venue_money_hour *hours, uint32_t bytes) {
     memset(bench_payload, 0, sizeof bench_payload);
     memcpy(bench_payload, fixed, sizeof *fixed);
     if (bytes > 0) memcpy(bench_payload + sizeof *fixed, hours, bytes);
-    return (uint32_t)sizeof *fixed + bytes;
+    return testfit_u32(sizeof *fixed) + bytes;
 }
 
 evtest_rc venue_money_bench_figures_raw(const money_sales_night_figures *fixed, const venue_money_hour *hours,
@@ -133,7 +134,7 @@ evtest_rc venue_money_bench_device_raw(const books_fiscal_device_set *event, boo
 books_fiscal_device_set venue_money_bench_device_event(const venue_money_bench_given_device *device) {
     books_fiscal_device_set event = {.device = device->device, .register_kind = device->register_kind,
                                      .from_day = device->from_day, .to_day = device->to_day,
-                                     .serial_len = 6, .label_len = (uint8_t)strlen(device->label),
+                                     .serial_len = 6, .label_len = testfit_u8(strlen(device->label)),
                                      .vendor = BOOKS_VENDOR_DATECS, .mirror = device->mirror};
     memcpy(event.serial, "SN0001", 6);
     memcpy(event.label, device->label, event.label_len);
@@ -152,7 +153,7 @@ evtest_rc venue_money_bench_device_step(const venue_money_bench_given_device *de
 
 evtest_rc venue_money_bench_fill_nights(uint32_t count) {
     for (uint32_t index = 0; index < count; index++) {
-        evtest_rc result = venue_money_bench_night(BENCH_NIGHT_FIRST + (int32_t)index, 1, (uint16_t)index);
+        evtest_rc result = venue_money_bench_night(BENCH_NIGHT_FIRST + (int32_t)index, 1, testfit_u16(index));
         if (result != EVTEST_OK) return result;
     }
     return EVTEST_OK;

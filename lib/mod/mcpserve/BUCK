@@ -38,6 +38,7 @@ c_library(
     deps = [
         "//lib/fmt/httpsrv:httpsrv",
         "//lib/fmt/jdom:jdom",
+        "//lib/sim/testfit:testfit",
         "//lib/view/caller:caller",
     ],
     exported_deps = [
@@ -60,7 +61,7 @@ c_library(
     name = "pair",
     srcs = ["tests/mcpserve_pair.c"],
     headers = ["tests/mcpserve_pair.h"],
-    deps = ["//lib/mod/http:http"],
+    deps = ["//lib/mod/http:http", "//lib/sim/testfit:testfit"],
     exported_deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 

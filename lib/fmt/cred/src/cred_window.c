@@ -19,7 +19,7 @@ static const uint64_t g_hex_mask = 0xFFFFFFFFFFu;
 static const uint64_t g_decimal_span = 1000000000000u;
 
 static unsigned char folded(unsigned char byte) {
-    return byte >= 'A' && byte <= 'F' ? (unsigned char)(byte + ('a' - 'A')) : byte;
+    return byte >= 'A' && byte <= 'F' ? (byte + ('a' - 'A')) & UINT8_MAX : byte;
 }
 
 static int nibble_of(unsigned char symbol) {

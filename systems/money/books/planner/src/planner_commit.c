@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/books/planner/src/planner_glue.h"
 
 static bool planner_allocate(planner_run *run, const rules_plan *plan) {
@@ -36,7 +37,7 @@ static recon_candidate planner_candidate_of(const planner_run *run, const rules_
     candidate.seconds = run->seconds;
     if (candidate.member.kind == BOOKS_MEMBER_LINE) candidate.line = rules_line_facts(&run->rules, candidate.member.ref);
     if (candidate.member.kind != BOOKS_MEMBER_REASON || run->why.note.len == 0u) return candidate;
-    candidate.member.note_len = (uint8_t)run->why.note.len;
+    if (!core_narrow_u8(run->why.note.len, &candidate.member.note_len)) return candidate;
     candidate.note = run->why.note;
     return candidate;
 }

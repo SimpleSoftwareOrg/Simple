@@ -28,7 +28,7 @@ c_library(
     name = "bench",
     srcs = ["tests/ask_cash_bench.c", "tests/ask_cash_seed.c"],
     headers = ["tests/ask_cash_bench.h"],
-    deps = ["//lib/fmt/eutime:eutime"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
     exported_deps = [
         ":ask_cash",
         "//lib/rt/evtest:evtest",
@@ -95,7 +95,7 @@ c_library(
         "tests/ask_cash_model_write.c",
     ],
     headers = ["tests/ask_cash_model.h"],
-    deps = ["//lib/fmt/eutime:eutime"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
     exported_deps = [
         "//systems/money/money/catalog:catalog",
         "//systems/money/shared/money_ledger_shared:money_ledger_shared",

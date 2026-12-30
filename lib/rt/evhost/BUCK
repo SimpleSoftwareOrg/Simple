@@ -35,6 +35,7 @@ c_library(
         "tests/pair_systems.c",
         "tests/wide.c",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = [
         "tests/crash.h",
         "tests/kit.h",
@@ -216,7 +217,7 @@ c_library(
         "tests/fuzz_model.c",
     ],
     headers = ["tests/fuzz_model.h"],
-    deps = ["//lib/rt/evstep:evstep"],
+    deps = ["//lib/rt/evstep:evstep", "//lib/sim/testfit:testfit"],
     exported_deps = [
         ":evhost",
         ":host_kit",

@@ -5,6 +5,7 @@
 
 #include "lib/rt/evhost/tests/fuzz_model.h"
 #include "lib/rt/evstep/evstep.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { MODEL_FLUSH_GROUPS = 64 };
 
@@ -23,7 +24,7 @@ static void links_add(fuzz_model *model, const kit_record *record) {
         if (route->from != record->system || route->from_kind != record->kind || route->into >= MODEL_SYSTEMS) continue;
         model_require(links->count < KIT_RECORDS);
         links->items[links->count++] = (model_link){.kind = route->into_kind,
-                                                    .origin_system = (uint16_t)(record->system + 1u),
+                                                    .origin_system = testfit_u16(record->system + 1u),
                                                     .origin_seq = record->seq};
     }
 }
@@ -167,7 +168,7 @@ static void fill_pass(model_fill *fill) {
     while (fill_open(fill, idle, count)) {
         bool took = take_turn(fill, system);
         if (took) model->last_system = system;
-        idle = took ? 0 : (uint16_t)(idle + 1u);
+        idle = took ? 0 : testfit_u16(idle + 1u);
         system = (system + 1u) % count;
     }
 }

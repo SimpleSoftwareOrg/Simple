@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/edge/access/src/access_internal.h"
 #include "lib/fmt/claims/claims.h"
 #include "lib/view/caller/caller.h"
@@ -33,17 +34,18 @@ static uint8_t identity_of(const edge_access_config *config, const edgetoken_res
     return EDGE_IDENTITY_OTHER;
 }
 
-static uint8_t verdict_number(edgetoken_verdict_t verdict) {
-    return (unsigned int)verdict <= HTTP_VERDICT_MAX ? (uint8_t)verdict : EDGETOKEN_E_SHAPE;
+static edgetoken_verdict_t known_verdict(edgetoken_verdict_t verdict) {
+    return (unsigned int)verdict <= HTTP_VERDICT_MAX ? verdict : EDGETOKEN_E_SHAPE;
 }
 
 static void take_result(edge_job *job, edgetoken_verdict_t verdict) {
     caller_check *check = &job->decision.check;
     const edgetoken_result_t *result = job->work.result;
+    edgetoken_verdict_t known = known_verdict(verdict);
     bool passed = verdict == EDGETOKEN_OK;
     check->checked = 1;
-    check->verdict = verdict_number(verdict);
-    check->verdict_class = (uint8_t)edgetoken_class((edgetoken_verdict_t)check->verdict);
+    check->verdict = core_at_most_u8(known, HTTP_VERDICT_MAX);
+    check->verdict_class = core_at_most_u8(edgetoken_class(known), UINT8_MAX);
     check->times = result->times & (EDGETOKEN_HAS_EXP | EDGETOKEN_HAS_NBF);
     check->exp_utc = (check->times & EDGETOKEN_HAS_EXP) != 0 ? result->exp_utc : 0;
     check->nbf_utc = (check->times & EDGETOKEN_HAS_NBF) != 0 ? result->nbf_utc : 0;

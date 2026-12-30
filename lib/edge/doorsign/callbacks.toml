@@ -1,0 +1,4 @@
+[module."//lib/edge/doorsign:doorsign"]
+callbacks = [
+    "doorsign_setup.words",
+]

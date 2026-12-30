@@ -27,7 +27,10 @@ c_library(
         "evlink.h",
         "src/evlink_internal.h",
     ],
-    deps = ["//lib/rt/evcat:evcat"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/rt/evcat:evcat",
+    ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
         "//lib/rt/evplan:evplan",
@@ -50,7 +53,7 @@ c_library(
         "tests/link_kit.h",
         "tests/link_rows.h",
     ],
-    deps = [],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [
         ":evlink",
         "//lib/base/core:core",

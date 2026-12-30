@@ -2,21 +2,39 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "system",
-    srcs = ["front_press.c", "front_system.c"],
-    headers = ["front_binds_house.h", "front_binds_inbox.h", "front_binds_trade.h", "front_press.h", "front_system.h"],
-    deps = [
-        ":table",
+    srcs = ["front_system.c"],
+    headers = ["front_press.h", "front_system.h"],
+    deps = [":rows"],
+    exported_deps = ["//lib/mod/press:press", "//lib/rt/evdecl:evdecl", "//lib/view/pressfields:pressfields"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "rows",
+    srcs = ["front_press.c"],
+    headers = [
+        "front_binds_house.h",
+        "front_binds_inbox.h",
+        "front_binds_trade.h",
+        "front_press.h",
+        "front_rows.h",
+        "front_system.h",
+    ],
+    exported_deps = [
+        ":states",
         "//lib/mod/caller:caller",
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/declare:declare",
         "//lib/mod/endpoints:endpoints",
         "//lib/mod/http:http",
         "//lib/mod/io/catalog:catalog",
-        "//lib/mod/mcpserve:mcpserve",
         "//lib/mod/mcpserve/reply:reply",
+        "//lib/mod/mcpserve:mcpserve",
         "//lib/mod/outcall:outcall",
-        "//lib/mod/signin:signin",
+        "//lib/mod/press:press",
         "//lib/mod/signin/fetch:fetch",
+        "//lib/mod/signin:signin",
+        "//lib/view/pressfields:pressfields",
         "//systems/front/foreign:foreign",
         "//systems/front/mcp/catalog:catalog",
         "//systems/front/notify/alerts:alerts",
@@ -24,8 +42,37 @@ c_library(
         "//systems/front/notify/notify_ask:notify_ask",
         "//systems/front/notify/notify_view:notify_view",
         "//systems/front/shared/front_people:front_people",
+        "//systems/front/shared/front_screens:front_screens",
+        ":table",
+        "//lib/rt/evdecl:evdecl",
     ],
-    exported_deps = ["//lib/mod/press:press", "//lib/rt/evdecl:evdecl"],
+    visibility = ["//systems/front/system/..."],
+)
+
+c_library(
+    name = "states",
+    srcs = ["front_states.c"],
+    headers = ["front_states.h"],
+    exported_deps = [
+        "//lib/mod/caller:caller",
+        "//lib/mod/declare:declare",
+        "//lib/mod/mcpserve:mcpserve",
+        "//lib/mod/outcall:outcall",
+        "//lib/mod/press:press",
+        "//lib/mod/signin/fetch:fetch",
+        "//lib/mod/signin:signin",
+        "//systems/front/notify/alerts:alerts",
+        "//systems/front/shared/front_people:front_people",
+    ],
+    visibility = ["//systems/front/system/..."],
+)
+
+c_library(
+    name = "file",
+    srcs = ["front_file.c"],
+    headers = ["front_file.h"],
+    deps = [":rows"],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
     visibility = ["PUBLIC"],
 )
 
@@ -57,7 +104,7 @@ c_library(
         "front_families_trade.h",
         "front_table.h",
     ],
-    deps = ["//lib/fmt/httproute:httproute"],
+    deps = ["//lib/fmt/httproute:httproute", "//systems/front/shared/front_screens:front_screens"],
     exported_deps = ["//lib/view/declare:declare"],
     visibility = ["PUBLIC"],
 )
@@ -82,7 +129,6 @@ c_library(
         "front_needs_notifications.h",
         "front_needs_people.h",
         "front_needs_pos.h",
-        "front_needs_posting.h",
         "front_needs_recipes.h",
         "front_needs_reservations.h",
         "front_needs_sales.h",
@@ -90,7 +136,11 @@ c_library(
         "front_needs_supply.h",
         "front_needs_sync.h",
     ],
-    deps = ["//systems/venue/people/catalog:areas"],
+    deps = [
+        "//systems/front/shared/front_posting:front_posting",
+        "//systems/front/shared/front_screens:front_screens",
+        "//systems/venue/people/catalog:areas",
+    ],
     exported_deps = ["//lib/view/may:may"],
     visibility = ["PUBLIC"],
 )
@@ -117,6 +167,7 @@ c_test(
 c_library(
     name = "golden",
     srcs = ["tests/golden_rows.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/golden_rows.h"],
     exported_deps = [
         "//tools/e2e/golden:rows_bank",
@@ -141,7 +192,7 @@ c_library(
 c_test(
     name = "front_table_golden_test",
     srcs = ["tests/front_table_golden_test.c"],
-    deps = [":golden", ":table"],
+    deps = [":golden", ":table", "//tools/e2e/golden:schema"],
 )
 
 c_test(
@@ -173,6 +224,7 @@ c_library(
         "//lib/sim/simclock:simclock",
         "//lib/sim/simfs:simfs",
         "//lib/sim/simrng:simrng",
+        "//lib/sim/testfit:testfit",
         "//lib/view/rows:rows",
         "//systems/front/foreign:foreign",
         "//systems/front/mcp/catalog:catalog",
@@ -232,6 +284,8 @@ c_test(name = "front_content_rows_test", srcs = ["tests/front_content_rows_test.
 
 c_test(name = "front_posting_rows_test", srcs = ["tests/front_posting_rows_test.c"], deps = _DEPS)
 
+c_test(name = "front_screens_rows_test", srcs = ["tests/front_screens_rows_test.c"], deps = _DEPS)
+
 c_test(name = "front_inbox_rows_test", srcs = ["tests/front_inbox_rows_test.c"], deps = _DEPS)
 
 c_test(name = "front_declaring_test", srcs = ["tests/front_declaring_test.c"], deps = _DEPS + ["//lib/mod/declare:declare"])
@@ -242,3 +296,14 @@ c_test(name = "front_line_test", srcs = ["tests/front_line_test.c"], deps = _DEP
     "//lib/sim/queuesim:queuesim",
     "//lib/mod/outcall:outcall",
 ])
+
+c_test(
+    name = "front_file_test",
+    srcs = ["tests/front_file_test.c"],
+    deps = [
+        ":file",
+        ":states",
+        ":system",
+        "//lib/rt/evgraft:formkit",
+    ],
+)

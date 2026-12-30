@@ -2,35 +2,6 @@
 
 #include "lib/rt/rawfile/src/rawfile_internal.h"
 
-uint16_t rawfile_load16(const unsigned char *bytes) {
-    return (uint16_t)((unsigned)bytes[0] | ((unsigned)bytes[1] << 8));
-}
-
-uint32_t rawfile_load32(const unsigned char *bytes) {
-    return (uint32_t)bytes[0] | ((uint32_t)bytes[1] << 8) | ((uint32_t)bytes[2] << 16) | ((uint32_t)bytes[3] << 24);
-}
-
-uint64_t rawfile_load64(const unsigned char *bytes) {
-    return (uint64_t)rawfile_load32(bytes) | ((uint64_t)rawfile_load32(bytes + 4) << 32);
-}
-
-void rawfile_store16(unsigned char *bytes, uint16_t value) {
-    bytes[0] = value & 0xFFu;
-    bytes[1] = value >> 8;
-}
-
-void rawfile_store32(unsigned char *bytes, uint32_t value) {
-    bytes[0] = value & 0xFFu;
-    bytes[1] = (value >> 8) & 0xFFu;
-    bytes[2] = (value >> 16) & 0xFFu;
-    bytes[3] = value >> 24;
-}
-
-void rawfile_store64(unsigned char *bytes, uint64_t value) {
-    rawfile_store32(bytes, value & 0xFFFFFFFFu);
-    rawfile_store32(bytes + 4, value >> 32);
-}
-
 bool rawfile_aligned(const void *pointer) {
     return pointer != NULL && (uintptr_t)pointer % RAWFILE_ALIGN == 0;
 }

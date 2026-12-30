@@ -22,6 +22,7 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/invoices_bench.c", "tests/invoices_build.c", "tests/invoices_direct.c", "tests/invoices_flows.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/invoices_bench.h", "tests/invoices_direct.h"],
     exported_deps = [
         ":invoices",
@@ -97,6 +98,7 @@ c_library(
         "tests/invoices_model_read.c",
         "tests/invoices_model_state.c",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/invoices_check.h", "tests/invoices_model.h"],
     exported_deps = [":bench"],
 )

@@ -1,0 +1,10 @@
+[module."//lib/drv/nodelink:link"]
+callbacks = [
+    "nodelink_wire.take",
+    "ports_clock_ops_t.now_ms",
+]
+
+[module."//lib/drv/nodelink:link_kit"]
+callbacks = [
+    "ports_clock_ops_t.now_ms",
+]

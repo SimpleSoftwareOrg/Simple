@@ -151,7 +151,7 @@ same("the stand-ins leave the other scripts as they are", (ci / "needs.sh").read
 
 
 def bash(script, home, **env):
-    given = dict(os.environ, RUNNER_TEMP=str(home), GITHUB_OUTPUT=str(home / "output"), GITHUB_STEP_SUMMARY=str(home / "summary"), BUCK2=str(work / "buck2"), LOSES="")
+    given = dict(os.environ, GH_TOKEN="", RUNNER_TEMP=str(home), GITHUB_OUTPUT=str(home / "output"), GITHUB_STEP_SUMMARY=str(home / "summary"), BUCK2=str(work / "buck2"), LOSES="")
     done = subprocess.run(["bash", "--noprofile", "--norc", "-euo", "pipefail", "-c", script], cwd=tree, env=dict(given, **env), capture_output=True, text=True)
     return done.returncode, done.stdout
 

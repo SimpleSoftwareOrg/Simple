@@ -39,7 +39,7 @@ c_library(
     name = "rawfile_fixture",
     srcs = ["tests/rawfile_fixture.c"],
     headers = ["tests/rawfile_fixture.h"],
-    deps = [],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [
         ":rawfile",
         "//lib/sim/simfs:simfs",
@@ -51,7 +51,7 @@ c_library(
     name = "rawfile_side",
     srcs = ["tests/rawfile_side.c"],
     headers = ["tests/rawfile_side.h"],
-    deps = [],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [
         "//lib/base/core:core",
         "//lib/base/ports:ports",

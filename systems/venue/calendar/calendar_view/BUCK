@@ -26,7 +26,7 @@ c_library(
     name = "bench",
     srcs = ["tests/calendar_view_bench.c"],
     headers = ["tests/calendar_view_bench.h"],
-    deps = ["//lib/fmt/eutime:eutime"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
     exported_deps = [
         ":calendar_view",
         "//lib/base/core:core",
@@ -114,7 +114,7 @@ c_library(
     name = "model",
     srcs = ["tests/calendar_view_model.c", "tests/calendar_view_model_find.c", "tests/calendar_view_model_json.c"],
     headers = ["tests/calendar_view_model.h"],
-    deps = ["//lib/fmt/eutime:eutime"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
     exported_deps = [
         ":calendar_view",
         "//systems/venue/calendar/catalog:catalog",
@@ -137,14 +137,14 @@ c_test(
 c_test(
     name = "calendar_view_upcoming_rows_test",
     srcs = ["tests/calendar_view_upcoming_rows_test.c"],
-    deps = [":bench", "//lib/fmt/eutime:eutime", "//lib/fmt/jw:jw", "//lib/rt/evtest:evtest"],
+    deps = [":bench", ":rows_kit", "//lib/fmt/jw:jw", "//lib/rt/evtest:evtest"],
 )
 
 c_library(
     name = "rows_kit",
     srcs = ["tests/calendar_view_rows_kit.c"],
     headers = ["tests/calendar_view_rows_kit.h"],
-    deps = ["//lib/fmt/eutime:eutime", "//lib/fmt/jw:jw"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/fmt/jw:jw", "//lib/view/face:face"],
     exported_deps = [":bench", "//lib/view/rows:rows"],
 )
 

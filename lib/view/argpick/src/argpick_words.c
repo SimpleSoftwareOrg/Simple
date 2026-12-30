@@ -1,7 +1,7 @@
 #include "lib/view/argpick/src/argpick_internal.h"
 
 static char lower_ascii(char symbol) {
-    return symbol >= 'A' && symbol <= 'Z' ? (char)(symbol - 'A' + 'a') : symbol;
+    return symbol >= 'A' && symbol <= 'Z' ? (symbol - 'A' + 'a') & INT8_MAX : symbol;
 }
 
 static char folded(char symbol) {

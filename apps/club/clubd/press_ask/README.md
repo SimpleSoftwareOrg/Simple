@@ -4,9 +4,26 @@ In-memory store and posting-approval checks for presses that ask a question befo
 Currently handles `posting.approve` only; `posting.schedule` and `notifications.mark_done` stay refused by `press`.
 No page draws the button for it yet and no switch turns it on by itself.
 
+## The desk: whose memory it is
+
+Everything a question needs lies in one `press_ask_desk` (`press_ask_desk.h`, about 414 KB). The program that holds the press hands it in;
+this package allocates nothing and `src/press_ask.c` has no memory of its own.
+
+| Part of the desk | Content is valid |
+|---|---|
+| `book` (the open questions), `mono`, `random` | from `press_ask_desk_ports` until the next `press_ask_desk_clear` |
+| `sheet`, `view_room`, `pending` | during one `press_ask_desk_tap` only |
+
+One desk serves one press, one call at a time. Two desks never see each other's questions.
+The calls without `_desk` below are the same ones on the desk in `src/press_ask_held.c`. They go, with that file, when `clubd_press.c`
+hands in its own desk.
+
 - `press_ask_reset()` clears the open questions, ports and scratch storage. Called by `clubd_press_told` on start and restart, so no question survives a restart.
 - `press_ask_ports(mono, random)` stores the injected monotonic clock and random source (from `world->mono` and `world->random`). Tests may swap either port directly.
-- `press_ask_tap(host, press, result)` reads the venue owners/people and posting states now, checks visibility (active owner and `POSTING_ROLE_READER`), reads the post once through `posting_view_question_of` (the door of `editorial.posting_view`; its sheet is the one of `posting show`), runs the checks below, draws 16 random bytes, writes the `ask` JSON with `lib/fmt/jw`, and opens the question in `screenasks`. Nothing is written to the event log.
+- `press_ask_open_one(opened)` is the only place that draws the number of a question, for a post and for a form (`press_form`). It draws 16 random
+  bytes, writes their hex form and says whether it worked. It says no, and hands back nothing, when drawing fails or when the bytes are those of the
+  draw before, whoever asked for that one: the questions of a post and of a form stand in two books that do not see each other.
+- `press_ask_tap(host, press, result)` reads the venue owners/people and posting states now, checks visibility (active owner and `POSTING_ROLE_READER`), reads the post once through `posting_view_question_of` (the door of `editorial.posting_view`; its sheet is the one of `posting show`), runs the checks below, takes a number from `press_ask_open_one`, writes the `ask` JSON with `lib/fmt/jw`, and opens the question in `screenasks`. Nothing is written to the event log.
 - `press_ask_yes(press, result)` calls `screenasks_yes` with the request's person and `mono` time, returning the held action, arguments and `shown` hash only on `SCREENASKS_DONE`.
 - `press_ask_no(press)` calls `screenasks_no` with the request's person and `mono` time.
 

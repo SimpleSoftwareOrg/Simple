@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/mod/caller/src/caller_rules.h"
 #include "lib/view/caller/caller.h"
 
@@ -38,8 +39,8 @@ bool caller_email_admitted(const caller_known *event, ev_bytes tail) {
 
 void caller_write_entry(caller_entry *entry, uint32_t person, core_str_t email) {
     memset(entry, 0, sizeof *entry);
+    if (!core_narrow_u16(email.len, &entry->email_bytes)) return;
     entry->person = person;
-    entry->email_bytes = (uint16_t)email.len;
     memcpy(entry->email, email.ptr, email.len);
 }
 

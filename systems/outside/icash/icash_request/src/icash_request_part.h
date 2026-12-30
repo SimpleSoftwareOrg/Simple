@@ -65,8 +65,8 @@ void icash_request_form_cents(core_buf_t *form, const char *name, int32_t cents)
 void icash_request_form_literal(core_buf_t *form, const char *name, const char *value);
 
 __attribute__((warn_unused_result)) bool icash_request_templates(icash_request_work *work);
-__attribute__((warn_unused_result)) uint32_t icash_request_tail_bytes(const icash_request_work *work);
-void icash_request_fixed_of(const icash_request_work *work, const ev_head *head, const outcall_go *event,
+__attribute__((warn_unused_result)) uint32_t icash_request_tail_bytes(const outcall_request *fixed);
+__attribute__((warn_unused_result)) bool icash_request_fixed_of(const icash_request_work *work, const ev_head *head, const outcall_go *event,
                             outcall_request *fixed);
 void icash_request_tail_of(const icash_request_work *work, unsigned char *tail);
 

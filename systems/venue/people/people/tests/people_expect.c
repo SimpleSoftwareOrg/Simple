@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/people/people/tests/people_model.h"
 
 typedef struct verdict {
@@ -19,7 +20,7 @@ static bool call_ok(const call_request *call) {
 static void answer(model_output *output, const model_case *input, const verdict *result) {
     bool taken = result->reason == PEOPLE_REJECT_EMAIL_TAKEN;
     people_answered answered = {.call = input->call, .person = result->person, .holder = result->holder,
-                                .text_bytes = taken ? (uint16_t)input->second.bytes : 0u, .outcome = result->outcome,
+                                .text_bytes = taken ? testfit_u16(input->second.bytes) : 0u, .outcome = result->outcome,
                                 .reason = result->reason, .name_given = input->name_given,
                                 .email_given = input->email_given};
     (void)people_model_push(output, PEOPLE_ANSWERED, &answered, sizeof answered);
@@ -56,12 +57,12 @@ static uint8_t add_problem(const model_case *input, uint32_t *holder) {
 
 static void push_added(model_output *output, uint32_t person, const model_span *name, const model_span *email) {
     model_span shown = *name;
-    people_added added = {.person = person, .email_bytes = (uint16_t)email->bytes};
+    people_added added = {.person = person, .email_bytes = testfit_u16(email->bytes)};
     if (shown.bytes == 0) {
         while (shown.bytes < email->bytes && email->text[shown.bytes] != '@') shown.bytes++;
         memcpy(shown.text, email->text, shown.bytes);
     }
-    added.name_bytes = (uint16_t)shown.bytes;
+    added.name_bytes = testfit_u16(shown.bytes);
     (void)people_model_push(output, PEOPLE_ADDED, &added, sizeof added);
     model_append(output, &shown);
     model_append(output, email);
@@ -94,7 +95,7 @@ static uint8_t email_problem(const model_case *input, uint32_t *holder) {
 
 static bool email_step(const model_case *input, model_output *output, verdict *result) {
     model_span stored = model_email_of(input->people, input->person);
-    people_email_set set = {.person = input->person, .email_bytes = (uint16_t)input->second.bytes};
+    people_email_set set = {.person = input->person, .email_bytes = testfit_u16(input->second.bytes)};
     result->reason = email_problem(input, &result->holder);
     if (result->reason != 0 || model_same(&stored, &input->second)) return false;
     (void)people_model_push(output, PEOPLE_EMAIL_SET, &set, sizeof set);
@@ -104,7 +105,7 @@ static bool email_step(const model_case *input, model_output *output, verdict *r
 
 static bool name_step(const model_case *input, model_output *output, verdict *result) {
     model_span stored = model_name_of(input->people, input->person);
-    people_named named = {.person = input->person, .name_bytes = (uint16_t)input->first.bytes};
+    people_named named = {.person = input->person, .name_bytes = testfit_u16(input->first.bytes)};
     if (!model_name_ok(&input->first)) result->reason = PEOPLE_REJECT_BAD_NAME;
     if (result->reason != 0 || model_same(&stored, &input->first)) return false;
     (void)people_model_push(output, PEOPLE_NAMED, &named, sizeof named);

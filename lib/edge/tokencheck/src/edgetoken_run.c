@@ -2,6 +2,8 @@
 
 #include "lib/edge/tokencheck/src/edgetoken_internal.h"
 
+static void *(*const volatile wipe_with)(void *, int, size_t) = memset;
+
 char *edgetoken_value_room(const edgetoken_job_t *job) { return (char *)(job->scratch + EDGETOKEN_VALUE_AT); }
 
 claims_rc_t edgetoken_read_string(const edgetoken_job_t *job, edgetoken_member_t member, core_str_t *value) {
@@ -75,6 +77,6 @@ edgetoken_verdict_t edgetoken_run(const edgetoken_input_t *input, void *scratch,
     job = (edgetoken_job_t){.token = input->token, .keys = input->keys, .now_utc = input->now_utc,
                             .config = input->config, .scratch = scratch, .out = out};
     verdict = checked(&job);
-    memset(scratch, 0, EDGETOKEN_SCRATCH_BYTES);
+    (void)wipe_with(scratch, 0, EDGETOKEN_SCRATCH_BYTES);
     return verdict;
 }

@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/d1/d1_sync/tests/d1_sync_bench.h"
 
 enum { ID_MARK = 0x5A };
@@ -37,10 +38,10 @@ static void changed_page(const scene_call *call, d1_ended *ended) {
         key_ms = scene_world()->row_ms[tag];
         key_tag = tag;
         done.rows++;
-        (void)d1_sync_bench_mirror((uint8_t)tag, key_ms / 1000, BENCH_PARTY);
+        (void)d1_sync_bench_mirror(testfit_u8(tag), key_ms / 1000, BENCH_PARTY);
     }
     done.last_ms = key_ms;
-    if (done.rows > 0) d1_sync_bench_id((uint8_t)key_tag, done.last_id);
+    if (done.rows > 0) d1_sync_bench_id(testfit_u8(key_tag), done.last_id);
     memcpy(ended->done, &done, sizeof done);
 }
 
@@ -51,13 +52,13 @@ static void all_page(const scene_call *call, d1_ended *ended) {
     memcpy(&arg, call->arg, sizeof arg);
     start = (uint32_t)arg.page * D1_SYNC_RESV_PAGE;
     rows = rows > start ? rows - start : 0u;
-    done = bench_page_done(D1_DONE_ROWS, (uint16_t)(rows < D1_SYNC_RESV_PAGE ? rows : D1_SYNC_RESV_PAGE), 1);
-    d1_sync_bench_id((uint8_t)(start + done.rows), done.last_row);
+    done = bench_page_done(D1_DONE_ROWS, testfit_u16(rows < D1_SYNC_RESV_PAGE ? rows : D1_SYNC_RESV_PAGE), 1);
+    d1_sync_bench_id(testfit_u8(start + done.rows), done.last_row);
     memcpy(ended->done, &done, sizeof done);
 }
 
 static void listing(d1_ended *ended) {
-    d1_done_page done = bench_page_done(D1_DONE_ROWS, (uint16_t)scene_world()->calendar, BENCH_EVENT_TAG);
+    d1_done_page done = bench_page_done(D1_DONE_ROWS, testfit_u16(scene_world()->calendar), BENCH_EVENT_TAG);
     memcpy(ended->done, &done, sizeof done);
 }
 

@@ -87,6 +87,7 @@ c_library(
         ":dump_new",
         "//lib/base/ports:ports",
     ],
+    visibility = ["//tools/fill/..."],
 )
 
 _TEST_DEPS = [

@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/staff/contracts/tests/contracts_fuzz.h"
 
 fuzz_expect fuzz_wanted;
@@ -148,7 +149,7 @@ static void put_accepted(const staff_put_contract *request) {
         refuse(0, STAFF_CONTRACT_COMMAND_PUT, STAFF_CONTRACT_REASON_FULL, request->person);
         put_answer(request, STAFF_OUTCOME_REFUSED, 0, 0);
     } else {
-        uint16_t number = held != NULL ? request->contract : (uint16_t)(fuzz_state.n_contracts + 1u);
+        uint16_t number = held != NULL ? request->contract : testfit_u16(fuzz_state.n_contracts + 1u);
         put_fact(request, number);
         put_answer(request, STAFF_OUTCOME_CHANGED, number, held == NULL ? 1u : 0u);
     }

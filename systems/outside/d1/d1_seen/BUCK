@@ -29,3 +29,9 @@ c_test(
     srcs = ["tests/d1_seen_bookings_test.c"],
     deps = [":d1_seen"],
 )
+
+c_test(
+    name = "d1_seen_contents_test",
+    srcs = ["tests/d1_seen_contents_test.c"],
+    deps = [":d1_seen"],
+)

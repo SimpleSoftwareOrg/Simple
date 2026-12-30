@@ -12,13 +12,18 @@
 #include "lib/view/screendoc/screendoc.h"
 
 enum {
-    PAGEBLOCKS_DOCUMENT_BYTES = 4096,
-    PAGEBLOCKS_DOCUMENT_PARTS = 60,
+    PAGEBLOCKS_DOCUMENT_BYTES = SCREENDOC_BYTES_MAX,
+    PAGEBLOCKS_DOCUMENT_PARTS = SCREENDOC_PARTS_MAX,
     PAGEBLOCKS_GIVEN = 8,
     PAGEBLOCKS_SETTINGS = 8,
     PAGEBLOCKS_GIVEN_BYTES = 512,
     PAGEBLOCKS_HANDED = 2
 };
+
+typedef struct pageblocks_value {
+    core_str_t name;
+    core_str_t value;
+} pageblocks_value;
 
 typedef struct pageblocks_words {
     const char *name;
@@ -58,9 +63,20 @@ typedef struct pageblocks_bound_source {
 
 typedef struct pageblocks_bound {
     const pageblocks_part *part;
+    const screendoc *doc;
     pageblocks_bound_source sources[SCREENBLOCK_SOURCES];
 } pageblocks_bound;
 
+typedef struct pageblocks_binding {
+    const screendoc_rules *documents;
+    const screenblock_rights *rights;
+    core_arena_t *arena;
+    core_arena_t *kept;
+    core_buf_t *why;
+} pageblocks_binding;
+
+__attribute__((warn_unused_result)) bool pageblocks_bind_why(pageblocks_bound *bound, const pageblocks_part *part, const screenblock_need *need,
+                                                             const pageblocks_binding *binding);
 __attribute__((warn_unused_result)) bool pageblocks_bind(pageblocks_bound *bound, const pageblocks_part *part, const screendoc_rules *documents,
                                                          core_arena_t *arena);
 __attribute__((warn_unused_result)) bool pageblocks_joined(const pageblocks_bound *bound);

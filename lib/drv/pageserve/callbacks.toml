@@ -1,0 +1,11 @@
+[module."//lib/drv/pageserve:pageserve"]
+callbacks = [
+    "pageserve_asks.page_name",
+    "pageserve_asks.person",
+    "pageserve_asks.slowest_read",
+    "pageserve_asks.turn_to",
+    "pageserve_signin.keys",
+    "pageserve_sink.say",
+    "ports_clock_ops_t.now_ms",
+    "ports_wall_ops_t.now_utc",
+]

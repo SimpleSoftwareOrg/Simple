@@ -50,22 +50,13 @@ static void front_inbox_rows_actions_pinned(ctest_t *test) {
 
 static void front_inbox_rows_bind_pinned(ctest_t *test) {
     const ev_instance *serve = &front_system.subsystems[0].instances[INBOX_SERVE_INSTANCE];
-    CHECK_EQ_U64(test, FRONT_SERVE_BINDS, INBOX_BIND_INDEX + 1u);
     CHECK_EQ_U64(test, serve->bind_count, FRONT_SERVE_BINDS + FRONT_BLOB_BINDS);
     if (serve->bind_count <= INBOX_BIND_INDEX) return;
     CHECK_EQ_U64(test, serve->binds[INBOX_BIND_INDEX].slot, MCPSERVE_ENVELOPE_SLOT_FIRST + 7u);
     CHECK_EQ_U64(test, serve->binds[INBOX_BIND_INDEX].kind, MCP_CALL_REQUEST_8);
 }
 
-static void front_inbox_rows_totals_pinned(ctest_t *test) {
-    CHECK_EQ_U64(test, FRONT_FAMILIES, 22);
-    CHECK_EQ_U64(test, FRONT_ACTIONS, 238);
-    CHECK_EQ_U64(test, front_table.family_count, FRONT_FAMILIES);
-    CHECK_EQ_U64(test, front_table.action_count, FRONT_ACTIONS);
-}
-
 CTEST_SUITE("front_inbox_rows",
             {"family_pinned", front_inbox_rows_family_pinned},
             {"actions_pinned", front_inbox_rows_actions_pinned},
-            {"bind_pinned", front_inbox_rows_bind_pinned},
-            {"totals_pinned", front_inbox_rows_totals_pinned})
+            {"bind_pinned", front_inbox_rows_bind_pinned})

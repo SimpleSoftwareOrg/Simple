@@ -20,7 +20,7 @@ static uint32_t near_call(const d1_sync_sync *sync, uint8_t tie) {
 }
 
 static uint16_t near_operation(const d1_sync_sync *sync, uint8_t tie) {
-    return (uint16_t)(sync->operation + ((tie >> 2) & 1u));
+    return (sync->operation + ((tie >> 2) & 1u)) & UINT16_MAX;
 }
 
 static uint32_t own_change(const d1_sync_sync *sync) {

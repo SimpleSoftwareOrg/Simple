@@ -4,7 +4,8 @@ c_library(
     name = "posix_listen",
     srcs = glob(["src/*.c"]),
     headers = ["posix_listen.h"] + glob(["src/*.h"]),
-    deps = [],
+    deps = ["//lib/io/reqtime:reqtime"],
+    exported_deps = ["//lib/base/core:core"],
     visibility = ["PUBLIC"],
 )
 
@@ -26,6 +27,7 @@ c_test(
     deps = [
         ":posix_listen",
         ":testkit",
+        "//lib/io/reqtime:reqtime",
     ],
 )
 

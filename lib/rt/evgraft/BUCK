@@ -42,6 +42,15 @@ c_library(
     ],
 )
 
+c_library(
+    name = "formkit",
+    srcs = ["tests/evgraft_formkit.c"],
+    headers = ["tests/evgraft_formkit.h"],
+    deps = [":evgraft"],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
 _DEPS = [
     ":evgraft",
     ":testkit",
@@ -64,5 +73,7 @@ c_test(
 c_test(name = "evgraft_rows_test", srcs = ["tests/evgraft_rows_test.c"], deps = _DEPS)
 
 c_test(name = "evgraft_limit_test", srcs = ["tests/evgraft_limit_test.c"], deps = _DEPS)
+
+c_test(name = "evgraft_formkit_test", srcs = ["tests/evgraft_formkit_test.c"], deps = [":formkit"])
 
 c_fuzz(name = "evgraft_fuzz", srcs = ["tests/evgraft_fuzz.c"], deps = _DEPS)

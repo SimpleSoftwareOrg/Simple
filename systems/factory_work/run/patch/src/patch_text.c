@@ -1,24 +1,33 @@
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 
 #include "lib/fmt/jutf8/jutf8.h"
 #include "systems/factory_work/run/patch/src/patch_internal.h"
 
-enum { PATCH_SPACE = 0x20, PATCH_DELETE = 0x7F, PATCH_LETTER = 3 };
+enum {
+    PATCH_SPACE = 0x20,
+    PATCH_DELETE = 0x7F,
+    PATCH_LAST_CONTROL = 0x9F,
+    PATCH_EMBEDDING_FIRST = 0x202A,
+    PATCH_OVERRIDE_LAST = 0x202E,
+    PATCH_ISOLATE_FIRST = 0x2066,
+    PATCH_ISOLATE_LAST = 0x2069
+};
 
-static bool in_span(unsigned char byte, unsigned char low, unsigned char high) {
-    return byte >= low && byte <= high;
+static bool in_span(uint32_t sign, uint32_t low, uint32_t high) {
+    return sign >= low && sign <= high;
 }
 
-static bool turns_reading(const unsigned char *text) {
-    if (text[0] != 0xE2u) return false;
-    return text[1] == 0x80u ? in_span(text[2], 0xAAu, 0xAEu) : text[1] == 0x81u && in_span(text[2], 0xA6u, 0xA9u);
+static bool turns_reading(uint32_t character) {
+    return in_span(character, PATCH_EMBEDDING_FIRST, PATCH_OVERRIDE_LAST) || in_span(character, PATCH_ISOLATE_FIRST, PATCH_ISOLATE_LAST);
 }
 
 static size_t letter_step(const unsigned char *text, size_t len) {
     size_t step = json_utf8_seq_len(text, len);
-    if (step == 2u && text[0] == 0xC2u && text[1] < 0xA0u) return 0u;
-    return step == PATCH_LETTER && turns_reading(text) ? 0u : step;
+    if (step == 0u) return 0u;
+    uint32_t character = json_utf8_character(text, step);
+    return character <= PATCH_LAST_CONTROL || turns_reading(character) ? 0u : step;
 }
 
 static size_t text_step(const unsigned char *text, size_t len) {

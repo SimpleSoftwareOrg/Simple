@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/sync/sync_ask/tests/sync_ask_bench.h"
 
 #include <string.h>
@@ -52,16 +53,16 @@ evtest_rc ask_bench_send(const call_request *call, const void *tail, uint32_t ta
 }
 
 evtest_rc sync_ask_bench_ask(uint16_t tool, const char *arguments) {
-    uint32_t length = (uint32_t)strlen(arguments);
+    uint32_t length = testfit_u32(strlen(arguments));
     call_request call = ask_bench_call(tool, length);
     return ask_bench_send(&call, arguments, length, false);
 }
 
 bool sync_ask_bench_answered_is(uint32_t index, const sync_answered *answered, const char *text) {
     sync_answered fixed = *answered;
-    uint32_t length = (uint32_t)strlen(text);
+    uint32_t length = testfit_u32(strlen(text));
     evtest_expect want = {.kind = SYNC_ANSWERED, .len = SYNC_ANSWERED_BYTES + length, .payload = expected};
-    fixed.text_bytes = (uint16_t)length;
+    fixed.text_bytes = testfit_u16(length);
     memset(expected, 0, sizeof expected);
     memcpy(expected, &fixed, sizeof fixed);
     memcpy(expected + sizeof fixed, text, length);
@@ -85,7 +86,7 @@ bool ask_bench_only_answered(const sync_answered *answered, const char *text) {
 }
 
 static bool ask_bench_answered(uint16_t tool, const char *arguments, uint8_t outcome, const char *text) {
-    sync_answered answered = {.call = ask_bench_call(tool, (uint32_t)strlen(arguments)), .outcome = outcome};
+    sync_answered answered = {.call = ask_bench_call(tool, testfit_u32(strlen(arguments))), .outcome = outcome};
     if (sync_ask_bench_ask(tool, arguments) != EVTEST_OK) return false;
     return ask_bench_only_answered(&answered, text);
 }
@@ -119,7 +120,7 @@ bool ask_bench_requests_of(const call_request *call, uint8_t systems) {
 }
 
 bool ask_bench_requested(const char *arguments, uint8_t systems) {
-    call_request call = ask_bench_call(SYNC_TOOL_NOW, (uint32_t)strlen(arguments));
+    call_request call = ask_bench_call(SYNC_TOOL_NOW, testfit_u32(strlen(arguments)));
     if (sync_ask_bench_ask(SYNC_TOOL_NOW, arguments) != EVTEST_OK) return false;
     return ask_bench_requests_of(&call, systems);
 }

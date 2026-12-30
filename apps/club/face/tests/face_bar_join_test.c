@@ -22,15 +22,15 @@ static bool join_title_is(const face_day_kit *kit, const char *thing, const char
 static bool join_shows(face_day_kit *kit, const char *thing, const char *title, const char *recipe) {
     kit->thing = thing;
     return join_title_is(kit, thing, title) && face_day_kit_run(kit) && face_day_kit_sound(kit) && face_day_kit_says(recipe) &&
-           face_day_kit_count("\"amount\":") <= 1;
+           face_day_kit_count("\"amount_milli\":") <= 1;
 }
 
 static void t_price_and_recipe_are_of_the_same_drink_when_number_and_key_cross(ctest_t *test) {
     face_day_kit *kit = join_kit("");
     CHECK(test, face_bar_stage_item(JOIN_KEY, JOIN_NUMBER, "Aster") && face_bar_stage_recipe(JOIN_NUMBER, 11));
     CHECK(test, face_bar_stage_item(JOIN_OTHER_KEY, JOIN_OTHER_NUMBER, "Birch") && face_bar_stage_recipe(JOIN_OTHER_NUMBER, 22));
-    CHECK(test, join_shows(kit, "300", "Aster", "\"amount\":\"11\"") && !face_day_kit_says("Birch"));
-    CHECK(test, join_shows(kit, "7", "Birch", "\"amount\":\"22\"") && !face_day_kit_says("Aster"));
+    CHECK(test, join_shows(kit, "300", "Aster", "\"amount_milli\":11000") && !face_day_kit_says("Birch"));
+    CHECK(test, join_shows(kit, "7", "Birch", "\"amount_milli\":22000") && !face_day_kit_says("Aster"));
 }
 
 static void t_a_product_without_a_recipe_never_borrows_the_one_of_its_key(ctest_t *test) {
@@ -38,7 +38,7 @@ static void t_a_product_without_a_recipe_never_borrows_the_one_of_its_key(ctest_
     CHECK(test, face_bar_stage_item(JOIN_KEY, JOIN_NUMBER, "Aster"));
     CHECK(test, face_bar_stage_item(JOIN_OTHER_KEY, JOIN_OTHER_NUMBER, "Birch") && face_bar_stage_recipe(JOIN_OTHER_NUMBER, 22));
     CHECK(test, join_shows(kit, "300", "Aster", "No recipe is known for it."));
-    CHECK(test, !face_day_kit_says("\"amount\":\"22\""));
+    CHECK(test, !face_day_kit_says("\"amount_milli\":22000"));
 }
 
 static void t_a_product_without_a_number_shows_no_recipe(ctest_t *test) {
@@ -46,8 +46,8 @@ static void t_a_product_without_a_number_shows_no_recipe(ctest_t *test) {
     CHECK(test, face_bar_stage_new(JOIN_NEW_KEY, "Cedar"));
     CHECK(test, face_bar_stage_item(JOIN_KEY, JOIN_NEW_KEY, "Aster") && face_bar_stage_recipe(JOIN_NEW_KEY, 11));
     CHECK(test, join_shows(kit, "new-3", "Cedar", "No recipe is known for it."));
-    CHECK(test, !face_day_kit_says("\"amount\":\"11\"") && !face_day_kit_says("Aster"));
-    CHECK(test, join_shows(kit, "3", "Aster", "\"amount\":\"11\"") && !face_day_kit_says("Cedar"));
+    CHECK(test, !face_day_kit_says("\"amount_milli\":11000") && !face_day_kit_says("Aster"));
+    CHECK(test, join_shows(kit, "3", "Aster", "\"amount_milli\":11000") && !face_day_kit_says("Cedar"));
 }
 
 static bool join_missing(face_day_kit *kit, const char *thing) {
@@ -60,9 +60,9 @@ static void t_a_recipe_written_before_the_number_is_shown_once_it_is_known(ctest
     CHECK(test, join_shows(kit, "new-3", "Cedar", "No recipe is known for it."));
     CHECK(test, join_missing(kit, "900"));
     CHECK(test, face_bar_stage_applied(JOIN_NEW_KEY, BAR_STAGE_NEW + JOIN_NEW_KEY, JOIN_LATE_NUMBER));
-    CHECK(test, join_shows(kit, "900", "Cedar", "\"amount\":\"33\""));
-    CHECK(test, join_shows(kit, "new-3", "Cedar", "\"amount\":\"33\""));
-    CHECK(test, !face_day_kit_says("not on the menu") && !face_day_kit_says("Not in the till yet"));
+    CHECK(test, join_shows(kit, "900", "Cedar", "\"amount_milli\":33000"));
+    CHECK(test, join_shows(kit, "new-3", "Cedar", "\"amount_milli\":33000"));
+    CHECK(test, !face_day_kit_says("This product is not on the menu.") && face_day_kit_says("\"waits\":\"none\""));
 }
 
 static void t_the_address_from_before_the_number_shows_the_same_page(ctest_t *test) {
@@ -70,30 +70,30 @@ static void t_the_address_from_before_the_number_shows_the_same_page(ctest_t *te
     face_day_kit *kit = join_kit("");
     CHECK(test, face_bar_stage_new(JOIN_NEW_KEY, "Cedar") && face_bar_stage_recipe(JOIN_LATE_NUMBER, 33));
     CHECK(test, face_bar_stage_applied(JOIN_NEW_KEY, BAR_STAGE_NEW + JOIN_NEW_KEY, JOIN_LATE_NUMBER));
-    CHECK(test, join_shows(kit, "900", "Cedar", "\"amount\":\"33\""));
+    CHECK(test, join_shows(kit, "900", "Cedar", "\"amount_milli\":33000"));
     (void)snprintf(kept, sizeof kept, "%s", face_day_kit_lines());
-    CHECK(test, join_shows(kit, "new-3", "Cedar", "\"amount\":\"33\""));
+    CHECK(test, join_shows(kit, "new-3", "Cedar", "\"amount_milli\":33000"));
     CHECK_EQ_STR(test, face_day_kit_lines(), kept);
-    CHECK(test, face_bar_stage_gone(JOIN_LATE_NUMBER) && join_shows(kit, "new-3", "Cedar", "\"amount\":\"33\""));
-    CHECK(test, face_day_kit_says("Gone from the till"));
+    CHECK(test, face_bar_stage_gone(JOIN_LATE_NUMBER) && join_shows(kit, "new-3", "Cedar", "\"amount_milli\":33000"));
+    CHECK(test, face_day_kit_says("\"sale\":\"gone\""));
     CHECK(test, join_missing(kit, "new-900"));
 }
 
 static void t_a_product_that_is_gone_says_so_and_keeps_its_own_recipe(ctest_t *test) {
     face_day_kit *kit = join_kit("");
     CHECK(test, face_bar_stage_item(JOIN_KEY, JOIN_NUMBER, "Aster") && face_bar_stage_recipe(JOIN_NUMBER, 11));
-    CHECK(test, join_shows(kit, "300", "Aster", "123.45"));
+    CHECK(test, join_shows(kit, "300", "Aster", "\"price_cents\":12345"));
     CHECK(test, face_bar_stage_gone(JOIN_NUMBER));
-    CHECK(test, join_shows(kit, "300", "Aster", "\"amount\":\"11\""));
-    CHECK(test, face_day_kit_says("Gone from the till") && !face_day_kit_says("Birch") && !face_day_kit_says("123.45"));
+    CHECK(test, join_shows(kit, "300", "Aster", "\"amount_milli\":11000"));
+    CHECK(test, face_day_kit_says("\"sale\":\"gone\"") && !face_day_kit_says("Birch") && !face_day_kit_says("12345"));
 }
 
 static void t_a_part_that_is_not_on_the_menu_opens_nothing(ctest_t *test) {
     face_day_kit *kit = join_kit("300");
     CHECK(test, face_bar_stage_item(JOIN_KEY, JOIN_NUMBER, "Aster") && face_bar_stage_recipe(JOIN_NUMBER, 11));
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-    CHECK(test, face_day_kit_says("\"parts\":[],\"plain\":[{") && face_day_kit_says("\"amount\":\"11\""));
-    CHECK_EQ_U64(test, face_day_kit_count("\"open\":"), 0);
+    CHECK(test, face_day_kit_says("\"parts\":[],\"plain\":[{") && face_day_kit_says("\"amount_milli\":11000"));
+    CHECK_EQ_U64(test, face_day_kit_count("\"to_product\":\""), 0);
 }
 
 CTEST_SUITE("face_bar_join",

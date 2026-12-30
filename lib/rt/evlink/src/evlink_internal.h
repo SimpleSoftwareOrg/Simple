@@ -103,9 +103,6 @@ struct evlink_pass {
     uint32_t open;
 };
 
-__attribute__((warn_unused_result)) uint16_t evlink_load16(const unsigned char *bytes);
-__attribute__((warn_unused_result)) uint32_t evlink_load32(const unsigned char *bytes);
-__attribute__((warn_unused_result)) uint64_t evlink_load64(const unsigned char *bytes);
 __attribute__((warn_unused_result)) uint64_t evlink_round8(uint64_t value);
 __attribute__((warn_unused_result)) bool evlink_aligned(const void *pointer);
 

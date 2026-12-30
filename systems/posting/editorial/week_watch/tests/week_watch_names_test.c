@@ -122,8 +122,12 @@ static void week_names_test_add_week_events(uint8_t first_number, uint8_t count)
     }
 }
 
+static week_watch_sum_room week_names_room;
+
 static bool week_names_test_sum(uint8_t which) {
-    return week_watch_sheet_sum(&week_names_state, week_names_post, WEEK_NAMES_MONDAY, week_names_sums[which]);
+    if (!week_watch_sheet_sum(&week_names_state, week_names_post, WEEK_NAMES_MONDAY, &week_names_room)) return false;
+    memcpy(week_names_sums[which], week_names_room.sum, sizeof week_names_room.sum);
+    return true;
 }
 
 static void week_names_test_a_named_night_outside_the_week_is_in_the_mark(ctest_t *test) {

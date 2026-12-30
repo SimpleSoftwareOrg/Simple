@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/calendar/cal/tests/cal_fuzz.h"
 
 enum { ID_POOL = 10, SERIES_POOL = 8, TEXT_POOL = 11, TAIL_AT = 0 };
@@ -79,7 +80,7 @@ static fuzz_record build_text(uint16_t kind, const uint8_t *seed) {
     calendar_put_name head = {0};
     pooled_text text = text_of(seed[2]);
     event_id(head.event_id, seed[1]);
-    head.text_bytes = (uint16_t)text.length;
+    head.text_bytes = testfit_u16(text.length);
     if (seed[13] % 8u == 0u) head.text_bytes = seed[14] % 70u;
     memcpy(cal_fuzz_payload, &head, sizeof head);
     if (text.length > 0) memcpy(cal_fuzz_payload + sizeof head, text.bytes, text.length);
@@ -91,8 +92,8 @@ static fuzz_record build_brand(uint16_t kind, const uint8_t *seed) {
     pooled_text name = text_of(seed[2]);
     pooled_text url = text_of(seed[3]);
     if (name.length > 28u) name.length = 28u;
-    head.name_bytes = (uint8_t)name.length;
-    head.url_bytes = (uint8_t)url.length;
+    head.name_bytes = testfit_u8(name.length);
+    head.url_bytes = testfit_u8(url.length);
     if (seed[13] % 8u == 0u) head.name_bytes = seed[14] % 40u;
     if (seed[9] == 0xFF) head.reserved[seed[10] % 5u] = 1;
     memcpy(cal_fuzz_payload, &head, sizeof head);
@@ -105,7 +106,7 @@ static fuzz_record build_series(uint16_t kind, const uint8_t *seed) {
     calendar_put_series head = {0};
     pooled_text text = text_of(seed[2]);
     series_id(head.series_id, seed[1]);
-    head.name_bytes = (uint16_t)text.length;
+    head.name_bytes = testfit_u16(text.length);
     if (seed[13] % 8u == 0u) head.name_bytes = seed[14] % 70u;
     memcpy(cal_fuzz_payload, &head, sizeof head);
     if (text.length > 0) memcpy(cal_fuzz_payload + sizeof head, text.bytes, text.length);

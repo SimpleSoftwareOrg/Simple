@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/mod/call/catalog/call_catalog.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/feedback/requests/tests/requests_bench.h"
 
 enum { AREA_BYTES = 65536, STEP_BYTES = 32768, JOURNAL_BYTES = 8388608, MICROSECONDS = 1000000 };
@@ -102,20 +103,20 @@ bool requests_bench_fold_stored(const bench_message *message) {
 }
 
 static bench_span span_of(const char *text) {
-    return (bench_span){text, text == NULL ? 0u : (uint32_t)strlen(text)};
+    return (bench_span){text, text == NULL ? 0u : testfit_u32(strlen(text))};
 }
 
 evtest_rc bench_open_request(uint32_t person, uint8_t kind, const char *title, const char *body) {
     feedback_open request = {.call = requests_bench_call(person, FEEDBACK_TOOL_REQUEST_FEATURE), .kind = kind,
-                             .title_bytes = (uint16_t)span_of(title).count, .body_bytes = (uint16_t)span_of(body).count};
+                             .title_bytes = testfit_u16(span_of(title).count), .body_bytes = testfit_u16(span_of(body).count)};
     bench_message message = {FEEDBACK_OPEN, &request, sizeof request, span_of(title), span_of(body)};
     return requests_bench_step(&message);
 }
 
 evtest_rc bench_edit_request(const bench_edit *change) {
     feedback_edit edit = {.call = requests_bench_call(change->person, FEEDBACK_TOOL_EDIT_REQUEST), .request = change->request,
-                          .edits = change->edits, .title_bytes = (uint16_t)span_of(change->title).count,
-                          .body_bytes = (uint16_t)span_of(change->body).count};
+                          .edits = change->edits, .title_bytes = testfit_u16(span_of(change->title).count),
+                          .body_bytes = testfit_u16(span_of(change->body).count)};
     bench_message message = {FEEDBACK_EDIT, &edit, sizeof edit, span_of(change->title), span_of(change->body)};
     return requests_bench_step(&message);
 }
@@ -123,14 +124,14 @@ evtest_rc bench_edit_request(const bench_edit *change) {
 evtest_rc bench_status_request(const bench_status *change) {
     feedback_set_status set = {.call = requests_bench_call(change->person, FEEDBACK_TOOL_SET_REQUEST_STATUS),
                                .request = change->request, .duplicate_of = change->duplicate_of,
-                               .note_bytes = (uint16_t)span_of(change->note).count, .status = change->status};
+                               .note_bytes = testfit_u16(span_of(change->note).count), .status = change->status};
     bench_message message = {FEEDBACK_SET_STATUS, &set, sizeof set, span_of(change->note), {NULL, 0}};
     return requests_bench_step(&message);
 }
 
 evtest_rc bench_comment_request(uint32_t person, uint32_t request, const char *text) {
     feedback_comment comment = {.call = requests_bench_call(person, FEEDBACK_TOOL_COMMENT_ON_REQUEST), .request = request,
-                                .text_bytes = (uint16_t)span_of(text).count};
+                                .text_bytes = testfit_u16(span_of(text).count)};
     bench_message message = {FEEDBACK_COMMENT, &comment, sizeof comment, span_of(text), {NULL, 0}};
     return requests_bench_step(&message);
 }
@@ -138,7 +139,7 @@ evtest_rc bench_comment_request(uint32_t person, uint32_t request, const char *t
 uint32_t bench_seed_request(uint32_t author, uint8_t kind, const char *title, const char *body) {
     uint32_t request = requests_bench_book()->n_requests + 1u;
     feedback_opened opened = {.request = request, .author = author, .kind = kind,
-                              .title_bytes = (uint16_t)span_of(title).count, .body_bytes = (uint16_t)span_of(body).count};
+                              .title_bytes = testfit_u16(span_of(title).count), .body_bytes = testfit_u16(span_of(body).count)};
     bench_message message = {FEEDBACK_OPENED, &opened, sizeof opened, span_of(title), span_of(body)};
     return requests_bench_fold_stored(&message) ? request : 0u;
 }
@@ -146,7 +147,7 @@ uint32_t bench_seed_request(uint32_t author, uint8_t kind, const char *title, co
 uint32_t bench_seed_comment(uint32_t request, uint32_t author, const char *text) {
     uint32_t comment = requests_bench_book()->n_comments + 1u;
     feedback_commented commented = {.comment = comment, .request = request, .author = author,
-                                    .text_bytes = (uint16_t)span_of(text).count};
+                                    .text_bytes = testfit_u16(span_of(text).count)};
     bench_message message = {FEEDBACK_COMMENTED, &commented, sizeof commented, span_of(text), {NULL, 0}};
     return requests_bench_fold_stored(&message) ? comment : 0u;
 }
@@ -154,7 +155,7 @@ uint32_t bench_seed_comment(uint32_t request, uint32_t author, const char *text)
 bool bench_seed_status(const bench_status *change) {
     const requests_entry *entry = requests_get(requests_bench_book(), change->request);
     feedback_status_set changed = {.request = change->request, .changer = change->person,
-                                   .duplicate_of = change->duplicate_of, .note_bytes = (uint16_t)span_of(change->note).count,
+                                   .duplicate_of = change->duplicate_of, .note_bytes = testfit_u16(span_of(change->note).count),
                                    .status = change->status, .from_status = entry == NULL ? 1u : entry->status};
     bench_message message = {FEEDBACK_STATUS_SET, &changed, sizeof changed, span_of(change->note), {NULL, 0}};
     return requests_bench_fold_stored(&message);
@@ -162,8 +163,8 @@ bool bench_seed_status(const bench_status *change) {
 
 bool bench_seed_edit(const bench_edit *change) {
     feedback_edited edited = {.request = change->request, .editor = change->person, .edits = change->edits,
-                              .title_bytes = (uint16_t)span_of(change->title).count,
-                              .body_bytes = (uint16_t)span_of(change->body).count};
+                              .title_bytes = testfit_u16(span_of(change->title).count),
+                              .body_bytes = testfit_u16(span_of(change->body).count)};
     bench_message message = {FEEDBACK_EDITED, &edited, sizeof edited, span_of(change->title), span_of(change->body)};
     return requests_bench_fold_stored(&message);
 }

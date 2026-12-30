@@ -49,6 +49,11 @@ void core_buf_put_str(core_buf_t *b, core_str_t s);
 /* Append one byte c (the byte 0 is a legal content byte). */
 void core_buf_put_char(core_buf_t *b, char c);
 
+/* Put n bytes from p before the byte at `at`; what stood there moves up. ALL-OR-NOTHING like an append: when the bytes do not fit, or
+ * `at` is behind the content, or p is NULL with n > 0, the content stays as it is and overflow is set. `p` must not point into the
+ * buffer. at == core_buf_len(b) is core_buf_put. n == 0 with `at` inside the content is a successful no-op. NULL `b`: no effect. */
+void core_buf_insert(core_buf_t *b, size_t at, const void *p, size_t n);
+
 /* Append v in decimal: no sign, no leading zeros, "0" for zero, up to "18446744073709551615". */
 void core_buf_put_u64(core_buf_t *b, uint64_t v);
 

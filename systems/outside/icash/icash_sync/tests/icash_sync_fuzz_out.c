@@ -55,9 +55,11 @@ static bool started_holds(const icash_sync_sync *sync, uint32_t step, int64_t ti
 
 static bool tick_outputs_hold(const icash_sync_sync *sync, const fuzz_record *record) {
     const uint16_t order[] = {ICASH_STARTED, ICASH_OUTCALL_WANT};
+    uint32_t doubt = fuzz_doubt_owed(sync);
     clock_tick tick;
     memcpy(&tick, record->payload, sizeof tick);
     if (icash_sync_fuzz_known(sync->operation)) return given_up_holds(sync, step_of(&tick));
+    if (sync->operation == 0 && record->time_us >= MICROS && doubt < ICASH_SYNC_ADDS) return fuzz_doubt_tells(sync, doubt);
     if (sync->operation != 0 || icash_sync_fuzz_outputs() == 0) return icash_sync_fuzz_outputs() == 0;
     return may_start(sync, step_of(&tick), record->time_us) && icash_sync_fuzz_kinds(order, 2) &&
            started_holds(sync, step_of(&tick), record->time_us);

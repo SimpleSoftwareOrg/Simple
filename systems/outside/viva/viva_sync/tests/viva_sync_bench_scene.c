@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/viva/viva_sync/tests/viva_sync_bench.h"
 
 enum { MICROS = 1000000 };
@@ -98,7 +99,7 @@ void scene_tick(int64_t now_s, uint32_t missed, scene_answer answer) {
 }
 
 void viva_sync_scene_run(int64_t from_s, int64_t to_s, int64_t step_s, scene_answer answer) {
-    for (int64_t now = from_s; now < to_s; now += step_s) scene_tick(now, (uint32_t)(step_s - 1), answer);
+    for (int64_t now = from_s; now < to_s; now += step_s) scene_tick(now, testfit_signed_u32(step_s - 1), answer);
 }
 
 uint32_t viva_sync_scene_count(void) {

@@ -1,5 +1,4 @@
-#include <string.h>
-
+#include "lib/base/core/str.h"
 #include "systems/posting/editorial/alert_lines/alert_lines.h"
 #include "systems/posting/editorial/alert_words/alert_words.h"
 #include "systems/posting/editorial/answer_words/answer_words.h"
@@ -65,7 +64,7 @@ void posting_answer_lines_put_too_long_row(posting_view_buf *buf, const posts_en
 lost_words_step posting_answer_lines_plan_step(const posting_content_state *content, const posts_entry *entry,
                                                posting_content_approval *found, lost_words_step step) {
     approval_words_post post;
-    if (found == NULL || entry->state != EDITORIAL_POST_APPROVED_STATE || strcmp(step.action, "schedule") != 0) {
+    if (found == NULL || entry->state != EDITORIAL_POST_APPROVED_STATE || !core_str_same(step.action, "schedule")) {
         return step;
     }
     if (!posting_content_approval_of(content, entry->post_id, found)) return step;
@@ -176,7 +175,7 @@ bool posting_answer_lines_put_edit_tail(posting_view_buf *buf, const text_signs_
 void posting_answer_lines_put_wait_missing(posting_view_buf *buf, const lost_words_step *step,
                                            const uint8_t post_id[EDITORIAL_ID_BYTES], uint32_t count) {
     lost_words_put_action(buf, step, post_id);
-    posting_lines_put_missing(buf, count, post_id, strcmp(step->action, "approve") == 0);
+    posting_lines_put_missing(buf, count, post_id, core_str_same(step->action, "approve"));
 }
 
 void posting_answer_lines_put_lost_do(posting_view_buf *buf, const lost_words_step *step) {

@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/bank/bank_ask/tests/bank_ask_bench.h"
 
 #include <string.h>
@@ -111,7 +112,7 @@ evtest_rc bank_ask_bench_send(const call_request *call, const void *tail, uint32
 }
 
 evtest_rc bank_ask_bench_ask(uint16_t tool, const char *arguments) {
-    uint32_t length = (uint32_t)strlen(arguments);
+    uint32_t length = testfit_u32(strlen(arguments));
     call_request call = bank_ask_bench_call(tool, length);
     return bank_ask_bench_send(&call, arguments, length);
 }
@@ -128,7 +129,7 @@ uint16_t bank_ask_bench_output_kind(uint32_t index) {
 }
 
 static bool bench_only(uint16_t kind, const void *fixed, uint32_t fixed_bytes, const char *text) {
-    uint32_t length = (uint32_t)strlen(text);
+    uint32_t length = testfit_u32(strlen(text));
     evtest_expect want = {.kind = kind, .len = fixed_bytes + length, .payload = expected};
     memset(expected, 0, sizeof expected);
     memcpy(expected, fixed, fixed_bytes);
@@ -140,16 +141,16 @@ static bool bench_card_text(uint16_t tool, const char *arguments, const bank_ans
                             const char *text) {
     bank_answered_card fixed = *answered;
     if (bank_ask_bench_ask(tool, arguments) != EVTEST_OK) return false;
-    fixed.call = bank_ask_bench_call(tool, (uint32_t)strlen(arguments));
-    fixed.text_bytes = (uint16_t)strlen(text);
+    fixed.call = bank_ask_bench_call(tool, testfit_u32(strlen(arguments)));
+    fixed.text_bytes = testfit_u16(strlen(text));
     return bench_only(BANK_ANSWERED_CARD, &fixed, sizeof fixed, text);
 }
 
 bool bench_requests_is(uint16_t tool, const char *arguments, const bank_answered_requests *answered, const char *text) {
     bank_answered_requests fixed = *answered;
     if (bank_ask_bench_ask(tool, arguments) != EVTEST_OK) return false;
-    fixed.call = bank_ask_bench_call(tool, (uint32_t)strlen(arguments));
-    fixed.text_bytes = (uint16_t)strlen(text);
+    fixed.call = bank_ask_bench_call(tool, testfit_u32(strlen(arguments)));
+    fixed.text_bytes = testfit_u16(strlen(text));
     return bench_only(BANK_ANSWERED_REQUESTS, &fixed, sizeof fixed, text);
 }
 
@@ -179,8 +180,8 @@ bool bank_ask_bench_broken(uint16_t tool, const char *arguments) {
 bool bench_request_is(const char *arguments, const bank_payreq_request *request, const char *reason) {
     bank_payreq_request fixed = *request;
     if (bank_ask_bench_ask(BANK_ASK_TOOL_REQUEST_PAYMENT, arguments) != EVTEST_OK) return false;
-    fixed.call = bank_ask_bench_call(BANK_ASK_TOOL_REQUEST_PAYMENT, (uint32_t)strlen(arguments));
-    fixed.reason_len = (uint16_t)strlen(reason);
+    fixed.call = bank_ask_bench_call(BANK_ASK_TOOL_REQUEST_PAYMENT, testfit_u32(strlen(arguments)));
+    fixed.reason_len = testfit_u16(strlen(reason));
     return bench_only(BANK_PAYREQ_REQUEST, &fixed, sizeof fixed, reason);
 }
 
@@ -188,7 +189,7 @@ bool bench_mark_is(const char *arguments, uint32_t request, int32_t paid_day) {
     bank_payreq_mark_paid paid;
     memset(&paid, 0, sizeof paid);
     if (bank_ask_bench_ask(BANK_ASK_TOOL_MARK_PAID, arguments) != EVTEST_OK) return false;
-    paid.call = bank_ask_bench_call(BANK_ASK_TOOL_MARK_PAID, (uint32_t)strlen(arguments));
+    paid.call = bank_ask_bench_call(BANK_ASK_TOOL_MARK_PAID, testfit_u32(strlen(arguments)));
     paid.request = request;
     paid.paid_day = paid_day;
     return bench_only(BANK_PAYREQ_MARK_PAID, &paid, sizeof paid, "");
@@ -198,7 +199,7 @@ bool bench_cancel_is(const char *arguments, uint32_t request) {
     bank_payreq_cancel cancel;
     memset(&cancel, 0, sizeof cancel);
     if (bank_ask_bench_ask(BANK_ASK_TOOL_CANCEL_REQUEST, arguments) != EVTEST_OK) return false;
-    cancel.call = bank_ask_bench_call(BANK_ASK_TOOL_CANCEL_REQUEST, (uint32_t)strlen(arguments));
+    cancel.call = bank_ask_bench_call(BANK_ASK_TOOL_CANCEL_REQUEST, testfit_u32(strlen(arguments)));
     cancel.request = request;
     return bench_only(BANK_PAYREQ_CANCEL, &cancel, sizeof cancel, "");
 }

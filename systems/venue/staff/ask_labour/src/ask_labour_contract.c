@@ -45,11 +45,11 @@ static void ask_labour_mark(ask_labour_contract_args *args, args_rc given, uint3
 }
 
 static void ask_labour_number(const ask_labour_run *run, ask_labour_contract_args *args) {
-    uint64_t read = 0;
+    uint16_t read = 0;
     core_buf_t *text = NULL;
-    if (args_u64(run->reader, &ask_labour_contract_field, &read) != ARGS_GIVEN) return;
-    if (contracts_get(run->book, (uint16_t)read) != NULL) {
-        args->values.contract = (uint16_t)read;
+    if (args_u16(run->reader, &ask_labour_contract_field, &read) != ARGS_GIVEN) return;
+    if (contracts_get(run->book, read) != NULL) {
+        args->values.contract = read;
         args->given |= ASK_LABOUR_GIVEN_CONTRACT;
         return;
     }

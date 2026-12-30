@@ -13,7 +13,7 @@ static bool is_one_of(unsigned char c, const char *set) {
 }
 
 static unsigned char lower(unsigned char c) {
-    return (c >= 'A' && c <= 'Z') ? (unsigned char)(c + ('a' - 'A')) : c;
+    return (c >= 'A' && c <= 'Z') ? (c + ('a' - 'A')) & UINT8_MAX : c;
 }
 
 bool hs_is_tchar(unsigned char c) {

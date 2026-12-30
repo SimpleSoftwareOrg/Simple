@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/rt/evcat/evcat.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { KINDS = 256, REFS = 512, INSTANCES = 8, STEP_BYTES = 1048576, SENT_BYTES = CALL_REQUEST_BYTES + 16 };
 
@@ -107,7 +108,7 @@ call_request notify_ask_bench_call(uint16_t tool, uint32_t args_bytes) {
 
 bench_scene ask_bench_scene(const char *arguments) {
     return (bench_scene){.tail = (const unsigned char *)arguments, .time_us = (int64_t)BENCH_NOW_S * 1000000,
-                         .tail_bytes = (uint32_t)strlen(arguments), .scratch_bytes = sizeof(notify_ask_scratch),
+                         .tail_bytes = testfit_u32(strlen(arguments)), .scratch_bytes = sizeof(notify_ask_scratch),
                          .system = BENCH_SYSTEM};
 }
 
@@ -179,11 +180,11 @@ const bench_sink *notify_ask_bench_ask(uint16_t tool, const char *arguments) {
 }
 
 bool notify_ask_bench_answered_is(const bench_sink *sink, const notify_answered *answered, const char *text) {
-    uint32_t length = (uint32_t)strlen(text);
+    uint32_t length = testfit_u32(strlen(text));
     notify_answered fixed = *answered;
     if (sink->commits != 1u || sink->reserves != 1u || sink->invalid != 0u) return false;
     if (sink->kinds[0] != NOTIFY_ANSWERED || sink->lengths[0] != NOTIFY_ANSWERED_BYTES + length) return false;
-    fixed.text_bytes = (uint16_t)length;
+    fixed.text_bytes = testfit_u16(length);
     memset(expected, 0, sizeof expected);
     memcpy(expected, &fixed, sizeof fixed);
     memcpy(expected + sizeof fixed, text, length);
@@ -191,7 +192,7 @@ bool notify_ask_bench_answered_is(const bench_sink *sink, const notify_answered 
 }
 
 static notify_answered answer_of(uint16_t tool, const char *arguments, uint8_t outcome) {
-    notify_answered answered = {.call = notify_ask_bench_call(tool, (uint32_t)strlen(arguments)), .outcome = outcome};
+    notify_answered answered = {.call = notify_ask_bench_call(tool, testfit_u32(strlen(arguments))), .outcome = outcome};
     return answered;
 }
 
@@ -207,16 +208,16 @@ bool notify_ask_bench_broken(uint16_t tool, const char *arguments) {
 
 bool notify_ask_bench_read_is(const char *arguments, const notify_answered *wanted) {
     notify_answered answered = *wanted;
-    answered.call = notify_ask_bench_call(NOTIFY_ASK_LIST, (uint32_t)strlen(arguments));
+    answered.call = notify_ask_bench_call(NOTIFY_ASK_LIST, testfit_u32(strlen(arguments)));
     answered.outcome = NOTIFY_OUTCOME_READ;
     return notify_ask_bench_answered_is(notify_ask_bench_ask(NOTIFY_ASK_LIST, arguments), &answered, "");
 }
 
 bool ask_bench_marked(const char *arguments, uint32_t notification, const char *note) {
     const bench_sink *sink = notify_ask_bench_ask(NOTIFY_ASK_MARK, arguments);
-    uint32_t length = note == NULL ? 0u : (uint32_t)strlen(note);
-    notify_mark_done request = {.call = notify_ask_bench_call(NOTIFY_ASK_MARK, (uint32_t)strlen(arguments)),
-                                .notification = notification, .note_bytes = (uint16_t)length};
+    uint32_t length = note == NULL ? 0u : testfit_u32(strlen(note));
+    notify_mark_done request = {.call = notify_ask_bench_call(NOTIFY_ASK_MARK, testfit_u32(strlen(arguments))),
+                                .notification = notification, .note_bytes = testfit_u16(length)};
     if (sink->commits != 1u || sink->reserves != 1u || sink->invalid != 0u) return false;
     if (sink->kinds[0] != NOTIFY_MARK_DONE || sink->lengths[0] != NOTIFY_MARK_DONE_BYTES + length) return false;
     if (memcmp(sink->bytes[0], &request, sizeof request) != 0) return false;

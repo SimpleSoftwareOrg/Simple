@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/pos/pos_ask/tests/pos_ask_model.h"
 
 static const char *const unknown_texts[POS_TOOLS] = {
@@ -64,14 +65,14 @@ static uint32_t by_key(const items_menu *menu, const char *digits) {
     uint64_t key = 0;
     if (strlen(digits) > 1u && digits[0] == '0') return 0;
     if (!decimal(digits, &key)) return 0;
-    return items_category_of_key(menu, (uint32_t)key);
+    return items_category_of_key(menu, testfit_u32(key));
 }
 
 static uint32_t by_number(const items_menu *menu, const char *digits) {
     items_group_info info;
     uint64_t number = 0;
     if (!decimal(digits, &number) || number == 0u || number >= POS_GROUP_LOCAL) return 0;
-    return items_group_describe(menu, (uint32_t)number, &info) ? (uint32_t)number : 0u;
+    return items_group_describe(menu, testfit_u32(number), &info) ? testfit_u32(number) : 0u;
 }
 
 uint32_t model_category(const items_menu *menu, const char *text) {
@@ -85,7 +86,7 @@ uint32_t model_product(const items_menu *menu, uint64_t number) {
     items_view shown;
     uint32_t key = 0;
     if (number > UINT32_MAX) key = number & UINT32_MAX;
-    if (number <= UINT32_MAX) key = items_key_of_pos_id(menu, (uint32_t)number);
+    if (number <= UINT32_MAX) key = items_key_of_pos_id(menu, testfit_u32(number));
     if (key == 0u || !items_item_view(menu, key, &shown)) return 0;
     return key;
 }
