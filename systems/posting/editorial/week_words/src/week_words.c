@@ -201,7 +201,7 @@ static void week_write_changes(week_words_dst dst, const week_watch_state *week,
         week_put_brand(dst.buf, since->post, &changes[index]);
     }
     if (count > WEEK_LINES_CHANGES) posting_view_buf_cstr(dst.buf, "; and more");
-    if (dst.wrote != NULL) *dst.wrote = count > 0;
+    if (count > 0 && dst.wrote != NULL) *dst.wrote = true;
 }
 
 static void week_write_known(week_words_dst dst, const week_watch_state *week, const week_words_ask *ask) {
