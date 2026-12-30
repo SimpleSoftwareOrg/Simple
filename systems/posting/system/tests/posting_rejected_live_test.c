@@ -3,7 +3,8 @@
 #include "ctest/ctest.h"
 #include "systems/posting/system/tests/posting_approval_kit.h"
 
-enum { REJECTED_SERVICES = 3, REJECTED_CLOCKS = 3, REJECTED_CHANGES = 2, REJECTED_ROUNDS = 5, REJECTED_HIDDEN = 4, REJECTED_CANCELLED = 3,
+enum { REJECTED_SERVICES = 3, REJECTED_CLOCKS = 3, REJECTED_CHANGES = 2, REJECTED_ROUNDS = 5, REJECTED_HIDDEN = 4,
+       REJECTED_CANCELLED = 3, REJECTED_PUBLISHED = 1, REJECTED_PAGE = 4,
        REJECTED_CAN_BOTH = EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE };
 
 typedef struct rejected_online {
@@ -160,8 +161,49 @@ static void t_rejected_after_a_refused_correction_goes_down(ctest_t *test) {
     }
 }
 
+static void rejected_later_start(ctest_t *test) { approval_kit_event(test, APPROVAL_KIT_START + 3600, REJECTED_PUBLISHED); }
+
+static void rejected_arrives(ctest_t *test, const rejected_online *online) {
+    approval_kit_answer(test, online->channel == REJECTED_PAGE ? "{\"id\":\"100000000001_42\"}" : online->body);
+}
+
+static void rejected_on_its_way(ctest_t *test, const rejected_online *online, void (*changes)(ctest_t *test)) {
+    approval_kit_open(test, online->channel, REJECTED_CAN_BOTH);
+    approval_kit_schedule_pictures(test, online->channel, online->channel == REJECTED_PAGE ? 0 : 1, POSTING_BENCH_START_UTC + 50);
+    approval_kit_run_to_call(test);
+    changes(test);
+    rejected_rounds(test, 1);
+    CHECK_EQ_U64(test, approval_kit_post()->state, EDITORIAL_POST_STALE_STATE);
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Come and dance till late\""));
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_REJECT, ""));
+    CHECK_EQ_U64(test, approval_kit_calls(), 1);
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
+    CHECK(test, approval_kit_says("Wait: it is being sent right now. If it arrives, Simple deletes it"));
+}
+
+static void t_rejected_while_the_first_text_is_on_its_way_goes_down(ctest_t *test) {
+    for (uint32_t row = 0; row < REJECTED_SERVICES; row++) {
+        rejected_on_its_way(test, &rejected_onlines[row], rejected_later_start);
+        rejected_arrives(test, &rejected_onlines[row]);
+        approval_kit_run_to_call(test);
+        rejected_is_settled(test, &rejected_onlines[row]);
+    }
+}
+
+static void t_rejected_on_its_way_to_another_place_names_the_person(ctest_t *test) {
+    for (uint32_t row = 0; row < REJECTED_SERVICES; row++) {
+        rejected_on_its_way(test, &rejected_onlines[row], approval_kit_move_place);
+        rejected_arrives(test, &rejected_onlines[row]);
+        rejected_rounds(test, REJECTED_ROUNDS);
+        CHECK_EQ_U64(test, approval_kit_calls(), 1);
+        CHECK(test, rejected_alerts_say(test, "alerts: 1 ") && approval_kit_says("by hand"));
+    }
+}
+
 CTEST_SUITE("posting_rejected_live", {"correction_leaves_withdraw_open", t_rejected_correction_leaves_withdraw_open},
             {"correction_and_an_event_that_ends_go_down", t_rejected_correction_and_an_event_that_ends_go_down},
             {"after_a_refused_correction_goes_down", t_rejected_after_a_refused_correction_goes_down},
             {"first_draft_has_nothing_to_withdraw", t_rejected_first_draft_has_nothing_to_withdraw},
+            {"while_the_first_text_is_on_its_way_goes_down", t_rejected_while_the_first_text_is_on_its_way_goes_down},
+            {"on_its_way_to_another_place_names_the_person", t_rejected_on_its_way_to_another_place_names_the_person},
             {"where_nothing_can_be_deleted_names_the_person", t_rejected_where_nothing_can_be_deleted_names_the_person})
