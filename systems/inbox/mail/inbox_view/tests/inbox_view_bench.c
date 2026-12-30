@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/inbox/mail/inbox_view/tests/inbox_view_bench.h"
 #include "lib/view/rows/rows.h"
 
@@ -84,7 +85,7 @@ bool inbox_view_bench_open(inbox_view_bench *bench) {
 }
 
 void inbox_view_bench_reset(inbox_view_bench *bench) {
-    (void)inbox_view_bench_open(bench);
+    testfit_sure(inbox_view_bench_open(bench));
 }
 
 static bool inbox_view_bench_reply_bytes(const core_buf_t *render, uint32_t *bytes) {
