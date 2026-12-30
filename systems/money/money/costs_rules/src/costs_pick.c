@@ -18,11 +18,13 @@ static uint32_t stored_entries(const costs_book *book) {
     return book->n_entries < COSTS_ENTRIES_CAP ? book->n_entries : COSTS_ENTRIES_CAP;
 }
 
+static const uint32_t costs_search_half = 2u;
+
 static uint32_t entry_of_fact(const costs_book *book, uint32_t fact) {
     uint32_t low = 0;
     uint32_t high = stored_entries(book);
     while (low < high) {
-        uint32_t middle = low + (high - low) / 2;
+        uint32_t middle = low + (high - low) / costs_search_half;
         if (book->entry[middle].said.fact < fact)
             low = middle + 1;
         else
