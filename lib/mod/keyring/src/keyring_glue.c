@@ -3,6 +3,10 @@
 
 #include "lib/mod/keyring/src/keyring_glue.h"
 
+#if defined(enum) || defined(row) || defined(return) || defined(ev_view_state) || defined(view) || defined(sizeof)
+#error "a macro changes the read accessors"
+#endif
+
 static void keyring_thunk_opener_asked(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     keyring_opener_asked event;
     memcpy(&event, payload, sizeof event);
@@ -367,19 +371,23 @@ const keyring_openers *keyring_read_openers(const ev_view *view) {
 }
 
 const keyring_waiting *keyring_read_waiting(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(keyring_waiting));
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(keyring_waiting));
 }
 
 const keyring_book *keyring_read_book(const ev_view *view) {
-    return ev_view_state(view, 3, sizeof(keyring_book));
+    enum { row = 3 };
+    return ev_view_state(view, row, sizeof(keyring_book));
 }
 
 const keyring_agreed *keyring_read_agreed(const ev_view *view) {
-    return ev_view_state(view, 4, sizeof(keyring_agreed));
+    enum { row = 4 };
+    return ev_view_state(view, row, sizeof(keyring_agreed));
 }
 
 const keyring_run *keyring_read_run(const ev_view *view) {
-    return ev_view_state(view, 5, sizeof(keyring_run));
+    enum { row = 5 };
+    return ev_view_state(view, row, sizeof(keyring_run));
 }
 
 unsigned char *keyring_emit_act_asked(ev_out *out, const acts_asked *event, uint32_t tail_bytes) {

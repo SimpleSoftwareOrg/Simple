@@ -3842,7 +3842,6 @@
 6	64	magic-literal	//lib/mod/explore/explorebook:explorebook	lib/mod/explore/explorebook/src/explorebook_book.c		{}
 8	240	magic-literal	//lib/mod/explore/explorebook:explorebook	lib/mod/explore/explorebook/src/explorebook_table.c		{}
 2	10	magic-literal	//lib/mod/explore/exploreplan:exploreplan	lib/mod/explore/exploreplan/src/exploreplan_util.c		{}
-4	5	magic-literal	//lib/mod/keyring:keyring	lib/mod/keyring/src/keyring_glue.c		{}
 1	2	magic-literal	//lib/mod/keyring:keyring	lib/mod/keyring/src/keyring_waiting.c		{}
 1	2	magic-literal	//lib/mod/landing/catalog:checks	lib/mod/landing/catalog/src/landing_line_pairs.c		{}
 1	2	magic-literal	//lib/mod/landing/hands:hands	lib/mod/landing/hands/src/hands_fold.c		{}
@@ -4424,7 +4423,6 @@
 2	10	magic-literal	//systems/posting/editorial/kept_words:kept_words	systems/posting/editorial/kept_words/src/kept_words.c		{}
 4	256	magic-literal	//systems/posting/editorial/lost_words:lost_words	systems/posting/editorial/lost_words/src/lost_words.c		{}
 1	1000000	magic-literal	//systems/posting/editorial/notice_setup:notice_setup	systems/posting/editorial/notice_setup/src/notice_setup_channel.c		{}
-9	10	magic-literal	//systems/posting/editorial/notice_setup:notice_setup	systems/posting/editorial/notice_setup/src/notice_setup_glue.c		{}
 4	10	magic-literal	//systems/posting/editorial/notice_setup:notice_setup	systems/posting/editorial/notice_setup/src/notice_setup_on.c		{}
 3	1000000	magic-literal	//systems/posting/editorial/notice_setup:notice_setup	systems/posting/editorial/notice_setup/src/notice_setup_show.c		{}
 3	127	magic-literal	//systems/posting/editorial/notices:notices	systems/posting/editorial/notices/src/notice_words_place.c		{}
@@ -4493,7 +4491,6 @@
 1	1000000	magic-literal	//systems/posting/editorial/posting_view:posting_view	systems/posting/editorial/posting_view/src/posting_view_show_page.c		{}
 2	1000000	magic-literal	//systems/posting/editorial/posting_view:posting_view	systems/posting/editorial/posting_view/src/posting_view_waiting.c		{}
 1	32	magic-literal	//systems/posting/editorial/posting_watch:posting_watch	systems/posting/editorial/posting_watch/src/posting_watch_alerts_more.c		{}
-11	12	magic-literal	//systems/posting/editorial/posting_watch:posting_watch	systems/posting/editorial/posting_watch/src/posting_watch_glue.c		{}
 1	255	magic-literal	//systems/posting/editorial/posting_watch:posting_watch	systems/posting/editorial/posting_watch/src/posting_watch_planned.c		{}
 6	1000000	magic-literal	//systems/posting/editorial/posting_watch:posting_watch	systems/posting/editorial/posting_watch/src/posting_watch_walk.c		{}
 9	65535	magic-literal	//systems/posting/editorial/posting_watch:posting_watch	systems/posting/editorial/posting_watch/src/posting_watch_where.c		{}
