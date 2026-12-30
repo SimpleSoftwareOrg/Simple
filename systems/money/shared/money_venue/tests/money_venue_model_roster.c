@@ -85,6 +85,13 @@ static void write_series(money_venue_defaults *target, const staff_defaults *hea
     memcpy(target->line, tail, (size_t)head->line_count * sizeof target->line[0]);
 }
 
+static void clear_series(money_venue_roster *model, const uint8_t *series) {
+    int slot = find_series(model, series);
+    if (slot < 0) return;
+    memset(&model->series[slot], 0, sizeof model->series[slot]);
+    if (model->n_series > 0) model->n_series -= 1;
+}
+
 static void apply_defaults(money_venue_roster *model, const unsigned char *payload, uint32_t length) {
     staff_defaults head;
     money_venue_line lines[LINES];
@@ -92,10 +99,7 @@ static void apply_defaults(money_venue_roster *model, const unsigned char *paylo
     int slot;
     memcpy(&head, payload, sizeof head);
     if (head.line_count == 0) {
-        slot = find_series(model, head.series);
-        if (slot < 0) return;
-        memset(&model->series[slot], 0, sizeof model->series[slot]);
-        if (model->n_series > 0) model->n_series -= 1;
+        clear_series(model, head.series);
         return;
     }
     if (head.line_count > LINES || (uint64_t)head.line_count * 6u > length - sizeof head) {
@@ -109,9 +113,13 @@ static void apply_defaults(money_venue_roster *model, const unsigned char *paylo
     else write_series(&model->series[slot], &head, payload + sizeof head, heads);
 }
 
+static money_venue_row row_from_fact(const staff_shift_row *fact) {
+    return (money_venue_row){.position = fact->position, .slot = fact->slot, .flags = fact->flags, .person = fact->person,
+                             .start_offset = fact->start_offset, .end_offset = fact->end_offset, .pay_cents = fact->pay_cents};
+}
+
 static void apply_row(money_venue_roster *model, const unsigned char *payload) {
     staff_shift_row fact;
-    money_venue_row row = {0};
     int slot = -1;
     int index;
     memcpy(&fact, payload, sizeof fact);
@@ -124,18 +132,11 @@ static void apply_row(money_venue_roster *model, const unsigned char *payload) {
         unapplied(model);
         return;
     }
-    row.position = fact.position;
-    row.slot = fact.slot;
-    row.flags = fact.flags;
-    row.person = fact.person;
-    row.start_offset = fact.start_offset;
-    row.end_offset = fact.end_offset;
-    row.pay_cents = fact.pay_cents;
     if (index < 0) {
         index = model->event[slot].n_rows;
         model->event[slot].n_rows++;
     }
-    model->event[slot].row[index] = row;
+    model->event[slot].row[index] = row_from_fact(&fact);
 }
 
 static void apply_drop(money_venue_roster *model, const unsigned char *payload) {
@@ -163,21 +164,25 @@ static int32_t position_pay(const money_venue_roster *model, uint8_t number) {
     return model->position[number - 1].pay_cents;
 }
 
+static unsigned heads_before(const money_venue_defaults *defaults, unsigned index, uint8_t position) {
+    unsigned before = 0;
+    for (unsigned earlier = 0; earlier < index; earlier++) {
+        if (defaults->line[earlier].position == position) before += defaults->line[earlier].count;
+    }
+    return before;
+}
+
 static bool head_at(const money_venue_defaults *defaults, unsigned head, money_venue_row *out) {
     unsigned first = 0;
     for (unsigned index = 0; index < defaults->n_lines && index < LINES; index++) {
         const money_venue_line *line = &defaults->line[index];
-        unsigned before = 0;
         if (head >= first + line->count) {
             first += line->count;
             continue;
         }
-        for (unsigned earlier = 0; earlier < index; earlier++) {
-            if (defaults->line[earlier].position == line->position) before += defaults->line[earlier].count;
-        }
         memset(out, 0, sizeof *out);
         out->position = line->position;
-        out->slot = testfit_u8(1u + before + (head - first));
+        out->slot = testfit_u8(1u + heads_before(defaults, index, line->position) + (head - first));
         out->start_offset = line->start_offset;
         out->end_offset = line->end_offset;
         return true;
