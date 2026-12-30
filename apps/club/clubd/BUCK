@@ -1,8 +1,8 @@
 load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_library", "c_shared", "c_test")
 
-c_embed(name = "media_page", src = "page/media.html", symbol = "clubd_media_page", max_bytes = 16384, visibility = ["//apps/club/clubd/..."])
+c_embed(name = "media_page", src = "page/media.html", symbol = "clubd_media_page", max_bytes = 16384, visibility = ["//apps/club/clubd/...", "//apps/club/exchange/..."])
 
-c_embed(name = "media_script", src = "page/media.js", symbol = "clubd_media_script", max_bytes = 16384, visibility = ["//apps/club/clubd/..."])
+c_embed(name = "media_script", src = "page/media.js", symbol = "clubd_media_script", max_bytes = 16384, visibility = ["//apps/club/clubd/...", "//apps/club/exchange/..."])
 
 c_embed(name = "keys_page", src = "page/keys.html", symbol = "clubd_keys_page", max_bytes = 4096, visibility = ["//apps/club/clubd/..."])
 
@@ -48,7 +48,7 @@ c_library(
         "//systems/posting/system:system",
     ],
     exported_deps = ["//lib/drv/rootsetup:rootsetup"],
-    visibility = ["//apps/club/clubd/..."],
+    visibility = ["//apps/club/clubd/...", "//apps/club/exchange/..."],
 )
 
 c_library(
@@ -108,7 +108,7 @@ c_library(
         "//lib/drv/rootsetup:rootsetup",
         "//lib/view/words:words",
     ],
-    visibility = ["//apps/club/clubd/..."],
+    visibility = ["//apps/club/clubd/...", "//apps/club/exchange/..."],
 )
 
 c_library(
@@ -125,7 +125,7 @@ c_library(
     headers = ["clubd_kept.h"],
     deps = ["//lib/mod/mcpserve:mcpserve"],
     exported_deps = ["//lib/drv/blobs:blobs"],
-    visibility = ["//apps/club/clubd/..."],
+    visibility = ["//apps/club/..."],
 )
 
 c_shared(name = "club_so", deps = ["//apps/club/clubd/file:file"], symbol = "simple_application", max_bytes = 16777216, bytes = False, visibility = ["//apps/club/..."])

@@ -1,0 +1,83 @@
+load("@gate//rules:c.bzl", "c_library", "c_shared", "c_test")
+
+# The club without its ninth system: the application that serves before an exchange for the real one.
+c_library(
+    name = "front_head",
+    headers = ["exchange_front.h"],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+)
+
+c_library(
+    name = "press",
+    srcs = ["exchange_press.c"],
+    headers = ["exchange_press.h"],
+    deps = ["//systems/front/system:rows"],
+    exported_deps = ["//lib/mod/press:press"],
+)
+
+c_library(
+    name = "front",
+    srcs = ["exchange_front.c"],
+    deps = [":press", "//systems/front/system:rows"],
+    exported_deps = [":front_head"],
+)
+
+c_library(
+    name = "before",
+    srcs = ["exchange_before.c"],
+    headers = ["exchange_before.h"],
+    deps = [
+        ":front_head",
+        "//apps/club/app:head",
+        "//apps/club/app:sizes",
+        "//apps/club/app:wires",
+        "//apps/club/clubd/file:keys",
+        "//apps/club/clubd:kept",
+        "//apps/club/clubd:keys",
+        "//apps/club/clubd:media_page",
+        "//apps/club/clubd:media_script",
+        "//apps/club/clubd:page",
+        "//apps/club/venue:venue",
+        "//lib/mod/mcpserve:mcpserve",
+        "//systems/front/mcp/catalog:catalog",
+        "//systems/house/system:file",
+        "//systems/house/system:system",
+        "//systems/inbox/system:file",
+        "//systems/money/system:file",
+        "//systems/outside/system:file",
+        "//systems/posting/system:file",
+        "//systems/trade/system:file",
+        "//systems/venue/system:file",
+    ],
+    exported_deps = ["//lib/drv/root:root"],
+)
+
+c_library(
+    name = "before_export",
+    srcs = ["exchange_before_export.c"],
+    deps = [":before", "//lib/drv/rootapp:export"],
+)
+
+c_shared(name = "before_so", deps = [":before_export", ":front"], symbol = "simple_application", max_bytes = 16777216, bytes = False)
+
+c_library(
+    name = "states_kit",
+    srcs = ["tests/states_file.c", "tests/states_kit.c"],
+    headers = ["tests/states_file.h", "tests/states_kit.h"],
+    deps = [
+        "//apps/club/app:club_life_before_log",
+        "//apps/club/clubd/file:file",
+        "//apps/club/host:rooms",
+        "//lib/base/core:core",
+        "//lib/drv/rootapp:rootapp",
+        "//lib/fmt/inflate:inflate",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//lib/sim/simrng:simrng",
+        ":before",
+        ":front",
+    ],
+    exported_deps = ["//lib/rt/evhost:evhost"],
+)
+
+c_test(name = "exchange_states_test", srcs = ["tests/exchange_states_test.c"], deps = [":press", ":states_kit", "//systems/front/system:rows"])

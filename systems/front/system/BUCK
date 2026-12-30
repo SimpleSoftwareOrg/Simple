@@ -47,7 +47,7 @@ c_library(
         ":table",
         "//lib/rt/evdecl:evdecl",
     ],
-    visibility = ["//systems/front/system/..."],
+    visibility = ["//apps/club/exchange/...", "//systems/front/system/..."],
 )
 
 c_library(
