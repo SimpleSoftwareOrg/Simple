@@ -16,9 +16,11 @@ contribution report. It folds kinds of `trade.foreign` routed in from Venue: the
 
 233,960 bytes. Every fact is kept by its key (an event by its id; a row by its event, position and slot) only when its
 origin `time_us` (the head's) is at least the kept one's: an older fact arriving later changes nothing, and a tie goes to
-the later delivery. A row set replaces the kept one; a drop keeps the row as dropped (it pays nothing), so an older set
-arriving after it stays out. A removal keeps the event as removed in the same way; a removed event pays nothing until a
-newer set. A row may come before its event: it counts once the event's night is known. This is what lets the five Venue
+the later delivery. A row set replaces the kept one; a drop, a row marked `STAFF_ROW_REMOVED`, or a row with nobody on it (`person == 0`) keeps
+the row as dropped (it adds no cost, is no shift of the night and is not counted as without pay), so an older set arriving
+after it stays out. A newer assigned row replaces an open one and counts from then on. A removal keeps the event as removed
+in the same way; a removed event pays nothing until a newer set. A row may come before its event: it counts once the event's
+night is known. This is what lets the five Venue
 routes into Trade carry the `backfill` flag (route history, `lib/rt/evlink/README.md`): their history (imported records
 carry `time_us` 0, the oldest) arrives once and after newer facts, and the fold ends in the latest state.
 
@@ -34,5 +36,5 @@ many shifts have no pay in this book and that the contribution may be too high.
 
 | File | Pins |
 |---|---|
-| `tests/supply_staff_test.c` | the module by value; pay adding up per event night; a row set again and dropped; older facts after newer ones; a newer drop and removal beating older history; a tie; rows before their event; a removed event; rows without a place and past the caps; the night of an event or a row without room is marked; shifts with no pay add nothing and are counted, while a real 0 is not |
-| `tests/supply_staff_fuzz.c` | random folds with random origin times (ties and `STAFF_PAY_NONE` included) give each night the pay and no-pay count a plain newest-time model gives, and keep the counts within the caps |
+| `tests/supply_staff_test.c` | the module by value; pay adding up per event night; a row set again and dropped; removed and unassigned rows ignored and older ones kept out; older facts after newer ones; a newer drop and removal beating older history; a tie; rows before their event; a removed event; rows without a place and past the caps; the night of an event or a row without room is marked; shifts with no pay add nothing and are counted, while a real 0 is not |
+| `tests/supply_staff_fuzz.c` | random folds with random origin times (ties, `STAFF_PAY_NONE`, `STAFF_ROW_REMOVED` and `person == 0` included) give each night the pay, shift count and no-pay count a plain newest-time model gives, and keep the counts within the caps |

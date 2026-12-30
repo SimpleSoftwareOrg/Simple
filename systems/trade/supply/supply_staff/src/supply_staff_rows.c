@@ -36,6 +36,11 @@ void supply_staff_book_on_row_set(supply_staff_book *book, const ev_head *head, 
     const uint8_t place[2] = {event->position, event->slot};
     supply_staff_row *row = newer_row(book, head, event->event, place);
     if (row == NULL) return;
+    if ((event->flags & STAFF_ROW_REMOVED) != 0 || event->person == 0) {
+        row->pay_cents = 0;
+        row->dropped = 1;
+        return;
+    }
     row->pay_cents = event->pay_cents;
     row->dropped = 0;
 }
