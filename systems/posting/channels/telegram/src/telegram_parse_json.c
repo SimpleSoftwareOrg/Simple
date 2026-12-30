@@ -60,7 +60,7 @@ static void save_description(telegram_json_doc *doc, core_str_t text) {
             out_pos += 1u;
         } else {
             memcpy(doc->description + out_pos, text.ptr + pos, seq);
-            out_pos += seq & UINT8_MAX;
+            out_pos = core_at_most_u8(out_pos + seq, TELEGRAM_DESC_MAX);
         }
         pos += seq;
     }
@@ -135,12 +135,11 @@ static void handle_scalar_result(tg_scan *scan, jpull_kind_t kind) {
 static void handle_scalar_error_code(tg_scan *scan, const jpull_tok_t *tok) {
     uint64_t val = 0;
     if (scan->doc->has_error_code != 0 || tok->kind != JP_NUMBER || tok->overlong ||
-        !parse_u64_exact(tok->text, &val) || val > UINT32_MAX) {
+        !parse_u64_exact(tok->text, &val) || !core_narrow_u32(val, &scan->doc->error_code)) {
         scan->doc->malformed = 1;
         return;
     }
     scan->doc->has_error_code = 1;
-    scan->doc->error_code = val & UINT32_MAX;
 }
 
 static void handle_scalar_desc(tg_scan *scan, const jpull_tok_t *tok) {
@@ -187,7 +186,7 @@ static void handle_scalar_username(tg_scan *scan, const jpull_tok_t *tok) {
     scan->doc->has_username = 1;
     if (tok->kind != JP_STRING || tok->overlong || tok->text.len > sizeof scan->doc->username) return;
     memcpy(scan->doc->username, tok->text.ptr, tok->text.len);
-    scan->doc->user_bytes = tok->text.len & UINT8_MAX;
+    scan->doc->user_bytes = core_at_most_u8(tok->text.len, sizeof scan->doc->username);
 }
 
 static void handle_scalar_retry(tg_scan *scan, const jpull_tok_t *tok) {
@@ -198,7 +197,7 @@ static void handle_scalar_retry(tg_scan *scan, const jpull_tok_t *tok) {
     }
     if (tok->kind == JP_NUMBER && !tok->overlong && parse_u64_exact(tok->text, &val) && val > 0) {
         scan->doc->has_retry_after = 1;
-        scan->doc->retry_after_s = val > CHANNELS_WAIT_MAX_S ? CHANNELS_WAIT_MAX_S : val & UINT32_MAX;
+        scan->doc->retry_after_s = core_at_most_u32(val, CHANNELS_WAIT_MAX_S);
     }
 }
 

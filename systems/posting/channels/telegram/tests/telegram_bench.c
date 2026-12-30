@@ -5,6 +5,7 @@
 #include "lib/base/core/buf.h"
 #include "lib/rt/evplan/evplan.h"
 #include "rt/require.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/posting/channels/telegram/tests/telegram_bench.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/foreign/posting_foreign.h"
@@ -205,7 +206,7 @@ void tg_bench_set_chat(posting_content_view *view, const char *chat_id) {
     view->route_ids.count = 1u;
     view->route_ids.channel = view->channel;
     view->route_ids.items[0].kind = EDITORIAL_ROUTE_ID_CHAT;
-    view->route_ids.items[0].len = len & UINT8_MAX;
+    view->route_ids.items[0].len = testfit_u8(len);
     if (len > 0) memcpy(view->route_ids.items[0].value, chat_id, len);
 }
 
@@ -214,7 +215,7 @@ void tg_bench_set_photo(posting_content_view *view, const char *url) {
     if (len > CALENDAR_IMAGE_URL_MAX) len = CALENDAR_IMAGE_URL_MAX;
     view->image_count = 1u;
     view->images[0].has_url = 1u;
-    view->images[0].url_len = len & UINT16_MAX;
+    view->images[0].url_len = testfit_u16(len);
     if (len > 0) memcpy(view->images[0].url, url, len);
 }
 
@@ -239,7 +240,7 @@ static void fill_ref(channels_call_arg *arg, const char *ref_text) {
     if (ref_text == NULL) return;
     len = strlen(ref_text);
     if (len > CHANNELS_CALL_REF_MAX) len = CHANNELS_CALL_REF_MAX;
-    arg->ref_bytes = len & UINT8_MAX;
+    arg->ref_bytes = testfit_u8(len);
     if (len > 0) memcpy(arg->ref, ref_text, len);
 }
 
@@ -367,7 +368,7 @@ telegram_ref tg_bench_ref(const char *text) {
     if (text != NULL) {
         size_t len = strlen(text);
         if (len > CHANNELS_CALL_REF_MAX) len = CHANNELS_CALL_REF_MAX;
-        ref.bytes = len & UINT8_MAX;
+        ref.bytes = testfit_u8(len);
         if (len > 0) memcpy(ref.value, text, len);
     }
     return ref;
