@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "apps/club/app/club_app.h"
+#include "apps/club/clubd/tests/page_press_ask_kit.h"
 #include "apps/club/clubd/tests/page_screens_kit.h"
 #include "systems/front/shared/watchbook/watchbook.h"
 
@@ -60,10 +61,17 @@ static void t_a_block_for_everybody_does_not_open_them(ctest_t *test) {
     for (uint32_t index = 0; index < READS_ALL; index++) CHECK_EQ_STR(test, reads_tried(&reads_all[index], "basic") ? reads_all[index].read : "", "");
 }
 
+static bool reads_page_pressed(void) {
+    static const char press[] = "{\"tap\":\"screens.keep\",\"fields\":{\"number\":\"2\"},\"number\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}";
+    if (page_ask_send(press, "page01") != 200 || !page_ask_read_number(page_ask_number)) return false;
+    page_ask_pass(PAGE_ASK_WAIT_MS);
+    return page_ask_yes(page_ask_number, "page01") == 200;
+}
+
 static bool reads_page_kept(void) {
     static const char page[] = "{\"name\":\"system\",\"title\":\"System\",\"address\":\"/system\",\"says\":\"How the program is doing\","
                                "\"need\":[\"owner\"],\"menu\":{\"place\":12,\"icon\":\"settings\"},\"blocks\":[{\"block\":\"sys_now\"}]}";
-    return reads_tried(&reads_all[0], "owner") && page_screens_keep(1) && page_screens_try("page", "system", page) && page_screens_keep(2);
+    return reads_tried(&reads_all[0], "owner") && page_screens_keep(1) && page_screens_try("page", "system", page) && reads_page_pressed();
 }
 
 static watchbook_state *reads_alarms(void) {
@@ -80,7 +88,7 @@ static void t_an_open_alarm_marks_the_menu_of_the_owners(ctest_t *test) {
         {"/nights", "page02", "Earlier nights", "badge__"},
         {"/nights", "page02", "Earlier nights", "/system"},
     };
-    CHECK(test, page_screens_start());
+    CHECK(test, page_ask_start("PAGE_BLOCKS=on\nPAGE_PRESS=screens\n"));
     CHECK_EQ_STR(test, reads_page_kept() ? "kept" : keys_kit_reply, "kept");
     page_screens_all(test, well, sizeof well / sizeof well[0]);
     CHECK(test, reads_alarms() != NULL);
