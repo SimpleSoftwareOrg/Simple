@@ -31,7 +31,7 @@ static ports_kfs_err_t tap_replace(void *context, core_str_t name, const void *b
             ports_kfs_err_t err = tap->base.ops->replace(tap->base.ctx, name, bytes, count, mode);
             if (err != PORTS_KFS_OK) return err;
         }
-        return PORTS_KFS_E_IO;
+        return tap->no_space ? PORTS_KFS_E_NO_SPACE : PORTS_KFS_E_IO;
     }
     return tap->base.ops->replace(tap->base.ctx, name, bytes, count, mode);
 }

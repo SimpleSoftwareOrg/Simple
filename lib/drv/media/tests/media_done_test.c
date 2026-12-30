@@ -323,22 +323,12 @@ static void t_no_space_on_replace_does_not_mark_part_added(ctest_t *test) {
     CHECK_EQ_U64(test, mediakit_count().finals, 0);
 }
 
-static ports_kfs_err_t replace_then_no_space(void *context, core_str_t name, const void *bytes, size_t len, uint16_t mode) {
-    ports_kfs_t files = mediakit_files();
-    ports_kfs_err_t err = files.ops->replace(files.ctx, name, bytes, len, mode);
-    (void)context;
-    if (err != PORTS_KFS_OK) return err;
-    return name.len == 64 ? PORTS_KFS_E_NO_SPACE : PORTS_KFS_OK;
-}
-
 static void t_no_space_after_rename_marks_part_added_and_uncounted(ctest_t *test) {
-    static ports_kfs_ops_t operations;
     media_finish finish = {.upload = UPLOAD, .count = 1};
     CHECK(test, mediakit_start(PART, 0));
     CHECK_EQ_U64(test, staged(UPLOAD, 1, LAST, 7), LAST);
-    operations = *mediakit_files().ops;
-    operations.replace = replace_then_no_space;
-    mediakit_store.config.files.ops = &operations;
+    done_tap = (simfs_tap){.fail_kind = SIMFS_TAP_REPLACE, .fail_at = 1, .name_len = 64, .after = true, .no_space = true};
+    mediakit_store.config.files = simfs_tap_port(&done_tap, mediakit_files());
     CHECK_EQ_U64(test, media_finish_begin(&mediakit_store, &finish, &mediakit_stored), MEDIA_OK);
     CHECK_EQ_U64(test, media_finish_step(&mediakit_store, &finish, &mediakit_stored), MEDIA_NO_ROOM);
     CHECK_EQ_U64(test, mediakit_count().finals, 1);

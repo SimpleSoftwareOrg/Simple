@@ -198,6 +198,7 @@ typedef struct simfs_tap {
     uint32_t lists;
     uint32_t removes;
     bool after;
+    bool no_space;
     bool probe_only;
     bool fail_lists;
     bool fail_removes;

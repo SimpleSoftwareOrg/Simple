@@ -103,15 +103,7 @@ static void t_part_writes_in_one_turn_list_at_most_once_on_failure(ctest_t *test
     CHECK_EQ_U64(test, porter_status(two), MEDIA_STATUS_INTERNAL);
 }
 
-static void t_a_sweep_put_off_by_a_failed_list_retries_after_a_minute(ctest_t *test) {
-    uint64_t now;
-    CHECK(test, porter_start());
-    CHECK(test, porter_settle(TURNS));
-    CHECK(test, porter_loaded(SMALL, 1) != 0);
-    record_hash();
-    CHECK(test, porter_settle(TURNS));
-    porter_wait(HOUR_MS);
-    now = porter_driver.config.mono.ops->now_ms(porter_driver.config.mono.ctx);
+static void arm_due_clearing_and_reap(uint64_t now) {
     porter_driver.uploads.rows[0].stage = MBOOK_STAGE_CLEARING;
     porter_driver.uploads.rows[0].upload = OTHER_UPLOAD;
     porter_driver.uploads.rows[0].since_ms = now;
@@ -123,6 +115,18 @@ static void t_a_sweep_put_off_by_a_failed_list_retries_after_a_minute(ctest_t *t
     porter_driver.owed_armed = true;
     porter_driver.reap_retry = true;
     porter_driver.reap_at_ms = now - HOUR_MS;
+}
+
+static void t_a_sweep_put_off_by_a_failed_list_retries_after_a_minute(ctest_t *test) {
+    uint64_t now;
+    CHECK(test, porter_start());
+    CHECK(test, porter_settle(TURNS));
+    CHECK(test, porter_loaded(SMALL, 1) != 0);
+    record_hash();
+    CHECK(test, porter_settle(TURNS));
+    porter_wait(HOUR_MS);
+    now = porter_driver.config.mono.ops->now_ms(porter_driver.config.mono.ctx);
+    arm_due_clearing_and_reap(now);
     retry_tap = (simfs_tap){.fail_lists = true};
     mediakit_store.config.files = simfs_tap_port(&retry_tap, mediakit_files());
     mediakit_store.uncounted = true;

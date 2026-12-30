@@ -228,22 +228,23 @@ bool mserve_storing(const mserve *driver) {
     return mserve_owed_due(driver, now) || reap_due(driver, now) || clearing_row(driver, false) != MBOOK_NONE;
 }
 
+static void run_reap(mserve *driver, uint64_t now) {
+    if (driver->list_failed) {
+        defer_reap(driver, now);
+    } else {
+        mserve_sweep_begin(driver);
+    }
+}
+
 void mserve_store_turn(mserve *driver) {
     const uint64_t now = mserve_now(driver);
     uint32_t storing = mbook_upload_at(&driver->uploads, MBOOK_STAGE_STORING);
-    bool owe_now;
-    bool reap_now;
     uint32_t clearing;
     clamp_timers(driver, now);
-    owe_now = mserve_owed_due(driver, now);
-    reap_now = reap_due(driver, now);
     end_stale(driver, now);
     if (storing != MBOOK_NONE) store_one(driver, storing);
-    if (owe_now) retry_owed(driver, now);
-    if (reap_now) {
-        if (driver->list_failed) defer_reap(driver, now);
-        else mserve_sweep_begin(driver);
-    }
+    if (mserve_owed_due(driver, now)) retry_owed(driver, now);
+    if (reap_due(driver, now)) run_reap(driver, now);
     clearing = clearing_row(driver, false);
     if (clearing != MBOOK_NONE && clear_step(driver, clearing, now, true)) mserve_sure(driver);
     sweep_on(driver, now);
