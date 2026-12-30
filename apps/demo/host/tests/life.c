@@ -28,6 +28,8 @@ const char life_hello[] = "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"initialize
 
 static char said[LIFE_SAID];
 static char said_path[LIFE_PATH];
+static bool over;
+static int32_t ended_with;
 static char data_path[LIFE_PATH];
 static char credentials[LIFE_PATH];
 static char port_text[16];
@@ -93,6 +95,7 @@ static void serve(void) {
 static bool ready_to_start(void) {
     if (!lay() || (port == 0 && !take_port())) return false;
     (void)unlink(said_path);
+    over = false;
     return true;
 }
 
@@ -170,8 +173,23 @@ bool life_said(const char *text) {
     return false;
 }
 
+static bool has_ended(void) {
+    int status = 0;
+    if (!over && waitpid(process, &status, WNOHANG) == process) {
+        over = true;
+        ended_with = WIFEXITED(status) ? WEXITSTATUS(status) : -WTERMSIG(status);
+    }
+    return over;
+}
+
 bool life_serves(void) {
-    return life_said("\nready\n");
+    for (uint32_t attempt = 0; attempt < LIFE_TRIES; attempt++) {
+        const bool ended = has_ended();
+        if (strstr(life_words(), "\nready\n") != NULL) return true;
+        if (ended) return false;
+        (void)usleep(LIFE_PAUSE_US);
+    }
+    return false;
 }
 
 static int32_t write_request(const char *body) {
@@ -233,9 +251,8 @@ bool life_ask(const char *body, life_answer *answer) {
 }
 
 int32_t life_ended(void) {
-    int status = 0;
     for (uint32_t attempt = 0; attempt < LIFE_TRIES; attempt++) {
-        if (waitpid(process, &status, WNOHANG) == process) return WIFEXITED(status) ? WEXITSTATUS(status) : -WTERMSIG(status);
+        if (has_ended()) return ended_with;
         (void)usleep(LIFE_PAUSE_US);
     }
     return LIFE_NOT_ENDED;
