@@ -3,20 +3,20 @@
 
 #include "systems/money/shared/money_ledger_shared/src/money_ledger_shared_glue.h"
 
-static void money_ledger_shared_ledger_thunk_entry_added(void *state, const ev_head *head, const unsigned char *payload) {
+static void money_ledger_shared_ledger_thunk_added(void *state, const ev_head *head, const unsigned char *payload) {
     money_ledger_entry_added event;
     memcpy(&event, payload, sizeof event);
     uint32_t fixed = sizeof event;
     ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
-    money_ledger_shared_ledger_on_entry_added(state, head, &event, tail);
+    money_ledger_shared_ledger_on_added(state, head, &event, tail);
 }
 
-static void money_ledger_shared_ledger_thunk_entry_voided(void *state, const ev_head *head, const unsigned char *payload) {
+static void money_ledger_shared_ledger_thunk_voided(void *state, const ev_head *head, const unsigned char *payload) {
     money_ledger_entry_voided event;
     memcpy(&event, payload, sizeof event);
     uint32_t fixed = sizeof event;
     ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
-    money_ledger_shared_ledger_on_entry_voided(state, head, &event, tail);
+    money_ledger_shared_ledger_on_voided(state, head, &event, tail);
 }
 
 static void money_ledger_shared_ledger_thunk_count_recorded(void *state, const ev_head *head, const unsigned char *payload) {
@@ -35,9 +35,9 @@ static void money_ledger_shared_ledger_thunk_rejected(void *state, const ev_head
 
 static const ev_fold money_ledger_shared_ledger_folds[] = {
     {.kind = MONEY_LEDGER_ENTRY_ADDED, .least = sizeof(money_ledger_entry_added), .entry = &money_ledger_entry_added_entry,
-     .fold = money_ledger_shared_ledger_thunk_entry_added},
+     .fold = money_ledger_shared_ledger_thunk_added},
     {.kind = MONEY_LEDGER_ENTRY_VOIDED, .least = sizeof(money_ledger_entry_voided), .entry = &money_ledger_entry_voided_entry,
-     .fold = money_ledger_shared_ledger_thunk_entry_voided},
+     .fold = money_ledger_shared_ledger_thunk_voided},
     {.kind = MONEY_LEDGER_COUNT_RECORDED, .least = sizeof(money_ledger_count_recorded),
      .entry = &money_ledger_count_recorded_entry, .fold = money_ledger_shared_ledger_thunk_count_recorded},
     {.kind = MONEY_LEDGER_REJECTED, .least = sizeof(money_ledger_rejected), .entry = &money_ledger_rejected_entry,

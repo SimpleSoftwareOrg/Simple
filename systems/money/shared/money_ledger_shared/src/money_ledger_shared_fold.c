@@ -57,7 +57,7 @@ static void store_entry_text(ledger_part *ledger, const money_ledger_entry_added
     if (event->text_missing != 0 && ref->state == LEDGER_SHARED_TEXT_STORED) ref->state = LEDGER_SHARED_TEXT_PARTIAL;
 }
 
-void money_ledger_shared_ledger_on_entry_added(ledger_part *ledger, const ev_head *head, const money_ledger_entry_added *event,
+void money_ledger_shared_ledger_on_added(ledger_part *ledger, const ev_head *head, const money_ledger_entry_added *event,
                                                ev_bytes tail) {
     uint32_t position;
     if (event->entry <= ledger->n_entries) return;
@@ -95,7 +95,7 @@ static void store_reason(ledger_part *ledger, uint32_t slot, const money_ledger_
     keep_text(ledger, ref, (ev_bytes){.bytes = NULL, .len = 0}, tail);
 }
 
-void money_ledger_shared_ledger_on_entry_voided(ledger_part *ledger, const ev_head *head, const money_ledger_entry_voided *event,
+void money_ledger_shared_ledger_on_voided(ledger_part *ledger, const ev_head *head, const money_ledger_entry_voided *event,
                                                 ev_bytes tail) {
     money_ledger_shared_void *record;
     uint32_t slot;
