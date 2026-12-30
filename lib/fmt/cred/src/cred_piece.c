@@ -6,17 +6,9 @@
 
 enum { ESCAPE_BYTES = 6, FIRST_VISIBLE = 0x21, LAST_VISIBLE = 0x7E };
 
-static cred_symbol escaped_symbol(core_str_t text, uint64_t offset) {
-    cred_symbol symbol = {.bytes = 1, .value = 0};
+static cred_symbol numbered_symbol(core_str_t text, uint64_t offset) {
+    cred_symbol symbol = {.bytes = CRED_SHORT_ESCAPE_BYTES, .value = 0};
     unsigned value = 0;
-    if (text.len - offset < CRED_SHORT_ESCAPE_BYTES) {
-        return symbol;
-    }
-    symbol.bytes = CRED_SHORT_ESCAPE_BYTES;
-    if (text.ptr[offset + 1] != 'u') {
-        symbol.value = strchr("\"\\/", text.ptr[offset + 1]) != NULL ? (unsigned char)text.ptr[offset + 1] : 0;
-        return symbol;
-    }
     for (uint64_t index = CRED_ESCAPE_DIGITS_FROM; index < ESCAPE_BYTES && offset + index < text.len; index++) {
         int digit = core_parse_hex_nibble(text.ptr[offset + index]);
         if (digit < 0) {
@@ -26,6 +18,19 @@ static cred_symbol escaped_symbol(core_str_t text, uint64_t offset) {
         symbol.bytes = index + 1;
     }
     symbol.value = symbol.bytes == ESCAPE_BYTES && value >= FIRST_VISIBLE && value <= LAST_VISIBLE ? value & UINT8_MAX : 0;
+    return symbol;
+}
+
+static cred_symbol escaped_symbol(core_str_t text, uint64_t offset) {
+    cred_symbol symbol = {.bytes = 1, .value = 0};
+    if (text.len - offset < CRED_SHORT_ESCAPE_BYTES) {
+        return symbol;
+    }
+    if (text.ptr[offset + 1] == 'u') {
+        return numbered_symbol(text, offset);
+    }
+    symbol.bytes = CRED_SHORT_ESCAPE_BYTES;
+    symbol.value = strchr("\"\\/", text.ptr[offset + 1]) != NULL ? (unsigned char)text.ptr[offset + 1] : 0;
     return symbol;
 }
 
