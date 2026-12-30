@@ -184,7 +184,7 @@ static void outside_cash(const char *night, int32_t amount) {
 
 static void outside_shift(fuzz_cursor *cursor, const char *night, int32_t amount) {
     uint8_t event = monthcheck_fuzz_byte(cursor) % 12u;
-    uint8_t slot = (uint8_t)(1u + monthcheck_fuzz_byte(cursor) % MONEY_VENUE_PER_EVENT);
+    uint8_t slot = 1u + monthcheck_fuzz_byte(cursor) % MONEY_VENUE_PER_EVENT;
     uint8_t action = monthcheck_fuzz_byte(cursor) % 8u;
     uint8_t flags = (monthcheck_fuzz_byte(cursor) % 2u == 0u ? STAFF_ROW_TIMES_FIXED : 0u) | STAFF_ROW_PAY_FIXED;
     uint32_t person = monthcheck_fuzz_byte(cursor) % 5u == 0u ? 0u : WORLD_PERSON + slot;
