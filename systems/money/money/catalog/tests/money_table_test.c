@@ -6,6 +6,7 @@
 #include "ctest/ctest.h"
 #include "lib/view/declare/declare.h"
 #include "systems/money/money/catalog/money_catalog.h"
+#include "tools/e2e/golden/golden_schema.h"
 #include "tools/e2e/golden/rows_cash.h"
 #include "tools/e2e/golden/rows_money.h"
 
@@ -74,7 +75,7 @@ static bool field_matches(const declare_tool *tool, const char *key, const golde
     if (strcmp(key, "tool.name") == 0) return equals_text(value, tool->name);
     if (strcmp(key, "tool.title") == 0) return equals_text(value, tool->title);
     if (strcmp(key, "tool.description") == 0) return equals_text(value, tool->description);
-    if (strcmp(key, "tool.schema") == 0) return equals_text(value, tool->schema);
+    if (strcmp(key, "tool.schema") == 0) return equals_text(value, golden_schema_whole(tool->schema));
     return value->length == 1 && value->bytes[0] == (char)('0' + tool->annotations);
 }
 

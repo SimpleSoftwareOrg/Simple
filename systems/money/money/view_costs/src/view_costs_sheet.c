@@ -3,84 +3,35 @@
 #include "lib/view/words/words.h"
 #include "systems/money/money/view_costs/src/view_costs_part.h"
 
-static const rows_field night_columns[] = {
-    {.name = "id", .shape = VIEW_COSTS_ROW_NIGHT, .key = VIEW_COSTS_KEY_ID,
-     .kind = ROWS_COLUMN_IDENTITY, .rank = ROWS_RANK_THING, .class = ROWS_CLASS_PAY, .label = "Night"},
-    {.name = "day_words", .shape = VIEW_COSTS_ROW_NIGHT, .key = VIEW_COSTS_KEY_DAY,
-     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Day"},
-    {.name = "amount", .shape = VIEW_COSTS_ROW_GOOD, .key = VIEW_COSTS_KEY_AMOUNT,
-     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Left"},
-    {.name = "text", .shape = VIEW_COSTS_ROW_GOOD, .key = VIEW_COSTS_KEY_TEXT,
-     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "About"},
-    {.name = "amount", .shape = VIEW_COSTS_ROW_LEAD, .key = VIEW_COSTS_KEY_AMOUNT,
-     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Figure"},
-    {.name = "text", .shape = VIEW_COSTS_ROW_LEAD, .key = VIEW_COSTS_KEY_TEXT,
-     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "About"},
-    {.name = "text", .shape = VIEW_COSTS_ROW_WAIT, .key = VIEW_COSTS_KEY_TEXT,
-     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Missing"},
-    {.name = "name", .shape = VIEW_COSTS_ROW_SUM, .key = VIEW_COSTS_KEY_NAME,
-     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Part"},
-    {.name = "about", .shape = VIEW_COSTS_ROW_SUM, .key = VIEW_COSTS_KEY_ABOUT,
-     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "About"},
-    {.name = "amount", .shape = VIEW_COSTS_ROW_SUM, .key = VIEW_COSTS_KEY_AMOUNT,
-     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Amount"},
-    {.name = "name", .shape = VIEW_COSTS_ROW_LAST, .key = VIEW_COSTS_KEY_NAME,
-     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Result"},
-    {.name = "amount", .shape = VIEW_COSTS_ROW_LAST, .key = VIEW_COSTS_KEY_AMOUNT,
-     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Amount"},
-    {.name = "text", .shape = VIEW_COSTS_ROW_NOTE, .key = VIEW_COSTS_KEY_TEXT,
-     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Note"},
-    {.name = "head", .shape = VIEW_COSTS_ROW_MISSING, .key = VIEW_COSTS_KEY_HEAD,
-     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Missing"},
-    {.name = "name", .shape = VIEW_COSTS_ROW_GAP, .key = VIEW_COSTS_KEY_NAME,
-     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Cost"},
-    {.name = "about", .shape = VIEW_COSTS_ROW_GAP, .key = VIEW_COSTS_KEY_ABOUT,
-     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "About"},
-    {.name = "why", .shape = VIEW_COSTS_ROW_GAP, .key = VIEW_COSTS_KEY_WHY,
-     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Why"},
-    {.name = "name", .shape = VIEW_COSTS_ROW_LINE, .key = VIEW_COSTS_KEY_NAME,
-     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Cost"},
-    {.name = "how", .shape = VIEW_COSTS_ROW_LINE, .key = VIEW_COSTS_KEY_HOW,
-     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "From"},
-    {.name = "amount", .shape = VIEW_COSTS_ROW_LINE, .key = VIEW_COSTS_KEY_AMOUNT,
-     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Amount"},
-    {.name = "name", .shape = VIEW_COSTS_ROW_TOTAL, .key = VIEW_COSTS_KEY_NAME,
-     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Sum"},
-    {.name = "amount", .shape = VIEW_COSTS_ROW_TOTAL, .key = VIEW_COSTS_KEY_AMOUNT,
-     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Amount"},
-};
-
-static const rows_list night_lists[] = {
-    {.name = "good", .shape = VIEW_COSTS_ROW_GOOD, .parent = VIEW_COSTS_ROW_NIGHT},
-    {.name = "lead", .shape = VIEW_COSTS_ROW_LEAD, .parent = VIEW_COSTS_ROW_NIGHT},
-    {.name = "wait", .shape = VIEW_COSTS_ROW_WAIT, .parent = VIEW_COSTS_ROW_NIGHT},
-    {.name = "rows", .shape = VIEW_COSTS_ROW_SUM, .parent = VIEW_COSTS_ROW_NIGHT},
-    {.name = "last", .shape = VIEW_COSTS_ROW_LAST, .parent = VIEW_COSTS_ROW_NIGHT},
-    {.name = "notes", .shape = VIEW_COSTS_ROW_NOTE, .parent = VIEW_COSTS_ROW_NIGHT},
-    {.name = "missing", .shape = VIEW_COSTS_ROW_MISSING, .parent = VIEW_COSTS_ROW_NIGHT},
-    {.name = "gaps", .shape = VIEW_COSTS_ROW_GAP, .parent = VIEW_COSTS_ROW_MISSING},
-    {.name = "lines", .shape = VIEW_COSTS_ROW_LINE, .parent = VIEW_COSTS_ROW_NIGHT},
-    {.name = "total", .shape = VIEW_COSTS_ROW_TOTAL, .parent = VIEW_COSTS_ROW_NIGHT},
-};
-
-const rows_table view_costs_sheet_night_table = {
-    .columns = night_columns,
-    .lists = night_lists,
-    .shape = VIEW_COSTS_ROW_NIGHT,
-    .column_count = sizeof night_columns / sizeof night_columns[0],
-    .list_count = sizeof night_lists / sizeof night_lists[0],
-};
+static void put_income(rows *builder, const costs_night_income *income) {
+    if (income->state == COSTS_NIGHT_SALES_ABSENT) {
+        rows_text(builder, VIEW_COSTS_KEY_INCOME, core_str_from_cstr("none"));
+        return;
+    }
+    rows_text(builder, VIEW_COSTS_KEY_INCOME, core_str_from_cstr(income->state == COSTS_NIGHT_SALES_KNOWN ? "known" : "no_vat"));
+    rows_cents(builder, VIEW_COSTS_KEY_GROSS, income->gross_cents);
+    if (income->state == COSTS_NIGHT_SALES_KNOWN) rows_cents(builder, VIEW_COSTS_KEY_NET, income->net_cents);
+    rows_unsigned(builder, VIEW_COSTS_KEY_BAR_VAT, income->till[COSTS_NIGHT_BAR].net_known);
+    rows_unsigned(builder, VIEW_COSTS_KEY_DOOR_VAT, income->till[COSTS_NIGHT_DOOR].net_known);
+    rows_unsigned(builder, VIEW_COSTS_KEY_OTHER_VAT, income->till[COSTS_NIGHT_OTHER].net_known);
+}
 
 static void fill_night(rows *builder, const void *subject) {
     const view_costs_sheet_read *read = subject;
+    const costs_night *night = &read->scratch->reckoned;
     char date[WORDS_DATE_BYTES];
-    char day[WORDS_DAY_BYTES];
     rows_begin(builder, VIEW_COSTS_ROW_NIGHT);
     rows_text(builder, VIEW_COSTS_KEY_ID, (core_str_t){date, words_date_text(read->night, date, sizeof date)});
-    rows_text(builder, VIEW_COSTS_KEY_DAY, (core_str_t){day, words_day_text(read->night, day, sizeof day)});
-    view_costs_fill_left(builder, read);
-    view_costs_fill_missing(builder, read);
-    view_costs_fill_lines(builder, read);
+    rows_signed(builder, VIEW_COSTS_KEY_DAY, read->night);
+    rows_unsigned(builder, VIEW_COSTS_KEY_FINAL, money_sales_shared_night_final(read->sales, read->night));
+    put_income(builder, &night->income);
+    rows_unsigned(builder, VIEW_COSTS_KEY_BEYOND, (night->reasons & (COSTS_NIGHT_LEFT_LIMIT | COSTS_NIGHT_LEFT_OVERFLOW)) != 0);
+    rows_unsigned(builder, VIEW_COSTS_KEY_KNOWN, night->left_known);
+    rows_unsigned(builder, VIEW_COSTS_KEY_UNKNOWN, night->n_unknown);
+    rows_unsigned(builder, VIEW_COSTS_KEY_GUESSED, night->n_estimated);
+    if (night->cost_known) rows_cents(builder, VIEW_COSTS_KEY_COSTS, night->cost_cents);
+    view_costs_put_lines(builder, read);
+    view_costs_put_loose(builder, read);
 }
 
 static bool sheet_reckoned(const view_costs_sheet_read *read) {
@@ -90,6 +41,7 @@ static bool sheet_reckoned(const view_costs_sheet_read *read) {
                                .picked = &read->scratch->picked, .day = read->night};
     costs_night_pick(read->book, read->night, &read->scratch->picked);
     costs_night_reckon(&input, &read->scratch->gathered, &read->scratch->reckoned);
+    view_costs_choose(&read->scratch->reckoned, &read->scratch->choice);
     return true;
 }
 

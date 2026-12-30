@@ -14,7 +14,7 @@ static bool pressbody_test_parse(const char *text, pressbody *out) {
 static void pressbody_accepts_every_form(ctest_t *test) {
     static const uint8_t wanted[16] = {0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77,
                                        0x88, 0x99, 0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff};
-    pressbody body;
+    static pressbody body;
     CHECK(test, pressbody_test_parse(
                     "{\"tap\":\"row_1.save\",\"thing\":\"Ab_9-:x.1\",\"seen\":\"Z0_a-:y.2\","
                     "\"number\":\"00112233445566778899aabbccddeeff\"}",
@@ -40,7 +40,7 @@ static void pressbody_takes_a_mark_beside_every_form(ctest_t *test) {
         "{\"next\":\"00000000000000000000000000000001\",\"who\":\"0123456789abcdef\"}"};
     static const uint8_t wanted[PRESSBODY_WHO_BYTES] = {0x01, 0x23, 0x45, 0x67, 0x89, 0xab, 0xcd, 0xef};
     static const uint8_t forms[] = {PRESSBODY_TAP, PRESSBODY_YES, PRESSBODY_NO, PRESSBODY_NEXT};
-    pressbody body;
+    static pressbody body;
     for (size_t index = 0; index < sizeof forms; index++) {
         CHECK(test, pressbody_test_parse(bodies[index], &body));
         CHECK_EQ_U64(test, body.form, forms[index]);
@@ -52,7 +52,7 @@ static void pressbody_takes_a_mark_beside_every_form(ctest_t *test) {
 }
 
 static void pressbody_accepts_any_order_and_whitespace(ctest_t *test) {
-    pressbody body;
+    static pressbody body;
     CHECK(test, pressbody_test_parse(
                     " \t\r\n { \"number\" : \"00000000000000000000000000000001\" , "
                     "\"seen\" : \"\" , \"thing\" : \"\" , \"tap\" : \"a\" } \n ",
@@ -144,7 +144,7 @@ static void pressbody_tests_limits_at_the_edge(ctest_t *test) {
 
 static void pressbody_refuses_bad_values_and_forms(ctest_t *test) {
     static const unsigned char empty_obj[2] = {'{', '}'};
-    pressbody body;
+    static pressbody body;
     for (size_t index = 0; index < sizeof PRESSBODY_BAD / sizeof PRESSBODY_BAD[0]; index++) {
         CHECK(test, !pressbody_test_parse(PRESSBODY_BAD[index], &body));
         CHECK_EQ_U64(test, body.form, PRESSBODY_NONE);
@@ -191,7 +191,74 @@ static void pressbody_writes_back_to_same_struct(ctest_t *test) {
     }
 }
 
+static void pressbody_takes_the_fields_of_a_form(ctest_t *test) {
+    static const char fields[] = "{\"date\":\"2030-03-09\",\"note\":\"a } \\\" ] b\",\"paid\":[\"cash\"],\"bar\":1250}";
+    static char text[1024];
+    static pressbody body;
+    int32_t count = snprintf(text, sizeof text, "{\"tap\":\"money.set\",\"fields\": %s ,\"number\":\"00112233445566778899aabbccddeeff\"}", fields);
+    CHECK(test, count > 0 && pressbody_test_parse(text, &body));
+    CHECK_EQ_U64(test, body.form, PRESSBODY_FILLED);
+    CHECK_EQ_MEM(test, body.fields, body.fields_len, fields, sizeof fields - 1u);
+    CHECK_EQ_MEM(test, body.tap, body.tap_len, "money.set", 9);
+}
+
+static void pressbody_refuses_fields_that_are_no_form(ctest_t *test) {
+    static const char *const values[] = {"\"a\"", "[1]", "1", "{", "{\"a\":{\"b\":{}}}", "{\"a\":\"b}", "{\"a\":\"\n\"}", "{]", ""};
+    static char text[2048];
+    static pressbody body;
+    for (size_t index = 0; index < sizeof values / sizeof values[0]; index++) {
+        int32_t count = snprintf(text, sizeof text, "{\"tap\":\"a.b\",\"fields\":%s,\"number\":\"00112233445566778899aabbccddeeff\"}", values[index]);
+        CHECK(test, count > 0 && !pressbody_test_parse(text, &body));
+    }
+    CHECK(test, !pressbody_test_parse("{\"tap\":\"a.b\",\"fields\":{},\"thing\":\"1\",\"seen\":\"\",\"number\":\"00112233445566778899aabbccddeeff\"}", &body));
+    CHECK(test, !pressbody_test_parse("{\"tap\":\"a.b\",\"fields\":{}}", &body));
+    CHECK(test, !pressbody_test_parse("{\"yes\":\"00112233445566778899aabbccddeeff\",\"fields\":{}}", &body));
+}
+
+static void pressbody_keeps_fields_to_their_limit(ctest_t *test) {
+    static char value[PRESSBODY_FIELDS_MAX];
+    static char text[2048];
+    static pressbody body;
+    memset(value, 'a', sizeof value - 1u);
+    int32_t frame = snprintf(NULL, 0, "{\"a\":\"\"}");
+    CHECK(test, frame > 0);
+    int32_t most = PRESSBODY_FIELDS_MAX - frame;
+    int32_t count = snprintf(text, sizeof text, "{\"tap\":\"a.b\",\"fields\":{\"a\":\"%.*s\"},\"number\":\"00112233445566778899aabbccddeeff\"}", most, value);
+    CHECK(test, count > 0 && pressbody_test_parse(text, &body));
+    CHECK_EQ_U64(test, body.fields_len, PRESSBODY_FIELDS_MAX);
+    count = snprintf(text, sizeof text, "{\"tap\":\"a.b\",\"fields\":{\"a\":\"%.*sb\"},\"number\":\"00112233445566778899aabbccddeeff\"}", most, value);
+    CHECK(test, count > 0 && !pressbody_test_parse(text, &body));
+}
+
+static bool pressbody_takes_beside(unsigned char code, bool escaped) {
+    char text[128] = "{\"tap\":\"a.b\",\"fields\":{\"a\":\"x??\" ?},\"number\":\"00112233445566778899aabbccddeeff\"}";
+    unsigned char bytes[sizeof text];
+    static pressbody body;
+    char *place = strstr(text, "??");
+    size_t len = strlen(text);
+    if (place == NULL) return false;
+    memcpy(bytes, text, sizeof text);
+    size_t at_string = (size_t)(place - text);
+    bytes[at_string] = escaped ? '\\' : 'y';
+    bytes[at_string + 1u] = escaped ? code : 'z';
+    bytes[at_string + 4u] = escaped ? ' ' : code;
+    return pressbody_parse(bytes, len, &body);
+}
+
+static void pressbody_refuses_control_signs_in_fields(ctest_t *test) {
+    CHECK(test, pressbody_takes_beside('n', true));
+    CHECK(test, !pressbody_takes_beside(0, true));
+    CHECK(test, !pressbody_takes_beside('\n', true));
+    CHECK(test, pressbody_takes_beside('\n', false));
+    CHECK(test, !pressbody_takes_beside(0, false));
+    CHECK(test, !pressbody_takes_beside(0x1f, false));
+}
+
 CTEST_SUITE("pressbody",
+            {"refuses_control_signs_in_fields", pressbody_refuses_control_signs_in_fields},
+            {"takes_the_fields_of_a_form", pressbody_takes_the_fields_of_a_form},
+            {"refuses_fields_that_are_no_form", pressbody_refuses_fields_that_are_no_form},
+            {"keeps_fields_to_their_limit", pressbody_keeps_fields_to_their_limit},
             {"accepts_every_form", pressbody_accepts_every_form},
             {"accepts_any_order_and_whitespace", pressbody_accepts_any_order_and_whitespace},
             {"tests_limits_at_the_edge", pressbody_tests_limits_at_the_edge},

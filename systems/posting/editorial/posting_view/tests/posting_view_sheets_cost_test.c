@@ -58,8 +58,8 @@ static void ten_rows_of_three_hundred_posts(ctest_t *test) {
     fprintf(stderr, "ten rows of %u posts: %llu places looked at, %u bytes\n", (unsigned)COST_POSTS,
             (unsigned long long)cost_scratch.order.looked_at, (unsigned)page.bytes);
     CHECK_EQ_U64(test, cost_scratch.order.looked_at, COST_PLACES_FIRST);
-    CHECK(test, rows_data_open(&data, page.place, page.bytes, &posting_sheets_waiting_table));
-    CHECK_EQ_U64(test, rows_data_rest(&data, (rows_place){0u, page.bytes}, POSTING_SHEETS_SHAPE_WAITING), COST_POSTS - COST_ROWS);
+    CHECK(test, rows_data_open(&data, page.place, page.bytes, &posting_sheets_list_table));
+    CHECK_EQ_U64(test, rows_data_rest(&data, (rows_place){0u, page.bytes}, POSTING_SHEETS_SHAPE_POST), COST_POSTS - COST_ROWS);
 }
 
 static void last_page_of_full_store(ctest_t *test) {
@@ -80,8 +80,8 @@ static void last_page_of_full_store(ctest_t *test) {
     CHECK_EQ_U64(test, cost_scratch.order.looked_at, COST_PLACES_AFTER);
     CHECK(test, !page.gone);
     CHECK_EQ_U64(test, page.before, COST_FULL_POSTS - COST_ROWS);
-    CHECK(test, rows_data_open(&data, page.place, page.bytes, &posting_sheets_waiting_table));
-    CHECK_EQ_U64(test, rows_data_rest(&data, (rows_place){0u, page.bytes}, POSTING_SHEETS_SHAPE_WAITING), 0u);
+    CHECK(test, rows_data_open(&data, page.place, page.bytes, &posting_sheets_list_table));
+    CHECK_EQ_U64(test, rows_data_rest(&data, (rows_place){0u, page.bytes}, POSTING_SHEETS_SHAPE_POST), 0u);
 }
 
 static void wrap_from_last_item_of_full_store(ctest_t *test) {
@@ -102,8 +102,8 @@ static void wrap_from_last_item_of_full_store(ctest_t *test) {
     CHECK_EQ_U64(test, cost_scratch.order.looked_at, COST_PLACES_AFTER);
     CHECK(test, page.gone);
     CHECK_EQ_U64(test, page.before, 0u);
-    CHECK(test, rows_data_open(&data, page.place, page.bytes, &posting_sheets_waiting_table));
-    CHECK_EQ_U64(test, rows_data_rest(&data, (rows_place){0u, page.bytes}, POSTING_SHEETS_SHAPE_WAITING),
+    CHECK(test, rows_data_open(&data, page.place, page.bytes, &posting_sheets_list_table));
+    CHECK_EQ_U64(test, rows_data_rest(&data, (rows_place){0u, page.bytes}, POSTING_SHEETS_SHAPE_POST),
                  COST_FULL_POSTS - COST_ROWS);
 }
 

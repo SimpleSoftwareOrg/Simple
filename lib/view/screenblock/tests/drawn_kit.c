@@ -45,7 +45,7 @@ static void kit_rights(drawn_kit *kit) {
 
 drawn_kit *drawn_kit_begin(void) {
     drawn_kit *kit = &kit_place;
-    *kit = (drawn_kit){.row = {.name = "loans", .title = "Loans", .says = "Which books are out.", .number = 1, .since = 1, .reads = 1}};
+    *kit = (drawn_kit){.row = {.name = "loans", .title = "Loans", .says = "Which books are out.", .number = 1, .reads = 1}};
     kit->row.need = drawn_kit_area(DRAWN_MONEY, SCREENBLOCK_SEE);
     kit->sources[0] = (face_source){.name = "loans", .look = &kit_looks[0]};
     kit->sources[1] = (face_source){.name = "returns", .look = &kit_looks[1]};

@@ -2,7 +2,6 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
-#include "systems/posting/editorial/posting_sheets/tests/claims_words.h"
 #include "systems/posting/shared/posting_keys/posting_keys.h"
 #include "systems/posting/system/walks/tests/posting_claims_page.h"
 #include "systems/posting/system/walks/tests/posting_walk_kept.h"
@@ -42,7 +41,7 @@ static uint32_t claims_excused[CLAIMS_EXCUSE_COUNT];
 static bool claims_by_person;
 static claims_page claims_said;
 static claims_truth claims_done;
-static char claims_words[640];
+static char claims_words[4 * CLAIMS_WORDS];
 
 static bool claims_key_changes(ctest_t *test, uint8_t action) {
     channels_key_changed event = {.at_utc = walk_clock(), .key = POSTING_KEYS_TELEGRAM_BOT_LIVE, .action = action, .person = 1u};
@@ -167,7 +166,7 @@ static void claims_fault(ctest_t *test, const char *story, const char *fault) {
         return;
     }
     (void)snprintf(claims_words, sizeof claims_words, "%s: %s [%s|yes %s|%s|%s|%s|row %s] sent %u", story, fault, claims_said.state,
-                   claims_said.approval, claims_said.label, claims_said.held, claims_said.warning, claims_said.row, (unsigned)claims_done.sent);
+                   claims_said.approval, claims_said.leaves, claims_said.way_out, claims_said.look, claims_said.row, (unsigned)claims_done.sent);
     CHECK_EQ_STR(test, claims_words, "");
     (void)fprintf(stderr, "CLAIM %s\n", claims_words);
 }
@@ -179,7 +178,7 @@ static uint32_t claims_class(const char *state) {
     return index;
 }
 static bool claims_names_a_doubt(void) {
-    return claims_said.is_not_sure || claims_words_in(CLAIMS_WORDS_DOUBT, claims_said.held);
+    return claims_said.is_not_sure || strcmp(claims_said.way_out, "old_online") == 0;
 }
 
 static void claims_compare_state(ctest_t *test, const char *story) {
@@ -201,7 +200,7 @@ static void claims_compare_message(ctest_t *test, const char *story, bool is_gon
 
 static void claims_compare_sense(ctest_t *test, const char *story) {
     const bool is_off = strcmp(claims_said.state, "switched_off") == 0;
-    const bool is_planned = strcmp(claims_said.label, "Planned for") == 0;
+    const bool is_planned = strcmp(claims_said.leaves, "planned") == 0;
     if (claims_said.rows > 1u) claims_fault(test, story, "the post stands twice in one list");
     if (is_off && walk_online() > 0u && !claims_said.says_still_online) claims_fault(test, story, "switched off, and the old text is not named");
     if (claims_said.is_not_sure && is_planned && claims_said.at_utc > 0 && claims_said.at_utc <= walk_clock()) {

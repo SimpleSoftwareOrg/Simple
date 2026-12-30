@@ -14,7 +14,7 @@ const declare_tool invoices_rows[INVOICES_TOOLS] = {
                "e\":\"integer\",\"minimum\":1,\"maximum\":4294967295,\"description\":\"Size in bytes.\"},\"mime_type\":{\"type\":\"str"
                "ing\",\"description\":\"MIME type, for example application/pdf.\"},\"modified_utc_s\":{\"type\":\"integer\",\"minimum"
                "\":0,\"maximum\":4102444799,\"description\":\"Modified time in Drive as Unix seconds; 0 or absent when not known.\"}},"
-               "\"required\":[\"drive_file_id\",\"path\",\"md5\",\"size_bytes\",\"mime_type\"],\"additionalProperties\":false}",
+               "\"required\":[\"drive_file_id\",\"path\",\"md5\",\"size_bytes\",\"mime_type\"]}",
      .annotations = DECLARE_IDEMPOTENT},
     {.name = "list_invoice_files_to_read",
      .title = "List invoice files to read",
@@ -25,7 +25,7 @@ const declare_tool invoices_rows[INVOICES_TOOLS] = {
                     "hing.",
      .schema = "{\"type\":\"object\",\"properties\":{\"include_unreadable\":{\"type\":\"boolean\",\"description\":\"true to also list "
                "files found unreadable, to read them again.\"},\"offset\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":8192,\"descr"
-               "iption\":\"Files to skip; the last line of a cut answer gives it.\"}},\"additionalProperties\":false}",
+               "iption\":\"Files to skip; the last line of a cut answer gives it.\"}}}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "submit_invoice_reading",
      .title = "Submit what was read from an invoice file",
@@ -66,7 +66,7 @@ const declare_tool invoices_rows[INVOICES_TOOLS] = {
                "te\",\"due_date\",\"net\",\"vat\",\"gross\",\"currency\",\"payment_method\",\"document_kind\",\"paid_on_document\"]},"
                "\"uniqueItems\":true,\"description\":\"Reading fields a person must check.\"},\"extractors\":{\"type\":\"string\",\"en"
                "um\":[\"local\",\"local_and_claude\"],\"default\":\"local\",\"description\":\"local, or local_and_claude when Claude w"
-               "as one of the extractors.\"}},\"required\":[\"invoice_id\",\"outcome\"],\"additionalProperties\":false}",
+               "as one of the extractors.\"}},\"required\":[\"invoice_id\",\"outcome\"]}",
      .annotations = DECLARE_IDEMPOTENT},
     {.name = "list_invoices",
      .title = "List invoices",
@@ -83,7 +83,7 @@ const declare_tool invoices_rows[INVOICES_TOOLS] = {
                "\"First invoice date, YYYY-MM-DD.\"},\"to_date\":{\"type\":\"string\",\"description\":\"Last invoice date, YYYY-MM-DD."
                "\"},\"supplier\":{\"type\":\"string\",\"description\":\"The supplier's EIK, or part of its name, at most 120 bytes.\"}"
                ",\"offset\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":8192,\"description\":\"Invoices to skip; the last line of "
-               "a cut answer gives it.\"}},\"additionalProperties\":false}",
+               "a cut answer gives it.\"}}}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "get_invoice",
      .title = "Get one invoice",
@@ -94,7 +94,7 @@ const declare_tool invoices_rows[INVOICES_TOOLS] = {
                     "ve invoice_id, or md5 (the file's checksum). Reads only; changes nothing.",
      .schema = "{\"type\":\"object\",\"properties\":{\"invoice_id\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":8192,\"description"
                "\":\"The invoice id.\"},\"md5\":{\"type\":\"string\",\"description\":\"The file's MD5 checksum, 32 hexadecimal digits."
-               "\"}},\"additionalProperties\":false}",
+               "\"}}}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "correct_invoice",
      .title = "Correct an invoice",
@@ -122,7 +122,7 @@ const declare_tool invoices_rows[INVOICES_TOOLS] = {
                "s printed.\"},\"document_kind\":{\"type\":\"string\",\"enum\":[\"invoice\",\"credit_note\",\"debit_note\",\"proforma\""
                "],\"description\":\"Kind of document; default invoice.\"},\"paid_on_document\":{\"type\":\"boolean\",\"description\":"
                "\"true when the document itself says it was paid (a paid mark, an attached till receipt, or card payment at a terminal"
-               ").\"}},\"required\":[\"invoice_id\"],\"additionalProperties\":false}",
+               ").\"}},\"required\":[\"invoice_id\"]}",
      .annotations = 0},
     {.name = "link_invoice_payment",
      .title = "Link an invoice to its payment",
@@ -134,8 +134,7 @@ const declare_tool invoices_rows[INVOICES_TOOLS] = {
      .schema = "{\"type\":\"object\",\"properties\":{\"invoice_id\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":8192,\"description"
                "\":\"The invoice that was paid.\"},\"cash_entry_id\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":6144,\"descriptio"
                "n\":\"The cash ledger entry (cash taken out) that paid it.\"},\"paid_elsewhere\":{\"type\":\"string\",\"description\":"
-               "\"How it was paid outside this system, at most 160 bytes.\"}},\"required\":[\"invoice_id\"],\"additionalProperties\":f"
-               "alse}",
+               "\"How it was paid outside this system, at most 160 bytes.\"}},\"required\":[\"invoice_id\"]}",
      .annotations = 0},
     {.name = "unlink_invoice_payment",
      .title = "Unlink an invoice from its payment",
@@ -144,7 +143,7 @@ const declare_tool invoices_rows[INVOICES_TOOLS] = {
                     "is still requested or already paid cannot be removed here; cancel the request in the bank tools. The change is immedia"
                     "te and lives only in this system; no money moves.",
      .schema = "{\"type\":\"object\",\"properties\":{\"invoice_id\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":8192,\"description"
-               "\":\"The invoice whose payment link is removed.\"}},\"required\":[\"invoice_id\"],\"additionalProperties\":false}",
+               "\":\"The invoice whose payment link is removed.\"}},\"required\":[\"invoice_id\"]}",
      .annotations = DECLARE_DESTRUCTIVE},
     {.name = "mark_not_an_invoice",
      .title = "Mark a file as not an invoice",
@@ -154,7 +153,7 @@ const declare_tool invoices_rows[INVOICES_TOOLS] = {
                     " correct_invoice. The change is immediate and lives only in this system.",
      .schema = "{\"type\":\"object\",\"properties\":{\"invoice_id\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":8192,\"description"
                "\":\"The file's invoice id.\"},\"reason\":{\"type\":\"string\",\"description\":\"Why it is not an invoice, at most 160"
-               " bytes.\"}},\"required\":[\"invoice_id\",\"reason\"],\"additionalProperties\":false}",
+               " bytes.\"}},\"required\":[\"invoice_id\",\"reason\"]}",
      .annotations = DECLARE_DESTRUCTIVE},
     {.name = "submit_invoice_lines",
      .title = "Submit the line items of an invoice",
@@ -174,7 +173,7 @@ const declare_tool invoices_rows[INVOICES_TOOLS] = {
                "am\"],\"description\":\"The unit of the quantity.\"},\"net_unit_price\":{\"type\":\"number\",\"description\":\"Net price"
                " of one unit in EUR, two decimals.\"},\"vat_percent\":{\"type\":\"number\",\"minimum\":0,\"maximum\":100,\"description\""
                ":\"VAT rate in percent, one decimal.\"}},\"required\":[\"name\",\"quantity\",\"unit\",\"net_unit_price\",\"vat_percent\""
-               "],\"additionalProperties\":false}}},\"required\":[\"invoice_id\",\"lines\"],\"additionalProperties\":false}",
+               "],\"additionalProperties\":false}}},\"required\":[\"invoice_id\",\"lines\"]}",
      .annotations = DECLARE_IDEMPOTENT},
     {.name = "get_invoice_lines",
      .title = "Get the line items of an invoice",
@@ -182,7 +181,7 @@ const declare_tool invoices_rows[INVOICES_TOOLS] = {
                     "tity and unit, net unit price, VAT rate and net line total, and the net total of the lines. Lines are kept for the most "
                     "recent invoices only (2,048 lines in all); older ones say they are no longer kept. Reads only; changes nothing.",
      .schema = "{\"type\":\"object\",\"properties\":{\"invoice_id\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":8192,\"description\""
-               ":\"The invoice whose lines are shown.\"}},\"required\":[\"invoice_id\"],\"additionalProperties\":false}",
+               ":\"The invoice whose lines are shown.\"}},\"required\":[\"invoice_id\"]}",
      .annotations = DECLARE_READ_ONLY},
 };
 

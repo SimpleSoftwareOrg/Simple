@@ -44,7 +44,7 @@ typedef struct press_ask_desk {
     posting_view_scratch view_room;
     press_ask_sheet sheet;
     screenasks_question pending;
-    char number_hex[SCREENASKS_NUMBER_BYTES * 2];
+    screenasks_number last;
     ports_clock_t mono;
     ports_random_t random;
     bool has_mono;

@@ -6,7 +6,7 @@
 #include "ctest/ctest.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 
-enum { DAY_ANSWER_BYTES = 65488, DAY_ARENA_BYTES = 65536, DAY_ROWS = 40 };
+enum { DAY_ID_BYTES = 64, DAY_ANSWER_BYTES = 65488, DAY_ARENA_BYTES = 65536, DAY_ROWS = 40 };
 
 static face_day_stage *day_stage;
 static face_day_scratch day_scratch;
@@ -100,6 +100,55 @@ static void t_a_page_without_tonight_begins_with_tonight(ctest_t *test) {
     CHECK(test, day_holds("Lantern Night"));
     CHECK(test, !day_holds("Glass Harbour"));
     CHECK_EQ_U64(test, day_rows(&view_shifts_mine_table), 3);
+}
+
+static void t_the_next_shift_is_one_row_after_tonight(ctest_t *test) {
+    day_stage = face_day_stage_begin();
+    CHECK(test, day_mine("2027-01-15", 21, "{\"next\":1}"));
+    CHECK_EQ_U64(test, day_rows(&view_shifts_mine_table), 1);
+    CHECK(test, day_holds("Velvet Hour") && !day_holds("Lantern Night"));
+    CHECK(test, day_mine("2027-01-16", 6, "{\"next\":1}") && day_holds("Velvet Hour"));
+    CHECK(test, day_mine("2027-01-17", 12, "{\"next\":1}") && day_holds("Glass Harbour"));
+    CHECK(test, day_mine("2027-05-01", 12, "{\"next\":1}"));
+    CHECK_EQ_U64(test, day_answer.bytes, 0);
+}
+
+static void t_the_next_shift_is_the_earliest_of_any_order(ctest_t *test) {
+    day_stage = face_day_stage_begin();
+    face_day_stage_move(STAGE_TODAY, "2027-01-28", 21, 6);
+    face_day_stage_move(STAGE_TOMORROW, "2027-01-24", 21, 6);
+    face_day_stage_move(STAGE_TOMORROW_LATE, "2027-01-21", 21, 6);
+    CHECK(test, day_mine("2027-01-15", 21, "{\"next\":1}") && day_rows(&view_shifts_mine_table) == 1);
+    CHECK(test, day_holds("Quiet Garden") && !day_holds("Velvet Hour") && !day_holds("Glass Harbour"));
+}
+
+static void t_a_shift_only_tonight_is_no_next_shift(ctest_t *test) {
+    day_stage = face_day_stage_begin();
+    for (uint32_t event = 0; event < STAGE_EVENTS; event++) {
+        if (event != STAGE_TODAY) memset(&day_stage->roster.event[event], 0, sizeof day_stage->roster.event[event]);
+    }
+    CHECK(test, day_mine("2027-01-15", 21, "{\"days\":7}") && day_holds("Lantern Night"));
+    CHECK(test, day_mine("2027-01-15", 21, "{\"next\":1}"));
+    CHECK_EQ_U64(test, day_answer.bytes, 0);
+}
+
+static void t_the_shifts_go_on_after_a_row(ctest_t *test) {
+    char digits[ROWS_DIGITS_BYTES];
+    char kept[DAY_ID_BYTES];
+    rows_data data;
+    rows_place place = {0};
+    face_day_ask ask = {.look = &club_look_shifts_mine, .now_utc = face_day_stage_utc("2027-01-15", 21), .person = STAGE_ANNA};
+    day_stage = face_day_stage_begin();
+    CHECK(test, day_collect(ask, "{\"days\":7}"));
+    CHECK(test, rows_data_open(&data, day_answer.place, day_answer.bytes, &view_shifts_mine_table) && rows_data_next(&data, &place));
+    core_str_t number = rows_data_text(&data, place, core_str_from_cstr("id"), digits);
+    CHECK(test, number.len > 0 && number.len < sizeof kept);
+    memcpy(kept, number.ptr, number.len);
+    ask.after = (core_str_t){kept, number.len};
+    CHECK(test, day_collect(ask, "{\"days\":7}"));
+    CHECK(test, !day_answer.gone && !day_holds("Lantern Night"));
+    CHECK_EQ_U64(test, day_answer.before, 1);
+    CHECK_EQ_U64(test, day_rows(&view_shifts_mine_table), 2);
 }
 
 static void t_the_night_changes_at_seven(ctest_t *test) {
@@ -230,7 +279,8 @@ static void t_wrong_arguments_are_refused(ctest_t *test) {
                                          "{\"night\":\"2027-02-30\"}", "{\"night\":20468}", "{\"night\":\"\"}", "{\"night\":\"1970-01-01\"}",
                                          "{\"night\":\"tonight\"}"};
     static const char *const mine[] = {"{\"days\":0}", "{\"days\":63}", "{\"days\":-1}", "{\"days\":\"7\"}", "{\"days\":4294967297}",
-                                       "{\"night\":\"1970-01-01\"}", "{\"night\":7}", "{\"night\":\"2027-01-15\",\"days\":7}"};
+                                       "{\"night\":\"1970-01-01\"}", "{\"night\":7}", "{\"night\":\"2027-01-15\",\"days\":7}",
+                                       "{\"next\":0}", "{\"next\":2}", "{\"next\":\"1\"}", "{\"next\":1,\"days\":7}", "{\"next\":1,\"night\":\"2027-01-15\"}"};
     static const char *const coming[] = {"{\"limit\":0}", "{\"limit\":51}", "{\"limit\":\"5\"}", "{\"later\":2}", "{\"later\":\"1\"}"};
     day_stage = face_day_stage_begin();
     for (uint32_t index = 0; index < sizeof nights / sizeof *nights; index++) CHECK(test, !day_night(nights[index]));
@@ -290,6 +340,10 @@ CTEST_SUITE("face_collect_day", {"the_looks_are_sound", t_the_looks_are_sound},
             {"one_night_has_the_events_of_that_night", t_one_night_has_the_events_of_that_night},
             {"tonight_and_the_next_shifts_ask_different_nights", t_tonight_and_the_next_shifts_ask_different_nights},
             {"a_page_without_tonight_begins_with_tonight", t_a_page_without_tonight_begins_with_tonight},
+            {"the_next_shift_is_one_row_after_tonight", t_the_next_shift_is_one_row_after_tonight},
+            {"the_next_shift_is_the_earliest_of_any_order", t_the_next_shift_is_the_earliest_of_any_order},
+            {"a_shift_only_tonight_is_no_next_shift", t_a_shift_only_tonight_is_no_next_shift},
+            {"the_shifts_go_on_after_a_row", t_the_shifts_go_on_after_a_row},
             {"the_night_changes_at_seven", t_the_night_changes_at_seven},
             {"who_works_tonight_is_known_until_seven", t_who_works_tonight_is_known_until_seven},
             {"a_party_that_still_runs_after_seven_comes_without_a_night", t_a_party_that_still_runs_after_seven_comes_without_a_night},

@@ -1,9 +1,7 @@
-#include "lib/base/core/buf.h"
 #include "lib/view/words/words.h"
 #include "systems/trade/mix/mix_attend/src/mix_attend_sheet_part.h"
 
-enum { FIRST_NIGHT = 10957, LAST_NIGHT = 47481, NAME_BYTES = 128, NUMBER_BYTES = 32, SENTENCE_BYTES = 160 };
-enum { MILLI_PER_CENT = 10, MILLI_PER_UNIT = 1000, CENT_TAIL = 3 };
+enum { FIRST_NIGHT = 10957, LAST_NIGHT = 47481, MILLI_PER_CENT = 10 };
 
 static core_str_t bounded(const char *text, size_t capacity) {
     size_t length = 0;
@@ -11,55 +9,26 @@ static core_str_t bounded(const char *text, size_t capacity) {
     return (core_str_t){.ptr = text, .len = length};
 }
 
-static void add_cents(core_buf_t *buffer, int64_t cents) {
-    char place[NUMBER_BYTES];
-    size_t length = words_cents_text(cents, place, sizeof place);
-    core_buf_put_str(buffer, (core_str_t){.ptr = place, .len = length});
+static int64_t whole_hundredths(int64_t quantity_milli) {
+    return quantity_milli - quantity_milli % MILLI_PER_CENT;
 }
 
-static void add_quantity(core_buf_t *buffer, int64_t quantity_milli) {
-    char place[NUMBER_BYTES];
-    size_t length = words_cents_text(quantity_milli / MILLI_PER_CENT, place, sizeof place);
-    if (quantity_milli % MILLI_PER_UNIT == 0 && length > CENT_TAIL) length -= CENT_TAIL;
-    core_buf_put_str(buffer, (core_str_t){.ptr = place, .len = length});
+static void put_text(rows *builder, uint8_t key, core_str_t text) {
+    if (text.len > 0) rows_text_data(builder, key, text);
 }
 
-static void put_line(rows *builder, core_str_t name, core_str_t count) {
-    rows_begin(builder, MIX_ATTEND_SHEET_LINE);
-    rows_text_data(builder, MIX_ATTEND_SHEET_KEY_NAME, name);
-    rows_text_data(builder, MIX_ATTEND_SHEET_KEY_COUNT_WORDS, count);
+static void put_milli(rows *builder, uint8_t key, int64_t quantity_milli) {
+    rows_signed_data(builder, key, whole_hundredths(quantity_milli));
 }
 
-static void add_item_name(core_buf_t *buffer, const mix_sales_item *item) {
-    if (item == NULL) {
-        core_buf_put_str(buffer, core_str_from_cstr("unknown product"));
-    } else if (item->name[0] != 0) {
-        core_buf_put_str(buffer, bounded(item->name, sizeof item->name));
-    } else {
-        core_buf_put_str(buffer, core_str_from_cstr("inventory "));
-        core_buf_put_str(buffer, bounded(item->inventory, sizeof item->inventory));
-    }
+static void put_name(rows *builder, const mix_sales_item *item) {
+    if (item == NULL) return;
+    if (item->name[0] != 0) put_text(builder, MIX_ATTEND_SHEET_KEY_NAME, bounded(item->name, sizeof item->name));
+    else put_text(builder, MIX_ATTEND_SHEET_KEY_INVENTORY, bounded(item->inventory, sizeof item->inventory));
 }
 
-static void put_ticket(rows *builder, core_str_t name, int64_t quantity_milli, int64_t cents) {
-    char place[NAME_BYTES];
-    core_buf_t buffer;
-    if (!core_buf_init(&buffer, place, sizeof place)) return;
-    add_quantity(&buffer, quantity_milli);
-    core_buf_put_str(&buffer, core_str_from_cstr(" sold"));
-    put_line(builder, name, core_buf_str(&buffer));
-    rows_cents_data(builder, MIX_ATTEND_SHEET_KEY_AMOUNT, cents);
-}
-
-static void put_priced(rows *builder, const mix_sales_book *book, const mix_attend_price *price) {
-    char place[NAME_BYTES];
-    core_buf_t buffer;
-    if (!core_buf_init(&buffer, place, sizeof place)) return;
-    add_item_name(&buffer, mix_sales_item_at(book, price->item));
-    core_buf_put_char(&buffer, ' ');
-    add_cents(&buffer, price->unit_cents);
-    core_buf_put_str(&buffer, core_str_from_cstr(" \xe2\x82\xac"));
-    put_ticket(builder, core_buf_str(&buffer), price->quantity_milli, price->cents);
+static bool sold_something(const mix_attend_price *price) {
+    return price->cents != 0 || price->quantity_milli != 0;
 }
 
 static void sort_by_money(mix_attend_door_scratch *scratch) {
@@ -73,68 +42,48 @@ static void sort_by_money(mix_attend_door_scratch *scratch) {
     }
 }
 
-typedef struct ticket_sum {
-    int64_t cents;
-    int64_t milli;
-} ticket_sum;
-
-static void add_ticket(ticket_sum *sum, const mix_attend_price *price) {
-    sum->cents = mix_attend_sheet_more(sum->cents, price->cents);
-    sum->milli = mix_attend_sheet_more(sum->milli, price->quantity_milli);
-}
-
-static bool put_tickets(rows *builder, const mix_attend_door_read *read) {
+static void put_tickets(rows *builder, const mix_attend_door_read *read) {
     const mix_attend_door_scratch *scratch = read->scratch;
-    ticket_sum others = {scratch->sums.rest_cents, scratch->sums.rest_milli};
-    bool rest = scratch->sums.rest_lines > 0u;
     uint32_t shown = 0;
-    for (uint32_t index = 0; index < scratch->price_count; index++) {
+    for (uint32_t index = 0; index < scratch->price_count && shown < MIX_ATTEND_SHEET_TICKETS; index++) {
         const mix_attend_price *price = &scratch->prices[index];
-        if (price->cents == 0 && price->quantity_milli == 0) continue;
-        if (shown < MIX_ATTEND_SHEET_TICKETS) {
-            put_priced(builder, read->book, price);
-            shown++;
-            continue;
-        }
-        rest = true;
-        add_ticket(&others, price);
+        if (!sold_something(price)) continue;
+        rows_begin(builder, MIX_ATTEND_SHEET_TICKET);
+        put_name(builder, mix_sales_item_at(read->book, price->item));
+        rows_cents_data(builder, MIX_ATTEND_SHEET_KEY_UNIT, price->unit_cents);
+        put_milli(builder, MIX_ATTEND_SHEET_KEY_MILLI, price->quantity_milli);
+        rows_cents_data(builder, MIX_ATTEND_SHEET_KEY_CENTS, price->cents);
+        shown++;
     }
-    if (rest) put_ticket(builder, core_str_from_cstr("Other tickets"), others.milli, others.cents);
-    return rest || shown > 0u;
 }
 
-static void put_gap(rows *builder, const char *name, int64_t cents) {
-    if (cents == 0) return;
-    put_line(builder, core_str_from_cstr(name), (core_str_t){0});
-    rows_cents_data(builder, MIX_ATTEND_SHEET_KEY_AMOUNT, cents);
+static uint32_t first_unlisted(const mix_attend_door_scratch *scratch) {
+    uint32_t shown = 0;
+    uint32_t index = 0;
+    for (; index < scratch->price_count && shown < MIX_ATTEND_SHEET_TICKETS; index++) shown += sold_something(&scratch->prices[index]) ? 1u : 0u;
+    return index;
 }
 
-static void put_gaps(rows *builder, const mix_attend_door_read *read) {
-    const mix_attend_door_sums *sums = &read->scratch->sums;
-    int64_t remainder = mix_attend_sheet_less(read->door_cents, sums->income_cents);
-    put_gap(builder, "Not from tickets", sums->other_lines_cents);
-    put_gap(builder, "Discounts", mix_attend_sheet_less(0, sums->discount_cents));
-    put_gap(builder, "Receipts above their lines", sums->above_cents);
-    put_gap(builder, remainder < 0 ? "More sold than Money has" : "Not broken down", remainder);
-}
-
-static void put_note(rows *builder, core_str_t text) {
-    rows_begin(builder, MIX_ATTEND_SHEET_NOTE);
-    rows_text_data(builder, MIX_ATTEND_SHEET_KEY_TEXT, text);
-}
-
-static void put_count(rows *builder, const char *name, int64_t low_milli, int64_t high_milli) {
-    char place[NAME_BYTES];
-    core_buf_t buffer;
-    if (!core_buf_init(&buffer, place, sizeof place)) return;
-    add_quantity(&buffer, low_milli);
-    if (low_milli != high_milli) {
-        core_buf_put_str(&buffer, core_str_from_cstr(" to "));
-        add_quantity(&buffer, high_milli);
+static void put_other_tickets(rows *builder, const mix_attend_door_scratch *scratch) {
+    int64_t cents = scratch->sums.rest_cents;
+    int64_t milli = scratch->sums.rest_milli;
+    bool some = scratch->sums.rest_lines > 0u;
+    for (uint32_t index = first_unlisted(scratch); index < scratch->price_count; index++) {
+        some = some || sold_something(&scratch->prices[index]);
+        cents = mix_attend_sheet_more(cents, scratch->prices[index].cents);
+        milli = mix_attend_sheet_more(milli, scratch->prices[index].quantity_milli);
     }
-    rows_begin(builder, MIX_ATTEND_SHEET_COUNT);
-    rows_text_data(builder, MIX_ATTEND_SHEET_KEY_NAME, core_str_from_cstr(name));
-    rows_text_data(builder, MIX_ATTEND_SHEET_KEY_COUNT_WORDS, core_buf_str(&buffer));
+    if (!some) return;
+    rows_cents_data(builder, MIX_ATTEND_SHEET_KEY_OTHER_TICKETS, cents);
+    put_milli(builder, MIX_ATTEND_SHEET_KEY_OTHER_TICKETS_MILLI, milli);
+}
+
+static void put_amounts(rows *builder, const mix_attend_door_sums *sums) {
+    rows_unsigned_data(builder, MIX_ATTEND_SHEET_KEY_HAS_LINES, sums->receipts_with_lines > 0u);
+    rows_cents_data(builder, MIX_ATTEND_SHEET_KEY_RECEIPTS, sums->income_cents);
+    rows_cents_data(builder, MIX_ATTEND_SHEET_KEY_NOT_TICKETS, sums->other_lines_cents);
+    rows_cents_data(builder, MIX_ATTEND_SHEET_KEY_DISCOUNT, sums->discount_cents);
+    rows_cents_data(builder, MIX_ATTEND_SHEET_KEY_ABOVE, sums->above_cents);
 }
 
 static bool counts_known(const mix_attend_door_sums *sums) {
@@ -148,77 +97,25 @@ static bool no_free_entry_known(const mix_attend_door_sums *sums) {
 static void put_counts(rows *builder, const mix_attend_door_sums *sums) {
     const mix_attend_sums *visitors = &sums->visitors;
     if (!counts_known(sums)) return;
-    if (!no_free_entry_known(sums)) put_count(builder, "Free entries", visitors->comps_milli, visitors->comps_most_milli);
-    put_count(builder, "Visitors", visitors->paid_milli + visitors->comps_milli,
-              visitors->paid_most_milli + visitors->comps_most_milli);
-}
-
-static void put_scheme_note(rows *builder, const mix_scheme_pick *pick) {
-    if (pick->entry != NULL) return;
-    if (pick->source == MIX_SCHEME_TWO_SERIES) {
-        put_note(builder, core_str_from_cstr("Two events with their own price schemes: each ticket counts as 1 visitor until this night has a scheme."));
-        return;
+    if (!no_free_entry_known(sums)) {
+        put_milli(builder, MIX_ATTEND_SHEET_KEY_FREE, visitors->comps_milli);
+        put_milli(builder, MIX_ATTEND_SHEET_KEY_FREE_MOST, visitors->comps_most_milli);
     }
-    put_note(builder, core_str_from_cstr("No price scheme is set, so each ticket counts as one visitor."));
+    put_milli(builder, MIX_ATTEND_SHEET_KEY_VISITORS, visitors->paid_milli + visitors->comps_milli);
+    put_milli(builder, MIX_ATTEND_SHEET_KEY_VISITORS_MOST, visitors->paid_most_milli + visitors->comps_most_milli);
 }
 
-typedef struct sold_elsewhere {
-    const char *where;
-    const char *counted_under;
-    int64_t milli;
-    int64_t cents;
-} sold_elsewhere;
-
-static void put_sold_note(rows *builder, const sold_elsewhere *sold) {
-    char place[SENTENCE_BYTES];
-    core_buf_t buffer;
-    if ((sold->cents == 0 && sold->milli == 0) || !core_buf_init(&buffer, place, sizeof place)) return;
-    core_buf_put_str(&buffer, core_str_from_cstr(sold->where));
-    add_quantity(&buffer, sold->milli);
-    core_buf_put_str(&buffer, core_str_from_cstr(", "));
-    add_cents(&buffer, sold->cents);
-    core_buf_put_str(&buffer, core_str_from_cstr(sold->counted_under));
-    put_note(builder, core_buf_str(&buffer));
+static const char *scheme_state(const mix_scheme_pick *pick) {
+    if (pick->entry != NULL) return "set";
+    return pick->source == MIX_SCHEME_TWO_SERIES ? "two_series" : "none";
 }
 
-static void put_missing_note(rows *builder, const mix_attend_door_sums *sums) {
-    uint64_t missing = (uint64_t)sums->lines_gone + sums->paid_only;
-    char place[SENTENCE_BYTES];
-    core_buf_t buffer;
-    if (missing == 0u || !core_buf_init(&buffer, place, sizeof place)) return;
-    core_buf_put_u64(&buffer, missing);
-    core_buf_put_str(&buffer, core_str_from_cstr(missing == 1u ? " receipt has" : " receipts have"));
-    core_buf_put_str(&buffer, core_str_from_cstr(" no lines, so the visitors can be more."));
-    put_note(builder, core_buf_str(&buffer));
-}
-
-static void put_notes(rows *builder, const mix_attend_door_read *read) {
-    const mix_attend_door_scratch *scratch = read->scratch;
-    if (scratch->sums.receipts_with_lines == 0u && read->door_cents != 0) {
-        put_note(builder, core_str_from_cstr("What was sold is not known for this night."));
-    }
-    if (counts_known(&scratch->sums)) put_scheme_note(builder, &scratch->pick);
-    put_missing_note(builder, &scratch->sums);
-    put_sold_note(builder, &(sold_elsewhere){.where = "Entry tickets sold at the bar: ",
-                                             .counted_under = " \xe2\x82\xac. The money is counted under Bar.",
-                                             .milli = scratch->sums.bar_milli, .cents = scratch->sums.bar_cents});
-    put_sold_note(builder, &(sold_elsewhere){.where = "Entry tickets sold at another till: ",
-                                             .counted_under = " \xe2\x82\xac. The money is counted under Other tills.",
-                                             .milli = scratch->sums.till_milli, .cents = scratch->sums.till_cents});
-}
-
-static void put_door(rows *builder, const mix_attend_door_read *read) {
-    if (read->open) put_note(builder, core_str_from_cstr("So far"));
-    bool tickets = put_tickets(builder, read);
-    put_gaps(builder, read);
-    put_counts(builder, &read->scratch->sums);
-    if (tickets || read->door_cents != 0) {
-        rows_begin(builder, MIX_ATTEND_SHEET_TOTAL);
-        rows_text_data(builder, MIX_ATTEND_SHEET_KEY_NAME, core_str_from_cstr("Together"));
-        rows_cents_data(builder, MIX_ATTEND_SHEET_KEY_AMOUNT, read->door_cents);
-    }
-    if (!tickets && read->door_cents == 0) put_note(builder, core_str_from_cstr("No tickets were sold."));
-    put_notes(builder, read);
+static void put_elsewhere(rows *builder, const mix_attend_door_sums *sums) {
+    rows_unsigned_data(builder, MIX_ATTEND_SHEET_KEY_NO_LINES, (uint64_t)sums->lines_gone + sums->paid_only);
+    rows_cents_data(builder, MIX_ATTEND_SHEET_KEY_AT_BAR, sums->bar_cents);
+    put_milli(builder, MIX_ATTEND_SHEET_KEY_AT_BAR_MILLI, sums->bar_milli);
+    rows_cents_data(builder, MIX_ATTEND_SHEET_KEY_AT_TILL, sums->till_cents);
+    put_milli(builder, MIX_ATTEND_SHEET_KEY_AT_TILL_MILLI, sums->till_milli);
 }
 
 static bool no_door_said(const mix_attend_door_read *read) {
@@ -226,19 +123,27 @@ static bool no_door_said(const mix_attend_door_read *read) {
     return read->door_cents == 0 && sums->night_receipts > 0u && sums->lines_gone == 0u && sums->paid_only == 0u;
 }
 
+static void put_door(rows *builder, const mix_attend_door_read *read) {
+    const mix_attend_door_scratch *scratch = read->scratch;
+    put_amounts(builder, &scratch->sums);
+    put_other_tickets(builder, scratch);
+    put_counts(builder, &scratch->sums);
+    rows_text_data(builder, MIX_ATTEND_SHEET_KEY_SCHEME, core_str_from_cstr(scheme_state(&scratch->pick)));
+    put_elsewhere(builder, &scratch->sums);
+    put_tickets(builder, read);
+}
+
 static void fill_door(rows *builder, const void *subject) {
     const mix_attend_door_read *read = subject;
     char date[WORDS_DATE_BYTES + 1];
-    char day[WORDS_DAY_BYTES];
-    size_t length = words_date_text(read->night, date, sizeof date);
+    bool known = !read->money_unknown && (counts_known(&read->scratch->sums) || no_door_said(read));
     rows_begin(builder, MIX_ATTEND_SHEET_NIGHT);
-    rows_text_data(builder, MIX_ATTEND_SHEET_KEY_ID, (core_str_t){.ptr = date, .len = length});
-    rows_text_data(builder, MIX_ATTEND_SHEET_KEY_DAY, (core_str_t){.ptr = day, .len = words_day_text(read->night, day, sizeof day)});
-    if (!read->money_unknown && (counts_known(&read->scratch->sums) || no_door_said(read))) {
-        put_door(builder, read);
-        return;
-    }
-    put_note(builder, core_str_from_cstr("What was sold is not known for this night."));
+    rows_text_data(builder, MIX_ATTEND_SHEET_KEY_ID, (core_str_t){.ptr = date, .len = words_date_text(read->night, date, sizeof date)});
+    rows_signed_data(builder, MIX_ATTEND_SHEET_KEY_DAY, read->night);
+    rows_unsigned_data(builder, MIX_ATTEND_SHEET_KEY_FINAL, !read->open);
+    rows_text_data(builder, MIX_ATTEND_SHEET_KEY_SOLD, core_str_from_cstr(known ? "known" : "unknown"));
+    if (!read->money_unknown) rows_cents_data(builder, MIX_ATTEND_SHEET_KEY_DOOR, read->door_cents);
+    if (known) put_door(builder, read);
 }
 
 static bool asked_well(const mix_attend_door_read *read) {

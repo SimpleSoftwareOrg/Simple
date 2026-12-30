@@ -75,7 +75,9 @@ c_test(name = "blockpage_room_test", srcs = ["tests/blockpage_room_test.c"], dep
 
 c_test(name = "blockpage_menu_test", srcs = ["tests/blockpage_menu_test.c"], deps = [":kit", "//lib/view/screendoc:kit"])
 
-c_test(name = "blockpage_pages_test", srcs = ["tests/blockpage_pages_test.c"], deps = [":kit", "//lib/fmt/sha256:sha256"])
+c_test(name = "blockpage_pages_test", srcs = ["tests/blockpage_pages_test.c"], deps = [":kit", "//lib/fmt/sha256:sha256", "//lib/view/screendoc:kit"])
+
+c_test(name = "blockpage_deep_test", srcs = ["tests/blockpage_deep_test.c"], deps = [":kit", "//lib/view/screendoc:kit"])
 
 c_test(name = "blockpage_body_test", srcs = ["tests/blockpage_body_test.c"], deps = [":kit", "//lib/view/screendoc:kit"])
 
