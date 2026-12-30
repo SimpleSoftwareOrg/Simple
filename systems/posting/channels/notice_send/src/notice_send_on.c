@@ -58,20 +58,20 @@ static void refuse(ev_out *out, const ev_head *head, uint8_t why) {
     notice_send_emit_outcall_result(out, &result);
 }
 
-static unsigned char *put_bytes(unsigned char *place, const void *bytes, size_t len) {
-    memcpy(place, bytes, len);
-    return place + len;
+static void put_bytes(unsigned char **place, const void *bytes, size_t len) {
+    memcpy(*place, bytes, len);
+    *place += len;
 }
 
 static void send_page(ev_out *out, const outcall_request *fixed, const notice_send_page *page) {
     uint32_t bytes = (uint32_t)fixed->method_bytes + fixed->host_bytes + fixed->path_bytes + fixed->type_bytes + fixed->body_bytes;
     unsigned char *place = notice_send_emit_outcall_request(out, fixed, bytes);
     if (place == NULL) return;
-    place = put_bytes(place, SEND_METHOD, fixed->method_bytes);
-    place = put_bytes(place, SEND_HOST, fixed->host_bytes);
-    place = put_bytes(place, page->path, fixed->path_bytes);
-    place = put_bytes(place, SEND_TYPE, fixed->type_bytes);
-    (void)put_bytes(place, page->wire, fixed->body_bytes);
+    put_bytes(&place, SEND_METHOD, fixed->method_bytes);
+    put_bytes(&place, SEND_HOST, fixed->host_bytes);
+    put_bytes(&place, page->path, fixed->path_bytes);
+    put_bytes(&place, SEND_TYPE, fixed->type_bytes);
+    put_bytes(&place, page->wire, fixed->body_bytes);
     ev_commit(out);
 }
 
