@@ -11,8 +11,8 @@ kind. The entry is external and consumed. The fixed part is the struct of `decla
 
 ## declare.row
 
-Emitted by `declare.rows` (in the `rt.started` step and in each `clock.tick` step, at most 8 rows not yet accepted
-and not yet sent); consumed by Front's `declare.row` kind (many to one) and by `endpoints.table`. It crosses a
+Emitted by `declare.rows` (in the `rt.started` step and in each `clock.tick` step, the rows not yet accepted and
+not yet sent, at most 512 rows and 229,376 bytes a step); consumed by Front's `declare.row` kind (many to one) and by `endpoints.table`. It crosses a
 subsystem border. A row is the triple (address, kind, index); a retired row keeps its index with an empty name. The
 verdict comes back as `endpoints.verdict`, not from this catalog.
 

@@ -97,7 +97,8 @@ results and their order are what they were. The host and the replay always build
 Why a correct module never reaches the limit and a defective one is refused as before: `reserve` refuses an
 undeclared kind, a count past `most` (per call and emit row) and a length outside the entry before it looks at the
 limit, and the checks at return parse each committed record within the call's bytes; so every record a step can
-commit is at most its entry's largest record, at most `most` of them per handler call, from exactly the handlers the
+commit is at most its entry's largest record, at most `most` of them per handler call, with at most `bytes` payload bytes
+together where the emit row names them, from exactly the handlers the
 plan's bound sums. A step that passes those checks writes at most its bound. `EV_REFUSED_OVER_BUDGET` is reachable
 only through a plan whose rows changed after its build (`a_step_writing_past_its_bound_is_refused_over_budget`).
 The bound is two table lookups (`evplan_step_bound`), so nothing is kept ready and no memory is added.
@@ -110,7 +111,7 @@ an upper bound, not as a step's room.
 |---|---|---|
 | `reserve` | `EV_REFUSED_OPEN_RESERVATION` | a reservation of this call is still open |
 | `reserve` | `EV_REFUSED_UNDECLARED_EMIT` | `kind`, a slot relocated for the instance first, is not in this handler row's emits (after relocation), or has no entry in the system; an inert or past-the-end slot relocates to `EV_NO_KIND` |
-| `reserve` | `EV_REFUSED_TOO_MANY_EMITS` | this call already committed `most` records of `kind` |
+| `reserve` | `EV_REFUSED_TOO_MANY_EMITS` | this call already committed `most` records of `kind`, or `len` with the payload bytes it committed of `kind` passes the `bytes` of the emit row |
 | `reserve` | `EV_REFUSED_BAD_LENGTH` | `len` outside `[fixed_bytes, fixed_bytes + tail_max_bytes]` of the kind's entry |
 | `reserve` | `EV_REFUSED_OVER_BUDGET` | the record would pass `start + reservation - EV_STEP_REFUSAL_BYTES` |
 | `reserve` | success | writes frame and head (`len`, real `kind`, `reserved` 0, `seq` 0, `cause` = handled record's `seq`, `time_us` = step time), zeroes payload and padding, returns the payload |
@@ -126,7 +127,7 @@ After the first refusal every `reserve` returns NULL and every `commit` does not
 |---|---|
 | with `check_states`: the plan's digest changed during the call (compared right after the call, before the engine clears the view and reads the plan again) | `EV_REFUSED_STATE_CHANGED` (`emit_kind` `EV_NO_KIND`) |
 | a reservation is still open | `EV_REFUSED_OPEN_RESERVATION` (`emit_kind` the open record's kind) |
-| every committed record, in commit order: head as reserved (`seq` 0, `reserved` 0, `cause`, `time_us`), size inside the call's bytes, frame (`rawfile_parse`: type, system, sizes, zero padding), `evcat_layout`, `evcat_values`, its kind declared and counted against `most` again, and the count of records equal to the commits | `EV_REFUSED_INVALID_EMIT` (`emit_kind` the failing record's kind) |
+| every committed record, in commit order: head as reserved (`seq` 0, `reserved` 0, `cause`, `time_us`), size inside the call's bytes, frame (`rawfile_parse`: type, system, sizes, zero padding), `evcat_layout`, `evcat_values`, its kind declared and counted against `most` and `bytes` again, and the count of records equal to the commits | `EV_REFUSED_INVALID_EMIT` (`emit_kind` the failing record's kind) |
 | with `check_states`: the digest of the step's bytes before the call differs | `EV_REFUSED_SEAL_BROKEN` (`emit_kind` `EV_NO_KIND`) |
 | with `check_states`: a non-zero byte in the guard window `[end, end + EVSTEP_GUARD_BYTES)` (4,096 bytes, cut at `area->cap`) past what the call committed | `EV_REFUSED_INVALID_EMIT` (`emit_kind` `EV_NO_KIND`); naming no instance when the byte lies in a part of the window that no check had seen zero before the call |
 | with `check_states`: a non-zero byte in the engine scratch past the module's `scratch_bytes` | `EV_REFUSED_STATE_CHANGED` |
@@ -147,7 +148,7 @@ is input `seq + 2`, and the states have folded part of the step: the caller must
 | `ev_refusal` | Caused by | `module` | `kind`, `at_seq` | `emit_kind` |
 |---|---|---|---|---|
 | `EV_REFUSED_UNDECLARED_EMIT` | reserving a kind the handler row does not emit | the calling instance | the handled record's | the relocated kind asked for |
-| `EV_REFUSED_TOO_MANY_EMITS` | reserving a kind already committed `most` times in this call | the calling instance | the handled record's | that kind |
+| `EV_REFUSED_TOO_MANY_EMITS` | reserving a kind already committed `most` times in this call, or past the `bytes` of its emit row | the calling instance | the handled record's | that kind |
 | `EV_REFUSED_BAD_LENGTH` | reserving a length outside the entry's range | the calling instance | the handled record's | that kind |
 | `EV_REFUSED_INVALID_EMIT` | a committed record that fails a check at return (layout, values, non-zero reserved bytes or padding, a changed head); with `check_states`, a non-zero byte past what the call committed | the calling instance | the handled record's | the failing record's kind; `EV_NO_KIND` for a byte past the records |
 | `EV_REFUSED_OPEN_RESERVATION` | reserving while a reservation is open, or returning with one open | the calling instance | the handled record's | the kind asked for, or the open one |
@@ -401,6 +402,7 @@ restore, and checks that a refused area holds exactly the input and the refusal.
 | `tests/evstep_head_test.c` | `evstep_head_of` gives version 0 and leaves the record and the other fields alone (EVENT, RECEIVED, a refusal); a stored input with a version runs to the same bytes |
 | `tests/evstep_args_test.c` | every argument rule, the room check at and past the capacity and without 32-bit wrap, not-input and invalid inputs, `stored` skipping the value check, a routed `rt.step_refused`, nothing written on failure |
 | `tests/evstep_emit_test.c` | every refusal at `reserve` and `commit`, each with its behaving twin; the budget edge; reserves after a refusal; a refusal in a later record |
+| `tests/evstep_share_test.c`, `tests/evstep_share_fuzz.c` | an emit row with `bytes`: records up to them run, one byte more is refused as one record too many, `most` still counts, the count begins anew in every step, a record made longer after its commit is refused at the return, no step passes its bound; the fuzz target compares every order of up to 128 records with a model |
 | `tests/evstep_return_test.c` | every check at return with twins (layout, values, reserved bytes, padding, a write after commit, the own head); the refusal record byte by byte; a routed refusal and its origin; the cut-back zeroes |
 | `tests/evstep_check_test.c` | `EV_REFUSED_STATE_CHANGED` and `EV_REFUSED_SEAL_BROKEN` from modules that cheat through a cast (the handled record, an earlier record, a pending record), with and without the flag |
 | `tests/evstep_memory_test.c` | the step's bytes before the call: a change to the handled record, the input and an earlier record, each also resealed with `rawfile_seal`, refused naming the calling instance, with read-only twins, and what each leaves without the flag |
