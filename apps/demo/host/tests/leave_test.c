@@ -88,6 +88,7 @@ static void t_an_address_in_the_root_keeps_the_old_file(ctest_t *test) {
 }
 
 static const char IN_USE[] = "an application file before is still in use; start the program again";
+static const char MAPS_FULL[] = "the list of mapped memory ranges is close to its limit; start the program again";
 
 static bool order_waits_behind_a_file(order_kit_file wanted) {
     const uint64_t kept_ms = ROOTPLAN_KEEP_MS + 4 * LOOK;
@@ -209,6 +210,17 @@ static void t_an_order_that_changes_while_it_is_read_is_refused(ctest_t *test) {
     CHECK_EQ_I64(test, found, ROOTSWAP_FOUND);
 }
 
+static void t_a_maps_list_near_its_limit_waits_for_a_start(ctest_t *test) {
+    const uint64_t kept_ms = ROOTPLAN_KEEP_MS + 4 * LOOK;
+    const order_kit_file three = {.bytes = demo_a_so_bytes, .size = demo_a_so_bytes_len, .number = 3};
+    CHECK(test, exchanged() && next_kit_look(kept_ms) == ROOTSWAP_NOTHING);
+    next_kit.search.maps_bytes = POWN_MAP_MOST;
+    next_kit.search.maps_full = true;
+    CHECK(test, order_kit_give(three) && next_kit_look(kept_ms + LOOK) == ROOTSWAP_NOTHING);
+    CHECK_EQ_I64(test, next_kit_answer()->state, ROOTANSWER_WAITS);
+    CHECK_EQ_STR(test, next_kit_answer()->sentence, MAPS_FULL);
+}
+
 CTEST_SUITE("leave",
             {"an_address_in_the_room_of_the_new_one_keeps_the_old_file", t_an_address_in_the_room_of_the_new_one_keeps_the_old_file},
             {"an_address_in_the_root_keeps_the_old_file", t_an_address_in_the_root_keeps_the_old_file},
@@ -219,4 +231,5 @@ CTEST_SUITE("leave",
             {"a_newer_order_replaces_the_one_that_waits", t_a_newer_order_replaces_the_one_that_waits},
             {"refused_files_of_any_size_leave_room_for_the_next", t_refused_files_of_any_size_leave_room_for_the_next},
             {"an_address_on_the_heap_keeps_the_old_file", t_an_address_on_the_heap_keeps_the_old_file},
-            {"a_file_that_stays_refuses_the_next_order", t_a_file_that_stays_refuses_the_next_order})
+            {"a_file_that_stays_refuses_the_next_order", t_a_file_that_stays_refuses_the_next_order},
+            {"a_maps_list_near_its_limit_waits_for_a_start", t_a_maps_list_near_its_limit_waits_for_a_start})

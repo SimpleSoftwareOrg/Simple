@@ -54,7 +54,7 @@ bool rootplan_keep(rootplan *plan, const ports_kfs_t *data) {
     core_buf_t line;
     if (!core_buf_init(&line, text, sizeof text)) return false;
     rootanswer_write(&plan->answer, &line);
-    if (write_whole(data, ANSWER_FILE, &line) != PORTS_KFS_OK) return false;
+    if (core_buf_overflow(&line) || write_whole(data, ANSWER_FILE, &line) != PORTS_KFS_OK) return false;
     plan->unwritten = false;
     return true;
 }

@@ -76,6 +76,7 @@ static void t_nothing_is_found_where_nothing_is(ctest_t *test) {
     CHECK_EQ_I64(test, searched(), POWN_NOTHING);
     CHECK(test, search.words > search.last_words && search.last_words > 0);
     CHECK_EQ_U64(test, search.where, 0);
+    CHECK(test, search.maps_bytes > 0 && search.maps_bytes < POWN_MAP_MOST && !search.maps_full);
 }
 
 __attribute__((noinline)) static bool is_found_at(void *place) {

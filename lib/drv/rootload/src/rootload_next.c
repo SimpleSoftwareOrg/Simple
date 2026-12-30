@@ -6,6 +6,8 @@
 _Static_assert(sizeof(((evhost_code *)0)->digest) == ROOTORDER_DIGEST_BYTES, "a version names a digest");
 
 static const char UNWRITTEN[] = "its answer cannot be written into the data directory";
+static const char STILL_IN_USE[] = "an application file before is still in use; start the program again";
+static const char MAPS_FULL[] = "the list of mapped memory ranges is close to its limit; start the program again";
 
 uint8_t rootload_other(const rootload_next *next) {
     return next->running == 0 ? 1u : 0u;
@@ -80,11 +82,12 @@ static rootswap_found left_to_a_start(rootload_next *next, const char *sentence)
 
 static rootswap_found leave_on(rootload_next *next) {
     rootload_left left = rootload_leave(next);
-    if (left == ROOTLOAD_STUCK) return left_to_a_start(next, "an application file before is still in use; start the program again");
+    if (left == ROOTLOAD_STUCK) return left_to_a_start(next, next->search.maps_full ? MAPS_FULL : STILL_IN_USE);
     return left == ROOTLOAD_ALONE ? begin_next(next) : ROOTSWAP_GOING;
 }
 
 static rootswap_found load_next(rootload_next *next) {
+    if (next->search.maps_full) return left_to_a_start(next, MAPS_FULL);
     if (next->left == ROOTLOAD_STUCK) next->left = ROOTLOAD_LEAVING;
     next->work = ROOTLOAD_LEAVES;
     return leave_on(next);
@@ -133,7 +136,10 @@ static rootswap_found seat_on(rootload_next *next, const root_config **config) {
 
 static rootswap_found leave_before(rootload_next *next, uint64_t now_ms) {
     next->look_ms = now_ms;
-    if (rootload_leave(next) == ROOTLOAD_ALONE) next->said[0] = '\0';
+    if (rootload_leave(next) == ROOTLOAD_ALONE) {
+        next->said[0] = '\0';
+        if (next->search.maps_full) tell_once(next, "the next application waits for a start: ", MAPS_FULL);
+    }
     return ROOTSWAP_GOING;
 }
 

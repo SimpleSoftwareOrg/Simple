@@ -174,8 +174,10 @@ static bool mark_stands(uintptr_t place) {
 
 static bool begin_look(look *now) {
     size_t length = 0;
-    if (!pown_opened() || !pown_sys_alone() || !pown_sys_maps(room.text, sizeof room.text, &length)) return false;
-    return pown_maps_read(&room.maps, room.text, length) && (room.maps.shadowed || mark_stands(now->here));
+    const bool read = pown_opened() && pown_sys_alone() && pown_sys_maps(room.text, sizeof room.text, &length);
+    now->search->maps_bytes = length;
+    now->search->maps_full = length >= POWN_MAP_MOST;
+    return read && pown_maps_read(&room.maps, room.text, length) && (room.maps.shadowed || mark_stands(now->here));
 }
 
 pown_result pown_turn(pown_search *search) {
