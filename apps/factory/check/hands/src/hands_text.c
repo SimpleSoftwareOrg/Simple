@@ -2,7 +2,10 @@
 
 #include <string.h>
 
-enum { HANDS_ESC_SPACE = 0x20u, HANDS_ESC_DEL = 0x7Fu };
+#include "lib/base/core/narrow.h"
+#include "lib/fmt/jutf8/jutf8.h"
+
+enum { HANDS_ESC_SPACE = 0x20u, HANDS_ESC_DEL = 0x7Fu, HANDS_HASH_END = 0xFF, HANDS_HEX_BITS = 4, HANDS_HEX_MOST = 15 };
 
 static const uint64_t hands_fnv_offset = 14695981039346656037ULL;
 static const uint64_t hands_fnv_prime = 1099511628211ULL;
@@ -18,14 +21,7 @@ const char *hands_reason_text(uint8_t reason) {
 }
 
 uint32_t hands_u32_of(size_t value) {
-    uint32_t result = 0u;
-    for (uint32_t bit = 0x80000000u; bit > 0u; bit /= 2u) {
-        if (value >= bit) {
-            result += bit;
-            value -= bit;
-        }
-    }
-    return result;
+    return core_at_most_u32(value, UINT32_MAX);
 }
 
 void hands_list_reset(hands_list *list) {
@@ -59,7 +55,7 @@ static uint64_t hash_bytes(uint64_t hash, const char *data, size_t len) {
         hash ^= (unsigned char)data[index];
         hash *= hands_fnv_prime;
     }
-    hash ^= 0xFFu;
+    hash ^= HANDS_HASH_END;
     hash *= hands_fnv_prime;
     return hash;
 }
@@ -94,53 +90,30 @@ bool hands_block_same_dedup(const hands_list *list, const hands_block *one, cons
     return hands_block_same_key(list, one, list, two);
 }
 
-static size_t utf8_cont(const unsigned char *bytes, size_t len, size_t need) {
-    if (len < need) return 0u;
-    for (size_t index = 1u; index < need; index++) {
-        if ((bytes[index] & 0xC0u) != 0x80u) return 0u;
-    }
-    return need;
-}
-
-static size_t utf8_step_three(const unsigned char *bytes, size_t len) {
-    if (utf8_cont(bytes, len, 3u) == 0u) return 0u;
-    if (bytes[0] == 0xE0u && bytes[1] < 0xA0u) return 0u;
-    if (bytes[0] == 0xEDu && bytes[1] >= 0xA0u) return 0u;
-    return 3u;
-}
-
-static size_t utf8_step_four(const unsigned char *bytes, size_t len) {
-    if (utf8_cont(bytes, len, 4u) == 0u) return 0u;
-    if (bytes[0] == 0xF0u && bytes[1] < 0x90u) return 0u;
-    if (bytes[0] == 0xF4u && bytes[1] >= 0x90u) return 0u;
-    return 4u;
-}
-
-static size_t utf8_step(const unsigned char *bytes, size_t len) {
-    unsigned char lead = bytes[0];
-    if (lead < 0x80u) return 1u;
-    if (lead >= 0xC2u && lead <= 0xDFu) return utf8_cont(bytes, len, 2u);
-    if (lead >= 0xE0u && lead <= 0xEFu) return utf8_step_three(bytes, len);
-    if (lead >= 0xF0u && lead <= 0xF4u) return utf8_step_four(bytes, len);
-    return 0u;
-}
-
 static bool needs_escape(unsigned char byte, bool escape_space) {
     if (byte < HANDS_ESC_SPACE || byte == HANDS_ESC_DEL || byte == '\\') return true;
     return escape_space && byte == HANDS_ESC_SPACE;
 }
 
 size_t hands_escape_step(const char *src, size_t left, bool escape_space) {
-    size_t step = utf8_step((const unsigned char *)src, left);
+    size_t step = json_utf8_seq_len((const unsigned char *)src, left);
     if (step == 0u) return 0u;
     if (step == 1u && needs_escape((unsigned char)src[0], escape_space)) return 0u;
     return step;
 }
 
+static void escape_byte(unsigned char byte, char escaped[HANDS_ESCAPE_BYTES]) {
+    escaped[0] = '\\';
+    escaped[1] = 'x';
+    escaped[HANDS_ESCAPE_HIGH] = hands_hex[byte >> HANDS_HEX_BITS];
+    escaped[HANDS_ESCAPE_LOW] = hands_hex[byte & HANDS_HEX_MOST];
+}
+
 bool hands_match_hex(unsigned char byte, const char *encoded, size_t enc_len, size_t *enc_pos) {
-    char seq[4] = {'\\', 'x', hands_hex[byte >> 4u], hands_hex[byte & 0x0Fu]};
-    if (*enc_pos + 4u > enc_len || memcmp(encoded + *enc_pos, seq, 4u) != 0) return false;
-    *enc_pos += 4u;
+    char seq[HANDS_ESCAPE_BYTES];
+    escape_byte(byte, seq);
+    if (*enc_pos + sizeof seq > enc_len || memcmp(encoded + *enc_pos, seq, sizeof seq) != 0) return false;
+    *enc_pos += sizeof seq;
     return true;
 }
 
@@ -175,8 +148,9 @@ static void out_u64(hands_out *out, uint64_t value) {
 }
 
 static void out_hex(hands_out *out, unsigned char byte) {
-    char seq[4] = {'\\', 'x', hands_hex[byte >> 4u], hands_hex[byte & 0x0Fu]};
-    out_put(out, seq, 4u);
+    char seq[HANDS_ESCAPE_BYTES];
+    escape_byte(byte, seq);
+    out_put(out, seq, sizeof seq);
 }
 
 static void out_escaped(hands_out *out, const char *src, size_t len, bool escape_space) {
@@ -198,9 +172,9 @@ bool hands_write_escaped(FILE *out, const char *src, size_t len, bool escape_spa
     while (index < len) {
         size_t step = hands_escape_step(src + index, len - index, escape_space);
         if (step == 0u) {
-            unsigned char byte = (unsigned char)src[index];
-            char seq[4] = {'\\', 'x', hands_hex[byte >> 4u], hands_hex[byte & 0x0Fu]};
-            if (fwrite(seq, 1u, 4u, out) != 4u) return false;
+            char seq[HANDS_ESCAPE_BYTES];
+            escape_byte((unsigned char)src[index], seq);
+            if (fwrite(seq, 1u, sizeof seq, out) != sizeof seq) return false;
             index++;
         } else {
             if (fwrite(src + index, 1u, step, out) != step) return false;

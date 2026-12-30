@@ -28,7 +28,7 @@ static void block_put(const es256_heap_t *heap, size_t place, block_t block) {
 static bool block_bytes(size_t count, size_t size, size_t *bytes) {
     size_t wanted;
     if (__builtin_mul_overflow(count, size, &wanted) ||
-        __builtin_add_overflow(wanted, 2 * ES256_HEAP_ALIGN - 1, &wanted)) {
+        __builtin_add_overflow(wanted, sizeof(block_t) + ES256_HEAP_ALIGN - 1, &wanted)) {
         return false;
     }
     *bytes = wanted / ES256_HEAP_ALIGN * ES256_HEAP_ALIGN;

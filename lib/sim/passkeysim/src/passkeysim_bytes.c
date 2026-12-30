@@ -6,6 +6,7 @@
 #include "lib/sim/passkeysim/src/passkeysim_internal.h"
 
 enum { PRESENT = 0x01, VERIFIED = 0x04, MAY_BACK_UP = 0x08, BACKED_UP = 0x10, NEW_KEY = 0x40 };
+enum { BITS_OF_SIGN = 6, SIGN_MOST = 63 };
 
 static const uint8_t key_head[] = {0xa5, 0x01, 0x02, 0x03, 0x26, 0x20, 0x01, 0x21, 0x58, 0x20};
 static const uint8_t key_middle[] = {0x22, 0x58, 0x20};
@@ -22,13 +23,13 @@ static void put_base64url(core_buf_t *into, const uint8_t *bytes, size_t size) {
     uint32_t bits = 0;
     uint32_t held = 0;
     for (size_t at = 0; at < size; at++) {
-        bits = (bits << 8 | bytes[at]) & 0xffffu;
-        for (held += 8; held >= 6; held -= 6) {
-            core_buf_put_char(into, signs[bits >> (held - 6) & 63u]);
+        bits = (bits << CORE_BITS_OF_BYTE | bytes[at]) & UINT16_MAX;
+        for (held += CORE_BITS_OF_BYTE; held >= BITS_OF_SIGN; held -= BITS_OF_SIGN) {
+            core_buf_put_char(into, signs[bits >> (held - BITS_OF_SIGN) & SIGN_MOST]);
         }
     }
     if (held > 0) {
-        core_buf_put_char(into, signs[bits << (6 - held) & 63u]);
+        core_buf_put_char(into, signs[bits << (BITS_OF_SIGN - held) & SIGN_MOST]);
     }
 }
 

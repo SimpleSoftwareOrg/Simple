@@ -1,10 +1,15 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/hex.h"
 #include "lib/view/words/words.h"
 #include "systems/access/work/access_view/src/access_view_glue.h"
 
-static const char access_view_hex[] = "0123456789abcdef";
+enum {
+    MARK_BYTES = 4,
+    MARK_HEX_AT = sizeof "fingerprint " - 1,
+    MARK_TEXT_BYTES = MARK_HEX_AT + MARK_BYTES * CORE_HEX_SIGNS_OF_BYTE
+};
 
 static const char *const access_view_key_actions[] = {
     [KEYRING_SET] = "set",
@@ -39,15 +44,11 @@ void access_view_put_key_name(rows *builder, const keyring_key *key, bool data) 
 }
 
 void access_view_put_key_mark(rows *builder, const keyring_key *key, bool data) {
-    char text[20] = "fingerprint ";
+    char text[MARK_TEXT_BYTES] = "fingerprint ";
     core_str_t shown = core_str_from_cstr("no value");
     if (!access_view_key_empty(key)) {
-        for (uint32_t index = 0; index < 4u; index++) {
-            uint8_t byte = key->fingerprint[index];
-            text[12u + index * 2u] = access_view_hex[byte >> 4u];
-            text[13u + index * 2u] = access_view_hex[byte & 15u];
-        }
-        shown = (core_str_t){text, 20u};
+        core_hex_write(text + MARK_HEX_AT, key->fingerprint, MARK_BYTES);
+        shown = (core_str_t){text, sizeof text};
     }
     if (data) rows_text_data(builder, ACCESS_VIEW_KEY_MARK, shown);
     else rows_text(builder, ACCESS_VIEW_KEY_MARK, shown);

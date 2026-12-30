@@ -1,15 +1,20 @@
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/drv/tailcopy/src/tailcopy_internal.h"
 #include "lib/fmt/sha256/sha256.h"
+
+enum { BOOK_MODE = 0600 };
+
+_Static_assert(offsetof(tailcopy_drop_row, check) == 0, "the check of a row stands before the bytes it covers");
 
 static core_str_t tailcopy_book_name(void) { return core_str_from_cstr("drops"); }
 
 static uint32_t tailcopy_row_sum(const tailcopy_drop_row *row) {
     const unsigned char *bytes = (const unsigned char *)row;
     uint8_t digest[SHA256_BYTES];
-    (void)sha256_of(bytes + 4u, TAILCOPY_BOOK_ROW - 4u, digest);
-    return (uint32_t)digest[0] | ((uint32_t)digest[1] << 8) | ((uint32_t)digest[2] << 16) | ((uint32_t)digest[3] << 24);
+    (void)sha256_of(bytes + sizeof row->check, TAILCOPY_BOOK_ROW - sizeof row->check, digest);
+    return core_load_le32(digest);
 }
 
 static bool tailcopy_row_valid(const tailcopy_drop_row *row) {
@@ -93,7 +98,7 @@ static tailcopy_rc tailcopy_book_compact(tailcopy *copy) {
     ports_kfs_t book = copy->config.book;
     size_t bytes = (size_t)copy->drop_end * TAILCOPY_BOOK_ROW;
     for (uint32_t idx = 0; idx < copy->drop_end; idx++) copy->drops[idx].check = tailcopy_row_sum(&copy->drops[idx]);
-    if (book.ops->replace(book.ctx, tailcopy_book_name(), copy->drops, bytes, 0600) != PORTS_KFS_OK) return TAILCOPY_DISK;
+    if (book.ops->replace(book.ctx, tailcopy_book_name(), copy->drops, bytes, BOOK_MODE) != PORTS_KFS_OK) return TAILCOPY_DISK;
     copy->records = copy->drop_end;
     return TAILCOPY_OK;
 }

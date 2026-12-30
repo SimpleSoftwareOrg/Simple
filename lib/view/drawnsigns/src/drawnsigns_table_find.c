@@ -3,6 +3,8 @@
 
 #include <string.h>
 
+enum { JOIN_PARTS_LEAST = 2, TONES_COMPARED = 2 };
+
 enum {
     DRAWNSIGNS_REG_BASE = 0x1F1E6,
     DRAWNSIGNS_FLAG_SHIFT = 8
@@ -100,13 +102,13 @@ bool drawnsigns_table_has_flag(uint32_t first, uint32_t second) {
 }
 
 bool drawnsigns_table_has_join(const drawnsigns_join_query *query) {
-    if (query == NULL || query->part_count < 2 || query->part_count > DRAWNSIGNS_JOIN_PARTS_MAX) return false;
+    if (query == NULL || query->part_count < JOIN_PARTS_LEAST || query->part_count > DRAWNSIGNS_JOIN_PARTS_MAX) return false;
     const drawnsigns_join_row *row = drawnsigns_join_find(query);
     if (row == NULL) return false;
     if (query->tone_mask == 0) return (row->tone_flags & DRAWNSIGNS_JOIN_PLAIN_BIT) != 0;
     if (query->tone_mask != (row->tone_flags & DRAWNSIGNS_JOIN_POS_MASK)) return false;
     if ((row->tone_flags & DRAWNSIGNS_JOIN_DIFF_BIT) == 0) return true;
-    return query->tone_count == 2 && query->first_tone != query->second_tone;
+    return query->tone_count == TONES_COMPARED && query->first_tone != query->second_tone;
 }
 
 static bool drawnsigns_compose_two(core_str_t piece, drawnsigns_code *first, drawnsigns_code *second) {

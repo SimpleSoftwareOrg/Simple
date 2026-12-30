@@ -1,4 +1,12 @@
+#include "lib/fmt/jutf8/jutf8.h"
 #include "systems/house/knowhow/knowhow_pieces/src/knowhow_pieces_internal.h"
+
+enum {
+    KNOWHOW_CODE_TICK_BYTES = sizeof "`" - 1,
+    KNOWHOW_CODE_BYTES_MIN = 1,
+    KNOWHOW_LINK_MIDDLE_BYTES = sizeof "](" - 1,
+    KNOWHOW_PAIR_BYTES = sizeof "**" - 1
+};
 
 typedef struct knowhow_plain_out {
     char *place;
@@ -37,14 +45,14 @@ static bool knowhow_pieces_plain_emit(knowhow_plain_out *out, unsigned char byte
 }
 
 static size_t knowhow_pieces_plain_utf8_cut(const knowhow_plain_out *out) {
-    if (!knowhow_pieces_is_cont(out->next_byte)) {
+    if (!json_utf8_continues(out->next_byte)) {
         return out->room;
     }
-    for (size_t back = 1; back <= 3; back++) {
+    for (size_t back = 1; back < UTF8_MAX_LENGTH; back++) {
         if (out->room < back) {
             return out->room;
         }
-        if (!knowhow_pieces_is_cont((unsigned char)out->place[out->room - back])) {
+        if (!json_utf8_continues((unsigned char)out->place[out->room - back])) {
             return out->room - back;
         }
     }
@@ -61,7 +69,7 @@ static bool knowhow_pieces_plain_copy(core_str_t source, size_t start, size_t en
 }
 
 static size_t knowhow_pieces_plain_find_tick(core_str_t source, size_t start, size_t limit) {
-    for (size_t cursor = start + 2; cursor < limit; cursor++) {
+    for (size_t cursor = start + KNOWHOW_CODE_TICK_BYTES + KNOWHOW_CODE_BYTES_MIN; cursor < limit; cursor++) {
         if (source.ptr[cursor] == '`') {
             return cursor;
         }
@@ -80,10 +88,10 @@ static knowhow_plain_link knowhow_pieces_plain_link_result(size_t words_end, siz
 
 static knowhow_plain_link knowhow_pieces_plain_link_addr(core_str_t source, size_t words_end, size_t limit) {
     knowhow_plain_link empty = {0};
-    if (words_end + 2 >= limit || source.ptr[words_end + 1] != '(') {
+    if (words_end + KNOWHOW_LINK_MIDDLE_BYTES >= limit || source.ptr[words_end + 1] != '(') {
         return empty;
     }
-    size_t addr_start = words_end + 2;
+    size_t addr_start = words_end + KNOWHOW_LINK_MIDDLE_BYTES;
     size_t cursor = addr_start;
     while (cursor < limit && !knowhow_pieces_is_blank((unsigned char)source.ptr[cursor])) {
         if (source.ptr[cursor] == ')') {
@@ -143,7 +151,7 @@ static size_t knowhow_pieces_plain_skip_special(core_str_t source, size_t cursor
 static size_t knowhow_pieces_plain_find_pair(const knowhow_plain_state *state, unsigned char mark, bool allow_link) {
     size_t none = state->source.len + 1;
     size_t other = mark == '*' ? state->close_under : state->close_star;
-    size_t cursor = state->pos + 2;
+    size_t cursor = state->pos + KNOWHOW_PAIR_BYTES;
     while (cursor + 1 < state->limit) {
         size_t skipped = knowhow_pieces_plain_skip_special(state->source, cursor, state->limit, allow_link);
         if (skipped > cursor) {
@@ -152,7 +160,7 @@ static size_t knowhow_pieces_plain_find_pair(const knowhow_plain_state *state, u
         }
         unsigned char first = (unsigned char)state->source.ptr[cursor];
         unsigned char second = (unsigned char)state->source.ptr[cursor + 1];
-        if (cursor > state->pos + 2 && first == mark && second == mark &&
+        if (cursor > state->pos + KNOWHOW_PAIR_BYTES && first == mark && second == mark &&
             !knowhow_pieces_plain_overlaps(cursor, other, none)) {
             return cursor;
         }
@@ -163,7 +171,7 @@ static size_t knowhow_pieces_plain_find_pair(const knowhow_plain_state *state, u
 
 static bool knowhow_pieces_plain_pair_open(knowhow_plain_state *state, unsigned char mark, bool allow_link, knowhow_plain_out *out) {
     size_t close_pos = knowhow_pieces_plain_find_pair(state, mark, allow_link);
-    state->pos += 2;
+    state->pos += KNOWHOW_PAIR_BYTES;
     if (close_pos < state->limit) {
         if (mark == '*') {
             state->close_star = close_pos;
@@ -180,7 +188,7 @@ static bool knowhow_pieces_plain_pair_step(knowhow_plain_state *state, unsigned 
     size_t *slot = mark == '*' ? &state->close_star : &state->close_under;
     if (*slot == state->pos) {
         *slot = none;
-        state->pos += 2;
+        state->pos += KNOWHOW_PAIR_BYTES;
         return true;
     }
     if (*slot == none && state->pos + 1 < state->limit && (unsigned char)state->source.ptr[state->pos + 1] == mark) {

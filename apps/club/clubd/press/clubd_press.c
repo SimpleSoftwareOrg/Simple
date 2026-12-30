@@ -300,6 +300,18 @@ pageserve_step clubd_press_desk_step(void *context, const pageserve_press_handle
     return seat_finish_step(desk, seat, answer);
 }
 
+static bool seat_waits(const clubd_press_seat *seat) {
+    return seat->taken && seat->ready.len == 0 && seat->closed == NULL;
+}
+
+bool clubd_press_desk_under_way(const clubd_press_desk *desk) {
+    const press_book *book = clubd_press_desk_book(desk);
+    for (uint32_t place = 0; place < PAGESERVE_PRESS_PLACES; place++) {
+        if (seat_waits(&desk->seats[place])) return true;
+    }
+    return book != NULL && book->open_count > 0;
+}
+
 void clubd_press_desk_drop(void *context, const pageserve_press_handle *handle) {
     clubd_press_desk *desk = context;
     if (handle->place >= PAGESERVE_PRESS_PLACES || !seat_same(&desk->seats[handle->place], handle)) return;

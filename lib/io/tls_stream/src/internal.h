@@ -12,7 +12,7 @@
 
 #include "lib/io/tls_stream/tls_stream.h"
 
-#define TLS_OBJ_MAGIC 0x544c5331u
+enum { TLS_OBJ_MAGIC = 0x544c5331 };
 
 /* The arena handed in by the caller: a chain of blocks, each led by a 16-byte header. */
 typedef struct tls_heap_t {

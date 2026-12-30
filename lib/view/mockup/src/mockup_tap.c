@@ -3,7 +3,7 @@
 bool mockup_split(core_str_t label, mockup_spot *spot) {
     static const size_t start = sizeof "m1_" - 1;
     unsigned char digit;
-    if (label.len <= start || label.ptr[0] != 'm' || label.ptr[2] != '_') return false;
+    if (label.len <= start || label.ptr[0] != 'm' || label.ptr[start - 1] != '_') return false;
     digit = (unsigned char)label.ptr[1];
     if (digit < '1' || digit > '0' + MOCKUP_VARIANTS_MAX) return false;
     *spot = (mockup_spot){.part = {.ptr = label.ptr + start, .len = label.len - start}, .variant = (uint32_t)(digit - '0')};

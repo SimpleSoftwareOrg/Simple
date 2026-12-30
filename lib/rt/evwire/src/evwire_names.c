@@ -5,6 +5,8 @@
 
 #include "lib/rt/evwire/src/evwire_internal.h"
 
+enum { SUBSYSTEM_CATALOG_WORDS = 2, MODULE_NAME_WORDS_LEAST = 2, SELECTOR_NAME_WORDS_LEAST = 2 };
+
 size_t evwire_name_bytes(const char *name) {
     const char *end = name == NULL ? NULL : memchr(name, '\0', EV_MAX_NAME_BYTES + 1u);
     if (name == NULL) return 0;
@@ -63,7 +65,7 @@ bool evwire_same_prefix(const char *left, const char *right) {
 
 bool evwire_second_word_is(const char *name, const char *word) {
     size_t first = first_word_bytes(name);
-    if (evwire_name_words(name) != 2) return false;
+    if (evwire_name_words(name) != SUBSYSTEM_CATALOG_WORDS) return false;
     return evwire_same_name(name + first + 1, word);
 }
 
@@ -99,7 +101,7 @@ static evwire_finding subsystem_name(const evwire_visit *visit) {
     const char *catalog_name = subsystem->catalog->name;
     uint16_t lister;
     if (evwire_name_words(subsystem->name) != 1) return misnamed(walk, EVWIRE_NONE);
-    if (evwire_name_words(catalog_name) == 2 && !evwire_second_word_is(catalog_name, subsystem->name)) {
+    if (evwire_name_words(catalog_name) == SUBSYSTEM_CATALOG_WORDS && !evwire_second_word_is(catalog_name, subsystem->name)) {
         return misnamed(walk, EVWIRE_NONE);
     }
     lister = library_lister(walk->system_decl, subsystem->name);
@@ -116,12 +118,12 @@ static bool module_prefix_holds(const evwire_walk *walk, const char *name) {
 static evwire_finding instance_names(const evwire_visit *visit) {
     evwire_walk *walk = visit->walk;
     const ev_module *module = walk->module;
-    if (evwire_name_words(module->name) < 2 || !module_prefix_holds(walk, module->name)) {
+    if (evwire_name_words(module->name) < MODULE_NAME_WORDS_LEAST || !module_prefix_holds(walk, module->name)) {
         return misnamed(walk, EVWIRE_NONE);
     }
     for (uint16_t selector = 0; selector < module->selector_count; selector++) {
         const char *name = module->selectors[selector].name;
-        if (evwire_name_words(name) < 2 || !evwire_same_prefix(name, module->name)) return misnamed(walk, selector);
+        if (evwire_name_words(name) < SELECTOR_NAME_WORDS_LEAST || !evwire_same_prefix(name, module->name)) return misnamed(walk, selector);
     }
     return EVWIRE_OK;
 }

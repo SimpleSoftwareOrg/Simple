@@ -27,6 +27,9 @@ __attribute__((warn_unused_result)) uint64_t disk_words_sat_add(uint64_t total, 
 __attribute__((warn_unused_result)) uint64_t disk_words_growth(const disk_book_row *row);
 __attribute__((warn_unused_result)) bool disk_words_root_active(const disk_book *book, uint8_t root);
 __attribute__((warn_unused_result)) bool disk_words_row_active(const disk_book *book, const disk_book_row *row);
+
+enum { DISK_WORDS_NO_TROUBLE = 0, DISK_WORDS_GETTING_LOW, DISK_WORDS_BELOW_LIMIT, DISK_WORDS_TROUBLES };
+
 __attribute__((warn_unused_result)) uint8_t disk_words_trouble(const disk_book_root *info);
 __attribute__((warn_unused_result)) bool disk_words_next_place(const disk_book *book, uint32_t *place, uint8_t *root);
 

@@ -15,6 +15,8 @@ c_library(
         "src/costs_glue.h",
     ],
     deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
         "//lib/rt/evcontract:evcontract",
     ],
     exported_deps = [

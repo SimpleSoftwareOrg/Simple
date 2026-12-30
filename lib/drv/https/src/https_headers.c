@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/drv/https/src/https_internal.h"
 
 enum { HTTPS_HEADER_DENY_COUNT = 14 };
@@ -12,17 +13,11 @@ static const char *const HTTPS_HEADER_DENY_NAMES[HTTPS_HEADER_DENY_COUNT] = {
     "proxy-authorization", "upgrade", "te", "trailer", "expect", "content-type", "accept", "user-agent"
 };
 
-static unsigned char https_header_lower(unsigned char byte) {
-    unsigned char lower = byte;
-    if (byte >= 'A' && byte <= 'Z') lower = byte + 0x20u;
-    return lower;
-}
-
 static bool https_header_equals_lower(core_str_t name, const char *lower) {
     size_t len = strlen(lower);
     if (name.len != len) return false;
     for (size_t index = 0; index < len; index++) {
-        if (https_header_lower((unsigned char)name.ptr[index]) != (unsigned char)lower[index]) return false;
+        if (core_ascii_lower(name.ptr[index]) != lower[index]) return false;
     }
     return true;
 }
@@ -30,7 +25,7 @@ static bool https_header_equals_lower(core_str_t name, const char *lower) {
 static bool https_header_same_name(core_str_t left, core_str_t right) {
     if (left.len != right.len) return false;
     for (size_t index = 0; index < left.len; index++) {
-        if (https_header_lower((unsigned char)left.ptr[index]) != https_header_lower((unsigned char)right.ptr[index])) return false;
+        if (core_ascii_lower(left.ptr[index]) != core_ascii_lower(right.ptr[index])) return false;
     }
     return true;
 }
@@ -60,7 +55,7 @@ bool https_header_value_ok(core_str_t value) {
     if (value.len > OUTCALL_HEADER_VALUE_MAX) return false;
     for (size_t index = 0; index < value.len; index++) {
         unsigned char byte = (unsigned char)value.ptr[index];
-        if (byte < 0x20u || byte > 0x7Eu) return false;
+        if (byte != ' ' && !core_ascii_visible(byte)) return false;
     }
     return true;
 }

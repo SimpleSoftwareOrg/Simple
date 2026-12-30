@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/mod/resilience/catalog/resilience_checks.h"
 #include "systems/resilience/watch/outside/src/outside_part.h"
 
@@ -66,16 +67,7 @@ bool outside_elapsed_at_least(int64_t now_us, int64_t ref_us, uint32_t limit_s) 
 }
 
 static uint32_t clamp_seconds(int64_t secs) {
-    uint32_t result = 0;
-    int64_t left = secs;
-    if (secs <= 0) return 1u;
-    if (secs >= UINT32_MAX) return UINT32_MAX;
-    for (uint32_t bit = 2147483648u; bit > 0; bit /= 2u) {
-        if (left < bit) continue;
-        left -= bit;
-        result += bit;
-    }
-    return result;
+    return secs <= 0 ? 1u : core_at_most_u32((uint64_t)secs, UINT32_MAX);
 }
 
 uint32_t outside_seconds_until(int64_t now_us, int64_t ref_us, uint32_t limit_s) {
@@ -90,11 +82,13 @@ uint32_t outside_seconds_until(int64_t now_us, int64_t ref_us, uint32_t limit_s)
     return clamp_seconds((left + OUTSIDE_MICROS_PER_S - 1) / OUTSIDE_MICROS_PER_S);
 }
 
+enum { TENTHS_OF_WHOLE = 10, TENTHS_KEPT = 9 };
+
 bool outside_smaller_than_nine_tenths(uint64_t bytes, uint64_t peak) {
-    uint64_t tenth = peak / 10u;
-    uint64_t rem = peak % 10u;
-    uint64_t whole = tenth * 9u + (rem * 9u) / 10u;
-    uint64_t extra = (rem * 9u) % 10u;
+    uint64_t tenth = peak / TENTHS_OF_WHOLE;
+    uint64_t rem = peak % TENTHS_OF_WHOLE;
+    uint64_t whole = tenth * TENTHS_KEPT + (rem * TENTHS_KEPT) / TENTHS_OF_WHOLE;
+    uint64_t extra = (rem * TENTHS_KEPT) % TENTHS_OF_WHOLE;
     if (bytes < whole) return true;
     return extra != 0 && bytes == whole;
 }

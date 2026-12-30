@@ -1,11 +1,11 @@
 #include "lib/view/screenframe/screenframe.h"
 #include "lib/view/screenframe/screenframe_put.h"
 
-enum { MESSAGE_SURFACE_DIGITS = 6, MESSAGE_TEN = 10 };
+enum { MESSAGE_SURFACE_DIGITS = 6, MESSAGE_TEN = 10, MESSAGE_SURFACE_LEAST = sizeof "p1" - 1 };
 
 static uint32_t message_surface_number(core_str_t name) {
     uint32_t number = 0;
-    if (name.len < 2 || name.len > MESSAGE_SURFACE_DIGITS + 1 || name.ptr[0] != 'p' || name.ptr[1] == '0') return 0;
+    if (name.len < MESSAGE_SURFACE_LEAST || name.len > MESSAGE_SURFACE_DIGITS + 1 || name.ptr[0] != 'p' || name.ptr[1] == '0') return 0;
     for (size_t place = 1; place < name.len; place++) {
         unsigned char digit = (unsigned char)name.ptr[place];
         if (digit < '0' || digit > '9') return 0;

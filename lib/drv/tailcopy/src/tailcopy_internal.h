@@ -14,6 +14,10 @@ __attribute__((warn_unused_result)) static inline core_str_t tailcopy_file_name(
 __attribute__((warn_unused_result)) static inline core_str_t tailcopy_copy_name(const tailcopy_copy *row) { return (core_str_t){row->name, row->length}; }
 __attribute__((warn_unused_result)) static inline core_str_t tailcopy_drop_name(const tailcopy_drop_row *row) { return (core_str_t){row->name, row->length}; }
 
+__attribute__((warn_unused_result)) static inline bool tailcopy_part_dots(core_str_t part) {
+    return core_str_eq(part, core_str_from_cstr(".")) || core_str_eq(part, core_str_from_cstr(".."));
+}
+
 __attribute__((warn_unused_result)) bool tailcopy_set_valid(core_str_t name);
 __attribute__((warn_unused_result)) bool tailcopy_path_valid(core_str_t path);
 __attribute__((warn_unused_result)) bool tailcopy_name_valid(core_str_t name);

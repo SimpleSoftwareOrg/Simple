@@ -13,10 +13,7 @@
 #include "lib/sim/simfs/simfs.h"
 #include "lib/sim/simfs_tab/simfs_tab.h"
 
-#define MAGIC 0x53494d46u
-#define MAX_FILES 65535u
-#define MODE_MASK 0777u
-#define MODE_NEW 0600u
+enum { MAGIC = 0x53494d46, MAX_FILES = 65535, MODE_MASK = 0777, MODE_NEW = 0600, STORAGE_ALIGNMENT = 16 };
 
 typedef struct fs_t {
     uint32_t magic;
@@ -392,7 +389,7 @@ size_t simfs_storage_bytes(uint32_t nfiles, size_t data_cap) {
 bool simfs_init(simfs_t *fs, void *storage, size_t bytes, uint32_t nfiles, size_t data_cap) {
     size_t need = simfs_storage_bytes(nfiles, data_cap);
     fs_t *f;
-    if (fs == NULL || storage == NULL || need == 0 || bytes < need || (uintptr_t)storage % 16u != 0) {
+    if (fs == NULL || storage == NULL || need == 0 || bytes < need || (uintptr_t)storage % STORAGE_ALIGNMENT != 0) {
         return false;
     }
     f = (void *)fs;

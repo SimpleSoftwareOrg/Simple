@@ -1,5 +1,7 @@
 #include "lib/view/pagediff/src/pagediff_internal.h"
 
+enum { TEMPLATE_MEMBERS = 2 };
+
 typedef struct link_walk {
     pagediff_side *side;
     uint32_t parent;
@@ -61,7 +63,7 @@ static bool tree_link_parts(link_walk *walk, uint32_t value) {
         }
         return true;
     }
-    if (side->values[value].kind == JP_BEGIN_OBJ && side->values[value].count == 2) return tree_link_template(walk, value);
+    if (side->values[value].kind == JP_BEGIN_OBJ && side->values[value].count == TEMPLATE_MEMBERS) return tree_link_template(walk, value);
     return pagediff_fail(side, PAGEDIFF_NOT_A_PAGE);
 }
 

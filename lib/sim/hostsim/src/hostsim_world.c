@@ -6,6 +6,8 @@
 #include "lib/base/core/buf.h"
 #include "lib/sim/hostsim/src/hostsim_internal.h"
 
+enum { ORIGIN_WORDS = 2, CREDENTIALS_MODE = 0600 };
+
 static const char *const SERVE_WORDS[] = {"hostsim", "serve",         "--dir",
                                           "/srv/hostsim", "--port", "8080",
                                           "--credentials", "/etc/hostsim/credentials"};
@@ -102,7 +104,7 @@ bool hostsim_words_init(hostsim *sim) {
     for (uint32_t index = 0; index < count; index++) fine = fine && word_put(sim, index, SERVE_WORDS[index]);
     if (sim->config.origin != NULL) {
         fine = fine && word_put(sim, count, "--origin") && word_put(sim, count + 1u, sim->config.origin);
-        count += 2u;
+        count += ORIGIN_WORDS;
     }
     sim->words = (root_words){.count = (int)count, .words = sim->word_list};
     return fine;
@@ -127,7 +129,7 @@ bool hostsim_credentials_init(hostsim *sim) {
     const char *text = sim->config.credentials;
     if (text == NULL && !default_credentials(sim)) return false;
     if (text == NULL) text = sim->credentials;
-    return files.ops->replace(files.ctx, name, text, strlen(text), 0600) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, name, text, strlen(text), CREDENTIALS_MODE) == PORTS_KFS_OK;
 }
 
 uint32_t hostsim_said(const hostsim *sim, const char *text) {

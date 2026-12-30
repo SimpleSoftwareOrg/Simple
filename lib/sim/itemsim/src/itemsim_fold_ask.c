@@ -2,6 +2,12 @@
 
 #include <string.h>
 
+#include "lib/base/core/units.h"
+
+enum { INVENTED_PAPER_BYTES = 32, CHOICES_OFFERED = 2 };
+
+static const char GRANT_WORDS[] = "rule";
+
 static askbook_key make_ask_key(uint64_t seq) {
     return (askbook_key){.seq = seq, .cluster = 1, .epoch = 1};
 }
@@ -9,14 +15,14 @@ static askbook_key make_ask_key(uint64_t seq) {
 static askbook_paper make_paper(uint64_t value) {
     askbook_paper paper;
     memset(&paper, 0, sizeof paper);
-    paper.length = value == 0 ? 0u : 32u;
+    paper.length = value == 0 ? 0u : INVENTED_PAPER_BYTES;
     memcpy(paper.hash, &value, sizeof value);
     return paper;
 }
 
 static void fill_ask_kind_defaults(askbook_question *question, const itemsim_fact *fact) {
     if (question->kind == ASKBOOK_CHOOSE) {
-        question->choices = 2;
+        question->choices = CHOICES_OFFERED;
         question->recommended = 1;
     }
     if (question->kind == ASKBOOK_LIVE_ONLY_FOR_YOU || question->kind == ASKBOOK_APPROVE) {
@@ -152,7 +158,7 @@ static itemsim_error fold_ask_opened(itemsim_state *state, const itemsim_fact *f
     if (err != ITEMSIM_OK) return err;
     memset(entry, 0, sizeof *entry);
     entry->kind = ASKBOOK_ASKED;
-    entry->time_s = (uint64_t)state->minute * 60u;
+    entry->time_s = (uint64_t)state->minute * CORE_SECONDS_PER_MINUTE;
     fill_ask_question(&entry->question, fact);
     if (askbook_apply(&state->asks, entry) != ASKBOOK_APPLIED) return ITEMSIM_E_ASK_REFUSED;
     state->questions = state->questions + 1u;
@@ -240,7 +246,7 @@ static bool step_after_is_open(const itemsim_item_meta *meta, const askbook_ask 
 static void fill_ask_settle(askbook_fact *entry, const askbook_ask *open_ask, const itemsim_fact *fact, uint32_t minute) {
     memset(entry, 0, sizeof *entry);
     entry->kind = map_ask_fact(fact->kind);
-    entry->time_s = (uint64_t)minute * 60u;
+    entry->time_s = (uint64_t)minute * CORE_SECONDS_PER_MINUTE;
     entry->ask = make_ask_key(fact->ask);
     entry->person = fact->person == 0 ? ITEMSIM_PERSON_ASKER : fact->person;
     entry->owner = fact->flag_first;
@@ -303,17 +309,17 @@ static uint32_t grant_person(const itemsim_fact *fact) {
 static void fill_grant(askbook_giving *giving, const itemsim_fact *fact, uint32_t minute) {
     memset(giving, 0, sizeof *giving);
     giving->owner = grant_person(fact) == ITEMSIM_PERSON_OWNER;
-    giving->time_s = (uint64_t)minute * 60u;
+    giving->time_s = (uint64_t)minute * CORE_SECONDS_PER_MINUTE;
     giving->grant.number = fact->grant;
     giving->grant.act = fact->grant;
     giving->grant.person = grant_person(fact);
     giving->grant.project = 1;
     giving->grant.kind = fact->ask_kind;
     giving->grant.over = ASKBOOK_ONE_PROJECT;
-    giving->grant.until_s = giving->time_s + (uint64_t)fact->value * 60u;
+    giving->grant.until_s = giving->time_s + (uint64_t)fact->value * CORE_SECONDS_PER_MINUTE;
     giving->grant.times = fact->extra == 0 ? 1u : fact->extra;
-    giving->grant.words_length = 4;
-    memcpy(giving->grant.words, "rule", 4);
+    giving->grant.words_length = sizeof GRANT_WORDS - 1u;
+    memcpy(giving->grant.words, GRANT_WORDS, sizeof GRANT_WORDS - 1u);
 }
 
 static itemsim_error fold_grant(itemsim_state *state, const itemsim_fact *fact, itemsim_runner *scratch) {
@@ -326,7 +332,7 @@ static itemsim_error fold_grant(itemsim_state *state, const itemsim_fact *fact, 
         return askbook_give(&state->asks, &scratch->giving_scratch) == ASKBOOK_APPLIED ? ITEMSIM_OK : ITEMSIM_E_ASK_REFUSED;
     }
     askbook_grant_back back = {
-        .number = fact->grant, .time_s = (uint64_t)state->minute * 60u, .person = grant_person(fact),
+        .number = fact->grant, .time_s = (uint64_t)state->minute * CORE_SECONDS_PER_MINUTE, .person = grant_person(fact),
         .owner = grant_person(fact) == ITEMSIM_PERSON_OWNER};
     return askbook_take_grant_back(&state->asks, &back) == ASKBOOK_APPLIED ? ITEMSIM_OK : ITEMSIM_E_ASK_REFUSED;
 }

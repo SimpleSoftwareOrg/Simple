@@ -140,7 +140,7 @@ static bool make_room(ownroom *room, const char *head, uint32_t attempt) {
     if (clock_gettime(CLOCK_REALTIME, &now) != 0) return false;
     int length = snprintf(room->name, sizeof room->name, "%s%ld-%lld-%ld-%u", head, (long)getpid(), (long long)now.tv_sec,
                           now.tv_nsec, attempt);
-    if (length < 0 || length >= OWNROOM_NAME_BYTES || mkdirat(room->base, room->name, 0700) != 0) return false;
+    if (length < 0 || length >= OWNROOM_NAME_BYTES || mkdirat(room->base, room->name, S_IRWXU) != 0) return false;
     room->folder = hold(room->base, room->name);
     if (room->folder < 0) (void)unlinkat(room->base, room->name, AT_REMOVEDIR);
     return room->folder >= 0;

@@ -71,13 +71,13 @@ evtake_rc evtake_check_entry(evtake_work *work) {
 
 static void write_origin(const evstep_input *input, unsigned char *expected) {
     if (input->origin == NULL) {
-        expected[10] = RAWFILE_EVENT;
+        expected[RAWFILE_TYPE_AT] = RAWFILE_EVENT;
         return;
     }
-    expected[10] = RAWFILE_RECEIVED;
-    store32(expected + 12, input->origin->system);
-    store64(expected + 16, input->origin->seq);
-    store64(expected + 24, input->origin->offset);
+    expected[RAWFILE_TYPE_AT] = RAWFILE_RECEIVED;
+    store32(expected + RAWFILE_DETAIL_AT, input->origin->system);
+    store64(expected + RAWFILE_ORIGIN_SEQ_AT, input->origin->seq);
+    store64(expected + RAWFILE_ORIGIN_OFFSET_AT, input->origin->offset);
 }
 
 static uint32_t build_expected_head(const evstep_input *input, uint32_t size, unsigned char *expected) {
@@ -86,14 +86,14 @@ static uint32_t build_expected_head(const evstep_input *input, uint32_t size, un
     uint64_t time_bits = 0;
     system_number++;
     memset(expected, 0, EVTAKE_RECEIVED_PAYLOAD_AT);
-    store32(expected + 4, size);
-    store16(expected + 8, system_number);
+    store32(expected + RAWFILE_SIZE_AT, size);
+    store16(expected + RAWFILE_SYSTEM_AT, system_number);
     write_origin(input, expected);
     store32(expected + head_at, input->head.len);
-    store16(expected + head_at + 4, input->head.kind);
-    store64(expected + head_at + 8, input->head.seq);
+    store16(expected + head_at + RAWFILE_HEAD_KIND_AT, input->head.kind);
+    store64(expected + head_at + RAWFILE_HEAD_SEQ_AT, input->head.seq);
     memcpy(&time_bits, &input->head.time_us, sizeof time_bits);
-    store64(expected + head_at + 24, time_bits);
+    store64(expected + head_at + RAWFILE_HEAD_TIME_AT, time_bits);
     return head_at + EV_HEAD_BYTES;
 }
 

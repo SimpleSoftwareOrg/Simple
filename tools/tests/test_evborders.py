@@ -39,6 +39,8 @@ LOOP_TEST_DEPS = 'deps = [":loop", "//lib/fmt/jw:jw"]'
 CALLER_TEST_DEPS = 'deps = [":caller", "//lib/fmt/jw:jw"]'
 ACCESS_TEST_DEPS = 'deps = [":access", "//lib/fmt/jw:jw"]'
 STRAY_BUCK = 'load("@gate//rules:c.bzl", "c_library")\n\nc_library(name = "stray", srcs = ["stray.c"], deps = [])\n'
+COUNTER_FILE = ('c_shared(name = "counter_file", deps = [":counter", "%s"], symbol = "simple_system", max_bytes = 8192)\n\n'
+                'c_library(')
 TALES = "systems/demo_tally/system/tales/BUCK"
 TALES_TEST = ('load("@gate//rules:c.bzl", "c_library", "c_test")\n\nc_library(name = "kit", srcs = ["tests/kit.c"], deps = [])\n\n'
               'c_test(name = "tales_test", srcs = ["tests/tales_test.c"], deps = [":kit", "%s"])\n')
@@ -157,6 +159,7 @@ CASES = [
     ("module-reaches-host", [add_dep(ROLL_BUCK, ROLL_DEPS, "//lib/drv/loop:loop")]),
     ("module-reaches-host", [add_dep(COUNTS_BUCK, COUNTS_DEPS, "//lib/edge/access:access")]),
     ("module-reaches-host", [counter_dep("//lib/mod/people/extra/catalog:catalog")]),
+    ("module-reaches-host", [edit(COUNTER_BUCK, "c_library(", COUNTER_FILE % "//lib/rt/evhost:evhost")]),
     ("crosses-subsystem", [counter_dep("//systems/demo_tally/other/helper:helper")]),
     ("crosses-system", [counter_dep("//systems/demo_kiosk/desk/desk:desk")]),
     ("crosses-system", [add_dep(COUNTS_BUCK, COUNTS_DEPS, "//systems/demo_kiosk/system:system")]),
@@ -236,6 +239,7 @@ CASES = [
     ("library-reaches-outside", [edit(EVSTEP_BUCK, KIT_FILES, 'srcs = glob(["tests/*.c"]),')]),
 ]
 PASSING = [
+    [edit(COUNTER_BUCK, "c_library(", COUNTER_FILE % "//lib/rt/evcontract:evcontract")],
     [counter_dep("//systems/demo_tally/other/catalog:catalog")],
     [counter_dep("//systems/demo_kiosk/foreign:foreign")],
     [("write", TALES, TALES_TEST % "//systems/demo_tally/system:system")],
