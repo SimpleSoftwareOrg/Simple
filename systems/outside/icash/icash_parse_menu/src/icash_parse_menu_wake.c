@@ -32,18 +32,16 @@ static menu_room *begin(const ev_view *view, const ev_head *head, ev_out *out) {
     return room;
 }
 
-bool icash_parse_menu_put_result(ev_out *out, const outcall_result *event) {
+void icash_parse_menu_put_result(ev_out *out, const outcall_result *event) {
     menu_room *room = room_of(out);
-    if (!icash_parse_menu_emit_result(out, event)) return false;
+    if (!icash_parse_menu_emit_result(out, event)) return;
     if (room != NULL) icash_parse_menu_menu_on_result(&room->after, &room->head, event);
-    return true;
 }
 
-bool icash_parse_menu_put_next(ev_out *out, const icash_parse_next *event) {
+void icash_parse_menu_put_next(ev_out *out, const icash_parse_next *event) {
     menu_room *room = room_of(out);
-    if (!icash_parse_menu_emit_parse_next(out, event)) return false;
+    if (!icash_parse_menu_emit_parse_next(out, event)) return;
     if (room != NULL) icash_parse_menu_menu_on_parse_next(&room->after, &room->head, event);
-    return true;
 }
 
 static void post(ev_out *out, const icash_parse_menu_menu *after, int64_t time_us, const clock_tick *tick) {

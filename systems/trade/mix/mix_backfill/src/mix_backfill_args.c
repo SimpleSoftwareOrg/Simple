@@ -26,8 +26,8 @@ bool mix_backfill_parse(args_reader *reader, int32_t tonight, mix_backfill_wante
     if (args_failing(reader)) return false;
     first = args_old_spelling(reader, &from_field, "from");
     last = args_old_spelling(reader, &until_field, "to");
-    (void)argday_day_2000(reader, &first, &wanted->from_night);
-    (void)argday_day_2000(reader, &last, &wanted->to_night);
+    if (argday_day_2000(reader, &first, &wanted->from_night) == ARGS_FAILED) return false;
+    if (argday_day_2000(reader, &last, &wanted->to_night) == ARGS_FAILED) return false;
     check_window(reader, tonight, wanted);
     return !args_failing(reader);
 }

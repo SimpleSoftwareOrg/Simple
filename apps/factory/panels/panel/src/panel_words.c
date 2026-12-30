@@ -94,6 +94,11 @@ bool panel_project_set(panel_project *project, uint32_t number, core_str_t name)
     return true;
 }
 
+panel_project panel_project_of(uint32_t number, core_str_t name) {
+    panel_project project;
+    return panel_project_set(&project, number, name) ? project : (panel_project){0};
+}
+
 core_str_t panel_project_str(const panel_project *project) {
     size_t bytes = project->bytes < PANEL_PROJECT_MOST ? project->bytes : PANEL_PROJECT_MOST;
     if (project->number == 0 || bytes == 0) return core_str_from_cstr("project not known");

@@ -202,7 +202,7 @@ static bool pairs_second(const club_life_pairs_case *story, club_life_pairs_seen
     if (!pairs_until_called(before) && club_life_advice_open() > 0u) {
         if (!pairs_nothing_is_true()) pairs_said_no = true;
         if (!pairs_one_step()) pairs_said_no = true;
-        (void)pairs_until_called(before);
+        if (!pairs_until_called(before) && club_life_change.calls > before) pairs_said_no = true;
     }
     seen->no_call = club_life_change.calls == before;
     club_life_change.next = CLUB_LIFE_CHANGE_WELL;

@@ -28,13 +28,17 @@ static const char loopcli_text[] =
     "factory-loop HOME first|later|free ISSUE   before all others, not now, or no word any more\n"
     "factory-loop HOME hold ISSUE      nothing is done with this ticket, whatever its state, until `free ISSUE`\n";
 
-bool loopcli_usage(const loopworld *world) {
-    return world->ops->say(world->context, core_str_from_cstr(loopcli_text));
+loopcli_end loopcli_usage(const loopworld *world) {
+    return world->ops->say(world->context, core_str_from_cstr(loopcli_text)) ? LOOPCLI_USAGE : LOOPCLI_WRONG;
 }
 
-static loopcli_end loopcli_trouble(const loopcli *cli, const char *words) {
+static void loopcli_tell(const loopcli *cli, const char *words) {
     (void)cli->world->ops->say(cli->world->context, core_str_from_cstr(words));
     (void)cli->world->ops->say(cli->world->context, core_str_from_cstr("\n"));
+}
+
+loopcli_end loopcli_trouble(const loopcli *cli, const char *words) {
+    loopcli_tell(cli, words);
     return LOOPCLI_WRONG;
 }
 
@@ -89,12 +93,14 @@ static loopcli_end loopcli_order(const loopcli *cli, const char *before, const c
     return loopcli_trouble(cli, "the order cannot be written");
 }
 
+static bool loopcli_read_number(const char *word, uint64_t *number) {
+    core_str_t text = core_str_from_cstr(word);
+    return looptext_take_number(&text, number) && text.len == 0;
+}
+
 static bool loopcli_is_number(const loopcli_words *more) {
-    core_str_t text;
     uint64_t number = 0;
-    if (more->count == 0) return false;
-    text = core_str_from_cstr(more->word[0]);
-    return text.ptr[0] != '0' && looptext_take_number(&text, &number) && text.len == 0;
+    return more->count > 0 && more->word[0][0] != '0' && loopcli_read_number(more->word[0], &number);
 }
 
 static loopcli_end loopcli_go(const loopcli *cli, const char *what, const loopcli_words *more) {
@@ -125,9 +131,8 @@ static bool loopcli_has_begun(loopbook_state state) {
 
 static loopcli_end loopcli_tell_no(const loopcli *cli, const char *number) {
     const char *words = "too late, this run does not wait for an answer any more";
-    core_str_t text = core_str_from_cstr(number);
     uint64_t run = 0;
-    (void)looptext_take_number(&text, &run);
+    if (!loopcli_read_number(number, &run)) return LOOPCLI_USAGE;
     if (!loopwork_read_journal(cli->work, false)) return loopcli_trouble(cli, "the no is written, but the journal cannot be read");
     for (uint32_t index = 0; index < cli->work->book.tickets; index++) {
         const loopbook_ticket *ticket = &cli->work->book.ticket[index];
@@ -135,7 +140,7 @@ static loopcli_end loopcli_tell_no(const loopcli *cli, const char *number) {
         if (ticket->state == LOOPBOOK_READING || ticket->state == LOOPBOOK_YES || loopbook_is_open(ticket)) return LOOPCLI_DONE;
         if (loopcli_has_begun(ticket->state)) words = "too late, publishing has begun";
     }
-    (void)loopcli_trouble(cli, words);
+    loopcli_tell(cli, words);
     return LOOPCLI_LATE;
 }
 
@@ -149,18 +154,15 @@ static loopcli_end loopcli_verdict(const loopcli *cli, const char *what, const l
 
 static bool loopcli_load(const loopcli *cli, bool repair) {
     if (loopwork_open(cli->work, cli->world) && loopwork_read_settings(cli->work) && loopwork_read_journal(cli->work, repair)) return true;
-    (void)loopcli_trouble(cli, cli->work->trouble);
+    loopcli_tell(cli, cli->work->trouble);
     return false;
 }
 
 static loopcli_end loopcli_hold(const loopcli *cli, const char *what, const loopcli_words *more) {
-    core_str_t text;
     uint64_t issue = 0;
     bool known = false;
     (void)what;
-    if (!loopcli_is_number(more)) return LOOPCLI_USAGE;
-    text = core_str_from_cstr(more->word[0]);
-    (void)looptext_take_number(&text, &issue);
+    if (!loopcli_is_number(more) || !loopcli_read_number(more->word[0], &issue)) return LOOPCLI_USAGE;
     if (!loopcli_load(cli, false)) return LOOPCLI_WRONG;
     if (!loopwork_knows(cli->work, (int64_t)issue, &known)) return loopcli_trouble(cli, cli->work->trouble);
     if (!known) return loopcli_trouble(cli, "no such ticket: it is not on the list and has no line in the journal, so nothing is held");
@@ -191,7 +193,7 @@ static loopcli_end loopcli_work(const loopcli *cli, const char *what, const loop
     const bool once = strcmp(what, "once") == 0;
     (void)more;
     if (!cli->lock(cli->context)) {
-        (void)loopcli_trouble(cli, "another loop holds the lock");
+        loopcli_tell(cli, "another loop holds the lock");
         return LOOPCLI_LOCKED;
     }
     if (!loopcli_load(cli, true)) return LOOPCLI_WRONG;
@@ -214,10 +216,8 @@ loopcli_end loopcli_run(const loopcli *cli, const char *what, const loopcli_word
     for (size_t index = 0; index < sizeof loopcli_rows / sizeof loopcli_rows[0]; index++) {
         if (strcmp(what, loopcli_rows[index].name) == 0) {
             const loopcli_end end = loopcli_rows[index].action(cli, what, more);
-            if (end == LOOPCLI_USAGE) (void)loopcli_usage(cli->world);
-            return end;
+            return end == LOOPCLI_USAGE ? loopcli_usage(cli->world) : end;
         }
     }
-    (void)loopcli_usage(cli->world);
-    return LOOPCLI_USAGE;
+    return loopcli_usage(cli->world);
 }

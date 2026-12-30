@@ -17,16 +17,15 @@ static viva_sync_after *scratch_of(ev_out *out) {
     return after;
 }
 
-viva_sync_after *viva_sync_begin(const ev_view *view, const ev_head *head, ev_out *out) {
+void viva_sync_begin(const ev_view *view, const ev_head *head, ev_out *out) {
     viva_sync_after *after = scratch_of(out);
     const viva_sync_sync *sync = viva_sync_read_sync(view);
-    if (after == NULL) return NULL;
+    if (after == NULL) return;
     after->begun = false;
-    if (sync == NULL) return NULL;
+    if (sync == NULL) return;
     memcpy(&after->sync, sync, sizeof after->sync);
     after->head = *head;
     after->begun = true;
-    return after;
 }
 
 viva_sync_after *viva_sync_after_of(ev_out *out) {
@@ -68,34 +67,38 @@ void viva_sync_post_step(const ev_view *view, const ev_head *head, ev_out *out) 
 }
 
 void viva_sync_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
-    viva_sync_after *after = viva_sync_begin(view, head, out);
+    viva_sync_begin(view, head, out);
+    viva_sync_after *after = viva_sync_after_of(out);
     if (after != NULL) viva_sync_sync_on_clock_tick(&after->sync, head, event);
     viva_sync_tick_decide(view, head, event, out);
     if (after != NULL) clockwake_after_tick(out, VIVA_CLOCK_WAKE, need_after(view, head, out), event);
 }
 
 void viva_sync_on_outcall_done(const ev_view *view, const ev_head *head, const outcall_done *event, ev_out *out) {
-    viva_sync_after *after = viva_sync_begin(view, head, out);
+    viva_sync_begin(view, head, out);
+    viva_sync_after *after = viva_sync_after_of(out);
     if (after != NULL) viva_sync_sync_on_outcall_done(&after->sync, head, event);
     viva_sync_done_decide(view, head, event, out);
     viva_sync_post_step(view, head, out);
 }
 
 void viva_sync_on_step_refused(const ev_view *view, const ev_head *head, const ev_step_refused *event, ev_out *out) {
-    (void)viva_sync_begin(view, head, out);
+    viva_sync_begin(view, head, out);
     viva_sync_refused_decide(view, head, event, out);
     viva_sync_post_step(view, head, out);
 }
 
 void viva_sync_on_rt_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
-    viva_sync_after *after = viva_sync_begin(view, head, out);
+    viva_sync_begin(view, head, out);
+    viva_sync_after *after = viva_sync_after_of(out);
     if (after == NULL) return;
     viva_sync_sync_on_rt_started(&after->sync, head, event);
     clockwake_after_start(out, VIVA_CLOCK_WAKE, need_after(view, head, out));
 }
 
 void viva_sync_on_pull_again(const ev_view *view, const ev_head *head, const viva_pull_again *event, ev_out *out) {
-    viva_sync_after *after = viva_sync_begin(view, head, out);
+    viva_sync_begin(view, head, out);
+    viva_sync_after *after = viva_sync_after_of(out);
     if (after == NULL) return;
     viva_sync_sync_on_pull_again(&after->sync, head, event);
     viva_sync_post_step(view, head, out);
@@ -108,14 +111,16 @@ static void post_lifted(const ev_view *view, ev_out *out) {
 }
 
 void viva_sync_on_opened(const ev_view *view, const ev_head *head, const notify_opened *event, ev_out *out) {
-    viva_sync_after *after = viva_sync_begin(view, head, out);
+    viva_sync_begin(view, head, out);
+    viva_sync_after *after = viva_sync_after_of(out);
     if (after == NULL) return;
     viva_sync_sync_on_opened(&after->sync, head, event, (ev_bytes){0});
     viva_sync_post_step(view, head, out);
 }
 
 void viva_sync_on_rejected(const ev_view *view, const ev_head *head, const notify_rejected *event, ev_out *out) {
-    viva_sync_after *after = viva_sync_begin(view, head, out);
+    viva_sync_begin(view, head, out);
+    viva_sync_after *after = viva_sync_after_of(out);
     if (after == NULL) return;
     viva_sync_sync_on_rejected(&after->sync, head, event);
     viva_sync_post_step(view, head, out);

@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/shared/money_venue/money_venue.h"
 #include "systems/trade/mix/mix_attend/mix_attend.h"
 #include "systems/trade/mix/mix_scheme/mix_scheme.h"
@@ -71,7 +72,7 @@ void face_money_stage_begin(void) {
     stage_sell(1, MIX_REG_BAR, stage_bar);
     stage_sell(2, MIX_REG_DOOR, stage_door);
     sheet_kit_reset();
-    (void)sheet_kit_night(SHEET_KIT_NIGHT, MONEY_SOURCE_RECEIPTS, &evening);
+    testfit_sure(sheet_kit_night(SHEET_KIT_NIGHT, MONEY_SOURCE_RECEIPTS, &evening) != NULL);
     sheet_kit_taken_up_to(SHEET_KIT_NIGHT);
     sheet_kit_terminal(SHEET_KIT_NIGHT, 4800);
 }
@@ -83,7 +84,7 @@ void face_money_stage_night(uint8_t source, int64_t bar_cents, uint32_t lines, b
     if ((lines & 1u) != 0u) stage_sell(1, MIX_REG_BAR, stage_bar);
     if ((lines & 2u) != 0u) stage_sell(2, MIX_REG_DOOR, stage_door);
     sheet_kit_reset();
-    if (source != MONEY_SOURCE_NONE) (void)sheet_kit_night(SHEET_KIT_NIGHT, source, &evening);
+    if (source != MONEY_SOURCE_NONE) testfit_sure(sheet_kit_night(SHEET_KIT_NIGHT, source, &evening) != NULL);
     if (taken) sheet_kit_taken_up_to(SHEET_KIT_NIGHT);
 }
 

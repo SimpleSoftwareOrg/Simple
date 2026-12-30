@@ -121,12 +121,13 @@ bool club_order_go_to(const root_config *root) {
 
 bool club_order_die_opening(const root_config *root, uint64_t point) {
     if (hostsim_running(&club_sim_host) && !club_sim_stopped()) return false;
+    int32_t code;
     club_order_use(root);
     if (!club_sim_die_at(point)) return false;
-    if (hostsim_start(&club_sim_host) == HOSTSIM_RUNNING) (void)hostsim_settle(&club_sim_host);
-    if (hostsim_running(&club_sim_host)) (void)club_sim_stopped();
-    (void)club_disk_revive();
-    return true;
+    code = hostsim_start(&club_sim_host);
+    if (code == HOSTSIM_RUNNING) code = hostsim_settle(&club_sim_host);
+    if (code == HOSTSIM_RUNNING) code = hostsim_stop(&club_sim_host);
+    return club_disk_revive() && code != HOSTSIM_RUNNING;
 }
 
 int64_t club_order_wall(void) {

@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/shared/venue_people/venue_people.h"
 
 typedef struct stage_state_row {
@@ -54,7 +55,7 @@ static void stage_not_sent(uint32_t number, uint32_t slot, int64_t start_after_s
     rec->actor = EDITORIAL_PUB_ACTOR_PERSON;
     rec->revision = entry->revision;
     rec->due_utc = entry->due_utc;
-    (void)posting_view_facts_pub_id(entry, rec->pub_id);
+    testfit_sure(posting_view_facts_pub_id(entry, rec->pub_id));
 }
 
 bool face_posts_stage_begin(uint8_t role) {

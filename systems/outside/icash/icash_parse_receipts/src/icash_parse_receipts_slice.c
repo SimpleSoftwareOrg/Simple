@@ -55,14 +55,14 @@ uint8_t icash_parse_receipts_slice(receipts_run *run, core_str_t body) {
     return icash_parse_receipts_listing(run);
 }
 
-bool icash_parse_receipts_emit_verdict(ev_out *out, const outcall_result *base, const receipts_verdict *verdict) {
+void icash_parse_receipts_emit_verdict(ev_out *out, const outcall_result *base, const receipts_verdict *verdict) {
     outcall_result result = *base;
     result.outcome = verdict->outcome;
     memcpy(result.done_arg, &verdict->done, sizeof result.done_arg);
-    return icash_parse_receipts_put_result(out, &result);
+    icash_parse_receipts_put_result(out, &result);
 }
 
-static bool emit_next(ev_out *out, const icash_parse_receipts_walk *walk, const receipts_run *run) {
+static void emit_next(ev_out *out, const icash_parse_receipts_walk *walk, const receipts_run *run) {
     icash_parse_next next;
     memset(&next, 0, sizeof next);
     next.go_seq = walk->go_seq;
@@ -74,27 +74,33 @@ static bool emit_next(ev_out *out, const icash_parse_receipts_walk *walk, const 
     memcpy(next.hash, walk->hash, sizeof next.hash);
     memcpy(next.arg, walk->arg, sizeof next.arg);
     memcpy(next.done, &run->done, sizeof next.done);
-    return icash_parse_receipts_put_next(out, &next);
+    icash_parse_receipts_put_next(out, &next);
 }
 
-static bool emit_data(ev_out *out, const outcall_result *base, const receipts_run *run) {
+static void emit_data(ev_out *out, const outcall_result *base, const receipts_run *run) {
     outcall_result result = *base;
     icash_done done = run->done;
     done.answer = ICASH_ANSWER_DATA;
     result.commands = run->commands;
     result.outcome = OUTCALL_OUTCOME_OK;
     memcpy(result.done_arg, &done, sizeof result.done_arg);
-    return icash_parse_receipts_put_result(out, &result);
+    icash_parse_receipts_put_result(out, &result);
 }
 
-bool icash_parse_receipts_conclude(ev_out *out, const icash_parse_receipts_walk *walk, const outcall_result *base,
+void icash_parse_receipts_conclude(ev_out *out, const icash_parse_receipts_walk *walk, const outcall_result *base,
                                    const receipts_run *run) {
     receipts_verdict verdict;
     uint8_t ended = run->ended;
     bool last_slice = walk->slices >= ICASH_PARSE_RECEIPTS_SLICES_MAX - 1u;
     if (ended == RECEIPTS_SLICE_MORE && (walk->open == 0 || last_slice)) ended = RECEIPTS_SLICE_MALFORMED;
-    if (ended == RECEIPTS_SLICE_MORE) return emit_next(out, walk, run);
-    if (ended == RECEIPTS_SLICE_DONE) return emit_data(out, base, run);
+    if (ended == RECEIPTS_SLICE_MORE) {
+        emit_next(out, walk, run);
+        return;
+    }
+    if (ended == RECEIPTS_SLICE_DONE) {
+        emit_data(out, base, run);
+        return;
+    }
     icash_parse_receipts_verdict_of(ICASH_ANSWER_MALFORMED, OUTCALL_OUTCOME_BAD_ANSWER, &verdict);
-    return icash_parse_receipts_emit_verdict(out, base, &verdict);
+    icash_parse_receipts_emit_verdict(out, base, &verdict);
 }

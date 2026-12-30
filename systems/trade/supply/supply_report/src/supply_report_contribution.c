@@ -128,7 +128,7 @@ void supply_report_contribution(const supply_report_run *run) {
     supply_report_shown shown = {.run = run, .span = &span};
     supply_report_scratch *scratch = run->scratch;
     if (!supply_report_span_read(run, &span, true)) {
-        (void)supply_report_refused(run);
+        supply_report_say_failure(run);
         return;
     }
     for (int32_t day = span.from; day <= span.until && scratch->night_count < SUPPLY_REPORT_NIGHTS_MAX; day++) {

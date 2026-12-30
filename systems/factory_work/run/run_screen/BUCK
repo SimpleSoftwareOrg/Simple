@@ -107,7 +107,7 @@ c_library(
         "//systems/factory_work/run/disk_book:disk_book",
         "//systems/factory_work/run/disk_words:disk_words",
     ],
-    deps = ["//lib/base/core:core"],
+    deps = ["//lib/base/core:core", "//lib/sim/testfit:testfit"],
 )
 
 c_library(
@@ -117,6 +117,7 @@ c_library(
     exported_deps = [":look_kit"],
     deps = [
         "//lib/base/core:core",
+        "//lib/sim/testfit:testfit",
         "//systems/factory_work/run/run_say:run_say",
     ],
 )

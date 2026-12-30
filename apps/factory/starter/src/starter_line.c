@@ -22,8 +22,10 @@ static void answer_caller(starter *self, uint32_t slot, core_str_t order) {
     size_t sent = 0;
     CORE_BUF_START(&answer, self->answer);
     starter_order_do(self, order, &answer);
-    (void)punix_send(&self->listener, slot, (punix_cbuf_t){self->answer, core_buf_len(&answer)}, &sent);
-    (void)punix_close_conn(&self->listener, slot);
+    if (punix_send(&self->listener, slot, (punix_cbuf_t){self->answer, core_buf_len(&answer)}, &sent) != PUNIX_OK || sent < core_buf_len(&answer)) {
+        starter_says(self, "an answer did not reach the one who asked", NULL);
+    }
+    punix_drop_conn(&self->listener, slot);
 }
 
 static void serve_caller(starter *self, uint32_t slot) {
@@ -39,7 +41,7 @@ static void serve_caller(starter *self, uint32_t slot) {
         return;
     }
     if (said == PUNIX_AGAIN && starter_now(self) < caller->since_ms + CALLER_MS) return;
-    if (said != PUNIX_OK || got == 0 || caller->bytes == sizeof caller->order) (void)punix_close_conn(&self->listener, slot);
+    if (said != PUNIX_OK || got == 0 || caller->bytes == sizeof caller->order) punix_drop_conn(&self->listener, slot);
 }
 
 void starter_serve(starter *self) {
@@ -79,7 +81,7 @@ void starter_sleep(starter *self, uint32_t most_ms) {
     struct pollfd watched[WAITED];
     const bool lives = self->program.process >= 0;
     int32_t wait_ms = 0;
-    (void)pproc_int32_of((int64_t)sleep_ms(self, most_ms), &wait_ms);
+    if (!pproc_int32_of((int64_t)sleep_ms(self, most_ms), &wait_ms)) wait_ms = INT32_MAX;
     watched[WATCHED_LISTENER] = watch_for(self->listener.lfd);
     watched[WATCHED_PIPE] = watch_for(self->program.pipe);
     watched[WATCHED_PROGRAM] = watch_for(self->program.watch >= 0 || !lives ? self->program.watch : self->program.child.pidfd);

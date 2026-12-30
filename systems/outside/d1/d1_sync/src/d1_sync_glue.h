@@ -58,7 +58,7 @@ typedef struct d1_sync_after {
 
 _Static_assert(sizeof(d1_sync_after) <= D1_SYNC_SCRATCH_BYTES, "the scratch holds a copy of the state");
 
-__attribute__((warn_unused_result)) d1_sync_after *d1_sync_begin(const ev_view *view, const ev_head *head, ev_out *out);
+void d1_sync_begin(const ev_view *view, const ev_head *head, ev_out *out);
 __attribute__((warn_unused_result)) d1_sync_after *d1_sync_after_of(ev_out *out);
 void d1_sync_after_started(ev_out *out, const d1_started *event);
 void d1_sync_after_ended(ev_out *out, const d1_ended *event);

@@ -27,7 +27,7 @@ static bool loopwork_is_red(const loopbook_ticket *ticket) {
 static void loopwork_put_member(core_buf_t *into, const char *name, const char *text) {
     json_writer_t writer;
     looptext_put(into, name);
-    (void)json_w_init(&writer, into);
+    json_w_start(&writer, into);
     json_w_string(&writer, core_str_from_cstr(text));
 }
 
@@ -50,7 +50,7 @@ static bool loopwork_still_runs(core_str_t request) {
 static bool loopwork_mark_request(loopwork *work, const loopbook_ticket *ticket) {
     ports_kfs_t files;
     core_str_t request;
-    (void)loopwork_arena(work, LOOPWORK_SMALL);
+    loopwork_empty_arena(work, LOOPWORK_SMALL);
     if (!loopwork_open_reading(work, ticket->open_run, &files) || !loopwork_file(work, &files, "request.json", &request)) return false;
     return !loopwork_still_runs(request) || loopwork_close_request(work, ticket, request, &files);
 }

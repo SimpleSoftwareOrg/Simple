@@ -143,7 +143,7 @@ static viewlog_said viewlog_write(const viewlog_text *viewlog, viewlog_cursor *c
     uint32_t limit = viewlog_limit(sink);
     viewlog_walk walk = {.next = plan->from, .offset = viewlog_offset(viewlog, plan->from), .shown = 0};
     core_buf_start(&room.buf, sink->bytes, sink->cap);
-    (void)json_w_init(&room.writer, &room.buf);
+    json_w_start(&room.writer, &room.buf);
     viewlog_head(&room.writer, plan->clear);
     if (!viewlog_fits(&room, limit)) return VIEWLOG_SAID_ROOM;
     viewlog_lines(viewlog, &room, &walk, limit);

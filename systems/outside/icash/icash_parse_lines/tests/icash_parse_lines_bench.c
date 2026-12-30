@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/foreign/outside_foreign.h"
 #include "systems/outside/icash/icash_lines/tests/icash_lines_doc.h"
 #include "systems/outside/icash/icash_parse_lines/tests/icash_parse_lines_bench.h"
@@ -86,7 +87,7 @@ bool lines_bench_reset(void) {
 
 void lines_bench_tills(const icash_parse_receipts_tills *tills) {
     tills_initial = *tills;
-    (void)evtest_kit_refold(&kit);
+    testfit_sure(evtest_kit_refold(&kit) == EVTEST_OK);
 }
 
 const icash_parse_lines_gos *lines_bench_gos(void) {

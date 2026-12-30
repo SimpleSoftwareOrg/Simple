@@ -245,7 +245,7 @@ c_library(
     name = "keys_kit",
     srcs = ["tests/keys_kit.c"],
     headers = ["tests/keys_kit.h"],
-    deps = ["//lib/base/core:core", "//lib/sim/simfs:simfs"],
+    deps = ["//lib/base/core:core", "//lib/sim/simfs:simfs", "//lib/sim/testfit:testfit"],
     exported_deps = [":kit", "//lib/drv/keyserve:keyserve"],
 )
 

@@ -59,9 +59,9 @@ void icash_parse_menu_slice_decide(const ev_view *view, const ev_head *head, con
     if (blob != NULL && bytes <= ICASH_WALK_BYTES_MAX) {
         core_str_t body = {(const char *)blob, bytes};
         read_slice(&menu->walk, run, body);
-        (void)icash_parse_menu_conclude(out, &menu->walk, &run->base, run);
+        icash_parse_menu_conclude(out, &menu->walk, &run->base, run);
         return;
     }
     icash_parse_menu_verdict_of(ICASH_ANSWER_MALFORMED, OUTCALL_OUTCOME_BAD_ANSWER, &run->verdict);
-    (void)icash_parse_menu_emit_verdict(out, &run->base, &run->verdict, menu->walk.call);
+    icash_parse_menu_emit_verdict(out, &run->base, &run->verdict, menu->walk.call);
 }

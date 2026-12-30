@@ -38,7 +38,7 @@ static bool cursor_load(output_cursor *cursor, uint32_t chunk) {
 static bool cursor_next(output_cursor *cursor, uint8_t *byte) {
     while (!cursor->ended && cursor->pos >= cursor->len) {
         if (cursor->chunk + 1u >= cursor->stream->count) return cursor_stop(cursor, cursor->status);
-        (void)cursor_load(cursor, cursor->chunk + 1u);
+        if (!cursor_load(cursor, cursor->chunk + 1u)) return false;
     }
     if (cursor->ended) return false;
     *byte = cursor->bytes[cursor->pos];

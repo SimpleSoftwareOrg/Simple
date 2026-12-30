@@ -1,4 +1,5 @@
 #include "apps/factory/panels/panel/tests/panel_kit.h"
+#include "lib/sim/testfit/testfit.h"
 
 #include <string.h>
 
@@ -29,7 +30,7 @@ static core_str_t kit_str(const char *words) {
 panel_head panel_kit_head(void) {
     panel_head head = {.now_s = KIT_NOW, .heard_s = KIT_NOW - KIT_YOUNG, .good_for_s = KIT_GOOD_FOR, .since_s = KIT_NOW - KIT_SINCE,
                        .total = 1, .scope = PANEL_SCOPE_ONE};
-    (void)panel_project_set(&head.project, 7, kit_str("Quince"));
+    testfit_sure(panel_project_set(&head.project, 7, kit_str("Quince")));
     return head;
 }
 
@@ -130,7 +131,7 @@ static panel_kit_fault kit_judge_words(const panel_kit_panel *panel, const panel
 
 static panel_kit_fault kit_judge_filled(const panel_kit_panel *panel, const panel_row *row) {
     panel_head head = kit_take(panel);
-    (void)panel_project_set(&head.project, 8, kit_str("Medlar"));
+    testfit_sure(panel_project_set(&head.project, 8, kit_str("Medlar")));
     head.scope = PANEL_SCOPE_ONE;
     head.heard_s = head.now_s - KIT_LATE;
     head.since_s = head.now_s - KIT_SINCE;

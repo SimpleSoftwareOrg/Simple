@@ -167,21 +167,25 @@ static void out_escaped(hands_out *out, const char *src, size_t len, bool escape
     }
 }
 
-bool hands_write_escaped(FILE *out, const char *src, size_t len, bool escape_space) {
+void hands_put_escaped(FILE *out, const char *src, size_t len, bool escape_space) {
     size_t index = 0u;
     while (index < len) {
         size_t step = hands_escape_step(src + index, len - index, escape_space);
         if (step == 0u) {
             char seq[HANDS_ESCAPE_BYTES];
             escape_byte((unsigned char)src[index], seq);
-            if (fwrite(seq, 1u, sizeof seq, out) != sizeof seq) return false;
+            if (fwrite(seq, 1u, sizeof seq, out) != sizeof seq) return;
             index++;
         } else {
-            if (fwrite(src + index, 1u, step, out) != step) return false;
+            if (fwrite(src + index, 1u, step, out) != step) return;
             index += step;
         }
     }
-    return true;
+}
+
+bool hands_write_escaped(FILE *out, const char *src, size_t len, bool escape_space) {
+    hands_put_escaped(out, src, len, escape_space);
+    return ferror(out) == 0;
 }
 
 static void out_span(hands_out *out, const hands_list *list, hands_span span, bool escape_space) {

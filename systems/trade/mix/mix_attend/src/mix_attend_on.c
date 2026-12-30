@@ -35,7 +35,7 @@ static bool asked_here(const call_request *call) {
 
 static bool well_asked(const mix_attend_run *run, const ev_view *view, uint32_t scratch_bytes) {
     uint32_t tail_bytes = 0;
-    (void)ev_view_tail(view, &tail_bytes);
+    if (ev_view_tail(view, &tail_bytes) == NULL && tail_bytes != 0u) return false;
     if (run->call->ticket.reserved != 0u || tail_bytes != run->call->args_bytes || tail_bytes > CALL_ARGS_MAX) return false;
     if (run->book == NULL || run->entries == NULL || run->schemes == NULL || run->scratch == NULL) return false;
     return scratch_bytes >= sizeof *run->scratch;

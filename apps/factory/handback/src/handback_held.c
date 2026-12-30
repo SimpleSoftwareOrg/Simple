@@ -30,6 +30,5 @@ bool handback_held(const project_book *book, char *into, size_t bytes) {
         core_buf_put_str(&text, project_texts_of(&book->rows[row]).name);
         put_reasons(&text, &book->rows[row]);
     }
-    (void)core_buf_cstr(&text);
-    return !core_buf_overflow(&text);
+    return core_buf_cstr(&text) == into && !core_buf_overflow(&text);
 }

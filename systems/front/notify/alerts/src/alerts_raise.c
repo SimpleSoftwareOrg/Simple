@@ -7,13 +7,13 @@ static void alerts_raise_valid(ev_out *out, const alerts_list *list, const notif
     uint32_t existing = alerts_index_find(list, event->kind, event->subject);
     const alerts_record *record = alerts_get(list, existing);
     if (existing != 0u && alerts_record_fits(record)) {
-        (void)alerts_say_existing(out, record);
+        alerts_say_existing(out, record);
     } else if (existing != 0u) {
-        (void)alerts_say_new(out, event, title);
+        alerts_say_new(out, event, title);
     } else if (alerts_count(list) >= NOTIFY_CAP) {
-        (void)alerts_reject(out, event, NOTIFY_REJECT_LIST_FULL);
+        alerts_reject(out, event, NOTIFY_REJECT_LIST_FULL);
     } else {
-        (void)alerts_say_new(out, event, title);
+        alerts_say_new(out, event, title);
     }
 }
 
@@ -24,7 +24,7 @@ void alerts_on_raise(const ev_view *view, const ev_head *head, const notify_rais
     (void)head;
     if (list == NULL || !alerts_kind_in_range(event->kind)) return;
     if (alerts_raise_problem(&fields) != 0u) {
-        (void)alerts_reject(out, event, NOTIFY_REJECT_BAD_FIELD);
+        alerts_reject(out, event, NOTIFY_REJECT_BAD_FIELD);
         return;
     }
     alerts_raise_valid(out, list, event, fields.title);

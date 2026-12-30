@@ -43,7 +43,8 @@ _Static_assert(offsetof(icash_backfill, queue_head) == 40, "icash_backfill has n
 _Static_assert(offsetof(icash_backfill, queue) == 48, "icash_backfill has no implicit padding");
 _Static_assert(sizeof(icash_backfill) == 16432, "the backfill is 16,432 bytes");
 
-__attribute__((warn_unused_result)) bool icash_backfill_open(icash_backfill *backfill, int32_t from_night, int32_t to_night);
+__attribute__((warn_unused_result)) bool icash_backfill_nights_fit(int32_t from_night, int32_t to_night);
+void icash_backfill_open(icash_backfill *backfill, int32_t from_night, int32_t to_night);
 void icash_backfill_push(icash_backfill *backfill, uint32_t receipt);
 void icash_backfill_pop(icash_backfill *backfill);
 __attribute__((warn_unused_result)) uint32_t icash_backfill_head(const icash_backfill *backfill);
