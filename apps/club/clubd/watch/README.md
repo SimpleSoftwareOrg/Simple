@@ -1,7 +1,7 @@
 # watch: what the club's program watches itself for
 
 The plan of `lib/drv/rootwatch` for the club. Once a minute it turns the sums of the request times into the figures of
-`systems/front/notify/watchrules` and pushes what that decides, `notify.watch_began` or `notify.watch_over`, into the front system.
+`apps/club/clubd/watchrules` and pushes what that decides, `notify.watch_began` or `notify.watch_over`, into the front system.
 
 - `clubd_watch_figures`: the hours, days and the last start of `lib/io/reqtime/sums`. A figure that is not known is
   `WATCHRULES_NOT_KNOWN`, not zero. The growth of a day is the difference between the largest size of the event file on that day and on

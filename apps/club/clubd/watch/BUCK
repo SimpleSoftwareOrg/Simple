@@ -10,10 +10,10 @@ c_library(
         "//tools/fill:tables",
     ],
     exported_deps = [
+        "//apps/club/clubd/watchrules:watchrules",
         "//lib/drv/rootsetup:rootsetup",
         "//lib/io/reqtime/sums:sums",
         "//lib/rt/evhost:evhost",
-        "//systems/front/notify/watchrules:watchrules",
     ],
     visibility = ["//apps/club/clubd/..."],
 )
