@@ -8,7 +8,7 @@
 #include "lib/base/core/parse.h"
 #include "systems/factory_crew/work/accounts/src/accounts_glue.h"
 
-enum { BYTE_BITS = 8 };
+enum { BYTE_BITS = 8, HEX_BASE = 16 };
 
 enum { ADD_VENDOR = 0, ADD_BASIS, ADD_OWN_WORK, ADD_BYTES };
 
@@ -81,10 +81,10 @@ uint8_t accounts_add(const accounts_turn *turn, const accounts_request *request)
 static bool read_digest(ev_bytes text, uint8_t *digest) {
     if (text.len != CORE_HEX_SIGNS_OF_BYTE * CREW_DIGEST_BYTES) return false;
     for (uint32_t index = 0; index < CREW_DIGEST_BYTES; index++) {
-        char lower[CORE_HEX_SIGNS_OF_BYTE] = {
-            core_ascii_lower((char)text.bytes[CORE_HEX_SIGNS_OF_BYTE * index]),
-            core_ascii_lower((char)text.bytes[CORE_HEX_SIGNS_OF_BYTE * index + 1])};
-        if (!core_hex_read(digest + index, (core_str_t){lower, sizeof lower}, 1)) return false;
+        int32_t high = core_parse_hex_nibble((char)text.bytes[CORE_HEX_SIGNS_OF_BYTE * index]);
+        int32_t low = core_parse_hex_nibble((char)text.bytes[CORE_HEX_SIGNS_OF_BYTE * index + 1]);
+        if (high < 0 || low < 0) return false;
+        digest[index] = core_at_most_u8((uint32_t)(high * HEX_BASE + low), UINT8_MAX);
     }
     return true;
 }

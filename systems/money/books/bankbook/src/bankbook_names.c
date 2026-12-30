@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/base/core/hex.h"
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/parse.h"
 #include "systems/money/books/bankbook/src/bankbook_part.h"
 
@@ -12,7 +13,8 @@ enum {
     BANKBOOK_DECIMAL_DIGITS_MAX = 19,
     BANKBOOK_DECIMAL_BYTES = 8,
     BANKBOOK_DECIMAL_BASE = 10,
-    BANKBOOK_BITS_PER_BYTE = 8
+    BANKBOOK_BITS_PER_BYTE = 8,
+    BANKBOOK_HEX_BASE = 16
 };
 
 static const char *const bankbook_kind_words[BANKBOOK_KINDS] = {
@@ -43,9 +45,10 @@ bool bankbook_kind_from_name(core_str_t name, uint8_t *kind) {
 
 static bool bankbook_hex_pairs(const char *text, const uint8_t *places, uint8_t *out) {
     for (size_t place = 0; place < BOOKS_REF_BYTES; place++) {
-        char lowered[CORE_HEX_SIGNS_OF_BYTE] = {core_ascii_lower(text[places[place]]),
-                                                core_ascii_lower(text[places[place] + 1u])};
-        if (!core_hex_read(&out[place], (core_str_t){lowered, sizeof lowered}, 1)) return false;
+        int32_t high = core_parse_hex_nibble(text[places[place]]);
+        int32_t low = core_parse_hex_nibble(text[places[place] + 1u]);
+        if (high < 0 || low < 0) return false;
+        out[place] = core_at_most_u8((uint32_t)(high * BANKBOOK_HEX_BASE + low), UINT8_MAX);
     }
     return true;
 }
