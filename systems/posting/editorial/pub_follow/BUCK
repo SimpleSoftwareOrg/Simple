@@ -30,6 +30,7 @@ c_library(
     srcs = ["tests/pub_follow_bench.c"],
     headers = ["tests/pub_follow_bench.h"],
     deps = [
+        "gate//rt:require",
         "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
         "//lib/rt/evplan:evplan",

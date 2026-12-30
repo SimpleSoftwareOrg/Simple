@@ -738,11 +738,11 @@ c_library(
     ],
     headers = ["tests/club_order_kit.h"],
     deps = [
+        "gate//rt:require",
         "//systems/posting/assist/catalog:catalog",
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/drafting:drafting",
-        "//systems/posting/editorial/posting_values:posting_values",
         "//systems/posting/editorial/posts:posts",
         "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_content:posting_content",
@@ -800,7 +800,6 @@ c_library(
         ":order_kit",
         "//lib/base/core:core",
         "//systems/posting/editorial/drafting:drafting",
-        "//systems/posting/editorial/posting_values:posting_values",
     ],
     exported_deps = [":sim_kit"],
 )
@@ -825,7 +824,6 @@ c_library(
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/drafting:drafting",
-        "//systems/posting/editorial/posting_values:posting_values",
         "//systems/posting/foreign:foreign",
     ],
     exported_deps = [

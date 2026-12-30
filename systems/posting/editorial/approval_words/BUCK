@@ -83,6 +83,7 @@ c_test(
         ":approval_words",
         "//systems/posting/shared/posting_phase:posting_phase",
         "//systems/posting/shared/posting_picture_form:posting_picture_form",
+        "gate//rt:require",
     ],
 )
 

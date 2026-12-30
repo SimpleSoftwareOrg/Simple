@@ -81,9 +81,9 @@ static bool sum_tail(const telegram_req_work *work, uint32_t *total_out) {
     return true;
 }
 
-static unsigned char *append_bytes(unsigned char *dst, const void *src, size_t len) {
-    if (len > 0) memcpy(dst, src, len);
-    return dst + len;
+static void append_bytes(unsigned char **place, const void *src, size_t len) {
+    if (len > 0) memcpy(*place, src, len);
+    *place += len;
 }
 
 static bool fill_fixed(const telegram_req_work *work, const telegram_req_call *call, outcall_request *fixed) {
@@ -110,11 +110,12 @@ bool telegram_req_pack_out(const telegram_req_work *work, const telegram_req_cal
     if (!sum_tail(work, &tail_len) || built->tail == NULL || tail_len > built->tail_cap) return false;
     if (!fill_fixed(work, call, &built->fixed)) return false;
     built->tail_bytes = tail_len;
-    cursor = append_bytes(built->tail, tg_method, sizeof tg_method - 1u);
-    cursor = append_bytes(cursor, tg_host, sizeof tg_host - 1u);
-    cursor = append_bytes(cursor, work->path_room, work->path_bytes);
-    cursor = append_bytes(cursor, tg_content_type, sizeof tg_content_type - 1u);
-    (void)append_bytes(cursor, work->body_room, work->body_bytes);
+    cursor = built->tail;
+    append_bytes(&cursor, tg_method, sizeof tg_method - 1u);
+    append_bytes(&cursor, tg_host, sizeof tg_host - 1u);
+    append_bytes(&cursor, work->path_room, work->path_bytes);
+    append_bytes(&cursor, tg_content_type, sizeof tg_content_type - 1u);
+    append_bytes(&cursor, work->body_room, work->body_bytes);
     return true;
 }
 

@@ -140,10 +140,8 @@ static void week_text_put_after_midnight(week_text_sink *sink, const week_text_n
 }
 
 static void week_text_put_when(week_text_sink *sink, const week_text_render_cfg *cfg, const post_local_date *start, bool new_day) {
-    int32_t cal_day = 0;
     if (cfg->form == WEEK_TEXT_FORM_SHORT) {
-        (void)week_text_day_of(start, &cal_day);
-        week_text_put_heading(sink, cfg->names, cal_day, true);
+        week_text_put_heading(sink, cfg->names, week_text_known_day(start), true);
         week_text_put_cstr(sink, " ");
         week_text_put_clock(sink, start);
         return;
@@ -260,7 +258,7 @@ static week_text_outcome week_text_pick_form(const week_text_ask *ask, const wee
     size_t step_count = week_text_plan_steps(ask, plan, steps);
     size_t step;
     week_text_outcome status = WEEK_TEXT_TOO_LONG;
-    (void)posting_length_fits(&desc, (core_str_t){"", 0u}, ask->with_picture != 0u, size);
+    *size = posting_length_limits(&desc, ask->with_picture != 0u);
     for (step = 0u; step < step_count; step++) {
         week_text_render_cfg cfg = {.ask = ask, .plan = plan, .names = names, .form = steps[step]};
         status = week_text_try_form(&cfg, out, &desc, size);
@@ -300,13 +298,11 @@ static bool week_text_out_usable(const week_text_out *out) {
     return out != NULL && (out->text != NULL || out->cap == 0u);
 }
 
-week_text_outcome week_text_build(const week_text_ask *ask, week_text_out *out) {
+void week_text_make(const week_text_ask *ask, week_text_out *out) {
     week_text_plan plan = {0};
     posting_length size = {0};
     week_text_outcome status;
-    if (!week_text_out_usable(out) || !week_text_reset_out(ask, out)) {
-        return WEEK_TEXT_BAD_ARG;
-    }
+    if (!week_text_out_usable(out) || !week_text_reset_out(ask, out)) return;
     status = week_text_collect(ask, &plan);
     if (status == WEEK_TEXT_OK) {
         week_text_sort(ask->events, plan.items, plan.count);
@@ -314,5 +310,27 @@ week_text_outcome week_text_build(const week_text_ask *ask, week_text_out *out) 
     }
     out->outcome = week_text_outcome_byte(status);
     week_text_finish(ask, &plan, &size, out);
-    return status;
+}
+
+static week_text_outcome week_text_outcome_of(uint8_t code) {
+    static const week_text_outcome outcomes[] = {
+        [WEEK_TEXT_OK] = WEEK_TEXT_OK,
+        [WEEK_TEXT_EMPTY] = WEEK_TEXT_EMPTY,
+        [WEEK_TEXT_TOO_LONG] = WEEK_TEXT_TOO_LONG,
+        [WEEK_TEXT_DUPLICATE_ID] = WEEK_TEXT_DUPLICATE_ID,
+        [WEEK_TEXT_NO_TITLE] = WEEK_TEXT_NO_TITLE,
+        [WEEK_TEXT_BAD_TEXT] = WEEK_TEXT_BAD_TEXT,
+        [WEEK_TEXT_BAD_LANGUAGE] = WEEK_TEXT_BAD_LANGUAGE,
+        [WEEK_TEXT_TOO_MANY_EVENTS] = WEEK_TEXT_TOO_MANY_EVENTS,
+        [WEEK_TEXT_NO_SPACE] = WEEK_TEXT_NO_SPACE,
+        [WEEK_TEXT_BAD_DATE] = WEEK_TEXT_BAD_DATE,
+        [WEEK_TEXT_BAD_ARG] = WEEK_TEXT_BAD_ARG,
+        [WEEK_TEXT_LINE_TOO_LONG] = WEEK_TEXT_LINE_TOO_LONG
+    };
+    return code <= WEEK_TEXT_LINE_TOO_LONG ? outcomes[code] : WEEK_TEXT_BAD_ARG;
+}
+
+week_text_outcome week_text_build(const week_text_ask *ask, week_text_out *out) {
+    week_text_make(ask, out);
+    return week_text_out_usable(out) ? week_text_outcome_of(out->outcome) : WEEK_TEXT_BAD_ARG;
 }

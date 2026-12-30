@@ -431,18 +431,19 @@ void instagram_req_fixed_of(const instagram_request_work *work, const ev_head *h
     fixed->to_blob = 0;
 }
 
-static unsigned char *put_part(unsigned char *place, core_str_t part) {
-    if (part.len > 0) memcpy(place, part.ptr, part.len);
-    return place + part.len;
+static void put_part(unsigned char **place, core_str_t part) {
+    if (part.len > 0) memcpy(*place, part.ptr, part.len);
+    *place += part.len;
 }
 
 void instagram_req_tail_of(const instagram_request_work *work, uint16_t operation, unsigned char *tail) {
-    unsigned char *place = put_part(tail, method_of(operation));
-    place = put_part(place, instagram_api_host());
-    place = put_part(place, core_buf_str(&work->path));
-    place = put_part(place, type_of(operation));
-    place = put_part(place, core_buf_str(&work->auth));
-    (void)put_part(place, core_buf_str(&work->body));
+    unsigned char *place = tail;
+    put_part(&place, method_of(operation));
+    put_part(&place, instagram_api_host());
+    put_part(&place, core_buf_str(&work->path));
+    put_part(&place, type_of(operation));
+    put_part(&place, core_buf_str(&work->auth));
+    put_part(&place, core_buf_str(&work->body));
 }
 
 instagram_refuse_reason instagram_build_request(const posting_content_view *content, const ev_head *head,

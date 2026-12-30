@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/rt/evcontract/evsource.h"
 #include "systems/posting/editorial/posting_setup/src/posting_setup_internal.h"
 
@@ -30,12 +31,10 @@ static bool posting_setup_newest(posting_setup_person *record, uint8_t part, uin
 
 static void posting_setup_store_email(posting_setup_person *record, uint64_t seq,
                                       const unsigned char *bytes, uint32_t count) {
-    uint8_t len = 0u;
     if (!posting_setup_newest(record, POSTING_SETUP_HAS_EMAIL, &record->email_seq, seq)) return;
     memset(record->email, 0, POSTING_SETUP_EMAIL_MAX);
     if (count > 0u) memcpy(record->email, bytes, count);
-    (void)posting_values_narrow_u8(count, &len);
-    record->email_bytes = len;
+    record->email_bytes = core_at_most_u8(count, POSTING_SETUP_EMAIL_MAX);
 }
 
 static void posting_setup_store_active(posting_setup_person *record, uint64_t seq, uint8_t active) {
@@ -155,26 +154,24 @@ bool posting_setup_is_owner(const posting_setup_state *state, const call_ticket 
 
 static bool posting_setup_fold_seeded(posting_setup_state *state, const ev_head *head, const unsigned char *bytes) {
     people_owners_seeded item;
-    uint32_t fixed = 0u;
+    const uint32_t fixed = sizeof item;
     if (head->kind != POSTING_FOREIGN_PEOPLE_OWNERS_SEEDED || head->len < sizeof item) return false;
-    (void)posting_values_narrow_u32(sizeof item, &fixed);
     memcpy(&item, bytes, sizeof item);
     posting_setup_owners_on_owners_seeded(state, head, &item, (ev_bytes){bytes + fixed, head->len - fixed, 0u});
     return true;
 }
 
 static bool posting_setup_fold_tailed(posting_setup_state *state, const ev_head *head, const unsigned char *bytes) {
-    uint32_t fixed = 0u;
     if (head->kind == POSTING_FOREIGN_PEOPLE_ADDED && head->len >= sizeof(people_added)) {
         people_added item;
-        (void)posting_values_narrow_u32(sizeof item, &fixed);
+        const uint32_t fixed = sizeof item;
         memcpy(&item, bytes, sizeof item);
         posting_setup_owners_on_added(state, head, &item, (ev_bytes){bytes + fixed, head->len - fixed, 0u});
         return true;
     }
     if (head->kind == POSTING_FOREIGN_PEOPLE_EMAIL_SET && head->len >= sizeof(people_email_set)) {
         people_email_set item;
-        (void)posting_values_narrow_u32(sizeof item, &fixed);
+        const uint32_t fixed = sizeof item;
         memcpy(&item, bytes, sizeof item);
         posting_setup_owners_on_email_set(state, head, &item, (ev_bytes){bytes + fixed, head->len - fixed, 0u});
         return true;

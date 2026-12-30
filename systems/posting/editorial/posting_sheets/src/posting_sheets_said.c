@@ -34,7 +34,7 @@ void posting_sheets_gather(const posting_page_wait_source *source, uint32_t inde
     posting_page_build_wait(&input, &words, source->room, row);
     *said = posting_sheets_source_of(&input, viewer);
     posting_sheets_hide_row(&row->item, viewer);
-    (void)posting_sheets_note_state(&row->item, said);
+    posting_sheets_note_state(&row->item, said);
 }
 
 static bool is_same_sign(char byte) {

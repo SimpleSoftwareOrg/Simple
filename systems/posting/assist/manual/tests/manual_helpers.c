@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "rt/require.h"
 #include "systems/posting/assist/manual/tests/manual_helpers.h"
 
 static uint8_t fx_u8(size_t value) {
@@ -52,7 +53,7 @@ void manual_fx_fold_outcome(manual_state *state, const manual_outcome *outcome, 
         head.seq = *seq;
         head.cause = 0;
         head.time_us = 1000;
-        (void)manual_fold(state, &head, outcome->emits[index].payload);
+        rigor_require(manual_fold(state, &head, outcome->emits[index].payload));
     }
 }
 
@@ -257,7 +258,7 @@ void manual_fx_pack_begin(manual_fx_pack_box *box, uint8_t seed, uint16_t title_
     manual_fx_spec spec = {.seed = seed, .channel = 6, .due_utc = 1700000000};
     manual_fx_pack_defaults(box);
     manual_fx_state_begin(&box->state);
-    (void)manual_fx_open_and_fold(&box->state.value, &spec, box->pub_id);
+    rigor_require(manual_fx_open_and_fold(&box->state.value, &spec, box->pub_id));
     manual_fx_state_mark(&box->state);
     manual_fx_make_event(&box->event, box->tickets, box->images);
     manual_fx_make_desc(&box->desc, 6, title_max, text_max);

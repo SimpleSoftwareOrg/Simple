@@ -5,7 +5,6 @@ c_library(
     srcs = ["src/unnamed_days.c"],
     headers = ["unnamed_days.h"],
     deps = [
-        "//systems/posting/editorial/posting_values:posting_values",
         "//systems/posting/editorial/posting_when:posting_when",
         "//systems/posting/editorial/text_dates:text_dates",
         "//systems/posting/shared/posting_zone:posting_zone",

@@ -3,7 +3,7 @@
 
 #include "apps/club/app/club_posting.h"
 #include "apps/club/app/tests/club_order_kit.h"
-#include "systems/posting/editorial/posting_values/posting_values.h"
+#include "lib/base/core/narrow.h"
 #include "systems/posting/foreign/posting_foreign.h"
 
 enum { CLUB_ORDER_ROOM = 4096, CLUB_ORDER_BLOBS = 201326592, CLUB_ORDER_BODY = 4096, CLUB_ORDER_KEPT = 8 };
@@ -93,7 +93,7 @@ static void club_order_use(const root_config *root) {
 
 static bool club_order_blob_bytes(const root_config *root, uint32_t *bytes) {
     uint64_t mark = hostsim_push_mark(root);
-    return mark <= UINT32_MAX && posting_values_narrow_u32(mark + 16777216u, bytes);
+    return mark <= UINT32_MAX && core_narrow_u32(mark + 16777216u, bytes);
 }
 
 bool club_order_start(const root_config *first) {

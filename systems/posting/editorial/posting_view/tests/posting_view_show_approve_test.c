@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "lib/base/core/narrow.h"
 #include "lib/rt/evcat/evcat.h"
 #include "systems/posting/editorial/posting_ask/posting_ask.h"
 #include "systems/posting/editorial/posting_view/tests/posting_view_show_kit.h"
@@ -132,7 +133,7 @@ static bool show_ask_call_approve(editorial_posting_answered *answer) {
                         .address = {.system = 1u, .slot = EDITORIAL_SCOPE}};
     evtest_event event = {.kind = EDITORIAL_CALL_ASKED, .payload = show_ask_req_buf,
                           .time_us = (int64_t)POSTING_VIEW_SHOW_KIT_NOW * 1000000};
-    if (!posting_view_narrow_u32(args_len, &safe_len)) return false;
+    if (!core_narrow_u32(args_len, &safe_len)) return false;
     req.args_bytes = safe_len;
     memcpy(show_ask_req_buf, &req, sizeof req);
     memcpy(show_ask_req_buf + sizeof req, show_ask_args, safe_len);

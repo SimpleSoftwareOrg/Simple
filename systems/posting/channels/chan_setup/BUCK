@@ -35,6 +35,7 @@ c_library(
     deps = [
         "//lib/base/core:core",
         "//lib/rt/evcat:evcat",
+        "//lib/sim/testfit:testfit",
         "//lib/view/rows:rows",
     ],
     exported_deps = [

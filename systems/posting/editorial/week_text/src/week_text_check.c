@@ -26,9 +26,13 @@ bool week_text_day_of(const post_local_date *date, int32_t *day_out) {
     return eutime_day_of_date((eutime_date){.year = date->year, .month = date->month, .day = date->day}, day_out);
 }
 
-int32_t week_text_night_of(const post_local_date *start) {
+int32_t week_text_known_day(const post_local_date *date) {
     int32_t cal_day = 0;
-    (void)week_text_day_of(start, &cal_day);
+    return week_text_day_of(date, &cal_day) ? cal_day : 0;
+}
+
+int32_t week_text_night_of(const post_local_date *start) {
+    const int32_t cal_day = week_text_known_day(start);
     return start->hour < WEEK_TEXT_NIGHT_END_HOUR ? cal_day - 1 : cal_day;
 }
 
@@ -174,11 +178,9 @@ static int week_text_compare_title(core_str_t left, core_str_t right) {
 }
 
 static bool week_text_comes_before(const week_text_event *left, const week_text_event *right) {
-    int32_t left_day = 0;
-    int32_t right_day = 0;
+    const int32_t left_day = week_text_known_day(&left->start);
+    const int32_t right_day = week_text_known_day(&right->start);
     int order;
-    (void)week_text_day_of(&left->start, &left_day);
-    (void)week_text_day_of(&right->start, &right_day);
     if (left_day != right_day) {
         return left_day < right_day;
     }

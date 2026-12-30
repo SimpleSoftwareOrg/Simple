@@ -66,7 +66,7 @@ void posting_watch_put_nowhere_alert(posting_view_buf *buf, const posting_view_f
     posting_view_buf_id(buf, "alert kind=no_destination subject=", entry->post_id);
     posting_view_buf_cstr(buf, " severity=person");
     if (facts->schedule != NULL && schedule_due_utc(facts->schedule, entry->post_id, &due_utc)) {
-        (void)posting_names_append_time(buf, facts, due_utc, " planned=");
+        posting_names_append_time(buf, facts, due_utc, " planned=");
     }
     posting_facts_put_nowhere_row(buf, facts, entry);
 }

@@ -4,7 +4,7 @@
 
 #include "systems/posting/channels/chan_sync/src/chan_sync_glue.h"
 
-static void emit_restart_ended(const chan_sync_item *item, ev_out *out) {
+static bool emit_restart_ended(const chan_sync_item *item, ev_out *out) {
     channels_ended ended;
     memset(&ended, 0, sizeof ended);
     memcpy(ended.pub_id, item->pub_id, CHANNELS_ID_BYTES);
@@ -16,10 +16,12 @@ static void emit_restart_ended(const chan_sync_item *item, ev_out *out) {
     ended.outcall_outcome = OUTCALL_OUTCOME_UNKNOWN;
     ended.reason = CHANNELS_UNKNOWN_RESTART;
     ended.step = item->step;
-    if (chan_sync_emit_ended(out, &ended, 0) != NULL) ev_commit(out);
+    if (chan_sync_emit_ended(out, &ended, 0) == NULL) return false;
+    ev_commit(out);
+    return true;
 }
 
-static void emit_restart_check(const chan_sync_item *item, ev_out *out) {
+static bool emit_restart_check(const chan_sync_item *item, ev_out *out) {
     channels_check_wanted wanted;
     uint8_t next_check = item->checks_done;
     next_check += 1;
@@ -30,10 +32,10 @@ static void emit_restart_check(const chan_sync_item *item, ev_out *out) {
     wanted.check_number = next_check;
     wanted.reason = CHANNELS_UNKNOWN_RESTART;
     wanted.wait_s = chan_sync_backoff_s(CHAN_SYNC_CHECK_BASE_S, CHAN_SYNC_CHECK_CAP_S, item->checks_done);
-    (void)chan_sync_emit_check_wanted(out, &wanted);
+    return chan_sync_emit_check_wanted(out, &wanted);
 }
 
-static void emit_restart_follow(const chan_sync_channel *chan, const chan_sync_item *item, ev_out *out) {
+static bool emit_restart_follow(const chan_sync_channel *chan, const chan_sync_item *item, ev_out *out) {
     channels_alert alert;
     bool repeatable = item->operation != CHANNELS_OP_EDIT && item->operation != CHANNELS_OP_DELETE;
     bool checkable = repeatable && chan->outcome_class == EDITORIAL_CLASS_LISTING &&
@@ -41,25 +43,30 @@ static void emit_restart_follow(const chan_sync_channel *chan, const chan_sync_i
     if ((chan->flags & EDITORIAL_CHAN_TWO_STEP) != 0 && item->step != CHANNELS_STEP_PUBLISH) {
         checkable = checkable && item->container_bytes > 0;
     }
-    if (checkable) {
-        emit_restart_check(item, out);
-        return;
-    }
+    if (checkable) return emit_restart_check(item, out);
     memset(&alert, 0, sizeof alert);
     memcpy(alert.pub_id, item->pub_id, CHANNELS_ID_BYTES);
     alert.channel = item->channel;
     alert.reason = CHANNELS_ALERT_UNKNOWN_GAVE_UP;
-    (void)chan_sync_emit_alert(out, &alert);
+    return chan_sync_emit_alert(out, &alert);
 }
 
-static void emit_restart_refresh_alert(const chan_sync_item *item, ev_out *out) {
+static bool emit_restart_refresh_alert(const chan_sync_item *item, ev_out *out) {
     channels_alert alert;
     memset(&alert, 0, sizeof alert);
     memcpy(alert.pub_id, item->pub_id, CHANNELS_ID_BYTES);
     alert.channel = item->channel;
     alert.reason = CHANNELS_ALERT_AUTH_EXPIRED;
     alert.stopped = 1;
-    (void)chan_sync_emit_alert(out, &alert);
+    return chan_sync_emit_alert(out, &alert);
+}
+
+static bool end_at_start(const chan_sync_after *after, const chan_sync_item *item, ev_out *out) {
+    const chan_sync_channel *chan = &after->book.channels[item->channel - 1];
+    if (item->operation == CHANNELS_OP_TOKEN_REFRESH) {
+        return chan_sync_takes_token(chan->service) || emit_restart_refresh_alert(item, out);
+    }
+    return emit_restart_ended(item, out) && emit_restart_follow(chan, item, out);
 }
 
 void chan_sync_on_rt_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
@@ -67,15 +74,7 @@ void chan_sync_on_rt_started(const ev_view *view, const ev_head *head, const ev_
     if (after == NULL) return;
     for (uint32_t index = 0; index < CHAN_SYNC_QUEUE_CAP; index++) {
         const chan_sync_item *item = &after->book.items[index];
-        if (!chan_sync_ends_at_start(item)) continue;
-        if (item->operation == CHANNELS_OP_TOKEN_REFRESH) {
-            if (!chan_sync_takes_token(after->book.channels[item->channel - 1].service)) {
-                emit_restart_refresh_alert(item, out);
-            }
-            continue;
-        }
-        emit_restart_ended(item, out);
-        emit_restart_follow(&after->book.channels[item->channel - 1], item, out);
+        if (chan_sync_ends_at_start(item) && !end_at_start(after, item, out)) return;
     }
     chan_sync_book_on_rt_started(&after->book, head, event);
     chan_sync_wake_after_start(out);

@@ -53,8 +53,7 @@ static void open_pending_due(const posting_content_state *content, const desk_jo
         reject_pending_due(out, req.due.pub_id, ASSIST_REJECTED_NOT_FOUND);
         return;
     }
-    (void)desk_jobs_open(state, &req, outcome);
-    if (outcome->emit_count == 0) {
+    if (desk_jobs_open(state, &req, outcome) && outcome->emit_count == 0) {
         reject_pending_due(out, req.due.pub_id, ASSIST_REJECTED_BAD_STATE);
         return;
     }

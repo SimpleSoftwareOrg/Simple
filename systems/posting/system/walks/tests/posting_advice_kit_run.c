@@ -369,8 +369,7 @@ static void advice_check_line(ctest_t *test, advice_context *context, const char
         advice_emit_finding(test, context, ADVICE_FIND_UNKNOWN_LEAD, marker);
         return;
     }
-    (void)advice_split_ways(marker, advice_way_pool, &way_count);
-    advice_follow_ways(test, context, line, way_count);
+    if (advice_split_ways(marker, advice_way_pool, &way_count)) advice_follow_ways(test, context, line, way_count);
 }
 
 static void advice_check_quiet_line(ctest_t *test, advice_context *context, const char *line) {

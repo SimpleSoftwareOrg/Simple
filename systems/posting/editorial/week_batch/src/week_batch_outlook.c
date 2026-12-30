@@ -30,7 +30,7 @@ static bool query_complete(const week_batch_query *query, const week_batch_appro
 
 static bool is_held(const week_batch_plan *plan, const week_batch_group *group, week_batch_outlook *answer) {
     answer->counts = (week_batch_counts){.approved = group->approved, .total = group->total, .blocking = group->blocking};
-    (void)week_batch_deadline(plan->scan->rules, group->channel, group->earliest_start, &answer->latest_utc);
+    if (!week_batch_deadline(plan->scan->rules, group->channel, group->earliest_start, &answer->latest_utc)) return false;
     if (group->blocking == 0u || plan->now_utc >= answer->latest_utc) return false;
     answer->kind = WEEK_BATCH_OUTLOOK_HELD;
     return true;

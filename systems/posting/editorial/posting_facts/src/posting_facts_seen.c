@@ -26,7 +26,7 @@ void posting_facts_put_seen(posting_view_buf *buf, const posting_view_facts *fac
     posting_answer_lines_put_seen(buf, item->confirmed, is_unseen(facts, rec), found.desc.service == CHANNELS_SERVICE_BUSINESS);
     if (!is_seen_by_person(facts, rec)) return;
     posting_view_buf_cstr(buf, " note=");
-    (void)pub_marks_put_seen(buf, facts->marks, facts->content, rec);
+    pub_marks_put_seen(buf, facts->marks, facts->content, rec);
 }
 
 static uint32_t put_person_rows(posting_view_buf *buf, const posting_view_facts *facts) {
@@ -37,7 +37,7 @@ static uint32_t put_person_rows(posting_view_buf *buf, const posting_view_facts 
         total += 1u;
         if (total > POSTING_FACTS_SEEN_ROWS) continue;
         posting_answer_lines_put_seen_post(buf, rec->post_id, rec->channel);
-        (void)pub_marks_put_seen(buf, facts->marks, facts->content, rec);
+        pub_marks_put_seen(buf, facts->marks, facts->content, rec);
         posting_view_buf_cstr(buf, "\n");
     }
     return total;

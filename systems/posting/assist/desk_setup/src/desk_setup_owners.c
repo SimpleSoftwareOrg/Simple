@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/parse.h"
 #include "lib/rt/evcontract/evsource.h"
 #include "systems/posting/assist/desk_setup/src/desk_setup_internal.h"
@@ -31,12 +32,10 @@ static bool desk_setup_newest(desk_setup_person *record, uint8_t part, uint64_t 
 
 static void desk_setup_store_email(desk_setup_person *record, uint64_t seq,
                                    const unsigned char *bytes, uint32_t count) {
-    uint8_t len = 0u;
     if (!desk_setup_newest(record, DESK_SETUP_HAS_EMAIL, &record->email_seq, seq)) return;
     memset(record->email, 0, DESK_SETUP_EMAIL_MAX);
     if (count > 0u) memcpy(record->email, bytes, count);
-    (void)desk_setup_narrow_u8(count, &len);
-    record->email_bytes = len;
+    record->email_bytes = core_at_most_u8(count, DESK_SETUP_EMAIL_MAX);
 }
 
 static void desk_setup_store_active(desk_setup_person *record, uint64_t seq, uint8_t active) {
@@ -171,10 +170,9 @@ bool desk_setup_is_owner(const desk_setup_state *state, const call_ticket *ticke
 
 static bool desk_setup_fold_seeded(desk_setup_state *state, const ev_head *head, const unsigned char *bytes) {
     people_owners_seeded item;
-    uint32_t fixed = 0u;
+    const uint32_t fixed = sizeof item;
     ev_bytes tail;
     if (head->kind != POSTING_FOREIGN_PEOPLE_OWNERS_SEEDED || head->len < sizeof item) return false;
-    (void)desk_setup_narrow_u32(sizeof item, &fixed);
     tail = (ev_bytes){.bytes = bytes + fixed, .len = head->len - fixed};
     memcpy(&item, bytes, sizeof item);
     desk_setup_owners_on_owners_seeded(state, head, &item, tail);
@@ -182,17 +180,16 @@ static bool desk_setup_fold_seeded(desk_setup_state *state, const ev_head *head,
 }
 
 static bool desk_setup_fold_tailed(desk_setup_state *state, const ev_head *head, const unsigned char *bytes) {
-    uint32_t fixed = 0u;
     if (head->kind == POSTING_FOREIGN_PEOPLE_ADDED && head->len >= sizeof(people_added)) {
         people_added item;
-        (void)desk_setup_narrow_u32(sizeof item, &fixed);
+        const uint32_t fixed = sizeof item;
         memcpy(&item, bytes, sizeof item);
         desk_setup_owners_on_added(state, head, &item, (ev_bytes){bytes + fixed, head->len - fixed, 0u});
         return true;
     }
     if (head->kind == POSTING_FOREIGN_PEOPLE_EMAIL_SET && head->len >= sizeof(people_email_set)) {
         people_email_set item;
-        (void)desk_setup_narrow_u32(sizeof item, &fixed);
+        const uint32_t fixed = sizeof item;
         memcpy(&item, bytes, sizeof item);
         desk_setup_owners_on_email_set(state, head, &item, (ev_bytes){bytes + fixed, head->len - fixed, 0u});
         return true;

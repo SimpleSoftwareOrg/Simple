@@ -118,17 +118,16 @@ static uint8_t state_seen(const posting_columns_item *item, const shown_state_fa
     return state_of_waiting(item, facts);
 }
 
-bool shown_state_note(posting_columns_item *item, const shown_state_facts *facts) {
+void shown_state_note(posting_columns_item *item, const shown_state_facts *facts) {
     const uint8_t state = state_seen(item, facts);
-    if (state == POSTING_COLUMNS_STATE_NONE || state == item->state) return false;
+    if (state == POSTING_COLUMNS_STATE_NONE || state == item->state) return;
     if (item->state == POSTING_COLUMNS_STATE_WAITS && state == POSTING_COLUMNS_STATE_NOT_SENT) {
         item->state = state;
-        return true;
+        return;
     }
     item->state = state;
     item->needs = (core_str_t){0};
     if (state != POSTING_COLUMNS_STATE_TOO_LONG && state != POSTING_COLUMNS_STATE_NO_KEY) item->step = (core_str_t){0};
-    return true;
 }
 
 void shown_state_put_reason(posting_columns_item *item, const shown_state_facts *facts) {

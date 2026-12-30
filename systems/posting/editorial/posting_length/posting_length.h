@@ -18,6 +18,7 @@ typedef struct posting_length {
 } posting_length;
 
 __attribute__((warn_unused_result)) bool posting_length_units(uint8_t service, core_str_t text, uint64_t *units);
+__attribute__((warn_unused_result)) posting_length posting_length_limits(const editorial_channel_desc *desc, bool pictured);
 __attribute__((warn_unused_result)) bool posting_length_fits(const editorial_channel_desc *desc, core_str_t text, bool pictured, posting_length *out);
 __attribute__((warn_unused_result)) bool posting_length_caption_over(const posting_content_state *content, const editorial_post_drafted *draft,
                                                                      const char *text, posting_view_buf *words);

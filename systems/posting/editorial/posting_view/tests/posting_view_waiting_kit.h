@@ -36,6 +36,7 @@ typedef enum posting_view_wait_kit_plan {
 } posting_view_wait_kit_plan;
 
 __attribute__((warn_unused_result)) bool posting_view_wait_kit_open(posting_view_bench *bench);
+void posting_view_wait_kit_again(posting_view_bench *bench);
 __attribute__((warn_unused_result)) bool posting_view_wait_kit_render(posting_view_bench *bench, uint32_t offset, uint16_t limit);
 void posting_view_wait_kit_event(uint32_t num, int64_t start_after_s, const char *title);
 void posting_view_wait_kit_channel(uint8_t channel, const char *name, uint8_t service, uint8_t image_min);

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "rt/require.h"
 #include "systems/posting/assist/desk_jobs/tests/desk_jobs_helpers.h"
 
 static desk_jobs_outcome helper_outcome;
@@ -63,7 +64,7 @@ desk_open_req helper_make_open(uint32_t number, uint8_t channel, int64_t due_utc
     req.due.attempt = 0;
     req.due.channel = channel;
     req.due.mode = EDITORIAL_MODE_DESK;
-    (void)desk_jobs_pub_key(req.due.post_id, req.due.revision, channel, req.due.pub_id);
+    rigor_require(desk_jobs_pub_key(req.due.post_id, req.due.revision, channel, req.due.pub_id));
     helper_fill_hash(req.approval_hash, helper_low_byte(0x40u + (number & 0x1Fu)));
     return req;
 }

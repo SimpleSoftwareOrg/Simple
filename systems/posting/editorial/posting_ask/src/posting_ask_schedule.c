@@ -90,12 +90,12 @@ static void schedule_chosen(const posting_ask_run *run, const posts_entry *entry
 }
 
 static bool say_plan_approval(const posting_ask_run *run, const posts_entry *entry) {
-    posting_view_buf words = words_of(run);
-    if (!schedule_choice_all_days_quiet(run->facts.rules, run->facts.content, entry, run->now_us / CORE_MICROS_PER_SECOND) ||
-        posting_ask_correction_lost_of(&run->facts, &run->scratch->gate.approval, entry)) return posting_ask_say_approval(run, entry, "Not planned: ");
-    if (!approval_words_refuse_quiet(&words, &posting_ask_judge(run, entry)->post, "Not planned: ", &run->scratch->gate.approval)) return false;
-    posting_ask_refuse_saying(run, entry->post_id, POSTING_REASON_APPROVAL_REFUSED, &words);
-    return true;
+    const bool all_quiet = schedule_choice_all_days_quiet(run->facts.rules, run->facts.content, entry, run->now_us / CORE_MICROS_PER_SECOND);
+    return posting_ask_say_approval(run, entry, &(approval_words_case){.lead = "Not planned: ", .all_quiet = all_quiet ? 1u : 0u});
+}
+
+static void refuse_plan(const posting_ask_run *run, const posts_entry *entry) {
+    if (!say_plan_approval(run, entry)) posting_ask_refuse(run, entry->post_id, POSTING_OUTCOME_REFUSED, POSTING_REASON_APPROVAL_REFUSED);
 }
 
 static void refuse_state(const posting_ask_run *run, const posts_entry *entry) {
@@ -142,7 +142,7 @@ static bool refuse_held_back(const posting_ask_run *run, const posts_entry *entr
 static bool refuse_unplannable(const posting_ask_run *run, const posts_entry *entry) {
     if (refuse_held_back(run, entry) || refuse_what_is_online(run, entry)) return true;
     if (approval_words_may_plan(&run->scratch->after.post, &run->scratch->gate.approval)) return false;
-    (void)say_plan_approval(run, entry);
+    refuse_plan(run, entry);
     return true;
 }
 
@@ -168,7 +168,7 @@ static void finish_schedule(const posting_ask_run *run, const posting_request_ti
     if (entry == NULL) {
         posting_ask_refuse(run, wish->post_id, POSTING_OUTCOME_NOT_FOUND, POSTING_REASON_POST_NOT_FOUND);
     } else if (approval_words_is_being_sent(run->facts.content, entry->post_id, entry->state, entry->revision)) {
-        (void)say_plan_approval(run, entry);
+        refuse_plan(run, entry);
     } else if (schedule_choice_may_plan(run->facts.posts, entry, wish->due_utc, &run->scratch->gate.rejected)) {
         schedule_approved(run, entry, wish);
     } else if (entry->state == EDITORIAL_POST_STALE_STATE && refuse_what_is_online(run, entry)) {

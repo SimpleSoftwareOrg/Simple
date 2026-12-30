@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/httpdef/httpdef.h"
 #include "systems/posting/channels/chan_setup/src/chan_setup_internal.h"
 #include "systems/posting/shared/posting_halt/posting_halt.h"
@@ -264,7 +265,7 @@ void chan_setup_do_status(chan_setup_run *run) {
     chan_setup_audit_spec spec = {.outcome = CHANNELS_SETUP_OUTCOME_ALLOWED, .text = run->scratch->reply_buf};
     args_known(run->reader, &keys);
     got_ch = args_u64(run->reader, &CHAN_SETUP_STATUS_CHANNEL, &raw_ch);
-    if (args_failing(run->reader) || (got_ch == ARGS_GIVEN && !chan_setup_narrow_u8(raw_ch, &filter))) {
+    if (args_failing(run->reader) || (got_ch == ARGS_GIVEN && !core_narrow_u8(raw_ch, &filter))) {
         chan_setup_finish_fail(run, CHANNELS_SETUP_OUTCOME_INVALID, CHAN_SETUP_REASON_BAD_ARGS,
                                "Refused: channel must be between 1 and 16.\n");
         return;
