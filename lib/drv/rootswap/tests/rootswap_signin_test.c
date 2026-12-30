@@ -1,4 +1,5 @@
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
@@ -13,7 +14,10 @@ enum { SOME_TURNS = 4, STATUS_OK = 200, STATUS_AWAY = 503, SECOND_MS = 1000, MIN
 enum { ANSWERS = 3, ANSWER_BYTES = 4096, FILE_MODE = 0600 };
 
 static const char KEY_REST[] = "\"kty\":\"RSA\",\"alg\":\"RS256\",\"use\":\"sig\",\"e\":\"AQAB\"";
+static const char SETTINGS[] = "ACCESS_ISSUER=https://issuer.example\nACCESS_AUDIENCE=demo-audience\n";
+static const char UNPROVEN[] = "keys not proven: ACCESS_MODE=log and the sign-in service gave no good answer";
 static bool is_silent;
+static const char *mode_line = "ACCESS_MODE=enforce\n";
 static unsigned char answers[ANSWERS][ANSWER_BYTES];
 static uint32_t answers_kept;
 
@@ -55,8 +59,14 @@ static bool keeps_answers(void) {
     return true;
 }
 
+static bool has_settings(const char *mode) {
+    static char text[ANSWER_BYTES];
+    return snprintf(text, sizeof text, "%s%s", SETTINGS, mode) > 0 && fx_write_credentials(text);
+}
+
 static bool serves_with_keys(void) {
     root_fx_reset();
+    if (!has_settings(mode_line)) return false;
     if (answers_kept > 0 && !keeps_answers()) return false;
     fx_keep_keys(true);
     fx_requests = 1;
@@ -144,7 +154,7 @@ static void t_an_application_that_gets_no_keys_gives_way(ctest_t *test) {
 static bool is_at_hand(core_str_t host, core_str_t path) {
     const https_wire wire = {.method = core_str_from_cstr("GET"), .host = host, .path = path};
     const https_exchange exchange = {.wire = &wire};
-    return rootswap_signin_kept(&rootswap_one, &(root_asked){.exchange = &exchange});
+    return rootswap_signin_kept(&rootswap_one, &(root_asked){.exchange = &exchange}, NULL);
 }
 
 static void t_only_the_same_request_is_answered_from_what_is_kept(ctest_t *test) {
@@ -158,6 +168,81 @@ static void t_only_the_same_request_is_answered_from_what_is_kept(ctest_t *test)
     CHECK(test, !is_at_hand(signin->wire.host, signin->path_written));
 }
 
+static bool serves_and_falls_silent(const char *mode) {
+    bool serves;
+    mode_line = mode;
+    serves = serves_with_keys();
+    mode_line = "ACCESS_MODE=enforce\n";
+    is_silent = true;
+    return serves;
+}
+
+static bool is_kept_waiting(void) {
+    return passes(MINUTE_SECONDS / 2) && swap_kit.ends == 0 && swap_kit.begins == 0 && fx_said_count("keys not proven") == 0 &&
+           fx_said_count("the exchange waits for it") == 1;
+}
+
+static void t_where_nobody_is_checked_it_goes_on_and_says_so(ctest_t *test) {
+    CHECK(test, serves_and_falls_silent("ACCESS_MODE=log\n"));
+    CHECK(test, passes(2) && swap_kit.end == ROOTSWAP_SWITCHED && swap_kit_running() == 1);
+    CHECK_EQ_STR(test, swap_kit.sentence, UNPROVEN);
+    CHECK_EQ_U64(test, fx_said_count(UNPROVEN), 1);
+    CHECK(test, fx_exchanges == 2 && swap_kit_keys() == 0);
+    is_silent = false;
+    CHECK(test, passes(MANY_MINUTES * MINUTE_SECONDS) && swap_kit_running() == 1);
+    CHECK_EQ_U64(test, swap_kit_keys(), 1);
+}
+
+static void t_where_nobody_is_checked_a_good_answer_is_used(ctest_t *test) {
+    CHECK(test, serves_and_falls_silent("ACCESS_MODE=log\n"));
+    is_silent = false;
+    CHECK(test, passes(2) && swap_kit.end == ROOTSWAP_SWITCHED);
+    CHECK_EQ_U64(test, swap_kit.keys_at_settle, 1);
+    CHECK_EQ_STR(test, swap_kit.sentence, "");
+    CHECK_EQ_U64(test, fx_exchanges, 2);
+}
+
+static void t_the_way_back_does_not_wait_for_keys_nobody_needs(ctest_t *test) {
+    CHECK(test, serves_and_falls_silent("ACCESS_MODE=log\n"));
+    swap_kit.settles_that_fail = 1;
+    CHECK(test, passes(2) && swap_kit.end == ROOTSWAP_BACK && swap_kit_running() == 0);
+    CHECK_EQ_U64(test, fx_exchanges, 2);
+}
+
+static void t_only_the_word_log_in_both_settings_goes_on(ctest_t *test) {
+    static const char *const strict[] = {"", "ACCESS_MODE=enforce\n"};
+    for (size_t index = 0; index < sizeof strict / sizeof strict[0]; index++) {
+        CHECK(test, serves_and_falls_silent(strict[index]) && is_kept_waiting());
+        CHECK(test, serves_and_falls_silent(strict[index]) && has_settings("ACCESS_MODE=log\n") && is_kept_waiting());
+        CHECK(test, serves_and_falls_silent("ACCESS_MODE=log\n") && has_settings(strict[index]) && is_kept_waiting());
+    }
+}
+
+static void t_a_mode_nobody_knows_is_refused(ctest_t *test) {
+    static const char *const unknown[] = {"ACCESS_MODE=\n", "ACCESS_MODE=LOG\n", "ACCESS_MODE=log2\n", "ACCESS_MODE=local\n"};
+    for (size_t index = 0; index < sizeof unknown / sizeof unknown[0]; index++) {
+        CHECK(test, serves_and_falls_silent("ACCESS_MODE=log\n") && has_settings(unknown[index]));
+        CHECK(test, passes(2) && swap_kit.end == ROOTSWAP_REFUSED && swap_kit.begins == 0 && swap_kit_running() == 0);
+    }
+}
+
+static bool opens(root_memory *memory, uint32_t which) {
+    uint16_t *const ports[] = {&memory->args.media_port, &memory->args.hooks_port, &memory->keys.port};
+    if (which >= sizeof ports / sizeof ports[0]) return false;
+    *ports[which] = 1;
+    return true;
+}
+
+static void t_media_hooks_and_the_key_page_need_keys_in_every_mode(ctest_t *test) {
+    for (uint32_t which = 0; which < 3; which++) {
+        CHECK(test, serves_and_falls_silent("ACCESS_MODE=log\n"));
+        CHECK(test, opens(rootswap_one.running.memory, which) && is_kept_waiting());
+        CHECK(test, serves_and_falls_silent("ACCESS_MODE=log\n"));
+        while (rootswap_one.step < ROOTSWAP_FOLDING) CHECK_EQ_I64(test, swap_kit_turns(1), ROOT_GOING);
+        CHECK(test, opens(rootswap_one.other.memory, which) && is_kept_waiting());
+    }
+}
+
 CTEST_SUITE("rootswap_signin",
             {"the_new_one_holds_its_keys_before_requests_are_read", t_the_new_one_holds_its_keys_before_requests_are_read},
             {"on_the_way_back_the_old_one_holds_its_keys_too", t_on_the_way_back_the_old_one_holds_its_keys_too},
@@ -165,4 +250,10 @@ CTEST_SUITE("rootswap_signin",
             {"a_service_is_asked_three_times_and_then_the_order_is_refused", t_a_service_is_asked_three_times_and_then_the_order_is_refused},
             {"kept_answers_are_read_once_and_only_with_the_keys_at_hand", t_kept_answers_are_read_once_and_only_with_the_keys_at_hand},
             {"an_application_that_gets_no_keys_gives_way", t_an_application_that_gets_no_keys_gives_way},
-            {"only_the_same_request_is_answered_from_what_is_kept", t_only_the_same_request_is_answered_from_what_is_kept})
+            {"only_the_same_request_is_answered_from_what_is_kept", t_only_the_same_request_is_answered_from_what_is_kept},
+            {"where_nobody_is_checked_it_goes_on_and_says_so", t_where_nobody_is_checked_it_goes_on_and_says_so},
+            {"where_nobody_is_checked_a_good_answer_is_used", t_where_nobody_is_checked_a_good_answer_is_used},
+            {"the_way_back_does_not_wait_for_keys_nobody_needs", t_the_way_back_does_not_wait_for_keys_nobody_needs},
+            {"only_the_word_log_in_both_settings_goes_on", t_only_the_word_log_in_both_settings_goes_on},
+            {"a_mode_nobody_knows_is_refused", t_a_mode_nobody_knows_is_refused},
+            {"media_hooks_and_the_key_page_need_keys_in_every_mode", t_media_hooks_and_the_key_page_need_keys_in_every_mode})
