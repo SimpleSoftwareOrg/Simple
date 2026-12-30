@@ -853,6 +853,7 @@ jobs:
           .github/ci/in-image.sh .github/ci/release.sh "$RUNNER_TEMP/clubd" "$RUNNER_TEMP/club-app"
           echo "sha256=$(cut -c1-64 "$RUNNER_TEMP/clubd/clubd.sha256")" >> "$GITHUB_OUTPUT"
           echo "app=$(cd "$RUNNER_TEMP/club-app" && find . -name '*.sha256' | sort | xargs -r cut -c1-64 | paste -sd ' ')" >> "$GITHUB_OUTPUT"
+          [ ! -f "$RUNNER_TEMP/club-app/host-now.txt" ] || echo mark=true >> "$GITHUB_OUTPUT"
           [ ! -f "$RUNNER_TEMP/club-app/why" ] || echo "why=$(head -n 1 "$RUNNER_TEMP/club-app/why")" >> "$GITHUB_OUTPUT"
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         id: attest
@@ -891,18 +892,27 @@ jobs:
         timeout-minutes: 2
         with:
           subject-path: ${{ runner.temp }}/club-app/club_host
-      - name: The provenance bundles of club.so and club_host go with them
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        id: attest-mark
+        if: steps.attest-host.outcome == 'success' && steps.build.outputs.mark == 'true'
+        continue-on-error: true
+        timeout-minutes: 2
+        with:
+          subject-path: ${{ runner.temp }}/club-app/host-now.txt
+      - name: The provenance bundles of the application's files go with them
         id: app
-        if: steps.attest-host.outcome == 'success'
+        if: steps.attest-host.outcome == 'success' && (steps.attest-mark.outcome == 'success' || steps.build.outputs.mark != 'true')
         continue-on-error: true
         env:
           SO: ${{ steps.attest-so.outputs.bundle-path }}
           HOST: ${{ steps.attest-host.outputs.bundle-path }}
+          MARK: ${{ steps.attest-mark.outputs.bundle-path }}
         run: |
-          [ "$(jq -s length "$SO")" = 1 ]
-          [ "$(jq -s length "$HOST")" = 1 ]
-          cp "$SO" "$RUNNER_TEMP/club-app/club.so.sigstore.json"
-          cp "$HOST" "$RUNNER_TEMP/club-app/club_host.sigstore.json"
+          cd "$RUNNER_TEMP/club-app"
+          for file in "$SO" "$HOST" ${MARK:+"$MARK"}; do [ "$(jq -s length "$file")" = 1 ] || exit 1; done
+          cp "$SO" club.so.sigstore.json
+          cp "$HOST" club_host.sigstore.json
+          [ -z "$MARK" ] || cp "$MARK" host-now.txt.sigstore.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.app.outcome == 'success'
         continue-on-error: true
@@ -1365,18 +1375,27 @@ jobs:
         timeout-minutes: 2
         with:
           subject-path: ${{ runner.temp }}/club-app/club_host
-      - name: The provenance bundles of club.so and club_host go with them
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        id: attest-mark
+        if: steps.attest-host.outcome == 'success' && steps.fetch.outputs.mark == 'true'
+        continue-on-error: true
+        timeout-minutes: 2
+        with:
+          subject-path: ${{ runner.temp }}/club-app/host-now.txt
+      - name: The provenance bundles of the application's files go with them
         id: app
-        if: steps.attest-host.outcome == 'success'
+        if: steps.attest-host.outcome == 'success' && (steps.attest-mark.outcome == 'success' || steps.fetch.outputs.mark != 'true')
         continue-on-error: true
         env:
           SO: ${{ steps.attest-so.outputs.bundle-path }}
           HOST: ${{ steps.attest-host.outputs.bundle-path }}
+          MARK: ${{ steps.attest-mark.outputs.bundle-path }}
         run: |
-          [ "$(jq -s length "$SO")" = 1 ]
-          [ "$(jq -s length "$HOST")" = 1 ]
-          cp "$SO" "$RUNNER_TEMP/club-app/club.so.sigstore.json"
-          cp "$HOST" "$RUNNER_TEMP/club-app/club_host.sigstore.json"
+          cd "$RUNNER_TEMP/club-app"
+          for file in "$SO" "$HOST" ${MARK:+"$MARK"}; do [ "$(jq -s length "$file")" = 1 ] || exit 1; done
+          cp "$SO" club.so.sigstore.json
+          cp "$HOST" club_host.sigstore.json
+          [ -z "$MARK" ] || cp "$MARK" host-now.txt.sigstore.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.app.outcome == 'success'
         continue-on-error: true

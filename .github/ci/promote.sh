@@ -10,7 +10,7 @@
 # First it prints turn=0 or turn=1: whether the merges on main up to SHA are even or odd in number, so that two pushes after each other deploy in
 # different concurrency groups and the later one gets ready on the VM while the earlier one is watched. When they cannot be counted it is 0.
 # With APP, after found=true: the club.so and club_host of the same run (artifact club-app), checked as clubd is, into APP, each with its .sha256.
-# Prints app=true for both, else app=false with the reason and an empty APP. Nothing about these two files ever stops clubd.
+# With them comes host-now.txt, when that run has it (then mark=true). Prints app=true for all of them, else app=false with the reason and an empty APP. Nothing about these two files ever stops clubd.
 set -euo pipefail
 dir="$1" sha="$2" before="${3:-}" app="${4:-}"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -77,11 +77,14 @@ vouched() { # vouched NAME: APP/NAME is the file that merge group run built, by 
 application() {
   rm -rf "$app" && mkdir -p "$app" || { no_app "no folder for them"; return 1; }
   timeout 120 gh run download "$id" -R "$repo" -n club-app -D "$app" > /dev/null 2>&1 || { no_app "merge group run $id has no artifact club-app"; return 1; }
-  vouched club.so && vouched club_host && rm -f "$app/club.so.sigstore.json" "$app/club_host.sigstore.json"
+  vouched club.so && vouched club_host || return 1
+  if compgen -G "$app/host-now.txt*" > /dev/null; then vouched host-now.txt || return 1; fi
+  rm -f "$app"/*.sigstore.json
 }
 if [ -n "$app" ]; then
   if application; then
     echo app=true
+    [ ! -e "$app/host-now.txt" ] || echo mark=true
   else
     rm -rf "$app" || true
     echo app=false

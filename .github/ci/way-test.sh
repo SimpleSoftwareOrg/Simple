@@ -319,19 +319,19 @@ stand(c="red")
 same("the entry itself red", ("tested=false", "exit 1"), push(c, old, "on"))
 stand(c="gone")
 same("a push that no group tested", NO, push(c, old, "on"))
-# The club's application goes with clubd: both files as the queue built and attested them, or neither, and clubd in every case.
-APP = ("club.so", "club_host")
+# The club's application goes with clubd: all its files as the queue built and attested them, or none, and clubd in every case.
+APP = ("club.so", "club_host", "host-now.txt")
 
 
 def application(**wrong): # WRONG: what to put in the place of a file of the artifact (None: no such file), by its name with _ for .
     stand()
-    for name in APP:
+    for name in APP[:2] if wrong.pop("two", False) else APP:
         answer(f"artifact-club-app/{name}", name)
         answer(f"artifact-club-app/{name}.sha256", subprocess.run(["sha256sum"], input=name, capture_output=True, text=True).stdout)
         answer(f"artifact-club-app/{name}.sigstore.json", "{}")
     for file in (answers / "artifact-club-app").iterdir() if wrong else ():
-        if file.name.replace(".", "_") in wrong:
-            text = wrong[file.name.replace(".", "_")]
+        if re.sub("[.-]", "_", file.name) in wrong:
+            text = wrong[re.sub("[.-]", "_", file.name)]
             file.unlink() if text is None else file.write_text(text)
 
 
@@ -341,12 +341,15 @@ def promoted(folder=work / "club-app"):
     return code, out.split()[1:], have, (work / "clubd/clubd").exists()
 
 
-BOTH = (0, ["found=true", "app=true"], sorted(name + end for name in APP for end in ("", ".sha256")), True)
+files = lambda names: sorted(name + end for name in names for end in ("", ".sha256"))
+ALL = (0, ["found=true", "app=true", "mark=true"], files(APP), True)
 ALONE = (0, ["found=true", "app=false"], [], True)
 application()
-same("club.so and club_host of the queue", BOTH, promoted())
+same("club.so, club_host and host-now.txt of the queue", ALL, promoted())
+application(two=True)
+same("a commit without host-now.txt", (0, ["found=true", "app=true"], files(APP[:2]), True), promoted())
 for name in APP:
-    word = name.replace(".", "_")
+    word = re.sub("[.-]", "_", name)
     for what, wrong in (("missing", {word: None}), ("empty", {word: ""}), ("of another build", {word: "other"}), ("without a sum", {word + "_sha256": None}),
                         ("with an empty sum", {word + "_sha256": ""}), ("with a foreign sum", {word + "_sha256": "0" * 64}), ("without a bundle", {word + "_sigstore_json": None})):
         application(**wrong)
