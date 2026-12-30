@@ -301,6 +301,8 @@ void root_line_put(core_buf_t *line, const char *text);
 void root_line_say(const root_crew *crew, core_buf_t *line, bool error);
 __attribute__((warn_unused_result)) int32_t root_fail(const root_crew *crew, const char *text);
 __attribute__((warn_unused_result)) int32_t root_fail_on(const root_crew *crew, const char *text, core_str_t detail);
+void root_warn(const root_crew *crew, const char *text);
+void root_warn_on(const root_crew *crew, const char *text, core_str_t detail);
 void root_say_lines(const root_crew *crew, core_str_t lines);
 __attribute__((warn_unused_result)) const char *root_host_rc_name(uint32_t result);
 

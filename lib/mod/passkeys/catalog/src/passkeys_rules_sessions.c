@@ -1,8 +1,9 @@
 #include <stddef.h>
 
+#include "lib/base/core/units.h"
 #include "lib/mod/passkeys/catalog/passkeys_rules.h"
 
-static const int64_t session_us = (int64_t)PASSKEYS_SESSION_DAYS * 86400 * 1000000;
+static const int64_t session_us = (int64_t)PASSKEYS_SESSION_DAYS * CORE_SECONDS_PER_DAY * CORE_MICROS_PER_SECOND;
 
 uint32_t passkeys_sessions_held(const passkeys_sessions *sessions) {
     return sessions->count < PASSKEYS_SESSIONS_MOST ? sessions->count : PASSKEYS_SESSIONS_MOST;

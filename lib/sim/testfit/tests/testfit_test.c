@@ -5,6 +5,11 @@
 
 static volatile int64_t testfit_kept;
 
+static void t_a_step_that_did_not_hold_ends_the_test(ctest_t *t) {
+    testfit_sure(true);
+    CHECK_TRAPS(t, testfit_sure(false));
+}
+
 static void t_value_that_fits_comes_back(ctest_t *t) {
     CHECK_EQ_U64(t, testfit_u8(0), 0);
     CHECK_EQ_U64(t, testfit_u8(UINT8_MAX), UINT8_MAX);
@@ -73,5 +78,6 @@ CTEST_SUITE("testfit", {"value_that_fits_comes_back", t_value_that_fits_comes_ba
             {"signed_value_too_large_ends_the_test", t_signed_value_too_large_ends_the_test},
             {"value_below_the_type_ends_the_test", t_value_below_the_type_ends_the_test},
             {"value_far_out_or_no_ascii_ends_the_test", t_value_far_out_or_no_ascii_ends_the_test},
+            {"a_step_that_did_not_hold_ends_the_test", t_a_step_that_did_not_hold_ends_the_test},
             {"value_outside_sixteen_signed_bits_ends_the_test", t_value_outside_sixteen_signed_bits_ends_the_test},
             {"low_bits_wrap_around_and_never_end_the_test", t_low_bits_wrap_around_and_never_end_the_test})

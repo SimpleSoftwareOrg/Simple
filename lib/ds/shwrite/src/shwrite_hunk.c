@@ -111,7 +111,7 @@ bool shwrite_hunk_body(shwrite_work *work, core_str_t input, size_t *offset, shw
         if (!step_counts(row_sign(line.text), &old_left, &new_left)) return refuse_counts(work, hunk->patch_line);
         if (*offset < input.len && input.ptr[*offset] == '\\') {
             if (line.text.len <= EMPTY_ROW) return refuse_bare(work, hunk->patch_line);
-            (void)shwrite_line_next(input, offset, &line);
+            if (!shwrite_line_next(input, offset, &line)) return refuse_counts(work, hunk->patch_line);
         }
     }
     hunk->body_end = *offset;
@@ -120,12 +120,11 @@ bool shwrite_hunk_body(shwrite_work *work, core_str_t input, size_t *offset, shw
 
 static bool body_next(core_str_t input, size_t *pos, const shwrite_hunk *hunk, core_str_t *out) {
     shwrite_line line = {0};
-    if (*pos >= hunk->body_end) return false;
-    (void)shwrite_line_next(input, pos, &line);
+    if (*pos >= hunk->body_end || !shwrite_line_next(input, pos, &line)) return false;
     *out = line.text;
     if (*pos < hunk->body_end && input.ptr[*pos] == '\\') {
         if (out->len != 0 && out->ptr[out->len - 1u] == '\n') out->len--;
-        (void)shwrite_line_next(input, pos, &line);
+        return shwrite_line_next(input, pos, &line);
     }
     return true;
 }
@@ -268,16 +267,14 @@ static bool emit_hunk_body(shwrite_work *work, shwrite_hunk_state *state, core_s
     return true;
 }
 
-static bool locate_empty(shwrite_hunk_state *state, const shwrite_hunk *hunk, hunk_match *match) {
+static void locate_empty(shwrite_hunk_state *state, const shwrite_hunk *hunk, hunk_match *match) {
     int64_t want = hunk->old_start + state->shift;
     size_t line_num = state->done_line;
     size_t byte_pos = state->done_byte;
-    if (want < (int64_t)state->done_line) return false;
-    if (!walk_to_line(state->content, &line_num, &byte_pos, want)) return false;
+    if (want < (int64_t)state->done_line || !walk_to_line(state->content, &line_num, &byte_pos, want)) return;
     match->count = 1;
     match->first_line = want;
     match->first_byte = byte_pos;
-    return true;
 }
 
 static bool emit_before_slice(shwrite_work *work, shwrite_hunk_state *state, size_t match_byte) {
@@ -295,7 +292,7 @@ bool shwrite_hunk_apply(shwrite_work *work, core_str_t input, shwrite_hunk_state
     hunk_match match = {0};
     int64_t want = hunk->old_start + state->shift + (hunk->old_count == 0 ? 1 : 0) - 1;
     if (hunk->old_count == 0) {
-        (void)locate_empty(state, hunk, &match);
+        locate_empty(state, hunk, &match);
     } else {
         search_hunk(state, input, hunk, &match);
     }

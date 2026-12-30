@@ -416,18 +416,16 @@ bool keyring_emit_key_stale(ev_out *out, const keyring_key_stale *event) {
     return true;
 }
 
-bool keyring_emit_lock_wanted(ev_out *out, const keyring_book_lock_wanted *event) {
+void keyring_emit_lock_wanted(ev_out *out, const keyring_book_lock_wanted *event) {
     unsigned char *payload = ev_reserve(out, KEYRING_SLOT_BOOK_LOCK_WANTED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool keyring_emit_act_ended(ev_out *out, const acts_ended *event) {
+void keyring_emit_act_ended(ev_out *out, const acts_ended *event) {
     unsigned char *payload = ev_reserve(out, KEYRING_SLOT_ACT_ENDED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

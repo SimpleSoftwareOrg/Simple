@@ -71,12 +71,11 @@ static gitrun_result end_now(gitrun *git, gitrun_result result) {
     uint64_t now = now_of(git);
     uint64_t limit = deadline_after(git, GITRUN_END_MS);
     pproc_exit_t ended;
-    (void)pproc_kill_step(&git->process, now, 0u);
-    (void)pproc_kill_step(&git->process, now, 0u);
+    pproc_kill_now(&git->process, now);
     while (pproc_poll_exit(&git->process, &ended) == PPROC_AGAIN && now_of(git) < limit) {
         (void)poll(NULL, 0, 1);
     }
-    (void)pproc_close(&git->process);
+    pproc_drop(&git->process);
     return result;
 }
 
@@ -95,7 +94,7 @@ static void give_input(gitrun *git) {
         git->input.ptr += written;
         git->input.len -= written;
         if (git->input.len == 0u) {
-            (void)pproc_end_input(&git->process);
+            pproc_drop_input(&git->process);
         }
     }
 }
@@ -136,7 +135,7 @@ static void take_said(gitrun *git) {
 
 static gitrun_result judge(gitrun *git, const pproc_exit_t *ended) {
     static const char missing[] = "fatal: not a git repository";
-    (void)pproc_close(&git->process);
+    pproc_drop(&git->process);
     git->code = ended->signal_number != 0 ? GITRUN_SIGNAL_BASE + ended->signal_number : ended->status;
     if (git->code == 0) {
         return GITRUN_OK;

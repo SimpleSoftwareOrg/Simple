@@ -309,13 +309,10 @@ static bool create_stage_dir(punix_t *listener, stage_ctx_t *stage) {
     return false;
 }
 
-static punix_rc_t fail_stage(punix_t *listener, int sock_fd, const stage_ctx_t *stage, bool has_sock) {
+static void drop_stage(punix_t *listener, int sock_fd, const stage_ctx_t *stage, bool has_sock) {
     (void)listener->sys->close(listener->sys_ctx, sock_fd);
-    if (has_sock) {
-        (void)listener->sys->unlink(listener->sys_ctx, stage->sock);
-    }
+    if (has_sock) (void)listener->sys->unlink(listener->sys_ctx, stage->sock);
     (void)listener->sys->rmdir(listener->sys_ctx, stage->dir);
-    return PUNIX_NET;
 }
 
 static punix_rc_t classify_collision(punix_t *listener, const char *path) {
@@ -329,7 +326,7 @@ static punix_rc_t classify_collision(punix_t *listener, const char *path) {
 static punix_rc_t publish_stage(punix_t *listener, int sock_fd, const stage_ctx_t *stage) {
     int64_t ren_res = listener->sys->rename(listener->sys_ctx, stage->sock, stage->path);
     if (ren_res < 0) {
-        (void)fail_stage(listener, sock_fd, stage, true);
+        drop_stage(listener, sock_fd, stage, true);
         return ren_res == -(int64_t)EEXIST ? classify_collision(listener, stage->path) : PUNIX_NET;
     }
     (void)listener->sys->rmdir(listener->sys_ctx, stage->dir);
@@ -344,11 +341,13 @@ static punix_rc_t bind_and_publish(punix_t *listener, const stage_ctx_t *stage) 
         return PUNIX_NET;
     }
     if (listener->sys->bind(listener->sys_ctx, sock_fd, stage->sock) < 0) {
-        return fail_stage(listener, sock_fd, stage, false);
+        drop_stage(listener, sock_fd, stage, false);
+        return PUNIX_NET;
     }
     if (listener->sys->chmod(listener->sys_ctx, stage->sock, stage->mode) < 0 ||
         listener->sys->listen(listener->sys_ctx, sock_fd, PUNIX_BACKLOG) < 0) {
-        return fail_stage(listener, sock_fd, stage, true);
+        drop_stage(listener, sock_fd, stage, true);
+        return PUNIX_NET;
     }
     return publish_stage(listener, sock_fd, stage);
 }
@@ -476,12 +475,15 @@ punix_rc_t punix_wait_conn(punix_t *listener, uint32_t conn, punix_want_t want, 
     return ready == 0 ? PUNIX_AGAIN : PUNIX_OK;
 }
 
-punix_rc_t punix_close_conn(punix_t *listener, uint32_t conn) {
-    if (!punix_conn_open(listener, conn)) {
-        return PUNIX_ARG;
-    }
+void punix_drop_conn(punix_t *listener, uint32_t conn) {
+    if (!punix_conn_open(listener, conn)) return;
     (void)listener->sys->close(listener->sys_ctx, listener->fd[conn]);
     listener->fd[conn] = -1;
+}
+
+punix_rc_t punix_close_conn(punix_t *listener, uint32_t conn) {
+    if (!punix_conn_open(listener, conn)) return PUNIX_ARG;
+    punix_drop_conn(listener, conn);
     return PUNIX_OK;
 }
 
@@ -490,9 +492,7 @@ punix_rc_t punix_close(punix_t *listener) {
         return PUNIX_ARG;
     }
     for (uint32_t index = 0; index < listener->max_conn; index++) {
-        if (listener->fd[index] >= 0) {
-            (void)listener->sys->close(listener->sys_ctx, listener->fd[index]);
-        }
+        if (listener->fd[index] >= 0) (void)listener->sys->close(listener->sys_ctx, listener->fd[index]);
     }
     (void)listener->sys->close(listener->sys_ctx, listener->lfd);
     reset(listener);

@@ -24,7 +24,7 @@ static bool list_on(shread_run *run) {
 
 static void climb_behind(shread_walk *walk) {
     size_t whole = walk->spot.length;
-    (void)shread_climb(&walk->spot);
+    shread_leave(&walk->spot);
     size_t from = walk->spot.length == 0 ? 0 : walk->spot.length + 1u;
     walk->cursor.length = whole - from;
     memcpy(walk->cursor.last, walk->spot.path + from, whole - from);

@@ -26,6 +26,7 @@ c_library(
     srcs = ["tests/inbox_ask_bench.c"],
     headers = ["tests/inbox_ask_bench.h"],
     deps = [
+        "//lib/sim/testfit:testfit",
         "//lib/view/rows:rows",
     ],
     exported_deps = [

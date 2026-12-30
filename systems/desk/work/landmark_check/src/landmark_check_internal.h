@@ -36,17 +36,17 @@ typedef struct landmark_check_scan {
 
 __attribute__((warn_unused_result)) const landmark_check_state *landmark_check_read_state(const ev_view *view);
 void landmark_check_emit_checked(ev_out *out, const work_guest_landmark_checked *event);
-__attribute__((warn_unused_result)) bool landmark_check_emit_screen_wanted(ev_out *out, const work_guest_screen_wanted *event);
-__attribute__((warn_unused_result)) bool landmark_check_emit_verify_asked(ev_out *out, const work_verify_asked *event);
-__attribute__((warn_unused_result)) bool landmark_check_request_frame(ev_out *out);
-__attribute__((warn_unused_result)) bool landmark_check_request_verify(ev_out *out, const uint8_t frame_hash[WORK_HASH_BYTES]);
+void landmark_check_emit_screen_wanted(ev_out *out, const work_guest_screen_wanted *event);
+void landmark_check_emit_verify_asked(ev_out *out, const work_verify_asked *event);
+void landmark_check_request_frame(ev_out *out);
+void landmark_check_request_verify(ev_out *out, const uint8_t frame_hash[WORK_HASH_BYTES]);
 void landmark_check_wake_after_step(const landmark_check_state *state, ev_out *out);
 void landmark_check_wake_after_tick(const ev_head *head, const clock_tick *event, ev_out *out);
 
 __attribute__((warn_unused_result)) landmark_check_scan landmark_check_scan_playbook(const work_playbook_loaded *header, ev_bytes tail);
 __attribute__((warn_unused_result)) const landmark_check_playbook *landmark_check_find_playbook(const landmark_check_state *state,
                                                            const uint8_t playbook_hash[WORK_HASH_BYTES]);
-__attribute__((warn_unused_result)) bool landmark_check_playbook_insert(landmark_check_state *state, const work_playbook_loaded *event,
+void landmark_check_playbook_insert(landmark_check_state *state, const work_playbook_loaded *event,
                                                                         const landmark_check_scan *scan);
 __attribute__((warn_unused_result)) uint8_t landmark_check_request_action(const landmark_check_state *state,
                                                                           const work_guest_landmark_wanted *event);

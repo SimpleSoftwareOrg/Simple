@@ -25,12 +25,17 @@ bool shfind_add(shfind_spot *spot, core_str_t part) {
     return true;
 }
 
-bool shfind_climb(shfind_spot *spot) {
-    if (spot->length == 0) return false;
+void shfind_leave(shfind_spot *spot) {
+    if (spot->length == 0) return;
     while (spot->length != 0 && spot->path[spot->length - 1u] != '/') spot->length--;
     if (spot->length != 0) spot->length--;
     spot->row = NULL;
-    return true;
+}
+
+bool shfind_climb(shfind_spot *spot) {
+    bool below = spot->length != 0;
+    shfind_leave(spot);
+    return below;
 }
 
 bool shfind_is_folder(const treerows_row *row) {
@@ -72,7 +77,7 @@ static shfind_found follow_link(path_way *way) {
     core_str_t target = {0};
     way->followed++;
     if (way->followed > FOLLOWED || !tree->bytes(tree->context, way->spot->row, &target)) return SHFIND_OUTSIDE;
-    (void)shfind_climb(way->spot);
+    shfind_leave(way->spot);
     return push(way, target) ? SHFIND_FOUND : SHFIND_OUTSIDE;
 }
 

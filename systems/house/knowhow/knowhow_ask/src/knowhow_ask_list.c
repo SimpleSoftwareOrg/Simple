@@ -62,6 +62,7 @@ static bool knowhow_ask_list_before(const void *context, uint32_t left, uint32_t
     const knowhow_ask_match *matches = list->run->scratch->matches;
     const knowhow_keep_article *first = &book->articles[matches[left].index];
     const knowhow_keep_article *second = &book->articles[matches[right].index];
+    list->run->scratch->offsets[1]++;
     if (first->changed_us != second->changed_us) return first->changed_us > second->changed_us;
     return first->article > second->article;
 }
@@ -85,7 +86,7 @@ static uint32_t knowhow_ask_list_collect(list_subject *list) {
         matches[count].index = index & UINT16_MAX;
         count++;
     }
-    if (list->newest) list->run->scratch->offsets[1] = knowhow_columns_sort(&order, count);
+    if (list->newest) knowhow_columns_sort(&order, count);
     return count;
 }
 
@@ -140,14 +141,14 @@ static void read_filters(const knowhow_ask_run *run, list_subject *list) {
     if (list->tag.len > KNOWHOW_ASK_TAG_MAX || !knowhow_columns_text_holds(list->tag, false)) {
         args_fail(run->reader, "tag must be 1 to 64 bytes of UTF-8 text without control characters");
     }
-    (void)args_bool(run->reader, &stale_field, &list->stale);
-    (void)args_bool(run->reader, &archived_field, &list->archived);
-    (void)args_bool(run->reader, &to_read_field, &list->to_read);
+    list->stale = args_bool_or(run->reader, &stale_field, false);
+    list->archived = args_bool_or(run->reader, &archived_field, false);
+    list->to_read = args_bool_or(run->reader, &to_read_field, false);
     if (!args_failing(run->reader) && list->to_read && list->archived) {
         args_fail(run->reader, "to_read cannot be given with archived");
     }
-    (void)args_bool(run->reader, &newest_field, &list->newest);
-    (void)knowhow_ask_offset(run->reader, &list->offset);
+    list->newest = args_bool_or(run->reader, &newest_field, false);
+    list->offset = knowhow_ask_offset(run->reader);
 }
 
 static uint8_t knowhow_ask_list_flag(bool holds) {
@@ -259,7 +260,7 @@ void knowhow_ask_history(const knowhow_ask_run *run) {
     uint32_t number = 0;
     history_subject history = {.run = run};
     rows_reply reply = {.fill = fill_history, .subject = &history};
-    (void)knowhow_ask_id(run->reader, "article", true, &number);
+    number = knowhow_ask_id(run->reader, "article", true);
     history.article = knowhow_ask_article(run, number, HOUSE_KNOWHOW_HISTORY);
     if (history.article != NULL) knowhow_ask_known(run, history_keys, HISTORY_KEYS);
     if (knowhow_ask_refused(run)) return;

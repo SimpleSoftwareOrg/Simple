@@ -140,12 +140,11 @@ posting_lines_moved approval_words_sheet_moved(const approval_words_post *post, 
     const uint8_t bot_now = found->route.is_test != 0 ? bots : 0u;
     uint8_t shown[EDITORIAL_HASH_BYTES];
     posting_lines_moved moved = {.now = posting_lines_place_of(now, sheet_kind(now, NULL), bot_now)};
-    for (uint32_t index = 0; index < sizeof thens / sizeof thens[0]; index++) {
-        const sheet_place_then then = thens[index];
-        const uint8_t kind = sheet_kind(now, then.ids);
-        if (then.ids == NULL || !sheet_was_for(post, &then, asked)) continue;
+    for (const sheet_place_then *then = thens; then < thens + sizeof thens / sizeof thens[0]; then++) {
+        const uint8_t kind = sheet_kind(now, then->ids);
+        if (then->ids == NULL || !sheet_was_for(post, then, asked)) continue;
         moved.now = posting_lines_place_of(now, kind, bot_now);
-        moved.shown = posting_lines_place_of(then.ids, kind, then.is_test != 0 ? bots : 0u);
+        moved.shown = posting_lines_place_of(then->ids, kind, then->is_test != 0 ? bots : 0u);
         moved.has_new_words = !approval_words_sheet_hash(post, found, shown) || !same_words(shown, asked);
         break;
     }

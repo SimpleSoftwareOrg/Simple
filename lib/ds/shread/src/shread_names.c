@@ -41,10 +41,9 @@ bool shread_base_ready(shread_run *run) {
 void shread_base_step(shread_run *run) {
     core_str_t name = {0};
     core_str_t ending = {0};
-    (void)shread_operand(run, &run->operands, &name);
-    (void)shread_operand(run, &run->operands, &ending);
+    bool has_ending = shread_operand(run, &run->operands, &name) && shread_operand(run, &run->operands, &ending);
     name = shread_base(name);
-    if (name.len > ending.len && core_str_eq((core_str_t){name.ptr + (name.len - ending.len), ending.len}, ending)) name.len -= ending.len;
+    if (has_ending && name.len > ending.len && core_str_eq((core_str_t){name.ptr + (name.len - ending.len), ending.len}, ending)) name.len -= ending.len;
     shread_put(run, name);
     shread_put_word(run, "\n");
     run->finished = true;

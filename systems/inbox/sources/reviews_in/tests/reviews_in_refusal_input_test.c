@@ -85,7 +85,7 @@ static void reviews_in_refusal_input_check_settings_rejected(ctest_t *test,
     CHECK(test, reviews_in_bench_open());
     CHECK(test, reviews_in_bench_set_settings(120U, 30U));
     CHECK_EQ_I64(test, reviews_in_refusal_input_fold(SOURCES_REVIEWS_SETTINGS, invalid, sizeof *invalid), EVTEST_OK);
-    CHECK(test, reviews_in_poll_settings(reviews_in_bench_poll(), &cfg));
+    reviews_in_poll_settings(reviews_in_bench_poll(), &cfg);
     CHECK_EQ_U64(test, cfg.period_s, 120U);
     CHECK_EQ_U64(test, cfg.cold_start_days, 30U);
 }

@@ -67,7 +67,7 @@ static const ev_entry *graft_entry(evgraft_walk_ctx *ctx, const ev_entry *src) {
     if (src == NULL) return NULL;
     mapped = evgraft_map_find(&ctx->arena->entries, src);
     if (mapped != NULL) return mapped;
-    app_entry = evgraft_find_app_entry(ctx, src->name, NULL);
+    app_entry = evgraft_find_app_entry(ctx, src->name);
     if (app_entry != NULL) {
         evgraft_map_put(&ctx->arena->entries, src, app_entry);
         return app_entry;

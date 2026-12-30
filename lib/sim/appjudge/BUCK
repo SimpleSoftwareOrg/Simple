@@ -45,6 +45,7 @@ c_library(
         "//lib/mod/outcall/catalog:catalog",
         "//lib/mod/signin/catalog:catalog",
         "//lib/mod/ui/catalog:catalog",
+        "//lib/sim/testfit:testfit",
     ],
     exported_deps = [
         ":appjudge",

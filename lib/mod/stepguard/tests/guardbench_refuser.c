@@ -1,5 +1,6 @@
 #include "lib/mod/stepguard/tests/guardbench_refuser.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 #include "lib/mod/clock/catalog/clock_catalog.h"
@@ -40,7 +41,7 @@ static void on_ask(const ev_view *view, const ev_head *head, const unsigned char
     (void)view;
     (void)head;
     memcpy(&ask, payload, sizeof ask);
-    if (ask.act == GUARDBENCH_UNDECLARED) (void)ev_reserve(out, GUARDBENCH_WAKE, CLOCK_WAKE_BYTES);
+    if (ask.act == GUARDBENCH_UNDECLARED && ev_reserve(out, GUARDBENCH_WAKE, CLOCK_WAKE_BYTES) != NULL) abort();
     if (ask.act == GUARDBENCH_UNRESERVED) ev_commit(out);
 }
 

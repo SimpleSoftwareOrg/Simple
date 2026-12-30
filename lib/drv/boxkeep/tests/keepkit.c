@@ -1,4 +1,5 @@
 #include "lib/drv/boxkeep/tests/keepkit.h"
+#include "lib/sim/testfit/testfit.h"
 
 #include <errno.h>
 #include <string.h>
@@ -137,7 +138,8 @@ void keepkit_put(const char *name, const void *bytes, size_t count) {
 }
 
 void keepkit_remove(const char *name) {
-    (void)simfs_remove(&kit.disk, core_str_from_cstr(name));
+    const ports_kfs_err_t said = simfs_remove(&kit.disk, core_str_from_cstr(name));
+    testfit_sure(said == PORTS_KFS_OK || said == PORTS_KFS_E_NOT_FOUND);
 }
 
 void keepkit_order(const char *cwd, const char *program) {
@@ -154,7 +156,7 @@ void keepkit_order(const char *cwd, const char *program) {
         order.clear[0] = words[3];
     }
     len = boxorder_write(text, &order);
-    (void)sha256_of(text, len, kit_digest);
+    sha256_must(text, len, kit_digest);
     keepkit_put("c1-e1-a7.order", text, len);
     keepkit_wall(KEEPKIT_WALL_MS);
 }
@@ -168,7 +170,7 @@ void keepkit_wall(uint64_t wall_limit_ms) {
     attemptfile_spec spec = {.key = keepkit_key, .job = 5, .wall_limit_ms = wall_limit_ms};
     uint8_t bytes[ATTEMPTFILE_SPEC_BYTES];
     memcpy(spec.spec_digest, kit_digest, sizeof kit_digest);
-    (void)attemptfile_spec_write(bytes, &spec);
+    testfit_sure(attemptfile_spec_write(bytes, &spec));
     keepkit_put("c1-e1-a7.spec", bytes, sizeof bytes);
 }
 
@@ -178,10 +180,10 @@ void keepkit_stop(void) {
 
 static void kit_add_programs(void) {
     for (size_t place = 0; place < sizeof kit_programs / sizeof kit_programs[0]; place++) {
-        (void)simproc_program_add(&kit.world, &kit_programs[place]);
+        testfit_sure(simproc_program_add(&kit.world, &kit_programs[place]));
     }
     for (size_t place = 0; place < sizeof kit_clears / sizeof kit_clears[0]; place++) {
-        (void)simproc_program_add(&kit.world, &kit_clears[place]);
+        testfit_sure(simproc_program_add(&kit.world, &kit_clears[place]));
     }
 }
 
@@ -196,9 +198,9 @@ keepkit *keepkit_begin_world(const char *program, uint64_t seed) {
     kit.program = program;
     kit.boot = KEEPKIT_BOOT;
     kit.holder = -1;
-    (void)simfs_init(&kit.disk, kit_storage, sizeof kit_storage, KEEPKIT_FILES, KEEPKIT_DISK_BYTES);
+    testfit_sure(simfs_init(&kit.disk, kit_storage, sizeof kit_storage, KEEPKIT_FILES, KEEPKIT_DISK_BYTES));
     simclock_init(&kit.clock, KEEPKIT_START_MS);
-    (void)simproc_init(&kit.world, simclock_port(&kit.clock), seed);
+    testfit_sure(simproc_init(&kit.world, simclock_port(&kit.clock), seed));
     kit_add_programs();
     keepkit_order("/work/box", program);
     return &kit;
@@ -249,7 +251,7 @@ bool keepkit_dead(void) {
 
 uint64_t keepkit_used(void) {
     uint64_t free_bytes = 0;
-    (void)simfs_free_bytes(&kit.disk, &free_bytes);
+    testfit_sure(simfs_free_bytes(&kit.disk, &free_bytes) == PORTS_KFS_OK);
     return KEEPKIT_DISK_BYTES - free_bytes;
 }
 

@@ -5,7 +5,7 @@
 #include "lib/mod/declare/catalog/declare_catalog.h"
 #include "lib/view/served/served.h"
 
-enum { TOOL_KEY_SLOTS = 8, TOOL_KEY_ROWS = 256, FAMILY_KEY_SLOTS = 32, BITS = 8, TOOL_BYTES = ENDPOINTS_TOOLS_MAX / BITS };
+enum { TOOL_KEY_SLOTS = 8, TOOL_KEY_ROWS = ENDPOINTS_TOOLS_MAX, FAMILY_KEY_SLOTS = 32, BITS = 8, TOOL_BYTES = ENDPOINTS_TOOLS_MAX / BITS };
 
 typedef struct view_build {
     const endpoints_state *table;
@@ -145,7 +145,7 @@ static void place_tool(view_build *build, uint16_t slot) {
     build->tools++;
 }
 
-static void fill_tools(view_build *build) {
+__attribute__((noinline)) static void fill_tools(view_build *build) {
     uint32_t last = 0;
     bool first = true;
     uint16_t slot = next_tool(build, last, first);
@@ -190,7 +190,7 @@ static void place_family(view_build *build, uint16_t slot) {
     build->server->server.n_families++;
 }
 
-static void fill_families(view_build *build) {
+__attribute__((noinline)) static void fill_families(view_build *build) {
     uint32_t last = 0;
     bool first = true;
     uint16_t slot = next_family(build, last, first);
@@ -207,27 +207,32 @@ static bool counts_hold(const endpoints_menu *menu) {
            menu->action_count <= ENDPOINTS_ACTIONS_MAX;
 }
 
+static void check_text(view_build *build, endpoints_text span) {
+    core_str_t text;
+    if (!served_text(build->table, span, &text)) build->sound = false;
+}
+
 static void check_tool(view_build *build, const endpoints_tool *tool) {
-    (void)text_at(build, tool->name);
-    (void)text_at(build, tool->title);
-    (void)text_at(build, tool->description);
-    (void)text_at(build, tool->schema);
+    check_text(build, tool->name);
+    check_text(build, tool->title);
+    check_text(build, tool->description);
+    check_text(build, tool->schema);
 }
 
 static void check_family(view_build *build, const endpoints_family *family) {
-    (void)text_at(build, family->name);
-    (void)text_at(build, family->title);
-    (void)text_at(build, family->summary);
+    check_text(build, family->name);
+    check_text(build, family->title);
+    check_text(build, family->summary);
 }
 
 static void check_action(view_build *build, const endpoints_action *action) {
-    (void)text_at(build, action->family);
-    (void)text_at(build, action->name);
-    (void)text_at(build, action->summary);
-    (void)text_at(build, action->tool);
+    check_text(build, action->family);
+    check_text(build, action->name);
+    check_text(build, action->summary);
+    check_text(build, action->tool);
 }
 
-static void check_spans(view_build *build) {
+__attribute__((noinline)) static void check_spans(view_build *build) {
     const endpoints_menu *menu = &build->table->menu;
     for (uint16_t slot = 0; slot < ENDPOINTS_TOOLS_MAX; slot++) {
         if (menu->tools[slot].accepted == 1u) check_tool(build, &menu->tools[slot]);
@@ -250,14 +255,18 @@ static void fill_server(view_build *build) {
     server->families = build->server->families;
 }
 
+__attribute__((noinline)) static void order_actions(view_build *build) {
+    for (uint16_t slot = 0; slot < ENDPOINTS_ACTIONS_MAX; slot++) mark_action(build, slot);
+    for (uint16_t slot = 0; slot < ENDPOINTS_ACTIONS_MAX; slot++) prune_action(build, slot);
+}
+
 bool served_build(mcpwrap_server *server, const endpoints_state *table, uint32_t systems, uint16_t actions) {
     view_build build = {.table = table, .server = server, .known = actions, .served = systems};
     memset(&server->server, 0, sizeof server->server);
     build.sound = counts_hold(&table->menu);
     check_spans(&build);
     fill_server(&build);
-    for (uint16_t slot = 0; slot < ENDPOINTS_ACTIONS_MAX; slot++) mark_action(&build, slot);
-    for (uint16_t slot = 0; slot < ENDPOINTS_ACTIONS_MAX; slot++) prune_action(&build, slot);
+    order_actions(&build);
     fill_tools(&build);
     fill_families(&build);
     if (!build.sound) memset(&server->server, 0, sizeof server->server);

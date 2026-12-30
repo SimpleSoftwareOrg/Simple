@@ -44,7 +44,7 @@ static void t_message_ready_matches_mail_receive_layout(ctest_t *test) {
 static void t_defaults_and_limits_pinned(ctest_t *test) {
     sources_settings_set settings;
     CHECK(test, telegram_in_bench_open());
-    CHECK(test, telegram_in_poll_settings(telegram_in_bench_poll(), &settings));
+    telegram_in_poll_settings(telegram_in_bench_poll(), &settings);
     CHECK_EQ_U64(test, settings.period_s, 60);
     CHECK_EQ_U64(test, settings.timeout_s, 0);
     CHECK_EQ_U64(test, settings.limit, 20);

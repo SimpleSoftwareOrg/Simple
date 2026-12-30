@@ -135,7 +135,7 @@ __attribute__((warn_unused_result)) bool reviews_in_stopped(const reviews_in_pol
 __attribute__((warn_unused_result)) reviews_in_rating_summary reviews_in_summary(const reviews_in_poll *poll);
 __attribute__((warn_unused_result)) bool reviews_in_in_flight(const reviews_in_poll *poll);
 __attribute__((warn_unused_result)) bool reviews_in_target(const reviews_in_poll *poll, reviews_shared_target *out_target);
-__attribute__((warn_unused_result)) bool reviews_in_poll_settings(const reviews_in_poll *poll, sources_reviews_settings *out_settings);
+void reviews_in_poll_settings(const reviews_in_poll *poll, sources_reviews_settings *out_settings);
 
 __attribute__((warn_unused_result)) bool reviews_in_thread_hash(core_str_t review_id, uint8_t out_hash[SOURCES_HASH_BYTES]);
 __attribute__((warn_unused_result)) bool reviews_in_sender_hash(core_str_t review_name, uint8_t out_hash[SOURCES_HASH_BYTES]);

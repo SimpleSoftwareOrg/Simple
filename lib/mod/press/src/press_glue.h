@@ -37,7 +37,7 @@ enum {
 
 __attribute__((warn_unused_result)) const press_settings *press_read_settings(const ev_view *view);
 __attribute__((warn_unused_result)) const press_book *press_read_book(const ev_view *view);
-__attribute__((warn_unused_result)) bool press_emit_answered(ev_out *out, const press_answered *event);
+void press_emit_answered(ev_out *out, const press_answered *event);
 __attribute__((warn_unused_result)) unsigned char *press_emit_slot(ev_out *out, const ev_view *view, uint16_t slot, uint32_t bytes);
 
 __attribute__((warn_unused_result)) bool press_book_configured(const press_book *book);

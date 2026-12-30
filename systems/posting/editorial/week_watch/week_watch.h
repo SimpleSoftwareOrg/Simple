@@ -10,7 +10,7 @@
 
 
 enum {
-    WEEK_WATCH_EVENTS = 64,
+    WEEK_WATCH_EVENTS = POSTING_EVENT_SEATS,
     WEEK_WATCH_POSTS = 32,
     WEEK_WATCH_GONE = 64,
     WEEK_WATCH_SEEN = 16,
@@ -108,6 +108,17 @@ typedef struct week_watch_since {
     int64_t now_utc;
 } week_watch_since;
 
+typedef struct week_watch_walk {
+    const week_watch_state *state;
+    const week_watch_since *since;
+    uint32_t place;
+} week_watch_walk;
+
+typedef struct week_watch_sum_room {
+    week_watch_change changes[WEEK_WATCH_MARKED + WEEK_WATCH_EVENTS];
+    uint8_t sum[WEEK_WATCH_HASH_BYTES];
+} week_watch_sum_room;
+
 typedef struct week_watch_written {
     const uint8_t *post_id;
     const uint8_t *text_hash;
@@ -146,7 +157,8 @@ __attribute__((warn_unused_result)) bool week_watch_changed_after_yes(const week
 __attribute__((warn_unused_result)) const week_watch_mark *week_watch_row_mark(const week_watch_post *post);
 __attribute__((warn_unused_result)) const week_watch_mark *week_watch_sheet_mark(const week_watch_post *post);
 __attribute__((warn_unused_result)) bool week_watch_sheet_sum(const week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES], int64_t now_utc,
-                                                              uint8_t out[WEEK_WATCH_HASH_BYTES]);
+                                                              week_watch_sum_room *room);
+__attribute__((warn_unused_result)) bool week_watch_next(week_watch_walk *walk, week_watch_change *change);
 __attribute__((warn_unused_result)) uint32_t week_watch_changes(const week_watch_state *state, const week_watch_since *since, week_watch_change *out,
                                                                 uint32_t cap);
 

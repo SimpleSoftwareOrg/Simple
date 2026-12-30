@@ -13,9 +13,10 @@ static week_watch_change kit_changes[8];
 static const uint8_t kit_post[WEEK_WATCH_ID_BYTES] = {9};
 static uint64_t kit_source;
 
-static void kit_event(uint8_t num, int64_t start_utc, uint8_t status) {
+static void kit_event(uint16_t num, int64_t start_utc, uint8_t status) {
     week_watch_event core = {.start_utc = start_utc, .end_utc = start_utc + KIT_HOUR, .status = status, .brand = 1u};
-    core.event_id[0] = num;
+    core.event_id[0] = (uint8_t)(num & UINT8_MAX);
+    core.event_id[1] = (uint8_t)(num >> 8);
     kit_source += 1u;
     posting_event_fact fact = {.event_id = core.event_id, .source_seq = kit_source, .time_us = KIT_NOW_US,
                                .end_utc = core.end_utc, .kind = POSTING_EVENT_CORE};
@@ -97,20 +98,20 @@ static void t_only_public_events_count(ctest_t *test) {
     CHECK_EQ_U64(test, kit_changes[0].kind, WEEK_WATCH_NOT_PUBLIC);
 }
 
+static week_watch_sum_room kit_room;
+
 static uint32_t kit_row_at(int64_t now_utc) {
     const week_watch_post *post = week_watch_find(&kit_state, kit_post);
     return week_watch_changes(&kit_state, &(week_watch_since){.post = post, .mark = week_watch_row_mark(post), .now_utc = now_utc}, kit_changes, 8u);
 }
 
 static void t_a_change_is_named_until_the_event_has_ended(ctest_t *test) {
-    uint8_t before[WEEK_WATCH_HASH_BYTES] = {0};
-    uint8_t after[WEEK_WATCH_HASH_BYTES] = {0};
     kit_open();
-    CHECK(test, !week_watch_sheet_sum(&kit_state, kit_post, KIT_FRIDAY + 60, before));
+    CHECK(test, !week_watch_sheet_sum(&kit_state, kit_post, KIT_FRIDAY + 60, &kit_room));
     kit_event(1u, KIT_FRIDAY, WEEK_WATCH_CANCELLED);
     CHECK_EQ_U64(test, kit_row_at(KIT_FRIDAY + 60), 1u);
     CHECK(test, week_watch_changed_after_yes(&kit_state, kit_post, KIT_FRIDAY + 60));
-    CHECK(test, week_watch_sheet_sum(&kit_state, kit_post, KIT_FRIDAY + 60, after));
+    CHECK(test, week_watch_sheet_sum(&kit_state, kit_post, KIT_FRIDAY + 60, &kit_room));
     CHECK_EQ_U64(test, kit_row_at(KIT_FRIDAY + KIT_HOUR), 1u);
     CHECK_EQ_U64(test, kit_row_at(KIT_FRIDAY + KIT_HOUR + 1), 0u);
     CHECK(test, !week_watch_changed_after_yes(&kit_state, kit_post, KIT_FRIDAY + KIT_HOUR + 1));
@@ -153,7 +154,9 @@ static void t_a_refused_or_newer_text_is_held_no_longer(ctest_t *test) {
 static uint8_t kit_sums[2][WEEK_WATCH_HASH_BYTES];
 
 static bool kit_sum(uint32_t which) {
-    return week_watch_sheet_sum(&kit_state, kit_post, KIT_NOW, kit_sums[which]);
+    if (!week_watch_sheet_sum(&kit_state, kit_post, KIT_NOW, &kit_room)) return false;
+    memcpy(kit_sums[which], kit_room.sum, sizeof kit_room.sum);
+    return true;
 }
 
 static bool kit_sum_differs(void) {
@@ -230,7 +233,7 @@ static void t_an_unchanged_text_keeps_the_mark_and_a_removal_is_told(ctest_t *te
 static void t_an_event_pushed_out_is_never_removed(ctest_t *test) {
     static const uint8_t first[WEEK_WATCH_ID_BYTES] = {1};
     kit_open();
-    for (uint8_t num = 2u; num < 2u + WEEK_WATCH_EVENTS; num++) {
+    for (uint16_t num = 2u; num < 2u + WEEK_WATCH_EVENTS; num++) {
         kit_event(num, KIT_MONDAY - KIT_HOUR, WEEK_WATCH_PUBLISHED);
     }
     CHECK_EQ_U64(test, kit_row(), 1u);

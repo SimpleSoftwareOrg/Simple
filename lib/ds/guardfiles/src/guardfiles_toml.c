@@ -61,7 +61,7 @@ static bool read_string(guardfiles_reader *reader) {
     if (quote != '"' && quote != '\'') return false;
     reader->at++;
     while (peek(reader) != quote) {
-        if (quote == '"') (void)eat(reader, '\\');
+        if (quote == '"' && peek(reader) == '\\') reader->at++;
         if (peek(reader) == '\n') return false;
         reader->at++;
     }

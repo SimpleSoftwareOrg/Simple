@@ -72,21 +72,14 @@ static const args_field *day_field(const char *name) {
     return &day_fields[0];
 }
 
-args_rc cases_words_id(args_reader *reader, const char *name, bool required, uint32_t *value) {
+uint32_t cases_words_id(args_reader *reader, const char *name, bool required) {
     args_field field = id_field(name);
-    uint64_t read = 0;
-    args_rc result = ARGS_ABSENT;
     if (!required) field.missing = NULL;
-    result = args_u64(reader, &field, &read);
-    if (result == ARGS_GIVEN) *value = read & UINT32_MAX;
-    return result;
+    return args_u64_or(reader, &field, 0u) & UINT32_MAX;
 }
 
-args_rc cases_words_offset(args_reader *reader, uint32_t *value) {
-    uint64_t read = 0;
-    args_rc result = args_u64(reader, &offset_field, &read);
-    *value = result == ARGS_GIVEN ? (read & UINT32_MAX) : 0u;
-    return result;
+uint32_t cases_words_offset(args_reader *reader) {
+    return args_u64_or(reader, &offset_field, 0u) & UINT32_MAX;
 }
 
 static void fail_day(args_reader *reader, const char *name) {
@@ -119,19 +112,17 @@ uint8_t cases_words_pick(args_reader *reader, const cases_words_choice *choice) 
     return 0;
 }
 
-args_rc cases_words_text(args_reader *reader, const cases_words_text_rule *rule, core_str_t *text) {
+core_str_t cases_words_text(args_reader *reader, const cases_words_text_rule *rule) {
     args_field field = {.name = rule->name, .missing = rule->missing, .wrong = rule->wrong};
-    args_rc result = args_string(reader, &field, text);
-    if (result != ARGS_GIVEN) return result;
-    if (text->len < rule->least || text->len > rule->most || !cases_words_text_holds(*text, rule->long_text)) {
-        args_fail(reader, rule->wrong);
-        return ARGS_FAILED;
-    }
-    return ARGS_GIVEN;
+    core_str_t text = {0};
+    if (args_string(reader, &field, &text) != ARGS_GIVEN) return (core_str_t){0};
+    if (text.len >= rule->least && text.len <= rule->most && cases_words_text_holds(text, rule->long_text)) return text;
+    args_fail(reader, rule->wrong);
+    return (core_str_t){0};
 }
 
-args_rc cases_words_flag(args_reader *reader, const char *name, bool *value) {
+bool cases_words_flag(args_reader *reader, const char *name, bool other) {
     args_field field = {.name = name, .wrong = "related must be true or false"};
     if (core_str_same(name, "done")) field.wrong = "done must be true or false";
-    return args_bool(reader, &field, value);
+    return args_bool_or(reader, &field, other);
 }

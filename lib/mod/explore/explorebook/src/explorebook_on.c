@@ -133,21 +133,27 @@ static void refuse_said(const explorebook_step_ctx *ctx, const explore_rule_said
     explorebook_refuse(ctx, reason, &who);
 }
 
-static bool close_case_from_said(const explorebook_step_ctx *ctx, const explore_rule_said *event, uint8_t how,
-                                 uint8_t quiet) {
-    const explorebook_book *book = &ctx->scratch->after;
-    const explorebook_case_row *open = explorebook_find_open_case(book, event->case_number);
-    if (open == NULL) {
-        refuse_said(ctx, event, EXPLORE_REFUSED_CASE_NOT_OPEN);
-        return false;
-    }
-    const explorebook_version_row *ver = explorebook_find_version(book, open->version);
+static const explorebook_case_row *said_case(const explorebook_step_ctx *ctx, const explore_rule_said *event) {
+    const explorebook_case_row *open = explorebook_find_open_case(&ctx->scratch->after, event->case_number);
+    if (open == NULL) refuse_said(ctx, event, EXPLORE_REFUSED_CASE_NOT_OPEN);
+    return open;
+}
+
+static void close_case(const explorebook_step_ctx *ctx, const explore_rule_said *event, const explorebook_case_row *open,
+                       uint8_t how) {
+    const explorebook_version_row *ver = explorebook_find_version(&ctx->scratch->after, open->version);
+    uint8_t quiet = how == EXPLORE_HOW_RIGHT ? EXPLORE_QUIET_UNTIL_NEWER_APP : EXPLORE_QUIET_UNTIL_A_PERSON;
     explore_case_closed closed = {.case_number = open->case_number, .version = open->version, .cause = open->cause,
                                   .app_first = ver != NULL ? ver->app_first : 0,
                                   .screens_first = ver != NULL ? ver->screens_first : 0,
                                   .said = ctx->head->seq, .target = open->target, .project = open->project,
                                   .person = event->person, .how = how, .quiet = quiet};
-    return explorebook_emit_case_closed(ctx->out, &closed);
+    explorebook_emit_case_closed(ctx->out, &closed);
+}
+
+static void say_right(const explorebook_step_ctx *ctx, const explore_rule_said *event) {
+    const explorebook_case_row *open = said_case(ctx, event);
+    if (open != NULL) close_case(ctx, event, open, EXPLORE_HOW_RIGHT);
 }
 
 static void emit_said_rule(const explorebook_step_ctx *ctx, const explorebook_rule_row *rule,
@@ -156,7 +162,7 @@ static void emit_said_rule(const explorebook_step_ctx *ctx, const explorebook_ru
                                     .said = ctx->head->seq, .target = rule->target, .person = event->person,
                                     .rule_number = rule->rule_number, .rule_family = rule->rule_family,
                                     .state = wanted, .state_before = rule->state, .why = EXPLORE_CHANGE_PERSON};
-    (void)explorebook_emit_rule_changed(ctx->out, &changed);
+    explorebook_emit_rule_changed(ctx->out, &changed);
 }
 
 static uint8_t said_refusal(const explorebook_step_ctx *ctx, const explore_rule_said *event, bool closes,
@@ -179,7 +185,11 @@ static void apply_say_rule(const explorebook_step_ctx *ctx, const explore_rule_s
         refuse_said(ctx, event, reason);
         return;
     }
-    if (closes && !close_case_from_said(ctx, event, EXPLORE_HOW_RULE_WRONG, EXPLORE_QUIET_UNTIL_A_PERSON)) return;
+    if (closes) {
+        const explorebook_case_row *open = said_case(ctx, event);
+        if (open == NULL) return;
+        close_case(ctx, event, open, EXPLORE_HOW_RULE_WRONG);
+    }
     const explorebook_rule_row *rule = &ctx->scratch->after.rules[rule_idx];
     if (rule->state != wanted) emit_said_rule(ctx, rule, event, wanted);
     else if (!closes) refuse_said(ctx, event, EXPLORE_REFUSED_IS_SO_ALREADY);
@@ -194,7 +204,7 @@ void explorebook_on_rule_said(const ev_view *view, const ev_head *head, const ex
     else if (event->say == EXPLORE_SAY_OFF) apply_say_rule(&ctx, event, EXPLORE_STATE_OFF);
     else if (event->say == EXPLORE_SAY_TRIAL) apply_say_rule(&ctx, event, EXPLORE_STATE_TRIAL);
     else if (!explorebook_is_person(event->caller)) refuse_said(&ctx, event, EXPLORE_REFUSED_ONLY_A_PERSON);
-    else (void)close_case_from_said(&ctx, event, EXPLORE_HOW_RIGHT, EXPLORE_QUIET_UNTIL_NEWER_APP);
+    else say_right(&ctx, event);
 }
 
 static uint8_t switched_refusal(const explorebook_book *book, const explore_switched *event) {

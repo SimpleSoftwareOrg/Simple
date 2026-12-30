@@ -2,6 +2,7 @@
 
 #include "lib/drv/consolelock/tests/kit.h"
 #include "lib/sim/simrng/simrng.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { CL_EVENT_DATA = 1024 * 1024, CL_LOCK_DATA = 4096, CL_MEM_BYTES = 512 * 1024 };
 
@@ -83,8 +84,8 @@ void consolelock_kit_reset(uint32_t expected_uid, uint32_t sim_uid) {
     cl_guard.poisoned = false;
     cl_lock_held = false;
     cl_delivery_seq = 0u;
-    (void)simfs_init(&consolelock_kit.event_fs, cl_event_mem, sizeof cl_event_mem, 4u, CL_EVENT_DATA);
-    (void)simfs_init(&consolelock_kit.lock_fs, cl_lock_mem, sizeof cl_lock_mem, 8u, CL_LOCK_DATA);
+    testfit_sure(simfs_init(&consolelock_kit.event_fs, cl_event_mem, sizeof cl_event_mem, 4u, CL_EVENT_DATA));
+    testfit_sure(simfs_init(&consolelock_kit.lock_fs, cl_lock_mem, sizeof cl_lock_mem, 8u, CL_LOCK_DATA));
     simclock_init(&consolelock_kit.clock, 1000u);
     simclock_wall_set(&consolelock_kit.clock, 1700000000, 0u);
     simrng_seed(&cl_rng, 7u);
@@ -132,7 +133,7 @@ bool consolelock_kit_start(const char *lock_name) {
 }
 
 void consolelock_kit_turn(void) {
-    (void)drvloop_turn(&consolelock_kit.loop);
+    testfit_sure(drvloop_turn(&consolelock_kit.loop) != DRVLOOP_ARG);
 }
 
 bool consolelock_kit_run(void) {

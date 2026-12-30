@@ -84,7 +84,7 @@ void cases_ask_list(const cases_ask_run *run) {
     list_shown list = {.run = run};
     rows_reply reply = {.fill = fill_list, .subject = &list};
     cases_ask_known(run, list_keys, LIST_KEYS);
-    (void)cases_words_offset(run->reader, &list.offset);
+    list.offset = cases_words_offset(run->reader);
     if (cases_ask_allowed(run, HOUSE_CASE_LIST)) count_rows(&list);
     if (cases_ask_refused(run)) return;
     run->seen->items = list.shown & UINT16_MAX;

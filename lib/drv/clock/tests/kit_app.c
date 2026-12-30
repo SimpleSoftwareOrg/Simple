@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/drv/clock/tests/kit.h"
+#include "lib/sim/testfit/testfit.h"
 
 kit_tally kit_tallies[KIT_BINDINGS];
 kit_tally kit_desk;
@@ -90,7 +91,7 @@ static void answer_ask(const unsigned char *payload, ev_out *out, uint16_t wake_
     kit_ask ask;
     memcpy(&ask, payload, sizeof ask);
     if (ask.act == ACT_WAKE && wake_kind != 0) emit_wake(out, wake_kind, ask.after_s, ask.from_s);
-    if (ask.act == ACT_REFUSE) (void)ev_reserve(out, EV_KIND_STARTED, sizeof ask);
+    if (ask.act == ACT_REFUSE) testfit_sure(ev_reserve(out, EV_KIND_STARTED, sizeof ask) == NULL);
 }
 
 static void beat_on_ask(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
@@ -116,7 +117,7 @@ static void drum_on_tick(const ev_view *view, const ev_head *head, const unsigne
     (void)view;
     (void)head;
     memcpy(&tick, payload, sizeof tick);
-    if (kit_drum_refuses) (void)ev_reserve(out, EV_KIND_STARTED, sizeof tick);
+    if (kit_drum_refuses) testfit_sure(ev_reserve(out, EV_KIND_STARTED, sizeof tick) == NULL);
     if (kit_drum_every_s != 0) emit_wake(out, DRUM_WAKE, kit_drum_every_s, tick.at_s);
 }
 

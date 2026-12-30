@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "lib/ds/rulesteps/tests/rulesteps_kit.h"
@@ -19,7 +20,7 @@ static int compare_str(core_str_t left, core_str_t right) {
 static void refresh_entry(rulesteps_kit_tree *tree, uint32_t index) {
     const rulesteps_kit_file *file = &tree->files[index];
     tree->entries[index].path = file->path;
-    (void)sha256_of(file->text.ptr, file->text.len, tree->entries[index].content.bytes);
+    if (!sha256_of(file->text.ptr, file->text.len, tree->entries[index].content.bytes)) abort();
 }
 
 static void put_entry(rulesteps_kit_tree *tree, core_str_t path, core_str_t text) {
@@ -209,7 +210,7 @@ bool rulesteps_kit_print(const rulesteps *steps, rulesteps_work *work, rulesteps
 void rulesteps_kit_sha256(core_str_t text, char hex[65]) {
     static const char digits[] = "0123456789abcdef";
     uint8_t digest[SHA256_BYTES];
-    (void)sha256_of(text.ptr, text.len, digest);
+    if (!sha256_of(text.ptr, text.len, digest)) abort();
     for (size_t index = 0u; index < SHA256_BYTES; index++) {
         hex[index * 2u] = digits[(digest[index] >> 4u) & 0x0fu];
         hex[index * 2u + 1u] = digits[digest[index] & 0x0fu];

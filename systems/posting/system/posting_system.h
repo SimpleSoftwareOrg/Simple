@@ -20,6 +20,11 @@ enum {
     POSTING_CHANNELS_INSTANCES = 17,
     POSTING_ASSIST_INSTANCES = 7,
     POSTING_SHARED_INSTANCES = 1,
+    POSTING_SHARED_CONTENT_AT = 0,
+    POSTING_EDITORIAL_NOTICES_AT = 18,
+    POSTING_CHANNELS_SYNC_AT = 0,
+    POSTING_CHANNELS_SETUP_AT = 10,
+    POSTING_CHANNELS_KEYS_AT = 13,
     POSTING_EDITORIAL_TOOLS = 24,
     POSTING_CHANNELS_TOOLS = 5,
     POSTING_ASSIST_TOOLS = 13,
@@ -47,10 +52,13 @@ typedef struct posting_key_row {
     bool has_previous;
 } posting_key_row;
 
+typedef struct posting_key_room posting_key_room;
+
 typedef struct posting_key_ask {
     core_str_t email;
     core_str_t run;
     const posting_key_row *rows;
+    posting_key_room *room;
     size_t row_count;
     uint64_t person;
     bool again;

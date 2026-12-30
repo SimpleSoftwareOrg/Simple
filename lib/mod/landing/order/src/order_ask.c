@@ -1,9 +1,10 @@
 #include <string.h>
 
+#include "lib/base/core/hex.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "lib/mod/landing/order/src/order_part.h"
 
-enum { NIBBLE = 16, TREE_COUNT = 2, FRESH = 1, PLACE_OF_ONE = 2, MS_IN_S = 1000 };
+enum { TREE_COUNT = 2, FRESH = 1, PLACE_OF_ONE = 2, MS_IN_S = 1000 };
 
 typedef struct names {
     landask_tree trees[TREE_COUNT];
@@ -11,16 +12,11 @@ typedef struct names {
 } names;
 
 static core_str_t name_tree(char name[ORDER_NAME_BYTES], const uint8_t *tree, uint32_t id_bytes) {
-    static const char digits[] = "0123456789abcdef";
     static const char kind[] = "git:";
-    uint32_t used = sizeof kind - 1;
-    memcpy(name, kind, used);
-    for (uint32_t index = 0; index < id_bytes && index < LANDING_DIGEST_BYTES; index++) {
-        name[used] = digits[tree[index] / NIBBLE];
-        name[used + 1] = digits[tree[index] % NIBBLE];
-        used += 2;
-    }
-    return (core_str_t){name, used};
+    uint32_t taken = id_bytes < LANDING_DIGEST_BYTES ? id_bytes : LANDING_DIGEST_BYTES;
+    memcpy(name, kind, sizeof kind - 1);
+    core_hex_write(name + sizeof kind - 1, tree, taken);
+    return (core_str_t){name, sizeof kind - 1 + taken * CORE_HEX_SIGNS_OF_BYTE};
 }
 
 static void name_all(const order_step *step, const order_line *line, names *into) {
@@ -77,11 +73,10 @@ static landing_asked begin_asked(const order_step *step, const order_line *line)
     return event;
 }
 
-static bool ask(const order_step *step, const landing_asked *event, core_str_t text) {
+static void ask(const order_step *step, const landing_asked *event, core_str_t text) {
     ev_bytes tail = {.bytes = (const unsigned char *)text.ptr, .len = text.len & UINT32_MAX};
-    bool wrote = order_put_tail(step->out, order_emit_asked(step->out, event, tail.len), tail);
+    order_put_tail(step->out, order_emit_asked(step->out, event, tail.len), tail);
     order_book_on_asked(step->after, step->head, event, tail);
-    return wrote;
 }
 
 static bool make_lists(const order_step *step, const order_line *line) {
@@ -115,11 +110,15 @@ static const order_change *change_to_ask(const order_step *step, order_line *lin
 bool order_ask_lists(const order_step *step, const order_line *line) {
     order_line *mine = order_line_row(step->after, line->project);
     if (mine == NULL || change_to_ask(step, mine) == NULL) return false;
-    if (!make_lists(step, mine)) return order_shut(step, mine->project, LANDING_REASON_NO_SETTINGS);
+    if (!make_lists(step, mine)) {
+        order_shut(step, mine->project, LANDING_REASON_NO_SETTINGS);
+        return true;
+    }
     landing_asked event = begin_asked(step, mine);
     event.form = LANDING_FORM_LIST;
     memcpy(event.key, step->scratch->lists.tree.key.bytes, sizeof event.key);
-    return ask(step, &event, (core_str_t){NULL, 0});
+    ask(step, &event, (core_str_t){NULL, 0});
+    return true;
 }
 
 bool order_make_build(const order_step *step, const order_line *line, core_str_t text) {
@@ -137,14 +136,17 @@ bool order_make_build(const order_step *step, const order_line *line, core_str_t
     return landask_question(&into, &given, &table, &scratch->build.question) == LANDASK_FINE;
 }
 
-bool order_ask_build(const order_step *step, const order_line *line, core_str_t text) {
-    if (!order_make_build(step, line, text)) return false;
+void order_ask_build(const order_step *step, const order_line *line, core_str_t text) {
+    if (!order_make_build(step, line, text)) {
+        order_shut(step, line->project, LANDING_REASON_NO_SETTINGS);
+        return;
+    }
     landing_asked event = begin_asked(step, line);
     event.form = LANDING_FORM_GREEN;
     event.question_bytes = text.len & UINT16_MAX;
     memcpy(event.key, step->scratch->build.question.key.bytes, sizeof event.key);
     memcpy(event.question, step->scratch->question.digest.bytes, sizeof event.question);
-    return ask(step, &event, text);
+    ask(step, &event, text);
 }
 
 static bool key_of_commit(const order_step *step, const order_line *line, uint8_t key[LANDING_DIGEST_BYTES]) {
@@ -165,8 +167,12 @@ bool order_ask_hosted(const order_step *step, const order_line *line) {
     event.form = LANDING_FORM_HOSTED;
     event.limit_ms = ORDER_HOSTED_MOST_S * MS_IN_S;
     memcpy(event.question, line->now.commit, sizeof event.question);
-    if (!key_of_commit(step, line, event.key)) return order_shut(step, line->project, LANDING_REASON_NO_SETTINGS);
-    return ask(step, &event, (core_str_t){NULL, 0});
+    if (!key_of_commit(step, line, event.key)) {
+        order_shut(step, line->project, LANDING_REASON_NO_SETTINGS);
+        return true;
+    }
+    ask(step, &event, (core_str_t){NULL, 0});
+    return true;
 }
 
 bool order_write_question(const order_step *step, const order_line *line, const landing_listed *listed, core_str_t *text) {

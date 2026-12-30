@@ -27,7 +27,7 @@ one bit for each seat. When the event in such a seat changes (start, end, name, 
   a draft is a draft, all else waits.
 - Seats of agreed events are not given to others (`posting_event_book_place`).
 - `post_week_is_followed` is false when an event that may lie in the week has no seat, or a seat without its start. Such a post does not
-  go out. That needs more than 64 coming events. An event that got no seat gets one only with its next fact: change it in the calendar once.
+  go out. That needs more than 128 coming events. An event that got no seat gets one only with its next fact: change it in the calendar once.
 - When the 512 rows of `posting_event_times` were full once (`refused` above 0), no post without an event can be approved any more.
 
 The caller feeds only facts that the event book took, so a fact that arrives late or out of order changes nothing.
@@ -37,4 +37,4 @@ name and an inside one counts once, hidden or ended nights are skipped, later, l
 named nights mark `POSTING_ROUTE_WEEK_CHANGED`, the same with and without a seat, over or not, what was off already holds nothing, only a post that
 waits is held, a list given up is asked for after a change of the past, a named night without a seat is not followed, `post_week_named_why`
 names the first off night, a missing names book names nothing and an event post agrees to nothing. Its loops scan at
-most 64 seats and 8 names once; `post_week_note_night` scans 32 rows of 8 names, and the 2,048 posts once for each row that it holds and once more for the lists given up.
+most 128 seats and 8 names once; `post_week_note_night` scans 32 rows of 8 names, and the 2,048 posts once for each row that it holds and once more for the lists given up.

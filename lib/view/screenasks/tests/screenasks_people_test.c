@@ -36,6 +36,7 @@ static void t_another_person_s_press_does_nothing_at_all(ctest_t *test) {
     CHECK(test, screenasks_kit_same(&held, &(screenasks_question){0}));
     CHECK(test, !screenasks_look(&people_book, &press, &held));
     CHECK(test, screenasks_kit_same(&held, &(screenasks_question){0}));
+    screenasks_close(&people_book, &press);
     press = screenasks_kit_press(1, SCREENASKS_KIT_ASH, 1500);
     CHECK_EQ_U64(test, screenasks_yes(&people_book, &press, &held), SCREENASKS_DONE);
 }

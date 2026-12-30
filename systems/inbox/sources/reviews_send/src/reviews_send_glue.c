@@ -218,12 +218,11 @@ const reviews_in_poll *reviews_send_read_reader(const ev_view *view) {
     return ev_view_state(view, 1, sizeof(reviews_in_poll));
 }
 
-bool reviews_send_emit_want(ev_out *out, const outcall_want *event) {
+void reviews_send_emit_want(ev_out *out, const outcall_want *event) {
     unsigned char *payload = ev_reserve(out, SOURCES_OUTCALL_WANT, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 void reviews_send_emit_result(ev_out *out, const outcall_result *event) {
@@ -256,10 +255,9 @@ void reviews_send_emit_send_ended(ev_out *out, const sources_send_ended *event) 
     ev_commit(out);
 }
 
-bool reviews_send_emit_wake(ev_out *out, const clock_wake *event) {
+void reviews_send_emit_wake(ev_out *out, const clock_wake *event) {
     unsigned char *payload = ev_reserve(out, SOURCES_CLOCK_WAKE, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

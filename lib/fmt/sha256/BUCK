@@ -2,10 +2,23 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "sha256",
-    srcs = glob(["src/*.c"]),
+    srcs = ["src/sha256.c"],
     headers = ["sha256.h"],
-    deps = ["gate//third_party/mbedtls:mbedtls"],
+    deps = [
+        "gate//rt:require",
+        "gate//third_party/mbedtls:mbedtls",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "sha256_steps",
+    srcs = ["src/sha256_steps.c"],
+    headers = ["sha256_steps.h"],
+    exported_deps = [":sha256", "gate//third_party/mbedtls:mbedtls"],
     visibility = ["PUBLIC"],
 )
 
 c_test(name = "sha256_test", srcs = ["tests/sha256_test.c"], deps = [":sha256"])
+
+c_test(name = "sha256_steps_test", srcs = ["tests/sha256_steps_test.c"], deps = [":sha256_steps"])

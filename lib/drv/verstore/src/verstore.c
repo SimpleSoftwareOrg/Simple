@@ -61,7 +61,7 @@ static verstore_rc replace(verstore *store, const verstore_note *note, core_str_
     verstore_book_write(store, text);
     said = verstore_book_store(store, store->work, store->next.file_bytes);
     if (said != VERSTORE_OK) {
-        (void)verstore_book_stands(store);
+        verstore_book_look(store);
         return said;
     }
     verstore_book_adopt(store);

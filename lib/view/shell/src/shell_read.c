@@ -42,7 +42,7 @@ static bool read_change(const json_value_t *context, shell_press *press) {
     if (!json_get_str(json_obj_get(context, shell_str("change")), &press->change)) return false;
     if (!json_get_u64(json_obj_get(context, shell_str("base")), &base) || base > UINT32_MAX) return false;
     press->base = base & UINT32_MAX;
-    (void)json_get_str(json_obj_get(context, shell_str("name")), &press->name);
+    if (!json_get_str(json_obj_get(context, shell_str("name")), &press->name)) press->name = (core_str_t){0};
     return true;
 }
 

@@ -4,7 +4,10 @@
 #ifndef TESTFIT_H
 #define TESTFIT_H
 
+#include <stdbool.h>
 #include <stdint.h>
+
+void testfit_sure(bool held);
 
 __attribute__((warn_unused_result)) uint8_t testfit_u8(uint64_t value);
 __attribute__((warn_unused_result)) uint16_t testfit_u16(uint64_t value);

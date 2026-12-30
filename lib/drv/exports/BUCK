@@ -30,6 +30,7 @@ c_library(
         "gate//third_party/mbedtls:mbedtls",
         "//lib/sim/simclock:simclock",
         "//lib/sim/simrng:simrng",
+        "//lib/sim/testfit:testfit",
     ],
     exported_deps = [
         ":exports",
