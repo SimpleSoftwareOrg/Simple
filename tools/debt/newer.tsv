@@ -258,6 +258,7 @@
 1	0	fnptr-not-constant	//systems/inbox/sources/reviews_answer:reviews_answer	systems/inbox/sources/reviews_answer/src/reviews_answer_root.c	reviews_answer_parse_envelope	{"source":"mutable"}
 4	0	fnptr-not-constant	//systems/inbox/system:actor_bench	systems/inbox/system/tests/inbox_actor_bench.c	actor_pump_driver	{"source":"mutable"}
 1	0	fnptr-not-constant	//systems/inbox/system:actor_bench	systems/inbox/system/tests/inbox_actor_bench.c	actor_pump_req_one	{"source":"mutable"}
+1	0	fnptr-not-constant	//systems/money/books/ask_close:bench	systems/money/books/ask_close/tests/ask_close_expect.c	ask_close_ask_bench_direct	{"source":"mutable"}
 1	0	fnptr-not-constant	//systems/money/books/monthcheck:world	systems/money/books/monthcheck/tests/monthcheck_world.c	fold_into	{"source":"mutable"}
 1	0	fnptr-not-constant	//systems/money/books/planner:world	systems/money/books/planner/tests/planner_direct.c	direct_fold_one	{"source":"mutable"}
 1	0	fnptr-not-constant	//systems/money/books/view_devices:bench	systems/money/books/view_devices/tests/view_devices_bench.c	fold_into	{"source":"mutable"}

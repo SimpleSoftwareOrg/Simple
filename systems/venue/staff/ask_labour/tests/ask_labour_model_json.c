@@ -103,15 +103,25 @@ static void write_export(json_writer *writer, const uint8_t *picks) {
     put_field(writer, "offset", model_offset_text(picks[2]));
 }
 
+static void write_month(json_writer *writer, const uint8_t *picks) {
+    put_field(writer, "month", model_month_text(picks[0]));
+}
+
+static void write_overview(json_writer *writer, const model_call *call) {
+    switch (call->tool - ASK_LABOUR_FIRST) {
+    case 4: write_coverage(writer, call->picks); break;
+    case 5: write_month(writer, call->picks); break;
+    case 6: write_export(writer, call->picks); break;
+    default: break;
+    }
+}
+
 static void write_tool(json_writer *writer, const model_call *call) {
     switch (call->tool - ASK_LABOUR_FIRST) {
     case 1: write_contract(writer, call->picks); break;
     case 2: write_role(writer, call->picks); break;
     case 3: write_report(writer, call->picks); break;
-    case 4: write_coverage(writer, call->picks); break;
-    case 5: put_field(writer, "month", model_month_text(call->picks[0])); break;
-    case 6: write_export(writer, call->picks); break;
-    default: break;
+    default: write_overview(writer, call); break;
     }
 }
 
