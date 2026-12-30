@@ -15,7 +15,6 @@ c_library(
         "//systems/posting/editorial/posting_lines:posting_lines",
         "//systems/posting/editorial/posting_values:posting_values",
         "//systems/posting/editorial/short_title:short_title",
-        "//systems/posting/editorial/yes_rows:yes_rows",
         "//systems/posting/shared/posting_approval:posting_approval",
         "//systems/posting/shared/posting_content:posting_content",
         "//systems/posting/shared/posting_picture_form:posting_picture_form",
@@ -32,13 +31,6 @@ c_library(
         "//systems/posting/editorial/shown_state:shown_state",
         "//systems/posting/editorial/text_look:text_look",
     ],
-    visibility = ["PUBLIC"],
-)
-
-c_library(
-    name = "claims_words",
-    srcs = ["tests/claims_words.c"],
-    headers = ["tests/claims_words.h"],
     visibility = ["PUBLIC"],
 )
 
@@ -61,20 +53,8 @@ c_test(
 )
 
 c_test(
-    name = "posting_sheets_yes_test",
-    srcs = ["tests/posting_sheets_kit.c", "tests/posting_sheets_yes_test.c"],
-    deps = [":kit", "//systems/posting/editorial/posting_view:show_kit", "//systems/posting/shared/posting_approval:posting_approval"],
-)
-
-c_test(
     name = "posting_sheets_list_test",
     srcs = ["tests/posting_sheets_kit.c", "tests/posting_sheets_list_test.c"],
-    deps = [":kit", "//systems/posting/editorial/posting_view:waiting_kit"],
-)
-
-c_test(
-    name = "posting_sheets_tone_test",
-    srcs = ["tests/posting_sheets_kit.c", "tests/posting_sheets_tone_test.c"],
     deps = [":kit", "//systems/posting/editorial/posting_view:waiting_kit"],
 )
 
@@ -85,8 +65,8 @@ c_test(
 )
 
 c_test(
-    name = "posting_sheets_said_test",
-    srcs = ["tests/posting_sheets_kit.c", "tests/posting_sheets_said_test.c"],
+    name = "posting_sheets_row_test",
+    srcs = ["tests/posting_sheets_kit.c", "tests/posting_sheets_row_test.c"],
     deps = [
         ":kit",
         "//systems/posting/editorial/failed_words:failed_words",
@@ -109,5 +89,5 @@ c_test(
 c_fuzz(
     name = "posting_sheets_fuzz",
     srcs = ["tests/posting_sheets_fuzz.c"],
-    deps = [":posting_sheets", "//systems/posting/editorial/yes_rows:yes_rows"],
+    deps = [":posting_sheets"],
 )

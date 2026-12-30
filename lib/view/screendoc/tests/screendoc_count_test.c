@@ -5,6 +5,7 @@
 static const char count_two[] = "{\"alerts\":{\"rows\":[{\"what\":\"The post waits\",\"kind\":\"late\"},{\"what\":\"No picture\",\"kind\":\"gap\"}],"
     "\"none\":[],\"may\":[{}]}}";
 static const char count_source[] = "\"alerts\":{\"read\":\"desk.alerts\"}";
+static const char count_one_row[] = "\"alerts\":{\"read\":\"desk.alerts\",\"rows\":1}";
 static const char count_list[] = "\"children\":{\"path\":\"/alerts/rows\",\"componentId\":\"row\"}}";
 
 static uint64_t screendoc_count_found(ctest_t *test, const char *parts) {
@@ -151,7 +152,7 @@ static void t_parts_are_counted_as_drawn(ctest_t *test) {
 
 static uint64_t count_looked(ctest_t *test, const char *parts, size_t drawn) {
     const char *rows = screendoc_kit_joined("{\"alerts\":{\"rows\":[", screendoc_kit_repeated("{\"what\":\"x\"},", 39), "{\"what\":\"y\"}]}}");
-    CHECK_EQ_STR(test, screendoc_kit_reasons(screendoc_kit_small(count_source, parts), "today"), "");
+    CHECK_EQ_STR(test, screendoc_kit_reasons(screendoc_kit_small(count_one_row, parts), "today"), "");
     screendoc_feed feed = screendoc_kit_feed(rows);
     CHECK_EQ_U64(test, screendoc_drawn(screendoc_kit_read(), &feed), 1 + 40 * drawn);
     return screendoc_kit_read()->walk.looked;

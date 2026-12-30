@@ -138,8 +138,7 @@ static bool posting_page_append_ticket(const posting_page_show_input *input, uin
     core_str_t one;
     size_t sep = out->len > 0u ? 1u : 0u;
     size_t keep = 0u;
-    if (room->get_ticket != NULL) room->get_ticket(room->place_ctx, index, &local_ticket);
-    else if (input->tickets != NULL) ticket = &input->tickets[index];
+    if (input->tickets != NULL) ticket = &input->tickets[index];
     one = posting_page_format_ticket(ticket, (size_t)index + 1u, input->base.base_offset_s, room);
     if (index + 1u < total) keep = posting_page_more_bytes(out->len + sep + one.len, total - index - 1u);
     if (!posting_page_ticket_fits(out, sep, one.len, keep)) return false;
@@ -165,7 +164,7 @@ static core_str_t posting_page_build_prices(const posting_page_show_input *input
     uint32_t written;
     *cut = input->ticket_count > POSTING_PAGE_TICKETS_MAX ? 1u : 0u;
     if (input->has_event == 0u || input->ticket_count == 0u) return (core_str_t){NULL, 0u};
-    if (input->tickets == NULL && room->get_ticket == NULL) {
+    if (input->tickets == NULL) {
         *cut = 1u;
         return (core_str_t){NULL, 0u};
     }

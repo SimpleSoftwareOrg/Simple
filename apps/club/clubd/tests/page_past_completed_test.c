@@ -64,8 +64,7 @@ static bool past_shows(const char *target, const char *token) {
 static void t_a_completed_night_stands_among_the_earlier_ones_and_opens(ctest_t *test) {
     CHECK(test, page_kit_start("PAGE_BLOCKS=on\n") && page_kit_club());
     CHECK(test, past_shows("/look?at=/nights&wide=412&line=38", "page02"));
-    CHECK(test, page_kit_says("\"day_short\":\"Fri 15 Jan\",\"end_words\":\"21:30\",\"title_short\":\"Masks and Mirrors\""));
-    CHECK(test, !page_kit_says("\"end_words\":\"Over\""));
+    CHECK(test, page_kit_says("\"title_short\":\"Masks and Mirrors\",\"night_day\":\"2027-01-15\",\"other_year\":false,\"start_at\":\"2027-01-15T21:30\""));
 }
 
 static void t_the_page_of_a_completed_night_has_money_for_the_owner_only(ctest_t *test) {
@@ -92,24 +91,32 @@ static uint16_t past_open_night(const char *date, const char *token) {
     return page_kit_get(target, token);
 }
 
+static bool past_follows(const char *title) {
+    char wanted[96];
+    (void)snprintf(wanted, sizeof wanted, "\"title\":\"%s\"", title);
+    const char *event = strstr(page_kit_reply, wanted);
+    const char *first = event == NULL ? NULL : strstr(event, "\"first\":");
+    return first != NULL && strncmp(first, "\"first\":false", 13) == 0;
+}
+
 static void past_check_first_cases(ctest_t *test) {
     CHECK(test, past_add_event((past_event_spec){1800127800, 1800142200, "Solo Show", 1, VENUE_CALENDAR_STATUS_PUBLISHED, {0}}));
     CHECK_EQ_U64(test, past_open_night("2027-01-16", "page02"), 200);
-    CHECK(test, page_kit_says("\"title\":\"# Solo Show\"") && page_kit_says("Saturday 16 January, 21:30 to 01:30"));
+    CHECK(test, page_kit_says("\"title\":\"# Solo Show\"") && page_kit_says("\"start_at\":\"2027-01-16T21:30\",\"end_at\":\"2027-01-17T01:30\""));
     CHECK(test, past_add_event((past_event_spec){1800133200, 1800147600, "Second Show", 2, VENUE_CALENDAR_STATUS_PUBLISHED, {0}}));
     CHECK_EQ_U64(test, past_open_night("2027-01-16", "page02"), 200);
-    CHECK(test, page_kit_says("\"title\":\"# Solo Show\"") && page_kit_says("\"head_more\":[{\"title\":\"Second Show\""));
+    CHECK(test, page_kit_says("\"title\":\"# Solo Show\"") && past_follows("Second Show"));
 }
 
 static void past_check_cancelled_and_draft(ctest_t *test) {
     CHECK(test, past_mark(1, 3));
     CHECK_EQ_U64(test, past_open_night("2027-01-16", "page02"), 200);
-    CHECK(test, page_kit_says("\"title\":\"# Solo Show\"") && page_kit_says("\"state_rows\":[{\"text\":\"Cancelled\"}]"));
+    CHECK(test, page_kit_says("\"title\":\"# Solo Show\"") && page_kit_says("\"state\":\"cancelled\""));
     CHECK(test, past_clear_night("2027-01-16"));
     CHECK(test, past_add_event((past_event_spec){1800120600, 1800124200, "Draft Early", 3, 0, {0}}));
     CHECK(test, past_add_event((past_event_spec){1800127800, 1800142200, "Public Late", 4, VENUE_CALENDAR_STATUS_PUBLISHED, {0}}));
     CHECK_EQ_U64(test, past_open_night("2027-01-16", "page02"), 200);
-    CHECK(test, page_kit_says("\"title\":\"# Public Late\"") && page_kit_says("\"head_more\":[{\"title\":\"Draft Early\""));
+    CHECK(test, page_kit_says("\"title\":\"# Public Late\"") && past_follows("Draft Early"));
 }
 
 static void t_the_title_is_the_first_event_of_the_list(ctest_t *test) {
@@ -129,7 +136,7 @@ static void past_check_forty_one(ctest_t *test) {
                                                      label, num, VENUE_CALENDAR_STATUS_PUBLISHED, {0}}));
     }
     CHECK_EQ_U64(test, past_open_night("2027-01-16", "page02"), 200);
-    CHECK(test, page_kit_says("\"title\":\"# Many 01\"") && page_kit_says("\"head_more\":[{\"title\":\"Many 02\""));
+    CHECK(test, page_kit_says("\"title\":\"# Many 01\"") && past_follows("Many 02"));
 }
 
 static void t_the_title_over_on_and_forty_one(ctest_t *test) {
@@ -139,8 +146,8 @@ static void t_the_title_over_on_and_forty_one(ctest_t *test) {
     CHECK(test, past_add_event((past_event_spec){1800110000, 1800120000, "Already Over", 1, VENUE_CALENDAR_STATUS_PUBLISHED, {0}}));
     CHECK(test, past_add_event((past_event_spec){1800127800, 1800142200, "Still Coming", 2, VENUE_CALENDAR_STATUS_PUBLISHED, {0}}));
     CHECK_EQ_U64(test, past_open_night("2027-01-16", "page02"), 200);
-    CHECK(test, page_kit_says("\"title\":\"# Already Over\"") && page_kit_says(", over\""));
-    CHECK(test, page_kit_says("\"head_more\":[{\"title\":\"Still Coming\""));
+    CHECK(test, page_kit_says("\"title\":\"# Already Over\"") && page_kit_says("\"what\":\"over\""));
+    CHECK(test, page_kit_says("\"title\":\"Still Coming\"") && page_kit_says("\"first\":false"));
     past_check_forty_one(test);
 }
 
@@ -148,7 +155,7 @@ static void t_no_event_keeps_the_day_as_title(ctest_t *test) {
     CHECK(test, page_kit_start("PAGE_BLOCKS=on\n") && page_kit_club());
     CHECK_EQ_U64(test, past_open_night("2027-01-13", "page02"), 200);
     CHECK(test, page_kit_says("\"title\":\"Wednesday 13 January\"") && page_kit_says("\"# Wednesday 13 January\""));
-    CHECK(test, page_kit_says("No event on this night."));
+    CHECK(test, page_kit_says("\"events_count\":0"));
 }
 
 static void t_a_second_event_has_its_title_and_its_cards(ctest_t *test) {
@@ -156,7 +163,7 @@ static void t_a_second_event_has_its_title_and_its_cards(ctest_t *test) {
     CHECK(test, past_add_event((past_event_spec){1800133200, 1800147600, "Late Room", 8, VENUE_CALENDAR_STATUS_PUBLISHED, {0}}));
     CHECK_EQ_U64(test, past_open_night("2027-01-16", "page02"), 200);
     CHECK(test, page_kit_says("\"title\":\"# Velvet Saturday\""));
-    CHECK(test, page_kit_says("\"head_more\":[{\"title\":\"Late Room\""));
+    CHECK(test, past_follows("Late Room"));
     CHECK(test, page_kit_says("\"juiSize\":\"title\""));
 }
 
@@ -180,7 +187,7 @@ static void t_no_shift_no_card(ctest_t *test) {
     CHECK(test, past_clear_night("2027-01-16"));
     CHECK(test, past_add_event((past_event_spec){1800127800, 1800142200, "No Shift Event", 9, VENUE_CALENDAR_STATUS_PUBLISHED, {0}}));
     CHECK_EQ_U64(test, past_open_night("2027-01-16", "page02"), 200);
-    CHECK(test, page_kit_says("\"work\":[]"));
+    CHECK(test, page_kit_says("\"mine\":[]"));
 }
 
 static void t_a_line_up_not_known_has_no_card_and_no_word(ctest_t *test) {
@@ -188,7 +195,8 @@ static void t_a_line_up_not_known_has_no_card_and_no_word(ctest_t *test) {
     CHECK(test, past_clear_night("2027-01-16"));
     CHECK(test, past_add_event((past_event_spec){1800127800, 1800142200, "No Line Up", 9, VENUE_CALENDAR_STATUS_PUBLISHED, {0}}));
     CHECK_EQ_U64(test, past_open_night("2027-01-16", "page02"), 200);
-    CHECK(test, page_kit_says("\"words\":[]") && !page_kit_says("Line-up missing") && !page_kit_says("Not in the calendar yet"));
+    CHECK(test, page_kit_says("\"line_up\":null,\"line_up_more_count\":null,\"about\":null"));
+    CHECK(test, !page_kit_says("Line-up missing") && !page_kit_says("Not in the calendar yet"));
 }
 
 static void t_an_event_with_nothing_but_times_has_no_card(ctest_t *test) {
@@ -196,8 +204,8 @@ static void t_an_event_with_nothing_but_times_has_no_card(ctest_t *test) {
     CHECK(test, past_clear_night("2027-01-16"));
     CHECK(test, past_add_event((past_event_spec){1800127800, 1800142200, "Bare Event", 9, VENUE_CALENDAR_STATUS_PUBLISHED, {0}}));
     CHECK_EQ_U64(test, past_open_night("2027-01-16", "page02"), 200);
-    CHECK(test, page_kit_says("\"work\":[]") && page_kit_says("\"words\":[]"));
-    CHECK(test, page_kit_says("\"door\":[]"));
+    CHECK(test, page_kit_says("\"mine\":[]") && page_kit_says("\"line_up\":null,\"line_up_more_count\":null,\"about\":null"));
+    CHECK(test, page_kit_says("\"dress\":null") && page_kit_says("\"tickets\":[]"));
 }
 
 static void t_a_failed_calendar_keeps_day_and_sentence(ctest_t *test) {

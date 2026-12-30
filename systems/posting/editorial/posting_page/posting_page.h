@@ -157,7 +157,6 @@ typedef struct posting_page_show_input {
 } posting_page_show_input;
 
 typedef void (*posting_page_place_fn)(const void *ctx, uint32_t index, posting_page_show_place *place);
-typedef void (*posting_page_ticket_fn)(const void *ctx, uint32_t index, posting_page_ticket *ticket);
 
 typedef struct posting_page_show_work {
     posting_columns_show show;
@@ -167,6 +166,7 @@ typedef struct posting_page_show_work {
     posting_columns_picture pics[POSTING_PAGE_PICTURES_MAX];
     posting_columns_place places[POSTING_PAGE_PLACES_MAX];
     posting_page_said_pub_span pub_spans[POSTING_PAGE_PLACES_MAX];
+    posting_page_ticket tickets[POSTING_PAGE_TICKETS_MAX];
     posting_route_address pic_temp;
     uint8_t place_says_ok[POSTING_PAGE_PLACES_MAX];
 } posting_page_show_work;
@@ -175,7 +175,6 @@ typedef struct posting_page_show_room {
     posting_page_room wait;
     const void *place_ctx;
     posting_page_place_fn get_place;
-    posting_page_ticket_fn get_ticket;
     char *prices;
     char *ticket;
     char *pic_addr;

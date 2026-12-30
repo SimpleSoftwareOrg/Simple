@@ -1,4 +1,11 @@
-load("@gate//rules:c.bzl", "c_embed")
+load("@gate//rules:c.bzl", "c_embed", "c_library")
+
+c_library(
+    name = "schema",
+    srcs = ["golden_schema.c"],
+    headers = ["golden_schema.h"],
+    visibility = ["PUBLIC"],
+)
 
 c_embed(name = "rows_bank", src = "rows/bank.txt", symbol = "golden_rows_bank", max_bytes = 262144, visibility = ["PUBLIC"])
 

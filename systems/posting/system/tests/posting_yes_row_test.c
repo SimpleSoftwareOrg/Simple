@@ -5,6 +5,7 @@
 #include "systems/posting/editorial/editorial_rules/rules.h"
 #include "systems/posting/editorial/posting_view/posting_view_sheets.h"
 #include "systems/posting/editorial/posting_view/posting_view_visit.h"
+#include "systems/posting/editorial/yes_sheet/yes_sheet.h"
 #include "systems/posting/system/tests/posting_approval_kit.h"
 #include "systems/posting/system/tests/posting_sheet_kit.h"
 
@@ -67,7 +68,7 @@ static posting_sheets_viewer yes_sys_viewer(const posting_view_facts *facts) {
     const change_held_facts held = {.alerts = facts->alerts, .follow = facts->follow, .channels = facts->pubs->channels,
                                     .now_utc = facts->now_utc};
     return (posting_sheets_viewer){.access = yes_sys_state("editorial.posting_access"), .person = APPROVAL_KIT_PERSON,
-                                   .names = facts->drafting, .posts = facts->posts,
+                                   .names = facts->drafting,
                                    .goes = {.content = facts->content, .keys_gone = goes_out_keys_gone(facts->alerts),
                                             .held = held, .rules = facts->rules, .refuses = rules_refuse_text}};
 }
@@ -76,34 +77,50 @@ static void yes_sys_copy(char *dest, size_t room, core_str_t cell) {
     (void)snprintf(dest, room, "%.*s", (int)cell.len, cell.ptr == NULL ? "" : cell.ptr);
 }
 
-static bool yes_sys_page_rows(ctest_t *test, rows_data *data, rows_table *approval_table) {
-    const posting_view_facts facts = yes_sys_facts();
-    const posting_sheets_viewer viewer = yes_sys_viewer(&facts);
-    posting_sheets_page page = {.viewer = &viewer, .place = yes_sys_place, .capacity = sizeof yes_sys_place};
-    const posting_view_sheet_ask ask = {.facts = &facts, .scratch = &yes_sys_scratch, .item = core_str_from_cstr(YES_SYS_POST_HEX),
+static core_str_t yes_sys_name(uint32_t person) {
+    static char name[16];
+    (void)snprintf(name, sizeof name, "Person %u", (unsigned)person);
+    return core_str_from_cstr(name);
+}
+
+static bool yes_sys_first(rows_data *data, uint32_t bytes, const rows_table *table, rows_place *place) {
+    *place = (rows_place){0};
+    return rows_data_open(data, yes_sys_place, bytes, table) && rows_data_next(data, place);
+}
+
+static void yes_sys_read_state(ctest_t *test, const posting_view_facts *facts, yes_sys_page *page) {
+    const posting_sheets_viewer viewer = yes_sys_viewer(facts);
+    posting_sheets_page sheet = {.viewer = &viewer, .place = yes_sys_place, .capacity = sizeof yes_sys_place};
+    const posting_view_sheet_ask ask = {.facts = facts, .scratch = &yes_sys_scratch, .item = core_str_from_cstr(YES_SYS_POST_HEX),
                                         .rows = YES_SYS_LIST_ROWS};
-    *approval_table = posting_sheets_post_table;
-    approval_table->shape = POSTING_SHEETS_SHAPE_APPROVAL;
-    CHECK(test, posting_view_collect_post(&ask, &page));
-    return rows_data_open(data, page.place, page.bytes, &posting_sheets_post_table);
+    char digits[ROWS_DIGITS_BYTES];
+    rows_data data;
+    rows_place place;
+    CHECK(test, posting_view_collect_post(&ask, &sheet));
+    CHECK(test, yes_sys_first(&data, sheet.bytes, &posting_sheets_whole_table, &place));
+    yes_sys_copy(page->state, sizeof page->state, rows_data_text(&data, place, core_str_from_cstr("state"), digits));
 }
 
 static void yes_sys_read_page(ctest_t *test, yes_sys_page *page) {
-    rows_data data;
-    rows_table approval_table;
-    rows_place place = {0};
+    static posting_view_facts facts;
+    uint8_t post_id[EDITORIAL_ID_BYTES] = {0};
+    const posts_state *posts = posting_bench_posts(approval_kit_bench());
     char digits[ROWS_DIGITS_BYTES];
+    uint32_t bytes = 0u;
+    rows_data data;
+    rows_place place;
+    facts = yes_sys_facts();
     *page = (yes_sys_page){0};
-    CHECK(test, yes_sys_page_rows(test, &data, &approval_table));
-    CHECK(test, rows_data_next(&data, &place));
-    yes_sys_copy(page->state, sizeof page->state, rows_data_text(&data, place, core_str_from_cstr("state"), digits));
-    data.table = &approval_table;
-    place = (rows_place){0};
-    page->has_approval = rows_data_next(&data, &place);
+    yes_sys_read_state(test, &facts, page);
+    CHECK(test, yes_sheet_parse_id(core_str_from_cstr(YES_SYS_POST_HEX), post_id));
+    const yes_rows_ask ask = {.posts = posts, .content = posting_bench_content(approval_kit_bench()), .post_id = post_id,
+                              .person_name = yes_sys_name(yes_rows_person_of(posts, post_id)), .now_utc = POSTING_BENCH_START_UTC};
+    CHECK(test, yes_sheet_collect(&ask, yes_sys_place, sizeof yes_sys_place, &bytes));
+    page->has_approval = yes_sys_first(&data, bytes, &yes_sheet_table, &place);
     if (!page->has_approval) return;
     yes_sys_copy(page->yes, sizeof page->yes, rows_data_text(&data, place, core_str_from_cstr("yes"), digits));
     yes_sys_copy(page->person, sizeof page->person, rows_data_text(&data, place, core_str_from_cstr("person"), digits));
-    yes_sys_copy(page->moment, sizeof page->moment, rows_data_text(&data, place, core_str_from_cstr("at"), digits));
+    yes_sys_copy(page->moment, sizeof page->moment, rows_data_text(&data, place, core_str_from_cstr("yes_at"), digits));
     yes_sys_copy(page->why, sizeof page->why, rows_data_text(&data, place, core_str_from_cstr("why"), digits));
 }
 
@@ -129,7 +146,7 @@ static void yes_sys_move_event(ctest_t *test) {
 }
 
 static void yes_sys_fill_waiting(rows *builder, const void *subject) {
-    posting_sheets_fill_waiting(builder, subject, yes_sys_wait_viewer);
+    posting_sheets_fill_list(builder, subject, yes_sys_wait_viewer, POSTING_SHEETS_WAITING);
 }
 
 static void yes_sys_visit_waiting(const posting_page_wait_source *source, const void *user) {
@@ -149,7 +166,7 @@ static bool yes_sys_waiting_state(char state[32]) {
     yes_sys_wait_viewer = &viewer;
     posting_view_visit_waiting(&facts, &yes_sys_scratch, &ask);
     state[0] = '\0';
-    if (!yes_sys_wait_result.whole || !rows_data_open(&data, yes_sys_wait_bytes, yes_sys_wait_result.bytes, &posting_sheets_waiting_table)) return false;
+    if (!yes_sys_wait_result.whole || !rows_data_open(&data, yes_sys_wait_bytes, yes_sys_wait_result.bytes, &posting_sheets_list_table)) return false;
     while (rows_data_next(&data, &place)) {
         const core_str_t number = rows_data_text(&data, place, core_str_from_cstr("id"), digits);
         if (number.len != YES_SYS_POST_HEX_BYTES || memcmp(number.ptr, YES_SYS_POST_HEX, YES_SYS_POST_HEX_BYTES) != 0) continue;
@@ -177,16 +194,16 @@ static void t_yes_row_draft_is_none(ctest_t *test) {
 static void t_yes_row_approve_counts_with_person_and_moment(ctest_t *test) {
     yes_sys_open_draft(test);
     CHECK(test, approval_kit_approve(test));
-    yes_sys_expect_page(test, &(yes_sys_expected){"no_time_yet", "counts", "20", "1800000000000000", ""});
+    yes_sys_expect_page(test, &(yes_sys_expected){"no_time_yet", "counts", "Person 20", "1800000000", ""});
 }
 
 static void t_yes_row_moved_event_ends_with_clause(ctest_t *test) {
     yes_sys_open_draft(test);
     CHECK(test, approval_kit_approve(test));
     yes_sys_to_state(test, EDITORIAL_POST_SCHEDULED_STATE);
-    yes_sys_expect_page(test, &(yes_sys_expected){"planned", "counts", "20", "1800000000000000", ""});
+    yes_sys_expect_page(test, &(yes_sys_expected){"planned", "counts", "Person 20", "1800000000", ""});
     yes_sys_move_event(test);
-    yes_sys_expect_page(test, &(yes_sys_expected){"needs_a_new_yes", "ended", "20", "1800000000000000", "the event changed after it"});
+    yes_sys_expect_page(test, &(yes_sys_expected){"needs_a_new_yes", "ended", "Person 20", "1800000000", "event_changed"});
 }
 
 static void t_yes_row_approved_again_after_a_lost_plan_lacks_a_time(ctest_t *test) {
@@ -223,7 +240,7 @@ static void t_yes_row_approve_again_by_another_person(ctest_t *test) {
     CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Another invented text\""));
     CHECK_EQ_I64(test, posting_bench_approve(approval_kit_bench(), &again), EVSTEP_DONE);
     CHECK_EQ_U64(test, approval_kit_count(EDITORIAL_POST_APPROVED), 2u);
-    yes_sys_expect_page(test, &(yes_sys_expected){"no_time_yet", "counts", "21", "1800000001000000", ""});
+    yes_sys_expect_page(test, &(yes_sys_expected){"no_time_yet", "counts", "Person 21", "1800000001", ""});
 }
 
 static void t_yes_row_live_after_event_over_counts(ctest_t *test) {
@@ -236,7 +253,7 @@ static void t_yes_row_live_after_event_over_counts(ctest_t *test) {
     approval_kit_run_to_call(test);
     approval_kit_answer(test, live);
     approval_kit_event(test, APPROVAL_KIT_START, 2u);
-    yes_sys_expect_page(test, &(yes_sys_expected){"posted", "counts", "20", "1800000000000000", ""});
+    yes_sys_expect_page(test, &(yes_sys_expected){"posted", "counts", "Person 20", "1800000000", ""});
 }
 
 static void t_yes_list_draft_stands_there(ctest_t *test) {

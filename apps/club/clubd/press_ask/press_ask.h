@@ -11,7 +11,9 @@
 
 enum {
     PRESS_ASK_ARGS_MAX = SCREENASKS_ARGUMENT_MAX,
-    PRESS_ASK_READY_MAX = PAGESERVE_TEXT_BYTES
+    PRESS_ASK_READY_MAX = PAGESERVE_TEXT_BYTES,
+    PRESS_ASK_BYTE_DIGITS = 2,
+    PRESS_ASK_HEX_BYTES = SCREENASKS_NUMBER_BYTES * PRESS_ASK_BYTE_DIGITS
 };
 
 typedef enum press_ask_tap_status {
@@ -24,6 +26,11 @@ typedef struct press_ask_ready {
     uint32_t len;
     uint32_t reserved;
 } press_ask_ready;
+
+typedef struct press_ask_number {
+    screenasks_number number;
+    char hex[PRESS_ASK_HEX_BYTES];
+} press_ask_number;
 
 typedef struct press_ask_tap_ask {
     evhost *host;
@@ -38,6 +45,7 @@ typedef struct press_ask_yes_out {
 
 void press_ask_reset(void);
 void press_ask_ports(const ports_clock_t *mono, const ports_random_t *random);
+__attribute__((warn_unused_result)) bool press_ask_open_one(press_ask_number *opened);
 __attribute__((warn_unused_result)) press_ask_tap_status press_ask_tap(press_ask_tap_ask *ask);
 __attribute__((warn_unused_result)) screenasks_answer press_ask_yes(const pageserve_press *press, press_ask_yes_out *out);
 __attribute__((warn_unused_result)) screenasks_answer press_ask_no(const pageserve_press *press);

@@ -3,6 +3,7 @@
 #include "lib/base/core/parse.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/fmt/jw/jw.h"
+#include "lib/view/blockpage/rename/blockpage_put.h"
 #include "lib/view/pageblocks/src/pageblocks_internal.h"
 
 enum { ASKS_DAY_BYTES = 16 };
