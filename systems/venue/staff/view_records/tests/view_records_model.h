@@ -9,7 +9,7 @@
 #include "systems/venue/shared/venue_people/venue_people.h"
 #include "systems/venue/staff/view_records/view_records.h"
 
-enum { RM_TEXT_CAP = 200000, RM_ROW_CAP = 4096, RM_LIMIT = 23872, RM_FINDINGS = 512 };
+enum { RM_TEXT_CAP = 200000, RM_ROW_CAP = 4096, RM_LIMIT = 23872, RM_FINDINGS = 4096 };
 
 typedef struct rm_input {
     const staff_answered_records *answered;

@@ -268,6 +268,79 @@ static void t_a_part_lost_between_steps_ends_the_upload(ctest_t *test) {
     CHECK_EQ_U64(test, mediakit_stored.part_count, 0);
 }
 
+static simfs_watch done_tap;
+
+static void t_a_dir_fsync_failure_in_step_marks_part_to_drop(ctest_t *test) {
+    media_finish finish = {.upload = UPLOAD, .count = 2};
+    CHECK(test, mediakit_start(PART, 0));
+    CHECK_EQ_U64(test, staged(UPLOAD, 2, LAST, 7), PART + LAST);
+    done_tap = (simfs_watch){.fail_kind = SIMFS_WATCH_REPLACE, .fail_at = 2, .name_len = 64, .after = true};
+    simfs_watch_set(&mediakit_fs, &done_tap);
+    CHECK_EQ_U64(test, media_finish_begin(&mediakit_store, &finish, &mediakit_stored), MEDIA_OK);
+    CHECK_EQ_U64(test, media_finish_step(&mediakit_store, &finish, &mediakit_stored), MEDIA_OK);
+    CHECK_EQ_U64(test, media_finish_step(&mediakit_store, &finish, &mediakit_stored), MEDIA_DISK);
+    CHECK(test, mediakit_store.uncounted && finish.stored == 2 && (mediakit_stored.added & 2u) != 0);
+}
+
+static void t_a_stat_error_on_an_existing_final_does_not_double_count(ctest_t *test) {
+    CHECK(test, mediakit_start(PART, 0));
+    mediakit_store.config.cap_bytes = 2 * PART;
+    CHECK_EQ_U64(test, staged(1, 1, PART, 5), PART);
+    CHECK_EQ_U64(test, media_done(&mediakit_store, 1, 1, &mediakit_stored), MEDIA_OK);
+    CHECK_EQ_U64(test, staged(2, 1, PART, 5), PART);
+    done_tap = (simfs_watch){.fail_kind = SIMFS_WATCH_READ_ALL, .fail_at = 1, .name_len = 64, .probe_only = true};
+    simfs_watch_set(&mediakit_fs, &done_tap);
+    CHECK_EQ_U64(test, media_done(&mediakit_store, 2, 1, &mediakit_stored), MEDIA_DISK);
+    CHECK(test, mediakit_store.uncounted);
+    media_release(&mediakit_store, 2);
+    CHECK_EQ_U64(test, media_admit(&mediakit_store, 3, PART), MEDIA_OK);
+    CHECK(test, mediakit_store.used.bytes == PART && mediakit_store.used.files == 1);
+}
+
+static ports_kfs_err_t free_then_full(void *context, uint64_t *free_bytes) {
+    ports_kfs_err_t err = simfs_free_bytes(&mediakit_fs, free_bytes);
+    (void)context;
+    return err == PORTS_KFS_OK && mediakit_fault(SIMFS_FAULT_NO_SPACE, 0) ? PORTS_KFS_OK : PORTS_KFS_E_IO;
+}
+
+static void t_no_space_on_replace_does_not_mark_part_added(ctest_t *test) {
+    static ports_kfs_ops_t operations;
+    ports_kfs_t base;
+    media_finish finish = {.upload = UPLOAD, .count = 1};
+    CHECK(test, mediakit_start(PART, 0));
+    CHECK_EQ_U64(test, staged(UPLOAD, 1, LAST, 7), LAST);
+    operations = *mediakit_files().ops;
+    operations.free_bytes = free_then_full;
+    base = mediakit_files();
+    base.ops = &operations;
+    done_tap = (simfs_watch){.fail_kind = SIMFS_WATCH_REPLACE, .fail_at = 1, .name_len = 64, .after = true};
+    simfs_watch_set(&mediakit_fs, &done_tap);
+    mediakit_store.config.files = base;
+    CHECK_EQ_U64(test, media_finish_begin(&mediakit_store, &finish, &mediakit_stored), MEDIA_OK);
+    CHECK_EQ_U64(test, media_finish_step(&mediakit_store, &finish, &mediakit_stored), MEDIA_NO_ROOM);
+    CHECK(test, done_tap.hit);
+    CHECK_EQ_U64(test, mediakit_stored.added, 0);
+    CHECK_EQ_U64(test, finish.stored, 0);
+    CHECK_EQ_U64(test, mediakit_count().finals, 0);
+}
+
+static void t_no_space_after_rename_marks_part_added_and_uncounted(ctest_t *test) {
+    media_finish finish = {.upload = UPLOAD, .count = 1};
+    CHECK(test, mediakit_start(PART, 0));
+    CHECK_EQ_U64(test, staged(UPLOAD, 1, LAST, 7), LAST);
+    done_tap = (simfs_watch){.fail_kind = SIMFS_WATCH_REPLACE, .fail_at = 1, .name_len = 64, .after = true, .no_space = true};
+    simfs_watch_set(&mediakit_fs, &done_tap);
+    CHECK_EQ_U64(test, media_finish_begin(&mediakit_store, &finish, &mediakit_stored), MEDIA_OK);
+    CHECK_EQ_U64(test, media_finish_step(&mediakit_store, &finish, &mediakit_stored), MEDIA_NO_ROOM);
+    CHECK_EQ_U64(test, mediakit_count().finals, 1);
+    CHECK_EQ_U64(test, mediakit_stored.added, 1);
+    CHECK_EQ_U64(test, finish.stored, 1);
+    CHECK(test, mediakit_store.uncounted);
+    simfs_watch_set(&mediakit_fs, NULL);
+    CHECK_EQ_U64(test, media_sure(&mediakit_store), MEDIA_OK);
+    CHECK(test, !mediakit_store.uncounted && mediakit_store.used.files == 1 && mediakit_store.used.bytes == LAST);
+}
+
 CTEST_SUITE("media_done",
             {"an_upload_is_stored_by_part_hashes", t_an_upload_is_stored_by_part_hashes},
             {"the_type_is_sniffed_from_part_zero", t_the_type_is_sniffed_from_part_zero},
@@ -283,4 +356,8 @@ CTEST_SUITE("media_done",
             {"a_read_with_a_missing_argument_is_refused", t_a_read_with_a_missing_argument_is_refused},
             {"a_file_above_the_window_is_not_read", t_a_file_above_the_window_is_not_read},
             {"a_step_stores_one_part_or_removes_one_file", t_a_step_stores_one_part_or_removes_one_file},
-            {"a_part_lost_between_steps_ends_the_upload", t_a_part_lost_between_steps_ends_the_upload})
+            {"a_part_lost_between_steps_ends_the_upload", t_a_part_lost_between_steps_ends_the_upload},
+            {"a_dir_fsync_failure_in_step_marks_part_to_drop", t_a_dir_fsync_failure_in_step_marks_part_to_drop},
+            {"a_stat_error_on_an_existing_final_does_not_double_count", t_a_stat_error_on_an_existing_final_does_not_double_count},
+            {"no_space_on_replace_does_not_mark_part_added", t_no_space_on_replace_does_not_mark_part_added},
+            {"no_space_after_rename_marks_part_added_and_uncounted", t_no_space_after_rename_marks_part_added_and_uncounted})

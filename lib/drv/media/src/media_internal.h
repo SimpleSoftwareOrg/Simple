@@ -31,14 +31,22 @@ __attribute__((warn_unused_result)) bool media_staging_upload(const char *text, 
 __attribute__((warn_unused_result)) bool media_final_hash(const char *text, size_t len, unsigned char *hash);
 __attribute__((warn_unused_result)) bool media_is_staging(const char *text, size_t len);
 
+typedef enum media_probe { MEDIA_PROBE_MISSING = 0, MEDIA_PROBE_FOUND = 1, MEDIA_PROBE_FAILED = 2 } media_probe;
+
+typedef struct media_piece {
+    const unsigned char *bytes;
+    size_t len;
+    bool added;
+} media_piece;
+
 __attribute__((warn_unused_result)) media_outcome media_walk(media_store *store, core_str_t from, const media_visitor *visitor);
+__attribute__((warn_unused_result)) media_outcome media_fail(media_store *store);
 __attribute__((warn_unused_result)) media_outcome media_count(media_store *store);
-void media_recount(media_store *store);
-__attribute__((warn_unused_result)) media_outcome media_remove(media_store *store, const unsigned char *hash);
 __attribute__((warn_unused_result)) bool media_promised(const media_store *store, media_part_id target, size_t len);
-__attribute__((warn_unused_result)) bool media_size(const media_store *store, core_str_t name, uint64_t *size);
-__attribute__((warn_unused_result)) media_outcome media_room(const media_store *store, size_t len);
-__attribute__((warn_unused_result)) media_outcome media_keep(media_store *store, const unsigned char *bytes, size_t len, const unsigned char *hash);
+__attribute__((warn_unused_result)) media_probe media_size(const media_store *store, core_str_t name, uint64_t *size);
+__attribute__((warn_unused_result)) media_outcome media_room(media_store *store, size_t len);
+__attribute__((warn_unused_result)) media_outcome media_replace(media_store *store, core_str_t name, const unsigned char *bytes, size_t len);
+__attribute__((warn_unused_result)) media_outcome media_keep(media_store *store, media_piece *piece, const unsigned char *hash);
 __attribute__((warn_unused_result)) media_outcome media_written(ports_kfs_err_t written);
 
 typedef struct media_check {

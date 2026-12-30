@@ -52,7 +52,9 @@ typedef struct contracts_peek_run {
     const contracts_pick *pick;
     const contracts_item *after;
     contracts_item *result;
-    int64_t low, reach;
+    int64_t low;
+    shifts_person_shift last;
+    bool paged;
     bool found;
 } contracts_peek_run;
 
@@ -151,7 +153,7 @@ void contracts_walk_weeks(const contracts_walk *walk, uint32_t person);
 void contracts_walk_periods(const contracts_walk *walk);
 void contracts_walk_months(const contracts_walk *walk);
 __attribute__((warn_unused_result)) bool contracts_next_shift(const contracts_pick *pick, const contracts_item *after, contracts_item *out);
-__attribute__((warn_unused_result)) size_t contracts_peek(contracts_peek_run *run);
-__attribute__((warn_unused_result)) size_t contracts_peek_choose(contracts_peek_run *run, const shifts_person_shift *seen, size_t count);
+__attribute__((warn_unused_result)) bool contracts_peek(contracts_peek_run *run);
+__attribute__((warn_unused_result)) bool contracts_peek_choose(contracts_peek_run *run, const shifts_person_shift *seen, size_t count);
 
 #endif
