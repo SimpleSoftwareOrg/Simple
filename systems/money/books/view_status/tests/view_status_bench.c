@@ -1,4 +1,5 @@
 #include "rt/require.h"
+#include "systems/money/books/view_status/src/view_status_glue.h"
 #include "systems/money/books/view_status/tests/view_status_bench.h"
 
 #include <stddef.h>
@@ -455,7 +456,7 @@ void status_direct_run(const books_answered *answered, const status_direct *give
     memset(capture, 0, sizeof *capture);
     direct_without_scratch = given->without_scratch;
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = capture, .scratch = direct_scratch};
-    view_status_module.handlers[0].handle(&view, &head, (const unsigned char *)answered, &out);
+    view_status_on_answered(&view, &head, answered, &out);
 }
 
 monthcheck_inputs status_inputs(void) {

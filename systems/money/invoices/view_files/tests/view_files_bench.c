@@ -1,3 +1,4 @@
+#include "systems/money/invoices/view_files/src/view_files_glue.h"
 #include "systems/money/invoices/view_files/tests/view_files_bench.h"
 
 #include <stdlib.h>
@@ -345,12 +346,10 @@ void vfb_direct(const invoices_answered_files *answered, const char *tail, uint3
     uint32_t reads_missing = run->reads_missing;
     ev_view view = {.tail = (const unsigned char *)tail, .tail_bytes = tail_bytes, .reads = reads, .read_count = read_count};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = run};
-    unsigned char payload[sizeof *answered];
     ev_head head = {.len = testfit_u32(sizeof *answered + tail_bytes), .kind = INVOICES_ANSWERED_FILES, .seq = 1, .time_us = now_us};
-    memcpy(payload, answered, sizeof payload);
     memset(run, 0, sizeof *run);
     run->reads_missing = reads_missing;
-    view_files_module.handlers[0].handle(&view, &head, payload, &out);
+    view_files_on_answered_files(&view, &head, answered, &out);
 }
 
 bool vfb_direct_text(const vfb_direct_run *run, core_str_t *text, bool *is_error) {
