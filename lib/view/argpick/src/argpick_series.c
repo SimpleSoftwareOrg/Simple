@@ -1,15 +1,10 @@
 #include <string.h>
 
+#include "lib/base/core/hex.h"
+#include "lib/base/core/parse.h"
 #include "lib/view/argpick/src/argpick_internal.h"
 
-enum { NIBBLE_BITS = 4, HEX_LETTER_BASE = 10, FIRST_DASH = 8, SECOND_DASH = 13, THIRD_DASH = 18, FOURTH_DASH = 23 };
-
-static int hex_value(char symbol) {
-    if (symbol >= '0' && symbol <= '9') return symbol - '0';
-    if (symbol >= 'a' && symbol <= 'f') return symbol - 'a' + HEX_LETTER_BASE;
-    if (symbol >= 'A' && symbol <= 'F') return symbol - 'A' + HEX_LETTER_BASE;
-    return -1;
-}
+enum { NIBBLE_BITS = 4, FIRST_DASH = 8, SECOND_DASH = 13, THIRD_DASH = 18, FOURTH_DASH = 23 };
 
 static bool dash_place(size_t index) {
     return index == FIRST_DASH || index == SECOND_DASH || index == THIRD_DASH || index == FOURTH_DASH;
@@ -19,13 +14,14 @@ static bool uuid_bytes(core_str_t text, uint8_t bytes[ARGPICK_UUID_BYTES]) {
     size_t nibbles = 0;
     if (text.len != ARGPICK_UUID_TEXT) return false;
     for (size_t index = 0; index < text.len; index++) {
-        int nibble = hex_value(text.ptr[index]);
+        int nibble = core_parse_hex_nibble(text.ptr[index]);
         if (dash_place(index)) {
             if (text.ptr[index] != '-') return false;
             continue;
         }
         if (nibble < 0) return false;
-        bytes[nibbles / 2] = ((unsigned)(bytes[nibbles / 2] << NIBBLE_BITS) | (unsigned)nibble) & UINT8_MAX;
+        uint8_t *byte = &bytes[nibbles / CORE_HEX_SIGNS_OF_BYTE];
+        *byte = ((unsigned)(*byte << NIBBLE_BITS) | (unsigned)nibble) & UINT8_MAX;
         nibbles++;
     }
     return true;

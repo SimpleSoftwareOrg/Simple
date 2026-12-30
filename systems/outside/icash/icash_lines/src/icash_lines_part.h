@@ -39,7 +39,6 @@ __attribute__((warn_unused_result)) bool icash_lines_string(const lines_reader *
 __attribute__((warn_unused_result)) bool icash_lines_take_key(uint32_t *seen, uint8_t key);
 
 __attribute__((warn_unused_result)) bool icash_lines_text_is(core_str_t text, const char *literal);
-__attribute__((warn_unused_result)) uint8_t icash_lines_digit(char byte);
 __attribute__((warn_unused_result)) bool icash_lines_to_i32(int64_t value, int32_t *out);
 __attribute__((warn_unused_result)) bool icash_lines_micro(core_str_t text, int64_t *micro);
 __attribute__((warn_unused_result)) int64_t icash_lines_round(int64_t micro, int64_t micro_per_unit);

@@ -2,10 +2,13 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "lib/drv/keystore/keystore.h"
 #include "lib/io/posix_clock/posix_clock.h"
 
-enum { LINE_BYTES = 256, WORDS = 4, NUMBER_DIGITS = 6 };
+enum { LINE_BYTES = 256, NUMBER_DIGITS = 6, LONGEST_WAIT_MS = 100, SOCKET_AT = 1, WRONG_CALL = 2 };
+enum { NAME_AT = 1, HOST_AT, VALUE_AT, WORDS };
+enum { NUMBER_AT = 1, NUMBER_WORDS };
 
 static const char *const outcome_words[] = {"ok", "locked", "absent", "refused", "unreachable", "bad answer"};
 static const char *const state_words[] = {"not known", "open", "locked", "away", "refuses us"};
@@ -54,7 +57,7 @@ static uint32_t number_of(const char *text) {
     for (size_t index = 0; index < NUMBER_DIGITS; index++) {
         uint32_t digit = (unsigned char)text[index];
         if (digit < '0' || digit > '9') break;
-        number = number * 10u + (digit - '0');
+        number = number * CORE_DECIMAL_BASE + (digit - '0');
     }
     return number;
 }
@@ -103,23 +106,23 @@ static uint32_t show_picture(const keystore_news *news, unsigned char *bytes, ui
 }
 
 static void watch(uint32_t seconds) {
-    uint64_t end = now_ms() + seconds * 1000u;
+    uint64_t end = now_ms() + seconds * CORE_MILLIS_PER_SECOND;
     drv port = keystore_driver(&try_store);
     while (now_ms() < end) {
         drv_turn turn = {.wait_ms = 0, .accept = true};
         uint32_t idle;
         port.turn(port.self, &turn);
         idle = port.idle_ms(port.self);
-        if (idle > 0) (void)poll(NULL, 0, idle < 100u ? (int)idle : 100);
+        if (idle > 0) (void)poll(NULL, 0, idle < LONGEST_WAIT_MS ? (int)idle : LONGEST_WAIT_MS);
     }
 }
 
 static void obey(char *line) {
     char *words[WORDS] = {NULL};
     uint32_t given = split(line, words);
-    if (given >= 3 && strcmp(words[0], "fetch") == 0) fetch(words[1], words[2], words[3]);
-    else if (given == 2 && strcmp(words[0], "count") == 0) count(number_of(words[1]));
-    else if (given == 2 && strcmp(words[0], "watch") == 0) watch(number_of(words[1]));
+    if (given > HOST_AT && strcmp(words[0], "fetch") == 0) fetch(words[NAME_AT], words[HOST_AT], words[VALUE_AT]);
+    else if (given == NUMBER_WORDS && strcmp(words[0], "count") == 0) count(number_of(words[NUMBER_AT]));
+    else if (given == NUMBER_WORDS && strcmp(words[0], "watch") == 0) watch(number_of(words[NUMBER_AT]));
     else (void)printf("orders: fetch NAME HOST [VALUE], count NUMBER, watch SECONDS\n");
     (void)fflush(stdout);
 }
@@ -139,9 +142,9 @@ static bool start(const char *socket) {
 }
 
 int main(int argc, char **argv) {
-    if (argc != 2 || !read_line(role_line) || !read_line(secret_line) || !start(argv[1])) {
+    if (argc != SOCKET_AT + 1 || !read_line(role_line) || !read_line(secret_line) || !start(argv[SOCKET_AT])) {
         (void)fprintf(stderr, "usage: keystore_try SOCKET; the first two lines of the input are the role and its secret\n");
-        return 2;
+        return WRONG_CALL;
     }
     while (read_line(order_line)) obey(order_line);
     keystore_wipe(&try_store);

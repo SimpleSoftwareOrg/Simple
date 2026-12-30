@@ -1,8 +1,9 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/outside/shared/outside_money/src/outside_money_part.h"
 
-enum { CLUB_PREFIX_BYTES = 5, DECIMAL_DIGITS = 10 };
+enum { CLUB_PREFIX_BYTES = sizeof "CLUB-" - 1, DECIMAL_DIGITS = 10 };
 
 static const char outside_money_nothing[] = "";
 
@@ -39,8 +40,8 @@ void outside_money_club_inv(uint32_t key, char *inv) {
     memset(inv, 0, POS_INV_BYTES);
     memcpy(inv, "CLUB-", CLUB_PREFIX_BYTES);
     do {
-        digits[count++] = '0' + key % 10u;
-        key /= 10u;
+        digits[count++] = '0' + key % CORE_DECIMAL_BASE;
+        key /= CORE_DECIMAL_BASE;
     } while (key != 0);
     for (size_t index = 0; index < count; index++) inv[CLUB_PREFIX_BYTES + index] = digits[count - 1u - index];
 }

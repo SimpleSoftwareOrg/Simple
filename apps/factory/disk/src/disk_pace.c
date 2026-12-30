@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+#include "lib/base/core/units.h"
+
 enum {
     DISK_PACE_WORK_MS = 20,
     DISK_PACE_PRESSURE_HIGH = 20,
@@ -11,20 +13,22 @@ enum {
     DISK_PACE_PCT_MAX = 100
 };
 
+enum { DISK_PACE_TENTHS_AT = 1, DISK_PACE_HUNDREDTHS_AT, DISK_PACE_TAIL_BYTES };
+
 static bool disk_pace_is_digit(unsigned char byte) {
     return byte >= (unsigned char)'0' && byte <= (unsigned char)'9';
 }
 
 static bool disk_pace_check_tail(const char *text, size_t pos, size_t len, uint32_t whole) {
-    if (pos + 2u >= len || text[pos] != '.') {
+    if (pos + DISK_PACE_HUNDREDTHS_AT >= len || text[pos] != '.') {
         return false;
     }
-    unsigned char frac_one = (unsigned char)text[pos + 1u];
-    unsigned char frac_two = (unsigned char)text[pos + 2u];
+    unsigned char frac_one = (unsigned char)text[pos + DISK_PACE_TENTHS_AT];
+    unsigned char frac_two = (unsigned char)text[pos + DISK_PACE_HUNDREDTHS_AT];
     if (!disk_pace_is_digit(frac_one) || !disk_pace_is_digit(frac_two)) {
         return false;
     }
-    bool end_ok = pos + 3u == len || text[pos + 3u] == ' ' || text[pos + 3u] == '\n';
+    bool end_ok = pos + DISK_PACE_TAIL_BYTES == len || text[pos + DISK_PACE_TAIL_BYTES] == ' ' || text[pos + DISK_PACE_TAIL_BYTES] == '\n';
     bool pct_ok = whole < DISK_PACE_PCT_MAX || (frac_one == (unsigned char)'0' && frac_two == (unsigned char)'0');
     return end_ok && pct_ok;
 }
@@ -33,7 +37,7 @@ static uint32_t disk_pace_parse_value(const char *text, size_t pos, size_t len) 
     uint32_t whole = 0u;
     size_t digits = 0u;
     while (pos < len && disk_pace_is_digit((unsigned char)text[pos])) {
-        whole = whole * 10u + (uint32_t)((unsigned char)text[pos] - (unsigned char)'0');
+        whole = whole * CORE_DECIMAL_BASE + (uint32_t)((unsigned char)text[pos] - (unsigned char)'0');
         if (whole > DISK_PACE_PCT_MAX) {
             return 0u;
         }

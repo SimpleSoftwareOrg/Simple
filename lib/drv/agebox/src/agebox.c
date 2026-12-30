@@ -5,7 +5,8 @@
 enum {
     AGEBOX_HEADER_BYTES = 22,
     AGEBOX_PREFIX_BYTES = 7,
-    AGEBOX_OPENER_MIN = 8
+    AGEBOX_OPENER_MIN = 8,
+    AGEBOX_WORDS_AN_OPENER = 2
 };
 
 static const char agebox_header[] = "age-encryption.org/v1\n";
@@ -60,10 +61,10 @@ static bool agebox_take_openers(agebox *box, const agebox_openers *openers) {
         }
         memcpy(box->openers[index], row.ptr, row.len);
         box->openers[index][row.len] = '\0';
-        box->words[1u + 2u * index] = agebox_flag_recipient;
-        box->words[2u + 2u * index] = box->openers[index];
+        box->words[1u + AGEBOX_WORDS_AN_OPENER * index] = agebox_flag_recipient;
+        box->words[1u + AGEBOX_WORDS_AN_OPENER * index + 1u] = box->openers[index];
     }
-    box->words[1u + 2u * openers->count] = NULL;
+    box->words[1u + AGEBOX_WORDS_AN_OPENER * openers->count] = NULL;
     return true;
 }
 
@@ -114,11 +115,12 @@ agebox_rc agebox_lock(agebox *box, core_str_t clear, const agebox_openers *opene
 }
 
 static void agebox_set_open_words(agebox *box) {
-    box->words[0] = box->program_path;
-    box->words[1] = agebox_flag_decrypt;
-    box->words[2] = agebox_flag_identity;
-    box->words[3] = box->own_path;
-    box->words[4] = NULL;
+    enum { PROGRAM_AT, DECRYPT_AT, IDENTITY_AT, OWN_PATH_AT, END_AT };
+    box->words[PROGRAM_AT] = box->program_path;
+    box->words[DECRYPT_AT] = agebox_flag_decrypt;
+    box->words[IDENTITY_AT] = agebox_flag_identity;
+    box->words[OWN_PATH_AT] = box->own_path;
+    box->words[END_AT] = NULL;
 }
 
 agebox_rc agebox_open(agebox *box, core_str_t locked, agebox_room *clear) {

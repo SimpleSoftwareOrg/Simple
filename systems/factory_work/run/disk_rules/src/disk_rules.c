@@ -2,21 +2,31 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/units.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/factory_work/run/catalog_records/run_result_records.h"
 #include "systems/factory_work/run/disk_rules/disk_rules.h"
 
 enum {
-    DISK_BASE_TEN = 10u,
     DISK_RUN_DIGITS_MAX = 17u,
-    DISK_TIME_LEN = 16u,
-    DISK_DAY_SECONDS = 86400,
-    DISK_SECOND_US = 1000000,
+    DISK_RUN_ID_BITS = 56,
     DISK_PERCENT_DIV = 20u,
     DISK_PERCENT_MUL = 19u
 };
 
-static const uint64_t DISK_RUN_ID_MAX = (UINT64_C(1) << 56) - 1u;
+enum {
+    STAMP_MONTH_AT = 4,
+    STAMP_DAY_AT = 6,
+    STAMP_CLOCK_MARK_AT = 8,
+    STAMP_PART_DIGITS = 2,
+    STAMP_HOUR_AT = STAMP_CLOCK_MARK_AT + 1,
+    STAMP_MINUTE_AT = STAMP_HOUR_AT + STAMP_PART_DIGITS,
+    STAMP_SECOND_AT = STAMP_MINUTE_AT + STAMP_PART_DIGITS,
+    STAMP_END_MARK_AT = STAMP_SECOND_AT + STAMP_PART_DIGITS,
+    STAMP_BYTES
+};
+
+static const uint64_t DISK_RUN_ID_MAX = (UINT64_C(1) << DISK_RUN_ID_BITS) - 1u;
 static const uint64_t DISK_SEVEN_DAYS_US = UINT64_C(604800000000);
 
 static const char *const disk_reason_texts[DISK_REASON_COUNT] = {
@@ -56,10 +66,10 @@ static bool disk_parse_run_id(core_str_t name, uint64_t *run_out) {
             return false;
         }
         digit = (uint64_t)(byte - '0');
-        if (value > (DISK_RUN_ID_MAX - digit) / DISK_BASE_TEN) {
+        if (value > (DISK_RUN_ID_MAX - digit) / CORE_DECIMAL_BASE) {
             return false;
         }
-        value = value * DISK_BASE_TEN + digit;
+        value = value * CORE_DECIMAL_BASE + digit;
     }
     *run_out = value;
     return value >= 1u;
@@ -72,7 +82,7 @@ static bool disk_parse_digits(core_str_t text, size_t start, size_t count, uint3
         if (byte < '0' || byte > '9') {
             return false;
         }
-        value = value * DISK_BASE_TEN + (uint32_t)(byte - '0');
+        value = value * CORE_DECIMAL_BASE + (uint32_t)(byte - '0');
     }
     *val_out = value;
     return true;
@@ -81,8 +91,8 @@ static bool disk_parse_digits(core_str_t text, size_t start, size_t count, uint3
 static bool disk_parse_date(core_str_t stamp, int32_t *day) {
     char text[EUTIME_DAY_TEXT_BYTES];
     size_t wrote = 0u;
-    for (size_t index = 0u; index < 8u; index++) {
-        if (index == 4u || index == 6u) {
+    for (size_t index = 0u; index < STAMP_CLOCK_MARK_AT; index++) {
+        if (index == STAMP_MONTH_AT || index == STAMP_DAY_AT) {
             text[wrote] = '-';
             wrote++;
         }
@@ -96,29 +106,29 @@ static bool disk_parse_clock(core_str_t stamp, uint32_t *seconds) {
     uint32_t hour = 0u;
     uint32_t minute = 0u;
     uint32_t second = 0u;
-    if (!disk_parse_digits(stamp, 9u, 2u, &hour) || hour > 23u) {
+    if (!disk_parse_digits(stamp, STAMP_HOUR_AT, STAMP_PART_DIGITS, &hour) || hour >= CORE_HOURS_PER_DAY) {
         return false;
     }
-    if (!disk_parse_digits(stamp, 11u, 2u, &minute) || minute > 59u) {
+    if (!disk_parse_digits(stamp, STAMP_MINUTE_AT, STAMP_PART_DIGITS, &minute) || minute >= CORE_MINUTES_PER_HOUR) {
         return false;
     }
-    if (!disk_parse_digits(stamp, 13u, 2u, &second) || second > 59u) {
+    if (!disk_parse_digits(stamp, STAMP_SECOND_AT, STAMP_PART_DIGITS, &second) || second >= CORE_SECONDS_PER_MINUTE) {
         return false;
     }
-    *seconds = hour * 3600u + minute * 60u + second;
+    *seconds = hour * CORE_SECONDS_PER_HOUR + minute * CORE_SECONDS_PER_MINUTE + second;
     return true;
 }
 
 static bool disk_parse_moment(core_str_t stamp, int64_t *moment_us) {
     int32_t day = 0;
     uint32_t seconds = 0u;
-    if (stamp.len != DISK_TIME_LEN || stamp.ptr[8u] != 'T' || stamp.ptr[15u] != 'Z') {
+    if (stamp.len != STAMP_BYTES || stamp.ptr[STAMP_CLOCK_MARK_AT] != 'T' || stamp.ptr[STAMP_END_MARK_AT] != 'Z') {
         return false;
     }
     if (!disk_parse_date(stamp, &day) || !disk_parse_clock(stamp, &seconds)) {
         return false;
     }
-    *moment_us = ((int64_t)day * DISK_DAY_SECONDS + (int64_t)seconds) * DISK_SECOND_US;
+    *moment_us = ((int64_t)day * CORE_SECONDS_PER_DAY + (int64_t)seconds) * CORE_MICROS_PER_SECOND;
     return true;
 }
 

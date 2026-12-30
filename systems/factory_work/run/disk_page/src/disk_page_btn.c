@@ -1,10 +1,12 @@
 #include "systems/factory_work/run/disk_page/disk_page.h"
 #include "systems/factory_work/run/disk_words/disk_words_lines.h"
 
+enum { DPAGE_FIRST_TOO_LONG = 10000 };
+
 static uint8_t dpage_level_rank(uint8_t level) {
-    if (level == RUN_DISK_BELOW) return 2u;
-    if (level == RUN_DISK_WARNING) return 1u;
-    return 0u;
+    if (level == RUN_DISK_BELOW) return DISK_WORDS_BELOW_LIMIT;
+    if (level == RUN_DISK_WARNING) return DISK_WORDS_GETTING_LOW;
+    return DISK_WORDS_NO_TROUBLE;
 }
 
 static uint8_t dpage_level_tone(uint8_t level) {
@@ -38,12 +40,12 @@ static void dpage_format_free(core_buf_t *text, uint64_t bytes) {
     static const uint64_t one_pib = UINT64_C(1125899906842624);
     uint64_t gib = bytes / one_gib;
     uint64_t tib = bytes / one_tib;
-    if (gib < UINT64_C(10000)) {
+    if (gib < DPAGE_FIRST_TOO_LONG) {
         core_buf_put_u64(text, gib);
         core_buf_put_str(text, core_str_from_cstr(" GiB free"));
         return;
     }
-    if (tib < UINT64_C(10000)) {
+    if (tib < DPAGE_FIRST_TOO_LONG) {
         core_buf_put_u64(text, tib);
         core_buf_put_str(text, core_str_from_cstr(" TiB free"));
         return;
@@ -59,8 +61,8 @@ uint8_t disk_page_free(core_buf_t *text, const disk_words_view *view) {
     if (view == NULL || view->book == NULL || view->watch != RUN_DISK_WATCH_ON) return DISK_PAGE_TONE_NONE;
     best = dpage_find_nearest(view->book);
     if (best == NULL) return DISK_PAGE_TONE_NONE;
-    if (disk_words_trouble(best) == 2u) core_buf_put_str(text, core_str_from_cstr("Low space: "));
-    if (disk_words_trouble(best) == 1u) core_buf_put_str(text, core_str_from_cstr("Getting low: "));
+    if (disk_words_trouble(best) == DISK_WORDS_BELOW_LIMIT) core_buf_put_str(text, core_str_from_cstr("Low space: "));
+    if (disk_words_trouble(best) == DISK_WORDS_GETTING_LOW) core_buf_put_str(text, core_str_from_cstr("Getting low: "));
     dpage_format_free(text, best->free);
     return dpage_level_tone(best->level);
 }

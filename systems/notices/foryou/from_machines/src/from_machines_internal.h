@@ -32,9 +32,6 @@ typedef struct fm_parts {
     bool has_title_second;
 } fm_parts;
 
-void fm_put_u16_le(uint8_t *bytes, uint16_t value);
-void fm_put_u32_le(uint8_t *bytes, uint32_t value);
-void fm_put_u64_le(uint8_t *bytes, uint64_t value);
 
 void fm_writer_init(fm_writer *writer, uint8_t *bytes, size_t capacity);
 void fm_writer_byte(fm_writer *writer, uint8_t byte);

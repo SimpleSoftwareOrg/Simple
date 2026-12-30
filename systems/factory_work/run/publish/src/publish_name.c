@@ -8,7 +8,7 @@
 #include "lib/fmt/jutf8/jutf8.h"
 #include "systems/factory_work/run/publish/publish.h"
 
-enum { PUBLISH_NIBBLE = 4, PUBLISH_LOW_NIBBLE = 15, PUBLISH_DEL = 127, PUBLISH_LOWER = 32 };
+enum { PUBLISH_NIBBLE = 4, PUBLISH_LOW_NIBBLE = 15, PUBLISH_DEL = 127, PUBLISH_LOWER = 32, PUBLISH_GH_BYTES = sizeof "gh" - 1 };
 
 const char publish_branch_prefix[] = "agent/";
 const char *const publish_programs[PUBLISH_PROGRAMS] = {
@@ -82,10 +82,10 @@ static bool letter_or_digit(char byte) {
 
 static bool issue_dash(core_str_t before, core_str_t rest) {
     core_str_t next = {.ptr = NULL, .len = 0};
-    if (rest.ptr[0] != '-' || before.len < 2u) return false;
-    if (((unsigned char)before.ptr[before.len - 2u] | PUBLISH_LOWER) != 'g') return false;
+    if (rest.ptr[0] != '-' || before.len < PUBLISH_GH_BYTES) return false;
+    if (((unsigned char)before.ptr[before.len - PUBLISH_GH_BYTES] | PUBLISH_LOWER) != 'g') return false;
     if (((unsigned char)before.ptr[before.len - 1u] | PUBLISH_LOWER) != 'h') return false;
-    if (before.len > 2u && letter_or_digit(before.ptr[before.len - 3u])) return false;
+    if (before.len > PUBLISH_GH_BYTES && letter_or_digit(before.ptr[before.len - PUBLISH_GH_BYTES - 1u])) return false;
     next = kept_after(rest);
     return next.len > 0u && digit(next.ptr[0]);
 }

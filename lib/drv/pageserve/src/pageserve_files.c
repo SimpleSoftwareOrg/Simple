@@ -3,12 +3,11 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/hex.h"
 #include "lib/drv/pageserve/src/pageserve_internal.h"
 #include "lib/fmt/sha256/sha256.h"
 
-enum { PAGESERVE_HEX_BASE = 16, PAGESERVE_FILE_NAME_BYTES = 48, PAGESERVE_TYPE_BYTES = 64 };
-
-static const char PAGESERVE_HEX[] = "0123456789abcdef";
+enum { PAGESERVE_FILE_NAME_BYTES = 48, PAGESERVE_TYPE_BYTES = 64 };
 
 static bool pageserve_name_sign(unsigned char code) {
     return (code >= 'a' && code <= 'z') || (code >= '0' && code <= '9') || code == '.' || code == '_' || code == '-';
@@ -54,13 +53,6 @@ bool pageserve_files_sound(const pageserve_config *config) {
     return config->files_mark != NULL && core_str_from_cstr(config->files_mark).len == PAGESERVE_MARK_SIGNS;
 }
 
-static void pageserve_mark_write(pageserve *driver, const uint8_t *digest) {
-    for (size_t index = 0; index < sizeof driver->mark / 2u; index++) {
-        driver->mark[index * 2u] = PAGESERVE_HEX[digest[index] / PAGESERVE_HEX_BASE];
-        driver->mark[index * 2u + 1u] = PAGESERVE_HEX[digest[index] % PAGESERVE_HEX_BASE];
-    }
-}
-
 static bool pageserve_mark_make(pageserve *driver) {
     uint8_t digests[PAGESERVE_FILES * SHA256_BYTES];
     uint8_t whole[SHA256_BYTES];
@@ -69,7 +61,7 @@ static bool pageserve_mark_make(pageserve *driver) {
         if (!sha256_of(config->files[index].bytes, config->files[index].len, digests + index * SHA256_BYTES)) return false;
     }
     if (!sha256_of(digests, config->file_count * SHA256_BYTES, whole)) return false;
-    pageserve_mark_write(driver, whole);
+    core_hex_write(driver->mark, whole, sizeof driver->mark / CORE_HEX_SIGNS_OF_BYTE);
     return true;
 }
 

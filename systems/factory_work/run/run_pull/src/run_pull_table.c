@@ -122,10 +122,8 @@ static uint32_t good_wait(run_pull_slot *slot) {
 }
 
 static uint32_t miss_wait(uint8_t misses) {
-    if (misses <= 1u) return RUN_PULL_PENDING_S;
-    if (misses == 2u) return RUN_PULL_MISS2_S;
-    if (misses == 3u) return RUN_PULL_MISS3_S;
-    return RUN_PULL_SETTLED_S;
+    static const uint32_t waits[] = {RUN_PULL_PENDING_S, RUN_PULL_PENDING_S, RUN_PULL_MISS2_S, RUN_PULL_MISS3_S};
+    return misses < sizeof waits / sizeof waits[0] ? waits[misses] : RUN_PULL_SETTLED_S;
 }
 
 void run_pull_table_on_end(run_pull_table *table, uint64_t step_id, bool good) {

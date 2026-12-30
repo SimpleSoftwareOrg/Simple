@@ -6,6 +6,8 @@ _Static_assert(BLOCKPAGE_PAGES_TITLE_BYTES == BLOCKPAGE_TITLE_BYTES, "pages card
 
 enum { MENU_BADGE_MOST = 99 };
 
+enum { MAIN_SHARES_OF_THIRDS = 2, SHARES_OF_THIRDS = 3 };
+
 static const core_str_t menu_none = {0};
 
 static const char menu_bar[] = "'@catalogId':'io.github.simplesoftwareorg.jui.nav.v1','route':{'@path':'/nav/route'},'children':[";
@@ -61,7 +63,7 @@ uint32_t blockpage_room_column(const blockpage_page *page, bool side) {
     uint32_t room = menu_room_width(page);
     uint32_t most = page->thirds ? BLOCKPAGE_ROOM_THIRDS : BLOCKPAGE_ROOM_PAIR;
     room = menu_room_step(room > most ? most : room);
-    uint32_t column = page->thirds ? (side ? room / 3 : room * 2 / 3) : room / 2;
+    uint32_t column = page->thirds ? (side ? room / SHARES_OF_THIRDS : room * MAIN_SHARES_OF_THIRDS / SHARES_OF_THIRDS) : room / 2;
     return menu_room_step(column);
 }
 

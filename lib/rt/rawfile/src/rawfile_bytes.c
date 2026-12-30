@@ -7,7 +7,7 @@ bool rawfile_aligned(const void *pointer) {
 }
 
 uint64_t rawfile_round8(uint64_t value) {
-    return (value + 7u) & ~(uint64_t)7u;
+    return (value + (RAWFILE_ALIGN - 1)) & ~(uint64_t)(RAWFILE_ALIGN - 1);
 }
 
 bool rawfile_all_zero(const unsigned char *bytes, uint64_t from, uint64_t until) {

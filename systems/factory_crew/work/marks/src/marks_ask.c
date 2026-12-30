@@ -3,15 +3,22 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "systems/factory_crew/work/marks/src/marks_glue.h"
 
+enum { ROLE_JOB = 0, ROLE_WORK_CLASS, ROLE_RUNG, ROLE_PROGRAM, ROLE_EFFORT, ROLE_VENDOR, ROLE_BYTES };
+
+static uint8_t byte_of(uint64_t value, uint32_t place) {
+    return value >> (place * CORE_BITS_OF_BYTE) & UINT8_MAX;
+}
+
 static void unpack_role(uint64_t value, marks_role_spec *spec, const ev_bytes *text) {
-    spec->job = value & UINT8_MAX;
-    spec->work_class = (value >> 8u) & UINT8_MAX;
-    spec->rung = (value >> 16u) & UINT8_MAX;
-    spec->program = (value >> 24u) & UINT8_MAX;
-    spec->effort = (value >> 32u) & UINT8_MAX;
-    spec->vendor = (value >> 40u) & UINT8_MAX;
+    spec->job = byte_of(value, ROLE_JOB);
+    spec->work_class = byte_of(value, ROLE_WORK_CLASS);
+    spec->rung = byte_of(value, ROLE_RUNG);
+    spec->program = byte_of(value, ROLE_PROGRAM);
+    spec->effort = byte_of(value, ROLE_EFFORT);
+    spec->vendor = byte_of(value, ROLE_VENDOR);
     spec->model = (const char *)text->bytes;
     spec->model_bytes = text->len & UINT16_MAX;
 }
@@ -25,7 +32,7 @@ static bool role_fields_ok(const marks_role_spec *spec) {
 }
 
 static bool role_spec_ok(const crew_asked *asked, const ev_bytes *text, const marks_role_spec *spec) {
-    if ((asked->value >> 48u) != 0 || asked->second != 0 || asked->until_us != 0) return false;
+    if ((asked->value >> (ROLE_BYTES * CORE_BITS_OF_BYTE)) != 0 || asked->second != 0 || asked->until_us != 0) return false;
     if (asked->text_seal != CREW_PLAIN_TEXT || asked->text_bytes != text->len) return false;
     return role_fields_ok(spec) && marks_model_name_ok(text->bytes, text->len);
 }

@@ -1,5 +1,6 @@
 #include <stddef.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/view/screenline/src/screenline_internal.h"
 
 static bool sline_take_name(core_str_t *rest, core_str_t *name) {
@@ -136,7 +137,7 @@ static bool spaced_well(core_str_t text) {
     if (text.len == 0 || text.ptr[0] == ' ' || text.ptr[text.len - 1] == ' ') return false;
     for (size_t index = 0; index < text.len; index++) {
         unsigned char byte = (unsigned char)text.ptr[index];
-        if (byte < ' ' || byte == 127) return false;
+        if (core_ascii_control(byte)) return false;
     }
     return core_str_find(text, core_str_from_cstr("  ")) == CORE_NPOS;
 }

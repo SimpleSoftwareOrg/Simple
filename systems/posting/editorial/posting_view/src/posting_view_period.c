@@ -26,7 +26,7 @@ static void say_shown_day(posting_view_buf *buf, ev_bytes tail, size_t start, si
     posting_when_moment shown;
     int32_t day = 0;
     if (!posting_lines_is_moved_line(tail, start, end - start)) return;
-    for (size_t idx = start + 37u; idx < end; idx++) day = day * 10 + (tail.bytes[idx] - '0');
+    for (size_t idx = start + POSTING_LINES_PERIOD_DAY_AT; idx < end; idx++) day = day * CORE_DECIMAL_BASE + (tail.bytes[idx] - '0');
     if (day == 0) return;
     shown = schedule_choice_day(day);
     posting_answer_lines_put_shown_day(buf, &shown);
@@ -44,7 +44,7 @@ static void format_period_lines(posting_view_buf *buf, const posting_view_ctx *c
     uint32_t own = 0u;
     size_t start = 0;
     for (size_t idx = 0; tail.bytes != NULL && idx < tail.len; idx++) {
-        const bool is_approved = idx - start >= 36u && tail.bytes[start + 33u] == '1';
+        const bool is_approved = idx - start >= POSTING_LINES_PERIOD_APPROVED_BYTES && tail.bytes[start + POSTING_LINES_PERIOD_VERDICT_AT] == '1';
         if (tail.bytes[idx] != '\n') continue;
         if (posting_lines_is_moved_line(tail, start, idx - start) == moved) {
             format_period_line(buf, ctx, tail.bytes + start, idx - start);

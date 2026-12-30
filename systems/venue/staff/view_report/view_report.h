@@ -36,11 +36,17 @@ enum {
     VIEW_REPORT_BUFFERS = 2
 };
 
+typedef struct view_report_tally {
+    uint32_t nights;
+    uint32_t failing;
+    uint32_t incomplete;
+} view_report_tally;
+
 typedef struct view_report_scratch {
     contracts_finding finding[VIEW_REPORT_FINDINGS_CAP];
     contracts_night_cover cover;
     contracts_print print;
-    uint32_t night_tally[3];
+    view_report_tally night_tally;
     uint32_t findings_kept;
     uint8_t night_state[VIEW_REPORT_NIGHTS_MAX];
     uint8_t findings_ready;

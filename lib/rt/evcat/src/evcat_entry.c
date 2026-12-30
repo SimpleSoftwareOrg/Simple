@@ -4,6 +4,8 @@
 
 #include "lib/rt/evcat/src/evcat_internal.h"
 
+enum { ENTRY_NAME_WORDS_LEAST = 2 };
+
 typedef evcat_rc (*entry_rule)(const ev_entry *entry, const evcat_place *place, evcat_report *report);
 
 static evcat_rc arg_rule(const ev_entry *entry, const evcat_place *place, evcat_report *report) {
@@ -30,7 +32,7 @@ static bool named_earlier(const ev_entry *entry, const evcat_place *place) {
 
 static evcat_rc name_rule(const ev_entry *entry, const evcat_place *place, evcat_report *report) {
     (void)report;
-    if (evcat_name_words(entry->name) < 2) return EVCAT_ENTRY_NAME;
+    if (evcat_name_words(entry->name) < ENTRY_NAME_WORDS_LEAST) return EVCAT_ENTRY_NAME;
     if (place->form == EVCAT_FORM_RUNTIME && !evcat_has_prefix(entry->name, place)) return EVCAT_ENTRY_NAME;
     if (place->catalog != NULL && named_earlier(entry, place)) return EVCAT_ENTRY_TWICE;
     return EVCAT_OK;
