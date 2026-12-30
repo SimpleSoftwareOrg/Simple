@@ -67,9 +67,6 @@
 1	26	cyclomatic-complexity	//lib/io/posix_net:real_test	lib/io/posix_net/tests/real_test.c	t_real_table_primitives	{"limit":10}
 1	12	cyclomatic-complexity	//lib/io/tls_stream:alert_test	lib/io/tls_stream/tests/kit_net.c	t_wait	{"limit":10}
 1	14	cyclomatic-complexity	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c	config_ok	{"limit":10}
-1	11	cyclomatic-complexity	//lib/sim/simclock:simclock_port_shape_test	lib/sim/simclock/tests/simclock_port_shape_test.c	t_mono_port	{"limit":10}
-1	15	cyclomatic-complexity	//lib/sim/simclock:simclock_port_shape_test	lib/sim/simclock/tests/simclock_port_shape_test.c	t_null_object_ports	{"limit":10}
-1	11	cyclomatic-complexity	//lib/sim/simclock:simclock_port_shape_test	lib/sim/simclock/tests/simclock_port_shape_test.c	t_wall_port	{"limit":10}
 1	623	file-length	//lib/fmt/jw:writer_test	lib/fmt/jw/tests/writer_test.c		{"limit":500}
 1	1025	file-length	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c		{"limit":500}
 1	623	file-length	//lib/io/posix_clock:clock_test	lib/io/posix_clock/tests/clock_test.c		{"limit":500}
@@ -734,11 +731,6 @@
 1	21	statement-count	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c	port_write	{"limit":20}
 1	22	statement-count	//lib/mod/mcpserve:bench	lib/mod/mcpserve/tests/mcpserve_bench.c	bench_pack	{"limit":20}
 1	23	statement-count	//lib/rt/evhost:host_kit	lib/rt/evhost/tests/kit.c	config_in	{"limit":20}
-1	31	statement-count	//lib/sim/simclock:simclock_wall_test	lib/sim/simclock/tests/simclock_wall_test.c	t_backward_jump	{"limit":30}
-1	32	statement-count	//lib/sim/simclock:simclock_wall_test	lib/sim/simclock/tests/simclock_wall_test.c	t_set_ms_carries	{"limit":30}
-1	38	statement-count	//lib/sim/simclock:simclock_wall_test	lib/sim/simclock/tests/simclock_wall_test.c	t_set_reads_back	{"limit":30}
-1	51	statement-count	//lib/sim/simclock:simclock_wall_test	lib/sim/simclock/tests/simclock_wall_test.c	t_wall_follows_advance	{"limit":30}
-1	46	statement-count	//lib/sim/simclock:simclock_wall_test	lib/sim/simclock/tests/simclock_wall_test.c	t_wall_saturation	{"limit":30}
 1	22	statement-count	//systems/demo_front/system:rig	systems/demo_front/system/tests/front_rig.c	make_config	{"limit":20}
 1	22	statement-count	//systems/demo_front/system:rig	systems/demo_front/system/tests/front_rig.c	pack_call	{"limit":20}
 1	24	statement-count	//systems/front/notify/alerts:model	systems/front/notify/alerts/tests/alerts_model.c	model_fold_opened	{"limit":20}
