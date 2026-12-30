@@ -787,7 +787,6 @@
 1	2	magic-literal	//lib/mod/signin/fetch:fetch	lib/mod/signin/fetch/src/signin_fetch_pace.c		{}
 1	2	magic-literal	//lib/mod/signin:signin	lib/mod/signin/src/signin_line.c		{}
 1	2	magic-literal	//lib/rt/evstep:evstep	lib/rt/evstep/src/evstep_near.c		{}
-2	2	magic-literal	//lib/sim/landsim:landsim	lib/sim/landsim/src/landsim_machines.c		{}
 1	2	magic-literal	//lib/sim/landworld:landworld	lib/sim/landworld/src/landworld.c		{}
 1	2	magic-literal	//lib/sim/nastyserve:nastyserve	lib/sim/nastyserve/src/nastyserve_done.c		{}
 1	2	magic-literal	//lib/sim/placesim:placesim	lib/sim/placesim/src/placesim_files.c		{}
