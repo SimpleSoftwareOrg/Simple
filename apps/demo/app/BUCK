@@ -8,40 +8,75 @@ c_library(
 )
 
 c_library(
-    name = "app",
-    srcs = ["demo_app.c", "demo_served.c", "demo_served_check.c", "demo_served_host.c"],
+    name = "head",
     headers = ["demo_app.h"],
-    deps = [
-        "//lib/base/core:core",
+    exported_deps = [
+        "//lib/drv/root:config",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/rt/evhost:evhost",
+        "//lib/view/declare:declare",
+    ],
+    visibility = ["//apps/demo/..."],
+)
+
+c_library(
+    name = "sizes",
+    headers = ["demo_served_sizes.h"],
+    exported_deps = [
         ":group",
-        "//lib/mod/call/catalog:catalog",
-        "//lib/mod/caller/catalog:catalog",
-        "//lib/mod/clock/catalog:catalog",
+        ":head",
         "//lib/mod/declare:declare",
-        "//lib/mod/declare/catalog:catalog",
-        "//lib/mod/endpoints/catalog:catalog",
         "//lib/mod/http:http",
         "//lib/mod/mcpserve:mcpserve",
         "//lib/mod/mcpserve/reply:reply",
-        "//lib/mod/roll/catalog:catalog",
         "//lib/mod/signin:signin",
         "//lib/mod/signin/fetch:fetch",
+        "//systems/demo_tally/counts/counts_ask:counts_ask",
+    ],
+    visibility = ["//apps/demo/..."],
+)
+
+c_library(
+    name = "wires",
+    srcs = ["demo_served_check.c", "demo_served_routes.c"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/caller/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/mod/roll/catalog:catalog",
         "//systems/demo_front/mcp/catalog:catalog",
-        "//systems/demo_front/system:system",
         "//systems/demo_front/system:table",
+        "//systems/demo_kiosk/desk/catalog:catalog",
+        "//systems/demo_kiosk/foreign:foreign",
+        "//systems/demo_tally/counts/catalog:catalog",
+        "//systems/demo_tally/counts/counts_ask:counts_ask",
+        "//systems/demo_tally/foreign:foreign",
+    ],
+    exported_deps = [":head"],
+    visibility = ["//apps/demo/..."],
+)
+
+c_library(
+    name = "app",
+    srcs = ["demo_app.c", "demo_served.c", "demo_served_host.c"],
+    deps = [
+        ":sizes",
+        "//systems/demo_front/system:system",
         "//systems/demo_kiosk/desk/catalog:catalog",
         "//systems/demo_kiosk/foreign:foreign",
         "//systems/demo_kiosk/system:system",
         "//systems/demo_tally/counts/catalog:catalog",
-        "//systems/demo_tally/counts/counts_ask:counts_ask",
         "//systems/demo_tally/foreign:foreign",
         "//systems/demo_tally/system:system",
+        "//lib/mod/roll/catalog:catalog",
     ],
     exported_deps = [
+        ":head",
+        ":wires",
         "//lib/drv/root:root",
-        "//lib/rt/evdecl:evdecl",
-        "//lib/rt/evhost:evhost",
-        "//lib/view/declare:declare",
     ],
     visibility = ["PUBLIC"],
 )

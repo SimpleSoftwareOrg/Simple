@@ -34,6 +34,7 @@ extern const ev_application demo_application;
 extern const ev_application demo_served_application;
 
 extern const declare_table *const demo_served_tables[DEMO_SERVED_TABLES];
+extern const ev_route demo_served_routes[DEMO_SERVED_ROUTES];
 extern const root_binding demo_served_bindings[DEMO_SERVED_BINDINGS];
 extern const evhost_config demo_served_host;
 

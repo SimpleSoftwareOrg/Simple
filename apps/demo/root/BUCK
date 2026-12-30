@@ -39,6 +39,7 @@ c_library(
         "//lib/sim/hostsim:hostsim",
         "//systems/demo_tally/counts/counts_members:counts_members",
     ],
+    visibility = ["//apps/demo/host/..."],
 )
 
 c_library(
