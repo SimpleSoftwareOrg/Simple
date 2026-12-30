@@ -1,5 +1,6 @@
 #include "lib/ds/textpool/tests/textpool_model.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 #include "lib/fmt/sha256/sha256.h"
@@ -17,7 +18,7 @@ static void fill_texts(model *plain) {
         model_content *text = &plain->texts[which];
         text->length = which * LENGTH_FACTOR % LENGTH_RANGE;
         for (uint32_t index = 0; index < text->length; index++) text->bytes[index] = (which * BYTE_FACTOR + index) & UINT8_MAX;
-        (void)sha256_of(text->bytes, text->length, text->digest);
+        if (!sha256_of(text->bytes, text->length, text->digest)) abort();
     }
 }
 
