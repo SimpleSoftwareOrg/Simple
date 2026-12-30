@@ -58,6 +58,8 @@ _DEPS = [
 
 c_test(name = "evgraft_plan_test", srcs = ["tests/evgraft_plan_test.c"], deps = _DEPS)
 
+c_test(name = "evgraft_states_test", srcs = ["tests/evgraft_states_test.c"], deps = _DEPS)
+
 c_test(name = "evgraft_refuse_test", srcs = ["tests/evgraft_refuse_test.c"], deps = _DEPS)
 
 c_test(name = "evgraft_layout_test", srcs = ["tests/evgraft_layout_test.c"], deps = _DEPS)
