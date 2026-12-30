@@ -13,6 +13,7 @@ c_library(
         "//lib/view/screendoc:screendoc",
         "//lib/view/screendoc/kinds:kinds",
         "//systems/screens/book/catalog:catalog",
+        "//systems/screens/book/screens_diff:screens_diff",
         "//systems/screens/book/screens_people:screens_people",
     ],
     exported_deps = [

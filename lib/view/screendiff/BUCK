@@ -1,0 +1,27 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "screendiff",
+    srcs = glob(["src/*.c"]),
+    headers = ["screendiff.h"] + glob(["src/*.h"]),
+    deps = ["//lib/fmt/jdom:jdom"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/screendiff_kit.c"],
+    headers = ["tests/screendiff_kit.h"],
+    exported_deps = [":screendiff"],
+)
+
+c_test(name = "screendiff_test", srcs = ["tests/screendiff_test.c"], deps = [":kit"])
+
+c_test(name = "screendiff_page_test", srcs = ["tests/screendiff_page_test.c"], deps = [":kit"])
+
+c_test(name = "screendiff_block_test", srcs = ["tests/screendiff_block_test.c"], deps = [":kit"])
+
+c_test(name = "screendiff_deed_test", srcs = ["tests/screendiff_deed_test.c"], deps = [":kit"])
+
+c_fuzz(name = "screendiff_fuzz", srcs = ["tests/screendiff_fuzz.c"], deps = [":screendiff"])

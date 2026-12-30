@@ -72,6 +72,7 @@ __attribute__((warn_unused_result)) bool screens_ask_goes_on(core_str_t text, si
 void screens_ask_reason(const screens_ask_run *run, core_str_t reason);
 void screens_ask_address(const screens_ask_run *run, const screens_look *look);
 void screens_ask_standing(const screens_ask_run *run, uint32_t number);
+void screens_ask_changes(const screens_ask_run *run, const screens_ask_stands *stands, uint8_t kind, core_str_t text);
 
 void screens_ask_known(screens_ask_run *run, const char *const *names, uint8_t count);
 __attribute__((warn_unused_result)) bool screens_ask_kind(screens_ask_run *run, bool needed, uint8_t *kind);

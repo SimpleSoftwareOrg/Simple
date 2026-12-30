@@ -16,12 +16,14 @@ static void t_try_look_keep_undo(ctest_t *test) {
     CHECK(test, screens_bench_reset());
     const char *reply = screens_bench_ask(SCREENS_TOOL_TRY, try_month);
     CHECK_EQ_STR(test, reply,
-                 "Try 1 of the block month is stored. Look at it: /try/block/month?try=1 on 2026-12-29\nOnly the owners can see it there. For everybody else "
+                 "Try 1 of the block month is stored. Look at it: /try/block/month?try=1 on 2026-12-29\nWhat changes against what stands now:\n"
+                 "- The block is called \"All nights\", before \"The month\".\nOnly the owners can see it there. For everybody else "
                  "the one in the program (0) still stands.\nTo put it there for everybody: keep with number 1.");
     CHECK_EQ_U64(test, screens_bench_current(SCREENBOOK_BLOCK, "month"), 0);
     reply = screens_bench_ask(SCREENS_TOOL_KEEP, "{\"number\":1}");
     CHECK_EQ_STR(test, reply,
-                 "The block month: try 1 takes the place of the one in the program (0).\nEverybody who may open it sees it so at once.\n"
+                 "The block month: try 1 takes the place of the one in the program (0).\nWhat changes against what stands now:\n"
+                 "- The block is called \"All nights\", before \"The month\".\nEverybody who may open it sees it so at once.\n"
                  "Why: Shorter words\nNothing is changed yet. To do it, call again with confirm true and seen 0.");
     CHECK_EQ_U64(test, screens_bench_current(SCREENBOOK_BLOCK, "month"), 0);
     reply = screens_bench_ask(SCREENS_TOOL_KEEP, "{\"number\":1,\"confirm\":true,\"seen\":0}");

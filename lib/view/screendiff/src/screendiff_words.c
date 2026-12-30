@@ -1,0 +1,150 @@
+#include <string.h>
+
+#include "lib/view/screendiff/src/screendiff_internal.h"
+
+enum { WORDS_MOST = 72, WORDS_ROOM = 256, WORDS_TAIL = 0x80, WORDS_TAIL_MASK = 0xC0 };
+
+static const char words_more[] = "\u2026";
+
+static bool words_inside(core_str_t text, size_t place) {
+    return place < text.len && ((unsigned char)text.ptr[place] & WORDS_TAIL_MASK) == WORDS_TAIL;
+}
+
+static void words_clip(core_buf_t *out, core_str_t text) {
+    size_t most = text.len;
+    if (most > WORDS_MOST) {
+        most = WORDS_MOST;
+        while (words_inside(text, most)) most--;
+    }
+    core_buf_put(out, text.ptr, most);
+    if (most < text.len) core_buf_put_str(out, core_str_from_cstr(words_more));
+}
+
+static void words_part(const diff_work *work, core_buf_t *out, char sign, const diff_said *said) {
+    if (sign == 'n') words_clip(out, said->now);
+    if (sign == 'w') words_clip(out, said->was);
+    if (sign == 'k') words_clip(out, said->key);
+    if (sign == 'a') words_clip(out, work->about);
+}
+
+static void words_form(const diff_work *work, core_buf_t *out, const char *form, const diff_said *said) {
+    core_str_t rest = core_str_from_cstr(form);
+    core_str_t head = {0};
+    while (core_str_split_once(rest, core_str_from_cstr("~"), &head, &rest) && rest.len > 0) {
+        core_buf_put_str(out, head);
+        words_part(work, out, rest.ptr[0], said);
+        rest = (core_str_t){.ptr = rest.ptr + 1, .len = rest.len - 1};
+    }
+    core_buf_put_str(out, head);
+}
+
+void diff_say(diff_work *work, const char *form, const diff_said *said) {
+    screendiff *found = work->found;
+    core_buf_t out;
+    found->count++;
+    if (found->count > SCREENDIFF_LINES) return;
+    screendiff_line *line = &found->lines[found->count - 1];
+    CORE_BUF_START(&out, line->words);
+    core_buf_put_str(&out, core_str_from_cstr(work->prefix));
+    words_form(work, &out, form, said);
+    line->bytes = core_buf_len(&out) & UINT16_MAX;
+    line->name_bytes = 0;
+    if (work->name.len == 0 || work->name.len > sizeof line->name) return;
+    memcpy(line->name, work->name.ptr, work->name.len);
+    line->name_bytes = work->name.len & UINT16_MAX;
+}
+
+bool diff_room(diff_work *work, core_buf_t *out) {
+    char *room = core_arena_alloc(work->arena, WORDS_ROOM, 1);
+    return room != NULL && core_buf_init(out, room, WORDS_ROOM);
+}
+
+static bool words_plain_list(const json_value_t *list) {
+    for (size_t index = 0; index < json_len(list); index++) {
+        if (json_type(json_at(list, index)) != JSON_STRING) return false;
+    }
+    return json_type(list) == JSON_ARRAY;
+}
+
+static void words_list(core_buf_t *out, const json_value_t *list) {
+    for (size_t index = 0; index < json_len(list); index++) {
+        if (index > 0) core_buf_put_str(out, core_str_from_cstr(", "));
+        core_buf_put_str(out, diff_string(json_at(list, index)));
+    }
+}
+
+core_str_t diff_value(diff_work *work, const json_value_t *value) {
+    core_str_t text = {0};
+    core_buf_t out;
+    bool flag = false;
+    bool written = true;
+    if (json_get_str(value, &text) || json_number_text(value, &text)) return text;
+    if (json_get_bool(value, &flag)) return core_str_from_cstr(flag ? "yes" : "no");
+    if (value == NULL || !diff_room(work, &out)) return (core_str_t){0};
+    if (words_plain_list(value)) words_list(&out, value);
+    else written = json_write(&out, value);
+    return !written || core_buf_overflow(&out) ? core_str_from_cstr(words_more) : core_buf_str(&out);
+}
+
+core_str_t diff_spaced(diff_work *work, core_str_t name) {
+    core_buf_t out;
+    if (name.len >= WORDS_ROOM || !diff_room(work, &out)) return name;
+    for (size_t index = 0; index < name.len; index++) core_buf_put_char(&out, name.ptr[index] == '_' ? ' ' : name.ptr[index]);
+    return core_buf_str(&out);
+}
+
+core_str_t diff_title(diff_work *work, const screendiff_name *wanted) {
+    core_str_t title = {0};
+    if (work->ask->title != NULL) title = work->ask->title(work->ask->context, wanted);
+    if (title.len > 0) return title;
+    return diff_spaced(work, wanted->kind == SCREENDIFF_OF_SETTING ? wanted->key : wanted->name);
+}
+
+static void words_who_one(core_buf_t *out, core_str_t right) {
+    const char *words = NULL;
+    if (core_str_eq(right, core_str_from_cstr("basic"))) words = "everybody on the team";
+    if (core_str_eq(right, core_str_from_cstr("own"))) words = "everybody on the team, each their own";
+    if (core_str_eq(right, core_str_from_cstr("owner"))) words = "the owners only";
+    if (words != NULL) {
+        core_buf_put_str(out, core_str_from_cstr(words));
+        return;
+    }
+    core_buf_put_str(out, core_str_from_cstr("people with the right \""));
+    core_buf_put_str(out, right);
+    core_buf_put_char(out, '"');
+}
+
+core_str_t diff_who(diff_work *work, const json_value_t *root) {
+    const json_value_t *need = diff_get(root, "need");
+    core_buf_t out;
+    if (json_len(need) == 0 || !diff_room(work, &out)) return core_str_from_cstr("nobody");
+    for (size_t index = 0; index < json_len(need); index++) {
+        if (index > 0) core_buf_put_str(&out, core_str_from_cstr(diff_empty(diff_get(root, "any")) ? " and " : " or "));
+        words_who_one(&out, diff_string(json_at(need, index)));
+    }
+    return core_buf_overflow(&out) ? core_str_from_cstr(words_more) : core_buf_str(&out);
+}
+
+static size_t words_shared(core_str_t one, core_str_t other, bool from_end, char quote) {
+    size_t most = one.len < other.len ? one.len : other.len;
+    size_t border = 0;
+    for (size_t same = 0; same < most; same++) {
+        char sign = from_end ? one.ptr[one.len - 1 - same] : one.ptr[same];
+        if (sign != (from_end ? other.ptr[other.len - 1 - same] : other.ptr[same])) break;
+        if (sign == ' ' || sign == quote) border = same + 1;
+    }
+    return border;
+}
+
+diff_said diff_middle(core_str_t now, core_str_t was, bool always) {
+    diff_said said = {.now = now, .was = was};
+    if (!always && now.len <= WORDS_MOST && was.len <= WORDS_MOST) return said;
+    char quote = always ? '\'' : ' ';
+    size_t start = words_shared(now, was, false, quote);
+    said.now = (core_str_t){.ptr = now.ptr + start, .len = now.len - start};
+    said.was = (core_str_t){.ptr = was.ptr + start, .len = was.len - start};
+    size_t end = words_shared(said.now, said.was, true, quote);
+    said.now.len -= end;
+    said.was.len -= end;
+    return said;
+}
