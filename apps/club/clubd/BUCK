@@ -62,7 +62,6 @@ c_library(
         "clubd_page_keys.c",
         "clubd_page_room.c",
         "clubd_page_switches.c",
-        "clubd_page_system.c",
     ],
     headers = [
         "clubd_page.h",
@@ -73,11 +72,9 @@ c_library(
         "clubd_page_keys.h",
         "clubd_page_room.h",
         "clubd_page_switches.h",
-        "clubd_page_system.h",
     ],
     deps = [
         "//apps/club/face/keycard:keycard",
-        "//systems/front/system:table",
         "//systems/money/money/view_month:view_month",
         "//systems/posting/system:system",
         ":club_emoji",
@@ -102,7 +99,7 @@ c_library(
         "//systems/venue/shared/venue_calendar:venue_calendar",
     ],
     exported_deps = [
-        "//apps/club/clubd/figures:figures",
+        "//apps/club/clubd/system:system",
         "//apps/club/clubd/plan:plan",
         "//apps/club/clubd/press:press",
         "//apps/club/clubd/press_ends:press_ends",
@@ -779,8 +776,6 @@ c_test(
         "//systems/front/shared/watchbook:kit",
     ],
 )
-
-c_test(name = "page_system_titles_test", srcs = ["tests/page_system_titles_test.c"], deps = [":page", "//apps/club/face:looks"])
 
 c_test(
     name = "page_screens_shelf_test",

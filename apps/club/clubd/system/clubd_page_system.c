@@ -1,4 +1,4 @@
-#include "apps/club/clubd/clubd_page_system.h"
+#include "apps/club/clubd/system/clubd_page_system.h"
 
 #include <stddef.h>
 
