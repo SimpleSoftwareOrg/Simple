@@ -4,7 +4,7 @@ Six tables of facts and the functions that write them, for the page "System" of 
 
 | Read | Row and lists |
 |---|---|
-| `system.now` | running since, when the day of the figures began, last stop; `alarms` that are open, the `last` one that is over |
+| `system.now` | running since and last stop (only when every day of request times could be read), when the day of the figures began; `alarms` that are open, the `last` one that is over |
 | `system.requests` | today: count, failed, usual answer, slow ones; `days` (the 7 before today), `parts` of the time in percent |
 | `system.slowest` | a row for each of the 10 slowest |
 | `system.outside` | waits for other services: this hour, today, the longest, each only when the program was awake for over 100 ms at once; `services` with their last answer |

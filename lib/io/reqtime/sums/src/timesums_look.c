@@ -22,7 +22,7 @@ uint32_t timesums_border(uint32_t length_class) {
     return (1u << bits) + ((next & 1u) == 0 ? 1u << (bits - 1u) : 0u);
 }
 
-uint8_t timesums_day_bit(int64_t day) { return (uint8_t)(1u << ((uint64_t)day % TIMESUMS_DAYS)); }
+uint8_t timesums_day_bit(int64_t day) { return 1u << ((uint64_t)day % TIMESUMS_DAYS) & UINT8_MAX; }
 
 const timesums_day *timesums_day_of(const timesums *sums, int64_t day) {
     const timesums_day *held = day <= 0 ? NULL : &sums->days[(uint64_t)day % TIMESUMS_DAYS];

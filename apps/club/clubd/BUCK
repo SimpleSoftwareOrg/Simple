@@ -900,7 +900,7 @@ c_test(
 c_test(
     name = "club_page_test",
     srcs = ["tests/club_page_test.c"],
-    deps = [":club_emoji", ":club_page", ":club_script", ":club_style", ":club_style_wide", "//lib/base/core:core", "//lib/view/drawnsigns:drawnsigns"],
+    deps = [":club_emoji", ":club_page", ":club_script", ":club_style", ":club_style_wide", "//lib/base/core:core", "//lib/io/reqtime/sums:sums", "//lib/view/drawnsigns:drawnsigns"],
 )
 
 c_test(

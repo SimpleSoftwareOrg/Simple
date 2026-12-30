@@ -12,7 +12,7 @@ A pure function, no module. `watchrules_next(book, figures, &change)` holds the 
 | offline | the last start left the club away for over 30 s | the next one under 25 s | ms |
 | growth | the event file grew by over 80 MB today | yesterday and the usual day were under 65 MB, and today is not over 80 | bytes of yesterday |
 | room | a table is 80 % full | under 75 %, or there is no such table any more | percent, 0 without a table |
-| failed | 5 failed requests in this hour, and over 5 %, without the looks that somebody left | none in this hour and the three before | requests in four hours |
+| failed | 5 failed requests in this hour, and over 5 %, without the looks that somebody left (one that waited 18 s was given up by the page and counts) | none in this hour and the three before | requests in four hours |
 
 - An event holds the figure that decided and its limit, at the beginning and at the end.
 - A figure that is not known (`known` false, or below 0) decides nothing: with it no alarm begins and none ends. A table that is listed

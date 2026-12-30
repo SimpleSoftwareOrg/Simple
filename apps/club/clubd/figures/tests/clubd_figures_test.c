@@ -162,6 +162,26 @@ static void t_a_present_day_that_cannot_be_read_leaves_the_days_before_it(ctest_
     CHECK_EQ_I64(test, held.facts.days[6].grown_bytes, 1000);
 }
 
+static void t_since_when_it_runs_is_known_only_when_every_day_is_read(ctest_t *test) {
+    static const uint8_t unread[] = {0, 1, 1 << 3, UINT8_MAX};
+    timelife life = {.kind = TIMELIFE_STOP, .began_us = (NOW - 90) * MICROS};
+    clubd_figures_ask ask = ask_now();
+    clear();
+    timesums_live(&sums, &life);
+    life = (timelife){.kind = TIMELIFE_START, .began_us = (NOW - 60) * MICROS};
+    timesums_live(&sums, &life);
+    clubd_figures_take(&held, &ask);
+    CHECK(test, held.facts.since_utc == NOW - 60 && held.facts.away_ms == 30000 && held.facts.away_most_ms == SYSTEM_CARD_NOT_KNOWN);
+    ask.sums_known = false;
+    for (size_t index = 0; index < sizeof unread; index++) {
+        ask.days_unread = unread[index];
+        sums.life.killed = index % 2 == 0;
+        clubd_figures_take(&held, &ask);
+        CHECK_EQ_I64(test, held.facts.since_utc, 0);
+        CHECK(test, held.facts.away_ms == SYSTEM_CARD_NOT_KNOWN && held.facts.away_most_ms == SYSTEM_CARD_NOT_KNOWN);
+    }
+}
+
 static void t_the_shares_are_a_hundred_together(ctest_t *test) {
     clubd_figures_ask ask = ask_now();
     timerow row = {.kind = TIMEROW_CALL, .began_us = NOW * MICROS, .whole_us = 700, .wait_us = 100, .own_us = 100, .sync_us = 100, .send_us = 100,
@@ -270,6 +290,7 @@ CTEST_SUITE("clubd_figures",
             {"the_day_the_recording_began_is_not_whole", t_the_day_the_recording_began_is_not_whole},
             {"a_day_that_cannot_be_read_takes_only_its_own_figures_away", t_a_day_that_cannot_be_read_takes_only_its_own_figures_away},
             {"a_present_day_that_cannot_be_read_leaves_the_days_before_it", t_a_present_day_that_cannot_be_read_leaves_the_days_before_it},
+            {"since_when_it_runs_is_known_only_when_every_day_is_read", t_since_when_it_runs_is_known_only_when_every_day_is_read},
             {"the_shares_are_a_hundred_together", t_the_shares_are_a_hundred_together},
             {"the_file_grows_by_days", t_the_file_grows_by_days},
             {"only_the_hours_of_today_are_waits_of_today", t_only_the_hours_of_today_are_waits_of_today},

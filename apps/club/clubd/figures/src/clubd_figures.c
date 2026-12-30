@@ -56,7 +56,7 @@ static void take_unread(clubd_figures *held, const clubd_figures_ask *ask, int64
 void clubd_figures_take(clubd_figures *held, const clubd_figures_ask *ask) {
     const int64_t today = ask->now_utc / FIGURES_DAY_S;
     begin(held, ask, today);
-    if (ask->sums != NULL) take_life(held, ask->sums);
+    if (ask->sums != NULL && ask->sums_known) take_life(held, ask->sums);
     take_unread(held, ask, today);
     if (ask->sums_known || ask->days_unread != 0) {
         take_growth(held, ask, today);
