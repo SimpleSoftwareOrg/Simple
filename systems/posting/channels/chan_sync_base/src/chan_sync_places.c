@@ -52,9 +52,9 @@ uint32_t chan_sync_find_place(const chan_sync_book *book, uint8_t channel, uint8
 }
 
 uint8_t chan_sync_room_for(const chan_sync_book *book, uint8_t channel) {
-    static const uint8_t kinds[2] = {CHAN_NO_ROOM_FOLLOW, CHAN_NO_ROOM_SEND};
+    static const uint8_t kinds[] = {CHAN_NO_ROOM_FOLLOW, CHAN_NO_ROOM_SEND};
     if (book == NULL || channel < 1 || channel > CHANNELS_CHANNELS_MAX) return 0;
-    for (uint32_t index = 0; index < 2u; index++) {
+    for (uint32_t index = 0; index < sizeof kinds; index++) {
         if ((book->channels[channel - 1].no_room & kinds[index]) == 0) continue;
         if (chan_sync_find_place(book, channel, kinds[index]) < CHAN_SYNC_QUEUE_CAP) return kinds[index];
     }

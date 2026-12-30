@@ -86,7 +86,7 @@ static bool chan_setup_switch_ready(chan_setup_run *run, uint8_t channel, bool o
 }
 
 static const char *chan_setup_switch_text(chan_setup_run *run, const channels_switch_set *item) {
-    chan_setup_buf buf = {.data = run->scratch->reply_buf, .cap = CHAN_SETUP_REPLY_BYTES - 16u};
+    chan_setup_buf buf = {.data = run->scratch->reply_buf, .cap = CHAN_SETUP_REPLY_TEXT_MAX};
     const chan_sync_channel *sync = chan_sync_channel_of(run->facts.sync, item->channel);
     if (item->enabled == 0u || sync == NULL || sync->halted == 0u) return "Updated publish switch.\n";
     chan_setup_buf_kv(&buf, "Channel ", item->channel);
@@ -119,7 +119,7 @@ static bool chan_setup_runs_already(const chan_setup_run *run, uint8_t channel) 
 }
 
 static void chan_setup_say_already(chan_setup_run *run, uint8_t channel) {
-    chan_setup_buf buf = {.data = run->scratch->reply_buf, .cap = CHAN_SETUP_REPLY_BYTES - 16u};
+    chan_setup_buf buf = {.data = run->scratch->reply_buf, .cap = CHAN_SETUP_REPLY_TEXT_MAX};
     const chan_setup_audit_spec spec = {.outcome = CHANNELS_SETUP_OUTCOME_ALLOWED, .text = run->scratch->reply_buf};
     chan_setup_buf_kv(&buf, "Channel ", channel);
     chan_setup_buf_cstr(&buf, " is on already; nothing was changed.\n");

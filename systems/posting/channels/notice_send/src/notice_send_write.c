@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/parse.h"
 #include "lib/fmt/cred/cred.h"
 #include "lib/fmt/jw/jw.h"
 #include "systems/posting/channels/notice_send/notice_send.h"
@@ -13,7 +14,7 @@ static bool clean_text(core_str_t text, char *clean) {
     for (size_t place = 0u; place < text.len; place++) {
         unsigned char byte = 0u;
         memcpy(&byte, clean + place, 1u);
-        if ((byte < 0x20u && byte != 0x0Au) || byte == 0x7Fu) clean[place] = ' ';
+        if (core_ascii_control(byte) && byte != '\n') clean[place] = ' ';
     }
     return true;
 }

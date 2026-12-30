@@ -22,6 +22,8 @@ enum {
     ERR_EXPECT_MESSAGE = 4
 };
 
+enum { ERR_DEPTH_ERROR = 2 };
+
 static bool parse_u32_tok(const jpull_tok_t *tok, uint32_t *dest) {
     if (tok->overlong || tok->kind != JP_NUMBER) return false;
     return posting_media_parse_u32(tok->text, dest);
@@ -34,7 +36,7 @@ static void handle_err_key(err_walk *walk, const jpull_tok_t *tok) {
         walk->seen_error = 1;
         walk->dest->has_error = true;
         walk->expect = ERR_EXPECT_ERROR_OBJ;
-    } else if (walk->in_error != 0 && walk->depth == 2) {
+    } else if (walk->in_error != 0 && walk->depth == ERR_DEPTH_ERROR) {
         if (core_str_eq(tok->text, core_str_from_cstr("code"))) walk->expect = ERR_EXPECT_CODE;
         else if (core_str_eq(tok->text, core_str_from_cstr("error_subcode"))) walk->expect = ERR_EXPECT_SUBCODE;
         else if (core_str_eq(tok->text, core_str_from_cstr("message"))) walk->expect = ERR_EXPECT_MESSAGE;
@@ -79,7 +81,7 @@ static void handle_err_number(err_walk *walk, const jpull_tok_t *tok) {
 
 static void handle_err_open(err_walk *walk, jpull_kind_t kind) {
     walk->depth++;
-    if (kind == JP_BEGIN_OBJ && walk->expect == ERR_EXPECT_ERROR_OBJ && walk->depth == 2) {
+    if (kind == JP_BEGIN_OBJ && walk->expect == ERR_EXPECT_ERROR_OBJ && walk->depth == ERR_DEPTH_ERROR) {
         walk->in_error = 1;
         walk->dest->valid_object = true;
     } else if (walk->expect != ERR_EXPECT_NONE) {
@@ -89,7 +91,7 @@ static void handle_err_open(err_walk *walk, jpull_kind_t kind) {
 }
 
 static void handle_err_close(err_walk *walk, jpull_kind_t kind) {
-    if (kind == JP_END_OBJ && walk->in_error != 0 && walk->depth == 2) walk->in_error = 0;
+    if (kind == JP_END_OBJ && walk->in_error != 0 && walk->depth == ERR_DEPTH_ERROR) walk->in_error = 0;
     if (walk->depth > 0) walk->depth--;
     walk->expect = ERR_EXPECT_NONE;
 }
@@ -106,7 +108,7 @@ static void handle_err_tok(err_walk *walk, const jpull_tok_t *tok) {
 }
 
 static bool init_err_pull(jpull_t *pull, core_str_t body, instagram_parse_work *work) {
-    jpull_limits_t limits = {.max_depth = 16, .max_string = INSTAGRAM_PARSE_TOK_CAP, .skip_overlong = true};
+    jpull_limits_t limits = {.max_depth = INSTAGRAM_PARSE_DEPTH_MAX, .max_string = INSTAGRAM_PARSE_TOK_CAP, .skip_overlong = true};
     if (body.len == 0 || body.ptr == NULL || work == NULL) return false;
     return jpull_init(pull, work->tok_room, sizeof work->tok_room, &limits) && jpull_feed(pull, body, true);
 }

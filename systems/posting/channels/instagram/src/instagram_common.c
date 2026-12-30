@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/fmt/jutf8/jutf8.h"
 #include "systems/posting/channels/instagram/src/instagram_part.h"
 #include "systems/posting/shared/posting_picture_form/posting_picture_form.h"
@@ -13,6 +14,15 @@ static const char api_version_text[] = "/v26.0";
 static const char secret_token_text[] = "IG_ACCESS_TOKEN";
 static const char identity_user_text[] = "IG_USER_ID";
 static const char hex_upper_digits[] = "0123456789ABCDEF";
+static const char https_scheme[] = "https://";
+
+enum {
+    HEX_DIGIT_BITS = 4,
+    HEX_DIGIT_MASK = 0x0F,
+    HTTPS_SCHEME_BYTES = sizeof https_scheme - 1,
+    HOST_NAME_BYTES_MAX = 253,
+    PORT_DIGITS_MAX = sizeof "65535" - 1
+};
 
 core_str_t instagram_api_host(void) {
     return core_str_from_cstr(api_host_text);
@@ -52,8 +62,8 @@ static bool is_ascii_word_byte(unsigned char byte) {
 
 static bool is_word_start_byte(const unsigned char *bytes, size_t len, size_t pos) {
     if (pos + 1 >= len) return false;
-    if (pos > 0 && (is_ascii_word_byte(bytes[pos - 1]) || bytes[pos - 1] >= 0x80)) return false;
-    return is_ascii_word_byte(bytes[pos + 1]) || bytes[pos + 1] >= 0x80;
+    if (pos > 0 && (is_ascii_word_byte(bytes[pos - 1]) || bytes[pos - 1] >= UTF8_ONE_BYTE_LIMIT)) return false;
+    return is_ascii_word_byte(bytes[pos + 1]) || bytes[pos + 1] >= UTF8_ONE_BYTE_LIMIT;
 }
 
 static void count_marker(const unsigned char *bytes, size_t len, size_t pos, instagram_caption_stats *stats) {
@@ -106,7 +116,7 @@ static bool pct_append(core_buf_t *dest, core_str_t value) {
         if (is_unreserved(byte)) {
             core_buf_put_char(dest, value.ptr[pos]);
         } else {
-            char triple[3] = {'%', hex_upper_digits[(byte >> 4) & 0x0Fu], hex_upper_digits[byte & 0x0Fu]};
+            char triple[3] = {'%', hex_upper_digits[byte >> HEX_DIGIT_BITS], hex_upper_digits[byte & HEX_DIGIT_MASK]};
             core_buf_put(dest, triple, sizeof triple);
         }
         if (core_buf_overflow(dest)) return false;
@@ -130,15 +140,15 @@ static bool is_host_byte(unsigned char byte) {
 static bool url_bytes_clean(core_str_t url) {
     for (size_t pos = 0; pos < url.len; pos++) {
         unsigned char byte = (unsigned char)url.ptr[pos];
-        if (byte <= 0x20u || byte == 0x7Fu || byte >= 0x80u || byte == '\\') return false;
+        if (!core_ascii_visible(byte) || byte == '\\') return false;
     }
     return true;
 }
 
 static bool valid_port(core_str_t port_text) {
     uint32_t port = 0;
-    if (port_text.len == 0 || port_text.len > 5 || port_text.ptr[0] == '0') return false;
-    return posting_media_parse_u32(port_text, &port) && port >= 1u && port <= 65535u;
+    if (port_text.len == 0 || port_text.len > PORT_DIGITS_MAX || port_text.ptr[0] == '0') return false;
+    return posting_media_parse_u32(port_text, &port) && port >= 1u && port <= UINT16_MAX;
 }
 
 static bool valid_authority(core_str_t auth) {
@@ -149,19 +159,18 @@ static bool valid_authority(core_str_t auth) {
         if (byte == ':') { colon = pos; break; }
         if (!is_host_byte(byte)) return false;
     }
-    if (colon == 0 || colon > 253) return false;
+    if (colon == 0 || colon > HOST_NAME_BYTES_MAX) return false;
     if (colon == auth.len) return true;
     return valid_port((core_str_t){auth.ptr + colon + 1, auth.len - colon - 1});
 }
 
 bool instagram_https_url_valid(core_str_t url) {
-    static const char scheme[] = "https://";
     core_str_t rest;
     size_t slash = 0;
-    if (url.ptr == NULL || url.len <= 8 || url.len > INSTAGRAM_IMAGE_URL_MAX) return false;
-    if (!core_str_starts_with(url, core_str_from_cstr(scheme))) return false;
+    if (url.ptr == NULL || url.len <= HTTPS_SCHEME_BYTES || url.len > INSTAGRAM_IMAGE_URL_MAX) return false;
+    if (!core_str_starts_with(url, core_str_from_cstr(https_scheme))) return false;
     if (!url_bytes_clean(url)) return false;
-    rest = (core_str_t){url.ptr + 8, url.len - 8};
+    rest = (core_str_t){url.ptr + HTTPS_SCHEME_BYTES, url.len - HTTPS_SCHEME_BYTES};
     while (slash < rest.len && rest.ptr[slash] != '/') slash++;
     if (slash == rest.len) return false;
     return valid_authority((core_str_t){rest.ptr, slash});
@@ -181,8 +190,8 @@ bool instagram_carousel_index(const instagram_call_record *record, uint8_t *inde
 bool instagram_call_is_carousel_container(const instagram_call_record *record) {
     static const char carousel[] = "carousel";
     if (record == NULL || record->operation != CHANNELS_OP_SEND || record->step != CHANNELS_STEP_CONTAINER) return false;
-    if (record->ref_bytes != 8) return false;
-    return memcmp(record->ref, carousel, 8) == 0;
+    if (record->ref_bytes != sizeof carousel - 1) return false;
+    return memcmp(record->ref, carousel, sizeof carousel - 1) == 0;
 }
 
 bool instagram_call_is_carousel_item(const instagram_call_record *record) {

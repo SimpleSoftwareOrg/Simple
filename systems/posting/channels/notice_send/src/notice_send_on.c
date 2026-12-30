@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "lib/mod/clock/catalog/clockwake.h"
 #include "systems/posting/channels/notice_send/src/notice_send_internal.h"
 
@@ -44,7 +45,7 @@ static uint8_t why_not(const notice_send_state *state, const ev_head *head, cons
     if (state->enabled == 0u || state->is_out == 0u || arg.chat_id != state->chat_id || !notice_send_chat_valid(arg.chat_id)) {
         return CHANNELS_NOTICE_WHY_OFF;
     }
-    if (head->time_us < state->wanted_us || head->time_us - state->wanted_us > NOTICE_SEND_LATE_S * INT64_C(1000000)) {
+    if (head->time_us < state->wanted_us || head->time_us - state->wanted_us > (int64_t)NOTICE_SEND_LATE_S * CORE_MICROS_PER_SECOND) {
         return CHANNELS_NOTICE_WHY_LATE;
     }
     return CHANNELS_NOTICE_WHY_NONE;

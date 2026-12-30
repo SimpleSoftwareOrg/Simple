@@ -48,7 +48,7 @@ static void classify_ok_verdict(const chan_watch_policy *policy, const chan_watc
         classify_absent(policy, item, parsed);
     } else {
         parsed->action = CHAN_WATCH_ACT_RETRY;
-        parsed->wait_s = chan_watch_backoff_s(CHAN_WATCH_RETRY_BASE_S, CHAN_WATCH_RETRY_CAP_S, item->error_count);
+        parsed->wait_s = posting_media_backoff_s(CHAN_WATCH_RETRY_BASE_S, CHAN_WATCH_RETRY_CAP_S, item->error_count);
     }
 }
 
@@ -102,7 +102,7 @@ static void classify_look(const chan_watch_policy *policy, const chan_watch_item
         classify_ok_verdict(policy, item, &arg, parsed);
     } else {
         parsed->action = CHAN_WATCH_ACT_RETRY;
-        parsed->wait_s = chan_watch_backoff_s(CHAN_WATCH_RETRY_BASE_S, CHAN_WATCH_RETRY_CAP_S, item->error_count);
+        parsed->wait_s = posting_media_backoff_s(CHAN_WATCH_RETRY_BASE_S, CHAN_WATCH_RETRY_CAP_S, item->error_count);
     }
 }
 

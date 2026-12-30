@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/base/core/arena.h"
+#include "lib/fmt/httpdef/httpdef.h"
 #include "lib/fmt/jdom/jdom.h"
 #include "systems/posting/channels/notice_send/notice_send.h"
 
@@ -20,9 +21,9 @@ static notice_send_verdict judge_driver(const outcall_answered *event) {
 }
 
 static uint8_t why_refused(uint16_t status) {
-    if (status == 401u || status == 404u) return CHANNELS_NOTICE_WHY_KEY;
-    if (status == 400u || status == 403u) return CHANNELS_NOTICE_WHY_CHAT;
-    return status == 429u ? CHANNELS_NOTICE_WHY_TOO_MANY : CHANNELS_NOTICE_WHY_REFUSED;
+    if (status == HTTP_STATUS_UNAUTHORIZED || status == HTTP_STATUS_NOT_FOUND) return CHANNELS_NOTICE_WHY_KEY;
+    if (status == HTTP_STATUS_BAD_REQUEST || status == HTTP_STATUS_FORBIDDEN) return CHANNELS_NOTICE_WHY_CHAT;
+    return status == HTTP_STATUS_TOO_MANY_REQUESTS ? CHANNELS_NOTICE_WHY_TOO_MANY : CHANNELS_NOTICE_WHY_REFUSED;
 }
 
 static bool is_private_group(const json_value_t *chat) {
@@ -63,12 +64,12 @@ notice_send_verdict notice_send_judge(const notice_send_answer *answer, void *ar
     core_arena_t room;
     bool said_ok = false;
     if (answer->event->outcome != 0u) return judge_driver(answer->event);
-    if (status >= 500u) return verdict_of(CHANNELS_NOTICE_UNSURE, CHANNELS_NOTICE_WHY_NO_ANSWER);
+    if (status >= HTTP_STATUS_SERVER_ERROR_FIRST) return verdict_of(CHANNELS_NOTICE_UNSURE, CHANNELS_NOTICE_WHY_NO_ANSWER);
     if (!core_arena_init(&room, arena, arena_bytes)) return verdict_of(CHANNELS_NOTICE_UNSURE, CHANNELS_NOTICE_WHY_UNREADABLE);
     if (json_parse(&room, answer->body, NULL, &root, NULL) == JSON_OK &&
         json_get_bool(json_obj_get(root, core_str_from_cstr("ok")), &said_ok)) {
-        if (said_ok && status == 200u) return judge_sent(root, answer->chat_id);
-        if (!said_ok && status >= 400u) return judge_refused(root, status);
+        if (said_ok && status == HTTP_STATUS_OK) return judge_sent(root, answer->chat_id);
+        if (!said_ok && status >= HTTP_STATUS_BAD_REQUEST) return judge_refused(root, status);
     }
     return verdict_of(CHANNELS_NOTICE_UNSURE, CHANNELS_NOTICE_WHY_UNREADABLE);
 }

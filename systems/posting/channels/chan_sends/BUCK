@@ -11,6 +11,7 @@ c_library(
         "src/chan_sends_internal.h",
     ],
     deps = [
+        "//lib/base/core:core",
         "//lib/rt/evcontract:evcontract",
     ],
     exported_deps = [

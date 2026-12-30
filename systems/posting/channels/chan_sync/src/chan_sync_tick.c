@@ -6,6 +6,7 @@
 #include "systems/posting/channels/chan_sync/src/chan_sync_glue.h"
 
 static const char item_refs[] = "0123";
+static const char carousel_ref[] = "carousel";
 
 static void fill_call_arg(const chan_sync_item *item, uint16_t operation, uint16_t attempt, outcall_want *want) {
     channels_call_arg arg;
@@ -19,8 +20,8 @@ static void fill_call_arg(const chan_sync_item *item, uint16_t operation, uint16
         arg.ref_bytes = 1;
         arg.ref[0] = item_refs[item->carousel.done];
     } else if (operation == CHANNELS_OP_SEND && item->stage == CHAN_STAGE_CAROUSEL) {
-        memcpy(arg.ref, "carousel", 8);
-        arg.ref_bytes = 8;
+        memcpy(arg.ref, carousel_ref, sizeof carousel_ref - 1);
+        arg.ref_bytes = sizeof carousel_ref - 1;
     } else if (item->container_bytes > 0 && item->container_bytes <= CHANNELS_CALL_REF_MAX) {
         arg.ref_bytes = item->container_bytes;
         memcpy(arg.ref, item->container_id, item->container_bytes);

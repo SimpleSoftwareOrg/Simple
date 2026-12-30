@@ -43,17 +43,6 @@ uint32_t chan_watch_clamp_wait(uint32_t wait_s) {
     return wait_s > CHAN_WATCH_RATE_MAX_S ? CHAN_WATCH_RATE_MAX_S : wait_s;
 }
 
-uint32_t chan_watch_backoff_s(uint32_t base_s, uint32_t cap_s, uint8_t count) {
-    uint32_t value = base_s;
-    if (value == 0 || cap_s == 0) return 0;
-    if (value >= cap_s) return cap_s;
-    for (uint8_t step = 0; step < count; step++) {
-        if (value >= cap_s / 2) return cap_s;
-        value = value * 2;
-    }
-    return value > cap_s ? cap_s : value;
-}
-
 uint32_t chan_watch_left_after(uint32_t left_s, uint8_t fresh, uint64_t step_s) {
     uint32_t step = 0;
     if (fresh != 0) return left_s;

@@ -26,6 +26,8 @@ enum {
     CHAN_SETUP_SET_STATUS = 6
 };
 
+enum { CHAN_SETUP_REPLY_SPARE = 16, CHAN_SETUP_REPLY_TEXT_MAX = CHAN_SETUP_REPLY_BYTES - CHAN_SETUP_REPLY_SPARE };
+
 typedef struct chan_setup_facts {
     const chan_setup_state *owners;
     const chan_sync_book *sync;

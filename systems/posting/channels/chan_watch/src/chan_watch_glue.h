@@ -115,7 +115,6 @@ __attribute__((warn_unused_result)) bool chan_watch_chan_flying(const chan_watch
 __attribute__((warn_unused_result)) int64_t chan_watch_time_utc(const ev_head *head);
 __attribute__((warn_unused_result)) int64_t chan_watch_span_end(int64_t live_utc, uint16_t watch_days);
 __attribute__((warn_unused_result)) uint32_t chan_watch_clamp_wait(uint32_t wait_s);
-__attribute__((warn_unused_result)) uint32_t chan_watch_backoff_s(uint32_t base_s, uint32_t cap_s, uint8_t count);
 __attribute__((warn_unused_result)) uint32_t chan_watch_left_after(uint32_t left_s, uint8_t fresh, uint64_t step_s);
 __attribute__((warn_unused_result)) uint32_t chan_watch_next_call_of(const chan_watch_book *book);
 __attribute__((warn_unused_result)) uint32_t chan_watch_find_item(const chan_watch_book *book, const uint8_t pub_id[CHANNELS_ID_BYTES]);

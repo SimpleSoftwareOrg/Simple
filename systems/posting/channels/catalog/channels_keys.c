@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
 
 static const ev_field channels_key_changed_fields[] = {
@@ -100,7 +101,7 @@ bool channels_key_page_valid(const void *address, size_t len) {
     const unsigned char *bytes = address;
     if (len > CHANNELS_KEY_PAGE_MAX || (address == NULL && len != 0u)) return false;
     for (size_t index = 0; index < len; index++) {
-        if (bytes[index] < 0x21u || bytes[index] > 0x7Eu) return false;
+        if (!core_ascii_visible(bytes[index])) return false;
     }
     return true;
 }

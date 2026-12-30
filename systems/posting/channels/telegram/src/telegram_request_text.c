@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/fmt/jutf8/jutf8.h"
 #include "lib/fmt/url/url.h"
 #include "systems/posting/channels/telegram/src/telegram_request_part.h"
@@ -11,7 +12,9 @@ enum {
     TELEGRAM_CHAT_DIGITS_MAX = 20,
     TELEGRAM_CHAT_USER_MAX = 32,
     TELEGRAM_MSG_DIGITS_MAX = 19,
-    TELEGRAM_HTTPS_PREFIX_BYTES = 8
+    TELEGRAM_HTTPS_PREFIX_BYTES = 8,
+    TELEGRAM_CHAT_NAME_BYTES_MIN = 2,
+    UTF16_UNITS_OF_FOUR_BYTES = 2
 };
 
 static bool is_ascii_digit(unsigned char byte) {
@@ -25,18 +28,7 @@ static bool is_user_byte(unsigned char byte) {
 }
 
 static bool all_digits_u64(core_str_t slice, uint64_t *value) {
-    uint64_t acc = 0;
-    if (slice.ptr == NULL || slice.len == 0 || slice.len > TELEGRAM_CHAT_DIGITS_MAX) return false;
-    for (size_t pos = 0; pos < slice.len; pos++) {
-        unsigned char byte = (unsigned char)slice.ptr[pos];
-        uint64_t digit;
-        if (!is_ascii_digit(byte)) return false;
-        digit = (uint64_t)(byte - (unsigned char)'0');
-        if (acc > (UINT64_MAX - digit) / 10u) return false;
-        acc = acc * 10u + digit;
-    }
-    if (value != NULL) *value = acc;
-    return true;
+    return slice.ptr != NULL && slice.len <= TELEGRAM_CHAT_DIGITS_MAX && core_parse_u64(slice, value);
 }
 
 bool telegram_request_count_utf16(core_str_t text, size_t *units) {
@@ -47,7 +39,7 @@ bool telegram_request_count_utf16(core_str_t text, size_t *units) {
     while (pos < text.len) {
         size_t seq = json_utf8_seq_len((const unsigned char *)text.ptr + pos, text.len - pos);
         if (seq == 0) return false;
-        total += seq == 4u ? 2u : 1u;
+        total += seq == UTF8_MAX_LENGTH ? UTF16_UNITS_OF_FOUR_BYTES : 1u;
         pos += seq;
     }
     *units = total;
@@ -71,7 +63,7 @@ static bool valid_numeric_chat_id(core_str_t chat_id) {
 
 static bool valid_username_chat_id(core_str_t chat_id) {
     size_t body_len;
-    if (chat_id.len < 2 || chat_id.ptr[0] != '@') return false;
+    if (chat_id.len < TELEGRAM_CHAT_NAME_BYTES_MIN || chat_id.ptr[0] != '@') return false;
     body_len = chat_id.len - 1u;
     if (body_len > TELEGRAM_CHAT_USER_MAX) return false;
     for (size_t pos = 1; pos < chat_id.len; pos++) {

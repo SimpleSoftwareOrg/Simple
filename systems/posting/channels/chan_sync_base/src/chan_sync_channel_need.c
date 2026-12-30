@@ -1,5 +1,6 @@
 #include <stdint.h>
 
+#include "lib/base/core/units.h"
 #include "systems/posting/channels/chan_sync_base/chan_sync_base.h"
 #include "systems/posting/shared/posting_missed/posting_missed.h"
 
@@ -21,7 +22,7 @@ static bool refresh_pending_ready(const chan_sync_channel *chan, bool *ready) {
 
 static uint32_t picture_need(const chan_sync_book *book, const chan_sync_item *item, int64_t now_utc) {
     if (!chan_sync_is_send(item) || (book->channels[item->channel - 1].flags & CHAN_SYNC_ASKS_PICTURE) == 0) return 0;
-    return chan_sync_picture_hold_s(book, item->channel, now_utc * INT64_C(1000000));
+    return chan_sync_picture_hold_s(book, item->channel, now_utc * CORE_MICROS_PER_SECOND);
 }
 
 static uint32_t item_need(const chan_sync_book *book, const chan_sync_item *item, int64_t now_utc) {

@@ -6,6 +6,7 @@ c_library(
     headers = ["chan_setup.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/base/core:core",
+        "//lib/fmt/httpdef:httpdef",
         "//lib/fmt/sha256:sha256",
         "//lib/rt/evcontract:evcontract",
         "//lib/view/args:args",

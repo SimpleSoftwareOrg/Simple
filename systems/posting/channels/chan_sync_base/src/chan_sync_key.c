@@ -4,6 +4,8 @@
 
 _Static_assert((int)POSTING_KEYS_PLACES == (int)CHANNELS_KEYS_MAX && (int)POSTING_KEYS_THERE == (int)CHANNELS_STORE_KEY_THERE, "held is held");
 
+enum { KEY_MISSES_WITHOUT_WAIT = 2 };
+
 static void hold_channel(chan_sync_channel *chan, chan_sync_key_hold why, uint32_t left_s) {
     chan->key_hold = why == CHAN_KEY_LOCKED ? CHAN_KEY_LOCKED : CHAN_KEY_AWAY;
     memcpy(&chan->key_left_s, &left_s, sizeof chan->key_left_s);
@@ -30,11 +32,11 @@ static void free_after_misses(chan_sync_channel *chan) {
     uint8_t steps = chan->key_misses;
     uint32_t wait_s;
     if (chan->key_hold == CHAN_KEY_FREE) return;
-    if (steps < 2) {
+    if (steps < KEY_MISSES_WITHOUT_WAIT) {
         free_channel(chan);
         return;
     }
-    steps -= 2;
+    steps -= KEY_MISSES_WITHOUT_WAIT;
     wait_s = posting_media_backoff_s(CHAN_SYNC_KEY_BASE_S, CHAN_SYNC_KEY_NET_S, steps);
     if (wait_s < chan->key_left_s) hold_channel(chan, CHAN_KEY_AWAY, wait_s);
 }

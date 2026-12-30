@@ -50,8 +50,8 @@ static bool arg_is_quota(const channels_call_arg *arg) {
 
 static bool arg_is_carousel(const channels_call_arg *arg) {
     static const char carousel[] = "carousel";
-    if (arg->step != CHANNELS_STEP_CONTAINER || arg->ref_bytes != 8) return false;
-    return memcmp(arg->ref, carousel, 8) == 0;
+    if (arg->step != CHANNELS_STEP_CONTAINER || arg->ref_bytes != sizeof carousel - 1) return false;
+    return memcmp(arg->ref, carousel, sizeof carousel - 1) == 0;
 }
 
 static bool image_valid(const posting_content_image *image) {
@@ -118,7 +118,7 @@ static const instagram_carousel_slot *carousel_slot_of(const instagram_carousel_
 }
 
 static bool carousel_children_ready(const instagram_carousel_slot *slot, uint8_t image_count) {
-    if (slot == NULL || slot->total != image_count || slot->total < 2 || slot->total > INSTAGRAM_CAROUSEL_MAX) {
+    if (slot == NULL || slot->total != image_count || slot->total < CHANNELS_CAROUSEL_MIN || slot->total > INSTAGRAM_CAROUSEL_MAX) {
         return false;
     }
     for (uint8_t index = 0; index < slot->total; index++) {
