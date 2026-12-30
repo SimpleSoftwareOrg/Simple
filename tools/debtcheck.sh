@@ -12,6 +12,7 @@
 # Environment: RIGOR_GATE_DIR, RIGOR_CLANG, RIGOR_SYSROOT, RIGOR_MBEDTLS (defaults: the lead's paths), DEBTCHECK_BASELINE (one list in the
 # place of tools/debt/*.tsv of the work tree), DEBTCHECK_CELL (default simple), DEBTCHECK_JOBS (scans at a time, default 3),
 # DEBTCHECK_BASE (the revision the touched set is taken against, default <base-rev>).
+# The function pointers that a target may call through stand in the callbacks.toml of its package (tools/debtpolicy.sh).
 # A finding the gate prints beyond the baseline is credited as old debt (ruling CE3) when the baseline holds its key without the
 # target (rule, file, function, detail) for some target, its count in its own target (the baseline's count there plus the printed
 # ones) is at most the largest count any baseline target has for that key, and its value is at most the largest value any has.
@@ -43,12 +44,13 @@ if [ "$#" -ne 1 ] || [ -z "$1" ]; then
     exit 2
 fi
 base="${DEBTCHECK_BASE:-$1}"
+tools="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)" || stop "the directory of this tool cannot be entered"
 root="$(git rev-parse --show-toplevel 2>/dev/null)" || stop "not inside a git work tree"
 git -C "$root" rev-parse --verify --quiet "$base^{commit}" >/dev/null || stop "no such revision: $base"
 
 changed_files() {
-    git -C "$root" diff --name-only --no-renames "$base" -- || return 1
-    git -C "$root" ls-files --others --exclude-standard
+    git -C "$root" -c core.quotePath=false diff --name-only --no-renames "$base" -- || return 1
+    git -C "$root" -c core.quotePath=false ls-files --others --exclude-standard
 }
 
 package_of() {
@@ -304,11 +306,13 @@ awk -F'\t' '{ key = $3 FS $4 FS $5 FS $6 FS $7 }
 
 cd "$root" || stop "cannot enter $root"
 printf '%s\n' "$list" > "$work/changed" || stop "cannot write the changed files"
-judge() { # judge NAME PACKAGE...: judges the packages below the current directory; sets status and report
-    local why name="$1"
-    shift
+judge() { # judge NAME POLICY REUSED PACKAGE...: judges the packages below the current directory; sets status and report. REUSED names an earlier
+    # run whose scans count again wherever every file of one is the same (the tool's --reuse), or is empty; the judge itself always runs in full
+    local why name="$1" policy="$2" reused=()
+    [ -z "$3" ] || [ ! -f "$gate/tools/debt_reuse.sh" ] || reused=(--reuse "$work/scans.$3")
+    shift 3
     report="$(RIGOR_GATE_DIR="$gate" RIGOR_CLANG="$clang" RIGOR_SYSROOT="$sysroot" RIGOR_MBEDTLS="$mbedtls" \
-        bash "$gate/tools/debt.sh" --work "$work/scans.$name" --cell "${DEBTCHECK_CELL:-simple}" --jobs "${DEBTCHECK_JOBS:-3}" --baseline "$baseline" "$@")"
+        bash "$gate/tools/debt.sh" --work "$work/scans.$name" --cell "${DEBTCHECK_CELL:-simple}" --jobs "${DEBTCHECK_JOBS:-3}" "${reused[@]+"${reused[@]}"}" --baseline "$baseline" --policy "$policy" "$@")"
     status=$?
     [ "$status" -le 1 ] || { print_report; stop "the tool ended with $status: there is no result"; }
     if [[ $'\n'"$report" =~ $'\n'(count$'\t')?unit-not-scanned$'\t' ]]; then
@@ -336,20 +340,22 @@ of_the_view() { # the findings of a report that depend on the packages judged wi
 
 judge_the_base() { # fills $work/at_base with such findings that the same packages have at the base
     local package here=()
-    rm -rf -- "$work/scans.now"
+    # The combined facts and the judge runs of the first run are not read again; its scans are.
+    rm -rf -- "$work/scans.now/runs" "$work/scans.now/trimmed" "$work/scans.now/tree/buck-out/v2/gen"/*/modules
     mkdir "$work/base" && git -C "$root" archive "$base" | tar -x -C "$work/base" || stop "the files of $base cannot be laid out"
     for package in "${packages[@]}"; do [ ! -f "$work/base/$package/BUCK" ] || here+=("$package"); done
     [ "${#here[@]}" -gt 0 ] || return 0
     echo "debtcheck: a finding that depends on the packages judged: the same packages are judged as they are at $base"
     cd "$work/base" || stop "cannot enter the files of $base"
-    judge base "${here[@]}"
+    judge base "$work/at_base" now "${here[@]}" # what a module may call through is no part of the findings that are compared
     cd "$root" || stop "cannot enter $root"
     printf '%s\n' "$report" | of_the_view > "$work/at_base" || stop "the findings of $base cannot be written"
 }
 
 : > "$work/at_base"
 : > "$work/verdict"
-judge now "${packages[@]}"
+bash "$tools/debtpolicy.sh" "${packages[@]}" > "$work/policy.toml" || stop "the callbacks.toml of the packages cannot be used"
+judge now "$work/policy.toml" "" "${packages[@]}"
 if [ "$status" -eq 1 ]; then
     verdict
     if [ "$status" -eq 1 ] && grep -qE $'^remaining\t(indirect-cycle-possible|kept-stack-address)\t' "$work/verdict"; then

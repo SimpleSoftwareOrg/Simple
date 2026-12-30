@@ -24,7 +24,8 @@ static uint32_t refused_leaves(ctest_t *test) {
 static void refused_stops(ctest_t *test) {
     const channels_done_arg arg = {.flags = CHANNELS_DONE_FLAG_NOT_SENT};
     const uint32_t call = refused_leaves(test);
-    outcall_done done = bench_make_done(call, ONE, CHANNELS_OP_SEND, OUTCALL_OUTCOME_NOT_CONFIGURED);
+    const uint8_t service = chan_sync_channel_of(bench_book(), ONE)->service;
+    outcall_done done = bench_make_done(call, service, CHANNELS_OP_SEND, OUTCALL_OUTCOME_NOT_CONFIGURED);
     CHECK(test, call != 0);
     done.http_status = 0;
     done = bench_done_with_arg(&done, &arg);
