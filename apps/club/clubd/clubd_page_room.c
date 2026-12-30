@@ -19,8 +19,7 @@ static const pageblocks_rules room_rules = {.documents = &club_documents, .needs
                                             .viewer_classes = 1U << ROWS_CLASS_OPEN | 1U << ROWS_CLASS_MONEY};
 
 static clubd_page_room *room_given(void *context, const root_page_facts *facts) {
-    if (context == NULL || facts->room_bytes < sizeof(clubd_page_room)) return NULL;
-    return (uintptr_t)context % _Alignof(clubd_page_room) == 0 ? context : NULL;
+    return root_page_room_fits(context, facts->room_bytes, sizeof(clubd_page_room), _Alignof(clubd_page_room)) ? context : NULL;
 }
 
 static void room_first_told(void *context, const root_page_facts *facts) {

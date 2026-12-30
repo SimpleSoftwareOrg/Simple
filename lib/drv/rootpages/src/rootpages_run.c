@@ -61,9 +61,7 @@ static void root_pages_tell(const root_memory *memory) {
 }
 
 static bool root_pages_room_holds(const root_club_page *page) {
-    const uintptr_t place = (uintptr_t)page->asks.context;
-    if (page->room_bytes == 0) return true;
-    return place != 0 && page->room_align != 0 && place % page->room_align == 0 && page->room_given >= page->room_bytes;
+    return page->room_bytes == 0 || root_page_room_fits(page->asks.context, page->room_given, page->room_bytes, page->room_align);
 }
 
 void root_pages_start(const root_crew *crew, const signin_store *(*signin_keys)(void *context)) {

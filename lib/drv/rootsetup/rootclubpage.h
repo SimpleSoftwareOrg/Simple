@@ -66,4 +66,6 @@ typedef struct root_club_page {
     bool viewers;
 } root_club_page;
 
+__attribute__((warn_unused_result)) bool root_page_room_fits(void *room, size_t given, size_t bytes, size_t align);
+
 #endif
