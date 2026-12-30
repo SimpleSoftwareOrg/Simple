@@ -64,6 +64,33 @@ static void t_indoors_no_exchange_begins(ctest_t *test) {
     CHECK_EQ_U64(test, fx_wire.exchanges, 1);
 }
 
+static bool only_beta(const void *context, const https_wire *wire) {
+    return context != NULL && core_str_eq(wire->host, https_fx_text("beta.example"));
+}
+
+static void t_indoors_a_request_with_its_answer_at_hand_is_served(ctest_t *test) {
+    drv driver;
+    drv_turn turn = {.starts = 1, .indoors = true};
+    fx_call away;
+    fx_call here;
+    CHECK(test, https_fx_start());
+    fx_driver.config.transport.at_hand = only_beta;
+    driver = https_driver(&fx_driver);
+    away = fx_get("alpha.example", 45);
+    here = fx_get("beta.example", 46);
+    fx_next = fx_ok(200, "{}");
+    CHECK(test, fx_take(FIRST_REQUEST, &away, false) && fx_take(FIRST_REQUEST, &here, false));
+    driver.turn(driver.self, &turn);
+    driver.turn(driver.self, &turn);
+    CHECK_EQ_U64(test, fx_wire.exchanges, 1);
+    CHECK(test, core_str_eq(fx_wire.host, https_fx_text("beta.example")));
+    CHECK(test, driver.busy(driver.self) && driver.idle_ms(driver.self) == UINT32_MAX);
+    turn.indoors = false;
+    driver.turn(driver.self, &turn);
+    CHECK_EQ_U64(test, fx_wire.exchanges, 2);
+    CHECK(test, core_str_eq(fx_wire.host, https_fx_text("alpha.example")) && !driver.busy(driver.self));
+}
+
 static void t_a_request_that_waited_5_s_times_out_with_no_exchange(ctest_t *test) {
     fx_call call;
     CHECK(test, https_fx_start());
@@ -149,6 +176,7 @@ CTEST_SUITE("https_turn",
             {"an_answer_is_pushed_inline_with_its_status_and_retry_after", t_an_answer_is_pushed_inline_with_its_status_and_retry_after},
             {"the_wire_carries_the_request_parts_and_the_filled_secret", t_the_wire_carries_the_request_parts_and_the_filled_secret},
             {"indoors_no_exchange_begins", t_indoors_no_exchange_begins},
+            {"indoors_a_request_with_its_answer_at_hand_is_served", t_indoors_a_request_with_its_answer_at_hand_is_served},
             {"a_request_that_waited_5_s_times_out_with_no_exchange", t_a_request_that_waited_5_s_times_out_with_no_exchange},
             {"a_request_that_waited_4999_ms_is_sent", t_a_request_that_waited_4999_ms_is_sent},
             {"a_wall_clock_set_back_does_not_change_the_start_by", t_a_wall_clock_set_back_does_not_change_the_start_by},
