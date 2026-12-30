@@ -2,7 +2,6 @@
 
 #include <string.h>
 
-#include "apps/club/screens/clubd_program.h"
 #include "apps/club/screens/clubd_screens.h"
 
 void clubd_pages_close(clubd_pages *pages, const char *const *names, uint32_t count) {
@@ -120,22 +119,17 @@ static void pages_closing(clubd_pages *pages) {
     }
 }
 
-static const screenfile_page *pages_read(core_str_t name, core_str_t text, core_arena_t *room, core_arena_t *scratch) {
-    const screenfile_desk desk = {.program = clubd_program(), .room = room, .scratch = scratch};
-    return screenfile_page_read(&desk, &(screenfile_ask){.name = name, .text = text});
-}
-
-static bool pages_take(clubd_pages *pages, core_str_t name, core_str_t text, core_arena_t *scratch) {
-    static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char bytes[sizeof(screenfile_page) + SCREENFILE_TEXT_BYTES];
+static bool pages_take(clubd_pages *pages, core_str_t name, core_str_t text, const clubd_pages_work *work) {
     core_arena_t room;
-    if (!core_arena_init(&room, bytes, sizeof bytes)) return false;
-    const screenfile_page *page = pages_read(name, text, &room, scratch);
+    if (!core_arena_init(&room, work->room->read, sizeof work->room->read)) return false;
+    const screenfile_desk desk = {.program = work->program, .room = &room, .scratch = work->scratch};
+    const screenfile_page *page = screenfile_page_read(&desk, &(screenfile_ask){.name = name, .text = text});
     if (page != NULL && pages_lay(pages, page) == PAGEADDRESS_SOUND) return true;
     pages->left_out++;
     return false;
 }
 
-static bool pages_standard(clubd_pages *pages, core_arena_t *scratch) {
+static bool pages_standard(clubd_pages *pages, const clubd_pages_work *work) {
     core_str_t name = {0};
     core_str_t text = {0};
     uint32_t wanted = 0;
@@ -144,7 +138,7 @@ static bool pages_standard(clubd_pages *pages, core_arena_t *scratch) {
         uint32_t before = pages->count;
         more = false;
         for (uint32_t index = 0; clubd_screens_standard_at(SCREENBOOK_PAGE, index, &name, &text); index++) {
-            if (pages_take(pages, name, text, scratch) && pages->count > before) more = true;
+            if (pages_take(pages, name, text, work) && pages->count > before) more = true;
         }
     }
     for (uint32_t index = 0; index < pages->count; index++) pages->about[index].built_in = true;
@@ -152,20 +146,20 @@ static bool pages_standard(clubd_pages *pages, core_arena_t *scratch) {
     return pages->count == wanted;
 }
 
-static bool pages_take_stored(clubd_pages *pages, const screenbook_book *book, core_str_t name, core_arena_t *scratch) {
+static bool pages_take_stored(clubd_pages *pages, const screenbook_book *book, core_str_t name, const clubd_pages_work *work) {
     screenbook_found found;
-    return screenbook_now(book, &(screenbook_name){.kind = SCREENBOOK_PAGE, .name = name}, &found) && pages_take(pages, name, found.text, scratch);
+    return screenbook_now(book, &(screenbook_name){.kind = SCREENBOOK_PAGE, .name = name}, &found) && pages_take(pages, name, found.text, work);
 }
 
-static void pages_stored(clubd_pages *pages, const screenbook_book *book, core_arena_t *scratch) {
-    static core_str_t names[SCREENBOOK_DOCUMENTS];
+static void pages_stored(clubd_pages *pages, const screenbook_book *book, const clubd_pages_work *work) {
+    core_str_t *names = work->room->names;
     uint32_t left = screenbook_names(book, SCREENBOOK_PAGE, names, SCREENBOOK_DOCUMENTS);
     uint32_t before = UINT32_MAX;
     while (left > 0 && left < before) {
         before = left;
         left = 0;
         for (uint32_t index = 0; index < before; index++) {
-            if (pages_take_stored(pages, book, names[index], scratch)) continue;
+            if (pages_take_stored(pages, book, names[index], work)) continue;
             names[left] = names[index];
             left++;
         }
@@ -173,7 +167,7 @@ static void pages_stored(clubd_pages *pages, const screenbook_book *book, core_a
     pages->left_out = left;
 }
 
-bool clubd_pages_fresh(clubd_pages *pages, const screenbook_book *book, core_arena_t *scratch) {
+bool clubd_pages_fresh(clubd_pages *pages, const screenbook_book *book, const clubd_pages_work *work) {
     uint64_t changes = book == NULL ? 0 : screenbook_changes(book);
     if (pages->made && pages->changes == changes) return true;
     pages->count = 0;
@@ -182,10 +176,10 @@ bool clubd_pages_fresh(clubd_pages *pages, const screenbook_book *book, core_are
     pages->changes = changes;
     memset(pages->about, 0, sizeof pages->about);
     CORE_ARENA_START(&pages->texts, pages->text);
-    if (!pages_standard(pages, scratch)) return false;
+    if (!pages_standard(pages, work)) return false;
     pages_closing(pages);
     pages->laying = true;
-    if (book != NULL) pages_stored(pages, book, scratch);
+    if (book != NULL) pages_stored(pages, book, work);
     pages->laying = false;
     pages_closing(pages);
     pages->made = true;
@@ -195,18 +189,4 @@ bool clubd_pages_fresh(clubd_pages *pages, const screenbook_book *book, core_are
 pageaddress_fault clubd_pages_fits(clubd_pages *pages, const screenfile_page *page) {
     pages->made = false;
     return pages_lay(pages, page);
-}
-
-static clubd_pages pages_live;
-
-const clubd_pages *clubd_pages_live(const screenbook_book *book) {
-    screenfile_desk desk;
-    core_arena_t room;
-    core_arena_t scratch;
-    clubd_screens_desk(&desk, &room, &scratch);
-    return clubd_pages_fresh(&pages_live, book, &scratch) ? &pages_live : NULL;
-}
-
-void clubd_pages_live_close(const char *const *names, uint32_t count) {
-    clubd_pages_close(&pages_live, names, count);
 }
