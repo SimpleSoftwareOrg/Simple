@@ -98,7 +98,7 @@ void view_export_put_extension(rows *builder, const view_export_inputs *reads, u
 void view_export_put_target(rows *builder, const view_export_inputs *reads, uint32_t invoice);
 __attribute__((warn_unused_result)) core_str_t view_export_eik_of(const money_invoices_record *record);
 __attribute__((warn_unused_result)) uint8_t view_export_class_of(const view_export_inputs *reads, const money_invoices_record *record);
-void view_export_explain(core_buf_t *text, const view_export_inputs *reads, recon_ref subject);
+__attribute__((warn_unused_result)) core_str_t view_export_explain(const view_export_inputs *reads, recon_ref subject);
 void view_export_put_explained(view_export_csv *csv, recon_ref subject);
 __attribute__((warn_unused_result)) int64_t view_export_cash_without_documents(const view_export_inputs *reads, int32_t month);
 void view_export_put_both_held(rows *builder, const view_export_inputs *reads, uint8_t device, int32_t month);

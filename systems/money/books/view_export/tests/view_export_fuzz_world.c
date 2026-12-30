@@ -8,10 +8,20 @@ static const uint8_t member_kinds[] = {BOOKS_MEMBER_LINE, BOOKS_MEMBER_CASH, BOO
 static const uint16_t match_flags[] = {0, RECON_MATCH_BALANCED, RECON_MATCH_BALANCED, RECON_MATCH_DISSOLVED,
                                        RECON_MATCH_BALANCED | RECON_MATCH_DISSOLVED};
 
+static bool held_already(uint32_t match, const recon_member *member) {
+    const recon_matches *book = export_matches();
+    for (uint32_t place = 0; place < book->n_members; place++) {
+        const recon_member *held = &book->members[place];
+        if (held->match == match && held->kind == member->kind && held->ref == member->ref) return true;
+    }
+    return false;
+}
+
 static void seed_member(fuzz_cursor *source, uint32_t match) {
     recon_member member = {.kind = member_kinds[fuzz_pick(source, sizeof member_kinds)], .ref = 1u + fuzz_pick(source, 9),
                            .reason = (uint8_t)fuzz_pick(source, 15), .amount_cents = fuzz_modest(source)};
     if (fuzz_pick(source, 4) != 0u) member.night = export_day(fuzz_night(source));
+    if (member.kind != BOOKS_MEMBER_REASON && held_already(match, &member)) return;
     export_member(match, &member);
 }
 
@@ -51,12 +61,31 @@ static void seed_cash_reason(fuzz_cursor *source) {
                                          .amount_cents = 7800});
 }
 
+static void seed_crowd(fuzz_cursor *source) {
+    static const uint8_t kinds[] = {BOOKS_MEMBER_CASH, BOOKS_MEMBER_LINE, BOOKS_MEMBER_INVOICE};
+    static const uint8_t reasons[] = {BOOKS_REASON_UNDOCUMENTED, BOOKS_REASON_OTHER, BOOKS_REASON_OTHER, BOOKS_REASON_OWN_TRANSFER,
+                                      BOOKS_REASON_SALARY};
+    static const char note[] = "a note as long as a note may be, so that the explanation of a line or an entry of the cash does not have the "
+                               "room for the notes of all the matches";
+    recon_member subject = {.kind = kinds[fuzz_pick(source, sizeof kinds)], .ref = 1u + fuzz_pick(source, 2)};
+    uint8_t common = reasons[fuzz_pick(source, sizeof reasons)];
+    uint32_t total = 5u + fuzz_pick(source, 60);
+    for (uint32_t place = 0; place < total; place++) {
+        uint32_t match = export_match("2026-11-01", fuzz_pick(source, 12) == 0u ? RECON_MATCH_DISSOLVED : RECON_MATCH_BALANCED);
+        uint8_t reason = fuzz_pick(source, 16) == 0u ? reasons[fuzz_pick(source, sizeof reasons)] : common;
+        export_member(match, &subject);
+        export_member(match, &(recon_member){.kind = BOOKS_MEMBER_REASON, .reason = reason, .amount_cents = 100});
+        if (reason == BOOKS_REASON_OTHER) export_note(match, note + fuzz_pick(source, fuzz_pick(source, 4) == 0u ? sizeof note : 16u));
+    }
+}
+
 void view_export_fuzz_seed_matches(fuzz_cursor *source) {
     uint32_t total = fuzz_pick(source, 9);
     for (uint32_t place = 0; place < total; place++) seed_match(source);
     if (fuzz_pick(source, 2) == 0u) seed_pair(source);
     total = fuzz_pick(source, 3);
     for (uint32_t place = 0; place < total; place++) seed_cash_reason(source);
+    if (fuzz_pick(source, 6) == 0u) seed_crowd(source);
 }
 
 static void seed_report(fuzz_cursor *source, uint8_t device) {
