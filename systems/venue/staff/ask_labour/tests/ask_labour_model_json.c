@@ -4,28 +4,12 @@
 #include "lib/sim/testfit/testfit.h"
 #include "systems/venue/staff/ask_labour/tests/ask_labour_fuzz.h"
 
-typedef enum model_menu_id {
-    MODEL_MENU_CONTRACT = 0,
-    MODEL_MENU_PERSON,
-    MODEL_MENU_KIND,
-    MODEL_MENU_HOURS,
-    MODEL_MENU_DAY,
-    MODEL_MENU_END,
-    MODEL_MENU_REFERENCE,
-    MODEL_MENU_MONTH,
-    MODEL_MENU_POSITION,
-    MODEL_MENU_ROLE,
-    MODEL_MENU_OFFSET,
-    MODEL_MENU_DATE,
-    MODEL_MENU_FROM,
-    MODEL_MENU_TO,
-    MODEL_MENU_PART
-} model_menu_id;
-
-typedef struct model_key {
-    const char *name;
-    model_menu_id menu;
-} model_key;
+typedef struct json_writer {
+    char *json;
+    uint32_t used;
+    uint32_t cap;
+    bool first;
+} json_writer;
 
 static const char *const contracts_menu[] = {NULL, "1", "2", "3", "99"};
 static const char *const kinds_menu[] = {NULL, "\"part_time\"", "\"full_time\"", "\"owner\"", "\"civil\"", "\"boss\""};
@@ -51,18 +35,6 @@ static const char *reference_text(uint8_t pick) {
     return references_menu[pick % (sizeof references_menu / sizeof references_menu[0])];
 }
 
-static const char *date_text(uint8_t pick) {
-    return model_cover_text(0, pick);
-}
-
-static const char *from_text(uint8_t pick) {
-    return model_cover_text(1, pick);
-}
-
-static const char *to_text(uint8_t pick) {
-    return model_cover_text(2, pick);
-}
-
 static const char *end_text(uint8_t pick) {
     return pick % 11u == 10u ? "\"\"" : model_day_text(pick);
 }
@@ -79,78 +51,74 @@ const char *model_part_text(uint8_t pick) {
     return parts_menu[pick % (sizeof parts_menu / sizeof parts_menu[0])];
 }
 
-static const char *menu_text_more(model_menu_id menu, uint8_t pick) {
-    if (menu == MODEL_MENU_POSITION) return model_position_text(pick);
-    if (menu == MODEL_MENU_ROLE) return model_role_text(pick);
-    if (menu == MODEL_MENU_OFFSET) return model_offset_text(pick);
-    if (menu == MODEL_MENU_DATE) return date_text(pick);
-    if (menu == MODEL_MENU_FROM) return from_text(pick);
-    if (menu == MODEL_MENU_TO) return to_text(pick);
-    return model_part_text(pick);
-}
-
-static const char *menu_text(model_menu_id menu, uint8_t pick) {
-    if (menu == MODEL_MENU_CONTRACT) return contract_text(pick);
-    if (menu == MODEL_MENU_PERSON) return model_person_text(pick);
-    if (menu == MODEL_MENU_KIND) return kind_text(pick);
-    if (menu == MODEL_MENU_HOURS) return hours_text(pick);
-    if (menu == MODEL_MENU_DAY) return model_day_text(pick);
-    if (menu == MODEL_MENU_END) return end_text(pick);
-    if (menu == MODEL_MENU_REFERENCE) return reference_text(pick);
-    if (menu == MODEL_MENU_MONTH) return model_month_text(pick);
-    return menu_text_more(menu, pick);
-}
-
-static const model_key contract_keys[] = {{"contract", MODEL_MENU_CONTRACT},
-                                          {"person", MODEL_MENU_PERSON},
-                                          {"kind", MODEL_MENU_KIND},
-                                          {"daily_hours", MODEL_MENU_HOURS},
-                                          {"start_date", MODEL_MENU_DAY},
-                                          {"end_date", MODEL_MENU_END},
-                                          {"reference_months", MODEL_MENU_REFERENCE},
-                                          {"period_start", MODEL_MENU_MONTH}};
-static const model_key role_keys[] = {{"position", MODEL_MENU_POSITION}, {"role", MODEL_MENU_ROLE}};
-static const model_key report_keys[] = {{"month", MODEL_MENU_MONTH}, {"to_month", MODEL_MENU_MONTH},
-                                        {"person", MODEL_MENU_PERSON}, {"offset", MODEL_MENU_OFFSET}};
-static const model_key coverage_keys[] = {{"date", MODEL_MENU_DATE}, {"from_date", MODEL_MENU_FROM}, {"to_date", MODEL_MENU_TO},
-                                          {"offset", MODEL_MENU_OFFSET}};
-static const model_key approve_keys[] = {{"month", MODEL_MENU_MONTH}};
-static const model_key export_keys[] = {{"month", MODEL_MENU_MONTH}, {"part", MODEL_MENU_PART},
-                                        {"offset", MODEL_MENU_OFFSET}};
-
-typedef struct model_keys {
-    const model_key *keys;
-    uint32_t count;
-} model_keys;
-
-static model_keys keys_of(uint16_t tool) {
-    static const model_keys table[ASK_LABOUR_TOOLS] = {
-        {NULL, 0},           {contract_keys, 8}, {role_keys, 2},   {report_keys, 4},
-        {coverage_keys, 4},  {approve_keys, 1},  {export_keys, 3}};
-    return table[tool - ASK_LABOUR_FIRST];
-}
-
-static uint32_t put(char *json, uint32_t used, uint32_t cap, const char *piece) {
+static inline uint32_t put(char *json, uint32_t used, uint32_t cap, const char *piece) {
     size_t length = strlen(piece);
     if (used + length >= cap) return cap;
     memcpy(json + used, piece, length);
     return used + testfit_u32(length);
 }
 
-uint32_t labour_model_json(const model_call *call, char *json, uint32_t cap) {
-    model_keys keys = keys_of(call->tool);
-    uint32_t used = put(json, 0, cap, "{");
-    bool first = true;
-    for (uint32_t index = 0; index < keys.count; index++) {
-        const char *value = menu_text(keys.keys[index].menu, call->picks[index]);
-        if (value == NULL) continue;
-        used = put(json, used, cap, first ? "\"" : ",\"");
-        used = put(json, used, cap, keys.keys[index].name);
-        used = put(json, used, cap, "\":");
-        used = put(json, used, cap, value);
-        first = false;
+static inline void put_field(json_writer *writer, const char *name, const char *value) {
+    if (value == NULL) return;
+    writer->used = put(writer->json, writer->used, writer->cap, writer->first ? "\"" : ",\"");
+    writer->used = put(writer->json, writer->used, writer->cap, name);
+    writer->used = put(writer->json, writer->used, writer->cap, "\":");
+    writer->used = put(writer->json, writer->used, writer->cap, value);
+    writer->first = false;
+}
+
+static void write_contract(json_writer *writer, const uint8_t *picks) {
+    put_field(writer, "contract", contract_text(picks[0]));
+    put_field(writer, "person", model_person_text(picks[1]));
+    put_field(writer, "kind", kind_text(picks[2]));
+    put_field(writer, "daily_hours", hours_text(picks[3]));
+    put_field(writer, "start_date", model_day_text(picks[4]));
+    put_field(writer, "end_date", end_text(picks[5]));
+    put_field(writer, "reference_months", reference_text(picks[6]));
+    put_field(writer, "period_start", model_month_text(picks[7]));
+}
+
+static void write_role(json_writer *writer, const uint8_t *picks) {
+    put_field(writer, "position", model_position_text(picks[0]));
+    put_field(writer, "role", model_role_text(picks[1]));
+}
+
+static void write_report(json_writer *writer, const uint8_t *picks) {
+    put_field(writer, "month", model_month_text(picks[0]));
+    put_field(writer, "to_month", model_month_text(picks[1]));
+    put_field(writer, "person", model_person_text(picks[2]));
+    put_field(writer, "offset", model_offset_text(picks[3]));
+}
+
+static void write_coverage(json_writer *writer, const uint8_t *picks) {
+    put_field(writer, "date", model_cover_text(0, picks[0]));
+    put_field(writer, "from_date", model_cover_text(1, picks[1]));
+    put_field(writer, "to_date", model_cover_text(2, picks[2]));
+    put_field(writer, "offset", model_offset_text(picks[3]));
+}
+
+static void write_export(json_writer *writer, const uint8_t *picks) {
+    put_field(writer, "month", model_month_text(picks[0]));
+    put_field(writer, "part", model_part_text(picks[1]));
+    put_field(writer, "offset", model_offset_text(picks[2]));
+}
+
+static void write_tool(json_writer *writer, const model_call *call) {
+    switch (call->tool - ASK_LABOUR_FIRST) {
+    case 1: write_contract(writer, call->picks); break;
+    case 2: write_role(writer, call->picks); break;
+    case 3: write_report(writer, call->picks); break;
+    case 4: write_coverage(writer, call->picks); break;
+    case 5: put_field(writer, "month", model_month_text(call->picks[0])); break;
+    case 6: write_export(writer, call->picks); break;
+    default: break;
     }
-    if (call->stray) used = put(json, used, cap, first ? "\"zz\":1" : ",\"zz\":1");
-    used = put(json, used, cap, "}");
-    return used >= cap ? 0u : used;
+}
+
+uint32_t labour_model_json(const model_call *call, char *json, uint32_t cap) {
+    json_writer writer = {.json = json, .used = put(json, 0, cap, "{"), .cap = cap, .first = true};
+    write_tool(&writer, call);
+    if (call->stray) writer.used = put(writer.json, writer.used, writer.cap, writer.first ? "\"zz\":1" : ",\"zz\":1");
+    writer.used = put(writer.json, writer.used, writer.cap, "}");
+    return writer.used >= writer.cap ? 0u : writer.used;
 }
