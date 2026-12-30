@@ -2,7 +2,6 @@
 1	0	discarded-result	//apps/factory/loop/box:box	apps/factory/loop/box/src/loopbox_step.c	loopbox_drop	{}
 1	0	discarded-result	//apps/factory/loop/work/desk:desk	apps/factory/loop/work/desk/src/loopwork_say.c	loopwork_alive	{}
 1	0	discarded-result	//apps/factory/loop/work/desk:desk	apps/factory/loop/work/desk/src/loopwork_say.c	loopwork_print	{}
-1	0	discarded-result	//apps/factory/loop/work:work	apps/factory/loop/work/src/loopwork_leave.c	loopwork_call	{}
 1	0	discarded-result	//apps/factory/loop/work:work	apps/factory/loop/work/src/loopwork_old.c	loopwork_alive	{}
 3	0	discarded-result	//apps/factory/loop/work:work	apps/factory/loop/work/src/loopwork_round.c	loopwork_alive	{}
 1	0	discarded-result	//apps/factory/loop:loopsys	apps/factory/loop/src/loopsys_beside.c	syscall	{}
