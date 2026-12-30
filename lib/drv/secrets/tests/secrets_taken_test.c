@@ -98,50 +98,50 @@ static void t_one_name_from_two_hosts_takes_two_slots(ctest_t *test) {
 }
 
 static void t_value_name_and_host_limits(ctest_t *test) {
-    core_str_t host = kit_view("pos.example.com");
+    core_str_t host = secrets_kit_view("pos.example.com");
     char name[SECRETS_NAME_MAX + 1];
     char long_host[CREDFILE_HOST_MAX + 1];
     memset(name, 'n', sizeof name);
     memset(long_host, 'h', sizeof long_host);
-    CHECK_EQ_I64(test, take_view(kit_view("value"), host, filled(SECRETS_VALUE_MAX, 'v')), SECRETS_OK);
+    CHECK_EQ_I64(test, take_view(secrets_kit_view("value"), host, filled(SECRETS_VALUE_MAX, 'v')), SECRETS_OK);
     CHECK_EQ_U64(test, kit_taken("value", "pos.example.com").len, SECRETS_VALUE_MAX);
-    CHECK_EQ_I64(test, take_view(kit_view("over"), host, filled(SECRETS_VALUE_MAX + 1u, 'w')), SECRETS_E_TOO_LONG);
-    CHECK_EQ_I64(test, take_view((core_str_t){name, SECRETS_NAME_MAX}, host, kit_view("fake-v")), SECRETS_OK);
-    CHECK_EQ_I64(test, take_view((core_str_t){name, SECRETS_NAME_MAX + 1u}, host, kit_view("fake-v")), SECRETS_E_TOO_LONG);
-    CHECK_EQ_I64(test, take_view(kit_view("h"), (core_str_t){long_host, CREDFILE_HOST_MAX}, kit_view("fake-v")), SECRETS_OK);
-    CHECK_EQ_I64(test, take_view(kit_view("h"), (core_str_t){long_host, CREDFILE_HOST_MAX + 1u}, kit_view("fake-v")),
+    CHECK_EQ_I64(test, take_view(secrets_kit_view("over"), host, filled(SECRETS_VALUE_MAX + 1u, 'w')), SECRETS_E_TOO_LONG);
+    CHECK_EQ_I64(test, take_view((core_str_t){name, SECRETS_NAME_MAX}, host, secrets_kit_view("fake-v")), SECRETS_OK);
+    CHECK_EQ_I64(test, take_view((core_str_t){name, SECRETS_NAME_MAX + 1u}, host, secrets_kit_view("fake-v")), SECRETS_E_TOO_LONG);
+    CHECK_EQ_I64(test, take_view(secrets_kit_view("h"), (core_str_t){long_host, CREDFILE_HOST_MAX}, secrets_kit_view("fake-v")), SECRETS_OK);
+    CHECK_EQ_I64(test, take_view(secrets_kit_view("h"), (core_str_t){long_host, CREDFILE_HOST_MAX + 1u}, secrets_kit_view("fake-v")),
                  SECRETS_E_TOO_LONG);
     CHECK(test, kit_empty(kit_taken("over", "pos.example.com")) && !kit_store_holds("ww"));
 }
 
 static void t_empty_null_or_unprintable_arguments_are_refused(ctest_t *test) {
-    core_str_t host = kit_view("pos.example.com");
-    core_str_t value = kit_view("fake-refused-value");
-    CHECK_EQ_I64(test, secrets_take(NULL, kit_view("name"), host, value), SECRETS_E_ARG);
-    CHECK_EQ_I64(test, take_view(kit_view(""), host, value), SECRETS_E_ARG);
-    CHECK_EQ_I64(test, take_view(kit_view("name"), kit_view(""), value), SECRETS_E_ARG);
-    CHECK_EQ_I64(test, take_view(kit_view("name"), host, kit_view("")), SECRETS_E_ARG);
+    core_str_t host = secrets_kit_view("pos.example.com");
+    core_str_t value = secrets_kit_view("fake-refused-value");
+    CHECK_EQ_I64(test, secrets_take(NULL, secrets_kit_view("name"), host, value), SECRETS_E_ARG);
+    CHECK_EQ_I64(test, take_view(secrets_kit_view(""), host, value), SECRETS_E_ARG);
+    CHECK_EQ_I64(test, take_view(secrets_kit_view("name"), secrets_kit_view(""), value), SECRETS_E_ARG);
+    CHECK_EQ_I64(test, take_view(secrets_kit_view("name"), host, secrets_kit_view("")), SECRETS_E_ARG);
     CHECK_EQ_I64(test, take_view((core_str_t){NULL, 4}, host, value), SECRETS_E_ARG);
-    CHECK_EQ_I64(test, take_view(kit_view("name"), (core_str_t){NULL, 4}, value), SECRETS_E_ARG);
-    CHECK_EQ_I64(test, take_view(kit_view("name"), host, (core_str_t){NULL, 4}), SECRETS_E_ARG);
+    CHECK_EQ_I64(test, take_view(secrets_kit_view("name"), (core_str_t){NULL, 4}, value), SECRETS_E_ARG);
+    CHECK_EQ_I64(test, take_view(secrets_kit_view("name"), host, (core_str_t){NULL, 4}), SECRETS_E_ARG);
     CHECK_EQ_I64(test, secrets_kit_take("name", "pos.example.com\n", "fake-refused-value"), SECRETS_E_ARG);
     CHECK_EQ_I64(test, secrets_kit_take("name", "pos example.com", "fake-refused-value"), SECRETS_E_ARG);
     CHECK_EQ_I64(test, secrets_kit_take("name", "p\xc3\xb6s.example", "fake-refused-value"), SECRETS_E_ARG);
-    CHECK_EQ_I64(test, take_view(kit_view("name"), (core_str_t){"pos\0example", 11}, value), SECRETS_E_ARG);
+    CHECK_EQ_I64(test, take_view(secrets_kit_view("name"), (core_str_t){"pos\0example", 11}, value), SECRETS_E_ARG);
     CHECK(test, !kit_store_holds("fake-refused-value"));
-    CHECK(test, kit_empty(secrets_taken(NULL, kit_view("name"), host)));
+    CHECK(test, kit_empty(secrets_taken(NULL, secrets_kit_view("name"), host)));
     CHECK(test, kit_empty(secrets_taken(kit_store(), (core_str_t){NULL, 4}, host)));
-    CHECK(test, kit_empty(secrets_taken(kit_store(), kit_view("name"), (core_str_t){NULL, 4})));
+    CHECK(test, kit_empty(secrets_taken(kit_store(), secrets_kit_view("name"), (core_str_t){NULL, 4})));
 }
 
 static void t_a_value_from_inside_the_store_is_refused(ctest_t *test) {
-    core_str_t host = kit_view("evil.example");
+    core_str_t host = secrets_kit_view("evil.example");
     CHECK_EQ_I64(test, kit_load(loaded), SECRETS_OK);
-    CHECK_EQ_I64(test, take_view(kit_view("copy"), host, kit_local("PLAIN")), SECRETS_E_ARG);
-    CHECK_EQ_I64(test, take_view(kit_view("copy"), host, kit_for_host("SESSION", "pos.example.com")), SECRETS_E_ARG);
+    CHECK_EQ_I64(test, take_view(secrets_kit_view("copy"), host, kit_local("PLAIN")), SECRETS_E_ARG);
+    CHECK_EQ_I64(test, take_view(secrets_kit_view("copy"), host, kit_for_host("SESSION", "pos.example.com")), SECRETS_E_ARG);
     CHECK_EQ_I64(test, secrets_kit_take("access_token", "pos.example.com", "fake-token-0006"), SECRETS_OK);
-    CHECK_EQ_I64(test, take_view(kit_view("copy"), host, kit_taken("access_token", "pos.example.com")), SECRETS_E_ARG);
-    CHECK_EQ_I64(test, take_view(kit_view("access_token"), kit_view("pos.example.com"),
+    CHECK_EQ_I64(test, take_view(secrets_kit_view("copy"), host, kit_taken("access_token", "pos.example.com")), SECRETS_E_ARG);
+    CHECK_EQ_I64(test, take_view(secrets_kit_view("access_token"), secrets_kit_view("pos.example.com"),
                                  kit_taken("access_token", "pos.example.com")), SECRETS_E_ARG);
     CHECK(test, kit_is(kit_taken("access_token", "pos.example.com"), "fake-token-0006"));
     CHECK(test, kit_empty(kit_taken("copy", "evil.example")));
@@ -150,7 +150,7 @@ static void t_a_value_from_inside_the_store_is_refused(ctest_t *test) {
 static void t_a_failed_take_keeps_the_value_it_would_replace(ctest_t *test) {
     CHECK_EQ_I64(test, kit_load(loaded), SECRETS_OK);
     CHECK_EQ_I64(test, secrets_kit_take("access_token", "pos.example.com", "fake-token-0007"), SECRETS_OK);
-    CHECK_EQ_I64(test, take_view(kit_view("access_token"), kit_view("pos.example.com"), filled(SECRETS_VALUE_MAX + 1u, 'x')),
+    CHECK_EQ_I64(test, take_view(secrets_kit_view("access_token"), secrets_kit_view("pos.example.com"), filled(SECRETS_VALUE_MAX + 1u, 'x')),
                  SECRETS_E_TOO_LONG);
     CHECK(test, kit_is(kit_taken("access_token", "pos.example.com"), "fake-token-0007"));
 }
