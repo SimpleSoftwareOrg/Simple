@@ -1901,6 +1901,20 @@ c_test(
 )
 
 c_test(
+    name = "posting_places_test",
+    srcs = ["tests/posting_places_test.c"],
+    deps = [
+        ":file",
+        ":system",
+        "//systems/posting/channels/chan_keys:chan_keys",
+        "//systems/posting/channels/chan_setup:chan_setup",
+        "//systems/posting/channels/chan_sync:chan_sync",
+        "//systems/posting/editorial/notices:notices",
+        "//systems/posting/shared/posting_content:posting_content",
+    ],
+)
+
+c_test(
     name = "posting_file_test",
     srcs = ["tests/posting_file_test.c"],
     deps = [

@@ -53,3 +53,4 @@ rows with every `state` empty, for a host that gives the memory (`lib/rt/evgraft
 in `house_states.h`. There is no `simple_system` here: the file that a program opens is made by the application.
 
 `tests/house_file_test.c`: both forms have the same rows but for the states, and `evgraft_graft` takes the file form and starts each state as told.
+In both forms the module at `HOUSE_CASES_MEDIA_AT` is `cases_media`, whose state `house_media.c` reads.

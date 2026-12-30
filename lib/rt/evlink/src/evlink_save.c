@@ -4,14 +4,14 @@
 
 #include "lib/rt/evlink/src/evlink_internal.h"
 
-_Static_assert(EVLINK_SAVED_HEAD_BYTES +
+_Static_assert(EVLINK_SAVED_HEAD_BYTES + EVLINK_SAVED_END_BYTES +
                        EV_MAX_SYSTEMS * (EVLINK_SAVED_SYSTEM_BYTES + 7 * EVLINK_CATALOG_BYTES +
-                                         EVLINK_SAVED_TARGET_BYTES +
+                                         EVLINK_SAVED_TARGET_BYTES + EVLINK_SAVED_NOTE_BYTES +
                                          2 * (((EV_MAX_OUTLETS + 1) * EVLINK_OUTLET_BYTES + 7) & ~7)) +
                        EVLINK_AHEAD_MAX * EVLINK_SAVED_AHEAD_BYTES + EV_MAX_ROUTES * EVLINK_ROUTE_BYTES ==
                    EVLINK_SAVED_MOST,
                "EVLINK_SAVED_MOST equals the largest saved state");
-_Static_assert(sizeof(void *) != 8 || sizeof(evlink) == 53816,
+_Static_assert(sizeof(void *) != 8 || sizeof(evlink) == 55744,
                "review evlink_save and evlink_load when evlink changes");
 
 uint32_t evlink_outlets_bytes(uint16_t count) {
@@ -19,8 +19,8 @@ uint32_t evlink_outlets_bytes(uint16_t count) {
 }
 
 static uint64_t saved_size(const evlink *links) {
-    uint64_t size = EVLINK_SAVED_HEAD_BYTES + (uint64_t)links->future.bytes +
-                    (uint64_t)links->listed * EVLINK_SAVED_TARGET_BYTES;
+    uint64_t size = EVLINK_SAVED_HEAD_BYTES + EVLINK_SAVED_END_BYTES + (uint64_t)links->future.bytes +
+                    (uint64_t)links->listed * (EVLINK_SAVED_TARGET_BYTES + EVLINK_SAVED_NOTE_BYTES);
     uint16_t system;
     size += (uint64_t)links->ahead_count * EVLINK_SAVED_AHEAD_BYTES + (uint64_t)links->route_count * EVLINK_ROUTE_BYTES;
     for (system = 0; system < evlink_system_total(links); system++) {
@@ -96,6 +96,15 @@ static void put_ahead(evlink_writer *writer, const evlink *links) {
     }
 }
 
+static void put_notes(evlink_writer *writer, const evlink *links) {
+    uint16_t target;
+    evlink_put64(writer, links->noted_end);
+    for (target = 0; target < links->listed && target < EV_MAX_SYSTEMS; target++) {
+        evlink_put64(writer, links->targets[target].first);
+        evlink_put64(writer, links->targets[target].last);
+    }
+}
+
 static void write_all(evlink_writer *writer, const evlink *links) {
     uint16_t index;
     put_head(writer, links);
@@ -110,6 +119,7 @@ static void write_all(evlink_writer *writer, const evlink *links) {
     for (index = 0; index < links->route_count && index < EV_MAX_ROUTES; index++) {
         evlink_put_route(writer, &links->routes[index]);
     }
+    put_notes(writer, links);
 }
 
 uint32_t evlink_save(const evlink *links, unsigned char *bytes, uint32_t cap) {

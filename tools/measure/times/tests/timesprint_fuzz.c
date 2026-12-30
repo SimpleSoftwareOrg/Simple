@@ -13,14 +13,19 @@ static bool count_lines(void *context, const char *text, size_t length) {
     return true;
 }
 
-int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
+static uint64_t fuzz_print(const uint8_t *data, size_t size, bool taps) {
     uint64_t lines = 0;
-    timesprint print = {.write = count_lines, .context = &lines};
+    timesprint print = {.write = count_lines, .context = &lines, .taps = taps};
     size_t first = size / 3u;
     fuzz_require(timesprint_take(&print, data, first));
     fuzz_require(timesprint_take(&print, data + first, size - first));
     timesprint_end(&print);
     fuzz_require(print.rows == lines);
-    fuzz_require(print.rows * TIMEROW_BYTES + print.skipped == size);
+    fuzz_require((print.rows + print.others) * TIMEROW_BYTES + print.skipped == size);
+    return print.rows + print.others;
+}
+
+int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
+    fuzz_require(fuzz_print(data, size, false) == fuzz_print(data, size, true));
     return 0;
 }

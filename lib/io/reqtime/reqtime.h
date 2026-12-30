@@ -10,6 +10,7 @@
 #include "lib/io/posix_clock/posix_clock.h"
 #include "lib/io/posix_fs/posix_fs.h"
 #include "lib/io/reqtime/row/timerow.h"
+#include "lib/io/reqtime/row/timetap.h"
 
 enum {
     REQTIME_ROWS = 256,
@@ -23,6 +24,7 @@ enum {
     REQTIME_REMOVES_MOST = 16,
     REQTIME_SLOW_TURN_US = 100000,
     REQTIME_FLUSH_US = 10000000,
+    REQTIME_AHEAD_US = 1000000,
     REQTIME_DAY_BYTES = 32 * 1024 * 1024,
     REQTIME_FOLDER_BYTES = 128 * 1024 * 1024
 };
@@ -88,6 +90,7 @@ typedef struct reqtime_conn {
     uint64_t last_us;
     uint64_t last_still_us;
     uint64_t wanted;
+    int64_t number;
     uint32_t bytes_in;
     uint32_t bytes_out;
     uint32_t unseen_us;
@@ -125,6 +128,7 @@ typedef struct reqtime {
     reqtime_book book;
     reqtime_turn turn;
     uint64_t flushed_us;
+    int64_t numbered;
     reqtime_store store;
     reqtime_line lines[REQTIME_LINES];
     uint32_t line_count;
@@ -155,6 +159,8 @@ void reqtime_waited(reqtime_line *line);
 void reqtime_begun(reqtime_line *line, uint32_t conn, const reqtime_mark *begun);
 void reqtime_begins(reqtime_line *line, uint32_t conn);
 void reqtime_named(reqtime_line *line, uint32_t conn, core_str_t name);
+__attribute__((warn_unused_result)) int64_t reqtime_number(const reqtime_line *line, uint32_t conn);
+void reqtime_tap(reqtime_line *line, const timetap *tap);
 
 void reqtime_turn_begin(reqtime *times);
 void reqtime_turn_part(reqtime *times, uint8_t part);

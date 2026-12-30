@@ -32,7 +32,8 @@ It allocates no memory, uses no writable static data, and depends only on `lib/b
    `append_sync`.
 5. It opens the work file with `new_program->open` using `EVHOST_SKIP_NONE`, drains `new_program->run` until
    `EVHOST_IDLE`, then pushes each input in `inputs` and drains again after each one (at most
-   `EVHANDBACK_MAX_RUN_CALLS`, 1024 calls per drain). When the drain after a push ends without one step (`ran->steps`
+   `EVHANDBACK_MAX_RUN_CALLS`, 1024 groups per drain; runs with 0 steps are searches in the file and have a bound of their own,
+   1024 and `evhost_search_runs` of the size of the work file). When the drain after a push ends without one step (`ran->steps`
    was 0 in every call), the input was not run: the verdict is `EVHANDBACK_NOT_PROVEN` with
    `host_result = EVHOST_IDLE` and `input_index`. It then asks each
    question in `questions` with `new_program->look` (storing replies in caller-owned `saved_answers`), and calls
