@@ -28,8 +28,8 @@ static void t_resolve_words_ask_names_place_text_time_and_answers(ctest_t *test)
                  "It is not known whether this post is online. How to check: open channel 2 and look for a post that begins"
                  " \"Blue Party tonight\", sent soon after due_utc 1800000000. Then call resolve with"
                  " pub_id=30000000000000000000000000000001 and outcome \"online\", with its message number or url if you have"
-                 " it; or \"send_again\" when it is not there and shall go out; or \"not_online\" when it is not there and"
-                 " nothing shall be sent.");
+                 " it, also when the same text was posted there earlier or by a person; or \"send_again\" when it is not there"
+                 " and shall go out; or \"not_online\" when it is not there and nothing shall be sent.");
     item.is_withdrawn = 1;
     CHECK(test, strstr(resolve_words_of(resolve_words_ask, &item), "send_again") == NULL);
     item.is_edit = 1;
@@ -230,7 +230,7 @@ static void t_resolve_words_the_block_names_the_call(ctest_t *test) {
     resolve_words_give_up(&buf);
     resolve_words_room[buf.used] = '\0';
     CHECK_EQ_STR(test, resolve_words_room,
-                 "Not changed: this post may already be online, because the channel's answer was lost. Settle that first: call"
+                 "Not changed: this post may already be online, because the channel gave no clear answer. Settle that first: call"
                  " resolve with pub_id=30000000000000000000000000000001; it says how to check. Settle this one"
                  " first: if it is not online, call resolve with outcome \"not_online\". To post it later, then call"
                  " withdraw, edit, approve and schedule.");

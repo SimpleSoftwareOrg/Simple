@@ -253,7 +253,7 @@ static void t_show_gold_unknown(ctest_t *test) {
         "cut: none\n"
         "publications:\n"
         "pub 5bff8bc9db682be8c4759018a575fbdb rev=1 ch=1 state=unknown action=resolve"
-        " reason=the channel's answer was lost; the post may be online"
+        " reason=the channel gave no clear answer; the post may be online"
         " do=nothing yet: wait a minute, then call alerts again; it then names resolve to settle this\n"
         "text:\n"
         "Unknown body.");
