@@ -36,3 +36,5 @@ const evseat_room demo_rooms[DEMO_ROOMS] = {
      .memory = {.bytes = second.buffers, .size = ROOM_BUFFER_BYTES}, .scratch = second.scratch,
      .scratch_bytes = ROOM_SCRATCH_BYTES, .states_are_zero = true},
 };
+
+const rootload_pages demo_room_pages[DEMO_ROOMS] = {{&first, sizeof first}, {&second, sizeof second}};

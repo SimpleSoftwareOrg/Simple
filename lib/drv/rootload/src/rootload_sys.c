@@ -1,4 +1,5 @@
 #include <errno.h>
+#include <fcntl.h>
 #include <unistd.h>
 
 #include "lib/drv/rootload/src/rootload_internal.h"
@@ -29,6 +30,20 @@ bool rootload_text(int32_t file, char *text, size_t *length) {
         *length += (size_t)taken;
     }
     return false;
+}
+
+bool rootload_read_file(const char *folder, const char *name, core_buf_t *into) {
+    char bytes[ROOTORDER_TEXT_BYTES];
+    int32_t place = open(folder, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    int32_t file = pdl_source(place, name);
+    ssize_t taken = file < 0 ? -1 : read(file, bytes, sizeof bytes);
+    while (taken > 0) {
+        core_buf_put_str(into, (core_str_t){bytes, (size_t)taken});
+        taken = read(file, bytes, sizeof bytes);
+    }
+    rootload_shut(file);
+    rootload_shut(place);
+    return taken == 0;
 }
 
 void rootload_shut(int32_t file) {

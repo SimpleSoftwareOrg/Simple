@@ -12,6 +12,9 @@ c_library(
     name = "rootload",
     srcs = [
         "src/rootload.c",
+        "src/rootload_answer.c",
+        "src/rootload_first.c",
+        "src/rootload_leave.c",
         "src/rootload_main.c",
         "src/rootload_next.c",
         "src/rootload_sys.c",
@@ -22,9 +25,11 @@ c_library(
     deps = [
         "//lib/base/core:core",
         "//lib/drv/rootsetup:rootsetup",
+        "//lib/io/posix_own:posix_own",
     ],
     exported_deps = [
         ":order",
+        "//lib/drv/rootanswer:rootanswer",
         "//lib/drv/rootapp:rootapp",
         "//lib/drv/rootswap:rootswap",
         "//lib/io/posix_dl:posix_dl",

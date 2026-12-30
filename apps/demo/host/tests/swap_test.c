@@ -8,7 +8,7 @@
 #include "apps/demo/host/tests/order_kit.h"
 #include "ctest/ctest.h"
 
-enum { CLIENTS = 6, ROUNDS_AFTER = 20, ROUNDS_MOST = 4000, NS_PER_US = 1000, US_PER_S = 1000000 };
+enum { CLIENTS = 6, ROUNDS_AFTER = 20, ROUNDS_MOST = 4000, EXCHANGES = 4, NS_PER_US = 1000, US_PER_S = 1000000 };
 
 typedef struct traffic {
     uint32_t asked;
@@ -74,11 +74,33 @@ static void t_an_exchange_under_traffic_loses_nothing(ctest_t *test) {
     CHECK(test, seen.from_b > 0);
     CHECK_EQ_U64(test, seen.from_a + seen.from_b, seen.asked);
     CHECK_EQ_U64(test, seen.a_after_b, 0);
-    one.number = two.number + 1u;
-    CHECK(test, order_kit_give(one) && life_said("another application file is still loaded") && answered_by_b(life_send(life_hello)));
     CHECK_EQ_I64(test, life_stop(), 0);
     fprintf(stderr, "asked %u, a %u, b %u, longest round %llu us\n%s", seen.asked, seen.from_a, seen.from_b,
             (unsigned long long)seen.longest_us, life_words());
 }
 
-CTEST_SUITE("swap", {"an_exchange_under_traffic_loses_nothing", t_an_exchange_under_traffic_loses_nothing})
+static bool answers(order_kit_file wanted, const char *version) {
+    if (!order_kit_give(wanted)) return false;
+    for (uint32_t round = 0; round < ROUNDS_MOST; round++) {
+        if (!life_ask(life_hello, &answer)) return false;
+        if (strstr(answer.text, version) != NULL) return true;
+    }
+    return false;
+}
+
+static void t_the_program_exchanges_again_and_again(ctest_t *test) {
+    order_kit_file one = {.bytes = demo_a_so_bytes, .size = demo_a_so_bytes_len, .number = 1};
+    order_kit_file two = {.bytes = demo_b_so_bytes, .size = demo_b_so_bytes_len, .number = 1};
+    CHECK(test, order_kit_give(one));
+    CHECK(test, life_start() && life_serves());
+    for (uint32_t number = 2; number <= EXCHANGES; number += 2u) {
+        two.number = number;
+        one.number = number + 1u;
+        CHECK(test, answers(two, "\"0.2.0\"") && answers(one, "\"0.1.0\""));
+    }
+    CHECK_EQ_I64(test, life_stop(), 0);
+    CHECK(test, strstr(life_words(), "stays loaded") == NULL && strstr(life_words(), "refused") == NULL);
+}
+
+CTEST_SUITE("swap", {"the_program_exchanges_again_and_again", t_the_program_exchanges_again_and_again},
+            {"an_exchange_under_traffic_loses_nothing", t_an_exchange_under_traffic_loses_nothing})

@@ -36,3 +36,14 @@ void rootload_tell_loaded(const char *program, const rootload *load) {
     core_buf_put_str(&line, core_str_from_cstr(load->label));
     write_line(STDOUT_FILENO, &line);
 }
+
+void rootload_tell_left(const char *program, const char *name, uintptr_t place) {
+    core_buf_t line;
+    if (!core_buf_init(&line, bytes, sizeof bytes)) return;
+    core_buf_put_str(&line, core_str_from_cstr(program));
+    core_buf_put_str(&line, core_str_from_cstr(": the application file before stays loaded, an address of it is left in: "));
+    core_buf_put_str(&line, core_str_from_cstr(name));
+    core_buf_put_str(&line, core_str_from_cstr(", at "));
+    core_buf_put_u64(&line, place);
+    write_line(STDERR_FILENO, &line);
+}

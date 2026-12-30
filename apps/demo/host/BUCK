@@ -4,7 +4,7 @@ c_library(
     name = "rooms",
     srcs = ["demo_rooms.c"],
     headers = ["demo_rooms.h"],
-    exported_deps = ["//lib/rt/evhost/seat:seat"],
+    exported_deps = ["//lib/drv/rootload:rootload", "//lib/rt/evhost/seat:seat"],
 )
 
 c_binary(
@@ -89,5 +89,36 @@ c_test(
         ":rooms",
         "//apps/demo/file:demo_a_so_bytes",
         "//apps/demo/file:demo_other_so_bytes",
+    ],
+)
+
+c_library(
+    name = "next_kit",
+    srcs = ["tests/next_kit.c"],
+    headers = ["tests/next_kit.h"],
+    deps = [":rooms", "//lib/fmt/sha256:sha256", "//lib/io/posix_fs:posix_fs"],
+    exported_deps = [":order_kit", "//lib/drv/rootload:rootload"],
+)
+
+c_test(
+    name = "next_test",
+    srcs = ["tests/next_test.c"],
+    deps = [
+        ":next_kit",
+        "//apps/demo/file:demo_a_so_bytes",
+        "//apps/demo/file:demo_b_so_bytes",
+        "//apps/demo/file:demo_other_so_bytes",
+    ],
+)
+
+c_test(
+    name = "leave_test",
+    srcs = ["tests/leave_test.c"],
+    deps = [
+        ":next_kit",
+        ":rooms",
+        "//apps/demo/file:demo_a_so_bytes",
+        "//apps/demo/file:demo_b_so_bytes",
+        "//lib/drv/rootswap:rootswap",
     ],
 )

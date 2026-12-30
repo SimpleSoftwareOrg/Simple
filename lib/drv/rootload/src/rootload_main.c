@@ -23,24 +23,25 @@ static const char *take_folder(int32_t *count, char **words) {
     return NULL;
 }
 
-static bool seat_first(void) {
-    rootapp_state state = rootload_seat(&next_one, 0);
-    while (state == ROOTAPP_GOING) state = rootapp_turn(&next_one.seats[0]);
-    return state == ROOTAPP_READY;
+static const char *word_after(const root_words *given, const char *flag) {
+    for (int32_t index = 1; index + 1 < given->count; index++) {
+        if (core_str_eq(core_str_from_cstr(given->words[index]), core_str_from_cstr(flag))) return given->words[index + 1];
+    }
+    return NULL;
 }
 
 int32_t rootload_main(const rootload_host *host, int32_t count, char **words) {
-    rootload_place place = {.own_allowed = host->own_folder_allowed};
     const rootswap_port port = rootload_next_port(&next_one);
+    const char *refusal;
     root_words given;
     next_one = (rootload_next){.host = host};
-    place.folder = take_folder(&count, words);
-    if (place.folder == NULL) return refuse(host->program, "--app-dir FOLDER is missing", ROOT_EXIT_USAGE);
-    if (!rootload_ordered(&next_one.files[0], &place)) return refuse(host->program, next_one.files[0].sentence, ROOT_EXIT_FAILED);
-    if (!seat_first()) return refuse(host->program, next_one.seats[0].sentence, ROOT_EXIT_FAILED);
-    place.after = next_one.files[0].order.number;
-    next_one.place = place;
-    rootload_tell_loaded(host->program, &next_one.files[0]);
+    next_one.place = (rootload_place){.own_allowed = host->own_folder_allowed};
+    next_one.place.folder = take_folder(&count, words);
+    if (next_one.place.folder == NULL) return refuse(host->program, "--app-dir FOLDER is missing", ROOT_EXIT_USAGE);
     given = (root_words){.count = count, .words = words};
-    return rootswap_main(&next_one.seats[0].config, &port, &given);
+    rootload_answer_load(&next_one, word_after(&given, "--dir"));
+    refusal = rootload_first(&next_one);
+    if (refusal != NULL) return refuse(host->program, refusal, ROOT_EXIT_FAILED);
+    rootload_tell_loaded(host->program, &next_one.files[next_one.running]);
+    return rootswap_main(&next_one.seats[next_one.running].config, &port, &given);
 }

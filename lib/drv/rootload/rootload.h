@@ -13,6 +13,7 @@ enum { ROOTLOAD_SENTENCE_BYTES = 320, ROOTLOAD_LABEL_BYTES = 17, ROOTLOAD_ROOMS 
 typedef struct rootload_place {
     const char *folder;
     uint64_t after;
+    const char *digest;
     bool own_allowed;
 } rootload_place;
 
@@ -24,13 +25,20 @@ typedef struct rootload {
     char sentence[ROOTLOAD_SENTENCE_BYTES];
 } rootload;
 
+typedef struct rootload_pages {
+    void *start;
+    size_t bytes;
+} rootload_pages;
+
 typedef struct rootload_host {
     const char *program;
     const evseat_room *rooms;
+    const rootload_pages *pages;
     bool own_folder_allowed;
     bool local_allowed;
 } rootload_host;
 
+__attribute__((warn_unused_result)) bool rootload_peek(rootload *load, const rootload_place *place);
 __attribute__((warn_unused_result)) bool rootload_ordered(rootload *load, const rootload_place *place);
 __attribute__((warn_unused_result)) bool rootload_close(rootload *load);
 __attribute__((warn_unused_result)) int32_t rootload_main(const rootload_host *host, int32_t count, char **words);

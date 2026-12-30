@@ -15,29 +15,47 @@ enum {
     ROOTSWAP_AGAIN_MS = 5000,
     ROOTSWAP_GIVE_UP_MS = 600000,
     ROOTSWAP_READY_MS = 5000,
-    ROOTSWAP_BACKLOG = 64
+    ROOTSWAP_BACKLOG = 64,
+    ROOTSWAP_SAID_BYTES = 256
 };
 
 typedef enum { ROOTSWAP_NOTHING = 0, ROOTSWAP_GOING, ROOTSWAP_FOUND } rootswap_found;
 
 typedef enum { ROOTSWAP_REFUSED = 0, ROOTSWAP_SWITCHED, ROOTSWAP_BACK } rootswap_end;
 
+typedef struct rootswap_sight {
+    uint64_t now_ms;
+    const ports_kfs_t *data;
+} rootswap_sight;
+
+typedef struct rootswap_ended {
+    rootswap_end end;
+    bool wanted;
+    const char *sentence;
+} rootswap_ended;
+
 typedef struct rootswap_port {
     void *context;
-    rootswap_found (*look)(void *context, uint64_t now_ms, const root_config **config);
-    void (*ended)(void *context, rootswap_end end);
+    rootswap_found (*look)(void *context, const rootswap_sight *sight, const root_config **config);
+    bool (*trying)(void *context, const rootswap_sight *sight);
+    bool (*wants_back)(void *context, const rootswap_sight *sight);
+    void (*ended)(void *context, const rootswap_ended *ended);
 } rootswap_port;
 
 typedef enum { ROOTSWAP_LOOKING = 0, ROOTSWAP_FOLDING, ROOTSWAP_DRAINING, ROOTSWAP_OPENING } rootswap_step;
 
 typedef struct rootswap {
     rootswap_port port;
+    root_world world;
+    const root_world *real;
+    char said[ROOTSWAP_SAID_BYTES];
     root_job running;
     root_job other;
     root_words words;
     evhost_beside beside;
     sock parked;
     rootswap_step step;
+    bool announced;
     uint64_t again_ms;
     uint64_t give_up_ms;
     uint64_t until_ms;
@@ -46,5 +64,6 @@ typedef struct rootswap {
 
 __attribute__((warn_unused_result)) int32_t rootswap_turn(rootswap *swap);
 __attribute__((warn_unused_result)) int32_t rootswap_main(const root_config *config, const rootswap_port *port, const root_words *words);
+__attribute__((warn_unused_result)) const char *rootswap_part(const void *place);
 
 #endif

@@ -75,12 +75,19 @@ static bool file_read(rootload *load, int32_t folder, bool own_allowed) {
     return taken;
 }
 
-static bool folder_taken(rootload *load, int32_t folder, const rootload_place *place) {
-    if (!rootload_held(folder, place->own_allowed)) {
-        return rootload_say(load, (rootload_told){"the folder of the application could be changed by this program or by others", ""});
-    }
-    if (!order_read(load, folder, place->own_allowed) || load->order.number <= place->after) return false;
-    return file_read(load, folder, place->own_allowed);
+static bool folder_held(rootload *load, int32_t folder, const rootload_place *place) {
+    if (rootload_held(folder, place->own_allowed)) return true;
+    return rootload_say(load, (rootload_told){"the folder of the application could be changed by this program or by others", ""});
+}
+
+static bool order_wanted(rootload *load, int32_t folder, const rootload_place *place) {
+    if (!folder_held(load, folder, place)) return false;
+    if (place->digest != NULL) return rootorder_name(&load->order, place->digest);
+    return order_read(load, folder, place->own_allowed) && load->order.number > place->after;
+}
+
+static bool file_wanted(rootload *load, int32_t folder, const rootload_place *place) {
+    return order_wanted(load, folder, place) && file_read(load, folder, place->own_allowed);
 }
 
 static int32_t no_folder(rootload *load, const char *what, core_str_t which) {
@@ -104,15 +111,25 @@ static int32_t folder_own(rootload *load, const char *folder) {
     return found >= 0 ? found : no_folder(load, "the folder of the application is missing, or a link", (core_str_t){"", 0});
 }
 
-bool rootload_ordered(rootload *load, const rootload_place *place) {
+typedef bool (*folder_step)(rootload *load, int32_t folder, const rootload_place *place);
+
+static bool in_folder(rootload *load, const rootload_place *place, folder_step step) {
     int32_t folder;
     bool taken;
     memset(load, 0, sizeof *load);
     folder = place->own_allowed ? folder_own(load, place->folder) : folder_kept(load, place->folder);
     if (folder < 0) return false;
-    taken = folder_taken(load, folder, place);
+    taken = step(load, folder, place);
     rootload_shut(folder);
     return taken;
+}
+
+bool rootload_peek(rootload *load, const rootload_place *place) {
+    return in_folder(load, place, order_wanted);
+}
+
+bool rootload_ordered(rootload *load, const rootload_place *place) {
+    return in_folder(load, place, file_wanted);
 }
 
 bool rootload_close(rootload *load) {

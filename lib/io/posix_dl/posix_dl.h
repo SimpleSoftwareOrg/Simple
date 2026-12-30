@@ -38,11 +38,17 @@ typedef struct pdl_file {
     char reason[PDL_REASON_CAP];
 } pdl_file;
 
+typedef struct pdl_span {
+    uintptr_t start;
+    uintptr_t end;
+} pdl_span;
+
 __attribute__((warn_unused_result)) int32_t pdl_folder(const char *path);
 __attribute__((warn_unused_result)) int32_t pdl_step(int32_t folder, const char *name);
 __attribute__((warn_unused_result)) int32_t pdl_source(int32_t folder, const char *name);
 __attribute__((warn_unused_result)) pdl_result pdl_open(pdl_file *file, const pdl_order *order);
 __attribute__((warn_unused_result)) pdl_result pdl_close(pdl_file *file);
+__attribute__((warn_unused_result)) bool pdl_range(const pdl_file *file, pdl_span *span);
 __attribute__((warn_unused_result)) const char *pdl_result_name(pdl_result result);
 
 #endif

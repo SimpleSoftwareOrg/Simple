@@ -2,7 +2,7 @@ load("@gate//rules:c.bzl", "c_library", "c_shared", "c_test")
 
 c_library(
     name = "posix_dl",
-    srcs = ["src/open.c", "src/source.c", "src/steps.c", "src/sys.c"],
+    srcs = ["src/open.c", "src/range.c", "src/source.c", "src/steps.c", "src/sys.c"],
     headers = ["posix_dl.h", "src/steps.h", "src/sys.h"],
     system_libs = ["dl"],
     deps = [":alone", "//lib/fmt/sha256:sha256"],

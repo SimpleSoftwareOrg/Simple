@@ -34,6 +34,23 @@ static void t_the_ordered_file_is_opened_and_called(ctest_t *test) {
     CHECK_EQ_U64(test, pdl_close(&file), PDL_ARG);
 }
 
+static bool lies_in(pdl_span span, uintptr_t address) {
+    return address >= span.start && address < span.end;
+}
+
+static void t_the_range_of_a_file_holds_its_table_and_its_code(ctest_t *test) {
+    pdl_file file;
+    pdl_span span = {.start = 0};
+    const part_table *table;
+    CHECK_EQ_U64(test, opened(&file, dl_kit_add(), dl_kit_add()), PDL_OK);
+    CHECK(test, pdl_range(&file, &span));
+    table = file.exported;
+    CHECK(test, lies_in(span, (uintptr_t)table) && lies_in(span, (uintptr_t)table->join));
+    CHECK(test, !lies_in(span, (uintptr_t)&file) && !lies_in(span, (uintptr_t)pdl_range));
+    CHECK_EQ_U64(test, pdl_close(&file), PDL_OK);
+    CHECK(test, !pdl_range(&file, &span) && !pdl_range(NULL, &span));
+}
+
 static void t_another_file_with_the_same_name_is_refused(ctest_t *test) {
     pdl_file file;
     CHECK_EQ_U64(test, opened(&file, dl_kit_times(), dl_kit_add()), PDL_DIGEST);
@@ -150,6 +167,7 @@ static void t_a_thousand_times_leave_nothing_behind(ctest_t *test) {
 }
 
 CTEST_SUITE("open", {"the_ordered_file_is_opened_and_called", t_the_ordered_file_is_opened_and_called},
+            {"the_range_of_a_file_holds_its_table_and_its_code", t_the_range_of_a_file_holds_its_table_and_its_code},
             {"another_file_with_the_same_name_is_refused", t_another_file_with_the_same_name_is_refused},
             {"one_changed_byte_is_refused", t_one_changed_byte_is_refused},
             {"a_shortened_file_is_refused", t_a_shortened_file_is_refused},

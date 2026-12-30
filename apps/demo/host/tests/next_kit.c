@@ -1,0 +1,92 @@
+#include "apps/demo/host/tests/next_kit.h"
+
+#include <stdio.h>
+#include <string.h>
+#include <sys/stat.h>
+
+#include "apps/demo/host/demo_rooms.h"
+#include "lib/fmt/sha256/sha256.h"
+#include "lib/io/posix_fs/posix_fs.h"
+
+enum { TURNS_MOST = 1000, FOLDER_MODE = 0700, READ_MODE = 0500 };
+
+rootload_next next_kit;
+
+static const rootload_host host = {.program = "demo", .rooms = demo_rooms, .pages = demo_room_pages, .own_folder_allowed = true, .local_allowed = true};
+
+static rootswap_sight sight_of(uint64_t now_ms) {
+    static posix_fs_t files;
+    static ports_kfs_t data;
+    posix_fs_close(&files);
+    if (posix_fs_open(&files, &posix_fs_sys_libc, NULL, order_kit_folder, FOLDER_MODE) == PORTS_KFS_OK) data = posix_fs_port(&files);
+    return (rootswap_sight){.now_ms = now_ms, .data = &data};
+}
+
+bool next_kit_let_write(bool allowed) {
+    return chmod(order_kit_folder, allowed ? FOLDER_MODE : READ_MODE) == 0;
+}
+
+const char *next_kit_start_again(void) {
+    memset(&next_kit, 0, sizeof next_kit);
+    next_kit.host = &host;
+    next_kit.place = (rootload_place){.folder = order_kit_folder, .own_allowed = true};
+    next_kit.used[0] = true;
+    next_kit.used[1] = true;
+    rootload_answer_load(&next_kit, order_kit_folder);
+    const char *refusal = rootload_first(&next_kit);
+    return refusal == NULL ? "started" : refusal;
+}
+
+const char *next_kit_start(void) {
+    static char path[ROOTLOAD_SENTENCE_BYTES * 4];
+    (void)snprintf(path, sizeof path, "%s/application", order_kit_folder);
+    (void)remove(path);
+    return next_kit_start_again();
+}
+
+rootswap_found next_kit_look(uint64_t now_ms) {
+    const rootswap_port port = rootload_next_port(&next_kit);
+    const rootswap_sight sight = sight_of(now_ms);
+    const root_config *config = NULL;
+    rootswap_found found = port.look(port.context, &sight, &config);
+    for (uint32_t turn = 0; found == ROOTSWAP_GOING && turn < TURNS_MOST; turn++) found = port.look(port.context, &sight, &config);
+    return found == ROOTSWAP_FOUND && config == NULL ? ROOTSWAP_GOING : found;
+}
+
+bool next_kit_try(uint64_t now_ms) {
+    const rootswap_port port = rootload_next_port(&next_kit);
+    const rootswap_sight sight = sight_of(now_ms);
+    return port.trying(port.context, &sight);
+}
+
+bool next_kit_wants_back(uint64_t now_ms) {
+    const rootswap_port port = rootload_next_port(&next_kit);
+    const rootswap_sight sight = sight_of(now_ms);
+    return port.wants_back(port.context, &sight);
+}
+
+void next_kit_end(rootswap_ended how) {
+    const rootswap_port port = rootload_next_port(&next_kit);
+    port.ended(port.context, &how);
+}
+
+bool next_kit_switch(uint64_t now_ms) {
+    if (next_kit_look(now_ms) != ROOTSWAP_FOUND || !next_kit_try(now_ms)) return false;
+    next_kit_end((rootswap_ended){.end = ROOTSWAP_SWITCHED, .sentence = ""});
+    return true;
+}
+
+bool next_kit_runs(order_kit_file file) {
+    uint8_t digest[SHA256_BYTES];
+    const rootload *running = &next_kit.files[next_kit.running];
+    return sha256_of(file.bytes, file.size, digest) && memcmp(running->order.digest, digest, sizeof digest) == 0;
+}
+
+const rootanswer *next_kit_answer(void) {
+    static rootanswer answer;
+    static char text[ROOTANSWER_TEXT_BYTES];
+    core_buf_t line;
+    if (!core_buf_init(&line, text, sizeof text)) return &answer;
+    if (!rootload_read_file(order_kit_folder, "application", &line) || !rootanswer_read(core_buf_str(&line), &answer)) memset(&answer, 0, sizeof answer);
+    return &answer;
+}

@@ -7,6 +7,7 @@ c_library(
         "src/rootswap_prepare.c",
         "src/rootswap_switch.c",
         "src/rootswap_turn.c",
+        "src/rootswap_world.c",
     ],
     headers = ["rootswap.h", "src/rootswap_internal.h"],
     deps = [

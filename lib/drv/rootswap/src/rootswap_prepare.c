@@ -9,6 +9,10 @@ uint64_t rootswap_now(const rootswap *swap) {
     return clock->ops->now_ms(clock->ctx);
 }
 
+rootswap_sight rootswap_seen(const rootswap *swap) {
+    return (rootswap_sight){.now_ms = rootswap_now(swap), .data = &swap->running.memory->data};
+}
+
 static bool listens_elsewhere(const root_memory *memory) {
     return memory->media.listening || memory->hooks.listening || memory->keys.listening || memory->pages.listening;
 }
@@ -44,7 +48,7 @@ bool rootswap_prepare(rootswap *swap, const root_config *config) {
     return folds(swap);
 }
 
-void rootswap_forget(rootswap *swap, rootswap_end end) {
+void rootswap_forget(rootswap *swap, rootswap_ended ended) {
     root_crew crew = root_crew_of(&swap->other);
     root_forget(&crew);
     evhost_beside_close(&swap->beside);
@@ -53,13 +57,13 @@ void rootswap_forget(rootswap *swap, rootswap_end end) {
     memset(&swap->parked, 0, sizeof swap->parked);
     swap->other.config = NULL;
     swap->step = ROOTSWAP_LOOKING;
-    swap->port.ended(swap->port.context, end);
+    swap->announced = false;
+    swap->port.ended(swap->port.context, &ended);
+    memset(swap->said, 0, sizeof swap->said);
 }
 
-void rootswap_refuse(rootswap *swap, const char *sentence) {
-    root_crew crew = root_crew_of(&swap->running);
-    if (sentence != NULL) (void)root_fail_on(&crew, sentence, core_str_from_cstr(root_host_rc_name(swap->beside.report.result)));
+void rootswap_refuse(rootswap *swap, bool wanted) {
     drvloop_hurry(&swap->running.memory->loop, false);
     drvloop_shut(&swap->running.memory->loop, false);
-    rootswap_forget(swap, ROOTSWAP_REFUSED);
+    rootswap_forget(swap, (rootswap_ended){.end = ROOTSWAP_REFUSED, .wanted = wanted, .sentence = swap->said});
 }
