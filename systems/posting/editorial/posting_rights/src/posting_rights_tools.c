@@ -27,7 +27,7 @@ static const posting_rights_named_tool POSTING_RIGHTS_OWNER_NAMES[] = {
 
 bool posting_ask_ticket_valid(const call_request *event) {
     if (event->ticket.tool > CALL_TOOL_MAX || event->ticket.reserved != 0) return false;
-    if (event->ticket.caller < CALL_CALLER_PERSON || event->ticket.caller > CALL_CALLER_LOGGED) return false;
+    if (event->ticket.caller < CALL_CALLER_PERSON || event->ticket.caller > CALL_CALLER_MAX) return false;
     return event->args_bytes <= CALL_ARGS_MAX;
 }
 

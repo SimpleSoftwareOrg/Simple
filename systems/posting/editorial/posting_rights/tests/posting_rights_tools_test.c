@@ -60,7 +60,7 @@ static void t_a_ticket_has_its_form(ctest_t *test) {
     CHECK(test, posting_ask_ticket_valid(&asked));
     asked.args_bytes = CALL_ARGS_MAX + 1u;
     CHECK(test, !posting_ask_ticket_valid(&asked));
-    asked = (call_request){.ticket = {.caller = CALL_CALLER_LOGGED + 1u}};
+    asked = (call_request){.ticket = {.caller = CALL_CALLER_MAX + 1u}};
     CHECK(test, !posting_ask_ticket_valid(&asked));
 }
 
