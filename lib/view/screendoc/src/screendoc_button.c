@@ -48,6 +48,12 @@ static void button_judge(screendoc_judge *judge, uint32_t place) {
     screendoc_refuse(judge, where, &reason);
 }
 
+static void button_words_judge(screendoc_judge *judge, uint32_t place) {
+    const screendoc_press *press = screendoc_at_once_of(judge, &judge->doc->parts[place]);
+    if (press != NULL) screendoc_at_once_judge(judge, place, press);
+    else button_judge(judge, place);
+}
+
 static void button_row(screendoc_judge *judge, const screendoc_part *button) {
     if (button->scope != SCREENDOC_ROW || rows_table_ids(button->table, button->shape)) return;
     screendoc_say(judge, (screendoc_where){.what = "part", .name = button->name},
@@ -81,7 +87,7 @@ void screendoc_buttons(screendoc_judge *judge) {
         const screendoc_part *part = &doc->parts[index];
         if (!screendoc_is(part->value, "Button")) continue;
         if (part->button == 0) {
-            button_judge(judge, index);
+            button_words_judge(judge, index);
             button_row(judge, part);
             continue;
         }

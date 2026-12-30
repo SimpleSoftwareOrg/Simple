@@ -8,9 +8,11 @@
 
 static const char KEEP_ON[] = "PAGE_BLOCKS=on\nPAGE_PRESS=screens\n";
 static const char KEEP_OFF[] = "PAGE_BLOCKS=on\nPAGE_PRESS=knowhow,money\n";
-static const char KEEP_TRY[] =
+static const char KEEP_HEAD[] =
     "\"action\":\"try\",\"kind\":\"page\",\"name\":\"to_order\",\"reason\":\"One list to order from\",\"made_from\":0,\"document\":{\"name\":"
-    "\"to_order\",\"title\":\"To order\",\"address\":\"/to-order\",\"need\":[\"basic\"],\"menu\":{\"place\":8,\"icon\":\"localBar\"},"
+    "\"to_order\",\"title\":\"To order\",\"address\":\"/to-order\",\"need\":";
+static const char KEEP_TAIL[] =
+    ",\"menu\":{\"place\":8,\"icon\":\"localBar\"},"
     "\"blocks\":[{\"block\":\"categories\"}]}";
 static const char KEEP_PRESS[] = "{\"tap\":\"screens.keep\",\"fields\":{\"number\":\"1\"},\"number\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}";
 
@@ -30,8 +32,18 @@ static bool keep_nothing_stands(void) {
     return keep_book() != NULL && (page == NULL || page->current == 0);
 }
 
+static bool keep_tried_for(const char *lines, const char *need) {
+    static char arguments[1024];
+    core_buf_t text;
+    CORE_BUF_START(&text, arguments);
+    core_buf_put_str(&text, core_str_from_cstr(KEEP_HEAD));
+    core_buf_put_str(&text, core_str_from_cstr(need));
+    core_buf_put_str(&text, core_str_from_cstr(KEEP_TAIL));
+    return page_ask_start(lines) && keys_kit_call("caller01", "screens", core_buf_cstr(&text)) && strstr(keys_kit_reply, "Try 1 of the page to_order") != NULL;
+}
+
 static bool keep_tried(const char *lines) {
-    return page_ask_start(lines) && keys_kit_call("caller01", "screens", KEEP_TRY) && strstr(keys_kit_reply, "Try 1 of the page to_order") != NULL;
+    return keep_tried_for(lines, "[\"basic\"]");
 }
 
 static bool keep_asked(void) {
@@ -50,9 +62,25 @@ static const char *keep_by_claude(const char *more) {
 static void t_an_owner_is_asked_before_a_new_page_is_kept(ctest_t *test) {
     CHECK(test, keep_asked());
     CHECK(test, page_kit_says("\"title\":\"Keep for everybody?\",\"lines\":[\"Number: 1\"]"));
-    CHECK(test, page_kit_says("\"more\":[\"Try 1 of the page to_order is new.\",\"Everybody who may open it sees it so at once.\","
+    CHECK(test, page_kit_says("\"more\":[\"Try 1 of the page to_order is new.\",\"Everybody on the list may open it and sees it so at once.\","
                               "\"Why: One list to order from\"]"));
     CHECK(test, keep_nothing_stands());
+}
+
+static void t_the_question_says_who_may_open_the_new_page(ctest_t *test) {
+    static const char *const rows[][2] = {
+        {"[\"own\"]", "\"Everybody on the list may open it and sees it so at once.\""},
+        {"[\"owner\"]", "\"Only owners may open it. They see it so at once.\""},
+        {"[\"stock 1\"]", "\"Whoever has the right to see stock may open it and sees it so at once.\""},
+        {"[\"stock 2\",\"till 1\"]", "\"Whoever has the right to change stock and to see till may open it and sees it so at once.\""},
+        {"[\"stock 1\",\"till 1\"],\"any\":true", "\"Whoever has the right to see stock or to see till may open it and sees it so at once.\""},
+    };
+    for (size_t index = 0; index < sizeof rows / sizeof rows[0]; index++) {
+        CHECK(test, keep_tried_for(KEEP_ON, rows[index][0]));
+        CHECK_EQ_U64(test, page_ask_send(KEEP_PRESS, "page01"), 200);
+        CHECK(test, page_kit_says(rows[index][1]));
+        CHECK(test, keep_nothing_stands());
+    }
 }
 
 static void t_an_owner_keeps_a_new_page_by_a_press_and_only_once(ctest_t *test) {
@@ -129,6 +157,7 @@ static void t_a_try_thrown_away_meanwhile_is_not_kept(ctest_t *test) {
 
 CTEST_SUITE("page_press_keep",
             {"an_owner_is_asked_before_a_new_page_is_kept", t_an_owner_is_asked_before_a_new_page_is_kept},
+            {"the_question_says_who_may_open_the_new_page", t_the_question_says_who_may_open_the_new_page},
             {"an_owner_keeps_a_new_page_by_a_press_and_only_once", t_an_owner_keeps_a_new_page_by_a_press_and_only_once},
             {"claude_never_keeps_a_new_page", t_claude_never_keeps_a_new_page},
             {"a_question_open_on_a_page_helps_no_other_way_in", t_a_question_open_on_a_page_helps_no_other_way_in},

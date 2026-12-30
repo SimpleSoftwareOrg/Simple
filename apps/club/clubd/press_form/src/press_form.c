@@ -67,6 +67,10 @@ static press_form_step form_look_refused(press_form_room *room, press_form_out *
     return press_form_faults(&room->faults, out->ready) ? PRESS_FORM_ANSWERED : form_said(out, FORM_NO_BUTTON);
 }
 
+static bool form_not_from_its_row(const front_press_name *name, const pageserve_press *press) {
+    return name->opened == FRONT_PRESS_AT_ONCE && press->form == PRESSBODY_FILLED;
+}
+
 static bool form_open_room(press_form_looking *looking, const pageserve_press *press) {
     press_form_room *room = &form_place.room;
     *looking = (press_form_looking){.memory = form_place.memory, .room = room, .now_utc = press->now_utc, .now_ms = press->now_ms,
@@ -197,7 +201,7 @@ static press_form_step form_ask(press_form_looking *looking, const front_press_n
 
 press_form_step press_form_tap(const front_press_name *name, const pageserve_press *press, press_form_out *out) {
     press_form_looking looking;
-    if (!form_open_room(&looking, press)) return form_said(out, FORM_NO_BUTTON);
+    if (form_not_from_its_row(name, press) || !form_open_room(&looking, press)) return form_said(out, FORM_NO_BUTTON);
     pressfields_rc found = form_read(&looking, name, press);
     if (found == PRESSFIELDS_STRANGE) return form_said(out, FORM_NO_BUTTON);
     const char *words = press_form_right(&looking, name);
