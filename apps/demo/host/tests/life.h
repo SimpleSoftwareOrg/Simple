@@ -30,5 +30,6 @@ __attribute__((warn_unused_result)) bool life_ask(const char *body, life_answer 
 __attribute__((warn_unused_result)) int32_t life_ended(void);
 __attribute__((warn_unused_result)) int32_t life_stop(void);
 void life_kill(void);
+void life_pause(uint32_t micros);
 
 #endif

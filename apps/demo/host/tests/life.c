@@ -16,8 +16,8 @@
 #include "apps/demo/host/tests/order_kit.h"
 #include "lib/drv/rootload/rootload.h"
 
-extern int usleep(unsigned int micros);
-extern int kill(pid_t process, int signal_number);
+extern int32_t usleep(uint32_t micros);
+extern int32_t kill(pid_t process, int32_t signal_number);
 
 enum { LIFE_PATH = 1500, LIFE_SAID = 65536, LIFE_WORDS = 12, LIFE_REQUEST = 4096, LIFE_TRIES = 400, LIFE_PAUSE_US = 10000, LIFE_WAIT_S = 8 };
 enum { LIFE_FILE = 4194304 };
@@ -165,10 +165,14 @@ const char *life_words(void) {
     return said;
 }
 
+void life_pause(uint32_t micros) {
+    if (usleep(micros) != 0) return;
+}
+
 bool life_said(const char *text) {
     for (uint32_t attempt = 0; attempt < LIFE_TRIES; attempt++) {
         if (strstr(life_words(), text) != NULL) return true;
-        (void)usleep(LIFE_PAUSE_US);
+        life_pause(LIFE_PAUSE_US);
     }
     return false;
 }
@@ -187,7 +191,7 @@ bool life_serves(void) {
         const bool ended = has_ended();
         if (strstr(life_words(), "\nready\n") != NULL) return true;
         if (ended) return false;
-        (void)usleep(LIFE_PAUSE_US);
+        life_pause(LIFE_PAUSE_US);
     }
     return false;
 }
@@ -250,12 +254,13 @@ bool life_ask(const char *body, life_answer *answer) {
     return life_answer_of(life_send(body), answer);
 }
 
+static void wait_for_the_end(void) {
+    for (uint32_t attempt = 0; attempt < LIFE_TRIES && !has_ended(); attempt++) life_pause(LIFE_PAUSE_US);
+}
+
 int32_t life_ended(void) {
-    for (uint32_t attempt = 0; attempt < LIFE_TRIES; attempt++) {
-        if (has_ended()) return ended_with;
-        (void)usleep(LIFE_PAUSE_US);
-    }
-    return LIFE_NOT_ENDED;
+    wait_for_the_end();
+    return over ? ended_with : LIFE_NOT_ENDED;
 }
 
 int32_t life_stop(void) {
@@ -264,6 +269,5 @@ int32_t life_stop(void) {
 }
 
 void life_kill(void) {
-    (void)kill(process, SIGKILL);
-    (void)life_ended();
+    if (kill(process, SIGKILL) == 0) wait_for_the_end();
 }

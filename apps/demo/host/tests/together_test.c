@@ -7,8 +7,6 @@
 #include "apps/demo/host/tests/order_kit.h"
 #include "ctest/ctest.h"
 
-extern int usleep(unsigned int micros);
-
 enum { AT_ONCE = 4, NS_PER_MS = 1000000, MS_PER_S = 1000, SOON_MS = 900, ROUNDS_MOST = 4000, PAUSE_US = 1000 };
 
 static life_answer answer;
@@ -32,7 +30,7 @@ static bool answered_by_b(void) {
     for (uint32_t round = 0; round < ROUNDS_MOST; round++) {
         if (!life_ask(life_hello, &answer)) return false;
         if (strstr(answer.text, "\"0.2.0\"") != NULL) return true;
-        (void)usleep(PAUSE_US);
+        life_pause(PAUSE_US);
     }
     return false;
 }
