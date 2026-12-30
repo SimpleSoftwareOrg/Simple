@@ -4,6 +4,8 @@
 #include "lib/base/core/narrow.h"
 #include "systems/venue/feedback/feedback_ask/src/feedback_ask_glue.h"
 
+enum { STATUS_BITS = 16 };
+
 static const char *const feedback_ask_list_names[] = {"status", "kind", "mine", "offset"};
 static const char *const feedback_ask_get_names[] = {"id", "comments_from"};
 
@@ -45,7 +47,7 @@ static void feedback_ask_list_status(const feedback_ask_run *run, feedback_answe
     answered->word = found->number;
     if (found->status == FEEDBACK_ASK_ANY_STATUS) {
         filter->statuses = REQUESTS_OPEN_STATUSES;
-    } else if (found->status < 16u) {
+    } else if (found->status < STATUS_BITS) {
         uint16_t mask = 0;
         if (core_narrow_u16((uint64_t)1u << found->status, &mask)) filter->statuses = mask;
     }
