@@ -1,0 +1,4 @@
+[module."//apps/factory/loop/work/status:status"]
+callbacks = [
+    "loopworld_ops.say",
+]

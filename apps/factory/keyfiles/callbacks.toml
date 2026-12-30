@@ -1,0 +1,7 @@
+[module."//apps/factory/keyfiles:keyfiles"]
+callbacks = [
+    "factory_model_sys.close",
+    "factory_model_sys.mode_of",
+    "factory_model_sys.open_read",
+    "factory_model_sys.read",
+]

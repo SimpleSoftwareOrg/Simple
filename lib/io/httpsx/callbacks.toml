@@ -1,0 +1,9 @@
+[module."//lib/io/httpsx:httpsx"]
+callbacks = [
+    "ports_clock_ops_t.now_ms",
+    "ports_stream_ops_t.close",
+    "ports_stream_ops_t.connect",
+    "ports_stream_ops_t.read",
+    "ports_stream_ops_t.write",
+    "ports_wall_ops_t.now_utc",
+]
