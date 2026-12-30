@@ -1,5 +1,6 @@
 #include <stddef.h>
 #include <string.h>
+#include <sys/prctl.h>
 #include <unistd.h>
 
 #include "lib/base/core/buf.h"
@@ -41,6 +42,10 @@ static void say_loaded(const char *program) {
     write_line(STDOUT_FILENO, &line);
 }
 
+static bool memory_closed(void) {
+    return prctl(PR_SET_DUMPABLE, 0UL, 0UL, 0UL, 0UL) == 0;
+}
+
 static const char *take_folder(int32_t *count, char **words) {
     for (int32_t index = 1; index + 1 < *count; index++) {
         const char *folder = words[index + 1];
@@ -62,8 +67,9 @@ static bool seat_loaded(const rootload_host *host) {
 
 int32_t rootload_main(const rootload_host *host, int32_t count, char **words) {
     rootload_place place = {.own_allowed = host->own_folder_allowed};
+    if (!memory_closed()) (void)refuse(host->program, "the system can still write this server's memory to a core file", ROOT_EXIT_FAILED);
     place.folder = take_folder(&count, words);
-    if (place.folder == NULL) return refuse(host->program, "--app-dir FOLDER is missing", ROOT_EXIT_USAGE);
+    if (place.folder == NULL) return refuse(host->program, "--app-dir FOLDER is missing, usage: serve --app-dir FOLDER --dir D --port P", ROOT_EXIT_USAGE);
     if (!rootload_ordered(&loaded, &place)) return refuse(host->program, loaded.sentence, ROOT_EXIT_FAILED);
     if (!seat_loaded(host)) return refuse(host->program, seated.sentence, ROOT_EXIT_FAILED);
     say_loaded(host->program);
