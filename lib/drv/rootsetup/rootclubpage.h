@@ -43,6 +43,7 @@ typedef struct root_page_facts {
     core_str_t note;
     uint64_t off;
     uint64_t press;
+    size_t room_bytes;
 } root_page_facts;
 
 typedef struct root_club_page {
@@ -58,6 +59,9 @@ typedef struct root_club_page {
     const pageserve_file *files;
     size_t file_count;
     const char *files_mark;
+    size_t room_bytes;
+    size_t room_align;
+    size_t room_given;
     int32_t base_offset_s;
     bool viewers;
 } root_club_page;

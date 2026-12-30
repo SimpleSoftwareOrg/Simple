@@ -50,12 +50,13 @@ static bool compose_run(core_buf_t *lines) {
 bool club_page_compose(const root_memory *memory, const club_page_wish *wish, core_buf_t *lines, club_page_size *size) {
     const pageserve_asks *asks = compose_asks();
     uint64_t since = compose_now(memory);
-    uint32_t reads = clubd_blocks_reads();
+    uint32_t reads;
     pageserve_read slowest;
     bool whole;
     *size = (club_page_size){0};
     if (!clubd_blocks_free()) return false;
     compose_told(memory);
+    reads = clubd_blocks_reads();
     whole = compose_begin(wish) && compose_run(lines);
     slowest = asks->slowest_read(asks->context);
     *size = (club_page_size){.parts = compose_parts(core_buf_str(lines)), .bytes = core_buf_len(lines), .slowest = slowest.name,

@@ -1,6 +1,7 @@
 #include "apps/club/clubd/clubd_page_room.h"
 
 #include <stddef.h>
+#include <string.h>
 
 #include "apps/club/clubd/club_page.h"
 #include "apps/club/clubd/clubd_page_switches.h"
@@ -17,8 +18,15 @@ static const pageblocks_rules room_rules = {.documents = &club_documents, .needs
                                             .base_offset_s = VENUE_CALENDAR_UTC_OFFSET_S,
                                             .viewer_classes = 1U << ROWS_CLASS_OPEN | 1U << ROWS_CLASS_MONEY};
 
+static clubd_page_room *room_given(void *context, const root_page_facts *facts) {
+    if (context == NULL || facts->room_bytes < sizeof(clubd_page_room)) return NULL;
+    return (uintptr_t)context % _Alignof(clubd_page_room) == 0 ? context : NULL;
+}
+
 static void room_first_told(void *context, const root_page_facts *facts) {
-    clubd_page_room *room = context;
+    clubd_page_room *room = room_given(context, facts);
+    if (room == NULL) return;
+    memset(&room->blocks.press, 0, sizeof room->blocks.press);
     room->first.look = (pagelook){0};
     clubd_page_told(&room->first, facts);
 }
@@ -59,8 +67,8 @@ static pageserve_read room_first_slowest(void *context) {
 }
 
 static void room_blocks_told(void *context, const root_page_facts *facts) {
-    clubd_page_room *room = context;
-    if (clubd_screens_open(&room->screens, sizeof room->screens) == NULL) return;
+    clubd_page_room *room = room_given(context, facts);
+    if (room == NULL || clubd_screens_open(&room->screens, sizeof room->screens) == NULL) return;
     room->rules = room_rules;
     clubd_plan_open(&room->plan, &room->rules, &room->screens);
     room->first.look = (pagelook){0};
@@ -91,10 +99,22 @@ bool clubd_page_room_under_way(void *room) {
     return clubd_press_desk_under_way(&held->blocks.press);
 }
 
+static bool room_missing(char *problem, uint32_t capacity) {
+    core_buf_t line;
+    if (core_buf_init(&line, problem, capacity)) core_buf_put_str(&line, core_str_from_cstr("the pages have no room"));
+    return false;
+}
+
 bool clubd_page_room_check(void *room, char *problem, uint32_t capacity) {
     clubd_page_room *held = room;
-    clubd_screens_room *screens = clubd_screens_open(&held->screens, sizeof held->screens);
-    return screens != NULL && clubd_blocks_check_in(screens, SIZE_MAX, problem, capacity);
+    if (held == NULL) return room_missing(problem, capacity);
+    clubd_pages *pages = &held->screens.pages;
+    const char *const *off = pages->closed;
+    const uint32_t off_count = pages->closed_count;
+    const clubd_screens_room *screens = clubd_screens_open(&held->screens, sizeof held->screens);
+    const bool fits = screens != NULL && clubd_blocks_check_in(&held->screens, SIZE_MAX, problem, capacity);
+    clubd_pages_close(pages, off, off_count);
+    return fits;
 }
 
 const root_club_page clubd_room_blocks_page = {
@@ -111,6 +131,8 @@ const root_club_page clubd_room_blocks_page = {
     .files = clubd_blocks_files,
     .file_count = CLUBD_BLOCKS_FILES,
     .files_mark = "000000000000",
+    .room_bytes = sizeof(clubd_page_room),
+    .room_align = _Alignof(clubd_page_room),
     .base_offset_s = VENUE_CALENDAR_UTC_OFFSET_S,
     .viewers = true,
 };
@@ -126,6 +148,8 @@ const root_club_page clubd_room_page = {
     .files = clubd_page_files,
     .file_count = CLUBD_PAGE_FILES,
     .files_mark = "000000000000",
+    .room_bytes = sizeof(clubd_page_room),
+    .room_align = _Alignof(clubd_page_room),
     .base_offset_s = VENUE_CALENDAR_UTC_OFFSET_S,
     .viewers = true,
 };
