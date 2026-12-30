@@ -18,6 +18,7 @@ c_library(
         "src/evlink_load.c",
         "src/evlink_load_parts.c",
         "src/evlink_model.c",
+        "src/evlink_note.c",
         "src/evlink_open.c",
         "src/evlink_routes.c",
         "src/evlink_save.c",
@@ -168,6 +169,10 @@ c_library(
 )
 
 c_test(name = "evlink_saved_test", srcs = ["tests/evlink_saved_test.c"], deps = _TEST_DEPS + [":saved_kit"])
+
+c_test(name = "evlink_note_test", srcs = ["tests/evlink_note_test.c"], deps = _TEST_DEPS + [":saved_kit"])
+
+c_test(name = "evlink_note_play_test", srcs = ["tests/evlink_note_play_test.c"], deps = _TEST_DEPS)
 
 c_test(name = "evlink_saved_form_test", srcs = ["tests/evlink_saved_form_test.c"], deps = _TEST_DEPS + [":saved_kit"])
 
