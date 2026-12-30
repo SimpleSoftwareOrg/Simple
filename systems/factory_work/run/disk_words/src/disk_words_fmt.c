@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/factory_work/run/disk_rules/disk_rules.h"
 #include "systems/factory_work/run/disk_words/disk_words_lines.h"
 #include "systems/factory_work/run/disk_words/src/disk_words_internal.h"
@@ -65,15 +66,15 @@ bool disk_words_row_active(const disk_book *book, const disk_book_row *row) {
 }
 
 uint8_t disk_words_trouble(const disk_book_root *info) {
-    if (info == NULL || info->state == RUN_DISK_STATE_UNREADABLE) return 0u;
-    if (info->level == RUN_DISK_BELOW) return 2u;
-    return info->level == RUN_DISK_WARNING ? 1u : 0u;
+    if (info == NULL || info->state == RUN_DISK_STATE_UNREADABLE) return DISK_WORDS_NO_TROUBLE;
+    if (info->level == RUN_DISK_BELOW) return DISK_WORDS_BELOW_LIMIT;
+    return info->level == RUN_DISK_WARNING ? DISK_WORDS_GETTING_LOW : DISK_WORDS_NO_TROUBLE;
 }
 
 bool disk_words_next_place(const disk_book *book, uint32_t *place, uint8_t *root) {
     if (book == NULL || place == NULL || root == NULL) return false;
-    while (*place < DWORDS_TROUBLE_KINDS * DISK_BOOK_ROOTS) {
-        uint32_t wanted = DWORDS_TROUBLE_KINDS - 1u - *place / DISK_BOOK_ROOTS;
+    while (*place < DISK_WORDS_TROUBLES * DISK_BOOK_ROOTS) {
+        uint32_t wanted = DISK_WORDS_TROUBLES - 1u - *place / DISK_BOOK_ROOTS;
         uint8_t candidate = (*place % DISK_BOOK_ROOTS) & UINT8_MAX;
         (*place)++;
         if (!disk_words_root_active(book, candidate) || disk_words_trouble(&book->roots[candidate]) != wanted) continue;
@@ -120,7 +121,7 @@ void disk_words_put_size(core_buf_t *buf, uint64_t bytes) {
     uint64_t tenth;
     if (buf == NULL) return;
     whole = bytes / one_gib;
-    tenth = ((bytes % one_gib) * 10u) / one_gib;
+    tenth = ((bytes % one_gib) * CORE_DECIMAL_BASE) / one_gib;
     if (whole == 0u && tenth == 0u) {
         core_buf_put_u64(buf, bytes / one_mib);
         dwords_put_cstr(buf, " MiB");
@@ -134,15 +135,21 @@ void disk_words_put_size(core_buf_t *buf, uint64_t bytes) {
     dwords_put_cstr(buf, " GiB");
 }
 
+enum {
+    DWORDS_AGE_IN_MINUTES = 2 * CORE_SECONDS_PER_MINUTE,
+    DWORDS_AGE_IN_HOURS = 2 * CORE_SECONDS_PER_HOUR,
+    DWORDS_AGE_IN_DAYS = 2 * CORE_SECONDS_PER_DAY
+};
+
 void dwords_put_age(core_buf_t *buf, uint64_t age_sec) {
-    if (age_sec < 120u) {
+    if (age_sec < DWORDS_AGE_IN_MINUTES) {
         dwords_put_count_word(buf, age_sec, " s", " s");
-    } else if (age_sec < 7200u) {
-        dwords_put_count_word(buf, age_sec / 60u, " min", " min");
-    } else if (age_sec < 172800u) {
-        dwords_put_count_word(buf, age_sec / 3600u, " h", " h");
+    } else if (age_sec < DWORDS_AGE_IN_HOURS) {
+        dwords_put_count_word(buf, age_sec / CORE_SECONDS_PER_MINUTE, " min", " min");
+    } else if (age_sec < DWORDS_AGE_IN_DAYS) {
+        dwords_put_count_word(buf, age_sec / CORE_SECONDS_PER_HOUR, " h", " h");
     } else {
-        dwords_put_count_word(buf, age_sec / 86400u, " days", " days");
+        dwords_put_count_word(buf, age_sec / CORE_SECONDS_PER_DAY, " days", " days");
     }
 }
 
@@ -176,8 +183,8 @@ static void dwords_put_other_place(core_buf_t *buf, const disk_book_root *info, 
 void disk_words_put_place(core_buf_t *buf, const disk_book *book, uint8_t root) {
     if (buf == NULL || book == NULL) return;
     if (root == 0u) dwords_put_cstr(buf, "the factory's work folder");
-    else if (root == 1u) dwords_put_cstr(buf, "the runs");
-    else if (root == 2u) dwords_put_cstr(buf, "the caches of the runs");
+    else if (root == DWORDS_RUNS_ROOT) dwords_put_cstr(buf, "the runs");
+    else if (root == DWORDS_CACHE_ROOT) dwords_put_cstr(buf, "the caches of the runs");
     else if (root < DISK_BOOK_ROOTS) dwords_put_other_place(buf, &book->roots[root], root);
 }
 
@@ -185,7 +192,7 @@ bool dwords_names_a_run(const disk_book_row *row) {
     if (row->root != DWORDS_RUNS_ROOT || row->hidden != 0u || row->cut != 0u) return false;
     if (row->name_bytes == 0u || row->name_bytes > RUN_DISK_NAME_MAX || row->name[0] == '0') return false;
     for (size_t index = 0u; index < row->name_bytes; index++) {
-        if (memchr("0123456789", row->name[index], 10u) == NULL) return false;
+        if (row->name[index] < '0' || row->name[index] > '9') return false;
     }
     return true;
 }
