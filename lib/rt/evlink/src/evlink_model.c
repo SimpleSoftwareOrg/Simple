@@ -53,7 +53,7 @@ evlink_rc evlink_model_received(evlink *links, const rawfile_record *record, uin
 evlink_rc evlink_model_skips(evlink *links, uint16_t target, uint64_t position) {
     evlink_target *slot = &links->targets[target];
     uint64_t saved = slot->next;
-    evlink_rc result = evlink_find(links, target);
+    evlink_rc result = evlink_find(links, target, NULL);
     bool skipped = result == EVLINK_OK && slot->record.offset < position;
     slot->next = saved;
     slot->ready = false;

@@ -138,6 +138,8 @@ typedef enum {
     SCREENDOC_LINE = 2
 } screendoc_scope;
 
+_Static_assert(SCREENDOC_PARTS_MAX < UINT8_MAX, "screendoc_part.above holds the number of each part, 0 for none");
+
 typedef struct screendoc_part {
     const json_value_t *value;
     const rows_table *table;
@@ -150,7 +152,8 @@ typedef struct screendoc_part {
     uint32_t form;
     bool placed;
     bool spare;
-    uint8_t reserved[2];
+    uint8_t above;
+    uint8_t reserved;
 } screendoc_part;
 
 typedef struct screendoc_feed {

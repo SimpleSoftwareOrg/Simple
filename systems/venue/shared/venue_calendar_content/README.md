@@ -34,5 +34,4 @@ Empty facts (zero text bytes for `event_content_set`, `count` 0 for `event_ticke
 Removing an event (`calendar.event_removed`) clears its slot and decrements `n_entries`. Nothing else frees a slot: the content of a
 past event stays readable as long as the calendar keeps the event, and because both tables have the same size, content is refused
 only for an event that the calendar itself had no room for. A search ends after `n_entries` used slots.
-`VENUE_CALENDAR_CONTENT_CAP` (64) is no limit of the table: only the invented days of the club's screen tests still count with it.
 No image bytes are stored; images hold only variant, order and public HTTPS address references.

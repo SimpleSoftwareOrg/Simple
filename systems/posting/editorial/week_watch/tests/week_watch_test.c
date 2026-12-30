@@ -13,9 +13,10 @@ static week_watch_change kit_changes[8];
 static const uint8_t kit_post[WEEK_WATCH_ID_BYTES] = {9};
 static uint64_t kit_source;
 
-static void kit_event(uint8_t num, int64_t start_utc, uint8_t status) {
+static void kit_event(uint16_t num, int64_t start_utc, uint8_t status) {
     week_watch_event core = {.start_utc = start_utc, .end_utc = start_utc + KIT_HOUR, .status = status, .brand = 1u};
-    core.event_id[0] = num;
+    core.event_id[0] = (uint8_t)(num & UINT8_MAX);
+    core.event_id[1] = (uint8_t)(num >> 8);
     kit_source += 1u;
     posting_event_fact fact = {.event_id = core.event_id, .source_seq = kit_source, .time_us = KIT_NOW_US,
                                .end_utc = core.end_utc, .kind = POSTING_EVENT_CORE};
@@ -232,7 +233,7 @@ static void t_an_unchanged_text_keeps_the_mark_and_a_removal_is_told(ctest_t *te
 static void t_an_event_pushed_out_is_never_removed(ctest_t *test) {
     static const uint8_t first[WEEK_WATCH_ID_BYTES] = {1};
     kit_open();
-    for (uint8_t num = 2u; num < 2u + WEEK_WATCH_EVENTS; num++) {
+    for (uint16_t num = 2u; num < 2u + WEEK_WATCH_EVENTS; num++) {
         kit_event(num, KIT_MONDAY - KIT_HOUR, WEEK_WATCH_PUBLISHED);
     }
     CHECK_EQ_U64(test, kit_row(), 1u);

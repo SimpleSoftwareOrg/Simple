@@ -65,6 +65,11 @@ static void t_a_switch_from_every_group_is_a_start_with_new_links(ctest_t *test)
     CHECK(test, same_from_every_group(BESIDE_OLD_LINK));
 }
 
+static void t_a_switch_back_to_a_program_without_a_system_is_a_start(ctest_t *test) {
+    CHECK(test, same_from_every_group(BESIDE_FEWER_SYSTEMS));
+    CHECK(test, beside_states_of(BESIDE_OLD)->audit.orders > 0);
+}
+
 static bool ready(void) {
     bool folded = beside_start(BESIDE_SAME) && beside_traffic(0, ROUNDS) && beside_begin() == EVHOST_OK && beside_catch_up(ONE_GROUP);
     evhost_close(&kit_host);
@@ -251,4 +256,5 @@ CTEST_SUITE("evhost_resume",
             {"the_last_delivery_is_given_again_and_said_so", t_the_last_delivery_is_given_again_and_said_so},
             {"a_fold_is_used_once_and_the_report_says_so", t_a_fold_is_used_once_and_the_report_says_so},
             {"unread_records_are_judged_as_in_a_start", t_unread_records_are_judged_as_in_a_start},
-            {"a_catalog_of_another_history_ends_the_fold", t_a_catalog_of_another_history_ends_the_fold})
+            {"a_catalog_of_another_history_ends_the_fold", t_a_catalog_of_another_history_ends_the_fold},
+            {"a_switch_back_to_a_program_without_a_system_is_a_start", t_a_switch_back_to_a_program_without_a_system_is_a_start})

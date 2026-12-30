@@ -32,3 +32,5 @@ The start month may be later than the end month (summer over new year).
 - `month_days` of a month outside 1 to 12 is 31. The other primitives expect values of the supported years.
 
 `lib/fmt/eutime` knows only the European Union rule; here the rule is a setting.
+
+`posting_zone_day_from_civil` answers for the years 1 to 9999: a month that is none gives a day long before them, and a day behind the end of its month goes on in the next. `posting_zone_civil_from_day` gives the first or the last day of these years for a day outside them.

@@ -3,6 +3,8 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
+#include "lib/base/core/parse.h"
 #include "lib/fmt/jpull/jpull.h"
 #include "lib/fmt/jutf8/jutf8.h"
 #include "systems/posting/channels/viber/src/viber_parse_part.h"
@@ -16,20 +18,13 @@ enum {
     VIBER_KEY_OTHER = 5
 };
 
+enum { U32_DIGITS_MAX = sizeof "4294967295" - 1 };
+
 static bool parse_u32_digits(core_str_t text, uint32_t *out_val) {
-    uint32_t acc = 0;
-    if (text.ptr == NULL || text.len == 0 || text.len > 10) return false;
+    uint64_t wide = 0;
+    if (text.ptr == NULL || text.len == 0 || text.len > U32_DIGITS_MAX) return false;
     if (text.len > 1 && text.ptr[0] == '0') return false;
-    for (size_t idx = 0; idx < text.len; idx++) {
-        unsigned char byte_val = (unsigned char)text.ptr[idx];
-        uint32_t digit;
-        if (byte_val < '0' || byte_val > '9') return false;
-        digit = (uint32_t)(byte_val - '0');
-        if (acc > (UINT32_MAX - digit) / 10u) return false;
-        acc = acc * 10u + digit;
-    }
-    *out_val = acc;
-    return true;
+    return core_parse_u64(text, &wide) && core_narrow_u32(wide, out_val);
 }
 
 static bool parse_token_digits(core_str_t text) {
@@ -52,7 +47,7 @@ static size_t append_sanitized(viber_scan *scan, core_str_t text, size_t offset,
     memcpy(sample, text.ptr + offset, take);
     step = json_utf8_seq_len(sample, take);
     if (step == 0 || step > avail || written + step > VIBER_STATUS_MSG_MAX) return 0;
-    if (step == 1 && (sample[0] < 0x20 || sample[0] == 0x7F)) scan->status_message[written] = ' ';
+    if (step == 1 && core_ascii_control(sample[0])) scan->status_message[written] = ' ';
     else memcpy(scan->status_message + written, text.ptr + offset, step);
     return step;
 }

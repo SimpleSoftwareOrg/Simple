@@ -5,7 +5,13 @@
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 
-enum { PC_YEAR_EVENTS = 312, PC_YEAR_STEP_S = 28 * 3600, PC_YEAR_LEAD_S = 29 * 86400, PC_YEAR_OPEN = 24 };
+enum {
+    PC_YEAR_EVENTS = 312,
+    PC_YEAR_STEP_S = 28 * 3600,
+    PC_YEAR_LEAD_S = 29 * 86400,
+    PC_YEAR_OPEN = 24,
+    PC_YEAR_FREED = PC_YEAR_EVENTS - POSTING_EVENT_BOOK_ROWS
+};
 
 static const int64_t PC_YEAR_START_S = 1800000000;
 
@@ -73,7 +79,7 @@ static bool pc_year_look(uint32_t number) {
 static bool pc_year_holds(uint32_t number) {
     uint8_t event_id[16];
     pc_year_id(event_id, 0xE1u, number);
-    for (uint32_t index = 0; index < 64; index++) {
+    for (uint32_t index = 0; index < POSTING_EVENT_BOOK_ROWS; index++) {
         if (memcmp(pc_year_state.events[index].event_id, event_id, 16) == 0) return true;
     }
     return false;
@@ -112,8 +118,8 @@ static void t_pc_year_keeps_every_upcoming_event(ctest_t *test) {
 
 static void t_pc_year_post_of_a_freed_event_shows_text_without_event(ctest_t *test) {
     pc_year_run(test);
-    CHECK(test, !pc_year_holds(240));
-    CHECK(test, pc_year_look(240));
+    CHECK(test, !pc_year_holds(PC_YEAR_FREED));
+    CHECK(test, pc_year_look(PC_YEAR_FREED));
     CHECK_EQ_U64(test, pc_year_view.has_event, 0);
     CHECK_EQ_U64(test, pc_year_view.has_event_time, 0);
     CHECK_EQ_U64(test, pc_year_view.event_title.len, 0);

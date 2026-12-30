@@ -93,6 +93,7 @@ typedef struct costs_month {
     uint32_t n_to_come;
     uint32_t n_unknown_rows;
     uint32_t n_not_final;
+    uint32_t n_tips_known;
     uint32_t n_tips_unknown;
     uint16_t gaps;
     bool net_known;

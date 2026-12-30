@@ -1,5 +1,7 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
+#include "lib/base/core/parse.h"
 #include "systems/posting/shared/posting_media/posting_media.h"
 
 static bool id_byte(unsigned char byte) {
@@ -88,25 +90,14 @@ uint32_t posting_media_to_u32(size_t value) {
 }
 
 bool posting_media_parse_u32(core_str_t text, uint32_t *val_dest) {
-    uint64_t total = 0;
-    if (val_dest == NULL || text.ptr == NULL || text.len == 0) return false;
-    for (size_t pos = 0; pos < text.len; pos++) {
-        unsigned char byte = (unsigned char)text.ptr[pos];
-        if (byte < '0' || byte > '9') return false;
-        total = total * 10u + (uint64_t)(byte - '0');
-        if (total > UINT32_MAX) return false;
-    }
-    memcpy(val_dest, &total, sizeof *val_dest);
-    return true;
+    uint64_t value = 0;
+    if (val_dest == NULL || text.ptr == NULL || !core_parse_u64(text, &value)) return false;
+    return core_narrow_u32(value, val_dest);
 }
 
 bool posting_media_item_digit(unsigned char digit, uint8_t *index_out) {
-    if (index_out == NULL) return false;
-    if (digit == '0') *index_out = 0;
-    else if (digit == '1') *index_out = 1;
-    else if (digit == '2') *index_out = 2;
-    else if (digit == '3') *index_out = 3;
-    else return false;
+    if (index_out == NULL || digit < '0' || digit >= '0' + POSTING_MEDIA_CAROUSEL_MAX) return false;
+    *index_out = digit - '0';
     return true;
 }
 

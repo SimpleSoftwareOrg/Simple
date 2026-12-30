@@ -2,18 +2,33 @@
 
 #include "systems/posting/shared/posting_event_book/posting_event_book.h"
 
+enum {
+    EVENT_TEXT_DJS = 0,
+    EVENT_TEXT_DESCRIPTION_EN,
+    EVENT_TEXT_DESCRIPTION_BG,
+    EVENT_TEXT_SHORT_DESCRIPTION_EN,
+    EVENT_TEXT_SHORT_DESCRIPTION_BG,
+    EVENT_TEXT_DRESS_CODE,
+    EVENT_TEXT_DRESS_CODE_BG,
+    EVENT_TEXT_COUNT
+};
+
+_Static_assert(EVENT_TEXT_COUNT == POSTING_EVENT_TEXTS_COUNT, "every text has its room");
+
 typedef struct event_text_rooms {
     posting_event_texts_room room[POSTING_EVENT_TEXTS_COUNT];
 } event_text_rooms;
 
 static event_text_rooms text_rooms_of(posting_event_book_event *dest) {
-    return (event_text_rooms){.room = {{dest->djs, sizeof dest->djs},
-                                    {dest->description_en, sizeof dest->description_en},
-                                    {dest->description_bg, sizeof dest->description_bg},
-                                    {dest->short_description_en, sizeof dest->short_description_en},
-                                    {dest->short_description_bg, sizeof dest->short_description_bg},
-                                    {dest->dress_code, sizeof dest->dress_code},
-                                    {dest->dress_code_bg, sizeof dest->dress_code_bg}}};
+    return (event_text_rooms){.room = {
+        [EVENT_TEXT_DJS] = {dest->djs, sizeof dest->djs},
+        [EVENT_TEXT_DESCRIPTION_EN] = {dest->description_en, sizeof dest->description_en},
+        [EVENT_TEXT_DESCRIPTION_BG] = {dest->description_bg, sizeof dest->description_bg},
+        [EVENT_TEXT_SHORT_DESCRIPTION_EN] = {dest->short_description_en, sizeof dest->short_description_en},
+        [EVENT_TEXT_SHORT_DESCRIPTION_BG] = {dest->short_description_bg, sizeof dest->short_description_bg},
+        [EVENT_TEXT_DRESS_CODE] = {dest->dress_code, sizeof dest->dress_code},
+        [EVENT_TEXT_DRESS_CODE_BG] = {dest->dress_code_bg, sizeof dest->dress_code_bg},
+    }};
 }
 
 bool posting_event_book_texts_fit(posting_event_book_event *event, const posting_event_texts_head *head, uint32_t tail_bytes) {
@@ -24,13 +39,13 @@ bool posting_event_book_texts_fit(posting_event_book_event *event, const posting
 void posting_event_book_put_texts(posting_event_book_event *event, const posting_event_texts_head *head, const unsigned char *bytes) {
     event_text_rooms rooms = text_rooms_of(event);
     posting_event_texts_put(head, rooms.room, bytes);
-    event->djs_bytes = head->bytes[0];
-    event->description_en_bytes = head->bytes[1];
-    event->description_bg_bytes = head->bytes[2];
-    event->short_description_en_bytes = head->bytes[3];
-    event->short_description_bg_bytes = head->bytes[4];
-    event->dress_code_bytes = head->bytes[5];
-    event->dress_code_bg_bytes = head->bytes[6];
+    event->djs_bytes = head->bytes[EVENT_TEXT_DJS];
+    event->description_en_bytes = head->bytes[EVENT_TEXT_DESCRIPTION_EN];
+    event->description_bg_bytes = head->bytes[EVENT_TEXT_DESCRIPTION_BG];
+    event->short_description_en_bytes = head->bytes[EVENT_TEXT_SHORT_DESCRIPTION_EN];
+    event->short_description_bg_bytes = head->bytes[EVENT_TEXT_SHORT_DESCRIPTION_BG];
+    event->dress_code_bytes = head->bytes[EVENT_TEXT_DRESS_CODE];
+    event->dress_code_bg_bytes = head->bytes[EVENT_TEXT_DRESS_CODE_BG];
     event->cut_fields = head->cut_fields;
 }
 
