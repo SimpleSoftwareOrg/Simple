@@ -12,7 +12,7 @@
 #include "lib/drv/rootload/rootload.h"
 #include "lib/drv/rootsetup/rootsetup.h"
 
-enum { PATH_BYTES = 2000, HALF_A_SECOND_US = 500000, HALVES_HELD = 6 };
+enum { PATH_BYTES = 2000, HALF_A_SECOND_US = 500000, HALVES_HELD = 6, HALVES_WATCHED = 5 };
 
 static const char PORT_TAKEN[] = "the port is in use";
 
@@ -80,7 +80,8 @@ static void t_the_third_wait_is_not_cut_short(ctest_t *test) {
     CHECK(test, waits_and_is_freed() && comes_back());
     CHECK(test, waits_and_is_freed() && comes_back());
     CHECK(test, waits_and_is_freed());
-    CHECK_EQ_I64(test, life_ended(), LIFE_NOT_ENDED);
+    for (uint32_t half = 0; half < HALVES_WATCHED; half++) life_pause(HALF_A_SECOND_US);
+    CHECK(test, life_runs());
     CHECK_EQ_I64(test, life_stop(), ROOT_EXIT_AGAIN);
 }
 
