@@ -1,0 +1,122 @@
+#include "apps/club/clubd/clubd_page_room.h"
+
+#include <stddef.h>
+
+#include "apps/club/clubd/club_page.h"
+#include "apps/club/clubd/clubd_page_switches.h"
+#include "apps/club/clubd/plan/clubd_page_need.h"
+#include "systems/venue/shared/venue_calendar/venue_calendar.h"
+
+_Static_assert(offsetof(clubd_page_room, blocks) == 0, "the page of blocks takes the room for its desk");
+
+static void room_first_told(void *context, const root_page_facts *facts) {
+    clubd_page_room *room = context;
+    room->first.look = (pagelook){0};
+    clubd_page_told(&room->first, facts);
+}
+
+static bool room_first_owned(void *context) {
+    clubd_page_room *room = context;
+    return clubd_page_owned(&room->first);
+}
+
+static pageserve_person room_first_person(void *context, core_str_t email) {
+    clubd_page_room *room = context;
+    return clubd_page_person(&room->first, email);
+}
+
+static bool room_first_begin(void *context, const pageserve_ask *ask) {
+    clubd_page_room *room = context;
+    return clubd_page_begin(&room->first, ask);
+}
+
+static pageserve_step room_first_step(void *context, core_buf_t *lines) {
+    clubd_page_room *room = context;
+    return clubd_page_step(&room->first, lines);
+}
+
+static void room_first_drop(void *context) {
+    clubd_page_room *room = context;
+    clubd_page_drop(&room->first);
+}
+
+static core_str_t room_first_name(void *context) {
+    clubd_page_room *room = context;
+    return clubd_page_name(&room->first);
+}
+
+static pageserve_read room_first_slowest(void *context) {
+    clubd_page_room *room = context;
+    return clubd_page_slowest(&room->first);
+}
+
+static void room_blocks_told(void *context, const root_page_facts *facts) {
+    clubd_page_room *room = context;
+    if (clubd_screens_open(&room->screens, sizeof room->screens) == NULL) return;
+    clubd_plan_open(&room->plan, &room->rules, &room->screens);
+    room->first.look = (pagelook){0};
+    room->blocks.plan = &room->plan;
+    room->blocks.first = &room->first;
+    room->blocks.kept.look = NULL;
+    room->blocks.reads = 0;
+    clubd_blocks_told(&room->blocks, facts);
+}
+
+static bool room_press_begin(void *context, const pageserve_press *press) {
+    clubd_page_room *room = context;
+    return clubd_press_desk_begin(&room->blocks.press, press);
+}
+
+static pageserve_step room_press_step(void *context, const pageserve_press_handle *handle, pageserve_press_answer *answer) {
+    clubd_page_room *room = context;
+    return clubd_press_desk_step(&room->blocks.press, handle, answer);
+}
+
+static void room_press_drop(void *context, const pageserve_press_handle *handle) {
+    clubd_page_room *room = context;
+    clubd_press_desk_drop(&room->blocks.press, handle);
+}
+
+bool clubd_page_room_under_way(void *room) {
+    const clubd_page_room *held = room;
+    return clubd_press_desk_under_way(&held->blocks.press);
+}
+
+bool clubd_page_room_check(void *room, char *problem, uint32_t capacity) {
+    clubd_page_room *held = room;
+    clubd_screens_room *screens = clubd_screens_open(&held->screens, sizeof held->screens);
+    return screens != NULL && clubd_blocks_check_in(screens, SIZE_MAX, problem, capacity);
+}
+
+const root_club_page clubd_room_blocks_page = {
+    .asks = {.person = clubd_blocks_person, .begin = clubd_blocks_begin, .step = clubd_blocks_step, .drop = clubd_blocks_drop,
+             .page_name = clubd_blocks_name, .slowest_read = clubd_blocks_slowest, .turn_to = clubd_blocks_turn_to,
+             .marks = true, .places = PAGESERVE_CONNECTIONS},
+    .told = room_blocks_told,
+    .owned = clubd_blocks_owned,
+    .need_of = clubd_page_need_of,
+    .read_off = clubd_switch_off,
+    .read_press = clubd_switch_press,
+    .presses = {.begin = room_press_begin, .step = room_press_step, .drop = room_press_drop},
+    .shell = {.bytes = clubd_club_page, .len = CLUBD_CLUB_SHELL_BYTES},
+    .files = clubd_blocks_files,
+    .file_count = CLUBD_BLOCKS_FILES,
+    .files_mark = "000000000000",
+    .base_offset_s = VENUE_CALENDAR_UTC_OFFSET_S,
+    .viewers = true,
+};
+
+const root_club_page clubd_room_page = {
+    .asks = {.person = room_first_person, .begin = room_first_begin, .step = room_first_step,
+             .drop = room_first_drop, .page_name = room_first_name, .slowest_read = room_first_slowest},
+    .told = room_first_told,
+    .owned = room_first_owned,
+    .need_of = clubd_page_need_of,
+    .switched = &clubd_room_blocks_page,
+    .shell = {.bytes = clubd_club_page, .len = CLUBD_CLUB_SHELL_BYTES},
+    .files = clubd_page_files,
+    .file_count = CLUBD_PAGE_FILES,
+    .files_mark = "000000000000",
+    .base_offset_s = VENUE_CALENDAR_UTC_OFFSET_S,
+    .viewers = true,
+};

@@ -60,6 +60,7 @@ c_library(
         "clubd_page_held.c",
         "clubd_page_kept.c",
         "clubd_page_keys.c",
+        "clubd_page_room.c",
         "clubd_page_switches.c",
     ],
     headers = [
@@ -69,6 +70,7 @@ c_library(
         "clubd_page_desk.h",
         "clubd_page_kept.h",
         "clubd_page_keys.h",
+        "clubd_page_room.h",
         "clubd_page_switches.h",
     ],
     deps = [
@@ -654,6 +656,12 @@ c_test(
     name = "page_switch_test",
     srcs = ["tests/page_switch_test.c"],
     deps = ["//apps/club/clubd/plan:plan", ":page", ":page_kit", "//lib/view/pageblocks:pageblocks"],
+)
+
+c_test(
+    name = "page_one_room_test",
+    srcs = ["tests/page_one_room_test.c"],
+    deps = [":page", ":page_kit", "//lib/fmt/sha256:sha256"],
 )
 
 c_test(
