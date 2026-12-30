@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_library", "c_shared", "c_test")
 
 c_embed(name = "media_page", src = "page/media.html", symbol = "clubd_media_page", max_bytes = 16384)
 
@@ -124,6 +124,39 @@ c_library(
     deps = ["//lib/mod/mcpserve:mcpserve"],
     exported_deps = ["//lib/drv/blobs:blobs"],
 )
+
+c_library(
+    name = "file",
+    srcs = ["clubd_file.c", "clubd_file_keys.c"],
+    headers = ["clubd_file_keys.h"],
+    deps = [
+        "//apps/club/app:file",
+        "//apps/club/app:lists",
+        "//apps/club/app:wires",
+        ":kept",
+        ":keys",
+        ":keys_page",
+        ":keys_script",
+        ":keys_shell",
+        ":keys_style",
+        ":media_page",
+        ":media_script",
+        ":page",
+        "//apps/club/venue:venue",
+        "//lib/drv/rootapp:export",
+        "//lib/mod/mcpserve:mcpserve",
+        "//systems/front/mcp/catalog:catalog",
+        "//systems/house/system:file",
+        "//systems/house/system:system",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/system:file",
+        "//systems/posting/system:system",
+    ],
+    exported_deps = ["//lib/drv/rootsetup:rootsetup"],
+    visibility = ["//apps/club/..."],
+)
+
+c_shared(name = "club_so", deps = [":file"], symbol = "simple_application", max_bytes = 16777216, visibility = ["//apps/club/..."])
 
 c_library(
     name = "root",
@@ -278,6 +311,24 @@ c_library(
     ],
     exported_deps = [":keys_kit", "//lib/fmt/sha256:sha256"],
 )
+
+c_library(
+    name = "form_kit",
+    srcs = ["tests/form_kit.c"],
+    headers = ["tests/form_kit.h"],
+    deps = ["//lib/base/core:core"],
+    exported_deps = [":page_kit", "//apps/club/host:rooms", "//lib/drv/rootapp:rootapp"],
+)
+
+c_test(name = "file_test", srcs = ["tests/file_test.c"], deps = [":file", ":form_kit"])
+
+c_test(name = "file_keys_test", srcs = ["tests/file_keys_test.c"], deps = [":file", ":form_kit", ":keys_kit"])
+
+c_test(name = "file_press_test", srcs = ["tests/file_press_test.c"], deps = [":file", ":form_kit", ":keys_kit"])
+
+c_test(name = "two_forms_test", srcs = ["tests/two_forms_test.c"], deps = [":file", ":keys", ":page", ":root", "//apps/club/app:app", "//apps/club/host:rooms", "//lib/drv/rootapp:rootapp"])
+
+c_test(name = "loaded_test", srcs = ["tests/loaded_test.c"], deps = [":club_so_bytes", ":form_kit", "//apps/demo/host:order_kit"])
 
 c_test(name = "page_ports_test", srcs = ["tests/page_ports_test.c"], deps = [":page_kit", ":store_kit", "//apps/club/app:app", "//systems/posting/system:system", "//systems/venue/shared/venue_people:venue_people"])
 
