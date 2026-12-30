@@ -31,7 +31,7 @@ static bool local_allowed;
 
 static const char *refusal(const rootapp_export *exported) {
     const evseat_room room = room_of();
-    const rootapp_host host = {.room = &room, .page_room = page_at, .page_room_bytes = PAGE_BYTES, .digits = "fedcba987654", .local_allowed = local_allowed};
+    const rootapp_host host = {.room = &room, .page_room = page_at, .page_room_bytes = PAGE_BYTES, .local_allowed = local_allowed};
     rootapp_state state = rootapp_begin(&application, exported, &host);
     for (uint32_t turn = 0; state == ROOTAPP_GOING && turn < EV_MAX_SYSTEMS + 1u; turn++) state = rootapp_turn(&application);
     return state == ROOTAPP_REFUSED ? application.sentence : "taken";
@@ -86,8 +86,10 @@ static void t_only_the_program_decides_about_a_local_sign_in(ctest_t *test) {
 
 static void t_only_the_program_says_which_file_the_application_is(ctest_t *test) {
     const root_config config = {.host = &small_host, .application = "000000000000"};
+    const evseat_room room = room_of();
+    const rootapp_host host = {.room = &room, .digits = "fedcba987654"};
     const rootapp_export exported = whole(&config);
-    CHECK_EQ_STR(test, refusal(&exported), "taken");
+    CHECK_EQ_I64(test, rootapp_begin(&application, &exported, &host), ROOTAPP_GOING);
     CHECK_EQ_STR(test, application.config.application, "fedcba987654");
 }
 
