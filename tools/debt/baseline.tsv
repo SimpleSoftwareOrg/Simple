@@ -1,10 +1,6 @@
 1	13	cyclomatic-complexity	//lib/base/core:buf_test	lib/base/core/tests/buf_test.c	t_put_u64_capacity_boundaries	{"limit":10}
 1	14	cyclomatic-complexity	//lib/base/core:str_test	lib/base/core/tests/str_test.c	t_eq_unequal_cases	{"limit":10}
 1	12	cyclomatic-complexity	//lib/base/core:str_test	lib/base/core/tests/str_test.c	t_starts_with	{"limit":10}
-1	11	cyclomatic-complexity	//lib/fmt/eutime:eutime	lib/fmt/eutime/src/eutime.c	eutime_month_from_text	{"limit":10}
-1	15	cyclomatic-complexity	//lib/fmt/eutime:month_text_test	lib/fmt/eutime/tests/month_text_test.c	t_anything_but_exactly_yyyy_mm_is_rejected	{"limit":10}
-1	15	cyclomatic-complexity	//lib/fmt/eutime:text_test	lib/fmt/eutime/tests/text_test.c	t_anything_but_exactly_yyyy_mm_dd_is_rejected	{"limit":10}
-1	11	cyclomatic-complexity	//lib/fmt/eutime:text_test	lib/fmt/eutime/tests/text_test.c	t_impossible_dates_are_rejected	{"limit":10}
 1	15	cyclomatic-complexity	//lib/fmt/hmac:edge_test	lib/fmt/hmac/tests/edge_test.c	t_null_with_length_rejected_writes_nothing	{"limit":10}
 1	11	cyclomatic-complexity	//lib/fmt/hmac:pinned_test	lib/fmt/hmac/tests/pinned_test.c	t_hmac_sha256_verify_gives_the_pinned_answers_for_every_row	{"limit":10}
 1	18	cyclomatic-complexity	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_mutex_cond_lifecycle	{"limit":10}
