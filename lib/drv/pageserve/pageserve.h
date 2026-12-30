@@ -10,6 +10,7 @@
 #include "lib/base/ports/ports.h"
 #include "lib/drv/loop/drvport.h"
 #include "lib/drv/pageserve/felt/pageserve_given.h"
+#include "lib/drv/pageserve/rate/pageserve_rate.h"
 #include "lib/drv/pageserve/target/pageserve_target.h"
 #include "lib/drv/webhead/webhead.h"
 #include "lib/io/posix_listen/posix_listen.h"
@@ -33,8 +34,7 @@ enum {
     PAGESERVE_LISTEN_MS = 50,
     PAGESERVE_POLL_MS = 10,
     PAGESERVE_AGAIN_MS = 10,
-    PAGESERVE_AWAKE_MS = 30000,
-    PAGESERVE_WINDOW_MS = 60000
+    PAGESERVE_AWAKE_MS = 30000
 };
 
 enum {
@@ -44,14 +44,6 @@ enum {
     PAGESERVE_NAME_BYTES = 24,
     PAGESERVE_LINE_BYTES = 1536,
     PAGESERVE_MARK_SIGNS = 12
-};
-
-enum {
-    PAGESERVE_PERSONS = 32,
-    PAGESERVE_LOOKS = 30,
-    PAGESERVE_CHANGES = 90,
-    PAGESERVE_RECEIPTS = 60,
-    PAGESERVE_PICTURES = 200
 };
 
 enum {
@@ -198,22 +190,6 @@ typedef struct pageserve_config {
     int32_t base_offset_s;
 } pageserve_config;
 
-typedef enum pageserve_kind {
-    PAGESERVE_KIND_LOOK = 0,
-    PAGESERVE_KIND_CHANGE,
-    PAGESERVE_KIND_RECEIPT,
-    PAGESERVE_KIND_PICTURE,
-    PAGESERVE_KINDS
-} pageserve_kind;
-
-typedef struct pageserve_counter {
-    uint32_t number;
-    bool used;
-    uint16_t first[PAGESERVE_KINDS];
-    uint16_t count[PAGESERVE_KINDS];
-    uint64_t stamps[PAGESERVE_LOOKS + PAGESERVE_CHANGES + PAGESERVE_RECEIPTS + PAGESERVE_PICTURES];
-} pageserve_counter;
-
 typedef enum pageserve_phase {
     PAGESERVE_FREE = 0,
     PAGESERVE_HEAD,
@@ -335,7 +311,7 @@ typedef struct pageserve {
     pageserve_work work;
     pageserve_viewer viewer;
     pageserve_given given;
-    pageserve_counter counters[PAGESERVE_PERSONS];
+    pageserve_counters counters;
     pageserve_press_room press_rooms[PAGESERVE_PRESS_PLACES];
     pageserve_slot slots[PAGESERVE_CONNECTIONS];
 } pageserve;

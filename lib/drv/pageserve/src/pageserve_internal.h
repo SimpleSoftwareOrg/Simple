@@ -66,8 +66,6 @@ __attribute__((warn_unused_result)) pageserve_place pageserve_place_of(const pag
 
 __attribute__((warn_unused_result)) bool pageserve_query_read(webhead_bytes query, pageserve_target *target);
 
-__attribute__((warn_unused_result)) bool pageserve_rate_take(pageserve *driver, uint32_t number, pageserve_kind kind);
-
 __attribute__((warn_unused_result)) bool pageserve_viewing(const pageserve_slot *slot);
 __attribute__((warn_unused_result)) uint16_t pageserve_viewer_status(pageserve *driver, pageserve_slot *slot, pageserve_route route, uint16_t status);
 
