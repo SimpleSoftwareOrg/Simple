@@ -102,9 +102,9 @@ static uint64_t next_number(const keyring_book *book, const keyring_run *run) {
     return last + (step < room ? step : room);
 }
 
-bool keyring_want_lock(const keyring_lists *lists, const keyring_present *after, uint8_t why, ev_out *out) {
+void keyring_want_lock(const keyring_lists *lists, const keyring_present *after, uint8_t why, ev_out *out) {
     keyring_book_lock_wanted wanted = {.number = next_number(lists->book, lists->run), .openers = after->openers,
                                        .why = why == 0u ? KEYRING_LOCK_OPENER_IN : why};
-    if (wanted.number == 0u || after->machines == 0u || after->papers == 0u) return true;
-    return keyring_emit_lock_wanted(out, &wanted);
+    if (wanted.number == 0u || after->machines == 0u || after->papers == 0u) return;
+    keyring_emit_lock_wanted(out, &wanted);
 }

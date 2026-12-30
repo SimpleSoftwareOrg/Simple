@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/money/view_cash_write/src/view_cash_write_glue.h"
 
 static const rows_fill_fn view_cash_write_changed[VIEW_CASH_WRITE_TOOLS] = {
@@ -59,7 +60,7 @@ static view_cash_write_plan view_cash_write_outcome_plan(const view_cash_write_s
 
 view_cash_write_plan view_cash_write_plan_for(const view_cash_write_subject *subject) {
     uint16_t tool = subject->answered->call.ticket.tool;
-    uint32_t tail_bytes = (uint32_t)subject->text.len;
+    uint32_t tail_bytes = core_at_most_u32(subject->text.len, UINT32_MAX);
     if (subject->answered->text_bytes != tail_bytes || tool < VIEW_CASH_WRITE_FIRST_TOOL || tool >= VIEW_CASH_WRITE_TOOLS) {
         return view_cash_write_broken();
     }

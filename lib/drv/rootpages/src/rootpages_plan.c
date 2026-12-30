@@ -11,7 +11,7 @@ const char root_pages_off[] = "no page server: ";
 static const char NO_SEAT[] = "the program has no place for its driver";
 
 void root_pages_say_off(const root_crew *crew, const char *cause) {
-    (void)root_fail_on(crew, root_pages_off, core_str_from_cstr(cause));
+    root_warn_on(crew, root_pages_off, core_str_from_cstr(cause));
 }
 
 static core_str_t root_pages_line(const root_memory *memory, const char *name) {
@@ -93,7 +93,7 @@ static void root_pages_note_take(const root_crew *crew, core_str_t note) {
     root_pages *pages = &crew->memory->pages;
     if (note.ptr == NULL) return;
     if (!root_pages_note_sound(note)) {
-        (void)root_fail(crew, "PAGE_NOTE is left out");
+        root_warn(crew, "PAGE_NOTE is left out");
         return;
     }
     memcpy(pages->note_bytes, note.ptr, note.len);
@@ -103,8 +103,11 @@ static void root_pages_note_take(const root_crew *crew, core_str_t note) {
 static void root_pages_viewer_take(const root_crew *crew, core_str_t viewer) {
     root_pages *pages = &crew->memory->pages;
     if (viewer.ptr == NULL) return;
-    if (!pages->page->viewers || !root_pages_viewer_sound(viewer, root_pages_line(crew->memory, "ACCESS_READER_CLIENT_ID"))) {
-        (void)root_fail(crew, "PAGE_VIEWER_CLIENT_ID is left out");
+    if (!pages->page->viewers ||
+        !root_pages_viewer_sound(viewer, root_pages_line(crew->memory, "ACCESS_READER_CLIENT_ID"),
+                                 root_pages_line(crew->memory, "ACCESS_DESK_CLIENT_ID"),
+                                 root_pages_line(crew->memory, "ACCESS_INBOX_CLIENT_ID"))) {
+        root_warn(crew, "PAGE_VIEWER_CLIENT_ID is left out");
         return;
     }
     memcpy(pages->viewer_bytes, viewer.ptr, viewer.len);
@@ -122,7 +125,7 @@ static const root_club_page *root_pages_choose(const root_crew *crew, const root
     root_pages_choice choice = root_pages_chosen(blocks);
     if (choice == ROOT_PAGES_FIRST) return page;
     if (choice == ROOT_PAGES_SWITCHED && page->switched != NULL) return page->switched;
-    (void)root_fail(crew, "PAGE_BLOCKS is left out");
+    root_warn(crew, "PAGE_BLOCKS is left out");
     return page;
 }
 
@@ -148,7 +151,7 @@ static uint64_t root_pages_off_take(const root_crew *crew, root_page_switch_fn r
     uint64_t bits = 0;
     char bad[ROOT_PAGE_SWITCH_BAD_BYTES + 1];
     if (root_pages_switch_read(root_pages_line(crew->memory, "PAGE_OFF"), reader, &bits, bad)) return bits;
-    (void)root_fail_on(crew, bits == 0 ? "PAGE_OFF is not understood, no page is off: " : "PAGE_OFF is not understood in full, the pages known here stay off: ",
+    root_warn_on(crew, bits == 0 ? "PAGE_OFF is not understood, no page is off: " : "PAGE_OFF is not understood in full, the pages known here stay off: ",
                        core_str_from_cstr(bad));
     return bits;
 }
@@ -157,7 +160,7 @@ static uint64_t root_pages_press_take(const root_crew *crew, root_page_switch_fn
     uint64_t bits = 0;
     char bad[ROOT_PAGE_SWITCH_BAD_BYTES + 1];
     if (root_pages_switch_read(root_pages_line(crew->memory, "PAGE_PRESS"), reader, &bits, bad)) return bits;
-    (void)root_fail_on(crew, "PAGE_PRESS is not understood: ", core_str_from_cstr(bad));
+    root_warn_on(crew, "PAGE_PRESS is not understood: ", core_str_from_cstr(bad));
     return 0;
 }
 

@@ -96,6 +96,9 @@ it without a seam call. `pproc_poll_exit` and `pproc_kill_step` accept a pending
 `pproc_close` (allowed after the exit is recorded) closes the pidfd, both read ends, any open input write end and
 `error_fd` when it is still open through `close` and returns the object to its idle state; a run that never exited
 is refused with `PPROC_ARG`.
+`pproc_drop`, `pproc_drop_input`, `pproc_kill_ask` and `pproc_kill_now` do the work of `pproc_close`, `pproc_end_input` and
+`pproc_kill_step` and give nothing back, for a caller that has nothing to do after them. `pproc_kill_now` sends both signals at once.
+A signal that could not be sent stays in the object (`pproc_error`).
 
 ## Input
 

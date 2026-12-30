@@ -222,8 +222,8 @@ bool telegram_send_bench_unpack_req(const unsigned char *payload, uint32_t len, 
     parts->host = telegram_send_bench_slice(base, &cursor, parts->fixed.host_bytes);
     parts->path = telegram_send_bench_slice(base, &cursor, parts->fixed.path_bytes);
     parts->content_type = telegram_send_bench_slice(base, &cursor, parts->fixed.type_bytes);
-    (void)telegram_send_bench_slice(base, &cursor, parts->fixed.auth_bytes);
-    (void)telegram_send_bench_slice(base, &cursor, parts->fixed.capture_bytes);
+    cursor += parts->fixed.auth_bytes;
+    cursor += parts->fixed.capture_bytes;
     parts->body = telegram_send_bench_slice(base, &cursor, parts->fixed.body_bytes);
     return true;
 }

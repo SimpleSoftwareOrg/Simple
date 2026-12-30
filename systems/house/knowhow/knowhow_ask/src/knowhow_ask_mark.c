@@ -49,7 +49,7 @@ void knowhow_ask_check(const knowhow_ask_run *run) {
     uint32_t number = 0;
     int32_t today = knowhow_columns_today(run->head->time_us);
     const knowhow_keep_article *article = NULL;
-    (void)knowhow_ask_id(run->reader, "article", true, &number);
+    number = knowhow_ask_id(run->reader, "article", true);
     article = knowhow_ask_article(run, number, HOUSE_KNOWHOW_CHECK);
     if (article != NULL) knowhow_ask_known(run, check_keys, CHECK_KEYS);
     if (article != NULL && !args_failing(run->reader) && (today < KNOWHOW_DAY_MIN || today > KNOWHOW_DAY_MAX)) {
@@ -76,11 +76,11 @@ void knowhow_ask_archive(const knowhow_ask_run *run) {
     uint32_t number = 0;
     bool archived = true;
     const knowhow_keep_article *article = NULL;
-    (void)knowhow_ask_id(run->reader, "article", true, &number);
+    number = knowhow_ask_id(run->reader, "article", true);
     article = knowhow_ask_article(run, number, HOUSE_KNOWHOW_ARCHIVE);
     if (article != NULL) {
         knowhow_ask_known(run, archive_keys, ARCHIVE_KEYS);
-        (void)args_bool(run->reader, &archived_field, &archived);
+        archived = args_bool_or(run->reader, &archived_field, true);
     }
     if (knowhow_ask_refused(run) || article == NULL) return;
     archive_now(run, article, archived);

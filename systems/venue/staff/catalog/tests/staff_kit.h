@@ -34,7 +34,7 @@ void staff_kit_set_record_field(staff_kit_payload *payload, const ev_entry *entr
 __attribute__((warn_unused_result)) evcat_validity staff_kit_judge(const ev_entry *entry, const staff_kit_payload *payload);
 __attribute__((warn_unused_result)) evcat_validity staff_kit_with(const ev_entry *entry, const char *name, int64_t value);
 __attribute__((warn_unused_result)) bool staff_kit_model_valid(const ev_entry *entry, const unsigned char *bytes, uint32_t length);
-__attribute__((warn_unused_result)) int staff_kit_edges(const ev_entry *entry);
-__attribute__((warn_unused_result)) int staff_kit_record_edges(const ev_entry *entry);
+__attribute__((warn_unused_result)) uint32_t staff_kit_edges(const ev_entry *entry);
+__attribute__((warn_unused_result)) uint32_t staff_kit_record_edges(const ev_entry *entry);
 
 #endif

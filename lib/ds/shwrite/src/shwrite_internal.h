@@ -112,7 +112,7 @@ __attribute__((warn_unused_result)) bool shwrite_join(core_str_t folder, core_st
 
 __attribute__((warn_unused_result)) shwrite_change *shwrite_find_change(shwrite_list *list, core_str_t path);
 __attribute__((warn_unused_result)) shwrite_change *shwrite_add(shwrite_work *work, shwrite_kind kind, core_str_t path);
-__attribute__((warn_unused_result)) bool shwrite_settle(shwrite_work *work);
+void shwrite_settle(shwrite_work *work);
 __attribute__((warn_unused_result)) core_str_t shwrite_made_from(const shwrite_list *list, size_t start);
 
 void shwrite_walk_begin(shwrite_work *work, core_str_t folder);

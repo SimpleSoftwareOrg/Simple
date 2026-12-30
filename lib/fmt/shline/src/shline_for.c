@@ -91,7 +91,7 @@ static bool shline_for_ends(shline_reader *reader) {
         return shline_misses(reader);
     }
     if (byte == ';') {
-        (void)shline_take(&reader->cursor);
+        shline_pass(&reader->cursor);
     }
     return shline_lines(reader);
 }

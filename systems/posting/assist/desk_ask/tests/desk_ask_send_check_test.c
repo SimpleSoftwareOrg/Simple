@@ -97,7 +97,7 @@ static const send_check_row send_check_rows[] = {
 };
 
 static void send_check_ask(ctest_t *test, uint16_t tool, int64_t after_s) {
-    desk_ask_bench_call call = {.tool = tool, .caller = 2u, .person = DESK_ASK_BENCH_WORKER, .conn = 5u,
+    desk_ask_bench_call call = {.tool = tool, .caller = 4u, .person = DESK_ASK_BENCH_WORKER, .conn = 5u,
                                 .now_utc = DESK_ASK_BENCH_START_UTC + after_s, .args = send_check_args};
     CHECK_EQ_I64(test, desk_ask_bench_ask(&send_check_bench, &call), EVTEST_OK);
     CHECK(test, desk_ask_bench_records_valid(&send_check_bench));

@@ -25,12 +25,17 @@ bool shread_add(shread_spot *spot, core_str_t part) {
     return true;
 }
 
-bool shread_climb(shread_spot *spot) {
-    if (spot->length == 0) return false;
+void shread_leave(shread_spot *spot) {
+    if (spot->length == 0) return;
     while (spot->length != 0 && spot->path[spot->length - 1u] != '/') spot->length--;
     if (spot->length != 0) spot->length--;
     spot->row = NULL;
-    return true;
+}
+
+bool shread_climb(shread_spot *spot) {
+    bool below = spot->length != 0;
+    shread_leave(spot);
+    return below;
 }
 
 bool shread_is_folder(const treerows_row *row) {
@@ -76,7 +81,7 @@ static shread_found follow_link(path_way *way) {
     core_str_t target = {0};
     way->followed++;
     if (way->followed > FOLLOWED || !tree->bytes(tree->context, way->spot->row, &target)) return SHREAD_OUTSIDE;
-    (void)shread_climb(way->spot);
+    shread_leave(way->spot);
     return push(way, target) ? SHREAD_FOUND : SHREAD_OUTSIDE;
 }
 

@@ -91,5 +91,5 @@ void sock_serve_keys(sock *driver, uint32_t index, const drv_turn *turn) {
     }
     if (!sock_reads_now(driver, turn)) return;
     if (fetching(pace_now(driver)) && sock_now(driver) < slot->deadline_ms) return;
-    (void)sock_frame(driver, index, sock_has(slot, SOCK_PEER_DONE), false);
+    if (!sock_frame(driver, index, sock_has(slot, SOCK_PEER_DONE), false)) sock_drop(driver, index);
 }

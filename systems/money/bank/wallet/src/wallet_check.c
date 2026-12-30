@@ -15,11 +15,11 @@ bool wallet_account_zero(const uint8_t account[BANK_ID_BYTES]) {
     return wallet_bytes_zero(account, BANK_ID_BYTES);
 }
 
-int wallet_account_order(const uint8_t left[BANK_ID_BYTES], const uint8_t right[BANK_ID_BYTES]) {
+int32_t wallet_account_order(const uint8_t left[BANK_ID_BYTES], const uint8_t right[BANK_ID_BYTES]) {
     return memcmp(left, right, BANK_ID_BYTES);
 }
 
-int wallet_text_order(core_str_t left, core_str_t right) {
+int32_t wallet_text_order(core_str_t left, core_str_t right) {
     size_t shorter = left.len < right.len ? left.len : right.len;
     int order = shorter == 0 ? 0 : memcmp(left.ptr, right.ptr, shorter);
     if (order != 0) return order;

@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/bank/view_card/tests/view_card_bench.h"
 
 const char card_ice_id[] = "3b1f0c2e-8a47-4d55-b0c1-2e3f4a5b6c7d";
@@ -107,7 +108,7 @@ bool card_payee_named(const char *account, uint8_t field, core_str_t text) {
     memset(&name, 0, sizeof name);
     if (!wallet_id_from_text(core_str_from_cstr(account), name.account) || text.len > BANK_NAME_MAX) return false;
     name.field = field;
-    name.len = (uint8_t)text.len;
+    name.len = testfit_u8(text.len);
     memcpy(name.text, text.ptr, text.len);
     return fold_into(&wallet_module, card_wallet(), BANK_WALLET_BENEFICIARY_NAMED, &name);
 }
@@ -116,7 +117,7 @@ bool card_payee_flagged(const char *account, const char *iban, uint8_t flags) {
     bank_wallet_beneficiary payee;
     memset(&payee, 0, sizeof payee);
     if (!wallet_id_from_text(core_str_from_cstr(account), payee.account)) return false;
-    payee.iban_len = (uint8_t)strlen(iban);
+    payee.iban_len = testfit_u8(strlen(iban));
     memcpy(payee.iban, iban, payee.iban_len);
     payee.flags = flags;
     payee.currency = VIEW_CARD_CURRENCY_EUR;
@@ -146,7 +147,7 @@ bool card_txn(uint32_t seed, int64_t created_utc, int64_t amount_cents, const ch
     txn.wallet = 100000000001u;
     txn.subtype = 3;
     txn.type = 2;
-    txn.text_len = (uint8_t)length;
+    txn.text_len = testfit_u8(length);
     memcpy(txn.text, note, length);
     return card_put_txn(&txn);
 }

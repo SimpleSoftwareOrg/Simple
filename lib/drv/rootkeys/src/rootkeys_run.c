@@ -177,7 +177,7 @@ static void root_keys_wipe(void *bytes, size_t len) {
 
 void root_keys_end(const root_crew *crew) {
     root_keys *keys = &crew->memory->keys;
-    if (keys->listening) (void)plis_close(crew->world->keys_listener);
+    if (keys->listening) plis_drop(crew->world->keys_listener);
     keys->listening = false;
     root_keys_wipe(&keys->server, sizeof keys->server);
     if (keys->opened && crew->world->close != NULL) crew->world->close(crew->world->context, ROOT_PLACE_KEYS);

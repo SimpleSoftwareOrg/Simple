@@ -57,7 +57,7 @@ static void scan_file(uint32_t file) {
     char path[24] = "scans/scan-";
     export_invoice_seed seed = {.drive_id = drive, .path = path, .mime = 1};
     uint32_t value = file;
-    for (size_t place = 4; place-- > 0; value /= 10u) drive[6u + place] = path[11u + place] = (char)('0' + value % 10u);
+    for (size_t place = 4; place-- > 0; value /= 10u) drive[6u + place] = path[11u + place] = '0' + value % 10u;
     export_invoices()->n_records = file - 1u;
     (void)export_invoice(&seed);
     export_invoices()->records[file - 1u].verdict = 0;

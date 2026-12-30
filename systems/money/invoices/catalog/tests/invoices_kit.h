@@ -23,8 +23,8 @@ void invoices_kit_set_records(invoices_kit_payload *payload, const ev_entry *ent
 __attribute__((warn_unused_result)) evcat_validity invoices_kit_judge(const ev_entry *entry, const invoices_kit_payload *payload);
 __attribute__((warn_unused_result)) bool invoices_kit_model_valid(const ev_entry *entry, const unsigned char *bytes, uint32_t length);
 __attribute__((warn_unused_result)) const ev_entry *invoices_kit_own_entry(uint16_t index);
-__attribute__((warn_unused_result)) int invoices_kit_edges(const ev_entry *entry);
-__attribute__((warn_unused_result)) int invoices_kit_record_edges(const ev_entry *entry);
+__attribute__((warn_unused_result)) uint32_t invoices_kit_edges(const ev_entry *entry);
+__attribute__((warn_unused_result)) uint32_t invoices_kit_record_edges(const ev_entry *entry);
 __attribute__((warn_unused_result)) uint16_t invoices_kit_index(const ev_field *fields, uint16_t count, const char *name);
 __attribute__((warn_unused_result)) const ev_field *invoices_kit_field(const ev_entry *entry, const char *name);
 __attribute__((warn_unused_result)) evcat_validity invoices_kit_with(const ev_entry *entry, const char *name, int64_t value);

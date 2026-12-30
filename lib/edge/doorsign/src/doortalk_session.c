@@ -27,6 +27,6 @@ void doortalk_session_open(const doortalk_session *session, doortalk_result *res
     session->numbers->last_session = event.session;
     doortalk_say(result, &passkeys_session_opened_entry, &event);
     if (result->event_count > 0) {
-        (void)doortalk_text(session->random, DOORTALK_RANDOM_BYTES, result->token);
+        result->token[doortalk_text(session->random, DOORTALK_RANDOM_BYTES, result->token)] = '\0';
     }
 }

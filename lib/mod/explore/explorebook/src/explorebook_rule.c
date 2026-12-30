@@ -52,29 +52,36 @@ bool explorebook_has_pending_rule(const explorebook_book *book) {
     return false;
 }
 
-static bool sync_rule(const explorebook_step_ctx *ctx, explorebook_rule_row *rule) {
-    explore_rule_changed event;
-    memset(&event, 0, sizeof event);
-    event.state = explorebook_wanted_rule_state(rule, &event.why, &event.find);
-    if (rule->used == 0 || event.state == rule->state) return false;
-    event.rule_part = rule->rule_part;
-    event.counted = rule->good_judged;
-    event.target = rule->target;
-    event.rule_number = rule->rule_number;
-    event.rule_family = rule->rule_family;
-    event.state_before = rule->state;
-    if (!explorebook_emit_rule_changed(ctx->out, &event)) return false;
-    rule->state = event.state;
-    return true;
+static bool state_moves(const explorebook_rule_row *rule, explore_rule_changed *event) {
+    memset(event, 0, sizeof *event);
+    event->state = explorebook_wanted_rule_state(rule, &event->why, &event->find);
+    return rule->used != 0 && event->state != rule->state;
+}
+
+static void move_state(const explorebook_step_ctx *ctx, explorebook_rule_row *rule, explore_rule_changed *event) {
+    event->rule_part = rule->rule_part;
+    event->counted = rule->good_judged;
+    event->target = rule->target;
+    event->rule_number = rule->rule_number;
+    event->rule_family = rule->rule_family;
+    event->state_before = rule->state;
+    explorebook_emit_rule_changed(ctx->out, event);
+    rule->state = event->state;
 }
 
 void explorebook_sync_rule(const explorebook_step_ctx *ctx, uint32_t rule_idx) {
-    if (rule_idx < EXPLOREBOOK_MAX_RULES) (void)sync_rule(ctx, &ctx->scratch->after.rules[rule_idx]);
+    explorebook_rule_row *rules = ctx->scratch->after.rules;
+    explore_rule_changed event;
+    if (rule_idx < EXPLOREBOOK_MAX_RULES && state_moves(&rules[rule_idx], &event)) move_state(ctx, &rules[rule_idx], &event);
 }
 
 void explorebook_sync_rules(const explorebook_step_ctx *ctx) {
     uint32_t sent = 0;
     for (uint32_t index = 0; index < EXPLOREBOOK_MAX_RULES && sent < EXPLOREBOOK_PER_STEP; index++) {
-        if (sync_rule(ctx, &ctx->scratch->after.rules[index])) sent++;
+        explorebook_rule_row *rule = &ctx->scratch->after.rules[index];
+        explore_rule_changed event;
+        if (!state_moves(rule, &event)) continue;
+        move_state(ctx, rule, &event);
+        sent++;
     }
 }

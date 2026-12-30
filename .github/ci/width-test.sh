@@ -63,6 +63,14 @@ done
 select_ "$work/packages" "$work/packages"
 planned "the whole tree" "$here/timings.tsv" 240/16 "$work/targets"
 is "the whole tree takes all jobs it may" 16 "$(jobs)"
+planned "the whole tree in fewer jobs" "$here/timings.tsv" 240/12 "$work/targets"
+cp "$work/matrix" "$work/whole" && echo all > "$work/select/scope"
+is "a run of everything can be cut by time like that" "" "$("$here/plan.sh" 240/12 "$here/timings.tsv" "$work/select" 240/16 "$work/targets" 2> /dev/null | diff "$work/whole" - | head -c 300)"
+is "a run of everything with fixed numbers cuts no package" "8 0" "$("$here/plan.sh" 3,5 "$here/timings.tsv" "$work/select" 240/16 "$work/targets" 2> /dev/null |
+  jq -r '"\(.include | length) \([.include[].packages | split(" ")[] | select(endswith(":") | not)] | length)"')"
+echo none > "$work/select/scope"
+is "nothing selected is no job, however everything is cut" "0 0" "$(for shards in 3,5 240/12; do "$here/plan.sh" "$shards" "$here/timings.tsv" "$work/select" 240/16 "$work/targets" 2> /dev/null | jq '.include | length'; done | xargs)"
+select_ "$work/packages" "$work/packages"
 planned "two jobs are enough for anything" "$here/timings.tsv" 240/2 "$work/targets"
 picked 7 40 "$work/packages" > "$work/a"
 { cat "$work/a"; echo apps/club/app; } | sort -u > "$work/b"
@@ -250,6 +258,13 @@ is "no word about the number of jobs: a held place counts as one job" "0 1 2 4 6
 for first in 0 7 40; do
   is "all 41 places, each once, from $first on" "$(seq 0 40 | xargs)" "$(at "$held" 0 41 "$first" 41 | tr ' ' '\n' | sort -n | xargs)"
 done
+is "free own places are enough: nothing is lent" "2 4 6 7 8 0 1" "$(at "$held" 0 10 2 7 20/10/3)"
+is "too few own ones: free ones of others come before the held own ones" "2 4 6 7 8 0 1 22 23 24" "$(at "$held" 0 10 2 10 20/10/3)"
+is "so many that KEEP stay free, then the held own ones" "2 4 6 7 8 0 1 22 23 3" "$(at "$held" 0 10 2 10 20/10/8)"
+is "no more free than KEEP: nothing is lent" "2 4 6 7 8 0 1 3 5 9" "$(at "$held" 0 10 2 10 20/10/10)"
+is "held ones of others are not lent and do not count as free" "2 4 6 7 8 0 1 24 25 3" "$(at "$held"$'\n22 1 2026-12-30T01:00:00Z\n23 1 2026-12-30T01:00:00Z' 0 10 2 10 20/10/6)"
+is "no answer: nothing is lent" "9 0 1 2" "$(ANSWERS=none at "$held" 0 10 9 4 20/10/0)"
+is "a broken word about lending is refused" "" "$(at "" 0 10 0 4 20/10 || true)"
 is "more jobs than places is refused" "" "$(at "" 0 10 0 11 || true)"
 [ "$bad" = 0 ] || exit 1
 echo "width-test: $n of $n cases ok"

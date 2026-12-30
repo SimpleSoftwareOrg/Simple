@@ -1,4 +1,5 @@
 #include "lib/sim/checksim/src/checksim_internal.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { DAYS_TO_REPAIR = 5, PROJECT = 1 };
 
@@ -43,7 +44,7 @@ static void set_guard(checksim *sim, const checksim_leak *leak) {
 
 static void close_fault(checksim *sim, uint32_t number) {
     static const faultbook_what steps[] = {FAULTBOOK_ANSWER_CHOSEN, FAULTBOOK_PROVEN, FAULTBOOK_ITEM_GOES_TO_LANDING, FAULTBOOK_ITEM_WAITS};
-    for (uint32_t index = 0; index < sizeof steps / sizeof steps[0]; index++) (void)tell(sim, number, steps[index]);
+    for (uint32_t index = 0; index < sizeof steps / sizeof steps[0]; index++) testfit_sure(tell(sim, number, steps[index]) == FAULTBOOK_YES);
     set_guard(sim, &sim->leaks[number - 1u]);
     if (tell(sim, number, FAULTBOOK_ASKED_TO_CLOSE) == FAULTBOOK_YES) sim->report.closed++;
 }

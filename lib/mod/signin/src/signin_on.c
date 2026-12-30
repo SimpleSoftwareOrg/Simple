@@ -39,12 +39,11 @@ static void say_line(const signin_line_input *input, ev_out *out) {
 
 static void answer(const ev_view *view, const ev_head *head, const signin_request *request, ev_out *out) {
     const signin_limiter *held = signin_read_limiter(view);
-    signin_limiter limiter;
     signin_line_input input = {.check = &request->check, .kid = request->kid, .time_us = head->time_us};
     ask_for_keys(&request->check, out);
     if (held == NULL || !signin_logged(&request->check)) return;
-    limiter = *held;
-    if (signin_limiter_take(&limiter, &input.suppressed)) say_line(&input, out);
+    input.suppressed = held->suppressed;
+    if (signin_limiter_open(held)) say_line(&input, out);
 }
 
 void signin_on_received(const ev_view *view, const ev_head *head, const http_received *event, ev_out *out) {

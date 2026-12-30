@@ -60,5 +60,6 @@ __attribute__((warn_unused_result)) screenasks_answer screenasks_yes(screenasks_
 __attribute__((warn_unused_result)) screenasks_answer screenasks_next(screenasks_book *book, const screenasks_press *press, const screenasks_number *fresh,
                                                                       screenasks_question *held);
 __attribute__((warn_unused_result)) screenasks_answer screenasks_no(screenasks_book *book, const screenasks_press *press, screenasks_question *held);
+void screenasks_close(screenasks_book *book, const screenasks_press *press);
 
 #endif

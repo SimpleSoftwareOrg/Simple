@@ -163,7 +163,7 @@ bool model_in_ranges(uint16_t kind, const unsigned char *payload) {
     }
 }
 
-void model_fill(venue_calendar_calendar *calendar, unsigned events, unsigned series) {
+void model_fill(venue_calendar_calendar *calendar, uint32_t events, uint32_t series) {
     memset(calendar, 0, sizeof *calendar);
     for (unsigned number = 0; number < events; number++) {
         venue_calendar_entry *entry = &calendar->events[number];

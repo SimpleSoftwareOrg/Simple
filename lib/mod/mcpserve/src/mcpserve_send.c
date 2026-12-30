@@ -29,7 +29,7 @@ uint32_t mcpserve_served_systems(const ev_view *view) {
 bool mcpserve_dispatch_possible(const mcpserve_work *work, const mcpserve_dispatch *dispatch) {
     const endpoints_tool *tool = tool_of(work, dispatch->tool);
     if (tool == NULL || dispatch->args.len > CALL_ARGS_MAX) return false;
-    if (dispatch->caller < CALL_CALLER_PERSON || dispatch->caller > CALL_CALLER_LOGGED) return false;
+    if (dispatch->caller < CALL_CALLER_PERSON || dispatch->caller > CALL_CALLER_MAX) return false;
     return ev_view_kind(work->view, envelope_slot(tool)) != EV_NO_KIND;
 }
 
@@ -51,19 +51,18 @@ bool mcpserve_emit_envelope(mcpserve_work *work, const mcpserve_dispatch *dispat
     return true;
 }
 
-bool mcpserve_emit_call(mcpserve_work *work, const mcpserve_pending *pending, const core_str_t *parts) {
+void mcpserve_emit_call(mcpserve_work *work, const mcpserve_pending *pending, const core_str_t *parts) {
     size_t bytes = 0;
     uint32_t tail_bytes = 0;
     unsigned char *tail = NULL;
     for (uint32_t part = 0; part < MCPSERVE_STORED_PARTS; part++) bytes += parts[part].len;
-    if (!core_narrow_u32(bytes, &tail_bytes)) return false;
+    if (!core_narrow_u32(bytes, &tail_bytes)) return;
     tail = mcpserve_emit_pending(work->out, pending, tail_bytes);
-    if (tail == NULL) return false;
+    if (tail == NULL) return;
     for (uint32_t part = 0; part < MCPSERVE_STORED_PARTS; part++) {
         if (parts[part].len > 0u) memcpy(tail, parts[part].ptr, parts[part].len);
         tail += parts[part].len;
     }
     ev_commit(work->out);
     work->opened = 1;
-    return true;
 }

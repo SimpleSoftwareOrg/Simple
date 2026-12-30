@@ -54,9 +54,8 @@ static bool entry_removed(const root_keydir *keydir, const char *name) {
 }
 
 static bool contents_are_good(root_keydir *keydir, const char *path) {
-    if (book_is_private(keydir, path)) return entry_removed(keydir, LEFTOVER);
-    (void)entry_removed(keydir, root_keys_new_file.ptr);
-    return false;
+    const bool is_private = book_is_private(keydir, path);
+    return entry_removed(keydir, is_private ? LEFTOVER : root_keys_new_file.ptr) && is_private;
 }
 
 bool root_keydir_open(root_keydir *keydir, const posix_fs_sys_t *sys, const char *path) {

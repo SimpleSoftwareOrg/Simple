@@ -27,7 +27,7 @@ static bool fill_template(core_str_t tpl, char *room, size_t cap, core_str_t *ou
 static void t_default_limits_and_ids_pinned(ctest_t *test) {
     sources_reviews_settings cfg;
     CHECK(test, reviews_in_bench_open());
-    CHECK(test, reviews_in_poll_settings(reviews_in_bench_poll(), &cfg));
+    reviews_in_poll_settings(reviews_in_bench_poll(), &cfg);
     CHECK_EQ_U64(test, cfg.period_s, 3600);
     CHECK_EQ_U64(test, cfg.cold_start_days, 7);
     CHECK_EQ_U64(test, cfg.channel, 2);

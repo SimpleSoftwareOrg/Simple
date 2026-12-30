@@ -53,12 +53,11 @@ static bool take_option(shwrite_work *work, replace_ask *ask, size_t *index) {
 
 enum { OPERAND_PATH, OPERAND_OLD, OPERAND_NEW, ALL_OPERANDS };
 
-static bool take_operand(replace_ask *ask, core_str_t word) {
+static void take_operand(replace_ask *ask, core_str_t word) {
     if (ask->operands == OPERAND_PATH) ask->path = word;
     if (ask->operands == OPERAND_OLD) ask->old_text = word;
     if (ask->operands == OPERAND_NEW) ask->new_text = word;
     ask->operands++;
-    return true;
 }
 
 static bool parse_args(shwrite_work *work, replace_ask *ask) {
@@ -70,7 +69,7 @@ static bool parse_args(shwrite_work *work, replace_ask *ask) {
             if (!take_option(work, ask, &index)) return false;
             continue;
         }
-        (void)take_operand(ask, word);
+        take_operand(ask, word);
     }
     if (!shwrite_sign_ok(ask->sign)) return shwrite_refuse(work, "the sign has 1 to 16 bytes without blanks");
     return ask->operands == 1 || ask->operands == ALL_OPERANDS ? true : refuse_form(work, ask->sign);

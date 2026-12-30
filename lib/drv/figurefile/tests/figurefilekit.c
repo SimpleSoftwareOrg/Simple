@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "lib/sim/simclock/simclock.h"
+#include "lib/sim/testfit/testfit.h"
 
 typedef struct kit_file {
     figurefile_mark mark;
@@ -35,7 +36,7 @@ static kit_file *find(const char *address) {
 
 static void put_text(kit_file *file, const char *text) {
     ports_wall_time_t now = {0};
-    (void)simclock_wall_now(&clock_now, &now);
+    testfit_sure(simclock_wall_now(&clock_now, &now) == PORTS_WALL_OK);
     (void)snprintf(file->text, sizeof file->text, "%s", text);
     file->there = true;
     file->refusal = 0;

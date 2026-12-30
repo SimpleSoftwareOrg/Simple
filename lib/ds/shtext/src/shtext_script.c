@@ -258,8 +258,8 @@ static bool read_words(shtext_run *run, core_str_t *out) {
     if (editing->place >= editing->script_length || script[editing->place] == '\n') return false;
     size_t start = editing->text_length;
     while (editing->place < editing->script_length && script[editing->place] != '\n') {
-        char sign = '\0';
-        (void)take_byte(editing, script, &sign);
+        char sign = script[editing->place];
+        editing->place++;
         if (sign == '\\' && !read_text_escape(run, &sign)) return false;
         if (!push_text(run, sign)) return false;
     }
@@ -357,7 +357,7 @@ bool shtext_sed_ready(shtext_run *run) {
         if (run->file_count == 0) return false;
         run->single = true;
     } else {
-        (void)shtext_is_plain_files(run);
+        shtext_input_for_none(run);
     }
     return shtext_parse_script(run);
 }

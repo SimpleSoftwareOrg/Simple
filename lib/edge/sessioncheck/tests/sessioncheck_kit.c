@@ -101,8 +101,8 @@ static void cookie_set(sessioncheck_kit_world *world, const char *pattern) {
         world->request.cookie = sessioncheck_kit_field(NULL);
         return;
     }
-    (void)sessioncheck_kit_fill(pattern, world->cookie);
-    world->request.cookie = sessioncheck_kit_field(world->cookie);
+    world->request.cookie.value = (core_str_t){world->cookie, sessioncheck_kit_fill(pattern, world->cookie)};
+    world->request.cookie.count = 1;
 }
 
 static void people_added(sessioncheck_kit_world *world) {

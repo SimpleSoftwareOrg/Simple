@@ -39,34 +39,34 @@ __attribute__((warn_unused_result)) evtest_rc outside_venue_bench_fold(uint16_t 
 __attribute__((warn_unused_result)) evtest_rc outside_venue_bench_fold_at(uint16_t kind, const void *bytes, uint32_t length, int64_t time_us);
 void outside_venue_bench_fold_direct_at(uint16_t kind, const void *bytes, uint32_t length, int64_t time_us);
 __attribute__((warn_unused_result)) evtest_rc outside_venue_bench_step(uint16_t kind, const void *bytes, uint32_t length);
-void outside_venue_bench_sample_of(unsigned index, outside_venue_bench_sample *sample);
+void outside_venue_bench_sample_of(uint32_t index, outside_venue_bench_sample *sample);
 
-void outside_venue_bench_id(uint8_t identity[16], unsigned number);
-void outside_venue_bench_series_id(uint8_t identity[16], unsigned number);
-void outside_venue_bench_resv_id(uint8_t identity[16], unsigned number);
-__attribute__((warn_unused_result)) int64_t outside_venue_bench_start(unsigned night);
+void outside_venue_bench_id(uint8_t identity[16], uint32_t number);
+void outside_venue_bench_series_id(uint8_t identity[16], uint32_t number);
+void outside_venue_bench_resv_id(uint8_t identity[16], uint32_t number);
+__attribute__((warn_unused_result)) int64_t outside_venue_bench_start(uint32_t night);
 __attribute__((warn_unused_result)) bool outside_venue_bench_is(core_str_t value, const char *expected);
 
-__attribute__((warn_unused_result)) calendar_event_set outside_venue_bench_core(unsigned number, int64_t start, int64_t end, uint8_t brand);
+__attribute__((warn_unused_result)) calendar_event_set outside_venue_bench_core(uint32_t number, int64_t start, int64_t end, uint8_t brand);
 __attribute__((warn_unused_result)) bool outside_venue_bench_event_set(const calendar_event_set *core);
-__attribute__((warn_unused_result)) bool outside_venue_bench_event(unsigned number, int64_t start, int64_t end);
-__attribute__((warn_unused_result)) bool outside_venue_bench_text(uint16_t kind, unsigned number, const char *text);
-__attribute__((warn_unused_result)) bool outside_venue_bench_remove_event(unsigned number);
-__attribute__((warn_unused_result)) bool outside_venue_bench_link(unsigned event, unsigned series);
-__attribute__((warn_unused_result)) bool outside_venue_bench_series(unsigned number, const char *name);
-__attribute__((warn_unused_result)) bool outside_venue_bench_drop_series(unsigned number);
-__attribute__((warn_unused_result)) const outside_venue_event *outside_venue_bench_entry(unsigned number);
+__attribute__((warn_unused_result)) bool outside_venue_bench_event(uint32_t number, int64_t start, int64_t end);
+__attribute__((warn_unused_result)) bool outside_venue_bench_text(uint16_t kind, uint32_t number, const char *text);
+__attribute__((warn_unused_result)) bool outside_venue_bench_remove_event(uint32_t number);
+__attribute__((warn_unused_result)) bool outside_venue_bench_link(uint32_t event, uint32_t series);
+__attribute__((warn_unused_result)) bool outside_venue_bench_series(uint32_t number, const char *name);
+__attribute__((warn_unused_result)) bool outside_venue_bench_drop_series(uint32_t number);
+__attribute__((warn_unused_result)) const outside_venue_event *outside_venue_bench_entry(uint32_t number);
 
-__attribute__((warn_unused_result)) reservations_core outside_venue_bench_record(unsigned number, unsigned event, const char *table);
+__attribute__((warn_unused_result)) reservations_core outside_venue_bench_record(uint32_t number, uint32_t event, const char *table);
 __attribute__((warn_unused_result)) bool outside_venue_bench_set(const reservations_core *core);
-__attribute__((warn_unused_result)) bool outside_venue_bench_seed(unsigned number, const char *table);
-__attribute__((warn_unused_result)) bool outside_venue_bench_removed(unsigned number);
-__attribute__((warn_unused_result)) reservations_requested outside_venue_bench_request(unsigned resv, uint32_t change, uint8_t kind, uint8_t fields);
+__attribute__((warn_unused_result)) bool outside_venue_bench_seed(uint32_t number, const char *table);
+__attribute__((warn_unused_result)) bool outside_venue_bench_removed(uint32_t number);
+__attribute__((warn_unused_result)) reservations_requested outside_venue_bench_request(uint32_t resv, uint32_t change, uint8_t kind, uint8_t fields);
 __attribute__((warn_unused_result)) uint32_t outside_venue_bench_pack_request(reservations_requested *fixed, const outside_venue_bench_texts *texts,
                                                                               unsigned char *payload);
 __attribute__((warn_unused_result)) bool outside_venue_bench_requested(reservations_requested *fixed, const outside_venue_bench_texts *texts);
 __attribute__((warn_unused_result)) bool outside_venue_bench_outcome(uint16_t kind, uint32_t change, uint8_t applies, const char *reason);
 __attribute__((warn_unused_result)) bool outside_venue_bench_forgotten(uint32_t change);
-__attribute__((warn_unused_result)) const outside_venue_record *outside_venue_bench_mirror(unsigned number);
+__attribute__((warn_unused_result)) const outside_venue_record *outside_venue_bench_mirror(uint32_t number);
 
 #endif

@@ -5,6 +5,7 @@
 
 #include "lib/rt/evhost/tests/pair.h"
 #include "lib/rt/rawfile/rawfile.h"
+#include "lib/sim/testfit/testfit.h"
 
 pair_knobs pair_knob;
 
@@ -17,7 +18,7 @@ static void emit_note(ev_out *out, uint16_t kind, uint64_t value) {
 }
 
 static void refuse(ev_out *out) {
-    (void)ev_reserve(out, DESK_ASK, sizeof(desk_ask));
+    testfit_sure(ev_reserve(out, DESK_ASK, sizeof(desk_ask)) == NULL);
 }
 
 static void remember(const unsigned char *payload, uint32_t len) {
@@ -25,19 +26,25 @@ static void remember(const unsigned char *payload, uint32_t len) {
     pair_knob.last_size = rawfile_event_bytes(RAWFILE_EVENT, len);
 }
 
+static bool a_later_group_wrote_there(const unsigned char *record) {
+    uint32_t size;
+    memcpy(&size, record + RAWFILE_SIZE_AT, sizeof size);
+    return size != pair_knob.last_size;
+}
+
 static void cheat(uint16_t how) {
     unsigned char *record = (unsigned char *)(uintptr_t)pair_knob.last_record;
     if (how == CHEAT_STATE && pair_knob.state_target != NULL) *pair_knob.state_target ^= STATE_FLIP;
     if (how == CHEAT_NONE || how == CHEAT_STATE || record == NULL) return;
     record[RAWFILE_EVENT_HEAD_AT + EV_HEAD_BYTES] ^= 0x01;
-    if (how == CHEAT_RESEAL) (void)rawfile_seal(record, pair_knob.last_size);
+    if (how == CHEAT_RESEAL) testfit_sure(rawfile_seal(record, pair_knob.last_size) || a_later_group_wrote_there(record));
 }
 
 static void blob_reply(const ev_view *view, const desk_ask *ask, ev_out *out) {
     uint32_t tail_bytes = 0;
     uint32_t blob_bytes = 0;
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
-    if (tail_bytes >= EV_BLOB_HASH_BYTES) (void)ev_view_blob(view, tail, &blob_bytes);
+    if (tail_bytes >= EV_BLOB_HASH_BYTES && ev_view_blob(view, tail, &blob_bytes) == NULL) blob_bytes = 0;
     emit_note(out, DESK_REPLY, ask->value * 1000u + blob_bytes);
 }
 
@@ -77,7 +84,7 @@ static void doer_on_order(const ev_view *view, const ev_head *head, const unsign
     (void)head;
     memcpy(&note, payload, sizeof note);
     if (note.value == REFUSED_VALUE) {
-        (void)ev_reserve(out, WORK_JOB, sizeof note);
+        testfit_sure(ev_reserve(out, WORK_JOB, sizeof note) == NULL);
         return;
     }
     emit_note(out, WORK_DONE, note.value);

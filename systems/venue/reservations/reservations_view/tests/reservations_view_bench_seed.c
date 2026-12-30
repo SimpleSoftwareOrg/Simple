@@ -7,7 +7,7 @@ enum { PAYLOAD_BYTES = 2048 };
 
 static _Alignas(8) unsigned char payload[PAYLOAD_BYTES];
 
-view_bench_row view_bench_row_of(unsigned resv, unsigned event, const char *table, uint16_t arrival) {
+view_bench_row view_bench_row_of(uint32_t resv, uint32_t event, const char *table, uint16_t arrival) {
     view_bench_row row;
     memset(&row, 0, sizeof row);
     row.resv = resv;
@@ -88,7 +88,7 @@ bool view_bench_put(const view_bench_row *row) {
     return view_bench_fold(RESERVATIONS_CANCELLED_AT, &cancelled, sizeof cancelled, VB_NOW) == EVTEST_OK;
 }
 
-bool view_bench_outside(unsigned resv, int64_t updated_utc, uint8_t fields) {
+bool view_bench_outside(uint32_t resv, int64_t updated_utc, uint8_t fields) {
     reservations_outside outside;
     memset(&outside, 0, sizeof outside);
     view_bench_resv_id(outside.reservation, resv);
@@ -97,7 +97,7 @@ bool view_bench_outside(unsigned resv, int64_t updated_utc, uint8_t fields) {
     return view_bench_fold(RESERVATIONS_CHANGED_OUTSIDE, &outside, sizeof outside, VB_NOW) == EVTEST_OK;
 }
 
-view_bench_change view_bench_change_of(unsigned resv, uint8_t kind, uint8_t fields, uint32_t person) {
+view_bench_change view_bench_change_of(uint32_t resv, uint8_t kind, uint8_t fields, uint32_t person) {
     view_bench_change change;
     memset(&change, 0, sizeof change);
     change.resv = resv;
@@ -161,7 +161,7 @@ bool view_bench_fail(uint32_t change, const char *reason) {
     return settle(RESERVATIONS_FAILED, change, reason);
 }
 
-reservations_answered view_bench_list_event(unsigned event, bool with_cancelled, uint32_t offset) {
+reservations_answered view_bench_list_event(uint32_t event, bool with_cancelled, uint32_t offset) {
     reservations_answered answered = reserve_view_bench_answered(RESERVATIONS_TOOL_LIST, RESERVATIONS_OUTCOME_READ, 0);
     view_bench_event_id(answered.event, event);
     answered.target = RESERVATIONS_TARGET_EVENT;
@@ -178,13 +178,13 @@ reservations_answered view_bench_list_night(int32_t night, uint32_t offset) {
     return answered;
 }
 
-reservations_answered view_bench_requested(uint16_t tool, unsigned resv, uint32_t change) {
+reservations_answered view_bench_requested(uint16_t tool, uint32_t resv, uint32_t change) {
     reservations_answered answered = reserve_view_bench_answered(tool, RESERVATIONS_OUTCOME_REQUESTED, resv);
     answered.change = change;
     return answered;
 }
 
-reservations_answered view_bench_refused(uint16_t tool, unsigned resv, uint8_t reason) {
+reservations_answered view_bench_refused(uint16_t tool, uint32_t resv, uint8_t reason) {
     reservations_answered answered = reserve_view_bench_answered(tool, RESERVATIONS_OUTCOME_REFUSED, resv);
     answered.reason = reason;
     return answered;

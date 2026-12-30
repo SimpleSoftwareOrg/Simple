@@ -107,12 +107,9 @@ static bool spell_make(const rulesteps *steps, uint32_t step, rulesteps_words *w
     return !words->full;
 }
 
-static bool put_reach_inputs(const rulesteps *steps, const rulesteps_step *row,
-                             rulesteps_work *work, rulesteps_words *words) {
+static bool put_reach_inputs(const rulesteps *steps, uint32_t target, const rulesteps_work *work, rulesteps_words *words) {
     const buildgraph *graph = steps->ask.graph;
-    bool sees_mbedtls;
-    (void)rulesteps_reach(steps, row->target, row->file, work);
-    sees_mbedtls = rulesteps_nodes_have(work, RULESTEPS_MBEDTLS);
+    bool sees_mbedtls = rulesteps_nodes_have(work, RULESTEPS_MBEDTLS);
     for (uint32_t index = 0; index < work->file_count; index++) {
         core_str_t path = buildgraph_text(graph, graph->files[work->files[index]].path);
         rulesteps_push_input(words, rulesteps_save_str(words, path));
@@ -120,7 +117,7 @@ static bool put_reach_inputs(const rulesteps *steps, const rulesteps_step *row,
     for (uint32_t index = 0; index < work->made_count; index++) {
         rulesteps_push_input(words, rulesteps_path_made(words, graph, work->made[index], ".h"));
     }
-    if (graph->targets[row->target].kind == BUCKREAD_TEST) {
+    if (graph->targets[target].kind == BUCKREAD_TEST) {
         rulesteps_push_input(words, rulesteps_path_ctest_file(0u, true));
     }
     if (sees_mbedtls) rulesteps_push_input(words, rulesteps_path_mbedtls_include());
@@ -150,9 +147,7 @@ static bool spell_compile(const rulesteps *steps, uint32_t step, rulesteps_work 
     bool sees_mbedtls = false;
     core_str_t source = compile_inputs(steps, row, words);
     core_str_t object = rulesteps_path_object(words, steps, row->target, row->file);
-    if (row->target < RULESTEPS_CTEST && row->file != BUILDGRAPH_NONE) {
-        sees_mbedtls = put_reach_inputs(steps, row, work, words);
-    }
+    if (rulesteps_reach(steps, row->target, row->file, work)) sees_mbedtls = put_reach_inputs(steps, row->target, work, words);
     rulesteps_put_flags(steps, words, RULESTEPS_FLAG_COMPILE_HEAD, RULESTEPS_COMPILE);
     rulesteps_put_flags(steps, words, RULESTEPS_FLAG_COMPILE_OUTPUT, RULESTEPS_COMPILE);
     rulesteps_push_arg(words, object);

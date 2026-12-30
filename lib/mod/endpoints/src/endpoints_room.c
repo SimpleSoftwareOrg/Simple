@@ -8,7 +8,7 @@ static uint32_t view_bytes(const declare_view *declared, uint8_t count, uint8_t 
 }
 
 uint32_t endpoints_list_share(uint8_t row_kind, const endpoints_run *run) {
-    if (row_kind == DECLARE_TOOL) return run->spans[3].bytes;
+    if (row_kind == DECLARE_TOOL) return run->spans[ENDPOINTS_TOOL_SCHEMA].bytes;
     if (row_kind == DECLARE_FAMILY || row_kind == DECLARE_ACTION) return endpoints_run_bytes(run);
     return 0;
 }
@@ -16,7 +16,7 @@ uint32_t endpoints_list_share(uint8_t row_kind, const endpoints_run *run) {
 static uint32_t new_list_share(const endpoints_decision *decision) {
     uint8_t row_kind = decision->row.row_kind;
     if (decision->retired) return 0;
-    if (row_kind == DECLARE_TOOL) return core_at_most_u32(decision->view.texts[3].len, UINT32_MAX);
+    if (row_kind == DECLARE_TOOL) return core_at_most_u32(decision->view.texts[ENDPOINTS_TOOL_SCHEMA].len, UINT32_MAX);
     if (row_kind == DECLARE_FAMILY || row_kind == DECLARE_ACTION) return decision->new_bytes;
     return 0;
 }

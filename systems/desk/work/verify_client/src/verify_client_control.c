@@ -83,7 +83,7 @@ void verify_client_control_on_ask(const verify_client_state *state, const ev_vie
         uint64_t request = 0u;
         if (verify_client_rules_request_next(state->frame_request_num, &request) &&
             verify_client_rules_control_wanted(event, record, request, &wanted)) {
-            (void)verify_client_emit_framecheck_wanted(out, &wanted);
+            verify_client_emit_framecheck_wanted(out, &wanted);
         }
         return;
     }

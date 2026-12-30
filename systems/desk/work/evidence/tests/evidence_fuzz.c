@@ -355,6 +355,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     evidence_bench_fill(probe_hash, WORK_HASH_BYTES, data[1]);
     (void)evidence_hash_fate(evidence_bench_state(), probe_hash);
     (void)evidence_list_run(evidence_bench_state(), 1, fuzz_items, 16);
+    (void)evidence_newest_frame(evidence_bench_state(), 1, probe_hash);
     memcpy(&fuzz_saved, evidence_bench_state(), sizeof fuzz_saved);
     fuzz_require(evtest_kit_refold(evidence_bench_kit()) == EVTEST_OK);
     fuzz_require(memcmp(&fuzz_saved, evidence_bench_state(), sizeof fuzz_saved) == 0);

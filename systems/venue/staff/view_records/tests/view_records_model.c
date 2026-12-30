@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 
 static const rm_input *current;
 
@@ -56,7 +57,7 @@ void rm_clock(rm_buf *buf, int64_t utc) {
     int64_t local = inside + eutime_offset_s(inside, VENUE_CALENDAR_UTC_OFFSET_S);
     int64_t second = local % 86400;
     char shown[16];
-    int length = snprintf(shown, sizeof shown, "%02d:%02d", (int)(second / 3600), (int)(second % 3600 / 60));
+    int length = snprintf(shown, sizeof shown, "%02d:%02d", testfit_signed_i32(second / 3600), testfit_signed_i32(second % 3600 / 60));
     rm_put(buf, shown, (size_t)length);
 }
 
@@ -171,7 +172,7 @@ static void role_names(rm_buf *buf, uint8_t role) {
         const shifts_position *held = &current->roster->position[position - 1u];
         if (held->number != position || current->book->role[position - 1u].role != role) continue;
         if (any) rm_text(buf, ", ");
-        rm_position(buf, (uint8_t)position);
+        rm_position(buf, testfit_u8(position));
         any = true;
     }
     if (!any) rm_text(buf, "none");

@@ -19,7 +19,7 @@ uint32_t reply_mend(char *text, size_t bytes) {
     return replaced;
 }
 
-bool reply_note_mended(const reply_work *work, const mcpserve_pending *pending, uint32_t replaced) {
+void reply_note_mended(const reply_work *work, const mcpserve_pending *pending, uint32_t replaced) {
     const mcpserve_answer_mended event = {pending->conn, replaced, pending->family, pending->action};
-    return replaced == 0u || reply_emit_answer_mended(work->out, &event);
+    if (replaced != 0u) reply_emit_answer_mended(work->out, &event);
 }

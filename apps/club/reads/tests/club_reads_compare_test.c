@@ -99,6 +99,7 @@ static void t_access_taken_away_needs_a_yes(ctest_t *test) {
     CHECK(test, becomes(old, "answer error\n> Not found: there is no case case-a\n", CLUB_READS_ASK, CLUB_READS_TAKEN));
     CHECK(test, becomes(old, "answer error\n> Refused: you may not do this; nothing\n", CLUB_READS_ASK, CLUB_READS_TAKEN));
     CHECK(test, becomes(list, "answer error\n> Refused: the know-how base is for staff and owners signed in\n", CLUB_READS_ASK, CLUB_READS_TAKEN));
+    CHECK(test, becomes(old, "answer error\n> Refused: this service token may not use this action. Nothing changed.\n", CLUB_READS_ASK, CLUB_READS_TAKEN));
     CHECK(test, becomes(old, "answer error\n> Refused: the arguments must be one object\n", CLUB_READS_NEVER, CLUB_READS_ERROR));
     CHECK(test, becomes(old, "answer error\n> Failed: not available\n", CLUB_READS_NEVER, CLUB_READS_ERROR));
     CHECK(test, becomes(old, "answer error\n> Not found: there is no case case-a\n> Failed\n", CLUB_READS_NEVER, CLUB_READS_ERROR));

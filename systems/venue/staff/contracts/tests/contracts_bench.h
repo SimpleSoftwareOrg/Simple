@@ -38,11 +38,11 @@ enum {
 static const int64_t BENCH_NOW = 1830000000;
 
 typedef struct bench_shift_spec {
-    unsigned event;
+    uint32_t event;
     const char *night;
-    int start_hour;
-    int start_minute;
-    int minutes;
+    int32_t start_hour;
+    int32_t start_minute;
+    int32_t minutes;
     uint8_t position;
     uint32_t person;
     bool fixed;
@@ -92,7 +92,7 @@ __attribute__((warn_unused_result)) int64_t contracts_bench_seconds(int64_t seco
 
 __attribute__((warn_unused_result)) int32_t contracts_bench_day(const char *text);
 __attribute__((warn_unused_result)) int32_t contracts_bench_month(const char *text);
-__attribute__((warn_unused_result)) int64_t bench_at(const char *day, int hour, int minute);
+__attribute__((warn_unused_result)) int64_t bench_at(const char *day, int32_t hour, int32_t minute);
 
 __attribute__((warn_unused_result)) bool contracts_bench_fold(uint16_t kind, const void *payload, uint32_t bytes);
 __attribute__((warn_unused_result)) bool contracts_bench_fold_at(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us);
@@ -102,7 +102,7 @@ __attribute__((warn_unused_result)) uint32_t contracts_bench_logged(void);
 __attribute__((warn_unused_result)) bool bench_replay_into(contracts_book *state, bool twice);
 __attribute__((warn_unused_result)) bool bench_fold_planned(const staff_planned *planned, const staff_schedule_row *rows);
 __attribute__((warn_unused_result)) bool bench_shift(const bench_shift_spec *spec);
-__attribute__((warn_unused_result)) bool bench_shift_at(unsigned event, int64_t start_utc, int64_t end_utc, const bench_shift_spec *who);
+__attribute__((warn_unused_result)) bool bench_shift_at(uint32_t event, int64_t start_utc, int64_t end_utc, const bench_shift_spec *who);
 __attribute__((warn_unused_result)) bool contracts_bench_commit_calendar(void);
 __attribute__((warn_unused_result)) bool bench_commit_people(void);
 void contracts_bench_event_id(uint8_t identity[STAFF_ID_BYTES], uint32_t number);
@@ -126,7 +126,7 @@ __attribute__((warn_unused_result)) const contracts_finding *bench_rule(const co
 
 __attribute__((warn_unused_result)) staff_schedule_row contracts_bench_row(int64_t start_utc, int32_t minutes, uint32_t person, bench_place place);
 __attribute__((warn_unused_result)) bench_approval bench_approval_of(int32_t month_day, const staff_schedule_row *rows, uint16_t count);
-__attribute__((warn_unused_result)) int32_t bench_month_after(int count);
+__attribute__((warn_unused_result)) int32_t bench_month_after(int32_t count);
 __attribute__((warn_unused_result)) uint8_t bench_approve_many(int32_t month_day, uint16_t count);
 __attribute__((warn_unused_result)) uint64_t bench_hash(const staff_schedule_row *rows, uint16_t count);
 __attribute__((warn_unused_result)) uint8_t bench_late_of(int32_t month_day, int64_t decided_s);

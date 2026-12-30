@@ -19,6 +19,7 @@ typedef struct includes_cursor {
 __attribute__((warn_unused_result)) size_t includes_line_end(const includes_cursor *cursor, size_t place);
 __attribute__((warn_unused_result)) uint8_t includes_look(includes_cursor *cursor);
 __attribute__((warn_unused_result)) uint8_t includes_take(includes_cursor *cursor);
+void includes_step(includes_cursor *cursor);
 __attribute__((warn_unused_result)) bool includes_is_blank(uint8_t byte);
 __attribute__((warn_unused_result)) bool includes_in_word(uint8_t byte);
 __attribute__((warn_unused_result)) bool includes_opens(includes_cursor cursor, char first, char second);

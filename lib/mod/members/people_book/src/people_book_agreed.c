@@ -125,7 +125,7 @@ static bool still_waits(acts_use use) {
     return use == ACTS_USE_OLD_CLOCK || use == ACTS_USE_NO_TIME || use == ACTS_USE_TOO_EARLY || use == ACTS_USE_TOO_LATE;
 }
 
-bool people_do_one(const people_lists *lists, people_agreed *agreed, const ev_head *head, ev_out *out) {
+void people_do_one(const people_lists *lists, people_agreed *agreed, const ev_head *head, ev_out *out) {
     for (uint32_t index = 0; index < people_yes_held(agreed); index++) {
         const acts_accepted *accepted = &agreed->rows[index].accepted;
         acts_use use = may_use(lists, &agreed->rows[index], head);
@@ -136,7 +136,7 @@ bool people_do_one(const people_lists *lists, people_agreed *agreed, const ev_he
         ended = (acts_ended){.act = accepted->act, .reference = accepted->reference,
                              .how = done ? ACTS_DONE : ACTS_FAILED, .asking_part = accepted->asking_part};
         people_book_agreed_on_ended(agreed, head, &ended);
-        return people_book_emit_act_ended(out, &ended);
+        people_book_emit_act_ended(out, &ended);
+        return;
     }
-    return false;
 }

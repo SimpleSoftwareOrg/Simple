@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/money/view_cash_books/src/view_cash_books_glue.h"
 
 static const rows_fill_fn view_cash_books_fills[] = {
@@ -74,7 +75,7 @@ static view_cash_books_subject view_cash_books_subject_of(const ev_view *view, c
 
 void view_cash_books_on_answered(const ev_view *view, const ev_head *head, const money_answered_cash_books *event, ev_out *out) {
     view_cash_books_subject subject = view_cash_books_subject_of(view, event, out);
-    view_cash_books_plan plan = view_cash_books_plan_for(&subject, (uint32_t)subject.text.len);
+    view_cash_books_plan plan = view_cash_books_plan_for(&subject, core_at_most_u32(subject.text.len, UINT32_MAX));
     rows_reply reply = {.fill = plan.fill, .subject = &subject, .is_error = plan.is_error};
     call_reply fixed = {0};
     uint32_t bytes = rows_prepare(&reply, event->call.ticket.conn, &fixed);

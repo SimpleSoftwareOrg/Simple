@@ -109,8 +109,10 @@ read the whole tree (`tools/wave5-check.sh`, `width-test.sh`) have no condition.
 
 **Runners.** At most 90 Linux jobs at once (`.github/runner-budget.json`): each job takes one value of a concurrency group, and a job
 waiting for its group holds no runner. The test and fuzz jobs share 63 places (`rb-legs-0` to `-62`). With the switch on, the merge queue and pushes to `main`
-have 41 of them for themselves (0 to 40), so what is about to merge never waits for a pull request; a selecting group takes at most 23 and one of everything 18, so two
-large groups fit nearly side by side. Every other run uses the 22 others and has at most 17 jobs, a full one 16. With the switch off it is 27 and 36. A run asks GitHub
+have 41 of them (0 to 40); a selecting group takes at most 23 and one of everything 18, so two
+large groups fit nearly side by side. Every other run uses the 22 others and has at most 17 jobs, a full one 16. A pull request whose own places are held also takes free ones of the queue, as long as 20 of these
+stay free. On 30 December 2026, 04:15 to 11:30 UTC, 22 places were always full and 47 jobs of drafts waited, while the queue used 17 of its 41 in the mean. The jobs of that time
+replayed: the longest wait of a draft goes from 24.5 to 5.8 minutes in the median and from 27.8 to 10.7 in the mean, that of a run of the queue from 1.4 to 2.7 in the mean. With the switch off it is 27 and 36. A run asks GitHub
 which places are held (`.github/ci/places.sh`, in `plan` for the tests and in `fuzz-plan` for the smokes) and takes free ones first, then those with the fewest jobs. It looks from its run number
 times a step of about 0.62 of the places on (25 of 41, 13 of 22); without an answer it takes the places that follow, which spreads the starts of neighbouring runs. Until 30 December 2026 that was
 the only rule: of 62 merge groups 20 waited 2 to 22 minutes while 24 of the 41 places were busy; replayed with free places first, the median goes from 14.8 to 11.3 minutes. All
@@ -136,7 +138,9 @@ A package that alone takes longer than a job shall is cut by its tests: a test g
 first part. Without that `apps/club/app` alone, in 34 of 40 selections over 100 tests, takes a san job 12 to 21 minutes. Each part builds the package's library
 again, so no part is cut below twice its build time. Putting packages with shared builds together brought 4 % in a calculation that knew the
 whole graph, so `plan.sh` does not try. A fuzz job is estimated by `fuzz-cut.sh`: 100 s + a quarter of its runs + three quarters of the slowest.
-One fuzz smoke cannot be cut: `posting_view_fuzz` (358 s) lets its job take 7 to 8 minutes where it makes all its tries. A run of everything keeps fixed shards, but for its fuzz jobs in the queue ("Shared tries").
+One fuzz smoke cannot be cut: `posting_view_fuzz` (358 s) lets its job take 7 to 8 minutes where it makes all its tries. A run of everything keeps fixed shards, but in the
+queue its fuzz jobs ("Shared tries") and since 30 December 2026 its test jobs are cut by time too, at most 12 of each: with 3 and 7 fixed shards `apps/club/app` was
+whole in one job, which took 22 minutes in the median of nine groups where the others took 12 to 20. The estimate of the longest goes from 16.9 to 12.5 minutes.
 
 **Fewer tries.** A changed header deep in the tree reaches nearly every fuzz smoke: on 29 December 2026 two such merge groups had fuzz jobs of 9 to 28 minutes
 long after their tests were done. So with the switch on, a selection whose fuzz jobs would take longer than they shall (240 seconds) gives its slow smokes,
