@@ -4,6 +4,7 @@
 
 #include "lib/base/core/arena.h"
 #include "lib/base/core/buf.h"
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/cred/cred.h"
 #include "lib/mod/signin/fetch/src/signin_fetch_rules.h"
 
@@ -58,7 +59,7 @@ static core_str_t issuer_written(const signin_pace *pace, unsigned char *scratch
     return (core_str_t){issuer, SIGNIN_FETCH_HTTPS_PREFIX_BYTES + host_bytes};
 }
 
-static void fixed_of(const outcall_go *sent, signin_fetch_wire *wire) {
+static bool fixed_of(const outcall_go *sent, signin_fetch_wire *wire) {
     outcall_request *fixed = &wire->fixed;
     memset(fixed, 0, sizeof *fixed);
     fixed->starts = sent->starts;
@@ -66,9 +67,9 @@ static void fixed_of(const outcall_go *sent, signin_fetch_wire *wire) {
     fixed->deadline_us = sent->deadline_us;
     fixed->budget_ms = sent->budget_ms <= OUTCALL_BUDGET_MAX_MS ? sent->budget_ms : (uint32_t)OUTCALL_BUDGET_MAX_MS;
     fixed->answer_max = SIGNIN_FETCH_ANSWER_MAX;
-    fixed->method_bytes = (uint16_t)wire->wire.method.len;
-    fixed->host_bytes = (uint16_t)wire->wire.host.len;
-    fixed->path_bytes = (uint16_t)wire->wire.path.len;
+    return core_narrow_u16(wire->wire.method.len, &fixed->method_bytes) &&
+           core_narrow_u16(wire->wire.host.len, &fixed->host_bytes) &&
+           core_narrow_u16(wire->wire.path.len, &fixed->path_bytes);
 }
 
 static bool wire_fits(const keyset_request_t *request) {
@@ -102,9 +103,7 @@ bool signin_fetch_wire_of(const signin_pace *pace, const outcall_go *sent, unsig
     memcpy(wanted.arg, sent->arg, sizeof wanted.arg);
     if (!core_buf_init(&build, (char *)scratch + SIGNIN_FETCH_BUILD_AT, SIGNIN_FETCH_BUILD_BYTES)) return false;
     if (!keyset_build(&config, &wanted, &build, &wire->wire) || !wire_fits(&wire->wire)) return false;
-    if (!path_templated(scratch, wire)) return false;
-    fixed_of(sent, wire);
-    return true;
+    return path_templated(scratch, wire) && fixed_of(sent, wire);
 }
 
 uint8_t signin_fetch_read_answer(unsigned char *scratch, core_str_t body, uint16_t status, uint8_t *done_arg) {
@@ -117,6 +116,6 @@ uint8_t signin_fetch_read_answer(unsigned char *scratch, core_str_t body, uint16
         memset(done_arg, 0, KEYSET_DONE_ARG_BYTES);
         return OUTCALL_OUTCOME_BAD_ANSWER;
     }
-    return (uint8_t)keyset_parse((keyset_session_t *)(void *)(scratch + SIGNIN_FETCH_SESSION_AT), &answer, &arena,
-                                 done_arg);
+    return core_at_most_u8(keyset_parse((keyset_session_t *)(void *)(scratch + SIGNIN_FETCH_SESSION_AT), &answer, &arena,
+                                        done_arg), UINT8_MAX);
 }

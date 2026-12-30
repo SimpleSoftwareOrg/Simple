@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/mod/signin/src/signin_glue.h"
 #include "lib/mod/signin/src/signin_rules.h"
 
@@ -28,7 +29,7 @@ static void say_line(const signin_line_input *input, ev_out *out) {
     if (scratch == NULL || bytes < sizeof *scratch) return;
     if (!core_buf_init(&line, scratch->line, sizeof scratch->line) || !signin_line_write(input, &line)) return;
     memset(&fixed, 0, sizeof fixed);
-    fixed.bytes = (uint16_t)core_buf_len(&line);
+    if (!core_narrow_u16(core_buf_len(&line), &fixed.bytes)) return;
     fixed.stream = IO_STREAM_ERROR;
     tail = signin_emit_line(out, &fixed, fixed.bytes);
     if (tail == NULL) return;

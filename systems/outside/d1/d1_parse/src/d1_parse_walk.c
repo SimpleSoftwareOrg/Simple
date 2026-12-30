@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/jnum/jnum.h"
 #include "systems/outside/d1/d1_parse/src/d1_parse_rules.h"
 
@@ -54,7 +55,9 @@ static void on_error_value(d1_parse_walker *walker, const jpull_tok_t *tok) {
     d1_parse_envelope *envelope = &walker->envelope;
     bool readable = !tok->overlong;
     if (readable && envelope->member == MEMBER_CODE && tok->kind == JP_NUMBER) envelope->code_ok = jnum_to_i64(tok->text, &envelope->error_code);
-    if (readable && envelope->member == MEMBER_MESSAGE && tok->kind == JP_STRING) envelope->error_row = (uint8_t)d1_parse_error_row(tok->text, walker->kind);
+    if (readable && envelope->member == MEMBER_MESSAGE && tok->kind == JP_STRING) {
+        envelope->error_row = core_at_most_u8(d1_parse_error_row(tok->text, walker->kind), D1_PARSE_ERROR_ROWS);
+    }
     skip_if_open(envelope, tok->kind);
 }
 
@@ -115,7 +118,7 @@ static void on_first_of(d1_parse_envelope *envelope, const jpull_tok_t *tok, uin
 
 static bool element_start(d1_parse_span *slice, const jpull_tok_t *tok) {
     if (slice->element >= slice->slice_end) {
-        slice->pause_offset = (uint32_t)tok->offset;
+        slice->pause_offset = core_at_most_u32(tok->offset, UINT32_MAX);
         slice->paused = true;
         return false;
     }

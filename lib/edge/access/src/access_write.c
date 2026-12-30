@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/edge/access/src/access_internal.h"
 
 typedef struct edge_parts {
@@ -21,10 +22,11 @@ static core_str_t within(core_str_t part, size_t most) {
 }
 
 static uint32_t put_part(unsigned char *event, uint32_t offset, core_str_t part) {
-    if (part.len > 0) {
-        memcpy(event + offset, part.ptr, part.len);
+    uint32_t bytes = core_at_most_u32(part.len, HTTP_BODY_MAX);
+    if (bytes > 0) {
+        memcpy(event + offset, part.ptr, bytes);
     }
-    return offset + (uint32_t)part.len;
+    return offset + bytes;
 }
 
 static void gather(const edge_job *job, edge_parts *parts) {
@@ -59,16 +61,16 @@ static http_received received_fixed(const edge_job *job, const edge_parts *parts
     memset(&fixed, 0, sizeof fixed);
     fixed.conn = job->conn;
     fixed.check = job->decision.check;
-    fixed.path_bytes = (uint16_t)parts->path.len;
-    fixed.kid_bytes = (uint16_t)parts->kid.len;
-    fixed.email_bytes = (uint16_t)parts->email.len;
-    fixed.claim_bytes = (uint16_t)parts->claim.len;
-    fixed.version_bytes = (uint16_t)parts->version.len;
-    fixed.method_bytes = (uint16_t)parts->method.len;
-    fixed.name_bytes = (uint16_t)parts->name.len;
+    fixed.path_bytes = core_at_most_u16(parts->path.len, HTTP_PATH_MAX);
+    fixed.kid_bytes = core_at_most_u16(parts->kid.len, HTTP_KID_MAX);
+    fixed.email_bytes = core_at_most_u16(parts->email.len, HTTP_EMAIL_MAX);
+    fixed.claim_bytes = core_at_most_u16(parts->claim.len, HTTP_CLAIM_MAX);
+    fixed.version_bytes = core_at_most_u16(parts->version.len, HTTP_HEAD_PARTS_MAX);
+    fixed.method_bytes = core_at_most_u16(parts->method.len, HTTP_HEAD_PARTS_MAX);
+    fixed.name_bytes = core_at_most_u16(parts->name.len, HTTP_HEAD_PARTS_MAX);
     fixed.verb = job->request.verb;
     fixed.headers = headers_present(&job->request);
-    fixed.body_bytes = (uint32_t)parts->body.len;
+    fixed.body_bytes = core_at_most_u32(parts->body.len, HTTP_BODY_MAX);
     return fixed;
 }
 
@@ -99,10 +101,10 @@ static http_refused refused_fixed(const edge_job *job, core_str_t path, core_str
     memset(&fixed, 0, sizeof fixed);
     fixed.conn = job->conn;
     fixed.check = decision->check;
-    fixed.path_bytes = (uint16_t)path.len;
+    fixed.path_bytes = core_at_most_u16(path.len, HTTP_PATH_MAX);
     fixed.status = decision->status;
     fixed.reason = decision->reason;
-    fixed.kid_bytes = (uint8_t)kid.len;
+    fixed.kid_bytes = core_at_most_u8(kid.len, HTTP_KID_MAX);
     fixed.verb = decision->reason == HTTP_REFUSED_FRAME ? 0u : job->request.verb;
     fixed.head_bytes = job->request.head_bytes;
     fixed.body_bytes = job->request.body_bytes;
