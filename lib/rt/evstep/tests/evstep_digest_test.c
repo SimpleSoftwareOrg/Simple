@@ -77,7 +77,7 @@ static void t_a_fold_writing_its_own_selector_is_not_refused(ctest_t *test) {
     for (change.offset = FLIP_OWNED_AT; change.offset < FLIP_OWNED_AT + FLIP_OWNED_BYTES; change.offset++) {
         flip_arm(kit, &change);
         change.edit->image[change.offset] ^= 0xFFu;
-        CHECK_EQ_I64(test, kit_run(kit), EVSTEP_DONE);
+        CHECK_EQ_I64(test, evstep_kit_run(kit), EVSTEP_DONE);
         CHECK_EQ_U64(test, flip_states[FLIP_NEAR_STATE].bytes[change.offset], flip_initial_byte(FLIP_NEAR_STATE, change.offset) ^ 0xFFu);
     }
 }
@@ -89,9 +89,9 @@ static void t_an_unchanged_state_is_not_refused(ctest_t *test) {
     for (handler.state = 0; handler.state < FLIP_STATES; handler.state++) {
         fold.state = handler.state;
         flip_arm(kit, &handler);
-        CHECK_EQ_I64(test, kit_run(kit), EVSTEP_DONE);
+        CHECK_EQ_I64(test, evstep_kit_run(kit), EVSTEP_DONE);
         flip_arm(kit, &fold);
-        CHECK_EQ_I64(test, kit_run(kit), EVSTEP_DONE);
+        CHECK_EQ_I64(test, evstep_kit_run(kit), EVSTEP_DONE);
     }
 }
 
@@ -114,7 +114,7 @@ static void t_swapped_words_are_found(ctest_t *test) {
     CHECK(test, word_at(image, 0) != word_at(image, 1));
     put_word(image, 0, word_at(flip_states[FLIP_LATE_STATE].bytes, 1));
     put_word(image, 1, word_at(flip_states[FLIP_LATE_STATE].bytes, 0));
-    CHECK(test, flip_refused_by(kit, kit_run(kit), FLIP_HAND_INSTANCE));
+    CHECK(test, flip_refused_by(kit, evstep_kit_run(kit), FLIP_HAND_INSTANCE));
 }
 
 static void t_a_moved_word_is_found(ctest_t *test) {
@@ -127,7 +127,7 @@ static void t_a_moved_word_is_found(ctest_t *test) {
     put_word(state, 0, 0x0123456789ABCDEFu);
     memset(change.edit->image, 0, FLIP_KEEP_BYTES);
     put_word(change.edit->image, 1, 0x0123456789ABCDEFu);
-    CHECK(test, flip_refused_by(kit, kit_run(kit), FLIP_HAND_INSTANCE));
+    CHECK(test, flip_refused_by(kit, evstep_kit_run(kit), FLIP_HAND_INSTANCE));
 }
 
 static bool cancelling_pair_refused(lab_kit *kit, uint64_t first_delta, uint64_t second_delta) {
@@ -137,7 +137,7 @@ static bool cancelling_pair_refused(lab_kit *kit, uint64_t first_delta, uint64_t
     flip_arm(kit, &change);
     put_word(image, 0, word_at(image, 0) + first_delta);
     put_word(image, 1, word_at(image, 1) + second_delta);
-    return flip_refused_by(kit, kit_run(kit), FLIP_HAND_INSTANCE);
+    return flip_refused_by(kit, evstep_kit_run(kit), FLIP_HAND_INSTANCE);
 }
 
 static void t_two_changes_that_cancel_in_a_sum_are_found(ctest_t *test) {
@@ -205,7 +205,7 @@ static void low_half_refused(ctest_t *test, flip_change change, const unsigned c
     flip_arm(kit, &change);
     put_word(flip_states[FLIP_FAR_STATE].bytes, 0, pair[0]);
     put_word(change.edit->image, 0, pair[1]);
-    CHECK(test, flip_refused_by(kit, kit_run(kit), change.instance));
+    CHECK(test, flip_refused_by(kit, evstep_kit_run(kit), change.instance));
 }
 
 static void t_a_change_that_keeps_the_low_half_of_the_digest_is_found(ctest_t *test) {

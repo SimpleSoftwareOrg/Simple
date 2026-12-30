@@ -62,7 +62,7 @@ lab_kit *expect_cheat(ctest_t *test, probe_go order, bool check_states, evstep_r
     CHECK_EQ_I64(test, kit->built, EVPLAN_OK);
     kit->engine.check_states = check_states;
     kit_go(kit, &order, NULL);
-    CHECK_EQ_I64(test, kit_run(kit), expected);
+    CHECK_EQ_I64(test, evstep_kit_run(kit), expected);
     return kit;
 }
 
