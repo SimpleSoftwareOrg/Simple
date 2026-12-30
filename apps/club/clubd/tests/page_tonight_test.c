@@ -6,6 +6,7 @@
 
 #include "apps/club/clubd/tests/page_kit.h"
 #include "ctest/ctest.h"
+#include "lib/view/screenframe/screenframe.h"
 
 static const char NO_NIGHT[] = "\"No night is planned for tonight.\"";
 static const char NOTHING_MORE[] = "\"Nothing more is planned for tonight.\"";
@@ -15,7 +16,6 @@ static const int64_t SATURDAY_01_30_00 = 1800055800;
 static const int64_t SATURDAY_01_31_00 = 1800055860;
 static const int64_t SATURDAY_06_59_00 = 1800075540;
 static const int64_t SATURDAY_07_00_00 = 1800075600;
-static const uint64_t KEPT_LIMIT = 24576;
 static const uint64_t ONE_MENU_ENTRY_KEPT = 335;
 static const char LONG_SHEET[] = "https://sheet.example.org/"
     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -86,7 +86,7 @@ static uint64_t tonight_kept(void) {
 static bool tonight_has_room(const char *address) {
     uint64_t kept = 0;
     if (page_kit_get(address, "page01") == 200) kept = tonight_kept();
-    return kept > 0 && kept + ONE_MENU_ENTRY_KEPT <= KEPT_LIMIT;
+    return kept > 0 && kept + ONE_MENU_ENTRY_KEPT <= SCREENFRAME_ROOM_KEPT;
 }
 
 static void t_the_owners_first_page_and_shifts_have_room_for_one_more_menu_entry(ctest_t *test) {

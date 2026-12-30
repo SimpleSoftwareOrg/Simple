@@ -50,7 +50,7 @@ static void pageserve_the_lines_come_whole_and_in_order(ctest_t *test) {
     client = pageserve_kit_look("/");
     pageserve_kit_turns(1);
     CHECK_EQ_U64(test, pageserve_kit_status(client), 200);
-    CHECK(test, pageserve_kit_says(client, "\r\nContent-Type: application/jsonl\r\n"));
+    CHECK(test, pageserve_kit_says(client, "\r\nContent-Type: text/plain; charset=utf-8\r\n"));
     CHECK(test, pageserve_kit_says(client, "\r\nCache-Control: no-store\r\n"));
     CHECK(test, pageserve_kit_body_is(client, "{\"at\":\"/\"}\n"));
     CHECK(test, client->closed);

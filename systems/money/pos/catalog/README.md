@@ -105,6 +105,7 @@ entry lines of `tests/pos_before_wake.lock` moved with them (its head line is th
 | File | Content |
 |---|---|
 | `pos_limits.h` | limits, enumerations, old codes |
+| `pos_reasons.h` | the reasons this server writes itself into a failure; every other reason is what the till said |
 | `pos_facts.h`, `pos_calls.h` | the payload structs with their size assertions: inputs and facts; requests, answers |
 | `pos_catalog.h` | kinds, counts and the declarations |
 | `pos_input_entries.c`, `pos_request_entries.c` | the 11 inputs; the 5 requests |

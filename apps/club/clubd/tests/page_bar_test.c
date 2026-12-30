@@ -9,7 +9,7 @@
 #include "apps/club/clubd/plan/clubd_page_reads.h"
 #include "apps/club/clubd/tests/look_kit.h"
 #include "apps/club/clubd/tests/till_kit.h"
-#include "apps/club/face/drawn/face_blocks.h"
+#include "apps/club/screens/clubd_screens.h"
 #include "apps/club/face/face_collect_day.h"
 #include "apps/club/face/reach/face_states.h"
 #include "apps/club/face/looks.h"
@@ -102,15 +102,29 @@ static bool bar_sound(const bar_read *read) {
     return bar_declared_count > 0 && bar_missing == 0 && bar_asked == (UINT32_C(1) << bar_declared_count) - 1;
 }
 
+static bool bar_is_read_elsewhere(const face_look *look) {
+    return (strncmp(look->read, "posting.", 8) == 0 || strncmp(look->read, "money.", 6) == 0) && bar_read_of(look) == NULL;
+}
+
+static void bar_check_block(ctest_t *test, core_str_t name, core_str_t text) {
+    screenfile_desk desk;
+    core_arena_t room;
+    core_arena_t scratch;
+    screenfile_glance glance;
+    clubd_screens_desk(&desk, &room, &scratch);
+    CHECK(test, screenfile_glance_at(&desk, &(screenfile_ask){.name = name, .text = text}, &glance));
+    for (uint32_t place = 0; place < glance.look_count; place++) {
+        const face_look *look = glance.looks[place];
+        if (!bar_is_read_elsewhere(look)) CHECK_EQ_STR(test, bar_sound(bar_read_of(look)) ? "" : look->read, "");
+    }
+}
+
 static void t_every_read_of_every_block_finds_the_states_it_names(ctest_t *test) {
     CHECK(test, bar_club() && bar_article_written());
     CHECK(test, keys_kit_call("caller01", "pos", "\"action\":\"add_category\",\"name\":\"Ciders\""));
-    for (uint32_t block = 0; block < FACE_BLOCKS_1; block++) {
-        for (uint32_t place = 0; place < face_blocks_1[block].source_count; place++) {
-            const face_look *look = face_blocks_1[block].sources[place].look;
-            CHECK_EQ_STR(test, bar_sound(bar_read_of(look)) ? "" : look->read, "");
-        }
-    }
+    core_str_t name = {0};
+    core_str_t text = {0};
+    for (uint32_t block = 0; clubd_screens_standard_at(SCREENBOOK_BLOCK, block, &name, &text); block++) bar_check_block(test, name, text);
     CHECK(test, clubd_page_state(&clubd_kit_sim.memory, "venue.nothing", 8) == NULL && clubd_page_home("venue.nothing") == 0);
 }
 
@@ -126,6 +140,7 @@ static void t_the_reads_of_the_posts_find_the_states_they_name(ctest_t *test) {
 
 static void t_a_page_counts_the_systems_its_blocks_read(ctest_t *test) {
     static const char *const live[] = {"nights", "shifts", "menu"};
+    const clubd_try none = {0};
     const uint32_t venue = UINT32_C(1) << CLUB_VENUE;
     const uint32_t menu = venue | UINT32_C(1) << CLUB_MONEY;
     for (size_t index = 0; index < sizeof live / sizeof live[0]; index++) CHECK_EQ_U64(test, clubd_plan_homes(live[index]), venue);
@@ -136,8 +151,8 @@ static void t_a_page_counts_the_systems_its_blocks_read(ctest_t *test) {
     CHECK_EQ_U64(test, clubd_plan_homes("product"), menu | UINT32_C(1) << CLUB_TRADE);
     CHECK_EQ_U64(test, clubd_plan_homes("knowhow"), venue | UINT32_C(1) << CLUB_HOUSE);
     CHECK_EQ_U64(test, clubd_plan_homes("article"), venue | UINT32_C(1) << CLUB_HOUSE);
-    CHECK_EQ_U64(test, clubd_plan_homes_at(core_str_from_cstr("/night/2027-01-17")), menu | UINT32_C(1) << CLUB_TRADE);
-    CHECK_EQ_U64(test, clubd_plan_homes_at(core_str_from_cstr("/no/such/page")), venue);
+    CHECK_EQ_U64(test, clubd_plan_homes_at(core_str_from_cstr("/night/2027-01-17"), &none, NULL), menu | UINT32_C(1) << CLUB_TRADE);
+    CHECK_EQ_U64(test, clubd_plan_homes_at(core_str_from_cstr("/no/such/page"), &none, NULL), venue);
 }
 
 static uint64_t bar_store(const char *page) {

@@ -2,7 +2,11 @@
   "name": "group",
   "title": "Menu and prices",
   "family": "bar",
+  "address": "/bar/group/{till}",
+  "parent": "bar",
+  "thing": "group",
   "need": ["basic"],
-  "most": 12,
-  "sheet": ["order products"]
+  "blocks": [
+    {"block": "products"}
+  ]
 }

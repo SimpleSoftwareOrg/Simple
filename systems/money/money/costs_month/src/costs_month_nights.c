@@ -46,11 +46,21 @@ static void fill_night(costs_month_night *night, const costs_night *reckoned) {
     night->estimated = reckoned->n_estimated != 0;
 }
 
+static void note_tips(const costs_month_input *input, costs_month *out, int32_t day) {
+    const money_sales_shared_night *sales = money_sales_shared_night_of(input->sales, day);
+    if (sales != NULL && sales->source == MONEY_SOURCE_TOTALS) out->n_tips_unknown++;
+}
+
 static void note_final(const costs_month_input *input, costs_month *out, costs_month_night *night) {
     night->final = !sold(input, night->day) || money_sales_shared_night_final(input->sales, night->day);
     if (night->final) return;
     out->gaps |= COSTS_MONTH_GAP_NOT_FINAL;
     out->n_not_final++;
+}
+
+static void note_sales(const costs_month_input *input, costs_month *out, costs_month_night *night) {
+    note_tips(input, out, night->day);
+    note_final(input, out, night);
 }
 
 static uint16_t gaps_of(const costs_month_night *night) {
@@ -89,16 +99,20 @@ static void keep_night(costs_month *out, const costs_night *reckoned) {
     costs_month_add(out, &out->night_cents, night->cost_cents);
 }
 
-static void take_day(const costs_month_input *input, costs_month_scratch *scratch, costs_month *out, int32_t day) {
+static bool still_to_come(const costs_month_input *input, const costs_month_scratch *scratch, int32_t day) {
+    return day == input->tonight && !sold(input, day) && scratch->gathered.n_live != 0;
+}
+
+__attribute__((noinline)) static void take_day(const costs_month_input *input, costs_month_scratch *scratch, costs_month *out, int32_t day) {
     costs_night_input one = {input->book, input->venue, input->sales, &scratch->picked, day};
     costs_month_night *night = &out->night[out->n_nights];
-    bool held;
     costs_night_reckon(&one, &scratch->gathered, &scratch->reckoned);
-    if (day == input->tonight && !sold(input, day) && scratch->gathered.n_live != 0) {
+    if (still_to_come(input, scratch, day)) {
         out->n_to_come++;
+        costs_month_take_ahead(input, scratch, out, day);
         return;
     }
-    held = took_place(input, &scratch->gathered, day);
+    const bool held = took_place(input, &scratch->gathered, day);
     if (!held && !sold(input, day) && !has_real_cost(&scratch->reckoned)) {
         keep_below_only(out, &scratch->reckoned);
         return;
@@ -106,7 +120,7 @@ static void take_day(const costs_month_input *input, costs_month_scratch *scratc
     night->day = day;
     night->took_place = held;
     fill_night(night, &scratch->reckoned);
-    note_final(input, out, night);
+    note_sales(input, out, night);
     keep_night(out, &scratch->reckoned);
 }
 
@@ -114,7 +128,11 @@ void costs_month_take_nights(const costs_month_input *input, costs_month_scratch
     int32_t last = costs_month_last(input->first);
     uint32_t to_come = costs_month_live_days_after(input, last);
     for (int32_t day = last; day >= input->first; day--) {
-        if (day <= input->tonight) take_day(input, scratch, out, day);
-        else if ((to_come >> ((day - input->first) % COSTS_MONTH_NIGHTS_CAP) & 1) != 0) out->n_to_come++;
+        if (day <= input->tonight) {
+            take_day(input, scratch, out, day);
+            continue;
+        }
+        if ((to_come >> ((day - input->first) % COSTS_MONTH_NIGHTS_CAP) & 1) != 0) out->n_to_come++;
+        costs_month_take_ahead(input, scratch, out, day);
     }
 }

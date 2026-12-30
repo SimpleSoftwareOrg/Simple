@@ -5,7 +5,8 @@ The tool `set_cost`: an owner says what one cost line cost on one night or month
 
 Without `confirm` nothing is written: the answer says what stands there now and from where, what will stand, the change
 of the night's costs, and names `seen` (the newest change of the line plus the newest entry of the line) and `amount`.
-The yes sends both back. On a line per person and event the look also names `event`, the 8 digits of the event it showed
+The yes sends both back. The plan of a look keeps the same in `look` and `entry`,
+for a page that asks before it sends the yes. On a line per person and event the look also names `event`, the 8 digits of the event it showed
 (and `moved_event`, that of the entry a move takes away): the calendar may move events between the look and the yes
 without a change of the line, so a yes that does not name them is refused, and says which event is there now. A taking
 back and a move (`moved_from`) name the living entry of the place; one place has at most one. Whether an entry may stand

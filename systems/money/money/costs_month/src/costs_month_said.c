@@ -74,5 +74,6 @@ bool costs_month_amount_missing(const costs_month_said *said, const costs_book *
     if (line == 0 || line > COSTS_LINES_CAP) return false;
     if (book->line[line - 1].how != MONEY_COSTS_PER_MONTH) return false;
     if (costs_comes_once(book, line) || costs_line_ended(book, line, first)) return false;
-    return (said->line[line - 1] & COSTS_MONTH_SAID_LATER) == 0 || (said->line[line - 1] & COSTS_MONTH_SAID_UNTIL) != 0;
+    if ((said->line[line - 1] & COSTS_MONTH_SAID_UNTIL) != 0) return true;
+    return (said->line[line - 1] & COSTS_MONTH_SAID_LATER) == 0 && book->line[line - 1].added_day <= costs_month_last(first);
 }
