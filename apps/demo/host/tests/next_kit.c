@@ -46,41 +46,47 @@ const char *next_kit_start(void) {
 }
 
 rootswap_found next_kit_look(uint64_t now_ms) {
-    const rootswap_port port = rootload_next_port(&next_kit);
+    const rootswap_port held = rootload_next_port(&next_kit);
+    const rootswap_port *port = &held;
     const rootswap_sight sight = sight_of(now_ms);
     const root_config *config = NULL;
-    rootswap_found found = port.look(port.context, &sight, &config);
-    for (uint32_t turn = 0; found == ROOTSWAP_GOING && turn < TURNS_MOST; turn++) found = port.look(port.context, &sight, &config);
+    rootswap_found found = port->look(port->context, &sight, &config);
+    for (uint32_t turn = 0; found == ROOTSWAP_GOING && turn < TURNS_MOST; turn++) found = port->look(port->context, &sight, &config);
     return found == ROOTSWAP_FOUND && config == NULL ? ROOTSWAP_GOING : found;
 }
 
 bool next_kit_begin(uint64_t now_ms) {
-    const rootswap_port port = rootload_next_port(&next_kit);
+    const rootswap_port held = rootload_next_port(&next_kit);
+    const rootswap_port *port = &held;
     const rootswap_sight sight = sight_of(now_ms);
-    return port.begins(port.context, &sight, &next_kit_place);
+    return port->begins(port->context, &sight, &next_kit_place);
 }
 
 bool next_kit_settle(uint64_t now_ms, const rootswap_ended *how) {
-    const rootswap_port port = rootload_next_port(&next_kit);
+    const rootswap_port held = rootload_next_port(&next_kit);
+    const rootswap_port *port = &held;
     const rootswap_sight sight = sight_of(now_ms);
-    return port.settled(port.context, &sight, how);
+    return port->settled(port->context, &sight, how);
 }
 
 bool next_kit_instead(void) {
-    const rootswap_port port = rootload_next_port(&next_kit);
+    const rootswap_port held = rootload_next_port(&next_kit);
+    const rootswap_port *port = &held;
     const root_config *config = NULL;
-    return port.instead(port.context, &config) && config != NULL;
+    return port->instead(port->context, &config) && config != NULL;
 }
 
 bool next_kit_wants_back(uint64_t now_ms) {
-    const rootswap_port port = rootload_next_port(&next_kit);
+    const rootswap_port held = rootload_next_port(&next_kit);
+    const rootswap_port *port = &held;
     const rootswap_sight sight = sight_of(now_ms);
-    return port.wants_back(port.context, &sight);
+    return port->wants_back(port->context, &sight);
 }
 
 void next_kit_end(rootswap_ended how) {
-    const rootswap_port port = rootload_next_port(&next_kit);
-    port.ended(port.context, &how);
+    const rootswap_port held = rootload_next_port(&next_kit);
+    const rootswap_port *port = &held;
+    port->ended(port->context, &how);
 }
 
 bool next_kit_switch(uint64_t now_ms) {

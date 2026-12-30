@@ -88,6 +88,12 @@ typedef struct root_said {
     uint8_t reserved[7];
 } root_said;
 
+enum { ROOT_HEARD_BYTES = 256 };
+
+typedef struct root_heard {
+    char text[ROOT_HEARD_BYTES];
+} root_heard;
+
 struct root_times;
 
 typedef struct root_times_ports {
@@ -116,6 +122,7 @@ typedef struct root_world {
     root_exchanger transport;
     const punix_sys_t *local;
     void *local_context;
+    root_heard *heard;
 } root_world;
 
 typedef struct root_console {
@@ -312,6 +319,7 @@ __attribute__((warn_unused_result)) const void *root_state_named(root_memory *me
 void root_line_open(const root_crew *crew, core_buf_t *line);
 void root_line_put(core_buf_t *line, const char *text);
 void root_line_say(const root_crew *crew, core_buf_t *line, bool error);
+void root_say(const root_world *world, const root_said *said);
 __attribute__((warn_unused_result)) int32_t root_fail(const root_crew *crew, const char *text);
 __attribute__((warn_unused_result)) int32_t root_fail_on(const root_crew *crew, const char *text, core_str_t detail);
 void root_say_lines(const root_crew *crew, core_str_t lines);

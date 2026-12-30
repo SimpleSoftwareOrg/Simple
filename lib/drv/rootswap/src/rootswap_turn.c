@@ -8,9 +8,10 @@ static drvloop *loop_of(const rootswap *swap) {
 }
 
 static void look(rootswap *swap) {
+    const rootswap_port *port = &swap->port;
     const root_config *config = NULL;
     const rootswap_sight sight = rootswap_seen(swap);
-    rootswap_found found = swap->port.look(swap->port.context, &sight, &config);
+    rootswap_found found = port->look(port->context, &sight, &config);
     drvloop_hurry(loop_of(swap), found != ROOTSWAP_NOTHING);
     if (found != ROOTSWAP_FOUND) return;
     if (!rootswap_prepare(swap, config)) {
@@ -54,8 +55,9 @@ static int32_t fold(rootswap *swap) {
 }
 
 static bool is_wanted_back(const rootswap *swap) {
+    const rootswap_port *port = &swap->port;
     const rootswap_sight sight = rootswap_seen(swap);
-    return swap->port.wants_back(swap->port.context, &sight);
+    return port->wants_back(port->context, &sight);
 }
 
 static int32_t wait_for_ready(rootswap *swap) {

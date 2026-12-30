@@ -1,30 +1,43 @@
 #define _GNU_SOURCE
 #include <fcntl.h>
 #include <link.h>
+#include <sys/auxv.h>
 #include <sys/mman.h>
 #include <unistd.h>
 
 #include "lib/io/posix_own/src/own_internal.h"
 
-static int keep_segments(struct dl_phdr_info *program, size_t size, void *context) {
-    pown_segments *segments = context;
-    (void)size;
-    segments->whole = true;
-    for (uint32_t index = 0; index < program->dlpi_phnum; index++) {
-        const ElfW(Phdr) *part = &program->dlpi_phdr[index];
-        if (part->p_type != PT_LOAD || (part->p_flags & PF_W) == 0) continue;
-        if (segments->count == POWN_SEGMENTS) segments->whole = false;
-        if (segments->count == POWN_SEGMENTS) break;
-        segments->spans[segments->count].start = program->dlpi_addr + part->p_vaddr;
-        segments->spans[segments->count].end = program->dlpi_addr + part->p_vaddr + part->p_memsz;
-        segments->count++;
+typedef struct pown_heads {
+    ElfW(Phdr) parts[POWN_HEADS];
+    uint64_t count;
+    uint64_t moved;
+} pown_heads;
+
+static bool heads_read(const pown_reader *reader, pown_heads *heads) {
+    const uint64_t place = getauxval(AT_PHDR);
+    heads->count = getauxval(AT_PHNUM);
+    if (place == 0 || heads->count > POWN_HEADS) return false;
+    if (!pown_sys_read(reader->memory, place, heads->parts, heads->count * sizeof heads->parts[0])) return false;
+    for (uint64_t index = 0; index < heads->count; index++) {
+        if (heads->parts[index].p_type != PT_PHDR) continue;
+        heads->moved = place - heads->parts[index].p_vaddr;
+        return true;
     }
-    return 1;
+    return false;
 }
 
-bool pown_sys_segments(pown_segments *segments) {
+bool pown_sys_segments(const pown_reader *reader, pown_segments *segments) {
+    static pown_heads heads;
     *segments = (pown_segments){.count = 0};
-    return dl_iterate_phdr(keep_segments, segments) == 1 && segments->whole && segments->count > 0;
+    if (!heads_read(reader, &heads)) return false;
+    for (uint64_t index = 0; index < heads.count; index++) {
+        const ElfW(Phdr) *part = &heads.parts[index];
+        if (part->p_type != PT_LOAD || (part->p_flags & PF_W) == 0) continue;
+        if (segments->count == POWN_SEGMENTS) return false;
+        segments->spans[segments->count] = (pown_span){heads.moved + part->p_vaddr, heads.moved + part->p_vaddr + part->p_memsz};
+        segments->count++;
+    }
+    return segments->count > 0;
 }
 
 bool pown_sys_open(pown_reader *reader) {

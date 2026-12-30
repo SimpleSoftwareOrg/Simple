@@ -14,7 +14,7 @@ hooks listeners, and the checks that run before any data directory is touched. E
 | `src/rootsetup_args.c` | `serve` options: `--dir`, `--port`, `--origin`, `--credentials`, `--media-port`, `--media-origin`, `--hooks-port`; false otherwise. `root_port_named`: the port of a line of the credentials file, 0 when it is none |
 | `src/rootsetup_access.c` | `root_credentials_load` (directory and name split at the last `/`), `root_access_take` (the `ACCESS_*` checks and the edge's values, including the opt-in `root_config.local_access` path with `ACCESS_MODE=local`, `ACCESS_LOCAL_TOKEN` 32 to 128 bytes and `ACCESS_LOCAL_EMAIL`; `ACCESS_LOCAL_*` are ignored without the opt-in) |
 | `src/rootsetup_console.c` | the console driver (`io.line` to the world's `say`), `root_state_named` |
-| `src/rootsetup_say.c` | `<program>: ` lines, `root_fail`, `root_fail_on`, `root_say_lines`, `root_host_rc_name` |
+| `src/rootsetup_say.c` | `<program>: ` lines, `root_fail`, `root_fail_on`, `root_say_lines`, `root_host_rc_name`; `root_say` also keeps the last error in `root_world.heard`, when somebody asks for it |
 
 The hooks port is 1 to 65535 and differs from the main and media ports.
 
@@ -40,3 +40,8 @@ chosen. A page with `room_bytes` 0 stays as it is.
 `check` judges the page at the start, right after the start check of the application, with the same meaning, whatever the settings say about pages. It is asked of
 `club_page`, not of `switched`; NULL means there is nothing to check.
 `under_way` says whether something that a person sent still waits for its answer; an exchange of the application waits for it. NULL means never.
+
+## Contexts of an application that comes from a file
+
+`media_fate`, `exports` and the key page (`asks`, `screen`) read states through a system. An application in a file names its own system there. `lib/drv/rootapp` puts
+the system with the states of this program in its place. A context that is neither NULL nor one of the systems of the application is refused, with a sentence.

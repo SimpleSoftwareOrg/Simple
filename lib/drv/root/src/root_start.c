@@ -97,7 +97,7 @@ static int32_t binding_misfit(const root_crew *crew, uint16_t system, uint16_t k
 
 static int32_t config_invalid(const root_crew *crew) {
     root_said said = {.line = core_str_from_cstr("root: the root configuration is invalid"), .error = true};
-    crew->world->say(crew->world->context, &said);
+    root_say(crew->world, &said);
     return ROOT_EXIT_FAILED;
 }
 

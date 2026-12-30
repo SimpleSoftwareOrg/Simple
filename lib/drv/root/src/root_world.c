@@ -46,9 +46,9 @@ static void on_signal(int signal_number) {
     stop_asked = 1;
 }
 
-static void catch_signals(void) {
-    (void)posix_signal_catch(SIGTERM, on_signal);
-    (void)posix_signal_catch(SIGINT, on_signal);
+static bool catch_signals(void) {
+    stop_asked = 0;
+    return posix_signal_catch(SIGTERM, on_signal) && posix_signal_catch(SIGINT, on_signal);
 }
 
 static int64_t fsync_timed(void *context, int descriptor) {
@@ -163,12 +163,10 @@ static bool production_init(root_production *self) {
 }
 
 const root_world *root_world_real(void) {
-    if (!production_init(&production)) {
+    if (!production_init(&production) || !catch_signals()) {
         root_said said = {.line = core_str_from_cstr(NOT_STARTED), .error = true};
         say_line(NULL, &said);
         return NULL;
     }
-    stop_asked = 0;
-    catch_signals();
     return &production.world;
 }

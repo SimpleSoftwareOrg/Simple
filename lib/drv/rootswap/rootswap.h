@@ -15,8 +15,7 @@ enum {
     ROOTSWAP_AGAIN_MS = 5000,
     ROOTSWAP_GIVE_UP_MS = 600000,
     ROOTSWAP_READY_MS = 5000,
-    ROOTSWAP_BACKLOG = 64,
-    ROOTSWAP_SAID_BYTES = 256
+    ROOTSWAP_BACKLOG = 64
 };
 
 typedef enum { ROOTSWAP_NOTHING = 0, ROOTSWAP_GOING, ROOTSWAP_FOUND } rootswap_found;
@@ -50,8 +49,7 @@ typedef enum { ROOTSWAP_LOOKING = 0, ROOTSWAP_FOLDING, ROOTSWAP_DRAINING, ROOTSW
 typedef struct rootswap {
     rootswap_port port;
     root_world world;
-    const root_world *real;
-    char said[ROOTSWAP_SAID_BYTES];
+    root_heard heard;
     root_job running;
     root_job other;
     root_words words;

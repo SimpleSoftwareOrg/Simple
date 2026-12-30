@@ -4,9 +4,10 @@
 #include "lib/drv/rootswap/src/rootswap_internal.h"
 
 static int32_t leave_begun(rootswap *swap) {
+    const rootswap_port *port = &swap->port;
     const root_crew crew = root_crew_of(&swap->running);
     rawfile_place place;
-    if (!swap->port.begun(swap->port.context, &place)) return ROOT_GOING;
+    if (!port->begun(port->context, &place)) return ROOT_GOING;
     root_hosting_prepare(&crew, swap->running.config->host);
     return rootswap_put_back(swap, &place, NULL);
 }
@@ -29,9 +30,10 @@ static bool cannot_read(const root_memory *memory) {
 }
 
 static int32_t start_instead(rootswap *swap) {
+    const rootswap_port *port = &swap->port;
     const root_config *config = NULL;
     int32_t code;
-    if (!cannot_read(swap->running.memory) || !swap->port.instead(swap->port.context, &config)) return ROOT_EXIT_FAILED;
+    if (!cannot_read(swap->running.memory) || !port->instead(port->context, &config)) return ROOT_EXIT_FAILED;
     rootswap_say(swap, "the application before cannot read what the ordered one wrote; the ordered one goes on");
     if (!rootswap_seat(swap, config)) return ROOT_EXIT_FAILED;
     rootswap_turn_round(swap);

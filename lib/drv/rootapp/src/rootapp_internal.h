@@ -5,5 +5,6 @@
 
 __attribute__((warn_unused_result)) rootapp_state rootapp_say(rootapp *application, const char *text);
 __attribute__((warn_unused_result)) rootapp_state rootapp_say_seat(rootapp *application);
+__attribute__((warn_unused_result)) bool rootapp_contexts(rootapp *application);
 
 #endif

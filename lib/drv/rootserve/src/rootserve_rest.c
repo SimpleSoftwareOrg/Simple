@@ -8,7 +8,8 @@ static bool drivers_hold(const root_memory *memory) {
     uint8_t count = 0;
     const root_driver_spec *drivers = root_active_drivers(memory, &count);
     for (uint8_t index = 0; index < count; index++) {
-        if (drivers[index].inlet != NULL && drv_inlet_holding(drivers[index].inlet(memory))) return true;
+        const root_driver_spec *spec = &drivers[index];
+        if (spec->inlet != NULL && drv_inlet_holding(spec->inlet(memory))) return true;
     }
     return false;
 }
