@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/ds/textparts/textparts.h"
 #include "systems/venue/reservations/resv_change/src/resv_change_glue.h"
 
@@ -29,7 +30,7 @@ static bool masks_fit_kind(const resv_request *request) {
 }
 
 static bool lang_letters(const char *lang) {
-    return lang[0] >= 'a' && lang[0] <= 'z' && lang[1] >= 'a' && lang[1] <= 'z';
+    return core_ascii_small((unsigned char)lang[0]) && core_ascii_small((unsigned char)lang[1]);
 }
 
 static bool ids_fit_kind(const resv_request *request) {

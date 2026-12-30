@@ -5,6 +5,24 @@
 
 #include "lib/rt/evtest/src/evtest_kit_internal.h"
 
+static ev_refusal refusal_of(uint16_t reason) {
+    static const ev_refusal table[] = {
+        EV_REFUSED_NONE,
+        EV_REFUSED_UNDECLARED_EMIT,
+        EV_REFUSED_TOO_MANY_EMITS,
+        EV_REFUSED_BAD_LENGTH,
+        EV_REFUSED_INVALID_EMIT,
+        EV_REFUSED_OPEN_RESERVATION,
+        EV_REFUSED_COMMIT_WITHOUT_RESERVE,
+        EV_REFUSED_OVER_BUDGET,
+        EV_REFUSED_STATE_CHANGED,
+        EV_REFUSED_SEAL_BROKEN,
+        EV_REFUSED_BLOB_WINDOWS,
+    };
+    if (reason < sizeof table / sizeof table[0]) return table[reason];
+    return EV_REFUSED_NONE;
+}
+
 static bool extra_holds(const evtest_kit_config *extra) {
     if (extra == NULL || (uintptr_t)extra->journal % EV_ALIGN != 0) return false;
     return extra->journal != NULL || extra->journal_bytes == 0;
@@ -55,7 +73,7 @@ static const char *module_name(const evtest *bench, uint16_t instance) {
 }
 
 void evtest_kit_note_refusal(evtest_kit *kit, const ev_step_refused *refused) {
-    kit->refusal = (evtest_refusal_info){.reason = (ev_refusal)refused->reason, .instance = refused->module,
+    kit->refusal = (evtest_refusal_info){.reason = refusal_of(refused->reason), .instance = refused->module,
                                          .kind = refused->kind, .emit_kind = refused->emit_kind,
                                          .at_seq = refused->at_seq,
                                          .module = module_name(&kit->bench, refused->module)};

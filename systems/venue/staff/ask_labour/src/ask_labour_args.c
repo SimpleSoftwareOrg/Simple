@@ -1,5 +1,6 @@
 #include <stdbool.h>
 #include <stdint.h>
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/str.h"
 #include "lib/view/argday/argday.h"
 #include "lib/view/argpick/argpick.h"
@@ -47,9 +48,10 @@ void ask_labour_offset(const ask_labour_run *run, uint32_t *offset) {
 }
 
 static uint32_t ask_labour_person_of(const ask_labour_run *run, const args_ref *ref) {
+    uint32_t person = 0;
     if (ref->by_name != 0u) return venue_people_by_email(run->people, ref->name);
-    if (ref->number == 0u || ref->number > UINT32_MAX) return 0;
-    return venue_people_exists(run->people, (uint32_t)ref->number) ? (uint32_t)ref->number : 0u;
+    if (ref->number == 0u || !core_narrow_u32(ref->number, &person)) return 0;
+    return venue_people_exists(run->people, person) ? person : 0u;
 }
 
 void ask_labour_person(const ask_labour_run *run, uint32_t *person) {

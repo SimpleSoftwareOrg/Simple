@@ -80,12 +80,12 @@ core_str_t money_ledger_shared_count_note(const ledger_part *ledger, uint32_t co
     return money_ledger_shared_text_note(ledger, count_text(ledger, count));
 }
 
-bool money_ledger_shared_count_note_complete(const ledger_part *ledger, uint32_t count) {
+bool money_ledger_shared_complete_count_note(const ledger_part *ledger, uint32_t count) {
     const money_ledger_shared_text *ref = count_text(ledger, count);
     return ref != NULL && ref->state == LEDGER_SHARED_TEXT_STORED && ref->note_len > 0;
 }
 
-bool money_ledger_shared_count_note_missing(const ledger_part *ledger, uint32_t count) {
+bool money_ledger_shared_missing_count_note(const ledger_part *ledger, uint32_t count) {
     const money_ledger_shared_text *ref = count_text(ledger, count);
     return ref != NULL && ref->state >= LEDGER_SHARED_TEXT_PARTIAL;
 }

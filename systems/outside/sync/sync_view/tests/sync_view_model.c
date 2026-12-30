@@ -28,10 +28,14 @@ void sync_view_model_put_number(model *out, uint64_t value) {
     char digits[24];
     size_t length = 0;
     do {
-        digits[length++] = '0' + value % 10u;
+        digits[length] = '0' + value % 10u;
+        length++;
         value /= 10u;
     } while (value > 0u);
-    while (length > 0u) sync_view_model_put(out, &digits[--length], 1);
+    while (length > 0u) {
+        length--;
+        sync_view_model_put(out, &digits[length], 1);
+    }
 }
 
 static bool same_id(const outside_venue_entry *left, const outside_venue_entry *right) {

@@ -14,11 +14,11 @@ static void problem(problems *state, const char *first, const char *later) {
 }
 
 bool model_in_use(const model_state *state, uint8_t register_kind, int32_t month) {
-    const books_fiscal_device_set *record;
-    for (uint8_t device = 1; (record = fiscal_device(state->fiscal, device)) != NULL; device++) {
+    for (uint8_t device = 1;; device++) {
+        const books_fiscal_device_set *record = fiscal_device(state->fiscal, device);
+        if (record == NULL) return false;
         if (record->register_kind == register_kind && fiscal_active(state->fiscal, device, month)) return true;
     }
-    return false;
 }
 
 static const books_fiscal_report_set *shown_report(const model_state *state, uint8_t device, uint8_t kind, int32_t month) {
@@ -183,37 +183,48 @@ static void put_rows(const fiscal_compare *compare) {
     }
 }
 
+typedef struct unlisted_ask {
+    int32_t month;
+    uint8_t device;
+    bool scans;
+} unlisted_ask;
+
+static void put_unlisted_device(const model_state *state, problems *found, unlisted_ask ask) {
+    for (uint8_t kind = 1; kind <= 2u; kind++) {
+        fiscal_key key = {.month_day = ask.month, .currency = 978, .device = ask.device, .kind = kind, .source = 1};
+        const books_fiscal_report_set *report = fiscal_report(state->fiscal, &key);
+        if (ask.scans ? (report == NULL || report->file != 0u) : report != NULL) continue;
+        problem(found, "  ", "; ");
+        devices_model_put(ask.scans ? "no scan: " : "missing: ");
+        model_device_label(state, ask.device);
+        devices_model_put(" ");
+        devices_model_put(model_kind(kind));
+        devices_model_put(" report");
+    }
+}
+
 static void put_unlisted(const model_state *state, problems *found, const fiscal_month *asked, bool scans) {
-    const books_fiscal_device_set *record;
     uint8_t register_kind = asked->register_kind;
     int32_t month = asked->month_day;
-    for (uint8_t device = 1; (record = fiscal_device(state->fiscal, device)) != NULL; device++) {
+    for (uint8_t device = 1;; device++) {
+        const books_fiscal_device_set *record = fiscal_device(state->fiscal, device);
+        unlisted_ask ask = {.month = month, .device = device, .scans = scans};
+        if (record == NULL) break;
         if (record->register_kind != register_kind || record->mirror != BOOKS_MIRROR_POS) continue;
-        if (!fiscal_active(state->fiscal, device, month)) continue;
-        for (uint8_t kind = 1; kind <= 2u; kind++) {
-            fiscal_key key = {.month_day = month, .currency = 978, .device = device, .kind = kind, .source = 1};
-            const books_fiscal_report_set *report = fiscal_report(state->fiscal, &key);
-            if (scans ? (report == NULL || report->file != 0u) : report != NULL) continue;
-            problem(found, "  ", "; ");
-            devices_model_put(scans ? "no scan: " : "missing: ");
-            model_device_label(state, device);
-            devices_model_put(" ");
-            devices_model_put(model_kind(kind));
-            devices_model_put(" report");
-        }
+        if (fiscal_active(state->fiscal, device, month)) put_unlisted_device(state, found, ask);
     }
 }
 
 static bool leva_printed(const model_state *state, uint8_t register_kind, int32_t month) {
-    const books_fiscal_device_set *record;
-    for (uint8_t device = 1; (record = fiscal_device(state->fiscal, device)) != NULL; device++) {
+    for (uint8_t device = 1;; device++) {
+        const books_fiscal_device_set *record = fiscal_device(state->fiscal, device);
+        if (record == NULL) return false;
         if (record->register_kind != register_kind || record->mirror != BOOKS_MIRROR_POS) continue;
         for (uint8_t kind = 1; kind <= 2u; kind++) {
             fiscal_key key = {.month_day = month, .currency = 975, .device = device, .kind = kind, .source = 1};
             if (fiscal_report(state->fiscal, &key) != NULL) return fiscal_active(state->fiscal, device, month);
         }
     }
-    return false;
 }
 
 static void put_differences(problems *found, const fiscal_compare *compare) {
@@ -254,22 +265,32 @@ static void comparison(const model_state *state, uint8_t register_kind, int32_t 
     devices_model_put(found.any ? "\n" : "  ok\n");
 }
 
-void model_register_block(const model_state *state, uint8_t register_kind, int32_t month) {
-    const books_fiscal_device_set *record;
+static bool put_mirrored_devices(const model_state *state, uint8_t register_kind, int32_t month) {
     bool mirrored = false;
-    devices_model_put(model_title(register_kind));
-    devices_model_put(":\n");
-    for (uint8_t device = 1; (record = fiscal_device(state->fiscal, device)) != NULL; device++) {
+    for (uint8_t device = 1;; device++) {
+        const books_fiscal_device_set *record = fiscal_device(state->fiscal, device);
+        if (record == NULL) return mirrored;
         if (record->register_kind != register_kind || record->mirror != BOOKS_MIRROR_POS) continue;
         if (!fiscal_active(state->fiscal, device, month)) continue;
         put_mirrored(state, device, month);
         mirrored = true;
     }
-    if (mirrored) comparison(state, register_kind, month);
-    for (uint8_t device = 1; (record = fiscal_device(state->fiscal, device)) != NULL; device++) {
+}
+
+static void put_outside_devices(const model_state *state, uint8_t register_kind, int32_t month) {
+    for (uint8_t device = 1;; device++) {
+        const books_fiscal_device_set *record = fiscal_device(state->fiscal, device);
+        if (record == NULL) return;
         if (record->register_kind != register_kind || record->mirror == BOOKS_MIRROR_POS) continue;
         if (fiscal_active(state->fiscal, device, month)) outside_device(state, device, month);
     }
+}
+
+void model_register_block(const model_state *state, uint8_t register_kind, int32_t month) {
+    devices_model_put(model_title(register_kind));
+    devices_model_put(":\n");
+    if (put_mirrored_devices(state, register_kind, month)) comparison(state, register_kind, month);
+    put_outside_devices(state, register_kind, month);
 }
 
 static void put_waiting(const model_state *state, int32_t month) {

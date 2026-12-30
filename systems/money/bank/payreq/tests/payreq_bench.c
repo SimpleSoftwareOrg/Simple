@@ -127,7 +127,8 @@ static void build_variant(void) {
         if (variant_handlers[row].kind != BANK_PAYREQ_REQUEST) continue;
         for (uint16_t emit = 0; emit < variant_handlers[row].emit_count; emit++) {
             if (variant_handlers[row].emits[emit].kind == INVOICES_SET_PAYMENT) continue;
-            variant_request_emits[kept++] = variant_handlers[row].emits[emit];
+            variant_request_emits[kept] = variant_handlers[row].emits[emit];
+            kept++;
         }
         variant_handlers[row].emits = variant_request_emits;
         variant_handlers[row].emit_count = kept;

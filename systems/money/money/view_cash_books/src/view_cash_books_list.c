@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/money/view_cash_books/src/view_cash_books_glue.h"
 
 typedef struct view_cash_books_list {
@@ -14,7 +15,21 @@ typedef struct view_cash_books_page {
     size_t got;
 } view_cash_books_page;
 
+enum { BITS_OF_U8 = 8, BITS_OF_U16 = 16 };
+
 static const words_noun view_cash_books_lines = {"line", "lines"};
+
+static uint16_t bit_u16(uint8_t index) {
+    uint16_t bit = 0;
+    if (index < BITS_OF_U16 && core_narrow_u16((uint64_t)1u << index, &bit)) return bit;
+    return 0;
+}
+
+static uint8_t bit_u8(uint8_t index) {
+    uint8_t bit = 0;
+    if (index < BITS_OF_U8 && core_narrow_u8((uint64_t)1u << index, &bit)) return bit;
+    return 0;
+}
 
 static money_ledger_shared_filter view_cash_books_filter_of(const money_answered_cash_books *answered) {
     money_ledger_shared_filter filter;
@@ -22,9 +37,9 @@ static money_ledger_shared_filter view_cash_books_filter_of(const money_answered
     memset(&filter, 0, sizeof filter);
     filter.from_night = answered->first_night;
     filter.to_night = answered->last_night;
-    if (answered->kind != 0) filter.kinds = (uint16_t)(1u << answered->kind);
-    if (answered->category != 0) filter.categories = (uint16_t)(1u << answered->category);
-    if (answered->direction != 0) filter.directions = (uint8_t)(1u << answered->direction);
+    if (answered->kind != 0) filter.kinds = bit_u16(answered->kind);
+    if (answered->category != 0) filter.categories = bit_u16(answered->category);
+    if (answered->direction != 0) filter.directions = bit_u8(answered->direction);
     filter.with_counts = narrowed ? 0 : 1;
     return filter;
 }

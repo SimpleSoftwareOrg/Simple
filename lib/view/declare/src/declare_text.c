@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/jutf8/jutf8.h"
 #include "lib/view/declare/src/declare_internal.h"
 
@@ -60,6 +61,6 @@ declare_problem declare_prepare(const declare_table *table, declare_ref ref, dec
 
 uint32_t declare_view_bytes(const declare_view *view) {
     uint32_t total = DECLARE_HEADER_BYTES;
-    for (uint8_t index = 0; index < DECLARE_TEXTS; index++) total += (uint32_t)view->texts[index].len;
+    for (uint8_t index = 0; index < DECLARE_TEXTS; index++) total += core_at_most_u32(view->texts[index].len, UINT32_MAX);
     return total;
 }

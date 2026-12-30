@@ -3,17 +3,13 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "systems/venue/calendar/calendar_ask/src/calendar_ask_glue.h"
-
-static char calendar_ask_lower(char letter) {
-    if (letter >= 'A' && letter <= 'Z') return (letter - 'A' + 'a') & INT8_MAX;
-    return letter;
-}
 
 bool calendar_ask_same_letters(core_str_t left, core_str_t right) {
     if (left.len != right.len) return false;
     for (size_t index = 0; index < left.len; index++) {
-        if (calendar_ask_lower(left.ptr[index]) != calendar_ask_lower(right.ptr[index])) return false;
+        if (core_ascii_lower(left.ptr[index]) != core_ascii_lower(right.ptr[index])) return false;
     }
     return true;
 }

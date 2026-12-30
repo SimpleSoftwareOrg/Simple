@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/venue/staff/contracts/src/contracts_glue.h"
 
 static uint8_t unknown_problem(const contracts_scene *scene, const staff_contract *contract) {
@@ -41,7 +42,7 @@ static void put_decide(ev_out *out, const contracts_scene *scene, const contract
         contracts_refuse(out, request, &result);
         return;
     } else {
-        if (held == NULL) contract->contract = (uint16_t)(contracts_used(scene->book) + 1u);
+        if (held == NULL) contract->contract = core_at_most_u16((uint64_t)contracts_used(scene->book) + 1u, CONTRACTS_CAP);
         if (!contracts_emit_contract_set(out, contract)) return;
         result.outcome = STAFF_OUTCOME_CHANGED;
         result.contract = contract->contract;

@@ -100,7 +100,8 @@ uint8_t export_device(const export_device_seed *seed) {
 
 void export_report(const books_fiscal_report_set *report) {
     fiscal_book *book = export_fiscal();
-    book->reports[book->n_reports++] = *report;
+    book->reports[book->n_reports] = *report;
+    book->n_reports++;
 }
 
 uint32_t export_entry(const export_entry_seed *seed) {
@@ -214,7 +215,8 @@ void export_person(uint32_t number, const char *name) {
 
 void export_waive(const char *month, const monthend_mark_row *mark) {
     monthend_months *months = export_months();
-    monthend_mark_row *held = &months->marks[months->n_marks++];
+    monthend_mark_row *held = &months->marks[months->n_marks];
+    months->n_marks++;
     *held = *mark;
     held->month_day = export_day(month);
     held->action = BOOKS_MARK_WAIVE;
@@ -222,7 +224,8 @@ void export_waive(const char *month, const monthend_mark_row *mark) {
 
 void export_closed(const char *month, int64_t closed_utc, const books_month_figures *figures) {
     monthend_months *months = export_months();
-    monthend_month_row *held = &months->months[months->n_months++];
+    monthend_month_row *held = &months->months[months->n_months];
+    months->n_months++;
     memset(held, 0, sizeof *held);
     held->month_day = export_day(month);
     held->state = MONTHEND_STATE_CLOSED;
@@ -234,7 +237,8 @@ void export_closed(const char *month, int64_t closed_utc, const books_month_figu
 
 void export_class(const char *eik, uint8_t class_kind) {
     monthend_months *months = export_months();
-    monthend_class_row *held = &months->classes[months->n_classes++];
+    monthend_class_row *held = &months->classes[months->n_classes];
+    months->n_classes++;
     memset(held, 0, sizeof *held);
     memcpy(held->eik, eik, bounded(eik, sizeof held->eik));
     held->supplier_class = class_kind;

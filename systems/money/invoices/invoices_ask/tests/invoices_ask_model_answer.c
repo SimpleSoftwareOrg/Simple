@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/sim/testfit/testfit.h"
 #include "systems/money/invoices/invoices_ask/tests/invoices_ask_model.h"
 
@@ -27,9 +28,7 @@ static size_t length_of(const char *text) {
 }
 
 static uint8_t digit_value(char digit) {
-    if (digit >= '0' && digit <= '9') return testfit_signed_u8(digit - '0');
-    if (digit >= 'a' && digit <= 'f') return testfit_signed_u8(digit - 'a' + 10);
-    return testfit_signed_u8(digit - 'A' + 10);
+    return testfit_signed_u8(core_parse_hex_nibble(digit));
 }
 
 static void checksum_of(const char *digits, uint8_t checksum[INVOICES_CHECKSUM_BYTES]) {

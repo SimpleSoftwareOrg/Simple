@@ -4,6 +4,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/view/argday/argday.h"
 #include "lib/view/argnum/argnum.h"
+#include "lib/base/core/narrow.h"
 #include "lib/view/argpick/argpick.h"
 #include "systems/money/books/ask_lines/src/ask_lines_glue.h"
 
@@ -47,9 +48,14 @@ void ask_lines_put_label(core_buf_t *text, const bankbook_book *book, uint32_t a
 }
 
 static bool ask_lines_account_held(const bankbook_book *book, const args_ref *given, uint8_t *account) {
+    uint32_t number = 0;
     uint8_t found = 0;
-    if (given->by_name != 0u) found = bankbook_account_by_label(book, given->name);
-    if (given->by_name == 0u && bankbook_account(book, (uint32_t)given->number) != NULL) found = (uint8_t)given->number;
+    if (given->by_name != 0u) {
+        found = bankbook_account_by_label(book, given->name);
+    } else if (given->number >= 0 && core_narrow_u32((uint64_t)given->number, &number) &&
+               bankbook_account(book, number) != NULL && !core_narrow_u8(number, &found)) {
+        found = 0;
+    }
     *account = found;
     return found != 0u;
 }

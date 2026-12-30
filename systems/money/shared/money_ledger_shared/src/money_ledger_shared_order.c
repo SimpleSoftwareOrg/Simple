@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/shared/money_ledger_shared/src/money_ledger_shared_part.h"
 
 uint32_t money_ledger_shared_clamp(uint32_t value, uint32_t cap) {
@@ -99,7 +100,7 @@ static uint32_t after_corrected_count(const ledger_part *ledger, uint32_t entry)
     uint32_t count = money_ledger_shared_corrected_count(ledger, entry);
     uint32_t slot;
     if (count == 0) return LEDGER_SHARED_NO_INDEX;
-    slot = money_ledger_shared_line_index(ledger, (uint16_t)(LEDGER_SHARED_ORDER_COUNT_BASE + count - 1u));
+    slot = money_ledger_shared_line_index(ledger, core_at_most_u16(LEDGER_SHARED_ORDER_COUNT_BASE + count - 1u, UINT16_MAX));
     return slot == LEDGER_SHARED_NO_INDEX ? slot : slot + 1u;
 }
 

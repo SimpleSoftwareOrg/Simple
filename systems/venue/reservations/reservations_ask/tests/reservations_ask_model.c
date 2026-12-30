@@ -23,10 +23,12 @@ static size_t model_put(char *json, size_t used, size_t capacity, const char *te
 static size_t model_put_value(char *json, size_t used, size_t capacity, const model_pick *pick) {
     if (pick->json != NULL) return model_put(json, used, capacity, pick->json);
     if (used + pick->repeat + 3u > capacity) return used;
-    json[used++] = '"';
+    json[used] = '"';
+    used++;
     memset(json + used, 'a', pick->repeat);
     used += pick->repeat;
-    json[used++] = '"';
+    json[used] = '"';
+    used++;
     json[used] = '\0';
     return used;
 }

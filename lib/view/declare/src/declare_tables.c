@@ -58,7 +58,8 @@ static bool declare_tool_from(const declare_set *set, const char *name, declare_
 
 static bool declare_tool_shared(const declare_set *set, uint16_t table, uint16_t row, declare_clash *found) {
     const char *name = set->tables[table]->tools[row].name;
-    declare_clash place = {.first_table = table, .first_row = row, .second_table = table, .second_row = (uint16_t)(row + 1)};
+    declare_clash place = {.first_table = table, .first_row = row, .second_table = table, .second_row = row};
+    place.second_row++;
     if (!declare_live(name) || !declare_tool_from(set, name, &place)) return false;
     *found = place;
     return true;

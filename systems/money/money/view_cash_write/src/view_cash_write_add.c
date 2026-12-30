@@ -5,7 +5,7 @@
 
 static void view_cash_write_put_before_count(rows *builder, const view_cash_write_subject *subject) {
     int32_t night = subject->answered->night;
-    uint32_t number = view_cash_write_first_count_after_night(subject, night);
+    uint32_t number = view_cash_write_night_next_count(subject, night);
     const money_ledger_shared_count *count = money_ledger_shared_count_of(subject->ledger, number);
     rows_literal(builder, "Refused: an entry for night ");
     words_put_date(builder, VIEW_CASH_WRITE_KEY_DAY, night);

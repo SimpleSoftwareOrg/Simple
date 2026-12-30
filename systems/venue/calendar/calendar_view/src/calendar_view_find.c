@@ -32,7 +32,9 @@ size_t calendar_view_matches(const calendar_view_subject *subject) {
     size_t count = venue_calendar_events_between(subject->calendar, &everything, events, CALENDAR_VIEW_EVENTS_CAP);
     size_t kept = 0;
     for (size_t index = 0; index < count; index++) {
-        if (calendar_view_matches_one(subject->answered, events[index])) events[kept++] = events[index];
+        if (!calendar_view_matches_one(subject->answered, events[index])) continue;
+        events[kept] = events[index];
+        kept++;
     }
     return kept;
 }

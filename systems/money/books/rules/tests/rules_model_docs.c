@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/catalog/books_catalog.h"
@@ -99,24 +100,28 @@ static bool model_combine(const model_world *world, const model_oldest *oldest, 
     return false;
 }
 
-static bool model_iban_rule(const model_world *world, model_item *item, int64_t target) {
-    static model_oldest oldest;
-    model_candidate found;
-    uint32_t seen = 0;
+static uint32_t model_iban_found(const model_world *world, model_item *item, int64_t target, model_oldest *oldest) {
+    model_candidate found = {.rule = 6, .kind = BOOKS_MEMBER_INVOICE, .ref_count = 1};
+    uint32_t seen = 0, all = 0;
     int64_t open = 0;
-    memset(&found, 0, sizeof found);
-    oldest.count = 0;
-    found.rule = 6;
-    found.kind = BOOKS_MEMBER_INVOICE;
+    oldest->count = 0;
     for (uint32_t invoice = 1; invoice <= world->n_invoices; invoice++) {
         if (!model_invoice_open(world, invoice, &open)) continue;
         if (world->invoices[invoice - 1u].iban != world->lines[item->item - 1u].party) continue;
-        model_oldest_add(world, &oldest, invoice);
+        model_oldest_add(world, oldest, invoice);
+        all++;
         if (open != target) continue;
         found.refs[0] = invoice;
-        found.ref_count = 1;
         model_keep(item, &found, &seen);
     }
+    if (seen == 0 && all > MODEL_OLDEST) item->unsearched = all - MODEL_OLDEST;
+    return seen;
+}
+
+static bool model_iban_rule(const model_world *world, model_item *item, int64_t target) {
+    static model_oldest oldest;
+    model_candidate found = {.rule = 6, .kind = BOOKS_MEMBER_INVOICE};
+    uint32_t seen = model_iban_found(world, item, target, &oldest);
     if (seen > 0 || !model_combine(world, &oldest, target, &found)) return seen > 0;
     model_keep(item, &found, &seen);
     return true;
@@ -126,9 +131,10 @@ static bool model_digits_in(const char *number, const char *reference) {
     char digits[49];
     size_t length = 0;
     for (size_t place = 0; number != NULL && number[place] != '\0'; place++) {
-        if (number[place] < '0' || number[place] > '9') continue;
+        if (!core_ascii_digit((unsigned char)number[place])) continue;
         if (length == 48) return false;
-        digits[length++] = number[place];
+        digits[length] = number[place];
+        length++;
     }
     digits[length] = '\0';
     return length > 0 && reference != NULL && strstr(reference, digits) != NULL;

@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/venue/staff/shifts/src/shifts_glue.h"
 
 bool shifts_same_id(const uint8_t *left, const uint8_t *right) {
@@ -112,7 +113,7 @@ bool shifts_head_at(const shifts_series *defaults, uint8_t head, shifts_item *re
         if (head < first + line->count) {
             memset(result, 0, sizeof *result);
             result->position = line->position;
-            result->slot = (uint8_t)(1u + earlier_heads_of(defaults, index, line->position) + (head - first));
+            result->slot = core_at_most_u8(1u + earlier_heads_of(defaults, index, line->position) + (head - first), UINT8_MAX);
             result->start_offset = line->start_offset;
             result->end_offset = line->end_offset;
             return true;

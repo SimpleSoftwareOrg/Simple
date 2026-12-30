@@ -21,7 +21,7 @@ __attribute__((warn_unused_result)) bool kit_declared(void);
 __attribute__((warn_unused_result)) bool clubd_kit_quiet(void);
 __attribute__((warn_unused_result)) bool clubd_kit_stopped(void);
 __attribute__((warn_unused_result)) int32_t clubd_kit_run(char *const *words, uint32_t count);
-__attribute__((warn_unused_result)) int kit_run_serve(char *const *options, uint32_t count);
+__attribute__((warn_unused_result)) int32_t kit_run_serve(char *const *options, uint32_t count);
 __attribute__((warn_unused_result)) uint32_t kit_said(const char *text);
 __attribute__((warn_unused_result)) bool kit_said_error(const char *text);
 __attribute__((warn_unused_result)) bool kit_data_put(const char *name, const char *text);

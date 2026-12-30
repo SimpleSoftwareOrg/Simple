@@ -174,6 +174,21 @@ static void wild_match(fuzz_cursor *cursor) {
     wild_deliver(BOOKS_MATCH, testfit_u32(sizeof event + event.member_count * sizeof(books_match_member)));
 }
 
+static void wild_deliver_other(uint8_t pick, const books_unmatch *unmatch, const books_void *voiding,
+                               const books_apply_suggestions *apply) {
+    if (pick == 0u) {
+        memcpy(wild_bytes, unmatch, sizeof *unmatch);
+        memset(wild_bytes + sizeof *unmatch, 'w', unmatch->why_len);
+        wild_deliver(BOOKS_UNMATCH, testfit_u32(sizeof *unmatch) + unmatch->why_len);
+    } else if (pick == 1u) {
+        memcpy(wild_bytes, voiding, sizeof *voiding);
+        wild_deliver(BOOKS_VOID, sizeof *voiding);
+    } else if (pick == 2u) {
+        memcpy(wild_bytes, apply, sizeof *apply);
+        wild_deliver(BOOKS_APPLY_SUGGESTIONS, sizeof *apply);
+    }
+}
+
 static void wild_other(fuzz_cursor *cursor, uint8_t pick) {
     books_unmatch unmatch;
     books_void voiding;
@@ -181,7 +196,9 @@ static void wild_other(fuzz_cursor *cursor, uint8_t pick) {
     memset(&unmatch, 0, sizeof unmatch);
     memset(&voiding, 0, sizeof voiding);
     memset(&apply, 0, sizeof apply);
-    unmatch.call = voiding.call = apply.call = direct_call();
+    unmatch.call = direct_call();
+    voiding.call = direct_call();
+    apply.call = direct_call();
     unmatch.match = stored_ref(cursor);
     unmatch.why_len = planner_fuzz_byte(cursor) % 6u;
     voiding.what = planner_fuzz_byte(cursor) % 4u;
@@ -189,13 +206,7 @@ static void wild_other(fuzz_cursor *cursor, uint8_t pick) {
     voiding.reason = planner_fuzz_byte(cursor) % 5u;
     apply.month_day = model_month_first(fuzz_extreme_day(cursor));
     apply.account = planner_fuzz_byte(cursor) % 5u;
-    if (pick == 0u) memcpy(wild_bytes, &unmatch, sizeof unmatch);
-    if (pick == 0u) memset(wild_bytes + sizeof unmatch, 'w', unmatch.why_len);
-    if (pick == 0u) wild_deliver(BOOKS_UNMATCH, testfit_u32(sizeof unmatch) + unmatch.why_len);
-    if (pick == 1u) memcpy(wild_bytes, &voiding, sizeof voiding);
-    if (pick == 1u) wild_deliver(BOOKS_VOID, sizeof voiding);
-    if (pick == 2u) memcpy(wild_bytes, &apply, sizeof apply);
-    if (pick == 2u) wild_deliver(BOOKS_APPLY_SUGGESTIONS, sizeof apply);
+    wild_deliver_other(pick, &unmatch, &voiding, &apply);
 }
 
 static void wild_fee(fuzz_cursor *cursor) {

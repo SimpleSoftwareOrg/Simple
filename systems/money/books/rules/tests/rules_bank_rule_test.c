@@ -57,6 +57,30 @@ static void t_two_sides_make_every_candidate_a_maybe(ctest_t *test) {
     CHECK_EQ_STR(test, world_item(2, BOOKS_FROM_BANK), "L2: maybe R1 own transfer = line 1 | lines 1,2;\n");
 }
 
+static bool only_maybes(rules_item *item) {
+    return rules_find(world_inputs(), item) && !rules_item_certain(item) && rules_to_apply(item) == NULL;
+}
+
+static void t_sides_past_the_fourth_are_counted_and_none_is_certain(ctest_t *test) {
+    rules_range range;
+    rules_tally tally;
+    rules_item item = {.item = 1, .source = BOOKS_FROM_BANK};
+    CHECK(test, transfer_pair("2026-11-05", 3));
+    range = rules_world_month("2026-11-01", 0, BOOKS_FROM_BANK);
+    CHECK(test, rules_tally_of(world_inputs(), &range, &tally));
+    CHECK_EQ_U64(test, tally.certain, 2);
+    for (uint32_t side = 3; side <= 7; side++) {
+        CHECK_EQ_U64(test, rules_world_line(3, "2026-11-05", -500, WORLD_KIND_OWN_TRANSFER), side);
+    }
+    CHECK(test, only_maybes(&item));
+    CHECK_EQ_U64(test, item.count, 4);
+    CHECK_EQ_U64(test, item.more, 2);
+    CHECK_EQ_U64(test, rules_world_line(1, "2026-11-20", -30, WORLD_KIND_FEE), 8);
+    CHECK(test, rules_tally_of(world_inputs(), &range, &tally));
+    CHECK_EQ_U64(test, tally.items, 8);
+    CHECK_EQ_U64(test, tally.certain, 1);
+}
+
 static void t_a_late_transfer_without_a_side_is_in_transit(ctest_t *test) {
     CHECK(test, accounts());
     CHECK_EQ_U64(test, rules_world_line(1, "2026-11-27", -700, WORLD_KIND_PAYOUT), 1);
@@ -176,6 +200,7 @@ CTEST_SUITE("rules_bank_rule",
             {"own_transfer_ignores_a_voided_or_matched_side", t_own_transfer_ignores_a_voided_or_matched_side},
             {"own_transfer_needs_the_opposite_amount", t_own_transfer_needs_the_opposite_amount},
             {"two_sides_make_every_candidate_a_maybe", t_two_sides_make_every_candidate_a_maybe},
+            {"sides_past_the_fourth_are_counted_and_none_is_certain", t_sides_past_the_fourth_are_counted_and_none_is_certain},
             {"a_late_transfer_without_a_side_is_in_transit", t_a_late_transfer_without_a_side_is_in_transit},
             {"cash_movement_finds_a_transfer_within_three_days", t_cash_movement_finds_a_transfer_within_three_days},
             {"cash_movement_needs_an_open_transfer_entry", t_cash_movement_needs_an_open_transfer_entry},

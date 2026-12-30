@@ -258,6 +258,68 @@ static void t_invoices_match_whole_in_part_and_by_number(ctest_t *test) {
     CHECK(test, !holds(text, "invoices 2 + 3"));
 }
 
+static bool open_invoices(uint32_t before, uint32_t count) {
+    for (uint32_t made = before + 1u; made <= count; made++) {
+        if (invoice(100, "O-1", ice_iban) != made) return false;
+    }
+    return true;
+}
+
+static bool unpaid_ice(uint32_t count) {
+    vm_line_seed ice = {.booked = "2026-11-20", .amount_cents = -24580, .name = "Example Ice Ltd", .party_account = ice_iban};
+    return accounts() && paid(ice) == 1 && open_invoices(0, count);
+}
+
+static void t_open_invoices_that_no_sum_was_searched_in_are_counted(ctest_t *test) {
+    static const char one[] = "  -> no suggestion\n  -> 1 more open invoice of this IBAN not searched for a sum; only the 16 oldest are.\n";
+    static const char many[] = "  -> no suggestion\n  -> 24 more open invoices of this IBAN not searched for a sum; only the 16 oldest are.\n";
+    books_answered answered = month(BOOKS_FROM_BANK, 1, 0);
+    bool agrees = false;
+    CHECK(test, unpaid_ice(16));
+    CHECK(test, !holds(says(&answered, &agrees), "not searched"));
+    CHECK(test, agrees);
+    CHECK(test, open_invoices(16, 17));
+    CHECK(test, holds(says(&answered, &agrees), one));
+    CHECK(test, agrees);
+    CHECK(test, open_invoices(17, 40));
+    CHECK(test, holds(says(&answered, &agrees), many));
+    CHECK(test, agrees);
+}
+
+static bool equal_requests(uint32_t before, uint32_t count) {
+    for (uint32_t made = before + 1u; made <= count; made++) {
+        if (request(1800, crew_iban, "2026-11-11") != made) return false;
+    }
+    return true;
+}
+
+static bool taxi_requests(uint32_t count) {
+    vm_line_seed taxi = {.booked = "2026-11-19", .amount_cents = -1800, .name = "Crew", .party_account = crew_iban};
+    return accounts() && paid(taxi) == 1 && equal_requests(0, count);
+}
+
+static void t_suggestions_past_the_fourth_are_counted(ctest_t *test) {
+    books_answered answered = month(BOOKS_FROM_BANK, 1, 0);
+    bool agrees = false;
+    CHECK(test, taxi_requests(4));
+    CHECK(test, !holds(says(&answered, &agrees), "not shown"));
+    CHECK(test, agrees);
+    CHECK(test, equal_requests(4, 5));
+    CHECK(test, holds(says(&answered, &agrees), "\n  -> 1 more suggestion not shown.\n"));
+    CHECK(test, agrees);
+}
+
+static void t_nine_equal_requests_show_four_maybes_and_count_five(ctest_t *test) {
+    books_answered answered = month(BOOKS_FROM_BANK, 1, 0);
+    bool agrees = false;
+    const char *text;
+    CHECK(test, taxi_requests(9));
+    text = says(&answered, &agrees);
+    CHECK(test, agrees);
+    CHECK(test, holds(text, "\n  -> 5 more suggestions not shown.\n"));
+    CHECK(test, !holds(text, "certain: "));
+}
+
 static bool card_and_deposit(void) {
     uint8_t through = LEDGER_SHARED_CATEGORY_PASS_THROUGH;
     bankbook_line *card;
@@ -348,6 +410,9 @@ CTEST_SUITE("view_match_suggest",
              t_a_fee_row_is_certain_and_a_bare_payment_has_no_suggestion},
             {"one_request_by_iban_is_certain_and_two_equal_ones_tie", t_one_request_by_iban_is_certain_and_two_equal_ones_tie},
             {"invoices_match_whole_in_part_and_by_number", t_invoices_match_whole_in_part_and_by_number},
+            {"open_invoices_that_no_sum_was_searched_in_are_counted", t_open_invoices_that_no_sum_was_searched_in_are_counted},
+            {"suggestions_past_the_fourth_are_counted", t_suggestions_past_the_fourth_are_counted},
+            {"nine_equal_requests_show_four_maybes_and_count_five", t_nine_equal_requests_show_four_maybes_and_count_five},
             {"card_deposit_and_transit_explain_their_lines", t_card_deposit_and_transit_explain_their_lines},
             {"cash_entries_follow_their_links_and_kinds", t_cash_entries_follow_their_links_and_kinds},
             {"a_partly_matched_line_shows_its_share", t_a_partly_matched_line_shows_its_share},

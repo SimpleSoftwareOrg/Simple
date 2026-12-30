@@ -340,18 +340,30 @@ const char *view_bench_join(const char *first, const char *second) {
     return scrap;
 }
 
-const char *view_bench_id(uint32_t request) {
-    char *scrap = take_scrap();
+static size_t write_request_digits(char *out, size_t length, uint32_t request) {
     char digits[12];
     size_t count = 0;
-    size_t length = 0;
     do {
-        digits[count++] = '0' + request % 10u;
+        digits[count] = '0' + request % 10u;
+        count++;
         request /= 10u;
     } while (request > 0u);
-    scrap[length++] = 'R';
-    scrap[length++] = '-';
-    while (count > 0) scrap[length++] = digits[--count];
+    while (count > 0) {
+        count--;
+        out[length] = digits[count];
+        length++;
+    }
+    return length;
+}
+
+const char *view_bench_id(uint32_t request) {
+    char *scrap = take_scrap();
+    size_t length = 0;
+    scrap[length] = 'R';
+    length++;
+    scrap[length] = '-';
+    length++;
+    length = write_request_digits(scrap, length, request);
     scrap[length] = '\0';
     return scrap;
 }

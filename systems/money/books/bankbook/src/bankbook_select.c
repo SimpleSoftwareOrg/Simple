@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/books/bankbook/src/bankbook_part.h"
 
 const books_bankbook_account_set *bankbook_account(const bankbook_book *book, uint32_t account) {
@@ -22,7 +23,7 @@ uint8_t bankbook_account_by_label(const bankbook_book *book, core_str_t label) {
     for (uint32_t place = 0; place < used; place++) {
         const books_bankbook_account_set *account = &book->accounts[place];
         if (account->label_len == label.len && memcmp(account->label, label.ptr, label.len) == 0) {
-            return (uint8_t)(place + 1u);
+            return core_at_most_u8(place + 1u, UINT8_MAX);
         }
     }
     return 0;

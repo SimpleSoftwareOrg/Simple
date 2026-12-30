@@ -41,28 +41,28 @@ const ev_module ask_labour_module = {
     .scratch_bytes = sizeof(ask_labour_scratch),
 };
 
-void ask_labour_emit_staff_contracts_put(ev_out *out, const staff_put_contract *event) {
+void ask_labour_emit_contract(ev_out *out, const staff_put_contract *event) {
     unsigned char *payload = ev_reserve(out, STAFF_CONTRACTS_PUT, sizeof *event);
     if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
 }
 
-void ask_labour_emit_staff_contracts_put_role(ev_out *out, const staff_put_role *event) {
+void ask_labour_emit_role(ev_out *out, const staff_put_role *event) {
     unsigned char *payload = ev_reserve(out, STAFF_CONTRACTS_PUT_ROLE, sizeof *event);
     if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
 }
 
-unsigned char *ask_labour_emit_staff_contracts_approve(ev_out *out, const staff_approve *event, uint32_t tail_bytes) {
+unsigned char *ask_labour_emit_approve(ev_out *out, const staff_approve *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, STAFF_CONTRACTS_APPROVE, STAFF_APPROVE_BYTES + tail_bytes);
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event);
     return payload + sizeof *event;
 }
 
-unsigned char *ask_labour_emit_staff_answered_report(ev_out *out, const staff_answered_report *event,
+unsigned char *ask_labour_emit_report(ev_out *out, const staff_answered_report *event,
                                                      uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, STAFF_ANSWERED_REPORT, STAFF_ANSWERED_REPORT_BYTES + tail_bytes);
     if (payload == NULL) return NULL;
@@ -70,7 +70,7 @@ unsigned char *ask_labour_emit_staff_answered_report(ev_out *out, const staff_an
     return payload + sizeof *event;
 }
 
-unsigned char *ask_labour_emit_staff_answered_records(ev_out *out, const staff_answered_records *event,
+unsigned char *ask_labour_emit_records(ev_out *out, const staff_answered_records *event,
                                                       uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, STAFF_ANSWERED_RECORDS, STAFF_ANSWERED_RECORDS_BYTES + tail_bytes);
     if (payload == NULL) return NULL;

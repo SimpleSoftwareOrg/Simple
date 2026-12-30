@@ -23,7 +23,7 @@ venue_calendar_entry *venue_calendar_entry_or_new(venue_calendar_calendar *calen
     return claim_free_slot(calendar, identity);
 }
 
-void venue_calendar_calendar_on_event_set(venue_calendar_calendar *state, const ev_head *head,
+void venue_calendar_calendar_on_placed(venue_calendar_calendar *state, const ev_head *head,
                                           const calendar_event_set *event) {
     venue_calendar_entry *entry = venue_calendar_entry_or_new(state, event->event_id);
     (void)head;
@@ -48,19 +48,19 @@ static void store_text(venue_calendar_calendar *state, const calendar_put_name *
     venue_calendar_copy_text(slug ? entry->slug : entry->name, VENUE_CALENDAR_TEXT, tail.bytes, event->text_bytes);
 }
 
-void venue_calendar_calendar_on_event_named(venue_calendar_calendar *state, const ev_head *head,
+void venue_calendar_calendar_on_named(venue_calendar_calendar *state, const ev_head *head,
                                             const calendar_put_name *event, ev_bytes tail) {
     (void)head;
     store_text(state, event, tail, false);
 }
 
-void venue_calendar_calendar_on_event_slugged(venue_calendar_calendar *state, const ev_head *head,
+void venue_calendar_calendar_on_slugged(venue_calendar_calendar *state, const ev_head *head,
                                               const calendar_put_name *event, ev_bytes tail) {
     (void)head;
     store_text(state, event, tail, true);
 }
 
-void venue_calendar_calendar_on_event_removed(venue_calendar_calendar *state, const ev_head *head,
+void venue_calendar_calendar_on_removed(venue_calendar_calendar *state, const ev_head *head,
                                               const calendar_drop_event *event) {
     uint32_t index = venue_calendar_find_event(state, event->event_id);
     (void)head;
@@ -76,7 +76,7 @@ void venue_calendar_calendar_on_rejected(venue_calendar_calendar *state, const e
     venue_calendar_count_unapplied(state);
 }
 
-void venue_calendar_calendar_on_event_series_set(venue_calendar_calendar *state, const ev_head *head,
+void venue_calendar_calendar_on_linked(venue_calendar_calendar *state, const ev_head *head,
                                                  const calendar_put_event_series *event) {
     venue_calendar_entry *entry = venue_calendar_entry_or_new(state, event->event_id);
     (void)head;

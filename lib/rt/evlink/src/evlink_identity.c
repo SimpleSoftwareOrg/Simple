@@ -1,5 +1,3 @@
-#include <stdbool.h>
-#include <stdint.h>
 #include <string.h>
 
 #include "lib/base/core/bytes.h"
@@ -12,10 +10,10 @@ evlink_rc evlink_check_name(const ev_system *system, const unsigned char *stored
     return memcmp(expected, stored, EVLINK_NAME_BYTES) == 0 ? EVLINK_OK : EVLINK_SYSTEMS;
 }
 
-static evlink_rc head_matches(const evlink *links, const ev_catalog *catalog, uint32_t entries,
-                              const unsigned char *stored) {
+static evlink_rc head_matches(const evlink *links, const ev_catalog *catalog, uint32_t entries, const unsigned char *stored) {
     uint8_t head[EVCAT_HASH_BYTES];
-    if (!evlink_catalog_head(links, catalog, (uint16_t)entries, head)) return EVLINK_CATALOG;
+    uint16_t count = 0;
+    if (!core_narrow_u16(entries, &count) || !evlink_catalog_head(links, catalog, count, head)) return EVLINK_CATALOG;
     return memcmp(head, stored, EVCAT_HASH_BYTES) == 0 ? EVLINK_OK : EVLINK_CATALOG;
 }
 

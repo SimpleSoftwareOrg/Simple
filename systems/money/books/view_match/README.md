@@ -14,6 +14,9 @@ no state and takes no tick. It reads `books.book`, `books.matches`, `money.ledge
 
 ## Choices
 
+- A suggestion says what it leaves out: `<n> more suggestions not shown.` past the fourth, and `<n> more open invoices of this IBAN not
+  searched for a sum; only the 16 oldest are.`, also under `no suggestion`. The search is not widened: sums of 2 to 4 over more
+  invoices cost much more and more of them fit by chance.
 - Since T649f the account label and the person name come from `books_labels` (booktool form: a held account with an empty label prints
   nothing, an absent one "account N"), with the fact `bankbook_account_label`.
 - The refusal ending is ". Nothing changed." when the words hold a semicolon (a closed month, an unbalanced match), else

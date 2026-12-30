@@ -16,7 +16,8 @@ static size_t vcm_products_in(vcm_model *model, uint32_t group) {
     items_view shown;
     for (size_t index = 0; index < count; index++) {
         if (items_item_view(model->input.menu, model->ids[index], &shown) && shown.sale != ITEMS_SALE_GONE) {
-            model->ids[kept++] = model->ids[index];
+            model->ids[kept] = model->ids[index];
+            kept++;
         }
     }
     return kept;
@@ -88,7 +89,8 @@ static size_t vcm_waiting_for(vcm_model *model, uint32_t group) {
     items_change_info change;
     for (size_t index = 0; index < count; index++) {
         if (items_change_get(model->input.menu, model->ids[index], &change) && change.group == group) {
-            model->ids[kept++] = change.key;
+            model->ids[kept] = change.key;
+            kept++;
         }
     }
     return kept;

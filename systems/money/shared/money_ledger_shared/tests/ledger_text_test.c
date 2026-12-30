@@ -58,7 +58,7 @@ static void t_a_count_note_of_768_bytes_is_kept(ctest_t *test) {
     CHECK_EQ_U64(test, ledger_scene_record(&book, &given), 1);
     CHECK(test, ledger_scene_text_is(money_ledger_shared_count_note(&book, 1), text));
     CHECK_EQ_U64(test, money_ledger_shared_count_of(&book, 1)->note_len, LEDGER_SHARED_NOTE_MAX);
-    CHECK(test, money_ledger_shared_count_note_complete(&book, 1));
+    CHECK(test, money_ledger_shared_complete_count_note(&book, 1));
 }
 
 static void t_a_fact_that_says_the_text_is_missing_keeps_the_rest(ctest_t *test) {
@@ -73,7 +73,7 @@ static void t_a_fact_that_says_the_text_is_missing_keeps_the_rest(ctest_t *test)
     CHECK(test, !money_ledger_shared_note_complete(&book, 1));
     CHECK_EQ_U64(test, money_ledger_shared_note(&book, 1).len, 0);
     CHECK(test, ledger_scene_text_is(money_ledger_shared_counterparty(&book, 1), "Lemon Stall"));
-    CHECK(test, money_ledger_shared_count_note_missing(&book, 1));
+    CHECK(test, money_ledger_shared_missing_count_note(&book, 1));
     CHECK_EQ_U64(test, money_ledger_shared_count_of(&book, 1)->text_missing, 1);
     CHECK_EQ_U64(test, book.n_texts_refused, 0);
 }
@@ -139,7 +139,7 @@ static void t_texts_of_unknown_numbers_are_empty(ctest_t *test) {
     CHECK_EQ_U64(test, money_ledger_shared_note(&book, UINT32_MAX).len, 0);
     CHECK_EQ_U64(test, money_ledger_shared_count_note(&book, 1).len, 0);
     CHECK(test, !money_ledger_shared_note_missing(&book, 1));
-    CHECK(test, !money_ledger_shared_count_note_missing(&book, 0));
+    CHECK(test, !money_ledger_shared_missing_count_note(&book, 0));
     CHECK_EQ_U64(test, money_ledger_shared_note_len(&book, 5), 0);
     CHECK_EQ_U64(test, money_ledger_shared_void_reason(&book, 1).len, 0);
 }

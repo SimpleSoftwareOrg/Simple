@@ -243,10 +243,12 @@ bool payreq_direct_output(uint16_t kind, uint32_t nth, ev_head *head, const unsi
     uint32_t found = 0;
     for (uint32_t index = 0; index < event_count; index++) {
         if (!events[index].committed || events[index].head.kind != kind) continue;
-        if (found++ != nth) continue;
-        *head = events[index].head;
-        *payload = sink_bytes + events[index].offset;
-        return true;
+        if (found == nth) {
+            *head = events[index].head;
+            *payload = sink_bytes + events[index].offset;
+            return true;
+        }
+        found++;
     }
     return false;
 }

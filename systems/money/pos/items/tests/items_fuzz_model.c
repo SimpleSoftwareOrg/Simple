@@ -163,7 +163,8 @@ uint32_t fuzz_model_gone_run(const fuzz_model *model, const uint32_t bounds[2], 
     while (count < most) {
         uint32_t index = next_gone(model, above, bounds[1]);
         if (index == POS_ITEMS_CAP) break;
-        keys[count++] = model->items[index].key;
+        keys[count] = model->items[index].key;
+        count++;
         above = model->items[index].pos_id;
     }
     return count;
