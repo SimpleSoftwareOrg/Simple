@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/drv/figurefile/figurefile.h"
 
 static const core_str_t figurefile_tab = {.ptr = "\t", .len = 1};
@@ -17,8 +18,7 @@ static uint32_t figurefile_count(core_str_t text, char sign) {
 static bool figurefile_control(char sign) {
     uint8_t byte;
     memcpy(&byte, &sign, 1);
-    if (byte == '\t') return false;
-    return byte < 0x20u || byte == 0x7fu;
+    return byte != '\t' && core_ascii_control(byte);
 }
 
 static bool figurefile_has_control(core_str_t line) {

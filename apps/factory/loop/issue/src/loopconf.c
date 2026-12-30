@@ -39,13 +39,15 @@ static bool loopconf_read_words(const json_value_t *list, loopconf_words *words)
     return true;
 }
 
+enum { LOOPCONF_QUIET_BEGIN = 0, LOOPCONF_QUIET_END, LOOPCONF_QUIET_TIMES };
+
 static bool loopconf_read_quiet(const json_value_t *list, loopconf *conf) {
     if (list == NULL) return true;
     if (json_type(list) != JSON_ARRAY || json_len(list) > LOOPCONF_QUIET) return false;
     for (size_t index = 0; index < json_len(list); index++) {
         const json_value_t *pair = json_at(list, index);
-        if (json_len(pair) != 2 || !json_get_str(json_at(pair, 0), &conf->quiet[index].begin)) return false;
-        if (!json_get_str(json_at(pair, 1), &conf->quiet[index].end)) return false;
+        if (json_len(pair) != LOOPCONF_QUIET_TIMES || !json_get_str(json_at(pair, LOOPCONF_QUIET_BEGIN), &conf->quiet[index].begin)) return false;
+        if (!json_get_str(json_at(pair, LOOPCONF_QUIET_END), &conf->quiet[index].end)) return false;
         conf->quiet_count++;
     }
     return true;

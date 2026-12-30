@@ -1,5 +1,7 @@
 #include "lib/view/mockuppage/src/mockuppage_internal.h"
 
+enum { COMPARED_VARIANTS_LEAST = 2 };
+
 enum { DATA_VIEW_BYTES = 24 };
 
 static const char data_shown[] = " (shown)";
@@ -96,7 +98,7 @@ static void data_note(mockuppage_pen *pen, bool wanted, const char *words) {
 static bool data_is_too_large(const mockuppage_page *page) {
     const mockup_set *set = page->eyes.set;
     const mockuppage_state *state = page->state;
-    if (state->agreed != 0 || state->phone || state->second != 0 || set->variant_count < 2) return false;
+    if (state->agreed != 0 || state->phone || state->second != 0 || set->variant_count < COMPARED_VARIANTS_LEAST) return false;
     return !mockuppage_fits(set, state->variant, mockuppage_partner(set, state->variant));
 }
 

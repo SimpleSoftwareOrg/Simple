@@ -48,6 +48,10 @@ enum {
     DAY_DASH_AT = MONTH_AT + MONTH_DIGITS,
     DAY_AT = DAY_DASH_AT + 1,
     CLOCK_DIGITS = 2,
+    CLOCK_MINUTE_COLON_AT = CLOCK_DIGITS,
+    CLOCK_MINUTE_AT = CLOCK_MINUTE_COLON_AT + 1,
+    CLOCK_SECOND_COLON_AT = CLOCK_MINUTE_AT + CLOCK_DIGITS,
+    CLOCK_SECOND_AT = CLOCK_SECOND_COLON_AT + 1,
     HOUR_AT = EUTIME_DAY_TEXT_BYTES + 1,
     MINUTE_COLON_AT = HOUR_AT + CLOCK_DIGITS,
     MINUTE_AT = MINUTE_COLON_AT + 1,
@@ -259,20 +263,27 @@ static bool is_clock(const eutime_stamp *stamp) {
     return stamp->hour < CORE_HOURS_PER_DAY && stamp->minute < CORE_MINUTES_PER_HOUR && stamp->second < CORE_SECONDS_PER_MINUTE;
 }
 
-bool eutime_utc_read(core_str_t text, int64_t *utc) {
+bool eutime_day_second_read(core_str_t text, int32_t *day, int32_t *second_of_day) {
     eutime_stamp stamp;
-    int32_t east_s;
-    if (utc == NULL || !eutime_stamp_read(text, &stamp) || text.ptr[EUTIME_DAY_TEXT_BYTES] != 'T') {
+    if (day == NULL || second_of_day == NULL || !eutime_stamp_read(text, &stamp) || !civil_supported(stamp.date) || !is_clock(&stamp)) {
         return false;
     }
-    if (!civil_supported(stamp.date) || !is_clock(&stamp)) {
+    *day = day_from_civil(stamp.date);
+    *second_of_day = stamp.hour * CORE_SECONDS_PER_HOUR + stamp.minute * CORE_SECONDS_PER_MINUTE + stamp.second;
+    return true;
+}
+
+bool eutime_utc_read(core_str_t text, int64_t *utc) {
+    int32_t day;
+    int32_t second_of_day;
+    int32_t east_s;
+    if (utc == NULL || !eutime_day_second_read(text, &day, &second_of_day) || text.ptr[EUTIME_DAY_TEXT_BYTES] != 'T') {
         return false;
     }
     if (!read_zone((core_str_t){text.ptr + EUTIME_STAMP_TEXT_BYTES, text.len - EUTIME_STAMP_TEXT_BYTES}, &east_s)) {
         return false;
     }
-    *utc = (int64_t)day_from_civil(stamp.date) * SECONDS_PER_DAY + stamp.hour * CORE_SECONDS_PER_HOUR +
-           stamp.minute * CORE_SECONDS_PER_MINUTE + stamp.second - east_s;
+    *utc = (int64_t)day * SECONDS_PER_DAY + second_of_day - east_s;
     return true;
 }
 
@@ -309,6 +320,18 @@ size_t eutime_day_to_text(int32_t day, char *out, size_t cap) {
     out[DAY_DASH_AT] = '-';
     write_digits(out + DAY_AT, DAY_DIGITS, c.day);
     return EUTIME_DAY_TEXT_BYTES;
+}
+
+size_t eutime_clock_to_text(int32_t second_of_day, char *out, size_t cap) {
+    if (out == NULL || cap < EUTIME_CLOCK_TEXT_BYTES || second_of_day < 0 || second_of_day >= SECONDS_PER_DAY) {
+        return 0;
+    }
+    write_digits(out, CLOCK_DIGITS, second_of_day / CORE_SECONDS_PER_HOUR);
+    out[CLOCK_MINUTE_COLON_AT] = ':';
+    write_digits(out + CLOCK_MINUTE_AT, CLOCK_DIGITS, second_of_day / CORE_SECONDS_PER_MINUTE % CORE_MINUTES_PER_HOUR);
+    out[CLOCK_SECOND_COLON_AT] = ':';
+    write_digits(out + CLOCK_SECOND_AT, CLOCK_DIGITS, second_of_day % CORE_SECONDS_PER_MINUTE);
+    return EUTIME_CLOCK_TEXT_BYTES;
 }
 
 static bool in_2000_to_2099(int32_t day) {

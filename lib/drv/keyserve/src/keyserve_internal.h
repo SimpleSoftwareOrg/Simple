@@ -33,7 +33,6 @@ typedef enum keyserve_kind {
 } keyserve_kind;
 
 void keyserve_wipe(void *memory, size_t bytes);
-void keyserve_hex(const uint8_t *bytes, size_t count, char *out);
 
 __attribute__((warn_unused_result)) uint64_t keyserve_now(const keyserve *driver);
 __attribute__((warn_unused_result)) uint64_t keyserve_later(uint64_t moment, uint64_t span);

@@ -4,7 +4,7 @@
 #include "lib/fmt/jtok/jtok.h"
 #include "lib/sim/nastyserve/src/nastyserve_internal.h"
 
-enum { TYPES = 6, EDGES = 7, SCRIPTS = 4 };
+enum { TYPES = 6, EDGES = 7, SCRIPTS = 4, ESCAPED_SIGN_BYTES = 2 };
 
 typedef struct strange_span {
     size_t start;
@@ -63,7 +63,7 @@ static uint64_t places_of(core_str_t text, strange_search *search) {
 
 static size_t string_end(core_str_t text, size_t place) {
     place++;
-    while (text.ptr[place] != '"') place += text.ptr[place] == '\\' ? 2u : 1u;
+    while (text.ptr[place] != '"') place += text.ptr[place] == '\\' ? ESCAPED_SIGN_BYTES : 1u;
     return place + 1u;
 }
 

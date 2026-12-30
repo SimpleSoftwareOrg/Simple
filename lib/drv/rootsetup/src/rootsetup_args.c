@@ -80,8 +80,10 @@ static bool arguments_whole(const root_args *args) {
     return media_whole(args) && hooks_whole(args);
 }
 
+enum { COMMAND_AT = 1, OPTIONS_AT, WORDS_AN_OPTION = 2 };
+
 static bool take_all(root_args *args, const root_words *words) {
-    for (int32_t index = 2; index < words->count; index += 2) {
+    for (int32_t index = OPTIONS_AT; index < words->count; index += WORDS_AN_OPTION) {
         core_str_t option;
         if (words->words[index] == NULL || index + 1 >= words->count || words->words[index + 1] == NULL) return false;
         option = word_of(words->words[index]);
@@ -93,8 +95,8 @@ static bool take_all(root_args *args, const root_words *words) {
 
 bool root_args_parse(const root_words *words, root_args *args) {
     memset(args, 0, sizeof *args);
-    if (words == NULL || words->words == NULL || words->count < 2 || words->words[1] == NULL) return false;
-    if (!same(word_of(words->words[1]), "serve")) return false;
+    if (words == NULL || words->words == NULL || words->count < OPTIONS_AT || words->words[COMMAND_AT] == NULL) return false;
+    if (!same(word_of(words->words[COMMAND_AT]), "serve")) return false;
     if (take_all(args, words)) return true;
     memset(args, 0, sizeof *args);
     return false;

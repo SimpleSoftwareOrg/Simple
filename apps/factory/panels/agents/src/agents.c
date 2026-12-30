@@ -2,6 +2,8 @@
 
 enum { AGENTS_SECOND_MOST = 255, AGENTS_TAIL_MOST = 96, AGENTS_STILL_MOST = 64 };
 
+enum { AGENTS_COMMA_BYTES = sizeof ", " - 1 };
+
 static void agents_put(core_buf_t *line, const char *words) {
     core_buf_put_str(line, core_str_from_cstr(words));
 }
@@ -39,7 +41,7 @@ static void agents_fill(const void *facts, uint32_t index, parts_row *row, core_
     if (!core_buf_init(&tail, bytes, sizeof bytes)) return;
     agents_tail(&data->head, agent, &tail);
     core_buf_put_str(note, agents_project(&agent->project));
-    if (doing.len > 0 && core_buf_len(note) + 2 + doing.len + core_buf_len(&tail) <= AGENTS_SECOND_MOST) {
+    if (doing.len > 0 && core_buf_len(note) + AGENTS_COMMA_BYTES + doing.len + core_buf_len(&tail) <= AGENTS_SECOND_MOST) {
         agents_put(note, ", ");
         core_buf_put_str(note, doing);
     }

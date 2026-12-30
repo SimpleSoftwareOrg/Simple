@@ -2,7 +2,9 @@
 
 #include <string.h>
 
-enum { HANDS_READ_DECIMAL = 10 };
+#include "lib/base/core/parse.h"
+
+enum { HANDS_READ_DECIMAL = 10, HANDS_READ_HEX_BITS = 4 };
 
 static const char hands_read_header[] = "factory-hands 1\n";
 
@@ -27,32 +29,21 @@ static bool read_literal(hands_reader *reader, const char *text) {
     return true;
 }
 
-static int32_t hex_digit(unsigned char letter) {
-    if (letter >= '0' && letter <= '9') return letter - '0';
-    if (letter >= 'A' && letter <= 'F') return letter - 'A' + 10;
-    return -1;
-}
-
-static unsigned char byte_of(unsigned int value) {
-    unsigned char result = 0u;
-    for (unsigned char bit = 128u; bit > 0u; bit /= 2u) {
-        if (value >= bit) {
-            result += bit;
-            value -= bit;
-        }
-    }
-    return result;
+static int32_t capital_digit(char letter) {
+    return (unsigned char)letter >= 'a' ? -1 : core_parse_hex_nibble(letter);
 }
 
 static bool read_escape_byte(const char *src, size_t len, size_t *pos, char *out) {
     int32_t high;
     int32_t low;
-    if (*pos + 4u > len || src[*pos + 1u] != 'x') return false;
-    high = hex_digit((unsigned char)src[*pos + 2u]);
-    low = hex_digit((unsigned char)src[*pos + 3u]);
+    unsigned char byte;
+    if (*pos + HANDS_ESCAPE_BYTES > len || src[*pos + 1u] != 'x') return false;
+    high = capital_digit(src[*pos + HANDS_ESCAPE_HIGH]);
+    low = capital_digit(src[*pos + HANDS_ESCAPE_LOW]);
     if (high < 0 || low < 0) return false;
-    *out = (char)byte_of(((unsigned int)high << 4u) | (unsigned int)low);
-    *pos += 4u;
+    byte = (high << HANDS_READ_HEX_BITS | low) & UINT8_MAX;
+    *out = (char)byte;
+    *pos += HANDS_ESCAPE_BYTES;
     return true;
 }
 
@@ -192,10 +183,9 @@ static hands_read_rc read_accepted_tail(hands_reader *reader, hands_block *block
 
 static hands_read_rc read_values(hands_reader *reader, hands_block *block) {
     block->val_count = 0u;
-    while (reader->pos + 3u <= reader->size && memcmp(reader->data + reader->pos, " v ", 3u) == 0) {
+    while (read_literal(reader, " v ")) {
         hands_read_rc status;
         if (block->val_count >= HANDS_VALS_MAX) return HANDS_READ_LIMIT;
-        reader->pos += 3u;
         status = read_escaped(reader, '\n', false, &block->values[block->val_count]);
         if (status != HANDS_READ_OK) return status;
         reader->pos++;

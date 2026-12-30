@@ -6,7 +6,7 @@
 
 #include "lib/sim/checksim/checksim.h"
 
-enum { CHECKSIM_CERTAIN = 1000000, CHECKSIM_PLANTED_KIND = 2, CHECKSIM_GUARD_PLACE = 18, CHECKSIM_NEW_PLACE = 19 };
+enum { CHECKSIM_CERTAIN = 1000000, CHECKSIM_PLANTED_KIND = 2, CHECKSIM_GUARD_PLACE = 18, CHECKSIM_NEW_PLACE = 19, CHECKSIM_NOTED_STATE_BITS = 8 };
 
 typedef struct checksim_slip {
     uint32_t reds_drawn;

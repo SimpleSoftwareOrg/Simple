@@ -1,3 +1,4 @@
+#include "lib/base/core/units.h"
 #include "systems/factory_work/run/disk_rules/disk_rules.h"
 #include "systems/factory_work/run/disk_words/disk_words_lines.h"
 #include "systems/factory_work/run/disk_words/src/disk_words_internal.h"
@@ -113,10 +114,19 @@ static void dwords_say_growing(dwords_out *out, const disk_book *book) {
     dwords_line_flush(out);
 }
 
+static const char dwords_full[] = "The list is full: perhaps not all folders are listed";
+
+enum {
+    DWORDS_UNIT_BYTES = sizeof " GiB" - 1,
+    DWORDS_TENTH_BYTES = sizeof ".0" - 1,
+    DWORDS_MORE_LINE = sizeof "and  more,  together",
+    DWORDS_FULL_LINE = sizeof dwords_full
+};
+
 static size_t dwords_u64_len(uint64_t value) {
     size_t digits = 1u;
-    while (value >= 10u) {
-        value /= 10u;
+    while (value >= CORE_DECIMAL_BASE) {
+        value /= CORE_DECIMAL_BASE;
         digits++;
     }
     return digits;
@@ -126,15 +136,15 @@ static size_t dwords_size_len(uint64_t bytes) {
     static const uint64_t one_mib = UINT64_C(1048576);
     static const uint64_t one_gib = UINT64_C(1073741824);
     uint64_t whole = bytes / one_gib;
-    uint64_t tenth = ((bytes % one_gib) * 10u) / one_gib;
-    if (whole == 0u && tenth == 0u) return dwords_u64_len(bytes / one_mib) + 4u;
-    return dwords_u64_len(whole) + (whole < DWORDS_WHOLE_GIB ? 6u : 4u);
+    uint64_t tenth = ((bytes % one_gib) * CORE_DECIMAL_BASE) / one_gib;
+    if (whole == 0u && tenth == 0u) return dwords_u64_len(bytes / one_mib) + DWORDS_UNIT_BYTES;
+    return dwords_u64_len(whole) + (whole < DWORDS_WHOLE_GIB ? DWORDS_TENTH_BYTES : 0u) + DWORDS_UNIT_BYTES;
 }
 
 static size_t dwords_garbage_tail_len(const disk_book *book, const dwords_garbage_sum *rem) {
     size_t need = 0u;
-    if (rem->count > 0u) need += 21u + dwords_u64_len(rem->count) + dwords_size_len(rem->bytes);
-    if (book->used >= DISK_BOOK_ROWS) need += 53u;
+    if (rem->count > 0u) need += DWORDS_MORE_LINE + dwords_u64_len(rem->count) + dwords_size_len(rem->bytes);
+    if (book->used >= DISK_BOOK_ROWS) need += DWORDS_FULL_LINE;
     return need;
 }
 
@@ -224,7 +234,7 @@ static void dwords_say_garbage(dwords_out *out, const disk_book *book) {
 static void dwords_say_full(dwords_out *out, const disk_book *book) {
     if (book == NULL || book->used < DISK_BOOK_ROWS) return;
     dwords_line_begin(out);
-    dwords_put_cstr(&out->buf, "The list is full: perhaps not all folders are listed");
+    dwords_put_cstr(&out->buf, dwords_full);
     dwords_line_flush(out);
 }
 

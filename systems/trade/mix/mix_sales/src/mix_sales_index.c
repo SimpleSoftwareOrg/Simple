@@ -2,8 +2,10 @@
 
 enum { INDEX_MASK = MIX_SALES_INDEX - 1, HASH_SHIFT = 15 };
 
+static const uint32_t golden_ratio = 2654435761u;
+
 static uint32_t home_of(uint32_t receipt) {
-    return (receipt * 2654435761u) >> HASH_SHIFT;
+    return (receipt * golden_ratio) >> HASH_SHIFT;
 }
 
 static uint32_t after(uint32_t place) {

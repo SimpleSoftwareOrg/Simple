@@ -124,7 +124,7 @@ static bool takes(const evlink *links, const evlink_route *route, uint64_t offse
 
 bool evlink_refusal_for(const rawfile_record *record, uint16_t target) {
     if (record->head.kind != EV_KIND_STEP_REFUSED || record->payload == NULL) return false;
-    if (record->head.len < EVLINK_REFUSAL_ORIGIN_AT + 2u) return false;
+    if (record->head.len < EVLINK_REFUSAL_ORIGIN_AT + sizeof(uint16_t)) return false;
     return (uint32_t)core_load_le16(record->payload + EVLINK_REFUSAL_ORIGIN_AT) == (uint32_t)target + 1u;
 }
 

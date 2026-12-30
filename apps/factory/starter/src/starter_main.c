@@ -15,7 +15,9 @@ enum {
     PAUSE_MS = 1000,
     PAUSE_MOST_MS = 60000,
     TIME_MOST_MS = 86400000,
-    FIRST_WORD = 3
+    ORDER_WORD = 2,
+    FIRST_WORD = 3,
+    OPTION_WORDS = 2
 };
 
 static const char usage[] =
@@ -66,7 +68,7 @@ static bool take_option(starter_setup *setup, const char *word, const char *valu
 static bool read_setup(starter_setup *setup, char **word) {
     while (*word != NULL && strcmp(*word, "--") != 0) {
         if (word[1] == NULL || !take_option(setup, word[0], word[1])) return false;
-        word += 2;
+        word += OPTION_WORDS;
     }
     setup->words = *word == NULL ? word : word + 1;
     return true;
@@ -97,7 +99,7 @@ static int32_t order(starter *self, char **words) {
     core_buf_t into;
     core_buf_t answer;
     CORE_BUF_START(&into, line);
-    core_buf_put_str(&into, core_str_from_cstr(words[2]));
+    core_buf_put_str(&into, core_str_from_cstr(words[ORDER_WORD]));
     if (words[FIRST_WORD] != NULL) {
         core_buf_put_char(&into, ' ');
         core_buf_put_str(&into, core_str_from_cstr(words[FIRST_WORD]));
@@ -116,10 +118,10 @@ static int32_t order(starter *self, char **words) {
 int32_t starter_main(starter *self, int32_t count, char **words, char **environment) {
     starter_setup setup = {.environment = environment, .times = {READY_MS, TRIAL_MS, END_MS, PAUSE_MS, PAUSE_MOST_MS}};
     int32_t code = CODE_WRONG;
-    if (count > 2 && strcmp(words[2], "run") == 0) {
+    if (count > ORDER_WORD && strcmp(words[ORDER_WORD], "run") == 0) {
         setup.folder = words[1];
         if (read_setup(&setup, words + FIRST_WORD)) code = run(self, &setup);
-    } else if (count > 2 && count <= FIRST_WORD + 1) {
+    } else if (count > ORDER_WORD && count <= FIRST_WORD + 1) {
         code = order(self, words);
     }
     if (code == CODE_WRONG) (void)fputs(usage, stderr);

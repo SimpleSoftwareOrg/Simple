@@ -24,7 +24,7 @@ static int64_t posix_fs_own_openat(void *context, int32_t folder, const char *na
         return posix_fs_own_checked(openat(folder, name, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_NOCTTY | O_CLOEXEC));
     }
     if (kind == POSIX_FS_OPEN_TEMP) {
-        return posix_fs_own_checked(openat(folder, name, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, (mode_t)0600));
+        return posix_fs_own_checked(openat(folder, name, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, (mode_t)(S_IRUSR | S_IWUSR)));
     }
     return -(int64_t)EPERM;
 }

@@ -11,7 +11,9 @@
 #include <time.h>
 #include <unistd.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/base/core/narrow.h"
+#include "lib/base/core/units.h"
 #include "lib/io/posix_net/posix_net.h"
 #include "lib/io/posix_net/posix_net_pair.h"
 
@@ -29,12 +31,12 @@ static bool store_addr(const struct addrinfo *ai, pnet_addr_t *out) {
     memset(out, 0, sizeof *out);
     if (ai->ai_family == AF_INET) {
         out->family = PNET_V4;
-        memcpy(out->ip, &((const struct sockaddr_in *)(const void *)ai->ai_addr)->sin_addr, 4u);
+        memcpy(out->ip, &((const struct sockaddr_in *)(const void *)ai->ai_addr)->sin_addr, sizeof(struct in_addr));
         return true;
     }
     if (ai->ai_family == AF_INET6) {
         out->family = PNET_V6;
-        memcpy(out->ip, &((const struct sockaddr_in6 *)(const void *)ai->ai_addr)->sin6_addr, 16u);
+        memcpy(out->ip, &((const struct sockaddr_in6 *)(const void *)ai->ai_addr)->sin6_addr, sizeof(struct in6_addr));
         return true;
     }
     return false;
@@ -92,7 +94,7 @@ static int64_t s_socket(void *ctx, uint8_t family) {
 }
 
 static in_port_t wire_port(uint16_t port) {
-    return ((unsigned)port >> 8 | (unsigned)port << 8) & UINT16_MAX;
+    return ((unsigned)port >> CORE_BITS_OF_BYTE | (unsigned)port << CORE_BITS_OF_BYTE) & UINT16_MAX;
 }
 
 static int connect_v4(int fd, const pnet_addr_t *addr, uint16_t port) {
@@ -100,7 +102,7 @@ static int connect_v4(int fd, const pnet_addr_t *addr, uint16_t port) {
     memset(&sa, 0, sizeof sa);
     sa.sin_family = AF_INET;
     sa.sin_port = wire_port(port);
-    memcpy(&sa.sin_addr, addr->ip, 4u);
+    memcpy(&sa.sin_addr, addr->ip, sizeof sa.sin_addr);
     return connect(fd, (const struct sockaddr *)(const void *)&sa, sizeof sa);
 }
 
@@ -109,7 +111,7 @@ static int connect_v6(int fd, const pnet_addr_t *addr, uint16_t port) {
     memset(&sa, 0, sizeof sa);
     sa.sin6_family = AF_INET6;
     sa.sin6_port = wire_port(port);
-    memcpy(&sa.sin6_addr, addr->ip, 16u);
+    memcpy(&sa.sin6_addr, addr->ip, sizeof sa.sin6_addr);
     return connect(fd, (const struct sockaddr *)(const void *)&sa, sizeof sa);
 }
 
@@ -169,7 +171,7 @@ static uint64_t s_now(void *ctx) {
     if (clock_gettime(CLOCK_MONOTONIC, &ts) != 0) {
         return 1u;
     }
-    return (uint64_t)ts.tv_sec * 1000u + (uint64_t)ts.tv_nsec / 1000000u + 1u;
+    return (uint64_t)ts.tv_sec * CORE_MILLIS_PER_SECOND + (uint64_t)ts.tv_nsec / CORE_NANOS_PER_MILLI + 1u;
 }
 
 const pnet_sys_t pnet_sys_libc = {s_resolve, s_socket, s_connect, s_so_error, s_poll, s_send, s_recv, s_close, s_now};

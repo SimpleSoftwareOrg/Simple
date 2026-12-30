@@ -3,8 +3,13 @@
 #include <stdint.h>
 
 #include "apps/factory/scan/scan.h"
+#include "lib/base/core/hex.h"
 
-enum { SCAN_BYTE_BITS = 8, SCAN_SEXTET_BITS = 6, SCAN_SEXTET_MASK = 63, SCAN_ALIGNMENTS = 3, SCAN_NIBBLE_BITS = 4 };
+enum { SCAN_BYTE_BITS = 8, SCAN_SEXTET_BITS = 6, SCAN_SEXTET_MASK = 63, SCAN_ALIGNMENTS = 3 };
+
+enum { SCAN_NIBBLE_BITS = 4, SCAN_NIBBLE_MASK = 15, SCAN_SMALL_BIT = 'a' - 'A' };
+
+enum { SCAN_ALIGNMENT_BITS = SCAN_BYTE_BITS - SCAN_SEXTET_BITS };
 
 typedef enum { SCAN_PLAIN = 0, SCAN_REVERSED, SCAN_HEX, SCAN_BASE64 } scan_form;
 
@@ -27,8 +32,8 @@ typedef struct scan_place {
 static const size_t scan_stretches[] = {
     [SCAN_PLAIN] = SCAN_STRETCH,
     [SCAN_REVERSED] = SCAN_STRETCH,
-    [SCAN_HEX] = SCAN_STRETCH * 2u,
-    [SCAN_BASE64] = (SCAN_STRETCH * SCAN_BYTE_BITS - (SCAN_SEXTET_BITS - 2u)) / SCAN_SEXTET_BITS,
+    [SCAN_HEX] = SCAN_STRETCH * CORE_HEX_SIGNS_OF_BYTE,
+    [SCAN_BASE64] = (SCAN_STRETCH * SCAN_BYTE_BITS - (SCAN_SEXTET_BITS - SCAN_ALIGNMENT_BITS)) / SCAN_SEXTET_BITS,
 };
 
 static const char scan_hex_digits[] = "0123456789abcdef";
@@ -48,12 +53,12 @@ static unsigned char wanted_at(const scan_needle *needle, size_t index) {
     if (needle->form == SCAN_PLAIN) return key->bytes[index];
     if (needle->form == SCAN_REVERSED) return key->bytes[key->len - 1u - index];
     if (needle->form == SCAN_BASE64) return sextet_at(needle, index);
-    unsigned char byte = key->bytes[index / 2u];
-    return (unsigned char)scan_hex_digits[index % 2u == 0u ? byte >> SCAN_NIBBLE_BITS : byte & 15];
+    unsigned char byte = key->bytes[index / CORE_HEX_SIGNS_OF_BYTE];
+    return (unsigned char)scan_hex_digits[index % CORE_HEX_SIGNS_OF_BYTE == 0u ? byte >> SCAN_NIBBLE_BITS : byte & SCAN_NIBBLE_MASK];
 }
 
 static unsigned char seen_as(const scan_needle *needle, unsigned char byte) {
-    if (needle->form == SCAN_HEX && byte >= 'A' && byte <= 'F') return byte | 0x20u;
+    if (needle->form == SCAN_HEX && byte >= 'A' && byte <= 'F') return byte | SCAN_SMALL_BIT;
     if (needle->form != SCAN_BASE64) return byte;
     if (byte == '-') return '+';
     return byte == '_' ? '/' : byte;
@@ -133,7 +138,7 @@ bool scan_holds(const scan_key *key, const unsigned char *bytes, size_t len) {
     if (key == NULL || bytes == NULL || key->len < SCAN_KEY_MIN || key->len > SCAN_KEY_MAX) return false;
     scan_needle plain = {.key = key, .len = key->len, .form = SCAN_PLAIN};
     scan_needle reversed = {.key = key, .len = key->len, .form = SCAN_REVERSED};
-    scan_needle hex = {.key = key, .len = key->len * 2u, .form = SCAN_HEX};
+    scan_needle hex = {.key = key, .len = key->len * CORE_HEX_SIGNS_OF_BYTE, .form = SCAN_HEX};
     if (anywhere(plain, bytes, len) || anywhere(reversed, bytes, len)) return true;
     return anywhere(hex, bytes, len) || encoded_holds(key, bytes, len);
 }

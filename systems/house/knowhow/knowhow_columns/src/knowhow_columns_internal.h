@@ -51,6 +51,7 @@ __attribute__((warn_unused_result)) bool knowhow_columns_format_piece(const know
 void knowhow_columns_put_by(rows *builder, core_str_t editor_name, uint32_t person);
 void knowhow_columns_put_id_value(rows *builder, uint32_t number);
 void knowhow_columns_put_named_key(rows *builder, uint8_t key, core_str_t name, uint32_t person);
+__attribute__((warn_unused_result)) bool knowhow_columns_add_to_list(core_buf_t *buffer, core_str_t part, size_t most);
 void knowhow_columns_put_state(rows *builder, uint8_t state_key, uint8_t words_key, uint32_t state);
 
 #endif

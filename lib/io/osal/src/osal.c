@@ -3,10 +3,12 @@
 #include <string.h>
 #include <sys/mman.h>
 
+#include "lib/base/core/units.h"
 #include "lib/io/osal/osal.h"
 
 #define STARTED_AT OSAL_TID_SIZE /* byte of ports_thread_t after the thread id: 1 once started */
-#define ALIGN_MASK ((uintptr_t)15u)
+enum { FIFO_PRIORITY_MOST = 99, NICE_LEAST = -20, NICE_MOST = 19 };
+static const uintptr_t align_mask = 15;
 
 _Static_assert(OSAL_TID_SIZE < PORTS_THREAD_SIZE, "thread handle holds the id and a started mark");
 _Static_assert(sizeof(osal_sys_t) % sizeof(uintptr_t) == 0, "osal_sys_t is a table of pointers");
@@ -98,8 +100,8 @@ static ports_os_err_t op_thread_start(void *ctx, ports_thread_t *t, void *stack,
     if (stack == NULL) {
         return PORTS_OS_E_STACK;
     }
-    uintptr_t lo = ((uintptr_t)stack + ALIGN_MASK) & ~ALIGN_MASK;
-    uintptr_t hi = ((uintptr_t)stack + stack_size) & ~ALIGN_MASK;
+    uintptr_t lo = ((uintptr_t)stack + align_mask) & ~align_mask;
+    uintptr_t hi = ((uintptr_t)stack + stack_size) & ~align_mask;
     if (hi < lo + OSAL_STACK_MIN + OSAL_STACK_RESERVE) {
         return PORTS_OS_E_STACK;
     }
@@ -238,7 +240,8 @@ static ports_os_err_t op_cond_wait_until(void *ctx, ports_cond_t *c, ports_mutex
     if (deadline_ms == PORTS_NO_DEADLINE) {
         rc = s->cond_wait(sc, c, m);
     } else {
-        rc = s->cond_timedwait(sc, c, m, (int64_t)(deadline_ms / 1000u), (int64_t)(deadline_ms % 1000u) * 1000000);
+        rc = s->cond_timedwait(sc, c, m, (int64_t)(deadline_ms / CORE_MILLIS_PER_SECOND),
+                               (int64_t)(deadline_ms % CORE_MILLIS_PER_SECOND) * CORE_NANOS_PER_MILLI);
     }
     return rc == EINTR ? PORTS_OS_OK : map_status(rc);
 }
@@ -273,7 +276,7 @@ static ports_os_err_t op_cond_destroy(void *ctx, ports_cond_t *c) {
 /* ---- priority --------------------------------------------------------------------------------------------- */
 
 static ports_os_err_t apply_fifo(const osal_sys_t *s, void *sc, int32_t value) {
-    if (value < 1 || value > 99) {
+    if (value < 1 || value > FIFO_PRIORITY_MOST) {
         return PORTS_OS_E_ARG;
     }
     int cur;
@@ -288,7 +291,7 @@ static ports_os_err_t apply_fifo(const osal_sys_t *s, void *sc, int32_t value) {
 }
 
 static ports_os_err_t apply_nice(const osal_sys_t *s, void *sc, int32_t value) {
-    if (value < -20 || value > 19) {
+    if (value < NICE_LEAST || value > NICE_MOST) {
         return PORTS_OS_E_ARG;
     }
     osal_nice cur;

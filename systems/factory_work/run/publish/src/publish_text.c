@@ -27,7 +27,9 @@ static const char publish_head_key[] = "head";
 static const char publish_base_key[] = "base";
 static const char publish_body_key[] = "body";
 static const char publish_base[] = "main";
-static const char *const publish_words[] = {"other ", "passed ", "failed "};
+enum { WORD_OTHER = 0, WORD_PASSED, WORD_FAILED };
+
+static const char *const publish_words[] = {[WORD_OTHER] = "other ", [WORD_PASSED] = "passed ", [WORD_FAILED] = "failed "};
 
 static const char publish_end_time[] = "The run was stopped at its time limit; the agent did not finish.";
 static const char publish_end_order[] = "The run was stopped by order; the agent did not finish.";
@@ -87,8 +89,8 @@ static void put_files(core_buf_t *into, const patch_sum *sum) {
 }
 
 static const char *word_of(uint8_t result) {
-    if (result == REPORT_PASSED) return publish_words[1];
-    return result == REPORT_FAILED ? publish_words[2] : publish_words[0];
+    if (result == REPORT_PASSED) return publish_words[WORD_PASSED];
+    return result == REPORT_FAILED ? publish_words[WORD_FAILED] : publish_words[WORD_OTHER];
 }
 
 static void put_checks(core_buf_t *into, const report *agent) {

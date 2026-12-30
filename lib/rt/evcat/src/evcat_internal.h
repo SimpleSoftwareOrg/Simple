@@ -76,7 +76,7 @@ void evcat_line_bytes(evcat_line *line, const char *text, size_t bytes);
 void evcat_line_text(evcat_line *line, const char *text);
 void evcat_line_unsigned(evcat_line *line, uint64_t value);
 void evcat_line_signed(evcat_line *line, int64_t value);
-void evcat_line_hex(evcat_line *line, const uint8_t *bytes, size_t count);
+void evcat_line_hash(evcat_line *line, const uint8_t hash[EVCAT_HASH_BYTES]);
 __attribute__((warn_unused_result)) bool evcat_canonical_line(const ev_entry *entry, uint32_t index, evcat_line *line);
 __attribute__((warn_unused_result)) uint32_t evcat_range_count(const ev_entry *entry);
 __attribute__((warn_unused_result)) bool evcat_range_line(const ev_entry *entry, uint32_t index, evcat_line *line);

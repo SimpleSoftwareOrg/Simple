@@ -7,7 +7,7 @@
 #include "systems/factory_work/run/hide/hide.h"
 #include "systems/factory_work/run/run_screen/run_screen_look.h"
 
-enum { SENTENCE_SHORT = 40, SENTENCE_FULL = 240 };
+enum { SENTENCE_SHORT = 40, SENTENCE_FULL = 240, SENTENCE_LIST_MARK = sizeof "- " - 1, SENTENCE_LINK_LEAST = sizeof "[a" - 1 };
 
 typedef struct sentence_span {
     size_t from;
@@ -28,8 +28,8 @@ static bool sentence_is_text(core_str_t line) {
 
 static core_str_t sentence_bare(core_str_t line) {
     line = core_str_trim(line);
-    if (line.len > 2 && (line.ptr[0] == '-' || line.ptr[0] == '*' || line.ptr[0] == '>') && line.ptr[1] == ' ') {
-        line = core_str_trim((core_str_t){.ptr = line.ptr + 2, .len = line.len - 2});
+    if (line.len > SENTENCE_LIST_MARK && (line.ptr[0] == '-' || line.ptr[0] == '*' || line.ptr[0] == '>') && line.ptr[1] == ' ') {
+        line = core_str_trim((core_str_t){.ptr = line.ptr + SENTENCE_LIST_MARK, .len = line.len - SENTENCE_LIST_MARK});
     }
     return line;
 }
@@ -83,7 +83,7 @@ static bool sentence_link(sentence_walk *walk, size_t place) {
     core_str_t line = sentence_rest(walk->message, place);
     size_t middle = core_str_find(line, core_str_from_cstr("]"));
     size_t stop;
-    if (middle == CORE_NPOS || middle < 2u) return false;
+    if (middle == CORE_NPOS || middle < SENTENCE_LINK_LEAST) return false;
     stop = sentence_link_stop(line, middle + 1u);
     if (stop == 0) return false;
     walk->quiet = (sentence_span){.from = place + middle, .stop = place + stop};
