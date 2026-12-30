@@ -188,7 +188,7 @@ for event, switch, at, jobs, chosen, seeds in (("merge_group", "", 10, 8, names,
         with open(stub, "w") as file:
             file.write("#!/bin/sh\n[ $1 != uquery ] || printf '%s\\n' " + " ".join(names) + "\n")
         os.chmod(stub, 0o755)
-        env = dict(os.environ, BUCK2=stub, RUNNER_TEMP=work, GITHUB_OUTPUT=output, NEXT=str(after), EVENT=event, SWITCH=switch,
+        env = dict(os.environ, GH_TOKEN="", BUCK2=stub, RUNNER_TEMP=work, GITHUB_OUTPUT=output, NEXT=str(after), EVENT=event, SWITCH=switch,
                    SELECTED="all" if chosen is names else " ".join(chosen),
                    NIGHTLY="true" if event == "schedule" else "false", NEAR=" ".join(few), FUZZ_RUNS="20000")
         subprocess.run(["bash", "-euo", "pipefail", "-c", script], cwd=root, env=env, check=True, stdout=subprocess.DEVNULL)
@@ -206,7 +206,7 @@ for event, switch, many, fewer in (("merge_group", "on", 299, True), ("pull_requ
         with open(stub, "w") as file:
             file.write("#!/bin/sh\n[ $1 != uquery ] || printf '%s\\n' " + " ".join(names) + "\n")
         os.chmod(stub, 0o755)
-        env = dict(os.environ, BUCK2=stub, RUNNER_TEMP=work, GITHUB_OUTPUT=output, NEXT="", EVENT=event, SWITCH=switch, NEAR=" ".join(few), FUZZ_RUNS="20000",
+        env = dict(os.environ, GH_TOKEN="", BUCK2=stub, RUNNER_TEMP=work, GITHUB_OUTPUT=output, NEXT="", EVENT=event, SWITCH=switch, NEAR=" ".join(few), FUZZ_RUNS="20000",
                    SELECTED="all" if many == 300 else " ".join(names[:many]), NIGHTLY="true" if event == "schedule" else "false")
         subprocess.run(["bash", "-euo", "pipefail", "-c", script], cwd=root, env=env, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         ran = [target.split("=") for leg in json.loads(open(output).read().split("matrix=", 1)[1])["include"] for target in leg["targets"].split()]
@@ -236,6 +236,9 @@ if cut["env"].get("NEAR") != "${{ needs.plan.outputs.near }}" or jobs["plan"]["o
     bad.append("fuzz-plan must know which fuzz targets select.sh calls near")
 if cut["env"].get("NEXT") != "${{ needs.plan.outputs.next }}" or jobs["plan"]["outputs"].get("next") != "${{ steps.plan.outputs.next }}":
     bad.append("the fuzz jobs must go on where the test jobs of their run ended")
+for step, call in ((steps["plan"], '.github/ci/places.sh "$FROM" "$MANY" "$first" "$legs"'), (cut, '.github/ci/places.sh "$from" "$many" $((${NEXT:-$from} - from)) "$legs"')):
+    if call not in step["run"] or step["env"].get("GH_TOKEN") != "${{ github.token }}":
+        bad.append(f"the step '{step['name'][:40]}' must take its places from places.sh, which needs GH_TOKEN to see the free ones")
 wide = {}
 QUEUE, OTHERS = {"": range(0, 27), "on": range(0, 41)}, {"": range(27, 63), "on": range(41, 63)}
 for event, switch in ((event, switch) for switch in ("", "on") for event in ("merge_group", "push", "pull_request", "schedule", "workflow_dispatch")):
@@ -263,12 +266,13 @@ for event, switch, number, legs in (("pull_request", "", 100, 8), ("pull_request
         with open(stub, "w") as file:
             file.write(f"#!/bin/sh\necho '{planned}'\n")
         os.chmod(stub, 0o755)
+        os.symlink(os.path.join(root, ".github/ci/places.sh"), os.path.join(work, ".github/ci/places.sh")) # without a token: the order of places
         os.makedirs(os.path.join(work, "select"))
         for name, text in (("scope", "some" if legs else "none"), ("release", "a\n" if legs else ""), ("san", "")):
             with open(os.path.join(work, "select", name), "w") as file:
                 file.write(text)
         width = wide[event, switch]
-        env = dict(os.environ, RUNNER_TEMP=work, GITHUB_OUTPUT=output, GITHUB_RUN_NUMBER=str(number), GITHUB_REF="refs/heads/x", EVENT=event, PR="", FUZZ="simple//a:a_fuzz" if legs else "none",
+        env = dict(os.environ, GH_TOKEN="", RUNNER_TEMP=work, GITHUB_OUTPUT=output, GITHUB_RUN_NUMBER=str(number), GITHUB_REF="refs/heads/x", EVENT=event, PR="", FUZZ="simple//a:a_fuzz" if legs else "none",
                    SHARDS=width["shards"], TESTS=width["tests"], FROM=width["from"], MANY=width["many"], STEP=width["step"])
         subprocess.run(["bash", "-euo", "pipefail", "-c", script], cwd=work, env=env, check=True)
         out = dict(line.split("=", 1) for line in open(output).read().splitlines())

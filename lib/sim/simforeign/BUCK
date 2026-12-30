@@ -4,7 +4,7 @@ c_library(
     name = "simforeign",
     srcs = ["src/simforeign.c"],
     headers = ["simforeign.h"],
-    deps = [],
+    deps = ["//lib/base/core:core"],
     exported_deps = ["//lib/base/ports:ports"],
     visibility = ["PUBLIC"],
 )

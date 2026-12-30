@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/hex.h"
 #include "systems/factory_work/run/run_clone/src/run_clone_glue.h"
 #include "systems/factory_work/run/run_names/run_names.h"
 
@@ -16,7 +17,6 @@ typedef struct run_clone_tail {
 
 static const char run_clone_slash[] = "/";
 static const char run_clone_end[] = "";
-static const char run_clone_hex[] = "0123456789abcdef";
 
 static void tail_put(run_clone_tail *tail, const void *text, size_t len) {
     if (len > RUN_CLONE_TAIL_MAX - tail->used) return;
@@ -49,10 +49,7 @@ static void tail_revision(run_clone_tail *tail, const run_clone_slot *slot) {
 static void tail_hash(run_clone_tail *tail, const uint8_t *hash) {
     char hex[RUN_FOLLOW_HASH_BYTES * 2];
     size_t before = tail->used;
-    for (size_t index = 0; index < RUN_FOLLOW_HASH_BYTES; index++) {
-        hex[index * 2u] = run_clone_hex[(hash[index] >> 4u) & 0x0fu];
-        hex[index * 2u + 1u] = run_clone_hex[hash[index] & 0x0fu];
-    }
+    core_hex_write(hex, hash, RUN_FOLLOW_HASH_BYTES);
     tail_put(tail, hex, sizeof hex);
     tail_put(tail, run_clone_end, sizeof run_clone_end);
     tail->args = tail->used - before;

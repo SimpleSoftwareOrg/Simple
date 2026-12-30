@@ -49,7 +49,5 @@ __attribute__((warn_unused_result)) evreplay_rc evreplay_fail(evreplay *replay, 
 __attribute__((warn_unused_result)) evreplay_rc evreplay_differ(evreplay *replay, uint64_t offset, uint32_t byte);
 __attribute__((warn_unused_result)) evreplay_rc evreplay_of_link(evlink_rc result);
 __attribute__((warn_unused_result)) evreplay_rc evreplay_of_file(rawfile_rc result);
-__attribute__((warn_unused_result)) uint16_t evreplay_load16(const unsigned char *bytes);
-__attribute__((warn_unused_result)) uint64_t evreplay_load64(const unsigned char *bytes);
 
 #endif

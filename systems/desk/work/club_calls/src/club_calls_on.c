@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "systems/desk/work/club_calls/src/club_calls_internal.h"
 
 typedef struct club_calls_wake_snap {
@@ -446,7 +447,7 @@ void club_calls_on_content_failed(const ev_view *view, const ev_head *head, cons
 
 void club_calls_on_site_refused(const ev_view *view, const ev_head *head, const work_site_start_refused *event, ev_out *out) {
     const club_calls_state *state = club_calls_read_state(view);
-    uint16_t site_id = club_calls_u16_of((uint32_t)event->site_key[0] | ((uint32_t)event->site_key[1] << 8u));
+    uint16_t site_id = core_load_le16(event->site_key);
     club_calls_report_spec spec = {.result = WORK_CLUB_RES_STOPPED, .stop_reason = WORK_CLUB_STOP_PRECOND,
                                    .reason_detail = club_calls_map_site_refuse(event->reason)};
     if (state != NULL && state->phase == CLUB_PHASE_STARTING && state->has_active_job != 0u && site_id == state->active_job.site_id) {

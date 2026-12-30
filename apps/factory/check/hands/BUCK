@@ -15,6 +15,7 @@ c_library(
         "//lib/fmt/sha256:sha256",
         "//lib/mod/proc/catalog:catalog",
     ],
+    deps = ["//lib/base/core:core"],
     visibility = ["PUBLIC"],
 )
 

@@ -2,15 +2,9 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/access/work/access_ask/src/access_ask_glue.h"
-
-static void put_u32_le(unsigned char *out, uint32_t value) {
-    out[0] = value & UINT8_MAX;
-    out[1] = (value >> 8) & UINT8_MAX;
-    out[2] = (value >> 16) & UINT8_MAX;
-    out[3] = (value >> 24) & UINT8_MAX;
-}
 
 const people_person *access_ask_person(const access_ask_facts *facts, uint32_t person) {
     uint32_t limit = facts->members->count < PEOPLE_MOST ? facts->members->count : PEOPLE_MOST;
@@ -115,8 +109,8 @@ uint8_t access_ask_do_owner_accept(const access_ask_run *run) {
 
 static bool team_digest(uint32_t person, uint32_t project, uint8_t digest[ACTS_DIGEST_BYTES]) {
     unsigned char pair[8];
-    put_u32_le(pair, person);
-    put_u32_le(pair + 4, project);
+    core_store_le32(pair, person);
+    core_store_le32(pair + sizeof person, project);
     return sha256_of(pair, sizeof pair, digest);
 }
 
