@@ -16,6 +16,6 @@ if [ -n "${FUZZ_NAMES_ONLY+set}" ]; then
 fi
 exec docker run --rm --init "${seccomp[@]}" --network host --user "$(id -u):$(id -g)" \
   -e HOME="$home" -e TMPDIR="$home" -e BUCK2_BIN=/opt/buck2 -e GIT_DIR=/nonexistent-for-buck2-identity \
-  -e TEST_JOBS="${TEST_JOBS:-3}" -e TEST_REPORTS="${TEST_REPORTS:-}" -e FUZZ_RUNS="${FUZZ_RUNS:-20000}" -e FUZZ_SECONDS="${FUZZ_SECONDS:-60}" -e FUZZ_NAMES_ONLY="${FUZZ_NAMES_ONLY:-}" -e XZ_DEFAULTS=-T0 \
+  -e TEST_JOBS="${TEST_JOBS:-2}" -e TEST_REPORTS="${TEST_REPORTS:-}" -e FUZZ_RUNS="${FUZZ_RUNS:-20000}" -e FUZZ_SECONDS="${FUZZ_SECONDS:-60}" -e FUZZ_NAMES_ONLY="${FUZZ_NAMES_ONLY:-}" -e XZ_DEFAULTS=-T0 \
   -v "$BUCK2_BIN:/opt/buck2:ro" -v /etc/ssl/certs:/etc/ssl/certs:ro -v "$RUNNER_TEMP:$RUNNER_TEMP" -v "$root:$root" -w "$root" \
   "$SIMPLE_IMAGE" "$@"
