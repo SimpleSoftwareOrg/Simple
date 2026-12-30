@@ -123,7 +123,7 @@ void desk_reset(void) {
 }
 
 exports_config desk_config(void) {
-    exports_config config = {.host = &desk_host, .store = &desk_store, .source = desk_source()};
+    exports_config config = {.host = &desk_host, .store = &desk_store, .mono = simclock_port(&desk_clock), .source = desk_source()};
     config.kinds = (exports_kinds){.system = 0, .write_kind = KIND_WRITE, .written_kind = KIND_WRITTEN, .drop_kind = KIND_DROP};
     return config;
 }
@@ -161,6 +161,10 @@ bool desk_run(void) {
         if (ran != EVHOST_OK) return false;
     }
     return false;
+}
+
+void desk_wait(uint64_t millis) {
+    simclock_advance(&desk_clock, millis);
 }
 
 void desk_turn(bool low_space) {

@@ -40,8 +40,8 @@ bool root_exports_init(const root_crew *crew) {
     root_memory *memory = crew->memory;
     const root_shelf shelf = {.suffix = EXPORTS_SUFFIX, .problem = NO_EXPORTS, .store = &memory->media.kept_exports,
                               .cap_bytes = EXPORTS_CAP_BYTES, .place = ROOT_PLACE_EXPORTS};
-    exports_config config = {.host = &memory->host, .store = &memory->media.kept_exports, .source = memory->media.source,
-                             .kinds = memory->wiring.exports};
+    exports_config config = {.host = &memory->host, .store = &memory->media.kept_exports, .mono = crew->world->mono,
+                             .source = memory->media.source, .kinds = memory->wiring.exports};
     if (!root_exports_bound(&memory->wiring)) return true;
     open_shelf(crew, &shelf);
     return exports_init(&memory->media.maker, &config);

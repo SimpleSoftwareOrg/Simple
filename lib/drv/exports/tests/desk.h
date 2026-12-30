@@ -68,6 +68,7 @@ __attribute__((warn_unused_result)) bool desk_start(void);
 __attribute__((warn_unused_result)) bool desk_restart(void);
 __attribute__((warn_unused_result)) bool desk_run(void);
 void desk_turn(bool low_space);
+void desk_wait(uint64_t millis);
 __attribute__((warn_unused_result)) exports_config desk_config(void);
 __attribute__((warn_unused_result)) media_store_config desk_store_config(void);
 

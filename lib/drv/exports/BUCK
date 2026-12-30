@@ -5,6 +5,7 @@ c_library(
     srcs = [
         "src/exports.c",
         "src/exports_make.c",
+        "src/exports_owed.c",
     ],
     headers = [
         "exports.h",
@@ -50,3 +51,5 @@ c_test(name = "exports_test", srcs = ["tests/exports_test.c"], deps = _DEPS)
 c_test(name = "exports_take_test", srcs = ["tests/exports_take_test.c"], deps = _DEPS)
 
 c_test(name = "exports_crash_test", srcs = ["tests/exports_crash_test.c"], deps = _DEPS)
+
+c_test(name = "exports_owed_test", srcs = ["tests/exports_owed_test.c"], deps = _DEPS)
