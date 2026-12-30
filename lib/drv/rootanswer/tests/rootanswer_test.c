@@ -62,7 +62,7 @@ static void t_what_is_not_whole_is_not_read(ctest_t *test) {
 
 static void t_a_sentence_stays_on_its_line(ctest_t *test) {
     static char sentence[ROOTANSWER_SENTENCE_BYTES * 2];
-    rootanswer answer = {.number = 1};
+    static rootanswer answer = {.number = 1};
     rootanswer_say(&answer, "one\ntwo");
     CHECK_EQ_STR(test, answer.sentence, "one two");
     memset(sentence, 'x', sizeof sentence - 1u);

@@ -158,7 +158,13 @@ static bool begun(void *context, rawfile_place *place) {
     return rootanswer_has_begun(&next->answer.begun);
 }
 
-static bool settled(void *context, const rootswap_sight *sight) {
+static rootanswer_state state_after(const rootload_next *next, const rootswap_ended *how) {
+    if (how->end != ROOTSWAP_SWITCHED) return how->wanted ? ROOTANSWER_KEPT : ROOTANSWER_REFUSED;
+    return rootload_is_way_back(next, &next->files[rootload_other(next)]) ? ROOTANSWER_KEPT : ROOTANSWER_SERVING;
+}
+
+static bool settled(void *context, const rootswap_sight *sight, const rootswap_ended *how) {
+    if (how != NULL) rootload_answered(context, state_after(context, how), how->sentence);
     return keep_place(context, sight->data, (rootanswer_place){.offset = 0});
 }
 
@@ -175,13 +181,10 @@ static bool wants_back(void *context, const rootswap_sight *sight) {
 static void ended(void *context, const rootswap_ended *how) {
     rootload_next *next = context;
     next->left = ROOTLOAD_LEAVING;
-    if (how->end != ROOTSWAP_SWITCHED) {
-        rootload_answered(next, how->wanted ? ROOTANSWER_KEPT : ROOTANSWER_REFUSED, how->sentence);
-        return;
-    }
+    if (how->end == ROOTSWAP_REFUSED) rootload_answered(next, state_after(next, how), how->sentence);
+    if (how->end != ROOTSWAP_SWITCHED) return;
     next->running = rootload_other(next);
     next->just_exchanged = true;
-    rootload_answered(next, is_kept(next) ? ROOTANSWER_KEPT : ROOTANSWER_SERVING, "");
     rootload_tell_loaded(next->host->program, &next->files[next->running]);
 }
 
