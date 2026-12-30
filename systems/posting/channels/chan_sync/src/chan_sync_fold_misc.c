@@ -155,7 +155,7 @@ static void fill_due_item(chan_sync_book *book, chan_sync_item *item, const edit
     item->phase = CHAN_PHASE_DUE;
     item->stage = CHAN_STAGE_FIRST;
     item->operation = CHANNELS_OP_SEND;
-    item->step = (chan->flags & EDITORIAL_CHAN_TWO_STEP) != 0 ? CHANNELS_STEP_CONTAINER : CHANNELS_STEP_SINGLE;
+    item->step = chan_sync_send_step(chan->service);
 }
 
 void chan_sync_book_on_pub_due(chan_sync_book *book, const ev_head *head, const editorial_pub_due *event) {
@@ -185,6 +185,11 @@ static void set_mode(chan_sync_book *book, uint8_t channel, uint8_t said) {
     }
 }
 
+static uint16_t flags_of(uint8_t service, uint16_t said) {
+    const uint16_t others = said & (EDITORIAL_CHAN_FLAGS_ALL & ~EDITORIAL_CHAN_TWO_STEP);
+    return chan_sync_send_step(service) == CHANNELS_STEP_CONTAINER ? others | EDITORIAL_CHAN_TWO_STEP : others;
+}
+
 void chan_sync_book_on_channel_desc(chan_sync_book *book, const ev_head *head, const editorial_channel_desc *event) {
     (void)head;
     if (!valid_channel(event->channel) || event->mode < EDITORIAL_MODE_API || event->mode > EDITORIAL_MODE_DESK) return;
@@ -197,7 +202,7 @@ void chan_sync_book_on_channel_desc(chan_sync_book *book, const ev_head *head, c
     chan->outcome_class = event->outcome_class;
     chan->service = posting_channel_mode_service(chan->service, event->mode, event->service);
     chan->enabled = event->enabled <= 1 ? event->enabled : 0;
-    chan->flags = event->flags & EDITORIAL_CHAN_FLAGS_ALL;
+    chan->flags = flags_of(chan->service, event->flags);
     chan->min_gap_s = event->min_gap_s;
 }
 

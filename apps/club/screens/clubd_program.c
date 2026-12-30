@@ -17,7 +17,7 @@ static const face_look *const program_looks[] = {
     &club_look_money_month,
 };
 
-enum { PROGRAM_LOOKS = sizeof program_looks / sizeof program_looks[0] };
+_Static_assert(sizeof program_looks / sizeof program_looks[0] == CLUBD_PROGRAM_LOOKS, "every read that is drawn has a place for its need");
 
 static const screenfile_join program_joins[] = {
     {.read = "club.night", .table = &night_table, .fill = face_join_tonight},
@@ -25,11 +25,6 @@ static const screenfile_join program_joins[] = {
     {.read = "club.month", .table = &month_table, .fill = face_join_month},
     {.read = "club.waits", .table = &waits_table, .fill = face_join_waits},
 };
-
-static screenblock_read_need program_needs[PROGRAM_LOOKS];
-
-static const screenblock_rights program_rights = {.reads = program_needs, .classes = club_class_needs, .read_count = PROGRAM_LOOKS,
-                                                  .class_count = SCREENBLOCK_CLASSES};
 
 static screenblock_need program_need_of(const char *read) {
     const may_need *need = may_need_of(&front_needs, core_str_from_cstr(read));
@@ -45,14 +40,13 @@ static screenblock_need program_need_of(const char *read) {
     return told;
 }
 
-const screenfile_program *clubd_program(void) {
-    static screenfile_program program = {.looks = program_looks, .joins = program_joins, .documents = &club_documents, .rights = &program_rights,
-                                         .look_count = PROGRAM_LOOKS,
-                                         .join_count = sizeof program_joins / sizeof program_joins[0]};
-    if (program.areas != NULL) return &program;
-    for (size_t index = 0; index < PROGRAM_LOOKS; index++) {
-        program_needs[index] = (screenblock_read_need){.read = program_looks[index]->read, .need = program_need_of(program_looks[index]->read)};
+void clubd_program_open(clubd_program_room *room) {
+    for (size_t index = 0; index < CLUBD_PROGRAM_LOOKS; index++) {
+        room->needs[index] = (screenblock_read_need){.read = program_looks[index]->read, .need = program_need_of(program_looks[index]->read)};
     }
-    program.areas = front_needs.areas;
-    return &program;
+    room->rights = (screenblock_rights){.reads = room->needs, .classes = club_class_needs, .read_count = CLUBD_PROGRAM_LOOKS,
+                                        .class_count = SCREENBLOCK_CLASSES};
+    room->program = (screenfile_program){.looks = program_looks, .joins = program_joins, .areas = front_needs.areas,
+                                         .documents = &club_documents, .rights = &room->rights, .look_count = CLUBD_PROGRAM_LOOKS,
+                                         .join_count = sizeof program_joins / sizeof program_joins[0]};
 }

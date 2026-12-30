@@ -2,14 +2,22 @@
 
 The declaration of the club application (`plan/wave5/port.md` 4.8; T605f, then T616c and T634c, then T650c and T676c): Venue,
 Money, Outside and Front, the 129 routes between them, the twelve tool tables and the root bindings, in the form of the served demo
-application (`apps/demo/app`, `demo_served*.c`). `club_app.c` holds the systems, the routes and the root bindings; `club_check.c`
-the start check over the tool tables; `club_host.c` the template `evhost_config`. `club_app.h` declares them, the plan sizes and
+application (`apps/demo/app`, `demo_served*.c`). `club_app.c` holds the routes and the root bindings; `club_check.c`
+the start check over the tool tables; `club_application.c` the systems; `club_host.c` the template `evhost_config`. `club_app.h` declares them, the plan sizes and
 `club_list`.
 
 **State (T650c batch, blocked):** the root refuses the three Outside HTTPS bindings at start (`the binding 2 4107 does not fit the
 application`): `lib/drv/root` (`root_wiring.c`, `wire_call` and `add_store`) wants `io.blob_part` and `io.blob_close` in the
 calling subsystem's catalog, and `outside.icash`, `outside.d1` and `outside.viva` list only `io.blob_stored` (port D46, R2). Until
 one of the two changes, `club_start_test`, `every_binding_fits_the_root` and every test that starts the club fail.
+
+## Two forms
+
+- **Linked** (`:app`): `club_application` and `club_host`, with the states of the systems and the memory of the host.
+- **As a file** (`:file`): `club_file_host`, the same systems, routes and sizes without a state and without an address. The program that opens the file
+  gives the memory. `club_file.c` lists the systems again, in the same order; `club_file_test` compares the two.
+
+Both take the routes, bindings and tables from `:wires` and the sizes from `club_host_sizes.h`. A new system goes into both lists.
 
 ## Where new rows go (F502)
 
@@ -18,7 +26,7 @@ ends with fragments, one per owning system, included in a fixed order. These are
 
 | Array | File | Fragments, in order |
 |---|---|---|
-| `club_systems` | `club_app.c` | `club_trade_systems.h`, `club_house_systems.h` (posting inline) |
+| `club_systems` | `club_application.c` | `club_trade_systems.h`, `club_house_systems.h` (posting inline) |
 | `club_routes` | `club_app.c` | `club_trade_routes.h`, `club_house_routes.h` (posting inline) |
 | `club_bindings` | `club_app.c` | `club_trade_bindings.h`, `club_house_bindings.h` (posting inline) |
 | `club_tables` | `club_check.c` | `club_trade_tables.h`, `club_house_tables.h` (posting inline) |

@@ -11,7 +11,7 @@ static timetap made_tap(void) {
 
 static void sealed(const timetap *tap, unsigned char *bytes) {
     timerow row = timetap_row(tap);
-    timerow_seal(&row);
+    timerow_seal_as(&row, TIMEROW_LAYOUT_TAP);
     memcpy(bytes, &row, sizeof row);
 }
 

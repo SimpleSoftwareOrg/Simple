@@ -15,7 +15,6 @@ static const char *const ENDS[TIMETAP_ENDS] = {
 timerow timetap_row(const timetap *tap) {
     timerow row;
     memcpy(&row, tap, sizeof row);
-    row.layout = TIMEROW_LAYOUT_TAP;
     return row;
 }
 
