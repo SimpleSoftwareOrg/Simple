@@ -1,7 +1,7 @@
 #include "lib/view/words/words.h"
 #include "systems/trade/mix/mix_views/src/mix_views_part.h"
 
-enum { MONEY_NAMES = 4 };
+enum { MONEY_NAMES = 4, PAGE_LIMIT = ROWS_TEXT_MAX - 1 };
 
 static const char *const register_names[] = {"", "door", "bar", "other"};
 static const char *const status_names[] = {"", "", ", deleted", ", still open", ", temporary", ", other status"};
@@ -119,19 +119,108 @@ static void put_lines(rows *builder, const mix_sales_book *book, const mix_sales
     put_more(builder, row);
 }
 
+static void put_continue(rows *builder, uint64_t place) {
+    rows_begin(builder, MIX_VIEWS_SHAPE_LINE);
+    rows_literal(builder, "More: continue with offset ");
+    rows_unsigned(builder, MIX_VIEWS_KEY_COUNT, place);
+    rows_literal(builder, ".\n");
+}
+
+static void put_not_shown(rows *builder, uint32_t count) {
+    rows_begin(builder, MIX_VIEWS_SHAPE_LINE);
+    rows_literal(builder, "  (");
+    rows_unsigned(builder, MIX_VIEWS_KEY_COUNT, count);
+    rows_literal(builder, count == 1u ? " line not shown)\n" : " lines not shown)\n");
+}
+
+static bool fits_within(uint32_t shown, uint32_t limit, uint32_t first, uint32_t second) {
+    return shown <= limit && first <= limit - shown && second <= limit - shown - first;
+}
+
+static uint32_t probe_done(const rows *probe) {
+    return probe->overflow ? UINT32_MAX : rows_shown(probe);
+}
+
+static uint32_t measure_continue(uint64_t place) {
+    rows probe = {.capacity = UINT32_MAX, .counting = true};
+    put_continue(&probe, place);
+    return probe_done(&probe);
+}
+
+static uint32_t measure_not_shown(uint32_t count) {
+    rows probe = {.capacity = UINT32_MAX, .counting = true};
+    put_not_shown(&probe, count);
+    return probe_done(&probe);
+}
+
+static uint32_t measure_more(const mix_sales_row *row) {
+    rows probe = {.capacity = UINT32_MAX, .counting = true};
+    put_more(&probe, row);
+    return probe_done(&probe);
+}
+
+static uint32_t measure_line(const mix_sales_book *book, const mix_sales_line *line) {
+    rows probe = {.capacity = UINT32_MAX, .counting = true};
+    put_line(&probe, book, line);
+    return probe_done(&probe);
+}
+
+static uint32_t measure_receipt(const mix_sales_book *book, const mix_sales_row *row) {
+    rows probe = {.capacity = UINT32_MAX, .counting = true};
+    put_head(&probe, row);
+    put_lines(&probe, book, row);
+    return probe_done(&probe);
+}
+
+static void put_lines_fitting(rows *builder, const mix_sales_book *book, const mix_sales_row *row, uint32_t budget) {
+    uint32_t more;
+    if ((row->flags & MIX_ROW_LINES) == 0u) {
+        put_no_lines(builder, row);
+        return;
+    }
+    more = measure_more(row);
+    for (uint32_t index = 0; index < row->line_count; index++) {
+        const mix_sales_line *line = mix_sales_line_at(book, row->line_first + index);
+        uint32_t left = row->line_count - index;
+        uint32_t line_len;
+        uint32_t tail;
+        uint32_t reserve;
+        if (line == NULL) {
+            rows_begin(builder, MIX_VIEWS_SHAPE_LINE);
+            rows_literal(builder, "  (lines no longer kept)\n");
+            return;
+        }
+        line_len = measure_line(book, line);
+        tail = left > 1u ? measure_not_shown(left - 1u) : 0u;
+        reserve = tail > UINT32_MAX - more ? UINT32_MAX : tail + more;
+        if (!fits_within(rows_shown(builder), budget, line_len, reserve)) {
+            put_not_shown(builder, left);
+            put_more(builder, row);
+            return;
+        }
+        put_line(builder, book, line);
+    }
+    put_more(builder, row);
+}
+
 void mix_views_fill_receipts(rows *builder, const void *subject) {
     const mix_views_run *run = subject;
     put_header(builder, run);
     for (uint64_t place = run->query.offset; place < run->count; place++) {
         const mix_sales_row *row = &run->book->rows[run->scratch->order[place]];
-        if (rows_shown(builder) > MIX_VIEWS_TEXT_STOP) {
-            rows_begin(builder, MIX_VIEWS_SHAPE_LINE);
-            rows_literal(builder, "More: continue with offset ");
-            rows_unsigned(builder, MIX_VIEWS_KEY_COUNT, place);
-            rows_literal(builder, ".\n");
+        uint32_t after_more = place + 1u < run->count ? measure_continue(place + 1u) : 0u;
+        uint32_t need = measure_receipt(run->book, row);
+        if (place > run->query.offset && (rows_shown(builder) > MIX_VIEWS_TEXT_STOP ||
+                                          !fits_within(rows_shown(builder), PAGE_LIMIT, need, after_more))) {
+            put_continue(builder, place);
             return;
         }
+        if (fits_within(rows_shown(builder), PAGE_LIMIT, need, after_more)) {
+            put_head(builder, row);
+            put_lines(builder, run->book, row);
+            continue;
+        }
         put_head(builder, row);
-        put_lines(builder, run->book, row);
+        put_lines_fitting(builder, run->book, row, after_more < PAGE_LIMIT ? PAGE_LIMIT - after_more : 0u);
     }
 }

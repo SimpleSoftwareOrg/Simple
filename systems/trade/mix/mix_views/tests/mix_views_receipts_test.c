@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
@@ -94,6 +95,131 @@ static void t_a_deleted_line_is_listed_as_deleted(ctest_t *test) {
     CHECK(test, strstr(views_ask(book, MIX_TOOL_PRODUCTS, "{\"date\":\"2026-01-09\"}").text, "Rum") == NULL);
 }
 
+static void sell_parts(uint32_t id, uint32_t count) {
+    static unsigned char payload[sizeof(mix_put_receipt_lines) + MIX_LINES_MAX * sizeof(mix_receipt_line)];
+    uint32_t parts = count > MIX_LINES_MAX ? (count + MIX_LINES_MAX - 1u) / MIX_LINES_MAX : 1u;
+    uint32_t left = count;
+    for (uint32_t part = 0; part < parts; part++) {
+        uint32_t take = left > MIX_LINES_MAX ? MIX_LINES_MAX : left;
+        mix_put_receipt_lines head = {.receipt = 4000000000u + id, .night = NIGHT, .cash_register = MIX_REG_BAR,
+                                      .status = MIX_STATUS_NORMAL, .kind = MIX_KIND_SALE, .flags = MIX_FLAG_TOTAL_KNOWN,
+                                      .total_cents = -1000000000, .part = (uint8_t)part, .parts = (uint8_t)parts,
+                                      .line_count = (uint8_t)take};
+        head.complete_utc = kit_utc(NIGHT, 2) + (int64_t)id;
+        memcpy(payload, &head, sizeof head);
+        for (uint32_t i = 0; i < take; i++) {
+            mix_receipt_line line = {.quantity_milli = -999999, .unit_cents = 1000001, .line_cents = -1000000000,
+                                     .line_status = MIX_STATUS_DELETED};
+            snprintf(line.inventory, sizeof line.inventory, "9000000000000000%u", i % 10u);
+            memcpy(payload + sizeof head + i * sizeof line, &line, sizeof line);
+        }
+        kit_fold(MIX_PUT_RECEIPT_LINES, payload, sizeof head + take * sizeof(mix_receipt_line));
+        left -= take;
+    }
+}
+
+static mix_sales_book *stock_long_menu(void) {
+    mix_sales_book *book = kit_reset();
+    char name[MIX_SALES_NAME_BYTES];
+    char inv[MIX_INVENTORY_BYTES];
+    for (uint32_t g = 0; g < 10u; g++) {
+        memset(name, 'G', MIX_SALES_NAME_BYTES - 1u);
+        name[MIX_SALES_NAME_BYTES - 1u] = 0;
+        name[0] = (char)('0' + g);
+        kit_category(30u + g, name);
+        snprintf(inv, sizeof inv, "9000000000000000%u", g);
+        kit_item(inv, 4000000000u + g, 30u + g);
+        memset(name, 'N', MIX_SALES_NAME_BYTES - 1u);
+        name[0] = (char)('0' + g);
+        kit_item_name(4000000000u + g, name);
+    }
+    return book;
+}
+
+static bool parse_next_offset(const char *text, uint32_t *offset) {
+    const char *mark = strstr(text, "More: continue with offset ");
+    uint32_t value = 0;
+    if (mark == NULL) return false;
+    mark += strlen("More: continue with offset ");
+    if (*mark < '0' || *mark > '9') return false;
+    while (*mark >= '0' && *mark <= '9') {
+        value = value * 10u + (uint32_t)(*mark - '0');
+        mark++;
+    }
+    *offset = value;
+    return true;
+}
+
+static uint32_t count_substring(const char *text, const char *needle) {
+    uint32_t count = 0;
+    size_t len = strlen(needle);
+    for (const char *at = text; (at = strstr(at, needle)) != NULL; at += len) count++;
+    return count;
+}
+
+static void t_a_long_receipt_with_longest_names_pages_cleanly(ctest_t *test) {
+    static const uint32_t counts[] = {64u, 128u};
+    static const uint32_t befores[] = {0u, 61u, 100u, 122u, 140u};
+    for (size_t c = 0; c < sizeof counts / sizeof counts[0]; c++) {
+        for (size_t b = 0; b < sizeof befores / sizeof befores[0]; b++) {
+            mix_sales_book *book = stock_long_menu();
+            uint32_t id = 1u, left = befores[b], offset = 0u, seen = 0u;
+            char args[64];
+            while (left > 0u) {
+                uint32_t take = left > 20u ? 20u : left;
+                sell_parts(id++, take);
+                left -= take;
+            }
+            sell_parts(id, counts[c]);
+            for (;;) {
+                views_answer answer;
+                uint32_t next = 0;
+                snprintf(args, sizeof args, "{\"date\":\"2026-01-09\",\"offset\":%u}", offset);
+                answer = views_ask(book, MIX_TOOL_RECEIPTS, args);
+                CHECK(test, answer.replied && !answer.is_error);
+                if (!answer.replied || answer.is_error) break;
+                CHECK(test, strlen(answer.text) < ROWS_TEXT_MAX);
+                seen += count_substring(answer.text, " bar receipt ");
+                if (!parse_next_offset(answer.text, &next)) break;
+                CHECK(test, next > offset);
+                if (next <= offset) break;
+                offset = next;
+            }
+            CHECK_EQ_U64(test, seen, id);
+        }
+    }
+}
+
+static void t_a_single_receipt_longer_than_the_answer_says_so(ctest_t *test) {
+    mix_sales_book *book = stock_long_menu();
+    views_answer answer;
+    uint32_t shown_lines, omitted = 0u;
+    const char *mark;
+    sell_parts(1u, 255u);
+    sell_parts(2u, 1u);
+    answer = views_ask(book, MIX_TOOL_RECEIPTS, "{\"date\":\"2026-01-09\"}");
+    CHECK(test, answer.replied && !answer.is_error);
+    if (!answer.replied || answer.is_error) return;
+    CHECK(test, strlen(answer.text) < ROWS_TEXT_MAX);
+    shown_lines = count_substring(answer.text, " x ");
+    mark = strstr(answer.text, "  (");
+    CHECK(test, mark != NULL);
+    if (mark != NULL) {
+        mark += 3;
+        while (*mark >= '0' && *mark <= '9') {
+            omitted = omitted * 10u + (uint32_t)(*mark - '0');
+            mark++;
+        }
+        CHECK(test, strstr(mark, " lines not shown)\n") == mark);
+    }
+    CHECK_EQ_U64(test, shown_lines + omitted, 255u);
+    CHECK(test, strstr(answer.text, "More: continue with offset 1.\n") != NULL);
+    answer = views_ask(book, MIX_TOOL_RECEIPTS, "{\"date\":\"2026-01-09\",\"offset\":1}");
+    CHECK(test, answer.replied && !answer.is_error);
+    CHECK(test, strstr(answer.text, "4000000002:") != NULL);
+    CHECK(test, strstr(answer.text, "not shown") == NULL);
+}
+
 static void t_other_tools_are_not_answered_here(ctest_t *test) {
     views_answer answer = views_ask(stock_night(), MIX_TOOL_STATUS, "{}");
     CHECK_EQ_U64(test, answer.outputs, 0);
@@ -120,4 +246,6 @@ CTEST_SUITE("mix_views_receipts",
             {"a_receipt_with_a_payment_and_no_lines_says_so", t_a_receipt_with_a_payment_and_no_lines_says_so},
             {"a_deleted_line_is_listed_as_deleted", t_a_deleted_line_is_listed_as_deleted},
             {"a_receipt_with_more_lines_than_were_read_says_so", t_a_receipt_with_more_lines_than_were_read_says_so},
+            {"a_long_receipt_with_longest_names_pages_cleanly", t_a_long_receipt_with_longest_names_pages_cleanly},
+            {"a_single_receipt_longer_than_the_answer_says_so", t_a_single_receipt_longer_than_the_answer_says_so},
             {"other_tools_are_not_answered_here", t_other_tools_are_not_answered_here})
