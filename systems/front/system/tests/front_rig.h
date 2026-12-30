@@ -31,6 +31,7 @@ __attribute__((warn_unused_result)) const ev_application *rig_app(void);
 __attribute__((warn_unused_result)) bool rig_open(void);
 __attribute__((warn_unused_result)) bool rig_open_as(const ev_application *application, bool declared);
 __attribute__((warn_unused_result)) bool rig_reopen(const ev_application *application);
+__attribute__((warn_unused_result)) bool rig_reopen_for(const ev_application *application, uint32_t groups, bool *idle);
 __attribute__((warn_unused_result)) bool rig_rest_until_declared(uint32_t *ticks);
 void rig_close(void);
 __attribute__((warn_unused_result)) evhost *rig_host(void);
