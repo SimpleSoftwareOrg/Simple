@@ -262,10 +262,10 @@ const publications_book *publications_read_book(const ev_view *view) { return ev
 const posts_state *publications_read_posts(const ev_view *view) { return ev_view_state(view, 1, sizeof(posts_state)); }
 const drafting_state *publications_read_drafting(const ev_view *view) { return ev_view_state(view, 2, sizeof(drafting_state)); }
 const rules_state *publications_read_rules(const ev_view *view) { return ev_view_state(view, 3, sizeof(rules_state)); }
-bool publications_emit_pub_due(ev_out *out, const editorial_pub_due *event) {
+void publications_emit_pub_due(ev_out *out, const editorial_pub_due *event) {
     unsigned char *payload = ev_reserve(out, EDITORIAL_PUB_DUE, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+    if (payload == NULL) return;
+    memcpy(payload, event, sizeof *event); ev_commit(out);
 }
 void publications_emit_pub_in_flight(ev_out *out, const editorial_pub_in_flight *event) {
     unsigned char *payload = ev_reserve(out, EDITORIAL_PUB_IN_FLIGHT, sizeof *event);

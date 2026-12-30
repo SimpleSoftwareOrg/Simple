@@ -71,10 +71,12 @@ static void requeue_due_record(publications_book *book, uint32_t slot, const edi
 static void apply_due_slot(publications_book *book, uint32_t slot, const editorial_pub_due *event, int64_t time_us) {
     if (slot == PUBLICATIONS_NO_SLOT) {
         uint32_t next = book->count;
-        if (next >= PUBLICATIONS_CAP) { posting_pub_bump_counter(&book->n_ignored); return; }
+        if (next >= PUBLICATIONS_CAP || !publications_index_insert(book, event->pub_id, next)) {
+            posting_pub_bump_counter(&book->n_ignored);
+            return;
+        }
         init_due_record(&book->records[next], event, time_us);
         book->count = next + 1u;
-        (void)publications_index_insert(book, event->pub_id, next);
         if (event->mode == EDITORIAL_MODE_DESK) publications_queue_desk_check(book, event->pub_id, event->channel);
         return;
     }

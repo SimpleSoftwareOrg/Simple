@@ -71,7 +71,7 @@ __attribute__((warn_unused_result)) const publications_book *publications_read_b
 __attribute__((warn_unused_result)) const posts_state *publications_read_posts(const ev_view *view);
 __attribute__((warn_unused_result)) const drafting_state *publications_read_drafting(const ev_view *view);
 __attribute__((warn_unused_result)) const rules_state *publications_read_rules(const ev_view *view);
-__attribute__((warn_unused_result)) bool publications_emit_pub_due(ev_out *out, const editorial_pub_due *event);
+void publications_emit_pub_due(ev_out *out, const editorial_pub_due *event);
 void publications_emit_pub_in_flight(ev_out *out, const editorial_pub_in_flight *event);
 __attribute__((warn_unused_result)) unsigned char *publications_emit_pub_live(ev_out *out, const editorial_pub_live *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *publications_emit_pub_failed(ev_out *out, const editorial_pub_failed *event, uint32_t tail_bytes);

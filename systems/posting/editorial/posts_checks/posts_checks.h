@@ -27,6 +27,7 @@ __attribute__((warn_unused_result)) bool posts_valid_lang(const char lang[EDITOR
 __attribute__((warn_unused_result)) bool posts_valid_image_char(unsigned char byte);
 __attribute__((warn_unused_result)) bool posts_valid_images(const char images[EDITORIAL_IMAGES_BYTES], uint8_t image_count);
 __attribute__((warn_unused_result)) bool posts_valid_draft_fields(const editorial_post_drafted *draft, const char *text, uint8_t *reason);
+void posts_reject_fill(editorial_rejected *rejected, const uint8_t subject[EDITORIAL_ID_BYTES], uint8_t reason);
 __attribute__((warn_unused_result)) bool posts_reject_with(editorial_rejected *rejected, const uint8_t subject[EDITORIAL_ID_BYTES], uint8_t reason);
 __attribute__((warn_unused_result)) bool posts_content_hash(const posts_content_ref *content, uint8_t out[EDITORIAL_HASH_BYTES]);
 __attribute__((warn_unused_result)) bool posts_content_hash_legacy(const posts_content_ref *content, uint8_t out[EDITORIAL_HASH_BYTES]);
