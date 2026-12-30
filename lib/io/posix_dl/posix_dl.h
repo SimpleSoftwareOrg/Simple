@@ -38,6 +38,7 @@ typedef struct pdl_file {
     const void *exported;
     size_t size;
     size_t hashed;
+    unsigned char *mapped;
     sha256_steps hash;
     int32_t copy;
     char reason[PDL_REASON_CAP];

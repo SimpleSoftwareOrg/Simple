@@ -29,32 +29,43 @@ pdl_result pdl_step_copy(pdl_file *file, const pdl_order *order) {
     return file->size == 0 || file->size > PDL_FILE_MAX ? PDL_SIZE : PDL_OK;
 }
 
+static void unmapped(pdl_file *file) {
+    if (file->mapped != NULL) pdl_sys_unmap(file->mapped, file->size);
+    file->mapped = NULL;
+}
+
+static bool mapped(pdl_file *file) {
+    if (file->mapped != NULL) return true;
+    file->mapped = pdl_sys_map(file->copy, file->size);
+    sha256_steps_begin(&file->hash);
+    return file->mapped != NULL;
+}
+
 pdl_result pdl_step_hash(pdl_file *file) {
     size_t left = file->size - file->hashed;
     size_t part = left < PDL_TURN_BYTES ? left : PDL_TURN_BYTES;
     if (!pdl_sys_is_sealed(file->copy, file->size)) return PDL_COPY;
     if (left == 0) return PDL_OK;
-    unsigned char *bytes = pdl_sys_map(file->copy, file->size);
-    if (bytes == NULL) return PDL_COPY;
-    if (file->hashed == 0) sha256_steps_begin(&file->hash);
-    sha256_steps_add(&file->hash, bytes + file->hashed, part);
-    pdl_sys_unmap(bytes, file->size);
+    if (!mapped(file)) return PDL_COPY;
+    sha256_steps_add(&file->hash, file->mapped + file->hashed, part);
     file->hashed += part;
     return PDL_GOING;
 }
 
-static pdl_result checked(pdl_file *file, const pdl_order *order) {
+static pdl_result compared(pdl_file *file, const pdl_order *order) {
     uint8_t found[SHA256_BYTES];
     pdl_result result = pdl_step_hash(file);
     while (result == PDL_GOING) result = pdl_step_hash(file);
     if (result != PDL_OK) return result;
     if (!sha256_steps_end(&file->hash, found)) return PDL_COPY;
     if (memcmp(found, order->digest, sizeof found) != 0) return PDL_DIGEST;
-    unsigned char *bytes = pdl_sys_map(file->copy, file->size);
-    if (bytes == NULL) return PDL_COPY;
-    bool alone = pdl_alone(bytes, file->size);
-    pdl_sys_unmap(bytes, file->size);
-    return alone ? PDL_OK : PDL_SHAPE;
+    return pdl_alone(file->mapped, file->size) ? PDL_OK : PDL_SHAPE;
+}
+
+static pdl_result checked(pdl_file *file, const pdl_order *order) {
+    pdl_result result = compared(file, order);
+    unmapped(file);
+    return result;
 }
 
 static void *loaded(int32_t copy) {
@@ -87,6 +98,7 @@ pdl_result pdl_step_load(pdl_file *file, const pdl_order *order) {
 
 pdl_result pdl_step_end(pdl_file *file, pdl_result result) {
     file->exported = NULL;
+    unmapped(file);
     if (file->handle != NULL && dlclose(file->handle) != 0) {
         keep_reason(file);
         return PDL_CLOSE;

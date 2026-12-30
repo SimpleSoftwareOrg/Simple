@@ -195,6 +195,7 @@ static void t_a_turn_refuses_another_digest_and_leaves_nothing_open(ctest_t *tes
     CHECK_EQ_U64(test, pdl_turn(&file, &other.order), PDL_GOING);
     CHECK_EQ_U64(test, pdl_turn(&file, &other.order), PDL_DIGEST);
     CHECK(test, file.handle == NULL && file.exported == NULL && file.copy == -1);
+    CHECK_EQ_U64(test, dl_kit_copies_mapped(), 0);
     CHECK_EQ_U64(test, pdl_turn(&file, &other.order), PDL_COPY);
     CHECK_EQ_U64(test, pdl_turn(NULL, &other.order), PDL_ARG);
 }
