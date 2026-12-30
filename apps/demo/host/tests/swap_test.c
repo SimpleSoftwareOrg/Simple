@@ -47,18 +47,30 @@ static void one_round(void) {
     if (spent > seen.longest_us) seen.longest_us = spent;
 }
 
+static void rounds(uint32_t count) {
+    for (uint32_t round = 0; round < count; round++) one_round();
+}
+
+static void rounds_until_b(void) {
+    for (uint32_t round = 0; round < ROUNDS_MOST && seen.from_b == 0; round++) one_round();
+}
+
+static bool answered_by_b(int32_t client) {
+    return life_answer_of(client, &answer) && strstr(answer.text, "\"0.2.0\"") != NULL;
+}
+
 static void t_an_exchange_under_traffic_loses_nothing(ctest_t *test) {
     order_kit_file one = {.bytes = demo_a_so_bytes, .size = demo_a_so_bytes_len, .number = 1};
     order_kit_file two = {.bytes = demo_b_so_bytes, .size = demo_b_so_bytes_len, .number = 2};
     int32_t slow;
     CHECK(test, order_kit_give(one));
     CHECK(test, life_start() && life_serves());
-    for (uint32_t round = 0; round < ROUNDS_AFTER; round++) one_round();
+    rounds(ROUNDS_AFTER);
     slow = life_send_half(life_hello);
     CHECK(test, slow >= 0 && order_kit_give(two));
-    for (uint32_t round = 0; round < ROUNDS_MOST && seen.from_b == 0; round++) one_round();
-    for (uint32_t round = 0; round < ROUNDS_AFTER; round++) one_round();
-    CHECK(test, life_send_rest(slow) && life_answer_of(slow, &answer) && strstr(answer.text, "\"0.2.0\"") != NULL);
+    rounds_until_b();
+    rounds(ROUNDS_AFTER);
+    CHECK(test, life_send_rest(slow) && answered_by_b(slow));
     CHECK(test, seen.from_b > 0);
     CHECK_EQ_U64(test, seen.from_a + seen.from_b, seen.asked);
     CHECK_EQ_U64(test, seen.a_after_b, 0);

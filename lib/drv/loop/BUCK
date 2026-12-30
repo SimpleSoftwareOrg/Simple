@@ -61,6 +61,8 @@ c_test(name = "drvloop_again_test", srcs = ["tests/drvloop_again_test.c"], deps 
 
 c_test(name = "drvloop_first_test", srcs = ["tests/drvloop_first_test.c"], deps = _DEPS)
 
+c_test(name = "drvloop_rest_test", srcs = ["tests/drvloop_rest_test.c"], deps = _DEPS)
+
 c_test(name = "drvloop_turn_test", srcs = ["tests/drvloop_turn_test.c"], deps = _DEPS)
 
 c_test(name = "drvloop_slow_test", srcs = ["tests/drvloop_slow_test.c"], deps = _DEPS)
