@@ -208,7 +208,7 @@ evtest_rc result_bench_deadline(uint64_t run_id) {
 evtest_rc result_bench_tick(uint32_t seconds) {
     clock_tick tick = {.missed = seconds > 0u ? seconds - 1u : 0u};
     bench_now += (int64_t)seconds * BENCH_SECOND;
-    tick.at_s = testfit_signed_u32(bench_now / BENCH_SECOND);
+    tick.at_s = testfit_low_u32(bench_now / BENCH_SECOND);
     return bench_step(RUN_CLOCK_TICK, &tick, sizeof tick);
 }
 
