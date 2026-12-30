@@ -41,6 +41,10 @@ RAW_CALL = re.compile(r"\bev_reserve\s*\(|\bev_view_state\s*\(|\bout\s*->|\bview
 SLOT_CONSTANT = re.compile(r"\b(\w+)\s*=\s*EV_SCOPE_SLOT\s*\*\s*EV_SCOPE_KINDS\s*\+\s*\d+")
 COMMENT_OR_LITERAL = re.compile(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|/\*.*?\*/|//[^\n]*', re.S)
 INCLUDE_LINE = re.compile(r'\s*#\s*include\s+(?:<[\w./]+>|"[\w./]+")\s*')
+ROW_GUARD = ("#if defined(enum) || defined(row) || defined(return) || defined(ev_view_state) || defined(view) || defined(sizeof)\n"
+             '#error "a macro changes the read accessors"\n#endif\n')
+NOT_PLAIN = re.compile(r"[^\n\t -~]|%:|\?\?|\\[ \t]*$", re.M)
+STRING = re.compile(r'"(?:\\.|[^"\\\n])*"')
 
 Scopes = collections.namedtuple("Scopes", "applications systems lists legacy names")
 Application = collections.namedtuple("Application", "name root systems")
@@ -746,6 +750,8 @@ TEMPLATES = (
     ("slot-enum", "enum {<rows>}"),
     ("descriptor", "const ev_module <m>_module = {<rows>}"),
     ("accessor", "const <type> *<m>_read_<sel>(const ev_view *view) { return ev_view_state(view, <k>, sizeof(<type>)); }"),
+    ("accessor", "const <type> *<m>_read_<sel>(const ev_view *view) { enum { row = <k> }; "
+                 "return ev_view_state(view, row, sizeof(<type>)); }"),
     ("emit", "bool <m>_emit_<entry>(ev_out *out, const <type> *event) { unsigned char *payload = ev_reserve(out, <kind>, "
              "sizeof *event); if (payload == NULL) return false; memcpy(payload, event, sizeof *event); ev_commit(out); "
              "return true; }"),
@@ -800,6 +806,7 @@ class Glue:
 
     def __init__(self, path, module, number=None):
         self.path, self.module, self.number, self.items, self.problems = path, module, number, [], []
+        self.guarded = False
         self.patterns = [(kind, template_pattern(self.template(text), module)) for kind, text in TEMPLATES
                          if number is None or kind not in MEMBER_FORBIDDEN]
 
@@ -816,11 +823,32 @@ class Glue:
         return [(match, tokens) for kind, match, tokens in self.items if kind == wanted]
 
 
+def plain_text(glue, text):
+    """The text without comments. What a compiler could cut into other lines, comments or directives than this tool is
+    refused: a control character, a digraph or trigraph of '#' or '\\', a line that goes on in the next, a character literal."""
+    blanked = evlock.blank_comments(text)
+    for number, (line, code) in enumerate(zip(text.split("\n"), blanked.split("\n")), 1):
+        if NOT_PLAIN.search(line) or "'" in STRING.sub("", code):
+            glue.problem(number, "a control character, '%:', '??', a '\\' at the end of the line or a character literal")
+    return blanked
+
+
+def without_guard(glue, text):
+    """The text with the row guard blanked, if it stands behind the last #include and before every item: then no header
+    makes `enum`, `row` or a fixed word behind them a macro, and `row` is to the compiler the number this tool reads."""
+    head, guard, rest = text.partition("\n" + ROW_GUARD)
+    lines = [line for line in head.split("\n") if line.strip()]
+    if not guard or not all(map(INCLUDE_LINE.fullmatch, lines)) or re.search(r"^\s*#", rest, re.M):
+        return text
+    glue.guarded = True
+    return head + "\n" * guard.count("\n") + rest
+
+
 def glue_statements(glue, text):
-    text = evlock.blank_comments(text)
+    text = without_guard(glue, plain_text(glue, text))
     for number, line in enumerate(text.split("\n"), 1):
         if line.lstrip().startswith("#") and not INCLUDE_LINE.fullmatch(line):
-            glue.problem(number, "a preprocessor line other than #include")
+            glue.problem(number, "a preprocessor line other than #include and the row guard between them and the items")
     text, _ = evlock.split_directives(text, glue.path)
     return evlock.split_statements(evlock.tokenize(text), glue.path)
 
@@ -915,12 +943,19 @@ def emit_findings(glue, first):
     return findings
 
 
+def check_rows(glue):
+    """An accessor that names its row needs the row guard, and its type must not be hidden by that name."""
+    for match, tokens in glue.kinds("accessor"):
+        if "enum" in evlock.words(tokens) and (not glue.guarded or match.group("type") == "row"):
+            glue.problem(tokens[0].line, "'enum { row = <k> }' needs the row guard of section 5.2 and a type not named row")
+
+
 def read_findings(glue, first):
     """Every accessor of the first glue reads a row of this file's read table that says its size."""
     sizes = [row.get("bytes") for row in rows_of_kind(glue, "reads")]
     findings = []
     for match, tokens in first.kinds("accessor"):
-        index = int(match.group("k")) if match.group("k").isdigit() else len(sizes)
+        index = int(match.group("k")) if re.fullmatch(r"0|[1-9][0-9]*", match.group("k")) else len(sizes)
         wanted = f"sizeof ( {match.group('type')} )"
         if index >= len(sizes) or sizes[index] != wanted:
             findings.append(Finding("glue-read-mismatch", f"{glue.path}:{tokens[0].line if glue is first else 1}",
@@ -1024,6 +1059,7 @@ def glue_findings(root, package, place, context):
     module = os.path.basename(package)
     first = read_glue(root, path, module)
     check_enum(first)
+    check_rows(first)
     glues = [first] + [read_glue(root, member, module, family_number(os.path.basename(member))) for member in members]
     slots = slot_constants(root, module_sources(root, package)) if place.kind == "generic" else None
     for glue in glues:

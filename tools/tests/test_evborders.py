@@ -1,6 +1,8 @@
 """Tests of tools/evborders.py: every finding of runtime.md section 7.4 fails one fixture, and twins pass."""
 
 import os
+import shutil
+import subprocess
 import unittest
 
 from fixturetree import FIXTURES, evborders, evlock, names, run_main, tree
@@ -773,6 +775,159 @@ class Family(unittest.TestCase):
 
     def test_a_family_without_the_first_glue_is_glue_shape(self):
         self.only("glue-shape", [("remove", ROLL_GLUE)] + family(2))
+
+
+COUNTER_HEADER = f"{COUNTER}/src/counter_glue.h"
+COUNTER_INCLUDE = f'#include "{COUNTER_HEADER}"\n'
+MORE_HEADER = f"{COUNTER}/src/counter_more.h"
+GUARD = "\n" + evborders.ROW_GUARD
+ACCESSOR_TEXT = "    return ev_view_state(view, 0, sizeof(counter_totals));"
+READ_ROW = '    {.selector = "counts.totals", .bytes = sizeof(counter_totals)},\n'
+LATER_STRUCT = ("typedef struct counter_later {\n    int64_t later[COUNTS_COUNTERS];\n    uint64_t changes;\n} counter_later;\n\n")
+LATER_ROW = '    {.selector = "counts.later", .bytes = sizeof(counter_later)},\n'
+ROW_MAIN = """#include "%s"
+void counter_on_add(const ev_view *view, const ev_head *head, const counts_add *event, ev_out *out) {
+    (void)view; (void)head; (void)event; (void)out;
+}
+void counter_totals_on_added(counter_totals *state, const ev_head *head, const counts_added *event) {
+    (void)state; (void)head; (void)event;
+}
+const ev_entry counts_add_entry, counts_added_entry, counts_refused_entry;
+int main(void) {
+    static int right, wrong;
+    ev_view_read reads[2] = {{.state = &right, .bytes = sizeof(counter_totals)}, {.state = &wrong, .bytes = sizeof(counter_later)}};
+    ev_view view = {.reads = reads, .read_count = 2};
+    return (const void *)counter_read_totals(&view) == (const void *)&right ? 0 : 1;
+}
+""" % COUNTER_HEADER
+
+
+def named_row(number="0", behind="", guard=GUARD, accessor=None):
+    """The counter with a second read row of the same size, and its accessor in the form that names the row."""
+    text = accessor or f"    enum {{ row = {number} }};\n    return ev_view_state(view, row, sizeof(counter_totals));"
+    return [edit(COUNTER_GLUE, ACCESSOR_TEXT, text), edit(COUNTER_GLUE, READ_ROW, READ_ROW + LATER_ROW),
+            edit(COUNTER_GLUE, COUNTER_INCLUDE, COUNTER_INCLUDE + behind + guard),
+            edit(f"{COUNTER}/counter.h", "typedef struct counter_state {", LATER_STRUCT + "typedef struct counter_state {")]
+
+
+def header_lines(text):
+    return edit(COUNTER_HEADER, "const counter_totals *counter_read_totals", f"{text}\nconst counter_totals *counter_read_totals")
+
+
+def shadow_header():
+    with open(os.path.join(FIXTURES, "demo", COUNTER_HEADER), encoding="utf-8") as handle:
+        text = handle.read()
+    return ("write", f"{COUNTER}/src/{COUNTER_HEADER}", text.replace("\n#endif", "\n#define row 1\n#endif"))
+
+
+MORE = ("write", MORE_HEADER, "#define row 1\n")
+GUARDED_ENUM = "#ifndef COUNTER_MORE_H\nenum { row = %d };\n#endif\n"
+UNEVALUATED = "enum { COUNTER_NUMBERS = 1 };\nstatic const uint32_t row = 1;\n#define enum (void)sizeof(int[])"
+# What a header can do to the name `row` or the word `enum`; the first seven fooled a tool that looked the name up in the headers.
+HEADER_TRICKS = {
+    "conditional enum": named_row(behind="enum { row = 1 };\n") + [header_lines("#ifdef COUNTER_NOTES\nenum { row = 0 };\n#endif")],
+    "angle include": named_row(behind=f"#include <{MORE_HEADER}>\n") + [MORE],
+    "include by macro": named_row() + [MORE, header_lines(f'#define COUNTER_MORE "{MORE_HEADER}"\n#include COUNTER_MORE')],
+    "paste": named_row() + [header_lines("#define COUNTER_PASTE(a, b) a##b\nenum { COUNTER_PASTE(ro, w) = 1 };")],
+    "line splice": named_row() + [header_lines("#define ro\\\nw 1")],
+    "same include guard": named_row() + [("write", MORE_HEADER, GUARDED_ENUM % 0),
+                                         header_lines(f'{GUARDED_ENUM % 1}#define COUNTER_MORE_H\n#include "{MORE_HEADER}"')],
+    "shadow header": named_row() + [shadow_header()],
+    "macro": named_row() + [header_lines("#define row 1")],
+    "macro with arguments": named_row() + [header_lines("#define row(x) 1")],
+    "digraph macro": named_row() + [header_lines("%:define row 1")],
+    "macro of another meaning each time": named_row() + [header_lines(
+        "enum { counter_0 = 1, counter_1 = 1 };\n#define COUNTER_JOIN(a, b) a##b\n#define COUNTER_NEXT(b) COUNTER_JOIN(other_, b)\n"
+        "enum { other_1 = 1, other_2 = 1 };\n#define row COUNTER_NEXT(__COUNTER__)")],
+    "enum as a macro": named_row() + [header_lines(UNEVALUATED)],
+    "another row at every return": named_row() + [header_lines(
+        "const counter_totals *counter_other(const ev_view *view);\n#define return return counter_other(view);")],
+    "another function": named_row() + [header_lines(
+        "static inline const void *counter_other(const ev_view *view, uint32_t row, uint32_t bytes) {\n"
+        "    return (ev_view_state)(view, row + 1, bytes);\n}\n#define ev_view_state counter_other")],
+    "row restored at the return": named_row() + [header_lines(
+        '#define row 1\n#pragma push_macro("row")\n#undef row\n#define return _Pragma("pop_macro(\\"row\\")") return')],
+    "enumerator of the file": named_row() + [header_lines("enum { row = 1 };")],
+    "variable of the file": named_row() + [header_lines("static const uint32_t row = 1;")],
+}
+
+
+class ReadRows(unittest.TestCase):
+    """`enum { row = <k> }` in an accessor: the tool reads the number the compiler reads, or refuses, or the compiler does."""
+
+    def refused(self, finding, edits):
+        findings = found(edits)
+        self.assertIn(finding, names(findings), findings)
+
+    def test_an_accessor_may_name_its_row(self):
+        self.assertEqual(found(named_row()), [])
+        self.assertEqual(found(named_row(guard=GUARD.replace("\n#if", "\n/* two\nlines */\n#if"))), [])
+
+    def test_a_named_row_that_says_another_size_is_glue_read_mismatch(self):
+        for number in ("1", "2", "00", "01", "0u", "0x0", "COUNTER_ROW"):
+            with self.subTest(number=number):
+                self.refused("glue-read-mismatch", named_row(number))
+
+    def test_a_number_is_read_as_the_compiler_reads_it(self):
+        self.refused("glue-read-mismatch", named_row(accessor=ACCESSOR_TEXT.replace(" 0,", " 00,")))
+
+    def test_another_shape_of_the_named_row_is_glue_shape(self):
+        good = "    enum { row = 0 };\n    return ev_view_state(view, row, sizeof(counter_totals));"
+        for old, new in (("enum { row", "enum { place"), ("view, row", "view, place"), ("view, row", "view, row + 1"),
+                         ("row = 0", "row = 0, more"), ("row = 0", "row = 1 - 1"), ("0 };", "0 };\n    enum { more = 1 };"),
+                         ("enum {", "enum counter_row {"), ("enum { row = 0 };", "const uint32_t row = 0;"), ("enum { row = 0 };\n", "")):
+            with self.subTest(new=new):
+                self.refused("glue-shape" if old != "enum { row = 0 };\n" else "glue-read-mismatch",
+                             named_row(accessor=good.replace(old, new)))
+
+    def test_a_type_with_the_name_of_the_row_is_glue_shape(self):
+        edits = named_row(accessor="    enum { row = 0 };\n    return ev_view_state(view, row, sizeof(row));")
+        self.refused("glue-shape", edits + [edit(COUNTER_GLUE, "const counter_totals *counter_read", "const row *counter_read")])
+
+    def test_a_named_row_needs_the_whole_guard_between_the_includes_and_the_items(self):
+        inside, more = GUARD.strip("\n"), f'#include "{MORE_HEADER}"\n'
+        guards = {"none": "", "without enum": GUARD.replace("defined(enum) || ", ""), "without view": GUARD.replace(" || defined(view)", ""),
+                  "without the error": GUARD.replace("#error", "// #error"), "without the end": GUARD.replace("#endif\n", ""),
+                  "in a comment": f"\n/*\n{inside}\n*/\n", "never read": f"\n#if 0\n{inside}\n#endif\n",
+                  "behind a word": GUARD.replace("#if", "int more; #if"), "behind an item": f"\nenum {{ COUNTER_ONE = 1 }};{GUARD}",
+                  "before an include": GUARD + more, "before a macro": GUARD + "#define row 1\n", "before a digraph": GUARD + "%:define row 1\n",
+                  "behind an include on its line": f'#include "{MORE_HEADER}" {inside}\n', "in a spliced comment": f"\n// \\\n{inside}\n",
+                  "in a comment by trigraph": f"\n// ??/\n{inside}\n"}
+        for name, guard in guards.items():
+            with self.subTest(guard=name):
+                self.refused("glue-shape", named_row(guard=guard) + [MORE])
+
+    def test_text_that_a_compiler_may_cut_otherwise_is_glue_shape(self):
+        for text in ("%:define row 1", "// more \\", "// more \\ ", "// more ??/", "// more \r#define row 1", "\f", "/* \0 */",
+                     "enum { COUNTER_ONE = '\"' /*\" */ };", "enum { COUNTER_ONE = '/*' };"):
+            with self.subTest(text=text):
+                self.refused("glue-shape", named_row(guard=GUARD + text + "\n"))
+
+    def test_a_macro_inside_a_table_is_glue_shape(self):
+        for text in ("\n%:define row 1\n", "\n#define row 1\n", ' + \'"\' + sizeof "/*"\n#define row 1\n + sizeof "*/"'):
+            with self.subTest(text=text):
+                self.refused("glue-shape", named_row() + [edit(COUNTER_GLUE, "{.kind = COUNTS_ADDED, .most = 1",
+                                                               "{.kind = COUNTS_ADDED, .most = 1" + text)])
+
+    def test_no_header_gives_the_row_another_number(self):
+        compiler = next(filter(None, map(shutil.which, ("clang", "gcc", "cc"))), None)
+        if compiler is None:
+            self.skipTest("no C compiler")
+        self.assertEqual(self.reads_right(compiler, named_row()), True)
+        for name, edits in HEADER_TRICKS.items():
+            with self.subTest(trick=name):
+                self.assertNotEqual(self.reads_right(compiler, edits), False)
+
+    def reads_right(self, compiler, edits):
+        """None when the tool or the compiler refuses the tree, else whether the accessor reads its own row."""
+        with tree(edits) as built:
+            if evborders.run(built.root)[0]:
+                return None
+            built.write("main.c", ROW_MAIN.replace("int main", "#undef return\nint main"))
+            command = [compiler, "-std=c17", "-w", "-I.", "main.c", COUNTER_GLUE, "-o", "reads"]
+            if subprocess.run(command, cwd=built.root, capture_output=True, check=False).returncode:
+                return None
+            return subprocess.run([built.path("reads")], check=False).returncode == 0
 
 
 class DeclarationOutsideGlue(unittest.TestCase):
