@@ -2,6 +2,8 @@
 
 #include "lib/view/blockpage/src/blockpage_internal.h"
 
+enum { ROWS_HALVES = 2 };
+
 static const char block_state[] = ",{'id':'_~__state','component':'Column','children':{'path':'/~/_state','componentId':'_state'}}";
 
 static const char block_title[] = ",{'id':'_~__title','component':'Text','text':{'@path':'/~/_title'}}";
@@ -177,7 +179,7 @@ bool blockpage_block_whole(blockpage_work *work) {
         if (!core_buf_overflow(&work->data)) return blockpage_good(work) && blockpage_weigh_block(work);
         work->full = work->rows_most <= BLOCKPAGE_ROWS_LEAST;
         if (work->full) return false;
-        work->rows_most = work->rows_most / 2 > BLOCKPAGE_ROWS_LEAST ? work->rows_most / 2 : BLOCKPAGE_ROWS_LEAST;
+        work->rows_most = work->rows_most / ROWS_HALVES > BLOCKPAGE_ROWS_LEAST ? work->rows_most / ROWS_HALVES : BLOCKPAGE_ROWS_LEAST;
     }
     return false;
 }
