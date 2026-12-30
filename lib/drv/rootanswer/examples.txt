@@ -1,0 +1,144 @@
+== order good an order
+order 1
+number 17
+digest 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+== order good the largest number
+order 1
+number 18446744073709551615
+digest fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210
+== order bad another form
+order 2
+number 17
+digest 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+== order bad the number is 0
+order 1
+number 0
+digest 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+== order bad a zero in front of the number
+order 1
+number 017
+digest 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+== order bad a number that is too large
+order 1
+number 18446744073709551616
+digest 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+== order bad large letters
+order 1
+number 17
+digest 0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF
+== order bad a digest that is too short
+order 1
+number 17
+digest 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcde
+== order bad a line more
+order 1
+number 17
+digest 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+more
+== order bad no number
+order 1
+digest 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+== answer good nothing ran yet
+application 1
+running none
+number 0
+tries 0
+begun none
+state none
+said 
+== answer good the first application
+application 1
+running 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+number 17
+tries 0
+begun none
+state kept
+said 
+== answer good the new one is prepared
+application 1
+running 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+number 18
+tries 1
+begun none
+state trying
+said 
+== answer good the new one serves and is not settled
+application 1
+running 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+number 18
+tries 1
+begun 4096 12 77 fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210
+state serving
+said 
+== answer good the new one is settled
+application 1
+running fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210
+number 18
+tries 1
+begun none
+state kept
+said 
+== answer good the new one is refused
+application 1
+running 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+number 18
+tries 1
+begun none
+state refused
+said the application is refused: it was built for another version of the program
+== answer good the program ended twice with the new one
+application 1
+running 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+number 18
+tries 2
+begun none
+state refused
+said the program ended twice with this application
+== answer bad another form
+application 2
+running 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+number 17
+tries 0
+begun none
+state kept
+said 
+== answer bad a state that nobody knows
+application 1
+running 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+number 17
+tries 0
+begun none
+state odd
+said 
+== answer bad a digest that is too short
+application 1
+running 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcde
+number 17
+tries 0
+begun none
+state kept
+said 
+== answer bad a place without a digest
+application 1
+running 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+number 17
+tries 0
+begun 4096 12 77
+state serving
+said 
+== answer bad a line more
+application 1
+running 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+number 17
+tries 0
+begun none
+state kept
+said 
+more
+== answer bad no tries
+application 1
+running 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+number 17
+begun none
+state kept
+said 

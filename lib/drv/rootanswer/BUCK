@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "rootanswer",
@@ -8,6 +8,17 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
-c_test(name = "rootanswer_test", srcs = ["tests/rootanswer_test.c"], deps = [":rootanswer"])
+c_embed(name = "rootanswer_examples", src = "examples.txt", symbol = "rootanswer_examples", max_bytes = 16384)
+
+c_library(
+    name = "examples",
+    srcs = ["tests/examples.c"],
+    headers = ["tests/examples.h"],
+    deps = [":rootanswer_examples"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["//lib/drv/rootload/..."],
+)
+
+c_test(name = "rootanswer_test", srcs = ["tests/rootanswer_test.c"], deps = [":examples", ":rootanswer"])
 
 c_fuzz(name = "rootanswer_fuzz", srcs = ["tests/rootanswer_fuzz.c"], deps = [":rootanswer"])
