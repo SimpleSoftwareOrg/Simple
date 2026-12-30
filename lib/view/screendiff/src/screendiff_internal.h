@@ -82,6 +82,8 @@ typedef struct diff_stands {
 
 typedef enum { DIFF_ALONE = 0, DIFF_NOWHERE, DIFF_STAYS, DIFF_CAME, DIFF_LEFT } diff_stand;
 
+typedef enum { DIFF_ALWAYS = 0, DIFF_NEVER, DIFF_UNDER, DIFF_SHOWN_KINDS } diff_shown;
+
 typedef struct diff_said {
     core_str_t now;
     core_str_t was;
@@ -113,6 +115,7 @@ __attribute__((warn_unused_result)) const json_value_t *diff_named(const json_va
 __attribute__((warn_unused_result)) bool diff_listed(const char *list, core_str_t wanted);
 
 void diff_say(diff_work *work, const char *form, const diff_said *said);
+void diff_say_once(diff_work *work, const char *form, const diff_said *said);
 __attribute__((warn_unused_result)) void *diff_take(diff_work *work, size_t bytes, size_t align);
 __attribute__((warn_unused_result)) bool diff_room(diff_work *work, core_buf_t *out);
 __attribute__((warn_unused_result)) core_str_t diff_value(diff_work *work, const json_value_t *value);
@@ -138,10 +141,20 @@ void diff_deed_stood(diff_work *work, const diff_deed_place *place, const diff_s
 __attribute__((warn_unused_result)) core_str_t diff_deed_words(diff_work *work, const json_value_t *part);
 __attribute__((warn_unused_result)) core_str_t diff_when(diff_work *work, const json_value_t *condition);
 void diff_conditions(diff_work *work, const diff_pair *part);
+void diff_stays(diff_work *work, const diff_deed_place *place, const diff_stands *stands);
+__attribute__((warn_unused_result)) diff_shown diff_shown_of(const json_value_t *condition);
+__attribute__((warn_unused_result)) const json_value_t *diff_check(const json_value_t *checks);
+__attribute__((warn_unused_result)) bool diff_others(const diff_work *work);
+
+__attribute__((warn_unused_result)) bool diff_any_deed(const diff_pair *part);
+__attribute__((warn_unused_result)) diff_labels diff_labels_read(diff_work *work, const diff_deed_place *place, const diff_pair *part);
+void diff_about(diff_work *work, const diff_labels *labels, const diff_pair *part);
+void diff_about_nobody(diff_work *work);
 
 __attribute__((warn_unused_result)) diff_pair diff_part(const diff_deed_place *place, core_str_t name);
 __attribute__((warn_unused_result)) bool diff_child(const json_value_t *part, size_t index, core_str_t *name);
 void diff_tree_walk(diff_tree *tree, const json_value_t *part);
+__attribute__((warn_unused_result)) const json_value_t *diff_tree_part(const diff_tree *tree, uint32_t index);
 __attribute__((warn_unused_result)) diff_label diff_label_of(const diff_tree *tree, const json_value_t *part);
 __attribute__((warn_unused_result)) const char *diff_noun(const diff_tree *tree, const json_value_t *part);
 void diff_called(diff_work *work, const diff_labels *labels, const diff_pair *part);

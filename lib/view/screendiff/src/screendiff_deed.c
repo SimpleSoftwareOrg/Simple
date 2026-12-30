@@ -82,7 +82,7 @@ static void deed_action(diff_work *work, const diff_pair *part) {
     diff_say(work, form, &said);
 }
 
-static bool deed_any(const diff_pair *part) {
+bool diff_any_deed(const diff_pair *part) {
     static const char *const wanted[] = {"action", "@checks", "juiShown"};
     for (uint32_t index = 0; index < sizeof wanted / sizeof wanted[0]; index++) {
         const diff_pair one = diff_member(part, wanted[index]);
@@ -91,7 +91,7 @@ static bool deed_any(const diff_pair *part) {
     return false;
 }
 
-static diff_labels deed_labels(diff_work *work, const diff_deed_place *place, const diff_pair *part) {
+diff_labels diff_labels_read(diff_work *work, const diff_deed_place *place, const diff_pair *part) {
     diff_rooms *rooms = work->rooms;
     rooms->before.list = place->list.before;
     rooms->before.base = place->base.before;
@@ -102,7 +102,7 @@ static diff_labels deed_labels(diff_work *work, const diff_deed_place *place, co
     return (diff_labels){.before = diff_label_of(&rooms->before, part->before), .after = diff_label_of(&rooms->after, part->after)};
 }
 
-static void deed_about(diff_work *work, const diff_labels *labels, const diff_pair *part) {
+void diff_about(diff_work *work, const diff_labels *labels, const diff_pair *part) {
     bool gone = part->after == NULL;
     const json_value_t *stands = gone ? part->before : part->after;
     work->about = gone ? labels->before.words : labels->after.words;
@@ -110,7 +110,7 @@ static void deed_about(diff_work *work, const diff_labels *labels, const diff_pa
     work->noun = diff_noun(gone ? &work->rooms->before : &work->rooms->after, stands);
 }
 
-static void deed_nobody(diff_work *work) {
+void diff_about_nobody(diff_work *work) {
     work->about = (core_str_t){0};
     work->small = (core_str_t){0};
 }
@@ -123,13 +123,13 @@ static bool deed_kept(const diff_stands *stands, const diff_tree *tree) {
 }
 
 static void deed_stood(diff_work *work, const diff_deed_place *place, const diff_stands *stands, const diff_pair *part) {
-    const diff_labels labels = deed_labels(work, place, part);
+    const diff_labels labels = diff_labels_read(work, place, part);
     const diff_pair action = diff_member(part, "action");
-    deed_about(work, &labels, part);
+    diff_about(work, &labels, part);
     if (action.after != NULL) diff_say(work, "~b stands there now: it ~n.", &(diff_said){.now = diff_deed_words(work, part->after)});
     if (action.before != NULL) diff_say(work, "~b is gone (it ~w).", &(diff_said){.was = diff_deed_words(work, part->before)});
     if (part->after != NULL || (action.before == NULL && deed_kept(stands, &work->rooms->before))) diff_conditions(work, part);
-    deed_nobody(work);
+    diff_about_nobody(work);
 }
 
 void diff_deed_stood(diff_work *work, const diff_deed_place *place, const diff_stands *stands, core_str_t name) {
@@ -139,7 +139,7 @@ void diff_deed_stood(diff_work *work, const diff_deed_place *place, const diff_s
     if (stand != DIFF_CAME && stand != DIFF_LEFT) return;
     if (stand == DIFF_CAME) part.before = NULL;
     else part.after = NULL;
-    if (deed_any(&part)) deed_stood(work, place, stands, &part);
+    if (diff_any_deed(&part)) deed_stood(work, place, stands, &part);
     work->full = work->full || !core_arena_reset_to(work->arena, mark);
 }
 
@@ -155,23 +155,23 @@ static bool deed_as_in_document(const diff_work *work, const diff_deed_place *pl
 }
 
 static void deed_told(diff_work *work, const diff_deed_place *place, const diff_pair *part) {
-    const diff_labels labels = deed_labels(work, place, part);
+    const diff_labels labels = diff_labels_read(work, place, part);
     const diff_pair action = diff_member(part, "action");
     const diff_pair same = {.before = part->after, .after = part->after};
     bool fresh = place->list.before == NULL && place->base.before == NULL;
     bool both = action.before != NULL && action.after != NULL;
     if (deed_as_in_document(work, place)) return;
-    deed_about(work, &labels, part);
+    diff_about(work, &labels, part);
     if (both) diff_called(work, &labels, part);
     if (!place->borrowed) deed_action(work, part);
     if (!fresh) diff_conditions(work, place->borrowed ? &same : part);
     if (both) diff_called_inside(work, place, &labels);
-    deed_nobody(work);
+    diff_about_nobody(work);
 }
 
 void diff_deed(diff_work *work, const diff_deed_place *place, const diff_pair *part) {
     size_t mark = core_arena_mark(work->arena);
-    if (!deed_any(part)) return;
+    if (!diff_any_deed(part)) return;
     deed_told(work, place, part);
     work->full = work->full || !core_arena_reset_to(work->arena, mark);
 }

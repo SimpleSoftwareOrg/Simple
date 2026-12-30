@@ -87,6 +87,23 @@ void diff_say(diff_work *work, const char *form, const diff_said *said) {
     line->name_bytes = name.len & UINT16_MAX;
 }
 
+static bool words_alike(const screendiff_line *line, size_t begin, const screendiff_line *other) {
+    if (line->bytes != begin + other->bytes || line->name_bytes != other->name_bytes) return false;
+    return memcmp(line->words + begin, other->words, other->bytes) == 0 && memcmp(line->name, other->name, other->name_bytes) == 0;
+}
+
+void diff_say_once(diff_work *work, const char *form, const diff_said *said) {
+    screendiff *found = work->found;
+    size_t begin = core_str_from_cstr(work->prefix).len;
+    diff_say(work, form, said);
+    if (begin == 0 || found->count > SCREENDIFF_LINES) return;
+    for (uint32_t index = 0; index + 1 < found->count; index++) {
+        if (!words_alike(&found->lines[found->count - 1], begin, &found->lines[index])) continue;
+        found->count--;
+        return;
+    }
+}
+
 void *diff_take(diff_work *work, size_t bytes, size_t align) {
     void *room = core_arena_alloc(work->arena, bytes, align);
     work->full = work->full || room == NULL;

@@ -91,6 +91,7 @@ static void parts_formed(diff_work *work, const diff_deed_place *place) {
     parts_stood(work, place, &stands);
     parts_own(work, place, &stands);
     parts_borrowed(work, place, &stands);
+    diff_stays(work, place, &stands);
     work->full = work->full || !core_arena_reset_to(work->arena, mark);
 }
 

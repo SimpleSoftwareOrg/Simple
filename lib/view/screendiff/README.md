@@ -39,7 +39,10 @@ and from the deeds of the program.
   of the document, and it stands there only when the form still leads to it from `root`. Which buttons and conditions stand is compared for
   each form: "On a phone: The button "Posts" is gone (it leads to the posts).", "On a phone: The condition of "Posts" is gone: it was shown
   only when "posts count" is more than 0." Their lines begin with "On a phone: " and "While buttons are on: ". What changes in the
-  document itself is told once, without such a beginning.
+  document itself is told once, without such a beginning, also when a form writes the same part and leaves out or carries the same.
+- A form that keeps what the document gave up says so beside the line of the document, and that line weighs too: "On a phone: The button
+  "Posts" stays as it was (it leads to the posts).", "On a phone: The condition of "Posts" stays as it was: ...". That holds for a button that
+  is gone, does something else, has other words or can be pressed at other times, and for a condition that is gone, new or another.
 - When the room does not suffice nothing is answered: `screendiff_read` is false, never a list with something left out.
 - A document cannot say whether a deed is asked once more: that stands with the deed, not in the document.
 - `found.entries` marks each block of the later page and `found.menu` its entry in the menu: the same, changed, moved or new.
@@ -54,6 +57,9 @@ and from the deeds of the program.
 - What stands inside a button or under a condition is followed through the first 48 parts.
 - A text outside a button that a phone form leaves out or shows again is only counted as a changed part. A button that is new in the
   document is told, but not that a phone form leaves it out.
+- When a form writes a button or a condition itself, and it goes, comes or changes there and in the document alike, that is told for both.
+- Of the changes in one document or page the first 20 are told and the rest is counted, with the number of those that weigh. A line that says
+  what a phone keeps can be among those that are only counted.
 - A block that stands twice on a page is compared in the order in which it stands.
 - Of a chart the title, the values, the names of the points, the unit and the words for a number that is not known are only counted as
   a changed part. A `Series` that is new or gone is counted too; its label is told as words. A chart has no

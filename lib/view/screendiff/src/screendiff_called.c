@@ -47,7 +47,7 @@ void diff_called(diff_work *work, const diff_labels *labels, const diff_pair *pa
     core_str_t about = work->about;
     if (form == NULL || called_known(work, labels)) return;
     if (labels->before.words.len > 0) work->about = labels->before.words;
-    diff_say(work, form, &(diff_said){.now = labels->after.words, .was = still ? diff_deed_words(work, part->after) : (core_str_t){0}});
+    diff_say_once(work, form, &(diff_said){.now = labels->after.words, .was = still ? diff_deed_words(work, part->after) : (core_str_t){0}});
     work->about = about;
     if (labels->before.computed || labels->after.computed) return;
     diff_mark_told(work, labels->before.part);
@@ -77,7 +77,7 @@ static bool called_crosses(diff_work *work, const json_value_t *part, bool gone)
         form = gone ? "Words from \"~n\" no longer stand in ~b." : "Words from \"~n\" stand in ~b now.";
         words = diff_spaced(work, diff_text(text, "@path"));
     }
-    if (words.len > 0) diff_say(work, form, &(diff_said){.now = words});
+    if (words.len > 0) diff_say_once(work, form, &(diff_said){.now = words});
     return words.len > 0;
 }
 
@@ -86,12 +86,12 @@ static void called_unnamed(diff_work *work, uint32_t unnamed, bool gone) {
     core_buf_t out;
     if (unnamed == 0) return;
     if (unnamed == 1 || !diff_room(work, &out)) {
-        diff_say(work, form, &(diff_said){0});
+        diff_say_once(work, form, &(diff_said){0});
         return;
     }
     form = gone ? "Words made from the data no longer stand in ~b, at ~n places." : "Words made from the data stand in ~b now, at ~n places.";
     core_buf_put_u64(&out, unnamed);
-    diff_say(work, form, &(diff_said){.now = core_buf_str(&out)});
+    diff_say_once(work, form, &(diff_said){.now = core_buf_str(&out)});
 }
 
 static bool called_elsewhere(const diff_labels *labels, const diff_pair *one, const json_value_t *part) {

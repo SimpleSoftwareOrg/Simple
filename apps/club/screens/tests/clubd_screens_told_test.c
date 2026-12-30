@@ -111,6 +111,47 @@ static void t_what_a_phone_leaves_out_is_told(ctest_t *test) {
     CHECK_EQ_U64(test, told_found.weighty, 1);
 }
 
+#define TOLD_LIMIT "only when \"posts count\" is more than 0. (posts_list)"
+#define TOLD_GO(id, child, page) \
+    "{\"id\":\"" id "\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"" child "\"," \
+    "\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"" page "\"}}}}}"
+#define TOLD_WAITS "\"juiShown\":{\"@call\":\"juiGreater\",\"args\":{\"a\":{\"@path\":\"posts_count\"},\"b\":0}}"
+#define TOLD_POSTS "{\"id\":\"posts_list\",\"component\":\"Column\"," TOLD_WAITS ",\"children\":[\"posts_row\"]}"
+#define TOLD_PHONE(parts) {"\"@document\":[", "\"narrow\":[" parts "],\"document\":["}
+#define TOLD_ASIDE {"\"document\":[", "\"@document\":["}
+
+static void t_what_a_phone_keeps_is_told(ctest_t *test) {
+    static const told_change button[] = {
+        TOLD_ASIDE, {TOLD_POSTS ",", ""}, {TOLD_GO("posts_row", "posts_line", "to_posts") ",", ""},
+        {"\"children\":[\"posts_list\",\"articles_list\"]", "\"children\":[\"posts_line\",\"articles_list\"]"},
+        TOLD_PHONE("{\"id\":\"list\",\"component\":\"Column\",\"juiRows\":true,\"children\":[\"posts_list\",\"articles_list\"]}," TOLD_POSTS ","
+                   TOLD_GO("posts_row", "posts_line", "to_posts"))};
+    CHECK_EQ_STR(test, told_block("waits", button, 5),
+                 "\n- The condition of a button in \"Waits for you\" is gone: it was shown " TOLD_LIMIT
+                 "\n- A button in \"Waits for you\" is no longer there (it leads to the posts). (posts_row)"
+                 "\n- On a phone: The condition of a button in \"Waits for you\" stays as it was: it is shown " TOLD_LIMIT
+                 "\n- On a phone: A button in \"Waits for you\" stays as it was (it leads to the posts). (posts_row)"
+                 "\n- The way it is drawn changed: 2 parts are gone, 1 part is changed.");
+    CHECK_EQ_U64(test, told_found.weighty, 4);
+}
+
+static void t_a_condition_that_a_phone_keeps_is_told(ctest_t *test) {
+    static const told_change condition[] = {TOLD_ASIDE, {TOLD_WAITS ",", ""}, TOLD_PHONE(TOLD_POSTS)};
+    CHECK_EQ_STR(test, told_block("waits", condition, 3),
+                 "\n- The condition of a button in \"Waits for you\" is gone: it was shown " TOLD_LIMIT
+                 "\n- On a phone: The condition of a button in \"Waits for you\" stays as it was: it is shown " TOLD_LIMIT);
+    CHECK_EQ_U64(test, told_found.weighty, 2);
+}
+
+static void t_where_a_button_leads_on_a_phone_is_told(ctest_t *test) {
+    static const told_change deed[] = {TOLD_ASIDE, {TOLD_GO("posts_row", "posts_line", "to_posts"), TOLD_GO("posts_row", "posts_line", "to_articles")},
+                                       TOLD_PHONE(TOLD_GO("posts_row", "posts_line", "to_posts"))};
+    CHECK_EQ_STR(test, told_block("waits", deed, 3),
+                 "\n- A button in \"Waits for you\" leads to the articles now, before: leads to the posts. (posts_row)"
+                 "\n- On a phone: A button in \"Waits for you\" stays as it was (it leads to the posts). (posts_row)");
+    CHECK_EQ_U64(test, told_found.weighty, 2);
+}
+
 static void t_words_from_the_data_leave_a_button(ctest_t *test) {
     static const told_change without[] = {
         {"\"document\":[", "\"narrow\":[{\"id\":\"article_words\",\"component\":\"Column\",\"weight\":1,\"children\":[\"article_title\"]}],\"document\":["}};
@@ -148,6 +189,9 @@ CTEST_SUITE("clubd_screens_told", {"two_buttons_change_places_of_their_words", t
             {"a_condition_goes_with_its_part", t_a_condition_goes_with_its_part},
             {"a_condition_is_put_around_a_button", t_a_condition_is_put_around_a_button},
             {"what_a_phone_leaves_out_is_told", t_what_a_phone_leaves_out_is_told},
+            {"what_a_phone_keeps_is_told", t_what_a_phone_keeps_is_told},
+            {"a_condition_that_a_phone_keeps_is_told", t_a_condition_that_a_phone_keeps_is_told},
+            {"where_a_button_leads_on_a_phone_is_told", t_where_a_button_leads_on_a_phone_is_told},
             {"words_from_the_data_leave_a_button", t_words_from_the_data_leave_a_button},
             {"both_branches_of_a_choice_are_told", t_both_branches_of_a_choice_are_told},
             {"words_of_joined_lists_are_told", t_words_of_joined_lists_are_told},

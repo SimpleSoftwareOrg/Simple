@@ -25,7 +25,7 @@ static void label_inside(diff_tree *tree, const json_value_t *part) {
     for (size_t index = 0; diff_child(part, index, &name); index++) label_add(tree, name);
 }
 
-static const json_value_t *label_part(const diff_tree *tree, uint32_t index) {
+const json_value_t *diff_tree_part(const diff_tree *tree, uint32_t index) {
     const json_value_t *part = diff_named(tree->list, "id", tree->names[index]);
     return part == NULL ? diff_named(tree->base, "id", tree->names[index]) : part;
 }
@@ -33,7 +33,7 @@ static const json_value_t *label_part(const diff_tree *tree, uint32_t index) {
 void diff_tree_walk(diff_tree *tree, const json_value_t *part) {
     tree->count = 0;
     label_inside(tree, part);
-    for (uint32_t index = 0; index < tree->count; index++) label_inside(tree, label_part(tree, index));
+    for (uint32_t index = 0; index < tree->count; index++) label_inside(tree, diff_tree_part(tree, index));
 }
 
 static diff_label label_own(const json_value_t *part) {
@@ -44,7 +44,7 @@ static diff_label label_own(const json_value_t *part) {
 
 diff_label diff_label_of(const diff_tree *tree, const json_value_t *part) {
     diff_label label = label_own(part);
-    for (uint32_t index = 0; label.part == NULL && index < tree->count; index++) label = label_own(label_part(tree, index));
+    for (uint32_t index = 0; label.part == NULL && index < tree->count; index++) label = label_own(diff_tree_part(tree, index));
     if (label.words.len == 0) label.words = diff_text(diff_get(part, "@accessibility"), "label");
     return label;
 }
@@ -60,6 +60,6 @@ static const char *label_noun(const json_value_t *part) {
 
 const char *diff_noun(const diff_tree *tree, const json_value_t *part) {
     const char *noun = diff_get(part, "action") == NULL ? label_noun(part) : "a button";
-    for (uint32_t index = 0; noun == NULL && index < tree->count; index++) noun = label_noun(label_part(tree, index));
+    for (uint32_t index = 0; noun == NULL && index < tree->count; index++) noun = label_noun(diff_tree_part(tree, index));
     return noun == NULL ? "a part" : noun;
 }

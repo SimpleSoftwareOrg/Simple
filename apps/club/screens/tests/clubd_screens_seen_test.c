@@ -8,7 +8,7 @@
 
 enum { SEEN_TEXT_BYTES = SCREENBOOK_TEXT_BYTES * 2, SEEN_ROOM_BYTES = 1048576, SEEN_WHY_BYTES = 4096, SEEN_LANES = 12, SEEN_PARTS = 400, SEEN_ROUNDS = 3 };
 
-typedef enum { SEEN_REMOVE = 0, SEEN_LIFT, SEEN_MOVE, SEEN_PHONE_REMOVE, SEEN_PHONE_LIFT, SEEN_KINDS } seen_kind;
+typedef enum { SEEN_REMOVE = 0, SEEN_LIFT, SEEN_MOVE, SEEN_KEEP, SEEN_PHONE_REMOVE, SEEN_PHONE_LIFT, SEEN_KINDS } seen_kind;
 
 typedef struct seen_spot {
     core_str_t name;
@@ -38,9 +38,10 @@ typedef struct seen_edit {
 
 static char seen_text[SEEN_TEXT_BYTES];
 static char seen_hashed[SEEN_TEXT_BYTES];
+static char seen_copy[SEEN_TEXT_BYTES];
 static char seen_why[SEEN_WHY_BYTES];
 static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char seen_room[SEEN_ROOM_BYTES];
-static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char seen_trees[2][SEEN_ROOM_BYTES];
+static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char seen_trees[3][SEEN_ROOM_BYTES];
 static screendiff seen_found;
 static seen_form seen_forms[2];
 static seen_form seen_below;
@@ -187,7 +188,7 @@ static bool seen_put_part(core_buf_t *out, const seen_edit *edit, const json_val
 
 static bool seen_dropped(const seen_edit *edit, core_str_t name) {
     if (edit->kind == SEEN_LIFT) return core_str_eq(name, edit->child);
-    for (uint32_t index = 0; edit->kind == SEEN_REMOVE && index < seen_below.count; index++) {
+    for (uint32_t index = 0; (edit->kind == SEEN_REMOVE || edit->kind == SEEN_KEEP) && index < seen_below.count; index++) {
         if (core_str_eq(seen_below.spots[index].name, name)) return true;
     }
     return false;
@@ -214,7 +215,7 @@ static bool seen_put_forms(core_buf_t *out, const seen_edit *edit) {
     core_buf_put_char(out, ']');
     if (!late && phone == NULL) return good;
     core_buf_put_str(out, core_str_from_cstr(",\"narrow\":["));
-    good = good && seen_put_parts(out, edit, phone);
+    good = good && seen_put_parts(out, edit->kind == SEEN_KEEP ? &nothing : edit, phone);
     if (late && seen_named(phone, edit->part) == NULL) good = good && seen_put_part(out, edit, seen_named(wide, edit->part));
     else core_buf_truncate(out, core_buf_len(out) - 1);
     core_buf_put_char(out, ']');
@@ -224,7 +225,7 @@ static bool seen_put_forms(core_buf_t *out, const seen_edit *edit) {
 static core_str_t seen_changed(const seen_edit *edit) {
     core_buf_t out;
     CORE_BUF_START(&out, seen_text);
-    if (edit->kind == SEEN_REMOVE) seen_walk(&seen_below, edit->root, edit->child, false);
+    if (edit->kind == SEEN_REMOVE || edit->kind == SEEN_KEEP) seen_walk(&seen_below, edit->root, edit->child, false);
     core_buf_put_char(&out, '{');
     bool good = seen_put_forms(&out, edit);
     for (size_t index = 0; index < json_len(edit->root); index++) {
@@ -239,6 +240,18 @@ static core_str_t seen_changed(const seen_edit *edit) {
     return !good || core_buf_overflow(&out) ? (core_str_t){0} : core_buf_str(&out);
 }
 
+static bool seen_all_kept(void) {
+    uint32_t gone = 0;
+    uint32_t kept = 0;
+    for (uint32_t index = 0; index < screendiff_shown(&seen_found); index++) {
+        core_str_t line = screendiff_words(&seen_found, index);
+        bool phone = core_str_starts_with(line, core_str_from_cstr("On a phone: "));
+        gone += !phone && core_str_find(line, core_str_from_cstr(" is no longer there (it ")) != CORE_NPOS ? 1 : 0;
+        kept += phone && core_str_find(line, core_str_from_cstr(" stays as it was (it ")) != CORE_NPOS ? 1 : 0;
+    }
+    return kept >= gone || seen_found.count > SCREENDIFF_LINES;
+}
+
 static uint32_t seen_hidden(const clubd_screens_change *stands, const seen_edit *edit) {
     clubd_screens_change change = *stands;
     const json_value_t *after = NULL;
@@ -249,10 +262,11 @@ static uint32_t seen_hidden(const clubd_screens_change *stands, const seen_edit 
     if (json_parse(&arena, change.text, NULL, &after, NULL) != JSON_OK || !seen_differs(edit->root, after)) return 0;
     const screendiff_ask ask = {.before = stands->text, .after = change.text};
     CORE_ARENA_START(&arena, seen_room);
-    if (screendiff_read(&ask, &arena, &seen_found) && seen_found.weighty > 0) return 0;
+    bool told = screendiff_read(&ask, &arena, &seen_found) && seen_found.weighty > 0;
+    if (told && (edit->kind != SEEN_KEEP || seen_all_kept())) return 0;
     CORE_BUF_START(&why, seen_why);
     if (!clubd_screens_check(&change, &why)) return 0;
-    (void)printf("nothing weighs: %.*s, kind %d, %.*s out of %.*s\n", (int)stands->name.len, stands->name.ptr, (int)edit->kind,
+    (void)printf("not told: %.*s, kind %d, %.*s out of %.*s\n", (int)stands->name.len, stands->name.ptr, (int)edit->kind,
                  (int)edit->child.len, edit->child.ptr, (int)edit->part.len, edit->part.ptr);
     return 1;
 }
@@ -286,6 +300,24 @@ static uint32_t seen_block(const clubd_screens_change *stands, const json_value_
     return hidden;
 }
 
+static uint32_t seen_kept_by_a_phone(const clubd_screens_change *stands, const json_value_t *root) {
+    const json_value_t *both = NULL;
+    clubd_screens_change change = *stands;
+    core_arena_t arena;
+    core_buf_t out;
+    if (seen_get(root, "narrow") != NULL) return 0;
+    CORE_BUF_START(&out, seen_copy);
+    if (!json_write(&out, root)) return 1;
+    core_buf_truncate(&out, core_buf_len(&out) - 1);
+    core_buf_put_str(&out, core_str_from_cstr(",\"narrow\":"));
+    if (!json_write(&out, seen_get(root, "document"))) return 1;
+    core_buf_put_char(&out, '}');
+    CORE_ARENA_START(&arena, seen_trees[2]);
+    change.text = core_buf_str(&out);
+    if (core_buf_overflow(&out) || json_parse(&arena, change.text, NULL, &both, NULL) != JSON_OK) return 1;
+    return seen_block(&change, both, SEEN_KEEP);
+}
+
 static void seen_lane(ctest_t *test, uint32_t lane) {
     clubd_screens_change stands = {.kind = SCREENBOOK_BLOCK};
     for (uint32_t index = lane; clubd_screens_standard_at(SCREENBOOK_BLOCK, index, &stands.name, &stands.text); index += SEEN_LANES) {
@@ -293,7 +325,9 @@ static void seen_lane(ctest_t *test, uint32_t lane) {
         core_arena_t arena;
         CORE_ARENA_START(&arena, seen_trees[0]);
         CHECK(test, json_parse(&arena, stands.text, NULL, &root, NULL) == JSON_OK);
-        for (uint32_t kind = SEEN_REMOVE; kind < SEEN_KINDS; kind++) CHECK_EQ_U64(test, seen_block(&stands, root, kind), 0);
+        for (uint32_t kind = SEEN_REMOVE; kind < SEEN_KINDS; kind++) {
+            CHECK_EQ_U64(test, kind == SEEN_KEEP ? seen_kept_by_a_phone(&stands, root) : seen_block(&stands, root, kind), 0);
+        }
     }
 }
 
