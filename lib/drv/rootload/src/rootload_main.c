@@ -61,9 +61,13 @@ static const char *take_folder(int32_t *count, char **words) {
     return NULL;
 }
 
+rootapp_host rootload_given(const rootload *load, const rootload_host *host) {
+    return (rootapp_host){.room = host->room, .page_room = host->page_room, .page_room_bytes = host->page_room_bytes,
+                          .digits = load->label + ROOTLOAD_LABEL_START, .local_allowed = host->local_allowed};
+}
+
 static bool seat_loaded(const rootload_host *host) {
-    const rootapp_host given = {.room = host->room, .page_room = host->page_room, .page_room_bytes = host->page_room_bytes,
-                                .digits = loaded.label + ROOTLOAD_LABEL_START, .local_allowed = host->local_allowed};
+    const rootapp_host given = rootload_given(&loaded, host);
     rootapp_state state = rootapp_begin(&seated, loaded.exported, &given);
     while (state == ROOTAPP_GOING) state = rootapp_turn(&seated);
     return state == ROOTAPP_READY;
@@ -74,7 +78,7 @@ int32_t rootload_main(const rootload_host *host, int32_t count, char **words) {
     if (!memory_closed()) complain(host->program, "the system can still write this server's memory to a core file");
     place.folder = take_folder(&count, words);
     if (place.folder == NULL) return refuse(host->program, "--app-dir FOLDER is missing, usage: serve --app-dir FOLDER --dir D --port P", ROOT_EXIT_USAGE);
-    if (!rootload_ordered(&loaded, &place)) return refuse(host->program, loaded.sentence, ROOT_EXIT_FAILED);
+    if (!rootload_ordered(&loaded, &place)) return refuse(host->program, loaded.sentence, loaded.may_pass ? ROOT_EXIT_AGAIN : ROOT_EXIT_FAILED);
     if (!seat_loaded(host)) return refuse(host->program, seated.sentence, ROOT_EXIT_FAILED);
     say_loaded(host->program);
     return root_main(&seated.config, count, words);

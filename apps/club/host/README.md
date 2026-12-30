@@ -9,6 +9,9 @@ It knows the word `serve` and no other. Any other word ends with 2 and a usage l
 with every version. So `clubd` is kept beside `club_host` and the shared object for good. The one that answers must have the commit of the
 shared object that serves, or it does not know the newest kinds of events.
 
+When no club can be loaded, it ends with 1 (stays so until somebody changes something) or with 4 (may pass, a new start is of use);
+`lib/drv/rootload/README.md` says which is which.
+
 ## What a loaded club has that the linked one has not
 
 Both programs were started under the same service settings on the same made-up events and compared as processes: status, limits, environment,

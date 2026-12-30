@@ -72,14 +72,17 @@ static void t_a_folder_or_an_order_of_the_program_itself_is_refused(ctest_t *tes
     CHECK(test, strcmp(refusal(false), "taken") != 0);
     CHECK(test, chmod(path_in("order"), 0666) == 0);
     CHECK_EQ_STR(test, refusal(true), "the order could be changed by this program or by others");
+    CHECK(test, !load.may_pass);
     CHECK(test, unlink(path_in("order")) == 0 && rmdir(folder) == 0);
 }
 
 static void t_an_order_that_is_missing_or_not_whole_is_refused(ctest_t *test) {
     CHECK(test, made_folder("order"));
     CHECK_EQ_STR(test, refusal(true), "there is no order in the folder of the application");
+    CHECK(test, load.may_pass);
     CHECK(test, put("order", "order 1\n"));
     CHECK_EQ_STR(test, refusal(true), "the order is not whole");
+    CHECK(test, load.may_pass);
     CHECK(test, unlink(path_in("order")) == 0 && rmdir(folder) == 0);
 }
 
@@ -87,6 +90,7 @@ static void t_a_file_that_is_missing_or_another_one_is_refused(ctest_t *test) {
     static const char NAME[] = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef.so";
     CHECK(test, made_folder("file") && put_order());
     CHECK_EQ_STR(test, refusal(true), "the ordered application is not there: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef.so");
+    CHECK(test, load.may_pass);
     CHECK(test, put(NAME, "no program at all"));
     CHECK_EQ_STR(test, refusal(true), "the application is refused: it is not the file of this digest");
     CHECK(test, load.exported == NULL && !rootload_close(&load));
@@ -95,9 +99,19 @@ static void t_a_file_that_is_missing_or_another_one_is_refused(ctest_t *test) {
     CHECK(test, unlink(path_in(NAME)) == 0 && unlink(path_in("order")) == 0 && rmdir(folder) == 0);
 }
 
+static void t_what_the_application_gets_says_which_file_it_is(ctest_t *test) {
+    static const char NAME[] = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef.so";
+    const rootload_host host = {.program = "file"};
+    CHECK(test, made_folder("digits") && put_order() && put(NAME, "no program at all"));
+    CHECK(test, strcmp(refusal(true), "taken") != 0 && !load.may_pass);
+    CHECK_EQ_STR(test, rootload_given(&load, &host).digits, "0123456789ab");
+    CHECK(test, unlink(path_in(NAME)) == 0 && unlink(path_in("order")) == 0 && rmdir(folder) == 0);
+}
+
 CTEST_SUITE("rootload",
             {"only_a_folder_that_the_program_cannot_change_is_taken", t_only_a_folder_that_the_program_cannot_change_is_taken},
             {"a_missing_folder_is_refused", t_a_missing_folder_is_refused},
             {"a_folder_or_an_order_of_the_program_itself_is_refused", t_a_folder_or_an_order_of_the_program_itself_is_refused},
             {"an_order_that_is_missing_or_not_whole_is_refused", t_an_order_that_is_missing_or_not_whole_is_refused},
-            {"a_file_that_is_missing_or_another_one_is_refused", t_a_file_that_is_missing_or_another_one_is_refused})
+            {"a_file_that_is_missing_or_another_one_is_refused", t_a_file_that_is_missing_or_another_one_is_refused},
+            {"what_the_application_gets_says_which_file_it_is", t_what_the_application_gets_says_which_file_it_is})

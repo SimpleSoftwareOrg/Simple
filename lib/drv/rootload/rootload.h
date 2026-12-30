@@ -20,6 +20,7 @@ typedef struct rootload {
     pdl_file file;
     rootorder order;
     const rootapp_export *exported;
+    bool may_pass;
     char label[ROOTLOAD_LABEL_BYTES];
     char sentence[ROOTLOAD_SENTENCE_BYTES];
 } rootload;
