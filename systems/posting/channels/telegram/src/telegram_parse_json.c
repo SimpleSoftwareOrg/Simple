@@ -305,7 +305,7 @@ static bool scan_loop(jpull_t *parser, tg_scan *scan) {
 
 bool telegram_parse_json(const telegram_parse_input *input, telegram_json_doc *doc) {
     jpull_t parser;
-    jpull_limits_t limits = {JPULL_MAX_DEPTH, SIZE_MAX, true};
+    static const jpull_limits_t limits = {JPULL_MAX_DEPTH, SIZE_MAX, true};
     tg_scan scan;
     memset(doc, 0, sizeof *doc);
     memset(&scan, 0, sizeof scan);
