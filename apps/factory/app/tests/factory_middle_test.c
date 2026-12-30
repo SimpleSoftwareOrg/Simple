@@ -5,6 +5,7 @@
 
 #include "apps/factory/app/factory_app.h"
 #include "ctest/ctest.h"
+#include "lib/mod/declare/declare.h"
 #include "lib/mod/declare/catalog/declare_catalog.h"
 #include "lib/rt/evreplay/evreplay.h"
 #include "lib/sim/simclock/simclock.h"
@@ -26,7 +27,8 @@ enum {
     MIDDLE_WALL_SECONDS = 1700000000,
     LATER = FACTORY_SYSTEMS,
     LATER_ROW = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS,
-    LATER_STEP_BYTES = 65536
+    LATER_STEP_BYTES = 65536,
+    TOOLS_MOST = 64
 };
 
 typedef struct later_rows {
@@ -45,6 +47,13 @@ static later_rows later_state;
 static ev_route middle_routes[MIDDLE_ROUTES];
 static const ev_system *middle_systems[FACTORY_SYSTEMS + 1];
 static ev_application middle;
+static declare_tool taken_tools[TOOLS_MOST];
+static declare_state refused_declared;
+static ev_instance refused_instances[EV_MAX_INSTANCES];
+static ev_subsystem refused_parts[EV_MAX_SUBSYSTEMS];
+static ev_system refused_task;
+static const ev_system *refused_systems[FACTORY_SYSTEMS];
+static ev_application refused;
 static _Alignas(8) evplan_kind kinds[MIDDLE_KINDS];
 static _Alignas(8) evplan_ref refs[MIDDLE_REFS];
 static _Alignas(8) evplan_instance instances[MIDDLE_INSTANCES];
@@ -105,8 +114,37 @@ static bool take_outlet(const evhost_outlet *outlet, const evhost_delivery *deli
     return true;
 }
 
+static void add_a_name_that_is_taken(declare_table *table) {
+    if (table->tool_count == 0 || table->tool_count >= TOOLS_MOST) return;
+    memcpy(taken_tools, table->tools, table->tool_count * sizeof taken_tools[0]);
+    taken_tools[table->tool_count] = taken_tools[0];
+    table->tools = taken_tools;
+    table->tool_count++;
+}
+
+static const ev_application *today_with_a_refused_row(void) {
+    const ev_system *task = factory_application.systems[FACTORY_TASK];
+    const ev_subsystem *asking = &task->subsystems[0];
+    memcpy(refused_parts, task->subsystems, task->subsystem_count * sizeof refused_parts[0]);
+    memcpy(refused_instances, asking->instances, asking->instance_count * sizeof refused_instances[0]);
+    for (uint16_t index = 0; index < asking->instance_count; index++) {
+        if (refused_instances[index].module != &declare_module) continue;
+        memcpy(&refused_declared, refused_instances[index].initial, sizeof refused_declared);
+        add_a_name_that_is_taken(&refused_declared.table);
+        refused_instances[index].initial = &refused_declared;
+    }
+    refused_parts[0].instances = refused_instances;
+    refused_task = *task;
+    refused_task.subsystems = refused_parts;
+    memcpy(refused_systems, factory_application.systems, sizeof refused_systems);
+    refused_systems[FACTORY_TASK] = &refused_task;
+    refused = factory_application;
+    refused.systems = refused_systems;
+    return &refused;
+}
+
 static void put_route_at(uint16_t place, const ev_route *route) {
-    const ev_application *today = &factory_application;
+    const ev_application *today = today_with_a_refused_row();
     middle = *today;
     memcpy(middle_routes, today->routes, place * sizeof *route);
     middle_routes[place] = *route;
@@ -119,7 +157,7 @@ static const ev_application *with_a_later_system(void) {
     static const ev_route added = {.from = FACTORY_TASK, .from_kind = TASK_DECLARE_ROW, .into = LATER,
                                    .into_kind = LATER_ROW, .entry = &declare_row_entry};
     put_route_at(MIDDLE_AT, &added);
-    memcpy(middle_systems, factory_application.systems, FACTORY_SYSTEMS * sizeof middle_systems[0]);
+    memcpy(middle_systems, refused_systems, FACTORY_SYSTEMS * sizeof middle_systems[0]);
     middle_systems[LATER] = &later_system;
     middle.systems = middle_systems;
     middle.system_count++;
@@ -208,11 +246,11 @@ static void deliver_all(ctest_t *test, const ev_application *application) {
 static void t_a_route_in_the_middle_opens_an_older_file(ctest_t *test) {
     const ev_application *newer = with_a_later_system();
     CHECK(test, begin());
-    CHECK(test, leave_undelivered(test, &factory_application) > 0u);
+    CHECK(test, leave_undelivered(test, today_with_a_refused_row()) > 0u);
     deliver_all(test, newer);
     CHECK(test, later_state.count > 0u);
     CHECK(test, leave_undelivered(test, newer) > 0u);
-    deliver_all(test, &factory_application);
+    deliver_all(test, today_with_a_refused_row());
     CHECK_EQ_U64(test, opened.future_systems, 1);
     (void)leave_undelivered(test, newer);
     CHECK_EQ_U64(test, opened.future_systems, 0);
@@ -237,7 +275,7 @@ static void t_a_route_between_known_ones_does_not_go_back(ctest_t *test) {
 
 static void t_two_names_added_at_once(ctest_t *test) {
     CHECK(test, begin());
-    CHECK(test, leave_undelivered(test, &factory_application) > 0u);
+    CHECK(test, leave_undelivered(test, today_with_a_refused_row()) > 0u);
     deliver_all(test, with_two_names(false));
     CHECK(test, later_state.count > 0u);
     CHECK(test, leave_undelivered(test, with_two_names(false)) > 0u);
