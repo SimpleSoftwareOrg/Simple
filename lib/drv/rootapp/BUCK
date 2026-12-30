@@ -14,7 +14,7 @@ c_library(
 
 c_library(
     name = "rootapp",
-    srcs = ["src/rootapp.c", "src/rootapp_say.c"],
+    srcs = ["src/rootapp.c", "src/rootapp_context.c", "src/rootapp_say.c"],
     headers = ["rootapp.h", "src/rootapp_internal.h"],
     deps = [
         "//lib/base/core:core",
@@ -30,3 +30,5 @@ c_library(
 )
 
 c_test(name = "rootapp_test", srcs = ["tests/rootapp_test.c"], deps = [":rootapp"])
+
+c_test(name = "context_test", srcs = ["tests/context_test.c"], deps = [":rootapp", "//lib/rt/evgraft:testkit"])
