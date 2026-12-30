@@ -164,7 +164,7 @@ action does not run, so the table of seconds learns nothing from it. The gate pa
 
 **Shared tries.** When the queue tests everything (a file of `.github` or the pin of the gate changed), all behind it wait. Until 30 December 2026 its fuzz jobs were 8 pieces of the
 list in the order of the names, which took 9 to 24 minutes, and `outstore_fuzz` alone made its 20,000 tries on one processor for 18; in 9 of 11 such groups fuzz ended last. Now `fuzz-cut.sh` cuts them by time, at most
-12 jobs, and a smoke of over 120 seconds (50 of 809) makes its ordinary tries with 2 to 3 seeds side by side (`TARGET=1,2,3@5000`, `.github/ci/fuzz-split.sh`): as many tries as before, never fewer than 5,000 with
+12 jobs, and a smoke of over 120 seconds (54 of 779 in the committed table) makes its ordinary tries with 2 to 3 seeds side by side (`TARGET=1,2,3@5000`, `.github/ci/fuzz-split.sh`): as many tries as before, never fewer than 5,000 with
 one seed. Its long run stays one seed of 2,000 tries. What only a longer row of tries with one seed finds, the next full run of `main` finds, which makes all 15,000 ordinary and 2,000 long tries with seed 1, at most 3 hours later, as does the nightly with its own.
 
 | Job | What it does |
@@ -220,20 +220,26 @@ GitHub-hosted runner, which is thrown away after the job) does the same for the 
 
 The gate's action always runs seed 1 with ordinary input growth. Each target now runs a mix of two separate runs that both start from nothing (owner decision
 2026-12-30): 15,000 ordinary tries (`FUZZ_RUNS`) and 2,000 long tries (`FUZZ_LONG_RUNS`, with `-len_control=0`, so libFuzzer tries long inputs from the first try).
-Each kind finds states the other misses, and splitting the budget cuts total work when paired with comparison hooks off (a separate gate change). For the long run,
-and for any seed other than 1 or fewer ordinary tries, `.github/ci/fuzz.sh` takes the action's own script (`TARGET[script]`), rewrites both `-seed=1` places
-(the command and the report line; it fails if it does not find `-seed=1` exactly twice), adds `-len_control=0` for the long kind, and calls the script with the
-action's own arguments: runs, time guard and corpus. The item form is `TARGET=SEEDS[@TRIES][+KIND]` (`ordinary` by default, or `long`); the older forms
-`TARGET=SEEDS` and `TARGET=SEEDS@TRIES` stay valid. A run that says pass and made fewer runs than asked, because the time guard of the gate ended it, is a
-failure. A long run of 2,000 tries that finishes all asked tries with exit 0 and keeps no new input is not a fault by itself and is not retried at full tries
-(which would multiply cost); it passes and is counted in the summary, while any early stop still fails. `fuzz.sh` asks for the tier `nightly` only for its longer
-guard, 3300 s instead of 600 s. Every line in the job log, in `OUT.verdicts` and in the `reproduce` command names the kind, the seed and the number of tries.
+The mix goes in only together with comparison hooks off (`[rigor] fuzz_compare_hooks = off` in `.buckconfig`, added with the next gate pin).
+Each kind finds states the other misses, and splitting the budget cuts total work when paired with comparison hooks off. For the long run,
+and for any seed other than 1 or fewer ordinary tries, `.github/ci/fuzz.sh` takes the action's own script (`TARGET[script]`), rewrites both ` -seed=1 ` places
+(with spaces around them: the command and the report line; it fails if it does not find ` -seed=1 ` exactly twice), adds `-len_control=0` to both for the long kind,
+and calls the script with the action's own arguments: runs, time guard and corpus. The item form is `TARGET=SEEDS[@TRIES][+KIND]` (`ordinary` by default, or `long`);
+the older forms `TARGET=SEEDS` and `TARGET=SEEDS@TRIES` stay valid. Because `in-image.sh` is sealed and does not forward `FUZZ_LONG_RUNS`, long tries reach `fuzz.sh`
+only through `@TRIES+long` (defaulting to 2,000 when `@TRIES` is omitted) with a fixed maximum of 2,000 inside `fuzz.sh`. A run that says pass and made fewer runs
+than asked, because the time guard of the gate ended it, is a failure. A long run whose verdict is `fail rc=0` is never retried at full tries (which would multiply
+cost) and currently stays red with what is missing: the gate rule does not yet write runner-verified completed runs for `fail rc=0` (`stats.json` uses untrusted
+`stat::number_of_executed_units:` lines, and `report.txt` omits `Done N runs`). `fuzz.sh` asks for the tier `nightly` only for its longer guard, 3300 s instead of
+600 s. Outside `FUZZ_NAMES_ONLY=1` (the nightly, where red lines say only `fuzz: TARGET failed` while summary lines above still give aggregate counts), every line in
+the job log, in `OUT.verdicts` and in the `reproduce` command names the kind, the seed and the number of tries (and `FUZZ_LONG_RUNS` for long runs).
 
-Until a full run of all targets measures the new mix and refreshes `.github/ci/fuzz-seconds.tsv`, the table holds older 20,000-try times with comparison hooks,
-which are higher than the new mix needs. Planning scripts keep those times as they are, so jobs stay safely inside the 45-minute limit (more shards or fewer seeds
-is harmless; a timed-out job is not). Note that `OUT.actions` records wall time of the ordinary `fuzz_run` action only; long runs go through `repeat`, so their
-time is not in `OUT.actions` until long timing is recorded separately. After the change, replace `.github/ci/fuzz-seconds.tsv` with the new measured table (or let
-full runs of `main` blend into it via `fuzz-seconds.sh join`).
+`fuzz.sh` measures each long run in `OUT.long.seconds`, and `ci.yml` adds it to the ordinary `fuzz_run` action time so `OUT.seconds` holds `ordinary + long` per
+target, starting with a header line `# mix ordinary=<N> long=<M>`. A file without that line (the committed `.github/ci/fuzz-seconds.tsv` and older artifacts of `main`)
+is treated as measured with 20,000 ordinary tries and no long run. With comparison hooks on, the old 20,000-try times are not guaranteed to be higher than 15,000
+ordinary plus 2,000 long tries, so this mix is meant to run only with comparison hooks off. `fuzz-tries.sh` and `fuzz-split.sh` divide by what the table was measured
+with (20,000 when headerless), keeping unshrunk or higher estimates so jobs stay inside the 45-minute limit. On the first full run after a mix change,
+`fuzz-seconds.sh join` takes the new seconds whole instead of averaging old and new, and subsequent full runs blend half old, half new; `fuzz-seconds.sh fetch` still
+accepts headerless legacy artifacts of `main` when `TABLE` has no header line.
 
 One seed that always gives the same verdict can also always give the same wrong "pass". So a pull request runs the targets it selects with
 ordinary seeds 1 to 5 (`.github/ci/fuzz-seeds.sh`). A target whose one run takes over 120 s has seed 1 only, and the others

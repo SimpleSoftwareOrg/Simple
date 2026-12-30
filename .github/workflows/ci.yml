@@ -787,10 +787,21 @@ jobs:
           grep -E 'Commands:' "$RUNNER_TEMP/fuzz/build.err" || true
           if [ "$code" != 0 ]; then grep -E -A 12 'Action failed|BUILD FAILED|^Error|Command failed' "$RUNNER_TEMP/fuzz/build.err" | head -n 100 || true; fi
           echo "fuzz shard in $((SECONDS - start)) s, exit $code"
-          if [ -z "$FUZZ_NAMES_ONLY" ]; then # the action of the nightly makes one try: its seconds say nothing; long runs run via repeat, so only ordinary fuzz_run appears here
+          if [ -z "$FUZZ_NAMES_ONLY" ]; then # the action of the nightly makes one try: its seconds say nothing
             echo "::group::seconds per target (the lines of .github/ci/fuzz-seconds.tsv)"
             jq -r '.Event.data.SpanEnd.data.ActionExecution | select(.name.category == "fuzz_run") | .key.owner.TargetLabel.label as $label
-              | [$label.package + ":" + ($label.name | split(" ")[0]), ((.wall_time_us // 0) / 1e5 | round / 10)] | @tsv' "$RUNNER_TEMP/fuzz/out.actions" | tee "$RUNNER_TEMP/fuzz/out.seconds" || true
+              | [$label.package + ":" + ($label.name | split(" ")[0]), ((.wall_time_us // 0) / 1e5 | round / 10)] | @tsv' "$RUNNER_TEMP/fuzz/out.actions" > "$RUNNER_TEMP/fuzz/out.actions.seconds" || : > "$RUNNER_TEMP/fuzz/out.actions.seconds"
+            : > "$RUNNER_TEMP/fuzz/out.seconds"
+            if [ -s "$RUNNER_TEMP/fuzz/out.actions.seconds" ] && [ -s "$RUNNER_TEMP/fuzz/out.long.seconds" ]; then
+              awk -F'\t' -v OFS='\t' '
+                input == "ord" { ord[$1] = $2; next }
+                { long[$1] += $2 }
+                END { for (target in ord) if (target in long) printf "%s\t%.1f\n", target, ord[target] + long[target] }' \
+                input=ord "$RUNNER_TEMP/fuzz/out.actions.seconds" input=long "$RUNNER_TEMP/fuzz/out.long.seconds" | sort > "$RUNNER_TEMP/fuzz/out.both.seconds"
+              if [ -s "$RUNNER_TEMP/fuzz/out.both.seconds" ]; then
+                { printf '# mix ordinary=%s long=%s\n' "$FUZZ_RUNS" "$FUZZ_LONG_RUNS"; cat "$RUNNER_TEMP/fuzz/out.both.seconds"; } | tee "$RUNNER_TEMP/fuzz/out.seconds" || true
+              fi
+            fi
             echo "::endgroup::"
           fi
           echo "::notice title=metrics::mode=fuzz shard=${{ matrix.shard }} build=$((SECONDS - start))s"
