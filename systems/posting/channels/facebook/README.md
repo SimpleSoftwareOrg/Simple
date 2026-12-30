@@ -43,7 +43,8 @@ struct members trigger `debtcheck`.
 | Error codes `4`, `17`, `32`, `613`, `80001` | `LIMITED` (7) | `EXCHANGED` | `retry_after_s` defaults to 360 s |
 | Error codes `3`, `10`, `200..299`, `1` with subcode `2853006` on `EDIT` / `DELETE` | `REFUSED` (1) | `EXCHANGED` | Only this post is refused; the channel goes on |
 | The same codes on other calls | `UNAUTHORIZED` (6) | `EXCHANGED` | Permission refused (credential class) |
-| Error codes `100`, `324`, `368`, `506`, `1609005` | `REFUSED` (1) | `EXCHANGED` | Content refused; keeps first 256 B sanitized message |
+| Error codes `100`, `324`, `368`, `1609005`, and `506` on `EDIT` / `DELETE` | `REFUSED` (1) | `EXCHANGED` | Content refused; keeps first 256 B sanitized message |
+| Error code `506` on `SEND` | `UNKNOWN` (9) | `EXCHANGED` | The same post is there already: looks, then a person |
 | Any other code in a 4xx answer, and every HTTP 5xx | `UNKNOWN` (9) | `EXCHANGED` | Post may exist; never reported as clean failure |
 | Non-JSON or undocumented 2xx / 4xx body | `BAD_ANSWER` (4) | `EXCHANGED` | Treated as unknown by `chan_sync` |
 | Driver `UNREACHABLE` / `TLS` (not exchanged) | `UNREACHABLE` (2) | `NOT_SENT` | Retryable |
@@ -70,13 +71,17 @@ sent again. The list comes from Facebook's pages, read on 2026-12-23; they name 
 | `100` | a parameter is wrong | refused | [Page photos](https://developers.facebook.com/docs/graph-api/reference/page/photos/) |
 | `324` | the picture is missing or not usable | refused | [Page photos](https://developers.facebook.com/docs/graph-api/reference/page/photos/) |
 | `368` | blocked for now because of the rules | refused | [error handling](https://developers.facebook.com/docs/graph-api/guides/error-handling/) |
-| `506` | the same post twice in a row | refused | [error handling](https://developers.facebook.com/docs/graph-api/guides/error-handling/) |
+| `506` | the same post twice in a row | refused for a change, unclear for a send | [error handling](https://developers.facebook.com/docs/graph-api/guides/error-handling/) |
 | `1609005` | the link could not be read | refused | [error handling](https://developers.facebook.com/docs/graph-api/guides/error-handling/) |
 | `4`, `17` | too many calls | limited | [error handling](https://developers.facebook.com/docs/graph-api/guides/error-handling/) |
 | `32`, `613`, `80001` | too many calls | limited | [rate limits](https://developers.facebook.com/docs/graph-api/overview/rate-limiting/) |
 
 Not on the list on purpose: `1` and `2` (a fault at Facebook, the call may have worked), `341` (Facebook names downtime as one cause) and `459`
 (listed only for reading). An HTTP 5xx is unclear whatever code it carries.
+
+`506` on a send says that nothing new was made, and also that the same text is online: from an earlier send of ours whose answer was lost, or
+because a person posted it there. So the page is looked at. The look reaches back to the first send of this publication and finds our own post.
+An older one is not taken for ours; then a person decides.
 
 ## An answer about another page
 
@@ -121,7 +126,7 @@ The list holds the 10 newest posts. How a row is judged:
 
 - When `"posting.content"` holds the id of this publication, only that id counts.
 - A row whose id is stored for another publication is not ours.
-- Else the first 64 bytes of the text must match and `created_time` must not be before the start of the send less 300 s
+- Else the first 64 bytes of the text must match and `created_time` must not be before the start of the first send less 300 s
   (`"channels.sends"`, read slot 2). When the start is not known, the verdict is `UNSURE`.
 - When ours is not among 10 rows, the verdict is `UNSURE`: the list may go on.
 

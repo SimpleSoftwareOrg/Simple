@@ -38,7 +38,7 @@ static bool desk_ask_wire_seed(uint32_t num, const char *text, uint8_t job_id[AS
 
 static void t_desk_ask_wire_none_matches_club_fixture(ctest_t *test) {
     desk_ask_wire_setup(test);
-    CHECK_EQ_I64(test, desk_ask_wire_ask(0u, 2u, 1700000100, "{}"), EVTEST_OK);
+    CHECK_EQ_I64(test, desk_ask_wire_ask(0u, 4u, 1700000100, "{}"), EVTEST_OK);
     CHECK_EQ_U64(test, wire_bench.reply_error, 0);
     CHECK_EQ_STR(test, wire_bench.reply_text, WIRE_CLUB_NONE_FIXTURE);
 }
@@ -51,7 +51,7 @@ static void t_desk_ask_wire_job_matches_club_key_order_and_bytes(ctest_t *test) 
     static const char body_json[] = "{\"body_text\":\"Fixture approved event copy\"}";
     desk_ask_wire_setup(test);
     CHECK(test, desk_ask_wire_seed(9u, body_text, job_id, pub_id));
-    CHECK_EQ_I64(test, desk_ask_wire_ask(0u, 2u, 1700000100, "{}"), EVTEST_OK);
+    CHECK_EQ_I64(test, desk_ask_wire_ask(0u, 4u, 1700000100, "{}"), EVTEST_OK);
     open_job = &desk_ask_bench_jobs()->open_jobs[0];
     CHECK(test, sha256_of(body_json, sizeof body_json - 1u, text_hash));
     desk_ask_bench_hex(job_id, 16, job_hex);
@@ -78,11 +78,11 @@ static void t_desk_ask_wire_refusals_match_club_fixtures(ctest_t *test) {
     CHECK(test, desk_ask_wire_seed(10u, "Wire post", job_id, pub_id));
     desk_ask_bench_hex(job_id, 16, job_hex);
     desk_ask_bench_hex(pub_id, 16, pub_hex);
-    CHECK_EQ_I64(test, desk_ask_wire_ask(0u, 2u, 1700000100, "{}"), EVTEST_OK);
+    CHECK_EQ_I64(test, desk_ask_wire_ask(0u, 4u, 1700000100, "{}"), EVTEST_OK);
     (void)snprintf(wire_args, sizeof wire_args, "{\"job_id\":\"%s\",\"lease_seq\":1}", job_hex);
-    CHECK_EQ_I64(test, desk_ask_wire_ask(2u, 2u, 1700008100, wire_args), EVTEST_OK);
+    CHECK_EQ_I64(test, desk_ask_wire_ask(2u, 4u, 1700008100, wire_args), EVTEST_OK);
     CHECK_EQ_STR(test, wire_bench.reply_text, WIRE_CLUB_LOST_FIXTURE);
-    CHECK_EQ_I64(test, desk_ask_wire_ask(1u, 2u, 1700008100,
+    CHECK_EQ_I64(test, desk_ask_wire_ask(1u, 4u, 1700008100,
                                          "{\"job_id\":\"11111111111111111111111111111111\","
                                          "\"pub_id\":\"00000000000000000000000000000000\","
                                          "\"lease_seq\":1,\"result\":\"failed\","
@@ -92,7 +92,7 @@ static void t_desk_ask_wire_refusals_match_club_fixtures(ctest_t *test) {
     (void)snprintf(wire_args, sizeof wire_args,
                    "{\"job_id\":\"%s\",\"pub_id\":\"%s\",\"lease_seq\":1,\"result\":\"failed\","
                    "\"stop_reason\":0,\"submitted\":false,\"evidence_hashes\":[]}", job_hex, pub_hex);
-    CHECK_EQ_I64(test, desk_ask_wire_ask(1u, 2u, 1700000200, wire_args), EVTEST_OK);
+    CHECK_EQ_I64(test, desk_ask_wire_ask(1u, 4u, 1700000200, wire_args), EVTEST_OK);
     CHECK_EQ_STR(test, wire_bench.reply_text, WIRE_CLUB_LOST_FIXTURE);
 }
 
@@ -103,14 +103,14 @@ static void t_desk_ask_wire_ok_and_renew_match_club_fixtures(ctest_t *test) {
     CHECK(test, desk_ask_wire_seed(11u, "Wire ok", job_id, pub_id));
     desk_ask_bench_hex(job_id, 16, job_hex);
     desk_ask_bench_hex(pub_id, 16, pub_hex);
-    CHECK_EQ_I64(test, desk_ask_wire_ask(0u, 2u, 1700007300, "{}"), EVTEST_OK);
+    CHECK_EQ_I64(test, desk_ask_wire_ask(0u, 4u, 1700007300, "{}"), EVTEST_OK);
     (void)snprintf(wire_args, sizeof wire_args, "{\"job_id\":\"%s\",\"lease_seq\":1}", job_hex);
-    CHECK_EQ_I64(test, desk_ask_wire_ask(2u, 2u, 1700008100, wire_args), EVTEST_OK);
+    CHECK_EQ_I64(test, desk_ask_wire_ask(2u, 4u, 1700008100, wire_args), EVTEST_OK);
     CHECK_EQ_STR(test, wire_bench.reply_text, WIRE_CLUB_RENEW_FIXTURE);
     (void)snprintf(wire_args, sizeof wire_args,
                    "{\"job_id\":\"%s\",\"pub_id\":\"%s\",\"lease_seq\":1,\"result\":\"failed\","
                    "\"stop_reason\":0,\"submitted\":false,\"evidence_hashes\":[]}", job_hex, pub_hex);
-    CHECK_EQ_I64(test, desk_ask_wire_ask(1u, 2u, 1700008200, wire_args), EVTEST_OK);
+    CHECK_EQ_I64(test, desk_ask_wire_ask(1u, 4u, 1700008200, wire_args), EVTEST_OK);
     CHECK_EQ_STR(test, wire_bench.reply_text, WIRE_CLUB_OK_FIXTURE);
 }
 

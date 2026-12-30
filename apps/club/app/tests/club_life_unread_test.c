@@ -28,7 +28,7 @@ static void unread_is_online_once(ctest_t *test, uint32_t sends) {
 }
 
 static void unread_lists_say_look(ctest_t *test) {
-    CHECK_EQ_U64(test, club_life_twins_rows("alerts", "the channel's answer was lost; the post may be online"), 1);
+    CHECK_EQ_U64(test, club_life_twins_rows("alerts", "the channel gave no clear answer; the post may be online"), 1);
     CHECK_EQ_U64(test, club_life_twins_rows("alerts", "action=resolve pub_id="), 1);
     CHECK_EQ_U64(test, club_life_twins_rows("alerts", "alert kind="), 1);
     CHECK_EQ_U64(test, club_life_twins_rows("waiting", "state=waits_person action=resolve"), 1);
