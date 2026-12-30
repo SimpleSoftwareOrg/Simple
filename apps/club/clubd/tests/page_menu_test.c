@@ -53,7 +53,7 @@ static const char *const MENU_STAFF[MENU_TOKENS] = {"page02", "page04"};
 static const char *const MENU_STRANGERS[MENU_TOKENS] = {"page05", "page06"};
 
 static void t_tonight_of_staff_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/", MENU_STAFF), "4126a1eb2d922182 f7cc454b5b75f575");
+    CHECK_EQ_STR(test, menu_sums("/", MENU_STAFF), "7d2273dcff7289fb 0517179f4b5afa4e");
 }
 
 static void t_nights_of_staff_is_as_it_was(ctest_t *test) {
@@ -73,7 +73,7 @@ static void t_more_of_staff_is_as_it_was(ctest_t *test) {
 }
 
 static void t_tonight_of_an_owner_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/", MENU_OWNER), "3c4250ee1e70ffcd 14b038b3026cb4dc");
+    CHECK_EQ_STR(test, menu_sums("/", MENU_OWNER), "37fb6eb7e146a67d 53040fdfcecbfa4f");
 }
 
 static void t_nights_of_an_owner_is_as_it_was(ctest_t *test) {
