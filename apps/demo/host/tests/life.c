@@ -133,6 +133,9 @@ bool life_save(void) {
 }
 
 bool life_restore(void) {
+    static char aside[LIFE_PATH * 2];
+    (void)snprintf(aside, sizeof aside, "%s/data/events.raw.cut", order_kit_folder);
+    (void)unlink(aside);
     return copy_file("events.kept", "data/events.raw") && copy_file("application.kept", "data/application");
 }
 

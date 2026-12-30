@@ -1,3 +1,4 @@
+#include <fcntl.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -16,7 +17,8 @@
 
 extern int usleep(unsigned int micros);
 
-enum { SHARES = 16, COUNTERS = 64, ASKED_MOST = 20000, AFTER_EXCHANGE = 24, FILES_BEFORE = 2, STEPS_LEAST = 40, POINTS_MOST = 1000, SHOWN = 160 };
+enum { SHARES = 16, COUNTERS = 64, ASKED_MOST = 20000, AFTER_EXCHANGE = 24, FILES_BEFORE = 2, STEPS_LEAST = 40, POINTS_MOST = 1000 };
+enum { SHOWN = 160, PATH_BYTES = 2000 };
 enum { RANDOM_KILLS = 4, RANDOM_CALLS = 1500, RANDOM_US = 400000, SPREAD = 1327217885, PAUSE_US = 1000, ANSWER_ONCE = 1, DECIMAL = 10 };
 
 typedef struct client_seen {
@@ -68,11 +70,25 @@ static bool client_ends(void) {
     return waitpid(client, NULL, 0) == client;
 }
 
+static bool share_seen(void) {
+    static const client_seen nothing = {.over = false};
+    char path[PATH_BYTES];
+    int32_t file;
+    void *shared;
+    (void)snprintf(path, sizeof path, "%s/seen", order_kit_folder);
+    if (!order_kit_put("seen", &nothing, sizeof nothing)) return false;
+    file = open(path, O_RDWR);
+    if (file < 0) return false;
+    shared = mmap(NULL, sizeof *seen, PROT_READ | PROT_WRITE, MAP_SHARED, file, 0);
+    (void)close(file);
+    if (shared == MAP_FAILED) return false;
+    seen = shared;
+    return true;
+}
+
 static bool lay_two(order_kit_file two) {
     order_kit_file one = {.bytes = demo_a_so_bytes, .size = demo_a_so_bytes_len, .number = 1};
-    void *shared = mmap(NULL, sizeof *seen, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
-    if (shared == MAP_FAILED || !order_kit_give(one) || !life_start() || !life_serves()) return false;
-    seen = shared;
+    if (!order_kit_give(one) || !share_seen() || !life_start() || !life_serves()) return false;
     if (!life_ask(life_hello, &answer) || life_stop() != 0) return false;
     return life_save() && order_kit_give(two);
 }
