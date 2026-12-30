@@ -109,39 +109,53 @@ static int64_t day_start(int32_t day) {
     return eutime_local_to_utc(day, 0, 7200);
 }
 
-static size_t find_txns(view *held) {
-    const bank_answered_card *answered = held->answered;
-    wallet_range range = {.from_utc = (answered->dates_given & 1) != 0 ? day_start(answered->from_day) : 0,
+static wallet_range asked_range(const bank_answered_card *answered) {
+    return (wallet_range){.from_utc = (answered->dates_given & 1) != 0 ? day_start(answered->from_day) : 0,
                           .to_utc = (answered->dates_given & 2) != 0 ? day_start(answered->to_day + 1) : INT64_MAX};
-    return wallet_txns_between(held->state->wallet, &range, held->txns, MODEL_TXNS_SHOWN);
+}
+
+static size_t count_txns(const view *held, const wallet_range *range, int64_t *oldest) {
+    const wallet_book *book = held->state->wallet;
+    size_t count = 0;
+    for (uint32_t slot = 0; slot < wallet_txn_count(book); slot++) {
+        int64_t created = book->txns[slot].created_utc;
+        if (created < range->from_utc || created >= range->to_utc) continue;
+        if (count == 0 || created < *oldest) *oldest = created;
+        count++;
+    }
+    return count;
+}
+
+static int32_t first_day(const bank_answered_card *answered, size_t count, int64_t oldest) {
+    int64_t last = (int64_t)84005 * 86400;
+    if ((answered->dates_given & 1) != 0) return answered->from_day;
+    if (count == 0) return answered->to_day;
+    return eutime_local_day(oldest < 0 ? 0 : oldest > last ? last : oldest, 7200);
 }
 
 static void put_txns(view *held) {
-    const bank_answered_card *answered = held->answered;
-    size_t count;
-    int32_t from;
+    wallet_range range = asked_range(held->answered);
+    int64_t oldest = 0;
+    size_t count = count_txns(held, &range, &oldest);
+    size_t shown;
     if (wallet_txn_count(held->state->wallet) == 0) {
         view_card_model_put("Wallet transactions: not available yet (Viva has not issued the credentials to read them).\n");
         return;
     }
-    count = find_txns(held);
-    from = answered->from_day;
-    if ((answered->dates_given & 1) == 0) {
-        int64_t oldest = count == 0 ? 0 : held->txns[count - 1u]->created_utc;
-        int64_t last = (int64_t)84005 * 86400;
-        oldest = oldest < 0 ? 0 : oldest > last ? last : oldest;
-        from = count == 0 ? answered->to_day : eutime_local_day(oldest, 7200);
-    }
+    shown = wallet_txns_between(held->state->wallet, &range, held->txns, MODEL_TXNS_SHOWN);
     view_card_model_put("Wallet transactions ");
-    model_date(from);
+    model_date(first_day(held->answered, count, oldest));
     view_card_model_put(" to ");
-    model_date(answered->to_day);
+    model_date(held->answered->to_day);
     view_card_model_put(": ");
     model_u64(count);
     view_card_model_put(".\n");
-    for (size_t position = 0; position < count; position++) {
+    for (size_t position = 0; position < shown; position++) {
         put_txn(held->txns[position], currency_of(held, held->txns[position]->wallet));
     }
+    if (count == shown) return;
+    model_count(count - shown, "more transaction not shown.", "more transactions not shown.");
+    view_card_model_put("\n");
 }
 
 static size_t txns_bytes(view *held) {
