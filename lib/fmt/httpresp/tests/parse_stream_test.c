@@ -72,6 +72,11 @@ static bool check_pattern_data(core_str_t data, uint64_t *got) {
     return bad;
 }
 
+static void check_stream_ended(ctest_t *t, unsigned guard, bool bad) {
+    CHECK(t, guard < 8000000u);
+    CHECK(t, !bad);
+}
+
 static uint64_t stream_body(ctest_t *t, const stream_spec_t *spec, int *saw_end) {
     core_str_t in = spec->head;
     http_event_t ev;
@@ -98,8 +103,7 @@ static uint64_t stream_body(ctest_t *t, const stream_spec_t *spec, int *saw_end)
             in = next_pattern_slice(&fed, spec->total, spec->step);
         }
     }
-    CHECK(t, guard < 8000000u);
-    CHECK(t, !bad);
+    check_stream_ended(t, guard, bad);
     return got;
 }
 
