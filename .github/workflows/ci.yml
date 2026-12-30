@@ -785,6 +785,7 @@ jobs:
           TARGETS: ${{ matrix.targets }}
           FUZZ_NAMES_ONLY: ${{ (github.event_name == 'schedule' || inputs.nightly) && '1' || '' }}
           FUZZ_PASSED: ${{ (github.event_name == 'schedule' || inputs.nightly) && '' || format('{0}/fuzz-passed.tsv', runner.temp) }}
+          REPORT_FULL: ${{ (github.event_name == 'schedule' || inputs.full) && '1' || '' }}
           GATE_RECORD: ${{ vars.GATE_RECORD }}
           BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
         run: |
@@ -819,7 +820,7 @@ jobs:
           [ -n "$FUZZ_NAMES_ONLY" ] || kept=(--verdicts "$RUNNER_TEMP/fuzz/out.verdicts" --actions "$RUNNER_TEMP/fuzz/out.actions" --console "$RUNNER_TEMP/fuzz/build.err")
           { GATE_RECORD_LEG="fuzz-${{ matrix.shard }}" GATE_RECORD_SPOOL="$RUNNER_TEMP/fuzz/gate-spool" GATE_RECORD_MIN_FREE_GB=1 GATE_RECORD_SECONDS=60 timeout -k 2 90 \
             .github/ci/gate-record --wait --tool ci-test --source ci --exit "$code" --platform linux_fuzz --base "$BASE" --command ".github/ci/fuzz.sh" "${kept[@]}" < /dev/null > /dev/null 2>&1 || true; } 2> /dev/null
-          { mkdir -p "$RUNNER_TEMP/report" && cp -r "$RUNNER_TEMP/fuzz/gate-spool" "$RUNNER_TEMP/report/"; } 2> /dev/null || true # the upload of a full run; that of a red one takes the folder fuzz
+          [ -z "$REPORT_FULL" ] || { mkdir -p "$RUNNER_TEMP/report" && cp -r "$RUNNER_TEMP/fuzz/gate-spool" "$RUNNER_TEMP/report/"; } 2> /dev/null || true # the upload of a full run or nightly; that of a red one takes the folder fuzz
           exit "$code"
       - name: What a full run leaves for the issue main:red and the table of seconds (.github/ci/fuzz-report.sh)
         if: always() && (github.event_name == 'schedule' || inputs.full || github.event_name == 'merge_group' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
@@ -836,7 +837,7 @@ jobs:
         with:
           name: report-fuzz-${{ matrix.shard }}
           path: ${{ runner.temp }}/report
-          retention-days: 30
+          retention-days: ${{ (github.event_name == 'schedule' || inputs.full) && 30 || 3 }}
           if-no-files-found: ignore
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure() && github.event_name != 'schedule' && !inputs.nightly
@@ -1147,9 +1148,9 @@ jobs:
       && github.event_name != 'schedule' && !inputs.nightly }}
     runs-on: ubuntu-24.04
     concurrency:
-      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod' || 'pr' }}-ci-green
+      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && ((endsWith(format('{0}', github.run_id), '0') || endsWith(format('{0}', github.run_id), '1') || endsWith(format('{0}', github.run_id), '2')) && 'prod-release-twin-0' || (endsWith(format('{0}', github.run_id), '3') || endsWith(format('{0}', github.run_id), '4') || endsWith(format('{0}', github.run_id), '5')) && 'prod-release-twin-1' || 'prod-release-twin-2') || 'pr-checks-1' }}
       queue: max
-    timeout-minutes: 10
+    timeout-minutes: 5
     permissions:
       contents: read
       actions: read

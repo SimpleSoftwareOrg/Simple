@@ -11,6 +11,7 @@ home="$RUNNER_TEMP/home"
 mkdir -p "$home"
 seccomp=()
 fuzz_env=()
+fuzz_mounts=()
 if [ -n "${FUZZ_NAMES_ONLY+set}" ]; then
   seccomp=(--security-opt "seccomp=$root/.github/ci/fuzz-seccomp.json")
   fuzz_image_id="${FUZZ_IMAGE_ID:-}"
@@ -21,11 +22,12 @@ if [ -n "${FUZZ_NAMES_ONLY+set}" ]; then
     fi
   fi
   fuzz_env=(-e "FUZZ_PASSED=${FUZZ_PASSED:-}" -e "FUZZ_IMAGE_ID=$fuzz_image_id" -e "GITHUB_RUN_ID=${GITHUB_RUN_ID:-}")
+  [ -z "${FUZZ_PASSED:-}" ] || [ ! -f "$FUZZ_PASSED" ] || fuzz_mounts=(-v "$FUZZ_PASSED:$FUZZ_PASSED:ro")
   echo "in-image: Docker $(docker version --format '{{.Client.Version}}, server {{.Server.Version}}' 2> /dev/null || echo unknown), .github/ci/fuzz-seccomp.json"
 fi
 exec docker run --rm --init "${seccomp[@]}" --network host --user "$(id -u):$(id -g)" \
   -e HOME="$home" -e TMPDIR="$home" -e BUCK2_BIN=/opt/buck2 -e GIT_DIR=/nonexistent-for-buck2-identity \
   -e TEST_JOBS="${TEST_JOBS:-2}" -e TEST_REPORTS="${TEST_REPORTS:-}" -e FUZZ_RUNS="${FUZZ_RUNS:-20000}" -e FUZZ_SECONDS="${FUZZ_SECONDS:-60}" -e FUZZ_NAMES_ONLY="${FUZZ_NAMES_ONLY:-}" -e XZ_DEFAULTS=-T0 \
   "${fuzz_env[@]}" \
-  -v "$BUCK2_BIN:/opt/buck2:ro" -v /etc/ssl/certs:/etc/ssl/certs:ro -v "$RUNNER_TEMP:$RUNNER_TEMP" -v "$root:$root" -w "$root" \
+  -v "$BUCK2_BIN:/opt/buck2:ro" -v /etc/ssl/certs:/etc/ssl/certs:ro -v "$RUNNER_TEMP:$RUNNER_TEMP" "${fuzz_mounts[@]}" -v "$root:$root" -w "$root" \
   "$SIMPLE_IMAGE" "$@"

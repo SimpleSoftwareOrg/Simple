@@ -153,20 +153,27 @@ newer() { [ "$1" != "$SHA" ] && git merge-base --is-ancestor "$SHA" "$1" 2> /dev
 nightly_fuzz_issues() { # one open issue per red nightly fuzz target; comments on later nights; never closes; no seed or input
   local fuzz_label=fuzz:nightly list target safe_target number title file="$dir/fuzz-body.md"
   [ "$EVENT" = schedule ] && [ -s "$dir/fuzz-red" ] || return 0
-  if ! list="$(again gh issue list -R "$repo" --label "$fuzz_label" --state open --limit 100 --json number,body 2> /dev/null)"; then
+  if ! list="$(again gh issue list -R "$repo" --label "$fuzz_label" --state open --limit 1000 --json number,body 2> /dev/null)" ||
+    ! jq -e 'type == "array"' <<< "$list" > /dev/null 2>&1; then
     echo "main-red: open $fuzz_label issues could not be read; none updated" >&2
     return 0
   fi
   gh label create "$fuzz_label" -R "$repo" --color D93F0B --description "A nightly fuzz run failed for this target" > /dev/null 2>&1 || true
   while IFS= read -r target; do
-    [[ "$target" =~ ^simple//[^[:space:]:]+:[^[:space:]:]+$ ]] || continue
+    if [[ ! "$target" =~ ^simple//[A-Za-z0-9/._-]+:[A-Za-z0-9/._-]+$ ]]; then
+      echo "main-red: left out invalid nightly fuzz target: $(clean <<< "$target")" >&2
+      continue
+    fi
     safe_target="$(clean <<< "$target")"
     number="$(jq -r --arg target "$target" --arg ref "$REF" '
       sort_by(.number)[] | . as $issue | (.body | split("\n")[0] | rtrimstr("\r")) as $hdr
       | select($hdr == ("<!-- fuzz-red target=" + $target + " ref=" + $ref + " -->")) | $issue.number' <<< "$list" 2> /dev/null | head -n 1)"
     if [ -n "$number" ]; then
-      gh issue comment "$number" -R "$repo" --body "Still red on nightly run $url/actions/runs/$RUN at $SHA." > /dev/null || true
-      echo "main-red: commented nightly fuzz issue #$number for $safe_target"
+      if again gh issue comment "$number" -R "$repo" --body "Still red on nightly run $url/actions/runs/$RUN at $SHA." > /dev/null; then
+        echo "main-red: commented nightly fuzz issue #$number for $safe_target"
+      else
+        echo "main-red: could not comment nightly fuzz issue #$number for $safe_target" >&2
+      fi
     else
       title="Nightly fuzz failed: $safe_target"
       [ "$REF" = refs/heads/main ] || title="Trial: $title"
@@ -183,7 +190,7 @@ nightly_fuzz_issues() { # one open issue per red nightly fuzz target; comments o
 }
 
 write_() {
-  local verdict known number sha since since_run title short="${SHA:0:12}" file="$dir/body.md" at
+  local verdict known number sha since since_run title short="${SHA:0:12}" file="$dir/body.md" at rc=0
   verdict="$(cat "$dir/verdict" 2> /dev/null)" || verdict=red
   if ! known="$(again open_issues)"; then
     [ "$verdict" != green ] || { echo "main-red: the open issues could not be read, so none is closed" >&2; exit 1; }
@@ -214,10 +221,15 @@ write_() {
     echo "main-red: updated issue #$number"
   else
     gh label create "$label" -R "$repo" --color B60205 --description "A run of everything on main failed" > /dev/null 2>&1 || true
-    again gh issue create -R "$repo" --label "$label" --title "$title" --body-file "$file" > /dev/null || { echo "main-red: could not open the issue" >&2; exit 1; }
-    echo "main-red: opened an issue"
+    if again gh issue create -R "$repo" --label "$label" --title "$title" --body-file "$file" > /dev/null; then
+      echo "main-red: opened an issue"
+    else
+      echo "main-red: could not open the issue" >&2
+      rc=1
+    fi
   fi
   nightly_fuzz_issues
+  return "$rc"
 }
 
 case "$1" in find) find_ ;; write) write_ ;; *) exit 2 ;; esac

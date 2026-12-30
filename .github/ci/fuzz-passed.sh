@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # .github/ci/fuzz-passed.sh: list of fuzz runs that already passed with the exact same inputs.
-#   key BIN SCRIPT GIVEN UNNAMED SYM IMAGE KIND SEED TRIES SECCOMP   prints 64-hex key, or exits 1 if any input is missing/invalid
+#   key BIN SCRIPT GIVEN UNNAMED SYM IMAGE KIND SEED TRIES SECCOMP FUZZ_SH  prints 64-hex key, or exits 1 if any input is missing/invalid
 #   ok FILE [NOW]                                                    exit 0 when FILE is valid and not older than 14 days
 #   lookup FILE KEY [NOW]                                            prints PASSED_RUN when KEY is valid and fresh in FILE
 #   fetch OUT [NOW]                                                  fetches newest valid artifact fuzz-passed; never fails
@@ -29,15 +29,15 @@ fresh() {
   [[ "$stamp" =~ $num_re ]] && [ "$stamp" -le "$((now + max_skew))" ] && [ "$((now - stamp))" -le "$max_age" ]
 }
 cmd_key() {
-  [ $# -eq 10 ] || return 1
-  local bin="$1" script="$2" given="$3" unnamed="$4" sym="$5" image="$6" kind="$7" seed="$8" tries="$9" seccomp="${10}"
-  local bin_h script_h sym_h sec_h nunnamed words runs tier_runs seconds opts manifest="" entry h count=0
+  [ $# -eq 11 ] || return 1
+  local bin="$1" script="$2" given="$3" unnamed="$4" sym="$5" image="$6" kind="$7" seed="$8" tries="$9" seccomp="${10}" fuzz_sh="${11}"
+  local bin_h script_h sym_h sec_h fuzz_h nunnamed words runs tier_runs seconds opts manifest="" entry h count=0
   [[ "$image" =~ $img_re && "$seed" =~ $num_re && "$tries" =~ $num_re ]] || return 1
   [ "$kind" = ordinary ] || [ "$kind" = long ] || return 1
   [ -s "$given" ] && [ -f "$unnamed" ] || return 1
   nunnamed="$(grep -c "" "$unnamed" || true)"
   [ "$((nunnamed + 0))" -eq 0 ] || return 1
-  bin_h="$(sha_of "$bin")" && script_h="$(sha_of "$script")" && sym_h="$(sha_of "$sym")" && sec_h="$(sha_of "$seccomp")" || return 1
+  bin_h="$(sha_of "$bin")" && script_h="$(sha_of "$script")" && sym_h="$(sha_of "$sym")" && sec_h="$(sha_of "$seccomp")" && fuzz_h="$(sha_of "$fuzz_sh")" || return 1
   mapfile -d '' words < "$given"
   [ "${#words[@]}" -ge 3 ] || return 1
   runs="${words[0]}" tier_runs="${words[1]}" seconds="${words[2]}"
@@ -52,7 +52,7 @@ cmd_key() {
     count=$((count + 1))
   done
   {
-    printf 'fuzz-passed-key-v1\nbin=%s\nscript=%s\nsymbolizer=%s\nimage=%s\nseccomp=%s\n' "$bin_h" "$script_h" "$sym_h" "$image" "$sec_h"
+    printf 'fuzz-passed-key-v2\nbin=%s\nscript=%s\nfuzz_sh=%s\nsymbolizer=%s\nimage=%s\nseccomp=%s\n' "$bin_h" "$script_h" "$fuzz_h" "$sym_h" "$image" "$sec_h"
     printf 'kind=%s\nseed=%s\ntries=%s\nruns=%s\ntier_runs=%s\nseconds=%s\noptions=%s\nunnamed=0\ncorpus_count=%s\n' \
       "$kind" "$seed" "$tries" "$runs" "$tier_runs" "$seconds" "$opts" "$count"
     [ "$count" -eq 0 ] || printf '%s' "$manifest" | LC_ALL=C sort | sed 's/^/corpus=/'
@@ -83,32 +83,42 @@ cmd_lookup() {
     }
     END { exit (found ? 0 : 1) }' "$file"
 }
+fetch_api() {
+  local limit=$((90 - SECONDS))
+  [ "$limit" -gt 0 ] || return 1
+  [ "$limit" -le 20 ] || limit=20
+  timeout "$limit" gh api "$@" 2> /dev/null
+}
 trusted_run() {
-  local run_id="$1" sha="$2" conclusion status
-  conclusion="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id" --jq '.conclusion' 2> /dev/null)" || return 1
-  [ "$conclusion" = success ] || return 1
-  status="$(gh api "repos/$GITHUB_REPOSITORY/compare/$sha...main" --jq '.status' 2> /dev/null)" || return 1
+  local run_id="$1" branch="$2" sha="$3" status
+  [[ "$run_id" =~ $num_re && "$sha" =~ ^[0-9a-f]+$ ]] || return 1
+  fetch_api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id" | jq -e --arg branch "$branch" --arg sha "$sha" '
+    .path == ".github/workflows/ci.yml" and .status == "completed" and .conclusion == "success"
+    and .repository.id != null and .head_repository.id == .repository.id
+    and .head_branch == $branch and .head_sha == $sha
+    and (if $branch == "main" then (.event == "push" or .event == "workflow_dispatch") else .event == "merge_group" end)' > /dev/null 2>&1 || return 1
+  status="$(fetch_api "repos/$GITHUB_REPOSITORY/compare/$sha...main" --jq '.status')" || return 1
   [ "$status" = ahead ] || [ "$status" = identical ]
 }
 cmd_fetch() {
   local out="$1" now work list run_id branch sha created_iso created url count
+  SECONDS=0
   now="$(now_or "${2:-}")" || { : > "$out"; echo "fuzz-passed: invalid time; every program runs"; exit 0; }
   : > "$out"
   work="$(mktemp -d)"
   trap 'rm -rf "$work"' EXIT
-  list="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=fuzz-passed&per_page=30" --jq '
+  list="$(fetch_api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=fuzz-passed&per_page=30" --jq '
     [.artifacts[] | select(.expired | not)
-      | select(.workflow_run.head_repository_id == .workflow_run.repository_id)
+      | select(.workflow_run.repository_id != null and .workflow_run.head_repository_id == .workflow_run.repository_id)
       | select(.workflow_run.head_branch == "main" or ((.workflow_run.head_branch // "") | startswith("gh-readonly-queue/main/")))
-      | "\(.workflow_run.id)\t\(.workflow_run.head_branch)\t\(.workflow_run.head_sha)\t\(.created_at)\t\(.archive_download_url)"][0:10][]' 2> /dev/null)" || list=""
+      | "\(.workflow_run.id)\t\(.workflow_run.head_branch)\t\(.workflow_run.head_sha)\t\(.created_at)\t\(.archive_download_url)"][0:10][]')" || list=""
   while IFS=$'\t' read -r run_id branch sha created_iso url; do
     [ -n "$url" ] || continue
+    [ "$SECONDS" -lt 90 ] || { echo "fuzz-passed: time limit reached; every program runs"; exit 0; }
     created="$(date -u -d "$created_iso" +%s 2> /dev/null || true)"
     fresh "$created" "$now" || { echo "fuzz-passed: $url is older than 14 days or invalid"; continue; }
-    if [[ "$branch" == gh-readonly-queue/main/* ]]; then
-      trusted_run "$run_id" "$sha" || { echo "fuzz-passed: $url is not a green merge group on main"; continue; }
-    fi
-    if gh api "$url" > "$work/zip" 2> /dev/null && unzip -p "$work/zip" fuzz-passed.tsv > "$work/new" 2> /dev/null && cmd_ok "$work/new" "$now"; then
+    trusted_run "$run_id" "$branch" "$sha" || { echo "fuzz-passed: $url is not a green trusted run on main"; continue; }
+    if fetch_api "$url" > "$work/zip" && unzip -p "$work/zip" fuzz-passed.tsv > "$work/new" 2> /dev/null && cmd_ok "$work/new" "$now"; then
       cp "$work/new" "$out"
       count="$(awk 'NR > 1 { n++ } END { print n + 0 }' "$out")"
       echo "fuzz-passed: $count passed runs from run $run_id ($branch)"

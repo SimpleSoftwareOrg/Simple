@@ -32,8 +32,10 @@ if [ -z "${FUZZ_NAMES_ONLY:-}" ] && [ -n "${FUZZ_PASSED:-}" ]; then
   key_mode=1
   if "$passed_sh" ok "$FUZZ_PASSED" 2> /dev/null; then have_list=1; fi
 fi
-image_id="${FUZZ_IMAGE_ID:-}"
-[ -n "$image_id" ] || [ ! -f .github/ci/worker-image/image.id ] || image_id="$(tr -d '[:space:]' < .github/ci/worker-image/image.id 2> /dev/null || true)"
+fuzz_sh="${BASH_SOURCE[0]}"
+image_id=""
+if [ -n "${FUZZ_IMAGE_ID+set}" ]; then image_id="$FUZZ_IMAGE_ID"
+elif [ -f .github/ci/worker-image/image.id ]; then image_id="$(tr -d '[:space:]' < .github/ci/worker-image/image.id 2> /dev/null || true)"; fi
 seccomp=".github/ci/fuzz-seccomp.json"
 code=0
 declare -A key_target=() key_kind=() seeds=() first=() tries=() seen_target=() target_wanted=() seen_built=() seen_more=() run_key=() skipped=()
@@ -225,7 +227,7 @@ if [ -n "$key_mode" ]; then
       key_hex=""
       if [ -f "${report["${target}[needed]"]:-}" ]; then
         key_hex="$("$passed_sh" key "${report["${target}__bin"]:-}" "${report["$target[script]"]:-}" "$given" "$given.unnamed" \
-          "$symbolizer" "$image_id" "$kind" "$seed" "$asked" "$seccomp" 2> /dev/null || true)"
+          "$symbolizer" "$image_id" "$kind" "$seed" "$asked" "$seccomp" "$fuzz_sh" 2> /dev/null || true)"
       fi
       run_key["$key|$seed"]="$key_hex"
       if [ -n "$have_list" ] && [ -n "$key_hex" ]; then
@@ -303,11 +305,9 @@ done
 ran="$(wc -l < "$out.verdicts")"
 passed_before="$(awk -F'\t' '$3 ~ /^passed before \(run [1-9][0-9]*\)$/ { n++ } END { print n + 0 }' "$out.verdicts")"
 failed="$(awk -F'\t' '$3 != "pass" && $3 !~ /^passed before \(run [1-9][0-9]*\)$/ { n++ } END { print n + 0 }' "$out.verdicts")"
-if [ "$passed_before" -gt 0 ]; then
-  echo "fuzz: ${#all_targets[@]} targets, $wanted runs ($want_ord ordinary, $want_long long), $ran verdicts, $passed_before passed before, $failed failed (-runs=$FUZZ_RUNS, long=$long_runs)"
-else
-  echo "fuzz: ${#all_targets[@]} targets, $wanted runs ($want_ord ordinary, $want_long long), $ran verdicts, $failed failed (-runs=$FUZZ_RUNS, long=$long_runs)"
-fi
+reused_note=""
+[ "$passed_before" -eq 0 ] || reused_note="$passed_before passed before, "
+echo "fuzz: ${#all_targets[@]} targets, $wanted runs ($want_ord ordinary, $want_long long), $ran verdicts, ${reused_note}$failed failed (-runs=$FUZZ_RUNS, long=$long_runs)"
 [ "${#tries[@]}" = 0 ] && [ "$want_long" = 0 ] || echo "fuzz: tries: $(for key in "${keys[@]}"; do printf '%s %s\n' "${key_kind[$key]}" "$(made "$key")"; done | sort -k1,1r -k2,2rn | uniq -c | awk '{ printf "%s%d %s with %d", (NR > 1 ? ", " : ""), $1, $2, $3 }'); $(wc -l < "$out.again") of the ordinary runs made all tries after all, since the fewer found nothing new"
 if [ -n "${FUZZ_NAMES_ONLY:-}" ]; then
   for target in "${all_targets[@]}"; do
