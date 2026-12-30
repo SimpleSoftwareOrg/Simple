@@ -22,4 +22,16 @@ __attribute__((warn_unused_result)) int core_parse_hex_nibble(char c);
  * >= 0x80) is returned unchanged. */
 __attribute__((warn_unused_result)) char core_ascii_lower(char c);
 
+enum { CORE_ASCII_DELETE = 0x7F };
+
+/* The ASCII bytes that leave a mark, '!' to '~': the space is not one of them. */
+__attribute__((warn_unused_result)) static inline bool core_ascii_visible(unsigned char byte) {
+    return byte > ' ' && byte < CORE_ASCII_DELETE;
+}
+
+/* 0x00 to 0x1F and 0x7F. */
+__attribute__((warn_unused_result)) static inline bool core_ascii_control(unsigned char byte) {
+    return byte < ' ' || byte == CORE_ASCII_DELETE;
+}
+
 #endif

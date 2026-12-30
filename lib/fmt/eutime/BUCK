@@ -79,3 +79,9 @@ c_test(
     srcs = ["tests/date_test.c"],
     deps = [":eutime"],
 )
+
+c_test(
+    name = "utc_test",
+    srcs = ["tests/utc_test.c"],
+    deps = [":eutime"],
+)

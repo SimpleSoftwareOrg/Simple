@@ -32,6 +32,13 @@ __attribute__((warn_unused_result)) bool eutime_day_of_date(eutime_date date, in
  * after the date: a month 13 or a second 61 is for the caller to refuse. */
 __attribute__((warn_unused_result)) bool eutime_stamp_read(core_str_t text, eutime_stamp *stamp);
 
+/* The second of a text like 2026-12-30T22:14:05Z; +0200 or +02:00 may stand in the place of the Z. False, and *utc as it was, for
+ * every other text, for a year before 1970 or after 2199, and for the second 60. */
+__attribute__((warn_unused_result)) bool eutime_utc_read(core_str_t text, int64_t *utc);
+
+/* 0 when there is no such month. */
+__attribute__((warn_unused_result)) int32_t eutime_days_in_month(int32_t year, int32_t month);
+
 __attribute__((warn_unused_result)) int32_t eutime_offset_s(int64_t utc, int32_t base_offset_s);
 
 __attribute__((warn_unused_result)) int32_t eutime_local_day(int64_t utc, int32_t base_offset_s);
