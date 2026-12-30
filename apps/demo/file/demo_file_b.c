@@ -18,7 +18,7 @@ static const ev_application file_application = {
 
 static const evhost_config file_host = {
     .application = &file_application,
-    .scratch_bytes = sizeof(served_scratch),
+    .scratch_bytes = SERVED_SCRATCH_BYTES,
     .group_bytes = SERVED_GROUP_BYTES,
     .window_bytes = SERVED_WINDOW_BYTES,
     .block_bytes = SERVED_BLOCK_BYTES,

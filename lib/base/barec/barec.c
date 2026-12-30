@@ -1,6 +1,6 @@
 #define _GNU_SOURCE
+#include <limits.h>
 #include <stddef.h>
-#include <stdint.h>
 #include <string.h>
 #include <strings.h>
 
@@ -20,8 +20,13 @@ int bcmp(const void *left, const void *right, size_t length) {
 
 void *memchr(const void *bytes, int wanted, size_t length) {
     const unsigned char *each = bytes;
+    unsigned byte = (unsigned)wanted & UCHAR_MAX;
+    void *found = NULL;
     for (size_t index = 0; index < length; index++) {
-        if (each[index] == (unsigned char)wanted) return (void *)(uintptr_t)(each + index);
+        if (each[index] != byte) continue;
+        each += index;
+        memcpy(&found, &each, sizeof found);
+        return found;
     }
     return NULL;
 }

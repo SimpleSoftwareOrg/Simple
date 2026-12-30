@@ -3,8 +3,7 @@
 #include <string.h>
 
 #include "lib/base/core/parse.h"
-
-enum { HEX_LETTERS_AT = 10 };
+#include "lib/fmt/hmac/hmac.h"
 
 static bool take_word(core_str_t *rest, const char *word) {
     core_str_t wanted = core_str_from_cstr(word);
@@ -26,24 +25,15 @@ static bool number_of(core_str_t digits, uint64_t *number) {
     return digits.len > 0 && digits.ptr[0] != '0' && core_parse_u64(digits, number);
 }
 
-static bool nibble_of(char digit, uint8_t *nibble) {
-    if (digit >= '0' && digit <= '9') {
-        *nibble = (uint8_t)(digit - '0');
-        return true;
+static bool is_small(core_str_t hex) {
+    for (size_t index = 0; index < hex.len; index++) {
+        if (core_ascii_lower(hex.ptr[index]) != hex.ptr[index]) return false;
     }
-    if (digit < 'a' || digit > 'f') return false;
-    *nibble = (uint8_t)(digit - 'a' + HEX_LETTERS_AT);
     return true;
 }
 
 static bool digest_of(core_str_t hex, rootorder *order) {
-    if (hex.len != ROOTORDER_HEX_BYTES) return false;
-    for (size_t index = 0; index < ROOTORDER_DIGEST_BYTES; index++) {
-        uint8_t high = 0;
-        uint8_t low = 0;
-        if (!nibble_of(hex.ptr[index * 2u], &high) || !nibble_of(hex.ptr[index * 2u + 1u], &low)) return false;
-        order->digest[index] = (uint8_t)(high << 4u | low);
-    }
+    if (!is_small(hex) || !hmac_hex_decode(hex.ptr, hex.len, order->digest)) return false;
     memcpy(order->name, hex.ptr, ROOTORDER_HEX_BYTES);
     memcpy(order->name + ROOTORDER_HEX_BYTES, ".so", sizeof ".so");
     return true;

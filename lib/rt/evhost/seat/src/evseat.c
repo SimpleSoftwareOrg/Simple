@@ -53,7 +53,9 @@ static bool brings_ports(const evhost_config *foreign) {
 }
 
 static bool is_aligned(const void *bytes) {
-    return bytes != NULL && (uintptr_t)bytes % EV_ALIGN == 0;
+    uintptr_t place = 0;
+    memcpy(&place, &bytes, sizeof place);
+    return place != 0 && place % EV_ALIGN == 0;
 }
 
 static bool room_is_sound(const evseat_room *room) {

@@ -4,6 +4,7 @@ c_library(
     name = "order",
     srcs = ["src/rootorder.c"],
     headers = ["rootorder.h"],
+    deps = ["//lib/fmt/hmac:hmac"],
     exported_deps = ["//lib/base/core:core"],
 )
 

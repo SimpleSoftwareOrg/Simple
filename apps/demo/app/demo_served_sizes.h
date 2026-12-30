@@ -23,14 +23,15 @@ enum {
     SERVED_MEMORY_BYTES = SERVED_HOST_BYTES > SERVED_REPLAY_BYTES ? SERVED_HOST_BYTES : SERVED_REPLAY_BYTES
 };
 
-typedef union served_scratch {
-    mcpserve_scratch serve;
-    reply_scratch reply;
-    counts_ask_scratch ask;
-    declare_scratch declare;
-    signin_fetch_scratch fetch;
-    signin_scratch signin;
-    http_route_scratch route;
-} served_scratch;
+enum {
+    SERVED_ROOM_ALIGN = 16,
+    SERVED_TWO = sizeof(mcpserve_scratch) > sizeof(reply_scratch) ? sizeof(mcpserve_scratch) : sizeof(reply_scratch),
+    SERVED_THREE = SERVED_TWO > sizeof(counts_ask_scratch) ? SERVED_TWO : sizeof(counts_ask_scratch),
+    SERVED_FOUR = SERVED_THREE > sizeof(declare_scratch) ? SERVED_THREE : sizeof(declare_scratch),
+    SERVED_FIVE = SERVED_FOUR > sizeof(signin_fetch_scratch) ? SERVED_FOUR : sizeof(signin_fetch_scratch),
+    SERVED_SIX = SERVED_FIVE > sizeof(signin_scratch) ? SERVED_FIVE : sizeof(signin_scratch),
+    SERVED_MOST = SERVED_SIX > sizeof(http_route_scratch) ? SERVED_SIX : sizeof(http_route_scratch),
+    SERVED_SCRATCH_BYTES = (SERVED_MOST + SERVED_ROOM_ALIGN - 1) / SERVED_ROOM_ALIGN * SERVED_ROOM_ALIGN
+};
 
 #endif

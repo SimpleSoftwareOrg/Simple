@@ -6,7 +6,7 @@
 #include "lib/drv/rootload/src/rootload_internal.h"
 #include "lib/drv/rootsetup/rootsetup.h"
 
-enum { MAIN_LINE_BYTES = ROOTLOAD_SENTENCE_BYTES + 64 };
+enum { MAIN_LINE_BYTES = ROOTLOAD_SENTENCE_BYTES + 64, FLAG_WORDS = 2 };
 
 static rootload loaded;
 static rootapp seated;
@@ -45,8 +45,8 @@ static const char *take_folder(int32_t *count, char **words) {
     for (int32_t index = 1; index + 1 < *count; index++) {
         const char *folder = words[index + 1];
         if (!core_str_eq(core_str_from_cstr(words[index]), core_str_from_cstr("--app-dir"))) continue;
-        for (int32_t next = index + 2; next < *count; next++) words[next - 2] = words[next];
-        *count -= 2;
+        for (int32_t next = index + FLAG_WORDS; next < *count; next++) words[next - FLAG_WORDS] = words[next];
+        *count -= FLAG_WORDS;
         return folder;
     }
     return NULL;

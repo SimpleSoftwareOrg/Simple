@@ -38,6 +38,20 @@ __attribute__((warn_unused_result)) rs256_rc_t rs256_key_set(rs256_key_t *key, c
 
 __attribute__((warn_unused_result)) bool rs256_key_ok(const rs256_key_t *key);
 
-__attribute__((warn_unused_result)) rs256_rc_t rs256_verify(const rs256_key_t *key, const uint8_t *msg, size_t msg_len, const uint8_t *sig,
-                                                            size_t sig_len, void *work, size_t work_cap, size_t *work_used);
+/* The message with its signature. An empty message may be NULL. */
+typedef struct rs256_signed {
+    const uint8_t *msg;
+    size_t msg_len;
+    const uint8_t *sig;
+    size_t sig_len;
+} rs256_signed;
+
+/* The memory for the check; `used` is written by it, 0 when it is refused before it starts. */
+typedef struct rs256_room {
+    void *work;
+    size_t cap;
+    size_t used;
+} rs256_room;
+
+__attribute__((warn_unused_result)) rs256_rc_t rs256_verify(const rs256_key_t *key, const rs256_signed *given, rs256_room *room);
 #endif

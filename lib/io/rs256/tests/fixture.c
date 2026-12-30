@@ -18,8 +18,9 @@ rs256_key_t *fixture_key(vec_key_id_t id) {
 }
 
 rs256_rc_t fixture_verify(const rs256_key_t *key, vec_bytes_t msg, const uint8_t *sig, size_t sig_len) {
-    size_t work_used = 0;
-    return rs256_verify(key, msg.bytes, msg.len, sig, sig_len, work_buffer, RS256_WORK_BYTES, &work_used);
+    rs256_signed given = {msg.bytes, msg.len, sig, sig_len};
+    rs256_room room = {.work = work_buffer, .cap = RS256_WORK_BYTES};
+    return rs256_verify(key, &given, &room);
 }
 
 rs256_rc_t fixture_verify_vec(const vec_sig_t *vec) {
@@ -34,8 +35,11 @@ rs256_rc_t fixture_verify_capped(const vec_sig_t *vec, size_t work_offset, size_
     }
     memset(work_buffer, 0, sizeof work_buffer);
     memset(work_buffer + work_offset + work_cap, FIXTURE_CANARY, FIXTURE_CANARY_BYTES);
-    return rs256_verify(key, msg.bytes, msg.len, vec->sig.bytes, vec->sig.len, work_buffer + work_offset, work_cap,
-                        work_used);
+    rs256_signed given = {msg.bytes, msg.len, vec->sig.bytes, vec->sig.len};
+    rs256_room room = {.work = work_buffer + work_offset, .cap = work_cap};
+    rs256_rc_t result = rs256_verify(key, &given, &room);
+    *work_used = room.used;
+    return result;
 }
 
 bool fixture_canary_intact(size_t work_offset, size_t work_cap) {
