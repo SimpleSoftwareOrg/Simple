@@ -19,10 +19,17 @@
     "FormItem": {"label": true, "required": true, "help": true, "error": "fault", "child": true, "weight": 9},
     "MoneyInput": {"label": true, "value": "field", "currency": ["EUR"], "weight": 9},
     "Select": {"label": true, "value": "field", "children": true, "weight": 9},
-    "SelectOption": {"label": "written", "value": "written"}
+    "SelectOption": {"label": "written", "value": "written"},
+    "BarChart": {"rows": "rows", "label": "point", "unknown": "written", "children": true, "weight": 9},
+    "Series": {"label": "written", "value": "amount", "known": "state", "unit": "written", "color": ["auto", "blue", "green", "gold", "red", "cyan", "purple", "magenta", "orange"]},
+    "PieChart": {"rows": "rows", "label": "point", "value": "amount", "known": "state", "unit": "written", "unknown": "written", "weight": 9}
   },
-  "needed": {"Image": ["description", "fit"], "Descriptions": ["title"], "Calendar": ["today", "emptyText", "children"], "CalendarEntry": ["action"], "TextField": ["value"], "DateTimeInput": ["label"], "FormItem": ["label", "error"]},
+  "needed": {"Image": ["description", "fit"], "Descriptions": ["title"], "Calendar": ["today", "emptyText", "children"], "CalendarEntry": ["action"], "TextField": ["value"], "DateTimeInput": ["label"], "FormItem": ["label", "error"], "BarChart": ["rows", "label", "unknown"], "Series": ["label", "value"], "PieChart": ["rows", "label", "value", "unknown"]},
+  "served": {"Series": ["values"], "PieChart": ["values"]},
   "own": {
+    "BarChart": {"rows": {"$ref": "common_types.json#/$defs/DynamicStringList"}, "label": {"$ref": "common_types.json#/$defs/DynamicString"}, "unknown": {"type": "string"}},
+    "Series": {"value": {"$ref": "common_types.json#/$defs/DynamicNumber"}, "known": {"$ref": "common_types.json#/$defs/DynamicBoolean"}, "unit": {"type": "string"}},
+    "PieChart": {"rows": {"$ref": "common_types.json#/$defs/DynamicStringList"}, "label": {"$ref": "common_types.json#/$defs/DynamicString"}, "value": {"$ref": "common_types.json#/$defs/DynamicNumber"}, "known": {"$ref": "common_types.json#/$defs/DynamicBoolean"}, "unit": {"type": "string"}, "unknown": {"type": "string"}},
     "Card": {"juiTone": {"anyOf": [{"enum": ["warning"]}, {"$ref": "common_types.json#/$defs/FunctionCall"}]}},
     "Column": {"juiRows": {"type": "boolean"}, "juiShown": {"$ref": "common_types.json#/$defs/DynamicBoolean"}},
     "Text": {"juiTone": {"anyOf": [{"enum": ["quiet", "accent", "success", "warning", "error"]}, {"$ref": "common_types.json#/$defs/FunctionCall"}]}, "juiStrong": {"type": "boolean"}, "juiSize": {"enum": ["title", "figure"]}},

@@ -79,6 +79,13 @@ static void t_the_guide_names_all_there_is(ctest_t *test) {
     CHECK(test, screens_bench_refused(SCREENS_TOOL_GUIDE, "{\"read\":\"no.read\"}", "Not found"));
 }
 
+static void t_the_guide_shows_how_a_chart_is_written(ctest_t *test) {
+    CHECK(test, screens_bench_reset());
+    CHECK(test, screens_bench_done(SCREENS_TOOL_GUIDE, "{\"about\":\"document\"}", "\nBarChart: rows* (list of the row) label* (day, words or juiPick)"));
+    CHECK(test, screens_bench_done(SCREENS_TOOL_GUIDE, "{\"about\":\"document\"}", " with \"@catalogId\": \"io.github.simplesoftwareorg.jui.chart.v1\""));
+    CHECK(test, screens_bench_done(SCREENS_TOOL_GUIDE, "{\"about\":\"document\"}", "\"component\":\"Series\""));
+}
+
 static void t_bad_arguments_change_nothing(ctest_t *test) {
     static const char *const wrong[] = {
         "[]", "{", "{\"kind\":\"row\",\"name\":\"month\",\"document\":{},\"reason\":\"a\"}",
@@ -103,4 +110,5 @@ CTEST_SUITE("screens_ask_read", {"nobody_but_an_owner", t_nobody_but_an_owner},
             {"a_tool_of_a_newer_version_is_answered", t_a_tool_of_a_newer_version_is_answered},
             {"list", t_list}, {"show_gives_text_and_number", t_show_gives_text_and_number},
             {"the_guide_names_all_there_is", t_the_guide_names_all_there_is},
+            {"the_guide_shows_how_a_chart_is_written", t_the_guide_shows_how_a_chart_is_written},
             {"bad_arguments_change_nothing", t_bad_arguments_change_nothing})

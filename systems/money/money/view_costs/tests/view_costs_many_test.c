@@ -92,7 +92,7 @@ static const json_value_t *list_of(const many_told *told, many_list list) {
 
 static bool alike(const json_value_t *shown, const costs_night_row *row, bool below) {
     return whole_at(shown, "cents") == row->cents && holds_at(shown, "known") == row->known && row->below == below &&
-           (below || holds_at(shown, "estimated") == row->estimated);
+           holds_at(shown, "estimated") == row->estimated;
 }
 
 static void tell_list(many_told *told, many_list list) {

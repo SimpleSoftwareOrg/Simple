@@ -41,6 +41,15 @@ text of `formatString`. `compute/src/screendoc_functions.c` is the table: what e
   those of the same source is refused: `uses "bar_cents" but not the fact that says whether it is whole`. So no screen can show a sum that is not complete
   without having the fact that says so at hand; what it writes about it, the checker does not judge.
 - `juiShown` of a Column takes a yes or no. A setting that wants a day (the catalogue of JUI says "ISO 8601") takes a day of the data as it is.
+- **Charts** (package `chart`). A BarChart with 1 to 5 Series, or a PieChart, stands in the part drawn for a row of a source and takes one list of that row.
+  `label` names a point: a day, words, or `juiPick` over a state. `value` is a number or money of the list, or `juiDivide` by a written whole number with at
+  most 3 decimals; all Series of a chart are of one kind. The title (`@accessibility`) and the words for a number that is not known are written in the screen.
+  When a column of the same list says whether the value is whole (`with` of its table: `known`, `whole`, `final` or a name that ends so), the Series or the
+  pie names it in `known`; "no" is a point that is not known. A chart looks at one such fact: a value with two of them in its list, or with one
+  that says yes when it is not whole (`estimated`), is refused. `known` speaks for the chart alone: a text with the same value needs the fact itself.
+  At most 6 charts, 31 points, 8 parts of a pie; and in one document 372 values (31 for the points of a BarChart and 62 for each Series, 24 for a pie) and
+  5,200 bytes to tell them, with the longest number, the words for "not known", the name of a point (cut at 24 bytes) and every row that a page always shows
+  (3, or `rows` of the source), so that a block with charts fits a page by itself on every day. What is drawn of it: `lib/view/screenchart`.
 - One setting holds at most 128 values, paths and functions.
 
 - **Marks nobody sees** are those of `json_utf8_hidden`, and signs without a shape of their own: U+2800, private letters, rings around

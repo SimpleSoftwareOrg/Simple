@@ -140,6 +140,37 @@ static void t_a_share_of_an_unknown_door_says_so(ctest_t *test) {
                      "\"gaps\":[{\"name\":\"\",\"how\":\"share_of_door\",\"why\":\"entry\"}]"));
 }
 
+static uint32_t investment(uint8_t state, int64_t cents) {
+    uint32_t line = kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_INVESTMENT);
+    if (state == 0) return kit_rate(line, cents, 0);
+    return kit_entry((kit_said){line, KIT_DAY, 0, 0, state, cents});
+}
+
+static void t_a_cost_below_the_result_says_that_it_is_an_estimate(ctest_t *test) {
+    one_line_night(3000, 12000, true);
+    (void)investment(0, 900);
+    (void)investment(MONEY_COSTS_ENTRY_REAL, 800);
+    (void)investment(MONEY_COSTS_ENTRY_ESTIMATED, 700);
+    (void)investment(0, 600);
+    (void)investment(MONEY_COSTS_ENTRY_REAL, 500);
+    const char *json = sheet_written(KIT_DAY);
+    CHECK(test, says(json, "\"below\":[{\"name\":\"\",\"cents\":900,\"known\":true,\"estimated\":true,\"left_out\":false},"
+                           "{\"name\":\"\",\"cents\":800,\"known\":true,\"estimated\":false,\"left_out\":false},"
+                           "{\"name\":\"\",\"cents\":700,\"known\":true,\"estimated\":true,\"left_out\":false}]"));
+    CHECK(test, says(json, "\"more_below\":[{\"name\":\"\",\"cents\":600,\"known\":true,\"estimated\":true,\"left_out\":false},"
+                           "{\"name\":\"\",\"cents\":500,\"known\":true,\"estimated\":false,\"left_out\":false}]"));
+    CHECK(test, says(json, "\"estimated_count\":1,\"costs_cents\":3000,"));
+}
+
+static void t_an_estimate_below_of_a_cancelled_event_is_left_out(ctest_t *test) {
+    one_line_night(3000, 12000, true);
+    for (uint32_t count = 0; count < VIEW_COSTS_BELOW_MOST + 1; count++) (void)investment(MONEY_COSTS_ENTRY_ESTIMATED, 700);
+    kit_cancel(1);
+    const char *json = sheet_written(KIT_DAY);
+    CHECK(test, says(json, "\"below\":[{\"name\":\"\",\"cents\":0,\"known\":true,\"estimated\":false,\"left_out\":true},"));
+    CHECK(test, says(json, "\"more_below\":[{\"name\":\"\",\"cents\":0,\"known\":true,\"estimated\":false,\"left_out\":true}]"));
+}
+
 static void t_a_rate_alone_is_not_a_known_cost(ctest_t *test) {
     costs_night_kit_reset();
     CHECK(test, !sheet_known() && !view_costs_sheet_known(NULL));
@@ -165,6 +196,8 @@ CTEST_SUITE("view_costs_sheet", {"a_rate_alone_is_not_known", t_a_rate_alone_is_
             {"a_row_of_nothing_says_why", t_a_row_of_nothing_says_why},
             {"another_pay_is_told", t_another_pay_at_the_shift_is_told}, {"people_have_quarters", t_people_have_quarters},
             {"a_cancelled_estimate", t_an_estimate_of_a_cancelled_event_is_left_out},
+            {"an_estimate_below", t_a_cost_below_the_result_says_that_it_is_an_estimate},
+            {"a_cancelled_estimate_below", t_an_estimate_below_of_a_cancelled_event_is_left_out},
             {"a_share_of_an_unknown_door", t_a_share_of_an_unknown_door_says_so},
             {"a_module_that_does_nothing", t_the_module_reads_handles_and_stores_nothing},
             {"a_known_night", t_a_known_night_gives_the_income_and_each_cost},

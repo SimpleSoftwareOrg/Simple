@@ -116,6 +116,14 @@ screendoc_column screendoc_column_named(const screendoc_spot *spot, core_str_t p
     return screendoc_column_inner(spot, path, false);
 }
 
+screendoc_column screendoc_column_drawn(const screendoc_spot *spot, core_str_t path) {
+    screendoc_source *source = &spot->judge->doc->sources[spot->part->source];
+    screendoc_marks told = source->told;
+    screendoc_column column = screendoc_column_named(spot, path);
+    source->told = told;
+    return column;
+}
+
 static bool column_bound(const json_value_t *given) {
     return json_type(given) == JSON_OBJECT && screendoc_get(given, "@path") != NULL;
 }
