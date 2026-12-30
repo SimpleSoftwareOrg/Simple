@@ -30,12 +30,11 @@ static void put_head(model_csv *csv, const books_bankbook_line_set *line) {
 }
 
 static void put_matches(model_csv *csv, uint32_t line_id) {
-    uint32_t found[VIEW_EXPORT_LINE_MATCHES];
-    size_t count = recon_matches_of(csv->state->matches, (recon_ref){.ref = line_id, .kind = BOOKS_MEMBER_LINE}, found,
-                                    VIEW_EXPORT_LINE_MATCHES);
-    for (size_t place = 0; place < count; place++) {
-        if (place > 0u) view_export_model_put(csv->out, " ");
-        model_csv_number(csv, found[place]);
+    recon_ref subject = {.ref = line_id, .kind = BOOKS_MEMBER_LINE};
+    uint32_t first = model_match_after(csv->state, subject, 0);
+    for (uint32_t match = first; match != 0u; match = model_match_after(csv->state, subject, match)) {
+        if (match != first) view_export_model_put(csv->out, " ");
+        model_csv_number(csv, match);
     }
 }
 

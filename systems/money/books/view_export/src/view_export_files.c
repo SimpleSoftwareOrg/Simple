@@ -31,10 +31,10 @@ static void view_export_statement_file(view_export_csv *csv, const books_bankboo
 }
 
 static void view_export_statement_files(view_export_csv *csv, bankbook_range range) {
-    uint16_t statements[VIEW_EXPORT_STATEMENTS];
-    size_t count = bankbook_statements_of(csv->reads->book, &range, statements, VIEW_EXPORT_STATEMENTS);
-    for (size_t place = 0; place < count && place < VIEW_EXPORT_STATEMENTS; place++) {
-        const books_bankbook_statement_set *held = bankbook_statement(csv->reads->book, statements[place]);
+    const bankbook_book *book = csv->reads->book;
+    for (uint32_t statement = bankbook_statement_after(book, &range, 0); statement != 0u;
+         statement = bankbook_statement_after(book, &range, statement)) {
+        const books_bankbook_statement_set *held = bankbook_statement(book, statement);
         if (held == NULL || held->void_reason != 0u) continue;
         view_export_statement_file(csv, held, false);
         view_export_statement_file(csv, held, true);
