@@ -1,0 +1,40 @@
+#ifndef LIB_DRV_ROOTLOAD_ROOTLOAD_H
+#define LIB_DRV_ROOTLOAD_ROOTLOAD_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/drv/rootapp/rootapp.h"
+#include "lib/drv/rootload/rootorder.h"
+#include "lib/io/posix_dl/posix_dl.h"
+
+enum { ROOTLOAD_SENTENCE_BYTES = 320, ROOTLOAD_LABEL_BYTES = 17 };
+
+typedef struct rootload_place {
+    const char *folder;
+    bool own_allowed;
+} rootload_place;
+
+typedef struct rootload {
+    pdl_file file;
+    rootorder order;
+    const rootapp_export *exported;
+    char label[ROOTLOAD_LABEL_BYTES];
+    char sentence[ROOTLOAD_SENTENCE_BYTES];
+} rootload;
+
+typedef struct rootload_host {
+    const char *program;
+    const evseat_room *room;
+    void *page_room;
+    size_t page_room_bytes;
+    bool own_folder_allowed;
+    bool local_allowed;
+} rootload_host;
+
+__attribute__((warn_unused_result)) bool rootload_ordered(rootload *load, const rootload_place *place);
+__attribute__((warn_unused_result)) bool rootload_close(rootload *load);
+__attribute__((warn_unused_result)) int32_t rootload_main(const rootload_host *host, int32_t count, char **words);
+
+#endif

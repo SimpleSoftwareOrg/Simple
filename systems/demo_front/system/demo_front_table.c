@@ -8,6 +8,12 @@ const declare_server demo_front_server = {
     .instructions = "A sample server with 64 counters. Call the counter family with action add or show.",
     .has_directory = 1};
 
+const declare_server demo_front_server_next = {
+    .name = "demo",
+    .version = "0.2.0",
+    .instructions = "A sample server with 64 counters. Call the counter family with action add or show.",
+    .has_directory = 1};
+
 const declare_family demo_front_families[DEMO_FRONT_FAMILIES] = {
     {.name = "counter", .title = "Counters", .summary = "Add to and show the sample's 64 counters.", .order = 0},
 };
