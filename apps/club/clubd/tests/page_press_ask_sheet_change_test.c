@@ -156,14 +156,14 @@ static bool change_keep_before(void) {
 }
 
 static void t_time_alone_changes_no_line(ctest_t *test) {
-    CHECK(test, sheet_kit_start() && sheet_kit_event(change_post) && change_keep_before());
+    CHECK(test, clubd_sheet_kit_start() && sheet_kit_event(change_post) && change_keep_before());
     CHECK(test, change_sync() && sheet_kit_ask(change_post));
     CHECK_EQ_STR(test, sheet_kit_lines, change_before_lines);
     CHECK_EQ_STR(test, sheet_kit_hash, change_before_hash);
 }
 
 static void change_check(ctest_t *test, const change_case *one) {
-    CHECK(test, sheet_kit_start() && sheet_kit_event(change_post) && change_keep_before());
+    CHECK(test, clubd_sheet_kit_start() && sheet_kit_event(change_post) && change_keep_before());
     CHECK(test, strstr(change_before_lines, one->line) == NULL);
     CHECK(test, one->apply(change_post) && sheet_kit_ask(change_post));
     CHECK(test, strcmp(sheet_kit_hash, change_before_hash) != 0);

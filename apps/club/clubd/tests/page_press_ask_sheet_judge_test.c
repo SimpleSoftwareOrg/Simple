@@ -23,7 +23,7 @@ static char judge_wide_row[PRESS_ASK_LINE_BYTES + 1];
 
 static bool judge_start(void) {
     char post[POSTS_KIT_DIGITS + 1];
-    if (!sheet_kit_start() || !sheet_kit_compose("judge", "Two words.", post)) return false;
+    if (!clubd_sheet_kit_start() || !sheet_kit_compose("judge", "Two words.", post)) return false;
     if (!press_ask_load_facts(&clubd_kit_sim.memory.pages.ports, (int64_t)(hostsim_wall_ms(&clubd_kit_sim) / 1000), &judge_facts)) return false;
     memset(&judge_sheet, 0, sizeof judge_sheet);
     if (!posting_view_question_of(&judge_facts, &judge_room, core_str_from_cstr(post), &judge_sheet.question)) return false;
