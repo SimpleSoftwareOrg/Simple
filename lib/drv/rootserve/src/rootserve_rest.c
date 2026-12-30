@@ -15,7 +15,7 @@ static bool drivers_hold(const root_memory *memory) {
 
 bool root_calm(const root_memory *memory) {
     if (drv_inlet_holding(&memory->issuer_inlet) || drv_inlet_holding(&memory->keys.gone)) return false;
-    return !root_settings_holding(memory) && !drivers_hold(memory) && !drvloop_is_busy(&memory->loop);
+    return !evhost_searching(&memory->host) && !root_settings_holding(memory) && !drivers_hold(memory) && !drvloop_is_busy(&memory->loop);
 }
 
 bool root_rests(const root_memory *memory) {
