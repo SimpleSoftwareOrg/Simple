@@ -49,7 +49,7 @@ static caller_admission admit_to(const mcpserve_work *work, const mcpserve_takin
     core_str_t name = {NULL, 0};
     uint8_t caller = mcpserve_service_caller(call->event->check.identity);
     if (admission.kind != CALLER_ADMIT_SERVICE) return admission;
-    (void)served_text(work->table, work->table->menu.tools[call->tool].name, &name);
+    if (!served_text(work->table, work->table->menu.tools[call->tool].name, &name)) return caller_refuse_action();
     if (declare_service_may_as(front, caller, name)) return admission;
     return declare_service_system_refuses(front, name) ? admission : caller_refuse_action();
 }
