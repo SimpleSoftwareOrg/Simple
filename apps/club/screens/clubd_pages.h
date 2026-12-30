@@ -11,6 +11,7 @@
 #include "lib/view/screenblock/screenblock.h"
 #include "lib/view/screenfile/screenfile.h"
 
+enum { CLUBD_PAGES_MENU = 15 };
 enum { CLUBD_PAGES_ALIGN = 16, CLUBD_PAGES_TEXT_BYTES = 49152, CLUBD_PAGES_READ_BYTES = sizeof(screenfile_page) + SCREENFILE_TEXT_BYTES };
 
 typedef struct clubd_page_about {
@@ -68,6 +69,7 @@ void clubd_pages_close(clubd_pages *pages, const char *const *names, uint32_t co
 __attribute__((warn_unused_result)) bool clubd_pages_fresh(clubd_pages *pages, const screenbook_book *book, const clubd_pages_work *work);
 __attribute__((warn_unused_result)) const pageaddress_row *clubd_pages_row(const clubd_pages *pages, const char *name);
 __attribute__((warn_unused_result)) const clubd_page_about *clubd_pages_about(const clubd_pages *pages, const char *name);
+__attribute__((warn_unused_result)) bool clubd_pages_menu_takes(const clubd_pages *pages, const screenfile_page *page);
 __attribute__((warn_unused_result)) pageaddress_fault clubd_pages_fits(clubd_pages *pages, const screenfile_page *page);
 
 #endif

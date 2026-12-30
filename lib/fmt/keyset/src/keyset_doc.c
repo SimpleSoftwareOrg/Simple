@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/arena.h"
 #include "lib/base/core/narrow.h"
 #include "lib/fmt/claims/claims.h"
 #include "lib/fmt/jpull/jpull.h"
@@ -72,8 +73,11 @@ static member_t member_of(core_str_t name) {
 }
 
 static rs256_key_t *trial_key(uint8_t *scratch) {
-    size_t skew = (TRIAL_ALIGN - (uintptr_t)scratch % TRIAL_ALIGN) % TRIAL_ALIGN;
-    return (rs256_key_t *)(void *)(scratch + skew);
+    core_arena_t arena;
+    if (!core_arena_init(&arena, scratch, KEYSET_STRING_SCRATCH)) {
+        return NULL;
+    }
+    return core_arena_alloc(&arena, sizeof(rs256_key_t), TRIAL_ALIGN);
 }
 
 static bool decoded(core_str_t text, uint8_t *out, size_t cap, size_t *len) {

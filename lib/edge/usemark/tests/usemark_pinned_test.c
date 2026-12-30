@@ -24,10 +24,11 @@ static void t_standard(ctest_t *test) {
     uint8_t first_key[FIRST_KEY_BYTES];
     uint8_t sum[SUM_BYTES];
     memset(first_key, FIRST_KEY_BYTE, sizeof first_key);
-    CHECK(test, hmac_sha256(first_key, sizeof first_key, (const uint8_t *)first_message, sizeof first_message - 1u, sum));
+    CHECK(test, hmac_sha256((hmac_bytes_t){first_key, sizeof first_key},
+                            (hmac_bytes_t){(const uint8_t *)first_message, sizeof first_message - 1u}, sum));
     CHECK(test, memcmp(sum, first_sum, sizeof sum) == 0);
-    CHECK(test, hmac_sha256((const uint8_t *)second_key, sizeof second_key - 1u, (const uint8_t *)second_message,
-                            sizeof second_message - 1u, sum));
+    CHECK(test, hmac_sha256((hmac_bytes_t){(const uint8_t *)second_key, sizeof second_key - 1u},
+                            (hmac_bytes_t){(const uint8_t *)second_message, sizeof second_message - 1u}, sum));
     CHECK(test, memcmp(sum, second_sum, sizeof sum) == 0);
 }
 

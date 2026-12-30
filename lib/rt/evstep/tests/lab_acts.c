@@ -118,12 +118,12 @@ static void go_head_tamper(const go_call *call) {
 }
 
 static void go_double_reserve(const go_call *call) {
-    (void)ev_reserve(call->out, PROBE_SECOND, sizeof(probe_second));
-    (void)ev_reserve(call->out, PROBE_SECOND, sizeof(probe_second));
+    testfit_sure(ev_reserve(call->out, PROBE_SECOND, sizeof(probe_second)) != NULL);
+    testfit_sure(ev_reserve(call->out, PROBE_SECOND, sizeof(probe_second)) == NULL);
 }
 
 static void go_leave_open(const go_call *call) {
-    (void)ev_reserve(call->out, PROBE_SECOND, sizeof(probe_second));
+    testfit_sure(ev_reserve(call->out, PROBE_SECOND, sizeof(probe_second)) != NULL);
 }
 
 static void go_commit_alone(const go_call *call) {

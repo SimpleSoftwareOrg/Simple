@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/arena.h"
 #include "lib/base/core/narrow.h"
 #include "lib/mod/signin/fetch/src/fetch_glue.h"
 #include "lib/mod/signin/fetch/src/signin_fetch_rules.h"
@@ -34,12 +35,22 @@ static bool answer_awaited(const signin_pace *pace, const outcall_answered *even
     return pace->in_flight != 0u && pace->go_seq != 0u && event->go_seq == pace->go_seq;
 }
 
-static void give_keys(const signin_pace *pace, const unsigned char *scratch, ev_out *out) {
-    const keyset_store_t *store = keyset_store((const keyset_session_t *)(const void *)scratch);
-    uint32_t count = store->n_keys <= SIGNIN_KEY_COUNT_MAX ? store->n_keys : 0u;
+static const keyset_store_t *session_store(unsigned char *scratch) {
+    core_arena_t room;
+    const keyset_session_t *session = NULL;
+    if (!core_arena_init(&room, scratch + SIGNIN_FETCH_SESSION_AT, sizeof(keyset_session_t))) return NULL;
+    session = core_arena_alloc(&room, sizeof *session, _Alignof(keyset_session_t));
+    return session == NULL ? NULL : keyset_store(session);
+}
+
+static void give_keys(const signin_pace *pace, unsigned char *scratch, ev_out *out) {
+    const keyset_store_t *store = session_store(scratch);
+    uint32_t count;
     uint32_t issuer_bytes = signin_pace_issuer_shown(pace);
     signin_keys_fetched fixed;
     unsigned char *place;
+    if (store == NULL) return;
+    count = store->n_keys <= SIGNIN_KEY_COUNT_MAX ? store->n_keys : 0u;
     memset(&fixed, 0, sizeof fixed);
     fixed.issuer_bytes = core_at_most_u16(issuer_bytes, SIGNIN_HOST_MAX);
     fixed.keys_bytes = count * KEYSET_KEY_RECORD_BYTES;

@@ -11,6 +11,8 @@
 
 enum { PLAN_NARROW_BELOW = 360 };
 
+_Static_assert(CLUBD_PAGES_MENU == (int)BLOCKPAGE_ENTRIES, "no more pages are taken into the menu than it shows");
+
 static const may_person plan_viewer = {.flags = MAY_IS_ACTIVE | MAY_IS_OWNER};
 static const char *const plan_viewer_pages[] = {"tonight", "nights", "night", "shifts", "bar", "group",
                                                 "product", "knowhow", "article", "posts", "post", "menu"};

@@ -89,7 +89,7 @@ static void model_fold(counts_members_book *model, uint32_t person, const unsign
 }
 
 static void fold_both(fuzz_case *current, uint32_t person, const unsigned char *email, uint32_t length) {
-    require(members_bench_fold_known(person, email, length, true) == EVTEST_OK);
+    require(tally_members_fold_known(person, email, length, true) == EVTEST_OK);
     model_fold(&current->model, person, email, length);
 }
 
@@ -119,23 +119,23 @@ static void fold_record(fuzz_case *current, const uint8_t *record) {
 }
 
 static void check_book(const fuzz_case *current) {
-    require(memcmp(members_bench_book_state(), &current->model, sizeof current->model) == 0);
+    require(memcmp(tally_members_book_state(), &current->model, sizeof current->model) == 0);
 }
 
 static void expect_output(const fuzz_fixed *fixed, const unsigned char *tail, uint32_t tail_bytes) {
     ev_head head;
     const unsigned char *payload = NULL;
-    require(evtest_output(&members_bench_kit()->bench, 0, &head, &payload));
+    require(evtest_output(&tally_members_kit()->bench, 0, &head, &payload));
     require(head.kind == fixed->kind && head.len == fixed->fixed_bytes + tail_bytes);
     require(memcmp(payload, fixed->fixed, fixed->fixed_bytes) == 0);
     if (tail_bytes > 0u) require(memcmp(payload + fixed->fixed_bytes, tail, tail_bytes) == 0);
 }
 
 static void check_ask_output(const fuzz_case *current, const unsigned char *email, uint32_t length) {
-    caller_known known = {.conn = members_bench_conn()};
-    caller_refused refused = {.conn = members_bench_conn(), .email_bytes = (uint16_t)length};
+    caller_known known = {.conn = tally_members_conn()};
+    caller_refused refused = {.conn = tally_members_conn(), .email_bytes = (uint16_t)length};
     int held = find_member(&current->model, email, length);
-    require(evtest_output_count(&members_bench_kit()->bench) == 1);
+    require(evtest_output_count(&tally_members_kit()->bench) == 1);
     if (!well_formed(email, length)) {
         refused.reason = CALLER_BAD_EMAIL;
         expect_output(&(fuzz_fixed){COUNTS_CALLER_REFUSED, sizeof refused, &refused}, email, length);
@@ -155,7 +155,7 @@ static void check_ask_output(const fuzz_case *current, const unsigned char *emai
 }
 
 static void ask_case(const fuzz_case *current, const unsigned char *email, uint32_t length) {
-    require(members_bench_ask_bytes(email, length, "") == EVTEST_OK);
+    require(tally_members_ask_bytes(email, length, "") == EVTEST_OK);
     check_ask_output(current, email, length);
     check_book(current);
 }
@@ -168,18 +168,18 @@ static void start_case(fuzz_case *current) {
     uint32_t count = current->model.count < COUNTS_MEMBERS_MAX ? current->model.count : COUNTS_MEMBERS_MAX;
     static counts_members_book before;
     before = current->model;
-    require(evtest_kit_start(members_bench_kit(), 2, 5000) == EVTEST_OK);
+    require(evtest_kit_start(tally_members_kit(), 2, 5000) == EVTEST_OK);
     for (uint32_t index = 0; index < count; index++) {
         const counts_member *member = &before.members[index];
         if (member->person == 0u || member->email_bytes < 1u || member->email_bytes > COUNTS_MEMBER_EMAIL_MAX) continue;
-        require(evtest_output(&members_bench_kit()->bench, sent, &head, &payload));
+        require(evtest_output(&tally_members_kit()->bench, sent, &head, &payload));
         memcpy(&known, payload, sizeof known);
         require(known.conn == 0u && known.person == member->person && known.email_bytes == member->email_bytes);
         require(memcmp(payload + sizeof known, member->email, member->email_bytes) == 0);
         model_fold(&current->model, member->person, (const unsigned char *)member->email, member->email_bytes);
         sent++;
     }
-    require(evtest_output_count(&members_bench_kit()->bench) == sent);
+    require(evtest_output_count(&tally_members_kit()->bench) == sent);
     check_book(current);
 }
 
@@ -202,7 +202,7 @@ static void garbage_case(fuzz_case *current, const uint8_t *rest, size_t rest_si
     memset(&garbage, 0, sizeof garbage);
     memcpy(&garbage, rest, rest_size < sizeof garbage ? rest_size : sizeof garbage);
     if ((flags >> 2) % 4u != 0u) garbage.count = counts[((flags >> 2) % 4u) - 1u];
-    require(evtest_kit_preset(members_bench_kit(), "counts.members", &garbage, sizeof garbage) == EVTEST_OK);
+    require(evtest_kit_preset(tally_members_kit(), "counts.members", &garbage, sizeof garbage) == EVTEST_OK);
     current->model = garbage;
     check_book(current);
     start_case(current);
@@ -211,7 +211,7 @@ static void garbage_case(fuzz_case *current, const uint8_t *rest, size_t rest_si
 }
 
 static void unlike_case(size_t rest_size) {
-    static members_bench_book out;
+    static tally_members_book out;
     static counts_members_state state;
     static const char tail[] = "a@b.orgabcdefghijklmnop";
     unsigned char payload[CALLER_KNOWN_BYTES + 8] = {0};
@@ -223,7 +223,7 @@ static void unlike_case(size_t rest_size) {
     memcpy(payload + sizeof known, tail, 8);
     counts_members_module.selectors[0].folds[0].fold(&state, &head, payload);
     require(head.len - CALLER_KNOWN_BYTES == 5u ? state.book.count == 1u : state.book.count == 0u && state.book.ignored == 1u);
-    members_bench_direct(&state.book, tail, tail_bytes, &out);
+    tally_members_direct(&state.book, tail, tail_bytes, &out);
     require(tail_bytes == 10u ? out.reserves == 1u : out.reserves == 0u);
 }
 
@@ -234,7 +234,7 @@ static void run_case(const uint8_t *data, size_t size) {
     if (count > (size - HEADER_BYTES) / RECORD_BYTES) count = (size - HEADER_BYTES) / RECORD_BYTES;
     used = HEADER_BYTES + count * RECORD_BYTES;
     memset(&current, 0, sizeof current);
-    require(members_bench_open());
+    require(tally_members_open());
     for (size_t index = 0; index < count; index++) fold_record(&current, data + HEADER_BYTES + index * RECORD_BYTES);
     check_book(&current);
     if ((data[0] & 0x40u) != 0 && (data[0] & 3u) == 2u) {

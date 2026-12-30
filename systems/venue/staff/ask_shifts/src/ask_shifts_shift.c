@@ -42,8 +42,7 @@ bool ask_shifts_minutes_between(int64_t later, int64_t earlier, int16_t *minutes
     if (earlier > 0 && later < INT64_MIN + earlier) return false;
     difference = (later - earlier) / ASK_SHIFTS_MINUTE_S;
     if (difference < -SHIFTS_OFFSET_MAX_MIN || difference > SHIFTS_OFFSET_MAX_MIN) return false;
-    *minutes = (int16_t)difference;
-    return true;
+    return core_narrow_i16(difference, minutes);
 }
 
 static int64_t ask_shifts_on_night(const shifts_event *event, uint16_t minute) {

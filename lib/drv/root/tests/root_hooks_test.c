@@ -174,8 +174,8 @@ static const plis_sys_t *root_hooks_test_net(void) {
 static bool root_hooks_test_signature(char *signature) {
     static const char hex[] = "0123456789abcdef";
     uint8_t tag[32];
-    if (!hmac_sha256(ROOT_HOOKS_TEST_PAGE_SECRET, sizeof ROOT_HOOKS_TEST_PAGE_SECRET - 1u,
-                     ROOT_HOOKS_TEST_BODY, sizeof ROOT_HOOKS_TEST_BODY - 1u, tag)) {
+    if (!hmac_sha256((hmac_bytes_t){ROOT_HOOKS_TEST_PAGE_SECRET, sizeof ROOT_HOOKS_TEST_PAGE_SECRET - 1u},
+                     (hmac_bytes_t){ROOT_HOOKS_TEST_BODY, sizeof ROOT_HOOKS_TEST_BODY - 1u}, tag)) {
         return false;
     }
     for (size_t index = 0; index < sizeof tag; index++) {

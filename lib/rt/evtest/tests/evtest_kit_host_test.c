@@ -230,7 +230,7 @@ static ev_subsystem announce_subsystems[2];
 static const ev_subsystem *announce_of(uint32_t copy) {
     announce_instances[copy] = (ev_instance){.module = &announce_module, .state = &rest_copies[copy].taken,
                                              .state_bytes = sizeof(rest_taken)};
-    announce_subsystems[copy] = (ev_subsystem){.name = "rest", .catalog = &tower_rest_catalog,
+    announce_subsystems[copy] = (ev_subsystem){.name = "rest", .catalog = &hall_rest_catalog,
                                                .instances = &announce_instances[copy], .instance_count = 1};
     return &announce_subsystems[copy];
 }
@@ -263,7 +263,7 @@ static const ev_system *front_of(bool routed) {
 
 static const ev_application *second_of(const ev_subsystem *subsystem, bool routed) {
     second_system = (ev_system){.name = "tower", .subsystems = subsystem, .subsystem_count = 1,
-                                .foreign = routed ? &tower_foreign_catalog : NULL, .step_bytes = REST_STEP_BYTES};
+                                .foreign = routed ? &hall_foreign_catalog : NULL, .step_bytes = REST_STEP_BYTES};
     second_routes[0] = (ev_route){.from = 0, .from_kind = DOCK_SENT, .into = SECOND, .into_kind = REST_SENT,
                                   .entry = &dock_sent_entry};
     second_systems[0] = front_of(routed);
@@ -274,7 +274,7 @@ static const ev_application *second_of(const ev_subsystem *subsystem, bool route
 }
 
 static bool open_second_kit(const ev_subsystem *subsystem, const char *module) {
-    evtest_config config = {.system_name = "tower", .subsystem = subsystem, .foreign = &tower_foreign_catalog,
+    evtest_config config = {.system_name = "tower", .subsystem = subsystem, .foreign = &hall_foreign_catalog,
                             .module = module, .area = second_area, .area_bytes = sizeof second_area,
                             .scratch = second_scratch, .scratch_bytes = sizeof second_scratch,
                             .system_number = SECOND_NUMBER};
