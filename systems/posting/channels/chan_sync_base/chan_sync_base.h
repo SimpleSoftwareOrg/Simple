@@ -219,6 +219,7 @@ __attribute__((warn_unused_result)) uint32_t chan_sync_backoff_s(uint32_t base_s
 __attribute__((warn_unused_result)) uint32_t chan_sync_next_call_of(const chan_sync_book *book);
 __attribute__((warn_unused_result)) bool chan_sync_refresh_floor_ok(const chan_sync_channel *chan, int64_t now_utc);
 __attribute__((warn_unused_result)) bool chan_sync_takes_token(uint8_t service);
+__attribute__((warn_unused_result)) uint8_t chan_sync_send_step(uint8_t service);
 __attribute__((warn_unused_result)) uint16_t chan_sync_token_use(uint32_t life_s);
 __attribute__((warn_unused_result)) bool chan_sync_token_held(const chan_sync_channel *chan, int64_t now_utc);
 __attribute__((warn_unused_result)) uint32_t chan_sync_token_wait(const chan_sync_channel *chan, int64_t now_utc);

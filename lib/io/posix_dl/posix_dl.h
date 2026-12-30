@@ -1,0 +1,48 @@
+#ifndef LIB_IO_POSIX_DL_POSIX_DL_H
+#define LIB_IO_POSIX_DL_POSIX_DL_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+enum { PDL_DIGEST_BYTES = 32, PDL_REASON_CAP = 160, PDL_FILE_MAX = 16777216 };
+
+typedef enum pdl_result {
+    PDL_OK = 0,
+    PDL_ARG,
+    PDL_STATIC,
+    PDL_COPY,
+    PDL_SIZE,
+    PDL_DIGEST,
+    PDL_SHAPE,
+    PDL_LOAD,
+    PDL_SYMBOL,
+    PDL_NUMBERS,
+    PDL_CLOSE
+} pdl_result;
+
+typedef struct pdl_order {
+    int32_t source;
+    const uint8_t *digest;
+    const char *symbol;
+    const char *label;
+    const uint32_t *numbers;
+    uint32_t number_count;
+} pdl_order;
+
+typedef struct pdl_file {
+    void *handle;
+    const void *exported;
+    size_t size;
+    int32_t copy;
+    char reason[PDL_REASON_CAP];
+} pdl_file;
+
+__attribute__((warn_unused_result)) int32_t pdl_folder(const char *path);
+__attribute__((warn_unused_result)) int32_t pdl_step(int32_t folder, const char *name);
+__attribute__((warn_unused_result)) int32_t pdl_source(int32_t folder, const char *name);
+__attribute__((warn_unused_result)) pdl_result pdl_open(pdl_file *file, const pdl_order *order);
+__attribute__((warn_unused_result)) pdl_result pdl_close(pdl_file *file);
+__attribute__((warn_unused_result)) const char *pdl_result_name(pdl_result result);
+
+#endif

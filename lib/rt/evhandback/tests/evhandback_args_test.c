@@ -98,6 +98,7 @@ static void t_oversized_answer_and_runaway_run_fail(ctest_t *test) {
 
     setup_args(test);
     evhandback_kit_new.force_run_forever = true;
+    evhandback_kit_new.steps_of_forced_runs = 1;
     CHECK_EQ_I64(test, evhandback_check(&g_config, &evhandback_kit_answers, &evhandback_kit_report), EVHANDBACK_IO);
     CHECK_EQ_I64(test, evhandback_kit_report.phase, EVHANDBACK_PHASE_NEW_RUN);
     CHECK_EQ_U64(test, evhandback_kit_new.run_calls, EVHANDBACK_MAX_RUN_CALLS);

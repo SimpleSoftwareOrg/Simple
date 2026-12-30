@@ -52,5 +52,5 @@ callbacks = [
 
 [module."//apps/club/clubd:status"]
 callbacks = [
-    "read_command.print",
+    "clubd_read_command.print",
 ]

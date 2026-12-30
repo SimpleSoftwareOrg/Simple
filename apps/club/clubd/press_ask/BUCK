@@ -4,7 +4,6 @@ c_library(
     name = "press_ask",
     srcs = [
         "src/press_ask.c",
-        "src/press_ask_held.c",
         "src/press_ask_place.c",
         "src/press_ask_rows.c",
         "src/press_ask_sheet.c",
@@ -41,4 +40,11 @@ c_library(
     visibility = ["//apps/club/clubd/..."],
 )
 
-c_test(name = "press_ask_desk_test", srcs = ["tests/press_ask_desk_test.c"], deps = [":press_ask"])
+c_library(
+    name = "held",
+    srcs = ["src/press_ask_held.c"],
+    exported_deps = [":press_ask"],
+    visibility = ["//apps/club/clubd/press_ask/..."],
+)
+
+c_test(name = "press_ask_desk_test", srcs = ["tests/press_ask_desk_test.c"], deps = [":held", ":press_ask"])

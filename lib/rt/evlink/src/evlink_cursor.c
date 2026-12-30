@@ -1,4 +1,5 @@
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "lib/rt/evlink/src/evlink_internal.h"
@@ -10,14 +11,29 @@ evlink_rc evlink_file_rc(rawfile_rc result) {
     return EVLINK_IO;
 }
 
+static uint64_t noted_place(const evlink *links, const evlink_target *slot) {
+    uint64_t place = slot->next < slot->seek ? slot->seek : slot->next;
+    bool behind_the_noted = slot->seek != 0 && place > slot->last;
+    return behind_the_noted && place < links->noted_end ? links->noted_end : place;
+}
+
 static bool cursor_at_next(evlink *links, uint16_t target) {
     evlink_target *slot = &links->targets[target];
     unsigned char *window = links->args.windows + (uint64_t)target * links->args.window_bytes;
+    slot->next = noted_place(links, slot);
     if (slot->cursor.window != NULL && slot->cursor.offset == slot->next) return true;
     return rawfile_cursor_init(&slot->cursor, window, links->args.window_bytes, slot->next);
 }
 
-evlink_rc evlink_find(evlink *links, uint16_t target) {
+static bool spent(evlink_allowance *allowance, uint32_t size) {
+    uint64_t cost;
+    if (allowance == NULL) return false;
+    cost = allowance->record_cost + (uint64_t)size * allowance->byte_cost;
+    allowance->left = allowance->left > cost ? allowance->left - cost : 0;
+    return allowance->left == 0;
+}
+
+evlink_rc evlink_find(evlink *links, uint16_t target, evlink_allowance *allowance) {
     evlink_target *slot = &links->targets[target];
     if (slot->ready) return EVLINK_OK;
     if (!slot->known || !cursor_at_next(links, target)) return EVLINK_ARG;
@@ -31,6 +47,7 @@ evlink_rc evlink_find(evlink *links, uint16_t target) {
             return EVLINK_OK;
         }
         slot->next = slot->cursor.offset;
+        if (spent(allowance, slot->record.size)) return EVLINK_LATER;
     }
 }
 
@@ -38,15 +55,19 @@ static bool target_usable(const evlink *links, uint16_t target) {
     return links != NULL && target < evlink_system_total(links);
 }
 
-evlink_rc evlink_peek(evlink *links, uint16_t target, evlink_delivery *delivery) {
+evlink_rc evlink_peek_within(evlink *links, uint16_t target, evlink_allowance *allowance, evlink_delivery *delivery) {
     evlink_rc result;
     if (!target_usable(links, target) || delivery == NULL) return EVLINK_ARG;
-    result = evlink_find(links, target);
+    result = evlink_find(links, target, allowance);
     if (result != EVLINK_OK) return result;
     delivery->target = target;
     delivery->kind = links->targets[target].kind;
     delivery->record = links->targets[target].record;
     return EVLINK_OK;
+}
+
+evlink_rc evlink_peek(evlink *links, uint16_t target, evlink_delivery *delivery) {
+    return evlink_peek_within(links, target, NULL, delivery);
 }
 
 void evlink_take(evlink *links, uint16_t target) {
@@ -65,7 +86,7 @@ uint64_t evlink_pending(evlink *links, uint16_t target) {
     if (!target_usable(links, target)) return 0;
     slot = &links->targets[target];
     saved = slot->next;
-    while (evlink_find(links, target) == EVLINK_OK) {
+    while (evlink_find(links, target, NULL) == EVLINK_OK) {
         count++;
         evlink_take(links, target);
     }

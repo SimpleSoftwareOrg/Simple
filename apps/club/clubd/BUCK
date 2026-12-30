@@ -55,6 +55,8 @@ c_library(
     srcs = [
         "clubd_page.c",
         "clubd_page_blocks.c",
+        "clubd_page_check.c",
+        "clubd_page_held.c",
         "clubd_page_kept.c",
         "clubd_page_keys.c",
         "clubd_page_switches.c",
@@ -150,7 +152,32 @@ c_library(
 c_binary(
     name = "clubd",
     srcs = ["main.c"],
-    deps = [":status"],
+    deps = [":words"],
+)
+
+c_library(
+    name = "words",
+    srcs = ["clubd_words.c"],
+    headers = ["clubd_words.h"],
+    deps = [
+        ":status",
+        "//apps/club/app:app",
+        "//tools/evnames:evnames",
+        "//tools/fill:fill",
+    ],
+)
+
+c_test(
+    name = "words_test",
+    srcs = ["tests/words_test.c"],
+    deps = [
+        ":kit",
+        ":status",
+        ":words",
+        "//apps/club/app:app",
+        "//tools/evnames:evnames",
+        "//tools/fill:fill",
+    ],
 )
 
 c_library(
@@ -480,6 +507,18 @@ c_test(
 )
 
 c_test(
+    name = "page_press_exchange_test",
+    srcs = ["tests/page_press_exchange_test.c"],
+    deps = [
+        ":page",
+        ":page_press_ask_kit",
+        "//apps/club/clubd/press:press",
+        "//systems/front/mcp/catalog:catalog",
+        "//systems/posting/editorial/posting_fields:posting_fields",
+    ],
+)
+
+c_test(
     name = "page_press_ask_edge_test",
     srcs = ["tests/page_press_ask_edge_test.c"],
     deps = [
@@ -705,9 +744,30 @@ c_test(
 )
 
 c_test(
+    name = "page_screens_room_test",
+    srcs = ["tests/page_screens_room_test.c", "tests/page_screens_kit.c"],
+    deps = [":page", ":page_screens_kit", "//apps/club/app:app", "//lib/drv/pageserve:pageserve", "//lib/mod/screenbook/catalog:book"],
+)
+
+c_test(
     name = "page_screens_empty_test",
     srcs = ["tests/page_screens_empty_test.c", "tests/page_screens_kit.c"],
     deps = [":page_press_ask_kit", ":page_screens_kit", "//apps/club/app:app", "//lib/mod/screenbook/catalog:book"],
+)
+
+c_test(
+    name = "page_screens_menu_test",
+    srcs = ["tests/page_screens_menu_test.c", "tests/page_screens_kit.c"],
+    deps = [
+        "//apps/club/clubd/plan:plan",
+        ":page",
+        ":page_press_ask_kit",
+        ":page_screens_kit",
+        "//apps/club/app:app",
+        "//lib/drv/pageserve:pageserve",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/screenbook/catalog:book",
+    ],
 )
 
 c_test(

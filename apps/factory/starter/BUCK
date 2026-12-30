@@ -84,6 +84,7 @@ c_test(
         ":starterkit",
         "//lib/io/osal:osal",
     ],
+    threads = True,
 )
 
 c_test(

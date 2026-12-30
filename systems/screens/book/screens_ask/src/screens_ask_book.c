@@ -39,7 +39,8 @@ screenbook_name screens_ask_name_of(const screenbook_found *found) {
 }
 
 bool screens_ask_fits(screens_ask_run *run, const screenbook_name *name, core_str_t text) {
-    const screens_change change = {.book = run->book, .name = name->name, .text = text, .kind = name->kind};
+    const screens_change change = {.room = run->scratch->club, .room_bytes = sizeof run->scratch->club,
+                                   .book = run->book, .name = name->name, .text = text, .kind = name->kind};
     core_buf_truncate(&run->why, 0);
     if (screens_of_the_club.check(&change, &run->why)) return true;
     screens_ask_refuse(run, "Refused: the document of the ");
@@ -50,7 +51,8 @@ bool screens_ask_fits(screens_ask_run *run, const screenbook_name *name, core_st
 }
 
 bool screens_ask_goes_back(screens_ask_run *run, const screenbook_name *name, core_str_t text) {
-    const screens_change change = {.book = run->book, .name = name->name, .text = text, .kind = name->kind, .back = true};
+    const screens_change change = {.room = run->scratch->club, .room_bytes = sizeof run->scratch->club,
+                                   .book = run->book, .name = name->name, .text = text, .kind = name->kind, .back = true};
     core_buf_truncate(&run->why, 0);
     if (screens_of_the_club.check(&change, &run->why)) return true;
     screens_ask_refuse(run, "Refused: the ");

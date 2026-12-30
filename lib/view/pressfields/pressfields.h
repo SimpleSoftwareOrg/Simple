@@ -12,6 +12,7 @@
 #include "lib/view/form/form_read.h"
 
 enum { PRESSFIELDS_MAX = 24, PRESSFIELDS_CHOICES_MAX = FORM_CHOICES_MOST, PRESSFIELDS_WORDS_BYTES = 400, PRESSFIELDS_ARENA_BYTES = 65536 };
+enum { PRESSFIELDS_CLEAN_BYTES = 1024 };
 
 typedef enum {
     PRESSFIELDS_AS_DECLARED = 0,
@@ -78,10 +79,17 @@ typedef struct pressfields_fault {
     form_sentence said;
 } pressfields_fault;
 
+typedef struct pressfields_work {
+    char trial[PRESSFIELDS_CLEAN_BYTES];
+    char clean[PRESSFIELDS_CLEAN_BYTES];
+    form_sentence said;
+} pressfields_work;
+
 typedef struct pressfields_faults {
     pressfields_fault rows[PRESSFIELDS_MAX];
     uint32_t count;
     uint8_t reserved[4];
+    pressfields_work work;
 } pressfields_faults;
 
 typedef enum { PRESSFIELDS_READ = 0, PRESSFIELDS_FAULTS = 1, PRESSFIELDS_STRANGE = 2 } pressfields_rc;
