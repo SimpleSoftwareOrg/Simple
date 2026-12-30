@@ -109,10 +109,11 @@ void chan_sync_classify_done(const chan_sync_channel *chan, const chan_sync_item
 __attribute__((warn_unused_result)) bool chan_sync_answer_is_of_before(const chan_sync_channel *chan, const chan_sync_item *item,
                                                                       const outcall_done *event, const chan_sync_parsed_done *parsed);
 void chan_sync_quota_on_done(chan_sync_after *after, const outcall_done *event, uint8_t channel, ev_out *out);
-__attribute__((warn_unused_result)) bool chan_sync_start_quota(chan_sync_after *after, uint8_t channel, const chan_sync_item *due, ev_out *out);
+void chan_sync_start_quota(chan_sync_after *after, uint8_t channel, const chan_sync_item *due, ev_out *out);
 
 __attribute__((warn_unused_result)) bool chan_sync_emit_picture_wanted(ev_out *out, const channels_picture_wanted *event);
 __attribute__((warn_unused_result)) chan_sync_picture_step chan_sync_picture_of(const chan_sync_after *after, const chan_sync_item *item);
+void chan_sync_tell_refusal(chan_sync_after *after, uint32_t index, ev_out *out);
 __attribute__((warn_unused_result)) bool chan_sync_refuse_unsent(chan_sync_after *after, uint32_t index, ev_out *out);
 __attribute__((warn_unused_result)) bool chan_sync_hand_over(chan_sync_after *after, uint8_t channel, ev_out *out);
 void chan_sync_tell_room(chan_sync_after *after, ev_out *out);

@@ -44,7 +44,7 @@ static uint32_t chan_setup_watch_links_used(const chan_watch_book *watch) {
     return used;
 }
 
-static bool chan_setup_read_policy(args_reader *reader, channels_watch_config *cfg, bool *has_pol, bool *bad) {
+static void chan_setup_read_policy(args_reader *reader, channels_watch_config *cfg, bool *has_pol, bool *bad) {
     uint64_t first = 0u, repeat = 0u, days = 0u;
     args_rc got_f = args_u64(reader, &FIELD_FIRST, &first);
     args_rc got_r = args_u64(reader, &FIELD_REPEAT, &repeat);
@@ -52,14 +52,10 @@ static bool chan_setup_read_policy(args_reader *reader, channels_watch_config *c
     bool any = got_f != ARGS_ABSENT || got_r != ARGS_ABSENT || got_d != ARGS_ABSENT;
     bool all = got_f == ARGS_GIVEN && got_r == ARGS_GIVEN && got_d == ARGS_GIVEN;
     *has_pol = all;
-    if (!any) return true;
-    if (!all || !core_narrow_u32(first, &cfg->first_delay_s) ||
-        !core_narrow_u32(repeat, &cfg->repeat_s) ||
-        !core_narrow_u16(days, &cfg->watch_days)) {
+    if (any && (!all || !core_narrow_u32(first, &cfg->first_delay_s) || !core_narrow_u32(repeat, &cfg->repeat_s) ||
+                !core_narrow_u16(days, &cfg->watch_days))) {
         *bad = true;
-        return false;
     }
-    return true;
 }
 
 static bool chan_setup_until_valid(uint64_t raw_ch, core_str_t pub_hex, int64_t until_utc,
@@ -70,7 +66,7 @@ static bool chan_setup_until_valid(uint64_t raw_ch, core_str_t pub_hex, int64_t 
     return true;
 }
 
-static bool chan_setup_read_until(args_reader *reader, channels_watch_until_set *item, bool *has_until, bool *bad) {
+static void chan_setup_read_until(args_reader *reader, channels_watch_until_set *item, bool *has_until, bool *bad) {
     uint64_t raw_ch = 0u;
     core_str_t pub_hex = {0};
     int64_t until_utc = 0;
@@ -79,9 +75,7 @@ static bool chan_setup_read_until(args_reader *reader, channels_watch_until_set 
     args_rc got_u = args_i64(reader, &FIELD_UNTIL, &until_utc);
     bool any = got_c != ARGS_ABSENT || got_p != ARGS_ABSENT || got_u != ARGS_ABSENT;
     *has_until = got_c == ARGS_GIVEN && got_p == ARGS_GIVEN && got_u == ARGS_GIVEN;
-    if (!any) return true;
-    if (!*has_until || !chan_setup_until_valid(raw_ch, pub_hex, until_utc, item)) { *bad = true; return false; }
-    return true;
+    if (any && (!*has_until || !chan_setup_until_valid(raw_ch, pub_hex, until_utc, item))) *bad = true;
 }
 
 static uint8_t chan_setup_watch_kind(const chan_setup_watch_req *req) {
@@ -114,8 +108,8 @@ void chan_setup_do_watch(chan_setup_run *run) {
     args_keys keys = {.names = WATCH_KEYS, .count = sizeof WATCH_KEYS / sizeof WATCH_KEYS[0]};
     chan_setup_watch_req req = {.cfg = {.person = run->call->ticket.person}};
     args_known(run->reader, &keys);
-    (void)chan_setup_read_policy(run->reader, &req.cfg, &req.has_pol, &req.bad);
-    (void)chan_setup_read_until(run->reader, &req.until_ev, &req.has_until, &req.bad);
+    chan_setup_read_policy(run->reader, &req.cfg, &req.has_pol, &req.bad);
+    chan_setup_read_until(run->reader, &req.until_ev, &req.has_until, &req.bad);
     if (req.bad || args_failing(run->reader) || (!req.has_pol && !req.has_until)) {
         chan_setup_finish_fail(run, CHANNELS_SETUP_OUTCOME_INVALID, CHAN_SETUP_REASON_BAD_ARGS,
                                "Refused: provide all 3 watch policy fields or all 3 watch_until fields.\n");
@@ -128,7 +122,7 @@ static void chan_setup_show_one(chan_setup_buf *buf, const chan_setup_facts *fac
     const posting_content_channel *slot = &facts->content->channels[channel - 1u];
     const chan_sync_channel *sync = chan_sync_channel_of(facts->sync, channel);
     bool has_route = false, has_ids = false;
-    (void)chan_setup_has_route_and_ids(facts->content, channel, &has_route, &has_ids);
+    chan_setup_has_route_and_ids(facts->content, channel, &has_route, &has_ids);
     if (slot->has_desc == 0u && slot->has_set == 0u && (sync == NULL || sync->switch_on == 0u)) return;
     chan_setup_buf_kv(buf, "  ch=", channel);
     chan_setup_buf_kv(buf, " mode=", slot->mode);

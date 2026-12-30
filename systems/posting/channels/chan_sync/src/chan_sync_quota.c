@@ -131,14 +131,13 @@ static void fill_quota_want(const chan_sync_channel *chan, uint32_t call, const 
     fill_quota_arg(chan->channel, due, want);
 }
 
-bool chan_sync_start_quota(chan_sync_after *after, uint8_t channel, const chan_sync_item *due, ev_out *out) {
+void chan_sync_start_quota(chan_sync_after *after, uint8_t channel, const chan_sync_item *due, ev_out *out) {
     const chan_sync_channel *chan = &after->book.channels[channel - 1];
     channels_started started;
     outcall_want want;
     uint32_t call = chan_sync_next_call_of(&after->book);
     fill_quota_started(channel, chan->service, call, &started);
     fill_quota_want(chan, call, due, &want);
-    if (!chan_sync_emit_started(out, &started) || !chan_sync_emit_want(out, &want)) return false;
+    if (!chan_sync_emit_started(out, &started) || !chan_sync_emit_want(out, &want)) return;
     chan_sync_book_on_started(&after->book, &after->head, &started);
-    return true;
 }

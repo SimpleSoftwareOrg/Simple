@@ -29,7 +29,7 @@ static bool chan_setup_names_place(const posting_content_state *content, uint8_t
            posting_route_names_place(&content->places.route_slot_ids[idx]);
 }
 
-bool chan_setup_has_route_and_ids(const posting_content_state *content, uint8_t channel, bool *has_route, bool *has_ids) {
+void chan_setup_has_route_and_ids(const posting_content_state *content, uint8_t channel, bool *has_route, bool *has_ids) {
     *has_route = false;
     *has_ids = posting_route_names_place(posting_route_channel_ids(&content->places, channel));
     for (uint32_t idx = 0u; idx < POSTING_CONTENT_ROUTES_CAP; idx++) {
@@ -38,7 +38,6 @@ bool chan_setup_has_route_and_ids(const posting_content_state *content, uint8_t 
         *has_route = true;
         if (chan_setup_names_place(content, channel, idx)) *has_ids = true;
     }
-    return *has_route && *has_ids;
 }
 
 static bool chan_setup_check_desc(chan_setup_run *run, uint8_t channel) {
@@ -69,7 +68,7 @@ static bool chan_setup_fail_switch(chan_setup_run *run, uint8_t reason, const ch
 static bool chan_setup_switch_ready(chan_setup_run *run, uint8_t channel, bool old_stopped) {
     bool has_route = false, has_ids = false;
     if (!chan_setup_check_desc(run, channel)) return false;
-    (void)chan_setup_has_route_and_ids(run->facts.content, channel, &has_route, &has_ids);
+    chan_setup_has_route_and_ids(run->facts.content, channel, &has_route, &has_ids);
     if (!has_route) {
         return chan_setup_fail_switch(run, CHAN_SETUP_REASON_NO_ROUTE,
                                       "Refused: channel needs an enabled route before turning the publish switch on.\n");

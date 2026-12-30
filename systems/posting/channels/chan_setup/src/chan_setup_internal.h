@@ -82,6 +82,7 @@ __attribute__((warn_unused_result)) const chan_sync_book *chan_setup_read_sync(c
 __attribute__((warn_unused_result)) const chan_watch_book *chan_setup_read_watch(const ev_view *view);
 __attribute__((warn_unused_result)) const posting_content_state *chan_setup_read_content(const ev_view *view);
 
+void chan_setup_emit_switch_followed(ev_out *out, const channels_switch_set *event);
 __attribute__((warn_unused_result)) bool chan_setup_emit_switch_set(ev_out *out, const channels_switch_set *event);
 void chan_setup_emit_switch_asked(ev_out *out, const channels_switch_asked *event);
 __attribute__((warn_unused_result)) bool chan_setup_emit_watch_config(ev_out *out, const channels_watch_config *event);
@@ -105,7 +106,7 @@ void chan_setup_buf_plain(chan_setup_buf *buf, const char *text, size_t len);
 
 void chan_setup_do_show(chan_setup_run *run);
 void chan_setup_do_switch(chan_setup_run *run);
-__attribute__((warn_unused_result)) bool chan_setup_has_route_and_ids(const posting_content_state *content, uint8_t channel, bool *has_route, bool *has_ids);
+void chan_setup_has_route_and_ids(const posting_content_state *content, uint8_t channel, bool *has_route, bool *has_ids);
 void chan_setup_do_agreed(chan_setup_run *run, const editorial_switch_agreed *agreed);
 void chan_setup_do_watch(chan_setup_run *run);
 void chan_setup_put_no_channel(chan_setup_buf *buf);

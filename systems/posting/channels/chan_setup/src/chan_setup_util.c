@@ -20,8 +20,7 @@ bool chan_setup_parse_hex_id(core_str_t text, uint8_t out[CHANNELS_ID_BYTES]) {
 }
 
 void chan_setup_hash_bytes(const void *bytes, size_t len, uint8_t out[SHA256_BYTES]) {
-    memset(out, 0, SHA256_BYTES);
-    (void)sha256_of(bytes, len, out);
+    if (!sha256_of(bytes, len, out)) memset(out, 0, SHA256_BYTES);
 }
 
 typedef struct chan_setup_reply_ctx {
