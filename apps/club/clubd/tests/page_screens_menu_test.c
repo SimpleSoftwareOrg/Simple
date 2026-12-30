@@ -216,6 +216,13 @@ static bool menu_each_alone(void) {
     return true;
 }
 
+static void menu_as_alone(ctest_t *test) {
+    for (uint32_t place = 0; place < MENU_SEATS; place++) {
+        CHECK_EQ_U64(test, menu_seats[place].step, PAGESERVE_DONE);
+        CHECK_EQ_STR(test, menu_seats[place].lines, menu_seats[place].alone);
+    }
+}
+
 static void t_looks_with_two_tries_and_none_step_in_turn(ctest_t *test) {
     CHECK(test, menu_two_tries() && menu_each_alone());
     CHECK(test, menu_has(menu_seats[0].alone, "Working times", "Bar"));
@@ -223,10 +230,7 @@ static void t_looks_with_two_tries_and_none_step_in_turn(ctest_t *test) {
     CHECK(test, menu_has(menu_seats[2].alone, "Bar", "Working times"));
     CHECK(test, menu_begin(0) && menu_begin(1) && menu_begin(2));
     for (uint32_t count = 0; count < MENU_STEPS; count++) menu_step(count % MENU_SEATS);
-    for (uint32_t place = 0; place < MENU_SEATS; place++) {
-        CHECK_EQ_U64(test, menu_seats[place].step, PAGESERVE_DONE);
-        CHECK_EQ_STR(test, menu_seats[place].lines, menu_seats[place].alone);
-    }
+    menu_as_alone(test);
 }
 
 static bool menu_both_open(uint32_t steps) {
