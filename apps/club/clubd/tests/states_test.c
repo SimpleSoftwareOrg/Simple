@@ -49,20 +49,23 @@ static uint32_t line_limit;
 static unsigned char file_bytes[FILE_ROOM];
 static bool covered[STATE_ROOM];
 
-static bool collect(void *context, bool error, core_str_t text) {
+static bool collect(void *context, core_str_t text) {
     (void)context;
     if (said.count >= line_limit || text.len >= LINE_BYTES) return false;
     memcpy(said.text[said.count], text.ptr, text.len);
     said.text[said.count][text.len] = '\0';
     said.count++;
-    said.errors += error ? 1u : 0u;
     return true;
+}
+
+static void collect_error(void *context, core_str_t text) {
+    if (collect(context, text)) said.errors++;
 }
 
 static clubd_status_sink fresh_sink(void) {
     memset(&said, 0, sizeof said);
     line_limit = LINES_MAX;
-    return (clubd_status_sink){NULL, collect};
+    return (clubd_status_sink){NULL, collect, collect_error};
 }
 
 static ports_kfs_t data_files(void) {

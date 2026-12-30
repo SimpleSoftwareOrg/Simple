@@ -43,10 +43,10 @@ static void put_hash(core_buf_t *text, const uint8_t *hash) {
 
 static bool say_unreadable(const states_walk *walk, const states_one *one) {
     core_buf_t text;
-    if (!core_buf_init(&text, states_line, sizeof states_line)) return false;
+    CORE_BUF_START(&text, states_line);
     clubd_put_word(&text, "clubd states: cannot read the state ");
     put_name(&text, walk, one);
-    (void)clubd_say(walk->sink, true, &text);
+    clubd_say_error(walk->sink, &text);
     return false;
 }
 
@@ -61,7 +61,7 @@ static bool say_hashed(states_walk *walk, const states_one *one, const uint8_t *
     if (hash != NULL) put_hash(&text, hash);
     walk->total++;
     walk->fixed += hash == NULL ? 1u : 0u;
-    return clubd_say(walk->sink, false, &text);
+    return clubd_say(walk->sink, &text);
 }
 
 static bool say_state(states_walk *walk, const states_one *one) {
@@ -95,12 +95,12 @@ static bool say_total(const states_walk *walk) {
     core_buf_put_u64(&text, walk->total - walk->fixed);
     clubd_put_word(&text, " fixed=");
     core_buf_put_u64(&text, walk->fixed);
-    return clubd_say(walk->sink, false, &text);
+    return clubd_say(walk->sink, &text);
 }
 
 int32_t clubd_states_say(const evplan *plan, clubd_status_sink sink) {
     states_walk walk = {.plan = plan, .sink = sink};
-    if (sink.line == NULL || evplan_system_count(plan) == 0) return CLUBD_STATUS_FAILED;
+    if (sink.line == NULL || sink.error == NULL || evplan_system_count(plan) == 0) return CLUBD_STATUS_FAILED;
     for (uint16_t system = 0; system < evplan_system_count(plan); system++) {
         for (uint16_t number = 0; number < evplan_instance_count(plan, system); number++) {
             if (!say_instance(&walk, evplan_instance_at(plan, system, number))) return CLUBD_STATUS_FAILED;
@@ -111,7 +111,7 @@ int32_t clubd_states_say(const evplan *plan, clubd_status_sink sink) {
 
 static int32_t say_unread(clubd_status_sink sink, const evreplay_report *report) {
     core_buf_t text;
-    if (!core_buf_init(&text, states_line, sizeof states_line)) return CLUBD_STATUS_FAILED;
+    CORE_BUF_START(&text, states_line);
     clubd_put_word(&text, "clubd states: cannot read the event file: replay result ");
     core_buf_put_u64(&text, (uint64_t)report->result);
     clubd_put_word(&text, " system ");
@@ -120,17 +120,17 @@ static int32_t say_unread(clubd_status_sink sink, const evreplay_report *report)
     core_buf_put_u64(&text, report->step_seq);
     clubd_put_word(&text, " offset ");
     core_buf_put_u64(&text, report->offset);
-    (void)clubd_say(sink, true, &text);
+    clubd_say_error(sink, &text);
     return CLUBD_STATUS_FAILED;
 }
 
 int32_t clubd_states_print(ports_kfs_t files, clubd_status_sink sink, evreplay_report *report) {
     const evreplay *replay;
-    if (sink.line == NULL || report == NULL || files.ops == NULL) return CLUBD_STATUS_FAILED;
+    if (sink.line == NULL || sink.error == NULL || report == NULL || files.ops == NULL) return CLUBD_STATUS_FAILED;
     replay = clubd_replay_run(files, report);
     if (replay == NULL) return say_unread(sink, report);
     if (report->skipped != 0) {
-        (void)clubd_say_newer(sink, "clubd states", report);
+        clubd_say_newer(sink, "clubd states", report);
         return CLUBD_STATUS_FAILED;
     }
     if (report->torn_bytes != 0) {

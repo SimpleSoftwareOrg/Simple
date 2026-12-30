@@ -86,7 +86,7 @@ bool club_life_before_open(club_life_before *before, uint32_t has, uint32_t down
     log = (club_life_log){.bytes = before_log.bytes, .count = before_log.used, .wall_s = before->stopped_utc + down_s};
     club_order_world_clear();
     for (uint32_t number = 1; number <= CLUB_LIFE_BEFORE_EVENTS; number++) {
-        (void)club_life_before_world(number);
+        club_life_before_world(number);
     }
     return club_life_start_on(&log, has);
 }

@@ -15,6 +15,7 @@
 #include "apps/club/clubd/page_first_narrow.h"
 #include "lib/view/may/may.h"
 #include "lib/view/words/words.h"
+#include "rt/require.h"
 #include "systems/front/system/front_needs.h"
 
 _Static_assert((int)PAGESERVE_HOLD_COMPONENTS == (int)SCREENFRAME_ALL_COMPONENTS && (int)PAGESERVE_HOLD_VALUES == (int)SCREENFRAME_ALL_VALUES,
@@ -102,7 +103,7 @@ void clubd_page_told(void *context, const root_page_facts *facts) {
     desk->links = facts->links;
     desk->link_count = facts->link_count;
     desk->note = facts->note;
-    (void)pagelook_open(&desk->look, desk->arena, sizeof desk->arena);
+    rigor_require(pagelook_open(&desk->look, desk->arena, sizeof desk->arena));
 }
 
 static bool clubd_page_owned(void *context) {

@@ -95,6 +95,7 @@ c_library(
         "//systems/front/system:needs",
         "//systems/front/system:system",
         "//systems/venue/shared/venue_calendar:venue_calendar",
+        "gate//rt:require",
     ],
     exported_deps = ["//apps/club/clubd/press:press", "//lib/drv/rootsetup:rootsetup"],
 )
@@ -218,7 +219,7 @@ c_library(
     name = "keys_kit",
     srcs = ["tests/keys_kit.c"],
     headers = ["tests/keys_kit.h"],
-    deps = ["//lib/base/core:core", "//lib/sim/simfs:simfs"],
+    deps = ["//lib/base/core:core", "//lib/sim/simfs:simfs", "//lib/sim/testfit:testfit"],
     exported_deps = [":kit", "//lib/drv/keyserve:keyserve"],
 )
 

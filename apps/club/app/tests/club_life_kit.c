@@ -332,7 +332,7 @@ static void life_turn_to_the_last_page(const char *arguments) {
     const char *from = strstr(life_reply, "again with from=");
     for (uint32_t page = 0; page < LIFE_LIST_PAGES && from != NULL; page++) {
         (void)snprintf(next, sizeof next, "%s,\"from\":%lu", arguments, strtoul(from + strlen("again with from="), NULL, 10));
-        (void)club_life_call_once("posting", next);
+        if (!club_life_call_once("posting", next)) return;
         from = strstr(life_reply, "again with from=");
     }
 }

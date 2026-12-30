@@ -24,14 +24,17 @@ static bool sink_open;
 static unsigned char before_bytes[FILE_ROOM];
 static unsigned char after_bytes[FILE_ROOM];
 
-static bool collect(void *context, bool error, core_str_t text) {
+static bool collect(void *context, core_str_t text) {
     (void)context;
     if (!sink_open || said_count >= SAID_MAX || text.len >= SAID_BYTES) return false;
     memcpy(said[said_count], text.ptr, text.len);
     said[said_count][text.len] = '\0';
     said_count++;
-    said_errors += error ? 1u : 0u;
     return true;
+}
+
+static void collect_error(void *context, core_str_t text) {
+    if (collect(context, text)) said_errors++;
 }
 
 static int32_t run_status(void) {
@@ -39,7 +42,7 @@ static int32_t run_status(void) {
     memset(said, 0, sizeof said);
     said_count = 0;
     said_errors = 0;
-    return clubd_status_print(hostsim_files(&clubd_kit_sim, HOSTSIM_PLACE_DATA), (clubd_status_sink){NULL, collect}, &report);
+    return clubd_status_print(hostsim_files(&clubd_kit_sim, HOSTSIM_PLACE_DATA), (clubd_status_sink){NULL, collect, collect_error}, &report);
 }
 
 static bool serve_and_stop(outside_status_status *live) {

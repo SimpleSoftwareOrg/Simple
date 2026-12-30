@@ -38,26 +38,29 @@ void clubd_put_word(core_buf_t *text, const char *word) {
     core_buf_put_str(text, core_str_from_cstr(word));
 }
 
-bool clubd_say(clubd_status_sink sink, bool error, const core_buf_t *text) {
-    return !core_buf_overflow(text) && sink.line(sink.context, error, core_buf_str(text));
+bool clubd_say(clubd_status_sink sink, const core_buf_t *text) {
+    return !core_buf_overflow(text) && sink.line(sink.context, core_buf_str(text));
+}
+
+void clubd_say_error(clubd_status_sink sink, const core_buf_t *text) {
+    sink.error(sink.context, core_buf_str(text));
 }
 
 int32_t clubd_say_failed(clubd_status_sink sink, const char *what, uint64_t code) {
     char room[CLUBD_STATUS_LINE_BYTES];
     core_buf_t text;
-    if (core_buf_init(&text, room, sizeof room)) {
-        clubd_put_word(&text, what);
-        core_buf_put_u64(&text, code);
-        (void)clubd_say(sink, true, &text);
-    }
+    CORE_BUF_START(&text, room);
+    clubd_put_word(&text, what);
+    core_buf_put_u64(&text, code);
+    clubd_say_error(sink, &text);
     return CLUBD_STATUS_FAILED;
 }
 
-bool clubd_say_newer(clubd_status_sink sink, const char *command, const evreplay_report *report) {
+void clubd_say_newer(clubd_status_sink sink, const char *command, const evreplay_report *report) {
     char room[CLUBD_STATUS_LINE_BYTES];
     core_buf_t text;
-    if (report->skipped == 0) return true;
-    if (!core_buf_init(&text, room, sizeof room)) return false;
+    if (report->skipped == 0) return;
+    CORE_BUF_START(&text, room);
     clubd_put_word(&text, command);
     clubd_put_word(&text, ": newer build: ");
     core_buf_put_u64(&text, report->future_systems);
@@ -66,7 +69,7 @@ bool clubd_say_newer(clubd_status_sink sink, const char *command, const evreplay
     clubd_put_word(&text, " catalogs ahead, ");
     core_buf_put_u64(&text, report->skipped);
     clubd_put_word(&text, " records skipped");
-    return clubd_say(sink, true, &text);
+    clubd_say_error(sink, &text);
 }
 
 bool clubd_say_replay(clubd_status_sink sink, const evreplay_report *report) {
@@ -77,5 +80,5 @@ bool clubd_say_replay(clubd_status_sink sink, const evreplay_report *report) {
     core_buf_put_u64(&text, report->records);
     clubd_put_word(&text, " torn_bytes=");
     core_buf_put_u64(&text, report->torn_bytes);
-    return clubd_say(sink, false, &text);
+    return clubd_say(sink, &text);
 }

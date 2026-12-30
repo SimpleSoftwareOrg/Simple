@@ -3,6 +3,7 @@
 
 #include "apps/club/app/club_posting.h"
 #include "apps/club/app/tests/club_order_kit.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/posting/editorial/posting_values/posting_values.h"
 
 enum { CLUB_ORDER_WALL_BASE = 1800000000, CLUB_ORDER_MIDNIGHT = 1799971200, CLUB_ORDER_SYNC_S = 30, CLUB_ORDER_ROWS = 32768, CLUB_ORDER_CALL = 1024,
@@ -36,7 +37,7 @@ int64_t club_order_start_of(uint32_t number, uint32_t move) {
 void club_order_id(uint8_t out[16], uint32_t number) {
     memset(out, 0, 16);
     out[0] = 0xE1u;
-    (void)posting_values_narrow_u8(number, &out[15]);
+    out[15] = testfit_u8(number);
 }
 
 void club_order_world_clear(void) {
@@ -95,8 +96,8 @@ static int club_order_line(char *out, size_t room, uint32_t number) {
     char ends[32];
     char usual[16];
     (void)snprintf(usual, sizeof usual, "Night %02u", (unsigned)number);
-    (void)club_order_stamp(starts, sizeof starts, start_utc);
-    (void)club_order_stamp(ends, sizeof ends, row->words != NULL ? row->words->end_utc : start_utc + CLUB_ORDER_DAY_S);
+    testfit_sure(club_order_stamp(starts, sizeof starts, start_utc) > 0);
+    testfit_sure(club_order_stamp(ends, sizeof ends, row->words != NULL ? row->words->end_utc : start_utc + CLUB_ORDER_DAY_S) > 0);
     return snprintf(out, room,
                     "{\"id\":\"%s%02x\",\"starts\":\"%s\",\"ends\":\"%s\",\"brand\":\"5c1d2e3f-4a5b-4c6d-8e7f-90a1b2c3d4e5\","
                     "\"status\":\"%s\",\"name\":\"%s\",\"series\":null,\"extra\":null,\"sold_out\":0,"
