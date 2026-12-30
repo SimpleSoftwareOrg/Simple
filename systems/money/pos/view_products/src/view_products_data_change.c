@@ -101,18 +101,17 @@ static void view_products_data_change_row(rows *builder, const items_menu *menu,
     view_products_data_put_change_sync(builder, menu, &change, keys);
 }
 
-static size_t view_products_data_put_changes(rows *builder, const view_products_range *range) {
+static void view_products_data_put_changes(rows *builder, const view_products_range *range) {
     size_t first = range->before < range->count ? range->before : range->count;
     size_t shown = range->count - first < range->rows ? range->count - first : range->rows;
     for (size_t index = first; index < first + shown; index++) view_products_data_change_row(builder, range->menu, range->ids[index]);
-    return range->count - first - shown;
 }
 
 void view_products_data_changes(rows *builder, const void *subject) {
     const view_products_subject *held = subject;
     view_products_range range = {.menu = held->menu, .ids = held->scratch->keys, .before = held->answered->offset, .rows = POS_CHANGES_CAP};
     range.count = items_changes(held->menu, held->scratch->keys, POS_CHANGES_CAP);
-    (void)view_products_data_put_changes(builder, &range);
+    view_products_data_put_changes(builder, &range);
 }
 
 __attribute__((noinline)) static bool view_products_data_put_asked_change(rows *builder, const view_products_subject *held) {

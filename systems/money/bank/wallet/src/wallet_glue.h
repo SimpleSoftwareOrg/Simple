@@ -20,10 +20,10 @@ enum {
 __attribute__((warn_unused_result)) const wallet_book *wallet_read_book(const ev_view *view);
 
 void wallet_emit_balance_set(ev_out *out, const bank_wallet_balance *event);
-__attribute__((warn_unused_result)) bool wallet_emit_beneficiary_set(ev_out *out, const bank_wallet_beneficiary *event);
+void wallet_emit_beneficiary_set(ev_out *out, const bank_wallet_beneficiary *event);
 void wallet_emit_beneficiary_named(ev_out *out, const bank_wallet_name *event);
 void wallet_emit_txn_set(ev_out *out, const bank_wallet_txn *event);
-__attribute__((warn_unused_result)) bool wallet_emit_rejected(ev_out *out, const bank_wallet_rejected *event);
+void wallet_emit_rejected(ev_out *out, const bank_wallet_rejected *event);
 
 void wallet_on_put_balance(const ev_view *view, const ev_head *head, const bank_wallet_balance *event, ev_out *out);
 void wallet_on_put_beneficiary(const ev_view *view, const ev_head *head, const bank_wallet_beneficiary *event, ev_out *out);
@@ -54,8 +54,8 @@ __attribute__((warn_unused_result)) bool wallet_find_payee(const wallet_book *bo
 __attribute__((warn_unused_result)) bool wallet_find_txn(const wallet_book *book, const uint8_t txn_id[BANK_ID_BYTES], uint32_t *place);
 __attribute__((warn_unused_result)) core_str_t wallet_payee_text(const wallet_payee *payee, uint8_t field);
 
-__attribute__((warn_unused_result)) bool wallet_reject(ev_out *out, const uint8_t *record, uint8_t command, uint8_t reason);
+void wallet_reject(ev_out *out, const uint8_t *record, uint8_t command, uint8_t reason);
 void wallet_count_rejected(wallet_book *book);
-__attribute__((warn_unused_result)) bool wallet_mark_gone(ev_out *out, const wallet_book *book, const uint8_t *above, const uint8_t *below);
+void wallet_mark_gone(ev_out *out, const wallet_book *book, const uint8_t *above, const uint8_t *below);
 
 #endif

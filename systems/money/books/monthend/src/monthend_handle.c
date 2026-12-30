@@ -48,13 +48,13 @@ static uint8_t withdrawn_action(const monthend_months *months, const books_month
 static void answer_decision(ev_out *out, const monthend_asked *asked, books_answered *answered, uint8_t decision) {
     if (decision == MONTHEND_SAME) {
         answered->outcome = BOOKS_OUTCOME_UNCHANGED;
-        (void)monthend_answer(out, asked, answered);
+        monthend_answer(out, asked, answered);
     } else if (decision != MONTHEND_EMIT) {
         answered->what = 0;
-        (void)monthend_refuse(out, asked, answered, decision);
+        monthend_refuse(out, asked, answered, decision);
     } else {
         answered->outcome = BOOKS_OUTCOME_DONE;
-        (void)monthend_answer(out, asked, answered);
+        monthend_answer(out, asked, answered);
     }
 }
 
