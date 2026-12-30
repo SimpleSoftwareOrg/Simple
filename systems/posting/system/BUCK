@@ -28,6 +28,18 @@ c_library(
 )
 
 c_library(
+    name = "head",
+    headers = ["posting_system.h"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/keybook:keybook",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/view/declare:declare",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
     name = "rows",
     srcs = ["src/posting_system_tables.c", "src/posting_tools_tables.c"],
     headers = ["posting_rows.h", "posting_system.h", "src/posting_system_tables.h"],
@@ -1319,6 +1331,15 @@ c_test(
 c_test(
     name = "posting_being_sent_steps_test",
     srcs = ["tests/posting_being_sent_steps_test.c", "tests/posting_kit_judge.c"],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+    ],
+)
+
+c_test(
+    name = "posting_late_answer_system_test",
+    srcs = ["tests/posting_kit_judge.c", "tests/posting_late_answer_system_test.c"],
     deps = [":e2e_helpers"] + _TEST_DEPS + [
         "//lib/mod/call/catalog:catalog",
         "//lib/view/rows:rows",
