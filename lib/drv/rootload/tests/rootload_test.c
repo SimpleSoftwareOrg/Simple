@@ -61,11 +61,15 @@ static void t_only_a_folder_that_the_program_cannot_change_is_taken(ctest_t *tes
 static void t_a_missing_folder_is_refused(ctest_t *test) {
     (void)snprintf(folder, sizeof folder, "/no/such/folder");
     CHECK_EQ_STR(test, refusal(true), "the folder of the application is missing, or a link");
+    CHECK_EQ_STR(test, refusal(false),
+                 "on the way to the application, this is missing, is a link, or could be changed by others: /no");
+    (void)snprintf(folder, sizeof folder, "no/such/folder");
+    CHECK_EQ_STR(test, refusal(false), "the folder of the application needs its whole path, from / on");
 }
 
 static void t_a_folder_or_an_order_of_the_program_itself_is_refused(ctest_t *test) {
     CHECK(test, made_folder("own") && put_order());
-    CHECK_EQ_STR(test, refusal(false), "the folder of the application could be changed by this program or by others");
+    CHECK(test, strcmp(refusal(false), "taken") != 0);
     CHECK(test, chmod(path_in("order"), 0666) == 0);
     CHECK_EQ_STR(test, refusal(true), "the order could be changed by this program or by others");
     CHECK(test, unlink(path_in("order")) == 0 && rmdir(folder) == 0);

@@ -22,7 +22,12 @@ The number is 1 or more, without zeros in front. To write one: put `<digest>.so`
 
 Whoever may write in FOLDER. So the folder, the order and the application must belong to another user than the one that the program runs as, and neither
 group nor others may write them; the order and the application are no links. `own_folder_allowed` lifts the first rule, for programs that
-only tests start. It is set in the program, never by the application. Not looked at: the folders above FOLDER, which the operator has to keep in the same way.
+only tests start. It is set in the program, never by the application.
+
+FOLDER is given with its whole path. Every folder on the way, `/` too, belongs to root or to the owner of FOLDER, and neither group nor others may write it; a sticky one
+like `/tmp` counts as writable. No part of the path is a link: whoever may change a link could lead the program to a whole folder of their own. For a program with
+`own_folder_allowed` the way is not looked at.
+
 The digest finds mix-ups. It does not stop somebody who may write in FOLDER.
 
 ## What is refused, in this order

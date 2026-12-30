@@ -78,12 +78,39 @@ static bool folder_taken(rootload *load, int32_t folder, bool own_allowed) {
     return order_read(load, folder, own_allowed) && file_read(load, folder, own_allowed);
 }
 
+static bool say_way(rootload *load, core_str_t path, size_t judged) {
+    core_buf_t line;
+    if (!core_buf_init(&line, load->sentence, sizeof load->sentence)) return false;
+    core_buf_put_str(&line, core_str_from_cstr("on the way to the application, this is missing, is a link, or could be changed by others: "));
+    core_buf_put_str(&line, (core_str_t){path.ptr, judged == 0 ? 1u : judged});
+    return false;
+}
+
+static int32_t folder_kept(rootload *load, const char *folder) {
+    core_str_t path = core_str_from_cstr(folder);
+    rootload_way way = {.user = rootload_user()};
+    int32_t found;
+    if (path.len == 0 || path.ptr[0] != '/') {
+        (void)rootload_say(load, (rootload_told){"the folder of the application needs its whole path, from / on", ""});
+        return -1;
+    }
+    found = rootload_walk(pdl_folder("/"), path, &way);
+    if (found < 0) (void)say_way(load, path, way.judged);
+    return found;
+}
+
+static int32_t folder_own(rootload *load, const char *folder) {
+    int32_t found = pdl_folder(folder);
+    if (found < 0) (void)rootload_say(load, (rootload_told){"the folder of the application is missing, or a link", ""});
+    return found;
+}
+
 bool rootload_ordered(rootload *load, const rootload_place *place) {
     int32_t folder;
     bool taken;
     memset(load, 0, sizeof *load);
-    folder = pdl_folder(place->folder);
-    if (folder < 0) return rootload_say(load, (rootload_told){"the folder of the application is missing, or a link", ""});
+    folder = place->own_allowed ? folder_own(load, place->folder) : folder_kept(load, place->folder);
+    if (folder < 0) return false;
     taken = folder_taken(load, folder, place->own_allowed);
     rootload_shut(folder);
     return taken;

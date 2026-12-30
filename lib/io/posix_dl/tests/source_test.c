@@ -105,8 +105,21 @@ static void t_a_folder_is_opened_but_no_link_to_one(ctest_t *test) {
     room_gone(test);
 }
 
+static void t_a_step_goes_into_a_folder_only(ctest_t *test) {
+    static const char *const bad[] = {"part", "link", "lost", "pipe", "none", "..", ".", "deep/", "/", ""};
+    CHECK(test, room_made());
+    int32_t deep = pdl_step(room.folder, "deep");
+    CHECK(test, deep >= 0);
+    if (deep >= 0) dl_kit_shut(deep);
+    for (size_t index = 0; index < sizeof bad / sizeof bad[0]; index++) CHECK_EQ_I64(test, pdl_step(room.folder, bad[index]), -1);
+    CHECK_EQ_I64(test, pdl_step(room.folder, NULL), -1);
+    CHECK_EQ_I64(test, pdl_step(-1, "deep"), -1);
+    room_gone(test);
+}
+
 CTEST_SUITE("source", {"a_file_of_the_folder_is_opened", t_a_file_of_the_folder_is_opened},
             {"a_link_is_refused_although_it_leads_to_the_ordered_file", t_a_link_is_refused_although_it_leads_to_the_ordered_file},
             {"what_is_no_plain_file_is_refused", t_what_is_no_plain_file_is_refused},
             {"a_name_leads_to_no_other_folder", t_a_name_leads_to_no_other_folder},
-            {"a_folder_is_opened_but_no_link_to_one", t_a_folder_is_opened_but_no_link_to_one})
+            {"a_folder_is_opened_but_no_link_to_one", t_a_folder_is_opened_but_no_link_to_one},
+            {"a_step_goes_into_a_folder_only", t_a_step_goes_into_a_folder_only})

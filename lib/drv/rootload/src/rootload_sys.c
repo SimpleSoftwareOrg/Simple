@@ -3,16 +3,18 @@
 
 #include "lib/drv/rootload/src/rootload_internal.h"
 
-enum { OTHERS_WRITE = S_IWGRP | S_IWOTH };
+uint32_t rootload_user(void) {
+    return geteuid();
+}
 
 bool rootload_is_held(const struct stat *found, const rootload_reader *reader) {
     if (!S_ISDIR(found->st_mode) && !S_ISREG(found->st_mode)) return false;
-    if ((found->st_mode & OTHERS_WRITE) != 0) return false;
+    if ((found->st_mode & ROOTLOAD_OTHERS_WRITE) != 0) return false;
     return found->st_uid != reader->user || reader->own_allowed;
 }
 
 bool rootload_held(int32_t file, bool own_allowed) {
-    rootload_reader reader = {.user = geteuid(), .own_allowed = own_allowed};
+    rootload_reader reader = {.user = rootload_user(), .own_allowed = own_allowed};
     struct stat found;
     return fstat(file, &found) == 0 && rootload_is_held(&found, &reader);
 }
