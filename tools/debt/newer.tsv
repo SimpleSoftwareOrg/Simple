@@ -783,7 +783,6 @@
 1	2	magic-literal	//lib/mod/signin/fetch:fetch	lib/mod/signin/fetch/src/signin_fetch_pace.c		{}
 1	2	magic-literal	//lib/mod/signin:signin	lib/mod/signin/src/signin_line.c		{}
 1	2	magic-literal	//lib/rt/evstep:evstep	lib/rt/evstep/src/evstep_near.c		{}
-1	2	magic-literal	//lib/view/diffrows:diffrows	lib/view/diffrows/src/diffrows_window.c		{}
 4	2	magic-literal	//lib/view/drawnsigns:drawnsigns	lib/view/drawnsigns/src/drawnsigns_table_find.c		{}
 1	3	magic-literal	//lib/view/pagediff:pagediff	lib/view/pagediff/src/pagediff_table.c		{}
 2	2	magic-literal	//lib/view/spanrows:spanrows	lib/view/spanrows/src/spanrows_order.c		{}
