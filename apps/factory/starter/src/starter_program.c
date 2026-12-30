@@ -14,12 +14,14 @@
 
 extern int32_t mkfifo(const char *path, uint32_t mode);
 extern ssize_t tee(int32_t from, int32_t into, size_t most, uint32_t flags);
+extern ssize_t readlink(const char *path, char *target, size_t most);
 
 enum {
     PIPE_MODE = 0600,
     SETTLE_TURNS = 20,
     SETTLE_MS = 25,
     PROCESS_PATH = 64,
+    HELD_PATH = 256,
     NAME_ROOM = 16,
     DIGIT_BITS = 4,
     ENDS_IN_MS = 2000,
@@ -97,9 +99,9 @@ static bool open_ends(int64_t *read_end, int64_t *write_end, int32_t flags) {
     return true;
 }
 
-static bool open_pipe(starter_program *program) {
+static bool open_pipe(starter_program *program, const char *path) {
     program->line_bytes = 0;
-    program->pipe = pproc_sys_libc.open(NULL, program->pipe_path, O_RDWR | O_NONBLOCK | O_CLOEXEC, 0);
+    program->pipe = pproc_sys_libc.open(NULL, path, O_RDWR | O_NONBLOCK | O_CLOEXEC, 0);
     return program->pipe >= 0 && open_ends(&program->copy_read, &program->copy_write, O_NONBLOCK | O_CLOEXEC);
 }
 
@@ -128,7 +130,7 @@ bool starter_program_begin(starter_program *program, const pproc_start_t *start,
     pproc_rc_t said;
     starter_program_forget(program);
     if (unlink(program->pipe_path) != 0 && errno != ENOENT) return false;
-    if (mkfifo(program->pipe_path, PIPE_MODE) != 0 || !open_pipe(program)) return false;
+    if (mkfifo(program->pipe_path, PIPE_MODE) != 0 || !open_pipe(program, program->pipe_path)) return false;
     if (!open_ends(&program->gate_read, &program->gate_write, O_CLOEXEC)) return false;
     said = start_named(program, start, mark);
     shut(&program->gate_read);
@@ -232,6 +234,24 @@ static bool no_process(int64_t said) {
     return said == -(int64_t)ESRCH || said == -(int64_t)ENOENT || said == -(int64_t)EINVAL;
 }
 
+static bool is_removed_pipe(const starter_program *program, const char *path) {
+    char held[HELD_PATH];
+    const ssize_t bytes = readlink(path, held, sizeof held);
+    const core_str_t file = core_str_from_cstr(program->pipe_path);
+    core_str_t name = {held, bytes > 0 ? (size_t)bytes : 0u};
+    if (name.len == sizeof held || !core_str_starts_with(name, file)) return false;
+    name = (core_str_t){name.ptr + file.len, name.len - file.len};
+    return core_str_eq(name, core_str_from_cstr(" (deleted)"));
+}
+
+static bool open_pipe_of(starter_program *program, int64_t process) {
+    char path[PROCESS_PATH];
+    if (open_pipe(program, program->pipe_path)) return true;
+    if (program->pipe != -(int64_t)ENOENT) return false;
+    (void)snprintf(path, sizeof path, "/proc/%lld/fd/%d", (long long)process, STARTER_PIPE);
+    return !is_removed_pipe(program, path) || open_pipe(program, path);
+}
+
 starter_finding starter_program_find(starter_program *program, const starter_mark *mark) {
     starter_finding found;
     starter_program_forget(program);
@@ -241,7 +261,7 @@ starter_finding starter_program_find(starter_program *program, const starter_mar
     if (found == STARTER_FOUND_IT && program->watch >= 0) {
         program->process = mark->process;
         program->mark = *mark;
-        if (open_pipe(program) || program->pipe == -(int64_t)ENOENT) return found;
+        if (open_pipe_of(program, mark->process)) return found;
         starter_program_forget(program);
         return STARTER_UNSURE;
     }
