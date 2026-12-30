@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "apps/club/clubd/clubd_page_blocks.h"
+#include "apps/club/clubd/tests/page_press_ask_kit.h"
 #include "apps/club/clubd/tests/page_screens_kit.h"
 #include "lib/drv/pageserve/pageserve.h"
 
@@ -30,6 +31,7 @@ typedef struct menu_case {
     const char *document;
     menu_ask tries[MENU_LOOKS];
     menu_ask stands[MENU_LOOKS];
+    bool new_page;
 } menu_case;
 
 static char menu_first[MENU_LOOKS][PAGE_KIT_REPLY_BYTES];
@@ -68,8 +70,20 @@ static bool menu_tried(const char *name, const char *document) {
     return page_screens_try("page", name, document);
 }
 
+static bool menu_start(const menu_case *one) {
+    return one->new_page ? page_ask_start("PAGE_BLOCKS=on\nPAGE_PRESS=screens\n") : page_screens_start();
+}
+
+static bool menu_keep(const menu_case *one) {
+    static const char press[] = "{\"tap\":\"screens.keep\",\"fields\":{\"number\":\"1\"},\"number\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}";
+    if (!one->new_page) return page_screens_keep(1);
+    if (page_ask_send(press, "page01") != 200 || !page_ask_read_number(page_ask_number)) return false;
+    page_ask_pass(PAGE_ASK_WAIT_MS);
+    return page_ask_yes(page_ask_number, "page01") == 200;
+}
+
 static void menu_keep_shows_the_same(ctest_t *test, const menu_case *one) {
-    CHECK(test, page_screens_start());
+    CHECK(test, menu_start(one));
     menu_all(test, one->stands, menu_first);
     CHECK_EQ_STR(test, menu_tried(one->name, one->document) ? "tried" : keys_kit_reply, "tried");
     menu_all(test, one->stands, menu_second);
@@ -77,7 +91,7 @@ static void menu_keep_shows_the_same(ctest_t *test, const menu_case *one) {
     menu_all(test, one->tries, menu_first);
     menu_all(test, one->stands, menu_second);
     for (size_t index = 0; index < MENU_LOOKS; index++) CHECK(test, strcmp(menu_first[index], menu_second[index]) != 0);
-    CHECK(test, page_screens_keep(1));
+    CHECK(test, menu_keep(one));
     CHECK(test, hostsim_run_for(&clubd_kit_sim, MENU_REST_MS) == HOSTSIM_RUNNING);
     menu_all(test, one->stands, menu_second);
     menu_same(test);
@@ -106,7 +120,7 @@ static void t_a_try_shows_a_page_that_leaves_the_menu(ctest_t *test) {
 }
 
 static void t_a_try_shows_a_new_page_in_the_menu(ctest_t *test) {
-    static const menu_case one = {.name = "plans", .document = menu_new_page,
+    static const menu_case one = {.name = "plans", .document = menu_new_page, .new_page = true,
                                   .tries = {{"/plans?try=1", "page01", 390}, {"/plans?try=1", "page01", 1280},
                                              {"/menu?try=1", "page01", 390}, {"/nights?try=1", "page01", 390}},
                                   .stands = {{"/plans", "page01", 390}, {"/plans", "page01", 1280},
