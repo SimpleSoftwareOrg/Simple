@@ -62,6 +62,7 @@ c_library(
         "tests/desk_root_kit_twins.c",
     ],
     headers = ["tests/desk_root_kit.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [
         ":root",
         "//lib/fmt/sha256:sha256",

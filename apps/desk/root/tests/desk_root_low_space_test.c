@@ -96,8 +96,37 @@ static void t_a_person_who_came_while_there_was_no_space_is_in_the_log(ctest_t *
     CHECK(test, !desk_app_host_locked(&low_kit.app));
 }
 
+static void t_settings_of_a_start_without_space_come_later(ctest_t *test) {
+    evhost_space space;
+    const screen_state *screen;
+    CHECK(test, low_open() && evhost_space_read(&low_kit.app.host, &space));
+    desk_kit_stop(&low_kit);
+    desk_kit_reset(&low_kit, 1800000000);
+    CHECK(test, simfs_fault(&low_kit.data_fs, &(simfs_fault_t){.kind = SIMFS_FAULT_NO_SPACE, .arg = space.push_mark - 1u}));
+    CHECK(test, desk_kit_start(&low_kit) && desk_kit_run_turns(&low_kit, LOW_SECONDS, LOW_SECOND_MS));
+    screen = desk_app_selector_state(&low_kit.app, low_kit.app.sel_screen, NULL);
+    CHECK_EQ_U64(test, screen->size_set, 0u);
+    CHECK(test, low_give_space() && desk_kit_run_turns(&low_kit, LOW_TURNS_MOST, 50u));
+    screen = desk_app_selector_state(&low_kit.app, low_kit.app.sel_screen, NULL);
+    CHECK_EQ_U64(test, screen->size_set, 1u);
+}
+
+static void t_a_report_that_finds_no_room_stops_the_worker(ctest_t *test) {
+    static const guest_input_failed failed = {.request_id = 1u, .error_code = 1u};
+    CHECK(test, low_open());
+    CHECK(test, low_take_space() && desk_kit_run_turns(&low_kit, 1u, LOW_SECOND_MS));
+    for (uint32_t count = low_kit.app.host_count; count < DESK_APP_QUEUE_CAP; count++) {
+        desk_app_tell_host(&low_kit.app, GUEST_INPUT_FAILED, &failed, sizeof failed);
+    }
+    CHECK_EQ_I64(test, desk_app_turn(&low_kit.app), DESK_APP_E_LOW_SPACE);
+    desk_app_tell_host(&low_kit.app, GUEST_INPUT_FAILED, &failed, sizeof failed);
+    CHECK_EQ_I64(test, desk_app_turn(&low_kit.app), DESK_APP_E_HOST);
+}
+
 CTEST_SUITE("desk_root_low_space",
             {"an_answer_from_before_a_long_time_without_space_ends_its_wait",
              t_an_answer_from_before_a_long_time_without_space_ends_its_wait},
             {"a_person_who_came_while_there_was_no_space_is_in_the_log",
-             t_a_person_who_came_while_there_was_no_space_is_in_the_log})
+             t_a_person_who_came_while_there_was_no_space_is_in_the_log},
+            {"settings_of_a_start_without_space_come_later", t_settings_of_a_start_without_space_come_later},
+            {"a_report_that_finds_no_room_stops_the_worker", t_a_report_that_finds_no_room_stops_the_worker})

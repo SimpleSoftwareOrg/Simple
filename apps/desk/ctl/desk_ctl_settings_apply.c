@@ -222,10 +222,10 @@ static bool desk_apply_evidence_settings(desk_app *app, desk_ctl_state *ctl, boo
 }
 
 static bool desk_apply_guest_group(desk_app *app, desk_ctl_state *ctl, bool *emitted) {
-    (void)desk_apply_input_settings(app, &ctl->active_settings, emitted);
-    if (!*emitted) (void)desk_apply_screen_and_console(app, &ctl->active_settings, emitted);
-    if (!*emitted) (void)desk_apply_landmarks(app, &ctl->active_settings, emitted);
-    return *emitted;
+    bool settled = desk_apply_input_settings(app, &ctl->active_settings, emitted);
+    if (!*emitted) settled = desk_apply_screen_and_console(app, &ctl->active_settings, emitted) && settled;
+    if (!*emitted) settled = desk_apply_landmarks(app, &ctl->active_settings, emitted) && settled;
+    return settled;
 }
 
 static bool desk_apply_media_dir(desk_app *app, desk_ctl_state *ctl, bool *emitted) {
@@ -248,26 +248,23 @@ static bool desk_apply_media_dir(desk_app *app, desk_ctl_state *ctl, bool *emitt
 }
 
 static bool desk_apply_work_group(desk_app *app, desk_ctl_state *ctl, bool *emitted) {
-    (void)desk_apply_site_rest_settings(app, &ctl->active_settings, emitted);
-    if (!*emitted) (void)desk_apply_timers(app, &ctl->active_settings, emitted);
-    if (!*emitted) (void)desk_apply_club_cfg(app, ctl, emitted);
-    if (!*emitted) (void)desk_apply_media_dir(app, ctl, emitted);
-    if (!*emitted) (void)desk_apply_evidence_settings(app, ctl, emitted);
-    if (!*emitted) (void)desk_ctl_books_apply(app, ctl, emitted);
-    if (!*emitted) (void)desk_ctl_pages_apply(app, ctl, emitted);
-    return *emitted;
+    bool settled = desk_apply_site_rest_settings(app, &ctl->active_settings, emitted);
+    if (!*emitted) settled = desk_apply_timers(app, &ctl->active_settings, emitted) && settled;
+    if (!*emitted) settled = desk_apply_club_cfg(app, ctl, emitted) && settled;
+    if (!*emitted) settled = desk_apply_media_dir(app, ctl, emitted) && settled;
+    if (!*emitted) settled = desk_apply_evidence_settings(app, ctl, emitted) && settled;
+    if (!*emitted) settled = desk_ctl_books_apply(app, ctl, emitted) && settled;
+    if (!*emitted) settled = desk_ctl_pages_apply(app, ctl, emitted) && settled;
+    return settled;
 }
 
-bool desk_ctl_apply_next_setting(desk_app *app, desk_ctl_state *ctl) {
+void desk_ctl_apply_next_setting(desk_app *app, desk_ctl_state *ctl) {
     bool emitted = false;
-    if (app == NULL || ctl == NULL || ctl->settings_loaded == 0u || ctl->settings_dirty_apply == 0u) {
-        return false;
-    }
-    if (!desk_apply_guest_group(app, ctl, &emitted)) {
-        (void)desk_apply_work_group(app, ctl, &emitted);
-    }
-    if (!emitted) ctl->settings_dirty_apply = 0u;
-    return emitted;
+    bool settled;
+    if (app == NULL || ctl == NULL || ctl->settings_loaded == 0u || ctl->settings_dirty_apply == 0u) return;
+    settled = desk_apply_guest_group(app, ctl, &emitted);
+    if (!emitted) settled = desk_apply_work_group(app, ctl, &emitted) && settled;
+    if (!emitted && settled) ctl->settings_dirty_apply = 0u;
 }
 
 static bool desk_cfg_stat_ref(desk_ctl_state *ctl, core_str_t fname, desk_ctl_parse_err *err) {
@@ -389,19 +386,18 @@ static void desk_cfg_commit_stage(desk_app *app, desk_ctl_state *ctl) {
     ctl->status_dirty = 1u;
 }
 
-bool desk_ctl_settings_load(desk_app *app, desk_ctl_state *ctl, bool force) {
+void desk_ctl_settings_load(desk_app *app, desk_ctl_state *ctl, bool force) {
     desk_ctl_stat_info info = {0};
     desk_ctl_stat_rc stat_rc;
     desk_ctl_parse_err err = {0};
     bool unchanged = false;
-    if (ctl == NULL || ctl->has_settings == 0u || ctl->stat_port.ops == NULL) return false;
+    if (ctl == NULL || ctl->has_settings == 0u || ctl->stat_port.ops == NULL) return;
     stat_rc = ctl->stat_port.ops->probe(ctl->stat_port.context, ctl->settings_full_path, &info);
-    if (!desk_cfg_validate_stat(ctl, &info, stat_rc)) return false;
-    if (!desk_cfg_read_and_parse(ctl, force, &unchanged, &err)) { desk_ctl_settings_record_error(ctl, &err); return false; }
+    if (!desk_cfg_validate_stat(ctl, &info, stat_rc)) return;
+    if (!desk_cfg_read_and_parse(ctl, force, &unchanged, &err)) { desk_ctl_settings_record_error(ctl, &err); return; }
     if (!unchanged && !(desk_ctl_landmarks_known(app, &ctl->stage_settings, &err) && desk_ctl_playbook_crops_ok(app, ctl, &err))) {
         desk_ctl_settings_record_error(ctl, &err);
-        return false;
+        return;
     }
     if (!unchanged) desk_cfg_commit_stage(app, ctl);
-    return true;
 }

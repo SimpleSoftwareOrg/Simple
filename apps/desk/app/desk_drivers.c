@@ -145,7 +145,7 @@ bool desk_app_init_drivers(desk_app *app) {
 
 static void desk_app_send_fail_input(desk_app *app, uint64_t req_id, uint32_t code) {
     guest_input_failed fail = {.request_id = req_id, .error_code = code};
-    (void)desk_app_enqueue_host(app, GUEST_INPUT_FAILED, &fail, sizeof fail);
+    desk_app_tell_host(app, GUEST_INPUT_FAILED, &fail, sizeof fail);
 }
 
 static bool desk_app_build_mon_move(desk_app *app, const desk_app_mon_req *req,
@@ -326,7 +326,7 @@ static void desk_app_drop_ended_parts(desk_app *app, const input_state *input) {
     for (uint32_t left = app->mon_count; left > 0u; left--) {
         desk_app_mon_req part = desk_app_take_mon(app);
         if (desk_app_part_is_live(&part, input)) {
-            (void)desk_app_enqueue_mon(app, &part);
+            desk_app_keep_mon(app, &part);
         } else {
             app->mon_word.state = DESK_WORD_NONE;
             app->counts.monitor_cancelled++;
@@ -349,7 +349,7 @@ static bool desk_app_input_rests(desk_app *app) {
     bool under_way = app->mon_active_kind != DESK_MON_NONE && app->mon_release.active == 0u;
     if (under_way || app->input_end_pending != 0u || !desk_app_input_settled(app) || input == NULL) return false;
     if (input->active_kind == INPUT_ACTIVE_IDLE) return true;
-    (void)desk_app_enqueue_host(app, GUEST_INPUT_END_WANTED, &end, sizeof end);
+    desk_app_tell_host(app, GUEST_INPUT_END_WANTED, &end, sizeof end);
     return false;
 }
 
@@ -361,7 +361,7 @@ static void desk_app_step_opening(desk_app *app) {
         app->opening.release_wanted = 0u;
     }
     if (desk_opening_link(&app->opening, &app->config.link, &app->memory->pages.loaded, &written)) {
-        (void)desk_app_enqueue_host(app, WORK_PAGE_LINK_WRITTEN, &written, sizeof written);
+        desk_app_tell_host(app, WORK_PAGE_LINK_WRITTEN, &written, sizeof written);
     }
 }
 
@@ -414,6 +414,7 @@ static void desk_app_run_probe(desk_app *app) {
 }
 
 static void desk_app_push_ticks(desk_app *app) {
+    desk_media_end_again(app);
     desk_app_run_probe(app);
     if (app->probe_seen != 0u) desk_app_push_probe(app);
 }

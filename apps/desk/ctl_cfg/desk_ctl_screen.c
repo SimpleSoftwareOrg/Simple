@@ -123,24 +123,20 @@ static bool desk_pb_line_is_crop_use(desk_ctl_span line, bool *out_use) {
     return true;
 }
 
-static bool desk_pb_find_crop_use_line(core_str_t text, uint32_t wanted_use, uint32_t *out_line) {
+static uint32_t desk_pb_find_crop_use_line(core_str_t text, uint32_t wanted_use) {
     size_t pos = 0u;
     uint32_t line_num = 0u;
     uint32_t seen = 0u;
     desk_ctl_span line;
-    *out_line = 0u;
     while (desk_pb_next_line(text, &pos, &line)) {
         bool use = false;
         line_num++;
-        if (!desk_pb_line_is_crop_use(line, &use)) return false;
+        if (!desk_pb_line_is_crop_use(line, &use)) return 0u;
         if (!use) continue;
-        if (seen == wanted_use) {
-            *out_line = line_num;
-            return true;
-        }
+        if (seen == wanted_use) return line_num;
         seen++;
     }
-    return false;
+    return 0u;
 }
 
 static bool desk_pb_rect_blob_length(const playbook_rect_t *rect, uint32_t *out_length) {
@@ -160,9 +156,7 @@ static const desk_ctl_crop_blob *desk_pb_find_blob(const desk_ctl_crop_blobs *bl
 }
 
 static void desk_pb_crop_error(desk_pb_crop_ctx *ctx, const char *reason) {
-    uint32_t line = 0u;
-    (void)desk_pb_find_crop_use_line(ctx->text, ctx->use_count, &line);
-    desk_ctl_set_err(ctx->err, line, reason);
+    desk_ctl_set_err(ctx->err, desk_pb_find_crop_use_line(ctx->text, ctx->use_count), reason);
 }
 
 static bool desk_pb_crop_append(desk_pb_crop_ctx *ctx, const uint8_t hash[WORK_HASH_BYTES], uint32_t length) {

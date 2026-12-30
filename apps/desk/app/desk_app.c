@@ -298,7 +298,7 @@ desk_app_rc desk_app_start(desk_app *app, desk_app_memory *memory, const desk_ap
 void desk_app_stop(desk_app *app) {
     if (app == NULL) return;
     if (app->open != 0u) {
-        (void)desk_media_clear(app);
+        desk_media_end(app);
         evhost_close(&app->host);
         app->open = 0u;
     }
@@ -331,7 +331,8 @@ desk_app_rc desk_app_turn(desk_app *app) {
     desk_app_flush_queues(app);
     desk_app_step_drivers(app, away_ms, loop_rc == DRVLOOP_LOW_SPACE);
     desk_app_flush_queues(app);
-    return desk_app_map_loop_rc(drvloop_turn(&app->loop));
+    loop_rc = drvloop_turn(&app->loop);
+    return app->report_lost != 0u ? DESK_APP_E_HOST : desk_app_map_loop_rc(loop_rc);
 }
 
 static void desk_app_note_verify_asked(desk_app *app, const unsigned char *payload) {

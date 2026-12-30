@@ -44,6 +44,14 @@ bool desk_media_clear(desk_app *app) {
     return false;
 }
 
+void desk_media_end(desk_app *app) {
+    app->media_left = desk_media_clear(app) ? 0u : 1u;
+}
+
+void desk_media_end_again(desk_app *app) {
+    if (app->media_left != 0u) desk_media_end(app);
+}
+
 static bool desk_media_slot_name(uint8_t slot_idx, char name[WORK_MEDIA_NAME_BYTES]) {
     static const char digits[] = {'1', '2', '3', '4'};
     if (slot_idx >= sizeof digits) return false;
@@ -79,16 +87,17 @@ static void desk_media_emit_staged(desk_app *app, const work_media_stage_wanted 
                                 .reason = reason};
     memcpy(staged.job_id, req->job_id, WORK_CONTENT_ID_BYTES);
     memcpy(staged.pub_id, req->pub_id, WORK_CONTENT_ID_BYTES);
-    (void)desk_app_enqueue_host(app, WORK_MEDIA_STAGED, &staged, sizeof staged);
+    desk_app_tell_host(app, WORK_MEDIA_STAGED, &staged, sizeof staged);
 }
 
 static uint8_t desk_media_stage_all(desk_app *app, uint8_t image_count,
                                     const work_club_image_ref images[WORK_CONTENT_IMAGES_MAX]) {
     if (!desk_media_kfs_ok(app->config.media_files)) return WORK_MEDIA_ERR_NO_DIR;
-    if (!desk_media_clear(app)) return WORK_MEDIA_ERR_CLEAR;
+    desk_media_end(app);
+    if (app->media_left != 0u) return WORK_MEDIA_ERR_CLEAR;
     for (uint8_t idx = 0u; idx < image_count && idx < WORK_CONTENT_IMAGES_MAX; idx++) {
         uint8_t err = desk_media_write_one(app, idx, &images[idx]);
-        if (err != WORK_MEDIA_ERR_NONE) { (void)desk_media_clear(app); return err; }
+        if (err != WORK_MEDIA_ERR_NONE) { desk_media_end(app); return err; }
     }
     return WORK_MEDIA_ERR_NONE;
 }
