@@ -2,9 +2,10 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/units.h"
 #include "systems/factory_crew/work/accounts/src/accounts_glue.h"
 
-static const int64_t quiet_us = INT64_C(86400000000) * ACCOUNTS_QUIET_DAYS;
+static const int64_t quiet_us = (int64_t)ACCOUNTS_QUIET_DAYS * CORE_SECONDS_PER_DAY * CORE_MICROS_PER_SECOND;
 
 accounts_row *accounts_row_place(accounts_book *book) {
     accounts_row *oldest = NULL;

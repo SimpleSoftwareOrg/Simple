@@ -2,6 +2,8 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
+#include "lib/base/core/parse.h"
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/view/rows/rows.h"
 #include "systems/house/knowhow/knowhow_keep/src/knowhow_keep_glue.h"
@@ -9,9 +11,6 @@
 
 enum {
     KNOWHOW_KEEP_ID_ROOM = 16,
-    KNOWHOW_KEEP_TEN = 10,
-    KNOWHOW_KEEP_ZERO = '0',
-    KNOWHOW_KEEP_ADDRESS_NUMBERS = 3,
     KNOWHOW_KEEP_MATCH_MASK = 0x7FFFu,
     KNOWHOW_KEEP_MATCH_UNREAD = 0x8000u
 };
@@ -250,18 +249,12 @@ core_str_t knowhow_keep_title(const knowhow_keep_read *read) {
     return has_text && parts.parts[KNOWHOW_PART_TITLE].len > 0u ? parts.parts[KNOWHOW_PART_TITLE] : core_str_from_cstr("(text not available)");
 }
 
+enum { KNOWHOW_KEEP_AT_ARTICLE, KNOWHOW_KEEP_AT_LINE, KNOWHOW_KEEP_AT_BEGUN, KNOWHOW_KEEP_ADDRESS_NUMBERS };
+
 static bool knowhow_keep_number(core_str_t text, uint32_t *value) {
-    uint32_t result = 0;
+    uint64_t number = 0;
     if (text.ptr == NULL || text.len == 0u || text.ptr[0] == '0') return false;
-    for (size_t place = 0; place < text.len; place++) {
-        unsigned char letter = (unsigned char)text.ptr[place];
-        if (letter < KNOWHOW_KEEP_ZERO || letter >= KNOWHOW_KEEP_ZERO + KNOWHOW_KEEP_TEN) return false;
-        uint32_t digit = letter - KNOWHOW_KEEP_ZERO;
-        if (result > (UINT32_MAX - digit) / KNOWHOW_KEEP_TEN) return false;
-        result = result * KNOWHOW_KEEP_TEN + digit;
-    }
-    *value = result;
-    return true;
+    return core_parse_u64(text, &number) && core_narrow_u32(number, value);
 }
 
 bool knowhow_keep_from_text(core_str_t text, knowhow_keep_read *read) {
@@ -278,8 +271,8 @@ bool knowhow_keep_from_text(core_str_t text, knowhow_keep_read *read) {
         if (count == KNOWHOW_KEEP_ADDRESS_NUMBERS || !knowhow_keep_number(more ? head : text, &numbers[count])) return false;
         text = tail;
     }
-    read->article = numbers[0];
-    read->line = numbers[1];
-    read->begun = numbers[2];
+    read->article = numbers[KNOWHOW_KEEP_AT_ARTICLE];
+    read->line = numbers[KNOWHOW_KEEP_AT_LINE];
+    read->begun = numbers[KNOWHOW_KEEP_AT_BEGUN];
     return true;
 }

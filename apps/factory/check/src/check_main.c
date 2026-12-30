@@ -6,7 +6,7 @@
 #include "lib/base/core/parse.h"
 #include "lib/io/posix_fs/posix_fs.h"
 
-enum { MAIN_WORDS = 3, MAIN_MOST_WORDS = 4, MAIN_DIR_MODE = 0700 };
+enum { MAIN_FOLDER_WORD = 2, MAIN_WORDS = 3, MAIN_MOST_WORDS = 4, MAIN_DIR_MODE = 0700 };
 
 static check_report main_report;
 static posix_fs_t main_files;
@@ -60,5 +60,5 @@ int32_t check_main(check_work *work, const evhost_config *host, int32_t count, c
     check_input input = {.host = host, .least_steps = CHECK_LEAST_STEPS};
     if (count < MAIN_WORDS || count > MAIN_MOST_WORDS || strcmp(words[1], "replay") != 0) return usage();
     if (count == MAIN_MOST_WORDS && !core_parse_u64(core_str_from_cstr(words[MAIN_WORDS]), &input.least_steps)) return usage();
-    return (int32_t)check_folder(work, &input, words[2]);
+    return (int32_t)check_folder(work, &input, words[MAIN_FOLDER_WORD]);
 }

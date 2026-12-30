@@ -18,7 +18,7 @@ static bool layout_sound(const sock *driver, const evhost_delivery *delivery, ht
     for (uint32_t index = 0; index < HTTP_SEND_RESERVED_BYTES; index++) {
         if (record->reserved[index] != 0) return false;
     }
-    return driver->starts != 0 && record->conn >> 32 == driver->starts;
+    return driver->starts != 0 && record->conn >> SOCK_COUNTER_BITS == driver->starts;
 }
 
 static bool span_sound(const http_send *record) {
@@ -143,7 +143,7 @@ static bool blob_sound(const sock *driver, const evhost_delivery *delivery, http
     if (delivery->payload == NULL || delivery->head.len != sizeof *record) return false;
     memcpy(record, delivery->payload, sizeof *record);
     if (record->reserved != 0 || record->bytes == 0 || record->bytes > HTTP_SEND_BLOB_MAX) return false;
-    return driver->starts != 0 && record->conn >> 32 == driver->starts;
+    return driver->starts != 0 && record->conn >> SOCK_COUNTER_BITS == driver->starts;
 }
 
 static bool fresh_answer(const sock_connection *slot) {

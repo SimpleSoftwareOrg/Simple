@@ -6,7 +6,9 @@
 
 enum { HIDE_PREFIX_MIN = 16, HIDE_MIXED_MIN = 32, HIDE_GAP = 4, HIDE_CASE = 0x20, HIDE_SPACE = 0x20, HIDE_DELETE = 0x7F };
 
-enum { HIDE_CURLY_FIRST = 0x98, HIDE_CURLY_LAST = 0x9F };
+enum { HIDE_CURLY_LEAD = 0xE2, HIDE_CURLY_MIDDLE = 0x80, HIDE_CURLY_FIRST = 0x98, HIDE_CURLY_LAST = 0x9F, HIDE_CURLY_BYTES = 3 };
+
+enum { HIDE_FLAG_BYTES = sizeof "-I" - 1, HIDE_ESCAPE_BYTES = sizeof "\\n" - 1, HIDE_STARS_BYTES = sizeof "**" - 1, HIDE_ADDRESS_SLASHES = sizeof "//" - 1 };
 
 static const char *const key_heads[] = {"sk-",   "ghp_", "gho_", "ghu_", "ghs_", "ghr_", "github_pat_",
                                         "xoxb-", "xoxp-", "AKIA", "AIza", "eyJ"};
@@ -161,12 +163,13 @@ static size_t value_bytes(core_str_t line, size_t place) {
 }
 
 static bool after_flag(core_str_t line, size_t place) {
-    if (place < 2u || byte_at(line, place - 2u) != '-' || !is_upper(byte_at(line, place - 1u))) return false;
-    return place == 2u || !in_word(byte_at(line, place - 3u));
+    if (place < HIDE_FLAG_BYTES || byte_at(line, place - HIDE_FLAG_BYTES) != '-' || !is_upper(byte_at(line, place - 1u))) return false;
+    return place == HIDE_FLAG_BYTES || !in_word(byte_at(line, place - HIDE_FLAG_BYTES - 1u));
 }
 
 static bool after_curly_quote(core_str_t line, size_t place) {
-    if (place < 3u || byte_at(line, place - 3u) != 0xE2u || byte_at(line, place - 2u) != 0x80u) return false;
+    if (place < HIDE_CURLY_BYTES || byte_at(line, place - HIDE_CURLY_BYTES) != HIDE_CURLY_LEAD) return false;
+    if (byte_at(line, place - HIDE_CURLY_BYTES + 1u) != HIDE_CURLY_MIDDLE) return false;
     return byte_at(line, place - 1u) >= HIDE_CURLY_FIRST && byte_at(line, place - 1u) <= HIDE_CURLY_LAST;
 }
 
@@ -174,7 +177,7 @@ static bool starts_path(core_str_t line, size_t place) {
     unsigned char before;
     if (place == 0u) return true;
     before = byte_at(line, place - 1u);
-    if (place > 1u && byte_at(line, place - 2u) == '\\') return true;
+    if (place >= HIDE_ESCAPE_BYTES && byte_at(line, place - HIDE_ESCAPE_BYTES) == '\\') return true;
     if (after_flag(line, place) || after_curly_quote(line, place)) return true;
     return !in_path(before) || before == '=';
 }
@@ -207,12 +210,12 @@ static bool goes_on(core_str_t line, size_t place) {
 
 static bool inside_slashes(core_str_t line, size_t place) {
     if (place == 0u || byte_at(line, place - 1u) != '/') return false;
-    return place < 2u || byte_at(line, place - 2u) != '\\';
+    return place < HIDE_ESCAPE_BYTES || byte_at(line, place - HIDE_ESCAPE_BYTES) != '\\';
 }
 
 static bool is_machine_path(core_str_t line, size_t place, size_t slashes, core_str_t name) {
-    bool stars = place > 1u && byte_at(line, place - 1u) == '*' && byte_at(line, place - 2u) == '*';
-    if (slashes == 2u) {
+    bool stars = place >= HIDE_STARS_BYTES && byte_at(line, place - 1u) == '*' && byte_at(line, place - HIDE_STARS_BYTES) == '*';
+    if (slashes == HIDE_ADDRESS_SLASHES) {
         if (place > 0u && byte_at(line, place - 1u) == ':') return false;
         return is_machine_root(name) && goes_on(line, place + slashes + name.len);
     }

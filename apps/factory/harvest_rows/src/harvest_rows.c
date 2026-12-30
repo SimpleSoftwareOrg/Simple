@@ -11,6 +11,8 @@ const char harvest_rows_again_program[] = "docker-harvest-again";
 const char harvest_rows_clear_program[] = "docker-harvest-clear";
 const char harvest_rows_agent_program[] = "docker-agent-clear";
 
+enum { HARVEST_LEAST_PIECES = 2 };
+
 static const char harvest_suffix[] = "-harvest";
 static const char harvest_name_flag[] = "--name=";
 static const char harvest_second[] = "-2";
@@ -68,7 +70,7 @@ static bool take_row(const container_spec *run, harvest_rows *rows) {
     uint32_t count;
     if (!take_list(run, rows)) return false;
     count = rows->list.count;
-    if (count < 2u || count - 1u > PROCD_TEMPLATES_MAX || take_templates(rows) != HARVEST_ROWS_IDS) return false;
+    if (count < HARVEST_LEAST_PIECES || count - 1u > PROCD_TEMPLATES_MAX || take_templates(rows) != HARVEST_ROWS_IDS) return false;
     rows->row = (procd_program){.name = harvest_rows_program, .path = rows->list.pieces[0].prefix,
                                 .templates = rows->templates, .template_count = count - 1u};
     return true;

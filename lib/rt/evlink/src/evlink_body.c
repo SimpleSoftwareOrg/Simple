@@ -35,14 +35,14 @@ void evlink_put_catalog(evlink_writer *writer, const evlink *links, const ev_cat
     uint8_t head[EVCAT_HASH_BYTES] = {0};
     if (!evlink_catalog_head(links, catalog, catalog->entry_count, head)) writer->cap = 0;
     evlink_put16(writer, scope);
-    evlink_put_zero(writer, 2);
+    evlink_put_zero(writer, EVLINK_CATALOG_ZERO_BYTES);
     evlink_put32(writer, catalog->entry_count);
     evlink_put_bytes(writer, head, EVCAT_HASH_BYTES);
 }
 
 static void put_ahead(evlink_writer *writer, const evlink_ahead *row) {
     evlink_put16(writer, row->scope);
-    evlink_put_zero(writer, 2);
+    evlink_put_zero(writer, EVLINK_CATALOG_ZERO_BYTES);
     evlink_put32(writer, row->count);
     evlink_put_bytes(writer, row->head, EVLINK_HEAD_BYTES);
 }

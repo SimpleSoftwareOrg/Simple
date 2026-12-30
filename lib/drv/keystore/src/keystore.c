@@ -3,6 +3,8 @@
 
 #include "lib/drv/keystore/src/keystore_internal.h"
 
+enum { SOCKET_LEAST = 2 };
+
 static void *(*const volatile forget_with)(void *, int, size_t) = memset;
 
 void keystore_forget(void *bytes, size_t len) {
@@ -24,7 +26,7 @@ static bool plain_text(core_str_t text, size_t most) {
 }
 
 static bool socket_ok(core_str_t path) {
-    if (path.ptr == NULL || path.len < 2 || path.len > KEYSTORE_SOCKET_MAX || path.ptr[0] != '/') return false;
+    if (path.ptr == NULL || path.len < SOCKET_LEAST || path.len > KEYSTORE_SOCKET_MAX || path.ptr[0] != '/') return false;
     return memchr(path.ptr, 0, path.len) == NULL;
 }
 

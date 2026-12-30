@@ -4,6 +4,11 @@
 
 enum { DECLARE_KIND_COUNT = 5 };
 
+enum { TOOL_NAME_AT, TOOL_TITLE_AT, TOOL_DESCRIPTION_AT, TOOL_SCHEMA_AT };
+enum { FAMILY_NAME_AT, FAMILY_TITLE_AT, FAMILY_SUMMARY_AT };
+enum { ACTION_FAMILY_AT, ACTION_NAME_AT, ACTION_SUMMARY_AT, ACTION_TOOL_AT };
+enum { SERVER_NAME_AT, SERVER_VERSION_AT, SERVER_INSTRUCTIONS_AT, SERVER_EMAIL_AT, SERVER_SERVICE_AT };
+
 static const declare_kind declare_kinds[DECLARE_KIND_COUNT] = {
     {4, DECLARE_HAS_ANNOTATIONS,
      {ENDPOINTS_NAME_MAX, ENDPOINTS_TITLE_MAX, ENDPOINTS_DESCRIPTION_MAX, ENDPOINTS_SCHEMA_MAX, 0}},
@@ -50,36 +55,36 @@ static bool declare_zero(const void *bytes, size_t count) {
 }
 
 static void declare_gather_tool(const declare_tool *tool, declare_gathered *gathered) {
-    gathered->texts[0] = tool->name;
-    gathered->texts[1] = tool->title;
-    gathered->texts[2] = tool->description;
-    gathered->texts[3] = tool->schema;
+    gathered->texts[TOOL_NAME_AT] = tool->name;
+    gathered->texts[TOOL_TITLE_AT] = tool->title;
+    gathered->texts[TOOL_DESCRIPTION_AT] = tool->description;
+    gathered->texts[TOOL_SCHEMA_AT] = tool->schema;
     gathered->view.annotations = tool->annotations;
     gathered->reserved_clear = declare_zero(tool->reserved, sizeof tool->reserved);
 }
 
 static void declare_gather_family(const declare_family *family, declare_gathered *gathered) {
-    gathered->texts[0] = family->name;
-    gathered->texts[1] = family->title;
-    gathered->texts[2] = family->summary;
+    gathered->texts[FAMILY_NAME_AT] = family->name;
+    gathered->texts[FAMILY_TITLE_AT] = family->title;
+    gathered->texts[FAMILY_SUMMARY_AT] = family->summary;
     gathered->view.order = family->order;
     gathered->reserved_clear = declare_zero(family->reserved, sizeof family->reserved);
 }
 
 static void declare_gather_action(const declare_action *action, declare_gathered *gathered) {
-    gathered->texts[0] = action->family;
-    gathered->texts[1] = action->name;
-    gathered->texts[2] = action->summary;
-    gathered->texts[3] = action->tool;
+    gathered->texts[ACTION_FAMILY_AT] = action->family;
+    gathered->texts[ACTION_NAME_AT] = action->name;
+    gathered->texts[ACTION_SUMMARY_AT] = action->summary;
+    gathered->texts[ACTION_TOOL_AT] = action->tool;
     gathered->reserved_clear = true;
 }
 
 static void declare_gather_server(const declare_server *server, declare_gathered *gathered) {
-    gathered->texts[0] = server->name;
-    gathered->texts[1] = server->version;
-    gathered->texts[2] = server->instructions;
-    gathered->texts[3] = server->service_email;
-    gathered->texts[4] = server->service_name;
+    gathered->texts[SERVER_NAME_AT] = server->name;
+    gathered->texts[SERVER_VERSION_AT] = server->version;
+    gathered->texts[SERVER_INSTRUCTIONS_AT] = server->instructions;
+    gathered->texts[SERVER_EMAIL_AT] = server->service_email;
+    gathered->texts[SERVER_SERVICE_AT] = server->service_name;
     gathered->view.has_directory = server->has_directory;
     gathered->reserved_clear = declare_zero(server->reserved, sizeof server->reserved);
 }

@@ -1,6 +1,9 @@
 #include <string.h>
 
+#include "lib/fmt/jutf8/jutf8.h"
 #include "lib/view/face/src/face_deed_internal.h"
+
+enum { FIRST_PART = 1, LAST_PART = 2 };
 
 bool deed_same(const char *left, const char *right) {
     if (left == NULL || right == NULL) return left == right;
@@ -10,7 +13,7 @@ bool deed_same(const char *left, const char *right) {
 size_t deed_letters(const char *text) {
     size_t letters = 0;
     for (size_t index = 0; text != NULL && text[index] != '\0'; index++) {
-        if (((unsigned char)text[index] & 0xC0U) != 0x80U) letters++;
+        if (((unsigned char)text[index] & ~UTF8_CONTINUATION_MASK) != UTF8_CONTINUATION) letters++;
     }
     return letters;
 }
@@ -57,7 +60,7 @@ static bool field_words_shaped(const face_field *field) {
 static bool field_values_shaped(const face_field *field) {
     if (field->kind < FACE_WORDS || field->kind > FACE_ROWS || field->unit > FACE_UNIT_UTC) return false;
     if (field->required > FACE_REQUIRED_WHEN_NEW || field->left_out > FACE_WHOLE_LIST) return false;
-    return field->part >= 1 && field->part <= 2;
+    return field->part >= FIRST_PART && field->part <= LAST_PART;
 }
 
 static bool field_shaped(const face_deed *deed, const face_field *field) {
@@ -161,7 +164,7 @@ static uint32_t fields_seen(const face_deed *deed, uint8_t part) {
 }
 
 bool deed_fields_fit(const deed_work *work) {
-    return fields_seen(work->deed, 1) <= FACE_FIELDS_SEEN_MAX && fields_seen(work->deed, 2) <= FACE_FIELDS_SEEN_MAX;
+    return fields_seen(work->deed, FIRST_PART) <= FACE_FIELDS_SEEN_MAX && fields_seen(work->deed, LAST_PART) <= FACE_FIELDS_SEEN_MAX;
 }
 
 static bool field_for_people(const face_field *field) {

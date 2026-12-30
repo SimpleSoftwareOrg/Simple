@@ -7,6 +7,7 @@
 enum {
     NIGHT_MORE_BYTES = 16,
     NIGHT_CUT_MARK_BYTES = 3,
+    NIGHT_SEPARATOR_BYTES = sizeof ", " - 1,
     NIGHT_TICKET_ID_BYTES = 40,
     NIGHT_UTF8_TAIL_MASK = 0xC0,
     NIGHT_UTF8_TAIL = 0x80
@@ -46,14 +47,14 @@ static void calendar_view_night_put_cut(core_buf_t *out, core_str_t text, size_t
 }
 
 static size_t calendar_view_night_joined_bytes(const core_str_t *names, size_t count) {
-    size_t bytes = count > 1 ? (count - 1) * 2 : 0;
+    size_t bytes = count > 1 ? (count - 1) * NIGHT_SEPARATOR_BYTES : 0;
     for (size_t index = 0; index < count; index++) bytes += names[index].len;
     return bytes;
 }
 
 static size_t calendar_view_night_put_names(core_buf_t *out, const core_str_t *names, size_t count, size_t most) {
     size_t shown = 0;
-    while (shown < count && core_buf_str(out).len + (shown > 0 ? 2u : 0u) + names[shown].len <= most) {
+    while (shown < count && core_buf_str(out).len + (shown > 0 ? NIGHT_SEPARATOR_BYTES : 0) + names[shown].len <= most) {
         if (shown > 0) core_buf_put_str(out, core_str_from_cstr(", "));
         core_buf_put_str(out, names[shown]);
         shown++;

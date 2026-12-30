@@ -1,3 +1,4 @@
+#include "lib/base/core/hex.h"
 #include "lib/base/core/parse.h"
 #include "lib/fmt/jutf8/jutf8.h"
 #include "lib/view/argtext/src/argtext_internal.h"
@@ -74,7 +75,7 @@ bool argtext_hex_parse(core_str_t text, uint8_t bytes[ARGTEXT_UUID_BYTES]) {
     uint8_t parsed[ARGTEXT_UUID_BYTES];
     if (text.ptr == NULL || text.len != ARGTEXT_WALLET_HEX_TEXT) return false;
     for (size_t index = 0; index < ARGTEXT_UUID_BYTES; index++) {
-        if (!argtext_hex_pair(text.ptr + 2 * index, &parsed[index])) return false;
+        if (!argtext_hex_pair(text.ptr + CORE_HEX_SIGNS_OF_BYTE * index, &parsed[index])) return false;
     }
     for (size_t index = 0; index < ARGTEXT_UUID_BYTES; index++) bytes[index] = parsed[index];
     return true;

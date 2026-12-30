@@ -4,6 +4,8 @@
 
 #include "lib/io/posix_fs/posix_fs.h"
 
+enum { MODE_BITS = 07777, LSTAT_TRIES = 16 };
+
 static posix_fs_lstat_rc posix_fs_lstat_errno(int32_t err_code) {
     if (err_code == ENOENT) {
         return POSIX_FS_LSTAT_MISSING;
@@ -25,7 +27,7 @@ static posix_fs_lstat_rc posix_fs_lstat_classify(const struct stat *status, posi
         return POSIX_FS_LSTAT_NOT_REGULAR;
     }
     out_info->owner_uid = status->st_uid;
-    out_info->mode = status->st_mode & 07777u;
+    out_info->mode = status->st_mode & MODE_BITS;
     return POSIX_FS_LSTAT_REGULAR;
 }
 
@@ -38,7 +40,7 @@ posix_fs_lstat_rc posix_fs_lstat(const char *path, posix_fs_lstat_info *out_info
     if (path == NULL || path[0] == '\0' || out_info == NULL) {
         return POSIX_FS_LSTAT_ARG;
     }
-    for (uint32_t attempt = 0u; attempt < 16u; attempt++) {
+    for (uint32_t attempt = 0u; attempt < LSTAT_TRIES; attempt++) {
         if (lstat(path, &status) == 0) {
             return posix_fs_lstat_classify(&status, out_info);
         }

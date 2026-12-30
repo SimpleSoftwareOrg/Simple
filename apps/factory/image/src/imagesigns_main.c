@@ -3,7 +3,7 @@
 
 #include "apps/factory/image/src/imagesigns.h"
 
-enum { MAIN_OUTPUT_BYTES = 1048576, MAIN_SIGNS_BYTES = 4096 };
+enum { MAIN_WORDS = 2, MAIN_OUTPUT_BYTES = 1048576, MAIN_SIGNS_BYTES = 4096 };
 
 static char main_output[MAIN_OUTPUT_BYTES];
 static char main_signs[MAIN_SIGNS_BYTES];
@@ -15,7 +15,7 @@ static int32_t refused(const char *words) {
 
 int main(int count, char **words) {
     core_buf_t signs;
-    if (count != 2) return refused("usage: image-signs PROGRAM < OUTPUT");
+    if (count != MAIN_WORDS) return refused("usage: image-signs PROGRAM < OUTPUT");
     const size_t bytes = fread(main_output, 1, sizeof main_output, stdin);
     if (ferror(stdin) != 0 || bytes == sizeof main_output) return refused("the output cannot be read, or is too long");
     CORE_BUF_START(&signs, main_signs);

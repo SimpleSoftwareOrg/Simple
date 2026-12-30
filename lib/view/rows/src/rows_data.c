@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/view/rows/rows.h"
 #include "lib/view/rows/src/rows_internal.h"
 
@@ -10,7 +11,7 @@ typedef struct rows_path {
 } rows_path;
 
 uint32_t rows_item_shape(const unsigned char *place) {
-    return place[1] | (uint32_t)place[2] << 8u;
+    return core_load_le16(place + ROWS_SHAPE_AT);
 }
 
 uint8_t rows_item_key(const unsigned char *place) {

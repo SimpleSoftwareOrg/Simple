@@ -2,6 +2,10 @@
 
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
+#include "lib/base/core/hex.h"
+#include "lib/base/core/parse.h"
+
 enum {
     DW_CLI_MIN_WORDS = 5,
     DW_CLI_MAX_WORDS = 12,
@@ -15,52 +19,25 @@ enum {
     DW_CLI_GIB_SHIFT = 30
 };
 
-static bool dw_cli_is_digit(unsigned char byte) {
-    return byte >= (unsigned char)'0' && byte <= (unsigned char)'9';
-}
-
-static bool dw_cli_hex_digit(unsigned char byte, uint64_t *val) {
-    if (dw_cli_is_digit(byte)) {
-        *val = (uint64_t)(byte - (unsigned char)'0');
-        return true;
-    }
-    if (byte >= (unsigned char)'a' && byte <= (unsigned char)'f') {
-        *val = (uint64_t)(byte - (unsigned char)'a') + 10u;
-        return true;
-    }
-    return false;
-}
-
 static bool dw_cli_parse_uint(const char *text, size_t len, uint64_t max_val, uint64_t *out) {
     uint64_t value = 0u;
-    if (text == NULL || len == 0u || (len > 1u && text[0] == '0')) {
+    if (text == NULL || (len > 1u && text[0] == '0')) {
         return false;
     }
-    for (size_t idx = 0u; idx < len; idx++) {
-        unsigned char byte = (unsigned char)text[idx];
-        if (!dw_cli_is_digit(byte)) {
-            return false;
-        }
-        value = value * 10u + (uint64_t)(byte - (unsigned char)'0');
-        if (value > max_val) {
-            return false;
-        }
+    if (!core_parse_u64((core_str_t){.ptr = text, .len = len}, &value) || value > max_val) {
+        return false;
     }
     *out = value;
     return true;
 }
 
 static bool dw_cli_parse_hex16(const char *text, uint64_t *out) {
-    uint64_t value = 0u;
-    uint64_t digit = 0u;
-    for (size_t idx = 0u; idx < DISK_WATCH_HEX_LEN; idx++) {
-        if (!dw_cli_hex_digit((unsigned char)text[idx], &digit)) {
-            return false;
-        }
-        value = (value << 4u) | digit;
+    unsigned char bytes[sizeof *out];
+    if (!core_hex_read(bytes, (core_str_t){.ptr = text, .len = DISK_WATCH_HEX_LEN}, sizeof bytes)) {
+        return false;
     }
-    *out = value;
-    return value != 0u;
+    *out = core_load_be64(bytes);
+    return *out != 0u;
 }
 
 static size_t dw_cli_find_sep(const char *text, char sep) {
@@ -90,7 +67,7 @@ static bool dw_cli_strip_now(const char *tail, size_t tail_len, size_t *lim_len,
         return true;
     }
     size_t pos = (size_t)((const char *)dash - tail);
-    if (tail_len - pos != 4u || memcmp(dash, "-now", 4u) != 0) {
+    if (!core_str_eq((core_str_t){.ptr = tail + pos, .len = tail_len - pos}, core_str_from_cstr("-now"))) {
         return false;
     }
     *lim_len = pos;
@@ -153,16 +130,8 @@ static bool dw_cli_parse_list(const char *word, disk_watch_args_t *args) {
 }
 
 static bool dw_cli_segment_ok(const char *seg, size_t len) {
-    if (len == 0u) {
-        return false;
-    }
-    if (len == 1u && seg[0] == '.') {
-        return false;
-    }
-    if (len == 2u && seg[0] == '.' && seg[1] == '.') {
-        return false;
-    }
-    return true;
+    const core_str_t segment = {.ptr = seg, .len = len};
+    return len != 0u && !core_str_eq(segment, core_str_from_cstr(".")) && !core_str_eq(segment, core_str_from_cstr(".."));
 }
 
 static bool dw_cli_path_ok(const char *path, size_t len) {
@@ -201,13 +170,17 @@ static bool dw_cli_add_hidden(disk_watch_args_t *args, uint8_t root_idx, const c
     return true;
 }
 
+static bool dw_cli_is_mount(const char *opt, size_t len) {
+    return core_str_eq((core_str_t){.ptr = opt, .len = len}, core_str_from_cstr("mount"));
+}
+
 static bool dw_cli_names_folder(char mark) {
     return mark == '-' || mark == '!';
 }
 
 static bool dw_cli_apply_opt(disk_watch_args_t *args, uint8_t root_idx, const char *opt, size_t len) {
     disk_watch_root_t *root = &args->roots[root_idx];
-    if (len == 5u && memcmp(opt, "mount", 5u) == 0) {
+    if (dw_cli_is_mount(opt, len)) {
         if (root->mount_only) {
             return false;
         }
@@ -226,7 +199,7 @@ static bool dw_cli_parse_opts(const char *cursor, uint8_t root_idx, disk_watch_a
     while (*cursor == ':') {
         cursor++;
         size_t len = dw_cli_find_sep(cursor, ':');
-        bool is_mount = len == 5u && memcmp(cursor, "mount", 5u) == 0;
+        bool is_mount = dw_cli_is_mount(cursor, len);
         if (len == 0u || (is_mount && seen_hide)) {
             return false;
         }
@@ -333,7 +306,7 @@ bool disk_watch_cli_parse(int32_t count, char *const *words, disk_watch_args_t *
 }
 
 static uint64_t dw_cli_fnv_bytes(uint64_t hash, const char *data, size_t len) {
-    uint64_t factor = 1099511628211ULL;
+    static const uint64_t factor = UINT64_C(1099511628211);
     for (size_t idx = 0u; idx < len; idx++) {
         hash ^= (uint64_t)(unsigned char)data[idx];
         hash *= factor;
@@ -342,7 +315,8 @@ static uint64_t dw_cli_fnv_bytes(uint64_t hash, const char *data, size_t len) {
 }
 
 uint64_t disk_watch_fnv1a(const char *path, size_t path_len, const char *name, size_t name_len) {
-    uint64_t hash = 14695981039346656037ULL;
+    static const uint64_t start = UINT64_C(14695981039346656037);
+    uint64_t hash = start;
     char slash = '/';
     if (path != NULL && path_len > 0u) {
         hash = dw_cli_fnv_bytes(hash, path, path_len);

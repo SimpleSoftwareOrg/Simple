@@ -82,12 +82,14 @@ static void charge(sock *driver, uint32_t away_ms) {
 }
 
 static uint64_t activity(const sock *driver) {
+    enum { PHASE_AT_BIT = 56, SEND_AT_BIT = 32 };
+    static const uint64_t fnv_prime = 1099511628211u;
     uint64_t mixed = driver->counter;
     for (uint32_t index = 0; index < SOCK_CONNECTIONS; index++) {
         const sock_connection *slot = &driver->connections[index];
-        mixed = mixed * 1099511628211u ^ slot->conn ^ ((uint64_t)slot->phase << 56);
-        mixed = mixed * 1099511628211u ^ slot->read_len ^ ((uint64_t)slot->send_len << 32);
-        mixed = mixed * 1099511628211u ^ slot->sent;
+        mixed = mixed * fnv_prime ^ slot->conn ^ ((uint64_t)slot->phase << PHASE_AT_BIT);
+        mixed = mixed * fnv_prime ^ slot->read_len ^ ((uint64_t)slot->send_len << SEND_AT_BIT);
+        mixed = mixed * fnv_prime ^ slot->sent;
     }
     return mixed ^ (sock_holding(driver) ? 1u : 0u);
 }

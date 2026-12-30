@@ -4,6 +4,33 @@
 #include "lib/sim/itemsim/src/itemsim_internal.h"
 
 #define BIT(num) (1u << ((num) - 1u))
+
+enum {
+    RULE_WORK_STARTS = BIT(1),
+    RULE_EXAMPLES_TEST = BIT(2),
+    RULE_PERSON_APPROVES = BIT(3),
+    RULE_SENDER_AND_RECEIVER = BIT(4),
+    RULE_DESIGN_READ = BIT(5),
+    RULE_LAST_LEVEL_FIRST = BIT(6),
+    RULE_PROBLEM_GOES_UP = BIT(7),
+    RULE_CHANGE_COMES_BACK = BIT(8),
+    RULE_SCREEN_SEEN = BIT(9),
+    RULE_SILENCE_NO_YES = BIT(10),
+    RULE_SILENCE_UNDOABLE = BIT(11),
+    RULE_PERSON_ORDERS = BIT(12),
+    RULE_STEP_RUNS_ON = BIT(13),
+    RULE_ITEM_LIMIT = BIT(14),
+    RULE_TRIES = BIT(15),
+    RULE_WAIT_HOLDS_NOTHING = BIT(16),
+    RULE_ONE_CAUSE = BIT(17),
+    RULE_WORST_ORIGIN = BIT(18),
+    RULE_PRESS_FIRST = BIT(19),
+    RULE_FOUR_GOALS = BIT(20),
+    RULE_LIVE_FOR_ASKER = BIT(21),
+    RULE_HAS_CHECK = BIT(22),
+    RULE_GUARD_PROVEN = BIT(23)
+};
+
 #define OPEN_ITEM(min, key, par, cau, knd, ori, sgt, tbl, scr, nocopy) \
     .kind = ITEMSIM_FACT_ITEM_OPENED, .minute = (min), .item = (key), .parent = (par), \
      .cause = (cau), .item_kind = (knd), .origin = (ori), .sight = (sgt), \

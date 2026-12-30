@@ -3,6 +3,8 @@
 #include <limits.h>
 #include <string.h>
 
+#include "lib/base/core/units.h"
+
 enum { DECIMAL_ROOM = 24 };
 
 static void put_bytes(from_accounts_writer *writer, const void *data, size_t len) {
@@ -33,9 +35,9 @@ static void put_u64(from_accounts_writer *writer, uint64_t value) {
         return;
     }
     while (value > 0 && count < DECIMAL_ROOM) {
-        reversed[count] = digit_chars[value % 10u];
+        reversed[count] = digit_chars[value % CORE_DECIMAL_BASE];
         count++;
-        value /= 10u;
+        value /= CORE_DECIMAL_BASE;
     }
     for (size_t index = 0; index < count; index++) {
         digits[index] = reversed[count - 1u - index];

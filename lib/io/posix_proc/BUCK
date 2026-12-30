@@ -4,7 +4,7 @@ c_library(
     name = "posix_proc",
     srcs = glob(["src/*.c"]) + glob(["os/*.c"]),
     headers = ["posix_proc.h"] + glob(["src/*.h"]),
-    deps = [],
+    deps = ["//lib/base/core:core"],
     visibility = ["PUBLIC"],
 )
 

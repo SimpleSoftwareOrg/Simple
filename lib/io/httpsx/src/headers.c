@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/io/httpsx/src/internal.h"
 
 enum { HTTPSX_DENY_COUNT = 14 };
@@ -10,13 +11,6 @@ static const char *const HTTPSX_DENY_NAMES[HTTPSX_DENY_COUNT] = {
     "host", "content-length", "transfer-encoding", "connection", "authorization", "cookie",
     "proxy-authorization", "upgrade", "te", "trailer", "expect", "content-type", "accept", "user-agent"
 };
-
-static unsigned char httpsx_ascii_lower(unsigned char byte)
-{
-    unsigned char lower = byte;
-    if (byte >= 'A' && byte <= 'Z') lower = byte + 0x20u;
-    return lower;
-}
 
 static bool httpsx_equals_lower(core_str_t name, const char *lower)
 {
@@ -28,7 +22,7 @@ static bool httpsx_equals_lower(core_str_t name, const char *lower)
         return false;
     }
     for (size_t index = 0; index < len; index++) {
-        if (httpsx_ascii_lower((unsigned char)name.ptr[index]) != (unsigned char)lower[index]) {
+        if (core_ascii_lower(name.ptr[index]) != lower[index]) {
             return false;
         }
     }
@@ -41,7 +35,7 @@ static bool httpsx_same_name(core_str_t left, core_str_t right)
         return false;
     }
     for (size_t index = 0; index < left.len; index++) {
-        if (httpsx_ascii_lower((unsigned char)left.ptr[index]) != httpsx_ascii_lower((unsigned char)right.ptr[index])) {
+        if (core_ascii_lower(left.ptr[index]) != core_ascii_lower(right.ptr[index])) {
             return false;
         }
     }
@@ -87,7 +81,7 @@ static bool httpsx_header_value_ok(core_str_t value)
     }
     for (size_t index = 0; index < value.len; index++) {
         unsigned char byte = (unsigned char)value.ptr[index];
-        if (byte < 0x20u || byte > 0x7Eu) {
+        if (byte != ' ' && !core_ascii_visible(byte)) {
             return false;
         }
     }

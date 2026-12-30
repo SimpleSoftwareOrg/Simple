@@ -116,7 +116,7 @@ static bool letters_fit(const unsigned char *bytes, size_t length) {
     size_t place = 0;
     while (place < length) {
         size_t size = json_utf8_seq_len(bytes + place, length - place);
-        if (size == 0 || bytes[place] < ' ' || bytes[place] == 127 || !sign_shows(bytes, length, place, size)) return false;
+        if (size == 0 || core_ascii_control(bytes[place]) || !sign_shows(bytes, length, place, size)) return false;
         place += size;
         letters++;
     }
@@ -135,7 +135,7 @@ uint16_t screenline_title(core_str_t words) {
 uint8_t screenline_copy_of(core_str_t name, core_str_t *block) {
     if (!screenline_is_name(name)) return 0;
     *block = name;
-    if (name.len <= COPY_SIGN_BYTES || name.ptr[name.len - 2] != '_') return 1;
+    if (name.len <= COPY_SIGN_BYTES || name.ptr[name.len - COPY_SIGN_BYTES] != '_') return 1;
     unsigned char digit = (unsigned char)name.ptr[name.len - 1];
     if (digit < '0' + COPY_FIRST || digit > '0' + COPY_LAST) return 1;
     block->len -= COPY_SIGN_BYTES;

@@ -33,10 +33,10 @@ uint64_t evcat_load_unsigned(const unsigned char *element, uint32_t size) {
     uint32_t four = 0;
     uint64_t eight = 0;
     switch (size) {
-    case 1: memcpy(&one, element, sizeof one); return one;
-    case 2: memcpy(&two, element, sizeof two); return two;
-    case 4: memcpy(&four, element, sizeof four); return four;
-    case 8: memcpy(&eight, element, sizeof eight); return eight;
+    case sizeof one: memcpy(&one, element, sizeof one); return one;
+    case sizeof two: memcpy(&two, element, sizeof two); return two;
+    case sizeof four: memcpy(&four, element, sizeof four); return four;
+    case sizeof eight: memcpy(&eight, element, sizeof eight); return eight;
     default: return 0;
     }
 }
@@ -47,10 +47,10 @@ int64_t evcat_load_signed(const unsigned char *element, uint32_t size) {
     int32_t four = 0;
     int64_t eight = 0;
     switch (size) {
-    case 1: memcpy(&one, element, sizeof one); return one;
-    case 2: memcpy(&two, element, sizeof two); return two;
-    case 4: memcpy(&four, element, sizeof four); return four;
-    case 8: memcpy(&eight, element, sizeof eight); return eight;
+    case sizeof one: memcpy(&one, element, sizeof one); return one;
+    case sizeof two: memcpy(&two, element, sizeof two); return two;
+    case sizeof four: memcpy(&four, element, sizeof four); return four;
+    case sizeof eight: memcpy(&eight, element, sizeof eight); return eight;
     default: return 0;
     }
 }
