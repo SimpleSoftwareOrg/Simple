@@ -143,6 +143,8 @@ void system_card_requests(rows *builder, const system_card_facts *facts) {
     rows_signed(builder, CARD_KEY_COUNT, facts->count);
     rows_signed(builder, CARD_KEY_FAILED, facts->failed);
     rows_signed(builder, CARD_KEY_LEFT, facts->left);
+    rows_signed(builder, CARD_KEY_BY_ITSELF, facts->by_itself);
+    rows_signed(builder, CARD_KEY_BY_ITSELF_FAILED, facts->by_itself_failed);
     card_millis(builder, CARD_KEY_TYPICAL, facts->typical_us);
     card_millis(builder, CARD_KEY_MOST, facts->most_us);
     for (uint32_t index = 0; index < SYSTEM_CARD_DAYS; index++) card_requests_day(builder, &facts->days[index]);

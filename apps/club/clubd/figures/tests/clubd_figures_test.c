@@ -76,6 +76,23 @@ static void t_what_people_asked_for_is_counted_and_nothing_else(ctest_t *test) {
     CHECK_EQ_U64(test, held.facts.slowest[1].title.len, 0);
 }
 
+static void t_what_open_pages_ask_by_themselves_stands_apart(ctest_t *test) {
+    clubd_figures_ask ask = ask_now();
+    timerow row = {.kind = TIMEROW_MEASUREMENT, .ended = TIMEROW_WHOLE, .status = 200, .began_us = (NOW - 5) * MICROS, .whole_us = 300};
+    clear();
+    add(NOW - 60, TIMEROW_CALL, "money.get", 100000);
+    timesums_add(&sums, &row);
+    row.ended = TIMEROW_CUT;
+    timesums_add(&sums, &row);
+    row.status = 503;
+    timesums_add(&sums, &row);
+    timerow_name(&row, core_str_from_cstr("system"));
+    timesums_add(&sums, &row);
+    clubd_figures_take(&held, &ask);
+    CHECK(test, held.facts.count == 1 && held.facts.failed == 0 && held.facts.left == 0);
+    CHECK(test, held.facts.by_itself == 4 && held.facts.by_itself_failed == 2);
+}
+
 static void t_the_ten_slowest_stand_in_order(ctest_t *test) {
     clubd_figures_ask ask = ask_now();
     char name[] = "page_a";
@@ -212,6 +229,7 @@ CTEST_SUITE("clubd_figures",
             {"a_stop_without_a_word_has_only_a_most", t_a_stop_without_a_word_has_only_a_most},
             {"nothing_is_known_before_the_sums_are_read", t_nothing_is_known_before_the_sums_are_read},
             {"what_people_asked_for_is_counted_and_nothing_else", t_what_people_asked_for_is_counted_and_nothing_else},
+            {"what_open_pages_ask_by_themselves_stands_apart", t_what_open_pages_ask_by_themselves_stands_apart},
             {"the_ten_slowest_stand_in_order", t_the_ten_slowest_stand_in_order},
             {"the_day_the_recording_began_is_not_whole", t_the_day_the_recording_began_is_not_whole},
             {"the_shares_are_a_hundred_together", t_the_shares_are_a_hundred_together},

@@ -11,7 +11,7 @@ files of their own beside the event file. They are no events and no state: no re
 | Field | What it says |
 |---|---|
 | `began_us` | UTC in microseconds: the first byte of the request came, or the turn began. The clock has steps of a millisecond. No two requests of a running program have the same number: one that is not later than the last one gets the next. So after the clock was set back the numbers go on one by one from the last, and the times of requests stand still until the clock is there again or the program starts anew; only a new program can give a number again |
-| `kind` | `call`, `page`, `press`, `picture`, `measurement` (what a page tells or asks by itself: `/receipt`, `/pic-ok`, the mark `/look?mark`), `file`, `media`, `hook`, `keys`, `turn` |
+| `kind` | `call`, `page`, `press`, `picture`, `measurement` (what a page tells or asks by itself: `/receipt`, `/pic-ok`, the mark `/look?mark`, a look `/look?again=1&` that an open page repeats), `file`, `media`, `hook`, `keys`, `turn` |
 | `name` | the action (`family.action`), the method, or the page; of a turn the part that took longest |
 | `status`, `ended`, `failed` | the HTTP status; `whole`, `cut`, `unanswered` or `unknown`; 1 when a tool said that it failed, however the answer was cut into sends |
 | `whole_us` | last byte of the request in to last byte of the answer out = `wait` + `own` + `sync` + `outside` + `still` + `send` + `reader` |

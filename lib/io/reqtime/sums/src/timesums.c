@@ -72,7 +72,8 @@ static bool own_fault(const timerow *row) {
 }
 
 static bool left(const timerow *row) {
-    return row->kind == TIMEROW_PAGE && !own_fault(row) && (row->ended == TIMEROW_CUT || row->ended == TIMEROW_UNANSWERED);
+    return (row->kind == TIMEROW_PAGE || row->kind == TIMEROW_MEASUREMENT) && !own_fault(row) &&
+           (row->ended == TIMEROW_CUT || row->ended == TIMEROW_UNANSWERED);
 }
 
 static bool failed(const timerow *row) {

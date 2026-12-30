@@ -76,6 +76,8 @@ typedef struct system_card_facts {
     int64_t count;
     int64_t failed;
     int64_t left;
+    int64_t by_itself;
+    int64_t by_itself_failed;
     int64_t typical_us;
     int64_t most_us;
     int64_t parts[SYSTEM_CARD_PARTS];

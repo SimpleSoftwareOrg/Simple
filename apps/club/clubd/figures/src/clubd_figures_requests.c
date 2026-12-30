@@ -27,6 +27,14 @@ static void add_name(clubd_figures *held, const timesums_day *day, uint32_t plac
     for (uint32_t index = 0; index < TIMESUMS_CLASSES; index++) held->classes[index] += day->classes[place][index];
 }
 
+static void add_by_itself(clubd_figures *held, const clubd_figures_ask *ask, const timesums_day *day) {
+    for (uint32_t place = 0; place < TIMESUMS_NAMES; place++) {
+        if (!ask->sums->names[place].used || ask->sums->names[place].kind != TIMEROW_MEASUREMENT) continue;
+        held->facts.by_itself += day->totals[place].count;
+        held->facts.by_itself_failed += day->totals[place].failed;
+    }
+}
+
 static void add_day(clubd_figures *held, const clubd_figures_ask *ask, const timesums_day *day) {
     held->all = (timesums_total){0};
     memset(held->classes, 0, sizeof held->classes);
@@ -71,6 +79,7 @@ void clubd_figures_requests(clubd_figures *held, const clubd_figures_ask *ask, i
     held->facts.count = held->all.count;
     held->facts.failed = held->all.failed;
     held->facts.left = held->all.left;
+    add_by_itself(held, ask, day);
     held->facts.typical_us = length_of(held, FIGURES_HALF);
     held->facts.most_us = length_of(held, FIGURES_MOST);
     clubd_figures_shares(held);
