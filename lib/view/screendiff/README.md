@@ -55,4 +55,6 @@ and from the deeds of the program.
 - A text outside a button that a phone form leaves out or shows again is only counted as a changed part. A button that is new in the
   document is told, but not that a phone form leaves it out.
 - A block that stands twice on a page is compared in the order in which it stands.
+- Of a chart the title, the values, the names of the points, the unit and the words for a number that is not known are only counted as
+  a changed part. A `Series` that is new or gone is counted too; its label is told as words. The condition of a chart is told in full.
 - `children.path`, the list a part repeats itself for, is counted as a changed part and not named.
