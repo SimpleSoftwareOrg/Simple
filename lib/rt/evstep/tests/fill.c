@@ -35,13 +35,17 @@ static const ev_entry quiet_entry = {.name = "pump.quiet", .border = EV_INTERNAL
 static const ev_entry spoil_entry = {.name = "pump.spoil", .border = EV_INTERNAL, .use = EV_CONSUMED,
                                      .fixed_bytes = sizeof(pump_note), .fields = note_fields, .field_count = 1};
 
+static const ev_entry share_entry = {.name = "pump.share", .border = EV_INTERNAL, .use = EV_CONSUMED,
+                                     .fixed_bytes = sizeof(pump_order), .fields = order_fields, .field_count = 4,
+                                     .tail = EV_TAIL_TEXT, .tail_max_bytes = GO_TAIL_MAX};
+
 static const ev_entry post_note_entry = {.name = "desk.note", .border = EV_EXTERNAL, .use = EV_CONSUMED,
                                          .fixed_bytes = sizeof(pump_note), .fields = note_fields, .field_count = 1};
 
-static const ev_entry *const pump_entries[] = {&go_entry, &out_entry, &quiet_entry, &spoil_entry};
+static const ev_entry *const pump_entries[] = {&go_entry, &out_entry, &quiet_entry, &spoil_entry, &share_entry};
 static const ev_entry *const note_entries[] = {&post_note_entry};
 
-static const ev_catalog pump_catalog = {.name = "fill.pump", .scope = 1, .entries = pump_entries, .entry_count = 4};
+static const ev_catalog pump_catalog = {.name = "fill.pump", .scope = 1, .entries = pump_entries, .entry_count = 5};
 static const ev_catalog fill_foreign_catalog = {.name = "fill.foreign", .scope = EV_SCOPE_FOREIGN,
                                                 .entries = note_entries, .entry_count = 1};
 static const ev_catalog post_catalog = {.name = "post.desk", .scope = 1, .entries = note_entries, .entry_count = 1};
@@ -77,6 +81,42 @@ static void pump_on_one(const ev_view *view, const ev_head *head, const unsigned
     (void)head;
     (void)payload;
     emit_outs(out, 1);
+}
+
+static unsigned char *share_one(ev_out *out, uint16_t tail_bytes) {
+    pump_order order = {.value = 0, .act = 0, .tail_bytes = tail_bytes, .reserved = 0};
+    unsigned char *bytes = ev_reserve(out, PUMP_OUT, testfit_u32(sizeof order) + tail_bytes);
+    if (bytes == NULL) return NULL;
+    memcpy(bytes, &order, sizeof order);
+    if (tail_bytes > 0) memset(bytes + sizeof order, 's', tail_bytes);
+    ev_commit(out);
+    return bytes;
+}
+
+static void swell(unsigned char *bytes) {
+    unsigned char *stored = bytes - EV_HEAD_BYTES;
+    pump_order order;
+    ev_head head;
+    uint32_t added;
+    memcpy(&head, stored, sizeof head);
+    memcpy(&order, bytes, sizeof order);
+    added = (EV_ALIGN - head.len % EV_ALIGN) % EV_ALIGN;
+    if (added > 0) memset(bytes + head.len, 's', added);
+    head.len += added;
+    order.tail_bytes = testfit_u16(order.tail_bytes + added);
+    memcpy(stored, &head, sizeof head);
+    memcpy(bytes, &order, sizeof order);
+}
+
+static void pump_on_share(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    pump_order order;
+    (void)view;
+    (void)head;
+    memcpy(&order, payload, sizeof order);
+    for (uint16_t index = 0; index < order.tail_bytes; index++) {
+        unsigned char *bytes = share_one(out, payload[sizeof order + index]);
+        if (bytes != NULL && order.value == SHARE_SWELL) swell(bytes);
+    }
 }
 
 static void count_fold(void *state, const ev_head *head, const unsigned char *payload) {
@@ -117,6 +157,10 @@ static const ev_emit go_emits[] = {{.kind = PUMP_OUT, .most = GO_OUT_MOST, .entr
 static const ev_emit note_emits[] = {{.kind = PUMP_OUT, .most = NOTE_OUT_MOST, .entry = &out_entry}};
 static const ev_emit one_emits[] = {{.kind = PUMP_OUT, .most = 1, .entry = &out_entry}};
 
+static const ev_emit share_emits[] = {
+    {.kind = PUMP_OUT, .most = SHARE_MOST, .bytes = SHARE_BYTES, .entry = &out_entry},
+};
+
 static const ev_handler pump_handlers[] = {
     {.kind = PUMP_GO, .least = sizeof(pump_order), .entry = &go_entry, .handle = pump_on_go, .emits = go_emits,
      .emit_count = 1},
@@ -126,6 +170,8 @@ static const ev_handler pump_handlers[] = {
      .emits = one_emits, .emit_count = 1},
     {.kind = EV_KIND_STEP_REFUSED, .least = sizeof(ev_step_refused), .entry = &ev_rt_step_refused_entry,
      .handle = pump_on_one, .emits = one_emits, .emit_count = 1},
+    {.kind = PUMP_SHARE, .least = sizeof(pump_order), .entry = &share_entry, .handle = pump_on_share,
+     .emits = share_emits, .emit_count = 1},
 };
 
 static const ev_fold spare_folds[] = {
@@ -149,7 +195,7 @@ static const ev_selector pump_selectors[] = {
      .folds = count_folds, .fold_count = 7},
 };
 
-static const ev_module pump_module = {.name = "pump.keeper", .handlers = pump_handlers, .handler_count = 4,
+static const ev_module pump_module = {.name = "pump.keeper", .handlers = pump_handlers, .handler_count = 5,
                                       .selectors = pump_selectors, .selector_count = 2,
                                       .state_bytes = sizeof(pump_count)};
 
@@ -184,12 +230,13 @@ static const ev_kind_ref fill_inputs[] = {
     {.kind = PUMP_GO, .entry = &go_entry},
     {.kind = PUMP_QUIET, .entry = &quiet_entry},
     {.kind = PUMP_SPOIL, .entry = &spoil_entry},
+    {.kind = PUMP_SHARE, .entry = &share_entry},
 };
 
 static const ev_kind_ref post_inputs[] = {{.kind = FILL_POST_NOTE, .entry = &post_note_entry}};
 
 static const ev_system fill_system = {.name = "fill", .subsystems = fill_subsystems, .subsystem_count = 1,
-                                      .foreign = &fill_foreign_catalog, .inputs = fill_inputs, .input_count = 3,
+                                      .foreign = &fill_foreign_catalog, .inputs = fill_inputs, .input_count = 4,
                                       .step_bytes = FILL_STEP_BYTES, .inbox_bytes = 1024, .inbox_inputs = 8};
 
 static const ev_system post_system = {.name = "post", .subsystems = post_subsystems, .subsystem_count = 1,

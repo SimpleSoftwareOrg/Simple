@@ -93,7 +93,7 @@ static const ev_entry ask_entry = {
     .name = "talk.ask", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(line_text), .fields = ask_fields,
     .field_count = sizeof ask_fields / sizeof ask_fields[0], .tail = EV_TAIL_TEXT, .tail_max_bytes = LINE_TEXT_MOST};
 
-static const ev_emit ask_emits[] = {{KIT_OUT, 1, &line_out_entry}};
+static const ev_emit ask_emits[] = {{.kind = KIT_OUT, .most = 1, .entry = &line_out_entry}};
 
 static const ev_handler handlers[] = {
     {KIT_ASK, sizeof(line_text), &ask_entry, on_ask, ask_emits, 1},
