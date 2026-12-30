@@ -47,22 +47,22 @@ static void t_books_unknown_key_of_a_line_carries_its_prefix(ctest_t *test) {
 }
 
 static void t_books_prefix_and_key_are_cut_together(ctest_t *test) {
-    const char *json = kit_join(kit_join("{\"lines\":[", kit_object(kit_repeat("n", 200), "1")), "]}");
+    const char *json = args_kit_join(args_kit_join("{\"lines\":[", kit_object(kit_repeat("n", 200), "1")), "]}");
     CHECK_EQ_STR(test, line_answer(json, "lines[12]."),
-                 kit_join(kit_join("unknown argument: lines[12].", kit_repeat("n", 54)), "."));
-    json = kit_join(kit_join("{\"lines\":[", kit_object(kit_join(kit_repeat("n", 52), "\xd0\xb6\xd0\xb6"), "1")), "]}");
+                 args_kit_join(args_kit_join("unknown argument: lines[12].", kit_repeat("n", 54)), "."));
+    json = args_kit_join(args_kit_join("{\"lines\":[", kit_object(args_kit_join(kit_repeat("n", 52), "\xd0\xb6\xd0\xb6"), "1")), "]}");
     CHECK_EQ_STR(test, line_answer(json, "lines[12]."),
-                 kit_join(kit_join("unknown argument: lines[12].", kit_repeat("n", 52)), "\xd0\xb6."));
-    json = kit_join(kit_join("{\"lines\":[", kit_object(kit_join(kit_repeat("n", 53), "\xd0\xb6\xd0\xb6"), "1")), "]}");
+                 args_kit_join(args_kit_join("unknown argument: lines[12].", kit_repeat("n", 52)), "\xd0\xb6."));
+    json = args_kit_join(args_kit_join("{\"lines\":[", kit_object(args_kit_join(kit_repeat("n", 53), "\xd0\xb6\xd0\xb6"), "1")), "]}");
     CHECK_EQ_STR(test, line_answer(json, "lines[12]."),
-                 kit_join(kit_join("unknown argument: lines[12].", kit_repeat("n", 53)), "."));
+                 args_kit_join(args_kit_join("unknown argument: lines[12].", kit_repeat("n", 53)), "."));
 }
 
 static void t_a_prefix_longer_than_the_joined_limit_is_cut(ctest_t *test) {
     args_reader *reader = args_kit_open("{\"x\":1}");
     const char *prefix = kit_repeat("p", 200);
     CHECK(test, !args_known_in(reader, reader->root, &books_line_keys, core_str_from_cstr(prefix)));
-    CHECK_EQ_STR(test, args_kit_text(), kit_join(kit_join("unknown argument: ", kit_repeat("p", 64)), "."));
+    CHECK_EQ_STR(test, args_kit_text(), args_kit_join(args_kit_join("unknown argument: ", kit_repeat("p", 64)), "."));
 }
 
 static void t_known_in_a_value_that_is_not_an_object_passes(ctest_t *test) {
@@ -90,7 +90,7 @@ static void t_shifts_unknown_key_with_the_list_of_its_action(ctest_t *test) {
 
 static void t_shifts_cuts_a_long_key_without_a_mark(ctest_t *test) {
     CHECK_EQ_STR(test, kit_unknown(kit_object(kit_repeat("\xd0\xb6", 40), "1"), &shifts_mine_keys),
-                 kit_join(kit_join("unknown argument ", kit_repeat("\xd0\xb6", 32)), "; the arguments are offset"));
+                 args_kit_join(args_kit_join("unknown argument ", kit_repeat("\xd0\xb6", 32)), "; the arguments are offset"));
     CHECK_EQ_STR(test, kit_unknown("{\"\":1}", &shifts_mine_keys), "unknown argument ; the arguments are offset");
 }
 
