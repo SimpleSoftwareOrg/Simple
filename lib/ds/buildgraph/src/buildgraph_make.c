@@ -68,7 +68,7 @@ static void clear_tables(buildgraph_maker *maker) {
     memset(maker->work, 0, sizeof *maker->work);
     maker->graph->form = BUILDGRAPH_FORM;
     maker->graph->rules = maker->source->rules;
-    maker->graph->text_bytes = 2u;
+    maker->graph->text_bytes = BUILDGRAPH_LENGTH_BYTES;
     maker->text_count = 1u;
 }
 

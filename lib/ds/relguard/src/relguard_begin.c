@@ -6,7 +6,7 @@
 #include "lib/ds/relguard/src/relguard_internal.h"
 
 relguard_rule relguard_usual(void) {
-    return (relguard_rule){
+    static const relguard_rule usual = {
         .late_least_ns = 50000000, .hold_after_ns = 2000000000, .stop_after_ns = 10000000000,
         .different_from = 1, .missing_from = 20,
         .late_factor = 400, .late_last = RELGUARD_TIMES,
@@ -14,6 +14,7 @@ relguard_rule relguard_usual(void) {
         .worse_factor = 200, .worse_cases = 5, .worse_total = 200, .worse_apart = 16,
         .judged_factor = 120, .judged_cases = 5, .judged_total = 200, .judged_apart = 9,
     };
+    return usual;
 }
 
 static uint32_t between(uint32_t value, uint32_t most) {

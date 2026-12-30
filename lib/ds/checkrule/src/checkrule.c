@@ -4,20 +4,21 @@
 #include <stdint.h>
 
 checkrule_limits checkrule_usual(void) {
-    return (checkrule_limits){.record_days = 30,
-                              .start_share = 100,
-                              .drawn_runs = 300,
-                              .drawn_days = 30,
-                              .drawn_chance = 10000,
-                              .drawn_wait_ms = 1000,
-                              .looks = {300, 600, 1200},
-                              .look_every = 1200,
-                              .week_days = 7,
-                              .week_moves = 2,
-                              .trial_reds = 30,
-                              .trial_days = 30,
-                              .trial_false_share = 100,
-                              .trial_look_days = 60};
+    static const checkrule_limits usual = {.record_days = 30,
+                                           .start_share = 100,
+                                           .drawn_runs = 300,
+                                           .drawn_days = 30,
+                                           .drawn_chance = 10000,
+                                           .drawn_wait_ms = 1000,
+                                           .looks = {300, 600, 1200},
+                                           .look_every = 1200,
+                                           .week_days = 7,
+                                           .week_moves = 2,
+                                           .trial_reds = 30,
+                                           .trial_days = 30,
+                                           .trial_false_share = 100,
+                                           .trial_look_days = 60};
+    return usual;
 }
 
 static uint32_t since(uint32_t now, uint32_t start) {

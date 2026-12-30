@@ -5,6 +5,8 @@
 #include "lib/ds/fillrule/fillrule.h"
 #include "lib/ds/fillrule/src/fillrule_internal.h"
 
+enum { CLEAR_PART_OF_FLOOR = 10, FLOOR_PART_OF_SIZE = 10 };
+
 static void begin_anew(fillrule *disk, uint64_t size) {
     memset(disk, 0, sizeof *disk);
     disk->size = size;
@@ -57,7 +59,7 @@ static bool is_filling(const fillrule *disk) {
 }
 
 static fillrule_verdict judge(const fillrule *disk, const fillrule_reading *reading, bool calm) {
-    bool clear = reading->free >= reading->floor && reading->free - reading->floor >= reading->floor / 10;
+    bool clear = reading->free >= reading->floor && reading->free - reading->floor >= reading->floor / CLEAR_PART_OF_FLOOR;
     if (reading->free < reading->floor || reading->free == 0) return FILLRULE_LOW;
     if (disk->verdict == FILLRULE_LOW && !clear) return FILLRULE_LOW;
     if (is_filling(disk)) return FILLRULE_FILLS;
@@ -71,7 +73,7 @@ static uint64_t full_at(const fillrule_reading *reading, fillrule_pace pace) {
 }
 
 uint64_t fillrule_usual_floor(uint64_t size) {
-    return size / 10 < FILLRULE_FLOOR_MOST ? size / 10 : FILLRULE_FLOOR_MOST;
+    return size / FLOOR_PART_OF_SIZE < FILLRULE_FLOOR_MOST ? size / FLOOR_PART_OF_SIZE : FILLRULE_FLOOR_MOST;
 }
 
 fillrule_answer fillrule_look(fillrule *disk, const fillrule_reading *reading) {
