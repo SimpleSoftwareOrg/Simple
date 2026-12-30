@@ -29,6 +29,8 @@ typedef bool (*screens_standard_at_fn)(uint8_t kind, uint32_t index, core_str_t 
 typedef struct screens_look {
     void *room;
     size_t room_bytes;
+    const screenbook_book *book;
+    core_str_t today;
     core_str_t name;
     core_str_t text;
     uint32_t number;

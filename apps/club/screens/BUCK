@@ -2,7 +2,7 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "screens",
-    srcs = ["clubd_pages.c", "clubd_program.c", "clubd_screens.c", "clubd_screens_blocks.c", "clubd_screens_held.c"],
+    srcs = ["clubd_pages.c", "clubd_program.c", "clubd_screens.c", "clubd_screens_blocks.c", "clubd_screens_home.c", "clubd_screens_held.c"],
     headers = ["clubd_pages.h", "clubd_program.h", "clubd_screens.h", "clubd_screens_blocks.h", "clubd_screens_places.h", "clubd_screens_room.h"],
     deps = [
         "//apps/club/face:looks",

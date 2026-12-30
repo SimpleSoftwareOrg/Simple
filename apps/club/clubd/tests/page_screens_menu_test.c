@@ -18,6 +18,8 @@ static const char menu_shifts[] = "{\"name\":\"shifts\",\"title\":\"Working time
 static const char menu_bar_gone[] = "{\"name\":\"bar\",\"title\":\"Bar\",\"address\":\"/bar\",\"need\":[\"basic\"],\"blocks\":[{\"block\":\"categories\"}]}";
 static const char menu_new_page[] = "{\"name\":\"plans\",\"title\":\"Plans\",\"address\":\"/plans\",\"says\":\"What comes next\",\"need\":[\"basic\"],"
                                     "\"menu\":{\"place\":2,\"icon\":\"event\"},\"blocks\":[{\"block\":\"earlier_nights\"}]}";
+static const char menu_moved[] = "{\"name\":\"plans\",\"title\":\"Plans\",\"address\":\"/ideas\",\"need\":[\"basic\"],"
+                                 "\"menu\":{\"place\":2,\"icon\":\"event\"},\"blocks\":[{\"block\":\"earlier_nights\"}]}";
 static const char menu_closed[] = "{\"name\":\"knowhow\",\"title\":\"Know-how\",\"address\":\"/knowhow\",\"need\":[\"owner\"],"
                                   "\"menu\":{\"place\":6,\"icon\":\"help\"},\"blocks\":[{\"block\":\"articles\"}]}";
 
@@ -137,6 +139,27 @@ static void t_a_try_shows_a_new_page_in_the_menu(ctest_t *test) {
     menu_keep_shows_the_same(test, &one);
     CHECK(test, menu_in_order(menu_first[0], "\"route\":\"/plans\"", "\"label\":\"Money\""));
     CHECK(test, page_screens_start() && menu_tried("plans", menu_new_page));
+    page_screens_all(test, looks, sizeof looks / sizeof looks[0]);
+}
+
+static void t_a_try_moves_a_page_to_another_address(ctest_t *test) {
+    static const menu_case one = {.name = "plans", .document = menu_new_page, .new_page = true};
+    static const page_screens_look_case looks[] = {{"/ideas?try=2", "page01", "Earlier nights", "There is no such page"},
+                                                   {"/plans?try=2", "page01", "There is no such page", "Earlier nights"},
+                                                   {"/menu?try=2", "page01", "\"route\":\"/ideas\"", "\"route\":\"/plans\""},
+                                                   {"/menu", "page01", "\"route\":\"/plans\"", "\"route\":\"/ideas\""},
+                                                   {"/plans", "page02", "Earlier nights", "There is no such page"},
+                                                   {"/ideas?try=2", "page02", "There is no such page", "Earlier nights"}};
+    CHECK(test, menu_start(&one) && menu_tried(one.name, one.document) && menu_keep(&one));
+    CHECK(test, hostsim_run_for(&clubd_kit_sim, MENU_REST_MS) == HOSTSIM_RUNNING);
+    CHECK_EQ_STR(test, page_screens_change("page", one.name, menu_moved, 1) ? "tried" : keys_kit_reply, "tried");
+    page_screens_all(test, looks, sizeof looks / sizeof looks[0]);
+}
+
+static void t_a_try_lights_its_own_entry(ctest_t *test) {
+    static const page_screens_look_case looks[] = {{"/nights?try=1", "page01", "\"nav\":{\"route\":\"/nights\"}", "\"nav\":{\"route\":\"/menu\"}"},
+                                                   {"/?try=1", "page01", "\"nav\":{\"route\":\"/\"}", "\"nav\":{\"route\":\"/menu\"}"}};
+    CHECK(test, page_screens_start() && menu_tried("shifts", menu_shifts));
     page_screens_all(test, looks, sizeof looks / sizeof looks[0]);
 }
 
@@ -290,6 +313,8 @@ CTEST_SUITE("page_screens_menu", {"a_try_shows_place_icon_title_and_words_of_the
             {"a_try_shows_a_new_page_in_the_menu", t_a_try_shows_a_new_page_in_the_menu},
             {"a_try_reads_what_its_own_blocks_ask_for", t_a_try_reads_what_its_own_blocks_ask_for},
             {"nobody_else_sees_the_menu_of_a_try", t_nobody_else_sees_the_menu_of_a_try},
+            {"a_try_moves_a_page_to_another_address", t_a_try_moves_a_page_to_another_address},
+            {"a_try_lights_its_own_entry", t_a_try_lights_its_own_entry},
             {"a_try_opens_no_way_to_a_page_that_is_closed", t_a_try_opens_no_way_to_a_page_that_is_closed},
             {"looks_with_two_tries_and_none_step_in_turn", t_looks_with_two_tries_and_none_step_in_turn},
             {"a_keep_between_two_steps_of_an_open_try", t_a_keep_between_two_steps_of_an_open_try})
