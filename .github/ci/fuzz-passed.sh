@@ -3,7 +3,7 @@
 #   key BIN SCRIPT GIVEN UNNAMED SYM IMAGE KIND SEED TRIES SECCOMP FUZZ_SH  prints 64-hex key, or exits 1 if any input is missing/invalid
 #   ok FILE [NOW]                                                    exit 0 when FILE is valid and not older than 14 days
 #   lookup FILE KEY [NOW]                                            prints PASSED_RUN when KEY is valid and fresh in FILE
-#   fetch OUT [NOW]                                                  fetches newest valid artifact fuzz-passed; never fails
+#   fetch OUT [NOW]                                                  fetches and joins up to 3 newest valid fuzz-passed artifacts; never fails
 #   join OLD OUT RUN_ID [NOW] PASSED_FILES...                        merges shard reports with OLD, keeping fresh used entries
 set -euo pipefail
 export LC_ALL=C
@@ -100,33 +100,82 @@ trusted_run() {
   status="$(fetch_api "repos/$GITHUB_REPOSITORY/compare/$sha...main" --jq '.status')" || return 1
   [ "$status" = ahead ] || [ "$status" = identical ]
 }
+join_rows() { # join_rows RUN_ID CREATED NOW [--old FILE]... [--shard FILE]...
+  local run_id="$1" created="$2" now="$3"
+  shift 3
+  local -a args=()
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --old) args+=("kind=old" "$2"); shift 2 ;;
+      --shard) args+=("kind=shard" "$2"); shift 2 ;;
+      *) args+=("kind=old" "$1"); shift ;;
+    esac
+  done
+  printf '# fuzz-passed v1 run=%s created=%s\n' "$run_id" "$created"
+  awk -F'\t' -v OFS='\t' -v run_id="$run_id" -v now="$now" -v max_age="$max_age" -v max_skew="$max_skew" '
+    function is_fresh(t) { return (t + 0 > 0 && t <= now + max_skew && now - t <= max_age) }
+    kind == "old" && FNR == 1 { next }
+    kind == "old" {
+      if (NF == 4 && is_fresh($3) && (!($1 in last) || $3 + 0 > last[$1] + 0)) {
+        old_ok[$1] = 1; target[$1] = $2; last[$1] = $3; run[$1] = $4
+      }
+      next
+    }
+    NF != 4 || /\r/ { next }
+    $2 !~ /^[0-9a-f]{64}$/ || $3 !~ /^simple\/\/[^ \t:]+:[^ \t:]+$/ || $4 !~ /^[0-9]+$/ { next }
+    $1 == "new" {
+      fresh_new[$2] = 1; target[$2] = $3; last[$2] = now; run[$2] = run_id; next
+    }
+    $1 == "used" && ($2 in old_ok) && !($2 in fresh_new) {
+      target[$2] = $3; last[$2] = now
+    }
+    END {
+      for (key in last) print key, target[key], last[key], run[key]
+    }' "${args[@]}" | LC_ALL=C sort
+}
 cmd_fetch() {
-  local out="$1" now work list run_id branch sha created_iso created url count
+  local out="$1" now work list run_id branch sha created_iso created url count idx first_run="" first_branch="" first_hdr first_hdr_run first_created
+  local -a good=()
   SECONDS=0
   now="$(now_or "${2:-}")" || { : > "$out"; echo "fuzz-passed: invalid time; every program runs"; exit 0; }
   : > "$out"
   work="$(mktemp -d)"
   trap 'rm -rf "$work"' EXIT
   list="$(fetch_api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=fuzz-passed&per_page=30" --jq '
-    [.artifacts[] | select(.expired | not)
+    [.artifacts[] | select(.name == "fuzz-passed") | select(.expired | not)
+      | select(.archive_download_url != null)
       | select(.workflow_run.repository_id != null and .workflow_run.head_repository_id == .workflow_run.repository_id)
       | select(.workflow_run.head_branch == "main" or ((.workflow_run.head_branch // "") | startswith("gh-readonly-queue/main/")))
-      | "\(.workflow_run.id)\t\(.workflow_run.head_branch)\t\(.workflow_run.head_sha)\t\(.created_at)\t\(.archive_download_url)"][0:10][]')" || list=""
+      | "\(.workflow_run.id)\t\(.workflow_run.head_branch)\t\(.workflow_run.head_sha)\t\(.created_at)\t\(.archive_download_url)"][0:20][]')" || list=""
   while IFS=$'\t' read -r run_id branch sha created_iso url; do
+    [ "${#good[@]}" -lt 3 ] || break
     [ -n "$url" ] || continue
-    [ "$SECONDS" -lt 90 ] || { echo "fuzz-passed: time limit reached; every program runs"; exit 0; }
+    if [ "$SECONDS" -ge 90 ]; then
+      echo "fuzz-passed: time limit reached with ${#good[@]} usable list(s)"
+      break
+    fi
     created="$(date -u -d "$created_iso" +%s 2> /dev/null || true)"
     fresh "$created" "$now" || { echo "fuzz-passed: $url is older than 14 days or invalid"; continue; }
     trusted_run "$run_id" "$branch" "$sha" || { echo "fuzz-passed: $url is not a green trusted run on main"; continue; }
-    if fetch_api "$url" > "$work/zip" && unzip -p "$work/zip" fuzz-passed.tsv > "$work/new" 2> /dev/null && cmd_ok "$work/new" "$now"; then
-      cp "$work/new" "$out"
-      count="$(awk 'NR > 1 { n++ } END { print n + 0 }' "$out")"
-      echo "fuzz-passed: $count passed runs from run $run_id ($branch)"
-      exit 0
+    idx="$((${#good[@]} + 1))"
+    if fetch_api "$url" > "$work/zip" && unzip -p "$work/zip" fuzz-passed.tsv > "$work/new-$idx" 2> /dev/null && cmd_ok "$work/new-$idx" "$now"; then
+      good+=("$work/new-$idx")
+      [ -n "$first_run" ] || { first_run="$run_id"; first_branch="$branch"; }
+      continue
     fi
     echo "fuzz-passed: $url is not usable"
   done <<< "$list"
-  echo "fuzz-passed: none usable; every program runs"
+  if [ "${#good[@]}" -eq 0 ]; then
+    echo "fuzz-passed: none usable; every program runs"
+    exit 0
+  fi
+  first_hdr="$(head -n 1 "${good[0]}")"
+  first_created="${first_hdr##*created=}"
+  first_hdr_run="${first_hdr#*run=}"
+  first_hdr_run="${first_hdr_run%% *}"
+  join_rows "$first_hdr_run" "$first_created" "$now" "${good[@]}" > "$out"
+  count="$(awk 'NR > 1 { n++ } END { print n + 0 }' "$out")"
+  echo "fuzz-passed: $count passed runs from ${#good[@]} list(s) (newest run $first_run, $first_branch)"
   exit 0
 }
 cmd_join() {
@@ -134,34 +183,13 @@ cmd_join() {
   local old="$1" out="$2" run_id="$3" now="$4"
   shift 4
   [[ "$run_id" =~ $num_re && "$now" =~ $num_re ]] || { echo "fuzz-passed: bad run id or time" >&2; exit 2; }
-  local use_old=/dev/null files=() file count
+  local use_old=/dev/null files=() args=() file count
   if cmd_ok "$old" "$now" 2> /dev/null; then use_old="$old"; fi
+  args=(--old "$use_old")
   for file in "$@"; do
-    [ -s "$file" ] && files+=("$file")
+    [ -s "$file" ] && { files+=("$file"); args+=(--shard "$file"); }
   done
-  {
-    printf '# fuzz-passed v1 run=%s created=%s\n' "$run_id" "$now"
-    awk -F'\t' -v OFS='\t' -v run_id="$run_id" -v now="$now" -v max_age="$max_age" -v max_skew="$max_skew" '
-      function is_fresh(t) { return (t + 0 > 0 && t <= now + max_skew && now - t <= max_age) }
-      FILENAME == ARGV[1] {
-        if (FNR == 1) next
-        if (NF == 4 && is_fresh($3)) {
-          old_ok[$1] = 1; target[$1] = $2; last[$1] = $3; run[$1] = $4
-        }
-        next
-      }
-      NF != 4 || /\r/ { next }
-      $2 !~ /^[0-9a-f]{64}$/ || $3 !~ /^simple\/\/[^ \t:]+:[^ \t:]+$/ || $4 !~ /^[0-9]+$/ { next }
-      $1 == "new" {
-        fresh_new[$2] = 1; target[$2] = $3; last[$2] = now; run[$2] = run_id; next
-      }
-      $1 == "used" && ($2 in old_ok) && !($2 in fresh_new) {
-        target[$2] = $3; last[$2] = now
-      }
-      END {
-        for (key in last) if (is_fresh(last[key])) print key, target[key], last[key], run[key]
-      }' "$use_old" "${files[@]}" | LC_ALL=C sort
-  } > "$out"
+  join_rows "$run_id" "$now" "$now" "${args[@]}" > "$out"
   count="$(awk 'NR > 1 { n++ } END { print n + 0 }' "$out")"
   echo "fuzz-passed: wrote $count entries from ${#files[@]} shard files"
 }

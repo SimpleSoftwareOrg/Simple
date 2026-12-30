@@ -132,7 +132,7 @@ three small groups need not check one after the other: with one place each, one 
 4.0), before 12.7 (24.2); in the queue 3.4 (3.9), before 12.7 (28.8). A push to
 `main` that the queue tested starts no test or fuzz job: production waits only for `promote` and `deploy`, which has two places
 (`production-0` and `production-1`, by turns; only pushes to `main` can hold them, `production-0` also a redeploy by hand). In
-each pool `fuzz-plan` takes `plan`'s group, `reproducible` takes `release-twin`'s, and `supersede`, the stop jobs, `timings` and `promote` take `ci green`'s: all are seconds long.
+each pool `fuzz-plan` takes `plan`'s group, `reproducible` and `fuzz-passed` take `release-twin`'s, and `supersede`, the stop jobs, `timings` and `promote` take `ci green`'s: all are seconds long.
 
 **Shards by time.** A selection is cut by the time a job shall take, `SECONDS/MOST` in `width.sh`: 240 seconds, and at most 14 test and 7 fuzz
 jobs on a pull request. `plan.sh` takes the fewest shards with which each job is estimated to end in that time; when `MOST` do not do, it adds
@@ -253,18 +253,18 @@ The nightly runs every target with the date as its seed (`20261224`) for both ki
 night tries inputs that nobody has tried. Its log names a red target and nothing more, and it uploads no report. It blocks no merge.
 A red fuzz target of the nightly opens one issue (`fuzz:nightly`, title with the target's name only, no seed or input); a later night adds a comment, and a green night does not close it.
 
-**Skipping unchanged fuzz runs.** Outside the nightly, when `FUZZ_PASSED` is set,
+**Skipping unchanged fuzz runs.** Outside the nightly, when `FUZZ_PASSED` is non-empty,
 `.github/ci/fuzz.sh` builds each binary, gate script and `needed` audit and computes a `v2` SHA-256 key
-(binary, sorted corpus hashes, kind, seed, tries, `runs`/`tier_runs`/`seconds`, libFuzzer options,
+(binary, sorted corpus hashes, kind, seed, tries, `runs`/`tier_runs`/`seconds`,
 gate script, `fuzz.sh`, symbolizer, seccomp profile and pinned worker image id; never the target name).
-A run is skipped as `passed before (run N)` only when that key is in a `fuzz-passed` artifact
-(at most 14 days old) from a completed green `ci.yml` run of this repository (`merge_group`, or `push`
-or `workflow_dispatch` on `main`) whose commit is on `main`.
-The job `fuzz-passed` writes the next list from shard reports after `ci green` and `fuzz` succeed,
-with no code under test and no write token; code that is already merged can write into the reports,
-as it can change these scripts; a pull request cannot reach the list.
+`fuzz-plan` runs `fuzz-passed.sh fetch` once (within 90 s, joining up to the 3 newest usable `fuzz-passed`
+artifacts of the first 20, at most 14 days old, from green `ci.yml` runs on `main` or its merge queue,
+newest last-used date per key winning) and passes it as `fuzz-passed-read` (1 day); `fetch` never reads that name.
+A run is skipped as `passed before (run N)` only when its key is in that file; each fuzz job holds no token.
+The job `fuzz-passed` fetches a fresh old list and writes the next one from shard reports after `ci green` and `fuzz` succeed,
+with no code under test and no write token (14 days; `merge_group`, or `push`/`inputs.full` on `main`); a pull request cannot reach it.
 A missing, broken, expired, untrusted or timed-out list, an empty or mismatched image id, or a change to `fuzz.sh` makes everything run; the nightly never reads or writes it.
-Only full-try passes enter, used entries refresh, entries unused for 14 days drop, `fuzz-seconds.tsv` keeps skipped targets' seconds, and `fuzz-cut.sh`/`fuzz-split.sh` still plan as if every program ran.
+Only full-try passes enter, used entries refresh, entries unused for 14 days drop, `fuzz-seconds.tsv` keeps skipped targets' seconds (mix mismatch replaces), and `fuzz-cut.sh`/`fuzz-split.sh` still plan as if every program ran.
 
 In a test, take the number of rows from the table (`POSTING_KEYS_ROWS`) and do not write it by hand: a new row then also moves the test.
 

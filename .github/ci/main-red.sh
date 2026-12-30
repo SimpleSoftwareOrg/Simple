@@ -144,7 +144,7 @@ body() { # body VERDICT SINCE SINCE_RUN: the text of the issue
 open_issues() { # "NUMBER SHA SINCE SINCE_RUN" of each open issue of this branch, the oldest first
   local list
   list="$(gh issue list -R "$repo" --label "$label" --state open --limit 50 --json number,body 2> /dev/null)" || return 1
-  jq -r --arg ref "$REF" 'sort_by(.number)[] | . as $issue | (.body | split("\n")[0] | rtrimstr("\r")
+  jq -r --arg ref "$REF" 'sort_by(.number)[] | . as $issue | ((.body // "") | split("\n")[0] // "" | rtrimstr("\r")
     | capture("^<!-- main-red ref=(?<ref>[^ ]+) sha=(?<sha>[0-9a-f]{40}) run=[0-9]+ kind=[a-z]+ since=(?<since>[0-9a-f]{40}) since_run=(?<run>[0-9]+) -->$")?)
     | select(.ref == $ref) | "\($issue.number) \(.sha) \(.since) \(.run)"' <<< "$list" 2> /dev/null
 }
@@ -166,7 +166,7 @@ nightly_fuzz_issues() { # one open issue per red nightly fuzz target; comments o
     fi
     safe_target="$(clean <<< "$target")"
     number="$(jq -r --arg target "$target" --arg ref "$REF" '
-      sort_by(.number)[] | . as $issue | (.body | split("\n")[0] | rtrimstr("\r")) as $hdr
+      sort_by(.number)[] | . as $issue | ((.body // "") | split("\n")[0] // "" | rtrimstr("\r")) as $hdr
       | select($hdr == ("<!-- fuzz-red target=" + $target + " ref=" + $ref + " -->")) | $issue.number' <<< "$list" 2> /dev/null | head -n 1)"
     if [ -n "$number" ]; then
       if again gh issue comment "$number" -R "$repo" --body "Still red on nightly run $url/actions/runs/$RUN at $SHA." > /dev/null; then
@@ -215,10 +215,14 @@ write_() {
   [ "$verdict" != machine ] || title="The full run of $branch at $short ended without a verdict (no test failed)"
   [ "$REF" = refs/heads/main ] || title="Trial: $title"
   if [ -n "$number" ]; then
-    again gh issue edit "$number" -R "$repo" --title "$title" --body-file "$file" > /dev/null || exit 1
-    at="Still red"; [ "$verdict" != machine ] || at="Without a verdict"
-    gh issue comment "$number" -R "$repo" --body "$at: $url/actions/runs/$RUN at $SHA. The text above is new." > /dev/null || true
-    echo "main-red: updated issue #$number"
+    if again gh issue edit "$number" -R "$repo" --title "$title" --body-file "$file" > /dev/null; then
+      at="Still red"; [ "$verdict" != machine ] || at="Without a verdict"
+      gh issue comment "$number" -R "$repo" --body "$at: $url/actions/runs/$RUN at $SHA. The text above is new." > /dev/null || true
+      echo "main-red: updated issue #$number"
+    else
+      echo "main-red: could not update issue #$number" >&2
+      rc=1
+    fi
   else
     gh label create "$label" -R "$repo" --color B60205 --description "A run of everything on main failed" > /dev/null 2>&1 || true
     if again gh issue create -R "$repo" --label "$label" --title "$title" --body-file "$file" > /dev/null; then

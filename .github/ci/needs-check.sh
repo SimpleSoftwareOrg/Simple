@@ -165,12 +165,16 @@ for name, job in jobs.items():
     if "continue-on-error" in job:
         bad.append(f"job {name} must count: no continue-on-error on a job")
     reports = [s for s in job["steps"] if "upload-artifact@" in s.get("uses", "") and s["with"]["name"].startswith(uploads.get(name, ()))]
+    optional = [s for s in job["steps"] if ((name == "fuzz-plan" and "upload-artifact@" in s.get("uses", "") and s["with"].get("name") == "fuzz-passed-read" and s["with"].get("retention-days") == 1)
+                                            or (name == "fuzz" and "download-artifact@" in s.get("uses", "") and s["with"].get("name") == "fuzz-passed-read"))]
     if len(reports) != len(uploads.get(name, ())):
         bad.append(f"{name} must upload each of these once: {' '.join(uploads[name])}")
     for st in job["steps"]:
         if st in reports and not (st.get("continue-on-error") is True and st.get("timeout-minutes")):
             bad.append(f"the upload of {st['with']['name']} in {name} is a report: it needs continue-on-error and a time limit")
-        if st not in reports and name != "ci-green" and "continue-on-error" in st:
+        if st in optional and not (st.get("continue-on-error") is True and st.get("timeout-minutes")):
+            bad.append(f"the fuzz-passed-read step in {name} needs continue-on-error and a time limit")
+        if st not in reports and st not in optional and name != "ci-green" and "continue-on-error" in st:
             bad.append(f"{name} has a step that may fail and is no upload of a report: {st.get('name', st.get('uses'))}")
 for line in bad:
     print("needs-check: " + line)
