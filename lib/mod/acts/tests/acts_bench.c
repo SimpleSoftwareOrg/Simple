@@ -235,7 +235,7 @@ bool acts_bench_end(uint64_t act, uint8_t how, int64_t time_us) {
 }
 
 bool acts_bench_tick(int64_t time_us) {
-    clock_tick event = {.at_s = time_us < 0 ? 0u : testfit_signed_u32(time_us / ACTS_BENCH_SECOND)};
+    clock_tick event = {.at_s = time_us < 0 ? 0u : testfit_low_u32(time_us / ACTS_BENCH_SECOND)};
     return acts_bench_step(ACTS_BENCH_TICK, &event, sizeof event, time_us) == EVTEST_OK;
 }
 

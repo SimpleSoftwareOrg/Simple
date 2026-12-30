@@ -211,7 +211,7 @@ bool relbook_story_went_back(uint32_t project, uint8_t digest, uint8_t before) {
 bool relbook_story_tick(uint32_t seconds) {
     clock_tick event = {.missed = 0};
     relbook_bench_pass(seconds);
-    event.at_s = relbook_bench_now() < 0 ? 0u : testfit_signed_u32(relbook_bench_now() / SECOND_MICROS);
+    event.at_s = relbook_bench_now() < 0 ? 0u : testfit_low_u32(relbook_bench_now() / SECOND_MICROS);
     return relbook_bench_step(RELBOOK_BENCH_TICK, &event, sizeof event);
 }
 

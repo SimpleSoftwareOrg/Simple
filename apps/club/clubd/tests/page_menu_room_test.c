@@ -4,7 +4,7 @@
 #include "apps/club/clubd/tests/page_press_ask_kit.h"
 #include "apps/club/clubd/tests/page_screens_kit.h"
 
-enum { ROOM_TEXT = 512, ROOM_WORDS = 32, ROOM_PRESS = 128, ROOM_KEPT = 7, ROOM_LAST = 8, ROOM_OVER = 9, ROOM_MORE = 10 };
+enum { ROOM_TEXT = 512, ROOM_WORDS = 32, ROOM_PRESS = 128, ROOM_KEPT = 6, ROOM_LAST = 7, ROOM_OVER = 8, ROOM_MORE = 9 };
 
 static const char room_full[] = "menu: all 15 places are taken, so take another page out of the menu first or leave 'menu' out.";
 

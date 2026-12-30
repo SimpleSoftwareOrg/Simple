@@ -29,7 +29,8 @@ typedef enum system_card_part {
 } system_card_part;
 
 typedef enum system_card_answer {
-    SYSTEM_CARD_NOT_YET = 0,
+    SYSTEM_CARD_UNKNOWN = 0,
+    SYSTEM_CARD_NOT_YET,
     SYSTEM_CARD_ANSWERED,
     SYSTEM_CARD_REFUSED,
     SYSTEM_CARD_LATE
@@ -64,7 +65,7 @@ typedef struct system_card_table {
     core_str_t name;
     uint32_t used;
     uint32_t places;
-    uint32_t percent;
+    int32_t percent;
     uint32_t reserved;
 } system_card_table;
 
@@ -97,6 +98,8 @@ typedef struct system_card_facts {
     uint32_t slowest_count;
     uint32_t table_count;
     uint32_t tables_counted;
+    uint32_t growth_usual_parts;
+    uint32_t growth_begins_parts;
     bool sums_known;
     uint8_t reserved[3];
 } system_card_facts;

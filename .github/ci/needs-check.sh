@@ -193,7 +193,7 @@ def places(event, switch): # those of width.sh
     return range(int(width["from"]), int(width["from"]) + int(width["many"]))
 for event, switch, at, jobs, chosen, seeds in (("merge_group", "", 10, 8, names, "1"), ("push", "", 14, 8, names, "1"), ("pull_request", "", 0, 8, names, "1"),
                                           ("pull_request", "", 23, 8, names, "1"), ("pull_request", "", 24, 2, few, "1,2,3,4,5"),
-                                          ("schedule", "", 8, 8, names, tonight), ("merge_group", "on", 13, 12, names, "1"),
+                                          ("schedule", "", 8, 8, names, tonight), ("merge_group", "on", 13, 8, names, "1"),
                                           ("merge_group", "on", 14, 2, few, "1,2,3,4,5"), ("pull_request", "on", 9, 2, few, "1,2,3,4,5"),
                                           ("workflow_dispatch", "on", 8, 8, names, "1"), ("schedule", "on", 8, 8, names, tonight)):
     own = places(event, switch)

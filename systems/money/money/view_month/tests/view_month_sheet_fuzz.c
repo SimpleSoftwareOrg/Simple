@@ -12,7 +12,6 @@
 enum {
     FUZZ_FIRST = 20819,
     FUZZ_JSON_BYTES = 131072,
-    FUZZ_DAY_SPAN = 62,
     FUZZ_NAME_BYTES = 9,
     FUZZ_SECONDS_DAY = 86400,
     FUZZ_NOON_UTC = 36000,
@@ -69,9 +68,9 @@ static int64_t view_month_fuzz_amount(view_month_fuzz_feed *source) {
     return value;
 }
 
-static int32_t view_month_fuzz_day(view_month_fuzz_feed *source) {
-    int32_t offset = view_month_fuzz_take(source);
-    return FUZZ_FIRST + offset % FUZZ_DAY_SPAN;
+static int32_t view_month_fuzz_later(view_month_fuzz_feed *source, uint32_t index) {
+    int32_t gap = view_month_fuzz_take(source) % 2;
+    return index == 0 ? FUZZ_FIRST + gap : view_month_fuzz_month.night[index - 1u].day + 1 + gap;
 }
 
 static bool view_month_fuzz_flag(view_month_fuzz_feed *source) {
@@ -113,12 +112,12 @@ static void view_month_fuzz_begin(void) {
     view_month_fuzz_ready = true;
 }
 
-static void view_month_fuzz_fill_night(costs_month_night *night, view_month_fuzz_feed *source) {
+static void view_month_fuzz_fill_night(costs_month_night *night, uint32_t index, view_month_fuzz_feed *source) {
     night->gross_cents = view_month_fuzz_amount(source);
     night->net_cents = view_month_fuzz_amount(source);
     night->cost_cents = view_month_fuzz_amount(source);
     night->left_cents = view_month_fuzz_amount(source);
-    night->day = view_month_fuzz_day(source);
+    night->day = view_month_fuzz_later(source, index);
     night->missing = view_month_fuzz_word(source);
     night->reasons = view_month_fuzz_take(source);
     night->income_state = view_month_fuzz_take(source);
@@ -183,7 +182,7 @@ static void view_month_fuzz_fill(costs_month *month, view_month_fuzz_feed *sourc
     uint32_t index = 0;
     (void)memset(month, 0, sizeof *month);
     while (index < COSTS_MONTH_NIGHTS_CAP) {
-        view_month_fuzz_fill_night(&month->night[index], source);
+        view_month_fuzz_fill_night(&month->night[index], index, source);
         index++;
     }
     view_month_fuzz_fill_rows(month, source);

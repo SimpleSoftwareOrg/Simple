@@ -115,7 +115,7 @@ bool keyring_bench_start(uint64_t starts) {
 }
 
 bool keyring_bench_tick(void) {
-    clock_tick event = {.at_s = now_us < 0 ? 0u : testfit_signed_u32(now_us / KEYRING_BENCH_SECOND)};
+    clock_tick event = {.at_s = now_us < 0 ? 0u : testfit_low_u32(now_us / KEYRING_BENCH_SECOND)};
     return keyring_bench_step(KEYRING_BENCH_TICK, &event, sizeof event);
 }
 

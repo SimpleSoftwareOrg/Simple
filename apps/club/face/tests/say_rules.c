@@ -217,21 +217,31 @@ static say_value say_number(const say_call *call) {
     return say_text(core_buf_str(&out));
 }
 
+static bool say_short_allowed(const say_call *call, say_value value) {
+    const size_t wanted = say_get(call->takes, "decimals") == NULL ? 1u : 2u;
+    return json_len(call->takes) == wanted && value.sort == SAY_NUMBER && value.number != INT64_MIN;
+}
+
+static void say_put_fraction(core_buf_t *out, uint64_t rest, uint64_t unit) {
+    if (rest == 0) return;
+    core_buf_put_char(out, '.');
+    for (; rest > 0; rest %= unit) {
+        unit /= SAY_TENS;
+        core_buf_put_u64(out, rest / unit);
+    }
+}
+
 static say_value say_short(const say_call *call) {
     say_value value = call->got[0];
     core_buf_t out = say_place();
     uint64_t unit = 1;
     if (value.sort == SAY_NONE) return value;
-    if (json_len(call->takes) != 1u || value.sort != SAY_NUMBER || value.number == INT64_MIN) return say_broken("a short number that is none");
+    if (!say_short_allowed(call, value)) return say_broken("a short number that is none");
     uint64_t size = (uint64_t)(value.number < 0 ? -value.number : value.number);
     if (value.number < 0) core_buf_put_str(&out, core_str_from_cstr("\xE2\x88\x92"));
     for (uint32_t place = 0; place < value.decimals; place++) unit *= SAY_TENS;
     say_put_grouped(&out, size / unit);
-    if (size % unit > 0) core_buf_put_char(&out, '.');
-    for (uint64_t rest = size % unit; rest > 0; rest %= unit) {
-        unit /= SAY_TENS;
-        core_buf_put_u64(&out, rest / unit);
-    }
+    say_put_fraction(&out, size % unit, unit);
     return say_text(core_buf_str(&out));
 }
 

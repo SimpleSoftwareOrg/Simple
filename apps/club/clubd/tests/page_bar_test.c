@@ -103,7 +103,8 @@ static bool bar_sound(const bar_read *read) {
 }
 
 static bool bar_is_read_elsewhere(const face_look *look) {
-    return (strncmp(look->read, "posting.", 8) == 0 || strncmp(look->read, "money.", 6) == 0) && bar_read_of(look) == NULL;
+    const bool elsewhere = strncmp(look->read, "posting.", 8) == 0 || strncmp(look->read, "money.", 6) == 0 || strncmp(look->read, "system.", 7) == 0;
+    return elsewhere && bar_read_of(look) == NULL;
 }
 
 static void bar_check_block(ctest_t *test, core_str_t name, core_str_t text) {

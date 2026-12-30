@@ -69,6 +69,10 @@ uint8_t testfit_low_u8(int64_t value) {
     return conv_low_u8((uint64_t)value);
 }
 
+uint16_t testfit_low_u16(int64_t value) {
+    return conv_low_u16((uint64_t)value);
+}
+
 uint32_t testfit_low_u32(int64_t value) {
     return conv_low_u32((uint64_t)value);
 }

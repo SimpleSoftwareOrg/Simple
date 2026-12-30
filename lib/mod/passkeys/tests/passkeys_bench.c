@@ -163,7 +163,7 @@ bool passkeys_bench_remove_person(uint32_t person) {
 }
 
 bool passkeys_bench_tick(int64_t time_us) {
-    clock_tick event = {.at_s = time_us < 0 ? 0u : testfit_signed_u32(time_us / PASSKEYS_BENCH_SECOND)};
+    clock_tick event = {.at_s = time_us < 0 ? 0u : testfit_low_u32(time_us / PASSKEYS_BENCH_SECOND)};
     return passkeys_bench_step(PASSKEYS_BENCH_TICK, &event, sizeof event, time_us) == EVTEST_OK;
 }
 

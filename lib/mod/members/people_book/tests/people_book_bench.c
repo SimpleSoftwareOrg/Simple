@@ -251,7 +251,7 @@ bool people_book_bench_accept(const acts_accepted *event) {
 }
 
 bool people_book_bench_tick(void) {
-    clock_tick event = {.at_s = now_us < 0 ? 0u : testfit_signed_u32(now_us / PEOPLE_BENCH_SECOND)};
+    clock_tick event = {.at_s = now_us < 0 ? 0u : testfit_low_u32(now_us / PEOPLE_BENCH_SECOND)};
     return people_book_bench_step(PEOPLE_BENCH_TICK, &event, sizeof event);
 }
 
