@@ -27,7 +27,7 @@ static void start_image(void) {
 static money_sales_receipt door_sale_at(uint32_t receipt, int32_t hour) {
     money_sales_receipt sale = bench_sale(receipt, BENCH_NIGHT);
     sale.reg = MONEY_REG_DOOR;
-    sale.complete_utc = bench_start(BENCH_NIGHT) + hour * HOUR_S + 30;
+    sale.complete_utc = sales_bench_start(BENCH_NIGHT) + hour * HOUR_S + 30;
     return sale;
 }
 
@@ -41,7 +41,7 @@ static void t_stored_fold_outside_the_array_changes_nothing_in_a_full_state(ctes
     CHECK_EQ_U64(test, bench_part()->n_rejected, 2);
     CHECK_EQ_U64(test, bench_part()->n_nights, MONEY_SALES_SHARED_NIGHTS_CAP);
     outside.night = BENCH_NIGHT - 1;
-    outside.complete_utc = bench_start(BENCH_NIGHT - 1) + 60;
+    outside.complete_utc = sales_bench_start(BENCH_NIGHT - 1) + 60;
     CHECK_EQ_I64(test, sales_bench_put(&outside), EVTEST_OK);
     CHECK(test, bench_refused_with(MONEY_SALES_REJECT_FULL));
     CHECK_EQ_I64(test, sales_bench_put(&held), EVTEST_OK);
@@ -60,13 +60,13 @@ static void t_a_put_on_a_stored_count_past_the_array_is_refused_full(ctest_t *te
     CHECK(test, bench_refused_with(MONEY_SALES_REJECT_FULL));
     CHECK_EQ_I64(test, sales_bench_put(&held), EVTEST_OK);
     CHECK_EQ_U64(test, sales_bench_kind(0), MONEY_SALES_RECEIPT_SET);
-    direct_mark(bench_part(), bench_start(MONEY_NIGHT_MAX), &sink);
+    direct_mark(bench_part(), sales_bench_start(MONEY_NIGHT_MAX), &sink);
     CHECK(test, direct_outputs_valid(&sink));
     CHECK_EQ_U64(test, direct_count_of(&sink, MONEY_SALES_NIGHT_FIGURES), SALES_FIGURES_PER_MARK);
 }
 
 static void t_a_mark_on_a_stored_mark_past_the_limit_is_compared_safely(ctest_t *test) {
-    int64_t mark = bench_start(BENCH_NIGHT) + 1000;
+    int64_t mark = sales_bench_start(BENCH_NIGHT) + 1000;
     start_image();
     image.taken_up_to_utc = INT64_MIN;
     direct_mark(&image, mark, &sink);
@@ -162,12 +162,12 @@ static void t_a_stored_source_outside_the_range_is_published_as_none(ctest_t *te
     start_image();
     night = add_night(BENCH_NIGHT, 9);
     night->hours[MONEY_SALES_SHARED_LANE_DOOR][0].reserved = UINT16_MAX;
-    image.taken_up_to_utc = bench_start(BENCH_NIGHT + 1) - 1;
+    image.taken_up_to_utc = sales_bench_start(BENCH_NIGHT + 1) - 1;
     CHECK(test, sales_night_figures_of(&image, BENCH_NIGHT, &figures));
     CHECK_EQ_U64(test, figures.fixed.source, MONEY_SOURCE_NONE);
     CHECK_EQ_U64(test, figures.hours[0].reserved, 0);
     CHECK(test, sales_bench_open() && sales_bench_preset(&image));
-    CHECK_EQ_I64(test, sales_bench_mark(bench_start(BENCH_NIGHT + 1)), EVTEST_OK);
+    CHECK_EQ_I64(test, sales_bench_mark(sales_bench_start(BENCH_NIGHT + 1)), EVTEST_OK);
     CHECK_EQ_U64(test, sales_bench_count(), 2);
     CHECK(test, bench_figures_at(1, &figures) && figures.fixed.final == 1 && figures.fixed.source == 0);
 }
@@ -180,7 +180,7 @@ static void t_a_stored_frozen_night_at_the_limits_is_compared_safely(ctest_t *te
     CHECK(test, sink.commits == 1 && sink.bytes[0][offsetof(money_sales_rejected, reason)] == 5);
     image.frozen_up_to_night = INT32_MIN;
     sale.night = MONEY_NIGHT_MIN;
-    sale.complete_utc = bench_start(MONEY_NIGHT_MIN) + 10;
+    sale.complete_utc = sales_bench_start(MONEY_NIGHT_MIN) + 10;
     direct_put(&image, &sale, &sink);
     CHECK(test, direct_outputs_valid(&sink));
     CHECK_EQ_U64(test, direct_count_of(&sink, MONEY_SALES_RECEIPT_SET), 1);
@@ -193,7 +193,7 @@ static void t_stored_nights_out_of_order_are_walked_once_each(ctest_t *test) {
     (void)add_night(BENCH_NIGHT + 2, MONEY_SOURCE_RECEIPTS);
     (void)add_night(INT32_MIN, MONEY_SOURCE_RECEIPTS);
     (void)add_night(BENCH_NIGHT + 3, MONEY_SOURCE_RECEIPTS);
-    direct_mark(&image, bench_start(BENCH_NIGHT + 10), &sink);
+    direct_mark(&image, sales_bench_start(BENCH_NIGHT + 10), &sink);
     CHECK(test, direct_outputs_valid(&sink));
     CHECK_EQ_U64(test, direct_count_of(&sink, MONEY_SALES_NIGHT_FIGURES), 2);
 }
@@ -217,7 +217,7 @@ static void t_refold_gives_the_same_state(ctest_t *test) {
     CHECK(test, sales_bench_open());
     CHECK_EQ_I64(test, bench_store_totals(BENCH_NEXT_NIGHT, 9, 9), EVTEST_OK);
     CHECK_EQ_I64(test, sales_bench_put(&sale), EVTEST_OK);
-    CHECK_EQ_I64(test, sales_bench_mark(bench_start(BENCH_NIGHT + 1)), EVTEST_OK);
+    CHECK_EQ_I64(test, sales_bench_mark(sales_bench_start(BENCH_NIGHT + 1)), EVTEST_OK);
     CHECK_EQ_I64(test, sales_bench_put(&moved), EVTEST_OK);
     memcpy(&live, bench_part(), sizeof live);
     CHECK_EQ_I64(test, evtest_kit_refold(sales_bench_kit()), EVTEST_OK);

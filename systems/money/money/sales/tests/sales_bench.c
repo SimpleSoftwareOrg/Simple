@@ -117,7 +117,7 @@ evtest_rc bench_put_income_at(const money_sales_night_income *income, int64_t ti
 }
 
 evtest_rc bench_put_income(const money_sales_night_income *income) {
-    return bench_put_income_at(income, bench_start(income->night + 1) * BENCH_MICROS);
+    return bench_put_income_at(income, sales_bench_start(income->night + 1) * BENCH_MICROS);
 }
 
 evtest_rc sales_bench_mark(int64_t up_to_utc) {
@@ -216,7 +216,7 @@ uint32_t sales_bench_count_of(uint16_t kind) {
     return found;
 }
 
-int64_t bench_start(int32_t night) {
+int64_t sales_bench_start(int32_t night) {
     return eutime_night_start_utc(night, MONEY_SALES_SHARED_UTC_OFFSET_S);
 }
 
@@ -225,7 +225,7 @@ money_sales_receipt sales_bench_receipt(const bench_given *given) {
     memset(&receipt, 0, sizeof receipt);
     receipt.receipt = given->receipt;
     receipt.night = given->night;
-    receipt.complete_utc = given->status == MONEY_RECEIPT_COMPLETE ? bench_start(given->night) + BENCH_COMPLETE_AFTER_S : 0;
+    receipt.complete_utc = given->status == MONEY_RECEIPT_COMPLETE ? sales_bench_start(given->night) + BENCH_COMPLETE_AFTER_S : 0;
     receipt.cash_cents = BENCH_CASH;
     receipt.card_cents = BENCH_CARD;
     receipt.tip_cents = BENCH_TIP;
