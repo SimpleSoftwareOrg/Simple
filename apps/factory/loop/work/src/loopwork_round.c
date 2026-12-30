@@ -311,11 +311,11 @@ static void loopwork_watch(loopwork *work, uint32_t index, bool goes_on) {
 }
 
 static bool loopwork_go_on(loopwork *work, loopbook_ticket *ticket) {
-    loopwork_step step;
+    loopbook_state state;
     if (loopwork_steps[ticket->state] == NULL) return true;
     if (!loopwork_leave_pull(work, ticket)) return false;
-    step = loopwork_steps[ticket->state];
-    return step == NULL || step(work, ticket);
+    state = ticket->state;
+    return loopwork_steps[state] == NULL || loopwork_steps[state](work, ticket);
 }
 
 static bool loopwork_visit(loopwork *work, loopbook_ticket *ticket) {

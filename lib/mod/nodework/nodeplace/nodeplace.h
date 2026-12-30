@@ -66,7 +66,6 @@ typedef struct nodeplace_job {
 
 typedef nodeplace_answer (*nodeplace_rule)(const nodeplace_question *question);
 typedef bool (*nodeplace_order)(const nodeplace_job *left, const nodeplace_job *right);
-typedef bool (*nodeplace_fit)(const nodeplace_node *node, const nodework_demand *demand);
 
 typedef struct nodeplace_request {
     const nodebook_state *book;
@@ -75,7 +74,7 @@ typedef struct nodeplace_request {
     nodeplace_job *jobs;
     nodeplace_rule rule;
     nodeplace_order before;
-    nodeplace_fit fits;
+    bool least_fits;
     int64_t now_us;
 } nodeplace_request;
 

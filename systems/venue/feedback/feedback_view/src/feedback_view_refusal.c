@@ -96,21 +96,21 @@ static bool feedback_view_needs_entry(uint8_t reason) {
            reason == FEEDBACK_REJECT_WITHDRAWN || reason == FEEDBACK_REJECT_SAME_STATUS;
 }
 
-static feedback_view_reason_fn feedback_view_reason_for(uint8_t reason, const requests_entry *entry) {
-    feedback_view_reason_fn found = NULL;
-    if (reason < sizeof feedback_view_reasons / sizeof feedback_view_reasons[0]) found = feedback_view_reasons[reason];
-    if (found == NULL || (entry == NULL && feedback_view_needs_entry(reason))) return feedback_view_fault;
-    return found;
+static bool feedback_view_reason_known(uint8_t reason, const requests_entry *entry) {
+    if (reason >= sizeof feedback_view_reasons / sizeof feedback_view_reasons[0]) return false;
+    if (feedback_view_reasons[reason] == NULL) return false;
+    return entry != NULL || !feedback_view_needs_entry(reason);
 }
 
 void feedback_view_fill_refused(rows *builder, const void *subject) {
     const feedback_view_subject *view_subject = subject;
     uint32_t request = view_subject->answered->request;
     const requests_entry *entry = requests_get(view_subject->book, request);
-    feedback_view_reason_fn put = feedback_view_reason_for(view_subject->answered->reason, entry);
+    uint8_t reason = view_subject->answered->reason;
     rows_begin(builder, FEEDBACK_VIEW_SHAPE_HEAD);
     rows_literal(builder, "Refused: ");
-    put(builder, view_subject, entry);
+    if (feedback_view_reason_known(reason, entry)) feedback_view_reasons[reason](builder, view_subject, entry);
+    else feedback_view_fault(builder, view_subject, entry);
     rows_literal(builder, "\n");
     feedback_view_put_line(builder, view_subject, request);
 }

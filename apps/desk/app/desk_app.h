@@ -252,8 +252,6 @@ typedef struct desk_app {
     secrets secret_store;
     guestmon guestmon_drv;
     consolelock consolelock_drv;
-    drv guestmon_port;
-    drv consolelock_port;
     char club_secret[DESK_APP_SECRET_NAME_MAX + 1u];
     char verifier_secret[DESK_APP_SECRET_NAME_MAX + 1u];
     size_t club_secret_len;

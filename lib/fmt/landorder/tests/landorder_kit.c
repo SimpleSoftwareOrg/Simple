@@ -114,7 +114,9 @@ static landorder_fault kit_large(landorder_walk *walk, const landorder_field *fi
 }
 
 void landorder_kit_edge(landorder *order, landorder_form form, bool large) {
-    landorder_walk walk = {.shape = landorder_shape_of(form), .line = large ? kit_large : kit_small};
+    landorder_walk walk = {.shape = landorder_shape_of(form)};
+    const landorder_field *field;
+    size_t offset;
     memset(kit_names, 'n', sizeof kit_names);
     memset(kit_spaces, ' ', sizeof kit_spaces);
     memset(kit_blocks, '\n', sizeof kit_blocks);
@@ -122,5 +124,9 @@ void landorder_kit_edge(landorder *order, landorder_form form, bool large) {
     order->form = form;
     walk.fill = (char *)order + walk.shape->offset;
     walk.record = walk.fill;
-    if (landorder_walk_lines(&walk) != LANDORDER_FINE) abort();
+    landorder_walk_start(&walk);
+    while (landorder_walk_next(&walk, &field, &offset)) {
+        landorder_fault fault = large ? kit_large(&walk, field, offset) : kit_small(&walk, field, offset);
+        if (fault != LANDORDER_FINE) abort();
+    }
 }

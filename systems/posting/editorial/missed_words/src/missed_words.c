@@ -115,16 +115,19 @@ static bool missed_words_waits_for_a_person(const missed_words_held *held) {
 }
 
 static void missed_words_put_for_a_person(posting_view_buf *buf, const missed_words_held *held, bool is_after) {
-    const struct {
-        void (*put)(posting_view_buf *buf, uint32_t count);
-        uint32_t count;
-    } parts[] = {{missed_words_put_held_refused, held->refused}, {missed_words_put_held_quiet, held->quiet},
-                 {missed_words_put_held_by_hand, held->by_hand}};
-    for (size_t index = 0; index < sizeof parts / sizeof parts[0]; index++) {
-        if (parts[index].count == 0u) continue;
+    if (held->refused != 0u) {
         posting_view_buf_cstr(buf, is_after ? "; " : "");
-        parts[index].put(buf, parts[index].count);
+        missed_words_put_held_refused(buf, held->refused);
         is_after = true;
+    }
+    if (held->quiet != 0u) {
+        posting_view_buf_cstr(buf, is_after ? "; " : "");
+        missed_words_put_held_quiet(buf, held->quiet);
+        is_after = true;
+    }
+    if (held->by_hand != 0u) {
+        posting_view_buf_cstr(buf, is_after ? "; " : "");
+        missed_words_put_held_by_hand(buf, held->by_hand);
     }
 }
 

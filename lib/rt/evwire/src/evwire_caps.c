@@ -74,7 +74,7 @@ static evwire_finding instance_caps(const evwire_visit *visit) {
     return selector_caps(walk);
 }
 
-static evwire_finding row_caps(evwire_walk *walk, const evwire_row *row) {
+evwire_finding evwire_row_caps(evwire_walk *walk, const evwire_row *row) {
     evwire_detail detail = {.kind = row->kind, .other = row->number, .bytes = 0, .limit = EV_MAX_MOST};
     if (row->form == EVWIRE_ROW_HANDLER) {
         const cap_pair pairs[] = {{row->handler_row->emit_count, EV_MAX_EMITS}};
@@ -91,6 +91,6 @@ evwire_finding evwire_find_too_many(evwire_walk *walk) {
     if (finding == EVWIRE_OK) finding = evwire_each_system(walk, system_caps);
     if (finding == EVWIRE_OK) finding = evwire_each_subsystem(walk, subsystem_caps);
     if (finding == EVWIRE_OK) finding = evwire_each_instance(walk, instance_caps);
-    if (finding == EVWIRE_OK) finding = evwire_each_row(walk, row_caps);
+    if (finding == EVWIRE_OK) finding = evwire_each_row(walk, EVWIRE_CHECK_CAPS);
     return finding;
 }
