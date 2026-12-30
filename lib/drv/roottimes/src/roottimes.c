@@ -84,7 +84,6 @@ void root_times_turn_begin(root_memory *memory) {
 }
 
 uint8_t root_times_ran(root_memory *memory) {
-    if (!memory->times.running) return ROOT_TIMES_RUN;
     root_times_note_presses(memory);
     reqtime_turn_part(&memory->times.times, ROOT_TIMES_RUN);
     return memory->times.times.turn.longest;
@@ -92,7 +91,6 @@ uint8_t root_times_ran(root_memory *memory) {
 
 void root_times_turn_end(const root_crew *crew, core_str_t longest) {
     root_times *watch = &crew->memory->times;
-    if (!watch->running) return;
     reqtime_turn_end(&watch->times, longest);
     if (!crew->memory->low_space && reqtime_flush_due(&watch->times)) flush(crew);
 }
