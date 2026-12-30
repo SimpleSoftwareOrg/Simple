@@ -18,7 +18,7 @@
 #include "lib/drv/rootsetup/rootsetup.h"
 
 enum { COUNTERS = 64, ASKED_MOST = 20000, PATH_BYTES = 2000, NOTE_BYTES = 1024 };
-enum { STEPS_A_REQUEST = 48, LOOKS_MOST = 40 };
+enum { STEPS_A_REQUEST = 72, LOOKS_MOST = 400 };
 enum { SPREAD = 1327217885, PAUSE_US = 1000, ANSWER_ONCE = 1, DECIMAL = 10 };
 
 typedef struct client_seen {
