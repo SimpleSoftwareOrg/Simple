@@ -28,6 +28,7 @@ A pure function, no module. `watchrules_next(book, figures, &change)` holds the 
 - The limit comes down again by itself: it is never above 8/5 of the usual growth of the last week, and never below 80 MB. While that week is
   not known, 80 MB counts: better one alarm too many than a silent one.
 - One quiet day does not end the alarm: the usual day must be under 65 MB too. So days of 90 and 40 MB in turn are not an alarm every other day.
+  While the week is not known, the alarm stays.
 - slow and failed wait until two full days of figures are there.
 - Tables take at most 26 places of the book, so each of the other six rules always has its own.
 

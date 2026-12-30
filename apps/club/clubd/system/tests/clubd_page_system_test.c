@@ -32,6 +32,7 @@ static bool titled(timerow_kind kind, const char *name, const char *title) {
     timerow row = {.kind = (uint8_t)kind, .began_us = (NOW_S - 9) * MICROS, .whole_us = SLOWEST_US, .own_us = SLOWEST_US};
     memset(&sums, 0, sizeof sums);
     memset(&held, 0, sizeof held);
+    held.plan = clubd_plan_held();
     timerow_name(&row, core_str_from_cstr(name));
     timesums_add(&sums, &row);
     clubd_page_system_told(&held, &ports, &ask);
