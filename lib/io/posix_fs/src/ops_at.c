@@ -31,11 +31,10 @@ static ports_kfs_err_t pread_fill(const posix_fs_t *f, int fd, unsigned char *bu
 
 /* The open of both operations: -ENOENT is NOT_FOUND here only. */
 static ports_kfs_err_t open_existing(const posix_fs_t *f, const char *nm, posix_fs_open_kind_t kind, int *fd) {
-    int64_t r = posix_fs_c_openat(f, nm, kind);
+    int64_t r = posix_fs_c_openat(f, nm, kind, fd);
     if (r < 0) {
         return r == -ENOENT ? PORTS_KFS_E_NOT_FOUND : posix_fs_map(r);
     }
-    *fd = (int)r;
     return PORTS_KFS_OK;
 }
 

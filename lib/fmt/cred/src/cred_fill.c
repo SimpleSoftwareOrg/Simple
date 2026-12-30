@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/cred/src/cred_internal.h"
 
 typedef struct cred_filling {
@@ -74,14 +75,19 @@ static bool secret_form(const cred_done *done) {
 
 static void note_span(cred_filling *filling, const cred_done *done) {
     cred_filled *filled = filling->filled;
+    uint32_t start = 0;
+    uint32_t bytes = 0;
     if (!done->secret || !in_groups_only(filling) || filled->spans >= CRED_SEGMENTS || filling->area.end == done->start) {
+        return;
+    }
+    if (!core_narrow_u32(done->start, &start) || !core_narrow_u32(filling->area.end - done->start, &bytes)) {
         return;
     }
     if (secret_form(done)) {
         filling->forms |= (uint32_t)1 << filled->spans;
     }
-    filled->span_start[filled->spans] = (uint32_t)done->start;
-    filled->span_bytes[filled->spans] = (uint32_t)(filling->area.end - done->start);
+    filled->span_start[filled->spans] = start;
+    filled->span_bytes[filled->spans] = bytes;
     filled->spans++;
 }
 

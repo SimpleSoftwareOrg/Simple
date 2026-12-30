@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/https/src/https_internal.h"
 
 enum { HTTPS_STATUS_OK = 200 };
@@ -53,10 +54,13 @@ static void answer_inline(https_call *call, size_t body_len) {
     https *driver = call->driver;
     outcall_answered fixed;
     https_answered(call, HTTPS_ANSWERED, &fixed);
-    fixed.body_bytes = (uint32_t)body_len;
+    if (!core_narrow_u32(body_len, &fixed.body_bytes)) {
+        https_refuse(call, body_len);
+        return;
+    }
     memmove(driver->answer + sizeof fixed, driver->answer, body_len);
     memcpy(driver->answer, &fixed, sizeof fixed);
-    (void)https_push_call(call, driver->answer, (uint32_t)(sizeof fixed + body_len));
+    (void)https_push_call(call, driver->answer, OUTCALL_ANSWERED_BYTES + fixed.body_bytes);
     https_wipe(driver->answer, sizeof fixed + body_len);
 }
 

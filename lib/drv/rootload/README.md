@@ -46,4 +46,7 @@ parameter. Nobody keeps the list: `tools/evshape.py` follows every field, pointe
 `lib/drv/rootapp/rootapp_shape.h`. `tools/wave5-check.sh` is red while that file is not the one it would write. `ROOTAPP_CONTRACT` is raised by hand when the
 meaning changes and no declaration does.
 
+`local_allowed` is for test programs. A program that serves people never sets it: there an application that wants the local sign-in is refused, whatever it says
+about itself. Structs of `evhost` and of the key store are in the shape as long as functions that read them are linked into the application.
+
 The loaded copy is named `app-<12 digits of the digest>`, so `/proc/PID/maps` and the kernel's line of a crash show which application it was.

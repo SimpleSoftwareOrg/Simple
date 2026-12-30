@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/edge/tokencheck/src/edgetoken_internal.h"
 
 enum { EMAIL_FIRST_BYTE = 0x21, EMAIL_DELETE_BYTE = 0x7F, CLIENT_ID_FIRST_BYTE = 0x21, CLIENT_ID_LAST_BYTE = 0x7E };
@@ -29,18 +30,24 @@ static bool client_id_ok(core_str_t client_id) {
     return client_id.len > 0;
 }
 
-static void keep_email(edgetoken_result_t *out, core_str_t email) {
+static bool keep_email(edgetoken_result_t *out, core_str_t email) {
+    if (!core_narrow_u16(email.len, &out->email_len)) {
+        return false;
+    }
     memcpy(out->email, email.ptr, email.len);
     out->email[email.len] = 0;
-    out->email_len = (uint16_t)email.len;
     out->identity = EDGETOKEN_IDENTITY_EMAIL;
+    return true;
 }
 
-static void keep_client_id(edgetoken_result_t *out, core_str_t client_id) {
+static bool keep_client_id(edgetoken_result_t *out, core_str_t client_id) {
+    if (!core_narrow_u8(client_id.len, &out->client_id_len)) {
+        return false;
+    }
     memcpy(out->client_id, client_id.ptr, client_id.len);
     out->client_id[client_id.len] = 0;
-    out->client_id_len = (uint8_t)client_id.len;
     out->identity = EDGETOKEN_IDENTITY_SERVICE;
+    return true;
 }
 
 static edgetoken_verdict_t service_verdict(const edgetoken_job_t *job) {
@@ -49,8 +56,7 @@ static edgetoken_verdict_t service_verdict(const edgetoken_job_t *job) {
     if (outcome != CLAIMS_OK || !client_id_ok(client_id)) {
         return EDGETOKEN_E_EMAIL;
     }
-    keep_client_id(job->out, client_id);
-    return EDGETOKEN_OK;
+    return keep_client_id(job->out, client_id) ? EDGETOKEN_OK : EDGETOKEN_E_EMAIL;
 }
 
 edgetoken_verdict_t edgetoken_identity_verdict(const edgetoken_job_t *job) {
@@ -62,6 +68,5 @@ edgetoken_verdict_t edgetoken_identity_verdict(const edgetoken_job_t *job) {
     if (outcome != CLAIMS_OK || !email_ok(email)) {
         return EDGETOKEN_E_EMAIL;
     }
-    keep_email(job->out, email);
-    return EDGETOKEN_OK;
+    return keep_email(job->out, email) ? EDGETOKEN_OK : EDGETOKEN_E_EMAIL;
 }

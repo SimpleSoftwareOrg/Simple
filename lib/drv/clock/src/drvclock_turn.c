@@ -24,7 +24,7 @@ static drv_push_rc push_beside(drvclock *clock_driver, const evhost_input *input
     evhost_rc result = evhost_push(clock_driver->config.host, input);
     if (result == EVHOST_OK) return DRV_PUSHED;
     if (result == EVHOST_FULL) return DRV_HELD;
-    clock_driver->inlet.last_rc = (uint8_t)result;
+    clock_driver->inlet.last_rc = core_at_most_u8(result, UINT8_MAX);
     evhost_stop(clock_driver->config.host);
     return DRV_STOPPED;
 }

@@ -109,7 +109,7 @@ typedef struct http_parser_t {
     unsigned header_count;
     int state;
     int status;
-    int err;                           /* sticky http_status_t */
+    http_status_t err;                 /* sticky */
     unsigned flags;
     unsigned aux;
 } http_parser_t;
