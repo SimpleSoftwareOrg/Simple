@@ -55,9 +55,11 @@ static bool planned_entry_applies(const posting_view_facts *facts, const posts_e
     return !posting_watch_alerts_nowhere(facts, entry) && !posting_facts_alerts_held_back(facts, entry);
 }
 
+enum { PLANNED_ROOM = 256 };
+
 static void planned_fill_answer(const posting_view_facts *facts, const posts_entry *entry,
-                                char room[256], stands_now_answer *out) {
-    posting_view_buf buf = {.data = room, .cap = 255u};
+                                char room[PLANNED_ROOM], stands_now_answer *out) {
+    posting_view_buf buf = {.data = room, .cap = PLANNED_ROOM - 1u};
     const goes_out_facts goes = {.content = facts->content,
                                  .held = {.alerts = facts->alerts, .channels = facts->pubs->channels, .now_utc = facts->now_utc},
                                  .rules = facts->rules, .refuses = rules_refuse_text};

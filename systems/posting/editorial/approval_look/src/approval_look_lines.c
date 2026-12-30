@@ -10,7 +10,7 @@ static size_t look_sign_width(core_str_t text, size_t pos) {
 
 static size_t look_width_before(core_str_t text, size_t pos) {
     size_t back = 1u;
-    while (back < pos && back < 4u && ((unsigned char)text.ptr[pos - back] & 0xC0u) == 0x80u) back += 1u;
+    while (back < pos && back < UTF8_MAX_LENGTH && json_utf8_continues((unsigned char)text.ptr[pos - back])) back += 1u;
     return back;
 }
 

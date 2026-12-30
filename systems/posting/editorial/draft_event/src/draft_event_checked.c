@@ -40,11 +40,14 @@ bool drafting_valid_tickets(const calendar_event_tickets_set *event, ev_bytes ta
     return true;
 }
 
+static const char IMAGE_SCHEME[] = "https://";
+enum { IMAGE_SCHEME_BYTES = sizeof IMAGE_SCHEME - 1u };
+
 static bool image_row_valid(const calendar_image_row *row) {
     if (row->var_len == 0 || row->var_len > CALENDAR_IMAGE_VARIANT_MAX) return false;
-    if (row->url_len < 9u || row->url_len > CALENDAR_IMAGE_URL_MAX) return false;
+    if (row->url_len <= IMAGE_SCHEME_BYTES || row->url_len > CALENDAR_IMAGE_URL_MAX) return false;
     if (row->reserved != 0 || !drafting_is_zero(row->pad, sizeof row->pad)) return false;
-    return drafting_valid_variant(row->variant, row->var_len) && memcmp(row->url, "https://", 8u) == 0;
+    return drafting_valid_variant(row->variant, row->var_len) && memcmp(row->url, IMAGE_SCHEME, IMAGE_SCHEME_BYTES) == 0;
 }
 
 bool drafting_valid_images(const calendar_event_images_set *event, ev_bytes tail) {

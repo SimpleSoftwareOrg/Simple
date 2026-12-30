@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/inbox/sources/telegram_send/src/telegram_send_internal.h"
 
@@ -40,7 +41,7 @@ bool telegram_send_go_arg_matches(const telegram_send_item *item, const outcall_
     memcpy(&arg, event->arg, sizeof arg);
     if (!telegram_send_all_zero(arg.reserved, sizeof arg.reserved)) return false;
     if (item->send_seq != arg.send_seq) return false;
-    return memcmp(item->reply_id, arg.reply_id, 16U) == 0;
+    return memcmp(item->reply_id, arg.reply_id, SOURCES_REPLY_ID_BYTES) == 0;
 }
 
 void telegram_send_bump(uint32_t *counter) {
@@ -60,16 +61,16 @@ int64_t telegram_send_time_seconds(int64_t time_us) {
     int64_t secs;
     int64_t rem;
     if (time_us <= 0) return 0;
-    secs = time_us / 1000000LL;
-    rem = time_us % 1000000LL;
+    secs = time_us / CORE_MICROS_PER_SECOND;
+    rem = time_us % CORE_MICROS_PER_SECOND;
     return rem < 0 ? secs - 1 : secs;
 }
 
-uint32_t telegram_send_find_slot_reply(const telegram_send_book *book, const uint8_t reply_id[16]) {
+uint32_t telegram_send_find_slot_reply(const telegram_send_book *book, const uint8_t reply_id[SOURCES_REPLY_ID_BYTES]) {
     if (book == NULL || reply_id == NULL) return TELEGRAM_SEND_NO_SLOT;
     for (uint32_t index = 0U; index < TELEGRAM_SEND_QUEUE_CAP; index++) {
         if (book->items[index].state == TELEGRAM_SEND_SLOT_EMPTY) continue;
-        if (memcmp(book->items[index].reply_id, reply_id, 16U) == 0) return index;
+        if (memcmp(book->items[index].reply_id, reply_id, SOURCES_REPLY_ID_BYTES) == 0) return index;
     }
     return TELEGRAM_SEND_NO_SLOT;
 }
@@ -120,7 +121,7 @@ void telegram_send_recount(telegram_send_book *book) {
 }
 
 const telegram_send_item *telegram_send_find_reply(const telegram_send_book *book,
-                                                   const uint8_t reply_id[16]) {
+                                                   const uint8_t reply_id[SOURCES_REPLY_ID_BYTES]) {
     uint32_t slot = telegram_send_find_slot_reply(book, reply_id);
     return slot == TELEGRAM_SEND_NO_SLOT ? NULL : &book->items[slot];
 }

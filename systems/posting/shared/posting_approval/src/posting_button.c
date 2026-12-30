@@ -3,13 +3,15 @@
 
 #include "systems/posting/shared/posting_approval/posting_button.h"
 
+enum { BUTTON_PORT_DIGITS_MAX = sizeof "65535" - 1 };
+
 static bool button_host_char(unsigned char value) {
     bool letter = (value >= 'a' && value <= 'z') || (value >= 'A' && value <= 'Z');
     return letter || (value >= '0' && value <= '9') || value == '-' || value == '.';
 }
 
 static bool button_port_valid(core_str_t port) {
-    if (port.len == 0 || port.len > 5u) return false;
+    if (port.len == 0 || port.len > BUTTON_PORT_DIGITS_MAX) return false;
     for (size_t idx = 0; idx < port.len; idx++) {
         unsigned char value = (unsigned char)port.ptr[idx];
         if (value < '0' || value > '9') return false;

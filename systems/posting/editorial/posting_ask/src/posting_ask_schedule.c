@@ -61,7 +61,8 @@ static void schedule_utc(const posting_ask_run *run, const posts_entry *entry, i
     posting_when_answer *answer = &run->scratch->when_answer;
     bool is_open = schedule_choice_is_open(run->facts.schedule, entry, due_utc);
     if (is_open && utc_is_after_start(run, entry, due_utc)) return;
-    *answer = (posting_when_answer){.due = schedule_choice_moment(run->facts.rules, due_utc), .now_utc = run->now_us / 1000000, .form = POSTING_WHEN_FORM_UTC};
+    *answer = (posting_when_answer){.due = schedule_choice_moment(run->facts.rules, due_utc), .now_utc = run->now_us / CORE_MICROS_PER_SECOND,
+                                    .form = POSTING_WHEN_FORM_UTC};
     if (is_open && run->now_us >= 0) {
         if (posting_when_too_late(&words, answer, schedule_missed_limit(run->facts.schedule))) {
             posting_ask_refuse_saying(run, entry->post_id, POSTING_REASON_TIME_REFUSED, &words);
@@ -90,7 +91,7 @@ static void schedule_chosen(const posting_ask_run *run, const posts_entry *entry
 
 static bool say_plan_approval(const posting_ask_run *run, const posts_entry *entry) {
     posting_view_buf words = words_of(run);
-    if (!schedule_choice_all_days_quiet(run->facts.rules, run->facts.content, entry, run->now_us / 1000000) ||
+    if (!schedule_choice_all_days_quiet(run->facts.rules, run->facts.content, entry, run->now_us / CORE_MICROS_PER_SECOND) ||
         posting_ask_correction_lost_of(&run->facts, &run->scratch->gate.approval, entry)) return posting_ask_say_approval(run, entry, "Not planned: ");
     if (!approval_words_refuse_quiet(&words, &posting_ask_judge(run, entry)->post, "Not planned: ", &run->scratch->gate.approval)) return false;
     posting_ask_refuse_saying(run, entry->post_id, POSTING_REASON_APPROVAL_REFUSED, &words);
@@ -104,7 +105,7 @@ static void refuse_state(const posting_ask_run *run, const posts_entry *entry) {
     const bool closed = entry->state == EDITORIAL_POST_DRAFT || approval_words_stays_withdrawn(&run->scratch->after.post);
     if (!closed && say_plan_approval(run, entry)) return;
     approval_words_say_schedule_state(&words, &run->scratch->after.post, &run->scratch->gate.approval,
-                                      schedule_choice_all_days_quiet(run->facts.rules, run->facts.content, entry, run->now_us / 1000000));
+                                      schedule_choice_all_days_quiet(run->facts.rules, run->facts.content, entry, run->now_us / CORE_MICROS_PER_SECOND));
     posting_ask_refuse_saying(run, entry->post_id, reason, &words);
 }
 

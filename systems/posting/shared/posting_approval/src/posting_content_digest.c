@@ -7,10 +7,20 @@
 
 enum {
     DIGEST_TAG_BYTES = 9,
-    DIGEST_JOIN_BYTES = 78,
-    DIGEST_IMAGE_ITEM_BYTES = 67,
+    DIGEST_JOIN_TEXT_AT = DIGEST_TAG_BYTES,
+    DIGEST_JOIN_IMAGES_AT = DIGEST_JOIN_TEXT_AT + SHA256_BYTES,
+    DIGEST_JOIN_IMAGE_COUNT_AT = DIGEST_JOIN_IMAGES_AT + SHA256_BYTES,
+    DIGEST_JOIN_TEXT_LEN_AT = DIGEST_JOIN_IMAGE_COUNT_AT + 1,
+    DIGEST_JOIN_LANG_AT = DIGEST_JOIN_TEXT_LEN_AT + sizeof(uint16_t),
+    DIGEST_JOIN_BYTES = DIGEST_JOIN_LANG_AT + POSTING_APPROVAL_LANG_BYTES,
+    DIGEST_ITEM_NAME_AT = 1,
+    DIGEST_ITEM_URL_LEN_AT = DIGEST_ITEM_NAME_AT + SHA256_BYTES,
+    DIGEST_ITEM_URL_AT = DIGEST_ITEM_URL_LEN_AT + sizeof(uint16_t),
+    DIGEST_IMAGE_ITEM_BYTES = DIGEST_ITEM_URL_AT + SHA256_BYTES,
     DIGEST_URL_MAX_BYTES = 256
 };
+
+_Static_assert(DIGEST_JOIN_BYTES == 78 && DIGEST_IMAGE_ITEM_BYTES == 67, "the bytes under stored digests keep their places");
 
 static const uint8_t DIGEST_TAG[DIGEST_TAG_BYTES] = {
     'P', 'O', 'S', 'T', 'H', 'A', 'S', 'H', 2u
@@ -30,15 +40,6 @@ static size_t digest_name_len(const char *slot) {
     return used;
 }
 
-static size_t digest_write_len(uint8_t *dst, size_t len) {
-    uint16_t narrowed = 0;
-    uint8_t raw[2];
-    memcpy(&narrowed, &len, sizeof narrowed);
-    core_store_le16(raw, narrowed);
-    memcpy(dst, raw, 2u);
-    return 2u;
-}
-
 static bool digest_one_image(const posting_approval_content *content, uint8_t idx, uint8_t out[SHA256_BYTES]) {
     uint8_t item[DIGEST_IMAGE_ITEM_BYTES];
     const char *name = content->images + (size_t)idx * POSTING_APPROVAL_IMAGE_NAME_BYTES;
@@ -46,11 +47,11 @@ static bool digest_one_image(const posting_approval_content *content, uint8_t id
     core_str_t url = content->image_urls != NULL ? content->image_urls[idx] : (core_str_t){NULL, 0};
     uint8_t name_byte = 0;
     if (url.len > DIGEST_URL_MAX_BYTES || (url.len > 0 && url.ptr == NULL)) return false;
-    if (!sha256_of(name, name_len, item + 1u)) return false;
-    if (!sha256_of(url.len > 0 ? url.ptr : "", url.len, item + 35u)) return false;
+    if (!sha256_of(name, name_len, item + DIGEST_ITEM_NAME_AT)) return false;
+    if (!sha256_of(url.len > 0 ? url.ptr : "", url.len, item + DIGEST_ITEM_URL_AT)) return false;
     memcpy(&name_byte, &name_len, sizeof name_byte);
     item[0] = name_byte;
-    (void)digest_write_len(item + 33u, url.len);
+    core_store_le16(item + DIGEST_ITEM_URL_LEN_AT, url.len & UINT16_MAX);
     return sha256_of(item, sizeof item, out);
 }
 
@@ -70,15 +71,12 @@ static bool digest_images(const posting_approval_content *content, uint8_t out[S
 
 bool posting_approval_content_hash(const posting_approval_content *content, uint8_t out[POSTING_APPROVAL_CONTENT_BYTES]) {
     uint8_t joined[DIGEST_JOIN_BYTES];
-    uint8_t raw_len[2];
     if (out == NULL || !digest_parts_valid(content)) return false;
-    if (!sha256_of(content->text, content->text_bytes, joined + 9u)) return false;
-    if (!digest_images(content, joined + 41u)) return false;
-    core_store_le16(raw_len, content->text_bytes);
+    if (!sha256_of(content->text, content->text_bytes, joined + DIGEST_JOIN_TEXT_AT)) return false;
+    if (!digest_images(content, joined + DIGEST_JOIN_IMAGES_AT)) return false;
     memcpy(joined, DIGEST_TAG, DIGEST_TAG_BYTES);
-    joined[73] = content->image_count;
-    joined[74] = raw_len[0];
-    joined[75] = raw_len[1];
-    memcpy(joined + 76u, content->lang, POSTING_APPROVAL_LANG_BYTES);
+    joined[DIGEST_JOIN_IMAGE_COUNT_AT] = content->image_count;
+    core_store_le16(joined + DIGEST_JOIN_TEXT_LEN_AT, content->text_bytes);
+    memcpy(joined + DIGEST_JOIN_LANG_AT, content->lang, POSTING_APPROVAL_LANG_BYTES);
     return sha256_of(joined, sizeof joined, out);
 }

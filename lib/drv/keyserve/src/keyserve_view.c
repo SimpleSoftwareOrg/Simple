@@ -19,7 +19,9 @@ bool keyserve_view_write(keyserve *driver, const keyserve_slot *slot, core_buf_t
                           .person = slot->person,
                           .again = slot->address.route == KEYSERVE_ROUTE_SCREEN_AGAIN,
                           .rows = driver->rows,
-                          .row_count = driver->config.rule_count};
+                          .row_count = driver->config.rule_count,
+                          .room = driver->room,
+                          .room_bytes = sizeof driver->room};
     if (view.row_count > KEYBOOK_KEYS) return false;
     for (size_t index = 0; index < view.row_count; index++) {
         if (!keyserve_view_row(driver, &driver->config.rules[index], &driver->rows[index])) return false;

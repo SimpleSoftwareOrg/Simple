@@ -3,8 +3,9 @@
 A table of the club has a fixed number of places. When the last one is taken, a new row is refused, and nobody hears of it. This program
 reads an event file and says how full each table is that can refuse something:
 
-    fill_club --dir D
+    clubd fill --dir D
 
+It is a word of the club's own program (`apps/club/clubd/clubd_words.c`), so that the sizes are always those of the release that is asked.
 `D` holds `events.raw`: a copy, never the directory of a running server. The program folds the file as `clubd status` does (nothing is
 written, no network) and prints one line for each table and one with the totals. No contents, only numbers.
 
@@ -19,7 +20,7 @@ tables total=148 over=1
 - `lost`: how often a table let something go for want of room, counted since the first event. The number never falls, so it is no alarm by
   itself: whoever runs the program every day compares it with the day before.
 - Exit code: 0 nothing is over, 3 at least one table is, 1 the file cannot be read or is newer than the program, 2 usage.
-- The fullest first: `fill_club --dir D | grep % | sort -k2 -rn`.
+- The fullest first: `clubd fill --dir D | grep % | sort -k2 -rn`.
 
 ## The tables
 
@@ -47,4 +48,5 @@ the others): when those fill the book, the next one stays out.
 ## Tests
 
 `fill_test`: what counts as used, the percents, one line for each table over the invented club of `tools/dump/new`, a full table is named, a loss
-is said and is no alarm, and the exit codes.
+is said and is no alarm, and the exit codes. `words_test` of `apps/club/clubd`: the words of the command, and that the folder
+is the same afterwards.

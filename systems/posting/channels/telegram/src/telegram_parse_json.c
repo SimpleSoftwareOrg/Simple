@@ -3,13 +3,18 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/buf.h"
+#include "lib/base/core/narrow.h"
+#include "lib/base/core/parse.h"
 #include "lib/fmt/jpull/jpull.h"
 #include "lib/fmt/jutf8/jutf8.h"
 #include "systems/posting/channels/telegram/src/telegram_parse_part.h"
 
 enum {
     TG_JSON_DEPTH_MAX = 68,
-    TG_NO_RIGHTS_PHRASES = 5
+    TG_NO_RIGHTS_PHRASES = 5,
+    TG_U64_DIGITS_MAX = sizeof "18446744073709551615" - 1,
+    TG_I64_ROOM = sizeof "-9223372036854775808"
 };
 
 typedef struct tg_scan {
@@ -21,24 +26,12 @@ typedef struct tg_scan {
     uint16_t depth;
 } tg_scan;
 
-static bool is_digit(unsigned char byte) {
-    return byte >= (unsigned char)'0' && byte <= (unsigned char)'9';
-}
-
-static unsigned char lower_ascii(unsigned char byte) {
-    static const unsigned char lower_map[] = "abcdefghijklmnopqrstuvwxyz";
-    if (byte >= (unsigned char)'A' && byte <= (unsigned char)'Z') {
-        return lower_map[byte - (unsigned char)'A'];
-    }
-    return byte;
-}
-
 static bool says(core_str_t text, const char *needle) {
     size_t bytes = strlen(needle);
     if (text.ptr == NULL || text.len < bytes) return false;
     for (size_t start = 0; start + bytes <= text.len; start++) {
         size_t match = 0;
-        while (match < bytes && lower_ascii((unsigned char)text.ptr[start + match]) == (unsigned char)needle[match]) {
+        while (match < bytes && core_ascii_lower(text.ptr[start + match]) == needle[match]) {
             match += 1u;
         }
         if (match == bytes) return true;
@@ -62,7 +55,7 @@ static void save_description(telegram_json_doc *doc, core_str_t text) {
     while (pos < text.len) {
         size_t seq = json_utf8_seq_len((const unsigned char *)text.ptr + pos, text.len - pos);
         if (seq == 0 || seq > (size_t)(TELEGRAM_DESC_MAX - out_pos)) break;
-        if (seq == 1u && ((unsigned char)text.ptr[pos] < 0x20u || (unsigned char)text.ptr[pos] == 0x7Fu)) {
+        if (seq == 1u && core_ascii_control((unsigned char)text.ptr[pos])) {
             doc->description[out_pos] = ' ';
             out_pos += 1u;
         } else {
@@ -75,18 +68,7 @@ static void save_description(telegram_json_doc *doc, core_str_t text) {
 }
 
 static bool parse_u64_exact(core_str_t text, uint64_t *value) {
-    uint64_t acc = 0;
-    if (text.ptr == NULL || text.len == 0 || text.len > 20u) return false;
-    for (size_t pos = 0; pos < text.len; pos++) {
-        unsigned char byte = (unsigned char)text.ptr[pos];
-        uint64_t digit;
-        if (!is_digit(byte)) return false;
-        digit = (uint64_t)(byte - (unsigned char)'0');
-        if (acc > (UINT64_MAX - digit) / 10u) return false;
-        acc = acc * 10u + digit;
-    }
-    *value = acc;
-    return true;
+    return text.ptr != NULL && text.len <= TG_U64_DIGITS_MAX && core_parse_u64(text, value);
 }
 
 bool telegram_parse_i64(core_str_t text, int64_t *value) {
@@ -139,7 +121,7 @@ static void handle_scalar_ok(tg_scan *scan, jpull_kind_t kind) {
         scan->doc->malformed = 1;
         return;
     }
-    scan->doc->ok_state = kind == JP_TRUE ? 1u : 2u;
+    scan->doc->ok_state = kind == JP_TRUE ? TG_OK_TRUE : TG_OK_FALSE;
 }
 
 static void handle_scalar_result(tg_scan *scan, jpull_kind_t kind) {
@@ -323,7 +305,7 @@ static bool scan_loop(jpull_t *parser, tg_scan *scan) {
 
 bool telegram_parse_json(const telegram_parse_input *input, telegram_json_doc *doc) {
     jpull_t parser;
-    jpull_limits_t limits = {JPULL_MAX_DEPTH, SIZE_MAX, true};
+    static const jpull_limits_t limits = {JPULL_MAX_DEPTH, SIZE_MAX, true};
     tg_scan scan;
     memset(doc, 0, sizeof *doc);
     memset(&scan, 0, sizeof scan);
@@ -336,24 +318,16 @@ bool telegram_parse_json(const telegram_parse_input *input, telegram_json_doc *d
 }
 
 typedef struct tg_id_part {
-    char buf[21];
+    char buf[TG_I64_ROOM];
     uint8_t len;
 } tg_id_part;
 
-static uint8_t fmt_i64(int64_t value, char out[21]) {
-    static const char digits[] = "0123456789";
-    char rev[21];
-    uint8_t count = 0;
-    bool neg = value < 0;
-    uint64_t mag = value == INT64_MIN ? (uint64_t)INT64_MAX + 1u : (neg ? (uint64_t)(-value) : (uint64_t)value);
-    do {
-        rev[count] = digits[mag % 10u];
-        count += 1u;
-        mag /= 10u;
-    } while (mag > 0);
-    if (neg) { rev[count] = '-'; count += 1u; }
-    for (uint8_t pos = 0; pos < count; pos++) out[pos] = rev[count - 1u - pos];
-    return count;
+static void write_id(tg_id_part *part, int64_t value) {
+    core_buf_t text;
+    CORE_BUF_START(&text, part->buf);
+    if (value < 0) core_buf_put_char(&text, '-');
+    core_buf_put_u64(&text, value < 0 ? 0u - (uint64_t)value : (uint64_t)value);
+    part->len = core_at_most_u8(core_buf_len(&text), sizeof part->buf - 1);
 }
 
 static uint8_t write_combined(const tg_id_part *chat_part, const tg_id_part *msg_part,
@@ -371,11 +345,11 @@ void telegram_parse_format_remote(const telegram_json_doc *doc, char out[CHANNEL
     tg_id_part chat_part;
     tg_id_part msg_part;
     uint8_t combined_len;
-    msg_part.len = fmt_i64((int64_t)doc->message_id, msg_part.buf);
+    write_id(&msg_part, (int64_t)doc->message_id);
     memset(out, 0, CHANNELS_DONE_REMOTE_ID_MAX);
     *out_len = 0;
     if (doc->has_chat_id != 0) {
-        chat_part.len = fmt_i64(doc->chat_id, chat_part.buf);
+        write_id(&chat_part, doc->chat_id);
         combined_len = write_combined(&chat_part, &msg_part, out);
         if (combined_len > 0) {
             *out_len = combined_len;

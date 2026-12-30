@@ -5,6 +5,7 @@ c_library(
     srcs = ["src/lost_words.c"],
     headers = ["lost_words.h"],
     deps = [
+        "//lib/base/core:core",
         "//systems/posting/editorial/answer_words:answer_words",
         "//systems/posting/editorial/approval_words:approval_words",
         "//systems/posting/editorial/post_moves:post_moves",

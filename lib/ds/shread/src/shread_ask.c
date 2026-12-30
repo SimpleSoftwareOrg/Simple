@@ -6,6 +6,9 @@ typedef enum ask_answer { ASK_NO = 0, ASK_YES, ASK_OTHER } ask_answer;
 
 typedef enum ask_kind { ASK_UNKNOWN = 0, ASK_SAME, ASK_DIFFERENT, ASK_EQUAL, ASK_UNEQUAL, ASK_LESS, ASK_LESS_EQUAL, ASK_GREATER, ASK_GREATER_EQUAL } ask_kind;
 
+enum { LEFT_WORD, SIGN_WORD, RIGHT_WORD, COMPARE_WORDS };
+enum { LETTER_SIGN = sizeof "-e" - 1, SIGN_AND_TEXT = 2, NEGATED_LEAST = 2, NEGATED_MOST = COMPARE_WORDS + 1 };
+
 typedef struct ask_sign {
     const char *name;
     ask_kind kind;
@@ -70,7 +73,7 @@ static ask_answer ask_row(const treerows_row *row, uint8_t letter) {
 }
 
 static ask_answer ask_one(shread_run *run, core_str_t sign, core_str_t text) {
-    uint8_t letter = sign.len == 2 && sign.ptr[0] == '-' ? shread_byte(sign, 1) : 0;
+    uint8_t letter = sign.len == LETTER_SIGN && sign.ptr[0] == '-' ? shread_byte(sign, 1) : 0;
     if (letter == 'n') return answer(text.len != 0);
     if (letter == 'z') return answer(text.len == 0);
     if (letter == '\0' || strchr("efdsrxLh", letter) == NULL) return ASK_OTHER;
@@ -82,15 +85,15 @@ static ask_answer ask_one(shread_run *run, core_str_t sign, core_str_t text) {
 static ask_answer ask(shread_run *run, ask_words asked) {
     if (asked.count == 0) return ASK_NO;
     if (asked.count == 1) return answer(asked.words[0].len != 0);
-    if (asked.count == 2) return ask_one(run, asked.words[0], asked.words[1]);
-    if (asked.count != 3) return ASK_OTHER;
-    ask_kind kind = kind_of(asked.words[1]);
-    return kind == ASK_UNKNOWN ? ASK_OTHER : ask_two(asked.words[0], kind, asked.words[2]);
+    if (asked.count == SIGN_AND_TEXT) return ask_one(run, asked.words[0], asked.words[1]);
+    if (asked.count != COMPARE_WORDS) return ASK_OTHER;
+    ask_kind kind = kind_of(asked.words[SIGN_WORD]);
+    return kind == ASK_UNKNOWN ? ASK_OTHER : ask_two(asked.words[LEFT_WORD], kind, asked.words[RIGHT_WORD]);
 }
 
 static bool is_negated(ask_words asked) {
-    if (asked.count < 2 || asked.count > 4 || !shread_is(asked.words[0], "!")) return false;
-    return asked.count != 3 || kind_of(asked.words[1]) == ASK_UNKNOWN;
+    if (asked.count < NEGATED_LEAST || asked.count > NEGATED_MOST || !shread_is(asked.words[0], "!")) return false;
+    return asked.count != COMPARE_WORDS || kind_of(asked.words[SIGN_WORD]) == ASK_UNKNOWN;
 }
 
 void shread_ask_step(shread_run *run) {

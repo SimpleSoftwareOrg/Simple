@@ -5,6 +5,8 @@ c_library(
     srcs = ["channels_catalog.c", "channels_address.c", "channels_story.c", "channels_keys.c", "channels_quota.c", "channels_notices.c", "channels_picture.c", "channels_switch.c", "channels_store.c"],
     headers = ["channels_catalog.h", "channels_keys.h", "channels_notices.h", "channels_picture.h", "channels_switch.h", "channels_store.h"],
     deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jutf8:jutf8",
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/declare/catalog:catalog",
         "//lib/mod/io/catalog:catalog",

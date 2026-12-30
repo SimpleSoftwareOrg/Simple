@@ -2,12 +2,15 @@
 
 #include "lib/base/core/buf.h"
 #include "lib/fmt/cred/cred.h"
+#include "lib/fmt/httpdef/httpdef.h"
 #include "systems/posting/channels/chan_picture/src/chan_picture_internal.h"
 
 static const char ask_method[] = "GET";
 static const char ask_range_name[] = "Range";
 static const char ask_range[] = "bytes=0-0";
 static const char ask_since_name[] = "If-Modified-Since";
+
+enum { ASK_HEADERS_RANGE_AND_SINCE = 2 };
 
 static bool picture_is_asked(const chan_picture_row *row, const outcall_go *event, const chan_picture_arg *arg) {
     if (row->call == 0 || row->call != event->call || row->index != arg->index) return false;
@@ -32,7 +35,7 @@ static outcall_request_headers picture_fixed(const ev_head *head, const outcall_
     outcall_request_headers fixed = {.starts = event->starts, .go_seq = head->seq, .start_by_us = event->start_by_us,
                                      .deadline_us = event->deadline_us, .budget_ms = event->budget_ms,
                                      .answer_max = CHAN_PICTURE_ANSWER_MAX, .method_bytes = sizeof ask_method - 1u,
-                                     .header_count = 2};
+                                     .header_count = ASK_HEADERS_RANGE_AND_SINCE};
     fixed.header_name_bytes_1 = sizeof ask_range_name - 1u;
     fixed.header_value_bytes_1 = sizeof ask_range - 1u;
     fixed.header_name_bytes_2 = sizeof ask_since_name - 1u;
@@ -105,6 +108,6 @@ void chan_picture_on_answered(const ev_view *view, const ev_head *head, const ou
     while (slot < CHANNELS_CHANNELS_MAX && state->rows[slot].go_seq != event->go_seq) slot++;
     if (slot == CHANNELS_CHANNELS_MAX) return;
     result.done_arg[0] = picture_judge(event) & UINT8_MAX;
-    if (event->status == 429u) result.outcome = OUTCALL_OUTCOME_LIMITED;
+    if (event->status == HTTP_STATUS_TOO_MANY_REQUESTS) result.outcome = OUTCALL_OUTCOME_LIMITED;
     chan_picture_emit_result(out, &result);
 }

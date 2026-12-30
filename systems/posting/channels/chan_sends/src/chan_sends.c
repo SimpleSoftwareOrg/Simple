@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/posting/channels/chan_sends/src/chan_sends_internal.h"
 
 static chan_sends_row *row_for(chan_sends_state *state, const uint8_t pub_id[CHANNELS_ID_BYTES]) {
@@ -18,7 +19,7 @@ void chan_sends_starts_on_started(void *raw, const ev_head *head, const channels
     if (event->operation != CHANNELS_OP_SEND && event->operation != CHANNELS_OP_PUBLISH_STEP) return;
     row = row_for(state, event->pub_id);
     memcpy(row->pub_id, event->pub_id, CHANNELS_ID_BYTES);
-    row->start_utc = ev_time_known(head) ? head->time_us / 1000000 : 0;
+    row->start_utc = ev_time_known(head) ? head->time_us / CORE_MICROS_PER_SECOND : 0;
     state->last_order += 1;
     row->order = state->last_order;
 }

@@ -74,7 +74,7 @@ static void apply(costs_ask_work *work, money_costs_income_vat_set said) {
 void costs_ask_vat(costs_ask_work *work) {
     static const char *const names[] = {"from", "bar_vat", "door_vat", "other", "confirm", "seen", "take_back"};
     money_costs_income_vat_set said = {.state = MONEY_COSTS_INCOME_VAT_IS_SET};
-    if (!costs_ask_known(work, names, 7)) return;
+    if (!costs_ask_known(work, names, sizeof names / sizeof names[0])) return;
     if (work->back) {
         costs_ask_vat_back(work);
         return;

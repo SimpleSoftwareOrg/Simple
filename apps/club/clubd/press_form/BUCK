@@ -7,8 +7,8 @@ c_library(
         "src/press_form_card.c",
         "src/press_form_known.c",
         "src/press_form_looks.c",
+        "src/press_form_merge.c",
         "src/press_form_screens.c",
-        "src/press_form_tell.c",
     ],
     headers = [
         "press_form.h",
@@ -25,7 +25,6 @@ c_library(
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/declare:declare",
         "//lib/mod/screenbook/catalog:book",
-        "//lib/view/may:may",
         "//systems/front/system:needs",
         "//systems/money/money/ask_money:ask_money",
         "//systems/money/shared/money_sales_shared:money_sales_shared",
@@ -37,10 +36,25 @@ c_library(
         "//lib/drv/rootsetup:rootsetup",
         "//lib/mod/press:press",
         "//lib/view/face:deed",
+        "//lib/view/may:may",
         "//lib/view/pressfields:pressfields",
+        "//lib/view/screenblock:screenblock",
         "//systems/front/system:system",
     ],
     visibility = ["//apps/club/clubd/..."],
+)
+
+c_library(
+    name = "tell",
+    srcs = ["src/press_form_tell.c"],
+    deps = [
+        "//lib/fmt/jw:jw",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/may:may",
+        "//systems/front/system:needs",
+    ],
+    exported_deps = [":press_form"],
+    visibility = ["//apps/club/clubd/press_form/..."],
 )
 
 c_test(
@@ -48,7 +62,10 @@ c_test(
     srcs = ["tests/press_form_table_test.c"],
     deps = [
         ":press_form",
+        ":tell",
         "//apps/club/face/deeds:deeds",
         "//apps/club/face/presses:presses",
     ],
 )
+
+c_test(name = "press_form_rights_test", srcs = ["tests/press_form_rights_test.c"], deps = [":press_form"])

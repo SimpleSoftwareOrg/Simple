@@ -7,6 +7,7 @@ c_library(
         "src/explorepick_row.c",
     ],
     headers = ["explorepick.h"],
+    deps = ["//lib/base/core:core"],
     visibility = ["PUBLIC"],
 )
 

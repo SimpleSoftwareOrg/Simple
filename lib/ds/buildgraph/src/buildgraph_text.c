@@ -3,6 +3,8 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
+#include "lib/base/core/hash.h"
 #include "lib/ds/buildgraph/src/buildgraph_internal.h"
 
 buildgraph_cmp buildgraph_compare(core_str_t left, core_str_t right) {
@@ -26,49 +28,42 @@ buildgraph_cmp buildgraph_label_order(core_str_t left, core_str_t right) {
     return (uint8_t)left.ptr[right.len] <= colon ? BUILDGRAPH_BEFORE : BUILDGRAPH_BEHIND;
 }
 
-static uint32_t hash_text(core_str_t text) {
-    uint32_t value = 2166136261u;
-    for (size_t index = 0; index < text.len; index++) {
-        value ^= (uint8_t)text.ptr[index];
-        value *= 16777619u;
-    }
-    return value;
+static uint32_t length_at(const buildgraph *graph, uint32_t text) {
+    return core_load_le16((const unsigned char *)graph->texts + text);
 }
 
 core_str_t buildgraph_text(const buildgraph *graph, uint32_t text) {
-    uint32_t low = (uint8_t)graph->texts[text];
-    uint32_t high = (uint8_t)graph->texts[text + 1u];
-    return (core_str_t){graph->texts + text + 2u, low + (high << 8u)};
+    return (core_str_t){graph->texts + text + BUILDGRAPH_LENGTH_BYTES, length_at(graph, text)};
 }
 
 bool buildgraph_text_ok(const buildgraph *graph, uint32_t text) {
     uint32_t length;
-    if (graph->text_bytes < 2u || text > graph->text_bytes - 2u) return false;
-    length = (uint32_t)(uint8_t)graph->texts[text] + ((uint32_t)(uint8_t)graph->texts[text + 1u] << 8u);
-    return length <= graph->text_bytes - 2u - text;
+    if (graph->text_bytes < BUILDGRAPH_LENGTH_BYTES || text > graph->text_bytes - BUILDGRAPH_LENGTH_BYTES) return false;
+    length = length_at(graph, text);
+    return length <= graph->text_bytes - BUILDGRAPH_LENGTH_BYTES - text;
 }
 
 static uint32_t append_text(buildgraph *graph, core_str_t text) {
     uint32_t place = graph->text_bytes;
     uint32_t length = text.len & UINT32_MAX;
-    uint8_t header[2];
+    uint8_t header[BUILDGRAPH_LENGTH_BYTES];
     header[0] = length & UINT8_MAX;
-    header[1] = (length >> 8u) & UINT8_MAX;
+    header[1] = (length >> CORE_BITS_OF_BYTE) & UINT8_MAX;
     memcpy(graph->texts + place, header, sizeof header);
-    memcpy(graph->texts + place + 2u, text.ptr, length);
-    graph->text_bytes += length + 2u;
+    memcpy(graph->texts + place + sizeof header, text.ptr, length);
+    graph->text_bytes += length + BUILDGRAPH_LENGTH_BYTES;
     return place;
 }
 
 static bool room_for_text(buildgraph_maker *maker, core_str_t text) {
     const bool fits = maker->text_count < BUILDGRAPH_TEXTS_MOST && text.len <= UINT16_MAX &&
-                      text.len + 2u <= BUILDGRAPH_TEXT_BYTES - maker->graph->text_bytes;
+                      text.len + BUILDGRAPH_LENGTH_BYTES <= BUILDGRAPH_TEXT_BYTES - maker->graph->text_bytes;
     return fits || buildgraph_refuse(maker, BUILDGRAPH_FULL, (core_str_t){0});
 }
 
 uint32_t buildgraph_put_text(buildgraph_maker *maker, core_str_t text) {
     buildgraph *graph = maker->graph;
-    uint32_t bucket = hash_text(text) % BUILDGRAPH_BUCKETS;
+    uint32_t bucket = core_fnv1a32((const unsigned char *)text.ptr, text.len) % BUILDGRAPH_BUCKETS;
     if (text.len == 0) return 0;
     while (maker->work->buckets[bucket] != 0) {
         uint32_t placed = maker->work->buckets[bucket];

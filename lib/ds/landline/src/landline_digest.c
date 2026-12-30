@@ -1,20 +1,14 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/hash.h"
 #include "lib/ds/landline/landline.h"
 #include "lib/ds/landline/src/landline_internal.h"
 
-enum { FIRST_SHIFT = 30, SECOND_SHIFT = 27, LAST_SHIFT = 31 };
-
 static const uint64_t golden_ratio = 0x9E3779B97F4A7C15u;
-static const uint64_t first_factor = 0xBF58476D1CE4E5B9u;
-static const uint64_t second_factor = 0x94D049BB133111EBu;
 
 uint64_t landline_mix(uint64_t digest, uint32_t number) {
-    uint64_t value = digest ^ (number * golden_ratio);
-    value = (value ^ (value >> FIRST_SHIFT)) * first_factor;
-    value = (value ^ (value >> SECOND_SHIFT)) * second_factor;
-    return value ^ (value >> LAST_SHIFT);
+    return core_mix64(digest ^ (number * golden_ratio));
 }
 
 uint64_t landline_digest(const landline *line, uint32_t depth) {

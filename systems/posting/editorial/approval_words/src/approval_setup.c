@@ -1,10 +1,11 @@
+#include "lib/base/core/units.h"
 #include "systems/posting/editorial/approval_words/approval_words.h"
 
 static void say_place(posting_view_buf *buf, const approval_words_case *item) {
     posting_view_buf_cstr(buf, "the place this post goes to was changed");
     if (item->found->place_changed_us <= 0 || !approval_words_has_zone(item->content)) return;
     posting_view_buf_cstr(buf, " on ");
-    approval_words_moment(buf, item->content, item->found->place_changed_us / 1000000);
+    approval_words_moment(buf, item->content, item->found->place_changed_us / CORE_MICROS_PER_SECOND);
 }
 
 static void say_form(posting_view_buf *buf, const approval_words_case *item) {

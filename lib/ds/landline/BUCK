@@ -12,6 +12,7 @@ c_library(
         "landline.h",
         "src/landline_internal.h",
     ],
+    deps = ["//lib/base/core:core"],
     visibility = ["PUBLIC"],
 )
 

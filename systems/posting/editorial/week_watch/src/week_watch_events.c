@@ -69,9 +69,11 @@ static void week_watch_add_gone(week_watch_state *state, const uint8_t *event_id
     state->next_gone += 1u;
 }
 
+enum { WEEK_WATCH_TIER_OVER = 0, WEEK_WATCH_TIER_NO_TIME = 1, WEEK_WATCH_TIER_AHEAD = 2 };
+
 static uint32_t week_watch_tier(const week_watch_state *state, const week_watch_event *event) {
-    if (event->has_core == 0u) return 1u;
-    return event->end_utc < posting_event_times_now(&state->times) ? 0u : 2u;
+    if (event->has_core == 0u) return WEEK_WATCH_TIER_NO_TIME;
+    return event->end_utc < posting_event_times_now(&state->times) ? WEEK_WATCH_TIER_OVER : WEEK_WATCH_TIER_AHEAD;
 }
 
 static bool week_watch_worse(const week_watch_state *state, const week_watch_event *left,
@@ -79,7 +81,7 @@ static bool week_watch_worse(const week_watch_state *state, const week_watch_eve
     uint32_t left_tier = week_watch_tier(state, left);
     uint32_t right_tier = week_watch_tier(state, right);
     if (left_tier != right_tier) return left_tier < right_tier;
-    if (left_tier == 0u) return left->end_utc < right->end_utc;
+    if (left_tier == WEEK_WATCH_TIER_OVER) return left->end_utc < right->end_utc;
     return left->start_utc > right->start_utc;
 }
 

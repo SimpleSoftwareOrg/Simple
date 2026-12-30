@@ -1,5 +1,8 @@
 #include "apps/desk/ctl_status/desk_ctl_status.h"
 
+enum { DESK_CTL_ID_SIGNS = WORK_JOB_ID_BYTES * CORE_HEX_SIGNS_OF_BYTE };
+_Static_assert(WORK_CLUB_ID_BYTES == WORK_JOB_ID_BYTES, "both ids fill the same room");
+
 void desk_ctl_status_put_kv(core_buf_t *out, const char *key, const char *val) {
     core_buf_put_str(out, core_str_from_cstr(key));
     core_buf_put_char(out, '=');
@@ -28,63 +31,63 @@ void desk_st_put_i64(core_buf_t *out, const char *key, int64_t val) {
 }
 
 const char *desk_st_lock_reason_name(uint8_t reason) {
-    static const char *const names[9] = {
+    static const char *const names[] = {
         "none", "start", "held", "unknown", "probe_timeout",
         "rest", "no_landmark", "landmark_pending", "signin",
     };
-    return reason < 9u ? names[reason] : "unknown";
+    return reason < sizeof names / sizeof names[0] ? names[reason] : "unknown";
 }
 
 const char *desk_ctl_status_stop_reason_name(uint8_t reason) {
-    static const char *const names[15] = {
+    static const char *const names[] = {
         "none", "landmark_failed", "unexpected_screen", "preview_differs", "cap_reached",
         "person_at_console", "verifier_unavailable", "submit_gate_closed", "monitor_down", "vm_gone",
         "verifier_refused", "control_missing", "key_stuck", "focus_moved", "word_not_shown",
     };
-    return (size_t)reason < sizeof names / sizeof names[0] ? names[reason] : "unknown";
+    return reason < sizeof names / sizeof names[0] ? names[reason] : "unknown";
 }
 
 static const char *desk_st_job_phase_name(const run_state *run) {
-    static const char *const names[8] = {
+    static const char *const names[] = {
         "idle", "running", "at_gate", "waiting_person", "done", "stopped", "unknown", "waiting_readback",
     };
     uint8_t state = run_current_state(run);
-    if (run == NULL || !run_is_active(run)) return state < 8u ? names[state] : "none";
+    if (run == NULL || !run_is_active(run)) return state < sizeof names / sizeof names[0] ? names[state] : "none";
     if (run_waiting_readback(run)) return "waiting_readback";
     if (run_current_phase(run) == WORK_PHASE_ACT) return "act";
     if (run_current_phase(run) == WORK_PHASE_CAPTURE) return "capture";
     if (run_current_phase(run) == WORK_PHASE_CHECK) return "check";
-    return state < 8u ? names[state] : "running";
+    return state < sizeof names / sizeof names[0] ? names[state] : "running";
 }
 
 const char *desk_st_claim_outcome_name(uint8_t code) {
-    static const char *const names[6] = {"none", "job", "empty", "bad_job", "refused", "failed"};
-    return code < 6u ? names[code] : "none";
+    static const char *const names[] = {"none", "job", "empty", "bad_job", "refused", "failed"};
+    return code < sizeof names / sizeof names[0] ? names[code] : "none";
 }
 
 const char *desk_st_club_stop_name(uint8_t code) {
-    static const char *const names[13] = {
+    static const char *const names[] = {
         "none", "other", "withdrawn", "cancelled", "moved", "event_gone", "event_over",
         "not_public", "not_approved", "changed", "channel_off", "closed", "not_known",
     };
-    return code < 13u ? names[code] : "other";
+    return code < sizeof names / sizeof names[0] ? names[code] : "other";
 }
 
 const char *desk_st_report_outcome_name(uint8_t code) {
-    static const char *const names[5] = {"none", "acked", "lease_lost", "job_unknown", "not_allowed"};
-    return code < 5u ? names[code] : "none";
+    static const char *const names[] = {"none", "acked", "lease_lost", "job_unknown", "not_allowed"};
+    return code < sizeof names / sizeof names[0] ? names[code] : "none";
 }
 
 void desk_st_put_job(core_buf_t *out, const club_calls_state *club, const run_state *run) {
     if (club != NULL && club->has_active_job != 0u) {
-        char hex[33];
+        char hex[DESK_CTL_ID_SIGNS + 1u];
         desk_ctl_hex_lower(club->active_job.job_id, WORK_CLUB_ID_BYTES, hex);
-        hex[32] = '\0';
+        hex[DESK_CTL_ID_SIGNS] = '\0';
         desk_ctl_status_put_kv(out, "job", hex);
     } else if (run != NULL && run_is_active(run)) {
-        char hex[33];
+        char hex[DESK_CTL_ID_SIGNS + 1u];
         desk_ctl_hex_lower(run->active_job_id, WORK_JOB_ID_BYTES, hex);
-        hex[32] = '\0';
+        hex[DESK_CTL_ID_SIGNS] = '\0';
         desk_ctl_status_put_kv(out, "job", hex);
     } else {
         desk_ctl_status_put_kv(out, "job", "none");

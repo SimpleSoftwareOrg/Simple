@@ -43,6 +43,7 @@ c_library(
         "src/telegram_parse_part.h",
     ],
     deps = [
+        "//lib/fmt/httpdef:httpdef",
         "//lib/fmt/jpull:jpull",
         "//lib/fmt/jutf8:jutf8",
     ],

@@ -1,7 +1,10 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/units.h"
 #include "systems/money/money/costs_ask/src/costs_ask_part.h"
+
+enum { COSTS_ASK_NAMESAKES = 2 };
 
 static uint32_t people_held(const costs_ask_work *work) {
     uint32_t held = money_venue_person_count(work->input->venue);
@@ -12,8 +15,8 @@ static uint32_t digits_of(core_str_t text) {
     uint32_t number = 0;
     for (size_t index = 0; index < text.len && number <= PEOPLE_CAP; index++) {
         uint32_t digit = (uint32_t)(unsigned char)text.ptr[index] - (uint32_t)'0';
-        if (digit > 9u) return 0;
-        number = number * 10u + digit;
+        if (digit >= CORE_DECIMAL_BASE) return 0;
+        number = number * CORE_DECIMAL_BASE + digit;
     }
     return number <= PEOPLE_CAP ? number : 0;
 }
@@ -24,9 +27,9 @@ static bool is_called(const costs_ask_work *work, uint32_t person, core_str_t gi
     return costs_words_same(name, given) || (email.len != 0 && costs_words_same(email, given));
 }
 
-static uint32_t called(const costs_ask_work *work, core_str_t given, uint32_t matches[2]) {
+static uint32_t called(const costs_ask_work *work, core_str_t given, uint32_t matches[COSTS_ASK_NAMESAKES]) {
     uint32_t count = 0;
-    for (uint32_t person = 1; person <= people_held(work) && count < 2; person++) {
+    for (uint32_t person = 1; person <= people_held(work) && count < COSTS_ASK_NAMESAKES; person++) {
         if (!money_venue_person_exists(work->input->venue, person) || !is_called(work, person, given)) continue;
         matches[count] = person;
         count++;
@@ -55,7 +58,7 @@ static void refuse_two(costs_ask_work *work, core_str_t given) {
 
 static uint32_t asked_person(costs_ask_work *work) {
     core_str_t given = {0};
-    uint32_t matches[2];
+    uint32_t matches[COSTS_ASK_NAMESAKES];
     uint32_t count = 0;
     uint32_t number = 0;
     if (!costs_ask_string(work, "person", &given, "person: required (a name, an e-mail or the number in the staff list).")) {
@@ -184,7 +187,7 @@ static void apply(costs_ask_work *work, money_costs_person_set said) {
 void costs_ask_person(costs_ask_work *work) {
     static const char *const names[] = {"person", "from", "monthly", "replaces", "confirm", "seen"};
     money_costs_person_set said = {0};
-    if (!costs_ask_known(work, names, 6)) return;
+    if (!costs_ask_known(work, names, sizeof names / sizeof names[0])) return;
     said.whom = asked_person(work);
     if (said.whom == 0) return;
     (void)costs_ask_date(work, "from", &said.since_day);
