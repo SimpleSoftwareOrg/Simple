@@ -216,13 +216,17 @@ static bool press_in_work_ready(void) {
     return pageserve_kit_driver.slots[0].phase == PAGESERVE_WORKING;
 }
 
+static bool press_answered(void) {
+    if (!pages_settle() || pageserve_kit_status(fresh) != 200 || !pageserve_kit_body_is(fresh, OVER_PRESS_ANSWER)) return false;
+    return over_press_begins == 1 && over_press_steps == 2 && fresh->closed && may_change();
+}
+
 static void pageserve_over_a_press_in_work_finishes_first(ctest_t *test) {
     drv port = pageserve_driver(&pageserve_kit_driver);
     CHECK(test, press_in_work_ready());
     CHECK(test, port.calm(port.self) && !port.rests(port.self));
     turn_shut();
-    CHECK(test, pages_settle() && pageserve_kit_status(fresh) == 200 && pageserve_kit_body_is(fresh, OVER_PRESS_ANSWER));
-    CHECK(test, over_press_begins == 1 && over_press_steps == 2 && fresh->closed && may_change());
+    CHECK(test, press_answered());
 }
 
 static bool mixed_taken_over(pageserve_kit_client **other) {

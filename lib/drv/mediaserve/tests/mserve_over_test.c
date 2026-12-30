@@ -75,15 +75,24 @@ static bool half_request_ready(void) {
     return porter_settle(TURNS);
 }
 
-static void mserve_over_half_a_request_is_waited_for(ctest_t *test) {
-    const mserve *driver = &porter_driver;
+static bool holds_open(const mserve *driver) {
     drv port = mserve_driver(&porter_driver);
-    CHECK(test, half_request_ready());
-    CHECK(test, !port.calm(driver) && !port.rests(driver) && mserve_still_open(driver).fresh == 0);
+    return !port.calm(driver) && !port.rests(driver) && mserve_still_open(driver).fresh == 0;
+}
+
+static bool let_go_closes(bool check_answered, bool settle) {
+    drv port = mserve_driver(&porter_driver);
     turn_shut();
-    CHECK(test, !fresh->closed && port.let_go != NULL);
-    if (port.let_go != NULL) port.let_go(port.self);
-    CHECK(test, fresh->closed && may_change());
+    if (check_answered && mserve_still_open(&porter_driver).answered != 0) return false;
+    if (fresh->closed || port.let_go == NULL) return false;
+    port.let_go(port.self);
+    if (settle) settle_shut(TURNS);
+    return fresh->closed && may_change();
+}
+
+static void mserve_over_half_a_request_is_waited_for(ctest_t *test) {
+    CHECK(test, half_request_ready() && holds_open(&porter_driver));
+    CHECK(test, let_go_closes(false, false));
 }
 
 static void mserve_over_an_open_upload_is_waited_for(ctest_t *test) {
@@ -153,14 +162,8 @@ static bool half_upload_ready(void) {
 }
 
 static void mserve_over_half_an_upload_body_is_waited_for(ctest_t *test) {
-    const mserve *driver = &porter_driver;
-    drv port = mserve_driver(&porter_driver);
-    CHECK(test, half_upload_ready());
-    CHECK(test, !port.calm(driver) && !port.rests(driver) && mserve_still_open(driver).fresh == 0);
-    turn_shut();
-    CHECK(test, !fresh->closed && port.let_go != NULL);
-    if (port.let_go != NULL) port.let_go(port.self);
-    CHECK(test, fresh->closed && may_change() && porter_book.opens == 0);
+    CHECK(test, half_upload_ready() && holds_open(&porter_driver));
+    CHECK(test, let_go_closes(false, false) && porter_book.opens == 0);
 }
 
 static bool slow_answer_ready(const char *target, const char *extra) {
@@ -172,15 +175,8 @@ static bool slow_answer_ready(const char *target, const char *extra) {
 }
 
 static void mserve_over_a_slow_answer_holds_the_exchange(ctest_t *test) {
-    const mserve *driver = &porter_driver;
-    drv port = mserve_driver(&porter_driver);
-    CHECK(test, slow_answer_ready("/media/2", "Range: bytes=0-100\r\n"));
-    CHECK(test, !port.calm(driver) && !port.rests(driver) && mserve_still_open(driver).fresh == 0);
-    turn_shut();
-    CHECK(test, !fresh->closed && mserve_still_open(driver).answered == 0 && port.let_go != NULL);
-    if (port.let_go != NULL) port.let_go(port.self);
-    settle_shut(TURNS);
-    CHECK(test, fresh->closed && may_change());
+    CHECK(test, slow_answer_ready("/media/2", "Range: bytes=0-100\r\n") && holds_open(&porter_driver));
+    CHECK(test, let_go_closes(true, true));
 }
 
 static bool upload_storing(porter_client **done) {

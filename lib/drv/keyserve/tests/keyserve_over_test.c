@@ -168,11 +168,18 @@ static bool mixed_taken_over(keyserve_kit_client **other) {
     return left.answered != 0 && left.fresh != 0 && may_change() && the_next_takes(left);
 }
 
+static bool mixed_fed(keyserve_kit_client *other) {
+    return feed_get(fresh, "/keys") && feed_get(other, "/keys/unknown") && keyserve_kit_settle(TURNS);
+}
+
+static bool mixed_answers_match(const keyserve_kit_client *other) {
+    return keyserve_kit_status(fresh) == 200 && keyserve_kit_status(other) == 404 && !waits->closed;
+}
+
 static void keyserve_over_mixed_open_connections_never_mix_answers(ctest_t *test) {
     keyserve_kit_client *other = NULL;
-    CHECK(test, mixed_taken_over(&other));
-    CHECK(test, feed_get(fresh, "/keys") && feed_get(other, "/keys/unknown") && keyserve_kit_settle(TURNS));
-    CHECK(test, keyserve_kit_status(fresh) == 200 && keyserve_kit_status(other) == 404 && !waits->closed);
+    CHECK(test, mixed_taken_over(&other) && mixed_fed(other));
+    CHECK(test, mixed_answers_match(other));
     waits->gone = true;
     CHECK(test, keyserve_kit_settle(TURNS) && waits->closed && may_change());
 }

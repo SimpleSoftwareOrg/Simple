@@ -63,17 +63,25 @@ static void hookserve_over_a_silent_connection_goes_on_with_the_next(ctest_t *te
     CHECK_EQ_U64(test, hookserve_test_status(waits), 200);
 }
 
-static void hookserve_over_half_a_request_is_waited_for(ctest_t *test) {
-    const hookserve *driver = &fixture_driver;
+static bool holds_open(const hookserve *driver) {
     drv port = hookserve_driver(&fixture_driver);
+    return !port.calm(driver) && !port.rests(driver) && hookserve_still_open(driver).fresh == 0;
+}
+
+static bool let_go_closes(void) {
+    drv port = hookserve_driver(&fixture_driver);
+    turn_shut();
+    if (fresh->closed || port.let_go == NULL) return false;
+    port.let_go(port.self);
+    return fresh->closed && may_change();
+}
+
+static void hookserve_over_half_a_request_is_waited_for(ctest_t *test) {
     CHECK(test, hookserve_test_start() && one_waits_silent());
     memcpy(fresh->given, HALF, sizeof HALF);
     fresh->given_len = sizeof HALF;
-    CHECK(test, hookserve_test_settle(TURNS) && !port.calm(driver) && !port.rests(driver));
-    turn_shut();
-    CHECK(test, hookserve_still_open(driver).fresh == 0 && !fresh->closed && port.let_go != NULL);
-    if (port.let_go != NULL) port.let_go(port.self);
-    CHECK(test, fresh->closed && may_change());
+    CHECK(test, hookserve_test_settle(TURNS) && holds_open(&fixture_driver));
+    CHECK(test, let_go_closes());
 }
 
 static const uint8_t HOOK_BODY[] = "{\"object\":\"page\",\"entry\":[]}";
@@ -99,14 +107,8 @@ static bool half_body_ready(void) {
 }
 
 static void hookserve_over_half_a_body_is_waited_for(ctest_t *test) {
-    const hookserve *driver = &fixture_driver;
-    drv port = hookserve_driver(&fixture_driver);
-    CHECK(test, half_body_ready());
-    CHECK(test, !port.calm(driver) && !port.rests(driver) && hookserve_still_open(driver).fresh == 0);
-    turn_shut();
-    CHECK(test, !fresh->closed && port.let_go != NULL);
-    if (port.let_go != NULL) port.let_go(port.self);
-    CHECK(test, fresh->closed && may_change() && fixture_book.hooks == 0);
+    CHECK(test, half_body_ready() && holds_open(&fixture_driver));
+    CHECK(test, let_go_closes() && fixture_book.hooks == 0);
 }
 
 static bool slow_answer_ready(void) {
@@ -120,14 +122,8 @@ static bool slow_answer_ready(void) {
 }
 
 static void hookserve_over_a_slow_answer_holds_the_exchange(ctest_t *test) {
-    const hookserve *driver = &fixture_driver;
-    drv port = hookserve_driver(&fixture_driver);
-    CHECK(test, slow_answer_ready());
-    CHECK(test, !port.calm(driver) && !port.rests(driver) && hookserve_still_open(driver).fresh == 0 && fixture_book.hooks == 1);
-    turn_shut();
-    CHECK(test, !fresh->closed && port.let_go != NULL);
-    if (port.let_go != NULL) port.let_go(port.self);
-    CHECK(test, fresh->closed && fixture_book.hooks == 1 && may_change());
+    CHECK(test, slow_answer_ready() && holds_open(&fixture_driver) && fixture_book.hooks == 1);
+    CHECK(test, let_go_closes() && fixture_book.hooks == 1);
 }
 
 static bool two_fresh_taken_over(fixture_client_t **other) {

@@ -24,18 +24,13 @@ typedef struct events_copy {
 
 static const char TODAY[] = "times-2027-01-15.rows";
 
-static const int64_t MILLIS = 1000;
-static const int64_t MICROS = 1000000;
-static const int64_t NANOS = 1000;
+static const int64_t MILLIS = 1000, MICROS = 1000000, NANOS = 1000;
 
 static folder_kind folder;
 static bool disk_full;
 static int64_t micros_a_look;
 static int64_t micros_more;
-static uint32_t folders_opened;
-static uint32_t folder_mode;
-static uint32_t folder_writes;
-static uint32_t folder_syncs;
+static uint32_t folders_opened, folder_mode, folder_writes, folder_syncs;
 static char path_of_folder[PATH_BYTES];
 static posix_clock_t clock;
 static posix_fs_t files;
@@ -122,16 +117,10 @@ static bool ready(bool wanted) {
     j1_sim.world.times = (root_times_ports){.clock = &clock, .folder = &files, .system = &folder_system,
                                              .program = &slices_left, .read_on = slice_read};
     j1_root.request_times = wanted;
-    folder = FOLDER_GIVEN;
-    disk_full = false;
-    micros_a_look = 0;
-    micros_more = 0;
-    folders_opened = 0;
-    folder_mode = 0;
-    folder_writes = 0;
-    folder_syncs = 0;
-    slices_left = SLICES;
-    slices_beside_a_call = 0;
+    folder = FOLDER_GIVEN; disk_full = false;
+    micros_a_look = 0; micros_more = 0;
+    folders_opened = 0; folder_mode = 0; folder_writes = 0; folder_syncs = 0;
+    slices_left = SLICES; slices_beside_a_call = 0;
     client_that_waits = HOSTSIM_CLIENTS;
     return true;
 }
@@ -148,8 +137,7 @@ static bool settings_more(const char *more) {
 }
 
 static bool served(void) {
-    uint32_t first;
-    uint32_t second;
+    uint32_t first, second;
     if (hostsim_start(&j1_sim) != HOSTSIM_RUNNING || hostsim_settle(&j1_sim) != HOSTSIM_RUNNING) return false;
     first = j1_call("alpha", "service_reader");
     if (hostsim_settle(&j1_sim) != HOSTSIM_RUNNING) return false;
@@ -177,8 +165,7 @@ static uint32_t rows_read(void) {
     static unsigned char bytes[ROWS * TIMEROW_BYTES];
     posix_fs_t kept;
     uint32_t count = 0;
-    size_t place = 0;
-    size_t len = 0;
+    size_t place = 0, len = 0;
     lives_read = 0;
     if (posix_fs_open(&kept, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){path_of_folder, FOLDER_MODE}) != PORTS_KFS_OK) return 0;
     if (posix_fs_ops.read_all(&kept, core_str_from_cstr(TODAY), bytes, sizeof bytes, &len) != PORTS_KFS_OK) len = 0;

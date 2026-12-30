@@ -297,6 +297,11 @@ static bool reaches_returning(void) {
     return rootswap_one.step == ROOTSWAP_RETURNING;
 }
 
+static bool returning_waits_until(uint64_t deadline) {
+    while (rootswap_one.step == ROOTSWAP_RETURNING && swap_kit_turns(1) == ROOT_GOING) continue;
+    return rootswap_now(&rootswap_one) >= deadline && rootswap_one.step == ROOTSWAP_ANSWERING;
+}
+
 static void t_a_page_port_on_the_way_back_in_strict_mode_waits_for_keys(ctest_t *test) {
     uint64_t deadline;
     CHECK(test, serves_with_keys() && opens_pages(true, true));
@@ -304,9 +309,8 @@ static void t_a_page_port_on_the_way_back_in_strict_mode_waits_for_keys(ctest_t 
     CHECK(test, reaches_returning() && rootswap_signin_misses(&rootswap_one));
     deadline = rootswap_one.until_ms;
     CHECK(test, deadline == rootswap_now(&rootswap_one) + ROOTSWAP_READY_MS && fx_said_count("has no sign-in keys yet") == 0);
-    while (rootswap_one.step == ROOTSWAP_RETURNING && swap_kit_turns(1) == ROOT_GOING) continue;
-    CHECK(test, rootswap_now(&rootswap_one) >= deadline && rootswap_one.step == ROOTSWAP_ANSWERING &&
-                fx_said_error("the application before has no sign-in keys yet; who asks now may be refused"));
+    CHECK(test, returning_waits_until(deadline));
+    CHECK(test, fx_said_error("the application before has no sign-in keys yet; who asks now may be refused"));
 }
 
 static void t_a_page_port_on_the_way_back_in_strict_mode_holds_keys(ctest_t *test) {
