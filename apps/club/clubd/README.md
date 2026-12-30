@@ -111,7 +111,10 @@ above stays as it is, byte for byte (`page_blocks_same_test`). Any other word is
   page asks for its look again, as after any other change. The login that only looks does not get it.
 - **`/menu`** lists every page of the menu that this person may open, as buttons, at every width (`lists_pages`), above the links to other sites. The other pages
   do not. `page_menu_test` holds the bytes of the other four.
-- **Desk** (`clubd_page_blocks.c`): one place for each of the eight connections, and one arena for all, because a call of the page server ends before the next begins.
+- **Desk** (`clubd_page_blocks_desk.h`, handed in with every call; the linked program keeps its one desk in `clubd_page_blocks_held.c`): one place for each of the eight connections, and one arena for all, because a call of the page server ends before the next begins.
+- **Room of the host** (`clubd_page_room.h`): both pages can stand in one room that the host gives. `told` clears it and writes nothing into a room that does
+  not fit. `clubd_page_room_check` does not refuse a room in use, because after a restart it still holds the last run and cannot be told from one; it keeps which
+  pages are off.
 - **Documents are read once**: the desk owns the shelf (`lib/view/screenfile/shelf`, about 8.4 MB). At the start it takes every document of the program, 3.7 MB; kept
   ones and tries come from their first look. A document is found by its own bytes, so after a keep, an undo or a try no look can meet an older one. When the shelf is
   full, a document is read as without it; room is made when no page is being drawn.

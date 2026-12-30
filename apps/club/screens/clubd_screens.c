@@ -70,6 +70,7 @@ clubd_screens_room *clubd_screens_open(void *room, size_t bytes) {
     clubd_screens_room *held = room;
     if (room == NULL || bytes < sizeof *held) return NULL;
     clubd_program_open(&held->program);
+    held->pages.stands = NULL;
     clubd_pages_close(&held->pages, NULL, 0);
     return held;
 }

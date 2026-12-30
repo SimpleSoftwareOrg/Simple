@@ -32,8 +32,8 @@ c_embed(name = "page_first", src = "page/first.json", symbol = "clubd_page_first
 
 c_library(
     name = "keys",
-    srcs = ["clubd_keys.c"],
-    headers = ["clubd_keys.h"],
+    srcs = ["clubd_keys.c", "clubd_keys_page.c"],
+    headers = ["clubd_keys.h", "clubd_keys_events.h"],
     deps = [
         ":keys_page",
         ":keys_script",
@@ -55,25 +55,28 @@ c_library(
     srcs = [
         "clubd_page.c",
         "clubd_page_blocks.c",
+        "clubd_page_blocks_held.c",
         "clubd_page_check.c",
         "clubd_page_held.c",
         "clubd_page_kept.c",
         "clubd_page_keys.c",
+        "clubd_page_room.c",
         "clubd_page_switches.c",
     ],
     headers = [
         "clubd_page.h",
         "clubd_page_blocks.h",
+        "clubd_page_blocks_desk.h",
+        "clubd_page_desk.h",
         "clubd_page_kept.h",
         "clubd_page_keys.h",
+        "clubd_page_room.h",
         "clubd_page_switches.h",
     ],
     deps = [
         "//apps/club/face/keycard:keycard",
         "//systems/money/money/view_month:view_month",
         "//systems/posting/system:system",
-        "//lib/drv/keystore:keystore",
-        "//apps/club/clubd/plan:plan",
         ":club_emoji",
         ":club_form",
         ":club_script",
@@ -83,22 +86,27 @@ c_library(
         ":page_first",
         ":page_first_narrow",
         "//apps/club/app:app",
-        "//apps/club/clubd/press_ends:press_ends",
         "//apps/club/clubd/press_form:press_form",
-        "//apps/club/face:collect_day",
         "//apps/club/face:looks",
+        "//apps/club/face:pages",
         "//apps/club/face/night:night",
-        "//lib/base/core:core",
         "//lib/fmt/jdom:jdom",
         "//lib/mod/call/catalog:catalog",
         "//lib/view/may:may",
         "//lib/view/pageswitch:pageswitch",
-        "//lib/view/words:words",
         "//systems/front/system:needs",
         "//systems/front/system:system",
         "//systems/venue/shared/venue_calendar:venue_calendar",
     ],
-    exported_deps = ["//apps/club/clubd/press:press", "//lib/drv/rootsetup:rootsetup"],
+    exported_deps = [
+        "//apps/club/clubd/plan:plan",
+        "//apps/club/clubd/press:press",
+        "//apps/club/clubd/press_ends:press_ends",
+        "//apps/club/face:collect_day",
+        "//lib/base/core:core",
+        "//lib/drv/rootsetup:rootsetup",
+        "//lib/view/words:words",
+    ],
 )
 
 c_library(
@@ -110,11 +118,20 @@ c_library(
 )
 
 c_library(
+    name = "kept",
+    srcs = ["clubd_kept.c"],
+    headers = ["clubd_kept.h"],
+    deps = ["//lib/mod/mcpserve:mcpserve"],
+    exported_deps = ["//lib/drv/blobs:blobs"],
+)
+
+c_library(
     name = "root",
     srcs = ["clubd_root.c"],
     headers = ["clubd_root.h"],
     deps = [
         ":page",
+        ":kept",
         ":keys",
         ":media_page",
         ":media_script",
@@ -261,6 +278,8 @@ c_library(
     ],
     exported_deps = [":keys_kit", "//lib/fmt/sha256:sha256"],
 )
+
+c_test(name = "page_ports_test", srcs = ["tests/page_ports_test.c"], deps = [":page_kit", ":store_kit", "//apps/club/app:app", "//systems/posting/system:system", "//systems/venue/shared/venue_people:venue_people"])
 
 c_test(name = "page_links_test", srcs = ["tests/page_links_test.c"], deps = [":page_kit"])
 
@@ -676,6 +695,12 @@ c_test(
 )
 
 c_test(
+    name = "page_one_room_test",
+    srcs = ["tests/page_one_room_test.c"],
+    deps = [":page", ":page_kit", "//lib/fmt/sha256:sha256"],
+)
+
+c_test(
     name = "page_blocks_desk_test",
     srcs = ["tests/page_blocks_desk_test.c"],
     deps = [":page", ":page_kit", "//lib/drv/pageserve:pageserve"],
@@ -753,6 +778,19 @@ c_test(
     name = "page_screens_empty_test",
     srcs = ["tests/page_screens_empty_test.c", "tests/page_screens_kit.c"],
     deps = [":page_press_ask_kit", ":page_screens_kit", "//apps/club/app:app", "//lib/mod/screenbook/catalog:book"],
+)
+
+c_test(
+    name = "page_try_room_test",
+    srcs = ["tests/page_try_room_test.c", "tests/page_screens_kit.c"],
+    deps = [
+        ":page",
+        ":page_kit",
+        ":page_screens_kit",
+        "//apps/club/app:app",
+        "//lib/drv/pageserve:pageserve",
+        "//lib/mod/screenbook/catalog:book",
+    ],
 )
 
 c_test(
