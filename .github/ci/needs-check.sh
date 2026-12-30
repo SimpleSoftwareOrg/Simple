@@ -262,7 +262,7 @@ for event, switch in ((event, switch) for switch in ("", "on") for event in ("me
                        check=True, stdout=subprocess.DEVNULL)
         width = wide[event, switch] = dict(line.split("=", 1) for line in open(output).read().splitlines())
     many = int(width["many"])
-    full = sum(int(part) for part in width["shards"].split(",")) + int(width["smokes"])
+    full = (int(width["shards"].split("/")[1]) if "/" in width["shards"] else sum(int(part) for part in width["shards"].split(","))) + int(width["smokes"])
     most = sum(int(width[part].split("/")[1]) for part in ("tests", "fuzz"))
     if range(int(width["from"]), int(width["from"]) + many) != (QUEUE if event in ("merge_group", "push") else OTHERS)[switch]:
         bad.append(f"{event} runs must keep to their own places (switch '{switch}')")
