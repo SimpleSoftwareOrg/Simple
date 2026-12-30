@@ -48,15 +48,15 @@ bool items_group_describe(const items_menu *menu, uint32_t group, items_group_in
     return true;
 }
 
-static int group_order(const items_menu *menu, uint32_t left, uint32_t right) {
+int32_t items_group_order(const items_menu *menu, uint32_t left, uint32_t right) {
     uint32_t first = menu->groups[left].group, second = menu->groups[right].group;
-    int order = items_text_order(items_category_name_at(menu, left), items_category_name_at(menu, right));
+    int32_t order = items_text_order(items_category_name_at(menu, left), items_category_name_at(menu, right));
     if (order != 0 || first == second) return order;
     return first < second ? -1 : 1;
 }
 
 size_t items_group_list(const items_menu *menu, uint32_t *groups, size_t cap) {
-    items_sorted sorted = {.menu = menu, .order = group_order, .slots = groups};
+    items_sorted sorted = {.menu = menu, .slots = groups, .by_group = true};
     size_t count = 0;
     if (menu == NULL || groups == NULL || cap == 0) return 0;
     for (uint32_t slot = 0; slot < POS_GROUPS_CAP; slot++) {

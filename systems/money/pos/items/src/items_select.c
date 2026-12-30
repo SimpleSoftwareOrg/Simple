@@ -59,12 +59,12 @@ static bool listed(const items_view *shown, const items_query *query) {
     return query->search.len == 0 || items_fold_contains(shown->name, query->search);
 }
 
-static int item_order(const items_menu *menu, uint32_t left, uint32_t right) {
+static int32_t item_order(const items_menu *menu, uint32_t left, uint32_t right) {
     items_view first, second;
     items_view_at(menu, left, &first);
     items_view_at(menu, right, &second);
     if ((first.n_groups == 0) != (second.n_groups == 0)) return first.n_groups == 0 ? 1 : -1;
-    int order = 0;
+    int32_t order = 0;
     if (first.n_groups != 0) {
         order = items_text_order(items_group_name(menu, first.groups[0]), items_group_name(menu, second.groups[0]));
     }
@@ -74,7 +74,7 @@ static int item_order(const items_menu *menu, uint32_t left, uint32_t right) {
 }
 
 size_t items_list(const items_menu *menu, const items_query *query, uint32_t *keys, size_t cap) {
-    items_sorted sorted = {.menu = menu, .order = item_order, .slots = keys};
+    items_sorted sorted = {.menu = menu, .slots = keys, .by_group = false};
     size_t count = 0;
     items_view shown;
     if (menu == NULL || keys == NULL || cap == 0) return 0;
@@ -89,12 +89,16 @@ size_t items_list(const items_menu *menu, const items_query *query, uint32_t *ke
 
 static const size_t items_search_half = 2u;
 
+static int32_t items_compare_slots(const items_sorted *sorted, uint32_t left, uint32_t right) {
+    return sorted->by_group ? items_group_order(sorted->menu, left, right) : item_order(sorted->menu, left, right);
+}
+
 size_t items_insert_sorted(items_sorted *sorted, size_t count, size_t cap, uint32_t slot) {
     size_t low = 0, high = count;
     size_t kept = count < cap ? count : cap - 1u;
     while (low < high) {
         size_t middle = low + (high - low) / items_search_half;
-        if (sorted->order(sorted->menu, sorted->slots[middle], slot) < 0) {
+        if (items_compare_slots(sorted, sorted->slots[middle], slot) < 0) {
             low = middle + 1u;
         } else {
             high = middle;
