@@ -26,31 +26,39 @@ echo "bin-v1" > "$work/fx/bin"
 echo "script-v1 -seed=1 -runs=\$runs" > "$work/fx/script"
 echo "sym-v1" > "$work/fx/sym"
 echo "seccomp-v1" > "$work/fx/seccomp"
+echo "#!/bin/sh" > "$work/fx/fuzz.sh"
 echo "seed-a" > "$work/corp/a"
 echo "seed-b" > "$work/corp/b"
 : > "$work/fx/unnamed"
 make_given() {
-  local out="$1" runs="$2"
-  shift 2
-  python3 -I -c 'import sys; open(sys.argv[1], "w").write("".join(w + "\0" for w in sys.argv[2:]))' "$out" "$runs" 200000 3300 "$@"
+  local out="$1" runs="$2" tier="$3" secs="$4"
+  shift 4
+  python3 -I -c 'import sys; open(sys.argv[1], "w").write("".join(w + "\0" for w in sys.argv[2:]))' "$out" "$runs" "$tier" "$secs" "$@"
 }
-make_given "$work/fx/given" 15000 "$work/corp/a" "$work/corp/b"
-make_given "$work/fx/given-rev" 15000 "$work/corp/b" "$work/corp/a"
-make_given "$work/fx/given-one" 15000 "$work/corp/a"
-make_given "$work/fx/given-low" 10000 "$work/corp/a" "$work/corp/b"
+make_given "$work/fx/given" 15000 200000 3300 "$work/corp/a" "$work/corp/b"
+make_given "$work/fx/given-rev" 15000 200000 3300 "$work/corp/b" "$work/corp/a"
+make_given "$work/fx/given-one" 15000 200000 3300 "$work/corp/a"
+make_given "$work/fx/given-low" 10000 200000 3300 "$work/corp/a" "$work/corp/b"
+make_given "$work/fx/given-tier" 15000 300000 3300 "$work/corp/a" "$work/corp/b"
+make_given "$work/fx/given-secs" 15000 200000 600 "$work/corp/a" "$work/corp/b"
 
 key_with() {
-  local sh_path="$1" bin="$2" script="$3" given="$4" unnamed="$5" sym="$6" im="$7" kind="$8" seed="$9" tries="${10}" sec="${11}"
-  "$sh_path" key "$bin" "$script" "$given" "$unnamed" "$sym" "$im" "$kind" "$seed" "$tries" "$sec"
+  local sh_path="$1" bin="$2" script="$3" given="$4" unnamed="$5" sym="$6" im="$7" kind="$8" seed="$9" tries="${10}" sec="${11}" fsh="${12:-$work/fx/fuzz.sh}"
+  "$sh_path" key "$bin" "$script" "$given" "$unnamed" "$sym" "$im" "$kind" "$seed" "$tries" "$sec" "$fsh"
 }
 base_key="$(key_with "$here/fuzz-passed.sh" "$work/fx/bin" "$work/fx/script" "$work/fx/given" "$work/fx/unnamed" "$work/fx/sym" "$img" ordinary 1 15000 "$work/fx/seccomp")"
 is "base key is 64 hex" 64 "${#base_key}"
 is "reordered corpus gives same key" "$base_key" "$(key_with "$here/fuzz-passed.sh" "$work/fx/bin" "$work/fx/script" "$work/fx/given-rev" "$work/fx/unnamed" "$work/fx/sym" "$img" ordinary 1 15000 "$work/fx/seccomp")"
+ne "changed tier_runs changes key" "$base_key" "$(key_with "$here/fuzz-passed.sh" "$work/fx/bin" "$work/fx/script" "$work/fx/given-tier" "$work/fx/unnamed" "$work/fx/sym" "$img" ordinary 1 15000 "$work/fx/seccomp")"
+ne "changed seconds changes key" "$base_key" "$(key_with "$here/fuzz-passed.sh" "$work/fx/bin" "$work/fx/script" "$work/fx/given-secs" "$work/fx/unnamed" "$work/fx/sym" "$img" ordinary 1 15000 "$work/fx/seccomp")"
+cp "$work/fx/fuzz.sh" "$work/fx/fuzz2.sh" && echo "# change" >> "$work/fx/fuzz2.sh"
+ne "changed fuzz.sh changes key" "$base_key" "$(key_with "$here/fuzz-passed.sh" "$work/fx/bin" "$work/fx/script" "$work/fx/given" "$work/fx/unnamed" "$work/fx/sym" "$img" ordinary 1 15000 "$work/fx/seccomp" "$work/fx/fuzz2.sh")"
+is "key head is v2" 1 "$(grep -c '^    printf '\''fuzz-passed-key-v2\\n' "$here/fuzz-passed.sh" || true)"
 
 cp "$work/fx/bin" "$work/fx/bin2" && echo "x" >> "$work/fx/bin2"
 ne "changed program changes key" "$base_key" "$(key_with "$here/fuzz-passed.sh" "$work/fx/bin2" "$work/fx/script" "$work/fx/given" "$work/fx/unnamed" "$work/fx/sym" "$img" ordinary 1 15000 "$work/fx/seccomp")"
 cp "$work/corp/a" "$work/corp/a2" && echo "x" >> "$work/corp/a2"
-make_given "$work/fx/given-a2" 15000 "$work/corp/a2" "$work/corp/b"
+make_given "$work/fx/given-a2" 15000 200000 3300 "$work/corp/a2" "$work/corp/b"
 ne "changed input changes key" "$base_key" "$(key_with "$here/fuzz-passed.sh" "$work/fx/bin" "$work/fx/script" "$work/fx/given-a2" "$work/fx/unnamed" "$work/fx/sym" "$img" ordinary 1 15000 "$work/fx/seccomp")"
 ne "dropped input changes key" "$base_key" "$(key_with "$here/fuzz-passed.sh" "$work/fx/bin" "$work/fx/script" "$work/fx/given-one" "$work/fx/unnamed" "$work/fx/sym" "$img" ordinary 1 15000 "$work/fx/seccomp")"
 ne "other tries changes key" "$base_key" "$(key_with "$here/fuzz-passed.sh" "$work/fx/bin" "$work/fx/script" "$work/fx/given" "$work/fx/unnamed" "$work/fx/sym" "$img" ordinary 1 5000 "$work/fx/seccomp")"
@@ -80,7 +88,7 @@ fake_key="$(printf 'e%.0s' {1..64})"
 is "valid list ok" 0 "$("$here/fuzz-passed.sh" ok "$work/list.tsv" "$now" 2> /dev/null; echo $?)"
 is "lookup fresh key" 100 "$("$here/fuzz-passed.sh" lookup "$work/list.tsv" "$base_key" "$now")"
 is "lookup stale entry fails" 1 "$("$here/fuzz-passed.sh" lookup "$work/list.tsv" "$stale_key" "$now" 2> /dev/null; echo $?)"
-for case_name in badhdr oldhdr futurehdr badhex dupkey crlf extracol; do
+for case_name in badhdr oldhdr futurehdr badhex dupkey crlf extracol badrun; do
   case "$case_name" in
     badhdr) printf '# wrong v2 run=1 created=%s\n' "$now" ;;
     oldhdr) printf '# fuzz-passed v1 run=1 created=%s\n' "$old_stamp" ;;
@@ -89,6 +97,7 @@ for case_name in badhdr oldhdr futurehdr badhex dupkey crlf extracol; do
     dupkey) printf '# fuzz-passed v1 run=1 created=%s\n%s\t%s\t%s\t1\n%s\t%s\t%s\t2\n' "$now" "$base_key" "$target" "$now" "$base_key" "$target" "$now" ;;
     crlf) printf '# fuzz-passed v1 run=1 created=%s\r\n%s\t%s\t%s\t1\r\n' "$now" "$base_key" "$target" "$now" ;;
     extracol) printf '# fuzz-passed v1 run=1 created=%s\n%s\t%s\t%s\t1\textra\n' "$now" "$base_key" "$target" "$now" ;;
+    badrun) printf '# fuzz-passed v1 run=1 created=%s\n%s\t%s\t%s\tabc\n' "$now" "$base_key" "$target" "$now" ;;
   esac > "$work/bad-$case_name.tsv"
   is "broken list $case_name refused" 1 "$("$here/fuzz-passed.sh" ok "$work/bad-$case_name.tsv" "$now" 2> /dev/null; echo $?)"
 done
@@ -104,51 +113,101 @@ is "used entry stays with refreshed time and original run" "$base_key	$target	$n
 is "new entry gets writer run id" "$other_key	$target2	$now	200" "$(grep "^$other_key	" "$work/joined.tsv")"
 is "untrusted used key dropped" 0 "$(grep -c "^$fake_key	" "$work/joined.tsv" || true)"
 is "stale entry pruned" 0 "$(grep -c "^$stale_key	" "$work/joined.tsv" || true)"
+printf 'used\t%s\t%s\t100\n' "$base_key" "$target" > "$work/j-used"
+printf 'new\t%s\t%s\t200\n' "$base_key" "$target2" > "$work/j-new"
+"$here/fuzz-passed.sh" join "$work/list.tsv" "$work/j-un.tsv" 200 "$now" "$work/j-used" "$work/j-new" > /dev/null
+"$here/fuzz-passed.sh" join "$work/list.tsv" "$work/j-nu.tsv" 200 "$now" "$work/j-new" "$work/j-used" > /dev/null
+is "used then new keeps writer run id and new target" "$base_key	$target2	$now	200" "$(grep "^$base_key	" "$work/j-un.tsv")"
+is "new then used keeps writer run id and new target" "$base_key	$target2	$now	200" "$(grep "^$base_key	" "$work/j-nu.tsv")"
 
-# --- fetch with stand-in gh
+# --- fetch with stand-in gh and timeout recorder
 mkdir -p "$work/hub"
+cat > "$work/bin/timeout" << 'TO'
+#!/usr/bin/env bash
+[ -z "${TO_LOG:-}" ] || echo "$1" >> "$TO_LOG"
+exec /usr/bin/timeout "$@"
+TO
 cat > "$work/bin/gh" << 'GH'
 #!/usr/bin/env bash
 case "$2" in
   *artifacts\?name=fuzz-passed*) [ -f "$HUB/artifacts" ] && jq -r "$4" "$HUB/artifacts" ;;
-  */actions/runs/*) [ -f "$HUB/run-${2##*/}" ] && jq -r "$4" "$HUB/run-${2##*/}" ;;
+  */actions/runs/*) [ -f "$HUB/run-${2##*/}" ] && cat "$HUB/run-${2##*/}" ;;
   */compare/*) key="${2##*/}"; key="${key%...main}"; [ -f "$HUB/cmp-$key" ] && jq -r "$4" "$HUB/cmp-$key" ;;
   https://zip/*) cat "$HUB/${2##*/}" 2> /dev/null ;;
   *) echo "unexpected gh $*" >&2; exit 1 ;;
 esac
 GH
-chmod +x "$work/bin/gh"
+chmod +x "$work/bin/gh" "$work/bin/timeout"
 cp "$work/bin/gh" "$work/bin/gh-art"
-export PATH="$work/bin:$PATH" GITHUB_REPOSITORY=o/r HUB="$work/hub"
+export PATH="$work/bin:$PATH" GITHUB_REPOSITORY=o/r HUB="$work/hub" TO_LOG="$work/to.log"
+: > "$TO_LOG"
 zip_list() { python3 -I -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1], "w").writestr("fuzz-passed.tsv", open(sys.argv[2]).read())' "$work/hub/$1" "$2"; }
 iso_now="$(date -u -d "@$now" +%Y-%m-%dT%H:%M:%SZ)"
 iso_old="$(date -u -d "@$old_stamp" +%Y-%m-%dT%H:%M:%SZ)"
-art() { printf '{"expired":%s,"created_at":"%s","archive_download_url":"https://zip/%s","workflow_run":{"id":%s,"head_branch":"%s","head_sha":"%s","repository_id":1,"head_repository_id":%s}}\n' "$1" "$2" "$3" "$4" "$5" "$6" "$7"; }
+art() { printf '{"expired":%s,"created_at":"%s","archive_download_url":"https://zip/%s","workflow_run":{"id":%s,"head_branch":"%s","head_sha":"%s","repository_id":%s,"head_repository_id":%s}}\n' "$1" "$2" "$3" "$4" "$5" "$6" "$7" "${8:-$7}"; }
+mkrun() { printf '{"path":"%s","status":"%s","conclusion":"%s","event":"%s","head_branch":"%s","head_sha":"%s","repository":{"id":%s},"head_repository":{"id":%s}}\n' "$1" "$2" "$3" "$4" "$5" "$6" "$7" "$8"; }
 zip_list good "$work/list.tsv"
 echo "broken" > "$work/hub/torn"
 zip_list oldlist "$work/bad-oldhdr.tsv"
-echo '{"conclusion":"success"}' > "$work/hub/run-10"
-echo '{"conclusion":"failure"}' > "$work/hub/run-11"
+mkrun ".github/workflows/ci.yml" completed success merge_group "gh-readonly-queue/main/pr-1-aaa" "aaa" 1 1 > "$work/hub/run-10"
+mkrun ".github/workflows/ci.yml" completed failure merge_group "gh-readonly-queue/main/pr-1-aaa" "aaa" 1 1 > "$work/hub/run-11"
+mkrun ".github/workflows/ci.yml" completed success merge_group "gh-readonly-queue/main/pr-1-bbb" "bbb" 1 1 > "$work/hub/run-12"
+mkrun ".github/workflows/ci.yml" completed failure push main "aaa" 1 1 > "$work/hub/run-13"
+mkrun ".github/workflows/ci.yml" in_progress null push main "aaa" 1 1 > "$work/hub/run-14"
+mkrun ".github/workflows/ci.yml" completed success schedule main "aaa" 1 1 > "$work/hub/run-15"
+mkrun ".github/workflows/other.yml" completed success push main "aaa" 1 1 > "$work/hub/run-16"
+mkrun ".github/workflows/ci.yml" completed success push main "aaa" null null > "$work/hub/run-17"
+mkrun ".github/workflows/ci.yml" completed success workflow_dispatch "gh-readonly-queue/main/pr-1-aaa" "aaa" 1 1 > "$work/hub/run-18"
+mkrun ".github/workflows/other.yml" completed success merge_group "gh-readonly-queue/main/pr-1-aaa" "aaa" 1 1 > "$work/hub/run-19"
+mkrun ".github/workflows/ci.yml" completed success push main "aaa" 1 1 > "$work/hub/run-30"
+mkrun ".github/workflows/ci.yml" completed success workflow_dispatch main "aaa" 1 1 > "$work/hub/run-31"
 echo '{"status":"ahead"}' > "$work/hub/cmp-aaa"
 echo '{"status":"diverged"}' > "$work/hub/cmp-bbb"
 {
-  art false "$iso_now" good 20 "task/other" "aaa" 1
-  art false "$iso_now" good 21 "gh-readonly-queue/wave5/pr-1-aaa" "aaa" 1
-  art false "$iso_now" good 22 "main" "aaa" 2
-  art true "$iso_now" good 23 "main" "aaa" 1
-  art false "$iso_old" good 24 "main" "aaa" 1
-  art false "$iso_now" good 11 "gh-readonly-queue/main/pr-1-aaa" "aaa" 1
-  art false "$iso_now" good 10 "gh-readonly-queue/main/pr-1-bbb" "bbb" 1
-  art false "$iso_now" torn 25 "main" "aaa" 1
-  art false "$iso_now" oldlist 26 "main" "aaa" 1
+  art false "$iso_now" good 20 "task/other" "aaa" 1 1
+  art false "$iso_now" good 21 "gh-readonly-queue/wave5/pr-1-aaa" "aaa" 1 1
+  art false "$iso_now" good 22 "main" "aaa" 1 2
+  art false "$iso_now" good 17 "main" "aaa" null null
+  art true "$iso_now" good 23 "main" "aaa" 1 1
+  art false "$iso_old" good 24 "main" "aaa" 1 1
+  art false "$iso_now" good 11 "gh-readonly-queue/main/pr-1-aaa" "aaa" 1 1
+  art false "$iso_now" good 12 "gh-readonly-queue/main/pr-1-bbb" "bbb" 1 1
+  art false "$iso_now" good 13 "main" "aaa" 1 1
+  art false "$iso_now" good 14 "main" "aaa" 1 1
+  art false "$iso_now" good 15 "main" "aaa" 1 1
+  art false "$iso_now" good 16 "main" "aaa" 1 1
+  art false "$iso_now" good 18 "gh-readonly-queue/main/pr-1-aaa" "aaa" 1 1
+  art false "$iso_now" good 19 "gh-readonly-queue/main/pr-1-aaa" "aaa" 1 1
+  art false "$iso_now" torn 30 "main" "aaa" 1 1
+  art false "$iso_now" oldlist 30 "main" "aaa" 1 1
 } | jq -s '{artifacts: .}' > "$work/hub/artifacts"
 "$here/fuzz-passed.sh" fetch "$work/fetched.tsv" "$now" > /dev/null
-is "foreign, fork, expired, old, red-queue, diverged and broken lists give empty" 0 "$(wc -c < "$work/fetched.tsv")"
+is "foreign, fork, null-id, expired, old, red, running, wrong-event/path, diverged and broken lists give empty" 0 "$(wc -c < "$work/fetched.tsv")"
+is "fetch passes timeout <= 20 to gh api" 0 "$(awk '$1 > 20 || $1 < 1 { bad = 1 } END { print (NR > 0 && !bad ? 0 : 1) }' "$TO_LOG")"
+# Test 90s overall cap (scaled to 1s in temp copy)
+cp "$here/fuzz-passed.sh" "$work/fp-short.sh" && chmod +x "$work/fp-short.sh"
+python3 -I -c 'import sys; p=sys.argv[1]; s=open(p).read().replace("90 - SECONDS", "1 - SECONDS").replace("[ \"$SECONDS\" -lt 90 ]", "[ \"$SECONDS\" -lt 1 ]"); open(p, "w").write(s)' "$work/fp-short.sh"
 {
-  art false "$iso_now" good 10 "gh-readonly-queue/main/pr-1-aaa" "aaa" 1
+  art false "$iso_now" good 30 "main" "aaa" 1 1
+  art false "$iso_now" good 31 "main" "aaa" 1 1
 } | jq -s '{artifacts: .}' > "$work/hub/artifacts"
-"$here/fuzz-passed.sh" fetch "$work/fetched.tsv" "$now" > /dev/null
-is "green merge group on main accepted" 100 "$("$here/fuzz-passed.sh" lookup "$work/fetched.tsv" "$base_key" "$now")"
+cat > "$work/bin/gh-slow" << 'GH'
+#!/usr/bin/env bash
+sleep 2
+exit 1
+GH
+chmod +x "$work/bin/gh-slow"
+cp "$work/bin/gh" "$work/bin/gh-save"
+ln -sf "$work/bin/gh-slow" "$work/bin/gh"
+"$work/fp-short.sh" fetch "$work/fetched-to.tsv" "$now" > "$work/fetched-to.log"
+is "fetch stops on overall time limit" 0 "$(wc -c < "$work/fetched-to.tsv")"
+mv "$work/bin/gh-save" "$work/bin/gh"
+for case_id in "10:gh-readonly-queue/main/pr-1-aaa:green merge group on main" "30:main:green push on main" "31:main:green workflow_dispatch on main"; do
+  IFS=: read -r cid cbr clabel <<< "$case_id"
+  printf '[%s]\n' "$(art false "$iso_now" good "$cid" "$cbr" "aaa" 1 1)" | jq '{artifacts: .}' > "$work/hub/artifacts"
+  "$here/fuzz-passed.sh" fetch "$work/fetched.tsv" "$now" > /dev/null
+  is "$clabel accepted" 100 "$("$here/fuzz-passed.sh" lookup "$work/fetched.tsv" "$base_key" "$now")"
+done
 
 # --- fuzz.sh end-to-end with stub buck2
 make_fuzz_env() {
@@ -211,8 +270,8 @@ fe="$work/fenv"
 make_fuzz_env "$fe"
 python3 -I -c 'import sys; open(sys.argv[1], "w").write("".join(w + "\0" for w in sys.argv[2:]))' "$fe/pgiven" 15000 200000 600 "$fe/seeds/a"
 : > "$fe/punnamed"
-pass_key="$(key_with "$here/fuzz-passed.sh" "$fe/pass_t/bin" "$fe/pass_t/run.sh" "$fe/pgiven" "$fe/punnamed" "$fe/buck-out/v2/art/toolchains/t/__llvm__/tree/bin/llvm-symbolizer" "$img" ordinary 1 15000 "$fe/.github/ci/fuzz-seccomp.json")"
-chg_key="$(key_with "$here/fuzz-passed.sh" "$fe/chg_t/bin" "$fe/chg_t/run.sh" "$fe/pgiven" "$fe/punnamed" "$fe/buck-out/v2/art/toolchains/t/__llvm__/tree/bin/llvm-symbolizer" "$img" ordinary 1 15000 "$fe/.github/ci/fuzz-seccomp.json")"
+pass_key="$(key_with "$here/fuzz-passed.sh" "$fe/pass_t/bin" "$fe/pass_t/run.sh" "$fe/pgiven" "$fe/punnamed" "$fe/buck-out/v2/art/toolchains/t/__llvm__/tree/bin/llvm-symbolizer" "$img" ordinary 1 15000 "$fe/.github/ci/fuzz-seccomp.json" "$here/fuzz.sh")"
+chg_key="$(key_with "$here/fuzz-passed.sh" "$fe/chg_t/bin" "$fe/chg_t/run.sh" "$fe/pgiven" "$fe/punnamed" "$fe/buck-out/v2/art/toolchains/t/__llvm__/tree/bin/llvm-symbolizer" "$img" ordinary 1 15000 "$fe/.github/ci/fuzz-seccomp.json" "$here/fuzz.sh")"
 {
   printf '# fuzz-passed v1 run=555 created=%s\n' "$now"
   printf '%s\tsimple//made/up:pass_t\t%s\t555\n' "$pass_key" "$now"
@@ -228,6 +287,36 @@ is "changed target still ran" 1 "$(grep -cx 'simple//made/up:chg_t' "$fe/build.c
 is "cut pass does not enter out.passed" 0 "$(grep -c 'simple//made/up:cut_t' "$fe/out.passed" || true)"
 is "used entry recorded in out.passed" 1 "$(grep -c "^used	$pass_key	simple//made/up:pass_t	555$" "$fe/out.passed" || true)"
 is "log counts passed before apart" 1 "$(grep -c '1 passed before, 1 failed' "$fe/log" || true)"
+
+# FUZZ_IMAGE_ID="" means not pinned image: do not read image.id from disk; target runs
+: > "$fe/build.calls"
+(cd "$fe" && FUZZ_RUNS=15000 FUZZ_IMAGE_ID="" FUZZ_PASSED="$fe/passed.tsv" "$here/fuzz.sh" "$fe/out-emptyimg" simple//made/up:pass_t) > /dev/null 2>&1
+is "empty FUZZ_IMAGE_ID disables image.id fallback" 0 "$(grep -c 'passed before' "$fe/out-emptyimg.verdicts" || true)"
+is "empty FUZZ_IMAGE_ID runs target" 1 "$(grep -cx 'simple//made/up:pass_t' "$fe/build.calls" || true)"
+
+# missing [needed] file prevents skipping (kills m20)
+: > "$fe/build.calls"
+mv "$fe/pass_t/needed" "$fe/pass_t/needed.bak"
+(cd "$fe" && FUZZ_RUNS=15000 FUZZ_PASSED="$fe/passed.tsv" "$here/fuzz.sh" "$fe/out-noned" simple//made/up:pass_t) > /dev/null 2>&1
+mv "$fe/pass_t/needed.bak" "$fe/pass_t/needed"
+is "missing needed file runs target" 0 "$(grep -c 'passed before' "$fe/out-noned.verdicts" || true)"
+
+# in-image.sh: ro mount after RUNNER_TEMP, and SIMPLE_IMAGE pin check (kills m32)
+mkdir -p "$work/imroot/.github/ci/worker-image" "$work/imtemp" "$work/imbin"
+echo "$img" > "$work/imroot/.github/ci/worker-image/image.id"
+: > "$work/imtemp/fuzz-passed.tsv"
+cat > "$work/imbin/docker" << 'DK'
+#!/usr/bin/env bash
+[ "$1" != version ] || { echo test; exit 0; }
+printf '%s\n' "$@"
+DK
+chmod +x "$work/imbin/docker"
+im_ok="$(cd "$work/imroot" && PATH="$work/imbin:$PATH" BUCK2_BIN=/bin/true RUNNER_TEMP="$work/imtemp" SIMPLE_IMAGE="simple-worker:${img:7:12}" FUZZ_NAMES_ONLY="" FUZZ_PASSED="$work/imtemp/fuzz-passed.tsv" "$here/in-image.sh" true)"
+im_bad="$(cd "$work/imroot" && PATH="$work/imbin:$PATH" BUCK2_BIN=/bin/true RUNNER_TEMP="$work/imtemp" SIMPLE_IMAGE="simple-worker:deadbeefdead" FUZZ_NAMES_ONLY="" FUZZ_PASSED="$work/imtemp/missing.tsv" "$here/in-image.sh" true)"
+is "in-image passes pinned FUZZ_IMAGE_ID on match" 1 "$(grep -cx "FUZZ_IMAGE_ID=$img" <<< "$im_ok" || true)"
+is "in-image passes empty FUZZ_IMAGE_ID on mismatch" 1 "$(grep -cx 'FUZZ_IMAGE_ID=' <<< "$im_bad" || true)"
+is "in-image mounts FUZZ_PASSED ro after RUNNER_TEMP" yes "$(awk -v rt="$work/imtemp:$work/imtemp" -v fp="$work/imtemp/fuzz-passed.tsv:$work/imtemp/fuzz-passed.tsv:ro" '$0 == rt { r = NR } $0 == fp { p = NR } END { print (r > 0 && p > r ? "yes" : "no") }' <<< "$im_ok")"
+is "in-image omits ro mount when FUZZ_PASSED missing" 0 "$(grep -c 'missing.tsv:ro' <<< "$im_bad" || true)"
 
 # nightly ignores FUZZ_PASSED
 : > "$fe/build.calls"
@@ -304,10 +393,15 @@ case "$1 $2" in
   "api "*runs\?event=*) echo '{"workflow_runs":[]}' ;;
   "api "*/jobs\?*) echo '{"jobs":[{"name":"fuzz 1","conclusion":"failure","steps":[{"name":"Fuzz smoke, shard 1","conclusion":"failure"}]}]}' ;;
   "run download") mkdir -p "$(opt -D)" && cp -r "$NREP/." "$(opt -D)" ;;
-  "issue list") for f in "$NHUB"/open-*; do [ -f "$f" ] && jq -n --argjson number "${f##*-}" --rawfile body "$NHUB/issue-${f##*-}" --rawfile title "$NHUB/title-${f##*-}" '{number: $number, body: $body, title: $title}'; done | jq -s . | filtered ;;
-  "issue create") num=$(($(find "$NHUB" -name 'issue-*' | wc -l) + 1)); cp "$(opt --body-file)" "$NHUB/issue-$num"; touch "$NHUB/open-$num"; opt --title > "$NHUB/title-$num"; opt --label > "$NHUB/label-$num" ;;
+  "issue list") echo "$*" >> "$NHUB/list.args"
+    if [ -f "$NHUB/bad-list" ]; then echo "<html>not json</html>"; exit 0; fi
+    for f in "$NHUB"/open-*; do [ -f "$f" ] && jq -n --argjson number "${f##*-}" --rawfile body "$NHUB/issue-${f##*-}" --rawfile title "$NHUB/title-${f##*-}" '{number: $number, body: $body, title: $title}'; done | jq -s . | filtered ;;
+  "issue create") [ ! -f "$NHUB/no-create" ] || [ "$(opt --label)" = fuzz:nightly ] || exit 1
+    num=$(($(find "$NHUB" -name 'issue-*' | wc -l) + 1)); cp "$(opt --body-file)" "$NHUB/issue-$num"; touch "$NHUB/open-$num"; opt --title > "$NHUB/title-$num"; opt --label > "$NHUB/label-$num" ;;
   "issue edit") cp "$(opt --body-file)" "$NHUB/issue-$3"; opt --title > "$NHUB/title-$3" ;;
-  "issue comment") opt --body >> "$NHUB/comments-$3" ;;
+  "issue comment") if [ -f "$NHUB/fail-comment" ]; then exit 1; fi
+    if [ -f "$NHUB/flaky-comment" ]; then mv "$NHUB/flaky-comment" "$NHUB/flaky-done"; exit 1; fi
+    opt --body >> "$NHUB/comments-$3" ;;
   "issue close") rm "$NHUB/open-$3"; opt --comment >> "$NHUB/comments-$3" ;;
   "label create") : ;;
   *) echo "unexpected gh $*" >&2; exit 1 ;;
@@ -319,8 +413,8 @@ printf 'simple//made/up:night_fuzz\n' > "$work/nrep/report-fuzz-1/fuzz-1.red"
 printf '3\n' > "$work/nrep/report-fuzz-1/fuzz-1.reused"
 run_red() {
   (cd "$work/repo" && NHUB="$work/nhub" NREP="$work/nrep" GREEN="$1" EVENT="$2" REF=refs/heads/main SHA="$sha1" RUN="$3" ATTEMPT=1 RED_WAIT=0 GITHUB_SERVER_URL=https://hub \
-    "$here/main-red.sh" find "$work/ndir" > "$work/nlog" && NHUB="$work/nhub" NREP="$work/nrep" GREEN="$1" EVENT="$2" REF=refs/heads/main SHA="$sha1" RUN="$3" ATTEMPT=1 RED_WAIT=0 GITHUB_SERVER_URL=https://hub \
-    "$here/main-red.sh" write "$work/ndir" >> "$work/nlog")
+    "$here/main-red.sh" find "$work/ndir" > "$work/nlog" 2>&1 && NHUB="$work/nhub" NREP="$work/nrep" GREEN="$1" EVENT="$2" REF=refs/heads/main SHA="$sha1" RUN="$3" ATTEMPT=1 RED_WAIT=0 GITHUB_SERVER_URL=https://hub \
+    "$here/main-red.sh" write "$work/ndir" >> "$work/nlog" 2>&1)
 }
 run_red failure schedule 101
 is "nightly opens main:red and fuzz:nightly" 2 "$(find "$work/nhub" -name 'open-*' | wc -l)"
@@ -331,28 +425,86 @@ is "main-red counts reused apart" 1 "$(grep -c '3 passed before' "$work/nlog" ||
 run_red failure schedule 102
 is "second night comments without duplicate issue" 2 "$(find "$work/nhub" -name 'open-*' | wc -l)"
 is "second night added comment" 1 "$(grep -c 'Still red on nightly run' "$work/nhub/comments-$fnum" || true)"
+is "nightly issue list uses limit 1000" 0 "$(awk '/--label fuzz:nightly/ { n++; if ($0 !~ /--limit 1000/) bad = 1 } END { print (n > 0 && !bad ? 0 : 1) }' "$work/nhub/list.args")"
+touch "$work/nhub/flaky-comment"
+run_red failure schedule 1020
+is "flaky comment retries and succeeds" 1 "$(grep -c 'commented nightly fuzz issue' "$work/nlog" || true)"
+touch "$work/nhub/fail-comment"
+run_red failure schedule 1021
+is "failed comment does not log commented" 0 "$(grep -c 'commented nightly fuzz issue' "$work/nlog" || true)"
+is "failed comment logs error" 1 "$(grep -c 'could not comment nightly fuzz issue' "$work/nlog" || true)"
+rm -f "$work/nhub/fail-comment" "$work/nhub/flaky-done"
+touch "$work/nhub/bad-list"
+run_red failure schedule 1022
+is "non-json issue list logs none updated" 1 "$(grep -c 'none updated' "$work/nlog" || true)"
+rm -f "$work/nhub/bad-list"
+printf 'simple//p:a--><b>x</b>\nsimple//p:a:b\n' > "$work/nrep/report-fuzz-1/fuzz-1.red"
+run_red failure schedule 1023
+is "invalid nightly target left out with log" 2 "$(grep -c 'left out invalid nightly fuzz target' "$work/nlog" || true)"
+is "invalid nightly target opened no issue" 1 "$(grep -lx 'fuzz:nightly' "$work/nhub"/label-* | wc -l)"
+printf 'simple//made/up:night_fuzz\n' > "$work/nrep/report-fuzz-1/fuzz-1.red"
 run_red success schedule 103
 is "green night leaves fuzz:nightly open" 1 "$([ -f "$work/nhub/open-$fnum" ] && echo 1 || echo 0)"
+# main:red create failure still writes fuzz:nightly and exits 1
+rm -f "$work/nhub"/open-* "$work/nhub"/issue-* "$work/nhub"/label-* "$work/nhub"/title-* "$work/nhub"/comments-*
+touch "$work/nhub/no-create"
+red_rc=0
+run_red failure schedule 1024 || red_rc=$?
+is "main:red create failure keeps exit 1" 1 "$red_rc"
+is "main:red create failure still opens fuzz:nightly" 1 "$(find "$work/nhub" -name 'open-*' | wc -l)"
+rm -f "$work/nhub/no-create"
+fnum="$(grep -l 'fuzz:nightly' "$work/nhub"/label-* | head -n 1 | sed 's/.*-//')"
 
 # --- workflow assertions
 python3 - "$here/../workflows/ci.yml" << 'PY' || fail "ci.yml invariants failed"
-import pathlib, sys, yaml
+import pathlib, re, sys, yaml
 ci = yaml.safe_load(pathlib.Path(sys.argv[1]).read_text())
 jobs = ci["jobs"]
 fp = jobs["fuzz-passed"]
+assert [k for k, v in jobs.items() if v.get("name") == "fuzz passed"] == ["fuzz-passed"]
 assert fp["permissions"] == {"contents": "read", "actions": "read"}, fp["permissions"]
 assert "fuzz-passed" not in jobs["ci-green"]["needs"]
 assert "ci-green" in fp["needs"] and "fuzz" in fp["needs"]
-assert "schedule" in fp["if"] and "nightly" in fp["if"]
+fp_if = fp["if"]
+assert re.search(r"needs\.ci-green\.result\s*==\s*'success'", fp_if), fp_if
+assert re.search(r"needs\.fuzz\.result\s*==\s*'success'", fp_if), fp_if
+assert "schedule" in fp_if and "!inputs.nightly" in fp_if, fp_if
+assert "prod-release-twin-" in fp["concurrency"]["group"] and "prod-ci-green" not in fp["concurrency"]["group"], fp["concurrency"]
+assert fp["timeout-minutes"] == 5, fp["timeout-minutes"]
 assert not any("fuzz.sh" in s.get("run", "") or "in-image.sh" in s.get("run", "") for s in fp["steps"])
 assert jobs["fuzz"]["permissions"] == {"contents": "read", "actions": "read"}
+fetch_step = next(s for s in jobs["fuzz"]["steps"] if "fuzz-passed.sh fetch" in s.get("run", ""))
+assert fetch_step.get("if") == "github.event_name != 'schedule' && !inputs.nightly", fetch_step.get("if")
 fuzz_step = next(s for s in jobs["fuzz"]["steps"] if s.get("name", "").startswith("Fuzz smoke"))
 assert "GH_TOKEN" not in fuzz_step.get("env", {})
 assert "schedule" in fuzz_step["env"]["FUZZ_PASSED"] and "''" in fuzz_step["env"]["FUZZ_PASSED"]
+assert "REPORT_FULL" in fuzz_step["env"] and '[ -z "$REPORT_FULL" ]' in fuzz_step["run"]
+rep_up = next(s for s in jobs["fuzz"]["steps"] if "upload-artifact@" in s.get("uses", "") and s["with"]["name"].startswith("report-fuzz-"))
+assert rep_up["with"]["retention-days"] == "${{ (github.event_name == 'schedule' || inputs.full) && 30 || 3 }}", rep_up["with"]
 writers = {k for k, v in jobs.items() if (v.get("permissions") or {}).get("issues") == "write"}
 assert writers == {"main-red", "deploy", "deploy-again", "deploy-fallback"}, writers
 PY
 ok
+# timings job keeps previous fuzz-seconds.tsv when only fuzz-*.reused exist (kills m40)
+mkdir -p "$work/tm/report" "$work/tm/timings" "$work/tm/bin"
+printf '1\n' > "$work/tm/report/fuzz-1.reused"
+cat > "$work/tm/bin/fs" << 'FS'
+#!/usr/bin/env bash
+exit 0
+FS
+chmod +x "$work/tm/bin/fs"
+tm_script="$(python3 - "$here/../workflows/ci.yml" << 'PY'
+import pathlib, sys, yaml
+jobs = yaml.safe_load(pathlib.Path(sys.argv[1]).read_text())["jobs"]
+print(next(s["run"] for s in jobs["timings"]["steps"] if "fuzz-seconds.sh join" in s.get("run", "")))
+PY
+)"
+tm_root="$work/tm/repo"
+mkdir -p "$tm_root/.github/ci"
+ln -sf "$work/tm/bin/fs" "$tm_root/.github/ci/fuzz-seconds.sh"
+printf 'simple//a:p\t5.0\n' > "$tm_root/.github/ci/fuzz-seconds.tsv"
+(cd "$tm_root" && RUNNER_TEMP="$work/tm" bash -euo pipefail -c "$tm_script") > "$work/tm.log"
+is "timings keeps table when all fuzz targets reused" "simple//a:p	5.0" "$(cat "$work/tm/timings/fuzz-seconds.tsv")"
 
 # --- planted faults: each mutated copy must be detected by our checks
 plant() {
@@ -379,14 +531,17 @@ plant "sec-drop" "$here/fuzz-seconds.sh" 'for (target in old) if (!(target in no
 is "planted fault: fuzz-seconds drops skipped target" 0 "$(grep -c '^simple//a:kept	' "$work/sec.mut" || true)"
 ln -sf "$work/bin/gh-art" "$work/bin/gh"
 plant "foreign-ok" "$here/fuzz-passed.sh" '.workflow_run.head_branch == "main" or ((.workflow_run.head_branch // "") | startswith("gh-readonly-queue/main/"))' 'true'
-printf '[%s]\n' "$(art false "$iso_now" good 20 "task/other" "aaa" 1)" | jq '{artifacts: .}' > "$work/hub/artifacts"
+mkrun ".github/workflows/ci.yml" completed success merge_group "task/other" "aaa" 1 1 > "$work/hub/run-20"
+printf '[%s]\n' "$(art false "$iso_now" good 20 "task/other" "aaa" 1 1)" | jq '{artifacts: .}' > "$work/hub/artifacts"
 "$work/mutant.sh" fetch "$work/mut-fetched.tsv" "$now" > /dev/null
 is "planted fault: foreign branch accepted" 1 "$([ -s "$work/mut-fetched.tsv" ] && echo 1 || echo 0)"
 plant "night-skip" "$here/fuzz.sh" '[ -z "${FUZZ_NAMES_ONLY:-}" ] && [ -n "${FUZZ_PASSED:-}" ]' '[ -n "${FUZZ_PASSED:-}" ]'
 mkdir -p "$work/mutbin"
 cp "$work/mutant.sh" "$work/mutbin/fuzz.sh" && chmod +x "$work/mutbin/fuzz.sh"
 ln -sf "$here/fuzz-passed.sh" "$here/downloads.sh" "$work/mutbin/"
-(cd "$fe" && FUZZ_RUNS=15000 FUZZ_NAMES_ONLY=1 FUZZ_PASSED="$fe/passed.tsv" "$work/mutbin/fuzz.sh" "$fe/mnight" simple//made/up:pass_t) > /dev/null 2>&1 || true
+mut_pass_key="$(key_with "$here/fuzz-passed.sh" "$fe/pass_t/bin" "$fe/pass_t/run.sh" "$fe/pgiven" "$fe/punnamed" "$fe/buck-out/v2/art/toolchains/t/__llvm__/tree/bin/llvm-symbolizer" "$img" ordinary 1 15000 "$fe/.github/ci/fuzz-seccomp.json" "$work/mutbin/fuzz.sh")"
+printf '# fuzz-passed v1 run=555 created=%s\n%s\tsimple//made/up:pass_t\t%s\t555\n' "$now" "$mut_pass_key" "$now" > "$fe/mut-passed.tsv"
+(cd "$fe" && FUZZ_RUNS=15000 FUZZ_NAMES_ONLY=1 FUZZ_PASSED="$fe/mut-passed.tsv" "$work/mutbin/fuzz.sh" "$fe/mnight" simple//made/up:pass_t) > /dev/null 2>&1 || true
 is "planted fault: nightly skips via fuzz-passed" 1 "$(grep -c 'passed before' "$fe/mnight.verdicts" || true)"
 ln -sf "$work/bin/gh-red" "$work/bin/gh"
 plant "night-close" "$here/main-red.sh" 'echo "main-red: closed issue #$number"' 'echo "main-red: closed issue #$number"'
