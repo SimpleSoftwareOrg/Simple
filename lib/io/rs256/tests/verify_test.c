@@ -6,6 +6,8 @@
 #include "lib/io/rs256/tests/fixture.h"
 #include "lib/io/rs256/tests/vectors.h"
 
+enum { UNTOUCHED = 99 };
+
 static _Alignas(16) uint8_t work[RS256_WORK_BYTES];
 static uint8_t sig[RS256_MODULUS_MAX_BYTES + 1];
 
@@ -58,63 +60,63 @@ static void t_every_valid_signature_fails_for_every_other_message(ctest_t *t) {
 static void t_a_null_message_of_length_zero_is_the_empty_message(ctest_t *t) {
     const vec_sig_t *vec = valid_for(VEC_KEY_2048, VEC_MSG_EMPTY);
     rs256_key_t *key = fixture_key(VEC_KEY_2048);
-    size_t used = 0;
-    CHECK_EQ_I64(t, rs256_verify(key, NULL, 0, vec->sig.bytes, vec->sig.len, work, sizeof work, &used), RS256_OK);
-    CHECK(t, used > 0);
-    CHECK_EQ_I64(t, rs256_verify(key, NULL, 0, vec->sig.bytes, vec->sig.len, work, sizeof work, NULL), RS256_OK);
+    rs256_room room = {work, sizeof work, UNTOUCHED};
+    CHECK_EQ_I64(t, rs256_verify(key, &(rs256_signed){NULL, 0, vec->sig.bytes, vec->sig.len}, &room), RS256_OK);
+    CHECK(t, room.used > 0 && room.used != UNTOUCHED);
 }
 
 static void t_null_arguments_are_refused_before_the_key_is_looked_at(ctest_t *t) {
     const vec_sig_t *vec = valid_for(VEC_KEY_2048, VEC_MSG_JWS);
     vec_bytes_t msg = vec_msg(VEC_MSG_JWS);
     rs256_key_t *key = fixture_key(VEC_KEY_2048);
-    size_t used = 99;
+    rs256_room room = {work, sizeof work, UNTOUCHED};
     memset(key, 0xEE, sizeof *key);
-    CHECK_EQ_I64(t, rs256_verify(NULL, msg.bytes, msg.len, vec->sig.bytes, 256, work, sizeof work, &used), RS256_E_ARG);
-    CHECK_EQ_U64(t, used, 0);
-    used = 99;
-    CHECK_EQ_I64(t, rs256_verify(key, msg.bytes, msg.len, NULL, 256, work, sizeof work, &used), RS256_E_ARG);
-    CHECK_EQ_U64(t, used, 0);
-    CHECK_EQ_I64(t, rs256_verify(key, NULL, 1, vec->sig.bytes, 256, work, sizeof work, &used), RS256_E_ARG);
-    CHECK_EQ_I64(t, rs256_verify(key, msg.bytes, msg.len, vec->sig.bytes, 256, NULL, 1, &used), RS256_E_ARG);
-    CHECK_EQ_U64(t, used, 0);
+    CHECK_EQ_I64(t, rs256_verify(NULL, &(rs256_signed){msg.bytes, msg.len, vec->sig.bytes, 256}, &room), RS256_E_ARG);
+    CHECK_EQ_U64(t, room.used, 0);
+    room.used = UNTOUCHED;
+    CHECK_EQ_I64(t, rs256_verify(key, &(rs256_signed){msg.bytes, msg.len, NULL, 256}, &room), RS256_E_ARG);
+    CHECK_EQ_U64(t, room.used, 0);
+    CHECK_EQ_I64(t, rs256_verify(key, &(rs256_signed){NULL, 1, vec->sig.bytes, 256}, &room), RS256_E_ARG);
+    CHECK_EQ_U64(t, room.used, 0);
+    CHECK_EQ_I64(t, rs256_verify(key, NULL, &room), RS256_E_ARG);
+    CHECK_EQ_I64(t, rs256_verify(key, &(rs256_signed){msg.bytes, msg.len, vec->sig.bytes, 256}, NULL), RS256_E_ARG);
+    room = (rs256_room){NULL, 1, UNTOUCHED};
+    CHECK_EQ_I64(t, rs256_verify(key, &(rs256_signed){msg.bytes, msg.len, vec->sig.bytes, 256}, &room), RS256_E_ARG);
+    CHECK_EQ_U64(t, room.used, 0);
 }
 
 static void t_a_bad_key_is_refused_before_the_signature_length(ctest_t *t) {
     const vec_sig_t *vec = valid_for(VEC_KEY_2048, VEC_MSG_JWS);
     vec_bytes_t msg = vec_msg(VEC_MSG_JWS);
     rs256_key_t *key = fixture_key(VEC_KEY_2048);
-    size_t used = 99;
+    rs256_room room = {work, sizeof work, UNTOUCHED};
     key->n_len = 255;
-    CHECK_EQ_I64(t, rs256_verify(key, msg.bytes, msg.len, vec->sig.bytes, 255, work, sizeof work, &used),
-                 RS256_E_KEY);
-    CHECK_EQ_U64(t, used, 0);
+    CHECK_EQ_I64(t, rs256_verify(key, &(rs256_signed){msg.bytes, msg.len, vec->sig.bytes, 255}, &room), RS256_E_KEY);
+    CHECK_EQ_U64(t, room.used, 0);
     key = fixture_key(VEC_KEY_2048);
     key->e = 4;
-    CHECK_EQ_I64(t, rs256_verify(key, msg.bytes, msg.len, vec->sig.bytes, 1, work, sizeof work, &used), RS256_E_KEY);
+    CHECK_EQ_I64(t, rs256_verify(key, &(rs256_signed){msg.bytes, msg.len, vec->sig.bytes, 1}, &room), RS256_E_KEY);
     key = fixture_key(VEC_KEY_2048);
     key->reserved[0] = 1;
-    CHECK_EQ_I64(t, rs256_verify(key, msg.bytes, msg.len, vec->sig.bytes, 256, work, sizeof work, &used),
-                 RS256_E_KEY);
+    CHECK_EQ_I64(t, rs256_verify(key, &(rs256_signed){msg.bytes, msg.len, vec->sig.bytes, 256}, &room), RS256_E_KEY);
 }
 
 static void t_a_signature_one_byte_short_or_long_is_a_length_error(ctest_t *t) {
     vec_key_id_t ids[] = {VEC_KEY_2048, VEC_KEY_3072, VEC_KEY_4096};
     size_t index;
-    size_t used = 99;
+    rs256_room room = {work, sizeof work, UNTOUCHED};
     for (index = 0; index < sizeof ids / sizeof ids[0]; index++) {
         const vec_sig_t *vec = valid_for(ids[index], VEC_MSG_JWS);
         rs256_key_t *key = fixture_key(ids[index]);
         vec_bytes_t msg = vec_msg(VEC_MSG_JWS);
         memset(sig, 0, sizeof sig);
         memcpy(sig + 1, vec->sig.bytes, vec->sig.len);
-        CHECK_EQ_I64(t, rs256_verify(key, msg.bytes, msg.len, sig, vec->sig.len + 1, work, sizeof work, &used),
+        CHECK_EQ_I64(t, rs256_verify(key, &(rs256_signed){msg.bytes, msg.len, sig, vec->sig.len + 1}, &room),
                      RS256_E_LENGTH);
-        CHECK_EQ_U64(t, used, 0);
-        CHECK_EQ_I64(t, rs256_verify(key, msg.bytes, msg.len, vec->sig.bytes, vec->sig.len - 1, work, sizeof work,
-                                     &used),
+        CHECK_EQ_U64(t, room.used, 0);
+        CHECK_EQ_I64(t, rs256_verify(key, &(rs256_signed){msg.bytes, msg.len, vec->sig.bytes, vec->sig.len - 1}, &room),
                      RS256_E_LENGTH);
-        CHECK_EQ_I64(t, rs256_verify(key, msg.bytes, msg.len, vec->sig.bytes, 0, work, sizeof work, &used),
+        CHECK_EQ_I64(t, rs256_verify(key, &(rs256_signed){msg.bytes, msg.len, vec->sig.bytes, 0}, &room),
                      RS256_E_LENGTH);
     }
 }

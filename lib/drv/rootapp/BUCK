@@ -1,0 +1,34 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "export",
+    headers = ["rootapp_export.h", "rootapp_shape.h"],
+    exported_deps = [
+        "//lib/drv/root:config",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/mod/signin/catalog:catalog",
+        "//lib/mod/endpoints/catalog:complete",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "rootapp",
+    srcs = ["src/rootapp.c", "src/rootapp_context.c", "src/rootapp_say.c"],
+    headers = ["rootapp.h", "src/rootapp_internal.h"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/drv/rootknown:rootknown",
+    ],
+    exported_deps = [
+        ":export",
+        "//lib/drv/root:config",
+        "//lib/drv/rootsetup:rootsetup",
+        "//lib/rt/evhost/seat:seat",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "rootapp_test", srcs = ["tests/rootapp_test.c"], deps = [":rootapp"])
+
+c_test(name = "context_test", srcs = ["tests/context_test.c"], deps = [":rootapp"])

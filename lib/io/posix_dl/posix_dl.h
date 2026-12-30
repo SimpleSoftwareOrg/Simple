@@ -25,6 +25,7 @@ typedef struct pdl_order {
     int32_t source;
     const uint8_t *digest;
     const char *symbol;
+    const char *label;
     const uint32_t *numbers;
     uint32_t number_count;
 } pdl_order;
@@ -37,6 +38,8 @@ typedef struct pdl_file {
     char reason[PDL_REASON_CAP];
 } pdl_file;
 
+__attribute__((warn_unused_result)) int32_t pdl_folder(const char *path);
+__attribute__((warn_unused_result)) int32_t pdl_step(int32_t folder, const char *name);
 __attribute__((warn_unused_result)) int32_t pdl_source(int32_t folder, const char *name);
 __attribute__((warn_unused_result)) pdl_result pdl_open(pdl_file *file, const pdl_order *order);
 __attribute__((warn_unused_result)) pdl_result pdl_close(pdl_file *file);

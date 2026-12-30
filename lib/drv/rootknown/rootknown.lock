@@ -1,0 +1,178 @@
+lock 1 host.foreign 15
+0 http.received e116b0e67ed8998d793bf3380b4ae79813597f8bc354d939545fc7c00f9abce5
+range field check.present 0 1
+range field check.checked 0 1
+range field check.verdict 0 15
+range field check.verdict_class 0 4
+range field check.mode 0 2
+range field check.identity 0 5
+range field check.times 0 3
+range field path_bytes 0 256
+range field kid_bytes 0 128
+range field email_bytes 0 254
+range field claim_bytes 0 254
+range field version_bytes 0 3328
+range field method_bytes 0 3328
+range field name_bytes 0 3328
+range field verb 1 8
+range field headers 0 7
+range field body_bytes 0 61440
+1 http.refused 2efa527c52fe5dc63a7ed3ffc69839ffddc727a7f53991aee4632fdc63c6e7c7
+range field check.present 0 1
+range field check.checked 0 1
+range field check.verdict 0 15
+range field check.verdict_class 0 4
+range field check.mode 0 2
+range field check.identity 0 5
+range field check.times 0 3
+range field path_bytes 0 256
+range field status 0 599
+range field reason 1 5
+range field kid_bytes 0 128
+range field verb 0 8
+2 http.closed fc1808a66a9ebd4e2d953b2e13bd43d2d1f6fa81f89ca140a7a58ac80775f8ce
+range field reason 1 5
+3 http.send 467155ed58b1e8365a78810bd8d5f21fea33b383e98a072ba57509f0f1bbc93a
+range field bytes 0 65480
+range field last 0 1
+4 http.send_blob 0caffe26b957a1ed726f5de64e620f3405a92fd2f1f84988dadd045c8250057d
+range field bytes 1 1048576
+5 io.line 005fad4e0e131a7c00065350b098cc37bdb0942718a92b8a6eb00c896d4825f1
+range field bytes 0 1024
+range field stream 1 2
+6 io.blob_part f6cd79f863bc5f350e15415098a2bce189c143d1f2d846a49f069002650e4089
+range field bytes 1 65480
+7 io.blob_close e5c3fddeb8b855a2108fdd32d07051cfba64cd9539b8e3c9d2d2ffc2b372f456
+8 io.blob_stored a2744d8b3a477e2abe88a941deb960852237408b57660752bec5169b57b5932c
+range field system 1 16
+range field source 1 2
+range field outcome 0 4
+9 clock.tick 10114b5fba110f46a3959a4e70096c54f80fd9780913ebeb8b4cac8856aa7c75
+10 clock.wake 126082e466c2ca5e92926095df476974ca91dfa885ae225492a808ba66ffb803
+11 hooks.received 3419b20160c869d4fcb02f01419aa49a2a65ccc013eac653a69d2aba120eb4b8
+range field arrived_utc 0 9223372036854775807
+range field byte_count 0 1048576
+range field product 1 2
+12 outcall.request e590ce07fcc38188fc0010c8ac6e47f1da960d82da0870125e264d63bae462eb
+range field budget_ms 0 15000
+range field answer_max 0 1048576
+range field method_bytes 1 16
+range field host_bytes 1 253
+range field to_blob 0 1
+13 outcall.answered 559e070fef5a70694ddf851e1cdb41a9fa8a2fdcb7630da424257b2cf830fff6
+range field body_bytes 0 65400
+range field captured 0 4
+range field status 0 599
+range field outcome 0 13
+range field in_blob 0 1
+range field exchanged 0 1
+range field plain_count 0 4
+range field plain_state 0 3
+range field plain_bytes_1 0 256
+range field plain_bytes_2 0 256
+range field plain_bytes_3 0 256
+range field plain_bytes_4 0 256
+14 outcall.request_blobs 9615f112bb0a9ffe8227bc7ec8238673f8d73d8df175950cddcb09a1ce64573b
+range field budget_ms 0 15000
+range field answer_max 0 1048576
+range field method_bytes 1 16
+range field host_bytes 1 253
+range field to_blob 0 1
+range field blob_count 0 4
+range field blob_encoding 0 4
+range field blob_bytes 0 1048576
+range field blob_place 0 65280
+15 outcall.answered_blobs 06f1102fecd5f704c23bc68170408c9d89b5a939593d0384b8ff299fa361cdf5
+range field body_bytes 0 65400
+range field captured 0 4
+range field status 0 599
+range field outcome 0 13
+range field in_blob 0 1
+range field exchanged 0 1
+range field plain_count 0 4
+range field plain_state 0 3
+range field plain_bytes_1 0 256
+range field plain_bytes_2 0 256
+range field plain_bytes_3 0 256
+range field plain_bytes_4 0 256
+16 outcall.request_headers 7dd19ac3788921e615c51c1c1259220784532a5e599d752c71e21c1c011e0c6a
+range field budget_ms 0 15000
+range field answer_max 0 1048576
+range field method_bytes 1 16
+range field host_bytes 1 253
+range field to_blob 0 1
+range field header_count 0 4
+range field header_secret 0 1
+range field header_name_bytes_1 0 40
+range field header_name_bytes_2 0 40
+range field header_name_bytes_3 0 40
+range field header_name_bytes_4 0 40
+range field header_value_bytes_1 0 256
+range field header_value_bytes_2 0 256
+range field header_value_bytes_3 0 256
+range field header_value_bytes_4 0 256
+17 outcall.answered_headers 27c442601bae71aad26ef6c886d6575c504936c863aab3d5d7b55ecee34d7301
+range field body_bytes 0 65400
+range field captured 0 4
+range field status 0 599
+range field outcome 0 13
+range field in_blob 0 1
+range field exchanged 0 1
+range field plain_count 0 4
+range field plain_state 0 3
+range field plain_bytes_1 0 256
+range field plain_bytes_2 0 256
+range field plain_bytes_3 0 256
+range field plain_bytes_4 0 256
+18 upload.asked bcb9a0ea6492bbc501b5ac5cd9e74e8e982750f09fc7eb20f56f0b33535d5495
+range field email_bytes 1 255
+range field route 1 6
+range field kind 0 2
+range field scope 0 3
+range field part 0 63
+19 upload.finished e52256707fc3bfed748cac682f6c4a28bf4592ba65296c31183a4481af1bf513
+range field upload 1 4294967295
+range field outcome 0 7
+range field parts 0 64
+range field type 0 7
+20 upload.sent 58632000d0a9d514b597beac33c0dde37efe44e70d139425131ea077651c056c
+range field media 1 4294967295
+range field outcome 0 2
+21 upload.answer a50689f5169c957f1980a97c18e0c95894f6446bf5ecdb32d087a62e4486e3d6
+range field status 200 599
+range field parts 0 64
+22 upload.revoked c8fec734c3eda0775469ef6bc6eb5472571b47f6350adc3a35f4ee717c283ef2
+23 upload.serve 9149b6516da05053b05f38901c5d51e2044e155e66217926bed8d80494f3db2a
+range field media 1 4294967295
+range field type 1 7
+range field store 1 2
+range field parts 1 64
+24 upload.sweep 7990469f6902be6bad2092e8d67190548abed6754a5633a340f63d2548443e56
+25 export.write 5227fe6fb8903e7b246f963f659f22892142a363b3602f5bc750c1cb3cdedaa1
+range field case_id 1 4294967295
+26 export.written 2615dc17a965dcc9563a71d72d0d6f38d04ee0ddc6d89c7155576bfd65c5974d
+range field bytes 0 1048576
+range field outcome 0 5
+27 export.drop 39086ef3d7ee50260b688342f8306f70427d2ee81c8c01bbf72114477b4a34f6
+28 outcall.want d247e071ed407c75614ebba56445f48445c18911996f5ea6375c1a5428a9a0a3
+range field budget_ms 0 15000
+range field attempts_max 1 8
+29 outcall.go cd9670e292f83d55fd8b781e37400763516d56e771ad7cae1523a9d0deadd8be
+range field budget_ms 0 15000
+range field attempt 1 8
+30 outcall.result f85f53c19627b488463907fc00b99daf627b04d0ce300751366a65102484072b
+range field http_status 0 599
+range field outcome 0 12
+range field exchanged 0 1
+31 outcall.done 0903b6e35f94de77dd5b2f7db2156ddd73f8506fcf8f08922af9791da8dae0d0
+range field retry_after_s 0 3600
+range field http_status 0 599
+range field outcome 0 12
+range field attempts 0 8
+32 upload.part_put d80aef21a0576207f0d74a256a1f4a581cabc9f0e467b0b2bb914304bfea0cdb
+range field upload 1 4294967295
+range field bytes 0 1048576
+range field outcome 0 7
+range field part 0 63
+range field type 0 7
+head 33 8c82572147495aa2e242cfe438e0a52e50191bfd5b595f6099f6c1c33d53bd69
