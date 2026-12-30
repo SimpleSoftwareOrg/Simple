@@ -54,7 +54,7 @@ bool mcpserve_call_parts(const mcpserve_call *call, mcpserve_stored *stored) {
 
 bool mcpserve_pending_sound(const mcpserve_pending *event, uint32_t tail_bytes) {
     uint64_t sum = 0;
-    if (event->state < MCPSERVE_SENT || event->state > MCPSERVE_PARKED || event->reader > 1u) return false;
+    if (event->state < MCPSERVE_SENT || event->state > MCPSERVE_PARKED || event->reader > MCPSERVE_READER_MAX) return false;
     if (event->family > MCPSERVE_FAMILY_MAX || event->action > MCPSERVE_ACTION_MAX) return false;
     if (event->tool > MCPSERVE_TOOL_MAX || event->reserved != 0u) return false;
     return lengths_fit(event, &sum) && sum == tail_bytes;

@@ -29,7 +29,7 @@ describes, so its `seq` minus 1 is the envelope's `seq`; folded into `mcpserve.c
 | 18 | `action` | u16, 0..319 | index into `endpoints.rows` |
 | 20 | `tool` | u16, 0..319 | index into `endpoints.rows` |
 | 22 | `state` | u8, 1..2 | 1 sent, 2 parked |
-| 23 | `reader` | u8, 0..1 | 1 for the reader client |
+| 23 | `reader` | u8, 0..3 | 0 person, 1 reader, 2 desk worker, 3 inbox worker |
 | 24 | `id_bytes` | u16, 0..256 | tail part 1 |
 | 26 | `version_bytes` | u16, 0..3,328 | tail part 2 |
 | 28 | `method_bytes` | u16, 0..3,328 | tail part 3 |

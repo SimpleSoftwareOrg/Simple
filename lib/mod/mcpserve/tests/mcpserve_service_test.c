@@ -164,6 +164,133 @@ static void t_a_parked_audited_refusal_tool_resumes_for_the_reader(ctest_t *test
     CHECK_EQ_U64(test, request.ticket.tool, menu_tool_of(MENU_TALLY_SHOW)->row);
 }
 
+static void check_ask_name(ctest_t *test, uint64_t conn, const char *name) {
+    bench_record ask;
+    caller_ask fixed;
+    CHECK(test, bench_nth(BENCH_ASK, 0, &ask));
+    memcpy(&fixed, ask.payload, sizeof fixed);
+    CHECK_EQ_U64(test, fixed.conn, conn);
+    CHECK_EQ_U64(test, fixed.reader, 1);
+    CHECK_EQ_MEM(test, ask.payload + sizeof fixed + fixed.email_bytes, fixed.name_bytes, name, strlen(name));
+}
+
+static void check_resumed_refused(ctest_t *test, uint64_t conn) {
+    bench_record record;
+    mcpserve_resumed resumed;
+    CHECK_EQ_U64(test, mcpserve_bench_count(BENCH_REQUEST_1) + mcpserve_bench_count(BENCH_REQUEST_2), 0);
+    CHECK_EQ_U64(test, mcpserve_bench_count(BENCH_RESUMED), 1);
+    CHECK(test, bench_nth(BENCH_RESUMED, 0, &record));
+    memcpy(&resumed, record.payload, sizeof resumed);
+    CHECK_EQ_U64(test, resumed.conn, conn);
+    CHECK_EQ_U64(test, resumed.outcome, MCPSERVE_RESUMED_REFUSED);
+}
+
+static const declare_table *moved_to_desk_front(void) {
+    static const char *const desk_tools[] = {"tally_add", "tally_show"};
+    static const char *const inbox_tools[] = {"kiosk_ping"};
+    static const declare_server server = {.name = "invented-front", .service_email = "reader@service.test",
+                                          .desk_tools = desk_tools, .inbox_tools = inbox_tools, .has_directory = 1,
+                                          .desk_tool_count = 2, .inbox_tool_count = 1};
+    static const declare_table front = {.action_count = ENDPOINTS_ACTIONS_MAX, .server = &server};
+    return &front;
+}
+
+static const declare_table *no_desk_front(void) {
+    static const char *const reader_tools[] = {"tally_add"};
+    static const char *const inbox_tools[] = {"kiosk_ping"};
+    static const declare_server server = {.name = "invented-front", .service_email = "reader@service.test",
+                                          .service_tools = reader_tools, .inbox_tools = inbox_tools, .has_directory = 1,
+                                          .service_tool_count = 1, .inbox_tool_count = 1};
+    static const declare_table front = {.action_count = ENDPOINTS_ACTIONS_MAX, .server = &server};
+    return &front;
+}
+
+static void t_a_parked_audited_refusal_tool_resumes_for_desk_and_inbox(ctest_t *test) {
+    static const uint8_t callers[2] = {CALL_CALLER_DESK, CALL_CALLER_INBOX};
+    static const char *const names[2] = {"Desk worker", "Inbox worker"};
+    for (uint8_t index = 0; index < 2u; index++) {
+        bench_http http = by_identity(131u + index, callers[index], show_body);
+        call_request request;
+        core_str_t args = {NULL, 0};
+        open_for_reader(test, menu_refusing_front(1));
+        CHECK_EQ_I64(test, bench_step_http(&http), EVTEST_OK);
+        CHECK_EQ_U64(test, bench_call_of(http.conn)->pending.reader, index + 2u);
+        check_ask_name(test, http.conn, names[index]);
+        CHECK_EQ_I64(test, bench_known(http.conn, 3, reader_email), EVTEST_OK);
+        CHECK(test, bench_envelope(0, &request, &args));
+        CHECK_EQ_U64(test, request.ticket.caller, callers[index]);
+        CHECK_EQ_U64(test, request.ticket.tool, menu_tool_of(MENU_TALLY_SHOW)->row);
+    }
+}
+
+static void t_a_parked_service_refuses_after_its_tool_moves(ctest_t *test) {
+    bench_http http = by_reader(134, add_body);
+    open_for_reader(test, menu_services_front(1));
+    CHECK_EQ_I64(test, bench_step_http(&http), EVTEST_OK);
+    CHECK(test, bench_front(moved_to_desk_front()));
+    CHECK_EQ_I64(test, bench_known(http.conn, 3, reader_email), EVTEST_OK);
+    CHECK(test, bench_same_answer(http.conn, &http, &refused));
+    check_resumed_refused(test, http.conn);
+}
+
+static void t_a_parked_service_refuses_after_its_tool_is_removed(ctest_t *test) {
+    bench_http http = by_identity(135, CALL_CALLER_DESK, show_body);
+    open_for_reader(test, menu_services_front(1));
+    CHECK_EQ_I64(test, bench_step_http(&http), EVTEST_OK);
+    CHECK(test, bench_front(no_desk_front()));
+    CHECK_EQ_I64(test, bench_known(http.conn, 3, reader_email), EVTEST_OK);
+    CHECK(test, bench_same_answer(http.conn, &http, &refused));
+    check_resumed_refused(test, http.conn);
+}
+
+static void t_a_parked_service_on_removed_audited_refusal_is_refused(ctest_t *test) {
+    bench_http http = by_identity(136, CALL_CALLER_INBOX, show_body);
+    open_for_reader(test, menu_refusing_front(1));
+    CHECK_EQ_I64(test, bench_step_http(&http), EVTEST_OK);
+    CHECK(test, bench_front(menu_services_front(1)));
+    CHECK_EQ_I64(test, bench_known(http.conn, 3, reader_email), EVTEST_OK);
+    CHECK(test, bench_same_answer(http.conn, &http, &refused));
+    check_resumed_refused(test, http.conn);
+}
+
+static void t_known_still_asks_and_answers_a_disallowed_parked_service_call(ctest_t *test) {
+    bench_http first = by_identity(140, CALL_CALLER_READER, add_body);
+    bench_http second = by_identity(141, CALL_CALLER_DESK, show_body);
+    bench_http third = by_identity(142, CALL_CALLER_INBOX, ping_body);
+    call_request request;
+    core_str_t args = {NULL, 0};
+    open_for_reader(test, menu_services_front(1));
+    CHECK_EQ_I64(test, bench_step_http(&first), EVTEST_OK);
+    CHECK_EQ_I64(test, bench_step_http(&second), EVTEST_OK);
+    CHECK_EQ_I64(test, bench_step_http(&third), EVTEST_OK);
+    CHECK(test, bench_front(no_desk_front()));
+    CHECK_EQ_I64(test, bench_known(first.conn, 3, reader_email), EVTEST_OK);
+    CHECK(test, bench_envelope(0, &request, &args) && request.ticket.caller == CALL_CALLER_READER);
+    check_ask_name(test, second.conn, "Desk worker");
+    CHECK_EQ_I64(test, bench_known(second.conn, 3, reader_email), EVTEST_OK);
+    CHECK(test, bench_same_answer(second.conn, &second, &refused));
+    check_resumed_refused(test, second.conn);
+    check_ask_name(test, third.conn, "Inbox worker");
+    CHECK_EQ_I64(test, bench_known(third.conn, 3, reader_email), EVTEST_OK);
+    CHECK(test, bench_envelope(0, &request, &args) && request.ticket.caller == CALL_CALLER_INBOX);
+}
+
+static void t_a_tick_also_answers_a_disallowed_parked_service_call(ctest_t *test) {
+    bench_http first = by_identity(150, CALL_CALLER_READER, add_body);
+    bench_http second = by_identity(151, CALL_CALLER_DESK, show_body);
+    call_request request;
+    core_str_t args = {NULL, 0};
+    open_for_reader(test, menu_services_front(1));
+    CHECK_EQ_I64(test, bench_step_http(&first), EVTEST_OK);
+    CHECK_EQ_I64(test, bench_step_http(&second), EVTEST_OK);
+    CHECK(test, bench_front(no_desk_front()));
+    CHECK_EQ_I64(test, bench_known(first.conn, 3, reader_email), EVTEST_OK);
+    CHECK(test, bench_envelope(0, &request, &args) && request.ticket.caller == CALL_CALLER_READER);
+    CHECK_EQ_I64(test, mcpserve_bench_tick(0, bench_t0 + BENCH_SECOND), EVTEST_OK);
+    CHECK(test, bench_same_answer(second.conn, &second, &refused));
+    check_resumed_refused(test, second.conn);
+}
+
 CTEST_SUITE("mcpserve_service", {"a_listed_tool_is_sent", t_a_listed_tool_is_sent},
             {"each_service_is_sent_only_for_its_own_tool", t_each_service_is_sent_only_for_its_own_tool},
             {"each_parked_service_keeps_its_caller_and_name", t_each_parked_service_keeps_its_caller_and_name},
@@ -174,4 +301,14 @@ CTEST_SUITE("mcpserve_service", {"a_listed_tool_is_sent", t_a_listed_tool_is_sen
             {"an_audited_refusal_tool_goes_to_its_system_for_each_service",
              t_an_audited_refusal_tool_goes_to_its_system_for_each_service},
             {"a_parked_audited_refusal_tool_resumes_for_the_reader",
-             t_a_parked_audited_refusal_tool_resumes_for_the_reader})
+             t_a_parked_audited_refusal_tool_resumes_for_the_reader},
+            {"a_parked_audited_refusal_tool_resumes_for_desk_and_inbox",
+             t_a_parked_audited_refusal_tool_resumes_for_desk_and_inbox},
+            {"a_parked_service_refuses_after_its_tool_moves", t_a_parked_service_refuses_after_its_tool_moves},
+            {"a_parked_service_refuses_after_its_tool_is_removed", t_a_parked_service_refuses_after_its_tool_is_removed},
+            {"a_parked_service_on_removed_audited_refusal_is_refused",
+             t_a_parked_service_on_removed_audited_refusal_is_refused},
+            {"known_still_asks_and_answers_a_disallowed_parked_service_call",
+             t_known_still_asks_and_answers_a_disallowed_parked_service_call},
+            {"a_tick_also_answers_a_disallowed_parked_service_call",
+             t_a_tick_also_answers_a_disallowed_parked_service_call})

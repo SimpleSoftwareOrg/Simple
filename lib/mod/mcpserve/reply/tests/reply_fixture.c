@@ -43,7 +43,7 @@ static void close_call(reply_calls *state, uint64_t conn) {
 }
 
 static bool ranges_hold(const mcpserve_pending *event) {
-    if (event->state < MCPSERVE_SENT || event->state > MCPSERVE_PARKED || event->reader > 1u) return false;
+    if (event->state < MCPSERVE_SENT || event->state > MCPSERVE_PARKED || event->reader > MCPSERVE_READER_MAX) return false;
     if (event->family > MCPSERVE_FAMILY_MAX || event->action > MCPSERVE_ACTION_MAX) return false;
     return event->tool <= MCPSERVE_TOOL_MAX && event->reserved == 0u;
 }

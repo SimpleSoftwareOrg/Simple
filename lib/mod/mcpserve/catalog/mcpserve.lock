@@ -4,7 +4,7 @@ range field family 0 31
 range field action 0 319
 range field tool 0 319
 range field state 1 2
-range field reader 0 1
+range field reader 0 3
 range field id_bytes 0 256
 range field version_bytes 0 3328
 range field method_bytes 0 3328

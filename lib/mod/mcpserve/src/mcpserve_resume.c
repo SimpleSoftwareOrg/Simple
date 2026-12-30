@@ -35,36 +35,50 @@ bool mcpserve_answer_stored(mcpserve_work *work, const mcpserve_call *call, uint
     return mcpserve_send_reply(work, &reply);
 }
 
+static uint8_t stored_caller_of(uint8_t reader) {
+    if (reader == MCPSERVE_CALLER_PERSON) return CALL_CALLER_PERSON;
+    if (reader == MCPSERVE_CALLER_READER) return CALL_CALLER_READER;
+    if (reader == MCPSERVE_CALLER_DESK) return CALL_CALLER_DESK;
+    if (reader == MCPSERVE_CALLER_INBOX) return CALL_CALLER_INBOX;
+    return 0u;
+}
+
 static uint8_t parked_service_caller(const mcpserve_work *work, const mcpserve_call *call) {
-    static const uint8_t services[3] = {CALL_CALLER_READER, CALL_CALLER_DESK, CALL_CALLER_INBOX};
     const declare_table *front = mcpserve_read_front(work->view);
+    uint8_t caller = stored_caller_of(call->pending.reader);
     core_str_t name = {NULL, 0};
-    uint8_t found = 0;
-    uint8_t matches = 0;
-    if (call->pending.tool >= ENDPOINTS_TOOLS_MAX) return 0;
-    if (!served_text(work->table, work->table->menu.tools[call->pending.tool].name, &name)) return 0;
-    for (uint8_t index = 0; index < 3u; index++) {
-        if (!declare_service_may_as(front, services[index], name)) continue;
-        found = services[index];
-        matches++;
-    }
-    if (matches == 1u) return found;
-    return matches == 0u && declare_service_system_refuses(front, name) ? CALL_CALLER_READER : 0u;
+    if (caller < CALL_CALLER_READER || call->pending.tool >= ENDPOINTS_TOOLS_MAX) return 0u;
+    if (!served_text(work->table, work->table->menu.tools[call->pending.tool].name, &name)) return 0u;
+    if (declare_service_may_as(front, caller, name) || declare_service_system_refuses(front, name)) return caller;
+    return 0u;
+}
+
+static void answer_refused(mcpserve_work *work, const mcpserve_call *call, uint32_t person, uint8_t failed) {
+    mcpserve_resumed resumed = {call->pending.conn, person, MCPSERVE_RESUMED_REFUSED, {0}};
+    core_str_t text = failed != 0u ? (core_str_t){empty_text, 0} : caller_refuse_action().refusal;
+    if (mcpserve_answer_stored(work, call, failed, text)) (void)mcpserve_emit_resumed(work->out, &resumed);
 }
 
 void mcpserve_resume(mcpserve_work *work, uint32_t index, uint32_t person) {
     const mcpserve_call *call = &work->calls->calls[index];
     mcpserve_stored stored;
     bool sound = mcpserve_call_parts(call, &stored);
-    uint8_t caller = call->pending.reader != 0u ? parked_service_caller(work, call) : CALL_CALLER_PERSON;
+    uint8_t caller = call->pending.reader != MCPSERVE_CALLER_PERSON ? parked_service_caller(work, call) : CALL_CALLER_PERSON;
     mcpserve_dispatch dispatch = {call->pending.conn, person, call->pending.tool, caller, 0, {empty_text, 0}};
     mcpserve_resumed resumed = {call->pending.conn, person, MCPSERVE_RESUMED_SENT, {0}};
     work->conn = call->pending.conn;
     work->moved = index;
-    if (sound) dispatch.args = stored.parts[MCPSERVE_PART_ARGS];
-    if (!sound || !mcpserve_dispatch_possible(work, &dispatch)) {
-        resumed.outcome = MCPSERVE_RESUMED_REFUSED;
-        if (mcpserve_answer_stored(work, call, 1u, (core_str_t){empty_text, 0})) (void)mcpserve_emit_resumed(work->out, &resumed);
+    if (!sound) {
+        answer_refused(work, call, person, 1u);
+        return;
+    }
+    if (caller == 0u) {
+        answer_refused(work, call, person, 0u);
+        return;
+    }
+    dispatch.args = stored.parts[MCPSERVE_PART_ARGS];
+    if (!mcpserve_dispatch_possible(work, &dispatch)) {
+        answer_refused(work, call, person, 1u);
         return;
     }
     if (mcpserve_emit_envelope(work, &dispatch) && mcpserve_emit_resumed(work->out, &resumed)) work->moved_sent = 1;
@@ -91,9 +105,10 @@ static uint32_t parked_on(const mcpserve_calls *calls, core_str_t email, uint64_
 static void ask_for_the_next(mcpserve_work *work, core_str_t email, uint64_t after) {
     uint32_t index = parked_on(work->calls, email, after);
     const mcpserve_call *call;
+    uint8_t caller = 0;
     if (index >= MCPSERVE_CALLS_MAX) return;
     call = &work->calls->calls[index];
-    uint8_t caller = call->pending.reader != 0u ? parked_service_caller(work, call) : CALL_CALLER_PERSON;
+    caller = stored_caller_of(call->pending.reader);
     if (caller == 0u) return;
     work->conn = call->pending.conn;
     mcpserve_ask(work, email, caller);

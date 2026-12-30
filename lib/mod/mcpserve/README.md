@@ -59,9 +59,12 @@ record is folded.
    `tools/list`, `ping`, an unknown method, tool or action, an old tool name and a broken body included, is a bare 403,
    and so is every such request of another service token (`mcpserve_may_hear`, `src/mcpserve_hear.c`). People, callers
    without a verified sign-in and log mode hear what they always heard. The reader is caller 2, the desk worker 4 and
-   the inbox worker 5 (each with the service email); a logged caller is 3, a signed-in person 1. A parked service call
-   keeps the locked 0..1 `reader` bit and resolves its caller class on resume from Front's three disjoint tool lists
-   (refusing if the tool is in none or more than one); `caller.ask` uses `caller_service_name(caller)`.
+   the inbox worker 5 (each with the service email); a logged caller is 3, a signed-in person 1. A parked call
+   stores its caller in `pending.reader` (0 person, 1 reader, 2 desk worker, 3 inbox worker); old 0..1 records read as
+   before and nothing new is written while no desk or inbox id is set. On resume, `parked_service_caller` maps the
+   stored value and checks it against the current table (permitted for that service, or an audited refusal tool),
+   giving the normal service refusal if no longer allowed; `ask_for_the_next` uses the stored caller for `caller.ask`
+   so a disallowed queued call is still asked and answered, and `caller.ask` uses `caller_service_name(caller)`.
 7. A caller in `caller.emails` gets the envelope at once: `call.request {ticket {conn, person, tool row, caller},
    starts, address, args}` on the slot of the tool's system, then `mcpserve.pending {state 1}`. A caller not in the
    list is parked: `mcpserve.pending {state 2}` with the email and the arguments, and `caller.ask` unless another
