@@ -95,21 +95,23 @@ uint32_t fuzz_pick_person(reader *input) {
     return persons[fuzz_byte(input) % 8u];
 }
 
+static void spoil_call(call_request *call, uint8_t spoil) {
+    if (spoil == 1) call->ticket.tool = 200;
+    else if (spoil == 2) call->ticket.reserved = 1;
+    else if (spoil == 3) call->ticket.caller = 0;
+    else if (spoil == 4) call->address.system = 17;
+    else if (spoil == 5) call->address.slot = 6;
+    else if (spoil == 6) call->args_bytes = CALL_ARGS_MAX + 1u;
+}
+
 static call_request pick_call(reader *input) {
     call_request call = {.address = {.system = 1, .slot = 5}};
-    uint8_t spoil;
     call.starts = requests_fuzz_u32(input);
     call.ticket.conn = requests_fuzz_u32(input);
     call.ticket.person = fuzz_pick_person(input);
     call.ticket.tool = fuzz_byte(input) % 8u;
     call.ticket.caller = CALL_CALLER_PERSON;
-    spoil = fuzz_byte(input) % 24u;
-    if (spoil == 1) call.ticket.tool = 200;
-    if (spoil == 2) call.ticket.reserved = 1;
-    if (spoil == 3) call.ticket.caller = 0;
-    if (spoil == 4) call.address.system = 17;
-    if (spoil == 5) call.address.slot = 6;
-    if (spoil == 6) call.args_bytes = CALL_ARGS_MAX + 1u;
+    spoil_call(&call, fuzz_byte(input) % 24u);
     return call;
 }
 

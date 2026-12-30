@@ -64,32 +64,35 @@ void requests_model_reset(model_state *model, const uint32_t counts[3], const ui
     model->comment_used = pools[1];
 }
 
+static void fill_opened(model_state *model, model_request *entry, const feedback_opened *event,
+                        const model_input *input) {
+    entry->created = requests_model_seconds(input->time_us);
+    entry->changed = entry->created;
+    entry->author = event->author;
+    entry->changed_by = event->author;
+    entry->kind = event->kind;
+    entry->status = 1;
+    entry->title_len = event->title_bytes;
+    memcpy(entry->title, input->tail, event->title_bytes);
+    entry->missing = event->missing & 3u;
+    if (event->body_bytes > 0 && model_fits(model->body_used, 0, event->body_bytes, REQUESTS_BODY_POOL_BYTES)) {
+        memcpy(entry->body, input->tail + event->title_bytes, event->body_bytes);
+        entry->body_len = event->body_bytes;
+        model->body_used += event->body_bytes;
+    } else if (event->body_bytes > 0) {
+        entry->missing |= 2u;
+    }
+}
+
 static void fold_opened(model_state *model, const model_input *input) {
     feedback_opened event;
-    model_request *entry;
     memcpy(&event, input->fixed, sizeof event);
     if (model->n_requests >= FEEDBACK_CAP || event.request != model->n_requests + 1u || event.title_bytes > 160 ||
         event.body_bytes > 4096 || input->tail_bytes != (uint32_t)event.title_bytes + event.body_bytes) {
         model->n_unapplied++;
         return;
     }
-    entry = &model->request[model->n_requests - model->base_requests];
-    entry->created = requests_model_seconds(input->time_us);
-    entry->changed = entry->created;
-    entry->author = event.author;
-    entry->changed_by = event.author;
-    entry->kind = event.kind;
-    entry->status = 1;
-    entry->title_len = event.title_bytes;
-    memcpy(entry->title, input->tail, event.title_bytes);
-    entry->missing = event.missing & 3u;
-    if (event.body_bytes > 0 && model_fits(model->body_used, 0, event.body_bytes, REQUESTS_BODY_POOL_BYTES)) {
-        memcpy(entry->body, input->tail + event.title_bytes, event.body_bytes);
-        entry->body_len = event.body_bytes;
-        model->body_used += event.body_bytes;
-    } else if (event.body_bytes > 0) {
-        entry->missing |= 2u;
-    }
+    fill_opened(model, &model->request[model->n_requests - model->base_requests], &event, input);
     model->n_requests++;
 }
 
@@ -110,6 +113,17 @@ static void fold_body(model_state *model, model_request *entry, const feedback_e
     memcpy(entry->body, text, added);
 }
 
+static void apply_edit_parts(model_state *model, model_request *entry, const feedback_edited *event,
+                             const unsigned char *tail) {
+    if ((event->edits & 1u) != 0) {
+        entry->title_len = event->title_bytes;
+        memcpy(entry->title, tail, event->title_bytes);
+        entry->missing = (entry->missing & 2u) | (event->missing & 1u);
+    }
+    if ((event->edits & 2u) != 0) fold_body(model, entry, event, tail + event->title_bytes);
+    if ((event->edits & 2u) != 0) entry->missing |= event->missing & 2u;
+}
+
 static void fold_edited(model_state *model, const model_input *input) {
     feedback_edited event;
     model_request *entry;
@@ -121,23 +135,28 @@ static void fold_edited(model_state *model, const model_input *input) {
         return;
     }
     entry->edited = requests_model_seconds(input->time_us);
-    if ((event.edits & 1u) != 0) {
-        entry->title_len = event.title_bytes;
-        memcpy(entry->title, input->tail, event.title_bytes);
-        entry->missing = (entry->missing & 2u) | (event.missing & 1u);
-    }
-    if ((event.edits & 2u) != 0) fold_body(model, entry, &event, input->tail + event.title_bytes);
-    if ((event.edits & 2u) != 0) entry->missing |= event.missing & 2u;
+    apply_edit_parts(model, entry, &event, input->tail);
     if (model->n_changes >= FEEDBACK_CHANGES_CAP) return;
     model->change[model->n_changes - model->base_changes] =
         (model_change){.time = entry->edited, .request = event.request, .person = event.editor, .edits = event.edits & 3u};
     model->n_changes++;
 }
 
+static void record_status_change(model_state *model, const model_request *entry, const feedback_status_set *event,
+                                 const unsigned char *tail) {
+    model_change *change;
+    if (model->n_changes >= FEEDBACK_CHANGES_CAP) return;
+    change = &model->change[model->n_changes - model->base_changes];
+    model->n_changes++;
+    *change = (model_change){.time = entry->changed, .request = event->request, .person = event->changer,
+                             .duplicate_of = event->duplicate_of, .status = event->status, .from = event->from_status,
+                             .note_len = testfit_u8(event->note_bytes)};
+    memcpy(change->note, tail, event->note_bytes);
+}
+
 static void fold_status_set(model_state *model, const model_input *input) {
     feedback_status_set event;
     model_request *entry;
-    model_change *change;
     memcpy(&event, input->fixed, sizeof event);
     entry = model_find_mutable(model, event.request);
     if (entry == NULL || event.status < 1 || event.status > 8 || event.from_status < 1 || event.from_status > 8 ||
@@ -150,13 +169,18 @@ static void fold_status_set(model_state *model, const model_input *input) {
     entry->changed = requests_model_seconds(input->time_us);
     entry->changed_by = event.changer;
     entry->duplicate_of = event.duplicate_of;
-    if (model->n_changes >= FEEDBACK_CHANGES_CAP) return;
-    change = &model->change[model->n_changes - model->base_changes];
-    model->n_changes++;
-    *change = (model_change){.time = entry->changed, .request = event.request, .person = event.changer,
-                             .duplicate_of = event.duplicate_of, .status = event.status, .from = event.from_status,
-                             .note_len = testfit_u8(event.note_bytes)};
-    memcpy(change->note, input->tail, event.note_bytes);
+    record_status_change(model, entry, &event, input->tail);
+}
+
+static void store_comment_text(model_state *model, model_comment *comment, const feedback_commented *event,
+                               const unsigned char *tail) {
+    if (event->text_bytes > 0 && model_fits(model->comment_used, 0, event->text_bytes, REQUESTS_COMMENT_POOL_BYTES)) {
+        memcpy(comment->text, tail, event->text_bytes);
+        comment->len = event->text_bytes;
+        model->comment_used += event->text_bytes;
+    } else if (event->text_bytes > 0) {
+        comment->missing = 1;
+    }
 }
 
 static void fold_commented(model_state *model, const model_input *input) {
@@ -174,13 +198,7 @@ static void fold_commented(model_state *model, const model_input *input) {
     model->n_comments++;
     *comment = (model_comment){.created = requests_model_seconds(input->time_us), .request = event.request, .author = event.author,
                                .missing = event.missing & 1u};
-    if (event.text_bytes > 0 && model_fits(model->comment_used, 0, event.text_bytes, REQUESTS_COMMENT_POOL_BYTES)) {
-        memcpy(comment->text, input->tail, event.text_bytes);
-        comment->len = event.text_bytes;
-        model->comment_used += event.text_bytes;
-    } else if (event.text_bytes > 0) {
-        comment->missing = 1;
-    }
+    store_comment_text(model, comment, &event, input->tail);
     if (entry->n_comments < UINT16_MAX) entry->n_comments++;
     entry->commented = comment->created;
 }
