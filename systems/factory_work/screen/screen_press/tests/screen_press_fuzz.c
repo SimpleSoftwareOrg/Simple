@@ -16,7 +16,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     screen_count count;
     uint32_t emitted;
     if (size == 0u || size > UI_LINE_MAX) return 0;
-    require(press_bench_open());
+    require(screen_press_bench_open());
     require(press_bench_line(FUZZ_CONN, line) == EVTEST_OK);
     emitted = evtest_output_count(press_bench_get());
     require(emitted <= 1u);

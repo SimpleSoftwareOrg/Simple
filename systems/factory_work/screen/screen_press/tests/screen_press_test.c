@@ -38,13 +38,13 @@ static void t_client_line_is_one_press(ctest_t *test) {
     screen_pressed want = {.conn = CONN, .button = SCREEN_BUTTON_ADD};
     evtest_expect expect = {.kind = SCREEN_PRESSED, .len = sizeof want, .payload = &want};
     CHECK_EQ_U64(test, client_fixture[client_fixture_len - 1u], '\n');
-    CHECK(test, press_bench_open());
+    CHECK(test, screen_press_bench_open());
     CHECK_EQ_I64(test, press_bench_line(CONN, client_line()), EVTEST_OK);
     CHECK(test, evtest_only_output(press_bench_get(), &expect));
 }
 
 static void t_three_presses_count_three(ctest_t *test) {
-    CHECK(test, press_bench_open());
+    CHECK(test, screen_press_bench_open());
     for (uint32_t index = 0; index < PRESSES; index++) {
         CHECK_EQ_I64(test, press_bench_line(CONN, client_line()), EVTEST_OK);
     }
@@ -52,7 +52,7 @@ static void t_three_presses_count_three(ctest_t *test) {
 }
 
 static void t_other_lines_are_not_presses(ctest_t *test) {
-    CHECK(test, press_bench_open());
+    CHECK(test, screen_press_bench_open());
     for (uint32_t index = 0; index < OTHER_LINES; index++) {
         CHECK_EQ_I64(test, press_bench_line(CONN, core_str_from_cstr(OTHER[index])), EVTEST_OK);
         CHECK_EQ_U64(test, evtest_output_count(press_bench_get()), 0);
@@ -61,21 +61,21 @@ static void t_other_lines_are_not_presses(ctest_t *test) {
 }
 
 static void t_jui_line_with_metadata_is_a_press(ctest_t *test) {
-    CHECK(test, press_bench_open());
+    CHECK(test, screen_press_bench_open());
     CHECK_EQ_I64(test, press_bench_line(CONN, core_str_from_cstr(WITH_DIGEST)), EVTEST_OK);
     CHECK_EQ_U64(test, evtest_output_count(press_bench_get()), 1);
     CHECK(test, counted(1, 0, 0));
 }
 
 static void t_opened_and_closed_are_counted(ctest_t *test) {
-    CHECK(test, press_bench_open());
+    CHECK(test, screen_press_bench_open());
     CHECK_EQ_I64(test, press_bench_opened(CONN), EVTEST_OK);
     CHECK_EQ_I64(test, press_bench_closed(CONN), EVTEST_OK);
     CHECK(test, counted(0, 1, 1));
 }
 
 static void t_a_window_with_a_person_counts_as_opened(ctest_t *test) {
-    CHECK(test, press_bench_open());
+    CHECK(test, screen_press_bench_open());
     CHECK_EQ_I64(test, press_bench_viewer(CONN, 3), EVTEST_OK);
     CHECK(test, counted(0, 1, 0));
     CHECK_EQ_I64(test, press_bench_line(CONN, client_line()), EVTEST_OK);
@@ -85,7 +85,7 @@ static void t_a_window_with_a_person_counts_as_opened(ctest_t *test) {
 }
 
 static void t_refold_keeps_the_count(ctest_t *test) {
-    CHECK(test, press_bench_open());
+    CHECK(test, screen_press_bench_open());
     CHECK_EQ_I64(test, press_bench_line(CONN, client_line()), EVTEST_OK);
     CHECK_EQ_I64(test, press_bench_line(CONN, client_line()), EVTEST_OK);
     CHECK_EQ_I64(test, press_bench_refold(), EVTEST_OK);
