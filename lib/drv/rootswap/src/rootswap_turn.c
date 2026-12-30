@@ -15,6 +15,7 @@ static void look(rootswap *swap) {
     rootswap_found found = port->look(port->context, &sight, &config);
     drvloop_hurry(loop_of(swap), found != ROOTSWAP_NOTHING);
     if (found != ROOTSWAP_FOUND) return;
+    swap->ordered_ms = sight.now_ms;
     if (rootswap_takes(swap, config)) swap->step = ROOTSWAP_SEATING;
     else rootswap_refuse(swap, false);
 }
@@ -22,6 +23,8 @@ static void look(rootswap *swap) {
 static bool begin_to_fold(rootswap *swap) {
     const uint64_t now = rootswap_now(swap);
     swap->again_ms = now;
+    swap->signin.is_held = swap->signin.is_due = swap->signin.is_silent = false;
+    swap->signin.next_ms = 0;
     swap->give_up_ms = now + ROOTSWAP_GIVE_UP_MS;
     return rootswap_folds(swap);
 }
@@ -58,20 +61,40 @@ static bool reads_back_long(const rootswap *swap) {
     return cost > swap->read_back_most && evlink_reads_back(&swap->beside.folding.links);
 }
 
+static const char LONG_LOOK[] = "a new system has old records to look through; it is taken at the next start of the program";
+static const char NOT_WHOLE[] = "an answer that was kept is missing and is rebuilt by a start; it is taken at the next start of the program";
+static const char SILENT[] = "the sign-in service gave no good answer";
+static const char NO_QUIET[] = "no quiet moment for the new application";
+
+static bool answers_are_whole(const rootswap *swap) {
+    const root_crew crew = root_crew_of(&swap->other);
+    return root_kept_whole(&crew, &swap->beside.folding.plan, &swap->running.memory->stores);
+}
+
+static int32_t begin_when_all_is_there(rootswap *swap) {
+    if (!answers_are_whole(swap)) rootswap_leave_to_a_start(swap, NOT_WHOLE);
+    else if (rootswap_signin_answers(swap)) return begin_drain(swap);
+    return ROOT_GOING;
+}
+
+static bool is_quiet(const rootswap *swap, uint64_t now) {
+    return root_calm(swap->running.memory) || now - swap->ordered_ms >= ROOTSWAP_REQUESTS_MS;
+}
+
 static int32_t fold(rootswap *swap) {
     uint64_t now = rootswap_now(swap);
     evhost_behind behind;
     if (evhost_beside_turn(&swap->beside, ROOTSWAP_FOLD_COST, &behind) != EVHOST_OK) {
         return rootswap_refuse_for(swap, "the new application cannot read the event file: ", swap->beside.report.result);
     }
-    if (now >= swap->give_up_ms) return rootswap_refuse_for(swap, "no quiet moment for the new application", EVHOST_OK);
+    if (now >= swap->give_up_ms) return rootswap_refuse_for(swap, swap->signin.is_silent ? SILENT : NO_QUIET, EVHOST_OK);
     drvloop_hurry(loop_of(swap), behind.bytes > 0);
     if (behind.bytes == 0 && reads_back_long(swap)) {
-        rootswap_leave_to_a_start(swap);
+        rootswap_leave_to_a_start(swap, LONG_LOOK);
         return ROOT_GOING;
     }
-    if (behind.bytes > 0 || now < swap->again_ms || !root_calm(swap->running.memory)) return ROOT_GOING;
-    return begin_drain(swap);
+    if (behind.bytes > 0 || now < swap->again_ms || !is_quiet(swap, now)) return ROOT_GOING;
+    return begin_when_all_is_there(swap);
 }
 
 static bool is_wanted_back(const rootswap *swap) {
@@ -82,14 +105,22 @@ static bool is_wanted_back(const rootswap *swap) {
 
 static int32_t back_without_rows(rootswap *swap) {
     const root_crew crew = root_crew_of(&swap->running);
-    root_ready_say_late(&crew, ROOTSWAP_READY_MS);
+    if (rootswap_signin_misses(swap)) rootswap_say(swap, "the new application has no sign-in keys 1 s after its start");
+    else root_ready_say_late(&crew, ROOTSWAP_READY_MS);
     return rootswap_back(swap, false);
 }
 
 static int32_t wait_for_ready(rootswap *swap) {
-    if (root_rows_missing(swap->running.memory) == 0) return rootswap_open(swap);
+    if (root_rows_missing(swap->running.memory) == 0 && !rootswap_signin_misses(swap)) return rootswap_open(swap);
     if (is_wanted_back(swap)) return rootswap_back(swap, true);
     return rootswap_now(swap) < swap->until_ms ? ROOT_GOING : back_without_rows(swap);
+}
+
+static void return_with_keys(rootswap *swap) {
+    const bool misses = rootswap_signin_misses(swap);
+    if (misses && rootswap_now(swap) < swap->until_ms) return;
+    if (misses) rootswap_say(swap, "the application before has no sign-in keys yet; who asks now may be refused");
+    rootswap_let_in(swap);
 }
 
 static int32_t fold_or_drain(rootswap *swap) {
@@ -101,14 +132,26 @@ static int32_t fold_or_drain(rootswap *swap) {
     return swap->step == ROOTSWAP_FOLDING ? fold(swap) : prepare(swap);
 }
 
+static int32_t open_step(rootswap *swap) {
+    if (swap->step == ROOTSWAP_OPENING) return wait_for_ready(swap);
+    if (swap->step == ROOTSWAP_RETURNING) return_with_keys(swap);
+    else rootswap_answers(swap);
+    return ROOT_GOING;
+}
+
+static int32_t ended_turn(rootswap *swap, int32_t code) {
+    if (swap->step >= ROOTSWAP_RETURNING) rootswap_say_waited(swap);
+    return code == ROOT_EXIT_OK || swap->step != ROOTSWAP_OPENING ? code : rootswap_back(swap, false);
+}
+
 static int32_t one_turn(rootswap *swap) {
     int32_t code = root_turn(&swap->running);
-    if (code != ROOT_GOING) return code == ROOT_EXIT_OK || swap->step != ROOTSWAP_OPENING ? code : rootswap_back(swap, false);
+    if (code != ROOT_GOING) return ended_turn(swap, code);
     if (swap->step == ROOTSWAP_LOOKING) {
         look(swap);
         return ROOT_GOING;
     }
-    return swap->step == ROOTSWAP_OPENING ? wait_for_ready(swap) : fold_or_drain(swap);
+    return swap->step >= ROOTSWAP_OPENING ? open_step(swap) : fold_or_drain(swap);
 }
 
 static int32_t gives_up(rootswap *swap) {

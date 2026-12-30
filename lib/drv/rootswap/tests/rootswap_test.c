@@ -1,4 +1,6 @@
 #include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
 
 #include "ctest/ctest.h"
 #include "lib/drv/root/tests/fixture.h"
@@ -177,6 +179,22 @@ static void t_a_look_into_the_past_is_left_to_a_start(ctest_t *test) {
     CHECK_EQ_I64(test, swap_kit_turns(SOME_TURNS), ROOT_GOING);
 }
 
+static uint64_t waited_ms(void) {
+    static const char BEFORE[] = "exchanged; requests waited ";
+    for (uint32_t index = 0; index < fx_line_count(); index++) {
+        const char *found = strstr(fx_line_at(index)->text, BEFORE);
+        if (found != NULL) return strtoull(found + sizeof BEFORE - 1u, NULL, 10);
+    }
+    return 0;
+}
+
+static bool now_it_answers(void) {
+    for (uint32_t turn = 0; rootswap_one.step != ROOTSWAP_ANSWERING && turn < SWAP_KIT_TURNS; turn++) {
+        if (swap_kit_turns(1) != ROOT_GOING) return false;
+    }
+    return rootswap_one.step == ROOTSWAP_ANSWERING;
+}
+
 static https_outcome slow_exchange(void *context, const root_asked *asked) {
     simclock_advance(&fx_clock, SLOW_MS);
     return quick.exchange(context, asked);
@@ -185,13 +203,48 @@ static https_outcome slow_exchange(void *context, const root_asked *asked) {
 static void t_a_slow_turn_after_the_exchange_is_told(ctest_t *test) {
     root_fx_reset();
     fx_requests = 1;
-    CHECK(test, serves());
-    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_GOING);
+    CHECK(test, serves() && now_it_answers());
     CHECK(test, swap_kit.end == ROOTSWAP_SWITCHED && fx_said_count("slow turn: https") == 0);
     quick = rootswap_one.running.memory->counter.inner;
     rootswap_one.running.memory->counter.inner.exchange = slow_exchange;
     CHECK_EQ_I64(test, swap_kit_turns(SOME_TURNS), ROOT_GOING);
     CHECK_EQ_U64(test, fx_said_count("slow turn: https"), 1);
+}
+
+static void t_a_call_before_the_first_answer_is_in_the_time_requests_waited(ctest_t *test) {
+    root_fx_reset();
+    fx_requests = 1;
+    CHECK(test, serves() && now_it_answers());
+    CHECK_EQ_U64(test, fx_said_count("exchanged; requests waited "), 0);
+    quick = rootswap_one.running.memory->counter.inner;
+    rootswap_one.running.memory->counter.inner.exchange = slow_exchange;
+    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_GOING);
+    CHECK(test, waited_ms() >= SLOW_MS && waited_ms() < 2 * SLOW_MS);
+    CHECK_EQ_I64(test, swap_kit_turns(SOME_TURNS), ROOT_GOING);
+    CHECK_EQ_U64(test, fx_said_count("exchanged; requests waited "), 1);
+}
+
+static drvloop *busy_loop;
+
+static bool is_busy_until_shut(const void *self) {
+    (void)self;
+    return !busy_loop->shut;
+}
+
+static void t_a_busy_program_is_exchanged_10_s_after_the_order(ctest_t *test) {
+    uint64_t ordered;
+    root_fx_reset();
+    CHECK(test, serves());
+    busy_loop = &rootswap_one.running.memory->loop;
+    busy_loop->drivers[0].busy = is_busy_until_shut;
+    ordered = rootswap_now(&rootswap_one);
+    while (swap_kit.begins == 0 && rootswap_now(&rootswap_one) < ordered + 2 * ROOTSWAP_REQUESTS_MS) {
+        simclock_advance(&fx_clock, SLOW_MS);
+        CHECK_EQ_I64(test, swap_kit_turns(1), ROOT_GOING);
+    }
+    CHECK(test, swap_kit.begun_ms - ordered >= ROOTSWAP_REQUESTS_MS && swap_kit.begun_ms - ordered < ROOTSWAP_REQUESTS_MS + SOME_TURNS * SLOW_MS);
+    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_GOING);
+    CHECK(test, swap_kit.end == ROOTSWAP_SWITCHED && swap_kit_running() == 1);
 }
 
 static void t_a_start_is_counted_once_and_with_the_lock(ctest_t *test) {
@@ -233,6 +286,8 @@ CTEST_SUITE("rootswap",
             {"a_refusal_before_the_seat_leaves_the_old_one", t_a_refusal_before_the_seat_leaves_the_old_one},
             {"a_look_into_the_past_is_left_to_a_start", t_a_look_into_the_past_is_left_to_a_start},
             {"a_slow_turn_after_the_exchange_is_told", t_a_slow_turn_after_the_exchange_is_told},
+            {"a_call_before_the_first_answer_is_in_the_time_requests_waited", t_a_call_before_the_first_answer_is_in_the_time_requests_waited},
+            {"a_busy_program_is_exchanged_10_s_after_the_order", t_a_busy_program_is_exchanged_10_s_after_the_order},
             {"a_start_is_counted_once_and_with_the_lock", t_a_start_is_counted_once_and_with_the_lock},
             {"a_start_that_finds_another_server_is_not_counted", t_a_start_that_finds_another_server_is_not_counted},
             {"a_stop_is_told_once", t_a_stop_is_told_once})

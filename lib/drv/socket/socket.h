@@ -76,6 +76,7 @@ typedef struct sock {
     uint32_t dropped;
     uint32_t keep_len;
     uint32_t blobs_refused;
+    uint64_t answered_ms;
 } sock;
 
 __attribute__((warn_unused_result)) bool sock_init(sock *socket_driver, const sock_config *config);

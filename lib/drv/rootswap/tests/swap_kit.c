@@ -4,6 +4,7 @@
 
 #include "lib/drv/root/tests/fixture.h"
 #include "lib/drv/rootapp/rootapp.h"
+#include "lib/drv/rootserve/rootserve.h"
 
 enum { ROOMS = 2, STATE_BYTES = 8388608, TABLE_BYTES = 4194304, BUFFER_BYTES = 4194304, SCRATCH = 131072, PLAN_ROWS = 512 };
 enum { WORDS = 8, WORD_BYTES = 64, SEAT_TURNS = 64, INSTANCES = 4, SYSTEMS = 2 };
@@ -39,6 +40,11 @@ static char *words[WORDS];
 
 uint8_t swap_kit_running(void) {
     return rootswap_one.running.config == &seats[0].config ? 0 : 1;
+}
+
+uint32_t swap_kit_keys(void) {
+    const signin_store *keys = root_keys_of(rootswap_one.running.memory);
+    return keys == NULL || keys->age_known != 1 ? 0 : keys->store.n_keys;
 }
 
 static bool seated(uint8_t which) {
@@ -94,6 +100,8 @@ static bool begins(void *context, const rootswap_sight *sight, const rawfile_pla
     const uint8_t other = 1u - swap_kit_running();
     book->begins++;
     book->outside_calls_at_begin = fx_exchanges;
+    book->read_at_begin = simfs_bytes_read(&fx_data_fs);
+    if (book->does_not_fit) rootswap_one.beside.open = false;
     book->answers_at_begin = answers_of(&rootswap_one.running.memory->host);
     if (book->refuses_the_place) return false;
     book->begun = true;
@@ -123,6 +131,8 @@ static bool settled(void *context, const rootswap_sight *sight, const rootswap_e
     book->settles++;
     book->settled_ms = sight->now_ms;
     book->outside_calls_at_settle = fx_exchanges;
+    book->keys_at_settle = swap_kit_keys();
+    book->read_at_settle = simfs_bytes_read(&fx_data_fs);
     if (book->has_no_room_aside && !simfs_fault(&fx_data_fs, &(simfs_fault_t){.kind = SIMFS_FAULT_NO_SPACE, .arg = 1})) return false;
     if (book->names_another) book->left.digest[0] ^= 1u;
     if (book->settles_that_fail > 0) {
@@ -212,8 +222,12 @@ int32_t swap_kit_turns(uint32_t turns) {
     return code;
 }
 
+static bool is_told(uint32_t ends) {
+    return swap_kit.ends >= ends && rootswap_one.step < ROOTSWAP_RETURNING;
+}
+
 int32_t swap_kit_turns_until(uint32_t ends) {
     int32_t code = rootswap_one.running.config == NULL ? ROOT_EXIT_FAILED : ROOT_GOING;
-    for (uint32_t turn = 0; code == ROOT_GOING && swap_kit.ends < ends && turn < SWAP_KIT_TURNS; turn++) code = rootswap_turn(&rootswap_one);
+    for (uint32_t turn = 0; code == ROOT_GOING && !is_told(ends) && turn < SWAP_KIT_TURNS; turn++) code = rootswap_turn(&rootswap_one);
     return code;
 }

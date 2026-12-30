@@ -1,0 +1,118 @@
+#include <stdint.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "lib/base/core/narrow.h"
+#include "lib/drv/root/tests/fixture.h"
+#include "lib/drv/rootswap/tests/swap_kit.h"
+#include "lib/fmt/keyset/tests/keyset_fixture.h"
+
+enum { SOME_TURNS = 4, STATUS_OK = 200, STATUS_AWAY = 503, SECOND_MS = 1000, MINUTE_SECONDS = 60 };
+
+static const char KEY_REST[] = "\"kty\":\"RSA\",\"alg\":\"RS256\",\"use\":\"sig\",\"e\":\"AQAB\"";
+static bool is_silent;
+
+static https_outcome service(void *context, const root_asked *asked) {
+    const https_exchange *call = asked->exchange;
+    const core_str_t document = ksfx_one_key_doc("one", ksfx_modulus_2048(), KEY_REST);
+    (void)context;
+    fx_exchanges++;
+    *asked->reply = (https_reply){.exchanged = 1, .status = is_silent ? STATUS_AWAY : STATUS_OK};
+    if (is_silent) return HTTPS_ANSWERED;
+    if (document.len > call->capacity) return HTTPS_TOO_LARGE;
+    memcpy(call->answer, document.ptr, document.len);
+    asked->reply->body_len = core_at_most_u32(document.len, KEYSET_DOC_MAX);
+    return HTTPS_ANSWERED;
+}
+
+static bool serves_with_keys(void) {
+    root_fx_reset();
+    fx_keep_keys(true);
+    fx_requests = 1;
+    fx_config.pace_selector = "desk.keys";
+    fx_world.transport = (root_exchanger){.exchange = service};
+    is_silent = false;
+    if (!swap_kit_starts() || swap_kit_turns(SOME_TURNS) != ROOT_GOING) return false;
+    swap_kit.offered = true;
+    return fx_exchanges == 1 && swap_kit_keys() == 1;
+}
+
+static bool passes(uint32_t seconds) {
+    for (uint32_t second = 0; second < seconds; second++) {
+        simclock_advance(&fx_clock, SECOND_MS);
+        if (swap_kit_turns(1) != ROOT_GOING) return false;
+    }
+    return true;
+}
+
+static void t_the_new_one_holds_its_keys_before_requests_are_read(ctest_t *test) {
+    CHECK(test, serves_with_keys());
+    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_GOING);
+    CHECK(test, swap_kit.end == ROOTSWAP_SWITCHED && swap_kit_running() == 1);
+    CHECK_EQ_U64(test, swap_kit.keys_at_settle, 1);
+    CHECK(test, swap_kit.outside_calls_at_begin == 2 && swap_kit.outside_calls_at_settle == 2);
+    CHECK_EQ_I64(test, swap_kit_turns(SOME_TURNS), ROOT_GOING);
+    CHECK_EQ_U64(test, fx_exchanges, 2);
+}
+
+static void t_on_the_way_back_the_old_one_holds_its_keys_too(ctest_t *test) {
+    CHECK(test, serves_with_keys());
+    swap_kit.settles_that_fail = 1;
+    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_GOING);
+    CHECK(test, swap_kit.end == ROOTSWAP_BACK && swap_kit_running() == 0);
+    CHECK(test, swap_kit_keys() == 1 && fx_exchanges == 2);
+    CHECK_EQ_U64(test, fx_said_count("has no sign-in keys"), 0);
+}
+
+static void t_an_exchange_waits_for_the_sign_in_service(ctest_t *test) {
+    CHECK(test, serves_with_keys());
+    is_silent = true;
+    CHECK(test, passes(MINUTE_SECONDS));
+    CHECK(test, swap_kit.ends == 0 && swap_kit.begins == 0 && swap_kit_running() == 0);
+    CHECK_EQ_U64(test, fx_exchanges, 3);
+    CHECK_EQ_U64(test, fx_said_count("the sign-in service gives no good answer; the exchange waits for it"), 1);
+    is_silent = false;
+    CHECK(test, passes(MINUTE_SECONDS));
+    CHECK(test, swap_kit.end == ROOTSWAP_SWITCHED && swap_kit_running() == 1 && swap_kit_keys() == 1);
+}
+
+static void t_a_service_that_stays_silent_ends_the_try(ctest_t *test) {
+    CHECK(test, serves_with_keys());
+    is_silent = true;
+    CHECK(test, passes(ROOTSWAP_GIVE_UP_MS / SECOND_MS + MINUTE_SECONDS));
+    CHECK(test, swap_kit.ends == 1 && swap_kit.end == ROOTSWAP_REFUSED && swap_kit.begins == 0);
+    CHECK_EQ_U64(test, fx_said_count("the sign-in service gave no good answer"), 1);
+}
+
+static void t_an_application_that_gets_no_keys_gives_way(ctest_t *test) {
+    CHECK(test, serves_with_keys());
+    fx_requests = 0;
+    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_GOING);
+    CHECK(test, swap_kit.end == ROOTSWAP_BACK && swap_kit_running() == 0);
+    CHECK(test, fx_said_error("the new application has no sign-in keys 1 s after its start"));
+    CHECK(test, fx_said_error("the application before has no sign-in keys yet; who asks now may be refused"));
+}
+
+static bool is_at_hand(core_str_t host, core_str_t path) {
+    const https_wire wire = {.method = core_str_from_cstr("GET"), .host = host, .path = path};
+    return rootswap_signin_at_hand(&rootswap_one, &wire);
+}
+
+static void t_only_the_same_request_is_answered_from_what_is_kept(ctest_t *test) {
+    const rootswap_signin *signin = &rootswap_one.signin;
+    const core_str_t other = core_str_from_cstr("other.example");
+    CHECK(test, serves_with_keys());
+    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_GOING);
+    CHECK(test, is_at_hand(signin->wire.host, signin->path_written));
+    CHECK(test, !is_at_hand(other, signin->path_written) && !is_at_hand(signin->wire.host, other));
+    simclock_advance(&fx_clock, ROOTSWAP_SIGNIN_KEPT_MS);
+    CHECK(test, !is_at_hand(signin->wire.host, signin->path_written));
+}
+
+CTEST_SUITE("rootswap_signin",
+            {"the_new_one_holds_its_keys_before_requests_are_read", t_the_new_one_holds_its_keys_before_requests_are_read},
+            {"on_the_way_back_the_old_one_holds_its_keys_too", t_on_the_way_back_the_old_one_holds_its_keys_too},
+            {"an_exchange_waits_for_the_sign_in_service", t_an_exchange_waits_for_the_sign_in_service},
+            {"a_service_that_stays_silent_ends_the_try", t_a_service_that_stays_silent_ends_the_try},
+            {"an_application_that_gets_no_keys_gives_way", t_an_application_that_gets_no_keys_gives_way},
+            {"only_the_same_request_is_answered_from_what_is_kept", t_only_the_same_request_is_answered_from_what_is_kept})
