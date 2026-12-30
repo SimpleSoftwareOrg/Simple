@@ -64,8 +64,13 @@ static bool next_stop(walk *now) {
     return !now->seen.by_itself;
 }
 
+static bool has_ended(void) {
+    const char *words = life_words();
+    return strstr(words, "exchanged; requests waited") != NULL || strstr(words, "back to the application before") != NULL;
+}
+
 static bool is_exchanged(int64_t call, bool before) {
-    return before || (call == SYS_write && strstr(life_words(), "exchanged; requests waited") != NULL);
+    return before || (call == SYS_write && has_ended());
 }
 
 static bool begin(int32_t process) {

@@ -11,6 +11,7 @@ enum { HARM_SHOWN = 160, HARM_POINTS_MOST = 1000, HARM_AFTER_EXCHANGE = 24, HARM
 
 typedef struct harm_share {
     steps_order order;
+    bool gives_way;
     uint32_t first;
     uint32_t shares;
     uint32_t least;
@@ -18,6 +19,7 @@ typedef struct harm_share {
 
 __attribute__((warn_unused_result)) bool harm_lay(order_kit_file two);
 __attribute__((warn_unused_result)) bool harm_lay_more(void);
+__attribute__((warn_unused_result)) bool harm_lay_late(void);
 __attribute__((warn_unused_result)) bool harm_client_begins(void);
 __attribute__((warn_unused_result)) bool harm_client_ends(void);
 __attribute__((warn_unused_result)) bool harm_holds(bool carried_out);

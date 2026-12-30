@@ -110,9 +110,23 @@ static void t_an_address_put_down_during_the_search_is_found(ctest_t *test) {
     CHECK(test, rootload_leave_now(&next_kit));
 }
 
+static void t_an_order_that_changes_while_it_is_read_is_refused(ctest_t *test) {
+    order_kit_file again = {.bytes = demo_a_so_bytes, .size = demo_a_so_bytes_len, .number = 3};
+    CHECK(test, exchanged() && put_address(&somewhere, 0) && next_kit_look(3 * LOOK) == ROOTSWAP_NOTHING);
+    CHECK_EQ_I64(test, next_kit.left, ROOTLOAD_STUCK);
+    somewhere = 1;
+    CHECK(test, order_kit_give(again) && next_kit_look_once(4 * LOOK) == ROOTSWAP_GOING);
+    CHECK_EQ_I64(test, next_kit.work, ROOTLOAD_LEAVES);
+    again.number = 4;
+    CHECK(test, order_kit_give(again) && next_kit_look(4 * LOOK) == ROOTSWAP_NOTHING);
+    CHECK_EQ_STR(test, next_kit_answer()->sentence, "the order changed while it was read");
+    CHECK(test, next_kit_answer()->number == 3 && next_kit_look(5 * LOOK) == ROOTSWAP_FOUND);
+}
+
 CTEST_SUITE("leave",
             {"an_address_in_the_room_of_the_new_one_keeps_the_old_file", t_an_address_in_the_room_of_the_new_one_keeps_the_old_file},
             {"an_address_in_the_root_keeps_the_old_file", t_an_address_in_the_root_keeps_the_old_file},
             {"the_loop_runs_on_while_the_file_is_searched_for", t_the_loop_runs_on_while_the_file_is_searched_for},
             {"an_address_put_down_during_the_search_is_found", t_an_address_put_down_during_the_search_is_found},
+            {"an_order_that_changes_while_it_is_read_is_refused", t_an_order_that_changes_while_it_is_read_is_refused},
             {"a_file_that_stays_refuses_the_next_order", t_a_file_that_stays_refuses_the_next_order})

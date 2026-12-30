@@ -246,6 +246,18 @@ static void t_a_second_server_on_the_directory_is_refused(ctest_t *test) {
     CHECK(test, cleared());
 }
 
+static void t_the_real_world_gives_the_directory_back(ctest_t *test) {
+    const root_world *world = root_world_real();
+    ports_kfs_t files;
+    CHECK(test, prepared() && world != NULL);
+    CHECK(test, world->open(world->context, ROOT_PLACE_KEYS, dir_path, &files));
+    CHECK(test, !root_keydir_open(&second, &keydir_sys, dir_path));
+    world->close(world->context, ROOT_PLACE_KEYS);
+    CHECK(test, root_keydir_open(&second, &keydir_sys, dir_path));
+    posix_fs_close(&second.files);
+    CHECK(test, opened() && cleared());
+}
+
 static void t_the_next_server_gets_the_directory_when_the_first_closes(ctest_t *test) {
     CHECK(test, prepared() && opened());
     CHECK_EQ_I64(test, changed(KEYDIR_SECOND), SECRETS_KEY_OK);
@@ -307,6 +319,7 @@ static void t_only_a_private_file_of_the_user_is_a_good_book(ctest_t *test) {
 CTEST_SUITE("root_keydir",
             {"only_a_private_file_of_the_user_is_a_good_book", t_only_a_private_file_of_the_user_is_a_good_book},
             {"a_second_server_on_the_directory_is_refused", t_a_second_server_on_the_directory_is_refused},
+            {"the_real_world_gives_the_directory_back", t_the_real_world_gives_the_directory_back},
             {"the_next_server_gets_the_directory_when_the_first_closes", t_the_next_server_gets_the_directory_when_the_first_closes},
             {"a_book_that_others_can_use_is_refused", t_a_book_that_others_can_use_is_refused},
             {"a_refused_book_takes_the_file_for_a_new_one_with_it", t_a_refused_book_takes_the_file_for_a_new_one_with_it},

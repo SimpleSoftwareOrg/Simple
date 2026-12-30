@@ -1,0 +1,154 @@
+#include "lib/drv/rootswap/tests/swap_kit.h"
+
+#include <string.h>
+
+#include "lib/drv/root/tests/fixture.h"
+#include "lib/drv/rootapp/rootapp.h"
+
+enum { ROOMS = 2, STATE_BYTES = 8388608, TABLE_BYTES = 1048576, BUFFER_BYTES = 4194304, SCRATCH = 65536, PLAN_ROWS = 512 };
+enum { WORDS = 8, WORD_BYTES = 64, SEAT_TURNS = 64 };
+
+typedef struct kit_room {
+    _Alignas(16) unsigned char states[STATE_BYTES];
+    _Alignas(16) unsigned char tables[TABLE_BYTES];
+    _Alignas(16) unsigned char buffers[BUFFER_BYTES];
+    _Alignas(16) unsigned char scratch[SCRATCH];
+    evplan_kind kinds[PLAN_ROWS];
+    evplan_ref refs[PLAN_ROWS];
+    evplan_instance instances[PLAN_ROWS];
+} kit_room;
+
+swap_kit_book swap_kit;
+
+static kit_room rooms[ROOMS];
+static rootapp seats[ROOMS];
+static evhost_code codes[ROOMS];
+static evhost_config bare_host;
+static root_config bare;
+static char word_bytes[WORDS][WORD_BYTES] = {"demo", "serve", "--dir", "/srv/demo", "--port", "8080", "--credentials", "/etc/demo/credentials"};
+static char *words[WORDS];
+
+uint8_t swap_kit_running(void) {
+    return rootswap_one.running.config == &seats[0].config ? 0 : 1;
+}
+
+static bool seated(uint8_t which) {
+    kit_room *mine = &rooms[which];
+    const evseat_room room = {.states = mine->states, .state_bytes = STATE_BYTES, .tables = mine->tables, .table_bytes = TABLE_BYTES,
+                              .plan = {.kinds = mine->kinds, .kind_cap = PLAN_ROWS, .refs = mine->refs, .ref_cap = PLAN_ROWS,
+                                       .instances = mine->instances, .instance_cap = PLAN_ROWS},
+                              .memory = {.bytes = mine->buffers, .size = BUFFER_BYTES}, .scratch = mine->scratch, .scratch_bytes = SCRATCH};
+    const rootapp_export exported = {.contract = ROOTAPP_CONTRACT, .text = {ROOTAPP_TEXT_0, ROOTAPP_TEXT_1, ROOTAPP_TEXT_2, ROOTAPP_TEXT_3},
+                                     .shape = ROOTAPP_SHAPE, .config = &bare};
+    const rootapp_host host = {.room = &room};
+    rootapp_state state = rootapp_begin(&seats[which], &exported, &host);
+    for (uint32_t turn = 0; state == ROOTAPP_GOING && turn < SEAT_TURNS; turn++) state = rootapp_turn(&seats[which]);
+    codes[which] = (evhost_code){.form = EV_VERSION_SHARED_OBJECT};
+    memset(codes[which].digest, which + 1, sizeof codes[which].digest);
+    seats[which].seat.hosting.codes = &codes[which];
+    seats[which].seat.hosting.code_count = 1;
+    return state == ROOTAPP_READY;
+}
+
+static rootswap_found look(void *context, const rootswap_sight *sight, const root_config **config) {
+    swap_kit_book *book = context;
+    const uint8_t other = 1u - swap_kit_running();
+    (void)sight;
+    if (!book->offered) return ROOTSWAP_NOTHING;
+    book->offered = false;
+    if (!seated(other)) return ROOTSWAP_NOTHING;
+    *config = &seats[other].config;
+    return ROOTSWAP_FOUND;
+}
+
+static bool instead(void *context, const root_config **config) {
+    (void)context;
+    (void)config;
+    return false;
+}
+
+static bool begins(void *context, const rootswap_sight *sight, const rawfile_place *place) {
+    swap_kit_book *book = context;
+    const uint8_t other = 1u - swap_kit_running();
+    book->begins++;
+    if (book->refuses_the_place) return false;
+    book->begun = true;
+    book->begun_ms = sight->now_ms;
+    book->left.place = *place;
+    memcpy(book->left.digest, codes[other].digest, sizeof book->left.digest);
+    return true;
+}
+
+static bool begun(void *context, evhost_left *left) {
+    const swap_kit_book *book = context;
+    *left = book->left;
+    return book->begun;
+}
+
+static bool settled(void *context, const rootswap_sight *sight, const rootswap_ended *how) {
+    swap_kit_book *book = context;
+    (void)how;
+    book->settles++;
+    book->settled_ms = sight->now_ms;
+    book->outside_calls_at_settle = fx_exchanges;
+    if (book->settles_that_fail > 0) {
+        book->settles_that_fail--;
+        return false;
+    }
+    book->begun = false;
+    return true;
+}
+
+static bool stopped(void *context, const rootswap_sight *sight) {
+    swap_kit_book *book = context;
+    (void)sight;
+    book->stops++;
+    return true;
+}
+
+static bool wants_back(void *context, const rootswap_sight *sight) {
+    (void)context;
+    (void)sight;
+    return false;
+}
+
+static void ended(void *context, const rootswap_ended *how) {
+    swap_kit_book *book = context;
+    book->ends++;
+    book->end = how->end;
+}
+
+bool swap_kit_starts(void) {
+    const rootswap_port port = {.context = &swap_kit, .look = look, .instead = instead, .begins = begins, .begun = begun, .settled = settled,
+                                .stopped = stopped, .wants_back = wants_back, .ended = ended};
+    for (uint32_t index = 0; index < WORDS; index++) words[index] = word_bytes[index];
+    bare = fx_config;
+    bare_host = fx_template();
+    bare_host.tables = (evplan_tables){.kinds = NULL};
+    bare_host.memory = (evhost_memory){.bytes = NULL};
+    bare_host.scratch = NULL;
+    bare.host = &bare_host;
+    memset(&swap_kit, 0, sizeof swap_kit);
+    memset(&rootswap_one, 0, sizeof rootswap_one);
+    memset(rootswap_memories, 0, sizeof rootswap_memories);
+    fx_turns_left = UINT32_MAX;
+    if (!seated(0)) return false;
+    rootswap_one.port = port;
+    rootswap_one.words = (root_words){.count = WORDS, .words = words};
+    rootswap_watch(&rootswap_one, &fx_world);
+    rootswap_one.running = (root_job){.world = &rootswap_one.world, .memory = &rootswap_memories[0], .config = &seats[0].config};
+    rootswap_one.other = (root_job){.world = &rootswap_one.world, .memory = &rootswap_memories[1]};
+    return rootswap_start(&rootswap_one) == ROOT_GOING;
+}
+
+int32_t swap_kit_turns(uint32_t turns) {
+    int32_t code = ROOT_GOING;
+    for (uint32_t turn = 0; code == ROOT_GOING && turn < turns; turn++) code = rootswap_turn(&rootswap_one);
+    return code;
+}
+
+int32_t swap_kit_turns_until(uint32_t ends) {
+    int32_t code = ROOT_GOING;
+    for (uint32_t turn = 0; code == ROOT_GOING && swap_kit.ends < ends && turn < SWAP_KIT_TURNS; turn++) code = rootswap_turn(&rootswap_one);
+    return code;
+}

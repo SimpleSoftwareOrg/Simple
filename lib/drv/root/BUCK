@@ -95,6 +95,7 @@ c_library(
         "//lib/sim/simclock:simclock",
         "//lib/sim/simfs:simfs",
     ],
+    visibility = ["//lib/drv/rootswap/..."],
 )
 
 c_library(

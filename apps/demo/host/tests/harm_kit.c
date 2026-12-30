@@ -8,6 +8,7 @@
 #include <unistd.h>
 
 #include "apps/demo/file/demo_a_so_bytes.h"
+#include "apps/demo/file/demo_late_so_bytes.h"
 #include "apps/demo/file/demo_more_so_bytes.h"
 #include "apps/demo/host/tests/harm_kit.h"
 #include "apps/demo/host/tests/life.h"
@@ -88,6 +89,10 @@ bool harm_lay(order_kit_file two) {
     if (!order_kit_give(one) || !share_seen() || !life_start() || !life_serves()) return false;
     if (!life_ask(life_hello, &answer) || life_stop() != 0) return false;
     return life_save() && order_kit_give(two);
+}
+
+bool harm_lay_late(void) {
+    return harm_lay((order_kit_file){.bytes = demo_late_so_bytes, .size = demo_late_so_bytes_len, .number = 2});
 }
 
 bool harm_lay_more(void) {
@@ -191,7 +196,7 @@ uint32_t harm_drawn(uint32_t seed, uint32_t most) {
 const char *harm_over(harm_share share) {
     static char told[HARM_SHOWN * 2];
     steps_seen steps = {.harmed = true};
-    if (!harm_lay_more()) return "the files were not laid";
+    if (share.gives_way ? !harm_lay_late() : !harm_lay_more()) return "the files were not laid";
     for (uint32_t point = share.first + 1u; steps.harmed && point < HARM_POINTS_MOST; point += share.shares) {
         steps_order order = share.order;
         const char *found;

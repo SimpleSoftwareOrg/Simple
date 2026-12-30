@@ -57,6 +57,14 @@ rootswap_found next_kit_look(uint64_t now_ms) {
     return found == ROOTSWAP_FOUND && config == NULL ? ROOTSWAP_GOING : found;
 }
 
+rootswap_found next_kit_look_once(uint64_t now_ms) {
+    const rootswap_port held = rootload_next_port(&next_kit);
+    const rootswap_port *port = &held;
+    const rootswap_sight sight = sight_of(now_ms);
+    const root_config *config = NULL;
+    return port->look(port->context, &sight, &config);
+}
+
 bool next_kit_begin(uint64_t now_ms) {
     const rootswap_port held = rootload_next_port(&next_kit);
     const rootswap_port *port = &held;
