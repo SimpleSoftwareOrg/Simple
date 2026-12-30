@@ -1,7 +1,7 @@
 #include <string.h>
 
 #include "apps/club/app/club_app.h"
-#include "apps/club/clubd/clubd_file_keys.h"
+#include "apps/club/clubd/file/clubd_file_keys.h"
 #include "apps/club/clubd/clubd_keys.h"
 #include "apps/club/clubd/clubd_page.h"
 #include "apps/club/clubd/clubd_page_blocks.h"
