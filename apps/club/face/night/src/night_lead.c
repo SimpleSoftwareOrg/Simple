@@ -1,299 +1,121 @@
-#include <string.h>
-
-#include "apps/club/face/lead/lead.h"
 #include "apps/club/face/night/src/night_internal.h"
-#include "lib/base/core/buf.h"
-#include "lib/view/words/words.h"
-#include "systems/venue/staff/view_shifts/view_shifts.h"
+#include "lib/fmt/eutime/eutime.h"
+#include "systems/venue/shared/venue_calendar/venue_calendar.h"
 
-bool night_lead_is_calm_same(core_str_t text) {
-    return core_str_eq(text, core_str_from_cstr("No event on this night."));
+enum { LEAD_HOUR_SECONDS = 3600, LEAD_MINUTE_SECONDS = 60, LEAD_HOUR_MINUTES = 60 };
+
+static const night_copy lead_event_cells[] = {
+    {.name = "title", .key = NIGHT_KEY_TITLE},
+    {.name = "start_at", .key = NIGHT_KEY_START_AT, .number = true},
+    {.name = "end_at", .key = NIGHT_KEY_END_AT, .number = true},
+};
+static const night_cells lead_event_cells_all = {lead_event_cells, sizeof lead_event_cells / sizeof *lead_event_cells, {0}};
+
+static const night_copy lead_next_cells[] = {
+    {.name = "next_title", .key = NIGHT_KEY_TITLE},
+    {.name = "next_start_at", .key = NIGHT_KEY_START_AT, .number = true},
+    {.name = "next_end_at", .key = NIGHT_KEY_END_AT, .number = true},
+    {.name = "to_next", .key = NIGHT_KEY_TO_NIGHT},
+};
+static const night_cells lead_next_cells_all = {lead_next_cells, sizeof lead_next_cells / sizeof *lead_next_cells, {0}};
+
+static const night_copy lead_shift_cells[] = {
+    {.name = "position_name", .key = NIGHT_KEY_POSITION},
+    {.name = "position_number", .key = NIGHT_KEY_POSITION_NUMBER, .number = true},
+    {.name = "start_at", .key = NIGHT_KEY_MY_START_AT, .number = true},
+    {.name = "end_at", .key = NIGHT_KEY_MY_END_AT, .number = true},
+};
+static const night_cells lead_shift_cells_all = {lead_shift_cells, sizeof lead_shift_cells / sizeof *lead_shift_cells, {0}};
+
+static void lead_put_wait(rows *builder, int64_t seconds) {
+    if (seconds <= 0) return;
+    rows_signed_data(builder, NIGHT_KEY_WAIT_HOURS, seconds / LEAD_HOUR_SECONDS);
+    rows_signed_data(builder, NIGHT_KEY_WAIT_MINUTES, seconds / LEAD_MINUTE_SECONDS % LEAD_HOUR_MINUTES);
 }
 
-static void night_lead_add_more(night_lead_state *state, uint64_t extra) {
-    uint64_t total = (uint64_t)state->more + extra;
-    state->more = total > UINT32_MAX ? UINT32_MAX : (total & UINT32_MAX);
+static void lead_put_event(rows *builder, const night_ctx *ctx, const night_lead *lead) {
+    night_slot slot = night_lead_event(ctx, lead, lead->leading);
+    bool from_before = lead->slots[lead->leading].is_running;
+    int64_t night = ctx->night;
+    int64_t start = 0;
+    night_put_cells(builder, ctx, slot, &lead_event_cells_all);
+    if (from_before ? night_read_number(ctx, slot, "night_day", &night) : ctx->has_night) {
+        night_put_day(builder, ctx, night);
+        night_put_night_link(builder, NIGHT_KEY_TO_NIGHT, night);
+    }
+    night_put_switch(builder, NIGHT_KEY_FROM_BEFORE, from_before);
+    if (!night_read_number(ctx, slot, "start_at", &start)) return;
+    night_put_switch(builder, NIGHT_KEY_BEGUN, start <= ctx->now_utc);
+    lead_put_wait(builder, start - ctx->now_utc);
 }
 
-static bool night_lead_running_state(core_str_t state) {
-    return core_str_eq(state, core_str_from_cstr("open")) || core_str_eq(state, core_str_from_cstr("sold_out"));
-}
-
-static bool night_lead_running_ok(const night_ctx *ctx, rows_place place, int64_t *end_out) {
-    char digits[ROWS_DIGITS_BYTES];
-    night_slot slot = {ctx->running, place};
-    int64_t shown = 0;
+static void lead_put_next(rows *builder, const night_ctx *ctx) {
+    night_slot slot = {&ctx->root_data, ctx->root};
+    int64_t today = eutime_local_day(ctx->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
     int64_t night = 0;
-    if (!ctx->cal_has_night || !night_read_parse_i64(ctx->cal_night, &shown)) return false;
-    if (!night_lead_running_state(night_read_cell(ctx, slot, "state", digits))) return false;
-    if (!night_read_parse_i64(night_read_cell(ctx, slot, "night", digits), &night) || night >= shown) return false;
-    if (night_read_cell(ctx, slot, "event", digits).len == 0) return false;
-    if (night_read_cell(ctx, slot, "title", digits).len == 0) return false;
-    return night_read_parse_i64(night_read_cell(ctx, slot, "end", digits), end_out) &&
-           *end_out >= 0 && *end_out < NIGHT_LEAD_DAY_MINUTES;
+    night_put_cells(builder, ctx, slot, &lead_next_cells_all);
+    night_put_switch(builder, NIGHT_KEY_FROM_BEFORE, false);
+    if (!night_read_number(ctx, slot, "next_day", &night)) return;
+    night_put_day(builder, ctx, night);
+    if (night >= today) rows_signed_data(builder, NIGHT_KEY_WAIT_DAYS, night - today);
 }
 
-size_t night_lead_clock(int64_t minutes, char output[NIGHT_LEAD_END_BYTES]) {
-    core_buf_t target;
-    uint64_t hour = 0;
-    uint64_t mins = 0;
-    if (minutes < 0 || minutes >= NIGHT_LEAD_DAY_MINUTES) return 0;
-    if (!core_buf_init(&target, output, NIGHT_LEAD_END_BYTES)) return 0;
-    hour = (uint64_t)minutes / NIGHT_LEAD_HOUR_MINUTES;
-    mins = (uint64_t)minutes % NIGHT_LEAD_HOUR_MINUTES;
-    if (hour < NIGHT_LEAD_TEN) core_buf_put_char(&target, '0');
-    core_buf_put_u64(&target, hour);
-    core_buf_put_char(&target, ':');
-    if (mins < NIGHT_LEAD_TEN) core_buf_put_char(&target, '0');
-    core_buf_put_u64(&target, mins);
-    return core_buf_len(&target);
+static const char *lead_shift_state(const night_lead *lead) {
+    if (lead->shift_prio == NIGHT_PRIO_RUNNING) return "running";
+    if (lead->shift_prio != NIGHT_PRIO_NONE) return "planned";
+    return lead->shift_unknown ? "unknown" : "none";
 }
 
-static size_t night_lead_last_comma(core_str_t body) {
-    size_t offset = body.len;
-    while (offset >= 2u) {
-        offset -= 1u;
-        if (body.ptr[offset - 1u] == ',' && body.ptr[offset] == ' ') return offset - 1u;
-    }
-    return body.len;
+static void lead_put_shift(rows *builder, const night_ctx *ctx, const night_lead *lead) {
+    static const night_copy elsewhere[] = {{.name = "title", .key = NIGHT_KEY_MY_EVENT}};
+    static const night_cells elsewhere_all = {elsewhere, sizeof elsewhere / sizeof *elsewhere, {0}};
+    night_put_word(builder, NIGHT_KEY_MY_STATE, lead_shift_state(lead));
+    if (lead->shift_prio == NIGHT_PRIO_NONE) return;
+    night_put_cells(builder, ctx, (night_slot){&ctx->shifts, lead->shift_place}, &lead_shift_cells_all);
+    if (lead->shift_slot >= lead->shown || lead->shift_slot == lead->leading) return;
+    night_put_cells(builder, ctx, night_lead_event(ctx, lead, lead->shift_slot), &elsewhere_all);
 }
 
-void night_lead_parse_work(core_str_t work, lead_shift *shift) {
-    core_str_t head = core_str_from_cstr("You work: ");
-    core_str_t body = core_str_starts_with(work, head)
-                          ? (core_str_t){work.ptr + head.len, work.len - head.len}
-                          : work;
-    size_t comma = night_lead_last_comma(body);
-    core_str_t from = {NULL, 0};
-    core_str_t until = {NULL, 0};
-    if (comma < body.len &&
-        core_str_split_once((core_str_t){body.ptr + comma + 2u, body.len - comma - 2u},
-                            core_str_from_cstr(" to "), &from, &until)) {
-        shift->place = (core_str_t){body.ptr, comma};
-        shift->from = from;
-        shift->until = until;
-        return;
-    }
-    shift->place = body;
-}
-
-static core_str_t night_lead_slot_cell(const night_ctx *ctx, const night_lead_state *state,
-                                       uint32_t slot, char digits[ROWS_DIGITS_BYTES]) {
-    const night_lead_slot *item = &state->slots[slot];
-    const rows_data *data = item->is_running ? ctx->running : &state->events;
-    return night_read_cell(ctx, (night_slot){data, item->place}, item->is_running ? "event" : "id", digits);
-}
-
-static void night_lead_add_running(night_lead_state *state, rows_place place) {
-    if (state->shown < NIGHT_LEAD_EVENTS_MAX) {
-        state->slots[state->shown] = (night_lead_slot){.place = place, .is_running = true};
-        state->shown += 1u;
-        return;
-    }
-    state->extra_running = true;
-    night_lead_add_more(state, 1u);
-}
-
-static void night_lead_try_next(const night_ctx *ctx, night_lead_state *state, rows_place place) {
-    int64_t night = 0;
-    if (!night_lead_match_next(ctx, state, place, &night)) return;
-    if (!state->want_next && state->has_next_row && night >= state->next_night) return;
-    if (state->want_next && state->has_next_row) return;
-    state->next_place = place;
-    state->next_night = night;
-    state->has_next_row = true;
-}
-
-static void night_lead_scan_running(const night_ctx *ctx, night_lead_state *state) {
+static void lead_put_cancelled(rows *builder, const night_ctx *ctx, uint32_t skipped) {
+    static const night_copy cells[] = {{.name = "id", .key = NIGHT_KEY_ROW},
+                                       {.name = "title", .key = NIGHT_KEY_TITLE}};
+    static const night_cells cells_all = {cells, sizeof cells / sizeof *cells, {0}};
     rows_place place = {0};
-    if (ctx->running_state != NIGHT_READ || ctx->running == NULL || !ctx->cal_has_night) return;
-    for (uint32_t index = 0; index < NIGHT_EVENT_ROWS_MAX && rows_data_next(ctx->running, &place); index++) {
-        int64_t value = 0;
-        if (night_lead_running_ok(ctx, place, &value)) night_lead_add_running(state, place);
-        else night_lead_try_next(ctx, state, place);
+    uint32_t seen = 0;
+    for (uint32_t index = 0; index < NIGHT_EVENT_ROWS_MAX && rows_data_next(&ctx->events, &place); index++) {
+        night_slot slot = {&ctx->events, place};
+        if (!night_bit(ctx->event_first_bits, index) || !night_read_is(ctx, slot, "state", "cancelled")) continue;
+        seen++;
+        if (seen <= skipped) continue;
+        if (seen > skipped + NIGHT_CANCELLED_MAX) return;
+        rows_begin(builder, NIGHT_SHAPE_CANCELLED);
+        night_put_cells(builder, ctx, slot, &cells_all);
     }
 }
 
-static void night_lead_note_cancelled(const night_ctx *ctx, night_lead_state *state, rows_place place) {
-    char digits[ROWS_DIGITS_BYTES];
-    if (state->has_cancelled) return;
-    if (!core_str_eq(night_read_cell(ctx, (night_slot){&state->events, place}, "state", digits),
-                     core_str_from_cstr("cancelled"))) {
-        return;
-    }
-    state->cancel_place = place;
-    state->has_cancelled = true;
+static const char *lead_what(const night_ctx *ctx, const night_lead *lead) {
+    if (ctx->calendar_state != NIGHT_READ) return "unread";
+    if (lead->leading != NIGHT_LEAD_NONE) return "event";
+    return lead->has_next ? "next" : "none";
 }
 
-static void night_lead_scan_night_row(const night_ctx *ctx, night_lead_state *state, rows_place place) {
-    bool is_over = night_read_event_is_over(ctx, (night_slot){&state->events, place});
-    bool is_off = !night_read_takes_place(ctx, (night_slot){&state->events, place});
-    if (is_over && !is_off) state->over += 1u;
-    if (is_off) night_lead_note_cancelled(ctx, state, place);
-    if (state->shown < NIGHT_LEAD_EVENTS_MAX) {
-        state->slots[state->shown] = (night_lead_slot){.place = place, .is_over = is_over, .is_off = is_off};
-        state->shown += 1u;
-    } else if (!is_over && !is_off) {
-        night_lead_add_more(state, 1u);
-    }
+static void lead_put_counts(rows *builder, const night_ctx *ctx, const night_lead *lead) {
+    static const night_copy first[] = {{.name = "title", .key = NIGHT_KEY_CANCELLED}};
+    static const night_cells first_all = {first, sizeof first / sizeof *first, {0}};
+    bool nothing = lead->leading == NIGHT_LEAD_NONE && lead->over == 0u;
+    bool named = nothing && lead->has_cancelled && lead->has_next;
+    rows_unsigned_data(builder, NIGHT_KEY_MORE, lead->more);
+    rows_unsigned_data(builder, NIGHT_KEY_OVER, lead->over);
+    if (named) night_put_cells(builder, ctx, (night_slot){&ctx->events, lead->cancelled_place}, &first_all);
+    if (nothing) lead_put_cancelled(builder, ctx, named ? 1u : 0u);
 }
 
-static void night_lead_scan_night(const night_ctx *ctx, night_lead_state *state) {
-    rows_place place = {0};
-    if (!night_join_open_inner((night_slot){&ctx->cal_data, ctx->cal_root}, &night_cal_event_table, &state->events)) {
-        return;
-    }
-    for (uint32_t index = 0; index < NIGHT_EVENT_ROWS_MAX && rows_data_next(&state->events, &place); index++) {
-        if (!night_join_bit(ctx->event_first_bits, index)) continue;
-        night_lead_scan_night_row(ctx, state, place);
-    }
-}
-
-static uint32_t night_lead_match(const night_ctx *ctx, const night_lead_state *state,
-                                 core_str_t event_id, bool want_running) {
-    char digits[ROWS_DIGITS_BYTES];
-    for (uint32_t index = 0; index < state->shown; index++) {
-        if (state->slots[index].is_running != want_running) continue;
-        if (core_str_eq(night_lead_slot_cell(ctx, state, index, digits), event_id)) return index;
-    }
-    return NIGHT_LEAD_NONE;
-}
-
-static void night_lead_update_shift(night_lead_state *state, uint8_t prio, uint32_t event_idx, rows_place place) {
-    if (prio <= state->shift_prio) return;
-    state->shift_prio = prio;
-    state->shift_state = prio == NIGHT_LEAD_PRIO_RUNNING ? LEAD_SHIFT_RUNNING : LEAD_SHIFT_BEFORE;
-    state->shift_event = event_idx;
-    state->shift_place = place;
-    state->shift_has_row = true;
-}
-
-static void night_lead_consider_night(const night_ctx *ctx, night_lead_state *state,
-                                      core_str_t event_id, rows_place place) {
-    uint32_t matched = night_lead_match(ctx, state, event_id, false);
-    if (matched != NIGHT_LEAD_NONE && state->slots[matched].is_off) {
-        state->shift_off = true;
-    } else if (matched != NIGHT_LEAD_NONE) {
-        uint8_t prio = state->slots[matched].is_over ? NIGHT_LEAD_PRIO_OVER : NIGHT_LEAD_PRIO_BEFORE;
-        night_lead_update_shift(state, prio, matched, place);
-    } else {
-        night_lead_update_shift(state, NIGHT_LEAD_PRIO_EXTRA, NIGHT_LEAD_NONE, place);
-    }
-}
-
-static void night_lead_consider_shift(const night_ctx *ctx, night_lead_state *state,
-                                      uint32_t index, rows_place place) {
-    uint64_t gone = ctx->shift_missing_bits | ctx->shift_undated_bits | ctx->shift_running_bits;
-    char digits[ROWS_DIGITS_BYTES];
-    core_str_t event_id;
-    uint32_t matched = NIGHT_LEAD_NONE;
-    if (night_join_bit(gone, index)) return;
-    event_id = night_read_cell(ctx, (night_slot){&ctx->shift_data, place}, "event", digits);
-    matched = night_lead_match(ctx, state, event_id, true);
-    if (matched != NIGHT_LEAD_NONE) {
-        night_lead_update_shift(state, NIGHT_LEAD_PRIO_RUNNING, matched, place);
-        return;
-    }
-    if (!night_join_bit(ctx->shift_here_bits, index)) return;
-    night_lead_consider_night(ctx, state, event_id, place);
-}
-
-static bool night_lead_is_earlier(const night_ctx *ctx, rows_place place) {
-    char digits[ROWS_DIGITS_BYTES];
-    int64_t shown = 0;
-    int64_t night = 0;
-    if (!ctx->cal_has_night || !night_read_parse_i64(ctx->cal_night, &shown)) return false;
-    return night_read_parse_i64(night_read_cell(ctx, (night_slot){&ctx->shift_data, place}, "night", digits), &night) &&
-           night < shown;
-}
-
-static void night_lead_finish_shift(const night_ctx *ctx, night_lead_state *state) {
-    uint64_t trouble = ctx->shift_missing_bits | ctx->shift_undated_bits |
-                       ctx->shift_running_bits | ctx->shift_orphan_bits;
-    if (state->shift_prio > NIGHT_LEAD_PRIO_NONE) return;
-    if (state->shift_cut_off || trouble != 0u || state->extra_running || state->shift_off) state->shift_state = LEAD_SHIFT_UNKNOWN;
-    else if (ctx->running_state == NIGHT_FAILED && state->earlier_seen) state->shift_state = LEAD_SHIFT_UNKNOWN;
-    else state->shift_state = LEAD_SHIFT_NONE;
-}
-
-static void night_lead_scan_shifts(const night_ctx *ctx, night_lead_state *state) {
-    rows_place place = {0};
-    rows_place root = {0};
-    uint32_t index = 0;
-    state->shift_state = LEAD_SHIFT_UNKNOWN;
-    state->shift_event = NIGHT_LEAD_NONE;
-    if (ctx->cal_state != NIGHT_READ || ctx->shift_state != NIGHT_READ) return;
-    root = (rows_place){.start = 0, .end = ctx->shift_data.bytes};
-    state->shift_cut_off = rows_data_rest(&ctx->shift_data, root, VIEW_SHIFTS_SHAPE_MINE) > 0u;
-    for (index = 0; index < NIGHT_SHIFT_ROWS_MAX && rows_data_next(&ctx->shift_data, &place); index++) {
-        if (!night_join_bit(ctx->shift_first_bits, index)) continue;
-        if (night_lead_is_earlier(ctx, place)) state->earlier_seen = true;
-        night_lead_consider_shift(ctx, state, index, place);
-    }
-    if (index == NIGHT_SHIFT_ROWS_MAX && rows_data_next(&ctx->shift_data, &place)) state->shift_cut_off = true;
-    night_lead_finish_shift(ctx, state);
-}
-
-static bool night_lead_may_lead(const night_lead_slot *item) {
-    return !item->is_over && !item->is_off;
-}
-
-static uint32_t night_lead_first_open(const night_lead_state *state) {
-    for (uint32_t index = 0; index < state->shown; index++) {
-        if (night_lead_may_lead(&state->slots[index])) return index;
-    }
-    return NIGHT_LEAD_NONE;
-}
-
-static void night_lead_pick(night_lead_state *state) {
-    if (state->shift_event < state->shown && state->slots[state->shift_event].is_running) {
-        state->lead_index = state->shift_event;
-    } else if (state->shown > 0u && state->slots[0].is_running) {
-        state->lead_index = 0u;
-    } else {
-        state->lead_index = night_lead_first_open(state);
-    }
-    if (state->lead_index >= state->shown) return;
-    for (uint32_t index = 0; index < state->shown; index++) {
-        if (index != state->lead_index && night_lead_may_lead(&state->slots[index])) night_lead_add_more(state, 1u);
-    }
-}
-
-static bool night_lead_shows_today(const night_ctx *ctx) {
-    char digits[ROWS_DIGITS_BYTES];
-    core_str_t day = night_read_cell(ctx, (night_slot){&ctx->cal_data, ctx->cal_root}, "day_words", digits);
-    return core_str_starts_with(day, core_str_from_cstr("Today, "));
-}
-
-static void night_lead_fill_skip(const night_ctx *ctx, const night_lead_state *state, night_lead_skip *skip) {
-    *skip = (night_lead_skip){.active = true};
-    skip->omit_calm = ctx->cal_state == NIGHT_READ && state->shown == 0u;
-    skip->omit_said = skip->omit_calm && night_lead_shows_today(ctx);
-    skip->omit_full_calm = state->lead_index >= state->shown && state->has_next_row;
-    if (state->lead_index < state->shown) {
-        skip->event_id = night_lead_slot_cell(ctx, state, state->lead_index, skip->event_id_buf);
-        skip->has_event = skip->event_id.len > 0;
-        skip->event_running = state->slots[state->lead_index].is_running;
-        skip->omit_next = skip->event_running && night_lead_shows_today(ctx);
-    }
-    if (state->shift_has_row && state->shift_event < state->shown) {
-        skip->shift_id = night_read_cell(ctx, (night_slot){&ctx->shift_data, state->shift_place},
-                                         "id", skip->shift_id_buf);
-        skip->has_shift = skip->shift_id.len > 0;
-    }
-}
-
-void night_lead_emit(rows *builder, const night_ctx *ctx, night_lead_bufs *bufs, night_lead_skip *skip) {
-    night_lead_state state = {0};
-    *skip = (night_lead_skip){0};
-    if (ctx->cal_state == NIGHT_READ) {
-        state.want_next = night_lead_find_calm_next(ctx, &state.want_next_name, &state.want_next_day);
-        night_lead_scan_running(ctx, &state);
-        night_lead_scan_night(ctx, &state);
-        night_lead_add_more(&state, ctx->cal_rest);
-    }
-    night_lead_scan_shifts(ctx, &state);
-    night_lead_pick(&state);
-    if (!state.want_next && ctx->event_first_bits == 0) state.has_next_row = false;
-    if (night_lead_run_emit(builder, ctx, &state, bufs)) night_lead_fill_skip(ctx, &state, skip);
+void night_lead_put(rows *builder, const night_ctx *ctx, const night_lead *lead) {
+    rows_begin(builder, NIGHT_SHAPE_LEAD);
+    night_put_word(builder, NIGHT_KEY_ROW, "lead");
+    night_put_word(builder, NIGHT_KEY_WHAT, lead_what(ctx, lead));
+    if (lead->leading != NIGHT_LEAD_NONE) lead_put_event(builder, ctx, lead);
+    else if (lead->has_next) lead_put_next(builder, ctx);
+    lead_put_shift(builder, ctx, lead);
+    if (ctx->calendar_state == NIGHT_READ) lead_put_counts(builder, ctx, lead);
 }

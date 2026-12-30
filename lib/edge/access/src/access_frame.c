@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/parse.h"
 #include "lib/edge/access/src/access_internal.h"
 
@@ -9,6 +10,8 @@ static const char version_header[] = "MCP-Protocol-Version";
 static const char method_header[] = "Mcp-Method";
 static const char name_header[] = "Mcp-Name";
 static const char head_end[] = "\r\n\r\n";
+
+enum { HEAD_END_BYTES = sizeof head_end - 1 };
 
 bool edge_memory_ok(const edge_frame *frame, const edge_out *out) {
     if (frame == NULL || frame->bytes == NULL || frame->capacity == 0 || frame->len > frame->capacity) {
@@ -42,8 +45,8 @@ void edge_frame_wipe(edge_frame *frame) {
 }
 
 uint32_t edge_head_bytes(const unsigned char *bytes, uint32_t len) {
-    size_t found = core_str_find((core_str_t){(const char *)bytes, len}, (core_str_t){head_end, sizeof head_end - 1u});
-    return found == CORE_NPOS ? len : (uint32_t)found + (uint32_t)(sizeof head_end - 1u);
+    size_t found = core_str_find((core_str_t){(const char *)bytes, len}, (core_str_t){head_end, HEAD_END_BYTES});
+    return found == CORE_NPOS ? len : core_at_most_u32(found, len) + HEAD_END_BYTES;
 }
 
 static core_str_t header_of(const httpsrv_req_t *parsed, const char *name, size_t size) {
@@ -139,16 +142,17 @@ void edge_frame_request(edge_job *job) {
     httpsrv_req_t *parsed = (httpsrv_req_t *)(void *)job->work.base;
     edge_frame *frame = job->frame;
     size_t consumed = 0;
+    uint32_t used = 0;
     httpsrv_rc_t outcome;
     job->work.used = sizeof *parsed;
     outcome = httpsrv_parse((char *)frame->bytes, frame->len, EDGE_BODY_MAX, parsed, &consumed);
-    if (outcome != HTTPSRV_DONE || consumed > frame->len) {
+    if (outcome != HTTPSRV_DONE || consumed > frame->len || !core_narrow_u32(consumed, &used)) {
         settle_unframed(job, outcome == HTTPSRV_DONE ? HTTPSRV_BAD_REQUEST : outcome);
         return;
     }
-    summarize(job, parsed, (uint32_t)consumed);
+    summarize(job, parsed, used);
     summarize_door(job, parsed);
-    settle_framed(job, (uint32_t)consumed);
+    settle_framed(job, used);
 }
 
 static edge_rc edge_settle(edge_job *job) {

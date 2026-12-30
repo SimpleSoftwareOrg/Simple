@@ -91,6 +91,7 @@ c_test(
         ":catalog",
         "//lib/view/declare:declare",
         "//tools/e2e/golden:rows_invoices",
+        "//tools/e2e/golden:schema",
     ],
 )
 

@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/https/src/https_internal.h"
 
 static uint64_t now_ms(const https *driver) {
@@ -101,6 +102,6 @@ void https_serve(https *driver, https_slot *slot) {
     memset(&call, 0, sizeof call);
     call.driver = driver;
     call.slot = slot;
-    call.row = (uint8_t)slot->reserved[HTTPS_ROW_FIELD];
+    call.row = core_at_most_u8(slot->reserved[HTTPS_ROW_FIELD], UINT8_MAX);
     if (request_accepted(&call, slot)) fill_and_exchange(&call);
 }

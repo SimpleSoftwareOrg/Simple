@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/httproute/httproute.h"
 #include "lib/mod/endpoints/catalog/endpoints_complete.h"
 #include "lib/mod/http/src/http_glue.h"
@@ -85,11 +86,11 @@ void http_route_send(ev_out *out, uint64_t conn, http_route_answer answer) {
     if (scratch == NULL || bytes < sizeof *scratch || !http_route_write(scratch, answer, &text)) return;
     memset(&send, 0, sizeof send);
     send.conn = conn;
-    send.total = (uint32_t)text.len;
-    send.bytes = (uint32_t)text.len;
+    if (!core_narrow_u32(text.len, &send.total)) return;
+    send.bytes = send.total;
     send.last = 1;
     tail = http_emit_send(out, &send, send.bytes);
     if (tail == NULL) return;
-    memcpy(tail, text.ptr, text.len);
+    memcpy(tail, text.ptr, send.bytes);
     ev_commit(out);
 }

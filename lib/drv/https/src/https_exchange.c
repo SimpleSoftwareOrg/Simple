@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/https/src/https_internal.h"
 
 static uint64_t now_ms(const https *driver) {
@@ -59,6 +60,6 @@ void https_exchange_once(https_call *call, const https_filled *filled) {
     https_wipe(driver->work, sizeof driver->work);
     outcome = settle(call, outcome, &reply, capacity);
     if (outcome == HTTPS_ANSWERED) https_answer(call, reply.body_len);
-    else (void)https_push_fixed(call, (uint8_t)outcome);
+    else (void)https_push_fixed(call, core_at_most_u8(outcome, HTTPS_BAD_ANSWER));
     https_wipe(driver->answer, wipe_len);
 }

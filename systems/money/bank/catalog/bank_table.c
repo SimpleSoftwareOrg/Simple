@@ -14,7 +14,7 @@ const declare_tool bank_rows[BANK_TOOLS] = {
                  "e night starts).\"},\"from_date\":{\"type\":\"string\",\"description\":\"First night of a list, YYYY-MM-DD.\"},\"to_date\":{\"ty"
                  "pe\":\"string\",\"description\":\"Last night of a list, YYYY-MM-DD; default from_date + 6 or today's night.\"},\"offset\":{\"typ"
                  "e\":\"integer\",\"minimum\":0,\"maximum\":1024,\"description\":\"With date: skip this many Viva payments without receipt (for lo"
-                 "ng lists).\"}},\"additionalProperties\":false}",
+                 "ng lists).\"}}}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "get_wallet",
      .title = "Show the Viva wallet",
@@ -26,7 +26,7 @@ const declare_tool bank_rows[BANK_TOOLS] = {
      .schema = "{\"type\":\"object\",\"properties\":{\"include_archived\":{\"type\":\"boolean\",\"description\":\"Also list archived beneficiari"
                  "es.\"},\"from_date\":{\"type\":\"string\",\"description\":\"First local day of wallet transactions, YYYY-MM-DD.\"},\"to_date\":{"
                  "\"type\":\"string\",\"description\":\"Last local day of wallet transactions, YYYY-MM-DD; without dates the newest 50 are shown."
-                 "\"}},\"additionalProperties\":false}",
+                 "\"}}}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "request_payment",
      .title = "Request a payment",
@@ -43,7 +43,7 @@ const declare_tool bank_rows[BANK_TOOLS] = {
                  "\"reason\":{\"type\":\"string\",\"description\":\"The transfer's reason as it will be typed in the app; 1 to 140 bytes.\"},\"due"
                  "_date\":{\"type\":\"string\",\"description\":\"YYYY-MM-DD, today or later.\"},\"invoice_ids\":{\"type\":\"array\",\"items\":{\"t"
                  "ype\":\"integer\",\"minimum\":1},\"maxItems\":16,\"description\":\"Invoices this payment settles.\"}},\"required\":[\"amount\","
-                 "\"reason\",\"due_date\"],\"additionalProperties\":false}",
+                 "\"reason\",\"due_date\"]}",
      .annotations = 0},
     {.name = "list_payment_requests",
      .title = "List payment requests",
@@ -54,7 +54,7 @@ const declare_tool bank_rows[BANK_TOOLS] = {
      .schema = "{\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"open\",\"paid\",\"cancelled\",\"all\"],\"descri"
                  "ption\":\"open (default), paid, cancelled or all.\"},\"request_id\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":2048,\"descr"
                  "iption\":\"One request in detail.\"},\"offset\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":2048,\"description\":\"Requests "
-                 "to skip; the last line of a cut answer gives it.\"}},\"additionalProperties\":false}",
+                 "to skip; the last line of a cut answer gives it.\"}}}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "mark_payment_paid",
      .title = "Mark a payment request paid",
@@ -63,7 +63,7 @@ const declare_tool bank_rows[BANK_TOOLS] = {
                  "ate and lives only in this system; it does not check Viva.",
      .schema = "{\"type\":\"object\",\"properties\":{\"request_id\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":2048,\"description\":\"The r"
                  "equest that was paid.\"},\"paid_date\":{\"type\":\"string\",\"description\":\"YYYY-MM-DD, the day it was paid; default today.\"}"
-                 "},\"required\":[\"request_id\"],\"additionalProperties\":false}",
+                 "},\"required\":[\"request_id\"]}",
      .annotations = 0},
     {.name = "cancel_payment_request",
      .title = "Cancel a payment request",
@@ -71,7 +71,7 @@ const declare_tool bank_rows[BANK_TOOLS] = {
                  "unpaid again. A paid request cannot be cancelled. Nothing changes in Viva: if the transfer was already made in the app, mark the"
                  " request paid instead. The change is immediate and cannot be undone; to pay later, request the payment again.",
      .schema = "{\"type\":\"object\",\"properties\":{\"request_id\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":2048,\"description\":\"The r"
-                 "equest to cancel.\"}},\"required\":[\"request_id\"],\"additionalProperties\":false}",
+                 "equest to cancel.\"}},\"required\":[\"request_id\"]}",
      .annotations = DECLARE_DESTRUCTIVE},
 };
 

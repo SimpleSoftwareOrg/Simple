@@ -4,7 +4,7 @@ c_library(
     name = "desk",
     srcs = glob(["src/*.c"]),
     headers = ["desk.h"] + glob(["src/*.h"]),
-    deps = ["//lib/rt/evcontract:evcontract"],
+    deps = ["//lib/base/core:core", "//lib/rt/evcontract:evcontract"],
     exported_deps = [
         "//lib/mod/roll/catalog:catalog",
         "//lib/rt/evdecl:evdecl",

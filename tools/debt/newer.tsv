@@ -25,7 +25,6 @@
 2	0	discarded-result	//apps/club/clubd:status	apps/club/clubd/clubd_states.c	clubd_say	{}
 1	0	discarded-result	//apps/club/clubd:status	apps/club/clubd/clubd_states.c	clubd_say_newer	{}
 2	0	discarded-result	//apps/club/clubd:status	apps/club/clubd/clubd_status_main.c	say_error	{}
-1	0	discarded-result	//apps/club/face/lead:lead	apps/club/face/lead/src/lead.c	lead_span	{}
 1	0	discarded-result	//apps/club/face/night:night	apps/club/face/night/src/night_lead_next.c	night_read_parse_i64	{}
 1	0	discarded-result	//apps/club/face/tests/invented:families	apps/club/face/tests/invented/invented_recipes.c	invented_calendar_pick_bytes	{}
 1	0	discarded-result	//apps/club/face:collect_day	apps/club/face/face_collect_knowhow.c	knowhow_keep_from_text	{}
@@ -649,13 +648,6 @@
 1	0	discarded-result	//lib/view/panels:panels_kit	lib/view/panels/tests/panels_kit.c	a2ui_view_init	{}
 1	0	discarded-result	//lib/view/projectarg:projectarg	lib/view/projectarg/src/projectarg.c	args_u64	{}
 1	0	discarded-result	//lib/view/rowspanel:rowspanel_kit	lib/view/rowspanel/tests/rowspanel_kit.c	a2ui_view_init	{}
-3	0	discarded-result	//lib/view/screenmerge:kit	lib/view/screenmerge/tests/merge_kit.c	merge_kit_put	{}
-1	0	discarded-result	//lib/view/screenmerge:screenmerge	lib/view/screenmerge/src/merge_page.c	screenmerge_arrange	{}
-1	0	discarded-result	//lib/view/screenmerge:screenmerge	lib/view/screenmerge/src/merge_page.c	screenmerge_read	{}
-1	0	discarded-result	//lib/view/screenmerge:screenmerge	lib/view/screenmerge/src/merge_settings.c	screenmerge_width_in	{}
-3	0	discarded-result	//lib/view/screensheet:screensheet	lib/view/screensheet/src/sheet_order.c	screensheet_drop_name	{}
-2	0	discarded-result	//lib/view/screensheet:screensheet	lib/view/screensheet/src/sheet_place.c	screensheet_drop_name	{}
-1	0	discarded-result	//lib/view/screensheet:screensheet	lib/view/screensheet/src/sheet_ways.c	screensheet_open	{}
 11	0	discarded-result	//lib/view/served:served	lib/view/served/src/served_build.c	text_at	{}
 1	0	discarded-result	//lib/view/shell:shell	lib/view/shell/src/shell_data.c	shell_open_json	{}
 1	0	discarded-result	//lib/view/shell:shell	lib/view/shell/src/shell_follow.c	follow_one	{}
@@ -985,7 +977,6 @@
 1	0	discarded-result	//systems/money/money/view_cash_books:view_cash_books	systems/money/money/view_cash_books/src/view_cash_books_counts.c	money_ledger_shared_counts_between	{}
 1	0	discarded-result	//systems/money/money/view_cash_books:view_cash_books	systems/money/money/view_cash_books/src/view_cash_books_list.c	money_ledger_shared_lines	{}
 1	0	discarded-result	//systems/money/money/view_cash_write:bench	systems/money/money/view_cash_write/tests/view_cash_write_bench.c	cwb_stage_entry	{}
-1	0	discarded-result	//systems/money/money/view_money:view_money	systems/money/money/view_money/src/view_money_sheet.c	words_long_day_text	{}
 1	0	discarded-result	//systems/money/pos/changes:bench	systems/money/pos/changes/tests/changes_bench.c	changes_bench_put_item	{}
 1	0	discarded-result	//systems/money/pos/changes:bench	systems/money/pos/changes/tests/changes_bench.c	changes_bench_put_name	{}
 1	0	discarded-result	//systems/money/pos/changes:bench	systems/money/pos/changes/tests/changes_bench.c	ev_reserve	{}
@@ -1753,23 +1744,6 @@
 1	0	fnptr-not-constant	//apps/factory/disk:disk_walk	apps/factory/disk/src/disk_walk.c	disk_finish_rest	{"callback":"disk_walk_sys_t.rest_ms","source":"port"}
 1	0	fnptr-not-constant	//apps/factory/disk:disk_walk	apps/factory/disk/src/disk_walk.c	disk_pace_step	{"callback":"disk_walk_sys_t.now_ms","source":"port"}
 1	0	fnptr-not-constant	//apps/factory/disk:disk_walk	apps/factory/disk/src/disk_walk.c	disk_walk_measure_high	{"callback":"disk_walk_sys_t.now_ms","source":"port"}
-1	0	fnptr-not-constant	//apps/factory/disk_watch:disk_watch_plan	apps/factory/disk_watch/src/disk_watch_hold.c	disk_watch_hold_read	{"callback":"disk_watch_state_t.pressure_fn","source":"port"}
-2	0	fnptr-not-constant	//apps/factory/disk_watch:disk_watch_plan	apps/factory/disk_watch/src/disk_watch_hold.c	disk_watch_hold_run_items	{"callback":"disk_watch_hold_run_items:handle","source":"parameter"}
-1	0	fnptr-not-constant	//apps/factory/disk_watch:disk_watch_plan	apps/factory/disk_watch/src/disk_watch_hold.c	disk_watch_hold_step	{"callback":"disk_watch_ops_t.rest_ms","source":"port"}
-1	0	fnptr-not-constant	//apps/factory/disk_watch:disk_watch_plan	apps/factory/disk_watch/src/disk_watch_hold.c	disk_watch_hold_tick	{"callback":"disk_watch_hold_tick:look","source":"parameter"}
-1	0	fnptr-not-constant	//apps/factory/disk_watch:disk_watch_plan	apps/factory/disk_watch/src/disk_watch_hold.c	disk_watch_hold_wait	{"callback":"disk_watch_ops_t.now_ms","source":"port"}
-1	0	fnptr-not-constant	//apps/factory/disk_watch:disk_watch_plan	apps/factory/disk_watch/src/disk_watch_plan.c	dw_plan_check_root	{"callback":"disk_watch_ops_t.root_stat","source":"port"}
-1	0	fnptr-not-constant	//apps/factory/disk_watch:disk_watch_plan	apps/factory/disk_watch/src/disk_watch_plan.c	dw_plan_emit	{"callback":"disk_watch_ops_t.write_all","source":"port"}
-1	0	fnptr-not-constant	//apps/factory/disk_watch:disk_watch_plan	apps/factory/disk_watch/src/disk_watch_plan.c	dw_plan_init_state	{"callback":"disk_watch_ops_t.now_ms","source":"port"}
-1	0	fnptr-not-constant	//apps/factory/disk_watch:disk_watch_plan	apps/factory/disk_watch/src/disk_watch_plan.c	dw_plan_look	{"callback":"disk_watch_ops_t.check_out","source":"port"}
-1	0	fnptr-not-constant	//apps/factory/disk_watch:disk_watch_plan	apps/factory/disk_watch/src/disk_watch_plan.c	dw_plan_lookup_item	{"callback":"disk_watch_ops_t.list_folders","source":"port"}
-1	0	fnptr-not-constant	//apps/factory/disk_watch:disk_watch_plan	apps/factory/disk_watch/src/disk_watch_plan.c	dw_plan_prepare_item	{"callback":"disk_watch_ops_t.now_ms","source":"port"}
-1	0	fnptr-not-constant	//apps/factory/disk_watch:disk_watch_plan	apps/factory/disk_watch/src/disk_watch_plan.c	dw_plan_run_found	{"callback":"disk_watch_ops_t.list_folders","source":"port"}
-1	0	fnptr-not-constant	//apps/factory/disk_watch:disk_watch_plan	apps/factory/disk_watch/src/disk_watch_plan.c	dw_plan_run_measure	{"callback":"disk_watch_ops_t.measure_folder","source":"port"}
-2	0	fnptr-not-constant	//apps/factory/disk_watch:disk_watch_plan	apps/factory/disk_watch/src/disk_watch_plan.c	dw_plan_run_measure	{"callback":"disk_watch_ops_t.now_ms","source":"port"}
-1	0	fnptr-not-constant	//apps/factory/disk_watch:disk_watch_plan	apps/factory/disk_watch/src/disk_watch_plan.c	dw_plan_tick	{"callback":"disk_watch_ops_t.now_ms","source":"port"}
-1	0	fnptr-not-constant	//apps/factory/disk_watch:disk_watch_plan	apps/factory/disk_watch/src/disk_watch_plan.c	dw_plan_wait	{"callback":"disk_watch_ops_t.now_ms","source":"port"}
-1	0	fnptr-not-constant	//apps/factory/disk_watch:disk_watch_plan	apps/factory/disk_watch/src/disk_watch_plan.c	dw_plan_wait	{"callback":"disk_watch_ops_t.rest_ms","source":"port"}
 1	0	fnptr-not-constant	//apps/factory/disk_watch:disk_watch_sys	apps/factory/disk_watch/src/disk_watch_sys.c	dw_sys_handle_dirent	{"source":"mutable"}
 1	0	fnptr-not-constant	//apps/factory/disk_watch:disk_watch_sys	apps/factory/disk_watch/src/disk_watch_sys.c	dw_sys_wrap_now	{"source":"mutable"}
 1	0	fnptr-not-constant	//apps/factory/disk_watch:disk_watch_sys	apps/factory/disk_watch/src/disk_watch_sys.c	dw_sys_wrap_rest	{"source":"mutable"}
@@ -2301,54 +2275,8 @@
 1	0	fnptr-not-constant	//lib/drv/socket:socket_kit	lib/drv/socket/tests/fixture_host.c	used_storage	{"callback":"ports_kfs_ops_t.free_bytes","source":"port"}
 1	0	fnptr-not-constant	//lib/drv/socket:socket_kit	lib/drv/socket/tests/fixture_net.c	advance	{"source":"mutable"}
 1	0	fnptr-not-constant	//lib/drv/socket:socket_kit	lib/drv/socket/tests/fixture_net.c	now_ms	{"source":"mutable"}
-2	0	fnptr-not-constant	//lib/drv/tailcopy:tailcopy	lib/drv/tailcopy/src/tailcopy.c	tailcopy_folder_where	{"callback":"tailcopy_sys.see","source":"port"}
-2	0	fnptr-not-constant	//lib/drv/tailcopy:tailcopy	lib/drv/tailcopy/src/tailcopy.c	tailcopy_load_sets	{"callback":"tailcopy_sys.inside","source":"port"}
 1	0	fnptr-not-constant	//lib/drv/tailcopy:tailcopy	lib/drv/tailcopy/src/tailcopy.c	tailcopy_out	{"source":"mutable"}
-1	0	fnptr-not-constant	//lib/drv/tailcopy:tailcopy	lib/drv/tailcopy/src/tailcopy.c	tailcopy_tell	{"callback":"tailcopy_config.tell","source":"port"}
-1	0	fnptr-not-constant	//lib/drv/tailcopy:tailcopy	lib/drv/tailcopy/src/tailcopy_book.c	tailcopy_book_append	{"callback":"ports_kfs_ops_t.append_sync","source":"port"}
-1	0	fnptr-not-constant	//lib/drv/tailcopy:tailcopy	lib/drv/tailcopy/src/tailcopy_book.c	tailcopy_book_bad_row	{"callback":"ports_kfs_ops_t.read_at","source":"port"}
-1	0	fnptr-not-constant	//lib/drv/tailcopy:tailcopy	lib/drv/tailcopy/src/tailcopy_book.c	tailcopy_book_compact	{"callback":"ports_kfs_ops_t.replace","source":"port"}
-1	0	fnptr-not-constant	//lib/drv/tailcopy:tailcopy	lib/drv/tailcopy/src/tailcopy_book.c	tailcopy_book_load	{"callback":"ports_kfs_ops_t.read_at","source":"port"}
-1	0	fnptr-not-constant	//lib/drv/tailcopy:tailcopy	lib/drv/tailcopy/src/tailcopy_book.c	tailcopy_book_trunc	{"callback":"ports_kfs_ops_t.truncate","source":"port"}
-1	0	fnptr-not-constant	//lib/drv/tailcopy:tailcopy	lib/drv/tailcopy/src/tailcopy_drop.c	tailcopy_drop_rm_copies	{"callback":"tailcopy_sys.newest","source":"port"}
-1	0	fnptr-not-constant	//lib/drv/tailcopy:tailcopy	lib/drv/tailcopy/src/tailcopy_drop.c	tailcopy_drop_rm_copies	{"callback":"tailcopy_sys.remove","source":"port"}
-1	0	fnptr-not-constant	//lib/drv/tailcopy:tailcopy	lib/drv/tailcopy/src/tailcopy_drop.c	tailcopy_drop_rm_orig	{"callback":"tailcopy_sys.remove","source":"port"}
-1	0	fnptr-not-constant	//lib/drv/tailcopy:tailcopy	lib/drv/tailcopy/src/tailcopy_follow.c	tailcopy_look_one	{"callback":"tailcopy_sys.see","source":"port"}
-1	0	fnptr-not-constant	//lib/drv/tailcopy:tailcopy	lib/drv/tailcopy/src/tailcopy_hash.c	tailcopy_hash_read	{"callback":"tailcopy_sys.read","source":"port"}
-1	0	fnptr-not-constant	//lib/drv/tailcopy:tailcopy	lib/drv/tailcopy/src/tailcopy_send.c	tailcopy_send_piece	{"callback":"tailcopy_sys.read","source":"port"}
-1	0	fnptr-not-constant	//lib/drv/tailcopy:tailcopy	lib/drv/tailcopy/src/tailcopy_take.c	tailcopy_append_bytes	{"callback":"tailcopy_sys.append","source":"port"}
-1	0	fnptr-not-constant	//lib/drv/tailcopy:tailcopy	lib/drv/tailcopy/src/tailcopy_take.c	tailcopy_copy_load	{"callback":"tailcopy_sys.newest","source":"port"}
-1	0	fnptr-not-constant	//lib/drv/tailcopy:tailcopy	lib/drv/tailcopy/src/tailcopy_take.c	tailcopy_drop_older	{"callback":"tailcopy_sys.remove","source":"port"}
-1	0	fnptr-not-constant	//lib/drv/tailcopy:tailcopy	lib/drv/tailcopy/src/tailcopy_take.c	tailcopy_find_newline	{"callback":"tailcopy_sys.read","source":"port"}
-1	0	fnptr-not-constant	//lib/drv/tailcopy:tailcopy	lib/drv/tailcopy/src/tailcopy_take.c	tailcopy_new_gen	{"callback":"tailcopy_sys.remove","source":"port"}
-1	0	fnptr-not-constant	//lib/drv/tailcopy:tailcopy	lib/drv/tailcopy/src/tailcopy_take.c	tailcopy_see_gen	{"callback":"tailcopy_sys.see","source":"port"}
-1	0	fnptr-not-constant	//lib/drv/tailcopy:tailcopy	lib/drv/tailcopy/src/tailcopy_take.c	tailcopy_settle	{"callback":"tailcopy_sys.sync","source":"port"}
-1	0	fnptr-not-constant	//lib/drv/tailcopy:tailcopy	lib/drv/tailcopy/src/tailcopy_take.c	tailcopy_sync_older	{"callback":"tailcopy_sys.sync","source":"port"}
 1	0	fnptr-not-constant	//lib/drv/tailcopy:tailcopy_kit	lib/drv/tailcopy/tests/tailcopy_kit.c	kit_send_from	{"source":"mutable"}
-1	0	fnptr-not-constant	//lib/drv/treeput:treeput	lib/drv/treeput/src/treeput.c	treeput_holds	{"callback":"treeput_sys.read","source":"port"}
-1	0	fnptr-not-constant	//lib/drv/treeput:treeput	lib/drv/treeput/src/treeput.c	treeput_lay_anew	{"callback":"treeput_sys.make","source":"port"}
-1	0	fnptr-not-constant	//lib/drv/treeput:treeput	lib/drv/treeput/src/treeput_clear.c	treeput_close_listing	{"callback":"treeput_sys.close","source":"port"}
-1	0	fnptr-not-constant	//lib/drv/treeput:treeput	lib/drv/treeput/src/treeput_clear.c	treeput_close_listing	{"callback":"treeput_sys.remove","source":"port"}
-1	0	fnptr-not-constant	//lib/drv/treeput:treeput	lib/drv/treeput/src/treeput_clear.c	treeput_lift	{"callback":"treeput_sys.allow","source":"port"}
-1	0	fnptr-not-constant	//lib/drv/treeput:treeput	lib/drv/treeput/src/treeput_clear.c	treeput_lift	{"callback":"treeput_sys.move","source":"port"}
-1	0	fnptr-not-constant	//lib/drv/treeput:treeput	lib/drv/treeput/src/treeput_clear.c	treeput_next_name	{"callback":"treeput_sys.list","source":"port"}
-1	0	fnptr-not-constant	//lib/drv/treeput:treeput	lib/drv/treeput/src/treeput_clear.c	treeput_open_listing	{"callback":"treeput_sys.allow","source":"port"}
-1	0	fnptr-not-constant	//lib/drv/treeput:treeput	lib/drv/treeput/src/treeput_clear.c	treeput_open_listing	{"callback":"treeput_sys.open","source":"port"}
-1	0	fnptr-not-constant	//lib/drv/treeput:treeput	lib/drv/treeput/src/treeput_clear.c	treeput_put_away	{"callback":"treeput_sys.allow","source":"port"}
-1	0	fnptr-not-constant	//lib/drv/treeput:treeput	lib/drv/treeput/src/treeput_clear.c	treeput_put_away	{"callback":"treeput_sys.move","source":"port"}
-2	0	fnptr-not-constant	//lib/drv/treeput:treeput	lib/drv/treeput/src/treeput_clear.c	treeput_remove_any	{"callback":"treeput_sys.remove","source":"port"}
-1	0	fnptr-not-constant	//lib/drv/treeput:treeput	lib/drv/treeput/src/treeput_place.c	treeput_drop_above	{"callback":"treeput_sys.close","source":"port"}
-1	0	fnptr-not-constant	//lib/drv/treeput:treeput	lib/drv/treeput/src/treeput_place.c	treeput_enter	{"callback":"treeput_sys.open","source":"port"}
-1	0	fnptr-not-constant	//lib/drv/treeput:treeput	lib/drv/treeput/src/treeput_place.c	treeput_leave	{"callback":"treeput_sys.close","source":"port"}
-1	0	fnptr-not-constant	//lib/drv/treeput:treeput	lib/drv/treeput/src/treeput_place.c	treeput_open_one	{"callback":"treeput_sys.make","source":"port"}
-2	0	fnptr-not-constant	//lib/drv/treeput:treeput	lib/drv/treeput/src/treeput_place.c	treeput_open_one	{"callback":"treeput_sys.open","source":"port"}
-1	0	fnptr-not-constant	//lib/drv/treeput:treeput	lib/drv/treeput/src/treeput_step.c	treeput_drop	{"callback":"treeput_sys.remove","source":"port"}
-1	0	fnptr-not-constant	//lib/drv/treeput:treeput	lib/drv/treeput/src/treeput_step.c	treeput_lay	{"callback":"treeput_source.bytes","source":"port"}
-1	0	fnptr-not-constant	//lib/drv/treeput:treeput	lib/drv/treeput/src/treeput_step.c	treeput_lay	{"callback":"treeput_source.repository","source":"port"}
-1	0	fnptr-not-constant	//lib/drv/treeput:treeput	lib/drv/treeput/src/treeput_step.c	treeput_make_new	{"callback":"treeput_sys.link","source":"port"}
-1	0	fnptr-not-constant	//lib/drv/treeput:treeput	lib/drv/treeput/src/treeput_step.c	treeput_make_new	{"callback":"treeput_sys.write","source":"port"}
-1	0	fnptr-not-constant	//lib/drv/treeput:treeput	lib/drv/treeput/src/treeput_step.c	treeput_remove_empty	{"callback":"treeput_sys.remove","source":"port"}
-1	0	fnptr-not-constant	//lib/drv/treeput:treeput	lib/drv/treeput/src/treeput_step.c	treeput_replace	{"callback":"treeput_sys.move","source":"port"}
 1	0	fnptr-not-constant	//lib/drv/uistream:uistream	lib/drv/uistream/src/uistream_note.c	tell	{"callback":"uistream_watch.noted","source":"port"}
 1	0	fnptr-not-constant	//lib/drv/uistream:uistream	lib/drv/uistream/src/uistream_port.c	live_due	{"callback":"uistream_watch.moved","source":"port"}
 1	0	fnptr-not-constant	//lib/drv/uistream:uistream	lib/drv/uistream/src/uistream_port.c	stream_turn	{"callback":"ports_clock_ops_t.now_ms","source":"port"}
@@ -2552,42 +2480,6 @@
 1	0	fnptr-not-constant	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	try_addr	{"callback":"pnet_sys_t.connect","source":"port"}
 1	0	fnptr-not-constant	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	try_addr	{"callback":"pnet_sys_t.socket","source":"port"}
 1	0	fnptr-not-constant	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	wait_fd	{"callback":"pnet_sys_t.poll","source":"port"}
-1	0	fnptr-not-constant	//lib/io/posix_proc:posix_proc	lib/io/posix_proc/src/child.c	child_apply_one	{"callback":"pproc_sys_t.setrlimit","source":"port"}
-1	0	fnptr-not-constant	//lib/io/posix_proc:posix_proc	lib/io/posix_proc/src/child.c	child_close_loop	{"callback":"pproc_sys_t.close","source":"port"}
-1	0	fnptr-not-constant	//lib/io/posix_proc:posix_proc	lib/io/posix_proc/src/child.c	child_close_loop	{"callback":"pproc_sys_t.getrlimit","source":"port"}
-1	0	fnptr-not-constant	//lib/io/posix_proc:posix_proc	lib/io/posix_proc/src/child.c	child_close_span	{"callback":"pproc_sys_t.close_range","source":"port"}
-1	0	fnptr-not-constant	//lib/io/posix_proc:posix_proc	lib/io/posix_proc/src/child.c	child_default_signals	{"callback":"pproc_sys_t.sigaction_default","source":"port"}
-1	0	fnptr-not-constant	//lib/io/posix_proc:posix_proc	lib/io/posix_proc/src/child.c	child_group_cwd	{"callback":"pproc_sys_t.fchdir","source":"port"}
-1	0	fnptr-not-constant	//lib/io/posix_proc:posix_proc	lib/io/posix_proc/src/child.c	child_group_cwd	{"callback":"pproc_sys_t.setpgid","source":"port"}
-1	0	fnptr-not-constant	//lib/io/posix_proc:posix_proc	lib/io/posix_proc/src/child.c	child_input	{"callback":"pproc_sys_t.dup2","source":"port"}
-1	0	fnptr-not-constant	//lib/io/posix_proc:posix_proc	lib/io/posix_proc/src/child.c	child_input	{"callback":"pproc_sys_t.open","source":"port"}
-1	0	fnptr-not-constant	//lib/io/posix_proc:posix_proc	lib/io/posix_proc/src/child.c	child_pdeathsig	{"callback":"pproc_sys_t.getppid","source":"port"}
-1	0	fnptr-not-constant	//lib/io/posix_proc:posix_proc	lib/io/posix_proc/src/child.c	child_pdeathsig	{"callback":"pproc_sys_t.prctl","source":"port"}
-1	0	fnptr-not-constant	//lib/io/posix_proc:posix_proc	lib/io/posix_proc/src/child.c	child_report	{"callback":"pproc_sys_t.exit","source":"port"}
-1	0	fnptr-not-constant	//lib/io/posix_proc:posix_proc	lib/io/posix_proc/src/child.c	child_report	{"callback":"pproc_sys_t.write","source":"port"}
-1	0	fnptr-not-constant	//lib/io/posix_proc:posix_proc	lib/io/posix_proc/src/child.c	child_reset_signals	{"callback":"pproc_sys_t.sigprocmask_reset","source":"port"}
-2	0	fnptr-not-constant	//lib/io/posix_proc:posix_proc	lib/io/posix_proc/src/child.c	child_stdio	{"callback":"pproc_sys_t.dup2","source":"port"}
-1	0	fnptr-not-constant	//lib/io/posix_proc:posix_proc	lib/io/posix_proc/src/child.c	pproc_child_run	{"callback":"pproc_sys_t.execve","source":"port"}
-1	0	fnptr-not-constant	//lib/io/posix_proc:posix_proc	lib/io/posix_proc/src/input.c	pproc_write	{"callback":"pproc_sys_t.write","source":"port"}
-1	0	fnptr-not-constant	//lib/io/posix_proc:posix_proc	lib/io/posix_proc/src/proc.c	kill_observe_exit	{"callback":"pproc_sys_t.waitid","source":"port"}
-1	0	fnptr-not-constant	//lib/io/posix_proc:posix_proc	lib/io/posix_proc/src/proc.c	kill_reap	{"callback":"pproc_sys_t.wait4","source":"port"}
-2	0	fnptr-not-constant	//lib/io/posix_proc:posix_proc	lib/io/posix_proc/src/proc.c	kill_signal	{"callback":"pproc_sys_t.kill","source":"port"}
-1	0	fnptr-not-constant	//lib/io/posix_proc:posix_proc	lib/io/posix_proc/src/proc.c	poll_kill_group	{"callback":"pproc_sys_t.kill","source":"port"}
-1	0	fnptr-not-constant	//lib/io/posix_proc:posix_proc	lib/io/posix_proc/src/proc.c	poll_observe	{"callback":"pproc_sys_t.wait4","source":"port"}
-1	0	fnptr-not-constant	//lib/io/posix_proc:posix_proc	lib/io/posix_proc/src/proc.c	poll_observe	{"callback":"pproc_sys_t.waitid","source":"port"}
-1	0	fnptr-not-constant	//lib/io/posix_proc:posix_proc	lib/io/posix_proc/src/proc.c	pproc_close_fd	{"callback":"pproc_sys_t.close","source":"port"}
-1	0	fnptr-not-constant	//lib/io/posix_proc:posix_proc	lib/io/posix_proc/src/proc.c	pproc_close_fd64	{"callback":"pproc_sys_t.close","source":"port"}
-1	0	fnptr-not-constant	//lib/io/posix_proc:posix_proc	lib/io/posix_proc/src/proc.c	pproc_read	{"callback":"pproc_sys_t.read","source":"port"}
-1	0	fnptr-not-constant	//lib/io/posix_proc:posix_proc	lib/io/posix_proc/src/start.c	end_connect	{"callback":"pproc_sys_t.pipe2","source":"port"}
-1	0	fnptr-not-constant	//lib/io/posix_proc:posix_proc	lib/io/posix_proc/src/start.c	parent_fail	{"callback":"pproc_sys_t.kill","source":"port"}
-1	0	fnptr-not-constant	//lib/io/posix_proc:posix_proc	lib/io/posix_proc/src/start.c	parent_join_group	{"callback":"pproc_sys_t.setpgid","source":"port"}
-1	0	fnptr-not-constant	//lib/io/posix_proc:posix_proc	lib/io/posix_proc/src/start.c	parent_nonblock	{"callback":"pproc_sys_t.fcntl","source":"port"}
-1	0	fnptr-not-constant	//lib/io/posix_proc:posix_proc	lib/io/posix_proc/src/start.c	parent_setup	{"callback":"pproc_sys_t.pidfd_open","source":"port"}
-1	0	fnptr-not-constant	//lib/io/posix_proc:posix_proc	lib/io/posix_proc/src/start.c	pproc_start_poll	{"callback":"pproc_sys_t.read","source":"port"}
-1	0	fnptr-not-constant	//lib/io/posix_proc:posix_proc	lib/io/posix_proc/src/start.c	start_checked	{"callback":"pproc_sys_t.getpid","source":"port"}
-1	0	fnptr-not-constant	//lib/io/posix_proc:posix_proc	lib/io/posix_proc/src/start.c	start_launch	{"callback":"pproc_sys_t.fork","source":"port"}
-2	0	fnptr-not-constant	//lib/io/posix_proc:posix_proc	lib/io/posix_proc/src/start.c	start_poll_fail	{"callback":"pproc_sys_t.kill","source":"port"}
-1	0	fnptr-not-constant	//lib/io/posix_proc:posix_proc	lib/io/posix_proc/src/start.c	start_reap	{"callback":"pproc_sys_t.wait4","source":"port"}
 1	0	fnptr-not-constant	//lib/io/posix_rand:posix_rand	lib/io/posix_rand/src/rand.c	fill_loop	{"callback":"prand_sys_t.get","source":"port"}
 2	0	fnptr-not-constant	//lib/io/posix_twin:posix_twin	lib/io/posix_twin/src/twin.c	map_views	{"callback":"ptwin_sys.map","source":"port"}
 1	0	fnptr-not-constant	//lib/io/posix_twin:posix_twin	lib/io/posix_twin/src/twin.c	map_views	{"callback":"ptwin_sys.resize","source":"port"}
@@ -2745,33 +2637,6 @@
 1	0	fnptr-not-constant	//lib/rt/evwire:evwire	lib/rt/evwire/src/evwire_walk.c	refs_of	{"callback":"refs_of:rule","source":"parameter"}
 1	0	fnptr-not-constant	//lib/rt/evwire:evwire	lib/rt/evwire/src/evwire_walk.c	selector_rows	{"source":"mutable"}
 1	0	fnptr-not-constant	//lib/rt/evwire:evwire	lib/rt/evwire/src/evwire_walk.c	system_subsystems	{"callback":"system_subsystems:visitor","source":"parameter"}
-1	0	fnptr-not-constant	//lib/rt/rawfile:rawfile	lib/rt/rawfile/src/rawfile_begin.c	rawfile_begin	{"callback":"ports_kfs_ops_t.read_at","source":"port"}
-2	0	fnptr-not-constant	//lib/rt/rawfile:rawfile	lib/rt/rawfile/src/rawfile_commit.c	commit_write	{"callback":"ports_kfs_ops_t.append_sync","source":"port"}
-1	0	fnptr-not-constant	//lib/rt/rawfile:rawfile	lib/rt/rawfile/src/rawfile_commit.c	rawfile_commit_failed	{"callback":"ports_kfs_ops_t.truncate","source":"port"}
-1	0	fnptr-not-constant	//lib/rt/rawfile:rawfile	lib/rt/rawfile/src/rawfile_create.c	rawfile_create	{"callback":"ports_kfs_ops_t.replace","source":"port"}
-1	0	fnptr-not-constant	//lib/rt/rawfile:rawfile	lib/rt/rawfile/src/rawfile_create.c	rawfile_create	{"callback":"ports_random_ops_t.fill","source":"port"}
-1	0	fnptr-not-constant	//lib/rt/rawfile:rawfile	lib/rt/rawfile/src/rawfile_cursor.c	read_into	{"callback":"ports_kfs_ops_t.read_at","source":"port"}
-1	0	fnptr-not-constant	//lib/rt/rawfile:rawfile	lib/rt/rawfile/src/rawfile_cut.c	rawfile_cut_back	{"callback":"ports_kfs_ops_t.truncate","source":"port"}
-1	0	fnptr-not-constant	//lib/rt/rawfile:rawfile	lib/rt/rawfile/src/rawfile_cut.c	rawfile_side_has_room	{"callback":"ports_kfs_ops_t.read_all","source":"port"}
-2	0	fnptr-not-constant	//lib/rt/rawfile:rawfile	lib/rt/rawfile/src/rawfile_cut.c	rawfile_side_save	{"callback":"ports_kfs_ops_t.append_sync","source":"port"}
-1	0	fnptr-not-constant	//lib/rt/rawfile:rawfile	lib/rt/rawfile/src/rawfile_open.c	probe_size	{"callback":"ports_kfs_ops_t.read_all","source":"port"}
-1	0	fnptr-not-constant	//lib/rt/rawfile:rawfile	lib/rt/rawfile/src/rawfile_open.c	rawfile_read_header	{"callback":"ports_kfs_ops_t.read_at","source":"port"}
-1	0	fnptr-not-constant	//lib/rt/rawfile:rawfile	lib/rt/rawfile/src/rawfile_poison.c	rawfile_mark_probe	{"callback":"ports_kfs_ops_t.read_all","source":"port"}
-1	0	fnptr-not-constant	//lib/rt/rawfile:rawfile	lib/rt/rawfile/src/rawfile_poison.c	rawfile_mark_write	{"callback":"ports_kfs_ops_t.replace","source":"port"}
-1	0	fnptr-not-constant	//lib/rt/rawfile:rawfile	lib/rt/rawfile/src/rawfile_poison.c	rawfile_unpoison	{"callback":"ports_kfs_ops_t.remove","source":"port"}
-1	0	fnptr-not-constant	//lib/rt/rawfile:rawfile	lib/rt/rawfile/src/rawfile_resolve.c	read_origin	{"callback":"ports_kfs_ops_t.read_at","source":"port"}
-1	0	fnptr-not-constant	//lib/rt/rawfile:rawfile	lib/rt/rawfile/src/rawfile_take.c	rawfile_begin_copy	{"callback":"ports_kfs_ops_t.read_all","source":"port"}
-1	0	fnptr-not-constant	//lib/rt/rawfile:rawfile	lib/rt/rawfile/src/rawfile_take.c	rawfile_begin_copy	{"callback":"ports_kfs_ops_t.replace","source":"port"}
-2	0	fnptr-not-constant	//lib/rt/rawfile:rawfile	lib/rt/rawfile/src/rawfile_take.c	write_group	{"callback":"ports_kfs_ops_t.append_sync","source":"port"}
-1	0	fnptr-not-constant	//lib/rt/rawfile:rawfile	lib/rt/rawfile/src/rawfile_walk.c	hold_window	{"callback":"ports_kfs_ops_t.read_at","source":"port"}
-1	0	fnptr-not-constant	//lib/rt/rawfile:rawfile	lib/rt/rawfile/src/rawfile_walk.c	visit_group	{"callback":"rawfile_open_args.visit","source":"port"}
-1	0	fnptr-not-constant	//lib/rt/rawfile:rawfile_fixture	lib/rt/rawfile/tests/rawfile_fixture.c	fixture_append_raw	{"callback":"ports_kfs_ops_t.append_sync","source":"port"}
-1	0	fnptr-not-constant	//lib/rt/rawfile:rawfile_fixture	lib/rt/rawfile/tests/rawfile_fixture.c	fixture_exists	{"callback":"ports_kfs_ops_t.read_all","source":"port"}
-1	0	fnptr-not-constant	//lib/rt/rawfile:rawfile_fixture	lib/rt/rawfile/tests/rawfile_fixture.c	fixture_read	{"callback":"ports_kfs_ops_t.read_at","source":"port"}
-1	0	fnptr-not-constant	//lib/rt/rawfile:rawfile_fixture	lib/rt/rawfile/tests/rawfile_fixture.c	fixture_replace_raw	{"callback":"ports_kfs_ops_t.replace","source":"port"}
-1	0	fnptr-not-constant	//lib/rt/rawfile:rawfile_fixture	lib/rt/rawfile/tests/rawfile_fixture.c	fixture_size	{"callback":"ports_kfs_ops_t.read_all","source":"port"}
-1	0	fnptr-not-constant	//lib/rt/rawfile:rawfile_refkit	lib/rt/rawfile/tests/rawfile_refkit.c	refkit_truncate	{"callback":"ports_kfs_ops_t.truncate","source":"port"}
-1	0	fnptr-not-constant	//lib/rt/rawfile:rawfile_side	lib/rt/rawfile/tests/rawfile_side.c	read_whole	{"callback":"ports_kfs_ops_t.read_all","source":"port"}
 1	0	fnptr-not-constant	//lib/sim/accountsim:accountsim	lib/sim/accountsim/src/accountsim_turn.c	tell	{"source":"mutable"}
 1	0	fnptr-not-constant	//lib/sim/accountsim:accountsim_kit	lib/sim/accountsim/tests/accountsim_kit.c	told	{"source":"mutable"}
 1	0	fnptr-not-constant	//lib/sim/appjudge:appjudge	lib/sim/appjudge/src/appjudge_read.c	fill	{"callback":"ports_kfs_ops_t.read_at","source":"port"}
@@ -2882,7 +2747,6 @@
 1	0	fnptr-not-constant	//lib/view/screenframe:screenframe	lib/view/screenframe/src/screenframe_notes.c	frame_notes_words	{"callback":"frame_note.says","source":"port"}
 1	0	fnptr-not-constant	//lib/view/screenframe:screenframe	lib/view/screenframe/src/screenframe_notes.c	notes_own	{"callback":"frame_note.shown","source":"port"}
 1	0	fnptr-not-constant	//lib/view/screenframe:screenframe	lib/view/screenframe/src/screenframe_room.c	room_message	{"callback":"room_kind.read","source":"port"}
-1	0	fnptr-not-constant	//lib/view/screenmerge:screenmerge	lib/view/screenmerge/src/merge_rights.c	screenmerge_sees	{"callback":"screenmerge_asker.sees","source":"port"}
 1	0	fnptr-not-constant	//lib/view/uiscreens:uiscreens	lib/view/uiscreens/src/uiscreens.c	draw_one	{"callback":"uiscreens_look.render","source":"port"}
 1	0	fnptr-not-constant	//lib/view/uiscreens:uiscreens	lib/view/uiscreens/src/uiscreens.c	note_answer	{"callback":"uiscreens_look.answered","source":"port"}
 1	0	fnptr-not-constant	//lib/view/viewerscreens:viewerscreens	lib/view/viewerscreens/src/viewerscreens.c	draw_one	{"callback":"viewerscreens_look.render","source":"port"}
@@ -2904,23 +2768,6 @@
 1	0	fnptr-not-constant	//systems/factory_work/run/run_keep:ends_once	systems/factory_work/run/run_keep/tests/ends_once.c	ends_later	{"callback":"ends_case.end","source":"port"}
 3	0	fnptr-not-constant	//systems/factory_work/run/run_keep:ends_once	systems/factory_work/run/run_keep/tests/ends_once.c	ends_later	{"callback":"ends_case.view","source":"port"}
 1	0	fnptr-not-constant	//systems/front/notify/alerts:bench	systems/front/notify/alerts/tests/alerts_direct.c	alerts_direct_run	{"callback":"ev_handler.handle","source":"port"}
-1	0	fnptr-not-constant	//systems/front/notify/catalog:full_list_kit	systems/front/notify/catalog/tests/full_list_kit.c	answer	{"callback":"full_list_raiser.step","source":"port"}
-1	0	fnptr-not-constant	//systems/front/notify/catalog:full_list_kit	systems/front/notify/catalog/tests/full_list_kit.c	answer_opened	{"callback":"full_list_raiser.step","source":"port"}
-1	0	fnptr-not-constant	//systems/front/notify/catalog:full_list_kit	systems/front/notify/catalog/tests/full_list_kit.c	begin	{"callback":"full_list_raiser.from_s","source":"port"}
-1	0	fnptr-not-constant	//systems/front/notify/catalog:full_list_kit	systems/front/notify/catalog/tests/full_list_kit.c	begin	{"callback":"full_list_raiser.open","source":"port"}
-1	0	fnptr-not-constant	//systems/front/notify/catalog:full_list_kit	systems/front/notify/catalog/tests/full_list_kit.c	book_after	{"callback":"full_list_raiser.book","source":"port"}
-2	0	fnptr-not-constant	//systems/front/notify/catalog:full_list_kit	systems/front/notify/catalog/tests/full_list_kit.c	full_list_changes_only_the_wait	{"callback":"full_list_raiser.until_s","source":"port"}
-1	0	fnptr-not-constant	//systems/front/notify/catalog:full_list_kit	systems/front/notify/catalog/tests/full_list_kit.c	full_list_stray_reply_starts_no_wait	{"callback":"full_list_raiser.until_s","source":"port"}
-1	0	fnptr-not-constant	//systems/front/notify/catalog:full_list_kit	systems/front/notify/catalog/tests/full_list_kit.c	play_until	{"callback":"full_list_raiser.wake_s","source":"port"}
-1	0	fnptr-not-constant	//systems/front/notify/catalog:full_list_kit	systems/front/notify/catalog/tests/full_list_kit.c	started_again	{"callback":"full_list_raiser.kit","source":"port"}
-1	0	fnptr-not-constant	//systems/front/notify/catalog:full_list_kit	systems/front/notify/catalog/tests/full_list_kit.c	started_again	{"callback":"full_list_raiser.start","source":"port"}
-2	0	fnptr-not-constant	//systems/front/notify/catalog:full_list_kit	systems/front/notify/catalog/tests/full_list_kit.c	started_again	{"callback":"full_list_raiser.until_s","source":"port"}
-1	0	fnptr-not-constant	//systems/front/notify/catalog:full_list_kit	systems/front/notify/catalog/tests/full_list_kit.c	started_again	{"callback":"full_list_raiser.wake_s","source":"port"}
-1	0	fnptr-not-constant	//systems/front/notify/catalog:full_list_kit	systems/front/notify/catalog/tests/full_list_kit.c	tick	{"callback":"full_list_raiser.raised","source":"port"}
-1	0	fnptr-not-constant	//systems/front/notify/catalog:full_list_kit	systems/front/notify/catalog/tests/full_list_kit.c	tick	{"callback":"full_list_raiser.step","source":"port"}
-1	0	fnptr-not-constant	//systems/front/notify/catalog:full_list_kit	systems/front/notify/catalog/tests/full_list_kit.c	tried_again_at_once	{"callback":"full_list_raiser.until_s","source":"port"}
-1	0	fnptr-not-constant	//systems/front/notify/catalog:full_list_kit	systems/front/notify/catalog/tests/full_list_kit.c	tried_again_at_once	{"callback":"full_list_raiser.wake_s","source":"port"}
-1	0	fnptr-not-constant	//systems/front/notify/catalog:full_list_kit	systems/front/notify/catalog/tests/full_list_kit.c	waiting	{"callback":"full_list_raiser.until_s","source":"port"}
 1	0	fnptr-not-constant	//systems/front/notify/notify_ask:bench	systems/front/notify/notify_ask/tests/notify_ask_bench.c	ask_bench_run	{"source":"mutable"}
 1	0	fnptr-not-constant	//systems/front/notify/notify_ask:bench	systems/front/notify/notify_ask/tests/notify_ask_bench.c	notify_ask_bench_fold	{"source":"mutable"}
 1	0	fnptr-not-constant	//systems/front/notify/notify_view:bench	systems/front/notify/notify_view/tests/notify_view_bench.c	view_bench_run_is	{"source":"mutable"}
@@ -3418,8 +3265,6 @@
 6	8	magic-literal	//apps/club/clubd/press_ends:press_ends	apps/club/clubd/press_ends/press_ends.c		{}
 2	15	magic-literal	//apps/club/clubd:status	apps/club/clubd/clubd_states.c		{}
 4	4	magic-literal	//apps/club/clubd:status	apps/club/clubd/clubd_status_main.c		{}
-2	127	magic-literal	//apps/club/face/evening:evening	apps/club/face/evening/src/evening_emit.c		{}
-6	14	magic-literal	//apps/club/face/lead:lead	apps/club/face/lead/src/lead.c		{}
 2	10	magic-literal	//apps/club/face/month:month	apps/club/face/month/src/month_join.c		{}
 2	2166136261	magic-literal	//apps/club/face/month:month	apps/club/face/month/src/month_needs.c		{}
 2	2	magic-literal	//apps/club/face/night:night	apps/club/face/night/src/night_lead.c		{}
@@ -3520,8 +3365,6 @@
 4	16	magic-literal	//apps/fleet/list:list	apps/fleet/list/src/fleetlist_line.c		{}
 1	2	magic-literal	//apps/fleet/list:list	apps/fleet/list/src/fleetlist_main.c		{}
 1	64	magic-literal	//lib/base/core:core	lib/base/core/arena.h		{}
-2	10	magic-literal	//lib/base/core:core	lib/base/core/src/buf.c		{}
-4	10	magic-literal	//lib/base/core:core	lib/base/core/src/parse.c		{}
 9	3	magic-literal	//lib/draw/ink:ink	lib/draw/ink/src/ink.c		{}
 4	2	magic-literal	//lib/draw/ink:ink	lib/draw/ink/src/ink_raster.c		{}
 6	4	magic-literal	//lib/drv/agebox:agebox	lib/drv/agebox/src/agebox.c		{}
@@ -4016,7 +3859,6 @@
 1	2	magic-literal	//lib/view/screenframe:screenframe	lib/view/screenframe/src/screenframe_signs.c		{}
 1	127	magic-literal	//lib/view/screenline:screenline	lib/view/screenline/src/screenline_read.c		{}
 2	127	magic-literal	//lib/view/screenline:screenline	lib/view/screenline/src/screenline_words.c		{}
-1	2	magic-literal	//lib/view/screensheet:screensheet	lib/view/screensheet/src/sheet_ways.c		{}
 2	2	magic-literal	//lib/view/screentext:screentext	lib/view/screentext/src/screentext_call.c		{}
 1	127	magic-literal	//lib/view/screentext:screentext	lib/view/screentext/src/screentext_fold.c		{}
 2	2	magic-literal	//lib/view/screenweight:screenweight	lib/view/screenweight/src/screenweight.c		{}
@@ -4092,11 +3934,6 @@
 1	2	magic-literal	//systems/factory_work/run/disk_words:disk_words	systems/factory_work/run/disk_words/src/disk_words_lines.c		{}
 11	226	magic-literal	//systems/factory_work/run/hide:hide	systems/factory_work/run/hide/src/hide.c		{}
 2	2	magic-literal	//systems/factory_work/run/page_rows:page_rows	systems/factory_work/run/page_rows/src/page_rows.c		{}
-2	255	magic-literal	//systems/factory_work/run/patch:patch	systems/factory_work/run/patch/src/patch_check.c		{}
-47	18	magic-literal	//systems/factory_work/run/patch:patch	systems/factory_work/run/patch/src/patch_parse.c		{}
-3	32	magic-literal	//systems/factory_work/run/patch:patch	systems/factory_work/run/patch/src/patch_path.c		{}
-3	10	magic-literal	//systems/factory_work/run/patch:patch	systems/factory_work/run/patch/src/patch_rows.c		{}
-11	226	magic-literal	//systems/factory_work/run/patch:patch	systems/factory_work/run/patch/src/patch_text.c		{}
 4	3	magic-literal	//systems/factory_work/run/publish:publish	systems/factory_work/run/publish/src/publish_name.c		{}
 1	2	magic-literal	//systems/factory_work/run/publish:publish	systems/factory_work/run/publish/src/publish_text.c		{}
 8	10	magic-literal	//systems/factory_work/run/pull:pull	systems/factory_work/run/pull/src/pull_check.c		{}
@@ -4134,7 +3971,6 @@
 2	3	magic-literal	//systems/house/knowhow/knowhow_ask:knowhow_ask	systems/house/knowhow/knowhow_ask/src/knowhow_ask_glue.c		{}
 2	2	magic-literal	//systems/house/knowhow/knowhow_columns:knowhow_columns	systems/house/knowhow/knowhow_columns/src/knowhow_columns_get.c		{}
 4	192	magic-literal	//systems/house/knowhow/knowhow_columns:knowhow_columns	systems/house/knowhow/knowhow_columns/src/knowhow_columns_helpers.c		{}
-1	2	magic-literal	//systems/house/knowhow/knowhow_columns:knowhow_columns	systems/house/knowhow/knowhow_columns/src/knowhow_columns_line.c		{}
 1	2	magic-literal	//systems/house/knowhow/knowhow_columns:knowhow_columns	systems/house/knowhow/knowhow_columns/src/knowhow_columns_list.c		{}
 4	2	magic-literal	//systems/house/knowhow/knowhow_columns:knowhow_columns	systems/house/knowhow/knowhow_columns/src/knowhow_columns_order.c		{}
 4	63	magic-literal	//systems/house/knowhow/knowhow_columns:knowhow_columns	systems/house/knowhow/knowhow_columns/src/knowhow_columns_page.c		{}
@@ -4176,9 +4012,6 @@
 1	2	magic-literal	//systems/inbox/sources/hooks_send:hooks_send	systems/inbox/sources/hooks_send/src/hooks_send_request.c		{}
 6	1000000	magic-literal	//systems/inbox/sources/hooks_send:hooks_send	systems/inbox/sources/hooks_send/src/hooks_send_select.c		{}
 5	16	magic-literal	//systems/inbox/sources/hooks_send:hooks_send	systems/inbox/sources/hooks_send/src/hooks_send_sync.c		{}
-3	10	magic-literal	//systems/inbox/sources/reviews_answer:reviews_answer	systems/inbox/sources/reviews_answer/src/reviews_answer_hash.c		{}
-3	32	magic-literal	//systems/inbox/sources/reviews_answer:reviews_answer	systems/inbox/sources/reviews_answer/src/reviews_answer_json.c		{}
-62	100000000	magic-literal	//systems/inbox/sources/reviews_answer:reviews_answer	systems/inbox/sources/reviews_answer/src/reviews_answer_time.c		{}
 2	253	magic-literal	//systems/inbox/sources/reviews_in:core	systems/inbox/sources/reviews_in/src/reviews_in_fold.c		{}
 1	1000000	magic-literal	//systems/inbox/sources/reviews_in:parse	systems/inbox/sources/reviews_in/src/reviews_in_parse.c		{}
 2	2	magic-literal	//systems/inbox/sources/reviews_in:sync	systems/inbox/sources/reviews_in/src/reviews_in_sync.c		{}
@@ -4285,13 +4118,10 @@
 1	2	magic-literal	//systems/money/money/view_cash_books:view_cash_books	systems/money/money/view_cash_books/src/view_cash_books_summary.c		{}
 1	100	magic-literal	//systems/money/money/view_cash_write:view_cash_write	systems/money/money/view_cash_write/src/view_cash_write_after.c		{}
 1	2	magic-literal	//systems/money/money/view_cash_write:view_cash_write	systems/money/money/view_cash_write/src/view_cash_write_glue.c		{}
-1	2	magic-literal	//systems/money/money/view_costs:view_costs	systems/money/money/view_costs/src/view_costs_lines.c		{}
 1	2	magic-literal	//systems/money/money/view_money:view_money	systems/money/money/view_money/src/view_money_glue.c		{}
 8	1000	magic-literal	//systems/money/money/view_money:view_money	systems/money/money/view_money/src/view_money_text.c		{}
 2	10	magic-literal	//systems/money/pos/changes:changes	systems/money/pos/changes/src/changes_text.c		{}
-1	3	magic-literal	//systems/money/pos/items:items	systems/money/pos/items/src/items_put.c		{}
 1	2	magic-literal	//systems/money/pos/items:items	systems/money/pos/items/src/items_select.c		{}
-38	244	magic-literal	//systems/money/pos/items:items	systems/money/pos/items/src/items_text.c		{}
 2	127	magic-literal	//systems/money/pos/pos_ask:pos_ask	systems/money/pos/pos_ask/src/pos_ask_fields.c		{}
 7	127	magic-literal	//systems/money/pos/view_categories:view_categories	systems/money/pos/view_categories/src/view_categories_waits.c		{}
 12	244	magic-literal	//systems/money/pos/view_products:view_products	systems/money/pos/view_products/src/view_products_asked.c		{}
@@ -4399,13 +4229,6 @@
 1	1000000	magic-literal	//systems/posting/channels/facebook:facebook_parse	systems/posting/channels/facebook/src/facebook_parse_ok.c		{}
 3	15	magic-literal	//systems/posting/channels/facebook:facebook_request	systems/posting/channels/facebook/src/facebook_request.c		{}
 1	2	magic-literal	//systems/posting/channels/gbp:gbp	systems/posting/channels/gbp/src/gbp_glue.c		{}
-2	10	magic-literal	//systems/posting/channels/gbp:gbp_parse	systems/posting/channels/gbp/src/gbp_parse_error.c		{}
-2	16	magic-literal	//systems/posting/channels/gbp:gbp_parse	systems/posting/channels/gbp/src/gbp_parse_json.c		{}
-32	599	magic-literal	//systems/posting/channels/gbp:gbp_parse	systems/posting/channels/gbp/src/gbp_parse_verdict.c		{}
-1	2	magic-literal	//systems/posting/channels/gbp:gbp_request	systems/posting/channels/gbp/src/gbp_request_check.c		{}
-1	1000000	magic-literal	//systems/posting/channels/gbp:gbp_request	systems/posting/channels/gbp/src/gbp_request_link.c		{}
-59	146096	magic-literal	//systems/posting/channels/gbp_common:gbp_common	systems/posting/channels/gbp_common/src/gbp_time.c		{}
-2	127	magic-literal	//systems/posting/channels/gbp_common:gbp_common	systems/posting/channels/gbp_common/src/gbp_utf8.c		{}
 1	2	magic-literal	//systems/posting/channels/instagram:instagram	systems/posting/channels/instagram/src/instagram_glue.c		{}
 1	1000000	magic-literal	//systems/posting/channels/instagram:instagram	systems/posting/channels/instagram/src/instagram_on.c		{}
 14	65535	magic-literal	//systems/posting/channels/instagram:instagram_common	systems/posting/channels/instagram/src/instagram_common.c		{}
@@ -4567,7 +4390,6 @@
 3	255	magic-literal	//systems/posting/shared/posting_approval:posting_approval	systems/posting/shared/posting_approval/src/posting_approval.c		{}
 1	5	magic-literal	//systems/posting/shared/posting_approval:posting_approval	systems/posting/shared/posting_approval/src/posting_button.c		{}
 13	255	magic-literal	//systems/posting/shared/posting_approval:posting_approval	systems/posting/shared/posting_approval/src/posting_content_digest.c		{}
-100	1114111	magic-literal	//systems/posting/shared/posting_desk_json:posting_desk_json	systems/posting/shared/posting_desk_json/src/posting_desk_json.c		{}
 5	6	magic-literal	//systems/posting/shared/posting_event_book:posting_event_book	systems/posting/shared/posting_event_book/src/posting_event_book_facts.c		{}
 3	1000000	magic-literal	//systems/posting/shared/posting_event_times:posting_event_times	systems/posting/shared/posting_event_times/src/posting_event_times.c		{}
 3	10	magic-literal	//systems/posting/shared/posting_media:posting_media	systems/posting/shared/posting_media/src/posting_media.c		{}
@@ -4686,4 +4508,3 @@
 1	23	statement-count	//systems/posting/shared/posting_event_times:history_kit	systems/posting/shared/posting_event_times/tests/posting_history_kit.c	history_kit_fill	{"limit":20}
 1	23	statement-count	//systems/venue/staff/view_records:model	systems/venue/staff/view_records/tests/view_records_model.c	body	{"limit":20}
 1	25	statement-count	//systems/venue/staff/view_records:model	systems/venue/staff/view_records/tests/view_records_model.c	refusal_words	{"limit":20}
-1	0	unchecked-narrowing-cast	//lib/view/screenmerge:kit	lib/view/screenmerge/tests/merge_kit.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}

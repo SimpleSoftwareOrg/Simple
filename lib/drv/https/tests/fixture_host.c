@@ -184,7 +184,8 @@ static bool open_all(void) {
     blobs_config store = {.host = &https_fx_host, .files = simfs_port(&https_fx_blob_fs), .kinds = blob_kinds,
                           .windows = &windows, .kind_count = 2};
     https_config config = https_fx_config();
-    evhost_config hosting = host_config();
+    static evhost_config hosting;
+    hosting = host_config();
     if (!blobs_init(&https_fx_store, &store) || !https_init(&fx_driver, &config)) return false;
     evhost_set_blobs(&https_fx_host, blobs_window, &https_fx_store);
     return evhost_open(&https_fx_host, &hosting, NULL) == EVHOST_OK && https_fx_run();

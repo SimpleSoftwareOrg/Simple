@@ -54,7 +54,7 @@ ports_kfs_err_t posix_fs_op_replace(void *c, core_str_t name, const void *p, siz
     char nm[PORTS_KFS_NAME_MAX + 1u];
     char tmp[POSIX_FS_TEMP_NAME_MAX + 1u];
     ports_kfs_err_t st;
-    int64_t r;
+    int fd = -1;
     if (f == NULL || (n > 0u && p == NULL) || n > POSIX_FS_MAX_SIZE) {
         return PORTS_KFS_E_ARG;
     }
@@ -63,12 +63,12 @@ ports_kfs_err_t posix_fs_op_replace(void *c, core_str_t name, const void *p, siz
         return st;
     }
     temp_name(name, tmp);
-    r = posix_fs_c_openat(f, tmp, POSIX_FS_OPEN_TEMP);
+    int64_t r = posix_fs_c_openat(f, tmp, POSIX_FS_OPEN_TEMP, &fd);
     if (r < 0) {
         return posix_fs_map(r);
     }
-    st = replace_fill(f, (int)r, p, n, mode);
-    posix_fs_c_close(f, (int)r);
+    st = replace_fill(f, fd, p, n, mode);
+    posix_fs_c_close(f, fd);
     if (st == PORTS_KFS_OK) {
         do { r = f->sys->renameat(f->sys_ctx, f->dir_fd, tmp, nm); } while (r == -EINTR);
         st = r < 0 ? posix_fs_map(r) : PORTS_KFS_OK;

@@ -51,7 +51,7 @@ static bool segment_ok(const unsigned char *text, size_t len) {
     if (len == 1) {
         return false;
     }
-    return !(len == 2 && text[1] == '.');
+    return !(len == sizeof ".." - 1 && text[1] == '.');
 }
 
 static bool path_segments_ok(const unsigned char *path, size_t len) {
@@ -75,14 +75,17 @@ bool patch_path_ok_bytes(const unsigned char *path, size_t len) {
     return path_chars_ok(path, len) && path_segments_ok(path, len);
 }
 
+enum { PATCH_LOWER_CASE_BIT = 0x20 };
+
 static unsigned char ascii_lower(unsigned char byte) {
     if (byte >= 'A' && byte <= 'Z') {
-        return byte | 0x20u;
+        return byte | PATCH_LOWER_CASE_BIT;
     }
     return byte;
 }
 
-static bool segment_is(const unsigned char *text, size_t len, const char *word, size_t word_len) {
+static bool segment_is(const unsigned char *text, size_t len, const char *word) {
+    size_t word_len = strlen(word);
     if (len != word_len) {
         return false;
     }
@@ -96,7 +99,7 @@ static bool segment_is(const unsigned char *text, size_t len, const char *word, 
 
 static bool word_in(const unsigned char *text, size_t len, const char *const *words, size_t count) {
     for (size_t index = 0; index < count; index++) {
-        if (segment_is(text, len, words[index], strlen(words[index]))) {
+        if (segment_is(text, len, words[index])) {
             return true;
         }
     }
@@ -122,7 +125,7 @@ bool patch_path_denied_bytes(const unsigned char *path, size_t len) {
     if (path == NULL || len == 0) {
         return false;
     }
-    if (segment_is(path, len, ".gitmodules", 11)) {
+    if (segment_is(path, len, ".gitmodules")) {
         return true;
     }
     size_t start = 0;

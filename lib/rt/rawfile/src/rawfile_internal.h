@@ -86,9 +86,12 @@ __attribute__((warn_unused_result)) rawfile_rc rawfile_create(const rawfile_open
 __attribute__((warn_unused_result)) bool rawfile_name_fits(core_str_t name);
 __attribute__((warn_unused_result)) rawfile_rc rawfile_read_header(rawfile_walk_state *walk, uint32_t *group_max, uint64_t *value);
 __attribute__((warn_unused_result)) bool rawfile_place_given(const rawfile_place *place);
+__attribute__((warn_unused_result)) rawfile_rc rawfile_open_checks(const rawfile_open_args *args);
+__attribute__((warn_unused_result)) rawfile_rc rawfile_start(rawfile_walk_state *walk);
 __attribute__((warn_unused_result)) rawfile_rc rawfile_begin(rawfile_walk_state *walk);
 __attribute__((warn_unused_result)) rawfile_rc rawfile_commit_failed(rawfile *file, ports_kfs_err_t cause);
 
+__attribute__((warn_unused_result)) rawfile_rc rawfile_walk_step(rawfile_walk_state *walk, bool *more);
 __attribute__((warn_unused_result)) rawfile_rc rawfile_walk(rawfile_walk_state *walk);
 __attribute__((warn_unused_result)) const unsigned char *rawfile_walk_bytes(const rawfile_walk_state *walk);
 __attribute__((warn_unused_result)) rawfile_rc rawfile_walk_find(rawfile_walk_state *walk, uint32_t *group_bytes, bool *found);

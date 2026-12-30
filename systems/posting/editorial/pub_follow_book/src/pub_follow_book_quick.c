@@ -32,15 +32,28 @@ static bool holds_the_message(const pub_follow_action *item) {
     return item->operation == EDITORIAL_FOLLOW_OP_DELETE && item->status != PUB_FOLLOW_STATUS_WITHDRAWN;
 }
 
-bool pub_follow_is_overtaken(const pub_follow_state *state, const pub_follow_action *landed, core_str_t number) {
+static bool newer_holds_the_message(const pub_follow_state *state, const pub_follow_action *landed) {
     const uint32_t count = pub_follow_count(state);
-    if (landed_elsewhere(landed, number)) return false;
-    if (pub_follow_deletion_waits(state, landed->old_pub_id, landed->channel)) return true;
-    if (pub_follow_mark_for(state, landed->pub_id, landed->channel) != NULL) return false;
     for (uint32_t index = 0; index < count; index++) {
         const pub_follow_action *item = &state->actions[index];
         if (!is_newer_of_post(item, landed) || !holds_the_message(item)) continue;
         if (message_number_same(message_of(item), message_of(landed), true)) return true;
     }
     return false;
+}
+
+bool pub_follow_stays_after_all(const pub_follow_state *state, const pub_follow_action *landed) {
+    const pub_follow_mark *mark = pub_follow_mark_for(state, landed->pub_id, landed->channel);
+    const pub_follow_action *before = pub_follow_action_for(state, landed->old_pub_id, landed->channel);
+    if (landed->operation != EDITORIAL_FOLLOW_OP_EDIT || mark == NULL || mark->state != PUB_FOLLOW_MARK_SUPERSEDED) return false;
+    if (before == NULL || before->operation != EDITORIAL_FOLLOW_OP_DELETE) return false;
+    if (before->status != PUB_FOLLOW_STATUS_FAILED && before->status != PUB_FOLLOW_STATUS_UNKNOWN) return false;
+    return !newer_holds_the_message(state, landed);
+}
+
+bool pub_follow_is_overtaken(const pub_follow_state *state, const pub_follow_action *landed, core_str_t number) {
+    if (landed_elsewhere(landed, number)) return false;
+    if (pub_follow_deletion_waits(state, landed->old_pub_id, landed->channel)) return true;
+    if (pub_follow_mark_for(state, landed->pub_id, landed->channel) != NULL) return false;
+    return newer_holds_the_message(state, landed);
 }

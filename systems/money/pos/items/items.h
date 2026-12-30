@@ -158,6 +158,13 @@ typedef struct items_group_info {
     core_str_t name;
 } items_group_info;
 
+typedef struct items_said {
+    core_str_t till;
+    core_str_t own;
+    bool cut;
+    uint8_t reserved[7];
+} items_said;
+
 typedef struct items_query {
     uint32_t group;
     bool include_retired;
@@ -224,5 +231,6 @@ void items_category_change_counts(const items_menu *menu, uint32_t *waiting, uin
 
 __attribute__((warn_unused_result)) bool items_text_ok(const char *text, size_t bytes);
 __attribute__((warn_unused_result)) bool items_fold_equal(core_str_t left, core_str_t right);
+__attribute__((warn_unused_result)) items_said items_said_of(uint8_t state, core_str_t reason);
 
 #endif

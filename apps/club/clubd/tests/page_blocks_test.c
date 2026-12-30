@@ -8,7 +8,7 @@
 #include "apps/club/face/pages.h"
 #include "ctest/ctest.h"
 
-enum { BLOCKS_TEXTS = 8 };
+enum { BLOCKS_TEXTS = 8, BLOCKS_PAGE_BYTES = 32500, BLOCKS_FACTS_BYTES = 2048 };
 
 typedef struct blocks_case {
     const char *target;
@@ -18,8 +18,8 @@ typedef struct blocks_case {
 } blocks_case;
 
 static const char BLOCKS_ON[] = "PAGE_BLOCKS=on\n";
-static const char BLOCKS_AT_BAR[] = "\"position\":\"Bar\"";
-static const char BLOCKS_AT_DOOR[] = "\"position\":\"Door\"";
+static const char BLOCKS_AT_BAR[] = "\"position_name\":\"Bar\"";
+static const char BLOCKS_AT_DOOR[] = "\"position_name\":\"Door\"";
 static const char BLOCKS_LINKS[] = "PAGE_BLOCKS=on\nPAGE_NOTE=Practice run\nPAGE_LINKS=keys:owner=https://keys.example.org;"
                                    "staff:everyone=https://staff.example.org;shift_sheet=https://sheet.example.org;site=https://www.example.org\n";
 static const char *const BLOCKS_CLUB[] = {"Masks and Mirrors", "Velvet Saturday", "Paper Lanterns", "Red Thread", "Owner Example", "Bar Example",
@@ -40,7 +40,8 @@ static const blocks_case BLOCKS_CASES[] = {
      {"\"title\":\"Tonight\"", "\"title\":\"Masks and Mirrors\"", "Slow Music and Long Letters", BLOCKS_AT_BAR, "Practice run"},
      {"www.example.org", BLOCKS_AT_DOOR, "zz-note-of-bar", "Velvet Saturday"}},
     {"/look?at=/nights&wide=412&line=38", "page02", {"Velvet Saturday", "Red Thread", "Tonight"}, {"keys.example.org", BLOCKS_AT_DOOR}},
-    {"/look?at=/night/2027-01-16&wide=412&line=38", "page02", {"Saturday 16 January", "Velvet Saturday"}, {"Paper Lanterns", BLOCKS_AT_DOOR, "Door Example"}},
+    {"/look?at=/night/2027-01-16&wide=412&line=38", "page02", {"\"night_day\":\"2027-01-16\"", "Velvet Saturday"},
+     {"Paper Lanterns", BLOCKS_AT_DOOR, "Door Example"}},
     {"/look?at=/shifts&wide=412&line=38", "page02", {"My shifts", BLOCKS_AT_BAR, "https://sheet.example.org"}, {BLOCKS_AT_DOOR, "keys.example.org"}},
     {"/look?at=/menu&wide=412&line=38", "page02", {"https://staff.example.org", "https://www.example.org"}, {"keys.example.org", "Masks and Mirrors"}},
     {"/look?at=/&wide=412&line=38", "page03", {"Masks and Mirrors", BLOCKS_AT_DOOR}, {BLOCKS_AT_BAR, "Bar Example", "keys.example.org"}},
@@ -82,7 +83,7 @@ static void t_without_an_address_there_is_no_block_of_links(ctest_t *test) {
     CHECK_EQ_U64(test, page_kit_get(BLOCKS_PAGES[0], "page01"), 200);
     CHECK(test, page_kit_says("Masks and Mirrors") && !page_kit_says("openUrl") && !page_kit_says("Other pages"));
     CHECK_EQ_U64(test, page_kit_get(BLOCKS_PAGES[4], "page01"), 200);
-    CHECK(test, page_kit_says("\"_page__1\"") && !page_kit_says("\"_page__2\"") && !page_kit_says("No other pages are set") && !page_kit_says("openUrl"));
+    CHECK(test, page_kit_says("\"_page__2\"") && !page_kit_says("\"_page__3\"") && !page_kit_says("No other pages are set") && !page_kit_says("openUrl"));
 }
 
 static bool blocks_menu_ends_with(const char *last, const char *next) {
@@ -94,7 +95,7 @@ static void t_links_that_are_closed_leave_no_block(ctest_t *test) {
     CHECK_EQ_U64(test, page_kit_get(BLOCKS_PAGES[4], "page02"), 200);
     CHECK(test, blocks_menu_ends_with("\"_page__0\"", "\"_page__1\"") && !page_kit_says("keys.example.org"));
     CHECK_EQ_U64(test, page_kit_get(BLOCKS_PAGES[4], "page01"), 200);
-    CHECK(test, page_kit_says("https://keys.example.org") && blocks_menu_ends_with("\"_page__1\"", "\"_page__2\""));
+    CHECK(test, page_kit_says("https://keys.example.org") && blocks_menu_ends_with("\"_page__2\"", "\"_page__3\""));
 }
 
 static void t_the_viewer_sees_open_columns_and_prices_only(ctest_t *test) {
@@ -141,7 +142,7 @@ static void t_the_nights_that_are_over_can_be_reached(ctest_t *test) {
     CHECK(test, page_kit_says("Earlier nights") && page_kit_says("No night is over yet.") && !page_kit_says("Show earlier nights"));
     hostsim_wall_set(&clubd_kit_sim, four_nights_later);
     CHECK_EQ_U64(test, page_kit_get("/look?at=/nights&wide=412&line=38", "page02"), 200);
-    CHECK(test, page_kit_says("Show earlier nights") && page_kit_says("Velvet Saturday") && page_kit_says("\"day_short\":\"Sat 16 Jan\""));
+    CHECK(test, page_kit_says("Show earlier nights") && page_kit_says("Velvet Saturday") && page_kit_says("\"night_day\":\"2027-01-16\""));
     CHECK(test, !page_kit_says("No night is over yet."));
 }
 
@@ -177,7 +178,8 @@ static void t_tonight_leads_once(ctest_t *test) {
     CHECK(test, page_kit_says("\"title\":\"Tonight\"") && page_kit_says("\"### Tonight\""));
     CHECK(test, page_kit_says("\"title\":\"Masks and Mirrors\""));
     CHECK(test, !page_kit_says("Tonight's event") && !page_kit_says("All about this night"));
-    CHECK_EQ_U64(test, blocks_count_text(page_kit_reply, "Masks and Mirrors"), 1);
+    uint32_t leading = blocks_count_text(page_kit_reply, "\"what\":\"coming\",\"leads\":true");
+    CHECK_EQ_U64(test, leading + blocks_count_text(page_kit_reply, "\"what\":\"running\",\"leads\":true"), 1);
 }
 
 static void t_no_page_has_empty_text(ctest_t *test) {
@@ -187,13 +189,27 @@ static void t_no_page_has_empty_text(ctest_t *test) {
     for (size_t index = 0; index < sizeof extra / sizeof extra[0]; index++) blocks_check_no_empty(test, extra[index], 0);
 }
 
-static void t_the_page_is_smaller_than_before(ctest_t *test) {
-    static const size_t before_bytes = 16904u;
-    size_t now_bytes = 0u;
+static size_t blocks_bytes_of_facts(void) {
+    static const char model[] = "],\"dataModel\":{";
+    size_t bytes = 0u;
+    for (const char *place = strstr(page_kit_reply, model); place != NULL; place = strstr(place + 1, model)) bytes += strcspn(place, "\n");
+    return bytes;
+}
+
+static void t_the_page_carries_its_documents_until_the_browser_keeps_them(ctest_t *test) {
     CHECK(test, page_kit_start(BLOCKS_LINKS) && page_kit_club());
     CHECK_EQ_U64(test, page_kit_get("/look?at=/&wide=412&line=38", "page01"), 200);
-    now_bytes = strlen(page_kit_reply);
-    CHECK(test, now_bytes > 0u && now_bytes < before_bytes);
+    size_t bytes = strlen(page_kit_reply);
+    CHECK(test, bytes > 0u);
+    CHECK_EQ_U64(test, bytes <= BLOCKS_PAGE_BYTES ? BLOCKS_PAGE_BYTES : bytes, BLOCKS_PAGE_BYTES);
+}
+
+static void t_the_facts_of_the_page_stay_small(ctest_t *test) {
+    CHECK(test, page_kit_start(BLOCKS_LINKS) && page_kit_club());
+    CHECK_EQ_U64(test, page_kit_get("/look?at=/&wide=412&line=38", "page01"), 200);
+    size_t bytes = blocks_bytes_of_facts();
+    CHECK(test, bytes > 0u);
+    CHECK_EQ_U64(test, bytes <= BLOCKS_FACTS_BYTES ? BLOCKS_FACTS_BYTES : bytes, BLOCKS_FACTS_BYTES);
 }
 
 static void t_tonight_has_the_next_shift_at_the_right(ctest_t *test) {
@@ -215,7 +231,9 @@ static void t_nights_keeps_the_room_for_names_in_the_days(ctest_t *test) {
 CTEST_SUITE("clubd_page_blocks", {"each_person_sees_what_is_open_to_them", t_each_person_sees_what_is_open_to_them},
             {"tonight_leads_once", t_tonight_leads_once},
             {"no_page_has_empty_text", t_no_page_has_empty_text},
-            {"the_page_is_smaller_than_before", t_the_page_is_smaller_than_before},
+            {"the_page_carries_its_documents_until_the_browser_keeps_them",
+             t_the_page_carries_its_documents_until_the_browser_keeps_them},
+            {"the_facts_of_the_page_stay_small", t_the_facts_of_the_page_stay_small},
             {"an_unknown_and_a_former_person_see_one_sentence", t_an_unknown_and_a_former_person_see_one_sentence},
             {"without_an_address_there_is_no_block_of_links", t_without_an_address_there_is_no_block_of_links},
             {"links_that_are_closed_leave_no_block", t_links_that_are_closed_leave_no_block},
