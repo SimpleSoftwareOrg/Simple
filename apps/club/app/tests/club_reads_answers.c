@@ -71,7 +71,7 @@ static bool put_answer(core_buf_t *out, core_str_t answer) {
     const json_value_t *result;
     bool error = false;
     if (!core_arena_init(&arena, arena_bytes, sizeof arena_bytes)) return false;
-    if (json_parse(&arena, answer, NULL, &root, NULL) != JSON_OK) return false;
+    if (json_parse(&arena, answer, NULL, (json_output_t){&root, NULL}) != JSON_OK) return false;
     result = json_obj_get(root, core_str_from_cstr("result"));
     (void)json_get_bool(json_obj_get(result, core_str_from_cstr("isError")), &error);
     put(out, error || result == NULL ? "answer error\n" : "answer shown\n");

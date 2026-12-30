@@ -78,7 +78,9 @@ typedef struct rootswap_signin {
     uint64_t next_ms;
     uint8_t asks_in_vain;
     bool is_held;
+    bool is_unproven;
     bool is_due;
+    https_outcome outcome;
     char host[KEYSET_HOST_MAX + 1];
     char path[ROOTSWAP_PATH_BYTES];
     core_str_t path_written;

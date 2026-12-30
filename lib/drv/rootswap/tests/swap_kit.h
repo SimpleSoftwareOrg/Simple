@@ -27,6 +27,7 @@ typedef struct swap_kit_book {
     bool begun;
     evhost_left left;
     rootswap_end end;
+    char sentence[ROOT_HEARD_BYTES];
     uint64_t begun_ms;
     uint64_t settled_ms;
     uint32_t outside_calls_at_settle;

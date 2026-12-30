@@ -40,7 +40,7 @@ static bool knowhow_ask_gdata_to_json(const rows_data *data) {
     }
     json_w_end_array(&writer);
     if (!json_w_done(&writer) || !core_arena_init(&arena, gdata_arena_buf, sizeof gdata_arena_buf)) return false;
-    return json_parse(&arena, core_buf_str(&buffer), NULL, &root, NULL) == JSON_OK;
+    return json_parse(&arena, core_buf_str(&buffer), NULL, (json_output_t){&root, NULL}) == JSON_OK;
 }
 
 static bool knowhow_ask_gdata_do(uint16_t tool, uint32_t person, uint32_t article, const char *extra) {

@@ -4,6 +4,8 @@
 #include "lib/ds/sessioncast/sessioncast.h"
 #include "lib/ds/sessioncast/src/sessioncast_internal.h"
 
+enum { MEDIAN_HALVES = 2 };
+
 enum { ONE_IN = 5, MARGIN_PARTS = 4 };
 
 typedef struct sessioncast_ladder {
@@ -42,7 +44,7 @@ static uint32_t careful_rank(uint32_t runs) {
 }
 
 static sessioncast_forecast from_runs(const uint32_t *sorted, uint32_t runs, uint32_t figure) {
-    sessioncast_forecast forecast = {.middle = sorted[(runs - 1u) / 2u] - 1u, .runs = runs};
+    sessioncast_forecast forecast = {.middle = sorted[(runs - 1u) / MEDIAN_HALVES] - 1u, .runs = runs};
     bool peak = figure == SESSIONCAST_PEAK_KIB;
     forecast.careful = peak ? with_margin(sorted[runs - 1u] - 1u) : sorted[runs - careful_rank(runs)] - 1u;
     return forecast;

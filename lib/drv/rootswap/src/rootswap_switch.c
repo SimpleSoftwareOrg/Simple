@@ -139,7 +139,7 @@ int32_t rootswap_switch(rootswap *swap) {
 
 int32_t rootswap_open(rootswap *swap) {
     const rootswap_port *port = &swap->port;
-    const rootswap_ended how = {.end = ROOTSWAP_SWITCHED, .sentence = ""};
+    const rootswap_ended how = {.end = ROOTSWAP_SWITCHED, .sentence = rootswap_signin_unproven(swap)};
     const rootswap_sight sight = rootswap_seen(swap);
     if (!port->settled(port->context, &sight, &how)) {
         rootswap_say(swap, "the answer to the order cannot be written");

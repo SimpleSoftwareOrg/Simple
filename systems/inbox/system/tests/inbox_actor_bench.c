@@ -284,12 +284,9 @@ bool actor_bench_open_without_key(void) {
     memset(&actor_host, 0, sizeof actor_host);
     actor_reset_queues();
     actor_delivery_seq = 0U;
-    if (!simfs_init(&actor_event_fs, actor_event_buf, sizeof actor_event_buf,
-                    ACTOR_EVENT_FILES, ACTOR_EVENT_DATA)) return false;
-    if (!simfs_init(&actor_blob_fs, actor_blob_buf, sizeof actor_blob_buf,
-                    ACTOR_BLOB_FILES, ACTOR_BLOB_DATA)) return false;
-    if (!simfs_init(&actor_secret_fs, actor_secret_buf, sizeof actor_secret_buf,
-                    ACTOR_SECRET_FILES, ACTOR_SECRET_DATA)) return false;
+    if (!simfs_init(&actor_event_fs, (simfs_storage){actor_event_buf, sizeof actor_event_buf}, ACTOR_EVENT_FILES, ACTOR_EVENT_DATA)) return false;
+    if (!simfs_init(&actor_blob_fs, (simfs_storage){actor_blob_buf, sizeof actor_blob_buf}, ACTOR_BLOB_FILES, ACTOR_BLOB_DATA)) return false;
+    if (!simfs_init(&actor_secret_fs, (simfs_storage){actor_secret_buf, sizeof actor_secret_buf}, ACTOR_SECRET_FILES, ACTOR_SECRET_DATA)) return false;
     simclock_init(&actor_clock, 1000U);
     simclock_wall_set(&actor_clock, ACTOR_BASE_UTC, 0U);
     return actor_load_creds() && actor_open_drivers_and_host() && actor_bench_flush_all();

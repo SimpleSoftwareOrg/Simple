@@ -64,7 +64,7 @@ static void t_an_ipv6_literal_is_no_name(ctest_t *test) {
     pnet_addr_t found[1];
     size_t count = 0;
     pnet_look_up_most(ONE_SECOND_MS);
-    CHECK(test, pnet_sys_libc.resolve(NULL, "::1", found, 1, &count) == 0 && count == 1 && found[0].family == PNET_V6);
+    CHECK(test, pnet_sys_libc.resolve(NULL, "::1", (pnet_addr_buf_t){found, 1}, &count) == 0 && count == 1 && found[0].family == PNET_V6);
     pnet_look_up_most(UINT64_MAX);
 }
 

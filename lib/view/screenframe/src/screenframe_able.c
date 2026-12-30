@@ -18,7 +18,7 @@ static bool able_read(core_str_t capabilities, core_arena_t *arena) {
                                          .max_string = SCREENFRAME_CAPABILITIES_MAX,
                                          .max_elements = ABLE_ELEMENTS};
     const json_value_t *root = NULL;
-    if (json_parse(arena, capabilities, &limits, &root, NULL) != JSON_OK) return false;
+    if (json_parse(arena, capabilities, &limits, (json_output_t){&root, NULL}) != JSON_OK) return false;
     const json_value_t *basic = json_obj_get(root, core_str_from_cstr("org_simplesoftware_jui_basic"));
     return able_listed(json_obj_get(basic, core_str_from_cstr("Text")), "juiVerbatim");
 }

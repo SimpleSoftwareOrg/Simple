@@ -98,7 +98,7 @@ bool buildask_question_read(core_str_t text, buildask_question *question) {
 }
 
 static bool buildask_order_valid(const buildask_order *order) {
-    return order->ended_count <= BUILDASK_ENDED && order->avoid % 2u == 0u && order->avoid >> BUILDASK_AVOIDABLE <= 1u;
+    return order->ended_count <= BUILDASK_ENDED && (order->avoid & 1u) == 0u && order->avoid >> BUILDASK_AVOIDABLE <= 1u;
 }
 
 static bool buildask_order_put(core_buf_t *into, buildask_order *order) {

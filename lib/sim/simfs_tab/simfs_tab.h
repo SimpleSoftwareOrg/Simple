@@ -52,8 +52,13 @@ __attribute__((warn_unused_result)) size_t simtab_used(const simtab_t *t);
 /* Offset of the content of entry idx in the data area. */
 __attribute__((warn_unused_result)) size_t simtab_off(const simtab_t *t, uint32_t idx);
 
-/* Content of entry i becomes its first `keep` bytes followed by p[0..n) (p may be NULL when n is 0). */
-void simtab_set_data(simtab_t *t, uint32_t i, size_t keep, const void *p, size_t n);
+typedef struct simtab_edit_t {
+    size_t keep;
+    const void *data;
+    size_t size;
+} simtab_edit_t;
+
+void simtab_set_data(simtab_t *t, uint32_t i, simtab_edit_t edit);
 
 /* Inserts an empty entry named `name` at index i (mode untouched). */
 void simtab_insert(simtab_t *t, uint32_t i, core_str_t name);

@@ -87,7 +87,7 @@ static void t_literal(ctest_t *t) {
         jtok_rest_t rest = {c[i].rest, c[i].len};
         jtok_lit_result_t res = {MARK, MARK};
         size_t end, err;
-        bool ok = jtok_literal((const unsigned char *)c[i].text, c[i].n, 1, rest, &res);
+        bool ok = jtok_literal((jtok_span_t){(const unsigned char *)c[i].text, c[i].n}, 1, rest, &res);
         end = res.end;
         err = res.err;
         CHECK(t, ok == c[i].ok);
@@ -101,14 +101,13 @@ static void t_literal_behind_an_offset(ctest_t *t) {
     static const jtok_rest_t ull = {"ull", 3}, none = {"", 0};
     jtok_lit_result_t r = {MARK, MARK};
     size_t end, err;
-    CHECK(t, !jtok_literal(s, 10, 2, ull, &r));
+    CHECK(t, !jtok_literal((jtok_span_t){s, 10}, 2, ull, &r));
     err = r.err;
     CHECK_EQ_U64(t, err, 4);
-    CHECK(t, jtok_literal(s, 10, 6, ull, &r));
+    CHECK(t, jtok_literal((jtok_span_t){s, 10}, 6, ull, &r));
     end = r.end;
     CHECK_EQ_U64(t, end, 9);
-    /* an empty rest matches at once, even at the end */
-    CHECK(t, jtok_literal(s, 10, 10, none, &r));
+    CHECK(t, jtok_literal((jtok_span_t){s, 10}, 10, none, &r));
     end = r.end;
     CHECK_EQ_U64(t, end, 10);
 }

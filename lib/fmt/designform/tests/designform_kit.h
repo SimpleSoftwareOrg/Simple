@@ -14,6 +14,6 @@ __attribute__((warn_unused_result)) core_str_t kit_example(designform_kind kind)
 __attribute__((warn_unused_result)) core_str_t designform_folders_example(void);
 __attribute__((warn_unused_result)) core_str_t kit_changed(kit_text *into, designform_kind kind, const char *old, const char *new);
 void designform_start(kit_text *into, designform_kind kind);
-void kit_repeat(kit_text *into, const char *pattern, uint32_t count);
+void designform_repeat(kit_text *into, const char *pattern, uint32_t count);
 
 #endif

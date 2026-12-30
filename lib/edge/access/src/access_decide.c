@@ -90,8 +90,10 @@ void edge_take_claim(edge_job *job) {
     if (check->checked != 1u || check->mode != EDGE_MODE_LOG || check->verdict == EDGETOKEN_OK) {
         return;
     }
-    outcome = claims_string(job->request.token, CLAIMS_PAYLOAD, name, job->work.scratch, CLAIMS_SCRATCH_BYTES,
-                            job->work.claim, EDGE_CLAIM_CAP, &len);
+    claims_query_t query = {job->request.token, CLAIMS_PAYLOAD, name};
+    claims_scratch_t scratch = {job->work.scratch, CLAIMS_SCRATCH_BYTES};
+    claims_buf_t out = {job->work.claim, EDGE_CLAIM_CAP, &len};
+    outcome = claims_string(query, scratch, out);
     if (outcome == CLAIMS_OK && len <= HTTP_CLAIM_MAX) {
         job->decision.claim = (core_str_t){job->work.claim, len};
     }

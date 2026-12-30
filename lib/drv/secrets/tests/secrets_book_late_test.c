@@ -84,7 +84,7 @@ static bool start_real(late_end ending) {
     late_sys.fsync = late_fsync;
     late_sys.renameat = late_rename;
     late_sys.read = late_read;
-    return late_paths() && posix_fs_open(&late_files, &late_sys, NULL, late_path, 0700) == PORTS_KFS_OK && open_book();
+    return late_paths() && posix_fs_open(&late_files, &late_sys, NULL, (posix_fs_dir_t){late_path, 0700}) == PORTS_KFS_OK && open_book();
 }
 
 static bool end_real(void) {

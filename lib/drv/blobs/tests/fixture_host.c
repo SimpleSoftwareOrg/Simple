@@ -111,7 +111,7 @@ static void default_kinds(void) {
 
 void fx_reset(void) {
     memset(&room, 0, sizeof room);
-    testfit_sure(simfs_init(&fx_event_fs, event_storage, sizeof event_storage, EVENT_FILES, EVENT_DATA_BYTES));
+    testfit_sure(simfs_init(&fx_event_fs, (simfs_storage){event_storage, sizeof event_storage}, EVENT_FILES, EVENT_DATA_BYTES));
     fx_files_reset();
     simclock_init(&blobs_fx_clock, CLOCK_START_MS);
     simclock_wall_set(&blobs_fx_clock, FIXTURE_WALL_SECONDS, 0);

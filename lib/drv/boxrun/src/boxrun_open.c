@@ -109,7 +109,7 @@ static void boxrun_fill(boxrun *run, boxkeep_config *config) {
 
 int32_t boxrun_open(boxrun *run, boxkeep_config *config) {
     if (!boxrun_folder_there(run->folder)
-        || posix_fs_open(&run->files, &posix_fs_sys_libc, NULL, run->folder, BOXRUN_FOLDER_MODE) != PORTS_KFS_OK) {
+        || posix_fs_open(&run->files, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){run->folder, BOXRUN_FOLDER_MODE}) != PORTS_KFS_OK) {
         return BOXRUN_NO_FOLDER;
     }
     if (!posix_clock_init_real(&run->clock) || !pflock_init_real(&run->lock)) {

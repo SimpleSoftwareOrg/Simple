@@ -328,8 +328,7 @@ static void t_desk_ctl_status_refusals_ring_capacity(ctest_t *test) {
 static void desk_ctl_status_test_write_at_cap(ctest_t *test, desk_ctl_state *ctl, desk_app *app) {
     ports_kfs_t port;
     size_t got = 0u;
-    CHECK(test, simfs_init(&desk_ctl_status_test_fs, desk_ctl_status_test_fs_mem,
-                           sizeof desk_ctl_status_test_fs_mem, 4u, 16384u));
+    CHECK(test, simfs_init(&desk_ctl_status_test_fs, (simfs_storage){desk_ctl_status_test_fs_mem, sizeof desk_ctl_status_test_fs_mem}, 4u, 16384u));
     simclock_init(&desk_ctl_status_test_clock, 5000u);
     simclock_wall_set(&desk_ctl_status_test_clock, 1800000000, 0u);
     ctl->has_status = 1u;
@@ -389,8 +388,7 @@ static void t_desk_ctl_status_old_lines_without_new_facts(ctest_t *test) {
 static void desk_ctl_status_test_write_at_bound(ctest_t *test, desk_ctl_state *ctl, desk_app *app) {
     ports_kfs_t port;
     size_t got = 0u;
-    CHECK(test, simfs_init(&desk_ctl_status_test_fs, desk_ctl_status_test_fs_mem,
-                           sizeof desk_ctl_status_test_fs_mem, 4u, 16384u));
+    CHECK(test, simfs_init(&desk_ctl_status_test_fs, (simfs_storage){desk_ctl_status_test_fs_mem, sizeof desk_ctl_status_test_fs_mem}, 4u, 16384u));
     simclock_init(&desk_ctl_status_test_clock, 5000u);
     simclock_wall_set(&desk_ctl_status_test_clock, desk_ctl_status_test_max_now_s(), 0u);
     ctl->has_status = 1u;

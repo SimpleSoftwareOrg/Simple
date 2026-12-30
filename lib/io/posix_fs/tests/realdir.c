@@ -56,7 +56,7 @@ size_t kit_tmpdir_remove(ctest_t *t, const char *path) {
     return removed;
 }
 
-bool kit_dir_read(const char *dir, const char *name, unsigned char *out, size_t cap, size_t *len) {
+bool kit_dir_read(const char *dir, const char *name, kit_buf_t dst, size_t *len) {
     static char p[KIT_PATH_MAX];
     if (!join(p, dir, name)) {
         return false;
@@ -65,7 +65,7 @@ bool kit_dir_read(const char *dir, const char *name, unsigned char *out, size_t 
     if (fp == NULL) {
         return false;
     }
-    *len = fread(out, 1, cap, fp);
+    *len = fread(dst.out, 1, dst.cap, fp);
     bool ok = ferror(fp) == 0 && fgetc(fp) == EOF;
     fclose(fp);
     return ok;

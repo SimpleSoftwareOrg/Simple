@@ -47,7 +47,7 @@ static sock_write write_some(sock *driver, uint32_t index) {
     uint32_t moved;
     plis_rc_t result;
     if (slot->send_len == 0) return SOCK_WRITE_DONE;
-    result = plis_send(driver->config.listener, index, slot->send, slot->send_len, &taken);
+    result = plis_send(driver->config.listener, index, (plis_bytes_t){slot->send, slot->send_len}, &taken);
     if (result == PLIS_AGAIN) return SOCK_WRITE_BLOCKED;
     if (result != PLIS_OK || taken == 0 || taken > slot->send_len) return SOCK_WRITE_FAILED;
     moved = core_at_most_u32(taken, slot->send_len);

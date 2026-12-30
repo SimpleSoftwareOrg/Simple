@@ -1,5 +1,6 @@
 #include "lib/drv/rootswap/tests/swap_kit.h"
 
+#include <stdio.h>
 #include <string.h>
 
 #include "lib/drv/root/tests/fixture.h"
@@ -127,7 +128,7 @@ static bool starts(void *context, const rootswap_sight *sight) {
 
 static bool settled(void *context, const rootswap_sight *sight, const rootswap_ended *how) {
     swap_kit_book *book = context;
-    (void)how;
+    (void)snprintf(book->sentence, sizeof book->sentence, "%s", how->sentence);
     book->settles++;
     book->settled_ms = sight->now_ms;
     book->outside_calls_at_settle = fx_exchanges;

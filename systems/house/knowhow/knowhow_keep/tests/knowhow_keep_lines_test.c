@@ -38,7 +38,7 @@ static const json_value_t *lines_written(uint32_t bytes) {
     const char *row = knowhow_world_row(&knowhow_keep_article_table, lines_place, bytes);
     const json_value_t *root = NULL;
     if (strlen(row) > LINES_KEPT_BYTES || !core_arena_init(&lines_store, lines_arena, sizeof lines_arena)) return NULL;
-    return json_parse(&lines_store, core_str_from_cstr(row), NULL, &root, NULL) == JSON_OK ? root : NULL;
+    return json_parse(&lines_store, core_str_from_cstr(row), NULL, (json_output_t){&root, NULL}) == JSON_OK ? root : NULL;
 }
 
 static bool lines_add(core_str_t cell) {

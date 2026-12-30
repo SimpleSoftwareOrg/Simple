@@ -6,6 +6,8 @@
 #include "lib/ds/costbook/costbook.h"
 #include "lib/ds/costbook/src/costbook_internal.h"
 
+enum { MEDIAN_HALVES = 2 };
+
 typedef struct costbook_choice {
     uint32_t value;
     costbook_from from;
@@ -44,7 +46,7 @@ static uint32_t sorted_into(const uint32_t *values, uint32_t *sorted) {
 static uint32_t median_of(const uint32_t *values) {
     uint32_t sorted[COSTBOOK_VALUES];
     uint32_t count = sorted_into(values, sorted);
-    return count == 0 ? DEMAND_UNKNOWN : sorted[(count - 1u) / 2u] - 1u;
+    return count == 0 ? DEMAND_UNKNOWN : sorted[(count - 1u) / MEDIAN_HALVES] - 1u;
 }
 
 static costbook_choice first_value(uint32_t first) {

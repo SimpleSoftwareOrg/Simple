@@ -63,6 +63,12 @@ still, therefore no more than three. In the hold no call goes outside. The new a
 answered from what was fetched, when it is the same and not too old (`https_transport.at_hand`). The same holds for the old one on the way back: it waits for
 its keys for at most 1 s and then serves, with a line if it has none. An application without a sign-in service of its own waits for nothing.
 
+One case goes on without keys: `ACCESS_MODE` is exactly `log` in the settings of the running application and in those of the new one, and neither has a port for
+media, hooks or the key page. There nobody is refused for want of keys. Pages are: without keys every address of theirs answers 503, before, during and after
+the exchange, and they open as soon as the keys come, as after a start. The service is still asked once, beside the running program; a good answer is used as
+always. Without one the log and the answer (`said`) hold the words `keys not proven: ACCESS_MODE=log and the sign-in service gave no good answer`, and the new
+application is told what the question brought, so that nothing is asked in the hold.
+
 **What the way back costs.** The old one folds the whole event file while everybody waits. That happens only when the new one failed after the hold began.
 
 **What the hold reads of the event file.** The head, the place, the rows that came last, and one window at the last start record (`evlink_routes_dropped`), whatever the

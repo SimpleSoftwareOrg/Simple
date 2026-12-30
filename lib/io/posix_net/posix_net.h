@@ -93,8 +93,8 @@
  * but unusable: the caller closes. A send never closes the descriptor. A peer that has gone away gives E_NET
  * (EPIPE/ECONNRESET), never a signal.
  *
- * ---- pnet_recv(buf, cap, &n, deadline_ms) ----------------------------------------------------------------
- * Checks: pnet NULL, buf NULL, cap == 0 or n NULL -> E_ARG; not open -> E_CLOSED. Then repeat: recv(cap).
+ * ---- pnet_recv(room, &n, deadline_ms) --------------------------------------------------------------------
+ * Checks: pnet NULL, room.data NULL, room.cap == 0 or n NULL -> E_ARG; not open -> E_CLOSED. Then repeat: recv(room.cap).
  * > 0 -> PNET_OK with *n = bytes stored (1..cap; whatever recv returned, no waiting for more). 0 ->
  * PNET_PEER_CLOSED with *n = 0 (the connection stays open; a later recv asks the seam again). -EINTR -> recv
  * again at once. -EAGAIN -> WAIT for PNET_POLL_IN, then recv again. TIMEOUT from WAIT -> E_TIMEOUT. Any other
@@ -174,8 +174,18 @@ typedef struct pnet_addr_t {
     uint8_t ip[16]; /* network byte order; a v4 address uses ip[0..3] */
 } pnet_addr_t;
 
+typedef struct pnet_addr_buf_t {
+    pnet_addr_t *out;
+    size_t cap;
+} pnet_addr_buf_t;
+
+typedef struct pnet_room_t {
+    void *data;
+    size_t cap;
+} pnet_room_t;
+
 typedef struct pnet_sys_t {
-    int64_t (*resolve)(void *ctx, const char *host, pnet_addr_t *out, size_t cap, size_t *n);
+    int64_t (*resolve)(void *ctx, const char *host, pnet_addr_buf_t dest, size_t *n);
     int64_t (*socket)(void *ctx, uint8_t family);
     int64_t (*connect)(void *ctx, int fd, const pnet_addr_t *addr, uint16_t port);
     int64_t (*so_error)(void *ctx, int fd);
@@ -241,7 +251,7 @@ __attribute__((warn_unused_result)) int32_t pnet_fd(const pnet_t *p);
 
 __attribute__((warn_unused_result)) pnet_rc_t pnet_connect(pnet_t *p, core_str_t host, uint16_t port, uint64_t deadline_ms);
 __attribute__((warn_unused_result)) pnet_rc_t pnet_send(pnet_t *p, const void *buf, size_t len, uint64_t deadline_ms);
-__attribute__((warn_unused_result)) pnet_rc_t pnet_recv(pnet_t *p, void *buf, size_t cap, size_t *n, uint64_t deadline_ms);
+__attribute__((warn_unused_result)) pnet_rc_t pnet_recv(pnet_t *p, pnet_room_t room, size_t *n, uint64_t deadline_ms);
 /* Wait for PNET_POLL_IN or PNET_POLL_OUT on the open connection before the absolute deadline (see above). */
 __attribute__((warn_unused_result)) pnet_rc_t pnet_wait(pnet_t *p, uint32_t events, uint64_t deadline_ms);
 __attribute__((warn_unused_result)) pnet_rc_t pnet_drain(pnet_t *p, size_t max, size_t *removed);

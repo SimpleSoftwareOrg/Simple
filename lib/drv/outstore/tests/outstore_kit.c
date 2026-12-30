@@ -228,9 +228,11 @@ static void init_locks(size_t program) {
 static void reset_disks(void) {
     memset(die_armed, 0, sizeof die_armed);
     memset(die_target, 0, sizeof die_target);
-    testfit_sure(simfs_init(&disks[OUTBOOK_MEMORY], memory_storage, sizeof memory_storage, OUTSTORE_KIT_STORE_FILES, OUTSTORE_KIT_STORE_BYTES));
-    testfit_sure(simfs_init(&disks[OUTBOOK_DISK], disk_storage, sizeof disk_storage, OUTSTORE_KIT_STORE_FILES, OUTSTORE_KIT_STORE_BYTES));
-    testfit_sure(simfs_init(&disks[OUTSTORE_KIT_INDEX], index_storage, sizeof index_storage, OUTSTORE_KIT_INDEX_FILES, OUTSTORE_KIT_INDEX_BYTES));
+    testfit_sure(simfs_init(&disks[OUTBOOK_MEMORY], 
+        (simfs_storage){memory_storage, sizeof memory_storage}, OUTSTORE_KIT_STORE_FILES, OUTSTORE_KIT_STORE_BYTES));
+    testfit_sure(simfs_init(&disks[OUTBOOK_DISK], (simfs_storage){disk_storage, sizeof disk_storage}, OUTSTORE_KIT_STORE_FILES, OUTSTORE_KIT_STORE_BYTES));
+    testfit_sure(simfs_init(&disks[OUTSTORE_KIT_INDEX], 
+        (simfs_storage){index_storage, sizeof index_storage}, OUTSTORE_KIT_INDEX_FILES, OUTSTORE_KIT_INDEX_BYTES));
     wrap_ops = *simfs_port(&disks[0]).ops;
     wrap_ops.truncate = wrap_truncate;
     wrap_ops.append_sync = wrap_append;

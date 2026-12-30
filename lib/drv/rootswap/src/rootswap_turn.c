@@ -24,6 +24,7 @@ static bool begin_to_fold(rootswap *swap) {
     const uint64_t now = rootswap_now(swap);
     swap->again_ms = now;
     swap->signin.is_held = false;
+    swap->signin.is_unproven = false;
     swap->signin.is_due = false;
     swap->signin.asks_in_vain = 0;
     swap->signin.next_ms = 0;

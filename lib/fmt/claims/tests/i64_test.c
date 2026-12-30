@@ -20,8 +20,10 @@ static uint8_t g_scratch[CLAIMS_SCRATCH_BYTES + 1];
 static int64_t g_value;
 
 static claims_rc_t read_member(core_str_t token, claims_segment_t segment, const char *name) {
+    claims_query_t query = {token, segment, tk_s(name)};
+    claims_scratch_t scratch = {g_scratch, CLAIMS_SCRATCH_BYTES};
     g_value = k_unset;
-    return claims_i64(token, segment, tk_s(name), g_scratch, CLAIMS_SCRATCH_BYTES, &g_value);
+    return claims_i64(query, scratch, &g_value);
 }
 
 static claims_rc_t read_payload(const char *payload, const char *name) {
@@ -112,23 +114,24 @@ static void t_shape_and_base64_errors_come_first(ctest_t *t) {
     expect_failure(t, read_member((core_str_t){NULL, 4}, CLAIMS_PAYLOAD, "exp"), CLAIMS_E_ARG);
 }
 
-static claims_rc_t call_with(claims_segment_t segment, core_str_t name, void *scratch, size_t cap, int64_t *out) {
-    return claims_i64(tk_example(), segment, name, scratch, cap, out);
+static claims_rc_t call_with(claims_query_t query, claims_scratch_t scratch, int64_t *out) {
+    return claims_i64(query, scratch, out);
 }
 
 static void t_invalid_arguments_are_refused_and_out_is_zeroed(ctest_t *t) {
     core_str_t exp = tk_s("exp");
+    claims_query_t ok_query = {tk_example(), CLAIMS_PAYLOAD, exp};
+    claims_scratch_t ok_scratch = {g_scratch, CLAIMS_SCRATCH_BYTES};
     g_value = k_unset;
-    CHECK_EQ_I64(t, call_with(CLAIMS_PAYLOAD, exp, NULL, CLAIMS_SCRATCH_BYTES, &g_value), CLAIMS_E_ARG);
+    CHECK_EQ_I64(t, call_with(ok_query, (claims_scratch_t){NULL, CLAIMS_SCRATCH_BYTES}, &g_value), CLAIMS_E_ARG);
     CHECK_EQ_I64(t, g_value, 0);
     g_value = k_unset;
-    CHECK_EQ_I64(t, call_with(CLAIMS_PAYLOAD, exp, g_scratch, CLAIMS_SCRATCH_BYTES - 1, &g_value), CLAIMS_E_ARG);
+    CHECK_EQ_I64(t, call_with(ok_query, (claims_scratch_t){g_scratch, CLAIMS_SCRATCH_BYTES - 1}, &g_value), CLAIMS_E_ARG);
     CHECK_EQ_I64(t, g_value, 0);
-    CHECK_EQ_I64(t, call_with(CLAIMS_PAYLOAD, exp, g_scratch, CLAIMS_SCRATCH_BYTES, NULL), CLAIMS_E_ARG);
-    CHECK_EQ_I64(t, call_with((claims_segment_t)2, exp, g_scratch, CLAIMS_SCRATCH_BYTES, &g_value), CLAIMS_E_ARG);
-    CHECK_EQ_I64(t, call_with(CLAIMS_PAYLOAD, tk_s(""), g_scratch, CLAIMS_SCRATCH_BYTES, &g_value), CLAIMS_E_ARG);
-    CHECK_EQ_I64(t, call_with(CLAIMS_PAYLOAD, (core_str_t){NULL, 3}, g_scratch, CLAIMS_SCRATCH_BYTES, &g_value),
-                 CLAIMS_E_ARG);
+    CHECK_EQ_I64(t, call_with(ok_query, ok_scratch, NULL), CLAIMS_E_ARG);
+    CHECK_EQ_I64(t, call_with((claims_query_t){tk_example(), (claims_segment_t)2, exp}, ok_scratch, &g_value), CLAIMS_E_ARG);
+    CHECK_EQ_I64(t, call_with((claims_query_t){tk_example(), CLAIMS_PAYLOAD, tk_s("")}, ok_scratch, &g_value), CLAIMS_E_ARG);
+    CHECK_EQ_I64(t, call_with((claims_query_t){tk_example(), CLAIMS_PAYLOAD, {NULL, 3}}, ok_scratch, &g_value), CLAIMS_E_ARG);
 }
 
 static void t_scratch_is_not_written_past_the_constant(ctest_t *t) {

@@ -58,7 +58,10 @@ c_test(
 c_test(
     name = "ask_close_device_test",
     srcs = ["tests/ask_close_device_test.c"],
-    deps = [":bench"],
+    deps = [
+        ":bench",
+        "//lib/view/argpick:argpick",
+    ],
 )
 
 c_test(

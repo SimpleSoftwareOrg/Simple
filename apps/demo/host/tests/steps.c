@@ -111,6 +111,7 @@ static void take_stop(walk *now) {
     now->signal_number = 0;
     if (!begins_a_call(now->process, &call) || !is_counted(now, call)) return;
     now->seen.calls++;
+    if (now->order.counted != NULL) *now->order.counted = now->seen.calls;
     if (!now->seen.harmed) now->exchanged = is_exchanged(now, call);
     if (now->exchanged && !now->seen.harmed) now->left--;
     if (now->seen.calls >= now->order.harm_at) harm(now, call);

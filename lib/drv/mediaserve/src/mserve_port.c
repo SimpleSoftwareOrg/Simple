@@ -61,7 +61,7 @@ static mserve_heard discard(mserve *driver, uint32_t index) {
     mserve_heard heard = HEARD_BYTES;
     for (uint32_t round = 0; round < DISCARDS && heard == HEARD_BYTES; round++) {
         size_t got = 0;
-        plis_rc_t received = plis_recv(driver->config.listener, index, slot->head, sizeof slot->head, &got);
+        plis_rc_t received = plis_recv(driver->config.listener, index, (plis_room_t){slot->head, sizeof slot->head}, &got);
         if (received == PLIS_AGAIN) heard = HEARD_NOTHING;
         if (received != PLIS_AGAIN && (received != PLIS_OK || got == 0)) heard = HEARD_END;
     }

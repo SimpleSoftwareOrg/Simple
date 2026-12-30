@@ -9,8 +9,10 @@ char *edgetoken_value_room(const edgetoken_job_t *job) { return (char *)(job->sc
 claims_rc_t edgetoken_read_string(const edgetoken_job_t *job, edgetoken_member_t member, core_str_t *value) {
     char *room = edgetoken_value_room(job);
     size_t len = 0;
-    claims_rc_t outcome = claims_string(job->token, member.segment, core_str_from_cstr(member.name), job->scratch,
-                                        CLAIMS_SCRATCH_BYTES, room, member.cap, &len);
+    claims_query_t query = {job->token, member.segment, core_str_from_cstr(member.name)};
+    claims_scratch_t scratch = {job->scratch, CLAIMS_SCRATCH_BYTES};
+    claims_buf_t out = {room, member.cap, &len};
+    claims_rc_t outcome = claims_string(query, scratch, out);
     *value = (core_str_t){room, len};
     return outcome;
 }

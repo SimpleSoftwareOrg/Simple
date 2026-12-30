@@ -29,7 +29,7 @@ const char *outstore_real_folder(uint32_t kind) {
 
 static bool make_dir(const char *path) {
     posix_fs_t made;
-    if (posix_fs_open(&made, &quick_sys, NULL, path, FOLDER_MODE) != PORTS_KFS_OK) return false;
+    if (posix_fs_open(&made, &quick_sys, NULL, (posix_fs_dir_t){path, FOLDER_MODE}) != PORTS_KFS_OK) return false;
     posix_fs_close(&made);
     return true;
 }
@@ -70,8 +70,8 @@ static bool open_common(outstore_real *real) {
     bool good = posix_clock_init_real(&real->clock);
     for (size_t spot = 0; spot < OUTSTORE_REAL_LOCKS; spot++) good = pflock_init_real(&real->locks[spot]) && good;
     if (!good) return false;
-    if (posix_fs_open(&real->disk, &quick_sys, NULL, sub_folders[1], FOLDER_MODE) != PORTS_KFS_OK) return false;
-    if (posix_fs_open(&real->index_files, &quick_sys, NULL, sub_folders[2], FOLDER_MODE) != PORTS_KFS_OK) return false;
+    if (posix_fs_open(&real->disk, &quick_sys, NULL, (posix_fs_dir_t){sub_folders[1], FOLDER_MODE}) != PORTS_KFS_OK) return false;
+    if (posix_fs_open(&real->index_files, &quick_sys, NULL, (posix_fs_dir_t){sub_folders[2], FOLDER_MODE}) != PORTS_KFS_OK) return false;
     const outindex_ports ports = {
         .files = posix_fs_port(&real->index_files),
         .clock = posix_clock_port(&real->clock),
@@ -100,12 +100,12 @@ static bool finish_store(outstore_real *real, uint64_t memory_limit, uint64_t di
 }
 
 bool outstore_real_open(outstore_real *real, uint64_t memory_limit, uint64_t disk_limit) {
-    if (posix_fs_open(&real->memory, &quick_sys, NULL, sub_folders[0], FOLDER_MODE) != PORTS_KFS_OK) return false;
+    if (posix_fs_open(&real->memory, &quick_sys, NULL, (posix_fs_dir_t){sub_folders[0], FOLDER_MODE}) != PORTS_KFS_OK) return false;
     return open_common(real) && finish_store(real, memory_limit, disk_limit);
 }
 
 bool outstore_real_open_sys(outstore_real *real, const posix_fs_sys_t *memory_sys, void *memory_ctx) {
-    if (posix_fs_open(&real->memory, memory_sys, memory_ctx, sub_folders[0], FOLDER_MODE) != PORTS_KFS_OK) return false;
+    if (posix_fs_open(&real->memory, memory_sys, memory_ctx, (posix_fs_dir_t){sub_folders[0], FOLDER_MODE}) != PORTS_KFS_OK) return false;
     return open_common(real) && finish_store(real, 1048576u, 1048576u);
 }
 

@@ -73,36 +73,33 @@ static void tr_pair(tr_t *r, const char *tag, const http_event_t *ev) {
     tr_str(r, "]\n");
 }
 
-static void tr_event(tr_t *r, const http_event_t *ev) {
+static void tr_status(tr_t *r, const http_event_t *ev) {
     char num[64];
+    snprintf(num, sizeof num, "S%d.%d[", ev->status, ev->minor);
+    tr_str(r, num);
+    tr_slice(r, ev->reason);
+    tr_str(r, "]\n");
+}
+
+static void tr_headers_end(tr_t *r, const http_event_t *ev) {
+    char num[64];
+    snprintf(num, sizeof num, "E%d:%llu\n", (int)ev->framing, (unsigned long long)ev->content_length);
+    tr_str(r, num);
+}
+
+static void tr_event(tr_t *r, const http_event_t *ev) {
     if (ev->kind == HTTP_EV_BODY) {
         tr_body(r, ev->data);
         return;
     }
     tr_flush(r);
     switch (ev->kind) {
-    case HTTP_EV_STATUS:
-        snprintf(num, sizeof num, "S%d.%d[", ev->status, ev->minor);
-        tr_str(r, num);
-        tr_slice(r, ev->reason);
-        tr_str(r, "]\n");
-        break;
-    case HTTP_EV_HEADER:
-        tr_pair(r, "H", ev);
-        break;
-    case HTTP_EV_TRAILER:
-        tr_pair(r, "T", ev);
-        break;
-    case HTTP_EV_HEADERS_END:
-        snprintf(num, sizeof num, "E%d:%llu\n", (int)ev->framing, (unsigned long long)ev->content_length);
-        tr_str(r, num);
-        break;
-    case HTTP_EV_END:
-        tr_str(r, "Z\n");
-        break;
-    default:
-        tr_str(r, "?\n");
-        break;
+    case HTTP_EV_STATUS: tr_status(r, ev); break;
+    case HTTP_EV_HEADER: tr_pair(r, "H", ev); break;
+    case HTTP_EV_TRAILER: tr_pair(r, "T", ev); break;
+    case HTTP_EV_HEADERS_END: tr_headers_end(r, ev); break;
+    case HTTP_EV_END: tr_str(r, "Z\n"); break;
+    default: tr_str(r, "?\n"); break;
     }
 }
 
@@ -144,12 +141,44 @@ static bool pump(core_str_t in, tr_t *r) {
     return false;
 }
 
-/* Feeds d[0..n) as pieces [0,c1) [c1,c2) and then `step`-byte pieces (0 = the rest in one piece),
- * optionally signals end of stream, and leaves the merged transcript in *r. */
-static void run(const char *d, size_t n, size_t c1, size_t c2, size_t step, int eof, tr_t *r) {
-    size_t off, take;
+typedef struct run_plan_t {
+    size_t c1;
+    size_t c2;
+    size_t step;
+    int eof;
+} run_plan_t;
+
+static void run_eof(tr_t *r) {
     http_event_t ev;
     http_status_t rc;
+    memset(&ev, 0xA5, sizeof ev);
+    rc = http_parser_eof(&g_p, &ev);
+    if (rc != HTTP_OK) {
+        tr_err(r, (int)rc);
+    } else if (ev.kind == HTTP_EV_END) {
+        tr_str(r, "Z\n");
+    } else {
+        tr_str(r, ev.kind == HTTP_EV_NONE ? "eofnone\n" : "?\n");
+    }
+}
+
+static bool pump_rest(const char *d, size_t n, const run_plan_t *plan, tr_t *r) {
+    size_t c1 = plan->c1 < n ? plan->c1 : n;
+    size_t c2 = plan->c2 < c1 ? c1 : (plan->c2 < n ? plan->c2 : n);
+    size_t off, take;
+    if (!pump((core_str_t){d, c1}, r) || !pump((core_str_t){d + c1, c2 - c1}, r)) {
+        return false;
+    }
+    for (off = c2; off < n; off += take) {
+        take = (plan->step == 0 || plan->step > n - off) ? n - off : plan->step;
+        if (!pump((core_str_t){d + off, take}, r)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static void run(const char *d, size_t n, const run_plan_t *plan, tr_t *r) {
     r->n = 0;
     r->bn = 0;
     r->full = false;
@@ -158,32 +187,16 @@ static void run(const char *d, size_t n, size_t c1, size_t c2, size_t step, int 
         tr_str(r, "!init\n");
         return;
     }
-    c1 = c1 < n ? c1 : n;
-    c2 = c2 < c1 ? c1 : (c2 < n ? c2 : n);
-    if (!pump((core_str_t){d, c1}, r) || !pump((core_str_t){d + c1, c2 - c1}, r)) {
+    if (!pump_rest(d, n, plan, r)) {
         return;
     }
-    for (off = c2; off < n; off += take) {
-        take = (step == 0 || step > n - off) ? n - off : step;
-        if (!pump((core_str_t){d + off, take}, r)) {
-            return;
-        }
-    }
     tr_flush(r);
-    if (eof) {
-        memset(&ev, 0xA5, sizeof ev);
-        rc = http_parser_eof(&g_p, &ev);
-        if (rc != HTTP_OK) {
-            tr_err(r, (int)rc);
-        } else if (ev.kind == HTTP_EV_END) {
-            tr_str(r, "Z\n");
-        } else if (ev.kind == HTTP_EV_NONE) {
-            tr_str(r, "eofnone\n");
-        } else {
-            tr_str(r, "?\n");
-        }
+    if (plan->eof) {
+        run_eof(r);
     }
 }
+
+#define RUN(d, n, c1, c2, step, eof, r) run((d), (n), &(run_plan_t){(c1), (c2), (step), (eof)}, (r))
 
 static bool tr_same(const tr_t *a, const tr_t *b) {
     return !a->full && !b->full && a->n == b->n && memcmp(a->b, b->b, a->n) == 0;
@@ -257,11 +270,11 @@ static void reset(void) {
 /* Runs g_msg whole, byte by byte and split in the middle; all three transcripts must be the expectation. */
 static void check_msg(ctest_t *t, int eof, int code) {
     CHECK(t, !g_over);
-    run(g_msg, g_len, 0, 0, 0, eof, &g_ta);
+    RUN(g_msg, g_len, 0, 0, 0, eof, &g_ta);
     tr_expect(t, &g_ta, g_pre, code);
-    run(g_msg, g_len, 0, 0, 1, eof, &g_tb);
+    RUN(g_msg, g_len, 0, 0, 1, eof, &g_tb);
     CHECK(t, tr_same(&g_ta, &g_tb));
-    run(g_msg, g_len, g_len / 2, g_len / 2, 0, eof, &g_tb);
+    RUN(g_msg, g_len, g_len / 2, g_len / 2, 0, eof, &g_tb);
     CHECK(t, tr_same(&g_ta, &g_tb));
 }
 
@@ -270,46 +283,48 @@ static void check_msg(ctest_t *t, int eof, int code) {
 /* A message with `nh` lines "X:v" (plus Transfer-Encoding when chunked) and, when chunked, `nt` trailer lines.
  * Builds the expectation as: every line up to HTTP_MAX_HEADERS yields its event; the first one beyond it is the
  * error. Returns that error code, or -1 when the whole message is accepted. */
-static int counted(size_t nh, bool chunked, size_t nt) {
+typedef struct count_spec_t {
+    size_t nh;
+    bool chunked;
+    size_t nt;
+    int want_code;
+} count_spec_t;
+
+static void record_counted_line(const char *wire, const char *expected, size_t *seen, int *code) {
+    m_str(wire);
+    if (*code >= 0) {
+        return;
+    }
+    if (*seen < HTTP_MAX_HEADERS) {
+        p_str(expected);
+        (*seen)++;
+    } else {
+        *code = HTTP_E_TOO_MANY_HEADERS;
+    }
+}
+
+static int counted(const count_spec_t *spec) {
     size_t seen = 0, i;
     int code = -1;
     reset();
     m_str(HEAD);
     p_str(S_OK);
-    for (i = 0; i < nh; i++) {
-        m_str("X:v\r\n");
-        if (code < 0 && seen < HTTP_MAX_HEADERS) {
-            p_str(H_("x", "v"));
-            seen++;
-        } else if (code < 0) {
-            code = HTTP_E_TOO_MANY_HEADERS;
-        }
+    for (i = 0; i < spec->nh; i++) {
+        record_counted_line("X:v\r\n", H_("x", "v"), &seen, &code);
     }
-    if (chunked) {
-        m_str(TE);
-        if (code < 0 && seen < HTTP_MAX_HEADERS) {
-            p_str(H_TE);
-            seen++;
-        } else if (code < 0) {
-            code = HTTP_E_TOO_MANY_HEADERS;
-        }
+    if (spec->chunked) {
+        record_counted_line(TE, H_TE, &seen, &code);
     }
     m_str("\r\n");
     if (code < 0) {
-        p_str(chunked ? E_CHUNKED : E_CLOSE);
+        p_str(spec->chunked ? E_CHUNKED : E_CLOSE);
     }
-    if (!chunked) {
+    if (!spec->chunked) {
         return code;
     }
     m_str("0\r\n");
-    for (i = 0; i < nt; i++) {
-        m_str("Y:w\r\n");
-        if (code < 0 && seen < HTTP_MAX_HEADERS) {
-            p_str(T_("y", "w"));
-            seen++;
-        } else if (code < 0) {
-            code = HTTP_E_TOO_MANY_HEADERS;
-        }
+    for (i = 0; i < spec->nt; i++) {
+        record_counted_line("Y:w\r\n", T_("y", "w"), &seen, &code);
     }
     m_str("\r\n");
     if (code < 0) {
@@ -318,38 +333,39 @@ static int counted(size_t nh, bool chunked, size_t nt) {
     return code;
 }
 
-static void count_case(ctest_t *t, size_t nh, bool chunked, size_t nt, int want_code) {
-    int code = counted(nh, chunked, nt);
-    CHECK_EQ_I64(t, code, want_code); /* the expectation builder agrees with the stated limit */
+static void count_case(ctest_t *t, const count_spec_t *spec) {
+    int code = counted(spec);
+    CHECK_EQ_I64(t, code, spec->want_code);
     check_msg(t, 0, code);
 }
 
+#define COUNT_CASE(t, nh, chunked, nt, want) count_case((t), &(count_spec_t){(nh), (chunked), (nt), (want)})
+
 static void t_header_count(ctest_t *t) {
-    count_case(t, 0, false, 0, -1);
-    count_case(t, HTTP_MAX_HEADERS - 1, false, 0, -1);
-    count_case(t, HTTP_MAX_HEADERS, false, 0, -1);
-    count_case(t, HTTP_MAX_HEADERS + 1, false, 0, HTTP_E_TOO_MANY_HEADERS);
-    count_case(t, HTTP_MAX_HEADERS + 2, false, 0, HTTP_E_TOO_MANY_HEADERS);
-    count_case(t, 300, false, 0, HTTP_E_TOO_MANY_HEADERS);
+    COUNT_CASE(t, 0, false, 0, -1);
+    COUNT_CASE(t, HTTP_MAX_HEADERS - 1, false, 0, -1);
+    COUNT_CASE(t, HTTP_MAX_HEADERS, false, 0, -1);
+    COUNT_CASE(t, HTTP_MAX_HEADERS + 1, false, 0, HTTP_E_TOO_MANY_HEADERS);
+    COUNT_CASE(t, HTTP_MAX_HEADERS + 2, false, 0, HTTP_E_TOO_MANY_HEADERS);
+    COUNT_CASE(t, 300, false, 0, HTTP_E_TOO_MANY_HEADERS);
 }
 
 static void t_header_count_wraps(ctest_t *t) {
-    /* far past the cap (and past 2^8 / 2^16): a narrow counter that keeps counting would wrap back under it */
-    count_case(t, 256 + 50, false, 0, HTTP_E_TOO_MANY_HEADERS);
-    count_case(t, 256 + 100, false, 0, HTTP_E_TOO_MANY_HEADERS);
-    count_case(t, 65536 + 50, false, 0, HTTP_E_TOO_MANY_HEADERS);
-    count_case(t, 65536 + 100, false, 0, HTTP_E_TOO_MANY_HEADERS);
-    count_case(t, 65536 + 101, false, 0, HTTP_E_TOO_MANY_HEADERS);
+    COUNT_CASE(t, 256 + 50, false, 0, HTTP_E_TOO_MANY_HEADERS);
+    COUNT_CASE(t, 256 + 100, false, 0, HTTP_E_TOO_MANY_HEADERS);
+    COUNT_CASE(t, 65536 + 50, false, 0, HTTP_E_TOO_MANY_HEADERS);
+    COUNT_CASE(t, 65536 + 100, false, 0, HTTP_E_TOO_MANY_HEADERS);
+    COUNT_CASE(t, 65536 + 101, false, 0, HTTP_E_TOO_MANY_HEADERS);
 }
 
 static void t_trailers_share_the_cap(ctest_t *t) {
-    count_case(t, HTTP_MAX_HEADERS - 1, true, 0, -1);  /* 99 + TE = 100 lines */
-    count_case(t, HTTP_MAX_HEADERS - 1, true, 1, HTTP_E_TOO_MANY_HEADERS);
-    count_case(t, HTTP_MAX_HEADERS, true, 0, HTTP_E_TOO_MANY_HEADERS);
-    count_case(t, 50, true, 49, -1);                   /* 50 + TE + 49 = 100 */
-    count_case(t, 50, true, 50, HTTP_E_TOO_MANY_HEADERS);
-    count_case(t, 0, true, HTTP_MAX_HEADERS - 1, -1);  /* TE + 99 trailers */
-    count_case(t, 0, true, HTTP_MAX_HEADERS, HTTP_E_TOO_MANY_HEADERS);
+    COUNT_CASE(t, HTTP_MAX_HEADERS - 1, true, 0, -1);
+    COUNT_CASE(t, HTTP_MAX_HEADERS - 1, true, 1, HTTP_E_TOO_MANY_HEADERS);
+    COUNT_CASE(t, HTTP_MAX_HEADERS, true, 0, HTTP_E_TOO_MANY_HEADERS);
+    COUNT_CASE(t, 50, true, 49, -1);
+    COUNT_CASE(t, 50, true, 50, HTTP_E_TOO_MANY_HEADERS);
+    COUNT_CASE(t, 0, true, HTTP_MAX_HEADERS - 1, -1);
+    COUNT_CASE(t, 0, true, HTTP_MAX_HEADERS, HTTP_E_TOO_MANY_HEADERS);
 }
 
 CTEST_SUITE("http_parse_count",

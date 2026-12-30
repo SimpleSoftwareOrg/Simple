@@ -41,8 +41,8 @@ static check_verdict replayed(const evhost_config *host, uint64_t least_steps) {
     static posix_fs_t blobs;
     check_input input = {.host = host, .least_steps = least_steps};
     check_verdict verdict = CHECK_USAGE;
-    if (posix_fs_open(&files, &posix_fs_sys_libc, NULL, plant.folder, FOLDER_MODE) == PORTS_KFS_OK &&
-        posix_fs_open(&blobs, &posix_fs_sys_libc, NULL, plant.blobs, FOLDER_MODE) == PORTS_KFS_OK) {
+    if (posix_fs_open(&files, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){plant.folder, FOLDER_MODE}) == PORTS_KFS_OK &&
+        posix_fs_open(&blobs, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){plant.blobs, FOLDER_MODE}) == PORTS_KFS_OK) {
         input.files = posix_fs_port(&files);
         input.blobs = posix_fs_port(&blobs);
         verdict = check_replay(&work, &input, &report);
@@ -159,7 +159,7 @@ static void t_a_blob_is_read_whole_or_not_at_all(ctest_t *test) {
     uint8_t hash[SHA256_BYTES];
     uint32_t bytes = OLD_COUNT;
     CHECK(test, check_plant_begin(&plant) && check_plant_blob(&plant, name, "abc") && sha256_of("abc", 3, hash));
-    CHECK(test, posix_fs_open(&files, &posix_fs_sys_libc, NULL, plant.blobs, FOLDER_MODE) == PORTS_KFS_OK);
+    CHECK(test, posix_fs_open(&files, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){plant.blobs, FOLDER_MODE}) == PORTS_KFS_OK);
     work.blobs = (check_blobs){.files = posix_fs_port(&files)};
     CHECK_EQ_MEM(test, check_blob(&work.blobs, hash, &bytes), 3, "abc", 3);
     CHECK_EQ_U64(test, bytes, 3);

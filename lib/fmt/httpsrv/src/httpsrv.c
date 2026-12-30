@@ -22,18 +22,18 @@ static httpsrv_rc_t parse_request(hs_parse_t *p, size_t *consumed) {
     return hs_parse_body(p, consumed);
 }
 
-httpsrv_rc_t httpsrv_parse(char *buf, size_t len, size_t max_body, httpsrv_req_t *req, size_t *consumed) {
+httpsrv_rc_t httpsrv_parse(const httpsrv_input_t *input, httpsrv_req_t *req, size_t *consumed) {
     if (consumed != NULL) {
         *consumed = 0;
     }
-    if (req == NULL || consumed == NULL || (buf == NULL && len > 0)) {
+    if (input == NULL || req == NULL || consumed == NULL || (input->bytes == NULL && input->len > 0)) {
         return HTTPSRV_BAD_REQUEST;
     }
     memset(req, 0, sizeof *req);
-    if (len == 0) {
+    if (input->len == 0) {
         return HTTPSRV_NEED_MORE;
     }
-    hs_parse_t p = {.buf = buf, .len = len, .max_body = max_body, .req = req};
+    hs_parse_t p = {.buf = input->bytes, .len = input->len, .max_body = input->max_body, .req = req};
     size_t end = 0;
     httpsrv_rc_t rc = parse_request(&p, &end);
     if (rc == HTTPSRV_DONE) {

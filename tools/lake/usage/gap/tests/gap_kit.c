@@ -21,7 +21,7 @@ static char kit_table[KIT_TEXT_BYTES];
 static usage_gaps kit_gaps;
 
 bool gap_kit_start(int64_t now_after_ms) {
-    if (!simfs_init(&kit_state, kit_store, sizeof kit_store, 5, KIT_DATA_BYTES)) return false;
+    if (!simfs_init(&kit_state, (simfs_storage){kit_store, sizeof kit_store}, 5, KIT_DATA_BYTES)) return false;
     memset(&kit_gaps, 0, sizeof kit_gaps);
     kit_answers[0] = '\0';
     kit_limits[0] = '\0';

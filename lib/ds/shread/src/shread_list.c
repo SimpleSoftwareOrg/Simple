@@ -234,14 +234,17 @@ static void onward(shread_run *run) {
     enter_stage(run, SHREAD_LIST_HEADING);
 }
 
+static void list_step_late(shread_run *run, shread_list_stage stage) {
+    if (stage == SHREAD_LIST_HEADING) heading(run);
+    else if (stage == SHREAD_LIST_MEASURE) rows(run, false);
+    else if (stage == SHREAD_LIST_ROWS) rows(run, true);
+    else onward(run);
+}
+
 void shread_list_step(shread_run *run) {
-    switch (run->list.stage) {
-    case SHREAD_LIST_CHECK: check(run); break;
-    case SHREAD_LIST_FILES: files(run); break;
-    case SHREAD_LIST_FOLDERS: folders(run); break;
-    case SHREAD_LIST_HEADING: heading(run); break;
-    case SHREAD_LIST_MEASURE: rows(run, false); break;
-    case SHREAD_LIST_ROWS: rows(run, true); break;
-    case SHREAD_LIST_ONWARD: onward(run); break;
-    }
+    shread_list_stage stage = run->list.stage;
+    if (stage == SHREAD_LIST_CHECK) check(run);
+    else if (stage == SHREAD_LIST_FILES) files(run);
+    else if (stage == SHREAD_LIST_FOLDERS) folders(run);
+    else list_step_late(run, stage);
 }

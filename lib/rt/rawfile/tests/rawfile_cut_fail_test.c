@@ -149,7 +149,7 @@ static rawfile_rc open_big(rawfile_opened *opened) {
 static bool big_torn_file_with_side(uint64_t side_bytes) {
     ports_kfs_t port = big_port();
     rawfile_opened opened;
-    if (!simfs_init(&g_big, g_big_store, sizeof g_big_store, BIG_FILES, BIG_CAP)) return false;
+    if (!simfs_init(&g_big, (simfs_storage){g_big_store, sizeof g_big_store}, BIG_FILES, BIG_CAP)) return false;
     if (open_big(&opened) != RAWFILE_OK || fixture_commit(&g_file, 1, 1) != RAWFILE_OK) return false;
     if (fixture_commit(&g_file, 2, 1) != RAWFILE_OK || fixture_put_events(g_tail, sizeof g_tail, 3, 2) == 0) return false;
     if (port.ops->append_sync(port.ctx, fixture_name(), g_tail, TORN) != PORTS_KFS_OK) return false;

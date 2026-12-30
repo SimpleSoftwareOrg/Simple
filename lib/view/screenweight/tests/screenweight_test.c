@@ -14,7 +14,7 @@ static const json_value_t *weight_read(const char *text) {
     static core_arena_t arena;
     const json_value_t *root = NULL;
     (void)core_arena_init(&arena, bytes, sizeof bytes);
-    return json_parse(&arena, core_str_from_cstr(text), NULL, &root, NULL) == JSON_OK ? root : NULL;
+    return json_parse(&arena, core_str_from_cstr(text), NULL, (json_output_t){&root, NULL}) == JSON_OK ? root : NULL;
 }
 
 static void weight_cases(ctest_t *test, const weight_case *cases, size_t count) {

@@ -87,7 +87,7 @@ static const json_value_t *named_nights_test_json(ctest_t *test, const char *tex
     size_t offset = 0;
     CHECK(test, core_arena_init(&named_nights_test_arena, named_nights_test_arena_memory,
                                 sizeof named_nights_test_arena_memory));
-    CHECK_EQ_I64(test, json_parse(&named_nights_test_arena, core_str_from_cstr(text), NULL, &root, &offset), JSON_OK);
+    CHECK_EQ_I64(test, json_parse(&named_nights_test_arena, core_str_from_cstr(text), NULL, (json_output_t){&root, &offset}), JSON_OK);
     return root;
 }
 

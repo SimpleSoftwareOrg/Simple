@@ -55,11 +55,13 @@ const bankbook_book *ask_close_read_book(const ev_view *view) {
 }
 
 const fiscal_book *ask_close_read_fiscal(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(fiscal_book));
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(fiscal_book));
 }
 
 const money_invoices_slice *ask_close_read_invoices(const ev_view *view) {
-    return ev_view_state(view, 3, sizeof(money_invoices_slice));
+    enum { row = 3 };
+    return ev_view_state(view, row, sizeof(money_invoices_slice));
 }
 
 void ask_close_emit_books_monthend_confirm(ev_out *out, const books_monthend_confirm *event) {

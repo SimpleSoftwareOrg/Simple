@@ -7,6 +7,7 @@
 #include "lib/fmt/cred/cred.h"
 
 static const char NO_ANSWER[] = "the sign-in service gives no good answer; the exchange waits for it";
+static const char UNPROVEN[] = "keys not proven: ACCESS_MODE=log and the sign-in service gave no good answer";
 
 static core_str_t issuer_of(void *context, core_str_t key) {
     const core_str_t *issuer = context;
@@ -47,17 +48,31 @@ __attribute__((noinline)) static bool is_asked(rootswap *swap) {
     const root_exchanger *service = &swap->world.transport;
     keyset_request_t request;
     const uint64_t until_ms = rootswap_now(swap) + ROOTSWAP_SIGNIN_MS;
+    memset(&signin->wire, 0, sizeof signin->wire);
     if (!request_of(swap, &request) || !path_written(signin, request.path)) return false;
     signin->wire = (https_wire){.method = request.method, .host = request.host, .path = request.path};
     const https_exchange exchange = {.wire = &signin->wire, .deadline_ms = until_ms, .answer = signin->answer, .capacity = sizeof signin->answer};
     const root_asked asked = {.exchange = &exchange, .reply = &signin->reply};
     memset(&signin->reply, 0, sizeof signin->reply);
-    return service->exchange(service->context, &asked) == HTTPS_ANSWERED && is_good(signin);
+    signin->outcome = service->exchange(service->context, &asked);
+    return signin->outcome == HTTPS_ANSWERED && is_good(signin);
 }
 
 static bool asks_at_all(const root_job *job) {
     const root_memory *memory = job->memory;
     return memory->access.pace_selector != NULL && memory->access.edge.issuer.len > 0 && memory->wiring.call_count > 0;
+}
+
+static bool needs_keys_elsewhere(const root_memory *memory) {
+    return memory->args.media_port != 0 || memory->args.hooks_port != 0 || memory->keys.port != 0;
+}
+
+static bool only_logs(const root_memory *memory) {
+    return memory->access.edge.mode == ROOT_MODE_LOG && !needs_keys_elsewhere(memory);
+}
+
+static bool may_go_without(const rootswap *swap) {
+    return only_logs(swap->running.memory) && only_logs(swap->other.memory);
 }
 
 static void ask(rootswap *swap) {
@@ -71,14 +86,15 @@ static void ask(rootswap *swap) {
     }
     signin->asks_in_vain++;
     signin->next_ms = signin->answered_ms + (signin->asks_in_vain == 1 ? ROOTSWAP_SIGNIN_SECOND_MS : ROOTSWAP_SIGNIN_THIRD_MS);
-    if (signin->asks_in_vain == 1) rootswap_say(swap, NO_ANSWER);
+    signin->is_unproven = signin->wire.host.len > 0 && may_go_without(swap);
+    if (signin->asks_in_vain == 1) rootswap_say(swap, signin->is_unproven ? UNPROVEN : NO_ANSWER);
 }
 
 bool rootswap_signin_answers(rootswap *swap) {
     const rootswap_signin *signin = &swap->signin;
     const uint64_t now = rootswap_now(swap);
     if (!asks_at_all(&swap->other)) return true;
-    if (signin->is_held && now - signin->answered_ms < ROOTSWAP_SIGNIN_FRESH_MS) return true;
+    if ((signin->is_held || signin->is_unproven) && now - signin->answered_ms < ROOTSWAP_SIGNIN_FRESH_MS) return true;
     if (now >= signin->next_ms && signin->asks_in_vain < ROOTSWAP_SIGNIN_ASKS) ask(swap);
     return false;
 }
@@ -90,11 +106,11 @@ static bool is_the_same(const https_wire *left, const https_wire *right) {
 
 static bool is_kept_for(const rootswap *swap, const https_wire *wire, core_str_t path) {
     const rootswap_signin *signin = &swap->signin;
-    if (!signin->is_held || !signin->is_due || rootswap_now(swap) - signin->answered_ms >= ROOTSWAP_SIGNIN_KEPT_MS) return false;
+    if (!(signin->is_held || signin->is_unproven) || !signin->is_due || rootswap_now(swap) - signin->answered_ms >= ROOTSWAP_SIGNIN_KEPT_MS) return false;
     return is_the_same(wire, &signin->wire) && core_str_eq(wire->path, path);
 }
 
-bool rootswap_signin_kept(const void *keeper, const root_asked *asked) {
+bool rootswap_signin_kept(const void *keeper, const root_asked *asked, https_outcome *outcome) {
     const rootswap *swap = keeper;
     const rootswap_signin *signin = &swap->signin;
     const https_exchange *exchange = asked->exchange;
@@ -102,12 +118,17 @@ bool rootswap_signin_kept(const void *keeper, const root_asked *asked) {
     if (!is_kept_for(swap, exchange->wire, signin->wire.path) || exchange->capacity < signin->reply.body_len) return false;
     memcpy(exchange->answer, signin->answer, signin->reply.body_len);
     *asked->reply = signin->reply;
+    *outcome = signin->outcome;
     return true;
 }
 
 bool rootswap_signin_misses(rootswap *swap) {
     const signin_store *keys;
-    if (!asks_at_all(&swap->running)) return false;
+    if (swap->signin.is_unproven || !asks_at_all(&swap->running)) return false;
     keys = root_keys_of(swap->running.memory);
     return keys == NULL || keys->store.n_keys == 0 || keys->age_known != 1;
+}
+
+const char *rootswap_signin_unproven(const rootswap *swap) {
+    return swap->signin.is_unproven ? UNPROVEN : "";
 }

@@ -44,7 +44,8 @@ drv root_drop_driver(uint64_t *dropped) {
 }
 
 static https_outcome answered(const root_exchanger *inner, const root_asked *asked) {
-    if (inner->kept != NULL && inner->kept(inner->keeper, asked)) return HTTPS_ANSWERED;
+    https_outcome kept = HTTPS_ANSWERED;
+    if (inner->kept != NULL && inner->kept(inner->keeper, asked, &kept)) return kept;
     return inner->exchange(inner->context, asked);
 }
 
@@ -65,7 +66,7 @@ static bool is_at_hand(const void *context, const https_wire *wire) {
     const root_exchanger *inner = &counter->inner;
     const https_exchange exchange = {.wire = wire};
     const root_asked asked = {.exchange = &exchange};
-    return inner->kept != NULL && inner->kept(inner->keeper, &asked);
+    return inner->kept != NULL && inner->kept(inner->keeper, &asked, NULL);
 }
 
 https_transport root_counter_transport(root_counter *counter, root_exchanger inner) {

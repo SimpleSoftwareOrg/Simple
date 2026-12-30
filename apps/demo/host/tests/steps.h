@@ -15,6 +15,7 @@ typedef struct steps_order {
     bool from_its_opening;
     bool every_call;
     bool until_ready;
+    volatile uint32_t *counted;
 } steps_order;
 
 typedef struct steps_seen {

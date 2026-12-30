@@ -82,39 +82,42 @@ void kf_log_reset(kf_t *f) {
 
 void kit_rig_open(ctest_t *t, kit_rig_t *r) {
     kf_init(&r->kf);
-    CHECK_EQ_I64(t, posix_fs_open(&r->fs, kf_sys(), &r->kf, "/fake", 0700u), PORTS_KFS_OK);
+    CHECK_EQ_I64(t, posix_fs_open(&r->fs, kf_sys(), &r->kf, (posix_fs_dir_t){"/fake", 0700u}), PORTS_KFS_OK);
     r->port = posix_fs_port(&r->fs);
     kf_log_reset(&r->kf);
 }
 
-/* ---- the pread entry of the fake seam ---- */
+static uint64_t pread_copy(kf_t *f, const kf_ino_t *ino, posix_fs_span_t span, uint64_t off) {
+    uint64_t end = f->big_size != 0u ? f->big_size : ino->len;
+    uint64_t n = (off >= end) ? 0u : end - off;
+    uint64_t cap = kf_clip(f, span.len);
+    unsigned char *dst = span.buf;
+    n = n > cap ? cap : n;
+    for (uint64_t k = 0; k < n; k++) {
+        dst[k] = f->big_size != 0u ? (unsigned char)(off + k) : ino->data[off + k];
+    }
+    f->pbytes += n;
+    return n;
+}
 
-int64_t kf_pread(void *c, int fd, void *buf, size_t len, uint64_t off) {
+int64_t kf_pread(void *c, int32_t fd, posix_fs_span_t span, uint64_t off) {
     kf_t *f = c;
     int64_t r;
     bool inj = kf_begin(f, 'P', &r);
     if (f->npread < 8u) {
         f->poffs[f->npread] = off;
-        f->plens[f->npread] = (unsigned)len;
+        f->plens[f->npread] = (unsigned)span.len;
     }
     f->npread++;
     if (inj) {
         return r;
     }
     kf_fd_t *d = kf_fd_get(f, fd);
-    if (d == NULL || d->kind != POSIX_FS_OPEN_READ || len == 0u) {
+    if (d == NULL || d->kind != POSIX_FS_OPEN_READ || span.len == 0u) {
         f->bad_calls++;
         return -EBADF;
     }
-    const kf_ino_t *i = &f->inos[d->ino];
-    uint64_t end = f->big_size != 0u ? f->big_size : i->len;
-    uint64_t n = (off >= end) ? 0u : end - off;
-    n = (n > kf_clip(f, len)) ? kf_clip(f, len) : n;
-    for (uint64_t k = 0; k < n; k++) {
-        ((unsigned char *)buf)[k] = f->big_size != 0u ? (unsigned char)(off + k) : i->data[off + k];
-    }
-    f->pbytes += n;
-    return (int64_t)n;
+    return (int64_t)pread_copy(f, &f->inos[d->ino], span, off);
 }
 
 

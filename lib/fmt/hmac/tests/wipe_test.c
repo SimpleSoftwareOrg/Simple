@@ -2,7 +2,8 @@
  * functions called at the same depth, each with a 448-byte volatile local array (below the 512-byte frame limit), reads the stack
  * the call used. None of the bytes that held key material may still be there: no 16-byte run of the key block, of the inner pad, of
  * the outer pad or of the inner digest; of the MAC; of the decoded hex bytes. Before each call the same stack is scrubbed with zeros,
- * and a control shows that the probe does find bytes that a function leaves behind. Under the sanitizer build the fake stack of AddressSanitizer is switched off for this binary, so that frames are on the real stack.
+ * and a control shows that the probe does find bytes that a function leaves behind.
+ * Under the sanitizer build the fake stack of AddressSanitizer is switched off for this binary, so that frames are on the real stack.
  * Public header, plus mbedTLS SHA-256 to derive
  * the inner digest the test looks for. */
 #include <stdbool.h>

@@ -15,15 +15,22 @@ static bool hv(const char *s) { return http_host_valid(core_str_from_cstr(s)); }
 
 static bool eq(core_str_t s, const char *want) { return core_str_eq(s, core_str_from_cstr(want)); }
 
-/* Splits `url` expecting success with the given parts. */
-static void ok(ctest_t *t, const char *url, const char *host, unsigned port, const char *target) {
+typedef struct split_expect_t {
+    const char *host;
+    uint16_t port;
+    const char *target;
+} split_expect_t;
+
+static void ok_split(ctest_t *t, const char *url, split_expect_t want) {
     http_url_t u;
     memset(&u, 0x5a, sizeof u);
     CHECK_EQ_I64(t, http_url_split(core_str_from_cstr(url), &u), HTTP_OK);
-    CHECK(t, eq(u.host, host));
-    CHECK_EQ_U64(t, u.port, port);
-    CHECK(t, eq(u.target, target));
+    CHECK(t, eq(u.host, want.host));
+    CHECK_EQ_U64(t, u.port, want.port);
+    CHECK(t, eq(u.target, want.target));
 }
+
+#define ok(t, url, host, port, target) ok_split((t), (url), (split_expect_t){(host), (port), (target)})
 
 /* Splits `url` expecting `code`, and that *out is untouched. */
 static void bad(ctest_t *t, core_str_t url, http_status_t code) {
@@ -185,31 +192,22 @@ static void t_split_args(ctest_t *t) {
     CHECK_EQ_I64(t, http_url_split((core_str_t){NULL, 0}, &u), HTTP_E_SCHEME);
 }
 
+static void check_hosts(ctest_t *t, const char *const *cases, size_t count, bool want) {
+    for (size_t i = 0; i < count; i++) {
+        CHECK_EQ_I64(t, hv(cases[i]), want);
+    }
+}
+
 static void t_host_dns(ctest_t *t) {
-    CHECK(t, hv("example.org"));
-    CHECK(t, hv("localhost"));
-    CHECK(t, hv("a"));
-    CHECK(t, hv("A-b.C-d.example"));
-    CHECK(t, hv("xn--bcher-kva.example"));
-    CHECK(t, hv("a1.b2"));
-    CHECK(t, hv("1a.example"));
-    CHECK(t, hv("1.2.3.4a"));
-    CHECK(t, !hv(""));
-    CHECK(t, !hv("."));
-    CHECK(t, !hv(".example.org"));
-    CHECK(t, !hv("example.org."));
-    CHECK(t, !hv("a..b"));
-    CHECK(t, !hv("-a"));
-    CHECK(t, !hv("a-"));
-    CHECK(t, !hv("a-.b"));
-    CHECK(t, !hv("a.-b"));
-    CHECK(t, !hv("a_b"));
-    CHECK(t, !hv("a b"));
-    CHECK(t, !hv("a/b"));
-    CHECK(t, !hv("a:80"));
-    CHECK(t, !hv("a@b"));
-    CHECK(t, !hv("[::1]"));
-    CHECK(t, !hv("a\xc3\xa9"));
+    static const char *const good[] = {
+        "example.org", "localhost", "a", "A-b.C-d.example", "xn--bcher-kva.example", "a1.b2", "1a.example", "1.2.3.4a"
+    };
+    static const char *const bad_hosts[] = {
+        "", ".", ".example.org", "example.org.", "a..b", "-a", "a-", "a-.b", "a.-b", "a_b", "a b", "a/b",
+        "a:80", "a@b", "[::1]", "a\xc3\xa9"
+    };
+    check_hosts(t, good, sizeof good / sizeof good[0], true);
+    check_hosts(t, bad_hosts, sizeof bad_hosts / sizeof bad_hosts[0], false);
     CHECK(t, !http_host_valid(LIT("a\0b")));
     CHECK(t, !http_host_valid((core_str_t){NULL, 0}));
 }
@@ -240,37 +238,17 @@ static void t_host_label_and_total_length(ctest_t *t) {
 }
 
 static void t_host_ipv4(ctest_t *t) {
-    CHECK(t, hv("1.2.3.4"));
-    CHECK(t, hv("0.0.0.0"));
-    CHECK(t, hv("255.255.255.255"));
-    CHECK(t, hv("192.0.2.10"));
-    CHECK(t, hv("198.51.100.1"));
-    CHECK(t, !hv("256.0.0.1"));
-    CHECK(t, !hv("1.2.3.256"));
-    CHECK(t, !hv("1.2.3.999"));
-    CHECK(t, !hv("1.2.3"));
-    CHECK(t, !hv("1.2"));
-    CHECK(t, !hv("1"));
-    CHECK(t, !hv("123"));
-    CHECK(t, !hv("1.2.3.4.5"));
-    CHECK(t, !hv("01.2.3.4"));
-    CHECK(t, !hv("1.2.3.04"));
-    CHECK(t, !hv("1.2.3.00"));
-    CHECK(t, !hv("0x7f.0.0.1"));
-    CHECK(t, !hv("0x7f.0.0.0x1"));
-    CHECK(t, !hv("example.123"));
-    CHECK(t, !hv("2130706433"));
-    CHECK(t, !hv("1.2.3.-4"));
-    CHECK(t, !hv("0x1"));
-    CHECK(t, !hv("a.0x1f"));
-    CHECK(t, !hv("a.0x0"));
-    CHECK(t, !hv("a.0X1F"));
-    CHECK(t, !hv("1.2.3.0x4"));
-    CHECK(t, hv("a.0x"));
-    CHECK(t, hv("a.0xg"));
-    CHECK(t, hv("a.0x1g"));
-    CHECK(t, hv("a.x1"));
-    CHECK(t, hv("0x1.example"));
+    static const char *const good[] = {
+        "1.2.3.4", "0.0.0.0", "255.255.255.255", "192.0.2.10", "198.51.100.1",
+        "a.0x", "a.0xg", "a.0x1g", "a.x1", "0x1.example"
+    };
+    static const char *const bad_hosts[] = {
+        "256.0.0.1", "1.2.3.256", "1.2.3.999", "1.2.3", "1.2", "1", "123", "1.2.3.4.5",
+        "01.2.3.4", "1.2.3.04", "1.2.3.00", "0x7f.0.0.1", "0x7f.0.0.0x1", "example.123",
+        "2130706433", "1.2.3.-4", "0x1", "a.0x1f", "a.0x0", "a.0X1F", "1.2.3.0x4"
+    };
+    check_hosts(t, good, sizeof good / sizeof good[0], true);
+    check_hosts(t, bad_hosts, sizeof bad_hosts / sizeof bad_hosts[0], false);
 }
 
 CTEST_SUITE("http_url",

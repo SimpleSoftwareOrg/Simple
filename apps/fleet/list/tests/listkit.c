@@ -34,7 +34,7 @@ static _Alignas(8) evplan_kind kit_kinds[KIT_KINDS];
 static _Alignas(16) unsigned char kit_storage[KIT_STORAGE_BYTES];
 
 bool listkit_empty(void) {
-    return simfs_init(&kit_files, kit_storage, sizeof kit_storage, KIT_FILES, KIT_DATA_BYTES);
+    return simfs_init(&kit_files, (simfs_storage){kit_storage, sizeof kit_storage}, KIT_FILES, KIT_DATA_BYTES);
 }
 
 static ports_lock_err_t lock_acquire(void *context, core_str_t key, uint64_t deadline) {

@@ -378,6 +378,11 @@ int32_t eutime_week_monday(int32_t day) {
     return day - eutime_weekday(day);
 }
 
+static bool month_supported(const eutime_date *month) {
+    return month->year >= FIRST_MONTH_YEAR && month->year <= LAST_MONTH_YEAR && month->month >= 1 &&
+           month->month <= MONTHS_PER_YEAR;
+}
+
 bool eutime_month_from_text(core_str_t text, int32_t *month_first) {
     eutime_date month = {0, 0, 1};
     if (month_first == NULL || text.ptr == NULL || text.len != MONTH_TEXT_BYTES || text.ptr[MONTH_DASH_AT] != '-') {
@@ -386,7 +391,7 @@ bool eutime_month_from_text(core_str_t text, int32_t *month_first) {
     if (!read_digits(text.ptr, YEAR_DIGITS, &month.year) || !read_digits(text.ptr + MONTH_AT, MONTH_DIGITS, &month.month)) {
         return false;
     }
-    if (month.year < FIRST_MONTH_YEAR || month.year > LAST_MONTH_YEAR || month.month < 1 || month.month > MONTHS_PER_YEAR) {
+    if (!month_supported(&month)) {
         return false;
     }
     *month_first = day_from_civil(month);

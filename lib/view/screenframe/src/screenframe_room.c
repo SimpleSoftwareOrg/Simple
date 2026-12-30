@@ -159,7 +159,7 @@ static bool room_lines(room_count *count, core_str_t lines) {
         const json_value_t *line = NULL;
         size_t end = room_line_end(lines, place);
         core_str_t text = {.ptr = lines.ptr + place, .len = end - place};
-        if (end == lines.len || json_parse(count->arena, text, &limits, &line, NULL) != JSON_OK || !room_line(count, line)) return false;
+        if (end == lines.len || json_parse(count->arena, text, &limits, (json_output_t){&line, NULL}) != JSON_OK || !room_line(count, line)) return false;
         place = end + 1;
     }
     return true;

@@ -128,7 +128,7 @@ static void require_response_shape(const core_buf_t *body, uint16_t status) {
     const json_value_t *result;
     const json_value_t *error;
     require(core_arena_init(&back, g_back_mem, sizeof g_back_mem));
-    require(json_parse(&back, core_buf_str(body), NULL, &root, NULL) == JSON_OK);
+    require(json_parse(&back, core_buf_str(body), NULL, (json_output_t){&root, NULL}) == JSON_OK);
     require(json_type(root) == JSON_OBJECT && json_len(root) == 3);
     require(json_obj_get(root, s("id")) != NULL);
     result = json_obj_get(root, s("result"));
@@ -154,8 +154,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     g_refused = false;
     require(core_arena_init(&arena, g_arena_mem, sizeof g_arena_mem));
     require(core_buf_init(&text, g_text_mem, sizeof g_text_mem) && core_buf_init(&body, g_body_mem, sizeof g_body_mem));
-    require(mcp_handle((data[1] & FAMILY_MODE_BIT) != 0 ? &k_family_server : &k_server, &in, &arena, &text, &body,
-                       &out));
+    mcp_scratch_t scratch = {&arena, &text, &body};
+    require(mcp_handle((data[1] & FAMILY_MODE_BIT) != 0 ? &k_family_server : &k_server, &in, &scratch, &out));
     require(status_known(out.status) && out.has_body == (out.status != 202));
     require(core_arena_used(&arena) == 0);
     if (!out.has_body) {

@@ -25,5 +25,6 @@ const hwread_ops hwsys_reading = {hwsys_read_text, hwsys_space};
 bool hwsys_open_folder(void *ctx, const char *path, ports_kfs_t *folder) {
     char byte;
     *folder = posix_fs_port(ctx);
-    return hwsys_read_text(NULL, path, &byte, sizeof byte) == -EISDIR && posix_fs_open(ctx, &posix_fs_sys_libc, NULL, path, 0) == PORTS_KFS_OK;
+    return hwsys_read_text(NULL, path, &byte, sizeof byte) == -EISDIR &&
+           posix_fs_open(ctx, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){path, 0}) == PORTS_KFS_OK;
 }
