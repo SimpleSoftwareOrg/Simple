@@ -3,7 +3,7 @@
 #include "lib/view/screenframe/screenframe_put.h"
 #include "lib/view/screenweight/screenweight.h"
 
-enum { ROOM_DEPTH = SCREENWEIGHT_DEPTH_MAX + 3, ROOM_BLOCK_HEAD = 8, ROOM_BLOCK_STEP = 4, ROOM_ELEMENTS = 32768, ROOM_HOLDS = 4, ROOM_MESSAGE_HEAD = 512 };
+enum { ROOM_DEPTH = SCREENWEIGHT_DEPTH_MAX + 3, ROOM_BLOCK_HEAD = 8, ROOM_BLOCK_STEP = 4, ROOM_ELEMENTS = 32768, ROOM_HOLDS = 4, ROOM_MESSAGE_HEAD = 512, ROOM_PATH_LEAST = 2 };
 
 typedef struct room_count {
     screenframe_room *room;
@@ -86,7 +86,7 @@ static bool room_path_letters(core_str_t path) {
         unsigned char letter = (unsigned char)path.ptr[place];
         if (letter != '_' && !(letter >= 'a' && letter <= 'z') && !(letter >= '0' && letter <= '9')) return false;
     }
-    return path.len >= 2 && path.len <= SCREENFRAME_ROOM_KEY && path.ptr[0] == '/';
+    return path.len >= ROOM_PATH_LEAST && path.len <= SCREENFRAME_ROOM_KEY && path.ptr[0] == '/';
 }
 
 static bool room_path_new(const room_count *count, core_str_t path) {

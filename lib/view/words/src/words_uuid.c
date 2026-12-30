@@ -2,10 +2,12 @@
 
 #include <stdbool.h>
 
-static const char words_hex[] = "0123456789abcdef";
+#include "lib/base/core/hex.h"
+
+enum { UUID_TIME_MIDDLE_AT = 4, UUID_VERSION_AT = 6, UUID_VARIANT_AT = 8, UUID_NODE_AT = 10 };
 
 static bool words_dashed_before(size_t index) {
-    return index == 4 || index == 6 || index == 8 || index == 10;
+    return index == UUID_TIME_MIDDLE_AT || index == UUID_VERSION_AT || index == UUID_VARIANT_AT || index == UUID_NODE_AT;
 }
 
 size_t words_uuid_text(const uint8_t identity[WORDS_IDENTITY_BYTES], char *place, size_t capacity) {
@@ -13,8 +15,8 @@ size_t words_uuid_text(const uint8_t identity[WORDS_IDENTITY_BYTES], char *place
     if (identity == NULL || place == NULL || capacity < WORDS_UUID_BYTES) return 0;
     for (size_t index = 0; index < WORDS_IDENTITY_BYTES; index++) {
         if (words_dashed_before(index)) place[length++] = '-';
-        place[length++] = words_hex[identity[index] >> 4];
-        place[length++] = words_hex[identity[index] & 15u];
+        core_hex_write(place + length, &identity[index], 1);
+        length += CORE_HEX_SIGNS_OF_BYTE;
     }
     return length;
 }

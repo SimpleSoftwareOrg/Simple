@@ -2,6 +2,8 @@
 
 #include "lib/view/mockuppage/src/mockuppage_internal.h"
 
+enum { SECOND_VARIANT = 2 };
+
 _Static_assert((size_t)MOCKUP_NAME_MAX <= (size_t)MARKS_NAME_MAX, "the name of a part fits a mark");
 
 bool mockuppage_fits(const mockup_set *set, uint32_t first, uint32_t second) {
@@ -19,7 +21,7 @@ uint32_t mockuppage_partner(const mockup_set *set, uint32_t variant) {
 
 bool mockuppage_has_pair(const mockuppage_state *state, const mockup_set *set, uint32_t variant) {
     if (state->phone || state->agreed != 0 || variant == 0 || variant > set->variant_count) return false;
-    if (set->variant_count == 2 && variant == 2) return false;
+    if (set->variant_count == SECOND_VARIANT && variant == SECOND_VARIANT) return false;
     return mockuppage_fits(set, variant, mockuppage_partner(set, variant));
 }
 

@@ -1,22 +1,22 @@
 #include <string.h>
 
+#include "lib/base/core/hex.h"
 #include "lib/fmt/jpull/jpull.h"
 #include "lib/view/answerbar/src/answerbar_internal.h"
 
 enum {
     READ_ROOM = 64,
-    READ_HEX_SIGNS = 2 * SCREENASKS_NUMBER_BYTES,
+    READ_HEX_SIGNS = CORE_HEX_SIGNS_OF_BYTE * SCREENASKS_NUMBER_BYTES,
     READ_SLOT = READ_HEX_SIGNS + 1,
     READ_REMARKS = READ_SLOT + 2,
     READ_MOST = READ_REMARKS + 3,
-    READ_TEN = 10,
-    READ_SIXTEEN = 16
+    READ_TEN = 10
 };
 
-static const char read_signs[] = "0123456789abcdef";
+static const char read_signs[] = "0123456789";
 
-static bool read_digit(char sign, uint32_t base, uint32_t *value) {
-    for (uint32_t index = 0; index < base; index++) {
+static bool read_digit(char sign, uint32_t *value) {
+    for (uint32_t index = 0; index < READ_TEN; index++) {
         if (read_signs[index] != sign) continue;
         *value = index;
         return true;
@@ -25,20 +25,14 @@ static bool read_digit(char sign, uint32_t base, uint32_t *value) {
 }
 
 static bool read_number(core_str_t shown, screenasks_number *number) {
-    for (uint32_t index = 0; index < READ_HEX_SIGNS; index++) {
-        uint32_t half = 0;
-        if (!read_digit(shown.ptr[index], READ_SIXTEEN, &half)) return false;
-        uint32_t whole = number->bytes[index / 2] * (uint32_t)READ_SIXTEEN + half;
-        number->bytes[index / 2] = whole & UINT8_MAX;
-    }
-    return true;
+    return core_hex_read(number->bytes, (core_str_t){.ptr = shown.ptr, .len = READ_HEX_SIGNS}, sizeof number->bytes);
 }
 
 static bool read_remarks(core_str_t shown, uint32_t *remarks) {
     if (shown.ptr[READ_REMARKS] == '0') return shown.len == READ_REMARKS + 1;
     for (size_t place = READ_REMARKS; place < shown.len; place++) {
         uint32_t digit = 0;
-        if (!read_digit(shown.ptr[place], READ_TEN, &digit)) return false;
+        if (!read_digit(shown.ptr[place], &digit)) return false;
         *remarks = *remarks * READ_TEN + digit;
     }
     return true;
@@ -47,7 +41,7 @@ static bool read_remarks(core_str_t shown, uint32_t *remarks) {
 static bool read_shown(core_str_t shown, answerbar_press *press) {
     if (shown.len <= READ_REMARKS || shown.len > READ_MOST) return false;
     if (shown.ptr[READ_HEX_SIGNS] != '.' || shown.ptr[READ_SLOT + 1] != '.') return false;
-    if (!read_digit(shown.ptr[READ_SLOT], READ_TEN, &press->slot)) return false;
+    if (!read_digit(shown.ptr[READ_SLOT], &press->slot)) return false;
     return read_number(shown, &press->number) && read_remarks(shown, &press->remarks);
 }
 
