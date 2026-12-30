@@ -105,6 +105,7 @@ static bool ready(bool wanted) {
     j1_sim.world.times = (root_times_ports){.clock = &clock, .folder = &files, .system = &folder_system,
                                              .program = core_str_from_cstr("0123456789ab")};
     j1_root.request_times = wanted;
+    j1_root.application = NULL;
     folder = FOLDER_GIVEN;
     disk_full = false;
     micros_a_look = 0;
@@ -309,10 +310,12 @@ static void times_end(void) {
     root_times_end(&crew);
 }
 
-static bool served_and_stopped(size_t *bytes) {
+static bool served_and_stopped(const char *application, size_t *bytes) {
     const root_crew crew = {.world = &j1_sim.world, .memory = &j1_sim.memory, .program = "hostsim"};
     ports_kfs_t data;
-    if (!ready(true) || !running() || !call_then_wait()) return false;
+    if (!ready(true)) return false;
+    j1_root.application = application;
+    if (!running() || !call_then_wait()) return false;
     data = hostsim_files(&j1_sim, HOSTSIM_PLACE_DATA);
     if (data.ops->read_all(data.ctx, core_str_from_cstr("events.raw"), NULL, 0, bytes) != PORTS_KFS_E_TOO_BIG) return false;
     root_times_stopping(&crew);
@@ -323,7 +326,7 @@ static bool served_and_stopped(size_t *bytes) {
 
 static void t_a_program_says_when_it_serves_and_when_it_stops(ctest_t *test) {
     size_t bytes = 0;
-    CHECK(test, served_and_stopped(&bytes));
+    CHECK(test, served_and_stopped(NULL, &bytes));
     CHECK_EQ_U64(test, rows_read(), 1);
     CHECK_EQ_U64(test, lives_read, 2);
     CHECK(test, lives[0].kind == TIMELIFE_START && lives[1].kind == TIMELIFE_STOP);
@@ -332,6 +335,17 @@ static void t_a_program_says_when_it_serves_and_when_it_stops(ctest_t *test) {
     CHECK(test, lives[0].began_us <= rows[0].began_us && lives[1].began_us > rows[0].began_us);
     CHECK(test, core_str_eq(timelife_text(lives[0].host), core_str_from_cstr("0123456789ab")));
     CHECK(test, core_str_eq(timelife_text(lives[1].application), core_str_from_cstr("0123456789ab")));
+}
+
+static void t_an_application_from_a_file_is_named_apart_from_its_program(ctest_t *test) {
+    size_t bytes = 0;
+    CHECK(test, served_and_stopped("fedcba987654", &bytes));
+    CHECK_EQ_U64(test, rows_read(), 1);
+    CHECK_EQ_U64(test, lives_read, 2);
+    for (size_t index = 0; index < 2; index++) {
+        CHECK(test, core_str_eq(timelife_text(lives[index].host), core_str_from_cstr("0123456789ab")));
+        CHECK(test, core_str_eq(timelife_text(lives[index].application), core_str_from_cstr("fedcba987654")));
+    }
 }
 
 static void t_nothing_is_written_at_the_end_without_space(ctest_t *test) {
@@ -373,6 +387,7 @@ CTEST_SUITE("hostsim_times",
             {"the_event_file_is_the_same_with_and_without_times", t_the_event_file_is_the_same_with_and_without_times},
             {"every_call_leaves_one_row_with_its_name", t_every_call_leaves_one_row_with_its_name},
             {"a_program_says_when_it_serves_and_when_it_stops", t_a_program_says_when_it_serves_and_when_it_stops},
+            {"an_application_from_a_file_is_named_apart_from_its_program", t_an_application_from_a_file_is_named_apart_from_its_program},
             {"a_slow_program_tells_its_long_turns", t_a_slow_program_tells_its_long_turns},
             {"a_refused_folder_stops_nothing", t_a_refused_folder_stops_nothing},
             {"a_full_disk_stops_nothing_and_is_told_once", t_a_full_disk_stops_nothing_and_is_told_once},
