@@ -103,7 +103,10 @@ static void root_pages_note_take(const root_crew *crew, core_str_t note) {
 static void root_pages_viewer_take(const root_crew *crew, core_str_t viewer) {
     root_pages *pages = &crew->memory->pages;
     if (viewer.ptr == NULL) return;
-    if (!pages->page->viewers || !root_pages_viewer_sound(viewer, root_pages_line(crew->memory, "ACCESS_READER_CLIENT_ID"))) {
+    if (!pages->page->viewers ||
+        !root_pages_viewer_sound(viewer, root_pages_line(crew->memory, "ACCESS_READER_CLIENT_ID"),
+                                 root_pages_line(crew->memory, "ACCESS_DESK_CLIENT_ID"),
+                                 root_pages_line(crew->memory, "ACCESS_INBOX_CLIENT_ID"))) {
         (void)root_fail(crew, "PAGE_VIEWER_CLIENT_ID is left out");
         return;
     }

@@ -7,7 +7,7 @@
 #include "lib/drv/rootpages/rootpages.h"
 #include "lib/fmt/url/url.h"
 
-enum { ROOT_PAGES_FUZZ_TEXTS = 7, ROOT_PAGES_FUZZ_BYTES = 8192 };
+enum { ROOT_PAGES_FUZZ_TEXTS = 10, ROOT_PAGES_FUZZ_BYTES = 8192 };
 
 static char root_pages_fuzz_room[ROOT_PAGES_FUZZ_BYTES + 1];
 
@@ -94,6 +94,10 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     root_pages_fuzz_require(root_pages_fuzz_links(lines.links) == root_pages_needs_known(lines.links, root_pages_fuzz_need));
     root_pages_fuzz_choice(lines.blocks);
     if (root_pages_note_sound(lines.note)) root_pages_fuzz_require(lines.note.len <= ROOT_PAGE_NOTE_BYTES);
-    if (root_pages_viewer_sound(lines.viewer, (core_str_t){NULL, 0})) root_pages_fuzz_require(lines.viewer.len == ROOT_PAGES_VIEWER_BYTES);
+    if (root_pages_viewer_sound(lines.viewer, texts[7], texts[8], texts[9])) {
+        root_pages_fuzz_require(lines.viewer.len == ROOT_PAGES_VIEWER_BYTES);
+        root_pages_fuzz_require(!core_str_eq(lines.viewer, texts[7]) && !core_str_eq(lines.viewer, texts[8]) &&
+                                !core_str_eq(lines.viewer, texts[9]));
+    }
     return 0;
 }

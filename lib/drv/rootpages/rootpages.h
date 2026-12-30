@@ -59,7 +59,7 @@ __attribute__((warn_unused_result)) bool root_pages_link_next(core_str_t *rest, 
 __attribute__((warn_unused_result)) bool root_pages_needs_known(core_str_t links, uint8_t (*need_of)(core_str_t name));
 __attribute__((warn_unused_result)) root_pages_choice root_pages_chosen(core_str_t blocks);
 __attribute__((warn_unused_result)) bool root_pages_note_sound(core_str_t note);
-__attribute__((warn_unused_result)) bool root_pages_viewer_sound(core_str_t viewer, core_str_t reader);
+__attribute__((warn_unused_result)) bool root_pages_viewer_sound(core_str_t viewer, core_str_t reader, core_str_t desk, core_str_t inbox);
 
 void root_pages_take(const root_crew *crew, const root_club_page *page);
 void root_pages_seat(const root_crew *crew, const root_driver_spec *drivers, uint8_t count);
