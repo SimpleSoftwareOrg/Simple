@@ -113,6 +113,8 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
   does not have it yet. A second report of a live publication asks for nothing. When an edit goes live after the withdrawal
   was left to a person, the alert is given again for the edited publication; when no deletion of the old publication is asked, runs or
   worked, the edited one is deleted.
+  The channel can answer the edit while a deletion of the old publication waits, and the deletion is then given up before
+  `editorial.pub_live` arrives (the clocks tick apart). The edited message is online all the same, so it counts again: its mark goes and the alert is given.
 - A `DELETE` that worked also closes the publication of the edit that had changed the same message, also when the edit's answer was
   lost.
 - `editorial.pub_live` by the system, confirmed, for a publication that a person had closed as "not online" (mark `WITHDRAWN`, no `DELETE`

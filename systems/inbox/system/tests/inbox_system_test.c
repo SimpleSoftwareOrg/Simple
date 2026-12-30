@@ -222,7 +222,7 @@ static void t_inbox_blob_fate_tracks_unknown_hash(ctest_t *test) {
     uint8_t absent_hash[MAIL_HASH_BYTES];
     memset(absent_hash, 0x42, sizeof absent_hash);
     CHECK(test, inbox_bench_open(&sys_bench, EVWIRE_STRICT, &sys_report));
-    CHECK_EQ_U64(test, inbox_blob_fate(NULL, absent_hash), 0);
+    CHECK_EQ_U64(test, inbox_blob_fate(&inbox_system, absent_hash), 0);
 }
 
 CTEST_SUITE("inbox_system",

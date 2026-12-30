@@ -168,14 +168,14 @@ static void t_sys_erase_thread_sweeps_and_hides_for_everyone(ctest_t *test) {
     CHECK(test, inbox_setup_sys_deliver_dm("mid_erase_1", "guest_erase_1", "private_erase_marker"));
     memcpy(thread_id, inbox_bench_mail(&sys_setup_bench)->messages[0].thread_id, MAIL_ID_BYTES);
     memcpy(blob_hash, inbox_bench_mail(&sys_setup_bench)->messages[0].text_hash, MAIL_HASH_BYTES);
-    CHECK_EQ_U64(test, inbox_blob_fate(NULL, blob_hash), 1);
+    CHECK_EQ_U64(test, inbox_blob_fate(&inbox_system, blob_hash), 1);
     inbox_bench_hex(thread_id, MAIL_ID_BYTES, hex);
     before_rem = inbox_bench_count_log_kind(&sys_setup_bench, MAIL_MESSAGE_REMOVED);
     snprintf(sys_setup_args, sizeof sys_setup_args, "{\"thread_id\":\"%s\",\"confirm\":\"erase thread %s\"}", hex, hex);
     inbox_setup_sys_expect_mail(test, 1, 16, sys_setup_args);
     CHECK_EQ_STR(test, sys_setup_reply, "{\"erased\":true,\"swept\":1,\"remaining\":0}\n");
     CHECK_EQ_U64(test, inbox_bench_count_log_kind(&sys_setup_bench, MAIL_MESSAGE_REMOVED), before_rem + 1U);
-    CHECK_EQ_U64(test, inbox_blob_fate(NULL, blob_hash), 2);
+    CHECK_EQ_U64(test, inbox_blob_fate(&inbox_system, blob_hash), 2);
     snprintf(sys_setup_args, sizeof sys_setup_args, "{\"thread_id\":\"%s\"}", hex);
     inbox_setup_sys_expect_str(test, 1, 1, sys_setup_args);
     inbox_setup_sys_expect_str(test, 2, 1, sys_setup_args);

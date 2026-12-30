@@ -235,7 +235,7 @@ static void t_old_log_without_new_entries_folds_same_state(ctest_t *test) {
     CHECK(test, mail_messages_find(inbox_bench_mail(&win_bench), recv.message_id) != NULL);
     CHECK(test, !mail_messages_window_closes_utc(inbox_bench_mail(&win_bench), recv.message_id, &closes));
     CHECK_EQ_I64(test, closes, 0);
-    CHECK_EQ_U64(test, inbox_blob_fate(NULL, recv.text_hash), 1);
+    CHECK_EQ_U64(test, inbox_blob_fate(&inbox_system, recv.text_hash), 1);
     CHECK(test, !mail_replies_window_closes_utc(inbox_bench_replies(&win_bench),
                                                 mail_replies_find_thread(inbox_bench_replies(&win_bench),
                                                                          opened.thread_id),
@@ -247,7 +247,7 @@ static void t_old_log_without_new_entries_folds_same_state(ctest_t *test) {
     removed.channel = 3;
     removed.reason = 1;
     inbox_win_fold_one(MAIL_MESSAGE_REMOVED, &removed, sizeof removed);
-    CHECK_EQ_U64(test, inbox_blob_fate(NULL, recv.text_hash), 2);
+    CHECK_EQ_U64(test, inbox_blob_fate(&inbox_system, recv.text_hash), 2);
 }
 
 CTEST_SUITE("inbox_window",
