@@ -22,7 +22,8 @@ static void t_an_alarm_begins_once_and_goes_to_the_past(ctest_t *test) {
     CHECK_EQ_U64(test, book.open_count, 1);
     CHECK_EQ_U64(test, book.unapplied, 1);
     row = watchbook_find(&book, NOTIFY_WATCH_SLOW, NOBODY);
-    REQUIRE(test, row != NULL);
+    CHECK(test, row != NULL);
+    if (row == NULL) return;
     CHECK_EQ_I64(test, row->began_us, 100);
     CHECK_EQ_I64(test, row->value, 7);
     CHECK_EQ_I64(test, row->limit, 3);
@@ -31,7 +32,8 @@ static void t_an_alarm_begins_once_and_goes_to_the_past(ctest_t *test) {
     CHECK(test, watchbook_find(&book, NOTIFY_WATCH_SLOW, NOBODY) == NULL);
     CHECK_EQ_U64(test, book.open_count, 0);
     row = watchbook_past_at(&book, 0);
-    REQUIRE(test, row != NULL);
+    CHECK(test, row != NULL);
+    if (row == NULL) return;
     CHECK_EQ_I64(test, row->began_us, 100);
     CHECK_EQ_I64(test, row->over_us, 300);
     CHECK_EQ_I64(test, row->over_value, 7);
