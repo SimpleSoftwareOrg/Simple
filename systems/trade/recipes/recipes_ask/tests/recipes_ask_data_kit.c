@@ -6,9 +6,9 @@
 bool recipes_ask_kit_reply_of(call_reply *fixed, const unsigned char **tail) {
     const unsigned char *payload = NULL;
     uint32_t bytes = 0;
-    uint32_t last = bench_outputs();
-    if (last == 0u || bench_output_kind(last - 1u) != RECIPES_CALL_REPLY) return false;
-    if (!bench_output_payload(last - 1u, &payload, &bytes) || bytes < CALL_REPLY_BYTES) return false;
+    uint32_t last = recipes_ask_bench_outputs();
+    if (last == 0u || recipes_ask_bench_output_kind(last - 1u) != RECIPES_CALL_REPLY) return false;
+    if (!recipes_ask_bench_output_payload(last - 1u, &payload, &bytes) || bytes < CALL_REPLY_BYTES) return false;
     memcpy(fixed, payload, sizeof *fixed);
     if (bytes - CALL_REPLY_BYTES != fixed->bytes) return false;
     *tail = payload + CALL_REPLY_BYTES;
@@ -16,10 +16,10 @@ bool recipes_ask_kit_reply_of(call_reply *fixed, const unsigned char **tail) {
 }
 
 bool recipes_ask_kit_send(uint16_t tool, uint64_t conn, const char *arguments, recipes_ask_kit_reply *reply) {
-    uint32_t length = bench_length(arguments);
+    uint32_t length = recipes_ask_bench_length(arguments);
     call_request call = bench_call(tool, length);
     call.ticket.conn = conn;
-    if (bench_send(&call, arguments, length) != EVTEST_OK) return false;
+    if (recipes_ask_bench_send(&call, arguments, length) != EVTEST_OK) return false;
     if (!recipes_ask_kit_reply_of(&reply->fixed, &reply->tail)) return false;
     return reply->fixed.conn == conn;
 }
@@ -33,7 +33,7 @@ bool recipes_ask_kit_open(uint16_t tool, const char *arguments, call_reply *fixe
 }
 
 bool recipes_ask_kit_bytes_hold(const unsigned char *bytes, uint32_t length, const char *mark) {
-    uint32_t mark_len = bench_length(mark);
+    uint32_t mark_len = recipes_ask_bench_length(mark);
     if (mark_len == 0u || mark_len > length) return false;
     for (uint32_t place = 0; place + mark_len <= length; place++) {
         if (memcmp(bytes + place, mark, mark_len) == 0) return true;
@@ -135,7 +135,7 @@ void recipes_ask_kit_deleted_item(uint32_t pos_id, uint32_t group, const char *n
 void recipes_ask_kit_marked_item(uint32_t pos_id, uint8_t status, const uint32_t groups[RECIPES_KEEP_GROUPS], const char *name) {
     pos_put_item item = {.pos_id = pos_id, .price_cents = 500, .status = status};
     pos_put_name named = {.pos_id = pos_id};
-    uint32_t length = bench_length(name);
+    uint32_t length = recipes_ask_bench_length(name);
     uint8_t count = 0;
     for (uint8_t index = 0; index < RECIPES_KEEP_GROUPS; index++) {
         item.groups[index] = groups[index];
@@ -144,16 +144,16 @@ void recipes_ask_kit_marked_item(uint32_t pos_id, uint8_t status, const uint32_t
     item.n_groups = count;
     if (length > sizeof named.name) length = sizeof named.name;
     if (length > 0u) memcpy(named.name, name, length);
-    bench_fold(TRADE_FOREIGN_POS_PUT_ITEM, &item, sizeof item);
-    bench_fold(TRADE_FOREIGN_POS_PUT_ITEM_NAME, &named, sizeof named);
+    recipes_ask_bench_fold(TRADE_FOREIGN_POS_PUT_ITEM, &item, sizeof item);
+    recipes_ask_bench_fold(TRADE_FOREIGN_POS_PUT_ITEM_NAME, &named, sizeof named);
 }
 
 void recipes_ask_kit_marked_article(uint32_t product, int32_t pack_milli, const char *eik, const char *code) {
-    recipes_book *book = bench_book();
+    recipes_book *book = recipes_ask_bench_book();
     recipes_link link = {.stock = product, .pack_milli = pack_milli,
                          .unit = product >= RECIPES_KEEP_OWN_STOCK_MIN ? RECIPES_UNIT_ML : RECIPES_UNIT_PIECE};
-    uint32_t eik_len = bench_length(eik);
-    uint32_t code_len = bench_length(code);
+    uint32_t eik_len = recipes_ask_bench_length(eik);
+    uint32_t code_len = recipes_ask_bench_length(code);
     if (book->link_count >= RECIPES_KEEP_LINKS) return;
     if (eik_len > sizeof link.eik) eik_len = sizeof link.eik;
     if (code_len > sizeof link.code) code_len = sizeof link.code;
@@ -184,7 +184,7 @@ void recipes_ask_kit_check_page(const call_request *call, const char *text, uint
     const unsigned char *tail = NULL;
     bool is_data_read = call->ticket.tool == RECIPES_TOOL_GET || call->ticket.tool == RECIPES_TOOL_LIST;
     page_call.ticket.conn = RECIPES_ASK_KIT_PAGE_CONN;
-    recipes_ask_kit_must(bench_send(&page_call, text, length) == EVTEST_OK);
+    recipes_ask_kit_must(recipes_ask_bench_send(&page_call, text, length) == EVTEST_OK);
     recipes_ask_kit_must(recipes_ask_kit_reply_of(&fixed, &tail));
     recipes_ask_kit_must(fixed.conn == RECIPES_ASK_KIT_PAGE_CONN && fixed.overflow == 0u && fixed.bytes <= ROWS_TAIL_MAX);
     if (is_data_read) {
@@ -262,6 +262,6 @@ bool recipes_ask_kit_list_expect(uint32_t total, uint32_t rows_want, uint32_t re
     call_reply fixed = {0};
     rows_data data;
     recipes_ask_kit_seed_count(total);
-    if (!bench_preset() || !recipes_ask_kit_open(RECIPES_TOOL_LIST, "{}", &fixed, &data)) return false;
+    if (!recipes_ask_bench_preset() || !recipes_ask_kit_open(RECIPES_TOOL_LIST, "{}", &fixed, &data)) return false;
     return recipes_ask_kit_count_rows(&data) == rows_want && rows_data_rest(&data, (rows_place){0, data.bytes}, 2) == rest_want;
 }
