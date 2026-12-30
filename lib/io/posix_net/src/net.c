@@ -32,7 +32,7 @@ bool pnet_init_real(pnet_t *p) { return pnet_init(p, &pnet_sys_libc, NULL); }
 
 bool pnet_is_open(const pnet_t *p) { return p != NULL && p->fd >= 0; }
 
-int pnet_fd(const pnet_t *p) { return pnet_is_open(p) ? (int)p->fd : -1; }
+int32_t pnet_fd(const pnet_t *p) { return pnet_is_open(p) ? p->fd : -1; }
 
 static uint64_t now_of(const pnet_t *p) {
     if (p->watch != NULL) {
@@ -221,7 +221,7 @@ pnet_rc_t pnet_recv(pnet_t *p, void *buf, size_t cap, size_t *n, uint64_t deadli
     }
 }
 
-pnet_rc_t pnet_wait(pnet_t *p, unsigned events, uint64_t deadline_ms) {
+pnet_rc_t pnet_wait(pnet_t *p, uint32_t events, uint64_t deadline_ms) {
     if (p == NULL || (events != PNET_POLL_IN && events != PNET_POLL_OUT)) {
         return PNET_E_ARG;
     }
