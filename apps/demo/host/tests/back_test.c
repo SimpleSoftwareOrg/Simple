@@ -85,15 +85,16 @@ static uint32_t pieces_aside(void) {
 
 static void t_what_two_failed_ones_wrote_stays_aside(ctest_t *test) {
     order_kit_file late = {.bytes = demo_late_so_bytes, .size = demo_late_so_bytes_len, .number = 2};
+    const uint32_t before = pieces_aside();
     uint32_t first;
     check_that_a_goes_on(test, late, "back to the application before");
     first = pieces_aside();
-    CHECK(test, first > 0);
+    CHECK(test, first > before);
     late.number = 3;
     CHECK(test, life_start() && life_serves() && order_kit_give(late));
     CHECK(test, life_said("back to the application before") && a_answers() && all_are_there());
     CHECK_EQ_I64(test, life_stop(), 0);
-    CHECK_EQ_U64(test, pieces_aside(), first * 2u);
+    CHECK_EQ_U64(test, pieces_aside(), first + (first - before));
 }
 
 CTEST_SUITE("back",

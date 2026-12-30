@@ -7,8 +7,8 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *bytes, size_t size) {
     static char text[ROOTANSWER_TEXT_BYTES];
-    rootanswer answer;
-    rootanswer again;
+    static rootanswer answer;
+    static rootanswer again;
     core_buf_t line;
     if (!rootanswer_read((core_str_t){(const char *)bytes, size}, &answer)) return 0;
     if (!core_buf_init(&line, text, sizeof text)) abort();
