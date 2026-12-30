@@ -145,6 +145,7 @@ static void sizes_set(kit_app *kit, const uint8_t *chunk) {
     selector->offset = (uint32_t)value_of(chunk) << (chunk[2] % 17);
     selector->bytes = (uint32_t)value_of(chunk) << (chunk[3] % 17);
     module->emits[chunk[2] % KIT_ROWS][chunk[3] % KIT_ROWS].most = value_of(chunk);
+    if (chunk[1] & 1u) module->emits[chunk[2] % KIT_ROWS][chunk[3] % KIT_ROWS].bytes = (uint32_t)value_of(chunk) << (chunk[2] % 17);
     module->module.state_bytes = (uint32_t)value_of(chunk) * chunk[3];
 }
 
@@ -159,6 +160,30 @@ static void probe(const kit_app *kit, const uint8_t *chunk) {
     (void)evwire_kind_entry(&kit->application, chunk[1], value_of(chunk));
 }
 
+static void require_emits_capped(const ev_module *module) {
+    for (uint16_t row = 0; row < module->handler_count; row++) {
+        const ev_handler *handler = &module->handlers[row];
+        uint32_t shared = 0;
+        for (uint16_t index = 0; index < handler->emit_count; index++) {
+            const ev_emit *emit = &handler->emits[index];
+            shared += emit->bytes != 0 ? 1u : 0u;
+            require(shared <= 1u);
+            require(emit->most >= 1 && emit->most <= (emit->bytes == 0 ? 64u : 512u) && emit->bytes <= 16777216u);
+        }
+    }
+}
+
+static void require_capped(const ev_application *application) {
+    for (uint16_t system = 0; system < application->system_count; system++) {
+        const ev_system *declared = application->systems[system];
+        for (uint16_t part = 0; part < declared->subsystem_count; part++) {
+            const ev_subsystem *subsystem = &declared->subsystems[part];
+            for (uint16_t place = 0; place < subsystem->instance_count; place++) require_emits_capped(subsystem->instances[place].module);
+        }
+        for (uint16_t place = 0; place < declared->shared_count; place++) require_emits_capped(declared->shared[place].module);
+    }
+}
+
 static void check_both_modes(const kit_app *kit) {
     for (int mode = EVWIRE_STRICT; mode <= EVWIRE_BENCH; mode++) {
         evwire_args args = {.application = &kit->application, .mode = (evwire_mode)mode};
@@ -167,6 +192,7 @@ static void check_both_modes(const kit_app *kit) {
         require(finding <= EVWIRE_MODULE_CLASH && report.finding == finding);
         require(evwire_finding_name(finding) != NULL);
         require(evwire_declared(&args) == (finding != EVWIRE_ARG));
+        if (finding == EVWIRE_OK) require_capped(&kit->application);
     }
 }
 

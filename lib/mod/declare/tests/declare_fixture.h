@@ -6,7 +6,7 @@
 
 #include "lib/rt/evdecl/evdecl.h"
 
-enum { FIXTURE_SILENT = 0, FIXTURE_ACCEPTS = 1, FIXTURE_TOOLS_ONLY = 2 };
+enum { FIXTURE_SILENT = 0, FIXTURE_ACCEPTS = 1, FIXTURE_TOOLS_ONLY = 2, FIXTURE_ONE_REFUSED = 3, FIXTURE_REFUSED_ROW = 5 };
 
 extern const ev_module declare_fixture_refuser_module;
 extern const ev_module fixture_table_module;

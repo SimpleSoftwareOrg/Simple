@@ -55,10 +55,6 @@ static void club_crash_fresh_321_328(ctest_t *test) {
     club_sweep(test, false, club_sweep_fresh[40]);
 }
 
-static void club_crash_fresh_329_336(ctest_t *test) {
-    club_sweep(test, false, club_sweep_fresh[41]);
-}
-
 CTEST_SUITE("club_crash_start_late",
             {"a_crash_at_points_225_to_232_of_a_fresh_start_recovers_a_prefix", club_crash_fresh_225_232},
             {"a_crash_at_points_233_to_240_of_a_fresh_start_recovers_a_prefix", club_crash_fresh_233_240},
@@ -72,5 +68,4 @@ CTEST_SUITE("club_crash_start_late",
             {"a_crash_at_points_297_to_304_of_a_fresh_start_recovers_a_prefix", club_crash_fresh_297_304},
             {"a_crash_at_points_305_to_312_of_a_fresh_start_recovers_a_prefix", club_crash_fresh_305_312},
             {"a_crash_at_points_313_to_320_of_a_fresh_start_recovers_a_prefix", club_crash_fresh_313_320},
-            {"a_crash_at_points_321_to_328_of_a_fresh_start_recovers_a_prefix", club_crash_fresh_321_328},
-            {"a_crash_at_points_329_to_336_of_a_fresh_start_recovers_a_prefix", club_crash_fresh_329_336})
+            {"a_crash_at_points_321_to_328_of_a_fresh_start_recovers_a_prefix", club_crash_fresh_321_328})

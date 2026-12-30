@@ -15,7 +15,7 @@ typedef struct fuzz_row {
     uint16_t row;
 } fuzz_row;
 
-static const bench_set sets[SETS] = {BENCH_SMALL, BENCH_SMALL, BENCH_MANY, BENCH_FRONT, BENCH_FRONT, BENCH_BAD, BENCH_MANY,
+static const bench_set sets[SETS] = {BENCH_SMALL, BENCH_FAT, BENCH_MANY, BENCH_FRONT, BENCH_FRONT, BENCH_BAD, BENCH_CROWD,
                                      BENCH_HUGE};
 static const uint32_t mix_prime = 16777619u;
 static const uint32_t mix_start = 2166136261u;
@@ -45,24 +45,28 @@ static bool model_owed(const declare_wait *wait, bool starting, uint32_t missed)
     return wait->fresh == 0u && (uint64_t)wait->left_s <= 1u + (uint64_t)missed;
 }
 
-static bool model_sends(uint8_t row_kind, uint16_t row, bool starting, uint32_t missed) {
+static uint32_t model_sends(uint8_t row_kind, uint16_t row, bool starting, uint32_t missed) {
     static bench_wire wire;
     const declare_wait *wait = lite_wait(row_kind, row);
-    if (!lite_expected(row_kind, row, &wire)) return false;
-    if (wait->accepted == 1u && memcmp(wait->hash, wire.hash, DECLARE_HASH_BYTES) == 0) return false;
-    return wait->accepted == 1u || model_owed(wait, starting, missed);
+    if (!lite_expected(row_kind, row, &wire)) return 0;
+    if (wait->accepted == 1u && memcmp(wait->hash, wire.hash, DECLARE_HASH_BYTES) == 0) return 0;
+    return wait->accepted == 1u || model_owed(wait, starting, missed) ? DECLARE_ROW_BYTES + wire.bytes : 0u;
 }
 
 static uint32_t model(bool starting, uint32_t missed) {
     const call_address own = lite_progress()->own;
     uint32_t found = 0;
+    uint32_t used = 0;
     if (own.system < 1u || own.system > 16u || own.slot < 1u || own.slot > 5u) return 0;
     const uint8_t order[] = {DECLARE_ENDPOINT, DECLARE_SERVER, DECLARE_TOOL, DECLARE_FAMILY, DECLARE_ACTION};
     for (uint32_t nth = 0; nth < sizeof order; nth++) {
         uint8_t kind = order[nth];
         uint32_t count = table_rows(declare_bench_table(lite_set()), kind);
-        for (uint32_t row = 0; row < count && found < DECLARE_SEND_MAX; row++) {
-            if (!model_sends(kind, (uint16_t)row, starting, missed)) continue;
+        for (uint32_t row = 0; row < count; row++) {
+            uint32_t bytes = model_sends(kind, (uint16_t)row, starting, missed);
+            if (bytes == 0u) continue;
+            if (found == DECLARE_SEND_MAX || used + bytes > DECLARE_SEND_BYTES) return found;
+            used += bytes;
             expected[found++] = (fuzz_row){kind, (uint16_t)row};
         }
     }
