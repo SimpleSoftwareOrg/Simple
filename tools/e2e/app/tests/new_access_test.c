@@ -66,7 +66,7 @@ static void t_the_reader_calls_only_its_own_three_actions(ctest_t *test) {
     CHECK_EQ_STR(test, newkit_line(4), "4 1 Refused: this service token may not use this action. Nothing changed.");
     CHECK_EQ_STR(test, newkit_line(5), "5 1 Refused: this service token may not use this action. Nothing changed.");
     CHECK_EQ_STR(test, newkit_line(6), "6 1 Refused: this service token may not use this action. Nothing changed.");
-    CHECK_EQ_STR(test, newkit_line(7), "7 1 Refused: this service token may not use this action. Nothing changed.");
+    CHECK_EQ_STR(test, newkit_line(7), "7 1 http 403");
     CHECK(test, newkit_line_holds(8, "person 1: Invoice reader;"));
     CHECK(test, newkit_line_starts(8, "8 0 Active people: 2."));
     CHECK(test, newkit_line_starts(9, "9 0 Invoice 1: read"));

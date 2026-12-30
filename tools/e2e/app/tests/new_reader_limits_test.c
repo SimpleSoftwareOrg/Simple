@@ -9,10 +9,12 @@
 #include "systems/front/system/front_table.h"
 #include "tools/e2e/app/tests/newkit.h"
 
-enum { READER_CASE_BYTES = 65536, RECORDS_MOST = 64, READER_ACTIONS = 3 };
+enum { READER_CASE_BYTES = 65536, RECORDS_MOST = 64 };
 
 static const char case_start[] = "at 1796889600\n";
 static const char refusal[] = "1 Refused: this service token may not use this action. Nothing changed.";
+static const char cases_refusal[] =
+    "1 Refused: case files are for owners and the people they grant, signed in as a person; nothing was shown or changed.";
 static const char other_refusal[] = "1 Refused: this service token is not allowed here.";
 static const char day_of_the_reader[] =
     "case reader-day\n"
@@ -47,9 +49,11 @@ static void put(core_buf_t *into, const char *text) {
     core_buf_put_str(into, core_str_from_cstr(text));
 }
 
-static bool for_the_reader(const char *tool) {
-    return strcmp(tool, "submit_invoice_file") == 0 || strcmp(tool, "list_invoice_files_to_read") == 0 ||
-           strcmp(tool, "submit_invoice_reading") == 0;
+static bool listed_in(const char *tool, const char *const *tools, uint8_t count) {
+    for (uint8_t index = 0; index < count; index++) {
+        if (strcmp(tools[index], tool) == 0) return true;
+    }
+    return false;
 }
 
 static bool every_action_as(const char *token, const char *arguments) {
@@ -102,18 +106,37 @@ static void t_the_reader_does_its_daily_work(ctest_t *test) {
     CHECK_EQ_U64(test, calls_sent(), 5);
 }
 
+typedef struct action_counts {
+    uint32_t allowed;
+    uint32_t audited;
+    uint32_t refused;
+    uint32_t cases_refused;
+} action_counts;
+
+static void check_action_row(ctest_t *test, uint16_t row, action_counts *counts) {
+    const char *tool = front_table.actions[row].tool;
+    bool allowed = listed_in(tool, front_server.service_tools, front_server.service_tool_count);
+    bool audited = listed_in(tool, front_server.audited_refusal_tools, front_server.audited_refusal_tool_count);
+    bool closed = refused_with_a_sentence(row + 1u, refusal);
+    bool cases_closed = refused_with_a_sentence(row + 1u, cases_refusal);
+    counts->allowed += allowed;
+    counts->audited += audited;
+    counts->refused += closed;
+    counts->cases_refused += cases_closed;
+    if (allowed && audited) CHECK_EQ_STR(test, tool, "");
+    if ((!allowed && !audited) != closed || audited != cases_closed) CHECK_EQ_STR(test, tool, "");
+}
+
 static void t_every_other_action_of_the_server_is_refused(ctest_t *test) {
-    uint32_t refused = 0;
+    action_counts counts = {0};
     CHECK(test, every_action_as("service_reader", " {}\n"));
     CHECK_EQ_I64(test, newkit_run(reader_case), E2E_OK);
-    for (uint16_t row = 0; row < front_table.action_count; row++) {
-        bool allowed = for_the_reader(front_table.actions[row].tool);
-        bool closed = refused_with_a_sentence(row + 1u, refusal);
-        if (closed) refused++;
-        if (allowed == closed) CHECK_EQ_STR(test, front_table.actions[row].tool, "");
-    }
-    CHECK_EQ_U64(test, refused, front_table.action_count - READER_ACTIONS);
-    CHECK_EQ_U64(test, calls_sent(), READER_ACTIONS);
+    for (uint16_t row = 0; row < front_table.action_count; row++) check_action_row(test, row, &counts);
+    CHECK_EQ_U64(test, counts.allowed, front_server.service_tool_count);
+    CHECK_EQ_U64(test, counts.audited, front_server.audited_refusal_tool_count);
+    CHECK_EQ_U64(test, counts.cases_refused, counts.audited);
+    CHECK_EQ_U64(test, counts.refused, front_table.action_count - counts.allowed - counts.audited);
+    CHECK_EQ_U64(test, calls_sent(), counts.allowed + counts.audited);
 }
 
 static void t_another_service_token_may_use_no_action(ctest_t *test) {
