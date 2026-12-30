@@ -16,8 +16,10 @@ typedef struct walk_end {
     uint32_t place;
 } walk_end;
 
+enum { TRIANGLE_DIVISOR = 2 };
+
 static uint32_t row_start(uint32_t edits) {
-    return (edits * (edits + 1u)) >> 1u;
+    return edits * (edits + 1u) / TRIANGLE_DIVISOR;
 }
 
 static walk_step came_from(const textdiff *diff, uint32_t edits, uint32_t place) {
@@ -39,9 +41,11 @@ static bool is_same_kind(const textdiff *diff, uint32_t old_place, uint32_t new_
     return old_side->kinds[old_side->kept[old_place]] == new_side->kinds[new_side->kept[new_place]];
 }
 
+enum { DIAGONAL_STEP = 2 };
+
 static void take_cell(textdiff *diff, uint32_t edits, uint32_t place, walk_end *best) {
     uint32_t old_place = came_from(diff, edits, place).start;
-    uint32_t new_place = old_place + edits - (place << 1u);
+    uint32_t new_place = old_place + edits - DIAGONAL_STEP * place;
     while (is_same_kind(diff, old_place, new_place)) {
         old_place++;
         new_place++;
@@ -61,7 +65,7 @@ static void go_back(textdiff *diff, const walk_end *end) {
         while (old_place > step.start) {
             old_place--;
             diff->old_side.changed[diff->old_side.kept[old_place]] = false;
-            diff->new_side.changed[diff->new_side.kept[old_place + edits - (place << 1u)]] = false;
+            diff->new_side.changed[diff->new_side.kept[old_place + edits - DIAGONAL_STEP * place]] = false;
         }
         if (edits == 0) return;
         edits--;

@@ -38,12 +38,14 @@ static void merge(const textdiff *diff, const sort_run *run) {
     }
 }
 
+enum { MERGE_WAYS = 2 };
+
 static const uint32_t *sort(textdiff *diff, uint32_t count) {
     uint32_t *from = diff->order;
     uint32_t *into = diff->spare;
-    for (uint32_t width = 1; width < count; width += width) {
+    for (uint32_t width = 1; width < count; width *= MERGE_WAYS) {
         uint32_t *swapped = from;
-        uint32_t pair = width + width;
+        uint32_t pair = MERGE_WAYS * width;
         for (uint32_t start = 0; start < count; start += pair) {
             sort_run run = {.from = from, .into = into, .start = start};
             run.middle = textdiff_smaller(start + width, count);
