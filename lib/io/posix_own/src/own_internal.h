@@ -18,6 +18,7 @@ typedef struct pown_maps {
     pown_span spans[POWN_MAPS];
     bool named[POWN_MAPS];
     uint32_t count;
+    uint32_t stack;
     bool shadowed;
 } pown_maps;
 

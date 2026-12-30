@@ -36,6 +36,11 @@ static bool has_name(const line *now) {
     return (size_t)(now->text + now->length - kind) < sizeof UNNAMED - 1u || memcmp(kind, UNNAMED, sizeof UNNAMED - 1u) != 0;
 }
 
+static bool is_stack(const line *now) {
+    static const char STACK[] = "[stack]";
+    return now->length >= sizeof STACK - 1u && memcmp(now->text + now->length - (sizeof STACK - 1u), STACK, sizeof STACK - 1u) == 0;
+}
+
 static bool take_line(pown_maps *maps, line now, uintptr_t *named_to) {
     pown_span span;
     bool named;
@@ -46,6 +51,7 @@ static bool take_line(pown_maps *maps, line now, uintptr_t *named_to) {
     if (now.text[now.at + 1u] != 'w') return true;
     if (maps->count == POWN_MAPS) return false;
     maps->shadowed |= (span.end - span.start) >> SHADOW_BITS != 0;
+    if (is_stack(&now)) maps->stack = maps->count;
     maps->spans[maps->count] = span;
     maps->named[maps->count] = named;
     maps->count++;
@@ -56,6 +62,7 @@ bool pown_maps_read(pown_maps *maps, const char *text, size_t length) {
     uintptr_t named_to = 0;
     size_t at = 0;
     maps->count = 0;
+    maps->stack = POWN_MAPS;
     maps->shadowed = false;
     while (at < length) {
         const char *end = memchr(text + at, '\n', length - at);

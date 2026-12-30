@@ -23,7 +23,7 @@ static void t_only_what_can_be_written_is_kept(ctest_t *test) {
     CHECK_EQ_U64(test, maps.count, 4);
     CHECK(test, is_map(0, 0x2000, 0x3000, true) && is_map(1, 0x3000, 0x9000, true));
     CHECK(test, is_map(2, 0xa000, 0xb000, false) && is_map(3, 0xffff1000, 0xffff3000, true));
-    CHECK(test, !maps.shadowed);
+    CHECK(test, !maps.shadowed && maps.stack == 3);
 }
 
 static void t_a_name_given_to_plain_memory_is_no_name(ctest_t *test) {

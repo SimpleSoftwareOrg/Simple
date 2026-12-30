@@ -122,8 +122,9 @@ static pown_result search_span(look *now, pown_span left) {
     return result;
 }
 
-static bool is_left_out(uint32_t index) {
-    return room.maps.shadowed && !room.maps.named[index];
+static bool is_left_out(const look *now, uint32_t index) {
+    if (!room.maps.shadowed) return false;
+    return !room.maps.named[index] || (index == room.maps.stack && !lies_in(room.maps.spans[index], now->here));
 }
 
 __attribute__((noinline)) static pown_result search_first(look *now) {
@@ -131,7 +132,7 @@ __attribute__((noinline)) static pown_result search_first(look *now) {
     now->pages_left = POWN_TURN_PAGES;
     for (uint32_t index = 0; index < room.maps.count && result == POWN_NOTHING; index++) {
         pown_span span = room.maps.spans[index];
-        if (is_left_out(index) || lies_in(span, now->here) || span.end <= now->search->place) continue;
+        if (is_left_out(now, index) || lies_in(span, now->here) || span.end <= now->search->place) continue;
         if (span.start < now->search->place) span.start = now->search->place;
         result = search_span(now, span);
     }
@@ -147,7 +148,7 @@ __attribute__((noinline)) static pown_result search_last(look *now) {
     for (uint32_t index = 0; index < room.maps.count && result == POWN_NOTHING; index++) {
         pown_span span = room.maps.spans[index];
         const bool live = lies_in(span, now->here);
-        if (is_left_out(index)) continue;
+        if (is_left_out(now, index)) continue;
         if (live) span.start = page_of(now->here);
         now->only_changed = now->search->marked && !live;
         result = search_span(now, span);
@@ -157,13 +158,18 @@ __attribute__((noinline)) static pown_result search_last(look *now) {
 }
 
 __attribute__((noinline)) static uintptr_t stack_here(void) {
-    return pown_address(__builtin_frame_address(0));
+    const uintptr_t deepest = 0;
+    return pown_address(&deepest);
+}
+
+static bool is_on_the_stack(uintptr_t place) {
+    return room.maps.stack < room.maps.count && lies_in(room.maps.spans[room.maps.stack], place);
 }
 
 static bool begin_look(look *now) {
     size_t length = 0;
-    if (!pown_sys_open(&now->reader) || !pown_sys_alone()) return false;
-    return pown_sys_maps(room.text, sizeof room.text, &length) && pown_maps_read(&room.maps, room.text, length);
+    if (!pown_sys_open(&now->reader) || !pown_sys_alone() || !pown_sys_maps(room.text, sizeof room.text, &length)) return false;
+    return pown_maps_read(&room.maps, room.text, length) && (room.maps.shadowed || is_on_the_stack(now->here));
 }
 
 pown_result pown_turn(pown_search *search) {
