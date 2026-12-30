@@ -22,6 +22,7 @@ static const char *const bankbook_kind_words[BANKBOOK_KINDS] = {
 };
 
 static const uint8_t bankbook_uuid_at[BOOKS_REF_BYTES] = {0, 2, 4, 6, 9, 11, 14, 16, 19, 21, 24, 26, 28, 30, 32, 34};
+static const uint8_t bankbook_hex_at[BOOKS_REF_BYTES] = {0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30};
 static const uint8_t bankbook_dash_at[] = {8, 13, 18, 23};
 
 core_str_t bankbook_kind_name(uint8_t kind) {
@@ -59,9 +60,7 @@ static bool bankbook_from_uuid(const char *text, uint8_t *out) {
 }
 
 static bool bankbook_from_hex(const char *text, uint8_t *out) {
-    uint8_t places[BOOKS_REF_BYTES];
-    for (uint8_t place = 0; place < BOOKS_REF_BYTES; place++) places[place] = (uint8_t)(CORE_HEX_SIGNS_OF_BYTE * place);
-    return bankbook_hex_pairs(text, places, out);
+    return bankbook_hex_pairs(text, bankbook_hex_at, out);
 }
 
 static bool bankbook_from_decimal(core_str_t text, uint8_t *out) {
