@@ -118,10 +118,8 @@ static void menu_item(blockpage_work *work, const blockpage_entry *entry, uint32
 
 static uint32_t menu_badge_behind(const blockpage_page *page) {
     uint32_t badge = 0;
-    uint32_t index = menu_shown(page);
-    for (const blockpage_entry *entry = menu_entry(page, index); entry != NULL; entry = menu_entry(page, index)) {
-        badge = blockpage_badge_sum(badge, entry->badge);
-        index++;
+    for (uint32_t index = menu_shown(page); menu_entry(page, index) != NULL; index++) {
+        badge = blockpage_badge_sum(badge, menu_entry(page, index)->badge);
     }
     return badge;
 }
