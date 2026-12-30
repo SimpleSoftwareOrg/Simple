@@ -61,7 +61,9 @@ other, write to the same file. There is no `fsync`: a power cut loses the last r
 ## The sums
 
 `sums/` keeps the last 8 days in memory: for each day up to 320 names with count, failures, worst, the time in each class and 32 classes of
-length (two for each doubling, from 256 µs to 8.4 s), and for each of 48 hours the waits outside, the long turns, the requests and the failures. A failure is a
+length (two for each doubling, from 256 µs to 8.4 s), and for each of 48 hours the waits outside, the long turns, the requests and the failures. The hours and the
+last 50 requests hold only what people and Claude ask for (`timesums_is_asked`), not the files of the page and not the question of an open page every ten
+seconds whether something changed: 50 of those would push every slow request out within minutes. A failure is a
 tool that said so, a status of 500 or more, and an answer that was cut or never came.
 `sums.life` says since when the program serves and how long it was offline before.
 

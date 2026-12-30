@@ -109,7 +109,7 @@ typedef struct timesums {
     uint32_t unnamed;
 } timesums;
 
-__attribute__((warn_unused_result)) bool timesums_is_request(uint8_t kind);
+__attribute__((warn_unused_result)) bool timesums_is_asked(uint8_t kind);
 void timesums_add(timesums *sums, const timerow *row);
 void timesums_live(timesums *sums, const timelife *life);
 void timesums_tap(timesums *sums, const timetap *tap);

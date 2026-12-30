@@ -34,6 +34,5 @@ typedef struct clubd_figures {
 } clubd_figures;
 
 void clubd_figures_take(clubd_figures *held, const clubd_figures_ask *ask);
-__attribute__((warn_unused_result)) bool clubd_figures_counts(uint8_t kind);
 
 #endif

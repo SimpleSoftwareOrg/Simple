@@ -5,8 +5,10 @@
 static const int64_t DAY_US = INT64_C(86400000000);
 static const int64_t HOUR_US = INT64_C(3600000000);
 
-bool timesums_is_request(uint8_t kind) {
-    return kind != TIMEROW_TURN;
+bool timesums_is_asked(uint8_t kind) {
+    static const bool asked[TIMEROW_KINDS] = {[TIMEROW_CALL] = true,    [TIMEROW_PAGE] = true,  [TIMEROW_PRESS] = true,
+                                              [TIMEROW_PICTURE] = true, [TIMEROW_MEDIA] = true, [TIMEROW_HOOK] = true};
+    return kind < TIMEROW_KINDS && asked[kind];
 }
 
 static uint32_t number_of(const timerow *row) {
@@ -129,8 +131,8 @@ void timesums_add(timesums *sums, const timerow *row) {
     place = place_of(sums, row);
     if (place < TIMESUMS_NAMES) add_total(day, place, row);
     if (place == TIMESUMS_NAMES) sums->unnamed++;
-    if (timesums_is_request(row->kind)) add_request(sums, hour, row);
-    if (hour != NULL && !timesums_is_request(row->kind)) add_turn(hour, row);
+    if (timesums_is_asked(row->kind)) add_request(sums, hour, row);
+    if (hour != NULL && row->kind == TIMEROW_TURN) add_turn(hour, row);
     seen(sums, row->began_us + row->whole_us);
 }
 
