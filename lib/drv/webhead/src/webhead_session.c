@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/webhead/src/webhead_parts.h"
 #include "lib/drv/webhead/webhead.h"
 #include "lib/edge/sessioncheck/sessioncheck.h"
@@ -72,10 +73,9 @@ static uint16_t same_person(const webhead_person *person, const webhead_room *ro
 }
 
 static uint16_t kept(webhead_person *person, const webhead_room *room) {
-    if (room->len >= person->email_cap) return WEBHEAD_FORBIDDEN;
+    if (room->len >= person->email_cap || !core_narrow_u16(room->len, &person->email_len)) return WEBHEAD_FORBIDDEN;
     memcpy(person->email, room->bytes, room->len);
     person->email[room->len] = '\0';
-    person->email_len = room->len & UINT16_MAX;
     return 0;
 }
 

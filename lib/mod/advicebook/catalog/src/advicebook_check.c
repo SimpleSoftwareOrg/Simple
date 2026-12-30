@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/base/core/bytes.h"
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "lib/mod/advicebook/catalog/src/advicebook_inner.h"
 
@@ -52,7 +53,7 @@ uint64_t advicebook_digest(const advicebook_figures *figures, ev_bytes tail) {
     if (!texts_fit(figures, tail)) return 0;
     core_store_le32(subject, figures->project);
     subject[PROJECT_BYTES] = figures->kind;
-    subject[PROJECT_BYTES + 1] = figures->screen_bytes & UINT8_MAX;
+    subject[PROJECT_BYTES + 1] = core_at_most_u8(figures->screen_bytes, ADVICEBOOK_NAME_MOST);
     memcpy(subject + BEFORE_NAMES, tail.bytes, names);
     if (!sha256_of(subject, BEFORE_NAMES + names, whole)) return 0;
     digest = core_load_le64(whole);

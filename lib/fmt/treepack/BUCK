@@ -23,6 +23,7 @@ c_library(
     name = "treepack_kit",
     srcs = ["tests/treepack_kit.c"],
     headers = ["tests/treepack_kit.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [
         ":treepack",
         "//lib/sim/simrng:simrng",

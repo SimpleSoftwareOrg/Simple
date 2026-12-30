@@ -1,5 +1,6 @@
 #include <stddef.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/rows/rows.h"
 #include "lib/view/rows/src/rows_internal.h"
 
@@ -47,5 +48,7 @@ uint32_t rows_data_after(const rows_data *data, uint32_t kept) {
     if (data == NULL || data->table == NULL) return 0;
     while (rows_data_next(data, &place)) rows++;
     uint64_t rest = rows_data_rest(data, (rows_place){.end = data->bytes}, data->table->shape);
-    return rest > UINT32_MAX - rows || rows + rest < kept ? 0 : (rows + rest - kept) & UINT32_MAX;
+    uint32_t out = 0;
+    if (rest > UINT32_MAX - rows || rows + rest < kept || !core_narrow_u32(rows + rest - kept, &out)) return 0;
+    return out;
 }

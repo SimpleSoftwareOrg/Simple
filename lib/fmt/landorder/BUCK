@@ -24,6 +24,7 @@ c_library(
         "tests/landorder_kit_samples.c",
     ],
     headers = ["tests/landorder_kit.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [":landorder"],
 )
 

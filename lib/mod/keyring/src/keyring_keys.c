@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/mod/keyring/src/keyring_glue.h"
 #include "lib/mod/keyring/src/keyring_inner.h"
 
@@ -68,7 +69,7 @@ static void write_change(keyring_key *row, const ev_head *head, const keyring_ke
     if (row->version > row->newest) row->newest = row->version;
     row->whose = event->whose;
     row->seal_key = event->seal_key;
-    row->name_bytes = event->name_bytes & UINT8_MAX;
+    row->name_bytes = core_at_most_u8(event->name_bytes, KEYRING_NAME_HELD_MOST);
     row->name_held = event->name_held;
     row->seal_version = event->seal_version;
     row->action = event->action;

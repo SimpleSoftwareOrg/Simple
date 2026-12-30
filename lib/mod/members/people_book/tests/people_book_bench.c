@@ -4,6 +4,7 @@
 
 #include "lib/fmt/sha256/sha256.h"
 #include "lib/mod/members/people_book/tests/people_book_bench.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { AREA_BYTES = 131072, JOURNAL_BYTES = 8388608, STEP_BYTES = 65536, RECORD_BYTES = 640, ACTS_FROM = 5000 };
 
@@ -131,7 +132,7 @@ people_bench_text people_book_bench_text(uint32_t address) {
 
 bool people_book_bench_owners(const uint32_t *addresses, uint32_t count, uint16_t digest_key) {
     static _Alignas(8) unsigned char record[sizeof(people_owners_set) + PEOPLE_OWNERS_BYTES_MOST];
-    people_owners_set set = {.count = count & UINT8_MAX, .digest_key = digest_key, .bytes = count * PEOPLE_DIGEST_BYTES};
+    people_owners_set set = {.count = testfit_u8(count), .digest_key = digest_key, .bytes = count * PEOPLE_DIGEST_BYTES};
     uint32_t length = sizeof set;
     memcpy(record, &set, sizeof set);
     for (uint32_t index = 0; index < count; index++) {
@@ -250,7 +251,7 @@ bool people_book_bench_accept(const acts_accepted *event) {
 }
 
 bool people_book_bench_tick(void) {
-    clock_tick event = {.at_s = now_us < 0 ? 0u : now_us / PEOPLE_BENCH_SECOND & UINT32_MAX};
+    clock_tick event = {.at_s = now_us < 0 ? 0u : testfit_signed_u32(now_us / PEOPLE_BENCH_SECOND)};
     return people_book_bench_step(PEOPLE_BENCH_TICK, &event, sizeof event);
 }
 

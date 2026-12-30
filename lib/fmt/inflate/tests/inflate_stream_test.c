@@ -96,6 +96,16 @@ static void inflate_test_dynamic_huffman_block_decodes(ctest_t *test) {
     }
 }
 
+static void inflate_test_dynamic_huffman_15_bit_code(ctest_t *test) {
+    stream_collector collector;
+    stream_collector_reset(&collector, stream_output, sizeof stream_output, 0);
+    inflate_rc status = stream_run(&stream_first_state, INFLATE_FIXTURE_DYNAMIC_15_BIT,
+                                   sizeof INFLATE_FIXTURE_DYNAMIC_15_BIT, &collector);
+    CHECK_EQ_I64(test, status, INFLATE_OK);
+    CHECK_EQ_U64(test, collector.length, 15);
+    CHECK_EQ_MEM(test, collector.bytes, collector.length, "abcdefghijklmno", 15);
+}
+
 static void inflate_test_mixed_blocks_decode(ctest_t *test) {
     stream_collector collector;
     stream_collector_reset(&collector, stream_output, sizeof stream_output, 0);
@@ -191,6 +201,7 @@ CTEST_SUITE("inflate_stream",
     {"stored_block_decodes", inflate_test_stored_block_decodes},
     {"fixed_huffman_block_decodes", inflate_test_fixed_huffman_block_decodes},
     {"dynamic_huffman_block_decodes", inflate_test_dynamic_huffman_block_decodes},
+    {"dynamic_huffman_15_bit_code", inflate_test_dynamic_huffman_15_bit_code},
     {"mixed_blocks_decode", inflate_test_mixed_blocks_decode},
     {"back_reference_distance_32768", inflate_test_back_reference_distance_32768},
     {"length_258_copies", inflate_test_length_258_copies},

@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/jpull/jpull.h"
+#include "lib/base/core/narrow.h"
 #include "lib/view/newmark/src/newmark_internal.h"
 
 enum { READ_DIGITS = 20, READ_TEN = 10 };
@@ -43,7 +44,7 @@ static bool read_typed(jpull_t *pull, jpull_tok_t *token, newmark_press *press) 
     if (token->text.len == 0) return true;
     if (memchr(token->text.ptr, '\0', token->text.len) != NULL) return false;
     memmove(press->typed, token->text.ptr, token->text.len);
-    press->typed_bytes = token->text.len & UINT32_MAX;
+    if (!core_narrow_u32(token->text.len, &press->typed_bytes)) return false;
     return true;
 }
 

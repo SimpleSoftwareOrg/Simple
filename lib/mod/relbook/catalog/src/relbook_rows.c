@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/mod/relbook/catalog/src/relbook_inner.h"
 
 void relbook_add(uint64_t *sum, uint64_t more) {
@@ -62,7 +63,7 @@ uint32_t relbook_take_system(relbook_book *book, uint32_t project, core_str_t na
     if (place < RELBOOK_SYSTEMS) return place;
     place = relbook_system_at(book, 0, (core_str_t){0});
     memcpy(book->systems[place].name, name.ptr, name.len);
-    book->systems[place].name_bytes = name.len & UINT32_MAX;
+    book->systems[place].name_bytes = core_at_most_u32(name.len, RELEASE_NAME_MOST);
     book->systems[place].project = project;
     return place;
 }

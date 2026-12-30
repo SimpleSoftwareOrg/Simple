@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/sim/landsim/src/landsim_internal.h"
 #include "rt/require.h"
 
@@ -43,7 +44,11 @@ bool landsim_put_fact(landsim *sim, const landline_fact *fact) {
 
 landworld_stack landsim_stack(const landline *line, uint32_t depth) {
     landworld_stack stack = {.count = depth < LANDWORLD_STACK ? depth : LANDWORLD_STACK};
-    for (uint32_t place = 0; place < stack.count; place++) stack.changes[place] = line->changes[place].change & UINT16_MAX;
+    for (uint32_t place = 0; place < stack.count; place++) {
+        uint16_t change = 0;
+        rigor_require(line->changes[place].change < LANDWORLD_ROWS && core_narrow_u16(line->changes[place].change, &change));
+        stack.changes[place] = change;
+    }
     return stack;
 }
 

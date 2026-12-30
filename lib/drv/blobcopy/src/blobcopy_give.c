@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/blobcopy/src/blobcopy_internal.h"
 
 void blobcopy_queue_ask(blobcopy *copy, uint32_t machine, const listframe_ask *ask) {
@@ -25,8 +26,7 @@ static bool find_file(const blobcopy *copy, const unsigned char digest[LISTFRAME
         bool there = false;
         if (!blobcopy_probe(copy->folders[index], digest, &there, size)) return false;
         if (there) {
-            *folder = index & UINT16_MAX;
-            return true;
+            return core_narrow_u16(index, folder);
         }
     }
     return false;
@@ -64,8 +64,7 @@ static bool build_found(blobcopy *copy, const blobcopy_asked *entry, size_t size
     if (copy->folders[folder].ops->read_at(copy->folders[folder].ctx, key, begin, copy->piece, LISTFRAME_PIECE_BYTES, &got) != PORTS_KFS_OK) {
         return false;
     }
-    if (got == 0u) return false;
-    answer->count = got & UINT32_MAX;
+    if (got == 0u || got > LISTFRAME_PIECE_BYTES || !core_narrow_u32(got, &answer->count)) return false;
     answer->bytes = copy->piece;
     answer->body.part.whole = size;
     answer->body.part.begin = begin;

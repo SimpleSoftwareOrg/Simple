@@ -27,7 +27,10 @@ c_library(
     name = "bench",
     srcs = ["tests/people_book_bench.c"],
     headers = ["tests/people_book_bench.h"],
-    deps = ["//lib/fmt/sha256:sha256"],
+    deps = [
+        "//lib/fmt/sha256:sha256",
+        "//lib/sim/testfit:testfit",
+    ],
     exported_deps = [
         ":people_book",
         "//lib/mod/acts/catalog:catalog",

@@ -40,6 +40,7 @@ c_library(
         "tests/shread_golden.h",
         "tests/shread_kit.h",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [":shread"],
 )
 

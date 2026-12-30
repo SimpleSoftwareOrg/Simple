@@ -6,6 +6,7 @@
 #include "lib/drv/bookcopy/src/bookcopy_parts.h"
 #include "lib/drv/bookcopy/tests/bookcopy_kit.h"
 #include "lib/fmt/sha256/sha256.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { BOOKCOPY_KIT_GOOD_MS = 5, BOOKCOPY_KIT_FILE_MODE = 0600, BOOKCOPY_KIT_HALF_STEPS = 100 };
 
@@ -13,13 +14,13 @@ static const char bookcopy_kit_name[] = "keybook";
 
 void bookcopy_kit_fill(unsigned char *bytes, uint32_t size, uint8_t seed) {
     for (uint32_t index = 0; index < size; index++) {
-        bytes[index] = (((index * 31u) >> 8u) + seed + index) & UINT8_MAX;
+        bytes[index] = testfit_low_u8(((index * 31u) >> 8u) + seed + index);
     }
 }
 
 bool bookcopy_kit_same_bytes(const unsigned char *bytes, uint32_t size, uint8_t seed) {
     for (uint32_t index = 0; index < size; index++) {
-        unsigned char want = (((index * 31u) >> 8u) + seed + index) & UINT8_MAX;
+        unsigned char want = testfit_low_u8(((index * 31u) >> 8u) + seed + index);
         if (bytes[index] != want) return false;
     }
     return true;
@@ -107,7 +108,7 @@ static bookcopy_config sender_config(bookcopy_kit *kit) {
         .machine_count = kit->receiver_count,
     };
     for (uint16_t index = 0; index < kit->receiver_count; index++) {
-        config.machines[index] = (index + BOOKCOPY_KIT_FIRST_RECEIVER) & UINT16_MAX;
+        config.machines[index] = testfit_u16(index + BOOKCOPY_KIT_FIRST_RECEIVER);
     }
     return config;
 }
@@ -178,7 +179,7 @@ bool bookcopy_kit_good_net(bookcopy_kit *kit) {
 
 bool bookcopy_kit_cut_both(bookcopy_kit *kit, uint32_t receiver_index, bool cut) {
     netsim_link link = {.least_ms = BOOKCOPY_KIT_GOOD_MS, .most_ms = BOOKCOPY_KIT_GOOD_MS, .ordered = true, .cut = cut};
-    uint16_t host = (receiver_index + 1u) & UINT16_MAX;
+    uint16_t host = testfit_u16(receiver_index + 1u);
     return bookcopy_kit_set_link(kit, 0, host, &link) && bookcopy_kit_set_link(kit, host, 0, &link);
 }
 
@@ -240,7 +241,7 @@ bool bookcopy_kit_half(bookcopy_kit *kit, uint32_t receiver_index) {
 }
 
 bool bookcopy_kit_revive(bookcopy_kit *kit, uint32_t receiver_index) {
-    uint16_t host = (receiver_index + 1u) & UINT16_MAX;
+    uint16_t host = testfit_u16(receiver_index + 1u);
     if (!simfs_revive(&kit->disks[host])) return false;
     kit->slots[host].dead = false;
     kit->slots[host].has_frame = false;

@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/view/pageblocks/holds/pageblocks_holds.h"
 #include "lib/view/pageblocks/src/pageblocks_internal.h"
 
@@ -101,7 +102,7 @@ core_str_t pageblocks_link_led(void *context, core_str_t link) {
     uint32_t page = link_page_of(rules, thing);
     if (!link_page_open(look, page) || !core_buf_init(&out, look->words, sizeof look->words)) return (core_str_t){0};
     target.row = &rules->addresses[page];
-    target.path_count = place_values(target.row->pattern) & UINT8_MAX;
+    if (!core_narrow_u8(place_values(target.row->pattern), &target.path_count)) return (core_str_t){0};
     bool whole = target.path_count > 0 || core_str_eq(target.path[0], core_str_from_cstr("all"));
     return whole && pageaddress_write(rules->addresses, rules->address_count, &target, &out) ? core_buf_str(&out) : (core_str_t){0};
 }

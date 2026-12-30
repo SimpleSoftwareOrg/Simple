@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/proc/src/procd_internal.h"
 
 static unsigned char *buffer_of(procd *driver, const procd_run *run, pproc_stream_t stream) {
@@ -41,20 +42,26 @@ static bool room_for(procd *driver, procd_run *run, pproc_stream_t stream) {
     return store_stream(driver, run, stream);
 }
 
+static bool read_once(procd *driver, procd_run *run, pproc_stream_t stream, uint64_t now) {
+    size_t got = 0;
+    uint32_t used = run->out_used[stream];
+    uint32_t room = PROCD_CHUNK_BYTES - used;
+    pproc_buffer_t buffer = {buffer_of(driver, run, stream) + used, room};
+    pproc_rc_t result = pproc_read(&run->proc, stream, buffer, &got);
+    if (result == PPROC_AGAIN) return false;
+    run->ended[stream] = result != PPROC_OK || got == 0u || got > room;
+    if (result != PPROC_OK || got > room) run->truncated |= cut_of(stream);
+    if (got > room) return false;
+    if (got > 0u && used == 0u) run->since_ms[stream] = now;
+    run->out_used[stream] = core_at_most_u32(used + got, PROCD_CHUNK_BYTES);
+    run->out_bytes[stream] += got;
+    driver->counts.output_bytes += got;
+    return true;
+}
+
 void procd_read(procd *driver, procd_run *run, pproc_stream_t stream, uint64_t now) {
     for (uint32_t round = 0; round < PROCD_READ_BUDGET && !run->ended[stream]; round++) {
-        if (!room_for(driver, run, stream)) return;
-        size_t got = 0;
-        uint32_t used = run->out_used[stream];
-        pproc_buffer_t buffer = {buffer_of(driver, run, stream) + used, PROCD_CHUNK_BYTES - used};
-        pproc_rc_t result = pproc_read(&run->proc, stream, buffer, &got);
-        if (result == PPROC_AGAIN) return;
-        run->ended[stream] = result != PPROC_OK || got == 0u;
-        if (result != PPROC_OK) run->truncated |= cut_of(stream);
-        if (got > 0u && used == 0u) run->since_ms[stream] = now;
-        run->out_used[stream] = (used + got) & UINT32_MAX;
-        run->out_bytes[stream] += got;
-        driver->counts.output_bytes += got;
+        if (!room_for(driver, run, stream) || !read_once(driver, run, stream, now)) return;
     }
 }
 

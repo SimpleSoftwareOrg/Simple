@@ -37,7 +37,11 @@ c_library(
     name = "hands_kit",
     srcs = ["tests/hands_kit.c", "tests/hands_kit_say.c"],
     headers = ["tests/hands_kit.h"],
-    deps = ["//lib/fmt/sha256:sha256", "//lib/mod/landing/catalog:checks"],
+    deps = [
+        "//lib/fmt/sha256:sha256",
+        "//lib/mod/landing/catalog:checks",
+        "//lib/sim/testfit:testfit",
+    ],
     exported_deps = [":hands", "//lib/rt/evtest:evtest"],
 )
 

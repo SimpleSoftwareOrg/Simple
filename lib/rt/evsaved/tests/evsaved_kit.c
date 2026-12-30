@@ -1,4 +1,5 @@
 #include "lib/rt/evsaved/tests/evsaved_kit.h"
+#include "lib/sim/testfit/testfit.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -29,8 +30,8 @@ static const evsaved_input THREE_INPUTS[EVSAVED_KIT_THREE] = {
 };
 
 bool evsaved_kit_start(void) {
-    for (uint32_t index = 0; index < sizeof kit_long; index++) kit_long[index] = (index * 7u) & 0xFFu;
-    for (uint32_t index = 0; index < sizeof kit_short; index++) kit_short[index] = index & 0xFFu;
+    for (uint32_t index = 0; index < sizeof kit_long; index++) kit_long[index] = testfit_low_u8(index * 7u);
+    for (uint32_t index = 0; index < sizeof kit_short; index++) kit_short[index] = testfit_low_u8(index);
     if (simfs_storage_bytes(DISK_FILES, DISK_BYTES) > sizeof kit_store) return false;
     return simfs_init(&kit_disk, (simfs_storage){kit_store, sizeof kit_store}, DISK_FILES, DISK_BYTES);
 }
@@ -68,7 +69,7 @@ uint32_t evsaved_kit_load(uint32_t file) {
     simfs_read read = {kit_image, sizeof kit_image, &bytes};
     memset(kit_image, 0, sizeof kit_image);
     if (simfs_read_all(&kit_disk, file_named(file), &read) != PORTS_KFS_OK) return 0;
-    return bytes & UINT32_MAX;
+    return testfit_u32(bytes);
 }
 
 bool evsaved_kit_store(uint32_t file, uint32_t count) {
@@ -100,7 +101,7 @@ uint64_t evsaved_kit_group_in(uint32_t file) {
 
 evsaved_head evsaved_kit_head(uint64_t group, uint32_t parts, uint32_t key_first) {
     evsaved_head head = {EVSAVED_KIT_OFFSET, group, EVSAVED_KIT_RECORDS, EVSAVED_KIT_GROUP_CRC, parts, {0}};
-    for (uint32_t index = 0; index < EVSAVED_KEY_BYTES; index++) head.key[index] = (key_first + index) & 0xFFu;
+    for (uint32_t index = 0; index < EVSAVED_KEY_BYTES; index++) head.key[index] = testfit_low_u8(key_first + index);
     return head;
 }
 

@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/view/screendoc/chart/screendoc_chart.h"
 #include "lib/view/screendoc/compute/screendoc_compute.h"
 
@@ -192,8 +193,8 @@ void screendoc_whole_judge(const screendoc_spot *spot) {
 
 uint8_t screendoc_rows_shown(const screendoc_source *source) {
     int64_t rows = 0;
-    if (!json_get_i64(screendoc_get(source->value, "rows"), &rows) || rows > SCREENDOC_ROWS_LEAST) return SCREENDOC_ROWS_LEAST;
-    return rows & UINT8_MAX;
+    if (!json_get_i64(screendoc_get(source->value, "rows"), &rows) || rows < 0 || rows > SCREENDOC_ROWS_LEAST) return SCREENDOC_ROWS_LEAST;
+    return core_at_most_u8((uint64_t)rows, SCREENDOC_ROWS_LEAST);
 }
 
 static size_t charts_length(const json_value_t *part, const char *setting) {

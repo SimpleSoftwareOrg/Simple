@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/parse.h"
 #include "lib/base/core/str.h"
 #include "lib/drv/linelink/linewire.h"
@@ -36,8 +37,7 @@ static bool read_greeting(words *head, linewire_message *message) {
     if (!next_number(head, LINEWIRE_VERSION, &version) || version == 0) return false;
     if (!next_number(head, LINE_CONNECTIONS, &connection) || connection == 0) return false;
     message->verb = LINEWIRE_GREETING;
-    message->connection = connection & UINT32_MAX;
-    return next_number(head, INT64_MAX, &message->number) && head->ended;
+    return core_narrow_u32(connection, &message->connection) && next_number(head, INT64_MAX, &message->number) && head->ended;
 }
 
 static linewire_rc read_say(words *head, linewire_message *message) {
@@ -92,7 +92,7 @@ static uint32_t write_head(char line[LINEWIRE_HEAD_MOST], const linewire_message
         core_buf_put_u64(&head, message->length);
     }
     core_buf_put_char(&head, '\n');
-    return core_buf_len(&head) & UINT32_MAX;
+    return core_at_most_u32(core_buf_len(&head), LINEWIRE_HEAD_MOST);
 }
 
 uint32_t linewire_write(unsigned char out[LINEWIRE_MOST], const linewire_message *message) {

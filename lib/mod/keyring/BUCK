@@ -24,6 +24,7 @@ c_library(
     name = "bench",
     srcs = ["tests/keyring_bench.c"],
     headers = ["tests/keyring_bench.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [
         ":keyring",
         "//lib/mod/acts/catalog:catalog",

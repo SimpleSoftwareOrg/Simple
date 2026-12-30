@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/mod/relbook/catalog/src/relbook_inner.h"
 
 static bool is_way_back(uint8_t result) {
@@ -89,7 +90,7 @@ static relbook_ended *entry_of_live(relbook_book *book, const relbook_system *sy
     memcpy(entry->old_digest, system->now.old_digest, sizeof entry->old_digest);
     memcpy(entry->new_digest, system->now.new_digest, sizeof entry->new_digest);
     memcpy(entry->name, system->name, sizeof entry->name);
-    entry->name_bytes = system->name_bytes & UINT16_MAX;
+    entry->name_bytes = core_at_most_u16(system->name_bytes, RELEASE_NAME_MOST);
     return entry;
 }
 

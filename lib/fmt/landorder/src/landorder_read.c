@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/parse.h"
 #include "lib/fmt/landorder/src/landorder_walk.h"
 
@@ -114,11 +115,10 @@ static landorder_fault landorder_take_large(core_str_t value, char *into) {
 
 static landorder_fault landorder_take_number(core_str_t value, char *into) {
     uint64_t number = 0;
-    uint32_t small;
-    if (!landorder_number_of(value, UINT32_MAX, &number)) {
+    uint32_t small = 0;
+    if (!landorder_number_of(value, UINT32_MAX, &number) || !core_narrow_u32(number, &small)) {
         return LANDORDER_BAD_VALUE;
     }
-    small = number & UINT32_MAX;
     memcpy(into, &small, sizeof small);
     return LANDORDER_FINE;
 }

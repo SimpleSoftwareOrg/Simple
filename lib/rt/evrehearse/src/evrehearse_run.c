@@ -64,7 +64,7 @@ static bool run_goes_on(const evrehearse *run, const rawfile_record *record) {
 
 static void run_begin(evrehearse *run, const rawfile_record *record) {
     run->step = (evrehearse_step){.stored = evrehearse_stored(run), .made = evrehearse_made(run), .talk = evrehearse_talked(run)};
-    run->step.place = (evrehearse_place){.seq = record->head.seq, .offset = record->offset, .system = (record->system - 1u) & UINT16_MAX,
+    run->step.place = (evrehearse_place){.seq = record->head.seq, .offset = record->offset, .system = ev_system_place(record->system),
                                          .kind = record->head.kind, .version = ev_head_version(&record->head)};
     run->group = record->group;
     run->in_step = true;
@@ -102,7 +102,7 @@ static evrehearse_rc run_stream(evrehearse *run, const rawfile_record *record) {
     if (record->system == 0 || record->system > run->config.application->system_count) return evrehearse_stop(run, EVREHEARSE_SYSTEMS, record);
     if (!run->importing) return run_new_step(run, record);
     run->report.imported++;
-    run->step.place.system = (record->system - 1u) & UINT16_MAX;
+    run->step.place.system = ev_system_place(record->system);
     return run_take(run, record);
 }
 

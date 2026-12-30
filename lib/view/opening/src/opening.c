@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/opening/opening.h"
 
 _Static_assert(sizeof(opening_slot) == 72, "opening_slot layout");
@@ -47,7 +48,7 @@ static void slot_fill(opening_slot *slot, const opening_key *key, uint64_t numbe
     size_t bytes = key->thing.len;
     *slot = (opening_slot){.number = number, .until_s = now_s + OPENING_LIFE_S, .person = key->person, .read = key->read};
     slot->state = OPENING_ASKED;
-    slot->thing_bytes = bytes & UINT8_MAX;
+    slot->thing_bytes = core_at_most_u8(bytes, OPENING_THING_BYTES);
     memcpy(slot->thing, key->thing.ptr, bytes);
 }
 

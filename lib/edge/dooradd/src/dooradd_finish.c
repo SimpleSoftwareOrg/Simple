@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/edge/dooradd/src/dooradd_internal.h"
 #include "lib/fmt/passkeydata/passkeydata.h"
 
@@ -59,9 +60,14 @@ static bool way_holds(dooradd_job *job) {
     case PASSKEYS_BY_CODE:
     case PASSKEYS_BY_RESCUE:
         return code_holds(job);
-    case PASSKEYS_BY_INVITE:
-        job->invite = dooradd_invite_still(job, job->row.act & UINT32_MAX);
+    case PASSKEYS_BY_INVITE: {
+        uint32_t invite_id = 0;
+        if (!core_narrow_u32(job->row.act, &invite_id)) {
+            return false;
+        }
+        job->invite = dooradd_invite_still(job, invite_id);
         return job->invite != NULL;
+    }
     case PASSKEYS_BY_TOUCH:
         job->act = dooradd_second_still(job, job->row.act);
         return job->act != NULL;

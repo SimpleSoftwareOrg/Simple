@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/parse.h"
 #include "lib/fmt/appwire/src/appwire_internal.h"
 
@@ -64,8 +65,8 @@ appwire_reason appwire_take(appwire_slot slot, core_str_t piece, appwire_line *l
     line->unchecked = slot == SLOT_LOOKS && appwire_same(piece, "unchecked");
     if (line->unchecked) return APPWIRE_FINE;
     appwire_reason reason = number_of(slot, piece, &number);
-    if (slot == SLOT_USER) line->user = number & UINT32_MAX;
-    if (slot == SLOT_COUNT) line->count = number & UINT32_MAX;
+    if (slot == SLOT_USER && !core_narrow_u32(number, &line->user)) return APPWIRE_OUT_OF_RANGE;
+    if (slot == SLOT_COUNT && !core_narrow_u32(number, &line->count)) return APPWIRE_OUT_OF_RANGE;
     if (slot < SLOT_USER) line->number = number;
     return reason;
 }
