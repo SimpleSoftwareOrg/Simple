@@ -174,7 +174,7 @@ bool blockpage_block_whole(blockpage_work *work) {
         block_begin(work);
         block_parts(work);
         blockpage_block_data(work);
-        if (!core_buf_overflow(&work->data)) return blockpage_good(work) && blockpage_weigh_block(work);
+        if (!core_buf_overflow(&work->data) && !core_buf_overflow(&work->text)) return blockpage_good(work) && blockpage_weigh_block(work);
         work->full = work->rows_most <= BLOCKPAGE_ROWS_LEAST;
         if (work->full) return false;
         work->rows_most = work->rows_most / 2 > BLOCKPAGE_ROWS_LEAST ? work->rows_most / 2 : BLOCKPAGE_ROWS_LEAST;

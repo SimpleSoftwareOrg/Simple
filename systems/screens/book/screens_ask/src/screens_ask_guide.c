@@ -52,8 +52,9 @@ static const char guide_document[] =
 
 static const char guide_chart[] =
     "\n\nA chart stands in the part that is drawn for a row of a source, and takes one list of that row, at most 31 points (a PieChart 8), at most 6 "
-    "charts and 12 lists (points and Series) in a block. The server writes the numbers, also as text; "
-    "a point that is not known is left out and named under the chart. Example:\n"
+    "charts in a block. The server writes the numbers, also as text; a point that is not known keeps its place with a mark and is named under the chart. "
+    "A value with a fact beside it that says whether it is whole names that one, such as \"known\":{\"@path\":\"known\"}. "
+    "Put \"rows\":1 at a source that has one row: each row counts for what a block can hold. Example:\n"
     "{\"id\":\"days\",\"component\":\"BarChart\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.chart.v1\",\"@accessibility\":{\"label\":\"Requests a day\"},"
     "\"rows\":{\"path\":\"days\"},\"label\":{\"@path\":\"day\"},\"unknown\":\"not known\",\"children\":[\"asked\"]},\n"
     "{\"id\":\"asked\",\"component\":\"Series\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.chart.v1\",\"label\":\"Requests\","
@@ -87,7 +88,8 @@ static const char *kind_words(uint8_t kind) {
                                         [SCREENDOC_CHOICE] = "", [SCREENDOC_CHILD] = "id of a part", [SCREENDOC_CHILDREN] = "ids or rows",
                                         [SCREENDOC_PRESS] = "see about actions", [SCREENDOC_NUMBER] = "number", [SCREENDOC_FLAG] = "true or false",
                                         [SCREENDOC_ROWS] = "list of the row", [SCREENDOC_POINT] = "day, words or juiPick",
-                                        [SCREENDOC_AMOUNT] = "number or money, or juiDivide", [SCREENDOC_WRITTEN] = "written words"};
+                                        [SCREENDOC_AMOUNT] = "number or money, or juiDivide", [SCREENDOC_WRITTEN] = "written words",
+                                        [SCREENDOC_STATE] = "true when the value is whole"};
     return kind < sizeof words / sizeof words[0] && words[kind] != NULL ? words[kind] : "value";
 }
 

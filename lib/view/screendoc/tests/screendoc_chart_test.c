@@ -93,11 +93,53 @@ static void t_six_charts_are_the_most(ctest_t *test) {
         "hold more than 6 charts."));
 }
 
+static bool many_says(uint32_t charts, uint32_t series, const char *label, const char *said) {
+    return screendoc_kit_holds(screendoc_chart_kit_judged(screendoc_chart_kit_many(charts, series, label)), said);
+}
+
 static void t_a_block_with_charts_fits_a_page_by_itself(ctest_t *test) {
-    CHECK_EQ_STR(test, screendoc_chart_kit_judged(screendoc_chart_kit_many(6, 1, "Requests")), "");
-    CHECK_EQ_STR(test, screendoc_chart_kit_judged(screendoc_chart_kit_many(2, 4, "Disk")), "");
-    CHECK(test, screendoc_kit_holds(screendoc_chart_kit_judged(screendoc_chart_kit_many(3, 4, "a")), "hold charts with more than 12 lists: "));
-    CHECK(test, screendoc_kit_holds(screendoc_chart_kit_judged(screendoc_chart_kit_many(2, 5, "Own work")), "take more than 5200 bytes to tell"));
+    CHECK_EQ_STR(test, screendoc_chart_kit_judged(screendoc_chart_kit_many(4, 1, "Requests")), "");
+    CHECK_EQ_STR(test, screendoc_chart_kit_judged(screendoc_chart_kit_many(2, 2, "Disk")), "");
+    CHECK_EQ_STR(test, screendoc_chart_kit_judged(screendoc_chart_kit_many(1, 5, "Own work")), "");
+    CHECK(test, many_says(5, 1, "Requests", "hold charts with more than 372 values ") && many_says(2, 4, "Disk", "hold charts with more than 372 values "));
+    CHECK(test, many_says(2, 2, "Requests of all people", "take more than 5200 bytes to tell"));
+}
+
+static void t_the_rows_that_always_show_count_each(ctest_t *test) {
+    CHECK_EQ_STR(test, screendoc_chart_kit_listed(screendoc_chart_kit_many(1, 1, "Requests")), "");
+    CHECK(test, screendoc_kit_holds(screendoc_chart_kit_listed(screendoc_chart_kit_many(2, 1, "Requests")), "say in \"rows\" of the source that it is one."));
+}
+
+static const char *many_edited(uint32_t charts, uint32_t series, screendoc_kit_edit edit) {
+    return screendoc_chart_kit_judged(screendoc_kit_edited(screendoc_chart_kit_many(charts, series, "Requests"), edit));
+}
+
+static void t_what_can_be_long_is_counted(ctest_t *test) {
+    static const char forty[] = "\"unknown\":\"nobody has written it down on that day\"";
+    const screendoc_kit_edit words = {.old = "\"unknown\":\"not known\"", .fresh = forty};
+    const screendoc_kit_edit money = {.old = "asked_count", .fresh = "taken_cents"};
+    const screendoc_kit_edit names = {.old = "\"@path\":\"day\"", .fresh = "\"@path\":\"old\""};
+    CHECK_EQ_STR(test, many_edited(1, 1, words), "");
+    CHECK(test, screendoc_kit_holds(many_edited(1, 5, words), "take more than 5200 bytes to tell"));
+    CHECK_EQ_STR(test, many_edited(4, 1, money), "");
+    CHECK(test, screendoc_kit_holds(many_edited(1, 5, money), "is of another kind than the first Series"));
+    CHECK_EQ_STR(test, many_edited(3, 1, names), "");
+    CHECK(test, screendoc_kit_holds(many_edited(1, 5, names), "take more than 5200 bytes to tell"));
+}
+
+static const char *whole_said(const char *fresh) {
+    return screendoc_chart_kit_judged(screendoc_kit_edited(screendoc_chart_kit_parts, (screendoc_kit_edit){.old = "\"value\":{\"@path\":\"asked_count\"}",
+        .fresh = fresh}));
+}
+
+static void t_a_value_that_is_not_always_whole_names_its_state(ctest_t *test) {
+    CHECK(test, screendoc_kit_holds(whole_said("\"value\":{\"@path\":\"spent_count\"}"), "Name in \"known\" of this part: known"));
+    CHECK_EQ_STR(test, whole_said("\"value\":{\"@path\":\"spent_count\"},\"known\":{\"@path\":\"known\"}"), "");
+    CHECK(test, screendoc_kit_holds(whole_said("\"value\":{\"@path\":\"spent_count\"},\"known\":{\"@path\":\"estimated\"}"), "names the fact beside the value"));
+    CHECK(test, screendoc_kit_holds(whole_said("\"value\":{\"@path\":\"spent_count\"},\"known\":true"), "part asked, known: "));
+    CHECK(test, screendoc_kit_holds(whole_said("\"value\":{\"@path\":\"asked_count\"},\"known\":{\"@path\":\"known\"}"), "names the fact beside the value"));
+    CHECK(test, screendoc_kit_holds(whole_said("\"value\":{\"@path\":\"rough_count\"}"), "so a chart cannot show this value yet."));
+    CHECK(test, screendoc_kit_holds(whole_said("\"value\":{\"@path\":\"rough_count\"},\"known\":{\"@path\":\"estimated\"}"), "cannot be shown in a chart yet."));
 }
 
 CTEST_SUITE("screendoc_chart", {"bars_and_a_pie_pass_and_mark_what_they_show", t_bars_and_a_pie_pass_and_mark_what_they_show},
@@ -109,4 +151,7 @@ CTEST_SUITE("screendoc_chart", {"bars_and_a_pie_pass_and_mark_what_they_show", t
             {"series_stand_in_bars_and_nowhere_else", t_series_stand_in_bars_and_nowhere_else},
             {"what_the_server_writes_is_refused", t_what_the_server_writes_is_refused},
             {"six_charts_are_the_most", t_six_charts_are_the_most},
-            {"a_block_with_charts_fits_a_page_by_itself", t_a_block_with_charts_fits_a_page_by_itself})
+            {"a_block_with_charts_fits_a_page_by_itself", t_a_block_with_charts_fits_a_page_by_itself},
+            {"the_rows_that_always_show_count_each", t_the_rows_that_always_show_count_each},
+            {"what_can_be_long_is_counted", t_what_can_be_long_is_counted},
+            {"a_value_that_is_not_always_whole_names_its_state", t_a_value_that_is_not_always_whole_names_its_state})

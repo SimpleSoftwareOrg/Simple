@@ -12,34 +12,51 @@ static void parts_open(const screenchart *chart, core_buf_t *json, const char *e
     core_buf_put_str(json, core_str_from_cstr(end));
 }
 
-static void parts_series(const screenchart *chart, core_buf_t *json, core_buf_t *text) {
-    const screenchart above = {.doc = chart->doc, .part = &chart->doc->parts[chart->part->above - 1], .key = chart->key};
-    uint32_t index = 0;
-    while (index + 1 < chart_series_count(&above) && !core_str_eq(chart_series_at(&above, index).name, chart->part->name)) index++;
-    const chart_series series = chart_series_at(&above, index);
-    core_str_t color = screendoc_text(screendoc_get(chart->part->value, "color"));
-    parts_open(chart, json, "\"");
-    frame_put(json, ",'component':'Series'", chart->key);
-    frame_put(json, parts_catalog, chart->key);
-    frame_put(json, ",'label':", chart->key);
-    core_buf_truncate(text, 0);
-    chart_put_label(text, &series);
-    frame_put_string(json, core_buf_str(text));
-    if (color.len > 0) frame_put(json, ",'color':'~'", color);
-    frame_put(json, ",'values':{'@path':'~'}}", chart->part->name);
+static const chart_series *parts_series_of(const screenchart *page, chart_set *set) {
+    screenchart above = *page;
+    above.part = &page->doc->parts[page->part->above - 1];
+    chart_set_of(&above, set);
+    for (uint32_t index = 0; index < set->count; index++) {
+        if (set->series[index].part == page->part) return &set->series[index];
+    }
+    return NULL;
 }
 
-static void parts_children(const screenchart *chart, core_buf_t *json) {
+static void parts_unknown(const screenchart *page, const screendoc_part *chart, core_buf_t *json) {
+    if (chart_is_pie(page)) frame_put(json, ",'unknown':{'@path':'_unknown'},'unknownLabel':", page->key);
+    else frame_put(json, ",'unknown':{'@path':'_u__~'},'unknownLabel':", page->part->name);
+    frame_put_string(json, screendoc_text(screendoc_get(chart->value, "unknown")));
+}
+
+static void parts_series(const screenchart *page, core_buf_t *json, core_buf_t *text) {
+    chart_set set;
+    const chart_series *series = parts_series_of(page, &set);
+    core_str_t color = screendoc_text(screendoc_get(page->part->value, "color"));
+    if (series == NULL) return;
+    parts_open(page, json, "\"");
+    frame_put(json, ",'component':'Series'", page->key);
+    frame_put(json, parts_catalog, page->key);
+    frame_put(json, ",'label':", page->key);
+    core_buf_truncate(text, 0);
+    chart_put_label(text, series);
+    frame_put_string(json, core_buf_str(text));
+    if (color.len > 0) frame_put(json, ",'color':'~'", color);
+    frame_put(json, ",'values':{'@path':'~'}", page->part->name);
+    parts_unknown(page, &page->doc->parts[page->part->above - 1], json);
+    core_buf_put_char(json, '}');
+}
+
+static void parts_children(const screenchart *chart, const chart_set *set, core_buf_t *json) {
     core_buf_put_str(json, core_str_from_cstr(",\"children\":["));
-    for (uint32_t index = 0; index < chart_series_count(chart); index++) {
+    for (uint32_t index = 0; index < set->count; index++) {
         frame_put(json, index > 0 ? ",'~__" : "'~__", chart->key);
-        core_buf_put_str(json, chart_series_at(chart, index).name);
+        core_buf_put_str(json, set->series[index].part->name);
         core_buf_put_char(json, '"');
     }
     core_buf_put_char(json, ']');
 }
 
-static void parts_drawn(const screenchart *chart, core_buf_t *json) {
+static void parts_drawn(const screenchart *chart, const chart_set *set, core_buf_t *json) {
     parts_open(chart, json, "__drawn\"");
     frame_put(json, ",'component':'Column','children':{'path':'_c__~'", chart->part->name);
     frame_put(json, ",'componentId':'~__", chart->key);
@@ -49,21 +66,28 @@ static void parts_drawn(const screenchart *chart, core_buf_t *json) {
     frame_put(json, ",'component':'~'", screendoc_text(screendoc_get(chart->part->value, "component")));
     frame_put(json, parts_catalog, chart->key);
     frame_put(json, ",'labels':{'@path':'_labels'},'@accessibility':{'label':{'@path':'_told'}},'decimals':", chart->key);
-    core_buf_put_u64(json, chart_series_at(chart, 0).measure.decimals);
-    if (chart_is_pie(chart)) frame_put(json, ",'values':{'@path':'_values'}", chart->key);
-    else parts_children(chart, json);
+    core_buf_put_u64(json, set->series[0].measure.decimals);
+    if (chart_is_pie(chart)) {
+        frame_put(json, ",'values':{'@path':'_values'}", chart->key);
+        parts_unknown(chart, chart->part, json);
+    } else {
+        parts_children(chart, set, json);
+    }
     core_buf_put_char(json, '}');
 }
 
 static void parts_chart(const screenchart *chart, core_buf_t *json) {
     int64_t weight = 0;
+    chart_set set;
+    chart_set_of(chart, &set);
+    bool told = chart->told || set.count == 0;
     parts_open(chart, json, "\"");
     if (json_get_i64(screendoc_get(chart->part->value, "weight"), &weight)) {
         frame_put(json, ",'weight':", chart->key);
         core_buf_put_u64(json, (uint64_t)weight);
     }
     frame_put(json, ",'component':'Column','children':[", chart->key);
-    if (!chart->told) {
+    if (!told) {
         frame_put(json, "'~__", chart->key);
         core_buf_put_str(json, chart->part->name);
         core_buf_put_str(json, core_str_from_cstr("__drawn\","));
@@ -73,7 +97,7 @@ static void parts_chart(const screenchart *chart, core_buf_t *json) {
     core_buf_put_str(json, core_str_from_cstr("__said\"]}"));
     parts_open(chart, json, "__said\"");
     frame_put(json, ",'component':'Column','children':{'path':'_t__~','componentId':'_state'}}", chart->part->name);
-    if (!chart->told) parts_drawn(chart, json);
+    if (!told) parts_drawn(chart, &set, json);
 }
 
 bool screenchart_parts(const screenchart *page, core_buf_t *json, core_buf_t *text) {
@@ -84,12 +108,9 @@ bool screenchart_parts(const screenchart *page, core_buf_t *json, core_buf_t *te
 }
 
 static void row_labels(const chart_view *view, screenchart_out *out) {
-    bool first = true;
     frame_put(out->json, "{'_labels':[", (core_str_t){0});
     for (uint32_t point = 0; point < view->count; point++) {
-        if (chart_unknown(view, point) > 0) continue;
-        if (!first) core_buf_put_char(out->json, ',');
-        first = false;
+        if (point > 0) core_buf_put_char(out->json, ',');
         core_buf_truncate(out->text, 0);
         if (chart_is_pie(view->chart)) chart_put_slice(out->text, view, point);
         else chart_put_name(out->text, view, point, false);
@@ -98,17 +119,26 @@ static void row_labels(const chart_view *view, screenchart_out *out) {
     core_buf_put_char(out->json, ']');
 }
 
-static void row_values(const chart_view *view, uint32_t index, core_buf_t *json) {
-    const chart_series series = chart_series_at(view->chart, index);
-    bool first = true;
-    frame_put(json, ",'~':[", chart_is_pie(view->chart) ? core_str_from_cstr("_values") : series.name);
+static void row_values(const chart_view *view, const chart_series *series, core_buf_t *json) {
+    frame_put(json, ",'~':[", chart_is_pie(view->chart) ? core_str_from_cstr("_values") : series->part->name);
     for (uint32_t point = 0; point < view->count; point++) {
         int64_t value = 0;
-        if (chart_unknown(view, point) > 0 || chart_cell_of(json_at(view->list, point), &series, &value) != CHART_KNOWN) continue;
-        if (!first) core_buf_put_char(json, ',');
-        first = false;
+        if (point > 0) core_buf_put_char(json, ',');
+        if (chart_cell_of(json_at(view->list, point), series, &value) != CHART_KNOWN) value = 0;
         if (value < 0) core_buf_put_char(json, '-');
         core_buf_put_u64(json, (uint64_t)(value < 0 ? -value : value));
+    }
+    core_buf_put_char(json, ']');
+}
+
+static void row_unknown(const chart_view *view, const chart_series *series, core_buf_t *json) {
+    uint32_t count = view->count;
+    if (chart_is_pie(view->chart)) frame_put(json, ",'_unknown':[", (core_str_t){0});
+    else frame_put(json, ",'_u__~':[", series->part->name);
+    while (count > 0 && chart_known(view, count - 1, series)) count--;
+    for (uint32_t point = 0; point < count; point++) {
+        if (point > 0) core_buf_put_char(json, ',');
+        core_buf_put_char(json, chart_known(view, point, series) ? '0' : '1');
     }
     core_buf_put_char(json, ']');
 }
@@ -116,7 +146,10 @@ static void row_values(const chart_view *view, uint32_t index, core_buf_t *json)
 static void row_drawn(const chart_view *view, screenchart_out *out) {
     if (view->state != CHART_DRAWN) return;
     row_labels(view, out);
-    for (uint32_t index = 0; index < view->series; index++) row_values(view, index, out->json);
+    for (uint32_t index = 0; index < view->set->count; index++) {
+        row_values(view, &view->set->series[index], out->json);
+        row_unknown(view, &view->set->series[index], out->json);
+    }
     core_buf_truncate(out->text, 0);
     chart_put_told(out->text, view);
     frame_put(out->json, ",'_told':", (core_str_t){0});
@@ -126,9 +159,11 @@ static void row_drawn(const chart_view *view, screenchart_out *out) {
 }
 
 static void row_chart(const screenchart *chart, const json_value_t *row, screenchart_out *out) {
-    const chart_view view = chart_view_of(chart, row);
+    chart_set set;
+    chart_set_of(chart, &set);
+    const chart_view view = chart_view_of(chart, &set, row);
     out->drawn += SCREENCHART_MORE_DRAWN;
-    if (!chart->told) {
+    if (!chart->told && view.state != CHART_CLOSED) {
         frame_put(out->json, ",'_c__~':[", chart->part->name);
         row_drawn(&view, out);
         core_buf_put_char(out->json, ']');

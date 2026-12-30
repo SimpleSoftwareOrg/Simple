@@ -24,6 +24,7 @@ static const struct {
     {.way = "rows", .kind = SCREENPARTS_ROWS},
     {.way = "point", .kind = SCREENPARTS_POINT},
     {.way = "amount", .kind = SCREENPARTS_AMOUNT},
+    {.way = "state", .kind = SCREENPARTS_STATE},
 };
 
 static const char *const schema_dynamic[] = {

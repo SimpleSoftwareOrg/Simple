@@ -134,7 +134,7 @@ c_test(name = "screendoc_chart_test", srcs = ["tests/screendoc_chart_test.c"], d
 c_fuzz(
     name = "screendoc_fuzz",
     srcs = ["tests/screendoc_fuzz.c"],
-    deps = [":kit", ":today_json", ":week_json", ":channels_json", ":mynights_json"],
+    deps = [":chart_kit", ":kit", ":today_json", ":week_json", ":channels_json", ":mynights_json"],
 )
 
 c_fuzz(name = "screendoc_compute_fuzz", srcs = ["tests/screendoc_compute_fuzz.c"], deps = [":kit"])

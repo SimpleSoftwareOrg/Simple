@@ -13,9 +13,11 @@ typedef struct screenchart {
     const screendoc *doc;
     const screendoc_part *part;
     core_str_t key;
+    core_str_t today;
     uint32_t source;
+    uint32_t classes_left_out;
     bool told;
-    uint8_t reserved[3];
+    uint8_t reserved[7];
 } screenchart;
 
 typedef struct screenchart_out {

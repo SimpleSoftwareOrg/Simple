@@ -38,6 +38,7 @@ typedef struct blockpage_work {
     char *parts_bytes;
     size_t mark;
     size_t rows_text[SCREENDOC_SOURCES_MAX];
+    screenchart_out rows_charts[SCREENDOC_SOURCES_MAX];
     screenframe_member members[SCREENFRAME_MEMBERS_MAX];
     core_str_t top;
     core_str_t route;

@@ -99,6 +99,8 @@ static void plan_page(pageblocks *look) {
     plan->page.wide = look->own.ask.wide;
     look->told.base_offset_s = look->own.asks.rules->base_offset_s;
     look->told.today = words_shown_day(look->own.ask.now_utc, look->told.base_offset_s);
+    plan->page.charts_told = !look->own.ask.charts;
+    plan->page.classes_left_out = look->classes_left_out;
     plan->page.today = plan_fact(look, ROWS_COLUMN_DAY, look->told.today, look->today);
     plan->page.now = plan_fact(look, ROWS_COLUMN_MOMENT, look->own.ask.now_utc, look->now);
     pageblocks_place(look, &plan->page);
@@ -149,9 +151,9 @@ bool pageblocks_make_plan(pageblocks *look) {
     look->found = look->address.row != NULL && found == PAGEBLOCKS_PAGE;
     if (!plan_counts(plan)) return false;
     if (!pageblocks_own_plan(look)) return false;
+    plan_classes(look);
     plan_page(look);
     pageblocks_plan_columns(plan);
-    plan_classes(look);
     for (uint32_t index = 0; index < plan->block_count; index++) plan_block(look, index);
     plan_slots(look);
     pageblocks_after_plan(look);

@@ -24,7 +24,8 @@ typedef enum {
     SCREENPARTS_WRITTEN,
     SCREENPARTS_ROWS,
     SCREENPARTS_POINT,
-    SCREENPARTS_AMOUNT
+    SCREENPARTS_AMOUNT,
+    SCREENPARTS_STATE
 } screenparts_kind;
 
 typedef struct screenparts_job {

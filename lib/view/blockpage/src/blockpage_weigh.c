@@ -98,9 +98,9 @@ static bool weigh_rows(blockpage_work *work, uint32_t source) {
     uint64_t *cost = work->piece.rows[source].cost;
     if (shown <= BLOCKPAGE_ROWS_LEAST) return true;
     cost[BLOCKPAGE_TEXT] = work->rows_text[source];
-    cost[BLOCKPAGE_DRAWN] = screendoc_drawn(doc, &work->feed);
+    cost[BLOCKPAGE_DRAWN] = screendoc_drawn(doc, &work->feed) + work->rows_charts[source].drawn;
     cost[BLOCKPAGE_COMPUTED] = screendoc_computed(doc, &work->feed);
-    cost[BLOCKPAGE_SPOKEN] = screendoc_spoken(doc, &work->feed);
+    cost[BLOCKPAGE_SPOKEN] = screendoc_spoken(doc, &work->feed) + work->rows_charts[source].spoken;
     work->feed.rows[source] = BLOCKPAGE_ROWS_LEAST;
     cost[BLOCKPAGE_DRAWN] -= screendoc_drawn(doc, &work->feed);
     cost[BLOCKPAGE_COMPUTED] -= screendoc_computed(doc, &work->feed);

@@ -206,9 +206,9 @@ static bool pageserve_read_emoji(webhead_bytes value, pageserve_target *target, 
     return true;
 }
 
-static bool pageserve_read_plain(webhead_bytes value, pageserve_target *target) {
-    target->plain = webhead_equal(value, core_str_from_cstr("1"));
-    return target->plain;
+static bool pageserve_read_charts(webhead_bytes value, pageserve_target *target) {
+    target->charts = webhead_equal(value, core_str_from_cstr("1"));
+    return target->charts;
 }
 
 static bool pageserve_read_capability(webhead_bytes value, pageserve_target *target) {
@@ -220,7 +220,7 @@ static const pageserve_target_name TARGET_NAMES[] = {
     {"at", pageserve_read_at},           {"wide", pageserve_read_wide},   {"line", pageserve_read_line},
     {"from", pageserve_read_from},       {"ground", pageserve_read_ground}, {"holds", pageserve_read_holds},
     {"trouble", pageserve_read_trouble}, {"a2uiRendererCapabilities", pageserve_read_capability},
-    {"was", pageserve_read_was},         {"plain", pageserve_read_plain}};
+    {"was", pageserve_read_was},         {"charts", pageserve_read_charts}};
 
 static bool pageserve_name_read(webhead_bytes name, webhead_bytes value, pageserve_target *target, uint32_t *seen) {
     if (webhead_equal(name, core_str_from_cstr("emoji"))) {

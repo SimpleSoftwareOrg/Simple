@@ -101,7 +101,8 @@ static void names_nothing(blockpage_work *work, const screendoc_part *part) {
 
 static void names_part(blockpage_work *work, const screendoc_part *part, uint32_t index) {
     const screendoc *doc = work->block->doc;
-    const screenchart chart = {.doc = doc, .part = part, .key = work->key, .told = work->build->page.charts_told};
+    const screenchart chart = {.doc = doc, .part = part, .key = work->key,
+                               .classes_left_out = work->build->page.classes_left_out, .told = work->build->page.charts_told};
     uint32_t source = frame_list_of(doc, part->value);
     if (screenchart_parts(&chart, &work->parts, &work->text)) return;
     frame_put(&work->parts, ",{'id':", (core_str_t){0});

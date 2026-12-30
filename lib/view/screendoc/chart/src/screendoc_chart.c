@@ -1,13 +1,19 @@
 #include "lib/view/screendoc/chart/screendoc_chart.h"
 #include "lib/view/screendoc/compute/screendoc_compute.h"
 
-enum { CHART_POINT_BYTES = 14, CHART_NUMBER_BYTES = 13, CHART_SLICE_BYTES = 48, CHART_PIE_LISTS = 2 };
+enum { CHART_SERIES_LISTS = 2, CHART_BETWEEN = 2, CHART_DAY_BYTES = 15, CHART_NUMBER_BYTES = 16, CHART_MONEY_BYTES = 22, CHART_GAP_BYTES = 2 };
 
 typedef struct chart_sum {
     size_t charts;
-    size_t lists;
+    size_t values;
     size_t told;
 } chart_sum;
+
+typedef struct chart_point {
+    size_t name;
+    size_t numbers;
+    size_t labels;
+} chart_point;
 
 static const char *const chart_binding[] = {"@path"};
 
@@ -123,40 +129,127 @@ void screendoc_amount_judge(const screendoc_spot *spot, const json_value_t *give
     if (!screendoc_chart_is(spot->part->value)) amount_alike(spot, &measure);
 }
 
+static bool known_good(core_str_t name) {
+    static const char *const good[] = {"known", "whole", "final"};
+    for (size_t index = 0; index < sizeof good / sizeof *good; index++) {
+        core_str_t word = core_str_from_cstr(good[index]);
+        if (name.len < word.len || !core_str_eq((core_str_t){name.ptr + (name.len - word.len), word.len}, word)) continue;
+        if (name.len == word.len || name.ptr[name.len - word.len - 1] == '_') return true;
+    }
+    return false;
+}
+
+static const rows_field *known_beside(const screendoc_part *chart, const rows_field *amount, core_str_t given, uint32_t *count) {
+    core_str_t left = core_str_from_cstr(amount->with == NULL ? "" : amount->with);
+    core_str_t name = {0};
+    *count = 0;
+    while (rows_state_next(&left, &name)) {
+        const rows_field *beside = rows_table_column(chart->table, amount->shape, name);
+        if (beside == NULL) continue;
+        (*count)++;
+        if (beside->kind == ROWS_COLUMN_SWITCH && known_good(name) && (given.len == 0 || core_str_eq(given, name))) return beside;
+    }
+    return NULL;
+}
+
+static const rows_field *known_amount(const screendoc_spot *spot) {
+    const screendoc_part *chart = chart_of(spot);
+    screendoc_measure measure;
+    if (!screendoc_measure_of(chart, screendoc_get(spot->part->value, "value"), &measure)) return NULL;
+    return rows_table_column(chart->table, screendoc_chart_list(chart)->shape, measure.path);
+}
+
+void screendoc_known_judge(const screendoc_spot *spot, const json_value_t *given) {
+    const rows_field *amount = known_amount(spot);
+    screendoc_part inner;
+    uint32_t count = 0;
+    screendoc_spot row = *spot;
+    if (!chart_inner(spot, &inner) || !screendoc_only(spot->judge, spot->where, given, screendoc_names_text(chart_binding, 1))) return;
+    row.part = &inner;
+    core_str_t path = screendoc_text(screendoc_get(given, "@path"));
+    if (!screendoc_column_named(&row, path).known || amount == NULL || known_beside(chart_of(spot), amount, path, &count) != NULL) return;
+    screendoc_say(spot->judge, spot->where,
+                  "names the fact beside the value that is yes when the value is whole, such as known. One that is no when it is whole, such as estimated, "
+                  "cannot be shown in a chart yet.");
+}
+
+void screendoc_whole_judge(const screendoc_spot *spot) {
+    const rows_field *amount = known_amount(spot);
+    screendoc_where where = {.what = "part", .name = spot->part->name, .setting = core_str_from_cstr("value")};
+    uint32_t count = 0;
+    if (amount == NULL || screendoc_get(spot->part->value, "known") != NULL) return;
+    const rows_field *beside = known_beside(chart_of(spot), amount, (core_str_t){0}, &count);
+    screendoc_reason reason = {.given = core_str_from_cstr(amount->with), .before = "is not always whole; the facts beside it say so: "};
+    reason.after = beside == NULL ? ". None of them is yes when it is whole, so a chart cannot show this value yet." : ". Name in \"known\" of this part: ";
+    reason.more = beside == NULL ? NULL : beside->name;
+    if (count > 0) screendoc_refuse(spot->judge, where, &reason);
+}
+
+uint8_t screendoc_rows_shown(const screendoc_source *source) {
+    int64_t rows = 0;
+    if (!json_get_i64(screendoc_get(source->value, "rows"), &rows) || rows > SCREENDOC_ROWS_LEAST) return SCREENDOC_ROWS_LEAST;
+    return rows & UINT8_MAX;
+}
+
 static size_t charts_length(const json_value_t *part, const char *setting) {
     return screendoc_text(screendoc_get(part, setting)).len;
 }
 
-static size_t charts_series(const screendoc *doc, const json_value_t *chart) {
-    const json_value_t *children = screendoc_get(chart, "children");
-    size_t point = CHART_POINT_BYTES;
+static size_t charts_more(size_t one, size_t other) {
+    return one > other ? one : other;
+}
+
+static size_t charts_name(const screendoc_part *chart) {
+    const rows_list *list = screendoc_chart_list(chart);
+    core_str_t path = screendoc_text(screendoc_get(screendoc_get(chart->value, "label"), "@path"));
+    const rows_field *field = list == NULL || path.len == 0 ? NULL : rows_table_column(chart->table, list->shape, path);
+    return field != NULL && field->kind == ROWS_COLUMN_DAY ? CHART_DAY_BYTES : SCREENDOC_POINT_BYTES;
+}
+
+static size_t charts_number(const screendoc_part *chart, const json_value_t *part) {
+    screendoc_measure measure;
+    if (!screendoc_measure_of(chart, screendoc_get(part, "value"), &measure)) return 0;
+    size_t unit = charts_length(part, "unit");
+    size_t number = measure.money ? CHART_MONEY_BYTES : CHART_NUMBER_BYTES + (unit > 0 ? unit + CHART_GAP_BYTES : 0);
+    return CHART_BETWEEN + charts_more(number, charts_length(chart->value, "unknown"));
+}
+
+static chart_point charts_point(const screendoc *doc, const screendoc_part *chart) {
+    const json_value_t *children = screendoc_get(chart->value, "children");
+    chart_point point = {.name = charts_name(chart) + CHART_BETWEEN};
+    if (children == NULL) point.numbers = charts_number(chart, chart->value);
     for (size_t index = 0; index < json_len(children); index++) {
         uint32_t place = screendoc_part_named(doc, screendoc_text(json_at(children, index)));
-        point += CHART_NUMBER_BYTES;
         if (place == doc->part_count) continue;
-        point += charts_length(doc->parts[place].value, "unit");
-        if (json_len(children) > 1) point += charts_length(doc->parts[place].value, "label");
+        point.numbers += charts_number(chart, doc->parts[place].value);
+        if (json_len(children) > 1) point.labels += charts_length(doc->parts[place].value, "label") + 1;
     }
     return point;
 }
 
-static void charts_add(const screendoc *doc, const json_value_t *part, chart_sum *sum) {
-    if (!screendoc_chart_is(part)) return;
-    bool pie = screendoc_is(part, "PieChart");
+static void charts_add(const screendoc *doc, const screendoc_part *part, chart_sum *sum) {
+    if (!screendoc_chart_is(part->value) || part->source >= doc->source_count) return;
+    size_t points = screendoc_is(part->value, "PieChart") ? SCREENDOC_SLICES_MAX : SCREENDOC_POINTS_MAX;
+    size_t series = screendoc_is(part->value, "PieChart") ? 1 : json_len(screendoc_get(part->value, "children"));
+    size_t rows = screendoc_rows_shown(&doc->sources[part->source]);
+    const chart_point point = charts_point(doc, part);
+    size_t title = charts_length(screendoc_get(part->value, "@accessibility"), "label") + CHART_BETWEEN;
     sum->charts++;
-    sum->lists += pie ? CHART_PIE_LISTS : 1 + json_len(screendoc_get(part, "children"));
-    sum->told += pie ? SCREENDOC_SLICES_MAX * (CHART_SLICE_BYTES + charts_length(part, "unit")) : SCREENDOC_POINTS_MAX * charts_series(doc, part);
+    sum->values += rows * points * (1 + CHART_SERIES_LISTS * series);
+    sum->told += rows * (title + points * (point.name + point.numbers + point.labels));
 }
 
 void screendoc_charts_judge(screendoc_judge *judge) {
     chart_sum sum = {0};
-    for (uint32_t index = 0; index < judge->doc->part_count; index++) charts_add(judge->doc, judge->doc->parts[index].value, &sum);
+    for (uint32_t index = 0; index < judge->doc->part_count; index++) charts_add(judge->doc, &judge->doc->parts[index], &sum);
     screendoc_where where = screendoc_at("components");
     if (sum.charts > SCREENDOC_CHARTS_MAX) {
         screendoc_say(judge, where, "hold more than 6 charts. Make a second block.");
-    } else if (sum.lists > SCREENDOC_CHART_LISTS_MAX) {
-        screendoc_say(judge, where, "hold charts with more than 12 lists: one for the points of a chart, one for each of its Series. Take some out.");
+    } else if (sum.values > SCREENDOC_CHART_VALUES_MAX) {
+        screendoc_say(judge, where, "hold charts with more than 372 values in the rows that a page always shows: 31 for the points of a BarChart and 62 for "
+                                    "each Series, 24 for a PieChart. Take some out, or say in \"rows\" of the source that it is one.");
     } else if (sum.told > SCREENDOC_CHART_TOLD_MAX) {
-        screendoc_say(judge, where, "hold charts that take more than 5200 bytes to tell with 31 points. Take a Series out, or write shorter labels.");
+        screendoc_say(judge, where, "hold charts that take more than 5200 bytes to tell with 31 points, in the rows that a page always shows. Take a chart or a "
+                                    "Series out, write shorter labels, or say in \"rows\" of the source that it is one.");
     }
 }

@@ -67,10 +67,10 @@ static void pageserve_a_name_stands_once_and_is_known(ctest_t *test) {
     CHECK(test, !pageserve_target_text(""));
 }
 
-static void pageserve_plain_is_only_1(ctest_t *test) {
-    CHECK(test, pageserve_target_text("at=/&wide=412&line=38") && !target.plain);
-    CHECK(test, pageserve_target_text("at=/&wide=412&line=38&plain=1") && target.plain);
-    CHECK(test, !pageserve_target_text("at=/&wide=412&line=38&plain=0") && !pageserve_target_text("at=/&wide=412&line=38&plain="));
+static void pageserve_charts_is_only_1(ctest_t *test) {
+    CHECK(test, pageserve_target_text("at=/&wide=412&line=38") && !target.charts);
+    CHECK(test, pageserve_target_text("at=/&wide=412&line=38&charts=1") && target.charts);
+    CHECK(test, !pageserve_target_text("at=/&wide=412&line=38&charts=0") && !pageserve_target_text("at=/&wide=412&line=38&charts="));
 }
 
 static void pageserve_an_address_is_one_of_ours(ctest_t *test) {
@@ -271,7 +271,7 @@ static void pageserve_emoji_reaches_the_club_and_is_not_kept(ctest_t *test) {
 CTEST_SUITE("pageserve_target", {"a_whole_target_reaches_the_club", pageserve_a_whole_target_reaches_the_club},
             {"only_address_width_and_line_are_needed", pageserve_only_address_width_and_line_are_needed},
             {"a_name_stands_once_and_is_known", pageserve_a_name_stands_once_and_is_known},
-            {"plain_is_only_1", pageserve_plain_is_only_1},
+            {"charts_is_only_1", pageserve_charts_is_only_1},
             {"an_address_is_one_of_ours", pageserve_an_address_is_one_of_ours},
             {"an_address_has_at_most_128_bytes", pageserve_an_address_has_at_most_128_bytes},
             {"width_is_200_to_9999", pageserve_width_is_200_to_9999}, {"a_line_is_6_to_80", pageserve_a_line_is_6_to_80},

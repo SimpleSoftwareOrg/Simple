@@ -5,18 +5,20 @@
 #include "lib/view/screenchart/tests/screenchart_kit.h"
 #include "lib/view/screendoc/tests/screendoc_chart_kit.h"
 
-enum { FUZZ_BYTES = 16384, FUZZ_ROW = 16384, FUZZ_ARENA = 1048576, FUZZ_EDIT = 3, FUZZ_EDITS = 3, FUZZ_POINT = 3, FUZZ_POINTS = 40, FUZZ_NAME = 49 };
+enum { FUZZ_BYTES = 16384, FUZZ_ROW = 32768, FUZZ_ARENA = 1048576, FUZZ_EDIT = 3, FUZZ_EDITS = 3, FUZZ_POINT = 3, FUZZ_POINTS = 40, FUZZ_NAME = 49 };
 
 static const char *const fuzz_words[] = {
     "null", "[]", "{}", "\"\"", "0", "1", "40", "\"root\"", "\"days\"", "\"parts\"", "\"day\"", "\"day_state\"", "\"asked_count\"", "\"slow_ms_count\"",
     "\"taken_cents\"", "\"share_count\"", "\"total_count\"", "\"old\"", "\"part\"", "\"bars\"", "\"pie\"", "\"asked\"", "\"slow\"", "\"card\"",
     "\"Series\"", "\"BarChart\"", "\"PieChart\"", "\"Column\"", "\"Text\"", "\"rows\"", "\"label\"", "\"value\"", "\"values\"", "\"unknown\"", "\"unit\"",
-    "\"color\"", "\"red\"", "\"@path\"", "\"@call\"", "\"juiPick\"", "\"juiDivide\"", "{\"@path\":\"taken_cents\"}", "{\"@path\":\"day\"}",
+    "\"color\"", "\"red\"", "\"@path\"", "\"@call\"", "\"juiPick\"", "\"juiDivide\"", "{\"@path\":\"taken_cents\"}", "{\"@path\":\"day\"}", "\"known\"", "\"spent_count\"", "\"rough_count\"", "\"estimated\"", "{\"@path\":\"known\"}",
+    "{\"@path\":\"spent_count\"}",
     "{\"@call\":\"juiDivide\",\"args\":{\"a\":{\"@path\":\"asked_count\"},\"b\":7,\"decimals\":3}}",
     "{\"@call\":\"juiDivide\",\"args\":{\"a\":{\"@path\":\"share_count\"},\"b\":-1}}", "[\"asked\"]", "[\"slow\",\"asked\"]", "[\"asked\",\"asked\"]"};
 static const char *const fuzz_values[] = {"null", "0", "-1", "7", "1073741823", "1073741824", "-1073741824", "9223372036854775807", "-9223372036854775808",
                                           "1000000000000000", "1.5", "1e3", "\"7\"", "[]", "true", "999"};
 static const char *const fuzz_days[] = {"\"2026-12-24\"", "null", "\"\"", "\"2026-02-30\"", "\"9999-12-31\"", "\"Night \\\"one\\\"\"", "5", "\"1969-12-31\""};
+static const char *const fuzz_facts[] = {"true", "false", "null", "1"};
 static const char *const fuzz_states[] = {"\"own\"", "\"disk\"", "\"new\"", "null"};
 
 static char fuzz_text[2][FUZZ_BYTES];
@@ -66,6 +68,8 @@ static void fuzz_point(core_buf_t *row, const uint8_t *point, bool first) {
     fuzz_put(row, ",\"slow_ms_count\":", fuzz_number(point[1] / 16));
     fuzz_put(row, ",\"taken_cents\":", fuzz_number(point[2]));
     fuzz_put(row, ",\"share_count\":", fuzz_number(point[2] / 16));
+    fuzz_put(row, ",\"spent_count\":", fuzz_number(point[1] / 2));
+    fuzz_put(row, ",\"known\":", fuzz_facts[point[2] % (sizeof fuzz_facts / sizeof *fuzz_facts)]);
     core_buf_put_char(row, '}');
 }
 
@@ -119,6 +123,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
         fuzz_edited(fuzz_text[index % 2], text, data + 1 + index * FUZZ_EDIT);
         text = fuzz_text[index % 2];
     }
+    screenchart_kit_closed(data[0] >> 4U & 3U);
     const uint8_t *points = data + 1 + edits * FUZZ_EDIT;
     size_t count = (size - 1 - edits * FUZZ_EDIT) / FUZZ_POINT;
     if (*screendoc_chart_kit_judged(text) != '\0') return 0;

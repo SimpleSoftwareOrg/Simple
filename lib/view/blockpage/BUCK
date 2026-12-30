@@ -85,3 +85,9 @@ c_test(name = "blockpage_body_test", srcs = ["tests/blockpage_body_test.c"], dep
 c_test(name = "blockpage_chart_test", srcs = ["tests/blockpage_chart_test.c"], deps = [":blockpage", "//lib/fmt/jdom:jdom", "//lib/view/screendoc:chart_kit", "//lib/view/screendoc:kit"])
 
 c_fuzz(name = "blockpage_fuzz", srcs = ["tests/blockpage_fuzz.c"], deps = [":blockpage"])
+
+c_fuzz(
+    name = "blockpage_chart_fuzz",
+    srcs = ["tests/blockpage_chart_fuzz.c"],
+    deps = [":blockpage", "//lib/fmt/jdom:jdom", "//lib/view/screendoc:chart_kit", "//lib/view/screendoc:kit"],
+)

@@ -17,6 +17,6 @@ A text that the schema describes as ISO 8601 is a day. A choice that the schema 
 `juiRows`, each written like a line of a schema. A name that a schema has as well stops the tool: then it goes out of `own`.
 
 In `parts.json`, `"field"` takes the value of an input as the place of a field (`/form/name`), `"fault"` the sentence at a field, `"written"` a text that never
-comes from the data, `"rows"`, `"point"` and `"amount"` the rows, the name and the number of a chart; a list for a plain text of the schema allows only these texts. `true` takes a setting, a list takes these choices, a number is the highest number allowed.
+comes from the data, `"rows"`, `"point"`, `"amount"` and `"state"` the rows, the name and the number of a chart and whether that is whole; a list for a plain text of the schema allows only these texts. `true` takes a setting, a list takes these choices, a number is the highest number allowed.
 
 `served` in `parts.json` names what a schema needs and the server writes itself, such as the `values` of a `Series`: a document does not have it.
