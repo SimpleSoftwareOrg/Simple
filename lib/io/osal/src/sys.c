@@ -1,9 +1,9 @@
-/* The real pthread / libc seam table. The only file that calls pthread. */
 #define _GNU_SOURCE
 #include <errno.h>
 #include <pthread.h>
 #include <sched.h>
 #include <stdint.h>
+#include <string.h>
 #include <sys/mman.h>
 #include <sys/resource.h>
 #include <time.h>
@@ -28,13 +28,21 @@ static int s_attr_setstack(void *ctx, void *attr, void *addr, size_t size) {
     (void)ctx;
     return pthread_attr_setstack(attr, addr, size);
 }
-static int s_thread_create(void *ctx, void *slot, const void *attr, void *(*entry)(void *), void *arg) {
+static int s_thread_create(void *ctx, void *slot, const void *attr, osal_entry_t entry) {
+    pthread_t tid;
+    int rc;
     (void)ctx;
-    return pthread_create(slot, attr, entry, arg);
+    rc = pthread_create(&tid, attr, entry.fn, entry.arg);
+    if (rc == 0) {
+        memcpy(slot, &tid, sizeof tid);
+    }
+    return rc;
 }
 static int s_thread_join(void *ctx, void *slot) {
+    pthread_t tid;
     (void)ctx;
-    return pthread_join(*(pthread_t *)slot, NULL);
+    memcpy(&tid, slot, sizeof tid);
+    return pthread_join(tid, NULL);
 }
 static int s_mattr_init(void *ctx, void *attr) { (void)ctx; return pthread_mutexattr_init(attr); }
 static int s_mattr_destroy(void *ctx, void *attr) { (void)ctx; return pthread_mutexattr_destroy(attr); }
@@ -54,11 +62,11 @@ static int s_cattr_clock(void *ctx, void *attr) {
 }
 static int s_cond_init(void *ctx, void *c, const void *attr) { (void)ctx; return pthread_cond_init(c, attr); }
 static int s_cond_wait(void *ctx, void *c, void *m) { (void)ctx; return pthread_cond_wait(c, m); }
-static int s_cond_timedwait(void *ctx, void *c, void *m, int64_t sec, int64_t nsec) {
+static int s_cond_timedwait(void *ctx, void *c, void *m, osal_deadline_t deadline) {
     (void)ctx;
     struct timespec ts;
-    ts.tv_sec = (time_t)sec;
-    ts.tv_nsec = (long)nsec;
+    ts.tv_sec = (time_t)deadline.sec;
+    ts.tv_nsec = (long)deadline.nsec;
     return pthread_cond_timedwait(c, m, &ts);
 }
 static int s_cond_signal(void *ctx, void *c) { (void)ctx; return pthread_cond_signal(c); }
@@ -105,7 +113,18 @@ static int s_mlockall(void *ctx, int flags) {
     return mlockall(flags) == 0 ? 0 : errno;
 }
 
-/* Writes one byte per page of the stack below the caller's frame, never past the thread's stack bottom. */
+static uintptr_t addr_of(const volatile void *ptr) {
+    uintptr_t addr = 0;
+    memcpy(&addr, &ptr, sizeof addr);
+    return addr;
+}
+
+static void prefault_pages(volatile unsigned char *top, size_t n) {
+    for (size_t off = 0; off < n; off += PAGE_BYTES) {
+        *(top - off) = 0;
+    }
+}
+
 static void s_stack_prefault(void *ctx, size_t bytes) {
     (void)ctx;
     pthread_attr_t attr;
@@ -117,16 +136,14 @@ static void s_stack_prefault(void *ctx, size_t bytes) {
     }
     (void)pthread_attr_getstack(&attr, &bottom, &size);
     (void)pthread_attr_destroy(&attr);
-    uintptr_t top = (uintptr_t)&here - OWN_FRAMES_BYTES; /* below this frame and its callees' red zone */
-    uintptr_t low = (uintptr_t)bottom + PAGE_BYTES;
-    if (top <= low) {
+    uintptr_t here_addr = addr_of(&here);
+    uintptr_t base_addr = addr_of(bottom);
+    size_t min_gap = (size_t)OWN_FRAMES_BYTES + (size_t)PAGE_BYTES;
+    if (here_addr <= base_addr || here_addr - base_addr <= min_gap) {
         return;
     }
-    size_t room = (size_t)(top - low);
-    size_t n = bytes < room ? bytes : room;
-    for (size_t off = 0; off < n; off += PAGE_BYTES) {
-        *(volatile unsigned char *)(top - off) = 0;
-    }
+    size_t room = (size_t)(here_addr - base_addr - min_gap);
+    prefault_pages(&here - OWN_FRAMES_BYTES, bytes < room ? bytes : room);
 }
 
 const osal_sys_t osal_sys_libc = {

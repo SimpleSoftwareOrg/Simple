@@ -1,4 +1,3 @@
-/* osal: the ports_osal_t port functions over the osal_sys_t seam. Never calls pthread itself. */
 #include <errno.h>
 #include <string.h>
 #include <sys/mman.h>
@@ -6,9 +5,9 @@
 #include "lib/base/core/units.h"
 #include "lib/io/osal/osal.h"
 
-#define STARTED_AT OSAL_TID_SIZE /* byte of ports_thread_t after the thread id: 1 once started */
-enum { FIFO_PRIORITY_MOST = 99, NICE_LEAST = -20, NICE_MOST = 19 };
-static const uintptr_t align_mask = 15;
+#define STARTED_AT OSAL_TID_SIZE
+enum { OSAL_STACK_ALIGN = 16, FIFO_PRIORITY_MOST = 99, NICE_LEAST = -20, NICE_MOST = 19 };
+static const size_t align_mask = OSAL_STACK_ALIGN - 1u;
 
 _Static_assert(OSAL_TID_SIZE < PORTS_THREAD_SIZE, "thread handle holds the id and a started mark");
 _Static_assert(sizeof(osal_sys_t) % sizeof(uintptr_t) == 0, "osal_sys_t is a table of pointers");
@@ -23,20 +22,18 @@ typedef struct thread_rec_t {
     void *arg;
 } thread_rec_t;
 
+typedef struct stack_span_t {
+    unsigned char *lo;
+    unsigned char *hi;
+} stack_span_t;
+
 _Static_assert(sizeof(thread_rec_t) <= OSAL_STACK_RESERVE, "the record fits the reserved area");
 
-/* Map G: the default mapping of a nonzero seam result. */
-static ports_os_err_t map_g(int e) {
+static ports_os_err_t map_g_rest(int e) {
     switch (e) {
-    case EAGAIN:
-    case ENOMEM:
-        return PORTS_OS_E_RESOURCE;
-    case EPERM:
-    case EACCES:
-        return PORTS_OS_E_PERM;
     case ENOSYS:
     case ENOTSUP:
-#if EOPNOTSUPP != ENOTSUP /* the same value on Linux: a case label may not repeat */
+#if EOPNOTSUPP != ENOTSUP
     case EOPNOTSUPP:
 #endif
         return PORTS_OS_E_UNSUPPORTED;
@@ -50,9 +47,21 @@ static ports_os_err_t map_g(int e) {
     }
 }
 
+static ports_os_err_t map_g(int e) {
+    switch (e) {
+    case EAGAIN:
+    case ENOMEM:
+        return PORTS_OS_E_RESOURCE;
+    case EPERM:
+    case EACCES:
+        return PORTS_OS_E_PERM;
+    default:
+        return map_g_rest(e);
+    }
+}
+
 static ports_os_err_t map_status(int e) { return e == 0 ? PORTS_OS_OK : map_g(e); }
 
-/* The seam behind a port ctx: NULL is the real libc table. */
 static const osal_sys_t *sys_of(void *ctx, void **sys_ctx) {
     if (ctx == NULL) {
         *sys_ctx = NULL;
@@ -63,27 +72,46 @@ static const osal_sys_t *sys_of(void *ctx, void **sys_ctx) {
     return o->sys;
 }
 
-/* ---- threads ---------------------------------------------------------------------------------------------- */
-
 static void *thread_entry(void *rec) {
     const thread_rec_t *r = rec;
     r->fn(r->arg);
     return NULL;
 }
 
-/* attr_init, attr_setstack, thread_create, attr_destroy over an already validated stack [lo, hi). */
-static ports_os_err_t create_on(const osal_sys_t *s, void *sc, tid_slot_t *slot, uintptr_t lo, uintptr_t hi) {
+static size_t align_up_skip(const void *ptr) {
+    uintptr_t addr = 0;
+    memcpy(&addr, &ptr, sizeof addr);
+    return (OSAL_STACK_ALIGN - (addr & align_mask)) & align_mask;
+}
+
+static bool stack_bounds(void *stack, size_t stack_size, stack_span_t *out) {
+    size_t skip = align_up_skip(stack);
+    if (stack_size <= skip) {
+        return false;
+    }
+    size_t span = (stack_size - skip) & ~align_mask;
+    if (span < OSAL_STACK_MIN + OSAL_STACK_RESERVE) {
+        return false;
+    }
+    unsigned char *base = stack;
+    out->lo = base + skip;
+    out->hi = out->lo + span;
+    return true;
+}
+
+static ports_os_err_t create_on(const osal_sys_t *s, void *sc, tid_slot_t *slot, stack_span_t span) {
     osal_attr_t attr;
     int rc = s->attr_init(sc, &attr);
     if (rc != 0) {
         return map_g(rc);
     }
     ports_os_err_t st = PORTS_OS_OK;
-    rc = s->attr_setstack(sc, &attr, (void *)lo, (size_t)(hi - lo - OSAL_STACK_RESERVE));
+    rc = s->attr_setstack(sc, &attr, span.lo, (size_t)(span.hi - span.lo) - OSAL_STACK_RESERVE);
     if (rc != 0) {
         st = PORTS_OS_E_STACK;
     } else {
-        rc = s->thread_create(sc, slot, &attr, thread_entry, (void *)(hi - OSAL_STACK_RESERVE));
+        osal_entry_t entry = {thread_entry, span.hi - OSAL_STACK_RESERVE};
+        rc = s->thread_create(sc, slot, &attr, entry);
         if (rc != 0) {
             st = rc == EINVAL ? PORTS_OS_E_STACK : map_g(rc);
         }
@@ -94,26 +122,16 @@ static ports_os_err_t create_on(const osal_sys_t *s, void *sc, tid_slot_t *slot,
 
 static ports_os_err_t op_thread_start(void *ctx, ports_thread_t *t, void *stack, size_t stack_size,
                                       ports_thread_fn_t fn, void *arg) {
-    if (t == NULL || fn == NULL) {
-        return PORTS_OS_E_ARG;
-    }
-    if (stack == NULL) {
-        return PORTS_OS_E_STACK;
-    }
-    uintptr_t lo = ((uintptr_t)stack + align_mask) & ~align_mask;
-    uintptr_t hi = ((uintptr_t)stack + stack_size) & ~align_mask;
-    if (hi < lo + OSAL_STACK_MIN + OSAL_STACK_RESERVE) {
-        return PORTS_OS_E_STACK;
-    }
-    thread_rec_t rec = {fn, arg};
-    memcpy((void *)(hi - OSAL_STACK_RESERVE), &rec, sizeof rec);
+    stack_span_t span;
     void *sc;
-    const osal_sys_t *s = sys_of(ctx, &sc);
     tid_slot_t slot;
-    ports_os_err_t st = create_on(s, sc, &slot, lo, hi);
-    if (st != PORTS_OS_OK) {
-        return st;
-    }
+    if (t == NULL || fn == NULL) return PORTS_OS_E_ARG;
+    if (stack == NULL || !stack_bounds(stack, stack_size, &span)) return PORTS_OS_E_STACK;
+    thread_rec_t rec = {fn, arg};
+    memcpy(span.hi - OSAL_STACK_RESERVE, &rec, sizeof rec);
+    const osal_sys_t *s = sys_of(ctx, &sc);
+    ports_os_err_t st = create_on(s, sc, &slot, span);
+    if (st != PORTS_OS_OK) return st;
     memcpy(t->opaque_, slot.b, OSAL_TID_SIZE);
     t->opaque_[STARTED_AT] = 1;
     return PORTS_OS_OK;
@@ -138,9 +156,6 @@ static ports_os_err_t op_thread_join(void *ctx, ports_thread_t *t) {
     return PORTS_OS_OK;
 }
 
-/* ---- mutexes ---------------------------------------------------------------------------------------------- */
-
-/* mutexattr_init, setprotocol (failure ignored), mutex_init with the attr, mutexattr_destroy. */
 static ports_os_err_t mutex_init_pi(const osal_sys_t *s, void *sc, ports_mutex_t *m, bool *got_pi) {
     osal_attr_t attr;
     int rc = s->mutexattr_init(sc, &attr);
@@ -153,20 +168,22 @@ static ports_os_err_t mutex_init_pi(const osal_sys_t *s, void *sc, ports_mutex_t
     return map_status(rc);
 }
 
+static ports_os_err_t mutex_init_with(void *ctx, ports_mutex_t *m, bool want_pi, bool *got_pi) {
+    void *sc;
+    const osal_sys_t *s = sys_of(ctx, &sc);
+    if (want_pi) {
+        return mutex_init_pi(s, sc, m, got_pi);
+    }
+    return map_status(s->mutex_init(sc, m, NULL));
+}
+
 static ports_os_err_t op_mutex_init(void *ctx, ports_mutex_t *m, bool want_prio_inherit, bool *inherited) {
     if (m == NULL) {
         return PORTS_OS_E_ARG;
     }
-    void *sc;
-    const osal_sys_t *s = sys_of(ctx, &sc);
     ports_mutex_t saved = *m;
     bool got_pi = false;
-    ports_os_err_t st;
-    if (want_prio_inherit) {
-        st = mutex_init_pi(s, sc, m, &got_pi);
-    } else {
-        st = map_status(s->mutex_init(sc, m, NULL));
-    }
+    ports_os_err_t st = mutex_init_with(ctx, m, want_prio_inherit, &got_pi);
     if (st != PORTS_OS_OK) {
         *m = saved;
         return st;
@@ -205,7 +222,14 @@ static ports_os_err_t op_mutex_destroy(void *ctx, ports_mutex_t *m) {
     return map_status(s->mutex_destroy(sc, m));
 }
 
-/* ---- conditions ------------------------------------------------------------------------------------------- */
+static int cond_init_on(const osal_sys_t *s, void *sc, ports_cond_t *c, osal_attr_t *attr) {
+    int rc = s->condattr_setclock_monotonic(sc, attr);
+    if (rc == 0) {
+        rc = s->cond_init(sc, c, attr);
+    }
+    (void)s->condattr_destroy(sc, attr);
+    return rc;
+}
 
 static ports_os_err_t op_cond_init(void *ctx, ports_cond_t *c) {
     if (c == NULL) {
@@ -219,11 +243,7 @@ static ports_os_err_t op_cond_init(void *ctx, ports_cond_t *c) {
         return map_g(rc);
     }
     ports_cond_t saved = *c;
-    rc = s->condattr_setclock_monotonic(sc, &attr);
-    if (rc == 0) {
-        rc = s->cond_init(sc, c, &attr);
-    }
-    (void)s->condattr_destroy(sc, &attr);
+    rc = cond_init_on(s, sc, c, &attr);
     if (rc != 0) {
         *c = saved;
     }
@@ -240,8 +260,11 @@ static ports_os_err_t op_cond_wait_until(void *ctx, ports_cond_t *c, ports_mutex
     if (deadline_ms == PORTS_NO_DEADLINE) {
         rc = s->cond_wait(sc, c, m);
     } else {
-        rc = s->cond_timedwait(sc, c, m, (int64_t)(deadline_ms / CORE_MILLIS_PER_SECOND),
-                               (int64_t)(deadline_ms % CORE_MILLIS_PER_SECOND) * CORE_NANOS_PER_MILLI);
+        osal_deadline_t dl = {
+            (int64_t)(deadline_ms / CORE_MILLIS_PER_SECOND),
+            (int64_t)(deadline_ms % CORE_MILLIS_PER_SECOND) * CORE_NANOS_PER_MILLI,
+        };
+        rc = s->cond_timedwait(sc, c, m, dl);
     }
     return rc == EINTR ? PORTS_OS_OK : map_status(rc);
 }
@@ -272,8 +295,6 @@ static ports_os_err_t op_cond_destroy(void *ctx, ports_cond_t *c) {
     const osal_sys_t *s = sys_of(ctx, &sc);
     return map_status(s->cond_destroy(sc, c));
 }
-
-/* ---- priority --------------------------------------------------------------------------------------------- */
 
 static ports_os_err_t apply_fifo(const osal_sys_t *s, void *sc, int32_t value) {
     if (value < 1 || value > FIFO_PRIORITY_MOST) {
@@ -341,8 +362,6 @@ static ports_os_err_t op_thread_nice(void *ctx, int32_t *nice) {
     return PORTS_OS_OK;
 }
 
-/* ---- memory lock ------------------------------------------------------------------------------------------ */
-
 static ports_os_err_t map_mlock(int e) {
     switch (e) {
     case ENOSYS:
@@ -372,8 +391,6 @@ static ports_os_err_t op_mem_lock(void *ctx) {
     return PORTS_OS_OK;
 }
 
-/* ---- the tables ------------------------------------------------------------------------------------------- */
-
 static const ports_osal_ops_t k_ops = {
     op_thread_start, op_thread_join,  op_thread_prio_apply, op_thread_nice, op_mutex_init,
     op_mutex_lock,   op_mutex_unlock, op_mutex_destroy,     op_cond_init,   op_cond_wait_until,
@@ -384,7 +401,6 @@ static const ports_osal_t k_real = {&k_ops, NULL};
 
 const ports_osal_t *osal_port(void) { return &k_real; }
 
-/* True iff no pointer-sized word of the table is all zero bytes (a NULL entry). */
 static bool table_complete(const osal_sys_t *sys) {
     const unsigned char *p = (const unsigned char *)sys;
     for (size_t i = 0; i < sizeof *sys; i += sizeof(uintptr_t)) {

@@ -27,23 +27,9 @@
 1	15	cyclomatic-complexity	//lib/fmt/url:url_base_test	lib/fmt/url/tests/url_base_test.c	t_validity_per_byte	{"limit":10}
 1	27	cyclomatic-complexity	//lib/fmt/url:url_test	lib/fmt/url/tests/url_test.c	t_host_dns	{"limit":10}
 1	32	cyclomatic-complexity	//lib/fmt/url:url_test	lib/fmt/url/tests/url_test.c	t_host_ipv4	{"limit":10}
-1	18	cyclomatic-complexity	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_mutex_cond_lifecycle	{"limit":10}
-1	11	cyclomatic-complexity	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_priority_asks_never_lower	{"limit":10}
-1	11	cyclomatic-complexity	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_thread_runs_fn_and_handle_rules	{"limit":10}
-1	16	cyclomatic-complexity	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_threads_ping_pong_and_timed_wait	{"limit":10}
-1	13	cyclomatic-complexity	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_cond_init_error_at_each_seam_call	{"limit":10}
-1	17	cyclomatic-complexity	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_cond_signal_broadcast_destroy	{"limit":10}
-1	19	cyclomatic-complexity	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_mutex_init_error_at_each_seam_call	{"limit":10}
-1	11	cyclomatic-complexity	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_mutex_init_with_inheritance_sequence	{"limit":10}
-1	18	cyclomatic-complexity	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_mutex_lock_unlock_destroy_map_errors	{"limit":10}
-1	27	cyclomatic-complexity	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_port_over_validates_and_shares_ops	{"limit":10}
-1	51	cyclomatic-complexity	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_real_table_is_complete_and_stable	{"limit":10}
-1	16	cyclomatic-complexity	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_thread_start_error_at_each_seam_call	{"limit":10}
-1	18	cyclomatic-complexity	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_thread_start_seam_calls_and_stack_geometry	{"limit":10}
 1	12	cyclomatic-complexity	//lib/io/tls_stream:alert_test	lib/io/tls_stream/tests/kit_net.c	t_wait	{"limit":10}
 1	14	cyclomatic-complexity	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c	config_ok	{"limit":10}
 1	623	file-length	//lib/fmt/jw:writer_test	lib/fmt/jw/tests/writer_test.c		{"limit":500}
-1	1025	file-length	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c		{"limit":500}
 1	25	function-length	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_rig.c	config_in	{"limit":20}
 1	22	function-length	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_walk.c	keep_record	{"limit":20}
 1	33	function-length	//lib/base/core:buf_test	lib/base/core/tests/buf_test.c	t_put_u64_capacity_boundaries	{"limit":30}
@@ -87,21 +73,6 @@
 1	32	function-length	//lib/fmt/url:url	lib/fmt/url/src/split.c	http_url_split	{"limit":20}
 1	37	function-length	//lib/fmt/url:url_base_test	lib/fmt/url/tests/url_base_test.c	t_invalid_domains	{"limit":30}
 1	33	function-length	//lib/fmt/url:url_test	lib/fmt/url/tests/url_test.c	t_host_ipv4	{"limit":30}
-1	23	function-length	//lib/io/osal:osal	lib/io/osal/src/osal.c	map_g	{"limit":20}
-1	22	function-length	//lib/io/osal:osal	lib/io/osal/src/osal.c	op_cond_init	{"limit":20}
-1	23	function-length	//lib/io/osal:osal	lib/io/osal/src/osal.c	op_mutex_init	{"limit":20}
-1	25	function-length	//lib/io/osal:osal	lib/io/osal/src/osal.c	op_thread_start	{"limit":20}
-1	22	function-length	//lib/io/osal:osal	lib/io/osal/src/sys.c	s_stack_prefault	{"limit":20}
-1	31	function-length	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_mutex_cond_lifecycle	{"limit":30}
-1	38	function-length	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_priority_asks_never_lower	{"limit":30}
-1	41	function-length	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_threads_ping_pong_and_timed_wait	{"limit":30}
-1	34	function-length	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_cond_signal_broadcast_destroy	{"limit":30}
-1	39	function-length	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_mutex_init_error_at_each_seam_call	{"limit":30}
-1	34	function-length	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_mutex_lock_unlock_destroy_map_errors	{"limit":30}
-1	36	function-length	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_port_over_validates_and_shares_ops	{"limit":30}
-1	33	function-length	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_thread_start_checks_arguments_and_stack_size	{"limit":30}
-1	45	function-length	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_thread_start_error_at_each_seam_call	{"limit":30}
-1	31	function-length	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_thread_start_seam_calls_and_stack_geometry	{"limit":30}
 1	21	function-length	//lib/io/rs256:rs256	lib/io/rs256/src/rs256.c	rs256_verify	{"limit":20}
 1	35	function-length	//lib/io/tls_stream:alert_test	lib/io/tls_stream/tests/kit_net.c	t_wait	{"limit":30}
 1	32	function-length	//lib/io/tls_stream:eof_test	lib/io/tls_stream/tests/eof_test.c	truncated_handshake	{"limit":30}
@@ -355,7 +326,6 @@
 1	5	nesting-depth	//lib/fmt/jutf8:jutf8_test	lib/fmt/jutf8/tests/jutf8_test.c	t_sample_3	{"limit":3}
 1	6	nesting-depth	//lib/fmt/jutf8:jutf8_test	lib/fmt/jutf8/tests/jutf8_test.c	t_sample_4	{"limit":3}
 1	4	nesting-depth	//lib/fmt/pct:url_pct_test	lib/fmt/pct/tests/url_pct_test.c	t_roundtrip_random_bytes	{"limit":3}
-1	5	nesting-depth	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_mutex_init_error_at_each_seam_call	{"limit":3}
 1	6	parameter-count	//lib/base/core:buf_truncate_test	lib/base/core/tests/buf_truncate_test.c	start	{"limit":4}
 1	6	parameter-count	//lib/base/ports:ports_compile_test	lib/base/ports/tests/ports_compile_test.c	k_list	{"limit":4}
 1	5	parameter-count	//lib/base/ports:ports_compile_test	lib/base/ports/tests/ports_compile_test.c	k_read	{"limit":4}
@@ -385,13 +355,7 @@
 1	5	parameter-count	//lib/fmt/url:url_base_test	lib/fmt/url/tests/url_base_test.c	norm_ok	{"limit":4}
 1	5	parameter-count	//lib/fmt/url:url_test	lib/fmt/url/tests/url_test.c	ok	{"limit":4}
 1	6	parameter-count	//lib/io/httpsx:httpsx	lib/io/httpsx/src/httpsx.c	httpsx_exchange	{"limit":4}
-1	5	parameter-count	//lib/io/osal:osal	lib/io/osal/src/osal.c	create_on	{"limit":4}
 1	6	parameter-count	//lib/io/osal:osal	lib/io/osal/src/osal.c	op_thread_start	{"limit":4}
-1	5	parameter-count	//lib/io/osal:osal	lib/io/osal/src/sys.c	s_cond_timedwait	{"limit":4}
-1	5	parameter-count	//lib/io/osal:osal	lib/io/osal/src/sys.c	s_thread_create	{"limit":4}
-1	5	parameter-count	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	f_cond_timed	{"limit":4}
-1	5	parameter-count	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	f_create	{"limit":4}
-1	5	parameter-count	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	rec	{"limit":4}
 1	6	parameter-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/ops_at.c	posix_fs_op_read_at	{"limit":4}
 1	6	parameter-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/posix_fs.c	op_list	{"limit":4}
 1	5	parameter-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/posix_fs.c	op_read_all	{"limit":4}
@@ -497,12 +461,6 @@
 1	0	pointer-cast	//lib/fmt/keyset:keyset	lib/fmt/keyset/src/keyset_doc.c		{"cast":"byte-to-object","source":"void *","target":"rs256_key_t *"}
 1	0	pointer-cast	//lib/fmt/keyset:keyset	lib/fmt/keyset/src/keyset_doc.c		{"cast":"pointer-to-integer","source":"uint8_t *","target":"unsigned long"}
 2	0	pointer-cast	//lib/io/httpsx:httpsx	lib/io/httpsx/src/httpsx.c		{"cast":"unrelated-object","source":"httpsx_t *","target":"httpsx_obj_t *"}
-3	0	pointer-cast	//lib/io/osal:osal	lib/io/osal/src/osal.c		{"cast":"integer-to-pointer","source":"unsigned long","target":"void *"}
-2	0	pointer-cast	//lib/io/osal:osal	lib/io/osal/src/osal.c		{"cast":"pointer-to-integer","source":"void *","target":"unsigned long"}
-1	0	pointer-cast	//lib/io/osal:osal	lib/io/osal/src/sys.c		{"cast":"byte-to-object","source":"void *","target":"pthread_t *"}
-1	0	pointer-cast	//lib/io/osal:osal	lib/io/osal/src/sys.c		{"cast":"integer-to-pointer","source":"unsigned long","target":"volatile unsigned char *"}
-1	0	pointer-cast	//lib/io/osal:osal	lib/io/osal/src/sys.c		{"cast":"pointer-to-integer","source":"void *","target":"unsigned long"}
-1	0	pointer-cast	//lib/io/osal:osal	lib/io/osal/src/sys.c		{"cast":"pointer-to-integer","source":"volatile unsigned char *","target":"unsigned long"}
 1	0	pointer-cast	//lib/io/posix_net:posix_net	lib/io/posix_net/src/sys.c		{"cast":"byte-to-object","source":"const void *","target":"const struct sockaddr *"}
 1	0	pointer-cast	//lib/io/rs256:rs256	lib/io/rs256/src/rs256.c		{"cast":"pointer-to-integer","source":"void *","target":"unsigned long"}
 1	0	pointer-cast	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/heap.c		{"cast":"pointer-to-integer","source":"void *","target":"unsigned long"}
@@ -605,17 +563,6 @@
 1	22	statement-count	//lib/fmt/url:url	lib/fmt/url/src/split.c	http_url_split	{"limit":20}
 1	35	statement-count	//lib/fmt/url:url_base_test	lib/fmt/url/tests/url_base_test.c	t_invalid_domains	{"limit":30}
 1	31	statement-count	//lib/fmt/url:url_test	lib/fmt/url/tests/url_test.c	t_host_ipv4	{"limit":30}
-1	49	statement-count	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_mutex_cond_lifecycle	{"limit":30}
-1	37	statement-count	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_priority_asks_never_lower	{"limit":30}
-1	33	statement-count	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_thread_runs_fn_and_handle_rules	{"limit":30}
-1	50	statement-count	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_threads_ping_pong_and_timed_wait	{"limit":30}
-1	37	statement-count	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_cond_init_error_at_each_seam_call	{"limit":30}
-1	49	statement-count	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_cond_signal_broadcast_destroy	{"limit":30}
-1	42	statement-count	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_mutex_init_error_at_each_seam_call	{"limit":30}
-1	49	statement-count	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_mutex_lock_unlock_destroy_map_errors	{"limit":30}
-1	34	statement-count	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_port_over_validates_and_shares_ops	{"limit":30}
-1	48	statement-count	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_thread_start_error_at_each_seam_call	{"limit":30}
-1	31	statement-count	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_thread_start_seam_calls_and_stack_geometry	{"limit":30}
 1	35	statement-count	//lib/io/tls_stream:heap_test	lib/io/tls_stream/tests/heap_test.c	t_neighbouring_free_blocks_merge_and_an_exact_fit_is_reused	{"limit":30}
 1	24	statement-count	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c	port_read	{"limit":20}
 1	21	statement-count	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c	port_write	{"limit":20}
