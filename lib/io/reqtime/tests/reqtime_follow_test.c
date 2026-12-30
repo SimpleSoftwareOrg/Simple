@@ -140,25 +140,27 @@ static void t_a_tap_is_counted_as_a_tap_and_as_no_request(ctest_t *test) {
     reqtime_kit_end();
 }
 
-static void t_the_next_program_has_the_same_taps(ctest_t *test) {
-    int64_t before;
+static bool taps_around_midnight(void) {
+    int64_t before = looked();
     int64_t late;
-    CHECK(test, reqtime_kit_start(TIMEROW_PAGE));
-    before = looked();
     tapped(before);
-    CHECK(test, flushed());
+    if (!flushed()) return false;
     reqtime_accepted(reqtime_kit_line, 1);
     reqtime_kit_take(1, "GET /look?at=/ HTTP/1.1\r\n\r\n");
     late = reqtime_number(reqtime_kit_line, 1);
     reqtime_kit_day();
     tapped(looked());
     tapped(before);
-    CHECK(test, flushed());
+    if (!flushed()) return false;
     reqtime_kit_send(1, "HTTP/1.1 200 OK\r\n\r\n");
-    CHECK(test, reqtime_kit_close(1) != NULL);
+    if (reqtime_kit_close(1) == NULL) return false;
     tapped(late);
     tapped(looked());
-    CHECK(test, flushed());
+    return flushed();
+}
+
+static void t_the_next_program_has_the_same_taps(ctest_t *test) {
+    CHECK(test, reqtime_kit_start(TIMEROW_PAGE) && taps_around_midnight());
     first = *seen();
     CHECK(test, taps_of(TODAY)->count == 1 && taps_of(TODAY)->unknown == 0);
     CHECK(test, taps_of(TODAY + 1)->count == 4 && taps_of(TODAY + 1)->unknown == 2);
