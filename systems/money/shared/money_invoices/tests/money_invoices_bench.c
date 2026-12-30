@@ -2,6 +2,8 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "systems/money/shared/money_invoices/tests/money_invoices_bench_fold.h"
+
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/sim/testfit/testfit.h"
 #include "rt/require.h"
@@ -189,14 +191,9 @@ evtest_rc bench_step_tail(uint16_t kind, const void *fixed, uint32_t fixed_bytes
 }
 
 void bench_direct_tail_into(money_invoices_slice *state, const bench_fact *fact) {
-    const ev_selector *selector = &money_invoices_module.selectors[0];
     uint32_t length = compose(fact->fixed, fact->fixed_bytes, fact->tail);
     ev_head head = {.len = length, .kind = fact->kind, .time_us = current_time_us()};
-    for (uint32_t index = 0; index < selector->fold_count; index++) {
-        if (selector->folds[index].kind == fact->kind && length >= selector->folds[index].least) {
-            selector->folds[index].fold(state, &head, bench_buffer);
-        }
-    }
+    money_invoices_bench_fold_direct(state, &head, bench_buffer);
 }
 
 bench_tail bench_tail_of(const char *first, const char *second, const char *third, const char *fourth) {
@@ -433,12 +430,9 @@ uint32_t bench_logged(void) {
 }
 
 void money_invoices_bench_replay_into(money_invoices_slice *state) {
-    const ev_selector *selector = &money_invoices_module.selectors[0];
     for (uint32_t fact = 0; fact < bench_log_count; fact++) {
         ev_head head = {.len = bench_log[fact].length, .kind = bench_log[fact].kind, .time_us = bench_log[fact].time_us};
-        for (uint32_t index = 0; index < selector->fold_count; index++) {
-            if (selector->folds[index].kind == head.kind) selector->folds[index].fold(state, &head, bench_log[fact].bytes);
-        }
+        money_invoices_bench_fold_direct(state, &head, bench_log[fact].bytes);
     }
 }
 
@@ -456,11 +450,6 @@ evtest_rc bench_fold_raw(uint16_t kind, const unsigned char *bytes, uint32_t len
 }
 
 void bench_direct_raw_into(money_invoices_slice *state, const bench_raw *raw) {
-    const ev_selector *selector = &money_invoices_module.selectors[0];
     ev_head head = {.len = raw->length, .kind = raw->kind, .time_us = raw->time_us};
-    for (uint32_t index = 0; index < selector->fold_count; index++) {
-        if (selector->folds[index].kind == raw->kind && raw->length >= selector->folds[index].least) {
-            selector->folds[index].fold(state, &head, raw->bytes);
-        }
-    }
+    money_invoices_bench_fold_direct(state, &head, raw->bytes);
 }

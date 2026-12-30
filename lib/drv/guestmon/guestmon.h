@@ -174,6 +174,8 @@ typedef struct guestmon {
 
 __attribute__((warn_unused_result)) bool guestmon_init(guestmon *driver, const guestmon_config *config);
 __attribute__((warn_unused_result)) drv guestmon_driver(guestmon *driver);
+void guestmon_take_delivery(guestmon *driver, const evhost_delivery *delivery);
+void guestmon_turn_step(guestmon *driver, const drv_turn *turn);
 __attribute__((warn_unused_result)) const char *guestmon_key_qcode(uint16_t key_code);
 __attribute__((warn_unused_result)) bool guestmon_button_to_qmp(uint8_t button, qmp_button *out_button);
 __attribute__((warn_unused_result)) uint32_t guestmon_backoff_delay(uint32_t step);

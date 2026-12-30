@@ -20,7 +20,8 @@ enum {
     SUPPLY_GOODS_PRICED = 1,
     SUPPLY_GOODS_NO_ARTICLE = 2,
     SUPPLY_GOODS_NO_PRICE = 4,
-    SUPPLY_GOODS_TOO_LARGE = 8
+    SUPPLY_GOODS_TOO_LARGE = 8,
+    SUPPLY_GOODS_PRICE_LEFT = 16
 };
 
 typedef struct supply_goods_cost {

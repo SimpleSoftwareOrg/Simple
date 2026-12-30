@@ -29,10 +29,13 @@ static bool wants_try(const nodebook_state *book, const nodebook_job *job) {
 }
 
 static bool usable(const nodeplace_request *request, const nodebook_job *job, const nodeplace_answer *answer) {
-    nodeplace_fit fits = request->fits != NULL ? request->fits : nodeplace_fits;
     nodework_placed placed = {.job = job->number, .epoch = NODEBOOK_EPOCH, .node = answer->node};
+    const nodeplace_node *node;
+    bool fits;
     if (answer->reason != NODEPLACE_CHOSEN || answer->node >= NODEBOOK_NODES) return false;
-    return fits(&request->nodes[answer->node], &job->demand) && nodebook_takes_placed(request->book, &placed);
+    node = &request->nodes[answer->node];
+    fits = request->least_fits ? nodeplace_least_fits(node, &job->demand) : nodeplace_fits(node, &job->demand);
+    return fits && nodebook_takes_placed(request->book, &placed);
 }
 
 static bool place(const nodeplace_request *request, const nodebook_job *job, nodeplace_answer *answer) {

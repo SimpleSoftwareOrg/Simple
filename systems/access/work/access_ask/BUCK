@@ -28,6 +28,7 @@ c_library(
     name = "bench",
     srcs = ["tests/access_ask_bench.c", "tests/access_ask_direct.c"],
     headers = ["tests/access_ask_bench.h"],
+    deps = ["//lib/view/args:args"],
     exported_deps = [
         ":access_ask",
         "//lib/mod/acts/catalog:rules",

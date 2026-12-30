@@ -74,6 +74,8 @@ typedef struct consolelock {
 
 __attribute__((warn_unused_result)) bool consolelock_init(consolelock *driver, const consolelock_config *config);
 __attribute__((warn_unused_result)) drv consolelock_driver(consolelock *driver);
+void consolelock_take_delivery(consolelock *driver, const evhost_delivery *delivery);
+void consolelock_turn_step(consolelock *driver, const drv_turn *turn);
 __attribute__((warn_unused_result)) bool consolelock_is_locked(const consolelock *driver);
 __attribute__((warn_unused_result)) uint8_t consolelock_last_reason(const consolelock *driver);
 __attribute__((warn_unused_result)) bool consolelock_classify(consolelock_stat_rc stat_rc, uint32_t file_uid, uint32_t expected_uid, uint8_t *out_reason);

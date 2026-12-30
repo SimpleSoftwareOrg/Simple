@@ -10,7 +10,7 @@ static size_t view_categories_limit(size_t left_after) {
 size_t view_categories_put_lines(rows *builder, const view_categories_run *run) {
     for (size_t index = run->from; index < run->count; index++) {
         rows mark = *builder;
-        run->put(builder, run->subject, run->ids[index]);
+        view_categories_put_key_row(builder, run->subject, run->ids[index]);
         if (rows_shown(builder) > view_categories_limit(run->count - index - 1u)) {
             rows_restore(builder, &mark);
             return index;

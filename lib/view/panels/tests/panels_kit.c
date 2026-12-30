@@ -115,7 +115,13 @@ void kit_table_ends_before(const char *name) {
 }
 
 void kit_frame(const panels_frame *frame) {
-    page.frame = frame;
+    static panels_frame saved_frame;
+    if (frame != NULL) {
+        saved_frame = *frame;
+        page.frame = &saved_frame;
+    } else {
+        page.frame = NULL;
+    }
 }
 
 bool kit_can_take(const char *change) {

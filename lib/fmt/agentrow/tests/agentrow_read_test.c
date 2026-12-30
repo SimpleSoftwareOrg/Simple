@@ -174,9 +174,11 @@ static void agentrow_test_session_size(ctest_t *test) {
 }
 
 static void agentrow_test_key_size(ctest_t *test) {
-    char name[AGENTROW_PATH_MAX + 2];
-    agentrow_mark mark = {.sign = AGENTROW_DONE, .when = {{name + 1, "1", AGENTROW_IS}}};
-    agentrow row = {.session = "s", .marks = &mark, .mark_count = 1};
+    static char name[AGENTROW_PATH_MAX + 2];
+    static agentrow_mark mark;
+    static agentrow row;
+    mark = (agentrow_mark){.sign = AGENTROW_DONE, .when = {{name + 1, "1", AGENTROW_IS}}};
+    row = (agentrow){.session = "s", .marks = &mark, .mark_count = 1};
     for (size_t count = AGENTROW_PATH_MAX - 2u; count <= AGENTROW_PATH_MAX; count++) {
         memset(name, 'k', sizeof name);
         name[count + 1u] = '\0';
@@ -338,7 +340,8 @@ static void agentrow_test_marks_complete(ctest_t *test) {
 }
 
 static void agentrow_test_refused_row(ctest_t *test) {
-    agentrow row = {.session = "s", .marks = test_marks, .mark_count = AGENTROW_MARKS_MAX};
+    static agentrow row;
+    row = (agentrow){.session = "s", .marks = test_marks, .mark_count = AGENTROW_MARKS_MAX};
     memset(test_marks, 0, sizeof test_marks);
     test_marks[0].take = "a.b";
     test_marks[1].take = "a.b";
@@ -357,7 +360,8 @@ static void agentrow_test_refused_row(ctest_t *test) {
 }
 
 static void agentrow_test_last_of_twelve(ctest_t *test) {
-    agentrow row = {.session = "s", .marks = test_marks, .mark_count = AGENTROW_MARKS_MAX};
+    static agentrow row;
+    row = (agentrow){.session = "s", .marks = test_marks, .mark_count = AGENTROW_MARKS_MAX};
     for (size_t place = 0; place < AGENTROW_MARKS_MAX; place++) {
         test_marks[place] = (agentrow_mark){.sign = AGENTROW_WORK, .when = {{"a", "1", AGENTROW_IS}}};
     }

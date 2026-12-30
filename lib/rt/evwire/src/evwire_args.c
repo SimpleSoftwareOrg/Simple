@@ -95,7 +95,7 @@ static bool row_holds(const evwire_row *row) {
     return listed(row->handler_row->emits, row->handler_row->emit_count);
 }
 
-static evwire_finding row_arg(evwire_walk *walk, const evwire_row *row) {
+evwire_finding evwire_row_arg(evwire_walk *walk, const evwire_row *row) {
     if (row_holds(row)) return EVWIRE_OK;
     return malformed(walk, row->kind, row->number);
 }
@@ -111,7 +111,7 @@ evwire_finding evwire_find_arg(evwire_walk *walk) {
     if (finding == EVWIRE_OK) finding = evwire_each_system(walk, system_arg);
     if (finding == EVWIRE_OK) finding = evwire_each_subsystem(walk, subsystem_arg);
     if (finding == EVWIRE_OK) finding = evwire_each_instance(walk, instance_arg);
-    if (finding == EVWIRE_OK) finding = evwire_each_row(walk, row_arg);
+    if (finding == EVWIRE_OK) finding = evwire_each_row(walk, EVWIRE_CHECK_ARG);
     if (finding == EVWIRE_OK) finding = evwire_each_route(walk, route_arg);
     return finding;
 }

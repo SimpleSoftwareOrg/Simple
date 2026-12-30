@@ -20,8 +20,8 @@ static void rename_test_init(core_buf_t *out, core_buf_t *text, const char *key)
 
 static bool rename_test_run(const char *key, const char *json, core_str_t *result) {
     core_arena_t arena;
-    core_buf_t out;
-    core_buf_t text;
+    static core_buf_t out;
+    static core_buf_t text;
     const json_value_t *value = NULL;
     json_limits_t limits = json_limits_default();
     limits.max_depth = 20;
@@ -34,8 +34,8 @@ static bool rename_test_run(const char *key, const char *json, core_str_t *resul
 }
 
 static void t_paths_rooted_relative_and_empty(ctest_t *test) {
-    core_buf_t out;
-    core_buf_t text;
+    static core_buf_t out;
+    static core_buf_t text;
     core_str_t got;
     const char first[] = "\"/b12/waiting/rows\"";
     const char second[] = "\"title\"";
@@ -90,8 +90,8 @@ static void t_depth_limit_16_and_17(ctest_t *test) {
 }
 
 static void t_long_template_of_opening_marks(ctest_t *test) {
-    core_buf_t out;
-    core_buf_t text;
+    static core_buf_t out;
+    static core_buf_t text;
     core_arena_t arena;
     const json_value_t *value = NULL;
     size_t pos = 0;

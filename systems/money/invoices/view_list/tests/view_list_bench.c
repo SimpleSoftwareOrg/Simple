@@ -1,3 +1,4 @@
+#include "systems/money/invoices/view_list/src/view_list_glue.h"
 #include "systems/money/invoices/view_list/tests/view_list_bench.h"
 
 #include <stdlib.h>
@@ -383,13 +384,11 @@ void vlb_direct(const invoices_answered_list *answered, const char *tail, uint32
     bool with_scratch = run->with_scratch;
     ev_view view = {.tail = (const unsigned char *)tail, .tail_bytes = tail_bytes, .reads = reads, .read_count = read_count};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = run, .scratch = direct_scratch};
-    unsigned char payload[sizeof *answered];
     ev_head head = {.len = testfit_u32(sizeof *answered + tail_bytes), .kind = INVOICES_ANSWERED_LIST, .seq = 1, .time_us = now_us};
-    memcpy(payload, answered, sizeof payload);
     memset(run, 0, sizeof *run);
     run->reads_missing = reads_missing;
     run->with_scratch = with_scratch;
-    view_list_module.handlers[0].handle(&view, &head, payload, &out);
+    view_list_on_answered_list(&view, &head, answered, &out);
 }
 
 bool vlb_direct_text(const vlb_direct_run *run, core_str_t *text, bool *is_error) {

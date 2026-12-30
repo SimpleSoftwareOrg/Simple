@@ -93,7 +93,7 @@ static uint32_t shared_rows(const ev_handler *handler) {
     return count;
 }
 
-static evwire_finding row_caps(evwire_walk *walk, const evwire_row *row) {
+evwire_finding evwire_row_caps(evwire_walk *walk, const evwire_row *row) {
     if (row->form == EVWIRE_ROW_HANDLER) {
         const cap_pair pairs[] = {{row->handler_row->emit_count, EV_MAX_EMITS}, {shared_rows(row->handler_row), 1}};
         return first_over(walk, pairs, sizeof pairs / sizeof pairs[0], row->number);
@@ -107,6 +107,6 @@ evwire_finding evwire_find_too_many(evwire_walk *walk) {
     if (finding == EVWIRE_OK) finding = evwire_each_system(walk, system_caps);
     if (finding == EVWIRE_OK) finding = evwire_each_subsystem(walk, subsystem_caps);
     if (finding == EVWIRE_OK) finding = evwire_each_instance(walk, instance_caps);
-    if (finding == EVWIRE_OK) finding = evwire_each_row(walk, row_caps);
+    if (finding == EVWIRE_OK) finding = evwire_each_row(walk, EVWIRE_CHECK_CAPS);
     return finding;
 }

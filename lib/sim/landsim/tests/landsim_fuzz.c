@@ -50,8 +50,9 @@ static void check_end(void) {
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     landworld_config config;
-    landsim_setup setup = {.blame = landblame_next, .next_build = landrule_next_build, .may_land = landrule_may_land, .log = g_log};
+    static landsim_setup setup;
     if (size < HEAD) return 0;
+    setup = (landsim_setup){.blame = landblame_next, .next_build = landrule_next_build, .may_land = landrule_may_land, .log = g_log};
     config = config_of(data);
     setup.capacity = data[16] * 2u;
     setup.machine_slots = 1u + data[17];

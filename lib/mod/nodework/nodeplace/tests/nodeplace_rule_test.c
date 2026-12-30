@@ -131,7 +131,7 @@ static void t_an_answer_that_names_a_node_without_room_is_not_used(ctest_t *test
 static uint32_t choose_soft(const nodebook_state *book, nodeplace_answer *answers) {
     static nodeplace_node nodes[NODEBOOK_NODES];
     nodeplace_request request = {.book = book, .arrivals = farm_arrivals(), .nodes = nodes, .rule = fixed,
-                                 .fits = nodeplace_least_fits};
+                                 .least_fits = true};
     return nodeplace_choose(&request, answers);
 }
 

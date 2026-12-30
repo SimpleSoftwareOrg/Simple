@@ -124,29 +124,38 @@ static void consolelock_run_probe(consolelock *driver, uint64_t probe_num) {
     consolelock_report(driver, probe_num, locked, reason);
 }
 
-static bool consolelock_take(void *self, const evhost_delivery *delivery) {
-    consolelock *driver = self;
+void consolelock_take_delivery(consolelock *driver, const evhost_delivery *delivery) {
     consolelock_probe req;
     if (driver == NULL || !driver->ready || delivery == NULL)
-        return false;
+        return;
     if (delivery->again || delivery->system != driver->config.kinds.system ||
         delivery->head.kind != driver->config.kinds.probe_kind)
-        return true;
+        return;
     if (delivery->payload == NULL || delivery->head.len != sizeof req) {
         consolelock_report(driver, 0u, true, CONSOLELOCK_REASON_IO);
-        return true;
+        return;
     }
     memcpy(&req, delivery->payload, sizeof req);
     consolelock_run_probe(driver, req.probe_num);
+}
+
+static bool consolelock_take(void *self, const evhost_delivery *delivery) {
+    consolelock *driver = self;
+    if (driver == NULL || !driver->ready || delivery == NULL)
+        return false;
+    consolelock_take_delivery(driver, delivery);
     return true;
 }
 
-static void consolelock_turn(void *self, const drv_turn *turn) {
-    consolelock *driver = self;
+void consolelock_turn_step(consolelock *driver, const drv_turn *turn) {
     if (driver == NULL || turn == NULL || !driver->ready) {
         return;
     }
     consolelock_answers_flush(driver);
+}
+
+static void consolelock_turn(void *self, const drv_turn *turn) {
+    consolelock_turn_step(self, turn);
 }
 
 static uint32_t consolelock_idle_ms(const void *self) {

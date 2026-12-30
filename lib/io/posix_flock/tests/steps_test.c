@@ -104,7 +104,8 @@ static void t_a_failed_call_is_no_contention(ctest_t *test) {
 }
 
 static void t_a_table_with_a_hole_is_refused(ctest_t *test) {
-    pflock_sys holed = fake_sys;
+    static pflock_sys holed;
+    holed = fake_sys;
     CHECK(test, !pflock_init(NULL, &fake_sys, &world));
     CHECK(test, !pflock_init(&lock, NULL, &world));
     holed.pause = NULL;

@@ -56,7 +56,9 @@ static void t_a_phone_shows_one_with_a_switch(ctest_t *test) {
 
 static void t_old_remarks_keep_their_numbers(ctest_t *test) {
     const mockuppage_kit *kit = mockuppage_kit_now();
-    mockuppage_row rows[2] = {begin_row("a", 3), begin_row("b", 7)};
+    static mockuppage_row rows[2];
+    rows[0] = begin_row("a", 3);
+    rows[1] = begin_row("b", 7);
     CHECK(test, mockuppage_kit_round(2));
     rows[1].screen = core_str_from_cstr("gone");
     CHECK(test, begin_with(rows, 2));

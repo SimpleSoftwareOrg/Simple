@@ -1,3 +1,4 @@
+#include "systems/money/books/view_export/src/view_export_glue.h"
 #include "systems/money/books/view_export/tests/view_export_bench.h"
 
 #include <stddef.h>
@@ -321,5 +322,5 @@ void export_direct_run(const books_answered *answered, const export_direct *give
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = capture, .scratch = direct_scratch};
     memset(capture, 0, sizeof *capture);
     direct_without_scratch = given->without_scratch;
-    view_export_module.handlers[0].handle(&view, &head, (const unsigned char *)answered, &out);
+    view_export_on_answered(&view, &head, answered, &out);
 }

@@ -1,3 +1,4 @@
+#include "systems/venue/feedback/requests/src/requests_glue.h"
 #include "systems/venue/feedback/requests/tests/requests_direct.h"
 
 #include <string.h>
@@ -34,10 +35,39 @@ void requests_direct_run(const direct_call *call, direct_sink *sink) {
     if (handler != NULL) handler->handle(&view, &head, call->payload, &out);
 }
 
+static void requests_fold_tail(requests_book *book, const ev_head *head, const unsigned char *payload) {
+    uint32_t fixed = 0;
+    if (head->kind == FEEDBACK_OPENED) {
+        feedback_opened event;
+        fixed = sizeof event;
+        memcpy(&event, payload, fixed);
+        requests_book_on_opened(book, head, &event, (ev_bytes){payload + fixed, head->len - fixed, 0});
+    } else if (head->kind == FEEDBACK_EDITED) {
+        feedback_edited event;
+        fixed = sizeof event;
+        memcpy(&event, payload, fixed);
+        requests_book_on_edited(book, head, &event, (ev_bytes){payload + fixed, head->len - fixed, 0});
+    } else if (head->kind == FEEDBACK_STATUS_SET) {
+        feedback_status_set event;
+        fixed = sizeof event;
+        memcpy(&event, payload, fixed);
+        requests_book_on_status_set(book, head, &event, (ev_bytes){payload + fixed, head->len - fixed, 0});
+    }
+}
+
 void requests_direct_fold(requests_book *book, const direct_call *call) {
-    const ev_selector *selector = &requests_module.selectors[0];
     ev_head head = {.len = call->payload_bytes, .kind = call->kind, .seq = 1, .time_us = call->time_us};
-    for (uint32_t index = 0; index < selector->fold_count; index++) {
-        if (selector->folds[index].kind == call->kind) selector->folds[index].fold(book, &head, call->payload);
+    if (call->kind == FEEDBACK_COMMENTED) {
+        feedback_commented event;
+        uint32_t fixed = sizeof event;
+        const unsigned char *raw = call->payload;
+        memcpy(&event, raw, fixed);
+        requests_book_on_commented(book, &head, &event, (ev_bytes){raw + fixed, head.len - fixed, 0});
+    } else if (call->kind == FEEDBACK_REJECTED) {
+        feedback_rejected event;
+        memcpy(&event, call->payload, sizeof event);
+        requests_book_on_rejected(book, &head, &event);
+    } else {
+        requests_fold_tail(book, &head, call->payload);
     }
 }

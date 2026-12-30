@@ -2,6 +2,7 @@
 
 #include "lib/rt/evplan/evplan.h"
 #include "rt/require.h"
+#include "systems/posting/channels/gbp/src/gbp_glue.h"
 #include "systems/posting/channels/gbp/tests/gbp_parse_bench.h"
 #include "systems/posting/channels/chan_sends/tests/chan_sends_kit.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
@@ -153,7 +154,7 @@ bool gbp_pbench_start(uint64_t starts) {
     ev_started event = {.starts = starts};
     ev_head head = {.kind = EV_KIND_STARTED, .len = sizeof event, .seq = next_seq++, .time_us = 1000000};
     if (!opened) return false;
-    gbp_module.selectors[0].folds[3].fold(&bench_state, &head, (const unsigned char *)&event);
+    gbp_calls_on_rt_started(&bench_state, &head, &event);
     return true;
 }
 
@@ -184,7 +185,7 @@ uint64_t gbp_pbench_fold_go_ref(uint16_t service, uint16_t operation, uint32_t c
     memcpy(outgoing.arg, &arg, sizeof arg);
     head = (ev_head){.kind = CHANNELS_OUTCALL_GO, .len = sizeof outgoing, .seq = next_seq, .time_us = 1000000};
     next_seq += 1u;
-    gbp_module.selectors[0].folds[0].fold(&bench_state, &head, (const unsigned char *)&outgoing);
+    gbp_calls_on_outcall_go(&bench_state, &head, &outgoing);
     return head.seq;
 }
 
@@ -270,7 +271,7 @@ evtest_rc gbp_pbench_step_answered_declared(const outcall_answered *event, core_
     next_seq += 1u;
     out_count = 0;
     slot_open = false;
-    gbp_module.handlers[1].handle(&evview, &head, answer_buf, &evout);
+    gbp_on_outcall_answered(&evview, &head, &copy, &evout);
     return EVTEST_OK;
 }
 

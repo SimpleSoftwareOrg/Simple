@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "lib/sim/testfit/testfit.h"
+#include "systems/money/invoices/invoices_ask/src/invoices_ask_glue.h"
 #include "systems/money/invoices/invoices_ask/tests/invoices_ask_bench.h"
 
 static uint16_t length_of(const char *text) {
@@ -109,10 +110,8 @@ void invoices_ask_bench_direct(const ask_bench_scene *scene, const call_request 
         {.state = ask_bench_ledger(), .bytes = sizeof(money_ledger_shared_ledger)}};
     ev_view view = {.reads = reads, .read_count = scene->reads, .tail = scene->tail, .tail_bytes = scene->tail_bytes};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = book, .scratch = direct_scratch_of};
-    unsigned char payload[CALL_REQUEST_BYTES];
     ev_head head = {.len = CALL_REQUEST_BYTES, .kind = INVOICES_CALL_ASKED, .seq = 1, .time_us = 1780000000000000};
-    memcpy(payload, call, sizeof payload);
     memset(book, 0, sizeof *book);
     direct_scratch_bytes = scene->scratch_bytes;
-    invoices_ask_module.handlers[0].handle(&view, &head, payload, &out);
+    invoices_ask_on_call_asked(&view, &head, call, &out);
 }

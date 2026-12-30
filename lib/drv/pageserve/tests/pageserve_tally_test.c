@@ -3,6 +3,7 @@
 
 #include "ctest/ctest.h"
 #include "lib/drv/pageserve/tests/pageserve_kit.h"
+#include "rt/require.h"
 
 enum { HOUR_MS = 3600000, NOON_MS = 9 * HOUR_MS + 40 * 60000 };
 
@@ -10,7 +11,15 @@ static const char PHONE[] = "/look?at=/&wide=599&line=38";
 static const char WIDE[] = "/look?at=/&wide=600&line=38";
 
 static void pageserve_tally_looks(ctest_t *test, const char *page, uint32_t count) {
-    pageserve_kit_asked.page = page;
+    static char saved_page[64];
+    if (page != NULL) {
+        size_t len = strlen(page);
+        rigor_require(len < sizeof saved_page);
+        memcpy(saved_page, page, len + 1u);
+        pageserve_kit_asked.page = saved_page;
+    } else {
+        pageserve_kit_asked.page = NULL;
+    }
     for (uint32_t index = 0; index < count; index++) CHECK_EQ_U64(test, pageserve_kit_told_target(PHONE), 200);
 }
 

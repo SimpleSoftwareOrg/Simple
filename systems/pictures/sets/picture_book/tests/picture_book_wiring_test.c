@@ -30,8 +30,11 @@ static evtest_rc wiring_open(void) {
 }
 
 static evtest_rc wiring_fold(uint16_t kind, const void *payload, uint32_t length) {
+    static _Alignas(8) unsigned char kept[1024];
     static evtest_event event;
-    event = (evtest_event){.kind = kind, .len = length, .payload = payload, .time_us = WIRING_TIME_US, .stored = true};
+    if (length > sizeof kept) return EVTEST_ARG;
+    if (payload != NULL && length > 0u) memcpy(kept, payload, length);
+    event = (evtest_event){.kind = kind, .len = length, .payload = payload != NULL ? kept : NULL, .time_us = WIRING_TIME_US, .stored = true};
     return evtest_kit_fold(&wiring_kit, &event);
 }
 

@@ -1,5 +1,7 @@
 #include <string.h>
 
+#include "systems/money/money/ask_cash/src/ask_cash_glue.h"
+
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/sim/testfit/testfit.h"
 #include "systems/money/money/ask_cash/tests/ask_cash_bench.h"
@@ -136,10 +138,8 @@ void cash_bench_direct(const cash_bench_scene *scene, const call_request *call, 
         {.state = cash_bench_sales(), .bytes = sizeof(money_sales_shared_sales)}};
     ev_view view = {.reads = reads, .read_count = scene->reads, .tail = scene->tail, .tail_bytes = scene->tail_bytes};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = book, .scratch = direct_scratch_of};
-    unsigned char payload[CALL_REQUEST_BYTES];
     ev_head head = {.len = CALL_REQUEST_BYTES, .kind = MONEY_CALL_ASKED, .seq = 1, .time_us = scene->time_us};
-    memcpy(payload, call, sizeof payload);
     memset(book, 0, sizeof *book);
     direct_scratch_bytes = scene->scratch_bytes;
-    ask_cash_module.handlers[0].handle(&view, &head, payload, &out);
+    ask_cash_on_call_asked(&view, &head, call, &out);
 }

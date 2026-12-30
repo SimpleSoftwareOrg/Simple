@@ -265,11 +265,15 @@ static void dispatch_tool(model_run *run, uint16_t tool) {
 
 void model_expect_of(const model_call *call, const shifts_reader *reader, const call_request *prefix,
                      model_expect *want) {
+    static model_call saved_call;
+    static call_request saved_prefix;
     static model_run run;
+    saved_call = *call;
+    saved_prefix = *prefix;
     memset(&run, 0, sizeof run);
-    run.call = call;
+    run.call = &saved_call;
     run.reader = *reader;
-    run.prefix = prefix;
+    run.prefix = &saved_prefix;
     run.want = want;
     if (call->unknown) {
         unknown_key(&run);

@@ -184,7 +184,8 @@ static void fill_alt_config(alt_twin_ctx *ctx) {
 }
 
 static void t_dynamic_trial_base_rebases(ctest_t *test) {
-    alt_twin_ctx ctx = {.pages = alt_pages, .calls = 0};
+    static alt_twin_ctx ctx;
+    ctx = (alt_twin_ctx){.pages = alt_pages, .calls = 0};
     evstep_result first;
     evstep_result second;
     evdry_demo_ask ask = {.request = 4, .amount = 8};

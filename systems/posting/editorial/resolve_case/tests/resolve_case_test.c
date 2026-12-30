@@ -80,11 +80,12 @@ static resolve_words_case resolve_case_words;
 static posting_when_answer resolve_case_answer;
 
 static void t_base_words_and_time_over(ctest_t *test) {
-    const publications_record record = case_record();
+    static publications_record record;
     const posting_when_moment due = {.utc = 1800000000};
     posting_view_buf buf = {.data = resolve_case_room, .cap = sizeof resolve_case_room - 1u};
     uint8_t event_id[EDITORIAL_ID_BYTES] = {1u};
     resolve_case_clock clock = {.event_id = event_id, .missed_limit = 3600u};
+    record = case_record();
     resolve_case_answer = (posting_when_answer){.due = due, .now_utc = 1800000500, .start = {.utc = 1800000100}};
     memset(&resolve_case_event, 0, sizeof resolve_case_event);
     resolve_case_init_words(&record, 1800000500, &due, &resolve_case_words);

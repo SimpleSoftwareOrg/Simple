@@ -25,8 +25,8 @@ c_library(
 
 c_library(
     name = "bench",
-    srcs = ["tests/view_lines_bench.c"],
-    headers = ["tests/view_lines_bench.h"],
+    srcs = ["tests/view_lines_bench.c", "tests/view_lines_bench_direct.c"],
+    headers = ["tests/view_lines_bench.h", "tests/view_lines_bench_direct.h"],
     deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
     exported_deps = [
         ":view_lines",
