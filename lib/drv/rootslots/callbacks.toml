@@ -1,0 +1,4 @@
+[module."//lib/drv/rootslots:rootslots"]
+callbacks = [
+    "root_exchanger.exchange",
+]

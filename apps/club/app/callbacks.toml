@@ -1,0 +1,29 @@
+[module."//apps/club/app:disk"]
+callbacks = [
+    "ports_kfs_ops_t.free_bytes",
+]
+
+[module."//apps/club/app:life_before"]
+callbacks = [
+    "after_overtaken:change",
+    "ports_kfs_ops_t.append_sync",
+    "ports_kfs_ops_t.replace",
+    "spoken_verb.call",
+]
+
+[module."//apps/club/app:order_kit"]
+callbacks = [
+    "ports_kfs_ops_t.replace",
+]
+
+[module."//apps/club/app:trial_kit"]
+callbacks = [
+    "ports_kfs_ops_t.free_bytes",
+    "ports_kfs_ops_t.read_all",
+    "ports_kfs_ops_t.replace",
+]
+
+[module."//apps/club/app:worlds_kit"]
+callbacks = [
+    "ports_kfs_ops_t.replace",
+]

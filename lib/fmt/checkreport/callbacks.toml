@@ -1,0 +1,4 @@
+[module."//lib/fmt/checkreport:checkreport"]
+callbacks = [
+    "all_fit:fits",
+]

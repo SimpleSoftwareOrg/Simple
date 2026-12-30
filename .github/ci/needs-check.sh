@@ -178,7 +178,7 @@ def places(event, switch): # those of width.sh
     return range(int(width["from"]), int(width["from"]) + int(width["many"]))
 for event, switch, at, jobs, chosen, seeds in (("merge_group", "", 10, 8, names, "1"), ("push", "", 14, 8, names, "1"), ("pull_request", "", 0, 8, names, "1"),
                                           ("pull_request", "", 23, 8, names, "1"), ("pull_request", "", 24, 2, few, "1,2,3,4,5"),
-                                          ("schedule", "", 8, 8, names, tonight), ("merge_group", "on", 13, 8, names, "1"),
+                                          ("schedule", "", 8, 8, names, tonight), ("merge_group", "on", 13, 12, names, "1"),
                                           ("merge_group", "on", 14, 2, few, "1,2,3,4,5"), ("pull_request", "on", 9, 2, few, "1,2,3,4,5"),
                                           ("workflow_dispatch", "on", 8, 8, names, "1"), ("schedule", "on", 8, 8, names, tonight)):
     own = places(event, switch)
@@ -213,6 +213,20 @@ for event, switch, many, fewer in (("merge_group", "on", 299, True), ("pull_requ
     short = {name for name, seeds in ran if "@" in seeds}
     if sorted(name for name, _ in ran) != names[:many] or short != (set(names[3:many]) if fewer else set()):
         bad.append(f"{event} {switch}, {many} of 300 heavy targets, three near the change: {len(ran)} run, {len(short)} with fewer tries")
+# Everything in the queue: a slow target shares its tries among seeds, a quick one does not; the full runs of main, the nightly and a run with the switch off never do.
+slow, quick = "simple//lib/drv/outstore:outstore_fuzz", "simple//apps/club/face/night:night_join_fuzz"
+for event, switch, want in (("merge_group", "on", "1,2,3,4@5000"), ("merge_group", "", "1"), ("push", "on", "1"), ("workflow_dispatch", "on", "1"), ("schedule", "on", tonight)):
+    with tempfile.TemporaryDirectory() as work:
+        stub, output = os.path.join(work, "buck2"), os.path.join(work, "output")
+        with open(stub, "w") as file:
+            file.write(f"#!/bin/sh\n[ $1 != uquery ] || printf '%s\\n' {slow} {quick}\n")
+        os.chmod(stub, 0o755)
+        env = dict(os.environ, GH_TOKEN="", BUCK2=stub, RUNNER_TEMP=work, GITHUB_OUTPUT=output, NEXT="", EVENT=event, SWITCH=switch, NEAR="", FUZZ_RUNS="20000",
+                   SELECTED="all", NIGHTLY="true" if event == "schedule" else "false")
+        subprocess.run(["bash", "-euo", "pipefail", "-c", script], cwd=root, env=env, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        ran = dict(target.split("=") for leg in json.loads(open(output).read().split("matrix=", 1)[1])["include"] for target in leg["targets"].split())
+    if ran != {slow: want, quick: want.split("@")[0].split(",")[0]}:
+        bad.append(f"{event} {switch}, everything: the slow and the quick target run as {ran}, want {want} for the slow one")
 for line in bad:
     print(f"needs-check: {line}")
 if not bad:
