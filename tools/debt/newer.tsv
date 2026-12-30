@@ -3383,8 +3383,6 @@
 4	16	magic-literal	//apps/fleet/list:list	apps/fleet/list/src/fleetlist_line.c		{}
 1	2	magic-literal	//apps/fleet/list:list	apps/fleet/list/src/fleetlist_main.c		{}
 1	64	magic-literal	//lib/base/core:core	lib/base/core/arena.h		{}
-2	10	magic-literal	//lib/base/core:core	lib/base/core/src/buf.c		{}
-4	10	magic-literal	//lib/base/core:core	lib/base/core/src/parse.c		{}
 9	3	magic-literal	//lib/draw/ink:ink	lib/draw/ink/src/ink.c		{}
 4	2	magic-literal	//lib/draw/ink:ink	lib/draw/ink/src/ink_raster.c		{}
 6	4	magic-literal	//lib/drv/agebox:agebox	lib/drv/agebox/src/agebox.c		{}
@@ -3955,11 +3953,6 @@
 1	2	magic-literal	//systems/factory_work/run/disk_words:disk_words	systems/factory_work/run/disk_words/src/disk_words_lines.c		{}
 11	226	magic-literal	//systems/factory_work/run/hide:hide	systems/factory_work/run/hide/src/hide.c		{}
 2	2	magic-literal	//systems/factory_work/run/page_rows:page_rows	systems/factory_work/run/page_rows/src/page_rows.c		{}
-2	255	magic-literal	//systems/factory_work/run/patch:patch	systems/factory_work/run/patch/src/patch_check.c		{}
-47	18	magic-literal	//systems/factory_work/run/patch:patch	systems/factory_work/run/patch/src/patch_parse.c		{}
-3	32	magic-literal	//systems/factory_work/run/patch:patch	systems/factory_work/run/patch/src/patch_path.c		{}
-3	10	magic-literal	//systems/factory_work/run/patch:patch	systems/factory_work/run/patch/src/patch_rows.c		{}
-11	226	magic-literal	//systems/factory_work/run/patch:patch	systems/factory_work/run/patch/src/patch_text.c		{}
 4	3	magic-literal	//systems/factory_work/run/publish:publish	systems/factory_work/run/publish/src/publish_name.c		{}
 1	2	magic-literal	//systems/factory_work/run/publish:publish	systems/factory_work/run/publish/src/publish_text.c		{}
 8	10	magic-literal	//systems/factory_work/run/pull:pull	systems/factory_work/run/pull/src/pull_check.c		{}
@@ -4039,9 +4032,6 @@
 1	2	magic-literal	//systems/inbox/sources/hooks_send:hooks_send	systems/inbox/sources/hooks_send/src/hooks_send_request.c		{}
 6	1000000	magic-literal	//systems/inbox/sources/hooks_send:hooks_send	systems/inbox/sources/hooks_send/src/hooks_send_select.c		{}
 5	16	magic-literal	//systems/inbox/sources/hooks_send:hooks_send	systems/inbox/sources/hooks_send/src/hooks_send_sync.c		{}
-3	10	magic-literal	//systems/inbox/sources/reviews_answer:reviews_answer	systems/inbox/sources/reviews_answer/src/reviews_answer_hash.c		{}
-3	32	magic-literal	//systems/inbox/sources/reviews_answer:reviews_answer	systems/inbox/sources/reviews_answer/src/reviews_answer_json.c		{}
-62	100000000	magic-literal	//systems/inbox/sources/reviews_answer:reviews_answer	systems/inbox/sources/reviews_answer/src/reviews_answer_time.c		{}
 2	253	magic-literal	//systems/inbox/sources/reviews_in:core	systems/inbox/sources/reviews_in/src/reviews_in_fold.c		{}
 1	1000000	magic-literal	//systems/inbox/sources/reviews_in:parse	systems/inbox/sources/reviews_in/src/reviews_in_parse.c		{}
 2	2	magic-literal	//systems/inbox/sources/reviews_in:sync	systems/inbox/sources/reviews_in/src/reviews_in_sync.c		{}
@@ -4152,9 +4142,7 @@
 1	2	magic-literal	//systems/money/money/view_money:view_money	systems/money/money/view_money/src/view_money_glue.c		{}
 8	1000	magic-literal	//systems/money/money/view_money:view_money	systems/money/money/view_money/src/view_money_text.c		{}
 2	10	magic-literal	//systems/money/pos/changes:changes	systems/money/pos/changes/src/changes_text.c		{}
-1	3	magic-literal	//systems/money/pos/items:items	systems/money/pos/items/src/items_put.c		{}
 1	2	magic-literal	//systems/money/pos/items:items	systems/money/pos/items/src/items_select.c		{}
-38	244	magic-literal	//systems/money/pos/items:items	systems/money/pos/items/src/items_text.c		{}
 2	127	magic-literal	//systems/money/pos/pos_ask:pos_ask	systems/money/pos/pos_ask/src/pos_ask_fields.c		{}
 7	127	magic-literal	//systems/money/pos/view_categories:view_categories	systems/money/pos/view_categories/src/view_categories_waits.c		{}
 12	244	magic-literal	//systems/money/pos/view_products:view_products	systems/money/pos/view_products/src/view_products_asked.c		{}
@@ -4262,13 +4250,6 @@
 1	1000000	magic-literal	//systems/posting/channels/facebook:facebook_parse	systems/posting/channels/facebook/src/facebook_parse_ok.c		{}
 3	15	magic-literal	//systems/posting/channels/facebook:facebook_request	systems/posting/channels/facebook/src/facebook_request.c		{}
 1	2	magic-literal	//systems/posting/channels/gbp:gbp	systems/posting/channels/gbp/src/gbp_glue.c		{}
-2	10	magic-literal	//systems/posting/channels/gbp:gbp_parse	systems/posting/channels/gbp/src/gbp_parse_error.c		{}
-2	16	magic-literal	//systems/posting/channels/gbp:gbp_parse	systems/posting/channels/gbp/src/gbp_parse_json.c		{}
-32	599	magic-literal	//systems/posting/channels/gbp:gbp_parse	systems/posting/channels/gbp/src/gbp_parse_verdict.c		{}
-1	2	magic-literal	//systems/posting/channels/gbp:gbp_request	systems/posting/channels/gbp/src/gbp_request_check.c		{}
-1	1000000	magic-literal	//systems/posting/channels/gbp:gbp_request	systems/posting/channels/gbp/src/gbp_request_link.c		{}
-59	146096	magic-literal	//systems/posting/channels/gbp_common:gbp_common	systems/posting/channels/gbp_common/src/gbp_time.c		{}
-2	127	magic-literal	//systems/posting/channels/gbp_common:gbp_common	systems/posting/channels/gbp_common/src/gbp_utf8.c		{}
 1	2	magic-literal	//systems/posting/channels/instagram:instagram	systems/posting/channels/instagram/src/instagram_glue.c		{}
 1	1000000	magic-literal	//systems/posting/channels/instagram:instagram	systems/posting/channels/instagram/src/instagram_on.c		{}
 14	65535	magic-literal	//systems/posting/channels/instagram:instagram_common	systems/posting/channels/instagram/src/instagram_common.c		{}
@@ -4430,7 +4411,6 @@
 3	255	magic-literal	//systems/posting/shared/posting_approval:posting_approval	systems/posting/shared/posting_approval/src/posting_approval.c		{}
 1	5	magic-literal	//systems/posting/shared/posting_approval:posting_approval	systems/posting/shared/posting_approval/src/posting_button.c		{}
 13	255	magic-literal	//systems/posting/shared/posting_approval:posting_approval	systems/posting/shared/posting_approval/src/posting_content_digest.c		{}
-100	1114111	magic-literal	//systems/posting/shared/posting_desk_json:posting_desk_json	systems/posting/shared/posting_desk_json/src/posting_desk_json.c		{}
 5	6	magic-literal	//systems/posting/shared/posting_event_book:posting_event_book	systems/posting/shared/posting_event_book/src/posting_event_book_facts.c		{}
 3	1000000	magic-literal	//systems/posting/shared/posting_event_times:posting_event_times	systems/posting/shared/posting_event_times/src/posting_event_times.c		{}
 3	10	magic-literal	//systems/posting/shared/posting_media:posting_media	systems/posting/shared/posting_media/src/posting_media.c		{}

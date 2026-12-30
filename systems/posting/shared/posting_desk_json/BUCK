@@ -4,6 +4,7 @@ c_library(
     name = "posting_desk_json",
     srcs = ["src/posting_desk_json.c"],
     headers = ["posting_desk_json.h"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/fmt/jutf8:jutf8"],
     exported_deps = [
         "//lib/base/core:core",
         "//lib/fmt/post:post",

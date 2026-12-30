@@ -43,6 +43,7 @@ c_library(
         "src/gbp_parse_part.h",
     ],
     deps = [
+        "//lib/fmt/httpdef:httpdef",
         "//lib/fmt/jlex:jlex",
         "//lib/fmt/jutf8:jutf8",
     ],
