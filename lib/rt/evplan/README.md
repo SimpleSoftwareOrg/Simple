@@ -82,7 +82,7 @@ Every table must be 8-aligned (`evplan_ref` itself only needs 2); a table that i
    same result with `system`, `subsystem`, `instance` the instance whose `initial` overlaps, `kind` and `other` the
    system and number of the instance whose state it overlaps, `bytes` the overlap and `limit` 1. Two instances may
    share one `initial` object (it is only read). Nothing is written to a table or a state.
-5. The tables are filled: kinds, instances and views, flags, references (count, offsets, place).
+5. The plan and every row are cleared as a whole, gaps between fields included, because `evstep` guards them as raw bytes. The tables are filled: kinds, instances and views, flags, references (count, offsets, place).
 6. Strict mode only, in this order, each report with `finding` `EVWIRE_OK`:
    `EVPLAN_ROUTED_UNREAD` (`routed-without-reader`): a kind with `EVPLAN_ROUTED_IN`, an entry not
    `EV_RECORDED_ONLY`, no handler, no fold and no `EVPLAN_OUTLET`; walk systems, then kind rows; `other` the first
