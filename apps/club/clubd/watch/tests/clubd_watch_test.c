@@ -172,6 +172,34 @@ static void t_one_long_stall_rings_and_people_who_tap_on_do_not(ctest_t *test) {
     CHECK_EQ_U64(test, failed_alarms_after(6, 20000000, 0), 1);
     CHECK_EQ_U64(test, failed_alarms_after(6, 2000000, 0), 0);
     CHECK_EQ_U64(test, failed_alarms_after(40, 2000000, 100000), 0);
+    CHECK_EQ_U64(test, failed_alarms_after(4, 900, 30000000), 0);
+}
+
+static uint32_t outside_alarms_of(const uint8_t *seconds, uint32_t hours) {
+    uint32_t begun = 0;
+    memset(&sums, 0, sizeof sums);
+    for (uint32_t hour = 0; hour < hours; hour++) {
+        const int64_t now_us = NOW_US + hour * HOUR_US;
+        const timerow row = {.kind = TIMEROW_TURN, .ended = TIMEROW_WHOLE, .calls = 1, .began_us = now_us, .outside_us = seconds[hour] * 1000000u};
+        timesums_add(&sums, &row);
+        begun += begun_now(now_us + SECOND_US, NOTIFY_WATCH_OUTSIDE);
+    }
+    return begun;
+}
+
+static void t_ordinary_waits_ring_nothing_and_end_an_alarm_of_the_lower_limit(ctest_t *test) {
+    static const uint8_t ordinary[] = {75, 55, 88, 63, 56, 74, 63, 80, 77, 54, 63, 78};
+    static const uint8_t stuck[] = {75, 181, 200, 121, 90, 80, 70, 88};
+    static const uint8_t program[NOTIFY_WATCH_PROGRAM_BYTES] = {1};
+    const watchrules_change began = {.rule = NOTIFY_WATCH_OUTSIDE, .value = 60500, .limit = 60000};
+    notify_watch event;
+    const uint16_t kind = watchrules_event(&began, program, &event);
+    memset(&month, 0, sizeof month);
+    watchbook_kit_fold(&month, &(ev_head){.kind = kind, .time_us = NOW_US - 1}, &event, began.subject);
+    CHECK_EQ_U64(test, month.open_count, 1);
+    CHECK_EQ_U64(test, outside_alarms_of(ordinary, sizeof ordinary), 0);
+    CHECK(test, month.open_count == 0 && month.past_count == 1 && month.unapplied == 0);
+    CHECK_EQ_U64(test, outside_alarms_of(stuck, sizeof stuck), 1);
 }
 
 static void t_a_clock_behind_the_sums_knows_nothing(ctest_t *test) {
@@ -283,6 +311,7 @@ CTEST_SUITE("clubd_watch",
             {"the_days_tell_how_the_file_grew", t_the_days_tell_how_the_file_grew},
             {"a_month_that_goes_up_and_down_is_few_alarms", t_a_month_that_goes_up_and_down_is_few_alarms},
             {"one_long_stall_rings_and_people_who_tap_on_do_not", t_one_long_stall_rings_and_people_who_tap_on_do_not},
+            {"ordinary_waits_ring_nothing_and_end_an_alarm_of_the_lower_limit", t_ordinary_waits_ring_nothing_and_end_an_alarm_of_the_lower_limit},
             {"a_clock_behind_the_sums_knows_nothing", t_a_clock_behind_the_sums_knows_nothing},
             {"every_table_is_counted_once_an_hour_in_pieces", t_every_table_is_counted_once_an_hour_in_pieces},
             {"a_slow_program_opens_an_alarm_once", t_a_slow_program_opens_an_alarm_once},
