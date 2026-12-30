@@ -1,43 +1,43 @@
 person the reader connection
 call cases "action":"audit","case":<case-a>
 answer error
-> Refused: this service token may not use this action. Nothing changed.
+> Refused: case files are for owners and the people they grant, signed in as a person; nothing was shown or changed.
 call cases "action":"audit","show":"refused"
 answer error
-> Refused: this service token may not use this action. Nothing changed.
+> Refused: case files are for owners and the people they grant, signed in as a person; nothing was shown or changed.
 call cases "action":"status"
 answer error
-> Refused: this service token may not use this action. Nothing changed.
+> Refused: case files are for owners and the people they grant, signed in as a person; nothing was shown or changed.
 call cases "action":"list"
 answer error
-> Refused: this service token may not use this action. Nothing changed.
+> Refused: case files are for owners and the people they grant, signed in as a person; nothing was shown or changed.
 call cases "action":"get","case":<case-a>
 answer error
-> Refused: this service token may not use this action. Nothing changed.
+> Refused: case files are for owners and the people they grant, signed in as a person; nothing was shown or changed.
 call cases "action":"get","case":<case-b>
 answer error
-> Refused: this service token may not use this action. Nothing changed.
+> Refused: case files are for owners and the people they grant, signed in as a person; nothing was shown or changed.
 call cases "action":"entries","case":<case-a>
 answer error
-> Refused: this service token may not use this action. Nothing changed.
+> Refused: case files are for owners and the people they grant, signed in as a person; nothing was shown or changed.
 call cases "action":"entries","case":<case-b>
 answer error
-> Refused: this service token may not use this action. Nothing changed.
+> Refused: case files are for owners and the people they grant, signed in as a person; nothing was shown or changed.
 call cases "action":"people"
 answer error
-> Refused: this service token may not use this action. Nothing changed.
+> Refused: case files are for owners and the people they grant, signed in as a person; nothing was shown or changed.
 call cases "action":"person","profile":<profile-a>
 answer error
-> Refused: this service token may not use this action. Nothing changed.
+> Refused: case files are for owners and the people they grant, signed in as a person; nothing was shown or changed.
 call cases "action":"person","profile":<profile-b>
 answer error
-> Refused: this service token may not use this action. Nothing changed.
+> Refused: case files are for owners and the people they grant, signed in as a person; nothing was shown or changed.
 erased cases "action":"person","profile":<profile-erased>
 answer error
-> Refused: this service token may not use this action. Nothing changed.
+> Refused: case files are for owners and the people they grant, signed in as a person; nothing was shown or changed.
 call cases "action":"bans"
 answer error
-> Refused: this service token may not use this action. Nothing changed.
+> Refused: case files are for owners and the people they grant, signed in as a person; nothing was shown or changed.
 call knowhow "action":"status"
 answer error
 > Refused: this service token may not use this action. Nothing changed.

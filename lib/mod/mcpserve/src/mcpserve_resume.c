@@ -48,7 +48,8 @@ static uint8_t parked_service_caller(const mcpserve_work *work, const mcpserve_c
         found = services[index];
         matches++;
     }
-    return matches == 1u ? found : 0u;
+    if (matches == 1u) return found;
+    return matches == 0u && declare_service_system_refuses(front, name) ? CALL_CALLER_READER : 0u;
 }
 
 void mcpserve_resume(mcpserve_work *work, uint32_t index, uint32_t person) {

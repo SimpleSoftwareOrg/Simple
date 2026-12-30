@@ -90,15 +90,44 @@ static bool listed_in(const char *tool, const char *const *list, uint8_t count) 
     return false;
 }
 
+static bool action_is_cases(const char *tool) {
+    for (uint16_t index = 0; index < front_table.action_count; index++) {
+        if (strcmp(front_actions[index].tool, tool) == 0) return strcmp(front_actions[index].family, "cases") == 0;
+    }
+    return false;
+}
+
+static void t_the_audited_refusal_list_holds_only_the_cases_tools(ctest_t *test) {
+    uint32_t cases_actions = 0;
+    for (uint16_t index = 0; index < front_table.action_count; index++) {
+        if (strcmp(front_actions[index].family, "cases") != 0) continue;
+        cases_actions++;
+        CHECK(test, listed_in(front_actions[index].tool, front_server.audited_refusal_tools,
+                              front_server.audited_refusal_tool_count));
+    }
+    CHECK_EQ_U64(test, front_server.audited_refusal_tool_count, cases_actions);
+    for (uint8_t index = 0; index < front_server.audited_refusal_tool_count; index++) {
+        const char *tool = front_server.audited_refusal_tools[index];
+        CHECK_EQ_U64(test, actions_naming(tool), 1);
+        CHECK(test, action_is_cases(tool));
+        CHECK(test, declare_service_system_refuses(&front_table, core_str_from_cstr(tool)));
+        CHECK(test, !declare_service_may_as(&front_table, CALL_CALLER_READER, core_str_from_cstr(tool)));
+        CHECK(test, !declare_service_may_as(&front_table, CALL_CALLER_DESK, core_str_from_cstr(tool)));
+        CHECK(test, !declare_service_may_as(&front_table, CALL_CALLER_INBOX, core_str_from_cstr(tool)));
+    }
+}
+
 static void check_front_action_services(ctest_t *test, const char *tool) {
     core_str_t name = core_str_from_cstr(tool);
     bool reader = listed_in(tool, front_server.service_tools, front_server.service_tool_count);
     bool desk = listed_in(tool, front_server.desk_tools, front_server.desk_tool_count);
     bool inbox = listed_in(tool, front_server.inbox_tools, front_server.inbox_tool_count);
+    bool audited = listed_in(tool, front_server.audited_refusal_tools, front_server.audited_refusal_tool_count);
     CHECK_EQ_I64(test, declare_service_may_as(&front_table, CALL_CALLER_READER, name), reader);
     CHECK_EQ_I64(test, declare_service_may_as(&front_table, CALL_CALLER_DESK, name), desk);
     CHECK_EQ_I64(test, declare_service_may_as(&front_table, CALL_CALLER_INBOX, name), inbox);
-    CHECK(test, (uint32_t)reader + (uint32_t)desk + (uint32_t)inbox <= 1u);
+    CHECK_EQ_I64(test, declare_service_system_refuses(&front_table, name), audited);
+    CHECK(test, (uint32_t)reader + (uint32_t)desk + (uint32_t)inbox + (uint32_t)audited <= 1u);
 }
 
 static void t_every_other_front_action_refuses_every_service(ctest_t *test) {
@@ -117,5 +146,7 @@ CTEST_SUITE("front_initial",
             {"the_reader_may_call_only_its_three_tools", t_the_reader_may_call_only_its_three_tools},
             {"the_desk_and_inbox_workers_keep_only_their_tools",
              t_the_desk_and_inbox_workers_keep_only_their_tools},
+            {"the_audited_refusal_list_holds_only_the_cases_tools",
+             t_the_audited_refusal_list_holds_only_the_cases_tools},
             {"every_other_front_action_refuses_every_service",
              t_every_other_front_action_refuses_every_service})

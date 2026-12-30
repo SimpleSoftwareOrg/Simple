@@ -101,6 +101,14 @@ static bool club_nwc_call(const char *token, const char *tool, const char *argum
     return club_sim_served(core_str_from_cstr(club_nwc_reply));
 }
 
+static void club_nwc_call_reader_cases(ctest_t *test) {
+    static const char *const actions[3] = {"\"action\":\"list\"", "\"action\":\"status\"", "\"action\":\"bans\""};
+    for (size_t index = 0; index < 3u; index++) {
+        CHECK(test, !club_nwc_call("service_reader", "cases", actions[index]));
+        CHECK(test, strstr(club_nwc_reply, "case files are for owners") != NULL);
+    }
+}
+
 static void club_nwc_write_reader_log(ctest_t *test) {
     CHECK(test, club_nwc_start());
     CHECK(test, club_nwc_call("caller01", "people",
@@ -113,6 +121,7 @@ static void club_nwc_write_reader_log(ctest_t *test) {
                         "\"hash\":\"abababababababababababababababababababababababababababababababab\"");
     (void)club_nwc_call("service_name_128", "inbox", "\"action\":\"known\"");
     (void)club_nwc_call("service_reader", "invoices", "\"action\":\"list_files\"");
+    club_nwc_call_reader_cases(test);
 }
 
 static club_nwc_place club_nwc_place_of(const char *name) {

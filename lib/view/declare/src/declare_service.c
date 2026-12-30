@@ -21,3 +21,9 @@ bool declare_service_may_as(const declare_table *table, uint8_t caller, core_str
 bool declare_service_may(const declare_table *table, core_str_t tool) {
     return declare_service_may_as(table, CALL_CALLER_READER, tool);
 }
+
+bool declare_service_system_refuses(const declare_table *table, core_str_t tool) {
+    const declare_server *server = table == NULL ? NULL : table->server;
+    if (server == NULL) return false;
+    return tool_listed(server->audited_refusal_tools, server->audited_refusal_tool_count, tool);
+}

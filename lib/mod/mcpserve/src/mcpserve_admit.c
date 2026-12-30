@@ -45,11 +45,13 @@ caller_admission mcpserve_admit(const mcpserve_work *work, const http_received *
 
 static caller_admission admit_to(const mcpserve_work *work, const mcpserve_taking *call) {
     caller_admission admission = mcpserve_admit(work, call->event, call->parts);
+    const declare_table *front = mcpserve_read_front(work->view);
     core_str_t name = {NULL, 0};
     uint8_t caller = mcpserve_service_caller(call->event->check.identity);
     if (admission.kind != CALLER_ADMIT_SERVICE) return admission;
     (void)served_text(work->table, work->table->menu.tools[call->tool].name, &name);
-    return declare_service_may_as(mcpserve_read_front(work->view), caller, name) ? admission : caller_refuse_action();
+    if (declare_service_may_as(front, caller, name)) return admission;
+    return declare_service_system_refuses(front, name) ? admission : caller_refuse_action();
 }
 
 static mcpserve_taking taking_of(const mcpserve_work *work, const http_received *event, const mcpserve_parts *parts, const mcp_in_t *request) {

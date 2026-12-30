@@ -135,10 +135,43 @@ static void t_a_person_is_not_held_to_the_list(ctest_t *test) {
     CHECK_EQ_U64(test, mcpserve_bench_count(BENCH_REQUEST_2), 1);
 }
 
+static void t_an_audited_refusal_tool_goes_to_its_system_for_each_service(ctest_t *test) {
+    static const uint8_t callers[3] = {CALL_CALLER_READER, CALL_CALLER_DESK, CALL_CALLER_INBOX};
+    for (uint8_t index = 0; index < 3u; index++) {
+        bench_http http = by_identity(120u + callers[index], callers[index], show_body);
+        call_request request;
+        core_str_t args = {NULL, 0};
+        open_for_reader(test, menu_refusing_front(1));
+        CHECK_EQ_I64(test, bench_known(0, 3, reader_email), EVTEST_OK);
+        CHECK_EQ_I64(test, bench_step_http(&http), EVTEST_OK);
+        CHECK(test, bench_envelope(0, &request, &args));
+        CHECK_EQ_U64(test, request.ticket.caller, callers[index]);
+        CHECK_EQ_U64(test, request.ticket.tool, menu_tool_of(MENU_TALLY_SHOW)->row);
+        CHECK_EQ_U64(test, mcpserve_bench_count(BENCH_SEND), 0);
+    }
+}
+
+static void t_a_parked_audited_refusal_tool_resumes_for_the_reader(ctest_t *test) {
+    bench_http http = by_reader(130, show_body);
+    call_request request;
+    core_str_t args = {NULL, 0};
+    open_for_reader(test, menu_refusing_front(1));
+    CHECK_EQ_I64(test, bench_step_http(&http), EVTEST_OK);
+    CHECK_EQ_U64(test, mcpserve_bench_count(BENCH_ASK), 1);
+    CHECK_EQ_I64(test, bench_known(http.conn, 3, reader_email), EVTEST_OK);
+    CHECK(test, bench_envelope(0, &request, &args));
+    CHECK_EQ_U64(test, request.ticket.caller, CALL_CALLER_READER);
+    CHECK_EQ_U64(test, request.ticket.tool, menu_tool_of(MENU_TALLY_SHOW)->row);
+}
+
 CTEST_SUITE("mcpserve_service", {"a_listed_tool_is_sent", t_a_listed_tool_is_sent},
             {"each_service_is_sent_only_for_its_own_tool", t_each_service_is_sent_only_for_its_own_tool},
             {"each_parked_service_keeps_its_caller_and_name", t_each_parked_service_keeps_its_caller_and_name},
             {"a_tool_not_listed_is_refused", t_a_tool_not_listed_is_refused},
             {"a_reader_not_yet_in_the_people_list_is_not_parked", t_a_reader_not_yet_in_the_people_list_is_not_parked},
             {"without_a_list_every_call_is_refused", t_without_a_list_every_call_is_refused},
-            {"a_person_is_not_held_to_the_list", t_a_person_is_not_held_to_the_list})
+            {"a_person_is_not_held_to_the_list", t_a_person_is_not_held_to_the_list},
+            {"an_audited_refusal_tool_goes_to_its_system_for_each_service",
+             t_an_audited_refusal_tool_goes_to_its_system_for_each_service},
+            {"a_parked_audited_refusal_tool_resumes_for_the_reader",
+             t_a_parked_audited_refusal_tool_resumes_for_the_reader})
