@@ -44,6 +44,18 @@ static bool told_that_no_keys_are_there(int32_t client) {
     return life_answer_of(client, &answer) && strncmp(answer.text, NO_KEYS_YET, sizeof NO_KEYS_YET - 1u) == 0;
 }
 
+static bool no_address_shows_anything(void) {
+    static const char *const places[] = {"/", "/app/", "/app/in", "/press", "/look?at=/&wide=412&line=38", "/anything"};
+    char asked[ACCESS_ROOM];
+    for (size_t index = 0; index < sizeof places / sizeof places[0]; index++) {
+        const int32_t length = snprintf(asked, sizeof asked, "GET %s HTTP/1.1\r\nHost: page.example.org\r\n\r\n", places[index]);
+        const int32_t client = life_connect(page_port);
+        if (length <= 0 || !writes(client, asked, (size_t)length) || !told_that_no_keys_are_there(client)) return false;
+        if (strstr(answer.text, "<html") != NULL || strstr(answer.text, "<!doctype") != NULL) return false;
+    }
+    return true;
+}
+
 static bool page_answers(int32_t client) {
     return writes(client, ASKED, sizeof ASKED - 1u) && told_that_no_keys_are_there(client);
 }
@@ -72,12 +84,12 @@ static void t_the_room_of_the_page_is_new_after_the_way_back(ctest_t *test) {
 static void t_the_pages_go_on_through_an_exchange(ctest_t *test) {
     int32_t silent;
     CHECK(test, begin_with_pages());
-    CHECK(test, page_answers(life_connect(page_port)));
+    CHECK(test, no_address_shows_anything());
     silent = life_connect(page_port);
     CHECK(test, silent >= 0 && order_the_second());
     CHECK(test, life_said("exchanged; "));
     CHECK(test, page_answers(silent));
-    CHECK(test, page_answers(life_connect(page_port)));
+    CHECK(test, no_address_shows_anything());
     CHECK(test, life_ask(life_hello, &answer) && strstr(answer.text, "\"0.2.0\"") != NULL);
     CHECK_EQ_U64(test, times_said("serving pages on "), 1);
     CHECK_EQ_I64(test, life_stop(), 0);

@@ -126,6 +126,22 @@ static void pageserve_the_token_is_wiped_before_the_answer_is_sent(ctest_t *test
     }
 }
 
+static void pageserve_without_keys_every_address_says_not_now_until_they_come(ctest_t *test) {
+    static const char *const targets[] = {"/", "/look?at=/&wide=412&line=38", "/app/in", "/app/bfd2632829b8/club.js", "/press", "/ui/1", "/a:b"};
+    signin_store keys;
+    CHECK(test, pageserve_kit_start());
+    keys = pageserve_kit_keys;
+    pageserve_kit_keys.store.n_keys = 0;
+    for (size_t index = 0; index < sizeof targets / sizeof targets[0]; index++) {
+        CHECK_EQ_U64(test, pageserve_token_told(targets[index], NULL), 503);
+        CHECK_EQ_U64(test, pageserve_token_told(targets[index], "page01"), 503);
+    }
+    pageserve_check_nobody_asked(test);
+    pageserve_kit_keys = keys;
+    CHECK_EQ_U64(test, pageserve_token_told("/", "page01"), 200);
+    CHECK_EQ_U64(test, pageserve_token_told(LOOK, "page16"), 200);
+}
+
 CTEST_SUITE("pageserve_token", {"the_page_token_opens", pageserve_the_page_token_opens},
             {"tokens_of_other_doors_are_refused", pageserve_tokens_of_other_doors_are_refused},
             {"the_page_token_is_refused_by_another_audience", pageserve_the_page_token_is_refused_by_another_audience},
@@ -134,4 +150,5 @@ CTEST_SUITE("pageserve_token", {"the_page_token_opens", pageserve_the_page_token
             {"another_host_is_refused_before_anybody_is_looked_up", pageserve_another_host_is_refused_before_anybody_is_looked_up},
             {"two_hosts_are_refused_and_capitals_are_the_same_name", pageserve_two_hosts_are_refused_and_capitals_are_the_same_name},
             {"no_token_a_forged_one_and_one_of_another_door_look_nobody_up", pageserve_no_token_a_forged_one_and_one_of_another_door_look_nobody_up},
-            {"the_token_is_wiped_before_the_answer_is_sent", pageserve_the_token_is_wiped_before_the_answer_is_sent})
+            {"the_token_is_wiped_before_the_answer_is_sent", pageserve_the_token_is_wiped_before_the_answer_is_sent},
+            {"without_keys_every_address_says_not_now_until_they_come", pageserve_without_keys_every_address_says_not_now_until_they_come})
