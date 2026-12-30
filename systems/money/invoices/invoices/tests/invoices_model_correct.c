@@ -81,6 +81,19 @@ static uint8_t model_correct_problem(const model_run *run, const invoices_correc
     return problem != MODEL_VALID ? problem : model_correct_standing(run->world, correct);
 }
 
+static void model_correct_codes(invoices_corrected *made, const invoices_correct *correct) {
+    made->supplier_len = correct->supplier_len;
+    made->number_len = correct->number_len;
+    made->vat_no_len = correct->vat_no_len;
+    made->kind = correct->kind;
+    made->method = correct->method;
+    made->flags = correct->flags;
+    made->eik_len = correct->eik_len;
+    made->bic_len = correct->bic_len;
+    memcpy(made->eik, correct->eik, correct->eik_len);
+    memcpy(made->bic, correct->bic, correct->bic_len);
+}
+
 static void model_correct_numbers(invoices_corrected *made, const invoices_correct *correct) {
     made->invoice = correct->invoice;
     made->person = correct->call.ticket.person;
@@ -92,16 +105,7 @@ static void model_correct_numbers(invoices_corrected *made, const invoices_corre
     made->gross_cents = correct->gross_cents;
     made->fields = correct->fields;
     made->currency = correct->currency;
-    made->supplier_len = correct->supplier_len;
-    made->number_len = correct->number_len;
-    made->vat_no_len = correct->vat_no_len;
-    made->kind = correct->kind;
-    made->method = correct->method;
-    made->flags = correct->flags;
-    made->eik_len = correct->eik_len;
-    made->bic_len = correct->bic_len;
-    memcpy(made->eik, correct->eik, correct->eik_len);
-    memcpy(made->bic, correct->bic, correct->bic_len);
+    model_correct_codes(made, correct);
 }
 
 static uint8_t model_correct_fact(const model_run *run, const invoices_correct *correct, const model_parts *parts) {

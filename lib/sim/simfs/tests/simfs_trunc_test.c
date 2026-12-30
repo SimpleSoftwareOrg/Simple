@@ -33,7 +33,7 @@ static core_str_t S(const char *c) {
 static void rig(ctest_t *t) {
     size_t b = simfs_storage_bytes(NF, DCAP);
     CHECK(t, b > 0 && b <= sizeof g_raw);
-    CHECK(t, simfs_init(&g_fs, g_raw, b, NF, DCAP));
+    CHECK(t, simfs_init(&g_fs, (simfs_storage){g_raw, b}, NF, DCAP));
     g_k = simfs_port(&g_fs);
 }
 

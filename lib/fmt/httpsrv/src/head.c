@@ -67,22 +67,28 @@ static httpsrv_rc_t request_line(hs_parse_t *p, hs_line_t line) {
     return version_of(hs_view(p->buf, target_end + 1, line.end), &req->minor);
 }
 
-static httpsrv_rc_t content_length(hs_parse_t *p, core_str_t v) {
+static bool parse_u64_strict(core_str_t v, uint64_t *value) {
     uint64_t n = 0;
     if (v.len == 0) {
-        return HTTPSRV_BAD_REQUEST;
+        return false;
     }
     for (size_t i = 0; i < v.len; i++) {
         if (!core_ascii_digit((unsigned char)v.ptr[i])) {
-            return HTTPSRV_BAD_REQUEST;
+            return false;
         }
         uint64_t digit = (uint64_t)((unsigned char)v.ptr[i] - '0');
         if (n > (UINT64_MAX - digit) / DECIMAL_BASE) {
-            return HTTPSRV_BAD_REQUEST;
+            return false;
         }
         n = n * DECIMAL_BASE + digit;
     }
-    if (p->has_length && n != p->content_length) {
+    *value = n;
+    return true;
+}
+
+static httpsrv_rc_t content_length(hs_parse_t *p, core_str_t v) {
+    uint64_t n = 0;
+    if (!parse_u64_strict(v, &n) || (p->has_length && n != p->content_length)) {
         return HTTPSRV_BAD_REQUEST;
     }
     p->has_length = true;

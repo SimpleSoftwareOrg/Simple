@@ -170,11 +170,11 @@ static void t_send_wait_failures(ctest_t *t) {
 static void t_recv_arguments_and_state(ctest_t *t) {
     start_closed(t);
     size_t n = 99;
-    CHECK_EQ_I64(t, pnet_recv(NULL, g_buf, 8, &n, 0), PNET_E_ARG);
-    CHECK_EQ_I64(t, pnet_recv(&P, NULL, 8, &n, 0), PNET_E_ARG);
-    CHECK_EQ_I64(t, pnet_recv(&P, g_buf, 0, &n, 0), PNET_E_ARG);
-    CHECK_EQ_I64(t, pnet_recv(&P, g_buf, 8, NULL, 0), PNET_E_ARG);
-    CHECK_EQ_I64(t, pnet_recv(&P, g_buf, 8, &n, 0), PNET_E_CLOSED);
+    CHECK_EQ_I64(t, pnet_recv(NULL, (pnet_room_t){g_buf, 8}, &n, 0), PNET_E_ARG);
+    CHECK_EQ_I64(t, pnet_recv(&P, (pnet_room_t){NULL, 8}, &n, 0), PNET_E_ARG);
+    CHECK_EQ_I64(t, pnet_recv(&P, (pnet_room_t){g_buf, 0}, &n, 0), PNET_E_ARG);
+    CHECK_EQ_I64(t, pnet_recv(&P, (pnet_room_t){g_buf, 8}, NULL, 0), PNET_E_ARG);
+    CHECK_EQ_I64(t, pnet_recv(&P, (pnet_room_t){g_buf, 8}, &n, 0), PNET_E_CLOSED);
     CHECK_EQ_U64(t, n, 99);
     KIT_NOSEQ(t);
 }
@@ -183,7 +183,7 @@ static void t_recv_returns_what_one_call_gave(ctest_t *t) {
     start_open(t);
     size_t n = 0;
     KIT_SET(recv, 5);
-    CHECK_EQ_I64(t, pnet_recv(&P, g_buf, 16, &n, K_T0 + 10u), PNET_OK);
+    CHECK_EQ_I64(t, pnet_recv(&P, (pnet_room_t){g_buf, 16}, &n, K_T0 + 10u), PNET_OK);
     KIT_SEQ(t, K_RECV);
     CHECK_EQ_I64(t, K.ev[0].b, 16);
     CHECK_EQ_U64(t, n, 5);
@@ -195,12 +195,12 @@ static void t_peer_close_is_a_distinct_result(ctest_t *t) {
     start_open(t);
     size_t n = 99;
     KIT_SET(recv, 0);
-    CHECK_EQ_I64(t, pnet_recv(&P, g_buf, 16, &n, PORTS_NO_DEADLINE), PNET_PEER_CLOSED);
+    CHECK_EQ_I64(t, pnet_recv(&P, (pnet_room_t){g_buf, 16}, &n, PORTS_NO_DEADLINE), PNET_PEER_CLOSED);
     CHECK_EQ_U64(t, n, 0);
     KIT_SEQ(t, K_RECV);
     CHECK(t, pnet_is_open(&P)); /* not closed by recv */
     n = 99;
-    CHECK_EQ_I64(t, pnet_recv(&P, g_buf, 16, &n, PORTS_NO_DEADLINE), PNET_PEER_CLOSED); /* asks the seam again */
+    CHECK_EQ_I64(t, pnet_recv(&P, (pnet_room_t){g_buf, 16}, &n, PORTS_NO_DEADLINE), PNET_PEER_CLOSED); /* asks the seam again */
     CHECK_EQ_U64(t, n, 0);
     CHECK_EQ_U64(t, posix_net_kit_count(K_RECV), 2);
     CHECK_EQ_U64(t, posix_net_kit_count(K_CLOSE), 0);
@@ -210,7 +210,7 @@ static void t_recv_eagain_waits_for_readability_then_reads(ctest_t *t) {
     start_open(t);
     size_t n = 0;
     KIT_SET(recv, -EAGAIN, -EAGAIN, 3);
-    CHECK_EQ_I64(t, pnet_recv(&P, g_buf, 16, &n, K_T0 + 200u), PNET_OK);
+    CHECK_EQ_I64(t, pnet_recv(&P, (pnet_room_t){g_buf, 16}, &n, K_T0 + 200u), PNET_OK);
     KIT_SEQ(t, K_RECV, K_NOW, K_POLL, K_RECV, K_NOW, K_POLL, K_RECV);
     CHECK_EQ_I64(t, K.ev[2].b, PNET_POLL_IN);
     CHECK_EQ_I64(t, K.ev[2].c, 200);
@@ -222,7 +222,7 @@ static void t_recv_without_deadline_polls_forever(ctest_t *t) {
     start_open(t);
     size_t n = 0;
     KIT_SET(recv, -EAGAIN, 2);
-    CHECK_EQ_I64(t, pnet_recv(&P, g_buf, 16, &n, PORTS_NO_DEADLINE), PNET_OK);
+    CHECK_EQ_I64(t, pnet_recv(&P, (pnet_room_t){g_buf, 16}, &n, PORTS_NO_DEADLINE), PNET_OK);
     KIT_SEQ(t, K_RECV, K_POLL, K_RECV);
     CHECK_EQ_I64(t, K.ev[1].c, -1);
 }
@@ -232,12 +232,12 @@ static void t_recv_timeout_leaves_the_connection_usable(ctest_t *t) {
     size_t n = 99;
     KIT_SET(recv, -EAGAIN, 4);
     KIT_SET(poll, 0);
-    CHECK_EQ_I64(t, pnet_recv(&P, g_buf, 16, &n, K_T0 + 60u), PNET_E_TIMEOUT);
+    CHECK_EQ_I64(t, pnet_recv(&P, (pnet_room_t){g_buf, 16}, &n, K_T0 + 60u), PNET_E_TIMEOUT);
     KIT_SEQ(t, K_RECV, K_NOW, K_POLL);
     CHECK_EQ_U64(t, n, 99); /* untouched */
     CHECK_EQ_U64(t, K.t, K_T0 + 60u);
     CHECK(t, pnet_is_open(&P));
-    CHECK_EQ_I64(t, pnet_recv(&P, g_buf, 16, &n, PORTS_NO_DEADLINE), PNET_OK);
+    CHECK_EQ_I64(t, pnet_recv(&P, (pnet_room_t){g_buf, 16}, &n, PORTS_NO_DEADLINE), PNET_OK);
     CHECK_EQ_U64(t, n, 4);
 }
 
@@ -245,24 +245,24 @@ static void t_recv_with_a_passed_deadline_is_one_attempt(ctest_t *t) {
     start_open(t);
     size_t n = 99;
     KIT_SET(recv, -EAGAIN);
-    CHECK_EQ_I64(t, pnet_recv(&P, g_buf, 16, &n, K_T0), PNET_E_TIMEOUT);
+    CHECK_EQ_I64(t, pnet_recv(&P, (pnet_room_t){g_buf, 16}, &n, K_T0), PNET_E_TIMEOUT);
     KIT_SEQ(t, K_RECV, K_NOW);
     CHECK_EQ_U64(t, n, 99);
     start_open(t);
     KIT_SET(recv, 6);
-    CHECK_EQ_I64(t, pnet_recv(&P, g_buf, 16, &n, 1), PNET_OK); /* data that is there is returned */
+    CHECK_EQ_I64(t, pnet_recv(&P, (pnet_room_t){g_buf, 16}, &n, 1), PNET_OK); /* data that is there is returned */
     KIT_SEQ(t, K_RECV);
     CHECK_EQ_U64(t, n, 6);
     start_open(t);
     KIT_SET(recv, 0);
-    CHECK_EQ_I64(t, pnet_recv(&P, g_buf, 16, &n, 1), PNET_PEER_CLOSED);
+    CHECK_EQ_I64(t, pnet_recv(&P, (pnet_room_t){g_buf, 16}, &n, 1), PNET_PEER_CLOSED);
 }
 
 static void t_recv_eintr_is_retried_at_once(ctest_t *t) {
     start_open(t);
     size_t n = 0;
     KIT_SET(recv, -EINTR, -EINTR, 7);
-    CHECK_EQ_I64(t, pnet_recv(&P, g_buf, 16, &n, K_T0 - 1u), PNET_OK);
+    CHECK_EQ_I64(t, pnet_recv(&P, (pnet_room_t){g_buf, 16}, &n, K_T0 - 1u), PNET_OK);
     KIT_SEQ(t, K_RECV, K_RECV, K_RECV);
     CHECK_EQ_U64(t, n, 7);
 }
@@ -271,7 +271,7 @@ static void t_recv_errors_are_net_and_leave_outputs_alone(ctest_t *t) {
     start_open(t);
     size_t n = 99;
     KIT_SET(recv, -ECONNRESET);
-    CHECK_EQ_I64(t, pnet_recv(&P, g_buf, 16, &n, PORTS_NO_DEADLINE), PNET_E_NET);
+    CHECK_EQ_I64(t, pnet_recv(&P, (pnet_room_t){g_buf, 16}, &n, PORTS_NO_DEADLINE), PNET_E_NET);
     KIT_SEQ(t, K_RECV);
     CHECK_EQ_U64(t, n, 99);
     CHECK(t, pnet_is_open(&P));
@@ -283,14 +283,14 @@ static void t_recv_wait_failures(ctest_t *t) {
     size_t n = 99;
     KIT_SET(recv, -EAGAIN);
     KIT_SET(poll, -EIO);
-    CHECK_EQ_I64(t, pnet_recv(&P, g_buf, 16, &n, PORTS_NO_DEADLINE), PNET_E_NET);
+    CHECK_EQ_I64(t, pnet_recv(&P, (pnet_room_t){g_buf, 16}, &n, PORTS_NO_DEADLINE), PNET_E_NET);
     KIT_SEQ(t, K_RECV, K_POLL);
     CHECK_EQ_U64(t, n, 99);
     start_open(t);
     KIT_SET(recv, -EAGAIN, 2);
     KIT_SET(poll, -EINTR, 1);
     K.poll_adv[0] = 25;
-    CHECK_EQ_I64(t, pnet_recv(&P, g_buf, 16, &n, K_T0 + 100u), PNET_OK);
+    CHECK_EQ_I64(t, pnet_recv(&P, (pnet_room_t){g_buf, 16}, &n, K_T0 + 100u), PNET_OK);
     KIT_SEQ(t, K_RECV, K_NOW, K_POLL, K_NOW, K_POLL, K_RECV);
     CHECK_EQ_I64(t, K.ev[4].c, 75);
 }

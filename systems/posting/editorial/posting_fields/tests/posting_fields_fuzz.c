@@ -31,7 +31,7 @@ static void fields_fuzz_pictures(core_str_t text) {
     uint8_t count = 0;
     uint8_t reason = 0;
     fields_fuzz_require(core_arena_init(&arena, fields_fuzz_memory, sizeof fields_fuzz_memory));
-    if (json_parse(&arena, text, NULL, &root, &offset) != JSON_OK) {
+    if (json_parse(&arena, text, NULL, (json_output_t){&root, &offset}) != JSON_OK) {
         return;
     }
     if (posting_fields_parse_images(root, fields_fuzz_images, &count, &reason)) {

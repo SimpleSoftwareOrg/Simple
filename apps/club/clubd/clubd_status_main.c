@@ -109,7 +109,7 @@ int32_t clubd_read(const clubd_read_command *command, int32_t count, char **word
         return CLUBD_STATUS_USAGE;
     }
     table = clubd_status_table();
-    if (posix_fs_open(&status_directory, &table, NULL, words[3], DIRECTORY_MODE) != PORTS_KFS_OK) {
+    if (posix_fs_open(&status_directory, &table, NULL, (posix_fs_dir_t){words[3], DIRECTORY_MODE}) != PORTS_KFS_OK) {
         say_error(command->title, ": cannot open the data directory");
         return CLUBD_STATUS_FAILED;
     }

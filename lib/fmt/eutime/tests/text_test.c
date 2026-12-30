@@ -35,14 +35,13 @@ static void t_real_dates_parse_to_days_since_1970(ctest_t *t) {
 }
 
 static void t_impossible_dates_are_rejected(ctest_t *t) {
-    CHECK(t, rejected("2100-02-29"));
-    CHECK(t, rejected("2023-02-29"));
-    CHECK(t, rejected("2000-02-30"));
-    CHECK(t, rejected("2024-04-31"));
-    CHECK(t, rejected("2024-01-32"));
-    CHECK(t, rejected("2024-01-00"));
-    CHECK(t, rejected("2024-00-10"));
-    CHECK(t, rejected("2024-13-01"));
+    static const char *const bad[] = {
+        "2100-02-29", "2023-02-29", "2000-02-30", "2024-04-31",
+        "2024-01-32", "2024-01-00", "2024-00-10", "2024-13-01"
+    };
+    for (size_t i = 0; i < sizeof bad / sizeof bad[0]; i++) {
+        CHECK(t, rejected(bad[i]));
+    }
     CHECK(t, !rejected("2024-12-31"));
     CHECK(t, !rejected("2024-01-31"));
 }
@@ -55,20 +54,15 @@ static void t_years_outside_1970_to_2199_are_rejected(ctest_t *t) {
 }
 
 static void t_anything_but_exactly_yyyy_mm_dd_is_rejected(ctest_t *t) {
+    static const char *const cases[] = {
+        "", "2024-03-0", "2024-03-011", " 2024-03-01", "2024/03/01", "2024-03/01",
+        "2024-3-011", "+024-03-01", "2024-03-0a", "2024-0:-01", "2/24-03-01", "2024-03-01\n"
+    };
     core_str_t null_ptr = {NULL, 10};
     int32_t day = untouched;
-    CHECK(t, rejected(""));
-    CHECK(t, rejected("2024-03-0"));
-    CHECK(t, rejected("2024-03-011"));
-    CHECK(t, rejected(" 2024-03-01"));
-    CHECK(t, rejected("2024/03/01"));
-    CHECK(t, rejected("2024-03/01"));
-    CHECK(t, rejected("2024-3-011"));
-    CHECK(t, rejected("+024-03-01"));
-    CHECK(t, rejected("2024-03-0a"));
-    CHECK(t, rejected("2024-0:-01"));
-    CHECK(t, rejected("2/24-03-01"));
-    CHECK(t, rejected("2024-03-01\n"));
+    for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
+        CHECK(t, rejected(cases[i]));
+    }
     CHECK(t, !eutime_day_from_text(null_ptr, &day));
     CHECK_EQ_I64(t, day, untouched);
     CHECK(t, !eutime_day_from_text(core_str_from_cstr("2024-03-01"), NULL));

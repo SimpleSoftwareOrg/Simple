@@ -2,6 +2,8 @@
 
 #include "lib/ds/shgit/src/shgit_internal.h"
 
+enum { GAP_HALVES = 2 };
+
 static bool rows_differ(const treerows_row *before, const treerows_row *after) {
     if (before == NULL || after == NULL) return true;
     if (before->mode != after->mode) return true;
@@ -86,7 +88,7 @@ static void settle(shgit_memory *memory, uint32_t pos, uint32_t gap) {
 }
 
 void shgit_sort(shgit_memory *memory) {
-    for (uint32_t gap = memory->count / 2u; gap > 0; gap /= 2u) {
+    for (uint32_t gap = memory->count / GAP_HALVES; gap > 0; gap /= GAP_HALVES) {
         for (uint32_t pos = gap; pos < memory->count; pos++) settle(memory, pos, gap);
     }
 }

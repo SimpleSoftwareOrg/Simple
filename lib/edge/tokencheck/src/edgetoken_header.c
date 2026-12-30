@@ -16,8 +16,9 @@ static bool header_unreadable(claims_rc_t outcome) {
 
 static bool has_crit(const edgetoken_job_t *job) {
     bool found = false;
-    claims_rc_t outcome = claims_has_string(job->token, CLAIMS_HEADER, core_str_from_cstr("crit"),
-                                            (core_str_t){NULL, 0}, job->scratch, CLAIMS_SCRATCH_BYTES, &found);
+    claims_query_t query = {job->token, CLAIMS_HEADER, core_str_from_cstr("crit")};
+    claims_scratch_t scratch = {job->scratch, CLAIMS_SCRATCH_BYTES};
+    claims_rc_t outcome = claims_has_string(query, (core_str_t){NULL, 0}, scratch, &found);
     return outcome != CLAIMS_E_MISSING;
 }
 

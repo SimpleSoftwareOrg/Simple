@@ -113,7 +113,7 @@ static pageblocks_state read_ask(pageblocks *look, const read_work *work) {
     look->held = (pageblocks_answer){.place = look->answer, .capacity = sizeof look->answer};
     look->answered = work->index;
     if (!read_text(look, work->index, &text, look->asked)) return PAGEBLOCKS_FAILED;
-    if (json_parse(&look->arena, core_buf_str(&text), &limits, &source.arguments, NULL) != JSON_OK) return PAGEBLOCKS_FAILED;
+    if (json_parse(&look->arena, core_buf_str(&text), &limits, (json_output_t){&source.arguments, NULL}) != JSON_OK) return PAGEBLOCKS_FAILED;
     look->slots[work->index].batch = read_batch(source.arguments);
     if (!read_recorded(look, work->index, &source)) return PAGEBLOCKS_FAILED;
     pageblocks_state state = look->own.asks.read(look->own.asks.context, &look->own.ask, &source, &look->held);

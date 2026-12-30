@@ -24,7 +24,7 @@ static json_err_t run(core_str_t in, const json_limits_t *lim, const json_value_
     }
     *root = SENTINEL;
     *off = OFF_MARK;
-    return json_parse(&g_a, in, lim, root, off);
+    return json_parse(&g_a, in, lim, (json_output_t){root, off});
 }
 
 /* Parses `in` with default limits, expects success and returns the root (NULL after a failed check). */
@@ -90,7 +90,7 @@ static void t_empty_and_blank_input(ctest_t *t) {
         const json_value_t *root = SENTINEL;
         size_t off = OFF_MARK;
         CHECK(t, core_arena_init(&g_a, g_mem, sizeof g_mem));
-        CHECK_EQ_I64(t, json_parse(&g_a, (core_str_t){"ignored", 0}, NULL, &root, &off), JSON_E_SYNTAX);
+        CHECK_EQ_I64(t, json_parse(&g_a, (core_str_t){"ignored", 0}, NULL, (json_output_t){&root, &off}), JSON_E_SYNTAX);
         CHECK_EQ_U64(t, off, 0);
         CHECK(t, root == NULL);
     }
@@ -169,23 +169,29 @@ static void expect_run(ctest_t *t, core_str_t in, json_err_t code, size_t at) {
     CHECK(t, (root != NULL && root != SENTINEL) == (code == JSON_OK));
 }
 
+static bool is_leading_ok(int b) { return is_json_ws(b) || b == '-' || (b >= '1' && b <= '9'); }
+static bool is_leading_one(int b) { return b == '{' || b == 't' || b == 'f' || b == 'n'; }
+
+static void check_leading_byte(ctest_t *t, int b) {
+    char in[2] = {(char)b, '1'};
+    core_str_t doc = {in, 2};
+    if (is_leading_ok(b)) {
+        expect_run(t, doc, JSON_OK, 0);
+    } else if (b == '0') {
+        expect_run(t, doc, JSON_E_NUMBER, 1);
+    } else if (b == '"' || b == '[') {
+        expect_run(t, doc, JSON_E_SYNTAX, 2);
+    } else if (is_leading_one(b)) {
+        expect_run(t, doc, JSON_E_SYNTAX, 1);
+    } else {
+        expect_run(t, doc, JSON_E_SYNTAX, 0);
+    }
+}
+
 static void t_every_leading_byte(ctest_t *t) {
     int b;
     for (b = 0; b < 256; b++) {
-        char in[2];
-        in[0] = (char)b;
-        in[1] = '1';
-        if (is_json_ws(b) || b == '-' || (b >= '1' && b <= '9')) {
-            expect_run(t, (core_str_t){in, 2}, JSON_OK, 0);          /* " 1" "-1" "11" */
-        } else if (b == '0') {
-            expect_run(t, (core_str_t){in, 2}, JSON_E_NUMBER, 1);    /* "01" */
-        } else if (b == '"' || b == '[') {
-            expect_run(t, (core_str_t){in, 2}, JSON_E_SYNTAX, 2);    /* unterminated */
-        } else if (b == '{' || b == 't' || b == 'f' || b == 'n') {
-            expect_run(t, (core_str_t){in, 2}, JSON_E_SYNTAX, 1);
-        } else {
-            expect_run(t, (core_str_t){in, 2}, JSON_E_SYNTAX, 0);
-        }
+        check_leading_byte(t, b);
     }
 }
 

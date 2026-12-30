@@ -13,7 +13,7 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
-c_test(name = "writer_test", srcs = ["tests/writer_test.c"], deps = [":jw", "//lib/base/core:core"])
+c_test(name = "writer_test", srcs = ["tests/writer_test.c", "tests/writer_text_test.c"], deps = [":jw", "//lib/base/core:core"])
 
 c_fuzz(
     name = "jw_roundtrip_fuzz",

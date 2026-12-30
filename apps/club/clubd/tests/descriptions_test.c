@@ -47,7 +47,7 @@ static core_str_t list_answer(void) {
 static const json_value_t *listed_tools(core_arena_t *arena) {
     const json_value_t *root = NULL;
     core_str_t answer = list_answer();
-    if (answer.len == 0 || json_parse(arena, answer, NULL, &root, NULL) != JSON_OK) return NULL;
+    if (answer.len == 0 || json_parse(arena, answer, NULL, (json_output_t){&root, NULL}) != JSON_OK) return NULL;
     return member(member(root, "result"), "tools");
 }
 

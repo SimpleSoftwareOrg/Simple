@@ -41,7 +41,7 @@ static bool rig(uint32_t nf, size_t cap) {
     if (b == 0 || b > STORE_MAX) return false;
     memset(g_raw, GB, sizeof g_raw);
     g_bytes = b;
-    ok = simfs_init(&g_fs, g_raw + GUARD, b, nf, cap);
+    ok = simfs_init(&g_fs, (simfs_storage){g_raw + GUARD, b}, nf, cap);
     g_k = simfs_port(&g_fs);
     return ok;
 }
@@ -108,8 +108,15 @@ static bool arm(simfs_fault_kind_t k, uint64_t arg) {
 
 static ports_kfs_dirent_t g_e[16];
 
-static kerr_t lst(const char *after, uint32_t cap, ports_kfs_dirent_t *e, uint32_t *n, bool *more) {
-    return g_k.ops->list(g_k.ctx, S(after), e, cap, n, more);
+typedef struct list_page {
+    ports_kfs_dirent_t *entries;
+    uint32_t cap;
+    uint32_t *count;
+    bool *more;
+} list_page;
+
+static kerr_t lst(const char *after, list_page *page) {
+    return g_k.ops->list(g_k.ctx, S(after), page->entries, page->cap, page->count, page->more);
 }
 
 /* Names of e[0..n) joined with ',' . */
@@ -123,11 +130,11 @@ static void joined(const ports_kfs_dirent_t *e, uint32_t n, char *out) {
 }
 
 static void t_empty_dir(ctest_t *t) {
-    ports_kfs_dirent_t *e = g_e;
     uint32_t n = 9;
     bool more = true;
+    list_page page = {g_e, 2, &n, &more};
     CHECK(t, rig(NF, CAP));
-    CHECK_EQ_I64(t, lst("", 2, e, &n, &more), E_OK);
+    CHECK_EQ_I64(t, lst("", &page), E_OK);
     CHECK_EQ_U64(t, n, 0);
     CHECK(t, !more);
 }
@@ -137,9 +144,10 @@ static void t_order(ctest_t *t) {
     ports_kfs_dirent_t *e = g_e;
     uint32_t n = 0, i;
     bool more = true;
+    list_page page = {e, 16, &n, &more};
     CHECK(t, rig(16, CAP));
     for (i = 0; i < sizeof in / sizeof in[0]; i++) CHECK_EQ_I64(t, put(in[i], "x"), E_OK);
-    CHECK_EQ_I64(t, lst("", 16, e, &n, &more), E_OK);
+    CHECK_EQ_I64(t, lst("", &page), E_OK);
     CHECK_EQ_U64(t, n, 9);
     CHECK(t, !more);
     if (n == 9) {
@@ -159,6 +167,7 @@ static void t_fields(ctest_t *t) {
     ports_kfs_dirent_t *e = g_e;
     uint32_t n = 0;
     bool more = false;
+    list_page page = {e, 4, &n, &more};
     char longest[PORTS_KFS_NAME_MAX + 1u];
     memset(longest, 'q', PORTS_KFS_NAME_MAX);
     longest[PORTS_KFS_NAME_MAX] = 0;
@@ -167,7 +176,7 @@ static void t_fields(ctest_t *t) {
     CHECK_EQ_I64(t, put(longest, ""), E_OK);
     CHECK_EQ_I64(t, app("m", "12"), E_OK);
     CHECK_EQ_I64(t, app("m", "345"), E_OK);
-    CHECK_EQ_I64(t, lst("", 4, e, &n, &more), E_OK);
+    CHECK_EQ_I64(t, lst("", &page), E_OK);
     CHECK_EQ_U64(t, n, 3);
     if (n == 3) {
         CHECK_EQ_STR(t, e[0].name, "a");
@@ -180,54 +189,82 @@ static void t_fields(ctest_t *t) {
         CHECK_EQ_U64(t, e[2].size, 0);
     }
     CHECK_EQ_I64(t, put("a", "123456789"), E_OK);
-    CHECK_EQ_I64(t, lst("", 1, e, &n, &more), E_OK);
+    page.cap = 1;
+    CHECK_EQ_I64(t, lst("", &page), E_OK);
     CHECK_EQ_U64(t, e[0].size, 9);
 }
 
-static void t_paging(ctest_t *t) {
-    ports_kfs_dirent_t *e = g_e;
-    char names[16], nm[4];
-    uint32_t n = 0, i, pages = 0, total = 0;
+static void check_page_cap(ctest_t *t, uint32_t cap, uint32_t want_n, bool want_more) {
+    uint32_t n = 0;
+    bool more = !want_more;
+    list_page page = {g_e, cap, &n, &more};
+    CHECK_EQ_I64(t, lst("", &page), E_OK);
+    CHECK_EQ_U64(t, n, want_n);
+    CHECK_EQ_U64(t, more, want_more);
+}
+
+static void check_paged_walk(ctest_t *t) {
+    char nm[4];
+    uint32_t n = 0, pages = 0, total = 0;
     bool more = true;
     core_str_t after = {NULL, 0};
-    CHECK(t, rig(16, CAP));
-    for (i = 0; i < 10; i++) {
-        snprintf(nm, sizeof nm, "k%u", (i * 7u) % 10u);
-        CHECK_EQ_I64(t, put(nm, "x"), E_OK);
-    }
     while (more && pages < 10) {
-        CHECK_EQ_I64(t, g_k.ops->list(g_k.ctx, after, e, 3, &n, &more), E_OK);
+        CHECK_EQ_I64(t, g_k.ops->list(g_k.ctx, after, g_e, 3, &n, &more), E_OK);
         CHECK(t, n <= 3);
         CHECK_EQ_U64(t, more, total + n < 10u);
-        for (i = 0; i < n; i++) {
+        for (uint32_t i = 0; i < n; i++) {
             snprintf(nm, sizeof nm, "k%u", total + i);
-            CHECK_EQ_STR(t, e[i].name, nm);
+            CHECK_EQ_STR(t, g_e[i].name, nm);
         }
         total += n;
         pages++;
         if (n == 0) break;
-        after.ptr = e[n - 1].name;
-        after.len = e[n - 1].name_len;
+        after.ptr = g_e[n - 1].name;
+        after.len = g_e[n - 1].name_len;
     }
     CHECK_EQ_U64(t, total, 10);
     CHECK_EQ_U64(t, pages, 4);
-    CHECK_EQ_I64(t, lst("", 10, e, &n, &more), E_OK);
-    CHECK_EQ_U64(t, n, 10);
-    CHECK(t, !more);
-    CHECK_EQ_I64(t, lst("", 9, e, &n, &more), E_OK);
-    CHECK_EQ_U64(t, n, 9);
-    CHECK(t, more);
-    CHECK_EQ_I64(t, lst("", 16, e, &n, &more), E_OK);
-    CHECK_EQ_U64(t, n, 10);
-    CHECK(t, !more);
-    CHECK_EQ_I64(t, lst("", 1, e, &n, &more), E_OK);
-    joined(e, n, names);
+}
+
+static void t_paging(ctest_t *t) {
+    char names[16], nm[4];
+    uint32_t n = 0;
+    bool more = true;
+    list_page page = {g_e, 1, &n, &more};
+    CHECK(t, rig(16, CAP));
+    for (uint32_t i = 0; i < 10; i++) {
+        snprintf(nm, sizeof nm, "k%u", (i * 7u) % 10u);
+        CHECK_EQ_I64(t, put(nm, "x"), E_OK);
+    }
+    check_paged_walk(t);
+    check_page_cap(t, 10, 10, false);
+    check_page_cap(t, 9, 9, true);
+    check_page_cap(t, 16, 10, false);
+    CHECK_EQ_I64(t, lst("", &page), E_OK);
+    joined(g_e, n, names);
     CHECK_EQ_STR(t, names, "k0");
     CHECK(t, more);
 }
 
+static void check_after(ctest_t *t, const char *after, const char *want_names) {
+    char names[64];
+    uint32_t n = 0;
+    bool more = true;
+    list_page page = {g_e, 8, &n, &more};
+    CHECK_EQ_I64(t, lst(after, &page), E_OK);
+    if (want_names[0] == 0) {
+        CHECK_EQ_U64(t, n, 0);
+    } else {
+        joined(g_e, n, names);
+        CHECK_EQ_STR(t, names, want_names);
+    }
+    CHECK(t, !more);
+}
+
 static void t_after_rule(ctest_t *t) {
-    ports_kfs_dirent_t *e = g_e;
+    static const struct { const char *after; const char *want; } cases[] = {
+        {"a", "a0,b,c"}, {"a0", "b,c"}, {"aa", "b,c"}, {"c", ""}, {"zzz", ""},
+        {".x", "a,a0,b,c"}, {"/", "a,a0,b,c"}, {"\x80", ""}};
     char names[64], longafter[101];
     uint32_t n = 0;
     bool more = true;
@@ -237,35 +274,13 @@ static void t_after_rule(ctest_t *t) {
     CHECK_EQ_I64(t, put("a0", "1"), E_OK);
     CHECK_EQ_I64(t, put("b", "1"), E_OK);
     CHECK_EQ_I64(t, put("c", "1"), E_OK);
-    CHECK_EQ_I64(t, lst("a", 8, e, &n, &more), E_OK);
-    joined(e, n, names);
-    CHECK_EQ_STR(t, names, "a0,b,c");
-    CHECK_EQ_I64(t, lst("a0", 8, e, &n, &more), E_OK);
-    joined(e, n, names);
-    CHECK_EQ_STR(t, names, "b,c");
-    CHECK_EQ_I64(t, lst("aa", 8, e, &n, &more), E_OK);
-    joined(e, n, names);
-    CHECK_EQ_STR(t, names, "b,c");
-    CHECK_EQ_I64(t, lst("c", 8, e, &n, &more), E_OK);
-    CHECK_EQ_U64(t, n, 0);
-    CHECK(t, !more);
-    CHECK_EQ_I64(t, lst("zzz", 8, e, &n, &more), E_OK);
-    CHECK_EQ_U64(t, n, 0);
-    CHECK(t, !more);
-    CHECK_EQ_I64(t, lst(".x", 8, e, &n, &more), E_OK);
-    CHECK_EQ_U64(t, n, 4);
-    CHECK_EQ_I64(t, lst("/", 8, e, &n, &more), E_OK);
-    CHECK_EQ_U64(t, n, 4);
-    CHECK_EQ_I64(t, g_k.ops->list(g_k.ctx, nul_after, e, 8, &n, &more), E_OK);
-    joined(e, n, names);
+    for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) check_after(t, cases[i].after, cases[i].want);
+    CHECK_EQ_I64(t, g_k.ops->list(g_k.ctx, nul_after, g_e, 8, &n, &more), E_OK);
+    joined(g_e, n, names);
     CHECK_EQ_STR(t, names, "a0,b,c");
     memset(longafter, 'a', 100);
     longafter[100] = 0;
-    CHECK_EQ_I64(t, lst(longafter, 8, e, &n, &more), E_OK);
-    joined(e, n, names);
-    CHECK_EQ_STR(t, names, "b,c");
-    CHECK_EQ_I64(t, lst("\x80", 8, e, &n, &more), E_OK);
-    CHECK_EQ_U64(t, n, 0);
+    check_after(t, longafter, "b,c");
 }
 
 static void t_single_steps(ctest_t *t) {
@@ -294,11 +309,12 @@ static void t_list_costs_nothing(ctest_t *t) {
     ports_kfs_dirent_t *e = g_e;
     uint32_t n = 0;
     bool more = false;
+    list_page page = {e, 4, &n, &more};
     CHECK(t, rig(NF, CAP));
     CHECK_EQ_I64(t, put("a", "1"), E_OK);
     CHECK_EQ_I64(t, del("a"), E_OK);
     CHECK_EQ_I64(t, put("b", "1"), E_OK);
-    CHECK_EQ_I64(t, lst("", 4, e, &n, &more), E_OK);
+    CHECK_EQ_I64(t, lst("", &page), E_OK);
     CHECK_EQ_U64(t, n, 1);
     CHECK_EQ_STR(t, e[0].name, "b");
     CHECK_EQ_U64(t, simfs_steps(&g_fs), 10);

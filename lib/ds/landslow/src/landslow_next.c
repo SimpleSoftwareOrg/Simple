@@ -3,6 +3,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+enum { SEARCH_HALVES = 2 };
+
 static bool is_open(landslow_seen seen) {
     return seen.late == 0 && !seen.in_time;
 }
@@ -33,7 +35,7 @@ static landslow_answer halve(const landslow_question *question) {
     uint32_t before = 0;
     uint32_t late = question->count - 1u;
     while (late - before > 1u) {
-        uint32_t middle = before + (late - before) / 2u;
+        uint32_t middle = before + (late - before) / SEARCH_HALVES;
         if (is_open(question->steps[middle])) return ask(LANDSLOW_ASK_STEP, middle);
         if (question->steps[middle].in_time) before = middle;
         else late = middle;

@@ -74,7 +74,7 @@ bool keyserve_discard_ended(keyserve *driver, uint32_t index) {
     keyserve_slot *slot = &driver->slots[index];
     for (uint32_t round = 0; round < KEYSERVE_DISCARDS; round++) {
         size_t got = 0;
-        plis_rc_t received = plis_recv(driver->config.listener, index, slot->head, sizeof slot->head, &got);
+        plis_rc_t received = plis_recv(driver->config.listener, index, (plis_room_t){slot->head, sizeof slot->head}, &got);
         keyserve_wipe(slot->head, sizeof slot->head);
         if (received == PLIS_AGAIN) return false;
         if (received != PLIS_OK || got == 0) return true;

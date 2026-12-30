@@ -102,7 +102,7 @@ static bool verify_question_object_has_text(core_str_t json, core_str_t want) {
     const json_value_t *value;
     core_str_t text;
     if (!core_arena_init(&arena, verify_question_object_arena, sizeof verify_question_object_arena)) return false;
-    if (json_parse(&arena, json, NULL, &root, NULL) != JSON_OK) return false;
+    if (json_parse(&arena, json, NULL, (json_output_t){&root, NULL}) != JSON_OK) return false;
     if (json_type(root) != JSON_OBJECT) return false;
     value = json_obj_get(root, core_str_from_cstr("text"));
     if (!json_get_str(value, &text)) return false;

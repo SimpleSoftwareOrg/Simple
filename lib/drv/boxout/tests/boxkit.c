@@ -12,7 +12,8 @@ static char kit_read[BOXKIT_DISK_BYTES];
 boxkit *boxkit_disk(void) {
     size_t bytes = simfs_storage_bytes(BOXKIT_FILES, BOXKIT_DISK_BYTES);
     memset(&kit, 0, sizeof kit);
-    return bytes <= sizeof kit_storage && simfs_init(&kit.disk, kit_storage, sizeof kit_storage, BOXKIT_FILES, BOXKIT_DISK_BYTES) ? &kit : NULL;
+    return bytes <= sizeof kit_storage && simfs_init(&kit.disk, 
+        (simfs_storage){kit_storage, sizeof kit_storage}, BOXKIT_FILES, BOXKIT_DISK_BYTES) ? &kit : NULL;
 }
 
 boxkit *boxkit_disk_now(void) {

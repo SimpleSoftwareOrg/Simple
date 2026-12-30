@@ -112,7 +112,7 @@ static bool take_message(void) {
 int32_t handback_serve(const handback_plan *plan, const char *work) {
     evhandback_program program;
     if (!handback_side_init(&desk.side, plan->host)) return HANDBACK_CANNOT;
-    if (posix_fs_open(&desk.files, &posix_fs_sys_libc, NULL, work, SERVE_DIR_MODE) != PORTS_KFS_OK) return HANDBACK_CANNOT;
+    if (posix_fs_open(&desk.files, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){work, SERVE_DIR_MODE}) != PORTS_KFS_OK) return HANDBACK_CANNOT;
     program = handback_side_program(&desk.side);
     while (take_message() && serve_one(&program)) {
     }

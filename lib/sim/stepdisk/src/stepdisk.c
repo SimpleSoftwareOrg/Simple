@@ -44,7 +44,7 @@ bool stepdisk_open(stepdisk *disk) {
     disk->calls.fsync = step_sync;
     bytes = snprintf(disk->folder, sizeof disk->folder, "%s/stepdisk-%ld", under, (long)getpid());
     if (bytes <= 0 || bytes >= STEPDISK_FOLDER_BYTES) return false;
-    return posix_fs_open(&disk->files, &disk->calls, disk, disk->folder, STEPDISK_FOLDER_MODE) == PORTS_KFS_OK;
+    return posix_fs_open(&disk->files, &disk->calls, disk, (posix_fs_dir_t){disk->folder, STEPDISK_FOLDER_MODE}) == PORTS_KFS_OK;
 }
 
 ports_kfs_t stepdisk_port(stepdisk *disk) {

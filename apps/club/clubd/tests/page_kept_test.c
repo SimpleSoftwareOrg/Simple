@@ -45,7 +45,7 @@ static bool kept_read(const char *arguments, uint64_t events, uint32_t later_s, 
     const json_value_t *parsed = NULL;
     core_arena_t arena;
     if (!core_arena_init(&arena, room, sizeof room)) return false;
-    if (json_parse(&arena, core_str_from_cstr(arguments), NULL, &parsed, NULL) != JSON_OK) return false;
+    if (json_parse(&arena, core_str_from_cstr(arguments), NULL, (json_output_t){&parsed, NULL}) != JSON_OK) return false;
     face_day_ask ask = kept_ask(parsed);
     ask.now_utc += later_s;
     clubd_page_kept_read read = {.from = &from, .ask = &ask, .events = events, .homes = 1};

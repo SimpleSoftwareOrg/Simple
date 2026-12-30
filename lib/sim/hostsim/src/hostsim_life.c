@@ -25,15 +25,13 @@ static bool config_usable(const hostsim_config *config) {
 
 static void files_init(hostsim *sim) {
     const hostsim_place *blobs = &sim->config.blobs;
-    testfit_sure(simfs_init(&sim->data_fs, sim->data_storage, sizeof sim->data_storage, HOSTSIM_DATA_FILES, HOSTSIM_DATA_BYTES));
+    testfit_sure(simfs_init(&sim->data_fs, (simfs_storage){sim->data_storage, sizeof sim->data_storage}, HOSTSIM_DATA_FILES, HOSTSIM_DATA_BYTES));
     if (blobs->storage == NULL ||
-        !simfs_init(&sim->blob_fs, blobs->storage, blobs->storage_bytes, HOSTSIM_BLOB_FILES, blobs->data_bytes)) {
-        testfit_sure(simfs_init(&sim->blob_fs, sim->blob_storage, sizeof sim->blob_storage, HOSTSIM_BLOB_FILES,
-                         HOSTSIM_BLOB_BYTES));
+        !simfs_init(&sim->blob_fs, (simfs_storage){blobs->storage, blobs->storage_bytes}, HOSTSIM_BLOB_FILES, blobs->data_bytes)) {
+        testfit_sure(simfs_init(&sim->blob_fs, (simfs_storage){sim->blob_storage, sizeof sim->blob_storage}, HOSTSIM_BLOB_FILES, HOSTSIM_BLOB_BYTES));
     }
-    testfit_sure(simfs_init(&sim->secret_fs, sim->secret_storage, sizeof sim->secret_storage, HOSTSIM_SECRET_FILES,
-                     HOSTSIM_SECRET_BYTES));
-    testfit_sure(simfs_init(&sim->key_fs, sim->key_storage, sizeof sim->key_storage, HOSTSIM_KEY_FILES, HOSTSIM_KEY_BYTES));
+    testfit_sure(simfs_init(&sim->secret_fs, (simfs_storage){sim->secret_storage, sizeof sim->secret_storage}, HOSTSIM_SECRET_FILES, HOSTSIM_SECRET_BYTES));
+    testfit_sure(simfs_init(&sim->key_fs, (simfs_storage){sim->key_storage, sizeof sim->key_storage}, HOSTSIM_KEY_FILES, HOSTSIM_KEY_BYTES));
     if (sim->config.data.ops == NULL) sim->config.data = simfs_port(&sim->data_fs);
 }
 

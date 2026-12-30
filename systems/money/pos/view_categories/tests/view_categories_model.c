@@ -110,11 +110,14 @@ static void vcm_sync(vcm_model *model, const items_view *shown) {
     }
 }
 
+static const char *vcm_sale_text(uint8_t sale) {
+    if (sale == ITEMS_SALE_RETIRED) return "retired";
+    if (sale == ITEMS_SALE_DELETED) return "deleted on the POS";
+    if (sale == ITEMS_SALE_GONE) return "gone from the POS";
+    return "on sale";
+}
+
 void vcm_product_line(vcm_model *model, const items_view *shown) {
-    const char *sale = "on sale";
-    if (shown->sale == ITEMS_SALE_RETIRED) sale = "retired";
-    if (shown->sale == ITEMS_SALE_DELETED) sale = "deleted on the POS";
-    if (shown->sale == ITEMS_SALE_GONE) sale = "gone from the POS";
     vcm_product_id(model, shown->pos_id, shown->key);
     vcm_words(model, " | ");
     if (shown->name.len == 0u) vcm_words(model, "(no name)");
@@ -124,7 +127,7 @@ void vcm_product_line(vcm_model *model, const items_view *shown) {
     vcm_words(model, " EUR | ");
     vcm_groups(model, shown);
     vcm_words(model, " | ");
-    vcm_words(model, sale);
+    vcm_words(model, vcm_sale_text(shown->sale));
     vcm_words(model, " | ");
     vcm_sync(model, shown);
     if ((shown->flags & POS_FLAG_NAME_CUT) != 0u) vcm_words(model, " | name shortened");

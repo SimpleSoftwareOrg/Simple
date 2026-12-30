@@ -142,7 +142,8 @@ static bool one_pass_list(const mcp_server_t *server, const mcp_in_t *request, c
         !core_buf_init(body, one_body_memory, sizeof one_body_memory)) {
         return false;
     }
-    return mcp_handle(server, request, &arena, &text, body, status);
+    mcp_scratch_t scratch = {&arena, &text, body};
+    return mcp_handle(server, request, &scratch, status);
 }
 
 static size_t wide_list_length(size_t description) {

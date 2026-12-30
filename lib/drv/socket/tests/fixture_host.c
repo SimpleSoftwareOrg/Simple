@@ -217,7 +217,7 @@ static bool loop_ready(void) {
 
 void socket_kit_reset(void) {
     memset(&room, 0, sizeof room);
-    testfit_sure(simfs_init(&kit_event_fs, event_storage, sizeof event_storage, EVENT_FILES, EVENT_DATA_BYTES));
+    testfit_sure(simfs_init(&kit_event_fs, (simfs_storage){event_storage, sizeof event_storage}, EVENT_FILES, EVENT_DATA_BYTES));
     simclock_init(&socket_kit_clock, FIXTURE_CLOCK_START_MS);
     simclock_wall_set(&socket_kit_clock, FIXTURE_WALL_SECONDS, 0);
     simrng_seed(&rng, RANDOM_SEED);

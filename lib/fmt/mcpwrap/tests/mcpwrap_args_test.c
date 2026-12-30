@@ -49,7 +49,7 @@ static wrapkit_scratch *routed_call(ctest_t *test, const char *body) {
 
 static const json_value_t *parsed(core_str_t text) {
     const json_value_t *root = NULL;
-    if (json_parse(&parse_arena, text, NULL, &root, NULL) != JSON_OK) {
+    if (json_parse(&parse_arena, text, NULL, (json_output_t){&root, NULL}) != JSON_OK) {
         return NULL;
     }
     return root;

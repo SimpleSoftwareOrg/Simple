@@ -152,7 +152,7 @@ static bool kit_read(blockpage_kit *kit) {
     const char *end = strchr(first, '\n');
     if (end == NULL || bytes > BLOCKPAGE_TEXT_BYTES) return false;
     core_str_t text = {.ptr = first, .len = (size_t)(end - first)};
-    if (json_parse(&kit_read_arena, text, NULL, &line, NULL) != JSON_OK) return false;
+    if (json_parse(&kit_read_arena, text, NULL, (json_output_t){&line, NULL}) != JSON_OK) return false;
     kit->data = json_obj_get(json_obj_get(line, kit_str("createSurface")), kit_str("dataModel"));
     kit->parts = json_obj_get(json_obj_get(line, kit_str("createSurface")), kit_str("components"));
     return kit_weighed(kit) && kit_whole(kit);

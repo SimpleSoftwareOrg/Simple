@@ -180,7 +180,7 @@ static void load_credentials(fuzz_bytes *bytes) {
     ports_kfs_t files = simfs_port(&secret_fs);
     core_str_t text = compose(bytes);
     int code;
-    require(simfs_init(&secret_fs, secret_storage, sizeof secret_storage, SECRET_FILES, SECRET_BYTES));
+    require(simfs_init(&secret_fs, (simfs_storage){secret_storage, sizeof secret_storage}, SECRET_FILES, SECRET_BYTES));
     require(files.ops->replace(files.ctx, core_str_from_cstr("credentials"), text.ptr, text.len, 0600) == PORTS_KFS_OK);
     memset(&memory.args, 0, sizeof memory.args);
     memset(&memory.access, 0, sizeof memory.access);

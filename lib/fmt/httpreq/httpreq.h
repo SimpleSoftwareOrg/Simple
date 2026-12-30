@@ -31,11 +31,17 @@ enum {
     HTTP_REQ_MAX_VALUE = 1024  /* longest field value, in bytes */
 };
 
-/* One extra header field; both slices are borrowed for the duration of the call. */
 typedef struct http_field_t {
     core_str_t name;
     core_str_t value;
 } http_field_t;
+
+typedef struct http_get_options_t {
+    core_str_t product;
+    core_str_t version;
+    const http_field_t *extra;
+    size_t n_extra;
+} http_get_options_t;
 
 /* Appends exactly
  *   "GET <target> HTTP/1.1\r\nHost: <host>[:<port>]\r\nUser-Agent: <product>/<version>\r\n"
@@ -62,8 +68,8 @@ typedef struct http_field_t {
  * unspecified).
  * http_request_write is NOT implemented through this function; with the same product and n_extra == 0 both write
  * the same bytes. */
-__attribute__((warn_unused_result)) http_status_t http_request_write_with(core_buf_t *out, const http_url_t *url, core_str_t product, core_str_t version,
-                                                                          const http_field_t *extra, size_t n_extra);
+__attribute__((warn_unused_result)) http_status_t http_request_write_with(core_buf_t *out, const http_url_t *url,
+                                                                          const http_get_options_t *options);
 
 /* ---- http_request_write_req: GET, POST or PUT with a caller-chosen product, extra fields and a body ---- */
 

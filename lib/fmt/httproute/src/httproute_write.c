@@ -32,10 +32,12 @@ bool httproute_write_bare(uint16_t status, uint8_t allow_verbs, core_buf_t *answ
         return false;
     }
     header = (httpsrv_hdr_t){{allow_name, sizeof allow_name - 1u}, core_buf_str(&allow)};
-    return httpsrv_write_response(answer, status, &header, header.value.len > 0 ? 1u : 0u, (core_str_t){NULL, 0}, false);
+    httpsrv_response_t response = {status, &header, header.value.len > 0 ? 1u : 0u, (core_str_t){NULL, 0}, false};
+    return httpsrv_write_response(answer, &response);
 }
 
 bool httproute_write_json(uint16_t status, core_str_t body, core_buf_t *answer) {
     httpsrv_hdr_t header = {{content_type_name, sizeof content_type_name - 1u}, {json_type, sizeof json_type - 1u}};
-    return httpsrv_write_response(answer, status, &header, 1u, body, false);
+    httpsrv_response_t response = {status, &header, 1u, body, false};
+    return httpsrv_write_response(answer, &response);
 }

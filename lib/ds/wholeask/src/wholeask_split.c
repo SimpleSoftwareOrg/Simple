@@ -92,7 +92,7 @@ wholeask_rc wholeask_split(const wholeask_case *given, uint32_t parts, wholeask_
     ready = prepare(given, room);
     if (ready != WHOLEASK_CUT) return ready;
     if (given->count < parts) return WHOLEASK_TOO_FEW;
-    (void)wholeask_deal(given, parts, room);
+    wholeask_deal(given, parts, room, NULL);
     write_parts(given, parts, room, cut);
     return WHOLEASK_CUT;
 }
@@ -102,7 +102,8 @@ uint32_t wholeask_parts(const wholeask_case *given, uint64_t goal_ms, wholeask_r
     uint32_t best = 1;
     if (prepare(given, room) != WHOLEASK_CUT) return 1;
     for (uint32_t parts = 1; parts <= BUILDASK_PARTS; parts++) {
-        uint64_t longest_ms = wholeask_deal(given, parts, room);
+        uint64_t longest_ms = 0;
+        wholeask_deal(given, parts, room, &longest_ms);
         if (longest_ms <= goal_ms) return parts;
         if (longest_ms >= least_ms) continue;
         least_ms = longest_ms;

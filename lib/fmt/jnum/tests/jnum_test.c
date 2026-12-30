@@ -11,32 +11,28 @@
 #define MARK_I (INT64_C(0x1234567890ab))
 #define MARK_U (UINT64_C(0xfedcba9876543210))
 
-/* Scans text[start..n) (the buffer is longer than n by the caller's design: bytes past n must not be read). */
-static bool scan(const char *text, size_t n, size_t start, size_t *end, size_t *err) {
-    return jnum_scan((const unsigned char *)text, n, start, end, err);
+static bool scan(const char *text, size_t n, size_t start, jnum_out_t *out) {
+    return jnum_scan((jnum_span_t){(const unsigned char *)text, n}, start, out);
 }
 
-/* Scans `num` followed by bytes that would continue a number if they were in range; expects success ending at
- * len(num), also with one non-continuing byte in range and behind an offset. */
 static void ok_scan(ctest_t *t, const char *num) {
     char buf[96];
-    size_t n = strlen(num), end = MARK_END, err = MARK_END;
+    size_t n = strlen(num);
+    jnum_out_t out = {MARK_END, MARK_END};
     memcpy(buf, num, n);
     memcpy(buf + n, "9.5e+3", 7);
-    CHECK(t, scan(buf, n, 0, &end, &err));
-    CHECK_EQ_U64(t, end, n);
-    CHECK_EQ_U64(t, err, MARK_END);
-    /* followed by a byte that cannot continue it, in range: the same end */
+    CHECK(t, scan(buf, n, 0, &out));
+    CHECK_EQ_U64(t, out.end, n);
+    CHECK_EQ_U64(t, out.err, MARK_END);
     buf[n] = 'x';
-    end = MARK_END;
-    CHECK(t, scan(buf, n + 1, 0, &end, &err));
-    CHECK_EQ_U64(t, end, n);
-    /* behind an offset */
+    out.end = MARK_END;
+    CHECK(t, scan(buf, n + 1, 0, &out));
+    CHECK_EQ_U64(t, out.end, n);
     memmove(buf + 3, buf, n + 1);
     memcpy(buf, "ab,", 3);
-    end = MARK_END;
-    CHECK(t, scan(buf, n + 4, 3, &end, &err));
-    CHECK_EQ_U64(t, end, n + 3);
+    out.end = MARK_END;
+    CHECK(t, scan(buf, n + 4, 3, &out));
+    CHECK_EQ_U64(t, out.end, n + 3);
 }
 
 static void t_scan_valid(ctest_t *t) {
@@ -51,10 +47,10 @@ static void t_scan_valid(ctest_t *t) {
     }
 }
 
-/* tmpl holds the number with a '^' at the offset the error is expected at; true: scan fails there. */
 static void err_scan(ctest_t *t, const char *tmpl) {
     char buf[96];
-    size_t at = SIZE_MAX, i, o = 0, end = MARK_END, err = MARK_END;
+    size_t at = SIZE_MAX, i, o = 0;
+    jnum_out_t out = {MARK_END, MARK_END};
     for (i = 0; tmpl[i] != '\0'; i++) {
         if (tmpl[i] == '^' && at == SIZE_MAX) {
             at = o;
@@ -62,11 +58,11 @@ static void err_scan(ctest_t *t, const char *tmpl) {
             buf[o++] = tmpl[i];
         }
     }
-    memcpy(buf + o, "99", 3); /* digits right past the end must not be read */
+    memcpy(buf + o, "99", 3);
     CHECK(t, at != SIZE_MAX);
-    CHECK(t, !scan(buf, o, 0, &end, &err));
-    CHECK_EQ_U64(t, err, at);
-    CHECK_EQ_U64(t, end, MARK_END);
+    CHECK(t, !scan(buf, o, 0, &out));
+    CHECK_EQ_U64(t, out.err, at);
+    CHECK_EQ_U64(t, out.end, MARK_END);
 }
 
 static void t_minus_needs_a_digit(ctest_t *t) {
@@ -112,35 +108,32 @@ static void t_stops_before_non_continuation(ctest_t *t) {
     } c[] = {{"1x", 1}, {"0x10", 1}, {"1.5.2", 3}, {"1e5e", 3}, {"1e5.5", 3}, {"1_000", 1}, {"1+1", 1}, {"1-1", 1},
              {"-1-1", 2}, {"1,", 1}, {"1 2", 1}, {"1]", 1}, {"1}", 1}, {"1:", 1}, {"0.5.", 3}, {"123abc", 3}, {"-5f", 2},
              {"1E5E", 3}, {"0.5e1.", 5}};
-    size_t i, end, err = MARK_END;
-    for (i = 0; i < sizeof c / sizeof c[0]; i++) {
-        end = MARK_END;
-        CHECK(t, scan(c[i].text, strlen(c[i].text), 0, &end, &err));
-        CHECK_EQ_U64(t, end, c[i].end);
+    jnum_out_t out = {MARK_END, MARK_END};
+    for (size_t i = 0; i < sizeof c / sizeof c[0]; i++) {
+        out.end = MARK_END;
+        CHECK(t, scan(c[i].text, strlen(c[i].text), 0, &out));
+        CHECK_EQ_U64(t, out.end, c[i].end);
     }
-    CHECK_EQ_U64(t, err, MARK_END);
+    CHECK_EQ_U64(t, out.err, MARK_END);
 }
 
-/* The input ends inside a number: bytes past n are never read, whatever they are. */
 static void t_end_of_input_cuts_the_number(ctest_t *t) {
     static const char buf[] = "12.5e+12 345";
-    /* n: 1 "1", 2 "12", 3 "12." (error at 3), 4 "12.5", 5 "12.5e" (5), 6 "12.5e+" (6), 7 "12.5e+1", 8 "12.5e+12" */
     static const bool good[] = {true, true, false, true, false, false, true, true};
-    size_t n, end, err;
-    for (n = 1; n <= 8; n++) {
-        end = MARK_END;
-        err = MARK_END;
-        CHECK(t, scan(buf, n, 0, &end, &err) == good[n - 1]);
-        CHECK_EQ_U64(t, good[n - 1] ? end : err, n);
-        CHECK_EQ_U64(t, good[n - 1] ? err : end, MARK_END);
+    jnum_out_t out;
+    for (size_t n = 1; n <= 8; n++) {
+        out = (jnum_out_t){MARK_END, MARK_END};
+        CHECK(t, scan(buf, n, 0, &out) == good[n - 1]);
+        CHECK_EQ_U64(t, good[n - 1] ? out.end : out.err, n);
+        CHECK_EQ_U64(t, good[n - 1] ? out.err : out.end, MARK_END);
     }
-    end = MARK_END;
-    CHECK(t, !scan("-1", 1, 0, &end, &err));
-    CHECK_EQ_U64(t, err, 1);
-    CHECK(t, scan("0", 1, 0, &end, &err));
-    CHECK_EQ_U64(t, end, 1);
-    CHECK(t, !scan("-0", 1, 0, &end, &err));
-    CHECK_EQ_U64(t, err, 1);
+    out.end = MARK_END;
+    CHECK(t, !scan("-1", 1, 0, &out));
+    CHECK_EQ_U64(t, out.err, 1);
+    CHECK(t, scan("0", 1, 0, &out));
+    CHECK_EQ_U64(t, out.end, 1);
+    CHECK(t, !scan("-0", 1, 0, &out));
+    CHECK_EQ_U64(t, out.err, 1);
 }
 
 typedef struct conv_case_t {

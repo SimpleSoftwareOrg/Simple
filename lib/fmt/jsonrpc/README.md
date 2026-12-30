@@ -59,7 +59,7 @@ Complexity: `json_parse` on the body (linear in its length) plus three member lo
 
 - `jsonrpc_result_begin(w, id)` writes `{"jsonrpc":"2.0","id":<id>,"result":` and leaves the writer positioned for
   the result value; the caller writes exactly one JSON value and calls `jsonrpc_result_end(w)`, which closes it.
-- `jsonrpc_error(w, id, code, message, data_supported, n_supported)` writes one complete error response.
+- `jsonrpc_error(w, id, (jsonrpc_err_t){code, message, data_supported, n_supported})` writes one complete error response.
 
 Wire format, compact, members in this order:
 

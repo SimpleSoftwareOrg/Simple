@@ -69,7 +69,7 @@ static usage_collect_rc read_list(void) {
 
 static usage_collect_rc collect_into(const char *directory) {
     usage_collect_rc result;
-    if (posix_fs_open(&usage_state, &posix_fs_sys_libc, NULL, directory, USAGE_STATE_MODE) != PORTS_KFS_OK) {
+    if (posix_fs_open(&usage_state, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){directory, USAGE_STATE_MODE}) != PORTS_KFS_OK) {
         return USAGE_COLLECT_OUTPUT;
     }
     usage_now.state = posix_fs_port(&usage_state);

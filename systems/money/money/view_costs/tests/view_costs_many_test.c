@@ -65,7 +65,7 @@ static const json_value_t *night_read(void) {
     static core_arena_t arena;
     const json_value_t *row = NULL;
     if (!core_arena_init(&arena, bytes, sizeof bytes)) return NULL;
-    return json_parse(&arena, core_str_from_cstr(sheet_written(KIT_DAY)), NULL, &row, NULL) == JSON_OK ? row : NULL;
+    return json_parse(&arena, core_str_from_cstr(sheet_written(KIT_DAY)), NULL, (json_output_t){&row, NULL}) == JSON_OK ? row : NULL;
 }
 
 static int64_t whole_at(const json_value_t *row, const char *name) {

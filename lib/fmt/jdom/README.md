@@ -5,8 +5,9 @@ No I/O, no allocation outside the caller's arena, no recursion and no writable s
 
 ## Parsing
 
-`json_parse(arena, input, limits, root, err_offset)` parses one JSON value from `input` into the caller's
-`core_arena_t`. On success `*root` is the DOM root and `*err_offset` is 0. The DOM and every decoded string,
+`json_parse(arena, input, limits, output)` parses one JSON value from `input` into the caller's
+`core_arena_t`, writing the result to `*output.root` and the offset to `*output.err_offset` (if non-NULL). On success
+`*output.root` is the DOM root and `*output.err_offset` is 0. The DOM and every decoded string,
 key and number text live in the arena, so `input` may be overwritten or freed afterwards. On failure `*root`
 is NULL, the arena is rewound to its state before the call and `*err_offset` is the first bad byte offset
 (or the input length when input ends too early). `json_parse` returns a `json_err_t`.

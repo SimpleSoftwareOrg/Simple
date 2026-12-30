@@ -2,6 +2,8 @@
 
 #include "lib/view/answerbar/src/answerbar_internal.h"
 
+enum { PAIR_CHOICE = 2 };
+
 typedef struct words_pair {
     const char *words;
     const char *follows;
@@ -66,7 +68,7 @@ static void words_answer(const answerbar_bar *bar, const answerbar_decision *dec
 static void words_choose(uint32_t count, core_buf_t *line) {
     words_put(line, "Choose 1");
     if (count > 1) {
-        words_put(line, count == 2 ? " or " : " to ");
+        words_put(line, count == PAIR_CHOICE ? " or " : " to ");
         core_buf_put_u64(line, count);
     }
     words_put(line, " first");

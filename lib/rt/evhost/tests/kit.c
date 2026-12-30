@@ -175,7 +175,7 @@ void kit_clear_outlet(void) {
 }
 
 void kit_reset(void) {
-    testfit_sure(simfs_init(&kit_fs, fs_storage, sizeof fs_storage, KIT_FILES, KIT_DATA_BYTES));
+    testfit_sure(simfs_init(&kit_fs, (simfs_storage){fs_storage, sizeof fs_storage}, KIT_FILES, KIT_DATA_BYTES));
     simclock_init(&kit_clock, 1);
     simclock_wall_set(&kit_clock, KIT_WALL_SECONDS, KIT_WALL_MS);
     simrng_seed(&kit_rng, KIT_RNG_SEED);

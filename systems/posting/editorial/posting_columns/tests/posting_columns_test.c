@@ -443,7 +443,7 @@ static const json_value_t *posting_columns_test_write_dom(ctest_t *test, const r
     CHECK(test, rows_data_write(data, place, &words, &posting_columns_test_writer));
     CHECK(test, json_w_done(&posting_columns_test_writer));
     (void)core_arena_init(arena, posting_columns_test_arena_mem, sizeof posting_columns_test_arena_mem);
-    CHECK_EQ_U64(test, json_parse(arena, core_buf_str(&out), NULL, &root, NULL), JSON_OK);
+    CHECK_EQ_U64(test, json_parse(arena, core_buf_str(&out), NULL, (json_output_t){&root, NULL}), JSON_OK);
     return root;
 }
 

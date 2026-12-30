@@ -41,7 +41,7 @@ static bool rig(uint32_t nf, size_t cap) {
     if (b == 0 || b > STORE_MAX) return false;
     memset(g_raw, GB, sizeof g_raw);
     g_bytes = b;
-    ok = simfs_init(&g_fs, g_raw + GUARD, b, nf, cap);
+    ok = simfs_init(&g_fs, (simfs_storage){g_raw + GUARD, b}, nf, cap);
     g_k = simfs_port(&g_fs);
     return ok;
 }
@@ -155,21 +155,26 @@ static void t_init_fresh(ctest_t *t) {
     CHECK(t, guards_ok());
 }
 
+static void check_init_bad(ctest_t *t, simfs_storage storage, uint32_t nf, size_t cap) {
+    static simfs_t other;
+    CHECK(t, !simfs_init(&other, storage, nf, cap));
+}
+
 static void t_init_rejects(ctest_t *t) {
     static simfs_t other;
     size_t b = simfs_storage_bytes(NF, CAP);
     unsigned char *st = g_raw + GUARD;
     CHECK(t, rig(NF, CAP));
-    CHECK(t, !simfs_init(NULL, st, b, NF, CAP));
-    CHECK(t, !simfs_init(&other, NULL, b, NF, CAP));
-    CHECK(t, !simfs_init(&other, st, b - 1u, NF, CAP));
-    CHECK(t, !simfs_init(&other, st, 0, NF, CAP));
-    CHECK(t, !simfs_init(&other, st + 1, b, NF, CAP));
-    CHECK(t, !simfs_init(&other, st + 8, b, NF, CAP));
-    CHECK(t, !simfs_init(&other, st, b, 0, CAP));
-    CHECK(t, !simfs_init(&other, st, b, 65536u, CAP));
-    CHECK(t, !simfs_init(&other, st, 1u << 20, NF, SIMFS_MAX_IO + 1u));
-    CHECK(t, simfs_init(&other, st, b, NF, CAP));
+    CHECK(t, !simfs_init(NULL, (simfs_storage){st, b}, NF, CAP));
+    check_init_bad(t, (simfs_storage){NULL, b}, NF, CAP);
+    check_init_bad(t, (simfs_storage){st, b - 1u}, NF, CAP);
+    check_init_bad(t, (simfs_storage){st, 0}, NF, CAP);
+    check_init_bad(t, (simfs_storage){st + 1, b}, NF, CAP);
+    check_init_bad(t, (simfs_storage){st + 8, b}, NF, CAP);
+    check_init_bad(t, (simfs_storage){st, b}, 0, CAP);
+    check_init_bad(t, (simfs_storage){st, b}, 65536u, CAP);
+    check_init_bad(t, (simfs_storage){st, 1u << 20}, NF, SIMFS_MAX_IO + 1u);
+    CHECK(t, simfs_init(&other, (simfs_storage){st, b}, NF, CAP));
 }
 
 static void t_init_failure_keeps_fs(ctest_t *t) {
@@ -177,9 +182,9 @@ static void t_init_failure_keeps_fs(ctest_t *t) {
     CHECK(t, rig(NF, CAP));
     CHECK_EQ_I64(t, put("keep", "me"), E_OK);
     b = simfs_storage_bytes(NF, CAP);
-    CHECK(t, !simfs_init(&g_fs, g_raw + GUARD, b - 1u, NF, CAP));
-    CHECK(t, !simfs_init(&g_fs, NULL, b, NF, CAP));
-    CHECK(t, !simfs_init(&g_fs, g_raw + GUARD, b, 0, CAP));
+    CHECK(t, !simfs_init(&g_fs, (simfs_storage){g_raw + GUARD, b - 1u}, NF, CAP));
+    CHECK(t, !simfs_init(&g_fs, (simfs_storage){NULL, b}, NF, CAP));
+    CHECK(t, !simfs_init(&g_fs, (simfs_storage){g_raw + GUARD, b}, 0, CAP));
     want(t, "keep", "me");
     CHECK_EQ_U64(t, simfs_steps(&g_fs), 4);
 }
@@ -189,7 +194,7 @@ static void t_reinit_starts_over(ctest_t *t) {
     CHECK_EQ_I64(t, put("a", "123"), E_OK);
     CHECK(t, arm(SIMFS_FAULT_FSYNC_IO, 1));
     CHECK(t, arm(SIMFS_FAULT_NO_SPACE, 0));
-    CHECK(t, simfs_init(&g_fs, g_raw + GUARD, g_bytes, NF, CAP));
+    CHECK(t, simfs_init(&g_fs, (simfs_storage){g_raw + GUARD, g_bytes}, NF, CAP));
     gone(t, "a");
     CHECK_EQ_U64(t, simfs_steps(&g_fs), 0);
     CHECK_EQ_U64(t, simfs_fsyncs(&g_fs), 0);
@@ -199,38 +204,40 @@ static void t_reinit_starts_over(ctest_t *t) {
     want(t, "b", "xyz");
 }
 
+static void check_zero_ops(ctest_t *t, ports_kfs_t k, size_t *n, uint32_t *cnt) {
+    char buf[4];
+    bool more = true;
+    uint64_t fb = 5;
+    core_str_t nm = {"a", 1};
+    core_str_t none = {NULL, 0};
+    CHECK_EQ_I64(t, k.ops->read_all(k.ctx, nm, buf, sizeof buf, n), E_ARG);
+    CHECK_EQ_I64(t, k.ops->replace(k.ctx, nm, "x", 1, 0644), E_ARG);
+    CHECK_EQ_I64(t, k.ops->append_sync(k.ctx, nm, "x", 1), E_ARG);
+    CHECK_EQ_I64(t, k.ops->list(k.ctx, none, g_e, 2, cnt, &more), E_ARG);
+    CHECK_EQ_I64(t, k.ops->remove(k.ctx, nm), E_ARG);
+    CHECK_EQ_I64(t, k.ops->free_bytes(k.ctx, &fb), E_ARG);
+    CHECK_EQ_U64(t, fb, 5);
+}
+
 static void t_zero_state(ctest_t *t) {
     simfs_t z;
     ports_kfs_t k;
-    char buf[4];
     size_t n = 5;
     uint32_t cnt = 5;
-    bool more = true;
-    ports_kfs_dirent_t *e = g_e;
-    uint64_t fb = 5;
     uint16_t m = 5;
     core_str_t nm = {"a", 1};
-    core_str_t none = {NULL, 0};
+    simfs_fault_t f = {SIMFS_FAULT_CRASH, 1};
     memset(&z, 0, sizeof z);
     k = simfs_port(&z);
     CHECK(t, k.ops != NULL);
-    CHECK_EQ_I64(t, k.ops->read_all(k.ctx, nm, buf, sizeof buf, &n), E_ARG);
-    CHECK_EQ_I64(t, k.ops->replace(k.ctx, nm, "x", 1, 0644), E_ARG);
-    CHECK_EQ_I64(t, k.ops->append_sync(k.ctx, nm, "x", 1), E_ARG);
-    CHECK_EQ_I64(t, k.ops->list(k.ctx, none, e, 2, &cnt, &more), E_ARG);
-    CHECK_EQ_I64(t, k.ops->remove(k.ctx, nm), E_ARG);
-    CHECK_EQ_I64(t, k.ops->free_bytes(k.ctx, &fb), E_ARG);
+    check_zero_ops(t, k, &n, &cnt);
     CHECK_EQ_U64(t, n, 5);
     CHECK_EQ_U64(t, cnt, 5);
-    CHECK_EQ_U64(t, fb, 5);
     CHECK_EQ_U64(t, simfs_steps(&z), 0);
     CHECK_EQ_U64(t, simfs_fsyncs(&z), 0);
     CHECK(t, !simfs_mode(&z, nm, &m));
     CHECK_EQ_U64(t, m, 5);
-    {
-        simfs_fault_t f = {SIMFS_FAULT_CRASH, 1};
-        CHECK(t, !simfs_fault(&z, &f));
-    }
+    CHECK(t, !simfs_fault(&z, &f));
     CHECK(t, rig(NF, CAP));
 }
 
@@ -246,10 +253,9 @@ static void t_null_ctx(ctest_t *t) {
     CHECK_EQ_I64(t, k.ops->remove(NULL, nm), E_ARG);
 }
 
-static void t_fault_arming(ctest_t *t) {
+static void check_arm_rejected(ctest_t *t) {
     simfs_fault_t f = {SIMFS_FAULT_NONE, 0};
     simfs_fault_t bad = {(simfs_fault_kind_t)99, 1};
-    CHECK(t, rig(NF, CAP));
     CHECK(t, !simfs_fault(NULL, &f));
     CHECK(t, !simfs_fault(&g_fs, NULL));
     CHECK(t, simfs_fault(&g_fs, &f));
@@ -257,15 +263,24 @@ static void t_fault_arming(ctest_t *t) {
     CHECK(t, !arm(SIMFS_FAULT_FSYNC_IO, 0));
     CHECK(t, !arm(SIMFS_FAULT_RENAME_IO, 0));
     CHECK(t, !arm(SIMFS_FAULT_CRASH, 0));
-    CHECK_EQ_I64(t, put("a", "1"), E_OK);
-    CHECK_EQ_I64(t, app("a", "2"), E_OK);
-    CHECK_EQ_I64(t, del("a"), E_OK);
+}
+
+static void check_arm_accepted(ctest_t *t) {
     CHECK(t, arm(SIMFS_FAULT_NO_SPACE, 0));
     CHECK(t, arm(SIMFS_FAULT_TORN_APPEND, 0));
     CHECK(t, arm(SIMFS_FAULT_FSYNC_IO, 1));
     CHECK(t, arm(SIMFS_FAULT_RENAME_IO, 1));
     CHECK(t, arm(SIMFS_FAULT_CRASH, 1));
     CHECK(t, arm(SIMFS_FAULT_NONE, 7));
+}
+
+static void t_fault_arming(ctest_t *t) {
+    CHECK(t, rig(NF, CAP));
+    check_arm_rejected(t);
+    CHECK_EQ_I64(t, put("a", "1"), E_OK);
+    CHECK_EQ_I64(t, app("a", "2"), E_OK);
+    CHECK_EQ_I64(t, del("a"), E_OK);
+    check_arm_accepted(t);
     CHECK_EQ_I64(t, put("b", "1"), E_OK);
     CHECK_EQ_U64(t, freeb(), CAP - 1u);
 }

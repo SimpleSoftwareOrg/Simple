@@ -59,12 +59,12 @@ static void t_a_chunk_comes_due_at_its_time(ctest_t *test) {
     CHECK(test, hostsim_client_at(&fix_sim, began, PIECE_ONE, sizeof PIECE_ONE - 1u) == 1);
     CHECK(test, hostsim_client_more(&fix_sim, 1, began + 400, (core_str_t){PIECE_TWO, sizeof PIECE_TWO - 1u}));
     CHECK_EQ_I64(test, plis_accept(&listener, &conn), PLIS_OK);
-    CHECK_EQ_I64(test, plis_recv(&listener, conn, buffer, sizeof buffer, &got), PLIS_OK);
+    CHECK_EQ_I64(test, plis_recv(&listener, conn, (plis_room_t){buffer, sizeof buffer}, &got), PLIS_OK);
     CHECK_EQ_U64(test, got, sizeof PIECE_ONE - 1u);
-    CHECK_EQ_I64(test, plis_recv(&listener, conn, buffer, sizeof buffer, &got), PLIS_AGAIN);
+    CHECK_EQ_I64(test, plis_recv(&listener, conn, (plis_room_t){buffer, sizeof buffer}, &got), PLIS_AGAIN);
     CHECK_EQ_I64(test, plis_wait_some(&listener, 1u << conn, 1000), PLIS_OK);
     CHECK_EQ_U64(test, hostsim_now(&fix_sim) - began, 400);
-    CHECK_EQ_I64(test, plis_recv(&listener, conn, buffer, sizeof buffer, &got), PLIS_OK);
+    CHECK_EQ_I64(test, plis_recv(&listener, conn, (plis_room_t){buffer, sizeof buffer}, &got), PLIS_OK);
     CHECK_EQ_U64(test, got, sizeof PIECE_TWO - 1u);
 }
 
@@ -78,12 +78,12 @@ static void t_an_end_and_a_reset_reach_the_reader(ctest_t *test) {
     CHECK(test, hostsim_client_at(&fix_sim, hostsim_now(&fix_sim), NULL, 0) == 2);
     CHECK(test, hostsim_client_reset(&fix_sim, 2, hostsim_now(&fix_sim)));
     CHECK_EQ_I64(test, plis_accept(&listener, &conn), PLIS_OK);
-    CHECK_EQ_I64(test, plis_recv(&listener, conn, buffer, sizeof buffer, &got), PLIS_OK);
-    CHECK_EQ_I64(test, plis_recv(&listener, conn, buffer, sizeof buffer, &got), PLIS_OK);
+    CHECK_EQ_I64(test, plis_recv(&listener, conn, (plis_room_t){buffer, sizeof buffer}, &got), PLIS_OK);
+    CHECK_EQ_I64(test, plis_recv(&listener, conn, (plis_room_t){buffer, sizeof buffer}, &got), PLIS_OK);
     CHECK_EQ_U64(test, got, 0);
     CHECK_EQ_I64(test, plis_accept(&listener, &conn), PLIS_OK);
-    CHECK_EQ_I64(test, plis_recv(&listener, conn, buffer, sizeof buffer, &got), PLIS_NET);
-    CHECK_EQ_I64(test, plis_send(&listener, conn, buffer, 1, &got), PLIS_NET);
+    CHECK_EQ_I64(test, plis_recv(&listener, conn, (plis_room_t){buffer, sizeof buffer}, &got), PLIS_NET);
+    CHECK_EQ_I64(test, plis_send(&listener, conn, (plis_bytes_t){buffer, 1}, &got), PLIS_NET);
 }
 
 static void t_closing_the_listener_refuses_the_waiting_clients(ctest_t *test) {

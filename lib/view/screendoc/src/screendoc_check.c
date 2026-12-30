@@ -12,7 +12,7 @@ static const json_value_t *check_read(screendoc_judge *judge, const screendoc_in
         screendoc_say(judge, screendoc_at("screen"), "is longer than 32768 bytes. Take parts out, or make a second screen.");
         return NULL;
     }
-    json_err_t error = json_parse(input->arena, input->text, &limits, &root, &place);
+    json_err_t error = json_parse(input->arena, input->text, &limits, (json_output_t){&root, &place});
     if (error == JSON_OK) return root;
     if (error == JSON_E_LIMIT || error == JSON_E_NOMEM || error == JSON_E_DEPTH) {
         screendoc_say(judge, screendoc_at("screen"), "holds too many values, or lists inside lists too deep. Take parts out.");

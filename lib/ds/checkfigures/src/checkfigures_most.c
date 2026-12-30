@@ -2,13 +2,15 @@
 
 #include "lib/ds/checkfigures/checkfigures.h"
 
+enum { SEARCH_HALVES = 2 };
+
 enum { ROOT_MOST = 131072, NEVER_SEEN = 3, SPREADS_SQUARED = 4 };
 
 static uint64_t root_above(uint64_t square) {
     uint64_t low = 0;
     uint64_t high = ROOT_MOST;
     while (low < high) {
-        uint64_t middle = (low + high) / 2u;
+        uint64_t middle = (low + high) / SEARCH_HALVES;
         if (middle * middle < square) low = middle + 1u;
         else high = middle;
     }

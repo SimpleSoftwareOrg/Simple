@@ -10,15 +10,24 @@ static void put_word(core_buf_t *into, const char *word) {
     core_buf_put_str(into, core_str_from_cstr(word));
 }
 
+static void put_meta_value(core_buf_t *into, const talkform *form, talkform_field field) {
+    if (field == TALKFORM_MINUTES) {
+        core_buf_put_u64(into, form->minutes);
+    } else if (field == TALKFORM_ASKED) {
+        core_buf_put_u64(into, form->question);
+    } else if (field == TALKFORM_UNDO) {
+        put_word(into, form->undo == TALKFORM_UNDO_YES ? "yes" : "no");
+    } else {
+        core_buf_put_str(into, form->values[field]);
+    }
+}
+
 static void put_value(core_buf_t *into, const talkform *form, talkform_field field, uint32_t place) {
     switch (field) {
     case TALKFORM_KIND: put_word(into, talkform_kind_words[form->kind]); break;
     case TALKFORM_CHOICE: core_buf_put_str(into, form->choices[place]); break;
     case TALKFORM_DEFAULT: core_buf_put_str(into, form->choices[form->default_choice - 1u]); break;
-    case TALKFORM_MINUTES: core_buf_put_u64(into, form->minutes); break;
-    case TALKFORM_ASKED: core_buf_put_u64(into, form->question); break;
-    case TALKFORM_UNDO: put_word(into, form->undo == TALKFORM_UNDO_YES ? "yes" : "no"); break;
-    default: core_buf_put_str(into, form->values[field]); break;
+    default: put_meta_value(into, form, field); break;
     }
 }
 

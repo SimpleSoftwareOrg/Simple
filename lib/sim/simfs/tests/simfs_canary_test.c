@@ -42,7 +42,7 @@ static bool rig(uint32_t nf, size_t cap) {
     if (b == 0 || b > STORE_MAX) return false;
     memset(g_raw, GB, sizeof g_raw);
     g_bytes = b;
-    ok = simfs_init(&g_fs, g_raw + GUARD, b, nf, cap);
+    ok = simfs_init(&g_fs, (simfs_storage){g_raw + GUARD, b}, nf, cap);
     g_k = simfs_port(&g_fs);
     return ok;
 }
@@ -179,20 +179,21 @@ static void t_bad_client_is_fine_without_faults(ctest_t *t) {
     CHECK(t, cfg_state() == ST_NEW);
 }
 
+static void check_io_fault(ctest_t *t, simfs_fault_kind_t kind, unsigned k) {
+    kerr_t r;
+    CHECK(t, seed());
+    CHECK(t, arm(kind, k));
+    r = good_update(NEW_TXT);
+    CHECK(t, r == E_OK || r == E_IO);
+    CHECK(t, cfg_state() == (r == E_OK ? ST_NEW : ST_OLD));
+    CHECK(t, cfg_state() == (r == E_OK ? ST_NEW : ST_OLD));
+}
+
 static void t_good_client_survives_io_faults(ctest_t *t) {
-    unsigned k;
     simfs_fault_kind_t kinds[2] = {SIMFS_FAULT_FSYNC_IO, SIMFS_FAULT_RENAME_IO};
-    unsigned f;
-    for (f = 0; f < 2; f++) {
-        for (k = 1; k <= 2; k++) {
-            kerr_t r;
-            CHECK(t, seed());
-            CHECK(t, arm(kinds[f], k));
-            r = good_update(NEW_TXT);
-            /* either it failed and the old content is intact, or it succeeded and the new one is */
-            CHECK(t, r == E_OK || r == E_IO);
-            CHECK(t, cfg_state() == (r == E_OK ? ST_NEW : ST_OLD));
-            CHECK(t, cfg_state() == (r == E_OK ? ST_NEW : ST_OLD));
+    for (unsigned f = 0; f < 2; f++) {
+        for (unsigned k = 1; k <= 2; k++) {
+            check_io_fault(t, kinds[f], k);
         }
     }
 }

@@ -91,7 +91,7 @@ static bool view_said_or_write_json(core_arena_t *arena, view_said_row_info *inf
     if (!json_w_init(&view_said_or_writer, &out)) return false;
     if (!rows_data_write(&view_said_or_data, info->place, &words, &view_said_or_writer)) return false;
     CORE_ARENA_START(arena, view_said_or_arena_mem);
-    return json_parse(arena, core_buf_str(&out), NULL, &info->root, NULL) == JSON_OK;
+    return json_parse(arena, core_buf_str(&out), NULL, (json_output_t){&info->root, NULL}) == JSON_OK;
 }
 
 static void view_said_or_fill_info(view_said_row_info *info) {

@@ -2,12 +2,7 @@
 
 static bool is_container(const json_value_t *v) { return v->type == JSON_OBJECT || v->type == JSON_ARRAY; }
 
-/* Emits v (its key first when it is a member) and, for a container, its opening bracket.
- * Returns true if v is a non-empty container to descend into. */
-static bool emit_open(json_writer_t *w, const json_value_t *v, bool member) {
-    if (member) {
-        json_w_key(w, v->key);
-    }
+static void emit_value(json_writer_t *w, const json_value_t *v) {
     switch (v->type) {
     case JSON_OBJECT: json_w_begin_object(w); break;
     case JSON_ARRAY: json_w_begin_array(w); break;
@@ -16,6 +11,15 @@ static bool emit_open(json_writer_t *w, const json_value_t *v, bool member) {
     case JSON_BOOL: json_w_bool(w, v->b); break;
     default: json_w_null(w); break;
     }
+}
+
+/* Emits v (its key first when it is a member) and, for a container, its opening bracket.
+ * Returns true if v is a non-empty container to descend into. */
+static bool emit_open(json_writer_t *w, const json_value_t *v, bool member) {
+    if (member) {
+        json_w_key(w, v->key);
+    }
+    emit_value(w, v);
     return is_container(v) && v->u.c.first != NULL;
 }
 
@@ -31,6 +35,17 @@ static bool is_member(const json_value_t *v, const json_value_t *top) {
     return v != top && v->parent != NULL && v->parent->type == JSON_OBJECT;
 }
 
+static const json_value_t *leave_node(json_writer_t *w, const json_value_t *cur, const json_value_t *top, bool *down) {
+    if (is_container(cur)) {
+        emit_close(w, cur);
+    }
+    if (cur == top) {
+        return NULL;
+    }
+    *down = cur->next != NULL;
+    return *down ? cur->next : cur->parent;
+}
+
 bool json_write(core_buf_t *b, const json_value_t *top) {
     json_writer_t w;
     const json_value_t *cur = top;
@@ -43,14 +58,7 @@ bool json_write(core_buf_t *b, const json_value_t *top) {
             cur = cur->u.c.first;
             continue;
         }
-        if (is_container(cur)) {
-            emit_close(&w, cur);
-        }
-        if (cur == top) {
-            break;
-        }
-        down = cur->next != NULL;
-        cur = down ? cur->next : cur->parent;
+        cur = leave_node(&w, cur, top, &down);
     }
     return json_w_done(&w);
 }

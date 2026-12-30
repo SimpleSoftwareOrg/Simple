@@ -36,10 +36,16 @@ typedef struct jstr_result_t {
     size_t err;
 } jstr_result_t;
 
-/* Decodes the string in in.s[0..in.n) whose opening quote is in.s[start] (start < in.n). Results go to *res as
- * described at jstr_result_t. With dst != NULL the decoded bytes are written (dst has res->out_len room; they are not
- * NUL-terminated); with dst == NULL nothing is written (a counting pass). Nothing is read past in.s[in.n]. A decoded
- * length above max_len fails with JSTR_E_LIMIT as soon as it is reached. */
-__attribute__((warn_unused_result)) jstr_err_t jstr_decode(jstr_span_t in, size_t start, size_t max_len, char *dst, jstr_result_t *res);
+typedef struct jstr_output_t {
+    char *destination;
+    jstr_result_t *result;
+} jstr_output_t;
+
+/* Decodes the string in in.s[0..in.n) whose opening quote is in.s[start] (start < in.n). Results go to *output.result
+ * as described at jstr_result_t. With output.destination != NULL the decoded bytes are written (output.destination has
+ * output.result->out_len room; they are not NUL-terminated); with output.destination == NULL nothing is written (a
+ * counting pass). Nothing is read past in.s[in.n]. A decoded length above max_len fails with JSTR_E_LIMIT as soon as
+ * it is reached. */
+__attribute__((warn_unused_result)) jstr_err_t jstr_decode(jstr_span_t in, size_t start, size_t max_len, jstr_output_t output);
 
 #endif

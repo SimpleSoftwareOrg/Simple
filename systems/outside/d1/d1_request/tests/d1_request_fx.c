@@ -152,7 +152,7 @@ static const json_value_t *parsed(core_str_t body) {
     const json_value_t *root = NULL;
     size_t offset = 0;
     if (!core_arena_init(&arena, room, sizeof room)) return NULL;
-    if (json_parse(&arena, body, NULL, &root, &offset) != JSON_OK) return NULL;
+    if (json_parse(&arena, body, NULL, (json_output_t){&root, &offset}) != JSON_OK) return NULL;
     return root;
 }
 
