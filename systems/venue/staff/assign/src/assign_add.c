@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/venue/staff/assign/src/assign_glue.h"
 
 static uint8_t room_problem(const assign_put_run *run) {
@@ -25,7 +26,7 @@ static shifts_row added_row(const assign_put_run *run) {
     shifts_row row;
     memset(&row, 0, sizeof row);
     row.position = run->put->position;
-    row.slot = (uint8_t)(shifts_top_slot(&run->scope, row.position) + 1u);
+    row.slot = core_at_most_u8((uint64_t)shifts_top_slot(&run->scope, row.position) + 1u, ASSIGN_SLOT_MAX);
     row.flags = STAFF_ROW_ADDED;
     row.person = run->put->person;
     row.pay_cents = STAFF_PAY_NONE;

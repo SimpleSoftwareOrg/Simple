@@ -43,7 +43,8 @@ bool bench_person(uint32_t number, const char *name, const char *email) {
     if (people_image.n_people >= PEOPLE_CAP || strlen(name) > PEOPLE_NAME_MAX || strlen(email) > PEOPLE_EMAIL_MAX) {
         return false;
     }
-    person = &people_image.person[people_image.n_people++];
+    person = &people_image.person[people_image.n_people];
+    people_image.n_people++;
     memset(person, 0, sizeof *person);
     person->number = number;
     person->active = 1;

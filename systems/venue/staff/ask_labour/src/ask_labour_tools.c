@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/argpick/argpick.h"
 #include "systems/venue/staff/ask_labour/src/ask_labour_glue.h"
 
@@ -93,6 +94,6 @@ void ask_labour_export(const ask_labour_run *run) {
     chosen = argpick_exact_word(run->reader, &ask_labour_part_field, &choice);
     ask_labour_offset(run, &answered.offset);
     if (ask_labour_refused(run) || read != ARGS_GIVEN || chosen != ARGS_GIVEN) return;
-    answered.part = (uint8_t)(choice.choice + STAFF_PART_SCHEDULE);
+    answered.part = core_at_most_u8((uint64_t)(choice.choice + STAFF_PART_SCHEDULE), STAFF_PART_HOURS);
     ask_labour_records(run, &answered);
 }

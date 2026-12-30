@@ -2,6 +2,8 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
+#include "rt/conv.h"
 #include "systems/venue/staff/ask_shifts/src/ask_shifts_glue.h"
 
 static const char *const ask_shifts_line_keys[] = {"position", "count", "start_offset_min", "end_offset_min"};
@@ -92,6 +94,16 @@ static bool ask_shifts_line_number(const ask_shifts_line_read *read, const ask_s
     return false;
 }
 
+static int16_t ask_shifts_clamp_i16(int64_t value) {
+    int16_t fitting = 0;
+    if (conv_i64_to_i16(value, &fitting) != CONV_OK) {
+        return value < 0 ? -SHIFTS_OFFSET_MAX_MIN : SHIFTS_OFFSET_MAX_MIN;
+    }
+    if (fitting < -SHIFTS_OFFSET_MAX_MIN) return -SHIFTS_OFFSET_MAX_MIN;
+    if (fitting > SHIFTS_OFFSET_MAX_MIN) return SHIFTS_OFFSET_MAX_MIN;
+    return fitting;
+}
+
 static bool ask_shifts_line(const ask_shifts_run *run, size_t index, const json_value_t *item,
                             staff_request_line *line) {
     ask_shifts_line_read read = {run, index, item};
@@ -106,9 +118,9 @@ static bool ask_shifts_line(const ask_shifts_run *run, size_t index, const json_
     if (!ask_shifts_line_number(&read, &ask_shifts_count_number, &count)) return false;
     if (!ask_shifts_line_number(&read, &ask_shifts_start_number, &start)) return false;
     if (!ask_shifts_line_number(&read, &ask_shifts_end_number, &end)) return false;
-    line->count = (uint8_t)count;
-    line->start_offset = (int16_t)start;
-    line->end_offset = (int16_t)end;
+    line->count = count > 0 ? core_at_most_u8((uint64_t)count, ASK_SHIFTS_COUNT_MAX) : 0u;
+    line->start_offset = ask_shifts_clamp_i16(start);
+    line->end_offset = ask_shifts_clamp_i16(end);
     return true;
 }
 
@@ -128,5 +140,5 @@ void ask_shifts_lines(const ask_shifts_run *run, staff_request_line *lines, uint
         args_fail(run->reader, "shifts: at most 12 shifts in all");
         return;
     }
-    *count = (uint16_t)json_len(list);
+    *count = core_at_most_u16(json_len(list), SHIFTS_LINES_CAP);
 }

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/sim/testfit/testfit.h"
 #include "systems/venue/staff/ask_shifts/tests/ask_shifts_bench.h"
@@ -19,11 +20,8 @@ const char *bench_uuid_of(bench_name name) {
     return name < BENCH_NAMES ? uuids[name] : uuids[0];
 }
 
-static int hex_value(char letter) {
-    if (letter >= '0' && letter <= '9') return letter - '0';
-    if (letter >= 'a' && letter <= 'f') return letter - 'a' + 10;
-    if (letter >= 'A' && letter <= 'F') return letter - 'A' + 10;
-    return -1;
+static int32_t hex_value(char letter) {
+    return core_parse_hex_nibble(letter);
 }
 
 bool bench_uuid(const char *text, uint8_t identity[STAFF_ID_BYTES]) {
