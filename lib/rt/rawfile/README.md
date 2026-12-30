@@ -155,6 +155,20 @@ is visited, created or changed, and the caller opens in full. A header that is n
   group was put aside and another of the same size and count was written in its place, the old place still fits. Whoever
   puts groups aside also drops the places behind the offset.
 
+## Group by group (`rawfile_reader`)
+
+`rawfile_reader_open(reader, file, args)` checks the header and, with `args.begin`, the place, like a read-only `rawfile_open`, and visits
+nothing. Each `rawfile_reader_next(reader, end, &found)` finds, checks and visits one group that ends at or before `end`. `found` false
+with `RAWFILE_OK` means there is no whole group before `end` yet; call again with a later `end`. `reader.place` names the COMMIT of the
+last group and can be used as `begin`. The window stays between the calls, so a large file is not read twice.
+
+- `end` is the synced end of the writer. Bytes before it must be final: a tail that is cut and written anew must not lie before an `end`
+  that was given. An `end` before what the window already holds is `RAWFILE_PLACE`.
+- What a read-only walk calls corrupt is corrupt here too, with `end` in the place of the file's size. After `RAWFILE_CORRUPT` and
+  `RAWFILE_REFUSED` (the visit said no in the middle of a group) the reader is closed.
+- After `RAWFILE_IO`, for example a file shorter than `end`, the reader stands where it stood and can go on.
+- The poison mark is not asked. The reader never writes, and `args.read_only` must be true.
+
 ## A copy on another machine (`rawfile_begin_copy`, `rawfile_take`)
 
 `rawfile_begin_copy(files, name, header, 64)` makes a new file from the first 64 bytes of the other copy, with one
@@ -407,6 +421,7 @@ apps' group-size tests use it (P753).
 | `tests/rawfile_reference_test.c` | a resolve inside a visit reads only earlier groups; every parsed record carries its CRC; `DIE` at every step of committing an origin group and a referencing group never leaves a reference without its origin |
 | `tests/rawfile_refkit.c` | the tests' file of three groups (two EVENTs and an OPEN; a format 1 copy of the first EVENT; one more EVENT) and a counting, failing port |
 | `tests/rawfile_resolve_model.c` | the fuzz target's own model of `rawfile_resolve` (its own parse of an EVENT, the side file's CRC-32C) |
+| `tests/rawfile_reader_test.c` | the same records and places as a walk, from every place, with an `end` at every byte, a file that grows by every step, a shorter file, wrong calls; `rawfile_walk_fuzz` compares it with the model |
 | `tests/rawfile_begin_test.c` | a walk from every group against a full walk, the next number, every part of a place wrong on its own, every byte of the COMMIT damaged, every offset inside a group, a missing file, a torn tail behind a place, damage in front of it |
 | `tests/rawfile_take_test.c` | copies in pieces of every size, two syncs a group, groups of another file and out of order, a piece cut and changed at every byte, wrong COMMITs, `group_max`, failed writes, `rawfile_begin_copy` |
 | `tests/rawfile_aside_test.c` | one side record a group from every offset, going on afterwards, every offset that ends no group, the side file at its limit, failed saves and a failed cut, damage behind the offset, a cursor begun anew after a cut |

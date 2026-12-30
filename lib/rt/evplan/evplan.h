@@ -2,6 +2,7 @@
 #define LIB_RT_EVPLAN_EVPLAN_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "lib/rt/evcontract/evcontract.h"
@@ -109,6 +110,8 @@ __attribute__((warn_unused_result)) bool evplan_need(const ev_application *appli
 __attribute__((warn_unused_result)) evplan_rc evplan_build(evplan *plan, const evplan_args *args, evwire_report *report);
 __attribute__((warn_unused_result)) evplan_rc evplan_build_beside(evplan *plan, const evplan_args *args, evwire_report *report);
 __attribute__((warn_unused_result)) bool evplan_tables_meet(const evplan_tables *left, const evplan_tables *right);
+__attribute__((warn_unused_result)) bool evplan_memory_meets(const void *left, size_t left_bytes, const void *right, size_t right_bytes);
+__attribute__((warn_unused_result)) bool evplan_stands_apart(const evplan *left, const evplan *right);
 __attribute__((warn_unused_result)) bool evplan_can_carry(const evplan *from, const evplan *into, uint16_t system, evplan_misfit *misfit);
 void evplan_carry(const evplan *from, const evplan *into, uint16_t system);
 __attribute__((warn_unused_result)) const char *evplan_result_name(evplan_rc result);

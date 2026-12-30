@@ -110,6 +110,8 @@ one event, and its drafts are still written in its own step.
   call then ends with `editorial.pub_live`, the old facts are online, so the tick a second later emits
   `editorial.pub_attention_needed` (`EVENT_CHANGED`) for that publication, once. Nothing is sent and no text is replaced.
   A desk channel is left out: `pub_follow` tells of it with an alert of its own.
+  A post that is stale already, or whose newest text was rejected, is asked nothing, so the fold of the changed fact marks its
+  publications that are still out. A change of the pictures alone marks nothing.
 - `changed` says which facts of the event changed since a person wrote the text (`draft_event_changed_bit`).
 - With a form and no time zone rule nothing is drafted; the event waits. So does an event whose name and date do not fit the
   form's text limit. `where` says which of the two it is, and the first tick after the cause is gone makes the draft.
