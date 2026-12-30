@@ -1,6 +1,7 @@
 #ifndef LIB_IO_REQTIME_SRC_REQTIME_INTERNAL_H
 #define LIB_IO_REQTIME_SRC_REQTIME_INTERNAL_H
 
+#include "lib/base/core/buf.h"
 #include "lib/io/reqtime/reqtime.h"
 
 void reqtime_spread(timerow *row, const reqtime_mark *from, const reqtime_mark *until);
@@ -14,5 +15,7 @@ void reqtime_tail_add(reqtime_tail *tail, core_str_t bytes);
 
 void reqtime_put(reqtime_store *store, timerow *row);
 __attribute__((warn_unused_result)) reqtime_kept reqtime_store_flush(reqtime_store *store);
+
+__attribute__((warn_unused_result)) bool reqtime_day_name(int64_t day, core_buf_t *name);
 
 #endif
