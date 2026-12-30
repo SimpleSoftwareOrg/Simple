@@ -109,14 +109,18 @@ static bool full_text_same(core_str_t text, bool is_error, const model_reply *ex
            memcmp(expected->text.ptr, text.ptr, text.len) == 0;
 }
 
+static bool full_model_agrees(const books_answered *answered, const char *tail, core_str_t text, bool is_error) {
+    model_state state = {.book = vm_book(), .matches = vm_matches(), .ledger = vm_ledger(), .invoices = vm_invoices(),
+                         .bank = vm_bank(), .venue = vm_venue(), .complete = true};
+    model_call call = {.answered = answered, .tail = (const unsigned char *)tail, .tail_bytes = answered->text_bytes};
+    model_reply expected = match_model_answered(&state, &call);
+    return full_text_same(text, is_error, &expected);
+}
+
 static const char *full_says(const char *tail, bool *agrees) {
     static char kept[FULL_REPLY_BYTES];
     books_answered answered = vm_answered(VIEW_MATCH_TOOL_APPLY, BOOKS_OUTCOME_DONE);
     uint32_t tail_bytes = (uint32_t)strlen(tail);
-    model_state state = {.book = vm_book(), .matches = vm_matches(), .ledger = vm_ledger(), .invoices = vm_invoices(),
-                         .bank = vm_bank(), .venue = vm_venue(), .complete = true};
-    model_call call = {.answered = &answered, .tail = (const unsigned char *)tail, .tail_bytes = tail_bytes};
-    model_reply expected;
     core_str_t text;
     bool is_error = true;
     answered.month_day = vm_day("2026-11-01");
@@ -128,8 +132,7 @@ static const char *full_says(const char *tail, bool *agrees) {
     if (is_error || text.len >= sizeof kept) return "(bad reply)";
     memcpy(kept, text.ptr, text.len);
     kept[text.len] = 0;
-    expected = match_model_answered(&state, &call);
-    *agrees = full_text_same(text, is_error, &expected);
+    *agrees = full_model_agrees(&answered, tail, text, is_error);
     return kept;
 }
 
