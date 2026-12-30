@@ -437,7 +437,7 @@ function laid(page) {
   if (page.how === "stay") pages.pop();
   if (page.how === "new") pages = pages.filter((one) => one.stamp && !page.drop.includes(one.surface));
   pages.push(page);
-  return same ? [] : [...page.lines, ...(trial?.fitted(page) ?? []), ...old.map(drop)];
+  return [...(same ? [] : page.lines), ...(trial?.fitted(page) ?? []), ...old.map(drop)];
 }
 
 function written(page, from) {

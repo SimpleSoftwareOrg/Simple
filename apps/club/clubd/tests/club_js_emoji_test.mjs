@@ -8,7 +8,7 @@ import "./club_js_felt_test.mjs";
 import "./club_js_try_test.mjs";
 
 const source = fs.readFileSync(path.resolve(process.cwd(), "apps/club/clubd/page/emoji.js"), "utf8");
-const FROM_TEST = "const { performance, OffscreenCanvas, requestIdleCallback, setTimeout } = globalThis.emojiDevice;\n";
+const FROM_TEST = "const { performance, OffscreenCanvas, requestIdleCallback, setTimeout, addEventListener } = globalThis.emojiDevice;\n";
 let loaded = 0;
 
 function makeCanvas(device) {
@@ -35,6 +35,7 @@ async function load(device) {
     OffscreenCanvas: makeCanvas(device),
     requestIdleCallback: device.idle ? (callback) => queueMicrotask(callback) : undefined,
     setTimeout: (callback) => queueMicrotask(callback),
+    addEventListener() {},
   };
   return import(`data:text/javascript,${encodeURIComponent(`${FROM_TEST}${source}\n//${++loaded}`)}`);
 }

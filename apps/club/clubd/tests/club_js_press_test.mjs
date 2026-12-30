@@ -47,7 +47,7 @@ function makeLookBody(pagePath, surface, stamp, mark, extra = {}) {
     createSurface: {
       surfaceId: surface,
       catalogId: "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
-      components: [],
+      components: extra.components ?? [],
       dataModel: { _: { as_of: `As of ${mark}` }, answers: [] },
     },
   });
