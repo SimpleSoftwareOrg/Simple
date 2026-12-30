@@ -157,67 +157,81 @@ static uint32_t count_substring(const char *text, const char *needle) {
     return count;
 }
 
-static void t_a_long_receipt_with_longest_names_pages_cleanly(ctest_t *test) {
-    static const uint32_t counts[] = {64u, 128u};
-    static const uint32_t befores[] = {0u, 61u, 100u, 122u, 140u};
-    for (size_t c = 0; c < sizeof counts / sizeof counts[0]; c++) {
-        for (size_t b = 0; b < sizeof befores / sizeof befores[0]; b++) {
-            mix_sales_book *book = stock_long_menu();
-            uint32_t id = 1u, left = befores[b], offset = 0u, seen = 0u;
-            char args[64];
-            while (left > 0u) {
-                uint32_t take = left > 20u ? 20u : left;
-                sell_parts(id++, take);
-                left -= take;
-            }
-            sell_parts(id, counts[c]);
-            for (;;) {
-                views_answer answer;
-                uint32_t next = 0;
-                snprintf(args, sizeof args, "{\"date\":\"2026-01-09\",\"offset\":%u}", offset);
-                answer = views_ask(book, MIX_TOOL_RECEIPTS, args);
-                CHECK(test, answer.replied && !answer.is_error);
-                if (!answer.replied || answer.is_error) break;
-                CHECK(test, strlen(answer.text) < ROWS_TEXT_MAX);
-                seen += count_substring(answer.text, " bar receipt ");
-                if (!parse_next_offset(answer.text, &next)) break;
-                CHECK(test, next > offset);
-                if (next <= offset) break;
-                offset = next;
-            }
-            CHECK_EQ_U64(test, seen, id);
-        }
+static uint32_t fill_preceding_receipts(uint32_t total_lines) {
+    uint32_t id = 1u;
+    uint32_t left = total_lines;
+    while (left > 0u) {
+        uint32_t take = left > 20u ? 20u : left;
+        sell_parts(id++, take);
+        left -= take;
     }
+    return id;
+}
+
+static void check_all_pages(ctest_t *test, const mix_sales_book *book, uint32_t expected) {
+    char args[64];
+    uint32_t offset = 0u, seen = 0u;
+    for (;;) {
+        uint32_t next = 0u;
+        views_answer answer;
+        snprintf(args, sizeof args, "{\"date\":\"2026-01-09\",\"offset\":%u}", offset);
+        answer = views_ask(book, MIX_TOOL_RECEIPTS, args);
+        CHECK(test, answer.replied && !answer.is_error);
+        if (!answer.replied || answer.is_error) return;
+        CHECK(test, strlen(answer.text) < ROWS_TEXT_MAX);
+        seen += count_substring(answer.text, " bar receipt ");
+        if (!parse_next_offset(answer.text, &next)) break;
+        CHECK(test, next > offset);
+        if (next <= offset) return;
+        offset = next;
+    }
+    CHECK_EQ_U64(test, seen, expected);
+}
+
+static void check_longest_receipt_pages(ctest_t *test, uint32_t lines) {
+    static const uint32_t befores[] = {0u, 61u, 100u, 122u, 140u};
+    for (size_t b = 0; b < sizeof befores / sizeof befores[0]; b++) {
+        mix_sales_book *book = stock_long_menu();
+        uint32_t id = fill_preceding_receipts(befores[b]);
+        sell_parts(id, lines);
+        check_all_pages(test, book, id);
+    }
+}
+
+static void t_a_long_receipt_with_longest_names_pages_cleanly(ctest_t *test) {
+    check_longest_receipt_pages(test, 64u);
+    check_longest_receipt_pages(test, 128u);
 }
 
 static void t_a_single_receipt_longer_than_the_answer_says_so(ctest_t *test) {
     mix_sales_book *book = stock_long_menu();
     views_answer answer;
-    uint32_t shown_lines, omitted = 0u;
-    const char *mark;
     sell_parts(1u, 255u);
     sell_parts(2u, 1u);
     answer = views_ask(book, MIX_TOOL_RECEIPTS, "{\"date\":\"2026-01-09\"}");
     CHECK(test, answer.replied && !answer.is_error);
-    if (!answer.replied || answer.is_error) return;
     CHECK(test, strlen(answer.text) < ROWS_TEXT_MAX);
-    shown_lines = count_substring(answer.text, " x ");
-    mark = strstr(answer.text, "  (");
-    CHECK(test, mark != NULL);
-    if (mark != NULL) {
-        mark += 3;
-        while (*mark >= '0' && *mark <= '9') {
-            omitted = omitted * 10u + (uint32_t)(*mark - '0');
-            mark++;
-        }
-        CHECK(test, strstr(mark, " lines not shown)\n") == mark);
-    }
-    CHECK_EQ_U64(test, shown_lines + omitted, 255u);
+    CHECK(test, strstr(answer.text, "4000000001:") != NULL);
+    CHECK(test, strstr(answer.text, "  (255 lines not shown)\n") != NULL);
+    CHECK(test, strstr(answer.text, " x ") == NULL);
     CHECK(test, strstr(answer.text, "More: continue with offset 1.\n") != NULL);
     answer = views_ask(book, MIX_TOOL_RECEIPTS, "{\"date\":\"2026-01-09\",\"offset\":1}");
     CHECK(test, answer.replied && !answer.is_error);
     CHECK(test, strstr(answer.text, "4000000002:") != NULL);
     CHECK(test, strstr(answer.text, "not shown") == NULL);
+}
+
+static void t_an_oversized_last_receipt_has_no_continue_line(ctest_t *test) {
+    mix_sales_book *book = stock_long_menu();
+    views_answer answer;
+    sell_parts(1u, 255u);
+    book->rows[0].flags |= MIX_ROW_MORE;
+    answer = views_ask(book, MIX_TOOL_RECEIPTS, "{\"date\":\"2026-01-09\"}");
+    CHECK(test, answer.replied && !answer.is_error);
+    CHECK(test, strlen(answer.text) < ROWS_TEXT_MAX);
+    CHECK(test, strstr(answer.text, "  (255 lines not shown)\n") != NULL);
+    CHECK(test, strstr(answer.text, "  (more lines than these 255: the rest was not read)\n") != NULL);
+    CHECK(test, strstr(answer.text, "More:") == NULL);
 }
 
 static void t_other_tools_are_not_answered_here(ctest_t *test) {
@@ -248,4 +262,5 @@ CTEST_SUITE("mix_views_receipts",
             {"a_receipt_with_more_lines_than_were_read_says_so", t_a_receipt_with_more_lines_than_were_read_says_so},
             {"a_long_receipt_with_longest_names_pages_cleanly", t_a_long_receipt_with_longest_names_pages_cleanly},
             {"a_single_receipt_longer_than_the_answer_says_so", t_a_single_receipt_longer_than_the_answer_says_so},
+            {"an_oversized_last_receipt_has_no_continue_line", t_an_oversized_last_receipt_has_no_continue_line},
             {"other_tools_are_not_answered_here", t_other_tools_are_not_answered_here})
