@@ -5,7 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-enum { POWN_PARTS = 8, POWN_TURN_PAGES = 1024 };
+enum { POWN_PARTS = 8, POWN_TURN_PAGES = 1024, POWN_WIPED_BYTES = 262144 };
 
 typedef enum { POWN_NOTHING = 0, POWN_FOUND, POWN_FAILED, POWN_GOING } pown_result;
 
@@ -32,6 +32,7 @@ __attribute__((warn_unused_result)) bool pown_holds(const void *start, size_t by
 __attribute__((warn_unused_result)) bool pown_open(void);
 __attribute__((warn_unused_result)) bool pown_opened(void);
 void pown_mark(void);
+void pown_wipe(void);
 __attribute__((warn_unused_result)) pown_result pown_begin(pown_search *search);
 __attribute__((warn_unused_result)) pown_result pown_turn(pown_search *search);
 __attribute__((warn_unused_result)) bool pown_give_back(void *pages, size_t size);

@@ -101,6 +101,7 @@ typedef struct rootswap {
     rootswap_step step;
     uint32_t rows_waited;
     bool is_strange;
+    bool is_beside;
     uint64_t read_back_most;
     uint64_t ordered_ms;
     uint64_t again_ms;

@@ -3,6 +3,7 @@
 #include <sys/mman.h>
 #include <sys/prctl.h>
 #include <sys/wait.h>
+#include <ucontext.h>
 #include <unistd.h>
 
 #include "ctest/ctest.h"
@@ -10,6 +11,7 @@
 
 enum { PAGE = 4096, PAGES = 64, BYTES = PAGE * PAGES, PLACE = PAGE * 40 + 24, FILE_BYTES = PAGE * 4, MANY_PAGES = POWN_TURN_PAGES * 3 };
 enum { HEAD_BYTES = 256, TURNS_MOST = 1000, MIDDLE = PAGE + 8, DEEPER = 448 };
+enum { LEFT_BEHIND = 0x5a5a5a5a, ONLY_FOR_THE_CALLS = 1024 };
 
 static _Alignas(PAGE) unsigned char pages[BYTES];
 static _Alignas(PAGE) unsigned char many[MANY_PAGES * PAGE];
@@ -17,6 +19,7 @@ static uintptr_t started = 1;
 static _Thread_local uintptr_t of_the_thread = 1;
 static pown_search search;
 static unsigned char *file;
+static ucontext_t place_here;
 
 static unsigned char *memory_of(size_t bytes) {
     void *memory = mmap(NULL, bytes, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
@@ -215,6 +218,37 @@ static void t_a_program_that_did_not_open_its_memory_is_told(ctest_t *test) {
     CHECK_EQ_I64(test, pown_turn(&search), POWN_FAILED);
 }
 
+__attribute__((noinline)) static volatile uintptr_t *stack_below(size_t words) {
+    volatile uintptr_t *lowest = NULL;
+    uintptr_t from = 0;
+    if (getcontext(&place_here) != 0) return NULL;
+    from = (uintptr_t)place_here.uc_mcontext.gregs[REG_RSP] - words * sizeof from;
+    memcpy(&lowest, &from, sizeof from);
+    return lowest;
+}
+
+static size_t words_left(size_t words) {
+    const volatile uintptr_t *lowest = stack_below(words);
+    size_t left = 0;
+    for (size_t index = 0; lowest != NULL && index < words; index++) left += lowest[index] == LEFT_BEHIND;
+    return left;
+}
+
+__attribute__((noinline)) static void leave_words(size_t words) {
+    volatile uintptr_t *lowest = stack_below(words);
+    for (size_t index = 0; lowest != NULL && index < words; index++) lowest[index] = LEFT_BEHIND;
+}
+
+static void t_nothing_is_left_on_the_stack_after_a_wipe(ctest_t *test) {
+    const size_t words = POWN_WIPED_BYTES / sizeof(uintptr_t) - ONLY_FOR_THE_CALLS;
+    pown_mark();
+    leave_words(words);
+    CHECK(test, words_left(words) > words - ONLY_FOR_THE_CALLS);
+    leave_words(words);
+    pown_wipe();
+    CHECK(test, words_left(words) == 0 || (searched() != POWN_FAILED && search.narrow));
+}
+
 static int32_t in_a_child(void) {
     int32_t state = -1;
     const pid_t child = fork();
@@ -242,5 +276,6 @@ CTEST_SUITE("posix_own",
             {"a_loop_that_did_not_mark_its_place_is_told", t_a_loop_that_did_not_mark_its_place_is_told},
             {"a_program_that_closed_its_memory_goes_on_searching", t_a_program_that_closed_its_memory_goes_on_searching},
             {"a_program_that_did_not_open_its_memory_is_told", t_a_program_that_did_not_open_its_memory_is_told},
+            {"nothing_is_left_on_the_stack_after_a_wipe", t_nothing_is_left_on_the_stack_after_a_wipe},
             {"a_child_does_not_search_the_memory_of_its_parent", t_a_child_does_not_search_the_memory_of_its_parent},
             {"what_is_no_whole_page_is_refused", t_what_is_no_whole_page_is_refused})

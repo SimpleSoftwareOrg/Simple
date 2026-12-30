@@ -2,6 +2,7 @@
 #include <stdint.h>
 
 #include "lib/drv/rootswap/src/rootswap_internal.h"
+#include "lib/io/posix_own/posix_own.h"
 
 static int32_t leave_begun(rootswap *swap) {
     const root_crew crew = root_crew_of(&swap->running);
@@ -56,6 +57,7 @@ static int32_t start_instead(rootswap *swap) {
     evhost_close(&swap->running.memory->host);
     if (!rootswap_seat(swap, config)) return ROOT_EXIT_FAILED;
     rootswap_turn_round(swap);
+    pown_wipe();
     code = rootswap_put_back(swap, NULL);
     if (code == ROOT_GOING) code = root_start_drivers(&swap->running);
     rootswap_drop_other(swap);

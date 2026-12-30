@@ -1,5 +1,6 @@
 #define _GNU_SOURCE
 #include <fcntl.h>
+#include <string.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <ucontext.h>
@@ -7,7 +8,7 @@
 
 #include "lib/io/posix_own/src/own_internal.h"
 
-enum { LINKS_OF_ONE_THREAD = 3 };
+enum { LINKS_OF_ONE_THREAD = 3, WIPE_MARGIN = 128, WIPE_NEAR = 48 };
 
 typedef struct own_files {
     int32_t memory;
@@ -17,10 +18,31 @@ typedef struct own_files {
 } own_files;
 
 static ucontext_t registers;
+static ucontext_t wiper;
 static own_files files;
 
 bool pown_sys_registers(void) {
     return getcontext(&registers) == 0;
+}
+
+__attribute__((noinline)) static void wipe_far(void) {
+    volatile uintptr_t *words = NULL;
+    uintptr_t lowest = 0;
+    if (getcontext(&wiper) != 0) return;
+    lowest = (uintptr_t)wiper.uc_mcontext.gregs[REG_RSP] - WIPE_MARGIN - POWN_WIPED_BYTES;
+    memcpy(&words, &lowest, sizeof lowest);
+    for (size_t index = 0; index < POWN_WIPED_BYTES / sizeof *words; index++) words[index] = 0;
+    memset(&wiper, 0, sizeof wiper);
+}
+
+__attribute__((noinline)) static void wipe_near(void) {
+    volatile uintptr_t words[WIPE_NEAR];
+    for (size_t index = 0; index < WIPE_NEAR; index++) words[index] = 0;
+}
+
+void pown_wipe(void) {
+    wipe_far();
+    wipe_near();
 }
 
 bool pown_sys_alone(void) {
