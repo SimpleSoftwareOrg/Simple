@@ -1,0 +1,13 @@
+[module."//apps/factory/disk_watch:disk_watch_plan"]
+callbacks = [
+    "disk_watch_hold_run_items:handle",
+    "disk_watch_hold_tick:look",
+    "disk_watch_ops_t.check_out",
+    "disk_watch_ops_t.list_folders",
+    "disk_watch_ops_t.measure_folder",
+    "disk_watch_ops_t.now_ms",
+    "disk_watch_ops_t.rest_ms",
+    "disk_watch_ops_t.root_stat",
+    "disk_watch_ops_t.write_all",
+    "disk_watch_state_t.pressure_fn",
+]

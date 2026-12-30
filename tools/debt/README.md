@@ -25,6 +25,16 @@ own. So who moves the pin judges `lib apps systems` once with the new gate (`deb
 fixes what is new, or, at a ruling of the owner, brings it in a list of its own. Take a list only from a run without `unit-not-scanned`.
 Only the lead changes the lists on main.
 
+## What a package calls through
+A call through a function pointer is a finding (`fnptr-not-constant`) unless the pointer stands in a constant table, or the package declares it: a
+`callbacks.toml` beside the `BUCK` file names, for each target, the ports (`TAG.FIELD`) and parameters (`FUNCTION:PARAMETER`) that its own files call.
+`tools/debtpolicy.sh` says the form and makes the gate's policy of it. Any function of the target may then call that port; a port that is not named is
+red, and so is a name that no call uses. A new line there says that the package reaches something new: whoever reads the change asks whether it should.
+A pointer that is not constant cannot be declared. A call in the body of a header function belongs to every target that includes the header: each of
+them needs the name, and one that lacks it turns red at its next change. So call no port in a header; the old lines of such calls
+(`lib/rt/evcontract/evcontract.h`) stay in the lists. A run of `debt.sh` by hand needs the
+policy too: `tools/debtpolicy.sh PACKAGE... > FILE`, then `--policy FILE`.
+
 ## What the ratchet cannot see
 `debtcheck.sh` runs the gate on the touched packages only, so a rule across targets sees only the targets of that run:
 `duplicate-definition`, `indirect-cycle-possible`, `identifier-collision` and `recursion`. A new duplicate of a function in an untouched

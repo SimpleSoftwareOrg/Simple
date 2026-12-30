@@ -8,7 +8,7 @@
 #include "lib/ds/writeright/tests/writeright_kit.h"
 #include "lib/ds/writeright/writeright.h"
 
-enum { OURS = 7, OWN_ROWS = 20, LINES_ROOM = 1024 };
+enum { OURS = 7, OWN_ROWS = 21, LINES_ROOM = 1024 };
 
 #define COUNT(list) (sizeof(list) / sizeof((list)[0]))
 
