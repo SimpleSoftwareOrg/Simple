@@ -100,26 +100,37 @@ static bool model_combine(const model_world *world, const model_oldest *oldest, 
     return false;
 }
 
-static bool model_iban_rule(const model_world *world, model_item *item, int64_t target) {
-    static model_oldest oldest;
+typedef struct iban_scan {
+    model_oldest *oldest;
     model_candidate found;
-    uint32_t seen = 0;
+    uint32_t seen;
+} iban_scan;
+
+static void model_iban_scan(const model_world *world, model_item *item, int64_t target, iban_scan *scan) {
     int64_t open = 0;
-    memset(&found, 0, sizeof found);
-    oldest.count = 0;
-    found.rule = 6;
-    found.kind = BOOKS_MEMBER_INVOICE;
+    uint8_t party = world->lines[item->item - 1u].party;
     for (uint32_t invoice = 1; invoice <= world->n_invoices; invoice++) {
         if (!model_invoice_open(world, invoice, &open)) continue;
-        if (world->invoices[invoice - 1u].iban != world->lines[item->item - 1u].party) continue;
-        model_oldest_add(world, &oldest, invoice);
+        if (world->invoices[invoice - 1u].iban != party) continue;
+        model_oldest_add(world, scan->oldest, invoice);
         if (open != target) continue;
-        found.refs[0] = invoice;
-        found.ref_count = 1;
-        model_keep(item, &found, &seen);
+        scan->found.refs[0] = invoice;
+        scan->found.ref_count = 1;
+        model_keep(item, &scan->found, &scan->seen);
     }
-    if (seen > 0 || !model_combine(world, &oldest, target, &found)) return seen > 0;
-    model_keep(item, &found, &seen);
+}
+
+static bool model_iban_rule(const model_world *world, model_item *item, int64_t target) {
+    static model_oldest oldest;
+    iban_scan scan;
+    memset(&scan, 0, sizeof scan);
+    oldest.count = 0;
+    scan.oldest = &oldest;
+    scan.found.rule = 6;
+    scan.found.kind = BOOKS_MEMBER_INVOICE;
+    model_iban_scan(world, item, target, &scan);
+    if (scan.seen > 0 || !model_combine(world, &oldest, target, &scan.found)) return scan.seen > 0;
+    model_keep(item, &scan.found, &scan.seen);
     return true;
 }
 
