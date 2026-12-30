@@ -29,6 +29,11 @@ Also holds pure helpers moved unchanged from `editorial.posting_view`: `posting_
   40). Each row is measured with a counting builder before writing; rows stop before exceeding `ROWS_TAIL_MAX`
   (reserving 23 bytes for `rows_rest` when more rows remain). Never cuts a row and never calls `rows_restore`.
 
+## One row for each post
+
+`posting_page_dedup_list` keeps the row with the highest `DEDUP_RANK_*` of a post. `posting_page_id_mix` spreads the post ids over the table,
+with the first three primes of XXH32; `posting_left` uses it too.
+
 ## Bounds
 
 - `posting_page_put_picture` scans at most `EDITORIAL_IMAGES_MAX` variant slots of `EDITORIAL_IMAGE_NAME_BYTES`.

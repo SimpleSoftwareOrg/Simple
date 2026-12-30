@@ -3,6 +3,8 @@
 
 enum { SHEETS_LOOK_LINE_BYTES = 320, SHEETS_LOOK_ROW_BYTES = 512 };
 
+enum { SHEETS_LOOK_ROWS_LINE_AND_MISSING = 2, SHEETS_LOOK_ROWS_SUM_LINE_AND_MISSING = 3 };
+
 typedef struct sheets_look_note {
     posting_view_buf line;
     uint32_t number;
@@ -20,9 +22,9 @@ static posting_view_buf *begin_look_note(sheets_look_note *note) {
 }
 
 static void put_look_note(rows *builder, sheets_look_note *note) {
+    static const char begin[] = "text_look_";
     char name[] = "text_look_00";
-    name[sizeof name - 3u] = "0123456789"[note->number / 10u % 10u];
-    name[sizeof name - 2u] = "0123456789"[note->number % 10u];
+    posting_sheets_put_two_digits(name + sizeof begin - 1u, note->number);
     rows_begin(builder, POSTING_SHEETS_SHAPE_NOTE);
     rows_text(builder, POSTING_SHEETS_NOTE_KEY_ID, core_str_from_cstr(name));
     posting_sheets_put_sentence(builder, POSTING_SHEETS_NOTE_KEY_TEXT, (core_str_t){note->line.data, note->line.used});
@@ -41,7 +43,7 @@ static void put_missing(rows *builder, sheets_look_note *note, uint32_t missing)
 static void put_look_lines(rows *builder, const approval_look_text *look, sheets_look_note *note) {
     const uint32_t lines = approval_look_lines(look);
     uint32_t covered = 0u;
-    for (uint32_t index = 0u; index < lines && has_look_room(builder, 2u); index++) {
+    for (uint32_t index = 0u; index < lines && has_look_room(builder, SHEETS_LOOK_ROWS_LINE_AND_MISSING); index++) {
         covered += approval_look_line(look, index, begin_look_note(note));
         put_look_note(builder, note);
     }
@@ -55,7 +57,7 @@ void posting_sheets_put_look(rows *builder, const posting_columns_show *post, co
     sheets_look_note note = {.number = 0u};
     if (look_room == NULL || approval_look_places(look_room) == 0u) return;
     text_look_find(&ask, look_room);
-    if (approval_look_places(look_room) == 0u || !has_look_room(builder, 3u)) return;
+    if (approval_look_places(look_room) == 0u || !has_look_room(builder, SHEETS_LOOK_ROWS_SUM_LINE_AND_MISSING)) return;
     if (content != NULL) look.own_address = posting_content_image_base(content);
     text_look_say_sum(look_room, begin_look_note(&note));
     put_look_note(builder, &note);

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/fmt/jutf8/jutf8.h"
 #include "systems/posting/editorial/failed_words/failed_words.h"
 #include "systems/posting/editorial/post_names/post_names.h"
 #include "systems/posting/editorial/posting_sheets/src/posting_sheets_internal.h"
@@ -70,7 +71,7 @@ void posting_sheets_gather(const posting_page_wait_source *source, uint32_t inde
 }
 
 static bool is_same_sign(char byte) {
-    return ((unsigned char)byte & 0xC0u) == 0x80u;
+    return json_utf8_continues((unsigned char)byte);
 }
 
 static bool is_cut_name(core_str_t name) {

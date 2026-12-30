@@ -4,6 +4,7 @@ c_library(
     name = "posting_groups",
     srcs = ["src/posting_groups.c"],
     headers = ["posting_groups.h"],
+    deps = ["//lib/base/core:core"],
     exported_deps = [
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/posting_lines:posting_lines",

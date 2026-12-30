@@ -58,6 +58,7 @@ __attribute__((warn_unused_result)) goes_out_say posting_sheets_promise(const po
 __attribute__((warn_unused_result)) core_str_t posting_sheets_held_words(const posting_columns_item *item, const posting_sheets_source *source,
                                                                          char room[POSTING_SHEETS_HELD_BYTES]);
 __attribute__((warn_unused_result)) const char *posting_sheets_held_label(const posting_columns_item *item, const posting_sheets_source *source);
+void posting_sheets_put_two_digits(char *digits, uint32_t number);
 void posting_sheets_put_place_fact(rows *builder, const posting_columns_place *place, core_str_t said_above, uint32_t index);
 __attribute__((warn_unused_result)) bool posting_sheets_put_date(rows *builder, const posting_columns_show *post, int64_t start_utc);
 void posting_sheets_put_note(rows *builder, const posting_columns_note *note);

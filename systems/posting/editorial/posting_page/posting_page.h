@@ -264,6 +264,7 @@ typedef struct posting_page_dedup_table {
     const int64_t *pub_rank;
 } posting_page_dedup_table;
 
+__attribute__((warn_unused_result)) uint32_t posting_page_id_mix(const uint8_t post_id[EDITORIAL_ID_BYTES]);
 void posting_page_dedup_list(const posting_page_dedup_table *table, posting_page_dedup_skip_fn skip_post, const void *skip_ctx);
 __attribute__((warn_unused_result)) uint8_t posting_page_dedup_flags(const posting_page_dedup_table *table, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 

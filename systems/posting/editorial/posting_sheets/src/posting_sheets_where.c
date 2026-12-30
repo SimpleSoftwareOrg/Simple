@@ -40,13 +40,6 @@ void posting_sheets_put_where(rows *builder, const posting_columns_item *item, c
     rows_text(builder, POSTING_SHEETS_KEY_WHERE, (core_str_t){room, buf.used});
 }
 
-static uint32_t point_at(core_str_t text, size_t pos, size_t bytes) {
-    static const unsigned char lead_bits[] = {0x7F, 0x7F, 0x1F, 0x0F, 0x07};
-    uint32_t point = (unsigned char)text.ptr[pos] & lead_bits[bytes];
-    for (size_t next = 1u; next < bytes; next++) point = point << 6u | ((unsigned char)text.ptr[pos + next] & 0x3Fu);
-    return point;
-}
-
 static bool is_letter_of_the_page(uint32_t point) {
     for (size_t index = 0u; index < sizeof WHERE_LETTERS / sizeof WHERE_LETTERS[0]; index++) {
         if (point >= WHERE_LETTERS[index].first && point <= WHERE_LETTERS[index].last) return true;
@@ -62,7 +55,7 @@ static bool is_drawn_whole(core_str_t text) {
         size_t bytes;
         memcpy(sign, text.ptr + pos, left);
         bytes = json_utf8_seq_len(sign, left);
-        if (bytes == 0u || !is_letter_of_the_page(point_at(text, pos, bytes))) return false;
+        if (bytes == 0u || !is_letter_of_the_page(json_utf8_character(sign, bytes))) return false;
         pos += bytes;
     }
     return true;

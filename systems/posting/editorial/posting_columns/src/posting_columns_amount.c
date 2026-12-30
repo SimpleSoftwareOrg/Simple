@@ -7,6 +7,7 @@
 
 enum {
     POSTING_COLUMNS_AMOUNT_TOKENS = 7,
+    POSTING_COLUMNS_CYR_BYTES = 2,
     POSTING_COLUMNS_CYR_LEAD_A = 0xD0,
     POSTING_COLUMNS_CYR_LEAD_B = 0xD1,
     POSTING_COLUMNS_CYR_CAP_FIRST = 0x90,
@@ -63,7 +64,7 @@ static bool posting_columns_is_letter_at(core_str_t text, size_t pos) {
     if (posting_columns_is_ascii_letter((unsigned char)text.ptr[pos])) {
         return true;
     }
-    if (text.len - pos < 2u) {
+    if (text.len - pos < POSTING_COLUMNS_CYR_BYTES) {
         return false;
     }
     return posting_columns_is_cyrillic_pair((unsigned char)text.ptr[pos],
@@ -77,10 +78,10 @@ static bool posting_columns_is_letter_before(core_str_t text, size_t pos) {
     if (posting_columns_is_ascii_letter((unsigned char)text.ptr[pos - 1u])) {
         return true;
     }
-    if (pos < 2u) {
+    if (pos < POSTING_COLUMNS_CYR_BYTES) {
         return false;
     }
-    return posting_columns_is_cyrillic_pair((unsigned char)text.ptr[pos - 2u],
+    return posting_columns_is_cyrillic_pair((unsigned char)text.ptr[pos - POSTING_COLUMNS_CYR_BYTES],
                                             (unsigned char)text.ptr[pos - 1u]);
 }
 
@@ -119,7 +120,7 @@ static bool posting_columns_step_char(core_str_t text, size_t base, const char *
                                             pat, (unsigned char)word[*idx + 1u])) {
             return false;
         }
-        *idx += 2u;
+        *idx += POSTING_COLUMNS_CYR_BYTES;
         return true;
     }
     if (posting_columns_lower_ascii(src) != pat) {
@@ -172,14 +173,12 @@ static bool posting_columns_mark_token(size_t cur_len, size_t *pos, uint8_t gaps
 }
 
 static size_t posting_columns_gap_len(core_str_t text, size_t pos) {
-    unsigned char byte = (unsigned char)text.ptr[pos];
-    if (byte == ' ' || byte == '\n') {
+    static const char hard_space[] = "\xC2\xA0";
+    const core_str_t rest = {text.ptr + pos, text.len - pos};
+    if (text.ptr[pos] == ' ' || text.ptr[pos] == '\n') {
         return 1u;
     }
-    if (text.len - pos >= 2u && byte == 0xC2u && (unsigned char)text.ptr[pos + 1u] == 0xA0u) {
-        return 2u;
-    }
-    return 0u;
+    return core_str_starts_with(rest, core_str_from_cstr(hard_space)) ? sizeof hard_space - 1u : 0u;
 }
 
 static uint8_t posting_columns_next_gap(uint8_t gap) {

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/posting/editorial/posting_groups/posting_groups.h"
 
 const posting_group_wait posting_groups_waiting[POSTING_VIEW_GROUPS - 1] = {
@@ -45,7 +46,7 @@ void posting_groups_note(posting_group *group, int64_t stamp_us, const uint8_t s
 static uint64_t group_age_s(int64_t now_us, const posting_group *group) {
     if (group->count == 0 || now_us == INT64_MIN || group->oldest_us == INT64_MIN) return 0;
     if (now_us < group->oldest_us) return 0;
-    return ((uint64_t)now_us - (uint64_t)group->oldest_us) / 1000000u;
+    return ((uint64_t)now_us - (uint64_t)group->oldest_us) / CORE_MICROS_PER_SECOND;
 }
 
 void posting_groups_put_arg(posting_view_buf *buf, uint8_t arg, const posting_group *group) {

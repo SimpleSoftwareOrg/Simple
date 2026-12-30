@@ -1,3 +1,4 @@
+#include "lib/base/core/units.h"
 #include "systems/posting/editorial/posting_sheets/src/posting_sheets_internal.h"
 
 static bool begin_fact(rows *builder, const char *name, core_str_t label, core_str_t words) {
@@ -92,12 +93,17 @@ bool posting_sheets_put_date(rows *builder, const posting_columns_show *post, in
     return true;
 }
 
+void posting_sheets_put_two_digits(char *digits, uint32_t number) {
+    digits[0] = "0123456789"[number / CORE_DECIMAL_BASE % CORE_DECIMAL_BASE];
+    digits[1] = "0123456789"[number % CORE_DECIMAL_BASE];
+}
+
 void posting_sheets_put_place_fact(rows *builder, const posting_columns_place *place, core_str_t said_above, uint32_t index) {
+    static const char begin[] = "place_";
     char name[] = "place_00";
     const core_str_t words = posting_sheets_says(place->says, place->state);
     if (place->has_item_id == 0u || index >= POSTING_PAGE_PLACES_MAX || core_str_eq(words, said_above)) return;
-    name[sizeof name - 3u] = "0123456789"[index / 10u];
-    name[sizeof name - 2u] = "0123456789"[index % 10u];
+    posting_sheets_put_two_digits(name + sizeof begin - 1u, index);
     put_said(builder, name, place->channel, words);
 }
 
