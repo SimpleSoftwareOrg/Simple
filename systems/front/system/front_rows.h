@@ -22,7 +22,7 @@
 #include "systems/front/notify/catalog/notify_watch.h"
 #include "systems/front/notify/notify_ask/notify_ask.h"
 #include "systems/front/notify/notify_view/notify_view.h"
-#include "systems/front/notify/watchbook/watchbook.h"
+#include "systems/front/shared/watchbook/watchbook.h"
 #include "systems/front/shared/front_people/front_people.h"
 #include "systems/front/system/front_press.h"
 #include "systems/front/system/front_states.h"

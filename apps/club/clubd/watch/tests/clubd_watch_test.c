@@ -136,24 +136,25 @@ static bool served_slowly(void) {
     return hostsim_run_for(&clubd_kit_sim, WATCH_MS) == HOSTSIM_RUNNING;
 }
 
-static void t_a_slow_program_opens_an_alarm_once(ctest_t *test) {
-    const watchbook_state *book;
-    const watchbook_row *row;
-    CHECK(test, served_slowly());
-    book = book_now();
-    CHECK(test, book != NULL);
-    if (book == NULL) return;
-    CHECK_EQ_U64(test, book->unapplied, 0);
-    row = watchbook_find(book, NOTIFY_WATCH_TURN, (core_str_t){NULL, 0});
+static void check_the_alarm(ctest_t *test, const watchbook_state *book) {
+    const watchbook_row *row = watchbook_find(book, NOTIFY_WATCH_TURN, (core_str_t){NULL, 0});
     CHECK(test, row != NULL);
     if (row == NULL) return;
-    CHECK(test, row->value >= row->limit && row->limit == WATCHRULES_TURN_BEGINS);
-    CHECK(test, row->program[0] == 0x01 && row->program[5] == 0xab);
+    CHECK_EQ_U64(test, book->unapplied, 0);
+    CHECK(test, row->value >= row->limit);
+    CHECK_EQ_I64(test, row->limit, WATCHRULES_TURN_BEGINS);
+    CHECK_EQ_U64(test, row->program[0], 0x01);
+    CHECK_EQ_U64(test, row->program[5], 0xab);
+}
+
+static void t_a_slow_program_opens_an_alarm_once(ctest_t *test) {
+    const watchbook_state *book;
+    CHECK(test, served_slowly());
+    check_the_alarm(test, book_now());
     CHECK_EQ_I64(test, hostsim_run_for(&clubd_kit_sim, WATCH_MS), HOSTSIM_RUNNING);
     book = book_now();
     CHECK(test, book != NULL);
-    if (book == NULL) return;
-    CHECK_EQ_U64(test, book->past_count, 0);
+    CHECK_EQ_U64(test, book == NULL ? 1 : book->past_count, 0);
     CHECK(test, clubd_kit_stopped() && times_kit_end());
 }
 

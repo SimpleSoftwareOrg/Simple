@@ -4,8 +4,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "apps/club/clubd/watchrules/watchrules.h"
 #include "lib/drv/rootsetup/rootwatch.h"
-#include "systems/front/notify/watchrules/watchrules.h"
 
 enum { CLUBD_WATCH_TABLES = 256, CLUBD_WATCH_PIECE_BYTES = 262144, CLUBD_WATCH_ROUND_S = 3600 };
 

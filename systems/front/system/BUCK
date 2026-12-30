@@ -41,7 +41,7 @@ c_library(
         "//systems/front/notify/catalog:catalog",
         "//systems/front/notify/notify_ask:notify_ask",
         "//systems/front/notify/notify_view:notify_view",
-        "//systems/front/notify/watchbook:watchbook",
+        "//systems/front/shared/watchbook:watchbook",
         "//systems/front/shared/front_people:front_people",
         "//systems/front/shared/front_screens:front_screens",
         ":table",
@@ -63,7 +63,7 @@ c_library(
         "//lib/mod/signin/fetch:fetch",
         "//lib/mod/signin:signin",
         "//systems/front/notify/alerts:alerts",
-        "//systems/front/notify/watchbook:watchbook",
+        "//systems/front/shared/watchbook:watchbook",
         "//systems/front/shared/front_people:front_people",
     ],
     visibility = ["//systems/front/system/..."],
@@ -255,7 +255,7 @@ _NOTIFY = [
     "//systems/front/notify/alerts:alerts",
     "//systems/front/notify/notify_ask:notify_ask",
     "//systems/front/notify/notify_view:notify_view",
-    "//systems/front/notify/watchbook:watchbook",
+    "//systems/front/shared/watchbook:watchbook",
     "//systems/front/shared/front_people:front_people",
 ]
 

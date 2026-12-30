@@ -1,8 +1,8 @@
-# front.notify watchrules: when does an alarm about the program begin, and when is it over
+# `watchrules`: when does an alarm about the program begin, and when is it over
 
-A pure function, no module. `watchrules_next(book, figures, &change)` holds the figures of now against the open alarms of `watchbook` and names the
-next change, or none. The caller sends it as `notify.watch_began` or `notify.watch_over` (`watchrules_event`) and asks again when it is folded. So
-an alarm is told once when it begins and once when it is over, also over a restart.
+A pure function, no module. `watchrules_next(book, figures, &change)` holds the figures of now against the open alarms of
+`systems/front/shared/watchbook` and names the next change, or none. The caller sends it as `notify.watch_began` or `notify.watch_over`
+(`watchrules_event`) and asks again when it is folded. So an alarm is told once when it begins and once when it is over, also over a restart.
 
 | Rule | Begins | Over | Value |
 |---|---|---|---|
