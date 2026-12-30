@@ -68,6 +68,10 @@ uint8_t testfit_low_u8(int64_t value) {
     return (uint64_t)value & UINT8_MAX;
 }
 
+uint16_t testfit_low_u16(int64_t value) {
+    return (uint64_t)value & UINT16_MAX;
+}
+
 uint32_t testfit_low_u32(int64_t value) {
     return (uint64_t)value & UINT32_MAX;
 }
