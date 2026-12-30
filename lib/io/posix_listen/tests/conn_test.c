@@ -472,8 +472,7 @@ static void t_without_a_line_there_is_neither_number_nor_tap(ctest_t *t) {
     times.store.limits.day_bytes = REQTIME_DAY_BYTES;
     CHECK_EQ_U64(t, times.store.held, 0);
     plis_tap(&p, &tap);
-    CHECK_EQ_U64(t, times.store.held, 1);
-    CHECK_EQ_U64(t, times.store.rows[0].layout, TIMEROW_LAYOUT_TAP);
+    CHECK(t, times.store.held == 1 && times.store.rows[0].layout == TIMEROW_LAYOUT_TAP);
     CHECK_EQ_I64(t, plis_close(&p), PLIS_OK);
 }
 
