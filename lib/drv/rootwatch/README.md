@@ -7,6 +7,7 @@ it has nothing more to say; so one event a turn, and the application sees its ow
 
 `piece` is called in every turn, for a count that the application makes over its states a little at a time.
 
-Nothing is judged while the disk is short of space, and nothing at all without request times (`REQUEST_TIMES=off`). The sums are figures, so
+Nothing is judged before the program knows its own version (`lib/drv/roottimes` reads it after the start), while the
+disk is short of space, and nothing at all without request times (`REQUEST_TIMES=off`). The sums are figures, so
 they never enter the event file; what was decided from them is an ordinary event (`docs/measurements.md`, R1 and R2). `sums_known` is false
 until the sums of the last days are read back after a start.
