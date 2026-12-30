@@ -48,7 +48,7 @@ uint8_t posting_view_rights_wait_item(const posting_view_ctx *ctx, const posting
 }
 
 static uint8_t posting_view_rights_show_pubs(const posting_view_ctx *ctx, const posts_entry *entry) {
-    size_t total = publications_by_post(ctx->facts.pubs, entry->post_id, ctx->scratch->pub_views, POSTING_VIEW_INLINE_MAX);
+    size_t total = publications_latest_by_post(ctx->facts.pubs, entry->post_id, ctx->scratch->pub_views, POSTING_VIEW_INLINE_MAX);
     size_t shown = total < POSTING_VIEW_INLINE_MAX ? total : POSTING_VIEW_INLINE_MAX;
     uint8_t missing = 0u;
     for (size_t index = 0u; index < shown; index++) {

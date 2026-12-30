@@ -98,6 +98,25 @@ static bool publications_book_comes_after(const publications_record *record, uin
     return record->channel != channel ? record->channel > channel : record->revision > revision;
 }
 
+size_t publications_latest_by_post(const publications_book *book, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                   publications_channel_view *out, size_t cap) {
+    size_t matched = 0;
+    size_t written = 0;
+    if (book == NULL || post_id == NULL || out == NULL || cap == 0) return 0;
+    for (uint32_t slot = publications_next_of(book, post_id, 0u); slot < PUBLICATIONS_CAP;
+         slot = publications_next_of(book, post_id, slot + 1u)) {
+        publications_channel_view item = publications_book_build_channel_view(book, slot);
+        matched++;
+        if (written == cap) {
+            if (!publications_book_comes_after(&book->records[slot], out[0].channel, out[0].revision)) continue;
+            written--;
+            memmove(out, out + 1, written * sizeof *out);
+        }
+        posting_pub_insert_channel_view(out, cap, &written, &item);
+    }
+    return matched;
+}
+
 bool publications_next_view(const publications_book *book, const uint8_t post_id[EDITORIAL_ID_BYTES], publications_channel_view *item) {
     uint32_t nearest = PUBLICATIONS_CAP;
     if (book == NULL || post_id == NULL || item == NULL) return false;

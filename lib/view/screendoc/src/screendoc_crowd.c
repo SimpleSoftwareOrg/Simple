@@ -4,12 +4,6 @@ typedef struct crowd_rows {
     uint8_t parts[SCREENDOC_PARTS_MAX];
 } crowd_rows;
 
-static uint8_t crowd_least(const screendoc_source *source) {
-    int64_t rows = 0;
-    if (!json_get_i64(screendoc_get(source->value, "rows"), &rows) || rows > SCREENDOC_ROWS_LEAST) return SCREENDOC_ROWS_LEAST;
-    return rows & UINT8_MAX;
-}
-
 static uint32_t crowd_row(const screendoc *doc) {
     const screendoc_walk *walk = &doc->walk;
     for (uint32_t depth = walk->depth - 1; depth > 0; depth--) {
@@ -42,7 +36,7 @@ void screendoc_crowd(screendoc_judge *judge) {
     screendoc_feed feed = {.least = true};
     crowd_rows rows = {0};
     if (judge->reason_count > 0) return;
-    for (uint32_t index = 0; index < doc->source_count; index++) feed.rows[index] = crowd_least(&doc->sources[index]);
+    for (uint32_t index = 0; index < doc->source_count; index++) feed.rows[index] = screendoc_rows_shown(&doc->sources[index]);
     if (!crowd_counted(doc, &feed, &rows)) return;
     screendoc_say(judge, (screendoc_where){.what = "part", .name = doc->parts[crowd_largest(doc, &rows)].name},
                   "is a row of too many parts. A page shows at least 3 rows of a list (fewer only when \"rows\" of its source says so), and with "
