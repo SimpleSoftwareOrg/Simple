@@ -176,10 +176,26 @@ c_library(
     name = "words",
     srcs = ["clubd_words.c"],
     headers = ["clubd_words.h"],
-    deps = [":status", "//tools/fill:fill"],
+    deps = [
+        ":status",
+        "//apps/club/app:app",
+        "//tools/evnames:evnames",
+        "//tools/fill:fill",
+    ],
 )
 
-c_test(name = "words_test", srcs = ["tests/words_test.c"], deps = [":kit", ":status", ":words", "//tools/fill:fill"])
+c_test(
+    name = "words_test",
+    srcs = ["tests/words_test.c"],
+    deps = [
+        ":kit",
+        ":status",
+        ":words",
+        "//apps/club/app:app",
+        "//tools/evnames:evnames",
+        "//tools/fill:fill",
+    ],
+)
 
 c_library(
     name = "kit",

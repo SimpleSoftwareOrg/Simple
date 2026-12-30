@@ -90,22 +90,22 @@ static bool someone_waits_on(const mcpserve_calls *calls, core_str_t email) {
     return false;
 }
 
-static void send_ask(mcpserve_work *work, const mcpserve_taking *call) {
+void mcpserve_ask(mcpserve_work *work, core_str_t email, uint8_t reader) {
     char name_bytes[NAME_ROOM];
     core_buf_t name;
     caller_ask ask;
     unsigned char *tail = NULL;
     if (!core_buf_init(&name, name_bytes, sizeof name_bytes)) return;
-    if (!caller_name(call->email, call->reader != 0u, &name) && !core_buf_init(&name, name_bytes, sizeof name_bytes)) {
+    if (!caller_name(email, reader != 0u, &name) && !core_buf_init(&name, name_bytes, sizeof name_bytes)) {
         return;
     }
     memset(&ask, 0, sizeof ask);
     ask.conn = work->conn;
-    ask.reader = call->reader;
-    if (!core_narrow_u16(call->email.len, &ask.email_bytes) || !core_narrow_u16(core_buf_len(&name), &ask.name_bytes)) return;
+    ask.reader = reader;
+    if (!core_narrow_u16(email.len, &ask.email_bytes) || !core_narrow_u16(core_buf_len(&name), &ask.name_bytes)) return;
     tail = mcpserve_emit_ask(work->out, &ask, (uint32_t)ask.email_bytes + ask.name_bytes);
     if (tail == NULL) return;
-    memcpy(tail, call->email.ptr, ask.email_bytes);
+    memcpy(tail, email.ptr, ask.email_bytes);
     if (ask.name_bytes > 0u) memcpy(tail + ask.email_bytes, name_bytes, ask.name_bytes);
     ev_commit(work->out);
 }
@@ -123,6 +123,6 @@ void mcpserve_park(mcpserve_work *work, const mcpserve_taking *call) {
         return;
     }
     if (!mcpserve_emit_call(work, &pending, parts)) return;
-    if (!asked) send_ask(work, call);
+    if (!asked) mcpserve_ask(work, call->email, call->reader);
 }
 
