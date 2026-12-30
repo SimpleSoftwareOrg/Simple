@@ -120,7 +120,8 @@ static outcall_bench_want_line *line_of_go(uint64_t go_seq) {
 static void note_want(const outcall_want *want) {
     outcall_bench_want_line *line = line_of(want->call, want->service);
     if (line != NULL || ledger.count >= OUTCALL_BENCH_LEDGER) return;
-    line = &ledger.lines[ledger.count++];
+    line = &ledger.lines[ledger.count];
+    ledger.count++;
     memset(line, 0, sizeof *line);
     line->call = want->call;
     line->service = want->service;
@@ -319,7 +320,8 @@ bool outcall_bench_nth(uint16_t kind, uint32_t nth, void *payload, uint32_t leng
         const unsigned char *bytes = NULL;
         ev_head head;
         if (!evtest_output(&kit.bench, index, &head, &bytes) || head.kind != kind) continue;
-        if (seen++ != nth) continue;
+        seen++;
+        if (seen <= nth) continue;
         if (head.len < length) return false;
         memcpy(payload, bytes, length);
         return true;

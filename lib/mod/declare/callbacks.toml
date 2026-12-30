@@ -1,0 +1,4 @@
+[module."//lib/mod/declare:bench"]
+callbacks = [
+    "ev_fold.fold",
+]

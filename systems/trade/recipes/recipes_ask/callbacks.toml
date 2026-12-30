@@ -1,0 +1,4 @@
+[module."//systems/trade/recipes/recipes_ask:bench"]
+callbacks = [
+    "ev_fold.fold",
+]

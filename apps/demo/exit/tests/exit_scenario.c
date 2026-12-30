@@ -26,20 +26,24 @@ demo_load_ask exit_ask_of(uint32_t request, uint32_t counter, int32_t amount) {
     return ask;
 }
 
+static uint32_t put_ask(demo_load_ask *asks, uint32_t count, demo_load_ask ask) {
+    asks[count] = ask;
+    return count + 1u;
+}
+
 static uint32_t build_prefix(demo_load_ask *asks) {
     uint32_t count = 0;
     for (uint32_t request = 0; request < SCENARIO_FULL_ASKS; request++) {
-        asks[count++] = exit_ask_of(request, SCENARIO_FULL_COUNTER, SCENARIO_FULL_AMOUNT);
+        count = put_ask(asks, count, exit_ask_of(request, SCENARIO_FULL_COUNTER, SCENARIO_FULL_AMOUNT));
     }
-    asks[count++] = exit_ask_of(6, 0, 100);
-    asks[count++] = exit_ask_of(7, 1, SCENARIO_LARGE_AMOUNT);
-    asks[count++] = exit_ask_of(8, SCENARIO_UNKNOWN_FIRST, 100);
-    asks[count++] = exit_ask_of(9, SCENARIO_UNKNOWN_SECOND, -100);
-    for (uint32_t request = 0; request < SCENARIO_REPEATED; request++) asks[count++] = asks[request];
-    asks[count++] = exit_ask_of(10, 1, 10);
-    asks[count++] = exit_ask_of(11, 2, -20);
-    asks[count++] = exit_ask_of(12, 4, 30);
-    return count;
+    count = put_ask(asks, count, exit_ask_of(6, 0, 100));
+    count = put_ask(asks, count, exit_ask_of(7, 1, SCENARIO_LARGE_AMOUNT));
+    count = put_ask(asks, count, exit_ask_of(8, SCENARIO_UNKNOWN_FIRST, 100));
+    count = put_ask(asks, count, exit_ask_of(9, SCENARIO_UNKNOWN_SECOND, -100));
+    for (uint32_t request = 0; request < SCENARIO_REPEATED; request++) count = put_ask(asks, count, asks[request]);
+    count = put_ask(asks, count, exit_ask_of(10, 1, 10));
+    count = put_ask(asks, count, exit_ask_of(11, 2, -20));
+    return put_ask(asks, count, exit_ask_of(12, 4, 30));
 }
 
 void exit_scenario_build(void) {
@@ -47,6 +51,7 @@ void exit_scenario_build(void) {
     uint32_t count = build_prefix(exit_scenario);
     simrng_seed(&rng, EXIT_SCENARIO_SEED);
     for (uint32_t request = SCENARIO_FIRST_RANDOM; count < EXIT_ASKS; request++) {
-        demo_load_random(&rng, request, &exit_scenario[count++]);
+        demo_load_random(&rng, request, &exit_scenario[count]);
+        count++;
     }
 }

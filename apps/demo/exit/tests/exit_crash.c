@@ -189,7 +189,8 @@ static bool group_records(uint32_t count, uint64_t group, exit_group_layout *lay
         const exit_record *record = &exit_records[index];
         if (record->group != group) continue;
         if (layout->boundary_count == 0) start = record->offset;
-        layout->boundaries[layout->boundary_count++] = testfit_u32(record->offset - start);
+        layout->boundaries[layout->boundary_count] = testfit_u32(record->offset - start);
+        layout->boundary_count++;
         end = record->offset + record->size;
     }
     layout->records_bytes = testfit_u32(end - start);
@@ -241,7 +242,8 @@ void exit_expect_redelivery(void) {
     for (uint32_t index = first; index < count && expected_count < outlets && expected_count < KNOWN_OUTLETS; index++) {
         const exit_record *record = &exit_records[index];
         if (record->group != exit_records[first].group || !exit_is_outlet(record)) continue;
-        expected[expected_count++] = (known_outlet){record->system, record->seq, record->time_us};
+        expected[expected_count] = (known_outlet){record->system, record->seq, record->time_us};
+        expected_count++;
     }
 }
 

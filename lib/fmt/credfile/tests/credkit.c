@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/fmt/credfile/tests/credkit.h"
 
 static credfile kit_file;
@@ -51,7 +52,8 @@ bool credkit_why_hides(const char *secret) {
 bool credkit_why_printable(void) {
     core_str_t why = core_buf_str(&kit_why);
     for (size_t index = 0; index < why.len; index++) {
-        if (why.ptr[index] < 0x20 || why.ptr[index] > 0x7E) {
+        unsigned char symbol = (unsigned char)why.ptr[index];
+        if (symbol != ' ' && !core_ascii_visible(symbol)) {
             return false;
         }
     }

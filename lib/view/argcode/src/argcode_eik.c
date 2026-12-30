@@ -17,14 +17,14 @@ static const argcode_weights branch_weights = {branch_first, branch_second, EIK_
 
 static uint32_t weighted(const char *digits, const uint8_t *weights, size_t count) {
     uint32_t sum = 0;
-    for (size_t index = 0; index < count; index++) sum += (uint32_t)(digits[index] - '0') * weights[index];
+    for (size_t index = 0; index < count; index++) sum += (uint32_t)((unsigned char)digits[index] - '0') * weights[index];
     return sum % EIK_MODULUS;
 }
 
 static bool check_digit_holds(const char *digits, const argcode_weights *weights) {
     uint32_t check = weighted(digits, weights->first, weights->count);
     if (check == EIK_RETRY) check = weighted(digits, weights->second, weights->count) % EIK_RETRY;
-    return check == (uint32_t)(digits[weights->count] - '0');
+    return check == (uint32_t)((unsigned char)digits[weights->count] - '0');
 }
 
 static bool eik_layout(core_str_t text) {

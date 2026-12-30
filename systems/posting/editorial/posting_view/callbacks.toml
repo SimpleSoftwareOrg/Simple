@@ -1,0 +1,6 @@
+[module."//systems/posting/editorial/posting_view:posting_view"]
+callbacks = [
+    "posting_reply_io.emit_call_reply",
+    "posting_view_show_cbs.visit",
+    "visit_waiting_page:visit",
+]

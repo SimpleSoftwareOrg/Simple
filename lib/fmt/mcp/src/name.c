@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/fmt/mcp/src/internal.h"
 
 enum {
@@ -30,14 +31,14 @@ static bool is_base64_wrapped(core_str_t h) {
     return memcmp(h.ptr + h.len - k_b64_close.len, k_b64_close.ptr, k_b64_close.len) == 0;
 }
 
-static int b64_digit(char ch) {
-    if (ch >= 'A' && ch <= 'Z') {
+static int b64_digit(unsigned char ch) {
+    if (core_ascii_capital(ch)) {
         return ch - 'A';
     }
-    if (ch >= 'a' && ch <= 'z') {
+    if (core_ascii_small(ch)) {
         return ch - 'a' + ALPHABET_LETTERS;
     }
-    if (ch >= '0' && ch <= '9') {
+    if (core_ascii_digit(ch)) {
         return ch - '0' + B64_DIGITS_FIRST;
     }
     if (ch == '+') {
@@ -60,7 +61,7 @@ static bool b64_quantum(const char *q, bool last, unsigned char out[B64_BYTES], 
         return false;
     }
     for (size_t k = 0; k < B64_QUANTUM; k++) {
-        int d = k < B64_QUANTUM - pad ? b64_digit(q[k]) : 0;
+        int d = k < B64_QUANTUM - pad ? b64_digit((unsigned char)q[k]) : 0;
         if (d == B64_NOT_A_DIGIT) {
             return false;
         }

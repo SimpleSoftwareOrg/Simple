@@ -486,7 +486,9 @@ bool bench_envelope(uint32_t nth, call_request *request, core_str_t *args) {
         ev_head head;
         const unsigned char *payload = NULL;
         if (!evtest_output(&kit.bench, index, &head, &payload)) return false;
-        if (head.kind < BENCH_REQUEST_1 || head.kind > BENCH_REQUEST_1 + CALL_SYSTEM_MAX - 1u || seen++ != nth) continue;
+        if (head.kind < BENCH_REQUEST_1 || head.kind > BENCH_REQUEST_1 + CALL_SYSTEM_MAX - 1u) continue;
+        seen++;
+        if (seen <= nth) continue;
         memcpy(request, payload, sizeof *request);
         *args = (core_str_t){(const char *)payload + sizeof *request, head.len - testfit_u32(sizeof *request)};
         return true;

@@ -1,0 +1,4 @@
+[module."//lib/view/findlist:findlist"]
+callbacks = [
+    "findlist_lists.may",
+]

@@ -1,0 +1,4 @@
+[module."//apps/club/face/night:night"]
+callbacks = [
+    "night_probe.read_text",
+]

@@ -62,11 +62,11 @@ static bool chunk_ext_ok(const char *buf, size_t at, size_t end) {
 
 static size_t hex_run(const char *buf, size_t at, size_t end, uint64_t *value) {
     uint64_t n = 0;
-    while (at < end && hs_hex_value(buf[at]) >= 0) {
+    while (at < end && hs_hex_value((unsigned char)buf[at]) >= 0) {
         if ((n >> TOP_DIGIT_SHIFT) != 0) {
             return SIZE_MAX;
         }
-        n = (n << HEX_DIGIT_BITS) | (uint64_t)hs_hex_value(buf[at]);
+        n = (n << HEX_DIGIT_BITS) | (uint64_t)hs_hex_value((unsigned char)buf[at]);
         at++;
     }
     *value = n;

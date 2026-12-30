@@ -1,0 +1,6 @@
+[module."//lib/view/screenframe:screenframe"]
+callbacks = [
+    "frame_note.says",
+    "frame_note.shown",
+    "room_kind.read",
+]

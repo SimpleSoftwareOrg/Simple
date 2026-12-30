@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/view/argcode/src/argcode_internal.h"
 
 args_rc argcode_broken(args_reader *reader) {
@@ -63,16 +64,17 @@ args_rc argcode_invoice_code(args_reader *reader, const args_field *field, core_
 }
 
 char argcode_upper(char symbol) {
-    if (symbol >= 'a' && symbol <= 'z') return symbol & ~('a' - 'A');
+    unsigned char byte = (unsigned char)symbol;
+    if (core_ascii_small(byte)) return (byte - 'a' + 'A') & INT8_MAX;
     return symbol;
 }
 
 bool argcode_digit(char symbol) {
-    return symbol >= '0' && symbol <= '9';
+    return core_ascii_digit((unsigned char)symbol);
 }
 
 bool argcode_capital(char symbol) {
-    return symbol >= 'A' && symbol <= 'Z';
+    return core_ascii_capital((unsigned char)symbol);
 }
 
 bool argcode_capital_or_digit(char symbol) {

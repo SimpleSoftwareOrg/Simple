@@ -13,9 +13,8 @@ static url_status_t finish(const core_buf_t *out) {
     return core_buf_overflow(out) ? URL_E_OVERFLOW : URL_OK;
 }
 
-static bool is_unreserved(char c) {
-    return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' ||
-           c == '.' || c == '_' || c == '~';
+static bool is_unreserved(unsigned char c) {
+    return core_ascii_letter(c) || core_ascii_digit(c) || c == '-' || c == '.' || c == '_' || c == '~';
 }
 
 static void wipe_triple(volatile char *triple) {
@@ -28,10 +27,10 @@ static void put_pct(core_buf_t *out, core_str_t in) {
     static const char hex[] = "0123456789ABCDEF";
     for (size_t i = 0; i < in.len; i++) {
         char c = in.ptr[i];
-        if (is_unreserved(c)) {
+        unsigned char u = (unsigned char)c;
+        if (is_unreserved(u)) {
             core_buf_put_char(out, c);
         } else {
-            unsigned char u = (unsigned char)c;
             char t[ENCODED_BYTE_LENGTH] = {'%', hex[u >> NIBBLE_BITS], hex[u & NIBBLE_MASK]};
             core_buf_put(out, t, ENCODED_BYTE_LENGTH);
             wipe_triple(t);

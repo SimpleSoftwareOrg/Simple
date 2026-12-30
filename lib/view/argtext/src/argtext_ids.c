@@ -13,7 +13,7 @@ static bool request_digits(core_str_t digits, uint64_t *number) {
     if (digits.len == 0) return false;
     for (size_t index = 0; index < digits.len; index++) {
         if (!argtext_digit(digits.ptr[index])) return false;
-        total = total * DECIMAL_BASE + (uint64_t)(digits.ptr[index] - '0');
+        total = total * DECIMAL_BASE + (uint64_t)((unsigned char)digits.ptr[index] - '0');
         if (total > UINT32_MAX) return false;
     }
     if (total == 0) return false;
@@ -37,7 +37,7 @@ static bool product_digits(core_str_t digits, uint64_t *number) {
     if (digits.len > 1 && digits.ptr[0] == '0') return false;
     for (size_t index = 0; index < digits.len; index++) {
         if (!argtext_digit(digits.ptr[index])) return false;
-        total = total * DECIMAL_BASE + (uint64_t)(digits.ptr[index] - '0');
+        total = total * DECIMAL_BASE + (uint64_t)((unsigned char)digits.ptr[index] - '0');
     }
     if (!whole_id(total)) return false;
     *number = total;

@@ -1,12 +1,12 @@
+#include "lib/base/core/parse.h"
 #include "lib/view/argtext/src/argtext_internal.h"
 
 static bool lower_letter(char symbol) {
-    return symbol >= 'a' && symbol <= 'z';
+    return core_ascii_small((unsigned char)symbol);
 }
 
 static bool drive_symbol(char symbol) {
-    bool letter = lower_letter(symbol) || (symbol >= 'A' && symbol <= 'Z');
-    return letter || argtext_digit(symbol) || symbol == '-' || symbol == '_';
+    return core_ascii_letter((unsigned char)symbol) || argtext_digit(symbol) || symbol == '-' || symbol == '_';
 }
 
 static bool language_shape(core_str_t text) {

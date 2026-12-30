@@ -1,0 +1,4 @@
+[module."//systems/posting/editorial/posting_ask:sheet_kit"]
+callbacks = [
+    "posting_ask_sheet_kit.state",
+]

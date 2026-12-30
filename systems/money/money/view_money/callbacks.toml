@@ -1,0 +1,4 @@
+[module."//systems/money/money/view_money:bench"]
+callbacks = [
+    "ev_handler.handle",
+]

@@ -96,7 +96,8 @@ static jlex_res_t str_byte(lx_t *s, unsigned char c, uint64_t o) {
 
 static jlex_res_t utf8_byte(lx_t *s, unsigned char c, uint64_t o) {
     (void)o;
-    s->ubuf[s->have++] = c;
+    s->ubuf[s->have] = c;
+    s->have++;
     return utf8_check(s);
 }
 
@@ -177,9 +178,10 @@ static jlex_res_t low_byte(lx_t *s, unsigned char c, uint64_t o) {
     int v = core_parse_hex_nibble((char)c);
     (void)o;
     if (s->hexn < ESCAPE_PREFIX_LENGTH ? c != (s->hexn == 0 ? '\\' : 'u') : v < 0) return fail(s, JLEX_E_UTF8, s->mark);
-    if (s->hexn++ >= ESCAPE_PREFIX_LENGTH) {
+    if (s->hexn >= ESCAPE_PREFIX_LENGTH) {
         s->lo = (s->lo << HEX_DIGIT_BITS) | (uint32_t)v;
     }
+    s->hexn++;
     if (s->hexn < UNICODE_ESCAPE_LENGTH) return GO;
     if (!in_range(s->lo, UTF16_LOW_SURROGATE_FIRST, UTF16_LOW_SURROGATE_LAST)) return fail(s, JLEX_E_UTF8, s->mark);
     s->cp = UNICODE_SUPPLEMENTARY_FIRST + ((s->cp & UTF16_SURROGATE_PAYLOAD_MASK) << UTF16_SURROGATE_PAYLOAD_BITS) +
@@ -202,7 +204,8 @@ static jlex_res_t lit_byte(lx_t *s, unsigned char c, uint64_t o) {
 
 static jlex_res_t num_put(lx_t *s, unsigned char c) {
     if (s->len >= s->cap) return fail(s, JLEX_E_NOMEM, s->tok_off);
-    s->scratch[s->len++] = c;
+    s->scratch[s->len] = c;
+    s->len++;
     return GO;
 }
 

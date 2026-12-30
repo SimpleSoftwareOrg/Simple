@@ -1,6 +1,8 @@
 /* lib/fmt/httpreq/src/request.c: the GET request writer (see httpreq.h). */
 #include "lib/fmt/httpreq/httpreq.h"
 
+#include "lib/base/core/parse.h"
+
 #define LIT(s) ((core_str_t){(s), sizeof(s) - 1})
 
 static bool slice_arg_bad(core_str_t s) {
@@ -29,9 +31,8 @@ static bool version_ok(core_str_t v) {
         return false;
     }
     for (i = 0; i < v.len; i++) {
-        char c = v.ptr[i];
-        bool ok = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '.' ||
-                  c == '_' || c == '+' || c == '-';
+        unsigned char c = (unsigned char)v.ptr[i];
+        bool ok = core_ascii_digit(c) || core_ascii_letter(c) || c == '.' || c == '_' || c == '+' || c == '-';
         if (!ok) {
             return false;
         }

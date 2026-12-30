@@ -1,0 +1,4 @@
+[module."//systems/venue/staff/view_report:view_report"]
+callbacks = [
+    "view_report_scan.visit",
+]

@@ -1,0 +1,4 @@
+[module."//systems/trade/recipes/recipes_drained:bench"]
+callbacks = [
+    "ev_handler.handle",
+]

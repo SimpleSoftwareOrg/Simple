@@ -22,7 +22,8 @@ static void add_record(uint32_t index) {
     bool fresh = exit_damage_base.group_count == 0 ||
                  exit_damage_base.groups[exit_damage_base.group_count - 1u].start != record->group;
     if (fresh) {
-        group = &exit_damage_base.groups[exit_damage_base.group_count++];
+        group = &exit_damage_base.groups[exit_damage_base.group_count];
+        exit_damage_base.group_count++;
         memset(group, 0, sizeof *group);
         group->start = record->group;
         group->first = index;
