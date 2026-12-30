@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/front/notify/notify_ask/tests/notify_ask_model.h"
 
 enum { MODEL_NO_UPPER_DAY = 2147483647 };
@@ -68,7 +69,7 @@ uint32_t notify_ask_model_json(const model_call *call, char *json, size_t capaci
     members(&writer, call);
     if (call->unknown != 0u && !call->unknown_first) member(&writer, unknown_keys[call->unknown], &unknown_value);
     put(&writer, "}");
-    return (uint32_t)writer.used;
+    return testfit_u32(writer.used);
 }
 
 static void fail(model_reader *reader, const char *text) {
@@ -78,8 +79,8 @@ static void fail(model_reader *reader, const char *text) {
 }
 
 static void list_dates(const model_call *call, model_reader *reader, notify_answered *answered) {
-    answered->from_day = call->from->shape == MODEL_GOOD ? (int32_t)call->from->number : 0;
-    answered->to_day = call->until->shape == MODEL_GOOD ? (int32_t)call->until->number : MODEL_NO_UPPER_DAY;
+    answered->from_day = call->from->shape == MODEL_GOOD ? testfit_signed_i32(call->from->number) : 0;
+    answered->to_day = call->until->shape == MODEL_GOOD ? testfit_signed_i32(call->until->number) : MODEL_NO_UPPER_DAY;
     if (call->from->shape == MODEL_WRONG) {
         fail(reader, "from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.");
     }
@@ -91,11 +92,11 @@ static void list_dates(const model_call *call, model_reader *reader, notify_answ
 
 static void list_of(const model_call *call, model_reader *reader, notify_answered *answered) {
     answered->outcome = NOTIFY_OUTCOME_READ;
-    answered->show = call->status->shape == MODEL_GOOD ? (uint8_t)call->status->number : NOTIFY_SHOW_OPEN;
+    answered->show = call->status->shape == MODEL_GOOD ? testfit_signed_u8(call->status->number) : NOTIFY_SHOW_OPEN;
     if (call->status->shape == MODEL_WRONG) fail(reader, "status: give open, done or all.");
     list_dates(call, reader, answered);
     if (call->offset->shape == MODEL_WRONG) fail(reader, "offset: give a whole number from 0 to 2048.");
-    answered->offset = call->offset->shape == MODEL_GOOD ? (uint16_t)call->offset->number : 0u;
+    answered->offset = call->offset->shape == MODEL_GOOD ? testfit_signed_u16(call->offset->number) : 0u;
 }
 
 static void mark_of(const model_call *call, model_reader *reader, uint32_t listed) {
@@ -113,9 +114,9 @@ static void mark_of(const model_call *call, model_reader *reader, uint32_t liste
 static void expect_answered(const notify_answered *answered, const char *text, model_expect *want) {
     notify_answered fixed = *answered;
     size_t length = strlen(text);
-    fixed.text_bytes = (uint16_t)length;
+    fixed.text_bytes = testfit_u16(length);
     want->kind = NOTIFY_ANSWERED;
-    want->bytes = (uint32_t)(sizeof fixed + length);
+    want->bytes = testfit_u32(sizeof fixed + length);
     memset(want->payload, 0, sizeof want->payload);
     memcpy(want->payload, &fixed, sizeof fixed);
     memcpy(want->payload + sizeof fixed, text, length);
@@ -124,10 +125,10 @@ static void expect_answered(const notify_answered *answered, const char *text, m
 static void expect_mark(const model_call *call, const call_request *prefix, model_expect *want) {
     const char *note = call->note->shape == MODEL_GOOD ? call->note->text : "";
     size_t length = strlen(note);
-    notify_mark_done request = {.call = *prefix, .notification = (uint32_t)call->notification->number,
-                                .note_bytes = (uint16_t)length};
+    notify_mark_done request = {.call = *prefix, .notification = testfit_signed_u32(call->notification->number),
+                                .note_bytes = testfit_u16(length)};
     want->kind = NOTIFY_MARK_DONE;
-    want->bytes = (uint32_t)(sizeof request + length);
+    want->bytes = testfit_u32(sizeof request + length);
     memset(want->payload, 0, sizeof want->payload);
     memcpy(want->payload, &request, sizeof request);
     memcpy(want->payload + sizeof request, note, length);

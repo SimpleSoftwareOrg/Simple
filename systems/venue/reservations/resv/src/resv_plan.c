@@ -13,7 +13,7 @@ void resv_plan_of(const resv_book *book, const uint8_t *owner, uint8_t kind, res
     }
 }
 
-bool resv_plan_fits(const resv_plan *plan, uint8_t field, uint32_t length) {
+bool resv_plan_fits(const resv_plan *plan, uint8_t field, size_t length) {
     if (resv_text_bit(field) == 0 || plan->used > RESV_POOL_BYTES) return false;
     if (plan->exists) {
         uint32_t kept = plan->used - plan->lengths[field - 1u];
@@ -27,7 +27,7 @@ static bool plan_empty(const resv_plan *plan) {
     return resv_bytes_zero(plan->lengths, sizeof plan->lengths);
 }
 
-void resv_plan_write(resv_plan *plan, uint8_t field, uint32_t length) {
+void resv_plan_write(resv_plan *plan, uint8_t field, uint16_t length) {
     if (resv_text_bit(field) == 0) return;
     if (!plan->exists) {
         if (length == 0) return;
@@ -35,7 +35,7 @@ void resv_plan_write(resv_plan *plan, uint8_t field, uint32_t length) {
         plan->exists = true;
     }
     plan->used = plan->used - plan->lengths[field - 1u] + length;
-    plan->lengths[field - 1u] = (uint16_t)length;
+    plan->lengths[field - 1u] = length;
     if (!plan_empty(plan)) return;
     plan->used -= RESV_BLOB_HEADER;
     plan->exists = false;
@@ -57,7 +57,7 @@ uint8_t resv_first_misfit(const resv_book *book, uint32_t freed_change, const ui
     plan.used = book->used;
     plan_forget(&plan, book, freed_change);
     for (uint8_t field = RESERVATIONS_FIELD_NAME; field <= RESERVATIONS_FIELD_REASON; field++) {
-        uint32_t length = lengths[field - 1u];
+        uint16_t length = lengths[field - 1u];
         if (length == 0) continue;
         if (length > resv_text_max(field) || !resv_plan_fits(&plan, field, length)) return field;
         resv_plan_write(&plan, field, length);

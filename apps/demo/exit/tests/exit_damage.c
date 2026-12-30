@@ -82,7 +82,7 @@ uint8_t exit_byte_of_base(uint64_t offset) {
 
 static void seal_header(void) {
     uint32_t crc = rawfile_crc32c(damaged, HEADER_CRC_AT);
-    for (uint32_t index = 0; index < 4u; index++) damaged[HEADER_CRC_AT + index] = (uint8_t)(crc >> (8u * index));
+    for (uint32_t index = 0; index < 4u; index++) damaged[HEADER_CRC_AT + index] = (crc >> (8u * index)) & UINT8_MAX;
 }
 
 static void write_damaged(const exit_damage *damage) {

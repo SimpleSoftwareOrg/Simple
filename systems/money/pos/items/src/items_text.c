@@ -1,3 +1,4 @@
+#include <stdint.h>
 #include <string.h>
 
 #include "systems/money/pos/items/src/items_part.h"
@@ -70,24 +71,25 @@ core_str_t items_empty_text(void) {
 }
 
 static unsigned char ascii_lower(unsigned char byte) {
-    return byte >= 'A' && byte <= 'Z' ? (unsigned char)(byte + ASCII_CASE_GAP) : byte;
+    return byte >= 'A' && byte <= 'Z' ? (byte + ASCII_CASE_GAP) & UINT8_MAX : byte;
 }
 
 static size_t fold_at(char *text, size_t bytes, size_t position) {
-    unsigned char lead = (unsigned char)text[position], next;
+    unsigned char *letter = (unsigned char *)text + position;
+    unsigned char lead = letter[0], next;
     if (lead != 0xD0 || position + 1u >= bytes) {
-        text[position] = (char)ascii_lower(lead);
+        letter[0] = ascii_lower(lead);
         return 1;
     }
-    next = (unsigned char)text[position + 1u];
+    next = letter[1];
     if (next >= 0x80 && next <= 0x8F) {
-        text[position] = 0xD1;
-        text[position + 1u] = (char)(next + 0x10);
+        letter[0] = 0xD1;
+        letter[1] = (next + 0x10) & UINT8_MAX;
     } else if (next >= 0x90 && next <= 0x9F) {
-        text[position + 1u] = (char)(next + 0x20);
+        letter[1] = (next + 0x20) & UINT8_MAX;
     } else if (next >= 0xA0 && next <= 0xAF) {
-        text[position] = 0xD1;
-        text[position + 1u] = (char)(next - 0x20);
+        letter[0] = 0xD1;
+        letter[1] = (next - 0x20) & UINT8_MAX;
     }
     return 2;
 }

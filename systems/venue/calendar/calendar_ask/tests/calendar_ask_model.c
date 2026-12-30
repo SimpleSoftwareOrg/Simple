@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/calendar/calendar_ask/tests/calendar_ask_model.h"
 
 typedef struct model_result {
@@ -32,7 +33,7 @@ bool calendar_ask_model_uuid(const char *text, uint8_t identity[16]) {
             place++;
         }
         if (hex_digit(text[place]) < 0 || hex_digit(text[place + 1u]) < 0) return false;
-        parsed[index] = (uint8_t)(hex_digit(text[place]) * 16 + hex_digit(text[place + 1u]));
+        parsed[index] = testfit_signed_u8(hex_digit(text[place]) * 16 + hex_digit(text[place + 1u]));
         place += 2u;
     }
     memcpy(identity, parsed, sizeof parsed);
@@ -44,8 +45,8 @@ static bool same_letters(const char *stored, size_t capacity, const char *asked)
     while (length < capacity && stored[length] != '\0') length++;
     if (length != strlen(asked)) return false;
     for (size_t index = 0; index < length; index++) {
-        char left = stored[index] >= 'A' && stored[index] <= 'Z' ? (char)(stored[index] + 32) : stored[index];
-        char right = asked[index] >= 'A' && asked[index] <= 'Z' ? (char)(asked[index] + 32) : asked[index];
+        char left = stored[index] >= 'A' && stored[index] <= 'Z' ? testfit_ascii(stored[index] + 32) : stored[index];
+        char right = asked[index] >= 'A' && asked[index] <= 'Z' ? testfit_ascii(asked[index] + 32) : asked[index];
         if (left != right) return false;
     }
     return true;
@@ -55,7 +56,7 @@ static uint8_t brand_slot(const venue_calendar_calendar *calendar, const char *a
     for (size_t slot = 0; slot < 8u; slot++) {
         if (calendar->brands[slot].brand == 0u) continue;
         if (same_letters(calendar->brands[slot].name, sizeof calendar->brands[slot].name, asked)) {
-            return (uint8_t)(slot + 1u);
+            return testfit_u8(slot + 1u);
         }
     }
     return 0;
@@ -95,7 +96,7 @@ static void upcoming(const model_call *call, const venue_calendar_calendar *cale
     result->answered.limit = 20;
     if (call->unknown) fail(result, upcoming_unknown);
     if (call->limit->shape == MODEL_WRONG) fail(result, "limit must be an integer from 1 to 50");
-    if (call->limit->shape == MODEL_GOOD) result->answered.limit = (uint8_t)call->limit->number;
+    if (call->limit->shape == MODEL_GOOD) result->answered.limit = testfit_signed_u8(call->limit->number);
     brand_of(call, calendar, result);
 }
 
@@ -112,15 +113,15 @@ static void nights(const model_call *call, model_result *result) {
     presence(call, result);
     if (call->date->shape != MODEL_ABSENT) {
         if (call->date->shape != MODEL_GOOD) fail(result, "date must be a date as YYYY-MM-DD");
-        result->answered.first_night = (int32_t)call->date->number;
-        result->answered.last_night = (int32_t)call->date->number;
+        result->answered.first_night = testfit_signed_i32(call->date->number);
+        result->answered.last_night = testfit_signed_i32(call->date->number);
         return;
     }
     result->answered.outcome = CALENDAR_OUTCOME_FOUND_RANGE;
     if (call->from->shape == MODEL_WRONG) fail(result, "from_date must be a date as YYYY-MM-DD");
     if (call->until->shape == MODEL_WRONG) fail(result, "to_date must be a date as YYYY-MM-DD");
-    result->answered.first_night = (int32_t)call->from->number;
-    result->answered.last_night = (int32_t)call->until->number;
+    result->answered.first_night = testfit_signed_i32(call->from->number);
+    result->answered.last_night = testfit_signed_i32(call->until->number);
     if (call->until->number < call->from->number) fail(result, "to_date must not be before from_date");
     if (call->until->number - call->from->number + 1 > 62) fail(result, "the range is at most 62 nights");
 }
@@ -166,9 +167,9 @@ void calendar_ask_model_expect_of(const model_call *call, const call_request *pr
         length = strlen(result.text);
     }
     result.answered.call = *prefix;
-    result.answered.text_bytes = (uint16_t)length;
+    result.answered.text_bytes = testfit_u16(length);
     memset(want, 0, sizeof *want);
     memcpy(want->payload, &result.answered, sizeof result.answered);
     if (length > 0u) memcpy(want->payload + sizeof result.answered, result.text, length);
-    want->bytes = (uint32_t)(sizeof result.answered + length);
+    want->bytes = testfit_u32(sizeof result.answered + length);
 }

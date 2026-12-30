@@ -1,4 +1,5 @@
 #include "lib/rt/evstep/tests/kit.h"
+#include "lib/sim/testfit/testfit.h"
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -70,7 +71,7 @@ void kit_go(lab_kit *kit, const probe_go *order, const unsigned char *tail) {
     memset(kit->payload, 0, sizeof kit->payload);
     memcpy(kit->payload, order, sizeof *order);
     if (tail != NULL && order->script_bytes > 0) memcpy(kit->payload + sizeof *order, tail, order->script_bytes);
-    set_input(kit, PROBE_GO, (uint32_t)sizeof *order + order->script_bytes);
+    set_input(kit, PROBE_GO, testfit_u32(sizeof *order) + order->script_bytes);
 }
 
 void kit_started(lab_kit *kit, uint64_t starts) {
@@ -135,7 +136,7 @@ bool kit_walk_area(const lab_kit *kit, kit_walk *walk) {
 }
 
 uint32_t kit_input_record(const lab_kit *kit, unsigned char *place, uint32_t cap) {
-    rawfile_event event = {.system = (uint16_t)(kit->input.system + 1u), .origin = kit->input.origin};
+    rawfile_event event = {.system = testfit_u16(kit->input.system + 1u), .origin = kit->input.origin};
     uint32_t size;
     uint32_t payload_at = kit->input.origin == NULL ? 48u : 64u;
     event.head = kit->input.head;

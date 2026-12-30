@@ -5,6 +5,7 @@
 
 #include "lib/rt/evreplay/tests/replay_host.h"
 #include "lib/sim/simrng/simrng.h"
+#include "lib/sim/testfit/testfit.h"
 
 host_state host;
 _Alignas(8) unsigned char host_area[KIT_SLOT_BYTES];
@@ -43,7 +44,7 @@ static bool recover_visit(void *context, const rawfile_record *record) {
     (void)context;
     if (evlink_apply(&host.links, record) != EVLINK_OK) return false;
     if (record->type != RAWFILE_EVENT && record->type != RAWFILE_RECEIVED) return true;
-    system = (uint16_t)(record->system - 1u);
+    system = testfit_u16(record->system - 1u);
     if (system >= EV_MAX_SYSTEMS) return false;
     host.next_seq[system] = record->head.seq + 1u;
     head = evstep_head_of(record);
@@ -182,7 +183,7 @@ static bool recover(const host_setup *setup) {
 static bool begin(void) {
     if (evlink_begin(&host.links) != EVLINK_OK) return false;
     if (!open_group() || !start_group()) return false;
-    host.last_system = (uint16_t)(evplan_system_count(&host.plan) - 1u);
+    host.last_system = testfit_u16(evplan_system_count(&host.plan) - 1u);
     return true;
 }
 

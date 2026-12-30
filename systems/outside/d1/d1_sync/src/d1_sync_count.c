@@ -21,7 +21,7 @@ uint16_t d1_sync_add_count(uint16_t count, uint16_t more) {
 }
 
 static uint16_t bit_of(uint32_t count) {
-    return (uint16_t)(1u << count);
+    return (1u << count) & UINT16_MAX;
 }
 
 void d1_sync_set_count(d1_sync_sync *sync, uint32_t count, uint32_t seconds) {
@@ -80,15 +80,15 @@ uint32_t d1_sync_period_s(uint8_t stream) {
     return stream < D1_SYNC_STREAMS ? stream_periods[stream] : (uint32_t)D1_SYNC_RECONCILE_PERIOD_S;
 }
 
-int64_t d1_sync_retry_s(uint8_t rounds) {
-    int64_t wait = D1_SYNC_RETRY_FIRST_S;
+uint32_t d1_sync_retry_s(uint8_t rounds) {
+    uint32_t wait = D1_SYNC_RETRY_FIRST_S;
     for (uint8_t round = 1; round < rounds && wait < D1_SYNC_RETRY_MAX_S; round++) wait *= 2;
     return wait < D1_SYNC_RETRY_MAX_S ? wait : D1_SYNC_RETRY_MAX_S;
 }
 
-int64_t d1_sync_wait_s(uint8_t streak, uint32_t retry_after_s) {
-    int64_t asked = retry_after_s < D1_SYNC_RETRY_AFTER_MAX_S ? retry_after_s : D1_SYNC_RETRY_AFTER_MAX_S;
-    int64_t retry = d1_sync_retry_s(streak);
+uint32_t d1_sync_wait_s(uint8_t streak, uint32_t retry_after_s) {
+    uint32_t asked = retry_after_s < D1_SYNC_RETRY_AFTER_MAX_S ? retry_after_s : D1_SYNC_RETRY_AFTER_MAX_S;
+    uint32_t retry = d1_sync_retry_s(streak);
     return asked > retry ? asked : retry;
 }
 

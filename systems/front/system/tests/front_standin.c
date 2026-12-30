@@ -8,6 +8,7 @@
 #include "lib/mod/declare/catalog/declare_catalog.h"
 #include "lib/mod/declare/declare.h"
 #include "lib/mod/endpoints/catalog/endpoints_catalog.h"
+#include "lib/sim/testfit/testfit.h"
 #include "lib/view/rows/rows.h"
 #include "systems/front/system/tests/front_rig.h"
 #include "systems/front/system/tests/front_standin.h"
@@ -257,7 +258,7 @@ static void on_asked(const ev_view *view, const ev_head *head, const unsigned ch
 
 static void on_started(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     caller_known known = {.conn = 0, .person = 1, .email_bytes = sizeof member_email - 1u};
-    unsigned char *place = ev_reserve(out, STANDIN_KNOWN_SLOT, (uint32_t)sizeof known + known.email_bytes);
+    unsigned char *place = ev_reserve(out, STANDIN_KNOWN_SLOT, testfit_u32(sizeof known) + known.email_bytes);
     (void)view;
     (void)head;
     (void)payload;

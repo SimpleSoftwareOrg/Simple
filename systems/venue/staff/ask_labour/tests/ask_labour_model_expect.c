@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/staff/ask_labour/tests/ask_labour_fuzz.h"
 
 enum { FAILS = -1, MONTHS_MAX = 4, NIGHTS_MAX = 31 };
@@ -58,8 +59,8 @@ static void expect_report_tool(const model_call *call, model_judge *judge) {
     fail_when(judge, last < first, "to_month: must not be before month.");
     fail_when(judge, months_between(first, last) >= MONTHS_MAX, "to_month: give at most four months from month.");
     if (judge->failed) return;
-    answered.person = (uint32_t)model_person_value(picks[2]);
-    answered.offset = (uint32_t)model_offset_value(picks[3]);
+    answered.person = testfit_signed_u32(model_person_value(picks[2]));
+    answered.offset = testfit_signed_u32(model_offset_value(picks[3]));
     expect_report(judge->want, &answered);
 }
 
@@ -93,7 +94,7 @@ static void expect_coverage_tool(const model_call *call, model_judge *judge) {
         answered.from_day = model_cover_value(1, call->picks[1]);
         answered.to_day = model_cover_value(2, call->picks[2]);
     }
-    answered.offset = (uint32_t)model_offset_value(call->picks[3]);
+    answered.offset = testfit_signed_u32(model_offset_value(call->picks[3]));
     expect_report(judge->want, &answered);
 }
 
@@ -108,7 +109,7 @@ static void expect_export_tool(const model_call *call, model_judge *judge) {
     if (judge->failed) return;
     answered.month_day = model_month_value(call->picks[0]);
     answered.part = strcmp(part, "\"schedule\"") == 0 ? STAFF_PART_SCHEDULE : STAFF_PART_HOURS;
-    answered.offset = (uint32_t)model_offset_value(call->picks[2]);
+    answered.offset = testfit_signed_u32(model_offset_value(call->picks[2]));
     expect_records(judge->want, &answered);
 }
 
@@ -130,7 +131,7 @@ static void expect_role_tool(const model_call *call, model_judge *judge) {
     fail_when(judge, role == NULL, "role: required.");
     fail_when(judge, word_index(role, roles, 3) == 3, "role: give bar, door or none.");
     if (judge->failed) return;
-    put.position = (uint8_t)(word_index(position, positions, 3) + 1u);
+    put.position = testfit_u8(word_index(position, positions, 3) + 1u);
     put.role = word_index(role, roles, 3);
     judge->want->exact = true;
     judge->want->kind = STAFF_CONTRACTS_PUT_ROLE;

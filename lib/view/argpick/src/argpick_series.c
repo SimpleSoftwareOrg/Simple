@@ -25,7 +25,7 @@ static bool uuid_bytes(core_str_t text, uint8_t bytes[ARGPICK_UUID_BYTES]) {
             continue;
         }
         if (nibble < 0) return false;
-        bytes[nibbles / 2] = (uint8_t)((unsigned)(bytes[nibbles / 2] << NIBBLE_BITS) | (unsigned)nibble);
+        bytes[nibbles / 2] = ((unsigned)(bytes[nibbles / 2] << NIBBLE_BITS) | (unsigned)nibble) & UINT8_MAX;
         nibbles++;
     }
     return true;

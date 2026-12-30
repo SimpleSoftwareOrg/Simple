@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/calendar/calendar_ask/tests/calendar_ask_model.h"
 
 static const char fifty_six_upper[] = "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS";
@@ -142,5 +143,5 @@ uint32_t calendar_ask_model_json(const model_call *call, char *json, size_t capa
     member(&writer, "date", call->date);
     if (call->unknown && !call->unknown_first) member(&writer, "x", &unknown_value);
     put(&writer, "}");
-    return (uint32_t)writer.used;
+    return testfit_u32(writer.used);
 }

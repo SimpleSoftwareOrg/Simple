@@ -1,4 +1,5 @@
 #include "lib/mod/endpoints/tests/endpoints_rows.h"
+#include "lib/sim/testfit/testfit.h"
 
 #include <string.h>
 
@@ -89,7 +90,7 @@ static const uint8_t rows_annotations[5] = {0, DECLARE_READ_ONLY, DECLARE_DESTRU
 
 static uint8_t generated_kind(const uint8_t *bytes) {
     uint8_t choice = bytes[0] % 8;
-    if (choice < 5) return (uint8_t)(choice + 1);
+    if (choice < 5) return testfit_signed_u8(choice + 1);
     return choice == 5 ? 0 : (choice == 6 ? 6 : bytes[1]);
 }
 
@@ -117,7 +118,7 @@ static declare_server generated_server;
 static declare_endpoint generated_endpoint;
 
 static const char *generated_long(uint8_t flag, uint8_t slot, uint32_t bytes, const char *otherwise) {
-    return flag != 0 ? endpoints_rows_text(slot, (char)('v' + slot), bytes) : otherwise;
+    return flag != 0 ? endpoints_rows_text(slot, testfit_ascii('v' + slot), bytes) : otherwise;
 }
 
 static void generated_rows(const uint8_t *bytes) {

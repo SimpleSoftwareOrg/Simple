@@ -1,6 +1,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/feedback/requests/tests/requests_model_internal.h"
 
 static bool counters_match(const model_state *model, const requests_book *book) {
@@ -48,7 +49,7 @@ static bool request_matches(const model_state *model, const requests_book *book,
 static bool requests_match(const model_state *model, const requests_book *book) {
     for (uint64_t request = (uint64_t)model->base_requests + 1u; request <= model->n_requests && request <= FEEDBACK_CAP;
          request++) {
-        if (!request_matches(model, book, (uint32_t)request)) return false;
+        if (!request_matches(model, book, testfit_u32(request))) return false;
     }
     for (uint32_t place = 0; place < model->n_zero; place++) {
         if (!request_matches(model, book, model->zero_id[place])) return false;

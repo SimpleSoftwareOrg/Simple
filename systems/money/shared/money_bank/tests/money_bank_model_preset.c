@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/shared/money_bank/tests/money_bank_model.h"
 
 static void preset_nights(model *wanted, uint32_t raw) {
@@ -108,7 +109,7 @@ static void export_requests(const model *wanted, money_bank_bank *state) {
         target->text_missing = from->text_missing;
         memcpy(target->iban, from->iban, sizeof target->iban);
         memcpy(target->txn, from->txn, sizeof target->txn);
-        target->reason_len = (uint16_t)from->reason_len;
+        target->reason_len = testfit_u16(from->reason_len);
         target->reason_at = offset;
         memcpy(state->reasons + offset, from->reason, from->reason_len);
         offset += from->reason_len;

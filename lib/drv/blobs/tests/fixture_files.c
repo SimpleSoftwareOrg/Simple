@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/drv/blobs/tests/fixture.h"
+#include "lib/sim/testfit/testfit.h"
 #include "mbedtls/sha256.h"
 
 enum {
@@ -117,7 +118,7 @@ ports_kfs_t fx_blob_port(void) {
 }
 
 void fx_content(uint64_t stream, uint64_t offset, uint32_t len, unsigned char *into) {
-    for (uint32_t index = 0; index < len; index++) into[index] = (unsigned char)(stream * 31u + (offset + index) * 7u + 1u);
+    for (uint32_t index = 0; index < len; index++) into[index] = (stream * 31u + (offset + index) * 7u + 1u) & UINT8_MAX;
 }
 
 void fx_hash(const unsigned char *bytes, uint32_t len, unsigned char *hash) {
@@ -170,7 +171,7 @@ static bool final_sound(const ports_kfs_dirent_t *entry) {
     size_t got = 0;
     core_str_t key = {.ptr = entry->name, .len = entry->name_len};
     if (files.ops->read_all(files.ctx, key, read_back, sizeof read_back, &got) != PORTS_KFS_OK) return false;
-    fx_hash(read_back, (uint32_t)got, hash);
+    fx_hash(read_back, testfit_u32(got), hash);
     fx_name_of(hash, name);
     return memcmp(name, entry->name, NAME_BYTES) == 0;
 }

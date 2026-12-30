@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/pos/catalog/pos_catalog.h"
 
 static unsigned char storage[POS_KIT_CAP];
@@ -69,7 +70,7 @@ uint64_t pos_kit_tail_bytes(const ev_entry *entry, const unsigned char *bytes) {
 
 void pos_kit_set(pos_kit_payload *payload, const ev_entry *entry, uint16_t index, int64_t value) {
     store_value(payload->bytes, &entry->fields[index], value);
-    payload->length = entry->fixed_bytes + (uint32_t)pos_kit_tail_bytes(entry, payload->bytes);
+    payload->length = entry->fixed_bytes + testfit_u32(pos_kit_tail_bytes(entry, payload->bytes));
 }
 
 void pos_kit_baseline(const ev_entry *entry, pos_kit_payload *payload) {
@@ -78,7 +79,7 @@ void pos_kit_baseline(const ev_entry *entry, pos_kit_payload *payload) {
     for (uint16_t index = 0; index < entry->field_count; index++) {
         if (entry->fields[index].bounded) store_value(storage, &entry->fields[index], entry->fields[index].low);
     }
-    payload->length = entry->fixed_bytes + (uint32_t)pos_kit_tail_bytes(entry, storage);
+    payload->length = entry->fixed_bytes + testfit_u32(pos_kit_tail_bytes(entry, storage));
 }
 
 evcat_validity pos_kit_judge(const ev_entry *entry, const pos_kit_payload *payload) {

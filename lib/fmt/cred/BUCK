@@ -37,7 +37,7 @@ c_library(
     name = "credpair",
     srcs = ["tests/credpair.c"],
     headers = ["tests/credpair.h"],
-    deps = [],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [":cred"],
 )
 

@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/bank/payreq/tests/payreq_model.h"
 
 enum { LOOKBACK = 14, GAP_MIN = 100, WORD = 64, NO_POSITION = INT32_MAX };
@@ -112,7 +113,7 @@ static model_raise card_gap(const model_world *world, int64_t now_s) {
         if (day_bytes == 0) continue;
         raise = (model_raise){.raised = true, .kind = BANK_NOTIFY_CARD_GAP, .subject = (uint32_t)night,
                               .night = night, .amount_cents = gap};
-        raise.title_bytes = (uint32_t)snprintf(raise.title, sizeof raise.title, "Card gap %.*s", (int)day_bytes, day);
+        raise.title_bytes = (uint32_t)snprintf(raise.title, sizeof raise.title, "Card gap %.*s", testfit_i32(day_bytes), day);
         return raise;
     }
     return raise;

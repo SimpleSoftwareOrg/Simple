@@ -25,7 +25,7 @@ c_library(
     name = "bench",
     srcs = ["tests/signin_bench.c", "tests/signin_model.c", "tests/signin_model_wake.c"],
     headers = ["tests/signin_bench.h", "tests/signin_model.h"],
-    deps = ["//lib/fmt/keyset:keyset"],
+    deps = ["//lib/fmt/keyset:keyset", "//lib/sim/testfit:testfit"],
     exported_deps = [
         ":signin",
         "//lib/mod/clock/catalog:catalog",

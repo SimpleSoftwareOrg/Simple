@@ -1,6 +1,7 @@
 #include "systems/money/money/sales/tests/sales_model.h"
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/money/sales/tests/sales_bench.h"
 
 enum { SHORTEST_NIGHT_S = 82800, TIME_MARGIN_S = 10, SECONDS_PER_HOUR = 3600, LAST_HOUR = 23 };
@@ -25,9 +26,9 @@ static void invent_amounts(uint64_t *state, money_sales_receipt *receipt) {
 }
 
 money_sales_receipt smodel_invent(uint64_t *state, uint32_t receipt, int32_t night) {
-    uint8_t status = (uint8_t)(MONEY_RECEIPT_OPEN + smodel_random_below(state, 3));
+    uint8_t status = testfit_u8(MONEY_RECEIPT_OPEN + smodel_random_below(state, 3));
     uint8_t kind = smodel_random_below(state, 6) == 0 ? MONEY_RECEIPT_REFUND : MONEY_RECEIPT_SALE;
-    uint8_t reg = (uint8_t)(MONEY_REG_DOOR + smodel_random_below(state, 3));
+    uint8_t reg = testfit_u8(MONEY_REG_DOOR + smodel_random_below(state, 3));
     bench_given given = {.receipt = receipt, .night = night, .status = status, .kind = kind, .reg = reg};
     money_sales_receipt invented = sales_bench_receipt(&given);
     invent_amounts(state, &invented);
@@ -49,7 +50,7 @@ static bool completed_after_midnight(const money_sales_receipt *receipt) {
 
 static unsigned hour_bucket(const money_sales_receipt *receipt) {
     int64_t hour = (receipt->complete_utc - bench_start(receipt->night)) / SECONDS_PER_HOUR;
-    return hour > LAST_HOUR ? (unsigned)LAST_HOUR : (unsigned)hour;
+    return hour > LAST_HOUR ? (unsigned)LAST_HOUR : testfit_signed_u32(hour);
 }
 
 static void expect_split(money_sales_shared_night *night, const money_sales_receipt *receipt, int64_t sign) {
@@ -63,7 +64,7 @@ static void expect_split(money_sales_shared_night *night, const money_sales_rece
     split->tip_cents += sign * receipt->tip_cents;
     if (sign < 0) split->refund_cents += paid;
     if (sign > 0) hour->receipts++;
-    hour->cents += (int32_t)(sign * (paid - receipt->tip_cents));
+    hour->cents += testfit_signed_i32(sign * (paid - receipt->tip_cents));
 }
 
 static void expect_complete(money_sales_shared_night *night, const money_sales_receipt *receipt, int64_t sign) {

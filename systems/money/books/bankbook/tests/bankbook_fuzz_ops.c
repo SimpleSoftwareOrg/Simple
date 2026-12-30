@@ -1,6 +1,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/bankbook/tests/bankbook_fuzz.h"
 
 enum { STORED_ACCOUNT = 1, STORED_STATEMENT = 2, STORED_LINE = 4 };
@@ -101,7 +102,7 @@ void fuzz_account(model_book *model, const fuzz_op *step) {
     request.opened_day = bankbook_fuzz_day(byte_at(step, 5));
     request.closed_day = closed == FUZZ_DAYS ? 0 : bankbook_fuzz_day(closed);
     request.given = byte_at(step, 7) & BOOKS_ACCOUNT_GIVEN_ALL;
-    request.iban_len = (uint8_t)strlen(ibans[side.iban]);
+    request.iban_len = testfit_u8(strlen(ibans[side.iban]));
     memcpy(request.iban, ibans[side.iban], request.iban_len);
     bench_label(&request, labels[side.label]);
     bankbook_fuzz_require(bench_put_account(&request) == expected_code(bankbook_model_put_account(model, &request, &side)));

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/pos/changes/tests/changes_model.h"
 
 void changes_model_push(model_outputs *out, uint16_t kind, const void *payload, uint32_t bytes) {
@@ -51,7 +52,7 @@ void model_change_done(const model_scene *scene, const pos_change_done *done) {
     const items_menu *menu = scene->menu;
     int slot = waiting_change(menu, done->change);
     unsigned problem = done_problem(menu, done, slot);
-    pos_rejected rejected = {.reason = (uint8_t)problem, .change = done->change, .pos_id = done->pos_id};
+    pos_rejected rejected = {.reason = testfit_u8(problem), .change = done->change, .pos_id = done->pos_id};
     pos_change_applied applied = {.change = done->change, .rev = done->rev};
     pos_failure failed;
     if (problem != 0) {
@@ -81,7 +82,7 @@ void model_change_refused(const model_scene *scene, const pos_failure *refused) 
     else if (refused->rev != menu->changes[slot].rev) problem = POS_REJECT_STALE;
     if (problem != 0) {
         int known = refused->change == 0 ? MODEL_NONE : model_change_slot(menu, refused->change);
-        rejected.reason = (uint8_t)problem;
+        rejected.reason = testfit_u8(problem);
         rejected.key = known == MODEL_NONE ? 0 : menu->changes[known].key;
         model_rejection(scene, &rejected);
         return;
@@ -124,7 +125,7 @@ void model_category_done(const model_scene *scene, const pos_category_done *done
     int slot = waiting_category(menu, done->change);
     bool taken = false;
     unsigned problem = category_done_problem(menu, done, slot, &taken);
-    pos_rejected rejected = {.reason = (uint8_t)problem, .change = done->change, .pos_id = done->group};
+    pos_rejected rejected = {.reason = testfit_u8(problem), .change = done->change, .pos_id = done->group};
     pos_failure failed;
     int known = model_category_of_change(menu, done->change);
     if (problem != 0) {
@@ -158,7 +159,7 @@ void model_category_refused(const model_scene *scene, const pos_failure *refused
     else if (slot == MODEL_NONE) problem = POS_REJECT_UNKNOWN_CHANGE;
     else if (refused->rev != menu->categories.entries[slot].rev) problem = POS_REJECT_STALE;
     if (problem != 0) {
-        rejected.reason = (uint8_t)problem;
+        rejected.reason = testfit_u8(problem);
         rejected.other = known == MODEL_NONE ? 0 : menu->groups[known].group;
         model_rejection(scene, &rejected);
         return;

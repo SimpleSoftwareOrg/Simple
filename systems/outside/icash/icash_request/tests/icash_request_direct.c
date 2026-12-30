@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/icash/icash_request/tests/icash_request_direct.h"
 
 enum { READS_ALL = 2 };
@@ -131,7 +132,7 @@ bool icash_request_direct_sent(bench_sent *sent) {
     if (output_count != 1 || outputs[0].kind != ICASH_OUTCALL_REQUEST || outputs[0].length < sizeof sent->fixed) return false;
     memcpy(&sent->fixed, outputs[0].payload, sizeof sent->fixed);
     if (sent->fixed.go_seq != DIRECT_GO_SEQ) return false;
-    if (!icash_request_bench_parts_of(outputs[0].payload + sizeof sent->fixed, outputs[0].length - (uint32_t)sizeof sent->fixed,
+    if (!icash_request_bench_parts_of(outputs[0].payload + sizeof sent->fixed, outputs[0].length - testfit_u32(sizeof sent->fixed),
                         &sent->fixed, &sent->parts)) {
         return false;
     }

@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/reservations/reservations_ask/tests/reservations_ask_model.h"
 
 #include <stdio.h>
@@ -61,7 +62,7 @@ uint32_t reserve_ask_model_json(const model_call *call, char *json, size_t capac
     }
     if (call->unknown_at == 2u) used = model_put(json, used, capacity, used > 1u ? ",\"zz\":1" : "\"zz\":1");
     used = model_put(json, used, capacity, "}");
-    return (uint32_t)used;
+    return testfit_u32(used);
 }
 
 static const char *model_target_text(const model_call *call) {
@@ -102,12 +103,12 @@ static model_verdict model_judge(const model_call *call) {
 static void model_answer(model_expect *want, const reservations_answered *answered, const char *text) {
     reservations_answered fixed = *answered;
     size_t length = text == NULL ? 0u : strlen(text);
-    fixed.text_bytes = (uint16_t)length;
+    fixed.text_bytes = testfit_u16(length);
     memset(want->payload, 0, sizeof want->payload);
     memcpy(want->payload, &fixed, sizeof fixed);
     if (length > 0u) memcpy(want->payload + sizeof fixed, text, length);
     want->kind = RESERVATIONS_ANSWERED;
-    want->bytes = (uint32_t)(sizeof fixed + length);
+    want->bytes = testfit_u32(sizeof fixed + length);
 }
 
 void model_id(uint8_t identity[RESERVATIONS_ID_BYTES], bool event, uint8_t last) {
@@ -121,7 +122,7 @@ void model_id(uint8_t identity[RESERVATIONS_ID_BYTES], bool event, uint8_t last)
 
 static uint64_t model_total(const model_call *call, model_count_fn count, bool with_cancelled) {
     int64_t night = call->chosen[1]->number;
-    if (reserve_ask_model_given(call->chosen[0])) return count((unsigned)call->chosen[0]->number, with_cancelled);
+    if (reserve_ask_model_given(call->chosen[0])) return count(testfit_signed_u32(call->chosen[0]->number), with_cancelled);
     if (night == MODEL_NIGHT_BUSY) return count(MODEL_EVENT_WINTER, with_cancelled) + count(MODEL_EVENT_AFTER, with_cancelled);
     if (night == MODEL_NIGHT_QUIET) return count(MODEL_EVENT_QUIET, with_cancelled);
     return 0;
@@ -140,16 +141,16 @@ static void model_list(const model_call *call, model_count_fn count, reservation
         return;
     }
     answered->target = reserve_ask_model_given(call->chosen[0]) ? RESERVATIONS_TARGET_EVENT : RESERVATIONS_TARGET_NIGHT;
-    if (answered->target == RESERVATIONS_TARGET_EVENT) model_id(answered->event, true, (uint8_t)call->chosen[0]->number);
-    if (answered->target == RESERVATIONS_TARGET_NIGHT) answered->night = (int32_t)call->chosen[1]->number;
+    if (answered->target == RESERVATIONS_TARGET_EVENT) model_id(answered->event, true, testfit_signed_u8(call->chosen[0]->number));
+    if (answered->target == RESERVATIONS_TARGET_NIGHT) answered->night = testfit_signed_i32(call->chosen[1]->number);
     answered->include_cancelled = with_cancelled ? 1u : 0u;
-    answered->offset = (uint32_t)call->chosen[3]->number;
+    answered->offset = testfit_signed_u32(call->chosen[3]->number);
     answered->outcome = RESERVATIONS_OUTCOME_READ;
     model_answer(want, answered, NULL);
 }
 
 uint8_t model_book_event(const model_call *call) {
-    if (reserve_ask_model_given(call->chosen[0])) return (uint8_t)call->chosen[0]->number;
+    if (reserve_ask_model_given(call->chosen[0])) return testfit_signed_u8(call->chosen[0]->number);
     return MODEL_EVENT_QUIET;
 }
 

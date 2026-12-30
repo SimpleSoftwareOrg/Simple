@@ -2,6 +2,7 @@
 #include <stdint.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/narrow.h"
 #include "lib/view/argtext/argtext.h"
 #include "systems/venue/feedback/feedback_ask/src/feedback_ask_glue.h"
 
@@ -33,8 +34,8 @@ static const args_field feedback_ask_duplicate_field = {.name = "duplicate_of", 
 
 static void feedback_ask_send_status(const feedback_ask_run *run, feedback_set_status *request, core_str_t note) {
     unsigned char *tail = NULL;
-    request->note_bytes = (uint16_t)note.len;
-    tail = feedback_ask_emit_feedback_set_status(run->out, request, (uint32_t)note.len);
+    if (!core_narrow_u16(note.len, &request->note_bytes)) return;
+    tail = feedback_ask_emit_feedback_set_status(run->out, request, request->note_bytes);
     if (tail == NULL) return;
     feedback_ask_put_texts(tail, &(feedback_ask_texts){.first = note, .second = {NULL, 0}});
     ev_commit(run->out);

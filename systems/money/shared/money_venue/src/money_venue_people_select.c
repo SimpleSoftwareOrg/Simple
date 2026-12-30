@@ -14,7 +14,7 @@ static core_str_t field_of(const char *field, size_t capacity) {
 }
 
 static char ascii_lower(char letter) {
-    return letter >= 'A' && letter <= 'Z' ? (char)(letter - 'A' + 'a') : letter;
+    return letter >= 'A' && letter <= 'Z' ? (letter - 'A' + 'a') & INT8_MAX : letter;
 }
 
 static bool email_equal(core_str_t left, core_str_t right) {

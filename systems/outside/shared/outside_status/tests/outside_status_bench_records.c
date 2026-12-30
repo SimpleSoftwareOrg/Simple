@@ -42,7 +42,7 @@ static void viva_end(const outside_status_bench_result *end, outside_status_benc
 static void d1_end(const outside_status_bench_result *end, outside_status_bench_sample *sample) {
     d1_ended ended = {.call = end->call, .operation = end->operation, .outcome = end->outcome,
                       .http_status = end->http_status};
-    d1_done_page done = {.verdict = end->answer, .skipped = (uint16_t)end->skipped};
+    d1_done_page done = {.verdict = end->answer, .skipped = end->skipped & UINT16_MAX};
     memcpy(ended.done, &done, sizeof done);
     pack(sample, D1_ENDED, &ended, sizeof ended);
 }

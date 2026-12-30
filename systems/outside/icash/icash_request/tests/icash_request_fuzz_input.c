@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/icash/icash_request/tests/icash_request_fuzz_input.h"
 
 enum { TIME_POOL = 11, CALL_POOL = 5, NAME_POOL = 7, GROUP_POOL = 6, PRICE_POOL = 6, WIDE_POOL = 4, STATUS_POOL = 5 };
@@ -78,7 +79,7 @@ static void category_change(fuzz_input *input, fuzz_record *record) {
     pos_category_change_set set = {.change = 1u + icash_request_fuzz_byte(input) % 4u, .rev = icash_request_fuzz_byte(input) % 3u};
     set.group = group_of(input);
     input->tie_change = set.change;
-    input->tie_rev = (uint8_t)set.rev;
+    input->tie_rev = set.rev & UINT8_MAX;
     set.order = icash_request_fuzz_byte(input) * 40u;
     set.kind = icash_request_fuzz_byte(input) % 4u;
     set.mask = icash_request_fuzz_byte(input) % 4u;
@@ -98,7 +99,7 @@ static void ending(fuzz_input *input, fuzz_record *record, uint8_t pick) {
 
 void fuzz_money_fact(fuzz_input *input, fuzz_record *record) {
     uint8_t pick = icash_request_fuzz_byte(input) % 9u;
-    if (pick <= 1) change_set(input, record, (uint8_t)(pick + 1u));
+    if (pick <= 1) change_set(input, record, testfit_u8(pick + 1u));
     else if (pick <= 3) item_or_name(input, record, pick == 2);
     else if (pick <= 5) group_fact(input, record, pick == 5);
     else if (pick == 6) category_change(input, record);
@@ -119,7 +120,7 @@ size_t fuzz_scenario(fuzz_input *input, fuzz_record *records) {
     put(&records[2], OUTSIDE_FOREIGN_POS_CATEGORY_CHANGE_SET, &set, sizeof set);
     input->tie_group = group;
     input->tie_change = set.change;
-    input->tie_rev = (uint8_t)set.rev;
+    input->tie_rev = set.rev & UINT8_MAX;
     return FUZZ_SCENARIO_RECORDS;
 }
 
@@ -146,7 +147,7 @@ outcall_go icash_request_fuzz_go(fuzz_input *input, bool kit) {
     uint8_t operation = icash_request_fuzz_byte(input);
     uint8_t service = icash_request_fuzz_byte(input);
     icash_arg arg = arg_of(input);
-    outcall_go outgoing = bench_go_of(operation == 0xFF ? (uint16_t)icash_request_fuzz_u32(input) : (operation % 14u), &arg);
+    outcall_go outgoing = bench_go_of(operation == 0xFF ? icash_request_fuzz_u32(input) & UINT16_MAX : (operation % 14u), &arg);
     if ((service & 0xF0) == 0xF0) outgoing.service = service & 0x0F;
     outgoing.budget_ms = kit ? icash_request_fuzz_u32(input) % 15001u : icash_request_fuzz_u32(input);
     outgoing.starts = icash_request_fuzz_byte(input);
