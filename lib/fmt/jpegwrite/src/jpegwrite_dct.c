@@ -17,7 +17,8 @@ enum {
     JPEGWRITE_DCT_HALF = 4,
     JPEGWRITE_DCT_EVEN_LOW = 2,
     JPEGWRITE_DCT_EVEN_MID = 4,
-    JPEGWRITE_DCT_EVEN_HIGH = 6
+    JPEGWRITE_DCT_EVEN_HIGH = 6,
+    JPEGWRITE_DCT_ODD_STRIDE = 2
 };
 
 enum {
@@ -90,6 +91,8 @@ void jpegwrite_fill_block(const jpegwrite_work_t *work, jpegwrite_block_pos_t po
     }
 }
 
+enum { JPEGWRITE_BIT_BASE = 2 };
+
 static int32_t jpegwrite_i32_from_small_u64(uint64_t value) {
     int32_t result = 0;
     int32_t step = 1;
@@ -97,15 +100,17 @@ static int32_t jpegwrite_i32_from_small_u64(uint64_t value) {
         if ((value & ((uint64_t)1u << bit)) != 0u) {
             result += step;
         }
-        step += step;
+        step *= JPEGWRITE_BIT_BASE;
     }
     return result;
 }
 
+enum { JPEGWRITE_ROUNDING_HALVES = 2 };
+
 static int32_t jpegwrite_round_div(int64_t numerator, int64_t divisor) {
     uint64_t abs_num = (numerator >= 0) ? (uint64_t)numerator : (0u - (uint64_t)numerator);
     uint64_t abs_div = (uint64_t)divisor;
-    uint64_t quot = (abs_num + (abs_div >> 1u)) / abs_div;
+    uint64_t quot = (abs_num + (abs_div / JPEGWRITE_ROUNDING_HALVES)) / abs_div;
     uint64_t limit = (numerator >= 0) ? JPEGWRITE_COEFFICIENT_MAX : JPEGWRITE_COEFFICIENT_NEGATIVE_MAX;
     if (quot > limit) {
         quot = limit;
@@ -144,7 +149,7 @@ static void jpegwrite_dct_col_odd(const int64_t input[JPEGWRITE_BLOCK_SIDE],
         for (uint32_t pair = 0u; pair < JPEGWRITE_DCT_HALF; pair++) {
             acc += odd[pair] * JPEGWRITE_DCT_ODD_WEIGHTS[bin][pair];
         }
-        output[(bin << 1u) + 1u] = acc;
+        output[(bin * JPEGWRITE_DCT_ODD_STRIDE) + 1u] = acc;
     }
 }
 
@@ -178,7 +183,7 @@ static void jpegwrite_dct_row_odd(const int32_t input[JPEGWRITE_BLOCK_SIDE],
         for (uint32_t pair = 0u; pair < JPEGWRITE_DCT_HALF; pair++) {
             acc += odd[pair] * JPEGWRITE_DCT_ODD_WEIGHTS[bin][pair];
         }
-        output[(bin << 1u) + 1u] = acc;
+        output[(bin * JPEGWRITE_DCT_ODD_STRIDE) + 1u] = acc;
     }
 }
 
