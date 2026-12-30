@@ -7,7 +7,8 @@
 #include "lib/mod/screenbook/catalog/screenbook_book.h"
 #include "lib/view/screendiff/screendiff.h"
 
-enum { SILENT_TEXT_BYTES = SCREENBOOK_TEXT_BYTES * 2, SILENT_ROOM_BYTES = 1048576, SILENT_WHY_BYTES = 4096, SILENT_DEPTH = JSON_MAX_DEPTH + 2, SILENT_LANES = 6 };
+enum { SILENT_TEXT_BYTES = SCREENBOOK_TEXT_BYTES * 2, SILENT_ROOM_BYTES = 1048576, SILENT_WHY_BYTES = 4096 };
+enum { SILENT_DEPTH = JSON_MAX_DEPTH + 2, SILENT_LANES = 6 };
 
 typedef enum { SILENT_DROP = 0, SILENT_SWAP, SILENT_TWICE, SILENT_CUTS } silent_kind;
 
