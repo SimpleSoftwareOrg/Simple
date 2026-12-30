@@ -14,12 +14,12 @@ static const char *const form_addresses[FORM_KIT_LOOKS] = {"/", "/nights", "/shi
 static const struct {
     const char *tool;
     const char *words;
-} form_calls[FORM_KIT_CALLS] = {{"knowhow", "\"action\":\"list\""},
+} form_calls[FORM_KIT_CALLS] = {{"knowhow", "\"action\":\"create\",\"title\":\"Closing the bar\",\"body\":\"Wipe the counter.\""},
+                               {"knowhow", "\"action\":\"list\""},
                                {"cases", "\"action\":\"list\""},
-                               {"money", "\"action\":\"list_costs\",\"from_date\":\"2027-01-01\",\"to_date\":\"2027-01-31\""},
-                               {"posting", "\"action\":\"setup_show\""},
-                               {"posting", "\"action\":\"waiting_all\""},
-                               {"inbox", "\"action\":\"waiting\""}};
+                               {"posting", "\"action\":\"waiting\""},
+                               {"posting", "\"action\":\"alerts\""},
+                               {"people", "\"action\":\"list\""}};
 
 static bool form_look(form_kit_run *run, size_t place) {
     static char target[FORM_TARGET_BYTES];
