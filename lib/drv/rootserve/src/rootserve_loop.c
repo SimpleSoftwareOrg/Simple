@@ -82,7 +82,8 @@ bool root_loop_init(const root_crew *crew) {
     const root_driver_spec *drivers = root_active_drivers(memory, &count);
     drvloop_config config = {.host = &memory->host, .mono = crew->world->mono, .drivers = wiring->drivers,
                              .bindings = wiring->bindings, .driver_count = count,
-                             .binding_count = wiring->binding_count};
+                             .binding_count = wiring->binding_count,
+                             .times = memory->times.running ? &memory->times.times : NULL};
     drvloop_slow_port slow = {.context = &memory->crew, .say = say_slow_turn};
     if (count > DRVLOOP_DRIVERS) return false;
     for (uint8_t index = 0; index < count; index++) {
@@ -92,7 +93,5 @@ bool root_loop_init(const root_crew *crew) {
         if (spec->driver_id == ROOT_DRIVER_HTTPS) config.outside = (spec->slot + 1u) & UINT8_MAX;
     }
     memory->crew = *crew;
-    if (!drvloop_init(&memory->loop, &config) || !drvloop_tell_slow(&memory->loop, &slow)) return false;
-    if (memory->times.running) drvloop_time(&memory->loop, &memory->times.times);
-    return true;
+    return drvloop_init(&memory->loop, &config) && drvloop_tell_slow(&memory->loop, &slow);
 }

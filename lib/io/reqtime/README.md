@@ -44,10 +44,11 @@ other, write to the same file. There is no `fsync`: a power cut loses the last r
 
 | File | What it holds |
 |---|---|
-| `src/reqtime_book.c` | the clock port, and which of four classes the time belongs to |
-| `src/reqtime_line.c`, `src/reqtime_read.c` | what a listener tells (`plis_tell`), and what is read from the first bytes |
+| `src/reqtime_book.c` | the clock, the turns, and which of four classes the time belongs to |
+| `src/reqtime_line.c`, `src/reqtime_read.c` | what `lib/io/posix_listen` notes about each connection, and what is read from the first bytes |
 | `src/reqtime_store.c` | the buffer, the days and the limits |
 
-The clock is a port, so a test gives its own. A clock call costs one `clock_gettime`; there are some ten in a request.
+Every step is a direct call; nothing is wrapped around the listener, the files or the loop. The clock and the files are
+`lib/io/posix_clock` and `lib/io/posix_fs`, whose system tables a test replaces. A clock call costs one `clock_gettime`; there are some ten in a request.
 
 `tools/measure/times` turns a day's file into CSV.

@@ -35,7 +35,9 @@ static int64_t read_clock(void *context, int clock_id, int64_t *sec, int64_t *ns
 static const posix_clock_sys_t KIT_CLOCK = {.gettime = read_clock};
 
 static int64_t write_or_full(void *context, int descriptor, const void *bytes, size_t len) {
-    return reqtime_kit_disk_full ? -ENOSPC : posix_fs_sys_libc.write(context, descriptor, bytes, len);
+    ssize_t taken = reqtime_kit_disk_full ? -1 : write(descriptor, bytes, len);
+    (void)context;
+    return taken < 0 ? -ENOSPC : taken;
 }
 
 void reqtime_kit_pass(uint32_t micros) { kit_now_us += micros; }

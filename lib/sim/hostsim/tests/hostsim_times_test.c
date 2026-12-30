@@ -1,5 +1,6 @@
 #define _POSIX_C_SOURCE 200809L
 #include <errno.h>
+#include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -51,9 +52,12 @@ static int64_t read_clock(void *context, int clock_id, int64_t *sec, int64_t *ns
 static const posix_clock_sys_t CLOCK = {.gettime = read_clock};
 
 static int64_t open_folder(void *context, const char *path) {
+    int descriptor;
+    (void)context;
     folders_opened++;
     if (folder == FOLDER_REFUSED || strcmp(path, "/srv/hostsim/times") != 0) return -EACCES;
-    return posix_fs_sys_libc.open_dir(context, path_of_folder);
+    descriptor = open(path_of_folder, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    return descriptor < 0 ? -EACCES : descriptor;
 }
 
 static int64_t make_folder(void *context, const char *path, unsigned mode) {
@@ -63,7 +67,9 @@ static int64_t make_folder(void *context, const char *path, unsigned mode) {
 }
 
 static int64_t write_or_full(void *context, int descriptor, const void *bytes, size_t len) {
-    return disk_full ? -ENOSPC : posix_fs_sys_libc.write(context, descriptor, bytes, len);
+    ssize_t taken = disk_full ? -1 : write(descriptor, bytes, len);
+    (void)context;
+    return taken < 0 ? -ENOSPC : taken;
 }
 
 static bool folder_ready(void) {
