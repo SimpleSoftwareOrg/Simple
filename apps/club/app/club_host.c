@@ -3,24 +3,26 @@
 #include "apps/club/app/club_app.h"
 #include "apps/club/app/club_host_sizes.h"
 
-typedef union club_scratch {
-    mcpserve_scratch serve;
-    reply_scratch reply;
-    declare_scratch declare;
-    signin_fetch_scratch fetch;
-    signin_scratch signin;
-    http_route_scratch route;
-    unsigned char venue[VENUE_SCRATCH_BYTES];
-    unsigned char money[MONEY_SCRATCH_BYTES];
-    unsigned char outside[OUTSIDE_SCRATCH_BYTES];
-    unsigned char inbox[INBOX_SCRATCH_BYTES];
-    screens_ask_scratch screens;
-} club_scratch;
-
-_Static_assert(sizeof(club_scratch) == CLUB_SCRATCH_BYTES, "a program that opens the club as a file is told the same scratch");
+_Static_assert(sizeof(mcpserve_scratch) <= CLUB_SCRATCH_BYTES && _Alignof(mcpserve_scratch) <= CLUB_ROOM_ALIGN,
+               "mcpserve scratch fits club_room");
+_Static_assert(sizeof(reply_scratch) <= CLUB_SCRATCH_BYTES && _Alignof(reply_scratch) <= CLUB_ROOM_ALIGN,
+               "reply scratch fits club_room");
+_Static_assert(sizeof(declare_scratch) <= CLUB_SCRATCH_BYTES && _Alignof(declare_scratch) <= CLUB_ROOM_ALIGN,
+               "declare scratch fits club_room");
+_Static_assert(sizeof(signin_fetch_scratch) <= CLUB_SCRATCH_BYTES && _Alignof(signin_fetch_scratch) <= CLUB_ROOM_ALIGN,
+               "signin fetch scratch fits club_room");
+_Static_assert(sizeof(signin_scratch) <= CLUB_SCRATCH_BYTES && _Alignof(signin_scratch) <= CLUB_ROOM_ALIGN,
+               "signin scratch fits club_room");
+_Static_assert(sizeof(http_route_scratch) <= CLUB_SCRATCH_BYTES && _Alignof(http_route_scratch) <= CLUB_ROOM_ALIGN,
+               "http route scratch fits club_room");
+_Static_assert(sizeof(screens_ask_scratch) <= CLUB_SCRATCH_BYTES && _Alignof(screens_ask_scratch) <= CLUB_ROOM_ALIGN,
+               "screens ask scratch fits club_room");
+_Static_assert(VENUE_SCRATCH_BYTES <= CLUB_SCRATCH_BYTES && MONEY_SCRATCH_BYTES <= CLUB_SCRATCH_BYTES &&
+                   OUTSIDE_SCRATCH_BYTES <= CLUB_SCRATCH_BYTES && INBOX_SCRATCH_BYTES <= CLUB_SCRATCH_BYTES,
+               "system scratches fit club_room");
 
 static _Alignas(8) unsigned char club_memory[CLUB_MEMORY_BYTES];
-static _Alignas(CLUB_ROOM_ALIGN) club_scratch club_room;
+static _Alignas(CLUB_ROOM_ALIGN) unsigned char club_room[CLUB_SCRATCH_BYTES];
 static _Alignas(8) evplan_kind club_kinds[CLUB_PLAN_KINDS];
 static _Alignas(8) evplan_ref club_refs[CLUB_PLAN_REFS];
 static _Alignas(8) evplan_instance club_instances[CLUB_PLAN_INSTANCES];
@@ -31,7 +33,7 @@ const evhost_config club_host = {
     .tables = {.kinds = club_kinds, .kind_cap = CLUB_PLAN_KINDS, .refs = club_refs, .ref_cap = CLUB_PLAN_REFS,
                .instances = club_instances, .instance_cap = CLUB_PLAN_INSTANCES},
     .memory = {.bytes = club_memory, .size = sizeof club_memory},
-    .scratch = &club_room,
+    .scratch = club_room,
     .scratch_bytes = sizeof club_room,
     .group_bytes = CLUB_GROUP_BYTES,
     .window_bytes = CLUB_WINDOW_BYTES,
