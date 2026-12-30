@@ -11,7 +11,8 @@ enum { SYSTEM_PAGES = 4, SYSTEM_OFF_LINES = 5 };
 
 static const char SYSTEM_ON[] = "PAGE_BLOCKS=on\nPAGE_OFF=system-on\n";
 static const char SYSTEM_LOOK[] = "/look?at=/system&wide=412&line=38";
-static const char *const system_titles[] = {"\"All is well\"", "\"Requests\"", "\"Waiting for other services\"", "\"Room\"", "\"Slowest today\""};
+static const char *const system_titles[] = {"\"All is well\"", "\"### Requests\"", "\"### Waiting for other services\"", "\"### Room\"",
+                                            "\"### Slowest today\""};
 static const char *const system_others[SYSTEM_PAGES] = {"/look?at=/&wide=412&line=38", "/look?at=/menu&wide=412&line=38", "/look?at=/nights&wide=412&line=38",
                                                         "/look?at=/menu&wide=1280&line=80"};
 static char system_nowhere[PAGE_KIT_REPLY_BYTES];
