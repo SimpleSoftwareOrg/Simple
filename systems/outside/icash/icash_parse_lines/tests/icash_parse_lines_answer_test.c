@@ -102,19 +102,42 @@ static void t_a_receipt_without_lines_emits_its_head_alone(ctest_t *test) {
     CHECK_EQ_U64(test, found.head.line_count, 0);
 }
 
-static void t_sixty_four_lines_fit_and_more_are_flagged(ctest_t *test) {
-    static doc_line many[65];
+static bool answered_with(uint32_t count) {
+    static doc_line many[ICASH_LINES_MAX + 1];
     doc_receipt receipt = doc_plain_receipt();
-    for (uint32_t index = 0; index < 65; index++) many[index] = doc_plain_line();
-    for (uint32_t count = 64; count <= 65; count++) {
-        CHECK(test, lines_bench_reset());
-        doc_whole(&receipt, many, count);
-        CHECK_EQ_I64(test, answer(asked(), true), EVTEST_OK);
-        CHECK(test, lines_bench_output(0, &found));
-        CHECK_EQ_U64(test, found.head.line_count, 64);
-        CHECK_EQ_U64(test, found.length, 32 + 64 * 36);
-        CHECK_EQ_U64(test, found.head.flags, count == 64 ? MIX_FLAG_TOTAL_KNOWN : MIX_FLAG_TOTAL_KNOWN | MIX_FLAG_MORE);
-    }
+    for (uint32_t index = 0; index < count; index++) many[index] = doc_plain_line();
+    if (!lines_bench_reset()) return false;
+    doc_whole(&receipt, many, count);
+    return answer(asked(), true) == EVTEST_OK;
+}
+
+static void t_a_receipt_of_sixty_four_lines_is_one_part(ctest_t *test) {
+    CHECK(test, answered_with(MIX_LINES_MAX) && lines_bench_outputs() == 1);
+    CHECK(test, lines_bench_output(0, &found));
+    CHECK_EQ_U64(test, found.head.line_count, 64);
+    CHECK_EQ_U64(test, found.head.parts, 1);
+    CHECK_EQ_U64(test, found.length, 32 + 64 * 36);
+    CHECK_EQ_U64(test, found.head.flags, MIX_FLAG_TOTAL_KNOWN);
+}
+
+static bool part_is(uint8_t part, uint32_t lines) {
+    return lines_bench_output(part, &found) && found.head.part == part && found.head.parts == 2 && found.head.line_count == lines;
+}
+
+static void t_a_longer_receipt_comes_in_two_parts(ctest_t *test) {
+    CHECK(test, answered_with(MIX_LINES_MAX + 1) && lines_bench_outputs() == 2);
+    CHECK(test, part_is(0, 64));
+    CHECK(test, part_is(1, 1));
+    CHECK_EQ_U64(test, found.head.flags, MIX_FLAG_TOTAL_KNOWN);
+    CHECK_EQ_STR(test, found.lines[0].inventory, "1001");
+}
+
+static void t_lines_past_the_second_part_are_flagged(ctest_t *test) {
+    CHECK(test, answered_with(ICASH_LINES_MAX) && lines_bench_outputs() == 2 && lines_bench_output(1, &found));
+    CHECK_EQ_U64(test, found.head.flags, MIX_FLAG_TOTAL_KNOWN);
+    CHECK(test, answered_with(ICASH_LINES_MAX + 1) && lines_bench_outputs() == 2 && lines_bench_output(1, &found));
+    CHECK_EQ_U64(test, found.head.line_count, 64);
+    CHECK_EQ_U64(test, found.head.flags, MIX_FLAG_TOTAL_KNOWN | MIX_FLAG_MORE);
 }
 
 CTEST_SUITE("icash_parse_lines_answer",
@@ -125,4 +148,6 @@ CTEST_SUITE("icash_parse_lines_answer",
             {"without_tills_every_register_is_other_and_no_line_a_tip",
              t_without_tills_every_register_is_other_and_no_line_a_tip},
             {"a_receipt_without_lines_emits_its_head_alone", t_a_receipt_without_lines_emits_its_head_alone},
-            {"sixty_four_lines_fit_and_more_are_flagged", t_sixty_four_lines_fit_and_more_are_flagged})
+            {"a_receipt_of_sixty_four_lines_is_one_part", t_a_receipt_of_sixty_four_lines_is_one_part},
+            {"a_longer_receipt_comes_in_two_parts", t_a_longer_receipt_comes_in_two_parts},
+            {"lines_past_the_second_part_are_flagged", t_lines_past_the_second_part_are_flagged})
