@@ -132,10 +132,10 @@ typedef struct mserve_flight {
 typedef struct mserve_job {
     media_finish finish;
     media_stored stored;
-    uint64_t again_ms;
     uint32_t cleared;
     uint8_t outcome;
     uint8_t tells;
+    uint8_t wait;
     bool begun;
 } mserve_job;
 
@@ -155,11 +155,12 @@ typedef struct mserve {
     mbook_uploads uploads;
     mserve_job jobs[MBOOK_UPLOADS];
     media_reap reap;
-    uint64_t reap_again_ms;
+    uint64_t retry_at_ms;
+    uint32_t retry_wait_ms;
     uint32_t missed;
     uint32_t owed_count;
-    uint32_t owed_at;
-    uint64_t owed_again_ms;
+    uint8_t reap_ticks;
+    bool reap_retry;
     mserve_file owed[MSERVE_OWED];
     unsigned char told[MSERVE_TOLD_BYTES];
     media_work work;

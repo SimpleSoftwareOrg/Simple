@@ -42,10 +42,11 @@ typedef enum mserve_left { MSERVE_NOTHING_LEFT = 0, MSERVE_LEFT_HELD, MSERVE_LEF
 
 __attribute__((warn_unused_result)) mserve_left mserve_let_go(mserve *driver, const unsigned char *hash);
 __attribute__((warn_unused_result)) bool mserve_owe(mserve *driver, const unsigned char *hash, mserve_left left);
-__attribute__((warn_unused_result)) bool mserve_owed_due(const mserve *driver, uint64_t now);
-void mserve_owed_on(mserve *driver, uint64_t now);
+void mserve_owed_pass(mserve *driver);
 __attribute__((warn_unused_result)) uint32_t mserve_owed_files(const mserve *driver);
 
+void mserve_retry_arm(mserve *driver, uint64_t now, uint32_t span);
+__attribute__((warn_unused_result)) bool mserve_retry_due(const mserve *driver, uint64_t now);
 __attribute__((warn_unused_result)) bool mserve_storing(const mserve *driver);
 void mserve_sweep_begin(mserve *driver);
 void mserve_store_turn(mserve *driver);
