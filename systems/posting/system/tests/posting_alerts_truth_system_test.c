@@ -17,7 +17,7 @@ enum {
 static const char TRUTH_ONLINE[] =
     "{\"ok\":true,\"result\":{\"message_id\":42,\"chat\":{\"id\":-1009998887776,\"type\":\"channel\"}}}";
 static const char TRUTH_REFUSED[] = "{\"ok\":false,\"error_code\":403,\"description\":\"Forbidden: not enough rights\"}";
-static const char TRUTH_LOST_POST[] = "the channel's answer was lost; the post may be online";
+static const char TRUTH_LOST_POST[] = "the channel gave no clear answer; the post may be online";
 static const char TRUTH_LOST_EDIT[] = "the channel's answer was lost; the old text is online, the new one may be";
 static const char TRUTH_OLD_ONLINE[] = "the old text is still online, unless the message is gone";
 static char truth_alerts_snap[4096];
