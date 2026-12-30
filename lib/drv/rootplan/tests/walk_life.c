@@ -43,8 +43,8 @@ static void count(walk_world *world) {
 static void fail_start(walk_world *world, bool outside) {
     const bool is_told = outside ? rootplan_stops(&world->plan, &world->disk.port) : rootplan_gives_up(&world->plan, &world->disk.port);
     if (is_dead(world)) return;
-    if (outside && !is_told) walk_blame(world, "a try cannot be taken back");
-    if (outside) walk_dies(world, WALK_ENDED_WELL);
+    if (outside && !is_told && !world->disk.mark_fails) walk_blame(world, "a try cannot be taken back");
+    if (outside) walk_dies(world, is_told ? WALK_ENDED_WELL : WALK_ENDED_BADLY);
     else walk_dies(world, is_told ? WALK_ENDED_BADLY : WALK_STAYS_DOWN);
 }
 
@@ -118,10 +118,18 @@ static bool settle(walk_world *world, uint8_t app, bool switched) {
     return is_told;
 }
 
-static void switch_to(walk_world *world, uint8_t app) {
+static void give_up_place(walk_world *world, uint8_t app) {
+    if (is_dead(world)) return;
+    if (settle(world, app, false)) rootplan_refuses(&world->plan, UNWRITTEN);
+    else if (!is_dead(world)) fail_start(world, true);
+}
+
+static void switch_to(walk_world *world, uint8_t app, walk_way way) {
+    if (way == WALK_NO_PLACE) walk_disk_fails_once(&world->disk);
+    if (way == WALK_NO_ROOM) walk_disk_full(&world->disk, true);
     if (!rootplan_begins(&world->plan, &world->disk.port, &place_of_exchange)) {
-        if (is_dead(world)) return;
-        rootplan_refuses(&world->plan, UNWRITTEN);
+        give_up_place(world, app);
+        world->disk.is_full = false;
         return;
     }
     if (!world->apps[app].fails && settle(world, app, true)) return;
@@ -135,7 +143,7 @@ static void exchange(walk_world *world, walk_way way) {
     if (is_dead(world)) return;
     if (!world->is_counted || way == WALK_IS_REFUSED || walk_is_gone(world, app) || !walk_can_read(world, app)) rootplan_refuses(&world->plan, "it is refused");
     else if (way == WALK_IS_LEFT) rootplan_ends(&world->plan, &(rootplan_ended){.end = ROOTPLAN_AT_START, .digest = walk_digest(app), .sentence = "left"});
-    else switch_to(world, app);
+    else switch_to(world, app, way);
     if (!is_dead(world)) world->trying = WALK_NOBODY;
 }
 

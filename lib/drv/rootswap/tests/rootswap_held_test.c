@@ -69,6 +69,27 @@ static void t_a_kept_answer_that_is_missing_is_left_to_a_start(ctest_t *test) {
     CHECK(test, swap_kit.end == ROOTSWAP_SWITCHED && swap_kit_running() == 1);
 }
 
+static void t_a_poisoned_event_file_asks_for_a_hand_and_blames_no_application(ctest_t *test) {
+    root_fx_reset();
+    CHECK(test, fx_data_put("events.raw.poisoned", "0\n"));
+    CHECK(test, !swap_kit_starts());
+    CHECK_EQ_I64(test, swap_kit.code_at_start, ROOT_EXIT_FAILED);
+    CHECK(test, swap_kit.stops == 1 && swap_kit.ends == 0);
+}
+
+static void t_an_event_file_that_cannot_be_read_now_is_tried_again(ctest_t *test) {
+    static simfs_watch watch;
+    root_fx_reset();
+    watch = (simfs_watch){.fail_kind = SIMFS_WATCH_READ_ALL, .fail_at = 1, .name_len = sizeof "events.raw.poisoned" - 1u};
+    simfs_watch_set(&fx_data_fs, &watch);
+    CHECK(test, !swap_kit_starts() && watch.hit);
+    CHECK_EQ_I64(test, swap_kit.code_at_start, ROOT_EXIT_HOST);
+    CHECK(test, swap_kit.stops == 1 && swap_kit.ends == 0);
+    simfs_watch_set(&fx_data_fs, NULL);
+}
+
 CTEST_SUITE("rootswap_held", {"a_long_file_is_not_read_while_requests_wait", t_a_long_file_is_not_read_while_requests_wait},
             {"what_was_folded_beside_and_does_not_fit_gives_way", t_what_was_folded_beside_and_does_not_fit_gives_way},
+            {"a_poisoned_event_file_asks_for_a_hand_and_blames_no_application", t_a_poisoned_event_file_asks_for_a_hand_and_blames_no_application},
+            {"an_event_file_that_cannot_be_read_now_is_tried_again", t_an_event_file_that_cannot_be_read_now_is_tried_again},
             {"a_kept_answer_that_is_missing_is_left_to_a_start", t_a_kept_answer_that_is_missing_is_left_to_a_start})

@@ -7,10 +7,23 @@
 enum { CUT_OFFSET_AT = 16, CUT_OFFSET_BYTES = 8, BYTE_BITS = 8 };
 
 static const char CUT_NAME[] = "events.raw.cut";
+static const char MARK_NAME[] = "events.raw.poisoned";
+
+static bool is_marked(const root_crew *crew) {
+    const ports_kfs_t data = crew->memory->data;
+    size_t size = 0;
+    const ports_kfs_err_t result = data.ops->read_all(data.ctx, core_str_from_cstr(MARK_NAME), NULL, 0, &size);
+    return result == PORTS_KFS_OK || result == PORTS_KFS_E_TOO_BIG;
+}
 
 int32_t root_poisoned(const root_crew *crew) {
     core_buf_t line;
     crew->memory->disk_failed = true;
+    crew->memory->poisoned = is_marked(crew);
+    if (!crew->memory->poisoned) {
+        root_warn(crew, "the event file could not be written to the disk and no mark of that could be left; the next start reads it again");
+        return ROOT_EXIT_HOST;
+    }
     root_line_open(crew, &line);
     root_line_put(&line, "the event file is poisoned; reboot or verify it, then run ");
     root_line_put(&line, crew->program);

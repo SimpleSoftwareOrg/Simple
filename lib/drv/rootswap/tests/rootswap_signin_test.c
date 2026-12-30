@@ -2,15 +2,20 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "lib/base/core/hex.h"
 #include "lib/base/core/narrow.h"
 #include "lib/drv/root/tests/fixture.h"
 #include "lib/drv/rootswap/tests/swap_kit.h"
 #include "lib/fmt/keyset/tests/keyset_fixture.h"
+#include "lib/fmt/sha256/sha256.h"
 
 enum { SOME_TURNS = 4, STATUS_OK = 200, STATUS_AWAY = 503, SECOND_MS = 1000, MINUTE_SECONDS = 60, MANY_MINUTES = 8 };
+enum { ANSWERS = 3, ANSWER_BYTES = 4096, FILE_MODE = 0600 };
 
 static const char KEY_REST[] = "\"kty\":\"RSA\",\"alg\":\"RS256\",\"use\":\"sig\",\"e\":\"AQAB\"";
 static bool is_silent;
+static unsigned char answers[ANSWERS][ANSWER_BYTES];
+static uint32_t answers_kept;
 
 static https_outcome service(void *context, const root_asked *asked) {
     const https_exchange *call = asked->exchange;
@@ -25,8 +30,34 @@ static https_outcome service(void *context, const root_asked *asked) {
     return HTTPS_ANSWERED;
 }
 
+static bool wanted(const void *state, uint32_t row, blobs_wanted *answer) {
+    *answer = (blobs_wanted){.stream = row + 1u, .bytes = ANSWER_BYTES};
+    return state != NULL && row < answers_kept && sha256_of(answers[row], ANSWER_BYTES, answer->hash);
+}
+
+static bool is_stored(uint32_t row) {
+    char name[SHA256_BYTES * 2];
+    uint8_t digest[SHA256_BYTES];
+    const ports_kfs_t files = simfs_port(&drv_root_fx_blob_fs);
+    memset(answers[row], (int)row + 1, ANSWER_BYTES);
+    if (!sha256_of(answers[row], ANSWER_BYTES, digest)) return false;
+    core_hex_write(name, digest, sizeof digest);
+    return files.ops->replace(files.ctx, (core_str_t){name, sizeof name}, answers[row], ANSWER_BYTES, FILE_MODE) == PORTS_KFS_OK;
+}
+
+static bool keeps_answers(void) {
+    fx_bindings[fx_config.binding_count++] = (root_binding){.system = FX_FRONT, .kind = FX_PART, .reply = FX_STORED, .driver = ROOT_DRIVER_BLOBS};
+    fx_bindings[fx_config.binding_count++] = (root_binding){.system = FX_FRONT, .kind = FX_CLOSE, .reply = FX_STORED, .driver = ROOT_DRIVER_BLOBS};
+    fx_config.kept = (root_kept){.selector = "desk.book", .wanted = wanted, .state_bytes = sizeof(fx_book), .rows = ANSWERS};
+    for (uint32_t row = 0; row < answers_kept; row++) {
+        if (!is_stored(row)) return false;
+    }
+    return true;
+}
+
 static bool serves_with_keys(void) {
     root_fx_reset();
+    if (answers_kept > 0 && !keeps_answers()) return false;
     fx_keep_keys(true);
     fx_requests = 1;
     fx_config.pace_selector = "desk.keys";
@@ -87,6 +118,20 @@ static void t_a_service_is_asked_three_times_and_then_the_order_is_refused(ctest
     CHECK_EQ_U64(test, fx_said_count("the sign-in service gave no good answer"), 1);
 }
 
+static void t_kept_answers_are_read_once_and_only_with_the_keys_at_hand(ctest_t *test) {
+    uint64_t before;
+    answers_kept = ANSWERS;
+    CHECK(test, serves_with_keys());
+    before = simfs_bytes_read(&drv_root_fx_blob_fs);
+    is_silent = true;
+    CHECK(test, passes(MINUTE_SECONDS / 2) && fx_exchanges == 2);
+    CHECK_EQ_U64(test, simfs_bytes_read(&drv_root_fx_blob_fs) - before, 0);
+    is_silent = false;
+    CHECK(test, passes(MINUTE_SECONDS) && swap_kit.end == ROOTSWAP_SWITCHED);
+    CHECK_EQ_U64(test, simfs_bytes_read(&drv_root_fx_blob_fs) - before, ANSWERS * ANSWER_BYTES);
+    answers_kept = 0;
+}
+
 static void t_an_application_that_gets_no_keys_gives_way(ctest_t *test) {
     CHECK(test, serves_with_keys());
     fx_requests = 0;
@@ -118,5 +163,6 @@ CTEST_SUITE("rootswap_signin",
             {"on_the_way_back_the_old_one_holds_its_keys_too", t_on_the_way_back_the_old_one_holds_its_keys_too},
             {"an_exchange_waits_for_the_sign_in_service", t_an_exchange_waits_for_the_sign_in_service},
             {"a_service_is_asked_three_times_and_then_the_order_is_refused", t_a_service_is_asked_three_times_and_then_the_order_is_refused},
+            {"kept_answers_are_read_once_and_only_with_the_keys_at_hand", t_kept_answers_are_read_once_and_only_with_the_keys_at_hand},
             {"an_application_that_gets_no_keys_gives_way", t_an_application_that_gets_no_keys_gives_way},
             {"only_the_same_request_is_answered_from_what_is_kept", t_only_the_same_request_is_answered_from_what_is_kept})

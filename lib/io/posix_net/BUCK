@@ -89,6 +89,8 @@ c_test(
     ],
 )
 
+c_test(name = "look_up_test", srcs = ["tests/look_up_test.c"], deps = [":posix_net", "//lib/base/core:core"])
+
 c_test(
     name = "real_test",
     srcs = ["tests/real_test.c"],

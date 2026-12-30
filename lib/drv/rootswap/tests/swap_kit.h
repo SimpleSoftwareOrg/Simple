@@ -20,6 +20,7 @@ typedef struct swap_kit_book {
     uint32_t begins;
     uint32_t settles;
     uint32_t stops;
+    int32_t code_at_start;
     uint32_t starts;
     bool held_at_start;
     uint32_t ends;

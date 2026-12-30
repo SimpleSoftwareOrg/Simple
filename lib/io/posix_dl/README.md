@@ -44,6 +44,11 @@ the next copy would get the same number and so the same name, and the loader wou
 `pdl_close(file)`: only after the caller has shown that nothing points into the file any more (`evgraft_drop`). A close
 that fails keeps everything and can be tried again.
 
+**The place of a closed file is never given out again.** After the close its pages are mapped without any right (address space only, no memory). The loader of the C
+library keeps the start of a closed file in a table of its own until the next file is opened (glibc 2.35 and later, `_dl_find_object`). If the next file came to lie at the same
+place, that old start would look like an address into it, and a search for such addresses (`lib/io/posix_own`) would keep it loaded for good. An address that somebody kept
+into a closed file now leads to a fault and never into another file. When the kernel refuses the mapping, the program goes on without it.
+
 | Result | Meaning |
 |---|---|
 | `PDL_ARG` | a missing argument, no numbers, or a file that is not open |

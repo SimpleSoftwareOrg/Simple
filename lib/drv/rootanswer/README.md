@@ -20,8 +20,8 @@ said <one sentence, or nothing>
 application came to serve without one (a start took the ordered one because the one before could not start). An event file that is cut to `offset` bytes while the program is down
 is the file that the application before had written, to the byte.
 
-`waits` means that the ordered application is not taken while the program runs, because it would have to read the stored records again with every request held. The next start of
-the program takes it.
+`waits` means that the ordered application is not taken while the program runs, because it would have to read the stored records again with every request held,
+or because an application file before is still in use. The sentence says which. The next start of the program takes it; a newer order replaces it.
 
 `rootplan` decides what stands in it (see there). A text that is not whole is no answer, and the program does not start with it.
 

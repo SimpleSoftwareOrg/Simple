@@ -313,6 +313,7 @@ typedef struct root_memory {
     bool low_space;
     bool disk_failed;
     bool outside_failed;
+    bool poisoned;
     bool locked;
     bool listening;
     bool ready_said;

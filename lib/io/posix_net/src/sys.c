@@ -16,6 +16,7 @@
 #include "lib/base/core/units.h"
 #include "lib/io/posix_net/posix_net.h"
 #include "lib/io/posix_net/posix_net_pair.h"
+#include "lib/io/posix_net/src/look_up.h"
 
 static int64_t neg_errno(void) { return errno != 0 ? -(int64_t)errno : -(int64_t)EIO; }
 
@@ -47,7 +48,10 @@ static int64_t look_up(int family, const char *host, struct addrinfo **list) {
     memset(&hints, 0, sizeof hints);
     hints.ai_family = family;
     hints.ai_socktype = SOCK_STREAM;
+    pnet_look_up_times before;
+    pnet_look_up_begins(&before);
     int rc = getaddrinfo(host, NULL, &hints, list);
+    pnet_look_up_ends(&before);
     return rc == 0 ? 0 : gai_errno(rc);
 }
 
@@ -62,10 +66,14 @@ static size_t store_list(struct addrinfo *list, pnet_addr_t *out, size_t cap) {
     return count;
 }
 
+static int family_for(const char *host) {
+    return pnet_look_up_is_short() && strchr(host, ':') == NULL ? AF_INET : AF_UNSPEC;
+}
+
 static int64_t s_resolve(void *ctx, const char *host, pnet_addr_t *out, size_t cap, size_t *n) {
     (void)ctx;
     struct addrinfo *list = NULL;
-    int64_t rc = look_up(AF_UNSPEC, host, &list);
+    int64_t rc = look_up(family_for(host), host, &list);
     if (rc != 0) {
         return rc;
     }

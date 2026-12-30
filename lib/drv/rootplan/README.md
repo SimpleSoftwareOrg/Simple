@@ -20,9 +20,9 @@ The rules stand in `lib/drv/rootload/README.md`, "The answer".
 
 ## The test
 
-`rootplan_walk_test` walks through every sequence of up to DEPTH steps out of 25 (orders, looks, kills at every write of the two files, stops, a full disk, a taken port, files that are
-gone, applications that cannot start or that crash, a small file that cannot be written) over a made-up folder (`lib/sim/simfs`) and a made-up clock. States that were seen before are
-not followed twice. After every sequence the outside trouble ends, and then:
+`rootplan_walk_test` walks through every sequence of up to DEPTH steps out of 27 (orders, looks, kills at every write of the two files, stops, a full disk, a taken port, files that are
+gone, applications that cannot start or that crash, a small file that cannot be written, a disk that fails once or is full just as the place of the exchange is written) over a made-up folder (`lib/sim/simfs`) and a made-up clock. States that were seen before are
+not followed twice; the whole memory of the plan counts, but of the 60 seconds only whether they are over. After every sequence the outside trouble ends, and then:
 
 - somebody serves within 8 starts, if one of the applications can;
 - it is the last one that was settled, or the one before after two bad ends or when its file is gone or cannot start;
@@ -36,6 +36,8 @@ Findings that were the model's own mistake (rules in `tests/walk_judge.c`):
 - the same words (1, 6, 20, 22, 7): the second try had ended in a refusal that was killed before it was written; that is a try too.
 - "another one starts than the one that served last" (2, 8, 1, 21, 22, 3, 2 and 2, 8, 1, 17, 3, 21, 14, 2; found at lengths 7 and 8): after a start in which nobody could
   start the next one may begin with the one before, because the program goes round. The last one, when it can start again, comes up in that same start.
+- "a try cannot be taken back" (2, 23, 27): the small file could not be written, so the try stood in `application`, and then the disk was full: nothing can be written then. That end
+  costs the order one of its two tries.
 
 When a rule does not hold the test prints the shortest sequence. The step names stand in `tests/walk_steps.c`. What the walk cannot see: whether the program calls these functions in the
 right order and in the right places. That is what the kill tests of `apps/demo/host` look at.

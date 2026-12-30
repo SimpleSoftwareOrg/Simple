@@ -30,7 +30,7 @@ typedef struct walk_app {
     uint8_t ends;
 } walk_app;
 
-typedef enum { WALK_GOES = 0, WALK_IS_REFUSED, WALK_IS_LEFT } walk_way;
+typedef enum { WALK_GOES = 0, WALK_IS_REFUSED, WALK_IS_LEFT, WALK_NO_PLACE, WALK_NO_ROOM } walk_way;
 
 typedef struct walk_world {
     walk_disk disk;
@@ -80,6 +80,8 @@ typedef enum {
     WALK_MARK_STUCK,
     WALK_READS,
     WALK_LOOK_LEFT,
+    WALK_LOOK_NO_PLACE,
+    WALK_LOOK_NO_ROOM,
     WALK_STEPS
 } walk_step;
 
@@ -89,6 +91,7 @@ void walk_disk_revive(walk_disk *disk);
 __attribute__((warn_unused_result)) bool walk_disk_is_dead(const walk_disk *disk);
 void walk_disk_full(walk_disk *disk, bool is_full);
 void walk_disk_watch_mark(walk_disk *disk);
+void walk_disk_fails_once(walk_disk *disk);
 
 enum { WALK_STARTS_MOST = 8 };
 

@@ -4,6 +4,12 @@
 
 #include "lib/base/core/narrow.h"
 #include "lib/io/posix_net/posix_net.h"
+#include "lib/io/posix_net/src/look_up.h"
+
+typedef struct pnet_goal {
+    uint64_t deadline_ms;
+    uint16_t port;
+} pnet_goal;
 
 bool pnet_init(pnet_t *p, const pnet_sys_t *sys, void *sys_ctx) {
     if (p == NULL || sys == NULL || sys->resolve == NULL || sys->socket == NULL || sys->connect == NULL ||
@@ -123,40 +129,44 @@ static bool find_addrs(const pnet_t *p, const char *name, pnet_addr_t *addrs, si
     } else {
         say(p, PNET_LOOKING, NULL);
         found = p->sys->resolve(p->sys_ctx, name, addrs, PNET_ADDR_MAX, n) >= 0 && *n > 0u;
+        pnet_look_up_most(UINT64_MAX);
     }
     say(p, PNET_FOUND, NULL);
     return found;
 }
 
+static uint64_t time_left(const pnet_t *p, uint64_t deadline_ms) {
+    const uint64_t now = deadline_ms == PORTS_NO_DEADLINE ? 0 : now_of(p);
+    if (deadline_ms == PORTS_NO_DEADLINE) return UINT64_MAX;
+    return now < deadline_ms ? deadline_ms - now : 0;
+}
+
+static bool is_name(core_str_t host) {
+    return host.ptr != NULL && host.len > 0u && host.len <= PNET_HOST_MAX;
+}
+
+static pnet_rc_t connect_one_of(pnet_t *p, const pnet_addr_t *addrs, size_t n, const pnet_goal *goal) {
+    for (size_t i = 0; i < n; i++) {
+        int fd;
+        pnet_rc_t rc = try_addr(p, &addrs[i], goal->port, goal->deadline_ms, &fd);
+        if (rc == PNET_OK) p->fd = fd;
+        if (rc == PNET_OK || rc == PNET_E_TIMEOUT) return rc;
+    }
+    return PNET_E_NET;
+}
+
 pnet_rc_t pnet_connect(pnet_t *p, core_str_t host, uint16_t port, uint64_t deadline_ms) {
+    const pnet_goal goal = {.deadline_ms = deadline_ms, .port = port};
     char name[PNET_HOST_MAX + 1u];
     pnet_addr_t addrs[PNET_ADDR_MAX];
     size_t n;
-    if (p == NULL || host.ptr == NULL || host.len == 0u || host.len > PNET_HOST_MAX || port == 0u ||
-        !copy_host(name, host)) {
-        return PNET_E_ARG;
-    }
-    if (p->fd >= 0) {
-        return PNET_E_OPEN;
-    }
-    if (deadline_ms != PORTS_NO_DEADLINE && now_of(p) >= deadline_ms) {
-        return PNET_E_TIMEOUT;
-    }
-    if (!find_addrs(p, name, addrs, &n)) {
-        return PNET_E_NET;
-    }
-    for (size_t i = 0; i < n; i++) {
-        int fd;
-        pnet_rc_t rc = try_addr(p, &addrs[i], port, deadline_ms, &fd);
-        if (rc == PNET_OK) {
-            p->fd = fd;
-            return PNET_OK;
-        }
-        if (rc == PNET_E_TIMEOUT) {
-            return PNET_E_TIMEOUT;
-        }
-    }
-    return PNET_E_NET;
+    uint64_t left_ms;
+    if (p == NULL || !is_name(host) || port == 0u || !copy_host(name, host)) return PNET_E_ARG;
+    if (p->fd >= 0) return PNET_E_OPEN;
+    left_ms = time_left(p, deadline_ms);
+    if (left_ms == 0) return PNET_E_TIMEOUT;
+    pnet_look_up_most(left_ms);
+    return find_addrs(p, name, addrs, &n) ? connect_one_of(p, addrs, n, &goal) : PNET_E_NET;
 }
 
 pnet_rc_t pnet_send(pnet_t *p, const void *buf, size_t len, uint64_t deadline_ms) {

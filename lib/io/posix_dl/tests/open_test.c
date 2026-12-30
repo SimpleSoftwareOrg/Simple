@@ -8,7 +8,7 @@
 #include "lib/io/posix_dl/tests/dl_kit.h"
 #include "lib/io/posix_dl/tests/part.h"
 
-enum { MANY_TIMES = 1000, WARM_TIMES = 50, MANY_NUMBERS = 16 };
+enum { MANY_TIMES = 1000, WARM_TIMES = 50, MANY_NUMBERS = 16, PLACES = 8 };
 
 static int32_t joined(const pdl_file *file) {
     const part_table *table = file->exported;
@@ -116,6 +116,23 @@ static void t_two_files_open_at_once_are_two(ctest_t *test) {
     CHECK_EQ_U64(test, pdl_close(&add), PDL_OK);
     CHECK_EQ_I64(test, joined(&times), 20);
     CHECK_EQ_U64(test, pdl_close(&times), PDL_OK);
+}
+
+static bool lies_apart(pdl_span left, pdl_span right) {
+    return left.end <= right.start || right.end <= left.start;
+}
+
+static bool placed(dl_kit_part part, pdl_span *place) {
+    static pdl_file file;
+    return opened(&file, part, part) == PDL_OK && pdl_range(&file, place) && pdl_close(&file) == PDL_OK;
+}
+
+static void t_the_place_of_a_closed_file_is_never_given_out_again(ctest_t *test) {
+    static pdl_span places[PLACES];
+    for (size_t index = 0; index < PLACES; index++) {
+        CHECK(test, placed(index % 2u == 0 ? dl_kit_add() : dl_kit_times(), &places[index]));
+        for (size_t before = 0; before < index; before++) CHECK(test, lies_apart(places[before], places[index]));
+    }
 }
 
 static void t_another_contract_is_refused_before_a_table_is_read(ctest_t *test) {
@@ -234,6 +251,7 @@ CTEST_SUITE("open", {"a_file_is_opened_in_turns_without_its_source", t_a_file_is
             {"a_table_that_is_too_small_is_not_read", t_a_table_that_is_too_small_is_not_read},
             {"only_a_table_of_the_opened_file_itself_is_taken", t_only_a_table_of_the_opened_file_itself_is_taken},
             {"two_files_open_at_once_are_two", t_two_files_open_at_once_are_two},
+            {"the_place_of_a_closed_file_is_never_given_out_again", t_the_place_of_a_closed_file_is_never_given_out_again},
             {"another_contract_is_refused_before_a_table_is_read",
              t_another_contract_is_refused_before_a_table_is_read},
             {"a_file_that_is_no_program_is_refused", t_a_file_that_is_no_program_is_refused},

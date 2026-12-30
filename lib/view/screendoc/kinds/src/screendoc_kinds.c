@@ -190,6 +190,33 @@ static const screendoc_setting select_option_settings[] = {
     {.name = "value", .kind = SCREENDOC_WRITTEN, .needed = true},
 };
 
+static const screendoc_setting bar_chart_settings[] = {
+    {.name = "rows", .kind = SCREENDOC_ROWS, .needed = true},
+    {.name = "label", .kind = SCREENDOC_POINT, .needed = true},
+    {.name = "unknown", .kind = SCREENDOC_WRITTEN, .needed = true},
+    {.name = "children", .kind = SCREENDOC_CHILDREN, .needed = true},
+    {.name = "weight", .kind = SCREENDOC_NUMBER, .least = 1, .most = 9},
+};
+
+static const char *const series_color[] = {"auto", "blue", "green", "gold", "red", "cyan", "purple", "magenta", "orange"};
+static const screendoc_setting series_settings[] = {
+    {.name = "label", .kind = SCREENDOC_WRITTEN, .needed = true},
+    {.name = "value", .kind = SCREENDOC_AMOUNT, .needed = true},
+    {.name = "known", .kind = SCREENDOC_STATE},
+    {.name = "unit", .kind = SCREENDOC_WRITTEN},
+    {.name = "color", .kind = SCREENDOC_CHOICE, .choices = series_color, .choice_count = 9},
+};
+
+static const screendoc_setting pie_chart_settings[] = {
+    {.name = "rows", .kind = SCREENDOC_ROWS, .needed = true},
+    {.name = "label", .kind = SCREENDOC_POINT, .needed = true},
+    {.name = "value", .kind = SCREENDOC_AMOUNT, .needed = true},
+    {.name = "known", .kind = SCREENDOC_STATE},
+    {.name = "unit", .kind = SCREENDOC_WRITTEN},
+    {.name = "unknown", .kind = SCREENDOC_WRITTEN, .needed = true},
+    {.name = "weight", .kind = SCREENDOC_NUMBER, .least = 1, .most = 9},
+};
+
 const screendoc_kind screendoc_kinds[] = {
     {.name = "Text", .settings = text_settings, .setting_count = 6},
     {.name = "Image", .settings = image_settings, .setting_count = 5},
@@ -211,5 +238,8 @@ const screendoc_kind screendoc_kinds[] = {
     {.name = "MoneyInput", .catalog = "io.github.simplesoftwareorg.jui.form.v1", .settings = money_input_settings, .setting_count = 4},
     {.name = "Select", .catalog = "io.github.simplesoftwareorg.jui.form.v1", .settings = select_settings, .setting_count = 4},
     {.name = "SelectOption", .catalog = "io.github.simplesoftwareorg.jui.form.v1", .settings = select_option_settings, .setting_count = 2},
+    {.name = "BarChart", .catalog = "io.github.simplesoftwareorg.jui.chart.v1", .settings = bar_chart_settings, .setting_count = 5},
+    {.name = "Series", .catalog = "io.github.simplesoftwareorg.jui.chart.v1", .settings = series_settings, .setting_count = 5},
+    {.name = "PieChart", .catalog = "io.github.simplesoftwareorg.jui.chart.v1", .settings = pie_chart_settings, .setting_count = 7},
 };
-const uint32_t screendoc_kind_count = 20;
+const uint32_t screendoc_kind_count = 23;

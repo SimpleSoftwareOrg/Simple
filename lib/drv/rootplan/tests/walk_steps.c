@@ -37,6 +37,8 @@ static const char *const names[WALK_STEPS] = {
     [WALK_MARK_STUCK] = "the mark cannot be written",
     [WALK_READS] = "who can read changes",
     [WALK_LOOK_LEFT] = "look, left to a start",
+    [WALK_LOOK_NO_PLACE] = "look, the place cannot be written",
+    [WALK_LOOK_NO_ROOM] = "look, the disk is full at the place",
 };
 
 const char *walk_step_name(walk_step step) {
@@ -152,11 +154,13 @@ static bool took_kill(walk_world *world, walk_step step) {
 
 static walk_way way_of(walk_step step) {
     if (step == WALK_LOOK_LEFT) return WALK_IS_LEFT;
+    if (step == WALK_LOOK_NO_PLACE) return WALK_NO_PLACE;
+    if (step == WALK_LOOK_NO_ROOM) return WALK_NO_ROOM;
     return step == WALK_LOOK_REFUSED ? WALK_IS_REFUSED : WALK_GOES;
 }
 
 static bool took_look(walk_world *world, walk_step step) {
-    if (step != WALK_LOOK && step != WALK_LOOK_REFUSED && step != WALK_LOOK_LEFT && step != WALK_MINUTE) return false;
+    if (step < WALK_LOOK_LEFT && step != WALK_LOOK && step != WALK_LOOK_REFUSED && step != WALK_MINUTE) return false;
     look_at(world, step == WALK_MINUTE ? ROOTPLAN_KEEP_MS : LOOK_MS, way_of(step));
     return true;
 }
