@@ -105,7 +105,7 @@ void credpair_build(credpair *pair, const uint8_t *data, size_t size) {
     splice_pair(pair, data);
 }
 
-static int hex_value(unsigned char symbol) {
+static int hex_value(int symbol) {
     int lower = symbol >= 'A' && symbol <= 'F' ? symbol + ('a' - 'A') : symbol;
     const char *found = lower != '\0' ? strchr(g_lower_hex, lower) : NULL;
     return found == NULL ? NO_SYMBOL : testfit_signed_i32(found - g_lower_hex);
@@ -172,7 +172,7 @@ static bool run_from(size_t count, size_t position, core_str_t secret, size_t fr
             return false;
         }
         decimal = decimal && symbol >= '0' && symbol <= '9';
-        hex = hex && hex_value((unsigned char)symbol) >= 0;
+        hex = hex && hex_value(symbol) >= 0;
         if (length + 1 >= class_minimum(decimal, hex)) {
             return true;
         }

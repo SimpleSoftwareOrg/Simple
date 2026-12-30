@@ -298,7 +298,8 @@ void net_give_at(net_conn *conn, uint64_t at_ms, const void *bytes, uint32_t len
     if (conn->chunk_count >= NET_CHUNKS) return;
     memcpy(conn->inbound + conn->in_len, bytes, taken);
     conn->in_len += taken;
-    conn->chunks[conn->chunk_count++] = (net_chunk){.at_ms = at_ms, .end = conn->in_len};
+    conn->chunks[conn->chunk_count] = (net_chunk){.at_ms = at_ms, .end = conn->in_len};
+    conn->chunk_count++;
 }
 
 void net_give(net_conn *conn, const void *bytes, uint32_t len) {

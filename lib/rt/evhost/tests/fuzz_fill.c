@@ -232,7 +232,8 @@ static void flush_groups(fuzz_model *model, model_seen *seen, uint64_t cap, bool
             model_require(faulty);
             return;
         }
-        simulate(model, &seen->groups[used++], cap, true);
+        simulate(model, &seen->groups[used], cap, true);
+        used++;
         if (model->refusals >= model->config.refusal_limit) break;
     }
     model_require(used == seen->count);
