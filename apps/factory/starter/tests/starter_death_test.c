@@ -3,6 +3,7 @@
 #include <signal.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <sys/syscall.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -70,6 +71,30 @@ static void t_the_program_goes_on_and_a_new_starter_finds_it(ctest_t *test) {
     CHECK(test, starterkit_end_process(kit->noted.process) && starterkit_until_starts(kit, "good\nold\n"));
     starterkit_end(kit);
     CHECK(test, !starterkit_alive(kit->noted.process));
+}
+
+static bool pipe_put_aside(bool aside) {
+    char pipe_path[STARTER_PATH];
+    char kept[STARTER_PATH];
+    (void)snprintf(pipe_path, sizeof pipe_path, "%s/pipe", kit->folder);
+    (void)snprintf(kept, sizeof kept, "%s/pipe.kept", kit->folder);
+    if (aside) return rename(pipe_path, kept) == 0 && mkdir(pipe_path, 0700) == 0;
+    return rmdir(pipe_path) == 0 && rename(kept, pipe_path) == 0;
+}
+
+static void t_a_program_that_cannot_be_heard_is_not_taken_as_late(ctest_t *test) {
+    CHECK(test, starterkit_begin(kit) && starterkit_good(kit, "good") && starterkit_dies(kit) > 0);
+    kit->noted.stage = STARTER_RUNS;
+    CHECK(test, starterkit_note_write(kit) && pipe_put_aside(true));
+    kit->setup.times.ready_ms = 1;
+    CHECK(test, starterkit_open(kit));
+    starterkit_turns(kit, 200);
+    CHECK(test, starterkit_alive(kit->noted.process));
+    CHECK_EQ_STR(test, starterkit_read(kit, "starts"), "good\n");
+    CHECK(test, kit->machine.state == STARTER_WAITS && pipe_put_aside(false));
+    kit->machine.setup.times.ready_ms = STARTERKIT_LONG_MS;
+    CHECK(test, starterkit_until(kit, STARTER_LIVE, STARTER_RUNS));
+    starterkit_end(kit);
 }
 
 static void t_a_new_starter_can_end_what_it_found(ctest_t *test) {
@@ -415,6 +440,7 @@ static void t_a_word_that_cannot_be_written_down_counts_for_this_starter(ctest_t
 
 CTEST_SUITE("starter_death",
             {"the_program_goes_on_and_a_new_starter_finds_it", t_the_program_goes_on_and_a_new_starter_finds_it},
+            {"a_program_that_cannot_be_heard_is_not_taken_as_late", t_a_program_that_cannot_be_heard_is_not_taken_as_late},
             {"a_new_starter_can_end_what_it_found", t_a_new_starter_can_end_what_it_found},
             {"ready_said_without_a_starter_is_heard_by_the_next", t_ready_said_without_a_starter_is_heard_by_the_next},
             {"a_process_number_of_somebody_else_is_left_alone", t_a_process_number_of_somebody_else_is_left_alone},

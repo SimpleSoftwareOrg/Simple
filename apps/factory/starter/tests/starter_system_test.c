@@ -91,6 +91,19 @@ static void t_the_first_version_of_a_system_is_left_out_after_a_crash(ctest_t *t
     starterkit_end(kit);
 }
 
+static void t_a_crashed_system_is_left_out_though_old_names_fill_the_list(ctest_t *test) {
+    static const char *const gone[] = {"one", "two", "three", "four"};
+    const verbook_digest digest = {{1}};
+    CHECK(test, starterkit_begin(kit) && begin() && say("attached money ", "new"));
+    CHECK(test, starterkit_write(kit, "crash", "") && starterkit_open(kit));
+    for (uint32_t index = 0; index < STARTER_SYSTEMS; index++) {
+        CHECK(test, starter_part_put(&kit->machine.note.left, core_str_from_cstr(gone[index]), &digest));
+    }
+    CHECK(test, starterkit_until_starts(kit, "none\nnone\n") && starterkit_ready(kit));
+    CHECK(test, kit->machine.note.left.count == 1 && strcmp(kit->machine.note.left.rows[0].name, "money") == 0);
+    starterkit_end(kit);
+}
+
 static void t_an_attached_version_stays_while_nothing_crashes(ctest_t *test) {
     verbook_digest digest;
     CHECK(test, starterkit_begin(kit) && begin() && say("attached money ", "calm"));
@@ -117,5 +130,6 @@ CTEST_SUITE("starter_system",
             {"a_crash_that_repeats_at_once_leaves_the_old_one_too", t_a_crash_that_repeats_at_once_leaves_the_old_one_too},
             {"a_system_attached_again_and_again_does_not_go_in_circles", t_a_system_attached_again_and_again_does_not_go_in_circles},
             {"the_first_version_of_a_system_is_left_out_after_a_crash", t_the_first_version_of_a_system_is_left_out_after_a_crash},
+            {"a_crashed_system_is_left_out_though_old_names_fill_the_list", t_a_crashed_system_is_left_out_though_old_names_fill_the_list},
             {"an_attached_version_stays_while_nothing_crashes", t_an_attached_version_stays_while_nothing_crashes},
             {"a_detached_system_is_not_given_again", t_a_detached_system_is_not_given_again})

@@ -4,6 +4,7 @@
 
 #include "apps/factory/starter/starter.h"
 #include "lib/base/core/parse.h"
+#include "rt/require.h"
 
 enum {
     MOST_MS = 500,
@@ -39,9 +40,9 @@ static void on_lost_output(int32_t number) {
 }
 
 static void take_signals(void) {
-    (void)sigset(SIGTERM, on_signal);
-    (void)sigset(SIGINT, on_signal);
-    (void)sigset(SIGPIPE, on_lost_output);
+    rigor_require(sigset(SIGTERM, on_signal) != SIG_ERR);
+    rigor_require(sigset(SIGINT, on_signal) != SIG_ERR);
+    rigor_require(sigset(SIGPIPE, on_lost_output) != SIG_ERR);
 }
 
 static uint64_t *time_of(starter_times *times, const char *word) {

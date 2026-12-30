@@ -123,11 +123,11 @@ static bool next_starts(starter_shelf *shelf) {
 }
 
 bool starter_shelf_back(starter_shelf *shelf, const starter_act *act, uint64_t *tried) {
-    verbook_digest left = {0};
+    verbook_digest left;
     verstore_note note;
     verbook_rc said;
     if (closed(shelf)) return false;
-    (void)starter_shelf_current(shelf, &left);
+    if (!starter_shelf_current(shelf, &left)) memset(&left, 0, sizeof left);
     note = note_of(act, VERSTORE_BACK, left.bytes);
     shelf->next = shelf->book;
     do {
