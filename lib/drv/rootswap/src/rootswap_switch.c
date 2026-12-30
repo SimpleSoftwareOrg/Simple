@@ -11,6 +11,7 @@ void rootswap_turn_round(rootswap *swap) {
     root_times_end(&crew);
     swap->running = swap->other;
     swap->other = left;
+    rootswap_part_ways(swap);
 }
 
 static int32_t start_shut(root_job *job, evhost_beside *resume) {
@@ -74,7 +75,6 @@ int32_t rootswap_back(rootswap *swap, bool wanted) {
     swap->signin.is_due = true;
     swap->other.memory->guard = swap->running.memory->guard;
     rootswap_turn_round(swap);
-    rootswap_part_ways(swap);
     code = rootswap_put_back(swap, &how);
     if (code == ROOT_GOING) code = start_shut(&swap->running, NULL);
     if (code != ROOT_GOING) return code;
@@ -114,7 +114,6 @@ static int32_t open_new(rootswap *swap) {
     swap->other.memory->guard = left->guard;
     evhost_close(&left->host);
     rootswap_turn_round(swap);
-    rootswap_part_ways(swap);
     code = start_shut(&swap->running, &swap->beside);
     if (code == ROOT_GOING) swap->running.memory->listening = left->listening;
     return code;

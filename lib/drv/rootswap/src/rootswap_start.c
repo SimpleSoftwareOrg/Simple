@@ -56,7 +56,6 @@ static int32_t start_instead(rootswap *swap) {
     evhost_close(&swap->running.memory->host);
     if (!rootswap_seat(swap, config)) return ROOT_EXIT_FAILED;
     rootswap_turn_round(swap);
-    rootswap_part_ways(swap);
     code = rootswap_put_back(swap, NULL);
     if (code == ROOT_GOING) code = root_start_drivers(&swap->running);
     rootswap_drop_other(swap);
