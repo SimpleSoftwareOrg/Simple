@@ -5,8 +5,6 @@
 #include "apps/demo/host/tests/life.h"
 #include "ctest/ctest.h"
 
-extern int usleep(unsigned int micros);
-
 enum { SHARES = 96, STEPS_LEAST = 40, RANDOM_KILLS = 4, RANDOM_CALLS = 1500, READING_CALLS = 60, RANDOM_US = 400000 };
 
 static life_answer answer;
@@ -39,7 +37,7 @@ static void t_a_kill_at_a_random_moment(ctest_t *test) {
     CHECK(test, harm_lay_more());
     for (uint32_t seed = 1; seed <= RANDOM_KILLS; seed++) {
         CHECK(test, life_restore() && life_start() && harm_client_begins());
-        (void)usleep(harm_drawn(seed + RANDOM_KILLS, RANDOM_US));
+        life_pause(harm_drawn(seed + RANDOM_KILLS, RANDOM_US));
         life_kill();
         CHECK(test, harm_client_ends());
         CHECK_EQ_STR(test, harm_holds(true) ? "right" : harm_problem(), "right");

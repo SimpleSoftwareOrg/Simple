@@ -16,7 +16,7 @@ typedef struct program {
     uintptr_t end;
 } program;
 
-static uint32_t digit_of(char letter) {
+static uint32_t digit_of(unsigned char letter) {
     if (letter >= '0' && letter <= '9') return (uint32_t)(letter - '0');
     return letter >= 'a' && letter <= 'f' ? (uint32_t)(letter - 'a') + DECIMAL : HEX;
 }
@@ -24,8 +24,8 @@ static uint32_t digit_of(char letter) {
 static bool take_number(line *now, char after, uintptr_t *number) {
     size_t begun = now->at;
     *number = 0;
-    while (now->at < now->length && digit_of(now->text[now->at]) < HEX) {
-        *number = *number * HEX + digit_of(now->text[now->at]);
+    while (now->at < now->length && digit_of((unsigned char)now->text[now->at]) < HEX) {
+        *number = *number * HEX + digit_of((unsigned char)now->text[now->at]);
         now->at++;
     }
     if (now->at == begun || now->at == now->length || now->text[now->at] != after) return false;

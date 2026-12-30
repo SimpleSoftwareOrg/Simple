@@ -11,7 +11,7 @@
 
 #include "apps/demo/host/tests/life.h"
 
-extern int kill(pid_t process, int signal_number);
+extern int32_t kill(pid_t process, int32_t signal_number);
 
 enum { CALL_STOP = SIGTRAP | 0x80, REGISTER_BYTES = 8, SAID_FILES = 2, MS_PER_S = 1000, NS_PER_MS = 1000000 };
 

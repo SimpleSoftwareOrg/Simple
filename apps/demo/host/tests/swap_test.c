@@ -8,8 +8,6 @@
 #include "apps/demo/host/tests/order_kit.h"
 #include "ctest/ctest.h"
 
-extern int usleep(unsigned int micros);
-
 enum { CLIENTS = 6, ROUNDS_AFTER = 20, ROUNDS_MOST = 4000, EXCHANGES = 4, NS_PER_US = 1000, US_PER_S = 1000000, PAUSE_US = 1000 };
 
 typedef struct traffic {
@@ -86,7 +84,7 @@ static bool answers(order_kit_file wanted, const char *version) {
     for (uint32_t round = 0; round < ROUNDS_MOST; round++) {
         if (!life_ask(life_hello, &answer)) return false;
         if (strstr(answer.text, version) != NULL) return true;
-        (void)usleep(PAUSE_US);
+        life_pause(PAUSE_US);
     }
     return false;
 }

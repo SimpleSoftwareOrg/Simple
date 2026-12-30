@@ -5,9 +5,10 @@
 #include "lib/drv/rootanswer/rootanswer_examples.h"
 
 static const char HEAD[] = "== ";
+enum { HEAD_BYTES = sizeof HEAD - 1 };
 
 static bool is_head(uint32_t start) {
-    return start + sizeof HEAD - 1u <= rootanswer_examples_len && memcmp(rootanswer_examples + start, HEAD, sizeof HEAD - 1u) == 0;
+    return start + HEAD_BYTES <= rootanswer_examples_len && memcmp(rootanswer_examples + start, HEAD, HEAD_BYTES) == 0;
 }
 
 static uint32_t line_end(uint32_t start) {
@@ -27,7 +28,7 @@ static bool take_word(core_str_t *rest, const char *word) {
 }
 
 static void take_one(uint32_t *place, example *found) {
-    const uint32_t from = *place + (uint32_t)(sizeof HEAD - 1u);
+    const uint32_t from = *place + HEAD_BYTES;
     const uint32_t end = line_end(from);
     uint32_t next = end + 1u;
     while (next < rootanswer_examples_len && !is_head(next)) next = line_end(next) + 1u;

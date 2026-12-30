@@ -1,3 +1,4 @@
+#include <errno.h>
 #include <fcntl.h>
 #include <signal.h>
 #include <stdio.h>
@@ -13,8 +14,7 @@
 #include "apps/demo/host/tests/harm_kit.h"
 #include "apps/demo/host/tests/life.h"
 #include "apps/demo/host/tests/order_kit.h"
-
-extern int usleep(unsigned int micros);
+#include "lib/base/core/narrow.h"
 
 enum { COUNTERS = 64, ASKED_MOST = 20000, PATH_BYTES = 2000, NOTE_BYTES = 1024 };
 enum { SPREAD = 1327217885, PAUSE_US = 1000, ANSWER_ONCE = 1, DECIMAL = 10 };
@@ -42,7 +42,7 @@ static void ask_once(void) {
     uint32_t index = seen->asked % COUNTERS;
     int32_t connection = life_send(life_counter("add", index + 1u));
     if (connection < 0) {
-        (void)usleep(PAUSE_US);
+        life_pause(PAUSE_US);
         return;
     }
     seen->asked++;
@@ -77,9 +77,9 @@ static bool share_seen(void) {
     if (!order_kit_put("seen", &nothing, sizeof nothing)) return false;
     file = open(path, O_RDWR);
     if (file < 0) return false;
+    errno = 0;
     shared = mmap(NULL, sizeof *seen, PROT_READ | PROT_WRITE, MAP_SHARED, file, 0);
-    (void)close(file);
-    if (shared == MAP_FAILED) return false;
+    if (close(file) != 0 || errno != 0) return false;
     seen = shared;
     return true;
 }
@@ -118,7 +118,7 @@ static bool counter_is_right(uint32_t index) {
     if (!life_ask(life_counter("show", index + 1u), &answer)) return is_wrong("no answer about counter", index);
     value = strstr(answer.text, " is ");
     if (value == NULL) return is_wrong("no total of counter", index);
-    total = (uint32_t)strtoul(value + strlen(" is "), NULL, DECIMAL);
+    total = core_at_most_u32(strtoul(value + strlen(" is "), NULL, DECIMAL), UINT32_MAX);
     if (total < seen->acked[index]) return is_wrong("a request is lost of counter", index);
     return total <= seen->sent[index] || is_wrong("a request is taken twice of counter", index);
 }
