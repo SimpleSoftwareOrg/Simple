@@ -11,7 +11,7 @@ enum `DRVLOOP_RUN_STEPS` added after the first enum, `drvloop_config` and `drvlo
 
 | File | Concern |
 |---|---|
-| `src/drvport.c` | `drv_inlet_push`, `drv_inlet_retry`, `drv_inlet_holding`: a driver's push with hold on `FULL` |
+| `src/drvport.c` | `drv_inlet_push`, `drv_inlet_retry`, `drv_inlet_give`, `drv_inlet_give_again`, `drv_inlet_holding`: a driver's push with hold on `FULL` |
 | `src/drvloop.c` | `drvloop_init` and its checks (the wait port's refusals included), `drvloop_deliver`, `drvloop_wait_ms` |
 | `src/drvloop_run.c` | `drvloop_turn`: the drivers' turns, the slow turns, the wait set, the bounded run, the space reading |
 
@@ -229,6 +229,9 @@ What a driver may assume about the turn:
 | `DRV_PUSHED` | `evhost_push` was `OK` |
 | `DRV_HELD` | `FULL`: the input is copied into `bytes` and pushed again by `drv_inlet_retry` |
 | `DRV_STOPPED` | any other result, an input larger than `capacity` on `FULL`, a NULL input, or a push while one is held: a defect. The inlet stops the host (`evhost_stop`, nothing inside a delivery); the loop closes it when the driver's turn has ended and stops. What the close writes is delivered then, not inside the push. Who pushes outside a turn closes the host itself or leaves it to the next `drvloop_turn` |
+
+`drv_inlet_give` and `drv_inlet_give_again` do what `drv_inlet_push` and `drv_inlet_retry` do and give nothing back, for a driver that has
+nothing to do after them: the inlet itself says whether it holds the input (`drv_inlet_holding`), and after a refusal the host is stopped.
 
 `drv_inlet_retry`: `DRV_PUSHED` when nothing is held or the held input went in, `DRV_HELD` while it is still
 `FULL`, `DRV_STOPPED` (the input stays held, the host is stopped) for anything else. A NULL inlet or one without a

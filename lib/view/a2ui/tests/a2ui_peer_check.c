@@ -177,7 +177,7 @@ static bool data_trees_equal(const peer_state_t *left, const peer_state_t *right
         return is_empty_object(left) && is_empty_object(right);
     }
     peer_eq_ctx_t ctx = {left, right, 0u};
-    (void)push_eq_pair(&ctx, left->root_data, right->root_data);
+    if (!push_eq_pair(&ctx, left->root_data, right->root_data)) return false;
     while (ctx.top > 0u) {
         ctx.top--;
         if (!compare_node_pair(&ctx, eq_stack[ctx.top])) {

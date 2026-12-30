@@ -61,3 +61,8 @@ screenasks_answer screenasks_no(screenasks_book *book, const screenasks_press *p
     *held = (screenasks_question){0};
     return entry == NULL ? SCREENASKS_GONE : press_done(entry, held);
 }
+
+void screenasks_close(screenasks_book *book, const screenasks_press *press) {
+    screenasks_entry *entry = press_entry(book, press);
+    if (entry != NULL) *entry = (screenasks_entry){0};
+}

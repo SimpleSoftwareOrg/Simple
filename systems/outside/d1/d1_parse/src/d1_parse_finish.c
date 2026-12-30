@@ -16,7 +16,7 @@ static const char did_not_take[] = "website: change did not take effect";
 static uint8_t finish_page(d1_parse_walker *walker, uint8_t *done) {
     const d1_parse_page *page = &walker->page;
     d1_done_page result;
-    int gap = walker->operation == D1_OP_EVENTS ? D1_PARSE_PUT_EVENT_GAP : D1_PARSE_PUT_SERIES_GAP;
+    uint32_t gap = walker->operation == D1_OP_EVENTS ? D1_PARSE_PUT_EVENT_GAP : D1_PARSE_PUT_SERIES_GAP;
     memset(&result, 0, sizeof result);
     result.verdict = D1_DONE_ROWS;
     if (page->rows >= page->limit && !page->last_good) return OUTCALL_OUTCOME_BAD_ANSWER;

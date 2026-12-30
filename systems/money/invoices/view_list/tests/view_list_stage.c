@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/invoices/view_list/tests/view_list_bench.h"
 
 #include <stdio.h>
@@ -18,7 +19,7 @@ static const ev_fold *fold_of(uint16_t kind) {
 bool vlb_fold_raw(uint16_t kind, const void *fixed, uint32_t fixed_bytes, const char *tail) {
     static _Alignas(8) unsigned char payload[FOLD_BYTES];
     const ev_fold *fold = fold_of(kind);
-    uint32_t tail_bytes = tail == NULL ? 0u : (uint32_t)strlen(tail);
+    uint32_t tail_bytes = tail == NULL ? 0u : testfit_u32(strlen(tail));
     uint32_t rejected = vlb_invoices()->n_rejected;
     uint32_t refused = vlb_invoices()->n_refused;
     ev_head head = {.kind = kind, .seq = 1, .time_us = vlb_time_us(), .len = fixed_bytes + tail_bytes};
@@ -54,17 +55,17 @@ static void checksum_of(const vlb_file *file, uint8_t checksum[INVOICES_CHECKSUM
     memset(checksum, 0, INVOICES_CHECKSUM_BYTES);
     if (file->md5 != NULL && strlen(file->md5) == 2u * INVOICES_CHECKSUM_BYTES) {
         for (size_t index = 0; index < INVOICES_CHECKSUM_BYTES; index++) {
-            checksum[index] = (uint8_t)(hex_value(file->md5[2u * index]) * 16 + hex_value(file->md5[2u * index + 1u]));
+            checksum[index] = testfit_signed_u8(hex_value(file->md5[2u * index]) * 16 + hex_value(file->md5[2u * index + 1u]));
         }
         return;
     }
-    for (uint32_t index = 0; index < 4u; index++) checksum[INVOICES_CHECKSUM_BYTES - 1u - index] = (uint8_t)(file->seed >> (8u * index));
+    for (uint32_t index = 0; index < 4u; index++) checksum[INVOICES_CHECKSUM_BYTES - 1u - index] = (file->seed >> (8u * index)) & UINT8_MAX;
 }
 
 uint32_t vlb_add_file(const vlb_file *file) {
     invoices_file_added made = {.invoice = vlb_invoices()->n_records + 1u, .size = file->size != 0u ? file->size : 1000u + file->seed,
                                 .modified_utc = file->modified_utc, .mime = file->mime == 0 ? INVOICES_MIME_PDF : file->mime,
-                                .path_len = (uint16_t)strlen(file->path), .drive_id_len = (uint16_t)strlen(file->drive_id)};
+                                .path_len = testfit_u16(strlen(file->path)), .drive_id_len = testfit_u16(strlen(file->drive_id))};
     const char *const parts[] = {file->path, file->drive_id, NULL};
     checksum_of(file, made.checksum);
     return fold_parts(INVOICES_FILE_ADDED, &made, sizeof made, parts) ? made.invoice : 0u;
@@ -112,13 +113,13 @@ bool vlb_read(const vlb_reading *reading) {
                                  reading->vat_no == NULL ? "" : reading->vat_no, reading->note == NULL ? "" : reading->note, NULL};
     (void)snprintf(supplier, sizeof supplier, "Supplier %u", (unsigned)reading->invoice);
     (void)snprintf(number, sizeof number, "N%u", (unsigned)reading->invoice);
-    made.supplier_len = (uint16_t)strlen(parts[0]);
-    made.number_len = (uint16_t)strlen(parts[1]);
-    made.vat_no_len = (uint16_t)strlen(parts[2]);
-    made.note_len = (uint16_t)strlen(parts[3]);
-    made.eik_len = (uint8_t)put_code(made.eik, sizeof made.eik, reading->eik);
-    made.bic_len = (uint8_t)put_code(made.bic, sizeof made.bic, reading->bic);
-    made.iban_len = (uint8_t)put_code(made.iban, sizeof made.iban, reading->iban);
+    made.supplier_len = testfit_u16(strlen(parts[0]));
+    made.number_len = testfit_u16(strlen(parts[1]));
+    made.vat_no_len = testfit_u16(strlen(parts[2]));
+    made.note_len = testfit_u16(strlen(parts[3]));
+    made.eik_len = testfit_u8(put_code(made.eik, sizeof made.eik, reading->eik));
+    made.bic_len = testfit_u8(put_code(made.bic, sizeof made.bic, reading->bic));
+    made.iban_len = testfit_u8(put_code(made.iban, sizeof made.iban, reading->iban));
     memcpy(made.confidence, reading->confidence, sizeof made.confidence);
     return fold_parts(INVOICES_READING_SET, &made, sizeof made, parts);
 }
@@ -137,25 +138,25 @@ bool vlb_correct(const vlb_correction *correction) {
                                .text_missing = correction->text_missing};
     const char *const parts[] = {correction->supplier == NULL ? "" : correction->supplier,
                                  correction->number == NULL ? "" : correction->number, "", NULL};
-    made.supplier_len = (uint16_t)strlen(parts[0]);
-    made.number_len = (uint16_t)strlen(parts[1]);
-    made.iban_len = (uint8_t)put_code(made.iban, sizeof made.iban, correction->iban);
+    made.supplier_len = testfit_u16(strlen(parts[0]));
+    made.number_len = testfit_u16(strlen(parts[1]));
+    made.iban_len = testfit_u8(put_code(made.iban, sizeof made.iban, correction->iban));
     return fold_parts(INVOICES_CORRECTED, &made, sizeof made, parts);
 }
 
 bool vlb_mark(uint32_t invoice, uint32_t person, const char *note) {
-    invoices_marked made = {.invoice = invoice, .person = person, .note_len = (uint16_t)strlen(note)};
+    invoices_marked made = {.invoice = invoice, .person = person, .note_len = testfit_u16(strlen(note))};
     return vlb_fold_raw(INVOICES_MARKED, &made, sizeof made, note);
 }
 
 bool vlb_pay(uint32_t invoice, uint8_t paid_by, uint32_t reference, const char *note) {
     invoices_payment_set made = {.invoice = invoice, .reference = reference, .person = VLB_BORIS, .paid_by = paid_by,
-                                 .note_len = note == NULL ? 0u : (uint16_t)strlen(note)};
+                                 .note_len = note == NULL ? 0u : testfit_u16(strlen(note))};
     return vlb_fold_raw(INVOICES_PAYMENT_SET, &made, sizeof made, note);
 }
 
 bool vlb_text_set(uint32_t invoice, uint8_t field, const char *text) {
-    invoices_text_set made = {.invoice = invoice, .field = field, .text_bytes = (uint16_t)strlen(text)};
+    invoices_text_set made = {.invoice = invoice, .field = field, .text_bytes = testfit_u16(strlen(text))};
     return vlb_fold_raw(INVOICES_TEXT_SET, &made, sizeof made, text);
 }
 
@@ -173,10 +174,10 @@ uint32_t vlb_cash(const vlb_cash_entry *made) {
     *record = (money_ledger_shared_record){.night = made->night, .amount_cents = made->cents, .recorded_by = VLB_BORIS,
                                            .direction = made->direction, .kind = made->kind, .category = 1};
     vlb_ledger()->entry_text[entry - 1u] = (money_ledger_shared_text){.offset = vlb_ledger()->pool_used,
-                                                                       .counterparty_len = (uint8_t)length,
+                                                                       .counterparty_len = testfit_u8(length),
                                                                        .state = LEDGER_SHARED_TEXT_STORED};
     memcpy(&vlb_ledger()->pool[vlb_ledger()->pool_used], made->counterparty, length);
-    vlb_ledger()->pool_used += (uint32_t)length;
+    vlb_ledger()->pool_used += testfit_u32(length);
     vlb_ledger()->n_entries = entry;
     return entry;
 }

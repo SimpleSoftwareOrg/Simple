@@ -46,7 +46,7 @@ static void place_request(fuzz_reader *input, int64_t time_us) {
     record->request = request;
     record->status = payreq_fuzz_byte(input) % 5u;
     record->due_day = payreq_fuzz_day(input, time_us);
-    record->amount_cents = (int32_t)payreq_fuzz_cents(input);
+    record->amount_cents = (int32_t)testfit_low_u32(payreq_fuzz_cents(input));
     bank->n_requests = larger(bank->n_requests, request);
 }
 
@@ -160,7 +160,7 @@ static void make_invoices(fuzz_reader *input, bank_payreq_request *request) {
 void fuzz_make_ask(fuzz_reader *input, int64_t time_us, fuzz_ask *ask) {
     bank_payreq_request *request = &ask->request;
     memset(ask, 0, sizeof *ask);
-    int32_t amount = payreq_fuzz_byte(input) % 4u == 3u ? (int32_t)payreq_fuzz_cents(input) : (int32_t)(fuzz_u32(input) % 99999u) + 1;
+    int32_t amount = payreq_fuzz_byte(input) % 4u == 3u ? (int32_t)testfit_low_u32(payreq_fuzz_cents(input)) : (int32_t)(fuzz_u32(input) % 99999u) + 1;
     *request = payreq_bench_request(amount, payreq_fuzz_day(input, time_us), "");
     make_iban(input, request);
     make_invoices(input, request);

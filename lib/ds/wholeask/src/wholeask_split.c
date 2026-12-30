@@ -15,7 +15,7 @@ core_str_t wholeask_next(core_str_t *list) {
 uint64_t wholeask_count(core_str_t list) {
     uint64_t count = 0;
     while (list.len > 0) {
-        (void)wholeask_next(&list);
+        core_str_halve(list, core_str_from_cstr(" "), NULL, &list);
         count++;
     }
     return count;

@@ -129,6 +129,9 @@ bool faultbook_model_step(faultbook_model *model, faultbook *book, const faultbo
 
 bool faultbook_model_replays(const faultbook_model *model, const faultbook *book) {
     memset(&g_model_again, 0, sizeof g_model_again);
-    for (uint32_t index = 0; index < model->step; index++) (void)faultbook_apply(&g_model_again, &model->facts[index]);
+    for (uint32_t index = 0; index < model->step; index++) {
+        faultbook_rc rc = faultbook_apply(&g_model_again, &model->facts[index]);
+        if (rc != FAULTBOOK_YES && rc != FAULTBOOK_ASKS_FOR_A_SWEEP) return false;
+    }
     return memcmp(&g_model_again, book, sizeof g_model_again) == 0;
 }

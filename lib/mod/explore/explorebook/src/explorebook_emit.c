@@ -15,13 +15,12 @@ void explorebook_refuse(const explorebook_step_ctx *ctx, uint8_t reason, const e
     explorebook_emit_refused(ctx->out, &event);
 }
 
-bool explorebook_send_case_opened(ev_out *out, const explore_case_opened *event, const unsigned char *tail,
+void explorebook_send_case_opened(ev_out *out, const explore_case_opened *event, const unsigned char *tail,
                                   uint32_t tail_bytes) {
     unsigned char *dst = explorebook_emit_case_opened(out, event, tail_bytes);
-    if (dst == NULL) return false;
+    if (dst == NULL) return;
     if (tail_bytes > 0) memcpy(dst, tail, tail_bytes);
     ev_commit(out);
-    return true;
 }
 
 explorebook_scratch *explorebook_take_scratch(ev_out *out, const explorebook_book *book) {

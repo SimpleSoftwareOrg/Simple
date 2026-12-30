@@ -138,7 +138,7 @@ int32_t contracts_bench_month(const char *text) {
     return month_first;
 }
 
-int64_t bench_at(const char *day, int hour, int minute) {
+int64_t bench_at(const char *day, int32_t hour, int32_t minute) {
     return eutime_local_to_utc(contracts_bench_day(day), hour * BENCH_HOUR + minute * 60, CONTRACTS_UTC_OFFSET_S);
 }
 
@@ -234,7 +234,7 @@ static uint8_t next_slot(unsigned event, uint8_t position) {
     return testfit_u8(taken + 1u);
 }
 
-bool bench_shift_at(unsigned event, int64_t start_utc, int64_t end_utc, const bench_shift_spec *who) {
+bool bench_shift_at(uint32_t event, int64_t start_utc, int64_t end_utc, const bench_shift_spec *who) {
     staff_shift_row row = {.position = who->position, .slot = 1, .person = who->person,
                            .flags = STAFF_ROW_ADDED | (who->fixed ? STAFF_ROW_TIMES_FIXED : 0),
                            .pay_cents = STAFF_PAY_NONE};

@@ -1,12 +1,13 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/argtext/argtext.h"
 #include "systems/money/pos/pos_ask/src/pos_ask_glue.h"
 
 static uint32_t pos_ask_key_of(const pos_ask_run *run, uint64_t product) {
     if (product >= ARGTEXT_PRODUCT_KEY) return (uint32_t)(product - ARGTEXT_PRODUCT_KEY);
-    return items_key_of_pos_id(run->menu, (uint32_t)product);
+    return items_key_of_pos_id(run->menu, core_at_most_u32(product, UINT32_MAX));
 }
 
 uint32_t pos_ask_find_product(const pos_ask_run *run, uint64_t product) {
@@ -19,8 +20,9 @@ uint32_t pos_ask_find_product(const pos_ask_run *run, uint64_t product) {
 
 static uint32_t pos_ask_category_of_id(const pos_ask_run *run, uint64_t number) {
     items_group_info info;
-    if (number == 0u || number > UINT32_MAX || items_group_is_local((uint32_t)number)) return 0;
-    return items_group_describe(run->menu, (uint32_t)number, &info) ? (uint32_t)number : 0u;
+    uint32_t group = 0;
+    if (number == 0u || !core_narrow_u32(number, &group) || items_group_is_local(group)) return 0;
+    return items_group_describe(run->menu, group, &info) ? group : 0u;
 }
 
 static uint32_t pos_ask_category_number(const pos_ask_run *run, uint64_t number) {

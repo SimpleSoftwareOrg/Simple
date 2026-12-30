@@ -77,6 +77,8 @@ typedef struct drv_binding {
 
 __attribute__((warn_unused_result)) drv_push_rc drv_inlet_push(drv_inlet *inlet, const evhost_input *input);
 __attribute__((warn_unused_result)) drv_push_rc drv_inlet_retry(drv_inlet *inlet);
+void drv_inlet_give(drv_inlet *inlet, const evhost_input *input);
+void drv_inlet_give_again(drv_inlet *inlet);
 __attribute__((warn_unused_result)) bool drv_inlet_holding(const drv_inlet *inlet);
 
 #endif

@@ -12,10 +12,15 @@ static bool mserve_slot_rests(const mserve_slot *slot) {
     return slot->phase == MSERVE_FREE || mserve_is_fresh(slot) || slot->phase == MSERVE_DRAINING;
 }
 
+static bool mserve_row_rests(const mserve *driver, uint32_t row) {
+    const mbook_stage stage = driver->uploads.rows[row].stage;
+    return stage == MBOOK_STAGE_FREE || (stage == MBOOK_STAGE_CLEARING && driver->jobs[row].again_ms != 0);
+}
+
 static bool mserve_owes(const mserve *driver) {
     upload_sent record;
     for (uint32_t row = 0; row < MBOOK_UPLOADS; row++) {
-        if (driver->uploads.rows[row].stage != MBOOK_STAGE_FREE) return true;
+        if (!mserve_row_rests(driver, row)) return true;
     }
     return mbook_permit_ended(&driver->permits, &record) != MBOOK_NONE;
 }

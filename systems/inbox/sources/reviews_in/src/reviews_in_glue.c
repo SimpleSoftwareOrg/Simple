@@ -206,12 +206,11 @@ const reviews_in_poll *reviews_in_read_poll(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(reviews_in_poll));
 }
 
-bool reviews_in_emit_poll_started(ev_out *out, const sources_poll_started *event) {
+void reviews_in_emit_poll_started(ev_out *out, const sources_poll_started *event) {
     unsigned char *payload = ev_reserve(out, SOURCES_POLL_STARTED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 void reviews_in_emit_poll_ended(ev_out *out, const sources_poll_ended *event) {
@@ -281,12 +280,11 @@ bool reviews_in_emit_message_ready(ev_out *out, const sources_message_ready *eve
     return true;
 }
 
-bool reviews_in_emit_want(ev_out *out, const outcall_want *event) {
+void reviews_in_emit_want(ev_out *out, const outcall_want *event) {
     unsigned char *payload = ev_reserve(out, SOURCES_OUTCALL_WANT, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 void reviews_in_emit_result(ev_out *out, const outcall_result *event) {
@@ -303,10 +301,9 @@ unsigned char *reviews_in_emit_request(ev_out *out, const outcall_request *event
     return payload + sizeof *event;
 }
 
-bool reviews_in_emit_wake(ev_out *out, const clock_wake *event) {
+void reviews_in_emit_wake(ev_out *out, const clock_wake *event) {
     unsigned char *payload = ev_reserve(out, SOURCES_CLOCK_WAKE, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

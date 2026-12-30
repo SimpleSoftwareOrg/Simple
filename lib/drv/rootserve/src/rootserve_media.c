@@ -33,15 +33,15 @@ static void open_shelf(const root_crew *crew, const root_shelf *shelf) {
         media_store_init(shelf->store, &config)) {
         return;
     }
-    (void)root_fail_on(crew, shelf->problem, core_str_from_cstr(memory->path));
+    root_warn_on(crew, shelf->problem, core_str_from_cstr(memory->path));
 }
 
 bool root_exports_init(const root_crew *crew) {
     root_memory *memory = crew->memory;
     const root_shelf shelf = {.suffix = EXPORTS_SUFFIX, .problem = NO_EXPORTS, .store = &memory->media.kept_exports,
                               .cap_bytes = EXPORTS_CAP_BYTES, .place = ROOT_PLACE_EXPORTS};
-    exports_config config = {.host = &memory->host, .store = &memory->media.kept_exports, .source = memory->media.source,
-                             .kinds = memory->wiring.exports};
+    exports_config config = {.host = &memory->host, .store = &memory->media.kept_exports, .mono = crew->world->mono,
+                             .source = memory->media.source, .kinds = memory->wiring.exports};
     if (!root_exports_bound(&memory->wiring)) return true;
     open_shelf(crew, &shelf);
     return exports_init(&memory->media.maker, &config);
@@ -85,6 +85,22 @@ static void say_strays(const root_crew *crew) {
     root_line_say(crew, &line, true);
 }
 
+void root_media_note(const root_crew *crew) {
+    root_media *media = &crew->memory->media;
+    const uint32_t files = mserve_owed(&media->server) + exports_owed(&media->maker);
+    core_buf_t line;
+    if ((files > 0) == media->owing) return;
+    media->owing = files > 0;
+    root_line_open(crew, &line);
+    if (media->owing) {
+        root_line_put(&line, "could not remove a file, trying again; files to remove: ");
+        core_buf_put_u64(&line, files);
+    } else {
+        root_line_put(&line, "every file that was to be removed is gone");
+    }
+    root_line_say(crew, &line, true);
+}
+
 static void listen_anew(const root_crew *crew) {
     root_media *media = &crew->memory->media;
     uint16_t port = crew->memory->args.media_port;
@@ -92,7 +108,7 @@ static void listen_anew(const root_crew *crew) {
     say_strays(crew);
     media->listening = mserve_listen(&media->server, &port);
     if (!media->listening) {
-        (void)root_fail(crew, NO_PORT);
+        root_warn(crew, NO_PORT);
         return;
     }
     if (!core_buf_init(&line, crew->memory->line, sizeof crew->memory->line)) return;

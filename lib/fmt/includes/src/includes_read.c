@@ -63,7 +63,7 @@ static void read_directive(includes_reader *reader) {
     uint32_t line = reader->cursor.line;
     core_str_t word;
     reader->fresh = false;
-    if (includes_take(&reader->cursor) == '%') (void)includes_take(&reader->cursor);
+    if (includes_take(&reader->cursor) == '%') includes_step(&reader->cursor);
     includes_blanks(&reader->cursor);
     word = includes_word(&reader->cursor, letters);
     if (strcmp(letters, "include") == 0) {
@@ -97,7 +97,7 @@ static void read_literal(includes_reader *reader) {
     while (!line_ends(cursor)) {
         uint8_t byte = includes_take(cursor);
         if (byte == quote) return;
-        if (byte == '\\' && !line_ends(cursor)) (void)includes_take(cursor);
+        if (byte == '\\' && !line_ends(cursor)) includes_step(cursor);
         if (byte == '.') read_point(reader);
     }
 }
@@ -119,17 +119,17 @@ static void read_code(includes_reader *reader) {
     } else if (includes_in_word(byte)) {
         read_word(reader);
     } else {
-        (void)includes_take(&reader->cursor);
+        includes_step(&reader->cursor);
     }
 }
 
 static void read_next(includes_reader *reader) {
     uint8_t byte = includes_look(&reader->cursor);
     if (byte == '\n') {
-        (void)includes_take(&reader->cursor);
+        includes_step(&reader->cursor);
         reader->fresh = true;
     } else if (includes_is_blank(byte)) {
-        (void)includes_take(&reader->cursor);
+        includes_step(&reader->cursor);
     } else if (!includes_comment(&reader->cursor)) {
         if (reader->fresh && (byte == '#' || includes_opens(reader->cursor, '%', ':'))) {
             read_directive(reader);

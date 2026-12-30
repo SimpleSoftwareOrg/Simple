@@ -94,7 +94,7 @@ static void put_first(resultsay_page *page, const resultsay_result *result) {
     put_first_place(page, result);
     put_first_sentence(page, result);
     resultsay_line_end(page);
-    (void)resultsay_block_end(page);
+    resultsay_block_end(page);
 }
 
 static void put_still_red(resultsay_page *page, uint32_t still_red) {
@@ -105,7 +105,7 @@ static void put_still_red(resultsay_page *page, uint32_t still_red) {
     resultsay_put_word(page, "red as before: ");
     resultsay_put_number(page, still_red);
     resultsay_line_end(page);
-    (void)resultsay_block_end(page);
+    resultsay_block_end(page);
 }
 
 static void put_files(resultsay_page *page, const core_str_t *files, uint32_t count) {
@@ -114,7 +114,8 @@ static void put_files(resultsay_page *page, const core_str_t *files, uint32_t co
         resultsay_put_word(page, "changed on the latest: ");
         resultsay_put(page, files[place]);
         resultsay_line_end(page);
-        if (!resultsay_block_end(page)) {
+        resultsay_block_end(page);
+        if (page->over) {
             page->left[RESULTSAY_LEFT_FILES]++;
         }
     }
@@ -127,7 +128,7 @@ static void put_move(resultsay_page *page, resultsay_where where) {
     resultsay_block_begin(page, RESULTSAY_MOVE_END);
     resultsay_put_word(page, "to go on: ws move");
     resultsay_line_end(page);
-    (void)resultsay_block_end(page);
+    resultsay_block_end(page);
 }
 
 static uint64_t seconds_up(uint64_t milliseconds) {
@@ -147,7 +148,8 @@ static void put_running(resultsay_page *page, const resultsay_running *running, 
             resultsay_put_word(page, ", its end is not known");
         }
         resultsay_line_end(page);
-        if (!resultsay_block_end(page)) {
+        resultsay_block_end(page);
+        if (page->over) {
             page->left[RESULTSAY_LEFT_RUNNING]++;
         }
     }
@@ -165,7 +167,7 @@ static void put_not_covered(resultsay_page *page, const resultsay_result *result
         resultsay_put_word(page, "the quick engine did not say what");
     }
     resultsay_line_end(page);
-    (void)resultsay_block_end(page);
+    resultsay_block_end(page);
 }
 
 static void put_left_item(resultsay_page *page, const char *name, uint64_t count, bool any) {
@@ -188,7 +190,7 @@ static void put_left(resultsay_page *page) {
     if (any) {
         resultsay_put_word(page, "; see all of it: ws results");
         resultsay_line_end(page);
-        (void)resultsay_block_end(page);
+        resultsay_block_end(page);
     }
 }
 

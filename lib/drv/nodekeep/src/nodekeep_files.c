@@ -15,9 +15,13 @@ static core_str_t name_of(char name[ATTEMPTFILE_NAME_BYTES], const attemptfile_k
     return attemptfile_name_write(name, key, kind) ? core_str_from_cstr(name) : (core_str_t){0};
 }
 
-static bool store(nodekeep *node, core_str_t name, size_t bytes) {
+static void put(nodekeep *node, core_str_t name, size_t bytes) {
     const ports_kfs_t files = node->setup.files;
     if (!node->failed && files.ops->replace(files.ctx, name, node->bytes, bytes, FILE_MODE) != PORTS_KFS_OK) node->failed = true;
+}
+
+static bool store(nodekeep *node, core_str_t name, size_t bytes) {
+    put(node, name, bytes);
     return !node->failed;
 }
 
@@ -90,7 +94,7 @@ static void count_start(nodekeep *node) {
     node->starts = record.key.seq + 1u;
     record = (attemptfile_started){{node->starts, node->setup.cluster, node->setup.epoch}, node->setup.boot};
     expect(node, attemptfile_started_write(node->bytes, &record));
-    (void)store(node, name, ATTEMPTFILE_STARTED_BYTES);
+    put(node, name, ATTEMPTFILE_STARTED_BYTES);
 }
 
 static void look_at_page(nodekeep *node, uint32_t count) {
@@ -99,7 +103,7 @@ static void look_at_page(nodekeep *node, uint32_t count) {
         attemptfile_kind kind;
         const core_str_t name = {node->listing[index].name, node->listing[index].name_len};
         if (!attemptfile_name_read(name, &key, &kind) || key.cluster != node->setup.cluster || key.epoch != node->setup.epoch) continue;
-        if (nodekeep_find(node, &key) == NULL) (void)nodekeep_look(node, &key);
+        nodekeep_meet(node, &key);
     }
 }
 

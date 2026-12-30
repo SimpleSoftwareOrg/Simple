@@ -19,20 +19,23 @@ static caller_check check_in(const unsigned char *payload) {
     return check;
 }
 
-static bool limiter_writes(signin_limiter *limiter, uint32_t *shown) {
+static bool limiter_writes(const signin_limiter *limiter) {
+    return limiter->window_left_s == 0u || limiter->lines < 10u;
+}
+
+static void limiter_counts(signin_limiter *limiter) {
+    bool writes = limiter_writes(limiter);
     if (limiter->window_left_s == 0u || limiter->lines == 0u) {
         limiter->window_left_s = 60;
         limiter->lines = 0;
         limiter->fresh = 1;
     }
-    if (limiter->lines < 10u) {
+    if (writes) {
         limiter->lines = limiter->lines + 1u;
-        *shown = limiter->suppressed;
         limiter->suppressed = 0;
-        return true;
+        return;
     }
     limiter->suppressed = limiter->suppressed == UINT32_MAX ? UINT32_MAX : limiter->suppressed + 1u;
-    return false;
 }
 
 static void limiter_ticks(signin_limiter *limiter, uint32_t missed) {
@@ -99,8 +102,7 @@ static uint32_t missed_in(const unsigned char *payload) {
 
 static void fold_request(signin_model *model, const unsigned char *payload) {
     caller_check check = check_in(payload);
-    uint32_t shown = 0;
-    if (check.present == 1u && check.checked == 1u) (void)limiter_writes(&model->state.limiter, &shown);
+    if (check.present == 1u && check.checked == 1u) limiter_counts(&model->state.limiter);
 }
 
 static void fold_wake(signin_limiter *limiter, const unsigned char *payload) {
@@ -127,13 +129,14 @@ signin_model_answer signin_model_answer_of(const signin_model *model, const ev_h
                                            const unsigned char *payload) {
     signin_model_answer answer;
     caller_check check;
-    signin_limiter limiter = model->state.limiter;
+    const signin_limiter *limiter = &model->state.limiter;
     memset(&answer, 0, sizeof answer);
     if (head->kind != SIGNIN_BENCH_RECEIVED && head->kind != SIGNIN_BENCH_REFUSED) return answer;
     check = check_in(payload);
     if (check.checked == 1u && check.verdict == 5u) answer.wanted = SIGNIN_NO_KEYS;
     if (check.checked == 1u && check.verdict == 7u) answer.wanted = SIGNIN_UNKNOWN_KEY;
-    if (check.present == 1u && check.checked == 1u) answer.line = limiter_writes(&limiter, &answer.suppressed);
+    if (check.present == 1u && check.checked == 1u) answer.line = limiter_writes(limiter);
+    if (answer.line) answer.suppressed = limiter->suppressed;
     return answer;
 }
 

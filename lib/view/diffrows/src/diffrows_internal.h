@@ -30,6 +30,7 @@ typedef struct diffrows_step {
     uint32_t old_number;
     uint32_t new_number;
     core_str_t text;
+    diffrows_cursor after;
     bool without_newline;
 } diffrows_step;
 
@@ -46,8 +47,9 @@ __attribute__((warn_unused_result)) core_str_t diffrows_text_at(core_str_t patch
 __attribute__((warn_unused_result)) size_t diffrows_after(core_str_t patch, size_t place);
 __attribute__((warn_unused_result)) bool diffrows_digit(char letter, uint32_t base, uint32_t *digit);
 __attribute__((warn_unused_result)) bool diffrows_take_word(core_str_t *rest, const char *word);
-__attribute__((warn_unused_result)) diffrows_step diffrows_next(core_str_t patch, diffrows_cursor *cursor);
+__attribute__((warn_unused_result)) diffrows_step diffrows_next(core_str_t patch, diffrows_cursor cursor);
 
+void diffrows_put_span(diffrows_reader *reader, diffrows_kind kind, const diffrows_cursor *cursor);
 __attribute__((warn_unused_result)) diffrows_span *diffrows_add_span(diffrows_reader *reader, diffrows_kind kind, const diffrows_cursor *cursor);
 __attribute__((warn_unused_result)) bool diffrows_read_header(diffrows_reader *reader);
 __attribute__((warn_unused_result)) bool diffrows_read_hunk(diffrows_reader *reader);

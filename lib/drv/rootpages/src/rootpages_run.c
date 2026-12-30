@@ -116,7 +116,7 @@ void root_pages_open(const root_crew *crew) {
 
 void root_pages_end(const root_crew *crew) {
     root_pages *pages = &crew->memory->pages;
-    if (pages->listening) (void)plis_close(crew->world->pages_listener);
+    if (pages->listening) plis_drop(crew->world->pages_listener);
     pages->listening = false;
     root_pages_wipe(&pages->server, sizeof pages->server);
 }

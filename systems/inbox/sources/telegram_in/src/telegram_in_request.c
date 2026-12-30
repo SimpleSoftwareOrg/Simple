@@ -83,7 +83,7 @@ static void fill_tail(const telegram_in_request_work *work, unsigned char *tail)
     place = put_bytes(place, request_host, sizeof request_host - 1);
     place = put_bytes(place, work->path_room, core_buf_len(&work->path));
     place = put_bytes(place, request_type, sizeof request_type - 1);
-    (void)put_bytes(place, work->body_room, core_buf_len(&work->body));
+    memcpy(place, work->body_room, core_buf_len(&work->body));
 }
 
 void telegram_in_on_outcall_go(const ev_view *view, const ev_head *head, const outcall_go *event, ev_out *out) {

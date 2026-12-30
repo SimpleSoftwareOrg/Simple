@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/books/fiscal/src/fiscal_glue.h"
 
@@ -145,8 +146,8 @@ void fiscal_hold(const fiscal_book *book, uint8_t device, int32_t month_day, fis
     fiscal_key key = {.month_day = month_day, .device = device};
     for (unsigned kind = 0; kind < FISCAL_KINDS; kind++) {
         for (unsigned source = 0; source < FISCAL_SOURCES; source++) {
-            key.kind = (uint8_t)(kind + BOOKS_REPORT_PAYMENTS);
-            key.source = (uint8_t)(source + BOOKS_REPORT_PRINTED);
+            key.kind = core_at_most_u8(kind + BOOKS_REPORT_PAYMENTS, UINT8_MAX);
+            key.source = core_at_most_u8(source + BOOKS_REPORT_PRINTED, UINT8_MAX);
             held->report[kind][source] = fiscal_report_any(book, &key);
         }
     }

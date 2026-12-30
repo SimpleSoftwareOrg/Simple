@@ -15,7 +15,7 @@ static const uint16_t fixed_bytes[D1_PARSE_PUTS] = {
 
 uint16_t d1_parse_one_more(uint16_t count) { return core_at_most_u16(count + 1u, UINT16_MAX); }
 
-bool d1_parse_issue(d1_parse_walker *walker, int put, const void *fixed, core_str_t tail) {
+bool d1_parse_issue(d1_parse_walker *walker, uint32_t put, const void *fixed, core_str_t tail) {
     d1_parse_span *slice = &walker->slice;
     if (walker->envelope.stopped) return false;
     if (slice->tracing) {
@@ -52,7 +52,7 @@ void d1_parse_hush(d1_parse_walker *walker, uint8_t family, bool (*issue)(d1_par
     if (walker->slice.quiet) walker->slice.spare_gaps++;
 }
 
-static bool issue_gap(d1_parse_walker *walker, int put, const calendar_drop_event_gap *gap, uint8_t family) {
+static bool issue_gap(d1_parse_walker *walker, uint32_t put, const calendar_drop_event_gap *gap, uint8_t family) {
     d1_parse_span *slice = &walker->slice;
     d1_seen_span span = {family, (gap->bounds & CALENDAR_GAP_FROM_LOWEST) != 0 ? NULL : gap->after,
                          (gap->bounds & CALENDAR_GAP_TO_HIGHEST) != 0 ? NULL : gap->before};
@@ -65,11 +65,11 @@ static bool issue_gap(d1_parse_walker *walker, int put, const calendar_drop_even
     return true;
 }
 
-static uint8_t family_of_gap(int put) {
+static uint8_t family_of_gap(uint32_t put) {
     return put == D1_PARSE_PUT_SERIES_GAP ? D1_SEEN_SERIES : D1_SEEN_EVENT;
 }
 
-static void mark_issued(d1_parse_walker *walker, int put) {
+static void mark_issued(d1_parse_walker *walker, uint32_t put) {
     d1_parse_page *page = &walker->page;
     calendar_drop_event_gap gap;
     if ((page->flags & D1_PAGE_GAPS_OK) != 0) {
@@ -83,7 +83,7 @@ static void mark_issued(d1_parse_walker *walker, int put) {
     page->flags |= D1_PAGE_ISSUED_ANY;
 }
 
-bool d1_parse_sweep_end(d1_parse_walker *walker, int put, uint8_t *verdict) {
+bool d1_parse_sweep_end(d1_parse_walker *walker, uint32_t put, uint8_t *verdict) {
     d1_parse_page *page = &walker->page;
     calendar_drop_event_gap gap;
     if ((page->flags & D1_PAGE_GAPS_OK) == 0) return true;

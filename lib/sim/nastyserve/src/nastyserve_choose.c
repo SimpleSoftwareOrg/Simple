@@ -118,7 +118,7 @@ static simrng_t random_of(const nastyserve *serve, const nastyserve_turn *turn) 
     uint8_t digest[SHA256_BYTES] = {0};
     uint64_t label;
     simrng_t random;
-    (void)sha256_of(host.ptr, host.len, digest);
+    sha256_must(host.ptr, host.len, digest);
     memcpy(&label, digest, sizeof label);
     simrng_split(&serve->random, label, &random);
     simrng_split(&random, turn->message ? 1 : 0, &random);

@@ -31,6 +31,7 @@ c_library(
     srcs = ["tests/cases_ask_bench.c"],
     headers = ["tests/cases_ask_bench.h"],
     deps = [
+        "//lib/sim/testfit:testfit",
         "//lib/view/rows:rows",
         "//systems/house/foreign:foreign",
         "//systems/house/shared/house_roles:house_roles",
@@ -55,7 +56,7 @@ c_test(
 c_test(
     name = "cases_ask_audit_test",
     srcs = ["tests/cases_ask_audit_test.c"],
-    deps = [":bench"],
+    deps = [":bench", "//lib/sim/testfit:testfit"],
 )
 
 c_test(
@@ -163,5 +164,5 @@ c_test(
 c_test(
     name = "cases_ask_files_test",
     srcs = ["tests/cases_ask_files_test.c"],
-    deps = [":bench"],
+    deps = [":bench", "//lib/sim/testfit:testfit"],
 )

@@ -2,6 +2,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "lib/mod/call/catalog/call_catalog.h"
@@ -178,7 +179,7 @@ static void refuser_send(const ev_view *view, const ev_head *head, const unsigne
     (void)view;
     (void)head;
     (void)payload;
-    if (refusing != 0u) (void)ev_reserve(out, KIND_BASE + 1, sizeof(clock_tick));
+    if (refusing != 0u && ev_reserve(out, KIND_BASE + 1, sizeof(clock_tick)) != NULL) abort();
 }
 
 static const ev_entry *const refuser_slots[] = {&http_send_entry, &clock_tick_entry};

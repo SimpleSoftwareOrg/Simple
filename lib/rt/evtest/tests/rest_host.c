@@ -7,6 +7,7 @@
 #include "lib/sim/simclock/simclock.h"
 #include "lib/sim/simfs/simfs.h"
 #include "lib/sim/simrng/simrng.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     HOST_FILES = 4,
@@ -82,7 +83,7 @@ static core_str_t file_name(void) {
 }
 
 void rest_host_reset(bool wall_known) {
-    (void)simfs_init(&host_fs, host_storage, sizeof host_storage, HOST_FILES, HOST_DATA_BYTES);
+    testfit_sure(simfs_init(&host_fs, host_storage, sizeof host_storage, HOST_FILES, HOST_DATA_BYTES));
     simclock_init(&host_clock, 1);
     if (wall_known) simclock_wall_set(&host_clock, REST_WALL_SECONDS, REST_WALL_MS);
     simrng_seed(&host_rng, HOST_RNG_SEED);

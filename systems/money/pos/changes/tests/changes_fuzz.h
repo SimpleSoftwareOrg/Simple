@@ -21,6 +21,6 @@ __attribute__((warn_unused_result)) uint32_t changes_fuzz_word(const uint8_t *by
 void fuzz_name(char *field, size_t bytes, uint8_t selector, bool valid_only);
 __attribute__((warn_unused_result)) bool changes_fuzz_stored(const uint8_t *record, unsigned char *payload, fuzz_input *input);
 __attribute__((warn_unused_result)) bool fuzz_delivered(const uint8_t *record, unsigned char *payload, fuzz_input *input);
-void fuzz_seed(items_menu *menu, unsigned variant);
+void fuzz_seed(items_menu *menu, uint32_t variant);
 
 #endif

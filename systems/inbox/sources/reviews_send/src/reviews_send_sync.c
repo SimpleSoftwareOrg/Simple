@@ -9,7 +9,7 @@ static void reviews_send_emit_ended(ev_out *out, const uint8_t reply_id[SOURCES_
     reviews_send_emit_send_ended(out, &ended);
 }
 
-bool reviews_send_emit_call(ev_out *out, uint32_t last_call, const reviews_send_item *item, uint16_t operation) {
+void reviews_send_emit_call(ev_out *out, uint32_t last_call, const reviews_send_item *item, uint16_t operation) {
     reviews_send_arg arg;
     outcall_want want;
     memset(&arg, 0, sizeof arg);
@@ -22,14 +22,14 @@ bool reviews_send_emit_call(ev_out *out, uint32_t last_call, const reviews_send_
     want.budget_ms = REVIEWS_SEND_BUDGET_MS;
     want.attempts_max = 1U;
     memcpy(want.arg, &arg, sizeof arg);
-    return reviews_send_emit_want(out, &want);
+    reviews_send_emit_want(out, &want);
 }
 
-static bool reviews_send_emit_item_want(ev_out *out, uint32_t last_call,
+static void reviews_send_emit_item_want(ev_out *out, uint32_t last_call,
                                         const reviews_send_item *item, uint32_t from_s) {
     clock_wake wake = {.after_s = 1U, .from_s = from_s};
-    if (!reviews_send_emit_call(out, last_call, item, SOURCES_OP_REPLY_REVIEW)) return false;
-    return reviews_send_emit_wake(out, &wake);
+    reviews_send_emit_call(out, last_call, item, SOURCES_OP_REPLY_REVIEW);
+    reviews_send_emit_wake(out, &wake);
 }
 
 static uint8_t reviews_send_wanted_refusal(const reviews_send_book *book,
@@ -58,7 +58,7 @@ void reviews_send_on_send_wanted(const ev_view *view, const ev_head *head,
     memset(&staged, 0, sizeof staged);
     staged.send_seq = event->send_seq;
     memcpy(staged.reply_id, event->reply_id, SOURCES_REPLY_ID_BYTES);
-    (void)reviews_send_emit_item_want(out, book->last_call, &staged, 0U);
+    reviews_send_emit_item_want(out, book->last_call, &staged, 0U);
 }
 
 void reviews_send_on_send_cancel(const ev_view *view, const ev_head *head,
@@ -110,12 +110,12 @@ void reviews_send_on_clock_tick(const ev_view *view, const ev_head *head,
     if (book == NULL || event == NULL || out == NULL || reviews_send_has_active(book)) return;
     ready_slot = reviews_send_pick_ready(book, event, &min_wait);
     if (ready_slot != REVIEWS_SEND_NO_SLOT) {
-        (void)reviews_send_emit_item_want(out, book->last_call, &book->items[ready_slot], event->at_s);
+        reviews_send_emit_item_want(out, book->last_call, &book->items[ready_slot], event->at_s);
         return;
     }
     if (min_wait != UINT32_MAX) {
         clock_wake wake = {.after_s = min_wait, .from_s = event->at_s};
-        (void)reviews_send_emit_wake(out, &wake);
+        reviews_send_emit_wake(out, &wake);
     }
 }
 
@@ -185,11 +185,11 @@ void reviews_send_on_outcall_done(const ev_view *view, const ev_head *head,
     wake.from_s = book->tick_seen != 0U ? book->last_tick_s : 0U;
     if (reviews_send_should_retry(&book->items[slot], event)) {
         wake.after_s = reviews_send_clamp_retry(event->retry_after_s, 0U);
-        (void)reviews_send_emit_wake(out, &wake);
+        reviews_send_emit_wake(out, &wake);
         return;
     }
     reviews_send_finish_done(out, &book->items[slot], event, reviews_send_time_seconds(head->time_us));
-    if (reviews_send_other_waiting(book, slot)) (void)reviews_send_emit_wake(out, &wake);
+    if (reviews_send_other_waiting(book, slot)) reviews_send_emit_wake(out, &wake);
 }
 
 void reviews_send_on_started(const ev_view *view, const ev_head *head,

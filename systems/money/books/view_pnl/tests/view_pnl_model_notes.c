@@ -2,6 +2,7 @@
 
 #include "lib/fmt/euro/euro.h"
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/view_pnl/tests/view_pnl_model.h"
 
 static void euro_text(model_text *out, int64_t cents) {
@@ -123,7 +124,7 @@ static void first_line(const model_state *state, model_text *out, int32_t month)
     }
     day = eutime_local_day(row->closed_utc, 7200);
     day = day < 0 ? 0 : (day > VIEW_PNL_LAST_DAY ? VIEW_PNL_LAST_DAY : day);
-    length = eutime_day_to_text((int32_t)day, shown, sizeof shown);
+    length = eutime_day_to_text(testfit_signed_i32(day), shown, sizeof shown);
     shown[length] = 0;
     view_pnl_model_put(out, " (closed on ");
     view_pnl_model_put(out, shown);

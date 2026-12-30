@@ -43,6 +43,7 @@ typedef struct intake_step {
 
 __attribute__((warn_unused_result)) intake_change *intake_row(intake_book *book, uint32_t change, uint32_t version);
 __attribute__((warn_unused_result)) const intake_change *intake_next(const intake_book *book, uint32_t change);
+void intake_open_project(intake_book *book, uint32_t project);
 __attribute__((warn_unused_result)) intake_latest *intake_project_row(intake_book *book, uint32_t project);
 __attribute__((warn_unused_result)) bool intake_has_room_for(const intake_book *book, uint32_t project);
 __attribute__((warn_unused_result)) uint32_t intake_project_of_order(const intake_book *book, uint64_t order);

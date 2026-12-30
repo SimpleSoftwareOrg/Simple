@@ -26,7 +26,7 @@ c_library(
     name = "bench",
     srcs = ["tests/view_records_bench.c", "tests/view_records_bench_reply.c"],
     headers = ["tests/view_records_bench.h"],
-    deps = ["//lib/fmt/eutime:eutime"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
     exported_deps = [
         ":view_records",
         "//lib/base/core:core",
@@ -99,7 +99,7 @@ c_library(
     name = "model",
     srcs = ["tests/view_records_model.c", "tests/view_records_model_export.c"],
     headers = ["tests/view_records_model.h"],
-    deps = ["//lib/fmt/eutime:eutime"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
     exported_deps = [
         ":view_records",
         "//systems/venue/shared/venue_calendar:venue_calendar",

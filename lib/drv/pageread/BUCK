@@ -35,7 +35,7 @@ c_library(
         "tests/kit_host.c",
     ],
     headers = ["tests/kit.h"],
-    deps = ["//lib/sim/simrng:simrng"],
+    deps = ["//lib/sim/simrng:simrng", "//lib/sim/testfit:testfit"],
     exported_deps = [
         ":pageread",
         "//lib/drv/blobs:blobs",

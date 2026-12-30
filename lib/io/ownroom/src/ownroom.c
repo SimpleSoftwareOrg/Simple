@@ -115,8 +115,7 @@ static bool is_room_name(const char *name, const char *head) {
 static void clear_one(int32_t base, const char *name) {
     int32_t folder = hold(base, name);
     if (folder < 0) return;
-    (void)empty_folder(folder);
-    (void)unlinkat(base, name, AT_REMOVEDIR);
+    if (empty_folder(folder)) (void)unlinkat(base, name, AT_REMOVEDIR);
     (void)close(folder);
 }
 
@@ -176,8 +175,9 @@ bool ownroom_clear(const ownroom *room) {
 
 void ownroom_end(ownroom *room) {
     if (!room->is_open) return;
-    (void)empty_folder(room->folder);
-    if (is_named(room->base, room->name, room->folder)) (void)unlinkat(room->base, room->name, AT_REMOVEDIR);
+    if (empty_folder(room->folder) && is_named(room->base, room->name, room->folder)) {
+        (void)unlinkat(room->base, room->name, AT_REMOVEDIR);
+    }
     (void)close(room->folder);
     (void)close(room->base);
     set_closed(room);

@@ -59,7 +59,7 @@ void root_hooks_listen(const root_crew *crew) {
     }
     hooks->listening = hookserve_listen(&hooks->server, &port);
     if (!hooks->listening) {
-        (void)root_fail(crew, HOOKS_NO_PORT);
+        root_warn(crew, HOOKS_NO_PORT);
         return;
     }
     if (!core_buf_init(&line, crew->memory->line, sizeof crew->memory->line)) return;

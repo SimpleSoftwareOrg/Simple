@@ -17,6 +17,7 @@ c_library(
         "src/hostsim_internal.h",
     ],
     deps = [
+        "//lib/sim/testfit:testfit",
         "//tools/e2e/keys:config",
         "//tools/e2e/keys:jwks",
         "//tools/e2e/keys:tokens",
@@ -197,6 +198,7 @@ c_library(
         "//lib/mod/endpoints/catalog:catalog",
         "//lib/mod/http/catalog:catalog",
         "//lib/mod/signin/catalog:catalog",
+        "//lib/sim/testfit:testfit",
     ],
     exported_deps = [":hostsim"],
     visibility = ["//tools/clockcheck/..."],

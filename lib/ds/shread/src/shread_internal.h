@@ -50,6 +50,7 @@ __attribute__((warn_unused_result)) bool shread_next(shread_run *run, const char
 
 __attribute__((warn_unused_result)) core_str_t shread_path(const shread_spot *spot);
 __attribute__((warn_unused_result)) bool shread_add(shread_spot *spot, core_str_t part);
+void shread_leave(shread_spot *spot);
 __attribute__((warn_unused_result)) bool shread_climb(shread_spot *spot);
 __attribute__((warn_unused_result)) bool shread_is_folder(const treerows_row *row);
 __attribute__((warn_unused_result)) uint64_t shread_size(const treerows_row *row);

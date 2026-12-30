@@ -1,6 +1,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/planner/tests/planner_fuzz.h"
 
 enum { MODEL_ERA_DAYS = 146097, MODEL_SHIFT_DAYS = 719468, MODEL_YEAR_DAYS = 365, MODEL_NO_MATCH = 0 };
@@ -54,7 +55,7 @@ int32_t model_month_first(int32_t day) {
     int64_t day_of_year = of_era - (MODEL_YEAR_DAYS * year_of_era + year_of_era / 4 - year_of_era / 100);
     int64_t month_index = (5 * day_of_year + 2) / 153;
     int64_t day_of_month = day_of_year - (153 * month_index + 2) / 5;
-    return (int32_t)((int64_t)day - day_of_month);
+    return testfit_low_i32((int64_t)day - day_of_month);
 }
 
 void planner_model_reset(model_world *model) {

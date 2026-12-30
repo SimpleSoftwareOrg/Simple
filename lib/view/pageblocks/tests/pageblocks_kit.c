@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "lib/view/pageblocks/tests/pageblocks_kit.h"
 
 #include <string.h>
@@ -81,7 +82,7 @@ static void kit_note_ask(blocks_kit_read *read, const pageblocks_source *source)
     read->calls++;
     read->after = kit_noted(read->after_text, source->after);
     read->only = kit_noted(read->only_text, source->only);
-    if (core_buf_init(&asked, read->asked, sizeof read->asked)) (void)json_write(&asked, source->arguments);
+    testfit_sure(core_buf_init(&asked, read->asked, sizeof read->asked) && json_write(&asked, source->arguments));
 }
 
 static bool kit_asked_by(const blocks_kit *kit, const pageblocks_ask *ask) {
@@ -159,7 +160,7 @@ static void kit_bind(blocks_kit *kit) {
     core_arena_t arena;
     CORE_ARENA_START(&arena, kit_blocks_arena);
     for (uint32_t part = 0; part < PART_COUNT; part++) {
-        if (bounds[part].part == NULL) (void)pageblocks_bind(&bounds[part], blocks_kit_part(part), &blocks_kit_documents, &arena);
+        if (bounds[part].part == NULL) testfit_sure(pageblocks_bind(&bounds[part], blocks_kit_part(part), &blocks_kit_documents, &arena));
         kit->bounds[part] = bounds[part];
     }
 }

@@ -38,14 +38,14 @@ static void clear(mserve_slot *slot) {
 
 void mserve_close(mserve *driver, uint32_t index) {
     mserve_stream_end(driver, index, MBOOK_END_PART);
-    (void)plis_close_conn(driver->config.listener, index);
+    plis_drop_conn(driver->config.listener, index);
     clear(&driver->slots[index]);
 }
 
 bool mserve_open_slot(mserve *driver, uint32_t handle) {
     mserve_slot *slot;
     if (handle >= MSERVE_CONNECTIONS || driver->slots[handle].phase != MSERVE_FREE) {
-        (void)plis_close_conn(driver->config.listener, handle);
+        plis_drop_conn(driver->config.listener, handle);
         return false;
     }
     slot = &driver->slots[handle];

@@ -37,6 +37,7 @@ c_library(
         "tests/newmark_tap.c",
     ],
     headers = ["tests/newmark_kit.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [":newmark"],
 )
 

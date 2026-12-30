@@ -41,7 +41,7 @@ void verify_client_on_ask(const ev_view *view, const ev_head *head, const work_v
         return;
     }
     if (verify_client_local_path(state, event, &target)) {
-        if (state->pending.active == 0u) (void)verify_client_local_emit_ask(state, event, target.position, out);
+        if (state->pending.active == 0u) verify_client_local_emit_ask(state, event, target.position, out);
         return;
     }
     if (state->codec == NULL || !verify_client_rules_asked_ok(event)) return;

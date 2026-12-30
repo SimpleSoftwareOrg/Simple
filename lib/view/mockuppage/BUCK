@@ -42,6 +42,7 @@ c_library(
     ],
     headers = ["tests/mockuppage_kit.h"],
     deps = [
+        "//lib/sim/testfit:testfit",
         ":round_about",
         ":round_cart_1",
         ":round_cart_2",

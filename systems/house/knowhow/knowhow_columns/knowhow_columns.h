@@ -253,7 +253,7 @@ __attribute__((warn_unused_result)) uint32_t knowhow_columns_letter_start(core_s
 __attribute__((warn_unused_result)) bool knowhow_columns_span(core_str_t slice, core_str_t needle, uint32_t *start, uint32_t *finish);
 __attribute__((warn_unused_result)) bool knowhow_columns_tag_listed(core_str_t tags, core_str_t tag);
 __attribute__((warn_unused_result)) bool knowhow_columns_text_holds(core_str_t text, bool body);
-__attribute__((warn_unused_result)) uint32_t knowhow_columns_sort(const knowhow_columns_order *order, uint32_t count);
+void knowhow_columns_sort(const knowhow_columns_order *order, uint32_t count);
 __attribute__((warn_unused_result)) uint32_t knowhow_columns_find_piece(core_str_t steps, core_str_t body, uint32_t target,
                                                                         knowhow_columns_piece_info *info);
 __attribute__((warn_unused_result)) bool knowhow_columns_add_reader(core_buf_t *buffer, core_str_t name, uint32_t person);

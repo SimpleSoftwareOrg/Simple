@@ -316,11 +316,10 @@ bool reviews_in_target(const reviews_in_poll *poll, reviews_shared_target *out_t
     return true;
 }
 
-bool reviews_in_poll_settings(const reviews_in_poll *poll, sources_reviews_settings *out_settings) {
-    if (poll == NULL || out_settings == NULL) return false;
+void reviews_in_poll_settings(const reviews_in_poll *poll, sources_reviews_settings *out_settings) {
+    if (poll == NULL || out_settings == NULL) return;
     out_settings->period_s = reviews_in_effective_period(poll);
     out_settings->cold_start_days = reviews_in_effective_cold_days(poll);
     out_settings->channel = SOURCES_CHANNEL_REVIEWS;
     out_settings->reserved[0] = 0;
-    return true;
 }

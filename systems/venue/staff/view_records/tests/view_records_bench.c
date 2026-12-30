@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/shared/venue_people/venue_people.h"
 #include "systems/venue/staff/shifts/tests/shifts_calendar.h"
 
@@ -143,7 +144,7 @@ void rb_id(uint8_t identity[16], const char *text) {
     size_t cursor = 0;
     for (size_t index = 0; index < 16; index++) {
         while (text[cursor] == '-') cursor++;
-        identity[index] = (uint8_t)(nibble(text[cursor]) * 16 + nibble(text[cursor + 1u]));
+        identity[index] = testfit_signed_u8(nibble(text[cursor]) * 16 + nibble(text[cursor + 1u]));
         cursor += 2;
     }
 }
@@ -177,14 +178,14 @@ bool rb_position(uint8_t number, const char *name, int32_t pay_cents) {
     return true;
 }
 
-bool rb_defaults(const char *series, const shifts_line *lines, unsigned count, int64_t since_utc) {
-    staff_defaults fact = {.line_count = (uint16_t)count};
-    uint32_t tail_bytes = (uint32_t)(count * sizeof lines[0]);
+bool rb_defaults(const char *series, const shifts_line *lines, uint32_t count, int64_t since_utc) {
+    staff_defaults fact = {.line_count = testfit_u16(count)};
+    uint32_t tail_bytes = testfit_u32(count * sizeof lines[0]);
     memset(build, 0, sizeof build);
     rb_id(fact.series, series);
     memcpy(build, &fact, sizeof fact);
     if (tail_bytes > 0) memcpy(build + sizeof fact, lines, tail_bytes);
-    fold_roster(STAFF_SHIFTS_DEFAULTS_SET, build, (uint32_t)sizeof fact + tail_bytes, since_utc * 1000000);
+    fold_roster(STAFF_SHIFTS_DEFAULTS_SET, build, testfit_u32(sizeof fact + tail_bytes), since_utc * 1000000);
     return true;
 }
 
@@ -269,12 +270,12 @@ bool rb_drop_row(const char *event, uint8_t position, uint8_t slot) {
 }
 
 bool rb_note(const char *event, uint8_t position, uint8_t slot, const char *text) {
-    staff_note note = {.position = position, .slot = slot, .note_bytes = (uint16_t)strlen(text)};
+    staff_note note = {.position = position, .slot = slot, .note_bytes = testfit_u16(strlen(text))};
     rb_id(note.event, event);
     memset(build, 0, sizeof build);
     memcpy(build, &note, sizeof note);
     memcpy(build + sizeof note, text, note.note_bytes);
-    fold_roster(STAFF_SHIFTS_NOTE_SET, build, (uint32_t)sizeof note + note.note_bytes, 0);
+    fold_roster(STAFF_SHIFTS_NOTE_SET, build, testfit_u32(sizeof note + note.note_bytes), 0);
     return true;
 }
 
@@ -330,7 +331,7 @@ staff_contract rb_contract_of(uint32_t person, uint8_t kind, const char *start_d
 bool rb_contract(const staff_contract *contract) {
     if (staged_book.n_contracts >= CONTRACTS_CAP) return false;
     staged_book.contract[staged_book.n_contracts] = *contract;
-    staged_book.contract[staged_book.n_contracts].contract = (uint16_t)(staged_book.n_contracts + 1u);
+    staged_book.contract[staged_book.n_contracts].contract = testfit_u16(staged_book.n_contracts + 1u);
     staged_book.n_contracts++;
     return true;
 }

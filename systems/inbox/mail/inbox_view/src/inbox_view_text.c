@@ -3,6 +3,7 @@
 #include "lib/base/core/buf.h"
 #include "lib/base/core/bytes.h"
 #include "lib/base/core/hex.h"
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "lib/view/rows/rows.h"
 #include "systems/inbox/mail/inbox_view/src/inbox_view_internal.h"
@@ -32,12 +33,6 @@ bool inbox_view_all_zero(const uint8_t *bytes, size_t count) {
     uint8_t seen = 0;
     for (size_t index = 0; index < count; index++) seen |= bytes[index];
     return seen == 0U;
-}
-
-bool inbox_view_narrow_u16(uint64_t value, uint16_t *out) {
-    if (value > UINT16_MAX || out == NULL) return false;
-    memcpy(out, &value, sizeof *out);
-    return true;
 }
 
 bool inbox_view_narrow_u32(uint64_t value, uint32_t *out) {
@@ -194,7 +189,7 @@ static void inbox_view_put_blob_reply(const inbox_view_ctx *ctx, const uint8_t d
     inbox_view_put_cstr(&writer, " of ");
     inbox_view_put_u64(&writer, stats->matching);
     inbox_view_put_cstr(&writer, " rows)\n");
-    (void)inbox_view_narrow_u16(stats->shown <= UINT16_MAX ? stats->shown : UINT16_MAX, &shown_u16);
+    shown_u16 = core_at_most_u16(stats->shown, UINT16_MAX);
     inbox_view_reply_buf(ctx, writer.bytes, writer.used, shown_u16);
 }
 

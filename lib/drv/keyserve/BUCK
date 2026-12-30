@@ -54,6 +54,7 @@ c_library(
         "//lib/rt/evcat:evcat",
         "//lib/sim/simclock:simclock",
         "//lib/sim/simrng:simrng",
+        "//lib/sim/testfit:testfit",
     ],
     exported_deps = [
         ":keyserve",

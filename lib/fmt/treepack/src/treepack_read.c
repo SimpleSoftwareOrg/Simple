@@ -58,25 +58,26 @@ static bool joins(const treepack_walk *walk, const uint8_t head[ROW_HEAD]) {
     return shared == walk->length || (unsigned char)walk->rest.ptr[0] > (unsigned char)walk->last[shared];
 }
 
-static void take_path(treepack_walk *walk, const uint8_t head[ROW_HEAD]) {
+static bool take_path(treepack_walk *walk, const uint8_t head[ROW_HEAD]) {
     size_t shared = head[SHARED_PLACE];
     size_t rest_length = head[REST_PLACE];
-    (void)take(&walk->rest, walk->last + shared, rest_length);
+    if (!take(&walk->rest, walk->last + shared, rest_length)) return false;
     walk->length = shared + rest_length;
+    return true;
 }
 
-static void take_file(treepack_walk *walk, uint8_t mode) {
+static bool take_file(treepack_walk *walk, uint8_t mode) {
     uint8_t raw[TREEPACK_SIZE_BYTES];
     uint64_t size = 0;
     memset(&walk->row, 0, sizeof walk->row);
     walk->row.mode = mode;
-    if (mode == TREEROWS_GONE) return;
-    (void)take(&walk->rest, raw, sizeof raw);
+    if (mode == TREEROWS_GONE) return true;
+    if (!take(&walk->rest, raw, sizeof raw)) return false;
     for (uint32_t index = 0; index < TREEPACK_SIZE_BYTES; index++) {
         size |= (uint64_t)raw[index] << (index * TREEPACK_BYTE_BITS);
     }
     walk->row.size = size;
-    (void)take(&walk->rest, walk->row.content, TREEROWS_DIGEST_BYTES);
+    return take(&walk->rest, walk->row.content, TREEROWS_DIGEST_BYTES);
 }
 
 treepack_fault treepack_next(treepack_walk *walk) {
@@ -88,7 +89,5 @@ treepack_fault treepack_next(treepack_walk *walk) {
     need = head[REST_PLACE] + (head[MODE_PLACE] == TREEROWS_GONE ? 0u : FILE_BYTES);
     if (walk->rest.len < need) return TREEPACK_CUT_OFF;
     if (!joins(walk, head)) return TREEPACK_BAD_ROW;
-    take_path(walk, head);
-    take_file(walk, head[MODE_PLACE]);
-    return TREEPACK_FINE;
+    return take_path(walk, head) && take_file(walk, head[MODE_PLACE]) ? TREEPACK_FINE : TREEPACK_CUT_OFF;
 }

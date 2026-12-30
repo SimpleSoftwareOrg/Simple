@@ -85,7 +85,7 @@ static evdry_rc build_alone(evdry *dry, const evdry_config *config, const evdry_
     evdry_standin_args sargs = {.counts = &counts, .bytes = config->table_bytes - need->graft_table_bytes};
     evdry_rc result;
     if (sargs.bytes > 0) sargs.memory = (unsigned char *)config->table_mem + need->graft_table_bytes;
-    if (!evdry_foreign_counts(config->system, config->system_index, &counts, report)) return evdry_fail(report, EVDRY_LIMIT);
+    if (!evdry_foreign_counts(config->system, config->system_index, &counts)) return evdry_fail(report, EVDRY_LIMIT);
     result = run_graft(dry, config, need, report);
     if (result == EVDRY_OK) result = evdry_build_standin(dry, &sargs, report);
     return result == EVDRY_OK ? build_plans(dry, config, report) : result;

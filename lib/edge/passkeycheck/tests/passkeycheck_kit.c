@@ -164,8 +164,8 @@ static void write_question(void) {
                                             .challenge = kit->challenge,
                                             .stored = &kit->stored};
     kit->stored = (passkeycheck_passkey){.counter = PASSKEYCHECK_KIT_COUNTER};
-    (void)passkeycheck_kit_bytes(point_x, kit->stored.key.x, ES256_COORDINATE_BYTES);
-    (void)passkeycheck_kit_bytes(point_y, kit->stored.key.y, ES256_COORDINATE_BYTES);
+    require(passkeycheck_kit_bytes(point_x, kit->stored.key.x, ES256_COORDINATE_BYTES) == ES256_COORDINATE_BYTES);
+    require(passkeycheck_kit_bytes(point_y, kit->stored.key.y, ES256_COORDINATE_BYTES) == ES256_COORDINATE_BYTES);
 }
 
 void passkeycheck_kit_build(const passkeycheck_wish *wish) {
@@ -231,7 +231,7 @@ static void take_example(const char *client, const char *device, const char *cha
     kit->client_size = strlen(client);
     memcpy(kit->client, client, kit->client_size);
     kit->device_size = passkeycheck_kit_bytes(device, kit->device, sizeof kit->device);
-    (void)passkeycheck_kit_bytes(challenge, kit->challenge, sizeof kit->challenge);
+    require(passkeycheck_kit_bytes(challenge, kit->challenge, sizeof kit->challenge) == sizeof kit->challenge);
     kit->question = (passkeycheck_question){.address = core_str_from_cstr("example.org"),
                                             .origin = core_str_from_cstr("https://example.org"),
                                             .challenge = kit->challenge,
@@ -242,7 +242,7 @@ void passkeycheck_kit_used_example(const passkeycheck_example *example) {
     passkeycheck_kit *kit = &passkeycheck_kit_now;
     uint32_t id_size;
     const uint8_t *key;
-    (void)passkeycheck_kit_bytes(example->made_device, kit->device, sizeof kit->device);
+    require(passkeycheck_kit_bytes(example->made_device, kit->device, sizeof kit->device) > PASSKEYCHECK_KIT_ID_AT);
     id_size = kit->device[PASSKEYCHECK_KIT_ID_AT - 2] * 256u + kit->device[PASSKEYCHECK_KIT_ID_AT - 1];
     key = kit->device + PASSKEYCHECK_KIT_ID_AT + id_size + sizeof key_head;
     kit->stored = (passkeycheck_passkey){.flags = kit->device[PASSKEYCHECK_KIT_FLAGS_AT]};

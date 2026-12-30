@@ -144,11 +144,11 @@ static void numbered(uint8_t identity[16], uint8_t mark, unsigned number) {
     identity[15] = number & UINT8_MAX;
 }
 
-void outside_venue_bench_id(uint8_t identity[16], unsigned number) {
+void outside_venue_bench_id(uint8_t identity[16], uint32_t number) {
     numbered(identity, EVENT_MARK, number);
 }
 
-void outside_venue_bench_series_id(uint8_t identity[16], unsigned number) {
+void outside_venue_bench_series_id(uint8_t identity[16], uint32_t number) {
     if (number == 0) {
         memset(identity, 0, OUTSIDE_VENUE_ID_BYTES);
         return;
@@ -156,11 +156,11 @@ void outside_venue_bench_series_id(uint8_t identity[16], unsigned number) {
     numbered(identity, SERIES_MARK, number);
 }
 
-void outside_venue_bench_resv_id(uint8_t identity[16], unsigned number) {
+void outside_venue_bench_resv_id(uint8_t identity[16], uint32_t number) {
     numbered(identity, RESV_MARK, number);
 }
 
-int64_t outside_venue_bench_start(unsigned night) {
+int64_t outside_venue_bench_start(uint32_t night) {
     return BENCH_NOW + (int64_t)night * BENCH_DAY;
 }
 

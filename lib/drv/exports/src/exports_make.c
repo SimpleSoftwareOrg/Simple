@@ -29,7 +29,7 @@ static uint8_t make(exports *driver, const export_write *write, uint32_t *len) {
     exports_source source = driver->config.source;
     exports_ask ask = {.case_id = write->case_id, .editor = write->editor};
     exports_text text = {.bytes = driver->text, .capacity = EXPORT_BYTES_LIMIT, .len = 0};
-    uint8_t outcome = driver->usable ? source.make(source.context, &ask, &text) : EXPORT_DISK;
+    uint8_t outcome = exports_writable(driver) ? source.make(source.context, &ask, &text) : EXPORT_DISK;
     if (outcome > EXPORT_DISK) return EXPORT_DISK;
     if (outcome != EXPORT_OK) return outcome;
     if (text.len == 0) return EXPORT_DISK;
@@ -52,6 +52,7 @@ static void take_write(exports *driver, const evhost_delivery *delivery) {
     if (record.outcome == EXPORT_OK) {
         record.bytes = len;
         memcpy(record.hash, driver->stored.parts[0], sizeof record.hash);
+        exports_keep(driver, record.hash);
     }
     memset(driver->text, 0, sizeof driver->text);
     exports_answer(driver, &record);
@@ -62,7 +63,7 @@ static void take_drop(exports *driver, const evhost_delivery *delivery) {
     if (delivery->head.len != EXPORT_DROP_BYTES) return;
     memcpy(&drop, delivery->payload, sizeof drop);
     if (drop.starts != evhost_starts(driver->config.host)) return;
-    if (driver->usable) (void)media_drop(driver->config.store, drop.hash);
+    if (driver->usable) exports_remove(driver, drop.hash);
 }
 
 bool exports_take(void *self, const evhost_delivery *delivery) {

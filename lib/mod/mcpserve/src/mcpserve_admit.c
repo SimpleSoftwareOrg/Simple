@@ -71,7 +71,7 @@ void mcpserve_take_call(mcpserve_work *work, const http_received *event, const m
     }
     admission = admit_to(work, &call);
     if (admission.kind == CALLER_ADMIT_FORGED) {
-        (void)mcpserve_send_bare(work, MCPSERVE_STATUS_FORBIDDEN);
+        mcpserve_send_bare(work, MCPSERVE_STATUS_FORBIDDEN);
         return;
     }
     if (admission.kind == CALLER_ADMIT_EMAIL || admission.kind == CALLER_ADMIT_SERVICE) {

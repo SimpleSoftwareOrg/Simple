@@ -1,8 +1,9 @@
 #include <stddef.h>
 
+#include "lib/base/core/units.h"
 #include "lib/mod/members/catalog/members_rules.h"
 
-static const int64_t invite_us = (int64_t)PEOPLE_INVITE_DAYS * 86400 * 1000000;
+static const int64_t invite_us = (int64_t)PEOPLE_INVITE_DAYS * CORE_SECONDS_PER_DAY * CORE_MICROS_PER_SECOND;
 
 typedef struct change {
     people_address before;

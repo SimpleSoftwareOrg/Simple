@@ -24,10 +24,14 @@ core_str_t verstore_book_name(void) {
     return core_str_from_cstr("versions");
 }
 
-static core_str_t cut(core_str_t *rest, size_t count) {
-    const core_str_t head = {rest->ptr, count};
+static void skip(core_str_t *rest, size_t count) {
     rest->ptr += count;
     rest->len -= count;
+}
+
+static core_str_t cut(core_str_t *rest, size_t count) {
+    const core_str_t head = {rest->ptr, count};
+    skip(rest, count);
     return head;
 }
 
@@ -47,7 +51,7 @@ static bool take_digest(core_str_t *rest) {
 static bool take_head(core_str_t *rest, verstore_book *book) {
     const core_str_t mark = core_str_from_cstr(book_head);
     if (!core_str_starts_with(*rest, mark)) return false;
-    (void)cut(rest, mark.len);
+    skip(rest, mark.len);
     return take_number(rest, " ", &book->number) && take_number(rest, " ", &book->count) &&
            take_number(rest, " ", &book->line_bytes) && take_number(rest, "\n", &book->text_bytes);
 }
@@ -128,7 +132,7 @@ void verstore_book_write(verstore *store, core_str_t text) {
     put_versions(&into, book);
     core_buf_put(&into, book->line, book->line_bytes);
     core_buf_put_str(&into, text);
-    (void)sha256_of(sealed, core_buf_len(&into), digest);
+    sha256_must(sealed, core_buf_len(&into), digest);
     memcpy(store->work, verstore_hex(seal, digest).ptr, VERSTORE_HEX);
     store->work[VERSTORE_HEX] = '\n';
     book->file_bytes = VERSTORE_HEX_BYTES + core_buf_len(&into);
@@ -139,8 +143,12 @@ void verstore_book_adopt(verstore *store) {
     store->book = store->next;
 }
 
-bool verstore_book_stands(verstore *store) {
+void verstore_book_look(verstore *store) {
     if (verstore_book_read(store) != VERSTORE_OK || store->next.number != store->book.number) store->ready = false;
+}
+
+bool verstore_book_stands(verstore *store) {
+    verstore_book_look(store);
     return store->ready;
 }
 

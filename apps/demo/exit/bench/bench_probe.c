@@ -10,6 +10,8 @@
 
 enum {
     PROBE_CALLS = 1000,
+    PROBE_SIZES = 2,
+    PROBE_BYTE = 0x5A,
     PROBE_LARGE_BYTES = 4096,
     PROBE_SMALL_BYTES = 40,
     PROBE_FILE_MODE = 0600,
@@ -47,7 +49,7 @@ static bool timed_append(core_str_t name, uint32_t bytes, int64_t *spent) {
 
 static bool probe_calls(core_str_t name) {
     ports_kfs_t files = bench_files();
-    memset(probe_bytes, 0x5A, sizeof probe_bytes);
+    memset(probe_bytes, PROBE_BYTE, sizeof probe_bytes);
     if (files.ops->replace(files.ctx, name, probe_bytes, 0, PROBE_FILE_MODE) != PORTS_KFS_OK) return false;
     for (uint32_t index = 0; index < PROBE_CALLS; index++) {
         if (!timed_append(name, PROBE_LARGE_BYTES, &large_ns[index])) return false;
@@ -59,12 +61,13 @@ static bool probe_calls(core_str_t name) {
 int bench_sync_probe(const char *directory) {
     core_str_t name = {.ptr = PROBE_NAME, .len = sizeof PROBE_NAME - 1u};
     bool done;
+    bool removed;
     if (!bench_open_disk(directory) || !bench_remove(name)) return 1;
     done = probe_calls(name);
-    (void)bench_remove(name);
+    removed = bench_remove(name);
     posix_fs_close(&bench_disk);
-    if (!done) return 1;
-    printf("{\"probe\":\"append_sync\",\"calls\":%u,\"us_4096\":%.1f,\"us_40\":%.1f}\n", 2u * PROBE_CALLS,
+    if (!done || !removed) return 1;
+    printf("{\"probe\":\"append_sync\",\"calls\":%u,\"us_4096\":%.1f,\"us_40\":%.1f}\n", (uint32_t)PROBE_SIZES * PROBE_CALLS,
            median_us(large_ns, PROBE_CALLS), median_us(small_ns, PROBE_CALLS));
     return 0;
 }
