@@ -41,6 +41,14 @@ static void say_late(const root_crew *crew, ready_tables tables) {
     root_line_say(crew, &line, true);
 }
 
+uint32_t root_rows_changed(root_memory *memory) {
+    const ready_tables tables = tables_of(memory);
+    endpoints_gap gap;
+    if (tables.held == NULL || tables.wanted == NULL) return 0;
+    gap = endpoints_missing(tables.held, tables.wanted);
+    return gap.wanted - gap.held;
+}
+
 void root_ready_check(const root_crew *crew) {
     root_memory *memory = crew->memory;
     ready_tables tables;

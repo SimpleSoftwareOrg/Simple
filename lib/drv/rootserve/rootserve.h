@@ -33,6 +33,7 @@ __attribute__((warn_unused_result)) bool root_settings_retry(root_memory *memory
 __attribute__((warn_unused_result)) bool root_settings_holding(const root_memory *memory);
 __attribute__((warn_unused_result)) uint32_t root_settings_stop_cause(const root_memory *memory);
 void root_ready_begin(const root_crew *crew);
+__attribute__((warn_unused_result)) uint32_t root_rows_changed(root_memory *memory);
 void root_ready_check(const root_crew *crew);
 __attribute__((warn_unused_result)) int32_t root_turn_one(const root_crew *crew);
 __attribute__((warn_unused_result)) int32_t root_listen_all(const root_crew *crew);

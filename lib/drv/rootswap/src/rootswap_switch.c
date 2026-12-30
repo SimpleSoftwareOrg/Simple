@@ -53,6 +53,7 @@ static int32_t wait_for_ready(rootswap *swap) {
     root_crew crew = root_crew_of(&swap->running);
     swap->until_ms = rootswap_now(swap) + ROOTSWAP_READY_MS;
     swap->step = ROOTSWAP_OPENING;
+    swap->rows_changed = root_rows_changed(swap->running.memory);
     root_ready_begin(&crew);
     return swap->running.memory->ready_said ? rootswap_open(swap) : ROOT_GOING;
 }
@@ -85,7 +86,8 @@ static void say_exchanged(const rootswap *swap) {
     root_line_open(&crew, &line);
     root_line_put(&line, "exchanged; requests waited ");
     core_buf_put_u64(&line, rootswap_now(swap) - swap->shut_ms);
-    root_line_put(&line, " ms");
+    root_line_put(&line, " ms, tool rows changed ");
+    core_buf_put_u64(&line, swap->rows_changed);
     root_line_say(&crew, &line, false);
 }
 

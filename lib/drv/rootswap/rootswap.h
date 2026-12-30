@@ -59,6 +59,7 @@ typedef struct rootswap {
     sock parked;
     rootswap_step step;
     rawfile_place place;
+    uint32_t rows_changed;
     uint64_t again_ms;
     uint64_t give_up_ms;
     uint64_t until_ms;
