@@ -31,7 +31,7 @@ __attribute__((warn_unused_result)) const resv_book *resv_bench_book(void);
 __attribute__((warn_unused_result)) int64_t bench_time_us(int64_t seconds);
 
 __attribute__((warn_unused_result)) evtest_rc resv_bench_step_at(uint16_t kind, const void *payload, uint32_t length, int64_t time_us);
-__attribute__((warn_unused_result)) uint32_t bench_send(uint16_t kind, const void *payload, uint32_t length);
+__attribute__((warn_unused_result)) uint32_t resv_bench_send(uint16_t kind, const void *payload, uint32_t length);
 __attribute__((warn_unused_result)) evtest_rc bench_fold_at(uint16_t kind, const void *payload, uint32_t length, int64_t time_us);
 __attribute__((warn_unused_result)) evtest_rc bench_fold_stored(uint16_t kind, const void *payload, uint32_t length);
 __attribute__((warn_unused_result)) evtest_rc bench_wake_after(uint16_t kind, const void *payload, uint32_t length, int64_t time_us);
@@ -59,7 +59,7 @@ __attribute__((warn_unused_result)) resv_request bench_update(uint32_t resv, uin
 __attribute__((warn_unused_result)) resv_request bench_cancel(uint32_t resv);
 __attribute__((warn_unused_result)) resv_request bench_reinstate(uint32_t resv);
 __attribute__((warn_unused_result)) resv_request resv_bench_book_request(uint32_t event, const char *table, uint8_t party, uint8_t texts);
-__attribute__((warn_unused_result)) uint32_t bench_ask(const resv_request *request, const bench_texts *texts);
+__attribute__((warn_unused_result)) uint32_t resv_bench_ask(const resv_request *request, const bench_texts *texts);
 __attribute__((warn_unused_result)) evtest_rc bench_fold_requested(const resv_request *request, const bench_texts *texts, bool stored);
 __attribute__((warn_unused_result)) reservations_outcome resv_bench_result(uint32_t change, const char *reason);
 __attribute__((warn_unused_result)) uint32_t bench_apply(uint32_t change);
@@ -68,8 +68,8 @@ __attribute__((warn_unused_result)) uint32_t resv_bench_tick(void);
 
 __attribute__((warn_unused_result)) const resv_record *bench_mirror(uint32_t resv);
 __attribute__((warn_unused_result)) const resv_view_row *resv_bench_view(uint32_t resv);
-__attribute__((warn_unused_result)) core_str_t bench_text(uint32_t resv, uint8_t field);
-__attribute__((warn_unused_result)) bool bench_str_is(core_str_t text, const char *expected);
+__attribute__((warn_unused_result)) core_str_t resv_bench_text(uint32_t resv, uint8_t field);
+__attribute__((warn_unused_result)) bool resv_bench_str_is(core_str_t text, const char *expected);
 __attribute__((warn_unused_result)) const char *resv_bench_fill(size_t count, char letter);
 void resv_bench_table(char table[16], const char *text);
 
