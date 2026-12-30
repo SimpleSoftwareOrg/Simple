@@ -146,6 +146,7 @@ typedef struct root_media {
     mserve_text page;
     mserve_text script;
     bool listening;
+    bool owing;
 } root_media;
 
 typedef struct root_hooks {

@@ -85,6 +85,22 @@ static void say_strays(const root_crew *crew) {
     root_line_say(crew, &line, true);
 }
 
+void root_media_note(const root_crew *crew) {
+    root_media *media = &crew->memory->media;
+    const uint32_t files = mserve_owed(&media->server) + exports_owed(&media->maker);
+    core_buf_t line;
+    if ((files > 0) == media->owing) return;
+    media->owing = files > 0;
+    root_line_open(crew, &line);
+    if (media->owing) {
+        root_line_put(&line, "could not remove a file, trying again; files to remove: ");
+        core_buf_put_u64(&line, files);
+    } else {
+        root_line_put(&line, "every file that was to be removed is gone");
+    }
+    root_line_say(crew, &line, true);
+}
+
 void root_media_listen(const root_crew *crew) {
     root_media *media = &crew->memory->media;
     uint16_t port = crew->memory->args.media_port;
