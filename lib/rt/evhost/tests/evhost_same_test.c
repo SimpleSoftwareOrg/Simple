@@ -77,10 +77,10 @@ static void compare_system(uint16_t system, same_tally *tally) {
 static same_tally compare_application(ctest_t *test, const ev_application *application) {
     same_tally tally = {0, 0, 0};
     evhost_config config;
-    kit_reset();
+    evhost_kit_reset();
     wide_reset();
-    config = kit_config(application);
-    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
+    config = evhost_kit_config(application);
+    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_OK);
     for (uint16_t system = 0; system < kit_host.plan.system_count; system++) compare_system(system, &tally);
     evhost_close(&kit_host);
     return tally;

@@ -22,9 +22,9 @@ static bool tally_record(void *context, const rawfile_record *record) {
 }
 
 static bool open_with_records(void) {
-    kit_reset();
+    evhost_kit_reset();
     if (kit_open_app(&pair_application) != EVHOST_OK) return false;
-    if (kit_ask(21, ACT_EFFECT) != EVHOST_OK || kit_ask(22, ACT_EFFECT) != EVHOST_OK) return false;
+    if (evhost_kit_ask(21, ACT_EFFECT) != EVHOST_OK || evhost_kit_ask(22, ACT_EFFECT) != EVHOST_OK) return false;
     return kit_drain(NULL) == EVHOST_IDLE;
 }
 

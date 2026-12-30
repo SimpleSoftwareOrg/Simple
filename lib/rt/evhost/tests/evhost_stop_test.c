@@ -26,13 +26,13 @@ static evhost_rc push_tick(uint64_t value) {
 }
 
 static void open_with_queue(ctest_t *test) {
-    kit_reset();
+    evhost_kit_reset();
     wide_reset();
-    config = kit_config(&wide_application);
+    config = evhost_kit_config(&wide_application);
     config.wait_kinds = bulk_waits;
     config.wait_kind_count = 1;
     config.reserve_bytes = evhost_drain_bytes(&config);
-    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_OK);
     CHECK_EQ_I64(test, push_bulk(1), EVHOST_OK);
     for (uint64_t value = 1; value <= TICKS; value++) CHECK_EQ_I64(test, push_tick(value), EVHOST_OK);
 }
@@ -70,7 +70,7 @@ static void t_a_stop_and_a_close_write_the_same_file_as_a_close(ctest_t *test) {
     CHECK(test, kit_read_file(stopped_file, sizeof stopped_file, &stopped));
     CHECK_EQ_MEM(test, closed_file, closed, stopped_file, stopped);
     wide_reset();
-    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_OK);
     expect_reopened(test);
 }
 
@@ -78,7 +78,7 @@ static void t_an_open_ends_a_stop_first(ctest_t *test) {
     open_with_queue(test);
     evhost_stop(&kit_host);
     wide_reset();
-    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_OK);
     expect_reopened(test);
 }
 

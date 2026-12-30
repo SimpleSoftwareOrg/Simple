@@ -45,7 +45,7 @@ static bool first_second(void) {
 
 static bool scenario(void) {
     bool pushed = true;
-    if (kit_open(&config, NULL) != EVHOST_OK) return false;
+    if (evhost_kit_open(&config, NULL) != EVHOST_OK) return false;
     pushed = first_second() && kit_drain(NULL) == EVHOST_IDLE;
     pushed = pushed && push_bulk(7) == EVHOST_OK && push_tick(VENUE, 8) == EVHOST_OK;
     pushed = pushed && push_tick(LOBBY, 9) == EVHOST_OK && push_bulk(10) == EVHOST_OK;
@@ -91,9 +91,9 @@ static uint32_t step_groups(void) {
 }
 
 static void start(void) {
-    kit_reset();
+    evhost_kit_reset();
     wide_reset();
-    config = kit_config(&wide_application);
+    config = evhost_kit_config(&wide_application);
 }
 
 static void t_a_file_written_after_replays_same(ctest_t *test) {

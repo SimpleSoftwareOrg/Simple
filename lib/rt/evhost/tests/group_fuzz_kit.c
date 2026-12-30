@@ -124,7 +124,7 @@ static void push_asks(fuzz_bytes *bytes, fuzz_rule *rule) {
     rule->asked += asks;
     for (uint32_t index = 0; index < asks; index++) {
         uint16_t act = (mix & 1u) != 0 ? ACT_ORDER : ACT_CHOICES[(mix + index) % ACTS];
-        if (kit_ask(index + 1u, act) != EVHOST_OK) return;
+        if (evhost_kit_ask(index + 1u, act) != EVHOST_OK) return;
     }
 }
 
@@ -146,16 +146,16 @@ static void run_batch(fuzz_bytes *bytes, const fuzz_rule *rule) {
 
 static void reopen(void) {
     evhost_close(&kit_host);
-    require(kit_open(&world.config, NULL) == EVHOST_OK);
+    require(evhost_kit_open(&world.config, NULL) == EVHOST_OK);
     require(kit_states_match_count(walk_more()));
 }
 
 static void keep_world(uint16_t group_steps) {
-    kit_reset();
-    world.config = kit_config(&pair_demo_application);
+    evhost_kit_reset();
+    world.config = evhost_kit_config(&pair_demo_application);
     world.config.group_steps = group_steps;
     world.config.check_states = false;
-    require(kit_open(&world.config, NULL) == EVHOST_OK);
+    require(evhost_kit_open(&world.config, NULL) == EVHOST_OK);
     require(kit_keep_world());
     world.room = most_reservation();
     world.group_steps = group_steps;

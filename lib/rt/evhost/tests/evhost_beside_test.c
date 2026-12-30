@@ -94,7 +94,7 @@ static void t_an_end_cut_at_any_byte_is_not_read(ctest_t *test) {
     CHECK_EQ_I64(test, beside_begin(), EVHOST_OK);
     CHECK(test, beside_catch_up(UINT64_MAX));
     from = evhost_synced_end(&kit_host);
-    CHECK_EQ_I64(test, kit_ask(BESIDE_VALUE, ACT_ORDER), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_ask(BESIDE_VALUE, ACT_ORDER), EVHOST_OK);
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_OK);
     CHECK(test, kit_read_file(whole, sizeof whole, &size) && size > from);
     CHECK_EQ_U64(test, wrong_cuts(from, size), 0);

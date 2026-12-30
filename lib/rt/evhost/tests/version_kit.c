@@ -19,16 +19,16 @@ const evhost_code version_kit_codes[VERSION_PROGRAMS][VERSION_SYSTEMS] = {
 };
 
 evhost_config version_kit_config(uint32_t program) {
-    evhost_config config = kit_config(&pair_application);
+    evhost_config config = evhost_kit_config(&pair_application);
     config.codes = version_kit_codes[program];
     config.code_count = VERSION_SYSTEMS;
     return config;
 }
 
 bool version_kit_run(const evhost_config *config, uint64_t value) {
-    bool done = kit_open(config, NULL) == EVHOST_OK;
-    done = done && kit_ask(value, ACT_ORDER) == EVHOST_OK && kit_job(value) == EVHOST_OK;
-    done = done && kit_ask(value, ACT_REFUSE) == EVHOST_OK && kit_ask(value, ACT_EFFECT) == EVHOST_OK;
+    bool done = evhost_kit_open(config, NULL) == EVHOST_OK;
+    done = done && evhost_kit_ask(value, ACT_ORDER) == EVHOST_OK && evhost_kit_job(value) == EVHOST_OK;
+    done = done && evhost_kit_ask(value, ACT_REFUSE) == EVHOST_OK && evhost_kit_ask(value, ACT_EFFECT) == EVHOST_OK;
     done = done && kit_drain(NULL) == EVHOST_IDLE;
     evhost_close(&kit_host);
     return done;

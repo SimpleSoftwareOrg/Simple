@@ -84,10 +84,10 @@ static bool newer_routes_exact(void) {
 }
 
 static void newer_file(ctest_t *test) {
-    kit_reset();
-    config = kit_config(pair_after_application());
-    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_OK);
-    CHECK_EQ_I64(test, kit_ask(3, ACT_ORDER), EVHOST_OK);
+    evhost_kit_reset();
+    config = evhost_kit_config(pair_after_application());
+    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_ask(3, ACT_ORDER), EVHOST_OK);
     CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
     CHECK_EQ_U64(test, pair_audit_state()->orders, 1);
     evhost_close(&kit_host);
@@ -105,9 +105,9 @@ static void t_an_older_build_opens_a_newer_file_and_skips_its_records(ctest_t *t
     uint32_t count;
     newer_file(test);
     count = kit_walk();
-    config = kit_config(&pair_application);
+    config = evhost_kit_config(&pair_application);
     kit_clear_outlet();
-    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), EVHOST_OK);
     CHECK(test, newer_records(count) >= 5);
     CHECK_EQ_U64(test, report.skipped, newer_records(count));
     CHECK_EQ_U64(test, report.future_systems, 1);
@@ -115,7 +115,7 @@ static void t_an_older_build_opens_a_newer_file_and_skips_its_records(ctest_t *t
     CHECK(test, !newer_kind_seen());
     CHECK(test, kit_states_match());
     CHECK_EQ_U64(test, pair_back_state()->orders, 1);
-    CHECK_EQ_I64(test, kit_ask(5, ACT_ORDER), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_ask(5, ACT_ORDER), EVHOST_OK);
     CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
     CHECK_EQ_U64(test, pair_back_state()->orders, 2);
     CHECK(test, !newer_kind_seen());
@@ -126,7 +126,7 @@ static void t_the_newer_build_returns_and_delivers_the_backlog_into_its_system(c
     evreplay_report replayed;
     newer_file(test);
     CHECK_EQ_I64(test, kit_open_app(&pair_application), EVHOST_OK);
-    CHECK_EQ_I64(test, kit_ask(5, ACT_ORDER), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_ask(5, ACT_ORDER), EVHOST_OK);
     CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
     evhost_close(&kit_host);
     CHECK_EQ_I64(test, kit_open_app(&pair_application), EVHOST_OK);
@@ -146,20 +146,20 @@ static void t_the_newer_build_returns_and_delivers_the_backlog_into_its_system(c
 
 static void t_a_pending_newer_record_into_a_known_system_is_dropped(ctest_t *test) {
     uint64_t size;
-    kit_reset();
+    evhost_kit_reset();
     CHECK_EQ_I64(test, kit_open_app(pair_after_application()), EVHOST_OK);
     CHECK_EQ_U64(test, evlink_pending(&kit_host.links, BACK), 1);
     evhost_close(&kit_host);
     size = file_bytes(g_before);
-    config = kit_config(&pair_application);
-    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_LINKS);
+    config = evhost_kit_config(&pair_application);
+    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), EVHOST_LINKS);
     CHECK_EQ_I64(test, report.links, EVLINK_DROPPED);
     CHECK_EQ_U64(test, file_bytes(g_after), size);
     CHECK_EQ_I64(test, memcmp(g_before, g_after, (size_t)size), 0);
     CHECK_EQ_I64(test, kit_open_app(pair_after_application()), EVHOST_OK);
     CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
     evhost_close(&kit_host);
-    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), EVHOST_OK);
 }
 
 static void t_a_kind_past_the_carried_count_still_refuses(ctest_t *test) {
@@ -169,16 +169,16 @@ static void t_a_kind_past_the_carried_count_still_refuses(ctest_t *test) {
     seq = evhost_next_seq(&kit_host, FRONT);
     evhost_close(&kit_host);
     CHECK_EQ_I64(test, kit_craft_event(FRONT + 1, FLAG_RAISED + 1, seq, 9), RAWFILE_OK);
-    config = kit_config(&pair_application);
-    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_SEQUENCE);
+    config = evhost_kit_config(&pair_application);
+    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), EVHOST_SEQUENCE);
     CHECK_EQ_U64(test, report.system, FRONT);
     newer_file(test);
     CHECK_EQ_I64(test, kit_open_app(pair_after_application()), EVHOST_OK);
     seq = evhost_next_seq(&kit_host, FRONT);
     evhost_close(&kit_host);
     CHECK_EQ_I64(test, kit_craft_event(FRONT + 1, FLAG_RAISED, seq + 1, 9), RAWFILE_OK);
-    config = kit_config(&pair_application);
-    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_SEQUENCE);
+    config = evhost_kit_config(&pair_application);
+    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), EVHOST_SEQUENCE);
     CHECK_EQ_U64(test, report.system, FRONT);
     newer_file(test);
     CHECK_EQ_I64(test, kit_open_app(pair_after_application()), EVHOST_OK);
@@ -186,8 +186,8 @@ static void t_a_kind_past_the_carried_count_still_refuses(ctest_t *test) {
     seq = evhost_next_seq(&kit_host, FRONT);
     evhost_close(&kit_host);
     CHECK_EQ_I64(test, kit_craft_event(FRONT + 1, FLAG_RAISED, seq, 9), RAWFILE_OK);
-    config = kit_config(&pair_application);
-    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_LINKS);
+    config = evhost_kit_config(&pair_application);
+    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), EVHOST_LINKS);
     CHECK_EQ_I64(test, report.links, EVLINK_DROPPED);
 }
 
@@ -200,8 +200,8 @@ static void audit_record_at(ctest_t *test, int64_t step, evhost_rc expected) {
     evhost_close(&kit_host);
     CHECK(test, seq > 1);
     CHECK_EQ_I64(test, kit_craft_event(AUDIT + 1, LOG_MARK, (uint64_t)((int64_t)seq + step), 9), RAWFILE_OK);
-    config = kit_config(&pair_application);
-    CHECK_EQ_I64(test, kit_open(&config, &report), expected);
+    config = evhost_kit_config(&pair_application);
+    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), expected);
     if (expected != EVHOST_OK) CHECK_EQ_U64(test, report.system, AUDIT);
 }
 
@@ -214,15 +214,15 @@ static void t_a_gap_or_a_repeat_in_a_new_systems_skipped_records_refuses(ctest_t
 static void t_a_record_in_a_system_no_open_listed_still_refuses(ctest_t *test) {
     newer_file(test);
     CHECK_EQ_I64(test, kit_craft_event(AUDIT + 2, LOG_MARK, 1, 9), RAWFILE_OK);
-    config = kit_config(&pair_application);
-    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_SYSTEMS);
+    config = evhost_kit_config(&pair_application);
+    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), EVHOST_SYSTEMS);
     CHECK_EQ_U64(test, report.system, AUDIT + 1);
 }
 
 static void t_a_refold_after_a_refusal_skips_the_newer_records(ctest_t *test) {
     newer_file(test);
     CHECK_EQ_I64(test, kit_open_app(&pair_application), EVHOST_OK);
-    CHECK_EQ_I64(test, kit_ask(1, ACT_REFUSE), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_ask(1, ACT_REFUSE), EVHOST_OK);
     CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
     CHECK_EQ_U64(test, pair_front_state()->refusals, 1);
     CHECK(test, kit_states_match());
@@ -230,8 +230,8 @@ static void t_a_refold_after_a_refusal_skips_the_newer_records(ctest_t *test) {
 
 static void t_the_newer_build_reopens_its_own_file_with_nothing_skipped(ctest_t *test) {
     newer_file(test);
-    config = kit_config(pair_after_application());
-    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_OK);
+    config = evhost_kit_config(pair_after_application());
+    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), EVHOST_OK);
     CHECK_EQ_U64(test, report.skipped, 0);
     CHECK_EQ_U64(test, report.future_systems, 0);
     CHECK_EQ_U64(test, report.ahead_catalogs, 0);
@@ -269,7 +269,7 @@ static void t_a_fold_by_an_older_build_skips_what_its_host_skips(ctest_t *test) 
     uint32_t count;
     newer_file(test);
     CHECK_EQ_I64(test, kit_open_app(&pair_application), EVHOST_OK);
-    CHECK_EQ_I64(test, kit_ask(5, ACT_ORDER), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_ask(5, ACT_ORDER), EVHOST_OK);
     CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
     front = *pair_front_state();
     back = *pair_back_state();
@@ -350,7 +350,7 @@ static uint32_t flag_deliveries(uint64_t seq) {
 
 static void t_a_newer_outlet_lost_in_a_crash_is_not_sent_after_a_rollback(ctest_t *test) {
     uint64_t seq;
-    kit_reset();
+    evhost_kit_reset();
     kit_outlet.refuse_at = 1;
     CHECK_EQ_I64(test, kit_open_app(flag_outlet_application()), EVHOST_OUTLET);
     CHECK_EQ_U64(test, kit_outlet.seen[0].kind, FLAG_RAISED);
@@ -366,7 +366,7 @@ static void t_a_newer_outlet_lost_in_a_crash_is_not_sent_after_a_rollback(ctest_
 
 static void t_a_newer_outlet_lost_in_a_crash_is_sent_again_by_its_own_build(ctest_t *test) {
     uint64_t seq;
-    kit_reset();
+    evhost_kit_reset();
     kit_outlet.refuse_at = 1;
     CHECK_EQ_I64(test, kit_open_app(flag_outlet_application()), EVHOST_OUTLET);
     seq = kit_outlet.seen[0].seq;

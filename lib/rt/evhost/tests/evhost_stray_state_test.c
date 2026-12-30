@@ -23,11 +23,11 @@ static _Alignas(8) unsigned char file_bytes[FILE_ROOM];
 
 static void open_checked(ctest_t *test) {
     evhost_config config;
-    kit_reset();
+    evhost_kit_reset();
     memset(&pair_knob, 0, sizeof pair_knob);
-    config = kit_config(&pair_application);
+    config = evhost_kit_config(&pair_application);
     config.check_states = true;
-    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_OK);
 }
 
 static void note_ask(group_seen *seen, const kit_record *record) {
@@ -66,7 +66,7 @@ static void run_group(ctest_t *test, uint32_t stray_at) {
     pair_knob.stray_cheat = CHEAT_STATE;
     pair_knob.state_target = target;
     for (uint32_t index = 0; index < GROUP_ASKS; index++) {
-        CHECK_EQ_I64(test, kit_ask(41u + index, index == stray_at ? ACT_STRAY : ACT_REPLY), EVHOST_OK);
+        CHECK_EQ_I64(test, evhost_kit_ask(41u + index, index == stray_at ? ACT_STRAY : ACT_REPLY), EVHOST_OK);
     }
     CHECK_EQ_I64(test, evhost_run(&kit_host, &ran), EVHOST_OK);
     CHECK_EQ_U64(test, ran.refused, 1);

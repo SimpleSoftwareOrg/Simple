@@ -32,10 +32,10 @@ static uint32_t inputs_after(uint64_t offset, step_input *inputs) {
 }
 
 static void open_with_steps(ctest_t *test, const ev_application *application, uint16_t steps) {
-    kit_reset();
-    config = kit_config(application);
+    evhost_kit_reset();
+    config = evhost_kit_config(application);
     config.group_steps = steps;
-    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_OK);
 }
 
 static void t_order_round_robin_starts_at_system_zero_after_open(ctest_t *test) {
@@ -43,10 +43,10 @@ static void t_order_round_robin_starts_at_system_zero_after_open(ctest_t *test) 
     uint64_t end;
     evhost_ran ran;
     open_with_steps(test, &pair_application, 8);
-    CHECK_EQ_I64(test, kit_job(1), EVHOST_OK);
-    CHECK_EQ_I64(test, kit_job(2), EVHOST_OK);
-    CHECK_EQ_I64(test, kit_ask(3, ACT_QUIET), EVHOST_OK);
-    CHECK_EQ_I64(test, kit_ask(4, ACT_QUIET), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_job(1), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_job(2), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_ask(3, ACT_QUIET), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_ask(4, ACT_QUIET), EVHOST_OK);
     end = evhost_synced_end(&kit_host);
     CHECK_EQ_I64(test, evhost_run(&kit_host, &ran), EVHOST_OK);
     CHECK_EQ_U64(test, ran.steps, 4);
@@ -62,9 +62,9 @@ static void t_order_next_group_starts_after_the_last_system(ctest_t *test) {
     step_input inputs[MAX_INPUTS];
     uint64_t end;
     open_with_steps(test, &pair_application, 1);
-    CHECK_EQ_I64(test, kit_ask(1, ACT_QUIET), EVHOST_OK);
-    CHECK_EQ_I64(test, kit_ask(2, ACT_QUIET), EVHOST_OK);
-    CHECK_EQ_I64(test, kit_job(3), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_ask(1, ACT_QUIET), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_ask(2, ACT_QUIET), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_job(3), EVHOST_OK);
     end = evhost_synced_end(&kit_host);
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_OK);
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_OK);
@@ -88,9 +88,9 @@ static void check_link_and_inbox_alternate(ctest_t *test, uint64_t end) {
 static void t_order_link_and_inbox_alternate_starting_with_the_inbox(ctest_t *test) {
     uint64_t end;
     open_with_steps(test, &pair_application, 8);
-    for (uint64_t value = 1; value <= 3; value++) CHECK_EQ_I64(test, kit_ask(value, ACT_ORDER), EVHOST_OK);
+    for (uint64_t value = 1; value <= 3; value++) CHECK_EQ_I64(test, evhost_kit_ask(value, ACT_ORDER), EVHOST_OK);
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_OK);
-    for (uint64_t value = 1; value <= 3; value++) CHECK_EQ_I64(test, kit_job(value), EVHOST_OK);
+    for (uint64_t value = 1; value <= 3; value++) CHECK_EQ_I64(test, evhost_kit_job(value), EVHOST_OK);
     end = evhost_synced_end(&kit_host);
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_OK);
     check_link_and_inbox_alternate(test, end);
@@ -99,7 +99,7 @@ static void t_order_link_and_inbox_alternate_starting_with_the_inbox(ctest_t *te
 static void t_order_link_alone_is_taken_without_an_inbox_entry(ctest_t *test) {
     evhost_ran ran;
     open_with_steps(test, &pair_application, 8);
-    CHECK_EQ_I64(test, kit_ask(9, ACT_ORDER), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_ask(9, ACT_ORDER), EVHOST_OK);
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_OK);
     CHECK_EQ_I64(test, evhost_run(&kit_host, &ran), EVHOST_OK);
     CHECK_EQ_U64(test, ran.steps, 1);
@@ -109,7 +109,7 @@ static void t_order_link_alone_is_taken_without_an_inbox_entry(ctest_t *test) {
 static void t_order_group_closes_at_group_steps(ctest_t *test) {
     evhost_ran ran;
     open_with_steps(test, &pair_application, 2);
-    for (uint64_t value = 1; value <= 5; value++) CHECK_EQ_I64(test, kit_ask(value, ACT_QUIET), EVHOST_OK);
+    for (uint64_t value = 1; value <= 5; value++) CHECK_EQ_I64(test, evhost_kit_ask(value, ACT_QUIET), EVHOST_OK);
     CHECK_EQ_I64(test, evhost_run(&kit_host, &ran), EVHOST_OK);
     CHECK_EQ_U64(test, ran.steps, 2);
     CHECK_EQ_U64(test, evinbox_count(&kit_host.inboxes[FRONT]), 3);
@@ -118,8 +118,8 @@ static void t_order_group_closes_at_group_steps(ctest_t *test) {
 static void t_order_group_closes_after_a_refused_step(ctest_t *test) {
     evhost_ran ran;
     open_with_steps(test, &pair_application, 8);
-    CHECK_EQ_I64(test, kit_ask(1, ACT_REFUSE), EVHOST_OK);
-    CHECK_EQ_I64(test, kit_ask(2, ACT_QUIET), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_ask(1, ACT_REFUSE), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_ask(2, ACT_QUIET), EVHOST_OK);
     CHECK_EQ_I64(test, evhost_run(&kit_host, &ran), EVHOST_OK);
     CHECK_EQ_U64(test, ran.steps, 1);
     CHECK_EQ_U64(test, ran.refused, 1);
@@ -151,7 +151,7 @@ static void t_order_group_closes_when_a_ready_system_does_not_fit(ctest_t *test)
 static void t_order_group_closes_after_a_round_without_a_step(ctest_t *test) {
     evhost_ran ran;
     open_with_steps(test, &pair_application, 8);
-    CHECK_EQ_I64(test, kit_ask(1, ACT_QUIET), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_ask(1, ACT_QUIET), EVHOST_OK);
     CHECK_EQ_I64(test, evhost_run(&kit_host, &ran), EVHOST_OK);
     CHECK_EQ_U64(test, ran.steps, 1);
     CHECK_EQ_U64(test, ran.bytes, 64);
@@ -171,8 +171,8 @@ static void t_order_idle_when_nothing_is_ready_writes_nothing(ctest_t *test) {
 static uint64_t scenario(ctest_t *test, unsigned char *copy) {
     uint64_t size = 0;
     open_with_steps(test, &pair_application, 3);
-    for (uint64_t value = 1; value <= 6; value++) CHECK_EQ_I64(test, kit_ask(value, (uint16_t)(value % 3)), EVHOST_OK);
-    for (uint64_t value = 1; value <= 3; value++) CHECK_EQ_I64(test, kit_job(value * 10u), EVHOST_OK);
+    for (uint64_t value = 1; value <= 6; value++) CHECK_EQ_I64(test, evhost_kit_ask(value, (uint16_t)(value % 3)), EVHOST_OK);
+    for (uint64_t value = 1; value <= 3; value++) CHECK_EQ_I64(test, evhost_kit_job(value * 10u), EVHOST_OK);
     CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
     evhost_close(&kit_host);
     CHECK(test, kit_read_file(copy, FILE_COPY_BYTES, &size));
@@ -187,7 +187,7 @@ static void t_order_same_inputs_give_a_byte_identical_file(ctest_t *test) {
 }
 
 static void t_order_run_before_open_is_not_open(ctest_t *test) {
-    kit_reset();
+    evhost_kit_reset();
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_NOT_OPEN);
     CHECK_EQ_I64(test, evhost_run(NULL, NULL), EVHOST_ARG);
 }

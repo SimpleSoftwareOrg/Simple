@@ -44,7 +44,7 @@ static evhost_rc start_newer(const ev_application *application) {
 }
 
 static void begin(void) {
-    kit_reset();
+    evhost_kit_reset();
     memset(evhost_unread_wanted, 0, sizeof evhost_unread_wanted);
 }
 
@@ -65,12 +65,12 @@ static void newer_kinds(ctest_t *test, uint32_t kinds) {
 }
 
 static evhost_rc open_older(evhost_skip_rule rule, const evhost_skip_kind *listed, uint16_t count) {
-    config = kit_config(&pair_application);
+    config = evhost_kit_config(&pair_application);
     config.skip_rule = rule;
     config.skip_kinds = listed;
     config.skip_kind_count = count;
     memset(&report, 0xFF, sizeof report);
-    return kit_open(&config, &report);
+    return evhost_kit_open(&config, &report);
 }
 
 static void check_row(ctest_t *test, uint16_t index, const wanted_row *wanted) {
@@ -208,7 +208,7 @@ static void t_a_refusal_counts_each_record_once(ctest_t *test) {
 static void t_the_second_reading_folds_nothing(ctest_t *test) {
     begin();
     CHECK_EQ_I64(test, kit_open_app(evhost_unread_newer()), EVHOST_OK);
-    CHECK_EQ_I64(test, kit_ask(3, ACT_QUIET), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_ask(3, ACT_QUIET), EVHOST_OK);
     CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
     evhost_close(&kit_host);
     evhost_unread_wanted[0] = 1;
@@ -244,7 +244,7 @@ static void t_a_listed_kind_opens_and_an_unlisted_one_refuses(ctest_t *test) {
     CHECK_EQ_I64(test, open_older(EVHOST_SKIP_LISTED, listed, 2), EVHOST_OK);
     CHECK_EQ_U64(test, report.skipped, 5);
     CHECK(test, kit_states_match());
-    CHECK_EQ_I64(test, kit_ask(4, ACT_ORDER), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_ask(4, ACT_ORDER), EVHOST_OK);
     CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
     CHECK(test, kit_states_match());
 }

@@ -146,7 +146,7 @@ static void damage_then_push(void) {
     evinbox *inbox = &kit_host.inboxes[FRONT];
     kit_outlet.damage_inbox = false;
     inbox->entries = inbox->max_entries + 1u;
-    kit_outlet.pushed = kit_ask(KIT_UNKNOWN_BASE, ACT_QUIET);
+    kit_outlet.pushed = evhost_kit_ask(KIT_UNKNOWN_BASE, ACT_QUIET);
 }
 
 static void act_inside(const evhost_delivery *delivery, kit_seen *seen) {
@@ -158,7 +158,7 @@ static void act_inside(const evhost_delivery *delivery, kit_seen *seen) {
         return;
     }
     kit_outlet.unknowns++;
-    if (kit_outlet.push_unknown) kit_outlet.pushed = kit_ask(KIT_UNKNOWN_BASE + delivery->head.seq, ACT_QUIET);
+    if (kit_outlet.push_unknown) kit_outlet.pushed = evhost_kit_ask(KIT_UNKNOWN_BASE + delivery->head.seq, ACT_QUIET);
 }
 
 static bool kit_deliver(const evhost_outlet *outlet, const evhost_delivery *delivery) {
@@ -174,7 +174,7 @@ void kit_clear_outlet(void) {
     memset(&kit_outlet, 0, sizeof kit_outlet);
 }
 
-void kit_reset(void) {
+void evhost_kit_reset(void) {
     testfit_sure(simfs_init(&kit_fs, (simfs_storage){fs_storage, sizeof fs_storage}, KIT_FILES, KIT_DATA_BYTES));
     simclock_init(&kit_clock, 1);
     simclock_wall_set(&kit_clock, KIT_WALL_SECONDS, KIT_WALL_MS);
@@ -243,7 +243,7 @@ static evhost_config config_in(const ev_application *application, kit_room *room
     return config;
 }
 
-evhost_config kit_config(const ev_application *application) {
+evhost_config evhost_kit_config(const ev_application *application) {
     return config_in(application, &first_room, &first_lock);
 }
 
@@ -251,13 +251,13 @@ evhost_config kit_second_config(const ev_application *application) {
     return config_in(application, &second_room, &second_lock);
 }
 
-evhost_rc kit_open(const evhost_config *config, evhost_report *report) {
+evhost_rc evhost_kit_open(const evhost_config *config, evhost_report *report) {
     return evhost_open(&kit_host, config, report);
 }
 
 evhost_rc kit_open_app(const ev_application *application) {
-    evhost_config config = kit_config(application);
-    return kit_open(&config, NULL);
+    evhost_config config = evhost_kit_config(application);
+    return evhost_kit_open(&config, NULL);
 }
 
 bool kit_lock_held(void) {
@@ -280,11 +280,11 @@ evhost_rc kit_ask_tail(uint64_t value, uint16_t act, const unsigned char *tail, 
     return evhost_push(&kit_host, &input);
 }
 
-evhost_rc kit_ask(uint64_t value, uint16_t act) {
+evhost_rc evhost_kit_ask(uint64_t value, uint16_t act) {
     return kit_ask_tail(value, act, NULL, 0);
 }
 
-evhost_rc kit_job(uint64_t value) {
+evhost_rc evhost_kit_job(uint64_t value) {
     pair_note note = {.value = value};
     evhost_input input = kit_input(BACK, WORK_JOB, &note, sizeof note);
     return evhost_push(&kit_host, &input);
@@ -362,7 +362,7 @@ bool kit_keep_world(void) {
 }
 
 bool kit_bring_world(void) {
-    kit_reset();
+    evhost_kit_reset();
     if (kept_world.memory_bytes == 0 || !kit_write_file(kept_file, kept_world.file_bytes)) return false;
     bring_parts(&kept_world);
     copy_room(&first_room, &kept_room, kept_world.memory_bytes);

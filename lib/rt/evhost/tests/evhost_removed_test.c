@@ -39,9 +39,9 @@ static const ev_application *unrouted_application(void) {
 }
 
 static void order_pending(ctest_t *test) {
-    kit_reset();
+    evhost_kit_reset();
     CHECK_EQ_I64(test, kit_open_app(&trio_late_application), EVHOST_OK);
-    CHECK_EQ_I64(test, kit_ask(9, ACT_ORDER), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_ask(9, ACT_ORDER), EVHOST_OK);
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_OK);
     CHECK_EQ_U64(test, evlink_pending(&kit_host.links, AUDIT), 1);
     evhost_close(&kit_host);
@@ -62,8 +62,8 @@ static void t_removed_route_with_pending_record_is_links_file_unchanged(ctest_t 
     size = file_bytes(g_before);
     records = kit_walk();
     steps = simfs_steps(&kit_fs);
-    config = kit_config(unrouted_application());
-    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_LINKS);
+    config = evhost_kit_config(unrouted_application());
+    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), EVHOST_LINKS);
     CHECK_EQ_U64(test, simfs_steps(&kit_fs), steps);
     CHECK_EQ_I64(test, report.result, EVHOST_LINKS);
     CHECK_EQ_I64(test, report.links, EVLINK_DROPPED);
@@ -79,8 +79,8 @@ static void t_removed_route_with_pending_record_is_links_file_unchanged(ctest_t 
 static void t_refused_open_writes_no_start_and_the_route_can_return(ctest_t *test) {
     evhost_config config;
     order_pending(test);
-    config = kit_config(unrouted_application());
-    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_LINKS);
+    config = evhost_kit_config(unrouted_application());
+    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_LINKS);
     CHECK_EQ_U64(test, evhost_starts(&kit_host), 0);
     CHECK_EQ_I64(test, kit_open_app(&trio_late_application), EVHOST_OK);
     CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
@@ -95,8 +95,8 @@ static void t_a_removed_route_with_nothing_pending_opens(ctest_t *test) {
     CHECK_EQ_I64(test, kit_open_app(&trio_late_application), EVHOST_OK);
     CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
     evhost_close(&kit_host);
-    config = kit_config(unrouted_application());
-    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
+    config = evhost_kit_config(unrouted_application());
+    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_OK);
     CHECK_EQ_U64(test, evlink_pending(&kit_host.links, AUDIT), 0);
 }
 
@@ -109,9 +109,9 @@ static void t_an_undeclared_removal_is_unsafe_file_unchanged(ctest_t *test) {
     CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
     evhost_close(&kit_host);
     size = file_bytes(g_before);
-    config = kit_config(unrouted_application());
+    config = evhost_kit_config(unrouted_application());
     g_unrouted.retired_count = 0;
-    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_LINKS);
+    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), EVHOST_LINKS);
     CHECK_EQ_I64(test, report.links, EVLINK_UNSAFE);
     CHECK(test, !evhost_is_open(&kit_host));
     CHECK_EQ_U64(test, file_bytes(g_after), size);
@@ -124,13 +124,13 @@ static void t_a_declared_removal_then_a_rollback_to_the_older_build_opens(ctest_
     CHECK_EQ_I64(test, kit_open_app(&trio_late_application), EVHOST_OK);
     CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
     evhost_close(&kit_host);
-    config = kit_config(unrouted_application());
-    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
-    CHECK_EQ_I64(test, kit_ask(5, ACT_ORDER), EVHOST_OK);
+    config = evhost_kit_config(unrouted_application());
+    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_ask(5, ACT_ORDER), EVHOST_OK);
     CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
     evhost_close(&kit_host);
     CHECK_EQ_I64(test, kit_open_app(&trio_late_application), EVHOST_OK);
-    CHECK_EQ_I64(test, kit_ask(6, ACT_ORDER), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_ask(6, ACT_ORDER), EVHOST_OK);
     CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
     CHECK_EQ_U64(test, pair_audit_state()->orders, 2);
     CHECK_EQ_U64(test, pair_audit_state()->order_sum, 15);
@@ -143,16 +143,16 @@ static void t_dropping_the_last_system_with_nothing_pending_opens(ctest_t *test)
     CHECK_EQ_I64(test, kit_open_app(&trio_late_application), EVHOST_OK);
     CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
     evhost_close(&kit_host);
-    config = kit_config(&pair_application);
-    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
+    config = evhost_kit_config(&pair_application);
+    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_OK);
     CHECK_EQ_U64(test, kit_host.links.future.count, 1);
 }
 
 static void t_dropping_the_last_system_keeps_its_pending_record(ctest_t *test) {
     evhost_config config;
     order_pending(test);
-    config = kit_config(&pair_application);
-    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
+    config = evhost_kit_config(&pair_application);
+    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_OK);
     CHECK_EQ_U64(test, kit_host.links.future.count, 1);
     CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
     evhost_close(&kit_host);

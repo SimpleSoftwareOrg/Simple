@@ -40,8 +40,8 @@ static bool drain_with(uint64_t cost, uint32_t *empty) {
 
 static bool traffic(uint64_t cost, played *out) {
     for (uint64_t round = 0; round < ROUNDS; round++) {
-        if (kit_ask(round, acts[round % ACTS]) != EVHOST_OK || kit_job(round) != EVHOST_OK) return false;
-        if (kit_ask(round, ACT_ORDER) != EVHOST_OK || !drain_with(cost, &out->empty_runs)) return false;
+        if (evhost_kit_ask(round, acts[round % ACTS]) != EVHOST_OK || evhost_kit_job(round) != EVHOST_OK) return false;
+        if (evhost_kit_ask(round, ACT_ORDER) != EVHOST_OK || !drain_with(cost, &out->empty_runs)) return false;
         simclock_advance(&kit_clock, 1);
     }
     return true;
@@ -70,7 +70,7 @@ static void keep_steps(played *out) {
 
 static bool play(uint64_t cost, played *out) {
     memset(out, 0, sizeof *out);
-    kit_reset();
+    evhost_kit_reset();
     if (kit_open_app(&pair_application) != EVHOST_OK || !traffic(cost, out)) return false;
     evhost_close(&kit_host);
     if (kit_open_app(&pair_application) != EVHOST_OK || !drain_with(cost, &out->empty_runs)) return false;
@@ -106,10 +106,10 @@ static void t_a_search_in_turns_changes_no_step(ctest_t *test) {
 }
 
 static bool far_behind(void) {
-    kit_reset();
+    evhost_kit_reset();
     if (kit_open_app(&pair_application) != EVHOST_OK) return false;
     for (uint32_t index = 0; index < QUIET; index++) {
-        if (kit_ask(index, ACT_QUIET) != EVHOST_OK || evhost_run(&kit_host, NULL) != EVHOST_OK) return false;
+        if (evhost_kit_ask(index, ACT_QUIET) != EVHOST_OK || evhost_run(&kit_host, NULL) != EVHOST_OK) return false;
     }
     if (kit_drain(NULL) != EVHOST_IDLE) return false;
     kit_host.links.targets[BACK].next = RAWFILE_HEADER_BYTES;
@@ -121,7 +121,7 @@ static void t_a_long_search_leaves_room_for_answers(ctest_t *test) {
     evhost_ran ran = {.steps = 1};
     uint32_t answers = 0;
     CHECK(test, far_behind());
-    CHECK_EQ_I64(test, kit_ask(1, ACT_QUIET), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_ask(1, ACT_QUIET), EVHOST_OK);
     while (answers < ANSWERS_MOST && evhost_run(&kit_host, &ran) == EVHOST_OK && ran.steps == 0) {
         CHECK(test, evhost_searching(&kit_host));
         answers++;
@@ -134,13 +134,13 @@ static void t_a_long_search_leaves_room_for_answers(ctest_t *test) {
 }
 
 static void t_the_host_says_whether_a_search_is_open(ctest_t *test) {
-    kit_reset();
+    evhost_kit_reset();
     CHECK(test, !evhost_searching(NULL) && !evhost_searching(&kit_host));
     CHECK_EQ_I64(test, kit_open_app(&pair_application), EVHOST_OK);
     CHECK(test, evhost_searching(&kit_host));
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_IDLE);
     CHECK(test, !evhost_searching(&kit_host));
-    CHECK_EQ_I64(test, kit_ask(1, ACT_QUIET), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_ask(1, ACT_QUIET), EVHOST_OK);
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_OK);
     CHECK_EQ_I64(test, evhost_run_within(&kit_host, NULL, ONE_RECORD), EVHOST_OK);
     CHECK(test, evhost_searching(&kit_host));
@@ -156,7 +156,7 @@ static void t_a_start_searches_nothing_old(ctest_t *test) {
     evhost_close(&kit_host);
     CHECK_EQ_I64(test, kit_open_app(&pair_application), EVHOST_OK);
     CHECK(test, kit_host.links.targets[BACK].next < kit_host.links.targets[BACK].seek);
-    CHECK_EQ_I64(test, kit_ask(1, ACT_QUIET), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_ask(1, ACT_QUIET), EVHOST_OK);
     CHECK_EQ_I64(test, evhost_run_within(&kit_host, &ran, 8u * EVHOST_FOLD_RECORD_COST), EVHOST_OK);
     CHECK_EQ_U64(test, ran.steps, 1);
 }

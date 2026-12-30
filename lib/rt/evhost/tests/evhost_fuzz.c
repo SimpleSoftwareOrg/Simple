@@ -362,7 +362,7 @@ static void reopen(void) {
     kit_outlet.refuse_at = 0;
     read_image("events", &before_open);
     if (config.codes != NULL) config.codes = version_kit_codes[(ledger.reopens + ledger.runs) % VERSION_PROGRAMS];
-    require(kit_open(&config, NULL) == EVHOST_OK);
+    require(evhost_kit_open(&config, NULL) == EVHOST_OK);
     model_opened(&fuzz_host_model, &config);
     require_every_byte_kept();
     require(kit_states_match());
@@ -452,21 +452,21 @@ static void open_marked(void) {
     require(evhost_drain_bytes(&config) == model_drain_bytes(&config));
     config.reserve_bytes = evhost_drain_bytes(&config);
     if (!model_marks_hold(&config)) {
-        require(kit_open(&config, NULL) == EVHOST_ARG);
+        require(evhost_kit_open(&config, NULL) == EVHOST_ARG);
         require(!evhost_is_open(&kit_host) && !kit_lock_held());
         config.wait_kind_count = 0;
         config.reserve_bytes = evhost_drain_bytes(&config);
     }
-    require(kit_open(&config, NULL) == EVHOST_OK);
+    require(evhost_kit_open(&config, NULL) == EVHOST_OK);
     model_opened(&fuzz_host_model, &config);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     fuzz_bytes bytes = {data, size, 0};
-    kit_reset();
+    evhost_kit_reset();
     memset(&ledger, 0, sizeof ledger);
     faults = (fuzz_faults){false, false, false};
-    config = kit_config(next_byte(&bytes) % 2u == 0 ? &pair_application : &pair_roomy_application);
+    config = evhost_kit_config(next_byte(&bytes) % 2u == 0 ? &pair_application : &pair_roomy_application);
     config.check_states = next_byte(&bytes) % STATES_CHECKED_ONE_IN == 0;
     config.group_steps = (uint16_t)(1u + next_byte(&bytes) % GROUP_STEPS_MOST);
     choose_waits(next_byte(&bytes) % WAIT_CHOICES);

@@ -43,7 +43,7 @@ static evreplay_rc replay_now(evreplay_report *replayed) {
 }
 
 static void two_programs(ctest_t *test) {
-    kit_reset();
+    evhost_kit_reset();
     config = version_kit_config(VERSION_FIRST);
     CHECK(test, version_kit_run(&config, 3));
     config = version_kit_config(VERSION_SECOND);
@@ -52,7 +52,7 @@ static void two_programs(ctest_t *test) {
 
 static void t_a_host_without_digests_writes_the_bytes_of_the_build_before(ctest_t *test) {
     uint64_t size = 0;
-    kit_reset();
+    evhost_kit_reset();
     crash_first_process();
     CHECK_EQ_U64(test, version_kit_rows(ENTRIES_NOW, ENTRIES_BEFORE), BEFORE_OPENS * VERSION_SYSTEMS);
     CHECK_EQ_U64(test, kit_file_size(), BEFORE_BYTES);
@@ -79,8 +79,8 @@ static void t_the_build_before_reads_the_file(ctest_t *test) {
     CHECK_EQ_U64(test, version_kit_rows(ENTRIES_NOW, ENTRIES_LATER), 2 * VERSION_SYSTEMS);
     CHECK(test, version_kit_rename(EV_KIND_VERSION, KIND_LATER));
     pair_reset();
-    config = kit_config(&pair_application);
-    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_OK);
+    config = evhost_kit_config(&pair_application);
+    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), EVHOST_OK);
     CHECK_EQ_U64(test, report.skipped, 4);
     CHECK_EQ_U64(test, report.ahead_catalogs, VERSION_SYSTEMS);
     CHECK_EQ_U64(test, report.skipped_kind_count, VERSION_SYSTEMS);

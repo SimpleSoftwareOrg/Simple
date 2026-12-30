@@ -13,10 +13,10 @@ static evhost_report report;
 static unsigned char file_copy[FILE_COPY_BYTES];
 
 static void open_with_asks(ctest_t *test) {
-    kit_reset();
+    evhost_kit_reset();
     CHECK_EQ_I64(test, kit_open_app(&pair_application), EVHOST_OK);
-    CHECK_EQ_I64(test, kit_ask(11, ACT_REPLY), EVHOST_OK);
-    CHECK_EQ_I64(test, kit_ask(12, ACT_ORDER), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_ask(11, ACT_REPLY), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_ask(12, ACT_ORDER), EVHOST_OK);
 }
 
 static void expect_stopped(ctest_t *test) {
@@ -24,7 +24,7 @@ static void expect_stopped(ctest_t *test) {
     uint64_t steps = simfs_steps(&kit_fs);
     CHECK(test, !evhost_is_open(&kit_host));
     CHECK(test, !kit_lock_held());
-    CHECK_EQ_I64(test, kit_ask(13, ACT_REPLY), EVHOST_NOT_OPEN);
+    CHECK_EQ_I64(test, evhost_kit_ask(13, ACT_REPLY), EVHOST_NOT_OPEN);
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_NOT_OPEN);
     CHECK(test, evhost_state(&kit_host, FRONT, 0, &bytes) == NULL);
     CHECK_EQ_U64(test, bytes, 0);
@@ -39,8 +39,8 @@ static void expect_stopped(ctest_t *test) {
 static void expect_recovers(ctest_t *test, uint64_t size) {
     kit_guard.poisoned = false;
     CHECK_EQ_U64(test, kit_file_size(), size);
-    config = kit_config(&pair_application);
-    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_OK);
+    config = evhost_kit_config(&pair_application);
+    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), EVHOST_OK);
     CHECK_EQ_U64(test, report.torn_bytes, 0);
     CHECK_EQ_U64(test, pair_front_state()->asks, 0);
     CHECK(test, kit_states_match());
@@ -69,7 +69,7 @@ static void t_fail_no_space_stops_the_host_for_good(ctest_t *test) {
     uint64_t size;
     open_with_asks(test);
     size = kit_file_size();
-    config = kit_config(&pair_application);
+    config = evhost_kit_config(&pair_application);
     CHECK(test, simfs_fault(&kit_fs, &(simfs_fault_t){SIMFS_FAULT_NO_SPACE, size + 40}));
     kit_tearing.free_claimed = UINT32_MAX;
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_NO_SPACE);
@@ -89,14 +89,14 @@ static void t_fail_failed_truncate_poisons_the_guard_and_the_disk(ctest_t *test)
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_IO);
     CHECK(test, kit_guard.poisoned);
     expect_stopped(test);
-    config = kit_config(&pair_application);
-    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_POISONED);
+    config = evhost_kit_config(&pair_application);
+    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), EVHOST_POISONED);
     config.guard = &fresh;
-    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_POISONED);
+    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), EVHOST_POISONED);
     CHECK(test, !kit_lock_held());
     files = simfs_port(&kit_fs);
     CHECK_EQ_I64(test, rawfile_unpoison(files, (core_str_t){name, sizeof name - 1u}), RAWFILE_OK);
-    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), EVHOST_OK);
     CHECK_EQ_U64(test, report.torn_bytes, 20);
     CHECK(test, kit_states_match());
 }
@@ -105,9 +105,9 @@ static void t_fail_damaged_link_record_closes_the_host_with_corrupt(ctest_t *tes
     uint64_t size = 0;
     uint32_t count;
     uint64_t position = 0;
-    kit_reset();
+    evhost_kit_reset();
     CHECK_EQ_I64(test, kit_open_app(&pair_application), EVHOST_OK);
-    CHECK_EQ_I64(test, kit_ask(12, ACT_ORDER), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_ask(12, ACT_ORDER), EVHOST_OK);
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_OK);
     count = kit_walk();
     for (uint32_t index = 0; index < count; index++) {
@@ -121,7 +121,7 @@ static void t_fail_damaged_link_record_closes_the_host_with_corrupt(ctest_t *tes
 }
 
 static void t_fail_close_is_idempotent_and_releases_the_lock(ctest_t *test) {
-    kit_reset();
+    evhost_kit_reset();
     CHECK_EQ_I64(test, kit_open_app(&pair_application), EVHOST_OK);
     CHECK(test, kit_lock_held());
     evhost_close(&kit_host);

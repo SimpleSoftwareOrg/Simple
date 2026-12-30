@@ -16,13 +16,13 @@ static unsigned char first_file[FILE_MOST];
 static unsigned char second_file[FILE_MOST];
 
 static evhost_rc open_wide(const evhost_wait_kind *waits, uint16_t count) {
-    kit_reset();
+    evhost_kit_reset();
     wide_reset();
-    config = kit_config(&wide_application);
+    config = evhost_kit_config(&wide_application);
     config.wait_kinds = waits;
     config.wait_kind_count = count;
     if (count <= EVHOST_MAX_WAIT_KINDS && (waits != NULL || count == 0)) config.reserve_bytes = evhost_drain_bytes(&config);
-    return kit_open(&config, NULL);
+    return evhost_kit_open(&config, NULL);
 }
 
 static evhost_rc push_tick(uint16_t system, uint64_t value) {
@@ -191,7 +191,7 @@ static void t_a_waiting_close_is_written_when_the_host_closes(ctest_t *test) {
     evhost_close(&kit_host);
     CHECK(test, !kit_lock_held());
     wide_reset();
-    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_OK);
     CHECK_EQ_U64(test, wide_hall_state()->bulks, 1);
     CHECK(test, !kit_host.waits[VENUE].held);
 }
@@ -250,7 +250,7 @@ static void t_a_marked_input_behind_a_ready_one_keeps_its_place(ctest_t *test) {
 static void t_the_reserve_counts_the_held_entry(ctest_t *test) {
     static evhost_config plain;
     static evhost_config marked;
-    plain = kit_config(&wide_application);
+    plain = evhost_kit_config(&wide_application);
     marked = plain;
     marked.wait_kinds = bulk_waits;
     marked.wait_kind_count = 1;

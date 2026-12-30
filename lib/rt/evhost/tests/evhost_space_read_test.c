@@ -66,12 +66,12 @@ static void probe_clear(void) {
 }
 
 static void probe_reset(void) {
-    kit_reset();
+    evhost_kit_reset();
     probe_clear();
 }
 
 static void probe_setup(const ev_application *application) {
-    config = kit_config(application);
+    config = evhost_kit_config(application);
     base_ops = config.files.ops;
     probe_ops = *base_ops;
     probe_ops.free_bytes = probe_free;
@@ -82,17 +82,17 @@ static void probe_setup(const ev_application *application) {
 static void open_probe(ctest_t *test) {
     probe_reset();
     probe_setup(&pair_application);
-    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), EVHOST_OK);
 }
 
 static void open_plain(ctest_t *test) {
-    kit_reset();
+    evhost_kit_reset();
     CHECK_EQ_I64(test, kit_open_app(&pair_application), EVHOST_OK);
 }
 
 static void prepare_redelivery(ctest_t *test) {
     open_plain(test);
-    CHECK_EQ_I64(test, kit_ask(21, ACT_EFFECT), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_ask(21, ACT_EFFECT), EVHOST_OK);
     CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
     evhost_close(&kit_host);
     probe_clear();
@@ -108,7 +108,7 @@ static void expect_refused(ctest_t *test, const evhost *host) {
 }
 
 static void t_space_read_is_false_before_open(ctest_t *test) {
-    kit_reset();
+    evhost_kit_reset();
     expect_refused(test, &kit_host);
 }
 
@@ -118,15 +118,15 @@ static void t_space_read_is_false_after_a_failed_open(ctest_t *test) {
     probe_setup(&pair_application);
     reserve = config.reserve_bytes;
     config.reserve_bytes = 0;
-    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_ARG);
+    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_ARG);
     expect_refused(test, &kit_host);
     config.reserve_bytes = reserve;
     free_fails = true;
-    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_IO);
+    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_IO);
     expect_refused(test, &kit_host);
     free_fails = false;
     refuse_again = true;
-    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OUTLET);
+    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_OUTLET);
     expect_refused(test, &kit_host);
 }
 
@@ -147,9 +147,9 @@ static void t_space_read_is_false_after_a_run_that_closes_the_host(ctest_t *test
     CHECK(test, !evhost_is_open(&kit_host));
     expect_refused(test, &kit_host);
     free_fails = false;
-    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_OK);
     refuse_fresh = true;
-    CHECK_EQ_I64(test, kit_ask(1, ACT_REPLY), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_ask(1, ACT_REPLY), EVHOST_OK);
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_OUTLET);
     expect_refused(test, &kit_host);
 }
@@ -160,7 +160,7 @@ static void t_space_read_answers_during_redelivery(ctest_t *test) {
     prepare_redelivery(test);
     probe_setup(&pair_application);
     CHECK_EQ_I64(test, base_ops->free_bytes(config.files.ctx, &expected), PORTS_KFS_OK);
-    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_open(&config, &report), EVHOST_OK);
     CHECK_EQ_U64(test, report.redelivered, 1);
     CHECK(test, seen_count > 0);
     CHECK(test, seen[0].again && seen[0].answered);
@@ -175,7 +175,7 @@ static void t_space_read_answers_inside_deliver(ctest_t *test) {
     open_probe(test);
     claimed = kit_host.step_mark + 100;
     seen_count = 0;
-    CHECK_EQ_I64(test, kit_ask(1, ACT_REPLY), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_ask(1, ACT_REPLY), EVHOST_OK);
     kit_tearing.free_claimed = claimed;
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_OK);
     kit_tearing.free_claimed = 0;
@@ -208,7 +208,7 @@ static uint64_t step_of(const evhost_config *built) {
 
 static void expect_formula(ctest_t *test, const evhost_config *built) {
     evhost_space space;
-    CHECK_EQ_I64(test, kit_open(built, NULL), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_open(built, NULL), EVHOST_OK);
     CHECK(test, evhost_space_read(&kit_host, &space));
     CHECK_EQ_U64(test, space.step_mark, step_of(built));
     CHECK_EQ_U64(test, space.push_mark, step_of(built) + built->reserve_bytes);
@@ -217,16 +217,16 @@ static void expect_formula(ctest_t *test, const evhost_config *built) {
 }
 
 static void t_space_read_marks_equal_the_section_8_7_figures(ctest_t *test) {
-    kit_reset();
-    config = kit_config(&pair_demo_application);
+    evhost_kit_reset();
+    config = evhost_kit_config(&pair_demo_application);
     config.group_bytes = DEMO_GROUP_BYTES;
     config.block_bytes = DEMO_BLOCK_BYTES;
     config.reserve_bytes = DEMO_RESERVE_BYTES;
     expect_formula(test, &config);
     CHECK_EQ_U64(test, step_of(&config), DEMO_STEP_MARK);
     CHECK_EQ_U64(test, step_of(&config) + config.reserve_bytes, DEMO_PUSH_MARK);
-    kit_reset();
-    config = kit_config(&pair_application);
+    evhost_kit_reset();
+    config = evhost_kit_config(&pair_application);
     expect_formula(test, &config);
 }
 
@@ -240,7 +240,7 @@ static void settle_at(ctest_t *test, uint64_t free_bytes, evhost_space *space) {
 static void expect_push_at(ctest_t *test, uint64_t free_bytes, evhost_rc expected) {
     evhost_space space;
     settle_at(test, free_bytes, &space);
-    CHECK_EQ_I64(test, kit_ask(1, ACT_QUIET), expected);
+    CHECK_EQ_I64(test, evhost_kit_ask(1, ACT_QUIET), expected);
     CHECK_EQ_I64(test, expected == EVHOST_FULL, space.free_bytes < space.push_mark);
 }
 
@@ -258,7 +258,7 @@ static void expect_run_at(ctest_t *test, uint64_t free_bytes, evhost_rc expected
     evhost_space space;
     kit_tearing.free_claimed = 0;
     CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
-    CHECK_EQ_I64(test, kit_ask(1, ACT_QUIET), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_ask(1, ACT_QUIET), EVHOST_OK);
     kit_tearing.free_claimed = free_bytes;
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), expected);
     CHECK(test, evhost_space_read(&kit_host, &space));
@@ -284,7 +284,7 @@ static void t_an_idle_run_still_refreshes_the_reading(ctest_t *test) {
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_IDLE);
     CHECK(test, evhost_space_read(&kit_host, &space));
     CHECK(test, space.free_bytes < space.push_mark);
-    CHECK_EQ_I64(test, kit_ask(1, ACT_QUIET), EVHOST_FULL);
+    CHECK_EQ_I64(test, evhost_kit_ask(1, ACT_QUIET), EVHOST_FULL);
     kit_tearing.free_claimed = LOW_FREE;
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_IDLE);
     CHECK(test, evhost_space_read(&kit_host, &space));
@@ -293,7 +293,7 @@ static void t_an_idle_run_still_refreshes_the_reading(ctest_t *test) {
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_IDLE);
     CHECK(test, evhost_space_read(&kit_host, &space));
     CHECK(test, space.free_bytes >= space.push_mark);
-    CHECK_EQ_I64(test, kit_ask(1, ACT_QUIET), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_ask(1, ACT_QUIET), EVHOST_OK);
 }
 
 static void snapshot(ctest_t *test, unsigned char *into, uint64_t *size) {
@@ -308,7 +308,7 @@ static void t_space_read_writes_nothing(ctest_t *test) {
     uint64_t steps;
     evhost_space space;
     open_probe(test);
-    CHECK_EQ_I64(test, kit_ask(3, ACT_QUIET), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_ask(3, ACT_QUIET), EVHOST_OK);
     snapshot(test, file_before, &before_size);
     memcpy(&host_copy, &kit_host, sizeof host_copy);
     steps = simfs_steps(&kit_fs);

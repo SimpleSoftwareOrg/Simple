@@ -26,16 +26,16 @@ static bool outlet_kind(uint16_t system, uint16_t kind) {
 }
 
 static void open_pair(ctest_t *test) {
-    kit_reset();
-    config = kit_config(&pair_application);
-    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
+    evhost_kit_reset();
+    config = evhost_kit_config(&pair_application);
+    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_OK);
 }
 
 static void t_outlet_is_delivered_after_the_second_sync_with_again_false(ctest_t *test) {
     uint64_t fsyncs;
     uint64_t steps;
     open_pair(test);
-    CHECK_EQ_I64(test, kit_ask(5, ACT_REPLY), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_ask(5, ACT_REPLY), EVHOST_OK);
     fsyncs = simfs_fsyncs(&kit_fs);
     steps = kit_file_size();
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_OK);
@@ -55,10 +55,10 @@ static void t_outlet_order_is_the_file_order_of_the_group(ctest_t *test) {
     uint32_t next = 0;
     uint64_t group;
     open_pair(test);
-    CHECK_EQ_I64(test, kit_job(4), EVHOST_OK);
-    CHECK_EQ_I64(test, kit_ask(1, ACT_REPLY), EVHOST_OK);
-    CHECK_EQ_I64(test, kit_ask(2, ACT_EFFECT), EVHOST_OK);
-    CHECK_EQ_I64(test, kit_ask(3, ACT_REPLY), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_job(4), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_ask(1, ACT_REPLY), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_ask(2, ACT_EFFECT), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_ask(3, ACT_REPLY), EVHOST_OK);
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_OK);
     count = kit_walk();
     group = kit_records[count - 1u].group;
@@ -79,8 +79,8 @@ static void t_outlet_deliver_false_closes_after_the_commit(ctest_t *test) {
     uint32_t count;
     open_pair(test);
     kit_outlet.refuse_at = 1;
-    CHECK_EQ_I64(test, kit_ask(1, ACT_REPLY), EVHOST_OK);
-    CHECK_EQ_I64(test, kit_ask(2, ACT_REPLY), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_ask(1, ACT_REPLY), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_ask(2, ACT_REPLY), EVHOST_OK);
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_OUTLET);
     CHECK_EQ_U64(test, kit_outlet.count, 1);
     CHECK(test, !evhost_is_open(&kit_host));
@@ -88,7 +88,7 @@ static void t_outlet_deliver_false_closes_after_the_commit(ctest_t *test) {
     count = kit_walk();
     CHECK_EQ_U64(test, kit_count_kind(count, FRONT, DESK_REPLY), 2);
     kit_outlet.refuse_at = 0;
-    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_OK);
     CHECK_EQ_U64(test, kit_outlet.count, 3);
     CHECK(test, kit_outlet.seen[1].again && kit_outlet.seen[2].again);
     CHECK_EQ_U64(test, kit_outlet.seen[1].value, 1);
@@ -97,8 +97,8 @@ static void t_outlet_deliver_false_closes_after_the_commit(ctest_t *test) {
 
 static void t_outlet_every_deliver_sees_the_mark_of_a_delivery(ctest_t *test) {
     open_pair(test);
-    CHECK_EQ_I64(test, kit_ask(1, ACT_REPLY), EVHOST_OK);
-    CHECK_EQ_I64(test, kit_ask(2, ACT_REPLY), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_ask(1, ACT_REPLY), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_ask(2, ACT_REPLY), EVHOST_OK);
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_OK);
     CHECK_EQ_U64(test, kit_outlet.count, 2);
     for (uint32_t index = 0; index < kit_outlet.count; index++) CHECK(test, kit_outlet.seen[index].delivering);
@@ -109,7 +109,7 @@ static void t_outlet_every_deliver_sees_the_mark_of_a_delivery(ctest_t *test) {
 static void t_outlet_under_the_mark_run_is_arg_and_stop_and_close_do_nothing(ctest_t *test) {
     uint64_t size;
     open_pair(test);
-    CHECK_EQ_I64(test, kit_ask(1, ACT_REPLY), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_ask(1, ACT_REPLY), EVHOST_OK);
     size = kit_file_size();
     kit_host.delivering = true;
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_ARG);
@@ -127,7 +127,7 @@ static void t_outlet_under_the_mark_run_is_arg_and_stop_and_close_do_nothing(cte
 
 static void t_outlet_effect_is_counted_once_and_never_again_in_one_process(ctest_t *test) {
     open_pair(test);
-    for (uint64_t value = 1; value <= 3; value++) CHECK_EQ_I64(test, kit_ask(value, ACT_EFFECT), EVHOST_OK);
+    for (uint64_t value = 1; value <= 3; value++) CHECK_EQ_I64(test, evhost_kit_ask(value, ACT_EFFECT), EVHOST_OK);
     CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
     CHECK_EQ_U64(test, kit_outlet.effects, 3);
     CHECK_EQ_U64(test, kit_outlet.unknowns, 0);
@@ -141,17 +141,17 @@ static evhost_rc blob_ask(void) {
 }
 
 static void t_blobs_set_before_open_reach_the_engine(ctest_t *test) {
-    kit_reset();
+    evhost_kit_reset();
     window_calls = 0;
     evhost_set_blobs(&kit_host, blob_window, &window_calls);
-    config = kit_config(&pair_application);
-    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
+    config = evhost_kit_config(&pair_application);
+    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_OK);
     CHECK_EQ_I64(test, blob_ask(), EVHOST_OK);
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_OK);
     CHECK_EQ_U64(test, window_calls, 1);
     CHECK_EQ_U64(test, kit_outlet.seen[0].value, BLOB_ASK * 1000u + BLOB_BYTES);
     evhost_close(&kit_host);
-    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_kit_open(&config, NULL), EVHOST_OK);
     CHECK_EQ_I64(test, blob_ask(), EVHOST_OK);
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_OK);
     CHECK_EQ_U64(test, window_calls, 2);
@@ -172,7 +172,7 @@ static void t_blobs_set_on_an_open_host_do_nothing(ctest_t *test) {
 static void t_a_driver_reads_a_blob_through_the_host(ctest_t *test) {
     static const unsigned char other[sizeof hash] = {1};
     uint32_t bytes = 1;
-    kit_reset();
+    evhost_kit_reset();
     window_calls = 0;
     CHECK(test, evhost_blob(&kit_host, hash, &bytes) == NULL);
     CHECK_EQ_U64(test, bytes, 0);
