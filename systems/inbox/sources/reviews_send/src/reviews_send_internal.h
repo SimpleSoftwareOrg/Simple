@@ -90,7 +90,7 @@ __attribute__((warn_unused_result)) uint32_t reviews_send_find_slot_go(const rev
 __attribute__((warn_unused_result)) uint32_t reviews_send_find_free_slot(const reviews_send_book *book);
 __attribute__((warn_unused_result)) bool reviews_send_has_active(const reviews_send_book *book);
 void reviews_send_recount(reviews_send_book *book);
-__attribute__((warn_unused_result)) bool reviews_send_emit_call(ev_out *out, uint32_t last_call, const reviews_send_item *item, uint16_t operation);
+void reviews_send_emit_call(ev_out *out, uint32_t last_call, const reviews_send_item *item, uint16_t operation);
 void reviews_send_emit_token_request(const ev_head *head, const outcall_go *event, reviews_shared_token *token,
                                      ev_out *out);
 __attribute__((warn_unused_result)) int64_t reviews_send_time_seconds(int64_t time_us);
@@ -124,12 +124,12 @@ void reviews_send_book_on_clock_wake(void *state, const ev_head *head, const clo
 
 __attribute__((warn_unused_result)) const reviews_send_book *reviews_send_read_book(const ev_view *view);
 __attribute__((warn_unused_result)) const reviews_in_poll *reviews_send_read_reader(const ev_view *view);
-__attribute__((warn_unused_result)) bool reviews_send_emit_want(ev_out *out, const outcall_want *event);
+void reviews_send_emit_want(ev_out *out, const outcall_want *event);
 void reviews_send_emit_result(ev_out *out, const outcall_result *event);
 __attribute__((warn_unused_result)) unsigned char *reviews_send_emit_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *reviews_send_emit_request_blobs(ev_out *out, const outcall_request_blobs *event,
                                                 uint32_t tail_bytes);
 void reviews_send_emit_send_ended(ev_out *out, const sources_send_ended *event);
-__attribute__((warn_unused_result)) bool reviews_send_emit_wake(ev_out *out, const clock_wake *event);
+void reviews_send_emit_wake(ev_out *out, const clock_wake *event);
 
 #endif

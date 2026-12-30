@@ -93,7 +93,7 @@ static void tell(keystore *store) {
     input.len = events->write(&store->now, store->event, sizeof store->event);
     store->told = store->now;
     store->clockwork.dirty = false;
-    if (input.len > 0 && input.len <= sizeof store->event) (void)drv_inlet_push(&store->inlet, &input);
+    if (input.len > 0 && input.len <= sizeof store->event) drv_inlet_give(&store->inlet, &input);
 }
 
 static void look_go_on(keystore *store, uint64_t now) {
@@ -119,7 +119,7 @@ static void turn(void *self, const drv_turn *now_turn) {
     (void)now_turn;
     if (store->config.rule_count == 0) return;
     now = keystore_now(store);
-    if (drv_inlet_holding(&store->inlet)) (void)drv_inlet_retry(&store->inlet);
+    drv_inlet_give_again(&store->inlet);
     if (store->job.stage == KEYSTORE_IDLE && now >= store->clockwork.look_ms) {
         look_start(store, now);
         if (store->job.stage == KEYSTORE_IDLE) look_settle(store, now);

@@ -9,7 +9,8 @@ static void t_outlets_of_last_group_are_delivered_again(ctest_t *test) {
     uint32_t expected;
     CHECK_EQ_I64(test, exit_clean_run(), EVHOST_IDLE);
     evhost_close(&exit_host);
-    expected = exit_expect_redelivery();
+    exit_expect_redelivery();
+    expected = exit_expected_redeliveries();
     CHECK(test, expected > 0);
     CHECK_EQ_U64(test, exit_expected_already_delivered(), expected);
     exit_outlet.process++;
@@ -22,7 +23,8 @@ static void t_outlets_of_last_group_are_delivered_again(ctest_t *test) {
 static void t_last_group_check_missing_redelivery_is_caught(ctest_t *test) {
     CHECK_EQ_I64(test, exit_clean_run(), EVHOST_IDLE);
     evhost_close(&exit_host);
-    CHECK(test, exit_expect_redelivery() > 0);
+    exit_expect_redelivery();
+    CHECK(test, exit_expected_redeliveries() > 0);
     exit_outlet.process++;
     CHECK_EQ_I64(test, exit_open_app(&demo_application, NULL), EVHOST_OK);
     CHECK(test, exit_outlet.count > 0);

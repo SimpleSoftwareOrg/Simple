@@ -24,6 +24,7 @@ c_library(
     name = "bench",
     srcs = ["tests/telegram_in_bench.c"],
     headers = ["tests/telegram_in_bench.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [
         ":telegram_in",
         "//lib/base/core:core",

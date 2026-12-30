@@ -29,11 +29,9 @@ static void fill_done(rows *builder, const void *subject) {
     rows_literal(builder, "\n");
 }
 
-bool knowhow_ask_room(const knowhow_ask_run *run, uint32_t article, uint32_t total) {
-    if (args_failing(run->reader)) return false;
-    if (knowhow_keep_room(run->facts.text, article) >= total + KNOWHOW_KEEP_GAPS) return true;
+void knowhow_ask_room(const knowhow_ask_run *run, uint32_t article, uint32_t total) {
+    if (args_failing(run->reader) || knowhow_keep_room(run->facts.text, article) >= total + KNOWHOW_KEEP_GAPS) return;
     args_fail(run->reader, "Refused: the search text of the know-how base is full (2 MiB); nothing was changed.");
-    return false;
 }
 
 bool knowhow_ask_next_version(const knowhow_ask_run *run, const knowhow_keep_article *article, uint32_t *version) {
@@ -69,23 +67,20 @@ static bool send_blob(const knowhow_ask_run *run, const knowhow_ask_draft *draft
     return knowhow_ask_emit_io_blob_close(run->out, &close);
 }
 
-bool knowhow_ask_send(const knowhow_ask_run *run, const knowhow_ask_draft *draft) {
+void knowhow_ask_send(const knowhow_ask_run *run, const knowhow_ask_draft *draft) {
     uint32_t total = draft_total(draft);
     knowhow_ask_done done = {.head = draft->event.version == 1u ? "Created article " : "Updated article ",
                              .article = draft->event.article, .version = draft->event.version,
                              .title = draft->parts[KNOWHOW_PART_TITLE]};
     rows_reply reply = {.fill = fill_done, .subject = &done};
     unsigned char *tail = knowhow_ask_emit_article_set(run->out, &draft->event, total);
-    if (tail == NULL) return false;
+    if (tail == NULL) return;
     copy_parts(tail, draft);
     ev_commit(run->out);
-    if (!send_blob(run, draft, total)) return false;
-    knowhow_ask_reply(run->out, run->call->ticket.conn, &reply);
-    return true;
+    if (send_blob(run, draft, total)) knowhow_ask_reply(run->out, run->call->ticket.conn, &reply);
 }
 
 static void open_article(const knowhow_ask_run *run, knowhow_ask_draft *draft) {
-    if (args_failing(run->reader)) return;
     if (knowhow_keep_count(run->facts.book) >= KNOWHOW_KEEP_ARTICLES) {
         args_fail(run->reader, "Refused: the know-how base is full: 512 articles; nothing was changed.");
         return;
@@ -96,7 +91,7 @@ static void open_article(const knowhow_ask_run *run, knowhow_ask_draft *draft) {
         return;
     }
     draft->event.version = 1;
-    (void)knowhow_ask_room(run, draft->event.article, draft_total(draft));
+    knowhow_ask_room(run, draft->event.article, draft_total(draft));
 }
 
 void knowhow_ask_create(const knowhow_ask_run *run) {
@@ -105,12 +100,11 @@ void knowhow_ask_create(const knowhow_ask_run *run) {
     draft.event = (knowhow_article_set){.editor = run->caller.person, .access = KNOWHOW_ACCESS_STAFF};
     if (knowhow_ask_may_create(run, KNOWHOW_ACCESS_STAFF)) {
         knowhow_ask_known(run, create_keys, CREATE_KEYS);
-        (void)knowhow_ask_read_draft(run, &draft, true);
-        (void)knowhow_ask_may_create(run, draft.event.access);
-        open_article(run, &draft);
+        knowhow_ask_read_draft(run, &draft, true);
+        if (knowhow_ask_may_create(run, draft.event.access)) open_article(run, &draft);
     }
     if (knowhow_ask_refused(run)) return;
-    (void)knowhow_ask_send(run, &draft);
+    knowhow_ask_send(run, &draft);
 }
 
 static bool all_texts_given(const knowhow_ask_run *run) {
@@ -134,14 +128,12 @@ static void current_draft(const knowhow_ask_run *run, const knowhow_keep_article
 }
 
 static void update_holds(const knowhow_ask_run *run, const knowhow_keep_article *article, knowhow_ask_draft *draft) {
-    bool given = false;
     if (article == NULL || args_failing(run->reader)) return;
     knowhow_ask_known(run, update_keys, UPDATE_KEYS);
     current_draft(run, article, draft);
-    given = knowhow_ask_read_draft(run, draft, false);
-    if (!given && !args_failing(run->reader)) args_fail(run->reader, "nothing to change: give title, body, steps, tags, category or access");
+    knowhow_ask_read_draft(run, draft, false);
     if (knowhow_ask_next_version(run, article, &draft->event.version)) {
-        (void)knowhow_ask_room(run, article->article, draft_total(draft));
+        knowhow_ask_room(run, article->article, draft_total(draft));
     }
 }
 
@@ -150,9 +142,9 @@ void knowhow_ask_update(const knowhow_ask_run *run) {
     uint32_t number = 0;
     const knowhow_keep_article *article = NULL;
     memset(&draft, 0, sizeof draft);
-    (void)knowhow_ask_id(run->reader, "article", true, &number);
+    number = knowhow_ask_id(run->reader, "article", true);
     article = knowhow_ask_article(run, number, HOUSE_KNOWHOW_UPDATE);
     update_holds(run, article, &draft);
     if (knowhow_ask_refused(run)) return;
-    (void)knowhow_ask_send(run, &draft);
+    knowhow_ask_send(run, &draft);
 }

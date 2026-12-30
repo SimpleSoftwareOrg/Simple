@@ -161,7 +161,7 @@ static void second_step(uint8_t choice) {
         (void)dooradd_kit_begin(world, "{\"way\":\"second\"}");
         dooradd_kit_fold(world);
     } else if (choice % 4u == 1u && world->acts.count == 1u) {
-        (void)dooradd_kit_yes(world);
+        dooradd_kit_yes(world);
         now.act_until_us = world->request.now_us + 10 * minute_us;
     } else if (dooradd_kit_begin(world, "{\"way\":\"second\",\"act\":500}") == DOORTALK_GOOD) {
         require(world->acts.rows[0].person == world->request.person && world->request.now_us < now.act_until_us);

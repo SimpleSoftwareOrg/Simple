@@ -42,9 +42,9 @@ __attribute__((warn_unused_result)) evtest_rc outside_money_bench_fold(uint16_t 
 __attribute__((warn_unused_result)) evtest_rc outside_money_bench_fold_stored(uint16_t kind, const void *bytes, uint32_t length, bool stored);
 void outside_money_bench_fold_direct(outside_money_money *state, uint16_t kind, const void *bytes);
 __attribute__((warn_unused_result)) evtest_rc outside_money_bench_step(uint16_t kind, const void *bytes, uint32_t length);
-__attribute__((warn_unused_result)) uint16_t outside_money_bench_kind(unsigned index);
-void outside_money_bench_sample_of(unsigned index, outside_money_bench_sample *sample);
-__attribute__((warn_unused_result)) bool outside_money_bench_fold_sample(unsigned index);
+__attribute__((warn_unused_result)) uint16_t outside_money_bench_kind(uint32_t index);
+void outside_money_bench_sample_of(uint32_t index, outside_money_bench_sample *sample);
+__attribute__((warn_unused_result)) bool outside_money_bench_fold_sample(uint32_t index);
 __attribute__((warn_unused_result)) bool outside_money_bench_is(core_str_t value, const char *expected);
 
 __attribute__((warn_unused_result)) pos_group outside_money_bench_group(uint32_t group, const char *name, uint8_t flags);
@@ -70,12 +70,12 @@ __attribute__((warn_unused_result)) bool outside_money_bench_item_drop(uint16_t 
 __attribute__((warn_unused_result)) money_sales_receipt outside_money_bench_receipt(uint32_t receipt, uint8_t status, int32_t night);
 __attribute__((warn_unused_result)) bool outside_money_bench_receipt_set(const money_sales_receipt *receipt);
 __attribute__((warn_unused_result)) bool outside_money_bench_sales_mark(int64_t up_to_utc);
-__attribute__((warn_unused_result)) bank_cardpay_sale outside_money_bench_sale(unsigned number, int64_t ins_utc);
+__attribute__((warn_unused_result)) bank_cardpay_sale outside_money_bench_sale(uint32_t number, int64_t ins_utc);
 __attribute__((warn_unused_result)) bool outside_money_bench_sale_set(const bank_cardpay_sale *sale);
 __attribute__((warn_unused_result)) bool outside_money_bench_card_mark(int64_t up_to_utc);
 __attribute__((warn_unused_result)) bank_wallet_balance outside_money_bench_balance(uint64_t wallet, uint16_t currency, uint8_t primary);
 __attribute__((warn_unused_result)) bool outside_money_bench_balance_set(const bank_wallet_balance *balance);
-__attribute__((warn_unused_result)) bank_wallet_txn outside_money_bench_txn(unsigned number, int64_t created_utc);
+__attribute__((warn_unused_result)) bank_wallet_txn outside_money_bench_txn(uint32_t number, int64_t created_utc);
 __attribute__((warn_unused_result)) bool outside_money_bench_txn_set(const bank_wallet_txn *txn);
 
 #endif

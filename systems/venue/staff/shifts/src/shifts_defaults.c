@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/venue/staff/shifts/src/shifts_glue.h"
 
 typedef struct defaults_run {
@@ -65,7 +66,7 @@ static bool changes_defaults(const defaults_run *run) {
 
 static bool emit_defaults(ev_out *out, const defaults_run *run) {
     staff_defaults fact = {.line_count = run->event->line_count};
-    uint32_t bytes = (uint32_t)(sizeof run->lines[0] * run->event->line_count);
+    uint32_t bytes = core_at_most_u32(sizeof run->lines[0] * run->event->line_count, UINT32_MAX);
     unsigned char *tail;
     memcpy(fact.series, run->event->series, STAFF_ID_BYTES);
     tail = shifts_emit_defaults_set(out, &fact, bytes);

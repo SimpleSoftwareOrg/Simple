@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/house/cases/cases_ask/tests/cases_ask_bench.h"
 #include "systems/house/shared/house_access/house_access.h"
 
@@ -65,7 +66,7 @@ static void t_the_audit_is_for_owners_only(ctest_t *test) {
 static void file_seen(uint32_t person, uint8_t act, uint8_t why) {
     cases_media_seen seen = {.conn = 5, .person = person, .media = 70, .owner = 9, .owner_kind = CASES_OWNER_CASE, .act = act,
                              .why = why};
-    (void)ask_bench_fold(CASES_MEDIA_SEEN, &seen, sizeof seen);
+    testfit_sure(ask_bench_fold(CASES_MEDIA_SEEN, &seen, sizeof seen) == EVTEST_OK);
 }
 
 static void t_the_audit_shows_file_requests_and_why_one_was_refused(ctest_t *test) {

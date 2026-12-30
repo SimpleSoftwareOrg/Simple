@@ -78,7 +78,7 @@ outindex_rc outindex_catch_up(outindex *index) {
 
 static void tidy(outindex *index) {
     const uint64_t live = OUTINDEX_FIXED_ROWS + index->count;
-    if (index->file_rows > 2u * live) (void)write_anew(index);
+    if (index->file_rows > 2u * live && write_anew(index) != OUTINDEX_OK) index->doubtful = true;
 }
 
 outindex_rc outindex_flush(outindex *index) {
@@ -88,9 +88,8 @@ outindex_rc outindex_flush(outindex *index) {
     if (count == 0u) return OUTINDEX_OK;
     const outindex_rc said = outindex_said(files.ops->append_sync(files.ctx, file_name(), index->window, count * ROW_BYTES));
     if (said != OUTINDEX_OK) {
-        index->doubtful = true;
         outindex_table_clear(index);
-        (void)outindex_catch_up(index);
+        index->doubtful = outindex_catch_up(index) != OUTINDEX_OK;
         return said;
     }
     index->file_rows += count;

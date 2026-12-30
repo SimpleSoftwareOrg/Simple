@@ -72,7 +72,7 @@ __attribute__((warn_unused_result)) evgraft_rc evgraft_check_entry_bounds(const 
 __attribute__((warn_unused_result)) evgraft_rc evgraft_check_module_bounds(const ev_module *module, uint16_t subsystem, uint16_t instance,
                                                                            evgraft_report *report);
 
-__attribute__((warn_unused_result)) const ev_entry *evgraft_find_app_entry(const evgraft_walk_ctx *ctx, const char *name, bool *found_name);
+__attribute__((warn_unused_result)) const ev_entry *evgraft_find_app_entry(const evgraft_walk_ctx *ctx, const char *name);
 __attribute__((warn_unused_result)) const ev_catalog *evgraft_find_app_catalog(const evgraft_walk_ctx *ctx, const char *name);
 __attribute__((warn_unused_result)) evgraft_rc evgraft_match_entry(evgraft_walk_ctx *ctx, const ev_entry *entry);
 __attribute__((warn_unused_result)) evgraft_rc evgraft_match_catalog(evgraft_walk_ctx *ctx, const ev_catalog *catalog, uint16_t subsystem);

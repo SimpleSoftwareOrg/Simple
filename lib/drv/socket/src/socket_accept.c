@@ -22,7 +22,7 @@ static bool open_slot(sock *driver, uint32_t handle) {
     sock_connection *slot;
     uint64_t until;
     if (handle >= SOCK_CONNECTIONS || sock_state(&driver->connections[handle]) != SOCK_PHASE_FREE) {
-        (void)plis_close_conn(driver->config.listener, handle);
+        plis_drop_conn(driver->config.listener, handle);
         return false;
     }
     slot = &driver->connections[handle];

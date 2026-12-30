@@ -82,6 +82,7 @@ typedef struct shline_reader {
 
 __attribute__((warn_unused_result)) uint8_t shline_look(shline_cursor *cursor);
 __attribute__((warn_unused_result)) uint8_t shline_take(shline_cursor *cursor);
+void shline_pass(shline_cursor *cursor);
 __attribute__((warn_unused_result)) uint8_t shline_blanks(shline_cursor *cursor);
 __attribute__((warn_unused_result)) uint8_t shline_before(const shline_cursor *cursor);
 void shline_skip(shline_cursor *cursor);

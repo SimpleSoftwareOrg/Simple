@@ -44,4 +44,13 @@ c_test(name = "landaudit_range_test", srcs = ["tests/landaudit_range_test.c"], d
 
 c_test(name = "landaudit_report_test", srcs = ["tests/landaudit_report_test.c"], deps = [":landaudit_kit"])
 
+c_test(
+    name = "landaudit_git_test",
+    srcs = ["tests/landaudit_git_test.c"],
+    deps = [
+        ":landaudit_kit",
+        "//lib/io/gitrun:gitrun_kit",
+    ],
+)
+
 c_fuzz(name = "landaudit_fuzz", srcs = ["tests/landaudit_fuzz.c"], deps = [":landaudit_kit"])

@@ -12,6 +12,7 @@ __attribute__((warn_unused_result)) bool fleetsim_faults_init(fleetsim *fleet);
 __attribute__((warn_unused_result)) uint64_t fleetsim_faults_due(const fleetsim *fleet);
 void fleetsim_faults_turn(fleetsim *fleet);
 
+void fleetsim_now_writes(fleetsim *fleet, uint16_t host, fleetsim_writer writer);
 __attribute__((warn_unused_result)) fleetsim_writer fleetsim_writes(fleetsim *fleet, uint16_t host, fleetsim_writer writer);
 __attribute__((warn_unused_result)) bool fleetsim_is_hit(fleetsim *fleet, uint16_t host);
 void fleetsim_strike(fleetsim *fleet);

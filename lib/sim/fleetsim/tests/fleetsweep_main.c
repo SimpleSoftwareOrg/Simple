@@ -53,8 +53,7 @@ static void run_seed(uint64_t seed, fleetsweep_plant plant, tally *sums) {
     if (result.dropped != 0) printf("seed %llu: %u job_dropped\n", (unsigned long long)seed, result.dropped);
     if (result.broken == 0) return;
     sums->red++;
-    (void)fleetsweep_say(text, &plan, &result);
-    printf("%s", text);
+    if (fleetsweep_say(text, &plan, &result) != 0) printf("%s", text);
 }
 
 static void print_sums(const tally *sums, uint32_t count, double seconds) {

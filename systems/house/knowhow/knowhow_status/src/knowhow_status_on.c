@@ -49,7 +49,8 @@ static void fill_broken(rows *builder, const void *subject) {
 
 static bool asked_holds(const call_request *call, const ev_view *view) {
     uint32_t tail_bytes = 0;
-    (void)ev_view_tail(view, &tail_bytes);
+    const unsigned char *tail = ev_view_tail(view, &tail_bytes);
+    if (tail == NULL && tail_bytes > 0) return false;
     if (call->ticket.tool != KNOWHOW_TOOL_STATUS || call->ticket.reserved != 0u || tail_bytes != call->args_bytes) return false;
     return call->ticket.caller >= CALL_CALLER_PERSON && call->ticket.caller <= CALL_CALLER_LOGGED;
 }

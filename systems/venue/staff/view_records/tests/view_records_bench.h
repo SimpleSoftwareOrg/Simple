@@ -70,7 +70,7 @@ void rb_id(uint8_t identity[16], const char *text);
 
 void rb_person(uint32_t number, const char *name, const char *email, bool active);
 __attribute__((warn_unused_result)) bool rb_position(uint8_t number, const char *name, int32_t pay_cents);
-__attribute__((warn_unused_result)) bool rb_defaults(const char *series, const shifts_line *lines, unsigned count, int64_t since_utc);
+__attribute__((warn_unused_result)) bool rb_defaults(const char *series, const shifts_line *lines, uint32_t count, int64_t since_utc);
 __attribute__((warn_unused_result)) bool rb_series(const char *series, const char *name);
 __attribute__((warn_unused_result)) bool rb_event(const rb_event_spec *event);
 __attribute__((warn_unused_result)) bool rb_drop_event(const char *event);
@@ -79,9 +79,9 @@ __attribute__((warn_unused_result)) bool rb_row_timed(const rb_row_spec *row, in
 __attribute__((warn_unused_result)) bool rb_drop_row(const char *event, uint8_t position, uint8_t slot);
 __attribute__((warn_unused_result)) bool rb_note(const char *event, uint8_t position, uint8_t slot, const char *text);
 __attribute__((warn_unused_result)) bool rb_frozen(const char *event, const char *series, int64_t start_utc, int64_t end_utc);
-__attribute__((warn_unused_result)) bool rb_fill_entries(unsigned count);
-__attribute__((warn_unused_result)) bool rb_add_doors(const char *event, unsigned count);
-__attribute__((warn_unused_result)) bool rb_series_with_defaults(unsigned count);
+__attribute__((warn_unused_result)) bool rb_fill_entries(uint32_t count);
+__attribute__((warn_unused_result)) bool rb_add_doors(const char *event, uint32_t count);
+__attribute__((warn_unused_result)) bool rb_series_with_defaults(uint32_t count);
 __attribute__((warn_unused_result)) shifts_roster *rb_roster(void);
 __attribute__((warn_unused_result)) contracts_book *rb_book(void);
 __attribute__((warn_unused_result)) bool rb_contract(const staff_contract *contract);

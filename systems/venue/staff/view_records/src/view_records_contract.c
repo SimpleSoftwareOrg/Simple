@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/venue/staff/view_records/src/view_records_glue.h"
 
 static const char *const view_records_role_words[] = {"none", "bar", "door"};
@@ -77,10 +78,11 @@ void view_records_put_contract_line(rows *builder, const view_records_subject *s
 static void view_records_put_role_names(rows *builder, const view_records_subject *subject, uint8_t role) {
     bool any = false;
     for (unsigned position = 1; position <= SHIFTS_POSITIONS_CAP; position++) {
-        if (shifts_position_of(subject->roster, (uint8_t)position) == NULL) continue;
-        if (contracts_role_of(subject->book, (uint8_t)position) != role) continue;
+        uint8_t number = core_at_most_u8(position, SHIFTS_POSITIONS_CAP);
+        if (shifts_position_of(subject->roster, number) == NULL) continue;
+        if (contracts_role_of(subject->book, number) != role) continue;
         if (any) rows_literal(builder, ", ");
-        view_records_put_position(builder, subject, (uint8_t)position);
+        view_records_put_position(builder, subject, number);
         any = true;
     }
     if (!any) rows_literal(builder, "none");

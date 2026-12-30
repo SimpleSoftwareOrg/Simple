@@ -8,6 +8,7 @@
 #include "lib/sim/simclock/simclock.h"
 #include "lib/sim/simfs/simfs.h"
 #include "lib/sim/simrng/simrng.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     BOARD_NOTE = EV_SCOPE_KINDS,
@@ -134,7 +135,7 @@ static void scribe_turn(void *self, const drv_turn *turn) {
     (void)self;
     (void)turn;
     if (drv_inlet_retry(&inlet) != DRV_PUSHED) return;
-    (void)drv_inlet_push(&inlet, &input);
+    drv_inlet_give(&inlet, &input);
     next_value++;
 }
 
@@ -151,7 +152,7 @@ static evhost_config host_config(void) {
 }
 
 static void board_reset(void) {
-    (void)simfs_init(&event_files, storage, sizeof storage, 4, BOARD_DATA_BYTES);
+    testfit_sure(simfs_init(&event_files, storage, sizeof storage, 4, BOARD_DATA_BYTES));
     simclock_init(&board_clock, BOARD_START_MS);
     simclock_wall_set(&board_clock, FIGUREFILEKIT_WALL_S, 0);
     simrng_seed(&rng, BOARD_SEED);

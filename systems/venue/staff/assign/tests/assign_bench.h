@@ -64,7 +64,7 @@ __attribute__((warn_unused_result)) bool assign_bench_row(uint32_t event, shifts
 __attribute__((warn_unused_result)) bool assign_bench_note(uint32_t event, uint8_t position, uint8_t slot, const char *text);
 
 __attribute__((warn_unused_result)) bool assign_bench_event(uint32_t number, int64_t start, int64_t end);
-__attribute__((warn_unused_result)) bool bench_draft(unsigned number);
+__attribute__((warn_unused_result)) bool bench_draft(uint32_t number);
 __attribute__((warn_unused_result)) bool assign_bench_series(uint32_t number);
 __attribute__((warn_unused_result)) bool assign_bench_link(uint32_t event, uint32_t series);
 __attribute__((warn_unused_result)) bool assign_bench_drop_event(uint32_t number);
@@ -77,9 +77,9 @@ __attribute__((warn_unused_result)) staff_put_shift assign_bench_shift(uint32_t 
 __attribute__((warn_unused_result)) evtest_rc bench_send_shift(uint16_t kind, const staff_put_shift *request, const char *note);
 __attribute__((warn_unused_result)) evtest_rc bench_send_key(uint16_t kind, const staff_shift_key *request);
 __attribute__((warn_unused_result)) staff_shift_key assign_bench_key(uint32_t event, uint8_t position, uint8_t slot);
-__attribute__((warn_unused_result)) evtest_rc bench_assign(unsigned event, uint8_t position, uint8_t slot, uint32_t person);
+__attribute__((warn_unused_result)) evtest_rc bench_assign(uint32_t event, uint8_t position, uint8_t slot, uint32_t person);
 __attribute__((warn_unused_result)) evtest_rc assign_bench_add(uint32_t event, uint8_t position, uint32_t person);
-__attribute__((warn_unused_result)) evtest_rc bench_unassign(unsigned event, uint8_t position, uint8_t slot);
+__attribute__((warn_unused_result)) evtest_rc bench_unassign(uint32_t event, uint8_t position, uint8_t slot);
 __attribute__((warn_unused_result)) evtest_rc assign_bench_remove(uint32_t event, uint8_t position, uint8_t slot);
 __attribute__((warn_unused_result)) evtest_rc assign_bench_tick(int64_t seconds);
 
@@ -103,8 +103,8 @@ __attribute__((warn_unused_result)) uint8_t assign_bench_reason(void);
 __attribute__((warn_unused_result)) uint8_t assign_bench_outcome(void);
 __attribute__((warn_unused_result)) const shifts_entry *assign_bench_entry(uint32_t event);
 __attribute__((warn_unused_result)) size_t assign_bench_view(uint32_t event, shifts_shift *shifts, size_t cap);
-__attribute__((warn_unused_result)) unsigned bench_code(const shifts_shift *shift);
-__attribute__((warn_unused_result)) uint32_t bench_person_on(unsigned event, uint8_t position, uint8_t slot);
-__attribute__((warn_unused_result)) core_str_t bench_note_text(unsigned event, uint8_t position, uint8_t slot);
+__attribute__((warn_unused_result)) uint32_t bench_code(const shifts_shift *shift);
+__attribute__((warn_unused_result)) uint32_t bench_person_on(uint32_t event, uint8_t position, uint8_t slot);
+__attribute__((warn_unused_result)) core_str_t bench_note_text(uint32_t event, uint8_t position, uint8_t slot);
 
 #endif

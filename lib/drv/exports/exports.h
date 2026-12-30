@@ -9,7 +9,7 @@
 #include "lib/drv/media/media.h"
 #include "lib/mod/export/catalog/export_catalog.h"
 
-enum { EXPORTS_ANSWERS = 8 };
+enum { EXPORTS_ANSWERS = 8, EXPORTS_OWED = 64 };
 
 typedef struct exports_ask {
     uint32_t case_id;
@@ -34,9 +34,14 @@ typedef struct exports_kinds {
     uint16_t drop_kind;
 } exports_kinds;
 
+typedef struct exports_file {
+    uint8_t hash[EXPORT_HASH_BYTES];
+} exports_file;
+
 typedef struct exports_config {
     evhost *host;
     media_store *store;
+    ports_clock_t mono;
     exports_source source;
     exports_kinds kinds;
 } exports_config;
@@ -48,15 +53,19 @@ typedef struct exports {
     _Alignas(8) unsigned char held[EXPORT_WRITTEN_BYTES];
     uint32_t pending_first;
     uint32_t pending_count;
+    exports_file owed[EXPORTS_OWED];
+    uint64_t owed_again_ms;
+    uint32_t owed_count;
+    bool beyond;
     bool ready;
     bool usable;
     bool low_space;
-    uint8_t reserved[5];
     media_stored stored;
     _Alignas(16) unsigned char text[EXPORT_BYTES_LIMIT];
 } exports;
 
 __attribute__((warn_unused_result)) bool exports_init(exports *driver, const exports_config *config);
 __attribute__((warn_unused_result)) drv exports_driver(exports *driver);
+__attribute__((warn_unused_result)) uint32_t exports_owed(const exports *driver);
 
 #endif

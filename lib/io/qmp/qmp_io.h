@@ -86,6 +86,7 @@ __attribute__((warn_unused_result)) qmp_io_rc qmp_io_connect(qmp_io *client, cor
 __attribute__((warn_unused_result)) qmp_io_rc qmp_io_send(qmp_io *client, const void *buf, size_t len, size_t *sent);
 __attribute__((warn_unused_result)) qmp_io_rc qmp_io_recv_line(qmp_io *client, char *out_buf, size_t out_cap, size_t *out_len);
 __attribute__((warn_unused_result)) qmp_io_rc qmp_io_close(qmp_io *client);
+void qmp_io_drop(qmp_io *client);
 
 __attribute__((warn_unused_result)) qmp_port qmp_io_port(qmp_io *client);
 __attribute__((warn_unused_result)) qmp_io_rc qmp_port_recv_msg(qmp_port port, qmp_msg_buf work, qmp_message *out_msg);

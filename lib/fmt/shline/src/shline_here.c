@@ -50,7 +50,7 @@ static bool shline_body_find(shline_reader *reader, shline_node *node) {
 
 bool shline_line_end(shline_reader *reader) {
     shline *line = reader->line;
-    (void)shline_take(&reader->cursor);
+    shline_pass(&reader->cursor);
     for (; reader->here < line->count; reader->here++) {
         shline_node *node = &line->nodes[reader->here];
         if (node->flow == SHLINE_HERE && !shline_body_find(reader, node)) {

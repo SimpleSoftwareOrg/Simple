@@ -63,6 +63,9 @@ with `args_value` and the reader's `root` before `args_known`.
 - A member whose value is `null` is given: the format reader sees its type (shifts' `pay_cents` reads `null` as
   "no pay"; every other reader refuses it as a wrong type).
 - On `ARGS_ABSENT` and `ARGS_FAILED` the value is left as it was, so it keeps the `ask`'s default.
+- `args_bool_or`, `args_u64_or`, `args_i64_or` and `args_string_or` read the same way and return the value, or `other` when
+  the field is absent or refused. They are for an `ask` that reads all its fields first and looks once: it must look at
+  `args_failing` before it uses any of them. When absent and refused need different answers here and now, take the plain reader.
 - A field that takes two JSON types (rules 12, 36, 37, 51) is read with `args_presence` and the format
   reader switches on `json_type`.
 - The range is always checked: `low = INT64_MIN, high = INT64_MAX` takes any 64-bit integer, `high < 0` takes no

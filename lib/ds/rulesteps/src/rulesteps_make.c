@@ -119,7 +119,7 @@ static bool add_compile_befores(rulesteps *steps, uint32_t index, rulesteps_work
     const rulesteps_step *row = &steps->steps[index];
     if (row->target == RULESTEPS_CTEST) return true;
     if (row->file == BUILDGRAPH_NONE) return add_before(steps, index - 1u);
-    (void)rulesteps_reach(steps, row->target, row->file, work);
+    if (!rulesteps_reach(steps, row->target, row->file, work)) return false;
     for (uint32_t offset = 0; offset < work->made_count; offset++) {
         if (!add_before(steps, steps->first[work->made[offset]])) return false;
     }

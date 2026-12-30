@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "lib/view/words/words.h"
 
 enum { SECONDS_DAY = 86400, SECONDS_HOUR = 3600, SECONDS_MINUTE = 60 };
@@ -37,7 +38,7 @@ void view_export_model_put_cents(model_text *out, int64_t cents) {
     char shown[40];
     uint64_t magnitude = cents < 0 ? (uint64_t)0 - (uint64_t)cents : (uint64_t)cents;
     (void)snprintf(shown, sizeof shown, "%s%llu.%02u", cents < 0 ? "-" : "", (unsigned long long)(magnitude / 100u),
-                   (unsigned)(magnitude % 100u));
+                   testfit_u32(magnitude % 100u));
     view_export_model_put(out, shown);
 }
 
@@ -48,7 +49,7 @@ void view_export_model_put_euro(model_text *out, int64_t cents) {
 
 static int32_t held_day(int64_t day) {
     if (day < WORDS_FIRST_DAY) return WORDS_FIRST_DAY;
-    return day > WORDS_LAST_DAY ? WORDS_LAST_DAY : (int32_t)day;
+    return day > WORDS_LAST_DAY ? WORDS_LAST_DAY : testfit_signed_i32(day);
 }
 
 void model_put_day(model_text *out, int64_t day) {
@@ -69,7 +70,7 @@ void model_put_clock(model_text *out, int64_t utc) {
     int64_t local = held + eutime_offset_s(held, VIEW_EXPORT_UTC_OFFSET_S);
     int64_t second = (local % SECONDS_DAY + SECONDS_DAY) % SECONDS_DAY;
     char shown[8];
-    (void)snprintf(shown, sizeof shown, "%02d:%02d", (int)(second / SECONDS_HOUR), (int)(second % SECONDS_HOUR / SECONDS_MINUTE));
+    (void)snprintf(shown, sizeof shown, "%02d:%02d", testfit_signed_i32(second / SECONDS_HOUR), testfit_signed_i32(second % SECONDS_HOUR / SECONDS_MINUTE));
     view_export_model_put(out, shown);
 }
 

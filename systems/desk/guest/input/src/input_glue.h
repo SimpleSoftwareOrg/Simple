@@ -19,7 +19,7 @@ void input_emit_pointer_move(ev_out *out, const guest_input_pointer_move *event)
 void input_emit_button(ev_out *out, const guest_input_button *event);
 void input_emit_key(ev_out *out, const guest_input_key *event);
 void input_emit_blob_key(ev_out *out, const guest_input_blob_key *event);
-__attribute__((warn_unused_result)) bool input_emit_guest_input_refused(ev_out *out, const guest_input_refused *event);
+void input_emit_guest_input_refused(ev_out *out, const guest_input_refused *event);
 void input_emit_input_done(ev_out *out, const guest_input_done *event);
 __attribute__((warn_unused_result)) uint16_t input_detail_u16(uint32_t value);
 

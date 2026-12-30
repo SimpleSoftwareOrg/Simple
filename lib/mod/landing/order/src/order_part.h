@@ -70,7 +70,7 @@ void order_emit_answered(ev_out *out, const landing_answered *event);
 void order_emit_listed(ev_out *out, const landing_listed *event);
 __attribute__((warn_unused_result)) bool order_emit_dropped(ev_out *out, const landing_dropped *event);
 void order_emit_landed(ev_out *out, const landing_landed *event);
-__attribute__((warn_unused_result)) bool order_emit_door(ev_out *out, const landing_door *event);
+void order_emit_door(ev_out *out, const landing_door *event);
 __attribute__((warn_unused_result)) unsigned char *order_emit_left(ev_out *out, const landing_left *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *order_emit_fit_wanted(ev_out *out, const landing_fit_wanted *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *order_emit_check_named(ev_out *out, const landing_check_named *event, uint32_t tail_bytes);
@@ -80,25 +80,25 @@ __attribute__((warn_unused_result)) unsigned char *order_emit_opened(ev_out *out
 
 __attribute__((warn_unused_result)) bool order_begin(order_step *step, const ev_view *view, const ev_head *head, ev_out *out);
 __attribute__((warn_unused_result)) order_seen order_look(const ev_view *view, int64_t time_us);
-__attribute__((warn_unused_result)) bool order_put_tail(ev_out *out, unsigned char *place, ev_bytes tail);
+void order_put_tail(ev_out *out, unsigned char *place, ev_bytes tail);
 void order_wake_later(const order_step *step);
 __attribute__((warn_unused_result)) bool order_digest_set(const uint8_t digest[LANDING_DIGEST_BYTES]);
 
 __attribute__((warn_unused_result)) bool order_drop(const order_step *step, const order_line *line);
 __attribute__((warn_unused_result)) bool order_want_commit(const order_step *step, const order_line *line);
 __attribute__((warn_unused_result)) bool order_open(const order_step *step, const order_line *line);
-__attribute__((warn_unused_result)) bool order_leave(const order_step *step, const order_change *row, landing_left *event, core_str_t name);
-__attribute__((warn_unused_result)) bool order_say_door(const order_step *step, const landing_door *event);
-__attribute__((warn_unused_result)) bool order_shut(const order_step *step, uint32_t project, uint8_t reason);
-__attribute__((warn_unused_result)) bool order_end_door(const order_step *step, const order_line *line, uint8_t reason);
+void order_leave(const order_step *step, const order_change *row, landing_left *event, core_str_t name);
+void order_say_door(const order_step *step, const landing_door *event);
+void order_shut(const order_step *step, uint32_t project, uint8_t reason);
+void order_end_door(const order_step *step, const order_line *line, uint8_t reason);
 
 __attribute__((warn_unused_result)) bool order_ask_lists(const order_step *step, const order_line *line);
-__attribute__((warn_unused_result)) bool order_ask_build(const order_step *step, const order_line *line, core_str_t text);
+void order_ask_build(const order_step *step, const order_line *line, core_str_t text);
 __attribute__((warn_unused_result)) bool order_ask_hosted(const order_step *step, const order_line *line);
 __attribute__((warn_unused_result)) bool order_write_question(const order_step *step, const order_line *line, const landing_listed *listed, core_str_t *text);
 __attribute__((warn_unused_result)) bool order_make_build(const order_step *step, const order_line *line, core_str_t text);
 
-__attribute__((warn_unused_result)) bool order_tell_silence(const order_step *step, const order_line *line);
+void order_tell_silence(const order_step *step, const order_line *line);
 void order_take_answer(const order_step *step, const order_line *line, const landing_answer_came *event);
 __attribute__((warn_unused_result)) bool order_count_gone(order_scratch *scratch, core_str_t tree, core_str_t ahead);
 __attribute__((warn_unused_result)) uint32_t order_count_names(core_str_t list);

@@ -141,9 +141,9 @@ void cases_audit_read_trail(args_reader *reader, cases_audit_trail *list) {
     cases_audit_want *want = &list->want;
     uint64_t offset = 0;
     want->refused = cases_words_pick(reader, &show_choice) == SHOWN;
-    (void)cases_words_id(reader, "case", false, &want->case_id);
-    (void)cases_words_id(reader, "profile", false, &want->profile);
-    (void)cases_words_id(reader, "person", false, &want->person);
+    want->case_id = cases_words_id(reader, "case", false);
+    want->profile = cases_words_id(reader, "profile", false);
+    want->person = cases_words_id(reader, "person", false);
     want->has_from = cases_words_day(reader, "from", &want->from) == ARGS_GIVEN;
     want->has_until = cases_words_day(reader, "until", &want->until) == ARGS_GIVEN;
     if (args_u64(reader, &offset_field, &offset) == ARGS_GIVEN) list->offset = offset & UINT32_MAX;

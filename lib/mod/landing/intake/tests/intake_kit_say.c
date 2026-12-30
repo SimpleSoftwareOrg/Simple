@@ -1,4 +1,5 @@
 #include <stddef.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "lib/mod/landing/intake/tests/intake_kit.h"
@@ -35,7 +36,7 @@ landing_brought intake_kit_offer(uint32_t word, uint32_t mark) {
 static landing_answered answer_after(evtest_rc code) {
     landing_answered event = {0};
     if (code != EVTEST_OK || intake_kit_count(INTAKE_BIND_ANSWERED) != 1) return event;
-    (void)intake_kit_out(INTAKE_BIND_ANSWERED, 0, &event, sizeof event);
+    if (!intake_kit_out(INTAKE_BIND_ANSWERED, 0, &event, sizeof event)) abort();
     return event;
 }
 

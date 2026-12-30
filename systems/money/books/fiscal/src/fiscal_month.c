@@ -8,7 +8,7 @@
 typedef struct fiscal_mirrored {
     int64_t sums[FISCAL_KINDS][BOOKS_AMOUNTS];
     bool complete[FISCAL_KINDS];
-    unsigned devices;
+    uint32_t devices;
 } fiscal_mirrored;
 
 static void add_figures(int64_t sum[], const int64_t figures[]) {

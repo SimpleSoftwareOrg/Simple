@@ -5,7 +5,7 @@
 
 enum { TAIL_BYTES = 128, EVENT_MARK = 0xc0 };
 
-void ask_bench_series_id(uint8_t identity[16], unsigned number) {
+void ask_bench_series_id(uint8_t identity[16], uint32_t number) {
     memset(identity, 0, VENUE_CALENDAR_ID_BYTES);
     identity[0] = ASK_BENCH_SERIES_MARK;
     identity[14] = (number >> 8) & UINT8_MAX;
@@ -27,7 +27,7 @@ bool ask_bench_brand(uint8_t brand, const char *name) {
     return ask_bench_fold(CALENDAR_BRAND_SET, buffer, testfit_u32(sizeof fixed + length), false) == EVTEST_OK;
 }
 
-bool ask_bench_series(unsigned number, const char *name) {
+bool ask_bench_series(uint32_t number, const char *name) {
     unsigned char buffer[TAIL_BYTES] = {0};
     size_t length = strlen(name);
     calendar_put_series fixed = {.name_bytes = testfit_u16(length)};

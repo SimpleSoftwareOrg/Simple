@@ -1,4 +1,5 @@
 #include <stddef.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "lib/mod/keyring/tests/keyring_bench.h"
@@ -162,7 +163,7 @@ bool keyring_bench_yes(acts_accepted *yes) {
 acts_accepted keyring_bench_yes_out(uint16_t opener, uint8_t why) {
     const keyring_opener *row = keyring_bench_opener(opener);
     acts_asked asked = {.reference = ++last_act, .kind = ACTS_MACHINE_OUT, .asker_class = ACTS_ASKER_PERSON, .asking_part = ACTS_PART_KEYS};
-    if (row != NULL) (void)keyring_out_digest(row, why, asked.subject_digest);
+    if (row != NULL && !keyring_out_digest(row, why, asked.subject_digest)) abort();
     return yes_to(&asked, last_act);
 }
 

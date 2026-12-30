@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/money/view_cash_books/tests/view_cash_books_model.h"
 
 enum { ENTRY_SLOTS = 6144, NIGHTS_SLOTS = 1024, BUDGET = 24000, RESERVE = 128 };
@@ -190,7 +191,7 @@ static int64_t till_cash(const money_ledger_shared_ledger *ledger, int64_t night
 
 static bool night_final(const money_sales_shared_sales *sales, int64_t night) {
     if (night < MONEY_NIGHT_MIN || night > MONEY_NIGHT_MAX) return false;
-    return sales->taken_up_to_utc >= eutime_night_start_utc((int32_t)night + 1, 7200);
+    return sales->taken_up_to_utc >= eutime_night_start_utc(testfit_signed_i32(night) + 1, 7200);
 }
 
 static night_view view_of(const model_state *state, int64_t night) {

@@ -89,7 +89,7 @@ static void beat_on_ask(const ev_view *view, const ev_head *head, const unsigned
     if (ask.act == ACT_LEFT || ask.act == ACT_BOTH) emit_note(out, TOCK_LEFT, ask.value);
     if (ask.act == ACT_RIGHT || ask.act == ACT_BOTH) emit_note(out, TOCK_RIGHT, ask.value);
     if (ask.act == ACT_LOST) emit_note(out, TOCK_LOST, ask.value);
-    if (ask.act == ACT_REFUSE) (void)ev_reserve(out, TOCK_ASK, sizeof ask);
+    if (ask.act == ACT_REFUSE) testfit_sure(ev_reserve(out, TOCK_ASK, sizeof ask) == NULL);
 }
 
 static void desk_on_ask(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
@@ -99,7 +99,7 @@ static void desk_on_ask(const ev_view *view, const ev_head *head, const unsigned
     memcpy(&ask, payload, sizeof ask);
     if (ask.act == ACT_LEFT || ask.act == ACT_BOTH) emit_note(out, CALM_DONE, ask.value);
     if (ask.act == ACT_RIGHT || ask.act == ACT_BOTH) emit_note(out, CALM_NOTE, ask.value);
-    if (ask.act == ACT_REFUSE) (void)ev_reserve(out, CALM_ASK, sizeof ask);
+    if (ask.act == ACT_REFUSE) testfit_sure(ev_reserve(out, CALM_ASK, sizeof ask) == NULL);
 }
 
 static void bell_on_ask(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {

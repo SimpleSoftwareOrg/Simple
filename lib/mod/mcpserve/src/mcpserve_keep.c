@@ -23,14 +23,14 @@ static const mcpserve_kept_row *row_of(const mcpserve_work *work, const uint8_t 
     return index < MCPSERVE_KEPT_ROWS ? &kept->rows[index] : NULL;
 }
 
-static bool note(mcpserve_work *work, core_str_t answer, const uint8_t *hash, uint8_t how) {
+static void note(mcpserve_work *work, core_str_t answer, const uint8_t *hash, uint8_t how) {
     mcpserve_answer_kept event;
     memset(&event, 0, sizeof event);
     event.conn = work->conn;
     event.bytes = mcpserve_answer_bytes(answer.len);
     event.how = how;
     memcpy(event.hash, hash, sizeof event.hash);
-    return mcpserve_emit_answer_kept(work->out, &event);
+    mcpserve_emit_answer_kept(work->out, &event);
 }
 
 bool mcpserve_send_kept(mcpserve_work *work, core_str_t answer) {
@@ -44,7 +44,7 @@ bool mcpserve_send_kept(mcpserve_work *work, core_str_t answer) {
     event.conn = work->conn;
     event.bytes = mcpserve_answer_bytes(answer.len);
     if (!mcpserve_emit_send_blob(work->out, &event)) return false;
-    (void)note(work, answer, event.hash, MCPSERVE_KEPT_BY_BLOB);
+    note(work, answer, event.hash, MCPSERVE_KEPT_BY_BLOB);
     return true;
 }
 
@@ -82,9 +82,9 @@ void mcpserve_keep(mcpserve_work *work, core_str_t answer) {
     if (!keeps(work, answer, hash)) return;
     row = row_of(work, hash);
     if (row == NULL) {
-        (void)note(work, answer, hash, MCPSERVE_KEPT_SEEN);
+        note(work, answer, hash, MCPSERVE_KEPT_SEEN);
         return;
     }
     if (row->phase != MCPSERVE_KEPT_ONCE || row->bytes != answer.len || memcmp(row->hash, hash, sizeof row->hash) != 0) return;
-    if (stream_whole(work, answer, hash)) (void)note(work, answer, hash, MCPSERVE_KEPT_STREAMED);
+    if (stream_whole(work, answer, hash)) note(work, answer, hash, MCPSERVE_KEPT_STREAMED);
 }

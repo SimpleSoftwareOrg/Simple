@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/staff/view_report/tests/view_report_bench.h"
 
 enum { SENT_BYTES = STAFF_ANSWERED_REPORT_BYTES + VR_TEXT_MAX + 16, SYSTEM_NUMBER = 1, STAFF_SLOT = 4, ROW_BYTES = 4096, SECONDS = 1000000 };
@@ -50,7 +51,7 @@ evtest_rc vr_deliver_bytes(const staff_answered_report *answered, const unsigned
     staff_answered_report fixed = *answered;
     evtest_event event = {.kind = STAFF_ANSWERED_REPORT, .len = STAFF_ANSWERED_REPORT_BYTES + length, .payload = sent,
                           .time_us = 0, .stored = true};
-    fixed.text_bytes = (uint16_t)length;
+    fixed.text_bytes = testfit_u16(length);
     memset(sent, 0, sizeof sent);
     memcpy(sent, &fixed, sizeof fixed);
     if (length > 0) memcpy(sent + sizeof fixed, tail, length);
@@ -59,7 +60,7 @@ evtest_rc vr_deliver_bytes(const staff_answered_report *answered, const unsigned
 }
 
 evtest_rc vr_deliver(const staff_answered_report *answered, const char *tail) {
-    return vr_deliver_bytes(answered, (const unsigned char *)tail, (uint32_t)strlen(tail));
+    return vr_deliver_bytes(answered, (const unsigned char *)tail, testfit_u32(strlen(tail)));
 }
 
 static bool render_payload(const unsigned char *payload, uint32_t bytes, core_str_t *text, bool *is_error) {
@@ -146,7 +147,7 @@ static void *no_scratch(ev_out *out, uint32_t *bytes) {
 }
 
 const vr_direct_run *vr_direct(const staff_answered_report *answered, const char *tail, uint32_t flags) {
-    return vr_direct_bytes(answered, (const unsigned char *)tail, (uint32_t)strlen(tail), flags);
+    return vr_direct_bytes(answered, (const unsigned char *)tail, testfit_u32(strlen(tail)), flags);
 }
 
 const vr_direct_run *vr_direct_bytes(const staff_answered_report *answered, const unsigned char *tail, uint32_t tail_bytes, uint32_t flags) {
@@ -165,7 +166,7 @@ const vr_direct_run *vr_direct_bytes(const staff_answered_report *answered, cons
                     .time_us = vr_now() * SECONDS};
     unsigned char payload[STAFF_ANSWERED_REPORT_BYTES];
     staff_answered_report fixed = *answered;
-    if ((flags & VR_DIRECT_RAW) == 0) fixed.text_bytes = (uint16_t)tail_bytes;
+    if ((flags & VR_DIRECT_RAW) == 0) fixed.text_bytes = testfit_u16(tail_bytes);
     memcpy(payload, &fixed, sizeof payload);
     memset(run, 0, sizeof *run);
     view_report_module.handlers[0].handle(&view, &head, payload, &out);

@@ -168,6 +168,10 @@ bool order_kit_start(uint64_t starts) {
     return evtest_kit_start(&kit, starts, now_us()) == EVTEST_OK && outputs_are_sound();
 }
 
+bool order_kit_start_filled(uint64_t starts) {
+    return order_app(&settings.homes, &settings.projects) != NULL && order_kit_start(starts);
+}
+
 static const hands_order *order_of_move(uint64_t order) {
     uint32_t bytes = 0;
     const hands_state *state = evtest_state(&kit.bench, "landing.hands", &bytes);

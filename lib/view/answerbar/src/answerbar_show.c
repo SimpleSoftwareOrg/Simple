@@ -6,13 +6,11 @@ void answerbar_init(answerbar_bar *bar, screenasks_book *book) {
     *bar = (answerbar_bar){.book = book};
 }
 
-static bool show_open(answerbar_bar *bar, const answerbar_moment *moment) {
+static void show_open(answerbar_bar *bar, const answerbar_moment *moment) {
     screenasks_question question = {.person = bar->person, .part = 1, .parts = 1, .offers_yes = true, .argument_bytes = SCREENASKS_HASH_BYTES};
     memcpy(question.shown, bar->shown, sizeof question.shown);
     memcpy(question.arguments, bar->offer, sizeof bar->offer);
-    if (screenasks_open(bar->book, &question, &moment->fresh, moment->now) != SCREENASKS_OPENED) return false;
-    bar->number = moment->fresh;
-    return true;
+    if (screenasks_open(bar->book, &question, &moment->fresh, moment->now) == SCREENASKS_OPENED) bar->number = moment->fresh;
 }
 
 bool answerbar_alive(const answerbar_bar *bar, uint64_t now) {
@@ -21,12 +19,11 @@ bool answerbar_alive(const answerbar_bar *bar, uint64_t now) {
     return screenasks_look(bar->book, &press, &held);
 }
 
-answerbar_told answerbar_again(answerbar_bar *bar, const answerbar_moment *moment, answerbar_notice notice) {
+void answerbar_again(answerbar_bar *bar, const answerbar_moment *moment, answerbar_notice notice) {
     bar->phase = ANSWERBAR_ASKING;
     bar->notice = notice;
     bar->remarks = bar->written;
-    if (!answerbar_alive(bar, moment->now)) (void)show_open(bar, moment);
-    return ANSWERBAR_AGAIN;
+    if (!answerbar_alive(bar, moment->now)) show_open(bar, moment);
 }
 
 static uint32_t show_back(const answerbar_bar *bar) {
@@ -66,14 +63,14 @@ static void show_begin(answerbar_bar *bar, const answerbar_decision *decision, c
 static void show_same(answerbar_bar *bar, const answerbar_decision *decision, const answerbar_moment *moment) {
     bar->written = decision->remarks;
     if (bar->phase == ANSWERBAR_TOUCHING && moment->now > bar->pressed + ANSWERBAR_TOUCH_MS) {
-        (void)answerbar_again(bar, moment, ANSWERBAR_NOT_TOUCHED);
+        answerbar_again(bar, moment, ANSWERBAR_NOT_TOUCHED);
     }
     if (bar->phase == ANSWERBAR_TOUCHING && bar->remarks != decision->remarks) {
-        (void)answerbar_again(bar, moment, ANSWERBAR_REMARKS_CHANGED);
+        answerbar_again(bar, moment, ANSWERBAR_REMARKS_CHANGED);
     }
     if (bar->phase != ANSWERBAR_ASKING) return;
     bar->remarks = decision->remarks;
-    if (!answerbar_alive(bar, moment->now)) (void)show_open(bar, moment);
+    if (!answerbar_alive(bar, moment->now)) show_open(bar, moment);
 }
 
 static bool show_stands(const answerbar_bar *bar, uint64_t person) {
@@ -100,14 +97,14 @@ bool answerbar_show(answerbar_bar *bar, const answerbar_decision *decision, cons
     show_begin(bar, decision, moment);
     memcpy(bar->offer, offer, sizeof bar->offer);
     if (changed) bar->notice = ANSWERBAR_WORK_CHANGED;
-    if (show_open(bar, moment)) return true;
+    show_open(bar, moment);
+    if (answerbar_alive(bar, moment->now)) return true;
     answerbar_init(bar, bar->book);
     return false;
 }
 
 void answerbar_close(answerbar_bar *bar, const answerbar_moment *moment) {
     screenasks_press press = {.number = bar->number, .person = bar->person, .now = moment->now};
-    screenasks_question held;
-    (void)screenasks_no(bar->book, &press, &held);
+    screenasks_close(bar->book, &press);
     answerbar_init(bar, bar->book);
 }

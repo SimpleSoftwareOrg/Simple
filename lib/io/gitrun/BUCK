@@ -26,6 +26,8 @@ c_library(
     srcs = ["tests/gitrun_kit.c"],
     headers = ["tests/gitrun_kit.h"],
     exported_deps = [":gitrun"],
+    deps = ["//lib/sim/testfit:testfit"],
+    visibility = ["//lib/io/gitrun/...", "//tools/landaudit/..."],
 )
 
 c_binary(name = "gitrun_try", srcs = ["tests/gitrun_try_main.c"], deps = [":gitrun"])

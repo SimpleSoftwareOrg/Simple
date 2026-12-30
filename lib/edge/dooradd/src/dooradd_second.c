@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "lib/edge/dooradd/src/dooradd_internal.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "lib/mod/acts/catalog/acts_rules.h"
@@ -8,8 +9,8 @@
 enum { TEXT_ROOM = 160, BYTE_BITS = 8 };
 
 static const char subject_words[] = "passkey 1";
-static const int64_t act_us = (int64_t)DOORADD_ACT_MINUTES * 60 * 1000000;
-static const int64_t yes_us = (int64_t)ACTS_USE_MINUTES * 60 * 1000000;
+static const int64_t act_us = (int64_t)DOORADD_ACT_MINUTES * CORE_SECONDS_PER_MINUTE * CORE_MICROS_PER_SECOND;
+static const int64_t yes_us = (int64_t)ACTS_USE_MINUTES * CORE_SECONDS_PER_MINUTE * CORE_MICROS_PER_SECOND;
 
 typedef struct subject {
     uint8_t words[sizeof subject_words - 1u];

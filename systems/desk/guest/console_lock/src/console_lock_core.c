@@ -52,34 +52,42 @@ void console_lock_on_probed(const ev_view *view, const ev_head *head, const gues
     clockwake_after_step(out, GUEST_CLOCK_WAKE, (clockwake_need){1u, false}, state->wake_s);
 }
 
-static bool console_lock_step_tick(const console_lock_state *state, uint32_t missed, ev_out *out) {
+static bool console_lock_silent(const console_lock_state *state, uint64_t advance) {
+    return console_lock_sat_add_u32(state->ticks_since_probe, advance) > console_lock_probe_limit(state);
+}
+
+static bool console_lock_goes_on(const console_lock_state *state, uint32_t missed) {
+    if (console_lock_silent(state, (uint64_t)1u + (uint64_t)missed)) return false;
+    return console_lock_probe_free_fresh(state) || state->locked_emitted == 0u;
+}
+
+static void console_lock_step_tick(const console_lock_state *state, uint32_t missed, ev_out *out) {
     uint64_t advance = (uint64_t)1u + (uint64_t)missed;
-    uint32_t new_silence = console_lock_sat_add_u32(state->ticks_since_probe, advance);
-    if (new_silence > console_lock_probe_limit(state)) {
+    if (console_lock_silent(state, advance)) {
         if (state->locked_emitted == 0u) console_lock_send_locked(out);
-        return false;
+        return;
     }
-    if (!console_lock_probe_free_fresh(state)) return state->locked_emitted == 0u;
+    if (!console_lock_probe_free_fresh(state)) return;
     if (state->work_allowed == 0u && state->stop_emitted == 0u && state->awaiting_check == 0u &&
         console_lock_rest_after_tick(state, advance) == 0u) {
         uint32_t next = console_lock_next_pending(state, 0u, false);
         if (next < CONSOLE_SITES_MAX) console_lock_emit_site_check(state, &state->sites[next], out);
     }
-    return true;
 }
 
 void console_lock_on_tick(const ev_view *view, const ev_head *head, const guest_console_tick *event, ev_out *out) {
     const console_lock_state *state = console_lock_read_state(view);
     (void)head;
     if (state == NULL) return;
-    (void)console_lock_step_tick(state, event->missed, out);
+    console_lock_step_tick(state, event->missed, out);
 }
 
 void console_lock_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
     const console_lock_state *state = console_lock_read_state(view);
     (void)head;
     if (state == NULL) return;
-    if (console_lock_step_tick(state, event->missed, out)) {
+    console_lock_step_tick(state, event->missed, out);
+    if (console_lock_goes_on(state, event->missed)) {
         clockwake_after_tick(out, GUEST_CLOCK_WAKE, (clockwake_need){1u, false}, event);
     }
 }

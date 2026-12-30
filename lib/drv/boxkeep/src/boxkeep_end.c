@@ -7,16 +7,20 @@ void boxkeep_fail(boxkeep *keep, uint64_t now_ms) {
     keep->retry_at_ms = now_ms + keep->config.retry_ms;
 }
 
-bool boxkeep_save(boxkeep *keep, uint64_t now_ms, bool all) {
+void boxkeep_save_step(boxkeep *keep, uint64_t now_ms, bool all) {
     if (keep->failing && now_ms < keep->retry_at_ms) {
-        return false;
+        return;
     }
     if (boxout_flush(&keep->out, now_ms, all || keep->failing) != BOXOUT_OK) {
         boxkeep_fail(keep, now_ms);
-        return false;
+        return;
     }
     keep->failing = false;
-    return true;
+}
+
+bool boxkeep_save(boxkeep *keep, uint64_t now_ms, bool all) {
+    boxkeep_save_step(keep, now_ms, all);
+    return !keep->failing;
 }
 
 static uint32_t boxkeep_narrow(uint64_t value) {
@@ -40,7 +44,7 @@ bool boxkeep_finish(boxkeep *keep, uint64_t now_ms) {
         boxkeep_fail(keep, now_ms);
         return false;
     }
-    (void)pproc_close(&keep->program);
+    pproc_drop(&keep->program);
     boxkeep_release(keep);
     return true;
 }

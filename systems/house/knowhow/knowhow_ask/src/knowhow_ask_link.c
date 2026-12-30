@@ -12,7 +12,8 @@ static const knowhow_keep_article *target_of(const knowhow_ask_run *run, const k
     uint32_t number = 0;
     if (article == NULL) return NULL;
     knowhow_ask_known(run, link_keys, LINK_KEYS);
-    if (knowhow_ask_id(run->reader, "target", true, &number) != ARGS_GIVEN) return NULL;
+    number = knowhow_ask_id(run->reader, "target", true);
+    if (number == 0u) return NULL;
     if (number != article->article) return knowhow_ask_article(run, number, HOUSE_KNOWHOW_LINK);
     args_fail(run->reader, "target must be another article than article");
     return NULL;
@@ -44,11 +45,11 @@ void knowhow_ask_link(const knowhow_ask_run *run) {
     bool linked = true;
     const knowhow_keep_article *article = NULL;
     const knowhow_keep_article *target = NULL;
-    (void)knowhow_ask_id(run->reader, "article", true, &number);
+    number = knowhow_ask_id(run->reader, "article", true);
     article = knowhow_ask_article(run, number, HOUSE_KNOWHOW_LINK);
     target = target_of(run, article);
     if (target != NULL) {
-        (void)args_bool(run->reader, &linked_field, &linked);
+        linked = args_bool_or(run->reader, &linked_field, true);
         room_for(run, article, target->article, linked);
     }
     if (knowhow_ask_refused(run) || target == NULL) return;

@@ -112,7 +112,7 @@ c_library(
     name = "root_beat_kit",
     srcs = ["tests/fixture_beat.c"],
     headers = ["tests/fixture_beat.h"],
-    deps = ["//lib/mod/http/catalog:catalog"],
+    deps = ["//lib/mod/http/catalog:catalog", "//lib/sim/testfit:testfit"],
     exported_deps = [
         ":root_kit",
         "//lib/mod/clock/catalog:catalog",

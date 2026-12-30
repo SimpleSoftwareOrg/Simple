@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/drv/proc/tests/kit.h"
+#include "lib/sim/testfit/testfit.h"
 
 typedef struct kit_recipe {
     const char *program;
@@ -57,7 +58,7 @@ static void kit_build(const kit_ask *ask, ev_out *out) {
     used = kit_put(dest, used, recipe->program, fixed.program_bytes);
     used = kit_put(dest, used, recipe->cwd, fixed.cwd_bytes);
     used = kit_put(dest, used, recipe->cred, fixed.cred_ref_bytes);
-    (void)kit_put(dest, used, recipe->args, fixed.args_bytes);
+    testfit_sure(kit_put(dest, used, recipe->args, fixed.args_bytes) == len);
     ev_commit(out);
 }
 

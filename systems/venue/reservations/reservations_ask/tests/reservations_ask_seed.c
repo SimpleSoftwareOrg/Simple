@@ -5,7 +5,7 @@
 
 static venue_calendar_calendar staged;
 
-void ask_bench_resv_id(uint8_t identity[16], unsigned number) {
+void ask_bench_resv_id(uint8_t identity[16], uint32_t number) {
     static const uint8_t base[16] = {0x2b, 0x7e, 0x15, 0x16, 0x28, 0xae, 0x4d, 0x2a,
                                      0x9f, 0x15, 0x88, 0x09, 0x4f, 0x3c, 0x4a, 0x00};
     memcpy(identity, base, sizeof base);
@@ -13,7 +13,7 @@ void ask_bench_resv_id(uint8_t identity[16], unsigned number) {
     identity[15] = number & UINT8_MAX;
 }
 
-void ask_bench_event_id(uint8_t identity[16], unsigned number) {
+void ask_bench_event_id(uint8_t identity[16], uint32_t number) {
     static const uint8_t base[16] = {0x6f, 0x1c, 0x2d, 0x3e, 0x4a, 0x5b, 0x4c, 0x6d,
                                      0x8e, 0x7f, 0x0a, 0x1b, 0x2c, 0x3d, 0x4e, 0x00};
     memcpy(identity, base, sizeof base);
@@ -31,7 +31,7 @@ static venue_calendar_entry *staged_slot(void) {
     return &staged.events[VENUE_CALENDAR_EVENTS_CAP - 1u];
 }
 
-void ask_bench_event(unsigned number, int64_t start_utc, int64_t end_utc) {
+void ask_bench_event(uint32_t number, int64_t start_utc, int64_t end_utc) {
     venue_calendar_entry *entry = staged_slot();
     memset(entry, 0, sizeof *entry);
     entry->used = 1;
@@ -43,7 +43,7 @@ void ask_bench_event(unsigned number, int64_t start_utc, int64_t end_utc) {
     staged.n_events++;
 }
 
-void ask_bench_draft(unsigned number) {
+void ask_bench_draft(uint32_t number) {
     venue_calendar_entry *entry = staged_slot();
     memset(entry, 0, sizeof *entry);
     entry->used = 1;
@@ -58,7 +58,7 @@ evtest_rc ask_bench_publish_calendar(void) {
     return published;
 }
 
-evtest_rc ask_bench_reservation(unsigned resv, unsigned event, const char *table, uint8_t status) {
+evtest_rc ask_bench_reservation(uint32_t resv, uint32_t event, const char *table, uint8_t status) {
     reservations_core core;
     evtest_event record = {.kind = RESERVATIONS_SET, .len = sizeof core, .payload = &core, .time_us = 1000,
                            .stored = true};
@@ -73,7 +73,7 @@ evtest_rc ask_bench_reservation(unsigned resv, unsigned event, const char *table
     return evtest_kit_fold(ask_bench_kit(), &record);
 }
 
-evtest_rc ask_bench_booking(unsigned resv, unsigned event, uint32_t change) {
+evtest_rc ask_bench_booking(uint32_t resv, uint32_t event, uint32_t change) {
     reservations_requested requested;
     evtest_event record = {.kind = RESERVATIONS_REQUESTED, .len = sizeof requested, .payload = &requested,
                            .time_us = 1000, .stored = true};

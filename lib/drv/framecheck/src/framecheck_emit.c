@@ -2,7 +2,7 @@
 
 #include "lib/drv/framecheck/src/framecheck_internal.h"
 
-drv_push_rc framecheck_push_entry(framecheck *driver, const framecheck_pending *entry) {
+static drv_push_rc framecheck_push_entry(framecheck *driver, const framecheck_pending *entry) {
     evhost_input input = {
         .system = driver->config.kinds.system,
         .kind = entry->kind,
@@ -39,14 +39,12 @@ void framecheck_emit_done(framecheck *driver, const framecheck_done *record) {
     entry.len = FRAMECHECK_DONE_BYTES;
     memcpy(entry.payload, record, sizeof *record);
     framecheck_answers_flush(driver);
-    if (driver->pending_count == 0u && !drv_inlet_holding(&driver->inlet)) {
-        (void)framecheck_push_entry(driver, &entry);
-        return;
-    }
+
     if (driver->pending_count >= FRAMECHECK_PENDING_MAX) {
         framecheck_record_drop(driver);
         return;
     }
     driver->pending[(driver->pending_first + driver->pending_count) % FRAMECHECK_PENDING_MAX] = entry;
     driver->pending_count++;
+    if (!drv_inlet_holding(&driver->inlet)) framecheck_answers_flush(driver);
 }

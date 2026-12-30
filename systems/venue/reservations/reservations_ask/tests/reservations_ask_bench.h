@@ -53,14 +53,14 @@ typedef struct ask_bench_request {
 __attribute__((warn_unused_result)) bool reserve_ask_bench_open(void);
 __attribute__((warn_unused_result)) bool reserve_ask_bench_reset(void);
 __attribute__((warn_unused_result)) evtest_kit *ask_bench_kit(void);
-void ask_bench_resv_id(uint8_t identity[16], unsigned number);
-void ask_bench_event_id(uint8_t identity[16], unsigned number);
-void ask_bench_event(unsigned number, int64_t start_utc, int64_t end_utc);
-void ask_bench_draft(unsigned number);
+void ask_bench_resv_id(uint8_t identity[16], uint32_t number);
+void ask_bench_event_id(uint8_t identity[16], uint32_t number);
+void ask_bench_event(uint32_t number, int64_t start_utc, int64_t end_utc);
+void ask_bench_draft(uint32_t number);
 __attribute__((warn_unused_result)) venue_calendar_calendar *ask_bench_staged_calendar(void);
 __attribute__((warn_unused_result)) evtest_rc ask_bench_publish_calendar(void);
-__attribute__((warn_unused_result)) evtest_rc ask_bench_reservation(unsigned resv, unsigned event, const char *table, uint8_t status);
-__attribute__((warn_unused_result)) evtest_rc ask_bench_booking(unsigned resv, unsigned event, uint32_t change);
+__attribute__((warn_unused_result)) evtest_rc ask_bench_reservation(uint32_t resv, uint32_t event, const char *table, uint8_t status);
+__attribute__((warn_unused_result)) evtest_rc ask_bench_booking(uint32_t resv, uint32_t event, uint32_t change);
 __attribute__((warn_unused_result)) bool ask_bench_standard(void);
 __attribute__((warn_unused_result)) bool ask_bench_seeded(void);
 

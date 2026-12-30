@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/sim/machinesim/machinesim.h"
+#include "lib/sim/testfit/testfit.h"
 
 static const uint64_t BEGIN_SPAN_MS = 0x100000000u;
 
@@ -14,7 +15,7 @@ static bool die_at(machinesim *machine, uint64_t file_step) {
 
 static void boot(machinesim *machine) {
     ports_wall_time_t wall = {0};
-    (void)simclock_wall_now(&machine->clock, &wall);
+    testfit_sure(simclock_wall_now(&machine->clock, &wall) == PORTS_WALL_OK);
     simclock_init(&machine->clock, machine->begin_ms);
     simclock_wall_set(&machine->clock, wall.sec, wall.ms);
     machine->boot = simrng_u64(&machine->random);
@@ -52,10 +53,10 @@ void machinesim_wall_jump(machinesim *machine, int64_t by_ms) {
         seconds--;
         rest_ms += SECOND_MS;
     }
-    (void)simclock_wall_now(&jumped, &wall);
+    testfit_sure(simclock_wall_now(&jumped, &wall) == PORTS_WALL_OK);
     simclock_wall_set(&jumped, wall.sec + seconds, wall.ms);
     simclock_advance(&jumped, (uint64_t)rest_ms);
-    (void)simclock_wall_now(&jumped, &wall);
+    testfit_sure(simclock_wall_now(&jumped, &wall) == PORTS_WALL_OK);
     simclock_wall_set(&machine->clock, wall.sec, wall.ms);
 }
 

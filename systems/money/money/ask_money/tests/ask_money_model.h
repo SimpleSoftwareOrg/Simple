@@ -58,7 +58,7 @@ void ask_money_model_choose(model_call *call, uint16_t tool, const uint8_t selec
 __attribute__((warn_unused_result)) uint32_t ask_money_model_json(const model_call *call, char *json, size_t capacity);
 void ask_money_model_expect_of(const model_call *call, const call_request *prefix, const money_venue_venue *venue,
                      model_expect *want);
-void model_event_id(uint8_t identity[16], unsigned number);
+void model_event_id(uint8_t identity[16], uint32_t number);
 __attribute__((warn_unused_result)) int32_t model_night_of(int64_t start_utc);
 
 #endif

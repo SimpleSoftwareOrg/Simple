@@ -5,6 +5,7 @@
 
 #include "lib/drv/loop/tests/fixture.h"
 #include "lib/sim/simrng/simrng.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     FX_FILES = 4,
@@ -94,7 +95,7 @@ static void default_settings(void) {
 }
 
 void fx_reset_unsynced(void) {
-    (void)simfs_init(&fx_fs, fs_storage, sizeof fs_storage, FX_FILES, FX_DATA_BYTES);
+    testfit_sure(simfs_init(&fx_fs, fs_storage, sizeof fs_storage, FX_FILES, FX_DATA_BYTES));
     simclock_init(&fx_wall, FIXTURE_MONO_START);
     mono_now = FIXTURE_MONO_START;
     simrng_seed(&rng, FX_SEED);
@@ -233,11 +234,11 @@ uint64_t fx_file_size(void) {
 }
 
 void fx_space_left(uint64_t free_bytes) {
-    (void)simfs_fault(&fx_fs, &(simfs_fault_t){SIMFS_FAULT_NO_SPACE, fx_file_size() + free_bytes});
+    testfit_sure(simfs_fault(&fx_fs, &(simfs_fault_t){SIMFS_FAULT_NO_SPACE, fx_file_size() + free_bytes}));
 }
 
 void fx_space_back(void) {
-    (void)simfs_fault(&fx_fs, &(simfs_fault_t){SIMFS_FAULT_NONE, 0});
+    testfit_sure(simfs_fault(&fx_fs, &(simfs_fault_t){SIMFS_FAULT_NONE, 0}));
 }
 
 drvloop_rc loop_fx_turns(uint32_t count, uint64_t step_ms) {

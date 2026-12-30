@@ -19,6 +19,6 @@ const ev_entry *evgraft_entry_known(const ev_system *const *apps, uint16_t app_c
     if (entry == NULL || (apps == NULL && app_count > 0)) return NULL;
     if (evgraft_check_entry_bounds(entry, EVGRAFT_NONE, EVGRAFT_NONE, NULL) != EVGRAFT_OK) return NULL;
     if (evcat_entry_check(entry, &layout) != EVCAT_OK) return NULL;
-    known = evgraft_find_app_entry(&ctx, entry->name, NULL);
+    known = evgraft_find_app_entry(&ctx, entry->name);
     return known != NULL && same_layout(entry, known) ? known : NULL;
 }
