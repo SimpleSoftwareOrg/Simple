@@ -35,7 +35,7 @@ c_library(
     name = "bench",
     srcs = ["tests/limits_bench.c"],
     headers = ["tests/limits_bench.h"],
-    deps = ["//lib/base/core:core"],
+    deps = ["//lib/base/core:core", "//lib/sim/testfit:testfit"],
     exported_deps = [
         ":limits",
         "//lib/mod/clock/catalog:catalog",

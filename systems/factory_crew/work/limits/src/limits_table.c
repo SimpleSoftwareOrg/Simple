@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/base/core/parse.h"
+#include "lib/base/core/narrow.h"
 #include "systems/factory_crew/work/limits/src/limits_glue.h"
 
 enum { MICROS_IN_MILLI = 1000 };
@@ -86,8 +87,8 @@ static bool read_line(core_str_t line, limits_line *read) {
     if (!split(line, columns) || !read_state(columns[COLUMN_STATE], &read->seen.state)) return false;
     if (!read_number(columns[COLUMN_USED], UINT32_MAX, &used) || !read_times(columns, &read->seen)) return false;
     if (!read_number(columns[COLUMN_PACE], UINT64_MAX, &pace) || !read_number(columns[COLUMN_INFERRED], 1, &inferred)) return false;
-    read->seen.used_ppm = used & UINT32_MAX;
-    read->seen.pace_ppm_per_hour = pace < UINT32_MAX ? pace & UINT32_MAX : UINT32_MAX;
+    read->seen.used_ppm = core_at_most_u32(used, UINT32_MAX);
+    read->seen.pace_ppm_per_hour = core_at_most_u32(pace, UINT32_MAX);
     read->seen.known = known_of(columns);
     read->seen.source = CREW_FROM_USAGE;
     read->account = columns[COLUMN_ACCOUNT];

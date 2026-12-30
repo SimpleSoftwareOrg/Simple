@@ -4,10 +4,11 @@
 #include <string.h>
 
 #include "lib/base/core/hex.h"
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/parse.h"
 #include "systems/factory_crew/work/accounts/src/accounts_glue.h"
 
-enum { BYTE_BITS = 8, HEX_BASE = 16 };
+enum { BYTE_BITS = 8 };
 
 enum { ADD_VENDOR = 0, ADD_BASIS, ADD_OWN_WORK, ADD_BYTES };
 
@@ -23,7 +24,7 @@ static bool has_more(uint64_t value, uint32_t bytes) {
 
 static crew_account_added new_account(const accounts_turn *turn, const crew_asked *asked) {
     return (crew_account_added){.account = turn->head->seq, .person = asked->person, .login = asked->about,
-                                .login_version = asked->second & UINT32_MAX,
+                                .login_version = core_at_most_u32(asked->second, UINT32_MAX),
                                 .goal_milli = ACCOUNTS_GOAL_AT_START, .reserve_milli = ACCOUNTS_RESERVE_AT_START,
                                 .runs_at_once = ACCOUNTS_RUNS_AT_START, .name_bytes = asked->text_bytes,
                                 .vendor = byte_of(asked->value, ADD_VENDOR), .basis = byte_of(asked->value, ADD_BASIS),
@@ -80,10 +81,10 @@ uint8_t accounts_add(const accounts_turn *turn, const accounts_request *request)
 static bool read_digest(ev_bytes text, uint8_t *digest) {
     if (text.len != CORE_HEX_SIGNS_OF_BYTE * CREW_DIGEST_BYTES) return false;
     for (uint32_t index = 0; index < CREW_DIGEST_BYTES; index++) {
-        int high = core_parse_hex_nibble((char)text.bytes[CORE_HEX_SIGNS_OF_BYTE * index]);
-        int low = core_parse_hex_nibble((char)text.bytes[CORE_HEX_SIGNS_OF_BYTE * index + 1]);
-        if (high < 0 || low < 0) return false;
-        digest[index] = (high * HEX_BASE + low) & UINT8_MAX;
+        char lower[CORE_HEX_SIGNS_OF_BYTE] = {
+            core_ascii_lower((char)text.bytes[CORE_HEX_SIGNS_OF_BYTE * index]),
+            core_ascii_lower((char)text.bytes[CORE_HEX_SIGNS_OF_BYTE * index + 1])};
+        if (!core_hex_read(digest + index, (core_str_t){lower, sizeof lower}, 1)) return false;
     }
     return true;
 }

@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
+
 enum { AREA_BYTES = 262144, JOURNAL_BYTES = 8388608, STEP_BYTES = 65536, KINDS = 32, ANSWER_TEXT_MOST = 48 };
 
 static const int64_t start_us = INT64_C(1700000000000000);
@@ -147,7 +149,7 @@ bool waits_bench_answer(uint64_t said, uint64_t *seq_out) {
 
 bool waits_bench_tick(uint32_t missed) {
     uint64_t seconds = now_us == INT64_MIN ? 0 : (uint64_t)now_us / (uint64_t)WAITS_BENCH_SECOND_US;
-    return waits_bench_tick_at(seconds & UINT32_MAX, missed);
+    return waits_bench_tick_at(testfit_low_u32((int64_t)seconds), missed);
 }
 
 bool waits_bench_tick_at(uint32_t at_s, uint32_t missed) {

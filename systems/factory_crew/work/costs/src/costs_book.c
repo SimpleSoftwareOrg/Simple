@@ -342,7 +342,7 @@ uint32_t costs_day_from_us(int64_t time_us) {
     if (time_us < 0) return COSTS_DAY_UNKNOWN;
     days = time_us / day_micros;
     if (days >= (int64_t)UINT32_MAX) return COSTS_DAY_UNKNOWN;
-    result = days & UINT32_MAX;
+    result = core_at_most_u32((uint64_t)days, UINT32_MAX - 1u);
     return result;
 }
 
@@ -351,7 +351,10 @@ enum { CALENDAR_CYCLE_DAYS = 146097, CALENDAR_CYCLE_YEARS = 400, COSTS_YEAR_STEP
 static uint32_t civil_month_of(int64_t days) {
     const eutime_date date = eutime_date_of_day(core_clamp_i32(days % CALENDAR_CYCLE_DAYS));
     const int64_t year = date.year + days / CALENDAR_CYCLE_DAYS * CALENDAR_CYCLE_YEARS;
-    return (year * COSTS_YEAR_STEP + date.month) & UINT32_MAX;
+    const int64_t month = year * COSTS_YEAR_STEP + date.month;
+    uint32_t result = 0;
+    if (month < 0 || !core_narrow_u32((uint64_t)month, &result)) return COSTS_MONTH_UNKNOWN;
+    return result;
 }
 
 uint32_t costs_month_from_us(int64_t time_us) {
