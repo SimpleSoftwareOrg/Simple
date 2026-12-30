@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/rt/evlink/src/evlink_internal.h"
 
 uint32_t evlink_system_record_bytes(uint16_t catalogs, uint16_t outlets) {
@@ -32,8 +33,8 @@ static evlink_rc note_ahead(evlink *links, uint16_t system, const unsigned char 
     if (links->ahead_count >= EVLINK_AHEAD_MAX) return EVLINK_CATALOG;
     row = &links->ahead[links->ahead_count];
     row->system = system;
-    row->scope = evlink_load16(bytes);
-    row->count = evlink_load32(bytes + 4);
+    row->scope = core_load_le16(bytes);
+    row->count = core_load_le32(bytes + 4);
     memcpy(row->head, bytes + EVLINK_CATALOG_HEAD_AT, EVLINK_HEAD_BYTES);
     links->ahead_count++;
     return EVLINK_OK;
@@ -45,9 +46,9 @@ evlink_rc evlink_ahead_adopt(evlink *links, const evlink_listed *listed) {
     if (system == NULL) return EVLINK_SYSTEMS;
     for (index = 0; index < listed->catalogs; index++) {
         const unsigned char *bytes = listed->catalog_bytes + (uint32_t)index * EVLINK_CATALOG_BYTES;
-        const ev_catalog *catalog = evlink_catalog_of(system, evlink_load16(bytes));
+        const ev_catalog *catalog = evlink_catalog_of(system, core_load_le16(bytes));
         evlink_rc result;
-        if (catalog != NULL && evlink_load32(bytes + 4) <= catalog->entry_count) continue;
+        if (catalog != NULL && core_load_le32(bytes + 4) <= catalog->entry_count) continue;
         result = note_ahead(links, listed->index, bytes);
         if (result != EVLINK_OK) return result;
     }
@@ -77,8 +78,8 @@ void evlink_put_future(evlink_writer *writer, const evlink *links) {
     uint16_t index;
     for (index = 0; index < future->count && first + index < EV_MAX_SYSTEMS; index++) {
         const unsigned char *record = future->records + done;
-        uint32_t bytes = evlink_system_record_bytes(evlink_load16(record + EVLINK_CATALOGS_AT),
-                                                    evlink_load16(record + EVLINK_OUTLETS_AT));
+        uint32_t bytes = evlink_system_record_bytes(core_load_le16(record + EVLINK_CATALOGS_AT),
+                                                    core_load_le16(record + EVLINK_OUTLETS_AT));
         if (done + bytes > future->bytes) return;
         evlink_put_bytes(writer, record, EVLINK_POSITION_AT);
         evlink_put64(writer, links->targets[first + index].next);

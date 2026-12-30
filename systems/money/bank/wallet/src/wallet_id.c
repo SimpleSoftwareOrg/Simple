@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/base/core/parse.h"
 #include "systems/money/bank/wallet/src/wallet_glue.h"
 
@@ -47,7 +48,7 @@ static bool id_from_decimal(core_str_t text, uint8_t account[BANK_ID_BYTES]) {
         value = value * 10u + (uint64_t)(text.ptr[index] - '0');
     }
     memset(account, 0, BANK_ID_BYTES);
-    for (size_t index = 0; index < NUMBER_BYTES; index++) account[index] = (value >> (8u * index)) & UINT8_MAX;
+    core_store_le64(account, value);
     return true;
 }
 
@@ -65,9 +66,8 @@ bool wallet_id_from_text(core_str_t text, uint8_t account[BANK_ID_BYTES]) {
 
 static size_t decimal_text(const uint8_t account[BANK_ID_BYTES], char digits[DECIMAL_MAX_DIGITS + 2]) {
     char reversed[DECIMAL_MAX_DIGITS + 2];
-    uint64_t value = 0;
+    uint64_t value = core_load_le64(account);
     size_t count = 0;
-    for (size_t index = 0; index < NUMBER_BYTES; index++) value |= (uint64_t)account[index] << (8u * index);
     do {
         reversed[count++] = hex_digits[value % 10u];
         value /= 10u;

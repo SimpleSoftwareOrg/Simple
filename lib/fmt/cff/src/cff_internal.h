@@ -84,8 +84,6 @@ typedef struct cff_exec_t {
 
 __attribute__((warn_unused_result)) bool cff_narrow_u16(uint64_t value, uint16_t *out);
 __attribute__((warn_unused_result)) bool cff_narrow_u32(size_t value, uint32_t *out);
-__attribute__((warn_unused_result)) uint16_t cff_read_u16_be(const uint8_t *bytes);
-__attribute__((warn_unused_result)) uint32_t cff_read_u32_be(const uint8_t *bytes);
 __attribute__((warn_unused_result)) uint32_t cff_read_offset_be(const uint8_t *bytes, uint8_t off_size);
 __attribute__((warn_unused_result)) int32_t cff_u32_to_i32(uint32_t bits);
 __attribute__((warn_unused_result)) int32_t cff_i16_to_fixed(int32_t whole);

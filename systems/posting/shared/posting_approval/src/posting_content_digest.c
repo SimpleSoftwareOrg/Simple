@@ -1,3 +1,4 @@
+#include "lib/base/core/bytes.h"
 #include "systems/posting/shared/posting_approval/posting_content_digest.h"
 
 #include <string.h>
@@ -23,13 +24,6 @@ static bool digest_parts_valid(const posting_approval_content *content) {
     return true;
 }
 
-static void digest_put_le16(uint8_t out[2], uint16_t value) {
-    uint32_t low = (uint32_t)value & 0xFFu;
-    uint32_t high = ((uint32_t)value >> 8) & 0xFFu;
-    memcpy(out, &low, 1u);
-    memcpy(out + 1u, &high, 1u);
-}
-
 static size_t digest_name_len(const char *slot) {
     size_t used = 0;
     while (used < POSTING_APPROVAL_IMAGE_NAME_BYTES && slot[used] != 0) used += 1u;
@@ -40,7 +34,7 @@ static size_t digest_write_len(uint8_t *dst, size_t len) {
     uint16_t narrowed = 0;
     uint8_t raw[2];
     memcpy(&narrowed, &len, sizeof narrowed);
-    digest_put_le16(raw, narrowed);
+    core_store_le16(raw, narrowed);
     memcpy(dst, raw, 2u);
     return 2u;
 }
@@ -80,7 +74,7 @@ bool posting_approval_content_hash(const posting_approval_content *content, uint
     if (out == NULL || !digest_parts_valid(content)) return false;
     if (!sha256_of(content->text, content->text_bytes, joined + 9u)) return false;
     if (!digest_images(content, joined + 41u)) return false;
-    digest_put_le16(raw_len, content->text_bytes);
+    core_store_le16(raw_len, content->text_bytes);
     memcpy(joined, DIGEST_TAG, DIGEST_TAG_BYTES);
     joined[73] = content->image_count;
     joined[74] = raw_len[0];

@@ -1,6 +1,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/rt/evsaved/src/evsaved_internal.h"
 
 evsaved_rc evsaved_begin(evsaved *saved, const evsaved_head *head) {
@@ -10,7 +11,7 @@ evsaved_rc evsaved_begin(evsaved *saved, const evsaved_head *head) {
     evsaved_head_put(saved->window, head);
     err = files->ops->replace(files->ctx, evsaved_file_name(saved->next), saved->window, EVSAVED_HEAD_BYTES, EVSAVED_FILE_MODE);
     saved->state = err == PORTS_KFS_OK ? EVSAVED_WRITING : EVSAVED_LOOKED;
-    saved->head_crc = evsaved_load32(saved->window + EVSAVED_HEAD_CRC_AT);
+    saved->head_crc = core_load_le32(saved->window + EVSAVED_HEAD_CRC_AT);
     saved->parts = head->parts;
     saved->written = EVSAVED_HEAD_BYTES;
     saved->used = 0;
@@ -44,8 +45,8 @@ static void evsaved_fill(const evsaved *saved, const evsaved_input *part, uint32
     uint32_t from = saved->place < EVSAVED_PART_HEAD_BYTES ? EVSAVED_PART_HEAD_BYTES : saved->place;
     uint32_t stop = until < EVSAVED_PART_HEAD_BYTES + part->count ? until : EVSAVED_PART_HEAD_BYTES + part->count;
     memcpy(head, part->name.ptr, part->name.len);
-    evsaved_store64(head + EVSAVED_LENGTH_AT, part->count);
-    evsaved_store32(head + EVSAVED_INDEX_AT, saved->index);
+    core_store_le64(head + EVSAVED_LENGTH_AT, part->count);
+    core_store_le32(head + EVSAVED_INDEX_AT, saved->index);
     memset(into, 0, take);
     if (saved->place < EVSAVED_PART_HEAD_BYTES) {
         memcpy(into, head + saved->place, until < EVSAVED_PART_HEAD_BYTES ? take : EVSAVED_PART_HEAD_BYTES - saved->place);
@@ -54,7 +55,7 @@ static void evsaved_fill(const evsaved *saved, const evsaved_input *part, uint32
 }
 
 static void evsaved_part_close(evsaved *saved) {
-    evsaved_store64(saved->window + saved->used, saved->sum);
+    core_store_le64(saved->window + saved->used, saved->sum);
     saved->used += EVSAVED_PART_END_BYTES;
     saved->index++;
     saved->place = 0;

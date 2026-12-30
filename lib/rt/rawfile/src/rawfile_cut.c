@@ -1,6 +1,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/rt/rawfile/src/rawfile_internal.h"
 
 static const char rawfile_cut_suffix[] = ".cut";
@@ -47,15 +48,15 @@ bool rawfile_side_has_room(const rawfile_walk_state *walk, uint64_t length, uint
 static void put_head(unsigned char *head, const rawfile_walk_state *walk, const unsigned char *tail, uint64_t length) {
     unsigned char pair[RAWFILE_CUT_PAIR_BYTES];
     memcpy(head, rawfile_cut_magic, RAWFILE_MAGIC_BYTES);
-    rawfile_store32(head + RAWFILE_CUT_ZERO_AT, 0);
-    rawfile_store64(head + RAWFILE_CUT_OFFSET_AT, walk->start);
-    rawfile_store64(head + RAWFILE_CUT_LENGTH_AT, length);
-    rawfile_store64(head + RAWFILE_CUT_SIZE_AT, walk->start + length);
-    rawfile_store32(head + RAWFILE_CUT_HEADER_CRC_AT, walk->header_crc);
-    rawfile_store32(head + RAWFILE_CUT_GROUP_MAX_AT, walk->file->group_max);
-    rawfile_store32(pair, rawfile_crc32c(head + RAWFILE_CUT_ZERO_AT, RAWFILE_CUT_HEAD_BYTES - RAWFILE_CUT_ZERO_AT));
-    rawfile_store32(pair + 4, rawfile_crc32c(tail, (size_t)length));
-    rawfile_store32(head + RAWFILE_CUT_CRC_AT, rawfile_crc32c(pair, sizeof pair));
+    core_store_le32(head + RAWFILE_CUT_ZERO_AT, 0);
+    core_store_le64(head + RAWFILE_CUT_OFFSET_AT, walk->start);
+    core_store_le64(head + RAWFILE_CUT_LENGTH_AT, length);
+    core_store_le64(head + RAWFILE_CUT_SIZE_AT, walk->start + length);
+    core_store_le32(head + RAWFILE_CUT_HEADER_CRC_AT, walk->header_crc);
+    core_store_le32(head + RAWFILE_CUT_GROUP_MAX_AT, walk->file->group_max);
+    core_store_le32(pair, rawfile_crc32c(head + RAWFILE_CUT_ZERO_AT, RAWFILE_CUT_HEAD_BYTES - RAWFILE_CUT_ZERO_AT));
+    core_store_le32(pair + 4, rawfile_crc32c(tail, (size_t)length));
+    core_store_le32(head + RAWFILE_CUT_CRC_AT, rawfile_crc32c(pair, sizeof pair));
 }
 
 bool rawfile_side_save(const rawfile_walk_state *walk, const unsigned char *tail, uint64_t length) {

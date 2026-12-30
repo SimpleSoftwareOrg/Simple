@@ -23,17 +23,11 @@ static const core_str_t cbind_header_values[CBIND_HEADER_COUNT] = {
 };
 
 uint8_t cbind_u8_of(uint32_t value) {
-    uint8_t out = 0u;
-    uint32_t masked = value & 0xFFu;
-    memcpy(&out, &masked, sizeof out);
-    return out;
+    return value & UINT8_MAX;
 }
 
 uint16_t cbind_u16_of(uint32_t value) {
-    uint16_t out = 0u;
-    uint32_t masked = value & 0xFFFFu;
-    memcpy(&out, &masked, sizeof out);
-    return out;
+    return value & UINT16_MAX;
 }
 
 uint32_t cbind_u32_of(size_t value) {

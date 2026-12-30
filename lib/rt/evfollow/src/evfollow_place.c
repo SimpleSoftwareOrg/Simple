@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/rt/evfollow/src/evfollow_internal.h"
 
 evfollow_place evfollow_start_place(void) {
@@ -14,11 +15,8 @@ bool evfollow_same_place(const evfollow_place *first, const evfollow_place *seco
 
 static uint32_t chain_crc(uint32_t before, uint32_t crc) {
     unsigned char pair[EVFOLLOW_CHAIN_BYTES];
-    uint32_t index;
-    for (index = 0; index < 4; index++) {
-        pair[index] = (before >> (index * 8u)) & 0xFFu;
-        pair[index + 4u] = (crc >> (index * 8u)) & 0xFFu;
-    }
+    core_store_le32(pair, before);
+    core_store_le32(pair + sizeof before, crc);
     return rawfile_crc32c(pair, sizeof pair);
 }
 

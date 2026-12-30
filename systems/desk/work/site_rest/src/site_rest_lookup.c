@@ -1,14 +1,12 @@
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "systems/desk/work/site_rest/src/site_rest_internal.h"
 
 void site_rest_site_key(uint16_t site_id, uint8_t out[WORK_HASH_BYTES]) {
-    uint32_t low_byte = (uint32_t)site_id & 0xFFu;
-    uint32_t high_byte = ((uint32_t)site_id >> 8u) & 0xFFu;
     if (out == NULL) return;
     memset(out, 0, WORK_HASH_BYTES);
-    memcpy(&out[0], &low_byte, 1u);
-    memcpy(&out[1], &high_byte, 1u);
+    core_store_le16(out, site_id);
 }
 
 int64_t site_rest_add_sec_sat(int64_t base_us, uint32_t secs) {

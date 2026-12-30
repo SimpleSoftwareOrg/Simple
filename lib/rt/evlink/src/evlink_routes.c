@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/rt/evlink/src/evlink_internal.h"
 
 void evlink_routes_from_build(evlink *links) {
@@ -122,7 +123,7 @@ static bool takes(const evlink *links, const evlink_route *route, uint64_t offse
 static bool refusal_for(const rawfile_record *record, uint16_t target) {
     if (record->head.kind != EV_KIND_STEP_REFUSED || record->payload == NULL) return false;
     if (record->head.len < EVLINK_REFUSAL_ORIGIN_AT + 2u) return false;
-    return (uint32_t)evlink_load16(record->payload + EVLINK_REFUSAL_ORIGIN_AT) == (uint32_t)target + 1u;
+    return (uint32_t)core_load_le16(record->payload + EVLINK_REFUSAL_ORIGIN_AT) == (uint32_t)target + 1u;
 }
 
 static bool route_for(const evlink *links, const rawfile_record *record, uint16_t target, uint16_t *kind) {

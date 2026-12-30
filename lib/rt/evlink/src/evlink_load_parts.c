@@ -3,13 +3,14 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/rt/evlink/src/evlink_internal.h"
 
 static evlink_rc check_catalog(const evlink *links, const ev_catalog *catalog, uint16_t scope,
                                const unsigned char *stored) {
     uint8_t head[EVLINK_HEAD_BYTES];
-    if (stored == NULL || evlink_load16(stored + 2) != 0) return EVLINK_CORRUPT;
-    if (evlink_load16(stored) != scope || evlink_load32(stored + 4) != catalog->entry_count) return EVLINK_CATALOG;
+    if (stored == NULL || core_load_le16(stored + 2) != 0) return EVLINK_CORRUPT;
+    if (core_load_le16(stored) != scope || core_load_le32(stored + 4) != catalog->entry_count) return EVLINK_CATALOG;
     if (!evlink_catalog_head(links, catalog, catalog->entry_count, head)) return EVLINK_CATALOG;
     return memcmp(head, stored + EVLINK_CATALOG_HEAD_AT, EVLINK_HEAD_BYTES) == 0 ? EVLINK_OK : EVLINK_CATALOG;
 }
@@ -113,9 +114,9 @@ static bool ahead_row_sound(const evlink *links, const evlink_ahead *row, uint32
 static evlink_rc load_ahead_row(evlink *links, evlink_reader *reader, uint32_t *previous, evlink_ahead *row) {
     const unsigned char *bytes = evlink_read_bytes(reader, EVLINK_SAVED_AHEAD_BYTES);
     if (bytes == NULL) return EVLINK_CORRUPT;
-    row->system = evlink_load16(bytes);
-    row->scope = evlink_load16(bytes + 2);
-    row->count = evlink_load32(bytes + 4);
+    row->system = core_load_le16(bytes);
+    row->scope = core_load_le16(bytes + 2);
+    row->count = core_load_le32(bytes + 4);
     if (!ahead_row_sound(links, row, previous)) return EVLINK_CORRUPT;
     memcpy(row->head, bytes + EVLINK_SAVED_AHEAD_HEAD_AT, EVLINK_HEAD_BYTES);
     return EVLINK_OK;

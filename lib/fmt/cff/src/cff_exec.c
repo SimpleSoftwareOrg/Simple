@@ -1,3 +1,4 @@
+#include "lib/base/core/bytes.h"
 #include "lib/fmt/cff/src/cff_internal.h"
 
 #include <string.h>
@@ -15,7 +16,7 @@ static cff_rc_t cff_read_cs_short(cff_exec_t *exec) {
     if (exec->current.end - exec->current.cursor < 2u) {
         return CFF_TRUNCATED;
     }
-    uint32_t raw = (uint32_t)cff_read_u16_be(exec->face->table + exec->current.cursor);
+    uint32_t raw = (uint32_t)core_load_be16(exec->face->table + exec->current.cursor);
     exec->current.cursor += 2u;
     uint32_t extended = (raw >= 0x8000u) ? (raw | 0xFFFF0000u) : raw;
     return cff_push_num(exec, cff_i16_to_fixed(cff_u32_to_i32(extended)));
@@ -25,7 +26,7 @@ static cff_rc_t cff_read_cs_fixed(cff_exec_t *exec) {
     if (exec->current.end - exec->current.cursor < 4u) {
         return CFF_TRUNCATED;
     }
-    uint32_t raw = cff_read_u32_be(exec->face->table + exec->current.cursor);
+    uint32_t raw = core_load_be32(exec->face->table + exec->current.cursor);
     exec->current.cursor += 4u;
     return cff_push_num(exec, cff_u32_to_i32(raw));
 }

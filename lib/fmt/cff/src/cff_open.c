@@ -1,3 +1,4 @@
+#include "lib/base/core/bytes.h"
 #include "lib/fmt/cff/src/cff_internal.h"
 
 #include <string.h>
@@ -44,7 +45,7 @@ static cff_rc_t cff_index_finish_header(const uint8_t *table, size_t length, siz
     if (length - start < 3u) {
         return CFF_TRUNCATED;
     }
-    uint16_t count = cff_read_u16_be(table + start);
+    uint16_t count = core_load_be16(table + start);
     uint8_t off_size = table[start + 2u];
     if (off_size < CFF_OFF_SIZE_MIN || off_size > CFF_OFF_SIZE_MAX) {
         return CFF_BAD_OFF_SIZE;
@@ -66,7 +67,7 @@ cff_rc_t cff_index_parse(const uint8_t *table, size_t length, size_t start, cff_
     if (start > length || length - start < 2u) {
         return CFF_TRUNCATED;
     }
-    uint16_t count = cff_read_u16_be(table + start);
+    uint16_t count = core_load_be16(table + start);
     if (count == 0u) {
         out->data_end = start + 2u;
         return CFF_OK;

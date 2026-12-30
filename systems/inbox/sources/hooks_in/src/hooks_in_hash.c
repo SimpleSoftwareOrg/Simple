@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/inbox/sources/hooks_in/src/hooks_in_internal.h"
 
@@ -44,11 +45,8 @@ static bool hash_product_labeled(const hooks_in_label_wrap *wrap, uint8_t produc
 }
 
 static void put_le64(core_buf_t *buf, uint64_t value) {
-    unsigned char bytes[8];
-    for (size_t index = 0; index < 8; index++) {
-        uint64_t piece = (value >> (index * 8U)) & 0xFFU;
-        memcpy(&bytes[index], &piece, 1);
-    }
+    unsigned char bytes[sizeof value];
+    core_store_le64(bytes, value);
     core_buf_put(buf, (const char *)bytes, sizeof bytes);
 }
 

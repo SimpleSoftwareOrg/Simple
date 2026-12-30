@@ -1,18 +1,11 @@
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/fmt/pngrows/src/pngrows_internal.h"
 
 static const uint8_t PNGROWS_SIGNATURE[PNGROWS_SIGNATURE_BYTES] = {
     0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A
 };
-
-uint32_t pngrows_load_be32(const uint8_t *bytes) {
-    uint32_t first = bytes[0];
-    uint32_t second = bytes[1];
-    uint32_t third = bytes[2];
-    uint32_t fourth = bytes[3];
-    return (first << 24) | (second << 16) | (third << 8) | fourth;
-}
 
 pngrows_rc_t pngrows_check_signature(const uint8_t *bytes, size_t length) {
     if (length < PNGROWS_SIGNATURE_BYTES) {
@@ -68,8 +61,8 @@ static uint32_t pngrows_channels_for_color(uint32_t color) {
 }
 
 static pngrows_rc_t pngrows_check_dimensions(const uint8_t *data, pngrows_header_t *header) {
-    uint32_t width = pngrows_load_be32(data);
-    uint32_t height = pngrows_load_be32(data + 4);
+    uint32_t width = core_load_be32(data);
+    uint32_t height = core_load_be32(data + 4);
     pngrows_rc_t status = pngrows_check_width(width);
     if (status != PNGROWS_OK) {
         return status;
@@ -110,7 +103,7 @@ static pngrows_rc_t pngrows_check_ihdr_shape(const uint8_t *bytes, size_t length
     if (memcmp(bytes + 12, "IHDR", PNGROWS_CHUNK_TYPE_BYTES) != 0) {
         return PNGROWS_IHDR_NOT_FIRST;
     }
-    uint32_t chunk_length = pngrows_load_be32(bytes + 8);
+    uint32_t chunk_length = core_load_be32(bytes + 8);
     if (chunk_length > PNGROWS_LENGTH_MAX) {
         return PNGROWS_BAD_CHUNK_LENGTH;
     }
@@ -125,7 +118,7 @@ static pngrows_rc_t pngrows_check_ihdr_shape(const uint8_t *bytes, size_t length
 
 static pngrows_rc_t pngrows_check_ihdr_crc(const uint8_t *bytes) {
     uint32_t crc = pngrows_crc32(bytes + 12, PNGROWS_CHUNK_TYPE_BYTES + PNGROWS_IHDR_BYTES);
-    if (crc != pngrows_load_be32(bytes + 29)) {
+    if (crc != core_load_be32(bytes + 29)) {
         return PNGROWS_BAD_CRC;
     }
     return PNGROWS_OK;

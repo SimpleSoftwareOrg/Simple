@@ -1,9 +1,10 @@
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "lib/mod/advicebook/catalog/src/advicebook_inner.h"
 
-enum { DIGEST_BYTES = 8, PROJECT_BYTES = 4, BEFORE_NAMES = PROJECT_BYTES + 2 };
+enum { PROJECT_BYTES = sizeof(uint32_t), BEFORE_NAMES = PROJECT_BYTES + 2 };
 
 static bool texts_fit(const advicebook_figures *figures, ev_bytes tail) {
     uint32_t names = (uint32_t)figures->screen_bytes + figures->element_bytes;
@@ -49,11 +50,11 @@ uint64_t advicebook_digest(const advicebook_figures *figures, ev_bytes tail) {
     size_t names = (size_t)figures->screen_bytes + figures->element_bytes;
     uint64_t digest = 0;
     if (!texts_fit(figures, tail)) return 0;
-    for (uint32_t index = 0; index < PROJECT_BYTES; index++) subject[index] = figures->project >> 8 * index & UINT8_MAX;
+    core_store_le32(subject, figures->project);
     subject[PROJECT_BYTES] = figures->kind;
     subject[PROJECT_BYTES + 1] = figures->screen_bytes & UINT8_MAX;
     memcpy(subject + BEFORE_NAMES, tail.bytes, names);
     if (!sha256_of(subject, BEFORE_NAMES + names, whole)) return 0;
-    for (uint32_t index = DIGEST_BYTES; index > 0; index--) digest = digest << 8 | whole[index - 1];
+    digest = core_load_le64(whole);
     return digest == 0 ? 1 : digest;
 }

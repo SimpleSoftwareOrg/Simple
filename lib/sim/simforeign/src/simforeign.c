@@ -1,3 +1,4 @@
+#include "lib/base/core/bytes.h"
 #include "lib/sim/simforeign/simforeign.h"
 
 #include <string.h>
@@ -51,12 +52,6 @@ ports_foreign simforeign_port(simforeign *folder) {
     return (ports_foreign){.ops = &simforeign_ops, .context = folder};
 }
 
-static void simforeign_put_word(unsigned char *place, uint32_t value) {
-    for (uint32_t step = 0u; step < 4u; step++) {
-        place[step] = (value >> (24u - 8u * step)) & UINT8_MAX;
-    }
-}
-
 static uint32_t simforeign_crc(const unsigned char *bytes, size_t len) {
     uint32_t crc = UINT32_MAX;
     for (size_t index = 0u; index < len; index++) {
@@ -73,8 +68,8 @@ size_t simforeign_picture_head(unsigned char *bytes, size_t cap, uint32_t width,
         return 0u;
     }
     memcpy(bytes, simforeign_head, sizeof simforeign_head);
-    simforeign_put_word(bytes + SIMFOREIGN_WIDTH_START, width);
-    simforeign_put_word(bytes + SIMFOREIGN_HEIGHT_START, height);
-    simforeign_put_word(bytes + SIMFOREIGN_CRC_PLACE, simforeign_crc(bytes + SIMFOREIGN_CRC_START, SIMFOREIGN_CRC_BYTES));
+    core_store_be32(bytes + SIMFOREIGN_WIDTH_START, width);
+    core_store_be32(bytes + SIMFOREIGN_HEIGHT_START, height);
+    core_store_be32(bytes + SIMFOREIGN_CRC_PLACE, simforeign_crc(bytes + SIMFOREIGN_CRC_START, SIMFOREIGN_CRC_BYTES));
     return sizeof simforeign_head;
 }

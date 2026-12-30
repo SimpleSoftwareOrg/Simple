@@ -1,6 +1,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/base/core/narrow.h"
 #include "lib/rt/rawfile/src/rawfile_internal.h"
 
@@ -50,7 +51,7 @@ static rawfile_rc read_loose(const rawfile *file, rawfile_cursor *cursor, const 
     cursor->window_bytes = 0;
     result = read_into(file, cursor->offset, cursor->window, RAWFILE_FRAME_BYTES);
     if (result != RAWFILE_OK) return result;
-    *size = rawfile_load32(cursor->window + RAWFILE_SIZE_AT);
+    *size = core_load_le32(cursor->window + RAWFILE_SIZE_AT);
     if (!size_fits(file, cursor, *size)) return RAWFILE_CORRUPT;
     *record_bytes = cursor->window;
     return read_into(file, cursor->offset + RAWFILE_FRAME_BYTES, cursor->window + RAWFILE_FRAME_BYTES,
@@ -62,7 +63,7 @@ static rawfile_rc load_record(const rawfile *file, rawfile_cursor *cursor, const
     if (result != RAWFILE_OK) return result;
     if (!window_holds(cursor, RAWFILE_FRAME_BYTES)) return read_loose(file, cursor, record_bytes, size);
     *record_bytes = cursor->window + (cursor->offset - cursor->window_at);
-    *size = rawfile_load32(*record_bytes + RAWFILE_SIZE_AT);
+    *size = core_load_le32(*record_bytes + RAWFILE_SIZE_AT);
     if (!size_fits(file, cursor, *size)) return RAWFILE_CORRUPT;
     result = top_up(file, cursor, *size);
     if (result != RAWFILE_OK) return result;

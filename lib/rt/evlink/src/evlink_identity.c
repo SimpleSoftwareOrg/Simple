@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/rt/evcat/evcat.h"
 #include "lib/rt/evlink/src/evlink_internal.h"
 
@@ -19,15 +20,15 @@ static evlink_rc head_matches(const evlink *links, const ev_catalog *catalog, ui
 }
 
 static evlink_rc frame_catalog(const unsigned char *bytes, uint32_t *lowest) {
-    uint16_t scope = evlink_load16(bytes);
-    if (scope < *lowest || scope >= EV_SCOPE_COUNT || evlink_load16(bytes + 2) != 0) return EVLINK_CORRUPT;
+    uint16_t scope = core_load_le16(bytes);
+    if (scope < *lowest || scope >= EV_SCOPE_COUNT || core_load_le16(bytes + 2) != 0) return EVLINK_CORRUPT;
     *lowest = (uint32_t)scope + 1u;
-    return evlink_load32(bytes + 4) > EV_MAX_ENTRIES ? EVLINK_CATALOG : EVLINK_OK;
+    return core_load_le32(bytes + 4) > EV_MAX_ENTRIES ? EVLINK_CATALOG : EVLINK_OK;
 }
 
 static evlink_rc check_listed(evlink_pass *pass, const ev_system *system, const unsigned char *bytes) {
-    const ev_catalog *catalog = evlink_catalog_of(system, evlink_load16(bytes));
-    uint32_t entries = evlink_load32(bytes + 4);
+    const ev_catalog *catalog = evlink_catalog_of(system, core_load_le16(bytes));
+    uint32_t entries = core_load_le32(bytes + 4);
     if (catalog != NULL && entries <= catalog->entry_count) {
         return head_matches(pass->links, catalog, entries, bytes + EVLINK_CATALOG_HEAD_AT);
     }

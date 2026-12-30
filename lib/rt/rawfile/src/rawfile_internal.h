@@ -63,12 +63,6 @@ typedef struct rawfile_walk_state {
     uint32_t header_crc;
 } rawfile_walk_state;
 
-__attribute__((warn_unused_result)) uint16_t rawfile_load16(const unsigned char *bytes);
-__attribute__((warn_unused_result)) uint32_t rawfile_load32(const unsigned char *bytes);
-__attribute__((warn_unused_result)) uint64_t rawfile_load64(const unsigned char *bytes);
-void rawfile_store16(unsigned char *bytes, uint16_t value);
-void rawfile_store32(unsigned char *bytes, uint32_t value);
-void rawfile_store64(unsigned char *bytes, uint64_t value);
 __attribute__((warn_unused_result)) bool rawfile_aligned(const void *pointer);
 __attribute__((warn_unused_result)) uint64_t rawfile_round8(uint64_t value);
 __attribute__((warn_unused_result)) bool rawfile_all_zero(const unsigned char *bytes, uint64_t from, uint64_t until);

@@ -49,7 +49,6 @@ typedef struct pngrows_parse_t {
     bool have_iend;
 } pngrows_parse_t;
 
-__attribute__((warn_unused_result)) uint32_t pngrows_load_be32(const uint8_t *bytes);
 __attribute__((warn_unused_result)) uint32_t pngrows_crc32(const uint8_t *bytes, size_t length);
 __attribute__((warn_unused_result)) pngrows_rc_t pngrows_check_signature(const uint8_t *bytes, size_t length);
 __attribute__((warn_unused_result)) pngrows_rc_t pngrows_parse_ihdr_fields(const uint8_t *data, size_t length, pngrows_header_t *header);

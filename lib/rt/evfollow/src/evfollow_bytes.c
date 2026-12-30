@@ -2,15 +2,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/rt/evfollow/src/evfollow_internal.h"
-
-uint32_t evfollow_load32(const unsigned char *bytes) {
-    return (uint32_t)bytes[0] | ((uint32_t)bytes[1] << 8) | ((uint32_t)bytes[2] << 16) | ((uint32_t)bytes[3] << 24);
-}
-
-uint64_t evfollow_load64(const unsigned char *bytes) {
-    return (uint64_t)evfollow_load32(bytes) | ((uint64_t)evfollow_load32(bytes + 4) << 32);
-}
 
 bool evfollow_all_zero(const unsigned char *bytes, uint32_t from, uint32_t until) {
     uint32_t index;
@@ -22,10 +15,10 @@ bool evfollow_all_zero(const unsigned char *bytes, uint32_t from, uint32_t until
 
 evfollow_commit_fields evfollow_commit_of(const rawfile_record *record) {
     evfollow_commit_fields fields;
-    fields.group_bytes = evfollow_load32(record->body + EVFOLLOW_COMMIT_BYTES_AT);
-    fields.records = evfollow_load32(record->body + EVFOLLOW_COMMIT_RECORDS_AT);
-    fields.group_number = evfollow_load64(record->body + EVFOLLOW_COMMIT_NUMBER_AT);
-    fields.file_value = evfollow_load64(record->body + EVFOLLOW_COMMIT_VALUE_AT);
+    fields.group_bytes = core_load_le32(record->body + EVFOLLOW_COMMIT_BYTES_AT);
+    fields.records = core_load_le32(record->body + EVFOLLOW_COMMIT_RECORDS_AT);
+    fields.group_number = core_load_le64(record->body + EVFOLLOW_COMMIT_NUMBER_AT);
+    fields.file_value = core_load_le64(record->body + EVFOLLOW_COMMIT_VALUE_AT);
     return fields;
 }
 

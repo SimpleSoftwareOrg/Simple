@@ -43,10 +43,6 @@ typedef struct evsaved_entry {
     char name[EVSAVED_NAME_MOST + 1];
 } evsaved_entry;
 
-__attribute__((warn_unused_result)) uint32_t evsaved_load32(const unsigned char *bytes);
-__attribute__((warn_unused_result)) uint64_t evsaved_load64(const unsigned char *bytes);
-void evsaved_store32(unsigned char *bytes, uint32_t value);
-void evsaved_store64(unsigned char *bytes, uint64_t value);
 __attribute__((warn_unused_result)) uint32_t evsaved_round8(uint32_t value);
 __attribute__((warn_unused_result)) bool evsaved_all_zero(const unsigned char *bytes, uint32_t from, uint32_t until);
 __attribute__((warn_unused_result)) bool evsaved_name_sound(core_str_t name);
