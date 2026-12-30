@@ -22,7 +22,7 @@ static bool named_before(const list_walk *walk, size_t index, uint8_t found) {
 }
 
 static bool refused(const list_walk *walk) {
-    (void)argpick_refuse(walk->reader, walk->field);
+    argpick_tell_bad(walk->reader, walk->field);
     return false;
 }
 
@@ -45,7 +45,9 @@ static args_rc keep_names(const list_walk *walk) {
     }
     chosen = argpick_room(walk->reader, count, 1, 1);
     if (count > 0 && chosen == NULL) return argpick_broken(walk->reader);
-    for (size_t index = 0; index < count; index++) (void)word_at(walk, index, &chosen[index]);
+    for (size_t index = 0; index < count; index++) {
+        if (!word_at(walk, index, &chosen[index])) return argpick_broken(walk->reader);
+    }
     walk->list->chosen = chosen;
     walk->list->used = (uint32_t)count;
     return ARGS_GIVEN;

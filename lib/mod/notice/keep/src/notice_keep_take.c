@@ -119,7 +119,7 @@ static void report_full(notice_keep_job *job) {
     const noticerule_row *rule = notice_keep_rule(job->table, job->table->full_kind);
     notice_raise raise = {.kind = job->table->full_kind, .source = job->head.seq, .source_system = job->system,
                           .title_bytes = sizeof full_title - 1, .words_bytes = sizeof full_words - 1};
-    entry_wish wish = {.raise = &raise, .tail = {.bytes = text, .len = sizeof full_title + sizeof full_words - 2},
+    entry_wish wish = {.raise = &raise, .tail = {.bytes = text, .len = (sizeof full_title - 1) + (sizeof full_words - 1)},
                        .held_most = NOTICE_BOOK_ROWS};
     if (rule == NULL || job->table->full_kind == 0) return;
     memcpy(text, full_title, sizeof full_title - 1);

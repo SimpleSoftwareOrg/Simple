@@ -114,7 +114,6 @@ static pageblocks_state read_ask(pageblocks *look, const read_work *work) {
     look->answered = work->index;
     if (!read_text(look, work->index, &text, look->asked)) return PAGEBLOCKS_FAILED;
     if (json_parse(&look->arena, core_buf_str(&text), &limits, &source.arguments, NULL) != JSON_OK) return PAGEBLOCKS_FAILED;
-    (void)core_buf_cstr(&text);
     look->slots[work->index].batch = read_batch(source.arguments);
     if (!read_recorded(look, work->index, &source)) return PAGEBLOCKS_FAILED;
     pageblocks_state state = look->own.asks.read(look->own.asks.context, &look->own.ask, &source, &look->held);
@@ -204,7 +203,7 @@ void pageblocks_read_one(pageblocks *look) {
     if (index != READ_NONE) {
         read_work work = read_work_of(look, index);
         look->turn = index;
-        (void)pageblocks_handed(look, index, &state);
+        if (!pageblocks_handed(look, index, &state)) state = SCREENFRAME_FAILED;
         if (state != SCREENFRAME_ROWS) {
             read_without(look, &work, state);
         } else if (!held && read_late(look)) {

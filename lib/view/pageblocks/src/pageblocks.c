@@ -7,13 +7,17 @@
 
 enum { BLOCKS_IDLE = 0, BLOCKS_PLAN, BLOCKS_READ, BLOCKS_WRITE, BLOCKS_CLOSE };
 
-bool pageblocks_open(pageblocks *look, void *bytes, size_t capacity) {
-    if (look == NULL) return false;
+static void blocks_open(pageblocks *look, void *bytes, size_t capacity) {
     memset(look, 0, sizeof *look);
-    if (bytes == NULL || !core_arena_init(&look->arena, bytes, capacity)) return false;
+    if (bytes == NULL || !core_arena_init(&look->arena, bytes, capacity)) return;
     look->bytes = bytes;
     look->capacity = capacity;
-    return true;
+}
+
+bool pageblocks_open(pageblocks *look, void *bytes, size_t capacity) {
+    if (look == NULL) return false;
+    blocks_open(look, bytes, capacity);
+    return look->bytes != NULL;
 }
 
 void pageblocks_drop(pageblocks *look) {
@@ -21,7 +25,7 @@ void pageblocks_drop(pageblocks *look) {
     unsigned char *bytes = look->bytes;
     size_t capacity = look->capacity;
     memset(bytes, 0, capacity);
-    (void)pageblocks_open(look, bytes, capacity);
+    blocks_open(look, bytes, capacity);
 }
 
 static bool blocks_anew(pageblocks *look) {

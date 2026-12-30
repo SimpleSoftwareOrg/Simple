@@ -90,7 +90,7 @@ static void emit_want_op(uint32_t call, uint16_t operation, uint8_t page_index, 
     outcall_want want = {.call = call, .service = SOURCES_SERVICE_REVIEWS, .operation = operation,
                          .budget_ms = REVIEWS_IN_REQUEST_BUDGET_MS, .attempts_max = 1};
     memcpy(want.arg, &arg, sizeof arg);
-    (void)reviews_in_emit_want(out, &want);
+    reviews_in_emit_want(out, &want);
 }
 
 static void ask_for_token(const reviews_in_parse_work *work, uint8_t outcome, ev_out *out) {

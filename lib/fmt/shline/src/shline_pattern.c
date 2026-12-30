@@ -19,17 +19,17 @@ static bool shline_leaf(shline_reader *reader, shline_kind kind, shline_mode mod
     if (!shline_add(reader, kind, &node)) {
         return false;
     }
-    (void)shline_take(&reader->cursor);
+    shline_pass(&reader->cursor);
     return true;
 }
 
 static void shline_class_head(shline_cursor *scan) {
-    (void)shline_take(scan);
+    shline_pass(scan);
     if (shline_one_of(shline_look(scan), "!^")) {
-        (void)shline_take(scan);
+        shline_pass(scan);
     }
     if (shline_look(scan) == ']') {
-        (void)shline_take(scan);
+        shline_pass(scan);
     }
 }
 
@@ -57,7 +57,7 @@ static bool shline_class_read(shline_reader *reader, shline_cursor scan, shline_
     while (shline_look(&reader->cursor) != '\0' && reader->cursor.cur < scan.cur) {
         shline_store(reader, node, shline_take(&reader->cursor));
     }
-    (void)shline_take(&reader->cursor);
+    shline_pass(&reader->cursor);
     return true;
 }
 
@@ -104,7 +104,7 @@ static shline_found shline_brace_part(shline_cursor *scan, size_t level) {
 static shline_found shline_brace_beyond(shline_cursor *scan) {
     shline_found found = SHLINE_FOUND_PLAIN;
     while (found == SHLINE_FOUND_PLAIN) {
-        (void)shline_take(scan);
+        shline_pass(scan);
         found = shline_brace_part(scan, 1u);
     }
     return found == SHLINE_FOUND_NONE ? SHLINE_FOUND_PLAIN : SHLINE_FOUND_FOREIGN;
@@ -162,14 +162,14 @@ static bool shline_brace(shline_reader *reader, shline_mode mode) {
 
 static bool shline_brace_next(shline_reader *reader, shline_choice *choice) {
     shline_close(reader, choice->choice);
-    (void)shline_take(&reader->cursor);
+    shline_pass(&reader->cursor);
     return shline_add(reader, SHLINE_CHOICE, &choice->choice);
 }
 
 static bool shline_brace_close(shline_reader *reader, const shline_choice *choice) {
     shline_close(reader, choice->choice);
     shline_close(reader, choice->brace);
-    (void)shline_take(&reader->cursor);
+    shline_pass(&reader->cursor);
     reader->braces--;
     return true;
 }

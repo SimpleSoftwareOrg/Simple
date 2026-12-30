@@ -35,6 +35,7 @@ c_library(
     name = "shell_kit",
     srcs = ["tests/shell_kit.c"],
     headers = ["tests/shell_kit.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [":shell"],
 )
 

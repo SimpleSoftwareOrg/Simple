@@ -62,6 +62,10 @@ __attribute__((warn_unused_result)) args_rc args_u16(args_reader *reader, const 
 __attribute__((warn_unused_result)) args_rc args_u8(args_reader *reader, const args_field *field, uint8_t *value);
 __attribute__((warn_unused_result)) args_rc args_i64(args_reader *reader, const args_field *field, int64_t *value);
 __attribute__((warn_unused_result)) args_rc args_string(args_reader *reader, const args_field *field, core_str_t *value);
+__attribute__((warn_unused_result)) bool args_bool_or(args_reader *reader, const args_field *field, bool other);
+__attribute__((warn_unused_result)) uint64_t args_u64_or(args_reader *reader, const args_field *field, uint64_t other);
+__attribute__((warn_unused_result)) int64_t args_i64_or(args_reader *reader, const args_field *field, int64_t other);
+__attribute__((warn_unused_result)) core_str_t args_string_or(args_reader *reader, const args_field *field, core_str_t other);
 void args_fail(args_reader *reader, const char *text);
 void args_fail_named(args_reader *reader, const char *name, const char *rest);
 void args_put_shown(core_buf_t *text, core_str_t value, uint8_t echo);

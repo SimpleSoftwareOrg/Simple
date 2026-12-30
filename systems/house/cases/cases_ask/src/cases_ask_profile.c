@@ -17,18 +17,16 @@ static void fail_profile(const cases_ask_run *run, uint32_t profile, uint8_t ans
     args_fail(run->reader, "Refused: only owners can make or change profiles; nothing was changed.");
 }
 
-bool cases_ask_profile(const cases_ask_run *run, uint32_t profile, uint8_t action, const cases_file_profile **found) {
+void cases_ask_profile(const cases_ask_run *run, uint32_t profile, uint8_t action, const cases_file_profile **found) {
     cases_file_viewer viewer = cases_ask_viewer(run);
     house_verdict verdict;
     *found = NULL;
-    if (args_failing(run->reader)) return false;
+    if (args_failing(run->reader)) return;
     *found = cases_file_profile_of(run->facts.people, profile);
     verdict = cases_file_profile_verdict(&viewer, *found, action);
     run->seen->profile = profile;
     cases_ask_outcome(run, verdict.audit);
-    if (verdict.answer == HOUSE_ALLOWED) return true;
-    fail_profile(run, profile, verdict.answer);
-    return false;
+    if (verdict.answer != HOUSE_ALLOWED) fail_profile(run, profile, verdict.answer);
 }
 
 void cases_ask_kept_profile(const cases_ask_run *run, uint32_t profile) {

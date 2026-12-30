@@ -13,7 +13,7 @@ static const char empty_text[] = "";
 void mcpserve_answer_taking(mcpserve_work *work, const mcpserve_taking *call, uint8_t failed, core_str_t text) {
     mcpwrap_reply reply = {*call->request, core_buf_str(&work->id_text), work->wrap.family, work->wrap.action, 1u,
                            failed, {0}, text};
-    (void)mcpserve_send_reply(work, &reply);
+    mcpserve_send_reply(work, &reply);
 }
 
 static void answer_failed(mcpserve_work *work, const mcpserve_taking *call) {
@@ -77,7 +77,7 @@ void mcpserve_send_now(mcpserve_work *work, const mcpserve_taking *call, uint32_
         return;
     }
     if (!mcpserve_emit_envelope(work, &dispatch)) return;
-    (void)mcpserve_emit_call(work, &pending, parts);
+    mcpserve_emit_call(work, &pending, parts);
 }
 
 static bool someone_waits_on(const mcpserve_calls *calls, core_str_t email) {
@@ -122,7 +122,7 @@ void mcpserve_park(mcpserve_work *work, const mcpserve_taking *call) {
         answer_failed(work, call);
         return;
     }
-    if (!mcpserve_emit_call(work, &pending, parts)) return;
+    mcpserve_emit_call(work, &pending, parts);
     if (!asked) mcpserve_ask(work, call->email, call->reader);
 }
 

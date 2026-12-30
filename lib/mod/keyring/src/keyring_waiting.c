@@ -2,13 +2,14 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/hex.h"
 #include "lib/base/core/str.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "lib/mod/keyring/src/keyring_glue.h"
 #include "lib/mod/keyring/src/keyring_inner.h"
 
 enum { MACHINE_PLACE = 2, REPLACES_PLACE = 4, BYTES_PLACE = 6, SINCE_PLACE = 8, OUT_BYTES = 16 };
-enum { SHORT_GROUPS = 5, GROUP_BYTES = 2, GROUP_SIGNS = 5, HALF_BYTE = 4, LOW_HALF = 15 };
+enum { SHORT_GROUPS = 5, GROUP_BYTES = 2, GROUP_SIGNS = 5 };
 
 static void put_number(unsigned char *place, uint64_t value, uint32_t bytes) {
     for (uint32_t index = 0; index < bytes; index++) place[index] = value >> (index * CHAR_BIT) & UINT8_MAX;
@@ -46,16 +47,11 @@ bool keyring_out_digest(const keyring_opener *opener, uint8_t why, uint8_t diges
 }
 
 bool keyring_short_form(const char *public_part, uint32_t public_bytes, char text[KEYRING_SHORT_FORM_BYTES]) {
-    static const char signs[] = "0123456789abcdef";
     uint8_t digest[SHA256_BYTES];
     memset(text, 0, KEYRING_SHORT_FORM_BYTES);
     if (!sha256_of(public_part, public_bytes, digest)) return false;
     memset(text, ' ', KEYRING_SHORT_FORM_BYTES - 1);
-    for (uint32_t index = 0; index < SHORT_GROUPS * GROUP_BYTES; index++) {
-        char *place = text + index / GROUP_BYTES * GROUP_SIGNS + index % GROUP_BYTES * 2u;
-        place[0] = signs[digest[index] >> HALF_BYTE];
-        place[1] = signs[digest[index] & LOW_HALF];
-    }
+    for (size_t group = 0; group < SHORT_GROUPS; group++) core_hex_write(text + group * GROUP_SIGNS, digest + group * GROUP_BYTES, GROUP_BYTES);
     return true;
 }
 
@@ -163,21 +159,20 @@ static void put_text(core_buf_t *text, const keyring_asked *row, const char *sho
     core_buf_put_str(text, core_str_from_cstr(". Agree only when the same stands where it was made."));
 }
 
-bool keyring_ask_act(const keyring_openers *openers, uint64_t reference, keyring_scratch *room, ev_out *out) {
+void keyring_ask_act(const keyring_openers *openers, uint64_t reference, keyring_scratch *room, ev_out *out) {
     const keyring_asked *row = &room->row;
     char short_form[KEYRING_SHORT_FORM_BYTES];
     unsigned char *tail = NULL;
     core_buf_t text;
     acts_asked asked = {.until_us = INT64_MAX, .reference = reference, .asker = row->person, .kind = keyring_act_kind(row->kind),
                         .asker_class = row->asker_class, .asking_part = ACTS_PART_KEYS};
-    if (!keyring_question_digest(openers, row, room, asked.subject_digest)) return false;
-    if (!keyring_short_form(row->public_part, row->public_bytes, short_form)) return false;
-    if (!core_buf_init(&text, room->text, sizeof room->text)) return false;
+    if (!keyring_question_digest(openers, row, room, asked.subject_digest)) return;
+    if (!keyring_short_form(row->public_part, row->public_bytes, short_form)) return;
+    if (!core_buf_init(&text, room->text, sizeof room->text)) return;
     put_text(&text, row, short_form);
     asked.text_bytes = core_buf_str(&text).len & UINT16_MAX;
     tail = keyring_emit_act_asked(out, &asked, asked.text_bytes);
-    if (tail == NULL) return false;
+    if (tail == NULL) return;
     memcpy(tail, room->text, asked.text_bytes);
     ev_commit(out);
-    return true;
 }

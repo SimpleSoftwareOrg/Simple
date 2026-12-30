@@ -340,13 +340,12 @@ dooradd_code_answer dooradd_kit_code(dooradd_kit_world *world, const char *rescu
     return dooradd_code_make(&world->setup, &wish, &world->memory, world->signs);
 }
 
-acts_open *dooradd_kit_yes(dooradd_kit_world *world) {
+void dooradd_kit_yes(dooradd_kit_world *world) {
     acts_open *row = &world->acts.rows[0];
     require(world->acts.count == 1u);
     row->person = row->whose;
     row->agreed_us = world->request.now_us;
     row->until_us = row->agreed_us + INT64_C(600000000);
-    return row;
 }
 
 void dooradd_kit_first_owner(dooradd_kit_world *world) {
@@ -377,7 +376,7 @@ void dooradd_kit_ask_second(dooradd_kit_world *world) {
 
 void dooradd_kit_second(dooradd_kit_world *world, size_t phone) {
     dooradd_kit_ask_second(world);
-    (void)dooradd_kit_yes(world);
+    dooradd_kit_yes(world);
     require(dooradd_kit_begin(world, world->body) == DOORTALK_GOOD);
     require(dooradd_kit_make(world, phone, PASSKEYSIM_NO_FAULT) == PASSKEYSIM_OK);
     random_next(world);

@@ -137,14 +137,21 @@ void exploreplan_add_stop(exploreplan_book *book, const exploreplan_row *row, co
     memcpy(stop->name, target->name, target->name_bytes);
 }
 
-bool exploreplan_remove_stop(exploreplan_book *book, uint32_t target, uint64_t version) {
+static uint32_t place_of_stop(const exploreplan_book *book, uint32_t target, uint64_t version) {
     for (uint32_t idx = 0; idx < EXPLOREPLAN_MAX_STOPS; idx++) {
-        exploreplan_pending_stop *stop = &book->stops[idx];
-        if (stop->used == 0 || stop->record.target != target || stop->record.version != version) continue;
-        memset(stop, 0, sizeof *stop);
-        return true;
+        const exploreplan_pending_stop *stop = &book->stops[idx];
+        if (stop->used != 0 && stop->record.target == target && stop->record.version == version) return idx;
     }
-    return false;
+    return EXPLOREPLAN_NO_INDEX;
+}
+
+bool exploreplan_has_stop(const exploreplan_book *book, uint32_t target, uint64_t version) {
+    return place_of_stop(book, target, version) != EXPLOREPLAN_NO_INDEX;
+}
+
+void exploreplan_remove_stop(exploreplan_book *book, uint32_t target, uint64_t version) {
+    uint32_t idx = place_of_stop(book, target, version);
+    if (idx != EXPLOREPLAN_NO_INDEX) memset(&book->stops[idx], 0, sizeof book->stops[idx]);
 }
 
 void exploreplan_drop_row(exploreplan_book *book, uint32_t row_idx, const exploreplan_off *off) {

@@ -70,7 +70,7 @@ static bool shline_mark(shline_reader *reader, uint16_t node) {
 
 static bool shline_copy(shline_reader *reader, uint16_t node) {
     uint8_t byte;
-    (void)shline_take(&reader->cursor);
+    shline_pass(&reader->cursor);
     if (!shline_at_word(reader)) {
         return false;
     }
@@ -92,7 +92,7 @@ static bool shline_output(shline_reader *reader, uint16_t node) {
         return shline_refuse(reader, reader->line->nodes[node].place);
     }
     if (byte == '>') {
-        (void)shline_take(&reader->cursor);
+        shline_pass(&reader->cursor);
         return shline_target(reader, node, SHLINE_APPEND);
     }
     return shline_target(reader, node, SHLINE_OUTPUT);
@@ -106,7 +106,7 @@ static bool shline_input(shline_reader *reader, uint16_t node) {
     if (byte != '<') {
         return shline_target(reader, node, SHLINE_INPUT);
     }
-    (void)shline_take(&reader->cursor);
+    shline_pass(&reader->cursor);
     if (shline_one_of(shline_look(&reader->cursor), "<-")) {
         return shline_refuse(reader, reader->line->nodes[node].place);
     }
@@ -146,10 +146,10 @@ static bool shline_is_assignment(shline_cursor scan) {
         return false;
     }
     while (shline_in_name(shline_look(&scan))) {
-        (void)shline_take(&scan);
+        shline_pass(&scan);
     }
     if (shline_look(&scan) == '+') {
-        (void)shline_take(&scan);
+        shline_pass(&scan);
         return shline_look(&scan) == '=';
     }
     return shline_one_of(shline_look(&scan), "=[");
@@ -187,7 +187,7 @@ static bool shline_paren(shline_reader *reader, uint16_t node) {
     const shline *line = reader->line;
     shline_cursor scan = reader->cursor;
     bool alone = line->nodes[node + 1u].kind == SHLINE_WORD && line->nodes[node + 1u].end == line->count;
-    (void)shline_take(&scan);
+    shline_pass(&scan);
     if (alone && shline_blanks(&scan) == ')') {
         return shline_refuse(reader, reader->cursor.cur);
     }

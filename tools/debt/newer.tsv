@@ -31,23 +31,6 @@
 1	0	discarded-result	//apps/club/face:day_kit	apps/club/face/tests/face_day_kit.c	pageblocks_bind	{}
 2	0	discarded-result	//apps/club/face:money_stage	apps/club/face/tests/face_money_stage.c	sheet_kit_night	{}
 1	0	discarded-result	//apps/club/face:posts_stage	apps/club/face/tests/face_posts_stage.c	posting_view_facts_pub_id	{}
-1	0	discarded-result	//apps/demo/exit:bench	apps/demo/exit/bench/bench_probe.c	bench_remove	{}
-1	0	discarded-result	//apps/demo/exit:demo_bench	apps/demo/exit/bench/demo_bench.c	bench_remove	{}
-1	0	discarded-result	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_crash.c	exit_clean_run	{}
-2	0	discarded-result	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_crash.c	exit_host_states	{}
-1	0	discarded-result	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_crash.c	exit_push_all	{}
-1	0	discarded-result	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_crash.c	exit_replay_states	{}
-3	0	discarded-result	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_crash.c	exit_run_idle	{}
-1	0	discarded-result	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_damage.c	exit_file_write	{}
-1	0	discarded-result	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_damage.c	exit_host_states	{}
-1	0	discarded-result	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_damage.c	rawfile_seal	{}
-1	0	discarded-result	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_reopen.c	exit_deliveries_of	{}
-1	0	discarded-result	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_reopen.c	simfs_fault	{}
-3	0	discarded-result	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_reopen.c	simfs_revive	{}
-2	0	discarded-result	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_rig.c	simfs_fault	{}
-1	0	discarded-result	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_rig.c	simfs_init	{}
-1	0	discarded-result	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_twice.c	simfs_fault	{}
-2	0	discarded-result	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_twice.c	simfs_revive	{}
 1	0	discarded-result	//apps/desk/app:app	apps/desk/app/desk_app.c	desk_media_clear	{}
 1	0	discarded-result	//apps/desk/app:app	apps/desk/app/desk_bridge.c	desk_app_enqueue_mon	{}
 2	0	discarded-result	//apps/desk/app:app	apps/desk/app/desk_bridge.c	desk_media_clear	{}
@@ -178,160 +161,17 @@
 1	0	discarded-result	//lib/drv/socket:socket	lib/drv/socket/src/socket_accept.c	plis_wait_some	{}
 2	0	discarded-result	//lib/drv/tailcopy:tailcopy	lib/drv/tailcopy/src/tailcopy.c	tailcopy_out	{}
 1	0	discarded-result	//lib/drv/verstore:verstore	lib/drv/verstore/src/verstore.c	verstore_settle	{}
-1	0	discarded-result	//lib/ds/buildgraph:buildgraph_kit	lib/ds/buildgraph/tests/buildgraph_kit.c	sha256_of	{}
-1	0	discarded-result	//lib/ds/faultbook:faultbook_model	lib/ds/faultbook/tests/faultbook_model_agrees.c	faultbook_apply	{}
 1	0	discarded-result	//lib/ds/goodline:goodline	lib/ds/goodline/src/goodline_question.c	begin_at_landing	{}
-1	0	discarded-result	//lib/ds/goodline:goodline_kit	lib/ds/goodline/tests/goodline_kit.c	goodline_kit_land	{}
 2	0	discarded-result	//lib/ds/guardfiles:guardfiles	lib/ds/guardfiles/src/guardfiles_lines.c	number_of	{}
-2	0	discarded-result	//lib/ds/guardfiles:guardfiles	lib/ds/guardfiles/src/guardfiles_numbers.c	split_line	{}
-1	0	discarded-result	//lib/ds/guardfiles:guardfiles	lib/ds/guardfiles/src/guardfiles_toml.c	eat	{}
-1	0	discarded-result	//lib/ds/landowed:landowed	lib/ds/landowed/src/landowed_apply.c	drop_offer	{}
-1	0	discarded-result	//lib/ds/landproof:landproof	lib/ds/landproof/src/landproof_judge.c	landproof_lines_clear	{}
-1	0	discarded-result	//lib/ds/measurering:measurering_plain	lib/ds/measurering/tests/measurering_plain.c	measurering_after	{}
-1	0	discarded-result	//lib/ds/pickrule:pickrule	lib/ds/pickrule/src/pickrule_choose.c	attempt	{}
-1	0	discarded-result	//lib/ds/rulesteps:rulesteps	lib/ds/rulesteps/src/rulesteps_make.c	rulesteps_reach	{}
-1	0	discarded-result	//lib/ds/rulesteps:rulesteps	lib/ds/rulesteps/src/rulesteps_spell.c	rulesteps_reach	{}
-2	0	discarded-result	//lib/ds/rulesteps:rulesteps_kit	lib/ds/rulesteps/tests/rulesteps_kit.c	sha256_of	{}
-1	0	discarded-result	//lib/ds/shfind:shfind	lib/ds/shfind/src/shfind_path.c	shfind_climb	{}
-2	0	discarded-result	//lib/ds/shfind:shfind	lib/ds/shfind/src/shfind_walk.c	shfind_climb	{}
-6	0	discarded-result	//lib/ds/shgit:shgit_kit	lib/ds/shgit/tests/shgit_apply.c	next_line	{}
-1	0	discarded-result	//lib/ds/shgit:shgit_kit	lib/ds/shgit/tests/shgit_kit.c	sha256_of	{}
-2	0	discarded-result	//lib/ds/shread:shread	lib/ds/shread/src/shread_names.c	shread_operand	{}
-1	0	discarded-result	//lib/ds/shread:shread	lib/ds/shread/src/shread_path.c	shread_climb	{}
-1	0	discarded-result	//lib/ds/shread:shread	lib/ds/shread/src/shread_walk.c	shread_climb	{}
-3	0	discarded-result	//lib/ds/shtext:shtext	lib/ds/shtext/src/shtext_pattern.c	begin_part	{}
-1	0	discarded-result	//lib/ds/shtext:shtext	lib/ds/shtext/src/shtext_pattern.c	end_branch	{}
-1	0	discarded-result	//lib/ds/shtext:shtext	lib/ds/shtext/src/shtext_script.c	shtext_is_plain_files	{}
-1	0	discarded-result	//lib/ds/shtext:shtext	lib/ds/shtext/src/shtext_script.c	take_byte	{}
-2	0	discarded-result	//lib/ds/shwrite:shwrite	lib/ds/shwrite/src/shwrite.c	shwrite_settle	{}
-1	0	discarded-result	//lib/ds/shwrite:shwrite	lib/ds/shwrite/src/shwrite_hunk.c	locate_empty	{}
-3	0	discarded-result	//lib/ds/shwrite:shwrite	lib/ds/shwrite/src/shwrite_hunk.c	shwrite_line_next	{}
-1	0	discarded-result	//lib/ds/shwrite:shwrite	lib/ds/shwrite/src/shwrite_list.c	shwrite_refuse	{}
-2	0	discarded-result	//lib/ds/shwrite:shwrite	lib/ds/shwrite/src/shwrite_list.c	shwrite_refuse_path	{}
-6	0	discarded-result	//lib/ds/shwrite:shwrite	lib/ds/shwrite/src/shwrite_patch.c	shwrite_line_next	{}
-1	0	discarded-result	//lib/ds/shwrite:shwrite	lib/ds/shwrite/src/shwrite_replace.c	take_operand	{}
-1	0	discarded-result	//lib/ds/shwrite:shwrite	lib/ds/shwrite/src/shwrite_say.c	shwrite_line_next	{}
-2	0	discarded-result	//lib/ds/shwrite:shwrite_kit	lib/ds/shwrite/tests/shwrite_kit.c	treerows_digest	{}
-1	0	discarded-result	//lib/ds/textpool:model	lib/ds/textpool/tests/textpool_model.c	sha256_of	{}
+1	0	discarded-result	//lib/ds/guardfiles:guardfiles	lib/ds/guardfiles/src/guardfiles_numbers.c	split_line	{}
 1	0	discarded-result	//lib/ds/wholeask:wholeask	lib/ds/wholeask/src/wholeask_split.c	wholeask_deal	{}
-1	0	discarded-result	//lib/ds/wholeask:wholeask	lib/ds/wholeask/src/wholeask_split.c	wholeask_next	{}
-1	0	discarded-result	//lib/ds/wholeask:wholeask_kit	lib/ds/wholeask/tests/wholeask_kit.c	wholeask_kit_next	{}
-2	0	discarded-result	//lib/edge/access:door_kit	lib/edge/access/tests/access_door_kit.c	access_door_send	{}
-1	0	discarded-result	//lib/edge/dooradd:kit	lib/edge/dooradd/tests/dooradd_kit.c	dooradd_kit_yes	{}
-1	0	discarded-result	//lib/edge/doorsign:talk	lib/edge/doorsign/src/doortalk_body.c	jpull_next	{}
-1	0	discarded-result	//lib/edge/doorsign:talk	lib/edge/doorsign/src/doortalk_session.c	doortalk_text	{}
-4	0	discarded-result	//lib/edge/passkeycheck:testkit	lib/edge/passkeycheck/tests/passkeycheck_kit.c	passkeycheck_kit_bytes	{}
-1	0	discarded-result	//lib/edge/sessioncheck:kit	lib/edge/sessioncheck/tests/sessioncheck_kit.c	sessioncheck_kit_fill	{}
-1	0	discarded-result	//lib/edge/sessioncheck:sessioncheck	lib/edge/sessioncheck/src/sessioncheck_wipe.c	signs_taken	{}
-1	0	discarded-result	//lib/fmt/buckread:buckread	lib/fmt/buckread/src/buckread_cursor.c	buckread_sign	{}
-1	0	discarded-result	//lib/fmt/buckread:buckread_kit	lib/fmt/buckread/tests/buckread_kit.c	buckread_kit_read	{}
-1	0	discarded-result	//lib/fmt/buildask:buildask	lib/fmt/buildask/src/buildask_list.c	buildask_next	{}
-1	0	discarded-result	//lib/fmt/buildask:buildaskkit	lib/fmt/buildask/tests/buildaskkit.c	sha256_of	{}
-7	0	discarded-result	//lib/fmt/cardform:cardform_kit	lib/fmt/cardform/tests/cardform_kit.c	cardform_kit_repeat	{}
-1	0	discarded-result	//lib/fmt/checkreport:checkreportkit	lib/fmt/checkreport/tests/checkreportkit.c	sha256_of	{}
 1	0	discarded-result	//lib/fmt/cred:cred	lib/fmt/cred/src/cred_index.c	cred_index_order	{}
 1	0	discarded-result	//lib/fmt/cred:cred	lib/fmt/cred/src/cred_index.c	cred_index_search	{}
-1	0	discarded-result	//lib/fmt/cred:cred	lib/fmt/cred/src/cred_piece.c	cred_decoded_symbol	{}
-1	0	discarded-result	//lib/fmt/cred:cred	lib/fmt/cred/src/cred_rules.c	cred_read_segment	{}
-1	0	discarded-result	//lib/fmt/findingform:findingform	lib/fmt/findingform/src/findingform_read.c	findingform_split	{}
-5	0	discarded-result	//lib/fmt/includes:includes	lib/fmt/includes/src/includes_cursor.c	includes_take	{}
-5	0	discarded-result	//lib/fmt/includes:includes	lib/fmt/includes/src/includes_read.c	includes_take	{}
 1	0	discarded-result	//lib/fmt/jdom:jdom	lib/fmt/jdom/src/parse.c	core_arena_reset_to	{}
-1	0	discarded-result	//lib/fmt/jdom:jdom	lib/fmt/jdom/src/parse.c	decode_str	{}
-1	0	discarded-result	//lib/fmt/kerntables:kerntables	lib/fmt/kerntables/src/kerntables.c	kerntables_take_field	{}
-1	0	discarded-result	//lib/fmt/landmark:landmark_real_git	lib/fmt/landmark/tests/landmark_real_git.c	landmark_read_offer	{}
-1	0	discarded-result	//lib/fmt/landorder:landorder_kit	lib/fmt/landorder/tests/landorder_kit.c	landorder_walk_lines	{}
-1	0	discarded-result	//lib/fmt/landquestion:landquestion	lib/fmt/landquestion/src/landquestion_rows.c	landquestion_line_next	{}
-1	0	discarded-result	//lib/fmt/landquestion:landquestionkit	lib/fmt/landquestion/tests/landquestionkit.c	sha256_of	{}
-1	0	discarded-result	//lib/fmt/relplan:relplan	lib/fmt/relplan/src/relplan_read.c	relplan_refuse	{}
-5	0	discarded-result	//lib/fmt/resultsay:resultsay	lib/fmt/resultsay/src/resultsay.c	resultsay_block_end	{}
-2	0	discarded-result	//lib/fmt/said:said	lib/fmt/said/src/said.c	take	{}
-6	0	discarded-result	//lib/fmt/shline:shline	lib/fmt/shline/src/shline_command.c	shline_take	{}
-1	0	discarded-result	//lib/fmt/shline:shline	lib/fmt/shline/src/shline_for.c	shline_take	{}
-6	0	discarded-result	//lib/fmt/shline:shline	lib/fmt/shline/src/shline_form.c	shline_take	{}
-1	0	discarded-result	//lib/fmt/shline:shline	lib/fmt/shline/src/shline_here.c	shline_take	{}
-8	0	discarded-result	//lib/fmt/shline:shline	lib/fmt/shline/src/shline_pattern.c	shline_take	{}
-6	0	discarded-result	//lib/fmt/shline:shline	lib/fmt/shline/src/shline_word.c	shline_take	{}
-1	0	discarded-result	//lib/fmt/testrows:testrows	lib/fmt/testrows/src/testrows_fuzz.c	testrows_place	{}
 1	0	discarded-result	//lib/fmt/testrows:testrows	lib/fmt/testrows/src/testrows_report.c	testrows_keep	{}
-1	0	discarded-result	//lib/fmt/textdiff:textdiff	lib/fmt/textdiff/src/textdiff_groups.c	move_up	{}
-2	0	discarded-result	//lib/fmt/textdiff:textdiff	lib/fmt/textdiff/src/textdiff_groups.c	step_on	{}
-2	0	discarded-result	//lib/fmt/textdiff:textdiff_kit	lib/fmt/textdiff/tests/textdiff_kit.c	take	{}
-3	0	discarded-result	//lib/fmt/treepack:treepack	lib/fmt/treepack/src/treepack_read.c	take	{}
-8	0	discarded-result	//lib/fmt/treepack:treepack_kit	lib/fmt/treepack/tests/treepack_kit.c	treepack_kit_put	{}
-2	0	discarded-result	//lib/fmt/useline:useline	lib/fmt/useline/src/useline_line.c	take_text	{}
 1	0	discarded-result	//lib/io/posix_twin:posix_twin	lib/io/posix_twin/src/twin.c	put_plain_memory	{}
-1	0	discarded-result	//lib/mod/acts:acts	lib/mod/acts/src/acts_on.c	acts_emit_ended	{}
-1	0	discarded-result	//lib/mod/consentbook:bench	lib/mod/consentbook/tests/consentbook_bench.c	sha256_of	{}
-1	0	discarded-result	//lib/mod/declare:bench	lib/mod/declare/tests/declare_fixture.c	ev_reserve	{}
-1	0	discarded-result	//lib/mod/endpoints:bench	lib/mod/endpoints/tests/endpoints_model.c	pool_put	{}
-1	0	discarded-result	//lib/mod/explore/explorebook:explorebook	lib/mod/explore/explorebook/src/explorebook_case.c	explorebook_send_case_opened	{}
-1	0	discarded-result	//lib/mod/explore/explorebook:explorebook	lib/mod/explore/explorebook/src/explorebook_on.c	close_case_from_said	{}
-1	0	discarded-result	//lib/mod/explore/explorebook:explorebook	lib/mod/explore/explorebook/src/explorebook_on.c	explorebook_emit_rule_changed	{}
-1	0	discarded-result	//lib/mod/explore/explorebook:explorebook	lib/mod/explore/explorebook/src/explorebook_rule.c	sync_rule	{}
-1	0	discarded-result	//lib/mod/explore/explorebook:explorebook_kit	lib/mod/explore/explorebook/tests/explorebook_kit_events.c	explorebook_test_checked	{}
-1	0	discarded-result	//lib/mod/explore/explorebook:explorebook_kit	lib/mod/explore/explorebook/tests/explorebook_kit_events.c	explorebook_test_judged	{}
-1	0	discarded-result	//lib/mod/explore/explorebook:explorebook_kit	lib/mod/explore/explorebook/tests/explorebook_kit_events.c	explorebook_test_open	{}
-1	0	discarded-result	//lib/mod/explore/explorebook:explorebook_kit	lib/mod/explore/explorebook/tests/explorebook_kit_events.c	explorebook_test_start	{}
-1	0	discarded-result	//lib/mod/explore/explorebook:explorebook_kit	lib/mod/explore/explorebook/tests/explorebook_kit_events.c	explorebook_test_switch	{}
-2	0	discarded-result	//lib/mod/explore/explorebook:explorebook_kit	lib/mod/explore/explorebook/tests/explorebook_kit_events.c	explorebook_test_target	{}
-1	0	discarded-result	//lib/mod/explore/exploreplan:exploreplan	lib/mod/explore/exploreplan/src/exploreplan_fold.c	exploreplan_remove_stop	{}
 1	0	discarded-result	//lib/mod/explore/exploreplan:exploreplan	lib/mod/explore/exploreplan/src/exploreplan_fold.c	exploreplan_take_told	{}
-2	0	discarded-result	//lib/mod/explore/exploreplan:exploreplan	lib/mod/explore/exploreplan/src/exploreplan_on.c	exploreplan_emit_refused	{}
-1	0	discarded-result	//lib/mod/keyring:bench	lib/mod/keyring/tests/keyring_bench.c	keyring_out_digest	{}
-1	0	discarded-result	//lib/mod/keyring:keyring	lib/mod/keyring/src/keyring_on.c	keyring_ask_act	{}
-1	0	discarded-result	//lib/mod/keyring:keyring	lib/mod/keyring/src/keyring_on.c	keyring_do_one	{}
-3	0	discarded-result	//lib/mod/keyring:keyring	lib/mod/keyring/src/keyring_on.c	keyring_want_lock	{}
-2	0	discarded-result	//lib/mod/landing/hands:hands	lib/mod/landing/hands/src/hands_fit.c	hands_id	{}
-3	0	discarded-result	//lib/mod/landing/hands:hands	lib/mod/landing/hands/src/hands_fit.c	put_name	{}
-1	0	discarded-result	//lib/mod/landing/hands:hands	lib/mod/landing/hands/src/hands_on.c	end_rows	{}
-1	0	discarded-result	//lib/mod/landing/hands:hands	lib/mod/landing/hands/src/hands_step.c	start	{}
-1	0	discarded-result	//lib/mod/landing/hands:hands_kit	lib/mod/landing/hands/tests/hands_kit_say.c	sha256_of	{}
-1	0	discarded-result	//lib/mod/landing/intake:intake	lib/mod/landing/intake/src/intake_fold.c	intake_project_row	{}
-1	0	discarded-result	//lib/mod/landing/intake:intake_kit	lib/mod/landing/intake/tests/intake_kit_say.c	intake_kit_out	{}
-1	0	discarded-result	//lib/mod/landing/order:order	lib/mod/landing/order/src/order_answer.c	order_ask_build	{}
-1	0	discarded-result	//lib/mod/landing/order:order	lib/mod/landing/order/src/order_answer.c	order_leave	{}
-1	0	discarded-result	//lib/mod/landing/order:order	lib/mod/landing/order/src/order_answer.c	order_put_tail	{}
-1	0	discarded-result	//lib/mod/landing/order:order	lib/mod/landing/order/src/order_answer.c	order_tell_silence	{}
-2	0	discarded-result	//lib/mod/landing/order:order	lib/mod/landing/order/src/order_answer.c	tell	{}
-1	0	discarded-result	//lib/mod/landing/order:order	lib/mod/landing/order/src/order_on.c	order_say_door	{}
-3	0	discarded-result	//lib/mod/landing/order:order	lib/mod/landing/order/src/order_on.c	order_shut	{}
-2	0	discarded-result	//lib/mod/landing/order:order_kit	lib/mod/landing/order/tests/order_kit_say.c	order_kit_out	{}
-1	0	discarded-result	//lib/mod/mcpserve/reply:bench	lib/mod/mcpserve/reply/tests/reply_fixture.c	ev_reserve	{}
-1	0	discarded-result	//lib/mod/mcpserve/reply:reply	lib/mod/mcpserve/reply/src/reply_on.c	answer_rendered	{}
-1	0	discarded-result	//lib/mod/mcpserve/reply:reply	lib/mod/mcpserve/reply/src/reply_on.c	reply_answer_call	{}
-1	0	discarded-result	//lib/mod/mcpserve:bench	lib/mod/mcpserve/tests/mcpserve_bench.c	ev_reserve	{}
-1	0	discarded-result	//lib/mod/mcpserve:mcpserve	lib/mod/mcpserve/src/mcpserve_admit.c	mcpserve_send_bare	{}
-3	0	discarded-result	//lib/mod/mcpserve:mcpserve	lib/mod/mcpserve/src/mcpserve_keep.c	note	{}
-1	0	discarded-result	//lib/mod/mcpserve:mcpserve	lib/mod/mcpserve/src/mcpserve_park.c	mcpserve_emit_call	{}
-1	0	discarded-result	//lib/mod/mcpserve:mcpserve	lib/mod/mcpserve/src/mcpserve_park.c	mcpserve_send_reply	{}
-3	0	discarded-result	//lib/mod/mcpserve:mcpserve	lib/mod/mcpserve/src/mcpserve_received.c	mcpserve_send_bare	{}
-1	0	discarded-result	//lib/mod/mcpserve:mcpserve	lib/mod/mcpserve/src/mcpserve_received.c	mcpserve_send_routed	{}
-1	0	discarded-result	//lib/mod/mcpserve:mcpserve	lib/mod/mcpserve/src/mcpserve_resume.c	mcpserve_emit_resumed	{}
-1	0	discarded-result	//lib/mod/members/people_book:bench	lib/mod/members/people_book/tests/people_book_bench.c	sha256_of	{}
-1	0	discarded-result	//lib/mod/members/people_book:people_book	lib/mod/members/people_book/src/people_book_news.c	people_say_known	{}
-1	0	discarded-result	//lib/mod/members/people_book:people_book	lib/mod/members/people_book/src/people_book_on.c	people_book_emit_invite_ended	{}
-1	0	discarded-result	//lib/mod/members/people_book:people_book	lib/mod/members/people_book/src/people_book_on.c	people_book_emit_team_left	{}
-1	0	discarded-result	//lib/mod/members/people_book:people_book	lib/mod/members/people_book/src/people_book_on.c	people_do_one	{}
-1	0	discarded-result	//lib/mod/members/people_book:people_book	lib/mod/members/people_book/src/people_book_on.c	people_say_known	{}
-2	0	discarded-result	//lib/mod/members/people_book:people_book	lib/mod/members/people_book/src/people_book_on.c	say_removed	{}
-1	0	discarded-result	//lib/mod/nodework/nodebook:nodebook	lib/mod/nodework/nodebook/src/nodebook_on.c	nodebook_emit_ended	{}
-1	0	discarded-result	//lib/mod/notice/keep:bench	lib/mod/notice/keep/tests/notice_keep_sender.c	ev_reserve	{}
-1	0	discarded-result	//lib/mod/notice/keep:bench	lib/mod/notice/keep/tests/notice_keep_sender.c	notice_keep_say_write	{}
 1	0	discarded-result	//lib/mod/notice/keep:keep	lib/mod/notice/keep/src/notice_keep_take.c	keep_entry	{}
-1	0	discarded-result	//lib/mod/outcall:bench	lib/mod/outcall/tests/outcall_codec.c	ev_reserve	{}
-2	0	discarded-result	//lib/mod/outcall:outcall	lib/mod/outcall/src/outcall_on.c	outcall_send_done	{}
-4	0	discarded-result	//lib/mod/press:bench	lib/mod/press/tests/press_bench.c	press_settings_add	{}
-1	0	discarded-result	//lib/mod/press:bench	lib/mod/press/tests/press_bench.c	press_settings_init	{}
-2	0	discarded-result	//lib/mod/press:press	lib/mod/press/src/press_on.c	press_answer_row	{}
-1	0	discarded-result	//lib/mod/relbook/catalog:book	lib/mod/relbook/catalog/src/relbook_end.c	new_entry	{}
-1	0	discarded-result	//lib/mod/signin/fetch:bench	lib/mod/signin/fetch/tests/signin_fetch_bench.c	ev_reserve	{}
-1	0	discarded-result	//lib/mod/signin/fetch:fetch	lib/mod/signin/fetch/src/signin_fetch_answer.c	fetch_send_status	{}
-3	0	discarded-result	//lib/mod/signin/fetch:fetch	lib/mod/signin/fetch/src/signin_fetch_wake.c	begin	{}
-1	0	discarded-result	//lib/mod/signin:bench	lib/mod/signin/tests/signin_model.c	limiter_writes	{}
-2	0	discarded-result	//lib/mod/signin:signin	lib/mod/signin/src/signin_fold.c	signin_limiter_take	{}
-1	0	discarded-result	//lib/mod/signin:signin	lib/mod/signin/src/signin_wake.c	signin_limiter_take	{}
-1	0	discarded-result	//lib/mod/stepguard:guardbench	lib/mod/stepguard/tests/guardbench_refuser.c	ev_reserve	{}
 1	0	discarded-result	//lib/rt/evhost:host_kit	lib/rt/evhost/tests/kit_crash.c	evhost_run	{}
 1	0	discarded-result	//lib/rt/evhost:host_kit	lib/rt/evhost/tests/kit_crash.c	kit_ask	{}
 2	0	discarded-result	//lib/rt/evhost:host_kit	lib/rt/evhost/tests/kit_crash.c	kit_drain	{}
@@ -345,65 +185,7 @@
 1	0	discarded-result	//lib/sim/fleetsim:fleetsim	lib/sim/fleetsim/src/fleetsim_node.c	store	{}
 1	0	discarded-result	//lib/sim/fleetsim:fleetsweep_kit	lib/sim/fleetsim/tests/fleetsweep.c	simrng_u64	{}
 1	0	discarded-result	//lib/sim/simfs:simfs	lib/sim/simfs/src/simfs.c	step	{}
-1	0	discarded-result	//lib/view/a2ui:a2ui_peer	lib/view/a2ui/tests/a2ui_peer_check.c	push_eq_pair	{}
-2	0	discarded-result	//lib/view/answerbar:answerbar	lib/view/answerbar/src/answerbar_show.c	answerbar_again	{}
-1	0	discarded-result	//lib/view/answerbar:answerbar	lib/view/answerbar/src/answerbar_show.c	screenasks_no	{}
-2	0	discarded-result	//lib/view/answerbar:answerbar	lib/view/answerbar/src/answerbar_show.c	show_open	{}
-1	0	discarded-result	//lib/view/answerbar:answerbar	lib/view/answerbar/src/answerbar_take.c	answerbar_again	{}
-1	0	discarded-result	//lib/view/argpick:argpick	lib/view/argpick/src/argpick_common.c	argpick_refuse	{}
-1	0	discarded-result	//lib/view/argpick:argpick	lib/view/argpick/src/argpick_ids.c	read_id	{}
-1	0	discarded-result	//lib/view/argpick:argpick	lib/view/argpick/src/argpick_maps.c	argpick_refuse	{}
-1	0	discarded-result	//lib/view/argpick:argpick	lib/view/argpick/src/argpick_maps.c	read_pair	{}
-1	0	discarded-result	//lib/view/argpick:argpick	lib/view/argpick/src/argpick_names.c	argpick_refuse	{}
-1	0	discarded-result	//lib/view/argpick:argpick	lib/view/argpick/src/argpick_names.c	word_at	{}
-1	0	discarded-result	//lib/view/argpick:kit	lib/view/argpick/tests/kit.c	argpick_kit_run	{}
-1	0	discarded-result	//lib/view/args:args	lib/view/args/src/args_keys.c	args_refuse	{}
-1	0	discarded-result	//lib/view/blockpage/rest:rest	lib/view/blockpage/rest/src/blockpage_rest.c	json_get_i64	{}
-1	0	discarded-result	//lib/view/blockpage/rest:rest	lib/view/blockpage/rest/src/blockpage_rest.c	json_write	{}
-1	0	discarded-result	//lib/view/diffrows:diffrows	lib/view/diffrows/src/diffrows_header.c	diffrows_add_span	{}
-1	0	discarded-result	//lib/view/diffrows:diffrows	lib/view/diffrows/src/diffrows_hunk.c	diffrows_next	{}
-1	0	discarded-result	//lib/view/diffrows:diffrows	lib/view/diffrows/src/diffrows_window.c	diffrows_next	{}
-2	0	discarded-result	//lib/view/drawnsigns:drawnsigns_kit	lib/view/drawnsigns/tests/drawnsigns_kit.c	drawnsigns_kit_load	{}
-1	0	discarded-result	//lib/view/face:face	lib/view/face/src/face_argument.c	json_get_str	{}
-1	0	discarded-result	//lib/view/mockup:mockup	lib/view/mockup/src/mockup_draw.c	draw_name	{}
-1	0	discarded-result	//lib/view/mockup:mockup	lib/view/mockup/src/mockup_find.c	json_get_str	{}
-3	0	discarded-result	//lib/view/mockup:mockup	lib/view/mockup/src/mockup_put.c	json_get_str	{}
-1	0	discarded-result	//lib/view/mockup:mockup_kit	lib/view/mockup/tests/mockup_kit.c	a2ui_view_init	{}
-1	0	discarded-result	//lib/view/mockuppage:mockuppage_kit	lib/view/mockuppage/tests/mockuppage_kit.c	a2ui_view_init	{}
-2	0	discarded-result	//lib/view/mockuppage:mockuppage_kit	lib/view/mockuppage/tests/mockuppage_kit.c	answerbar_show	{}
-1	0	discarded-result	//lib/view/mockuppage:mockuppage_kit	lib/view/mockuppage/tests/mockuppage_kit.c	mockuppage_kit_new	{}
-2	0	discarded-result	//lib/view/newmark:newmark_kit	lib/view/newmark/tests/newmark_kit.c	newmark_kit_page	{}
-1	0	discarded-result	//lib/view/pageblocks/bound:bound	lib/view/pageblocks/bound/src/pageblocks_bind.c	json_get_i64	{}
-1	0	discarded-result	//lib/view/pageblocks/bound:bound	lib/view/pageblocks/bound/src/pageblocks_bind.c	json_get_str	{}
-1	0	discarded-result	//lib/view/pageblocks:kit	lib/view/pageblocks/tests/pageblocks_kit.c	json_write	{}
-1	0	discarded-result	//lib/view/pageblocks:kit	lib/view/pageblocks/tests/pageblocks_kit.c	pageblocks_bind	{}
-1	0	discarded-result	//lib/view/pageblocks:pageblocks	lib/view/pageblocks/src/pageblocks.c	pageblocks_open	{}
-1	0	discarded-result	//lib/view/pageblocks:pageblocks	lib/view/pageblocks/src/pageblocks_read.c	core_buf_cstr	{}
-1	0	discarded-result	//lib/view/pageblocks:pageblocks	lib/view/pageblocks/src/pageblocks_read.c	pageblocks_handed	{}
-1	0	discarded-result	//lib/view/pageblocks:pageblocks	lib/view/pageblocks/src/pageblocks_rows.c	json_w_init	{}
-1	0	discarded-result	//lib/view/pageblocks:pageblocks	lib/view/pageblocks/src/pageblocks_whole.c	drawnsigns_sentence_write	{}
-1	0	discarded-result	//lib/view/pageblocks:pageblocks	lib/view/pageblocks/src/pageblocks_write.c	write_whole	{}
-1	0	discarded-result	//lib/view/pagelook:kit	lib/view/pagelook/tests/pagelook_kit.c	json_get_i64	{}
-1	0	discarded-result	//lib/view/pagelook:pagelook	lib/view/pagelook/src/pagelook.c	json_w_init	{}
-1	0	discarded-result	//lib/view/pagelook:pagelook	lib/view/pagelook/src/pagelook.c	pagelook_open	{}
-1	0	discarded-result	//lib/view/pagelook:pagelook	lib/view/pagelook/src/pagelook_columns.c	json_get_str	{}
-1	0	discarded-result	//lib/view/pagelook:pagelook	lib/view/pagelook/src/pagelook_read.c	json_get_i64	{}
-1	0	discarded-result	//lib/view/pagelook:pagelook	lib/view/pagelook/src/pagelook_read.c	json_w_init	{}
-1	0	discarded-result	//lib/view/pageswitch:pageswitch	lib/view/pageswitch/src/pageswitch.c	pageswitch_fail	{}
-1	0	discarded-result	//lib/view/panels:panels	lib/view/panels/src/panels_pen.c	path_of	{}
-1	0	discarded-result	//lib/view/panels:panels	lib/view/panels/src/panels_render.c	panels_learn	{}
-1	0	discarded-result	//lib/view/panels:panels_kit	lib/view/panels/tests/panels_kit.c	a2ui_view_init	{}
-1	0	discarded-result	//lib/view/projectarg:projectarg	lib/view/projectarg/src/projectarg.c	args_u64	{}
-1	0	discarded-result	//lib/view/rowspanel:rowspanel_kit	lib/view/rowspanel/tests/rowspanel_kit.c	a2ui_view_init	{}
-11	0	discarded-result	//lib/view/served:served	lib/view/served/src/served_build.c	text_at	{}
-1	0	discarded-result	//lib/view/shell:shell	lib/view/shell/src/shell_data.c	shell_open_json	{}
 1	0	discarded-result	//lib/view/shell:shell	lib/view/shell/src/shell_follow.c	follow_one	{}
-3	0	discarded-result	//lib/view/shell:shell	lib/view/shell/src/shell_follow.c	layouthistory_begin	{}
-1	0	discarded-result	//lib/view/shell:shell	lib/view/shell/src/shell_read.c	json_get_str	{}
-1	0	discarded-result	//lib/view/shell:shell_kit	lib/view/shell/tests/shell_kit.c	a2ui_view_init	{}
-1	0	discarded-result	//lib/view/shell:shell_kit	lib/view/shell/tests/shell_kit.c	shell_begin	{}
-1	0	discarded-result	//lib/view/uiscreens:uilook	lib/view/uiscreens/tests/uilook.c	a2ui_view_init	{}
-1	0	discarded-result	//lib/view/viewerscreens:viewerlook	lib/view/viewerscreens/tests/viewerlook.c	a2ui_view_init	{}
 1	0	discarded-result	//systems/demo_kiosk/desk/desk:desk	systems/demo_kiosk/desk/desk/src/desk_on.c	desk_emit_answer	{}
 1	0	discarded-result	//systems/demo_kiosk/desk/desk:desk	systems/demo_kiosk/desk/desk/src/desk_on.c	desk_emit_waiting	{}
 1	0	discarded-result	//systems/demo_shop/till/payments:payments	systems/demo_shop/till/payments/src/payments_on.c	payments_emit_payment_ended	{}
@@ -412,33 +194,6 @@
 1	0	discarded-result	//systems/demo_tally/counts/counter:counter	systems/demo_tally/counts/counter/src/counter_on.c	counter_emit_refused	{}
 1	0	discarded-result	//systems/demo_tally/counts/counts_ask:counts_ask	systems/demo_tally/counts/counts_ask/src/counts_ask_tools.c	args_i64	{}
 2	0	discarded-result	//systems/demo_tally/counts/counts_ask:counts_ask	systems/demo_tally/counts/counts_ask/src/counts_ask_tools.c	args_u64	{}
-1	0	discarded-result	//systems/desk/guest/console_lock:console_lock	systems/desk/guest/console_lock/src/console_lock_core.c	console_lock_step_tick	{}
-8	0	discarded-result	//systems/desk/guest/input:input	systems/desk/guest/input/src/input_core.c	input_emit_refused	{}
-4	0	discarded-result	//systems/desk/guest/screen:screen	systems/desk/guest/screen/src/screen_core.c	screen_emit_refused	{}
-1	0	discarded-result	//systems/desk/shared/club_calls_parse:club_calls_parse	systems/desk/shared/club_calls_parse/src/club_calls_json.c	club_calls_inner_key_token	{}
-1	0	discarded-result	//systems/desk/shared/club_calls_parse:club_calls_parse	systems/desk/shared/club_calls_parse/src/club_calls_json.c	club_calls_inner_scalar_token	{}
-17	0	discarded-result	//systems/desk/system:desk_sys_kit	systems/desk/system/tests/desk_sys_kit_bridge.c	desk_sys_kit_enqueue	{}
-1	0	discarded-result	//systems/desk/work/club_calls:club_calls	systems/desk/work/club_calls/src/club_calls_on.c	club_calls_emit_report_event	{}
-2	0	discarded-result	//systems/desk/work/evidence:evidence	systems/desk/work/evidence/src/evidence_sweep.c	evidence_sweep	{}
-1	0	discarded-result	//systems/desk/work/landmark_check:landmark_check	systems/desk/work/landmark_check/src/landmark_check_fold.c	landmark_check_playbook_insert	{}
-2	0	discarded-result	//systems/desk/work/landmark_check:landmark_check	systems/desk/work/landmark_check/src/landmark_check_handle.c	landmark_check_request_frame	{}
-1	0	discarded-result	//systems/desk/work/landmark_check:landmark_check	systems/desk/work/landmark_check/src/landmark_check_handle.c	landmark_check_request_verify	{}
-1	0	discarded-result	//systems/desk/work/run:bench	systems/desk/work/run/tests/run_bench.c	evtest_kit_refold	{}
-1	0	discarded-result	//systems/desk/work/run:run	systems/desk/work/run/src/run_core.c	run_emit_located_move	{}
-1	0	discarded-result	//systems/desk/work/run:run	systems/desk/work/run/src/run_core.c	run_emit_work_step_started	{}
-1	0	discarded-result	//systems/desk/work/run:run	systems/desk/work/run/src/run_life.c	run_emit_capture_for_step	{}
-1	0	discarded-result	//systems/desk/work/run:run	systems/desk/work/run/src/run_life.c	run_emit_work_step_started	{}
-1	0	discarded-result	//systems/desk/work/run:run	systems/desk/work/run/src/run_step.c	run_emit_input_for_step	{}
-2	0	discarded-result	//systems/desk/work/run:run	systems/desk/work/run/src/run_step.c	run_emit_step_start_row	{}
-1	0	discarded-result	//systems/desk/work/run:run	systems/desk/work/run/src/run_step.c	run_emit_work_step_started	{}
-1	0	discarded-result	//systems/desk/work/verify:verify	systems/desk/work/verify/src/verify_core.c	ev_view_tail	{}
-1	0	discarded-result	//systems/desk/work/verify:verify	systems/desk/work/verify/src/verify_core.c	verify_handle_tick	{}
-1	0	discarded-result	//systems/desk/work/verify:verify	systems/desk/work/verify/src/verify_life.c	verify_readback_emit_step	{}
-1	0	discarded-result	//systems/desk/work/verify:verify	systems/desk/work/verify/src/verify_readback.c	verify_emit_screen_wanted	{}
-3	0	discarded-result	//systems/desk/work/verify:verify	systems/desk/work/verify/src/verify_readback.c	verify_readback_emit_step	{}
-1	0	discarded-result	//systems/desk/work/verify_client:verify_client	systems/desk/work/verify_client/src/verify_client_control.c	verify_client_emit_framecheck_wanted	{}
-1	0	discarded-result	//systems/desk/work/verify_client:verify_client	systems/desk/work/verify_client/src/verify_client_local.c	verify_client_local_emit_next	{}
-1	0	discarded-result	//systems/desk/work/verify_client:verify_client	systems/desk/work/verify_client/src/verify_client_on.c	verify_client_local_emit_ask	{}
 1	0	discarded-result	//systems/factory_crew/talk/waits:waits	systems/factory_crew/talk/waits/src/waits_on.c	send_over	{}
 3	0	discarded-result	//systems/factory_crew/talk/waits:waits	systems/factory_crew/talk/waits/src/waits_on.c	send_reason	{}
 1	0	discarded-result	//systems/factory_crew/work/costs:costs	systems/factory_crew/work/costs/src/costs_on.c	costs_emit_seat_cost	{}
@@ -480,102 +235,6 @@
 1	0	discarded-result	//systems/front/notify/notify_view:notify_view	systems/front/notify/notify_view/src/notify_view_list.c	alerts_list_page	{}
 1	0	discarded-result	//systems/front/shared/front_people:bench	systems/front/shared/front_people/tests/front_people_bench.c	ev_reserve	{}
 1	0	discarded-result	//systems/front/system:rig	systems/front/system/tests/front_rig.c	rig_front	{}
-4	0	discarded-result	//systems/house/cases/cases_ask:bench	systems/house/cases/cases_ask/tests/cases_ask_bench.c	ask_bench_fold	{}
-2	0	discarded-result	//systems/house/cases/cases_ask:cases_ask	systems/house/cases/cases_ask/src/cases_ask_action.c	cases_ask_case	{}
-1	0	discarded-result	//systems/house/cases/cases_ask:cases_ask	systems/house/cases/cases_ask/src/cases_ask_action.c	cases_words_flag	{}
-4	0	discarded-result	//systems/house/cases/cases_ask:cases_ask	systems/house/cases/cases_ask/src/cases_ask_action.c	cases_words_id	{}
-2	0	discarded-result	//systems/house/cases/cases_ask:cases_ask	systems/house/cases/cases_ask/src/cases_ask_action.c	cases_words_text	{}
-1	0	discarded-result	//systems/house/cases/cases_ask:cases_ask	systems/house/cases/cases_ask/src/cases_ask_bans.c	cases_words_offset	{}
-1	0	discarded-result	//systems/house/cases/cases_ask:cases_ask	systems/house/cases/cases_ask/src/cases_ask_decide.c	cases_ask_case	{}
-2	0	discarded-result	//systems/house/cases/cases_ask:cases_ask	systems/house/cases/cases_ask/src/cases_ask_decide.c	cases_words_id	{}
-1	0	discarded-result	//systems/house/cases/cases_ask:cases_ask	systems/house/cases/cases_ask/src/cases_ask_decide.c	cases_words_text	{}
-1	0	discarded-result	//systems/house/cases/cases_ask:cases_ask	systems/house/cases/cases_ask/src/cases_ask_entry.c	cases_ask_case	{}
-2	0	discarded-result	//systems/house/cases/cases_ask:cases_ask	systems/house/cases/cases_ask/src/cases_ask_entry.c	cases_words_id	{}
-1	0	discarded-result	//systems/house/cases/cases_ask:cases_ask	systems/house/cases/cases_ask/src/cases_ask_entry.c	cases_words_offset	{}
-1	0	discarded-result	//systems/house/cases/cases_ask:cases_ask	systems/house/cases/cases_ask/src/cases_ask_entry.c	cases_words_text	{}
-1	0	discarded-result	//systems/house/cases/cases_ask:cases_ask	systems/house/cases/cases_ask/src/cases_ask_erase.c	cases_ask_case	{}
-1	0	discarded-result	//systems/house/cases/cases_ask:cases_ask	systems/house/cases/cases_ask/src/cases_ask_erase.c	cases_ask_profile	{}
-2	0	discarded-result	//systems/house/cases/cases_ask:cases_ask	systems/house/cases/cases_ask/src/cases_ask_erase.c	cases_words_id	{}
-1	0	discarded-result	//systems/house/cases/cases_ask:cases_ask	systems/house/cases/cases_ask/src/cases_ask_erase.c	cases_words_text	{}
-1	0	discarded-result	//systems/house/cases/cases_ask:cases_ask	systems/house/cases/cases_ask/src/cases_ask_get.c	cases_words_id	{}
-1	0	discarded-result	//systems/house/cases/cases_ask:cases_ask	systems/house/cases/cases_ask/src/cases_ask_grant.c	cases_ask_case	{}
-4	0	discarded-result	//systems/house/cases/cases_ask:cases_ask	systems/house/cases/cases_ask/src/cases_ask_grant.c	cases_words_id	{}
-2	0	discarded-result	//systems/house/cases/cases_ask:cases_ask	systems/house/cases/cases_ask/src/cases_ask_link.c	cases_ask_case	{}
-1	0	discarded-result	//systems/house/cases/cases_ask:cases_ask	systems/house/cases/cases_ask/src/cases_ask_link.c	cases_words_flag	{}
-4	0	discarded-result	//systems/house/cases/cases_ask:cases_ask	systems/house/cases/cases_ask/src/cases_ask_link.c	cases_words_id	{}
-1	0	discarded-result	//systems/house/cases/cases_ask:cases_ask	systems/house/cases/cases_ask/src/cases_ask_list.c	cases_words_offset	{}
-1	0	discarded-result	//systems/house/cases/cases_ask:cases_ask	systems/house/cases/cases_ask/src/cases_ask_people.c	cases_words_offset	{}
-1	0	discarded-result	//systems/house/cases/cases_ask:cases_ask	systems/house/cases/cases_ask/src/cases_ask_person.c	cases_ask_profile	{}
-2	0	discarded-result	//systems/house/cases/cases_ask:cases_ask	systems/house/cases/cases_ask/src/cases_ask_person.c	cases_words_id	{}
-3	0	discarded-result	//systems/house/cases/cases_ask:cases_ask	systems/house/cases/cases_ask/src/cases_ask_person.c	cases_words_text	{}
-3	0	discarded-result	//systems/house/cases/cases_audit:cases_audit	systems/house/cases/cases_audit/src/cases_audit_show.c	cases_words_id	{}
-1	0	discarded-result	//systems/house/cases/cases_gate:bench	systems/house/cases/cases_gate/tests/cases_gate_bench.c	evtest_kit_step	{}
-5	0	discarded-result	//systems/house/cases/cases_gate:bench	systems/house/cases/cases_gate/tests/cases_gate_bench.c	gate_fold	{}
-4	0	discarded-result	//systems/house/knowhow/knowhow_ask:bench	systems/house/knowhow/knowhow_ask/tests/knowhow_ask_bench.c	bench_fold	{}
-2	0	discarded-result	//systems/house/knowhow/knowhow_ask:data_kit	systems/house/knowhow/knowhow_ask/tests/knowhow_ask_data_kit.c	bench_fold	{}
-1	0	discarded-result	//systems/house/knowhow/knowhow_ask:knowhow_ask	systems/house/knowhow/knowhow_ask/src/knowhow_ask_get.c	knowhow_ask_id	{}
-1	0	discarded-result	//systems/house/knowhow/knowhow_ask:knowhow_ask	systems/house/knowhow/knowhow_ask/src/knowhow_ask_link.c	args_bool	{}
-1	0	discarded-result	//systems/house/knowhow/knowhow_ask:knowhow_ask	systems/house/knowhow/knowhow_ask/src/knowhow_ask_link.c	knowhow_ask_id	{}
-4	0	discarded-result	//systems/house/knowhow/knowhow_ask:knowhow_ask	systems/house/knowhow/knowhow_ask/src/knowhow_ask_list.c	args_bool	{}
-1	0	discarded-result	//systems/house/knowhow/knowhow_ask:knowhow_ask	systems/house/knowhow/knowhow_ask/src/knowhow_ask_list.c	knowhow_ask_id	{}
-1	0	discarded-result	//systems/house/knowhow/knowhow_ask:knowhow_ask	systems/house/knowhow/knowhow_ask/src/knowhow_ask_list.c	knowhow_ask_offset	{}
-1	0	discarded-result	//systems/house/knowhow/knowhow_ask:knowhow_ask	systems/house/knowhow/knowhow_ask/src/knowhow_ask_mark.c	args_bool	{}
-2	0	discarded-result	//systems/house/knowhow/knowhow_ask:knowhow_ask	systems/house/knowhow/knowhow_ask/src/knowhow_ask_mark.c	knowhow_ask_id	{}
-1	0	discarded-result	//systems/house/knowhow/knowhow_ask:knowhow_ask	systems/house/knowhow/knowhow_ask/src/knowhow_ask_receipt.c	knowhow_ask_id	{}
-1	0	discarded-result	//systems/house/knowhow/knowhow_ask:knowhow_ask	systems/house/knowhow/knowhow_ask/src/knowhow_ask_require.c	args_bool	{}
-1	0	discarded-result	//systems/house/knowhow/knowhow_ask:knowhow_ask	systems/house/knowhow/knowhow_ask/src/knowhow_ask_require.c	knowhow_ask_id	{}
-1	0	discarded-result	//systems/house/knowhow/knowhow_ask:knowhow_ask	systems/house/knowhow/knowhow_ask/src/knowhow_ask_restore.c	knowhow_ask_id	{}
-1	0	discarded-result	//systems/house/knowhow/knowhow_ask:knowhow_ask	systems/house/knowhow/knowhow_ask/src/knowhow_ask_restore.c	knowhow_ask_room	{}
-1	0	discarded-result	//systems/house/knowhow/knowhow_ask:knowhow_ask	systems/house/knowhow/knowhow_ask/src/knowhow_ask_search.c	knowhow_ask_offset	{}
-1	0	discarded-result	//systems/house/knowhow/knowhow_ask:knowhow_ask	systems/house/knowhow/knowhow_ask/src/knowhow_ask_search.c	knowhow_columns_sort	{}
-1	0	discarded-result	//systems/house/knowhow/knowhow_ask:knowhow_ask	systems/house/knowhow/knowhow_ask/src/knowhow_ask_write.c	knowhow_ask_id	{}
-1	0	discarded-result	//systems/house/knowhow/knowhow_ask:knowhow_ask	systems/house/knowhow/knowhow_ask/src/knowhow_ask_write.c	knowhow_ask_may_create	{}
-1	0	discarded-result	//systems/house/knowhow/knowhow_ask:knowhow_ask	systems/house/knowhow/knowhow_ask/src/knowhow_ask_write.c	knowhow_ask_read_draft	{}
-2	0	discarded-result	//systems/house/knowhow/knowhow_ask:knowhow_ask	systems/house/knowhow/knowhow_ask/src/knowhow_ask_write.c	knowhow_ask_room	{}
-2	0	discarded-result	//systems/house/knowhow/knowhow_ask:knowhow_ask	systems/house/knowhow/knowhow_ask/src/knowhow_ask_write.c	knowhow_ask_send	{}
-1	0	discarded-result	//systems/house/knowhow/knowhow_keep:knowhow_keep	systems/house/knowhow/knowhow_keep/src/knowhow_keep_read.c	knowhow_columns_sort	{}
-1	0	discarded-result	//systems/house/knowhow/knowhow_status:knowhow_status	systems/house/knowhow/knowhow_status/src/knowhow_status_on.c	ev_view_tail	{}
-1	0	discarded-result	//systems/inbox/mail/inbox_ask:bench	systems/inbox/mail/inbox_ask/tests/inbox_ask_bench.c	inbox_ask_bench_open	{}
-3	0	discarded-result	//systems/inbox/mail/inbox_ask:inbox_ask	systems/inbox/mail/inbox_ask/src/inbox_ask_read.c	inbox_ask_narrow_u16	{}
-1	0	discarded-result	//systems/inbox/mail/inbox_view:bench	systems/inbox/mail/inbox_view/tests/inbox_view_bench.c	inbox_view_bench_open	{}
-1	0	discarded-result	//systems/inbox/mail/inbox_view:inbox_view	systems/inbox/mail/inbox_view/src/inbox_view_get.c	inbox_view_narrow_u16	{}
-1	0	discarded-result	//systems/inbox/mail/inbox_view:inbox_view	systems/inbox/mail/inbox_view/src/inbox_view_show.c	inbox_view_narrow_u16	{}
-1	0	discarded-result	//systems/inbox/mail/inbox_view:inbox_view	systems/inbox/mail/inbox_view/src/inbox_view_text.c	inbox_view_narrow_u16	{}
-1	0	discarded-result	//systems/inbox/mail/inbox_view:inbox_view	systems/inbox/mail/inbox_view/src/inbox_view_waiting.c	inbox_view_narrow_u16	{}
-1	0	discarded-result	//systems/inbox/mail/mail_actor:mail_actor	systems/inbox/mail/mail_actor/src/mail_actor_handle.c	mail_actor_window_closes	{}
-1	0	discarded-result	//systems/inbox/mail/messages:bench	systems/inbox/mail/messages/tests/messages_bench.c	simclock_wall_now	{}
-1	0	discarded-result	//systems/inbox/mail/replies:bench	systems/inbox/mail/replies/tests/replies_bench.c	replies_bench_fold_stored	{}
-1	0	discarded-result	//systems/inbox/mail/replies:bench	systems/inbox/mail/replies/tests/replies_bench.c	simclock_wall_now	{}
-1	0	discarded-result	//systems/inbox/mail/replies:replies	systems/inbox/mail/replies/src/replies_fold.c	ensure_thread_slot	{}
-1	0	discarded-result	//systems/inbox/mail/waiting_summary:bench	systems/inbox/mail/waiting_summary/tests/waiting_summary_bench.c	waiting_summary_bench_set_time	{}
-1	0	discarded-result	//systems/inbox/mail/waiting_summary:waiting_summary	systems/inbox/mail/waiting_summary/src/waiting_summary_handle.c	waiting_summary_emit_tick	{}
-1	0	discarded-result	//systems/inbox/sources/hooks_in:hooks_in	systems/inbox/sources/hooks_in/src/hooks_in_parse_cmt.c	hooks_in_size_to_u16	{}
-1	0	discarded-result	//systems/inbox/sources/hooks_send:bench	systems/inbox/sources/hooks_send/tests/hooks_send_bench.c	hooks_send_bench_slice	{}
-3	0	discarded-result	//systems/inbox/sources/hooks_send:hooks_send	systems/inbox/sources/hooks_send/src/hooks_send_sync.c	hooks_send_emit_item_want	{}
-3	0	discarded-result	//systems/inbox/sources/hooks_send:hooks_send	systems/inbox/sources/hooks_send/src/hooks_send_sync.c	hooks_send_emit_wake	{}
-1	0	discarded-result	//systems/inbox/sources/reviews_in:bench	systems/inbox/sources/reviews_in/tests/reviews_in_bench.c	evtest_kit_fold	{}
-1	0	discarded-result	//systems/inbox/sources/reviews_in:parse	systems/inbox/sources/reviews_in/src/reviews_in_parse_emit.c	reviews_in_emit_want	{}
-1	0	discarded-result	//systems/inbox/sources/reviews_in:request	systems/inbox/sources/reviews_in/src/reviews_in_request.c	put_bytes	{}
-1	0	discarded-result	//systems/inbox/sources/reviews_in:sync	systems/inbox/sources/reviews_in/src/reviews_in_sync.c	emit_poll_start	{}
-2	0	discarded-result	//systems/inbox/sources/reviews_in:sync	systems/inbox/sources/reviews_in/src/reviews_in_sync.c	reviews_in_emit_wake	{}
-1	0	discarded-result	//systems/inbox/sources/reviews_send:bench	systems/inbox/sources/reviews_send/tests/reviews_send_bench.c	reviews_send_bench_slice	{}
-1	0	discarded-result	//systems/inbox/sources/reviews_send:reviews_send	systems/inbox/sources/reviews_send/src/reviews_send_parse.c	reviews_send_emit_call	{}
-2	0	discarded-result	//systems/inbox/sources/reviews_send:reviews_send	systems/inbox/sources/reviews_send/src/reviews_send_sync.c	reviews_send_emit_item_want	{}
-3	0	discarded-result	//systems/inbox/sources/reviews_send:reviews_send	systems/inbox/sources/reviews_send/src/reviews_send_sync.c	reviews_send_emit_wake	{}
-1	0	discarded-result	//systems/inbox/sources/reviews_send:reviews_send	systems/inbox/sources/reviews_send/src/reviews_send_token.c	reviews_send_emit_call	{}
-3	0	discarded-result	//systems/inbox/sources/sources_setup:sources_setup	systems/inbox/sources/sources_setup/src/sources_setup_callers.c	sources_setup_narrow_u8	{}
-2	0	discarded-result	//systems/inbox/sources/sources_setup:sources_setup	systems/inbox/sources/sources_setup/src/sources_setup_set.c	reviews_in_poll_settings	{}
-4	0	discarded-result	//systems/inbox/sources/sources_setup:sources_setup	systems/inbox/sources/sources_setup/src/sources_setup_set.c	sources_setup_narrow_u8	{}
-2	0	discarded-result	//systems/inbox/sources/sources_setup:sources_setup	systems/inbox/sources/sources_setup/src/sources_setup_set.c	telegram_in_poll_settings	{}
-2	0	discarded-result	//systems/inbox/sources/sources_setup:sources_setup	systems/inbox/sources/sources_setup/src/sources_setup_target.c	sources_setup_put_number	{}
-1	0	discarded-result	//systems/inbox/sources/telegram_in:bench	systems/inbox/sources/telegram_in/tests/telegram_in_bench.c	evtest_kit_fold	{}
-1	0	discarded-result	//systems/inbox/sources/telegram_in:telegram_in	systems/inbox/sources/telegram_in/src/telegram_in_request.c	put_bytes	{}
-1	0	discarded-result	//systems/inbox/sources/telegram_in:telegram_in	systems/inbox/sources/telegram_in/src/telegram_in_sync.c	emit_poll_start	{}
-2	0	discarded-result	//systems/inbox/sources/telegram_in:telegram_in	systems/inbox/sources/telegram_in/src/telegram_in_sync.c	telegram_in_emit_wake	{}
-2	0	discarded-result	//systems/inbox/sources/telegram_send:bench	systems/inbox/sources/telegram_send/tests/telegram_send_bench.c	telegram_send_bench_slice	{}
-1	0	discarded-result	//systems/inbox/sources/telegram_send:telegram_send	systems/inbox/sources/telegram_send/src/telegram_send_request.c	telegram_send_put_bytes	{}
-2	0	discarded-result	//systems/inbox/sources/telegram_send:telegram_send	systems/inbox/sources/telegram_send/src/telegram_send_sync.c	telegram_send_emit_item_want	{}
-3	0	discarded-result	//systems/inbox/sources/telegram_send:telegram_send	systems/inbox/sources/telegram_send/src/telegram_send_sync.c	telegram_send_emit_wake	{}
 1	0	discarded-result	//systems/money/bank/bank_ask:bank_ask	systems/money/bank/bank_ask/src/bank_ask_request.c	argnum_euro_9	{}
 1	0	discarded-result	//systems/money/bank/bank_ask:bank_ask	systems/money/bank/bank_ask/src/bank_ask_request.c	argtext_printable	{}
 1	0	discarded-result	//systems/money/bank/bank_ask:bank_ask	systems/money/bank/bank_ask/src/bank_ask_wallet.c	args_bool	{}
@@ -2071,11 +1730,9 @@
 4	4	magic-literal	//apps/club/clubd:status	apps/club/clubd/clubd_status_main.c		{}
 1	2	magic-literal	//apps/club/reads:club_reads_diff	apps/club/reads/club_reads_diff.c		{}
 4	3	magic-literal	//apps/club/venue:venue	apps/club/venue/src/club_venue_settings.c		{}
-3	90	magic-literal	//apps/demo/exit:bench	apps/demo/exit/bench/bench_probe.c		{}
-13	10	magic-literal	//apps/demo/exit:demo_bench	apps/demo/exit/bench/demo_bench.c		{}
-2	26	magic-literal	//apps/demo/exit:load	apps/demo/exit/load/demo_load.c		{}
-1	255	magic-literal	//apps/demo/exit:variant	apps/demo/exit/variant/variant_counter.c		{}
-11	3	magic-literal	//apps/demo/exit:variant	apps/demo/exit/variant/variant_systems.c		{}
+1	90	magic-literal	//apps/demo/exit:bench	apps/demo/exit/bench/bench_probe.c		{}
+1	10	magic-literal	//apps/demo/exit:demo_bench	apps/demo/exit/bench/demo_bench.c		{}
+1	26	magic-literal	//apps/demo/exit:load	apps/demo/exit/load/demo_load.c		{}
 3	2	magic-literal	//apps/desk/ctl_cfg:ctl_cfg	apps/desk/ctl_cfg/desk_ctl_playbook.c		{}
 1	64	magic-literal	//apps/desk/ctl_cfg:ctl_cfg	lib/base/ports/ports.h		{}
 1	3	magic-literal	//apps/factory/loop/issue:issue	apps/factory/loop/issue/src/loopissue_fit.c		{}
@@ -2085,7 +1742,7 @@
 1	2	magic-literal	//apps/factory/starter:app	apps/factory/starter/src/starter.c		{}
 1	2	magic-literal	//apps/fleet/list:list	apps/fleet/list/src/fleetlist_main.c		{}
 1	64	magic-literal	//lib/base/core:core	lib/base/core/arena.h		{}
-9	3	magic-literal	//lib/draw/ink:ink	lib/draw/ink/src/ink.c		{}
+6	3	magic-literal	//lib/draw/ink:ink	lib/draw/ink/src/ink.c		{}
 4	2	magic-literal	//lib/draw/ink:ink	lib/draw/ink/src/ink_raster.c		{}
 4	2	magic-literal	//lib/drv/boxuse:boxuse	lib/drv/boxuse/src/boxuse_memory.c		{}
 1	2	magic-literal	//lib/drv/keystore:keystore	lib/drv/keystore/src/keystore_look.c		{}
@@ -2135,13 +1792,6 @@
 1	1800	magic-literal	//lib/ds/waitrule:waitrule	lib/ds/waitrule/src/waitrule.c		{}
 1	2	magic-literal	//lib/ds/wholeask:wholeask	lib/ds/wholeask/src/wholeask_deal.c		{}
 3	2	magic-literal	//lib/ds/wholeask:wholeask	lib/ds/wholeask/src/wholeask_sort.c		{}
-1	2	magic-literal	//lib/edge/dooradd:dooradd	lib/edge/dooradd/src/dooradd_begin.c		{}
-2	1000000	magic-literal	//lib/edge/dooradd:dooradd	lib/edge/dooradd/src/dooradd_code.c		{}
-4	1000000	magic-literal	//lib/edge/dooradd:dooradd	lib/edge/dooradd/src/dooradd_second.c		{}
-2	1000000	magic-literal	//lib/edge/doorsign:talk	lib/edge/doorsign/src/doortalk_open.c		{}
-1	9	magic-literal	//lib/edge/runmeter:runmeter	lib/edge/runmeter/src/runmeter_money.c		{}
-1	32	magic-literal	//lib/edge/sessioncheck:sessioncheck	lib/edge/sessioncheck/src/sessioncheck_wipe.c		{}
-4	2	magic-literal	//lib/edge/usemark:usemark	lib/edge/usemark/src/usemark_ticket.c		{}
 1	2	magic-literal	//lib/fmt/buildask:buildask	lib/fmt/buildask/src/buildask_judge.c		{}
 1	2	magic-literal	//lib/fmt/buildask:buildask	lib/fmt/buildask/src/buildask_question.c		{}
 38	7	magic-literal	//lib/fmt/jpegwrite:jpegwrite	lib/fmt/jpegwrite/src/jpegwrite_dct.c		{}
@@ -2151,40 +1801,18 @@
 3	2	magic-literal	//lib/fmt/textdiff:textdiff	lib/fmt/textdiff/src/textdiff_kinds.c		{}
 3	2	magic-literal	//lib/fmt/textdiff:textdiff	lib/fmt/textdiff/src/textdiff_walk.c		{}
 4	2	magic-literal	//lib/fmt/treepack:treepack	lib/fmt/treepack/src/treepack_missing.c		{}
-4	1000000	magic-literal	//lib/mod/acts/catalog:rules	lib/mod/acts/catalog/src/acts_rules_open.c		{}
-2	1000000	magic-literal	//lib/mod/acts/catalog:rules	lib/mod/acts/catalog/src/acts_rules_use.c		{}
 3	4	magic-literal	//lib/mod/acts:acts	lib/mod/acts/src/acts_glue.c		{}
-3	1000000	magic-literal	//lib/mod/advicebook/catalog:book	lib/mod/advicebook/catalog/src/advicebook_read.c		{}
 1	2	magic-literal	//lib/mod/buildwork/catalog:read	lib/mod/buildwork/catalog/src/buildwork_rules.c		{}
-1	2	magic-literal	//lib/mod/clock/catalog:wake	lib/mod/clock/catalog/src/clockwake_need.c		{}
-2	122	magic-literal	//lib/mod/consentbook/catalog:book	lib/mod/consentbook/catalog/src/consentbook_read.c		{}
-1	3	magic-literal	//lib/mod/endpoints:endpoints	lib/mod/endpoints/src/endpoints_decide.c		{}
-2	3	magic-literal	//lib/mod/endpoints:endpoints	lib/mod/endpoints/src/endpoints_room.c		{}
-20	5	magic-literal	//lib/mod/endpoints:endpoints	lib/mod/endpoints/src/endpoints_run.c		{}
-1	3	magic-literal	//lib/mod/endpoints:endpoints	lib/mod/endpoints/src/endpoints_slot.c		{}
-6	64	magic-literal	//lib/mod/explore/explorebook:explorebook	lib/mod/explore/explorebook/src/explorebook_book.c		{}
-8	240	magic-literal	//lib/mod/explore/explorebook:explorebook	lib/mod/explore/explorebook/src/explorebook_table.c		{}
-2	10	magic-literal	//lib/mod/explore/exploreplan:exploreplan	lib/mod/explore/exploreplan/src/exploreplan_util.c		{}
-1	2	magic-literal	//lib/mod/keyring:keyring	lib/mod/keyring/src/keyring_waiting.c		{}
 1	2	magic-literal	//lib/mod/landing/catalog:checks	lib/mod/landing/catalog/src/landing_line_pairs.c		{}
-1	2	magic-literal	//lib/mod/landing/hands:hands	lib/mod/landing/hands/src/hands_fold.c		{}
-3	2	magic-literal	//lib/mod/landing/hands:hands	lib/mod/landing/hands/src/hands_text.c		{}
-1	2	magic-literal	//lib/mod/landing/order:order	lib/mod/landing/order/src/order_ask.c		{}
 2	3	magic-literal	//lib/mod/landing/order:order	lib/mod/landing/order/src/order_glue.c		{}
 3	4	magic-literal	//lib/mod/mcpserve:mcpserve	lib/mod/mcpserve/src/mcpserve_glue.c		{}
-1	63	magic-literal	//lib/mod/measure/catalog:catalog	lib/mod/measure/catalog/measure_catalog.c		{}
-2	1000000	magic-literal	//lib/mod/members/catalog:rules	lib/mod/members/catalog/src/members_rules_come.c		{}
 4	5	magic-literal	//lib/mod/members/people_book:people_book	lib/mod/members/people_book/src/people_book_glue.c		{}
-1	32	magic-literal	//lib/mod/members/people_book:people_book	lib/mod/members/people_book/src/people_book_on.c		{}
 1	2	magic-literal	//lib/mod/nodework/nodeplace:nodeplace	lib/mod/nodework/nodeplace/src/nodeplace_glue.c		{}
 1	2	magic-literal	//lib/mod/notice/keep:keep	lib/mod/notice/keep/src/keep_glue.c		{}
-1	2	magic-literal	//lib/mod/notice/keep:keep	lib/mod/notice/keep/src/notice_keep_take.c		{}
-2	1000000	magic-literal	//lib/mod/passkeys/catalog:rules	lib/mod/passkeys/catalog/src/passkeys_rules_sessions.c		{}
 1	2	magic-literal	//lib/mod/passkeys:passkeys	lib/mod/passkeys/src/passkeys_glue.c		{}
 1	2	magic-literal	//lib/mod/relbook:relbook	lib/mod/relbook/src/relbook_glue.c		{}
 1	2	magic-literal	//lib/mod/signin/fetch:fetch	lib/mod/signin/fetch/src/signin_fetch_pace.c		{}
 1	2	magic-literal	//lib/mod/signin:signin	lib/mod/signin/src/signin_line.c		{}
-3	1000000	magic-literal	//lib/mod/switches/catalog:book	lib/mod/switches/catalog/src/switches_read.c		{}
 1	2	magic-literal	//lib/rt/evstep:evstep	lib/rt/evstep/src/evstep_near.c		{}
 1	2	magic-literal	//lib/sim/landplain:landplain	lib/sim/landplain/src/landplain.c		{}
 2	2	magic-literal	//lib/sim/landsim:landsim	lib/sim/landsim/src/landsim_machines.c		{}

@@ -20,7 +20,7 @@ static bool stored_request(const mcpserve_call *call, mcpserve_stored *stored, m
     return true;
 }
 
-bool mcpserve_answer_stored(mcpserve_work *work, const mcpserve_call *call, uint8_t failed, core_str_t text) {
+void mcpserve_answer_stored(mcpserve_work *work, const mcpserve_call *call, uint8_t failed, core_str_t text) {
     mcpserve_stored stored;
     mcp_in_t request;
     served_list list = mcpserve_list_of(work);
@@ -29,10 +29,11 @@ bool mcpserve_answer_stored(mcpserve_work *work, const mcpserve_call *call, uint
     if (!stored_request(call, &stored, &request) || !mcpserve_work_fresh(work) ||
         !served_build(&work->scratch->server, work->table, MCPSERVE_EVERY_SYSTEM, SERVED_EVERY_ACTION) ||
         !served_places_of(&list, (served_pair){call->pending.family, call->pending.action}, &places)) {
-        return mcpserve_send_bare(work, MCPSERVE_STATUS_FAILED);
+        mcpserve_send_bare(work, MCPSERVE_STATUS_FAILED);
+        return;
     }
     mcpwrap_reply reply = {request, stored.parts[MCPSERVE_PART_ID], places.family, places.action, 1u, failed, {0}, text};
-    return mcpserve_send_reply(work, &reply);
+    mcpserve_send_reply(work, &reply);
 }
 
 void mcpserve_resume(mcpserve_work *work, uint32_t index, uint32_t person) {
@@ -47,10 +48,13 @@ void mcpserve_resume(mcpserve_work *work, uint32_t index, uint32_t person) {
     if (sound) dispatch.args = stored.parts[MCPSERVE_PART_ARGS];
     if (!sound || !mcpserve_dispatch_possible(work, &dispatch)) {
         resumed.outcome = MCPSERVE_RESUMED_REFUSED;
-        if (mcpserve_answer_stored(work, call, 1u, (core_str_t){empty_text, 0})) (void)mcpserve_emit_resumed(work->out, &resumed);
+        mcpserve_answer_stored(work, call, 1u, (core_str_t){empty_text, 0});
+        mcpserve_emit_resumed(work->out, &resumed);
         return;
     }
-    if (mcpserve_emit_envelope(work, &dispatch) && mcpserve_emit_resumed(work->out, &resumed)) work->moved_sent = 1;
+    if (!mcpserve_emit_envelope(work, &dispatch)) return;
+    mcpserve_emit_resumed(work->out, &resumed);
+    work->moved_sent = 1;
 }
 
 static bool email_of(const ev_view *view, uint16_t email_bytes, core_str_t *email) {
@@ -108,8 +112,8 @@ void mcpserve_on_refused(const ev_view *view, const ev_head *head, const caller_
     while (index < MCPSERVE_CALLS_MAX) {
         const mcpserve_call *call = &work.calls->calls[index];
         resumed.conn = call->pending.conn;
-        if (!mcpserve_answer_stored(&work, call, 0, refusal_of(event->reason))) return;
-        if (!mcpserve_emit_resumed(out, &resumed)) return;
+        mcpserve_answer_stored(&work, call, 0, refusal_of(event->reason));
+        mcpserve_emit_resumed(out, &resumed);
         index = parked_on(work.calls, email, call->opened_seq);
     }
 }

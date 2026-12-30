@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "lib/view/viewerscreens/tests/viewerlook.h"
 
 static const char CATALOG[] = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json";
@@ -133,7 +134,7 @@ const viewerscreens_look viewerlook_answered_look = {.render = look_render, .ans
 void viewerlook_init_arena(a2ui_view_surface_t *surface, viewerlook_arena *arena) {
     a2ui_view_caps_t caps = {VIEWERLOOK_COMPS, VIEWERLOOK_PROPS, VIEWERLOOK_DATA, VIEWERLOOK_TEXT};
     a2ui_view_mem_t mem = {arena->comps, arena->props, arena->data, arena->text};
-    (void)a2ui_view_init(surface, &caps, &mem);
+    testfit_sure(a2ui_view_init(surface, &caps, &mem) == A2UI_VIEW_OK);
 }
 
 bool viewerlook_init(viewerlook_room *room, viewerscreens *screens, const viewerlook_setup *setup) {

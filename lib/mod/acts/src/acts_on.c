@@ -19,20 +19,18 @@ static void ask_for_clock(const ev_view *view, const ev_head *head, const acts_w
     clockwake_after_step(out, ACTS_SLOT_WAKE, acts_need(after, head->time_us), clock->wake_s);
 }
 
-static bool end_row(acts_waiting *waiting, const acts_open *row, ev_out *out) {
+static void end_row(acts_waiting *waiting, const acts_open *row, ev_out *out) {
     acts_ended ended = {.act = row->act, .reference = row->reference, .how = ACTS_LATE, .asking_part = row->asking_part};
-    if (!acts_emit_ended(out, &ended)) return false;
+    acts_emit_ended(out, &ended);
     acts_drop(waiting, ended.act);
-    return true;
 }
 
-static bool end_over(acts_waiting *waiting, int64_t now_us, ev_out *out) {
+static void end_over(acts_waiting *waiting, int64_t now_us, ev_out *out) {
     const acts_open *row = acts_first_over(waiting, now_us);
     while (row != NULL) {
-        if (!end_row(waiting, row, out)) return false;
+        end_row(waiting, row, out);
         row = acts_first_over(waiting, now_us);
     }
-    return true;
 }
 
 void acts_on_asked(const ev_view *view, const ev_head *head, const acts_asked *event, ev_out *out) {
@@ -45,10 +43,10 @@ void acts_on_asked(const ev_view *view, const ev_head *head, const acts_asked *e
     if (answer == ACTS_IS_KNOWN) return;
     if (answer != ACTS_IS_NEW) {
         ended.how = answer == ACTS_CAME_TOO_LATE ? ACTS_LATE : ACTS_REFUSED;
-        (void)acts_emit_ended(out, &ended);
+        acts_emit_ended(out, &ended);
         return;
     }
-    if (!end_over(after, head->time_us, out)) return;
+    end_over(after, head->time_us, out);
     tail.bytes = ev_view_tail(view, &tail.len);
     acts_waiting_on_asked(after, head, event, tail);
     ask_for_clock(view, head, after, out);
@@ -94,6 +92,7 @@ void acts_on_agreed(const ev_view *view, const ev_head *head, const acts_agreed 
 
 void acts_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
     acts_waiting *after = copy_of_waiting(view, out);
-    if (after == NULL || !end_over(after, head->time_us, out)) return;
+    if (after == NULL) return;
+    end_over(after, head->time_us, out);
     clockwake_after_tick(out, ACTS_SLOT_WAKE, acts_need(after, head->time_us), event);
 }

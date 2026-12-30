@@ -61,7 +61,6 @@ typedef struct inbox_ask_hex_opt {
 } inbox_ask_hex_opt;
 
 __attribute__((warn_unused_result)) bool inbox_ask_all_zero(const uint8_t *bytes, size_t count);
-__attribute__((warn_unused_result)) bool inbox_ask_narrow_u16(uint64_t value, uint16_t *result);
 __attribute__((warn_unused_result)) bool inbox_ask_narrow_u32(uint64_t value, uint32_t *result);
 __attribute__((warn_unused_result)) bool inbox_ask_parse_hex(core_str_t text, uint8_t *result, size_t byte_count);
 __attribute__((warn_unused_result)) bool inbox_ask_read_hex_req(const inbox_ask_run *run, const char *name, uint8_t *result, size_t byte_count);

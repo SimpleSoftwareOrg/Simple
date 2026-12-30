@@ -2,6 +2,7 @@
 #include "lib/mod/press/tests/press_bench.h"
 
 #include <stddef.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "lib/view/rows/rows.h"
@@ -75,6 +76,10 @@ static evtest_rc press_bench_step(const evtest_event *event) {
     return evtest_kit_step(&press_bench_kit_inst, event);
 }
 
+static void require(bool holds) {
+    if (!holds) abort();
+}
+
 void press_bench_default_settings(press_settings *settings) {
     press_rule create_rule = {.address = {1, 2}, .family = PRESS_BENCH_FAM_BOOK,
                               .action = PRESS_BENCH_ACT_CREATE, .tool = 5, .at_once = 0};
@@ -84,11 +89,11 @@ void press_bench_default_settings(press_settings *settings) {
                             .action = PRESS_BENCH_ACT_SAVE, .tool = 11, .at_once = 0};
     press_rule unbound_rule = {.address = {3, 1}, .family = PRESS_BENCH_FAM_NOTE,
                                .action = PRESS_BENCH_ACT_BAD_SYSTEM, .tool = 12, .at_once = 0};
-    (void)press_settings_init(settings, PRESS_BOOK_MAX, PRESS_OPEN_MAX, PRESS_DEFAULT_TIMEOUT_S);
-    (void)press_settings_add(settings, &create_rule);
-    (void)press_settings_add(settings, &read_rule);
-    (void)press_settings_add(settings, &save_rule);
-    (void)press_settings_add(settings, &unbound_rule);
+    require(press_settings_init(settings, PRESS_BOOK_MAX, PRESS_OPEN_MAX, PRESS_DEFAULT_TIMEOUT_S));
+    require(press_settings_add(settings, &create_rule));
+    require(press_settings_add(settings, &read_rule));
+    require(press_settings_add(settings, &save_rule));
+    require(press_settings_add(settings, &unbound_rule));
 }
 
 bool press_bench_open(const press_settings *settings) {

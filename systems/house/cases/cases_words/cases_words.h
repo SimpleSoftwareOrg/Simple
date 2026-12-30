@@ -45,12 +45,12 @@ typedef struct cases_words_table {
     uint32_t most;
 } cases_words_table;
 
-__attribute__((warn_unused_result)) args_rc cases_words_id(args_reader *reader, const char *name, bool required, uint32_t *value);
-__attribute__((warn_unused_result)) args_rc cases_words_offset(args_reader *reader, uint32_t *value);
+__attribute__((warn_unused_result)) uint32_t cases_words_id(args_reader *reader, const char *name, bool required);
+__attribute__((warn_unused_result)) uint32_t cases_words_offset(args_reader *reader);
 __attribute__((warn_unused_result)) args_rc cases_words_day(args_reader *reader, const char *name, int32_t *day);
 __attribute__((warn_unused_result)) uint8_t cases_words_pick(args_reader *reader, const cases_words_choice *choice);
-__attribute__((warn_unused_result)) args_rc cases_words_text(args_reader *reader, const cases_words_text_rule *rule, core_str_t *text);
-__attribute__((warn_unused_result)) args_rc cases_words_flag(args_reader *reader, const char *name, bool *value);
+__attribute__((warn_unused_result)) core_str_t cases_words_text(args_reader *reader, const cases_words_text_rule *rule);
+__attribute__((warn_unused_result)) bool cases_words_flag(args_reader *reader, const char *name, bool other);
 __attribute__((warn_unused_result)) bool cases_words_text_holds(core_str_t text, bool long_text);
 __attribute__((warn_unused_result)) int32_t cases_words_today(int64_t time_us);
 __attribute__((warn_unused_result)) int32_t cases_words_tonight(int64_t time_us);

@@ -22,6 +22,7 @@ c_library(
     name = "viewerlook",
     srcs = ["tests/viewerlook.c"],
     headers = ["tests/viewerlook.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [
         ":viewerscreens",
         "//lib/base/core:core",

@@ -1,18 +1,15 @@
 #include <string.h>
 
+#include "lib/base/core/hex.h"
 #include "lib/base/core/parse.h"
 #include "lib/mod/landing/hands/src/hands_part.h"
 
 enum { NIBBLE = 16, TREE_COUNT = 2 };
 
 core_str_t hands_hex(char name[HANDS_NAME_BYTES], const uint8_t *bytes, uint32_t count) {
-    static const char digits[] = "0123456789abcdef";
-    uint32_t used = 0;
-    for (uint32_t index = 0; index < count && used < HANDS_HEX_LONG; index++) {
-        name[used] = digits[bytes[index] / NIBBLE];
-        name[used + 1] = digits[bytes[index] % NIBBLE];
-        used += 2;
-    }
+    uint32_t taken = count < LANDING_DIGEST_BYTES ? count : LANDING_DIGEST_BYTES;
+    uint32_t used = taken * CORE_HEX_SIGNS_OF_BYTE;
+    core_hex_write(name, bytes, taken);
     name[used] = '\0';
     return (core_str_t){name, used};
 }
@@ -27,8 +24,8 @@ bool hands_id(core_str_t hex, uint8_t place[LANDING_DIGEST_BYTES]) {
     memset(place, 0, LANDING_DIGEST_BYTES);
     if (hex.len != HANDS_HEX_SHORT) return false;
     for (uint32_t index = 0; index < LANDING_ID_BYTES_LEAST; index++) {
-        int high = core_parse_hex_nibble(hex.ptr[index * 2]);
-        int low = core_parse_hex_nibble(hex.ptr[index * 2 + 1]);
+        int high = core_parse_hex_nibble(hex.ptr[index * CORE_HEX_SIGNS_OF_BYTE]);
+        int low = core_parse_hex_nibble(hex.ptr[index * CORE_HEX_SIGNS_OF_BYTE + 1]);
         if (high < 0 || low < 0) return false;
         uint32_t byte = (high * NIBBLE + low) & INT32_MAX;
         place[index] = byte & UINT8_MAX;

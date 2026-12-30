@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "lib/view/drawnsigns/tests/drawnsigns_kit.h"
 #include "lib/view/drawnsigns/src/drawnsigns_table.h"
 
@@ -67,7 +68,7 @@ static bool drawnsigns_kit_load(screenframe_signs *signs, const char *json) {
 
 const screenframe_letters *drawnsigns_kit_letters(void) {
     if (drawnsigns_kit_signs.face_count == 0) {
-        (void)drawnsigns_kit_load(&drawnsigns_kit_signs, drawnsigns_kit_json);
+        testfit_sure(drawnsigns_kit_load(&drawnsigns_kit_signs, drawnsigns_kit_json));
         drawnsigns_kit_face = (screenframe_letters){
             .signs = &drawnsigns_kit_signs,
             .family = core_str_from_cstr("plain"),
@@ -81,7 +82,7 @@ const screenframe_letters *drawnsigns_kit_letters(void) {
 
 const screenframe_letters *drawnsigns_kit_letters_with_symbols(void) {
     if (drawnsigns_kit_sym_signs.face_count == 0) {
-        (void)drawnsigns_kit_load(&drawnsigns_kit_sym_signs, drawnsigns_kit_symbols_json);
+        testfit_sure(drawnsigns_kit_load(&drawnsigns_kit_sym_signs, drawnsigns_kit_symbols_json));
         drawnsigns_kit_sym_face = (screenframe_letters){
             .signs = &drawnsigns_kit_sym_signs,
             .family = core_str_from_cstr("plain"),

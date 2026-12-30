@@ -1,5 +1,6 @@
 #include "lib/fmt/buildask/tests/buildaskkit.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 #include "lib/fmt/sha256/sha256.h"
@@ -21,7 +22,7 @@ buildask_digest buildaskkit_digest(uint8_t seed) {
 
 buildask_digest buildaskkit_sum(const char *list) {
     buildask_digest sum = {{0}};
-    (void)sha256_of(list, strlen(list), sum.bytes);
+    if (!sha256_of(list, strlen(list), sum.bytes)) abort();
     return sum;
 }
 

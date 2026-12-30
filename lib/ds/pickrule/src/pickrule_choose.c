@@ -62,8 +62,9 @@ static pickrule_reason attempt(const walk *here, pickrule_candidate candidate, p
 
 static void try_neighbours(const walk *here, uint32_t vendor, uint64_t first) {
     pickrule_candidate next = pickrule_next(here->asked, vendor, (pickrule_candidate){NULL, PICKRULE_RIGHT_NONE});
-    while (here->answer->account == 0 && next.account != NULL && next.right <= PICKRULE_RIGHT_LENT) {
-        if (next.account->number != first) (void)attempt(here, next, PICKRULE_TOOK_NEIGHBOUR);
+    bool taken = false;
+    while (!taken && next.account != NULL && next.right <= PICKRULE_RIGHT_LENT) {
+        if (next.account->number != first) taken = attempt(here, next, PICKRULE_TOOK_NEIGHBOUR) == PICKRULE_NO_REASON;
         next = pickrule_next(here->asked, vendor, next);
     }
 }

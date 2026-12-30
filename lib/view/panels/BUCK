@@ -27,6 +27,7 @@ c_library(
     name = "panels_kit",
     srcs = ["tests/panels_kit.c"],
     headers = ["tests/panels_kit.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [":panels"],
 )
 

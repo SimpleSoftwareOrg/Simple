@@ -46,11 +46,15 @@ uint8_t shline_look(shline_cursor *cursor) {
     return cursor->cur < cursor->stop ? (uint8_t)cursor->bytes[cursor->cur] : 0u;
 }
 
-uint8_t shline_take(shline_cursor *cursor) {
-    uint8_t byte = shline_look(cursor);
-    if (byte != '\0') {
+void shline_pass(shline_cursor *cursor) {
+    if (shline_look(cursor) != '\0') {
         cursor->cur++;
     }
+}
+
+uint8_t shline_take(shline_cursor *cursor) {
+    uint8_t byte = shline_look(cursor);
+    shline_pass(cursor);
     return byte;
 }
 

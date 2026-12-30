@@ -1,12 +1,13 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "lib/edge/dooradd/src/dooradd_internal.h"
 
 enum { CODE_BYTES = 5, BYTE_BITS = 8, SIGN_BITS = 5, SIGN_MASK = 31, SMALL_BIT = 0x20 };
 
 static const char alphabet[] = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 static void *(*const volatile wipe_with)(void *, int, size_t) = memset;
-static const int64_t code_us = (int64_t)DOORADD_CODE_MINUTES * 60 * 1000000;
+static const int64_t code_us = (int64_t)DOORADD_CODE_MINUTES * CORE_SECONDS_PER_MINUTE * CORE_MICROS_PER_SECOND;
 
 _Static_assert(sizeof alphabet == SIGN_MASK + 2, "a sign of the code holds 5 bits");
 _Static_assert(CODE_BYTES * BYTE_BITS == DOORADD_CODE_SIGNS * SIGN_BITS, "the code holds 40 bits");

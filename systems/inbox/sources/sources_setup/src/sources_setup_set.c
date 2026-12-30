@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/inbox/sources/sources_setup/src/sources_setup_internal.h"
 
 enum { FLAG_TELEGRAM = 0, FLAG_REVIEWS = 1, FLAG_HOOKS = 2, FLAG_MAIL = 3 };
@@ -77,7 +78,7 @@ static void sources_setup_put_kv(sources_setup_writer *writer, const char *key, 
 static void sources_setup_write_reviews(sources_setup_writer *writer, const sources_setup_run *run) {
     sources_reviews_settings rev_cfg = {0};
     reviews_shared_target numbers;
-    (void)reviews_in_poll_settings(run->reviews, &rev_cfg);
+    reviews_in_poll_settings(run->reviews, &rev_cfg);
     sources_setup_put_kv(writer, "},\"reviews\":{\"enabled\":",
                          sources_setup_source_enabled(run->config, SOURCES_CHANNEL_REVIEWS) ? 1U : 0U);
     sources_setup_put_kv(writer, ",\"period_s\":", rev_cfg.period_s);
@@ -89,7 +90,7 @@ static void sources_setup_write_reviews(sources_setup_writer *writer, const sour
 static void sources_setup_write_poll(sources_setup_writer *writer, const sources_setup_run *run) {
     sources_settings_set tg_cfg;
     memset(&tg_cfg, 0, sizeof tg_cfg);
-    (void)telegram_in_poll_settings(run->telegram, &tg_cfg);
+    telegram_in_poll_settings(run->telegram, &tg_cfg);
     sources_setup_put_kv(writer, "{\"telegram\":{\"enabled\":",
                          sources_setup_source_enabled(run->config, SOURCES_CHANNEL_TELEGRAM) ? 1U : 0U);
     sources_setup_put_kv(writer, ",\"period_s\":", tg_cfg.period_s);
@@ -167,7 +168,7 @@ static bool sources_setup_set_telegram(sources_setup_run *run) {
                                                 SOURCES_LIMIT_MIN, SOURCES_LIMIT_MAX};
     sources_settings_set cfg = {0};
     bool any = false;
-    (void)telegram_in_poll_settings(run->telegram, &cfg);
+    telegram_in_poll_settings(run->telegram, &cfg);
     if (!sources_setup_read_u32_bound(run, &period_b, &cfg.period_s, &any)) return false;
     if (!sources_setup_read_u16_bound(run, &timeout_b, &cfg.timeout_s, &any)) return false;
     if (!sources_setup_read_u8_bound(run, &limit_b, &cfg.limit, &any)) return false;
@@ -182,7 +183,7 @@ static bool sources_setup_set_reviews_poll(sources_setup_run *run) {
         "cold_start_days", "Refused: cold_start_days must be between 0 and 90.\n", 0U, SOURCES_REVIEWS_COLD_MAX_DAYS};
     sources_reviews_settings cfg = {0};
     bool any = false;
-    (void)reviews_in_poll_settings(run->reviews, &cfg);
+    reviews_in_poll_settings(run->reviews, &cfg);
     if (!sources_setup_read_u32_bound(run, &period_b, &cfg.period_s, &any)) return false;
     if (!sources_setup_read_u16_bound(run, &cold_b, &cfg.cold_start_days, &any)) return false;
     return !any || sources_setup_emit_reviews_settings(run->out, &cfg);
@@ -205,11 +206,10 @@ static bool sources_setup_set_hooks(sources_setup_run *run) {
     sources_hook_settings head = {.dm_window_s = hooks_in_dm_window_s(run->hooks),
                                   .comment_window_s = hooks_in_comment_window_s(run->hooks)};
     bool any = false;
-    uint8_t count = 0;
+    uint8_t count = core_at_most_u8(hooks_in_account_count(run->hooks), SOURCES_HOOK_ACCOUNTS_MAX);
     if (!sources_setup_read_u32_bound(run, &dm_b, &head.dm_window_s, &any)) return false;
     if (!sources_setup_read_u32_bound(run, &cmt_b, &head.comment_window_s, &any)) return false;
     if (!any) return true;
-    (void)sources_setup_narrow_u8(hooks_in_account_count(run->hooks), &count);
     head.account_count = count;
     return sources_setup_send_hooks(run, &head, run->hooks->accounts, count);
 }
@@ -230,10 +230,10 @@ static void sources_setup_fill_submit_workers(const sources_setup_run *run, sour
     }
     if (run->submit->worker_count > 0U && run->submit->worker_count <= SOURCES_SUBMIT_WORKERS_MAX) {
         sources_setup_copy_worker_rows(head->workers, run->submit->workers);
-        (void)sources_setup_narrow_u8(run->submit->worker_count, &head->worker_count);
+        head->worker_count = core_at_most_u8(run->submit->worker_count, SOURCES_SUBMIT_WORKERS_MAX);
     } else if (run->config->saved_worker_count <= SOURCES_SUBMIT_WORKERS_MAX) {
         sources_setup_copy_worker_rows(head->workers, run->config->saved_workers);
-        (void)sources_setup_narrow_u8(run->config->saved_worker_count, &head->worker_count);
+        head->worker_count = core_at_most_u8(run->config->saved_worker_count, SOURCES_SUBMIT_WORKERS_MAX);
     }
 }
 
@@ -251,7 +251,7 @@ static bool sources_setup_set_submit(sources_setup_run *run, bool enable_given, 
     if (!sources_setup_read_u32_bound(run, &text_b, &head.max_text_bytes, &any)) return false;
     if (!any) return true;
     sources_setup_fill_submit_workers(run, &head, enable_given, enable_val);
-    (void)sources_setup_narrow_u8(submit_ask_site_count(run->submit), &site_count);
+    site_count = core_at_most_u8(submit_ask_site_count(run->submit), SOURCES_SUBMIT_SITES_MAX);
     head.site_count = site_count;
     return sources_setup_send_submit(run, &head, run->submit->sites, site_count);
 }
