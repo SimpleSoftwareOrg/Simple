@@ -43,9 +43,11 @@ static char one_body[ONE_SAID_BYTES];
 static const root_config *one_seated(void) {
     one_blocks = clubd_room_blocks_page;
     one_blocks.asks.context = &one_room;
+    one_blocks.room_given = sizeof one_room;
     one_blocks.presses.context = &one_room;
     one_first = clubd_room_page;
     one_first.asks.context = &one_room;
+    one_first.room_given = sizeof one_room;
     one_first.switched = &one_blocks;
     one_root = clubd_root_config;
     one_root.club_page = &one_first;
@@ -129,7 +131,7 @@ static void t_a_new_start_keeps_no_page_of_the_last_file(ctest_t *test) {
     CHECK(test, page_kit_start_root(one_seated(), ONE_BLOCKS) && page_kit_club());
     CHECK_EQ_U64(test, page_kit_get("/look?at=/money&wide=412&line=38", "page01"), 200);
     CHECK(test, one_room.blocks.kept.look != NULL && one_room.blocks.reads > 0);
-    one_blocks.told(&one_room, &(root_page_facts){.memory = &clubd_kit_sim.memory});
+    one_blocks.told(&one_room, &(root_page_facts){.memory = &clubd_kit_sim.memory, .room_bytes = sizeof one_room});
     CHECK(test, one_room.blocks.kept.look == NULL && one_room.blocks.reads == 0);
     CHECK(test, one_blocks.owned(&one_room) && !clubd_page_room_under_way(&one_room));
 }
@@ -152,8 +154,70 @@ static void t_the_check_needs_nothing_told(ctest_t *test) {
     CHECK_EQ_STR(test, problem, "");
 }
 
+static void t_no_press_of_the_last_start_is_under_way(ctest_t *test) {
+    const pageserve_press press = {.handle = {.ticket = 1, .person = 2}, .person = {.number = 2, .standing = PAGESERVE_KNOWN}};
+    CHECK(test, page_kit_start_root(one_seated(), ONE_BLOCKS) && page_kit_club());
+    CHECK(test, one_blocks.presses.begin(&one_room, &press));
+    one_room.blocks.press.seats[0].closed = NULL;
+    CHECK(test, clubd_page_room_under_way(&one_room));
+    CHECK(test, page_kit_start_root(one_seated(), ""));
+    CHECK(test, !clubd_page_room_under_way(&one_room));
+    memset(&one_room, ONE_LAST_RUN, sizeof one_room);
+    CHECK(test, page_kit_start_root(one_seated(), ""));
+    CHECK(test, !clubd_page_room_under_way(&one_room));
+}
+
+static void one_check_off(ctest_t *test) {
+    CHECK_EQ_U64(test, page_kit_get("/look?at=/nights&wide=412&line=38", "page02"), 200);
+    CHECK(test, page_kit_says("There is no such page for you."));
+}
+
+static void t_a_page_that_is_off_stays_off_after_a_check(ctest_t *test) {
+    char problem[ONE_SAID_BYTES] = {0};
+    CHECK(test, page_kit_start_root(one_seated(), "PAGE_BLOCKS=on\nPAGE_OFF=/nights\n") && page_kit_club());
+    one_check_off(test);
+    CHECK(test, clubd_page_room_check(&one_room, problem, sizeof problem));
+    one_check_off(test);
+    CHECK_EQ_U64(test, page_kit_get("/look?at=/menu&wide=412&line=38", "page02"), 200);
+    CHECK(test, !page_kit_says("There is no such page for you."));
+}
+
+static void one_check_no_room(ctest_t *test, void *room, size_t bytes) {
+    const root_config *root = one_seated();
+    one_first.asks.context = room;
+    one_first.room_given = bytes;
+    memset(&one_room, ONE_LAST_RUN, sizeof one_room);
+    CHECK(test, page_kit_start_root(root, ""));
+    CHECK_EQ_U64(test, hostsim_said(&clubd_kit_sim, "its room is missing, too small or not aligned"), 1);
+    CHECK_EQ_U64(test, one_room.first.link_count & 0xffU, ONE_LAST_RUN);
+}
+
+static void t_a_room_that_does_not_fit_is_said_and_not_written(ctest_t *test) {
+    char problem[ONE_SAID_BYTES] = {0};
+    one_check_no_room(test, NULL, sizeof one_room);
+    one_check_no_room(test, &one_room, sizeof one_room - 1U);
+    one_check_no_room(test, (unsigned char *)&one_room + 1, sizeof one_room);
+    CHECK(test, !clubd_page_room_check(NULL, problem, sizeof problem));
+    CHECK_EQ_STR(test, problem, "the pages have no room");
+}
+
+static void t_told_itself_refuses_a_room_that_does_not_fit(ctest_t *test) {
+    const root_page_facts small = {.memory = &clubd_kit_sim.memory, .room_bytes = sizeof one_room - 1U};
+    memset(&one_room, ONE_LAST_RUN, sizeof one_room);
+    clubd_room_page.told(&one_room, &small);
+    clubd_room_blocks_page.told(&one_room, &small);
+    clubd_room_page.told(NULL, &small);
+    clubd_room_blocks_page.told((unsigned char *)&one_room + 1, &(root_page_facts){.room_bytes = sizeof one_room});
+    CHECK_EQ_U64(test, one_room.first.link_count & 0xffU, ONE_LAST_RUN);
+    CHECK_EQ_U64(test, one_room.blocks.reads & 0xffU, ONE_LAST_RUN);
+}
+
 CTEST_SUITE("clubd_page_one_room", {"the_pages_in_one_room_answer_as_the_linked_ones", t_the_pages_in_one_room_answer_as_the_linked_ones},
             {"the_first_page_in_one_room_answers_as_the_linked_one", t_the_first_page_in_one_room_answers_as_the_linked_one},
             {"a_new_start_keeps_no_page_of_the_last_file", t_a_new_start_keeps_no_page_of_the_last_file},
             {"the_room_has_the_rules_of_the_linked_pages", t_the_room_has_the_rules_of_the_linked_pages},
-            {"the_check_needs_nothing_told", t_the_check_needs_nothing_told})
+            {"the_check_needs_nothing_told", t_the_check_needs_nothing_told},
+            {"no_press_of_the_last_start_is_under_way", t_no_press_of_the_last_start_is_under_way},
+            {"a_page_that_is_off_stays_off_after_a_check", t_a_page_that_is_off_stays_off_after_a_check},
+            {"a_room_that_does_not_fit_is_said_and_not_written", t_a_room_that_does_not_fit_is_said_and_not_written},
+            {"told_itself_refuses_a_room_that_does_not_fit", t_told_itself_refuses_a_room_that_does_not_fit})

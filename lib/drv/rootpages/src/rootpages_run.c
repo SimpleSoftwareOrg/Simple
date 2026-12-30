@@ -11,6 +11,7 @@ const char root_pages_serving[] = "serving pages on http://127.0.0.1:";
 static const char NOT_STARTED[] = "its driver did not start";
 static const char NO_LISTENER[] = "cannot listen on the port of PAGE_PORT";
 static const char NOT_OWNED[] = "no owner is set";
+static const char NO_ROOM[] = "its room is missing, too small or not aligned";
 
 static void root_pages_say(void *context, bool error, core_str_t text) {
     const root_crew *crew = context;
@@ -55,8 +56,14 @@ static bool root_pages_serve(const root_crew *crew, const signin_store *(*signin
 static void root_pages_tell(root_memory *memory) {
     const root_pages *pages = &memory->pages;
     const root_page_facts facts = {.memory = memory, .host = &memory->host, .links = pages->links, .link_count = pages->link_count, .note = pages->note,
-                                   .off = pages->off, .press = pages->press};
+                                   .off = pages->off, .press = pages->press, .room_bytes = pages->page->room_given};
     if (pages->page->told != NULL) pages->page->told(pages->page->asks.context, &facts);
+}
+
+static bool root_pages_room_holds(const root_club_page *page) {
+    const uintptr_t place = (uintptr_t)page->asks.context;
+    if (page->room_bytes == 0) return true;
+    return place != 0 && page->room_align != 0 && place % page->room_align == 0 && page->room_given >= page->room_bytes;
 }
 
 void root_pages_start(const root_crew *crew, const signin_store *(*signin_keys)(void *context)) {
@@ -64,6 +71,10 @@ void root_pages_start(const root_crew *crew, const signin_store *(*signin_keys)(
     root_pages *pages = &memory->pages;
     if (!pages->planned) return;
     memory->crew = *crew;
+    if (!root_pages_room_holds(pages->page)) {
+        root_pages_say_off(crew, NO_ROOM);
+        return;
+    }
     pages->served = root_pages_serve(crew, signin_keys);
     if (!pages->served) {
         root_pages_say_off(crew, NOT_STARTED);
