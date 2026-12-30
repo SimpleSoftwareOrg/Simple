@@ -12,7 +12,7 @@ static uint8_t form_setup_week_byte(uint64_t raw) {
 }
 
 static bool form_setup_week_parse_channel(form_setup_run *run, uint8_t *out_channel) {
-    args_keys keys = {.names = WEEK_RULE_KEYS, .count = 2u};
+    args_keys keys = {.names = WEEK_RULE_KEYS, .count = sizeof WEEK_RULE_KEYS / sizeof WEEK_RULE_KEYS[0]};
     args_field channel_field = {"channel", "Refused: channel is required (1..16).\n",
                                 "Refused: channel must be 1..16.\n", "Refused: channel must be 1..16.\n", 1,
                                 EDITORIAL_CHANNELS_MAX};
@@ -72,7 +72,7 @@ void form_setup_apply_week_remove(form_setup_run *run) {
 }
 
 static bool form_setup_story_fields(form_setup_run *run, uint64_t *raw_route, uint64_t *raw_channel, bool *story) {
-    args_keys keys = {.names = WEEK_STORY_KEYS, .count = 4u};
+    args_keys keys = {.names = WEEK_STORY_KEYS, .count = sizeof WEEK_STORY_KEYS / sizeof WEEK_STORY_KEYS[0]};
     args_field route_field = {"route_id", "Refused: route_id is required (0..64).\n",
                               "Refused: route_id must be 0..64.\n", "Refused: route_id must be 0..64.\n", 0,
                               EDITORIAL_ROUTES_MAX};

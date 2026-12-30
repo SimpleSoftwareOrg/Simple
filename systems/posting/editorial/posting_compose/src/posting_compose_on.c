@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/posting/editorial/answer_words/answer_words.h"
 #include "systems/posting/editorial/drafting/drafting.h"
@@ -294,7 +295,7 @@ void posting_compose_on_call_asked(const ev_view *view, const ev_head *head, con
     memset(&run, 0, sizeof run);
     run.call = event;
     run.out = out;
-    run.now_utc = head->time_us / 1000000;
+    run.now_utc = head->time_us / CORE_MICROS_PER_SECOND;
     tail = ev_view_tail(view, &tail_bytes);
     if (!load_run(view, &run)) {
         posting_compose_refuse(&run, POSTING_AUDIT_REFUSED, POSTING_REASON_UNAVAILABLE,
