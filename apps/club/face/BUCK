@@ -294,8 +294,9 @@ c_library(
     name = "money_stage",
     srcs = ["tests/face_money_stage.c"],
     headers = ["tests/face_money_stage.h"],
-    deps = ["//lib/fmt/eutime:eutime"],
+    deps = ["//lib/fmt/eutime:eutime", "//systems/money/shared/money_venue:money_venue"],
     exported_deps = [
+        "//systems/money/money/costs_rules:costs_rules",
         "//systems/money/money/view_money:sheet_kit",
         "//systems/trade/mix/mix_attend:mix_attend",
         "//systems/trade/mix/mix_sales:kit",
