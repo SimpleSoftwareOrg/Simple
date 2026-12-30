@@ -32,6 +32,7 @@ What a system that is shipped as a file of its own may do, and what refuses it, 
    name with two layouts, a graft that brings the second layout is refused, although `evplan_build` takes such an app.
    An entry that does not appear in `ev_rt_catalog` or `apps` (for example, appended in a grown catalog) is copied
    with its `fields` and `tail_fields` into `table_mem` and deduplicated across the grafted system.
+   The catalogs come first. An input, an outlet or a module that refers to an entry of one of them is not matched a second time.
 3. **Catalog growth rule.** When a foreign catalog (subsystem, foreign, or library) has the same name as a catalog in
    `apps`:
    - Fewer entries than the app's catalog is refused with `EVGRAFT_CATALOG_SHORT` and the catalog's name.

@@ -3,7 +3,7 @@
 # line of the VM's forced command (simple-private deploy/vm/clubd-deploy-root) stands for: 0 deployed, 3 refused, 4 blocked,
 # 5 rolled back with the old binary healthy and watched, 6 rolled back but the old binary's watch or pulls failed, 7 rolled back and
 # the old binary is not healthy, 8 busy, 9 a line it does not understand, 10 deployed but the page is not right. Only a well-formed line counts: an unknown or malformed line
-# is 9 (a failure), never 0. The fields are matched as words, so `old_watch=ok` is not read as `watch=ok`.
+# is 9 (a failure), never 0. superseded (a newer pair took its place on the VM) is 0 with superseded_by=<commit>, or - when the VM cannot name it. The fields are matched as words, so `old_watch=ok` is not read as `watch=ok`.
 #   deployed     reason=already_live; or reason=ok with watch=ok and pulls=ok|unchecked (pulls=ok may come with skipped=<a,b>)
 #                With page=off (nobody answers on the page's port) or page=open (it answers without a sign-in) that is 10; page=ok,
 #                page=unchecked (see page_note) and no page= at all (a deployer or settings without a page) are 0; any other word is 9.
@@ -35,7 +35,7 @@ reason_words='((health|watch|old_health):[a-z0-9_]+|pulls:(status_failed|no_pull
 known_lines() {
   sed -e 's/@N/[0-9]{1,12}/g' -e 's/@S/[0-9a-f]{64}/g' -e 's/@C/([0-9a-f]{40}|unknown|-)/g' -e 's/@I/[0-9]{8}-[0-9]{6}-[0-9]+/g' \
     -e 's/@T/([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z|-?[0-9]+)/g' \
-    -e 's/@W/[a-z0-9_:,]+/g' -e "s/@E/$status_words/g" -e "s/@R/$reason_words/g" << 'EOF'
+    -e 's/@H/([0-9]{1,12}|unknown)/g' -e 's/@W/[a-z0-9_:,]+/g' -e "s/@E/$status_words/g" -e "s/@R/$reason_words/g" << 'EOF'
 the page check: see the log on the server
 (live binary|clubd\.prev) @S, recorded: (@S|unknown) @C (@T|unknown)
 service [a-z]+; event file (present|missing)
@@ -86,6 +86,59 @@ unexpected error after the switch \(exit @N\): rolling back
 an earlier run was interrupted in phase [a-z_]+ \(new @S, old @S\)
 clubd\.prev opens the live data: put back
 clubd\.prev does not open the live data \(code @N\): the new binary stays; a person must look
+received the pair of commit @C: program @S, application @S, @N merges
+way=attach why=same_host: the program that runs stays, only its application is exchanged
+way=attach why=host_waits: the program that runs takes this application and stays; the newer program waits
+way=stop why=first_app: the program that runs has no application of its own yet
+way=stop why=host_needed: the program that runs does not take this application \((version|room|words|other)\)
+way=stop why=host_now: the release says that its program must not wait
+way=stop why=host_waited: a newer program waited for the morning
+another deploy runs: this one waits on the server and goes in after it, unless a newer one comes
+its turn
+ended while it waited for its turn: it is started again
+an earlier run was cut off and is put right: this one begins again
+the newer program does not go in: the application is sent to the one that runs
+the running program is @N merges behind; a newer one waits since [0-9-]{10}
+  the exchange in the rehearsal: asked=@N unanswered=@N pressed=@N lost=@N doubled=@N, held for @H ms, back @H ms, again @H ms
+ordered: order @N
+exchanged without a stop: requests were held for @H ms
+asked from outside during the exchange, every 100 ms: @N of @N without an answer
+the program has answered nobody for @N s
+WARNING: that is more than @N ms
+(the club page after the exchange): ok
+BACK: @R: the application before is ordered
+the application before serves again, without a stop
+the application before cannot read what the new one wrote: the new one stays, nothing is cut
+it does not go back by an order: going back by a stop
+an earlier run was interrupted after its order \(application @S, before (@S|-)\)
+the new application was taken for good before the run was cut off: it stays, not watched to its end
+the deploy that waited (cannot go on: given up|could not be started again; the next run or boot does it)
+live application @S, before it (@S|-)
+still waiting: clubd (has not begun yet|runs and does not listen yet|listens and gave no answer yet|answers, but not with its tools)
+  at most @N s more
+WATCH_TAKEOVER=@N counts as @N: KEEP_COPIES=@N keeps the copy of clubd\.prev no longer than that
+takeover: a stop does not end a watch: waiting for its end
+takeover: the application @S does not open the file after this version: waiting for the end of the watch
+the version in its watch is gone, or its watch is over: this one begins again
+the application that runs was not watched to its end, since a run was cut off: it runs for @N s more before it is a way back
+  the way to the order is not root's alone: nothing is ordered there
+  it is root's alone again
+  the file of the application @S is not whole: it is not ordered
+no order helps: going back by a stop
+the (previous binary cannot open the file the new one left|new binary changed what the file held at the stop): (cut back to its length at the stop \(what was cut is|restored the copy taken at the stop \(new file) kept in failed/@I\)
+the new binary changed what the file held at the stop and it was not restored \(archive=[a-z]+\)
+the previous binary could not be tried on the live file \(code @N\): the file stays as it is
+what the file held at the stop could not be read again
+a blob is damaged that the copy of the stop does not have: it stays as it is
+the mark that keeps clubd from starting on this file could not be written
+the event file is damaged: clubd is NOT started on it; a person must look \(DEPLOY\.md, An interrupted deploy\)
+state/phase could not be read: nothing done
+clubd was started after the way back: the data is left alone
+clubd\.prev is put back
+clubd\.prev does not open the live data \(code @N\)(; a person must look|: the new binary stays)
+the version that stayed serves
+it is not known whether the version that stayed serves: nothing is cut; a person must look \(DEPLOY\.md, An interrupted deploy\)
+the new binary does not serve \([a-z_ ]+\): the way back begins after all
 recovered: the old binary serves
 recovery: the service is not healthy \(@R\)
 unreadable state/phase: set aside
@@ -141,6 +194,14 @@ page_words() {
     -e 's/page_[a-z_]+/page_failed/g'
 }
 
+# host_note LINE: one sentence for a deploy whose application is live while the program under it stays behind, or nothing: a merged change of
+# the program looks deployed then and is not.
+host_note() {
+  local behind
+  behind="$(field "$1" host_behind || true)"
+  if [[ "$1" = result=deployed\ * && "$behind" =~ ^[1-9][0-9]{0,8}$ ]]; then echo "live, the host waits: $behind changes"; fi
+}
+
 # page_note LINE: one sentence for a page= that is not ok, or nothing.
 page_note() {
   case "$(field "$1" page || true)" in
@@ -165,6 +226,7 @@ result_code() {
         { [ "$pulls" = ok ] || [ "$pulls" = unchecked ]; }; then page_code "$line"
       else echo 9
       fi ;;
+    result=superseded) [[ "$(field "$line" superseded_by || true)" =~ ^([0-9a-f]{40}|-)$ ]] && echo 0 || echo 9 ;;
     result=blocked) [ -n "$reason" ] && echo 4 || echo 9 ;;
     result=refused)
       if [ "$reason" = busy ]; then echo 8
