@@ -1,12 +1,24 @@
 #include "apps/demo/app/demo_app.h"
 #include "apps/demo/app/demo_served_sizes.h"
 #include "apps/demo/file/demo_page.h"
-#include "apps/demo/file/demo_parts.h"
 #include "lib/drv/rootapp/rootapp_export.h"
 #include "systems/demo_front/mcp/catalog/mcp_catalog.h"
+#include "systems/demo_front/system/front_file.h"
+#include "systems/demo_kiosk/system/kiosk_file.h"
+#include "systems/demo_tally/system/tally_served_file.h"
+
+static const ev_system *const file_systems[] = {&kiosk_file_system, &tally_served_file_system, &demo_front_file_system};
+
+static const ev_application file_application = {
+    .name = "demo",
+    .systems = file_systems,
+    .system_count = sizeof file_systems / sizeof file_systems[0],
+    .routes = demo_served_routes,
+    .route_count = DEMO_SERVED_ROUTES,
+};
 
 static const evhost_config file_host = {
-    .application = &demo_parts_first_application,
+    .application = &file_application,
     .scratch_bytes = SERVED_SCRATCH_BYTES,
     .group_bytes = SERVED_GROUP_BYTES,
     .window_bytes = SERVED_WINDOW_BYTES,
