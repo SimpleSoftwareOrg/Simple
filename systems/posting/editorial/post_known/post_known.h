@@ -47,6 +47,7 @@ __attribute__((warn_unused_result)) const lost_words_step *post_known_week_step(
 __attribute__((warn_unused_result)) bool post_known_week_took_the_yes(const post_known_books *books, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 void post_known_put_why(const post_known_books *books, posting_view_buf *buf, const posting_alert_record *lost);
 __attribute__((warn_unused_result)) bool post_known_put_rule_why(const post_known_books *books, posting_view_buf *buf, const posts_entry *entry);
+void post_known_write_rule_why(const post_known_books *books, posting_view_buf *buf, const posts_entry *entry);
 __attribute__((warn_unused_result)) bool post_known_put_rule_parts(const post_known_books *books, posting_view_buf *buf, const posts_entry *entry);
 void post_known_rule_step(const post_known_books *books, const posts_entry *entry, lost_words_step *step);
 __attribute__((warn_unused_result)) const uint8_t *post_known_lost_change(const post_known_books *books, const uint8_t post_id[EDITORIAL_ID_BYTES]);

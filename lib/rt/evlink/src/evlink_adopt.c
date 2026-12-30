@@ -10,7 +10,7 @@ static void forget_targets(evlink *links) {
     for (target = 0; target < EV_MAX_SYSTEMS; target++) links->targets[target].known = false;
 }
 
-static evlink_rc adopt_head(evlink_pass *pass) {
+evlink_rc evlink_adopt_head(evlink_pass *pass) {
     evlink *links = pass->links;
     links->starts = pass->head.start;
     if (links->stepped_since_open) memcpy(links->prior, links->latest, sizeof links->prior);
@@ -38,7 +38,7 @@ static void adopt_outlets(evlink *links, const evlink_listed *listed) {
     }
 }
 
-static evlink_rc adopt_system(evlink_pass *pass, const evlink_listed *listed) {
+evlink_rc evlink_adopt_system(evlink_pass *pass, const evlink_listed *listed) {
     evlink *links = pass->links;
     evlink_target *target = &links->targets[listed->index];
     bool keep = links->args.replay && target->known && target->next > listed->position;
@@ -51,7 +51,7 @@ static evlink_rc adopt_system(evlink_pass *pass, const evlink_listed *listed) {
     return links->args.replay ? EVLINK_OK : evlink_ahead_adopt(links, listed);
 }
 
-static evlink_rc adopt_route(evlink_pass *pass, const evlink_route *route) {
+evlink_rc evlink_adopt_route(evlink_pass *pass, const evlink_route *route) {
     evlink *links = pass->links;
     if (!links->args.replay) return evlink_route_keep(links, route);
     if (links->route_count >= EV_MAX_ROUTES) return EVLINK_CORRUPT;
@@ -61,7 +61,7 @@ static evlink_rc adopt_route(evlink_pass *pass, const evlink_route *route) {
 }
 
 evlink_rc evlink_open_apply(evlink *links, const rawfile_record *record) {
-    evlink_pass pass = {links, record, adopt_head, adopt_system, adopt_route, {0, 0, 0}, 0, 0, 0, 0, 0, 0, 0};
+    evlink_pass pass = {.links = links, .record = record, .kind = EVLINK_PASS_APPLY};
     evlink_rc result = evlink_open_check(links, record);
     if (result == EVLINK_OK) result = links->args.replay ? evlink_open_skips(links, record) : evlink_note_open(links, record);
     if (result != EVLINK_OK) return result;

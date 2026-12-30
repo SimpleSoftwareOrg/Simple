@@ -312,38 +312,42 @@ static void t_put_u64_appends_after_existing_text(ctest_t *t) {
     check_content(t, &b, "Book 12:0", 9);
 }
 
-static void t_put_u64_capacity_boundaries(ctest_t *t) {
+typedef struct u64_cap_case_t {
+    const char *prefix;
+    size_t prefix_len;
+    uint64_t value;
+    size_t cap;
+    bool overflow;
+    const char *want;
+} u64_cap_case_t;
+
+static void check_u64_cap_case(ctest_t *t, const u64_cap_case_t *item) {
     store_t st;
     core_buf_t b = {0};
     store_fill(&st);
-    /* 20 digits need cap 21. */
-    CHECK(t, core_buf_init(&b, st.s, 21));
-    core_buf_put_u64(&b, UINT64_MAX);
-    CHECK(t, !core_buf_overflow(&b));
-    check_content(t, &b, "18446744073709551615", 20);
-    CHECK(t, core_buf_init(&b, st.s, 20));
-    core_buf_put_u64(&b, UINT64_MAX);
-    CHECK(t, core_buf_overflow(&b));
-    check_content(t, &b, "", 0);
-    /* "ab" + "123" needs cap 6. */
-    CHECK(t, core_buf_init(&b, st.s, 6));
-    core_buf_put(&b, "ab", 2);
-    core_buf_put_u64(&b, 123);
-    CHECK(t, !core_buf_overflow(&b));
-    check_content(t, &b, "ab123", 5);
-    CHECK(t, core_buf_init(&b, st.s, 5));
-    core_buf_put(&b, "ab", 2);
-    core_buf_put_u64(&b, 123);
-    CHECK(t, core_buf_overflow(&b));
-    check_content(t, &b, "ab", 2);
-    /* A single digit into cap 1 (no room) and cap 2 (room). */
-    CHECK(t, core_buf_init(&b, st.s, 1));
-    core_buf_put_u64(&b, 0);
-    CHECK(t, core_buf_overflow(&b));
-    CHECK(t, core_buf_init(&b, st.s, 2));
-    core_buf_put_u64(&b, 7);
-    CHECK(t, !core_buf_overflow(&b));
-    check_content(t, &b, "7", 1);
+    CHECK(t, core_buf_init(&b, st.s, item->cap));
+    if (item->prefix_len > 0) {
+        core_buf_put(&b, item->prefix, item->prefix_len);
+    }
+    core_buf_put_u64(&b, item->value);
+    CHECK(t, core_buf_overflow(&b) == item->overflow);
+    if (item->want != NULL) {
+        check_content(t, &b, item->want, strlen(item->want));
+    }
+}
+
+static void t_put_u64_capacity_boundaries(ctest_t *t) {
+    static const u64_cap_case_t cases[] = {
+        {"", 0, UINT64_MAX, 21, false, "18446744073709551615"},
+        {"", 0, UINT64_MAX, 20, true, ""},
+        {"ab", 2, 123, 6, false, "ab123"},
+        {"ab", 2, 123, 5, true, "ab"},
+        {"", 0, 0, 1, true, NULL},
+        {"", 0, 7, 2, false, "7"},
+    };
+    for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
+        check_u64_cap_case(t, &cases[i]);
+    }
 }
 
 static void t_capacity_zero(ctest_t *t) {

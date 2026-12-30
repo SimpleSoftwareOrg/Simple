@@ -14,7 +14,8 @@ static const char hidden_list[] =
 static uint64_t hidden_found(ctest_t *test, const char *parts) {
     uint64_t found[SCREENDOC_SOURCES_MAX];
     CHECK_EQ_STR(test, screendoc_kit_reasons(screendoc_kit_small("\"alerts\":{\"read\":\"desk.alerts\"}", parts), "today"), "");
-    screendoc_feed feed = screendoc_kit_feed(hidden_two);
+    static screendoc_feed feed;
+    feed = screendoc_kit_feed(hidden_two);
     screendoc_found(screendoc_kit_read(), &feed, core_str_from_cstr("desk.alerts"), found);
     return found[0];
 }

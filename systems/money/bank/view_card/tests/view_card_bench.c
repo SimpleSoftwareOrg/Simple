@@ -1,3 +1,4 @@
+#include "systems/money/bank/view_card/src/view_card_glue.h"
 #include "systems/money/bank/view_card/tests/view_card_bench.h"
 
 #include <stddef.h>
@@ -322,11 +323,9 @@ void card_direct_run(const bank_answered_card *answered, const card_direct *give
     ev_view view = {.tail = (const unsigned char *)given->tail, .tail_bytes = given->tail_bytes, .reads = reads,
                     .read_count = SHARED_COUNT};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = book, .scratch = direct_scratch};
-    unsigned char payload[sizeof(bank_answered_card)];
-    ev_head head = {.len = testfit_u32(sizeof payload + given->tail_bytes), .kind = BANK_ANSWERED_CARD, .seq = 1,
+    ev_head head = {.len = testfit_u32(sizeof(bank_answered_card) + given->tail_bytes), .kind = BANK_ANSWERED_CARD, .seq = 1,
                     .time_us = given->time_us};
-    memcpy(payload, answered, sizeof payload);
     memset(book, 0, sizeof *book);
     direct_without_scratch = given->without_scratch;
-    view_card_module.handlers[0].handle(&view, &head, payload, &out);
+    view_card_on_answered(&view, &head, answered, &out);
 }

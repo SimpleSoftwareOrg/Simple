@@ -26,7 +26,7 @@ c_library(
     name = "bench",
     srcs = ["tests/notify_ask_bench.c"],
     headers = ["tests/notify_ask_bench.h"],
-    deps = ["//lib/rt/evcat:evcat", "//lib/sim/testfit:testfit"],
+    deps = ["//lib/rt/evcat:evcat", "//lib/sim/testfit:testfit", "//lib/view/args:args"],
     exported_deps = [
         ":notify_ask",
         "//lib/mod/call/catalog:catalog",

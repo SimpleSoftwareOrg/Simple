@@ -58,10 +58,10 @@ void supply_ask_day(rows *builder, int32_t day) {
     rows_text(builder, SUPPLY_ASK_KEY_TEXT, (core_str_t){text, bytes});
 }
 
-void supply_ask_pack(rows *builder, const supply_article *article) {
+void supply_ask_pack(rows *builder, int32_t pack_milli, uint8_t unit) {
     rows_literal(builder, "pack ");
-    supply_ask_milli(builder, article->pack_milli);
-    rows_literal(builder, article->unit == SUPPLY_UNIT_ML ? " ml" : " pieces");
+    supply_ask_milli(builder, pack_milli);
+    rows_literal(builder, unit == SUPPLY_UNIT_ML ? " ml" : " pieces");
 }
 
 void supply_ask_price(rows *builder, const supply_price *price) {

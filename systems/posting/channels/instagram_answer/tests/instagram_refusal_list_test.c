@@ -29,8 +29,11 @@ static void instagram_refusal_verdict_guard(ctest_t *test) {
 }
 
 static void instagram_refusal_list_call(core_str_t body, const instagram_check_target *target) {
+    static instagram_check_target saved_target;
     instagram_refusal_verdict_begin();
-    instagram_parse_list_body(body, target, &instagram_refusal_list_work, &instagram_refusal_verdict_slot.value);
+    if (target != NULL) saved_target = *target;
+    instagram_parse_list_body(body, target != NULL ? &saved_target : NULL, &instagram_refusal_list_work,
+                              &instagram_refusal_verdict_slot.value);
 }
 
 static instagram_check_target instagram_refusal_target(int64_t start_utc, const char *prefix, size_t length) {

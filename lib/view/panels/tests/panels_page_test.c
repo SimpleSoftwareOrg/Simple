@@ -197,6 +197,7 @@ static void t_a_frame_takes_its_parts_from_the_440(ctest_t *test) {
     CHECK_EQ_I64(test, kit_show("tabs(runs)"), A2UI_VIEW_OK);
     CHECK(test, kit_has("runsC_l001"));
     frame.parts++;
+    kit_frame(&frame);
     CHECK_EQ_I64(test, kit_show("tabs(runs)"), A2UI_VIEW_OK);
     CHECK(test, !kit_has("runsC_l001"));
     CHECK_EQ_STR(test, kit_prop("runsC", "text"), "\"There is no room left on this page for this panel. Close another one.\"");

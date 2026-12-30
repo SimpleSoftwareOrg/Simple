@@ -18,8 +18,8 @@ void evreach_report_clear(evwire_report *report) {
 
 void evreach_walk_start(evreach_walk *walk, const ev_application *application) {
     walk->application = application;
-    walk->row_rule = NULL;
-    walk->read_rule = NULL;
+    walk->row_mode = EVREACH_ROW_NONE;
+    walk->read_mode = EVREACH_READ_NONE;
     walk->instance_decl = NULL;
     walk->module = NULL;
     walk->place = (evwire_place){EVWIRE_NONE, EVWIRE_NONE, EVWIRE_NONE};
@@ -78,11 +78,25 @@ bool evreach_each_instance(evreach_walk *walk, evreach_visitor visitor) {
     return false;
 }
 
+typedef bool (*evreach_row_fn)(evreach_walk *walk, const evreach_row *row);
+typedef bool (*evreach_read_fn)(evreach_walk *walk, const ev_read *read, uint16_t index);
+
+static const evreach_row_fn evreach_row_actions[EVREACH_ROW_MODES] = {
+    [EVREACH_ROW_LINK] = evreach_link_row,
+    [EVREACH_ROW_EMITTED_UNCONSUMED] = evreach_emitted_unconsumed,
+};
+
+static const evreach_read_fn evreach_read_actions[EVREACH_READ_MODES] = {
+    [EVREACH_READ_UNKNOWN] = evreach_unknown_read,
+    [EVREACH_READ_OUTSIDE] = evreach_outside_read,
+    [EVREACH_READ_SIZE] = evreach_sized_read,
+};
+
 static bool emit_rows(evreach_walk *walk, const ev_handler *handler, uint16_t number) {
     uint16_t emits = evreach_emit_count(handler);
     for (uint16_t emit = 0; emit < emits; emit++) {
         evreach_row row = {.form = EVREACH_EMIT, .kind = handler->emits[emit].kind, .number = number};
-        if (walk->row_rule(walk, &row)) return true;
+        if (evreach_row_actions[walk->row_mode](walk, &row)) return true;
     }
     return false;
 }
@@ -92,7 +106,7 @@ static bool handler_rows(evreach_walk *walk) {
     for (uint16_t handler = 0; handler < handlers; handler++) {
         const ev_handler *declared = &walk->module->handlers[handler];
         evreach_row row = {.form = EVREACH_HANDLER, .kind = declared->kind, .number = handler};
-        if (walk->row_rule(walk, &row) || emit_rows(walk, declared, handler)) return true;
+        if (evreach_row_actions[walk->row_mode](walk, &row) || emit_rows(walk, declared, handler)) return true;
     }
     return false;
 }
@@ -102,7 +116,7 @@ static bool fold_rows(evreach_walk *walk, const ev_selector *selector, uint16_t 
     for (uint16_t fold = 0; fold < folds; fold++) {
         evreach_row row = {.form = EVREACH_FOLD, .kind = selector->folds[fold].kind, .number = *number};
         (*number)++;
-        if (walk->row_rule(walk, &row)) return true;
+        if (evreach_row_actions[walk->row_mode](walk, &row)) return true;
     }
     return false;
 }
@@ -111,7 +125,7 @@ bool evreach_instance_rows(const evreach_visit *visit) {
     evreach_walk *walk = visit->walk;
     uint16_t number;
     uint16_t selectors;
-    if (walk->module == NULL || walk->row_rule == NULL) return false;
+    if (walk->module == NULL || walk->row_mode == EVREACH_ROW_NONE || walk->row_mode >= EVREACH_ROW_MODES) return false;
     if (handler_rows(walk)) return true;
     number = evreach_handler_count(walk->module);
     selectors = evreach_selector_count(walk->module);
@@ -121,23 +135,23 @@ bool evreach_instance_rows(const evreach_visit *visit) {
     return false;
 }
 
-bool evreach_each_row(evreach_walk *walk, evreach_row_rule rule) {
-    walk->row_rule = rule;
+bool evreach_each_row(evreach_walk *walk, evreach_row_mode mode) {
+    walk->row_mode = mode;
     return evreach_each_instance(walk, evreach_instance_rows);
 }
 
 static bool instance_reads(const evreach_visit *visit) {
     evreach_walk *walk = visit->walk;
     uint16_t reads = evreach_read_count(walk->module);
-    if (walk->read_rule == NULL) return false;
+    if (walk->read_mode == EVREACH_READ_NONE || walk->read_mode >= EVREACH_READ_MODES) return false;
     for (uint16_t read = 0; read < reads; read++) {
-        if (walk->read_rule(walk, &walk->module->reads[read], read)) return true;
+        if (evreach_read_actions[walk->read_mode](walk, &walk->module->reads[read], read)) return true;
     }
     return false;
 }
 
-bool evreach_each_read(evreach_walk *walk, evreach_read_rule rule) {
-    walk->read_rule = rule;
+bool evreach_each_read(evreach_walk *walk, evreach_read_mode mode) {
+    walk->read_mode = mode;
     return evreach_each_instance(walk, instance_reads);
 }
 

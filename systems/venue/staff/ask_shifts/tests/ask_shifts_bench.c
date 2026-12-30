@@ -1,4 +1,5 @@
 #include "rt/require.h"
+#include "systems/venue/staff/ask_shifts/src/ask_shifts_glue.h"
 #include "systems/venue/staff/ask_shifts/tests/ask_shifts_bench.h"
 #include "lib/sim/testfit/testfit.h"
 #include "systems/venue/staff/shifts/tests/shifts_calendar.h"
@@ -193,15 +194,13 @@ void bench_direct(const bench_scene_state *scene, const call_request *call, benc
     ev_view view = {.reads = reads, .read_count = book->without_state ? 0u : 3u, .tail = scene->tail,
                     .tail_bytes = scene->tail_bytes};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = book, .scratch = direct_scratch};
-    unsigned char payload[CALL_REQUEST_BYTES];
     ev_head head = {.len = CALL_REQUEST_BYTES, .kind = STAFF_CALL_ASKED, .seq = 1, .time_us = 1};
     bool without_state = book->without_state;
     direct_reads(scene, reads);
-    memcpy(payload, call, sizeof payload);
     memset(book, 0, sizeof *book);
     book->without_state = without_state;
     book->scratch_bytes = scene->scratch_bytes;
-    ask_shifts_module.handlers[0].handle(&view, &head, payload, &out);
+    ask_shifts_on_call_asked(&view, &head, call, &out);
 }
 
 staff_put_shift ask_shifts_bench_put(uint16_t tool, const char *event, uint8_t position, uint8_t slot) {

@@ -88,27 +88,16 @@ typedef struct evlink_open_head {
     uint64_t start;
 } evlink_open_head;
 
-typedef struct evlink_pass evlink_pass;
+typedef enum { EVLINK_PASS_CHECK, EVLINK_PASS_SKIPS, EVLINK_PASS_APPLY, EVLINK_PASS_DROPPED, EVLINK_PASS_NOTE } evlink_pass_kind;
 
-typedef evlink_rc (*evlink_head_fn)(evlink_pass *pass);
-typedef evlink_rc (*evlink_system_fn)(evlink_pass *pass, const evlink_listed *listed);
-typedef evlink_rc (*evlink_route_fn)(evlink_pass *pass, const evlink_route *route);
-
-struct evlink_pass {
+typedef struct evlink_pass {
     evlink *links;
     const rawfile_record *record;
-    evlink_head_fn head_rule;
-    evlink_system_fn system_rule;
-    evlink_route_fn route_rule;
+    evlink_pass_kind kind;
     evlink_open_head head;
-    uint16_t previous;
-    uint16_t route_index;
-    uint16_t ahead;
-    uint32_t low;
-    uint32_t low_since;
-    uint32_t marked;
-    uint32_t open;
-};
+    uint16_t previous, route_index, ahead;
+    uint32_t low, low_since, marked, open;
+} evlink_pass;
 
 __attribute__((warn_unused_result)) uint64_t evlink_round8(uint64_t value);
 __attribute__((warn_unused_result)) bool evlink_aligned(const void *pointer);
@@ -152,6 +141,12 @@ void evlink_put_future(evlink_writer *writer, const evlink *links);
 __attribute__((warn_unused_result)) evlink_rc evlink_read_system(evlink_reader *reader, evlink_listed *listed);
 __attribute__((warn_unused_result)) evlink_rc evlink_read_route(evlink_reader *reader, uint16_t systems, evlink_route *route);
 __attribute__((warn_unused_result)) evlink_rc evlink_open_walk(evlink_pass *pass);
+__attribute__((warn_unused_result)) evlink_rc evlink_adopt_head(evlink_pass *pass);
+__attribute__((warn_unused_result)) evlink_rc evlink_adopt_system(evlink_pass *pass, const evlink_listed *listed);
+__attribute__((warn_unused_result)) evlink_rc evlink_adopt_route(evlink_pass *pass, const evlink_route *route);
+__attribute__((warn_unused_result)) evlink_rc evlink_check_removed(evlink_pass *pass, const evlink_route *route);
+__attribute__((warn_unused_result)) evlink_rc evlink_note_system(evlink_pass *pass, const evlink_listed *listed);
+__attribute__((warn_unused_result)) evlink_rc evlink_note_route(evlink_pass *pass, const evlink_route *route);
 __attribute__((warn_unused_result)) evlink_rc evlink_open_apply(evlink *links, const rawfile_record *record);
 __attribute__((warn_unused_result)) evlink_rc evlink_open_check(evlink *links, const rawfile_record *record);
 __attribute__((warn_unused_result)) evlink_rc evlink_open_skips(evlink *links, const rawfile_record *record);

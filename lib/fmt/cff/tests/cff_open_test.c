@@ -89,7 +89,7 @@ static void cff_test_header_checks(ctest_t *test) {
     cfg.minor = 0u;
     cfg.hdr_size = 3u;
     CHECK_EQ_I64(test, open_with_cfg(&cfg), 7);
-    const uint8_t hdr_too_long[] = {1, 0, 255, 1};
+    static const uint8_t hdr_too_long[] = {1, 0, 255, 1};
     CHECK_EQ_I64(test, cff_open(&open_face, hdr_too_long, sizeof hdr_too_long), 5);
     cfg.hdr_size = 6u;
     CHECK_EQ_I64(test, open_with_cfg(&cfg), 0);
@@ -116,7 +116,7 @@ static void cff_test_font_count_and_empty_indexes(ctest_t *test) {
     cfg.names = NULL;
     cfg.glyph_count = 0u;
     CHECK_EQ_I64(test, open_with_cfg(&cfg), 15);
-    const uint8_t top_two[] = {
+    static const uint8_t top_two[] = {
         1, 0, 4, 1, 0, 1, 1, 1, 2, 'F', 0, 2, 1, 1, 2, 3, 14, 14, 0, 0, 0, 0
     };
     CHECK_EQ_I64(test, cff_open(&open_face, top_two, sizeof top_two), 10);
@@ -130,21 +130,21 @@ static void cff_test_index_off_sizes_and_bad_offsets(ctest_t *test) {
         CHECK_EQ_I64(test, open_with_cfg(&cfg), 0);
         CHECK_EQ_I64(test, cff_outline(&open_face, 0u, &open_outline), 1);
     }
-    const uint8_t off_zero[] = {1, 0, 4, 1, 0, 1, 0, 1, 2, 'F'};
+    static const uint8_t off_zero[] = {1, 0, 4, 1, 0, 1, 0, 1, 2, 'F'};
     CHECK_EQ_I64(test, cff_open(&open_face, off_zero, sizeof off_zero), 8);
-    const uint8_t off_five[] = {1, 0, 4, 1, 0, 1, 5, 1, 2, 'F'};
+    static const uint8_t off_five[] = {1, 0, 4, 1, 0, 1, 5, 1, 2, 'F'};
     CHECK_EQ_I64(test, cff_open(&open_face, off_five, sizeof off_five), 8);
-    const uint8_t first_not_one[] = {1, 0, 4, 1, 0, 1, 1, 2, 3, 'F', 'G'};
+    static const uint8_t first_not_one[] = {1, 0, 4, 1, 0, 1, 1, 2, 3, 'F', 'G'};
     CHECK_EQ_I64(test, cff_open(&open_face, first_not_one, sizeof first_not_one), 9);
-    const uint8_t first_zero[] = {1, 0, 4, 1, 0, 1, 1, 0, 1, 'F'};
+    static const uint8_t first_zero[] = {1, 0, 4, 1, 0, 1, 1, 0, 1, 'F'};
     CHECK_EQ_I64(test, cff_open(&open_face, first_zero, sizeof first_zero), 9);
-    const uint8_t going_down[] = {1, 0, 4, 1, 0, 2, 1, 1, 3, 2, 'F', 'G'};
+    static const uint8_t going_down[] = {1, 0, 4, 1, 0, 2, 1, 1, 3, 2, 'F', 'G'};
     CHECK_EQ_I64(test, cff_open(&open_face, going_down, sizeof going_down), 9);
-    const uint8_t down_in_str[] = {
+    static const uint8_t down_in_str[] = {
         1, 0, 4, 1, 0, 1, 1, 1, 2, 'F', 0, 1, 1, 1, 2, 14, 0, 2, 1, 1, 3, 2, 'A', 'B', 0, 0
     };
     CHECK_EQ_I64(test, cff_open(&open_face, down_in_str, sizeof down_in_str), 9);
-    const uint8_t max_u32_off[] = {
+    static const uint8_t max_u32_off[] = {
         1, 0, 4, 1, 0, 1, 4, 0, 0, 0, 1, 0xFF, 0xFF, 0xFF, 0xFF, 'F'
     };
     CHECK_EQ_I64(test, cff_open(&open_face, max_u32_off, sizeof max_u32_off), 9);

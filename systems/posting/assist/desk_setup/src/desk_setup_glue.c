@@ -107,7 +107,7 @@ const desk_ask_state *desk_setup_read_ask(const ev_view *view) {
 }
 
 const desk_jobs_state *desk_setup_read_jobs(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(desk_jobs_state));
+    enum { row = 2 }; return ev_view_state(view, row, sizeof(desk_jobs_state));
 }
 
 bool desk_setup_emit_caller_set(ev_out *out, const assist_desk_caller_set *event) {

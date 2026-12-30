@@ -12,15 +12,22 @@
 
 static tls_stream_t g_s;
 
-static void run(ctest_t *t, int identity, uint64_t wall, ports_stream_err_t want, bool tls12)
+typedef struct wall_case_t {
+    int identity;
+    uint64_t wall;
+    ports_stream_err_t want;
+    bool tls12;
+} wall_case_t;
+
+static void run(ctest_t *t, const wall_case_t *spec)
 {
     ports_stream_t p;
     unsigned char b[4];
     size_t n = 0;
     tls_stream_kit_reset();
-    kit()->wall_s = wall;
-    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){identity, tls12, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE}), want);
-    if (want == PORTS_STREAM_OK) {
+    kit()->wall_s = spec->wall;
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){spec->identity, spec->tls12, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE}), spec->want);
+    if (spec->want == PORTS_STREAM_OK) {
         CHECK(t, tls_stream_kit_exchange(p, 16, 16, 16));
         CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_OK);
     } else {
@@ -92,11 +99,11 @@ static void t_seen_above_bound(ctest_t *t)
 
 static void all_identities(ctest_t *t, uint64_t wall, bool tls12)
 {
-    run(t, TLS_PEER_EC_VALID, wall, PORTS_STREAM_E_TLS, tls12);
-    run(t, TLS_PEER_RSA_VALID, wall, PORTS_STREAM_E_TLS, tls12);
-    run(t, TLS_PEER_CHAIN, wall, PORTS_STREAM_E_TLS, tls12);
-    run(t, TLS_PEER_EXPIRED, wall, PORTS_STREAM_E_TLS, tls12);
-    run(t, TLS_PEER_NOT_YET_VALID, wall, PORTS_STREAM_E_TLS, tls12);
+    static const int ids[] = {TLS_PEER_EC_VALID, TLS_PEER_RSA_VALID, TLS_PEER_CHAIN, TLS_PEER_EXPIRED, TLS_PEER_NOT_YET_VALID};
+    for (size_t idx = 0; idx < sizeof ids / sizeof ids[0]; idx++) {
+        const wall_case_t spec = {ids[idx], wall, PORTS_STREAM_E_TLS, tls12};
+        run(t, &spec);
+    }
 }
 
 #define CASE(name, wall)                                                          \
@@ -111,8 +118,15 @@ CASE(int64_max_plus_one, UINT64_C(9223372036854775808))
 CASE(wrapping_negative_release_hole, UINT64_C(18446479356592516588))
 CASE(uint64_max, UINT64_C(18446744073709551615))
 
-static void t_control_far_future_ok_tls13(ctest_t *t) { run(t, TLS_PEER_EC_VALID, KIT_TIME_FUTURE_WINDOW, PORTS_STREAM_OK, false); }
-static void t_control_far_future_ok_tls12(ctest_t *t) { run(t, TLS_PEER_EC_VALID, KIT_TIME_FUTURE_WINDOW, PORTS_STREAM_OK, true); }
+static void t_control_far_future_ok_tls13(ctest_t *t) {
+    const wall_case_t spec = {TLS_PEER_EC_VALID, KIT_TIME_FUTURE_WINDOW, PORTS_STREAM_OK, false};
+    run(t, &spec);
+}
+
+static void t_control_far_future_ok_tls12(ctest_t *t) {
+    const wall_case_t spec = {TLS_PEER_EC_VALID, KIT_TIME_FUTURE_WINDOW, PORTS_STREAM_OK, true};
+    run(t, &spec);
+}
 
 #define ENTRY(name) {#name "_tls13", t_##name##_tls13}, {#name "_tls12", t_##name##_tls12}
 

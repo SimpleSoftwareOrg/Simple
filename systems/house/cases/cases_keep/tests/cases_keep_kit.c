@@ -1,3 +1,4 @@
+#include "systems/house/cases/cases_keep/src/cases_keep_glue.h"
 #include "systems/house/cases/cases_keep/tests/cases_keep_kit.h"
 
 #include <string.h>
@@ -30,16 +31,71 @@ void cases_kit_at(int64_t time_us) {
     kit_time = time_us;
 }
 
+static void cases_kit_fold_book_tail(cases_book *state, const ev_head *head, const unsigned char *payload) {
+    if (head->kind == CASES_CASE_SET) {
+        cases_case_set event;
+        uint32_t fixed = sizeof event;
+        ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+        memcpy(&event, payload, sizeof event);
+        cases_keep_book_on_case_set(state, head, &event, tail);
+    } else if (head->kind == CASES_ERASED) {
+        cases_erased event;
+        uint32_t fixed = sizeof event;
+        ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+        memcpy(&event, payload, sizeof event);
+        cases_keep_book_on_erased(state, head, &event, tail);
+    }
+}
+
+static void cases_kit_fold_book_people(cases_book *state, const ev_head *head, const unsigned char *payload) {
+    if (head->kind == HOUSE_FOREIGN_PEOPLE_EMAIL_SET) {
+        people_email_set event;
+        memcpy(&event, payload, sizeof event);
+        cases_keep_book_on_email_set(state, head, &event);
+    } else if (head->kind == HOUSE_FOREIGN_PEOPLE_REMOVED) {
+        people_removed event;
+        memcpy(&event, payload, sizeof event);
+        cases_keep_book_on_removed(state, head, &event);
+    } else {
+        cases_kit_fold_book_tail(state, head, payload);
+    }
+}
+
+static void cases_kit_fold_book(cases_book *state, const ev_head *head, const unsigned char *payload) {
+    if (head->kind == CASES_ACCESS_SET) {
+        cases_access_set event;
+        memcpy(&event, payload, sizeof event);
+        cases_keep_book_on_access_set(state, head, &event);
+    } else if (head->kind == EV_KIND_STARTED) {
+        ev_started event;
+        memcpy(&event, payload, sizeof event);
+        cases_keep_book_on_started(state, head, &event);
+    } else {
+        cases_kit_fold_book_people(state, head, payload);
+    }
+}
+
+static void cases_kit_fold_text(cases_text *state, const ev_head *head, const unsigned char *payload) {
+    if (head->kind == CASES_CASE_SET) {
+        cases_case_set event;
+        uint32_t fixed = sizeof event;
+        ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+        memcpy(&event, payload, sizeof event);
+        cases_keep_text_on_case_set(state, head, &event, tail);
+    } else if (head->kind == CASES_ERASED) {
+        cases_erased event;
+        uint32_t fixed = sizeof event;
+        ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+        memcpy(&event, payload, sizeof event);
+        cases_keep_text_on_erased(state, head, &event, tail);
+    }
+}
+
 void cases_kit_fold(cases_keep_state *state, uint16_t kind, const void *payload, uint32_t bytes) {
     ev_head head = {.len = bytes, .kind = kind, .seq = kit_seq, .time_us = kit_time};
     kit_seq++;
-    for (uint16_t index = 0; index < cases_keep_module.selector_count; index++) {
-        const ev_selector *selector = &cases_keep_module.selectors[index];
-        void *place = (unsigned char *)state + selector->offset;
-        for (uint16_t fold = 0; fold < selector->fold_count; fold++) {
-            if (selector->folds[fold].kind == kind) selector->folds[fold].fold(place, &head, payload);
-        }
-    }
+    cases_kit_fold_book(&state->book, &head, payload);
+    cases_kit_fold_text(&state->text, &head, payload);
 }
 
 void cases_kit_set(cases_keep_state *state, const cases_kit_case *spec) {

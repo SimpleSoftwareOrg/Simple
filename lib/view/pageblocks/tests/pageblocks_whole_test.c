@@ -150,6 +150,8 @@ static pageblocks_state wt_read(void *context, const pageblocks_ask *ask, const 
 }
 
 static void wt_init_rules(wt_state *state, const screenframe_letters *letters) {
+    static screenframe_letters wt_saved_letters;
+    if (letters != NULL) wt_saved_letters = *letters;
     for (uint32_t index = 0; index < BLOCKS_CLASS_ROWS; index++) {
         wt_classes[index] = (screenblock_need){.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL};
     }
@@ -159,7 +161,7 @@ static void wt_init_rules(wt_state *state, const screenframe_letters *letters) {
                                       .needs = &wt_needs,
                                       .classes = wt_classes,
                                       .class_words = wt_class_words,
-                                      .letters = letters,
+                                      .letters = letters != NULL ? &wt_saved_letters : NULL,
                                       .base_offset_s = 7200};
 }
 

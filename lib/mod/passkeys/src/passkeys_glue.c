@@ -196,7 +196,8 @@ const passkeys_sessions *passkeys_read_sessions(const ev_view *view) {
 }
 
 const passkeys_clock *passkeys_read_clock(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(passkeys_clock));
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(passkeys_clock));
 }
 
 void passkeys_emit_removed(ev_out *out, const passkeys_removed *event) {

@@ -1,3 +1,4 @@
+#include "systems/money/books/view_match/src/view_match_glue.h"
 #include "systems/money/books/view_match/tests/view_match_bench.h"
 
 #include <stddef.h>
@@ -458,9 +459,10 @@ static void direct_call(const direct_payload *sent_event, const vm_direct *given
     ev_view view = {.tail = given->tail, .tail_bytes = given->tail_bytes, .reads = reads, .read_count = 6};
     ev_out out = direct_out(capture, given);
     ev_head head = {.len = sent_event->payload_bytes + given->tail_bytes, .kind = sent_event->kind, .seq = 1};
-    for (size_t place = 0; place < view_match_module.handler_count; place++) {
-        if (view_match_module.handlers[place].kind != sent_event->kind) continue;
-        view_match_module.handlers[place].handle(&view, &head, sent_event->payload, &out);
+    if (sent_event->kind == BOOKS_ANSWERED_MATCH) {
+        books_answered event;
+        memcpy(&event, sent_event->payload, sizeof event);
+        view_match_on_answered(&view, &head, &event, &out);
     }
 }
 

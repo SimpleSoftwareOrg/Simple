@@ -63,7 +63,8 @@ const mix_sales_book *mix_attend_read_book(const ev_view *view) {
 }
 
 const mix_scheme_book *mix_attend_read_schemes(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(mix_scheme_book));
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(mix_scheme_book));
 }
 
 bool mix_attend_emit_entries_set(ev_out *out, const mix_entries_set *event) {

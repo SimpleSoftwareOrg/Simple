@@ -4,6 +4,8 @@
 #include "lib/drv/pageread/src/pageread_narrow.h"
 #include "lib/rt/evhost/evhost.h"
 
+enum { PAGEREAD_HALF = 2 };
+
 static pageread_verdict pageread_says(uint8_t outcome) {
     return (pageread_verdict){.outcome = outcome};
 }
@@ -48,8 +50,8 @@ static bool pageread_link_fits(const pagetree_doc *doc, const pageread_request *
 
 static pageread_verdict pageread_point(const pagetree_doc *doc, const pageread_request *request,
                                        pagetree_find_result found, const pagetree_box *box) {
-    uint32_t centre_x = (uint32_t)(box->left + box->width / 2);
-    uint32_t centre_y = (uint32_t)(box->top + box->height / 2);
+    uint32_t centre_x = (uint32_t)(box->left + box->width / PAGEREAD_HALF);
+    uint32_t centre_y = (uint32_t)(box->top + box->height / PAGEREAD_HALF);
     bool asked = (request->fixed.flags & PAGEREAD_FLAG_AT) != 0u;
     bool holds = asked ? centre_x == request->fixed.at_x && centre_y == request->fixed.at_y &&
                              pagetree_reaches(doc, found.item, centre_x, centre_y) == PAGETREE_REACH_YES

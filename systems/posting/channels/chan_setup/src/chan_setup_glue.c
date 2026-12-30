@@ -144,11 +144,11 @@ const chan_sync_book *chan_setup_read_sync(const ev_view *view) {
 }
 
 const chan_watch_book *chan_setup_read_watch(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(chan_watch_book));
+    enum { row = 2 }; return ev_view_state(view, row, sizeof(chan_watch_book));
 }
 
 const posting_content_state *chan_setup_read_content(const ev_view *view) {
-    return ev_view_state(view, 3, sizeof(posting_content_state));
+    enum { row = 3 }; return ev_view_state(view, row, sizeof(posting_content_state));
 }
 
 void chan_setup_emit_switch_followed(ev_out *out, const channels_switch_set *event) {

@@ -24,7 +24,7 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/reservations_ask_bench.c", "tests/reservations_ask_seed.c"],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = ["//lib/sim/testfit:testfit", "//lib/view/args:args"],
     headers = ["tests/reservations_ask_bench.h"],
     exported_deps = [
         ":reservations_ask",

@@ -109,5 +109,5 @@ const knowhow_text *knowhow_store_read_text(const ev_view *view) {
 }
 
 const knowhow_store_texts *knowhow_store_read_texts(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(knowhow_store_texts));
+    enum { row = 2 }; return ev_view_state(view, row, sizeof(knowhow_store_texts));
 }

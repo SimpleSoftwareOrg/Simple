@@ -53,11 +53,13 @@ static bool day_valid(int32_t day) {
 }
 
 static bool scene_of(const model_world *world, int64_t time_us, model_scene *scene) {
+    static model_world saved_world;
     int64_t now_s;
     if (time_us == INT64_MIN || time_us < MICROSECONDS || !room(world->raises)) return false;
     now_s = time_us / MICROSECONDS;
     if (now_s > (int64_t)UINT32_MAX) return false;
-    scene->world = world;
+    saved_world = *world;
+    scene->world = &saved_world;
     scene->reader = (shifts_reader){world->roster, world->calendar};
     scene->contracts = (contracts_world){world->book, &scene->reader};
     scene->today = eutime_local_day(now_s, OFFSET_S);

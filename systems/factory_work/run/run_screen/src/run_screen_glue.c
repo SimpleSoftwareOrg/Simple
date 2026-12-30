@@ -260,11 +260,11 @@ const run_output_index *run_screen_read_outputs(const ev_view *view) {
 }
 
 const run_ledger_book *run_screen_read_ledger(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(run_ledger_book));
+    enum { row = 2 }; return ev_view_state(view, row, sizeof(run_ledger_book));
 }
 
 const run_issues_book *run_screen_read_issues(const ev_view *view) {
-    return ev_view_state(view, 3, sizeof(run_issues_book));
+    enum { row = 3 }; return ev_view_state(view, row, sizeof(run_issues_book));
 }
 
 void run_screen_emit_ask(ev_out *out, const run_output_wanted *event) {

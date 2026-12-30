@@ -158,7 +158,10 @@ static void t_a_table_of_64_rules_is_full(ctest_t *test) {
 }
 
 static void t_a_part_and_a_number_stand_once_in_the_table(ctest_t *test) {
-    apprules_rule table[] = {TWO_PARTS[0], TWO_PARTS[1], {.part = "shop.orders", .number = 2, .sentence = SENTENCE}};
+    static apprules_rule table[3];
+    table[0] = TWO_PARTS[0];
+    table[1] = TWO_PARTS[1];
+    table[2] = (apprules_rule){.part = "shop.orders", .number = 2, .sentence = SENTENCE};
     CHECK(test, begin(table, 3));
     table[2].number = 1;
     CHECK(test, !begin(table, 3));
@@ -173,7 +176,8 @@ static void t_a_number_goes_from_1_to_999(ctest_t *test) {
 static void t_a_part_is_the_name_of_a_design(ctest_t *test) {
     static const char *const good[] = {"shop", "shop.pay_2.last", LONG_PART};
     static const char *const bad[] = {NULL, "", ".shop", "shop.", "shop..pay", "Shop", "shop pay", "2shop", "shop.2", "_shop"};
-    char longer[sizeof LONG_PART + 1] = "b";
+    static char longer[sizeof LONG_PART + 1];
+    longer[0] = 'b';
     memcpy(longer + 1, LONG_PART, sizeof LONG_PART);
     for (uint32_t index = 0; index < sizeof good / sizeof good[0]; index++) {
         CHECK(test, begin_one((apprules_rule){.part = good[index], .number = 1, .sentence = SENTENCE}));

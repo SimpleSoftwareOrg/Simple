@@ -67,7 +67,7 @@ static void view_categories_put_holding_head(rows *builder, const items_category
 
 static void view_categories_put_holding(rows *builder, const view_categories_subject *subject, const items_category_info *info) {
     size_t count;
-    view_categories_run run = {.subject = subject, .put = view_categories_put_key_row, .ids = subject->scratch->keys, .from = 0};
+    view_categories_run run = {.subject = subject, .ids = subject->scratch->keys, .from = 0};
     size_t stop;
     view_categories_put_holding_head(builder, info);
     count = view_categories_products_in(subject, info->group);
@@ -126,7 +126,7 @@ static void view_categories_put_in_use_head(rows *builder, const view_categories
 
 static void view_categories_put_in_use(rows *builder, const view_categories_subject *subject) {
     size_t count = view_categories_keys_waiting_for(subject, subject->answered->group);
-    view_categories_run run = {.subject = subject, .put = view_categories_put_key_row, .ids = subject->scratch->keys,
+    view_categories_run run = {.subject = subject, .ids = subject->scratch->keys,
                                .from = 0, .count = count};
     size_t stop;
     view_categories_put_in_use_head(builder, subject, count);

@@ -95,7 +95,8 @@ static void fuzz_button(const screendoc_part *part) {
 static void screendoc_fuzz_counts(void) {
     uint64_t found[SCREENDOC_SOURCES_MAX];
     screendoc *doc = screendoc_kit_read();
-    screendoc_feed feed = screendoc_kit_feed(fuzz_data);
+    static screendoc_feed feed;
+    feed = screendoc_kit_feed(fuzz_data);
     screendoc_fuzz_require(feed.data != NULL && doc->part_count <= SCREENDOC_PARTS_MAX && doc->source_count <= SCREENDOC_SOURCES_MAX);
     screendoc_fuzz_require(screendoc_stored(doc, NULL) <= SCREENDOC_STORED_MAX);
     screendoc_fuzz_require(screendoc_drawn(doc, &feed) >= 1 && screendoc_drawn(doc, &feed) <= 2 * SCREENDOC_PARTS_MAX);

@@ -51,5 +51,6 @@ const supply_staff_book *supply_report_read_staff(const ev_view *view) {
 }
 
 const supply_nights_book *supply_report_read_nights(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(supply_nights_book));
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(supply_nights_book));
 }

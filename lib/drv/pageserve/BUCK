@@ -103,7 +103,7 @@ c_test(name = "pageserve_shell_test", srcs = ["tests/pageserve_shell_test.c"], d
 
 c_test(name = "pageserve_slow_test", srcs = ["tests/pageserve_slow_test.c"], deps = _DEPS)
 
-c_test(name = "pageserve_tally_test", srcs = ["tests/pageserve_tally_test.c"], deps = _DEPS)
+c_test(name = "pageserve_tally_test", srcs = ["tests/pageserve_tally_test.c"], deps = _DEPS + ["gate//rt:require"])
 
 c_test(name = "pageserve_target_test", srcs = ["tests/pageserve_target_test.c"], deps = _DEPS)
 

@@ -1,4 +1,5 @@
 #include "systems/money/books/view_lines/tests/view_lines_bench.h"
+#include "systems/money/books/view_lines/tests/view_lines_bench_direct.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -483,10 +484,7 @@ static void direct_call(const direct_payload *sent_event, const lines_direct *gi
     ev_view view = {.tail = given->tail, .tail_bytes = given->tail_bytes, .reads = reads, .read_count = 3};
     ev_out out = direct_out(capture, given);
     ev_head head = {.len = sent_event->payload_bytes + given->tail_bytes, .kind = sent_event->kind, .seq = 1};
-    for (size_t place = 0; place < view_lines_module.handler_count; place++) {
-        if (view_lines_module.handlers[place].kind != sent_event->kind) continue;
-        view_lines_module.handlers[place].handle(&view, &head, sent_event->payload, &out);
-    }
+    view_lines_direct_dispatch(&view, &head, sent_event->payload, &out);
 }
 
 void lines_direct_run(const books_answered *answered, const lines_direct *given, lines_capture *capture) {

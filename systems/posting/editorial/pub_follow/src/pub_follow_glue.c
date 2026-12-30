@@ -242,15 +242,15 @@ const posts_state *pub_follow_read_posts(const ev_view *view) {
 }
 
 const drafting_state *pub_follow_read_drafting(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(drafting_state));
+    enum { row = 2 }; return ev_view_state(view, row, sizeof(drafting_state));
 }
 
 const posting_content_state *pub_follow_read_content(const ev_view *view) {
-    return ev_view_state(view, 3, sizeof(posting_content_state));
+    enum { row = 3 }; return ev_view_state(view, row, sizeof(posting_content_state));
 }
 
 const pub_follow_state *pub_follow_read_follow(const ev_view *view) {
-    return ev_view_state(view, 4, sizeof(pub_follow_state));
+    enum { row = 4 }; return ev_view_state(view, row, sizeof(pub_follow_state));
 }
 
 void pub_follow_emit_post_stale(ev_out *out, const editorial_post_stale *event) {

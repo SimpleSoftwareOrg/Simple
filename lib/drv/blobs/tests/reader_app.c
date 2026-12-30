@@ -189,29 +189,37 @@ static const unsigned char *counting_window(void *context, const unsigned char *
     return blobs_window(context, wanted, bytes);
 }
 
+static void fill_reader_ports(evhost_config *config) {
+    config->application = &reader_application;
+    config->files = simfs_port(&fx_event_fs);
+    config->file_name = (core_str_t){.ptr = "events", .len = 6};
+    config->lock = (ports_lock_t){.ops = &lock_ops, .ctx = NULL};
+    config->lock_key = (core_str_t){.ptr = "events.lock", .len = 11};
+    config->wall = simclock_wall_port(&blobs_fx_clock);
+    config->random = (ports_random_t){.ops = &random_ops, .ctx = NULL};
+    config->outlet = (evhost_outlet){.context = &reader_seen, .deliver = take_outlet};
+    config->guard = &guard;
+}
+
+static void fill_reader_limits(evhost_config *config) {
+    config->tables = (evplan_tables){kinds, READER_TABLE, refs, READER_TABLE, instances, READER_TABLE};
+    config->memory = (evhost_memory){.bytes = memory, .size = sizeof memory};
+    config->scratch = scratch;
+    config->scratch_bytes = sizeof scratch;
+    config->group_bytes = READER_STEP_BYTES;
+    config->window_bytes = RAWFILE_MIN_WINDOW_BYTES;
+    config->block_bytes = 512;
+    config->group_steps = 8;
+    config->refusal_limit = 64;
+    config->reserve_bytes = (uint64_t)INK_INBOX_INPUTS * READER_STEP_BYTES;
+    config->check_states = true;
+}
+
 static evhost_config reader_host_config(void) {
     evhost_config config;
     memset(&config, 0, sizeof config);
-    config.application = &reader_application;
-    config.files = simfs_port(&fx_event_fs);
-    config.file_name = (core_str_t){.ptr = "events", .len = 6};
-    config.lock = (ports_lock_t){.ops = &lock_ops, .ctx = NULL};
-    config.lock_key = (core_str_t){.ptr = "events.lock", .len = 11};
-    config.wall = simclock_wall_port(&blobs_fx_clock);
-    config.random = (ports_random_t){.ops = &random_ops, .ctx = NULL};
-    config.outlet = (evhost_outlet){.context = &reader_seen, .deliver = take_outlet};
-    config.guard = &guard;
-    config.tables = (evplan_tables){kinds, READER_TABLE, refs, READER_TABLE, instances, READER_TABLE};
-    config.memory = (evhost_memory){.bytes = memory, .size = sizeof memory};
-    config.scratch = scratch;
-    config.scratch_bytes = sizeof scratch;
-    config.group_bytes = READER_STEP_BYTES;
-    config.window_bytes = RAWFILE_MIN_WINDOW_BYTES;
-    config.block_bytes = 512;
-    config.group_steps = 8;
-    config.refusal_limit = 64;
-    config.reserve_bytes = (uint64_t)INK_INBOX_INPUTS * READER_STEP_BYTES;
-    config.check_states = true;
+    fill_reader_ports(&config);
+    fill_reader_limits(&config);
     return config;
 }
 
