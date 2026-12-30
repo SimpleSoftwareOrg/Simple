@@ -99,6 +99,7 @@ static void stays_tell(diff_work *work, const diff_deed_place *place, core_str_t
 
 void diff_stays(diff_work *work, const diff_deed_place *place, const diff_stands *stands) {
     size_t own = json_len(place->list.after);
+    if (diff_same(work, &place->base)) return;
     for (uint32_t index = 0; index < stands->after.count; index++) {
         core_str_t name = stands->after.names[index];
         size_t mark = core_arena_mark(work->arena);
