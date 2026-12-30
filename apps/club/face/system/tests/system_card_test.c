@@ -95,7 +95,7 @@ static void t_nothing_known_is_never_a_zero(ctest_t *test) {
     text = run(system_card_requests, &system_card_requests_table);
     CHECK(test, says(text, "\"day_state\":\"unknown\"") && says(text, "\"today_count\":null") && says(text, "\"days\":[]"));
     text = run(system_card_outside, &system_card_outside_table);
-    CHECK(test, says(text, "\"hour_ms_count\":null") && says(text, "\"answer\":\"not_yet\",\"answered_at\":null,\"silent_minutes_count\":null"));
+    CHECK(test, says(text, "\"hour_ms_count\":null") && says(text, "\"answer\":\"unknown\",\"answered_at\":null,\"silent_minutes_count\":null"));
     text = run(system_card_room, &system_card_room_table);
     CHECK(test, says(text, "\"file_bytes_count\":null,\"today_bytes_count\":null,\"counted_at\":null,\"tables_count\":null"));
 }
@@ -126,7 +126,7 @@ static void t_an_alarm_of_a_group_names_the_fullest_table_and_the_others(ctest_t
     text = run(system_card_now, &system_card_now_table);
     CHECK(test, says(text, "\"thing\":\"menu\",") && says(text, "\"fullest\":null,\"others\":null"));
     facts.table_count = 4;
-    for (uint32_t index = 0; index < 4; index++) facts.tables[index] = (system_card_table){.name = core_str_from_cstr(names[index]), .percent = 90 - index};
+    for (int32_t index = 0; index < 4; index++) facts.tables[index] = (system_card_table){.name = core_str_from_cstr(names[index]), .percent = 90 - index};
     text = run(system_card_now, &system_card_now_table);
     CHECK(test, says(text, "\"fullest\":\"endpoints.table menu.families\",\"others\":\"endpoints.table menu.tools 87 %\""));
 }
@@ -228,7 +228,23 @@ static void t_the_tables_keep_their_order(ctest_t *test) {
     CHECK(test, says(text, "\"id\":\"table1\",\"thing\":\"other\",\"name\":\"knowhow.text used\""));
 }
 
+static void t_an_unknown_percent_is_not_a_zero(ctest_t *test) {
+    const char *text;
+    start();
+    facts.counted_utc = NOW_S;
+    facts.tables_counted = 1;
+    facts.table_count = 2;
+    facts.tables[0] = (system_card_table){.name = core_str_from_cstr("pos.menu items"), .used = 0, .places = 10, .percent = 0};
+    facts.tables[1] = (system_card_table){.name = core_str_from_cstr("editorial.posts entries"), .used = 1, .places = 10, .percent = SYSTEM_CARD_NOT_KNOWN};
+    text = run(system_card_tables, &system_card_tables_table);
+    CHECK(test, says(text, "\"percent_count\":0") && says(text, "\"percent_count\":null"));
+    facts.services[0].answer = SYSTEM_CARD_NOT_YET;
+    text = run(system_card_outside, &system_card_outside_table);
+    CHECK(test, says(text, "\"service\":\"till\",\"answer\":\"not_yet\"") && says(text, "\"service\":\"sign_in\",\"answer\":\"unknown\""));
+}
+
 CTEST_SUITE("system_card",
+            {"an_unknown_percent_is_not_a_zero", t_an_unknown_percent_is_not_a_zero},
             {"an_alarm_of_a_group_names_the_fullest_table_and_the_others", t_an_alarm_of_a_group_names_the_fullest_table_and_the_others},
             {"the_tables_are_sound", t_the_tables_are_sound},
             {"nothing_known_is_never_a_zero", t_nothing_known_is_never_a_zero},

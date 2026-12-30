@@ -62,13 +62,17 @@
     {"id": "r2_b", "component": "Text", "juiVerbatim": true, "text": {"@call": "juiChoose", "args": {"if": {"@call": "required", "args": {"value": {"@path": "today_bytes_count"}}}, "then": {"@call": "formatString", "args": {"value": "+${juiNumber(value: juiDivide(a: today_bytes_count, b: 1000000, decimals: 0), decimals: 0)} MB"}}, "else": "-"}}, "juiSize": "title"},
     {"id": "r2_s", "component": "Text", "juiVerbatim": true, "text": "today", "juiTone": "quiet"},
     {"id": "tt", "component": "Text", "juiVerbatim": true, "text": "Fullest tables", "juiStrong": true},
-    {"id": "calm", "component": "Column", "children": {"path": "/full/none", "componentId": "calm_t"}},
-    {"id": "calm_t", "component": "Text", "juiVerbatim": true, "text": {"@path": "text"}, "juiTone": "quiet"},
+    {"id": "calm", "component": "Column", "children": {"path": "/room/rows", "componentId": "calm_row"}},
+    {"id": "calm_row", "component": "Column", "children": ["calm_not", "calm_ok"]},
+    {"id": "calm_not", "component": "Column", "juiShown": {"@call": "not", "args": {"value": {"@call": "required", "args": {"value": {"@path": "counted_at"}}}}}, "children": ["calm_not_t"]},
+    {"id": "calm_not_t", "component": "Text", "juiVerbatim": true, "text": "The tables have not been counted yet.", "juiTone": "quiet"},
+    {"id": "calm_ok", "component": "Column", "juiShown": {"@call": "and", "args": {"values": [{"@call": "required", "args": {"value": {"@path": "counted_at"}}}, {"@call": "juiEqual", "args": {"a": {"@call": "juiCount", "args": {"values": {"@path": "/full/rows"}}}, "b": 0}}]}}, "children": ["calm_t"]},
+    {"id": "calm_t", "component": "Text", "juiVerbatim": true, "text": "No table is over 60 % full.", "juiTone": "quiet"},
     {"id": "tables", "component": "Column", "juiRows": true, "children": {"path": "/full/rows", "componentId": "t"}},
     {"id": "t", "component": "Row", "children": ["t_n", "t_m", "t_e"]},
     {"id": "t_n", "component": "Text", "juiVerbatim": true, "text": {"@call": "juiPick", "args": {"value": {"@path": "thing"}, "from": {"posts": "Posts", "publications": "Publications", "drafts": "Drafts of posts", "contents": "Contents of events", "events": "Events", "series": "Series", "menu": "Entries in the menu", "shifts": "Shifts", "recipes": "Recipes", "products": "Products", "categories": "Categories of products", "articles": "Articles", "feedback": "Feedback", "people": "People", "notices": "Notices", "invoices": "Invoices", "bank_lines": "Lines of the bank", "nights": "Nights", "screens": "Versions of screens", "reservations": "Reservations"}, "otherwise": {"@path": "name"}}}, "weight": 5},
     {"id": "t_m", "component": "Text", "juiVerbatim": true, "text": {"@call": "formatString", "args": {"value": "${formatNumber(value: used_count)} of ${formatNumber(value: places_count)}"}}, "weight": 3, "juiTone": "quiet"},
     {"id": "t_e", "component": "Column", "weight": 2, "align": "end", "children": ["t_r"]},
-    {"id": "t_r", "component": "Text", "juiVerbatim": true, "text": {"@call": "formatString", "args": {"value": "${formatNumber(value: percent_count)} %"}}, "juiTone": {"@call": "juiChoose", "args": {"if": {"@call": "juiAtLeast", "args": {"a": {"@path": "percent_count"}, "b": 80}}, "then": "warning", "else": ""}}}
+    {"id": "t_r", "component": "Text", "juiVerbatim": true, "text": {"@call": "juiChoose", "args": {"if": {"@call": "required", "args": {"value": {"@path": "percent_count"}}}, "then": {"@call": "formatString", "args": {"value": "${formatNumber(value: percent_count)} %"}}, "else": "-"}}, "juiTone": {"@call": "juiChoose", "args": {"if": {"@call": "required", "args": {"value": {"@path": "percent_count"}}}, "then": {"@call": "juiChoose", "args": {"if": {"@call": "juiAtLeast", "args": {"a": {"@path": "percent_count"}, "b": 80}}, "then": "warning", "else": ""}}, "else": "quiet"}}}
   ]
 }

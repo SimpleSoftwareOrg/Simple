@@ -151,7 +151,7 @@ static const rows_field tables_columns[] = {
      .fact = "All places"},
     {.name = "percent_count", .shape = SYSTEM_CARD_SHAPE, .key = CARD_KEY_PERCENT, .kind = ROWS_COLUMN_NUMBER,
      .label = "Full", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
-     .fact = "Percent of the places that are taken; the fullest table is first"},
+     .fact = "Percent of the places that are taken; the fullest table is first; not known: cannot be counted"},
 };
 
 const rows_table system_card_tables_table = {

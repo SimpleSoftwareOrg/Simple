@@ -222,7 +222,10 @@ static say_value say_short(const say_call *call) {
     core_buf_t out = say_place();
     uint64_t unit = 1;
     if (value.sort == SAY_NONE) return value;
-    if (json_len(call->takes) != 1u || value.sort != SAY_NUMBER || value.number == INT64_MIN) return say_broken("a short number that is none");
+    const json_value_t *decimals = say_get(call->takes, "decimals");
+    if ((decimals == NULL ? json_len(call->takes) != 1u : json_len(call->takes) != 2u) || value.sort != SAY_NUMBER || value.number == INT64_MIN) {
+        return say_broken("a short number that is none");
+    }
     uint64_t size = (uint64_t)(value.number < 0 ? -value.number : value.number);
     if (value.number < 0) core_buf_put_str(&out, core_str_from_cstr("\xE2\x88\x92"));
     for (uint32_t place = 0; place < value.decimals; place++) unit *= SAY_TENS;
