@@ -40,28 +40,6 @@ void view_records_put_finding_when(rows *builder, const view_records_subject *su
     rows_literal(builder, ")");
 }
 
-static uint32_t view_records_count_bits(uint32_t seen) {
-    uint32_t total = 0;
-    for (unsigned index = 0; index < VIEW_RECORDS_RULES; index++) total += (seen >> index) & 1u;
-    return total;
-}
-
-size_t view_records_blocking(const view_records_subject *subject, int32_t month_day, uint32_t *rules_broken) {
-    contracts_finding *findings = subject->scratch->findings;
-    worktime_range range = {month_day, eutime_month_next(month_day) - 1};
-    contracts_found found = {.items = findings, .cap = VIEW_RECORDS_FINDINGS_CAP};
-    size_t written = contracts_findings(&subject->world, &range, &found);
-    size_t kept = 0;
-    uint32_t seen = 0;
-    for (size_t index = 0; index < written; index++) {
-        if (!contracts_blocking(findings[index].rule)) continue;
-        seen |= 1u << findings[index].rule;
-        findings[kept++] = findings[index];
-    }
-    *rules_broken = view_records_count_bits(seen);
-    return kept;
-}
-
 static bool view_records_shown_now(const view_records_subject *subject, const contracts_finding *finding) {
     int32_t today = eutime_local_day(subject->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
     int32_t tonight = eutime_night(subject->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
@@ -70,14 +48,20 @@ static bool view_records_shown_now(const view_records_subject *subject, const co
     return true;
 }
 
-size_t view_records_shown_findings(const view_records_subject *subject, const view_records_days *days) {
-    contracts_finding *findings = subject->scratch->findings;
-    worktime_range range = {days->from_day, days->to_day};
-    contracts_found found = {.items = findings, .cap = VIEW_RECORDS_FINDINGS_CAP};
-    size_t written = contracts_findings(&subject->world, &range, &found);
-    size_t kept = 0;
-    for (size_t index = 0; index < written; index++) {
-        if (view_records_shown_now(subject, &findings[index])) findings[kept++] = findings[index];
-    }
-    return kept;
+typedef struct view_records_rules_seen {
+    const view_records_subject *subject;
+    uint32_t rules;
+} view_records_rules_seen;
+
+static void view_records_see_rule(void *context, const contracts_finding *finding) {
+    view_records_rules_seen *seen = context;
+    if (finding->rule < VIEW_RECORDS_RULES && view_records_shown_now(seen->subject, finding)) seen->rules |= 1u << finding->rule;
+}
+
+uint32_t view_records_shown_rules(const view_records_subject *subject, uint32_t person, const worktime_range *range) {
+    view_records_rules_seen seen = {.subject = subject, .rules = 0};
+    contracts_walk walk = {.world = &subject->world, .range = *range, .person = person, .without_months = true,
+                           .visit = view_records_see_rule, .context = &seen};
+    contracts_walk_all(&walk);
+    return seen.rules;
 }

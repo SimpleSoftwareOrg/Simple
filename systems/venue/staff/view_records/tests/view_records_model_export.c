@@ -23,6 +23,12 @@ static rm_world make_world(void) {
     return held;
 }
 
+static size_t every_finding(const contracts_world *world, const worktime_range *range, contracts_found *found) {
+    size_t written = contracts_findings(world, range, found);
+    if (found->matched > written) abort();
+    return written;
+}
+
 static bool is_month_rule(uint8_t rule) {
     return rule == 12 || rule == 14 || rule == 15;
 }
@@ -55,7 +61,7 @@ static size_t kept_blocking(int32_t month_day, uint32_t *broken) {
     rm_world held = make_world();
     worktime_range range = {month_day, eutime_month_next(month_day) - 1};
     contracts_found found = {.items = findings, .cap = RM_FINDINGS};
-    size_t written = contracts_findings(&held.world, &range, &found);
+    size_t written = every_finding(&held.world, &range, &found);
     size_t kept = 0;
     uint32_t seen = 0;
     *broken = 0;
@@ -318,7 +324,7 @@ static bool due(const contracts_finding *finding) {
 static void rule_names(rm_buf *buf, uint32_t person, const worktime_range *range) {
     rm_world held = make_world();
     contracts_found found = {.items = findings, .cap = RM_FINDINGS};
-    size_t written = contracts_findings(&held.world, range, &found);
+    size_t written = every_finding(&held.world, range, &found);
     uint32_t seen = 0;
     bool any = false;
     for (size_t index = 0; index < written; index++) {

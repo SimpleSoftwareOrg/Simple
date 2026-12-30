@@ -85,9 +85,8 @@ void view_records_put_positions_line(rows *builder, const view_records_subject *
 void view_records_put_refusal(rows *builder, const view_records_subject *subject, const char *done);
 void view_records_put_not_recorded(rows *builder, const char *done);
 
-__attribute__((warn_unused_result)) size_t view_records_blocking(const view_records_subject *subject, int32_t month_day, uint32_t *rules_broken);
 void view_records_put_finding_when(rows *builder, const view_records_subject *subject, const contracts_finding *finding);
-__attribute__((warn_unused_result)) size_t view_records_shown_findings(const view_records_subject *subject, const view_records_days *days);
+__attribute__((warn_unused_result)) uint32_t view_records_shown_rules(const view_records_subject *subject, uint32_t person, const worktime_range *range);
 
 __attribute__((warn_unused_result)) bool view_records_page_begin(view_records_export *part);
 void view_records_page_end(view_records_export *part);
