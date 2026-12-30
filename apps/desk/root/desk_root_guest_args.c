@@ -2,6 +2,7 @@
 #include <unistd.h>
 
 #include "apps/desk/root/desk_root.h"
+#include "lib/base/core/parse.h"
 
 enum {
     DESK_GUEST_FLAG_SOCKET = 1u << 4,
@@ -21,7 +22,7 @@ static bool desk_guest_path_clean(core_str_t path, size_t max_len) {
     if (path.ptr == NULL || path.len == 0u || path.len > max_len) return false;
     for (size_t idx = 0u; idx < path.len; idx++) {
         unsigned char byte = (unsigned char)path.ptr[idx];
-        if (byte < 0x20u || byte == 0x7fu) return false;
+        if (core_ascii_control(byte)) return false;
     }
     return true;
 }
@@ -36,7 +37,7 @@ static bool desk_guest_split_file(core_str_t full, char dir_buf[DESK_ROOT_PATH_M
     if (full.len == 0u || full.len > DESK_ROOT_PATH_MAX) return false;
     while (slash > 0u && full.ptr[slash - 1u] != '/') slash--;
     if (slash == 0u) {
-        memcpy(dir_buf, ".", 2u);
+        memcpy(dir_buf, ".", sizeof ".");
         *out_dir = (core_str_t){dir_buf, 1u};
         *out_file = full;
         return out_file->len > 0u;
@@ -99,7 +100,7 @@ static bool desk_guest_apply_flag(desk_root_settings *out, const char *flag, cor
 }
 
 bool desk_root_parse_guest_args(int32_t count, char **words, desk_root_settings *out, core_buf_t *why) {
-    int32_t idx = 2;
+    int32_t idx = DESK_ROOT_WORD_AFTER_MODE;
     out->mode = DESK_CTL_MODE_GUEST_ARGS;
     while (idx < count) {
         if (words[idx] == NULL || idx + 1 >= count || words[idx + 1] == NULL) {
@@ -108,7 +109,7 @@ bool desk_root_parse_guest_args(int32_t count, char **words, desk_root_settings 
         if (!desk_guest_apply_flag(out, words[idx], core_str_from_cstr(words[idx + 1]), why)) {
             return false;
         }
-        idx += 2;
+        idx += DESK_ROOT_WORDS_OF_OPTION;
     }
     if ((out->seen_mask & DESK_GUEST_FLAG_SETTINGS) == 0u) {
         return desk_guest_fail(why, "missing --settings");
@@ -150,7 +151,7 @@ static const char *desk_guest_stat_reason(desk_ctl_stat_rc kind, const desk_ctl_
     if (kind == DESK_CTL_STAT_SYMLINK) return "settings_symlink";
     if (kind != DESK_CTL_STAT_REGULAR) return "settings_unavailable";
     if (info->owner_uid != owner) return "settings_bad_owner";
-    if ((info->mode & 0022u) != 0u) return "settings_writable_by_others";
+    if ((info->mode & DESK_CTL_FILE_WRITE_BY_GROUP_OR_OTHERS) != 0u) return "settings_writable_by_others";
     return NULL;
 }
 

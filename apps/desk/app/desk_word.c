@@ -1,4 +1,5 @@
 #include "apps/desk/app/desk_app.h"
+#include "lib/base/core/units.h"
 #include "systems/desk/guest/input/input.h"
 
 static const input_state *desk_word_input(const desk_app *app) {
@@ -31,7 +32,7 @@ static bool desk_word_ask(desk_app *app) {
     app->mon_word.number++;
     if (app->mon_word.number == 0u) app->mon_word.number = 1u;
     app->mon_word.state = DESK_WORD_WAITING;
-    app->mon_word.deadline_ms = desk_word_now_ms(app) + DESK_APP_WORD_WAIT_US / 1000u;
+    app->mon_word.deadline_ms = desk_word_now_ms(app) + DESK_APP_WORD_WAIT_US / CORE_MICROS_PER_MILLI;
     return true;
 }
 

@@ -61,7 +61,8 @@ typedef struct desk_ctl_pending_clear {
 
 enum {
     DESK_CTL_REFUSAL_RING_CAP = 256,
-    DESK_CTL_SETTINGS_REASON_MAX = 128
+    DESK_CTL_SETTINGS_REASON_MAX = 128,
+    DESK_CTL_EVIDENCE_ITEMS_MAX = 64
 };
 
 typedef struct desk_ctl_status_obs {
@@ -97,7 +98,7 @@ typedef struct desk_ctl_state {
     uint8_t settings_hash_seen;
     uint8_t status_written;
     uint8_t status_dirty;
-    uint8_t last_settings_hash[32];
+    uint8_t last_settings_hash[WORK_HASH_BYTES];
     uint32_t poll_started;
     uint32_t poll_pad;
     uint64_t last_poll_ms;
@@ -114,7 +115,7 @@ typedef struct desk_ctl_state {
     char last_control_command[16];
     char last_control_outcome[16];
     char last_control_reason[DESK_CTL_REASON_MAX];
-    uint8_t last_status_hash[32];
+    uint8_t last_status_hash[WORK_HASH_BYTES];
     char settings_full_path[256];
     char settings_dir_path[256];
     char settings_file_name[PORTS_KFS_NAME_MAX + 1u];
@@ -133,13 +134,13 @@ typedef struct desk_ctl_state {
     char page_text[DESKPLAN_FILE_MAX];
     desk_pages_plan stage_pages;
     unsigned char pack_buf[8192];
-    char path_scratch[324];
+    char path_scratch[DESK_CTL_FULL_PATH_BYTES];
     char status_buf[DESK_CTL_STATUS_BUF_MAX];
     char status_cmp_buf[DESK_CTL_STATUS_BUF_MAX];
     char status_site_buf[1024];
     ports_kfs_dirent_t spool_list[DESK_CTL_SPOOL_LIST_CAP];
     site_rest_item_info open_items[SITE_REST_MAX_ITEMS];
-    evidence_item ev_items[64];
+    evidence_item ev_items[DESK_CTL_EVIDENCE_ITEMS_MAX];
 } desk_ctl_state;
 
 __attribute__((warn_unused_result)) const char *desk_ctl_request_name(uint8_t kind);

@@ -4,11 +4,11 @@
 
 static void desk_sp_set_ignored_outcome(desk_ctl_state *ctl, const char *reason) {
     memset(ctl->last_control_site, 0, sizeof ctl->last_control_site);
-    memcpy(ctl->last_control_site, "none", 4u);
+    memcpy(ctl->last_control_site, "none", sizeof "none");
     memset(ctl->last_control_command, 0, sizeof ctl->last_control_command);
-    memcpy(ctl->last_control_command, "unknown", 7u);
+    memcpy(ctl->last_control_command, "unknown", sizeof "unknown");
     memset(ctl->last_control_outcome, 0, sizeof ctl->last_control_outcome);
-    memcpy(ctl->last_control_outcome, "ignored", 7u);
+    memcpy(ctl->last_control_outcome, "ignored", sizeof "ignored");
     desk_ctl_copy_reason(ctl->last_control_reason, reason);
     ctl->status_dirty = 1u;
 }
@@ -59,7 +59,7 @@ static const char *desk_sp_stat_reason(desk_ctl_stat_rc stat_rc, const desk_ctl_
                                        uint32_t owner_uid) {
     if (stat_rc != DESK_CTL_STAT_REGULAR) return "bad_file_type";
     if (info->owner_uid != owner_uid) return "bad_owner";
-    if ((info->mode & 0022u) != 0u) return "bad_mode";
+    if ((info->mode & DESK_CTL_FILE_WRITE_BY_GROUP_OR_OTHERS) != 0u) return "bad_mode";
     return NULL;
 }
 

@@ -9,11 +9,11 @@
 
 static void desk_ctl_playbook_reason_text(desk_ctl_state *ctl, const char *kind,
                                           const uint8_t hash[WORK_HASH_BYTES]) {
-    char hex[65];
+    char hex[DESK_CTL_HASH_SIGNS + 1u];
     size_t len = strlen(kind);
     if (len > DESK_CTL_REASON_MAX - 1u) len = DESK_CTL_REASON_MAX - 1u;
     desk_ctl_hex_lower(hash, WORK_HASH_BYTES, hex);
-    hex[64] = '\0';
+    hex[DESK_CTL_HASH_SIGNS] = '\0';
     memset(ctl->settings_error_reason, 0, sizeof ctl->settings_error_reason);
     memcpy(ctl->settings_error_reason, kind, len);
     ctl->settings_error_reason[len] = ':';

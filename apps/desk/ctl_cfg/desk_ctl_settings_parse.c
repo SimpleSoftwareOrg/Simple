@@ -1,7 +1,14 @@
 #include <string.h>
 
 #include "apps/desk/ctl_cfg/desk_ctl_cfg_internal.h"
+#include "lib/base/core/parse.h"
 #include "lib/fmt/url/url.h"
+
+enum { HOURS_ON = 0, HOURS_START = 1, HOURS_END = 2 };
+enum { REST_AFTER_WARNING = 0, REST_AFTER_OTHER = 1, REST_BETWEEN_RUNS = 2 };
+enum { CLUB_HOST = 0, CLUB_PATH = 1, CLUB_SECRET = 2, CLUB_TEXTS = 3 };
+enum { CLUB_RENEW = 0, CLUB_BACKOFF_BASE = 1, CLUB_BACKOFF_MOST = 2, CLUB_BUDGET = 3, CLUB_NUMBERS = 4 };
+enum { CLUB_WORDS = CLUB_TEXTS + CLUB_NUMBERS };
 
 bool desk_cfg_key_eq(desk_ctl_span tok, const char *lit) {
     size_t len = strlen(lit);
@@ -68,16 +75,16 @@ static bool desk_cfg_on_file_ref(desk_ctl_span rest, char dst[PORTS_KFS_NAME_MAX
     return true;
 }
 
-bool desk_cfg_take_u32_triple(desk_ctl_span rest, uint32_t vals[3]) {
+bool desk_cfg_take_u32_triple(desk_ctl_span rest, uint32_t vals[DESK_CFG_TRIPLE]) {
     desk_ctl_span tok;
-    for (uint32_t idx = 0u; idx < 3u; idx++) {
+    for (uint32_t idx = 0u; idx < DESK_CFG_TRIPLE; idx++) {
         if (!desk_ctl_take_token(&rest, &tok) || !desk_ctl_parse_u32_span(tok, &vals[idx])) return false;
     }
     return rest.len == 0u;
 }
 
 static bool desk_cfg_on_hours(desk_ctl_span rest, desk_cfg_ctx *ctx) {
-    uint32_t vals[3] = {0u, 0u, 0u};
+    uint32_t vals[DESK_CFG_TRIPLE] = {0u, 0u, 0u};
     if (ctx->out->has_hours != 0u) {
         desk_ctl_set_err(ctx->err, ctx->line_num, "dup_site_hours");
         return false;
@@ -86,39 +93,39 @@ static bool desk_cfg_on_hours(desk_ctl_span rest, desk_cfg_ctx *ctx) {
         desk_ctl_set_err(ctx->err, ctx->line_num, "bad_site_hours");
         return false;
     }
-    if (vals[0] > 1u || vals[1] > WORK_UTC_MIN_MAX || vals[2] > WORK_UTC_MIN_MAX) {
+    if (vals[HOURS_ON] > 1u || vals[HOURS_START] > WORK_UTC_MIN_MAX || vals[HOURS_END] > WORK_UTC_MIN_MAX) {
         desk_ctl_set_err(ctx->err, ctx->line_num, "site_hours_range");
         return false;
     }
-    ctx->out->hours.enabled = desk_ctl_u8_from_u32(vals[0]);
-    ctx->out->hours.start_min_utc = desk_ctl_u16_from_u32(vals[1]);
-    ctx->out->hours.end_min_utc = desk_ctl_u16_from_u32(vals[2]);
+    ctx->out->hours.enabled = desk_ctl_u8_from_u32(vals[HOURS_ON]);
+    ctx->out->hours.start_min_utc = desk_ctl_u16_from_u32(vals[HOURS_START]);
+    ctx->out->hours.end_min_utc = desk_ctl_u16_from_u32(vals[HOURS_END]);
     ctx->out->has_hours = 1u;
     return true;
 }
 
 static bool desk_cfg_on_rest(desk_ctl_span rest, desk_cfg_ctx *ctx) {
-    uint32_t vals[3] = {0u, 0u, 0u};
+    uint32_t vals[DESK_CFG_TRIPLE] = {0u, 0u, 0u};
     if (ctx->out->has_rest != 0u) { desk_ctl_set_err(ctx->err, ctx->line_num, "dup_site_rest"); return false; }
     if (!desk_cfg_take_u32_triple(rest, vals)) {
         desk_ctl_set_err(ctx->err, ctx->line_num, "bad_site_rest");
         return false;
     }
-    if (vals[0] < WORK_WARN_REST_MIN_S || vals[0] > WORK_WARN_REST_MAX_S ||
-        vals[1] > WORK_OTHER_REST_MAX_S || vals[2] > WORK_RUN_GAP_MAX_S) {
+    if (vals[REST_AFTER_WARNING] < WORK_WARN_REST_MIN_S || vals[REST_AFTER_WARNING] > WORK_WARN_REST_MAX_S ||
+        vals[REST_AFTER_OTHER] > WORK_OTHER_REST_MAX_S || vals[REST_BETWEEN_RUNS] > WORK_RUN_GAP_MAX_S) {
         desk_ctl_set_err(ctx->err, ctx->line_num, "site_rest_range");
         return false;
     }
-    ctx->out->rest.warning_rest_s = vals[0];
-    ctx->out->rest.other_rest_s = vals[1];
-    ctx->out->rest.run_gap_s = vals[2];
+    ctx->out->rest.warning_rest_s = vals[REST_AFTER_WARNING];
+    ctx->out->rest.other_rest_s = vals[REST_AFTER_OTHER];
+    ctx->out->rest.run_gap_s = vals[REST_BETWEEN_RUNS];
     ctx->out->has_rest = 1u;
     return true;
 }
 
-static uint8_t desk_cfg_class_code(const char *ptr, size_t len) {
-    if (len == 4u && memcmp(ptr, "keep", 4u) == 0) return WORK_RETENTION_KEEP;
-    if (len == 5u && memcmp(ptr, "short", 5u) == 0) return WORK_RETENTION_SHORT;
+static uint8_t desk_cfg_class_code(desk_ctl_span name) {
+    if (desk_cfg_key_eq(name, "keep")) return WORK_RETENTION_KEEP;
+    if (desk_cfg_key_eq(name, "short")) return WORK_RETENTION_SHORT;
     return 0u;
 }
 
@@ -126,7 +133,7 @@ static bool desk_cfg_next_csv_code(desk_ctl_span csv, size_t *pos, uint8_t *out_
     size_t start = *pos;
     size_t cur = start;
     while (cur < csv.len && csv.ptr[cur] != ',') cur++;
-    *out_code = desk_cfg_class_code(csv.ptr + start, cur - start);
+    *out_code = desk_cfg_class_code((desk_ctl_span){csv.ptr + start, cur - start});
     if (*out_code == 0u) return false;
     if (cur < csv.len && cur + 1u == csv.len) return false;
     *pos = cur < csv.len ? cur + 1u : cur;
@@ -208,10 +215,10 @@ static bool desk_cfg_club_path_ok(core_str_t path) {
     return true;
 }
 
-static bool desk_cfg_club_texts_ok(const desk_ctl_span toks[3], core_str_t verifier_secret) {
-    core_str_t host = {toks[0].ptr, toks[0].len};
-    core_str_t path = {toks[1].ptr, toks[1].len};
-    core_str_t secret = {toks[2].ptr, toks[2].len};
+static bool desk_cfg_club_texts_ok(const desk_ctl_span toks[CLUB_TEXTS], core_str_t verifier_secret) {
+    core_str_t host = {toks[CLUB_HOST].ptr, toks[CLUB_HOST].len};
+    core_str_t path = {toks[CLUB_PATH].ptr, toks[CLUB_PATH].len};
+    core_str_t secret = {toks[CLUB_SECRET].ptr, toks[CLUB_SECRET].len};
     if (!http_host_valid(host) || !desk_cfg_club_path_ok(path) || !desk_app_secret_name_ok(secret)) {
         return false;
     }
@@ -219,37 +226,37 @@ static bool desk_cfg_club_texts_ok(const desk_ctl_span toks[3], core_str_t verif
            memcmp(verifier_secret.ptr, secret.ptr, secret.len) != 0;
 }
 
-static bool desk_cfg_club_store(const desk_ctl_span toks[3], const uint32_t vals[4],
+static bool desk_cfg_club_store(const desk_ctl_span toks[CLUB_TEXTS], const uint32_t vals[CLUB_NUMBERS],
                                 core_str_t verifier_secret, desk_ctl_parsed *out) {
     if (!desk_cfg_club_texts_ok(toks, verifier_secret)) return false;
-    if (vals[0] > WORK_CLUB_RENEW_MAX_S || vals[1] > WORK_CLUB_BACKOFF_BASE_MAX_S ||
-        vals[2] > WORK_CLUB_BACKOFF_MAX_LIMIT_S || vals[3] > WORK_CLUB_BUDGET_MAX_MS) {
+    if (vals[CLUB_RENEW] > WORK_CLUB_RENEW_MAX_S || vals[CLUB_BACKOFF_BASE] > WORK_CLUB_BACKOFF_BASE_MAX_S ||
+        vals[CLUB_BACKOFF_MOST] > WORK_CLUB_BACKOFF_MAX_LIMIT_S || vals[CLUB_BUDGET] > WORK_CLUB_BUDGET_MAX_MS) {
         return false;
     }
-    memcpy(out->club_host, toks[0].ptr, toks[0].len);
-    memcpy(out->club_path, toks[1].ptr, toks[1].len);
-    memcpy(out->club_secret, toks[2].ptr, toks[2].len);
+    memcpy(out->club_host, toks[CLUB_HOST].ptr, toks[CLUB_HOST].len);
+    memcpy(out->club_path, toks[CLUB_PATH].ptr, toks[CLUB_PATH].len);
+    memcpy(out->club_secret, toks[CLUB_SECRET].ptr, toks[CLUB_SECRET].len);
     out->club_cfg_hdr = (work_club_config_set){
-        .lease_renew_s = vals[0], .report_backoff_base_s = vals[1],
-        .report_backoff_max_s = vals[2], .budget_ms = desk_ctl_u16_from_u32(vals[3]),
-        .host_bytes = desk_ctl_u16_from_u32(desk_ctl_u32_from_size(toks[0].len)),
-        .path_bytes = desk_ctl_u16_from_u32(desk_ctl_u32_from_size(toks[1].len)),
-        .secret_name_bytes = desk_ctl_u16_from_u32(desk_ctl_u32_from_size(toks[2].len)),
+        .lease_renew_s = vals[CLUB_RENEW], .report_backoff_base_s = vals[CLUB_BACKOFF_BASE],
+        .report_backoff_max_s = vals[CLUB_BACKOFF_MOST], .budget_ms = desk_ctl_u16_from_u32(vals[CLUB_BUDGET]),
+        .host_bytes = desk_ctl_u16_from_u32(desk_ctl_u32_from_size(toks[CLUB_HOST].len)),
+        .path_bytes = desk_ctl_u16_from_u32(desk_ctl_u32_from_size(toks[CLUB_PATH].len)),
+        .secret_name_bytes = desk_ctl_u16_from_u32(desk_ctl_u32_from_size(toks[CLUB_SECRET].len)),
     };
     out->has_club_cfg = 1u;
     return true;
 }
 
-static bool desk_cfg_read_club_args(desk_ctl_span rest, desk_ctl_span toks[7],
-                                    uint32_t vals[4], desk_cfg_ctx *ctx) {
-    for (uint32_t idx = 0u; idx < 7u; idx++) {
+static bool desk_cfg_read_club_args(desk_ctl_span rest, desk_ctl_span toks[CLUB_WORDS],
+                                    uint32_t vals[CLUB_NUMBERS], desk_cfg_ctx *ctx) {
+    for (uint32_t idx = 0u; idx < CLUB_WORDS; idx++) {
         if (!desk_ctl_take_token(&rest, &toks[idx])) {
             desk_ctl_set_err(ctx->err, ctx->line_num, "bad_club_config");
             return false;
         }
     }
-    for (uint32_t idx = 0u; idx < 4u; idx++) {
-        if (!desk_ctl_parse_u32_span(toks[idx + 3u], &vals[idx])) {
+    for (uint32_t idx = 0u; idx < CLUB_NUMBERS; idx++) {
+        if (!desk_ctl_parse_u32_span(toks[CLUB_TEXTS + idx], &vals[idx])) {
             desk_ctl_set_err(ctx->err, ctx->line_num, "bad_club_config_num");
             return false;
         }
@@ -258,8 +265,8 @@ static bool desk_cfg_read_club_args(desk_ctl_span rest, desk_ctl_span toks[7],
 }
 
 static bool desk_cfg_on_club(desk_ctl_span rest, desk_cfg_ctx *ctx) {
-    desk_ctl_span toks[7];
-    uint32_t vals[4] = {0u, 0u, 0u, 0u};
+    desk_ctl_span toks[CLUB_WORDS];
+    uint32_t vals[CLUB_NUMBERS] = {0u, 0u, 0u, 0u};
     if (ctx->out->has_club_cfg != 0u) {
         desk_ctl_set_err(ctx->err, ctx->line_num, "dup_club_config");
         return false;
@@ -371,7 +378,7 @@ static bool desk_cfg_next_line(core_str_t text, size_t *pos, desk_ctl_span *out_
     size_t cur = start;
     while (cur < text.len && text.ptr[cur] != '\n') {
         unsigned char byte = (unsigned char)text.ptr[cur];
-        if (byte < 0x20u || byte == 0x7fu) return false;
+        if (core_ascii_control(byte)) return false;
         cur++;
     }
     if (cur - start > DESK_CTL_LINE_MAX) return false;

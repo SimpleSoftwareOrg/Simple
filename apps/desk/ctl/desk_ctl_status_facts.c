@@ -1,9 +1,7 @@
 #include "apps/desk/ctl/desk_ctl.h"
+#include "lib/base/core/units.h"
 
-enum {
-    DESK_STF_REFUSAL_WINDOW_S = 604800,
-    DESK_STF_USEC_PER_SEC = 1000000
-};
+enum { DESK_STF_REFUSAL_WINDOW_S = 604800 };
 
 static const evidence_run *desk_stf_last_finished(const evidence_state *evi) {
     const evidence_run *best = NULL;
@@ -47,7 +45,7 @@ static bool desk_stf_within_window(int64_t now_us, int64_t then_us) {
     uint64_t elapsed;
     if (then_us <= 0 || now_us < then_us) return false;
     elapsed = (uint64_t)(now_us - then_us);
-    return elapsed <= (uint64_t)DESK_STF_REFUSAL_WINDOW_S * (uint64_t)DESK_STF_USEC_PER_SEC;
+    return elapsed <= (uint64_t)DESK_STF_REFUSAL_WINDOW_S * CORE_MICROS_PER_SECOND;
 }
 
 bool desk_ctl_status_refusals_7d(const desk_ctl_status_obs *obs, int64_t now_utc_s,
@@ -55,8 +53,8 @@ bool desk_ctl_status_refusals_7d(const desk_ctl_status_obs *obs, int64_t now_utc
     int64_t now_us;
     uint64_t count = 0u;
     if (obs == NULL || out_count == NULL || now_utc_s <= 0) return false;
-    if (now_utc_s > INT64_MAX / INT64_C(1000000)) return false;
-    now_us = now_utc_s * INT64_C(1000000);
+    if (now_utc_s > INT64_MAX / CORE_MICROS_PER_SECOND) return false;
+    now_us = now_utc_s * CORE_MICROS_PER_SECOND;
     for (uint32_t index = 0u;
          index < obs->refusal_count && index < DESK_CTL_REFUSAL_RING_CAP; index++) {
         if (desk_stf_within_window(now_us, obs->refusal_times_us[index])) count++;

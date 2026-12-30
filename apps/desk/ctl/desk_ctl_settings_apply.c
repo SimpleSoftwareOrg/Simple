@@ -338,7 +338,7 @@ static bool desk_cfg_validate_stat(desk_ctl_state *ctl, const desk_ctl_stat_info
         desk_ctl_settings_record_error(ctl, &err);
         return false;
     }
-    if ((info->mode & 0022u) != 0u) {
+    if ((info->mode & DESK_CTL_FILE_WRITE_BY_GROUP_OR_OTHERS) != 0u) {
         desk_ctl_set_err(&err, 0u, "settings_writable_by_others");
         desk_ctl_settings_record_error(ctl, &err);
         return false;
@@ -347,7 +347,7 @@ static bool desk_cfg_validate_stat(desk_ctl_state *ctl, const desk_ctl_stat_info
 }
 
 static bool desk_cfg_read_settings_bytes(desk_ctl_state *ctl, size_t *got,
-                                         uint8_t digest[32], desk_ctl_parse_err *err) {
+                                         uint8_t digest[WORK_HASH_BYTES], desk_ctl_parse_err *err) {
     if (ctl->settings_files.ops->read_all(ctl->settings_files.ctx,
                                           core_str_from_cstr(ctl->settings_file_name),
                                           ctl->file_buf, DESK_CTL_SETTINGS_FILE_MAX, got) != PORTS_KFS_OK) {
@@ -364,14 +364,14 @@ static bool desk_cfg_read_settings_bytes(desk_ctl_state *ctl, size_t *got,
 static bool desk_cfg_read_and_parse(desk_ctl_state *ctl, bool force, bool *unchanged,
                                     desk_ctl_parse_err *err) {
     size_t got = 0u;
-    uint8_t digest[32];
+    uint8_t digest[WORK_HASH_BYTES];
     *unchanged = false;
     if (!desk_cfg_read_settings_bytes(ctl, &got, digest, err)) return false;
-    if (!force && ctl->settings_hash_seen != 0u && memcmp(ctl->last_settings_hash, digest, 32u) == 0) {
+    if (!force && ctl->settings_hash_seen != 0u && memcmp(ctl->last_settings_hash, digest, WORK_HASH_BYTES) == 0) {
         *unchanged = true;
         return true;
     }
-    memcpy(ctl->last_settings_hash, digest, 32u);
+    memcpy(ctl->last_settings_hash, digest, WORK_HASH_BYTES);
     ctl->settings_hash_seen = 1u;
     return desk_ctl_parse_settings((core_str_t){(const char *)ctl->file_buf, got},
                                    (core_str_t){ctl->verifier_secret_name, ctl->verifier_secret_len},

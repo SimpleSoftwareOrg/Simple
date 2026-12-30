@@ -28,6 +28,14 @@ enum {
     DESK_ROOT_PATH_MAX = 255
 };
 
+enum {
+    DESK_ROOT_WORD_MODE = 1,
+    DESK_ROOT_WORD_AFTER_MODE = 2,
+    DESK_ROOT_WORD_SITE = DESK_ROOT_WORD_AFTER_MODE,
+    DESK_ROOT_WORD_MINUTES = DESK_ROOT_WORD_SITE + 1,
+    DESK_ROOT_WORDS_OF_OPTION = 2
+};
+
 typedef struct desk_root_settings {
     core_str_t data_dir;
     core_str_t blobs_dir;
