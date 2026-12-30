@@ -3,26 +3,21 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
+#include "lib/base/core/hex.h"
+#include "lib/base/core/parse.h"
 #include "lib/fmt/diskline/src/diskline_rules.h"
 
-static int dkline_lower_hex_val(uint8_t byte) {
-    if (byte >= '0' && byte <= '9') {
-        return (int)(byte - '0');
-    }
-    if (byte >= 'a' && byte <= 'f') {
-        return (int)(byte - 'a') + 10;
-    }
-    return -1;
-}
+enum {
+    DKLINE_KIND_AT = sizeof "dk1 " - 1,
+    DKLINE_HEAD_BYTES = sizeof "dk1 N " - 1,
+    DKLINE_END_BYTES = sizeof ".\n" - 1,
+    DKLINE_ESCAPE_BYTES = sizeof "%2F" - 1,
+    DKLINE_NIBBLE_BITS = 4
+};
 
-static int dkline_upper_hex_val(uint8_t byte) {
-    if (byte >= '0' && byte <= '9') {
-        return (int)(byte - '0');
-    }
-    if (byte >= 'A' && byte <= 'F') {
-        return (int)(byte - 'A') + 10;
-    }
-    return -1;
+static int dkline_upper_hex_val(uint8_t digit) {
+    return digit > 'F' ? -1 : core_parse_hex_nibble((char)digit);
 }
 
 static bool dkline_take_token(core_str_t *rest, core_str_t *token) {
@@ -42,24 +37,10 @@ static bool dkline_take_token(core_str_t *rest, core_str_t *token) {
 }
 
 static bool dkline_parse_u64(core_str_t token, uint64_t *out) {
-    uint64_t acc = 0;
     if (token.len == 0u || (token.len > 1u && token.ptr[0] == '0')) {
         return false;
     }
-    for (size_t index = 0; index < token.len; index++) {
-        uint8_t byte = (uint8_t)token.ptr[index];
-        uint64_t digit;
-        if (byte < '0' || byte > '9') {
-            return false;
-        }
-        digit = (uint64_t)(byte - '0');
-        if (acc > (UINT64_MAX - digit) / 10u) {
-            return false;
-        }
-        acc = acc * 10u + digit;
-    }
-    *out = acc;
-    return true;
+    return core_parse_u64(token, out);
 }
 
 static bool dkline_take_u64(core_str_t *rest, uint64_t *out) {
@@ -95,21 +76,11 @@ static bool dkline_take_i64_nonneg(core_str_t *rest, int64_t *out) {
 }
 
 static bool dkline_parse_hex16(core_str_t token, uint64_t *out) {
-    uint64_t acc = 0;
-    if (token.len != 16u) {
+    uint8_t bytes[sizeof *out];
+    if (!core_hex_read(bytes, token, sizeof bytes) || core_load_be64(bytes) == 0u) {
         return false;
     }
-    for (size_t index = 0; index < 16u; index++) {
-        int nibble = dkline_lower_hex_val((uint8_t)token.ptr[index]);
-        if (nibble < 0) {
-            return false;
-        }
-        acc = (acc << 4u) | (uint64_t)nibble;
-    }
-    if (acc == 0u) {
-        return false;
-    }
-    *out = acc;
+    *out = core_load_be64(bytes);
     return true;
 }
 
@@ -118,24 +89,31 @@ static bool dkline_take_hex16(core_str_t *rest, uint64_t *out) {
     return dkline_take_token(rest, &token) && dkline_parse_hex16(token, out);
 }
 
-static bool dkline_decode_pct(core_str_t token, size_t *pos, uint8_t *out) {
+static bool dkline_escaped_byte(core_str_t token, size_t pos, uint8_t *out) {
     int high;
     int low;
-    uint8_t byte;
-    if (*pos + 2u >= token.len) {
+    if (pos + DKLINE_ESCAPE_BYTES > token.len) {
         return false;
     }
-    high = dkline_upper_hex_val((uint8_t)token.ptr[*pos + 1u]);
-    low = dkline_upper_hex_val((uint8_t)token.ptr[*pos + 2u]);
+    high = dkline_upper_hex_val((uint8_t)token.ptr[pos + 1u]);
+    low = dkline_upper_hex_val((uint8_t)token.ptr[pos + DKLINE_ESCAPE_BYTES - 1u]);
     if (high < 0 || low < 0) {
         return false;
     }
-    byte = (((uint32_t)high << 4u) | (uint32_t)low) & UINT8_MAX;
-    if (byte == 0u || byte == '/' || (dkline_is_plain(byte) && !(byte == '-' && token.len == 3u))) {
+    *out = (((uint32_t)high << DKLINE_NIBBLE_BITS) | (uint32_t)low) & UINT8_MAX;
+    return true;
+}
+
+static bool dkline_decode_pct(core_str_t token, size_t *pos, uint8_t *out) {
+    uint8_t byte;
+    if (!dkline_escaped_byte(token, *pos, &byte)) {
+        return false;
+    }
+    if (byte == 0u || byte == '/' || (dkline_is_plain(byte) && !(byte == '-' && token.len == DKLINE_ESCAPE_BYTES))) {
         return false;
     }
     *out = byte;
-    *pos += 3u;
+    *pos += DKLINE_ESCAPE_BYTES;
     return true;
 }
 
@@ -176,27 +154,19 @@ static bool dkline_parse_name(core_str_t token, diskline *line) {
 }
 
 static bool dkline_at_end(core_str_t rest) {
-    return rest.len == 2u && rest.ptr[0] == '.' && rest.ptr[1] == '\n';
+    return rest.len == DKLINE_END_BYTES && rest.ptr[0] == '.' && rest.ptr[1] == '\n';
 }
 
 static bool dkline_decode_path_pct(core_str_t token, size_t *pos, uint8_t *out) {
-    int high;
-    int low;
     uint8_t byte;
-    if (*pos + 2u >= token.len) {
+    if (!dkline_escaped_byte(token, *pos, &byte)) {
         return false;
     }
-    high = dkline_upper_hex_val((uint8_t)token.ptr[*pos + 1u]);
-    low = dkline_upper_hex_val((uint8_t)token.ptr[*pos + 2u]);
-    if (high < 0 || low < 0) {
-        return false;
-    }
-    byte = (((uint32_t)high << 4u) | (uint32_t)low) & UINT8_MAX;
     if (byte == 0u || byte == ':' || dkline_is_path_plain(byte)) {
         return false;
     }
     *out = byte;
-    *pos += 3u;
+    *pos += DKLINE_ESCAPE_BYTES;
     return true;
 }
 
@@ -310,10 +280,10 @@ static bool dkline_dispatch_read(uint8_t letter, core_str_t rest, diskline *line
 }
 
 static bool dkline_has_head(core_str_t text) {
-    if (text.ptr == NULL || text.len < 6u || text.len > DISKLINE_MAX) {
+    if (text.ptr == NULL || text.len < DKLINE_HEAD_BYTES || text.len > DISKLINE_MAX) {
         return false;
     }
-    return core_str_starts_with(text, core_str_from_cstr("dk1 ")) && text.ptr[5] == ' ';
+    return core_str_starts_with(text, core_str_from_cstr("dk1 ")) && text.ptr[DKLINE_KIND_AT + 1u] == ' ';
 }
 
 bool diskline_read(core_str_t text, diskline *line) {
@@ -325,8 +295,8 @@ bool diskline_read(core_str_t text, diskline *line) {
     if (!dkline_has_head(text)) {
         return false;
     }
-    rest = (core_str_t){text.ptr + 6u, text.len - 6u};
-    if (!dkline_dispatch_read((uint8_t)text.ptr[4], rest, line)) {
+    rest = (core_str_t){text.ptr + DKLINE_HEAD_BYTES, text.len - DKLINE_HEAD_BYTES};
+    if (!dkline_dispatch_read((uint8_t)text.ptr[DKLINE_KIND_AT], rest, line)) {
         memset(line, 0, sizeof *line);
         return false;
     }

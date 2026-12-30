@@ -15,6 +15,7 @@ c_library(
         "testrows.h",
         "src/testrows_internal.h",
     ],
+    deps = ["//lib/fmt/jutf8:jutf8"],
     exported_deps = [
         "//lib/base/core:core",
         "//lib/fmt/jpull:jpull",

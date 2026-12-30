@@ -35,6 +35,16 @@ static bool same_head(const evlink *left, const evlink *right) {
     return left->listed == right->listed && left->build_routes == right->build_routes && left->unsafe == right->unsafe;
 }
 
+static bool same_notes(const evlink *left, const evlink *right) {
+    if (left->noted_end != right->noted_end) return false;
+    for (uint16_t index = 0; index < EV_MAX_SYSTEMS; index++) {
+        const evlink_target *one = &left->targets[index];
+        const evlink_target *two = &right->targets[index];
+        if (one->first != two->first || one->last != two->last) return false;
+    }
+    return true;
+}
+
 static bool same_routes(const evlink *left, const evlink *right) {
     uint16_t index;
     if (left->route_count != right->route_count) return false;
@@ -84,7 +94,7 @@ static bool same_ahead_and_future(const evlink *left, const evlink *right) {
 
 bool evlink_saved_same(const evlink *left, const evlink *right) {
     if (left == NULL || right == NULL) return false;
-    if (!same_head(left, right) || !same_routes(left, right)) return false;
+    if (!same_head(left, right) || !same_routes(left, right) || !same_notes(left, right)) return false;
     return same_targets_and_outlets(left, right) && same_ahead_and_future(left, right);
 }
 

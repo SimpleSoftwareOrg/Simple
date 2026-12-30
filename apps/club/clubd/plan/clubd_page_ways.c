@@ -46,7 +46,7 @@ core_str_t clubd_page_day_title(const pageaddress_row *row, int32_t day, bool na
 }
 
 bool clubd_page_is_night(const pageaddress_row *row) {
-    return strstr(row->pattern, "{night}") != NULL;
+    return core_str_find(core_str_from_cstr(row->pattern), core_str_from_cstr("{night}")) != CORE_NPOS;
 }
 
 core_str_t clubd_page_back(const pageaddress_row *above, const pageaddress *address) {

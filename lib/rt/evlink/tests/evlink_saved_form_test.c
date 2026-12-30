@@ -8,7 +8,7 @@
 #include "lib/rt/evlink/tests/link_kit.h"
 #include "lib/rt/evlink/tests/saved_kit.h"
 
-enum { AHEAD_SCOPES = 5, FORM_AHEAD_BYTES = 40, FORM_AHEAD_COUNT_AT = 10, FORM_ROUTE_BYTES = 16 };
+enum { AHEAD_SCOPES = 5, FORM_AHEAD_BYTES = 40, FORM_AHEAD_COUNT_AT = 10, FORM_ROUTE_BYTES = 16, FORM_END_BYTES = 8, FORM_NOTE_BYTES = 16 };
 
 static kit_host g_host;
 static evlink g_links;
@@ -51,7 +51,7 @@ static uint32_t open_and_save(ctest_t *test, const evplan *plan) {
 static void save_fresh_pair(ctest_t *test, const evplan *plan, uint32_t *out) {
     CHECK(test, evlink_saved_fresh(&g_loaded, plan, &g_host.file));
     *out = evlink_save(&g_loaded, g_fresh, sizeof g_fresh);
-    CHECK_EQ_U64(test, *out, 424);
+    CHECK_EQ_U64(test, *out, 432);
 }
 
 static void expect_corrupt(ctest_t *test, const evplan *plan, uint32_t size, uint32_t fresh_bytes) {
@@ -77,39 +77,42 @@ static void t_the_sizes_of_the_form(ctest_t *test) {
     const evplan *wide = kit_plan(1, evlink_wide_application());
     CHECK(test, link_kit_start());
     CHECK(test, evlink_saved_fresh(&g_links, kit_plan(0, &empty_application), &g_host.file));
-    CHECK_EQ_U64(test, evlink_save(&g_links, g_saved, sizeof g_saved), 64);
+    CHECK_EQ_U64(test, evlink_save(&g_links, g_saved, sizeof g_saved), 72);
     pair = kit_plan(0, &evlink_pair_application);
     CHECK(test, evlink_saved_fresh(&g_links, pair, &g_host.file));
-    CHECK_EQ_U64(test, evlink_save(&g_links, g_saved, sizeof g_saved), 424);
+    CHECK_EQ_U64(test, evlink_save(&g_links, g_saved, sizeof g_saved), 432);
     CHECK_EQ_U64(test, evlink_kit_open(&g_host, pair), EVLINK_OK);
     CHECK(test, evlink_saved_apply(&g_links, 64, UINT64_MAX));
-    CHECK_EQ_U64(test, evlink_save(&g_links, g_saved, sizeof g_saved), 456);
+    CHECK_EQ_U64(test, evlink_save(&g_links, g_saved, sizeof g_saved), 496);
     CHECK(test, link_kit_start());
     CHECK_EQ_U64(test, evlink_kit_open(&g_host, wide), EVLINK_OK);
     CHECK(test, evlink_saved_fresh(&g_links, wide, &g_host.file));
     CHECK(test, evlink_saved_apply(&g_links, 64, UINT64_MAX));
-    CHECK_EQ_U64(test, evlink_save(&g_links, g_saved, sizeof g_saved), 22336);
+    CHECK_EQ_U64(test, evlink_save(&g_links, g_saved, sizeof g_saved), 22600);
     CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, APP_SUBSYSTEM, 1), RAWFILE_OK);
     CHECK_EQ_U64(test, evlink_kit_open(&g_host, wide), EVLINK_OK);
     CHECK(test, evlink_saved_fresh(&g_links, wide, &g_host.file));
     CHECK(test, evlink_saved_apply(&g_links, 64, UINT64_MAX));
-    CHECK_EQ_U64(test, evlink_save(&g_links, g_saved, sizeof g_saved), 30528);
+    CHECK_EQ_U64(test, evlink_save(&g_links, g_saved, sizeof g_saved), 30792);
 }
 
 static void t_the_first_and_last_bytes(ctest_t *test) {
     static const unsigned char head[64] = {
-        0x01, 0x00, 0x00, 0x00, 0x02, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00,
+        0x02, 0x00, 0x00, 0x00, 0x02, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00,
         0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
         0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
         0x40, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
     };
+    static const unsigned char notes[32] = {0};
     static const unsigned char tail[16] = {
         0x01, 0x00, 0x00, 0x10, 0x02, 0x00, 0x00, 0xF0, 0x40, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
     };
     uint32_t size = open_and_save(test, kit_plan(0, &evlink_pair_application));
-    CHECK_EQ_U64(test, size, 456);
+    CHECK_EQ_U64(test, size, 496);
     CHECK_EQ_MEM(test, g_saved, sizeof head, head, sizeof head);
-    CHECK_EQ_MEM(test, g_saved + size - sizeof tail, sizeof tail, tail, sizeof tail);
+    CHECK_EQ_MEM(test, g_saved + size - 56, sizeof tail, tail, sizeof tail);
+    CHECK_EQ_U64(test, (uint64_t)g_saved[size - 40] | (uint64_t)g_saved[size - 39] << 8, rawfile_synced_end(&g_host.file) - RAWFILE_COMMIT_BYTES);
+    CHECK_EQ_MEM(test, g_saved + size - sizeof notes, sizeof notes, notes, sizeof notes);
 }
 
 static void check_other(ctest_t *test, const ev_application *app, uint32_t size, evlink_rc want) {
@@ -120,10 +123,10 @@ static void check_other(ctest_t *test, const ev_application *app, uint32_t size,
 
 static void check_other_bytes(ctest_t *test, uint32_t offset, uint64_t value, evlink_rc want) {
     const evplan *pair = kit_plan(0, &evlink_pair_application);
-    memcpy(g_work, g_saved, 456);
+    memcpy(g_work, g_saved, 496);
     write_le(g_work + offset, 2, value);
     CHECK(test, evlink_saved_fresh(&g_loaded, pair, &g_host.file));
-    CHECK_EQ_U64(test, evlink_load(&g_loaded, g_work, 456), want);
+    CHECK_EQ_U64(test, evlink_load(&g_loaded, g_work, 496), want);
 }
 
 static const evplan *retired_future_plan(uint16_t slot) {
@@ -144,7 +147,7 @@ static void check_retired_absent(ctest_t *test, uint32_t size) {
 
 static void t_a_saved_state_of_other_systems_is_refused(ctest_t *test) {
     uint32_t size = open_and_save(test, kit_plan(0, &evlink_pair_application));
-    CHECK_EQ_U64(test, size, 456);
+    CHECK_EQ_U64(test, size, 496);
     check_other(test, &evlink_pair_renamed_application, size, EVLINK_SYSTEMS);
     check_other(test, &trio_application, size, EVLINK_SYSTEMS);
     check_other(test, &pair_marked_application, size, EVLINK_SYSTEMS);
@@ -159,12 +162,12 @@ static void t_a_saved_state_of_other_systems_is_refused(ctest_t *test) {
 
 static void t_a_broken_form_is_refused(ctest_t *test) {
     static const saved_change rows[] = {
-        {0, 2, 2},    {2, 2, 1},     {8, 2, 0},     {8, 2, 2},     {8, 2, 513},  {10, 2, 1},   {10, 2, 65},
+        {0, 2, 1},    {2, 2, 1},     {8, 2, 0},     {8, 2, 2},     {8, 2, 513},  {10, 2, 1},   {10, 2, 65},
         {12, 2, 1},   {12, 2, 3},    {12, 2, 17},   {16, 2, 2},    {16, 2, 3},   {18, 2, 1},   {18, 2, 2},
         {20, 1, 1},   {31, 1, 1},    {32, 8, 0},    {40, 8, 64},   {48, 8, 0},   {48, 8, 56},  {48, 8, 65},
         {56, 8, 63},  {114, 2, 1},   {122, 2, 1},   {376, 8, 56},  {376, 8, 68}, {384, 8, 0},  {384, 8, 72},
         {408, 2, 4},  {408, 2, 257}, {412, 1, 1},   {440, 2, 0},   {440, 2, 2},  {440, 2, 3},  {448, 8, 56},
-        {448, 8, 72},
+        {448, 8, 72},  {456, 8, 0},  {456, 8, 65},  {464, 8, 64}, {472, 8, 72}, {480, 8, 63},
     };
     const evplan *pair = kit_plan(0, &evlink_pair_application);
     saved_case spec = {pair, open_and_save(test, pair), 0};
@@ -224,7 +227,7 @@ static void t_a_broken_form_of_a_newer_file_is_refused(ctest_t *test) {
     CHECK(test, evlink_saved_fresh(&g_links, pair, &g_host.file));
     CHECK(test, evlink_saved_apply(&g_links, 64, UINT64_MAX));
     spec.size = evlink_save(&g_links, g_saved, sizeof g_saved);
-    CHECK_EQ_U64(test, spec.size, 784);
+    CHECK_EQ_U64(test, spec.size, 840);
     save_fresh_pair(test, pair, &spec.fresh_bytes);
     check_changes(test, &spec, rows, sizeof rows / sizeof rows[0]);
     check_newer_swaps(test, pair, spec.size, spec.fresh_bytes);
@@ -245,8 +248,12 @@ static void fill_ahead(evlink *links) {
     links->ahead_count = EVLINK_AHEAD_MAX;
 }
 
+static uint32_t note_bytes(void) {
+    return FORM_END_BYTES + (uint32_t)g_links.listed * FORM_NOTE_BYTES;
+}
+
 static uint32_t add_ahead_rows(uint32_t size, uint32_t rows) {
-    uint32_t place = size - (uint32_t)g_links.route_count * FORM_ROUTE_BYTES;
+    uint32_t place = size - note_bytes() - (uint32_t)g_links.route_count * FORM_ROUTE_BYTES;
     uint32_t extra = rows * FORM_AHEAD_BYTES;
     memcpy(g_work, g_saved, place);
     memset(g_work + place, 0xFF, extra);

@@ -5,6 +5,8 @@
 #include "apps/desk/root/desk_root.h"
 #include "lib/io/posix_fs/posix_fs.h"
 
+enum { FILE_KIND = 0170000, FILE_KIND_SOCKET = 0140000, FILE_MODE = 07777, FILE_RIGHTS_OF_OTHERS = 0007 };
+
 static desk_ctl_stat_rc desk_root_map_lstat(posix_fs_lstat_rc status) {
     if (status == POSIX_FS_LSTAT_MISSING) return DESK_CTL_STAT_MISSING;
     if (status == POSIX_FS_LSTAT_REGULAR) return DESK_CTL_STAT_REGULAR;
@@ -24,12 +26,12 @@ static desk_ctl_stat_rc desk_root_stat_entry(const char *path, desk_ctl_stat_inf
     struct stat info;
     bool socket_entry;
     if (stat(path, &info) != 0) return desk_root_stat_errno(errno);
-    socket_entry = (info.st_mode & 0170000u) == 0140000u;
+    socket_entry = (info.st_mode & FILE_KIND) == FILE_KIND_SOCKET;
     if (!S_ISDIR(info.st_mode) && !S_ISREG(info.st_mode) && !socket_entry) {
         return DESK_CTL_STAT_NOT_REGULAR;
     }
     out_info->owner_uid = (uint32_t)info.st_uid;
-    out_info->mode = (uint32_t)(info.st_mode & 07777u);
+    out_info->mode = (uint32_t)(info.st_mode & FILE_MODE);
     out_info->mtime_sec = (int64_t)info.st_mtime;
     out_info->size = info.st_size >= 0 ? (uint64_t)info.st_size : 0u;
     if (S_ISDIR(info.st_mode)) return DESK_CTL_STAT_DIR;
@@ -73,7 +75,7 @@ static const char *desk_root_socket_reason(desk_ctl_stat_rc kind, uint32_t mode)
     if (kind == DESK_CTL_STAT_MISSING) return NULL;
     if (kind == DESK_CTL_STAT_SYMLINK) return "socket symlink";
     if (kind != DESK_CTL_STAT_SOCKET) return "socket not a socket";
-    if ((mode & 0007u) != 0u) return "socket open to others";
+    if ((mode & FILE_RIGHTS_OF_OTHERS) != 0u) return "socket open to others";
     return NULL;
 }
 
@@ -81,7 +83,7 @@ static const char *desk_root_lock_reason(desk_ctl_stat_rc kind, uint32_t mode) {
     if (kind == DESK_CTL_STAT_MISSING) return NULL;
     if (kind == DESK_CTL_STAT_SYMLINK) return "lock symlink";
     if (kind != DESK_CTL_STAT_REGULAR) return "lock not a regular file";
-    if ((mode & 0007u) != 0u) return "lock open to others";
+    if ((mode & FILE_RIGHTS_OF_OTHERS) != 0u) return "lock open to others";
     return NULL;
 }
 

@@ -182,6 +182,7 @@ static char longest_email[EDGETOKEN_EMAIL_BYTES];
 static keybook_rule longest_rules[KEYS_LONGEST];
 static keyserve_row longest_rows[KEYS_LONGEST];
 static char longest_screen[KEYSERVE_TEXT_BYTES];
+static _Alignas(16) unsigned char longest_room[KEYSERVE_ROOM_BYTES];
 
 static void longest_row(uint32_t index, bool set) {
     longest_rules[index] = (keybook_rule){.number = UINT32_MAX - index, .form = KEYBOOK_FORM_SHORT_SECRET,
@@ -196,7 +197,7 @@ static void longest_row(uint32_t index, bool set) {
 static size_t longest_length(ctest_t *test, bool set) {
     keyserve_view view = {.email = {longest_email, sizeof longest_email - 1u},
                           .run = core_str_from_cstr("00112233445566778899aabbccddeeff"), .person = 7u, .rows = longest_rows,
-                          .row_count = KEYS_LONGEST};
+                          .row_count = KEYS_LONGEST, .room = longest_room, .room_bytes = sizeof longest_room};
     core_buf_t text;
     memset(longest_text, 'w', KEYBOOK_TEXT_MAX);
     memset(longest_email, 'm', sizeof longest_email - 1u);

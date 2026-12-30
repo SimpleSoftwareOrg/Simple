@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/ds/linematch/src/linematch_internal.h"
 
 typedef struct linematch_run {
@@ -128,7 +129,7 @@ static bool takes(const linematch_program *program, const linematch_step *step, 
     case LINEMATCH_STEP_LETTER:
         return (sign | LINEMATCH_CASE) == step->value;
     case LINEMATCH_STEP_SET:
-        return (program->sets[step->value].words[sign / 32u] >> (sign % 32u) & 1u) != 0;
+        return (program->sets[step->value].words[sign / CORE_BITS_OF_32] >> (sign % CORE_BITS_OF_32) & 1u) != 0;
     default:
         return step->kind == LINEMATCH_STEP_REST;
     }
@@ -200,7 +201,7 @@ static void start(linematch_run *run) {
 
 bool linematch_find(const linematch_program *program, linematch_line line, linematch_memory *memory) {
     linematch_run run = {.program = program, .memory = memory, .line = line.text, .place = line.from, .into = &memory->lists[0]};
-    run.marks = 2u * (program->groups + 1u);
+    run.marks = LINEMATCH_MARKS_OF_GROUP * (program->groups + 1u);
     memory->is_found = false;
     memset(memory->found, UINT8_MAX, sizeof memory->found);
     if (line.text.len >= UINT32_MAX) {

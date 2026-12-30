@@ -1,3 +1,4 @@
+#include "lib/base/core/parse.h"
 #include "systems/posting/editorial/text_signs/text_signs.h"
 
 #include <string.h>
@@ -11,7 +12,7 @@ static bool is_empty_braille(const unsigned char *bytes, size_t width) {
 }
 
 bool text_signs_nobody_sees(const unsigned char *bytes, size_t width) {
-    if (width == 1u) return bytes[0] < 0x20u || bytes[0] == 0x7Fu;
+    if (width == 1u) return core_ascii_control(bytes[0]);
     return json_utf8_hidden(bytes, width) || is_empty_braille(bytes, width);
 }
 

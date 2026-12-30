@@ -130,11 +130,11 @@ int32_t fill_print(ports_kfs_t files, clubd_status_sink sink, evreplay_report *r
     const evreplay *replay;
     if (sink.line == NULL || report == NULL || files.ops == NULL) return FILL_FAILED;
     replay = clubd_replay_run(files, report);
-    if (replay == NULL) return clubd_say_failed(sink, "fill: cannot read the event file: replay result ", (uint64_t)report->result);
+    if (replay == NULL) return clubd_say_failed(sink, "clubd fill: cannot read the event file: replay result ", (uint64_t)report->result);
     if (report->skipped != 0) {
-        (void)clubd_say_newer(sink, "fill", report);
+        (void)clubd_say_newer(sink, "clubd fill", report);
         return FILL_FAILED;
     }
-    if (report->torn_bytes != 0) return clubd_say_failed(sink, "fill: the event file has a torn end, bytes: ", report->torn_bytes);
+    if (report->torn_bytes != 0) return clubd_say_failed(sink, "clubd fill: the event file has a torn end, bytes: ", report->torn_bytes);
     return fill_say(&replay->plan, sink);
 }

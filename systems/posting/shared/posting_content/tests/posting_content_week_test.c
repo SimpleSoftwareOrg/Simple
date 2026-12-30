@@ -70,6 +70,7 @@ static bool posting_content_week_prepare(const posting_content_week_case *config
     posting_content_week_tick(&posting_content_week_state, POSTING_CONTENT_WEEK_KIT_INITIAL_UTC);
     posting_content_week_model_open(&posting_content_week_model_data, config->events, POSTING_CONTENT_WEEK_KIT_INITIAL_UTC);
     posting_content_week_random = seed * UINT32_C(2246822519) + UINT32_C(3266489917);
+    if (config->events > POSTING_CONTENT_WEEK_KIT_SEATS_LEFT) posting_content_week_leave_seats(&posting_content_week_state);
     return posting_content_week_open_post();
 }
 
@@ -328,13 +329,13 @@ static void posting_content_week_a_seat_without_a_start_is_not_followed(ctest_t 
     posting_content_week_seat_fill();
     CHECK(test, posting_content_week_open_post());
     CHECK(test, posting_content_kit_approve(&posting_content_week_state, POSTING_CONTENT_WEEK_POST_ID));
-    posting_content_week_hand_core(64, 65, POSTING_CONTENT_WEEK_KIT_START_UTC - 3600,
+    posting_content_week_hand_core(POSTING_EVENT_BOOK_ROWS, POSTING_EVENT_BOOK_ROWS + 1, POSTING_CONTENT_WEEK_KIT_START_UTC - 3600,
                                   POSTING_CONTENT_WEEK_KIT_START_UTC + 2 * POSTING_CONTENT_WEEK_KIT_DAY_SECONDS + 36000);
     CHECK(test, posting_content_week_refused());
-    posting_content_week_hand_remove(0, 66, POSTING_CONTENT_WEEK_KIT_START_UTC + 3600);
+    posting_content_week_hand_remove(0, POSTING_EVENT_BOOK_ROWS + 2, POSTING_CONTENT_WEEK_KIT_START_UTC + 3600);
     CHECK(test, posting_content_week_refused());
-    posting_content_week_hand_rename(64, 67, POSTING_CONTENT_WEEK_KIT_START_UTC + 7200);
-    CHECK(test, posting_content_week_book_has_coreless(64));
+    posting_content_week_hand_rename(POSTING_EVENT_BOOK_ROWS, POSTING_EVENT_BOOK_ROWS + 3, POSTING_CONTENT_WEEK_KIT_START_UTC + 7200);
+    CHECK(test, posting_content_week_book_has_coreless(POSTING_EVENT_BOOK_ROWS));
     CHECK(test, posting_content_week_refused());
 }
 

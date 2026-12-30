@@ -7,7 +7,7 @@
 
 #include "lib/ds/buildgraph/buildgraph.h"
 
-enum { BUILDGRAPH_TEXTS_MOST = 100000 };
+enum { BUILDGRAPH_TEXTS_MOST = 100000, BUILDGRAPH_LENGTH_BYTES = sizeof(uint16_t) };
 
 typedef enum buildgraph_cmp {
     BUILDGRAPH_BEFORE = -1,

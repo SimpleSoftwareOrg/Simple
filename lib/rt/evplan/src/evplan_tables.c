@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "lib/base/core/narrow.h"
 #include "lib/rt/evplan/src/evplan_internal.h"
@@ -28,7 +29,8 @@ static void fill_scope(evplan_work *work, const ev_catalog *catalog, uint32_t *n
             work->broken = true;
             return;
         }
-        tables->kinds[*next] = (evplan_kind){.entry = catalog->entries[index]};
+        memset(&tables->kinds[*next], 0, sizeof tables->kinds[0]);
+        tables->kinds[*next].entry = catalog->entries[index];
         *next += 1;
     }
 }

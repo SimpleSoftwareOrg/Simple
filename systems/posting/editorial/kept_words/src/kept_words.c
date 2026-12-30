@@ -1,3 +1,4 @@
+#include "lib/base/core/units.h"
 #include "systems/posting/editorial/kept_words/kept_words.h"
 
 #include <stdbool.h>
@@ -30,9 +31,9 @@ static core_str_t with_new_time(const kept_words_case *kept, const text_time_mov
 }
 
 static void put_clock(posting_view_buf *buf, const post_local_date *date) {
-    if (date->hour < 10u) posting_view_buf_raw(buf, "0", 1u);
+    if (date->hour < CORE_DECIMAL_BASE) posting_view_buf_raw(buf, "0", 1u);
     posting_view_buf_u64(buf, date->hour);
-    posting_view_buf_cstr(buf, date->minute < 10u ? ":0" : ":");
+    posting_view_buf_cstr(buf, date->minute < CORE_DECIMAL_BASE ? ":0" : ":");
     posting_view_buf_u64(buf, date->minute);
 }
 

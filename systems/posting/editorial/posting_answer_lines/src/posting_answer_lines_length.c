@@ -1,4 +1,6 @@
+#include "lib/base/core/hex.h"
 #include "lib/base/core/str.h"
+#include "lib/base/core/units.h"
 #include "systems/posting/editorial/alert_lines/alert_lines.h"
 #include "systems/posting/editorial/alert_words/alert_words.h"
 #include "systems/posting/editorial/answer_words/answer_words.h"
@@ -165,7 +167,7 @@ bool posting_answer_lines_put_edit_tail(posting_view_buf *buf, const text_signs_
                                         const editorial_posting_edit_blob *event, core_str_t text) {
     if (signs->tabs + signs->breaks == 0u) {
         posting_fields_format_hex(event->blob_hash, EDITORIAL_HASH_BYTES, buf->data);
-        buf->used = 64u;
+        buf->used = EDITORIAL_HASH_BYTES * CORE_HEX_SIGNS_OF_BYTE;
         return true;
     }
     approval_words_put_changed_text(buf, signs, text);
@@ -195,5 +197,5 @@ uint8_t posting_answer_lines_refuse_edit_head(posting_view_buf *buf, const posti
 
 void posting_answer_lines_append_stamp(posting_view_buf *buf, int64_t stamp_us) {
     posting_view_buf_part(buf, POSTING_PART_OTHER, " ts=");
-    posting_view_buf_i64(buf, stamp_us / 1000000);
+    posting_view_buf_i64(buf, stamp_us / CORE_MICROS_PER_SECOND);
 }

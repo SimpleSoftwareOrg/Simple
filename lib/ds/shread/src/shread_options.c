@@ -16,8 +16,10 @@ static size_t value_place(const shread_run *run, core_str_t word) {
     return index;
 }
 
+enum { OPTION_ALONE = 1, OPTION_AND_VALUE = 2 };
+
 static size_t words_taken(const shread_run *run, core_str_t word) {
-    return value_place(run, word) + 1u == word.len ? 2u : 1u;
+    return value_place(run, word) + 1u == word.len ? OPTION_AND_VALUE : OPTION_ALONE;
 }
 
 static bool is_count(const shread_run *run, size_t index, core_str_t word) {

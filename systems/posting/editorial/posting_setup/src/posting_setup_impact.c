@@ -5,6 +5,8 @@
 #include "systems/posting/editorial/posting_setup/src/posting_setup_switch.h"
 #include "systems/posting/shared/posting_book/posting_book.h"
 
+enum { IMPACT_TIME_ROOM = 32 };
+
 typedef struct posting_setup_impact_hit {
     uint32_t count;
     const posts_entry *first;
@@ -79,8 +81,8 @@ static posting_answer_lines_impact posting_setup_impact_info(const posting_setup
                                          .when = when};
 }
 
-static core_str_t posting_setup_impact_when(const rules_state *after, int64_t due_utc, char room[32]) {
-    posting_view_buf time_buf = {.data = room, .cap = 32u};
+static core_str_t posting_setup_impact_when(const rules_state *after, int64_t due_utc, char room[IMPACT_TIME_ROOM]) {
+    posting_view_buf time_buf = {.data = room, .cap = IMPACT_TIME_ROOM};
     if (due_utc <= 0) return core_str_from_cstr("no time");
     posting_setup_switch_put_time(&time_buf, after, due_utc);
     return (core_str_t){.ptr = time_buf.data, .len = time_buf.used};
@@ -89,7 +91,7 @@ static core_str_t posting_setup_impact_when(const rules_state *after, int64_t du
 void posting_setup_impact_put(posting_view_buf *buf, const posting_setup_facts *facts, const rules_state *after,
                               uint8_t channel) {
     posting_setup_impact_sum sum = {0};
-    char time_room[32];
+    char time_room[IMPACT_TIME_ROOM];
     posting_answer_lines_impact held_info;
     posting_answer_lines_impact online_info;
     if (buf == NULL || facts == NULL || after == NULL || facts->rules == NULL || facts->posts == NULL ||

@@ -283,6 +283,24 @@ static void t_a_failed_run_before_the_first_push_is_reported(ctest_t *test) {
     CHECK_EQ_U64(test, evhandback_kit_old.push_calls, 0);
 }
 
+static void t_a_search_without_an_end_fails(ctest_t *test) {
+    uint32_t calls;
+    setup_pair(test, evhandback_app_old(), evhandback_app_old(), 1);
+    evhandback_kit_new.force_run_forever = true;
+    CHECK_EQ_I64(test, evhandback_check(&g_config, &evhandback_kit_answers, &evhandback_kit_report), EVHANDBACK_IO);
+    CHECK_EQ_I64(test, evhandback_kit_report.phase, EVHANDBACK_PHASE_NEW_RUN);
+    calls = evhandback_kit_new.run_calls;
+    CHECK(test, calls > EVHANDBACK_MAX_RUN_CALLS && calls < 2u * EVHANDBACK_MAX_RUN_CALLS);
+}
+
+static void t_searching_runs_are_not_counted_as_groups(ctest_t *test) {
+    setup_pair(test, evhandback_app_old(), evhandback_app_old(), 1);
+    evhandback_kit_new.searching_runs = EVHANDBACK_MAX_RUN_CALLS;
+    evhandback_kit_new.leftover_runs = EVHANDBACK_MAX_RUN_CALLS / 2u;
+    evhandback_kit_old.searching_runs = EVHANDBACK_MAX_RUN_CALLS;
+    CHECK_EQ_I64(test, evhandback_check(&g_config, &evhandback_kit_answers, &evhandback_kit_report), EVHANDBACK_CAN_GO_BACK);
+}
+
 CTEST_SUITE("evhandback_verdict",
             {"the_same_program_twice_can_go_back", t_the_same_program_twice_can_go_back},
             {"a_new_kind_without_a_word_is_found", t_a_new_kind_without_a_word_is_found},
@@ -307,4 +325,6 @@ CTEST_SUITE("evhandback_verdict",
             {"a_run_that_tells_no_step_is_not_proven", t_a_run_that_tells_no_step_is_not_proven},
             {"a_failed_run_before_the_first_push_is_reported", t_a_failed_run_before_the_first_push_is_reported},
             {"the_old_program_ends_its_work_before_it_is_asked",
-             t_the_old_program_ends_its_work_before_it_is_asked})
+             t_the_old_program_ends_its_work_before_it_is_asked},
+            {"a_search_without_an_end_fails", t_a_search_without_an_end_fails},
+            {"searching_runs_are_not_counted_as_groups", t_searching_runs_are_not_counted_as_groups})

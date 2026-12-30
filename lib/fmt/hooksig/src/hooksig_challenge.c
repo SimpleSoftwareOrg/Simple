@@ -69,7 +69,7 @@ static size_t hooksig_decode_byte(hooksig_bytes_t encoded, size_t position, uint
         return 0;
     }
     int32_t high = hooksig_hex_digit(encoded.bytes[position + 1]);
-    int32_t low = hooksig_hex_digit(encoded.bytes[position + 2]);
+    int32_t low = hooksig_hex_digit(encoded.bytes[position + ESCAPE_BYTES - 1]);
     if (high < 0 || low < 0) {
         return 0;
     }

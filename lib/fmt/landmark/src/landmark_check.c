@@ -61,7 +61,7 @@ static bool is_dot_segment(core_str_t path, size_t start, size_t length) {
     if (length == 1u && path.ptr[start] == '.') {
         return true;
     }
-    if (length == 2u && path.ptr[start] == '.' && path.ptr[start + 1u] == '.') {
+    if (length == sizeof ".." - 1u && path.ptr[start] == '.' && path.ptr[start + 1u] == '.') {
         return true;
     }
     return false;

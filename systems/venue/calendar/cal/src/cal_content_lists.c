@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "systems/venue/calendar/cal/src/cal_glue.h"
 
 static bool content_lists_room_ok(const venue_calendar_content *content, const uint8_t event_id[16]) {
@@ -45,11 +46,10 @@ static bool variant_valid(const char *variant, uint8_t length) {
 
 static bool url_valid(const char *url, uint16_t length) {
     static const char prefix[] = "https://";
-    if (length < 9u || length > CALENDAR_IMAGE_URL_MAX) return false;
+    if (length < sizeof prefix || length > CALENDAR_IMAGE_URL_MAX) return false;
     if (memcmp(url, prefix, sizeof prefix - 1u) != 0) return false;
     for (uint16_t idx = 0; idx < length; idx++) {
-        unsigned char letter = (unsigned char)url[idx];
-        if (letter < 0x21u || letter > 0x7Eu) return false;
+        if (!core_ascii_visible((unsigned char)url[idx])) return false;
     }
     return true;
 }

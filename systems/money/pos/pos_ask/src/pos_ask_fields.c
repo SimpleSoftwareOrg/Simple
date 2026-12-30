@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/view/argnum/argnum.h"
 #include "systems/money/pos/pos_ask/src/pos_ask_glue.h"
 
@@ -52,7 +53,7 @@ static bool pos_ask_name_ok(core_str_t name) {
     if (name.len == 0u || name.len > POS_NAME_BYTES) return false;
     for (size_t index = 0; index < name.len; index++) {
         unsigned char byte = (unsigned char)name.ptr[index];
-        if (byte < 0x20u || byte == 0x7Fu) return false;
+        if (core_ascii_control(byte)) return false;
     }
     return true;
 }

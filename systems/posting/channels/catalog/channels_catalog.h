@@ -221,6 +221,8 @@ enum {
     CHANNELS_REFUSE_MAX = 6
 };
 
+enum { CHANNELS_STORY_REFUSED_NO_IMAGE = 1, CHANNELS_STORY_REFUSED_MANY_IMAGES = 2 };
+
 typedef struct channels_switch_set {
     uint32_t person;
     uint8_t channel;

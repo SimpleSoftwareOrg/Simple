@@ -57,10 +57,10 @@ static void insert_pub(drafting_state *data, const drafting_pub *entry) {
     data->pubs[slot.index] = *entry; data->pub_count += 1u;
 }
 static bool pub_matches_post(const drafting_post *post, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
-    uint8_t raw[EDITORIAL_ID_BYTES + 5u]; uint8_t digest[SHA256_BYTES];
+    uint8_t raw[EDITORIAL_ID_BYTES + sizeof post->revision + sizeof post->channel]; uint8_t digest[SHA256_BYTES];
     if (post->used == 0 || post->revision == 0 || post->channel < 1u) return false;
     memcpy(raw, post->post_id, EDITORIAL_ID_BYTES);
-    memcpy(raw + EDITORIAL_ID_BYTES, &post->revision, 4u); raw[EDITORIAL_ID_BYTES + 4u] = post->channel;
+    memcpy(raw + EDITORIAL_ID_BYTES, &post->revision, sizeof post->revision); raw[EDITORIAL_ID_BYTES + sizeof post->revision] = post->channel;
     return sha256_of(raw, sizeof raw, digest) && memcmp(digest, pub_id, EDITORIAL_ID_BYTES) == 0;
 }
 static void init_live_entry(const drafting_state *data, const editorial_pub_live *event, drafting_pub *target) {

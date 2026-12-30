@@ -2,7 +2,7 @@
 
 #include "lib/ds/checkfigures/checkfigures.h"
 
-enum { ROOT_MOST = 131072, NEVER_SEEN = 3 };
+enum { ROOT_MOST = 131072, NEVER_SEEN = 3, SPREADS_SQUARED = 4 };
 
 static uint64_t root_above(uint64_t square) {
     uint64_t low = 0;
@@ -17,7 +17,7 @@ static uint64_t root_above(uint64_t square) {
 
 uint32_t checkfigures_most(const checkfigures_row *row) {
     uint64_t catches = row->catches;
-    uint64_t expected = catches + root_above(4u * catches) + NEVER_SEEN;
+    uint64_t expected = catches + root_above(SPREADS_SQUARED * catches) + NEVER_SEEN;
     uint64_t share;
     if (row->runs == 0) return CHECKFIGURES_NOT_KNOWN;
     share = (expected * CHECKFIGURES_CERTAIN + row->runs - 1u) / row->runs;

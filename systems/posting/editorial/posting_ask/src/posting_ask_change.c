@@ -67,11 +67,9 @@ static bool posting_ask_clear_withdrawn(const posting_ask_run *run, editorial_no
 
 static bool say_reject_stale(const posting_ask_run *run, const posts_entry *entry, bool is_withdraw) {
     posting_view_buf words = {.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
-    approval_words_post post;
-    bool all_quiet;
     if (is_withdraw || entry->state != EDITORIAL_POST_STALE_STATE) return false;
-    post = posting_ask_judge(run, entry)->post;
-    all_quiet = schedule_choice_all_days_quiet(run->facts.rules, run->facts.content, entry, run->now_us / 1000000);
+    approval_words_post post = posting_ask_judge(run, entry)->post;
+    const bool all_quiet = schedule_choice_all_days_quiet(run->facts.rules, run->facts.content, entry, run->now_us / CORE_MICROS_PER_SECOND);
     post.for_send = 0u;
     if (!approval_words_refuse_stale_reject(&words, &post, &run->scratch->gate.approval, all_quiet)) return false;
     posting_ask_refuse_saying(run, entry->post_id, POSTING_REASON_BAD_TRANSITION, &words);

@@ -39,12 +39,33 @@ static bool once_label(const screendoc_judge *judge, uint32_t place, const scree
     return screendoc_get(judge->doc->parts[place].value, "@accessibility") == NULL && once_words(screendoc_get(label->value, "text"), press);
 }
 
+static bool once_there(const json_value_t *when, const screendoc_at_once *once) {
+    const json_value_t *args = once_args(when, "required", 1);
+    return when == NULL || (args != NULL && once_path(screendoc_get(args, "value"), once->list));
+}
+
+static bool once_holds(const screendoc *doc, uint32_t number, const screendoc_part *button) {
+    uint32_t above = button->above;
+    while (above != 0 && above != number) above = doc->parts[above - 1].above;
+    return above == number;
+}
+
+static bool once_always(const screendoc *doc, const screendoc_part *part, const screendoc_part *button, const screendoc_at_once *once) {
+    uint32_t number = part->above;
+    while (!once_holds(doc, number, button)) {
+        if (!once_there(screendoc_get(doc->parts[number - 1].value, "juiShown"), once)) return false;
+        number = doc->parts[number - 1].above;
+    }
+    return true;
+}
+
 static bool once_shown(const screendoc_judge *judge, const screendoc_part *button, const screendoc_at_once *once) {
     const rows_list *list = rows_table_list(button->table, button->shape, core_str_from_cstr(once->list));
     for (uint32_t index = 0; list != NULL && index < judge->doc->part_count; index++) {
         const screendoc_part *part = &judge->doc->parts[index];
         bool line = part->source == button->source && part->scope == SCREENDOC_ROW && part->shape == list->shape;
-        if (line && screendoc_is(part->value, "Text") && once_path(screendoc_get(part->value, "text"), once->words)) return true;
+        if (!line || !screendoc_is(part->value, "Text") || !once_path(screendoc_get(part->value, "text"), once->words)) continue;
+        if (once_always(judge->doc, part, button, once)) return true;
     }
     return false;
 }
@@ -77,8 +98,8 @@ void screendoc_at_once_judge(screendoc_judge *judge, uint32_t place, const scree
         screendoc_refuse(judge, where, &reason);
     }
     if (once_shown(judge, button, press->at_once)) return;
-    screendoc_reason reason = {.before = "is done at once, without a question, so it stands only on a screen that shows what it is about: "
-                                         "a Text with the column ",
+    screendoc_reason reason = {.before = "is done at once, without a question, so it stands only on a screen that shows what it is about, under no "
+                                         "juiShown but the one that asks whether the list is there: a Text with the column ",
                                .given = core_str_from_cstr(press->at_once->words),
                                .after = " of the list ",
                                .more = press->at_once->list};

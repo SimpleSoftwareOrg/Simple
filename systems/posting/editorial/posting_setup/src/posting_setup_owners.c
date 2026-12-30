@@ -106,12 +106,8 @@ static void posting_setup_replace_owners(posting_setup_state *state, const uint8
 void posting_setup_owners_on_owners_seeded(void *raw_state, const ev_head *head,
                                            const people_owners_seeded *event, ev_bytes tail) {
     posting_setup_state *state = raw_state;
-    uint8_t lens[POSTING_SETUP_OWNERS_CAP];
     if (state == NULL || head == NULL || event == NULL) return;
-    lens[0] = event->email_1_bytes;
-    lens[1] = event->email_2_bytes;
-    lens[2] = event->email_3_bytes;
-    lens[3] = event->email_4_bytes;
+    const uint8_t lens[POSTING_SETUP_OWNERS_CAP] = {event->email_1_bytes, event->email_2_bytes, event->email_3_bytes, event->email_4_bytes};
     if (!posting_setup_owners_valid(event, lens, tail)) { posting_setup_bump_unapplied(state); return; }
     if (state->owners_held != 0u && ev_source_seq(head) < state->owners_seq) return;
     state->owners_held = 1u;

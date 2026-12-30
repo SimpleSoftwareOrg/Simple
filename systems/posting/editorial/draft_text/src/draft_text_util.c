@@ -2,17 +2,18 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/posting/editorial/draft_text/draft_text.h"
 
 uint8_t drafting_u8_of(uint32_t value) {
-    uint32_t masked = value & 0xFFu;
+    uint32_t masked = value & UINT8_MAX;
     uint8_t result = 0;
     memcpy(&result, &masked, sizeof result);
     return result;
 }
 
 uint16_t drafting_u16_of(uint32_t value) {
-    uint32_t masked = value & 0xFFFFu;
+    uint32_t masked = value & UINT16_MAX;
     uint16_t result = 0;
     memcpy(&result, &masked, sizeof result);
     return result;
@@ -26,8 +27,8 @@ uint32_t drafting_u32_from_size(size_t value) {
 }
 
 int64_t drafting_time_us_to_utc(int64_t time_us) {
-    int64_t seconds = time_us / 1000000;
-    if (time_us < 0 && (time_us % 1000000) != 0) seconds -= 1;
+    int64_t seconds = time_us / CORE_MICROS_PER_SECOND;
+    if (time_us < 0 && (time_us % CORE_MICROS_PER_SECOND) != 0) seconds -= 1;
     return seconds;
 }
 

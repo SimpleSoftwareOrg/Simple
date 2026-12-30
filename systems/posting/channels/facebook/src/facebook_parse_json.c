@@ -2,7 +2,11 @@
 
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
+#include "lib/base/core/parse.h"
 #include "lib/fmt/jutf8/jutf8.h"
+
+enum { ANSWER_DEPTH_MAX = 16, U32_DIGITS_MAX = sizeof "4294967295" - 1, U_ESCAPE_DIGITS = 4, U_ESCAPE_MARK_BYTES = sizeof "\\u" - 1, HEX_DIGIT_BITS = 4 };
 
 static bool key_equals(core_str_t key, const char *word) {
     size_t word_len = strlen(word);
@@ -13,7 +17,7 @@ bool facebook_pull_open(facebook_parse_work *work, core_str_t body) {
     jpull_limits_t limits = jpull_limits_default();
     if (body.ptr == NULL && body.len > 0) return false;
     limits.skip_overlong = true;
-    limits.max_depth = 16;
+    limits.max_depth = ANSWER_DEPTH_MAX;
     if (!jpull_init(&work->pull, work->scratch, sizeof work->scratch, &limits)) return false;
     return jpull_feed(&work->pull, body, true);
 }
@@ -38,91 +42,65 @@ bool facebook_pull_skip_value(jpull_t *pull, jpull_tok_t *first) {
 }
 
 bool facebook_pull_read_u32(core_str_t text, uint32_t *result) {
-    uint32_t value = 0;
-    if (text.ptr == NULL || text.len == 0 || text.len > 10) return false;
-    for (size_t index = 0; index < text.len; index++) {
-        unsigned char byte_val = (unsigned char)text.ptr[index];
-        uint32_t digit;
-        if (byte_val < (unsigned char)'0' || byte_val > (unsigned char)'9') return false;
-        digit = (uint32_t)(byte_val - (unsigned char)'0');
-        if (value > (UINT32_MAX - digit) / 10u) return false;
-        value = value * 10u + digit;
-    }
-    *result = value;
-    return true;
+    uint64_t value = 0;
+    if (text.ptr == NULL || text.len > U32_DIGITS_MAX || !core_parse_u64(text, &value)) return false;
+    return core_narrow_u32(value, result);
 }
 
 void facebook_sanitize_msg(core_str_t src, char dst[FACEBOOK_ERROR_MSG_MAX_BYTES], uint16_t *out_len) {
     size_t cut = facebook_utf8_cut_len(src, FACEBOOK_ERROR_MSG_MAX_BYTES);
     uint16_t written = 0;
     for (size_t index = 0; index < cut; index++) {
-        unsigned char byte_val = (unsigned char)src.ptr[index];
-        if (byte_val < 0x20u || byte_val == 0x7Fu) dst[index] = ' ';
-        else dst[index] = src.ptr[index];
+        dst[index] = src.ptr[index];
+        if (core_ascii_control((unsigned char)src.ptr[index])) dst[index] = ' ';
         written += 1u;
     }
     *out_len = written;
 }
 
-static uint32_t hex_value(unsigned char digit, bool *valid) {
-    if (digit >= (unsigned char)'0' && digit <= (unsigned char)'9') return (uint32_t)(digit - (unsigned char)'0');
-    if (digit >= (unsigned char)'a' && digit <= (unsigned char)'f') return (uint32_t)(digit - (unsigned char)'a') + 10u;
-    if (digit >= (unsigned char)'A' && digit <= (unsigned char)'F') return (uint32_t)(digit - (unsigned char)'A') + 10u;
-    *valid = false;
-    return 0u;
-}
-
 static bool parse_u4(core_str_t body, size_t *pos, uint32_t *code_point) {
-    bool valid = true;
     uint32_t value = 0;
-    if (body.len - *pos < 4) return false;
-    for (size_t step = 0; step < 4; step++) {
-        value = (value << 4) | hex_value((unsigned char)body.ptr[*pos + step], &valid);
+    if (body.len - *pos < U_ESCAPE_DIGITS) return false;
+    for (size_t step = 0; step < U_ESCAPE_DIGITS; step++) {
+        int32_t digit = core_parse_hex_nibble(body.ptr[*pos + step]);
+        if (digit < 0) return false;
+        value = (value << HEX_DIGIT_BITS) | (uint32_t)digit;
     }
-    *pos += 4;
+    *pos += U_ESCAPE_DIGITS;
     *code_point = value;
-    return valid;
+    return true;
 }
 
-static unsigned char low_byte(uint32_t value) {
-    uint32_t masked = value & 0xFFu;
-    unsigned char result = 0u;
-    if (masked <= 0xFFu) memcpy(&result, &masked, 1);
-    return result;
+static size_t utf8_length(uint32_t code_point) {
+    if (code_point < UTF8_ONE_BYTE_LIMIT) return 1;
+    if (code_point < UTF8_TWO_BYTE_LIMIT) return UTF8_MULTIBYTE_MIN_LENGTH;
+    return code_point < UNICODE_SUPPLEMENTARY_FIRST ? UTF8_BMP_MAX_LENGTH : UTF8_MAX_LENGTH;
 }
 
-static size_t encode_utf8(uint32_t code_point, unsigned char buf[4]) {
-    if (code_point < UTF8_ONE_BYTE_LIMIT) { buf[0] = low_byte(code_point); return 1; }
-    if (code_point < UTF8_TWO_BYTE_LIMIT) {
-        buf[0] = low_byte(UTF8_TWO_BYTE_LEAD | (code_point >> 6));
-        buf[1] = low_byte(UTF8_CONTINUATION | (code_point & UTF8_CONTINUATION_MASK));
-        return 2;
+static size_t encode_utf8(uint32_t code_point, unsigned char buf[UTF8_MAX_LENGTH]) {
+    static const uint32_t leads[UTF8_MAX_LENGTH] = {0, UTF8_TWO_BYTE_LEAD, UTF8_THREE_BYTE_LEAD, UTF8_FOUR_BYTE_LEAD};
+    size_t length = utf8_length(code_point);
+    uint32_t rest = code_point;
+    for (size_t place = length - 1; place > 0; place--) {
+        buf[place] = UTF8_CONTINUATION | (rest & UTF8_CONTINUATION_MASK);
+        rest >>= UTF8_CONTINUATION_BITS;
     }
-    if (code_point < UNICODE_SUPPLEMENTARY_FIRST) {
-        buf[0] = low_byte(UTF8_THREE_BYTE_LEAD | (code_point >> 12));
-        buf[1] = low_byte(UTF8_CONTINUATION | ((code_point >> 6) & UTF8_CONTINUATION_MASK));
-        buf[2] = low_byte(UTF8_CONTINUATION | (code_point & UTF8_CONTINUATION_MASK));
-        return 3;
-    }
-    buf[0] = low_byte(UTF8_FOUR_BYTE_LEAD | (code_point >> 18));
-    buf[1] = low_byte(UTF8_CONTINUATION | ((code_point >> 12) & UTF8_CONTINUATION_MASK));
-    buf[2] = low_byte(UTF8_CONTINUATION | ((code_point >> 6) & UTF8_CONTINUATION_MASK));
-    buf[3] = low_byte(UTF8_CONTINUATION | (code_point & UTF8_CONTINUATION_MASK));
-    return 4;
+    buf[0] = (leads[length - 1] | rest) & UINT8_MAX;
+    return length;
 }
 
 static bool combine_surrogate(core_str_t body, size_t *pos, uint32_t high, uint32_t *combined) {
     uint32_t low = 0;
-    if (body.len - *pos < 2 || body.ptr[*pos] != '\\' || body.ptr[*pos + 1] != 'u') return false;
-    *pos += 2;
+    if (body.len - *pos < U_ESCAPE_MARK_BYTES || body.ptr[*pos] != '\\' || body.ptr[*pos + 1] != 'u') return false;
+    *pos += U_ESCAPE_MARK_BYTES;
     if (!parse_u4(body, pos, &low)) return false;
     if (low < UTF16_LOW_SURROGATE_FIRST || low > UTF16_LOW_SURROGATE_LAST) return false;
-    *combined = UNICODE_SUPPLEMENTARY_FIRST + (((high - UTF16_HIGH_SURROGATE_FIRST) << 10) |
+    *combined = UNICODE_SUPPLEMENTARY_FIRST + (((high - UTF16_HIGH_SURROGATE_FIRST) << UTF16_SURROGATE_PAYLOAD_BITS) |
                 (low - UTF16_LOW_SURROGATE_FIRST));
     return true;
 }
 
-static bool decode_u_escape(core_str_t body, size_t *pos, unsigned char buf[4], size_t *buf_len) {
+static bool decode_u_escape(core_str_t body, size_t *pos, unsigned char buf[UTF8_MAX_LENGTH], size_t *buf_len) {
     uint32_t code = 0;
     if (!parse_u4(body, pos, &code)) return false;
     if (code >= UTF16_HIGH_SURROGATE_FIRST && code <= UTF16_HIGH_SURROGATE_LAST) {
@@ -134,7 +112,7 @@ static bool decode_u_escape(core_str_t body, size_t *pos, unsigned char buf[4], 
     return true;
 }
 
-static bool decode_escape(core_str_t body, size_t *pos, unsigned char buf[4], size_t *buf_len) {
+static bool decode_escape(core_str_t body, size_t *pos, unsigned char buf[UTF8_MAX_LENGTH], size_t *buf_len) {
     static const char esc_from[] = "\"\\/bfnrt";
     static const unsigned char esc_to[] = {'"', '\\', '/', '\b', '\f', '\n', '\r', '\t'};
     char marker;
@@ -148,7 +126,7 @@ static bool decode_escape(core_str_t body, size_t *pos, unsigned char buf[4], si
     return false;
 }
 
-static bool decode_one_char(core_str_t body, size_t *pos, unsigned char decoded[4], size_t *decoded_len) {
+static bool decode_one_char(core_str_t body, size_t *pos, unsigned char decoded[UTF8_MAX_LENGTH], size_t *decoded_len) {
     char curr = body.ptr[*pos];
     *pos += 1;
     if (curr == '\\') return decode_escape(body, pos, decoded, decoded_len);
@@ -164,7 +142,7 @@ bool facebook_decode_prefix(core_str_t body, uint64_t quote_offset, uint8_t dst[
     if (body.ptr == NULL || quote_offset >= body.len || body.ptr[quote_offset] != '"') return false;
     pos = (size_t)quote_offset + 1;
     while (pos < body.len && written < FACEBOOK_CHECK_PREFIX_BYTES && body.ptr[pos] != '"') {
-        unsigned char decoded[4];
+        unsigned char decoded[UTF8_MAX_LENGTH];
         size_t decoded_len = 0;
         size_t room = FACEBOOK_CHECK_PREFIX_BYTES - written;
         size_t copy;

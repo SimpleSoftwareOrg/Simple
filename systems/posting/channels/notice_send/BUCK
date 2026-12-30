@@ -6,6 +6,7 @@ c_library(
     headers = ["notice_send.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/fmt/cred:cred",
+        "//lib/fmt/httpdef:httpdef",
         "//lib/fmt/jdom:jdom",
         "//lib/fmt/jw:jw",
         "//lib/mod/clock/catalog:catalog",

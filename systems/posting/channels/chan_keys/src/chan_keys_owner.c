@@ -1,18 +1,11 @@
-#include <string.h>
-
+#include "lib/base/core/parse.h"
 #include "systems/posting/channels/chan_keys/src/chan_keys_internal.h"
-
-static uint32_t chan_keys_lower_byte(char letter) {
-    unsigned char byte = 0u;
-    memcpy(&byte, &letter, sizeof byte);
-    return byte >= 'A' && byte <= 'Z' ? (uint32_t)byte + 32u : byte;
-}
 
 static bool chan_keys_same_email(const chan_setup_person *person, core_str_t email) {
     if (email.ptr == NULL || email.len == 0u || email.len > CHAN_SETUP_EMAIL_MAX) return false;
     if (person->email_bytes != email.len) return false;
     for (size_t index = 0u; index < email.len; index++) {
-        if (chan_keys_lower_byte(person->email[index]) != chan_keys_lower_byte(email.ptr[index])) return false;
+        if (core_ascii_lower(person->email[index]) != core_ascii_lower(email.ptr[index])) return false;
     }
     return true;
 }

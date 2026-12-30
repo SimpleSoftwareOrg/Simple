@@ -7,7 +7,7 @@
 #include "lib/view/argtext/argtext.h"
 #include "systems/venue/reservations/reservations_ask/src/reservations_ask_glue.h"
 
-enum { RESERVATIONS_ASK_BOOK_TEXTS = 4 };
+enum { GUEST_NAME_AT = 0, PHONE_AT = 1, EMAIL_AT = 2, NOTES_AT = 3, RESERVATIONS_ASK_BOOK_TEXTS = 4 };
 
 static const char *const reservations_ask_book_names[] = {"event_id",   "date",  "table", "party_size", "arrival",
                                                           "guest_name", "phone", "email", "notes",      "language"};
@@ -74,10 +74,10 @@ static bool reservations_ask_fill_book(reservations_book *request, const reserva
     request->party = (uint8_t)booking->values.party;
     request->arrival_min = booking->values.arrival;
     memcpy(request->lang, booking->language.ptr, RESERVATIONS_LANG_BYTES);
-    return core_narrow_u16(booking->texts[0].len, &request->name_bytes) &&
-           core_narrow_u16(booking->texts[1].len, &request->phone_bytes) &&
-           core_narrow_u16(booking->texts[2].len, &request->email_bytes) &&
-           core_narrow_u16(booking->texts[3].len, &request->notes_bytes);
+    return core_narrow_u16(booking->texts[GUEST_NAME_AT].len, &request->name_bytes) &&
+           core_narrow_u16(booking->texts[PHONE_AT].len, &request->phone_bytes) &&
+           core_narrow_u16(booking->texts[EMAIL_AT].len, &request->email_bytes) &&
+           core_narrow_u16(booking->texts[NOTES_AT].len, &request->notes_bytes);
 }
 
 static void reservations_ask_send_book(const reservations_ask_run *run, const reservations_ask_booking *booking) {
@@ -96,7 +96,7 @@ static void reservations_ask_send_book(const reservations_ask_run *run, const re
 }
 
 void reservations_ask_book(const reservations_ask_run *run) {
-    reservations_ask_booking booking = {.target = {.target = RESERVATIONS_TARGET_NONE}, .language = {"en", 2}};
+    reservations_ask_booking booking = {.target = {.target = RESERVATIONS_TARGET_NONE}, .language = {"en", RESERVATIONS_LANG_BYTES}};
     reservations_answered answered = {.outcome = RESERVATIONS_OUTCOME_REFUSED};
     uint8_t reason = 0;
     reservations_ask_book_args(run, &booking);

@@ -38,12 +38,13 @@ static void t_nights_without_tips_are_counted_and_no_sum_is_made_up(ctest_t *tes
     costs_month *month = count_test_month();
     count_test_said(test, "\"tips_cents\":0,");
     count_test_said(test, "\"tips_unknown_count\":0,");
-    month->n_with_income = 3;
+    month->n_tips_known = 1;
     month->n_tips_unknown = 2;
     month->tip_cents = 500;
     count_test_said(test, "\"tips_cents\":500,");
     count_test_said(test, "\"tips_unknown_count\":2,");
-    month->n_tips_unknown = 3;
+    month->n_tips_known = 0;
+    month->n_with_income = 3;
     month->tip_cents = 0;
     count_test_said(test, "\"tips_cents\":null");
     CHECK(test, view_month_sheet_has(month, VIEW_MONTH_CARD_APART));

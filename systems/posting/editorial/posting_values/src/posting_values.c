@@ -1,7 +1,13 @@
 #include <string.h>
 
+#include "lib/base/core/hex.h"
+#include "lib/base/core/parse.h"
+#include "lib/fmt/jutf8/jutf8.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/posting/editorial/posting_values/posting_values.h"
+
+static const char POSTING_VALUES_HTTPS[] = "https://";
+enum { POSTING_VALUES_HTTPS_BYTES = sizeof POSTING_VALUES_HTTPS - 1u, POSTING_VALUES_MONTH_LAST = 12, POSTING_VALUES_HOUR_LAST = 23 };
 
 bool posting_values_all_zero(const uint8_t *bytes, size_t count) {
     for (size_t idx = 0u; idx < count; idx++) {
@@ -57,9 +63,9 @@ bool posting_values_valid_name(core_str_t text) {
 }
 
 bool posting_values_valid_lang(core_str_t text) {
-    unsigned char pair[2] = {0u, 0u};
-    if (text.ptr == NULL || text.len != EDITORIAL_LANG_BYTES) return false;
-    memcpy(pair, text.ptr, 2u);
+    unsigned char pair[EDITORIAL_LANG_BYTES] = {0u, 0u};
+    if (text.ptr == NULL || text.len != sizeof pair) return false;
+    memcpy(pair, text.ptr, sizeof pair);
     return pair[0] >= 'a' && pair[0] <= 'z' && pair[1] >= 'a' && pair[1] <= 'z';
 }
 
@@ -67,16 +73,16 @@ static bool posting_values_printable_ascii(core_str_t text) {
     for (size_t idx = 0u; idx < text.len; idx++) {
         unsigned char byte = 0u;
         memcpy(&byte, text.ptr + idx, 1u);
-        if (byte < 0x21u || byte > 0x7Eu) return false;
+        if (!core_ascii_visible(byte)) return false;
     }
     return true;
 }
 
 bool posting_values_valid_https_url(core_str_t text) {
     unsigned char lead = 0u;
-    if (text.ptr == NULL || text.len < 9u || text.len > EDITORIAL_IMAGE_BASE_MAX) return false;
-    if (memcmp(text.ptr, "https://", 8u) != 0) return false;
-    memcpy(&lead, text.ptr + 8u, 1u);
+    if (text.ptr == NULL || text.len <= POSTING_VALUES_HTTPS_BYTES || text.len > EDITORIAL_IMAGE_BASE_MAX) return false;
+    if (memcmp(text.ptr, POSTING_VALUES_HTTPS, POSTING_VALUES_HTTPS_BYTES) != 0) return false;
+    memcpy(&lead, text.ptr + POSTING_VALUES_HTTPS_BYTES, 1u);
     return lead != '/' && lead != '?' && lead != '#' && posting_values_printable_ascii(text);
 }
 
@@ -85,75 +91,20 @@ bool posting_values_valid_route_val(core_str_t text) {
     return posting_values_printable_ascii(text);
 }
 
-static size_t posting_values_utf8_cont(const unsigned char *buf, size_t need) {
-    for (size_t idx = 1u; idx < need; idx++) {
-        if ((buf[idx] & 0xC0u) != 0x80u) return 0u;
-    }
-    return need;
-}
-
-static size_t posting_values_utf8_three(const unsigned char *buf, size_t avail) {
-    if (avail < 3u) return 0u;
-    if ((buf[0] == 0xE0u && buf[1] < 0xA0u) || (buf[0] == 0xEDu && buf[1] > 0x9Fu)) return 0u;
-    return posting_values_utf8_cont(buf, 3u);
-}
-
-static size_t posting_values_utf8_four(const unsigned char *buf, size_t avail) {
-    if (avail < 4u) return 0u;
-    if ((buf[0] == 0xF0u && buf[1] < 0x90u) || (buf[0] == 0xF4u && buf[1] > 0x8Fu)) return 0u;
-    return posting_values_utf8_cont(buf, 4u);
-}
-
-static size_t posting_values_utf8_wide(const unsigned char *buf, size_t avail) {
-    if (buf[0] >= 0xE0u && buf[0] <= 0xEFu) return posting_values_utf8_three(buf, avail);
-    if (buf[0] >= 0xF0u && buf[0] <= 0xF4u) return posting_values_utf8_four(buf, avail);
-    return 0u;
-}
-
-static size_t posting_values_utf8_step(const char *text, size_t len, size_t pos) {
-    unsigned char buf[4] = {0u, 0u, 0u, 0u};
-    size_t avail = len - pos < 4u ? len - pos : 4u;
-    memcpy(buf, text + pos, avail);
-    if (buf[0] < 0x80u) return buf[0] == 0u ? 0u : 1u;
-    if (buf[0] >= 0xC2u && buf[0] <= 0xDFu && avail >= 2u) return posting_values_utf8_cont(buf, 2u);
-    return posting_values_utf8_wide(buf, avail);
-}
-
 bool posting_values_valid_term_text(core_str_t text) {
     size_t pos = 0u;
     if (text.ptr == NULL || text.len == 0u || text.len > EDITORIAL_RULE_TERM_MAX) return false;
     while (pos < text.len) {
-        unsigned char byte = 0u;
-        size_t width = posting_values_utf8_step(text.ptr, text.len, pos);
-        memcpy(&byte, text.ptr + pos, 1u);
-        if (width == 0u || byte < 0x20u || byte == 0x7Fu) return false;
+        const unsigned char *sign = (const unsigned char *)text.ptr + pos;
+        size_t width = json_utf8_seq_len(sign, text.len - pos);
+        if (width == 0u || core_ascii_control(*sign)) return false;
         pos += width;
     }
     return true;
 }
 
-static uint8_t posting_values_hex_digit(unsigned char byte) {
-    uint32_t value = 255u;
-    uint8_t out = 255u;
-    if (byte >= '0' && byte <= '9') value = (uint32_t)byte - '0';
-    if (byte >= 'a' && byte <= 'f') value = (uint32_t)byte - 'a' + 10u;
-    memcpy(&out, &value, 1u);
-    return out;
-}
-
 bool posting_values_parse_hex_id(core_str_t text, uint8_t out[EDITORIAL_ID_BYTES]) {
-    if (text.ptr == NULL || text.len != EDITORIAL_ID_BYTES * 2u) return false;
-    for (size_t idx = 0u; idx < EDITORIAL_ID_BYTES; idx++) {
-        unsigned char pair[2] = {0u, 0u};
-        uint32_t combined;
-        memcpy(pair, text.ptr + idx * 2u, 2u);
-        uint8_t high_nib = posting_values_hex_digit(pair[0]);
-        uint8_t low_nib = posting_values_hex_digit(pair[1]);
-        if (high_nib == 255u || low_nib == 255u) return false;
-        combined = ((uint32_t)high_nib << 4) | (uint32_t)low_nib;
-        memcpy(&out[idx], &combined, 1u);
-    }
-    return true;
+    return core_hex_read(out, text, EDITORIAL_ID_BYTES);
 }
 
 void posting_values_hash_bytes(const void *bytes, size_t len, uint8_t out[EDITORIAL_HASH_BYTES]) {
@@ -162,7 +113,7 @@ void posting_values_hash_bytes(const void *bytes, size_t len, uint8_t out[EDITOR
 }
 
 static bool posting_values_month_ok(uint8_t month, uint8_t hour) {
-    return month >= 1u && month <= 12u && hour <= 23u;
+    return month >= 1u && month <= POSTING_VALUES_MONTH_LAST && hour <= POSTING_VALUES_HOUR_LAST;
 }
 
 static bool posting_values_offset_ok(int32_t offset_s) {
@@ -179,22 +130,12 @@ bool posting_values_zone_valid(const editorial_rule_zone_set *zone) {
            zone->dst_start_month != zone->dst_end_month;
 }
 
-static unsigned char posting_values_lower_byte(const char *text, size_t pos) {
-    unsigned char byte = 0u;
-    memcpy(&byte, text + pos, 1u);
-    if (byte >= 'A' && byte <= 'Z') {
-        uint32_t lowered = (uint32_t)byte + 32u;
-        memcpy(&byte, &lowered, 1u);
-    }
-    return byte;
-}
-
 bool posting_values_same_email(const char *left, uint32_t left_len, const char *right, uint32_t right_len) {
     if (left_len != right_len || left_len < POSTING_VALUES_EMAIL_MIN || left_len > POSTING_VALUES_EMAIL_MAX) {
         return false;
     }
     for (size_t pos = 0u; pos < left_len; pos++) {
-        if (posting_values_lower_byte(left, pos) != posting_values_lower_byte(right, pos)) return false;
+        if (core_ascii_lower(left[pos]) != core_ascii_lower(right[pos])) return false;
     }
     return true;
 }

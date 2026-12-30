@@ -14,6 +14,7 @@ c_library(
         "relguard.h",
         "src/relguard_internal.h",
     ],
+    deps = ["//lib/base/core:core"],
     visibility = ["PUBLIC"],
 )
 

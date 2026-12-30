@@ -51,8 +51,12 @@ static uint32_t clubd_key_page_event(core_str_t address, unsigned char *bytes, u
     return (sizeof event + address.len) & UINT32_MAX;
 }
 
-static posting_key_row clubd_key_rows[POSTING_KEY_ROWS_MAX];
-static posting_key_room clubd_key_room;
+typedef struct clubd_key_work {
+    posting_key_row rows[POSTING_KEY_ROWS_MAX];
+    posting_key_room room;
+} clubd_key_work;
+
+_Static_assert(sizeof(clubd_key_work) <= KEYSERVE_ROOM_BYTES && _Alignof(clubd_key_work) <= 16, "the driver's room holds the work on one screen");
 
 static void clubd_key_row(const keyserve_row *served, posting_key_row *row) {
     const keybook_rule *rule = served->rule;
@@ -66,10 +70,12 @@ static void clubd_key_row(const keyserve_row *served, posting_key_row *row) {
 }
 
 static bool clubd_key_screen(const void *context, const keyserve_view *view, core_buf_t *text) {
-    posting_key_ask ask = {.email = view->email, .run = view->run, .rows = clubd_key_rows, .room = &clubd_key_room,
-                           .row_count = view->row_count, .person = view->person, .again = view->again};
-    if (view->row_count > POSTING_KEY_ROWS_MAX) return false;
-    for (size_t index = 0; index < view->row_count; index++) clubd_key_row(&view->rows[index], &clubd_key_rows[index]);
+    clubd_key_work *work = view->room;
+    posting_key_ask ask = {.email = view->email, .run = view->run, .row_count = view->row_count, .person = view->person, .again = view->again};
+    if (work == NULL || view->room_bytes < sizeof *work || view->row_count > POSTING_KEY_ROWS_MAX) return false;
+    ask.rows = work->rows;
+    ask.room = &work->room;
+    for (size_t index = 0; index < view->row_count; index++) clubd_key_row(&view->rows[index], &work->rows[index]);
     return posting_key_screen(context, &ask, text);
 }
 

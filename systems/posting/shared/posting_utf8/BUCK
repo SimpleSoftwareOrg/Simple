@@ -5,6 +5,7 @@ c_library(
     srcs = ["src/posting_utf8.c"],
     headers = ["posting_utf8.h"],
     visibility = ["PUBLIC"],
+    deps = ["//lib/fmt/jutf8:jutf8"],
 )
 
 c_test(
