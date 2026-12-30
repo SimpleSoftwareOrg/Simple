@@ -60,7 +60,8 @@ static bool sys_complete(const osal_sys_t *s) {
 }
 
 static void check_port_over_nulls(ctest_t *t, osal_t *o) {
-    osal_sys_t bad = osal_fake_sys;
+    static osal_sys_t bad;
+    bad = osal_fake_sys;
     CHECK(t, osal_port_over(NULL, &osal_fake_sys, &osal_fake).ops == NULL);
     ports_osal_t p = osal_port_over(o, NULL, &osal_fake);
     CHECK(t, p.ops == NULL && p.ctx == NULL);
@@ -210,6 +211,8 @@ static void t_thread_start_checks_arguments_and_stack_size(ctest_t *t) {
     check_stack_boundaries(t, &th, min);
 }
 
+static ports_os_err_t create_answer(emap_t entry) { return entry.e == EINVAL ? PORTS_OS_E_STACK : entry.r; }
+
 static void check_start_failure_entry(ctest_t *t, emap_t entry) {
     ports_thread_t th;
     osal_setup(t);
@@ -227,8 +230,7 @@ static void check_start_failure_entry(ctest_t *t, emap_t entry) {
     osal_setup(t);
     fill_thread(&th);
     osal_fake.err[OP_THREAD_CREATE] = entry.e;
-    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, g_stk, 20000, noop_fn, NULL),
-                 entry.e == EINVAL ? PORTS_OS_E_STACK : entry.r);
+    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, g_stk, 20000, noop_fn, NULL), create_answer(entry));
     OSAL_SEQ(t, OP_ATTR_INIT, OP_ATTR_SETSTACK, OP_THREAD_CREATE, OP_ATTR_DESTROY);
     CHECK(t, thread_untouched(&th));
 }
