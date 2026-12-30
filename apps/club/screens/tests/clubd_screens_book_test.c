@@ -4,7 +4,7 @@
 #include "apps/club/screens/clubd_screens.h"
 #include "ctest/ctest.h"
 
-enum { BOOK_TEXT = 2048, BOOK_WHY = 4096 };
+enum { BOOK_TEXT = 2048, BOOK_WHY = 4096, BOOK_ADDRESS = 128 };
 
 static screenbook_book book;
 static char book_words[BOOK_WHY + 1];
@@ -133,7 +133,29 @@ static void t_a_page_under_a_kept_page_holds_it(ctest_t *test) {
     CHECK(test, book_back(SCREENBOOK_PAGE, "two", "", ""));
 }
 
-CTEST_SUITE("clubd_screens_book", {"a_page_names_only_blocks_that_are_there", t_a_page_names_only_blocks_that_are_there},
+static const char *book_address(const char *block) {
+    static char address[BOOK_ADDRESS + 1];
+    core_buf_t out;
+    memset(address, 0, sizeof address);
+    const clubd_screens_try tried = {.book = &book, .today = core_str_from_cstr("2027-01-15"), .name = core_str_from_cstr(block), .number = 9,
+                                     .kind = SCREENBOOK_BLOCK};
+    return core_buf_init(&out, address, BOOK_ADDRESS) && clubd_screens_try_address(&tried, &out) ? address : "none";
+}
+
+static void t_a_try_is_seen_where_the_kept_pages_show_the_block(ctest_t *test) {
+    memset(&book, 0, sizeof book);
+    CHECK_EQ_STR(test, book_address("product"), "/bar/{till}?try=9 (open one of these pages and put ?try=9 behind its address)");
+    book_put(SCREENBOOK_PAGE, "drinks", book_page("drinks", "/drinks", "{\"block\":\"product\"}"), false);
+    CHECK_EQ_STR(test, book_address("product"), "/bar/{till}?try=9 (open one of these pages and put ?try=9 behind its address)");
+    book_put(SCREENBOOK_PAGE, "drinks", book_page("drinks", "/drinks", "{\"block\":\"product\"}"), true);
+    CHECK_EQ_STR(test, book_address("product"), "/drinks?try=9");
+    CHECK_EQ_STR(test, book_address("month"), "/nights?try=9");
+    book_put(SCREENBOOK_PAGE, "nights", book_page("nights", "/nights", "{\"block\":\"earlier_nights\"}"), true);
+    CHECK_EQ_STR(test, book_address("month"), "/menu?try=9");
+}
+
+CTEST_SUITE("clubd_screens_book", {"a_try_is_seen_where_the_kept_pages_show_the_block", t_a_try_is_seen_where_the_kept_pages_show_the_block},
+            {"a_page_names_only_blocks_that_are_there", t_a_page_names_only_blocks_that_are_there},
             {"a_block_a_page_needs_stays", t_a_block_a_page_needs_stays},
             {"a_page_goes_back_without_what_is_gone", t_a_page_goes_back_without_what_is_gone},
             {"an_address_of_a_kept_page_is_taken", t_an_address_of_a_kept_page_is_taken},

@@ -36,7 +36,8 @@ READERS_START = "root"
 STATE_CALLS = {"kept->state_bytes": "only the function of the application that comes with it reads this state",
                "uint32_t bytes": "the function itself"}
 DIRECT_READERS = {"lib/drv/rootsetup/src/rootsetup_console.c": "root_state_named itself",
-                  "lib/drv/rootserve/src/rootserve_settings.c": "the state goes to the function of the application that comes with the setting"}
+                  "lib/drv/rootserve/src/rootserve_settings.c": "the state goes to the function of the application that comes with the setting",
+                  "lib/drv/rootpages/src/rootpages_ports.c": "the state goes to the page of the application, which compares the bytes with its own type"}
 # The header that the shape includes for a state whose own header a driver package may not use.
 INSTEAD = {"lib/view/declare/declare.h": "lib/mod/endpoints/catalog/endpoints_complete.h"}
 # What a uint8_t means: the enum whose values it holds (its name, or one of its values when it has none), or None for a plain number.

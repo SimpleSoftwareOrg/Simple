@@ -28,9 +28,9 @@ static bool money_entered(void) {
 static bool money_stage(void) {
     if (!money_entered()) return false;
     money_sales_shared_sales *sales = (money_sales_shared_sales *)(uintptr_t)clubd_page_state(
-        &clubd_kit_sim.memory, "money.sales_shared", sizeof(money_sales_shared_sales));
+        &clubd_kit_sim.memory.pages.ports, "money.sales_shared", sizeof(money_sales_shared_sales));
     if (sales == NULL || sales->n_nights != 1) return false;
-    mix_sales_book *book = (mix_sales_book *)(uintptr_t)clubd_page_state(&clubd_kit_sim.memory, "mix.book",
+    mix_sales_book *book = (mix_sales_book *)(uintptr_t)clubd_page_state(&clubd_kit_sim.memory.pages.ports, "mix.book",
                                                                         sizeof(mix_sales_book));
     if (book == NULL) return false;
     sales->nights[0].source = MONEY_SOURCE_RECEIPTS;
@@ -230,7 +230,7 @@ static bool money_december(uint32_t local_s, bool owner, face_day_answer *answer
     static char room[4096];
     core_arena_t arena;
     int32_t first_of_january = 0;
-    face_day_from from = {.context = &clubd_kit_sim.memory, .state = money_state, .scratch = &scratch};
+    face_day_from from = {.context = &clubd_kit_sim.memory.pages.ports, .state = money_state, .scratch = &scratch};
     face_day_ask ask = {.look = &club_look_money_month, .rows = 1, .person = 1, .owner = owner, .costs = true};
     if (!eutime_day_from_text(core_str_from_cstr("2027-01-01"), &first_of_january)) return false;
     ask.now_utc = eutime_local_to_utc(first_of_january, (int32_t)local_s, MONEY_SALES_SHARED_UTC_OFFSET_S);

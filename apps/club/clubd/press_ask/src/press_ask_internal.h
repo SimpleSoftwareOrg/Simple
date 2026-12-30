@@ -35,8 +35,8 @@ typedef struct press_ask_card {
 extern const char press_ask_too_long[];
 extern const char press_ask_unseen[];
 
-__attribute__((warn_unused_result)) bool press_ask_load_facts(evhost *host, int64_t now_utc, posting_view_facts *facts);
-__attribute__((warn_unused_result)) bool press_ask_visible(evhost *host, uint32_t person);
+__attribute__((warn_unused_result)) bool press_ask_load_facts(const root_page_ports *ports, int64_t now_utc, posting_view_facts *facts);
+__attribute__((warn_unused_result)) bool press_ask_visible(const root_page_ports *ports, uint32_t person);
 __attribute__((warn_unused_result)) const char *press_ask_read_sheet(const posting_view_facts *facts, const pageserve_press *press, press_ask_sheet *sheet);
 __attribute__((warn_unused_result)) const char *press_ask_judge_sheet(const posting_view_facts *facts, const pageserve_press *press, press_ask_sheet *sheet);
 typedef enum press_ask_bot { PRESS_ASK_BY_HAND = 0, PRESS_ASK_TEST_BOT, PRESS_ASK_REAL_BOT, PRESS_ASK_BOTS } press_ask_bot;

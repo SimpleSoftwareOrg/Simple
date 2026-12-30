@@ -116,7 +116,7 @@ static void t_the_page_gets_the_room_of_the_program(ctest_t *test) {
 
 static void t_a_page_without_a_room_keeps_its_own(ctest_t *test) {
     const root_club_page page = {.asks = {.context = states}, .presses = {.context = tables}};
-    root_club_page seated;
+    static root_club_page seated;
     CHECK(test, root_club_page_seat(&seated, &page, NULL, 0));
     CHECK(test, seated.asks.context == states && seated.presses.context == tables);
     CHECK(test, !root_club_page_seat(NULL, &page, NULL, 0) && !root_club_page_seat(&seated, NULL, NULL, 0));

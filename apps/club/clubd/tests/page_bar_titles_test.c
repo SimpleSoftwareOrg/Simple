@@ -66,7 +66,7 @@ static void t_an_unknown_thing_keeps_the_plain_title(ctest_t *test) {
 }
 
 static bool bar_titles_put_hostile(void) {
-    items_menu *live = (items_menu *)(uintptr_t)clubd_page_state(&clubd_kit_sim.memory, "pos.menu", sizeof(items_menu));
+    items_menu *live = (items_menu *)(uintptr_t)clubd_page_state(&clubd_kit_sim.memory.pages.ports, "pos.menu", sizeof(items_menu));
     if (live == NULL || !invented_menu_fill(INVENTED_HOSTILE, &bar_titles_hostile_menu)) return false;
     *live = bar_titles_hostile_menu;
     return true;
@@ -114,7 +114,7 @@ static void t_the_page_bar_keeps_every_byte(ctest_t *test) {
 static void bar_titles_check_article(ctest_t *test) {
     char address[BAR_TITLES_ARTICLE_BYTES];
     CHECK(test, keys_kit_call("caller01", "knowhow", "\"action\":\"create\",\"title\":\"Closing the bar\",\"body\":\"Wipe the counter.\""));
-    const knowhow_book *book = clubd_page_state(&clubd_kit_sim.memory, "knowhow.book", sizeof(knowhow_book));
+    const knowhow_book *book = clubd_page_state(&clubd_kit_sim.memory.pages.ports, "knowhow.book", sizeof(knowhow_book));
     CHECK(test, book != NULL && book->count == 1);
     (void)snprintf(address, sizeof address, "/knowhow/%u", (unsigned)book->articles[0].article);
     CHECK(test, bar_titles_get(address, "page02") && page_kit_says("\"title\":\"Closing the bar\""));
