@@ -74,6 +74,7 @@ void clubd_page_told(void *context, const root_page_facts *facts) {
     clubd_page_desk *desk = context;
     pagelook_drop(&desk->look);
     desk->memory = facts->memory;
+    desk->reads.memory = facts->memory;
     desk->links = facts->links;
     desk->link_count = facts->link_count;
     desk->note = facts->note;
@@ -140,7 +141,7 @@ static core_str_t clubd_page_document(uint32_t wide) {
 }
 
 static const pagelook_words *clubd_page_put_words(clubd_page_desk *desk, int64_t now_utc) {
-    bool over = clubd_page_evening_over(&desk->reads, desk->memory, now_utc);
+    bool over = clubd_page_evening_over(&desk->reads, now_utc);
     for (size_t index = 0; index < CLUBD_PAGE_SOURCES; index++) {
         desk->words[index] = clubd_page_sources[index];
         if (!desk->viewer) continue;
@@ -205,7 +206,7 @@ static pagelook_state clubd_page_asked(void *context, const pagelook_ask *ask, c
     clubd_page_desk *desk = context;
     if (!clubd_page_open(desk, ask, source)) return PAGELOOK_DENIED;
     uint64_t start = clubd_page_now(desk);
-    pagelook_state state = clubd_page_read(&desk->reads, desk->memory, ask, source, answer);
+    pagelook_state state = clubd_page_read(&desk->reads, ask, source, answer);
     uint64_t micros = (clubd_page_now(desk) - start) * CLUB_MICROS;
     if (desk->slowest.name.len == 0 || micros > desk->slowest.micros) {
         desk->slowest.name = core_str_from_cstr(source->read->name);

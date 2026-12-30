@@ -28,6 +28,12 @@ typedef struct clubd_plan_facts {
     uint8_t reserved[3];
 } clubd_plan_facts;
 
+typedef struct clubd_plan_asked {
+    const clubd_plan_facts *facts;
+    const pageaddress *address;
+    const pageblocks_ask *ask;
+} clubd_plan_asked;
+
 typedef struct clubd_plan_desk clubd_plan_desk;
 
 enum { CLUBD_PLAN_OFF_NAMES = 8 };
@@ -45,8 +51,7 @@ __attribute__((warn_unused_result)) core_str_t clubd_plan_name(clubd_plan_desk *
 
 __attribute__((warn_unused_result)) const may_person *clubd_plan_asker(const may_asking *asking);
 __attribute__((warn_unused_result)) bool clubd_plan_leads_in(clubd_plan_desk *desk, const may_asking *asking, const pageaddress_row *page);
-__attribute__((warn_unused_result)) pageblocks_found clubd_plan_page_in(clubd_plan_desk *desk, const clubd_plan_facts *facts, const pageaddress *address,
-                                                                        const pageblocks_ask *ask, pageblocks_plan *plan);
+__attribute__((warn_unused_result)) pageblocks_found clubd_plan_page_in(clubd_plan_desk *desk, const clubd_plan_asked *asked, pageblocks_plan *plan);
 __attribute__((warn_unused_result)) bool clubd_plan_tried(clubd_plan_desk *desk, const clubd_plan_facts *facts, const pageblocks_ask *ask,
                                                             pageblocks_plan *plan);
 __attribute__((warn_unused_result)) bool clubd_plan_shows_tonight(clubd_plan_desk *desk, core_str_t address);
