@@ -49,4 +49,13 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
+c_test(
+    name = "rootserve_ports_test",
+    srcs = ["tests/rootserve_ports_test.c"],
+    deps = [
+        ":rootserve",
+        "//lib/io/posix_listen:posix_listen",
+    ],
+)
+
 c_test(name = "rootserve_rest_test", srcs = ["tests/rootserve_rest_test.c"], deps = [":rootserve"])
