@@ -6,6 +6,12 @@
 
 enum { LOOPRULES_MINUTE = 60, LOOPRULES_HOUR = 3600, LOOPRULES_PRESSES = 3, LOOPRULES_MACHINES = 6 };
 
+enum {
+    LOOPRULES_LOGIN_WAIT = 15 * LOOPRULES_MINUTE,
+    LOOPRULES_NETWORK_WAIT = 5 * LOOPRULES_MINUTE,
+    LOOPRULES_MACHINE_WAIT = 10 * LOOPRULES_MINUTE
+};
+
 const char looprules_only_starts[] = "starts:";
 const char looprules_ends_runs[] = "runs";
 
@@ -29,9 +35,9 @@ typedef struct looprules_words {
 static const looprules_row looprules_table[LOOPRULES_KINDS] = {
     [LOOPRULES_GOOD] = {"good", {LOOPRULES_READ, false, 0}, 0, false},
     [LOOPRULES_LIMIT] = {"limit", {LOOPRULES_AGAIN, false, LOOPRULES_HOUR}, 40, false},
-    [LOOPRULES_LOGIN] = {"login", {LOOPRULES_AGAIN, false, 15 * LOOPRULES_MINUTE}, 3, false},
-    [LOOPRULES_NETWORK] = {"network", {LOOPRULES_AGAIN, false, 5 * LOOPRULES_MINUTE}, 5, false},
-    [LOOPRULES_MACHINE] = {"machine", {LOOPRULES_AGAIN, false, 10 * LOOPRULES_MINUTE}, LOOPRULES_MACHINES - 1, false},
+    [LOOPRULES_LOGIN] = {"login", {LOOPRULES_AGAIN, false, LOOPRULES_LOGIN_WAIT}, 3, false},
+    [LOOPRULES_NETWORK] = {"network", {LOOPRULES_AGAIN, false, LOOPRULES_NETWORK_WAIT}, 5, false},
+    [LOOPRULES_MACHINE] = {"machine", {LOOPRULES_AGAIN, false, LOOPRULES_MACHINE_WAIT}, LOOPRULES_MACHINES - 1, false},
     [LOOPRULES_LOST] = {"lost", {LOOPRULES_AGAIN, false, 0}, 3, false},
     [LOOPRULES_SILENT] = {"silent", {LOOPRULES_AGAIN, false, 0}, 1, false},
     [LOOPRULES_FAILED] = {"failed", {LOOPRULES_AGAIN, true, 0}, 1, true},

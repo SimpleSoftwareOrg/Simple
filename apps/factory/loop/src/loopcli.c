@@ -143,7 +143,7 @@ static loopcli_end loopcli_verdict(const loopcli *cli, const char *what, const l
     const char *trouble = NULL;
     (void)what;
     if (!loopcli_say_verdict(cli, more, &trouble)) return trouble == NULL ? LOOPCLI_USAGE : loopcli_trouble(cli, trouble);
-    if (strcmp(more->word[2], "no") == 0) return loopcli_tell_no(cli, more->word[0]);
+    if (strcmp(more->word[LOOPCLI_VERDICT_WORD], "no") == 0) return loopcli_tell_no(cli, more->word[0]);
     return LOOPCLI_DONE;
 }
 
