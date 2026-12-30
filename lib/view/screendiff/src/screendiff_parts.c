@@ -11,6 +11,11 @@ typedef struct parts_count {
     uint32_t changed;
 } parts_count;
 
+typedef struct parts_spot {
+    core_str_t name;
+    size_t index;
+} parts_spot;
+
 static const parts_form parts_forms[] = {{"document", ""}, {"narrow", "On a phone: "}, {"pressed", "While buttons are on: "}};
 static const char parts_told[] = "id text label action juiShown @checks";
 
@@ -31,6 +36,11 @@ diff_pair diff_part(const diff_deed_place *place, core_str_t name) {
     return (diff_pair){.before = parts_one(place->list.before, place->base.before, name), .after = parts_one(place->list.after, place->base.after, name)};
 }
 
+static const json_value_t *parts_near(const json_value_t *list, const json_value_t *base, const parts_spot *spot) {
+    const json_value_t *part = json_at(list, spot->index);
+    return part != NULL && core_str_eq(diff_text(part, "id"), spot->name) ? part : parts_one(list, base, spot->name);
+}
+
 static size_t parts_all(const diff_deed_place *place) {
     return json_len(place->list.after) + json_len(place->list.before);
 }
@@ -40,7 +50,8 @@ static bool parts_at(const diff_deed_place *place, size_t index, diff_pair *part
     const json_value_t *one = index < after ? json_at(place->list.after, index) : json_at(place->list.before, index - after);
     core_str_t name = diff_text(one, "id");
     if (index >= after && diff_named(place->list.after, "id", name) != NULL) return false;
-    *part = diff_part(place, name);
+    const parts_spot spot = {.name = name, .index = index < after ? index : index - after};
+    *part = (diff_pair){.before = parts_near(place->list.before, place->base.before, &spot), .after = parts_near(place->list.after, place->base.after, &spot)};
     return true;
 }
 

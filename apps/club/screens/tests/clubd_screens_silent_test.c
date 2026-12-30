@@ -7,7 +7,7 @@
 #include "lib/mod/screenbook/catalog/screenbook_book.h"
 #include "lib/view/screendiff/screendiff.h"
 
-enum { SILENT_TEXT_BYTES = SCREENBOOK_TEXT_BYTES * 2, SILENT_ROOM_BYTES = 1048576, SILENT_WHY_BYTES = 4096, SILENT_DEPTH = JSON_MAX_DEPTH + 2 };
+enum { SILENT_TEXT_BYTES = SCREENBOOK_TEXT_BYTES * 2, SILENT_ROOM_BYTES = 1048576, SILENT_WHY_BYTES = 4096, SILENT_DEPTH = JSON_MAX_DEPTH + 2, SILENT_LANES = 6 };
 
 typedef enum { SILENT_DROP = 0, SILENT_SWAP, SILENT_TWICE, SILENT_CUTS } silent_kind;
 
@@ -191,19 +191,34 @@ static void t_what_is_left_out_of_a_page_is_told(ctest_t *test) {
     silent_all(test, SCREENBOOK_PAGE, 0, 1);
 }
 
-static void t_what_is_left_out_of_a_block_is_told(ctest_t *test) {
-    silent_all(test, SCREENBOOK_BLOCK, 0, 3);
+static void t_what_is_left_out_of_every_first_block_is_told(ctest_t *test) {
+    silent_all(test, SCREENBOOK_BLOCK, 0, SILENT_LANES);
 }
 
-static void t_what_is_left_out_of_the_next_blocks_is_told(ctest_t *test) {
-    silent_all(test, SCREENBOOK_BLOCK, 1, 3);
+static void t_what_is_left_out_of_every_second_block_is_told(ctest_t *test) {
+    silent_all(test, SCREENBOOK_BLOCK, 1, SILENT_LANES);
 }
 
-static void t_what_is_left_out_of_the_last_blocks_is_told(ctest_t *test) {
-    silent_all(test, SCREENBOOK_BLOCK, 2, 3);
+static void t_what_is_left_out_of_every_third_block_is_told(ctest_t *test) {
+    silent_all(test, SCREENBOOK_BLOCK, 2, SILENT_LANES);
+}
+
+static void t_what_is_left_out_of_every_fourth_block_is_told(ctest_t *test) {
+    silent_all(test, SCREENBOOK_BLOCK, 3, SILENT_LANES);
+}
+
+static void t_what_is_left_out_of_every_fifth_block_is_told(ctest_t *test) {
+    silent_all(test, SCREENBOOK_BLOCK, 4, SILENT_LANES);
+}
+
+static void t_what_is_left_out_of_every_sixth_block_is_told(ctest_t *test) {
+    silent_all(test, SCREENBOOK_BLOCK, 5, SILENT_LANES);
 }
 
 CTEST_SUITE("clubd_screens_silent", {"what_is_left_out_of_a_page_is_told", t_what_is_left_out_of_a_page_is_told},
-            {"what_is_left_out_of_a_block_is_told", t_what_is_left_out_of_a_block_is_told},
-            {"what_is_left_out_of_the_next_blocks_is_told", t_what_is_left_out_of_the_next_blocks_is_told},
-            {"what_is_left_out_of_the_last_blocks_is_told", t_what_is_left_out_of_the_last_blocks_is_told})
+            {"what_is_left_out_of_every_first_block_is_told", t_what_is_left_out_of_every_first_block_is_told},
+            {"what_is_left_out_of_every_second_block_is_told", t_what_is_left_out_of_every_second_block_is_told},
+            {"what_is_left_out_of_every_third_block_is_told", t_what_is_left_out_of_every_third_block_is_told},
+            {"what_is_left_out_of_every_fourth_block_is_told", t_what_is_left_out_of_every_fourth_block_is_told},
+            {"what_is_left_out_of_every_fifth_block_is_told", t_what_is_left_out_of_every_fifth_block_is_told},
+            {"what_is_left_out_of_every_sixth_block_is_told", t_what_is_left_out_of_every_sixth_block_is_told})

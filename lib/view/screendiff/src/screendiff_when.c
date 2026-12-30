@@ -4,8 +4,8 @@ enum { WHEN_MOST = 72 };
 
 typedef struct when_sort {
     const char *call;
-    const char *yes;
-    const char *no;
+    const char *agreed;
+    const char *denied;
     bool alone;
     uint8_t reserved[7];
 } when_sort;
@@ -16,13 +16,13 @@ typedef struct when_told {
     const json_value_t *limit;
 } when_told;
 
-static const when_sort when_sorts[] = {{.call = "required", .yes = " is known", .no = " is not known", .alone = true},
-                                       {.call = "juiKnown", .yes = " is known", .no = " is not known", .alone = true},
-                                       {.call = "juiEqual", .yes = " is ", .no = " is not "},
-                                       {.call = "juiGreater", .yes = " is more than ", .no = " is not more than "},
-                                       {.call = "juiLess", .yes = " is less than ", .no = " is not less than "},
-                                       {.call = "juiAtMost", .yes = " is at most ", .no = " is not at most "},
-                                       {.call = "juiAtLeast", .yes = " is at least ", .no = " is not at least "}};
+static const when_sort when_sorts[] = {{.call = "required", .agreed = " is known", .denied = " is not known", .alone = true},
+                                       {.call = "juiKnown", .agreed = " is known", .denied = " is not known", .alone = true},
+                                       {.call = "juiEqual", .agreed = " is ", .denied = " is not "},
+                                       {.call = "juiGreater", .agreed = " is more than ", .denied = " is not more than "},
+                                       {.call = "juiLess", .agreed = " is less than ", .denied = " is not less than "},
+                                       {.call = "juiAtMost", .agreed = " is at most ", .denied = " is not at most "},
+                                       {.call = "juiAtLeast", .agreed = " is at least ", .denied = " is not at least "}};
 
 static bool when_calls(const json_value_t *value, const char *call) {
     return core_str_eq(diff_text(value, "@call"), core_str_from_cstr(call));
@@ -43,7 +43,7 @@ static when_told when_of(const json_value_t *value, bool denied) {
     for (uint32_t index = 0; index < sizeof when_sorts / sizeof when_sorts[0]; index++) {
         const when_sort *sort = &when_sorts[index];
         if (!when_calls(value, sort->call)) continue;
-        told = (when_told){.path = diff_text(diff_get(args, sort->alone ? "value" : "a"), "@path"), .words = denied ? sort->no : sort->yes};
+        told = (when_told){.path = diff_text(diff_get(args, sort->alone ? "value" : "a"), "@path"), .words = denied ? sort->denied : sort->agreed};
         if (sort->alone) return told;
         told.limit = diff_get(args, "b");
         if (told.limit == NULL || json_type(told.limit) == JSON_OBJECT || json_type(told.limit) == JSON_ARRAY) told.path = (core_str_t){0};
