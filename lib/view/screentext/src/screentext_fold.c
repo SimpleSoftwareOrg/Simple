@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/parse.h"
 #include "lib/fmt/jutf8/jutf8.h"
 #include "lib/view/screentext/screentext.h"
@@ -62,7 +63,7 @@ core_str_t screentext_folded(unsigned char *folded_text, size_t capacity, core_s
         uint32_t folded = fold_code(letter.code);
         place += letter.bytes;
         if (folded == FOLD_NOTHING) continue;
-        folded_text[length] = folded & UINT8_MAX;
+        folded_text[length] = core_at_most_u8(folded, FOLD_LETTER);
         length++;
     }
     return (core_str_t){.ptr = (const char *)folded_text, .len = length};

@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/screenfile/src/screenfile_internal.h"
 
 static const char block_keys[] = "name title says family need any pages needs_place self_titled quiet counts settings sources join weight document "
@@ -62,7 +63,7 @@ static void block_fill(screenfile_work *work, const screenfile_ask *ask, screenf
     if (root == NULL) return;
     screenfile_keys(work, root, block_keys);
     block_row(work, root, &block->row);
-    block->row.number = ask->number & UINT16_MAX;
+    if (!core_narrow_u16(ask->number, &block->row.number)) screenfile_say(work, "number", "is too large.");
     block->counts = screenfile_flag(work, root, "counts");
     block->has_narrow = screenfile_get(root, "narrow") != NULL;
     block->has_pressed = screenfile_get(root, "pressed") != NULL;

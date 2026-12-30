@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/mod/declare/catalog/declare_catalog.h"
 #include "lib/view/served/served.h"
 
@@ -87,7 +88,7 @@ static void mark_action(view_build *build, uint16_t slot) {
     family = family_named(build, action->family);
     tool = tool_named(build, action->tool);
     if (family == SERVED_NO_SLOT || tool == SERVED_NO_SLOT) return;
-    build->family_of[slot] = (family + 1u) & UINT8_MAX;
+    build->family_of[slot] = core_at_most_u8(family + 1u, ENDPOINTS_FAMILIES_MAX);
     if (bit_of(build->named_once, tool)) set_bit(build->named_twice, tool);
     set_bit(build->named_once, tool);
 }

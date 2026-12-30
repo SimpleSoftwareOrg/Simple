@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/base/core/hex.h"
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "lib/view/blockpage/src/blockpage_internal.h"
 
@@ -11,10 +12,9 @@ static core_str_t send_text(const char *bytes) {
 }
 
 static bool send_parts(blockpage_work *work) {
-    blockpage *build = work->build;
     core_str_t own = core_buf_str(&work->parts);
-    if (own.len >= BLOCKPAGE_BUFFER_BYTES - core_buf_len(&build->parts)) return false;
-    core_buf_put_str(&build->parts, own);
+    if (own.len >= BLOCKPAGE_BUFFER_BYTES - core_buf_len(&work->build->parts)) return false;
+    core_buf_put_str(&work->build->parts, own);
     return true;
 }
 
@@ -40,11 +40,9 @@ static bool send_beside(const blockpage *build, uint32_t pages) {
 }
 
 static uint32_t send_below(const blockpage *build) {
-    const blockpage_page *page = &build->page;
-    uint32_t top = page->surface_count;
-    uint32_t below = 0;
-    if (page->parent < BLOCKPAGE_SURFACES) below = page->parent;
-    if (top > 0 && page->same == top) below = top - 1;
+    uint32_t top = build->page.surface_count;
+    uint32_t below = build->page.parent < BLOCKPAGE_SURFACES ? build->page.parent : 0;
+    if (top > 0 && build->page.same == top) below = top - 1;
     return send_beside(build, below) ? below : 0;
 }
 
@@ -102,16 +100,15 @@ bool blockpage_send(blockpage_work *work, const blockpage_cost *sum, core_buf_t 
     blockpage *build = work->build;
     size_t before = core_buf_len(&build->parts);
     const uint64_t *cost = sum->cost;
-    build->room = (screenframe_held){.components = cost[BLOCKPAGE_COMPONENTS], .values = cost[BLOCKPAGE_VALUES]};
-    build->room.bytes = cost[BLOCKPAGE_BYTES];
-    build->room.kept = cost[BLOCKPAGE_KEPT];
+    build->room = (screenframe_held){.components = cost[BLOCKPAGE_COMPONENTS], .values = cost[BLOCKPAGE_VALUES],
+                                     .bytes = cost[BLOCKPAGE_BYTES], .kept = cost[BLOCKPAGE_KEPT]};
     uint32_t below = send_below(build);
     bool good = send_parts(work) && send_stamp(build);
-    if (good) build->how = send_how(build, below) & UINT8_MAX;
+    if (good) build->how = core_at_most_u8(send_how(build, below), SCREENFRAME_STAY);
     good = good && send_surface(build);
     if (good) send_members(work);
     good = good && send_message(work, below, lines);
-    build->below = (build->how == SCREENFRAME_STAY ? build->page.surface_count - 1 : below) & UINT8_MAX;
+    build->below = core_at_most_u8(build->how == SCREENFRAME_STAY ? build->page.surface_count - 1u : below, BLOCKPAGE_SURFACES);
     core_buf_truncate(&build->parts, before);
     if (!good) core_buf_truncate(lines, 0);
     return good;

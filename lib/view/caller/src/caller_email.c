@@ -5,9 +5,7 @@
 #include "lib/view/caller/src/caller_internal.h"
 
 static char lower_ascii(char letter) {
-    unsigned char byte = (unsigned char)letter;
-    if (core_ascii_capital(byte)) return (byte - 'A' + 'a') & INT8_MAX;
-    return letter;
+    return core_ascii_lower(letter);
 }
 
 bool caller_email_equal(core_str_t left, core_str_t right) {

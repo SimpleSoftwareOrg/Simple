@@ -1,5 +1,6 @@
 #include <stddef.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/screenfile/src/screenfile_internal.h"
 
 enum { DOCUMENT_PARTS = SCREENDOC_PARTS_MAX, DOCUMENT_BOTH = SCREENDOC_PARTS_MAX * 2, DOCUMENT_KIND_BYTES = 40, DOCUMENT_FIRST = 1, DOCUMENT_SECOND = 2 };
@@ -36,7 +37,7 @@ static bool document_stand(document_parts *all, core_str_t name) {
     uint32_t place = document_named(all, name);
     if (place == all->count || all->standing[place]) return false;
     all->standing[place] = true;
-    all->open[all->open_count] = place & UINT16_MAX;
+    all->open[all->open_count] = core_at_most_u16(place, DOCUMENT_BOTH);
     all->open_count++;
     return true;
 }

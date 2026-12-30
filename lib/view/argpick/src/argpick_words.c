@@ -2,9 +2,7 @@
 #include "lib/view/argpick/src/argpick_internal.h"
 
 static char lower_ascii(char symbol) {
-    unsigned char byte = (unsigned char)symbol;
-    if (core_ascii_capital(byte)) return (byte - 'A' + 'a') & INT8_MAX;
-    return symbol;
+    return core_ascii_lower(symbol);
 }
 
 static char folded(char symbol) {

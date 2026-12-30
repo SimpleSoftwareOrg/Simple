@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/view/screendoc/src/screendoc_internal.h"
 
 static const char *const setting_template[] = {"path", "componentId"};
@@ -70,7 +71,7 @@ void screendoc_place(const screendoc_spot *spot, const json_value_t *given, cons
     screendoc_part *part = &judge->doc->parts[index];
     part->placed = true;
     part->depth = spot->part->depth + 1;
-    part->above = setting_number_of(judge->doc, spot->part) & UINT8_MAX;
+    part->above = core_at_most_u8(setting_number_of(judge->doc, spot->part), SCREENDOC_PARTS_MAX);
     part->button = screendoc_is(spot->part->value, "Button") ? setting_number_of(judge->doc, spot->part) : spot->part->button;
     part->table = under == NULL ? spot->part->table : under->table;
     part->shape = under == NULL ? spot->part->shape : under->shape;

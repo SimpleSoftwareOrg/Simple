@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/layout/src/layout_internal.h"
 
 uint32_t layout_portion(uint32_t share, uint32_t part, uint32_t whole) {
@@ -12,7 +13,7 @@ static void settle(layout *tree, uint32_t split) {
     for (uint32_t node = split + 1; node < tree->node_count; node++) {
         if (tree->nodes[node].parent == split && tree->nodes[node].share > tree->nodes[largest].share) largest = node;
     }
-    tree->nodes[largest].share = (tree->nodes[largest].share + LAYOUT_WHOLE - layout_sum(tree, split)) & UINT16_MAX;
+    tree->nodes[largest].share = core_at_most_u16(tree->nodes[largest].share + LAYOUT_WHOLE - layout_sum(tree, split), LAYOUT_WHOLE);
 }
 
 static void drop_group(layout *tree, uint32_t group) {
@@ -21,7 +22,9 @@ static void drop_group(layout *tree, uint32_t group) {
     layout_drop_node(tree, group);
     sum = layout_sum(tree, split);
     for (uint32_t node = split + 1; node < tree->node_count; node++) {
-        if (tree->nodes[node].parent == split) tree->nodes[node].share = layout_portion(tree->nodes[node].share, LAYOUT_WHOLE, sum) & UINT16_MAX;
+        if (tree->nodes[node].parent == split) {
+            tree->nodes[node].share = core_at_most_u16(layout_portion(tree->nodes[node].share, LAYOUT_WHOLE, sum), LAYOUT_WHOLE);
+        }
     }
     settle(tree, split);
 }
@@ -44,7 +47,7 @@ static void join(layout *tree, uint32_t split) {
     for (uint32_t node = split + 1; node < tree->node_count; node++) {
         layout_node *part = &tree->nodes[node];
         if (part->parent != split) continue;
-        part->share = layout_portion(part->share, share, LAYOUT_WHOLE) & UINT16_MAX;
+        part->share = core_at_most_u16(layout_portion(part->share, share, LAYOUT_WHOLE), LAYOUT_WHOLE);
         part->parent = outer;
     }
     layout_drop_node(tree, split);

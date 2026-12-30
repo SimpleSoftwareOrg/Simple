@@ -1,8 +1,10 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/findlist/src/findlist_internal.h"
 
-enum { FIND_SHARE = FINDLIST_ROWS_MAX / FINDLIST_LAST };
+enum { FIND_SHARE = FINDLIST_ROWS_MAX / FINDLIST_LAST,
+       FIND_SCORE_MOST = FINDLIST_OTHER_WORD * (FINDLIST_USED_MAX + 1u) + FINDLIST_USED_MAX };
 
 static const findlist_group find_groups[FINDLIST_LAST] = {FINDLIST_DO, FINDLIST_GO_TO, FINDLIST_PANELS, FINDLIST_FOUND};
 
@@ -70,7 +72,7 @@ static uint32_t find_judge(const findlist_lists *lists, uint32_t source, findlis
             room->answers[number] = findlist_ask(lists, spot);
             if (room->answers[number].right == FINDLIST_NO) score = 0;
         }
-        room->scores[source][number] = score & UINT8_MAX;
+        room->scores[source][number] = core_at_most_u8(score, FIND_SCORE_MOST);
         shown += score != 0 ? 1u : 0u;
     }
     return shown;

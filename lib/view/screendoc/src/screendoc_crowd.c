@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/view/screendoc/src/screendoc_internal.h"
 
 typedef struct crowd_rows {
@@ -6,8 +7,8 @@ typedef struct crowd_rows {
 
 static uint8_t crowd_least(const screendoc_source *source) {
     int64_t rows = 0;
-    if (!json_get_i64(screendoc_get(source->value, "rows"), &rows) || rows > SCREENDOC_ROWS_LEAST) return SCREENDOC_ROWS_LEAST;
-    return rows & UINT8_MAX;
+    if (!json_get_i64(screendoc_get(source->value, "rows"), &rows) || rows < 0 || rows > SCREENDOC_ROWS_LEAST) return SCREENDOC_ROWS_LEAST;
+    return core_at_most_u8((uint64_t)rows, SCREENDOC_ROWS_LEAST);
 }
 
 static uint32_t crowd_row(const screendoc *doc) {
