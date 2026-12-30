@@ -16,7 +16,7 @@ c_library(
         "src/press_form_internal.h",
     ],
     deps = [
-        "//apps/club/app:app",
+        "//apps/club/app:file",
         "//apps/club/clubd/plan:plan",
         "//apps/club/face/deeds:deeds",
         "//lib/fmt/eutime:eutime",

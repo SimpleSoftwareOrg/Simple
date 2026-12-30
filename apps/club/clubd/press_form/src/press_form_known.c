@@ -1,6 +1,6 @@
 #include <string.h>
 
-#include "apps/club/app/club_app.h"
+#include "apps/club/app/club_file.h"
 #include "apps/club/clubd/plan/clubd_page_reads.h"
 #include "apps/club/clubd/press_form/src/press_form_internal.h"
 #include "apps/club/face/deeds/deeds_all.h"
@@ -39,8 +39,9 @@ static const char *known_schema_in(const ev_subsystem *subsystem, const press_ru
 
 static const char *known_schema(const front_press_name *name) {
     const press_rule *rule = known_rule(name);
-    if (rule == NULL || rule->address.system == 0 || rule->address.system > club_application.system_count) return NULL;
-    const ev_system *system = club_application.systems[rule->address.system - 1u];
+    const ev_application *listed = club_file_host.application;
+    if (rule == NULL || rule->address.system == 0 || rule->address.system > listed->system_count) return NULL;
+    const ev_system *system = listed->systems[rule->address.system - 1u];
     for (uint16_t index = 0; index < system->subsystem_count; index++) {
         const char *schema = known_schema_in(&system->subsystems[index], rule);
         if (schema != NULL) return schema;

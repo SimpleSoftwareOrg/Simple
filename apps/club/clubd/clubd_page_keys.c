@@ -20,14 +20,14 @@ static uint8_t keys_off_of(const posting_key_look *look) {
     return look->channel_on != 0 ? KEYCARD_OFF_SOME : KEYCARD_OFF_ALL;
 }
 
-keycard_ask clubd_page_keys_of(const keystore *store, const root_page_link *links, size_t count) {
+keycard_ask clubd_page_keys_of(const ev_system *posting, const keystore *store, const root_page_link *links, size_t count) {
     keycard_ask ask = {.linked = keys_linked(links, count)};
     size_t rows = 0;
     const keybook_rule *rules = posting_key_rules(&rows);
     if (rules == NULL || rows != KEYCARD_KEYS || store == NULL || !keystore_serves(store, core_str_from_cstr(rules[0].name))) return ask;
     for (uint32_t key = 0; key < KEYCARD_KEYS; key++) {
         posting_key_look look;
-        if (!posting_key_look_of(&posting_system, key + 1U, &look)) continue;
+        if (!posting_key_look_of(posting, key + 1U, &look)) continue;
         if (look.store > KEYCARD_REFUSES || look.held > KEYCARD_HELD_REFUSED) continue;
         ask.entries[key] = rules[key].name;
         ask.late_limit_s = look.late_limit_s;

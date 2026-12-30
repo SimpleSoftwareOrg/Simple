@@ -32,8 +32,8 @@ c_embed(name = "page_first", src = "page/first.json", symbol = "clubd_page_first
 
 c_library(
     name = "keys",
-    srcs = ["clubd_keys.c"],
-    headers = ["clubd_keys.h"],
+    srcs = ["clubd_keys.c", "clubd_keys_page.c"],
+    headers = ["clubd_keys.h", "clubd_keys_events.h"],
     deps = [
         ":keys_page",
         ":keys_script",
@@ -106,6 +106,7 @@ c_library(
         "//apps/club/face:collect_day",
         "//lib/base/core:core",
         "//lib/drv/rootsetup:rootsetup",
+        "//lib/rt/evdecl:evdecl",
         "//lib/view/words:words",
     ],
 )
@@ -119,11 +120,20 @@ c_library(
 )
 
 c_library(
+    name = "kept",
+    srcs = ["clubd_kept.c"],
+    headers = ["clubd_kept.h"],
+    deps = ["//lib/mod/mcpserve:mcpserve"],
+    exported_deps = ["//lib/drv/blobs:blobs"],
+)
+
+c_library(
     name = "root",
     srcs = ["clubd_root.c"],
     headers = ["clubd_root.h"],
     deps = [
         ":page",
+        ":kept",
         ":keys",
         ":media_page",
         ":media_script",

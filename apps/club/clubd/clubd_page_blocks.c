@@ -170,8 +170,17 @@ static const keystore *blocks_store(const clubd_blocks_desk *desk) {
     return desk->facts.memory == NULL ? NULL : &desk->facts.memory->vault.store;
 }
 
+static const ev_system *blocks_posting(const clubd_blocks_desk *desk) {
+    const ev_application *running = desk->facts.memory == NULL ? NULL : desk->facts.memory->host.config.application;
+    return running == NULL || running->system_count <= CLUB_POSTING ? NULL : running->systems[CLUB_POSTING];
+}
+
+static keycard_ask blocks_keys_of(const clubd_blocks_desk *desk) {
+    return clubd_page_keys_of(blocks_posting(desk), blocks_store(desk), desk->facts.links, desk->facts.link_count);
+}
+
 static bool blocks_keys(const clubd_blocks_desk *desk, const pageblocks_ask *ask, keycard_ask *keys) {
-    *keys = clubd_page_keys_of(blocks_store(desk), desk->facts.links, desk->facts.link_count);
+    *keys = blocks_keys_of(desk);
     keys->show = keycard_shows(keys, KEYCARD_SHOW_WRONG) ? KEYCARD_SHOW_WRONG : KEYCARD_SHOW_FINE;
     if (clubd_plan_shows_tonight(desk->plan, ask->address)) keys->show = KEYCARD_SHOW_NOW;
     face_day_ask asker = blocks_asker(desk, ask);
@@ -255,7 +264,7 @@ static pageblocks_state blocks_read_open(clubd_blocks_desk *desk, const pagebloc
     face_day_ask day = blocks_day_of(desk, ask, source);
     face_day_answer read = {.place = answer->place, .capacity = answer->capacity};
     uint64_t since = blocks_clock(desk);
-    const keycard_ask keys = clubd_page_keys_of(blocks_store(desk), desk->facts.links, desk->facts.link_count);
+    const keycard_ask keys = blocks_keys_of(desk);
     day.keys = &keys;
     const uint32_t homes = blocks_seat_of(desk)->homes;
     const clubd_page_kept_read kept = {.from = &from, .ask = &day, .homes = homes, .events = clubd_page_store(desk->facts.memory, homes)};
