@@ -93,6 +93,17 @@ static void t_the_days_tell_how_the_file_grew(ctest_t *test) {
     CHECK(test, !figures.grown_today.known && !figures.offline_ms.known);
 }
 
+static void t_the_usual_growth_is_the_middle_of_six_known_days(ctest_t *test) {
+    static const uint64_t sizes[TIMESUMS_DAYS] = {1000, 1600, 1610, 1680, 1750, 1820, 1890, 9999};
+    memset(&sums, 0, sizeof sums);
+    for (int64_t back = 0; back < TIMESUMS_DAYS; back++) day_at(TODAY - back)->log_bytes = sizes[TIMESUMS_DAYS - 1 - back];
+    clubd_watch_figures(&sums, true, NOW_US, &figures);
+    check_known(test, figures.grown_usual, 70);
+    day_at(TODAY - 3)->log_bytes = 0;
+    clubd_watch_figures(&sums, true, NOW_US, &figures);
+    CHECK(test, !figures.grown_usual.known && figures.grown_yesterday.known);
+}
+
 static void t_a_clock_behind_the_sums_knows_nothing(ctest_t *test) {
     fill_days();
     sums.life.seen_us = NOW_US;
@@ -190,6 +201,7 @@ static void t_a_slow_program_opens_an_alarm_once(ctest_t *test) {
 CTEST_SUITE("clubd_watch",
             {"an_empty_book_of_sums_knows_nothing", t_an_empty_book_of_sums_knows_nothing},
             {"the_hours_are_taken_apart", t_the_hours_are_taken_apart},
+            {"the_usual_growth_is_the_middle_of_six_known_days", t_the_usual_growth_is_the_middle_of_six_known_days},
             {"the_days_tell_how_the_file_grew", t_the_days_tell_how_the_file_grew},
             {"a_clock_behind_the_sums_knows_nothing", t_a_clock_behind_the_sums_knows_nothing},
             {"every_table_is_counted_once_an_hour_in_pieces", t_every_table_is_counted_once_an_hour_in_pieces},

@@ -77,7 +77,7 @@ static void t_hand_log_of_two_modes_sends_nothing_more(ctest_t *test) {
     CHECK(test, !e2e_area_has_request_text(approval_kit_bench(), "The third"));
     CHECK_EQ_I64(test, e2e_tick_kind(approval_kit_bench(), ASSIST_CLOCK_TICK, 1u), EVSTEP_DONE);
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("alert kind=manual_pack"));
-    CHECK(test, approval_kit_says("the channel's answer was lost; the post may be online") && approval_kit_says("action=resolve pub_id="));
+    CHECK(test, approval_kit_says("the channel gave no clear answer; the post may be online") && approval_kit_says("action=resolve pub_id="));
     CHECK(test, approval_kit_says("because its setting alone still says so") && !approval_kit_says("post it there by hand"));
 }
 

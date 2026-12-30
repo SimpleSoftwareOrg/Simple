@@ -13,6 +13,8 @@ typedef struct root_access_values {
     core_str_t audience;
     core_str_t mode;
     core_str_t reader;
+    core_str_t desk;
+    core_str_t inbox;
     core_str_t local_token;
     core_str_t local_email;
 } root_access_values;
@@ -23,6 +25,10 @@ static const char BAD_MODE[] = "ACCESS_MODE must be log or enforce";
 static const char BAD_ISSUER[] = "ACCESS_ISSUER must be https:// followed by a host name";
 static const char BAD_AUDIENCE[] = "ACCESS_AUDIENCE must be 1 to 128 printable ASCII characters";
 static const char BAD_READER[] = "ACCESS_READER_CLIENT_ID must be 1 to 128 printable ASCII characters";
+static const char BAD_DESK[] = "ACCESS_DESK_CLIENT_ID must be 1 to 128 printable ASCII characters";
+static const char BAD_INBOX[] = "ACCESS_INBOX_CLIENT_ID must be 1 to 128 printable ASCII characters";
+static const char SAME_CLIENT_ID[] =
+    "ACCESS_READER_CLIENT_ID, ACCESS_DESK_CLIENT_ID and ACCESS_INBOX_CLIENT_ID must be distinct";
 static const char NO_LOCAL_TOKEN[] = "the credentials file lacks ACCESS_LOCAL_TOKEN";
 static const char BAD_LOCAL_TOKEN[] = "ACCESS_LOCAL_TOKEN must be 32 to 128 printable ASCII characters";
 static const char BAD_LOCAL_EMAIL[] = "ACCESS_LOCAL_EMAIL must be 1 to 254 printable ASCII characters";
@@ -109,6 +115,22 @@ static const char *local_problem_of(const root_access_values *values) {
     return NULL;
 }
 
+static bool same_client(core_str_t left, core_str_t right) {
+    return left.len > 0 && left.len == right.len && memcmp(left.ptr, right.ptr, left.len) == 0;
+}
+
+static bool distinct_clients(const root_access_values *values) {
+    if (same_client(values->reader, values->desk) || same_client(values->reader, values->inbox)) return false;
+    return !same_client(values->desk, values->inbox);
+}
+
+static const char *client_problem_of(const root_access_values *values) {
+    if (!reader_ok(values->reader)) return BAD_READER;
+    if (!reader_ok(values->desk)) return BAD_DESK;
+    if (!reader_ok(values->inbox)) return BAD_INBOX;
+    return distinct_clients(values) ? NULL : SAME_CLIENT_ID;
+}
+
 static const char *problem_of(const root_access_values *values, uint8_t *mode) {
     core_str_t host = {NULL, 0};
     edgetoken_config_t settings = {values->issuer, values->audience};
@@ -117,7 +139,7 @@ static const char *problem_of(const root_access_values *values, uint8_t *mode) {
     if (!mode_of(values->mode, mode)) return BAD_MODE;
     if (values->issuer.len > EDGETOKEN_ISSUER_MAX || !keyset_issuer_host(values->issuer, &host)) return BAD_ISSUER;
     if (values->audience.len > EDGETOKEN_AUDIENCE_MAX || !edgetoken_config_ok(&settings)) return BAD_AUDIENCE;
-    return reader_ok(values->reader) ? NULL : BAD_READER;
+    return client_problem_of(values);
 }
 
 static core_str_t keep(char *into, size_t capacity, core_str_t value) {
@@ -168,6 +190,8 @@ static void fill_edge(root_memory *memory, const root_access_values *values) {
     edge->issuer = keep(access->issuer, sizeof access->issuer, values->issuer);
     edge->audience = keep(access->audience, sizeof access->audience, values->audience);
     edge->reader_client_id = keep(access->reader, sizeof access->reader, values->reader);
+    edge->desk_client_id = keep(access->desk, sizeof access->desk, values->desk);
+    edge->inbox_client_id = keep(access->inbox, sizeof access->inbox, values->inbox);
     fill_origins(edge, &memory->args);
     edge->mode = access->mode;
     edge->local = NULL;
@@ -178,6 +202,7 @@ int32_t root_access_take(const root_crew *crew) {
     root_memory *memory = crew->memory;
     root_access_values values = {local(memory, "ACCESS_ISSUER"), local(memory, "ACCESS_AUDIENCE"),
                                  local(memory, "ACCESS_MODE"), local(memory, "ACCESS_READER_CLIENT_ID"),
+                                 local(memory, "ACCESS_DESK_CLIENT_ID"), local(memory, "ACCESS_INBOX_CLIENT_ID"),
                                  local(memory, "ACCESS_LOCAL_TOKEN"), local(memory, "ACCESS_LOCAL_EMAIL")};
     const char *problem;
     if (local_mode_chosen(&memory->access, values.mode)) {

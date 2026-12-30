@@ -27,6 +27,7 @@ __attribute__((noinline)) static void figures_of(const uint8_t *step, watchrules
                                     .outside_ms_most_of_four = figure_of(step[8], 500), .requests_hour = figure_of(step[9], 1),
                                     .failed_hour = figure_of(step[9] % 8u, 1), .failed_four_hours = figure_of(step[9] % 11u, 1),
                                     .grown_today = figure_of(step[10], 1000000), .grown_yesterday = figure_of(step[8], 1000000),
+                                    .grown_usual = figure_of(step[3], 1000000),
                                     .offline_ms = figure_of(step[7], 200), .tables = tables, .table_count = step[11] % (TABLES + 1u)};
 }
 

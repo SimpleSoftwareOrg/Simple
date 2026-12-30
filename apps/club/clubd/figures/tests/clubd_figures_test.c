@@ -187,7 +187,7 @@ static void t_the_fullest_tables_come_first(ctest_t *test) {
     clear();
     rooms.count = SYSTEM_CARD_TABLES + 3u;
     rooms.counted_us = NOW * MICROS;
-    for (uint32_t place = 0; place < rooms.count; place++) rooms.tables[place].percent = CLUBD_FIGURES_FULL_PERCENT - 1u + place;
+    for (uint32_t place = 0; place < rooms.count; place++) rooms.tables[place].percent = watchrules_known(CLUBD_FIGURES_FULL_PERCENT - 1 + place);
     clubd_figures_take(&held, &ask);
     CHECK_EQ_U64(test, held.facts.tables_counted, rooms.count);
     CHECK_EQ_I64(test, held.facts.counted_utc, NOW);

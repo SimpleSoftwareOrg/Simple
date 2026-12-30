@@ -4,7 +4,7 @@
 
 #include "lib/base/core/hex.h"
 
-enum { MICROS_IN_MILLI = 1000, HOURS_SIX = 6, HOURS_FOUR = 4, HOUR_S = 3600, DAY_S = 86400,
+enum { MICROS_IN_MILLI = 1000, HOURS_SIX = 6, HOURS_FOUR = 4, HOUR_S = 3600, DAY_S = 86400, USUAL_DAYS = TIMESUMS_DAYS - 2,
        PROGRAM_DIGITS = NOTIFY_WATCH_PROGRAM_BYTES * CORE_HEX_SIGNS_OF_BYTE };
 
 static const int64_t MICROS = 1000000;
@@ -20,6 +20,18 @@ static watchrules_figure grown_on(const timesums *sums, int64_t day) {
     const watchrules_figure before = size_of_day(sums, day - 1);
     const watchrules_figure after = size_of_day(sums, day);
     return before.known && after.known ? watchrules_known(after.value - before.value) : (watchrules_figure){0};
+}
+
+static watchrules_figure usual_growth(const timesums *sums, int64_t today) {
+    int64_t sorted[USUAL_DAYS] = {0};
+    for (int64_t count = 0; count < USUAL_DAYS; count++) {
+        const watchrules_figure grown = grown_on(sums, today - 1 - count);
+        int64_t place = count;
+        if (!grown.known) return grown;
+        for (; place > 0 && sorted[place - 1] > grown.value; place--) sorted[place] = sorted[place - 1];
+        sorted[place] = grown.value;
+    }
+    return watchrules_known(sorted[(USUAL_DAYS - 1) / 2]);
 }
 
 static int64_t full_days(const timesums *sums, int64_t today) {
@@ -75,6 +87,7 @@ static void take_days(const timesums *sums, int64_t now_s, watchrules_figures *f
     figures->full_days = watchrules_known(full_days(sums, today));
     figures->grown_today = grown_on(sums, today);
     figures->grown_yesterday = grown_on(sums, today - 1);
+    figures->grown_usual = usual_growth(sums, today);
 }
 
 void clubd_watch_figures(const timesums *sums, bool sums_known, int64_t now_us, watchrules_figures *figures) {
