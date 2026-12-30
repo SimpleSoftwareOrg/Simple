@@ -2,6 +2,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
@@ -182,6 +183,21 @@ static void t_wrong_arguments_are_refused(ctest_t *test) {
     CHECK_EQ_STR(test, pdl_result_name((pdl_result)99), "unknown");
 }
 
+static bool passes(const char *reason, pdl_result result) {
+    pdl_file file = {.copy = -1};
+    (void)snprintf(file.reason, sizeof file.reason, "%s", reason);
+    return pdl_may_pass(&file, result);
+}
+
+static void t_only_what_comes_from_the_moment_may_pass(ctest_t *test) {
+    static const pdl_result final[] = {PDL_OK, PDL_ARG, PDL_STATIC, PDL_SIZE, PDL_DIGEST, PDL_SHAPE, PDL_LOAD, PDL_SYMBOL, PDL_NUMBERS, PDL_CLOSE};
+    static const char no_memory[] = "/proc/self/fd/5: failed to map segment from shared object: Cannot allocate memory";
+    for (size_t index = 0; index < sizeof final / sizeof final[0]; index++) CHECK(test, !passes("", final[index]));
+    CHECK(test, passes("", PDL_COPY) && passes(no_memory, PDL_LOAD));
+    CHECK(test, !passes(no_memory, PDL_SYMBOL) && !pdl_may_pass(NULL, PDL_LOAD));
+    CHECK(test, !passes("/proc/self/fd/5: undefined symbol: Cannot allocate memory in this", PDL_LOAD));
+}
+
 CTEST_SUITE("steps",
             {"a_file_exchanged_after_the_copy_is_not_opened", t_a_file_exchanged_after_the_copy_is_not_opened},
             {"a_file_shortened_after_the_copy_is_opened_whole", t_a_file_shortened_after_the_copy_is_opened_whole},
@@ -194,4 +210,5 @@ CTEST_SUITE("steps",
             {"what_the_loader_does_not_take_leaves_nothing_open", t_what_the_loader_does_not_take_leaves_nothing_open},
             {"a_program_without_the_loader_says_so_and_touches_nothing", t_a_program_without_the_loader_says_so_and_touches_nothing},
             {"a_close_that_fails_is_told_and_can_be_tried_again", t_a_close_that_fails_is_told_and_can_be_tried_again},
+            {"only_what_comes_from_the_moment_may_pass", t_only_what_comes_from_the_moment_may_pass},
             {"wrong_arguments_are_refused", t_wrong_arguments_are_refused})

@@ -26,6 +26,11 @@ bool rootload_say(rootload *load, rootload_told told) {
     return false;
 }
 
+static bool say_for_now(rootload *load, rootload_told told) {
+    load->may_pass = true;
+    return rootload_say(load, told);
+}
+
 static const char *why_of(const pdl_file *file, pdl_result result) {
     if (result == PDL_DIGEST) return "it is not the file of this digest";
     if (result == PDL_NUMBERS) return "it was built for another version of the program";
@@ -40,13 +45,13 @@ static bool order_taken(rootload *load, int32_t file) {
     char text[ROOTORDER_TEXT_BYTES];
     size_t length = 0;
     if (rootload_text(file, text, &length) && rootorder_read((core_str_t){text, length}, &load->order)) return true;
-    return rootload_say(load, (rootload_told){"the order is not whole", ""});
+    return say_for_now(load, (rootload_told){"the order is not whole", ""});
 }
 
 static bool order_read(rootload *load, int32_t folder, bool own_allowed) {
     int32_t file = pdl_source(folder, ORDER_FILE);
     bool taken;
-    if (file < 0) return rootload_say(load, (rootload_told){"there is no order in the folder of the application", ""});
+    if (file < 0) return say_for_now(load, (rootload_told){"there is no order in the folder of the application", ""});
     if (rootload_held(file, folder, own_allowed)) taken = order_taken(load, file);
     else taken = rootload_say(load, (rootload_told){"the order could be changed by this program or by others", ""});
     rootload_shut(file);
@@ -69,6 +74,7 @@ static bool contract_refused(rootload *load) {
 }
 
 static bool file_refused(rootload *load, pdl_result result) {
+    load->may_pass = pdl_may_pass(&load->file, result);
     if (result == PDL_NUMBERS && load->file.found != ROOTAPP_CONTRACT) return contract_refused(load);
     return rootload_say(load, (rootload_told){"the application is refused: ", why_of(&load->file, result)});
 }
@@ -83,7 +89,7 @@ static bool file_taken(rootload *load, int32_t source) {
 static bool file_read(rootload *load, int32_t folder, bool own_allowed) {
     int32_t source = pdl_source(folder, load->order.name);
     bool taken;
-    if (source < 0) return rootload_say(load, (rootload_told){"the ordered application is not there: ", load->order.name});
+    if (source < 0) return say_for_now(load, (rootload_told){"the ordered application is not there: ", load->order.name});
     memcpy(load->label, LABEL_START, sizeof LABEL_START - 1u);
     memcpy(load->label + sizeof LABEL_START - 1u, load->order.name, LABEL_DIGITS);
     if (rootload_held(source, folder, own_allowed)) taken = file_taken(load, source);

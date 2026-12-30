@@ -11,8 +11,8 @@ the rows their names. Nothing here can stop the server.
   was open and had asked for nothing gets no row. The exchange leaves a `switch` with how long the requests waited and both applications; `ended` is `cut`
   when the application before came back.
 - A program that listens leaves a `start`, one that ends in order a `stop`. A program that never served leaves neither.
-- Each names the program and the application by the first digits of their digests. An application from a file has the digest that was ordered, at once; one
-  that is linked has that of the program.
+- Each names the program and the application by the first digits of their digests. An application from a file has the digest that was ordered, at once
+  (`evhost_config.codes`, set by the program and never by the application); one that is linked has that of the program.
 - The version of the program is not known at a `start`. It reads its own file, opened before anything else, after its port is open: 64 KiB at the end of a
   turn in which no request is under way and nothing is due; an open connection that asks nothing does not count. After 30 seconds a piece is read at
   the end of every turn, so the version is known even when somebody always waits. The loop does not sleep between two pieces, so the whole takes a
