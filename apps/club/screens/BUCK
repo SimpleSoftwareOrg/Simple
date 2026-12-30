@@ -17,6 +17,7 @@ c_library(
         "//lib/view/pageaddress:pageaddress",
         "//lib/view/screenblock:screenblock",
         "//lib/view/screenfile:screenfile",
+        "//lib/view/screenfile/shelf:shelf",
     ],
     visibility = ["//apps/club/..."],
 )

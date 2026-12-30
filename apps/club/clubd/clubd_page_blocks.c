@@ -62,6 +62,7 @@ typedef struct blocks_desk {
     bool bound;
     face_day_scratch scratch;
     clubd_page_kept kept;
+    screenshelf shelf;
     char title[POSTING_SHEETS_TITLE_BYTES];
     blocks_seat seats[PAGESERVE_CONNECTIONS];
     _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char arena[PAGEBLOCKS_ARENA_BYTES];
@@ -92,6 +93,7 @@ static void blocks_told(void *context, const root_page_facts *facts) {
     const root_world *world = facts->memory == NULL ? NULL : facts->memory->crew.world;
     clubd_page_told(blocks_first()->context, facts);
     desk->facts = (clubd_plan_facts){.memory = facts->memory, .links = facts->links, .link_count = facts->link_count, .note = facts->note};
+    desk->facts.shelf = &desk->shelf;
     desk->press_bits = facts->press;
     clubd_press_told(facts->host, &blocks_press_rules);
     press_ends_told(&blocks_ends, facts->memory, &desk->scratch);
@@ -99,7 +101,7 @@ static void blocks_told(void *context, const root_page_facts *facts) {
     clubd_press_ports(world == NULL ? NULL : &world->mono, world == NULL ? NULL : &world->random);
     clubd_plan_off_set(facts->off);
     desk->seated = 0;
-    desk->bound = clubd_screens_unfit(SIZE_MAX).len == 0 && clubd_plan_fresh(blocks_book(desk));
+    desk->bound = clubd_screens_stand(&desk->shelf).len == 0 && clubd_plan_fresh(blocks_book(desk));
     for (uint32_t place = 0; place < PAGESERVE_CONNECTIONS; place++) {
         desk->seats[place].turn = SEAT_FREE;
         desk->bound = pageblocks_open(&desk->seats[place].look, desk->arena, sizeof desk->arena) && desk->bound;
@@ -155,7 +157,7 @@ static bool blocks_documents(blocks_desk *desk, const pageblocks_ask *ask) {
     if (seat->looked && seat->changes == clubd_plan_changes()) return true;
     if (seat->plans > PAGEBLOCKS_ANEW + 1) return false;
     const clubd_try tried = blocks_tried(desk, ask);
-    seat->homes = clubd_plan_homes_at(ask->address, &tried);
+    seat->homes = clubd_plan_homes_at(ask->address, &tried, &desk->shelf);
     seat->changes = clubd_plan_changes();
     seat->looked = true;
     return true;
@@ -347,9 +349,9 @@ static bool blocks_wait_for_first(blocks_seat *seat, const pageserve_ask *ask) {
     return !core_buf_overflow(&kept);
 }
 
-static bool blocks_first_free(const blocks_desk *desk) {
+static bool blocks_none(const blocks_desk *desk, blocks_turn turn) {
     for (uint32_t place = 0; place < PAGESERVE_CONNECTIONS; place++) {
-        if (desk->seats[place].turn == SEAT_FIRST) return false;
+        if (desk->seats[place].turn == turn) return false;
     }
     return true;
 }
@@ -373,6 +375,7 @@ static bool blocks_begin_own(blocks_desk *desk, const pageserve_ask *ask) {
     pageblocks_ask own = {.asking = &asking, .address = ask->address, .from = ask->from, .holds = ask->holds, .now_utc = ask->now_utc,
                           .wide = ask->wide < CLUBD_BLOCKS_WIDEST ? ask->wide : CLUBD_BLOCKS_WIDEST};
     if (!viewer && !clubd_page_rights(desk->facts.memory, ask->person.number, &person)) return false;
+    if (blocks_none(desk, SEAT_BLOCKS)) screenshelf_make_room(&desk->shelf);
     seat->person = viewer ? 0 : ask->person.number;
     seat->viewer = viewer;
     seat->looked = false;
@@ -409,7 +412,7 @@ static pageserve_step blocks_step_first(blocks_seat *seat, core_buf_t *lines) {
 
 static pageserve_step blocks_step_waiting(const blocks_desk *desk, blocks_seat *seat) {
     const pageserve_asks *first = blocks_first();
-    if (!blocks_first_free(desk)) return PAGESERVE_WAITS;
+    if (!blocks_none(desk, SEAT_FIRST)) return PAGESERVE_WAITS;
     seat->turn = SEAT_FREE;
     if (!first->begin(first->context, &seat->kept)) return PAGESERVE_FAILED;
     seat->name = first->page_name(first->context);

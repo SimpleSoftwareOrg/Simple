@@ -24,10 +24,15 @@ void compute_bare(const compute_job *job, const compute_node *node) {
     }
 }
 
+bool screendoc_compute_room(screendoc *doc, core_arena_t *arena) {
+    doc->compute = core_arena_alloc(arena, sizeof *doc->compute, _Alignof(screendoc_compute));
+    return doc->compute != NULL;
+}
+
 bool screendoc_compute_begin(screendoc_judge *judge, core_arena_t *arena) {
-    judge->doc->compute = core_arena_alloc(arena, sizeof *judge->doc->compute, _Alignof(screendoc_compute));
-    if (judge->doc->compute == NULL) screendoc_say(judge, screendoc_at("screen"), "holds too many values, or lists inside lists too deep. Take parts out.");
-    return judge->doc->compute != NULL;
+    if (screendoc_compute_room(judge->doc, arena)) return true;
+    screendoc_say(judge, screendoc_at("screen"), "holds too many values, or lists inside lists too deep. Take parts out.");
+    return false;
 }
 
 static uint32_t target_type(const compute_job *job, const json_value_t *given) {

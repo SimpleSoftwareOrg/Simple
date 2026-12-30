@@ -10,6 +10,7 @@
 #include "lib/base/core/arena.h"
 #include "lib/drv/rootsetup/rootsetup.h"
 #include "lib/view/pageblocks/pageblocks.h"
+#include "lib/view/screenfile/shelf/screenshelf.h"
 
 typedef struct clubd_plan_facts {
     const root_memory *memory;
@@ -17,6 +18,7 @@ typedef struct clubd_plan_facts {
     size_t link_count;
     core_str_t note;
     const keycard_ask *keys;
+    screenshelf *shelf;
     clubd_try tried;
     bool viewer;
     bool works_tonight;
@@ -47,7 +49,7 @@ __attribute__((warn_unused_result)) bool clubd_plan_tried(const clubd_plan_facts
 __attribute__((warn_unused_result)) bool clubd_plan_shows_tonight(core_str_t address);
 __attribute__((warn_unused_result)) bool clubd_plan_shows_posts(core_str_t address);
 __attribute__((warn_unused_result)) uint32_t clubd_plan_homes(const char *page);
-__attribute__((warn_unused_result)) uint32_t clubd_plan_homes_at(core_str_t address, const clubd_try *tried);
+__attribute__((warn_unused_result)) uint32_t clubd_plan_homes_at(core_str_t address, const clubd_try *tried, screenshelf *shelf);
 void clubd_plan_keys(pageblocks_plan *plan, const bool *says);
 void clubd_plan_posts(pageblocks_plan *plan, bool reads_posts);
 

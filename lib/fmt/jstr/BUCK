@@ -13,3 +13,14 @@ c_library(
 
 c_test(name = "jstr_test", srcs = ["tests/jstr_test.c"], deps = [":jstr"])
 c_test(name = "jstr_limit_test", srcs = ["tests/jstr_limit_test.c"], deps = [":jstr"])
+
+c_library(
+    name = "judge",
+    srcs = ["tests/jstr_judge.c"],
+    headers = ["tests/jstr_judge.h"],
+    deps = ["//lib/base/core:core", "//lib/fmt/jutf8:jutf8"],
+    exported_deps = [":jstr"],
+    visibility = ["//lib/fmt/jstr/..."],
+)
+
+c_test(name = "jstr_same_test", srcs = ["tests/jstr_same_test.c"], deps = [":judge"])

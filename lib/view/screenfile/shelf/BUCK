@@ -1,0 +1,14 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "shelf",
+    srcs = ["src/screenshelf.c"],
+    headers = ["screenshelf.h"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/view/screenfile:screenfile",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "screenshelf_test", srcs = ["tests/screenshelf_test.c"], deps = [":shelf", "//lib/view/screenfile:kit"])

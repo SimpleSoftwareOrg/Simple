@@ -30,6 +30,7 @@ c_library(
         "//lib/mod/screenbook/catalog:book",
         "//lib/view/pageaddress:pageaddress",
         "//lib/view/screenfile:screenfile",
+        "//lib/view/screenfile/shelf:shelf",
         "//systems/venue/people/people:people",
         "//systems/venue/shared/venue_people:venue_people",
     ],

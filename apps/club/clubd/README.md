@@ -97,6 +97,9 @@ above stays as it is, byte for byte (`page_blocks_same_test`). Any other word is
 - **`/menu`** lists every page of the menu that this person may open, as buttons, at every width (`lists_pages`), above the links to other sites. The other pages
   do not. `page_menu_test` holds the bytes of the other four.
 - **Desk** (`clubd_page_blocks.c`): one place for each of the eight connections, and one arena for all, because a call of the page server ends before the next begins.
+- **Documents are read once**: the desk owns the shelf (`lib/view/screenfile/shelf`, about 8.4 MB). At the start it takes every document of the program, 3.7 MB; kept
+  ones and tries come from their first look. A document is found by its own bytes, so after a keep, an undo or a try no look can meet an older one. When the shelf is
+  full, a document is read as without it; room is made when no page is being drawn.
 - **States** (`clubd_page_state`): each state is read in the system that owns it: the menu in money, the recipes in trade, all others in the venue.
   A state with no known system is not read. `clubd_page_store` counts the events of the systems the blocks of this page read (`face_states.c` names the
   states of each read), so the menu moves a look at the bar and leaves the other pages alone. A state whose system is not counted is refused.

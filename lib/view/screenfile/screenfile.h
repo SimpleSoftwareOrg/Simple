@@ -51,6 +51,8 @@ typedef struct screenfile_desk {
     core_arena_t *room;
     core_arena_t *scratch;
     core_buf_t *why;
+    bool keeps;
+    uint8_t reserved[7];
 } screenfile_desk;
 
 typedef struct screenfile_ask {

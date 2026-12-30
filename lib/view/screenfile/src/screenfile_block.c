@@ -45,7 +45,8 @@ static void block_row(screenfile_work *work, const json_value_t *root, screenblo
 
 static bool block_bind(screenfile_work *work, screenfile_block *block) {
     const pageblocks_binding binding = {.documents = work->desk->program->documents, .rights = work->desk->program->rights,
-                                        .arena = work->desk->scratch, .why = work->desk->why};
+                                        .arena = work->desk->scratch, .why = work->desk->why,
+                                        .kept = work->desk->keeps ? work->desk->room : NULL};
     block->part = (pageblocks_part){.drawn = &block->drawn, .words = block->words, .settings = block->row.settings,
                                     .setting_count = block->row.setting_count};
     return pageblocks_bind_why(&block->bound, &block->part, &block->row.need, &binding);

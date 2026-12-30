@@ -63,6 +63,7 @@ typedef struct pageblocks_bound_source {
 
 typedef struct pageblocks_bound {
     const pageblocks_part *part;
+    const screendoc *doc;
     pageblocks_bound_source sources[SCREENBLOCK_SOURCES];
 } pageblocks_bound;
 
@@ -70,6 +71,7 @@ typedef struct pageblocks_binding {
     const screendoc_rules *documents;
     const screenblock_rights *rights;
     core_arena_t *arena;
+    core_arena_t *kept;
     core_buf_t *why;
 } pageblocks_binding;
 
