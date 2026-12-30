@@ -74,5 +74,6 @@ c_test(
         ":states",
         ":system",
         "//lib/rt/evgraft:formkit",
+        "//systems/screens/book/screens_ask:example",
     ],
 )
