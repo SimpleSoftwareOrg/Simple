@@ -94,7 +94,8 @@ static void t_our_failures_match_at_every_byte_cut(ctest_t *test) {
 static void t_overlapping_and_long_refusals_match_at_every_byte_cut(ctest_t *test) {
     static const char overlap[] = "HTTP/1.1 200 OK\r\ncontent-length: 9\r\n\r\n{\"type\":\"text\",\"type\":\"text\",\"text\":\"Invalid: x\",\"isError\":true}";
     static const char upper[] = "HTTP/1.1 200 OK\r\ncontent-length: 9\r\n\r\n{\"TYPE\":\"TEXT\",\"TEXT\":\"NOT FOUND: x\",\"isError\":true}";
-    static const char second[] = "HTTP/1.1 200 OK\r\ncontent-length: 9\r\n\r\n{\"type\":\"text\",\"text\":\"oops\",\"type\":\"text\",\"text\":\"Invalid: x\",\"isError\":true}";
+    static const char second[] =
+        "HTTP/1.1 200 OK\r\ncontent-length: 9\r\n\r\n{\"type\":\"text\",\"text\":\"oops\",\"type\":\"text\",\"text\":\"Invalid: x\",\"isError\":true}";
     static const char far_tail[] =
         "HTTP/1.1 200 OK\r\ncontent-length: 9\r\n\r\n{\"type\":\"text\",\"text\":\"Invalid: "
         "01234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789\",\"isError\":true}";
