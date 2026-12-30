@@ -182,6 +182,21 @@ static void t_a_switch_is_a_new_version_and_never_offline(ctest_t *test) {
     CHECK_EQ_U64(test, sums.life.row.kind, TIMELIFE_SWITCH);
 }
 
+static void t_the_version_follows_the_start_and_changes_nothing_else(ctest_t *test) {
+    timelife version = {.kind = TIMELIFE_VERSION, .ended = TIMEROW_WHOLE, .began_us = DAY * DAY_US + 9000000, .log_bytes = 150};
+    int64_t began;
+    memset(&sums, 0, sizeof sums);
+    live(TIMELIFE_STOP, 0, 100);
+    live(TIMELIFE_START, 2000000, 100);
+    began = sums.life.row.began_us;
+    timelife_digits(version.host, core_str_from_cstr("0123456789ab"));
+    timelife_digits(version.application, core_str_from_cstr("ba9876543210"));
+    timesums_live(&sums, &version);
+    CHECK(test, sums.life.row.kind == TIMELIFE_START && sums.life.row.began_us == began && sums.life.offline_us == 2000000);
+    CHECK_EQ_MEM(test, sums.life.row.host, TIMELIFE_DIGITS, "0123456789ab", TIMELIFE_DIGITS);
+    CHECK_EQ_MEM(test, sums.life.row.application, TIMELIFE_DIGITS, "ba9876543210", TIMELIFE_DIGITS);
+}
+
 CTEST_SUITE("timesums", {"the_classes_cover_every_length_without_a_gap", t_the_classes_cover_every_length_without_a_gap},
             {"a_name_has_its_count_its_worst_and_its_most", t_a_name_has_its_count_its_worst_and_its_most},
             {"the_ninth_day_takes_the_place_of_the_first", t_the_ninth_day_takes_the_place_of_the_first},
@@ -191,4 +206,5 @@ CTEST_SUITE("timesums", {"the_classes_cover_every_length_without_a_gap", t_the_c
             {"only_our_own_time_makes_a_request_slow", t_only_our_own_time_makes_a_request_slow},
             {"offline_is_from_the_stop_to_the_start", t_offline_is_from_the_stop_to_the_start},
             {"without_a_stop_the_last_row_is_the_end", t_without_a_stop_the_last_row_is_the_end},
-            {"a_switch_is_a_new_version_and_never_offline", t_a_switch_is_a_new_version_and_never_offline})
+            {"a_switch_is_a_new_version_and_never_offline", t_a_switch_is_a_new_version_and_never_offline},
+            {"the_version_follows_the_start_and_changes_nothing_else", t_the_version_follows_the_start_and_changes_nothing_else})

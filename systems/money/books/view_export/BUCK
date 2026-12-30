@@ -74,6 +74,12 @@ c_test(
 )
 
 c_test(
+    name = "view_export_many_test",
+    srcs = ["tests/view_export_many_test.c"],
+    deps = [":world"],
+)
+
+c_test(
     name = "view_export_purchases_test",
     srcs = ["tests/view_export_purchases_test.c"],
     deps = [":world"],

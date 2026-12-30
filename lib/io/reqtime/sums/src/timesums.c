@@ -1,6 +1,6 @@
-#include "lib/io/reqtime/sums/timesums.h"
-
 #include <string.h>
+
+#include "lib/io/reqtime/sums/src/timesums_internal.h"
 
 static const int64_t DAY_US = INT64_C(86400000000);
 static const int64_t HOUR_US = INT64_C(3600000000);
@@ -114,6 +114,7 @@ void timesums_add(timesums *sums, const timerow *row) {
     if (row->began_us <= 0) return;
     day = day_for(sums, row->began_us / DAY_US);
     if (day == NULL) return;
+    timesums_answered(sums, day->day, row);
     hour = hour_for(sums, row->began_us / HOUR_US);
     place = place_of(sums, row);
     if (place < TIMESUMS_NAMES) add_total(day, place, row);
@@ -121,6 +122,11 @@ void timesums_add(timesums *sums, const timerow *row) {
     if (timesums_is_request(row->kind)) add_request(sums, hour, row);
     if (hour != NULL && !timesums_is_request(row->kind)) add_turn(hour, row);
     seen(sums, row->began_us + row->whole_us);
+}
+
+void timesums_tap(timesums *sums, const timetap *tap) {
+    timesums_day *day = tap->told_us <= 0 ? NULL : day_for(sums, tap->told_us / DAY_US);
+    if (day != NULL) timesums_tapped(sums, day, tap);
 }
 
 static void begin_again(timesums_life *life, const timelife *row) {
@@ -139,6 +145,11 @@ void timesums_live(timesums *sums, const timelife *row) {
     if (day != NULL && row->log_bytes > day->log_bytes) day->log_bytes = row->log_bytes;
     if (row->kind == TIMELIFE_START) begin_again(life, row);
     if (row->kind == TIMELIFE_STOP) life->stopped_us = row->began_us;
-    if (row->kind != TIMELIFE_STOP) life->row = *row;
+    if (row->kind == TIMELIFE_VERSION) {
+        memcpy(life->row.host, row->host, sizeof life->row.host);
+        memcpy(life->row.application, row->application, sizeof life->row.application);
+    } else if (row->kind != TIMELIFE_STOP) {
+        life->row = *row;
+    }
     seen(sums, row->began_us);
 }

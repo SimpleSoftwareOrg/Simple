@@ -140,6 +140,7 @@ typedef struct reqtime_follow {
     uint8_t reserved[2];
     timerow row;
     timelife life;
+    timetap tap;
     unsigned char bytes[REQTIME_READ_ROWS * TIMEROW_BYTES];
 } reqtime_follow;
 
@@ -189,6 +190,7 @@ void reqtime_turn_end(reqtime *times, core_str_t longest);
 __attribute__((warn_unused_result)) bool reqtime_flush_due(const reqtime *times);
 __attribute__((warn_unused_result)) reqtime_kept reqtime_flush(reqtime *times);
 
+__attribute__((warn_unused_result)) bool reqtime_nobody_waits(const reqtime *times);
 void reqtime_live(reqtime *times, timelife *life);
 void reqtime_catch_up(reqtime *times);
 __attribute__((warn_unused_result)) bool reqtime_caught_up(const reqtime *times);

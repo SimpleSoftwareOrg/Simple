@@ -42,6 +42,9 @@ static size_t take_row(reqtime_follow *follow, const unsigned char *bytes, size_
         timesums_add(&follow->sums, &follow->row);
     } else if (timelife_read(bytes, &follow->life)) {
         timesums_live(&follow->sums, &follow->life);
+    } else if (timetap_read(bytes, &follow->tap)) {
+        timesums_tap(&follow->sums, &follow->tap);
+        follow->found_taps++;
     } else if (!other_kind(follow, bytes)) {
         return to_next_mark(bytes, len);
     }

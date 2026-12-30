@@ -1,15 +1,23 @@
-load("@gate//rules:c.bzl", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "sums",
     srcs = [
         "src/timesums.c",
         "src/timesums_look.c",
+        "src/timesums_taps.c",
     ],
-    headers = ["timesums.h"],
+    headers = [
+        "src/timesums_internal.h",
+        "timesums.h",
+    ],
     deps = ["//lib/base/core:core"],
     exported_deps = ["//lib/io/reqtime/row:row"],
     visibility = ["PUBLIC"],
 )
 
 c_test(name = "timesums_test", srcs = ["tests/timesums_test.c"], deps = [":sums"])
+
+c_test(name = "timesums_taps_test", srcs = ["tests/timesums_taps_test.c"], deps = [":sums"])
+
+c_fuzz(name = "timesums_taps_fuzz", srcs = ["tests/timesums_taps_fuzz.c"], deps = [":sums"])

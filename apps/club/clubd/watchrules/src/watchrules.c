@@ -106,7 +106,7 @@ static rule_judged judge_failed(const watchrules_figures *figures) {
     return judged;
 }
 
-static rule_judged judge_rule(const watchbook_state *book, const watchrules_figures *figures, uint8_t rule) {
+__attribute__((noinline)) static rule_judged judge_rule(const watchbook_state *book, const watchrules_figures *figures, uint8_t rule) {
     switch (rule) {
         case NOTIFY_WATCH_SLOW: return judge_slow(figures);
         case NOTIFY_WATCH_TURN: return judge_turn(figures);
@@ -154,7 +154,7 @@ static bool rule_changes(rule_book held, rule_asked asked, rule_judged judged, w
     return true;
 }
 
-static bool sums_change(const watchbook_state *book, const watchrules_figures *figures, watchrules_change *change) {
+__attribute__((noinline)) static bool sums_change(const watchbook_state *book, const watchrules_figures *figures, watchrules_change *change) {
     if (!figures->sums_known) return false;
     for (uint8_t rule = NOTIFY_WATCH_SLOW; rule <= NOTIFY_WATCH_RULE_LAST; rule++) {
         const rule_judged judged = judge_rule(book, figures, rule);
@@ -163,7 +163,7 @@ static bool sums_change(const watchbook_state *book, const watchrules_figures *f
     return false;
 }
 
-static bool room_changes(const watchbook_state *book, const watchrules_figures *figures, watchrules_change *change) {
+__attribute__((noinline)) static bool room_changes(const watchbook_state *book, const watchrules_figures *figures, watchrules_change *change) {
     for (size_t index = 0; index < figures->table_count; index++) {
         const watchrules_table *table = &figures->tables[index];
         if (table->name.len == 0 || table->name.len > NOTIFY_WATCH_SUBJECT_MAX) continue;
