@@ -18,9 +18,8 @@
 #include "apps/club/clubd/plan/clubd_page_plan.h"
 #include "apps/club/clubd/plan/clubd_page_ways.h"
 #include "apps/club/clubd/plan/clubd_page_reads.h"
-#include "apps/club/clubd/press/clubd_press.h"
+#include "apps/club/clubd/press/clubd_press_desk.h"
 #include "apps/club/clubd/press_ends/press_ends_desk.h"
-#include "apps/club/clubd/press_form/press_form.h"
 #include "apps/club/face/face_collect_bar.h"
 #include "apps/club/face/face_collect_day.h"
 #include "apps/club/face/face_collect_keys.h"
@@ -63,6 +62,8 @@ typedef struct blocks_desk {
     face_day_scratch scratch;
     clubd_page_kept kept;
     screenshelf shelf;
+    clubd_press_desk press;
+    press_ends_desk ends;
     char title[POSTING_SHEETS_TITLE_BYTES];
     blocks_seat seats[PAGESERVE_CONNECTIONS];
     _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char arena[PAGEBLOCKS_ARENA_BYTES];
@@ -71,9 +72,6 @@ typedef struct blocks_desk {
 static const char BLOCKS_AREA[] = "/?area=";
 _Static_assert(CALENDAR_VIEW_NAME_BYTES <= POSTING_SHEETS_TITLE_BYTES, "a night's name has room in the title");
 
-static const clubd_press_rules blocks_press_rules = {.is_on = clubd_page_press_on, .is_marked_for = press_ends_marked};
-static const press_ends_host blocks_ends = {.state = clubd_page_state, .rights = clubd_page_rights, .is_off = clubd_plan_page_off,
-                                            .is_on = clubd_page_press_on};
 static blocks_desk blocks_place;
 
 static const pageserve_asks *blocks_first(void) {
@@ -88,17 +86,34 @@ static const screenbook_book *blocks_book(const blocks_desk *desk) {
     return desk->facts.memory == NULL ? NULL : clubd_page_state(desk->facts.memory, screenbook_state_name, sizeof(screenbook_book));
 }
 
+static bool blocks_press_on(const void *context, clubd_press_family family) {
+    const blocks_desk *desk = context;
+    return clubd_switch_press_on(desk->press_bits, family);
+}
+
+static bool blocks_marked(const void *context, const pageserve_press *press) {
+    const blocks_desk *desk = context;
+    return press_ends_marked(&desk->ends, press);
+}
+
+static void blocks_press_told(blocks_desk *desk, const root_page_facts *facts) {
+    const root_world *world = facts->memory == NULL ? NULL : facts->memory->crew.world;
+    const clubd_press_facts told = {.host = facts->host, .memory = facts->memory,
+                                    .rules = {.context = desk, .is_on = blocks_press_on, .is_marked_for = blocks_marked}};
+    desk->press_bits = facts->press;
+    clubd_press_desk_told(&desk->press, &told);
+    desk->ends = (press_ends_desk){.press = &desk->press, .memory = facts->memory, .scratch = &desk->scratch,
+                                   .host = {.state = clubd_page_state, .rights = clubd_page_rights, .is_off = clubd_plan_page_off,
+                                            .is_on = blocks_press_on, .context = desk}};
+    clubd_press_desk_ports(&desk->press, world == NULL ? NULL : &world->mono, world == NULL ? NULL : &world->random);
+}
+
 static void blocks_told(void *context, const root_page_facts *facts) {
     blocks_desk *desk = context;
-    const root_world *world = facts->memory == NULL ? NULL : facts->memory->crew.world;
     clubd_page_told(blocks_first()->context, facts);
     desk->facts = (clubd_plan_facts){.memory = facts->memory, .links = facts->links, .link_count = facts->link_count, .note = facts->note};
     desk->facts.shelf = &desk->shelf;
-    desk->press_bits = facts->press;
-    clubd_press_told(facts->host, &blocks_press_rules);
-    press_ends_told(&blocks_ends, facts->memory, &desk->scratch);
-    press_form_told(facts->memory);
-    clubd_press_ports(world == NULL ? NULL : &world->mono, world == NULL ? NULL : &world->random);
+    blocks_press_told(desk, facts);
     clubd_plan_off_set(facts->off);
     desk->seated = 0;
     desk->bound = clubd_screens_stand(&desk->shelf).len == 0 && clubd_plan_fresh(blocks_book(desk));
@@ -106,17 +121,6 @@ static void blocks_told(void *context, const root_page_facts *facts) {
         desk->seats[place].turn = SEAT_FREE;
         desk->bound = pageblocks_open(&desk->seats[place].look, desk->arena, sizeof desk->arena) && desk->bound;
     }
-}
-
-bool clubd_blocks_check(size_t room, char *problem, uint32_t capacity) {
-    core_str_t name = clubd_screens_unfit(room);
-    core_buf_t line;
-    if (name.len == 0) return true;
-    if (!core_buf_init(&line, problem, capacity)) return false;
-    core_buf_put_str(&line, core_str_from_cstr("the page's block "));
-    core_buf_put_str(&line, name);
-    core_buf_put_str(&line, core_str_from_cstr(" does not fit what it reads"));
-    return false;
 }
 
 static bool blocks_owned(void *context) {
@@ -250,7 +254,7 @@ static void blocks_plan_facts(blocks_desk *desk, const pageblocks_ask *ask) {
     desk->facts.viewer = ask->asking->caller == MAY_CALLER_VIEWER;
     desk->facts.works_tonight = blocks_works_tonight(desk, ask);
     desk->facts.costs = clubd_page_costs(desk->facts.memory);
-    desk->facts.knowhow_pressed = clubd_page_press_on(CLUBD_PRESS_KNOWHOW);
+    desk->facts.knowhow_pressed = blocks_press_on(desk, CLUBD_PRESS_KNOWHOW);
     desk->facts.posts_closed = !blocks_reads_posts(desk, ask);
     desk->facts.tried = blocks_tried(desk, ask);
 }
@@ -298,7 +302,7 @@ static face_day_ask blocks_day_of(const blocks_desk *desk, const pageblocks_ask 
     day.now_utc = ask->now_utc;
     day.rows = source->rows;
     day.tonight_drawn = clubd_plan_shows_tonight(ask->address);
-    day.may_press = clubd_page_press_on(CLUBD_PRESS_KNOWHOW) && !day.viewer;
+    day.may_press = blocks_press_on(desk, CLUBD_PRESS_KNOWHOW) && !day.viewer;
     return day;
 }
 
@@ -396,7 +400,7 @@ static bool blocks_begin(void *context, const pageserve_ask *ask) {
     blocks_drop(desk);
     seat->slowest = (pageserve_read){0};
     seat->name = core_str_from_cstr("other");
-    press_ends_begin(&seat->ends, ask);
+    press_ends_begin(&desk->ends, &seat->ends, ask);
     if (blocks_draws(ask) ? blocks_begin_own(desk, ask) : blocks_wait_for_first(seat, ask)) return true;
     blocks_drop(desk);
     return false;
@@ -467,10 +471,6 @@ bool clubd_blocks_free(void) {
     return true;
 }
 
-bool clubd_page_press_on(clubd_press_family family) {
-    return clubd_switch_press_on(blocks_place.press_bits, family);
-}
-
 static const pageserve_file blocks_files[] = {
     {.name = "club.js", .type = "text/javascript; charset=utf-8", .bytes = clubd_club_script, .len = CLUBD_CLUB_SCRIPT_BYTES},
     {.name = "club.css", .type = "text/css; charset=utf-8", .bytes = clubd_club_style_wide, .len = CLUBD_CLUB_WIDE_BYTES},
@@ -487,7 +487,7 @@ const root_club_page clubd_blocks_page = {
     .need_of = clubd_page_need_of,
     .read_off = clubd_switch_off,
     .read_press = clubd_switch_press,
-    .presses = {.context = NULL, .begin = clubd_press_begin, .step = clubd_press_step, .drop = clubd_press_drop},
+    .presses = {.context = &blocks_place.press, .begin = clubd_press_desk_begin, .step = clubd_press_desk_step, .drop = clubd_press_desk_drop},
     .shell = {.bytes = clubd_club_page, .len = CLUBD_CLUB_SHELL_BYTES},
     .files = blocks_files,
     .file_count = sizeof blocks_files / sizeof blocks_files[0],
