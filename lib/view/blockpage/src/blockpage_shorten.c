@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/view/blockpage/src/blockpage_internal.h"
 
 static uint32_t shorten_longest(const blockpage *build) {
@@ -70,6 +71,6 @@ blockpage_end blockpage_shorten(blockpage *build) {
     build->turns++;
     if (build->turns >= BLOCKPAGE_SHORTER_MOST) rows = BLOCKPAGE_ROWS_LEAST;
     while (rows > BLOCKPAGE_ROWS_LEAST && !shorten_enough(build, rows)) rows--;
-    build->rows_most = rows & UINT8_MAX;
+    build->rows_most = core_at_most_u8(rows, SCREENDOC_ROWS_MAX);
     return (blockpage_end){.verdict = BLOCKPAGE_SHORTER, .block = shorten_first(build, rows), .rows = rows};
 }

@@ -1,5 +1,7 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
+
 #include "systems/posting/system/chan_sync_stories/tests/story_world.h"
 #include "systems/posting/shared/posting_calls/posting_calls.h"
 
@@ -40,7 +42,7 @@ static void hear_want(const unsigned char *payload) {
     if (makes_a_post(want.operation)) judge_time(&world->pubs[story_find(arg.pub_id)], &world->views[arg.channel]);
     if (world->calls[arg.channel].state != STORY_CALL_NONE) story_break(STORY_RULE_SHUT, "a second call beside one that is out");
     world->calls[arg.channel] = (story_call){.state = STORY_CALL_WAITS, .number = want.call, .pub = story_find(arg.pub_id),
-                                             .operation = want.operation, .service = want.service & UINT8_MAX};
+                                             .operation = want.operation, .service = testfit_u8(want.service)};
 }
 
 static void hear_started(const unsigned char *payload) {

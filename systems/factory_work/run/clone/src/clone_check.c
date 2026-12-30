@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/factory_work/run/clone/clone.h"
 
 const char *const clone_programs[CLONE_STEPS] = {"git-clone", "git-sparse", "git-switch", "git-unremote", "git-base",
@@ -65,8 +66,8 @@ bool clone_is_step(uint64_t run_id) {
 uint8_t clone_step_of(uint64_t run_id) {
     uint64_t field = field_of(run_id);
     if (!clone_is_step(run_id)) return CLONE_STEPS;
-    if (field <= CLONE_STEP_GATE + 1u) return (field - 1u) & UINT8_MAX;
-    return (CLONE_STEP_APPLY + field - CLONE_FOLLOW_FIRST_FIELD) & UINT8_MAX;
+    if (field <= CLONE_STEP_GATE + 1u) return core_at_most_u8(field - 1u, CLONE_STEP_GATE);
+    return core_at_most_u8(CLONE_STEP_APPLY + field - CLONE_FOLLOW_FIRST_FIELD, CLONE_STEPS - 1u);
 }
 
 uint64_t clone_target_of(uint64_t run_id) {

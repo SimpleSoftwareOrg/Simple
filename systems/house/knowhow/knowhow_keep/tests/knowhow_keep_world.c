@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/fmt/jw/jw.h"
+#include "lib/sim/testfit/testfit.h"
 
 const int64_t knowhow_world_time_us = 1797000000000000;
 
@@ -26,8 +27,8 @@ void knowhow_world_add_person(knowhow_world *world, const knowhow_world_person *
     memset(slot, 0, sizeof *slot);
     slot->number = spec->number;
     slot->active = spec->active ? 1u : 0u;
-    slot->name_bytes = name_len & UINT8_MAX;
-    slot->email_bytes = email_len & UINT8_MAX;
+    slot->name_bytes = testfit_u8(name_len);
+    slot->email_bytes = testfit_u8(email_len);
     if (name_len > 0u) memcpy(slot->name, spec->name, name_len);
     if (email_len > 0u) memcpy(slot->email, spec->email, email_len);
 }
@@ -42,7 +43,7 @@ void knowhow_world_reset(knowhow_world *world) {
                                     .number = KNOWHOW_WORLD_INACTIVE, .active = false};
     memset(world, 0, sizeof *world);
     memcpy(world->roles.owners[0], owner_email, sizeof owner_email - 1u);
-    world->roles.owner_bytes[0] = (sizeof owner_email - 1u) & UINT8_MAX;
+    world->roles.owner_bytes[0] = testfit_u8(sizeof owner_email - 1u);
     world->roles.owner_count = 1;
     knowhow_world_add_person(world, &owner);
     knowhow_world_add_person(world, &staff);
@@ -76,9 +77,9 @@ static uint32_t knowhow_world_append_part(knowhow_text *pool, const char *part, 
     if (length + 1u > KNOWHOW_KEEP_POOL_BYTES - pool->used) return 0;
     if (length > 0u) memcpy(pool->pool + pool->used, part, length);
     pool->pool[pool->used + length] = 0;
-    pool->used += (length + 1u) & UINT32_MAX;
-    *size_out = length & UINT16_MAX;
-    return (length + 1u) & UINT32_MAX;
+    pool->used += testfit_u32(length + 1u);
+    *size_out = testfit_u16(length);
+    return testfit_u32(length + 1u);
 }
 
 static void knowhow_world_sync_version(knowhow_world *world, const knowhow_world_text_spec *spec,

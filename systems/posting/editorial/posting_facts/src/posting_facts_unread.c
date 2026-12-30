@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "systems/posting/editorial/alert_book/alert_book_write.h"
 #include "systems/posting/editorial/goes_out/goes_out.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
@@ -64,7 +65,7 @@ void posting_facts_mark_unread(posting_view_buf *buf, const posting_view_facts *
     if ((buf->shut == 0u && !is_stopped) || !can_be_asked(facts)) return;
     const posts_entry *first = first_unread(facts, channel, &found);
     if (first == NULL) return;
-    posting_view_buf_keep_unread(buf, first->post_id, found > UINT8_MAX ? UINT8_MAX : (found - 1u) & UINT8_MAX,
+    posting_view_buf_keep_unread(buf, first->post_id, core_at_most_u8(found - 1u, UINT8_MAX),
                                  posting_facts_is_online(facts, first->post_id));
     if (is_stopped) buf->shut |= POSTING_SHUT_STOPPED;
 }

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/mod/acts/src/acts_glue.h"
 #include "lib/mod/acts/src/acts_inner.h"
 
@@ -43,7 +44,7 @@ static void write_row(acts_open *row, const ev_head *head, const acts_asked *eve
     row->whose = event->whose;
     row->kind = event->kind;
     row->text_bytes = event->text_bytes;
-    row->scope_bytes = event->scope_bytes & UINT8_MAX;
+    row->scope_bytes = core_at_most_u8(event->scope_bytes, ACTS_SCOPE_MOST);
     row->asker_class = event->asker_class;
     row->asking_part = event->asking_part;
     memcpy(row->text, tail.bytes, event->text_bytes);

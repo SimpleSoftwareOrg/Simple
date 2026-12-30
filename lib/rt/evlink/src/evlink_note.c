@@ -16,8 +16,10 @@ void evlink_note_takers(evlink *links) {
     for (uint16_t index = 0; index < links->build_routes && index < EV_MAX_ROUTES; index++) {
         const evlink_route *route = &links->routes[index];
         uint16_t *first = &links->takers[taker_row(route->from, route->from_kind)];
+        uint16_t slot = 0;
+        if (!core_narrow_u16(index + 1u, &slot) || slot > EV_MAX_ROUTES) continue;
         links->takers_after[index] = *first;
-        *first = core_at_most_u16(index + 1u, EV_MAX_ROUTES);
+        *first = slot;
     }
 }
 

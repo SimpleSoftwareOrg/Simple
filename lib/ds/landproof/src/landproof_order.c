@@ -39,6 +39,7 @@ static bool id_of_tree(core_str_t name, buildask_digest *into) {
         int nibble = core_parse_hex_nibble(hex.ptr[index]);
         if (nibble < 0) return false;
         uint32_t byte = into->bytes[index / CORE_HEX_SIGNS_OF_BYTE] * (uint32_t)NIBBLE + (nibble & INT32_MAX);
+        if (byte > UINT8_MAX) return false;
         into->bytes[index / CORE_HEX_SIGNS_OF_BYTE] = byte & UINT8_MAX;
     }
     return true;

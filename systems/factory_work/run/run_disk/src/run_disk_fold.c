@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/factory_work/run/run_disk/src/run_disk_glue.h"
 
 void run_disk_state_on_watch(run_disk_state *state, const ev_head *head, const run_disk_watch *event) {
@@ -15,7 +16,7 @@ void run_disk_state_on_watch(run_disk_state *state, const ev_head *head, const r
 void run_disk_state_on_wanted(run_disk_state *state, const ev_head *head, const run_wanted *event) {
     if (!steps_is(event->run_id, STEPS_DISK, STEPS_DISK)) return;
     state->look.step_run = steps_run(event->run_id);
-    state->look.learned = run_disk_learns(&state->look) ? (state->look.learned + 1u) & UINT8_MAX : 0u;
+    state->look.learned = run_disk_learns(&state->look) ? core_at_most_u8(state->look.learned + 1u, RUN_DISK_LEARN_MOST) : 0u;
     state->look.found = 0u;
     if (state->look.last_read_us == 0 && head->time_us > 0) state->look.last_read_us = head->time_us;
 }
@@ -76,7 +77,7 @@ void run_disk_state_on_lost(run_disk_state *state, const ev_head *head, const ru
 static uint32_t disk_left_after(uint32_t left_s, uint64_t elapsed) {
     uint32_t span;
     if (elapsed >= left_s) return 0u;
-    span = elapsed & UINT32_MAX;
+    span = core_at_most_u32(elapsed, left_s);
     return left_s - span;
 }
 

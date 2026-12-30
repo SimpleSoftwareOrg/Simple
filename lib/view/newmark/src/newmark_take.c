@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/newmark/src/newmark_internal.h"
 
 static newmark_told take_late(newmark_view *view, uint64_t question) {
@@ -19,7 +20,7 @@ static newmark_told take_remark(newmark_view *view, const newmark_change *change
     view->too_long = text.len > NEWMARK_REMARK_MAX;
     if (view->too_long) return NEWMARK_TOO_LONG;
     if (text.len > 0) memcpy(view->remark, text.ptr, text.len);
-    view->remark_bytes = text.len & UINT32_MAX;
+    if (!core_narrow_u32(text.len, &view->remark_bytes)) return NEWMARK_TOO_LONG;
     return NEWMARK_KEPT;
 }
 

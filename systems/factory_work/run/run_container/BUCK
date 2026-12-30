@@ -11,6 +11,7 @@ c_library(
         "src/run_container_glue.h",
     ],
     deps = [
+        "//lib/base/core:core",
         "//lib/mod/proc/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
         "//systems/factory_work/run/catalog:catalog",
@@ -26,6 +27,7 @@ c_library(
     name = "bench",
     srcs = ["tests/container_bench.c"],
     headers = ["tests/container_bench.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [
         ":run_container",
         "//lib/mod/clock/catalog:catalog",

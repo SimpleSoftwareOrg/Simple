@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/sha256/sha256.h"
 
 _Static_assert(SHA256_BYTES == PROJECT_DIGEST_BYTES, "the digest of a project is a SHA-256");
@@ -62,9 +63,12 @@ static bool digest_of(const projects_row *row, projects_event *event) {
 
 static uint16_t put_text(projects_event *event, const char *text) {
     size_t len = strlen(text);
-    memcpy(event->tail + event->tail_bytes, text, len);
-    event->tail_bytes += len & UINT16_MAX;
-    return len & UINT16_MAX;
+    if (event->tail_bytes >= PROJECT_TAIL_MOST) return 0u;
+    uint16_t room = core_at_most_u16(PROJECT_TAIL_MOST - event->tail_bytes, PROJECT_TAIL_MOST);
+    uint16_t stored = core_at_most_u16(len, room);
+    memcpy(event->tail + event->tail_bytes, text, stored);
+    event->tail_bytes += stored;
+    return stored;
 }
 
 static projects_verdict answer(const project_book *book, const projects_event *event, core_buf_t *why) {
@@ -118,9 +122,13 @@ static const project_row *gone(const projects_list *list, uint32_t place, const 
     return NULL;
 }
 
-static void put_part(projects_event *event, core_str_t text) {
-    memcpy(event->tail + event->tail_bytes, text.ptr, text.len);
-    event->tail_bytes += text.len & UINT16_MAX;
+static bool put_part(projects_event *event, core_str_t text) {
+    uint16_t stored = 0;
+    if (event->tail_bytes > PROJECT_TAIL_MOST) return false;
+    if (!core_narrow_u16(text.len, &stored) || stored > PROJECT_TAIL_MOST - event->tail_bytes) return false;
+    memcpy(event->tail + event->tail_bytes, text.ptr, stored);
+    event->tail_bytes += stored;
+    return true;
 }
 
 static projects_verdict closed(const project_row *row, const project_book *book, projects_event *event, core_buf_t *why) {
@@ -131,10 +139,10 @@ static projects_verdict closed(const project_row *row, const project_book *book,
     event->facts.question = 0;
     event->facts.set_by = 0;
     if (!sha256_of(row->facts.digest, PROJECT_DIGEST_BYTES, event->facts.digest)) return PROJECTS_REFUSED;
-    put_part(event, texts.name);
-    put_part(event, texts.repository);
-    put_part(event, texts.branch);
-    put_part(event, texts.label);
+    if (!put_part(event, texts.name) || !put_part(event, texts.repository) || !put_part(event, texts.branch) ||
+        !put_part(event, texts.label)) {
+        return refuse(row->facts.project, projects_answers[PROJECT_NOT_WHOLE], why);
+    }
     return answer(book, event, why);
 }
 

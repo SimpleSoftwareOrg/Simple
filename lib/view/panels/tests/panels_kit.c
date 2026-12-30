@@ -194,7 +194,7 @@ uint32_t kit_longest_line(void) {
         size_t length = strcspn(line, "\n") + 1;
         longest = length > longest ? length : longest;
     }
-    return longest & UINT32_MAX;
+    return testfit_u32(longest);
 }
 
 bool kit_can_be_sent_anew(void) {

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/jdom/jdom.h"
 #include "lib/view/argday/argday.h"
 #include "lib/view/argnum/argnum.h"
@@ -49,16 +50,20 @@ static bool row_shape(const mix_scheme_run *run, const json_value_t *item, uint3
     return args_known_in(run->reader, item, &keys, core_buf_str(&prefix));
 }
 
+static void read_product(args_reader *reader, mix_scheme_row *row) {
+    uint64_t number = 0;
+    if (args_u64(reader, &product_field, &number) != ARGS_GIVEN) return;
+    if (!core_narrow_u32(number, &row->pos_id)) args_fail(reader, product_field.wrong);
+}
+
 static void read_members(args_reader *reader, mix_scheme_row *row) {
     core_str_t who = {NULL, 0};
-    uint64_t number = 0;
     int64_t cents = MIX_SCHEME_ANY_PRICE;
     if (argtext_printable(reader, &who_field, &who) == ARGS_GIVEN) memcpy(row->who, who.ptr, who.len);
-    if (args_u64(reader, &product_field, &number) == ARGS_GIVEN) row->pos_id = number & UINT32_MAX;
+    read_product(reader, row);
     if (argnum_pos_price(reader, &price_field, &cents) != ARGS_GIVEN) cents = MIX_SCHEME_ANY_PRICE;
-    number = args_u64_or(reader, &visitors_field, 0);
-    row->visitors = number & UINT8_MAX;
-    if (cents >= 0) row->price_cents = cents & INT32_MAX;
+    row->visitors = core_at_most_u8(args_u64_or(reader, &visitors_field, 0), MIX_SCHEME_VISITORS_MAX);
+    if (cents >= 0 && !core_narrow_i32(cents, &row->price_cents)) args_fail(reader, price_field.wrong);
     if (args_failing(reader) || row->pos_id != 0u || row->price_cents > 0) return;
     args_fail(reader, row->price_cents == 0 ? ": a price of 0 needs a product." : ": give a product, a price or both.");
 }

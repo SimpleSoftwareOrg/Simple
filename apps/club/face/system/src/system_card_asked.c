@@ -87,7 +87,7 @@ static const rows_field outside_columns[] = {
      .label = "Service", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .states = "till sign_in website cards",
      .fact = "Which service"},
     {.name = "answer", .shape = CARD_SERVICE, .key = CARD_KEY_ANSWER, .kind = ROWS_COLUMN_STATE,
-     .label = "Answer", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .states = "not_yet answered refused late",
+     .label = "Answer", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .states = "unknown not_yet answered refused late",
      .fact = "late: silent for three times as long as usual; refused: the last answer was an error"},
     {.name = "answered_at", .shape = CARD_SERVICE, .key = CARD_KEY_ANSWERED, .kind = ROWS_COLUMN_MOMENT,
      .label = "Answered", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,

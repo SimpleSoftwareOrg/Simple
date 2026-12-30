@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
+
 static house_roles_book know_roles;
 static knowhow_book know_book;
 static knowhow_text know_text;
@@ -11,7 +13,7 @@ static invented_knowhow_stores know_stores = {.book = &know_book, .text = &know_
 static void know_person(uint32_t number, uint8_t active, const char *email) {
     house_roles_person *person = &know_roles.people[number - 1];
     size_t bytes = strlen(email);
-    *person = (house_roles_person){.number = number, .active = active, .email_bytes = bytes & UINT8_MAX,
+    *person = (house_roles_person){.number = number, .active = active, .email_bytes = testfit_u8(bytes),
                                    .held = HOUSE_ROLES_HAS_NAME | HOUSE_ROLES_HAS_EMAIL | HOUSE_ROLES_HAS_ACTIVE};
     memcpy(person->email, email, bytes);
 }
@@ -24,7 +26,7 @@ static void know_people(void) {
     know_person(KNOW_STAGE_OWNER, 1, owner);
     know_person(KNOW_STAGE_REMOVED, 0, "caller05@example.org");
     memcpy(know_roles.owners[0], owner, sizeof owner - 1);
-    know_roles.owner_bytes[0] = (sizeof owner - 1) & UINT8_MAX;
+    know_roles.owner_bytes[0] = testfit_u8(sizeof owner - 1u);
     know_roles.owner_count = 1;
 }
 
@@ -123,6 +125,6 @@ bool face_know_stage_set_plain_empty(uint32_t article) {
                                  .category = 1, .access = KNOWHOW_ACCESS_STAFF, .title_bytes = sizeof title - 1u};
     memcpy(payload, &event, sizeof event);
     memcpy(payload + sizeof event, title, sizeof title - 1u);
-    uint32_t bytes = (sizeof event + sizeof title - 1u) & UINT32_MAX;
+    uint32_t bytes = testfit_u32(sizeof event + sizeof title - 1u);
     return know_folded(KNOWHOW_ARTICLE_SET, payload, bytes);
 }

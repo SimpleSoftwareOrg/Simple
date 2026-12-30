@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/base/core/arena.h"
+#include "lib/sim/testfit/testfit.h"
 #include "lib/base/core/buf.h"
 #include "lib/fmt/jdom/jdom.h"
 #include "lib/fmt/jw/jw.h"
@@ -60,8 +61,8 @@ static void invented_bar_add_person(house_roles_book *roles, uint32_t number, co
     unsigned char buffer[INVENTED_BAR_ARGS_MAX];
     size_t name_len = strlen(person->name);
     size_t email_len = strlen(person->email);
-    people_added added = {.person = number, .name_bytes = name_len & UINT16_MAX, .email_bytes = email_len & UINT16_MAX};
-    uint32_t total = (sizeof added + name_len + email_len) & UINT32_MAX;
+    people_added added = {.person = number, .name_bytes = testfit_u16(name_len), .email_bytes = testfit_u16(email_len)};
+    uint32_t total = testfit_u32(sizeof added + name_len + email_len);
     if (total > sizeof buffer) {
         return;
     }
@@ -75,7 +76,7 @@ static void invented_bar_add_person(house_roles_book *roles, uint32_t number, co
 void invented_bar_seed_roles(invented_bar_world *world) {
     unsigned char buffer[INVENTED_BAR_ARGS_MAX];
     size_t email_len = strlen(invented_people[0].email);
-    people_owners_seeded seeded = {.count = 1u, .email_1_bytes = email_len & UINT8_MAX};
+    people_owners_seeded seeded = {.count = 1u, .email_1_bytes = testfit_u8(email_len)};
     ev_started started = {.starts = 1u};
     memset(&world->roles, 0, sizeof world->roles);
     for (uint32_t index = 0u; index < INVENTED_PEOPLE; index++) {
@@ -85,7 +86,7 @@ void invented_bar_seed_roles(invented_bar_world *world) {
     memcpy(buffer, &seeded, sizeof seeded);
     memcpy(buffer + sizeof seeded, invented_people[0].email, email_len);
     invented_bar_fold_role(&world->roles, HOUSE_FOREIGN_PEOPLE_OWNERS_SEEDED, buffer,
-                           (sizeof seeded + email_len) & UINT32_MAX);
+                           testfit_u32(sizeof seeded + email_len));
     invented_bar_fold_role(&world->roles, EV_KIND_STARTED, &started, sizeof started);
 }
 
@@ -172,13 +173,13 @@ bool invented_bar_ask_categories(invented_bar_world *world) {
 }
 
 bool invented_bar_ask_recipes(invented_bar_world *world, uint16_t tool, const char *arguments) {
-    uint32_t args_len = strlen(arguments) & UINT32_MAX;
+    uint32_t args_len = testfit_u32(strlen(arguments));
     call_request call = invented_bar_request(tool, 1u, args_len);
     unsigned char payload[sizeof call];
     const ev_view_read reads[2] = {{.state = &world->recipes, .bytes = sizeof world->recipes},
                                    {.state = &world->sold, .bytes = sizeof world->sold}};
     ev_view view = {.reads = reads, .read_count = 2u, .tail = (const unsigned char *)arguments, .tail_bytes = args_len};
-    ev_head head = {.len = (sizeof call & UINT32_MAX) + args_len, .kind = RECIPES_CALL_ASKED, .seq = 1u, .time_us = 1};
+    ev_head head = {.len = testfit_u32(sizeof call) + args_len, .kind = RECIPES_CALL_ASKED, .seq = 1u, .time_us = 1};
     invented_bar_call_ctx ctx = {&recipes_ask_module, &view, &head, payload, &world->recipes_scratch,
                                  sizeof world->recipes_scratch, RECIPES_CALL_REPLY, 0u};
     memcpy(payload, &call, sizeof call);
@@ -186,7 +187,7 @@ bool invented_bar_ask_recipes(invented_bar_world *world, uint16_t tool, const ch
 }
 
 bool invented_bar_ask_knowhow(invented_bar_world *world, uint16_t tool, uint32_t person, const char *arguments) {
-    uint32_t args_len = strlen(arguments) & UINT32_MAX;
+    uint32_t args_len = testfit_u32(strlen(arguments));
     call_request call = invented_bar_request(tool, person, args_len);
     unsigned char payload[sizeof call];
     const ev_view_read reads[4] = {{.state = &world->roles, .bytes = sizeof world->roles},
@@ -194,7 +195,7 @@ bool invented_bar_ask_knowhow(invented_bar_world *world, uint16_t tool, uint32_t
                                    {.state = &world->text, .bytes = sizeof world->text},
                                    {.state = &world->receipts, .bytes = sizeof world->receipts}};
     ev_view view = {.reads = reads, .read_count = 4u, .tail = (const unsigned char *)arguments, .tail_bytes = args_len};
-    ev_head head = {.len = (sizeof call & UINT32_MAX) + args_len,
+    ev_head head = {.len = testfit_u32(sizeof call) + args_len,
                     .kind = KNOWHOW_CALL_ASKED,
                     .seq = 1u,
                     .time_us = (int64_t)INVENTED_NOW_S * INVENTED_BAR_MICROS};

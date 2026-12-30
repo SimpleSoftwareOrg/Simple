@@ -138,13 +138,18 @@ each pool `fuzz-plan` takes `plan`'s group, `reproducible` and `fuzz-passed` tak
 jobs on a pull request. `plan.sh` takes the fewest shards with which each job is estimated to end in that time; when `MOST` do not do, it adds
 the least time with which they do. The estimate of a test job is 100 s + build / 4.6 + test runs / 2.4, in the seconds of action time that
 `timings` has for the job's packages. Fitted to 179 hosted jobs of 55 selections (25 to 28 December 2026): half of them ended within 16 to 19 %,
-nine of ten within 31 to 39 % of it (R² 0.68 for san, 0.76 for release). Most of the rest is the machine, which differs by 30 % either way for the same shard.
+nine of ten within 31 to 39 % of it (R² 0.68 for san, 0.76 for release). In a run of everything a san job takes about 90 s longer
+than that beside a release job (110 jobs of the queue, 30 December 2026: 136 s too short against 42 s), so there `plan.sh` gives san that much less room. Most of the rest is the machine, which differs by 30 % either way for the same shard.
 A package that alone takes longer than a job shall is cut by its tests: a test goes with all targets named after it, everything else with the
-first part. Without that `apps/club/app` alone, in 34 of 40 selections over 100 tests, takes a san job 12 to 21 minutes. Each part builds the package's library
-again, so no part is cut below twice its build time. Putting packages with shared builds together brought 4 % in a calculation that knew the
+first part. Without that `apps/club/app` alone, in 34 of 40 selections over 100 tests, takes a san job 12 to 21 minutes. Each part repeats the shared building
+(the library and its facts), 6 to 15 % of the building of the largest packages (run 52855443150, 31 December 2026), `shared` in `plan.sh`; the rest, the programs of the tests
+and what is judged of them, is divided like their runs. No part is cut below twice its shared building. Until then `plan.sh` took all of the building as repeated: the parts of `apps/club/app`
+ended after 8 to 11 minutes, their estimate kept san at 7 jobs of 12 to 19, and the machines left over went to release (9 jobs of 5 to 8). Calculated for ten merge groups with
+the corrected share and at most 13 instead of 16 jobs, the longest test job takes 9.5 minutes instead of 11.5. Putting packages with shared builds together brought 4 % in a calculation that knew the
 whole graph, so `plan.sh` does not try. A fuzz job is estimated by `fuzz-cut.sh`: 100 s + a quarter of its runs + three quarters of the slowest.
 One fuzz smoke cannot be cut: `posting_view_fuzz` (358 s) lets its job take 7 to 8 minutes where it makes all its tries. A run of everything keeps fixed shards, but in the
-queue its fuzz jobs ("Shared tries") and since 30 December 2026 its test jobs are cut by time too, at most 12 of each: with 3 and 7 fixed shards `apps/club/app` was
+queue its fuzz jobs ("Shared tries") and since 30 December 2026 its test jobs are cut by time too, at most 8 and 16: 12 of each until the fuzz smokes needed half the time
+(10,700 s instead of 21,800). Calculated, the longest test job then takes 12.6 minutes instead of 14.1 and the longest fuzz job 11. With 3 and 7 fixed shards `apps/club/app` was
 whole in one job, which took 22 minutes in the median of nine groups where the others took 12 to 20. The first such run had 185 minutes of test jobs as before (184), its longest 20 minutes instead of 31.
 Of the 7,400 seconds of its twelve test phases the tests explain 4,300: each test program is audited for what it loads (`dl_check`, `needed_check`), which for a test of
 `apps/club/app` takes 6 seconds, and that ran beside the tests, then two at a time. `test.sh` now builds the audits first, with all processors.
@@ -164,7 +169,7 @@ action does not run, so the table of seconds learns nothing from it. The gate pa
 
 **Shared tries.** When the queue tests everything (a file of `.github` or the pin of the gate changed), all behind it wait. Until 30 December 2026 its fuzz jobs were 8 pieces of the
 list in the order of the names, which took 9 to 24 minutes, and `outstore_fuzz` alone made its 20,000 tries on one processor for 18; in 9 of 11 such groups fuzz ended last. Now `fuzz-cut.sh` cuts them by time, at most
-12 jobs, and a smoke of over 120 seconds (54 of 779 in the committed table) makes its ordinary tries with 2 to 3 seeds side by side (`TARGET=1,2,3@5000`, `.github/ci/fuzz-split.sh`): as many tries as before, never fewer than 5,000 with
+8 jobs, and a smoke of over 120 seconds (54 of 779 in the committed table) makes its ordinary tries with 2 to 3 seeds side by side (`TARGET=1,2,3@5000`, `.github/ci/fuzz-split.sh`): as many tries as before, never fewer than 5,000 with
 one seed. Its long run stays one seed of 2,000 tries. What only a longer row of tries with one seed finds, the next full run of `main` finds, which makes all 15,000 ordinary and 2,000 long tries with seed 1, at most 3 hours later, as does the nightly with its own.
 
 | Job | What it does |

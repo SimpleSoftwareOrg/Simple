@@ -123,6 +123,7 @@ const root_club_page clubd_room_blocks_page = {
     .owned = clubd_blocks_owned,
     .need_of = clubd_page_need_of,
     .read_off = clubd_switch_off,
+    .off_note = clubd_switch_off_note,
     .read_press = clubd_switch_press,
     .presses = {.begin = room_press_begin, .step = room_press_step, .drop = room_press_drop},
     .shell = {.bytes = clubd_club_page, .len = CLUBD_CLUB_SHELL_BYTES},

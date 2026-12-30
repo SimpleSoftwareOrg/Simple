@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/staff/assign/tests/assign_fuzz_world.h"
 
 static size_t lead_length(uint8_t lead) {
@@ -159,7 +160,8 @@ static unsigned top_slot(const fuzz_world *held, uint8_t position) {
 static void default_offsets(const fuzz_world *held, shifts_row *row);
 
 static shifts_row add_row(const fuzz_world *held, const staff_put_shift *put) {
-    shifts_row row = {.position = put->position, .slot = (top_slot(held, put->position) + 1u) & UINT8_MAX,
+    uint32_t next_slot = top_slot(held, put->position) + 1u;
+    shifts_row row = {.position = put->position, .slot = next_slot <= UINT8_MAX ? testfit_u8(next_slot) : 0u,
                       .flags = STAFF_ROW_ADDED, .person = put->person, .pay_cents = STAFF_PAY_NONE};
     default_offsets(held, &row);
     fuzz_apply_fixed(&row, put);

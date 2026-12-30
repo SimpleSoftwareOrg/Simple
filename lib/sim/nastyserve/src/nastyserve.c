@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/sim/nastyserve/nastyserve.h"
 
 #include <string.h>
@@ -67,9 +68,12 @@ static bool instead(const nastyserve_order *order, https_reply *reply, https_out
         case NASTYSERVE_BUSY_WAIT:
             *reply = (https_reply){.status = STATUS_BUSY, .exchanged = 1, .retry_after_s = order->value};
             return true;
-        case NASTYSERVE_SERVER_ERROR:
-            *reply = (https_reply){.status = order->value & UINT16_MAX, .exchanged = 1};
+        case NASTYSERVE_SERVER_ERROR: {
+            uint16_t status = 0;
+            if (!core_narrow_u16(order->value, &status)) return false;
+            *reply = (https_reply){.status = status, .exchanged = 1};
             return true;
+        }
         default: return false;
     }
 }

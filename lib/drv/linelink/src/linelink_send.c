@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/linelink/src/linelink_internal.h"
 
 static linewire_message next_line(const linelink *link, linelink_slot *slot) {
@@ -42,11 +43,12 @@ static bool send_some(linelink *link, uint32_t index) {
     punix_cbuf_t rest = {.ptr = slot->send + slot->send_off, .len = slot->send_len - slot->send_off};
     punix_rc_t said = punix_send(&link->listener, index, rest, &put);
     if (said == PUNIX_AGAIN) return false;
-    if (said != PUNIX_OK) {
+    uint32_t moved = 0;
+    if (said != PUNIX_OK || put > rest.len || !core_narrow_u32(put, &moved)) {
         linelink_doom(slot, LINE_CLOSED_GONE);
         return false;
     }
-    slot->send_off += put & UINT32_MAX;
+    slot->send_off += moved;
     slot->moved_ms = link->now_ms;
     return true;
 }

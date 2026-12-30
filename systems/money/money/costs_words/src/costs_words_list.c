@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/money/costs_words/costs_words.h"
 
 enum { COSTS_WORDS_ROW_ROOM = 900, COSTS_WORDS_TODAY_ROWS = 3 };
@@ -24,7 +25,7 @@ typedef struct costs_words_line {
 static const uint8_t costs_words_every[MONEY_COSTS_ID_BYTES];
 
 static costs_when when_of(const costs_words_line *one, uint32_t weekday) {
-    costs_when when = {.day = one->from->day, .weekday = (weekday & UINT8_MAX)};
+    costs_when when = {.day = one->from->day, .weekday = core_at_most_u8(weekday, MONEY_COSTS_WEEKDAYS - 1u)};
     for (uint32_t index = 0; index < MONEY_COSTS_ID_BYTES; index++) when.series[index] = one->series[index];
     return when;
 }
@@ -74,8 +75,12 @@ static uint8_t days_like(const costs_words_answers *answers, uint32_t day) {
 }
 
 static void put_figure(core_buf_t *text, uint8_t how, const costs_rate_answer *rate) {
-    if (how == MONEY_COSTS_SHARE_OF_DOOR) {
-        costs_words_percent(text, (rate->amount & UINT32_MAX));
+    uint32_t percent = 0;
+    if (how == MONEY_COSTS_SHARE_OF_DOOR && rate->amount >= 0 && core_narrow_u32((uint64_t)rate->amount, &percent)) {
+        costs_words_percent(text, percent);
+    } else if (how == MONEY_COSTS_SHARE_OF_DOOR) {
+        costs_words_cents(text, rate->amount);
+        costs_words_text(text, " %");
     } else {
         costs_words_cents(text, rate->amount);
         costs_words_text(text, " EUR");

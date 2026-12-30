@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/money/costs_enter/src/costs_enter_part.h"
 
 typedef struct rate_search {
@@ -97,7 +98,7 @@ bool costs_enter_build(costs_enter_call *call) {
     if (!call->work.back && !amount_shown_at_the_yes(call)) return false;
     call->said.fact = costs_entry_last(book) + 1u;
     call->said.person = call->work.input->person;
-    call->said.reason_bytes = (call->reason.len & UINT16_MAX);
+    call->said.reason_bytes = core_at_most_u16(call->reason.len, MONEY_COSTS_REASON_MAX);
     if (same_as_stored(call)) {
         costs_ask_unchanged(&call->work);
         return false;

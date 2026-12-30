@@ -36,7 +36,7 @@ typedef struct clubd_plan_asked {
 
 typedef struct clubd_plan_desk clubd_plan_desk;
 
-enum { CLUBD_PLAN_OFF_NAMES = 8 };
+enum { CLUBD_PLAN_OFF_COSTS = 7, CLUBD_PLAN_SYSTEM_ON = 8, CLUBD_PLAN_OFF_NAMES = 9 };
 
 extern pageblocks_rules clubd_plan_rules;
 extern const char *const clubd_plan_off_names[CLUBD_PLAN_OFF_NAMES];

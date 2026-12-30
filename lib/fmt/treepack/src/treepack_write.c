@@ -20,7 +20,9 @@ bool treepack_same(const treerows_row *left, const treerows_row *right) {
 }
 
 static void put_byte(core_buf_t *into, size_t value) {
-    uint8_t byte = value & UINT8_MAX;
+    uint8_t byte;
+    if (value > UINT8_MAX) return;
+    byte = value & UINT8_MAX;
     core_buf_put(into, &byte, 1);
 }
 

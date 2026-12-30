@@ -130,7 +130,7 @@ static const unsigned char *blob_window(void *context, const unsigned char *hash
     core_str_t text;
     (void)context;
     if (!find_blob(hash, &text)) return NULL;
-    *bytes = text.len & UINT32_MAX;
+    *bytes = testfit_u32(text.len);
     return (const unsigned char *)text.ptr;
 }
 
@@ -185,7 +185,7 @@ static uint32_t nibble(unsigned char digit) {
 static bool read_order(core_str_t arguments, uint8_t digest[LANDING_DIGEST_BYTES], core_str_t *order) {
     if (arguments.len < LANDING_DIGEST_BYTES * 2) return false;
     for (uint32_t index = 0; index < LANDING_DIGEST_BYTES; index++) {
-        digest[index] = (nibble((unsigned char)arguments.ptr[index * 2]) * 16u + nibble((unsigned char)arguments.ptr[index * 2 + 1])) & UINT8_MAX;
+        digest[index] = testfit_u8(nibble((unsigned char)arguments.ptr[index * 2]) * 16u + nibble((unsigned char)arguments.ptr[index * 2 + 1]));
     }
     return find_blob(digest, order);
 }

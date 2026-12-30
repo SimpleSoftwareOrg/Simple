@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/view/layout/src/layout_internal.h"
 
 enum { NUMBER_BYTES = 8, SECOND_PHONE_PLACE = 2 };
@@ -102,5 +103,5 @@ bool layout_write(const layout *tree, core_buf_t *text) {
 uint32_t layout_length(const layout *tree) {
     layout_pen pen = {.text = NULL};
     write_layout(tree, &pen);
-    return pen.length & UINT32_MAX;
+    return core_at_most_u32(pen.length, UINT32_MAX);
 }

@@ -5,6 +5,7 @@
 #include "apps/club/face/tests/invented/invented_calendar.h"
 #include "apps/club/face/tests/invented/invented_shifts.h"
 #include "lib/base/core/buf.h"
+#include "lib/sim/testfit/testfit.h"
 #include "lib/fmt/jw/jw.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/rt/evdecl/evdecl.h"
@@ -178,7 +179,7 @@ static size_t invented_day_kit_padded_len(const char *bytes, size_t capacity) {
 
 static bool invented_day_kit_match_hostile(const invented_day_text_span *span, bool seen[INVENTED_HOSTILES]) {
     core_buf_t room;
-    uint32_t max_bytes = span->capacity > 1u && span->capacity <= UINT32_MAX ? (span->capacity - 1u) & UINT32_MAX : 0u;
+    uint32_t max_bytes = span->capacity > 1u && span->capacity <= UINT32_MAX ? testfit_u32(span->capacity - 1u) : 0u;
     for (uint32_t number = 1u; number <= INVENTED_HOSTILES; number++) {
         if (!core_buf_init(&room, invented_day_kit_scratch, sizeof invented_day_kit_scratch)) {
             return false;
@@ -318,7 +319,7 @@ static void invented_day_kit_replay_entry(venue_calendar_content *target, const 
     offset = invented_day_kit_append(offset, entry->dress_code, entry->dress_code_bytes);
     offset = invented_day_kit_append(offset, entry->dress_code_bg, entry->dress_code_bg_bytes);
     invented_day_kit_fold_content_kind(target, CALENDAR_EVENT_CONTENT_SET, invented_day_kit_fold_buf,
-                                       offset & UINT32_MAX);
+                                       testfit_u32(offset));
 }
 
 void invented_day_kit_replay_content(const venue_calendar_content *source, venue_calendar_content *target) {
@@ -333,7 +334,7 @@ void invented_day_kit_replay_content(const venue_calendar_content *source, venue
             offset = invented_day_kit_append(offset, entry->tickets,
                                              (size_t)entry->tickets_count * sizeof entry->tickets[0]);
             invented_day_kit_fold_content_kind(target, CALENDAR_EVENT_TICKETS_SET, invented_day_kit_fold_buf,
-                                               offset & UINT32_MAX);
+                                               testfit_u32(offset));
         }
     }
 }

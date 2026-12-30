@@ -22,6 +22,7 @@ c_library(
     name = "bench",
     srcs = ["tests/nights_bench.c"],
     headers = ["tests/nights_bench.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [
         ":nights",
         "//systems/pictures/foreign:foreign",

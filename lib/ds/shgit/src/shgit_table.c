@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/ds/shgit/src/shgit_internal.h"
 
 enum { GAP_HALVES = 2 };
@@ -26,12 +27,11 @@ static void add_file(shgit_run *run, const treerows_row *before, const treerows_
         return;
     }
     file = &memory->files[memory->count];
-    file->before = before;
-    file->after = after;
-    file->added = 0;
-    file->removed = 0;
-    file->binary = false;
-    file->length = path.len & UINT8_MAX;
+    *file = (shgit_file){.before = before, .after = after};
+    if (!core_narrow_u8(path.len, &file->length)) {
+        shgit_too_many(run);
+        return;
+    }
     memcpy(file->path, path.ptr, path.len);
     memory->order[memory->count] = memory->count;
     memory->count++;

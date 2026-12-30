@@ -39,7 +39,7 @@ int32_t core_parse_hex_nibble(char c) {
 
 char core_ascii_lower(char c) {
     unsigned char byte = (unsigned char)c;
-    if (core_ascii_capital(byte)) {
+    if (byte >= 'A' && byte <= 'Z') {
         return (byte - 'A' + 'a') & INT8_MAX;
     }
     return c;

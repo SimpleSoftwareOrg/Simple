@@ -19,7 +19,7 @@ c_library(
     name = "bench",
     srcs = ["tests/house_roles_bench.c"],
     headers = ["tests/house_roles_bench.h"],
-    deps = ["//systems/house/knowhow/catalog:catalog"],
+    deps = ["//lib/sim/testfit:testfit", "//systems/house/knowhow/catalog:catalog"],
     exported_deps = [
         ":house_roles",
         "//lib/rt/evtest:evtest",

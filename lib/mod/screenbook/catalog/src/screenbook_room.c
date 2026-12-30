@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/mod/screenbook/catalog/src/screenbook_inner.h"
 
 uint32_t screenbook_free_place(const screenbook_book *book) {
@@ -106,7 +107,8 @@ screenbook_document *screenbook_open_document(screenbook_book *book, const scree
     place = place_for_one_more(book);
     if (place == SCREENBOOK_DOCUMENTS) return NULL;
     screenbook_document *document = &book->documents[place];
-    *document = (screenbook_document){.whose = name->whose, .kind = name->kind, .name_bytes = name->name.len & UINT8_MAX};
+    *document = (screenbook_document){.whose = name->whose, .kind = name->kind,
+                                      .name_bytes = core_at_most_u8(name->name.len, SCREENBOOK_NAME_BYTES)};
     memcpy(document->name, name->name.ptr, document->name_bytes);
     return document;
 }

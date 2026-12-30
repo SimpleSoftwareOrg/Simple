@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/narrow.h"
 #include "systems/factory_work/task/task_ask/src/task_ask_glue.h"
 
 enum { TASK_ASK_DIGITS = 8, TASK_ASK_TEN = 10 };
@@ -48,11 +49,11 @@ static void task_ask_put(unsigned char *tail, uint32_t *place, const void *bytes
 }
 
 static void task_ask_send(const call_request *call, const task_ask_digits *digits, core_str_t title, ev_out *out) {
-    uint32_t title_bytes = title.len & UINT32_MAX;
+    uint32_t title_bytes = core_at_most_u32(title.len, TASK_TITLE_MAX);
     uint32_t place = 0;
-    task_asked asked = {.caller_id = call->ticket.person, .issue_ref_bytes = digits->len & UINT16_MAX,
+    task_asked asked = {.caller_id = call->ticket.person, .issue_ref_bytes = core_at_most_u16(digits->len, TASK_ASK_DIGITS),
                         .repo_bytes = sizeof TASK_ASK_REPO - 1u, .branch_bytes = sizeof TASK_ASK_BRANCH - 1u,
-                        .title_bytes = title_bytes & UINT16_MAX, .priority = TASK_PRIORITY_NORMAL,
+                        .title_bytes = core_at_most_u16(title_bytes, TASK_TITLE_MAX), .priority = TASK_PRIORITY_NORMAL,
                         .source = TASK_SOURCE_CLI};
     uint32_t tail_bytes = digits->len + asked.repo_bytes + asked.branch_bytes + title_bytes;
     unsigned char *tail = task_ask_emit_task_asked(out, &asked, tail_bytes);

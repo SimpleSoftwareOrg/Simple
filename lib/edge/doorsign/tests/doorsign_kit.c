@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/edge/doorsign/tests/doorsign_kit.h"
 
 #include <stdlib.h>
@@ -90,7 +91,7 @@ static void people_added(doorsign_kit_world *world) {
 
 static void random_filled(doorsign_kit_world *world) {
     for (size_t index = 0; index < sizeof world->random; index++) {
-        world->random[index] = index & UINT8_MAX;
+        world->random[index] = core_at_most_u8(index, DOORTALK_RANDOM_BYTES);
     }
 }
 

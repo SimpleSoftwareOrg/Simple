@@ -267,6 +267,16 @@ static void t_the_book_folds_the_tick_day_and_its_own_raises(ctest_t *test) {
     CHECK_EQ_U64(test, book->raised, 1);
 }
 
+static void t_a_tick_past_u32_seconds_raises_nothing_and_wakes_in_a_minute(ctest_t *test) {
+    static const evtest_event far_future = {.kind = CASES_CLOCK_TICK, .len = sizeof tick, .payload = &tick,
+                                            .time_us = ((int64_t)UINT32_MAX + 100) * 1000000, .stored = true};
+    given_reset();
+    file_kit_due(&file_given, 7, 1, TODAY);
+    CHECK(test, tick_at(0, &far_future));
+    CHECK_EQ_U64(test, evtest_output_count(&kit.bench), 1);
+    CHECK(test, woken_after(0, 60));
+}
+
 CTEST_SUITE("cases_due", {"the_dates_and_the_wake_follow_midnight_and_noon", t_the_dates_and_the_wake_follow_midnight_and_noon},
             {"bans_change_at_noon_and_actions_fall_due_at_midnight", t_bans_change_at_noon_and_actions_fall_due_at_midnight},
             {"counts_take_open_actions_and_ban_edges_of_kept_cases", t_counts_take_open_actions_and_ban_edges_of_kept_cases},
@@ -276,4 +286,6 @@ CTEST_SUITE("cases_due", {"the_dates_and_the_wake_follow_midnight_and_noon", t_t
             {"a_second_tick_on_the_same_day_only_wakes", t_a_second_tick_on_the_same_day_only_wakes},
             {"a_tick_of_unknown_time_raises_nothing_and_asks_again_in_a_minute",
              t_a_tick_of_unknown_time_raises_nothing_and_asks_again_in_a_minute},
+            {"a_tick_past_u32_seconds_raises_nothing_and_wakes_in_a_minute",
+             t_a_tick_past_u32_seconds_raises_nothing_and_wakes_in_a_minute},
             {"the_book_folds_the_tick_day_and_its_own_raises", t_the_book_folds_the_tick_day_and_its_own_raises})

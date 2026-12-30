@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/factory_work/run/run_brief/run_brief.h"
 
 run_brief_slot run_brief_fresh(const run_brief_wanted *want, uint64_t age) {
@@ -65,7 +66,7 @@ uint8_t run_brief_next(const run_brief_slot *slot) {
     if (slot->step == BRIEF_STEP_ISSUE) return noted ? BRIEF_STEP_RULES : BRIEF_STEP_HEAD;
     if (slot->step == BRIEF_STEP_STORE) return noted ? BRIEF_STEP_SCAN : BRIEF_STEP_PUT;
     if (slot->step == BRIEF_STEP_SCAN || slot->step == BRIEF_STEP_PUT) return BRIEF_STEP_PUT;
-    return (slot->step + 1u) & UINT8_MAX;
+    return core_at_most_u8(slot->step + 1u, BRIEF_STEPS);
 }
 
 uint8_t run_brief_refusal(const run_brief_table *table, const run_brief_wanted *want) {

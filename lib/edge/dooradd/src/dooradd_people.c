@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/edge/dooradd/src/dooradd_internal.h"
 #include "lib/mod/acts/catalog/acts_rules.h"
 #include "lib/mod/passkeys/catalog/passkeys_rules.h"
@@ -133,10 +134,11 @@ uint32_t dooradd_next(uint32_t last, uint32_t given) {
 }
 
 static bool still_there(const dooradd_setup *setup, const dooradd_use_row *used) {
+    uint32_t invite_id = 0;
     if (used->sort == DOORADD_USED_ACT) {
         return acts_of(setup->acts, used->number) != NULL;
     }
-    return people_invite_of(setup->invites, used->number & UINT32_MAX) != NULL;
+    return core_narrow_u32(used->number, &invite_id) && people_invite_of(setup->invites, invite_id) != NULL;
 }
 
 bool dooradd_used(const dooradd_given *given, uint8_t sort, uint64_t number) {

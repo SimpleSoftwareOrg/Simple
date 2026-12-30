@@ -6,7 +6,7 @@
 enum { BEYOND_CORES = 30, PERCENT = 100, STOPPED_RUN_PARTS = 2 };
 
 static uint32_t clipped(uint64_t amount) {
-    return placesim_smaller(amount, UINT32_MAX) & UINT32_MAX;
+    return core_at_most_u32(amount, UINT32_MAX);
 }
 
 static uint64_t rate_of(uint64_t threads, const placesim_machine *machine) {

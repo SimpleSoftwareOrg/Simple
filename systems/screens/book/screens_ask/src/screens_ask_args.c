@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/screendoc/screendoc.h"
 #include "systems/screens/book/screens_ask/src/screens_ask_part.h"
 
@@ -36,8 +37,14 @@ bool screens_ask_name(screens_ask_run *run, screenbook_name *name) {
 
 args_rc screens_ask_count(screens_ask_run *run, const args_field *field, uint32_t *count) {
     uint64_t value = 0;
+    uint32_t narrowed = 0;
     args_rc got = args_u64(&run->reader, field, &value);
-    *count = got == ARGS_GIVEN ? value & UINT32_MAX : 0;
+    if (got == ARGS_GIVEN && !core_narrow_u32(value, &narrowed)) {
+        screens_ask_refuse(run, field->wrong);
+        *count = 0;
+        return ARGS_FAILED;
+    }
+    *count = got == ARGS_GIVEN ? narrowed : 0;
     return got;
 }
 

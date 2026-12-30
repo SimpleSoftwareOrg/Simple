@@ -161,7 +161,7 @@ c_library(
     name = "day_stage",
     srcs = ["tests/face_day_stage.c"],
     headers = ["tests/face_day_stage.h"],
-    deps = ["//lib/fmt/eutime:eutime", "//systems/venue/staff/catalog:catalog", "//systems/venue/staff/view_shifts:view_shifts"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit", "//systems/venue/staff/catalog:catalog", "//systems/venue/staff/view_shifts:view_shifts"],
     exported_deps = [
         "//lib/base/core:core",
         "//systems/house/knowhow/knowhow_keep:knowhow_keep",
@@ -218,6 +218,8 @@ c_test(name = "face_night_words_test", srcs = ["tests/face_night_words_test.c"],
 
 c_test(name = "face_bar_words_test", srcs = ["tests/face_bar_words_test.c"], deps = [":day_kit", ":say_kit"])
 
+c_test(name = "face_system_words_test", srcs = ["tests/face_system_words_test.c"], deps = [":day_kit", ":say_kit"])
+
 c_test(name = "face_day_night_test", srcs = ["tests/face_day_night_test.c"], deps = [":day_kit"])
 
 c_test(name = "face_tonight_test", srcs = ["tests/face_tonight_test.c"],
@@ -264,6 +266,7 @@ c_library(
     name = "know_stage",
     srcs = ["tests/face_know_stage.c"],
     headers = ["tests/face_know_stage.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [":day_stage", "//apps/club/face/tests/invented:families"],
 )
 

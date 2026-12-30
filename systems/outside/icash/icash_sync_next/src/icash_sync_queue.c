@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "systems/outside/icash/icash_sync_next/icash_sync_next.h"
 
 static uint32_t length_of(const icash_sync_sync *sync) {
@@ -27,7 +28,7 @@ void icash_sync_queue_pop(icash_sync_sync *sync) {
     if (sync->queue_len == 0) return;
     sync->queue[head] = 0;
     sync->queue_head = (head + 1u) % ICASH_SYNC_QUEUE_CAP;
-    sync->queue_len = (length_of(sync) - 1u) & UINT16_MAX;
+    sync->queue_len = core_at_most_u16(length_of(sync) - 1u, ICASH_SYNC_QUEUE_CAP - 1u);
 }
 
 void icash_sync_remember(icash_sync_sync *sync, uint32_t receipt, uint8_t status) {

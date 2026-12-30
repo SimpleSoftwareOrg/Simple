@@ -3,6 +3,8 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
+
 #include "apps/factory/said/src/said_event.h"
 
 void said_begin(said_work *work, const scan_key *key, const said_list_head *head) {
@@ -42,7 +44,7 @@ static void add(said_work *work, const char *bytes, size_t len) {
         return;
     }
     memcpy(work->line + work->used, bytes, len);
-    work->used += len & UINT32_MAX;
+    work->used += core_at_most_u32(len, sizeof work->line - work->used);
 }
 
 void said_feed(said_work *work, const char *bytes, size_t len) {

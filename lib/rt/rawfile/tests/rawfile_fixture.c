@@ -89,7 +89,7 @@ bool fixture_visit_record(void *context, const rawfile_record *record) {
 
 static void fill_payload(unsigned char *payload, uint64_t seq, uint32_t len) {
     uint32_t index;
-    for (index = 0; index < len; index++) payload[index] = (seq * 7u + index) & 0xFFu;
+    for (index = 0; index < len; index++) payload[index] = testfit_low_u8((int64_t)(seq * 7u + index));
 }
 
 uint32_t fixture_put_sized(unsigned char *where, uint32_t cap, uint64_t seq, uint32_t len) {

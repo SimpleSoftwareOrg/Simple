@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/mod/notice/keep/src/keep_glue.h"
 #include "lib/mod/notice/keep/src/notice_keep_inner.h"
 
@@ -53,8 +54,7 @@ static void change(notice_keep_job *job, uint32_t place, const entry_wish *wish)
     const notice_row *row = &job->book->rows[place];
     notice_kept kept = {.number = row->kept.number, .since_s = row->kept.since_s, .level = wish->level,
                         .step = row->how == 0 ? row->kept.step : wish->first, .raise = *wish->raise};
-    kept.change = (row->kept.change + 1u) & UINT16_MAX;
-    say_kept(job, &kept, wish->tail);
+    if (core_narrow_u16(row->kept.change + 1u, &kept.change)) say_kept(job, &kept, wish->tail);
 }
 
 static bool place_ready(notice_keep_job *job) {

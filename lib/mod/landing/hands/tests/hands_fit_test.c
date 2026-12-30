@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "lib/mod/landing/hands/src/hands_part.h"
 #include "lib/mod/landing/hands/tests/hands_kit.h"
 
 enum { STACK = 3 };
@@ -334,6 +335,36 @@ static void t_a_landing_taken_back_is_not_known(ctest_t *test) {
     CHECK(test, event.wanted == order && event.result == LANDING_FITTED_NOT_KNOWN && event.takes_back == 1 && event.change == 0);
 }
 
+static uint32_t bad_layout_emitted;
+
+static unsigned char *bad_layout_reserve(ev_out *out, uint16_t kind, uint32_t len) {
+    (void)out;
+    (void)kind;
+    (void)len;
+    bad_layout_emitted++;
+    return NULL;
+}
+
+static void bad_layout_commit(ev_out *out) {
+    (void)out;
+}
+
+static void t_two_steps_with_bad_layout_emit_nothing(ctest_t *test) {
+    static hands_scratch scratch;
+    static const uint16_t slots[HANDS_BIND_COUNT] = {0};
+    const ev_view view = {.slots = slots, .slot_count = HANDS_BIND_COUNT};
+    const ev_head head = {.seq = 1};
+    ev_out out = {.reserve = bad_layout_reserve, .commit = bad_layout_commit};
+    static hands_order row = {.order = 1, .what = LANDING_FIT_TREES, .count = 2, .id_bytes = LANDING_ID_BYTES_LEAST,
+                              .named = {{.change = 1, .version = 1}, {.change = 2, .version = 1}}};
+    hands_step step = {.view = &view, .head = &head, .out = &out, .scratch = &scratch};
+    say(LANDORDER_FITTED_FITS, 2);
+    said.step[1].layout = 0;
+    bad_layout_emitted = 0;
+    CHECK(test, !hands_tell_fitted(&step, &row, &said));
+    CHECK_EQ_U64(test, bad_layout_emitted, 0);
+}
+
 CTEST_SUITE("hands_fit", {"the_order_of_a_fit", t_the_order_of_a_fit},
             {"a_fit_starts_the_program", t_a_fit_starts_the_program},
             {"a_fit_that_fits", t_a_fit_that_fits},
@@ -351,4 +382,5 @@ CTEST_SUITE("hands_fit", {"the_order_of_a_fit", t_the_order_of_a_fit},
             {"a_conflict_without_a_path", t_a_conflict_without_a_path},
             {"not_here_among_three", t_not_here_among_three},
             {"folders_that_are_too_long", t_folders_that_are_too_long},
-            {"a_landing_taken_back_is_not_known", t_a_landing_taken_back_is_not_known})
+            {"a_landing_taken_back_is_not_known", t_a_landing_taken_back_is_not_known},
+            {"two_steps_with_bad_layout_emit_nothing", t_two_steps_with_bad_layout_emit_nothing})

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/parse.h"
 #include "lib/fmt/jutf8/jutf8.h"
 #include "lib/fmt/talkform/src/talkform_internal.h"
@@ -77,8 +78,9 @@ static talkform_reason keep_default(talkform *form, core_str_t value) {
 
 static talkform_reason keep_minutes(talkform *form, core_str_t value) {
     uint64_t number = 0;
-    if (!number_of(value, TALKFORM_MINUTES_LEAST, TALKFORM_MINUTES_MOST, &number)) return TALKFORM_BAD_NUMBER;
-    form->minutes = number & UINT32_MAX;
+    if (!number_of(value, TALKFORM_MINUTES_LEAST, TALKFORM_MINUTES_MOST, &number) || !core_narrow_u32(number, &form->minutes)) {
+        return TALKFORM_BAD_NUMBER;
+    }
     return TALKFORM_OK;
 }
 

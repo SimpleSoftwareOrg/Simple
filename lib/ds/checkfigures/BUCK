@@ -24,6 +24,7 @@ c_library(
         "tests/checkfigures_kit.h",
         "tests/checkfigures_model.h",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [":checkfigures"],
 )
 

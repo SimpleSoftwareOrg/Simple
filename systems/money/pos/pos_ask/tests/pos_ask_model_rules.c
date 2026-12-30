@@ -84,11 +84,13 @@ uint32_t model_category(const items_menu *menu, const char *text) {
     return by_number(menu, text);
 }
 
+static const uint64_t model_new_product_bit = 4294967296u;
+
 uint32_t model_product(const items_menu *menu, uint64_t number) {
     items_view shown;
     uint32_t key = 0;
-    if (number > UINT32_MAX) key = number & UINT32_MAX;
-    if (number <= UINT32_MAX) key = items_key_of_pos_id(menu, testfit_u32(number));
+    if (number >= model_new_product_bit) key = testfit_u32(number - model_new_product_bit);
+    if (number < model_new_product_bit) key = items_key_of_pos_id(menu, testfit_u32(number));
     if (key == 0u || !items_item_view(menu, key, &shown)) return 0;
     return key;
 }

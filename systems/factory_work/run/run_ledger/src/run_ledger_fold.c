@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/factory_work/run/run_ledger/src/run_ledger_apply.h"
 #include "systems/factory_work/run/steps/steps.h"
 
@@ -144,7 +145,7 @@ void run_ledger_apply_brief_titled(run_ledger_book *book, const ev_head *head, c
     if (row == NULL || title.len > sizeof row->title) return;
     memset(row->title, 0, sizeof row->title);
     memcpy(row->title, title.bytes, title.len);
-    row->title_bytes = title.len & UINT16_MAX;
+    row->title_bytes = core_at_most_u16(title.len, sizeof row->title);
 }
 
 void run_ledger_apply_clone_based(run_ledger_book *book, const ev_head *head, const run_clone_based *event) {

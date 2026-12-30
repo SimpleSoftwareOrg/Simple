@@ -3,6 +3,8 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
+
 enum { AREA_BYTES = 65536, JOURNAL_BYTES = 2097152, STEP_BYTES = 32768 };
 
 static const int64_t start_us = INT64_C(1700000000000000);
@@ -73,7 +75,7 @@ uint64_t marks_bench_next_seq(void) {
 }
 
 marks_key marks_bench_key(uint8_t job, uint8_t work_class, const char *model) {
-    return (marks_key){.model = model, .model_bytes = strlen(model) & UINT16_MAX, .job = job, .work_class = work_class};
+    return (marks_key){.model = model, .model_bytes = testfit_u16(strlen(model)), .job = job, .work_class = work_class};
 }
 
 uint64_t marks_bench_pack_role(const marks_bench_role_req *req) {
@@ -88,7 +90,7 @@ uint8_t marks_bench_ask_raw(const crew_asked *asked, const unsigned char *text, 
     if (len > CREW_TEXT_MOST) return 0;
     memcpy(record, asked, sizeof *asked);
     if (len > 0) memcpy(record + sizeof *asked, text, len);
-    if (!step(CREW_KIND_ASKED, record, (sizeof *asked + len) & UINT32_MAX)) return 0;
+    if (!step(CREW_KIND_ASKED, record, testfit_u32(sizeof *asked + len))) return 0;
     if (marks_bench_count(CREW_KIND_ANSWERED) != 1) return 0;
     if (!marks_bench_output(CREW_KIND_ANSWERED, 0, &answered, sizeof answered)) return 0;
     if (answered.asked != seq) return 0;
@@ -97,29 +99,29 @@ uint8_t marks_bench_ask_raw(const crew_asked *asked, const unsigned char *text, 
 }
 
 uint8_t marks_bench_ask_exam(uint64_t person, uint8_t caller, const char *row, uint64_t *made) {
-    uint32_t len = strlen(row) & UINT32_MAX;
-    crew_asked asked = {.person = person, .what = CREW_ASK_EXAM, .caller = caller, .text_bytes = len & UINT16_MAX};
+    uint32_t len = testfit_u32(strlen(row));
+    crew_asked asked = {.person = person, .what = CREW_ASK_EXAM, .caller = caller, .text_bytes = testfit_u16(len)};
     return marks_bench_ask_raw(&asked, (const unsigned char *)row, len, made);
 }
 
 uint8_t marks_bench_ask_role(const marks_bench_role_req *req, uint64_t *made) {
-    uint32_t len = strlen(req->model) & UINT32_MAX;
+    uint32_t len = testfit_u32(strlen(req->model));
     crew_asked asked = {.person = req->person, .about = req->exam, .value = marks_bench_pack_role(req),
-                        .what = CREW_ASK_ROLE, .caller = req->caller, .text_bytes = len & UINT16_MAX};
+                        .what = CREW_ASK_ROLE, .caller = req->caller, .text_bytes = testfit_u16(len)};
     return marks_bench_ask_raw(&asked, (const unsigned char *)req->model, len, made);
 }
 
 uint64_t marks_bench_give_seat(uint64_t item, uint8_t job, uint8_t work_class, const char *model) {
     static _Alignas(8) unsigned char record[sizeof(crew_seat_given) + CREW_MODEL_MOST];
     uint64_t seq = marks_bench_next_seq();
-    uint32_t len = strlen(model) & UINT32_MAX;
+    uint32_t len = testfit_u32(strlen(model));
     crew_seat_given given = {.asked = seq, .item = item, .goal = item, .account = 1, .person = MARKS_BENCH_OWNER,
-                             .model_bytes = len & UINT16_MAX, .job = job, .work_class = work_class,
+                             .model_bytes = testfit_u16(len), .job = job, .work_class = work_class,
                              .program = CREW_CLAUDE_CODE, .reason = CREW_GIVEN_FIRST};
     if (len > CREW_MODEL_MOST) return 0;
     memcpy(record, &given, sizeof given);
     memcpy(record + sizeof given, model, len);
-    return step(CREW_KIND_SEAT_GIVEN, record, (sizeof given + len) & UINT32_MAX) ? seq : 0;
+    return step(CREW_KIND_SEAT_GIVEN, record, testfit_u32(sizeof given + len)) ? seq : 0;
 }
 
 bool marks_bench_end_seat(uint64_t run, uint8_t verdict, uint8_t item_end) {
@@ -140,20 +142,20 @@ bool marks_bench_judge(const crew_work_judged *event) {
 
 bool marks_bench_raw_exam_done(const crew_exam_done *event, const char *model) {
     static _Alignas(8) unsigned char record[sizeof(crew_exam_done) + CREW_MODEL_MOST];
-    uint32_t len = strlen(model) & UINT32_MAX;
+    uint32_t len = testfit_u32(strlen(model));
     if (len > CREW_MODEL_MOST) return false;
     memcpy(record, event, sizeof *event);
     memcpy(record + sizeof *event, model, len);
-    return step(CREW_KIND_EXAM_DONE, record, (sizeof *event + len) & UINT32_MAX);
+    return step(CREW_KIND_EXAM_DONE, record, testfit_u32(sizeof *event + len));
 }
 
 bool marks_bench_raw_role_set(const crew_role_set *event, const char *model) {
     static _Alignas(8) unsigned char record[sizeof(crew_role_set) + CREW_MODEL_MOST];
-    uint32_t len = strlen(model) & UINT32_MAX;
+    uint32_t len = testfit_u32(strlen(model));
     if (len > CREW_MODEL_MOST) return false;
     memcpy(record, event, sizeof *event);
     memcpy(record + sizeof *event, model, len);
-    return step(CREW_KIND_ROLE_SET, record, (sizeof *event + len) & UINT32_MAX);
+    return step(CREW_KIND_ROLE_SET, record, testfit_u32(sizeof *event + len));
 }
 
 bool marks_bench_land_accepted(uint64_t item, uint8_t job, uint8_t work_class, const char *model) {

@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/mediaserve/src/mserve_internal.h"
 #include "lib/fmt/jnum/jnum.h"
 #include "lib/fmt/jpull/jpull.h"
@@ -69,9 +70,7 @@ static bool field_set(wish_reader *reader, mserve_wish *wish) {
     if (next(reader) == JP_ERROR) return false;
     if (field == WISH_BYTES) return number_of(reader, UINT64_MAX, &wish->bytes);
     if (field != WISH_CASE) return word_set(reader, field, wish);
-    if (!number_of(reader, UINT32_MAX, &number)) return false;
-    wish->case_id = number & UINT32_MAX;
-    return true;
+    return number_of(reader, UINT32_MAX, &number) && core_narrow_u32(number, &wish->case_id);
 }
 
 static core_str_t text_of(const unsigned char *bytes, size_t len) {

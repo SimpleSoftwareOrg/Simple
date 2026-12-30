@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/factory_crew/work/costs/src/costs_glue.h"
 
 static bool begin(const ev_view *view, const ev_head *head, ev_out *out, costs_turn *turn) {
@@ -52,7 +53,7 @@ void costs_on_asked(const ev_view *view, const ev_head *head, const crew_asked *
     answered.result = price_result(&turn, event);
     if (answered.result == CREW_DONE) {
         priced = (crew_goal_priced){.goal = event->about, .person = event->person,
-                                    .price_ppm = event->value & UINT32_MAX};
+                                    .price_ppm = core_at_most_u32(event->value, UINT32_MAX)};
         if (costs_emit_goal_priced(out, &priced)) {
             costs_book_on_goal_priced(turn.after, head, &priced);
             maybe_emit_goal_over(&turn, event->about, &over_emitted);

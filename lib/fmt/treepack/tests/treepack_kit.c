@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "lib/fmt/treepack/tests/treepack_kit.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     FOLDERS = 8,
@@ -131,7 +132,7 @@ bool treepack_kit_zero_base(const treerows_base *base) {
 }
 
 static uint32_t draw_below(simrng_t *random, uint32_t limit) {
-    return simrng_below(random, limit) & UINT32_MAX;
+    return testfit_u32(simrng_below(random, limit));
 }
 
 static void add_folder_children(simrng_t *random, treepack_kit_tree *tree, uint32_t folder) {
@@ -144,7 +145,7 @@ static void add_folder_children(simrng_t *random, treepack_kit_tree *tree, uint3
         if (draw_below(random, CHANCES) == 0) continue;
         path[4] = treepack_kit_digits[name];
         mode = treepack_kit_modes[draw_below(random, MODES)];
-        text = (draw_below(random, TEXTS) + 1u) & UINT8_MAX;
+        text = testfit_u8(draw_below(random, TEXTS) + 1u);
         size = mode == TREEROWS_REPOSITORY ? 0u : text * treepack_kit_wide_size;
         row = treepack_kit_row(mode, size, text);
         put(tree, path, &row);
@@ -172,7 +173,7 @@ static size_t put_fixed_row(uint8_t *out, size_t place, const fixed_row *row) {
     place++;
     out[place] = row->shared;
     place++;
-    out[place] = length & UINT8_MAX;
+    out[place] = testfit_u8(length);
     place++;
     memcpy(out + place, row->suffix, length);
     place += length;

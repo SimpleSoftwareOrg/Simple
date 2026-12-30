@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/mod/relbook/tests/relbook_story.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { OTHERS = 2000, SECOND_MICROS = 1000000 };
 
@@ -57,9 +58,9 @@ static uint32_t put_order(const relbook_story *story) {
     memset(event.new_digest, story->after, sizeof event.new_digest);
     memset(event.commit, RELBOOK_STORY_COMMIT, 20);
     memset(event.mark, story->nobody ? 0 : 9, sizeof event.mark);
-    event.name_bytes = strlen(story->system) & UINT16_MAX;
-    event.plan_bytes = strlen(story->plan) & UINT16_MAX;
-    event.declaration_bytes = strlen(story->declaration) & UINT16_MAX;
+    event.name_bytes = testfit_u16(strlen(story->system));
+    event.plan_bytes = testfit_u16(strlen(story->plan));
+    event.declaration_bytes = testfit_u16(strlen(story->declaration));
     length = put(put(put(length, story->system), story->plan), story->declaration);
     memcpy(record, &event, sizeof event);
     return length;
@@ -191,7 +192,7 @@ static bool runs(release_found_live *event, const char *system, uint8_t digest, 
     memset(event->digest, digest, sizeof event->digest);
     memset(event->before, before, sizeof event->before);
     event->journal_line = 5;
-    event->name_bytes = strlen(system) & UINT16_MAX;
+    event->name_bytes = testfit_u16(strlen(system));
     length = put(length, system);
     memcpy(record, event, sizeof *event);
     return relbook_bench_step(RELBOOK_BENCH_FOUND_LIVE, record, length);
@@ -210,7 +211,7 @@ bool relbook_story_went_back(uint32_t project, uint8_t digest, uint8_t before) {
 bool relbook_story_tick(uint32_t seconds) {
     clock_tick event = {.missed = 0};
     relbook_bench_pass(seconds);
-    event.at_s = relbook_bench_now() < 0 ? 0u : (relbook_bench_now() / SECOND_MICROS) & UINT32_MAX;
+    event.at_s = relbook_bench_now() < 0 ? 0u : testfit_low_u32(relbook_bench_now() / SECOND_MICROS);
     return relbook_bench_step(RELBOOK_BENCH_TICK, &event, sizeof event);
 }
 

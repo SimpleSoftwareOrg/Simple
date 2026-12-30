@@ -28,7 +28,7 @@ static const char *const world_nights[] = {"2000-01-03", "2026-11-12", "2026-11-
 static void world_event_id(uint8_t identity[STAFF_ID_BYTES], unsigned number) {
     memset(identity, 0, STAFF_ID_BYTES);
     identity[0] = EVENT_MARK;
-    identity[1] = number & UINT8_MAX;
+    identity[1] = testfit_u8(number);
 }
 
 static bool world_shift_put(const world_shift *shift) {

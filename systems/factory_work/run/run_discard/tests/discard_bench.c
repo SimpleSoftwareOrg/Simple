@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/factory_work/run/run_discard/tests/discard_bench.h"
 
 enum { BENCH_AREA = 262144, BENCH_STEP = 131072, BENCH_JOURNAL = 2097152, BENCH_SECOND = 1000000, BENCH_LEFT_S = 60 };
@@ -103,7 +104,7 @@ uint64_t discard_bench_step(uint64_t run_id, uint8_t step) {
     for (uint32_t index = 0; index < RUN_DISCARD_SLOTS; index++) {
         const run_discard_slot *slot = &bench_state.slots[index];
         if (slot->state != RUN_DISCARD_WORKING || slot->run_id != run_id) continue;
-        return steps_id(slot->seq, (STEPS_DISCARD_FIRST + step) & UINT8_MAX);
+        return steps_id(slot->seq, testfit_u8(STEPS_DISCARD_FIRST + step));
     }
     return 0;
 }

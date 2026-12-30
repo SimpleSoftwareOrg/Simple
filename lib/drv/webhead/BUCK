@@ -36,6 +36,7 @@ c_library(
     name = "webhead_session_kit",
     srcs = ["tests/webhead_session_kit.c"],
     headers = ["tests/webhead_session_kit.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [
         ":webhead",
         "//lib/drv/media:media_kit",

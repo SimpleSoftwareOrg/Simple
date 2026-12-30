@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/base/core/hex.h"
+#include "lib/base/core/narrow.h"
 #include "systems/factory_work/run/run_clone/src/run_clone_glue.h"
 #include "systems/factory_work/run/run_names/run_names.h"
 
@@ -65,8 +66,9 @@ static void tail_base(run_clone_tail *tail, const run_clone_slot *slot) {
 static run_wanted step_want(const run_clone_slot *slot, uint8_t step, const run_clone_tail *tail) {
     run_wanted want = {.run_id = clone_step_id(slot->run_id, step), .task_id = slot->task_id,
                        .wall_limit_ms = RUN_CLONE_STEP_WALL_MS, .arg_count = tail->args > 0u ? 1u : 0u,
-                       .program_bytes = tail->program & UINT16_MAX, .cwd_bytes = tail->cwd & UINT16_MAX,
-                       .args_bytes = tail->args & UINT32_MAX, .stream_mask = RUN_CLONE_STREAMS};
+                       .program_bytes = core_at_most_u16(tail->program, RUN_CLONE_TAIL_MAX),
+                       .cwd_bytes = core_at_most_u16(tail->cwd, RUN_CLONE_TAIL_MAX),
+                       .args_bytes = core_at_most_u32(tail->args, RUN_CLONE_TAIL_MAX), .stream_mask = RUN_CLONE_STREAMS};
     return want;
 }
 
@@ -79,7 +81,7 @@ static void send_step(ev_out *out, const run_clone_slot *slot, uint8_t step, con
     if (step == CLONE_STEP_APPLY && hash != NULL) tail_hash(&tail, hash);
     if (step == CLONE_STEP_DIFF) tail_base(&tail, slot);
     want = step_want(slot, step, &tail);
-    rest = run_clone_emit_wanted(out, &want, tail.used & UINT32_MAX);
+    rest = run_clone_emit_wanted(out, &want, core_at_most_u32(tail.used, RUN_CLONE_TAIL_MAX));
     if (rest == NULL) return;
     memcpy(rest, tail.bytes, tail.used);
     ev_commit(out);

@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/view/screendoc/src/screendoc_internal.h"
 
 static const char *const setting_template[] = {"path", "componentId"};
@@ -70,15 +71,21 @@ static bool setting_calendar_entry(const screendoc_spot *spot, core_str_t name, 
     return true;
 }
 
+static bool setting_fits(const screendoc_spot *spot, core_str_t name, uint32_t index) {
+    return setting_free(spot, name, index) && setting_calendar_entry(spot, name, index) && setting_series(spot, name, index);
+}
+
 void screendoc_place(const screendoc_spot *spot, const json_value_t *given, const screendoc_column *under) {
     screendoc_judge *judge = spot->judge;
     core_str_t name = screendoc_text(given);
     uint32_t index = screendoc_part_named(judge->doc, name);
-    if (!setting_free(spot, name, index) || !setting_calendar_entry(spot, name, index) || !setting_series(spot, name, index)) return;
+    uint8_t above = 0;
+    if (!setting_fits(spot, name, index)) return;
+    if (!core_narrow_u8(setting_number_of(judge->doc, spot->part), &above) || above > SCREENDOC_PARTS_MAX) return;
     screendoc_part *part = &judge->doc->parts[index];
     part->placed = true;
     part->depth = spot->part->depth + 1;
-    part->above = setting_number_of(judge->doc, spot->part) & UINT8_MAX;
+    part->above = above;
     part->button = screendoc_is(spot->part->value, "Button") ? setting_number_of(judge->doc, spot->part) : spot->part->button;
     part->table = under == NULL ? spot->part->table : under->table;
     part->shape = under == NULL ? spot->part->shape : under->shape;

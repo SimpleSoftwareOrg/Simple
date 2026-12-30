@@ -6,6 +6,7 @@
 #include "apps/club/clubd/plan/clubd_page_reads.h"
 #include "apps/club/clubd/plan/clubd_page_strip.h"
 #include "apps/club/face/reach/face_states.h"
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
 
@@ -17,15 +18,20 @@ static const may_person plan_viewer = {.flags = MAY_IS_ACTIVE | MAY_IS_OWNER};
 static const char *const plan_viewer_pages[] = {"tonight", "nights", "night", "shifts", "bar", "group",
                                                 "product", "knowhow", "article", "posts", "post", "menu"};
 const char *const clubd_plan_off_names[CLUBD_PLAN_OFF_NAMES] = {"/nights", "/shifts", "/bar", "/knowhow", "/posts", "/night/{night}/money",
-                                                             "/money/{month}", "costs"};
+                                                             "/money/{month}", "costs", "system-on"};
 
 typedef struct plan_off_page {
     const char *page;
     uint32_t bit;
+    bool must_be_named;
+    uint8_t reserved[3];
 } plan_off_page;
 
-static const plan_off_page plan_off_pages[CLUBD_PLAN_CLOSED] = {{"nights", 0}, {"shifts", 1}, {"bar", 2}, {"knowhow", 3}, {"posts", 4},
-                                                             {"money_night", 5}, {"sold_night", 5}, {"money", 6}, {"money_month", 6}};
+static const plan_off_page plan_off_pages[CLUBD_PLAN_CLOSED] = {
+    {.page = "nights", .bit = 0},      {.page = "shifts", .bit = 1},     {.page = "bar", .bit = 2},
+    {.page = "knowhow", .bit = 3},     {.page = "posts", .bit = 4},      {.page = "money_night", .bit = 5},
+    {.page = "sold_night", .bit = 5},  {.page = "money", .bit = 6},      {.page = "money_month", .bit = 6},
+    {.page = "system", .bit = CLUBD_PLAN_SYSTEM_ON, .must_be_named = true}};
 
 static bool plan_named(const char *name, const char *wanted) {
     return strcmp(name, wanted) == 0;
@@ -77,13 +83,14 @@ const pageaddress_row *clubd_plan_row_in(clubd_plan_desk *desk, const char *page
 void clubd_plan_off_set_in(clubd_plan_desk *desk, uint64_t off_bits) {
     uint32_t count = 0;
     for (uint32_t index = 0; index < CLUBD_PLAN_CLOSED; index++) {
-        if ((off_bits >> plan_off_pages[index].bit & 1) == 0) continue;
+        bool named = (off_bits >> plan_off_pages[index].bit & 1) != 0;
+        if (named == plan_off_pages[index].must_be_named) continue;
         desk->closed[count] = plan_off_pages[index].page;
         count++;
     }
     clubd_pages_close(&desk->screens->pages, desk->closed, count);
     clubd_pages_close(&desk->tried, desk->closed, count);
-    desk->off_costs = (off_bits >> (CLUBD_PLAN_OFF_NAMES - 1) & 1) != 0;
+    desk->off_costs = (off_bits >> CLUBD_PLAN_OFF_COSTS & 1) != 0;
 }
 
 bool clubd_plan_costs_off(const clubd_plan_desk *desk) {
@@ -286,7 +293,11 @@ static bool plan_links(clubd_plan_desk *desk, const clubd_plan_facts *facts, con
         const root_page_link *link = &facts->links[index];
         if (!plan_link_opens(facts, person, link)) continue;
         const bool is_store = core_str_eq(link->name, core_str_from_cstr("store"));
-        if (is_store) page->link_count += clubd_page_store_links(link->address, facts->keys, &desk->now.store, &desk->now.links[page->link_count]) & UINT32_MAX;
+        if (is_store) {
+            page->link_count += core_at_most_u32(
+                clubd_page_store_links(link->address, facts->keys, &desk->now.store, &desk->now.links[page->link_count]),
+                CLUBD_STORE_LINKS);
+        }
         if (is_store) continue;
         desk->now.links[page->link_count] = (blockpage_link){.name = link->name, .address = link->address};
         page->link_count++;

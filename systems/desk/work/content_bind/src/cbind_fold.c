@@ -1,7 +1,10 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/httpdef/httpdef.h"
 #include "systems/desk/work/content_bind/src/cbind_internal.h"
+
+enum { CBIND_IMAGE_MASK_MAX = (1u << WORK_CONTENT_IMAGES_MAX) - 1u };
 
 static bool cbind_images_valid(const unsigned char *tail, uint8_t count) {
     work_club_image_ref ref;
@@ -46,7 +49,7 @@ uint8_t cbind_job_precheck(const work_club_job_content *event, const work_club_i
     text_err = cbind_text_precheck(event);
     if (text_err != WORK_FAIL_NONE) return text_err;
     for (uint8_t idx = 0u; idx < event->image_count; idx++) {
-        *out_slot = cbind_u8_of((uint32_t)idx + 1u);
+        *out_slot = core_at_most_u8((uint32_t)idx + 1u, WORK_CONTENT_IMAGES_MAX);
         if (cbind_all_zero(images[idx].blob_hash, WORK_CONTENT_HASH_BYTES) || images[idx].byte_len == 0u) {
             return WORK_FAIL_BAD_CONTENT;
         }
@@ -174,11 +177,11 @@ static void cbind_store_text_envelope(content_bind_state *state, const outcall_a
 }
 
 static void cbind_store_image_envelope(content_bind_state *state, const outcall_answered_headers *event) {
-    uint8_t slot = cbind_u8_of((uint32_t)state->fetch_slot - 1u);
-    if (slot >= state->job.image_count || slot >= WORK_CONTENT_IMAGES_MAX) return;
+    if (state->fetch_slot == 0u || state->fetch_slot > state->job.image_count || state->fetch_slot > WORK_CONTENT_IMAGES_MAX) return;
+    uint8_t slot = core_at_most_u8((uint32_t)state->fetch_slot - 1u, WORK_CONTENT_IMAGES_MAX - 1u);
     memcpy(state->stored_image_hash[slot], state->job.images[slot].blob_hash, WORK_CONTENT_HASH_BYTES);
     memcpy(state->stored_image_envelope[slot], event->blob_hash, WORK_CONTENT_HASH_BYTES);
-    state->stored_image_mask |= cbind_u8_of(1u << (uint32_t)slot);
+    state->stored_image_mask |= core_at_most_u8(1u << (uint32_t)slot, CBIND_IMAGE_MASK_MAX);
 }
 
 void content_bind_state_on_answered(content_bind_state *state, const ev_head *head, const outcall_answered_headers *event) {
@@ -207,7 +210,7 @@ bool cbind_stored_image_envelope(const content_bind_state *state, uint8_t slot,
                                  const uint8_t target_hash[WORK_CONTENT_HASH_BYTES],
                                  uint8_t out_hash[WORK_CONTENT_HASH_BYTES]) {
     if (state == NULL || target_hash == NULL || out_hash == NULL || slot >= WORK_CONTENT_IMAGES_MAX) return false;
-    if ((state->stored_image_mask & cbind_u8_of(1u << (uint32_t)slot)) == 0u) return false;
+    if ((state->stored_image_mask & core_at_most_u8(1u << (uint32_t)slot, CBIND_IMAGE_MASK_MAX)) == 0u) return false;
     if (memcmp(state->stored_image_hash[slot], target_hash, WORK_CONTENT_HASH_BYTES) != 0) return false;
     memcpy(out_hash, state->stored_image_envelope[slot], WORK_CONTENT_HASH_BYTES);
     return true;
@@ -254,7 +257,7 @@ void content_bind_state_on_done(content_bind_state *state, const ev_head *head, 
     memcpy(&arg, event->done_arg, sizeof arg);
     if (event->outcome != OUTCALL_OUTCOME_OK || arg.verdict != CBIND_VERDICT_OK) return;
     if (state->fetch_slot < state->job.image_count) {
-        state->fetch_slot = cbind_u8_of((uint32_t)state->fetch_slot + 1u);
+        state->fetch_slot = core_at_most_u8((uint32_t)state->fetch_slot + 1u, WORK_CONTENT_IMAGES_MAX);
         state->fetch_fresh = 1u;
     }
 }

@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/inflate/src/inflate_internal.h"
 
 static inflate_rc huffman_count_lengths(const uint8_t *lengths, uint32_t symbol_count, uint32_t *counts,
@@ -48,15 +49,16 @@ static void huffman_assign_symbols(inflate_huffman *table, const uint8_t *length
                                    const uint32_t *counts) {
     uint32_t offsets[INFLATE_MAX_CODE_BITS + 1] = {0};
     uint32_t next = 0;
+    uint16_t last = core_at_most_u16(symbol_count, INFLATE_LITERAL_SYMBOLS_MAX);
     for (uint32_t length = 1; length <= INFLATE_MAX_CODE_BITS; length++) {
         offsets[length] = next;
         next += counts[length];
-        table->counts[length] = counts[length] & UINT16_MAX;
+        table->counts[length] = core_at_most_u16(counts[length], INFLATE_LITERAL_SYMBOLS_MAX);
     }
-    for (uint32_t symbol = 0; symbol < symbol_count; symbol++) {
+    for (uint16_t symbol = 0; symbol < last; symbol++) {
         uint32_t length = lengths[symbol];
         if (length != 0) {
-            table->symbols[offsets[length]] = symbol & UINT16_MAX;
+            table->symbols[offsets[length]] = symbol;
             offsets[length]++;
         }
     }
@@ -75,7 +77,7 @@ inflate_rc inflate_huffman_build(inflate_huffman *table, const uint8_t *lengths,
         return status;
     }
     huffman_assign_symbols(table, lengths, symbol_count, counts);
-    table->counts[0] = max_length & UINT16_MAX;
+    table->counts[0] = core_at_most_u16(max_length, INFLATE_MAX_CODE_BITS);
     return INFLATE_OK;
 }
 

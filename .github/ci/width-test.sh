@@ -74,7 +74,12 @@ is "a broken word, an empty one and an empty list are errors" "1 1 1" "$(for wor
   if "$here/pack.sh" -d <<< "$word" > /dev/null 2>&1; then echo 0; else echo 1; fi; done | xargs)"
 planned "the whole tree in fewer jobs" "$here/timings.tsv" 240/12 "$work/targets"
 cp "$work/matrix" "$work/whole" && echo all > "$work/select/scope"
-is "a run of everything can be cut by time like that" "" "$("$here/plan.sh" 240/12 "$here/timings.tsv" "$work/select" 240/16 "$work/targets" 2> /dev/null | diff "$work/whole" - | head -c 300)"
+"$here/plan.sh" 240/12 "$here/timings.tsv" "$work/select" 240/16 "$work/targets" > "$work/all" 2> /dev/null || : > "$work/all"
+listed() { jq -r '.include[] | .mode as $mode | .packages | split(" ")[] | "\($mode) \(.)"' "$1" | sort; }
+is "a run of everything can be cut by time too, each target once, in as many jobs" "true 12" "$(listed "$work/all" | sed 's/:.*//' | sort -u | diff -q - <(listed "$work/whole" | sed 's/:.*//' | sort -u) > /dev/null &&
+  [ -z "$(listed "$work/all" | uniq -d | head -n 1)" ] && echo true) $(jq '.include | length' "$work/all")"
+san() { jq '[.include[] | select(.mode == "san")] | length' "$1"; }
+is "a run of everything gives san more of the jobs, whose estimate is too short there" true "$([ "$(san "$work/all")" -gt "$(san "$work/whole")" ] && echo true)"
 is "a run of everything with fixed numbers cuts no package" "8 0" "$("$here/plan.sh" 3,5 "$here/timings.tsv" "$work/select" 240/16 "$work/targets" 2> /dev/null |
   jq -r '"\(.include | length) \([.include[].packages | split(" ")[] | select(endswith(":") | not)] | length)"')"
 echo none > "$work/select/scope"
@@ -115,7 +120,14 @@ planned "a giant package and room for two jobs" "$work/times" 300/2 "$work/names
 is "a giant package takes no more than the jobs there are" 2 "$(jobs)"
 row san giant 9000 > "$work/times"
 planned "a giant package whose tests have no times" "$work/times" 240/16 "$work/names"
-is "a part does not build longer than it tests" 3 "$(jobs)"
+is "a giant package has as many parts as tests at most" 6 "$(jobs)"
+for number in $(seq 11 22); do printf 'simple//giant:%s\n' "t$number" "t${number}_results"; done | sort > "$work/twelve"
+{ row san giant 9000; for number in $(seq 11 22); do row san "giant:t$number" 1; done; } > "$work/times"
+planned "a giant package that only builds" "$work/times" 240/16 "$work/twelve"
+is "a part does not repeat more than its own work" 6 "$(jobs)"
+{ row san giant 3000; for number in $(seq 11 22); do row san "giant:t$number" 200; done; } > "$work/times"
+planned "a giant package that only tests" "$work/times" 300/16 "$work/twelve"
+is "what belongs to single tests is divided with them" "true" "$(jq '[.include[].seconds] | (max - min) <= 251 and (add | . > 3000 and . < 3000 + 90 * length + 1)' "$work/matrix")"
 { row san giant 9000; for test in a a_b a_b_c z z__long kit_test; do row san "giant:$test" 1400; done; } > "$work/times"
 planned "a giant package of giant tests" "$work/times" 240/16 "$work/names"
 is "no part is without a test" 6 "$(jobs)"

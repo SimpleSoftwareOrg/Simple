@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/view/panels/src/panels_internal.h"
 
 static const char own_limit[] = "This panel has more parts or longer texts than it may have, so it is not shown.";
@@ -64,7 +65,7 @@ static bool has_room(const panels_work *work, const panels_use *use, uint32_t re
 
 static void take_room(panels_work *work, const panels_use *use) {
     work->bytes += use->bytes;
-    work->components += use->components & UINT32_MAX;
+    work->components += core_at_most_u32(use->components, PANELS_PARTS_MAX);
     work->drawn += use->drawn;
 }
 
