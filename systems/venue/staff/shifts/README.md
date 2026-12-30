@@ -150,7 +150,7 @@ A calendar entry is *known* when it has a core (a brand). Five-argument signatur
 - `shifts_store_full` is true from 704 entries on (the old test was equality), so a stored count past the limit
   reads as full.
 - The shifts of an event at the edge of time clamp their times instead of overflowing.
-- The page of the calendar scan is 48 entries, as before; a window shorter than a day is read once.
+- The freeze and wake walk all `VENUE_CALENDAR_EVENTS_CAP` calendar slots directly, with no per-day page limit.
 
 ## Files
 
@@ -160,7 +160,7 @@ A calendar entry is *known* when it has a core (a brand). Five-argument signatur
 | `src/shifts_glue.h`, `src/shifts_glue.c` | the glue of runtime 5.2 and the internal declarations |
 | `src/shifts_find.c`, `shifts_text.c` | lookups, text and number rules |
 | `src/shifts_fold.c`, `shifts_fold_rows.c`, `shifts_fold_series.c`, `shifts_fold_freeze.c`, `shifts_fold_times.c` | the folds |
-| `src/shifts_walk.c`, `shifts_view.c`, `shifts_range.c`, `shifts_scan.c`, `shifts_select.c`, `shifts_help.c` | the selectors |
+| `src/shifts_walk.c`, `shifts_view.c`, `shifts_range.c`, `shifts_select.c`, `shifts_help.c` | the selectors |
 | `src/shifts_position.c`, `shifts_defaults.c`, `shifts_answer.c`, `shifts_freeze.c` | the handlers |
 | `src/shifts_wake.c` | the need, the probe and the handlers that only post a wake |
 | `tests/shifts_bench.*`, `shifts_direct.*` | the bench on the kit (a refusing instance, a stand-in `venue.calendar`) and a direct harness |

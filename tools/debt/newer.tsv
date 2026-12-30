@@ -1196,7 +1196,6 @@
 1	0	fnptr-not-constant	//systems/venue/staff/shifts:bench	systems/venue/staff/shifts/tests/shifts_bench.c	shifts_bench_fold_into	{"source":"mutable"}
 1	0	fnptr-not-constant	//systems/venue/staff/shifts:bench	systems/venue/staff/shifts/tests/shifts_direct.c	shifts_direct_run	{"callback":"ev_handler.handle","source":"port"}
 1	0	fnptr-not-constant	//systems/venue/staff/shifts:shifts	systems/venue/staff/shifts/src/shifts_defaults.c	line_problem	{"callback":"line_problem:bad","source":"parameter"}
-1	0	fnptr-not-constant	//systems/venue/staff/shifts:shifts	systems/venue/staff/shifts/src/shifts_scan.c	visit_window	{"callback":"visit_window:visit","source":"parameter"}
 1	0	fnptr-not-constant	//systems/venue/staff/view_records:bench	systems/venue/staff/view_records/tests/view_records_bench.c	fold_roster	{"source":"mutable"}
 1	0	fnptr-not-constant	//systems/venue/staff/view_records:bench	systems/venue/staff/view_records/tests/view_records_bench_reply.c	rb_direct	{"source":"mutable"}
 1	0	fnptr-not-constant	//systems/venue/staff/view_report:bench	systems/venue/staff/view_report/tests/view_report_bench_reply.c	vr_direct_bytes	{"source":"mutable"}
@@ -1676,7 +1675,6 @@
 1	2	magic-literal	//systems/venue/staff/assign:assign	systems/venue/staff/assign/src/assign_glue.c		{}
 1	2	magic-literal	//systems/venue/staff/contracts:contracts	systems/venue/staff/contracts/src/contracts_glue.c		{}
 3	4	magic-literal	//systems/venue/staff/labourwatch:labourwatch	systems/venue/staff/labourwatch/src/labourwatch_glue.c		{}
-1	2	magic-literal	//systems/venue/staff/shifts:shifts	systems/venue/staff/shifts/src/shifts_scan.c		{}
 2	3	magic-literal	//systems/venue/staff/view_records:view_records	systems/venue/staff/view_records/src/view_records_glue.c		{}
 3	4	magic-literal	//systems/venue/staff/view_report:view_report	systems/venue/staff/view_report/src/view_report_glue.c		{}
 1	2	magic-literal	//systems/venue/staff/view_shifts:view_shifts	systems/venue/staff/view_shifts/src/view_shifts_glue.c		{}
