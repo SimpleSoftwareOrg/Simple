@@ -151,28 +151,29 @@ static void t_ext_big_line(ctest_t *t) {
     CHECK_EQ_I64(t, run(s), HTTP_E_CHUNK);
 }
 
-static void t_ext_control_bytes(ctest_t *t) {
-    /* lib/fmt/httpresp/httpresp.h: the extension (after ';') holds no control byte except HTAB and no 0x7F. */
-    unsigned c;
-    for (c = 0; c < 0x100u; c++) {
-        unsigned char ln[5] = {'5', ';', 'a', 'c', 'b'};
-        int ctl = (c < 0x20u && c != '\t') || c == 0x7Fu;
-        http_status_t want = ctl ? HTTP_E_CHUNK : HTTP_OK;
-        size_t i;
-        for (i = 2; i <= 3; i++) { /* first byte of the extension, and after one byte */
-            memset(&g_p, 0xEE, sizeof g_p);
-            memcpy(g_p.line, ln, 5);
-            g_p.line[i] = (unsigned char)c;
-            CHECK_EQ_I64(t, http_chunk_size_line(&g_p, 5), want);
-        }
+static void check_ext_byte(ctest_t *t, uint32_t c) {
+    unsigned char ln[5] = {'5', ';', 'a', 'c', 'b'};
+    bool ctl = (c < 0x20u && c != '\t') || c == 0x7Fu;
+    http_status_t want = ctl ? HTTP_E_CHUNK : HTTP_OK;
+    for (size_t i = 2; i <= 3; i++) {
         memset(&g_p, 0xEE, sizeof g_p);
-        memcpy(g_p.line, "5;", 2); /* last byte of the line */
-        g_p.line[2] = (unsigned char)c;
-        CHECK_EQ_I64(t, http_chunk_size_line(&g_p, 3), want);
-        if (!ctl) {
-            CHECK_EQ_U64(t, g_p.remaining, 5);
-            CHECK_EQ_I64(t, g_p.state, HTTP_ST_CHUNK_DATA);
-        }
+        memcpy(g_p.line, ln, 5);
+        g_p.line[i] = (unsigned char)c;
+        CHECK_EQ_I64(t, http_chunk_size_line(&g_p, 5), want);
+    }
+    memset(&g_p, 0xEE, sizeof g_p);
+    memcpy(g_p.line, "5;", 2);
+    g_p.line[2] = (unsigned char)c;
+    CHECK_EQ_I64(t, http_chunk_size_line(&g_p, 3), want);
+    if (!ctl) {
+        CHECK_EQ_U64(t, g_p.remaining, 5);
+        CHECK_EQ_I64(t, g_p.state, HTTP_ST_CHUNK_DATA);
+    }
+}
+
+static void t_ext_control_bytes(ctest_t *t) {
+    for (uint32_t c = 0; c < 0x100u; c++) {
+        check_ext_byte(t, c);
     }
     bad(t, "5;\x7f");
     bad(t, "5;a\x7f");

@@ -31,7 +31,7 @@ static pressfields_rc read_text(const pressfields_action *wanted, const char *se
     core_arena_t arena;
     const json_value_t *root = NULL;
     core_buf_start(arguments, argument_bytes, sizeof argument_bytes);
-    if (!described(wanted, &arena) || json_parse(&arena, core_str_from_cstr(sent), NULL, &root, NULL) != JSON_OK) return PRESSFIELDS_STRANGE;
+    if (!described(wanted, &arena) || json_parse(&arena, core_str_from_cstr(sent), NULL, (json_output_t){&root, NULL}) != JSON_OK) return PRESSFIELDS_STRANGE;
     const pressfields_given given = {.fields = root, .thing = core_str_from_cstr(thing), .seen = core_str_from_cstr("4")};
     return pressfields_read(&fields, &given, arguments, &faults);
 }

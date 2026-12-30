@@ -10,7 +10,7 @@ What a system that is shipped as a file of its own may do, and what refuses it, 
 
 | Target | Contents |
 |---|---|
-| `//lib/rt/evgraft:evgraft_export` | Header-only (`evgraft_export.h`, depends on `evdecl` only): `evgraft_export` for symbol `simple_system`, contract version, expected sizes, and `evgraft_export_ok`. |
+| `//lib/rt/evgraft:evgraft_export` | Header-only (`evgraft_export.h`, depends on `evdecl` only): `evgraft_export` for symbol `simple_system`, contract version, the expected sizes (of the tables, and of `ev_out` and `ev_view`, which every call hands over), and `evgraft_export_ok`. |
 | `//lib/rt/evgraft:evgraft` | `evgraft.h` (includes `evgraft_export.h`) and the library implementation. |
 
 ## What grafting does

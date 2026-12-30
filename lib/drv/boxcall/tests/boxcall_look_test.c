@@ -148,8 +148,8 @@ static bool open_folder(void) {
     watching.openat = files_open;
     watching.unlinkat = files_unlink;
     return own != NULL && snprintf(path, sizeof path, "%s/box%d", own, (int32_t)number) < PATH_BYTES
-           && posix_fs_open(&box.plain, &quick, NULL, path, OWNER) == PORTS_KFS_OK
-           && posix_fs_open(&box.watched, &watching, NULL, path, OWNER) == PORTS_KFS_OK;
+           && posix_fs_open(&box.plain, &quick, NULL, (posix_fs_dir_t){path, OWNER}) == PORTS_KFS_OK
+           && posix_fs_open(&box.watched, &watching, NULL, (posix_fs_dir_t){path, OWNER}) == PORTS_KFS_OK;
 }
 
 static void begin(ctest_t *test) {

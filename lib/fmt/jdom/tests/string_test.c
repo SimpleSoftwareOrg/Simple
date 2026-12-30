@@ -24,7 +24,7 @@ static json_err_t run(core_str_t in, const json_limits_t *lim, const json_value_
     }
     *root = SENTINEL;
     *off = OFF_MARK;
-    return json_parse(&g_a, in, lim, root, off);
+    return json_parse(&g_a, in, lim, (json_output_t){root, off});
 }
 
 /* Parses `in` with default limits, expects success and returns the root (NULL after a failed check). */
@@ -103,41 +103,42 @@ static void t_simple_escapes(ctest_t *t) {
     run_cases(t, c, sizeof c / sizeof c[0]);
 }
 
+static const str_case_t k_unicode_cases[] = {
+    E("\"\\u0041\"", "A"),
+    E("\"\\u0000\"", "\0"),
+    E("\"\\u001f\"", "\x1f"),
+    E("\"\\u0020\"", " "),
+    E("\"\\u0022\"", "\""),
+    E("\"\\u005c\"", "\\"),
+    E("\"\\u005C\"", "\\"),
+    E("\"\\u007e\"", "~"),
+    E("\"\\u007f\"", "\x7f"),
+    E("\"\\u0080\"", "\xc2\x80"),
+    E("\"\\u00e9\"", "\xc3\xa9"),
+    E("\"\\u00E9\"", "\xc3\xa9"),
+    E("\"\\u00ff\"", "\xc3\xbf"),
+    E("\"\\u0100\"", "\xc4\x80"),
+    E("\"\\u07ff\"", "\xdf\xbf"),
+    E("\"\\u0800\"", "\xe0\xa0\x80"),
+    E("\"\\u12aB\"", "\xe1\x8a\xab"),
+    E("\"\\u20ac\"", "\xe2\x82\xac"),
+    E("\"\\ud000\"", "\xed\x80\x80"),
+    E("\"\\ud7ff\"", "\xed\x9f\xbf"),
+    E("\"\\uD7FF\"", "\xed\x9f\xbf"),
+    E("\"\\ue000\"", "\xee\x80\x80"),
+    E("\"\\uE000\"", "\xee\x80\x80"),
+    E("\"\\ufffd\"", "\xef\xbf\xbd"),
+    E("\"\\ufffe\"", "\xef\xbf\xbe"),
+    E("\"\\uffff\"", "\xef\xbf\xbf"),
+    E("\"\\uFFFF\"", "\xef\xbf\xbf"),
+    E("\"a\\u00e9b\"", "a\xc3\xa9" "b"),
+    E("\"\\u0041\\u0042\"", "AB"),
+    E("\"\\u0000\\u0000\"", "\0\0"),
+    E("\"a\\u0000b\"", "a\0b"),
+};
+
 static void t_unicode_escapes_by_encoded_length(ctest_t *t) {
-    static const str_case_t c[] = {
-        E("\"\\u0041\"", "A"),
-        E("\"\\u0000\"", "\0"),
-        E("\"\\u001f\"", "\x1f"),
-        E("\"\\u0020\"", " "),
-        E("\"\\u0022\"", "\""),
-        E("\"\\u005c\"", "\\"),
-        E("\"\\u005C\"", "\\"),
-        E("\"\\u007e\"", "~"),
-        E("\"\\u007f\"", "\x7f"),
-        E("\"\\u0080\"", "\xc2\x80"),
-        E("\"\\u00e9\"", "\xc3\xa9"),
-        E("\"\\u00E9\"", "\xc3\xa9"),
-        E("\"\\u00ff\"", "\xc3\xbf"),
-        E("\"\\u0100\"", "\xc4\x80"),
-        E("\"\\u07ff\"", "\xdf\xbf"),
-        E("\"\\u0800\"", "\xe0\xa0\x80"),
-        E("\"\\u12aB\"", "\xe1\x8a\xab"),
-        E("\"\\u20ac\"", "\xe2\x82\xac"),
-        E("\"\\ud000\"", "\xed\x80\x80"),
-        E("\"\\ud7ff\"", "\xed\x9f\xbf"),
-        E("\"\\uD7FF\"", "\xed\x9f\xbf"),
-        E("\"\\ue000\"", "\xee\x80\x80"),
-        E("\"\\uE000\"", "\xee\x80\x80"),
-        E("\"\\ufffd\"", "\xef\xbf\xbd"),
-        E("\"\\ufffe\"", "\xef\xbf\xbe"),
-        E("\"\\uffff\"", "\xef\xbf\xbf"),
-        E("\"\\uFFFF\"", "\xef\xbf\xbf"),
-        E("\"a\\u00e9b\"", "a\xc3\xa9" "b"),
-        E("\"\\u0041\\u0042\"", "AB"),
-        E("\"\\u0000\\u0000\"", "\0\0"),
-        E("\"a\\u0000b\"", "a\0b"),
-    };
-    run_cases(t, c, sizeof c / sizeof c[0]);
+    run_cases(t, k_unicode_cases, sizeof k_unicode_cases / sizeof k_unicode_cases[0]);
 }
 
 static void t_surrogate_pairs(ctest_t *t) {
@@ -156,46 +157,62 @@ static void t_surrogate_pairs(ctest_t *t) {
     run_cases(t, c, sizeof c / sizeof c[0]);
 }
 
+static core_str_t parse_hex_doc(ctest_t *t, size_t pos, char digit) {
+    static char in[8] = {'"', '\\', 'u', '0', '0', '0', '0', '"'};
+    core_str_t s = {NULL, 0};
+    in[3] = '0';
+    in[4] = '0';
+    in[5] = '0';
+    in[6] = '0';
+    in[3 + pos] = digit;
+    CHECK(t, json_get_str(ok_parse(t, (core_str_t){in, sizeof in}), &s));
+    return s;
+}
+
+static void check_hex_pos3(ctest_t *t, char digit, unsigned nib) {
+    core_str_t s = parse_hex_doc(t, 3, digit);
+    CHECK(t, s.len == 1 && (unsigned char)s.ptr[0] == nib);
+}
+
+static void check_hex_pos2(ctest_t *t, char digit, unsigned nib) {
+    core_str_t s = parse_hex_doc(t, 2, digit);
+    if (nib < 8) {
+        CHECK(t, s.len == 1 && (unsigned char)s.ptr[0] == nib * 16u);
+        return;
+    }
+    CHECK(t, s.len == 2 && (unsigned char)s.ptr[0] == (0xC0u | ((nib * 16u) >> 6)));
+    CHECK(t, s.len == 2 && (unsigned char)s.ptr[1] == (0x80u | ((nib * 16u) & 0x3fu)));
+}
+
+static void check_hex_pos1(ctest_t *t, char digit, unsigned nib) {
+    core_str_t s = parse_hex_doc(t, 1, digit);
+    if (nib == 0) {
+        CHECK(t, s.len == 1 && s.ptr[0] == 0);
+    } else if (nib < 8) {
+        CHECK(t, s.len == 2 && (unsigned char)s.ptr[0] == (0xC0u | (nib << 2)) && s.ptr[1] == (char)0x80);
+    } else {
+        CHECK(t, s.len == 3);
+    }
+}
+
+static void check_hex_pos0(ctest_t *t, char digit, unsigned nib) {
+    core_str_t s;
+    if (digit == 'd' || digit == 'D') {
+        return;
+    }
+    s = parse_hex_doc(t, 0, digit);
+    CHECK(t, nib == 0 ? (s.len == 1 && s.ptr[0] == 0) : (s.len == 3 && (unsigned char)s.ptr[0] == (0xE0u | nib)));
+}
+
 static void t_hex_digit_positions(ctest_t *t) {
     static const char hexd[] = "0123456789abcdefABCDEF";
     size_t i;
     for (i = 0; i < sizeof hexd - 1; i++) {
         unsigned nib = (unsigned)(i < 16 ? i : i - 6);
-        char in[16];
-        core_str_t s;
-        const json_value_t *v;
-        /* low digit: value 0x00..0x0f is a single byte */
-        int n = snprintf(in, sizeof in, "\"\\u000%c\"", hexd[i]);
-        v = ok_parse(t, (core_str_t){in, (size_t)n});
-        CHECK(t, json_get_str(v, &s) && s.len == 1 && (unsigned char)s.ptr[0] == nib);
-        /* third digit: 0x10 * nib, 0x00..0xf0; two bytes from 0x80 up */
-        n = snprintf(in, sizeof in, "\"\\u00%c0\"", hexd[i]);
-        v = ok_parse(t, (core_str_t){in, (size_t)n});
-        CHECK(t, json_get_str(v, &s));
-        if (nib < 8) {
-            CHECK(t, s.len == 1 && (unsigned char)s.ptr[0] == nib * 16u);
-        } else {
-            CHECK(t, s.len == 2 && (unsigned char)s.ptr[0] == (0xC0u | ((nib * 16u) >> 6)));
-            CHECK(t, s.len == 2 && (unsigned char)s.ptr[1] == (0x80u | ((nib * 16u) & 0x3fu)));
-        }
-        /* second digit: 0x0N00 is two bytes (N >= 8 is still < 0x800 only when N < 8) */
-        n = snprintf(in, sizeof in, "\"\\u0%c00\"", hexd[i]);
-        v = ok_parse(t, (core_str_t){in, (size_t)n});
-        CHECK(t, json_get_str(v, &s));
-        if (nib == 0) {
-            CHECK(t, s.len == 1 && s.ptr[0] == 0);
-        } else if (nib < 8) {
-            CHECK(t, s.len == 2 && (unsigned char)s.ptr[0] == (0xC0u | (nib << 2)) && s.ptr[1] == (char)0x80);
-        } else {
-            CHECK(t, s.len == 3);
-        }
-        /* first digit: 0xN000, three bytes unless it is a surrogate range lead (d is exercised elsewhere) */
-        if (hexd[i] != 'd' && hexd[i] != 'D') {
-            n = snprintf(in, sizeof in, "\"\\u%c000\"", hexd[i]);
-            v = ok_parse(t, (core_str_t){in, (size_t)n});
-            CHECK(t, json_get_str(v, &s));
-            CHECK(t, nib == 0 ? (s.len == 1 && s.ptr[0] == 0) : (s.len == 3 && (unsigned char)s.ptr[0] == (0xE0u | nib)));
-        }
+        check_hex_pos3(t, hexd[i], nib);
+        check_hex_pos2(t, hexd[i], nib);
+        check_hex_pos1(t, hexd[i], nib);
+        check_hex_pos0(t, hexd[i], nib);
     }
 }
 

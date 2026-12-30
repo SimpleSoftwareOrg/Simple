@@ -117,7 +117,7 @@ answer shown
 call knowhow "action":"list"
 answer shown
 > Know-how articles (number | title | category | access | version | changed):
-> <article-staff> | Opening the bar | category 0 | staff | version 2 | 2027-01-15 10:01 by caller01 | required reading
+> <article-staff> | Opening the bar | category 0 | staff | version 2 | 2027-01-15 10:00 by caller01 | required reading
 > <article-owners> | Paying the bar suppliers | category 0 | owners only | version 1 | 2027-01-15 10:00 by caller01
 call knowhow "action":"list","archived":true
 answer shown
@@ -133,7 +133,7 @@ answer shown
 call knowhow "action":"get","article":<article-staff>
 answer shown
 > Article <article-staff>: Opening the bar
-> Version 2 of 2, 2027-01-15 10:01 by caller01; category 0; staff
+> Version 2 of 2, 2027-01-15 10:00 by caller01; category 0; staff
 > Required reading for staff-a, staff-b.
 > Marked read for version 2: staff-b
 > See also: <article-owners> Paying the bar suppliers
@@ -162,7 +162,7 @@ answer shown
 call knowhow "action":"history","article":<article-staff>
 answer shown
 > History of article <article-staff>: Opening the bar (newest first; the last 32 versions are kept)
-> version 2 | 2027-01-15 10:01 | caller01 | 64 bytes | text stored
+> version 2 | 2027-01-15 10:00 | caller01 | 64 bytes | text stored
 > version 1 | 2027-01-15 10:00 | caller01 | 39 bytes | text stored
 call knowhow "action":"history","article":<article-owners>
 answer shown
@@ -171,16 +171,16 @@ answer shown
 call inbox "action":"waiting"
 answer shown
 > waiting=2
-> <thread-a> | ch=1 | count=1 | newest=1800000068 | window=none | approval=yes | linked=no
-> <thread-b> | ch=1 | count=1 | newest=1800000068 | window=none | approval=no | linked=no
+> <thread-a> | ch=1 | count=1 | newest=1800000037 | window=none | approval=yes | linked=no
+> <thread-b> | ch=1 | count=1 | newest=1800000037 | window=none | approval=no | linked=no
 call inbox "action":"waiting","offset":1
 answer shown
 > waiting=2
-> <thread-b> | ch=1 | count=1 | newest=1800000068 | window=none | approval=no | linked=no
+> <thread-b> | ch=1 | count=1 | newest=1800000037 | window=none | approval=no | linked=no
 call inbox "action":"get","thread_id":"<thread-a>"
 answer shown
 > thread=<thread-a> | ch=1 | person_id=0 | window=none
-> msg=ea3a41e279c656a1b111013c7e622461 | state=new | received=1800000068 | closed=none | person=0 | window=none | fate=present | blob=2323232323232323232323232323232323232323232323232323232323232323:24
+> msg=ea3a41e279c656a1b111013c7e622461 | state=new | received=1800000037 | closed=none | person=0 | window=none | fate=present | blob=2323232323232323232323232323232323232323232323232323232323232323:24
 > reply=e59a359d191ea2004768911b39f440ee | state=drafted | rev=1 | author=person | disclosure=0 | disclosure_version=0 | approved_by=0 | fate=present | blob=abababababababababababababababababababababababababababababababab:24
 call inbox "action":"get","thread_id":"<thread-a>","offset":1
 answer shown
@@ -189,21 +189,21 @@ answer shown
 call inbox "action":"get","thread_id":"<thread-b>"
 answer shown
 > thread=<thread-b> | ch=1 | person_id=0 | window=none
-> msg=8b97e0b03568743b27371ccf406a65ce | state=new | received=1800000068 | closed=none | person=0 | window=none | fate=present | blob=4343434343434343434343434343434343434343434343434343434343434343:24
+> msg=8b97e0b03568743b27371ccf406a65ce | state=new | received=1800000037 | closed=none | person=0 | window=none | fate=present | blob=4343434343434343434343434343434343434343434343434343434343434343:24
 call inbox "action":"get","thread_id":"<thread-b>","offset":1
 answer shown
 > thread=<thread-b> | ch=1 | person_id=0 | window=none
 call inbox "action":"audit"
 answer shown
 > audit=allowed | matching=8 | older=0
-> - 1800000100000000 | person=1 | caller=1 | action=audit | thread=none | items=7 | outcome=allowed
-> - 1800000099000000 | person=1 | caller=1 | action=get | thread=<thread-b> | items=1 | outcome=allowed
-> - 1800000098000000 | person=1 | caller=1 | action=get | thread=<thread-b> | items=1 | outcome=allowed
-> - 1800000097000000 | person=1 | caller=1 | action=get | thread=<thread-a> | items=2 | outcome=allowed
-> - 1800000096000000 | person=1 | caller=1 | action=get | thread=<thread-a> | items=2 | outcome=allowed
-> - 1800000095000000 | person=1 | caller=1 | action=waiting | thread=none | items=2 | outcome=allowed
-> - 1800000093000000 | person=1 | caller=1 | action=waiting | thread=none | items=2 | outcome=allowed
-> - 1800000068000000 | person=1 | caller=1 | action=reply_draft | thread=<thread-a> | items=1 | outcome=allowed
+> - 1800000070000000 | person=1 | caller=1 | action=audit | thread=none | items=7 | outcome=allowed
+> - 1800000069000000 | person=1 | caller=1 | action=get | thread=<thread-b> | items=1 | outcome=allowed
+> - 1800000068000000 | person=1 | caller=1 | action=get | thread=<thread-b> | items=1 | outcome=allowed
+> - 1800000067000000 | person=1 | caller=1 | action=get | thread=<thread-a> | items=2 | outcome=allowed
+> - 1800000066000000 | person=1 | caller=1 | action=get | thread=<thread-a> | items=2 | outcome=allowed
+> - 1800000065000000 | person=1 | caller=1 | action=waiting | thread=none | items=2 | outcome=allowed
+> - 1800000063000000 | person=1 | caller=1 | action=waiting | thread=none | items=2 | outcome=allowed
+> - 1800000037000000 | person=1 | caller=1 | action=reply_draft | thread=<thread-a> | items=1 | outcome=allowed
 call inbox "action":"audit","show":"refused","offset":1
 answer shown
 > audit=refused | matching=0 | older=0

@@ -193,7 +193,7 @@ static bool pageserve_kit_open(void) {
 
 bool pageserve_kit_start(void) {
     pageserve_kit_low_space = false;
-    if (!simfs_init(&disk, disk_storage, sizeof disk_storage, KIT_FILES, KIT_DATA)) return false;
+    if (!simfs_init(&disk, (simfs_storage){disk_storage, sizeof disk_storage}, KIT_FILES, KIT_DATA)) return false;
     simclock_init(&ticks, KIT_CLOCK_START_MS);
     simclock_wall_set(&ticks, PAGESERVE_KIT_NOW, 0);
     simrng_seed(&rng, KIT_SEED);

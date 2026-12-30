@@ -4,12 +4,11 @@ c_library(
     name = "jpull",
     srcs = ["src/jpull.c"],
     headers = ["jpull.h"],
-    deps = [
-        "//lib/fmt/jlex:jlex",
-        "//lib/fmt/jpnum:jpnum",
-    ],
+    deps = [],
     exported_deps = [
         "//lib/base/core:core",
+        "//lib/fmt/jlex:jlex",
+        "//lib/fmt/jpnum:jpnum",
     ],
     visibility = ["PUBLIC"],
 )

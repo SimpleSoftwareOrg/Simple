@@ -126,15 +126,21 @@ static void kit_show_choice(const argpick_choice *choice) {
 }
 
 static void kit_show(kit_kind kind, const void *value) {
-    const argpick_ids *ids = value;
-    const argpick_list *list = value;
-    switch (kind) {
-    case KIT_REF: kit_show_ref(value); break;
-    case KIT_MAP: kit_show_map(value); break;
-    case KIT_IDS: kit_show_numbers(ids->used, ids->ids, NULL); break;
-    case KIT_LIST: kit_show_numbers(list->used, NULL, list->chosen); break;
-    case KIT_CHOICE: kit_show_choice(value); break;
-    default: core_buf_put_u64(&kit_shown_buffer, ((const argpick_walk *)value)->next); break;
+    if (kind == KIT_REF) {
+        kit_show_ref(value);
+    } else if (kind == KIT_MAP) {
+        kit_show_map(value);
+    } else if (kind == KIT_IDS) {
+        const argpick_ids *ids = value;
+        kit_show_numbers(ids->used, ids->ids, NULL);
+    } else if (kind == KIT_LIST) {
+        const argpick_list *list = value;
+        kit_show_numbers(list->used, NULL, list->chosen);
+    } else if (kind == KIT_CHOICE) {
+        kit_show_choice(value);
+    } else {
+        const argpick_walk *walk = value;
+        core_buf_put_u64(&kit_shown_buffer, walk->next);
     }
 }
 
@@ -145,7 +151,7 @@ const char *argpick_kit_shown(kit_kind kind, args_rc result, const void *value) 
     return core_buf_cstr(&kit_shown_buffer);
 }
 
-typedef union kit_value {
+typedef struct kit_value {
     args_ref ref;
     argpick_choice choice;
     argpick_map map;
@@ -154,27 +160,35 @@ typedef union kit_value {
     argpick_walk walk;
 } kit_value;
 
+static void kit_prepare_seq(const kit_table *table, kit_value *value) {
+    if (table->kind == KIT_MAP) {
+        const argpick_map *map = table->setup;
+        value->map = *map;
+        value->map.used = testfit_u32(kit_sentinel);
+    } else if (table->kind == KIT_IDS) {
+        const argpick_ids *ids = table->setup;
+        value->ids = *ids;
+        value->ids.used = testfit_u32(kit_sentinel);
+    } else {
+        const argpick_list *list = table->setup;
+        value->list = *list;
+        value->list.used = testfit_u32(kit_sentinel);
+    }
+}
+
 static void kit_prepare(const kit_table *table, kit_value *value) {
     memset(value, 0, sizeof *value);
-    switch (table->kind) {
-    case KIT_REF: value->ref = (args_ref){.number = kit_sentinel, .by_name = KIT_UNTOUCHED}; break;
-    case KIT_CHOICE:
-        value->choice = *(const argpick_choice *)table->setup;
+    if (table->kind == KIT_REF) {
+        value->ref = (args_ref){.number = kit_sentinel, .by_name = KIT_UNTOUCHED};
+    } else if (table->kind == KIT_CHOICE) {
+        const argpick_choice *choice = table->setup;
+        value->choice = *choice;
         value->choice.choice = KIT_UNTOUCHED;
-        break;
-    case KIT_MAP:
-        value->map = *(const argpick_map *)table->setup;
-        value->map.used = testfit_u32(kit_sentinel);
-        break;
-    case KIT_IDS:
-        value->ids = *(const argpick_ids *)table->setup;
-        value->ids.used = testfit_u32(kit_sentinel);
-        break;
-    case KIT_LIST:
-        value->list = *(const argpick_list *)table->setup;
-        value->list.used = testfit_u32(kit_sentinel);
-        break;
-    default: value->walk = *(const argpick_walk *)table->setup; break;
+    } else if (table->kind == KIT_WALK) {
+        const argpick_walk *walk = table->setup;
+        value->walk = *walk;
+    } else {
+        kit_prepare_seq(table, value);
     }
 }
 
@@ -207,6 +221,14 @@ static void kit_mismatch(const char *json, const char *what, const char *found) 
     core_buf_put_str(&kit_report, core_str_from_cstr(found));
 }
 
+static const void *kit_member(const kit_value *value, kit_kind kind) {
+    if (kind == KIT_REF) return &value->ref;
+    if (kind == KIT_CHOICE) return &value->choice;
+    if (kind == KIT_MAP) return &value->map;
+    if (kind == KIT_IDS) return &value->ids;
+    return kind == KIT_LIST ? (const void *)&value->list : (const void *)&value->walk;
+}
+
 const char *argpick_kit_run(const kit_table *table, const kit_row *row) {
     kit_value value;
     args_reader *reader = argpick_kit_open(row->json);
@@ -216,7 +238,7 @@ const char *argpick_kit_run(const kit_table *table, const kit_row *row) {
     kit_prepare(table, &value);
     if (reader == NULL) kit_mismatch(row->json, "opening", "");
     if (reader != NULL) result = kit_call(reader, table, &value);
-    shown = argpick_kit_shown(table->kind, result, &value);
+    shown = argpick_kit_shown(table->kind, result, kit_member(&value, table->kind));
     if (result != row->result) kit_mismatch(row->json, "the result", argpick_kit_text());
     if (strcmp(argpick_kit_text(), row->text) != 0) kit_mismatch(row->json, "the text", argpick_kit_text());
     if ((result == ARGS_FAILED) != args_failing(reader)) kit_mismatch(row->json, "failing", "");

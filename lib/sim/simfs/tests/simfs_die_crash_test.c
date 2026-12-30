@@ -60,7 +60,7 @@ static bool seed(disk_t *disk) {
     if (simfs_storage_bytes(FILE_SLOTS, DATA_CAP) > STORE_BYTES) {
         return false;
     }
-    if (!simfs_init(&disk->simfs, disk->store, sizeof disk->store, FILE_SLOTS, DATA_CAP)) {
+    if (!simfs_init(&disk->simfs, (simfs_storage){disk->store, sizeof disk->store}, FILE_SLOTS, DATA_CAP)) {
         return false;
     }
     disk->port = simfs_port(&disk->simfs);

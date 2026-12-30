@@ -7,7 +7,8 @@
 
 core_str_t fx_s(const char *c);
 const mcp_server_t *fx_server(void);
-bool fx_post(const mcp_server_t *srv, const char *version, const char *method, const char *name, const char *body);
+mcp_in_t fx_in(const char *version, const char *method, const char *name, const char *body);
+bool fx_post(const mcp_server_t *srv, mcp_in_t in);
 uint16_t fx_status(void);
 bool fx_has_body(void);
 size_t fx_body_len(void);
@@ -23,7 +24,7 @@ unsigned fx_tool_calls(void);
 
 static void expect_bad_request(ctest_t *t, const char *version, const char *body, int64_t code) {
     const json_value_t *root;
-    CHECK(t, fx_post(fx_server(), version, "tools/list", NULL, body));
+    CHECK(t, fx_post(fx_server(), fx_in(version, "tools/list", NULL, body)));
     CHECK_EQ_I64(t, fx_status(), 400);
     CHECK(t, fx_has_body());
     root = fx_root();
@@ -66,12 +67,12 @@ static void t_scalar_body_is_400_with_32600(ctest_t *t) {
 
 static void t_invalid_request_echoes_its_valid_id(ctest_t *t) {
     const json_value_t *root;
-    CHECK(t, fx_post(fx_server(), NULL, NULL, NULL, "{\"jsonrpc\":\"1.0\",\"id\":9,\"method\":\"ping\"}"));
+    CHECK(t, fx_post(fx_server(), fx_in(NULL, NULL, NULL, "{\"jsonrpc\":\"1.0\",\"id\":9,\"method\":\"ping\"}")));
     CHECK_EQ_I64(t, fx_status(), 400);
     root = fx_root();
     CHECK(t, fx_is_error(root, -32600));
     CHECK(t, fx_i64_is(root, "id", 9));
-    CHECK(t, fx_post(fx_server(), NULL, NULL, NULL, "{\"id\":\"x\",\"method\":\"ping\"}"));
+    CHECK(t, fx_post(fx_server(), fx_in(NULL, NULL, NULL, "{\"id\":\"x\",\"method\":\"ping\"}")));
     CHECK_EQ_I64(t, fx_status(), 400);
     root = fx_root();
     CHECK(t, fx_is_error(root, -32600));
@@ -98,7 +99,7 @@ static void ping_with_id(ctest_t *t, const char *id) {
     }
     body[n++] = '}';
     body[n] = '\0';
-    CHECK(t, fx_post(fx_server(), "2025-11-25", NULL, NULL, body));
+    CHECK(t, fx_post(fx_server(), fx_in("2025-11-25", NULL, NULL, body)));
     CHECK_EQ_I64(t, fx_status(), 200);
 }
 
@@ -129,7 +130,7 @@ static void t_string_ids_echo_as_strings(ctest_t *t) {
 }
 
 static void expect_accepted(ctest_t *t, const char *version, const char *method, const char *body) {
-    CHECK(t, fx_post(fx_server(), version, method, NULL, body));
+    CHECK(t, fx_post(fx_server(), fx_in(version, method, NULL, body)));
     CHECK_EQ_I64(t, fx_status(), 202);
     CHECK(t, !fx_has_body());
     CHECK_EQ_U64(t, fx_body_len(), 0);

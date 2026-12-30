@@ -321,7 +321,7 @@ void tailcopy_kit_reset(tailcopy_kit_world *world, uint32_t machines_mask) {
         world->disks[idx].folder_dev = 1u;
         world->disks[idx].copies_dev = 2u;
         world->peers[idx] = machines_mask;
-        testfit_sure(simfs_init(&world->books[idx], world->storage[idx], TAILCOPY_KIT_BOOK, 4u, 4000000u));
+        testfit_sure(simfs_init(&world->books[idx], (simfs_storage){world->storage[idx], TAILCOPY_KIT_BOOK}, 4u, 4000000u));
     }
     for (uint32_t idx = 1; idx <= TAILCOPY_KIT_MACHINES; idx++) testfit_sure(tailcopy_kit_start(world, idx) == TAILCOPY_OK);
 }

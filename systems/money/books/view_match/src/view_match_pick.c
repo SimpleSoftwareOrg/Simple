@@ -9,7 +9,7 @@ bool view_match_apply_pick(const view_match_subject *subject, uint32_t index, vi
     if (!planner_apply_line(subject->text, index, &item_word, &outcome_word)) return false;
     pick->outcome = planner_outcome_of(outcome_word);
     if (!planner_item_of(subject->reads.book, item_word, &pick->item)) return false;
-    (void)rules_plan_of(&subject->rules, &pick->item, &pick->item.candidates[0], &pick->plan);
+    pick->fits = rules_plan_of(&subject->rules, &pick->item, &pick->item.candidates[0], &pick->plan) ? 1u : 0u;
     return true;
 }
 
@@ -32,12 +32,20 @@ static void view_match_put_listed(rows *builder, const view_match_subject *subje
     view_match_put_signed_money(builder, subject, member->kind, member->ref);
 }
 
+static void view_match_put_left_out(rows *builder, const view_match_pick *pick) {
+    const rules_candidate *candidate = &pick->item.candidates[0];
+    if (pick->fits != 0u || candidate->kind != BOOKS_MEMBER_REQUEST) return;
+    rows_literal(builder, ", ");
+    view_match_put_item(builder, candidate->kind, candidate->refs[0]);
+}
+
 void view_match_put_plan_items(rows *builder, const view_match_subject *subject, const view_match_pick *pick) {
     view_match_why why = {pick->plan.reason, pick->plan.undocumented, pick->plan.night, 0};
     for (uint32_t member = 0; member < view_match_members_in(&pick->plan); member++) {
         if (member > 0u) rows_literal(builder, ", ");
         view_match_put_listed(builder, subject, &pick->plan.members[member], &why);
     }
+    view_match_put_left_out(builder, pick);
 }
 
 size_t view_match_members_of(const view_match_subject *subject, uint32_t match, const recon_member **members) {

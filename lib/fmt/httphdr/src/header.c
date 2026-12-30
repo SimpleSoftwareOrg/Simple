@@ -1,5 +1,3 @@
-/* lib/fmt/httphdr/src/header.c: moved from lib/fmt/httpresp/src/header.c. The status line went to
- * lib/fmt/httpresp/src/status.c. */
 #include <string.h>
 
 #include "lib/base/core/parse.h"
@@ -7,13 +5,11 @@
 
 #define LIT(s) ((core_str_t){(s), sizeof(s) - 1})
 
-/* RFC 9110 tchar: the digits, the letters and the punctuation below. */
 static bool is_tchar(unsigned char c) {
     return c != '\0' &&
            strchr("0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ!#$%&'*+-.^_`|~", c) != NULL;
 }
 
-/* HTAB, SP, 0x21..0x7E and bytes >= 0x80. */
 static bool is_text_byte(unsigned char c) {
     return c == '\t' || (c >= HTTP_CONTROL_LIMIT && c != HTTP_DELETE_CHARACTER);
 }
@@ -84,7 +80,6 @@ static bool is_ows(unsigned char c) {
     return c == ' ' || c == '\t';
 }
 
-/* True if l[0..c) is a token (c > 0); lower-cases it in place. */
 static bool lower_token(unsigned char *l, size_t c) {
     size_t i;
     if (c == 0) {
@@ -99,7 +94,6 @@ static bool lower_token(unsigned char *l, size_t c) {
     return true;
 }
 
-/* Strips optional whitespace from both ends of l[b..e). */
 static core_str_t trim_ows(const unsigned char *l, size_t b, size_t e) {
     while (b < e && is_ows(l[b])) {
         b++;
@@ -110,29 +104,43 @@ static core_str_t trim_ows(const unsigned char *l, size_t b, size_t e) {
     return (core_str_t){(const char *)l + b, e - b};
 }
 
-http_status_t http_header_line(http_parser_t *p, size_t n, bool trailer, http_event_t *ev) {
-    unsigned char *l = p->line;
+typedef struct header_slice_t {
+    core_str_t name;
+    core_str_t value;
+} header_slice_t;
+
+static http_status_t split_header_line(unsigned char *line, size_t length, header_slice_t *slice) {
     const unsigned char *colon;
-    size_t c;
-    http_status_t st;
-    if (is_ows(l[0])) {
+    size_t name_length;
+    if (is_ows(line[0])) {
         return HTTP_E_FOLDING;
     }
-    colon = memchr(l, ':', n);
+    colon = memchr(line, ':', length);
     if (colon == NULL) {
         return HTTP_E_HEADER;
     }
-    c = (size_t)(colon - l);
-    if (!http_text_ok(l + c + 1, n - c - 1) || !lower_token(l, c)) {
+    name_length = (size_t)(colon - line);
+    if (!http_text_ok(line + name_length + 1, length - name_length - 1) || !lower_token(line, name_length)) {
         return HTTP_E_HEADER;
+    }
+    slice->name = (core_str_t){(const char *)line, name_length};
+    slice->value = trim_ows(line, name_length + 1, length);
+    return HTTP_OK;
+}
+
+http_status_t http_header_line(http_parser_t *p, size_t n, bool trailer, http_event_t *ev) {
+    header_slice_t slice;
+    http_status_t st = split_header_line(p->line, n, &slice);
+    if (st != HTTP_OK) {
+        return st;
     }
     if (p->header_count >= HTTP_MAX_HEADERS) {
         return HTTP_E_TOO_MANY_HEADERS;
     }
     p->header_count++;
-    ev->name = (core_str_t){(const char *)l, c};
-    ev->value = trim_ows(l, c + 1, n);
-    st = framing_line(p, trailer, ev->name, ev->value);
+    ev->name = slice.name;
+    ev->value = slice.value;
+    st = framing_line(p, trailer, slice.name, slice.value);
     if (st != HTTP_OK) {
         return st;
     }

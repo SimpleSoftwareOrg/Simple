@@ -178,7 +178,7 @@ bool kit_start(void) {
     simrng_seed(&rng, 17);
     guard.poisoned = false;
     lock_taken = false;
-    testfit_sure(simfs_init(&files, event_storage, sizeof event_storage, 4, EVENT_DATA_BYTES));
+    testfit_sure(simfs_init(&files, (simfs_storage){event_storage, sizeof event_storage}, 4, EVENT_DATA_BYTES));
     made_store_init(&kit_made, &kit_clock);
     kit_made.entries[KIT_KEY_ONE] = (made_entry){.path = "made-up-bot", .value = kit_value_one, .version = 1, .there = true};
     kit_made.entries[KIT_KEY_TWO] = (made_entry){.path = "made-up-bot-test", .value = kit_value_two, .version = 3, .there = true};

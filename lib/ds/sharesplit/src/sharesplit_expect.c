@@ -4,6 +4,8 @@
 #include "lib/ds/sharesplit/sharesplit.h"
 #include "lib/ds/sharesplit/src/sharesplit_internal.h"
 
+enum { MEDIAN_HALVES = 2 };
+
 static uint64_t count_of(const sharesplit_book *book) {
     return book->entered < SHARESPLIT_RISES ? book->entered : SHARESPLIT_RISES;
 }
@@ -19,7 +21,7 @@ static uint64_t rank_of(const sharesplit_book *book, uint64_t place) {
 }
 
 static uint64_t middle_of(const sharesplit_book *book) {
-    uint64_t wanted = (count_of(book) - 1u) / 2u;
+    uint64_t wanted = (count_of(book) - 1u) / MEDIAN_HALVES;
     uint64_t place = 0;
     while (rank_of(book, place) != wanted) place++;
     return place;

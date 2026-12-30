@@ -42,7 +42,7 @@ static bool rig(uint32_t nf, size_t cap) {
     if (b == 0 || b > STORE_MAX) return false;
     memset(g_raw, GB, sizeof g_raw);
     g_bytes = b;
-    ok = simfs_init(&g_fs, g_raw + GUARD, b, nf, cap);
+    ok = simfs_init(&g_fs, (simfs_storage){g_raw + GUARD, b}, nf, cap);
     g_k = simfs_port(&g_fs);
     return ok;
 }
@@ -175,30 +175,9 @@ static void bad_name(ctest_t *t, const char *nm, size_t len) {
     CHECK_EQ_U64(t, simfs_steps(&g_fs), steps);
 }
 
-static void t_invalid_names(ctest_t *t) {
-    char l65[66];
+static void check_control_names(ctest_t *t) {
     char junk[PORTS_KFS_NAME_MAX + 2u];
-    unsigned c;
-    CHECK(t, rig(NF, CAP));
-    CHECK_EQ_I64(t, put("keep", "k"), E_OK);
-    memset(l65, 'n', 65);
-    l65[65] = 0;
-    bad_name(t, "", 0);
-    bad_name(t, NULL, 0);
-    bad_name(t, ".", 1);
-    bad_name(t, "..", 2);
-    bad_name(t, ".hidden", 7);
-    bad_name(t, ".a", 2);
-    bad_name(t, "...", 3);
-    bad_name(t, "a/b", 3);
-    bad_name(t, "/", 1);
-    bad_name(t, "/a", 2);
-    bad_name(t, "a/", 2);
-    bad_name(t, "a\0b", 3);
-    bad_name(t, "\0", 1);
-    bad_name(t, "a\0", 2);
-    bad_name(t, l65, 65);
-    for (c = 0; c < 0x20u; c++) {
+    for (unsigned c = 0; c < 0x20u; c++) {
         memset(junk, 'x', sizeof junk);
         junk[1] = (char)c;
         bad_name(t, junk, 3);
@@ -207,12 +186,47 @@ static void t_invalid_names(ctest_t *t) {
     junk[2] = (char)0x7f;
     bad_name(t, junk, 3);
     bad_name(t, "\x7f", 1);
+}
+
+static void t_invalid_names(ctest_t *t) {
+    static const struct { const char *name; size_t len; } bad[] = {
+        {"", 0}, {NULL, 0}, {".", 1}, {"..", 2}, {".hidden", 7}, {".a", 2}, {"...", 3},
+        {"a/b", 3}, {"/", 1}, {"/a", 2}, {"a/", 2}, {"a\0b", 3}, {"\0", 1}, {"a\0", 2}};
+    char l65[66];
+    CHECK(t, rig(NF, CAP));
+    CHECK_EQ_I64(t, put("keep", "k"), E_OK);
+    memset(l65, 'n', 65);
+    l65[65] = 0;
+    for (size_t i = 0; i < sizeof bad / sizeof bad[0]; i++) bad_name(t, bad[i].name, bad[i].len);
+    bad_name(t, l65, 65);
+    check_control_names(t);
     want_snap(t, "keep=k;");
 }
 
-static void t_null_arguments(ctest_t *t) {
+static void check_null_io_args(ctest_t *t, char *buf, size_t *n) {
+    core_str_t nm = {"a", 1}, nul = {NULL, 3};
+    CHECK_EQ_I64(t, g_k.ops->read_all(g_k.ctx, nm, buf, 4, NULL), E_ARG);
+    CHECK_EQ_I64(t, g_k.ops->read_all(g_k.ctx, nm, NULL, 4, n), E_ARG);
+    CHECK_EQ_I64(t, g_k.ops->read_all(g_k.ctx, nul, buf, 4, n), E_ARG);
+    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, nm, NULL, 1, 0644), E_ARG);
+    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, nul, "x", 1, 0644), E_ARG);
+    CHECK_EQ_I64(t, g_k.ops->append_sync(g_k.ctx, nm, NULL, 1), E_ARG);
+    CHECK_EQ_I64(t, g_k.ops->append_sync(g_k.ctx, nul, "x", 1), E_ARG);
+    CHECK_EQ_I64(t, g_k.ops->remove(g_k.ctx, nul), E_ARG);
+}
+
+static void check_null_list_args(ctest_t *t, uint32_t *cnt, bool *more) {
     ports_kfs_dirent_t *e = g_e;
-    core_str_t nm = {"a", 1}, nul = {NULL, 3}, none = {NULL, 0};
+    core_str_t nul = {NULL, 3}, none = {NULL, 0};
+    CHECK_EQ_I64(t, g_k.ops->list(g_k.ctx, none, NULL, 2, cnt, more), E_ARG);
+    CHECK_EQ_I64(t, g_k.ops->list(g_k.ctx, none, e, 0, cnt, more), E_ARG);
+    CHECK_EQ_I64(t, g_k.ops->list(g_k.ctx, none, e, 2, NULL, more), E_ARG);
+    CHECK_EQ_I64(t, g_k.ops->list(g_k.ctx, none, e, 2, cnt, NULL), E_ARG);
+    CHECK_EQ_I64(t, g_k.ops->list(g_k.ctx, nul, e, 2, cnt, more), E_ARG);
+    CHECK_EQ_I64(t, g_k.ops->free_bytes(g_k.ctx, NULL), E_ARG);
+}
+
+static void t_null_arguments(ctest_t *t) {
     uint32_t cnt = 55;
     bool more = true;
     size_t n = 66;
@@ -221,20 +235,8 @@ static void t_null_arguments(ctest_t *t) {
     CHECK(t, rig(NF, CAP));
     CHECK_EQ_I64(t, put("a", "xyz"), E_OK);
     steps = simfs_steps(&g_fs);
-    CHECK_EQ_I64(t, g_k.ops->read_all(g_k.ctx, nm, buf, sizeof buf, NULL), E_ARG);
-    CHECK_EQ_I64(t, g_k.ops->read_all(g_k.ctx, nm, NULL, 4, &n), E_ARG);
-    CHECK_EQ_I64(t, g_k.ops->read_all(g_k.ctx, nul, buf, sizeof buf, &n), E_ARG);
-    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, nm, NULL, 1, 0644), E_ARG);
-    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, nul, "x", 1, 0644), E_ARG);
-    CHECK_EQ_I64(t, g_k.ops->append_sync(g_k.ctx, nm, NULL, 1), E_ARG);
-    CHECK_EQ_I64(t, g_k.ops->append_sync(g_k.ctx, nul, "x", 1), E_ARG);
-    CHECK_EQ_I64(t, g_k.ops->remove(g_k.ctx, nul), E_ARG);
-    CHECK_EQ_I64(t, g_k.ops->list(g_k.ctx, none, NULL, 2, &cnt, &more), E_ARG);
-    CHECK_EQ_I64(t, g_k.ops->list(g_k.ctx, none, e, 0, &cnt, &more), E_ARG);
-    CHECK_EQ_I64(t, g_k.ops->list(g_k.ctx, none, e, 2, NULL, &more), E_ARG);
-    CHECK_EQ_I64(t, g_k.ops->list(g_k.ctx, none, e, 2, &cnt, NULL), E_ARG);
-    CHECK_EQ_I64(t, g_k.ops->list(g_k.ctx, nul, e, 2, &cnt, &more), E_ARG);
-    CHECK_EQ_I64(t, g_k.ops->free_bytes(g_k.ctx, NULL), E_ARG);
+    check_null_io_args(t, buf, &n);
+    check_null_list_args(t, &cnt, &more);
     CHECK_EQ_U64(t, n, 66);
     CHECK_EQ_U64(t, cnt, 55);
     CHECK(t, more);

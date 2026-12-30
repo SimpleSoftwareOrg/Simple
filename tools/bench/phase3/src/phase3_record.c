@@ -30,7 +30,7 @@ static bool run_case(void) {
     size_t size = e2e_disk_bytes();
     size_t need = size == 0 ? 0 : simfs_storage_bytes(SIM_FILES, size);
     core_str_t text = {(const char *)phase3_case_text, phase3_case_text_len};
-    if (need == 0 || need > sizeof store || !simfs_init(&disk, store, need, SIM_FILES, size)) return false;
+    if (need == 0 || need > sizeof store || !simfs_init(&disk, (simfs_storage){store, need}, SIM_FILES, size)) return false;
     if (!core_buf_init(&why, why_room, sizeof why_room) || case_read(&file, text, &why) != CASE_OK) return false;
     if (!core_buf_init(&transcript, transcript_room, sizeof transcript_room)) return false;
     e2e_prepare(&runner, simfs_port(&disk), (e2e_bodies){NULL, no_body});

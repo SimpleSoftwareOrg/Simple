@@ -56,7 +56,7 @@ static ports_kfs_err_t hwfolder_free_bytes(void *ctx, uint64_t *bytes) {
 
 ports_kfs_t hwfolder_open(void) {
     ports_kfs_t port;
-    hwfolder_require(simfs_init(&hwfolder_files, hwfolder_storage, sizeof hwfolder_storage, HWFOLDER_FILES, HWFOLDER_BYTES));
+    hwfolder_require(simfs_init(&hwfolder_files, (simfs_storage){hwfolder_storage, sizeof hwfolder_storage}, HWFOLDER_FILES, HWFOLDER_BYTES));
     port = simfs_port(&hwfolder_files);
     hwfolder_inner = port.ops;
     hwfolder_ops = *port.ops;

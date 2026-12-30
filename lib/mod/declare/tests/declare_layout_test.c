@@ -26,7 +26,8 @@ static void t_the_places_cover_every_row_a_table_can_hold(ctest_t *test) {
     CHECK_EQ_U64(test, DECLARE_PLACE_ENDPOINTS, DECLARE_PLACE_SERVER + 1);
     CHECK_EQ_U64(test, DECLARE_PLACES, DECLARE_PLACE_ENDPOINTS + ENDPOINTS_ROWS_MAX);
     CHECK_EQ_U64(test, DECLARE_WAIT_S, 60);
-    CHECK_EQ_U64(test, DECLARE_SEND_MAX, 8);
+    CHECK_EQ_U64(test, DECLARE_SEND_MAX, 512);
+    CHECK_EQ_U64(test, DECLARE_SEND_BYTES, 229376);
 }
 
 static void t_the_descriptor_names_what_the_plan_names(ctest_t *test) {

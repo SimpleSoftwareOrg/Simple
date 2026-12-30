@@ -84,32 +84,46 @@ static void render(jpull_kind_t k, const jpull_tok_t *tok) {
     }
 }
 
-static bool feed_next(jpull_t *p, core_str_t in, const cfg_t *c, size_t *ci, size_t *fed) {
-    size_t end = *ci < c->ncuts ? c->cuts[*ci] : in.len;
-    bool last = *ci >= c->ncuts;
+typedef struct feed_state_t {
+    size_t ci;
+    size_t fed;
+} feed_state_t;
+
+static bool feed_next(jpull_t *p, core_str_t in, const cfg_t *c, feed_state_t *fs) {
+    size_t end = fs->ci < c->ncuts ? c->cuts[fs->ci] : in.len;
+    bool last = fs->ci >= c->ncuts;
     if (end > in.len) {
         end = in.len;
     }
-    if (end < *fed) {
-        end = *fed;
+    if (end < fs->fed) {
+        end = fs->fed;
     }
-    core_str_t ch = {in.ptr, end - *fed};
+    core_str_t ch = {in.ptr, end - fs->fed};
     if (ch.len > 0) {
-        ch.ptr += *fed;
+        ch.ptr += fs->fed;
     }
     if (!jpull_feed(p, ch, last)) {
         put("FEEDFAIL");
         return false;
     }
-    *fed = end;
-    (*ci)++;
+    fs->fed = end;
+    fs->ci++;
     return true;
+}
+
+static bool handle_more(jpull_t *p, core_str_t in, const cfg_t *c, feed_state_t *fs) {
+    if (fs->ci > c->ncuts) {
+        put("STUCK");
+        return false;
+    }
+    return feed_next(p, in, c, fs);
 }
 
 static void run(core_str_t in, const cfg_t *c) {
     jpull_t p;
     jpull_tok_t tok;
-    size_t ci = 0, fed = 0, guard;
+    feed_state_t fs = {0, 0};
+    size_t guard;
     g_n = 0;
     g_tr[0] = '\0';
     if (!jpull_init(&p, g_scratch, c->cap, c->lim)) {
@@ -119,22 +133,12 @@ static void run(core_str_t in, const cfg_t *c) {
     for (guard = 0; guard < 200000u; guard++) {
         jpull_kind_t k = jpull_next(&p, &tok);
         if (k == JP_NEED_MORE) {
-            if (ci > c->ncuts) {
-                put("STUCK");
-                return;
-            }
-            if (!feed_next(&p, in, c, &ci, &fed)) {
-                return;
-            }
+            if (!handle_more(&p, in, c, &fs)) return;
             continue;
         }
-        if (g_n > 0) {
-            put(" ");
-        }
+        if (g_n > 0) put(" ");
         render(k, &tok);
-        if (k == JP_END || k == JP_ERROR) {
-            return;
-        }
+        if (k == JP_END || k == JP_ERROR) return;
     }
     put(" LOOP");
 }
@@ -148,13 +152,18 @@ static bool ends_with(const char *tr, const char *tail) {
     return tl >= wl && strcmp(tr + tl - wl, tail) == 0 && (tl == wl || tr[tl - wl - 1] == ' ');
 }
 
-/* Runs `in` whole and byte-wise; both transcripts must be equal and must end with `tail`. */
-static void expect_tail(ctest_t *t, core_str_t in, size_t cap, const jpull_limits_t *lim, const char *tail) {
-    cfg_t c = {cap, lim, g_cuts, 0};
+typedef struct tail_spec_t {
+    size_t cap;
+    const jpull_limits_t *lim;
+    const char *tail;
+} tail_spec_t;
+
+static void expect_tail(ctest_t *t, core_str_t in, tail_spec_t spec) {
+    cfg_t c = {spec.cap, spec.lim, g_cuts, 0};
     size_t i;
     run(in, &c);
-    if (!ends_with(g_tr, tail) || strstr(g_tr, "STUCK") != NULL || strstr(g_tr, "INITFAIL") != NULL) {
-        CHECK_EQ_STR(t, g_tr, tail);
+    if (!ends_with(g_tr, spec.tail) || strstr(g_tr, "STUCK") != NULL || strstr(g_tr, "INITFAIL") != NULL) {
+        CHECK_EQ_STR(t, g_tr, spec.tail);
     } else {
         CHECK(t, true);
     }
@@ -174,13 +183,19 @@ static void expect_tail(ctest_t *t, core_str_t in, size_t cap, const jpull_limit
 static void expect_ok(ctest_t *t, core_str_t in, size_t cap, const jpull_limits_t *lim) {
     char tail[32];
     (void)snprintf(tail, sizeof tail, "END@%zu", in.len);
-    expect_tail(t, in, cap, lim, tail);
+    expect_tail(t, in, (tail_spec_t){cap, lim, tail});
 }
 
-static void expect_err(ctest_t *t, core_str_t in, size_t cap, const jpull_limits_t *lim, jpull_err_t e, size_t off) {
+typedef struct err_want_t {
+    jpull_err_t code;
+    size_t off;
+} err_want_t;
+
+static void expect_err(ctest_t *t, core_str_t in, tail_spec_t spec, err_want_t want) {
     char tail[32];
-    (void)snprintf(tail, sizeof tail, "E%d@%zu", (int)e, off);
-    expect_tail(t, in, cap, lim, tail);
+    (void)snprintf(tail, sizeof tail, "E%d@%zu", (int)want.code, want.off);
+    spec.tail = tail;
+    expect_tail(t, in, spec);
 }
 
 /* ---- depth ---- */
@@ -220,9 +235,9 @@ static void t_depth_at_n_and_n_plus_1(ctest_t *t) {
             expect_ok(t, (core_str_t){g_doc, n}, 16, &lim);
         }
         n = nest_arrays(d + 1);
-        expect_err(t, (core_str_t){g_doc, n}, 16, &lim, JPULL_E_DEPTH, d);
+        expect_err(t, (core_str_t){g_doc, n}, (tail_spec_t){16, &lim, NULL}, (err_want_t){JPULL_E_DEPTH, d});
         n = nest_objects(d + 1);
-        expect_err(t, (core_str_t){g_doc, n}, 16, &lim, JPULL_E_DEPTH, d * 5);
+        expect_err(t, (core_str_t){g_doc, n}, (tail_spec_t){16, &lim, NULL}, (err_want_t){JPULL_E_DEPTH, d * 5});
     }
 }
 
@@ -231,16 +246,16 @@ static void t_depth_zero_is_scalars_only(ctest_t *t) {
     expect_ok(t, LIT("1"), 8, &lim);
     expect_ok(t, LIT(" \"abc\" "), 8, &lim);
     expect_ok(t, LIT("null"), 8, &lim);
-    expect_err(t, LIT("[]"), 8, &lim, JPULL_E_DEPTH, 0);
-    expect_err(t, LIT("{}"), 8, &lim, JPULL_E_DEPTH, 0);
-    expect_err(t, LIT("  [1]"), 8, &lim, JPULL_E_DEPTH, 2);
+    expect_err(t, LIT("[]"), (tail_spec_t){8, &lim, NULL}, (err_want_t){JPULL_E_DEPTH, 0});
+    expect_err(t, LIT("{}"), (tail_spec_t){8, &lim, NULL}, (err_want_t){JPULL_E_DEPTH, 0});
+    expect_err(t, LIT("  [1]"), (tail_spec_t){8, &lim, NULL}, (err_want_t){JPULL_E_DEPTH, 2});
 }
 
 static void t_default_depth_is_the_maximum(ctest_t *t) {
     size_t n = nest_arrays(JPULL_MAX_DEPTH);
     expect_ok(t, (core_str_t){g_doc, n}, 16, NULL);
     n = nest_arrays(JPULL_MAX_DEPTH + 1);
-    expect_err(t, (core_str_t){g_doc, n}, 16, NULL, JPULL_E_DEPTH, JPULL_MAX_DEPTH);
+    expect_err(t, (core_str_t){g_doc, n}, (tail_spec_t){16, NULL, NULL}, (err_want_t){JPULL_E_DEPTH, JPULL_MAX_DEPTH});
 }
 
 static void t_depth_siblings_reuse_levels(ctest_t *t) {
@@ -248,8 +263,8 @@ static void t_depth_siblings_reuse_levels(ctest_t *t) {
     expect_ok(t, LIT("[[1],[2],[]]"), 16, &lim);
     expect_ok(t, LIT("{\"a\":[1],\"b\":{\"c\":2},\"d\":[]}"), 16, &lim);
     expect_ok(t, LIT("[{},{},[],{\"a\":1}]"), 16, &lim);
-    expect_err(t, LIT("[[1],[2],[[]]]"), 16, &lim, JPULL_E_DEPTH, 10);
-    expect_err(t, LIT("{\"a\":[{}]}"), 16, &lim, JPULL_E_DEPTH, 6);
+    expect_err(t, LIT("[[1],[2],[[]]]"), (tail_spec_t){16, &lim, NULL}, (err_want_t){JPULL_E_DEPTH, 10});
+    expect_err(t, LIT("{\"a\":[{}]}"), (tail_spec_t){16, &lim, NULL}, (err_want_t){JPULL_E_DEPTH, 6});
 }
 
 /* Alternating array/object nesting, depth 64; the closer of level `bad` (1 = outermost) is the wrong kind. */
@@ -281,7 +296,7 @@ static void t_container_kinds_are_tracked_at_every_level(ctest_t *t) {
     expect_ok(t, (core_str_t){g_doc, n}, 16, NULL);
     for (i = 0; i < NELEM(bads); i++) {
         n = alt_doc(bads[i], &off);
-        expect_err(t, (core_str_t){g_doc, n}, 16, NULL, JPULL_E_SYNTAX, off);
+        expect_err(t, (core_str_t){g_doc, n}, (tail_spec_t){16, NULL, NULL}, (err_want_t){JPULL_E_SYNTAX, off});
     }
 }
 
@@ -302,28 +317,28 @@ static void t_max_string_at_n_and_n_plus_1(ctest_t *t) {
         n = (size_t)snprintf(g_doc, sizeof g_doc, "{\"%.*s\":1}", (int)ms[i], s);
         expect_ok(t, (core_str_t){g_doc, n}, 64, &lim);
         n = (size_t)snprintf(g_doc, sizeof g_doc, "[\"%.*sZ\"]", (int)ms[i], s);
-        expect_err(t, (core_str_t){g_doc, n}, 64, &lim, JPULL_E_LIMIT, 1);
+        expect_err(t, (core_str_t){g_doc, n}, (tail_spec_t){64, &lim, NULL}, (err_want_t){JPULL_E_LIMIT, 1});
         n = (size_t)snprintf(g_doc, sizeof g_doc, "{\"\":1,\"%.*sZ\":1}", (int)ms[i], s);
-        expect_err(t, (core_str_t){g_doc, n}, 64, &lim, JPULL_E_LIMIT, 6);
+        expect_err(t, (core_str_t){g_doc, n}, (tail_spec_t){64, &lim, NULL}, (err_want_t){JPULL_E_LIMIT, 6});
     }
 }
 
 static void t_max_string_counts_decoded_bytes(ctest_t *t) {
     jpull_limits_t l1 = {JPULL_MAX_DEPTH, 1, false}, l2 = {JPULL_MAX_DEPTH, 2, false}, l3 = {JPULL_MAX_DEPTH, 3, false}, l4 = {JPULL_MAX_DEPTH, 4, false};
-    expect_ok(t, LIT("\"\\n\""), 16, &l1);               /* 2 source bytes, 1 decoded */
+    expect_ok(t, LIT("\"\\n\""), 16, &l1);
     expect_ok(t, LIT("\"\\u0041\""), 16, &l1);
-    expect_err(t, LIT("\"\\u00e9\""), 16, &l1, JPULL_E_LIMIT, 0);
+    expect_err(t, LIT("\"\\u00e9\""), (tail_spec_t){16, &l1, NULL}, (err_want_t){JPULL_E_LIMIT, 0});
     expect_ok(t, LIT("\"\\u00e9\""), 16, &l2);
     expect_ok(t, LIT("\"\xc3\xa9\""), 16, &l2);
-    expect_err(t, LIT("\"\xc3\xa9\""), 16, &l1, JPULL_E_LIMIT, 0);
+    expect_err(t, LIT("\"\xc3\xa9\""), (tail_spec_t){16, &l1, NULL}, (err_want_t){JPULL_E_LIMIT, 0});
     expect_ok(t, LIT("\"\\u20ac\""), 16, &l3);
-    expect_err(t, LIT("\"\\u20ac\""), 16, &l2, JPULL_E_LIMIT, 0);
+    expect_err(t, LIT("\"\\u20ac\""), (tail_spec_t){16, &l2, NULL}, (err_want_t){JPULL_E_LIMIT, 0});
     expect_ok(t, LIT("\"\\ud83d\\ude00\""), 16, &l4);
-    expect_err(t, LIT("\"\\ud83d\\ude00\""), 16, &l3, JPULL_E_LIMIT, 0);
+    expect_err(t, LIT("\"\\ud83d\\ude00\""), (tail_spec_t){16, &l3, NULL}, (err_want_t){JPULL_E_LIMIT, 0});
     expect_ok(t, LIT("\"\xf0\x9f\x98\x80\""), 16, &l4);
-    expect_err(t, LIT("\"\xf0\x9f\x98\x80\""), 16, &l3, JPULL_E_LIMIT, 0);
+    expect_err(t, LIT("\"\xf0\x9f\x98\x80\""), (tail_spec_t){16, &l3, NULL}, (err_want_t){JPULL_E_LIMIT, 0});
     expect_ok(t, LIT("\"\\u0000\\u0000\""), 16, &l2);
-    expect_err(t, LIT("\"\\u0000\\u0000\\u0000\""), 16, &l2, JPULL_E_LIMIT, 0);
+    expect_err(t, LIT("\"\\u0000\\u0000\\u0000\""), (tail_spec_t){16, &l2, NULL}, (err_want_t){JPULL_E_LIMIT, 0});
 }
 
 static void t_max_string_does_not_limit_numbers_or_structure(ctest_t *t) {
@@ -333,11 +348,11 @@ static void t_max_string_does_not_limit_numbers_or_structure(ctest_t *t) {
 
 static void t_limit_error_wins_over_a_later_error_in_the_string(ctest_t *t) {
     jpull_limits_t l2 = {JPULL_MAX_DEPTH, 2, false};
-    expect_err(t, LIT("[\"abc\x01\"]"), 16, &l2, JPULL_E_LIMIT, 1);
-    expect_err(t, LIT("[\"abc\\q\"]"), 16, &l2, JPULL_E_LIMIT, 1);
-    expect_err(t, LIT("[\"abc"), 16, &l2, JPULL_E_LIMIT, 1);
-    expect_err(t, LIT("[\"a\x01" "bc\"]"), 16, &l2, JPULL_E_SYNTAX, 3);   /* the bad byte comes first */
-    expect_err(t, LIT("[\"a\xc3(\"]"), 16, &l2, JPULL_E_UTF8, 3);
+    expect_err(t, LIT("[\"abc\x01\"]"), (tail_spec_t){16, &l2, NULL}, (err_want_t){JPULL_E_LIMIT, 1});
+    expect_err(t, LIT("[\"abc\\q\"]"), (tail_spec_t){16, &l2, NULL}, (err_want_t){JPULL_E_LIMIT, 1});
+    expect_err(t, LIT("[\"abc"), (tail_spec_t){16, &l2, NULL}, (err_want_t){JPULL_E_LIMIT, 1});
+    expect_err(t, LIT("[\"a\x01" "bc\"]"), (tail_spec_t){16, &l2, NULL}, (err_want_t){JPULL_E_SYNTAX, 3});
+    expect_err(t, LIT("[\"a\xc3(\"]"), (tail_spec_t){16, &l2, NULL}, (err_want_t){JPULL_E_UTF8, 3});
 }
 
 /* ---- scratch ---- */
@@ -356,25 +371,25 @@ static void t_scratch_for_strings_at_n_and_n_plus_1(ctest_t *t) {
         n = (size_t)snprintf(g_doc, sizeof g_doc, "{\"%.*s\":\"%.*s\"}", (int)caps[i], s, (int)caps[i], s);
         expect_ok(t, (core_str_t){g_doc, n}, caps[i], NULL);
         n = (size_t)snprintf(g_doc, sizeof g_doc, "[\"%.*sZ\"]", (int)caps[i], s);
-        expect_err(t, (core_str_t){g_doc, n}, caps[i], NULL, JPULL_E_NOMEM, 1);
+        expect_err(t, (core_str_t){g_doc, n}, (tail_spec_t){caps[i], NULL, NULL}, (err_want_t){JPULL_E_NOMEM, 1});
         n = (size_t)snprintf(g_doc, sizeof g_doc, "{\"%.*sZ\":1}", (int)caps[i], s);
-        expect_err(t, (core_str_t){g_doc, n}, caps[i], NULL, JPULL_E_NOMEM, 1);
+        expect_err(t, (core_str_t){g_doc, n}, (tail_spec_t){caps[i], NULL, NULL}, (err_want_t){JPULL_E_NOMEM, 1});
         n = (size_t)snprintf(g_doc, sizeof g_doc, "[1,\"%.*sZ\"]", (int)caps[i], s);
         if (caps[i] > 0) {
-            expect_err(t, (core_str_t){g_doc, n}, caps[i], NULL, JPULL_E_NOMEM, 3);
+            expect_err(t, (core_str_t){g_doc, n}, (tail_spec_t){caps[i], NULL, NULL}, (err_want_t){JPULL_E_NOMEM, 3});
         }
     }
 }
 
 static void t_scratch_counts_decoded_bytes(ctest_t *t) {
     expect_ok(t, LIT("\"\\n\\n\""), 2, NULL);
-    expect_err(t, LIT("\"\\n\\n\\n\""), 2, NULL, JPULL_E_NOMEM, 0);
+    expect_err(t, LIT("\"\\n\\n\\n\""), (tail_spec_t){2, NULL, NULL}, (err_want_t){JPULL_E_NOMEM, 0});
     expect_ok(t, LIT("\"\\u00e9\""), 2, NULL);
-    expect_err(t, LIT("\"\\u00e9\""), 1, NULL, JPULL_E_NOMEM, 0);
+    expect_err(t, LIT("\"\\u00e9\""), (tail_spec_t){1, NULL, NULL}, (err_want_t){JPULL_E_NOMEM, 0});
     expect_ok(t, LIT("\"\\ud83d\\ude00\""), 4, NULL);
-    expect_err(t, LIT("\"\\ud83d\\ude00\""), 3, NULL, JPULL_E_NOMEM, 0);
+    expect_err(t, LIT("\"\\ud83d\\ude00\""), (tail_spec_t){3, NULL, NULL}, (err_want_t){JPULL_E_NOMEM, 0});
     expect_ok(t, LIT("\"\xe2\x82\xac\""), 3, NULL);
-    expect_err(t, LIT("\"\xe2\x82\xac\""), 2, NULL, JPULL_E_NOMEM, 0);
+    expect_err(t, LIT("\"\xe2\x82\xac\""), (tail_spec_t){2, NULL, NULL}, (err_want_t){JPULL_E_NOMEM, 0});
     expect_ok(t, LIT("\"\\u0000\\u0000\""), 2, NULL);
 }
 
@@ -385,31 +400,31 @@ static void t_scratch_is_reused_between_tokens(ctest_t *t) {
 
 static void t_scratch_for_numbers_at_n_and_n_plus_1(ctest_t *t) {
     expect_ok(t, LIT("[123]"), 3, NULL);
-    expect_err(t, LIT("[1234]"), 3, NULL, JPULL_E_NOMEM, 1);
+    expect_err(t, LIT("[1234]"), (tail_spec_t){3, NULL, NULL}, (err_want_t){JPULL_E_NOMEM, 1});
     expect_ok(t, LIT("-1.5e+10"), 8, NULL);
-    expect_err(t, LIT("-1.5e+10"), 7, NULL, JPULL_E_NOMEM, 0);
+    expect_err(t, LIT("-1.5e+10"), (tail_spec_t){7, NULL, NULL}, (err_want_t){JPULL_E_NOMEM, 0});
     expect_ok(t, LIT("{\"a\":-0.25}"), 5, NULL);
-    expect_err(t, LIT("{\"a\":-0.25}"), 4, NULL, JPULL_E_NOMEM, 5);
+    expect_err(t, LIT("{\"a\":-0.25}"), (tail_spec_t){4, NULL, NULL}, (err_want_t){JPULL_E_NOMEM, 5});
     expect_ok(t, LIT("1"), 1, NULL);
-    expect_err(t, LIT("1"), 0, NULL, JPULL_E_NOMEM, 0);
-    expect_err(t, LIT("[true,12]"), 1, NULL, JPULL_E_NOMEM, 6);
+    expect_err(t, LIT("1"), (tail_spec_t){0, NULL, NULL}, (err_want_t){JPULL_E_NOMEM, 0});
+    expect_err(t, LIT("[true,12]"), (tail_spec_t){1, NULL, NULL}, (err_want_t){JPULL_E_NOMEM, 6});
     expect_ok(t, LIT("[true,12]"), 2, NULL);
-    expect_ok(t, LIT("[true,false,null,[],{}]"), 0, NULL);     /* nothing here needs the scratch */
+    expect_ok(t, LIT("[true,false,null,[],{}]"), 0, NULL);
 }
 
 static void t_limit_versus_nomem_precedence(ctest_t *t) {
     jpull_limits_t lo = {JPULL_MAX_DEPTH, 3, false}, eq = {JPULL_MAX_DEPTH, 4, false}, hi = {JPULL_MAX_DEPTH, 9, false};
-    expect_err(t, LIT("\"abcd\""), 8, &lo, JPULL_E_LIMIT, 0);     /* max_string < cap */
+    expect_err(t, LIT("\"abcd\""), (tail_spec_t){8, &lo, NULL}, (err_want_t){JPULL_E_LIMIT, 0});
     expect_ok(t, LIT("\"abc\""), 8, &lo);
-    expect_err(t, LIT("\"abcde\""), 4, &eq, JPULL_E_NOMEM, 0);    /* equal: NOMEM */
-    expect_err(t, LIT("\"abcde\""), 4, &hi, JPULL_E_NOMEM, 0);    /* max_string > cap */
+    expect_err(t, LIT("\"abcde\""), (tail_spec_t){4, &eq, NULL}, (err_want_t){JPULL_E_NOMEM, 0});
+    expect_err(t, LIT("\"abcde\""), (tail_spec_t){4, &hi, NULL}, (err_want_t){JPULL_E_NOMEM, 0});
     expect_ok(t, LIT("\"abcd\""), 4, &hi);
 }
 
 static void t_nomem_wins_over_a_later_error_in_the_string(ctest_t *t) {
-    expect_err(t, LIT("[\"abcd\x01\"]"), 3, NULL, JPULL_E_NOMEM, 1);
-    expect_err(t, LIT("[\"abcd"), 3, NULL, JPULL_E_NOMEM, 1);
-    expect_err(t, LIT("[\"ab\x01" "cd\"]"), 3, NULL, JPULL_E_SYNTAX, 4);
+    expect_err(t, LIT("[\"abcd\x01\"]"), (tail_spec_t){3, NULL, NULL}, (err_want_t){JPULL_E_NOMEM, 1});
+    expect_err(t, LIT("[\"abcd"), (tail_spec_t){3, NULL, NULL}, (err_want_t){JPULL_E_NOMEM, 1});
+    expect_err(t, LIT("[\"ab\x01" "cd\"]"), (tail_spec_t){3, NULL, NULL}, (err_want_t){JPULL_E_SYNTAX, 4});
 }
 
 static void same(ctest_t *t, const char *got, const char *want) {

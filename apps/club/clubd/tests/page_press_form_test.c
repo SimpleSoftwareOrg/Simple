@@ -42,7 +42,8 @@ static const json_value_t *form_parts(void) {
     core_arena_t arena;
     const json_value_t *root = NULL;
     CORE_ARENA_START(&arena, form_arena);
-    return json_parse(&arena, core_str_from_cstr((const char *)enter_income_form), NULL, &root, NULL) == JSON_OK ? form_get(root, "document") : NULL;
+    return json_parse(&arena, core_str_from_cstr((const char *)enter_income_form), NULL,
+                      (json_output_t){&root, NULL}) == JSON_OK ? form_get(root, "document") : NULL;
 }
 
 static const char *form_judged(void) {

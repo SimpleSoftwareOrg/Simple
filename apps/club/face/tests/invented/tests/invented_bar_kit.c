@@ -250,7 +250,7 @@ bool invented_bar_json_valid(invented_bar_world *world, const rows_data *data) {
     if (!core_arena_init(&arena, world->arena, sizeof world->arena)) {
         return false;
     }
-    return json_parse(&arena, core_buf_str(&out), NULL, &root, NULL) == JSON_OK && json_type(root) == JSON_ARRAY;
+    return json_parse(&arena, core_buf_str(&out), NULL, (json_output_t){&root, NULL}) == JSON_OK && json_type(root) == JSON_ARRAY;
 }
 
 uint32_t invented_bar_count_rows(const rows_data *data) {

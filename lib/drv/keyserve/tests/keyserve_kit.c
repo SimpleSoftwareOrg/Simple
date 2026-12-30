@@ -206,12 +206,12 @@ bool keyserve_kit_reboot(void) {
 }
 
 bool keyserve_kit_lose_log(void) {
-    return simfs_init(&keyserve_kit_log_disk, log_storage, sizeof log_storage, LOG_FILES, LOG_DATA);
+    return simfs_init(&keyserve_kit_log_disk, (simfs_storage){log_storage, sizeof log_storage}, LOG_FILES, LOG_DATA);
 }
 
 bool keyserve_kit_boot(void) {
     if (!keyserve_kit_lose_log()) return false;
-    if (!simfs_init(&keyserve_kit_key_disk, key_storage, sizeof key_storage, KEY_FILES, KEY_DATA)) return false;
+    if (!simfs_init(&keyserve_kit_key_disk, (simfs_storage){key_storage, sizeof key_storage}, KEY_FILES, KEY_DATA)) return false;
     simclock_init(&ticks, CLOCK_START_MS);
     simclock_wall_set(&ticks, KEYSERVE_KIT_NOW, 0);
     simrng_seed(&rng, SEED);

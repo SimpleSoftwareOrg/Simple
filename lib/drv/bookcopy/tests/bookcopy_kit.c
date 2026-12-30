@@ -140,8 +140,7 @@ static bool init_disks(bookcopy_kit *kit) {
         kit->slots[host].kit = kit;
         kit->slots[host].host = host;
         kit->slots[host].machine = (host + 1u) & UINT16_MAX;
-        if (!simfs_init(&kit->disks[host], kit->storage[host], BOOKCOPY_KIT_DISK_ROOM, BOOKCOPY_KIT_DISK_FILES,
-                        BOOKCOPY_KIT_DISK_LIMIT)) {
+        if (!simfs_init(&kit->disks[host], (simfs_storage){kit->storage[host], BOOKCOPY_KIT_DISK_ROOM}, BOOKCOPY_KIT_DISK_FILES, BOOKCOPY_KIT_DISK_LIMIT)) {
             return false;
         }
     }

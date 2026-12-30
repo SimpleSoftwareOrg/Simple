@@ -59,7 +59,7 @@ bool e2e_reply(core_str_t response, bool tool_call, core_arena_t *arena, core_bu
     const json_value_t *root = NULL;
     core_str_t words = {NULL, 0};
     bool is_error = true;
-    bool parsed = status == STATUS_OK && body.len > 0 && json_parse(arena, body, NULL, &root, NULL) == JSON_OK;
+    bool parsed = status == STATUS_OK && body.len > 0 && json_parse(arena, body, NULL, (json_output_t){&root, NULL}) == JSON_OK;
     if (parsed && tool_call && tool_text(root, &words, &is_error)) {
         core_buf_put_str(text, words);
         return is_error;

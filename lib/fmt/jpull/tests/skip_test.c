@@ -70,6 +70,26 @@ static void put_text(const jpull_tok_t *tok) {
     put(">");
 }
 
+static bool overlong_bad(const jpull_tok_t *tok, bool text) {
+    if (!tok->overlong) return false;
+    return !text || tok->text.ptr != NULL || tok->text.len != 0;
+}
+
+static bool normal_bad(const jpull_tok_t *tok, bool text, size_t cap) {
+    if (tok->overlong) return false;
+    return text ? tok->text.len > cap : tok->text.len != 0;
+}
+
+static void check_tok_flags(jpull_kind_t k, const jpull_tok_t *tok, size_t cap) {
+    bool text = k == JP_KEY || k == JP_STRING || k == JP_NUMBER;
+    if (overlong_bad(tok, text)) {
+        put(!text ? " BADTEXT BADFLAG" : " BADTEXT");
+    }
+    if (normal_bad(tok, text, cap)) {
+        put(" BADTEXT");
+    }
+}
+
 static void render(jpull_kind_t k, const jpull_tok_t *tok, size_t cap) {
     static const char *const tag[] = {"{", "}", "[", "]", "K", "S", "N", "T", "F", "Z", "END"};
     bool text = k == JP_KEY || k == JP_STRING || k == JP_NUMBER;
@@ -84,18 +104,7 @@ static void render(jpull_kind_t k, const jpull_tok_t *tok, size_t cap) {
     if (text) {
         put_text(tok);
     }
-    if (tok->overlong && (!text || tok->text.ptr != NULL || tok->text.len != 0)) {
-        put(" BADTEXT");
-    }
-    if (!tok->overlong && !text && tok->text.len != 0) {
-        put(" BADTEXT");
-    }
-    if (tok->overlong && !text) {
-        put(" BADFLAG");
-    }
-    if (text && !tok->overlong && tok->text.len > cap) {
-        put(" BADTEXT");
-    }
+    check_tok_flags(k, tok, cap);
 }
 
 static size_t chunk_end(size_t pos, size_t len, const cfg_t *c) {
@@ -114,6 +123,19 @@ static bool canary_ok(size_t cap) {
     return true;
 }
 
+static void record_tok(jpull_t *p, const cfg_t *c, const jpull_tok_t *tok, size_t *nobj) {
+    if (g_n > 0) put(" ");
+    render(tok->kind, tok, c->cap);
+    if (tok->kind == JP_BEGIN_OBJ && c->schema != NULL && (*nobj)++ == c->sch_obj && !jpull_schema(p, c->schema)) {
+        put(" SCHEMAFAIL");
+    }
+}
+
+static bool finish_run(size_t cap) {
+    if (!canary_ok(cap)) put(" CANARY");
+    return true;
+}
+
 static void run(core_str_t in, const cfg_t *c) {
     jpull_t p;
     jpull_tok_t tok;
@@ -127,9 +149,8 @@ static void run(core_str_t in, const cfg_t *c) {
     }
     for (guard = 0; guard < 3000000u; guard++) {
         jpull_kind_t k = jpull_next(&p, &tok);
-        size_t end;
         if (k == JP_NEED_MORE) {
-            end = chunk_end(fed, in.len, c);
+            size_t end = chunk_end(fed, in.len, c);
             if (!jpull_feed(&p, (core_str_t){in.ptr + fed, end - fed}, end == in.len)) {
                 put("FEEDFAIL");
                 return;
@@ -137,19 +158,8 @@ static void run(core_str_t in, const cfg_t *c) {
             fed = end;
             continue;
         }
-        if (g_n > 0) {
-            put(" ");
-        }
-        render(k, &tok, c->cap);
-        if (k == JP_BEGIN_OBJ && c->schema != NULL && nobj++ == c->sch_obj && !jpull_schema(&p, c->schema)) {
-            put(" SCHEMAFAIL");
-        }
-        if (k == JP_END || k == JP_ERROR) {
-            if (!canary_ok(c->cap)) {
-                put(" CANARY");
-            }
-            return;
-        }
+        record_tok(&p, c, &tok, &nobj);
+        if ((k == JP_END || k == JP_ERROR) && finish_run(c->cap)) return;
     }
     put(" LOOP");
 }
@@ -174,65 +184,78 @@ static void check_c(ctest_t *t, core_str_t in, cfg_t c, const char *want) {
     }
 }
 
-static void check(ctest_t *t, core_str_t in, size_t cap, const jpull_limits_t *lim, const char *want) {
-    check_c(t, in, cfg(cap, lim), want);
+typedef struct check_spec_t {
+    size_t cap;
+    const jpull_limits_t *lim;
+    const char *want;
+} check_spec_t;
+
+static void check(ctest_t *t, core_str_t in, check_spec_t spec) {
+    check_c(t, in, cfg(spec.cap, spec.lim), spec.want);
 }
 
 /* ---- boundaries: exactly cap is stored, cap + 1 is overlong ---- */
 
 static void t_string_at_cap_and_cap_plus_1(ctest_t *t) {
-    check(t, LIT("\"\""), 4, &SKIP, "S@0<> END@2");
-    check(t, LIT("\"abcd\""), 4, &SKIP, "S@0<abcd> END@6");
-    check(t, LIT("\"abcde\""), 4, &SKIP, "S@0<!> END@7");
-    check(t, LIT("\"abcdefghijklmnopqrstuvwxyz\""), 4, &SKIP, "S@0<!> END@28");
-    check(t, LIT("\"\\u00e9\\u00e9\""), 4, &SKIP, "S@0<\\xc3\\xa9\\xc3\\xa9> END@14");
-    check(t, LIT("\"\\u00e9\\u00e9a\""), 4, &SKIP, "S@0<!> END@15");
-    check(t, LIT("\"\\ud83d\\ude00\""), 4, &SKIP, "S@0<\\xf0\\x9f\\x98\\x80> END@14");
-    check(t, LIT("\"a\\ud83d\\ude00\""), 4, &SKIP, "S@0<!> END@15");
-    check(t, LIT("\"\xf0\x9f\x98\x80\""), 4, &SKIP, "S@0<\\xf0\\x9f\\x98\\x80> END@6");
-    check(t, LIT("\"a\xf0\x9f\x98\x80\""), 4, &SKIP, "S@0<!> END@7");
+    check(t, LIT("\"\""), (check_spec_t){4, &SKIP, "S@0<> END@2"});
+    check(t, LIT("\"abcd\""), (check_spec_t){4, &SKIP, "S@0<abcd> END@6"});
+    check(t, LIT("\"abcde\""), (check_spec_t){4, &SKIP, "S@0<!> END@7"});
+    check(t, LIT("\"abcdefghijklmnopqrstuvwxyz\""), (check_spec_t){4, &SKIP, "S@0<!> END@28"});
+    check(t, LIT("\"\\u00e9\\u00e9\""), (check_spec_t){4, &SKIP, "S@0<\\xc3\\xa9\\xc3\\xa9> END@14"});
+    check(t, LIT("\"\\u00e9\\u00e9a\""), (check_spec_t){4, &SKIP, "S@0<!> END@15"});
+    check(t, LIT("\"\\ud83d\\ude00\""), (check_spec_t){4, &SKIP, "S@0<\\xf0\\x9f\\x98\\x80> END@14"});
+    check(t, LIT("\"a\\ud83d\\ude00\""), (check_spec_t){4, &SKIP, "S@0<!> END@15"});
+    check(t, LIT("\"\xf0\x9f\x98\x80\""), (check_spec_t){4, &SKIP, "S@0<\\xf0\\x9f\\x98\\x80> END@6"});
+    check(t, LIT("\"a\xf0\x9f\x98\x80\""), (check_spec_t){4, &SKIP, "S@0<!> END@7"});
 }
 
 static void t_multibyte_chars_straddling_the_cap(ctest_t *t) {
-    check(t, LIT("\"ab\xc3\xa9\""), 4, &SKIP, "S@0<ab\\xc3\\xa9> END@6");
-    check(t, LIT("\"abc\xc3\xa9\""), 4, &SKIP, "S@0<!> END@7");
-    check(t, LIT("\"a\xe2\x82\xac\""), 4, &SKIP, "S@0<a\\xe2\\x82\\xac> END@6");
-    check(t, LIT("\"ab\xe2\x82\xac\""), 4, &SKIP, "S@0<!> END@7");
-    check(t, LIT("\"abc\\u20ac\""), 4, &SKIP, "S@0<!> END@11");
-    check(t, LIT("\"abcd\xe2\x82\xac\""), 4, &SKIP, "S@0<!> END@9");
-    check(t, LIT("\"abc\\n\""), 4, &SKIP, "S@0<abc\\x0a> END@7");
-    check(t, LIT("\"abcd\\n\""), 4, &SKIP, "S@0<!> END@8");
-    check(t, LIT("\"abc\\u0000\""), 4, &SKIP, "S@0<abc\\x00> END@11");
-    check(t, LIT("\"abcd\\u0000\""), 4, &SKIP, "S@0<!> END@12");
+    check(t, LIT("\"ab\xc3\xa9\""), (check_spec_t){4, &SKIP, "S@0<ab\\xc3\\xa9> END@6"});
+    check(t, LIT("\"abc\xc3\xa9\""), (check_spec_t){4, &SKIP, "S@0<!> END@7"});
+    check(t, LIT("\"a\xe2\x82\xac\""), (check_spec_t){4, &SKIP, "S@0<a\\xe2\\x82\\xac> END@6"});
+    check(t, LIT("\"ab\xe2\x82\xac\""), (check_spec_t){4, &SKIP, "S@0<!> END@7"});
+    check(t, LIT("\"abc\\u20ac\""), (check_spec_t){4, &SKIP, "S@0<!> END@11"});
+    check(t, LIT("\"abcd\xe2\x82\xac\""), (check_spec_t){4, &SKIP, "S@0<!> END@9"});
+    check(t, LIT("\"abc\\n\""), (check_spec_t){4, &SKIP, "S@0<abc\\x0a> END@7"});
+    check(t, LIT("\"abcd\\n\""), (check_spec_t){4, &SKIP, "S@0<!> END@8"});
+    check(t, LIT("\"abc\\u0000\""), (check_spec_t){4, &SKIP, "S@0<abc\\x00> END@11"});
+    check(t, LIT("\"abcd\\u0000\""), (check_spec_t){4, &SKIP, "S@0<!> END@12"});
 }
 
 static void t_key_at_cap_and_cap_plus_1(ctest_t *t) {
-    check(t, LIT("{\"abcd\":1}"), 4, &SKIP, "{@0 K@1<abcd> N@8<1> }@9 END@10");
-    check(t, LIT("{\"abcde\":1}"), 4, &SKIP, "{@0 K@1<!> N@9<1> }@10 END@11");
-    check(t, LIT("{\"abcdefgh\":\"abcdefgh\",\"x\":\"abcd\"}"), 4, &SKIP,
-          "{@0 K@1<!> S@12<!> K@23<x> S@27<abcd> }@33 END@34");
-    check(t, LIT("{\"\\u00e9\\u00e9\":1,\"\\u00e9\\u00e9a\":2}"), 4, &SKIP,
-          "{@0 K@1<\\xc3\\xa9\\xc3\\xa9> N@16<1> K@18<!> N@34<2> }@35 END@36");
+    check(t, LIT("{\"abcd\":1}"), (check_spec_t){4, &SKIP, "{@0 K@1<abcd> N@8<1> }@9 END@10"});
+    check(t, LIT("{\"abcde\":1}"), (check_spec_t){4, &SKIP, "{@0 K@1<!> N@9<1> }@10 END@11"});
+    check(t, LIT("{\"abcdefgh\":\"abcdefgh\",\"x\":\"abcd\"}"), (check_spec_t){4, &SKIP,
+          "{@0 K@1<!> S@12<!> K@23<x> S@27<abcd> }@33 END@34"});
+    check(t, LIT("{\"\\u00e9\\u00e9\":1,\"\\u00e9\\u00e9a\":2}"), (check_spec_t){4, &SKIP,
+          "{@0 K@1<\\xc3\\xa9\\xc3\\xa9> N@16<1> K@18<!> N@34<2> }@35 END@36"});
 }
 
 static void t_number_at_cap_and_cap_plus_1(ctest_t *t) {
-    check(t, LIT("1234"), 4, &SKIP, "N@0<1234> END@4");
-    check(t, LIT("12345"), 4, &SKIP, "N@0<!> END@5");
-    check(t, LIT("-1.5e2"), 4, &SKIP, "N@0<!> END@6");
-    check(t, LIT("-1.5"), 4, &SKIP, "N@0<-1.5> END@4");
-    check(t, LIT("12345 "), 4, &SKIP, "N@0<!> END@6");
-    check(t, LIT("1234 "), 4, &SKIP, "N@0<1234> END@5");
-    check(t, LIT("[1234,12345,1,123456789012345678901234567890]"), 4, &SKIP,
-          "[@0 N@1<1234> N@6<!> N@12<1> N@14<!> ]@44 END@45");
-    check(t, LIT("{\"a\":12345,\"b\":-0.5e-5}"), 4, &SKIP, "{@0 K@1<a> N@5<!> K@11<b> N@15<!> }@22 END@23");
+    check(t, LIT("1234"), (check_spec_t){4, &SKIP, "N@0<1234> END@4"});
+    check(t, LIT("12345"), (check_spec_t){4, &SKIP, "N@0<!> END@5"});
+    check(t, LIT("-1.5e2"), (check_spec_t){4, &SKIP, "N@0<!> END@6"});
+    check(t, LIT("-1.5"), (check_spec_t){4, &SKIP, "N@0<-1.5> END@4"});
+    check(t, LIT("12345 "), (check_spec_t){4, &SKIP, "N@0<!> END@6"});
+    check(t, LIT("1234 "), (check_spec_t){4, &SKIP, "N@0<1234> END@5"});
+    check(t, LIT("[1234,12345,1,123456789012345678901234567890]"), (check_spec_t){4, &SKIP,
+          "[@0 N@1<1234> N@6<!> N@12<1> N@14<!> ]@44 END@45"});
+    check(t, LIT("{\"a\":12345,\"b\":-0.5e-5}"), (check_spec_t){4, &SKIP, "{@0 K@1<a> N@5<!> K@11<b> N@15<!> }@22 END@23"});
 }
 
-static void fill_doc(core_str_t *in, const char *head, char fill, size_t n, const char *tail) {
-    size_t h = strlen(head), l = strlen(tail);
-    memcpy(g_big, head, h);
-    memset(g_big + h, fill, n);
-    memcpy(g_big + h + n, tail, l);
-    *in = (core_str_t){g_big, h + n + l};
+typedef struct doc_fill_t {
+    const char *head;
+    char fill;
+    size_t n;
+    const char *tail;
+} doc_fill_t;
+
+static void fill_doc(core_str_t *in, doc_fill_t spec) {
+    size_t h = strlen(spec.head), l = strlen(spec.tail);
+    memcpy(g_big, spec.head, h);
+    memset(g_big + h, spec.fill, spec.n);
+    memcpy(g_big + h + spec.n, spec.tail, l);
+    *in = (core_str_t){g_big, h + spec.n + l};
 }
 
 static void big_check(ctest_t *t, core_str_t in, const char *want) {
@@ -254,34 +277,34 @@ static void big_check(ctest_t *t, core_str_t in, const char *want) {
 static void t_very_long_tokens(ctest_t *t) {
     core_str_t in;
     char w[160];
-    fill_doc(&in, "\"", 'a', BIG, "\"");
+    fill_doc(&in, (doc_fill_t){"\"", 'a', BIG, "\""});
     (void)snprintf(w, sizeof w, "S@0<!> END@%zu", BIG + 2);
     big_check(t, in, w);
-    fill_doc(&in, "1", '7', BIG, "");
+    fill_doc(&in, (doc_fill_t){"1", '7', BIG, ""});
     (void)snprintf(w, sizeof w, "N@0<!> END@%zu", BIG + 1);
     big_check(t, in, w);
-    fill_doc(&in, "{\"pad\":\"", 'x', BIG, "\",\"n\":1}");
+    fill_doc(&in, (doc_fill_t){"{\"pad\":\"", 'x', BIG, "\",\"n\":1}"});
     (void)snprintf(w, sizeof w, "{@0 K@1<pad> S@7<!> K@%zu<n> N@%zu<1> }@%zu END@%zu", BIG + 10, BIG + 14, BIG + 15, BIG + 16);
     big_check(t, in, w);
-    fill_doc(&in, "{\"", 'k', BIG, "\":2}");
+    fill_doc(&in, (doc_fill_t){"{\"", 'k', BIG, "\":2}"});
     (void)snprintf(w, sizeof w, "{@0 K@1<!> N@%zu<2> }@%zu END@%zu", BIG + 4, BIG + 5, BIG + 6);
     big_check(t, in, w);
-    fill_doc(&in, "[\"", 'k', BIG, "\",1.5,\"\"]");
+    fill_doc(&in, (doc_fill_t){"[\"", 'k', BIG, "\",1.5,\"\"]"});
     (void)snprintf(w, sizeof w, "[@0 S@1<!> N@%zu<1.5> S@%zu<> ]@%zu END@%zu", BIG + 4, BIG + 8, BIG + 10, BIG + 11);
     big_check(t, in, w);
-    fill_doc(&in, "[", '9', BIG, ",\"\"]");
+    fill_doc(&in, (doc_fill_t){"[", '9', BIG, ",\"\"]"});
     (void)snprintf(w, sizeof w, "[@0 N@1<!> S@%zu<> ]@%zu END@%zu", BIG + 2, BIG + 4, BIG + 5);
     big_check(t, in, w);
 }
 
 static void t_cap_zero(ctest_t *t) {
-    check(t, LIT("\"\""), 0, &SKIP, "S@0<> END@2");
-    check(t, LIT("\"a\""), 0, &SKIP, "S@0<!> END@3");
-    check(t, LIT("0"), 0, &SKIP, "N@0<!> END@1");
-    check(t, LIT("{\"\":0}"), 0, &SKIP, "{@0 K@1<> N@4<!> }@5 END@6");
-    check(t, LIT("{\"a\":\"\"}"), 0, &SKIP, "{@0 K@1<!> S@5<> }@7 END@8");
-    check(t, LIT("[true,\"\\u00e9\",null,-1,false]"), 0, &SKIP, "[@0 T@1 S@6<!> Z@15 N@20<!> F@23 ]@28 END@29");
-    check(t, LIT("[]"), 0, &SKIP, "[@0 ]@1 END@2");
+    check(t, LIT("\"\""), (check_spec_t){0, &SKIP, "S@0<> END@2"});
+    check(t, LIT("\"a\""), (check_spec_t){0, &SKIP, "S@0<!> END@3"});
+    check(t, LIT("0"), (check_spec_t){0, &SKIP, "N@0<!> END@1"});
+    check(t, LIT("{\"\":0}"), (check_spec_t){0, &SKIP, "{@0 K@1<> N@4<!> }@5 END@6"});
+    check(t, LIT("{\"a\":\"\"}"), (check_spec_t){0, &SKIP, "{@0 K@1<!> S@5<> }@7 END@8"});
+    check(t, LIT("[true,\"\\u00e9\",null,-1,false]"), (check_spec_t){0, &SKIP, "[@0 T@1 S@6<!> Z@15 N@20<!> F@23 ]@28 END@29"});
+    check(t, LIT("[]"), (check_spec_t){0, &SKIP, "[@0 ]@1 END@2"});
 }
 
 static void t_cap_zero_with_null_scratch(ctest_t *t) {
@@ -293,9 +316,15 @@ static void t_cap_zero_with_null_scratch(ctest_t *t) {
     CHECK(t, jpull_feed(&p, LIT("[\"abc\",12]"), true));
     CHECK_EQ_I64(t, jpull_next(&p, &tok), JP_BEGIN_ARR);
     CHECK_EQ_I64(t, jpull_next(&p, &tok), JP_STRING);
-    CHECK(t, tok.overlong && tok.text.ptr == NULL && tok.text.len == 0 && tok.offset == 1);
+    CHECK(t, tok.overlong);
+    CHECK(t, tok.text.ptr == NULL);
+    CHECK_EQ_U64(t, tok.text.len, 0);
+    CHECK_EQ_U64(t, tok.offset, 1);
     CHECK_EQ_I64(t, jpull_next(&p, &tok), JP_NUMBER);
-    CHECK(t, tok.overlong && tok.text.ptr == NULL && tok.text.len == 0 && tok.offset == 7);
+    CHECK(t, tok.overlong);
+    CHECK(t, tok.text.ptr == NULL);
+    CHECK_EQ_U64(t, tok.text.len, 0);
+    CHECK_EQ_U64(t, tok.offset, 7);
     CHECK_EQ_I64(t, jpull_next(&p, &tok), JP_END_ARR);
     CHECK(t, !tok.overlong);
     CHECK_EQ_I64(t, jpull_next(&p, &tok), JP_END);

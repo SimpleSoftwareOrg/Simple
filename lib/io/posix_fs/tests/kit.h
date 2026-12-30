@@ -134,7 +134,12 @@ void kit_rig_open(ctest_t *t, kit_rig_t *r);
 void kit_tmpdir_make(ctest_t *t, char path[KIT_PATH_MAX]);                    /* mkdtemp under $TMPDIR */
 size_t kit_tmpdir_remove(ctest_t *t, const char *path);                        /* entries removed, then rmdir */
 size_t kit_dir_count(const char *path);                                        /* entries but . and .. */
-bool kit_dir_read(const char *dir, const char *name, unsigned char *out, size_t cap, size_t *len);
+typedef struct kit_buf_t {
+    unsigned char *out;
+    size_t cap;
+} kit_buf_t;
+
+bool kit_dir_read(const char *dir, const char *name, kit_buf_t dst, size_t *len);
 bool kit_dir_put(const char *dir, const char *name, const void *data, size_t len);
 size_t kit_fd_count(void);                                                     /* open fds of this process */
 

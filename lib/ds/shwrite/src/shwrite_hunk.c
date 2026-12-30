@@ -3,6 +3,8 @@
 #include "lib/base/core/units.h"
 #include "lib/ds/shwrite/src/shwrite_internal.h"
 
+enum { SECOND_HIT = 2 };
+
 typedef struct hunk_match {
     size_t count;
     int64_t first_line;
@@ -234,7 +236,7 @@ static bool record_hit(hunk_match *match, int64_t line_num, size_t byte_pos, int
         match->count = 1;
         return true;
     }
-    if (match->count == 2) match->second_line = line_num;
+    if (match->count == SECOND_HIT) match->second_line = line_num;
     return false;
 }
 

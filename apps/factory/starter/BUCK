@@ -88,6 +88,12 @@ c_test(
 )
 
 c_test(
+    name = "starter_pipe_test",
+    srcs = ["tests/starter_pipe_test.c"],
+    deps = [":starterkit"],
+)
+
+c_test(
     name = "starter_begin_test",
     srcs = ["tests/starter_begin_test.c"],
     deps = [":starterkit"],

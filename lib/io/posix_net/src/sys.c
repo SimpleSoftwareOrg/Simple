@@ -1,4 +1,3 @@
-/* The real libc seam over POSIX sockets (see posix_net.h). Ignores ctx. */
 #define _POSIX_C_SOURCE 200809L
 #define _DEFAULT_SOURCE
 #include <errno.h>
@@ -17,6 +16,8 @@
 #include "lib/io/posix_net/posix_net.h"
 #include "lib/io/posix_net/posix_net_pair.h"
 
+_Static_assert(sizeof(struct sockaddr_in) == sizeof(struct sockaddr), "ipv4 sockaddr matches sockaddr");
+
 static int64_t neg_errno(void) { return errno != 0 ? -(int64_t)errno : -(int64_t)EIO; }
 
 static int64_t gai_errno(int gai) {
@@ -26,18 +27,35 @@ static int64_t gai_errno(int gai) {
     return gai == EAI_AGAIN ? -(int64_t)EHOSTUNREACH : -(int64_t)ENOENT;
 }
 
-/* Store one getaddrinfo result in *out; false when it is neither a v4 nor a v6 address. */
+static bool store_v4(const struct addrinfo *ai, pnet_addr_t *out) {
+    struct sockaddr_in sa;
+    if (ai->ai_addrlen < sizeof sa) {
+        return false;
+    }
+    memcpy(&sa, ai->ai_addr, sizeof sa);
+    out->family = PNET_V4;
+    memcpy(out->ip, &sa.sin_addr, sizeof sa.sin_addr);
+    return true;
+}
+
+static bool store_v6(const struct addrinfo *ai, pnet_addr_t *out) {
+    struct sockaddr_in6 sa6;
+    if (ai->ai_addrlen < sizeof sa6) {
+        return false;
+    }
+    memcpy(&sa6, ai->ai_addr, sizeof sa6);
+    out->family = PNET_V6;
+    memcpy(out->ip, &sa6.sin6_addr, sizeof sa6.sin6_addr);
+    return true;
+}
+
 static bool store_addr(const struct addrinfo *ai, pnet_addr_t *out) {
     memset(out, 0, sizeof *out);
     if (ai->ai_family == AF_INET) {
-        out->family = PNET_V4;
-        memcpy(out->ip, &((const struct sockaddr_in *)(const void *)ai->ai_addr)->sin_addr, sizeof(struct in_addr));
-        return true;
+        return store_v4(ai, out);
     }
     if (ai->ai_family == AF_INET6) {
-        out->family = PNET_V6;
-        memcpy(out->ip, &((const struct sockaddr_in6 *)(const void *)ai->ai_addr)->sin6_addr, sizeof(struct in6_addr));
-        return true;
+        return store_v6(ai, out);
     }
     return false;
 }
@@ -62,14 +80,14 @@ static size_t store_list(struct addrinfo *list, pnet_addr_t *out, size_t cap) {
     return count;
 }
 
-static int64_t s_resolve(void *ctx, const char *host, pnet_addr_t *out, size_t cap, size_t *n) {
+static int64_t s_resolve(void *ctx, const char *host, pnet_addr_buf_t dest, size_t *n) {
     (void)ctx;
     struct addrinfo *list = NULL;
     int64_t rc = look_up(AF_UNSPEC, host, &list);
     if (rc != 0) {
         return rc;
     }
-    size_t count = store_list(list, out, cap);
+    size_t count = store_list(list, dest.out, dest.cap);
     if (count == 0u) {
         return -(int64_t)ENOENT;
     }
@@ -93,29 +111,26 @@ static int64_t s_socket(void *ctx, uint8_t family) {
     return fd < 0 ? neg_errno() : (int64_t)fd;
 }
 
-static in_port_t wire_port(uint16_t port) {
-    return ((unsigned)port >> CORE_BITS_OF_BYTE | (unsigned)port << CORE_BITS_OF_BYTE) & UINT16_MAX;
-}
-
 static int connect_v4(int fd, const pnet_addr_t *addr, uint16_t port) {
     struct sockaddr_in sa;
+    struct sockaddr raw;
     memset(&sa, 0, sizeof sa);
     sa.sin_family = AF_INET;
-    sa.sin_port = wire_port(port);
+    core_store_be16((unsigned char *)&sa.sin_port, port);
     memcpy(&sa.sin_addr, addr->ip, sizeof sa.sin_addr);
-    return connect(fd, (const struct sockaddr *)(const void *)&sa, sizeof sa);
+    memcpy(&raw, &sa, sizeof raw);
+    return connect(fd, &raw, sizeof raw);
 }
 
 static int connect_v6(int fd, const pnet_addr_t *addr, uint16_t port) {
     struct sockaddr_in6 sa;
     memset(&sa, 0, sizeof sa);
     sa.sin6_family = AF_INET6;
-    sa.sin6_port = wire_port(port);
+    core_store_be16((unsigned char *)&sa.sin6_port, port);
     memcpy(&sa.sin6_addr, addr->ip, sizeof sa.sin6_addr);
     return connect(fd, (const struct sockaddr *)(const void *)&sa, sizeof sa);
 }
 
-/* Best effort: a socket that refuses the option still connects, only slower. */
 static void send_small_writes_at_once(int fd) {
     const int enabled = 1;
     (void)setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &enabled, sizeof enabled);

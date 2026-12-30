@@ -58,7 +58,7 @@ typedef enum { WRITE_OPEN = 0, WRITE_BLOCKED, WRITE_FAILED } mserve_write;
 static mserve_write write_some(mserve *driver, uint32_t index, const unsigned char *bytes, size_t *len) {
     mserve_slot *slot = &driver->slots[index];
     size_t taken = 0;
-    plis_rc_t result = plis_send(driver->config.listener, index, bytes, *len, &taken);
+    plis_rc_t result = plis_send(driver->config.listener, index, (plis_bytes_t){bytes, *len}, &taken);
     *len = 0;
     if (result == PLIS_AGAIN) return WRITE_BLOCKED;
     if (result != PLIS_OK || taken == 0) return WRITE_FAILED;

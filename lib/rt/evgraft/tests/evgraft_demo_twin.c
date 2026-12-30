@@ -164,6 +164,8 @@ const evgraft_export evgraft_twin_export = {
     .subsystem_bytes = EVGRAFT_SUBSYSTEM_BYTES,
     .kind_ref_bytes = EVGRAFT_KIND_REF_BYTES,
     .system_bytes = EVGRAFT_SYSTEM_BYTES,
+    .out_bytes = EVGRAFT_OUT_BYTES,
+    .view_bytes = EVGRAFT_VIEW_BYTES,
     .system = &evgraft_twin_bundle.kiosk,
 };
 

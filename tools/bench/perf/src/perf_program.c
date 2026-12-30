@@ -71,7 +71,7 @@ static perf_exit drive_real(char **arguments, core_buf_t *out) {
         return say(out, "cannot read the case ", arguments[2], PERF_EXIT_USAGE);
     }
     real_counts = (perf_counts){0, 0, 0};
-    if (posix_fs_open(&directory, perf_sys_counting(), &real_counts, arguments[3], PERF_DIRECTORY_MODE) != PORTS_KFS_OK) {
+    if (posix_fs_open(&directory, perf_sys_counting(), &real_counts, (posix_fs_dir_t){arguments[3], PERF_DIRECTORY_MODE}) != PORTS_KFS_OK) {
         return say(out, "cannot open the directory ", arguments[3], PERF_EXIT_USAGE);
     }
     code = drive(posix_fs_port(&directory), (perf_probe){&real_counts, perf_sys_read}, out);
@@ -90,7 +90,7 @@ static bool load_simulated(const char *path) {
     }
     disk = perf_sim_disk_bytes(drive_room.root, length);
     need = simfs_storage_bytes(PERF_SIM_FILES, (size_t)disk);
-    if (disk == 0 || need == 0 || need > sizeof sim_store || !simfs_init(&simulated, sim_store, need, PERF_SIM_FILES, (size_t)disk)) {
+    if (disk == 0 || need == 0 || need > sizeof sim_store || !simfs_init(&simulated, (simfs_storage){sim_store, need}, PERF_SIM_FILES, (size_t)disk)) {
         return false;
     }
     files = simfs_port(&simulated);

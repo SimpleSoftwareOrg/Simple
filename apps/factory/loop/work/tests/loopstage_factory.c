@@ -16,7 +16,7 @@ static int64_t loopstage_wish(const loopcommand *command, const char *name) {
     const json_value_t *root = NULL;
     core_arena_t arena;
     CORE_ARENA_START(&arena, memory);
-    if (json_parse(&arena, core_str_from_cstr(command->word[LOOPSTAGE_ACTION + 1]), NULL, &root, NULL) != JSON_OK) return 0;
+    if (json_parse(&arena, core_str_from_cstr(command->word[LOOPSTAGE_ACTION + 1]), NULL, (json_output_t){&root, NULL}) != JSON_OK) return 0;
     return json_i64_or(json_obj_get(root, core_str_from_cstr(name)), 0);
 }
 

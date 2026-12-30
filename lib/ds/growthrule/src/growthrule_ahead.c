@@ -3,6 +3,8 @@
 
 #include "lib/ds/growthrule/growthrule.h"
 
+enum { MEDIAN_HALVES = 2 };
+
 enum { DAY_HOURS = 24, DAY_LEAST_HOURS = 12, LEAST_HOURS = 48, LEAST_DAYS = 2, PARTS = 1000 };
 
 static const int64_t no_day = -1;
@@ -38,7 +40,7 @@ static void put_sorted(growthrule_table *table, int64_t value) {
 }
 
 static int64_t middle_of(const growthrule_table *table) {
-    return table->sorted[(table->count - 1u) / 2u];
+    return table->sorted[(table->count - 1u) / MEDIAN_HALVES];
 }
 
 static int64_t middle_slope(growthrule_table *table) {

@@ -5,7 +5,7 @@
 #include "ctest/ctest.h"
 #include "lib/mod/declare/tests/declare_bench.h"
 
-enum { WAIT_TICKS = 60, TOOLS = 3 };
+enum { WAIT_TICKS = 60, TOOLS = 3, FAT_FIRST = 9 };
 
 static void check_tools(ctest_t *test, uint32_t count) {
     CHECK_EQ_U64(test, bench_sent(), count);
@@ -30,16 +30,40 @@ static void t_declare_rows_writes_its_own_address(ctest_t *test) {
     }
 }
 
-static void t_a_start_sends_at_most_eight_rows(ctest_t *test) {
+static void t_a_start_sends_every_row_that_fits_the_step(ctest_t *test) {
     CHECK(test, bench_begin(BENCH_MANY));
-    check_tools(test, DECLARE_SEND_MAX);
+    check_tools(test, BENCH_MANY_TOOLS);
+    CHECK(test, bench_silent(1));
+}
+
+static uint32_t sent_bytes(ctest_t *test) {
+    const unsigned char *wire = NULL;
+    uint32_t bytes = 0;
+    uint32_t sum = 0;
+    for (uint32_t nth = 0; nth < bench_sent(); nth++) {
+        CHECK(test, bench_sent_wire(nth, &wire, &bytes));
+        sum += DECLARE_ROW_BYTES + bytes;
+    }
+    return sum;
+}
+
+static void t_a_table_past_the_bytes_of_a_step_goes_on_at_the_next_tick(ctest_t *test) {
+    uint32_t bytes = 0;
+    CHECK(test, bench_begin(BENCH_FAT));
+    check_tools(test, FAT_FIRST);
+    bytes = sent_bytes(test);
+    CHECK(test, bytes <= DECLARE_SEND_BYTES && bytes + bytes / FAT_FIRST > DECLARE_SEND_BYTES);
     CHECK_EQ_I64(test, declare_bench_tick(0, bench_time() + BENCH_SECOND), EVTEST_OK);
+    CHECK_EQ_U64(test, bench_sent(), BENCH_FAT_TOOLS - FAT_FIRST);
+    CHECK(test, bench_row_matches(0, DECLARE_TOOL, FAT_FIRST));
+    CHECK(test, bench_silent(1));
+}
+
+static void t_a_table_past_the_rows_of_a_step_goes_on_at_the_next_tick(ctest_t *test) {
+    CHECK(test, bench_begin(BENCH_HUGE));
     CHECK_EQ_U64(test, bench_sent(), DECLARE_SEND_MAX);
-    CHECK(test, bench_row_is(0, DECLARE_TOOL, 8));
-    CHECK(test, bench_row_is(7, DECLARE_TOOL, 15));
     CHECK_EQ_I64(test, declare_bench_tick(0, bench_time() + BENCH_SECOND), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_sent(), BENCH_MANY_TOOLS - 2u * DECLARE_SEND_MAX);
-    CHECK(test, bench_row_is(0, DECLARE_TOOL, 16));
+    CHECK_EQ_U64(test, bench_sent(), DECLARE_PLACES - DECLARE_SEND_MAX);
     CHECK(test, bench_silent(1));
 }
 
@@ -54,14 +78,13 @@ static void t_a_table_with_every_kind_sends_the_kinds_in_order(ctest_t *test) {
     CHECK(test, bench_row_matches(5, DECLARE_ACTION, 0));
 }
 
-static void t_endpoint_and_server_rows_go_in_the_first_batch(ctest_t *test) {
+static void t_endpoint_and_server_rows_go_first(ctest_t *test) {
     CHECK(test, bench_begin(BENCH_WIDE));
-    CHECK_EQ_U64(test, bench_sent(), DECLARE_SEND_MAX);
+    CHECK_EQ_U64(test, bench_sent(), 2 + BENCH_MANY_TOOLS);
     CHECK(test, bench_row_matches(0, DECLARE_ENDPOINT, 0));
     CHECK(test, bench_row_matches(1, DECLARE_SERVER, 0));
     CHECK(test, bench_row_matches(2, DECLARE_TOOL, 0));
-    CHECK_EQ_I64(test, declare_bench_tick(0, bench_time() + BENCH_SECOND), EVTEST_OK);
-    CHECK(test, bench_row_is(0, DECLARE_TOOL, 6));
+    CHECK(test, bench_row_matches(1 + BENCH_MANY_TOOLS, DECLARE_TOOL, BENCH_MANY_TOOLS - 1));
 }
 
 static void t_a_row_sent_is_not_sent_again_within_its_wait(ctest_t *test) {
@@ -120,9 +143,13 @@ static void t_a_row_the_view_cannot_write_is_never_sent(ctest_t *test) {
 CTEST_SUITE("declare_send",
             {"the_start_sends_the_rows_of_the_table", t_the_start_sends_the_rows_of_the_table},
             {"declare_rows_writes_its_own_address", t_declare_rows_writes_its_own_address},
-            {"a_start_sends_at_most_eight_rows", t_a_start_sends_at_most_eight_rows},
+            {"a_start_sends_every_row_that_fits_the_step", t_a_start_sends_every_row_that_fits_the_step},
+            {"a_table_past_the_bytes_of_a_step_goes_on_at_the_next_tick",
+             t_a_table_past_the_bytes_of_a_step_goes_on_at_the_next_tick},
+            {"a_table_past_the_rows_of_a_step_goes_on_at_the_next_tick",
+             t_a_table_past_the_rows_of_a_step_goes_on_at_the_next_tick},
             {"a_table_with_every_kind_sends_the_kinds_in_order", t_a_table_with_every_kind_sends_the_kinds_in_order},
-            {"endpoint_and_server_rows_go_in_the_first_batch", t_endpoint_and_server_rows_go_in_the_first_batch},
+            {"endpoint_and_server_rows_go_first", t_endpoint_and_server_rows_go_first},
             {"a_row_sent_is_not_sent_again_within_its_wait", t_a_row_sent_is_not_sent_again_within_its_wait},
             {"a_row_whose_verdict_was_lost_is_sent_again", t_a_row_whose_verdict_was_lost_is_sent_again},
             {"a_row_sent_again_waits_its_sixty_seconds_again", t_a_row_sent_again_waits_its_sixty_seconds_again},

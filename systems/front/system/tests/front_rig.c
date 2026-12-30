@@ -290,7 +290,7 @@ bool rig_open_as(const ev_application *application, bool declared) {
     guard.poisoned = false;
     part_count = 0;
     arena_used = 0;
-    if (!simfs_init(&files, fs_storage, sizeof fs_storage, FILES, DATA_BYTES)) return false;
+    if (!simfs_init(&files, (simfs_storage){fs_storage, sizeof fs_storage}, FILES, DATA_BYTES)) return false;
     simclock_init(&clock_sim, 1);
     simclock_wall_set(&clock_sim, 1700000000, 0);
     simrng_seed(&random_sim, 5);
@@ -303,14 +303,25 @@ bool rig_open(void) {
     return rig_open_as(rig_app(), true);
 }
 
-bool rig_reopen(const ev_application *application) {
+static bool open_again(const ev_application *application) {
     evhost_config config = make_config(application);
     evhost_close(&host);
     memset(&host, 0, sizeof host);
     memset(&lock_state, 0, sizeof lock_state);
     guard.poisoned = false;
-    if (evhost_open(&host, &config, NULL) != EVHOST_OK) return false;
-    return rig_run_idle() == EVHOST_OK;
+    return evhost_open(&host, &config, NULL) == EVHOST_OK;
+}
+
+bool rig_reopen(const ev_application *application) {
+    return open_again(application) && rig_run_idle() == EVHOST_OK;
+}
+
+bool rig_reopen_for(const ev_application *application, uint32_t groups, bool *idle) {
+    evhost_rc result = EVHOST_OK;
+    if (!open_again(application)) return false;
+    for (uint32_t count = 0; count < groups && result == EVHOST_OK; count++) result = evhost_run(&host, NULL);
+    *idle = result == EVHOST_IDLE;
+    return *idle || result == EVHOST_OK;
 }
 
 bool rig_rest_until_declared(uint32_t *ticks) {

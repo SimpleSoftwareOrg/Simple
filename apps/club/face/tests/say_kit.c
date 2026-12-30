@@ -38,7 +38,7 @@ say_value say_broken(const char *why) {
 
 const json_value_t *say_parsed(core_str_t text) {
     const json_value_t *root = NULL;
-    if (json_parse(&say_arena, text, NULL, &root, NULL) != JSON_OK) return NULL;
+    if (json_parse(&say_arena, text, NULL, (json_output_t){&root, NULL}) != JSON_OK) return NULL;
     return root;
 }
 

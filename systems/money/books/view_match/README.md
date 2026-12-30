@@ -23,7 +23,9 @@ no state and takes no tick. It reads `books.book`, `books.matches`, `money.ledge
   "; nothing changed."; the text budget is 24000 bytes with a 128-byte reserve for the "more not shown" line.
 - An apply reads its one 18-byte line per processed item with `planner_apply_line`, rebuilds the item and plan from the line
   (`planner_item_of`, `rules_plan_of`) and prints made matches, "Not made" lines (not the skipped ones), notes, warnings, the
-  still-unmatched line and the continuation line when `item` is below `count`.
+  still-unmatched line and the continuation line when `item` is below `count`. A plan of more than 32 items (a request with
+  31 invoices) is refused by the planner as not recorded; the "Not made" line then names the request too and says that one
+  match cannot hold it.
 - A match, unmatch or void is printed from the stored match (members, reason member) and from the planner's 9-byte note lines.
   The "could not be recorded" texts of the old tools for a note or a reason are not reachable now (the note travels inline).
 - Payee and night of an "explained by reason" come from the stored reason member.

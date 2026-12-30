@@ -123,8 +123,8 @@ void procd_kit_reset(void) {
     memset(&procd_kit, 0, sizeof procd_kit);
     kit_guard.poisoned = false;
     kit_lock_held = false;
-    testfit_sure(simfs_init(&procd_kit.event_fs, kit_event_mem, sizeof kit_event_mem, 4u, KIT_EVENT_DATA));
-    testfit_sure(simfs_init(&procd_kit.blob_fs, kit_blob_mem, sizeof kit_blob_mem, 64u, KIT_BLOB_DATA));
+    testfit_sure(simfs_init(&procd_kit.event_fs, (simfs_storage){kit_event_mem, sizeof kit_event_mem}, 4u, KIT_EVENT_DATA));
+    testfit_sure(simfs_init(&procd_kit.blob_fs, (simfs_storage){kit_blob_mem, sizeof kit_blob_mem}, 64u, KIT_BLOB_DATA));
     simclock_init(&procd_kit.clock, KIT_START_MS);
     simclock_wall_set(&procd_kit.clock, 1700000000, 0u);
     simrng_seed(&kit_rng, 42u);

@@ -84,8 +84,8 @@ void consolelock_kit_reset(uint32_t expected_uid, uint32_t sim_uid) {
     cl_guard.poisoned = false;
     cl_lock_held = false;
     cl_delivery_seq = 0u;
-    testfit_sure(simfs_init(&consolelock_kit.event_fs, cl_event_mem, sizeof cl_event_mem, 4u, CL_EVENT_DATA));
-    testfit_sure(simfs_init(&consolelock_kit.lock_fs, cl_lock_mem, sizeof cl_lock_mem, 8u, CL_LOCK_DATA));
+    testfit_sure(simfs_init(&consolelock_kit.event_fs, (simfs_storage){cl_event_mem, sizeof cl_event_mem}, 4u, CL_EVENT_DATA));
+    testfit_sure(simfs_init(&consolelock_kit.lock_fs, (simfs_storage){cl_lock_mem, sizeof cl_lock_mem}, 8u, CL_LOCK_DATA));
     simclock_init(&consolelock_kit.clock, 1000u);
     simclock_wall_set(&consolelock_kit.clock, 1700000000, 0u);
     simrng_seed(&cl_rng, 7u);
