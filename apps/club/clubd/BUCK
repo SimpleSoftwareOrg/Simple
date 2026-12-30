@@ -14,7 +14,7 @@ c_embed(name = "keys_shell", src = "page/page_shell.js", symbol = "clubd_keys_sh
 
 c_embed(name = "club_page", src = "page/club.html", symbol = "clubd_club_page", max_bytes = 4096)
 
-c_embed(name = "club_script", src = "page/club.js", symbol = "clubd_club_script", max_bytes = 24576)
+c_embed(name = "club_script", src = "page/club.js", symbol = "clubd_club_script", max_bytes = 28672)
 
 c_embed(name = "club_form", src = "page/form.js", symbol = "clubd_club_form", max_bytes = 4096)
 
