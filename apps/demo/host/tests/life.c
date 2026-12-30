@@ -84,7 +84,8 @@ static void serve(void) {
     static char dir_flag[] = "--dir";
     static char port_flag[] = "--port";
     static char credentials_flag[] = "--credentials";
-    const rootload_host host = {.program = program, .rooms = demo_rooms, .pages = demo_room_pages, .own_folder_allowed = true, .local_allowed = true};
+    const rootload_host host = {.program = program, .rooms = demo_rooms, .pages = demo_room_pages, .page_rooms = demo_page_rooms,
+                                .own_folder_allowed = true, .local_allowed = true};
     char *words[LIFE_WORDS] = {program, serve_word, folder_flag, order_kit_folder, dir_flag, data_path,
                                port_flag, port_text, credentials_flag, credentials};
     int descriptor = open(said_path, O_WRONLY | O_CREAT | O_APPEND, 0600);
