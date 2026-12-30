@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/posting/editorial/edit_fact/edit_fact.h"
 #include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
@@ -112,12 +113,12 @@ static void dispatch_call(const ev_view *view, posting_ask_run *run, posting_ask
 
 void posting_ask_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out) {
     posting_ask_work work;
-    uint8_t action = POSTING_TOOL_UNKNOWN;
+    uint8_t action;
     posting_ask_run run;
     if (view == NULL || head == NULL || event == NULL || out == NULL) return;
     if (!posting_ask_ticket_valid(event) || !address_own(view, event)) return;
     if (posting_ask_answered_elsewhere(event->ticket.tool)) return;
-    if (posting_ask_tool_known(event->ticket.tool)) (void)posting_values_narrow_u8(event->ticket.tool, &action);
+    action = posting_ask_tool_known(event->ticket.tool) ? core_at_most_u8(event->ticket.tool, UINT8_MAX) : POSTING_TOOL_UNKNOWN;
     run = (posting_ask_run){.call = event, .now_us = head->time_us, .seq = head->seq, .out = out, .action = action};
     dispatch_call(view, &run, &work);
 }
@@ -153,7 +154,7 @@ static void answer_edited(const posting_ask_run *run, const editorial_posting_ed
                                     .outcome = POSTING_OUTCOME_OK, .audit_outcome = POSTING_AUDIT_ALLOWED,
                                     .has_blob = is_hash ? 1u : 0u, .tail = run->scratch->answer_tail};
     if (is_hash) named_nights_put_days(&words, &ask, &run->scratch->names, kept);
-    if (!posting_values_narrow_u16(words.used, &spec.tail_bytes)) return;
+    if (!core_narrow_u16(words.used, &spec.tail_bytes)) return;
     posting_ask_emit_reply(run, &spec);
 }
 
@@ -177,7 +178,7 @@ static bool signs_are_refused(const posting_ask_run *run, core_str_t *text) {
     posting_view_buf room = {.data = (char *)run->scratch->edit_buf, .cap = sizeof run->scratch->edit_buf};
     *signs = text_signs_look(*text);
     if (!approval_words_edit_signs_refused(&words, text, signs, &room)) {
-        (void)posting_values_narrow_u16(text->len, &run->scratch->edit_event.text_bytes);
+        run->scratch->edit_event.text_bytes = core_at_most_u16(text->len, UINT16_MAX);
         return false;
     }
     posting_ask_refuse_saying(run, run->scratch->edit_event.post_id, POSTING_REASON_UNSEEN_SIGN, &words);

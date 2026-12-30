@@ -1,6 +1,6 @@
+#include "lib/base/core/narrow.h"
 #include "systems/posting/editorial/posting_fields/posting_fields.h"
 #include "systems/posting/editorial/posting_request/posting_request.h"
-#include "systems/posting/editorial/posting_values/posting_values.h"
 
 static const char *const NOTE_NAMES[] = {"post_id", "reason_code", "note"};
 
@@ -18,7 +18,7 @@ static bool parse_note_tail(args_reader *reader, editorial_note_wanted *event, c
         *out_reason = POSTING_REASON_TOO_LONG;
         return false;
     }
-    return posting_values_narrow_u16(note_rc == ARGS_GIVEN ? note->len : 0, &event->note_bytes);
+    return core_narrow_u16(note_rc == ARGS_GIVEN ? note->len : 0, &event->note_bytes);
 }
 
 bool posting_request_read_note(args_reader *reader, editorial_note_wanted *event, core_str_t *note, uint8_t *out_reason) {
@@ -34,7 +34,7 @@ bool posting_request_read_note(args_reader *reader, editorial_note_wanted *event
         *out_reason = POSTING_REASON_BAD_ARGS;
         return false;
     }
-    if (!posting_values_narrow_u8(reason_val, &event->reason)) {
+    if (!core_narrow_u8(reason_val, &event->reason)) {
         *out_reason = POSTING_REASON_BAD_ARGS;
         return false;
     }

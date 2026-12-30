@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/posting/editorial/posting_watch/src/posting_watch_internal.h"
 #include "systems/posting/editorial/posting_when/posting_when.h"
 
@@ -147,7 +148,7 @@ static void posting_watch_send_where_blob(const posting_watch_ctx *ctx, size_t t
     bool truncated = false;
     uint32_t list_len = 0;
     (void)posting_watch_collect_where(ctx, &list, POSTING_WATCH_BLOB_ROWS_MAX, &truncated);
-    if (!posting_view_narrow_u32(list.used, &list_len)) return;
+    if (!core_narrow_u32(list.used, &list_len)) return;
     (void)posting_reply_pages_emit_blob(&ctx->reply_io, ctx->scratch->list_buf, list_len, ctx->scratch->blob_hash);
     posting_answer_lines_where_blob(&reply, ctx->answer->event_id, total);
     posting_answer_lines_where_ref(&reply, ctx->scratch->blob_hash, list_len, truncated);

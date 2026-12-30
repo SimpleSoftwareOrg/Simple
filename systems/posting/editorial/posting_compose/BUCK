@@ -24,7 +24,6 @@ c_library(
         "//systems/posting/editorial/posting_facts:posting_facts",
         "//systems/posting/editorial/posting_fields:posting_fields",
         "//systems/posting/editorial/posting_length:posting_length",
-        "//systems/posting/editorial/posting_values:posting_values",
         "//systems/posting/editorial/posting_when:posting_when",
         "//systems/posting/editorial/posts:posts",
         "//systems/posting/editorial/publications:publications",
@@ -50,7 +49,6 @@ c_library(
         "//lib/view/rows:rows",
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/editorial/alert_book:alert_book",
-        "//systems/posting/editorial/posting_values:posting_values",
     ],
     exported_deps = [
         ":posting_compose",

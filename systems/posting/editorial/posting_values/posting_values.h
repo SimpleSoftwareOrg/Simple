@@ -15,10 +15,6 @@ enum {
 };
 
 __attribute__((warn_unused_result)) bool posting_values_all_zero(const uint8_t *bytes, size_t count);
-__attribute__((warn_unused_result)) bool posting_values_narrow_u8(uint64_t value, uint8_t *out);
-__attribute__((warn_unused_result)) bool posting_values_narrow_u16(uint64_t value, uint16_t *out);
-__attribute__((warn_unused_result)) bool posting_values_narrow_u32(uint64_t value, uint32_t *out);
-__attribute__((warn_unused_result)) bool posting_values_narrow_i32(int64_t value, int32_t *out);
 __attribute__((warn_unused_result)) bool posting_values_valid_name(core_str_t text);
 __attribute__((warn_unused_result)) bool posting_values_valid_lang(core_str_t text);
 __attribute__((warn_unused_result)) bool posting_values_valid_https_url(core_str_t text);

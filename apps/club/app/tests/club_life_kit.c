@@ -9,7 +9,7 @@
 #include "apps/club/app/tests/club_life_google.h"
 #include "apps/club/app/tests/club_life_hands.h"
 #include "apps/club/app/tests/club_order_kit.h"
-#include "systems/posting/editorial/posting_values/posting_values.h"
+#include "lib/base/core/narrow.h"
 
 enum {
     LIFE_TEXT_BYTES = 2048,
@@ -244,8 +244,8 @@ static bool life_credentials(uint32_t has) {
     core_str_t reader = hostsim_setting("reader_client_id");
     uint16_t bytes[3];
     int written;
-    if (!posting_values_narrow_u16(issuer.len, &bytes[0]) || !posting_values_narrow_u16(audience.len, &bytes[1])) return false;
-    if (!posting_values_narrow_u16(reader.len, &bytes[2])) return false;
+    if (!core_narrow_u16(issuer.len, &bytes[0]) || !core_narrow_u16(audience.len, &bytes[1])) return false;
+    if (!core_narrow_u16(reader.len, &bytes[2])) return false;
     written = snprintf(life_text, sizeof life_text,
                        "ACCESS_ISSUER=%.*s\nACCESS_AUDIENCE=%.*s\nACCESS_READER_CLIENT_ID=%.*s\n"
                        "ACCESS_MODE=enforce\nCLUB_OWNERS=caller01@example.org\n%s%s%s%s%s%s",

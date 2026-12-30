@@ -192,8 +192,6 @@ __attribute__((warn_unused_result)) size_t posting_lines_action_count(void);
 __attribute__((warn_unused_result)) const char *posting_lines_action_at(size_t index);
 __attribute__((warn_unused_result)) posting_lines_yes_out posting_lines_decide_yes(const posting_lines_yes_ask *ask);
 
-__attribute__((warn_unused_result)) bool posting_view_narrow_u32(size_t value, uint32_t *out);
-__attribute__((warn_unused_result)) bool posting_view_narrow_u8(uint32_t value, uint8_t *out);
 void posting_view_put_past_end(posting_view_buf *buf, size_t offset, size_t total);
 void posting_view_put_more(posting_view_buf *buf, size_t left, size_t next_offset);
 __attribute__((warn_unused_result)) int64_t posting_view_utc(int64_t time_us);

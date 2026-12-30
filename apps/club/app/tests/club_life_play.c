@@ -6,7 +6,7 @@
 #include "apps/club/app/tests/club_life_before.h"
 #include "apps/club/app/tests/club_life_book.h"
 #include "apps/club/app/tests/club_order_kit.h"
-#include "systems/posting/editorial/posting_values/posting_values.h"
+#include "lib/base/core/narrow.h"
 
 enum {
     LIFE_CHANNEL = 10,
@@ -140,7 +140,7 @@ static bool life_clock(int64_t wrong_s) {
         club_sim_host.clock.wall_synced = false;
         return true;
     }
-    if (!posting_values_narrow_u16((uint64_t)(true_ms % 1000), &rest_ms)) return false;
+    if (!core_narrow_u16((uint64_t)(true_ms % 1000), &rest_ms)) return false;
     simclock_wall_set(&club_sim_host.clock, true_ms / 1000 + wrong_s, rest_ms);
     return true;
 }

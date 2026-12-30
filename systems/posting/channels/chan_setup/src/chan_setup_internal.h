@@ -90,9 +90,6 @@ void chan_setup_emit_setup_audited(ev_out *out, const channels_setup_audited *ev
 __attribute__((warn_unused_result)) unsigned char *chan_setup_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 
 __attribute__((warn_unused_result)) bool chan_setup_all_zero(const uint8_t *bytes, size_t count);
-__attribute__((warn_unused_result)) bool chan_setup_narrow_u8(uint64_t value, uint8_t *out);
-__attribute__((warn_unused_result)) bool chan_setup_narrow_u16(uint64_t value, uint16_t *out);
-__attribute__((warn_unused_result)) bool chan_setup_narrow_u32(uint64_t value, uint32_t *out);
 __attribute__((warn_unused_result)) bool chan_setup_parse_hex_id(core_str_t text, uint8_t out[CHANNELS_ID_BYTES]);
 void chan_setup_hash_bytes(const void *bytes, size_t len, uint8_t out[32]);
 void chan_setup_send_reply(ev_out *out, uint64_t conn, core_str_t text, uint8_t is_error);

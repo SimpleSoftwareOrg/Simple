@@ -21,7 +21,6 @@
 #include "systems/posting/editorial/posting_fields/posting_fields.h"
 #include "systems/posting/editorial/posting_out/posting_out.h"
 #include "systems/posting/editorial/posting_request/posting_request.h"
-#include "systems/posting/editorial/posting_values/posting_values.h"
 #include "systems/posting/editorial/correct_words/correct_words.h"
 #include "systems/posting/editorial/stands_now/stands_now.h"
 

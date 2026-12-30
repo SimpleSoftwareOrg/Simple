@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/posting/editorial/post_names/post_names.h"
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
 
@@ -116,12 +117,8 @@ static void show_put_pub_and_due(const posting_view_ctx *ctx, const posts_entry 
                                  const publications_record *cur_pub, posting_page_show_input *input) {
     const posting_view_facts *facts = &ctx->facts;
     size_t total = publications_by_post(facts->pubs, entry->post_id, ctx->scratch->pub_views, POSTING_VIEW_INLINE_MAX);
-    uint32_t total_u32 = 0u;
-    uint32_t shown = 0u;
-    (void)posting_view_narrow_u32(total, &total_u32);
-    (void)posting_view_narrow_u32(total < POSTING_VIEW_INLINE_MAX ? total : POSTING_VIEW_INLINE_MAX, &shown);
-    input->place_count = shown;
-    input->place_total = total_u32 >= shown ? total_u32 : shown;
+    input->place_count = core_at_most_u32(total, POSTING_VIEW_INLINE_MAX);
+    input->place_total = core_at_most_u32(total, UINT32_MAX);
     posting_view_put_due(ctx, entry, cur_pub, &input->base);
     if (cur_pub == NULL) return;
     input->base.has_pub_id = 1u;

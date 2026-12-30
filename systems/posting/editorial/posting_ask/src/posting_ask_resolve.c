@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
 #include "systems/posting/editorial/pub_follow/pub_follow_left_words.h"
 #include "systems/posting/editorial/resolve_case/resolve_case.h"
@@ -78,8 +79,8 @@ bool posting_ask_emit_online(const posting_ask_run *run, const posting_ask_uncle
     core_str_t url = bare ? (core_str_t){NULL, 0} : item->request.url;
     editorial_pub_live_report report = resolve_case_online(item->record, run->call->ticket.person, live_utc);
     unsigned char *tail;
-    if (!posting_values_narrow_u16(number.len, &report.remote_id_bytes)) return false;
-    if (!posting_values_narrow_u16(url.len, &report.url_bytes)) return false;
+    if (!core_narrow_u16(number.len, &report.remote_id_bytes)) return false;
+    if (!core_narrow_u16(url.len, &report.url_bytes)) return false;
     tail = posting_ask_emit_pub_live(run->out, &report, (uint32_t)report.remote_id_bytes + report.url_bytes);
     if (tail == NULL) return false;
     if (number.len > 0) memcpy(tail, number.ptr, number.len);

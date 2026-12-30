@@ -1,8 +1,8 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/posting/editorial/posting_fields/posting_fields.h"
 #include "systems/posting/editorial/posting_request/posting_request.h"
-#include "systems/posting/editorial/posting_values/posting_values.h"
 
 static const char *const PAGE_NAMES[] = {"offset", "limit"};
 static const char *const POST_NAMES[] = {"post_id"};
@@ -38,7 +38,7 @@ bool posting_request_read_page(args_reader *reader, posting_request_page *page) 
     if (args_failing(reader)) return false;
     if (args_u64(reader, &OFFSET_FIELD, &offset) == ARGS_FAILED) return false;
     if (args_u64(reader, &LIMIT_FIELD, &limit) == ARGS_FAILED) return false;
-    return posting_values_narrow_u32((size_t)offset, &page->offset) && posting_values_narrow_u16((size_t)limit, &page->limit);
+    return core_narrow_u32((size_t)offset, &page->offset) && core_narrow_u16((size_t)limit, &page->limit);
 }
 
 static bool read_only_id(args_reader *reader, const args_keys *keys, const args_field *field, uint8_t out[EDITORIAL_ID_BYTES]) {
@@ -77,5 +77,5 @@ bool posting_request_read_clear(args_reader *reader, posting_request_clear *clea
     if (args_failing(reader)) return false;
     if (!read_one_of(reader, &SITE_ID_FIELD, &SITE_FIELD, &site)) return false;
     if (!read_one_of(reader, &REASON_FIELD, &STOP_FIELD, &reason)) return false;
-    return posting_values_narrow_u16((size_t)site, &clear->site_id) && posting_values_narrow_u8(reason, &clear->reason);
+    return core_narrow_u16((size_t)site, &clear->site_id) && core_narrow_u8(reason, &clear->reason);
 }

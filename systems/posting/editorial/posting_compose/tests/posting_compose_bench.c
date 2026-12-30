@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/editorial/posting_compose/tests/posting_compose_bench.h"
 #include "systems/posting/editorial/alert_book/alert_book.h"
@@ -6,7 +7,6 @@
 
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/view/rows/rows.h"
-#include "systems/posting/editorial/posting_values/posting_values.h"
 
 enum {
     COMPOSE_BENCH_AREA = 262144,
@@ -171,7 +171,7 @@ void posting_compose_bench_base(const char *folder) {
     size_t width = strlen(folder);
     if (width > sizeof compose_bench_content_state.image_base) return;
     memcpy(compose_bench_content_state.image_base, folder, width);
-    (void)posting_values_narrow_u16(width, &compose_bench_content_state.image_base_bytes);
+    (void)core_narrow_u16(width, &compose_bench_content_state.image_base_bytes);
     compose_bench_content_state.has_image_base = width > 0 ? 1u : 0u;
 }
 

@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/parse.h"
 #include "systems/posting/editorial/lost_words/lost_words.h"
 
@@ -5,7 +6,6 @@
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/post_moves/post_moves.h"
 #include "systems/posting/editorial/posting_out/posting_out.h"
-#include "systems/posting/editorial/posting_values/posting_values.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 
 static const char *const STALE_WORDS[EDITORIAL_STALE_PERSON_EDITS + 1] = {
@@ -26,7 +26,7 @@ static bool words_known(const lost_words_plan *plan, posting_content_approval *f
 }
 
 lost_words_step lost_words_with_number(lost_words_step step, core_str_t number) {
-    if (posting_values_narrow_u16(number.len, &step.typed_len)) step.typed = number.ptr;
+    if (core_narrow_u16(number.len, &step.typed_len)) step.typed = number.ptr;
     return step;
 }
 

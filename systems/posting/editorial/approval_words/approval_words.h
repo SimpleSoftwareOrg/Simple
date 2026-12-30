@@ -180,7 +180,7 @@ void approval_words_picture_stays(posting_view_buf *buf, const posting_content_s
 void approval_words_bare(posting_view_buf *buf, const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 __attribute__((warn_unused_result)) bool approval_words_no_new_picture(posting_view_buf *buf, const posting_content_state *content,
                                                                        const uint8_t post_id[EDITORIAL_ID_BYTES]);
-__attribute__((warn_unused_result)) bool approval_words_closed_for_edit(posting_view_buf *buf, const approval_words_post *post);
+void approval_words_closed_for_edit(posting_view_buf *buf, const approval_words_post *post);
 __attribute__((warn_unused_result)) bool approval_words_closed_for_edit_quiet(posting_view_buf *buf, const approval_words_post *post, bool all_quiet);
 __attribute__((warn_unused_result)) bool approval_words_refuse_stale_reject(posting_view_buf *buf, const approval_words_post *post,
                                                                             posting_content_approval *found, bool all_quiet);

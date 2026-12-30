@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/posting/editorial/answer_words/answer_words.h"
 #include "systems/posting/editorial/approval_look/approval_look.h"
@@ -110,7 +111,7 @@ static void emit_show_hash(const posting_view_ctx *ctx, const unsigned char *byt
 
 static void append_show_tail(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply, core_str_t text) {
     uint32_t text_len = 0;
-    if (!posting_view_narrow_u32(text.len, &text_len)) return;
+    if (!core_narrow_u32(text.len, &text_len)) return;
     posting_names_append_show(reply, &ctx->facts, entry);
     posting_lines_put_blob_ref(reply, "text_blob", ctx->scratch->blob_hash, text_len);
     posting_lines_put_row_end(reply);
@@ -126,7 +127,7 @@ void posting_view_render_show_found(const posting_view_ctx *ctx, const posts_ent
     core_str_t text = posts_text_of(ctx->facts.posts, entry->post_id);
     uint32_t text_len = 0;
     size_t bounded = text.len <= EDITORIAL_TEXT_MAX ? text.len : EDITORIAL_TEXT_MAX;
-    if (!posting_view_narrow_u32(bounded, &text_len)) return;
+    if (!core_narrow_u32(bounded, &text_len)) return;
     emit_show_hash(ctx, (const unsigned char *)(text.ptr != NULL ? text.ptr : ""), text_len);
     append_show_head(reply, ctx, entry);
     append_show_approval(ctx, entry, reply);

@@ -97,3 +97,23 @@ args_rc args_string(args_reader *reader, const args_field *field, core_str_t *va
     *value = read;
     return ARGS_GIVEN;
 }
+
+bool args_bool_or(args_reader *reader, const args_field *field, bool other) {
+    bool read = other;
+    return args_bool(reader, field, &read) == ARGS_GIVEN ? read : other;
+}
+
+uint64_t args_u64_or(args_reader *reader, const args_field *field, uint64_t other) {
+    uint64_t read = other;
+    return args_u64(reader, field, &read) == ARGS_GIVEN ? read : other;
+}
+
+int64_t args_i64_or(args_reader *reader, const args_field *field, int64_t other) {
+    int64_t read = other;
+    return args_i64(reader, field, &read) == ARGS_GIVEN ? read : other;
+}
+
+core_str_t args_string_or(args_reader *reader, const args_field *field, core_str_t other) {
+    core_str_t read = other;
+    return args_string(reader, field, &read) == ARGS_GIVEN ? read : other;
+}

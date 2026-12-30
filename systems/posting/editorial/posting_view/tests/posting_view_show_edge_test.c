@@ -4,6 +4,7 @@
 
 #include "ctest/ctest.h"
 #include "lib/base/core/arena.h"
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/jdom/jdom.h"
 #include "lib/fmt/jw/jw.h"
 #include "lib/rt/evcat/evcat.h"
@@ -181,7 +182,7 @@ static bool show_edge_call_approve(const uint8_t post_id[EDITORIAL_ID_BYTES], co
     memcpy(show_edge_args + 44u, "\",\"content_hash\":\"", 18u);
     memcpy(show_edge_args + 62u, hash.ptr, 64u);
     memcpy(show_edge_args + 126u, "\"}", 3u);
-    if (!posting_view_narrow_u32(strlen(show_edge_args), &safe_len)) return false;
+    if (!core_narrow_u32(strlen(show_edge_args), &safe_len)) return false;
     req.args_bytes = safe_len;
     memcpy(show_edge_req_buf, &req, sizeof req);
     memcpy(show_edge_req_buf + sizeof req, show_edge_args, safe_len);

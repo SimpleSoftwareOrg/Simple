@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/posting/assist/manual_ask/src/manual_ask_internal.h"
 
 static const char *const MANUAL_ASK_LIST_KEYS[2] = {"offset", "limit"};
@@ -105,7 +106,7 @@ static void manual_ask_send_pack(const manual_ask_run *run, const manual_pack_su
     core_str_t body = {NULL, 0u};
     manual_ask_audit_spec audit = {.pub_id = summary->pub_id, .outcome = ASSIST_AUDIT_REFUSED,
                                    .reason = MANUAL_ASK_REASON_UNAVAILABLE};
-    if (!manual_ask_narrow_u32(content->text.len, &spec.text_bytes) ||
+    if (!core_narrow_u32(content->text.len, &spec.text_bytes) ||
         !manual_ask_emit_text_blob(run, text_ptr, spec.text_bytes, spec.text_hash)) {
         manual_ask_refuse(run, summary->pub_id, "unavailable", &audit); return;
     }
@@ -147,7 +148,7 @@ static bool manual_ask_parse_posted(const manual_ask_run *run, uint8_t pub_id[AS
     if (args_string(run->reader, &FIELD_URL, &url) != ARGS_GIVEN) return false;
     got_checked = args_bool(run->reader, &FIELD_CHECKED, &checked);
     if (got_checked == ARGS_FAILED || args_failing(run->reader)) return false;
-    if (url.len == 0u || url.len > ASSIST_URL_MAX || !manual_ask_narrow_u16(url.len, url_len)) return false;
+    if (url.len == 0u || url.len > ASSIST_URL_MAX || !core_narrow_u16(url.len, url_len)) return false;
     memcpy(run->scratch->url, url.ptr, url.len);
     if (got_checked == ARGS_GIVEN && !checked) {
         manual_ask_audit_spec audit = {.outcome = ASSIST_AUDIT_INVALID, .reason = MANUAL_ASK_REASON_CHECKLIST};
@@ -248,7 +249,7 @@ static bool manual_ask_parse_skip(const manual_ask_run *run, uint8_t pub_id[ASSI
     args_known(run->reader, &keys);
     if (!manual_ask_read_pub_id(run->reader, pub_id)) return false;
     if (args_u64(run->reader, &FIELD_REASON, &raw) != ARGS_GIVEN || args_failing(run->reader)) return false;
-    return manual_ask_narrow_u8(raw, reason);
+    return core_narrow_u8(raw, reason);
 }
 
 static bool manual_ask_emit_close_outcome(const manual_ask_run *run, const manual_outcome *outcome) {

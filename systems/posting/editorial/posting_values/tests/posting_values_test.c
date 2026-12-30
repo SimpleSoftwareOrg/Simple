@@ -19,51 +19,6 @@ static void t_posting_values_all_zero_boundary(ctest_t *test) {
     CHECK(test, !posting_values_all_zero(one, 4u));
 }
 
-static void t_posting_values_narrow_u8_boundary(ctest_t *test) {
-    uint8_t out = 0u;
-    CHECK(test, posting_values_narrow_u8(255u, &out));
-    CHECK_EQ_U64(test, out, 255u);
-    out = 7u;
-    CHECK(test, !posting_values_narrow_u8(256u, &out));
-    CHECK_EQ_U64(test, out, 7u);
-    CHECK(test, !posting_values_narrow_u8(0u, NULL));
-}
-
-static void t_posting_values_narrow_u16_boundary(ctest_t *test) {
-    uint16_t out = 0u;
-    CHECK(test, posting_values_narrow_u16(65535u, &out));
-    CHECK_EQ_U64(test, out, 65535u);
-    out = 9u;
-    CHECK(test, !posting_values_narrow_u16(65536u, &out));
-    CHECK_EQ_U64(test, out, 9u);
-    CHECK(test, !posting_values_narrow_u16(0u, NULL));
-}
-
-static void t_posting_values_narrow_u32_boundary(ctest_t *test) {
-    uint32_t out = 0u;
-    CHECK(test, posting_values_narrow_u32(4294967295u, &out));
-    CHECK_EQ_U64(test, out, 4294967295u);
-    out = 11u;
-    CHECK(test, !posting_values_narrow_u32(4294967296ULL, &out));
-    CHECK_EQ_U64(test, out, 11u);
-    CHECK(test, !posting_values_narrow_u32(0u, NULL));
-}
-
-static void t_posting_values_narrow_i32_boundary(ctest_t *test) {
-    int32_t out = 0;
-    CHECK(test, posting_values_narrow_i32(2147483647LL, &out));
-    CHECK_EQ_I64(test, out, 2147483647);
-    CHECK(test, posting_values_narrow_i32(-2147483648LL, &out));
-    CHECK_EQ_I64(test, out, -2147483648);
-    CHECK(test, posting_values_narrow_i32(-7LL, &out));
-    CHECK_EQ_I64(test, out, -7);
-    out = 13;
-    CHECK(test, !posting_values_narrow_i32(2147483648LL, &out));
-    CHECK(test, !posting_values_narrow_i32(-2147483649LL, &out));
-    CHECK_EQ_I64(test, out, 13);
-    CHECK(test, !posting_values_narrow_i32(0LL, NULL));
-}
-
 static void t_posting_values_valid_name_edges(ctest_t *test) {
     core_str_t longest = core_str_from_cstr("abcdefghijklmnopqrstuvwxyz012345");
     core_str_t longer = core_str_from_cstr("abcdefghijklmnopqrstuvwxyz0123456");
@@ -254,10 +209,6 @@ static void t_posting_values_ticket_valid_edges(ctest_t *test) {
 
 CTEST_SUITE("posting_values",
             {"all_zero_boundary", t_posting_values_all_zero_boundary},
-            {"narrow_u8_boundary", t_posting_values_narrow_u8_boundary},
-            {"narrow_u16_boundary", t_posting_values_narrow_u16_boundary},
-            {"narrow_u32_boundary", t_posting_values_narrow_u32_boundary},
-            {"narrow_i32_boundary", t_posting_values_narrow_i32_boundary},
             {"valid_name_edges", t_posting_values_valid_name_edges},
             {"valid_lang_edges", t_posting_values_valid_lang_edges},
             {"valid_https_url_edges", t_posting_values_valid_https_url_edges},

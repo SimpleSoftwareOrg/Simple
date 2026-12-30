@@ -11,7 +11,7 @@ bool pub_marks_put_gone(posting_view_buf *buf, const pub_marks_books *books, con
     int64_t found_utc = 0;
     if (kind == PUB_MARKS_WORD_STORED) return false;
     if (kind == PUB_MARKS_WORD_GONE_SERVICE) {
-        (void)pub_marks_gone_utc(books->marks, rec->pub_id, rec->channel, &found_utc);
+        if (!pub_marks_gone_utc(books->marks, rec->pub_id, rec->channel, &found_utc)) return false;
         posting_answer_lines_put_service_gone(buf, content, found_utc);
         return true;
     }

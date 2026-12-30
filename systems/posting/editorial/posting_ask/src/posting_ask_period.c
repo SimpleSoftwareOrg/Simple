@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/posting/editorial/answer_words/answer_words.h"
 #include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
@@ -49,7 +50,7 @@ static uint8_t check_in_period(const posting_ask_run *run, const posting_request
         if (run->scratch->after.due.utc != 0) turn.wanted_utc = run->scratch->after.due.utc;
     }
     memcpy(turn.post_id, pair->post_id, EDITORIAL_ID_BYTES);
-    (void)posting_values_narrow_u8(index, &turn.listed);
+    turn.listed = core_at_most_u8(index, POSTING_APPROVE_PERIOD_MAX);
     asked->turns[asked->count] = turn;
     asked->count += 1u;
     return POSTING_REASON_OK;
@@ -61,7 +62,7 @@ static void approve_turn(const posting_ask_run *run, const week_batch_turn *turn
                                     .is_moved = turn->has_time != 0 ? turn->is_moved : 0u};
     (void)posting_ask_check_pair(run, pair);
     if (!posting_ask_emit_approve_wanted(run->out, &run->scratch->gate.wanted)) return;
-    (void)posting_values_narrow_u16((size_t)counts->approved + 1u, &counts->approved);
+    counts->approved++;
     answer_words_put_item(run->scratch->answer_tail, &counts->tail_used, &item);
 }
 
@@ -82,7 +83,7 @@ static void refuse_rest(const posting_ask_run *run, size_t count, posting_ask_ba
         const uint8_t reason = run->scratch->reasons[index];
         if (reason == POSTING_REASON_OK) continue;
         if (counts->refused == 0) counts->first_reason = reason;
-        (void)posting_values_narrow_u16((size_t)counts->refused + 1u, &counts->refused);
+        counts->refused++;
         append_refused(run, counts, &run->scratch->pairs[index], reason);
     }
 }

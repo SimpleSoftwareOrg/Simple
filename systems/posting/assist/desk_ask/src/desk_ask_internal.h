@@ -65,9 +65,6 @@ typedef struct desk_ask_report_parsed {
 
 __attribute__((warn_unused_result)) bool desk_ask_all_zero(const void *bytes, size_t len);
 __attribute__((warn_unused_result)) bool desk_ask_parse_hex(core_str_t text, uint8_t *out, size_t out_bytes, bool allow_zero);
-__attribute__((warn_unused_result)) bool desk_ask_narrow_u8(uint64_t value, uint8_t *out);
-__attribute__((warn_unused_result)) bool desk_ask_narrow_u16(size_t value, uint16_t *out);
-__attribute__((warn_unused_result)) bool desk_ask_narrow_u32(size_t value, uint32_t *out);
 __attribute__((warn_unused_result)) bool desk_ask_url_valid(const char *url, uint16_t url_bytes);
 __attribute__((warn_unused_result)) int64_t desk_ask_now_utc(const ev_head *head);
 __attribute__((warn_unused_result)) uint32_t desk_ask_effective_lease_minutes(const desk_ask_state *state);

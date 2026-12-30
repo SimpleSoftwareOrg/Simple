@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "systems/posting/channels/chan_setup/src/chan_setup_internal.h"
 
 static const char *const SHOW_KEYS[1] = {"channel"};
@@ -52,9 +53,9 @@ static bool chan_setup_read_policy(args_reader *reader, channels_watch_config *c
     bool all = got_f == ARGS_GIVEN && got_r == ARGS_GIVEN && got_d == ARGS_GIVEN;
     *has_pol = all;
     if (!any) return true;
-    if (!all || !chan_setup_narrow_u32(first, &cfg->first_delay_s) ||
-        !chan_setup_narrow_u32(repeat, &cfg->repeat_s) ||
-        !chan_setup_narrow_u16(days, &cfg->watch_days)) {
+    if (!all || !core_narrow_u32(first, &cfg->first_delay_s) ||
+        !core_narrow_u32(repeat, &cfg->repeat_s) ||
+        !core_narrow_u16(days, &cfg->watch_days)) {
         *bad = true;
         return false;
     }
@@ -63,7 +64,7 @@ static bool chan_setup_read_policy(args_reader *reader, channels_watch_config *c
 
 static bool chan_setup_until_valid(uint64_t raw_ch, core_str_t pub_hex, int64_t until_utc,
                                    channels_watch_until_set *item) {
-    if (!chan_setup_narrow_u8(raw_ch, &item->channel) || !chan_setup_parse_hex_id(pub_hex, item->pub_id)) return false;
+    if (!core_narrow_u8(raw_ch, &item->channel) || !chan_setup_parse_hex_id(pub_hex, item->pub_id)) return false;
     if (chan_setup_all_zero(item->pub_id, CHANNELS_ID_BYTES) || until_utc <= 0) return false;
     item->until_utc = until_utc;
     return true;
@@ -173,7 +174,7 @@ void chan_setup_do_show(chan_setup_run *run) {
     chan_setup_audit_spec spec = {.outcome = CHANNELS_SETUP_OUTCOME_ALLOWED, .text = run->scratch->reply_buf};
     args_known(run->reader, &keys);
     got_ch = args_u64(run->reader, &FIELD_CHANNEL_OPT, &raw_ch);
-    if (args_failing(run->reader) || (got_ch == ARGS_GIVEN && !chan_setup_narrow_u8(raw_ch, &filter))) {
+    if (args_failing(run->reader) || (got_ch == ARGS_GIVEN && !core_narrow_u8(raw_ch, &filter))) {
         chan_setup_finish_fail(run, CHANNELS_SETUP_OUTCOME_INVALID, CHAN_SETUP_REASON_BAD_ARGS,
                                "Refused: channel must be between 1 and 16.\n");
         return;
