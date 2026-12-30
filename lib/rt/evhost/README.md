@@ -153,7 +153,9 @@ dropped. Then one group:
   budget (`EVHOST_TURN_COST`, `EVHOST_FOLD_RECORD_COST` for each record and `EVHOST_FOLD_BYTE_COST` for each byte). While a search has
   not ended, no system takes a step, because the turn order depends on who is ready. The caller goes on with its
   drivers and calls again; reads are answered in between. The searches between the steps of a group have a budget of their own, `EVHOST_GROUP_SEARCH`
-  times as large, because in a full group every system reads what the others wrote; a search that uses it up closes the group. At
+  times as large, because in a full group every system reads what the others wrote; a search that uses it up closes the group.
+  The other systems then read what the group wrote sooner than after a full group, so steps of different systems can stand in
+  another order in the file. Each system takes the same records in the same order. At
   `evhost_close` the last groups are written without a budget.
 - **Readiness.** A system is ready when its link has a routed record or its inbox holds an entry that makes a group
   by itself; an entry of a kind marked "may wait" does not, until it is due (next section).
