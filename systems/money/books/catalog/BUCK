@@ -91,6 +91,7 @@ c_test(
         "//lib/view/declare:declare",
         "//tools/e2e/golden:rows_books",
         "//tools/e2e/golden:rows_monthend",
+        "//tools/e2e/golden:schema",
     ],
 )
 

@@ -61,18 +61,6 @@ __attribute__((warn_unused_result)) unsigned char *view_products_emit_call_reply
 void view_products_on_answered(const ev_view *view, const ev_head *head, const pos_answered_products *event, ev_out *out);
 __attribute__((warn_unused_result)) view_products_plan view_products_plan_for(const view_products_subject *subject, uint32_t tail_bytes);
 
-enum { VIEW_PRODUCTS_END_LIMIT = 120, VIEW_PRODUCTS_END_ROOM = 128 };
-
-typedef struct view_products_end {
-    char bytes[VIEW_PRODUCTS_END_ROOM];
-    size_t used;
-    bool over;
-    uint8_t reserved[7];
-} view_products_end;
-
-void view_products_end_add(view_products_end *end, core_str_t text);
-void view_products_end_emit(rows *builder, uint8_t key, const view_products_end *end);
-
 void view_products_put_user(rows *builder, uint8_t key, core_str_t text);
 void view_products_put_product_id(rows *builder, uint32_t pos_id, uint32_t key);
 void view_products_put_category_id(rows *builder, uint32_t group);
@@ -95,7 +83,7 @@ void view_products_data_put_id_open(rows *builder, uint32_t pos_id, uint32_t key
 void view_products_data_put_sync(rows *builder, const items_view *shown);
 void view_products_data_put_sync_pair(rows *builder, uint8_t sync_key, uint8_t words_key, uint8_t state);
 void view_products_data_put_product_base(rows *builder, const items_menu *menu, const items_view *shown);
-void view_products_data_put_change_name(rows *builder, const items_menu *menu, const items_change_info *change);
+__attribute__((warn_unused_result)) core_str_t view_products_data_change_name(const items_menu *menu, const items_change_info *change);
 void view_products_waits_row(rows *builder, const items_menu *menu, uint32_t change_id);
 void view_products_page_row(rows *builder, const view_products_read *read, uint32_t key);
 __attribute__((warn_unused_result)) bool view_products_waits_for_category(const items_change_info *change);

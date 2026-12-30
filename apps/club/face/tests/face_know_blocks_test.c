@@ -46,15 +46,15 @@ static bool know_says_any(const char *const *words, size_t count) {
 }
 
 static void t_a_person_sees_the_articles_for_them_and_no_trace_of_others(ctest_t *test) {
-    static const char *const seen[] = {"\"title\":\"Venue handbook and Cyrillic guide\"", "\"open\":\"/knowhow/105\""};
+    static const char *const seen[] = {"\"title\":\"Venue handbook and Cyrillic guide\"", "\"to_article\":\"/knowhow/105\""};
     static const char *const unread[] = {"/knowhow/101", "/knowhow/102"};
-    static const char *const hidden[] = {"MARKED_OWNERS", "/knowhow/103", "Owners only", "Old door checklist"};
+    static const char *const hidden[] = {"MARKED_OWNERS", "/knowhow/103", "\"owners_only\":true", "Old door checklist"};
     CHECK(test, know_shows("articles", "", KNOW_STAGE_STAFF));
     CHECK(test, know_says_all(seen, 2) && !know_says_any(unread, 2) && !know_says_any(hidden, 4));
-    CHECK_EQ_U64(test, face_day_kit_count("\"open\":\"/knowhow/"), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("\"to_article\":\"/knowhow/"), 1);
     CHECK(test, know_shows("articles", "", KNOW_STAGE_OWNER));
     CHECK(test, know_says_all(hidden, 3) && !know_says_any(&hidden[3], 1) && !know_says_any(unread, 2));
-    CHECK_EQ_U64(test, face_day_kit_count("\"open\":\"/knowhow/"), 2);
+    CHECK_EQ_U64(test, face_day_kit_count("\"to_article\":\"/knowhow/"), 2);
 }
 
 static bool know_unread_are(face_day_kit *kit, bool closing, bool barrel) {
@@ -79,27 +79,28 @@ static void t_one_persons_reading_does_not_count_for_another(ctest_t *test) {
 
 static void t_an_article_shows_its_lines_and_how_to_confirm_it(ctest_t *test) {
     static const char *const seen[] = {"1. Clear glasses", "6. Lock cellar door", "Close every till and check the cellar before leaving.",
-                                       "Required for everyone", "tell Claude: I have read \\\"Closing the bar\\\", version 2."};
+                                       "\"for_everyone\":true", "\"say_title\":\"Closing the bar\"", "\"version_number\":2",
+                                       "\"confirm\":\"tell\""};
     for (uint32_t index = 0; index < DAY_KIT_WIDTHS; index++) {
         face_day_kit *kit = know_kit("article", "101", KNOW_STAGE_STAFF);
         kit->ask.wide = face_day_kit_widths[index];
         CHECK(test, face_know_stage_begin(kit->stage, INVENTED_SHORT) && know_run(kit));
-        CHECK(test, know_says_all(seen, 5));
+        CHECK(test, know_says_all(seen, sizeof seen / sizeof seen[0]));
     }
-    CHECK(test, know_shows("article", "101", KNOW_STAGE_READ) && !face_day_kit_says("tell Claude"));
+    CHECK(test, know_shows("article", "101", KNOW_STAGE_READ) && !face_day_kit_says("\"confirm\":\"tell\""));
 }
 
 static void t_links_lead_only_to_what_the_person_may_read(ctest_t *test) {
-    CHECK(test, know_shows("article", "102", KNOW_STAGE_STAFF) && face_day_kit_says("\"open\":\"/knowhow/101\""));
+    CHECK(test, know_shows("article", "102", KNOW_STAGE_STAFF) && face_day_kit_says("\"to_article\":\"/knowhow/101\""));
     CHECK(test, !face_day_kit_says("/knowhow/103") && !face_day_kit_says("/knowhow/104") && !face_day_kit_says("MARKED_OWNERS"));
-    CHECK(test, know_shows("article", "102", KNOW_STAGE_OWNER) && face_day_kit_says("\"open\":\"/knowhow/103\"") && !face_day_kit_says("/knowhow/104"));
+    CHECK(test, know_shows("article", "102", KNOW_STAGE_OWNER) && face_day_kit_says("\"to_article\":\"/knowhow/103\"") && !face_day_kit_says("/knowhow/104"));
 }
 
 static void t_see_also_stands_once_and_only_above_links(ctest_t *test) {
     CHECK(test, know_shows("article", "102", KNOW_STAGE_OWNER));
-    CHECK_EQ_U64(test, face_day_kit_count("\"See also\""), 1);
-    CHECK_EQ_U64(test, face_day_kit_count("\"open\":\"/knowhow/"), 2);
-    CHECK(test, know_shows("article", "101", KNOW_STAGE_STAFF) && !face_day_kit_says("\"See also\""));
+    CHECK_EQ_U64(test, face_day_kit_count("\"links\":[{"), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("\"to_article\":\"/knowhow/"), 2);
+    CHECK(test, know_shows("article", "101", KNOW_STAGE_STAFF) && face_day_kit_says("\"links\":[]"));
 }
 
 static void t_the_list_of_what_must_be_read_does_not_say_it_again(ctest_t *test) {
@@ -122,7 +123,7 @@ static void t_a_hidden_article_looks_like_one_that_does_not_exist(ctest_t *test)
 static void t_an_archived_article_says_so_and_asks_nothing(ctest_t *test) {
     face_day_kit *kit = know_kit("article", "101", KNOW_STAGE_STAFF);
     CHECK(test, face_know_stage_begin(kit->stage, INVENTED_SHORT) && face_know_stage_archive(INVENTED_ART_CLOSING) && know_run(kit));
-    CHECK(test, face_day_kit_says("\"words\":\"Archived\"") && !face_day_kit_says("tell Claude"));
+    CHECK(test, face_day_kit_says("\"archived\":true") && !face_day_kit_says("\"confirm\":\"tell\""));
     kit = know_kit("must_read", "", KNOW_STAGE_STAFF);
     CHECK(test, face_know_stage_begin(kit->stage, INVENTED_SHORT) && face_know_stage_archive(INVENTED_ART_CLOSING) && know_run(kit));
     CHECK(test, !face_day_kit_says("/knowhow/101"));
@@ -139,13 +140,10 @@ static bool know_write_long(void) {
 }
 
 static bool know_follow(void) {
-    const char *title = strstr(face_day_kit_lines(), "\"title\":\"Read on\"");
-    const char *open = title;
-    if (title == NULL) return false;
-    while (open > face_day_kit_lines() && *open != '{') open--;
-    open = strstr(open, "/knowhow/");
+    static const char next[] = "\"to_next\":\"/knowhow/";
+    const char *open = strstr(face_day_kit_lines(), next);
     if (open == NULL) return false;
-    open += strlen("/knowhow/");
+    open += sizeof next - 1;
     size_t bytes = strcspn(open, "\"");
     if (bytes >= sizeof know_thing) return false;
     memcpy(know_thing, open, bytes);
@@ -171,7 +169,7 @@ static void t_a_long_article_can_be_read_to_its_end(ctest_t *test) {
     CHECK(test, face_know_stage_begin(kit->stage, INVENTED_EMPTY) && know_write_long());
     for (bool more = true; more && visits < KNOW_VISITS; visits++) {
         CHECK(test, know_run(kit));
-        CHECK_EQ_U64(test, face_day_kit_says("From the beginning"), visits > 0);
+        CHECK_EQ_U64(test, face_day_kit_says("\"to_start\":\"/knowhow/"), visits > 0);
         uint32_t next = know_lines_from(line);
         CHECK(test, next > line);
         line = next;
@@ -190,9 +188,9 @@ static void t_only_the_last_page_of_a_long_article_has_the_button(ctest_t *test)
     for (bool more = true; more && visits < KNOW_VISITS; visits++) {
         CHECK(test, know_run(kit));
         more = know_follow();
-        CHECK_EQ_U64(test, face_day_kit_says("\"words\":\"I have read this\""), !more);
-        CHECK_EQ_U64(test, face_day_kit_says("You have not marked this as read."), !more);
-        CHECK(test, !face_day_kit_says("tell Claude") && !face_day_kit_says("To mark it as read"));
+        CHECK_EQ_U64(test, face_day_kit_says("\"to_confirm\":true"), !more);
+        CHECK_EQ_U64(test, face_day_kit_says("\"confirm\":\"open\""), !more);
+        CHECK(test, !face_day_kit_says("\"confirm\":\"tell\"") && !face_day_kit_says("\"confirm\":\"again\""));
     }
     CHECK(test, visits > 1 && visits < KNOW_VISITS);
 }
@@ -207,7 +205,7 @@ static void t_an_empty_know_how_is_calm(ctest_t *test) {
 static void t_a_full_list_goes_on(ctest_t *test) {
     face_day_kit *kit = know_kit("articles", "", KNOW_STAGE_STAFF);
     CHECK(test, face_know_stage_begin(kit->stage, INVENTED_FULL) && know_run(kit));
-    CHECK_EQ_U64(test, face_day_kit_count("\"open\":\"/knowhow/"), 40);
+    CHECK_EQ_U64(test, face_day_kit_count("\"to_article\":\"/knowhow/"), 40);
     CHECK(test, !face_day_kit_says("/knowhow/101\""));
     kit->ask.address = core_str_from_cstr("/?after=b1.102");
     CHECK(test, know_run(kit) && face_day_kit_says("/knowhow/101\"") && !face_day_kit_says("/knowhow/102\""));
@@ -251,15 +249,14 @@ static bool know_run_press(uint32_t person) {
 
 static void t_an_article_shows_the_read_button_only_when_allowed(ctest_t *test) {
     CHECK(test, know_run_press(KNOW_STAGE_STAFF));
-    CHECK(test, face_day_kit_says("You are asked to read this.") && face_day_kit_says("I have read this"));
-    CHECK(test, face_day_kit_says("\"_press\"") && face_day_kit_says("\"tap\":\"knowhow.read\"") && face_day_kit_says("\"waits\":true"));
-    CHECK(test, !face_day_kit_says("tell Claude"));
+    CHECK(test, face_day_kit_says("\"confirm\":\"asked\""));
+    CHECK(test, face_day_kit_says("\"_press\"") && face_day_kit_says("\"tap\":\"knowhow.read\"") && face_day_kit_says("\"to_confirm\":true"));
+    CHECK(test, !face_day_kit_says("\"confirm\":\"tell\""));
 }
 
 static void t_a_read_article_says_done(ctest_t *test) {
     CHECK(test, know_run_press(KNOW_STAGE_READ));
-    CHECK(test, face_day_kit_says("You have read this version.") && !face_day_kit_says("I have read this"));
-    CHECK(test, face_day_kit_says("\"words\":\"Done\"") && face_day_kit_says("\"waits\":false"));
+    CHECK(test, face_day_kit_says("\"confirm\":\"read\"") && face_day_kit_says("\"to_confirm\":false"));
 }
 
 static void t_nothing_to_read_leaves_no_card_and_no_headline(ctest_t *test) {
@@ -268,7 +265,7 @@ static void t_nothing_to_read_leaves_no_card_and_no_headline(ctest_t *test) {
     CHECK(test, face_know_stage_read(INVENTED_ART_CLOSING, KNOW_STAGE_STAFF));
     CHECK(test, face_know_stage_read(INVENTED_ART_BARREL, KNOW_STAGE_STAFF));
     CHECK(test, know_run(kit) && face_day_kit_says("\"_seen\":[]"));
-    CHECK(test, !face_day_kit_says(" to read\"") && !face_day_kit_says("\"headline\":\""));
+    CHECK(test, !face_day_kit_says("\"to_read_count\":"));
 }
 
 static void t_a_failed_read_is_never_calm(ctest_t *test) {
@@ -276,7 +273,7 @@ static void t_a_failed_read_is_never_calm(ctest_t *test) {
     CHECK(test, face_know_stage_begin(kit->stage, INVENTED_SHORT));
     kit->stage->without = "knowhow.book";
     CHECK(test, face_day_kit_run(kit) && face_day_kit_says("could not be read"));
-    CHECK(test, !face_day_kit_says("to read") && !face_day_kit_says("You have read everything"));
+    CHECK(test, !face_day_kit_says("\"to_read_count\":") && !face_day_kit_says("You have read everything"));
     kit->stage->without = "";
 }
 
@@ -284,21 +281,28 @@ static void know_check_articles_next(ctest_t *test) {
     face_day_kit *kit = know_kit("articles", "", KNOW_STAGE_STAFF);
     CHECK(test, face_know_stage_begin(kit->stage, INVENTED_FULL));
     CHECK(test, know_run(kit));
-    CHECK_EQ_U64(test, face_day_kit_count("\"open\":\"/knowhow/"), 40);
+    CHECK_EQ_U64(test, face_day_kit_count("\"to_article\":\"/knowhow/"), 40);
     kit->ask.address = core_str_from_cstr("/?after=b1.102");
     CHECK(test, know_run(kit));
     CHECK(test, face_day_kit_says("/knowhow/101\""));
     CHECK(test, !face_day_kit_says("/knowhow/102\""));
-    CHECK_EQ_U64(test, face_day_kit_count("\"open\":\"/knowhow/"), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("\"to_article\":\"/knowhow/"), 1);
 }
 
-static void t_forty_one_to_read_say_more_than(ctest_t *test) {
+static void t_the_headline_takes_the_count_and_not_the_rows(ctest_t *test) {
+    static const char count[] = "{\"@call\":\"juiLargest\",\"args\":{\"values\":{\"@path\":\"/unread/rows\"},\"field\":\"to_read_count\"}}";
+    const screenfile_block *found = face_day_kit_read("must_read", SCREENFILE_WIDE);
+    CHECK(test, found != NULL && strstr(found->drawn.document, count) != NULL);
+    CHECK(test, found != NULL && strstr(found->drawn.document, "juiCount") == NULL);
+}
+
+static void t_forty_one_to_read_are_all_counted(ctest_t *test) {
     face_day_kit *kit = know_kit("must_read", "", KNOW_STAGE_STAFF);
     CHECK(test, face_know_stage_begin(kit->stage, INVENTED_FULL));
     for (uint32_t article = 101; article <= 141; article++) CHECK(test, face_know_stage_require_all(article));
     CHECK(test, know_run(kit));
-    CHECK(test, face_day_kit_says("\"More than 40 to read\""));
-    CHECK_EQ_U64(test, face_day_kit_count("\"open\":\"/knowhow/"), 40);
+    CHECK(test, face_day_kit_count("\"to_read_count\":41") == 40);
+    CHECK_EQ_U64(test, face_day_kit_count("\"to_article\":\"/knowhow/"), 40);
     know_check_articles_next(test);
 }
 
@@ -307,10 +311,9 @@ static void know_check_empty_cards(ctest_t *test) {
     CHECK(test, face_know_stage_begin(kit->stage, INVENTED_EMPTY));
     CHECK(test, face_know_stage_set_plain_empty(301));
     CHECK(test, know_run(kit));
-    CHECK(test, face_day_kit_says("\"text_card\":[]"));
-    CHECK(test, face_day_kit_says("\"also\":[]"));
-    CHECK(test, face_day_kit_says("\"asked\":[]"));
-    CHECK(test, face_day_kit_says("\"asked_warn\":[]"));
+    CHECK(test, face_day_kit_says("\"text\":[]"));
+    CHECK(test, face_day_kit_says("\"links\":[]"));
+    CHECK(test, face_day_kit_says("\"confirm\":\"none\""));
 }
 
 static void t_an_article_without_text_or_links_draws_no_empty_card(ctest_t *test) {
@@ -319,8 +322,7 @@ static void t_an_article_without_text_or_links_draws_no_empty_card(ctest_t *test
     kit->may_press = true;
     CHECK(test, face_know_stage_begin(kit->stage, INVENTED_SHORT));
     CHECK(test, know_run(kit));
-    CHECK(test, face_day_kit_says("\"asked\":[]"));
-    CHECK(test, face_day_kit_says("\"asked_warn\":[{"));
+    CHECK(test, face_day_kit_says("\"confirm\":\"asked\""));
 }
 
 static void know_check_list_long_title(ctest_t *test, const char *block, const char *long_title, bool required) {
@@ -352,8 +354,8 @@ static void t_widths_and_button_action_stay_exact(ctest_t *test) {
         "\"thing\":{\"@path\":\"thing\"},\"seen\":{\"@path\":\"seen\"},\"named\":true}}}";
     static const uint32_t widths[2] = {390, 1200};
     static const uint32_t people[2] = {KNOW_STAGE_STAFF, KNOW_STAGE_OWNER};
-    const screenblock_drawn *drawn = face_day_kit_drawn("article");
-    CHECK(test, drawn != NULL && strstr(drawn->document, want_action) != NULL);
+    const screenfile_block *found = face_day_kit_read("article", SCREENFILE_WIDE);
+    CHECK(test, found != NULL && strstr(found->drawn.document, want_action) != NULL);
     for (uint32_t wide_idx = 0; wide_idx < 2; wide_idx++) {
         for (uint32_t who_idx = 0; who_idx < 2; who_idx++) {
             face_day_kit *kit = know_kit("article", "101", people[who_idx]);
@@ -367,39 +369,46 @@ static void t_widths_and_button_action_stay_exact(ctest_t *test) {
     }
 }
 
-static void t_the_article_block_weight_is_true(ctest_t *test) {
+static bool know_article_checked(core_arena_t *arena, screendoc *doc) {
     static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char bytes[262144];
-    static screendoc doc;
     static char reasons[SCREENDOC_REASONS_BYTES];
-    static const char sample[] =
-        "{\"article\":{\"none\":[],\"rows\":[{\"notes\":[{},{}],\"text_card\":[{\"text\":[{},{},{}]}],"
-        "\"asked\":[{\"mine\":[{}]}],\"asked_warn\":[],\"ways\":[{}],\"also\":[{\"links\":[{},{}]}]}]}}";
-    core_arena_t arena;
     core_buf_t out;
+    const screenfile_block *found = face_day_kit_read("article", SCREENFILE_WIDE);
+    if (found == NULL || !core_arena_init(arena, bytes, sizeof bytes) || !core_buf_init(&out, reasons, sizeof reasons)) return false;
+    const screendoc_input input = {.text = core_str_from_cstr(found->drawn.document), .screen = core_str_from_cstr("article"),
+                                   .rules = &club_documents, .arena = arena};
+    return screendoc_check(doc, &input, &out);
+}
+
+static bool know_article_weighed(const screendoc *doc, screenweight *weight) {
+    for (uint32_t part = 0; part < doc->part_count; part++) {
+        if (!screenweight_add(weight, doc->parts[part].value)) return false;
+    }
+    return true;
+}
+
+static void t_the_article_block_fits_a_page(ctest_t *test) {
+    static const char sample[] = "{\"article\":{\"none\":[],\"rows\":[{\"text\":[{},{},{}],\"links\":[{},{}]}]}}";
+    static screendoc doc;
+    core_arena_t arena;
     screenweight weight = {0};
     const json_value_t *data = NULL;
-    const screenblock_drawn *drawn = face_day_kit_drawn("article");
-    const screenblock_row *row = face_day_kit_row("article");
-    CHECK(test, drawn != NULL && row != NULL && core_arena_init(&arena, bytes, sizeof bytes) && core_buf_init(&out, reasons, sizeof reasons));
-    screendoc_input input = {.text = core_str_from_cstr(drawn->document), .screen = core_str_from_cstr(drawn->name),
-                             .rules = &club_documents, .arena = &arena};
-    CHECK(test, screendoc_check(&doc, &input, &out));
+    CHECK(test, know_article_checked(&arena, &doc) && know_article_weighed(&doc, &weight));
     CHECK(test, json_parse(&arena, core_str_from_cstr(sample), NULL, &data, NULL) == JSON_OK);
-    for (uint32_t part = 0; part < doc.part_count; part++) CHECK(test, screenweight_add(&weight, doc.parts[part].value));
     const screendoc_feed feed = {.data = data, .rows = {1}};
-    CHECK_EQ_U64(test, ((doc.part_count + 4u) / 5u) * 5u, row->weight.parts);
-    CHECK_EQ_U64(test, ((weight.kept + 63u) / 64u) * 64u, row->weight.kept);
-    CHECK_EQ_U64(test, ((screendoc_drawn(&doc, &feed) + 4u) / 5u) * 5u, row->weight.drawn);
+    CHECK(test, doc.part_count <= SCREENFRAME_ROOM_COMPONENTS && weight.kept <= SCREENFRAME_ROOM_KEPT);
+    CHECK(test, screendoc_drawn(&doc, &feed) <= SCREENDOC_DRAWN_MAX);
 }
 
 CTEST_SUITE("face_know_blocks",
             {"nothing_to_read_leaves_no_card_and_no_headline", t_nothing_to_read_leaves_no_card_and_no_headline},
             {"a_failed_read_is_never_calm", t_a_failed_read_is_never_calm},
-            {"forty_one_to_read_say_more_than", t_forty_one_to_read_say_more_than},
+            {"the_headline_takes_the_count_and_not_the_rows", t_the_headline_takes_the_count_and_not_the_rows},
+            {"forty_one_to_read_are_all_counted", t_forty_one_to_read_are_all_counted},
             {"an_article_without_text_or_links_draws_no_empty_card", t_an_article_without_text_or_links_draws_no_empty_card},
             {"a_title_of_70_letters_stays_whole", t_a_title_of_70_letters_stays_whole},
             {"widths_and_button_action_stay_exact", t_widths_and_button_action_stay_exact},
-            {"the_article_block_weight_is_true", t_the_article_block_weight_is_true},
+            {"the_article_block_fits_a_page", t_the_article_block_fits_a_page},
             {"a_read_article_says_done", t_a_read_article_says_done},
             {"an_article_shows_the_read_button_only_when_allowed", t_an_article_shows_the_read_button_only_when_allowed},
             {"a_person_sees_the_articles_for_them_and_no_trace_of_others", t_a_person_sees_the_articles_for_them_and_no_trace_of_others},

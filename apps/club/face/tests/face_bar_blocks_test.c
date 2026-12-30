@@ -40,15 +40,15 @@ static core_str_t bar_title_of(const face_day_stage *stage, const char *thing, b
 static void t_the_menu_shows_its_groups_and_leads_to_them(ctest_t *test) {
     for (uint32_t index = 0; index < DAY_KIT_WIDTHS; index++) {
         CHECK(test, bar_run_wide("categories", "", face_day_kit_widths[index]));
-        CHECK(test, face_day_kit_says("\"name\":\"Long drinks\"") && face_day_kit_says("\"open\":\"/bar/group/10\""));
-        CHECK(test, face_day_kit_says("\"name\":\"Mocktails\"") && face_day_kit_says("\"open\":\"/bar/group/new-1\""));
-        CHECK(test, face_day_kit_says("Not in the till yet"));
+        CHECK(test, face_day_kit_says("\"name\":\"Long drinks\"") && face_day_kit_says("\"to_group\":\"/bar/group/10\""));
+        CHECK(test, face_day_kit_says("\"name\":\"Mocktails\"") && face_day_kit_says("\"to_group\":\"/bar/group/new-1\""));
+        CHECK(test, face_day_kit_says("\"waits\":\"new\""));
         CHECK(test, !face_day_kit_says("refused by till"));
     }
 }
 
 static void bar_check_group_row(ctest_t *test, uint32_t wide) {
-    static const char *const present[] = {"\"component\":\"Card\"", "\"name\":\"Gin tonic\"", "\"open\":\"/bar/101\"", "6.50"};
+    static const char *const present[] = {"\"component\":\"Card\"", "\"name\":\"Gin tonic\"", "\"to_product\":\"/bar/101\"", "\"price_cents\":650"};
     static const char *const absent[] = {"\"name\":\"Long drinks\"", "\"name\":\"Beer\"", "The menu", "Pilsner", "Stout"};
     CHECK(test, bar_run_wide("products", "10", wide));
     for (size_t index = 0; index < sizeof present / sizeof present[0]; index++) CHECK(test, face_day_kit_says(present[index]));
@@ -61,15 +61,16 @@ static void t_a_group_shows_what_is_on_sale_with_the_prices_of_the_till(ctest_t 
 
 static void t_a_new_product_leads_to_its_page_and_has_no_price_yet(ctest_t *test) {
     CHECK(test, bar_run_wide("products", "30", 390));
-    CHECK(test, face_day_kit_says("\"open\":\"/bar/new-12\"") && !face_day_kit_says("3.80"));
+    CHECK(test, face_day_kit_says("\"to_product\":\"/bar/new-12\"") && !face_day_kit_says("\"price_cents\":380"));
 }
 
 static void bar_check_product_row(ctest_t *test, uint32_t wide) {
     CHECK(test, bar_run_wide("product", "101", wide));
-    CHECK(test, !face_day_kit_says("\"name\":\"Gin tonic\"") && face_day_kit_says("6.50\xC2\xA0\xE2\x82\xAC"));
+    CHECK(test, !face_day_kit_says("\"name\":\"Gin tonic\"") && face_day_kit_says("\"price_cents\":650"));
     CHECK(test, face_day_kit_says("\"juiSize\":\"title\"") && face_day_kit_says("\"### Recipe\""));
-    CHECK(test, face_day_kit_says("\"amount\":\"50 ml\"") && face_day_kit_says("\"name\":\"House gin\"") && face_day_kit_says("\"open\":\"/bar/501\""));
-    CHECK(test, face_day_kit_says("\"${name}, ${amount}\""));
+    CHECK(test, face_day_kit_says("\"amount_milli\":50000,\"unit\":\"ml\"") && face_day_kit_says("\"name\":\"House gin\""));
+    CHECK(test, face_day_kit_says("\"to_product\":\"/bar/501\""));
+    CHECK(test, face_day_kit_says("\"${juiKnown(value: name, otherwise: '(no name)')}, ${"));
 }
 
 static void t_a_product_shows_its_price_and_its_recipe(ctest_t *test) {
@@ -78,9 +79,9 @@ static void t_a_product_shows_its_price_and_its_recipe(ctest_t *test) {
 
 static void t_a_recipe_of_eight_parts_one_of_none_and_a_drink_not_on_sale(ctest_t *test) {
     CHECK(test, bar_run_wide("product", "103", 390));
-    CHECK_EQ_U64(test, face_day_kit_count("\"amount\":"), 8);
-    CHECK(test, bar_run_wide("product", "110", 390) && face_day_kit_says("Uses no stock."));
-    CHECK(test, bar_run_wide("product", "106", 390) && face_day_kit_says("Not on sale now"));
+    CHECK_EQ_U64(test, face_day_kit_count("\"amount_milli\":"), 8);
+    CHECK(test, bar_run_wide("product", "110", 390) && face_day_kit_says("\"recipe\":\"empty\""));
+    CHECK(test, bar_run_wide("product", "106", 390) && face_day_kit_says("\"sale\":\"off\""));
 }
 
 static void t_what_is_not_there_is_said(ctest_t *test) {
@@ -103,11 +104,11 @@ static void t_an_empty_menu_is_calm(ctest_t *test) {
 static void t_a_full_group_goes_on(ctest_t *test) {
     face_day_kit *kit = bar_kit("products", "10", INVENTED_FULL);
     CHECK(test, bar_run(kit));
-    CHECK_EQ_U64(test, face_day_kit_count("\"open\":\"/bar/10"), 40);
-    CHECK(test, !face_day_kit_says("\"open\":\"/bar/1041\""));
+    CHECK_EQ_U64(test, face_day_kit_count("\"to_product\":\"/bar/10"), 40);
+    CHECK(test, !face_day_kit_says("\"to_product\":\"/bar/1041\""));
     kit->ask.address = core_str_from_cstr("/?after=b1.1040");
     CHECK(test, bar_run(kit));
-    CHECK(test, face_day_kit_says("\"open\":\"/bar/1041\"") && !face_day_kit_says("\"open\":\"/bar/1040\""));
+    CHECK(test, face_day_kit_says("\"to_product\":\"/bar/1041\"") && !face_day_kit_says("\"to_product\":\"/bar/1040\""));
 }
 
 static void t_long_and_hostile_names_stay_words(ctest_t *test) {
@@ -149,16 +150,23 @@ static void t_only_an_owner_sees_what_waits_for_the_till(ctest_t *test) {
     face_day_kit *kit = bar_kit("till_changes", "", INVENTED_SHORT);
     CHECK(test, kit != NULL && face_bar_stage_ask(INVENTED_PROD_GIN_TONIC, POS_FIELD_PRICE, 0));
     kit->person.flags = MAY_IS_ACTIVE | MAY_IS_OWNER;
-    CHECK(test, bar_run(kit) && face_day_kit_says("New price 123.45") && face_day_kit_says("\"open\":\"/bar/101\""));
+    CHECK(test, bar_run(kit) && face_day_kit_says("\"new_price_cents\":12345") && face_day_kit_says("\"to_product\":\"/bar/101\""));
     CHECK(test, face_day_kit_says("Price blocked by till") && !face_day_kit_says("Place in the till"));
-    CHECK_EQ_U64(test, face_day_kit_count("\"Gin tonic\""), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("\"name\":\"Gin tonic\""), 1);
+}
+
+static bool bar_changes_look_as_before(invented_words words) {
+    return face_day_kit_run(bar_kit("till_changes", "", words)) && bar_same_as_before();
 }
 
 static void t_staff_see_nothing_of_what_waits_for_the_till(ctest_t *test) {
     face_day_kit *kit = bar_kit("till_changes", "", INVENTED_SHORT);
     CHECK(test, kit != NULL && face_bar_stage_ask(INVENTED_PROD_GIN_TONIC, POS_FIELD_PRICE, 0));
     CHECK(test, face_day_kit_run(kit));
-    CHECK(test, !face_day_kit_says("123.45") && !face_day_kit_says("Gin tonic") && !face_day_kit_says("Price blocked by till"));
+    bar_keep();
+    CHECK(test, bar_changes_look_as_before(INVENTED_EMPTY));
+    CHECK(test, bar_changes_look_as_before(INVENTED_SHORT));
+    CHECK(test, !face_day_kit_says("12345") && !face_day_kit_says("Gin tonic") && !face_day_kit_says("Price blocked by till"));
 }
 
 static void t_a_stop_that_waits_is_said_on_its_own_page(ctest_t *test) {
@@ -166,7 +174,7 @@ static void t_a_stop_that_waits_is_said_on_its_own_page(ctest_t *test) {
     face_day_kit *kit = face_day_kit_begin("product");
     kit->thing = "101";
     CHECK(test, face_bar_stage_begin(kit->stage, INVENTED_SHORT) && face_bar_stage_ask(INVENTED_PROD_GIN_TONIC, POS_FIELD_SALES, 1));
-    CHECK(test, bar_run(kit) && face_day_kit_says("To be taken off sale. The till still sells it") && face_day_kit_says("6.50"));
+    CHECK(test, bar_run(kit) && face_day_kit_says("\"sale\":\"leaving\"") && face_day_kit_says("\"price_cents\":650"));
 }
 
 static void t_a_product_that_leaves_the_till_leaves_its_group(ctest_t *test) {
@@ -225,7 +233,7 @@ static void t_title_and_rows_speak_of_the_same_thing(ctest_t *test) {
 static void t_a_group_without_drinks_says_so_in_its_card(ctest_t *test) {
     CHECK(test, bar_run_wide("products", "40", 390));
     CHECK(test, face_day_kit_says("\"component\":\"Card\"") && face_day_kit_says("Nothing of this group is on sale now."));
-    CHECK(test, !face_day_kit_says("\"open\":\"/bar/"));
+    CHECK(test, !face_day_kit_says("\"to_product\":\"/bar/"));
 }
 
 static void t_a_drink_without_a_recipe_has_no_card(ctest_t *test) {
@@ -239,11 +247,11 @@ static void t_a_drink_without_a_recipe_has_no_card(ctest_t *test) {
 
 static void t_a_drink_without_a_price_says_no_currency(ctest_t *test) {
     CHECK(test, bar_run_wide("product", "new-12", 390));
-    CHECK(test, !face_day_kit_says("\"price\":") && !face_day_kit_says("\xE2\x82\xAC"));
+    CHECK(test, face_day_kit_says("\"price_cents\":null"));
     CHECK(test, bar_run_wide("product", "113", 390));
-    CHECK(test, !face_day_kit_says("\"price\":") && !face_day_kit_says("\xE2\x82\xAC"));
+    CHECK(test, face_day_kit_says("\"price_cents\":null"));
     CHECK(test, bar_run_wide("product", "114", 390));
-    CHECK(test, !face_day_kit_says("\"price\":") && !face_day_kit_says("\xE2\x82\xAC"));
+    CHECK(test, face_day_kit_says("\"price_cents\":null"));
 }
 
 static void t_one_drink_says_nothing_of_a_waiting_price(ctest_t *test) {
@@ -251,10 +259,10 @@ static void t_one_drink_says_nothing_of_a_waiting_price(ctest_t *test) {
     CHECK(test, bar_run(kit));
     bar_keep();
     CHECK(test, face_bar_stage_ask(INVENTED_PROD_GIN_TONIC, POS_FIELD_PRICE, 0));
-    CHECK(test, bar_run(kit) && bar_same_as_before() && !face_day_kit_says("New price waiting"));
+    CHECK(test, bar_run(kit) && bar_same_as_before() && !face_day_kit_says("12345"));
     CHECK(test, !face_day_kit_says("\"juiTone\":\"warning\""));
     kit->person.flags = MAY_IS_ACTIVE | MAY_IS_OWNER;
-    CHECK(test, bar_run(kit) && !face_day_kit_says("New price waiting"));
+    CHECK(test, bar_run(kit) && !face_day_kit_says("12345"));
     CHECK(test, !face_day_kit_says("\"juiTone\":\"warning\""));
 }
 
@@ -262,12 +270,12 @@ static void t_a_recipe_of_eight_parts_stands_in_one_card(ctest_t *test) {
     CHECK(test, bar_run_wide("product", "103", 390));
     CHECK_EQ_U64(test, face_day_kit_count("\"componentId\":\"b1__recipe_card\""), 1);
     CHECK_EQ_U64(test, face_day_kit_count("\"id\":\"b1__recipe_card\",\"component\":\"Card\""), 1);
-    CHECK_EQ_U64(test, face_day_kit_count("\"amount\":"), 8);
+    CHECK_EQ_U64(test, face_day_kit_count("\"amount_milli\":"), 8);
     CHECK(test, face_day_kit_says("\"### Recipe\"") && face_day_kit_says("\"juiRows\":true"));
-    CHECK(test, face_day_kit_says("\"${name}, ${amount}\""));
+    CHECK(test, face_day_kit_says("\"${juiKnown(value: name, otherwise: '(no name)')}, ${"));
     CHECK(test, bar_run_wide("product", "103", 195));
     CHECK_EQ_U64(test, face_day_kit_count("\"componentId\":\"b1__recipe_card\""), 1);
-    CHECK_EQ_U64(test, face_day_kit_count("\"amount\":"), 8);
+    CHECK_EQ_U64(test, face_day_kit_count("\"amount_milli\":"), 8);
 }
 
 CTEST_SUITE("face_bar_blocks", {"the_menu_shows_its_groups_and_leads_to_them", t_the_menu_shows_its_groups_and_leads_to_them},

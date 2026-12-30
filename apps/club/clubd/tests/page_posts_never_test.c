@@ -22,8 +22,8 @@ static uint32_t never_sent_in_hours(void) {
     return posts_kit_run(NEVER_HOURS, NEVER_HOUR_MS) ? keys_kit_sent.posts - before : NEVER_BROKEN;
 }
 
-static bool never_refused_page(const char *words) {
-    return page_kit_says("Refused by the channel. Ask Claude what the channel answered.") && page_kit_says(words);
+static bool never_refused_page(void) {
+    return posts_kit_fact("unsaid", "refused") && posts_kit_fact("state", "not_sent");
 }
 
 typedef struct never_answer {
@@ -65,9 +65,9 @@ static bool never_of_the_post(const char *action) {
 
 static void never_answer_judged(ctest_t *test, const never_answer *answer) {
     CHECK(test, never_answered(answer->sent));
-    CHECK(test, posts_kit_look("/posts", "page01") && page_kit_says(answer->stops ? "Stopped" : "Not sent"));
+    CHECK(test, posts_kit_look("/posts", "page01") && posts_kit_fact_of(posts_kit_numbers[POSTS_KIT_WAITING], "unsaid", answer->stops ? "usual" : "refused"));
     CHECK(test, posts_kit_look_at(POSTS_KIT_WAITING, "page01"));
-    CHECK(test, answer->stops ? page_kit_says("Waiting, the channel is stopped: ") : never_refused_page("Not sent"));
+    CHECK(test, answer->stops ? posts_kit_fact("state", "stopped") : never_refused_page());
     CHECK(test, never_seen(answer->seen));
 }
 
@@ -110,7 +110,7 @@ static bool never_held(const never_hold *hold) {
 
 static void never_hold_judged(ctest_t *test, const never_hold *hold) {
     CHECK(test, never_held(hold));
-    CHECK(test, posts_kit_look_at(POSTS_KIT_WAITING, "page01") && !page_kit_says("\"Goes out\""));
+    CHECK(test, posts_kit_look_at(POSTS_KIT_WAITING, "page01") && !posts_kit_fact("leaves", "goes"));
 }
 
 static void t_only_what_goes_out_says_so(ctest_t *test) {
@@ -133,7 +133,7 @@ static bool never_quiet(void) {
 
 static void t_a_quiet_day_does_not_say_goes_out(ctest_t *test) {
     CHECK(test, posts_kit_open(NEVER_IN_S) && never_quiet());
-    CHECK(test, posts_kit_look_at(POSTS_KIT_WAITING, "page01") && !page_kit_says("\"Goes out\"") && page_kit_says("\"Planned for\""));
+    CHECK(test, posts_kit_look_at(POSTS_KIT_WAITING, "page01") && !posts_kit_fact("leaves", "goes") && posts_kit_fact("leaves", "planned"));
 }
 
 static bool never_club_without_a_key(void) {
@@ -153,7 +153,7 @@ static bool never_club_without_a_key(void) {
 
 static void t_a_key_that_nobody_told_here_is_not_known(ctest_t *test) {
     CHECK(test, never_club_without_a_key() && posts_kit_look_at(POSTS_KIT_WAITING, "page01"));
-    CHECK(test, page_kit_says("It is not known here whether the key for ") && !page_kit_says("\"Goes out\"") && !page_kit_says("Does not go out"));
+    CHECK(test, posts_kit_fact("way_out", "unchecked") && !posts_kit_fact("leaves", "goes"));
     CHECK_EQ_U64(test, never_sent_in_hours(), 0u);
 }
 
@@ -169,7 +169,7 @@ static const char never_no_del[] = "\"action\":\"channel_desc_set\",\"channel\":
                                    "\"text_max_chars\":2200,\"image_rule\":1,\"langs\":[\"en\"],\"name\":\"tg_main\",\"flags\":0";
 static const char never_can_del[] = "\"action\":\"channel_desc_set\",\"channel\":1,\"mode\":1,\"outcome_class\":2,\"service\":1,\"enabled\":true,"
                                     "\"text_max_chars\":2200,\"image_rule\":1,\"langs\":[\"en\"],\"name\":\"tg_main\",\"flags\":3";
-static const char never_still_del[] = "Taken back, but still online. Somebody has to delete it on the channel.";
+static const char never_still_del[] = "\"what\":\"left\"";
 static char never_ids[12][POSTS_KIT_DIGITS + 1];
 static char never_args[384];
 static char never_hash[65];
@@ -259,18 +259,18 @@ static bool never_send_lost(const char *post_id) {
 }
 
 static const char *never_first_open(void) {
-    return strstr(page_kit_reply, "\"open\":\"/posts/");
+    return strstr(page_kit_reply, "\"to_post\":\"/posts/");
 }
 
 static bool never_first_is(const char *post_id) {
     const char *first = never_first_open();
-    return first != NULL && strncmp(first + 15, post_id, POSTS_KIT_DIGITS) == 0;
+    return first != NULL && strncmp(first + sizeof "\"to_post\":\"/posts/" - 1u, post_id, POSTS_KIT_DIGITS) == 0;
 }
 
 static void never_collect_page_ids(ctest_t *test, uint32_t total, uint8_t *seen, uint32_t *got) {
     const char *cursor = page_kit_reply;
-    while ((cursor = strstr(cursor, "\"open\":\"/posts/")) != NULL) {
-        cursor += 15;
+    while ((cursor = strstr(cursor, "\"to_post\":\"/posts/")) != NULL) {
+        cursor += sizeof "\"to_post\":\"/posts/" - 1u;
         for (uint32_t idx = 0u; idx < total; idx++) {
             if (strncmp(cursor, never_ids[idx], POSTS_KIT_DIGITS) != 0) continue;
             CHECK_EQ_U64(test, seen[idx], 0u);
@@ -283,8 +283,8 @@ static void never_collect_page_ids(ctest_t *test, uint32_t total, uint8_t *seen,
 static uint32_t never_count_open(void) {
     uint32_t on_page = 0u;
     const char *cursor = page_kit_reply;
-    while ((cursor = strstr(cursor, "\"open\":\"/posts/")) != NULL) {
-        cursor += 15;
+    while ((cursor = strstr(cursor, "\"to_post\":\"/posts/")) != NULL) {
+        cursor += sizeof "\"to_post\":\"/posts/" - 1u;
         on_page += 1u;
     }
     return on_page;
@@ -373,9 +373,9 @@ static void t_taken_back_still_online_with_new_text(ctest_t *test) {
     CHECK(test, never_post_cmd("withdraw", post_id, ""));
     never_check_posts_says(test, never_still_del, never_still_del, true);
     CHECK(test, never_post_cmd("edit", post_id, ",\"text\":\"Second text here.\""));
-    never_check_posts_says(test, "Needs a yes", never_still_del, true);
+    never_check_posts_says(test, "\"state\":\"needs_a_yes\"", never_still_del, true);
     CHECK(test, never_approve_id(post_id));
-    never_check_posts_says(test, "No time yet", never_still_del, true);
+    never_check_posts_says(test, "\"state\":\"no_time_yet\"", never_still_del, true);
     CHECK(test, never_resolve_first("not_online"));
     never_check_posts_says(test, "/posts", never_still_del, false);
 }
@@ -386,9 +386,9 @@ static void t_channel_that_can_delete_says_nothing(ctest_t *test) {
     CHECK(test, never_post_cmd("withdraw", post_id, ""));
     CHECK(test, posts_kit_run(4u, NEVER_MINUTE_MS));
     CHECK(test, never_post_cmd("edit", post_id, ",\"text\":\"Second text here.\""));
-    never_check_posts_says(test, "Needs a yes", never_still_del, false);
+    never_check_posts_says(test, "\"state\":\"needs_a_yes\"", never_still_del, false);
     CHECK(test, never_approve_id(post_id));
-    never_check_posts_says(test, "No time yet", never_still_del, false);
+    never_check_posts_says(test, "\"state\":\"no_time_yet\"", never_still_del, false);
 }
 
 CTEST_SUITE("clubd_page_posts_never", {"a_rewritten_answer_never_stands_there", t_a_rewritten_answer_never_stands_there},

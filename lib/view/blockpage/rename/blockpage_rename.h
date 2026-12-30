@@ -8,8 +8,9 @@
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
 #include "lib/fmt/jdom/jdom.h"
+#include "lib/view/screenweight/screenweight.h"
 
-enum { BLOCKPAGE_RENAME_DEPTH = 16 };
+enum { BLOCKPAGE_RENAME_DEPTH = SCREENWEIGHT_DEPTH_MAX };
 
 typedef struct blockpage_rename_stop {
     const json_value_t *value;

@@ -10,6 +10,10 @@ typedef struct ends_desk {
 
 static ends_desk ends_place;
 
+static const clubd_press_family ends_families[] = {CLUBD_PRESS_KNOWHOW, CLUBD_PRESS_POSTING, CLUBD_PRESS_NOTIFICATIONS, CLUBD_PRESS_MONEY,
+                                                   CLUBD_PRESS_SCREENS};
+_Static_assert(sizeof ends_families / sizeof *ends_families == CLUBD_PRESS_COUNT, "every family of presses is asked for");
+
 void press_ends_told(const press_ends_host *host, const root_memory *memory, face_day_scratch *scratch) {
     ends_place = (ends_desk){.host = host, .memory = memory, .scratch = scratch};
 }
@@ -37,7 +41,10 @@ static face_day_ask ends_asker(const pageserve_ask *ask) {
 
 static bool ends_any_press_on(void) {
     const press_ends_host *host = ends_place.host;
-    return host->is_on(CLUBD_PRESS_KNOWHOW) || host->is_on(CLUBD_PRESS_POSTING) || host->is_on(CLUBD_PRESS_NOTIFICATIONS);
+    for (size_t place = 0; place < CLUBD_PRESS_COUNT; place++) {
+        if (host->is_on(ends_families[place])) return true;
+    }
+    return false;
 }
 
 void press_ends_begin(press_ends_seat *seat, const pageserve_ask *ask) {

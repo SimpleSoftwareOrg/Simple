@@ -81,6 +81,8 @@ limit. One line at the end says so: "This page is too full to show everything. L
 
 The first 8 bytes of the SHA-256 over all parts, as 16 letters. **The parts depend on the page, its arrangement, the rights and the width, never on
 the number of rows, a state or a note.** So a page with the same stamp is refreshed by its data alone, and nobody loses his place or what he typed.
+A document that shows the rows of one source in several lists has the head before the first of them and the button for more after the last, in the
+order of its parts.
 The head of a list, `b12__list__head`, is always there, so "Show the next ones" / "Show 3 more" does not change it either. What does: a block that became a line, a
 foot that comes or goes, a notice that a block may not be read any more, another menu or way.
 
@@ -104,9 +106,10 @@ one away: the page below stays when it fits beside the new one. `build->below` s
 | the text of a page | `BLOCKPAGE_TEXT_BYTES`: 64,512 |
 | rows of one list | 40; 3 at least before a block folds |
 | one text | 8,192 bytes, as in the renderer |
-| words computed by the renderer | 5,600 bytes |
+| drawn words the renderer writes itself (numbers, days, money, templates) | 24,576 bytes |
+| descriptions and labels for a reader | 5,600 bytes |
 | values | 1,000 |
-| settings of all parts, as the renderer keeps them | 24,576 bytes |
+| settings of all parts, as the renderer keeps them | 46,080 bytes of the 61,440 of JUI d3cc3ad8c |
 | everything else the renderer counts | `screenframe_room_enough`, `screenframe_room_at_once` |
 | drawn parts | 380, **each row with all its parts**: a row of 11 parts leaves room for 30 rows |
 

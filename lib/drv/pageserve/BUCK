@@ -91,6 +91,8 @@ c_test(name = "pageserve_queue_test", srcs = ["tests/pageserve_queue_test.c"], d
 
 c_test(name = "pageserve_rate_test", srcs = ["tests/pageserve_rate_test.c"], deps = _DEPS)
 
+c_test(name = "pageserve_mark_test", srcs = ["tests/pageserve_mark_test.c"], deps = _DEPS)
+
 c_test(name = "pageserve_refusal_test", srcs = ["tests/pageserve_refusal_test.c"], deps = _DEPS)
 
 c_test(name = "pageserve_restart_test", srcs = ["tests/pageserve_restart_test.c"], deps = _DEPS)

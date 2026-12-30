@@ -5,6 +5,7 @@
 enum { CODE_BYTES = 5, BYTE_BITS = 8, SIGN_BITS = 5, SIGN_MASK = 31, SMALL_BIT = 0x20 };
 
 static const char alphabet[] = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+static void *(*const volatile wipe_with)(void *, int, size_t) = memset;
 static const int64_t code_us = (int64_t)DOORADD_CODE_MINUTES * 60 * 1000000;
 
 _Static_assert(sizeof alphabet == SIGN_MASK + 2, "a sign of the code holds 5 bits");
@@ -12,7 +13,7 @@ _Static_assert(CODE_BYTES * BYTE_BITS == DOORADD_CODE_SIGNS * SIGN_BITS, "the co
 
 void dooradd_code_end(dooradd_memory *memory) {
     uint64_t number = memory->code.number;
-    memset(&memory->code, 0, sizeof memory->code);
+    (void)wipe_with(&memory->code, 0, sizeof memory->code);
     memory->code.number = number;
 }
 

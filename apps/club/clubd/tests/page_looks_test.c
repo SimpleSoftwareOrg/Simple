@@ -98,7 +98,7 @@ static bool looks_keep(const char *const *addresses, const uint32_t *people) {
 }
 
 static bool looks_differ(void) {
-    bool price = strstr(looks_kept[0], "7.01") != NULL && strstr(looks_kept[1], "7.01") == NULL;
+    bool price = strstr(looks_kept[0], "_cents\":701") != NULL && strstr(looks_kept[1], "_cents\":701") == NULL;
     return price && strstr(looks_kept[2], "Masks and Mirrors") != NULL && strstr(looks_kept[3], "House gin") != NULL;
 }
 

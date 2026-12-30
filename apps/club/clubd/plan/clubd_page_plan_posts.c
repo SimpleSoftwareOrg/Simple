@@ -2,8 +2,6 @@
 
 #include <string.h>
 
-#include "apps/club/face/face_posts_words.h"
-
 static const char *plan_block_name(const pageblocks_block *block) {
     return block->bound == NULL ? "" : block->bound->part->drawn->name;
 }
@@ -43,11 +41,7 @@ void clubd_plan_keys(pageblocks_plan *plan, const bool *says) {
 }
 
 void clubd_plan_posts(pageblocks_plan *plan, bool reads_posts) {
-    if (!reads_posts) plan_close_posts(plan);
-    for (uint32_t index = 0; index < plan->block_count; index++) {
-        pageblocks_block *block = &plan->blocks[index];
-        const pageblocks_words *posts = block->bound == NULL ? NULL : face_posts_words_of(block->bound->part->drawn->name, reads_posts);
-        if (posts != NULL) block->words = posts;
-        if (!reads_posts) block->counts = false;
-    }
+    if (reads_posts) return;
+    plan_close_posts(plan);
+    for (uint32_t index = 0; index < plan->block_count; index++) plan->blocks[index].counts = false;
 }
