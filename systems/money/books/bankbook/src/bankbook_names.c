@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/hex.h"
 #include "lib/base/core/parse.h"
 #include "systems/money/books/bankbook/src/bankbook_part.h"
 
@@ -22,7 +23,6 @@ static const char *const bankbook_kind_words[BANKBOOK_KINDS] = {
 
 static const uint8_t bankbook_uuid_at[BOOKS_REF_BYTES] = {0, 2, 4, 6, 9, 11, 14, 16, 19, 21, 24, 26, 28, 30, 32, 34};
 static const uint8_t bankbook_dash_at[] = {8, 13, 18, 23};
-static const char bankbook_hex_digits[] = "0123456789abcdef";
 
 core_str_t bankbook_kind_name(uint8_t kind) {
     core_str_t empty = {NULL, 0};
@@ -60,7 +60,7 @@ static bool bankbook_from_uuid(const char *text, uint8_t *out) {
 
 static bool bankbook_from_hex(const char *text, uint8_t *out) {
     uint8_t places[BOOKS_REF_BYTES];
-    for (uint8_t place = 0; place < BOOKS_REF_BYTES; place++) places[place] = (uint8_t)(2u * place);
+    for (uint8_t place = 0; place < BOOKS_REF_BYTES; place++) places[place] = (uint8_t)(CORE_HEX_SIGNS_OF_BYTE * place);
     return bankbook_hex_pairs(text, places, out);
 }
 
@@ -114,10 +114,7 @@ static size_t bankbook_to_decimal(const uint8_t *ref, char *out, size_t cap) {
 static size_t bankbook_to_uuid(const uint8_t *ref, char *out, size_t cap) {
     if (cap <= BANKBOOK_UUID_TEXT) return 0;
     for (size_t place = 0; place < sizeof bankbook_dash_at; place++) out[bankbook_dash_at[place]] = '-';
-    for (size_t place = 0; place < BOOKS_REF_BYTES; place++) {
-        out[bankbook_uuid_at[place]] = bankbook_hex_digits[ref[place] >> 4];
-        out[bankbook_uuid_at[place] + 1u] = bankbook_hex_digits[ref[place] & 0x0Fu];
-    }
+    for (size_t place = 0; place < BOOKS_REF_BYTES; place++) core_hex_write(out + bankbook_uuid_at[place], &ref[place], 1);
     out[BANKBOOK_UUID_TEXT] = '\0';
     return BANKBOOK_UUID_TEXT;
 }
