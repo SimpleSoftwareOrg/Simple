@@ -182,21 +182,22 @@ static void t_a_page_that_is_off_stays_off_after_a_check(ctest_t *test) {
     CHECK(test, !page_kit_says("There is no such page for you."));
 }
 
-static void one_check_no_room(ctest_t *test, void *room, size_t bytes) {
+static void one_check_no_room(ctest_t *test, void *room, size_t bytes, const char *says) {
     const root_config *root = one_seated();
     one_first.asks.context = room;
     one_first.room_given = bytes;
     memset(&one_room, ONE_LAST_RUN, sizeof one_room);
     CHECK(test, page_kit_start_root(root, ""));
-    CHECK_EQ_U64(test, hostsim_said(&clubd_kit_sim, "its room is missing, too small or not aligned"), 1);
+    CHECK_EQ_U64(test, hostsim_said(&clubd_kit_sim, says), 1);
     CHECK_EQ_U64(test, one_room.first.link_count & 0xffU, ONE_LAST_RUN);
 }
 
 static void t_a_room_that_does_not_fit_is_said_and_not_written(ctest_t *test) {
     char problem[ONE_SAID_BYTES] = {0};
-    one_check_no_room(test, NULL, sizeof one_room);
-    one_check_no_room(test, &one_room, sizeof one_room - 1U);
-    one_check_no_room(test, (unsigned char *)&one_room + 1, sizeof one_room);
+    static const char unfit[] = "its room is missing, too small or not aligned";
+    one_check_no_room(test, NULL, sizeof one_room, "the page has no room");
+    one_check_no_room(test, &one_room, sizeof one_room - 1U, unfit);
+    one_check_no_room(test, (unsigned char *)&one_room + 1, sizeof one_room, unfit);
     CHECK(test, !clubd_page_room_check(NULL, problem, sizeof problem));
     CHECK_EQ_STR(test, problem, "the pages have no room");
 }

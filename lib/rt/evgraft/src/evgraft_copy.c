@@ -200,6 +200,12 @@ static void settle(unsigned char *state, const unsigned char *initial, size_t by
     }
 }
 
+static void settle_state(const evgraft_walk_ctx *ctx, unsigned char *state, const unsigned char *initial, size_t bytes) {
+    if (initial == NULL && ctx->arena->state_is_zero) return;
+    settle(state, initial, bytes);
+    settle(state + bytes, NULL, evgraft_align8(bytes) - bytes);
+}
+
 static void copy_instance_state(evgraft_walk_ctx *ctx, const ev_instance *src, ev_instance *dst) {
     void *initial = NULL;
     unsigned char *state = NULL;
@@ -209,8 +215,7 @@ static void copy_instance_state(evgraft_walk_ctx *ctx, const ev_instance *src, e
             initial = evgraft_alloc_table(ctx->arena, src->state_bytes);
             memcpy(initial, src->initial, src->state_bytes);
         }
-        settle(state, initial, src->state_bytes);
-        settle(state + src->state_bytes, NULL, evgraft_align8(src->state_bytes) - src->state_bytes);
+        settle_state(ctx, state, initial, src->state_bytes);
     }
     dst->initial = initial;
     dst->state = state;
