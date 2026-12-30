@@ -17,10 +17,7 @@ const fill_table *fill_table_at(size_t index) {
 }
 
 static bool place_used(const unsigned char *place, uint32_t bytes) {
-    for (uint32_t index = 0; index < bytes; index++) {
-        if (place[index] != 0) return true;
-    }
-    return false;
+    return bytes > 0 && (place[0] != 0 || memcmp(place, place + 1, bytes - 1u) != 0);
 }
 
 uint32_t fill_places(const fill_table *table) {

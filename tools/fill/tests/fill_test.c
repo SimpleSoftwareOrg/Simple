@@ -110,6 +110,23 @@ static void t_percents_of_the_places(ctest_t *test) {
     CHECK_EQ_U64(test, fill_percent(&lost, 1), 0);
 }
 
+static void t_one_byte_makes_a_place_used(ctest_t *test) {
+    static const uint32_t widths[] = {1, 2, 24};
+    unsigned char state[48];
+    for (size_t width = 0; width < sizeof widths / sizeof widths[0]; width++) {
+        const fill_table places = {.entry_bytes = widths[width], .room = sizeof state, .kind = FILL_PLACES};
+        memset(state, 0, sizeof state);
+        CHECK_EQ_U64(test, fill_used(&places, state), 0);
+        for (uint32_t at_byte = 0; at_byte < sizeof state; at_byte++) {
+            state[at_byte] = 1;
+            CHECK_EQ_U64(test, fill_used(&places, state), 1);
+            state[at_byte] = 0;
+        }
+        memset(state, 1, sizeof state);
+        CHECK_EQ_U64(test, fill_used(&places, state), fill_places(&places));
+    }
+}
+
 static void t_a_counter_is_a_number_of_four_bytes(ctest_t *test) {
     uint32_t counters = 0;
     for (size_t list = 0; list < sizeof every_list / sizeof every_list[0]; list++) {
@@ -196,6 +213,7 @@ static void t_without_files_or_a_plan_nothing_is_said(ctest_t *test) {
 CTEST_SUITE("fill", {"an_entry_counts_when_one_byte_of_it_is_set", t_an_entry_counts_when_one_byte_of_it_is_set},
             {"an_event_that_is_over_has_no_part_in_the_coming_ones", t_an_event_that_is_over_has_no_part_in_the_coming_ones},
             {"percents_of_the_places", t_percents_of_the_places},
+            {"one_byte_makes_a_place_used", t_one_byte_makes_a_place_used},
             {"a_counter_is_a_number_of_four_bytes", t_a_counter_is_a_number_of_four_bytes},
             {"every_table_is_found_in_a_club_and_one_line_each", t_every_table_is_found_in_a_club_and_one_line_each},
             {"a_table_over_the_mark_is_named_and_counted", t_a_table_over_the_mark_is_named_and_counted},
