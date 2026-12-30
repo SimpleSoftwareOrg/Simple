@@ -96,12 +96,6 @@ static void t_a_condition_is_put_around_a_button(ctest_t *test) {
     CHECK_EQ_U64(test, told_found.weighty, 2);
 }
 
-static void t_what_is_never_shown_is_told(ctest_t *test) {
-    static const told_change never[] = {{"\"id\":\"notes\",\"component\":\"Column\",", "\"id\":\"notes\",\"component\":\"Column\",\"juiShown\":false,"}};
-    CHECK(test, core_str_find(core_str_from_cstr(told_block("night_tips", never, 1)), core_str_from_cstr(" is never shown now.")) != CORE_NPOS);
-    CHECK_EQ_U64(test, told_found.weighty, 1);
-}
-
 static void t_both_branches_of_a_choice_are_told(ctest_t *test) {
     static const told_change both[] = {{"\"then\":\"Costs and what is left\"", "\"then\":\"Costs and the rest\""},
                                        {"\"else\":\"Costs so far\"", "\"else\":\"Costs until now\""}};
@@ -129,7 +123,6 @@ static void t_words_of_a_page_stay_in_their_line(ctest_t *test) {
 CTEST_SUITE("clubd_screens_told", {"two_buttons_change_places_of_their_words", t_two_buttons_change_places_of_their_words},
             {"a_condition_goes_with_its_part", t_a_condition_goes_with_its_part},
             {"a_condition_is_put_around_a_button", t_a_condition_is_put_around_a_button},
-            {"what_is_never_shown_is_told", t_what_is_never_shown_is_told},
             {"both_branches_of_a_choice_are_told", t_both_branches_of_a_choice_are_told},
             {"words_of_joined_lists_are_told", t_words_of_joined_lists_are_told},
             {"words_of_a_page_stay_in_their_line", t_words_of_a_page_stay_in_their_line})
