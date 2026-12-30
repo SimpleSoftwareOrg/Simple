@@ -86,6 +86,12 @@ static bool report_expected(const devices_report_seed *seed) {
     return fiscal_report(devices_book(), &key) == NULL;
 }
 
+static void devices_fuzz_report(const devices_report_seed *seed) {
+    bool expected = report_expected(seed);
+    bool taken = devices_report(seed);
+    rigor_require(taken == expected);
+}
+
 static void seed_reports(fuzz_cursor *source) {
     uint32_t count = devices_fuzz_pick(source, 14);
     uint32_t devices = devices_book()->n_devices;
@@ -102,7 +108,7 @@ static void seed_reports(fuzz_cursor *source) {
             seed.z_count = testfit_u8(1u + devices_fuzz_pick(source, 30));
             seed.last_z = seed.first_z + seed.z_count - 1u;
         }
-        rigor_require(devices_report(&seed) == report_expected(&seed));
+        devices_fuzz_report(&seed);
     }
 }
 
