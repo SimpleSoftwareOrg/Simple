@@ -61,6 +61,22 @@ static bool menu_of(const menu_ask *ask, char *kept) {
     return menu_between("{\"id\":\"_menu\"", "{\"id\":\"_state\"", kept);
 }
 
+static void menu_cut(char *text, const char *first, const char *last) {
+    for (char *start = strstr(text, first); start != NULL; start = strstr(start, first)) {
+        const char *end = strstr(start + strlen(first), last);
+        if (end == NULL) return;
+        memmove(start, end + strlen(last), strlen(end + strlen(last)) + 1);
+    }
+}
+
+static void menu_unmarked(char kept[MENU_LOOKS][PAGE_KIT_REPLY_BYTES]) {
+    for (size_t index = 0; index < MENU_LOOKS; index++) {
+        char *strip = strstr(kept[index], "{\"id\":\"_try");
+        if (strip != NULL) strip[0] = '\0';
+        menu_cut(kept[index], ",\"badge\":\"\u2022\",\"@accessibility\":{\"label\":\"", ", changed\"}");
+    }
+}
+
 static void menu_all(ctest_t *test, const menu_ask asks[MENU_LOOKS], char kept[MENU_LOOKS][PAGE_KIT_REPLY_BYTES]) {
     for (size_t index = 0; index < MENU_LOOKS; index++) CHECK_EQ_STR(test, menu_of(&asks[index], kept[index]) ? "" : asks[index].address, "");
 }
@@ -99,6 +115,7 @@ static void menu_keep_shows_the_same(ctest_t *test, const menu_case *one) {
     menu_all(test, one->tries, menu_first);
     menu_all(test, one->stands, menu_second);
     for (size_t index = 0; index < MENU_LOOKS; index++) CHECK(test, strcmp(menu_first[index], menu_second[index]) != 0);
+    menu_unmarked(menu_first);
     CHECK(test, menu_keep(one));
     CHECK(test, hostsim_run_for(&clubd_kit_sim, MENU_REST_MS) == HOSTSIM_RUNNING);
     menu_all(test, one->stands, menu_second);
@@ -303,7 +320,7 @@ static void t_a_keep_between_two_steps_of_an_open_try(ctest_t *test) {
         CHECK(test, menu_end(0));
         CHECK(test, menu_has(menu_seats[1].lines, "Working times", "Bar"));
         CHECK(test, menu_has(menu_seats[0].lines, "Working times", "My shifts"));
-        CHECK(test, strstr(menu_seats[0].lines, "This try is not here") != NULL);
+        CHECK(test, strstr(menu_seats[0].lines, "This try was kept. You see what everybody has now.") != NULL);
         CHECK(test, page_screens_shows("/nights", "page02", "\"label\":\"Bar\""));
     }
 }

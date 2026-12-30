@@ -65,6 +65,7 @@ static void t_words_of_a_refusal_without_an_entry(ctest_t *test) {
         {FRONT_PRESS_MONEY, FRONT_PRESS_MONEY_SET_INCOME, "The income was not saved. Look at the night and enter it again."},
         {FRONT_PRESS_MONEY, FRONT_PRESS_MONEY_SET_COST, "The cost was not saved. Look at the night and enter it again."},
         {FRONT_PRESS_SCREENS, FRONT_PRESS_SCREENS_KEEP, "The try was not kept. Load the page again."},
+        {FRONT_PRESS_SCREENS, FRONT_PRESS_SCREENS_DROP, "The try was not thrown away. Load the page again."},
         {9, 9, "It was refused. Load the page again."}};
     CHECK_EQ_U64(test, sizeof cases / sizeof cases[0], FRONT_PRESS_RULES + 1u);
     for (uint32_t index = 0; index < sizeof cases / sizeof cases[0]; index++) check_plain(test, &cases[index]);
