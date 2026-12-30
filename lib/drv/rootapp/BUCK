@@ -31,4 +31,4 @@ c_library(
 
 c_test(name = "rootapp_test", srcs = ["tests/rootapp_test.c"], deps = [":rootapp"])
 
-c_test(name = "context_test", srcs = ["tests/context_test.c"], deps = [":rootapp", "//lib/rt/evgraft:testkit"])
+c_test(name = "context_test", srcs = ["tests/context_test.c"], deps = [":rootapp"])

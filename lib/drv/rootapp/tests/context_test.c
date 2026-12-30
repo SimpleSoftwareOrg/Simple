@@ -2,11 +2,11 @@
 
 #include "ctest/ctest.h"
 #include "lib/drv/rootapp/rootapp.h"
-#include "lib/rt/evgraft/tests/evgraft_demo_app.h"
 
 enum {
     TABLE_BYTES = 32768,
     STATE_BYTES = 256,
+    COUNT_BYTES = 8,
     MEMORY_BYTES = 1048576,
     PLAN_ROWS = 64,
     SCRATCH_BYTES = 64,
@@ -26,9 +26,11 @@ static _Alignas(8) evplan_kind kinds[PLAN_ROWS];
 static _Alignas(8) evplan_ref refs[PLAN_ROWS];
 static _Alignas(8) evplan_instance instances[PLAN_ROWS];
 
-static ev_instance file_instances[2];
-static ev_subsystem file_subsystem;
-static ev_system file_system;
+static const ev_catalog counts = {.name = "counts", .scope = EV_SCOPE_FIRST_SUBSYSTEM};
+static const ev_module counter = {.name = "counts.counter", .state_bytes = COUNT_BYTES};
+static const ev_instance file_instances[] = {{.module = &counter, .state_bytes = COUNT_BYTES}};
+static const ev_subsystem file_subsystem = {.name = "counts", .catalog = &counts, .instances = file_instances, .instance_count = 1};
+static const ev_system file_system = {.name = "tally", .subsystems = &file_subsystem, .subsystem_count = 1, .step_bytes = 1024};
 static const ev_system *const file_systems[] = {&file_system};
 static const ev_application file_application = {.name = "demo", .systems = file_systems, .system_count = 1};
 static const evhost_config file_host = {.application = &file_application, .group_bytes = GROUP_BYTES, .window_bytes = WINDOW_BYTES,
@@ -55,18 +57,6 @@ static bool writes(const void *context, const keyserve_view *view, core_buf_t *t
     return state_of(context) != NULL && view == NULL && text == NULL;
 }
 
-static void take_file(void) {
-    file_system = evgraft_app_tally;
-    file_subsystem = evgraft_app_tally.subsystems[0];
-    memcpy(file_instances, file_subsystem.instances, sizeof file_instances);
-    file_instances[0].state = NULL;
-    file_instances[1].state = NULL;
-    file_subsystem.instances = file_instances;
-    file_system.subsystems = &file_subsystem;
-    memset(states, 0, sizeof states);
-    memset(tables, 0, sizeof tables);
-}
-
 static rootapp_state seated(const root_config *config) {
     const evseat_room room = {.states = states, .state_bytes = sizeof states, .tables = tables, .table_bytes = sizeof tables,
                               .plan = {.kinds = kinds, .kind_cap = PLAN_ROWS, .refs = refs, .ref_cap = PLAN_ROWS,
@@ -77,7 +67,8 @@ static rootapp_state seated(const root_config *config) {
                                      .shape = ROOTAPP_SHAPE, .config = config};
     const rootapp_host host = {.room = &room};
     rootapp_state state;
-    take_file();
+    memset(states, 0, sizeof states);
+    memset(tables, 0, sizeof tables);
     state = rootapp_begin(&application, &exported, &host);
     for (uint32_t turn = 0; state == ROOTAPP_GOING && turn < TURNS; turn++) state = rootapp_turn(&application);
     return state;
