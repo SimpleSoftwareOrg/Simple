@@ -57,7 +57,7 @@ c_test(
 c_test(
     name = "view_match_full_test",
     srcs = ["tests/view_match_full_test.c"],
-    deps = [":bench", ":model"],
+    deps = [":bench", ":model", "//lib/sim/testfit:testfit"],
 )
 
 c_test(

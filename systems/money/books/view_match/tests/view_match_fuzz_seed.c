@@ -97,7 +97,7 @@ static void seed_few_invoices(fuzz_cursor *source) {
 static void seed_many_invoices(fuzz_cursor *source) {
     money_invoices_slice *invoices = vm_invoices();
     uint32_t count = 30u + match_fuzz_pick(source, 4);
-    uint8_t paid_by = (uint8_t)(match_fuzz_pick(source, 4) == 0u ? INVOICES_PAID_BY_LEDGER : INVOICES_PAID_BY_REQUEST);
+    uint8_t paid_by = match_fuzz_pick(source, 4) == 0u ? INVOICES_PAID_BY_LEDGER : INVOICES_PAID_BY_REQUEST;
     uint32_t ref = 1u + match_fuzz_pick(source, FUZZ_REQUESTS);
     for (uint32_t place = 0; place < count; place++) {
         invoices->records[place].gross_cents = 100;
