@@ -102,6 +102,7 @@ __attribute__((warn_unused_result)) bool pageserve_look_due(const pageserve *dri
 void pageserve_turn_to(const pageserve *driver, uint32_t index);
 
 void pageserve_accept(pageserve *driver);
+void pageserve_give_up(pageserve *driver, uint32_t index);
 void pageserve_close(pageserve *driver, uint32_t index);
 void pageserve_close_all(pageserve *driver);
 void pageserve_restart(pageserve *driver, uint64_t starts);

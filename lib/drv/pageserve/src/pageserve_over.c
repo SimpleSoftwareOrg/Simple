@@ -31,7 +31,7 @@ void pageserve_let_go(void *self) {
     if (driver == NULL) return;
     for (uint32_t index = 0; index < PAGESERVE_CONNECTIONS; index++) {
         const pageserve_slot *slot = &driver->slots[index];
-        if (slot->phase == PAGESERVE_PRESS_BODY || (slot->phase == PAGESERVE_HEAD && slot->head_len > 0)) pageserve_close(driver, index);
+        if (slot->phase == PAGESERVE_PRESS_BODY || (slot->phase == PAGESERVE_HEAD && slot->head_len > 0)) pageserve_give_up(driver, index);
     }
 }
 
