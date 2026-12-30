@@ -40,6 +40,7 @@ typedef struct clubd_blocks_room {
     char keys[BLOCKPAGE_BLOCKS][CLUBD_BLOCKS_KEY_BYTES];
     char note_names[CLUBD_BLOCKS_NOTES][CLUBD_BLOCKS_KEY_BYTES];
     char note_words[CLUBD_BLOCKS_NOTES][CLUBD_BLOCKS_NOTE_BYTES];
+    char unsaid[CLUBD_BLOCKS_NOTE_BYTES];
     blockpage_note notes[CLUBD_BLOCKS_NOTES];
     uint32_t entry_count;
     uint32_t note_count;

@@ -275,21 +275,21 @@ static core_str_t blocks_key(const blocks_work *work, uint32_t entry, uint32_t n
     return core_buf_str(&key);
 }
 
-static core_str_t blocks_value(const screenfile_entry *entry, const screenblock_setting *setting) {
-    static char room[CLUBD_BLOCKS_NOTE_BYTES];
+static core_str_t blocks_value(const blocks_work *work, const screenfile_entry *entry, const screenblock_setting *setting) {
+    clubd_blocks_room *room = work->room;
     core_buf_t sentence;
     for (uint32_t index = 0; index < entry->value_count; index++) {
         core_str_t value = core_str_from_cstr(entry->values[index].value);
-        if (!blocks_named(entry->values[index].key, setting->key) || !core_buf_init(&sentence, room, sizeof room)) continue;
+        if (!blocks_named(entry->values[index].key, setting->key) || !core_buf_init(&sentence, room->unsaid, sizeof room->unsaid)) continue;
         if (screenblock_setting_takes(setting, value, &sentence)) return value;
     }
     return core_str_from_cstr(setting->first);
 }
 
-static void blocks_values(const screenfile_entry *entry, const screenblock_row *row, pageblocks_block *block) {
+static void blocks_values(const blocks_work *work, const screenfile_entry *entry, const screenblock_row *row, pageblocks_block *block) {
     for (uint32_t index = 0; index < row->setting_count && index < PAGEBLOCKS_SETTINGS; index++) {
         const screenblock_setting *setting = &row->settings[index];
-        block->values[index] = (pageblocks_value){.name = core_str_from_cstr(setting->key), .value = blocks_value(entry, setting)};
+        block->values[index] = (pageblocks_value){.name = core_str_from_cstr(setting->key), .value = blocks_value(work, entry, setting)};
         block->value_count++;
     }
 }
@@ -329,7 +329,7 @@ __attribute__((noinline)) static void blocks_put(blocks_work *work, uint32_t pla
     block->self_titled = row.self_titled || entry->self_titled || blocks_alone(work, row.name);
     block->counts = found->counts || entry->counts;
     if (row.quiet) block->quiet = BLOCKPAGE_QUIET_UNNAMED;
-    blocks_values(entry, &row, block);
+    blocks_values(work, entry, &row, block);
     blocks_words(work, found, block);
     work->plan->block_count++;
 }
