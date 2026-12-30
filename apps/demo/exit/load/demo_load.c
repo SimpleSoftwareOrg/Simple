@@ -39,10 +39,12 @@ evhost_rc demo_load_push(evhost *host, const demo_load_ask *ask) {
 
 evhost_rc demo_load_drain(evhost *host, demo_load_tally *tally) {
     evhost_rc result = EVHOST_OK;
-    for (uint32_t round = 0; result == EVHOST_OK && round < DEMO_LOAD_ROUNDS; round++) {
+    for (uint32_t round = 0; result == EVHOST_OK && round < DEMO_LOAD_ROUNDS;) {
         evhost_ran ran;
         result = evhost_run(host, &ran);
         if (result != EVHOST_OK) break;
+        if (ran.steps == 0) continue;
+        round++;
         tally->groups++;
         tally->steps += ran.steps;
         tally->records += ran.records;

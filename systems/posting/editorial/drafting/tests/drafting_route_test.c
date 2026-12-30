@@ -18,7 +18,7 @@ static calendar_event_set make_event(uint32_t num, int64_t start_offset, uint8_t
 
 static void t_limits_and_default_window_pinned_by_value(ctest_t *test) {
     CHECK(test, drafting_bench_open());
-    CHECK_EQ_U64(test, DRAFTING_EVENTS_CAP, 64);
+    CHECK_EQ_U64(test, DRAFTING_EVENTS_CAP, 128);
     CHECK_EQ_U64(test, DRAFTING_POSTS_CAP, 2048);
     CHECK_EQ_U64(test, DRAFTING_PUBS_CAP, 4096);
     CHECK_EQ_U64(test, DRAFTING_ROUTES_CAP, 64);

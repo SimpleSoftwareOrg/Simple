@@ -21,4 +21,4 @@ checked and weighed once and not at every look.
 
 | Test | What |
 |---|---|
-| `screenshelf_test` | one text is read once, other words are another document, each form has its place, a full shelf reads as without one, what stands stays |
+| `screenshelf_test` | one text is read once, other words are another document, each form has its place, a full shelf reads as without one and an almost full one keeps the same document, what stands stays |

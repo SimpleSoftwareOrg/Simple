@@ -68,7 +68,8 @@ bool screendoc_check(screendoc *doc, const screendoc_input *input, core_buf_t *r
     *doc = (screendoc){0};
     const json_value_t *root = check_read(&judge, input);
     if (root == NULL) return false;
-    if (!screendoc_compute_begin(&judge, input->scraps == NULL ? input->arena : input->scraps)) return false;
+    core_arena_t *scraps = input->scraps == NULL ? input->arena : input->scraps;
+    if (!screendoc_compute_begin(&judge, scraps)) return false;
     screendoc_about(&judge, root);
     if (json_type(root) != JSON_OBJECT) return false;
     screendoc_parts(&judge, screendoc_get(root, "components"));
@@ -76,7 +77,7 @@ bool screendoc_check(screendoc *doc, const screendoc_input *input, core_buf_t *r
     check_words(&judge);
     check_weight(&judge);
     screendoc_crowd(&judge);
-    return judge.reason_count == 0 && screendoc_forms(doc, input->arena);
+    return judge.reason_count == 0 && screendoc_forms(doc, scraps);
 }
 
 bool screendoc_again(screendoc *doc, const screendoc *checked, core_arena_t *arena) {

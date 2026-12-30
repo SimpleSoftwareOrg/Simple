@@ -25,6 +25,7 @@ static void t_the_file_form_starts_in_memory_that_it_is_given(ctest_t *test) {
 static void t_the_fate_of_a_file_is_read_from_the_system_that_is_asked(ctest_t *test) {
     static const unsigned char hash[CASES_HASH_BYTES] = {1};
     CHECK(test, house_system.subsystems[HOUSE_CASES_SLOT - 1].instances[HOUSE_CASES_MEDIA_AT].module == &cases_media_module);
+    CHECK(test, house_file_system.subsystems[HOUSE_CASES_SLOT - 1].instances[HOUSE_CASES_MEDIA_AT].module == &cases_media_module);
     CHECK_EQ_U64(test, house_media_fate(&house_system, hash), CASES_MEDIA_UNKNOWN);
     CHECK_EQ_U64(test, house_media_fate(&house_file_system, hash), CASES_MEDIA_UNKNOWN);
     CHECK_EQ_U64(test, house_media_fate(NULL, hash), CASES_MEDIA_UNKNOWN);
