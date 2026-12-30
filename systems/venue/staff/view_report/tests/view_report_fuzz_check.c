@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/staff/view_report/tests/view_report_fuzz.h"
 
@@ -49,7 +50,7 @@ static bool broken_holds(core_str_t shown, bool is_error) {
 static bool month_shape(const char *text) {
     for (size_t index = 0; index < 7u; index++) {
         bool dash = index == 4u;
-        bool digit = text[index] >= '0' && text[index] <= '9';
+        bool digit = core_ascii_digit((unsigned char)text[index]);
         if (dash ? text[index] != '-' : !digit) return false;
     }
     return true;

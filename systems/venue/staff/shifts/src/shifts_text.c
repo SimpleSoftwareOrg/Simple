@@ -48,14 +48,10 @@ bool shifts_name_ok(const char *name, size_t cap) {
     return name[0] != ' ' && name[length - 1u] != ' ';
 }
 
-static char lower_ascii(char letter) {
-    return letter >= 'A' && letter <= 'Z' ? (letter - 'A' + 'a') & INT8_MAX : letter;
-}
-
 bool shifts_same_name(core_str_t left, core_str_t right) {
     if (left.len != right.len) return false;
     for (size_t index = 0; index < left.len; index++) {
-        if (lower_ascii(left.ptr[index]) != lower_ascii(right.ptr[index])) return false;
+        if (core_ascii_lower(left.ptr[index]) != core_ascii_lower(right.ptr[index])) return false;
     }
     return true;
 }

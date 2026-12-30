@@ -56,7 +56,8 @@ size_t view_records_blocking(const view_records_subject *subject, int32_t month_
     for (size_t index = 0; index < written; index++) {
         if (!contracts_blocking(findings[index].rule)) continue;
         seen |= 1u << findings[index].rule;
-        findings[kept++] = findings[index];
+        findings[kept] = findings[index];
+        kept++;
     }
     *rules_broken = view_records_count_bits(seen);
     return kept;
@@ -77,7 +78,10 @@ size_t view_records_shown_findings(const view_records_subject *subject, const vi
     size_t written = contracts_findings(&subject->world, &range, &found);
     size_t kept = 0;
     for (size_t index = 0; index < written; index++) {
-        if (view_records_shown_now(subject, &findings[index])) findings[kept++] = findings[index];
+        if (view_records_shown_now(subject, &findings[index])) {
+            findings[kept] = findings[index];
+            kept++;
+        }
     }
     return kept;
 }
