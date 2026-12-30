@@ -127,15 +127,18 @@ static bool hold_both_buttons(const char *token) {
     return page_screens_shows("/shifts?try=1", token, "\"screens.drop\"") && page_kit_says("\"screens.keep\"");
 }
 
+static bool hold_owner_is_the_second(void) {
+    people_owners *owners = hold_owners();
+    if (owners != NULL) owners->email[0][HOLD_DIGIT] = '2';
+    return owners != NULL;
+}
+
 static void t_the_strip_goes_with_the_owners(ctest_t *test) {
     CHECK(test, page_screens_start());
     CHECK(test, page_screens_try("page", "shifts", hold_times));
     CHECK(test, hold_both_buttons("page01"));
     CHECK(test, hold_asked(HOLD_PRESS("screens.drop", "1"), "page01"));
-    people_owners *owners = hold_owners();
-    CHECK(test, owners != NULL);
-    if (owners == NULL) return;
-    owners->email[0][HOLD_DIGIT] = '2';
+    CHECK(test, hold_owner_is_the_second());
     page_ask_pass(PAGE_ASK_WAIT_MS);
     CHECK_EQ_U64(test, page_ask_yes(page_ask_number, "page01"), 200);
     CHECK(test, page_kit_says("only an owner can do this"));
