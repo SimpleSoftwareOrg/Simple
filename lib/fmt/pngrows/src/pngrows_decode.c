@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/pngrows/src/pngrows_internal.h"
+#include "rt/conv.h"
 
 typedef struct pngrows_decode_t {
     pngrows_work_t *work;
@@ -61,7 +62,7 @@ static void pngrows_unfilter(pngrows_decode_t *decode) {
                               decode->previous[column + 1u - channels] : 0u;
         uint32_t raw = decode->current[column + 1u];
         uint32_t predictor = pngrows_predictor(filter, left, upper, upper_left);
-        decode->current[column + 1u] = (raw + predictor) & UINT8_MAX;
+        decode->current[column + 1u] = conv_low_u8(raw + predictor);
     }
 }
 

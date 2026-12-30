@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/base/core/narrow.h"
+#include "rt/conv.h"
 #include "systems/factory_crew/work/accounts/src/accounts_glue.h"
 
 void accounts_book_on_added(accounts_book *book, const ev_head *head, const crew_account_added *event, ev_bytes tail) {
@@ -40,7 +41,7 @@ static void set_word(accounts_row *row, const crew_account_changed *event) {
 void accounts_book_on_changed(accounts_book *book, const ev_head *head, const crew_account_changed *event) {
     const accounts_row *known = accounts_find(book, event->account);
     accounts_row *row = known == NULL ? NULL : &book->rows[known - book->rows];
-    uint16_t value = event->value & UINT16_MAX;
+    uint16_t value = conv_low_u16(event->value);
     (void)head;
     if (row == NULL) return;
     if (event->what == CREW_CHANGED_GOAL) row->goal_milli = value;

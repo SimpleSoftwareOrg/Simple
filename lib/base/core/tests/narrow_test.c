@@ -17,6 +17,18 @@ static void a_signed_number_has_two_ends(ctest_t *t) {
     CHECK(t, core_narrow_i32(INT32_MAX, &cents) && cents == INT32_MAX);
 }
 
+static void a_small_signed_number_keeps_every_value(ctest_t *t) {
+    int16_t minutes = 7;
+    uint32_t wrong = 0;
+    for (int32_t value = INT16_MIN; value <= INT16_MAX; value++) {
+        if (!core_narrow_i16(value, &minutes) || minutes != value) wrong++;
+    }
+    CHECK_EQ_U64(t, wrong, 0);
+    minutes = 7;
+    CHECK(t, !core_narrow_i16((int64_t)INT16_MAX + 1, &minutes) && !core_narrow_i16((int64_t)INT16_MIN - 1, &minutes) && minutes == 7);
+    CHECK(t, !core_narrow_i16(INT64_MAX, &minutes) && !core_narrow_i16(INT64_MIN, &minutes) && minutes == 7);
+}
+
 static void a_byte_ends_at_255(ctest_t *t) {
     uint8_t byte = 7;
     CHECK(t, !core_narrow_u8((uint64_t)UINT8_MAX + 1u, &byte) && byte == 7u);
@@ -57,6 +69,7 @@ CTEST_SUITE("narrow",
     {"a_byte_ends_at_255", a_byte_ends_at_255},
     {"the_last_value_fits_and_the_next_does_not", the_last_value_fits_and_the_next_does_not},
     {"a_signed_number_has_two_ends", a_signed_number_has_two_ends},
+    {"a_small_signed_number_keeps_every_value", a_small_signed_number_keeps_every_value},
     {"a_small_count_stops_at_its_limit", a_small_count_stops_at_its_limit},
     {"a_count_stops_at_its_limit", a_count_stops_at_its_limit},
     {"a_count_stops_at_the_end_of_its_type", a_count_stops_at_the_end_of_its_type},

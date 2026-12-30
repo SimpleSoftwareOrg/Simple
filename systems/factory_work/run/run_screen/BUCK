@@ -20,6 +20,7 @@ c_library(
         "//lib/rt/evcontract:evcontract",
         "//systems/factory_work/run/page_rows:page_rows",
         "//systems/factory_work/run/patch_page:patch_page",
+        "gate//rt:conv",
     ],
     exported_deps = [
         "//lib/mod/clock/catalog:catalog",

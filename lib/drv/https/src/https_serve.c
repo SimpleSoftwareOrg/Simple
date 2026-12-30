@@ -5,13 +5,14 @@
 
 #include "lib/base/core/narrow.h"
 #include "lib/drv/https/src/https_internal.h"
+#include "rt/conv.h"
 
 static uint64_t now_ms(const https *driver) {
     return driver->config.mono.ops->now_ms(driver->config.mono.ctx);
 }
 
 static bool start_by_passed(const https *driver, const https_slot *slot) {
-    uint32_t waited = (now_ms(driver) - slot->used) & UINT32_MAX;
+    uint32_t waited = conv_low_u32(now_ms(driver) - slot->used);
     return waited >= HTTPS_START_BY_MS;
 }
 

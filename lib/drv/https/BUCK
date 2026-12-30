@@ -23,6 +23,7 @@ c_library(
         "//lib/fmt/jutf8:jutf8",
         "//lib/fmt/sha256:sha256",
         "//lib/mod/outcall/catalog:catalog",
+        "gate//rt:conv",
     ],
     exported_deps = [
         "//lib/base/core:core",
