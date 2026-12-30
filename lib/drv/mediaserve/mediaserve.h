@@ -137,13 +137,11 @@ typedef struct mserve_job {
     uint8_t tells;
     uint8_t wait;
     bool begun;
-    bool uncertain;
 } mserve_job;
 
 typedef struct mserve_file {
     unsigned char hash[UPLOAD_HASH_BYTES];
     bool failed;
-    bool uncertain;
 } mserve_file;
 
 typedef struct mserve {
@@ -163,6 +161,7 @@ typedef struct mserve {
     uint32_t owed_count;
     bool owed_armed;
     bool reap_retry;
+    bool reap_soon;
     bool list_failed;
     mserve_file owed[MSERVE_OWED];
     unsigned char told[MSERVE_TOLD_BYTES];

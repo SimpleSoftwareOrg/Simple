@@ -361,7 +361,7 @@ static void plant_in_stage(uint32_t row, mbook_stage stage) {
     memcpy(porter_driver.jobs[row].stored.parts[0], hashes[row].hash, UPLOAD_HASH_BYTES);
 }
 
-static void t_a_restart_owes_unknown_files_from_storing_telling_and_waiting(ctest_t *test) {
+static void t_a_restart_clears_storing_telling_and_waiting_by_fate(ctest_t *test) {
     drv_turn restart_turn = {.starts = 0, .accept = true};
     CHECK(test, start());
     refusing = false;
@@ -370,21 +370,21 @@ static void t_a_restart_owes_unknown_files_from_storing_telling_and_waiting(ctes
     plant_in_stage(0, MBOOK_STAGE_STORING);
     plant_in_stage(1, MBOOK_STAGE_TELLING);
     plant_in_stage(2, MBOOK_STAGE_WAITING);
+    porter_used = hashes[0];
+    porter_erased = hashes[1];
     restart_turn.starts = evhost_starts(&porter_host) + 1u;
     porter_turn_as(&restart_turn);
     CHECK(test, porter_settle(TURNS));
-    CHECK_EQ_U64(test, files_there(), 7u);
-    CHECK_EQ_U64(test, mserve_owed(&porter_driver), 3);
-    porter_wait(MINUTE_MS);
+    CHECK_EQ_U64(test, files_there(), 1u);
+    CHECK_EQ_U64(test, mserve_owed(&porter_driver), 0);
+    plant_in_stage(0, MBOOK_STAGE_WAITING);
+    porter_driver.jobs[0].stored.added = 0;
+    porter_used = (upload_hash){0};
+    restart_turn.starts++;
+    porter_turn_as(&restart_turn);
     CHECK(test, porter_settle(TURNS));
-    CHECK_EQ_U64(test, files_there(), 7u);
-    CHECK_EQ_U64(test, mserve_owed(&porter_driver), 3);
-    porter_used = hashes[0];
-    porter_erased = hashes[1];
-    porter_wait(MINUTE_MS);
-    CHECK(test, porter_settle(TURNS));
-    CHECK_EQ_U64(test, files_there(), 5u);
-    CHECK_EQ_U64(test, mserve_owed(&porter_driver), 1);
+    CHECK_EQ_U64(test, files_there(), 1u);
+    CHECK_EQ_U64(test, mserve_owed(&porter_driver), 0);
 }
 
 static void t_sixteen_failing_clearing_rows_list_once_per_turn(ctest_t *test) {
@@ -425,5 +425,5 @@ CTEST_SUITE("mserve_owed",
             {"held_files_with_a_full_list_owe_nothing", t_held_files_with_a_full_list_owe_nothing},
             {"a_clock_at_max_does_not_spin", t_a_clock_at_max_does_not_spin},
             {"an_owed_file_and_hourly_pass_do_not_move_each_other", t_an_owed_file_and_hourly_pass_do_not_move_each_other},
-            {"a_restart_owes_unknown_files_from_storing_telling_and_waiting", t_a_restart_owes_unknown_files_from_storing_telling_and_waiting},
+            {"a_restart_clears_storing_telling_and_waiting_by_fate", t_a_restart_clears_storing_telling_and_waiting_by_fate},
             {"sixteen_failing_clearing_rows_list_once_per_turn", t_sixteen_failing_clearing_rows_list_once_per_turn})

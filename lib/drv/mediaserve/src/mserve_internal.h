@@ -38,9 +38,9 @@ void mserve_upload_kept(mserve *driver, uint32_t row, media_outcome outcome);
 void mserve_upload_untold(mserve *driver, uint32_t row);
 __attribute__((warn_unused_result)) uint32_t mserve_told_write(mserve *driver, uint32_t row);
 
-typedef enum mserve_left { MSERVE_NOTHING_LEFT = 0, MSERVE_LEFT_HELD, MSERVE_LEFT_ON_DISK, MSERVE_LEFT_UNKNOWN } mserve_left;
+typedef enum mserve_left { MSERVE_NOTHING_LEFT = 0, MSERVE_LEFT_HELD, MSERVE_LEFT_ON_DISK } mserve_left;
 
-__attribute__((warn_unused_result)) mserve_left mserve_let_go(mserve *driver, const unsigned char *hash, bool uncertain);
+__attribute__((warn_unused_result)) mserve_left mserve_let_go(mserve *driver, const unsigned char *hash);
 __attribute__((warn_unused_result)) bool mserve_owe(mserve *driver, const unsigned char *hash, mserve_left left);
 void mserve_owed_pass(mserve *driver);
 __attribute__((warn_unused_result)) uint32_t mserve_owed_files(const mserve *driver);
