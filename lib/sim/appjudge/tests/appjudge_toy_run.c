@@ -294,7 +294,7 @@ int32_t judgetoy_step(const char *line) {
 
 bool judgetoy_step_answered(const char *line) {
     const appjudge_press *press;
-    (void)judgetoy_step(line);
+    if (judgetoy_step(line) != HOSTSIM_RUNNING) return false;
     press = appjudge_press_at(&judgetoy_judge, 0);
     return appjudge_press_count(&judgetoy_judge) == 1 && appjudge_pressed(&judgetoy_judge, press, text_of(&heard));
 }
