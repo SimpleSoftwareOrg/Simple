@@ -25,10 +25,14 @@ void calendar_view_vm_number(vm_result *out, uint64_t value) {
     char digits[24];
     size_t length = 0;
     do {
-        digits[length++] = '0' + value % 10u;
+        digits[length] = '0' + value % 10u;
+        length++;
         value /= 10u;
     } while (value > 0u);
-    while (length > 0u) calendar_view_vm_put(out, &digits[--length], 1);
+    while (length > 0u) {
+        length--;
+        calendar_view_vm_put(out, &digits[length], 1);
+    }
 }
 
 size_t vm_length(const char *field, size_t capacity) {
