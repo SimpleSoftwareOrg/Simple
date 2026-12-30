@@ -11,7 +11,7 @@
 
 extern int usleep(unsigned int micros);
 
-enum { ACCESS_ROOM = 700, LONG_ENOUGH_US = 700000, HALF = 20 };
+enum { ACCESS_ROOM = 700, LONG_ENOUGH_US = 700000, HALF = 20, ATTEMPTS = 12 };
 
 static const char ASKED[] = "GET /app/ HTTP/1.1\r\nHost: page.example.org\r\n\r\n";
 static const char NOT_SIGNED_IN[] = "HTTP/1.1 401 ";
@@ -54,6 +54,21 @@ static uint32_t times_said(const char *text) {
     return count;
 }
 
+static bool goes_back_to_the_first(void) {
+    const order_kit_file back = {.bytes = demo_page_one_so_bytes, .size = demo_page_one_so_bytes_len, .number = 3};
+    if (!order_kit_give(back)) return false;
+    for (uint32_t attempt = 0; attempt < ATTEMPTS && times_said("exchanged; ") < 2; attempt++) (void)usleep(LONG_ENOUGH_US);
+    return times_said("exchanged; ") == 2;
+}
+
+static void t_the_room_of_the_page_is_new_after_the_way_back(ctest_t *test) {
+    CHECK(test, begin_with_pages() && order_the_second() && life_said("exchanged; "));
+    CHECK(test, goes_back_to_the_first());
+    CHECK(test, page_answers(life_connect(page_port)));
+    CHECK(test, strstr(life_words(), "is not new") == NULL);
+    CHECK_EQ_I64(test, life_stop(), 0);
+}
+
 static void t_the_pages_go_on_through_an_exchange(ctest_t *test) {
     int32_t silent;
     CHECK(test, begin_with_pages());
@@ -83,5 +98,6 @@ static void t_half_a_request_for_a_page_is_waited_for(ctest_t *test) {
     CHECK_EQ_I64(test, life_stop(), 0);
 }
 
-CTEST_SUITE("page", {"the_pages_go_on_through_an_exchange", t_the_pages_go_on_through_an_exchange},
+CTEST_SUITE("page", {"the_room_of_the_page_is_new_after_the_way_back", t_the_room_of_the_page_is_new_after_the_way_back},
+            {"the_pages_go_on_through_an_exchange", t_the_pages_go_on_through_an_exchange},
             {"half_a_request_for_a_page_is_waited_for", t_half_a_request_for_a_page_is_waited_for})
