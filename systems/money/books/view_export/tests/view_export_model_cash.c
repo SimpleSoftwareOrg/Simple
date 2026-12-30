@@ -2,12 +2,10 @@
 #include "systems/money/books/view_export/tests/view_export_model.h"
 
 static bool exported(const model_state *state, uint32_t entry, const money_ledger_shared_record *record) {
-    uint32_t found[VIEW_EXPORT_ENTRY_MATCHES];
-    size_t count;
+    recon_ref subject = {.ref = entry, .kind = BOOKS_MEMBER_CASH};
     if (record->direction == LEDGER_SHARED_IN) return true;
-    count = recon_matches_of(state->matches, (recon_ref){.ref = entry, .kind = BOOKS_MEMBER_CASH}, found, VIEW_EXPORT_ENTRY_MATCHES);
-    for (size_t place = 0; place < count; place++) {
-        if (model_documented(state, found[place])) return true;
+    for (uint32_t match = model_match_after(state, subject, 0); match != 0u; match = model_match_after(state, subject, match)) {
+        if (model_documented(state, match)) return true;
     }
     return false;
 }

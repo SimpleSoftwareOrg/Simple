@@ -113,7 +113,7 @@ __attribute__((warn_unused_result)) uint8_t bankbook_account_by_label(const bank
 __attribute__((warn_unused_result)) core_str_t bankbook_account_label(const bankbook_book *book, uint32_t account);
 __attribute__((warn_unused_result)) bool bankbook_active(const bankbook_book *book, const bankbook_range *range);
 __attribute__((warn_unused_result)) const books_bankbook_statement_set *bankbook_statement(const bankbook_book *book, uint32_t statement);
-__attribute__((warn_unused_result)) size_t bankbook_statements_of(const bankbook_book *book, const bankbook_range *range, uint16_t *out, size_t cap);
+__attribute__((warn_unused_result)) uint32_t bankbook_statement_after(const bankbook_book *book, const bankbook_range *range, uint32_t previous);
 __attribute__((warn_unused_result)) bool bankbook_statement_done(const bankbook_book *book, uint32_t statement, uint32_t *lines, int64_t *sum);
 __attribute__((warn_unused_result)) bool bankbook_coverage_of(const bankbook_book *book, uint8_t account, int32_t month_day, bankbook_coverage *report);
 __attribute__((warn_unused_result)) const books_bankbook_line_set *bankbook_line_of(const bankbook_book *book, uint32_t line);

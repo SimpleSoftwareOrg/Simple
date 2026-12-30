@@ -2,13 +2,11 @@
 #include "systems/money/books/view_export/src/view_export_glue.h"
 
 static bool view_export_paid_by_money(view_export_csv *csv, uint32_t invoice) {
-    uint32_t matches[VIEW_EXPORT_PAID_MATCHES];
-    const recon_matches *book = csv->reads->matches;
-    size_t count = recon_matches_of(book, (recon_ref){.ref = invoice, .kind = BOOKS_MEMBER_INVOICE}, matches,
-                                    VIEW_EXPORT_PAID_MATCHES);
-    for (size_t place = 0; place < count; place++) {
+    recon_walk walk;
+    recon_walk_start(&walk, csv->reads->matches, (recon_ref){.ref = invoice, .kind = BOOKS_MEMBER_INVOICE});
+    for (uint32_t match = recon_walk_next(&walk); match != 0u; match = recon_walk_next(&walk)) {
         const recon_member *money = NULL;
-        if (recon_members_of(book, matches[place], &money, 1) == 0u) continue;
+        if (recon_members_of(csv->reads->matches, match, &money, 1) == 0u) continue;
         if (money->kind != BOOKS_MEMBER_LINE && money->kind != BOOKS_MEMBER_CASH) continue;
         view_export_csv_word(csv, money->kind == BOOKS_MEMBER_LINE ? "bank" : "cash");
         view_export_csv_next(csv);
