@@ -765,8 +765,6 @@
 1	1800	magic-literal	//lib/ds/waitrule:waitrule	lib/ds/waitrule/src/waitrule.c		{}
 1	2	magic-literal	//lib/ds/wholeask:wholeask	lib/ds/wholeask/src/wholeask_deal.c		{}
 3	2	magic-literal	//lib/ds/wholeask:wholeask	lib/ds/wholeask/src/wholeask_sort.c		{}
-1	2	magic-literal	//lib/fmt/buildask:buildask	lib/fmt/buildask/src/buildask_judge.c		{}
-1	2	magic-literal	//lib/fmt/buildask:buildask	lib/fmt/buildask/src/buildask_question.c		{}
 3	4	magic-literal	//lib/mod/acts:acts	lib/mod/acts/src/acts_glue.c		{}
 1	2	magic-literal	//lib/mod/buildwork/catalog:read	lib/mod/buildwork/catalog/src/buildwork_rules.c		{}
 1	2	magic-literal	//lib/mod/landing/catalog:checks	lib/mod/landing/catalog/src/landing_line_pairs.c		{}
