@@ -12,7 +12,7 @@ static sock parked;
 
 static void started(ctest_t *test) {
     socket_kit_reset();
-    CHECK(test, kit_start());
+    CHECK(test, socket_kit_start());
 }
 
 static net_conn *half_sent(uint32_t len) {
