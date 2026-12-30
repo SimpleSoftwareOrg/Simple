@@ -4,7 +4,7 @@ c_library(
     name = "textfind",
     srcs = ["src/textfind.c"],
     headers = ["textfind.h"],
-    deps = [],
+    deps = ["//lib/fmt/jutf8:jutf8"],
     exported_deps = [
         "//lib/base/core:core",
     ],

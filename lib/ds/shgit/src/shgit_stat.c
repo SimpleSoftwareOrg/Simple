@@ -1,13 +1,15 @@
 #include <string.h>
 
 #include "lib/ds/shgit/src/shgit_internal.h"
+#include "lib/fmt/jutf8/jutf8.h"
 
 enum { GRAPH_CAP = 80, GRAPH_SIDE = 24, GRAPH_MIN = 6, GRAPH_FIXED = 6, GRAPH_PAD = 74, BINARY_MIN_DIGITS = 3, BINARY_BASE = 14 };
+enum { BINARY_WORD = sizeof "Bin " - 1, DOTS = sizeof "..." - 1, ONE_SIGN_OF_EACH = 2 };
 
 void shgit_widths(shgit_sizes *sizes, size_t longest, size_t binary) {
     size_t side = GRAPH_SIDE - sizes->digits;
     sizes->name = longest;
-    sizes->graph = sizes->most + 4u > binary ? sizes->most : binary - 4u;
+    sizes->graph = sizes->most + BINARY_WORD > binary ? sizes->most : binary - BINARY_WORD;
     if (longest + sizes->digits + GRAPH_FIXED + sizes->graph <= GRAPH_CAP) return;
     if (side < GRAPH_MIN) side = GRAPH_MIN;
     if (sizes->graph > side) sizes->graph = side;
@@ -104,7 +106,7 @@ static size_t find_slash(core_str_t text, size_t start) {
 }
 
 static bool is_continuation(char byte) {
-    return (((uint8_t)byte) & 0xC0u) == 0x80u;
+    return ((uint8_t)byte & ~UTF8_CONTINUATION_MASK) == UTF8_CONTINUATION;
 }
 
 static core_str_t shorten_name(core_str_t text, size_t limit, bool *dotted) {
@@ -114,7 +116,7 @@ static core_str_t shorten_name(core_str_t text, size_t limit, bool *dotted) {
     *dotted = false;
     if (letters <= limit) return text;
     *dotted = true;
-    room = limit - 3u;
+    room = limit - DOTS;
     while (start < text.len && is_continuation(text.ptr[start])) start++;
     while (letters > room && start < text.len) {
         start++;
@@ -126,7 +128,7 @@ static core_str_t shorten_name(core_str_t text, size_t limit, bool *dotted) {
 
 static void scale_both(uint64_t *plus, uint64_t *minus, size_t width, uint64_t most) {
     uint64_t total = scale_bar(*plus + *minus, width, most);
-    if (total < 2u && *plus != 0 && *minus != 0) total = 2u;
+    if (total < ONE_SIGN_OF_EACH && *plus != 0 && *minus != 0) total = ONE_SIGN_OF_EACH;
     if (*plus < *minus) {
         *plus = scale_bar(*plus, width, most);
         *minus = total - *plus;
@@ -181,7 +183,7 @@ static void put_binary_row(shgit_run *run, const shgit_file *file) {
 static void put_stat_name(shgit_run *run, const shgit_file *file) {
     bool dotted;
     core_str_t name = shorten_name(shgit_shown(run, 0, core_str_from_cstr(""), (core_str_t){file->path, file->length}), run->sizes.name, &dotted);
-    size_t used = shgit_letters(name) + (dotted ? 3u : 0);
+    size_t used = shgit_letters(name) + (dotted ? DOTS : 0);
     shgit_put_word(run, dotted ? " ..." : " ");
     shgit_put(run, name);
     shgit_put_repeat(run, ' ', run->sizes.name - used);

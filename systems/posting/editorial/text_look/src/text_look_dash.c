@@ -1,6 +1,8 @@
 #include "systems/posting/editorial/text_look/src/text_look_internal.h"
 #include "systems/posting/editorial/text_rules/text_rules.h"
 
+enum { TEXT_LOOK_DASH_BYTES = 3 };
+
 static bool text_look_dash_right_ok(text_look_ctx *ctx, size_t cur) {
     uint32_t point = 0u;
     while (cur < ctx->valid_len) {
@@ -19,7 +21,7 @@ static bool text_look_dash_right_ok(text_look_ctx *ctx, size_t cur) {
 bool text_look_match_dash(text_look_ctx *ctx, size_t pos, size_t *out_end) {
     uint32_t point = 0u;
     size_t width = text_look_decode(ctx->bytes, ctx->valid_len, pos, &point);
-    if (width != 3u || point < 0x2013u || point > 0x2015u) return false;
+    if (width != TEXT_LOOK_DASH_BYTES || point < TEXT_LOOK_EN_DASH || point > TEXT_LOOK_HORIZONTAL_BAR) return false;
     if (ctx->has_left == 0u || !text_look_dash_right_ok(ctx, pos + width)) return false;
     *out_end = pos + width;
     return true;

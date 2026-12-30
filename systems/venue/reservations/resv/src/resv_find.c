@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/ds/textparts/textparts.h"
 #include "systems/venue/reservations/resv/src/resv_part.h"
 
@@ -71,5 +72,5 @@ uint32_t resv_free_entry_at(const resv_book *book) {
 
 void resv_change_owner(uint8_t *owner, uint32_t change) {
     memset(owner, 0, RESV_ID_BYTES);
-    for (size_t index = 0; index < 4; index++) owner[index] = (change >> (8u * index)) & UINT8_MAX;
+    core_store_le32(owner, change);
 }

@@ -142,6 +142,17 @@ static void t_a_returning_beneficiary_keeps_its_names_and_cut_flags(ctest_t *tes
     CHECK(test, bench_refold_same());
 }
 
+static void t_a_cut_friendly_name_sent_again_gives_nothing(ctest_t *test) {
+    bank_wallet_name friendly = bench_name(1, BANK_NAME_FRIENDLY, "Ice for the week");
+    friendly.flags = BANK_NAME_CUT;
+    CHECK(test, start());
+    CHECK_EQ_U64(test, bench_put_name_of(&friendly), 1);
+    CHECK_EQ_U64(test, bench_put_name_of(&friendly), 0);
+    friendly.flags = 0;
+    CHECK_EQ_U64(test, bench_put_name_of(&friendly), 1);
+    CHECK_EQ_U64(test, bench_put_name_of(&friendly), 0);
+}
+
 CTEST_SUITE("wallet_name",
     {"a_field_other_than_name_or_friendly_is_bad_field", t_a_field_other_than_name_or_friendly_is_bad_field},
     {"flags_above_cut_a_long_len_or_reserved_is_bad_field", t_flags_above_cut_a_long_len_or_reserved_is_bad_field},
@@ -154,4 +165,5 @@ CTEST_SUITE("wallet_name",
      t_a_cut_name_sets_its_own_cut_flag_and_a_whole_one_clears_it},
     {"utf8_text_and_a_gone_beneficiary_are_accepted", t_utf8_text_and_a_gone_beneficiary_are_accepted},
     {"a_returning_beneficiary_keeps_its_names_and_cut_flags",
-     t_a_returning_beneficiary_keeps_its_names_and_cut_flags})
+     t_a_returning_beneficiary_keeps_its_names_and_cut_flags},
+    {"a_cut_friendly_name_sent_again_gives_nothing", t_a_cut_friendly_name_sent_again_gives_nothing})

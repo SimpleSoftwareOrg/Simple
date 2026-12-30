@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/fmt/jutf8/jutf8.h"
 #include "lib/fmt/jw/jw.h"
 #include "lib/fmt/url/url.h"
@@ -68,16 +69,16 @@ bool viber_request_escape_json(core_buf_t *out_buf, core_str_t text) {
 bool viber_request_valid_member(core_str_t member) {
     if (member.len == 0 || member.len > VIBER_MEMBER_ID_MAX || member.ptr == NULL) return false;
     for (size_t idx = 0; idx < member.len; idx++) {
-        unsigned char byte_val = (unsigned char)member.ptr[idx];
-        if (byte_val < 0x21 || byte_val > 0x7E) return false;
+        if (!core_ascii_visible((unsigned char)member.ptr[idx])) return false;
     }
     return true;
 }
 
 bool viber_request_valid_media_url(core_str_t url, uint32_t max_bytes) {
+    static const char scheme[] = "https://";
     http_url_t parsed;
-    if (url.ptr == NULL || url.len <= 8u || url.len > max_bytes) return false;
-    if (memcmp(url.ptr, "https://", 8u) != 0) return false;
+    if (url.ptr == NULL || url.len <= sizeof scheme - 1 || url.len > max_bytes) return false;
+    if (memcmp(url.ptr, scheme, sizeof scheme - 1) != 0) return false;
     return http_url_split(url, &parsed) == HTTP_OK;
 }
 

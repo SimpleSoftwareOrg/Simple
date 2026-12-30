@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/hex.h"
 #include "lib/base/core/parse.h"
 #include "lib/base/core/str.h"
 #include "lib/ds/verbook/src/verbook_internal.h"
@@ -79,16 +80,10 @@ static bool take_number(core_str_t *rest, const char *before, uint64_t *number) 
 }
 
 static bool take_digest(core_str_t *rest, verbook_digest *digest) {
-    if (rest->len < sizeof digest->bytes * 2u) return false;
-    for (uint32_t index = 0; index < VERBOOK_DIGEST * 2u; index++) {
-        char letter = rest->ptr[index];
-        int nibble = core_parse_hex_nibble(letter);
-        uint8_t *byte = &digest->bytes[index / 2u];
-        if (nibble < 0 || core_ascii_lower(letter) != letter) return false;
-        *byte = (*byte * HEX + nibble) & UINT8_MAX;
-    }
-    rest->ptr += sizeof digest->bytes * 2u;
-    rest->len -= sizeof digest->bytes * 2u;
+    core_str_t digits = {rest->ptr, sizeof digest->bytes * CORE_HEX_SIGNS_OF_BYTE};
+    if (rest->len < digits.len || !core_hex_read(digest->bytes, digits, sizeof digest->bytes)) return false;
+    rest->ptr += digits.len;
+    rest->len -= digits.len;
     return true;
 }
 

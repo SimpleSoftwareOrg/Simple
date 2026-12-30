@@ -2,11 +2,12 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/posting/shared/posting_event_times/src/posting_event_times_internal.h"
 
-enum { POSTING_EVENT_TIMES_SECOND = 1000000 };
+enum { POSTING_EVENT_TIMES_LEAP_YEAR_DAYS = 366 };
 
-static const int64_t POSTING_EVENT_TIMES_LEAP_US = INT64_C(366) * 86400 * 1000000;
+static const int64_t POSTING_EVENT_TIMES_LEAP_US = (int64_t)POSTING_EVENT_TIMES_LEAP_YEAR_DAYS * CORE_SECONDS_PER_DAY * CORE_MICROS_PER_SECOND;
 
 static const uint8_t posting_event_times_bits[POSTING_EVENT_TIMES_KINDS] = {1u, 2u, 4u, 8u, 16u, 32u};
 
@@ -63,9 +64,9 @@ bool posting_event_times_is_late(const posting_event_times *times, int64_t time_
 }
 
 int64_t posting_event_times_now(const posting_event_times *times) {
-    int64_t seconds = times->newest_us / POSTING_EVENT_TIMES_SECOND;
+    int64_t seconds = times->newest_us / CORE_MICROS_PER_SECOND;
     if (times->has_newest == 0) return INT64_MIN;
-    return times->newest_us % POSTING_EVENT_TIMES_SECOND < 0 ? seconds - 1 : seconds;
+    return times->newest_us % CORE_MICROS_PER_SECOND < 0 ? seconds - 1 : seconds;
 }
 
 static bool posting_event_times_row_has(const posting_event_row *row, posting_event_fact_kind kind) {

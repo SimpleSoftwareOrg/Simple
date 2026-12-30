@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/hex.h"
 #include "lib/base/core/str.h"
 #include "lib/mod/io/catalog/io_catalog.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
@@ -152,6 +153,16 @@ __attribute__((warn_unused_result)) bool posting_view_buf_put_read_step(posting_
 void posting_view_buf_keep_unread(posting_view_buf *buf, const uint8_t *post_id, uint8_t more, bool is_online);
 void posting_view_buf_drop_unread(posting_view_buf *buf);
 __attribute__((warn_unused_result)) const uint8_t *posting_view_buf_unread(const posting_view_buf *buf);
+enum { POSTING_VIEW_DATE_DIGITS = 2, POSTING_VIEW_CLOCK_DIGITS = 2 };
+
+enum {
+    POSTING_LINES_PERIOD_ID_SIGNS = EDITORIAL_ID_BYTES * CORE_HEX_SIGNS_OF_BYTE,
+    POSTING_LINES_PERIOD_VERDICT_AT = POSTING_LINES_PERIOD_ID_SIGNS + 1,
+    POSTING_LINES_PERIOD_VERDICT_END,
+    POSTING_LINES_PERIOD_REASON_AT,
+    POSTING_LINES_PERIOD_APPROVED_BYTES
+};
+
 void posting_view_buf_raw(posting_view_buf *buf, const char *text, size_t len);
 void posting_view_buf_cstr(posting_view_buf *buf, const char *text);
 void posting_view_buf_end_cut(posting_view_buf *buf, core_str_t words);

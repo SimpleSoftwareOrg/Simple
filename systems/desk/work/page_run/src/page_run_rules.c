@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/desk/work/page_run/src/page_run_internal.h"
 
 bool page_run_plan_runnable(const page_run_state *state) {
@@ -40,7 +41,7 @@ page_run_next page_run_stop_with(uint8_t why, uint8_t outcome) {
 }
 
 bool page_run_time_over(const page_run_state *state) {
-    return (uint64_t)state->waited_s * 1000u >= state->steps[state->step_index].wait_ms;
+    return (uint64_t)state->waited_s * CORE_MILLIS_PER_SECOND >= state->steps[state->step_index].wait_ms;
 }
 
 static page_run_next page_run_after_yes(const page_run_state *state) {

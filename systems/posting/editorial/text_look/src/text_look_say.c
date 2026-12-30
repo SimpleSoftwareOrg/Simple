@@ -2,6 +2,8 @@
 
 #include "systems/posting/editorial/text_rules/text_rules.h"
 
+enum { TEXT_LOOK_SIGNS_BEFORE_DASH = 18, TEXT_LOOK_SIGNS_AFTER_DASH = 28, TEXT_LOOK_WORDS_AFTER_DASH = 2 };
+
 typedef struct text_look_dash_ctx {
     const uint8_t *bytes;
     size_t len;
@@ -23,7 +25,7 @@ static const char *text_look_kind_label(uint8_t kind) {
 static size_t text_look_dash_left(const uint8_t *bytes, size_t len, size_t offset) {
     size_t cur = offset;
     bool seen = false;
-    for (size_t steps = 0u; cur > 0u && steps < 18u; steps++) {
+    for (size_t steps = 0u; cur > 0u && steps < TEXT_LOOK_SIGNS_BEFORE_DASH; steps++) {
         uint32_t point = 0u;
         size_t back = text_look_prev_width(bytes, cur);
         if (back == 0u || text_look_decode(bytes, len, cur - back, &point) != back) break;
@@ -47,7 +49,7 @@ static bool text_look_right_step(text_look_dash_ctx *dash, size_t cur, size_t *w
             dash->words += 1u;
             dash->seen = 0u;
         }
-        return dash->words >= 2u;
+        return dash->words >= TEXT_LOOK_WORDS_AFTER_DASH;
     }
     if (text_rules_is_word_cp(point)) {
         dash->seen = 1u;
@@ -59,7 +61,7 @@ static bool text_look_right_step(text_look_dash_ctx *dash, size_t cur, size_t *w
 static size_t text_look_dash_right(const uint8_t *bytes, size_t len, size_t end) {
     text_look_dash_ctx dash = {.bytes = bytes, .len = len};
     size_t cur = end;
-    for (size_t steps = 0u; cur < len && steps < 28u; steps++) {
+    for (size_t steps = 0u; cur < len && steps < TEXT_LOOK_SIGNS_AFTER_DASH; steps++) {
         size_t width = 0u;
         if (text_look_right_step(&dash, cur, &width)) break;
         cur += width;

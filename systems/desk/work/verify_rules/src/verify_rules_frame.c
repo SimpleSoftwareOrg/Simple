@@ -28,7 +28,7 @@ bool verify_rules_question_ignored(uint8_t question_kind) {
 static bool verify_rules_field_ref_valid(const work_field_ref *ref) {
     uint32_t index;
     if (ref->field_code < WORK_FIELD_TITLE || ref->field_code > WORK_FIELD_MAX) return false;
-    for (index = 0; index < 7u; index++) {
+    for (index = 0; index < sizeof ref->reserved; index++) {
         if (ref->reserved[index] != 0u) return false;
     }
     return true;
@@ -89,7 +89,7 @@ uint32_t verify_rules_pack_preview(const work_preview_fields *header, const work
 static bool verify_rules_typed_record_ok(const work_typed_field *rec) {
     if (rec->field_len > WORK_SEAMS_FIELD_LEN_MAX) return false;
     if (rec->field_code < WORK_FIELD_TITLE || rec->field_code > WORK_FIELD_MAX) return false;
-    for (uint32_t index = 0; index < 5u; index++) {
+    for (uint32_t index = 0; index < sizeof rec->reserved; index++) {
         if (rec->reserved[index] != 0u) return false;
     }
     return true;

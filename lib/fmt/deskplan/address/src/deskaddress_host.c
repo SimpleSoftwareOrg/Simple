@@ -6,7 +6,13 @@ typedef struct deskaddress_scan_t {
     size_t count;
 } deskaddress_scan_t;
 
-static const char *const deskaddress_public_words[7] = {
+enum {
+    DESKADDRESS_LABELS_LEAST = 2,
+    DESKADDRESS_COUNTRY_LETTERS = 2,
+    DESKADDRESS_WILDCARD_BYTES = sizeof "*." - 1
+};
+
+static const char *const deskaddress_public_words[] = {
     "co",
     "com",
     "net",
@@ -62,14 +68,14 @@ static bool deskaddress_ends_in_letters(const deskaddress_scan_t *scan) {
             return false;
         }
     }
-    return scan->last.len >= 2u;
+    return scan->last.len >= DESKADDRESS_COUNTRY_LETTERS;
 }
 
 static bool deskaddress_is_public_end(const deskaddress_scan_t *scan) {
-    if (scan->count != 2u || scan->last.len != 2u) {
+    if (scan->count != DESKADDRESS_LABELS_LEAST || scan->last.len != DESKADDRESS_COUNTRY_LETTERS) {
         return false;
     }
-    for (size_t idx = 0; idx < 7u; idx++) {
+    for (size_t idx = 0; idx < sizeof deskaddress_public_words / sizeof deskaddress_public_words[0]; idx++) {
         if (core_str_eq(scan->before_last, core_str_from_cstr(deskaddress_public_words[idx]))) {
             return true;
         }
@@ -87,7 +93,7 @@ deskaddress_verdict deskaddress_host(core_str_t host, size_t *bad_at) {
     if (!deskaddress_length_valid(host) || !deskaddress_scan(host, bad_at, &scan)) {
         return DESKADDRESS_BAD_HOST;
     }
-    return scan.count >= 2u && deskaddress_ends_in_letters(&scan) ? DESKADDRESS_GOOD : DESKADDRESS_BAD_HOST;
+    return scan.count >= DESKADDRESS_LABELS_LEAST && deskaddress_ends_in_letters(&scan) ? DESKADDRESS_GOOD : DESKADDRESS_BAD_HOST;
 }
 
 bool deskaddress_is_wildcard(core_str_t pattern) {
@@ -99,11 +105,11 @@ deskaddress_verdict deskaddress_host_pattern(core_str_t pattern, size_t *bad_at)
     if (!deskaddress_is_wildcard(pattern)) {
         return deskaddress_host(pattern, bad_at);
     }
-    *bad_at = 2u;
+    *bad_at = DESKADDRESS_WILDCARD_BYTES;
     if (!deskaddress_scan(pattern, bad_at, &scan)) {
-        return pattern.len == 2u ? DESKADDRESS_BAD_WILDCARD : DESKADDRESS_BAD_HOST;
+        return pattern.len == DESKADDRESS_WILDCARD_BYTES ? DESKADDRESS_BAD_WILDCARD : DESKADDRESS_BAD_HOST;
     }
-    if (scan.count < 2u) {
+    if (scan.count < DESKADDRESS_LABELS_LEAST) {
         return DESKADDRESS_BAD_WILDCARD;
     }
     if (!deskaddress_length_valid(pattern) || !deskaddress_ends_in_letters(&scan)) {

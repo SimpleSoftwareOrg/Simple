@@ -13,6 +13,13 @@ c_library(
 )
 
 c_library(
+    name = "head",
+    headers = ["house_system.h"],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
     name = "rows",
     headers = ["house_rows.h", "house_system.h"],
     exported_deps = [

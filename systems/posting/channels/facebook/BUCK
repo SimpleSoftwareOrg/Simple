@@ -5,6 +5,7 @@ c_library(
     srcs = ["src/facebook_common.c"],
     headers = ["facebook_common.h"],
     deps = [
+        "//lib/fmt/eutime:eutime",
         "//lib/fmt/jutf8:jutf8",
     ],
     exported_deps = [
@@ -51,6 +52,7 @@ c_library(
         "src/facebook_parse_priv.h",
     ],
     deps = [
+        "//lib/fmt/httpdef:httpdef",
         "//lib/fmt/jutf8:jutf8",
     ],
     exported_deps = [

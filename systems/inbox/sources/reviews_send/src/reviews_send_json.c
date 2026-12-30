@@ -1,6 +1,9 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "systems/inbox/sources/reviews_send/src/reviews_send_internal.h"
+
+enum { U64_DIGITS_MAX = sizeof "18446744073709551615" - 1 };
 
 enum {
     REVIEWS_SEND_CTX_ROOT = 1,
@@ -27,18 +30,8 @@ static bool reviews_send_key_eq(core_str_t slice, const char *lit) {
 }
 
 static bool reviews_send_parse_u64(core_str_t text, uint64_t *value) {
-    uint64_t acc = 0U;
-    if (text.ptr == NULL || text.len == 0U || text.len > 20U) return false;
-    for (size_t pos = 0U; pos < text.len; pos++) {
-        unsigned char sym = (unsigned char)text.ptr[pos];
-        uint64_t digit;
-        if (sym < (unsigned char)'0' || sym > (unsigned char)'9') return false;
-        digit = (uint64_t)(sym - (unsigned char)'0');
-        if (acc > (UINT64_MAX - digit) / 10U) return false;
-        acc = acc * 10U + digit;
-    }
-    *value = acc;
-    return true;
+    if (text.ptr == NULL || text.len > U64_DIGITS_MAX) return false;
+    return core_parse_u64(text, value);
 }
 
 static uint8_t reviews_send_key_of(uint8_t context, core_str_t key) {

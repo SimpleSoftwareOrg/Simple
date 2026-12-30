@@ -1,0 +1,57 @@
+# posix_dl: opens exactly the ordered file
+
+`pdl_open(file, order)` opens one shared object (`c_shared` of the gate) and gives the address of its one
+symbol. This package is the only one that may call `dlopen` (`docs/architecture.md` 3.4; `.buckconfig`, `[rigor]
+dl_packages`). No other package sees it until its `BUCK` names that package: `src/steps.h` and `src/sys.h` alone would open a file without
+a digest. It knows nothing of systems; the caller names the symbol and the numbers it expects.
+
+`pdl_source(folder, name)` opens the file `name` of the open folder `folder` for reading, for `order.source`. It is -1 for a link, for a
+name with a `/` in it, and for a file that is not there. A folder or a pipe is refused by step 2.
+
+The steps, in this order:
+
+1. A program without the dynamic loader ends here with `PDL_STATIC`. Nothing was opened; it runs on with what is linked in.
+   A program that is started as `ld.so PROGRAM` is taken for one, too.
+2. The file behind the descriptor `order.source` is copied into memory, and the copy is sealed: nobody can write, shrink
+   or grow it any more, not even this program.
+3. The SHA-256 of **the copy** is compared with `order.digest` (`PDL_DIGEST`). So a file that is exchanged after the check
+   does not matter: only the copy is ever opened. A file that is shorter than ordered, or gets shorter while it is copied, is refused.
+4. The copy must be a file that stands alone (`PDL_SHAPE`, `src/alone.c`): a 64-bit shared object that needs no other library
+   and does not ask to stay loaded for good. A needed library would run its own code at loading, before any other check, and
+   no digest covers it. Read is what the loader will read: exactly one dynamic section, in
+   exactly one loaded segment, and no two segments share a page, since the loader maps whole pages.
+5. The copy is opened by its descriptor (`/proc/self/fd/N`), with `RTLD_NOW | RTLD_LOCAL`. If the loader already knows a file of
+   that name, it would hand back that one, so this is refused (`PDL_LOAD`).
+6. The symbol must exist in this file itself, be data and be large enough for the numbers (`PDL_SYMBOL`), and must begin with exactly `order.numbers` (`PDL_NUMBERS`), before anything behind
+   it is read. For a system these are the 16 numbers of `evgraft_export` (`lib/rt/evgraft`).
+
+After any refusal nothing stays open, and `file.exported` is NULL. The one exception is `PDL_CLOSE` from `pdl_open`: the file was
+refused, but the loader would not close it, so `pdl_close` has to be tried again. `file.reason` has the words of the loader for `PDL_LOAD`
+and `PDL_CLOSE`.
+
+**The copy stays open as long as the file is.** The loader knows an open file by its name. If the descriptor were closed,
+the next copy would get the same number and so the same name, and the loader would hand back the *old* file
+(`two_files_open_at_once_are_two`, `a_name_that_the_loader_still_knows_is_refused`).
+
+`pdl_close(file)`: only after the caller has shown that nothing points into the file any more (`evgraft_drop`). A close
+that fails keeps everything and can be tried again.
+
+| Result | Meaning |
+|---|---|
+| `PDL_ARG` | a missing argument, no numbers, or a file that is not open |
+| `PDL_COPY` | not a plain file, or the copy, its seal or its mapping failed |
+| `PDL_SIZE` | empty, or above 16 MiB |
+
+Not in it: where files come from, who may order one, exchanging a system while it runs, more than one symbol. A wrong name
+or a wrong place of a system is refused by the program that reads the start file, not here.
+
+## What protects the program
+
+The digest does. The release writes it, for a file that our own checked build has made. What is loaded is the copy whose bytes
+gave that digest, and nothing else.
+
+`src/alone.c` is a second belt against mistakes of that build. It is no protection against somebody who can choose the bytes
+**and** the digest: that person could choose the program as well. The gate refuses a file with constructors or with a needed
+library when it is made; this package looks only for the library, not for constructors. A symbol that the linker marks as the
+only one of its name in the process (`STB_GNU_UNIQUE`, from C++ or assembly, not from our C) keeps a file loaded after a good
+`pdl_close`; nothing here looks for it.

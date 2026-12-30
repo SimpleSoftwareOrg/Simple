@@ -1,6 +1,9 @@
 #include <string.h>
 
 #include "apps/desk/app/desk_app.h"
+#include "lib/base/core/units.h"
+
+static const int64_t desk_app_wall_most_s = INT64_MAX / CORE_MICROS_PER_SECOND - 1;
 
 int64_t desk_app_wall_us(const desk_app *app) {
     ports_wall_time_t now = {0};
@@ -10,10 +13,10 @@ int64_t desk_app_wall_us(const desk_app *app) {
     if (app->config.wall.ops->now_utc(app->config.wall.ctx, &now) != PORTS_WALL_OK) {
         return INT64_MIN;
     }
-    if (now.sec < -9223372036853LL || now.sec > 9223372036853LL || now.ms > 999u) {
+    if (now.sec < -desk_app_wall_most_s || now.sec > desk_app_wall_most_s || now.ms >= CORE_MILLIS_PER_SECOND) {
         return INT64_MIN;
     }
-    return now.sec * INT64_C(1000000) + (int64_t)now.ms * INT64_C(1000);
+    return now.sec * CORE_MICROS_PER_SECOND + (int64_t)now.ms * CORE_MICROS_PER_MILLI;
 }
 
 void desk_app_push_probe(desk_app *app) {

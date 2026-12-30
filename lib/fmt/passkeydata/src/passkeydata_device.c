@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/fmt/passkeydata/passkeydata.h"
 
 enum { FLAGS_BYTES = 1, COUNTER_BYTES = 4, ID_SIZE_BYTES = 2 };
@@ -31,7 +32,7 @@ static const uint8_t *take(reader *rest, size_t size) {
 static uint32_t number(const uint8_t *bytes, size_t size) {
     uint32_t value = 0;
     for (size_t at = 0; at < size; at++) {
-        value = value << 8 | bytes[at];
+        value = value << CORE_BITS_OF_BYTE | bytes[at];
     }
     return value;
 }

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/fmt/jutf8/jutf8.h"
 #include "systems/posting/editorial/notices/notice_words.h"
 #include "systems/posting/editorial/posting_when/posting_when.h"
@@ -20,7 +21,7 @@ int64_t notice_words_start(const posting_view_facts *facts, const posting_alert_
 
 static bool is_blank(const unsigned char *text, size_t len, size_t place, size_t width) {
     const unsigned char *bytes = text + place;
-    if (bytes[0] <= 0x20u || bytes[0] == 0x7Fu) return true;
+    if (bytes[0] == ' ' || core_ascii_control(bytes[0])) return true;
     return json_utf8_hidden(bytes, width) && !json_utf8_in_emoji(text, len, place);
 }
 
@@ -35,7 +36,8 @@ static bool is_joiner(const char *bytes, size_t width) {
 }
 
 static bool put_title_character(title_line *line, const char *bytes, size_t width) {
-    uint32_t wanted = line->has_gap ? 2u : 1u;
+    uint32_t gap = line->has_gap ? 1u : 0u;
+    uint32_t wanted = gap + 1u;
     uint32_t room = is_joiner(bytes, width) ? wanted + 1u : wanted;
     if (line->shown + room > NOTICE_WORDS_TITLE_CHARS) {
         posting_view_buf_cstr(line->buf, "...");

@@ -7,7 +7,7 @@ static facebook_parse_work parse_work;
 static facebook_parse_output parse_out;
 static char parse_body[160];
 
-static const facebook_parse_output *run_parse(uint16_t operation, uint16_t status, const char *body, bool is_photo) {
+static const facebook_parse_output *run_parse(uint16_t operation, uint16_t status, const char *body) {
     facebook_parse_input input;
     memset(&input, 0, sizeof input);
     input.go_seq = 77;
@@ -15,14 +15,13 @@ static const facebook_parse_output *run_parse(uint16_t operation, uint16_t statu
     input.http_status = status;
     input.driver_outcome = FACEBOOK_DRIVER_ANSWERED;
     input.exchanged = 1;
-    input.is_photo = is_photo;
     input.body = core_str_from_cstr(body);
     facebook_parse_answer(&input, &parse_work, &parse_out);
     return &parse_out;
 }
 
 static void t_send_text_ok_returns_compound_remote_id(ctest_t *test) {
-    const facebook_parse_output *reply = run_parse(1, 200, "{\"id\":\"100000000001_200000000002\"}", false);
+    const facebook_parse_output *reply = run_parse(1, 200, "{\"id\":\"100000000001_200000000002\"}");
     CHECK_EQ_U64(test, reply->result.outcome, 0);
     CHECK_EQ_U64(test, reply->result.http_status, 200);
     CHECK_EQ_U64(test, reply->result.exchanged, 1);
@@ -33,22 +32,22 @@ static void t_send_text_ok_returns_compound_remote_id(ctest_t *test) {
 
 static void t_send_photo_ok_returns_post_id_not_photo_id(ctest_t *test) {
     static const char body[] = "{\"id\":\"300000000003\",\"post_id\":\"100000000001_200000000002\"}";
-    const facebook_parse_output *reply = run_parse(1, 200, body, true);
+    const facebook_parse_output *reply = run_parse(1, 200, body);
     CHECK_EQ_U64(test, reply->result.outcome, 0);
     CHECK_EQ_U64(test, reply->done_arg.remote_id_bytes, 25);
     CHECK_EQ_MEM(test, reply->done_arg.remote_id, reply->done_arg.remote_id_bytes, FX_POST_ID, 25);
-    reply = run_parse(1, 200, "{\"id\":\"300000000003\"}", true);
+    reply = run_parse(1, 200, "{\"id\":\"300000000003\"}");
     CHECK_EQ_U64(test, reply->result.outcome, 4);
 }
 
 static void t_edit_and_delete_require_boolean_success_true(ctest_t *test) {
-    const facebook_parse_output *reply = run_parse(2, 200, "{\"success\":true}", false);
+    const facebook_parse_output *reply = run_parse(2, 200, "{\"success\":true}");
     CHECK_EQ_U64(test, reply->result.outcome, 0);
-    reply = run_parse(3, 200, "{\"success\":true}", false);
+    reply = run_parse(3, 200, "{\"success\":true}");
     CHECK_EQ_U64(test, reply->result.outcome, 0);
-    reply = run_parse(2, 200, "{\"success\":false}", false);
+    reply = run_parse(2, 200, "{\"success\":false}");
     CHECK_EQ_U64(test, reply->result.outcome, 4);
-    reply = run_parse(3, 200, "{\"success\":\"true\"}", false);
+    reply = run_parse(3, 200, "{\"success\":\"true\"}");
     CHECK_EQ_U64(test, reply->result.outcome, 4);
 }
 
@@ -66,7 +65,7 @@ static void t_token_and_permission_errors_are_unauthorized(ctest_t *test) {
         core_buf_put_str(&buf, core_str_from_cstr(tail));
         pos = core_buf_len(&buf);
         parse_body[pos] = '\0';
-        reply = run_parse(1, 400, parse_body, false);
+        reply = run_parse(1, 400, parse_body);
         CHECK_EQ_U64(test, reply->result.outcome, 6);
         CHECK_EQ_U64(test, reply->done_arg.error_code, codes[index]);
         CHECK_EQ_U64(test, reply->done_arg.flags, 1);
@@ -84,12 +83,12 @@ static void t_rate_limit_codes_and_http_429_default_to_360_seconds(ctest_t *test
         core_buf_put_u64(&buf, codes[index]);
         core_buf_put_str(&buf, core_str_from_cstr("}}"));
         parse_body[core_buf_len(&buf)] = '\0';
-        reply = run_parse(1, 400, parse_body, false);
+        reply = run_parse(1, 400, parse_body);
         CHECK_EQ_U64(test, reply->result.outcome, 7);
         CHECK_EQ_U64(test, reply->result.retry_after_s, 360);
         CHECK_EQ_U64(test, reply->done_arg.error_code, codes[index]);
     }
-    limited = run_parse(1, 429, "", false);
+    limited = run_parse(1, 429, "");
     CHECK_EQ_U64(test, limited->result.outcome, 7);
     CHECK_EQ_U64(test, limited->result.retry_after_s, 360);
 }
@@ -99,29 +98,29 @@ static void t_param_and_policy_errors_refuse_and_keep_sanitized_message(ctest_t 
         "{\"error\":{\"message\":\"Bad param\\nline\",\"type\":\"GraphMethodException\",\"code\":100,\"fbtrace_id\":\"t1\"}}";
     static const char body_368[] =
         "{\"error\":{\"message\":\"Blocked by policy\",\"type\":\"OAuthException\",\"code\":368}}";
-    const facebook_parse_output *reply = run_parse(1, 400, body_100, false);
+    const facebook_parse_output *reply = run_parse(1, 400, body_100);
     CHECK_EQ_U64(test, reply->result.outcome, 1);
     CHECK_EQ_U64(test, reply->done_arg.error_code, 100);
     CHECK_EQ_MEM(test, reply->error_message, reply->error_message_bytes, "Bad param line", 14);
-    reply = run_parse(1, 400, body_368, false);
+    reply = run_parse(1, 400, body_368);
     CHECK_EQ_U64(test, reply->result.outcome, 1);
     CHECK_EQ_U64(test, reply->done_arg.error_code, 368);
 }
 
 static void t_ambiguous_errors_5xx_and_bad_bodies_never_fail_cleanly(ctest_t *test) {
-    const facebook_parse_output *reply = run_parse(1, 400, "{\"error\":{\"message\":\"Temp\",\"code\":1}}", false);
+    const facebook_parse_output *reply = run_parse(1, 400, "{\"error\":{\"message\":\"Temp\",\"code\":1}}");
     CHECK_EQ_U64(test, reply->result.outcome, 9);
-    reply = run_parse(1, 400, "{\"error\":{\"message\":\"Temp\",\"code\":2}}", false);
+    reply = run_parse(1, 400, "{\"error\":{\"message\":\"Temp\",\"code\":2}}");
     CHECK_EQ_U64(test, reply->result.outcome, 9);
-    reply = run_parse(1, 400, "{\"error\":{\"message\":\"Other\",\"code\":999}}", false);
+    reply = run_parse(1, 400, "{\"error\":{\"message\":\"Other\",\"code\":999}}");
     CHECK_EQ_U64(test, reply->result.outcome, 9);
-    reply = run_parse(1, 500, "{\"error\":{\"message\":\"Server\",\"code\":1}}", false);
+    reply = run_parse(1, 500, "{\"error\":{\"message\":\"Server\",\"code\":1}}");
     CHECK_EQ_U64(test, reply->result.outcome, 9);
-    reply = run_parse(1, 503, "<html>down</html>", false);
+    reply = run_parse(1, 503, "<html>down</html>");
     CHECK_EQ_U64(test, reply->result.outcome, 9);
-    reply = run_parse(1, 400, "<html>bad</html>", false);
+    reply = run_parse(1, 400, "<html>bad</html>");
     CHECK_EQ_U64(test, reply->result.outcome, 4);
-    reply = run_parse(1, 200, "{\"id\":\"100000000001_200000000002\"} trailing", false);
+    reply = run_parse(1, 200, "{\"id\":\"100000000001_200000000002\"} trailing");
     CHECK_EQ_U64(test, reply->result.outcome, 4);
 }
 
@@ -149,7 +148,7 @@ static void t_driver_failures_preserve_exchanged_ambiguity(ctest_t *test) {
 
 static void t_duplicate_send_id_is_bad_answer(ctest_t *test) {
     const facebook_parse_output *reply =
-        run_parse(1, 200, "{\"id\":\"100_200\",\"id\":\"100_201\"}", false);
+        run_parse(1, 200, "{\"id\":\"100_200\",\"id\":\"100_201\"}");
     CHECK_EQ_U64(test, reply->result.outcome, OUTCALL_OUTCOME_BAD_ANSWER);
     CHECK_EQ_U64(test, reply->done_arg.flags, CHANNELS_DONE_FLAG_EXCHANGED);
     CHECK_EQ_U64(test, reply->result.exchanged, 1);
@@ -160,7 +159,7 @@ static void t_duplicate_send_id_is_bad_answer(ctest_t *test) {
 
 static void t_duplicate_send_post_id_is_bad_answer(ctest_t *test) {
     const facebook_parse_output *reply = run_parse(1, 200,
-        "{\"id\":\"123\",\"post_id\":\"100_200\",\"post_id\":\"100_201\"}", true);
+        "{\"id\":\"123\",\"post_id\":\"100_200\",\"post_id\":\"100_201\"}");
     CHECK_EQ_U64(test, reply->result.outcome, OUTCALL_OUTCOME_BAD_ANSWER);
     CHECK_EQ_U64(test, reply->done_arg.flags, CHANNELS_DONE_FLAG_EXCHANGED);
     CHECK_EQ_U64(test, reply->result.exchanged, 1);
@@ -171,31 +170,30 @@ static void t_duplicate_send_post_id_is_bad_answer(ctest_t *test) {
 
 static void t_duplicate_success_is_bad_answer(ctest_t *test) {
     const facebook_parse_output *reply =
-        run_parse(2, 200, "{\"success\":true,\"success\":true}", false);
+        run_parse(2, 200, "{\"success\":true,\"success\":true}");
     CHECK_EQ_U64(test, reply->result.outcome, OUTCALL_OUTCOME_BAD_ANSWER);
     CHECK_EQ_U64(test, reply->done_arg.flags, CHANNELS_DONE_FLAG_EXCHANGED);
     CHECK_EQ_U64(test, reply->result.exchanged, 1);
     CHECK_EQ_U64(test, reply->done_arg.error_code, 0);
     CHECK_EQ_U64(test, reply->error_message_bytes, 0);
-    reply = run_parse(3, 200, "{\"success\":true,\"success\":false}", false);
+    reply = run_parse(3, 200, "{\"success\":true,\"success\":false}");
     CHECK_EQ_U64(test, reply->result.outcome, OUTCALL_OUTCOME_BAD_ANSWER);
     CHECK_EQ_U64(test, reply->done_arg.flags, CHANNELS_DONE_FLAG_EXCHANGED);
 }
 
 static void t_repeated_unread_success_keys_are_ignored(ctest_t *test) {
     const facebook_parse_output *reply =
-        run_parse(1, 200, "{\"id\":\"100_200\",\"extra\":1,\"extra\":2}", false);
+        run_parse(1, 200, "{\"id\":\"100_200\",\"extra\":1,\"extra\":2}");
     CHECK_EQ_U64(test, reply->result.outcome, OUTCALL_OUTCOME_OK);
     CHECK_EQ_U64(test, reply->done_arg.remote_id_bytes, 7);
     CHECK_EQ_MEM(test, reply->done_arg.remote_id, reply->done_arg.remote_id_bytes, "100_200", 7);
-    reply = run_parse(2, 200, "{\"extra\":1,\"extra\":2,\"success\":true}", false);
+    reply = run_parse(2, 200, "{\"extra\":1,\"extra\":2,\"success\":true}");
     CHECK_EQ_U64(test, reply->result.outcome, OUTCALL_OUTCOME_OK);
 }
 
 static void t_repeated_unread_error_keys_are_ignored(ctest_t *test) {
     const facebook_parse_output *reply = run_parse(1, 400,
-        "{\"error\":{\"message\":\"Blocked\",\"code\":100,\"type\":\"a\",\"type\":\"b\"},\"trace\":1,\"trace\":2}",
-        false);
+        "{\"error\":{\"message\":\"Blocked\",\"code\":100,\"type\":\"a\",\"type\":\"b\"},\"trace\":1,\"trace\":2}");
     CHECK_EQ_U64(test, reply->result.outcome, OUTCALL_OUTCOME_REFUSED);
     CHECK_EQ_U64(test, reply->done_arg.flags, CHANNELS_DONE_FLAG_EXCHANGED);
     CHECK_EQ_U64(test, reply->done_arg.error_code, 100);
@@ -209,7 +207,7 @@ static uint8_t outcome_of_error(uint16_t operation, uint32_t code) {
     core_buf_put_u64(&buf, code);
     core_buf_put_str(&buf, core_str_from_cstr("}}"));
     parse_body[core_buf_len(&buf)] = '\0';
-    return run_parse(operation, 403, parse_body, false)->result.outcome;
+    return run_parse(operation, 403, parse_body)->result.outcome;
 }
 
 static void t_a_missing_right_to_change_a_post_refuses_only_that_post(ctest_t *test) {

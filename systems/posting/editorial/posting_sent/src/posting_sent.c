@@ -9,9 +9,12 @@ _Static_assert(POSTS_CAP < UINT16_MAX, "a slot and one fit a bucket");
 
 enum { POSTING_SENT_DONE = POSTING_SENT_MARK_LIVE | POSTING_SENT_MARK_ONLINE | POSTING_SENT_MARK_TEXT };
 
+static const uint32_t POSTING_SENT_FNV1A_START = 2166136261u;
+static const uint32_t POSTING_SENT_FNV1A_PRIME = 16777619u;
+
 static uint32_t posting_sent_bucket_of(const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    uint32_t hash = 2166136261u;
-    for (uint32_t index = 0u; index < EDITORIAL_ID_BYTES; index++) hash = (hash ^ post_id[index]) * 16777619u;
+    uint32_t hash = POSTING_SENT_FNV1A_START;
+    for (uint32_t index = 0u; index < EDITORIAL_ID_BYTES; index++) hash = (hash ^ post_id[index]) * POSTING_SENT_FNV1A_PRIME;
     return hash % POSTING_SENT_MAP_SLOTS;
 }
 

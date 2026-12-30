@@ -64,6 +64,14 @@ typedef struct posting_watch_walk_row {
     uint8_t item_id[EDITORIAL_ID_BYTES];
 } posting_watch_walk_row;
 
+enum {
+    POSTING_WATCH_PHASE_ALERTS = 0,
+    POSTING_WATCH_PHASE_POSTS = 1,
+    POSTING_WATCH_PHASE_PUBS = 2,
+    POSTING_WATCH_PHASE_PLANNED = 3,
+    POSTING_WATCH_PHASE_DONE = 4
+};
+
 typedef struct posting_watch_walk {
     const posting_watch_ctx *ctx;
     uint32_t phase;

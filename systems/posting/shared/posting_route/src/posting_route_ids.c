@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "systems/posting/shared/posting_route/posting_route.h"
 
 core_str_t posting_route_id_of(const posting_route_ids *ids, uint8_t kind) {
@@ -16,7 +17,7 @@ core_str_t posting_route_id_of(const posting_route_ids *ids, uint8_t kind) {
 static bool id_is_plain(const unsigned char *bytes, uint8_t len) {
     if (len == 0 || len > POSTING_ROUTE_ID_BYTES || bytes == NULL) return false;
     for (uint8_t index = 0; index < len; index++) {
-        if (bytes[index] < 0x21u || bytes[index] > 0x7Eu) return false;
+        if (!core_ascii_visible(bytes[index])) return false;
     }
     return true;
 }
@@ -34,8 +35,9 @@ static bool read_one(const posting_route_ids_input *input, uint8_t index, uint32
 }
 
 bool posting_route_read_ids(const posting_route_ids_input *input, posting_route_ids *dest) {
-    uint32_t total = (uint32_t)input->lens[0] + input->lens[1] + input->lens[2] + input->lens[3];
+    uint32_t total = 0;
     uint32_t offset = 0;
+    for (uint8_t index = 0; index < POSTING_ROUTE_IDS; index++) total += input->lens[index];
     if (total != input->len || input->count > POSTING_ROUTE_IDS) return false;
     memset(dest, 0, sizeof *dest);
     for (uint8_t index = 0; index < POSTING_ROUTE_IDS; index++) {
@@ -64,7 +66,7 @@ bool posting_route_take_ids(posting_route_table *table, const posting_route_ids 
 }
 
 bool posting_route_take_story(posting_route_table *table, uint16_t route_id, uint8_t channel, uint8_t story) {
-    uint8_t value = story != 0 ? 2u : 1u;
+    uint8_t value = story != 0 ? POSTING_ROUTE_SAYS_STORY : POSTING_ROUTE_SAYS_POST;
     if (!names_a_slot(route_id, channel) || story > 1) return false;
     if (route_id == 0) table->channel_story[channel - 1u] = value;
     else table->route_story[route_id - 1u] = value;

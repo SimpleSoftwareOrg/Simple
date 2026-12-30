@@ -7,7 +7,8 @@ enum {
     SHRUN_ACTIVE_LIMIT = 8,
     SHRUN_NOTE_LIMIT = 1024,
     SHRUN_WALK_LIMIT = 512,
-    SHRUN_DIGITS_ROOM = 24
+    SHRUN_DIGITS_ROOM = 24,
+    SHRUN_ESCAPED_SIGN = sizeof "\\*" - 1
 };
 
 typedef struct shrun_limit {

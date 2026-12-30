@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "apps/desk/root/desk_root.h"
+#include "lib/base/core/parse.h"
 #include "lib/fmt/url/url.h"
 
 enum {
@@ -64,7 +65,7 @@ static bool desk_root_split_file(core_str_t full, char dir_buf[DESK_ROOT_PATH_MA
     if (full.len == 0u || full.len > DESK_ROOT_PATH_MAX) return false;
     while (slash > 0u && full.ptr[slash - 1u] != '/') slash--;
     if (slash == 0u) {
-        memcpy(dir_buf, ".", 2u);
+        memcpy(dir_buf, ".", sizeof ".");
         *out_dir = (core_str_t){dir_buf, 1u};
         *out_file = full;
         return out_file->len > 0u;
@@ -101,12 +102,12 @@ static bool desk_root_parse_u32(core_str_t text, uint32_t *out_val) {
 
 static bool desk_root_apply_dir_flag(desk_root_settings *settings, const char *flag,
                                      core_str_t val, core_buf_t *why) {
-    static const char *const names[5] = {"--data", "--blobs", "--shots", "--media-dir", "--guest-media-dir"};
-    static const uint32_t bits[5] = {DESK_FLAG_DATA, DESK_FLAG_BLOBS, DESK_FLAG_SHOTS,
+    static const char *const names[] = {"--data", "--blobs", "--shots", "--media-dir", "--guest-media-dir"};
+    static const uint32_t bits[] = {DESK_FLAG_DATA, DESK_FLAG_BLOBS, DESK_FLAG_SHOTS,
                                      DESK_FLAG_MEDIA, DESK_FLAG_GUEST_MEDIA};
-    core_str_t *targets[5] = {&settings->data_dir, &settings->blobs_dir, &settings->shots_dir,
+    core_str_t *targets[] = {&settings->data_dir, &settings->blobs_dir, &settings->shots_dir,
                               &settings->media_dir, &settings->guest_media_dir};
-    for (size_t idx = 0u; idx < 5u; idx++) {
+    for (size_t idx = 0u; idx < sizeof names / sizeof names[0]; idx++) {
         if (desk_root_flag_eq(flag, names[idx])) {
             return desk_root_set_str(settings, bits[idx], targets[idx], val) ||
                    desk_root_fail(why, "duplicate option");
@@ -192,13 +193,13 @@ static bool desk_root_set_num(desk_root_settings *settings, uint32_t bit, uint32
 
 static bool desk_root_apply_num(desk_root_settings *settings, const char *flag,
                                 core_str_t val, core_buf_t *why) {
-    const char *names[6] = {"--lock-uid", "--width", "--height", "--verifier-timeout",
+    const char *names[] = {"--lock-uid", "--width", "--height", "--verifier-timeout",
                             "--qmp-timeout", "--owner-uid"};
-    uint32_t bits[6] = {DESK_FLAG_LOCK_UID, DESK_FLAG_WIDTH, DESK_FLAG_HEIGHT,
+    uint32_t bits[] = {DESK_FLAG_LOCK_UID, DESK_FLAG_WIDTH, DESK_FLAG_HEIGHT,
                         DESK_FLAG_VERIFIER_TIMEOUT, DESK_FLAG_QMP_TIMEOUT, DESK_FLAG_OWNER_UID};
-    uint32_t *targets[6] = {&settings->lock_uid, &settings->display_width, &settings->display_height,
+    uint32_t *targets[] = {&settings->lock_uid, &settings->display_width, &settings->display_height,
                             &settings->verifier_timeout_s, &settings->qmp_timeout_ms, &settings->owner_uid};
-    for (size_t idx = 0u; idx < 6u; idx++) {
+    for (size_t idx = 0u; idx < sizeof names / sizeof names[0]; idx++) {
         if (desk_root_flag_eq(flag, names[idx])) {
             if (!desk_root_set_num(settings, bits[idx], targets[idx], val)) {
                 return desk_root_fail(why, "invalid option");
@@ -219,23 +220,23 @@ static bool desk_root_flag_in(const char *flag, const char *const *names, size_t
 
 static bool desk_root_apply_flag(desk_root_settings *settings, const char *flag,
                                  const char *value, core_buf_t *why) {
-    static const char *const path_flags[6] = {"--data", "--blobs", "--shots", "--media-dir",
-                                              "--guest-media-dir", "--credentials"};
-    static const char *const ctl_flags[3] = {"--settings", "--status", "--spool"};
-    static const char *const end_flags[4] = {"--socket", "--lock", "--club-host", "--club-path"};
-    static const char *const name_flags[4] = {"--reader-socket", "--guest-folder", "--club-secret", "--verifier-secret"};
+    static const char *const path_flags[] = {"--data", "--blobs", "--shots", "--media-dir",
+                                             "--guest-media-dir", "--credentials"};
+    static const char *const ctl_flags[] = {"--settings", "--status", "--spool"};
+    static const char *const end_flags[] = {"--socket", "--lock", "--club-host", "--club-path"};
+    static const char *const name_flags[] = {"--reader-socket", "--guest-folder", "--club-secret", "--verifier-secret"};
     core_str_t val = core_str_from_cstr(value);
-    if (desk_root_flag_in(flag, path_flags, 6u)) return desk_root_apply_path(settings, flag, val, why);
-    if (desk_root_flag_in(flag, ctl_flags, 3u)) return desk_root_apply_ctl_path(settings, flag, val, why);
-    if (desk_root_flag_in(flag, end_flags, 4u)) return desk_root_apply_endpoint(settings, flag, val, why);
-    if (desk_root_flag_in(flag, name_flags, 4u)) return desk_root_apply_names(settings, flag, val, why);
+    if (desk_root_flag_in(flag, path_flags, sizeof path_flags / sizeof path_flags[0])) return desk_root_apply_path(settings, flag, val, why);
+    if (desk_root_flag_in(flag, ctl_flags, sizeof ctl_flags / sizeof ctl_flags[0])) return desk_root_apply_ctl_path(settings, flag, val, why);
+    if (desk_root_flag_in(flag, end_flags, sizeof end_flags / sizeof end_flags[0])) return desk_root_apply_endpoint(settings, flag, val, why);
+    if (desk_root_flag_in(flag, name_flags, sizeof name_flags / sizeof name_flags[0])) return desk_root_apply_names(settings, flag, val, why);
     return desk_root_apply_num(settings, flag, val, why);
 }
 
 static bool desk_root_path_clean(core_str_t path, size_t max_len) {
     if (path.ptr == NULL || path.len == 0u || path.len > max_len) return false;
     for (size_t idx = 0u; idx < path.len; idx++) {
-        if ((unsigned char)path.ptr[idx] < 0x20u || (unsigned char)path.ptr[idx] == 0x7fu) return false;
+        if (core_ascii_control((unsigned char)path.ptr[idx])) return false;
     }
     return true;
 }
@@ -380,7 +381,7 @@ static bool desk_root_apply_status_flag(desk_root_settings *out, const char *fla
 
 static bool desk_root_parse_status_args(int32_t count, char **words,
                                         desk_root_settings *out, core_buf_t *why) {
-    int32_t idx = 2;
+    int32_t idx = DESK_ROOT_WORD_AFTER_MODE;
     out->mode = DESK_CTL_MODE_STATUS;
     while (idx < count) {
         if (words[idx] == NULL || idx + 1 >= count || words[idx + 1] == NULL) {
@@ -389,56 +390,58 @@ static bool desk_root_parse_status_args(int32_t count, char **words,
         if (!desk_root_apply_status_flag(out, words[idx], core_str_from_cstr(words[idx + 1]), why)) {
             return false;
         }
-        idx += 2;
+        idx += DESK_ROOT_WORDS_OF_OPTION;
     }
     return desk_root_validate_settings(out, why);
 }
 
 static bool desk_root_parse_site_options(int32_t count, char **words,
                                          desk_root_settings *out, core_buf_t *why) {
-    int32_t idx = out->mode == DESK_CTL_MODE_REST ? 4 : 3;
+    int32_t idx = out->mode == DESK_CTL_MODE_REST ? DESK_ROOT_WORD_MINUTES + 1 : DESK_ROOT_WORD_SITE + 1;
     while (idx < count) {
         if (words[idx] == NULL || idx + 1 >= count || words[idx + 1] == NULL) {
             return desk_root_fail(why, "option missing value");
         }
         if (!desk_root_flag_eq(words[idx], "--spool")) return desk_root_fail(why, "unknown option");
         if (!desk_root_apply_ctl_path(out, "--spool", core_str_from_cstr(words[idx + 1]), why)) return false;
-        idx += 2;
+        idx += DESK_ROOT_WORDS_OF_OPTION;
     }
     return desk_root_validate_settings(out, why);
 }
 
 static bool desk_root_parse_switch_args(int32_t count, char **words,
                                         desk_root_settings *out, core_buf_t *why) {
-    if (count < 3 || words[2] == NULL) return desk_root_fail(why, "usage: desk_worker enable|disable|look|nolook SITE --spool DIR");
-    out->clear_site = core_str_from_cstr(words[2]);
+    if (count <= DESK_ROOT_WORD_SITE || words[DESK_ROOT_WORD_SITE] == NULL) {
+        return desk_root_fail(why, "usage: desk_worker enable|disable|look|nolook SITE --spool DIR");
+    }
+    out->clear_site = core_str_from_cstr(words[DESK_ROOT_WORD_SITE]);
     return desk_root_parse_site_options(count, words, out, why);
 }
 
 static bool desk_root_parse_rest_args(int32_t count, char **words,
                                       desk_root_settings *out, core_buf_t *why) {
     uint32_t minutes = 0u;
-    if (count < 4 || words[2] == NULL || words[3] == NULL) {
+    if (count <= DESK_ROOT_WORD_MINUTES || words[DESK_ROOT_WORD_SITE] == NULL || words[DESK_ROOT_WORD_MINUTES] == NULL) {
         return desk_root_fail(why, "usage: desk_worker rest SITE MINUTES --spool DIR");
     }
-    if (!desk_root_parse_u32(core_str_from_cstr(words[3]), &minutes)) {
+    if (!desk_root_parse_u32(core_str_from_cstr(words[DESK_ROOT_WORD_MINUTES]), &minutes)) {
         return desk_root_fail(why, "bad rest minutes");
     }
-    out->clear_site = core_str_from_cstr(words[2]);
+    out->clear_site = core_str_from_cstr(words[DESK_ROOT_WORD_SITE]);
     out->rest_minutes = minutes;
     return desk_root_parse_site_options(count, words, out, why);
 }
 
 static bool desk_root_parse_serve_args(int32_t count, char **words,
                                        desk_root_settings *out, core_buf_t *why) {
-    int32_t idx = 2;
+    int32_t idx = DESK_ROOT_WORD_AFTER_MODE;
     out->mode = DESK_CTL_MODE_SERVE;
     while (idx < count) {
         if (words[idx] == NULL || idx + 1 >= count || words[idx + 1] == NULL) {
             return desk_root_fail(why, "option missing value");
         }
         if (!desk_root_apply_flag(out, words[idx], words[idx + 1], why)) return false;
-        idx += 2;
+        idx += DESK_ROOT_WORDS_OF_OPTION;
     }
     if ((out->seen_mask & DESK_FLAGS_REQUIRED) != DESK_FLAGS_REQUIRED) {
         return desk_root_fail(why, "missing required option");
@@ -459,14 +462,14 @@ static bool desk_root_site_mode_of(const char *word, uint8_t *out_mode) {
 
 bool desk_root_parse_args(int32_t count, char **words, desk_root_settings *out, core_buf_t *why) {
     uint8_t site_mode = 0u;
-    if (out == NULL || words == NULL || count < 2 || words[1] == NULL) {
+    if (out == NULL || words == NULL || count <= DESK_ROOT_WORD_MODE || words[DESK_ROOT_WORD_MODE] == NULL) {
         return desk_root_fail(why, "usage: desk_worker serve|status|clear|rest|enable|disable|look|nolook ...");
     }
     desk_root_defaults(out);
-    if (strcmp(words[1], "serve") == 0) return desk_root_parse_serve_args(count, words, out, why);
-    if (strcmp(words[1], "status") == 0) return desk_root_parse_status_args(count, words, out, why);
-    if (strcmp(words[1], "guest-args") == 0) return desk_root_parse_guest_args(count, words, out, why);
-    if (!desk_root_site_mode_of(words[1], &site_mode)) {
+    if (strcmp(words[DESK_ROOT_WORD_MODE], "serve") == 0) return desk_root_parse_serve_args(count, words, out, why);
+    if (strcmp(words[DESK_ROOT_WORD_MODE], "status") == 0) return desk_root_parse_status_args(count, words, out, why);
+    if (strcmp(words[DESK_ROOT_WORD_MODE], "guest-args") == 0) return desk_root_parse_guest_args(count, words, out, why);
+    if (!desk_root_site_mode_of(words[DESK_ROOT_WORD_MODE], &site_mode)) {
         return desk_root_fail(why, "usage: desk_worker serve|status|clear|rest|enable|disable|look|nolook ...");
     }
     out->mode = site_mode;

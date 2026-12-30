@@ -1,6 +1,8 @@
 #include "systems/posting/channels/facebook/facebook_request.h"
 #include "systems/posting/shared/posting_picture_form/posting_picture_form.h"
 
+enum { HEX_DIGIT_BITS = 4, HEX_DIGIT_MASK = 0x0F };
+
 _Static_assert((int)FACEBOOK_SERVICE == (int)POSTING_PICTURE_FORM_FACEBOOK, "the picture rule means this service");
 _Static_assert((int)POSTING_PICTURE_FORM_FACEBOOK_TAKES == (1 << (int)POSTING_PICTURE_FORM_JPEG | 1 << (int)POSTING_PICTURE_FORM_PNG |
                                                             1 << (int)POSTING_PICTURE_FORM_GIF | 1 << (int)POSTING_PICTURE_FORM_BMP |
@@ -36,8 +38,8 @@ bool facebook_request_encode_form_value(core_buf_t *sink, core_str_t value) {
         if (is_unreserved_byte(byte_val)) {
             core_buf_put_char(sink, (char)value.ptr[index]);
         } else {
-            char triple[3] = {'%', hex_digits[byte_val >> 4], hex_digits[byte_val & 0x0Fu]};
-            core_buf_put(sink, triple, 3);
+            char escaped[] = {'%', hex_digits[byte_val >> HEX_DIGIT_BITS], hex_digits[byte_val & HEX_DIGIT_MASK]};
+            core_buf_put(sink, escaped, sizeof escaped);
         }
     }
     return !core_buf_overflow(sink);

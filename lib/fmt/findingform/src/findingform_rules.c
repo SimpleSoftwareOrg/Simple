@@ -26,24 +26,6 @@ bool findingform_split(core_str_t text, core_str_t *head, core_str_t *tail) {
     return core_str_split_once(text, core_str_from_cstr(" "), head, tail);
 }
 
-static bool take_nibble(char sign, uint32_t *nibble) {
-    int value = core_parse_hex_nibble(sign);
-    if (value < 0 || core_ascii_lower(sign) != sign) return false;
-    *nibble = (uint32_t)value;
-    return true;
-}
-
-bool findingform_take_hex(core_str_t text, uint8_t *bytes, size_t count) {
-    uint32_t high = 0;
-    uint32_t low = 0;
-    if (text.ptr == NULL || text.len != 2u * count) return false;
-    for (size_t place = 0; place < count; place++) {
-        if (!take_nibble(text.ptr[2u * place], &high) || !take_nibble(text.ptr[2u * place + 1u], &low)) return false;
-        bytes[place] = (high << 4u | low) & UINT8_MAX;
-    }
-    return true;
-}
-
 bool findingform_take_place(core_str_t text, uint32_t *place) {
     uint64_t number = 0;
     if (!core_parse_u64(text, &number) || number > UINT32_MAX) return false;

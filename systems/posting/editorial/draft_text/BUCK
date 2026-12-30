@@ -8,6 +8,7 @@ c_library(
         "draft_text.h",
     ],
     deps = [
+        "//lib/base/core:core",
         "//lib/fmt/sha256:sha256",
         "//systems/posting/shared/posting_utf8:posting_utf8",
     ],

@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/ds/textfind/textfind.h"
+#include "lib/fmt/jutf8/jutf8.h"
 
 enum {
     ASCII_CASE_GAP = 0x20,
@@ -31,34 +32,15 @@ static bool continuation(unsigned char byte) {
     return byte >= CONTINUATION_LOW && byte <= CONTINUATION_HIGH;
 }
 
-static uint32_t lead_length(unsigned char byte) {
-    if (byte < 0x80) return 1;
-    if (byte >= 0xC2 && byte <= 0xDF) return 2;
-    if (byte >= 0xE0 && byte <= 0xEF) return 3;
-    if (byte >= 0xF0 && byte <= 0xF4) return 4;
-    return 0;
-}
-
-static bool second_ok(unsigned char lead, unsigned char second) {
-    unsigned char low = lead == 0xE0 ? 0xA0 : lead == 0xF0 ? 0x90 : CONTINUATION_LOW;
-    unsigned char high = lead == 0xED ? 0x9F : lead == 0xF4 ? 0x8F : CONTINUATION_HIGH;
-    return second >= low && second <= high;
-}
-
-static uint32_t char_length(core_str_t text, size_t position) {
-    uint32_t length = lead_length(byte_at(text, position));
-    if (length <= 1u) return length;
-    if (length > text.len - position || !second_ok(byte_at(text, position), byte_at(text, position + 1u))) return 0;
-    for (uint32_t index = 2; index < length; index++) {
-        if (!continuation(byte_at(text, position + index))) return 0;
-    }
-    return length;
+static size_t char_length(core_str_t text, size_t position) {
+    if (byte_at(text, position) < UTF8_ONE_BYTE_LIMIT) return 1;
+    return json_utf8_seq_len((const unsigned char *)text.ptr + position, text.len - position);
 }
 
 static bool utf8_valid(core_str_t text) {
     size_t position = 0;
     while (position < text.len) {
-        uint32_t length = char_length(text, position);
+        size_t length = char_length(text, position);
         if (length == 0) return false;
         position += length;
     }
