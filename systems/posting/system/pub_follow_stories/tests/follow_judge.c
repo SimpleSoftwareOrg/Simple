@@ -4,9 +4,15 @@
 
 #include "systems/posting/system/tests/posting_kit_checks.h"
 
+static bool is_approved(const follow_text *text) {
+    const follow_world *world = follow_now();
+    if (world->has_approval == FOLLOW_NOT_APPROVED || !follow_same_text(text, &world->approved)) return false;
+    return world->has_approval == FOLLOW_APPROVED || world->is_by_hand == 0;
+}
+
 static void judge_words(const follow_call *call) {
     const follow_world *world = follow_now();
-    if (world->has_approval == 0 || !follow_same_text(&call->carries, &world->approved)) {
+    if (!is_approved(&call->carries)) {
         follow_break(FOLLOW_RULE_SENT_UNAPPROVED, "a text leaves that nobody approved");
     } else if (world->is_withdrawn != 0) {
         follow_break(FOLLOW_RULE_SENT_UNAPPROVED, "a text of a withdrawn post leaves");
@@ -91,7 +97,7 @@ static follow_worry worry_of_message(const follow_message *message) {
 
 static follow_worry worry_of_newest(const follow_message *newest) {
     const follow_world *world = follow_now();
-    const bool is_wanted = world->has_approval != 0 && world->is_withdrawn == 0 && world->approved.place == world->place;
+    const bool is_wanted = world->has_approval == FOLLOW_APPROVED && world->is_withdrawn == 0 && world->approved.place == world->place;
     if (!is_wanted || world->status != FOLLOW_EVENT_PUBLISHED) return (follow_worry){FOLLOW_RULE_NONE, NULL};
     if (newest != NULL && follow_same_text(&newest->shows, &world->approved)) return (follow_worry){FOLLOW_RULE_NONE, NULL};
     return (follow_worry){FOLLOW_RULE_APPROVED_BUT_OLD, "an approved text is not online and nobody knows"};

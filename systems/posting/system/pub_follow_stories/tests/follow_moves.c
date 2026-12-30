@@ -25,7 +25,7 @@ static bool ask(uint16_t tool, const char *more) {
 static void note_approval(const follow_text *shown) {
     follow_world *world = follow_now();
     world->approved = *shown;
-    world->has_approval = 1;
+    world->has_approval = FOLLOW_APPROVED;
     world->is_withdrawn = 0;
     if (!ask(POSTING_TOOL_SCHEDULE, ",\"at\":\"now\"")) follow_tell("not planned", 0, 0);
 }
@@ -52,7 +52,7 @@ static void edit(void) {
     (void)snprintf(more, sizeof more, ",\"text\":\"Own %u\"", world->owns + 1u);
     if (!ask(POSTING_TOOL_EDIT, more)) return;
     world->owns++;
-    world->has_approval = 0;
+    world->has_approval = FOLLOW_NOT_APPROVED;
 }
 
 static void edit_and_approve(void) {
@@ -64,7 +64,7 @@ static void edit_and_approve(void) {
 static void reject(void) {
     follow_world *world = follow_now();
     if (!ask(POSTING_TOOL_REJECT, ",\"note\":\"no\"")) return;
-    world->has_approval = 0;
+    world->has_approval = FOLLOW_NOT_APPROVED;
     world->declined = world->nights;
 }
 
@@ -146,7 +146,7 @@ static void rename_event(void) {
     follow_world *world = follow_now();
     char name[32];
     world->nights++;
-    world->has_approval = 0;
+    world->has_approval = FOLLOW_NOT_APPROVED;
     (void)snprintf(name, sizeof name, "Night %u", world->nights);
     approval_kit_name(world->test, name);
 }
@@ -160,7 +160,7 @@ static void set_event(follow_event status) {
     follow_world *world = follow_now();
     if (world->status == status) return;
     world->status = status;
-    if (status != FOLLOW_EVENT_PUBLISHED) world->has_approval = 0;
+    if (status != FOLLOW_EVENT_PUBLISHED) world->has_approval = FOLLOW_NOT_APPROVED;
     if (status == FOLLOW_EVENT_CANCELLED && world->has_draft != 0) event_ends();
     approval_kit_event(world->test, POSTING_BENCH_START_UTC + 20 * MOVE_DAY_S, status & UINT8_MAX);
 }
@@ -197,7 +197,8 @@ static void work_by_hand(void) {
     follow_world *world = follow_now();
     world->is_by_hand = 1;
     world->is_off = 1;
-    world->has_approval = 0;
+    world->by_hand_at_s = approval_kit_bench()->tick_at_s;
+    if (world->has_approval == FOLLOW_APPROVED) world->has_approval = FOLLOW_APPROVED_BEFORE_HAND;
     follow_set_channel(EDITORIAL_MODE_MANUAL, world->flags);
     approval_kit_mode(world->test, EDITORIAL_MODE_MANUAL);
 }
@@ -209,6 +210,7 @@ static void back_to_api(void) {
     approval_kit_mode(world->test, EDITORIAL_MODE_API);
     world->is_by_hand = 0;
     world->is_off = 0;
+    if (world->has_approval == FOLLOW_APPROVED_BEFORE_HAND && approval_kit_bench()->tick_at_s != world->by_hand_at_s) world->has_approval = FOLLOW_NOT_APPROVED;
 }
 
 static void set_right(bool may_delete) {

@@ -9,6 +9,12 @@
 enum { FOLLOW_MESSAGES = 64, FOLLOW_CALLS = 192, FOLLOW_CLOCKS = 3, FOLLOW_CHANNEL = 1, FOLLOW_FIRST_NUMBER = 42, 
        FOLLOW_QUIET_S = 3500, FOLLOW_HEX = 2 * EDITORIAL_ID_BYTES + 1 };
 
+typedef enum follow_approval {
+    FOLLOW_NOT_APPROVED = 0,
+    FOLLOW_APPROVED,
+    FOLLOW_APPROVED_BEFORE_HAND
+} follow_approval;
+
 typedef enum follow_rule {
     FOLLOW_RULE_NONE = 0,
     FOLLOW_RULE_ONLINE_TWICE,
@@ -98,6 +104,7 @@ typedef struct follow_world {
     uint32_t turn;
     uint32_t withdrawn_at;
     follow_event status;
+    uint32_t by_hand_at_s;
     uint16_t flags;
     uint8_t has_draft;
     uint8_t has_approval;

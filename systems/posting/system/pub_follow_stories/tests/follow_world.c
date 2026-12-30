@@ -167,7 +167,7 @@ void follow_take_back(void) {
     world.turn++;
     world.withdrawn_at = world.turn;
     world.is_withdrawn = 1;
-    world.has_approval = 0;
+    world.has_approval = FOLLOW_NOT_APPROVED;
     for (uint32_t index = 0; index < world.message_count; index++) world.messages[index].is_wished_gone = 1;
     for (uint32_t index = 0; index < world.call_count; index++) world.calls[index].is_wished_gone = 1;
 }
