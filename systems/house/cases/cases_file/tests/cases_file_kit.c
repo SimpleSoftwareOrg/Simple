@@ -1,3 +1,4 @@
+#include "systems/house/cases/cases_file/src/cases_file_glue.h"
 #include "systems/house/cases/cases_file/tests/cases_file_kit.h"
 
 #include <string.h>
@@ -18,16 +19,70 @@ static uint32_t with_tail(const void *event, uint32_t fixed, const char *first, 
     return fixed + one + two;
 }
 
+static void file_kit_fold_people_text(cases_people *state, const ev_head *head, const unsigned char *payload) {
+    if (head->kind == CASES_PERSON_SET) {
+        cases_person_set event;
+        uint32_t fixed = sizeof event;
+        ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+        memcpy(&event, payload, sizeof event);
+        cases_file_people_on_person_set(state, head, &event, tail);
+    } else if (head->kind == CASES_ERASED) {
+        cases_erased event;
+        uint32_t fixed = sizeof event;
+        ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+        memcpy(&event, payload, sizeof event);
+        cases_file_people_on_erased(state, head, &event, tail);
+    }
+}
+
+static void file_kit_fold_people(cases_people *state, const ev_head *head, const unsigned char *payload) {
+    if (head->kind == CASES_PERSON_ROLE) {
+        cases_person_role event;
+        memcpy(&event, payload, sizeof event);
+        cases_file_people_on_person_role(state, head, &event);
+    } else if (head->kind == CASES_RELATED) {
+        cases_related event;
+        memcpy(&event, payload, sizeof event);
+        cases_file_people_on_related(state, head, &event);
+    } else {
+        file_kit_fold_people_text(state, head, payload);
+    }
+}
+
+static void file_kit_fold_actions(cases_actions *state, const ev_head *head, const unsigned char *payload) {
+    if (head->kind == CASES_ACTION_SET) {
+        cases_action_set event;
+        uint32_t fixed = sizeof event;
+        ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+        memcpy(&event, payload, sizeof event);
+        cases_file_actions_on_action_set(state, head, &event, tail);
+    } else if (head->kind == CASES_ACTION_DONE) {
+        cases_action_done event;
+        uint32_t fixed = sizeof event;
+        ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+        memcpy(&event, payload, sizeof event);
+        cases_file_actions_on_action_done(state, head, &event, tail);
+    } else if (head->kind == CASES_OUTCOME_SET) {
+        cases_outcome_set event;
+        uint32_t fixed = sizeof event;
+        ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+        memcpy(&event, payload, sizeof event);
+        cases_file_actions_on_outcome_set(state, head, &event, tail);
+    }
+}
+
 void file_kit_fold(cases_file_state *state, uint16_t kind, const void *payload, uint32_t bytes) {
     ev_head head = {.len = bytes, .kind = kind, .seq = kit_seq, .time_us = 1797000000000000};
     kit_seq++;
-    for (uint16_t index = 0; index < cases_file_module.selector_count; index++) {
-        const ev_selector *selector = &cases_file_module.selectors[index];
-        void *place = (unsigned char *)state + selector->offset;
-        for (uint16_t fold = 0; fold < selector->fold_count; fold++) {
-            if (selector->folds[fold].kind == kind) selector->folds[fold].fold(place, &head, payload);
-        }
+    file_kit_fold_people(&state->people, &head, payload);
+    if (kind == CASES_ENTRY_ADDED) {
+        cases_entry_added event;
+        uint32_t fixed = sizeof event;
+        ev_bytes tail = {.bytes = (const unsigned char *)payload + fixed, .len = bytes - fixed};
+        memcpy(&event, payload, sizeof event);
+        cases_file_entries_on_entry_added(&state->entries, &head, &event, tail);
     }
+    file_kit_fold_actions(&state->actions, &head, payload);
 }
 
 void file_kit_person_set(cases_file_state *state, const file_kit_person *person) {
