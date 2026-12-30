@@ -97,26 +97,26 @@ void reqtime_tail_add(reqtime_tail *tail, core_str_t bytes) {
 }
 
 enum { CALLERS_COUNT = sizeof CALLERS / sizeof CALLERS[0] };
-_Static_assert(CALLERS_COUNT <= 32, "one bit per caller prefix");
+_Static_assert(CALLERS_COUNT > 0 && CALLERS_COUNT <= 32, "one bit per caller prefix");
 
-static uint8_t say_fallback(uint8_t len) {
+static uint32_t say_fallback(uint32_t len) {
     const core_str_t whole = {SAID, sizeof SAID - 1u};
-    for (uint8_t back = len; back > 1u; back--) {
-        const uint8_t keep = (uint8_t)(back - 1u);
-        if (stands_at(whole, (size_t)(len - keep), (core_str_t){SAID, keep})) return keep;
+    for (uint32_t back = len; back > 1u; back--) {
+        const uint32_t keep = back - 1u;
+        if (stands_at(whole, len - keep, (core_str_t){SAID, keep})) return keep;
     }
     return 0;
 }
 
 static void say_step_find(reqtime_say *say, uint8_t code) {
-    uint8_t next = say->at;
+    uint32_t next = say->at;
     const uint32_t letter = small_letter(code);
     while (next > 0 && letter != small_letter((uint8_t)SAID[next])) next = say_fallback(next);
-    next = letter == small_letter((uint8_t)SAID[next]) ? (uint8_t)(next + 1u) : 0u;
+    next = letter == small_letter((uint8_t)SAID[next]) ? next + 1u : 0u;
     if (next == sizeof SAID - 1u) {
         say->phase = SAY_CALLER;
         say->at = 0;
-        say->candidates = (uint32_t)((UINT64_C(1) << CALLERS_COUNT) - 1u);
+        say->candidates = UINT32_MAX >> (32u - CALLERS_COUNT);
         return;
     }
     say->at = next;

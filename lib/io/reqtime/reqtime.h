@@ -89,9 +89,9 @@ typedef struct reqtime_tail {
 
 typedef struct reqtime_say {
     uint32_t candidates;
+    uint32_t at;
     uint8_t phase;
-    uint8_t at;
-    uint8_t reserved[2];
+    uint8_t reserved[3];
 } reqtime_say;
 
 typedef struct reqtime_conn {
