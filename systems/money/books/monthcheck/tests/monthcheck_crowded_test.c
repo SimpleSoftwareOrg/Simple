@@ -169,6 +169,33 @@ static void t_a_started_event_moved_to_another_month_is_paid_in_that_month(ctest
     CHECK_EQ_I64(test, pay_of("2026-12-01"), CROWDED_PAY);
 }
 
+static void t_an_event_moved_before_its_start_is_paid_in_its_new_month(ctest_t *test) {
+    CHECK(test, world_clean_month());
+    CHECK(test, works_on("2026-11-30", 7, 1, CROWDED_FIXED));
+    CHECK(test, world_event_moves("2026-11-30", "2026-12-01", 7));
+    CHECK_EQ_I64(test, pay_of("2026-11-01"), CROWDED_CLEAN_PAY);
+    CHECK_EQ_I64(test, pay_of("2026-12-01"), CROWDED_PAY);
+}
+
+static void t_an_event_moved_and_then_deleted_is_paid_where_it_started(ctest_t *test) {
+    CHECK(test, world_clean_month());
+    CHECK(test, works_on("2026-11-30", 7, 1, CROWDED_FIXED));
+    CHECK(test, world_event_starts_and_moves("2026-11-30", "2026-12-01", 7));
+    CHECK(test, world_event_starts_and_leaves("2026-11-30", 7));
+    CHECK_EQ_I64(test, pay_of("2026-11-01"), CROWDED_CLEAN_PAY + CROWDED_PAY);
+    CHECK_EQ_I64(test, pay_of("2026-12-01"), 0);
+}
+
+static void t_the_last_of_twelve_events_of_a_night_move_with_their_pay(ctest_t *test) {
+    CHECK(test, world_clean_month());
+    CHECK(test, events_work(12));
+    CHECK(test, world_event_moves(night, "2026-12-01", 9));
+    CHECK(test, world_event_starts_and_moves(night, "2026-12-02", 10));
+    CHECK(test, world_event_starts_and_leaves(night, 11));
+    CHECK_EQ_I64(test, pay_of_the_month(), CROWDED_CLEAN_PAY + 10 * CROWDED_PAY);
+    CHECK_EQ_I64(test, pay_of("2026-12-01"), 2 * CROWDED_PAY);
+}
+
 static void t_a_started_event_moved_within_the_month_staffs_its_calendar_night(ctest_t *test) {
     CHECK(test, world_clean_month());
     CHECK(test, world_receipt("2026-11-22", BOOKS_REGISTER_DOOR, 1500, 0));
@@ -224,6 +251,12 @@ CTEST_SUITE("monthcheck_crowded",
             {"a_started_event_that_left_the_calendar_is_paid_once", t_a_started_event_that_left_the_calendar_is_paid_once},
             {"started_event_moved_to_another_month_is_paid_in_that_month",
              t_a_started_event_moved_to_another_month_is_paid_in_that_month},
+            {"an_event_moved_before_its_start_is_paid_in_its_new_month",
+             t_an_event_moved_before_its_start_is_paid_in_its_new_month},
+            {"an_event_moved_and_then_deleted_is_paid_where_it_started",
+             t_an_event_moved_and_then_deleted_is_paid_where_it_started},
+            {"the_last_of_twelve_events_of_a_night_move_with_their_pay",
+             t_the_last_of_twelve_events_of_a_night_move_with_their_pay},
             {"started_event_moved_in_month_staffs_calendar_night",
              t_a_started_event_moved_within_the_month_staffs_its_calendar_night},
             {"an_unfixed_shift_on_day_zero_keeps_day_zero", t_an_unfixed_shift_on_day_zero_keeps_day_zero})

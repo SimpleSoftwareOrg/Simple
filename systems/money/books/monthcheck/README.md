@@ -87,7 +87,7 @@ the checklist is computed, the answer carries the first day the month can be clo
 
 ## Stored values (T1)
 
-Every count read from another module's state is capped at its array and every sum of this module saturates. Amounts the
+Every count read from another module's state is capped at its array. Sums of 64-bit amounts saturate; sums of 32-bit amounts are plain, because the caps keep them far below the limit. Amounts the
 other modules accept cannot come near the limit: a bank line is at most 1,000,000.00 and a book holds 16,384 of them, a
 fiscal report is at most 100,000,000.00 for each of 8 devices, a receipt at most 100,000.00. Only a stored record that no
 module writes can saturate a sum; the figure is then the largest or the smallest number, never a wrapped one.

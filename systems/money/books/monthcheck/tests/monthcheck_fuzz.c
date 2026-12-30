@@ -189,7 +189,8 @@ static void expect_calendar(const monthcheck_scope *scope, monthcheck_staffing *
 static bool calendar_has(const money_venue_venue *venue, const uint8_t *identity) {
     for (size_t index = 0; index < MONEY_VENUE_EVENTS_CAP; index++) {
         const money_venue_event *known = money_venue_event_at(venue, index);
-        if (known != NULL && memcmp(known->core.event_id, identity, sizeof known->core.event_id) == 0) return true;
+        if (known == NULL || known->core.brand == 0) continue;
+        if (memcmp(known->core.event_id, identity, sizeof known->core.event_id) == 0) return true;
     }
     return false;
 }

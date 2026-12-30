@@ -13,7 +13,7 @@ record is below, because the catalog gives only names and ranges.
 | emits | `call.reply` (`STAFF_CALL_REPLY`), exactly one per answer, `conn` the answer's `call.ticket.conn` |
 | reads | `staff.roster` (`shifts_roster`, through the selectors of `shifts`), `venue.calendar`, `venue.people` |
 | state, selector | none; the module is pure |
-| scratch | `view_shifts_scratch` (about 81 KB): 128 events of a listing at a time, the 128 shifts of a person, one event's view, the series and calendar pointers, the walk of a person list |
+| scratch | `view_shifts_scratch` (about 81 KB): 128 events of a listing at a time, the 704 shifts of a person, one event's view, the series and calendar pointers, the walk of a person list |
 
 The tool is `call.ticket.tool` (`STAFF_TOOL_*`, the first ten rows of `staff_tool_table`). "Now" is the answer's admission time,
 `head->time_us` in whole seconds (D11, 4.10); an unknown time (`INT64_MIN`) counts as the epoch. The module counts no deadline.
