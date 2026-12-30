@@ -1,3 +1,4 @@
+#include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -17,14 +18,20 @@ static uint32_t felt_count(const char *text) {
     return felt.count;
 }
 
+static bool felt_times(const timetap *tap, const uint32_t *want) {
+    const uint32_t found[] = {tap->reacted_ms, tap->sent_ms[0], tap->answered_ms[0], tap->sent_ms[1], tap->answered_ms[1], tap->drawn_ms, tap->missed};
+    return memcmp(found, want, sizeof found) == 0;
+}
+
 static void t_two_taps_are_read_field_by_field(ctest_t *test) {
     CHECK_EQ_U64(test, felt_count("1800000004000000.1800000004100000.12.15.140.150.260.271.1.1.3,1800000005000000.0.0.20.0.0.0.0.2.4.0"), 2);
     CHECK_EQ_I64(test, felt.taps[0].numbers[0], INT64_C(1800000004000000));
     CHECK_EQ_I64(test, felt.taps[0].numbers[1], INT64_C(1800000004100000));
-    CHECK(test, felt.taps[0].reacted_ms == 12 && felt.taps[0].sent_ms[0] == 15 && felt.taps[0].answered_ms[0] == 140);
-    CHECK(test, felt.taps[0].sent_ms[1] == 150 && felt.taps[0].answered_ms[1] == 260 && felt.taps[0].drawn_ms == 271);
-    CHECK(test, felt.taps[0].ended == TIMETAP_DRAWN && felt.taps[0].kind == TIMETAP_PRESS && felt.taps[0].missed == 3);
-    CHECK(test, felt.taps[1].ended == TIMETAP_FAILED && felt.taps[1].kind == TIMETAP_NEXT && felt.taps[1].numbers[1] == 0);
+    CHECK(test, felt_times(&felt.taps[0], (const uint32_t[]){12, 15, 140, 150, 260, 271, 3}));
+    CHECK(test, felt_times(&felt.taps[1], (const uint32_t[]){0, 20, 0, 0, 0, 0, 0}));
+    CHECK(test, felt.taps[0].ended == TIMETAP_DRAWN && felt.taps[0].kind == TIMETAP_PRESS);
+    CHECK(test, felt.taps[1].ended == TIMETAP_FAILED && felt.taps[1].kind == TIMETAP_NEXT);
+    CHECK_EQ_I64(test, felt.taps[1].numbers[1], 0);
 }
 
 static void t_the_most_of_each_field_is_the_last_that_counts(ctest_t *test) {

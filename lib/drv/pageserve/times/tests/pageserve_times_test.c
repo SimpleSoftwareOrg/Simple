@@ -154,7 +154,7 @@ static const pageserve_kit_client *pressed(void) {
     return client;
 }
 
-static void t_a_look_and_a_press_tell_the_number_of_their_row(ctest_t *test) {
+static void t_a_look_tells_the_number_of_its_row(ctest_t *test) {
     const pageserve_kit_client *client;
     CHECK(test, measured_start());
     client = asked_with("GET", "/look?at=/&wide=412&line=38", NULL);
@@ -164,9 +164,14 @@ static void t_a_look_and_a_press_tell_the_number_of_their_row(ctest_t *test) {
     client = asked_with("GET", "/look?at=/a&wide=1&line=38", NULL);
     CHECK_EQ_U64(test, pageserve_kit_status(client), 400);
     CHECK(test, number_told(client, last_row()->began_us));
+}
+
+static void t_a_press_tells_the_number_of_its_row(ctest_t *test) {
+    const pageserve_kit_client *client;
+    CHECK(test, measured_start());
     client = pressed();
     CHECK(test, client != NULL && pageserve_kit_status(client) == 200 && pageserve_kit_body_is(client, "{}"));
-    CHECK(test, times.store.held == 3 && last_row()->kind == TIMEROW_PRESS && number_told(client, last_row()->began_us));
+    CHECK(test, times.store.held == 1 && last_row()->kind == TIMEROW_PRESS && number_told(client, last_row()->began_us));
 }
 
 static void t_nothing_else_tells_a_number(ctest_t *test) {
@@ -266,7 +271,8 @@ static void t_the_login_that_only_looks_feels_nothing(ctest_t *test) {
 }
 
 CTEST_SUITE("pageserve_times",
-            {"a_look_and_a_press_tell_the_number_of_their_row", t_a_look_and_a_press_tell_the_number_of_their_row},
+            {"a_look_tells_the_number_of_its_row", t_a_look_tells_the_number_of_its_row},
+            {"a_press_tells_the_number_of_its_row", t_a_press_tells_the_number_of_its_row},
             {"nothing_else_tells_a_number", t_nothing_else_tells_a_number},
             {"without_times_a_look_is_byte_for_byte_as_before", t_without_times_a_look_is_byte_for_byte_as_before},
             {"what_a_page_felt_is_kept_beside_the_requests", t_what_a_page_felt_is_kept_beside_the_requests},
