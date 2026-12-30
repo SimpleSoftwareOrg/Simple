@@ -45,7 +45,9 @@ const front_press_name front_press_names[FRONT_PRESS_RULES] = {
     {.family = FRONT_PRESS_SCREENS, .action = FRONT_PRESS_SCREENS_KEEP, .deed = "screens.keep", .tool = "keep_screen",
      .opened = FRONT_PRESS_ASKED, .says_why = true, .hints = press_keep_hints,
      .hint_count = sizeof press_keep_hints / sizeof press_keep_hints[0],
-     .why = "Only owners, one step back takes it away again, and a new page is kept only by a press."}};
+     .why = "Only owners, one step back takes it away again, and a new page is kept only by a press."},
+    {.family = FRONT_PRESS_SCREENS, .action = FRONT_PRESS_SCREENS_DROP, .deed = "screens.drop", .tool = "drop_screen_try",
+     .opened = FRONT_PRESS_ASKED, .why = "Only owners, only a try that waits, and what stands does not change."}};
 
 const press_state front_press_initial = {
     .settings = {.row_count = FRONT_PRESS_RULES, .book_cap = FRONT_PRESS_BOOK, .open_cap = FRONT_PRESS_OPEN,
@@ -63,5 +65,7 @@ const press_state front_press_initial = {
                           {.address = {PRESS_AT_MONEY, 1}, .family = FRONT_PRESS_MONEY, .action = FRONT_PRESS_MONEY_SET_COST,
                            .tool = 20},
                           {.address = {PRESS_AT_SCREENS, 1}, .family = FRONT_PRESS_SCREENS, .action = FRONT_PRESS_SCREENS_KEEP,
-                           .tool = 4}}},
+                           .tool = 4},
+                          {.address = {PRESS_AT_SCREENS, 1}, .family = FRONT_PRESS_SCREENS, .action = FRONT_PRESS_SCREENS_DROP,
+                           .tool = 7}}},
     .book = {.book_cap = FRONT_PRESS_BOOK, .open_cap = FRONT_PRESS_OPEN, .timeout_s = PRESS_DEFAULT_TIMEOUT_S}};

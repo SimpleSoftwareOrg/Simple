@@ -26,4 +26,21 @@ c_library(
 c_test(name = "clubd_screens_test", srcs = ["tests/clubd_screens_test.c"], deps = [":screens"])
 c_test(name = "clubd_screens_places_test", srcs = ["tests/clubd_screens_places_test.c"], deps = [":screens", "//apps/club/face:screens_texts"])
 c_test(name = "clubd_screens_book_test", srcs = ["tests/clubd_screens_book_test.c"], deps = [":screens"])
+c_test(
+    name = "clubd_screens_changes_test",
+    srcs = ["tests/clubd_screens_changes_test.c"],
+    deps = [":screens", "//lib/fmt/jdom:jdom", "//lib/view/screendiff:screendiff"],
+)
+c_test(name = "clubd_screens_chart_test", srcs = ["tests/clubd_screens_chart_test.c"], deps = [":screens", "//lib/view/screendiff:screendiff"])
+c_test(name = "clubd_screens_told_test", srcs = ["tests/clubd_screens_told_test.c"], deps = [":screens", "//lib/view/screendiff:screendiff"])
+c_test(
+    name = "clubd_screens_silent_test",
+    srcs = ["tests/clubd_screens_silent_test.c"],
+    deps = [":screens", "//lib/fmt/jdom:jdom", "//lib/view/screendiff:screendiff"],
+)
+c_test(
+    name = "clubd_screens_seen_test",
+    srcs = ["tests/clubd_screens_seen_test.c"],
+    deps = [":screens", "//lib/fmt/jdom:jdom", "//lib/view/screendiff:screendiff"],
+)
 c_test(name = "clubd_standard_test", srcs = ["tests/clubd_standard_test.c"], deps = [":screens"])

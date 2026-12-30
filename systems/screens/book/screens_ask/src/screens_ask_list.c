@@ -3,17 +3,7 @@
 
 #include "systems/screens/book/screens_ask/src/screens_ask_part.h"
 
-enum { WHY_SHOWN = 72 };
-
-static void put_short(const screens_ask_run *run, core_str_t reason) {
-    size_t shown = reason.len;
-    if (shown > WHY_SHOWN) {
-        shown = WHY_SHOWN;
-        while (shown > 0 && screens_ask_goes_on(reason, shown)) shown--;
-    }
-    screens_ask_put(run, (core_str_t){.ptr = reason.ptr, .len = shown});
-    if (shown < reason.len) screens_ask_say(run, "...");
-}
+enum { WHY_SHOWN = 75 };
 
 static void put_kept(const screens_ask_run *run, const screenbook_found *found, uint64_t standard) {
     const screenbook_version *version = found->version;
@@ -23,7 +13,7 @@ static void put_kept(const screens_ask_run *run, const screenbook_found *found, 
     screens_ask_say(run, ", ");
     screens_ask_day(run, version->when_us);
     screens_ask_say(run, " | ");
-    put_short(run, found->reason);
+    screens_ask_one_line(run, found->reason, WHY_SHOWN);
     if (standard == 0) screens_ask_say(run, " (not in the program)");
     if (standard != 0 && version->standard != standard) screens_ask_say(run, " (the one in the program has changed since)");
 }
@@ -73,7 +63,7 @@ static void put_try(const screens_ask_run *run, const screenbook_found *found) {
     screens_ask_say(run, ", ");
     screens_ask_day(run, found->version->when_us);
     screens_ask_say(run, " | ");
-    put_short(run, found->reason);
+    screens_ask_one_line(run, found->reason, WHY_SHOWN);
     screens_ask_say(run, " | ");
     const screens_look look = {.name = name.name, .text = found->text, .number = found->number, .kind = name.kind};
     screens_ask_address(run, &look);

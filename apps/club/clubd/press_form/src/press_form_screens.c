@@ -1,6 +1,7 @@
 #include "apps/club/clubd/plan/clubd_page_reads.h"
 #include "apps/club/clubd/press_form/src/press_form_internal.h"
 #include "lib/mod/screenbook/catalog/screenbook_book.h"
+#include "lib/view/blockpage/words/blockpage_words.h"
 #include "systems/front/system/front_needs.h"
 
 static bool screens_page_need(clubd_screens_room *screens, const screenbook_found *held, screenblock_need *need) {
@@ -57,16 +58,40 @@ static bool screens_say_who(clubd_screens_room *screens, core_buf_t *words, cons
     return true;
 }
 
-static bool screens_say_try(clubd_screens_room *screens, core_buf_t *words, const screenbook_found *held, bool stands) {
-    press_form_say(words, "Try ");
-    core_buf_put_u64(words, held->number);
-    press_form_say(words, held->version->kind == SCREENBOOK_PAGE ? " of the page " : " of the block ");
-    core_buf_put_str(words, held->name);
-    press_form_say(words, stands ? " takes the place of what stands now." : " is new.");
-    if (!screens_say_who(screens, words, held)) return false;
-    if (held->reason.len == 0) return true;
+static core_str_t screens_title(clubd_screens_room *screens, const screenbook_found *held) {
+    core_arena_t room;
+    core_arena_t scratch;
+    screenfile_desk desk;
+    const screenfile_ask ask = {.name = held->name, .text = held->text};
+    clubd_screens_desk_in(screens, &desk, &room, &scratch);
+    if (held->version->kind == SCREENBOOK_PAGE) {
+        const screenfile_page *page = screenfile_page_read(&desk, &ask);
+        return page == NULL ? (core_str_t){0} : core_str_from_cstr(page->address.title);
+    }
+    const screenfile_block *block = screenfile_block_read(&desk, &ask);
+    return block == NULL ? (core_str_t){0} : core_str_from_cstr(block->row.title);
+}
+
+static void screens_say_which(clubd_screens_room *screens, core_buf_t *words, const screenbook_found *held) {
+    core_str_t title = screens_title(screens, held);
+    if (!blockpage_says(title)) title = held->name;
+    press_form_say(words, held->version->kind == SCREENBOOK_PAGE ? "page \"" : "block \"");
+    blockpage_clean(words, title, title.len);
+    core_buf_put_char(words, '"');
+}
+
+static void screens_say_why(core_buf_t *words, const screenbook_found *held) {
+    if (held->reason.len == 0) return;
     press_form_say(words, "\nWhy: ");
-    core_buf_put_str(words, held->reason);
+    blockpage_clean(words, held->reason, held->reason.len);
+}
+
+static bool screens_say_try(clubd_screens_room *screens, core_buf_t *words, const screenbook_found *held, bool stands) {
+    press_form_say(words, stands ? "This try of the " : "The ");
+    screens_say_which(screens, words, held);
+    press_form_say(words, stands ? " takes the place of what everybody has now." : " is new.");
+    if (!screens_say_who(screens, words, held)) return false;
+    screens_say_why(words, held);
     return true;
 }
 
@@ -78,6 +103,18 @@ static bool screens_find_try(const press_form_looking *looking, const screenbook
     }
     if (screenbook_a_try(book, number & UINT32_MAX, &asker, held)) return true;
     return press_form_look_refuse(looking, "This try does not wait any more: it was kept or thrown away. Nothing changed.");
+}
+
+bool press_form_drop_look(const press_form_looking *looking) {
+    core_buf_t *words = &looking->room->words;
+    const screenbook_book *book = clubd_page_state(looking->ports, screenbook_state_name, sizeof(screenbook_book));
+    screenbook_found held;
+    if (!screens_find_try(looking, book, &held)) return false;
+    press_form_say(words, "This try of the ");
+    screens_say_which(looking->screens, words, &held);
+    press_form_say(words, " goes away for good. What everybody sees now stays as it is.");
+    screens_say_why(words, &held);
+    return !core_buf_overflow(words);
 }
 
 bool press_form_keep_look(const press_form_looking *looking) {

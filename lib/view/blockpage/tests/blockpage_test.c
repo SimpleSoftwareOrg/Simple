@@ -95,7 +95,7 @@ static void t_the_stamp_follows_the_arrangement_and_not_the_notes(ctest_t *test)
     CHECK(test, blockpage_kit_write(kit));
     CHECK_EQ_STR(test, blockpage_kit_stamp(), stamp);
     kit->blocks[1].title = test_str("Other nights");
-    kit->blocks[1].fresh = true;
+    kit->blocks[1].mark = BLOCKPAGE_NEW;
     kit->blocks[1].foot = test_str("Two more are drafts");
     kit->page.title = test_str("Tomorrow");
     CHECK(test, blockpage_kit_write(kit));
@@ -236,7 +236,7 @@ static void t_a_block_says_what_is_missing_in_it(ctest_t *test) {
 
 static void t_a_title_stands_above_its_block(ctest_t *test) {
     blockpage_kit *kit = blockpage_kit_begin(3);
-    kit->blocks[1].fresh = true;
+    kit->blocks[1].mark = BLOCKPAGE_NEW;
     kit->blocks[1].foot = test_str("Two more are drafts");
     kit->blocks[2].self_titled = true;
     CHECK(test, blockpage_kit_write(kit));
@@ -309,7 +309,7 @@ static blockpage_kit *test_denied(bool folded) {
     block->foot = test_str("Marked foot");
     block->line = test_str("Marked line");
     block->open = test_str("/marked");
-    block->fresh = true;
+    block->mark = BLOCKPAGE_NEW;
     block->folded = folded;
     block->quiet = true;
     block->self_titled = true;

@@ -49,7 +49,8 @@ writing of the body live in `lib/view/blockpage/body/`.
 - `missing` is one sentence about what is left out of the block, such as a column this person may not see. It stands with the states, is data, and a quiet
   block that has one is drawn. A denied block does not say it.
 - The title, the foot and the line are data (`/b12/_title`, `_foot`, `_line`, `_open`), so other words leave the page as it is.
-  `fresh` puts "New" behind the title. `self_titled` leaves the title to the document. With `counts` (unless denied, folded or `self_titled`),
+  `mark` puts "New", "Moved" or "Changed" behind the title; a block with a title of its own gets the word on a line of its own above it (`_b12__mark`).
+  `self_titled` leaves the title to the document. With `counts` (unless denied, folded or `self_titled`),
   the heading is `Row` (`_b12__head`) of the title `Text` (`_b12__title`, `weight` 1) and a quiet `Text` (`_b12__count`, `juiTone` `quiet`,
   `juiVerbatim` true) bound to `/b12/_count`, holding the count of `sources[0]` rows and of those `before` them on earlier pages (with `+` when `cut`), or `""` when empty or unread.
   The count is data only, so changing rows and count refreshes in place with the same stamp.
@@ -76,6 +77,17 @@ signs are left out except those of an emoji, a broken letter becomes `?`, and wh
 An entry of the menu, a note, a button or a way without words or with an address or a name that is not sound is left out, and so is everything over the
 limit. One line at the end says so: "This page is too full to show everything. Left out: entries of the menu, notes." That line, "Nothing now: …" and "There is nothing on this page yet."
 (or `page.empty`, the caller's own sentence) for a page without blocks stand in `_quiet`, which is always there.
+
+## The strip of a try
+
+`strip` (`strip/blockpage_strip.h`) says that the page is looked at in a try. It is a state of the whole page, not a block: a `Card` with `juiTone`
+`warning` (`_try`), directly above the bar on a phone and at the top of a wide page, outside of what scrolls. Its first words say which side is shown,
+`before` and `after` are one choice (`_go` with `turn`, so the page script changes the page in its place), `may_drop` and `may_keep` are the two deeds,
+and `_try__what` opens `_try__list`: `lines`, then the reason. The list stands in the same frame: above the first
+row on a phone, below the row on a wide page. The page script gives the frame two thirds of the height when it would be higher, and `lines` scroll. `says` and `ways` stand on a page
+where nothing differs, `warns` above the deeds. Three layouts: one row from 600, two rows from 380, below that each group has a row of its own. `/try/open`
+and `/try/all` are the page script's: on a low screen the second hides all but the first row. A `mark` of an entry of the menu is a dot at the place of
+the count, and ", changed" in its spoken name. Without a strip not one byte of the page is another one.
 
 ## The stamp
 
@@ -165,6 +177,7 @@ to 40. A block whose column is below `BLOCKPAGE_NARROW_BELOW` (600) is told that
 One entry is always lit: the page itself; else the page its way back leads to, such as *Nights* for a single night; else *More* or *All pages*.
 *More* and *All pages* lead to `/menu`. With one entry or none there is no menu. A sign that the renderer's menu does not know is left out.
 - **Head and menu**: "As of 23:40" uses `"variant": "caption"` and `"juiTone": "quiet"`, keeping `"As of 23:40. Load the page again"` for screen readers.
+- **The head and the notes** (`lib/view/blockpage/head/`, `lib/view/blockpage/notes/`): the parts of the line at the top of a page, and the card a note is drawn in. Their words and rows are of this package.
 - **More rows** (`lib/view/blockpage/rest/`): When the page can fetch more rows (`next_answered`), `_more` draws a single borderless button with data-bound words: `"Show <N> more"` when `1 <= N <= rows`, `"Show the next <rows> of <N>"` when `N > rows` (where `rows` is the source's configured `rows`, defaulting to `40`), or `"Show the next ones"` when the remaining count is unknown. The words of the button have the tone `accent`, the sentence has none. `note` is empty, so no sentence stands beside it and a screen reader hears only the button words. When it cannot fetch more, it keeps the caption sentence (`"<N> more <one|many>. Ask an owner of the club."` or `"There are more <many>. Ask an owner of the club."`). With nothing left, `more` is empty.
 - **All pages** (`lib/view/blockpage/pages/`): With `page.lists_pages`, only entries not already shown in the bar or side menu are listed above the blocks, wrapped in one `Card` (`_pages`) around the `Column` (`_pages__in`, `juiRows: true`). Each row is one borderless button with a trailing `arrowForward` icon (`juiTone: "quiet"`). When an entry carries a `says` line with visible text, the button displays it as a quiet caption (`variant: "caption"`, `juiTone: "quiet"`, `juiVerbatim: true`) cleaned with `blockpage_clean` to `BLOCKPAGE_TITLE_BYTES` (160), and carries `@accessibility.label` set to `<title>, <says>` so a screen reader announces both lines as one button. An entry without a line shows its title alone with no empty line below it. When the page does not fit inside `BLOCKPAGE_*` limits, all `says` lines are dropped first (leaving titles, arrows, and the card); only if it still does not fit are blocks shortened or folded as usual. On a wide window (`>= BLOCKPAGE_NARROW_BELOW`), the side menu holds all entries (at most `BLOCKPAGE_ENTRIES`, 15) so `blockpage_lists_pages` is false and no card is drawn; `"Signed in as"` stays shown. When nothing is left to list, no card is drawn and (with no blocks) `page.empty` is shown.
 

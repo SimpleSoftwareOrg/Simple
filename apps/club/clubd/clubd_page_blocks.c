@@ -9,6 +9,7 @@
 #include "apps/club/clubd/club_form.h"
 #include "apps/club/clubd/club_script.h"
 #include "apps/club/clubd/club_style_wide.h"
+#include "apps/club/clubd/club_try.h"
 #include "apps/club/clubd/clubd_page_keys.h"
 #include "apps/club/clubd/clubd_page_switches.h"
 #include "apps/club/face/face_collect_bar.h"
@@ -17,7 +18,7 @@
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
 
-enum { BLOCKS_MICROS = 1000 };
+enum { BLOCKS_MICROS = 1000, BLOCKS_MARK_SHIFT = 32 };
 
 static const char BLOCKS_AREA[] = "/?area=";
 _Static_assert(CALENDAR_VIEW_NAME_BYTES <= POSTING_SHEETS_TITLE_BYTES, "a night's name has room in the title");
@@ -79,11 +80,18 @@ bool clubd_blocks_owned(void *context) {
     return desk->bound && clubd_page_has_owner(desk->facts.ports);
 }
 
+static uint64_t blocks_mark(const clubd_blocks_desk *desk, const screenbook_book *book, uint32_t person) {
+    may_person rights;
+    if (book == NULL) return 0;
+    if (!clubd_page_rights(desk->facts.ports, person, &rights) || (rights.flags & MAY_IS_OWNER) == 0) return screenbook_changes(book);
+    return (screenbook_changes(book) + book->last_number) << BLOCKS_MARK_SHIFT | book->store_used;
+}
+
 pageserve_person clubd_blocks_person(void *context, core_str_t email) {
     const clubd_blocks_desk *desk = context;
     const screenbook_book *book = blocks_book(desk);
     pageserve_person person = clubd_page_person_of(desk->facts.ports, email);
-    person.mark = book == NULL ? 0 : screenbook_changes(book);
+    person.mark = blocks_mark(desk, book, person.number);
     return person;
 }
 
@@ -413,4 +421,5 @@ const pageserve_file clubd_blocks_files[CLUBD_BLOCKS_FILES] = {
     {.name = "club.css", .type = "text/css; charset=utf-8", .bytes = clubd_club_style_wide, .len = CLUBD_CLUB_WIDE_BYTES},
     {.name = "emoji.js", .type = "text/javascript; charset=utf-8", .bytes = clubd_club_emoji, .len = CLUBD_CLUB_EMOJI_BYTES},
     {.name = "form.js", .type = "text/javascript; charset=utf-8", .bytes = clubd_club_form, .len = CLUBD_CLUB_FORM_BYTES},
+    {.name = "try.js", .type = "text/javascript; charset=utf-8", .bytes = clubd_club_try, .len = CLUBD_CLUB_TRY_BYTES},
 };
