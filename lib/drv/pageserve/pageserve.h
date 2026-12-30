@@ -92,6 +92,7 @@ typedef struct pageserve_ask {
     uint8_t line;
     bool ground;
     bool emoji;
+    bool plain;
     int64_t now_utc;
     uint64_t starts;
     uint64_t counter;
