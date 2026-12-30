@@ -173,9 +173,9 @@ const mcp_server_t *reply_menu_oracle(void) {
     oracle_tools[1] = oracle_tool(MENU_TALLY_ADD);
     oracle_tools[2] = oracle_tool(MENU_TALLY_SHOW);
     oracle_tools[3] = oracle_tool(MENU_FAR_AWAY);
-    oracle_toolsets[0] = (mcp_toolset_t){&oracle_tools[0], 1, (void *)(uintptr_t)MENU_KIOSK_PING};
-    oracle_toolsets[1] = (mcp_toolset_t){&oracle_tools[1], 2, (void *)(uintptr_t)MENU_TALLY_ADD};
-    oracle_toolsets[2] = (mcp_toolset_t){&oracle_tools[3], 1, (void *)(uintptr_t)MENU_FAR_AWAY};
+    oracle_toolsets[0] = (mcp_toolset_t){&oracle_tools[0], 1, NULL};
+    oracle_toolsets[1] = (mcp_toolset_t){&oracle_tools[1], 2, NULL};
+    oracle_toolsets[2] = (mcp_toolset_t){&oracle_tools[3], 1, NULL};
     oracle_actions[0] = oracle_action("ping", "kiosk_ping");
     oracle_actions[1] = oracle_action("add", "tally_add");
     oracle_actions[2] = oracle_action("show", "tally_show");

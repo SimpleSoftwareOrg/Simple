@@ -209,29 +209,37 @@ static uint64_t drain_bound(const ev_application *application) {
     return bound;
 }
 
+static void fill_config_ports(evhost_config *config, const ev_application *application, kit_lock_object *lock) {
+    config->application = application;
+    config->files = (ports_kfs_t){.ops = &tear_ops, .ctx = &kit_fs};
+    config->file_name = (core_str_t){.ptr = FILE_NAME, .len = sizeof FILE_NAME - 1u};
+    config->lock = (ports_lock_t){.ops = &lock_ops, .ctx = lock};
+    config->lock_key = (core_str_t){.ptr = LOCK_KEY, .len = sizeof LOCK_KEY - 1u};
+    config->wall = simclock_wall_port(&kit_clock);
+    config->random = simrng_port(&kit_rng);
+    config->outlet = (evhost_outlet){.context = NULL, .deliver = kit_deliver};
+    config->guard = &kit_guard;
+}
+
+static void fill_config_limits(evhost_config *config, const ev_application *application, kit_room *room) {
+    config->tables = (evplan_tables){room->kinds, KIT_KINDS, room->refs, KIT_REFS, room->instances, KIT_INSTANCES};
+    config->memory = (evhost_memory){.bytes = room->memory, .size = sizeof room->memory};
+    config->scratch = room->scratch;
+    config->scratch_bytes = sizeof room->scratch;
+    config->group_bytes = KIT_GROUP_BYTES;
+    config->window_bytes = KIT_WINDOW_BYTES;
+    config->block_bytes = KIT_BLOCK_BYTES;
+    config->group_steps = KIT_GROUP_STEPS;
+    config->refusal_limit = KIT_REFUSAL_LIMIT;
+    config->reserve_bytes = drain_bound(application);
+    config->check_states = true;
+}
+
 static evhost_config config_in(const ev_application *application, kit_room *room, kit_lock_object *lock) {
     evhost_config config;
     memset(&config, 0, sizeof config);
-    config.application = application;
-    config.files = (ports_kfs_t){.ops = &tear_ops, .ctx = &kit_fs};
-    config.file_name = (core_str_t){.ptr = FILE_NAME, .len = sizeof FILE_NAME - 1u};
-    config.lock = (ports_lock_t){.ops = &lock_ops, .ctx = lock};
-    config.lock_key = (core_str_t){.ptr = LOCK_KEY, .len = sizeof LOCK_KEY - 1u};
-    config.wall = simclock_wall_port(&kit_clock);
-    config.random = simrng_port(&kit_rng);
-    config.outlet = (evhost_outlet){.context = NULL, .deliver = kit_deliver};
-    config.guard = &kit_guard;
-    config.tables = (evplan_tables){room->kinds, KIT_KINDS, room->refs, KIT_REFS, room->instances, KIT_INSTANCES};
-    config.memory = (evhost_memory){.bytes = room->memory, .size = sizeof room->memory};
-    config.scratch = room->scratch;
-    config.scratch_bytes = sizeof room->scratch;
-    config.group_bytes = KIT_GROUP_BYTES;
-    config.window_bytes = KIT_WINDOW_BYTES;
-    config.block_bytes = KIT_BLOCK_BYTES;
-    config.group_steps = KIT_GROUP_STEPS;
-    config.refusal_limit = KIT_REFUSAL_LIMIT;
-    config.reserve_bytes = drain_bound(application);
-    config.check_states = true;
+    fill_config_ports(&config, application, lock);
+    fill_config_limits(&config, application, room);
     return config;
 }
 

@@ -20,13 +20,20 @@ static bool contains(const unsigned char *hay, size_t hl, const char *needle)
     return false;
 }
 
-static void ask(ctest_t *t, int identity, const char *host, ports_stream_err_t want, bool tls12)
+typedef struct host_ask_t {
+    int identity;
+    const char *host;
+    ports_stream_err_t want;
+    bool tls12;
+} host_ask_t;
+
+static void ask(ctest_t *t, const host_ask_t *spec)
 {
     ports_stream_t p;
     tls_stream_kit_reset();
-    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){identity, tls12, kit_ca_root(), host, KIT_DEADLINE}), want);
-    CHECK(t, contains(kit()->sent_first, kit()->sent_first_len, host)); /* SNI carries the asked name */
-    if (want == PORTS_STREAM_OK) {
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){spec->identity, spec->tls12, kit_ca_root(), spec->host, KIT_DEADLINE}), spec->want);
+    CHECK(t, contains(kit()->sent_first, kit()->sent_first_len, spec->host));
+    if (spec->want == PORTS_STREAM_OK) {
         CHECK(t, tls_stream_kit_exchange(p, 8, 8, 8));
         CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_OK);
     } else {
@@ -38,64 +45,86 @@ static void ask(ctest_t *t, int identity, const char *host, ports_stream_err_t w
 
 static void t_right_name_is_accepted(ctest_t *t)
 {
-    ask(t, TLS_PEER_EC_VALID, TLS_PEER_HOST, PORTS_STREAM_OK, false);
-    ask(t, TLS_PEER_EC_VALID, TLS_PEER_HOST, PORTS_STREAM_OK, true);
+    const host_ask_t v13 = {TLS_PEER_EC_VALID, TLS_PEER_HOST, PORTS_STREAM_OK, false};
+    const host_ask_t v12 = {TLS_PEER_EC_VALID, TLS_PEER_HOST, PORTS_STREAM_OK, true};
+    ask(t, &v13);
+    ask(t, &v12);
 }
 
 static void t_other_name_of_another_cert_is_rejected(ctest_t *t)
 {
-    ask(t, TLS_PEER_EC_VALID, TLS_PEER_HOST_WRONG, PORTS_STREAM_E_TLS, false);
-    ask(t, TLS_PEER_EC_VALID, TLS_PEER_HOST_WRONG, PORTS_STREAM_E_TLS, true);
+    const host_ask_t v13 = {TLS_PEER_EC_VALID, TLS_PEER_HOST_WRONG, PORTS_STREAM_E_TLS, false};
+    const host_ask_t v12 = {TLS_PEER_EC_VALID, TLS_PEER_HOST_WRONG, PORTS_STREAM_E_TLS, true};
+    ask(t, &v13);
+    ask(t, &v12);
 }
 
 static void t_parent_domain_is_rejected(ctest_t *t)
 {
-    ask(t, TLS_PEER_EC_VALID, "test.invalid", PORTS_STREAM_E_TLS, false);
-    ask(t, TLS_PEER_EC_VALID, "invalid", PORTS_STREAM_E_TLS, true);
+    const host_ask_t v13 = {TLS_PEER_EC_VALID, "test.invalid", PORTS_STREAM_E_TLS, false};
+    const host_ask_t v12 = {TLS_PEER_EC_VALID, "invalid", PORTS_STREAM_E_TLS, true};
+    ask(t, &v13);
+    ask(t, &v12);
 }
 
 static void t_prefix_of_the_name_is_rejected(ctest_t *t)
 {
-    ask(t, TLS_PEER_EC_VALID, "tls.test.invali", PORTS_STREAM_E_TLS, false);
-    ask(t, TLS_PEER_EC_VALID, "tls", PORTS_STREAM_E_TLS, true);
+    const host_ask_t v13 = {TLS_PEER_EC_VALID, "tls.test.invali", PORTS_STREAM_E_TLS, false};
+    const host_ask_t v12 = {TLS_PEER_EC_VALID, "tls", PORTS_STREAM_E_TLS, true};
+    ask(t, &v13);
+    ask(t, &v12);
 }
 
 static void t_name_with_extra_prefix_is_rejected(ctest_t *t)
 {
-    ask(t, TLS_PEER_EC_VALID, "xtls.test.invalid", PORTS_STREAM_E_TLS, false);
-    ask(t, TLS_PEER_EC_VALID, "evil.tls.test.invalid", PORTS_STREAM_E_TLS, true);
+    const host_ask_t v13 = {TLS_PEER_EC_VALID, "xtls.test.invalid", PORTS_STREAM_E_TLS, false};
+    const host_ask_t v12 = {TLS_PEER_EC_VALID, "evil.tls.test.invalid", PORTS_STREAM_E_TLS, true};
+    ask(t, &v13);
+    ask(t, &v12);
 }
 
 static void t_name_with_extra_suffix_is_rejected(ctest_t *t)
 {
-    ask(t, TLS_PEER_EC_VALID, "tls.test.invalidx", PORTS_STREAM_E_TLS, false);
-    ask(t, TLS_PEER_EC_VALID, "tls.test.invalid.evil.example", PORTS_STREAM_E_TLS, true);
+    const host_ask_t v13 = {TLS_PEER_EC_VALID, "tls.test.invalidx", PORTS_STREAM_E_TLS, false};
+    const host_ask_t v12 = {TLS_PEER_EC_VALID, "tls.test.invalid.evil.example", PORTS_STREAM_E_TLS, true};
+    ask(t, &v13);
+    ask(t, &v12);
 }
 
 static void t_wildcard_text_is_not_a_name(ctest_t *t)
 {
-    ask(t, TLS_PEER_EC_VALID, "*.test.invalid", PORTS_STREAM_E_TLS, false);
-    ask(t, TLS_PEER_EC_VALID, "*", PORTS_STREAM_E_TLS, true);
+    const host_ask_t v13 = {TLS_PEER_EC_VALID, "*.test.invalid", PORTS_STREAM_E_TLS, false};
+    const host_ask_t v12 = {TLS_PEER_EC_VALID, "*", PORTS_STREAM_E_TLS, true};
+    ask(t, &v13);
+    ask(t, &v12);
 }
 
 static void t_ip_literal_is_rejected(ctest_t *t)
 {
-    ask(t, TLS_PEER_EC_VALID, "127.0.0.1", PORTS_STREAM_E_TLS, false);
-    ask(t, TLS_PEER_EC_VALID, "::1", PORTS_STREAM_E_TLS, true);
+    const host_ask_t v13 = {TLS_PEER_EC_VALID, "127.0.0.1", PORTS_STREAM_E_TLS, false};
+    const host_ask_t v12 = {TLS_PEER_EC_VALID, "::1", PORTS_STREAM_E_TLS, true};
+    ask(t, &v13);
+    ask(t, &v12);
 }
 
 static void t_name_comparison_ignores_case(ctest_t *t)
 {
-    ask(t, TLS_PEER_EC_VALID, "TLS.Test.Invalid", PORTS_STREAM_OK, false);
-    ask(t, TLS_PEER_EC_VALID, "TLS.TEST.INVALID", PORTS_STREAM_OK, true);
+    const host_ask_t v13 = {TLS_PEER_EC_VALID, "TLS.Test.Invalid", PORTS_STREAM_OK, false};
+    const host_ask_t v12 = {TLS_PEER_EC_VALID, "TLS.TEST.INVALID", PORTS_STREAM_OK, true};
+    ask(t, &v13);
+    ask(t, &v12);
 }
 
 static void t_wrong_host_cert_only_matches_its_own_name(ctest_t *t)
 {
-    ask(t, TLS_PEER_WRONG_HOST, TLS_PEER_HOST_WRONG, PORTS_STREAM_OK, false);
-    ask(t, TLS_PEER_WRONG_HOST, TLS_PEER_HOST, PORTS_STREAM_E_TLS, false);
-    ask(t, TLS_PEER_WRONG_HOST, TLS_PEER_HOST_WRONG, PORTS_STREAM_OK, true);
-    ask(t, TLS_PEER_WRONG_HOST, TLS_PEER_HOST, PORTS_STREAM_E_TLS, true);
+    const host_ask_t a13 = {TLS_PEER_WRONG_HOST, TLS_PEER_HOST_WRONG, PORTS_STREAM_OK, false};
+    const host_ask_t b13 = {TLS_PEER_WRONG_HOST, TLS_PEER_HOST, PORTS_STREAM_E_TLS, false};
+    const host_ask_t a12 = {TLS_PEER_WRONG_HOST, TLS_PEER_HOST_WRONG, PORTS_STREAM_OK, true};
+    const host_ask_t b12 = {TLS_PEER_WRONG_HOST, TLS_PEER_HOST, PORTS_STREAM_E_TLS, true};
+    ask(t, &a13);
+    ask(t, &b13);
+    ask(t, &a12);
+    ask(t, &b12);
 }
 
 static void t_sni_is_the_connect_name_not_a_constant(ctest_t *t)

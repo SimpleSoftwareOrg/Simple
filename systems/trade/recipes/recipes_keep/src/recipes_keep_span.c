@@ -2,6 +2,8 @@
 
 #include "systems/trade/recipes/recipes_keep/src/recipes_keep_part.h"
 
+static const uint32_t HALF_DIVISOR = 2u;
+
 uint32_t recipes_keep_bounded(uint32_t count, uint32_t cap) {
     return count < cap ? count : cap;
 }
@@ -16,7 +18,7 @@ uint32_t recipes_keep_lower(const void *base, uint32_t count, uint32_t stride, u
     uint32_t low = 0;
     uint32_t high = count;
     while (low < high) {
-        uint32_t middle = low + (high - low) / 2u;
+        uint32_t middle = low + (high - low) / HALF_DIVISOR;
         if (key_at(base, stride, middle) < key) {
             low = middle + 1u;
         } else {

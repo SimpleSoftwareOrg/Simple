@@ -410,11 +410,13 @@ const order_projects *order_read_projects(const ev_view *view) {
 }
 
 const intake_book *order_read_intake(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(intake_book));
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(intake_book));
 }
 
 const hands_projects *order_read_homes(const ev_view *view) {
-    return ev_view_state(view, 3, sizeof(hands_projects));
+    enum { row = 3 };
+    return ev_view_state(view, row, sizeof(hands_projects));
 }
 
 void order_emit_answered(ev_out *out, const landing_answered *event) {

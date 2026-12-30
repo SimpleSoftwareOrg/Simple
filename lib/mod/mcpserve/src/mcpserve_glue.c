@@ -338,15 +338,18 @@ const mcpserve_directory *mcpserve_read_emails(const ev_view *view) {
 }
 
 const mcpserve_calls *mcpserve_read_calls(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(mcpserve_calls));
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(mcpserve_calls));
 }
 
 const declare_table *mcpserve_read_front(const ev_view *view) {
-    return ev_view_state(view, 3, sizeof(declare_table));
+    enum { row = 3 };
+    return ev_view_state(view, row, sizeof(declare_table));
 }
 
 const mcpserve_kept *mcpserve_read_kept(const ev_view *view) {
-    return ev_view_state(view, 4, sizeof(mcpserve_kept));
+    enum { row = 4 };
+    return ev_view_state(view, row, sizeof(mcpserve_kept));
 }
 
 unsigned char *mcpserve_emit_slot(ev_out *out, const ev_view *view, uint16_t slot, uint32_t bytes) {

@@ -6,11 +6,12 @@
 
 static bool tear_at(uint32_t part, uint64_t torn) {
     if (!crash_prepare()) return false;
-    for (uint32_t index = 0; index < part; index++) (void)fx_part(INK, CRASH_STREAM, index, CRASH_PART);
+    for (uint32_t index = 0; index < part; index++) {
+        if (!fx_part(INK, CRASH_STREAM, index, CRASH_PART)) return false;
+    }
     fx_fault(SIMFS_FAULT_TORN_APPEND, torn);
     fx_fault(SIMFS_FAULT_DIE, 2);
-    crash_parts(part);
-    crash_close();
+    if (!crash_parts(part) || !crash_close()) return false;
     if (!fx_one_answer(INK, IO_STORED_DISK)) return false;
     return crash_recovered(false, false);
 }

@@ -1,36 +1,3 @@
-1	13	cyclomatic-complexity	//lib/base/core:buf_test	lib/base/core/tests/buf_test.c	t_put_u64_capacity_boundaries	{"limit":10}
-1	14	cyclomatic-complexity	//lib/base/core:str_test	lib/base/core/tests/str_test.c	t_eq_unequal_cases	{"limit":10}
-1	12	cyclomatic-complexity	//lib/base/core:str_test	lib/base/core/tests/str_test.c	t_starts_with	{"limit":10}
-1	12	cyclomatic-complexity	//lib/io/tls_stream:alert_test	lib/io/tls_stream/tests/kit_net.c	t_wait	{"limit":10}
-1	14	cyclomatic-complexity	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c	config_ok	{"limit":10}
-1	33	function-length	//lib/base/core:buf_test	lib/base/core/tests/buf_test.c	t_put_u64_capacity_boundaries	{"limit":30}
-1	35	function-length	//lib/base/core:buf_truncate_test	lib/base/core/tests/buf_truncate_test.c	run_sequence	{"limit":30}
-1	22	function-length	//lib/base/core:core	lib/base/core/src/parse.c	core_parse_u64	{"limit":20}
-1	32	function-length	//lib/base/core:parse_test	lib/base/core/tests/parse_test.c	t_u64_malformed_rejected	{"limit":30}
-1	33	function-length	//lib/base/ports:ports_compile_test	lib/base/ports/tests/ports_compile_test.c	t_kfs	{"limit":30}
-1	31	function-length	//lib/base/ports:ports_compile_test	lib/base/ports/tests/ports_compile_test.c	t_osal	{"limit":30}
-1	25	function-length	//lib/drv/blobs:blobs_kit	lib/drv/blobs/tests/fixture_host.c	host_config	{"limit":20}
-1	25	function-length	//lib/drv/blobs:blobs_kit	lib/drv/blobs/tests/reader_app.c	reader_host_config	{"limit":20}
-1	25	function-length	//lib/drv/clock:clock_kit	lib/drv/clock/tests/kit_host.c	host_config	{"limit":20}
-1	25	function-length	//lib/drv/https:https_kit	lib/drv/https/tests/fixture_host.c	host_config	{"limit":20}
-1	25	function-length	//lib/drv/loop:loop_kit	lib/drv/loop/tests/fixture_host.c	host_config	{"limit":20}
-1	27	function-length	//lib/drv/socket:socket_kit	lib/drv/socket/tests/fixture_host.c	host_config	{"limit":20}
-1	21	function-length	//lib/drv/socket:socket_kit	lib/drv/socket/tests/fixture_host.c	kit_restore	{"limit":20}
-1	21	function-length	//lib/edge/access:kit	lib/edge/access/tests/edgekit_read.c	read_received	{"limit":20}
-1	22	function-length	//lib/fmt/hmac:hmac	lib/fmt/hmac/src/hmac.c	hmac_sha256	{"limit":20}
-1	35	function-length	//lib/io/tls_stream:alert_test	lib/io/tls_stream/tests/kit_net.c	t_wait	{"limit":30}
-1	32	function-length	//lib/io/tls_stream:eof_test	lib/io/tls_stream/tests/eof_test.c	truncated_handshake	{"limit":30}
-1	41	function-length	//lib/io/tls_stream:heap_test	lib/io/tls_stream/tests/heap_test.c	t_neighbouring_free_blocks_merge_and_an_exact_fit_is_reused	{"limit":30}
-1	26	function-length	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/bio.c	tls_bio_recv	{"limit":20}
-1	22	function-length	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/bio.c	tls_bio_send	{"limit":20}
-1	22	function-length	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c	port_connect	{"limit":20}
-1	33	function-length	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c	port_read	{"limit":20}
-1	30	function-length	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c	port_write	{"limit":20}
-1	21	function-length	//lib/mod/endpoints:bench	lib/mod/endpoints/tests/endpoints_bench.c	mark_menu	{"limit":20}
-1	22	function-length	//lib/mod/mcpserve:bench	lib/mod/mcpserve/tests/mcpserve_bench.c	bench_pack	{"limit":20}
-1	21	function-length	//lib/mod/outcall:bench	lib/mod/outcall/tests/outcall_codec.c	codec_on_go	{"limit":20}
-1	25	function-length	//lib/rt/evhost:host_kit	lib/rt/evhost/tests/kit.c	config_in	{"limit":20}
-1	21	function-length	//lib/rt/rawfile:rawfile_side	lib/rt/rawfile/tests/rawfile_side.c	side_read	{"limit":20}
 1	0	identifier-collision	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_glue.c	ask_close_emit_books_monthend_close	{"clashes":"ask_close_emit_books_monthend_confirm"}
 1	0	identifier-collision	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_glue.c	ask_close_emit_books_monthend_confirm	{"clashes":"ask_close_emit_books_monthend_close"}
 1	0	identifier-collision	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_glue.c	ask_close_emit_books_monthend_set_device	{"clashes":"ask_close_emit_books_monthend_set_supplier_class"}
@@ -109,7 +76,6 @@
 1	165	line-length	//lib/io/rs256:rs256	gate/third_party/mbedtls/gate_mbedtls_config.h		{"limit":160}
 1	165	line-length	//lib/rt/evcat:evcat	gate/third_party/mbedtls/gate_mbedtls_config.h		{"limit":160}
 1	165	line-length	//lib/view/declare:declare	gate/third_party/mbedtls/gate_mbedtls_config.h		{"limit":160}
-1	6	parameter-count	//lib/base/core:buf_truncate_test	lib/base/core/tests/buf_truncate_test.c	start	{"limit":4}
 1	6	parameter-count	//lib/base/ports:ports_compile_test	lib/base/ports/tests/ports_compile_test.c	k_list	{"limit":4}
 1	5	parameter-count	//lib/base/ports:ports_compile_test	lib/base/ports/tests/ports_compile_test.c	k_read	{"limit":4}
 1	6	parameter-count	//lib/base/ports:ports_compile_test	lib/base/ports/tests/ports_compile_test.c	k_read_at	{"limit":4}
@@ -117,15 +83,11 @@
 1	6	parameter-count	//lib/base/ports:ports_compile_test	lib/base/ports/tests/ports_compile_test.c	o_tstart	{"limit":4}
 1	5	parameter-count	//lib/fmt/hmac:hmac	lib/fmt/hmac/src/hmac.c	hmac_sha256	{"limit":4}
 1	6	parameter-count	//lib/fmt/hmac:hmac	lib/fmt/hmac/src/hmac.c	hmac_sha256_verify	{"limit":4}
-1	5	parameter-count	//lib/fmt/hmac:hmac	lib/fmt/hmac/src/hmac.c	sha256_cat	{"limit":4}
 1	6	parameter-count	//lib/io/osal:osal	lib/io/osal/src/osal.c	op_thread_start	{"limit":4}
 1	6	parameter-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/ops_at.c	posix_fs_op_read_at	{"limit":4}
 1	6	parameter-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/posix_fs.c	op_list	{"limit":4}
 1	5	parameter-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/posix_fs.c	op_read_all	{"limit":4}
 1	5	parameter-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/replace.c	posix_fs_op_replace	{"limit":4}
-1	6	parameter-count	//lib/io/tls_stream:cert_test	lib/io/tls_stream/tests/cert_test.c	run	{"limit":4}
-1	5	parameter-count	//lib/io/tls_stream:host_test	lib/io/tls_stream/tests/host_test.c	ask	{"limit":4}
-1	5	parameter-count	//lib/io/tls_stream:wall_bound_test	lib/io/tls_stream/tests/wall_bound_test.c	run	{"limit":4}
 1	5	parameter-count	//lib/rt/rawfile:rawfile_fixture	lib/rt/rawfile/tests/rawfile_fixture.c	tear_read_all	{"limit":4}
 1	6	parameter-count	//lib/sim/simfs:simfs	lib/sim/simfs/src/simfs.c	kfs_list	{"limit":4}
 1	5	parameter-count	//lib/sim/simfs:simfs	lib/sim/simfs/src/simfs.c	kfs_read_all	{"limit":4}
@@ -174,15 +136,10 @@
 1	0	pointer-cast	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/pnet.c		{"cast":"unrelated-object","source":"tls_stream_tctx_t *","target":"pnet_t *"}
 1	0	pointer-cast	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c		{"cast":"unrelated-object","source":"const tls_stream_t *","target":"const tls_obj_t *"}
 2	0	pointer-cast	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c		{"cast":"unrelated-object","source":"tls_stream_t *","target":"tls_obj_t *"}
-1	0	pointer-cast	//lib/mod/mcpserve/reply:bench	lib/mod/mcpserve/reply/tests/reply_fixture.c		{"cast":"byte-to-object","source":"void *","target":"reply_calls *"}
-2	0	pointer-cast	//lib/mod/mcpserve/reply:bench	lib/mod/mcpserve/reply/tests/reply_menu.c		{"cast":"integer-to-pointer","source":"unsigned long","target":"void *"}
-2	0	pointer-cast	//lib/mod/mcpserve:bench	lib/mod/mcpserve/tests/mcpserve_menu.c		{"cast":"integer-to-pointer","source":"unsigned long","target":"void *"}
-1	0	pointer-cast	//lib/mod/mcpserve:bench	lib/mod/mcpserve/tests/mcpserve_menu.c		{"cast":"pointer-to-integer","source":"void *","target":"unsigned long"}
 1	0	pointer-cast	//lib/mod/mcpserve:pair	lib/mod/mcpserve/tests/mcpserve_pair.c		{"cast":"integer-to-pointer","source":"unsigned long","target":"declare_table *"}
 1	0	pointer-cast	//lib/mod/mcpserve:pair	lib/mod/mcpserve/tests/mcpserve_pair.c		{"cast":"integer-to-pointer","source":"unsigned long","target":"endpoints_state *"}
 2	0	pointer-cast	//lib/mod/mcpserve:pair	lib/mod/mcpserve/tests/mcpserve_pair.c		{"cast":"pointer-to-integer","source":"const void *","target":"unsigned long"}
 1	0	pointer-cast	//lib/mod/signin/fetch:fetch	lib/mod/signin/fetch/src/signin_fetch_answer.c		{"cast":"byte-to-object","source":"const void *","target":"const keyset_session_t *"}
-1	0	pointer-cast	//lib/mod/signin/fetch:fetch	lib/mod/signin/fetch/src/signin_fetch_wire.c		{"cast":"byte-to-object","source":"void *","target":"const core_str_t *"}
 1	0	pointer-cast	//lib/mod/signin/fetch:fetch	lib/mod/signin/fetch/src/signin_fetch_wire.c		{"cast":"byte-to-object","source":"void *","target":"keyset_session_t *"}
 1	0	pointer-cast	//lib/rt/evhost:evhost	lib/rt/evhost/src/evhost_config.c		{"cast":"pointer-to-integer","source":"const void *","target":"unsigned long"}
 1	0	pointer-cast	//lib/rt/evhost:host_kit	lib/rt/evhost/tests/pair_modules.c		{"cast":"integer-to-pointer","source":"unsigned long","target":"unsigned char *"}
@@ -230,19 +187,6 @@
 1	0	reserved-identifier	//systems/demo_tally/counts/counts_members:bench	systems/demo_tally/counts/counts_members/tests/members_bench.c	members_bench_only_refused	{}
 1	0	reserved-identifier	//systems/demo_tally/counts/counts_members:bench	systems/demo_tally/counts/counts_members/tests/members_bench.c	members_bench_open	{}
 1	0	reserved-identifier	//systems/demo_tally/counts/counts_members:bench	systems/demo_tally/counts/counts_members/tests/members_direct.c	members_bench_direct	{}
-1	33	statement-count	//lib/base/core:buf_truncate_test	lib/base/core/tests/buf_truncate_test.c	run_sequence	{"limit":30}
-1	31	statement-count	//lib/base/ports:ports_compile_test	lib/base/ports/tests/ports_compile_test.c	t_kfs	{"limit":30}
-1	23	statement-count	//lib/drv/blobs:blobs_kit	lib/drv/blobs/tests/fixture_host.c	host_config	{"limit":20}
-1	23	statement-count	//lib/drv/blobs:blobs_kit	lib/drv/blobs/tests/reader_app.c	reader_host_config	{"limit":20}
-1	23	statement-count	//lib/drv/clock:clock_kit	lib/drv/clock/tests/kit_host.c	host_config	{"limit":20}
-1	23	statement-count	//lib/drv/https:https_kit	lib/drv/https/tests/fixture_host.c	host_config	{"limit":20}
-1	23	statement-count	//lib/drv/loop:loop_kit	lib/drv/loop/tests/fixture_host.c	host_config	{"limit":20}
-1	25	statement-count	//lib/drv/socket:socket_kit	lib/drv/socket/tests/fixture_host.c	host_config	{"limit":20}
-1	35	statement-count	//lib/io/tls_stream:heap_test	lib/io/tls_stream/tests/heap_test.c	t_neighbouring_free_blocks_merge_and_an_exact_fit_is_reused	{"limit":30}
-1	24	statement-count	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c	port_read	{"limit":20}
-1	21	statement-count	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c	port_write	{"limit":20}
-1	22	statement-count	//lib/mod/mcpserve:bench	lib/mod/mcpserve/tests/mcpserve_bench.c	bench_pack	{"limit":20}
-1	23	statement-count	//lib/rt/evhost:host_kit	lib/rt/evhost/tests/kit.c	config_in	{"limit":20}
 2	0	unchecked-narrowing-cast	//lib/drv/https:https_fuzz_kit	lib/drv/https/tests/fuzz_net.c		{"cast":"to-enum","source":"unsigned char","target":"https_outcome"}
 1	0	unchecked-narrowing-cast	//lib/drv/root:root_kit	lib/drv/root/tests/fixture_run.c		{"cast":"to-enum","source":"unsigned int","target":"simfs_fault_kind_t"}
 1	0	unchecked-narrowing-cast	//lib/rt/evtest:evtest	lib/rt/evtest/src/evtest_need_state.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}

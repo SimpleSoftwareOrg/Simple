@@ -6,6 +6,8 @@
 
 enum { WORD_BYTES = sizeof(uint64_t) };
 
+static const uint32_t HALF_DIVISOR = 2u;
+
 
 static uint64_t range_sum(const evstep_near *near, const unsigned char *bytes, uint32_t count, uint64_t first_word) {
     evstep_cache cache = {near->room.pages, near->room.page_count};
@@ -106,7 +108,7 @@ uint32_t evstep_near_find(const evstep_near *near, const unsigned char *base) {
     uint32_t low = 0;
     uint32_t high = near->count;
     while (low < high) {
-        uint32_t middle = low + (high - low) / 2u;
+        uint32_t middle = low + (high - low) / HALF_DIVISOR;
         if (near->watches[middle].state <= base) {
             low = middle + 1u;
         } else {

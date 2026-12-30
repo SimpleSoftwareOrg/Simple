@@ -254,15 +254,29 @@ static void t_stream(ctest_t *t) {
     CHECK_EQ_I64(t, pr.calls, 4);
 }
 
+static void check_kfs_tail(ctest_t *t, ports_kfs_t k, probe_t *pr, core_str_t nm) {
+    unsigned char b[8];
+    uint32_t cnt = 0;
+    bool more = false;
+    uint64_t freeb = 0;
+    ports_kfs_dirent_t ents[2];
+    CHECK_EQ_I64(t, k.ops->append_sync(k.ctx, nm, b, 1), PORTS_KFS_E_NO_SPACE);
+    CHECK_EQ_I64(t, k.ops->list(k.ctx, (core_str_t){NULL, 0}, ents, 2, &cnt, &more), PORTS_KFS_OK);
+    CHECK_EQ_U64(t, cnt, 2);
+    CHECK(t, more);
+    CHECK_EQ_U64(t, ents[0].name_len, 1);
+    CHECK_EQ_U64(t, ents[0].size, 3);
+    CHECK_EQ_I64(t, k.ops->remove(k.ctx, nm), PORTS_KFS_E_NOT_FOUND);
+    CHECK_EQ_I64(t, k.ops->free_bytes(k.ctx, &freeb), PORTS_KFS_OK);
+    CHECK_EQ_U64(t, freeb, 4096);
+    CHECK_EQ_I64(t, pr->calls, 8);
+}
+
 static void t_kfs(ctest_t *t) {
     probe_t pr = {0};
     ports_kfs_t k = {&kfs_ops, &pr};
     unsigned char b[8];
     size_t n = 0;
-    uint32_t cnt = 0;
-    bool more = false;
-    uint64_t freeb = 0;
-    ports_kfs_dirent_t ents[2];
     core_str_t nm = {"book", 4};
     CHECK_EQ_I64(t, k.ops->read_all(k.ctx, nm, b, sizeof b, &n), PORTS_KFS_E_TOO_BIG);
     CHECK_EQ_U64(t, n, sizeof b);
@@ -276,16 +290,7 @@ static void t_kfs(ctest_t *t) {
     CHECK_EQ_I64(t, k.ops->replace(k.ctx, nm, b, 3, 0600), PORTS_KFS_OK);
     CHECK_EQ_U64(t, pr.u16, 0600);
     CHECK_EQ_U64(t, pr.sz, 7);
-    CHECK_EQ_I64(t, k.ops->append_sync(k.ctx, nm, b, 1), PORTS_KFS_E_NO_SPACE);
-    CHECK_EQ_I64(t, k.ops->list(k.ctx, (core_str_t){NULL, 0}, ents, 2, &cnt, &more), PORTS_KFS_OK);
-    CHECK_EQ_U64(t, cnt, 2);
-    CHECK(t, more);
-    CHECK_EQ_U64(t, ents[0].name_len, 1);
-    CHECK_EQ_U64(t, ents[0].size, 3);
-    CHECK_EQ_I64(t, k.ops->remove(k.ctx, nm), PORTS_KFS_E_NOT_FOUND);
-    CHECK_EQ_I64(t, k.ops->free_bytes(k.ctx, &freeb), PORTS_KFS_OK);
-    CHECK_EQ_U64(t, freeb, 4096);
-    CHECK_EQ_I64(t, pr.calls, 8);
+    check_kfs_tail(t, k, &pr, nm);
 }
 
 static void t_random_lock(ctest_t *t) {
@@ -303,11 +308,25 @@ static void t_random_lock(ctest_t *t) {
     CHECK_EQ_I64(t, pl.calls, 3);
 }
 
+static void check_osal_sync(ctest_t *t, ports_osal_t os, probe_t *pr, ports_mutex_t *m) {
+    ports_cond_t c;
+    CHECK_EQ_I64(t, os.ops->mutex_lock(os.ctx, m), PORTS_OS_OK);
+    CHECK_EQ_I64(t, os.ops->cond_init(os.ctx, &c), PORTS_OS_OK);
+    CHECK_EQ_I64(t, os.ops->cond_wait_until(os.ctx, &c, m, 9), PORTS_OS_E_TIMEOUT);
+    CHECK_EQ_U64(t, pr->u64, 9);
+    CHECK_EQ_I64(t, os.ops->cond_signal(os.ctx, &c), PORTS_OS_OK);
+    CHECK_EQ_I64(t, os.ops->cond_broadcast(os.ctx, &c), PORTS_OS_OK);
+    CHECK_EQ_I64(t, os.ops->mutex_unlock(os.ctx, m), PORTS_OS_OK);
+    CHECK_EQ_I64(t, os.ops->cond_destroy(os.ctx, &c), PORTS_OS_OK);
+    CHECK_EQ_I64(t, os.ops->mutex_destroy(os.ctx, m), PORTS_OS_OK);
+    CHECK_EQ_I64(t, os.ops->mem_lock(os.ctx), PORTS_OS_E_UNSUPPORTED);
+    CHECK_EQ_I64(t, pr->calls, 14);
+}
+
 static void t_osal(ctest_t *t) {
     probe_t pr = {0};
     ports_osal_t os = {&osal_ops, &pr};
     ports_mutex_t m;
-    ports_cond_t c;
     ports_thread_t th;
     unsigned char stack[64];
     bool inh = false;
@@ -322,17 +341,7 @@ static void t_osal(ctest_t *t) {
     CHECK_EQ_I64(t, nice, -10);
     CHECK_EQ_I64(t, os.ops->mutex_init(os.ctx, &m, true, &inh), PORTS_OS_OK);
     CHECK(t, inh);
-    CHECK_EQ_I64(t, os.ops->mutex_lock(os.ctx, &m), PORTS_OS_OK);
-    CHECK_EQ_I64(t, os.ops->cond_init(os.ctx, &c), PORTS_OS_OK);
-    CHECK_EQ_I64(t, os.ops->cond_wait_until(os.ctx, &c, &m, 9), PORTS_OS_E_TIMEOUT);
-    CHECK_EQ_U64(t, pr.u64, 9);
-    CHECK_EQ_I64(t, os.ops->cond_signal(os.ctx, &c), PORTS_OS_OK);
-    CHECK_EQ_I64(t, os.ops->cond_broadcast(os.ctx, &c), PORTS_OS_OK);
-    CHECK_EQ_I64(t, os.ops->mutex_unlock(os.ctx, &m), PORTS_OS_OK);
-    CHECK_EQ_I64(t, os.ops->cond_destroy(os.ctx, &c), PORTS_OS_OK);
-    CHECK_EQ_I64(t, os.ops->mutex_destroy(os.ctx, &m), PORTS_OS_OK);
-    CHECK_EQ_I64(t, os.ops->mem_lock(os.ctx), PORTS_OS_E_UNSUPPORTED);
-    CHECK_EQ_I64(t, pr.calls, 14);
+    check_osal_sync(t, os, &pr, &m);
 }
 
 CTEST_SUITE("ports_compile",

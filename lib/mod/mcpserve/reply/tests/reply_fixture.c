@@ -143,11 +143,12 @@ static void fold_refused(void *state, const ev_head *head, const unsigned char *
 }
 
 static void fold_started(void *state, const ev_head *head, const unsigned char *payload) {
+    reply_calls *calls = state;
     ev_started event;
     (void)head;
     memcpy(&event, payload, sizeof event);
-    memset(state, 0, sizeof(reply_calls));
-    ((reply_calls *)state)->starts = event.starts;
+    memset(calls, 0, sizeof *calls);
+    calls->starts = event.starts;
 }
 
 static const ev_entry *const calls_slots[] = {&mcpserve_pending_entry, &http_send_entry, &http_closed_entry,

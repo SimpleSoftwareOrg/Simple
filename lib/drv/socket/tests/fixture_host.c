@@ -174,31 +174,39 @@ static bool outlet_deliver(const evhost_outlet *outlet, const evhost_delivery *d
     return drvloop_take(&socket_kit_loop, delivery);
 }
 
+static void fill_host_ports(evhost_config *config) {
+    config->application = &kit_application;
+    config->files = simfs_port(&kit_event_fs);
+    config->file_name = (core_str_t){.ptr = FILE_NAME, .len = sizeof FILE_NAME - 1u};
+    config->lock = (ports_lock_t){.ops = &lock_ops, .ctx = NULL};
+    config->lock_key = (core_str_t){.ptr = LOCK_KEY, .len = sizeof LOCK_KEY - 1u};
+    config->wall = (ports_wall_t){.ops = &wall_ops, .ctx = NULL};
+    config->random = simrng_port(&rng);
+    config->outlet = (evhost_outlet){.context = NULL, .deliver = outlet_deliver};
+    config->guard = &guard;
+}
+
+static void fill_host_limits(evhost_config *config) {
+    config->tables = (evplan_tables){room.kinds, TABLE_KINDS, room.refs, TABLE_REFS, room.instances, TABLE_INSTANCES};
+    config->memory = (evhost_memory){.bytes = room.memory, .size = sizeof room.memory};
+    config->scratch = room.scratch;
+    config->scratch_bytes = sizeof room.scratch;
+    config->group_bytes = FIXTURE_STEP_BYTES;
+    config->window_bytes = RAWFILE_MIN_WINDOW_BYTES;
+    config->block_bytes = BLOCK_BYTES;
+    config->group_steps = GROUP_STEPS;
+    config->refusal_limit = REFUSAL_LIMIT;
+    config->check_states = kit_check_states;
+    config->wait_kinds = kit_closes_wait ? close_waits : NULL;
+    config->wait_kind_count = kit_closes_wait ? 1u : 0u;
+    config->reserve_bytes = evhost_drain_bytes(config);
+}
+
 static evhost_config host_config(void) {
     evhost_config config;
     memset(&config, 0, sizeof config);
-    config.application = &kit_application;
-    config.files = simfs_port(&kit_event_fs);
-    config.file_name = (core_str_t){.ptr = FILE_NAME, .len = sizeof FILE_NAME - 1u};
-    config.lock = (ports_lock_t){.ops = &lock_ops, .ctx = NULL};
-    config.lock_key = (core_str_t){.ptr = LOCK_KEY, .len = sizeof LOCK_KEY - 1u};
-    config.wall = (ports_wall_t){.ops = &wall_ops, .ctx = NULL};
-    config.random = simrng_port(&rng);
-    config.outlet = (evhost_outlet){.context = NULL, .deliver = outlet_deliver};
-    config.guard = &guard;
-    config.tables = (evplan_tables){room.kinds, TABLE_KINDS, room.refs, TABLE_REFS, room.instances, TABLE_INSTANCES};
-    config.memory = (evhost_memory){.bytes = room.memory, .size = sizeof room.memory};
-    config.scratch = room.scratch;
-    config.scratch_bytes = sizeof room.scratch;
-    config.group_bytes = FIXTURE_STEP_BYTES;
-    config.window_bytes = RAWFILE_MIN_WINDOW_BYTES;
-    config.block_bytes = BLOCK_BYTES;
-    config.group_steps = GROUP_STEPS;
-    config.refusal_limit = REFUSAL_LIMIT;
-    config.check_states = kit_check_states;
-    config.wait_kinds = kit_closes_wait ? close_waits : NULL;
-    config.wait_kind_count = kit_closes_wait ? 1u : 0u;
-    config.reserve_bytes = evhost_drain_bytes(&config);
+    fill_host_ports(&config);
+    fill_host_limits(&config);
     return config;
 }
 
@@ -401,6 +409,13 @@ void kit_save(void) {
     memcpy(saved_events, event_storage, saved.storage_bytes);
 }
 
+static void restore_memory(void) {
+    memcpy(&room, &saved_room, offsetof(host_room, memory) + saved.memory_bytes);
+    memcpy(room.scratch, saved_room.scratch, sizeof room.scratch);
+    memcpy(&kit_sock, &saved_sock, sizeof kit_sock);
+    memcpy(event_storage, saved_events, saved.storage_bytes);
+}
+
 void kit_restore(void) {
     socket_kit_host = saved.host;
     socket_kit_loop = saved.loop;
@@ -412,10 +427,7 @@ void kit_restore(void) {
     kit_front = saved.front;
     delivery_seq = saved.delivery_seq;
     lock_taken = saved.lock_taken;
-    memcpy(&room, &saved_room, offsetof(host_room, memory) + saved.memory_bytes);
-    memcpy(room.scratch, saved_room.scratch, sizeof room.scratch);
-    memcpy(&kit_sock, &saved_sock, sizeof kit_sock);
-    memcpy(event_storage, saved_events, saved.storage_bytes);
+    restore_memory();
     kit_outlets = 0;
     kit_outlets_again = 0;
     kit_busy = false;

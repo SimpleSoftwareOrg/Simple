@@ -3,6 +3,7 @@
 #include "systems/trade/recipes/recipes_drained/src/recipes_drained_part.h"
 
 enum { MICROS_PER_SECOND = 1000000 };
+static const uint32_t HALF_DIVISOR = 2u;
 
 static uint32_t bounded(uint32_t count, uint32_t cap) {
     return count < cap ? count : cap;
@@ -12,7 +13,7 @@ static uint32_t key_place(const recipes_drained_keys *keys, uint32_t product) {
     uint32_t low = 0;
     uint32_t high = keys->count;
     while (low < high) {
-        uint32_t middle = low + (high - low) / 2u;
+        uint32_t middle = low + (high - low) / HALF_DIVISOR;
         if (keys->products[middle] < product) low = middle + 1u;
         else high = middle;
     }

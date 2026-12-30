@@ -79,13 +79,15 @@ void root_hosting_prepare(const root_crew *crew, const evhost_config *template) 
     memory->push_mark = root_push_mark(hosting);
 }
 
+static const uint64_t SLACK_BLOCKS = 2u;
+
 static uint64_t sum_of(uint64_t left, uint64_t right) {
     return left > UINT64_MAX - right ? UINT64_MAX : left + right;
 }
 
 uint64_t root_push_mark(const evhost_config *hosting) {
     const ev_application *application = hosting->application;
-    uint64_t slack = 2u * (uint64_t)hosting->block_bytes;
+    uint64_t slack = SLACK_BLOCKS * (uint64_t)hosting->block_bytes;
     uint64_t group = sum_of((uint64_t)hosting->group_bytes + RAWFILE_COMMIT_BYTES, slack);
     uint64_t floor = sum_of(sum_of(RAWFILE_CUT_HEAD_BYTES, group), RAWFILE_FIRST_GROUP_MAX + slack);
     for (uint16_t index = 0; index < application->system_count; index++) {
