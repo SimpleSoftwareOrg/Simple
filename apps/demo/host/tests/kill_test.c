@@ -7,7 +7,7 @@
 
 extern int usleep(unsigned int micros);
 
-enum { SHARES = 24, STEPS_LEAST = 40, RANDOM_KILLS = 4, RANDOM_CALLS = 1500, READING_CALLS = 60, RANDOM_US = 400000 };
+enum { SHARES = 48, STEPS_LEAST = 40, RANDOM_KILLS = 4, RANDOM_CALLS = 1500, READING_CALLS = 60, RANDOM_US = 400000 };
 
 static life_answer answer;
 
@@ -84,6 +84,30 @@ static void t_steps_20(ctest_t *test) { check_steps(test, 20); }
 static void t_steps_21(ctest_t *test) { check_steps(test, 21); }
 static void t_steps_22(ctest_t *test) { check_steps(test, 22); }
 static void t_steps_23(ctest_t *test) { check_steps(test, 23); }
+static void t_steps_24(ctest_t *test) { check_steps(test, 24); }
+static void t_steps_25(ctest_t *test) { check_steps(test, 25); }
+static void t_steps_26(ctest_t *test) { check_steps(test, 26); }
+static void t_steps_27(ctest_t *test) { check_steps(test, 27); }
+static void t_steps_28(ctest_t *test) { check_steps(test, 28); }
+static void t_steps_29(ctest_t *test) { check_steps(test, 29); }
+static void t_steps_30(ctest_t *test) { check_steps(test, 30); }
+static void t_steps_31(ctest_t *test) { check_steps(test, 31); }
+static void t_steps_32(ctest_t *test) { check_steps(test, 32); }
+static void t_steps_33(ctest_t *test) { check_steps(test, 33); }
+static void t_steps_34(ctest_t *test) { check_steps(test, 34); }
+static void t_steps_35(ctest_t *test) { check_steps(test, 35); }
+static void t_steps_36(ctest_t *test) { check_steps(test, 36); }
+static void t_steps_37(ctest_t *test) { check_steps(test, 37); }
+static void t_steps_38(ctest_t *test) { check_steps(test, 38); }
+static void t_steps_39(ctest_t *test) { check_steps(test, 39); }
+static void t_steps_40(ctest_t *test) { check_steps(test, 40); }
+static void t_steps_41(ctest_t *test) { check_steps(test, 41); }
+static void t_steps_42(ctest_t *test) { check_steps(test, 42); }
+static void t_steps_43(ctest_t *test) { check_steps(test, 43); }
+static void t_steps_44(ctest_t *test) { check_steps(test, 44); }
+static void t_steps_45(ctest_t *test) { check_steps(test, 45); }
+static void t_steps_46(ctest_t *test) { check_steps(test, 46); }
+static void t_steps_47(ctest_t *test) { check_steps(test, 47); }
 
 CTEST_SUITE("kill",
             {"a_kill_at_a_random_call", t_a_kill_at_a_random_call},
@@ -97,4 +121,12 @@ CTEST_SUITE("kill",
             {"steps_12", t_steps_12}, {"steps_13", t_steps_13}, {"steps_14", t_steps_14},
             {"steps_15", t_steps_15}, {"steps_16", t_steps_16}, {"steps_17", t_steps_17},
             {"steps_18", t_steps_18}, {"steps_19", t_steps_19}, {"steps_20", t_steps_20},
-            {"steps_21", t_steps_21}, {"steps_22", t_steps_22}, {"steps_23", t_steps_23})
+            {"steps_21", t_steps_21}, {"steps_22", t_steps_22}, {"steps_23", t_steps_23},
+            {"steps_24", t_steps_24}, {"steps_25", t_steps_25}, {"steps_26", t_steps_26},
+            {"steps_27", t_steps_27}, {"steps_28", t_steps_28}, {"steps_29", t_steps_29},
+            {"steps_30", t_steps_30}, {"steps_31", t_steps_31}, {"steps_32", t_steps_32},
+            {"steps_33", t_steps_33}, {"steps_34", t_steps_34}, {"steps_35", t_steps_35},
+            {"steps_36", t_steps_36}, {"steps_37", t_steps_37}, {"steps_38", t_steps_38},
+            {"steps_39", t_steps_39}, {"steps_40", t_steps_40}, {"steps_41", t_steps_41},
+            {"steps_42", t_steps_42}, {"steps_43", t_steps_43}, {"steps_44", t_steps_44},
+            {"steps_45", t_steps_45}, {"steps_46", t_steps_46}, {"steps_47", t_steps_47})
