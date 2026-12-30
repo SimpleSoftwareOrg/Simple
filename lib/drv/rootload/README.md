@@ -70,6 +70,7 @@ When `running` serves again after two ends, it leaves out the records that only 
   that file is ever overwritten.
 - When the application of `running` cannot start, or cannot read what the ordered one wrote, the same start takes another one, and one line says so: an order that has a try left,
   else the one in `served`, else the order again. An order that is begun like this is a try like any other: two bad ends, or one start that it fails, refuse it.
+  When the one in `served` has ended twice, a refused order gets one more go, and then it is the turn of `served` again: nobody is asked for ever while another could serve.
 - The file is read through the port that writes it. No file means none was written yet. One that cannot be read, or is damaged, stops the start with one line: it could name a
   place that has to be put back (see below).
 - An order with a number that was answered is not looked at again. To try the same file again, order it under a higher number.
