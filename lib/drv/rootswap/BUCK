@@ -5,6 +5,7 @@ c_library(
     srcs = [
         "src/rootswap_main.c",
         "src/rootswap_prepare.c",
+        "src/rootswap_start.c",
         "src/rootswap_switch.c",
         "src/rootswap_turn.c",
         "src/rootswap_world.c",

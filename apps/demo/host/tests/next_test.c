@@ -43,10 +43,18 @@ static void t_the_first_application_is_kept_at_once(ctest_t *test) {
     CHECK(test, names(file_a(1)));
 }
 
+static bool begun_and_settled(uint64_t now_ms) {
+    return next_kit_begin(now_ms) && next_kit_settle(now_ms);
+}
+
+static bool found_b(uint32_t number, uint64_t now_ms) {
+    return order_kit_give(file_b(number)) && next_kit_look(now_ms) == ROOTSWAP_FOUND;
+}
+
 static void t_the_new_one_is_kept_after_sixty_seconds(ctest_t *test) {
     CHECK(test, started_with_a() && order_kit_give(file_b(2)));
     CHECK_EQ_I64(test, next_kit_look(2 * LOOK), ROOTSWAP_FOUND);
-    CHECK(test, next_kit_try(2 * LOOK) && answer_is(ROOTANSWER_TRYING, 2, 1));
+    CHECK(test, answer_is(ROOTANSWER_TRYING, 2, 1) && begun_and_settled(2 * LOOK));
     next_kit_end((rootswap_ended){.end = ROOTSWAP_SWITCHED, .sentence = ""});
     CHECK_EQ_I64(test, next_kit_look(3 * LOOK), ROOTSWAP_NOTHING);
     CHECK(test, answer_is(ROOTANSWER_SERVING, 2, 1) && names(file_a(1)));
@@ -61,7 +69,7 @@ static void t_another_order_waits_sixty_seconds(ctest_t *test) {
     CHECK_EQ_I64(test, next_kit_look(4 * LOOK), ROOTSWAP_NOTHING);
     CHECK(test, answer_is(ROOTANSWER_SERVING, 2, 1));
     CHECK_EQ_I64(test, next_kit_look(3 * LOOK + KEEP), ROOTSWAP_NOTHING);
-    CHECK(test, answer_is(ROOTANSWER_REFUSED, 3, 0));
+    CHECK(test, answer_is(ROOTANSWER_REFUSED, 3, 1));
     CHECK_EQ_STR(test, next_kit_answer()->sentence, "the application is refused: it was built for another version of the program");
     CHECK(test, names(file_b(2)) && next_kit_runs(file_b(2)));
 }
@@ -75,7 +83,7 @@ static void t_the_way_back_does_not_wait(ctest_t *test) {
 static void t_the_way_back_ends_the_wait_for_ready(ctest_t *test) {
     CHECK(test, started_with_a() && order_kit_give(file_b(2)));
     CHECK_EQ_I64(test, next_kit_look(2 * LOOK), ROOTSWAP_FOUND);
-    CHECK(test, next_kit_try(2 * LOOK) && !next_kit_wants_back(3 * LOOK));
+    CHECK(test, next_kit_begin(2 * LOOK) && !next_kit_wants_back(3 * LOOK));
     CHECK(test, order_kit_give(file_a(3)) && next_kit_wants_back(4 * LOOK));
     next_kit_end((rootswap_ended){.end = ROOTSWAP_BACK, .wanted = true, .sentence = ""});
     CHECK_EQ_I64(test, next_kit_look(5 * LOOK), ROOTSWAP_NOTHING);
@@ -85,7 +93,7 @@ static void t_the_way_back_ends_the_wait_for_ready(ctest_t *test) {
 static void t_a_failed_one_is_answered_and_not_tried_again(ctest_t *test) {
     CHECK(test, started_with_a() && order_kit_give(file_b(2)));
     CHECK_EQ_I64(test, next_kit_look(2 * LOOK), ROOTSWAP_FOUND);
-    CHECK(test, next_kit_try(2 * LOOK));
+    CHECK(test, next_kit_begin(2 * LOOK) && next_kit_settle(2 * LOOK));
     next_kit_end((rootswap_ended){.end = ROOTSWAP_BACK, .sentence = "it did not start"});
     CHECK_EQ_I64(test, next_kit_look(3 * LOOK), ROOTSWAP_NOTHING);
     CHECK(test, answer_is(ROOTANSWER_REFUSED, 2, 1));
@@ -108,14 +116,57 @@ static void t_after_two_ends_the_order_is_refused(ctest_t *test) {
 
 static void t_an_answer_that_cannot_be_written_stops_the_exchange(ctest_t *test) {
     CHECK(test, started_with_a() && order_kit_give(file_b(2)));
-    CHECK_EQ_I64(test, next_kit_look(2 * LOOK), ROOTSWAP_FOUND);
-    CHECK(test, next_kit_let_write(false) && !next_kit_try(2 * LOOK));
-    CHECK(test, next_kit_let_write(true) && next_kit_try(2 * LOOK));
+    CHECK(test, next_kit_let_write(false));
+    CHECK_EQ_I64(test, next_kit_look(2 * LOOK), ROOTSWAP_NOTHING);
+    CHECK_EQ_STR(test, next_kit.answer.sentence, "its answer cannot be written into the data directory");
+    CHECK(test, next_kit_let_write(true) && found_b(3, 3 * LOOK));
+    CHECK(test, next_kit_let_write(false) && !next_kit_begin(3 * LOOK));
+    CHECK(test, next_kit_let_write(true) && next_kit_begin(3 * LOOK));
+}
+
+static bool begun_is(uint64_t offset) {
+    const rootswap_port port = rootload_next_port(&next_kit);
+    rawfile_place place;
+    bool begun = port.begun(port.context, &place);
+    return begun == (offset > 0) && place.offset == offset && next_kit_answer()->begun.offset == offset;
+}
+
+static bool begun_with_b(void) {
+    return started_with_a() && found_b(2, 2 * LOOK) && begun_is(0) && next_kit_begin(2 * LOOK) && begun_is(next_kit_place.offset);
+}
+
+static void t_the_place_stays_until_it_is_settled(ctest_t *test) {
+    CHECK(test, begun_with_b());
+    CHECK_EQ_STR(test, next_kit_start_again(), "started");
+    CHECK(test, next_kit_runs(file_a(1)) && begun_is(next_kit_place.offset));
+    CHECK(test, next_kit_let_write(false) && !next_kit_settle(LOOK));
+    CHECK(test, next_kit_let_write(true) && begun_is(next_kit_place.offset));
+    CHECK(test, next_kit_settle(LOOK) && begun_is(0));
+}
+
+static bool looked_and(uint64_t now_ms, rootanswer_state state) {
+    return next_kit_look(now_ms) == ROOTSWAP_NOTHING && answer_is(state, 2, 1);
+}
+
+static void t_the_ordered_one_runs_when_the_one_before_cannot(ctest_t *test) {
+    CHECK(test, exchanged_for_b());
+    CHECK_EQ_STR(test, next_kit_start_again(), "started");
+    CHECK(test, order_kit_give(file_b(2)));
+    CHECK(test, next_kit_instead() && next_kit_runs(file_b(2)));
+    CHECK(test, looked_and(LOOK, ROOTANSWER_SERVING) && names(file_a(1)));
+    CHECK(test, order_kit_give(file_b(2)));
+    CHECK(test, looked_and(2 * LOOK + KEEP, ROOTANSWER_KEPT) && names(file_b(2)));
+}
+
+static void t_nothing_else_runs_when_the_order_names_the_one_before(ctest_t *test) {
+    CHECK(test, started_with_a());
+    CHECK_EQ_STR(test, next_kit_start_again(), "started");
+    CHECK(test, !next_kit_instead() && next_kit_runs(file_a(1)));
 }
 
 static void t_a_file_that_is_gone_gives_way_to_the_order(ctest_t *test) {
     static const char LOST[] = "application 1\nrunning 00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff\n"
-                               "number 1\ntries 0\nstate kept\nsaid \n";
+                               "number 1\ntries 0\nbegun none\nstate kept\nsaid \n";
     CHECK(test, started_with_a() && order_kit_give(file_b(2)));
     CHECK(test, order_kit_put("application", LOST, sizeof LOST - 1u));
     CHECK_EQ_STR(test, next_kit_start_again(), "started");
@@ -133,4 +184,7 @@ CTEST_SUITE("next",
             {"a_failed_one_is_answered_and_not_tried_again", t_a_failed_one_is_answered_and_not_tried_again},
             {"after_two_ends_the_order_is_refused", t_after_two_ends_the_order_is_refused},
             {"an_answer_that_cannot_be_written_stops_the_exchange", t_an_answer_that_cannot_be_written_stops_the_exchange},
+            {"the_place_stays_until_it_is_settled", t_the_place_stays_until_it_is_settled},
+            {"the_ordered_one_runs_when_the_one_before_cannot", t_the_ordered_one_runs_when_the_one_before_cannot},
+            {"nothing_else_runs_when_the_order_names_the_one_before", t_nothing_else_runs_when_the_order_names_the_one_before},
             {"a_file_that_is_gone_gives_way_to_the_order", t_a_file_that_is_gone_gives_way_to_the_order})

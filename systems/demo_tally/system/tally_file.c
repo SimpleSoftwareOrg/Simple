@@ -17,3 +17,10 @@ const ev_system tally_file_system = {
     .subsystem_count = sizeof tally_subsystems / sizeof tally_subsystems[0],
     .step_bytes = 1024,
 };
+
+const ev_system tally_more_file_system = {
+    .name = "more",
+    .subsystems = tally_subsystems,
+    .subsystem_count = sizeof tally_subsystems / sizeof tally_subsystems[0],
+    .step_bytes = 1024,
+};

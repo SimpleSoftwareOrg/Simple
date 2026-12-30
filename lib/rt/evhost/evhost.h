@@ -252,6 +252,7 @@ __attribute__((warn_unused_result)) evhost_rc evhost_swap(evhost *host, const ev
 __attribute__((warn_unused_result)) evhost_rc evhost_beside_open(evhost_beside *beside, const evhost *serving, const evhost_config *config);
 __attribute__((warn_unused_result)) evhost_rc evhost_beside_turn(evhost_beside *beside, uint64_t cost, evhost_behind *behind);
 void evhost_beside_close(evhost_beside *beside);
+__attribute__((warn_unused_result)) evhost_rc evhost_put_back(const evhost_config *config, const rawfile_place *place);
 void evhost_stop(evhost *host);
 void evhost_close(evhost *host);
 __attribute__((warn_unused_result)) bool evhost_is_open(const evhost *host);

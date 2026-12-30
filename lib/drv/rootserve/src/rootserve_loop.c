@@ -67,6 +67,7 @@ static bool loop_begun(root_memory *memory, const drvloop_config *config) {
     const drvloop_slow_port slow = {.context = &memory->crew, .say = say_slow_turn};
     if (!drvloop_init(&memory->loop, config)) return false;
     drvloop_shut(&memory->loop, memory->shut);
+    drvloop_indoors(&memory->loop, memory->shut);
     return drvloop_tell_slow(&memory->loop, &slow);
 }
 

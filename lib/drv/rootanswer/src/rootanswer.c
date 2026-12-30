@@ -2,12 +2,17 @@
 
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/parse.h"
 
 enum { STATES = 5, FIRST_PRINTED = 32 };
 
 static const char *const state_words[STATES] = {"none", "trying", "serving", "kept", "refused"};
-static const char NO_DIGEST[] = "none";
+static const char NOTHING[] = "none";
+
+bool rootanswer_has_begun(const rootanswer_place *place) {
+    return place->offset > 0 && place->group > 0;
+}
 
 static bool take_line(core_str_t *rest, const char *word, core_str_t *value) {
     core_str_t wanted = core_str_from_cstr(word);
@@ -29,7 +34,7 @@ static bool is_hex(core_str_t text) {
 }
 
 static bool running_of(core_str_t text, rootanswer *answer) {
-    if (core_str_eq(text, core_str_from_cstr(NO_DIGEST))) return true;
+    if (core_str_eq(text, core_str_from_cstr(NOTHING))) return true;
     if (!is_hex(text)) return false;
     memcpy(answer->running, text.ptr, text.len);
     return true;
@@ -62,16 +67,39 @@ static bool counts_read(core_str_t *rest, rootanswer *answer) {
     return take_line(rest, "tries ", &value) && core_parse_u64(value, &answer->tries);
 }
 
+static bool place_of(core_str_t text, rootanswer_place *place) {
+    core_str_t offset;
+    core_str_t group;
+    core_str_t rest;
+    uint64_t crc = 0;
+    if (core_str_eq(text, core_str_from_cstr(NOTHING))) return true;
+    if (!core_str_split_once(text, core_str_from_cstr(" "), &offset, &rest) || !core_parse_u64(offset, &place->offset)) return false;
+    if (!core_str_split_once(rest, core_str_from_cstr(" "), &group, &rest) || !core_parse_u64(group, &place->group)) return false;
+    if (!core_parse_u64(rest, &crc) || crc > UINT32_MAX || !rootanswer_has_begun(place)) return false;
+    place->crc = core_at_most_u32(crc, UINT32_MAX);
+    return true;
+}
+
+static bool begun_read(core_str_t *rest, rootanswer *answer) {
+    core_str_t value;
+    return take_line(rest, "begun ", &value) && place_of(value, &answer->begun);
+}
+
 static bool words_read(core_str_t *rest, rootanswer *answer) {
     core_str_t value;
     if (!take_line(rest, "state ", &value) || !state_of(value, answer)) return false;
     return take_line(rest, "said ", &value) && sentence_of(value, answer) && rest->len == 0;
 }
 
+static bool is_whole(core_str_t *rest, rootanswer *answer) {
+    if (!head_read(rest, answer) || !counts_read(rest, answer)) return false;
+    return begun_read(rest, answer) && words_read(rest, answer);
+}
+
 bool rootanswer_read(core_str_t text, rootanswer *answer) {
     core_str_t rest = text;
     memset(answer, 0, sizeof *answer);
-    if (text.ptr != NULL && head_read(&rest, answer) && counts_read(&rest, answer) && words_read(&rest, answer)) return true;
+    if (text.ptr != NULL && is_whole(&rest, answer)) return true;
     memset(answer, 0, sizeof *answer);
     return false;
 }
@@ -80,13 +108,27 @@ static void put(core_buf_t *into, const char *text) {
     core_buf_put_str(into, core_str_from_cstr(text));
 }
 
+static void put_place(core_buf_t *into, const rootanswer_place *place) {
+    if (!rootanswer_has_begun(place)) {
+        put(into, NOTHING);
+        return;
+    }
+    core_buf_put_u64(into, place->offset);
+    put(into, " ");
+    core_buf_put_u64(into, place->group);
+    put(into, " ");
+    core_buf_put_u64(into, place->crc);
+}
+
 void rootanswer_write(const rootanswer *answer, core_buf_t *into) {
     put(into, "application 1\nrunning ");
-    put(into, answer->running[0] == '\0' ? NO_DIGEST : answer->running);
+    put(into, answer->running[0] == '\0' ? NOTHING : answer->running);
     put(into, "\nnumber ");
     core_buf_put_u64(into, answer->number);
     put(into, "\ntries ");
     core_buf_put_u64(into, answer->tries);
+    put(into, "\nbegun ");
+    put_place(into, &answer->begun);
     put(into, "\nstate ");
     put(into, state_words[answer->state]);
     put(into, "\nsaid ");

@@ -41,28 +41,15 @@ static int32_t begin_drain(rootswap *swap) {
     return drain(swap);
 }
 
-static int32_t refuse(rootswap *swap, const char *sentence, bool with_reason) {
-    rootswap_say(swap, sentence, with_reason);
-    rootswap_refuse(swap, false);
-    return ROOT_GOING;
-}
-
-static bool announce(rootswap *swap) {
-    const rootswap_sight sight = rootswap_seen(swap);
-    if (!swap->announced) swap->announced = swap->port.trying(swap->port.context, &sight);
-    return swap->announced;
-}
-
 static int32_t fold(rootswap *swap) {
     uint64_t now = rootswap_now(swap);
     evhost_behind behind;
     if (evhost_beside_turn(&swap->beside, ROOTSWAP_FOLD_COST, &behind) != EVHOST_OK) {
-        return refuse(swap, "the new application cannot read the event file: ", true);
+        return rootswap_refuse_for(swap, "the new application cannot read the event file: ", swap->beside.report.result);
     }
-    if (now >= swap->give_up_ms) return refuse(swap, "no quiet moment for the new application", false);
+    if (now >= swap->give_up_ms) return rootswap_refuse_for(swap, "no quiet moment for the new application", EVHOST_OK);
     drvloop_hurry(loop_of(swap), behind.bytes > 0);
     if (behind.bytes > 0 || now < swap->again_ms || !root_calm(swap->running.memory)) return ROOT_GOING;
-    if (!announce(swap)) return refuse(swap, "the answer to the order cannot be written", false);
     return begin_drain(swap);
 }
 
@@ -72,8 +59,8 @@ static bool is_wanted_back(const rootswap *swap) {
 }
 
 static int32_t wait_for_ready(rootswap *swap) {
-    if (swap->running.memory->ready_said || rootswap_now(swap) >= swap->until_ms) rootswap_open(swap);
-    else if (is_wanted_back(swap)) return rootswap_back(swap, true);
+    if (swap->running.memory->ready_said || rootswap_now(swap) >= swap->until_ms) return rootswap_open(swap);
+    if (is_wanted_back(swap)) return rootswap_back(swap, true);
     return ROOT_GOING;
 }
 

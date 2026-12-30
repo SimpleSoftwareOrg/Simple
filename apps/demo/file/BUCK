@@ -18,6 +18,11 @@ c_shared(name = "demo_a_so", deps = [":file_a"], symbol = "simple_application", 
 
 c_shared(name = "demo_b_so", deps = [":file_b"], symbol = "simple_application", max_bytes = 1048576, visibility = ["//apps/demo/..."])
 
+# One with a system more than the others, and a route from it into a system that they have.
+c_library(name = "file_more", srcs = ["demo_file_more.c"], deps = _DEPS + ["//systems/demo_tally/system:file"])
+
+c_shared(name = "demo_more_so", deps = [":file_more"], symbol = "simple_application", max_bytes = 1048576, visibility = ["//apps/demo/..."])
+
 # Two that fail in an exchange: late cannot say who signs in, after the old one closed; small cannot read the groups of the event file.
 c_library(
     name = "parts",

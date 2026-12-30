@@ -1,12 +1,13 @@
 #include <signal.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/mman.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
 #include "apps/demo/file/demo_a_so_bytes.h"
-#include "apps/demo/file/demo_b_so_bytes.h"
+#include "apps/demo/file/demo_more_so_bytes.h"
 #include "apps/demo/host/tests/life.h"
 #include "apps/demo/host/tests/order_kit.h"
 #include "apps/demo/host/tests/steps.h"
@@ -14,13 +15,15 @@
 
 extern int usleep(unsigned int micros);
 
-enum { SHARES = 16, ASKED_MOST = 200, AFTER_EXCHANGE = 24, STEPS_LEAST = 60, POINTS_MOST = 1000, RANDOM_KILLS = 4, SHOWN = 160 };
-enum { RANDOM_CALLS = 1500, RANDOM_US = 400000, SPREAD = 1327217885, PAUSE_US = 2000, NOTHING_TWICE = 1 };
+enum { SHARES = 16, COUNTERS = 64, ASKED_MOST = 20000, AFTER_EXCHANGE = 24, FILES_BEFORE = 2, STEPS_LEAST = 40, POINTS_MOST = 1000, SHOWN = 160 };
+enum { RANDOM_KILLS = 4, RANDOM_CALLS = 1500, RANDOM_US = 400000, SPREAD = 1327217885, PAUSE_US = 1000, ANSWER_ONCE = 1, DECIMAL = 10 };
 
 typedef struct client_seen {
+    volatile bool over;
     uint32_t asked;
     uint32_t twice;
-    bool acked[ASKED_MOST];
+    uint32_t sent[COUNTERS];
+    uint32_t acked[COUNTERS];
 } client_seen;
 
 static client_seen *seen;
@@ -34,33 +37,39 @@ static uint32_t times(const char *text, const char *word) {
     return found;
 }
 
-static void ask_without_end(void) {
-    for (uint32_t index = 0; index < ASKED_MOST; index++) {
-        bool whole;
-        seen->asked = index + 1u;
-        whole = life_ask(life_counter("add", index + 1u), &answer);
-        if (times(answer.text, "HTTP/1.1 ") > NOTHING_TWICE) seen->twice++;
-        seen->acked[index] = whole && strstr(answer.text, " is now 1 (changed by 1)") != NULL;
-        if (!whole && index > 0 && seen->acked[index - 1u]) break;
-        if (!whole) (void)usleep(PAUSE_US);
+static void ask_once(void) {
+    uint32_t index = seen->asked % COUNTERS;
+    int32_t connection = life_send(life_counter("add", index + 1u));
+    if (connection < 0) {
+        (void)usleep(PAUSE_US);
+        return;
     }
+    seen->asked++;
+    seen->sent[index]++;
+    if (life_answer_of(connection, &answer) && strstr(answer.text, "(changed by 1)") != NULL) seen->acked[index]++;
+    if (times(answer.text, "HTTP/1.1 ") > ANSWER_ONCE) seen->twice++;
+}
+
+static void ask_until_over(void) {
+    while (!seen->over && seen->asked < ASKED_MOST) ask_once();
     _exit(0);
 }
 
 static bool client_begins(void) {
     memset(seen, 0, sizeof *seen);
     client = fork();
-    if (client == 0) ask_without_end();
+    if (client == 0) ask_until_over();
     return client > 0;
 }
 
 static bool client_ends(void) {
+    seen->over = true;
     return waitpid(client, NULL, 0) == client;
 }
 
 static bool lay_the_first(void) {
     order_kit_file one = {.bytes = demo_a_so_bytes, .size = demo_a_so_bytes_len, .number = 1};
-    order_kit_file two = {.bytes = demo_b_so_bytes, .size = demo_b_so_bytes_len, .number = 2};
+    order_kit_file two = {.bytes = demo_more_so_bytes, .size = demo_more_so_bytes_len, .number = 2};
     void *shared = mmap(NULL, sizeof *seen, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
     if (shared == MAP_FAILED || !order_kit_give(one) || !life_start() || !life_serves()) return false;
     seen = shared;
@@ -74,14 +83,18 @@ static bool is_wrong(const char *what, uint32_t which) {
 }
 
 static bool counter_is_right(uint32_t index) {
-    if (!life_ask(life_counter("show", index + 1u), &answer)) return is_wrong("no answer about request", index);
-    if (strstr(answer.text, " is 1.") != NULL) return true;
-    if (seen->acked[index]) return is_wrong("lost was request", index);
-    return strstr(answer.text, " is 0.") != NULL || is_wrong("taken twice was request", index);
+    const char *value;
+    uint32_t total;
+    if (!life_ask(life_counter("show", index + 1u), &answer)) return is_wrong("no answer about counter", index);
+    value = strstr(answer.text, " is ");
+    if (value == NULL) return is_wrong("no total of counter", index);
+    total = (uint32_t)strtoul(value + strlen(" is "), NULL, DECIMAL);
+    if (total < seen->acked[index]) return is_wrong("a request is lost of counter", index);
+    return total <= seen->sent[index] || is_wrong("a request is taken twice of counter", index);
 }
 
 static bool all_requests_are_right(void) {
-    for (uint32_t index = 0; index < seen->asked; index++) {
+    for (uint32_t index = 0; index < COUNTERS && index < seen->asked; index++) {
         if (!counter_is_right(index)) return false;
     }
     return seen->twice == 0 || is_wrong("answered twice were requests", seen->twice);
@@ -92,11 +105,16 @@ static bool one_of_the_two_answers(void) {
     return strstr(answer.text, "\"0.1.0\"") != NULL || strstr(answer.text, "\"0.2.0\"") != NULL;
 }
 
+static bool the_order_is_carried_out(void) {
+    if (strstr(life_words(), "the ordered one goes on") != NULL) return true;
+    return life_said("exchanged; requests waited");
+}
+
 static bool it_holds_after_a_start(void) {
     if (!life_start() || !life_serves()) return is_wrong("it did not start again", 0);
     if (!one_of_the_two_answers()) return is_wrong("none of the two answers", 0);
     if (!all_requests_are_right()) return false;
-    if (!life_said("exchanged; requests waited")) return is_wrong("the order was not carried out in the end", 0);
+    if (!the_order_is_carried_out()) return is_wrong("the order was not carried out in the end", 0);
     if (!all_requests_are_right()) return false;
     life_kill();
     return true;
@@ -110,8 +128,7 @@ static const char *killed_at(steps_order order, steps_seen *steps) {
     if (process < 0 || !client_begins()) return "it did not start";
     *steps = steps_follow(process, order);
     if (!steps->ended || !client_ends()) return "it was not followed to its end";
-    if (!it_holds_after_a_start()) return problem;
-    return problem;
+    return it_holds_after_a_start() ? "right" : problem;
 }
 
 static void check_share(ctest_t *test, uint32_t share) {
@@ -121,7 +138,7 @@ static void check_share(ctest_t *test, uint32_t share) {
     while (steps.killed && point < POINTS_MOST) {
         char told[SHOWN * 2];
         char wanted[SHOWN];
-        const char *found = killed_at((steps_order){.kill_at = point, .after_exchange = AFTER_EXCHANGE}, &steps);
+        const char *found = killed_at((steps_order){.kill_at = point, .after_exchange = AFTER_EXCHANGE, .files_before = FILES_BEFORE}, &steps);
         (void)snprintf(told, sizeof told, "step %u: %s", point, found);
         (void)snprintf(wanted, sizeof wanted, "step %u: right", point);
         CHECK_EQ_STR(test, told, wanted);

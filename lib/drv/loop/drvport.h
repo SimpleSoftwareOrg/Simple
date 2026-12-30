@@ -31,7 +31,8 @@ typedef struct drv_turn {
     uint64_t starts;
     bool accept;
     bool low_space;
-    uint8_t reserved[2];
+    bool indoors;
+    uint8_t reserved;
     uint32_t outside_ms;
     const drv_watch *watches;
     uint32_t watch_count;

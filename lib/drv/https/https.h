@@ -150,6 +150,7 @@ typedef struct https {
     https_fetched fetched[HTTPS_STORE_KEYS];
     https_digest used[HTTPS_USED_KEYS];
     uint64_t starts;
+    bool indoors;
     uint16_t first;
     uint16_t count;
     uint8_t identity_count;

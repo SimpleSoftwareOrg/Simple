@@ -36,11 +36,15 @@ void rootswap_watch(rootswap *swap, const root_world *real) {
     swap->world.stopping = stopping;
 }
 
-void rootswap_say(rootswap *swap, const char *sentence, bool with_reason) {
+void rootswap_say_why(rootswap *swap, const char *sentence, evhost_rc result) {
     root_crew crew = root_crew_of(&swap->running);
     core_buf_t line;
     root_line_open(&crew, &line);
     root_line_put(&line, sentence);
-    if (with_reason) root_line_put(&line, root_host_rc_name(swap->beside.report.result));
+    if (result != EVHOST_OK) root_line_put(&line, root_host_rc_name(result));
     root_line_say(&crew, &line, true);
+}
+
+void rootswap_say(rootswap *swap, const char *sentence) {
+    rootswap_say_why(swap, sentence, EVHOST_OK);
 }

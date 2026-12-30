@@ -107,6 +107,7 @@ static void turn_one(drvloop *loop, uint8_t index, uint32_t wait_ms) {
     turn.starts = evhost_starts(loop->config.host);
     turn.accept = !loop->shut && !drvloop_is_busy(loop);
     turn.low_space = loop->low_space;
+    turn.indoors = loop->indoors;
     turn.outside_ms = outside_since(loop, index);
     turn.watch_count = loop->watch_count[index];
     turn.watches = turn.watch_count == 0 ? NULL : &loop->watches[loop->watch_offset[index]];

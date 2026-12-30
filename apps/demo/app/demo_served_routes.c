@@ -12,7 +12,7 @@
 #include "systems/demo_tally/counts/catalog/counts_catalog.h"
 #include "systems/demo_tally/foreign/tally_foreign.h"
 
-const ev_route demo_served_routes[DEMO_SERVED_ROUTES] = {
+const ev_route demo_served_routes[DEMO_MORE_ROUTES] = {
     {.from = DEMO_SERVED_KIOSK, .from_kind = KIOSK_FOREIGN_COUNTS_ADD, .into = DEMO_SERVED_TALLY,
      .into_kind = COUNTS_ADD, .entry = &counts_add_entry},
     {.from = DEMO_SERVED_TALLY, .from_kind = COUNTS_ADDED, .into = DEMO_SERVED_KIOSK,
@@ -35,6 +35,8 @@ const ev_route demo_served_routes[DEMO_SERVED_ROUTES] = {
      .into_kind = MCP_CALLER_KNOWN, .entry = &caller_known_entry},
     {.from = DEMO_SERVED_TALLY, .from_kind = COUNTS_CALLER_REFUSED, .into = DEMO_SERVED_FRONT,
      .into_kind = MCP_CALLER_REFUSED, .entry = &caller_refused_entry},
+    {.from = DEMO_SERVED_MORE, .from_kind = COUNTS_ROLL_PRESENT, .into = DEMO_SERVED_KIOSK,
+     .into_kind = DESK_ROLL_PRESENT, .entry = &roll_present_entry},
 };
 
 const root_binding demo_served_bindings[DEMO_SERVED_BINDINGS] = {

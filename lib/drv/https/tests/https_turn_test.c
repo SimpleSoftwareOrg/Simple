@@ -47,6 +47,23 @@ static void t_the_wire_carries_the_request_parts_and_the_filled_secret(ctest_t *
     CHECK(test, !fx_logged(https_fx_text(TOKEN)));
 }
 
+static void t_indoors_no_exchange_begins(ctest_t *test) {
+    drv driver;
+    drv_turn turn = {.starts = 1, .indoors = true};
+    fx_call call;
+    CHECK(test, https_fx_start());
+    driver = https_driver(&fx_driver);
+    call = fx_get("alpha.example", 45);
+    fx_next = fx_ok(200, "{}");
+    CHECK(test, fx_take(FIRST_REQUEST, &call, false));
+    driver.turn(driver.self, &turn);
+    CHECK_EQ_U64(test, fx_wire.exchanges, 0);
+    CHECK(test, driver.busy(driver.self) && driver.idle_ms(driver.self) == UINT32_MAX);
+    turn.indoors = false;
+    driver.turn(driver.self, &turn);
+    CHECK_EQ_U64(test, fx_wire.exchanges, 1);
+}
+
 static void t_a_request_that_waited_5_s_times_out_with_no_exchange(ctest_t *test) {
     fx_call call;
     CHECK(test, https_fx_start());
@@ -131,6 +148,7 @@ static void t_each_request_makes_exactly_one_exchange(ctest_t *test) {
 CTEST_SUITE("https_turn",
             {"an_answer_is_pushed_inline_with_its_status_and_retry_after", t_an_answer_is_pushed_inline_with_its_status_and_retry_after},
             {"the_wire_carries_the_request_parts_and_the_filled_secret", t_the_wire_carries_the_request_parts_and_the_filled_secret},
+            {"indoors_no_exchange_begins", t_indoors_no_exchange_begins},
             {"a_request_that_waited_5_s_times_out_with_no_exchange", t_a_request_that_waited_5_s_times_out_with_no_exchange},
             {"a_request_that_waited_4999_ms_is_sent", t_a_request_that_waited_4999_ms_is_sent},
             {"a_wall_clock_set_back_does_not_change_the_start_by", t_a_wall_clock_set_back_does_not_change_the_start_by},

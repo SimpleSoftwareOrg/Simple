@@ -12,6 +12,10 @@ void drvloop_hurry(drvloop *loop, bool hurry) {
     if (loop != NULL) loop->hurry = hurry;
 }
 
+void drvloop_indoors(drvloop *loop, bool indoors) {
+    if (loop != NULL) loop->indoors = indoors;
+}
+
 bool drvloop_is_busy(const drvloop *loop) {
     if (loop == NULL) return false;
     for (uint8_t index = 0; index < loop->config.driver_count; index++) {

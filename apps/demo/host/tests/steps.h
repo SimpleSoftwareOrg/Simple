@@ -7,6 +7,7 @@
 typedef struct steps_order {
     uint32_t kill_at;
     uint32_t after_exchange;
+    uint32_t files_before;
     bool every_call;
 } steps_order;
 

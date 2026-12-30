@@ -58,6 +58,12 @@ static bool is_kept(const rootload_next *next) {
     return rootload_is_way_back(next, &next->files[next->running]);
 }
 
+static bool count_try(rootload_next *next, const ports_kfs_t *data) {
+    next->answer.tries++;
+    rootload_answered(next, ROOTANSWER_TRYING, "");
+    return rootload_answer_keep(next, data);
+}
+
 static rootswap_found load_next(rootload_next *next) {
     uint8_t other = rootload_other(next);
     rootload *file = &next->files[other];
@@ -72,7 +78,7 @@ static rootswap_found load_next(rootload_next *next) {
     return ROOTSWAP_GOING;
 }
 
-static rootswap_found look_for_order(rootload_next *next, uint64_t now_ms) {
+static rootswap_found look_for_order(rootload_next *next, const rootswap_sight *sight) {
     const rootload *running = &next->files[next->running];
     if (!rootload_peek(&next->seen, &next->place)) {
         rootload_refuse(next, next->seen.sentence);
@@ -83,9 +89,9 @@ static rootswap_found look_for_order(rootload_next *next, uint64_t now_ms) {
         rootload_answered(next, is_kept(next) ? ROOTANSWER_KEPT : ROOTANSWER_SERVING, "this application runs already");
         return ROOTSWAP_NOTHING;
     }
-    if (!is_kept(next) && now_ms < next->keep_ms && !rootload_is_way_back(next, &next->seen)) return ROOTSWAP_NOTHING;
+    if (!is_kept(next) && sight->now_ms < next->keep_ms && !rootload_is_way_back(next, &next->seen)) return ROOTSWAP_NOTHING;
     take_number(next, next->seen.order.number);
-    return load_next(next);
+    return count_try(next, sight->data) ? load_next(next) : refused(next, "its answer cannot be written into the data directory");
 }
 
 static rootswap_found seat_on(rootload_next *next, const root_config **config) {
@@ -121,16 +127,39 @@ static rootswap_found look(void *context, const rootswap_sight *sight, const roo
     next->look_ms = sight->now_ms + ROOTLOAD_LOOK_MS;
     keep_running(next, sight->now_ms);
     leave_before(next);
-    found = look_for_order(next, sight->now_ms);
+    found = look_for_order(next, sight);
     if (next->unwritten && !rootload_answer_keep(next, sight->data)) rootload_refuse(next, "its answer cannot be written into the data directory");
     return found;
 }
 
-static bool trying(void *context, const rootswap_sight *sight) {
+static bool instead(void *context, const root_config **config) {
     rootload_next *next = context;
-    next->answer.tries++;
-    rootload_answered(next, ROOTANSWER_TRYING, "");
-    return rootload_answer_keep(next, sight->data);
+    if (!rootload_instead(next)) return false;
+    *config = &next->seats[next->running].config;
+    rootload_tell_loaded(next->host->program, &next->files[next->running]);
+    return true;
+}
+
+static bool keep_place(rootload_next *next, const ports_kfs_t *data, rootanswer_place place) {
+    const rootanswer_place before = next->answer.begun;
+    next->answer.begun = place;
+    if (rootload_answer_keep(next, data)) return true;
+    next->answer.begun = before;
+    return false;
+}
+
+static bool begins(void *context, const rootswap_sight *sight, const rawfile_place *place) {
+    return keep_place(context, sight->data, (rootanswer_place){.offset = place->offset, .group = place->group, .crc = place->crc});
+}
+
+static bool begun(void *context, rawfile_place *place) {
+    const rootload_next *next = context;
+    *place = (rawfile_place){.offset = next->answer.begun.offset, .group = next->answer.begun.group, .crc = next->answer.begun.crc};
+    return rootanswer_has_begun(&next->answer.begun);
+}
+
+static bool settled(void *context, const rootswap_sight *sight) {
+    return keep_place(context, sight->data, (rootanswer_place){.offset = 0});
 }
 
 static bool wants_back(void *context, const rootswap_sight *sight) {
@@ -157,5 +186,6 @@ static void ended(void *context, const rootswap_ended *how) {
 }
 
 rootswap_port rootload_next_port(rootload_next *next) {
-    return (rootswap_port){.context = next, .look = look, .trying = trying, .wants_back = wants_back, .ended = ended};
+    return (rootswap_port){.context = next, .look = look, .instead = instead, .begins = begins, .begun = begun, .settled = settled,
+                           .wants_back = wants_back, .ended = ended};
 }

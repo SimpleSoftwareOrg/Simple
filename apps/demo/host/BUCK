@@ -134,7 +134,7 @@ c_test(
         ":rooms",
         ":steps_kit",
         "//apps/demo/file:demo_a_so_bytes",
-        "//apps/demo/file:demo_b_so_bytes",
+        "//apps/demo/file:demo_more_so_bytes",
     ],
 )
 

@@ -43,13 +43,6 @@ const char *rootswap_part(const void *place) {
     return NULL;
 }
 
-static int32_t start(const root_words *words) {
-    int32_t code = root_begin(&rootswap_one.running, words);
-    if (code == ROOT_GOING) code = root_start(&rootswap_one.running);
-    if (code == ROOT_GOING) code = root_serve_begin(&rootswap_one.running);
-    return code;
-}
-
 int32_t rootswap_main(const root_config *config, const rootswap_port *port, const root_words *words) {
     const root_world *world = root_world_real();
     root_crew crew;
@@ -60,7 +53,7 @@ int32_t rootswap_main(const root_config *config, const rootswap_port *port, cons
     rootswap_watch(&rootswap_one, world);
     rootswap_one.running = (root_job){.world = &rootswap_one.world, .memory = &rootswap_memories[0], .config = config};
     rootswap_one.other = (root_job){.world = &rootswap_one.world, .memory = &rootswap_memories[1]};
-    code = start(words);
+    code = rootswap_start(&rootswap_one);
     while (code == ROOT_GOING) code = rootswap_turn(&rootswap_one);
     crew = root_crew_of(&rootswap_one.running);
     return root_exit(&crew, code);

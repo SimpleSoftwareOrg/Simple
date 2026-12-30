@@ -207,7 +207,7 @@ static bool https_take(void *self, const evhost_delivery *delivery) {
 static uint32_t https_idle(const void *self) {
     const https *driver = self;
     if (!ready(driver)) return UINT32_MAX;
-    return driver->count > 0 || drv_inlet_holding(&driver->inlet) ? 0u : UINT32_MAX;
+    return (driver->count > 0 && !driver->indoors) || drv_inlet_holding(&driver->inlet) ? 0u : UINT32_MAX;
 }
 
 static bool https_busy(const void *self) {
@@ -220,7 +220,8 @@ static void https_turn(void *self, const drv_turn *turn) {
     https_slot *slot;
     if (!ready(driver) || turn == NULL) return;
     driver->starts = turn->starts;
-    if (drv_inlet_retry(&driver->inlet) != DRV_PUSHED || driver->count == 0) return;
+    driver->indoors = turn->indoors;
+    if (drv_inlet_retry(&driver->inlet) != DRV_PUSHED || driver->count == 0 || driver->indoors) return;
     slot = &driver->queue[driver->first];
     https_serve(driver, slot);
     https_wipe(slot, sizeof *slot);

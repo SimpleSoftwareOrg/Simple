@@ -59,6 +59,7 @@ __attribute__((warn_unused_result)) uint8_t rootload_other(const rootload_next *
 __attribute__((warn_unused_result)) const char *rootload_name_of(const rootload_next *next, const void *place);
 __attribute__((warn_unused_result)) bool rootload_leave(rootload_next *next);
 __attribute__((warn_unused_result)) const char *rootload_first(rootload_next *next);
+__attribute__((warn_unused_result)) bool rootload_instead(rootload_next *next);
 void rootload_answer_load(rootload_next *next, const char *data_folder);
 __attribute__((warn_unused_result)) bool rootload_answer_keep(rootload_next *next, const ports_kfs_t *data);
 void rootload_answered(rootload_next *next, rootanswer_state state, const char *sentence);

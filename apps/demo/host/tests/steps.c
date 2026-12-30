@@ -49,8 +49,10 @@ static bool begin(int32_t process) {
     return ptrace(PTRACE_SETOPTIONS, process, NULL, (void *)(intptr_t)(PTRACE_O_TRACESYSGOOD | PTRACE_O_EXITKILL)) == 0;
 }
 
-static bool is_counted(int32_t process, const steps_order *order, int64_t *call) {
-    return begins_a_call(process, call) && (order->every_call || leaves_a_trace(*call));
+static bool is_counted(int32_t process, steps_order *order, int64_t *call) {
+    if (!begins_a_call(process, call)) return false;
+    if (*call == SYS_memfd_create && order->files_before > 0) order->files_before--;
+    return order->files_before == 0 && (order->every_call || leaves_a_trace(*call));
 }
 
 steps_seen steps_follow(int32_t process, steps_order order) {

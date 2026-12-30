@@ -11,6 +11,7 @@
 enum { TURNS_MOST = 1000, FOLDER_MODE = 0700, READ_MODE = 0500 };
 
 rootload_next next_kit;
+const rawfile_place next_kit_place = {.offset = 4096, .group = 12, .crc = 77};
 
 static const rootload_host host = {.program = "demo", .rooms = demo_rooms, .pages = demo_room_pages, .own_folder_allowed = true, .local_allowed = true};
 
@@ -53,10 +54,22 @@ rootswap_found next_kit_look(uint64_t now_ms) {
     return found == ROOTSWAP_FOUND && config == NULL ? ROOTSWAP_GOING : found;
 }
 
-bool next_kit_try(uint64_t now_ms) {
+bool next_kit_begin(uint64_t now_ms) {
     const rootswap_port port = rootload_next_port(&next_kit);
     const rootswap_sight sight = sight_of(now_ms);
-    return port.trying(port.context, &sight);
+    return port.begins(port.context, &sight, &next_kit_place);
+}
+
+bool next_kit_settle(uint64_t now_ms) {
+    const rootswap_port port = rootload_next_port(&next_kit);
+    const rootswap_sight sight = sight_of(now_ms);
+    return port.settled(port.context, &sight);
+}
+
+bool next_kit_instead(void) {
+    const rootswap_port port = rootload_next_port(&next_kit);
+    const root_config *config = NULL;
+    return port.instead(port.context, &config) && config != NULL;
 }
 
 bool next_kit_wants_back(uint64_t now_ms) {
@@ -71,7 +84,7 @@ void next_kit_end(rootswap_ended how) {
 }
 
 bool next_kit_switch(uint64_t now_ms) {
-    if (next_kit_look(now_ms) != ROOTSWAP_FOUND || !next_kit_try(now_ms)) return false;
+    if (next_kit_look(now_ms) != ROOTSWAP_FOUND || !next_kit_begin(now_ms) || !next_kit_settle(now_ms)) return false;
     next_kit_end((rootswap_ended){.end = ROOTSWAP_SWITCHED, .sentence = ""});
     return true;
 }

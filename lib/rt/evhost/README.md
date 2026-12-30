@@ -20,6 +20,7 @@ Source files, by concern:
 | `src/evhost_open.c` | `evhost_open`: the open sequence |
 | `src/evhost_beside.c` | the fold beside a host that serves: `evhost_beside_open`, `evhost_beside_turn`, `evhost_beside_close` |
 | `src/evhost_resume.c` | what an open with `config.resume` checks and takes over |
+| `src/evhost_put_back.c` | `evhost_put_back`: puts aside what a host wrote behind a place |
 | `src/evhost_start.c` | the OPEN group, redelivery, the start group |
 | `src/evhost_version.c` | the version that wrote a record: the digests of the config, the number at a start, `rt.version`, the stamp after a step |
 | `src/evhost_group.c` | one group: wall stamp, budget check, one step, the `check_states` digest |
@@ -295,6 +296,12 @@ after that turn: at most (`group_max` + 40) bytes for each run of the drain, and
 After that the open is the usual one: `evlink_begin`, the OPEN group, the last group delivered again, `rt.version` and `rt.started`.
 **A new backfill link** therefore begins at the first record as after any start, and that reading is not part of the fold beside: the
 first `evhost_run` that looks at this target reads the file up to the next record for it, in one call. In a large file this is a pause.
+
+**The way back.** A version that was opened this way writes records that the version before may not be able to read: `evhost_open` of an older version is
+`EVHOST_LINKS` while a record of a newer route waits. Keep `beside.reader.place` before the new version is opened. As long as nobody was answered,
+`evhost_put_back(&config, &place)` on the closed file puts everything behind that place into `<file>.cut` (`rawfile_set_aside`) and cuts the event file back, so
+the version before finds the file as it left it. It reads only what stands behind the place. Whether somebody was answered only the caller knows.
+A second call does nothing. `EVHOST_PLACE`: the place is not in this file, nothing is cut. `EVHOST_UNSAVED`: the side file is full or cannot be written, nothing is cut.
 
 **What is checked.** For the fold: the serving host is open; same `files`, same name, same file value (`EVHOST_ARG`, `EVHOST_PLACE`);
 memory, tables, `head_rows` (`EVHOST_ARG`) and the states of every instance (`EVHOST_STATES`) do not meet those of the serving host.

@@ -15,11 +15,18 @@ __attribute__((warn_unused_result)) uint64_t rootswap_now(const rootswap *swap);
 __attribute__((warn_unused_result)) bool rootswap_prepare(rootswap *swap, const root_config *config);
 __attribute__((warn_unused_result)) rootswap_sight rootswap_seen(const rootswap *swap);
 void rootswap_watch(rootswap *swap, const root_world *real);
-void rootswap_say(rootswap *swap, const char *sentence, bool with_reason);
+void rootswap_say(rootswap *swap, const char *sentence);
+void rootswap_say_why(rootswap *swap, const char *sentence, evhost_rc result);
 void rootswap_refuse(rootswap *swap, bool wanted);
+__attribute__((warn_unused_result)) int32_t rootswap_refuse_for(rootswap *swap, const char *sentence, evhost_rc result);
 void rootswap_forget(rootswap *swap, rootswap_ended ended);
 __attribute__((warn_unused_result)) int32_t rootswap_switch(rootswap *swap);
 __attribute__((warn_unused_result)) int32_t rootswap_back(rootswap *swap, bool wanted);
-void rootswap_open(rootswap *swap);
+__attribute__((warn_unused_result)) int32_t rootswap_open(rootswap *swap);
+__attribute__((warn_unused_result)) int32_t rootswap_start(rootswap *swap);
+__attribute__((warn_unused_result)) int32_t rootswap_put_back(rootswap *swap, const rawfile_place *place);
+__attribute__((warn_unused_result)) bool rootswap_seat(rootswap *swap, const root_config *config);
+void rootswap_turn_round(rootswap *swap);
+void rootswap_drop_other(rootswap *swap);
 
 #endif

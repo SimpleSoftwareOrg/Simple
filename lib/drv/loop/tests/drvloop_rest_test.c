@@ -27,6 +27,16 @@ static void t_a_shut_loop_lets_no_driver_accept_until_it_is_open_again(ctest_t *
     CHECK(test, fake_drivers[0].turns[1].accept && fake_drivers[1].turns[1].accept);
 }
 
+static void t_a_loop_indoors_tells_every_driver(ctest_t *test) {
+    CHECK(test, open_quiet());
+    drvloop_indoors(&fx_loop, true);
+    CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_OK);
+    CHECK(test, fake_drivers[0].turns[0].indoors && fake_drivers[1].turns[0].indoors);
+    drvloop_indoors(&fx_loop, false);
+    CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_OK);
+    CHECK(test, !fake_drivers[0].turns[1].indoors && !fake_drivers[1].turns[1].indoors);
+}
+
 static void t_a_loop_in_a_hurry_never_waits(ctest_t *test) {
     CHECK(test, open_quiet());
     CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_OK);
@@ -75,6 +85,7 @@ static void t_low_space_is_no_rest(ctest_t *test) {
 
 CTEST_SUITE("drvloop_rest",
             {"a_shut_loop_lets_no_driver_accept_until_it_is_open_again", t_a_shut_loop_lets_no_driver_accept_until_it_is_open_again},
+            {"a_loop_indoors_tells_every_driver", t_a_loop_indoors_tells_every_driver},
             {"a_loop_in_a_hurry_never_waits", t_a_loop_in_a_hurry_never_waits},
             {"a_loop_rests_only_when_nothing_is_open", t_a_loop_rests_only_when_nothing_is_open},
             {"an_input_that_waits_is_no_rest", t_an_input_that_waits_is_no_rest},
