@@ -20,7 +20,7 @@ bool evfollow_kit_start(uint64_t seed) {
     if (simfs_storage_bytes(EVFOLLOW_KIT_FILES, EVFOLLOW_KIT_DATA_CAP) > EVFOLLOW_KIT_STORE_BYTES) return false;
     simrng_seed(&g_random, seed);
     g_port = simfs_port(&g_disk);
-    return simfs_init(&g_disk, g_store, sizeof g_store, EVFOLLOW_KIT_FILES, EVFOLLOW_KIT_DATA_CAP);
+    return simfs_init(&g_disk, (simfs_storage){g_store, sizeof g_store}, EVFOLLOW_KIT_FILES, EVFOLLOW_KIT_DATA_CAP);
 }
 
 void evfollow_kit_use(ports_kfs_t port) {

@@ -41,7 +41,7 @@ static bool rig(uint32_t nf, size_t cap) {
     if (b == 0 || b > STORE_MAX) return false;
     memset(g_raw, GB, sizeof g_raw);
     g_bytes = b;
-    ok = simfs_init(&g_fs, g_raw + GUARD, b, nf, cap);
+    ok = simfs_init(&g_fs, (simfs_storage){g_raw + GUARD, b}, nf, cap);
     g_k = simfs_port(&g_fs);
     return ok;
 }
@@ -71,21 +71,25 @@ static void t_ctx_is_fs(ctest_t *t) {
     CHECK(t, simfs_port(&g_fs).ctx == k.ctx);
 }
 
+static bool ops_present(const ports_kfs_ops_t *ops) {
+    return ops->read_all != NULL && ops->replace != NULL && ops->append_sync != NULL &&
+           ops->list != NULL && ops->remove != NULL && ops->free_bytes != NULL;
+}
+
 static void t_null_fs_port(ctest_t *t) {
     ports_kfs_t k = simfs_port(NULL);
     CHECK(t, rig(NF, CAP));
     CHECK(t, k.ctx == NULL);
     CHECK(t, k.ops != NULL);
     if (k.ops == NULL) return;
-    CHECK(t, k.ops->read_all != NULL && k.ops->replace != NULL && k.ops->append_sync != NULL);
-    CHECK(t, k.ops->list != NULL && k.ops->remove != NULL && k.ops->free_bytes != NULL);
+    CHECK(t, ops_present(k.ops));
 }
 
 static void t_two_instances(ctest_t *t) {
     static simfs_t other;
     ports_kfs_t a, b;
     CHECK(t, rig(NF, CAP));
-    CHECK(t, simfs_init(&other, g_raw + GUARD, g_bytes, NF, CAP));
+    CHECK(t, simfs_init(&other, (simfs_storage){g_raw + GUARD, g_bytes}, NF, CAP));
     a = simfs_port(&g_fs);
     b = simfs_port(&other);
     CHECK(t, a.ctx != b.ctx);

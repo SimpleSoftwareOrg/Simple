@@ -215,12 +215,9 @@ static bool fixture_process_start(void) {
 
 bool hookserve_test_start(void) {
     memset(&fixture_book, 0, sizeof fixture_book);
-    if (!simfs_init(&fixture_event_fs, fixture_event_storage, sizeof fixture_event_storage, EVENT_FILES,
-                    EVENT_DATA_BYTES)) return false;
-    if (!simfs_init(&fixture_blob_fs, fixture_blob_storage, sizeof fixture_blob_storage, BLOB_FILES,
-                    BLOB_DATA_BYTES)) return false;
-    if (!simfs_init(&fixture_secret_fs, fixture_secret_storage, sizeof fixture_secret_storage, SECRET_FILES,
-                    SECRET_DATA_BYTES)) return false;
+    if (!simfs_init(&fixture_event_fs, (simfs_storage){fixture_event_storage, sizeof fixture_event_storage}, EVENT_FILES, EVENT_DATA_BYTES)) return false;
+    if (!simfs_init(&fixture_blob_fs, (simfs_storage){fixture_blob_storage, sizeof fixture_blob_storage}, BLOB_FILES, BLOB_DATA_BYTES)) return false;
+    if (!simfs_init(&fixture_secret_fs, (simfs_storage){fixture_secret_storage, sizeof fixture_secret_storage}, SECRET_FILES, SECRET_DATA_BYTES)) return false;
     simclock_init(&fixture_clock, CLOCK_START_MS);
     simclock_wall_set(&fixture_clock, FIXTURE_WALL_SECONDS, 0);
     simrng_seed(&fixture_random, RANDOM_SEED);

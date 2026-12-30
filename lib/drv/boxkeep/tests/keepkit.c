@@ -198,7 +198,7 @@ keepkit *keepkit_begin_world(const char *program, uint64_t seed) {
     kit.program = program;
     kit.boot = KEEPKIT_BOOT;
     kit.holder = -1;
-    testfit_sure(simfs_init(&kit.disk, kit_storage, sizeof kit_storage, KEEPKIT_FILES, KEEPKIT_DISK_BYTES));
+    testfit_sure(simfs_init(&kit.disk, (simfs_storage){kit_storage, sizeof kit_storage}, KEEPKIT_FILES, KEEPKIT_DISK_BYTES));
     simclock_init(&kit.clock, KEEPKIT_START_MS);
     testfit_sure(simproc_init(&kit.world, simclock_port(&kit.clock), seed));
     kit_add_programs();

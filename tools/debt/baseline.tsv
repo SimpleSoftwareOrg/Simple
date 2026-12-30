@@ -70,11 +70,6 @@
 1	11	cyclomatic-complexity	//lib/sim/simclock:simclock_port_shape_test	lib/sim/simclock/tests/simclock_port_shape_test.c	t_mono_port	{"limit":10}
 1	15	cyclomatic-complexity	//lib/sim/simclock:simclock_port_shape_test	lib/sim/simclock/tests/simclock_port_shape_test.c	t_null_object_ports	{"limit":10}
 1	11	cyclomatic-complexity	//lib/sim/simclock:simclock_port_shape_test	lib/sim/simclock/tests/simclock_port_shape_test.c	t_wall_port	{"limit":10}
-1	11	cyclomatic-complexity	//lib/sim/simfs:simfs_canary_test	lib/sim/simfs/tests/simfs_canary_test.c	t_good_client_survives_io_faults	{"limit":10}
-1	15	cyclomatic-complexity	//lib/sim/simfs:simfs_init_test	lib/sim/simfs/tests/simfs_init_test.c	t_fault_arming	{"limit":10}
-1	12	cyclomatic-complexity	//lib/sim/simfs:simfs_init_test	lib/sim/simfs/tests/simfs_init_test.c	t_init_rejects	{"limit":10}
-1	12	cyclomatic-complexity	//lib/sim/simfs:simfs_list_test	lib/sim/simfs/tests/simfs_list_test.c	t_paging	{"limit":10}
-1	11	cyclomatic-complexity	//lib/sim/simfs:simfs_port_test	lib/sim/simfs/tests/simfs_port_test.c	t_null_fs_port	{"limit":10}
 1	11	cyclomatic-complexity	//lib/sim/simfs_tab:simfs_tab_test	lib/sim/simfs_tab/tests/simfs_tab_test.c	t_data_and_offsets	{"limit":10}
 1	12	cyclomatic-complexity	//lib/sim/simfs_tab:simfs_tab_test	lib/sim/simfs_tab/tests/simfs_tab_test.c	t_erase	{"limit":10}
 1	11	cyclomatic-complexity	//lib/sim/simfs_tab:simfs_tab_test	lib/sim/simfs_tab/tests/simfs_tab_test.c	t_insert_and_mode	{"limit":10}
@@ -187,16 +182,6 @@
 1	21	function-length	//lib/mod/outcall:bench	lib/mod/outcall/tests/outcall_codec.c	codec_on_go	{"limit":20}
 1	25	function-length	//lib/rt/evhost:host_kit	lib/rt/evhost/tests/kit.c	config_in	{"limit":20}
 1	21	function-length	//lib/rt/rawfile:rawfile_side	lib/rt/rawfile/tests/rawfile_side.c	side_read	{"limit":20}
-1	22	function-length	//lib/sim/simfs:simfs	lib/sim/simfs/src/simfs.c	kfs_append	{"limit":20}
-1	22	function-length	//lib/sim/simfs:simfs	lib/sim/simfs/src/simfs.c	kfs_list	{"limit":20}
-1	27	function-length	//lib/sim/simfs:simfs	lib/sim/simfs/src/simfs.c	kfs_read_all	{"limit":20}
-1	29	function-length	//lib/sim/simfs:simfs	lib/sim/simfs/src/simfs.c	kfs_read_at	{"limit":20}
-1	26	function-length	//lib/sim/simfs:simfs	lib/sim/simfs/src/simfs.c	simfs_fault	{"limit":20}
-1	34	function-length	//lib/sim/simfs:simfs_args_test	lib/sim/simfs/tests/simfs_args_test.c	t_invalid_names	{"limit":30}
-1	34	function-length	//lib/sim/simfs:simfs_args_test	lib/sim/simfs/tests/simfs_args_test.c	t_null_arguments	{"limit":30}
-1	34	function-length	//lib/sim/simfs:simfs_init_test	lib/sim/simfs/tests/simfs_init_test.c	t_zero_state	{"limit":30}
-1	41	function-length	//lib/sim/simfs:simfs_list_test	lib/sim/simfs/tests/simfs_list_test.c	t_after_rule	{"limit":30}
-1	41	function-length	//lib/sim/simfs:simfs_list_test	lib/sim/simfs/tests/simfs_list_test.c	t_paging	{"limit":30}
 1	51	function-length	//lib/sim/simfs_tab:simfs_tab_test	lib/sim/simfs_tab/tests/simfs_tab_test.c	t_data_and_offsets	{"limit":30}
 1	47	function-length	//lib/sim/simfs_tab:simfs_tab_test	lib/sim/simfs_tab/tests/simfs_tab_test.c	t_erase	{"limit":30}
 1	42	function-length	//lib/sim/simfs_tab:simfs_tab_test	lib/sim/simfs_tab/tests/simfs_tab_test.c	t_insert_and_mode	{"limit":30}
@@ -522,12 +507,6 @@
 1	5	parameter-count	//lib/sim/simfs:simfs	lib/sim/simfs/src/simfs.c	kfs_read_all	{"limit":4}
 1	6	parameter-count	//lib/sim/simfs:simfs	lib/sim/simfs/src/simfs.c	kfs_read_at	{"limit":4}
 1	5	parameter-count	//lib/sim/simfs:simfs	lib/sim/simfs/src/simfs.c	kfs_replace	{"limit":4}
-1	6	parameter-count	//lib/sim/simfs:simfs	lib/sim/simfs/src/simfs.c	list_args_bad	{"limit":4}
-1	5	parameter-count	//lib/sim/simfs:simfs	lib/sim/simfs/src/simfs.c	locate	{"limit":4}
-1	5	parameter-count	//lib/sim/simfs:simfs	lib/sim/simfs/src/simfs.c	simfs_init	{"limit":4}
-1	6	parameter-count	//lib/sim/simfs:simfs_at_test	lib/sim/simfs/tests/simfs_at_test.c	window	{"limit":4}
-1	5	parameter-count	//lib/sim/simfs:simfs_list_test	lib/sim/simfs/tests/simfs_list_test.c	lst	{"limit":4}
-1	5	parameter-count	//lib/sim/simfs:simfs_model_test	lib/sim/simfs/tests/simfs_model_test.c	run_model	{"limit":4}
 1	5	parameter-count	//lib/sim/simfs_tab:simfs_tab	lib/sim/simfs_tab/src/simfs_tab.c	simtab_set_data	{"limit":4}
 1	5	parameter-count	//lib/sim/simrng:simrng_below_test	lib/sim/simrng/tests/simrng_below_test.c	check_uniform	{"limit":4}
 1	0	plain-char-arithmetic	//systems/money/pos/view_categories:model	systems/money/pos/view_categories/tests/view_categories_model.c		{}
@@ -781,12 +760,6 @@
 1	38	statement-count	//lib/sim/simclock:simclock_wall_test	lib/sim/simclock/tests/simclock_wall_test.c	t_set_reads_back	{"limit":30}
 1	51	statement-count	//lib/sim/simclock:simclock_wall_test	lib/sim/simclock/tests/simclock_wall_test.c	t_wall_follows_advance	{"limit":30}
 1	46	statement-count	//lib/sim/simclock:simclock_wall_test	lib/sim/simclock/tests/simclock_wall_test.c	t_wall_saturation	{"limit":30}
-1	21	statement-count	//lib/sim/simfs:simfs	lib/sim/simfs/src/simfs.c	kfs_read_at	{"limit":20}
-1	31	statement-count	//lib/sim/simfs:simfs_args_test	lib/sim/simfs/tests/simfs_args_test.c	t_invalid_names	{"limit":30}
-1	32	statement-count	//lib/sim/simfs:simfs_args_test	lib/sim/simfs/tests/simfs_args_test.c	t_null_arguments	{"limit":30}
-1	31	statement-count	//lib/sim/simfs:simfs_init_test	lib/sim/simfs/tests/simfs_init_test.c	t_zero_state	{"limit":30}
-1	39	statement-count	//lib/sim/simfs:simfs_list_test	lib/sim/simfs/tests/simfs_list_test.c	t_after_rule	{"limit":30}
-1	37	statement-count	//lib/sim/simfs:simfs_list_test	lib/sim/simfs/tests/simfs_list_test.c	t_paging	{"limit":30}
 1	49	statement-count	//lib/sim/simfs_tab:simfs_tab_test	lib/sim/simfs_tab/tests/simfs_tab_test.c	t_data_and_offsets	{"limit":30}
 1	45	statement-count	//lib/sim/simfs_tab:simfs_tab_test	lib/sim/simfs_tab/tests/simfs_tab_test.c	t_erase	{"limit":30}
 1	40	statement-count	//lib/sim/simfs_tab:simfs_tab_test	lib/sim/simfs_tab/tests/simfs_tab_test.c	t_insert_and_mode	{"limit":30}

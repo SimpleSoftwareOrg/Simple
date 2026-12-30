@@ -203,8 +203,8 @@ static bool root_hooks_test_prepare(bool client) {
     root_hooks_app_reset();
     memset(&root_hooks_test_connection, 0, sizeof root_hooks_test_connection);
     if (!plis_init(&root_hooks_test_listener, root_hooks_test_net(), NULL)) return false;
-    if (!simfs_init(&drv_root_fx_blob_fs, root_hooks_test_blob_storage, sizeof root_hooks_test_blob_storage,
-                    ROOT_HOOKS_TEST_BLOB_FILES, ROOT_HOOKS_TEST_BLOB_BYTES)) return false;
+    if (!simfs_init(&drv_root_fx_blob_fs, 
+        (simfs_storage){root_hooks_test_blob_storage, sizeof root_hooks_test_blob_storage}, ROOT_HOOKS_TEST_BLOB_FILES, ROOT_HOOKS_TEST_BLOB_BYTES)) return false;
     if (!fx_write_credentials(ROOT_HOOKS_TEST_CREDENTIALS)) return false;
     fx_world.hooks_listener = &root_hooks_test_listener;
     fx_set_application(root_hooks_app_with_front());

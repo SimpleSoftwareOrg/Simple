@@ -24,7 +24,7 @@ char *kit_room(void) { return kit_room_memory; }
 
 ports_kfs_t kit_dir(void) {
     if (!kit_disk_ready) {
-        kit_disk_ready = simfs_init(&kit_disk, kit_disk_memory, sizeof kit_disk_memory, KIT_FILES, KIT_DATA);
+        kit_disk_ready = simfs_init(&kit_disk, (simfs_storage){kit_disk_memory, sizeof kit_disk_memory}, KIT_FILES, KIT_DATA);
     }
     return simfs_port(&kit_disk);
 }

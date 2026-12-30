@@ -68,7 +68,7 @@ bool collect_kit_start(void) {
     memset(&kit_collect, 0, sizeof kit_collect);
     kit_file_count = 0;
     kit_listed = KIT_FILES;
-    if (!simfs_init(&kit_state, kit_store, sizeof kit_store, 4, KIT_DATA_BYTES)) return false;
+    if (!simfs_init(&kit_state, (simfs_storage){kit_store, sizeof kit_store}, 4, KIT_DATA_BYTES)) return false;
     kit_collect.state = simfs_port(&kit_state);
     kit_collect.sources.read_at = read_file;
     kit_collect.seen = (usage_seen){kit_keys, kit_digests, KIT_SLOTS, COLLECT_KIT_IDS, 0};

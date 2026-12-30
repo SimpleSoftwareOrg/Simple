@@ -43,7 +43,6 @@
 1	0	discarded-result	//lib/sim/fleetsim:fleetsim	lib/sim/fleetsim/src/fleetsim_head.c	fleetsim_send	{}
 1	0	discarded-result	//lib/sim/fleetsim:fleetsim	lib/sim/fleetsim/src/fleetsim_node.c	store	{}
 1	0	discarded-result	//lib/sim/fleetsim:fleetsweep_kit	lib/sim/fleetsim/tests/fleetsweep.c	simrng_u64	{}
-1	0	discarded-result	//lib/sim/simfs:simfs	lib/sim/simfs/src/simfs.c	step	{}
 1	0	discarded-result	//lib/view/shell:shell	lib/view/shell/src/shell_follow.c	follow_one	{}
 1	0	discarded-result	//systems/demo_kiosk/desk/desk:desk	systems/demo_kiosk/desk/desk/src/desk_on.c	desk_emit_answer	{}
 1	0	discarded-result	//systems/demo_kiosk/desk/desk:desk	systems/demo_kiosk/desk/desk/src/desk_on.c	desk_emit_waiting	{}
@@ -945,7 +944,6 @@
 1	22	statement-count	//lib/fmt/talkform:talkform	lib/fmt/talkform/src/talkform_write.c	put_value	{"limit":20}
 1	28	statement-count	//lib/mod/signin/fetch:bench	lib/mod/signin/fetch/tests/signin_fetch_bench.c	note_one	{"limit":20}
 1	25	statement-count	//lib/sim/landline:world	lib/sim/landline/tests/landline_world.c	deliver	{"limit":20}
-1	22	statement-count	//lib/sim/simfs:simfs	lib/sim/simfs/src/simfs.c	simfs_fault	{"limit":20}
 1	21	statement-count	//lib/view/argpick:kit	lib/view/argpick/tests/kit.c	kit_show	{"limit":20}
 1	25	statement-count	//systems/money/bank/payreq:model	systems/money/bank/payreq/tests/payreq_fuzz_world.c	payreq_fuzz_place	{"limit":20}
 1	26	statement-count	//systems/money/books/fiscal:model	systems/money/books/fiscal/tests/fiscal_fuzz_records.c	spoil_device	{"limit":20}

@@ -35,7 +35,7 @@ static _Alignas(8) evplan_instance g_instances[KIT_PLANS][KIT_INSTANCES];
 bool link_kit_start(void) {
     if (simfs_storage_bytes(KIT_FILES, KIT_DATA_CAP) > KIT_STORE_BYTES) return false;
     simrng_seed(&g_rng, 7);
-    return simfs_init(&g_fs, g_store, sizeof g_store, KIT_FILES, KIT_DATA_CAP);
+    return simfs_init(&g_fs, (simfs_storage){g_store, sizeof g_store}, KIT_FILES, KIT_DATA_CAP);
 }
 
 simfs_t *link_kit_fs(void) {

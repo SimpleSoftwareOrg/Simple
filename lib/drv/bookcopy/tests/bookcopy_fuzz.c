@@ -170,7 +170,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     saw_have = false;
     has_frame = false;
     in_len = 0;
-    require(simfs_init(&disk, storage, sizeof storage, 8, 512000));
+    require(simfs_init(&disk, (simfs_storage){storage, sizeof storage}, 8, 512000));
     require(open_receiver());
     for (size_t offset = 0; offset + OP_BYTES <= size && offset < OPS_MOST * OP_BYTES; offset += OP_BYTES) {
         run_op(data + offset);
