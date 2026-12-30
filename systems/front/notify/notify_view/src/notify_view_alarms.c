@@ -62,8 +62,9 @@ static void alarms_open(rows *builder, const notify_view_subject *subject) {
 }
 
 static void alarms_over(rows *builder, const notify_view_subject *subject) {
-    const watchbook_row *row;
-    for (uint32_t back = 0; back < NOTIFY_VIEW_ALARMS_OVER && (row = watchbook_past_at(subject->book, back)) != NULL; back++) {
+    for (uint32_t back = 0; back < NOTIFY_VIEW_ALARMS_OVER; back++) {
+        const watchbook_row *row = watchbook_past_at(subject->book, back);
+        if (row == NULL) return;
         if (alarm_in_days(row, subject->answered)) alarm_put(builder, row);
     }
 }
