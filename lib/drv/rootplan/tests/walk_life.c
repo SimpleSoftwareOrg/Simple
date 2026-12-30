@@ -47,12 +47,11 @@ static void count(walk_world *world) {
 }
 
 static void fail_start(walk_world *world, bool outside) {
-    if (outside) {
-        if (!rootplan_stops(&world->plan, &world->disk.port) && !is_dead(world)) walk_blame(world, "a try cannot be taken back");
-        walk_dies(world, WALK_ENDED_WELL);
-        return;
-    }
-    walk_dies(world, rootplan_gives_up(&world->plan, &world->disk.port) || is_dead(world) ? WALK_ENDED_BADLY : WALK_STAYS_DOWN);
+    const bool is_told = outside ? rootplan_stops(&world->plan, &world->disk.port) : rootplan_gives_up(&world->plan, &world->disk.port);
+    if (is_dead(world)) return;
+    if (outside && !is_told) walk_blame(world, "a try cannot be taken back");
+    if (outside) walk_dies(world, WALK_ENDED_WELL);
+    else walk_dies(world, is_told ? WALK_ENDED_BADLY : WALK_STAYS_DOWN);
 }
 
 static void begins(walk_world *world, uint8_t app) {
