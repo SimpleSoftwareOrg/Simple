@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "systems/inbox/sources/hooks_in/src/hooks_in_internal.h"
 
 bool hooks_in_reader_open(hooks_in_reader *reader, core_str_t body) {
@@ -79,21 +80,10 @@ bool hooks_in_read_id(const hooks_in_reader *reader, jpull_kind_t kind, char roo
 }
 
 bool hooks_in_read_u63(const hooks_in_reader *reader, jpull_kind_t kind, int64_t *out_value) {
-    uint64_t acc = 0;
-    uint64_t limit = (uint64_t)INT64_MAX;
-    core_str_t text;
+    uint64_t value = 0;
     if (kind != JP_NUMBER || reader->tok.overlong) return false;
-    text = reader->tok.text;
-    if (text.len == 0 || text.ptr == NULL) return false;
-    for (size_t index = 0; index < text.len; index++) {
-        unsigned char byte = (unsigned char)text.ptr[index];
-        uint64_t digit;
-        if (byte < '0' || byte > '9') return false;
-        digit = (uint64_t)(byte - '0');
-        if (acc > (limit - digit) / 10U) return false;
-        acc = acc * 10U + digit;
-    }
-    *out_value = (int64_t)acc;
+    if (!core_parse_u64(reader->tok.text, &value) || value > INT64_MAX) return false;
+    *out_value = (int64_t)value;
     return true;
 }
 

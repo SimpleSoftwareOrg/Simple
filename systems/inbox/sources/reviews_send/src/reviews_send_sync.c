@@ -2,10 +2,10 @@
 
 #include "systems/inbox/sources/reviews_send/src/reviews_send_internal.h"
 
-static void reviews_send_emit_ended(ev_out *out, const uint8_t reply_id[16],
+static void reviews_send_emit_ended(ev_out *out, const uint8_t reply_id[SOURCES_REPLY_ID_BYTES],
                                     uint8_t outcome, uint8_t reason) {
     sources_send_ended ended = {.outcome = outcome, .reason = reason};
-    memcpy(ended.reply_id, reply_id, 16U);
+    memcpy(ended.reply_id, reply_id, SOURCES_REPLY_ID_BYTES);
     reviews_send_emit_send_ended(out, &ended);
 }
 
@@ -14,7 +14,7 @@ bool reviews_send_emit_call(ev_out *out, uint32_t last_call, const reviews_send_
     outcall_want want;
     memset(&arg, 0, sizeof arg);
     arg.send_seq = item->send_seq;
-    memcpy(arg.reply_id, item->reply_id, 16U);
+    memcpy(arg.reply_id, item->reply_id, SOURCES_REPLY_ID_BYTES);
     memset(&want, 0, sizeof want);
     want.call = reviews_send_next_call(last_call);
     want.service = SOURCES_SERVICE_REVIEWS_SEND;
@@ -57,7 +57,7 @@ void reviews_send_on_send_wanted(const ev_view *view, const ev_head *head,
     if (reviews_send_has_active(book)) return;
     memset(&staged, 0, sizeof staged);
     staged.send_seq = event->send_seq;
-    memcpy(staged.reply_id, event->reply_id, 16U);
+    memcpy(staged.reply_id, event->reply_id, SOURCES_REPLY_ID_BYTES);
     (void)reviews_send_emit_item_want(out, book->last_call, &staged, 0U);
 }
 
@@ -158,7 +158,7 @@ static void reviews_send_finish_done(ev_out *out, const reviews_send_item *item,
     if (item->token_step == REVIEWS_SEND_TOKEN_ASKED && done_arg.fail_reason == 0U) {
         done_arg.fail_reason = SOURCES_SEND_FAIL_NOT_SENT;
     }
-    memcpy(ended.reply_id, item->reply_id, 16U);
+    memcpy(ended.reply_id, item->reply_id, SOURCES_REPLY_ID_BYTES);
     ended.http_status = event->http_status <= OUTCALL_STATUS_MAX ? event->http_status : 0U;
     reviews_send_classify_end(&ended, event, &done_arg);
     reviews_send_emit_send_ended(out, &ended);

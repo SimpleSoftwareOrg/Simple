@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "systems/inbox/sources/telegram_in/src/telegram_in_internal.h"
 
 bool telegram_in_reader_open(telegram_in_reader *reader, core_str_t body) {
@@ -42,16 +43,9 @@ bool telegram_in_skip_value(telegram_in_reader *reader, jpull_kind_t first) {
 }
 
 static bool parse_unsigned_digits(core_str_t text, uint64_t most, uint64_t *out_value) {
-    uint64_t acc = 0;
-    if (text.len == 0 || text.ptr == NULL) return false;
-    for (size_t index = 0; index < text.len; index++) {
-        unsigned char byte = (unsigned char)text.ptr[index];
-        if (byte < '0' || byte > '9') return false;
-        uint64_t digit = (uint64_t)(byte - '0');
-        if (acc > (most - digit) / 10U) return false;
-        acc = acc * 10U + digit;
-    }
-    *out_value = acc;
+    uint64_t value = 0;
+    if (!core_parse_u64(text, &value) || value > most) return false;
+    *out_value = value;
     return true;
 }
 

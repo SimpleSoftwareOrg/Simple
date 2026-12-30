@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/rt/evcontract/evsource.h"
 #include "systems/inbox/sources/sources_setup/src/sources_setup_internal.h"
 
@@ -135,17 +136,10 @@ void sources_setup_roles_on_owners(void *state, const ev_head *head, const peopl
     }
 }
 
-static uint8_t sources_setup_lower_byte(uint8_t byte) {
-    if (byte >= 'A' && byte <= 'Z') byte += 32U;
-    return byte;
-}
-
 static bool sources_setup_email_eq(const char *left, uint8_t left_len, const char *right, uint8_t right_len) {
     if (left_len != right_len || left_len == 0U) return false;
     for (uint8_t index = 0; index < left_len; index++) {
-        if (sources_setup_lower_byte((uint8_t)left[index]) != sources_setup_lower_byte((uint8_t)right[index])) {
-            return false;
-        }
+        if (core_ascii_lower(left[index]) != core_ascii_lower(right[index])) return false;
     }
     return true;
 }
