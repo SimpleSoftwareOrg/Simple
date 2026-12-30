@@ -14,7 +14,8 @@ enum {
     SIGNS_STEPS_OF_A_PIXEL = 64,
     SIGNS_ROUNDING = SCREENFRAME_LETTER_UNITS / (SIGNS_SMALLEST_LETTER * SIGNS_STEPS_OF_A_PIXEL) + 1,
     SIGNS_WIDEST_LISTED = SIGNS_WIDEST * SCREENFRAME_LETTER_UNITS + SIGNS_ROUNDING,
-    SIGNS_PAIR = 2
+    SIGNS_PAIR = 2,
+    SIGNS_HALVES = 2
 };
 
 _Static_assert((SIGNS_WIDEST_LISTED + SCREENFRAME_LETTER_UNITS) * SCREENFRAME_LINE_WHOLE <=
@@ -205,7 +206,7 @@ uint64_t screenframe_width(const screenframe_signs *signs, const screenframe_fac
     uint32_t low = face->span_start;
     uint32_t high = low + face->span_count;
     while (low < high) {
-        uint32_t middle = low + (high - low) / 2;
+        uint32_t middle = low + (high - low) / SIGNS_HALVES;
         const screenframe_span *span = &signs->spans[middle];
         if (point >= span->first && point - span->first < span->count) return signs->widths[span->start + (point - span->first)];
         if (point < span->first) {

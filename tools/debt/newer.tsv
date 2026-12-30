@@ -802,7 +802,6 @@
 4	2	magic-literal	//lib/view/drawnsigns:drawnsigns	lib/view/drawnsigns/src/drawnsigns_table_find.c		{}
 1	2	magic-literal	//lib/view/mockuppage:mockuppage	lib/view/mockuppage/src/mockuppage_begin.c		{}
 1	3	magic-literal	//lib/view/pagediff:pagediff	lib/view/pagediff/src/pagediff_table.c		{}
-1	2	magic-literal	//lib/view/screenframe:screenframe	lib/view/screenframe/src/screenframe_signs.c		{}
 2	2	magic-literal	//lib/view/spanrows:spanrows	lib/view/spanrows/src/spanrows_order.c		{}
 7	8	magic-literal	//systems/access/work/access_ask:access_ask	systems/access/work/access_ask/src/access_ask_glue.c		{}
 8	9	magic-literal	//systems/access/work/access_view:access_view	systems/access/work/access_view/src/access_view_glue.c		{}
