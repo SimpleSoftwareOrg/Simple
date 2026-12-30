@@ -149,13 +149,13 @@ void reqtime_lose(reqtime_store *store, uint32_t count) {
     store->lost = core_at_most_u32((uint64_t)store->lost + count, UINT32_MAX);
 }
 
-void reqtime_put(reqtime_store *store, timerow *row) {
+void reqtime_put(reqtime_store *store, timerow *row, uint16_t layout) {
     if (store->held >= REQTIME_ROWS) {
         reqtime_lose(store, 1);
         return;
     }
     row->lost = store->lost;
-    timerow_seal(row);
+    timerow_seal_as(row, layout);
     store->rows[store->held] = *row;
     store->held++;
 }

@@ -57,10 +57,14 @@ void timerow_name(timerow *row, core_str_t name) {
     row->name_bytes = bytes;
 }
 
-void timerow_seal(timerow *row) {
+void timerow_seal_as(timerow *row, uint16_t layout) {
     row->mark = TIMEROW_MARK;
-    if (row->layout == 0) row->layout = TIMEROW_LAYOUT;
+    row->layout = layout;
     row->check = sum_of(row);
+}
+
+void timerow_seal(timerow *row) {
+    timerow_seal_as(row, TIMEROW_LAYOUT);
 }
 
 static bool row_sound(const timerow *row) {

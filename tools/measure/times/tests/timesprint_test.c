@@ -52,14 +52,14 @@ static void tap_put(unsigned char *bytes) {
     const timetap tap = {.kind = TIMETAP_PRESS, .ended = TIMETAP_DRAWN, .told_us = INT64_C(1800000005000000), .numbers = {21, 22}, .reacted_ms = 1,
                          .sent_ms = {2, 4}, .answered_ms = {3, 5}, .drawn_ms = 6, .missed = 7, .lost = 8};
     timerow row = timetap_row(&tap);
-    timerow_seal(&row);
+    timerow_seal_as(&row, TIMEROW_LAYOUT_TAP);
     memcpy(bytes, &row, sizeof row);
 }
 
 static void life_put(unsigned char *bytes) {
     const timelife life = {.kind = TIMELIFE_START, .ended = TIMEROW_WHOLE, .began_us = INT64_C(1800000005000000)};
     timerow row = timelife_row(&life);
-    timerow_seal(&row);
+    timerow_seal_as(&row, TIMEROW_LAYOUT_LIFE);
     memcpy(bytes, &row, sizeof row);
 }
 

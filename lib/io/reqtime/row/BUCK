@@ -23,3 +23,7 @@ c_test(name = "timelife_test", srcs = ["tests/timelife_test.c"], deps = [":row"]
 c_test(name = "timetap_test", srcs = ["tests/timetap_test.c"], deps = [":row"])
 
 c_fuzz(name = "timerow_fuzz", srcs = ["tests/timerow_fuzz.c"], deps = [":row"])
+
+c_fuzz(name = "timelife_fuzz", srcs = ["tests/timelife_fuzz.c"], deps = [":row"])
+
+c_fuzz(name = "timetap_fuzz", srcs = ["tests/timetap_fuzz.c"], deps = [":row"])

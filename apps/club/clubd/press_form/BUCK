@@ -12,6 +12,7 @@ c_library(
     ],
     headers = [
         "press_form.h",
+        "press_form_desk.h",
         "src/press_form_internal.h",
     ],
     deps = [

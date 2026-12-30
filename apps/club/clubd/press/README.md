@@ -3,8 +3,12 @@
 Takes one press from the page server (`POST /press`) and puts `press.asked` into Front. It answers when Front's book of presses knows the end.
 It never decides about a right: the tool that runs does.
 
-- `clubd_press_told(host, rules)` empties the places, clears `press_ask` and keeps the host and the rules, whose `is_on` is the switch (`PAGE_PRESS`). Without either, every press is refused.
-- `clubd_press_ports(mono, random)` hands the monotonic clock and random source (`world->mono`, `world->random`) to `press_ask`.
+The memory of all presses is one `clubd_press_desk` (`clubd_press_desk.h`): the places, the event that is put together, the questions of `press_ask` and the
+forms of `press_form`. The page's desk holds it, so it lives as long as the program; the package has no memory of its own. The context of the page server's
+calls is this desk. `../clubd_page_held.c` has the short names without a desk, for the tests of the whole program.
+
+- `clubd_press_desk_told(desk, facts)` empties the places, clears the questions and keeps the host and the rules, whose `is_on` is the switch (`PAGE_PRESS`). Without either, every press is refused.
+- `clubd_press_desk_ports(desk, mono, random)` hands the monotonic clock and random source (`world->mono`, `world->random`) to `press_ask`.
 - A number that is known gets its real answer for `at_once` presses, also when the button is off by then. No refusal says that nothing was changed.
 - `is_on` is asked at each press. In the club it says no when the family is not in `PAGE_PRESS`, and when the page of the button is off (`PAGE_OFF`).
 - `knowhow.read` runs at once as `PRESS_KIND_AT_ONCE`. It and every action with a form go through `../press_form`, which knows the fields, the right and the question.

@@ -89,7 +89,7 @@ static void conn_ends(reqtime_line *line, reqtime_conn *conn) {
     row.longest_us = conn->unseen_us;
     reqtime_spread(&row, &conn->begun, &conn->first);
     row.began_us = conn->number;
-    reqtime_put(&times->store, &row);
+    reqtime_put(&times->store, &row, TIMEROW_LAYOUT);
 }
 
 void reqtime_closing(reqtime_line *line, uint32_t conn) {
@@ -156,7 +156,7 @@ void reqtime_tap(reqtime_line *line, const timetap *tap) {
     now = posix_clock_utc_us(line->times->book.clock);
     row.began_us = now > 0 ? now : 0;
     if (reqtime_tap_has_room(line->times, row.began_us)) {
-        reqtime_put(&line->times->store, &row);
+        reqtime_put(&line->times->store, &row, TIMEROW_LAYOUT_TAP);
     } else {
         reqtime_lose(&line->times->store, 1);
     }

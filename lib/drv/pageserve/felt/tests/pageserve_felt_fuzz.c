@@ -15,7 +15,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     for (uint32_t index = 0; index < felt.count; index++) {
         timerow row = timetap_row(&felt.taps[index]);
         timetap found;
-        timerow_seal(&row);
+        timerow_seal_as(&row, TIMEROW_LAYOUT_TAP);
         memcpy(bytes, &row, sizeof bytes);
         fuzz_require(timetap_read(bytes, &found) && found.drawn_ms <= PAGESERVE_FELT_LONGEST_MS);
     }
