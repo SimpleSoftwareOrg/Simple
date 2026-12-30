@@ -154,7 +154,7 @@ static bool disk_fails_until_a_file_goes(ports_kfs_ops_t *operations) {
 
 static void t_a_file_whose_size_cannot_be_read_stays_and_stays_counted(ctest_t *test) {
     unsigned char hash[MEDIA_HASH_BYTES];
-    ports_kfs_ops_t operations;
+    static ports_kfs_ops_t operations;
     CHECK(test, start_capped(CAP, 0));
     CHECK_EQ_U64(test, stored_whole(1, PART, 1), MEDIA_OK);
     memcpy(hash, mediakit_stored.parts[0], sizeof hash);
