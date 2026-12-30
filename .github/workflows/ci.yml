@@ -233,6 +233,7 @@ jobs:
           places="$(.github/ci/places.sh "$FROM" "$MANY" "$first" "$legs" "$LENT" | jq -s -c .)"
           matrix="$(jq -c --argjson places "$places" '{include: [.include | to_entries[] | .value + {place: $places[.key]}]}' <<< "$matrix")"
           echo "next=$((FROM + (first + legs) % MANY))" >> "$GITHUB_OUTPUT"
+          matrix="$(.github/ci/pack.sh <<< "$matrix")" # the outputs of a job hold about half a million characters
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
   test:
@@ -274,9 +275,10 @@ jobs:
           TEST_REPORTS: ${{ needs.plan.outputs.switch == 'on' && (github.event_name == 'merge_group' || github.event_name == 'pull_request') && 'off' || '' }}
         run: |
           # One word of the environment or of a command holds at most 131,071 bytes, and this list can be longer: it goes into a file, not into env.
-          cat > "$RUNNER_TEMP/packages" << 'PACKAGES'
+          .github/ci/pack.sh -d > "$RUNNER_TEMP/packages" << 'PACKAGES'
           ${{ matrix.packages }}
           PACKAGES
+          echo "::group::What this job tests"; cat "$RUNNER_TEMP/packages"; echo "::endgroup::"
           read -r -a packages < "$RUNNER_TEMP/packages"
           start=$SECONDS
           out="$RUNNER_TEMP/out/$MODE"
