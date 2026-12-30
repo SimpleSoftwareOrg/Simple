@@ -158,16 +158,21 @@ static void t_what_is_accepted_is_drawn_with_long_words_too(ctest_t *test) {
     CHECK(test, strstr(chart_page_of(parts, chart_many_rows(1, "{\"day\":\"2026-12-24\"}"), false), "24 Dec: not known, the counter") != NULL);
 }
 
+static bool chart_stands(const char *lines) {
+    return strstr(lines, "\"_labels\":[") != NULL && strstr(lines, "too long for this page now") == NULL && chart_weighed();
+}
+
 static void t_a_block_with_many_rows_becomes_shorter(ctest_t *test) {
     static const char point[] = "{\"day\":\"2026-12-24\",\"asked_count\":123456}";
     static const char money[] = "{\"day\":\"2025-12-24\",\"taken_cents\":-1000000000000000}";
     const char *parts = chart_edited(1, "asked_count", "taken_cents");
-    CHECK(test, chart_drawn(chart_page_with(screendoc_chart_kit_listed(parts), chart_many_rows(3, money), false)));
+    CHECK(test, chart_stands(chart_page_with(screendoc_chart_kit_listed(parts), chart_many_rows(3, money), false)));
+    CHECK(test, chart_stands(chart_page_with(screendoc_chart_kit_listed(parts), chart_many_rows(7, money), false)));
     parts = screendoc_chart_kit_many(1, 1, "Requests");
     CHECK(test, chart_drawn(chart_page_with(screendoc_chart_kit_listed(parts), chart_many_rows(3, point), false)));
     const char *lines = chart_page_with(screendoc_chart_kit_listed(parts), chart_many_rows(8, point), false);
     CHECK_EQ_U64(test, chart_first, BLOCKPAGE_SHORTER);
-    CHECK(test, strstr(lines, "\"_labels\":[") != NULL && strstr(lines, "too long for this page now") == NULL && chart_weighed());
+    CHECK(test, chart_stands(lines));
 }
 
 CTEST_SUITE("blockpage_chart", {"a_block_draws_its_charts_from_lists_of_the_row", t_a_block_draws_its_charts_from_lists_of_the_row},

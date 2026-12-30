@@ -13,7 +13,7 @@ static const char *whole_with(const char *series, const char *line) {
 static const char *whole_listed(const char *series, const char *line) {
     static const char frame[] = "\"children\":[\"bars\",\"pie\",\"list\"]},"
                                 "{\"id\":\"list\",\"component\":\"Column\",\"children\":{\"path\":\"days\",\"componentId\":\"line\"}},";
-    return whole_with(series, screendoc_kit_joined(line, frame, ","));
+    return whole_with(series, screendoc_kit_joined(frame, line, ","));
 }
 
 static void t_an_amount_that_may_be_an_estimate_has_no_chart(ctest_t *test) {
