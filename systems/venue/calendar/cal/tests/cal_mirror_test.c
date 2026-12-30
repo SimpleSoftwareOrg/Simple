@@ -15,7 +15,7 @@ static venue_calendar_calendar live_copy;
 static venue_calendar_calendar once_copy;
 
 static uint32_t note_outputs(void) {
-    uint32_t count = bench_outputs();
+    uint32_t count = cal_bench_outputs();
     for (uint32_t index = 0; index < count && logged < LOG_CAP; index++) {
         if (bench_keep(index, &fact_log[logged])) logged++;
     }

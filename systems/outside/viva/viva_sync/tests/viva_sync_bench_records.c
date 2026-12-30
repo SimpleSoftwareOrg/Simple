@@ -50,7 +50,7 @@ bool viva_sync_bench_in_flight(uint16_t operation, const viva_arg *arg) {
     return bench_started(call == UINT32_MAX ? 1u : call + 1u, operation, arg);
 }
 
-bool bench_call(uint16_t operation) {
+bool viva_sync_bench_call(uint16_t operation) {
     viva_arg arg = viva_sync_bench_arg(bench_now());
     arg.page = operation == VIVA_OP_ACCOUNT_TXNS ? 1u : 0u;
     return viva_sync_bench_in_flight(operation, &arg);
@@ -109,12 +109,12 @@ outcall_done bench_outcall_done(uint8_t outcome, const void *done) {
     return answer;
 }
 
-evtest_rc bench_answer(uint8_t outcome, const void *done) {
+evtest_rc viva_sync_bench_answer(uint8_t outcome, const void *done) {
     outcall_done answer = bench_outcall_done(outcome, done);
     return viva_sync_bench_step(VIVA_OUTCALL_DONE, &answer, sizeof answer, false);
 }
 
-bool bench_tick(uint32_t missed) {
+bool viva_sync_bench_tick(uint32_t missed) {
     clock_tick tick = {.missed = missed};
     return viva_sync_bench_step(VIVA_CLOCK_TICK, &tick, sizeof tick, false) == EVTEST_OK;
 }
@@ -128,7 +128,7 @@ bool viva_sync_bench_ticks(uint32_t count) {
     bool all = true;
     for (uint32_t index = 0; index < count; index++) {
         viva_sync_bench_at(bench_now() + 1);
-        all = bench_tick(0) && all;
+        all = viva_sync_bench_tick(0) && all;
     }
     return all;
 }

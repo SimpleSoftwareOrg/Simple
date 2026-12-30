@@ -285,7 +285,8 @@ const outside_money_money *viva_sync_read_money(const ev_view *view) {
 }
 
 const outside_venue_venue *viva_sync_read_venue(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(outside_venue_venue));
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(outside_venue_venue));
 }
 
 bool viva_sync_emit_started(ev_out *out, const viva_started *event) {

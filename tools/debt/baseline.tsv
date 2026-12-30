@@ -38,51 +38,6 @@
 1	27	function-length	//systems/front/notify/alerts:model	systems/front/notify/alerts/tests/alerts_model.c	model_fold_opened	{"limit":20}
 1	25	function-length	//systems/front/system:rig	systems/front/system/tests/front_rig.c	make_config	{"limit":20}
 1	24	function-length	//systems/front/system:rig	systems/front/system/tests/front_rig.c	pack_call	{"limit":20}
-1	21	function-length	//systems/outside/d1/d1_parse:bench	systems/outside/d1/d1_parse/tests/d1_parse_direct.c	handle	{"limit":20}
-1	23	function-length	//systems/outside/d1/d1_parse:fuzzkit	systems/outside/d1/d1_parse/tests/d1_parse_fuzz_raw.c	fold_extremes	{"limit":20}
-1	21	function-length	//systems/outside/d1/d1_sync:bench	systems/outside/d1/d1_sync/tests/d1_sync_bench_site.c	changed_page	{"limit":20}
-1	23	function-length	//systems/outside/d1/d1_sync:fuzzkit	systems/outside/d1/d1_sync/tests/d1_sync_fuzz_model.c	start_model	{"limit":20}
-1	21	function-length	//systems/outside/icash/icash_parse_menu:fuzzkit	systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_fuzz_doc.c	put_row	{"limit":20}
-1	21	function-length	//systems/outside/shared/outside_venue:model	systems/outside/shared/outside_venue/tests/outside_venue_model_book.c	store_texts	{"limit":20}
-1	22	function-length	//systems/outside/sync/sync_view:model	systems/outside/sync/sync_view/tests/sync_view_model.c	put_line	{"limit":20}
-1	23	function-length	//systems/venue/calendar/cal:model	systems/venue/calendar/cal/tests/cal_model.c	decide_text	{"limit":20}
-1	21	function-length	//systems/venue/calendar/calendar_view:model	systems/venue/calendar/calendar_view/tests/calendar_view_model.c	vm_iso	{"limit":20}
-1	24	function-length	//systems/venue/feedback/feedback_view:model	systems/venue/feedback/feedback_view/tests/feedback_view_model_get.c	put_change	{"limit":20}
-1	30	function-length	//systems/venue/feedback/feedback_view:model	systems/venue/feedback/feedback_view/tests/feedback_view_model_get.c	put_comments	{"limit":20}
-1	25	function-length	//systems/venue/feedback/feedback_view:model	systems/venue/feedback/feedback_view/tests/feedback_view_model_get.c	put_history	{"limit":20}
-1	21	function-length	//systems/venue/feedback/feedback_view:model	systems/venue/feedback/feedback_view/tests/feedback_view_model_reply.c	changed	{"limit":20}
-1	26	function-length	//systems/venue/feedback/feedback_view:model	systems/venue/feedback/feedback_view/tests/feedback_view_model_reply.c	put_request_reason	{"limit":20}
-1	24	function-length	//systems/venue/feedback/requests:model	systems/venue/feedback/requests/tests/requests_model.c	fold_commented	{"limit":20}
-1	22	function-length	//systems/venue/feedback/requests:model	systems/venue/feedback/requests/tests/requests_model.c	fold_edited	{"limit":20}
-1	26	function-length	//systems/venue/feedback/requests:model	systems/venue/feedback/requests/tests/requests_model.c	fold_opened	{"limit":20}
-1	23	function-length	//systems/venue/feedback/requests:model	systems/venue/feedback/requests/tests/requests_model.c	fold_status_set	{"limit":20}
-1	22	function-length	//systems/venue/people/people:model	systems/venue/people/people/tests/people_expect_caller.c	add_caller	{"limit":20}
-1	21	function-length	//systems/venue/reservations/resv_change:model	systems/venue/reservations/resv_change/tests/resv_change_fuzz_records.c	book_record	{"limit":20}
-1	22	function-length	//systems/venue/shared/venue_calendar:model	systems/venue/shared/venue_calendar/tests/venue_calendar_model.c	apply_brand	{"limit":20}
-1	23	function-length	//systems/venue/staff/ask_shifts:model	systems/venue/staff/ask_shifts/tests/ask_shifts_model.c	model_expect_of	{"limit":20}
-1	22	function-length	//systems/venue/staff/ask_shifts:model	systems/venue/staff/ask_shifts/tests/ask_shifts_model_rest.c	model_set_position	{"limit":20}
-1	23	function-length	//systems/venue/staff/ask_shifts:model	systems/venue/staff/ask_shifts/tests/ask_shifts_model_rest.c	set_defaults	{"limit":20}
-1	24	function-length	//systems/venue/staff/assign:model	systems/venue/staff/assign/tests/assign_fuzz_put.c	assign_reason	{"limit":20}
-1	22	function-length	//systems/venue/staff/contracts:bench	systems/venue/staff/contracts/tests/contracts_bench.c	direct_step	{"limit":20}
-1	22	function-length	//systems/venue/staff/contracts:model	systems/venue/staff/contracts/tests/contracts_fuzz_decide.c	fuzz_decide_role	{"limit":20}
-1	21	function-length	//systems/venue/staff/contracts:model	systems/venue/staff/contracts/tests/contracts_fuzz_gen.c	fuzz_put_request	{"limit":20}
-1	21	function-length	//systems/venue/staff/contracts:model	systems/venue/staff/contracts/tests/contracts_fuzz_gen.c	fuzz_stored_fact	{"limit":20}
-1	23	function-length	//systems/venue/staff/contracts:model	systems/venue/staff/contracts/tests/contracts_fuzz_model.c	place_approval	{"limit":20}
-1	22	function-length	//systems/venue/staff/labourwatch:model	systems/venue/staff/labourwatch/tests/labourwatch_model_tick.c	pick_finding	{"limit":20}
-1	27	function-length	//systems/venue/staff/view_records:model	systems/venue/staff/view_records/tests/view_records_model.c	rm_contract_line	{"limit":20}
-1	22	function-length	//systems/venue/staff/view_records:model	systems/venue/staff/view_records/tests/view_records_model.c	set_role	{"limit":20}
-1	21	function-length	//systems/venue/staff/view_records:model	systems/venue/staff/view_records/tests/view_records_model_export.c	approved_cell	{"limit":20}
-1	21	function-length	//systems/venue/staff/view_records:model	systems/venue/staff/view_records/tests/view_records_model_export.c	period_cell	{"limit":20}
-1	30	function-length	//systems/venue/staff/view_records:model	systems/venue/staff/view_records/tests/view_records_model_export.c	rm_blocking	{"limit":20}
-1	23	function-length	//systems/venue/staff/view_records:model	systems/venue/staff/view_records/tests/view_records_model_export.c	when	{"limit":20}
-1	22	function-length	//systems/venue/staff/view_report:bench	systems/venue/staff/view_report/tests/view_report_bench_reply.c	vr_direct_bytes	{"limit":20}
-1	21	function-length	//systems/venue/staff/view_shifts:model	systems/venue/staff/view_shifts/tests/view_shifts_model.c	header	{"limit":20}
-1	28	function-length	//systems/venue/staff/view_shifts:model	systems/venue/staff/view_shifts/tests/view_shifts_model.c	vm_person_line	{"limit":20}
-1	22	function-length	//systems/venue/staff/view_shifts:model	systems/venue/staff/view_shifts/tests/view_shifts_model_lists.c	vm_lists	{"limit":20}
-1	22	function-length	//systems/venue/staff/view_shifts:model	systems/venue/staff/view_shifts/tests/view_shifts_model_render.c	chosen_series	{"limit":20}
-1	24	function-length	//systems/venue/staff/view_shifts:model	systems/venue/staff/view_shifts/tests/view_shifts_model_writes.c	followers	{"limit":20}
-1	21	function-length	//systems/venue/staff/view_shifts:model	systems/venue/staff/view_shifts/tests/view_shifts_model_writes.c	overlaps	{"limit":20}
-1	23	function-length	//systems/venue/system:bench	systems/venue/system/tests/venue_bench.c	describe_routes	{"limit":20}
 1	0	identifier-collision	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_glue.c	ask_close_emit_books_monthend_close	{"clashes":"ask_close_emit_books_monthend_confirm"}
 1	0	identifier-collision	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_glue.c	ask_close_emit_books_monthend_confirm	{"clashes":"ask_close_emit_books_monthend_close"}
 1	0	identifier-collision	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_glue.c	ask_close_emit_books_monthend_set_device	{"clashes":"ask_close_emit_books_monthend_set_supplier_class"}
@@ -270,21 +225,6 @@
 1	0	pointer-cast	//lib/rt/evtest:evtest	lib/rt/evtest/src/evtest_open.c		{"cast":"pointer-to-integer","source":"const void *","target":"unsigned long"}
 1	0	pointer-cast	//lib/rt/rawfile:rawfile	lib/rt/rawfile/src/rawfile_bytes.c		{"cast":"pointer-to-integer","source":"const void *","target":"unsigned long"}
 1	0	pointer-cast	//lib/sim/simfs:simfs	lib/sim/simfs/src/simfs.c		{"cast":"pointer-to-integer","source":"void *","target":"unsigned long"}
-1	0	pointer-cast	//systems/outside/d1/d1_request:d1_request	systems/outside/d1/d1_request/src/d1_request_on.c		{"cast":"byte-to-object","source":"void *","target":"d1_request_work *"}
-2	0	pointer-cast	//systems/outside/d1/d1_sync:fuzzkit	systems/outside/d1/d1_sync/tests/d1_sync_fuzz_host.c		{"cast":"unrelated-object","source":"ev_out *","target":"host_turn *"}
-2	0	pointer-cast	//systems/outside/icash/icash_parse_menu:fuzzkit	systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_fuzz_host.c		{"cast":"unrelated-object","source":"ev_out *","target":"host_turn *"}
-2	0	pointer-cast	//systems/outside/icash/icash_parse_receipts:fuzzkit	systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_fuzz_host.c		{"cast":"unrelated-object","source":"ev_out *","target":"host_turn *"}
-1	0	pointer-cast	//systems/outside/icash/icash_request:icash_request	systems/outside/icash/icash_request/src/icash_request_on.c		{"cast":"byte-to-object","source":"void *","target":"icash_request_work *"}
-2	0	pointer-cast	//systems/outside/icash/icash_sync:fuzzkit	systems/outside/icash/icash_sync/tests/icash_sync_fuzz_host.c		{"cast":"unrelated-object","source":"ev_out *","target":"host_turn *"}
-2	0	pointer-cast	//systems/outside/viva/viva_parse:fuzzkit	systems/outside/viva/viva_parse/tests/viva_parse_fuzz_host.c		{"cast":"byte-to-object","source":"void *","target":"host_turn *"}
-1	0	pointer-cast	//systems/outside/viva/viva_parse:fuzzkit	systems/outside/viva/viva_parse/tests/viva_parse_fuzz_model.c		{"cast":"integer-to-pointer","source":"unsigned long","target":"viva_parse_walk *"}
-1	0	pointer-cast	//systems/outside/viva/viva_parse:fuzzkit	systems/outside/viva/viva_parse/tests/viva_parse_fuzz_model.c		{"cast":"pointer-to-integer","source":"const viva_parse_walk *","target":"unsigned long"}
-1	0	pointer-cast	//systems/outside/viva/viva_parse:fuzzkit	systems/outside/viva/viva_parse/tests/viva_parse_fuzz_state.c		{"cast":"byte-to-object","source":"const void *","target":"const ev_step_refused *"}
-1	0	pointer-cast	//systems/outside/viva/viva_parse:fuzzkit	systems/outside/viva/viva_parse/tests/viva_parse_fuzz_state.c		{"cast":"byte-to-object","source":"const void *","target":"const outcall_answered *"}
-1	0	pointer-cast	//systems/outside/viva/viva_parse:fuzzkit	systems/outside/viva/viva_parse/tests/viva_parse_fuzz_state.c		{"cast":"byte-to-object","source":"const void *","target":"const viva_parse_slice *"}
-1	0	pointer-cast	//systems/outside/viva/viva_parse:viva_parse	systems/outside/viva/viva_parse/src/viva_parse_on.c		{"cast":"byte-to-object","source":"void *","target":"viva_parse_walker *"}
-1	0	pointer-cast	//systems/outside/viva/viva_request:viva_request	systems/outside/viva/viva_request/src/viva_request_on.c		{"cast":"byte-to-object","source":"void *","target":"viva_request_work *"}
-2	0	pointer-cast	//systems/outside/viva/viva_sync:fuzzkit	systems/outside/viva/viva_sync/tests/viva_sync_fuzz_host.c		{"cast":"unrelated-object","source":"ev_out *","target":"host_turn *"}
 1	0	reserved-identifier	//lib/rt/evtest:rest	lib/rt/evtest/tests/rest_catalog.c	tower_foreign_catalog	{}
 1	0	reserved-identifier	//lib/rt/evtest:rest	lib/rt/evtest/tests/rest_catalog.c	tower_rest_catalog	{}
 1	0	reserved-identifier	//systems/demo_tally/counts/counts_members:bench	systems/demo_tally/counts/counts_members/tests/members_bench.c	members_bench_admit	{}
@@ -319,27 +259,6 @@
 1	24	statement-count	//systems/front/notify/alerts:model	systems/front/notify/alerts/tests/alerts_model.c	model_fold_opened	{"limit":20}
 1	22	statement-count	//systems/front/system:rig	systems/front/system/tests/front_rig.c	make_config	{"limit":20}
 1	22	statement-count	//systems/front/system:rig	systems/front/system/tests/front_rig.c	pack_call	{"limit":20}
-1	21	statement-count	//systems/outside/d1/d1_parse:fuzzkit	systems/outside/d1/d1_parse/tests/d1_parse_fuzz_raw.c	fold_extremes	{"limit":20}
-1	22	statement-count	//systems/outside/shared/outside_money:model	systems/outside/shared/outside_money/tests/outside_money_model_money.c	model_money_apply	{"limit":20}
-1	22	statement-count	//systems/outside/sync/sync_view:model	systems/outside/sync/sync_view/tests/sync_view_model.c	put_line	{"limit":20}
-1	29	statement-count	//systems/venue/feedback/feedback_view:model	systems/venue/feedback/feedback_view/tests/feedback_view_model_get.c	put_comments	{"limit":20}
-1	23	statement-count	//systems/venue/feedback/feedback_view:model	systems/venue/feedback/feedback_view/tests/feedback_view_model_get.c	put_history	{"limit":20}
-1	24	statement-count	//systems/venue/feedback/feedback_view:model	systems/venue/feedback/feedback_view/tests/feedback_view_model_reply.c	put_request_reason	{"limit":20}
-1	21	statement-count	//systems/venue/feedback/requests:model	systems/venue/feedback/requests/tests/requests_fuzz_records.c	pick_call	{"limit":20}
-1	21	statement-count	//systems/venue/feedback/requests:model	systems/venue/feedback/requests/tests/requests_model.c	fold_opened	{"limit":20}
-1	22	statement-count	//systems/venue/reservations/resv_change:model	systems/venue/reservations/resv_change/tests/resv_change_fuzz_records.c	call_of	{"limit":20}
-1	21	statement-count	//systems/venue/staff/ask_shifts:model	systems/venue/staff/ask_shifts/tests/ask_shifts_model_rest.c	set_defaults	{"limit":20}
-1	21	statement-count	//systems/venue/staff/ask_shifts:model	systems/venue/staff/ask_shifts/tests/ask_shifts_model_shift.c	send	{"limit":20}
-1	21	statement-count	//systems/venue/staff/assign:model	systems/venue/staff/assign/tests/assign_fuzz_put.c	add_reason	{"limit":20}
-1	22	statement-count	//systems/venue/staff/assign:model	systems/venue/staff/assign/tests/assign_fuzz_put.c	assign_reason	{"limit":20}
-1	21	statement-count	//systems/venue/staff/contracts:model	systems/venue/staff/contracts/tests/contracts_fuzz_decide.c	fuzz_decide_role	{"limit":20}
-1	22	statement-count	//systems/venue/staff/contracts:model	systems/venue/staff/contracts/tests/contracts_fuzz_gen.c	fuzz_put_request	{"limit":20}
-1	24	statement-count	//systems/venue/staff/contracts:model	systems/venue/staff/contracts/tests/contracts_fuzz_gen.c	mutate_request	{"limit":20}
-1	23	statement-count	//systems/venue/staff/contracts:model	systems/venue/staff/contracts/tests/contracts_fuzz_gen.c	perturb_rows	{"limit":20}
-1	24	statement-count	//systems/venue/staff/view_records:model	systems/venue/staff/view_records/tests/view_records_model.c	rm_contract_line	{"limit":20}
-1	25	statement-count	//systems/venue/staff/view_records:model	systems/venue/staff/view_records/tests/view_records_model_export.c	rm_blocking	{"limit":20}
-1	25	statement-count	//systems/venue/staff/view_shifts:model	systems/venue/staff/view_shifts/tests/view_shifts_model.c	vm_person_line	{"limit":20}
-1	24	statement-count	//systems/venue/staff/view_shifts:model	systems/venue/staff/view_shifts/tests/view_shifts_model_writes.c	followers	{"limit":20}
 2	0	unchecked-narrowing-cast	//lib/drv/https:https_fuzz_kit	lib/drv/https/tests/fuzz_net.c		{"cast":"to-enum","source":"unsigned char","target":"https_outcome"}
 1	0	unchecked-narrowing-cast	//lib/drv/root:root_kit	lib/drv/root/tests/fixture_run.c		{"cast":"to-enum","source":"unsigned int","target":"simfs_fault_kind_t"}
 1	0	unchecked-narrowing-cast	//lib/rt/evtest:evtest	lib/rt/evtest/src/evtest_need_state.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}

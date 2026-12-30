@@ -175,23 +175,27 @@ static void txn_set(outside_money_wallet *wallet, const bank_wallet_txn *txn) {
     if (txn->created_utc > wallet->newest_txn_utc) wallet->newest_txn_utc = txn->created_utc;
 }
 
+static void model_wallet_apply(outside_money_wallet *wallet, uint16_t kind, const unsigned char *payload) {
+    bank_wallet_balance balance;
+    bank_wallet_txn txn;
+    memcpy(&balance, payload, sizeof balance);
+    memcpy(&txn, payload, sizeof txn);
+    if (kind == OUTSIDE_FOREIGN_BANK_WALLET_BALANCE_SET) balance_set(wallet, &balance);
+    if (kind == OUTSIDE_FOREIGN_BANK_WALLET_TXN_SET) txn_set(wallet, &txn);
+}
+
 void model_money_apply(outside_money_money *model, uint16_t kind, const unsigned char *payload) {
     money_sales_receipt receipt;
     int64_t mark;
     bank_cardpay_sale sale;
-    bank_wallet_balance balance;
-    bank_wallet_txn txn;
     memcpy(&receipt, payload, sizeof receipt);
     memcpy(&mark, payload, sizeof mark);
     memcpy(&sale, payload, sizeof sale);
-    memcpy(&balance, payload, sizeof balance);
-    memcpy(&txn, payload, sizeof txn);
     if (kind == OUTSIDE_FOREIGN_MONEY_SALES_RECEIPT_SET) receipt_set(&model->sales, receipt);
     if (kind == OUTSIDE_FOREIGN_MONEY_SALES_TAKEN_UP_TO && mark > model->sales.taken_up_to_utc) model->sales.taken_up_to_utc = mark;
     if (kind == OUTSIDE_FOREIGN_BANK_CARDPAY_SALE_SET) sale_set(&model->card, &sale);
     if (kind == OUTSIDE_FOREIGN_BANK_CARDPAY_TAKEN_UP_TO) card_mark(&model->card, mark);
-    if (kind == OUTSIDE_FOREIGN_BANK_WALLET_BALANCE_SET) balance_set(&model->wallet, &balance);
-    if (kind == OUTSIDE_FOREIGN_BANK_WALLET_TXN_SET) txn_set(&model->wallet, &txn);
+    model_wallet_apply(&model->wallet, kind, payload);
 }
 
 void outside_money_model_apply(outside_money_money *model, uint16_t kind, const unsigned char *payload) {

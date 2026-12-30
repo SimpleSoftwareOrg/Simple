@@ -16,7 +16,7 @@ static int32_t december(void) {
 }
 
 static void make_row(const char *night) {
-    rows[0] = contracts_bench_row(bench_at(night, 22, 0), SHIFT_MINUTES, BENCH_BEN, (bench_place){BENCH_BAR, 1});
+    rows[0] = contracts_bench_row(contracts_bench_at(night, 22, 0), SHIFT_MINUTES, BENCH_BEN, (bench_place){BENCH_BAR, 1});
 }
 
 static bool stored_approval(int64_t time_us) {
@@ -30,7 +30,7 @@ static bool stored_approval(int64_t time_us) {
 static void t_an_approval_keeps_the_local_day_of_its_step(ctest_t *test) {
     CHECK(test, bench_scene());
     make_row("2026-11-06");
-    CHECK_EQ_U64(test, bench_stage_and_approve(november(), rows, 1, bench_at("2026-10-29", 0, 30)), BENCH_ACCEPTED);
+    CHECK_EQ_U64(test, bench_stage_and_approve(november(), rows, 1, contracts_bench_at("2026-10-29", 0, 30)), BENCH_ACCEPTED);
     CHECK_EQ_I64(test, contracts_approved_on(contracts_bench_book(), november()), contracts_bench_day("2026-10-29"));
     CHECK_EQ_I64(test, contracts_approved_on(contracts_bench_book(), december()), 0);
     CHECK_EQ_I64(test, contracts_approved_on(contracts_bench_book(), november() + 1), 0);
@@ -39,7 +39,7 @@ static void t_an_approval_keeps_the_local_day_of_its_step(ctest_t *test) {
 
 static void t_an_approval_of_unknown_or_non_positive_time_keeps_no_day(ctest_t *test) {
     const int64_t times[] = {INT64_MIN, -5 * (int64_t)BENCH_DAY * MICROSECONDS, 0, -1};
-    const int64_t known = contracts_bench_seconds(bench_at("2026-10-20", 12, 0));
+    const int64_t known = contracts_bench_seconds(contracts_bench_at("2026-10-20", 12, 0));
     CHECK(test, bench_scene());
     make_row("2026-11-06");
     for (unsigned index = 0; index < sizeof times / sizeof times[0]; index++) {
@@ -55,12 +55,12 @@ static void t_an_approval_of_unknown_or_non_positive_time_keeps_no_day(ctest_t *
 static void t_the_same_day_changes_nothing_and_another_day_moves_it(ctest_t *test) {
     CHECK(test, bench_scene());
     make_row("2026-11-06");
-    CHECK_EQ_U64(test, bench_stage_and_approve(november(), rows, 1, bench_at("2026-10-20", 9, 0)), BENCH_ACCEPTED);
-    CHECK_EQ_U64(test, bench_stage_and_approve(november(), rows, 1, bench_at("2026-10-20", 18, 0)), BENCH_ACCEPTED);
+    CHECK_EQ_U64(test, bench_stage_and_approve(november(), rows, 1, contracts_bench_at("2026-10-20", 9, 0)), BENCH_ACCEPTED);
+    CHECK_EQ_U64(test, bench_stage_and_approve(november(), rows, 1, contracts_bench_at("2026-10-20", 18, 0)), BENCH_ACCEPTED);
     CHECK_EQ_U64(test, contracts_bench_book()->n_approvals_made, 1);
     CHECK_EQ_U64(test, contracts_bench_book()->n_staged, 1);
     CHECK_EQ_I64(test, contracts_approved_on(contracts_bench_book(), november()), contracts_bench_day("2026-10-20"));
-    CHECK_EQ_U64(test, bench_stage_and_approve(november(), rows, 1, bench_at("2026-10-27", 12, 0)), BENCH_ACCEPTED);
+    CHECK_EQ_U64(test, bench_stage_and_approve(november(), rows, 1, contracts_bench_at("2026-10-27", 12, 0)), BENCH_ACCEPTED);
     CHECK_EQ_U64(test, contracts_bench_book()->n_approvals_made, 2);
     CHECK_EQ_U64(test, contracts_bench_book()->n_staged, 0);
     CHECK_EQ_U64(test, contracts_bench_book()->n_rows, 1);
@@ -70,9 +70,9 @@ static void t_the_same_day_changes_nothing_and_another_day_moves_it(ctest_t *tes
 static void t_an_earlier_month_approved_later_moves_the_days_along(ctest_t *test) {
     CHECK(test, bench_scene());
     make_row("2026-12-04");
-    CHECK_EQ_U64(test, bench_stage_and_approve(december(), rows, 1, bench_at("2026-11-20", 12, 0)), BENCH_ACCEPTED);
+    CHECK_EQ_U64(test, bench_stage_and_approve(december(), rows, 1, contracts_bench_at("2026-11-20", 12, 0)), BENCH_ACCEPTED);
     make_row("2026-11-06");
-    CHECK_EQ_U64(test, bench_stage_and_approve(november(), rows, 1, bench_at("2026-10-25", 12, 0)), BENCH_ACCEPTED);
+    CHECK_EQ_U64(test, bench_stage_and_approve(november(), rows, 1, contracts_bench_at("2026-10-25", 12, 0)), BENCH_ACCEPTED);
     CHECK_EQ_I64(test, contracts_bench_book()->approval[0].month_day, november());
     CHECK_EQ_I64(test, contracts_approved_on(contracts_bench_book(), november()), contracts_bench_day("2026-10-25"));
     CHECK_EQ_I64(test, contracts_approved_on(contracts_bench_book(), december()), contracts_bench_day("2026-11-20"));

@@ -131,9 +131,9 @@ int32_t bench_month_after(int32_t count) {
 
 uint8_t bench_approve_many(int32_t month_day, uint16_t count) {
     static staff_schedule_row many[CONTRACTS_STAGING_CAP + 1];
-    int64_t base = bench_at("2026-01-01", 22, 0) + (int64_t)(month_day - contracts_bench_month("2026-01")) * BENCH_DAY;
+    int64_t base = contracts_bench_at("2026-01-01", 22, 0) + (int64_t)(month_day - contracts_bench_month("2026-01")) * BENCH_DAY;
     for (uint16_t index = 0; index < count && index <= CONTRACTS_STAGING_CAP; index++) {
         many[index] = contracts_bench_row(base + (int64_t)index * 60, 60, BENCH_BEN, (bench_place){BENCH_BAR, 1});
     }
-    return bench_stage_and_approve(month_day, many, count, bench_at("2025-12-01", 12, 0));
+    return bench_stage_and_approve(month_day, many, count, contracts_bench_at("2025-12-01", 12, 0));
 }

@@ -8,7 +8,7 @@ static const bench_texts called = {{NULL, NULL, NULL, NULL, "Guest called"}};
 static bool open_with_change(void) {
     resv_request request = bench_cancel(1);
     if (!resv_bench_open() || bench_seed_row(1, 1, "booth-1") != 1) return false;
-    return bench_ask(&request, &called) == 1;
+    return resv_bench_ask(&request, &called) == 1;
 }
 
 static uint32_t answers(uint32_t outputs) {
@@ -22,7 +22,7 @@ static uint32_t answers(uint32_t outputs) {
 }
 
 static uint32_t send_outcome(uint16_t kind, const reservations_outcome *outcome) {
-    return bench_send(kind, outcome, sizeof *outcome);
+    return resv_bench_send(kind, outcome, sizeof *outcome);
 }
 
 static void t_a_first_reply_for_an_open_request_is_answered(ctest_t *test) {

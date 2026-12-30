@@ -40,9 +40,9 @@ static void t_comment_emits_commented_with_the_next_id(ctest_t *test) {
 
 static void t_comment_malformed(ctest_t *test) {
     CHECK(test, start());
-    bench_set_time(0);
+    requests_bench_set_time(0);
     CHECK(test, comment_refused(BENCH_TEO, 1, "abcd", FEEDBACK_REJECT_MALFORMED));
-    bench_set_time(INT64_MIN);
+    requests_bench_set_time(INT64_MIN);
     CHECK(test, comment_refused(BENCH_TEO, 1, "abcd", FEEDBACK_REJECT_MALFORMED));
 }
 
@@ -71,9 +71,9 @@ static void t_comment_comments_full(ctest_t *test) {
 static void t_comment_checks_run_in_the_listed_order(ctest_t *test) {
     CHECK(test, start());
     CHECK(test, comments_full());
-    bench_set_time(0);
+    requests_bench_set_time(0);
     CHECK(test, comment_refused(0, 2, "", FEEDBACK_REJECT_MALFORMED));
-    bench_set_time(bench_seconds(BENCH_NOW));
+    requests_bench_set_time(bench_seconds(BENCH_NOW));
     CHECK(test, comment_refused(0, 2, "", FEEDBACK_REJECT_NOBODY));
     CHECK(test, comment_refused(BENCH_TEO, 2, "", FEEDBACK_REJECT_UNKNOWN));
     CHECK(test, comment_refused(BENCH_TEO, 1, "", FEEDBACK_REJECT_BAD_LENGTH));

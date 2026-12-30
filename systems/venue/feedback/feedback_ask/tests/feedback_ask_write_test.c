@@ -10,7 +10,7 @@ static ask_bench_request comment_request = {.kind = FEEDBACK_COMMENT, .fixed = &
 static ask_bench_request edit_request = {.kind = FEEDBACK_EDIT, .fixed = &edited, .fixed_bytes = sizeof edited};
 
 static const char *comment_arguments(const char *text) {
-    return ask_bench_join(ask_bench_join("{\"id\":\"R-1\",\"text\":", ask_bench_quoted(text)), "}");
+    return feedback_ask_bench_join(feedback_ask_bench_join("{\"id\":\"R-1\",\"text\":", ask_bench_quoted(text)), "}");
 }
 
 static bool comment_sent(const char *text, const char *stored) {
@@ -23,9 +23,9 @@ static bool comment_sent(const char *text, const char *stored) {
 
 static const char *edit_arguments(const char *title, const char *body) {
     const char *arguments = "{\"id\":\"R-1\"";
-    if (title != NULL) arguments = ask_bench_join(ask_bench_join(arguments, ",\"title\":"), ask_bench_quoted(title));
-    if (body != NULL) arguments = ask_bench_join(ask_bench_join(arguments, ",\"body\":"), ask_bench_quoted(body));
-    return ask_bench_join(arguments, "}");
+    if (title != NULL) arguments = feedback_ask_bench_join(feedback_ask_bench_join(arguments, ",\"title\":"), ask_bench_quoted(title));
+    if (body != NULL) arguments = feedback_ask_bench_join(feedback_ask_bench_join(arguments, ",\"body\":"), ask_bench_quoted(body));
+    return feedback_ask_bench_join(arguments, "}");
 }
 
 static bool edit_sent(const char *arguments, const char *title, const char *body, uint8_t edits) {
@@ -34,7 +34,7 @@ static bool edit_sent(const char *arguments, const char *title, const char *body
     edited.edits = edits;
     edited.title_bytes = (uint16_t)strlen(title);
     edited.body_bytes = (uint16_t)strlen(body);
-    edit_request.tail = ask_bench_join(title, body);
+    edit_request.tail = feedback_ask_bench_join(title, body);
     return ask_bench_request_is(FEEDBACK_TOOL_EDIT_REQUEST, arguments, &edit_request);
 }
 

@@ -156,14 +156,11 @@ static void fold_outputs(uint32_t first) {
     }
 }
 
-static void begin_handle(const unsigned char *payload, uint32_t length) {
-    handled = payload;
-    handled_bytes = length;
-    fresh_call();
-    windows = 0;
-    reserves = 0;
-    refused = false;
-    pending = false;
+static bool finish_handle(uint32_t first, uint32_t used) {
+    if (!refused && !pending) return true;
+    record_count = first;
+    area_used = used;
+    return false;
 }
 
 static bool handle(const ev_head *head, const unsigned char *payload) {
@@ -176,12 +173,15 @@ static bool handle(const ev_head *head, const unsigned char *payload) {
     if (calling == NULL || head->len < calling->least) return false;
     view.tail = payload + calling->least;
     view.tail_bytes = head->len - calling->least;
-    begin_handle(payload, head->len);
+    handled = payload;
+    handled_bytes = head->len;
+    fresh_call();
+    windows = 0;
+    reserves = 0;
+    refused = false;
+    pending = false;
     calling->handle(&view, head, payload, &out);
-    if (!refused && !pending) return true;
-    record_count = first;
-    area_used = used;
-    return false;
+    return finish_handle(first, used);
 }
 
 static bool step_once(uint16_t kind, const void *payload, uint32_t length) {

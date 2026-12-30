@@ -36,7 +36,7 @@ bool feedback_ask_bench_open(void) {
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
-bool ask_bench_reset(void) {
+bool feedback_ask_bench_reset(void) {
     static bool opened;
     current_person = ASK_BENCH_MIRA;
     if (!opened || evtest_kit_spoiled(&kit)) {

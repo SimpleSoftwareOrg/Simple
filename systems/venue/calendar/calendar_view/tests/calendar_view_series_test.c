@@ -55,12 +55,12 @@ static void t_an_event_that_ended_is_no_longer_upcoming(ctest_t *test) {
 }
 
 static void t_no_series_is_an_empty_list(ctest_t *test) {
-    CHECK(test, vb_open() && calendar_view_vb_publish() == EVTEST_OK);
+    CHECK(test, calendar_view_vb_open() && calendar_view_vb_publish() == EVTEST_OK);
     CHECK(test, shows_text("0 series.\n"));
 }
 
 static void t_one_series_and_an_empty_name(ctest_t *test) {
-    CHECK(test, vb_open() && vb_series(9, "") && vb_series(8, "Tab\tName") && calendar_view_vb_publish() == EVTEST_OK);
+    CHECK(test, calendar_view_vb_open() && vb_series(9, "") && vb_series(8, "Tab\tName") && calendar_view_vb_publish() == EVTEST_OK);
     CHECK(test, shows_text("2 series.\n"
                            "(no name) | upcoming: 0 | id: 5e000000-0000-0000-0000-000000000009\n"
                            "Tab Name | upcoming: 0 | id: 5e000000-0000-0000-0000-000000000008\n"));
@@ -79,7 +79,7 @@ static void t_an_invalid_series_name_is_an_error(ctest_t *test) {
 }
 
 static void t_a_series_stored_twice_is_listed_once(ctest_t *test) {
-    CHECK(test, vb_open() && vb_series(1, "First Name") && vb_series(2, "Other") && vb_series(1, "Second Name"));
+    CHECK(test, calendar_view_vb_open() && vb_series(1, "First Name") && vb_series(2, "Other") && vb_series(1, "Second Name"));
     CHECK(test, calendar_view_vb_publish() == EVTEST_OK);
     CHECK(test, shows_text("2 series.\n"
                            "First Name | upcoming: 0 | id: 5e000000-0000-0000-0000-000000000001\n"
@@ -89,7 +89,7 @@ static void t_a_series_stored_twice_is_listed_once(ctest_t *test) {
 static void t_a_full_series_table_fits_the_budget(ctest_t *test) {
     char name[VENUE_CALENDAR_TEXT + 1];
     calendar_answered answered = vb_list_series();
-    CHECK(test, vb_open());
+    CHECK(test, calendar_view_vb_open());
     memset(name, 'n', VENUE_CALENDAR_TEXT);
     name[VENUE_CALENDAR_TEXT] = '\0';
     for (unsigned number = 1; number <= VENUE_CALENDAR_SERIES_CAP; number++) CHECK(test, vb_series(number, name));

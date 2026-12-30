@@ -19,7 +19,7 @@ static const icash_backfill *backfill(void) {
 }
 
 static bool asked(void) {
-    return bench_reset() && bench_quiet() && bench_backfill_wanted(first_night(), first_night() + NIGHTS - 1);
+    return icash_sync_bench_reset() && bench_quiet() && bench_backfill_wanted(first_night(), first_night() + NIGHTS - 1);
 }
 
 static icash_arg page_arg(void) {
@@ -42,7 +42,7 @@ static bool lines_open(uint32_t receipt) {
 
 static bool listed(const uint32_t *ids, uint8_t count) {
     icash_listed chunk = bench_listed(ICASH_LISTING_BACKFILL, ids, count, 0);
-    return bench_fold(ICASH_LISTED, &chunk, sizeof chunk, false) == EVTEST_OK;
+    return icash_sync_bench_fold(ICASH_LISTED, &chunk, sizeof chunk, false) == EVTEST_OK;
 }
 
 static bool queued_two(void) {
@@ -82,7 +82,7 @@ static void t_a_reversed_or_long_window_is_ignored(ctest_t *test) {
     CHECK(test, bench_backfill_wanted(first_night() + 1, first_night()));
     CHECK(test, bench_backfill_wanted(first_night(), first_night() + ICASH_BACKFILL_NIGHTS_MAX));
     CHECK(test, memcmp(&kept, backfill(), sizeof kept) == 0);
-    CHECK_EQ_I64(test, bench_fold(OUTSIDE_FOREIGN_MIX_BACKFILL_WANTED, &wild, sizeof wild, true), EVTEST_OK);
+    CHECK_EQ_I64(test, icash_sync_bench_fold(OUTSIDE_FOREIGN_MIX_BACKFILL_WANTED, &wild, sizeof wild, true), EVTEST_OK);
     CHECK(test, memcmp(&kept, backfill(), sizeof kept) == 0);
 }
 
@@ -91,7 +91,7 @@ static void t_a_new_request_resets_the_queue_but_keeps_the_back_off(ctest_t *tes
     image = *bench_sync();
     image.backfill.pace_s = 600;
     image.backfill.streak = 3;
-    CHECK(test, bench_preset(&image));
+    CHECK(test, icash_sync_bench_preset(&image));
     CHECK(test, bench_backfill_wanted(first_night() + 1, first_night() + 1));
     CHECK_EQ_U64(test, backfill()->queue_len, 0);
     CHECK_EQ_U64(test, backfill()->listed, 0);
@@ -111,10 +111,10 @@ static void t_listed_ids_queue_once_while_their_page_is_open(ctest_t *test) {
     CHECK_EQ_U64(test, backfill()->listed, 2);
     CHECK_EQ_U64(test, icash_backfill_head(&bench_sync()->backfill), FIRST_ID);
     CHECK_EQ_U64(test, bench_sync()->queue_len, 0);
-    CHECK_EQ_I64(test, bench_deliver(ICASH_LISTED, &(icash_listed){.listing = ICASH_LISTING_BACKFILL, .count = 1,
+    CHECK_EQ_I64(test, icash_sync_bench_deliver(ICASH_LISTED, &(icash_listed){.listing = ICASH_LISTING_BACKFILL, .count = 1,
                                                                     .ids = {FIRST_ID + 9}}, sizeof(icash_listed), false),
                  EVTEST_OK);
-    CHECK(test, !bench_output(ICASH_QUEUED, &(icash_queued){0}, sizeof(icash_queued)));
+    CHECK(test, !icash_sync_bench_output(ICASH_QUEUED, &(icash_queued){0}, sizeof(icash_queued)));
 }
 
 static void t_a_full_queue_counts_the_dropped(ctest_t *test) {
@@ -123,7 +123,7 @@ static void t_a_full_queue_counts_the_dropped(ctest_t *test) {
     image = *bench_sync();
     image.backfill.queue_len = ICASH_BACKFILL_CAP;
     for (uint32_t index = 0; index < ICASH_BACKFILL_CAP; index++) image.backfill.queue[index] = index + 1u;
-    CHECK(test, bench_preset(&image) && page_open() && listed(ids, 2));
+    CHECK(test, icash_sync_bench_preset(&image) && page_open() && listed(ids, 2));
     CHECK_EQ_U64(test, backfill()->dropped, 2);
     CHECK_EQ_U64(test, backfill()->queue_len, ICASH_BACKFILL_CAP);
 }

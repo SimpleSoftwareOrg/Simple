@@ -12,19 +12,19 @@ static ask_bench_request status_request = {.kind = FEEDBACK_SET_STATUS, .fixed =
                                            .fixed_bytes = sizeof changed};
 
 static bool opened(void) {
-    return ask_bench_reset() && ask_bench_seed(ASK_BENCH_MIRA, FEEDBACK_KIND_FEATURE, "Export sales by weekday") == 1u &&
+    return feedback_ask_bench_reset() && ask_bench_seed(ASK_BENCH_MIRA, FEEDBACK_KIND_FEATURE, "Export sales by weekday") == 1u &&
            ask_bench_seed(ASK_BENCH_TEO, FEEDBACK_KIND_BUG, "Lights stay on") == 2u;
 }
 
 static const char *const request_names[] = {"R-0", "R-1", "R-2", "R-3"};
 
 static const char *status_arguments(uint32_t request, const char *status, const char *duplicate_of) {
-    const char *arguments = ask_bench_join(ask_bench_join("{\"id\":\"", request_names[request % 4u]), "\"");
-    if (status != NULL) arguments = ask_bench_join(ask_bench_join(arguments, ",\"status\":"), ask_bench_quoted(status));
+    const char *arguments = feedback_ask_bench_join(feedback_ask_bench_join("{\"id\":\"", request_names[request % 4u]), "\"");
+    if (status != NULL) arguments = feedback_ask_bench_join(feedback_ask_bench_join(arguments, ",\"status\":"), ask_bench_quoted(status));
     if (duplicate_of != NULL) {
-        arguments = ask_bench_join(ask_bench_join(arguments, ",\"duplicate_of\":"), ask_bench_quoted(duplicate_of));
+        arguments = feedback_ask_bench_join(feedback_ask_bench_join(arguments, ",\"duplicate_of\":"), ask_bench_quoted(duplicate_of));
     }
-    return ask_bench_join(arguments, "}");
+    return feedback_ask_bench_join(arguments, "}");
 }
 
 static bool sent_as(uint16_t tool, const char *arguments, const feedback_set_status *expected, const char *note) {
@@ -126,14 +126,14 @@ static void t_a_note_of_exactly_the_limit_is_stored_and_one_more_byte_is_not(cte
     CHECK(test, opened());
     ask_bench_as(ASK_BENCH_TEO);
     CHECK(test, sent_as(FEEDBACK_TOOL_SET_REQUEST_STATUS,
-                        ask_bench_join(ask_bench_join("{\"id\":1,\"status\":\"declined\",\"note\":", ask_bench_quoted(note)),
+                        feedback_ask_bench_join(feedback_ask_bench_join("{\"id\":1,\"status\":\"declined\",\"note\":", ask_bench_quoted(note)),
                                        "}"),
                         &expected, note));
     CHECK(test, ask_bench_refused(FEEDBACK_TOOL_SET_REQUEST_STATUS,
-                                  ask_bench_join(ask_bench_join("{\"id\":1,\"status\":\"planned\",\"note\":", longer), "}"),
+                                  feedback_ask_bench_join(feedback_ask_bench_join("{\"id\":1,\"status\":\"planned\",\"note\":", longer), "}"),
                                   note_too_long));
     CHECK(test, ask_bench_refused(FEEDBACK_TOOL_WITHDRAW_REQUEST,
-                                  ask_bench_join(ask_bench_join("{\"id\":2,\"note\":", longer), "}"), note_too_long));
+                                  feedback_ask_bench_join(feedback_ask_bench_join("{\"id\":2,\"note\":", longer), "}"), note_too_long));
 }
 
 CTEST_SUITE("feedback_ask_status", {"the_author_withdraws_an_open_request", t_the_author_withdraws_an_open_request},

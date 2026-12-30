@@ -107,7 +107,7 @@ static bool venue_takes_put(uint16_t put, uint16_t fact, uint32_t nth) {
 
 static bool venue_takes_kind(uint16_t put, uint16_t fact) {
     bool taken = true;
-    for (uint32_t nth = 0; nth < bench_count(put); nth++) taken = taken && venue_takes_put(put, fact, nth);
+    for (uint32_t nth = 0; nth < d1_parse_bench_count(put); nth++) taken = taken && venue_takes_put(put, fact, nth);
     return taken;
 }
 
@@ -120,24 +120,24 @@ static bool venue_takes_event(uint32_t nth) {
 
 static bool venue_takes(void) {
     bool taken = venue_takes_kind(OUTSIDE_FOREIGN_CALENDAR_PUT_SERIES, OUTSIDE_FOREIGN_CALENDAR_SERIES_SET);
-    for (uint32_t nth = 0; nth < bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT); nth++) taken = taken && venue_takes_event(nth);
+    for (uint32_t nth = 0; nth < d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT); nth++) taken = taken && venue_takes_event(nth);
     return taken;
 }
 
 static bool settled(uint16_t operation, const listing *list) {
     bool opened = d1_parse_bench_open() && pull(operation, list) == OUTCALL_OUTCOME_OK && venue_takes();
     d1_parse_bench_later(HOUR_S / 6);
-    return opened && bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT) + bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_SERIES) ==
+    return opened && d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT) + d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_SERIES) ==
                          list->count;
 }
 
 static uint32_t event_puts(void) {
-    return bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT) + bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_NAME) +
-           bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_SLUG) + bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT_SERIES);
+    return d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT) + d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_NAME) +
+           d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_SLUG) + d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT_SERIES);
 }
 
 static uint32_t gaps(void) {
-    return bench_count(OUTSIDE_FOREIGN_CALENDAR_DROP_EVENT_GAP);
+    return d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_DROP_EVENT_GAP);
 }
 
 static void t_a_second_events_pull_puts_no_unchanged_row(ctest_t *test) {
@@ -168,11 +168,11 @@ static void t_an_event_deleted_mid_list_puts_the_next_row_with_its_gap(ctest_t *
     listing shorter = without(list, 3, 3);
     CHECK(test, settled(D1_OP_EVENTS, &list));
     CHECK_EQ_U64(test, pull(D1_OP_EVENTS, &shorter), OUTCALL_OUTCOME_OK);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT), 1);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT), 1);
     CHECK_EQ_U64(test, gaps(), 2);
     CHECK_EQ_U64(test, d1_parse_bench_seen()->count, 4);
     CHECK_EQ_U64(test, pull(D1_OP_EVENTS, &shorter), OUTCALL_OUTCOME_OK);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT), 1);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT), 1);
     CHECK(test, venue_drops(3, 3));
     CHECK_EQ_U64(test, pull(D1_OP_EVENTS, &shorter), OUTCALL_OUTCOME_OK);
     CHECK_EQ_U64(test, event_puts(), 0);
@@ -183,7 +183,7 @@ static void t_a_gap_wider_than_eight_clears_in_one_pull_after_quiet_rows(ctest_t
     listing shorter = without(list, 11, 19);
     CHECK(test, settled(D1_OP_EVENTS, &list));
     CHECK_EQ_U64(test, pull(D1_OP_EVENTS, &shorter), OUTCALL_OUTCOME_OK);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT), 1);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT), 1);
     CHECK_EQ_U64(test, gaps(), 3);
     CHECK_EQ_U64(test, d1_parse_bench_seen()->count, 11);
     CHECK(test, venue_drops(11, 19));
@@ -334,8 +334,8 @@ static void t_series_skip_unchanged_rows_too(ctest_t *test) {
     listing list = run_of(1, 4);
     CHECK(test, settled(D1_OP_SERIES, &list));
     CHECK_EQ_U64(test, pull(D1_OP_SERIES, &list), OUTCALL_OUTCOME_OK);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_SERIES), 0);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_DROP_SERIES_GAP), 1);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_SERIES), 0);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_DROP_SERIES_GAP), 1);
 }
 
 static void t_a_new_event_venue_refused_is_put_again_an_hour_later(ctest_t *test) {
@@ -365,9 +365,9 @@ static void t_a_wide_venue_gap_after_a_pull_again_is_put_until_venue_drops_it(ct
     CHECK(test, settled(D1_OP_EVENTS, &list));
     CHECK_EQ_U64(test, d1_parse_bench_fold(D1_PULL_AGAIN, &again, sizeof again, true), EVTEST_OK);
     CHECK_EQ_U64(test, pull(D1_OP_EVENTS, &ends), OUTCALL_OUTCOME_OK);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT), 2);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT), 2);
     CHECK_EQ_U64(test, pull(D1_OP_EVENTS, &ends), OUTCALL_OUTCOME_OK);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT), 1);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT), 1);
     CHECK_EQ_U64(test, gaps(), 3);
     CHECK(test, venue_drops(2, 19));
     CHECK_EQ_U64(test, pull(D1_OP_EVENTS, &ends), OUTCALL_OUTCOME_OK);
@@ -381,7 +381,7 @@ static void t_a_gap_needing_many_copies_is_put_at_most_eight_times(ctest_t *test
     CHECK(test, settled(D1_OP_EVENTS, &list));
     CHECK(test, venue_holds(D1_OP_EVENTS, 21, 199));
     CHECK_EQ_U64(test, pull(D1_OP_EVENTS, &list), OUTCALL_OUTCOME_OK);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT), 1);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT), 1);
     CHECK_EQ_U64(test, gaps(), D1_SEEN_COPIES_MAX + 1u);
 }
 

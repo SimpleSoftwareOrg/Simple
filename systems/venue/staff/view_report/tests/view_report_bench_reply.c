@@ -152,14 +152,19 @@ const vr_direct_run *vr_direct(const staff_answered_report *answered, const char
     return vr_direct_bytes(answered, (const unsigned char *)tail, testfit_u32(strlen(tail)), flags);
 }
 
+static void init_direct_reads(ev_view_read reads[5], const contracts_world *world, uint32_t flags) {
+    reads[0] = (ev_view_read){.state = world->book, .bytes = sizeof(contracts_book)};
+    reads[1] = (ev_view_read){.state = world->reader->roster, .bytes = sizeof(shifts_roster)};
+    reads[2] = (ev_view_read){.state = world->reader->calendar, .bytes = sizeof(venue_calendar_calendar)};
+    reads[3] = (ev_view_read){.state = (flags & VR_DIRECT_NO_PEOPLE) != 0 ? NULL : vr_people(),
+                              .bytes = sizeof(venue_people_people)};
+    reads[4] = (ev_view_read){.state = vr_money(), .bytes = sizeof(venue_money_money)};
+}
+
 const vr_direct_run *vr_direct_bytes(const staff_answered_report *answered, const unsigned char *tail, uint32_t tail_bytes, uint32_t flags) {
     vr_direct_run *run = &direct_state;
     contracts_world world = vr_world();
-    ev_view_read reads[] = {{.state = world.book, .bytes = sizeof(contracts_book)},
-                            {.state = world.reader->roster, .bytes = sizeof(shifts_roster)},
-                            {.state = world.reader->calendar, .bytes = sizeof(venue_calendar_calendar)},
-                            {.state = (flags & VR_DIRECT_NO_PEOPLE) != 0 ? NULL : vr_people(), .bytes = sizeof(venue_people_people)},
-                            {.state = vr_money(), .bytes = sizeof(venue_money_money)}};
+    ev_view_read reads[5];
     ev_view view = {.tail = tail, .tail_bytes = tail_bytes, .reads = reads,
                     .read_count = (flags & VR_DIRECT_NO_MONEY) != 0 ? 4u : 5u};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = run,
@@ -168,6 +173,7 @@ const vr_direct_run *vr_direct_bytes(const staff_answered_report *answered, cons
                     .time_us = vr_now() * SECONDS};
     unsigned char payload[STAFF_ANSWERED_REPORT_BYTES];
     staff_answered_report fixed = *answered;
+    init_direct_reads(reads, &world, flags);
     if ((flags & VR_DIRECT_RAW) == 0) fixed.text_bytes = testfit_u16(tail_bytes);
     memcpy(payload, &fixed, sizeof payload);
     memset(run, 0, sizeof *run);

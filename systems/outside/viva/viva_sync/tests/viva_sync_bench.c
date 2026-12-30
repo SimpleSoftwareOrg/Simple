@@ -201,7 +201,7 @@ uint32_t viva_sync_bench_outputs(void) {
     return evtest_output_count(&kit.bench);
 }
 
-uint16_t bench_output_kind(uint32_t index) {
+uint16_t viva_sync_bench_output_kind(uint32_t index) {
     ev_head head = {0};
     const unsigned char *payload = NULL;
     if (!evtest_output(&kit.bench, index, &head, &payload)) return EV_NO_KIND;
@@ -232,7 +232,7 @@ bool viva_sync_bench_output(uint16_t kind, void *into, uint32_t length) {
 bool viva_sync_bench_kinds(const uint16_t *kinds, uint32_t count) {
     if (viva_sync_bench_outputs() != count) return false;
     for (uint32_t index = 0; index < count; index++) {
-        if (bench_output_kind(index) != kinds[index]) return false;
+        if (viva_sync_bench_output_kind(index) != kinds[index]) return false;
     }
     return true;
 }

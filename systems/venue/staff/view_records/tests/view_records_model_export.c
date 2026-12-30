@@ -33,24 +33,32 @@ static bool is_month_rule(uint8_t rule) {
     return rule == 12 || rule == 14 || rule == 15;
 }
 
-static void when(rm_buf *buf, const contracts_finding *finding) {
+static void when_period(rm_buf *buf, const contracts_finding *finding) {
     worktime_range range = {finding->night, finding->night};
+    const staff_contract *contract = contracts_of(rm_in()->book, finding->person, finding->night);
+    worktime_range found;
+    if (contract != NULL && worktime_period(contract, finding->night, &found)) range = found;
+    rm_text(buf, "period ");
+    rm_day(buf, range.from_day);
+    rm_text(buf, " to ");
+    rm_day(buf, range.to_day);
+}
+
+static void when_day(rm_buf *buf, int32_t night) {
+    static const char *const names[7] = {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
+    int32_t weekday = eutime_weekday(night);
+    rm_text(buf, names[weekday < 0 || weekday > 6 ? 0 : weekday]);
+    rm_text(buf, " ");
+    rm_day(buf, night);
+}
+
+static void when(rm_buf *buf, const contracts_finding *finding) {
     if (is_month_rule(finding->rule)) {
         rm_month(buf, finding->night);
     } else if (finding->rule == 5 || finding->rule == 6) {
-        const staff_contract *contract = contracts_of(rm_in()->book, finding->person, finding->night);
-        worktime_range found;
-        if (contract != NULL && worktime_period(contract, finding->night, &found)) range = found;
-        rm_text(buf, "period ");
-        rm_day(buf, range.from_day);
-        rm_text(buf, " to ");
-        rm_day(buf, range.to_day);
+        when_period(buf, finding);
     } else {
-        static const char *const names[7] = {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
-        int32_t weekday = eutime_weekday(finding->night);
-        rm_text(buf, names[weekday < 0 || weekday > 6 ? 0 : weekday]);
-        rm_text(buf, " ");
-        rm_day(buf, finding->night);
+        when_day(buf, finding->night);
     }
     rm_text(buf, " (rule ");
     rm_number(buf, finding->rule);
@@ -77,26 +85,30 @@ static size_t kept_blocking(int32_t month_day, uint32_t *broken) {
     return kept;
 }
 
+static void put_blocking_lines(rm_buf *buf, int32_t month_day, uint32_t broken, size_t kept) {
+    rm_text(buf, "Refused: the schedule of ");
+    rm_month(buf, month_day);
+    rm_text(buf, " breaks ");
+    rm_count(buf, broken, "rule", "rules");
+    rm_text(buf, "; nothing approved.\n");
+    for (size_t index = 0; index < kept; index++) {
+        rm_text(buf, "- ");
+        rm_text(buf, rm_rule_word(findings[index].rule));
+        rm_text(buf, " ");
+        rm_person(buf, findings[index].person);
+        rm_text(buf, " ");
+        when(buf, &findings[index]);
+        rm_text(buf, "\n");
+    }
+}
+
 void rm_blocking(rm_buf *buf, int32_t month_day) {
     uint32_t broken = 0;
     size_t kept = kept_blocking(month_day, &broken);
     rm_world held = make_world();
     contracts_print print;
     if (kept > 0) {
-        rm_text(buf, "Refused: the schedule of ");
-        rm_month(buf, month_day);
-        rm_text(buf, " breaks ");
-        rm_count(buf, broken, "rule", "rules");
-        rm_text(buf, "; nothing approved.\n");
-        for (size_t index = 0; index < kept; index++) {
-            rm_text(buf, "- ");
-            rm_text(buf, rm_rule_word(findings[index].rule));
-            rm_text(buf, " ");
-            rm_person(buf, findings[index].person);
-            rm_text(buf, " ");
-            when(buf, &findings[index]);
-            rm_text(buf, "\n");
-        }
+        put_blocking_lines(buf, month_day, broken, kept);
     } else if (!contracts_fingerprint(&held.world, month_day, &print)) {
         rm_text(buf, "Not approved: the change could not be recorded.\n");
     } else if (print.shifts == 0u) {
@@ -190,6 +202,30 @@ static worktime_minutes minutes_for(uint32_t person, int32_t night, int64_t star
     return minutes;
 }
 
+static void sep_day(rm_buf *out, int32_t day) {
+    rm_day(out, day);
+    rm_text(out, ";");
+}
+
+static void sep_hm(rm_buf *out, int64_t minutes) {
+    rm_hm(out, minutes);
+    rm_text(out, ";");
+}
+
+static void approved_times(rm_buf *out, const staff_schedule_row *row, const worktime_minutes *minutes,
+                           int32_t approved_on) {
+    rm_clock(out, row->start_utc);
+    rm_text(out, ";");
+    rm_clock(out, row->end_utc);
+    rm_text(out, ";");
+    csv_position(out, row->position);
+    rm_text(out, ";");
+    minutes_of(out, minutes);
+    rm_text(out, ";");
+    if (approved_on != 0) rm_day(out, approved_on);
+    rm_text(out, "\n");
+}
+
 static void approved_cell(const staff_schedule_row *row, int32_t approved_on) {
     rm_buf *out = start_row();
     int32_t night = eutime_night(row->start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
@@ -198,18 +234,8 @@ static void approved_cell(const staff_schedule_row *row, int32_t approved_on) {
     rm_text(out, ";");
     contract_id(out, row->person, night);
     rm_text(out, ";");
-    rm_day(out, night);
-    rm_text(out, ";");
-    rm_clock(out, row->start_utc);
-    rm_text(out, ";");
-    rm_clock(out, row->end_utc);
-    rm_text(out, ";");
-    csv_position(out, row->position);
-    rm_text(out, ";");
-    minutes_of(out, &minutes);
-    rm_text(out, ";");
-    if (approved_on != 0) rm_day(out, approved_on);
-    rm_text(out, "\n");
+    sep_day(out, night);
+    approved_times(out, row, &minutes, approved_on);
 }
 
 static void schedule(rm_buf *buf, rm_page *page, int32_t month_day) {
@@ -369,16 +395,12 @@ static void period_cell(const staff_contract *contract, const worktime_range *ra
     rm_text(out, ";");
     rm_number(out, contract->contract);
     rm_text(out, ";");
-    rm_day(out, range->from_day);
-    rm_text(out, ";");
-    rm_day(out, range->to_day);
-    rm_text(out, ";");
-    rm_hm(out, norm);
-    rm_text(out, ";");
+    sep_day(out, range->from_day);
+    sep_day(out, range->to_day);
+    sep_hm(out, norm);
     minutes_of(out, &sums);
     rm_text(out, ";");
-    rm_hm(out, (int64_t)sums.converted - norm);
-    rm_text(out, ";");
+    sep_hm(out, (int64_t)sums.converted - norm);
     rule_names(out, contract->person, range);
     rm_text(out, "\n");
 }

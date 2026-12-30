@@ -64,7 +64,7 @@ static void t_no_done_byte_holds_guest_text_from_a_row(ctest_t *test) {
     row = fx_resv_row(fx_quoted(fx_resv_one));
     CHECK_EQ_U64(test, d1_parse_bench_call(D1_OP_CHECK, &arg, BENCH_HTTP_OK, fx_answer(&row, 1)), OUTCALL_OUTCOME_OK);
     CHECK(test, !result_holds_guest_text());
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_RESERVATIONS_PUT), 1);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_RESERVATIONS_PUT), 1);
 }
 
 static void t_no_done_byte_holds_guest_text_from_a_pull(ctest_t *test) {
@@ -78,7 +78,7 @@ static void t_no_done_byte_holds_guest_text_from_a_pull(ctest_t *test) {
     for (size_t place = 0; place < 2; place++) {
         CHECK_EQ_U64(test, d1_parse_bench_call(operations[place], arg, BENCH_HTTP_OK, fx_answer(rows, 2)), OUTCALL_OUTCOME_OK);
         CHECK(test, !result_holds_guest_text());
-        CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_RESERVATIONS_PUT), 2);
+        CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_RESERVATIONS_PUT), 2);
     }
 }
 

@@ -37,7 +37,7 @@ typedef struct vb_reply {
     const char *text;
 } vb_reply;
 
-__attribute__((warn_unused_result)) bool vb_open(void);
+__attribute__((warn_unused_result)) bool calendar_view_vb_open(void);
 __attribute__((warn_unused_result)) bool vb_reset(void);
 __attribute__((warn_unused_result)) const evtest *calendar_view_vb_get(void);
 __attribute__((warn_unused_result)) bool vb_standard(void);

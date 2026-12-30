@@ -92,7 +92,7 @@ __attribute__((warn_unused_result)) int64_t contracts_bench_seconds(int64_t seco
 
 __attribute__((warn_unused_result)) int32_t contracts_bench_day(const char *text);
 __attribute__((warn_unused_result)) int32_t contracts_bench_month(const char *text);
-__attribute__((warn_unused_result)) int64_t bench_at(const char *day, int32_t hour, int32_t minute);
+__attribute__((warn_unused_result)) int64_t contracts_bench_at(const char *day, int32_t hour, int32_t minute);
 
 __attribute__((warn_unused_result)) bool contracts_bench_fold(uint16_t kind, const void *payload, uint32_t bytes);
 __attribute__((warn_unused_result)) bool contracts_bench_fold_at(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us);

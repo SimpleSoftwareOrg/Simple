@@ -57,7 +57,7 @@ static void t_a_tail_unlike_its_length_is_broken(ctest_t *test) {
     call_request call = feedback_ask_bench_call(FEEDBACK_TOOL_LIST_REQUESTS, sizeof arguments);
     ask_bench_scene scene = {.tail = (const unsigned char *)arguments, .tail_bytes = sizeof arguments - 1u,
                              .scratch_bytes = sizeof(feedback_ask_scratch), .book = ask_bench_book_state()};
-    CHECK(test, ask_bench_reset());
+    CHECK(test, feedback_ask_bench_reset());
     feedback_ask_bench_direct(&scene, &call, &book);
     CHECK(test, direct_broken(&book, &call));
 }
@@ -120,7 +120,7 @@ static void t_a_stored_call_is_answered_with_its_prefix(ctest_t *test) {
     uint32_t bytes = 0;
     call.ticket.caller = CALL_CALLER_READER;
     call.address.system = CALL_SYSTEM_MAX;
-    CHECK(test, ask_bench_reset());
+    CHECK(test, feedback_ask_bench_reset());
     CHECK_EQ_I64(test, feedback_ask_bench_send(&call, "{}", 2, true), EVTEST_OK);
     CHECK_EQ_U64(test, feedback_ask_bench_outputs(), 1);
     CHECK(test, feedback_ask_bench_output_payload(0, &payload, &bytes));

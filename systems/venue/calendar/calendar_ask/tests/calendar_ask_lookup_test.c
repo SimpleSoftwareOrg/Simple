@@ -67,7 +67,7 @@ static void t_a_removed_series_is_not_matched_by_name(ctest_t *test) {
     calendar_drop_series dropped;
     ask_bench_series_id(dropped.series_id, 3);
     CHECK(test, calendar_ask_bench_standard());
-    CHECK_EQ_I64(test, ask_bench_fold(CALENDAR_SERIES_REMOVED, &dropped, sizeof dropped, false), EVTEST_OK);
+    CHECK_EQ_I64(test, calendar_ask_bench_fold(CALENDAR_SERIES_REMOVED, &dropped, sizeof dropped, false), EVTEST_OK);
     CHECK(test, calendar_ask_bench_refused(CALENDAR_ASK_FIND, "{\"date\":\"2026-12-04\",\"series_id\":\"Monthly Example\"}",
                                   "unknown series"));
 }

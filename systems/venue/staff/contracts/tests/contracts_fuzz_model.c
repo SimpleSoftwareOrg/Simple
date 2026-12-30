@@ -193,17 +193,20 @@ static bool approval_fits(const staff_approval *approval, int slot) {
     return (uint64_t)fuzz_state.n_rows - replaced + fuzz_state.n_staged <= FUZZ_ROWS;
 }
 
+static void drop_approval_rows(uint32_t offset, uint32_t count) {
+    memmove(&fuzz_state.row[offset], &fuzz_state.row[offset + count],
+            (fuzz_state.n_rows - offset - count) * sizeof fuzz_state.row[0]);
+    memset(&fuzz_state.row[fuzz_state.n_rows - count], 0, count * sizeof fuzz_state.row[0]);
+    fuzz_state.n_rows -= count;
+}
+
 static void place_approval(const staff_approval *approval, int slot, int32_t day) {
     bool held = (uint32_t)slot < fuzz_state.n_approvals && fuzz_state.approval[slot].month == approval->month_day;
     uint32_t offset = rows_before((uint32_t)slot);
     fuzz_approval record = {approval->month_day, approval->person, approval->shifts, approval->minutes,
                             approval->hash, approval->late, day};
     if (held) {
-        uint32_t count = fuzz_state.approval[slot].shifts;
-        memmove(&fuzz_state.row[offset], &fuzz_state.row[offset + count],
-                (fuzz_state.n_rows - offset - count) * sizeof fuzz_state.row[0]);
-        memset(&fuzz_state.row[fuzz_state.n_rows - count], 0, count * sizeof fuzz_state.row[0]);
-        fuzz_state.n_rows -= count;
+        drop_approval_rows(offset, fuzz_state.approval[slot].shifts);
         fuzz_state.approval[slot] = record;
     } else {
         memmove(&fuzz_state.approval[slot + 1], &fuzz_state.approval[slot],
