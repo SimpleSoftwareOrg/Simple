@@ -23,7 +23,7 @@ static void t_a_refused_step_leaves_the_conversation_open(ctest_t *test) {
     CHECK(test, bench_sent_row(0, &row, &seq));
     CHECK(test, bench_silent(WAIT_TICKS));
     memcpy(&before, bench_progress(), sizeof before);
-    bench_refuse(true);
+    mod_declare_bench_refuse(true);
     CHECK_EQ_I64(test, declare_bench_tick(0, bench_time() + BENCH_SECOND), EVTEST_REFUSED);
     check_refused_alone(test);
     CHECK_EQ_U64(test, bench_wait(DECLARE_TOOL, 0)->seq, seq);
@@ -31,21 +31,21 @@ static void t_a_refused_step_leaves_the_conversation_open(ctest_t *test) {
     CHECK_EQ_U64(test, bench_wait(DECLARE_TOOL, 0)->seen, 0);
     CHECK_EQ_U64(test, bench_wait(DECLARE_TOOL, 0)->left_s, 0);
     CHECK_EQ_U64(test, before.rows[0].left_s, 1);
-    bench_refuse(false);
+    mod_declare_bench_refuse(false);
     CHECK_EQ_I64(test, declare_bench_tick(0, bench_time() + BENCH_SECOND), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_sent(), TOOLS);
+    CHECK_EQ_U64(test, mod_declare_bench_sent(), TOOLS);
     CHECK(test, bench_row_matches(0, DECLARE_TOOL, 0));
 }
 
 static void t_a_refused_start_is_followed_by_the_rows_at_the_next_tick(ctest_t *test) {
     CHECK(test, declare_bench_open(BENCH_SMALL, bench_own()));
-    bench_refuse(true);
+    mod_declare_bench_refuse(true);
     CHECK_EQ_I64(test, declare_bench_start(1), EVTEST_REFUSED);
     check_refused_alone(test);
     CHECK_EQ_U64(test, bench_wait(DECLARE_TOOL, 0)->sent, 0);
-    bench_refuse(false);
+    mod_declare_bench_refuse(false);
     CHECK_EQ_I64(test, declare_bench_tick(0, bench_time() + BENCH_SECOND), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_sent(), TOOLS);
+    CHECK_EQ_U64(test, mod_declare_bench_sent(), TOOLS);
 }
 
 static void t_a_refusal_routed_back_is_answered(ctest_t *test) {
@@ -56,7 +56,7 @@ static void t_a_refusal_routed_back_is_answered(ctest_t *test) {
     CHECK_EQ_I64(test, declare_bench_refused(seq, 1), EVTEST_OK);
     CHECK_EQ_U64(test, bench_wait(DECLARE_TOOL, 1)->refused, 1);
     CHECK_EQ_I64(test, declare_bench_tick(0, bench_time() + BENCH_SECOND), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_sent(), 1);
+    CHECK_EQ_U64(test, mod_declare_bench_sent(), 1);
     CHECK(test, bench_row_matches(0, DECLARE_TOOL, 1));
     CHECK_EQ_U64(test, bench_wait(DECLARE_TOOL, 1)->refused, 0);
     CHECK(test, bench_silent(30));
