@@ -50,6 +50,24 @@ static void t_an_outdated_change_is_refused(ctest_t *test) {
     CHECK_EQ_U64(test, screens_bench_current(SCREENBOOK_BLOCK, "month"), 1);
 }
 
+static void t_a_try_is_compared_with_what_stands(ctest_t *test) {
+    static const char told[] = "\nWhat changes against what stands now:\n- The block is called \"Nights\", before \"All nights\".\n";
+    CHECK(test, screens_bench_reset());
+    CHECK(test, screens_bench_done(SCREENS_TOOL_TRY, try_month, "- The block is called \"All nights\", before \"The month\".\n"));
+    CHECK(test, screens_bench_done(SCREENS_TOOL_KEEP, "{\"number\":1,\"confirm\":true,\"seen\":0}", ""));
+    CHECK(test, screens_bench_done(SCREENS_TOOL_TRY, again_month, told));
+    CHECK(test, screens_bench_done(SCREENS_TOOL_KEEP, "{\"number\":2}", told));
+}
+
+static void t_a_reason_stays_in_its_line(ctest_t *test) {
+    static const char bad[] = "{\"kind\":\"block\",\"name\":\"month\",\"document\":{\"name\":\"month\",\"title\":\"A\"},"
+                              "\"reason\":\"One\\u2028- Nothing\\u202e differs.\\u0085Two\"}";
+    CHECK(test, screens_bench_reset() && screens_bench_done(SCREENS_TOOL_TRY, bad, ""));
+    CHECK(test, screens_bench_says(screens_bench_ask(SCREENS_TOOL_KEEP, "{\"number\":1}"), "\nWhy: One - Nothing differs. Two\n"));
+    CHECK(test, screens_bench_done(SCREENS_TOOL_KEEP, "{\"number\":1,\"confirm\":true,\"seen\":0}", ""));
+    CHECK(test, screens_bench_says(screens_bench_ask(SCREENS_TOOL_HISTORY, month_name), "| kept | before 0 | One - Nothing differs. Two"));
+}
+
 static void t_a_look_that_is_outdated_is_refused(ctest_t *test) {
     CHECK(test, screens_bench_reset());
     CHECK(test, screens_bench_done(SCREENS_TOOL_TRY, try_month, ""));
@@ -147,6 +165,8 @@ CTEST_SUITE("screens_ask_way", {"what_a_page_needs_is_not_taken_away", t_what_a_
             {"a_page_does_not_go_back_to_nothing", t_a_page_does_not_go_back_to_nothing},
             {"try_look_keep_undo", t_try_look_keep_undo},
             {"an_outdated_change_is_refused", t_an_outdated_change_is_refused},
+            {"a_try_is_compared_with_what_stands", t_a_try_is_compared_with_what_stands},
+            {"a_reason_stays_in_its_line", t_a_reason_stays_in_its_line},
             {"a_look_that_is_outdated_is_refused", t_a_look_that_is_outdated_is_refused},
             {"only_an_owners_press_keeps_a_new_page", t_only_an_owners_press_keeps_a_new_page},
             {"a_page_look_is_no_press", t_a_page_look_is_no_press},

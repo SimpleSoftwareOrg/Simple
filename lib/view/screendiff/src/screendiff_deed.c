@@ -1,8 +1,5 @@
 #include "lib/view/screendiff/src/screendiff_internal.h"
 
-enum { DEED_PLACES = 16 };
-enum { DEED_ONLY = 0, DEED_ALWAYS, DEED_ANOTHER, DEED_FORMS };
-
 static const char deed_go[] = "_go";
 
 typedef struct deed_move {
@@ -34,7 +31,7 @@ static core_str_t deed_leads(diff_work *work, const json_value_t *place) {
     return deed_said(work, "leads where \"", text, "\" says");
 }
 
-static core_str_t deed_words(diff_work *work, const json_value_t *part) {
+core_str_t diff_deed_words(diff_work *work, const json_value_t *part) {
     static const deed_move moves[] = {{"_press", "does what its row says"}, {"_back", "goes back"}, {"_again", "reads the page again"},
                                       {"_next", "shows more"}, {"_first", "goes back to the first"}};
     const json_value_t *event = diff_get(diff_get(part, "action"), "event");
@@ -72,8 +69,8 @@ static void deed_action(diff_work *work, const diff_pair *part) {
     const char *form = "The button \"~a\" ~n now, before: ~w.";
     uint32_t before = work->found->count;
     if (diff_same(work, &action)) return;
-    diff_said said = {.now = action.after == NULL ? (core_str_t){0} : deed_words(work, part->after),
-                      .was = action.before == NULL ? (core_str_t){0} : deed_words(work, part->before)};
+    diff_said said = {.now = action.after == NULL ? (core_str_t){0} : diff_deed_words(work, part->after),
+                      .was = action.before == NULL ? (core_str_t){0} : diff_deed_words(work, part->before)};
     if (core_str_eq(said.now, said.was)) {
         deed_context(work, &context, false);
         deed_context(work, &context, true);
@@ -85,77 +82,47 @@ static void deed_action(diff_work *work, const diff_pair *part) {
     diff_say(work, form, &said);
 }
 
-static void deed_condition(diff_work *work, const char *const forms[DEED_FORMS], const diff_pair *condition) {
-    if (diff_same(work, condition)) return;
-    if (condition->before == NULL) diff_say(work, forms[DEED_ONLY], &(diff_said){0});
-    else if (condition->after == NULL) diff_say(work, forms[DEED_ALWAYS], &(diff_said){0});
-    else diff_say(work, forms[DEED_ANOTHER], &(diff_said){0});
+static bool deed_any(const diff_pair *part) {
+    static const char *const wanted[] = {"action", "@checks", "juiShown"};
+    for (uint32_t index = 0; index < sizeof wanted / sizeof wanted[0]; index++) {
+        const diff_pair one = diff_member(part, wanted[index]);
+        if (one.before != NULL || one.after != NULL) return true;
+    }
+    return false;
 }
 
-static void deed_checks(diff_work *work, const diff_pair *part) {
-    static const char *const forms[DEED_FORMS] = {"The button \"~a\" can be pressed only under a condition now.",
-                                                 "The button \"~a\" can always be pressed now.",
-                                                 "The button \"~a\" can be pressed under another condition now."};
-    const diff_pair checks = diff_member(part, "@checks");
-    const diff_pair first = {.before = json_at(checks.before, 0), .after = json_at(checks.after, 0)};
-    const diff_pair condition = diff_member(&first, "condition");
-    const diff_pair message = diff_member(&first, "message");
-    uint32_t before = work->found->count;
-    if (diff_same(work, &checks)) return;
-    deed_condition(work, forms, &condition);
-    if (first.before == NULL || first.after == NULL) return;
-    if (diff_same(work, &message)) {
-        if (work->found->count == before) diff_say(work, "When the button \"~a\" can be pressed changed.", &(diff_said){0});
-        return;
-    }
-    diff_say(work, "Where the button \"~a\" cannot be pressed it says \"~n\", before \"~w\".",
-             &(diff_said){.now = diff_string(message.after), .was = diff_string(message.before)});
+static diff_labels deed_labels(diff_work *work, const diff_deed_place *place, const diff_pair *part) {
+    diff_rooms *rooms = work->rooms;
+    rooms->before.list = place->list.before;
+    rooms->before.base = place->base.before;
+    rooms->after.list = place->list.after;
+    rooms->after.base = place->base.after;
+    diff_tree_walk(&rooms->before, part->before);
+    diff_tree_walk(&rooms->after, part->after);
+    return (diff_labels){.before = diff_label_of(&rooms->before, part->before), .after = diff_label_of(&rooms->after, part->after)};
 }
 
-static uint32_t deed_inside(const json_value_t *part, core_str_t *names, uint32_t count) {
-    const json_value_t *children = diff_get(part, "children");
-    core_str_t child = diff_text(part, "child");
-    if (child.len > 0 && count < DEED_PLACES) {
-        names[count] = child;
-        count++;
-    }
-    for (size_t index = 0; json_type(children) == JSON_ARRAY && index < json_len(children) && count < DEED_PLACES; index++) {
-        names[count] = diff_string(json_at(children, index));
-        count++;
-    }
-    return count;
+static void deed_about(diff_work *work, const diff_labels *labels, const diff_pair *part) {
+    work->about = part->after == NULL ? labels->before.words : labels->after.words;
+    if (work->about.len == 0) work->about = diff_spaced(work, diff_text(part->after == NULL ? part->before : part->after, "id"));
 }
 
-static core_str_t deed_label(const json_value_t *part, bool *computed) {
-    const json_value_t *text = diff_get(part, "text");
-    *computed = *computed || json_type(text) == JSON_OBJECT;
-    return diff_string(text);
-}
-
-static core_str_t deed_name(diff_work *work, const json_value_t *list, const json_value_t *base, const json_value_t *part) {
-    core_str_t names[DEED_PLACES] = {0};
-    core_str_t words = diff_text(diff_get(part, "@accessibility"), "label");
-    uint32_t count = deed_inside(part, names, 0);
-    bool computed = false;
-    if (words.len == 0) words = deed_label(part, &computed);
-    for (uint32_t index = 0; words.len == 0 && !computed && index < count; index++) {
-        const json_value_t *one = diff_named(list, "id", names[index]);
-        if (one == NULL) one = diff_named(base, "id", names[index]);
-        words = deed_label(one, &computed);
-        count = deed_inside(one, names, count);
-    }
-    return words.len > 0 ? words : diff_spaced(work, diff_text(part, "id"));
+static void deed_told(diff_work *work, const diff_deed_place *place, const diff_pair *part) {
+    const diff_labels labels = deed_labels(work, place, part);
+    const diff_pair action = diff_member(part, "action");
+    bool fresh = place->list.before == NULL && place->base.before == NULL;
+    bool both = action.before != NULL && action.after != NULL;
+    deed_about(work, &labels, part);
+    if (both) diff_called(work, place, &labels, part);
+    if (!place->borrowed) deed_action(work, part);
+    if (!place->borrowed && !fresh) diff_conditions(work, part);
+    if (both) diff_called_inside(work, place);
+    work->about = (core_str_t){0};
 }
 
 void diff_deed(diff_work *work, const diff_deed_place *place, const diff_pair *part) {
-    static const char *const forms[DEED_FORMS] = {"\"~a\" is shown only under a condition now.", "\"~a\" is always shown now.",
-                                                 "\"~a\" is shown under another condition now."};
-    const diff_pair shown = diff_member(part, "juiShown");
-    if (diff_same(work, part)) return;
-    if (part->after != NULL) work->about = deed_name(work, place->list.after, place->base.after, part->after);
-    else work->about = deed_name(work, place->list.before, place->base.before, part->before);
-    deed_action(work, part);
-    if (part->before == NULL || part->after == NULL) return;
-    deed_checks(work, part);
-    deed_condition(work, forms, &shown);
+    size_t mark = core_arena_mark(work->arena);
+    if (!deed_any(part)) return;
+    deed_told(work, place, part);
+    work->full = work->full || !core_arena_reset_to(work->arena, mark);
 }

@@ -135,12 +135,15 @@ static void entries_stands(diff_work *work, const diff_pair *pair, const entries
     entries_changed(work, &one, index);
 }
 
-static void entries_gone(diff_work *work, const diff_pair *pair, const entries_match *match) {
+void diff_entries_gone(diff_work *work, const diff_pair *pair) {
+    entries_match match = {0};
+    entries_pair(pair, &match);
     for (uint32_t index = 0; index < entries_count(pair->before); index++) {
-        if (match->before[index] != 0) continue;
+        if (match.before[index] != 0) continue;
         entries_about(work, entries_name(pair->before, index));
         diff_say(work, "\"~a\" is no longer on the page (was ~w).", &(diff_said){.was = core_str_from_cstr(entries_places[index])});
     }
+    work->name = (core_str_t){0};
 }
 
 void diff_entries(diff_work *work, const diff_pair *pair) {
@@ -151,6 +154,5 @@ void diff_entries(diff_work *work, const diff_pair *pair) {
         if (match.after[index] == 0) entries_new(work, pair, index);
         else entries_stands(work, pair, &match, index);
     }
-    entries_gone(work, pair, &match);
     work->name = (core_str_t){0};
 }

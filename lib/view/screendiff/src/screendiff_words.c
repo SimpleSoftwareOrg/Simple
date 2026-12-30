@@ -1,23 +1,22 @@
 #include <string.h>
 
+#include "lib/view/blockpage/words/blockpage_words.h"
 #include "lib/view/screendiff/src/screendiff_internal.h"
 
-enum { WORDS_MOST = 72, WORDS_ROOM = 256, WORDS_TAIL = 0x80, WORDS_TAIL_MASK = 0xC0 };
+enum { WORDS_MOST = 72, WORDS_ROOM = 256, WORDS_FIRST_SMALL = 0x21, WORDS_LAST_SMALL = 0x7E };
 
 static const char words_more[] = "\u2026";
 
-static bool words_inside(core_str_t text, size_t place) {
-    return place < text.len && ((unsigned char)text.ptr[place] & WORDS_TAIL_MASK) == WORDS_TAIL;
+static void words_clip(core_buf_t *out, core_str_t text) {
+    blockpage_clean(out, text, WORDS_MOST + sizeof words_more - 1);
 }
 
-static void words_clip(core_buf_t *out, core_str_t text) {
-    size_t most = text.len;
-    if (most > WORDS_MOST) {
-        most = WORDS_MOST;
-        while (words_inside(text, most)) most--;
+static bool words_small(core_str_t name) {
+    for (size_t index = 0; index < name.len; index++) {
+        unsigned char byte = (unsigned char)name.ptr[index];
+        if (byte < WORDS_FIRST_SMALL || byte > WORDS_LAST_SMALL) return false;
     }
-    core_buf_put(out, text.ptr, most);
-    if (most < text.len) core_buf_put_str(out, core_str_from_cstr(words_more));
+    return name.len > 0 && name.len <= SCREENDIFF_NAME_BYTES;
 }
 
 static void words_part(const diff_work *work, core_buf_t *out, char sign, const diff_said *said) {
@@ -49,7 +48,7 @@ void diff_say(diff_work *work, const char *form, const diff_said *said) {
     words_form(work, &out, form, said);
     line->bytes = core_buf_len(&out) & UINT16_MAX;
     line->name_bytes = 0;
-    if (work->name.len == 0 || work->name.len > sizeof line->name) return;
+    if (!words_small(work->name)) return;
     memcpy(line->name, work->name.ptr, work->name.len);
     line->name_bytes = work->name.len & UINT16_MAX;
 }

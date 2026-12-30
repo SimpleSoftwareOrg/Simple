@@ -38,7 +38,7 @@ static void t_the_rest_is_counted(ctest_t *test) {
     CHECK_EQ_STR(test, many_more(0, SCREENDIFF_LINES + 1), "And 1 more change.");
     CHECK_EQ_STR(test, many_more(2, SCREENDIFF_LINES + 2), "And 4 more changes.");
     CHECK_EQ_U64(test, screendiff_kit_found.weighty, 2);
-    CHECK_EQ_STR(test, many_more(SCREENDIFF_LINES + 1, 3), "And 4 more changes, also in what its buttons do or what it reads.");
+    CHECK_EQ_STR(test, many_more(SCREENDIFF_LINES + 1, 3), "And 4 more changes, also in what its buttons do, when they are shown or what it reads.");
 }
 
 static const char *long_told(char sign, char last) {

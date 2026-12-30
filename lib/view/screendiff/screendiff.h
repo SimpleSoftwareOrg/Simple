@@ -45,7 +45,8 @@ typedef struct screendiff {
     uint32_t in_menu;
     uint8_t entries[SCREENDIFF_ENTRIES];
     uint8_t menu;
-    uint8_t reserved[3];
+    bool page;
+    uint8_t reserved[2];
     screendiff_line lines[SCREENDIFF_LINES];
 } screendiff;
 

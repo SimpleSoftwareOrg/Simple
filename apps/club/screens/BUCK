@@ -31,4 +31,10 @@ c_test(
     srcs = ["tests/clubd_screens_changes_test.c"],
     deps = [":screens", "//lib/fmt/jdom:jdom", "//lib/view/screendiff:screendiff"],
 )
+c_test(name = "clubd_screens_told_test", srcs = ["tests/clubd_screens_told_test.c"], deps = [":screens", "//lib/view/screendiff:screendiff"])
+c_test(
+    name = "clubd_screens_silent_test",
+    srcs = ["tests/clubd_screens_silent_test.c"],
+    deps = [":screens", "//lib/fmt/jdom:jdom", "//lib/view/screendiff:screendiff"],
+)
 c_test(name = "clubd_standard_test", srcs = ["tests/clubd_standard_test.c"], deps = [":screens"])

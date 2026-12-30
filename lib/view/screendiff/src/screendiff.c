@@ -30,16 +30,23 @@ static bool read_one(core_arena_t *arena, core_str_t text, const json_value_t **
     return json_parse(arena, text, NULL, root, NULL) == JSON_OK && json_type(*root) == JSON_OBJECT;
 }
 
+static bool read_both(diff_work *work, diff_pair *pair) {
+    work->rooms = core_arena_alloc(work->arena, sizeof *work->rooms, _Alignof(diff_rooms));
+    if (work->rooms == NULL || work->ask->after.len == 0) return false;
+    return read_one(work->arena, work->ask->before, &pair->before) && read_one(work->arena, work->ask->after, &pair->after);
+}
+
 bool screendiff_read(const screendiff_ask *ask, core_arena_t *scratch, screendiff *found) {
     diff_work work = {.ask = ask, .found = found, .arena = scratch, .prefix = ""};
     diff_pair pair = {0};
     size_t mark = core_arena_mark(scratch);
     memset(found, 0, sizeof *found);
-    bool good = ask->after.len > 0 && read_one(scratch, ask->before, &pair.before) && read_one(scratch, ask->after, &pair.after);
+    found->page = ask->page;
+    bool good = read_both(&work, &pair);
     if (good && !ask->page) diff_block(&work, &pair);
     else if (good && pair.before == NULL) new_page(&work, pair.after);
     else if (good) diff_page(&work, &pair);
-    return core_arena_reset_to(scratch, mark) && good;
+    return core_arena_reset_to(scratch, mark) && good && !work.full;
 }
 
 uint32_t screendiff_shown(const screendiff *found) {
@@ -55,7 +62,9 @@ void screendiff_more(const screendiff *found, uint32_t shown, core_buf_t *out) {
     core_buf_put_str(out, core_str_from_cstr("And "));
     core_buf_put_u64(out, found->count - shown);
     core_buf_put_str(out, core_str_from_cstr(found->count - shown == 1 ? " more change" : " more changes"));
-    if (found->weighty > shown) core_buf_put_str(out, core_str_from_cstr(", also in what its buttons do or what it reads"));
+    const char *weighty = ", also in what its buttons do, when they are shown or what it reads";
+    if (found->page) weighty = ", also in who sees it, where it leads or what is taken off";
+    if (found->weighty > shown) core_buf_put_str(out, core_str_from_cstr(weighty));
     core_buf_put_char(out, '.');
 }
 

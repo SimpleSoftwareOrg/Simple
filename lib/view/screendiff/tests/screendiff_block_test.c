@@ -24,7 +24,6 @@ static void t_what_a_block_says_about_itself(ctest_t *test) {
         {",'leads':['night','nights']", ",'leads':['night to come','nights to come']",
          "\n- Its big line says \"night to come, nights to come\", before \"night, nights\"."},
         {",'need':['basic']", ",'need':['owner']", "\n- This block is now for the owners only, before for everybody on the team."},
-        {",'join':{'a':[1]}", ",'join':{'a':[2]}", "\n- How its lists are put together changed."},
         {",'pages':['nights']", ",'pages':['tonight']", "\n- What only Claude reads about it changed: pages."},
         {",'weight':[1,2]", ",'weight':[1,3]", "\n- What only Claude reads about it changed: weight."},
         {",'novel':1", ",'novel':2", "\n- Something changed that has no words here yet: novel."}};
@@ -82,6 +81,30 @@ static void t_the_words_around_a_read(ctest_t *test) {
     block_check(test, &block_source, cases, sizeof cases / sizeof cases[0]);
 }
 
+static void t_the_words_of_joined_lists_are_not_how_they_are_joined(ctest_t *test) {
+    static const screendiff_kit_case cases[] = {
+        {",'join':{'words':{'calm':'None.'}}", ",'join':{'words':{'calm':'All quiet.'}}",
+         "\n- When there is nothing, it says \"All quiet.\", before \"None.\"."},
+        {",'join':{'words':{}}", ",'join':{'words':{'calm':'All quiet.'}}", "\n- When there is nothing, it says \"All quiet.\", before nothing."},
+        {",'join':{'words':{'calm':'None.'}}", ",'join':{'words':{}}", "\n- When there is nothing, it says nothing now, before \"None.\"."},
+        {",'join':{'words':{'name':'A','area':'B'}}", ",'join':{'words':{'name':'C','area':'D'}}",
+         "\n- Its lists together are called \"C\", before \"A\".\n- Where its lists come from is called \"D\", before \"B\"."},
+        {",'join':{'words':{'one':'B'}}", ",'join':{'words':{'one':'D'}}", "\n- The words of its lists together changed: one."}};
+    block_check(test, &block_whole, cases, sizeof cases / sizeof cases[0]);
+    CHECK_EQ_U64(test, screendiff_kit_found.weighty, 0);
+}
+
+static void t_how_lists_are_joined_weighs(ctest_t *test) {
+    static const screendiff_kit_case cases[] = {
+        {",'join':{'read':'a'}", ",'join':{'read':'b'}", "\n- How its lists are put together changed."},
+        {",'join':{'read':'a','rows':1}", ",'join':{'read':'a'}", "\n- How its lists are put together changed."},
+        {"", ",'join':{'read':'a'}", "\n- How its lists are put together changed."}};
+    for (size_t index = 0; index < sizeof cases / sizeof cases[0]; index++) {
+        block_check(test, &block_whole, &cases[index], 1);
+        CHECK_EQ_U64(test, screendiff_kit_found.weighty, 1);
+    }
+}
+
 static void t_reads_that_come_and_go(ctest_t *test) {
     static const screendiff_kit_case cases[] = {
         {",'sources':[]", ",'sources':[{'name':'a','read':'nights.list','words':{'name':'Nights'}}]", "\n- It also shows \"Nights\" now (nights.list)."},
@@ -112,6 +135,8 @@ static void t_the_look_is_counted(ctest_t *test) {
     CHECK_EQ_STR(test, screendiff_kit_member(&block_parts, ",{'id':'a','component':'Row'},{'id':'b','component':'Row'},{'id':'c','component':'Row'}",
                                              ",{'id':'a','component':'Column'},{'id':'b','component':'Row','align':'center'},{'id':'d','component':'Row'}"),
                  "\n- The way it is drawn changed: 1 part is new, 1 part is gone, 2 parts are changed.");
+    CHECK_EQ_STR(test, screendiff_kit_member(&block_parts, ",{'id':'a','component':'Row','align':'center'}", ",{'id':'a','component':'Row'}"),
+                 "\n- The way it is drawn changed: 1 part is changed.");
     CHECK_EQ_STR(test, screendiff_kit_told(false, "{'document':[{'id':'a','text':'One'},{'id':'b','text':'Two'}]}",
                                            "{'document':[{'id':'a','text':'One'},{'id':'b','text':'Two'}],"
                                            "'narrow':[{'id':'a','text':'1'}],'pressed':[{'id':'c','text':'3'}]}"),
@@ -123,11 +148,12 @@ static void t_the_look_is_counted(ctest_t *test) {
 static void t_what_is_shown_under_a_condition(ctest_t *test) {
     static const screendiff_kit_case cases[] = {
         {",{'id':'a','component':'Column','children':['go_words']}", ",{'id':'a','component':'Column','juiShown':{'@path':'x'},'children':['go_words']}",
-         "\n- \"Go\" is shown only under a condition now."},
+         "\n- \"Go\" is shown only when \"x\" is yes now."},
         {",{'id':'a','component':'Column','juiShown':{'@path':'x'},'children':['go_words']}",
-         ",{'id':'a','component':'Column','juiShown':{'@path':'y'},'children':['go_words']}", "\n- \"Go\" is shown under another condition now."},
+         ",{'id':'a','component':'Column','juiShown':{'@path':'y'},'children':['go_words']}",
+         "\n- \"Go\" is shown only when \"y\" is yes now, before only when \"x\" is yes."},
         {",{'id':'a_b','component':'Column','juiShown':{'@path':'x'},'children':['line']}", ",{'id':'a_b','component':'Column','children':['line']}",
-         "\n- \"a b\" is always shown now."}};
+         "\n- The condition of \"a b\" is gone: it was shown only when \"x\" is yes."}};
     block_check(test, &block_parts, cases, sizeof cases / sizeof cases[0]);
     CHECK_EQ_U64(test, screendiff_kit_found.weighty, 1);
 }
@@ -144,5 +170,7 @@ static void t_a_new_block(ctest_t *test) {
 CTEST_SUITE("screendiff_block", {"what_a_block_says_about_itself", t_what_a_block_says_about_itself},
             {"how_a_block_stands_on_its_page", t_how_a_block_stands_on_its_page}, {"what_a_page_may_set", t_what_a_page_may_set},
             {"what_a_block_reads", t_what_a_block_reads}, {"the_words_around_a_read", t_the_words_around_a_read},
+            {"the_words_of_joined_lists_are_not_how_they_are_joined", t_the_words_of_joined_lists_are_not_how_they_are_joined},
+            {"how_lists_are_joined_weighs", t_how_lists_are_joined_weighs},
             {"reads_that_come_and_go", t_reads_that_come_and_go}, {"words_of_a_block", t_words_of_a_block}, {"the_look_is_counted", t_the_look_is_counted},
             {"what_is_shown_under_a_condition", t_what_is_shown_under_a_condition}, {"a_new_block", t_a_new_block})
