@@ -85,8 +85,8 @@ static rootapp_state seated(const root_config *config) {
 
 static void t_a_page_reads_the_state_in_the_memory_of_the_program(ctest_t *test) {
     static const unsigned char hash[] = {1};
-    const root_key_page keys = {.asks = {.context = &file_system, .known = known}, .screen = {.context = &file_system, .write = writes}};
-    const root_config config = {.host = &file_host, .key_page = &keys, .media_fate = {.context = &file_system, .look = fate}};
+    static const root_key_page keys = {.asks = {.context = &file_system, .known = known}, .screen = {.context = &file_system, .write = writes}};
+    static const root_config config = {.host = &file_host, .key_page = &keys, .media_fate = {.context = &file_system, .look = fate}};
     const root_config *taken = &application.config;
     CHECK_EQ_I64(test, seated(&config), ROOTAPP_READY);
     CHECK_EQ_U64(test, fate(&file_system, hash), 0);
@@ -98,7 +98,7 @@ static void t_a_page_reads_the_state_in_the_memory_of_the_program(ctest_t *test)
 
 static void t_a_context_that_nobody_gave_stays_away(ctest_t *test) {
     static const root_key_page keys = {.asks = {.known = known}};
-    const root_config config = {.host = &file_host, .key_page = &keys};
+    static const root_config config = {.host = &file_host, .key_page = &keys};
     CHECK_EQ_I64(test, seated(&config), ROOTAPP_READY);
     CHECK(test, application.config.media_fate.context == NULL && application.config.exports.context == NULL);
     CHECK(test, application.config.key_page->asks.context == NULL && application.config.key_page->asks.known == known);
@@ -106,9 +106,9 @@ static void t_a_context_that_nobody_gave_stays_away(ctest_t *test) {
 
 static void t_a_context_that_is_none_of_the_systems_is_refused(ctest_t *test) {
     static const char SENTENCE[] = "the application names a state that is none of its systems";
-    const root_key_page asks = {.asks = {.context = states}};
-    const root_key_page screen = {.asks = {.context = &file_system}, .screen = {.context = states}};
-    const root_config wrong[] = {{.host = &file_host, .key_page = &asks},
+    static const root_key_page asks = {.asks = {.context = states}};
+    static const root_key_page screen = {.asks = {.context = &file_system}, .screen = {.context = states}};
+    static const root_config wrong[] = {{.host = &file_host, .key_page = &asks},
                                  {.host = &file_host, .key_page = &screen},
                                  {.host = &file_host, .media_fate = {.context = states}},
                                  {.host = &file_host, .exports = {.context = states}}};
