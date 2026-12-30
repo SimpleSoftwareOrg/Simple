@@ -8,11 +8,11 @@ static void venue_fold_shifts_more(money_venue_venue *venue, const ev_head *head
     if (head->kind == MONEY_FOREIGN_STAFF_SHIFTS_ROW_SET) {
         staff_shift_row event;
         memcpy(&event, bytes, sizeof event);
-        money_venue_venue_on_shifts_row_set(venue, head, &event);
+        money_venue_venue_on_shifts_set(venue, head, &event);
     } else if (head->kind == MONEY_FOREIGN_STAFF_SHIFTS_ROW_DROPPED) {
         staff_row_drop event;
         memcpy(&event, bytes, sizeof event);
-        money_venue_venue_on_shifts_row_dropped(venue, head, &event);
+        money_venue_venue_on_shifts_dropped(venue, head, &event);
     } else if (head->kind == MONEY_FOREIGN_STAFF_SHIFTS_EVENT_FROZEN) {
         staff_frozen event;
         memcpy(&event, bytes, sizeof event);
@@ -76,15 +76,15 @@ static void venue_fold_cal_more(money_venue_venue *venue, const ev_head *head, c
         calendar_put_name event;
         uint32_t fixed = sizeof event;
         memcpy(&event, bytes, fixed);
-        money_venue_venue_on_calendar_event_slugged(venue, head, &event, (ev_bytes){bytes + fixed, head->len - fixed, 0});
+        money_venue_venue_on_event_slugged(venue, head, &event, (ev_bytes){bytes + fixed, head->len - fixed, 0});
     } else if (head->kind == MONEY_FOREIGN_CALENDAR_EVENT_REMOVED) {
         calendar_drop_event event;
         memcpy(&event, bytes, sizeof event);
-        money_venue_venue_on_calendar_event_removed(venue, head, &event);
+        money_venue_venue_on_event_removed(venue, head, &event);
     } else if (head->kind == MONEY_FOREIGN_CALENDAR_EVENT_SERIES_SET) {
         calendar_put_event_series event;
         memcpy(&event, bytes, sizeof event);
-        money_venue_venue_on_calendar_event_series_set(venue, head, &event);
+        money_venue_venue_on_event_series_set(venue, head, &event);
     } else {
         venue_fold_people(venue, head, bytes);
     }
@@ -97,12 +97,12 @@ void money_venue_bench_fold_direct_at(uint16_t kind, const void *bytes, uint32_t
     if (kind == MONEY_FOREIGN_CALENDAR_EVENT_SET) {
         calendar_event_set event;
         memcpy(&event, raw, sizeof event);
-        money_venue_venue_on_calendar_event_set(venue, &head, &event);
+        money_venue_venue_on_event_set(venue, &head, &event);
     } else if (kind == MONEY_FOREIGN_CALENDAR_EVENT_NAMED) {
         calendar_put_name event;
         uint32_t fixed = sizeof event;
         memcpy(&event, raw, fixed);
-        money_venue_venue_on_calendar_event_named(venue, &head, &event, (ev_bytes){raw + fixed, length - fixed, 0});
+        money_venue_venue_on_event_named(venue, &head, &event, (ev_bytes){raw + fixed, length - fixed, 0});
     } else {
         venue_fold_cal_more(venue, &head, raw);
     }
