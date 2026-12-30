@@ -7,12 +7,13 @@
 #include <unistd.h>
 
 #include "ctest/ctest.h"
+#include "lib/drv/roottimes/roottimes.h"
 #include "lib/io/reqtime/row/timerow.h"
 #include "lib/sim/hostsim/tests/j1.h"
 
 enum { PATH_BYTES = 512, EVENT_BYTES = 8388608, ROWS = 512, FOLDER_MODE = 0700, AFTER_MS = 11000 };
 
-typedef enum { FOLDER_GIVEN = 0, FOLDER_REFUSED } folder_kind;
+typedef enum { FOLDER_GIVEN = 0, FOLDER_REFUSED, FOLDER_ABSENT } folder_kind;
 
 typedef struct events_copy {
     unsigned char bytes[EVENT_BYTES];
@@ -30,6 +31,9 @@ static bool disk_full;
 static int64_t micros_a_look;
 static int64_t micros_more;
 static uint32_t folders_opened;
+static uint32_t folder_mode;
+static uint32_t folder_writes;
+static uint32_t folder_syncs;
 static char path_of_folder[PATH_BYTES];
 static posix_clock_t clock;
 static posix_fs_t files;
@@ -55,6 +59,7 @@ static int64_t open_folder(void *context, const char *path) {
     int descriptor;
     (void)context;
     folders_opened++;
+    if (folder == FOLDER_ABSENT) return -ENOENT;
     if (folder == FOLDER_REFUSED || strcmp(path, "/srv/hostsim/times") != 0) return -EACCES;
     descriptor = open(path_of_folder, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
     return descriptor < 0 ? -EACCES : descriptor;
@@ -62,14 +67,23 @@ static int64_t open_folder(void *context, const char *path) {
 
 static int64_t make_folder(void *context, const char *path, unsigned mode) {
     (void)context;
-    (void)mode;
-    return strcmp(path, "/srv/hostsim/times") == 0 ? -EEXIST : -EACCES;
+    folder_mode = mode;
+    folder = FOLDER_GIVEN;
+    return strcmp(path, "/srv/hostsim/times") == 0 ? 0 : -EACCES;
 }
 
 static int64_t write_or_full(void *context, int descriptor, const void *bytes, size_t len) {
     ssize_t taken = disk_full ? -1 : write(descriptor, bytes, len);
     (void)context;
+    folder_writes++;
     return taken < 0 ? -ENOSPC : taken;
+}
+
+static int64_t sync_counted(void *context, int descriptor) {
+    (void)context;
+    (void)descriptor;
+    folder_syncs++;
+    return 0;
 }
 
 static bool folder_ready(void) {
@@ -84,6 +98,7 @@ static bool ready(bool wanted) {
     folder_system.open_dir = open_folder;
     folder_system.mkdir = make_folder;
     folder_system.write = write_or_full;
+    folder_system.fsync = sync_counted;
     j1_sim.world.times = (root_times_ports){.clock = &clock, .folder = &files, .system = &folder_system};
     j1_root.request_times = wanted;
     folder = FOLDER_GIVEN;
@@ -91,6 +106,9 @@ static bool ready(bool wanted) {
     micros_a_look = 0;
     micros_more = 0;
     folders_opened = 0;
+    folder_mode = 0;
+    folder_writes = 0;
+    folder_syncs = 0;
     return true;
 }
 
@@ -169,6 +187,7 @@ static void t_every_call_leaves_one_row_with_its_name(ctest_t *test) {
     CHECK(test, ready(true) && served());
     count = rows_read();
     CHECK_EQ_U64(test, count, 2);
+    CHECK_EQ_U64(test, folder_syncs, 0);
     alpha = row_named(count, "alpha.echo");
     beta = row_named(count, "beta.echo");
     CHECK(test, alpha != NULL && beta != NULL);
@@ -181,17 +200,34 @@ static void t_every_call_leaves_one_row_with_its_name(ctest_t *test) {
     CHECK(test, beta->began_us >= alpha->began_us);
 }
 
-static void t_a_slow_program_tells_its_long_turns(ctest_t *test) {
+static const timerow *last_slow_turn(uint32_t count) {
     const timerow *slow = NULL;
+    for (uint32_t index = 0; index < count; index++) {
+        if (rows[index].kind == TIMEROW_TURN) slow = &rows[index];
+    }
+    return slow;
+}
+
+static const timerow *last_with_a_call(uint32_t count) {
+    const timerow *outside = NULL;
+    for (uint32_t index = 0; index < count; index++) {
+        if (rows[index].calls > 0) outside = &rows[index];
+    }
+    return outside;
+}
+
+static void t_a_slow_program_tells_its_long_turns(ctest_t *test) {
+    const timerow *slow;
+    const timerow *outside;
     uint32_t count;
     CHECK(test, ready(true));
     micros_a_look = 40000;
     CHECK(test, served());
     count = rows_read();
-    for (uint32_t index = 0; index < count; index++) {
-        if (rows[index].kind == TIMEROW_TURN) slow = &rows[index];
-    }
+    slow = last_slow_turn(count);
+    outside = last_with_a_call(count);
     CHECK(test, slow != NULL && slow->name_bytes > 0 && slow->longest_us > 0);
+    CHECK(test, outside != NULL && outside->outside_us >= (uint32_t)micros_a_look);
 }
 
 static void t_a_refused_folder_stops_nothing(ctest_t *test) {
@@ -210,6 +246,80 @@ static void t_a_full_disk_stops_nothing_and_is_told_once(ctest_t *test) {
     CHECK_EQ_U64(test, rows_read(), 0);
 }
 
+static bool call_then_wait(void) {
+    uint32_t client = j1_call("alpha", "service_reader");
+    return hostsim_run_for(&j1_sim, AFTER_MS) == HOSTSIM_RUNNING && answered(client);
+}
+
+static bool running(void) { return hostsim_start(&j1_sim) == HOSTSIM_RUNNING && hostsim_settle(&j1_sim) == HOSTSIM_RUNNING; }
+
+static void t_every_time_it_stops_working_is_told_once(ctest_t *test) {
+    static const char LINE[] = "request times are not kept: the file cannot be written";
+    CHECK(test, ready(true) && running());
+    disk_full = true;
+    CHECK(test, call_then_wait() && call_then_wait());
+    CHECK(test, folder_writes >= 2);
+    CHECK_EQ_U64(test, hostsim_said(&j1_sim, LINE), 1);
+    disk_full = false;
+    CHECK(test, call_then_wait());
+    disk_full = true;
+    CHECK(test, call_then_wait() && call_then_wait());
+    CHECK_EQ_U64(test, hostsim_said(&j1_sim, LINE), 2);
+    CHECK_EQ_I64(test, hostsim_stop(&j1_sim), ROOT_EXIT_OK);
+    CHECK_EQ_U64(test, rows_read(), 1);
+}
+
+static bool answered_and_no_room(void) {
+    uint32_t client;
+    if (!ready(true) || !running()) return false;
+    client = j1_call("alpha", "service_reader");
+    if (hostsim_settle(&j1_sim) != HOSTSIM_RUNNING || !answered(client)) return false;
+    hostsim_room(&j1_sim, j1_sim.memory.push_mark - 1u);
+    return hostsim_run_for(&j1_sim, 2 * AFTER_MS) == HOSTSIM_RUNNING;
+}
+
+static void t_nothing_is_written_while_the_disk_is_short_of_space(ctest_t *test) {
+    CHECK(test, answered_and_no_room());
+    CHECK_EQ_U64(test, folder_writes, 0);
+    hostsim_room_back(&j1_sim);
+    CHECK_EQ_I64(test, hostsim_run_for(&j1_sim, AFTER_MS), HOSTSIM_RUNNING);
+    CHECK_EQ_U64(test, folder_writes, 1);
+    CHECK_EQ_I64(test, hostsim_stop(&j1_sim), ROOT_EXIT_OK);
+    CHECK_EQ_U64(test, rows_read(), 1);
+}
+
+static void times_end(void) {
+    const root_crew crew = {.world = &j1_sim.world, .memory = &j1_sim.memory, .program = "hostsim"};
+    root_times_end(&crew);
+}
+
+static void t_nothing_is_written_at_the_end_without_space(ctest_t *test) {
+    CHECK(test, answered_and_no_room());
+    times_end();
+    CHECK_EQ_U64(test, folder_writes, 0);
+    CHECK_EQ_U64(test, rows_read(), 0);
+}
+
+static void t_the_end_writes_what_is_held(ctest_t *test) {
+    CHECK(test, ready(true) && running());
+    CHECK(test, j1_call("alpha", "service_reader") < HOSTSIM_CLIENTS);
+    CHECK_EQ_I64(test, hostsim_settle(&j1_sim), HOSTSIM_RUNNING);
+    CHECK_EQ_U64(test, folder_writes, 0);
+    times_end();
+    times_end();
+    CHECK_EQ_U64(test, folder_writes, 1);
+    CHECK_EQ_U64(test, rows_read(), 1);
+}
+
+static void t_a_new_folder_is_for_the_program_alone(ctest_t *test) {
+    CHECK(test, ready(true));
+    folder = FOLDER_ABSENT;
+    CHECK(test, served());
+    CHECK_EQ_U64(test, folder_mode, 0700);
+    CHECK_EQ_U64(test, folders_opened, 2);
+    CHECK_EQ_U64(test, rows_read(), 2);
+}
+
 static void t_one_line_of_the_settings_switches_them_off(ctest_t *test) {
     CHECK(test, ready(true) && settings_more("REQUEST_TIMES=off\n"));
     CHECK(test, served());
@@ -223,4 +333,9 @@ CTEST_SUITE("hostsim_times",
             {"a_slow_program_tells_its_long_turns", t_a_slow_program_tells_its_long_turns},
             {"a_refused_folder_stops_nothing", t_a_refused_folder_stops_nothing},
             {"a_full_disk_stops_nothing_and_is_told_once", t_a_full_disk_stops_nothing_and_is_told_once},
+            {"every_time_it_stops_working_is_told_once", t_every_time_it_stops_working_is_told_once},
+            {"nothing_is_written_while_the_disk_is_short_of_space", t_nothing_is_written_while_the_disk_is_short_of_space},
+            {"nothing_is_written_at_the_end_without_space", t_nothing_is_written_at_the_end_without_space},
+            {"the_end_writes_what_is_held", t_the_end_writes_what_is_held},
+            {"a_new_folder_is_for_the_program_alone", t_a_new_folder_is_for_the_program_alone},
             {"one_line_of_the_settings_switches_them_off", t_one_line_of_the_settings_switches_them_off})

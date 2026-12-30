@@ -141,7 +141,7 @@ plis_rc_t plis_send(plis_t *p, uint32_t conn, const void *buf, size_t len, size_
         return PLIS_AGAIN;
     }
     *n = (size_t)r;
-    reqtime_sent(p->times, conn, *n);
+    reqtime_sent(p->times, conn, (core_str_t){buf, *n});
     return PLIS_OK;
 }
 

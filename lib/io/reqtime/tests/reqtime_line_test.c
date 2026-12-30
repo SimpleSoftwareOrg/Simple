@@ -8,7 +8,7 @@ static const char ANSWER[] = "HTTP/1.1 200 OK\r\ncontent-length: 5\r\n\r\nabcde"
 static const char ANSWER_HEAD[] = "HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\n";
 
 static uint64_t parts_of(const timerow *row) {
-    return (uint64_t)row->wait_us + row->own_us + row->sync_us + row->outside_us + row->still_us + row->send_us;
+    return (uint64_t)row->wait_us + row->own_us + row->sync_us + row->outside_us + row->still_us + row->send_us + row->reader_us;
 }
 
 static void spend(reqtime_class spent_in, uint32_t micros) {
@@ -34,7 +34,7 @@ static const timerow *a_call_with_every_part(void) {
     reqtime_waited(reqtime_kit_line);
     reqtime_sending(reqtime_kit_line, conn, core_str_from_cstr(ANSWER));
     reqtime_kit_pass(11);
-    reqtime_sent(reqtime_kit_line, conn, sizeof ANSWER - 1u);
+    reqtime_sent(reqtime_kit_line, conn, core_str_from_cstr(ANSWER));
     reqtime_kit_pass(900);
     return reqtime_kit_close(conn);
 }
@@ -92,6 +92,112 @@ static void t_a_failed_tool_is_told_and_only_for_calls(ctest_t *test) {
         CHECK(test, row != NULL && row->failed == (index == 0 ? 1 : 0));
         CHECK(test, row != NULL && row->ended == TIMEROW_WHOLE);
     }
+    reqtime_kit_end();
+}
+
+static void offer(const char *bytes, size_t taken) {
+    core_str_t offered = core_str_from_cstr(bytes);
+    reqtime_sending(reqtime_kit_line, 0, offered);
+    if (taken > 0) reqtime_sent(reqtime_kit_line, 0, (core_str_t){offered.ptr, taken});
+}
+
+static void t_a_failed_tool_is_told_however_the_answer_is_cut(ctest_t *test) {
+    static const char WHOLE[] = "HTTP/1.1 200 OK\r\ncontent-length: 40\r\n\r\n{\"result\":{\"content\":[],\"isError\":true}}";
+    static char first[sizeof WHOLE];
+    CHECK(test, reqtime_kit_start(TIMEROW_CALL));
+    for (size_t cut = 1; cut < sizeof WHOLE - 1u; cut++) {
+        const timerow *row;
+        const bool in_two_buffers = cut % 2 == 0;
+        reqtime_kit_times.store.held = 0;
+        memcpy(first, WHOLE, sizeof first);
+        if (in_two_buffers) first[cut] = '\0';
+        reqtime_accepted(reqtime_kit_line, 0);
+        reqtime_kit_take(0, ASKED);
+        offer(first, cut);
+        offer(WHOLE + cut, 0);
+        offer(WHOLE + cut, sizeof WHOLE - 1u - cut);
+        row = reqtime_kit_close(0);
+        CHECK(test, row != NULL && row->failed == 1);
+    }
+    reqtime_kit_end();
+}
+
+static void t_a_tool_that_speaks_of_an_error_and_goes_on_did_not_fail(ctest_t *test) {
+    static const char AFTER[] = "0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789";
+    const timerow *row;
+    CHECK(test, reqtime_kit_start(TIMEROW_CALL));
+    reqtime_accepted(reqtime_kit_line, 0);
+    reqtime_kit_take(0, ASKED);
+    reqtime_kit_send(0, "HTTP/1.1 200 OK\r\ncontent-length: 114\r\n\r\n\"isError\":true");
+    reqtime_kit_send(0, AFTER);
+    row = reqtime_kit_close(0);
+    CHECK(test, row != NULL && row->failed == 0);
+    reqtime_kit_end();
+}
+
+static void t_a_slow_reader_is_told_apart_from_a_slow_program(ctest_t *test) {
+    const timerow *row;
+    CHECK(test, reqtime_kit_start(TIMEROW_CALL));
+    reqtime_accepted(reqtime_kit_line, 0);
+    reqtime_kit_take(0, ASKED);
+    offer(ANSWER, 5);
+    reqtime_kit_pass(300);
+    spend(REQTIME_OUTSIDE, 20);
+    reqtime_waiting(reqtime_kit_line);
+    reqtime_kit_pass(5000000);
+    reqtime_waited(reqtime_kit_line);
+    offer(ANSWER + 5, sizeof ANSWER - 6u);
+    spend(REQTIME_STILL, 70);
+    row = reqtime_kit_close(0);
+    CHECK(test, row != NULL);
+    if (row == NULL) return;
+    CHECK_EQ_U64(test, row->reader_us, 5000000);
+    CHECK_EQ_U64(test, row->send_us, 320);
+    CHECK_EQ_U64(test, row->still_us, 0);
+    CHECK_EQ_U64(test, row->whole_us, parts_of(row));
+    reqtime_kit_end();
+}
+
+static void t_nothing_after_the_answer_began_changes_the_request(ctest_t *test) {
+    const timerow *row;
+    reqtime_mark late;
+    CHECK(test, reqtime_kit_start(TIMEROW_CALL));
+    reqtime_accepted(reqtime_kit_line, 0);
+    reqtime_kit_take(0, ASKED);
+    reqtime_kit_pass(40);
+    offer(ANSWER, 5);
+    reqtime_kit_pass(900);
+    reqtime_kit_take(0, ASKED);
+    late = reqtime_look(&reqtime_kit_times.book);
+    reqtime_begun(reqtime_kit_line, 0, &late);
+    reqtime_begins(reqtime_kit_line, 0);
+    offer(ANSWER + 5, sizeof ANSWER - 6u);
+    row = reqtime_kit_close(0);
+    CHECK(test, row != NULL);
+    if (row == NULL) return;
+    CHECK_EQ_U64(test, row->bytes_in, sizeof ASKED - 1u);
+    CHECK_EQ_U64(test, row->whole_us, 940);
+    CHECK_EQ_U64(test, row->wait_us, 0);
+    CHECK_EQ_U64(test, row->own_us, 40);
+    reqtime_kit_end();
+}
+
+static void t_a_run_that_began_before_the_request_is_not_its_begin(ctest_t *test) {
+    const timerow *row;
+    reqtime_mark early;
+    CHECK(test, reqtime_kit_start(TIMEROW_CALL));
+    reqtime_accepted(reqtime_kit_line, 0);
+    early = reqtime_look(&reqtime_kit_times.book);
+    reqtime_kit_pass(500);
+    reqtime_kit_take(0, ASKED);
+    reqtime_kit_pass(60);
+    reqtime_begun(reqtime_kit_line, 0, &early);
+    reqtime_kit_send(0, ANSWER);
+    row = reqtime_kit_close(0);
+    CHECK(test, row != NULL);
+    if (row == NULL) return;
+    CHECK_EQ_U64(test, row->own_us, 60);
+    CHECK_EQ_U64(test, row->whole_us, parts_of(row));
     reqtime_kit_end();
 }
 
@@ -208,7 +314,7 @@ static void t_a_listener_without_a_line_is_not_measured(ctest_t *test) {
     reqtime_accepted(NULL, 0);
     reqtime_taken(NULL, 0, core_str_from_cstr(ASKED));
     reqtime_sending(NULL, 0, core_str_from_cstr(ANSWER));
-    reqtime_sent(NULL, 0, 1);
+    reqtime_sent(NULL, 0, core_str_from_cstr("x"));
     reqtime_waiting(NULL);
     reqtime_waited(NULL);
     reqtime_begun(NULL, 0, &none);
@@ -227,6 +333,11 @@ static void t_there_is_a_line_for_each_listener_and_no_more(ctest_t *test) {
 }
 
 CTEST_SUITE("reqtime_line",
+            {"a_failed_tool_is_told_however_the_answer_is_cut", t_a_failed_tool_is_told_however_the_answer_is_cut},
+            {"a_tool_that_speaks_of_an_error_and_goes_on_did_not_fail", t_a_tool_that_speaks_of_an_error_and_goes_on_did_not_fail},
+            {"a_slow_reader_is_told_apart_from_a_slow_program", t_a_slow_reader_is_told_apart_from_a_slow_program},
+            {"nothing_after_the_answer_began_changes_the_request", t_nothing_after_the_answer_began_changes_the_request},
+            {"a_run_that_began_before_the_request_is_not_its_begin", t_a_run_that_began_before_the_request_is_not_its_begin},
             {"every_microsecond_of_a_call_is_in_one_part", t_every_microsecond_of_a_call_is_in_one_part},
             {"a_call_tells_its_result_bytes_and_time", t_a_call_tells_its_result_bytes_and_time},
             {"a_failed_tool_is_told_and_only_for_calls", t_a_failed_tool_is_told_and_only_for_calls},

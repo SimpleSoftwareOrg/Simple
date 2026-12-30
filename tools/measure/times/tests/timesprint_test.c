@@ -30,7 +30,7 @@ static void print_anew(void) {
 
 static void row_put(unsigned char *bytes, uint32_t whole_us) {
     timerow row = {.kind = TIMEROW_CALL, .ended = TIMEROW_WHOLE, .status = 200, .failed = 1, .lost = 7, .began_us = INT64_C(1800000005000000),
-                   .whole_us = whole_us, .wait_us = 1, .own_us = 2, .sync_us = 3, .outside_us = 4, .still_us = 5, .send_us = 6, .longest_us = 8,
+                   .whole_us = whole_us, .wait_us = 1, .own_us = 2, .sync_us = 3, .outside_us = 4, .still_us = 5, .send_us = 6, .reader_us = 7, .longest_us = 8,
                    .bytes_in = 9, .bytes_out = 10, .syncs = 11, .calls = 12};
     timerow_name(&row, core_str_from_cstr("calendar.upcoming"));
     timerow_seal(&row);
@@ -43,8 +43,8 @@ static void t_a_row_is_one_line_of_named_columns(ctest_t *test) {
     row_put(bytes, 21);
     CHECK(test, timesprint_head(&print) && timesprint_take(&print, bytes, sizeof bytes));
     CHECK_EQ_STR(test, text,
-                 "began_us,kind,name,status,ended,failed,whole_us,wait_us,own_us,sync_us,outside_us,still_us,send_us,longest_us,bytes_in,"
-                 "bytes_out,syncs,calls,lost\n1800000005000000,call,calendar.upcoming,200,whole,1,21,1,2,3,4,5,6,8,9,10,11,12,7\n");
+                 "began_us,kind,name,status,ended,failed,whole_us,wait_us,own_us,sync_us,outside_us,still_us,send_us,reader_us,longest_us,bytes_in,"
+                 "bytes_out,syncs,calls,lost\n1800000005000000,call,calendar.upcoming,200,whole,1,21,1,2,3,4,5,6,7,8,9,10,11,12,7\n");
 }
 
 static void t_rows_after_a_torn_one_are_found_again(ctest_t *test) {

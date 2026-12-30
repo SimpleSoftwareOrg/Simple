@@ -25,7 +25,6 @@ typedef struct root_production {
     posix_fs_t times;
     posix_fs_sys_t timed_sys;
     posix_fs_sys_t credentials_sys;
-    posix_fs_sys_t times_sys;
     root_keydir keys;
     posix_clock_t clock;
     plis_t listener;
@@ -69,12 +68,6 @@ static int64_t write_counted(void *context, int descriptor, const void *bytes, s
     if (wrote < 0) return -(int64_t)errno;
     watch->times.book.sums.written += (uint64_t)wrote;
     return wrote;
-}
-
-static int64_t fsync_skipped(void *context, int descriptor) {
-    (void)context;
-    (void)descriptor;
-    return 0;
 }
 
 static posix_fs_t *place_of(root_production *self, uint8_t place, const posix_fs_sys_t **sys) {
@@ -145,9 +138,7 @@ static void production_files(root_production *self) {
     self->timed_sys = posix_fs_sys_libc;
     self->timed_sys.fsync = fsync_timed;
     self->timed_sys.write = write_counted;
-    self->times_sys = posix_fs_sys_libc;
-    self->times_sys.fsync = fsync_skipped;
-    self->world.times = (root_times_ports){.clock = &self->clock, .folder = &self->times, .system = &self->times_sys};
+    self->world.times = (root_times_ports){.clock = &self->clock, .folder = &self->times, .system = &posix_fs_sys_libc};
 }
 
 static bool production_init(root_production *self) {

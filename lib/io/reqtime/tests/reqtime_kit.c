@@ -2,12 +2,14 @@
 #include "lib/io/reqtime/tests/reqtime_kit.h"
 
 #include <errno.h>
+#include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
-enum { KIT_PATH_BYTES = 512, KIT_FILES = 12, KIT_BEGINS_US = 5000000, KIT_FOLDER_MODE = 0700 };
+enum { KIT_PATH_BYTES = 512, KIT_FILES = 96, KIT_BEGINS_US = 5000000, KIT_FOLDER_MODE = 0700 };
 
 static const int64_t MICROS = 1000000;
 static const int64_t NANOS = 1000;
@@ -69,6 +71,8 @@ bool reqtime_kit_start(timerow_kind kind) {
     return reqtime_kit_line != NULL;
 }
 
+bool reqtime_kit_subfolder(const char *name) { return mkdirat(reqtime_kit_folder.dir_fd, name, KIT_FOLDER_MODE) == 0; }
+
 uint32_t reqtime_kit_count(void) {
     uint32_t count = 0;
     bool more = false;
@@ -79,7 +83,8 @@ uint32_t reqtime_kit_count(void) {
 void reqtime_kit_end(void) {
     uint32_t count = reqtime_kit_count();
     for (uint32_t index = 0; index < count; index++) {
-        if (posix_fs_ops.remove(&reqtime_kit_folder, core_str_from_cstr(kit_entries[index].name)) != PORTS_KFS_OK) return;
+        const char *name = kit_entries[index].name;
+        if (unlinkat(reqtime_kit_folder.dir_fd, name, 0) != 0 && unlinkat(reqtime_kit_folder.dir_fd, name, AT_REMOVEDIR) != 0) return;
     }
     posix_fs_close(&reqtime_kit_folder);
     if (rmdir(kit_path) != 0) return;
@@ -89,7 +94,7 @@ void reqtime_kit_take(uint32_t conn, const char *bytes) { reqtime_taken(reqtime_
 
 void reqtime_kit_send(uint32_t conn, const char *bytes) {
     reqtime_sending(reqtime_kit_line, conn, core_str_from_cstr(bytes));
-    reqtime_sent(reqtime_kit_line, conn, strlen(bytes));
+    reqtime_sent(reqtime_kit_line, conn, core_str_from_cstr(bytes));
 }
 
 const timerow *reqtime_kit_close(uint32_t conn) {

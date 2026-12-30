@@ -1,6 +1,9 @@
+#include <string.h>
+
+#include "lib/base/core/narrow.h"
 #include "lib/io/reqtime/src/reqtime_internal.h"
 
-enum { STATUS_AT = 9, STATUS_DIGITS = 3, TAIL_BYTES = 96, DECIMAL = 10, LENGTH_MOST = 1 << 30, HEAD_END_BYTES = 4 };
+enum { STATUS_AT = 9, STATUS_DIGITS = 3, DECIMAL = 10, LENGTH_MOST = 1 << 30, HEAD_END_BYTES = 4 };
 
 static const char LENGTH_LINE[] = "\r\ncontent-length:";
 static const char FAILED[] = "\"isError\":true";
@@ -68,8 +71,20 @@ void reqtime_answer_head(reqtime_conn *conn, core_str_t head) {
     conn->wanted = end + HEAD_END_BYTES + number_at(head, length_at + line.len);
 }
 
-bool reqtime_tool_failed(core_str_t end) {
-    size_t skipped = end.len > TAIL_BYTES ? end.len - TAIL_BYTES : 0;
-    core_str_t tail = {end.ptr + skipped, end.len - skipped};
-    return place_of(tail, core_str_from_cstr(FAILED)) < tail.len;
+void reqtime_tail_add(reqtime_tail *tail, core_str_t bytes) {
+    size_t skipped = bytes.len > REQTIME_TAIL_BYTES ? bytes.len - REQTIME_TAIL_BYTES : 0;
+    size_t added = bytes.len - skipped;
+    size_t kept = tail->len + added > REQTIME_TAIL_BYTES ? REQTIME_TAIL_BYTES - added : tail->len;
+    if (added == 0) return;
+    memmove(tail->bytes, tail->bytes + tail->len - kept, kept);
+    memcpy(tail->bytes + kept, bytes.ptr + skipped, added);
+    tail->len = core_at_most_u32(kept + added, REQTIME_TAIL_BYTES);
+}
+
+bool reqtime_tool_failed(const reqtime_tail *tail, core_str_t offered) {
+    reqtime_tail end = *tail;
+    core_str_t text;
+    reqtime_tail_add(&end, offered);
+    text = (core_str_t){end.bytes, end.len};
+    return place_of(text, core_str_from_cstr(FAILED)) < text.len;
 }

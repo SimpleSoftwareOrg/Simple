@@ -42,11 +42,12 @@ typedef struct timerow {
     uint32_t outside_us;
     uint32_t still_us;
     uint32_t send_us;
+    uint32_t reader_us;
     uint32_t longest_us;
     uint32_t bytes_in;
     uint32_t bytes_out;
-    uint32_t syncs;
-    uint32_t calls;
+    uint16_t syncs;
+    uint16_t calls;
     char name[TIMEROW_NAME_BYTES];
     uint32_t check;
 } timerow;
