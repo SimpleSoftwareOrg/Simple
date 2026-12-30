@@ -4,6 +4,7 @@ c_library(
     name = "landplain",
     srcs = ["src/landplain.c"],
     headers = ["landplain.h"],
+    deps = ["gate//rt:require"],
     exported_deps = ["//lib/sim/landworld:landworld"],
     visibility = ["PUBLIC"],
 )
