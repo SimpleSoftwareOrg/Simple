@@ -424,6 +424,7 @@ static void t_a_line_notes_each_step_of_a_connection(ctest_t *t) {
     CHECK_EQ_I64(t, plis_recv(&p, conn, bytes, sizeof bytes, &len), PLIS_OK);
     plis_begins(&p, conn);
     plis_named(&p, conn, core_str_from_cstr("ping"));
+    CHECK_EQ_U64(t, plis_number(&p, conn), UINT64_C(1800000000000000));
     CHECK_EQ_I64(t, plis_send(&p, conn, bytes, len, &len), PLIS_OK);
     CHECK_EQ_I64(t, plis_close_conn(&p, conn), PLIS_OK);
     CHECK_EQ_U64(t, times.store.held, 1);
@@ -457,8 +458,27 @@ static void t_the_last_close_ends_every_note_and_a_line_can_go(ctest_t *t) {
     CHECK_EQ_U64(t, times.store.held, 2);
 }
 
+static void t_without_a_line_there_is_neither_number_nor_tap(ctest_t *t) {
+    static const timetap tap = {.kind = TIMETAP_PRESS, .ended = TIMETAP_DRAWN};
+    static reqtime times;
+    uint32_t conn = 0;
+    plis_t p;
+    posix_listen_kit_reset();
+    start_listening(t, &p);
+    CHECK_EQ_I64(t, plis_accept(&p, &conn), PLIS_OK);
+    CHECK_EQ_U64(t, plis_number(&p, conn), 0);
+    plis_tap(&p, &tap);
+    plis_times(&p, line_ready(&times));
+    times.store.limits.day_bytes = REQTIME_DAY_BYTES;
+    CHECK_EQ_U64(t, times.store.held, 0);
+    plis_tap(&p, &tap);
+    CHECK(t, times.store.held == 1 && times.store.rows[0].layout == TIMEROW_LAYOUT_TAP);
+    CHECK_EQ_I64(t, plis_close(&p), PLIS_OK);
+}
+
 CTEST_SUITE("posix_listen_conn",
     {"a_line_notes_each_step_of_a_connection", t_a_line_notes_each_step_of_a_connection},
+    {"without_a_line_there_is_neither_number_nor_tap", t_without_a_line_there_is_neither_number_nor_tap},
     {"the_last_close_ends_every_note_and_a_line_can_go", t_the_last_close_ends_every_note_and_a_line_can_go},
     {"accept_fills_the_lowest_free_slot", t_accept_fills_the_lowest_free_slot},
     {"accept_again_cases", t_accept_again_cases},

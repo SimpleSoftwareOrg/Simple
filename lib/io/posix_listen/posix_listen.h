@@ -190,6 +190,7 @@ typedef enum { PLIS_READABLE = 1, PLIS_WRITABLE = 2 } plis_want_t;
 
 /* Caller-provided storage (<= 136 bytes). Treat the fields as opaque; use only the functions. */
 struct reqtime_line;
+struct timetap;
 
 typedef struct plis_t {
     const plis_sys_t *sys;
@@ -215,10 +216,13 @@ __attribute__((warn_unused_result)) bool plis_is_listening(const plis_t *p);
 __attribute__((warn_unused_result)) bool plis_conn_open(const plis_t *p, uint32_t conn);
 
 /* Gives the listener a line of lib/io/reqtime that notes when each request came, waited and went; NULL ends it. Without a line
- * plis_begins (the work on the request of `conn` begins now) and plis_named (what the request is called) do nothing. */
+ * plis_begins (the work on the request of `conn` begins now) and plis_named (what the request is called) do nothing,
+ * plis_number (which number the row of the request will have) is 0, and plis_tap (what a page tells about a tap) is not kept. */
 void plis_times(plis_t *listener, struct reqtime_line *line);
 void plis_begins(const plis_t *listener, uint32_t conn);
 void plis_named(const plis_t *listener, uint32_t conn, core_str_t name);
+__attribute__((warn_unused_result)) uint64_t plis_number(const plis_t *listener, uint32_t conn);
+void plis_tap(const plis_t *listener, const struct timetap *tap);
 
 __attribute__((warn_unused_result)) plis_rc_t plis_set_limits(plis_t *listener, uint32_t connections, uint32_t backlog);
 
