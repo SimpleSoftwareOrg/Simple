@@ -12,7 +12,7 @@ merged catalogs `lib/mod/mcpserve/catalog`, `http`, `call`, `caller`, `clock` an
 |---|---|
 | module name | `mcpserve.serve`; descriptor `mcpserve_module` |
 | handles | `http.received`, `caller.known`, `caller.refused`, `clock.tick` (all through slots), a routed `rt.step_refused` |
-| emits | `http.send` (at most 5 per request, 1 per known or tick, 4 per refusal), `mcpserve.pending` 1, `caller.ask` 1, `mcpserve.resumed` (1, or 4 per refusal), one envelope `call.request_<n>` through the open slot of system `n` (1 to 12), at most one `clock.wake`; for a kept answer (below) one `http.send_blob` instead of the parts, or after the parts (second sighting) up to 5 `io.blob_part` and one `io.blob_close`; then one `mcpserve.answer_kept` |
+| emits | `http.send` (at most 5 per request, 1 per known or tick, 4 per refusal), `mcpserve.pending` 1, `caller.ask` 1 (per request or known), `mcpserve.resumed` (1, or 4 per refusal), one envelope `call.request_<n>` through the open slot of system `n` (1 to 12), at most one `clock.wake`; for a kept answer (below) one `http.send_blob` instead of the parts, or after the parts (second sighting) up to 5 `io.blob_part` and one `io.blob_close`; then one `mcpserve.answer_kept` |
 | folds | `http.received` (damage count), `http.send` with `last`, `http.closed`, `clock.tick`, `caller.ask`, `mcpserve.pending`, `mcpserve.resumed`, its own `call.request_1` to `_13`, its own `clock.wake`, `rt.step_refused`, `rt.started` into `mcpserve.calls`; `mcpserve.answer_kept`, `io.blob_stored`, `http.closed` and `rt.started` into `mcpserve.kept` |
 | reads | `endpoints.table`, `caller.emails`, `mcpserve.calls`, `declare.table` (Front's own table, ruling BN2), `mcpserve.kept` |
 | slots | 0 received, 1 closed, 2 send, 3 tick, 4 ask, 5 known, 6 refused, 7 pending, 8 resumed, 9 to 21 `call.request_1` to `_13` (named, folded), 22 to 34 the envelope of system 1 to 13 (open; the subsystem binds each to its `call.request_<n>`; slot 34 is no longer emitted), 35 `clock.wake`, 36 `io.blob_part` and 37 `io.blob_close` (open; Front binds them), 38 `io.blob_stored` (named, folded), 39 `http.send_blob` (open; Front binds it), 40 `mcpserve.answer_kept` (named, folded) |
@@ -61,8 +61,10 @@ record is folded.
 
 ## Parked calls
 
-`caller.known` resumes the first parked call on that email (envelope, then `mcpserve.resumed {1, person}`); each
-`clock.tick` resumes the next one whose email the people list now holds and whose count this tick does not end.
+`caller.known` resumes the first parked call on that email (envelope, then `mcpserve.resumed {1, person}`) and, when
+another one is parked on it, sends `caller.ask` for that one: the directory answers with `caller.known` again, so calls
+that a new caller sends together go on one after the other without a wait for the clock. One a step, because the step
+bound counts the largest arguments of every bound system for each call. Should such an ask get lost, each `clock.tick` resumes the next one whose email the people list now holds and whose count this tick does not end.
 `caller.refused` answers every call parked on that email with the refusal text of its reason (a reason it does not
 know gets the "you are not on the people list" text, ruling T3) and `mcpserve.resumed {2}`. A known or refused that matches no
 waiting parked call is not answered (T4). A resumed call whose tool can no longer be sent gets the internal-failure

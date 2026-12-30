@@ -3,6 +3,8 @@
 
 #include <stdint.h>
 
+extern const char clubd_names_folder[];
+
 __attribute__((warn_unused_result)) int32_t clubd_words(int32_t count, char **words);
 
 #endif
