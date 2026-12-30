@@ -98,7 +98,8 @@ void money_ledger_shared_ledger_on_entry_voided(ledger_part *ledger, const ev_he
         money_ledger_shared_count_rejected(ledger);
         return;
     }
-    slot = ledger->n_voids++;
+    slot = ledger->n_voids;
+    ledger->n_voids++;
     record = &ledger->voids[slot];
     *record = (money_ledger_shared_void){.entry = event->entry, .voided_by = event->voided_by,
                                          .voided_utc = money_ledger_shared_seconds(head), .flags = event->flags};

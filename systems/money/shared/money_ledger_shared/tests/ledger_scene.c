@@ -172,13 +172,22 @@ static size_t append_number(char *out, size_t slot, char letter, uint32_t number
     char digits[12];
     size_t used = 0;
     if (slot + 14 >= SCENE_ORDER_BYTES) return slot;
-    if (slot > 0) out[slot++] = ' ';
-    out[slot++] = letter;
+    if (slot > 0) {
+        out[slot] = ' ';
+        slot++;
+    }
+    out[slot] = letter;
+    slot++;
     do {
-        digits[used++] = '0' + number % 10u;
+        digits[used] = '0' + number % 10u;
+        used++;
         number /= 10u;
     } while (number != 0 && used < sizeof digits);
-    while (used > 0) out[slot++] = digits[--used];
+    while (used > 0) {
+        used--;
+        out[slot] = digits[used];
+        slot++;
+    }
     return slot;
 }
 

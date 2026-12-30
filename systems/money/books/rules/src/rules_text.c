@@ -67,7 +67,8 @@ static size_t rules_digits_of(core_str_t number, char *digits) {
     for (size_t position = 0; position < number.len; position++) {
         if (!core_ascii_digit((unsigned char)number.ptr[position])) continue;
         if (written == RULES_NUMBER_DIGITS_MAX) return 0;
-        digits[written++] = number.ptr[position];
+        digits[written] = number.ptr[position];
+        written++;
     }
     return written;
 }

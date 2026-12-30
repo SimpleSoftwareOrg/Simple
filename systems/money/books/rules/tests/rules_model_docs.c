@@ -129,7 +129,8 @@ static bool model_digits_in(const char *number, const char *reference) {
     for (size_t place = 0; number != NULL && number[place] != '\0'; place++) {
         if (!core_ascii_digit((unsigned char)number[place])) continue;
         if (length == 48) return false;
-        digits[length++] = number[place];
+        digits[length] = number[place];
+        length++;
     }
     digits[length] = '\0';
     return length > 0 && reference != NULL && strstr(reference, digits) != NULL;

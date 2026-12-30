@@ -33,7 +33,9 @@ static uint8_t keep_shown_rows(const money_venue_shifts_scope *scope, money_venu
     money_venue_shifts_item item;
     uint8_t kept = 0;
     for (uint8_t index = 0; index < entry->n_rows && index < MONEY_VENUE_PER_EVENT; index++) {
-        if (money_venue_shifts_classify(scope, &entry->row[index], &item)) entry->row[kept++] = frozen_row(&item);
+        if (!money_venue_shifts_classify(scope, &entry->row[index], &item)) continue;
+        entry->row[kept] = frozen_row(&item);
+        kept++;
     }
     return kept;
 }
@@ -44,7 +46,8 @@ static uint8_t add_open_heads(const money_venue_shifts_scope *scope, money_venue
          head++) {
         if (head >= CORE_BITS_OF_16 || (open & (1u << head)) == 0 || !money_venue_shifts_head_at(scope->defaults, head, &item)) continue;
         item.pay_cents = money_venue_shifts_position_pay(scope->roster, item.position);
-        entry->row[kept++] = frozen_row(&item);
+        entry->row[kept] = frozen_row(&item);
+        kept++;
     }
     return kept;
 }

@@ -131,7 +131,10 @@ static void apply_row(money_venue_roster *model, const unsigned char *payload) {
     row.start_offset = fact.start_offset;
     row.end_offset = fact.end_offset;
     row.pay_cents = fact.pay_cents;
-    if (index < 0) index = model->event[slot].n_rows++;
+    if (index < 0) {
+        index = model->event[slot].n_rows;
+        model->event[slot].n_rows++;
+    }
     model->event[slot].row[index] = row;
 }
 
@@ -250,7 +253,8 @@ static unsigned add_heads(const money_venue_roster *model, const money_venue_def
         if (index >= ROWS || (open & (1u << index)) == 0 || !head_at(defaults, index, &head)) continue;
         head.flags = MODEL_ROW_TIMES_FIXED | MODEL_ROW_PAY_FIXED;
         head.pay_cents = position_pay(model, head.position);
-        entry->row[count++] = head;
+        entry->row[count] = head;
+        count++;
     }
     return count;
 }

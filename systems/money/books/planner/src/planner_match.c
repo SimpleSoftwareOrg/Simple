@@ -23,11 +23,13 @@ static void planner_plan_of(planner_run *run, const books_match *event, const un
     plan->night = event->night;
     plan->payee = event->payee;
     for (uint32_t member = 0; member < event->member_count && plan->count < RULES_PLAN_MAX; member++) {
-        memcpy(&plan->members[plan->count++], tail + (size_t)member * sizeof(books_match_member),
+        memcpy(&plan->members[plan->count], tail + (size_t)member * sizeof(books_match_member),
                sizeof(books_match_member));
+        plan->count++;
     }
     if (event->reason == 0u || plan->count >= RULES_PLAN_MAX) return;
-    reason = &plan->members[plan->count++];
+    reason = &plan->members[plan->count];
+    plan->count++;
     memset(reason, 0, sizeof *reason);
     reason->kind = BOOKS_MEMBER_REASON;
     reason->amount_cents = event->reason_cents_given != 0u ? event->reason_cents : 0;
@@ -72,7 +74,8 @@ static void planner_each_plan(const rules_plan *whole, uint32_t position, rules_
     }
     for (uint32_t member = 0; member < planner_members_used(whole); member++) {
         if (whole->members[member].kind != BOOKS_MEMBER_REASON || plan->count >= PLANNER_MONEY_AND_REASON) continue;
-        plan->members[plan->count++] = whole->members[member];
+        plan->members[plan->count] = whole->members[member];
+        plan->count++;
     }
 }
 

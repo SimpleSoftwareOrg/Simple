@@ -46,7 +46,10 @@ uint32_t model_items(const model_world *world, const model_range *range, uint32_
 }
 
 void model_keep(model_item *item, const model_candidate *found, uint32_t *seen) {
-    if (item->count < MODEL_KEPT) item->candidates[item->count++] = *found;
+    if (item->count < MODEL_KEPT) {
+        item->candidates[item->count] = *found;
+        item->count++;
+    }
     (*seen)++;
 }
 
