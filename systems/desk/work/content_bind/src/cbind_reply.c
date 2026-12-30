@@ -4,6 +4,7 @@
 #include "systems/desk/work/content_bind/src/cbind_internal.h"
 
 enum {
+    CBIND_REPLY_ROOMS = 2,
     CBIND_REPLY_DEPTH_MAX = 65,
     CBIND_CTX_ROOT = 1,
     CBIND_CTX_RESULT = 2,
@@ -88,12 +89,12 @@ static bool cbind_reply_copy_token(const jpull_tok_t *tok, char *text_room) {
 }
 
 static bool cbind_reply_room_ok(const unsigned char *work, size_t work_bytes) {
-    size_t max_text = work_bytes / 2u;
+    size_t max_text = work_bytes / CBIND_REPLY_ROOMS;
     return work != NULL && max_text >= 1u && max_text <= (size_t)WORK_CONTENT_BLOB_BYTES_MAX;
 }
 
 static size_t cbind_reply_text_limit(size_t work_bytes) {
-    return (work_bytes / 2u) * (size_t)CBIND_REPLY_TEXT_FACTOR + (size_t)CBIND_REPLY_ENVELOPE_MAX;
+    return (work_bytes / CBIND_REPLY_ROOMS) * (size_t)CBIND_REPLY_TEXT_FACTOR + (size_t)CBIND_REPLY_ENVELOPE_MAX;
 }
 
 static bool cbind_reply_quoted_ok(core_str_t quoted) {
@@ -133,7 +134,7 @@ static bool cbind_reply_scalar(cbind_reply_scan *scan, const jpull_tok_t *tok) {
     scan->pending = CBIND_KEY_NONE;
     if (key != CBIND_KEY_NONE) return cbind_reply_scalar_key(scan, key, tok);
     if (scan->ctx[scan->depth] == CBIND_CTX_CONTENT) {
-        if (scan->item_count < 255u) scan->item_count += 1u;
+        if (scan->item_count < UINT8_MAX) scan->item_count += 1u;
         return true;
     }
     return scan->ctx[scan->depth] == CBIND_CTX_SKIP;
@@ -147,11 +148,11 @@ static bool cbind_reply_key(cbind_reply_scan *scan, const jpull_tok_t *tok) {
         return true;
     }
     if (scan->ctx[scan->depth] == CBIND_CTX_ROOT) {
-        code = cbind_reply_map_key(cbind_reply_root_rows, 4u, tok->text);
+        code = cbind_reply_map_key(cbind_reply_root_rows, sizeof cbind_reply_root_rows / sizeof cbind_reply_root_rows[0], tok->text);
     } else if (scan->ctx[scan->depth] == CBIND_CTX_RESULT) {
-        code = cbind_reply_map_key(cbind_reply_result_rows, 2u, tok->text);
+        code = cbind_reply_map_key(cbind_reply_result_rows, sizeof cbind_reply_result_rows / sizeof cbind_reply_result_rows[0], tok->text);
     } else if (scan->ctx[scan->depth] == CBIND_CTX_ITEM) {
-        code = cbind_reply_map_key(cbind_reply_item_rows, 2u, tok->text);
+        code = cbind_reply_map_key(cbind_reply_item_rows, sizeof cbind_reply_item_rows / sizeof cbind_reply_item_rows[0], tok->text);
     } else {
         return false;
     }
@@ -181,7 +182,7 @@ static bool cbind_reply_open_key(cbind_reply_scan *scan, uint8_t key, jpull_kind
 }
 
 static bool cbind_reply_open_content(cbind_reply_scan *scan, jpull_kind_t kind, uint8_t *out_next) {
-    if (scan->item_count < 255u) scan->item_count += 1u;
+    if (scan->item_count < UINT8_MAX) scan->item_count += 1u;
     *out_next = (scan->item_count == 1u && kind == JP_BEGIN_OBJ) ? CBIND_CTX_ITEM : CBIND_CTX_SKIP;
     return true;
 }
@@ -247,7 +248,7 @@ static bool cbind_reply_loop(jpull_t *parser, cbind_reply_scan *scan) {
 bool cbind_parse_reply(core_str_t body, unsigned char *work, size_t work_bytes, cbind_reply_parsed *out_reply) {
     cbind_reply_scan scan;
     jpull_t parser;
-    size_t max_text = work_bytes / 2u;
+    size_t max_text = work_bytes / CBIND_REPLY_ROOMS;
     jpull_limits_t limits = {CBIND_REPLY_DEPTH_MAX - 1u, max_text, false};
     if (out_reply == NULL) return false;
     *out_reply = (cbind_reply_parsed){0};
@@ -262,7 +263,7 @@ bool cbind_parse_reply(core_str_t body, unsigned char *work, size_t work_bytes, 
 }
 
 static bool cbind_decode_args_ok(core_str_t quoted, const unsigned char *work, size_t work_bytes) {
-    return work_bytes >= (size_t)WORK_CONTENT_TEXT_MAX * 2u &&
+    return work_bytes >= (size_t)WORK_CONTENT_TEXT_MAX * CBIND_REPLY_ROOMS &&
            cbind_reply_room_ok(work, work_bytes) && cbind_reply_quoted_ok(quoted);
 }
 

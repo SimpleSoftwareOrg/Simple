@@ -10,11 +10,15 @@ static bool expand_children(shrun *run, uint16_t form, uint32_t limit) {
     return true;
 }
 
-static size_t list_children(const shline *line, uint16_t form, uint16_t lists[3]) {
+typedef enum form_list { CONDITION_LIST, THEN_LIST, ELSE_LIST, FORM_LISTS } form_list;
+
+enum { IF_LISTS_LEAST = THEN_LIST + 1 };
+
+static size_t list_children(const shline *line, uint16_t form, uint16_t lists[FORM_LISTS]) {
     size_t count = 0;
     uint16_t spot = (form + 1u) & UINT16_MAX;
     while (spot < line->nodes[form].end) {
-        if (line->nodes[spot].kind == SHLINE_LIST && count < 3u) {
+        if (line->nodes[spot].kind == SHLINE_LIST && count < FORM_LISTS) {
             lists[count] = spot;
             count++;
         }
@@ -51,7 +55,7 @@ static bool for_open(shrun *run, shrun_frame *frame) {
 }
 
 bool shrun_for_step(shrun *run, shrun_frame *frame) {
-    uint16_t lists[3] = {0};
+    uint16_t lists[FORM_LISTS] = {0};
     core_str_t name = {0};
     if (frame->stage == SHRUN_OPEN) {
         if (!for_open(run, frame)) return false;
@@ -68,9 +72,9 @@ bool shrun_for_step(shrun *run, shrun_frame *frame) {
 }
 
 bool shrun_if_step(shrun *run, shrun_frame *frame) {
-    uint16_t lists[3] = {0};
+    uint16_t lists[FORM_LISTS] = {0};
     size_t count = list_children(run->call.line, frame->node, lists);
-    if (count < 2u) return shrun_other(run);
+    if (count < IF_LISTS_LEAST) return shrun_other(run);
     if (frame->stage == SHRUN_OPEN) {
         if (!shrun_open_redirects(run, frame)) {
             return run->answer == SHRUN_MORE ? shrun_refused(run, frame) : false;
@@ -79,7 +83,7 @@ bool shrun_if_step(shrun *run, shrun_frame *frame) {
         return shrun_push(run, lists[0], frame);
     }
     if (frame->stage == SHRUN_CHOOSE) {
-        size_t pick = run->status == 0 ? 1u : 2u;
+        size_t pick = run->status == 0 ? THEN_LIST : ELSE_LIST;
         frame->stage = SHRUN_BODY;
         if (pick < count) return shrun_push(run, lists[pick], frame);
         run->status = 0;

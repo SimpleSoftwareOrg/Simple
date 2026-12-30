@@ -58,7 +58,7 @@ void inbox_ask_handle_get(inbox_ask_run *run) {
     uint8_t thread_id[MAIL_ID_BYTES];
     uint32_t offset = 0;
     uint16_t items;
-    if (!inbox_ask_keys_ok(run, inbox_ask_get_keys, 2U)) return;
+    if (!inbox_ask_keys_ok(run, inbox_ask_get_keys, sizeof inbox_ask_get_keys / sizeof inbox_ask_get_keys[0])) return;
     if (!inbox_ask_read_hex_req(run, "thread_id", thread_id, MAIL_ID_BYTES) ||
         !inbox_ask_read_offset(run, &offset)) {
         inbox_ask_set_outcome(run, MAIL_INBOX_OUTCOME_INVALID, MAIL_INBOX_AUDIT_INVALID, 0U);
@@ -127,7 +127,7 @@ void inbox_ask_handle_mark(inbox_ask_run *run, bool dismiss) {
     uint8_t thread_id[MAIL_ID_BYTES];
     uint8_t message_id[MAIL_ID_BYTES];
     inbox_ask_hex_opt msg_opt = {.bytes = message_id, .count = MAIL_ID_BYTES};
-    if (!inbox_ask_keys_ok(run, inbox_ask_mark_keys, 2U)) return;
+    if (!inbox_ask_keys_ok(run, inbox_ask_mark_keys, sizeof inbox_ask_mark_keys / sizeof inbox_ask_mark_keys[0])) return;
     if (!inbox_ask_read_hex_req(run, "thread_id", thread_id, MAIL_ID_BYTES) ||
         !inbox_ask_read_hex_opt(run, "message_id", &msg_opt)) {
         inbox_ask_set_outcome(run, MAIL_INBOX_OUTCOME_INVALID, MAIL_INBOX_AUDIT_INVALID, 0U);
@@ -179,14 +179,15 @@ static bool inbox_ask_read_audit_days(const inbox_ask_run *run, inbox_view_audit
 
 static bool inbox_ask_read_person_action(const inbox_ask_run *run, inbox_view_audit_filter *filter) {
     args_field person_f = {.name = "person", .missing = NULL, .wrong = "bad", .low = 1, .high = UINT32_MAX};
-    args_field action_f = {.name = "audit_action", .missing = NULL, .wrong = "bad", .low = 1, .high = 11};
+    args_field action_f = {.name = "audit_action", .missing = NULL, .wrong = "bad", .low = MAIL_INBOX_ACTION_WAITING,
+                           .high = MAIL_INBOX_ACTION_AUDIT};
     uint64_t val = 0;
     args_rc res = args_u64(run->reader, &person_f, &val);
     if (res == ARGS_FAILED) return false;
     if (res == ARGS_GIVEN && inbox_ask_narrow_u32(val, &filter->person)) filter->flags |= MAIL_INBOX_FILTER_PERSON;
     res = args_u64(run->reader, &action_f, &val);
     if (res == ARGS_FAILED) return false;
-    if (res == ARGS_GIVEN && val >= 1U && val <= 11U) memcpy(&filter->action, &val, 1U);
+    if (res == ARGS_GIVEN && val >= MAIL_INBOX_ACTION_WAITING && val <= MAIL_INBOX_ACTION_AUDIT) memcpy(&filter->action, &val, 1U);
     return true;
 }
 
@@ -228,7 +229,7 @@ void inbox_ask_handle_audit(inbox_ask_run *run) {
     uint32_t offset = 0;
     uint16_t items;
     memset(&filter, 0, sizeof filter);
-    if (!inbox_ask_keys_ok(run, inbox_ask_audit_keys, 7U)) return;
+    if (!inbox_ask_keys_ok(run, inbox_ask_audit_keys, sizeof inbox_ask_audit_keys / sizeof inbox_ask_audit_keys[0])) return;
     if (!inbox_ask_read_audit_args(run, &filter, &offset)) {
         inbox_ask_set_outcome(run, MAIL_INBOX_OUTCOME_INVALID, MAIL_INBOX_AUDIT_INVALID, 0U);
         return;

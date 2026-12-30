@@ -2,6 +2,8 @@
 
 #include "systems/inbox/sources/sources_setup/src/sources_setup_internal.h"
 
+enum { FLAG_TELEGRAM = 0, FLAG_REVIEWS = 1, FLAG_HOOKS = 2, FLAG_MAIL = 3 };
+
 static const char *const sources_setup_empty_keys[] = {"source"};
 static const char *const sources_setup_set_keys[] = {
     "source", "enabled", "period_s", "timeout_s", "limit",
@@ -23,10 +25,10 @@ uint8_t sources_setup_channel_of(uint8_t source_id) {
 }
 
 static uint32_t sources_setup_flag_index(uint8_t channel) {
-    if (channel == SOURCES_CHANNEL_TELEGRAM) return 0U;
-    if (channel == SOURCES_CHANNEL_REVIEWS) return 1U;
-    if (channel == SOURCES_CHANNEL_PAGE_MESSAGE) return 2U;
-    if (channel == SOURCES_CHANNEL_MAIL) return 3U;
+    if (channel == SOURCES_CHANNEL_TELEGRAM) return FLAG_TELEGRAM;
+    if (channel == SOURCES_CHANNEL_REVIEWS) return FLAG_REVIEWS;
+    if (channel == SOURCES_CHANNEL_PAGE_MESSAGE) return FLAG_HOOKS;
+    if (channel == SOURCES_CHANNEL_MAIL) return FLAG_MAIL;
     return SOURCES_SETUP_FLAGS_COUNT;
 }
 

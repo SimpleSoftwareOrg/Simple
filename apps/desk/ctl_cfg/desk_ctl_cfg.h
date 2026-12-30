@@ -8,6 +8,7 @@
 #include "apps/desk/app/desk_app.h"
 #include "apps/desk/guest_cfg/guest_cfg.h"
 #include "lib/base/core/buf.h"
+#include "lib/base/core/hex.h"
 #include "lib/base/core/str.h"
 #include "lib/fmt/playbook/playbook.h"
 #include "systems/desk/guest/guest_gate/guest_gate.h"
@@ -51,7 +52,17 @@ enum {
     DESK_CTL_NONCE_BYTES = 8,
     DESK_CTL_REQ_NAME_MAX = 64,
     DESK_CTL_READBACK_FILE_MAX = 4096,
-    DESK_CTL_CROP_BLOBS_MAX = 192
+    DESK_CTL_CROP_BLOBS_MAX = 192,
+    DESK_CTL_U64_DIGITS_MAX = sizeof "18446744073709551615" - 1,
+    DESK_CTL_HASH_SIGNS = WORK_HASH_BYTES * CORE_HEX_SIGNS_OF_BYTE,
+    DESK_CTL_FULL_PATH_BYTES = 324
+};
+
+enum {
+    DESK_CTL_FILE_WRITE_BY_GROUP_OR_OTHERS = 0022,
+    DESK_CTL_FILE_RIGHTS = 0777,
+    DESK_CTL_FILE_OWNER_ONLY = 0600,
+    DESK_CTL_DIR_OWNER_ONLY = 0700
 };
 
 typedef enum desk_ctl_stat_rc {
@@ -209,7 +220,7 @@ __attribute__((warn_unused_result)) uint16_t desk_ctl_u16_from_u32(uint32_t valu
 __attribute__((warn_unused_result)) uint8_t desk_ctl_u8_from_u32(uint32_t value);
 __attribute__((warn_unused_result)) bool desk_ctl_file_owner_mode_ok(const desk_ctl_stat_info *info, uint32_t owner_uid);
 __attribute__((warn_unused_result)) bool desk_ctl_dir_owner_mode_ok(const desk_ctl_stat_info *info, uint32_t owner_uid);
-__attribute__((warn_unused_result)) bool desk_ctl_join_path(core_str_t dir, core_str_t name, char out[324]);
+__attribute__((warn_unused_result)) bool desk_ctl_join_path(core_str_t dir, core_str_t name, char out[DESK_CTL_FULL_PATH_BYTES]);
 
 __attribute__((warn_unused_result)) bool desk_pb_convert_file(const desk_pb_input *input, desk_ctl_parsed *out, desk_ctl_parse_err *err);
 __attribute__((warn_unused_result)) bool desk_pb_fill_screen_checks(const playbook_t *book, const uint8_t playbook_hash[WORK_HASH_BYTES],

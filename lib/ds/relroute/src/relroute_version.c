@@ -1,16 +1,11 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/hash.h"
 #include "lib/ds/relroute/relroute.h"
 
-static uint64_t mixed(uint64_t value) {
-    value = (value ^ (value >> 30)) * 0xBF58476D1CE4E5B9u;
-    value = (value ^ (value >> 27)) * 0x94D049BB133111EBu;
-    return value ^ (value >> 31);
-}
-
 static bool in_parts(const relroute_share *share, uint64_t customer) {
-    return mixed(mixed(share->release) ^ customer) % RELROUTE_WHOLE < share->parts;
+    return core_mix64(core_mix64(share->release) ^ customer) % RELROUTE_WHOLE < share->parts;
 }
 
 static bool in_property(const relroute_share *share, const relroute_known *known) {
