@@ -29,7 +29,7 @@ static void posting_setup_rule_zone(posting_setup_run *run) {
     posting_zone_setting zone;
     run->setting = POSTING_SETUP_SET_ZONE;
     args_known(run->reader, &keys);
-    if (!posting_answer_lines_read_zone(run->reader, &item)) {
+    if (!posting_answer_lines_read_zone(run->reader, &item) || args_failing(run->reader)) {
         posting_setup_finish_fail(run, EDITORIAL_SETUP_OUTCOME_INVALID, POSTING_SETUP_REASON_OUT_OF_RANGE,
                                   "Refused: invalid timezone rule (months 0/0 with equal offsets, or distinct 1..12).\n");
         return;
@@ -50,7 +50,7 @@ static void posting_setup_rule_cadence(posting_setup_run *run) {
     posting_setup_audit_spec spec = {.outcome = EDITORIAL_SETUP_OUTCOME_ALLOWED, .text = "Updated cadence rule.\n"};
     run->setting = POSTING_SETUP_SET_CADENCE;
     args_known(run->reader, &keys);
-    if (!posting_answer_lines_read_cadence(run->reader, &item)) {
+    if (!posting_answer_lines_read_cadence(run->reader, &item) || args_failing(run->reader)) {
         posting_setup_finish_fail(run, EDITORIAL_SETUP_OUTCOME_INVALID, POSTING_SETUP_REASON_OUT_OF_RANGE,
                                   "Refused: invalid cadence rule field or bound.\n");
         return;
