@@ -164,6 +164,8 @@ It declares the `mail` and `sources` subsystems with `inbox.foreign` and no shar
 - `tests/inbox_instagram_actor_test.c`: Instagram comment and message webhook bodies through `hooks_in` to
   `hooks_send`: paths, escaped forms, `IG_ACCESS_TOKEN` auth, window last-second and after-close, refusal,
   unauthorized, timeout, and restart.
+- `tests/inbox_hooks_down_actor_test.c`: a `5xx` whose body names a limit, key or refusal code, for a page comment and a
+  direct message: sent once, `unknown`, locked for a second approval; a true limit or refusal may go again.
 
 ## Two forms: states apart from code and tables
 

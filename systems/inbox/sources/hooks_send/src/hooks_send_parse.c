@@ -188,7 +188,8 @@ static void hooks_send_judge_body(const outcall_answered_blobs *event, const hoo
         hooks_send_emit_parsed(out, event, &parsed);
         return;
     }
-    bool from_error = parsed_ok && doc->has_error != 0U && doc->has_error_code != 0U;
+    bool from_error = event->status < HTTP_STATUS_SERVER_ERROR_FIRST && parsed_ok && doc->has_error != 0U &&
+                      doc->has_error_code != 0U;
     code = from_error ? doc->error_code : (uint32_t)event->status;
     parsed.outcome = hooks_send_http_class(code, from_error, &parsed.done_arg);
     if (parsed.outcome == OUTCALL_OUTCOME_LIMITED) {
